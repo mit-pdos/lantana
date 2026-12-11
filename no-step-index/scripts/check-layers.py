@@ -4,19 +4,19 @@
 #
 # Check the layering of the package NoStepIndex (the table "Layers" of README.md).
 #
-# Every module belongs to a layer, by its directory; the files of Tower/ are divided into the
-# model (MODEL below) and the judgment over the model (the others).  A module may import only
-# modules of the layers listed for its own layer in ALLOWED:
+# The package has four parts, and a module may import only what is listed for its own part:
 #
-#   Logic, Algebra, Fixpoint   nothing of the package but themselves
-#   Inv                        Logic
-#   Program                    Fixpoint, Inv (and so Logic)
-#   Tower, the model           Logic, Algebra, Fixpoint, Inv, and the two resource interfaces
-#                              Program/Heap and Program/Tokens (classes of resources that do
-#                              not mention the judgment)
-#   Tower, the judgment        everything but Scoped and Examples
-#   Scoped                     Logic, Inv, Program
-#   Examples                   everything
+#   Core/      the core theory.  It imports nothing of Lang/, Lib/ and Examples/.  Inside it:
+#     Core/Logic, Core/Algebra, Core/Fixpoint   nothing of the package but themselves
+#     Core/Inv                                  Core/Logic
+#     Core/Program                              Core/Fixpoint, Core/Inv (and so Core/Logic)
+#     Core/Tower, the model                     Core/Logic, Core/Algebra, Core/Fixpoint, Core/Inv
+#                                               (the files MODEL below; nothing of the judgment)
+#     Core/Tower, the judgment                  all of Core/
+#   Lang/      the heap and the object language: Core/ and Lang/
+#   Lib/X/     a library: Core/ and Lib/X/ itself; Lang/ only for the libraries of USES_LANG;
+#              another library only where LIB_DEPS lists it
+#   Examples/  everything
 #
 # The check is on direct imports; since it holds for every module, it holds transitively.
 # Usage, from the package directory: python3 scripts/check-layers.py
@@ -26,26 +26,39 @@ import sys
 
 ROOT = pathlib.Path("NoStepIndex")
 MODEL = {"Rank", "World", "IProp", "Registry", "Fits", "HasRank", "RankLe", "Floor", "FitsFix",
-         "Descent", "Decoder", "Cut", "Invariants", "Saved", "Block", "Signature", "WorldOrder",
-         "Heap", "Tokens", "InvFam"}
-INTERFACES = {"Program.Heap", "Program.Tokens"}
+         "Decoder", "Cut", "Invariants", "WorldOrder"}
+CORE = ["Core/Logic", "Core/Algebra", "Core/Fixpoint", "Core/Inv", "Core/Program",
+        "Core/Tower (model)", "Core/Tower (judgment)"]
 ALLOWED = {
-    "Logic": {"Logic"},
-    "Algebra": {"Algebra"},
-    "Fixpoint": {"Fixpoint"},
-    "Inv": {"Inv", "Logic"},
-    "Program": {"Program", "Fixpoint", "Inv", "Logic"},
-    "Tower (model)": {"Tower (model)", "Logic", "Algebra", "Fixpoint", "Inv"},
-    "Tower (judgment)": {"Tower (judgment)", "Tower (model)", "Logic", "Algebra", "Fixpoint",
-                         "Inv", "Program"},
-    "Scoped": {"Scoped", "Logic", "Inv", "Program"},
+    "Core/Logic": {"Core/Logic"},
+    "Core/Algebra": {"Core/Algebra"},
+    "Core/Fixpoint": {"Core/Fixpoint"},
+    "Core/Inv": {"Core/Inv", "Core/Logic"},
+    "Core/Program": {"Core/Program", "Core/Fixpoint", "Core/Inv", "Core/Logic"},
+    "Core/Tower (model)": {"Core/Tower (model)", "Core/Logic", "Core/Algebra", "Core/Fixpoint",
+                           "Core/Inv"},
+    "Core/Tower (judgment)": set(CORE),
+    "Lang": set(CORE) | {"Lang"},
 }
+# The libraries; the instances of consistent knowledge (Lib/Knowledge/Instances.lean) are the
+# only place where two libraries meet.
+LIBS = ["Labels", "Tokens", "Stored", "Contracts", "Knowledge", "Scoped"]
+USES_LANG = {"Tokens", "Scoped"}
+LIB_DEPS = {"Knowledge": {"Labels", "Contracts"}}
+for lib in LIBS:
+    ALLOWED[f"Lib/{lib}"] = (set(CORE) | {f"Lib/{lib}"}
+                             | ({"Lang"} if lib in USES_LANG else set())
+                             | {f"Lib/{d}" for d in LIB_DEPS.get(lib, ())})
 
 
 def layer(mod):
     parts = mod.split(".")
-    if parts[0] == "Tower":
-        return "Tower (model)" if parts[1] in MODEL else "Tower (judgment)"
+    if parts[0] == "Core":
+        if parts[1] == "Tower":
+            return "Core/Tower (model)" if parts[2] in MODEL else "Core/Tower (judgment)"
+        return f"Core/{parts[1]}"
+    if parts[0] == "Lib":
+        return f"Lib/{parts[1]}"
     return parts[0]
 
 
@@ -61,17 +74,16 @@ for mod, deps in sorted(imports.items()):
     count[lay] = count.get(lay, 0) + 1
     if lay == "Examples":
         continue
+    if lay not in ALLOWED:
+        bad.append(f"{mod}: not in a known part of the package ({lay})")
+        continue
     for d in deps:
         if d not in imports:
             bad.append(f"{mod}: imports {d}, which is not a module of the package")
-        elif layer(d) not in ALLOWED[lay] and not (lay == "Tower (model)" and d in INTERFACES):
+        elif layer(d) not in ALLOWED[lay]:
             bad.append(f"{mod} ({lay}): imports {d} ({layer(d)})")
-for mod in sorted(INTERFACES):
-    for d in imports.get(mod, []):
-        bad.append(f"{mod} (a resource interface): imports {d}; it may import only Iris-Lean")
 
-for lay in ["Logic", "Algebra", "Fixpoint", "Inv", "Program", "Tower (model)",
-            "Tower (judgment)", "Scoped", "Examples"]:
+for lay in CORE + ["Lang"] + [f"Lib/{lib}" for lib in LIBS] + ["Examples"]:
     print(f"{lay}: {count.get(lay, 0)} modules")
 for b in bad:
     print("VIOLATION:", b)

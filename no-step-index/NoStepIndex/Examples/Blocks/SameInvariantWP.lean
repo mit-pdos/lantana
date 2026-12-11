@@ -1,7 +1,7 @@
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Adequacy
+import NoStepIndex.Lang.HeapLang
+import NoStepIndex.Lang.HeapTower
+import NoStepIndex.Core.Tower.Invariants
+import NoStepIndex.Core.Tower.Adequacy
 import NoStepIndex.Examples.Blocks.Calculations
 
 /-! # An exact same-invariant weakest precondition, on the real logic

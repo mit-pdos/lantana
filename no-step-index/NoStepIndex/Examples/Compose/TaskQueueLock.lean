@@ -5,18 +5,18 @@ import NoStepIndex.Examples.Blocks.LabelSum
 /-! # A program that uses a task queue and a lock
 
 The two libraries verified as interfaces, the task queue of `Examples/Library/TaskQueue.lean` (whose
-call specification takes callbacks) and the lock of `Examples/Library/Lock.lean` (first order), used by
-one program, verified once, and composed in every way the composition layer offers
-(`Program/Compose.lean`, `Tower/Compose.lean`). A counter cell `c`, a lock `l` that protects
-`counterRes c = ∃ n, c ↦ #n`, and a queue `q`:
+call specification takes callbacks) and the lock of `Examples/Library/Lock.lean` (first order), used
+by one program, verified once, and composed in every way the composition layer offers
+(`Core/Program/Compose.lean`, `Core/Tower/Compose.lean`). A counter cell `c`, a lock `l` that
+protects `counterRes c = ∃ n, c ↦ #n`, and a queue `q`:
 
     main3 := λ _, let c := ref #0; let l := newLock #(); let q := init #();
                put q (incr, (l, c)); put q (incr, (l, c)); runTask q; runTask q;
                acquire l; let n := !c; release l; n
 
-(`main3V`; `incr` is the counter of `Examples/Library/Lock.lean`: acquire `l`, add one to `c`, release
-`l`; `init` creates the queue and forks its worker.) The client part, once the three components
-exist, is `client3E q l c`; its interface is
+(`main3V`; `incr` is the counter of `Examples/Library/Lock.lean`: acquire `l`, add one to `c`,
+release `l`; `init` creates the queue and forks its worker.) The client part, once the three
+components exist, is `client3E q l c`; its interface is
 
     qlIface r q l c  :=  queueIface r q ∪ lockIface l (counterRes c).
 
@@ -45,8 +45,8 @@ exist, is `client3E q l c`; its interface is
   invariants.
   - Sequentially (`link_seq`, so `main3_spec_seq`): the queue first, with the first-order lock
     passing through as the residual interface (`CallSpec.pwp_link_residual`), then the lock
-    (`CallSpec.pwp_link_implements`). This is `Lock.pass_link` of `Examples/Library/Lock.lean`, as it is:
-    its client interface is the interface of the union of the call specifications, to which
+    (`CallSpec.pwp_link_implements`). This is `Lock.pass_link` of `Examples/Library/Lock.lean`, as
+    it is: its client interface is the interface of the union of the call specifications, to which
     `queue_implements` is moved by `CallSpec.Implements.congr_client`, and the client's weakest
     precondition by `CallSpec.gwp_iface_union`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl`
     of the result is in the cut at `b`, so the result is a judgment at the level `b`
@@ -206,8 +206,8 @@ variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop} {q l : Val} {c : Lo
 /-- **Sequential linking.** First the queue, whose implementation is for clients against the
 union (`queue_implements`, its client interface rewritten by `CallSpec.Implements.congr_client`),
 with the first-order lock passing through as the residual interface; then the lock: this is
-`Lock.pass_link` of `Examples/Library/Lock.lean`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl` of the
-result is in the cut at every level `b` above `r` (`pwp_weaken`); the namespaces of the two
+`Lock.pass_link` of `Examples/Library/Lock.lean`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl`
+of the result is in the cut at every level `b` above `r` (`pwp_weaken`); the namespaces of the two
 invariants need not be disjoint. -/
 theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
     iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
@@ -367,8 +367,8 @@ section Labels
 open LabelSumExamples (SavedLookupU savedLookupBlock savedLookupGfp savedProp_lookup_alloc)
 open LookupExamples (LookupU)
 
-/-- The decoders assembled by a sum of label libraries in `Examples/Blocks/LabelSum.lean`, at the base
-camera of the queue, are stratified and solve the sum of the two open blocks. -/
+/-- The decoders assembled by a sum of label libraries in `Examples/Blocks/LabelSum.lean`, at the
+base camera of the queue, are stratified and solve the sum of the two open blocks. -/
 example {I : Type} [Rank I] : Stratified (savedLookupGfp (I := I) (B := QBase)) ∧
     savedLookupBlock.IsFixedPoint (savedLookupGfp (I := I) (B := QBase)) :=
   ⟨inferInstance, inferInstance⟩

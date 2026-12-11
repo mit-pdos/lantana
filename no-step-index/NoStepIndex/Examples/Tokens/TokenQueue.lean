@@ -10,8 +10,8 @@ call must exist before the queue, and a lock whose resource holds those judgment
 called by the code they describe (its resource would occur to the left of a wand in its own
 definition). Here the programs are the same (`putV`, `takeV`, `runTaskV`, `workerV`, `initV`), and
 no resource holds a judgment. The one place that stores judgments is the closures table of
-`Examples/Tokens/Closures.lean` (`fnCalls r γ Pre Post`, whose master invariant holds the bodies); a task
-in the queue is a *token* of that table with the first-order precondition of the call, and the
+`Examples/Tokens/Closures.lean` (`fnCalls r γ Pre Post`, whose master invariant holds the bodies); a
+task in the queue is a *token* of that table with the first-order precondition of the call, and the
 queue is the queue on a lock of `Examples/Library/LockedQueue.lean` at that element predicate:
 
     taskTok γ Pre t    := ∃ f a x, ⌜t = (f, a)⌝ ∗ fnTok γ f x ∗ Pre x a
@@ -23,8 +23,8 @@ queue is the queue on a lock of `Examples/Library/LockedQueue.lean` at that elem
 So the queue is a first-order data structure. Its content has the rank `s` of the preconditions
 whatever code the tokens name (`hasRank_tqContent`; rank zero for preconditions of rank zero), its
 `put` and `take` are those of the queue on a lock, by its handle (`LockedQueue.put_spec`,
-`LockedQueue.take_spec`: the lock of `Examples/Library/Lock.lean` called by its handle, against every
-interface), its creation is `LockedQueue.init_spec_of_worker`, and it has no interface, no
+`LockedQueue.take_spec`: the lock of `Examples/Library/Lock.lean` called by its handle, against
+every interface), its creation is `LockedQueue.init_spec_of_worker`, and it has no interface, no
 implementation statement and no link. Its handle mentions no interface, so it can be created
 before or after anything its tasks call, and a stored task may hold the handle of the queue that
 stores it and take its lock (`Examples/Tokens/TokenQueueClient.lean`).

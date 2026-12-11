@@ -1,10 +1,10 @@
-import NoStepIndex.Fixpoint.Lattice
+import NoStepIndex.Core.Fixpoint.Lattice
 
 /-! # The calculations of note 2 on lattices of sets
 
 The exact calculations of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"),
 carried out on sets, which are predicates `α → Prop` ordered by inclusion
-(`NoStepIndex/Fixpoint/Lattice.lean`).
+(`NoStepIndex/Core/Fixpoint/Lattice.lean`).
 
 * §2, an exact same-invariant WP: the overwrite contract `OverwriteSpec I k`, the invariant body
   `CellBody I = {0} ∪ {k + 2 | OverwriteSpec I k}`, its monotonicity on the sets containing `0`

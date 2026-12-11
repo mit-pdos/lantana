@@ -20,8 +20,9 @@ record (here the judgment) or a token (here the ticket), and the two are exchang
 The record is a judgment of the client's own level, so it may own anything a client at that level
 owns, the handles of invariants and locks of lower rank and other judgments included.
 
-Here the queue on a lock of `Examples/Library/LockedQueue.lean` holds one-shot tasks: an element is a pair
-`(f, a)` with the token and the ticket of a one-shot entry of `f` and the precondition of the call.
+Here the queue on a lock of `Examples/Library/LockedQueue.lean` holds one-shot tasks: an element is
+a pair `(f, a)` with the token and the ticket of a one-shot entry of `f` and the precondition of the
+call.
 
     onceTask γ Pre t  := ∃ f a x n, ⌜t = (f, a)⌝ ∗ fnTokOnce γ f x n ∗ fnTkt γ f x n ∗ Pre x a
     isOQ s N γ Pre q  := LockedQueue.isQueue s N q (onceTask γ Pre)

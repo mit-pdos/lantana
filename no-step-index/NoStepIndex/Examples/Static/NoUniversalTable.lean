@@ -1,13 +1,13 @@
-import NoStepIndex.Tower.Tokens
+import NoStepIndex.Lib.Tokens.TokensTower
 
 /-! # No table of propositions is universal
 
 A static library indexes its instances by first-order data: a token `tok γ x` names an instance
 by a key `x : H`, and what the instance is specified with (the resource of a lock, the
 specification of a closure) is the entry `Res x` of a table `Res : H → IProp` fixed by the
-development (`Examples/Static/LockStatic.lean`, `Examples/Tokens/Closures.lean`). This file shows that the table
-cannot be dispensed with by choosing it large enough: **no table contains every proposition**,
-not even every proposition of rank zero.
+development (`Examples/Static/LockStatic.lean`, `Examples/Tokens/Closures.lean`). This file shows
+that the table cannot be dispensed with by choosing it large enough: **no table contains every
+proposition**, not even every proposition of rank zero.
 
 The argument is Cantor's. For a table `Res` let
 

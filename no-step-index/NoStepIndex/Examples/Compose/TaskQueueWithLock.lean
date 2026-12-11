@@ -4,12 +4,12 @@ import NoStepIndex.Examples.Library.WithLock
 /-! # A queue whose tasks run callbacks under a lock
 
 A test that a library that stores callbacks and a library that runs callbacks under its own
-evaluation context compose in the algebra of implementations (`NoStepIndex/Program/Implements.lean`).
-The task queue of `Examples/Library/TaskQueue.lean` stores weakest preconditions of tasks in its invariant
-and runs them in tail position; `withLock` of `Examples/Library/WithLock.lean` runs a callback between
-`acquire` and `release`, under the evaluation context of its own code. A counter cell `c`, a lock
-`l` that protects `counterRes c = ∃ n, c ↦ #n`, a queue `q`, and the callback
-`incrCb c = λ _, c ← !c + #1`:
+evaluation context compose in the algebra of implementations
+(`NoStepIndex/Core/Program/Implements.lean`). The task queue of `Examples/Library/TaskQueue.lean`
+stores weakest preconditions of tasks in its invariant and runs them in tail position; `withLock` of
+`Examples/Library/WithLock.lean` runs a callback between `acquire` and `release`, under the
+evaluation context of its own code. A counter cell `c`, a lock `l` that protects `counterRes c = ∃
+n, c ↦ #n`, a queue `q`, and the callback `incrCb c = λ _, c ← !c + #1`:
 
     main5 := λ _, let c := ref #0; let l := newLock #(); let q := init #();
                put q (lockedTask, (l, incrCb c)); runTask q; withLock l (incrCb c);
@@ -26,8 +26,8 @@ where the task `lockedTask (l, f) = withLock l f` runs its callback with the loc
 
 * **A stored task that calls `withLock`.** The task's weakest precondition
   `taskWp r J lockedTask (l, incrCb c)` (`lockedTask_taskWp`) is the client rule of `withLock`
-  (`pwp_withLock`) with the callback of `Examples/Library/WithLock.lean` (`pwp_incrCb`), against every
-  interface that contains the interface of `withLock`. It is stored in the queue's
+  (`pwp_withLock`) with the callback of `Examples/Library/WithLock.lean` (`pwp_incrCb`), against
+  every interface that contains the interface of `withLock`. It is stored in the queue's
   invariant at the union interface, which preserves fitting at the rank `r` of the queue because
   the call specification of `withLock` does (`withLockCalls_fitsAt`, the property of the result
   of a callback being pure).

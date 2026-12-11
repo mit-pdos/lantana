@@ -3,9 +3,9 @@ import NoStepIndex.Examples.Claims.StoredTask
 /-! # A terminating task stored in the invariant it opens
 
 The total-correctness counterpart of `NoStepIndex/Examples/Claims/StoredTask.lean`: claims of
-total correctness (`NoStepIndex/Program/Total/Claims.lean`; at a level of the tower, the section
-"Total correctness" of `NoStepIndex/Tower/Claims.lean`), on HeapLang, with the total weakest
-precondition `twp`.
+total correctness (`NoStepIndex/Lib/Knowledge/ClaimsTotal.lean`; at a level of the tower, the
+section "Total correctness" of `NoStepIndex/Lib/Knowledge/ClaimsTower.lean`), on HeapLang, with the
+total weakest precondition `twp`.
 
 **Setting.** As in `StoredTask` (whose labels `CellLabel`, base `TBase`, label functor `TU`,
 propositions `TProp`, handle `cellInv` and the values `skipV` and `storeSelfV` are reused), a

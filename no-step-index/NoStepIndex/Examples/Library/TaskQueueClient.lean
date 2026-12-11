@@ -47,21 +47,21 @@ handle of the queue is used.
   be stored in a queue that is one component of a bigger program, whose invariant stores tasks
   against the program's whole interface (`Examples/Static/TaskQueueCompose.lean`).
 * **`main`**, for every implementation of the queue. The proof of `main` (`main_of_kit`) uses the
-  queue through a `QueueKit` of `Examples/Library/TaskQueue.lean`: a persistent handle, the creation of a
-  queue with its worker (`QueueKit.init_spec`, the worker linked by the kit), and the link of a
+  queue through a `QueueKit` of `Examples/Library/TaskQueue.lean`: a persistent handle, the creation
+  of a queue with its worker (`QueueKit.init_spec`, the worker linked by the kit), and the link of a
   client of the queue's interface. It creates the queue at a level `b` above `r`; the rest of the
   program is a client of the queue at the level `r`, linked by the kit: it puts `helper` and
   `forever`, calls `decr` directly, and waits for the flag (`wait_spec`, over every domain that
   contains the flag's names and against every interface). That
   client part is one lemma against every interface that contains the queue's (`main_after_init`),
   also the end of the static client `TaskQueueStatic.main_static_spec`. The queue
-  of `Examples/Library/TaskQueue.lean`, on a lock of `Examples/Library/Lock.lean`, is a kit (`queueKit`:
-  `init_spec_of_worker` with tasks against the interface of the queue alone, `queue_link`).
-  `main_spec`: `main n` returns `1`, the instance of `main_of_kit` at `queueKit`; `main_safe`
-  (`pwpAt_adequacy_noLabels`, from the empty heap, at the ranks `Nat`, the flag at rank 0, the
-  queue at rank 1, the program at the level 2): no thread of any reachable configuration is stuck
-  (the main thread, the worker, and the tasks it runs, `decr`'s successors included), and a value
-  returned by the main thread is `1`.
+  of `Examples/Library/TaskQueue.lean`, on a lock of `Examples/Library/Lock.lean`, is a kit
+  (`queueKit`: `init_spec_of_worker` with tasks against the interface of the queue alone,
+  `queue_link`). `main_spec`: `main n` returns `1`, the instance of `main_of_kit` at `queueKit`;
+  `main_safe` (`pwpAt_adequacy_noLabels`, from the empty heap, at the ranks `Nat`, the flag at rank
+  0, the queue at rank 1, the program at the level 2): no thread of any reachable configuration is
+  stuck (the main thread, the worker, and the tasks it runs, `decr`'s successors included), and a
+  value returned by the main thread is `1`.
 
 Safety only (partial `pwp`): `wait` may spin for ever, and nothing says that the worker ever runs
 `decr`'s successors. -/
@@ -381,8 +381,8 @@ end Tasks
 
 /-! ## The main program, for every implementation of the queue
 
-The proof of `main` uses the queue through a `QueueKit` of `Examples/Library/TaskQueue.lean`: a persistent
-handle, the creation of a queue with its worker, and the link of a client of the queue's
+The proof of `main` uses the queue through a `QueueKit` of `Examples/Library/TaskQueue.lean`: a
+persistent handle, the creation of a queue with its worker, and the link of a client of the queue's
 interface; `main_of_kit` is the proof of `main` from a kit, and never unfolds the handle. The queue
 of `Examples/Library/TaskQueue.lean` is a kit (`queueKit`). -/
 

@@ -1,11 +1,11 @@
 import NoStepIndex.Examples.Library.TaskQueueClient
-import NoStepIndex.Tower.Stored
+import NoStepIndex.Lib.Stored.Judgment
 
 /-! # A task queue that stores floors
 
-The queue of `Examples/Library/TaskQueue.lean`, with the same code, whose lock invariant stores for every
-queued task `(f, a)` the **floor at the queue's rank `r`** of the task's judgment at the ambient
-level `b > r`:
+The queue of `Examples/Library/TaskQueue.lean`, with the same code, whose lock invariant stores for
+every queued task `(f, a)` the **floor at the queue's rank `r`** of the task's judgment at the
+ambient level `b > r`:
 
     storedTask r b E₀ J f a  :=  floor r (pwpAt b J ⊥ E₀ (f a) (λ _, True))
 
@@ -19,14 +19,15 @@ one level (`queue_linkF`, by `CallSpec.pwpAt_link_same_level`). A task may open 
 invariants of any rank below `b`, including the rank `r` of the queue and the ranks above it
 (`oneShot_spec`). The restriction that prevents circularity moves from what the stored code may
 open to what the proof of the stored judgment may assume: the floor is introduced (`imodintro`,
-`Tower/Floor.lean`) on a context of rank `≤ r`, which cannot hold the handle of the queue (rank
+`Core/Tower/Floor.lean`) on a context of rank `≤ r`, which cannot hold the handle of the queue (rank
 `Rank.succ r`, `not_fits_isQueueF`; the floor of the handle is `False`, `floor_isQueueF`).
 Reentrant calls go through the interface.
 
 **The call specification** (`queueCallsF r E₀ q`):
 
-    put q (f, a)   at any mask,                 from  floor r (W (E₀, f a, λ _, True)),  returns `#()`
-    runTask q      at a mask that contains E₀,                                           returns any value
+    put q (f, a)   at any mask,                 from  floor r (W (E₀, f a, λ _, True)),  returns
+    `#()` runTask q      at a mask that contains E₀,                                          
+    returns any value
 
 `E₀` is the mask at which a stored task runs; the clients below take `E₀ = cut b`, the full mask
 of the ambient level, so a task may open every invariant of the level. The worker runs at the mask
@@ -35,8 +36,8 @@ the clients (`pwp_putF`, `pwp_runTaskF`, `pwp_workerF`), the branch `runTask` of
 implementation (`queueCallsOf.runTask_linked`) and the body of `decr` (`decrHypF_pwp`, by
 `queueCallsOf.decr_pwp`) are those of `Examples/Library/TaskQueue.lean` and `TaskQueueClient.lean`.
 
-**Proofs.** The queue is the queue on a lock of `Examples/Library/LockedQueue.lean` whose elements are
-tasks with their stored judgments:
+**Proofs.** The queue is the queue on a lock of `Examples/Library/LockedQueue.lean` whose elements
+are tasks with their stored judgments:
 
     taskResF r b E₀ J t        := ∃ f a, ⌜t = (f, a)⌝ ∗ storedTask r b E₀ J f a
     queueContentF r b E₀ J c   := LockedQueue.content (taskResF r b E₀ J) c
@@ -171,8 +172,8 @@ abbrev queueBodyF (J : QIface I U) (l c : Loc) : QProp I U :=
 /-- The rank of the body is `r`, found by instance search, for every interface. -/
 example (J : QIface I U) (l c : Loc) : HasRank (queueBodyF r b E₀ J l c) r := inferInstance
 
-/-- The handle of the queue `q`: a lock of `Examples/Library/Lock.lean` of rank `r` in the namespace `N`
-that protects the content of the queue (`LockedQueue.isQueue` at the element predicate
+/-- The handle of the queue `q`: a lock of `Examples/Library/Lock.lean` of rank `r` in the namespace
+`N` that protects the content of the queue (`LockedQueue.isQueue` at the element predicate
 `taskResF r b E₀ J`). Persistent, of rank `Rank.succ r`. -/
 abbrev isQueueF (N : Name → Prop) (q : Val) (J : QIface I U) : QProp I U :=
   LockedQueue.isQueue r N q (taskResF r b E₀ J)
@@ -185,8 +186,8 @@ end Inv
 /-! ## The operations: `put` and `take`
 
 The queue on a lock by its handle (`LockedQueue.put_spec`, `LockedQueue.take_spec`: the lock of
-`Examples/Library/Lock.lean` called by its handle), at the element predicate `taskResF r b E₀ J`, over any
-domain `S` and at any mask `E` that contain the names of the lock invariant. -/
+`Examples/Library/Lock.lean` called by its handle), at the element predicate `taskResF r b E₀ J`,
+over any domain `S` and at any mask `E` that contain the names of the lock invariant. -/
 
 section Ops
 

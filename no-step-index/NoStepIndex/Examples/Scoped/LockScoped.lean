@@ -1,9 +1,9 @@
-import NoStepIndex.Scoped.Instance
+import NoStepIndex.Lib.Scoped.Instance
 import NoStepIndex.Examples.Library.Lock
 
 /-! # Locks created at run time, in the logic of scopes
 
-The judgment at the logic of monotone predicates (`NoStepIndex/Scoped/Instance.lean`), indexed
+The judgment at the logic of monotone predicates (`NoStepIndex/Lib/Scoped/Instance.lean`), indexed
 by *scopes*: lists of pairs `(l, P)` of a lock value and the proposition it protects, ordered by
 inclusion of their members. One static interface serves every lock of a program, however many
 are created at run time and whatever they protect.

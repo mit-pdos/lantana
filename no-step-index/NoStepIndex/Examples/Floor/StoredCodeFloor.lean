@@ -1,11 +1,11 @@
 import NoStepIndex.Examples.Library.TaskQueueCode
-import NoStepIndex.Tower.Stored
+import NoStepIndex.Lib.Stored.Judgment
 
 /-! # Stored code as floors: function specifications and one-shot tasks
 
 Two patterns of code stored in the heap, verified at **one ambient level `b`** (`pwpAt b`) against
 an arbitrary ambient interface `J`. The specification of the stored code is kept as the
-floor at a rank `r` (`Tower/Floor.lean`) of a judgment at the level `b`, as the queue of
+floor at a rank `r` (`Core/Tower/Floor.lean`) of a judgment at the level `b`, as the queue of
 `Examples/Floor/TaskQueueFloor.lean` keeps its tasks. No hand-written fitting lemma and no `HasRank`
 instance is needed: every rank below is found by instance search through the abbreviations. The
 setting (`QBase`, `QProp`, `QIface`) is that of `Examples/Library/TaskQueueCode.lean`.
@@ -68,8 +68,8 @@ there is no rank condition on them, since the floor fits at `r` by construction.
   `1`, the level `2`).
 
 **The boundary.** The handle of an invariant whose body has rank `r` has the rank
-`Rank.succ r`. It does not fit at `r` (`not_fits_invP`, `Tower/Invariants.lean`), and its floor at
-`r` is `False` (`floor_invP`: the truncation below `r` erases the tag of rank `r`); for the cell,
+`Rank.succ r`. It does not fit at `r` (`not_fits_invP`, `Core/Tower/Invariants.lean`), and its floor
+at `r` is `False` (`floor_invP`: the truncation below `r` erases the tag of rank `r`); for the cell,
 `not_fits_isCell` and `floor_isCell`, and instance search finds no `FitsBelow r` for its handle.
 So the specification of a closure whose body opens the cell, Landin's knot
 `l ← (λ a, (!l) a)`, cannot be introduced at the rank `r` of the cell: `imodintro` fails with the

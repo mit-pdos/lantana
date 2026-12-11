@@ -1,10 +1,10 @@
-import NoStepIndex.Tower.Signature
-import NoStepIndex.Tower.Invariants
+import NoStepIndex.Lib.Labels.Signature
+import NoStepIndex.Core.Tower.Invariants
 
 /-! # The lookup block: same-level impredicative quantification at one rank
 
 The example of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"), §3, as a
-recursive block (`NoStepIndex/Tower/Block.lean`). The application labels of rank `r` are
+recursive block (`NoStepIndex/Lib/Labels/Block.lean`). The application labels of rank `r` are
 
     LookupU X ::= lookup i | both p i          (i a local name, p : X a raw predicate of rank r)
 
@@ -24,7 +24,7 @@ rank `r` (`fits_lookupOp`): it is a block (`lookupBlock`), with a least interpre
 and a greatest `lookupGfp`.
 
 The block is stated once, open in any ambient signature `U` that contains the lookup labels
-(`lookupBlock : SubBlock I B U LookupU`, `NoStepIndex/Tower/Signature.lean`): the existential
+(`lookupBlock : SubBlock I B U LookupU`, `NoStepIndex/Lib/Labels/Signature.lean`): the existential
 then ranges over all the labels of rank `r` of `U`, those of other libraries included, and the
 laws of the lookup hold for any `[LabelIn LookupU U]` and any interpretation `D` with
 `[lookupBlock.Solves D]`. At `U := LookupU` it is a block, and every fixed point solves it;
@@ -56,7 +56,7 @@ What is shown:
    of `P` (allocation always requires establishing the body); opening it yields `P` (unfold, agree
    on the tag, decode) and closing takes `P`. The same through a chain of two lookups.
 10. Allocation and cycles. With the name-dependent allocation `invU_alloc_dep`
-    (`NoStepIndex/Tower/Invariants.lean`, from `inv_alloc_dep` and `ownI_alloc_dep` of the
+    (`NoStepIndex/Core/Tower/Invariants.lean`, from `inv_alloc_dep` and `ownI_alloc_dep` of the
     generic library), the body is established after the fresh name and its tag are known. At
     `dec lookupGfp` a self-referential name (`(r, i)` with the label `lookup i`) is allocated from
     nothing (`selfLookup_alloc_gfp`); at `dec lookupLfp` the required body is contradictory
@@ -78,7 +78,7 @@ What is shown:
   entailment (`(lookup_eq r i).1 $$ HD`).
 * *Agreement and dependent labels.* A tag's label is a dependent pair `⟨r, x⟩`. Agreement of two
   tags with labels of the same, known rank is stated once (`tag_agree_mk`, in
-  `NoStepIndex/Tower/Registry.lean`) to get `x = y` instead of an equation of dependent pairs;
+  `NoStepIndex/Core/Tower/Registry.lean`) to get `x = y` instead of an equation of dependent pairs;
   then `subst` works inside the proof mode. When the label `c` comes from the equation of the note
   (an arbitrary `c : Label`), the rank is first extracted (`tag_rank`), and `obtain rfl` merges it.
 * *Candidates for induction and coinduction* are families defined by cases on the label; a named

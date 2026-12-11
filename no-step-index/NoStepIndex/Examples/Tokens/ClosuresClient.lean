@@ -2,9 +2,9 @@ import NoStepIndex.Examples.Tokens.Closures
 
 /-! # Clients of the table of closures: recursion, Landin's knot, counters
 
-Programs that create and call closures through the table of `Examples/Tokens/Closures.lean`, verified
-against its interface with the client rules of `Examples/Tokens/ClosuresSpec.lean` and linked by its
-adequacy wrappers (HeapLang):
+Programs that create and call closures through the table of `Examples/Tokens/Closures.lean`,
+verified against its interface with the client rules of `Examples/Tokens/ClosuresSpec.lean` and
+linked by its adequacy wrappers (HeapLang):
 
     spin       := λ _, (rec f x := f x) #()
     staticSpin := λ _, loop #()          where loop := rec loop x := loop x, a value

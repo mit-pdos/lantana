@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.Kernel.Sched
-import NoStepIndex.Tower.Adequacy
+import NoStepIndex.Core.Tower.Adequacy
 
 /-! # The assembly of the kernels: contexts, boot, closed world
 
@@ -32,7 +32,7 @@ own cells. `boot_wp_of` is the part after the invariants of rank `0`, for any bo
 
 **The closed world**: no application labels, and the decoder with none to interpret (the
 library's `NoLabels` and `noLabelDec`, stratified by its instance `stratified_pEmpty`,
-`Tower/Decoder.lean`). `safe_of_wp` is the step from an
+`Core/Tower/Decoder.lean`). `safe_of_wp` is the step from an
 initialisation to safety: if the points-to assertions of the distinct cells of an initial state
 give `boot` a weakest precondition against the empty interface at the empty hypothesis, over any
 domain and at any decoder, then no thread of any configuration reachable from `boot` in that

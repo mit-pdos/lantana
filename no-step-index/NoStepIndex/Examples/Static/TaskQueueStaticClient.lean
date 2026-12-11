@@ -4,8 +4,9 @@ import NoStepIndex.Examples.Library.TaskQueueClient
 /-! # Clients of the static queue library: queues created at run time
 
 Programs that create queues and use them, each verified as one client of the static library of
-`Examples/Static/TaskQueueStatic.lean` (one proof against `queueLibIface r γ`, linked once), and safe
-from the empty heap: two new ones, and the original `main` of `Examples/Library/TaskQueueClient.lean`.
+`Examples/Static/TaskQueueStatic.lean` (one proof against `queueLibIface r γ`, linked once), and
+safe from the empty heap: two new ones, and the original `main` of
+`Examples/Library/TaskQueueClient.lean`.
 
     spawn     := rec spawn x := let q := init #(); put q (spawn, x)
     mainSpawn := λ _, let q := init #(); put q (spawn, #())
@@ -26,9 +27,9 @@ from the empty heap: two new ones, and the original `main` of `Examples/Library/
   them); nothing about tokens appears in what the queue stores, the task's `pwp`.
   `mainPing_spec` is one client proof: two creations, then the rule of `put` with the token of
   `q1`.
-* **The per-instance client, moved** (`Examples/Library/TaskQueueClient.lean`): its tasks, proved against
-  every interface that contains the interface `queueIface r q` of their queue, hold against every
-  interface that contains the interface of a family of queues over *any* persistent token and
+* **The per-instance client, moved** (`Examples/Library/TaskQueueClient.lean`): its tasks, proved
+  against every interface that contains the interface `queueIface r q` of their queue, hold against
+  every interface that contains the interface of a family of queues over *any* persistent token and
   frames persistent propositions, from the token of the queue (`decr_spec_family`,
   `forever_spec_family`, `helper_spec_family`, `helper2_spec_family`: the `_sub` lemma at
   `queueIface r q ∪ J`, then the bridge `CallSpec.gwp_of_instance`). The token is a variable: no
@@ -217,15 +218,15 @@ end Ping
 
 /-! ## The per-instance client, against the library
 
-The tasks of `Examples/Library/TaskQueueClient.lean` are proved against every interface that contains the
-interface `queueIface r q` of their queue (`decr_spec_sub`, `forever_spec_sub`, `helper_spec_sub`,
-`helper2_spec_sub`). They hold, with no new proof, against every interface that contains the
-interface of a family of queues `CallSpec.family tok (queueCalls r)` over any persistent token
-`tok` and frames persistent propositions, given the token of the queue (`decr_spec_family`, …:
-the `_sub` lemma at `queueIface r q ∪ J`, then the bridge `CallSpec.gwp_of_instance`). No
-registry is needed, and `J` need not be composable. The interface of the library contains the
-family over the tokens of its registry (`sub_family_of_sub_queueLib`), whence the forms of the
-library (`decr_spec_tok`, …). -/
+The tasks of `Examples/Library/TaskQueueClient.lean` are proved against every interface that
+contains the interface `queueIface r q` of their queue (`decr_spec_sub`, `forever_spec_sub`,
+`helper_spec_sub`, `helper2_spec_sub`). They hold, with no new proof, against every interface that
+contains the interface of a family of queues `CallSpec.family tok (queueCalls r)` over any
+persistent token `tok` and frames persistent propositions, given the token of the queue
+(`decr_spec_family`, …: the `_sub` lemma at `queueIface r q ∪ J`, then the bridge
+`CallSpec.gwp_of_instance`). No registry is needed, and `J` need not be composable. The interface of
+the library contains the family over the tokens of its registry (`sub_family_of_sub_queueLib`),
+whence the forms of the library (`decr_spec_tok`, …). -/
 
 section Family
 
@@ -297,10 +298,10 @@ section MainStatic
 variable [InvGS I QBase U] {r : I} {γ : Nat} {Nx : Name → Prop}
 
 /-- **The original `main`, one client of the library.** The program `mainV` of
-`Examples/Library/TaskQueueClient.lean`, unchanged, returns `1`, as one client proof against the interface
-of the library at the level `r`. The creation `init #()` is the call of the library (`pwp_init`),
-which returns `q` with its token; the bridge `pwp_of_queue` moves, once, to the interface
-`queueIface r q ∪ queueLibIface r γ`, where the rest is the client part of `main_of_kit`
+`Examples/Library/TaskQueueClient.lean`, unchanged, returns `1`, as one client proof against the
+interface of the library at the level `r`. The creation `init #()` is the call of the library
+(`pwp_init`), which returns `q` with its token; the bridge `pwp_of_queue` moves, once, to the
+interface `queueIface r q ∪ queueLibIface r γ`, where the rest is the client part of `main_of_kit`
 (`main_after_init`, against every interface that contains the queue's). -/
 theorem main_static_spec (hr : Rank.zero < r) (hNx : NSet.Infinite Nx)
     (n : Int) :
@@ -353,8 +354,8 @@ theorem mainPing_safe (es' : List Exp) (σ' : State)
   · iexact Hauth
   · iapply mainPing_spec
 
-/-- The original `main` of `Examples/Library/TaskQueueClient.lean`, as a client of the library, is safe:
-from the empty heap, no thread of any reachable configuration of `main n` is stuck, and if the
+/-- The original `main` of `Examples/Library/TaskQueueClient.lean`, as a client of the library, is
+safe: from the empty heap, no thread of any reachable configuration of `main n` is stuck, and if the
 main thread returns, it returns `1` (the statement of `main_safe`; as `mainSpawn_safe`, with the
 flag at rank `0`, the queue at rank `1`, the master invariant at rank `2`, the program at the
 level `3`). -/

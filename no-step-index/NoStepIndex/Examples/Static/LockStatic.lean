@@ -1,13 +1,13 @@
 import NoStepIndex.Examples.Library.Lock
-import NoStepIndex.Tower.InvFam
+import NoStepIndex.Lib.Tokens.InvFam
 
 /-! # The lock as a static library: creation is a call, the resources come from a table
 
-The interface of the lock of `Examples/Library/Lock.lean` is *per instance*, and an instance of a lock is
-not first-order data: `lockCalls l P` mentions the run-time value `l` of the lock and the
+The interface of the lock of `Examples/Library/Lock.lean` is *per instance*, and an instance of a
+lock is not first-order data: `lockCalls l P` mentions the run-time value `l` of the lock and the
 resource `P` that it protects, a proposition. Here the lock is a *static library*, in the form of
-the queue of `Examples/Static/TaskQueueStatic.lean`: one interface, fixed before the program runs, in
-which creation is an operation and each lock is used through a persistent ghost token. The
+the queue of `Examples/Static/TaskQueueStatic.lean`: one interface, fixed before the program runs,
+in which creation is an operation and each lock is used through a persistent ghost token. The
 resource of a lock is an entry of a *table* fixed by the development,
 
     Res : Val → QProp I U        -- Res x: the resource of a lock created at the entry `x`
@@ -45,7 +45,7 @@ and every client lemma stated against every interface that contains `lockIface l
 are.
 
 **The handle** of the library is one *master invariant* that holds the handles of all registered
-locks, an invariant family over the tokens of `γ` (`Tower/InvFam.lean`):
+locks, an invariant family over the tokens of `γ` (`Lib/Tokens/InvFam.lean`):
 
     lockFam r N M γ Res  :=  invFam M γ (λ k, ∃ l x, ⌜k = (l, x)⌝ ∗ isLock r N l (Res x))
 
@@ -88,12 +88,12 @@ lock, are `Examples/Static/TaskQueueLockStatic.lean`.
 ## What is not shown
 
 * **The resources of the locks come from a table fixed per development.** The entry is chosen at
-  run time (in `Examples/Static/TaskQueueLockStatic.lean` it is the location of a counter allocated at
-  run time, so that every counter has its lock), but every resource a lock protects is `Res x`
+  run time (in `Examples/Static/TaskQueueLockStatic.lean` it is the location of a counter allocated
+  at run time, so that every counter has its lock), but every resource a lock protects is `Res x`
   for a value `x`, and the map `Res` is fixed before the program runs, as a definition of the
   development. A resource built at run time that is not an entry of the table (a proposition
   handed over by a higher-order client, say) cannot be protected. A table of *saved* propositions
-  (`Tower/Saved.lean`) would lift this: an entry that names a saved proposition,
+  (`Lib/Labels/Saved.lean`) would lift this: an entry that names a saved proposition,
   `Res x := ∃ k P, ⌜x names k⌝ ∗ savedProp k P ∗ P` with `P` ranging over the propositions of a
   rank `s`, lets the client choose the resource at run time (allocate `savedProp k P`, create the
   lock at the entry of `k`) and recover exactly `P` from the entry by agreement
@@ -463,7 +463,7 @@ static condition is, at creation, that `P` is (equivalent to) an entry of the ta
 (`InTable Res P`) found by instance search. The bridge `pwp_of_lock_at` removes the per-instance
 interface `lockIface l P`, for any `P` with a handle, so the per-instance rules and client lemmas
 stated against every interface that contains `lockIface l P` apply as they are: the handle is the
-generic handle of the family (`isLockAt_handle`, `CallSpec.handle`, `Program/Call.lean`), since
+generic handle of the family (`isLockAt_handle`, `CallSpec.handle`, `Core/Program/Call.lean`), since
 the calls of `lockCalls l P` are those of `lockCalls l (Res x)` when `Res x ⊣⊢ P`
 (`lockIface_le_of_equiv`).
 

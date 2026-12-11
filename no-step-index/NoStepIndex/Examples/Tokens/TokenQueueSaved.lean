@@ -4,18 +4,19 @@ import NoStepIndex.Examples.Tokens.TokenQueueClient
 /-! # The token queue at the table of saved predicates: each task declares its specification
 
 The token queue of `Examples/Tokens/TokenQueue.lean`, unchanged, at the universal table of saved
-predicates (`Examples/Tokens/SavedFn.lean`): the queue stores tokens with the preconditions `savedPre s₀`
-of the table at a bound `s₀`, and the table is `fnIface r γ (savedPre r) (savedPost r)` at a level
-`r` above `s₀`. A task is a function with its own specification, `isFn s γ f Φ Ψ` with `s < s₀`,
-declared where the function is created; the queue, the table and the other tasks do not know it.
+predicates (`Examples/Tokens/SavedFn.lean`): the queue stores tokens with the preconditions
+`savedPre s₀` of the table at a bound `s₀`, and the table is `fnIface r γ (savedPre r) (savedPost
+r)` at a level `r` above `s₀`. A task is a function with its own specification, `isFn s γ f Φ Ψ`
+with `s < s₀`, declared where the function is created; the queue, the table and the other tasks do
+not know it.
 
 ## What is shown
 
 * `put_fn`: `put` of a function with its own specification, from `isFn` and the floor of its
   precondition (`TokenQueue.put_spec`, `SavedFn.savedPre_intro`), against every interface and at
   any hypotheses.
-* The operations that call a token are those of `Examples/Tokens/TokenQueue.lean`, used as they are at
-  the universal table: their condition `hPre`, that the queue's preconditions entail the table's,
+* The operations that call a token are those of `Examples/Tokens/TokenQueue.lean`, used as they are
+  at the universal table: their condition `hPre`, that the queue's preconditions entail the table's,
   is `fun _ _ => savedPre_mono h` (`SavedFn.savedPre_mono`: `savedPre s₀` entails `savedPre r`
   for `s₀ ≤ r`). `helper_create` calls `TokenQueue.runTask_spec` so, and `mainS_spec` calls
   `TokenQueue.init_spec` (whose forked worker is `TokenQueue.worker_spec`).

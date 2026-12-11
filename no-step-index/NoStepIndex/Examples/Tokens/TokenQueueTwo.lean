@@ -3,12 +3,12 @@ import NoStepIndex.Examples.Library.TaskQueueClient
 
 /-! # Two token queues from `init`, whose tasks put into each other
 
-`Examples/Static/TaskQueueCompose.lean` links two queues of the storing kind whose tasks call each other
-(`queue_link_union`), and notes that no closed program uses it: the handles of two such queues
+`Examples/Static/TaskQueueCompose.lean` links two queues of the storing kind whose tasks call each
+other (`queue_link_union`), and notes that no closed program uses it: the handles of two such queues
 cannot both come from `init`, which allocates the invariant of the first queue, whose tasks are
 against an interface that mentions the second, before the second exists. The queues of code
-tokens (`Examples/Tokens/TokenQueue.lean`) store no judgment and fix no interface, and the program below
-is immediate.
+tokens (`Examples/Tokens/TokenQueue.lean`) store no judgment and fix no interface, and the program
+below is immediate.
 
     mainTwo := λ n,
       let q1 := init #();              -- the first queue and its worker

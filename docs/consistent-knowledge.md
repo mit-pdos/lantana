@@ -257,40 +257,40 @@ All statements of Parts 1 and 2 are proved in `no-step-index/` with no `sorry` a
 
 | this note | Lean | file |
 |---|---|---|
-| consistent, robust, robust form | `Lattice.Consistent`, `Lattice.Robust`, `Lattice.robust`, `Lattice.robust_monotone`, `Lattice.robust_iff` | `Fixpoint/Knowledge.lean` |
+| consistent, robust, robust form | `Lattice.Consistent`, `Lattice.Robust`, `Lattice.robust`, `Lattice.robust_monotone`, `Lattice.robust_iff` | `Lib/Knowledge/Knowledge.lean` |
 | §1.1, no consistent upper bound | `Lattice.exists_consistent_no_upper_bound` | |
 | Theorem 1 (1) | `Lattice.Robust.sSup`, `Lattice.Robust.sup` | |
 | Theorem 1 (2) | `Lattice.known`, `Lattice.robust_known`, `Lattice.Robust.le_known`, `Lattice.known_eq_sSup`, `Lattice.known_unfold` | |
 | global knowledge; Theorem 1 (3), (4) | `Lattice.Global`, `Lattice.Global.known_le_apply`, `Lattice.le_known`, `Lattice.known_eq_sInf` | |
 | Theorem 1 (5), (6) | `Lattice.known_coind`, `Lattice.Global.self`, `Lattice.known_consistent` | |
-| the monotone envelope | `Lattice.robust_true`, `Lattice.le_env_of_monotone` | `Fixpoint/Knowledge.lean`, `Fixpoint/Lattice.lean` |
-| Proposition 2; $K$ grows when $A$ shrinks | `Lattice.known_mem`, `Lattice.known_mono` | `Fixpoint/Knowledge.lean` |
+| the monotone envelope | `Lattice.robust_true`, `Lattice.le_env_of_monotone` | `Lib/Knowledge/Knowledge.lean`, `Core/Fixpoint/Lattice.lean` |
+| Proposition 2; $K$ grows when $A$ shrinks | `Lattice.known_mem`, `Lattice.known_mono` | `Lib/Knowledge/Knowledge.lean` |
 | the generated class | `Lattice.Generated` | |
 | Theorem 3 (1), (2) | `Lattice.Generated.global`, `Lattice.Generated.known_le`, `Lattice.generated_known`, `Lattice.known_generated_eq_sInf`, `Lattice.known_generated_consistent` | |
 | Theorem 3 (3), (4), (5) | `Lattice.Generated.mem`, `Lattice.known_le_known_generated`, `Lattice.known_generated_eq_gfp` | |
 | Proposition 4 (1) | `Lattice.robust_iff_consistent`, `Lattice.known_eq_gfp`, `Lattice.known_generated_eq_gfp`, `Lattice.known_eq_apply` | |
 | Proposition 4 (2) | `Lattice.known_of_antitone` | |
 | Proposition 4 (3) | `Lattice.gfp_le_known_of_mixed`, `Lattice.exists_gfp_ne_known_of_mixed` | |
-| $K$ need not be a fixed point | `Lattice.exists_gfp_env_ne` | `Fixpoint/Lattice.lean` |
-| Theorem 5 | `Lattice.tri_consistent`, `Lattice.known_tri_fst`, `Lattice.known_tri_snd_le`, `Lattice.exists_known_tri_snd_ne` | `Fixpoint/Knowledge.lean` |
+| $K$ need not be a fixed point | `Lattice.exists_gfp_env_ne` | `Core/Fixpoint/Lattice.lean` |
+| Theorem 5 | `Lattice.tri_consistent`, `Lattice.known_tri_fst`, `Lattice.known_tri_snd_le`, `Lattice.exists_known_tri_snd_ne` | `Lib/Knowledge/Knowledge.lean` |
 | the generated classes: flat and stratified are not comparable | `Lattice.exists_known_generated_tri_snd_not_le`, `Lattice.exists_known_generated_tri_snd_not_ge` | |
 | the stratified knowledge and its table | `Lattice.knownStrat`, `Lattice.knownStrat_eq`, `Lattice.knownStrat_consistent`, `Lattice.knownStrat_generated_consistent`, `Lattice.knownStrat_eq_of_const`, `Lattice.eq_knownStrat_of_const` | |
 | Theorem 6 | `Lattice.gfp_le_gfp_of_apply_le`, `Lattice.Consistent.sound` | |
 | measured validity, Theorem 7 | `Lattice.measured`, `Lattice.le_of_le_measured` | |
 | §2.1 | `no_negative_fixpoint` | `Examples/Basics/NegativeFixpoint.lean` |
-| §2.2, in the logic | `known`, `Generated.known_elim`, `known_elim`, `known_intro`, `known_coind`, `known_fix`, `known_coind_map`, `known_iff`, `generated_mem`, `le_known` | `Fixpoint/BIKnowledge.lean` |
-| claims, licence, validity | `Claims`, `Claims.runSpec`, `Claims.iface`, `Claims.valid`, `Claims.gwp_run` | `Program/Claims.lean` |
+| §2.2, in the logic | `known`, `Generated.known_elim`, `known_elim`, `known_intro`, `known_coind`, `known_fix`, `known_coind_map`, `known_iff`, `generated_mem`, `le_known` | `Lib/Knowledge/BIKnowledge.lean` |
+| claims, licence, validity | `Claims`, `Claims.runSpec`, `Claims.iface`, `Claims.valid`, `Claims.gwp_run` | `Lib/Knowledge/Claims.lean` |
 | why the guard | `Claims.pwp_of_claim` | |
 | consistency is an implementation; closing | `Claims.Consistent.impl`, `Claims.Consistent.pwp_close`, `Claims.Consistent.pwp`, `Claims.Consistent.gwp_run` | |
 | what is known of claims | `Claims.Global`, `Claims.known`, `Claims.known_intro`, `Claims.known_coind`, `Claims.known_consistent` | |
 | a known claim is a weakest precondition | `Claims.known_pwp`, `Claims.known_gwp_run` | |
 | a known claim in a larger world, and in another family of claims | `Claims.known_gwp_weaken`, `Claims.known_le_known` | |
-| total correctness | `Claims.tvalid`, `Claims.TConsistent.twp`, `Claims.tknown`, `Claims.tknown_twp` | `Program/Total/Claims.lean` |
-| §2.3 | `FitsAll.sInf`, `fits_generated`, `fits_known`, `Claims.AtLevel.fits_valid`, `Claims.AtLevel.fits_global`, `Claims.AtLevel.fits_known`, `Claims.AtLevel.fits_tknown` | `Tower/Claims.lean` |
+| total correctness | `Claims.tvalid`, `Claims.TConsistent.twp`, `Claims.tknown`, `Claims.tknown_twp` | `Lib/Knowledge/ClaimsTotal.lean` |
+| §2.3 | `FitsAll.sInf`, `fits_generated`, `fits_known`, `Claims.AtLevel.fits_valid`, `Claims.AtLevel.fits_global`, `Claims.AtLevel.fits_known`, `Claims.AtLevel.fits_tknown` | `Lib/Knowledge/ClaimsTower.lean` |
 | a claim stored at the rank that it opens; Landin's knot | `StoredTask.knot_isTask`, `StoredTask.main_safe` | `Examples/Claims/StoredTask.lean` |
 | no rank needed for soundness | `StoredTaskFlat.main_safe` | `Examples/Claims/StoredTaskFlat.lean` |
 | termination with a measure | `StoredTaskTotal.mainT_total` | `Examples/Claims/StoredTaskTotal.lean` |
 | both closings on one program: the knot that computes the factorial | `KnotFactorial.fact_isFact`, `KnotFactorial.knot_isFact`, `KnotFactorial.main_result`, `KnotFactorial.fact_isFactT`, `KnotFactorial.main_total` | `Examples/Claims/KnotFactorial.lean` |
 | two levels: exact across levels, robust within a level | `TwoLevels.isTask_tri_consistent`, `TwoLevels.isTask_gwp2`, `TwoLevels.isTask2_of_isTask`, `TwoLevels.gwp_run_low`, `TwoLevels.gwp_run_high`, `TwoLevels.runBoth_isTask2`, `TwoLevels.main2_safe` | `Examples/Claims/TwoLevels.lean` |
-| linking, the common closing | `pwp_link`, `CallSpec.pwp_link_residual_names` | `Program/Link.lean`, `Program/Implements.lean` |
-| a block is the positive case | `blockGfp_eq_known` | `Tower/Block.lean` |
+| linking, the common closing | `pwp_link`, `CallSpec.pwp_link_residual_names` | `Core/Program/Link.lean`, `Core/Program/Implements.lean` |
+| a block is the positive case | `blockGfp_eq_known` | `Lib/Labels/Block.lean` |

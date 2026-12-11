@@ -1,13 +1,13 @@
-import NoStepIndex.Fixpoint.Descent
-import NoStepIndex.Fixpoint.Reflection
+import NoStepIndex.Lib.Contracts.Descent
+import NoStepIndex.Lib.Contracts.Reflection
 
 /-! # Fixed points of relational tests: the order theory of §1.1–§2.5
 
 The remaining order theory of `docs/fixed-points-of-relational-tests.md` ("note 3"), §1.1–§2.5,
-on the vocabulary of the seed `NoStepIndex/Fixpoint/Antitone.lean` (`Anchored`, `passes`,
+on the vocabulary of the seed `NoStepIndex/Lib/Contracts/Antitone.lean` (`Anchored`, `passes`,
 `cross`). One section per section of the note. The general notions it uses are in the library:
-`MapsSSupToSInf`, `GaloisAnti` and `IsClosureOperator` in `NoStepIndex/Fixpoint/Lattice.lean`,
-`gfpPair`, `lfpPair` and `eq_cross_between` in `NoStepIndex/Fixpoint/Reflection.lean`.
+`MapsSSupToSInf`, `GaloisAnti` and `IsClosureOperator` in `NoStepIndex/Core/Fixpoint/Lattice.lean`,
+`gfpPair`, `lfpPair` and `eq_cross_between` in `NoStepIndex/Lib/Contracts/Reflection.lean`.
 
 * §1.1, the limit of Theorem 1. Uniqueness above `t` alone does not give `C t = d`. The note's
   `C x = 1 - x` on `[0, 1]` is replaced (there are no reals here) by the three-element chain

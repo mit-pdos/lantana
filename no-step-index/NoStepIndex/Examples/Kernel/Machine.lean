@@ -1,11 +1,11 @@
-import NoStepIndex.Program.WeakestPre
-import NoStepIndex.Program.Heap
+import NoStepIndex.Core.Program.WeakestPre
+import NoStepIndex.Lang.Heap
 
 /-! # A small machine: harts, registers, memory, a timer interrupt, a context switch
 
 The substrate of a proof of concept about xv6's context switch: a second instance of Iris-Lean's
-`Language` (after HeapLang, `Program/HeapLang.lean`), with the heap interface of
-`Program/Heap.lean` as its state interpretation.
+`Language` (after HeapLang, `Lang/HeapLang.lean`), with the heap interface of
+`Lang/Heap.lean` as its state interpretation.
 
 **State.** A state is a heap of cells holding natural numbers, `MState := Heap MCell Nat`. The
 cells are the registers of each hart (`MCell.reg h r`, for the registers `Reg`), its program

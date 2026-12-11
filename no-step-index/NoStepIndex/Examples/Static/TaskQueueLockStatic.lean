@@ -4,8 +4,8 @@ import NoStepIndex.Examples.Static.LockStatic
 
 /-! # Two static libraries in one program: the task queue and the lock
 
-The program `main3` of `Examples/Compose/TaskQueueLock.lean` (`main3V`, the same program), a counter `c`,
-a lock `l` that protects it and a queue `q`, with the two libraries in *static* form: the queue
+The program `main3` of `Examples/Compose/TaskQueueLock.lean` (`main3V`, the same program), a counter
+`c`, a lock `l` that protects it and a queue `q`, with the two libraries in *static* form: the queue
 library of `Examples/Static/TaskQueueStatic.lean` (`queueLib r γq`) and the lock library of
 `Examples/Static/LockStatic.lean` (`lockLib γl Res`). The program uses only the libraries' own
 operations, and both creations are calls of their libraries:
@@ -14,8 +14,8 @@ operations, and both creations are calls of their libraries:
                put q (incr, (l, c)); put q (incr, (l, c)); runTask q; runTask q;
                acquire l; let n := !c; release l; n
 
-(`incr` is the counter of `Examples/Library/Lock.lean`.) Its interface is the union of the two static
-interfaces, over two registries (the queues in `γq`, the locks in `γl`):
+(`incr` is the counter of `Examples/Library/Lock.lean`.) Its interface is the union of the two
+static interfaces, over two registries (the queues in `γq`, the locks in `γl`):
 
     qlLibIface r γq γl Res  :=  queueLibIface r γq ∪ lockLibIface γl Res
 
@@ -33,16 +33,16 @@ token of `q`), calls of the two libraries; then `put` and `runTask` with the tok
 (`pwp_acquire_tok`, `pwp_release_tok`). The tasks are not proved again: `incr_taskWp` of
 `Examples/Compose/TaskQueueLock.lean`, at `lockIface l (counterRes c) ∪ J`, is moved to the static
 interface `J` by the bridge of the lock library (`incr_taskWp_tok`, by `pwp_of_lock`). The whole
-per-instance client part `client3_spec` of `Examples/Compose/TaskQueueLock.lean` is moved in the same way,
-by the bridges of both libraries, from the two tokens (`client3_static`).
+per-instance client part `client3_spec` of `Examples/Compose/TaskQueueLock.lean` is moved in the
+same way, by the bridges of both libraries, from the two tokens (`client3_static`).
 
 **Linking** (`qlLib_link`): the implementations of the two libraries are each stated once for
 every ambient interface (`queueLib_implements`, `lockLib_implements`); at the union they have
 different names (`nspace r Nq ∪ nspace (Rank.succ r) Mq` and `nspace rl Nl ∪ nspace (Rank.succ rl)
 Ml`) and different handles (the two master invariants `queueFam`, `lockFam`), and they are
 combined by `Implements.union` and linked at once at every level `b` above `Rank.succ r`, the rank
-of the higher master invariant (`CallSpec.pwpAt_link_union_names`, `Tower/Level.lean`). The lock
-library may be of a rank `rl ≤ r` (here the rank zero of its table). With the allocation of the
+of the higher master invariant (`CallSpec.pwpAt_link_union_names`, `Core/Tower/Level.lean`). The
+lock library may be of a rank `rl ≤ r` (here the rank zero of its table). With the allocation of the
 two master invariants: `qlLib_closed`, from the authorities of the two empty registries.
 
 **The closed world** (`main3S_safe`, `pwpAt_adequacy_tokFree_noLabels` at the ranks `Nat`, no
@@ -61,10 +61,11 @@ authorities of the registries `0` (queues) and `1` (locks), by two `tokFree_take
 
 ## What is not shown
 
-* As in `Examples/Compose/TaskQueueLock.lean`, the value read is not shown to be `2`: the queue's interface
-  says nothing of which task `runTask` runs. Safety only (partial `pwp`).
+* As in `Examples/Compose/TaskQueueLock.lean`, the value read is not shown to be `2`: the queue's
+  interface says nothing of which task `runTask` runs. Safety only (partial `pwp`).
 * The resources of the locks are the entries of a table fixed when the development is written
-  (`counterTab`); see `Examples/Static/LockStatic.lean` for what a table of saved propositions would add.
+  (`counterTab`); see `Examples/Static/LockStatic.lean` for what a table of saved propositions would
+  add.
 
 ## Composing two static libraries: what it costs
 
@@ -78,8 +79,9 @@ authorities of the registries `0` (queues) and `1` (locks), by two `tokFree_take
   table, `rl ≤ r`, and its fitting at `r` is a separate hypothesis of the linking theorems
   (`[(lockLib γl Res).FitsAt r]`), here an instance for every rank.
 * The bridge of one library needs the whole ambient interface to frame persistent propositions,
-  hence also the other library (`persFrame_queueLib` of `Examples/Static/TaskQueueStatic.lean` for the
-  queue library, whose creation is first order; the bridge of the queue is `pwp_of_queue` there).
+  hence also the other library (`persFrame_queueLib` of `Examples/Static/TaskQueueStatic.lean` for
+  the queue library, whose creation is first order; the bridge of the queue is `pwp_of_queue`
+  there).
 * The rules of the clients do not determine the registry, the rank or the table from the expression
   of the call, so they are given (`pwp_init r (γ := γq)`, `pwp_newLock counterTab (γ := γl)`, …).
 * The two registries need not be distinct as a hypothesis: two authorities of one registry cannot
@@ -154,8 +156,8 @@ variable [InvGS I QBase U] {r : I} {γq γl : Nat}
 
 /-- The task `incr (l, c)` against every interface `J` that contains the interface of
 the lock library over the table and frames persistent propositions, from the token of `(l, #c)`:
-`incr_taskWp` of `Examples/Compose/TaskQueueLock.lean` at `lockIface l (counterRes c) ∪ J`, moved to `J`
-by the bridge of the lock library. -/
+`incr_taskWp` of `Examples/Compose/TaskQueueLock.lean` at `lockIface l (counterRes c) ∪ J`, moved to
+`J` by the bridge of the lock library. -/
 theorem incr_taskWp_tok {J : QIface I U} [J.PersFrame]
     [Iface.Sub (lockLibIface γl counterTab) J] {l : Val} {c : Loc} :
     tok γl hl_val((&l, #c)) ⊢ taskWp r J incrV hl_val((&l, #c)) := by

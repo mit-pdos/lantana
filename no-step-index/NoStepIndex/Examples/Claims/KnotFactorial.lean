@@ -3,9 +3,10 @@ import NoStepIndex.Examples.Claims.StoredTask
 /-! # Landin's knot computing the factorial
 
 Claims with an argument and a functional postcondition (`Claims`,
-`NoStepIndex/Program/Claims.lean`; of total correctness, `NoStepIndex/Program/Total/Claims.lean`;
-at a level of the tower, `NoStepIndex/Tower/Claims.lean`), on HeapLang: the classic test of
-reasoning about recursion through the store.
+`NoStepIndex/Lib/Knowledge/Claims.lean`; of total correctness,
+`NoStepIndex/Lib/Knowledge/ClaimsTotal.lean`; at a level of the tower,
+`NoStepIndex/Lib/Knowledge/ClaimsTower.lean`), on HeapLang: the classic test of reasoning about
+recursion through the store.
 
 **Setting.** As in `NoStepIndex/Examples/Claims/StoredTask.lean` (whose labels `CellLabel`, base
 `TBase`, label functor `TU`, propositions `TProp` and handle `cellInv` are reused), a shared cell

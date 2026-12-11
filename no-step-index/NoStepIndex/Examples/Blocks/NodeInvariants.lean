@@ -1,7 +1,7 @@
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.HeapAdequacy
-import NoStepIndex.Program.HeapLang
+import NoStepIndex.Core.Tower.Invariants
+import NoStepIndex.Lang.HeapTower
+import NoStepIndex.Lang.HeapAdequacy
+import NoStepIndex.Lang.HeapLang
 
 /-! # Node invariants: recursive invariant-protected data at one rank
 
@@ -22,7 +22,7 @@ cycles.
   `pwp_getPayload`), storing into it (`pwp_node_store`, `pwp_setPayload`). Each opens the
   invariant around one atomic heap access.
 * `traverse_spec`: `traverse` walks the successors until `NONE`; its partial correctness is
-  proved by parameterized coinduction (`pwp_pcoind`, in `NoStepIndex/Program/Judgment.lean`),
+  proved by parameterized coinduction (`pwp_pcoind`, in `NoStepIndex/Core/Program/Judgment.lean`),
   with no measure and no Löb induction: the coinduction hypothesis is the body of `traverse` at
   any node, and is reached again after the recursive call.
 * `knot_spec`: tying the knot. Two nodes `a` and `b` are allocated, `b` pointing to `a`; the two

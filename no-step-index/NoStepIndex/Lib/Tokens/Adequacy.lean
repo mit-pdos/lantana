@@ -1,0 +1,95 @@
+import NoStepIndex.Lang.HeapAdequacy
+import NoStepIndex.Lib.Tokens.TokensTower
+
+/-! # Adequacy of HeapLang programs from the free registries
+
+The adequacy statements of `Lang/HeapAdequacy.lean` for programs whose libraries use tokens
+(`NoStepIndex/Lib/Tokens/Tokens.lean`): the run starts from the empty heap and the free registries
+`tokFree []`, when the further ghost state `G` of the heap contains the registry algebra
+(`RegCamIn`, `NoStepIndex/Lib/Tokens/TokensTower.lean`).
+
+* `pwpAt_adequacy_tokFree`: a judgment at a level `b`, at the decoder of the instance `InvGS`,
+  proved from `tokFree []`. The initial base is
+  `heapInit (heapOf default) [] (RegCamIn.inj (RegCam.free []))` (`pwpAt_adequacy_init`,
+  `ownM_heapInit_tokFree`), from which a program takes the authorities of the registries its
+  libraries need (`TokenG.tokFree_take`);
+* `pwpAt_adequacy_tokAuth`: the same with the registry `0` taken, for a program with one library
+  of tokens;
+* `pwpAt_adequacy_tokFree_noLabels`, `pwpAt_adequacy_tokAuth_noLabels`: for a judgment proved for
+  every instance `InvGS` at no application labels. -/
+
+noncomputable section
+
+namespace NoStepIndex
+open Iris Iris.BI Iris.ProofMode ORA
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris.HeapLang (Loc Exp Val State)
+open ToVal (ofVal)
+
+universe u v
+
+variable {I : Type u} [Rank I] {G : Type} [UCMRA G] {U : Type u → Type u} {e : Exp}
+  {φ : Val → Prop}
+
+/-! ## From the empty heap and the free registries -/
+
+variable {H : Type} [RegCamIn H G]
+
+/-- **Adequacy from the empty heap and the free registries.** When the ghost state `G` contains
+the registry algebra, a closed judgment at the level `b` proved from the free registries
+`tokFree []`, at the decoder of the instance `InvGS`, with a pure postcondition `φ`, is adequate
+for the run of `e` from the empty heap: the initial base
+`heapInit (heapOf default) [] (RegCamIn.inj (RegCam.free []))` owns the authority of the empty
+heap and the free registries (`ownM_heapInit_tokFree`, `pwpAt_adequacy_init`). -/
+theorem pwpAt_adequacy_tokFree [InvGS I (HeapCam Loc (Option Val) × G) U] {b : I}
+    (h : (tokFree [] : IProp I (HeapCam Loc (Option Val) × G) U) ⊢
+      pwpAt b ∅ ⊥ (cut b) e fun v => iprop(⌜φ v⌝))
+    (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
+  refine pwpAt_adequacy_init (I := I) (B := HeapCam Loc (Option Val) × G) (U := U) (b := b)
+    (heapInit_tokFree_valid (H := H) (heapOf default) []) ?_ es' σ' hsteps
+  refine (ownM_heapInit_tokFree List.nodup_nil (fun _ h => nomatch h)).trans ?_
+  iintro ⟨Hσ, -, Hfree⟩
+  imodintro
+  isplitl [Hσ]
+  · iexact Hσ
+  · iapply h $$ Hfree
+
+/-- **Adequacy from the empty heap and the authority of the registry `0`**: `pwpAt_adequacy_tokFree`
+with the registry `0` taken from the free ones (`TokenG.tokFree_take`), for a program with one
+library of tokens. -/
+theorem pwpAt_adequacy_tokAuth [InvGS I (HeapCam Loc (Option Val) × G) U] {b : I}
+    (h : (tokAuth 0 [] : IProp I (HeapCam Loc (Option Val) × G) U) ⊢
+      pwpAt b ∅ ⊥ (cut b) e fun v => iprop(⌜φ v⌝))
+    (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
+  pwpAt_adequacy_tokFree (H := H)
+    ((TokenG.tokFree_take (H := H) List.not_mem_nil).trans (sep_elim_right.trans h)) es' σ' hsteps
+
+/-- **Adequacy from the empty heap and the free registries, with no application labels**:
+`pwpAt_adequacy_tokFree` for a judgment proved for every instance `InvGS` at no application
+labels (at the instance `⟨noLabelDec⟩`). -/
+theorem pwpAt_adequacy_tokFree_noLabels {b : I}
+    (h : ∀ [InvGS I (HeapCam Loc (Option Val) × G) NoLabels],
+      (tokFree [] : IProp I (HeapCam Loc (Option Val) × G) NoLabels) ⊢
+        pwpAt b ∅ ⊥ (cut b) e fun v => iprop(⌜φ v⌝))
+    (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
+  letI : InvGS I (HeapCam Loc (Option Val) × G) NoLabels := ⟨noLabelDec⟩
+  pwpAt_adequacy_tokFree (H := H) h es' σ' hsteps
+
+/-- **Adequacy from the empty heap and the authority of the registry `0`, with no application
+labels**: `pwpAt_adequacy_tokAuth` for a judgment proved for every instance `InvGS` at no
+application labels (at the instance `⟨noLabelDec⟩`). -/
+theorem pwpAt_adequacy_tokAuth_noLabels {b : I}
+    (h : ∀ [InvGS I (HeapCam Loc (Option Val) × G) NoLabels],
+      (tokAuth 0 [] : IProp I (HeapCam Loc (Option Val) × G) NoLabels) ⊢
+        pwpAt b ∅ ⊥ (cut b) e fun v => iprop(⌜φ v⌝))
+    (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
+    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
+  letI : InvGS I (HeapCam Loc (Option Val) × G) NoLabels := ⟨noLabelDec⟩
+  pwpAt_adequacy_tokAuth (H := H) h es' σ' hsteps
+
+end NoStepIndex
+
+end

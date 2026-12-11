@@ -203,8 +203,8 @@ section Handle
 variable (r : I) (N : Name → Prop)
 
 /-- The queue `q` of rank `r` in the namespace `N` whose elements satisfy `T` (of rank `r`): a
-pair of a lock `#l` and a cell `#c`, where `#l` is a lock of `Examples/Library/Lock.lean` of rank `r` in
-the namespace `N` that protects the content of the queue in `c`. Persistent, of rank
+pair of a lock `#l` and a cell `#c`, where `#l` is a lock of `Examples/Library/Lock.lean` of rank
+`r` in the namespace `N` that protects the content of the queue in `c`. Persistent, of rank
 `Rank.succ r`. -/
 abbrev isQueue (q : Val) (T : Val → QProp I U) [∀ t, HasRank (T t) r] : QProp I U :=
   iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ isLock r N hl_val(#l) (content T c))

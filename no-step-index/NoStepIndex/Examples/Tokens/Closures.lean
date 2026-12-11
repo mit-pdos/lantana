@@ -1,6 +1,6 @@
 import NoStepIndex.Examples.Tokens.ClosuresSpec
-import NoStepIndex.Tower.TokensAdequacy
-import NoStepIndex.Tower.InvFam
+import NoStepIndex.Lib.Tokens.Adequacy
+import NoStepIndex.Lib.Tokens.InvFam
 
 /-! # Closures: function specifications allocated at run time, with no later
 
@@ -18,10 +18,10 @@ table and the table of saved predicates); this file, which imports it, has the m
 that implements the interface, linking and adequacy. The examples (recursion through the token, a
 function written as a value, Landin's knot, counters) are in `Examples/Tokens/ClosuresClient.lean`.
 
-**The design: a specification table** (`Examples/Tokens/ClosuresSpec.lean`). A development fixes a table
-`Pre x a`, `Post x a v` over first-order entries `x`, fitting at a level `r`. Its interface creates
-closures and calls them, and mentions no run-time handle: a created closure `fv` is known by its
-token `fnTok γ fv x := tok γ (fv, x)`, base ghost state, persistent, of rank zero, storable
+**The design: a specification table** (`Examples/Tokens/ClosuresSpec.lean`). A development fixes a
+table `Pre x a`, `Post x a v` over first-order entries `x`, fitting at a level `r`. Its interface
+creates closures and calls them, and mentions no run-time handle: a created closure `fv` is known by
+its token `fnTok γ fv x := tok γ (fv, x)`, base ghost state, persistent, of rank zero, storable
 anywhere. The body of a function is proved once, persistently, at the level `r`, and may assume
 the token of the function itself: a recursive call is a call of the table, through the token,
 with no later and no Löb induction (`spin_spec`). A first-order invariant of rank zero can hold
@@ -32,9 +32,9 @@ One-shot entries, for bodies that own resources and run once, are created with a
 both.
 
 **The implementation, stated once.** The master invariant `fnFam r M γ Pre Post J` (an invariant
-family, `invFam`, `Tower/InvFam.lean`: names `nspace r M`, a handle of rank `Rank.succ r`) holds,
-for each registered key, its slot `fnSlot k := fnBody k ∨ fnBodyOnce k`: for a persistent key the
-body's judgment at the level `r` against the ambient interface `J`,
+family, `invFam`, `Lib/Tokens/InvFam.lean`: names `nspace r M`, a handle of rank `Rank.succ r`)
+holds, for each registered key, its slot `fnSlot k := fnBody k ∨ fnBodyOnce k`: for a persistent key
+the body's judgment at the level `r` against the ambient interface `J`,
 
     fnBody k := ∃ f y body x, ⌜k = (rec f y := body, x)⌝ ∗
                   □ (∀ a, tok γ k -∗ Pre x a -∗ pwpAt r J ⊥ (cut r) body[fv/f][a/y] (Post x a))

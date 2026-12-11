@@ -1,5 +1,5 @@
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Inv.Invariants
+import NoStepIndex.Lang.HeapLang
+import NoStepIndex.Core.Inv.Invariants
 
 /-! # HeapLang programs in the later-free program logic
 
@@ -16,7 +16,7 @@ coinduction hypothesis.
    induction (`twp_ind`);
 3. `countdown_twp`: a loop that counts a cell down to zero, under `twp`, by induction on the
    initial value;
-4. `par_pwp`: a cell shared with a forked thread through an invariant (`Inv/Invariants.lean`),
+4. `par_pwp`: a cell shared with a forked thread through an invariant (`Core/Inv/Invariants.lean`),
    opened around atomic steps; the value the main thread reads is one of the two written. -/
 
 namespace NoStepIndex

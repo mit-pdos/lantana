@@ -1,7 +1,7 @@
 import NoStepIndex.Examples.Kernel.Rules
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.WeakestPre
+import NoStepIndex.Lang.HeapTower
+import NoStepIndex.Core.Tower.Invariants
+import NoStepIndex.Core.Tower.WeakestPre
 
 /-! # A context store for the machine's context switch
 
@@ -13,7 +13,7 @@ guarded recursive predicate holding a weakest precondition. Here it is stored na
 invariant of rank `b`: the *store*.
 
 **The interface.** Thread code is verified over the cut at `b` (`S := cut b`) by the weakest
-precondition (`Program/WeakestPre.lean`) against the interface of the store, at the empty
+precondition (`Core/Program/WeakestPre.lean`) against the interface of the store, at the empty
 hypothesis, `kwp b D P Sw cs Pay := pwp (cut b) (dec D) (storeIface b D P Sw cs Pay) ⊥`. The
 interface is parameterized by the *switch points* `Sw : Nat → Prop`, the addresses where a thread
 switches; what code is there is not part of it. `storeIface` has three operations:

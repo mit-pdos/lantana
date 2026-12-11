@@ -1,4 +1,4 @@
-import NoStepIndex.Logic.Own
+import NoStepIndex.Core.Logic.Own
 
 /-! # A world-relative update is neither monotone nor antitone in the world
 

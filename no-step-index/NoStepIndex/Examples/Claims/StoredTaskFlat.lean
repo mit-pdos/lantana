@@ -24,7 +24,8 @@ its name (`nspace r N`), and the domain `S` is any set of names that contains it
 What this gives up is what `Stratified` and `Fits` are for: world satisfaction at this decoder
 is not known to fit (`fits_wsat` asks for `Stratified`), so no judgment over this decoder is
 stored natively or as a floor, and a task is not a proposition of a known rank. The version with
-the floor and the claims at a level (`StoredTask`, `NoStepIndex/Tower/Claims.lean`) keeps both.
+the floor and the claims at a level (`StoredTask`, `NoStepIndex/Lib/Knowledge/ClaimsTower.lean`)
+keeps both.
 
 ## What was awkward
 

@@ -1,9 +1,9 @@
-import NoStepIndex.Fixpoint.Reflection
+import NoStepIndex.Lib.Contracts.Reflection
 
 /-! # Handler certificates, the spatial shell, and the rigid wand
 
 The rest of the generic part of the Rocq proof of concept `SwitchCore.v`
-(`docs/xv6-switch-poc.md`), after `NoStepIndex/Fixpoint/Reflection.lean`.
+(`docs/xv6-switch-poc.md`), after `NoStepIndex/Lib/Contracts/Reflection.lean`.
 
 * *A registry of handler certificates* (`CertRegistry`). A handler test `t` is safe when every
   state it runs into is good (`CertRegistry.handlerSafe`); a certificate is an invariant of its

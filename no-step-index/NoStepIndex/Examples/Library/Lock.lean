@@ -1,12 +1,13 @@
 import NoStepIndex.Examples.Library.TaskQueueCode
-import NoStepIndex.Tower.Compose
+import NoStepIndex.Core.Tower.Compose
 
 /-! # A spin lock as a first-order library
 
-A test of the composition layer (`NoStepIndex/Program/Compose.lean`,
-`NoStepIndex/Tower/Compose.lean`, and its form with levels, `NoStepIndex/Tower/Level.lean`) with a
-library whose call specification is *first order*: it takes no callback, so it passes through the
-link of any other library untouched (`CallSpec.Implements.pass`).
+A test of the composition layer (`NoStepIndex/Core/Program/Compose.lean`,
+`NoStepIndex/Core/Tower/Compose.lean`, and its form with levels,
+`NoStepIndex/Core/Tower/Level.lean`) with a library whose call specification is *first order*: it
+takes no callback, so it passes through the link of any other library untouched
+(`CallSpec.Implements.pass`).
 
 **The library.** A spin lock that protects a resource `P` (HeapLang; the lock is a cell):
 
@@ -38,9 +39,9 @@ The closed specifications `acquire_spec`, `release_spec` hold over every domain 
 that contain the names of the invariant; each call of `lockCalls l P` is then a closed program
 (`Lock.call`), and these are an implementation by the layer (`Lock.implements`, by
 `CallSpec.Implements.of_closed`) and the lock's operations, callable by its handle
-(`Lock.callable`, by `CallSpec.Callable.of_closed`). The task queue of `Examples/Library/TaskQueue.lean`
-is built on this library: its content is the resource of a lock, and its operations are proved
-once from a callable lock.
+(`Lock.callable`, by `CallSpec.Callable.of_closed`). The task queue of
+`Examples/Library/TaskQueue.lean` is built on this library: its content is the resource of a lock,
+and its operations are proved once from a callable lock.
 
 **The tests.**
 

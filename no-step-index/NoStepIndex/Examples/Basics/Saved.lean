@@ -1,10 +1,10 @@
-import NoStepIndex.Tower.Saved
-import NoStepIndex.Tower.Heap
+import NoStepIndex.Lib.Labels.Saved
+import NoStepIndex.Lang.HeapTower
 
 /-! # Saved propositions: examples
 
-The saved propositions of `NoStepIndex/Tower/Saved.lean`, at the label functor `SavedU A` and its
-interpretation `SavedU.interp` (every label decodes to `emp`), in the proof mode.
+The saved propositions of `NoStepIndex/Lib/Labels/Saved.lean`, at the label functor `SavedU A` and
+its interpretation `SavedU.interp` (every label decodes to `emp`), in the proof mode.
 
 * **Allocation and agreement** at `I := Nat`: a saved proposition (and a saved predicate) for a
   content of rank `2` is allocated with no body and no mask condition; any saved proposition at
@@ -15,9 +15,9 @@ interpretation `SavedU.interp` (every label decodes to `emp`), in the proof mode
   saved, at rank `3`, with the ranks found by instance search; two nested handles at one outer
   name, with an inner handle, give back the inner content exactly.
 * **Mutable higher-order ghost state by indirection**, in the heap model with base
-  `HeapCam Loc Val × G` (`NoStepIndex/Tower/Heap.lean`): a first-order pointer in `G` to the name
-  of a saved proposition. With an exclusive pointer (`ExclPtr`) the owner updates it alone; with
-  an authoritative pointer (`AuthPtr`, one location of a ghost heap of names) the authority and
+  `HeapCam Loc Val × G` (`NoStepIndex/Lang/HeapTower.lean`): a first-order pointer in `G` to the
+  name of a saved proposition. With an exclusive pointer (`ExclPtr`) the owner updates it alone;
+  with an authoritative pointer (`AuthPtr`, one location of a ghost heap of names) the authority and
   the fragment agree exactly and update together, a higher-order ghost variable. The authority
   of a content of rank `2` has rank `3`, so it is shared through an invariant whose body
   quantifies over the propositions of rank `2`.
@@ -164,8 +164,8 @@ end Nesting
 
 A saved proposition never changes, but a first-order pointer to its name may: a mutable saved
 proposition is a pointer `k` in the first-order ghost state `G` of the heap model
-(`NoStepIndex/Tower/Heap.lean`, base `HeapCam Loc Val × G`) together with the saved proposition at
-`k`. Updating it allocates a fresh saved proposition and moves the pointer.
+(`NoStepIndex/Lang/HeapTower.lean`, base `HeapCam Loc Val × G`) together with the saved proposition
+at `k`. Updating it allocates a fresh saved proposition and moves the pointer.
 
 * With an exclusive pointer (`G := Option (Excl (DiscreteO (IName I)))`), `mprop P` alone updates
   to `mprop Q`, but nobody else can know the pointer.

@@ -1,4 +1,4 @@
-import NoStepIndex.Fixpoint.Antitone
+import NoStepIndex.Lib.Contracts.Antitone
 
 /-! # The positive cone in sequence space
 

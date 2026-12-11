@@ -3,16 +3,16 @@ import NoStepIndex.Examples.Tokens.Closures
 /-! # Functions with their own specification: the table of saved predicates as triples
 
 The closures table of `Examples/Tokens/Closures.lean` at its universal table of saved predicates
-(`savedPre r`, `savedPost r`, `Examples/Tokens/ClosuresSpec.lean`, at the ranks `Nat`): an entry names
-two saved predicates, each the floor at a rank `s` below the level `r` of an arbitrary predicate,
-chosen when the closure is created. Through it a function carries its own specification:
+(`savedPre r`, `savedPost r`, `Examples/Tokens/ClosuresSpec.lean`, at the ranks `Nat`): an entry
+names two saved predicates, each the floor at a rank `s` below the level `r` of an arbitrary
+predicate, chosen when the closure is created. Through it a function carries its own specification:
 
     isFn s γ f Φ Ψ := ∃ k₁ k₂, fnTok γ f (savedEntry k₁ k₂) ∗
                         savedPred k₁ (fun b => floor s (Φ b)) ∗
                         savedPred k₂ (fun b => floor s (Ψ b))
 
 for arbitrary predicates `Φ Ψ : Val → FProp Nat U`: no rank is asked of them, since what is saved
-is their floor at `s`, which fits at `s` whatever they are (`Tower/Floor.lean`). It is the
+is their floor at `s`, which fits at `s` whatever they are (`Core/Tower/Floor.lean`). It is the
 persistent triple `{floor s (Φ a)} f a {v. floor s (Ψ (a, v))}`: persistent, of the rank `s + 1`
 whatever the code of `f` and whatever `Φ` and `Ψ` (`hasRank_isFn`). The table is fixed once
 (`fnIface r γ (savedPre r) (savedPost r)`); no rule below names another function's
@@ -25,7 +25,7 @@ given only `Φ a` could not pass it on to a function whose precondition is the f
 fits at `s` proves its own floor by `iexact` (`fromAssumption_into_floor`), whatever else is in
 the context, and a goal `floor s P` is built as `P` is (`iexists`, `isplit`, `ileft`, `iright`,
 `ipureintro`, `itrivial` work under the floor: `fromExists_floor` and the instances next to it in
-`Tower/Floor.lean`). So a client with a precondition that fits at `s` writes no rank and no
+`Core/Tower/Floor.lean`). So a client with a precondition that fits at `s` writes no rank and no
 rewriting (the example after `savedPre_intro`; `Examples/Tokens/TokenQueueSaved.lean`).
 
 ## What is shown

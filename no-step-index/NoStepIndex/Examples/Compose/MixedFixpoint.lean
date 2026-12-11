@@ -1,5 +1,5 @@
-import NoStepIndex.Fixpoint.BIFix
-import NoStepIndex.Tower.WeakestPre
+import NoStepIndex.Core.Fixpoint.BIFix
+import NoStepIndex.Core.Tower.WeakestPre
 
 /-! # Linking through a mixed fixed point
 
@@ -167,7 +167,7 @@ end NoStepIndex
 
 In the tower, a mixed fixed point fits at a rank `r` at the good indices when both of its
 operators preserve fitting there (`fits_mixedFix_of`, from the fixed-point lemmas of
-`NoStepIndex/Tower/FitsFix.lean`); so a weakest precondition of this kind over the cut at `b`,
+`NoStepIndex/Core/Tower/FitsFix.lean`); so a weakest precondition of this kind over the cut at `b`,
 with the step functional `wpPre` as its step operator, fits at `b` (`fits_mixedFix_wpPre`). -/
 
 noncomputable section

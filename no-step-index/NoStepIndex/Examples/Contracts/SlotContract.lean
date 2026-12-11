@@ -1,8 +1,8 @@
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.HeapAdequacy
-import NoStepIndex.Fixpoint.Antitone
+import NoStepIndex.Lang.HeapLang
+import NoStepIndex.Lang.HeapTower
+import NoStepIndex.Core.Tower.Invariants
+import NoStepIndex.Lang.HeapAdequacy
+import NoStepIndex.Lib.Contracts.Antitone
 
 /-! # The weakest precondition of a continuation, stored in the slot it resumes through
 
@@ -147,7 +147,8 @@ with other threads exchanging through the same slot. The namespace `N` has infin
 
 Native storage at rank zero, the accessor around an atomic exchange, a weakest precondition kept as
 a pure fact and run after closing the invariant, `fork`, and adequacy from the empty heap needed
-nothing beyond what `Examples/Blocks/SameInvariantWP.lean` and `Examples/Blocks/NodeInvariants.lean` do. -/
+nothing beyond what `Examples/Blocks/SameInvariantWP.lean` and `Examples/Blocks/NodeInvariants.lean`
+do. -/
 
 noncomputable section
 

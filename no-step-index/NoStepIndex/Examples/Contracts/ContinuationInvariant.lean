@@ -1,17 +1,17 @@
 import NoStepIndex.Examples.Contracts.Continuation
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Adequacy
+import NoStepIndex.Lang.HeapLang
+import NoStepIndex.Lang.HeapTower
+import NoStepIndex.Core.Tower.Invariants
+import NoStepIndex.Core.Tower.Adequacy
 
 /-! # The continuation contract in the invariant it can open
 
 The second half of §2.7 of `docs/fixed-points-of-relational-tests.md` ("note 3"), the paragraph
 "Putting the WP in the invariant", on the real logic: the tower with the HeapLang heap in its
 base. The point: the registered body is a *lower-level* description (the valid packets `W` of
-`NoStepIndex/Examples/Contracts/Continuation.lean`, built from raw instructions by a positive definition),
-stored natively at one rank with no later and no step index; by Theorem 1 it is *equal* to the
-contextual contract `C(W)` that callers hold and need. A caller deposits its opaque contract,
+`NoStepIndex/Examples/Contracts/Continuation.lean`, built from raw instructions by a positive
+definition), stored natively at one rank with no later and no step index; by Theorem 1 it is *equal*
+to the contextual contract `C(W)` that callers hold and need. A caller deposits its opaque contract,
 the resumer gets the same contract back, through an invariant that the resumed code opens
 again.
 
@@ -74,7 +74,7 @@ packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, 
   (`fragOwn`), disjoint when their locations differ (`FragDisj`, `fragOwn_disj`); they have rank
   `Rank.zero`. A list was the least painful choice: big separating conjunctions over lists and
   their rank instances exist, and disjointness is proved by induction from the exclusivity of
-  points-to (`HeapG.pointsTo_ne`, added to `Program/Heap.lean`). `toyHeap` is the five-packet
+  points-to (`HeapG.pointsTo_ne`, added to `Lang/Heap.lean`). `toyHeap` is the five-packet
   machine of `Continuation.lean` on packets with heap fragments
   (`ExchangeMachine.withFootprint`: the instructions keep the footprint, and validity descends
   to the control state, `toyHeap_valid_iff`). `toy_relayPar_safe` and `toy_relayPar_slot_valid`

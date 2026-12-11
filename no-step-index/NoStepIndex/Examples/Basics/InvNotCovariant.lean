@@ -1,14 +1,14 @@
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Invariants
-import NoStepIndex.Tower.Adequacy
+import NoStepIndex.Lang.HeapLang
+import NoStepIndex.Lang.HeapTower
+import NoStepIndex.Core.Tower.Invariants
+import NoStepIndex.Core.Tower.Adequacy
 
 /-! # Invariants are not covariant in their body ("read and restore"), on the real logic
 
 The first paragraph of §4 of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"):
 one cannot convert `Inv(P)` into `Inv(Q)` whenever `P ⊢ Q`. Here with native invariants
-`invP N P` of the tower (`NoStepIndex/Tower/Invariants.lean`), HeapLang (`Program/HeapLang.lean`)
-and the heap model (`Tower/Heap.lean`), for `P = (l ↦ 0)` (`holdsZero l`) and
+`invP N P` of the tower (`NoStepIndex/Core/Tower/Invariants.lean`), HeapLang (`Lang/HeapLang.lean`)
+and the heap model (`Lang/HeapTower.lean`), for `P = (l ↦ 0)` (`holdsZero l`) and
 `Q = (l ↦ 0 ∨ l ↦ 1)` (`holdsZeroOrOne l`). Both bodies have rank zero, found by instance search;
 the domain `S`, the decoder `dec D` (any application labels `U`, any interpretation `D`) and the
 namespaces are parameters.

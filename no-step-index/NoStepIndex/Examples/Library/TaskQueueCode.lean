@@ -1,8 +1,8 @@
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Level
-import NoStepIndex.Tower.HeapAdequacy
-import NoStepIndex.Algebra.RegCam
+import NoStepIndex.Lang.HeapLang
+import NoStepIndex.Lang.HeapTower
+import NoStepIndex.Core.Tower.Level
+import NoStepIndex.Lang.HeapAdequacy
+import NoStepIndex.Lib.Tokens.RegCam
 
 /-! # The code of the task queue, and the setting of the examples
 

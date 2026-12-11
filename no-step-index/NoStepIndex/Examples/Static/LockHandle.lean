@@ -3,25 +3,25 @@ import NoStepIndex.Examples.Static.TaskQueueLockStatic
 /-! # Handles of locks indexed by the protected proposition
 
 A client lemma about a lock is stated per instance, against every interface that contains
-`lockIface l P` (`Examples/Library/Lock.lean`), for an arbitrary proposition `P`. This file shows that the
-same lemma is used however the instance was obtained, through handles in the style of Iris's
-`is_lock γ l P`: persistent, indexed by `P` itself, created at run time.
+`lockIface l P` (`Examples/Library/Lock.lean`), for an arbitrary proposition `P`. This file shows
+that the same lemma is used however the instance was obtained, through handles in the style of
+Iris's `is_lock γ l P`: persistent, indexed by `P` itself, created at run time.
 
-* **The table handle** (`Examples/Static/LockStatic.lean`): `isLockAt γ Res l P := ∃ x, tok γ (l, x) ∗
-  ⌜Res x ⊣⊢ P⌝`, of rank zero, for the static lock library over a table `Res`. Its rules
+* **The table handle** (`Examples/Static/LockStatic.lean`): `isLockAt γ Res l P := ∃ x, tok γ (l, x)
+  ∗ ⌜Res x ⊣⊢ P⌝`, of rank zero, for the static lock library over a table `Res`. Its rules
   (`pwp_newLock_at`, `pwp_acquire_at`, `pwp_release_at`) never mention an entry of the table; at
   creation, `P` must be an entry up to equivalence (`InTable Res P`, found by instance search for
   tables built from `Table.ofLoc`, `Table.sum`, `Table.const`). The bridge `pwp_of_lock_at` is
   the generic bridge of a handle (`CallSpec.handle`, `CallSpec.gwp_of_handle`,
-  `Program/Call.lean`).
+  `Core/Program/Call.lean`).
 * **The direct handle** (here): the invariant `isLock s N l P` of a lock of rank `s` below the
   level `b` of the code that uses it, created at run time by any code at `b` for an arbitrary `P`
   of rank `s`. It removes the per-instance interface in the same shape as the table handle
   (`pwp_of_isLock`), by linking the lock in place with the client's interface `J` as the residual
-  interface (`CallSpec.pwp_link_residual_names`, `Program/Implements.lean`), for every `J` that frames
-  persistent propositions and *keeps the names of the lock* (`Iface.KeepsNames`): its callbacks at
-  a mask that contains the lock's names are at such masks. First-order interfaces do (an
-  instance), and the queue library of rank `r` does for names below `r` (`keepsNames_queueLib`).
+  interface (`CallSpec.pwp_link_residual_names`, `Core/Program/Implements.lean`), for every `J` that
+  frames persistent propositions and *keeps the names of the lock* (`Iface.KeepsNames`): its
+  callbacks at a mask that contains the lock's names are at such masks. First-order interfaces do
+  (an instance), and the queue library of rank `r` does for names below `r` (`keepsNames_queueLib`).
 
 ## What is shown
 
@@ -568,8 +568,9 @@ variable [InvGS I QBase U] {r : I} {γq γl : Nat} {Res : Val → QProp I U}
 /-- **The client of both kinds of lock, one proof**, against the union of the interfaces of the
 two libraries over every table that has the counters and the slots among its entries: the lock of
 the counter is created with the rule of the handle at `counterRes c` (`pwp_newLock_at`), the task
-`incr` is the per-instance lemma `incr_taskWp` of `Examples/Compose/TaskQueueLock.lean`, moved by the
-bridge of the handle (`pwp_of_lock_at`), and the counter is read with the rules of the handle. -/
+`incr` is the per-instance lemma `incr_taskWp` of `Examples/Compose/TaskQueueLock.lean`, moved by
+the bridge of the handle (`pwp_of_lock_at`), and the counter is read with the rules of the handle.
+-/
 theorem mainBoth_spec [∀ c, InTable Res (counterRes c)] [∀ c, InTable Res (slotRes r γq c)] :
     ⊢ pwpAt r (qlLibIface r γq γl Res) ⊥ (cut r) hl(v(&mainBothV) #())
       (fun v => iprop(⌜TaskQueueLock.result3 v⌝)) := by

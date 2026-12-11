@@ -3,9 +3,9 @@ import NoStepIndex.Examples.Library.Lock
 /-! # A higher-order lock operation, linked under evaluation contexts
 
 A test of linking with an implementation that runs client code under an evaluation context of its
-own (`pwp_link`, `CallSpec.pwp_link_call`, in `NoStepIndex/Program/Link.lean`), and of the
-algebra of implementations of `NoStepIndex/Program/Implements.lean` that rests on it, with a library
-operation that runs a callback in the middle of its own code:
+own (`pwp_link`, `CallSpec.pwp_link_call`, in `NoStepIndex/Core/Program/Link.lean`), and of the
+algebra of implementations of `NoStepIndex/Core/Program/Implements.lean` that rests on it, with a
+library operation that runs a callback in the middle of its own code:
 
     withLock := λ l f, acquire l; let r := f #(); release l; r
 
@@ -21,14 +21,15 @@ client's own weakest precondition) at a callback mask `M` below the mask of the 
 specification is monotone in the mask. The property `Ψ` of the result is pure, so the
 specification preserves fitting at every rank at which `P` fits (`withLockCalls_fitsAt`): a
 weakest precondition that calls `withLock` can be stored in an invariant (a task of a queue,
-`Examples/Compose/TaskQueueWithLock.lean`). It frames persistent propositions (`persFrame_withLockCalls`,
-`CallSpec.PersFrame`: the callback's weakest precondition receives the proposition), so a client
-lemma against it carries over to a static family over tokens (`CallSpec.gwp_of_instance`). A
-client is verified against any interface that contains it (`pwp_withLock`).
+`Examples/Compose/TaskQueueWithLock.lean`). It frames persistent propositions
+(`persFrame_withLockCalls`, `CallSpec.PersFrame`: the callback's weakest precondition receives the
+proposition), so a client lemma against it carries over to a static family over tokens
+(`CallSpec.gwp_of_instance`). A client is verified against any interface that contains it
+(`pwp_withLock`).
 
 **The specification by the handle** (`WithLock.spec`), from the handle `isLock r N l P` of the
-lock (`Examples/Library/Lock.lean`), over every domain and at every mask that contain the names of the
-lock invariant, against every interface and at all hypotheses:
+lock (`Examples/Library/Lock.lean`), over every domain and at every mask that contain the names of
+the lock invariant, against every interface and at all hypotheses:
 
     isLock r N l P ∗ (P -∗ gwp … Y Y E (f #()) (λ v, P ∗ Ψ v)) ∗ (∀ v, Ψ v -∗ Φ v)
       ⊢ gwp … X Y E (withLock l f) Φ
@@ -48,13 +49,13 @@ implementation in the linking context of the lock alone, the obligation per call
 
 **Which one to use.** Code whose domain contains the names of the lock invariant, given the
 handle, uses `WithLock.spec`: code at a level above the rank `r` of the lock, and the
-implementation of a library built on `withLock` (`Examples/Library/ModifyOnWithLock.lean`), which then
-needs no interface for `withLock` and no link of its own; the callback's property `Ψ` is any.
+implementation of a library built on `withLock` (`Examples/Library/ModifyOnWithLock.lean`), which
+then needs no interface for `withLock` and no link of its own; the callback's property `Ψ` is any.
 Code at the level `r` uses the interface (`pwp_withLock`) and is linked with
 `WithLock.implements`: its domain, the cut at `r`, does not contain the names of the lock, and a
 judgment of it stored in an invariant of rank `r` (a task of a queue,
-`Examples/Compose/TaskQueueWithLock.lean`) cannot hold the handle, of rank `Rank.succ r`; there `Ψ` is
-pure, for fitting.
+`Examples/Compose/TaskQueueWithLock.lean`) cannot hold the handle, of rank `Rank.succ r`; there `Ψ`
+is pure, for fitting.
 
 **The test.** A callback that increments a counter protected by the lock (`incrCbV`,
 `pwp_incrCb`); a client that runs it through `withLock` in a forked thread and twice in sequence

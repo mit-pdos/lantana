@@ -1,17 +1,17 @@
-import NoStepIndex.Program.HeapLang
-import NoStepIndex.Tower.Heap
-import NoStepIndex.Tower.Level
-import NoStepIndex.Tower.Tokens
-import NoStepIndex.Tower.Saved
-import NoStepIndex.Tower.Floor
+import NoStepIndex.Lang.HeapLang
+import NoStepIndex.Lang.HeapTower
+import NoStepIndex.Core.Tower.Level
+import NoStepIndex.Lib.Tokens.TokensTower
+import NoStepIndex.Lib.Labels.Saved
+import NoStepIndex.Core.Tower.Floor
 
 /-! # Closures: the specification of a table of functions
 
 The setting and the specification of the closures of `Examples/Tokens/Closures.lean` (function
 specifications allocated at run time through one static interface, with no later): the interface
 of a table, its fitting, the rules for clients, and two tables. The master invariant that
-implements the interface, linking and adequacy are in `Examples/Tokens/Closures.lean`, which imports this
-file and which the clients import.
+implements the interface, linking and adequacy are in `Examples/Tokens/Closures.lean`, which imports
+this file and which the clients import.
 
 **The setting.** The base algebra `FBase` is the heap and a registry of values for the tokens of
 functions; `FProp I U` is the tower over it, at the rank type `I` with the application labels `U`.
@@ -29,7 +29,7 @@ operations, and mentions no run-time handle:
 
 where `fv` is the closure value `rec f y := body` and `body[fv/f][a/y]` is the reduct of `fv a`.
 The token `fnTok γ fv x := tok γ (fv, x)` (the registry `γ`, the pair value as the key,
-`Program/Tokens.lean`) is base ghost state: persistent, of rank zero, storable anywhere. Creation
+`Lib/Tokens/Tokens.lean`) is base ghost state: persistent, of rank zero, storable anywhere. Creation
 is a call specification of its own (`fnCreate`); the calls are a family over the tokens
 (`CallSpec.family`, `fnCall k` for the key `k = (fv, x)`), first order: a call takes no callback.
 The body of a function is proved once, persistently, at the level `r`, and may assume the token
@@ -51,12 +51,12 @@ key of a persistent entry; its ticket name `t` is chosen fresh at creation
 zero.
 
 **Two tables.** The constant table `truePre`, `truePost` (`True` everywhere, `tableFits_true`).
-The table of saved predicates (`Tower/Saved.lean`, at the ranks `Nat`): an entry is a pair of
+The table of saved predicates (`Lib/Labels/Saved.lean`, at the ranks `Nat`): an entry is a pair of
 names encoded as a value (`encodeName`, injective), naming a saved precondition and a saved
 postcondition, each the floor at a rank below `r` of an arbitrary predicate (`savedPre`,
 `savedPost`, `tableFits_saved`). This one static table carries arbitrary specifications, stored
-at a rank below `r`, chosen at run time; `Examples/Tokens/SavedFn.lean` packs an entry as a persistent
-triple.
+at a rank below `r`, chosen at run time; `Examples/Tokens/SavedFn.lean` packs an entry as a
+persistent triple.
 
 ## What is shown
 
@@ -595,9 +595,9 @@ instance tableFits_true (r : I) : TableFits r (truePre (I := I) (U := U)) truePo
 /-! ## A table of saved predicates: specifications chosen at run time
 
 At the ranks `Nat`, with application labels that save predicates over values
-(`[LabelIn (SavedPredU Val) U]`, `NoStepIndex/Tower/Saved.lean`). An entry is a pair of names
+(`[LabelIn (SavedPredU Val) U]`, `NoStepIndex/Lib/Labels/Saved.lean`). An entry is a pair of names
 `(k₁, k₂)`, encoded as a value (`encodeName`, injective); the name `k₁` saves the precondition,
-`k₂` the postcondition (over the pairs `(a, v)`), each the floor (`Tower/Floor.lean`) at a rank
+`k₂` the postcondition (over the pairs `(a, v)`), each the floor (`Core/Tower/Floor.lean`) at a rank
 `s` below the level `r` of the table of an arbitrary predicate. So the entries of this one static
 table are arbitrary specifications, stored at a rank below `r`, allocated at run time. -/
 

@@ -4,9 +4,9 @@ import NoStepIndex.Examples.Compose.TaskQueueLock
 
 The one monotonicity theorem of the layer (`pwp_weaken`; in the tower `pwp_weaken_cut_dec`)
 applied to an *open* specification, against a non-empty interface, whose domain really grows.
-The test is of the raw layer under the levels of `Tower/Level.lean`: the small world has a decoder
-of its own, which is not the decoder of the development, and the larger world is a level of the
-development (`InvGS`).
+The test is of the raw layer under the levels of `Core/Tower/Level.lean`: the small world has a
+decoder of its own, which is not the decoder of the development, and the larger world is a level of
+the development (`InvGS`).
 
 **The component.** A task `tick` on `((l, c), s)`: increment the counter `c` under the lock `l`
 by the lock library's `incr` (calls of the lock's interface), then write into a cell `s`
@@ -43,9 +43,9 @@ interface (`lockIface l (counterRes c)` to `J`) and the mask (`cut r₀` to `cut
 
 allocates the counter, the cell `s` and the lock, and then creates the queue with its worker. Its
 client part (`client4E`) is verified at the level `r` against `qlIface r q l c = queueIface r q ∪
-lockIface l (counterRes c)` of `Examples/Compose/TaskQueueLock.lean`: the task handed to `put` is item 2
-at the union, and the direct call of `tick`, in non-tail position, is item 2 at the client's own
-mask, focused by the bind rule (`pwp_seq`) and weakened in its postcondition (`pwp_wand`). The
+lockIface l (counterRes c)` of `Examples/Compose/TaskQueueLock.lean`: the task handed to `put` is
+item 2 at the union, and the direct call of `tick`, in non-tail position, is item 2 at the client's
+own mask, focused by the bind rule (`pwp_seq`) and weakened in its postcondition (`pwp_wand`). The
 client is linked with both implementations at once (`TaskQueueLock.link_union`) into a judgment
 at a level `b` above `r`; so is the worker, a client against the same union (`pwp_worker`). The
 invariants of `s` and of the lock are allocated at the level `b` before the queue is created;
@@ -309,8 +309,8 @@ theorem truncDec_savedLookupGfp_ne :
 /-- The closed-world statement: from the empty heap, no thread of `main4 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
 returns `#()` (`pwpAt_adequacy_heap`, at the ranks `Nat`, at the
-greatest solution `savedLookupGfp` of the sum of the open blocks of `Examples/Blocks/LabelSum.lean` as
-the decoder of the development, from `main4_spec` at the level `3`: the invariant of the cell at
+greatest solution `savedLookupGfp` of the sum of the open blocks of `Examples/Blocks/LabelSum.lean`
+as the decoder of the development, from `main4_spec` at the level `3`: the invariant of the cell at
 rank `0` in all the local names, the task verified over the cut at `1` at the truncation of
 `savedLookupGfp` below `1`, the queue and the lock at rank `2`, the queue in the even local names
 and the lock in the odd ones). -/

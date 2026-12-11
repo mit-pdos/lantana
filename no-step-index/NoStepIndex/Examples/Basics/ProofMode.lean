@@ -1,11 +1,11 @@
-import NoStepIndex.Logic.Own
+import NoStepIndex.Core.Logic.Own
 import Iris.ProofMode
 
 /-! # Proof-mode checks for `Pred M`
 
 A handful of entailments of `Pred M` proved with the Iris proof-mode tactics, to check that the
-proof mode works on the instances of `NoStepIndex/Logic/Instance.lean` and
-`NoStepIndex/Logic/Own.lean`. Nothing here is used elsewhere. -/
+proof mode works on the instances of `NoStepIndex/Core/Logic/Instance.lean` and
+`NoStepIndex/Core/Logic/Own.lean`. Nothing here is used elsewhere. -/
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred

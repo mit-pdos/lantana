@@ -1,10 +1,10 @@
-import NoStepIndex.Tower.HeapAdequacy
-import NoStepIndex.Program.HeapLang
+import NoStepIndex.Lang.HeapAdequacy
+import NoStepIndex.Lang.HeapLang
 
 /-! # A HeapLang program at ordinal ranks
 
 The tower at the ranks `I := Ordinals.Ordinal.{0}` (in `Type 1`) over the HeapLang heap of
-`NoStepIndex/Tower/Heap.lean` (in `Type`): the ranks and the base live in different universes,
+`NoStepIndex/Lang/HeapTower.lean` (in `Type`): the ranks and the base live in different universes,
 and the propositions `OProp U` in `Type 1`.
 
 * **A family of unbounded finite ranks.** `mark M n` is the handle of an invariant of the finite
@@ -20,7 +20,7 @@ and the propositions `OProp U` in `Type 1`.
   around the atomic store and the atomic load, and the store allocates the invariant of rank `1`
   that the new content asks for.
 * **The closed world.** `counterProg_safe`: from the empty heap no thread is stuck, and the
-  result is a natural number (`pwpAt_adequacy_noLabels`, `NoStepIndex/Tower/HeapAdequacy.lean`,
+  result is a natural number (`pwpAt_adequacy_noLabels`, `NoStepIndex/Lang/HeapAdequacy.lean`,
   at the ranks `Ordinal.{0}` with no application labels). -/
 
 noncomputable section

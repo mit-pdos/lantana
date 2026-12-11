@@ -1,19 +1,19 @@
-import NoStepIndex.Tower.Saved
+import NoStepIndex.Lib.Labels.Saved
 import NoStepIndex.Examples.Blocks.Lookup
 
 /-! # Two libraries at one decoder
 
-Label signatures compose by sums (`NoStepIndex/Tower/Signature.lean`). This file uses two
+Label signatures compose by sums (`NoStepIndex/Lib/Labels/Signature.lean`). This file uses two
 libraries, each stated once against any ambient signature `U` and interpretation `D` that contain
 its labels and solve its open block, at one decoder:
 
-* **Saved propositions** (`NoStepIndex/Tower/Saved.lean`): the signature `SavedPropU` with its
+* **Saved propositions** (`NoStepIndex/Lib/Labels/Saved.lean`): the signature `SavedPropU` with its
   trivial open block `savedPropBlock`; from `[LabelIn SavedPropU U]` and
   `[savedPropBlock.Solves D]` instance search derives `SavedDec D`, so
   `savedProp_alloc` and `savedProp_agree` apply.
-* **Lookups** (`NoStepIndex/Examples/Blocks/Lookup.lean`), an open block: the signature `LookupU` with
-  the operator `lookup i ↦ ∃ x : LabelAt B U r, tag (r, i) ⟨r, x⟩ ∗ decAt r X x` (and `both p i`
-  the parameter `p` next to it), which ranges over *all* the labels of rank `r` of the ambient
+* **Lookups** (`NoStepIndex/Examples/Blocks/Lookup.lean`), an open block: the signature `LookupU`
+  with the operator `lookup i ↦ ∃ x : LabelAt B U r, tag (r, i) ⟨r, x⟩ ∗ decAt r X x` (and `both p
+  i` the parameter `p` next to it), which ranges over *all* the labels of rank `r` of the ambient
   signature, those of the other libraries included: a genuinely recursive open block
   (`LookupExamples.lookupBlock`). Its laws (`lookup_eq`, `lookup_intro`, `lookup_elim`,
   `lookup_base`, `lookup_step`, `invU_lookup_acc`) are proved once for any

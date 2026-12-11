@@ -3,9 +3,9 @@ import NoStepIndex.Examples.Library.TaskQueueClient
 
 /-! # A client of the token queue: one table, one link
 
-A closed program over the queue of code tokens of `Examples/Tokens/TokenQueue.lean`. Its closures are
-created at run time through the closures table of `Examples/Tokens/Closures.lean`; the whole program is
-one client of the table's interface, closed by the table's adequacy theorem.
+A closed program over the queue of code tokens of `Examples/Tokens/TokenQueue.lean`. Its closures
+are created at run time through the closures table of `Examples/Tokens/Closures.lean`; the whole
+program is one client of the table's interface, closed by the table's adequacy theorem.
 
     mainT := λ n,
       let q  := init #();                     -- the queue and its worker exist first

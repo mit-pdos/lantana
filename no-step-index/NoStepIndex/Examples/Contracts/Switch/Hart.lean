@@ -1,4 +1,4 @@
-import NoStepIndex.Fixpoint.Reflection
+import NoStepIndex.Lib.Contracts.Reflection
 
 /-! # One hart at the process/scheduler interface
 

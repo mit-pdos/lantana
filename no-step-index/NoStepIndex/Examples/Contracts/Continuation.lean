@@ -1,12 +1,13 @@
-import NoStepIndex.Fixpoint.Antitone
+import NoStepIndex.Lib.Contracts.Antitone
 
 /-! # A continuation contract that is its own contextual weakest precondition
 
 The first half of §2.7 of `docs/fixed-points-of-relational-tests.md` ("note 3"): the exchange
 machine of two coroutines sharing one slot, its contextual weakest precondition `C`, a positive
 generator `F` built from raw instructions only, and Theorem 1 instantiated through Corollary 2
-with the returning peer `b` as the only test. `NoStepIndex/Examples/Contracts/ContinuationInvariant.lean`
-puts the result into an invariant of the logic.
+with the returning peer `b` as the only test.
+`NoStepIndex/Examples/Contracts/ContinuationInvariant.lean` puts the result into an invariant of the
+logic.
 
 **The machine** (`ExchangeMachine U`), for an arbitrary type `U` of raw packets: a compatibility
 `compat` (the note's `#`, symmetric), successful terminals `term`, immediate faults `fault`,
