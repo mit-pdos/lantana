@@ -872,7 +872,7 @@ theorem release_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : V
     · iapply Par.le_obl g Ordinals.Ordinal.le_rfl $$ Wg1
     · iempintro
     imod ALLOC $$ %(E \ ↑invN) %eventuallyN %iprop(True) %(released curr (c + 1) R) %_ %_ %_
-      %inferInstance %inferInstance %inferInstance %inferInstance [] with HU1
+      %inferInstance %inferInstance %inferInstance [] with HU1
     · ipureintro
       trivial
     icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)
@@ -1549,7 +1549,7 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
     · iapply Par.le_obl gu Ordinals.Ordinal.le_rfl $$ Wgu
     · iempintro
     imod ALLOC $$ %(E \ ↑invN) %eventuallyN %iprop(True) %(released curr c R) %_ %_ %_
-      %inferInstance %inferInstance %inferInstance %inferInstance [] with HU
+      %inferInstance %inferInstance %inferInstance [] with HU
     · ipureintro
       trivial
     icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half)

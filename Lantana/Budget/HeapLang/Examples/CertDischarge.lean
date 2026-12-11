@@ -128,14 +128,14 @@ theorem main_pre (i : ThreadId) (x y : Loc) :
     ⟨%kf, -, HG, HB, Hkf, Fkf, -, Akf⟩
   · iapply Par.le_thread
   imod Akf $$ %⊤ %fN %iprop(True) %iprop(x ↦ some v2) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance %inferInstance [] with Uf
+    %inferInstance [] with Uf
   · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread i) _ _ 1 1 $$ [] HG HB with
     ⟨%kq, %hkq, HG, HB, Hkq, Fkq, -, Akq⟩
   · iapply Par.le_thread
   imod Akq $$ %⊤ %qN %iprop(True) %(cdQ x y kf) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance %inferInstance [] with Uq
+    %inferInstance [] with Uq
   · ipureintro
     trivial
   have hne : kq ≠ kf := by

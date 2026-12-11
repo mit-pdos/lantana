@@ -112,8 +112,8 @@ end
 
 /-! ### Registration and allocation
 
-At a temporal layer that registers the entries of the ranks in the domain (`TemporalRegister`),
-such as the registry state (`regTemporalInterp_register`). -/
+At a temporal layer that registers entries (`TemporalRegister`), such as the registry state
+(`regTemporalInterp_register`). -/
 
 section Register
 variable [TemporalInterp Expr State Event GF] [TemporalRegister Expr State Event GF]
@@ -135,7 +135,7 @@ theorem alwaysIGuar_register {s : GF.I} [HasRank P s] [InDomain GF s]
   iframe MI
   imod Hcl with -
   imod Hclose $$ HP with -
-  imod temporalInterp_register (.always s N G) (inferInstance : InDomain GF s) h n σ tp
+  imod temporalInterp_register (.always s N G) h n σ tp
     $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
     simp only [regEntryInterp]
@@ -171,7 +171,7 @@ theorem alwaysIGuar_alloc {s : GF.I} [HasRank P s] [InDomain GF s]
   ihave ⟨%es, #HE⟩ := historyInterp_histEvent_now h n σ tp $$ HI
   iframe MI
   imod inv_alloc N E P $$ HP with #Hinv
-  imod temporalInterp_register (.always s N G) (inferInstance : InDomain GF s) h n σ tp
+  imod temporalInterp_register (.always s N G) h n σ tp
     $$ TI [] HI with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
     simp only [regEntryInterp]
@@ -275,8 +275,7 @@ theorem untilIGuar_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
   ihave HP := untilContent_intro (r' := r') $$ HP
   imod Obl.inv_alloc_assigned E N k (untilContent P r').1 (untilDischarged (Rank.max r r') k G₂)
     $$ Oa' HP with #OI
-  imod temporalInterp_register (.until (Rank.max r r') N k G₁ G₂)
-    (inferInstance : InDomain GF (Rank.max r r')) h n σ tp $$ TI [] HI
+  imod temporalInterp_register (.until (Rank.max r r') N k G₁ G₂) h n σ tp $$ TI [] HI
     with ⟨HI, TI, %j, #Hj⟩
   · iintro %st -
     simp only [regEntryInterp]
@@ -301,13 +300,13 @@ theorem untilI_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
   · iapply guar_canon
 
 /-- The obligation and the until at once: `k` is a new child of `p`, added to the bill of `p`,
-and the formulas, their ranks and the domain condition are chosen once `k` is known. -/
+and the formulas and their ranks are chosen once `k` is known. -/
 theorem untilIGuar_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
         ∀ (E' : CoPset) (N : Namespace) (P Q : IProp GF) (r r' m : GF.I) (_ : HasRank P r)
-          (_ : HasRank Q r') (_ : RankEq (Rank.max r r') m) (_ : InDomain GF m)
+          (_ : HasRank Q r') (_ : RankEq (Rank.max r r') m)
           (G₁ G₂ : TrProp (EventCfg Expr State Event)),
           (P ⊨ₜ G₁) -∗ (Q ⊨ₜ G₂) -∗ P -∗ |={E'}=>m untilIGuar N k 1 P Q G₁ G₂ := by
   iintro Hl Kp HB
@@ -320,7 +319,7 @@ theorem untilIGuar_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure
   iframe Kp HB Kk F
   isplitr
   · iexact W
-  iintro %E' %N' %P' %Q' %r %r' %m %_ %_ %_ %_ %G₁ %G₂ HG₁ HG₂ HP
+  iintro %E' %N' %P' %Q' %r %r' %m %_ %_ %_ %G₁ %G₂ HG₁ HG₂ HP
   iapply untilIGuar_init $$ Oa HG₁ HG₂ HP
 
 /-- Allocation: a new obligation below `p`, added to the bill of `p`, with its fuel and
@@ -330,7 +329,7 @@ theorem untilI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
         ∀ (E' : CoPset) (N : Namespace) (P Q : IProp GF) (r r' m : GF.I) (_ : HasRank P r)
-          (_ : HasRank Q r') (_ : RankEq (Rank.max r r') m) (_ : InDomain GF m),
+          (_ : HasRank Q r') (_ : RankEq (Rank.max r r') m),
           P -∗ |={E'}=>m untilI (Expr := Expr) (State := State) N k 1 P Q := by
   iintro Hl Kp HB
   imod Obl.new E p K B ℓ μ $$ Hl Kp HB with ⟨%k, %hk, Kp, HB, Kk, Oa, F, #W⟩
@@ -342,7 +341,7 @@ theorem untilI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
   iframe Kp HB Kk F
   isplitr
   · iexact W
-  iintro %E' %N' %P' %Q' %r %r' %m %_ %_ %_ %_ HP
+  iintro %E' %N' %P' %Q' %r %r' %m %_ %_ %_ HP
   iapply untilI_init $$ Oa HP
 
 end Register

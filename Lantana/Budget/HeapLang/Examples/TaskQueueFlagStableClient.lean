@@ -388,14 +388,14 @@ theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread
     ⟨%kl, -, HK, HG, Hkl, Fkl, -, Akl⟩
   · iapply Par.le_thread
   imod Akl $$ %⊤ %returnN %iprop(True) %(exits v1 @ i) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance %inferInstance [] with Ul
+    %inferInstance [] with Ul
   · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread i) _ _ mainLayer 1 $$ [] HK HG with
     ⟨%kc, %hkc, HK, HG, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
   imod Akc $$ %⊤ %flagN %iprop(True) %(flagAndQueue (GF := GF)) %_ %_ %_ %inferInstance
-    %inferInstance %inferInstance %inferInstance [] with Uc
+    %inferInstance %inferInstance [] with Uc
   · ipureintro
     trivial
   have hne : kl ≠ kc := by

@@ -353,14 +353,14 @@ theorem main_pre (i : ThreadId) :
     ⟨%kl, -, HK, HG, Hkl, Fkl, -, Akl⟩
   · iapply Par.le_thread
   imod Akl $$ %⊤ %returnN %iprop(True) %(exits v1 @ i) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance %inferInstance [] with Ul
+    %inferInstance [] with Ul
   · ipureintro
     trivial
   imod untilI_alloc (E := ⊤) (.thread i) _ _ 2 μ $$ [] HK HG with
     ⟨%kc, %hkc, HK, HG, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
   imod Akc $$ %⊤ %flagN %iprop(True) %(flagAndHandoff (GF := GF)) %_ %_ %_ %inferInstance
-    %inferInstance %inferInstance %inferInstance [] with Uc
+    %inferInstance %inferInstance [] with Uc
   · ipureintro
     trivial
   have hne : kl ≠ kc := by

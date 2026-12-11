@@ -10,7 +10,7 @@ public import Lantana.Trace.GuaranteeRules
 
 The registry state and its whole base as the interpretation of the temporal layer
 (`regStateFull`, `regTemporalInterp`), whose entries hold the trace properties and the rank of
-their contents (`regEntryInterp`); registering the entries of the ranks of the domain
+their contents (`regEntryInterp`); registering an entry
 (`TemporalRegister`, at the registry state); the temporal formulas as `IProp`s, with explicit
 trace properties (`alwaysIGuar`, `untilIGuar`, `untilIDoneGuar`) and with the canonical ones,
 and their ranks, all of which take only the interpretation (`InvGS`); `mupd_read`, a model update
@@ -81,36 +81,35 @@ instance regEntries_persistent (l : List (Nat × RegEntry GF.I (EventCfg Expr St
       (regEntryInterp (Expr := Expr) (State := State) (Event := Event) (GF := GF)) l) := by
   unfold regEntries; infer_instance
 
-/-- The temporal layer registers the entries of every rank in the domain; the registry state
-does at every domain (`regTemporalInterp_register`). -/
+/-- The temporal layer registers every entry; the registry state does
+(`regTemporalInterp_register`). -/
 class TemporalRegister (Expr State Event : outParam Type) (GF : WorldSig) {Val Idx : Type}
     [Language Expr State Event Val] [Crash Expr State Event Val] [InvGS GF] [ModelGS Idx GF]
     [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
     [Fairness.Assumptions Idx Expr State] [InvDomain GF] [TemporalInterp Expr State Event GF] :
     Prop where
   /-- Registering the entry `e` at the current position `n`, given its interpretation. -/
-  register : ∀ (e : RegEntry GF.I (EventCfg Expr State Event)), InDomain GF e.rank →
-    ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
+  register : ∀ (e : RegEntry GF.I (EventCfg Expr State Event))
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
       temporalInterp Expr State Event ⊢
         (∀ st : HistEntry Expr State Event, histEvent n st -∗
           regEntryInterp (Expr := Expr) (State := State) e) -∗
         historyInterp h n σ tp ==∗
         historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e
 
-/-- `TemporalRegister.register` with the layer and the domain found by instance search. -/
+/-- `TemporalRegister.register` with the layer found by instance search. -/
 theorem temporalInterp_register [InvDomain GF] [TemporalInterp Expr State Event GF]
     [TemporalRegister Expr State Event GF] (e : RegEntry GF.I (EventCfg Expr State Event))
-    (he : InDomain GF e.rank) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
-    (tp : ThreadPool Expr) :
+    (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     temporalInterp Expr State Event ⊢
       (∀ st : HistEntry Expr State Event, histEvent n st -∗
         regEntryInterp (Expr := Expr) (State := State) e) -∗
       historyInterp h n σ tp ==∗
       historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e :=
-  TemporalRegister.register e he h n σ tp
+  TemporalRegister.register e h n σ tp
 
 instance regTemporalInterp_register [InvDomain GF] : TemporalRegister Expr State Event GF where
-  register e _ h n σ tp := by
+  register e h n σ tp := by
     rw [temporalInterp_reg]
     unfold regStateFull regState
     iintro ⟨TI, HB⟩ He HI

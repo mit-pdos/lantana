@@ -639,7 +639,7 @@ theorem acquire_spec : ∃ m : Measure, ∀ (μ : Measure) (i : ThreadId) (G : O
     (((50 : Measure) + 50 * ▽) + 1) $$ [] HK HG with ⟨%κu, %hκu, HK, HG, Kκu, Fκu, #Wκu, A⟩
   · iapply Par.le_thread
   imod A $$ %(⊤ \ ↑invN) %eventuallyN %iprop(True) %iprop(curr ↦{half} some (vInt (n + 1)) ∗ R)
-    %_ %_ %_ %inferInstance %inferInstance %inferInstance %inferInstance [] with U
+    %_ %_ %_ %inferInstance %inferInstance %inferInstance [] with U
   · ipureintro
     trivial
   icases untilI_frac_split (q₁ := (1 : Qp).half) (q₂ := (1 : Qp).half) (Qp.half_add_half 1).symm

@@ -150,7 +150,7 @@ theorem unsound
     ⟨%x, -, HG, HB, -, Fx, -, Ax⟩
   · iapply Par.le_thread
   imod Ax $$ %⊤ %nonstrictN %iprop(True) %iprop(False) %_ %_ %_ %inferInstance %inferInstance
-    %inferInstance %inferInstance [] with Ux
+    %inferInstance [] with Ux
   · ipureintro
     trivial
   imodintro
