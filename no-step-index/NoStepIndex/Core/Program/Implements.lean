@@ -12,9 +12,9 @@ compose: unions (`CallSpec.Implements.union`, `CallSpec.Implements.union_shared`
 specifications pass through a link (`CallSpec.Implements.pass`), specifications with callbacks
 pass as their shift (`CallSpec.Shift`, `CallSpec.Impl.of_shift`), the empty specification,
 monotonicity and congruence (`CallSpec.Implements.empty`, `CallSpec.Implements.mono`,
-`CallSpec.Implements.congr_client`), closed programs (`CallSpec.Implements.of_closed`), families
-over tokens (`CallSpec.Implements.family`) and handles that are existentials or carry pure facts
-(`CallSpec.Implements.exists_handle`, `CallSpec.Implements.pure_handle`).
+`CallSpec.Implements.congr_client`), closed programs (`CallSpec.Implements.of_closed`) and
+handles that are existentials or carry pure facts (`CallSpec.Implements.exists_handle`,
+`CallSpec.Implements.pure_handle`).
 
 Linking an implementation (`CallSpec.pwp_link_implements`, `_of_subset`, `_same_world`), partial
 linking with a first-order residual (`CallSpec.pwp_link_residual`) or with a general residual
@@ -122,42 +122,6 @@ theorem Implements.of_closed
     (sep_mono_left hR).trans <| (h E e Q (hT.trans hE)).trans <|
       pwp_weaken (.of_subset fun k hk => Or.imp id (hT k) hk) (Iface.empty_le J')
         (NSet.Subset.refl E)
-
-/-- **The implementation of a family.** Per-instance implementations, with the names `T₀` and
-the persistent handles `Rh h`, implement the family over the tokens `tok` with the names `T₀`
-and the handles `R₀`, if the handles `R₀` and the token of an instance give that instance's
-handle (`hlook`), under a masked update over the linked domain `S ∪ T` at the mask `E` of the
-call, for all names `T ⊇ T₀` and masks `E ⊇ T`. The intended `R₀` is an invariant named in `T₀`
-that holds the handles of all registered instances; the lookup opens it, copies the persistent
-handle out and closes it. A call of the instance `h` looks the handle up and runs the
-implementation of `h` with the handles `R ∗ Rh h`; its continuations, in the linked family of
-those handles, are in the linked family of `R` (`linked_mono_handle`). Instances with names of
-their own are first given common names `T₀` that contain them all (`Implements.mono`). -/
-theorem Implements.family {H : Type _} {tok : H → PROP} {C : H → CallSpec PROP Nm Expr Val}
-    {Rh : H → PROP} [∀ h, Persistent (Rh h)]
-    (himpl : ∀ h, (C h).Implements S d J T₀ (Rh h) J')
-    (hlook : ∀ h T E, NSet.Subset T₀ T → NSet.Subset T E →
-      R₀ ∗ tok h ⊢ fupd (NSet.union S T) d E E (Rh h)) :
-    (CallSpec.family tok C).Implements S d J T₀ R₀ J' := by
-  intro T R hR hT hRR E e Q hE
-  haveI := hR
-  rw [family_spec]
-  iintro ⟨#HR, %h, Htok, H⟩
-  ihave HR₀ := hRR $$ HR
-  ihave Hlook := hlook h T E hT hE $$ [HR₀ Htok]
-  · isplitl [HR₀]
-    · iexact HR₀
-    · iexact Htok
-  iapply fupd_gwp
-  imod Hlook with #HRh
-  imodintro
-  iapply pwp_mono_hyp fun _ => linked_mono_handle (R := iprop(R ∗ Rh h)) (R' := R) sep_elim_left
-  iapply himpl h T iprop(R ∗ Rh h) inferInstance hT sep_elim_right E e Q hE
-  isplitl []
-  · isplitl []
-    · iexact HR
-    · iexact HRh
-  · iexact H
 
 /-- A handle that is an existential over persistent handles implements what each of them
 implements: the witness is taken from the handle of the linking context, and the implementation
@@ -277,15 +241,6 @@ theorem Shift.union (h₁ : C₁.Shift C₁' S d J T R J') (h₂ : C₂.Shift C�
   fun E e Q hE => sep_or_left.1.trans (or_mono (h₁ E e Q hE) (h₂ E e Q hE))
 
 omit [BIAffine PROP] in
-/-- The shifts of the instances of a family give a shift of the family, over the same tokens:
-the token of the instance called passes through. -/
-theorem Shift.family {H : Type _} {tok : H → PROP} {C C' : H → CallSpec PROP Nm Expr Val}
-    (hs : ∀ h, (C h).Shift (C' h) S d J T R J') :
-    (CallSpec.family tok C).Shift (CallSpec.family tok C') S d J T R J' :=
-  fun E e Q hE => sep_exists_left.1.trans <| exists_mono fun h =>
-    sep_left_comm.1.trans (sep_mono_right (hs h E e Q hE))
-
-omit [BIAffine PROP] in
 /-- A shift depends on the client interface only up to equivalence. -/
 theorem Shift.congr_client (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₁) (h : C.Shift C' S d J₁ T R J') :
     C.Shift C' S d J₂ T R J' :=
@@ -348,26 +303,6 @@ theorem pwp_link_implements_same_world [J'.Composable] [Persistent R]
   have hS : NSet.union S T = S := NSet.ext fun k => ⟨fun hk => hk.elim id (hTS k), Or.inl⟩
   exact (pwp_link_implements_of_subset h hE).trans (by rw [hS])
 
-/-! ### Families without ghost state
-
-Two checks that `Implements.family` is usable, with tokens and lookups that need no ghost
-state. -/
-
-/-- A family over `Unit` with the trivial token implements what its one instance implements, with
-persistent handles: the lookup returns the handles themselves. -/
-example [Persistent R₀] (h : C.Implements S d J T₀ R₀ J') :
-    (family (fun _ : Unit => iprop(True)) fun _ => C).Implements S d J T₀ R₀ J' :=
-  Implements.family (Rh := fun _ => R₀) (fun _ => h) fun _ _ _ _ _ =>
-    sep_elim_left.trans fupd_intro
-
-/-- A family whose handles are all given at once, as the conjunction `∀ h, Rh h` of persistent
-handles, for any tokens: the lookup projects the handle of the instance out of the
-conjunction. -/
-example {H : Type _} {tok : H → PROP} {C : H → CallSpec PROP Nm Expr Val} {Rh : H → PROP}
-    [∀ h, Persistent (Rh h)] (himpl : ∀ h, (C h).Implements S d J T₀ (Rh h) J') :
-    (family tok C).Implements S d J T₀ iprop(∀ h, Rh h) J' :=
-  Implements.family himpl fun h _ _ _ _ => sep_elim_left.trans ((forall_elim h).trans fupd_intro)
-
 end CallSpec
 
 /-! ## Residual interfaces that keep the names of a library
@@ -380,12 +315,12 @@ continuations, with the handles, are then in the linked family (`linked_intro`),
 operation is issued again against `J`, or against any composable interface that contains `J`
 (`CallSpec.pwp_link_residual_names_le`, which also needs `J` to frame the persistent handles into
 its continuations; `CallSpec.pwp_link_residual_names` with `J` itself). The empty interface,
-unions, the interfaces of first-order call specifications and families keep every set of names
-(`Iface.keepsNames_empty`, `Iface.keepsNames_union`, `CallSpec.keepsNames_iface`,
-`Iface.keepsNames_family`); the interface of a call specification keeps `T` when its callbacks at
-a mask that contains `T` are at masks that contain `T` (`CallSpec.keepsNames_iface_of`). An
-interface that hands a callback over at a mask without `T` does not: the callback could call the
-library where its invariants cannot be opened. -/
+unions and the interfaces of first-order call specifications keep every set of names
+(`Iface.keepsNames_empty`, `Iface.keepsNames_union`, `CallSpec.keepsNames_iface`); the interface
+of a call specification keeps `T` when its callbacks at a mask that contains `T` are at masks that
+contain `T` (`CallSpec.keepsNames_iface_of`). An interface that hands a callback over at a mask
+without `T` does not: the callback could call the library where its invariants cannot be
+opened. -/
 
 section keepsNames
 
@@ -436,12 +371,6 @@ continuation is the caller's, at the mask of the call. -/
 instance CallSpec.keepsNames_iface {C : CallSpec PROP Nm Expr Val} [hC : C.FirstOrder] :
     C.iface.KeepsNames T :=
   CallSpec.keepsNames_iface_of fun W _ _ _ _ => hC.indep W _ _ _ _
-
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- A family of interfaces that keep the names `T` keeps them. -/
-instance Iface.keepsNames_family {H : Type _} {tok : H → PROP} {J : H → Iface PROP Nm Expr Val}
-    [hJ : ∀ h, (J h).KeepsNames T] : (Iface.family tok J).KeepsNames T :=
-  ⟨fun W E e Φ hE => exists_mono fun h => sep_mono_right ((hJ h).keeps W E e Φ hE)⟩
 
 variable {S : NSet Nm} {d : K → PROP} {C : CallSpec PROP Nm Expr Val} {J : Iface PROP Nm Expr Val}
   {R : PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}

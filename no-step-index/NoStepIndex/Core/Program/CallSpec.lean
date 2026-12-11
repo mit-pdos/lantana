@@ -11,12 +11,11 @@ interface is composable (`CallSpec.composable_iface`) and has no operation at a 
 
 The algebra: the empty specification and unions, whose interfaces are the empty interface and
 the unions of the interfaces (`CallSpec.iface_empty`, `CallSpec.iface_union`, and the
-containments `CallSpec.iface_le_union_left`, …); *first-order* specifications, which take no
-callback (`CallSpec.FirstOrder`); specifications that *frame persistent propositions*
-(`CallSpec.PersFrame`, so their interfaces do, `CallSpec.persFrame_iface`); and families over
-tokens (`CallSpec.family`, whose interface is the family of the interfaces,
-`CallSpec.iface_family`). The rule of a call is in `NoStepIndex/Core/Program/Call.lean`; linking a
-call specification in `NoStepIndex/Core/Program/Link.lean`. -/
+containments `CallSpec.iface_le_union_left`, …, and `CallSpec.iface_le_of_spec`); *first-order*
+specifications, which take no callback (`CallSpec.FirstOrder`); and specifications that *frame
+persistent propositions* (`CallSpec.PersFrame`, so their interfaces do,
+`CallSpec.persFrame_iface`). The rule of a call is in `NoStepIndex/Core/Program/Call.lean`;
+linking a call specification in `NoStepIndex/Core/Program/Link.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -209,6 +208,12 @@ the right. -/
 theorem iface_le_union_right : C₂.iface ≤ (C₁ ∪ C₂).iface :=
   Iface.le_trans Iface.le_union_right union_iface_le
 
+/-- The interface of a call specification is contained in the interface of another whose
+specification holds of every call of the first. -/
+theorem iface_le_of_spec {C₁ C₂ : CallSpec PROP Nm Expr Val}
+    (h : ∀ W E e Q, C₁.spec W E e Q ⊢ C₂.spec W E e Q) : C₁.iface ≤ C₂.iface :=
+  fun _ _ => exists_mono fun _ => exists_mono fun _ => sep_mono_right (h _ _ _ _)
+
 /-- An interface contained in the union of the interfaces of two call specifications is
 contained in the interface of their union. -/
 instance sub_iface_union {J : Iface PROP Nm Expr Val} [h : Iface.Sub J (C₁.iface ∪ C₂.iface)] :
@@ -239,7 +244,7 @@ instance firstOrder_union [h₁ : C₁.FirstOrder] [h₂ : C₂.FirstOrder] : (C
 framed into the family of weakest preconditions that it mentions. The postcondition needs no
 clause: `C.wand` weakens it, with a copy of the proposition. Then the interface of the
 specification frames persistent propositions (`persFrame_iface`, `Iface.PersFrame`). The empty
-specification, unions, first-order specifications and families over tokens frame them. -/
+specification, unions and first-order specifications frame them. -/
 class PersFrame (C : CallSpec PROP Nm Expr Val) : Prop where
   /-- A persistent proposition is framed into the weakest preconditions of a call. -/
   pers_frame : ∀ (P : PROP) [Persistent P] (W : NSet Nm × Expr × (Val → PROP) → PROP) E e Q,
@@ -278,78 +283,6 @@ example {C₃ : CallSpec PROP Nm Expr Val} :
       Iface.Sub (C₃ ∪ C₁).iface ((C₁ ∪ C₂) ∪ C₃).iface ∧
       Iface.Sub (C₁.iface ∪ C₂.iface) (C₁ ∪ C₂).iface :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩
-
-/-! ### Families over tokens -/
-
-section family
-
-variable {H : Type _} {tok : H → PROP}
-
-/-- The call specification of a family over tokens: a call of `C h` for some instance `h` whose
-token `tok h` is given. The instances `h : H` are first-order data (no run-time handle occurs in
-the specification); the token says that `h` is a registered instance. -/
-def family (tok : H → PROP) (C : H → CallSpec PROP Nm Expr Val) : CallSpec PROP Nm Expr Val where
-  spec W E e Q := iprop(∃ h, tok h ∗ (C h).spec W E e Q)
-  mono _ _ hW E e Q := exists_mono fun h => sep_mono_right ((C h).mono hW E e Q)
-  wand W E e Q Q' := sep_exists_right.1.trans <| exists_mono fun h =>
-    sep_assoc.1.trans (sep_mono_right ((C h).wand W E e Q Q'))
-  not_value W E e Q := exists_elim fun h =>
-    (sep_mono_right ((C h).not_value W E e Q)).trans sep_elim_right
-  mask_mono W E E' e Q hE := exists_mono fun h => sep_mono_right ((C h).mask_mono W E E' e Q hE)
-
-/-- A call of the family satisfies the call specification of some instance whose token is
-given. -/
-theorem family_spec {C : H → CallSpec PROP Nm Expr Val} :
-    (family tok C).spec W E e Q = iprop(∃ h, tok h ∗ (C h).spec W E e Q) :=
-  rfl
-
-/-- A call of the instance `h`, with its token, is a call of the family. -/
-theorem family_intro {C : H → CallSpec PROP Nm Expr Val} {h : H} :
-    tok h ∗ (C h).spec W E e Q ⊢ (family tok C).spec W E e Q :=
-  exists_intro (Ψ := fun h => iprop(tok h ∗ (C h).spec W E e Q)) h
-
-/-- A family of first-order call specifications is first order. -/
-instance firstOrder_family {C : H → CallSpec PROP Nm Expr Val} [hC : ∀ h, (C h).FirstOrder] :
-    (family tok C).FirstOrder :=
-  ⟨fun W W' E e Q => exists_mono fun h => sep_mono_right ((hC h).indep W W' E e Q)⟩
-
-/-- A family of call specifications that frame persistent propositions frames them: the
-proposition passes the token and enters the instance. -/
-instance persFrame_family {C : H → CallSpec PROP Nm Expr Val} [hC : ∀ h, (C h).PersFrame] :
-    (family tok C).PersFrame :=
-  ⟨fun P _ W E e Q => sep_exists_left.1.trans <| exists_mono fun h =>
-    sep_left_comm.1.trans (sep_mono_right ((hC h).pers_frame P W E e Q))⟩
-
-/-- The interface of a family of call specifications and the family of their interfaces agree,
-up to moving the existential over the instance past the evaluation context of the call. -/
-theorem iface_family {C : H → CallSpec PROP Nm Expr Val} {a : NSet Nm × Expr × (Val → PROP)} :
-    (family tok C).iface W a ⊣⊢ Iface.family tok (fun h => (C h).iface) W a := by
-  constructor
-  · refine exists_elim fun ctx => exists_elim fun e => ?_
-    refine sep_exists_left.1.trans (exists_mono fun h => ?_)
-    refine sep_left_comm.1.trans (sep_mono_right ?_)
-    exact (exists_intro (Ψ := fun e' => iprop(⌜Context ctx ∧ a.2.1 = ctx e'⌝ ∗
-      (C h).spec W a.1 e' (fun v => W (a.1, ctx (ofVal v), a.2.2)))) e).trans
-      (exists_intro (Ψ := fun ctx => iprop(∃ e', ⌜Context ctx ∧ a.2.1 = ctx e'⌝ ∗
-        (C h).spec W a.1 e' (fun v => W (a.1, ctx (ofVal v), a.2.2)))) ctx)
-  · refine exists_elim fun h => ?_
-    refine sep_exists_left.1.trans (exists_mono fun ctx => ?_)
-    refine sep_exists_left.1.trans (exists_mono fun e => ?_)
-    exact sep_left_comm.1.trans (sep_mono_right (family_intro (tok := tok) (C := C)))
-
-/-- The interface of a family of call specifications is below the family of their
-interfaces. -/
-theorem iface_family_le {C : H → CallSpec PROP Nm Expr Val} :
-    (family tok C).iface ≤ Iface.family tok (fun h => (C h).iface) :=
-  fun _ _ => iface_family.1
-
-/-- The family of the interfaces of call specifications is below the interface of their
-family. -/
-theorem family_iface_le {C : H → CallSpec PROP Nm Expr Val} :
-    Iface.family tok (fun h => (C h).iface) ≤ (family tok C).iface :=
-  fun _ _ => iface_family.2
-
-end family
 
 end algebra
 

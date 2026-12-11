@@ -28,9 +28,9 @@ rank `b` or handed as a callback to a library of rank `b`. The rules that are sp
   rank of its invariants is linked at `b` itself (`CallSpec.pwpAt_link_same_level`). The general
   form (`CallSpec.pwpAt_link_names`) takes any names `T` below a level `b ≥ r`: the names of
   several invariants, of different ranks, such as a library and the registry that holds the
-  handles of the instances of a family over tokens (`CallSpec.family`,
-  `CallSpec.Implements.family`); `CallSpec.pwpAt_link` is its case `T = nspace r N`, `r < b`.
-  Two libraries at once, with any names below `b`: `CallSpec.pwpAt_link_union_names`;
+  handles of its instances (`NoStepIndex/Lib/Knowledge/Licence.lean`); `CallSpec.pwpAt_link` is
+  its case `T = nspace r N`, `r < b`. Two libraries at once, with any names below `b`:
+  `CallSpec.pwpAt_link_union_names`;
 * adequacy: a closed judgment at any level gives safety (`pwpAt_adequacy`), also when it is
   established from the initial resources under a masked update, which may allocate ghost state
   and invariants first (`pwpAt_adequacy_init`).

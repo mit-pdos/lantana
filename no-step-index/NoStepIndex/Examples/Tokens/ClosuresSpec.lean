@@ -4,6 +4,7 @@ import NoStepIndex.Core.Tower.Level
 import NoStepIndex.Lib.Tokens.TokensTower
 import NoStepIndex.Lib.Labels.Saved
 import NoStepIndex.Core.Tower.Floor
+import NoStepIndex.Lib.Knowledge.LicenceTower
 
 /-! # Closures: the specification of a table of functions
 
