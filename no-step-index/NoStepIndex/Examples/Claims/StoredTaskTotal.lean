@@ -16,17 +16,17 @@ terminates and runs only stored claims of measure below `n` (`taskLt`, well foun
 `cellDecT G`, `∃ t, l ↦ t ∗ □ floor (Rank.succ r) (G (t, 0))`, stratified at every knowledge.
 
 * `tasksT b` is the family of claims of the level `b` (`tasksT_atLevel`). The knowledge of the
-  development is the greatest robust knowledge of total correctness of the level `Rank.succ r`,
-  `taskKnow r` (`Claims.tknownAt`), and `isTaskT r n t` is its claim `(t, n)`
-  (`taskKnow_eq`: the knowledge is `fun c => isTaskT r c.2 c.1`).
+  development is what is known of total correctness at the level `Rank.succ r`, `taskKnow r`
+  (`Claims.tknownAt`), and `isTaskT r n t` is its claim `(t, n)` (`taskKnow_eq`: the knowledge
+  is `fun c => isTaskT r c.2 c.1`).
 * It fits at `Rank.succ r` (`fits_isTaskT`), so the floor leaves the decoder of the development
   `taskDecT r` (`cellDecT_taskKnow`); and since the order is well founded, a task is a closed
   total weakest precondition at that decoder, at the level `Rank.succ r` (`isTaskT_twp`).
-* A proof that a value is a task is parametric in the knowledge `G` (`isTaskT_intro`, and
-  `Claims.tknownAt_coind`): a total weakest precondition over the decoder `cellDecT G`, under the
-  hypothesis that the claims of `G` below it run (`Claims.RunsBelow`). A stored task of measure
-  `0` read from the cell is run by that hypothesis, by a task of measure at least `1`
-  (`twp_run_cell`).
+* A proof that a value is a task is parametric in the global knowledge `G` (`Claims.TGlobalAt`;
+  `isTaskT_intro`, and `Claims.tknownAt_coind`): a total weakest precondition over the decoder
+  `cellDecT G`, under the hypothesis that the claims of `G` below it run (`Claims.RunsBelow`). A
+  stored task of measure `0` read from the cell is run by that hypothesis, by a task of measure
+  at least `1` (`twp_run_cell`).
 
 **The measure constrains which stored code a task runs, not which invariants it opens.** The
 decoder `cellDecT G` is the same for all claims, so a task of measure `0` opens the invariant of
@@ -54,8 +54,8 @@ diverges. No step-index and no later modality appear anywhere.
 * `storeSelf_isTaskT`: by coinduction on the knowledge (`Claims.tknownAt_coind`, with the family
   `⌜c = (storeSelfV l, 0)⌝ ∗ cellInv N r l`): after its β-step the task opens the invariant and
   stores itself; the claim `G (storeSelfV l, 0)` that closes the invariant comes from the family,
-  persistent because the handle is, and its own floor because `G` fits. The coinduction is on the
-  knowledge, not on the program: the task runs no claim.
+  persistent because the handle is, and its own floor because `G` fits (`Claims.TGlobalAt.fits`).
+  The coinduction is on the knowledge, not on the program: the task runs no claim.
 * `runCell_isTaskT`: after its β-step the runner loads the cell under the invariant, keeps the
   persistent `□ floor (Rank.succ r) (G (t, 0))`, closes the invariant, and runs `t #()` by the
   hypothesis `RunsBelow` at `(t, 0)`, since `0 < 1`.
@@ -72,12 +72,16 @@ diverges. No step-index and no later modality appear anywhere.
   `hl_pure` steps stop at the call of the closure value, which `rw [← runCellV_def]` folds; then
   `twp_seq` and `twp_wand` with `isTaskT_twp`. A tactic "pure steps up to the call of a closure
   value" would make this robust.
+* *The family of claims is an `abbrev`.* With `def tasksT`, `hl_rec` fails in `storeSelf_isTaskT`:
+  the goal that `Claims.tknownAt_coind` produces has the expression `(tasksT _).expr c`, which the
+  tactic does not unfold to the call.
 * *The knowledge is indexed by pairs.* `fun c => isTaskT r c.2 c.1` is the knowledge
   `(tasksT _).tknownAt _ taskLt` only up to η for pairs (`taskKnow_eq`, `rfl`); the decoder is
   stated at `taskKnow r`, the knowledge itself, so that `Claims.AtLevel.tknownAt_twp` applies with
   no conversion.
-* *No elimination rule at a larger knowledge for total claims.* `isTaskT_mono` uses
-  `robustGfp_elim_of_le` and `Claims.tvalid_elim` directly.
+* *One claim by coinduction.* `storeSelf_isTaskT` proves one claim that uses itself through
+  `Claims.tknownAt_coind` with the family `⌜c = (storeSelfV l, 0)⌝ ∗ cellInv N r l`, and first
+  rewrites the handle into that family.
 * The order is called `taskLt`, not `lt`, so as not to shadow `LT.lt` in the namespace.
 * Nothing was missing from the tactics: `hl_bind`, `hl_rec`, `hl_pure`, `hl_pures` and `hl_value`
   work on `twp` goals, and `imod` opens an invariant around an atomic expression in a `twp` goal
@@ -153,8 +157,8 @@ theorem tasksT_atLevel (b : I) : (tasksT b).AtLevel b where
   state σ := fits_heapInterp b (heapOf σ)
   fork _ := fits_true b
 
-/-- The knowledge of the development: the greatest robust knowledge of total correctness of the
-level `Rank.succ r`, for the order by measure. -/
+/-- The knowledge of the development: what is known of total correctness at the level
+`Rank.succ r`, for the order by measure. -/
 def taskKnow (r : I) : Val × Nat → TProp I :=
   (tasksT (Rank.succ r)).tknownAt (Rank.succ r) taskLt
 
@@ -188,23 +192,22 @@ theorem isTaskT_twp :
       (fun _ => iprop(True)) :=
   (tasksT_atLevel (Rank.succ r)).tknownAt_twp taskLt_wf (t, n)
 
-/-- **Introduction.** `t` is a task of the measure `n` if, at every knowledge `G` that fits at
-`Rank.succ r`, lies above the tasks and runs its claims below `n`, the call `t #()` has a total
-weakest precondition over the decoder at `G`. -/
+/-- **Introduction.** `t` is a task of the measure `n` if, at every global knowledge `G` of the
+level `Rank.succ r` that runs its claims below `n`, the call `t #()` has a total weakest
+precondition over the decoder at `G`. -/
 theorem isTaskT_intro {P : TProp I}
-    (h : ∀ G, FitsAll (Rank.succ r) G → (∀ c, taskKnow r c ⊢ G c) →
+    (h : ∀ G, (tasksT (Rank.succ r)).TGlobalAt (Rank.succ r) taskLt G →
       (tasksT (Rank.succ r)).RunsBelow taskLt (cut (Rank.succ r)) G (t, n) →
       P ⊢ twp (cut (Rank.succ r)) (dec (cellDecT G)) (cut (Rank.succ r)) hl(v(&t) #())
         (fun _ => iprop(True))) :
     P ⊢ isTaskT r n t :=
-  Claims.tknownAt_intro (A := tasksT (Rank.succ r)) (c := (t, n)) h
+  Claims.tknownAt_intro (c := (t, n)) h
 
 /-- A task of the measure `n` is a task of every larger measure: it runs fewer claims than it
-may. -/
+may (`Claims.TGlobalAt.tknownAt_twp`). -/
 theorem isTaskT_mono {m : Nat} (h : n ≤ m) : isTaskT r n t ⊢ isTaskT r m t :=
-  isTaskT_intro fun _ hG hle hrun =>
-    (robustGfp_elim_of_le hG hle (t, n)).trans
-      (Claims.tvalid_elim fun c' hc' => hrun c' (Nat.lt_of_lt_of_le hc' h))
+  isTaskT_intro fun _ hG hrun =>
+    hG.tknownAt_twp fun c' hc' => hrun c' (Nat.lt_of_lt_of_le hc' h)
 
 /-! ## Running and storing the content of the cell -/
 
@@ -262,7 +265,7 @@ theorem twp_store_task {w : Val} {Φ : Val → TProp I} :
 
 /-- `skip` is a task of every measure: after the β-step it is the value `#()`. -/
 theorem skip_isTaskT : ⊢ isTaskT r n skipV :=
-  isTaskT_intro fun _ _ _ _ => by
+  isTaskT_intro fun _ _ _ => by
     iintro -
     hl_rec
     hl_value
@@ -279,11 +282,10 @@ theorem storeSelf_isTaskT : cellInv N r l ⊢ isTaskT r 0 (storeSelfV l) := by
     isplitr
     · ipureintro; rfl
     · iexact Hinv
-  refine hX.trans (Claims.tknownAt_coind (A := tasksT (Rank.succ r)) (b := Rank.succ r)
-    (lt := taskLt) (X := fun c => iprop(⌜c = (storeSelfV l, 0)⌝ ∗ cellInv N r l))
-    (fun G hG hX _ c _ => ?_) (storeSelfV l, 0))
+  refine hX.trans (Claims.tknownAt_coind
+    (X := fun c => iprop(⌜c = (storeSelfV l, 0)⌝ ∗ cellInv N r l)) (fun G hG hX c _ => ?_) _)
   have hG' : cellInv N r l ⊢ iprop(□ floor (Rank.succ r) (G (storeSelfV l, 0))) := by
-    rw [floor_of_fits (hG _)]
+    rw [floor_of_fits (hG.fits _)]
     iintro #Hinv
     imodintro
     iapply hX
@@ -316,7 +318,7 @@ theorem runCellV_def : runCellV l = hl_val(λ _, (!#l) #()) := rfl
 runs the content of the cell, a task of measure `0 < 1`, by the hypothesis that the claims below
 it run (`twp_run_cell`). -/
 theorem runCell_isTaskT : cellInv N r l ⊢ isTaskT r 1 (runCellV l) :=
-  isTaskT_intro fun _ _ _ hrun => by
+  isTaskT_intro fun _ _ hrun => by
     iintro #Hinv
     hl_rec
     iapply twp_run_cell (fun t => hrun (t, 0) Nat.zero_lt_one)

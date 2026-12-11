@@ -26,28 +26,32 @@ mixed variance (`pwp` is neither monotone nor antitone in the decoder,
   `Rank.succ r` it is the identity;
 * a claim is a value `t`, about the call `t #()` at the mask `cut b`, with the postcondition
   `True` (`tasks b`, a family of claims at the level `b`: `tasks_atLevel`);
-* `isTask r` is the greatest robust knowledge of the level `Rank.succ r` (`Claims.knownAt`): the
-  values whose call is valid at every knowledge that fits at `Rank.succ r` and lies above it. It
+* `isTask r` is what is known at the level `Rank.succ r` against the empty ambient interface
+  (`Claims.knownAt`): the values whose call is valid at every global knowledge of the level
+  (`Claims.GlobalAt`: a knowledge that fits at `Rank.succ r` and contains what is known). It
   fits at `Rank.succ r` (`fits_isTask`), so it is the body of a label of rank `r`, the floor
-  leaves the decoder of the development `taskDec r := dec (cellDec (isTask r))` (`cellDec_isTask`),
-  and a task is a closed weakest precondition at that decoder, at the level `Rank.succ r`
-  (`isTask_pwp`).
+  leaves the decoder of the development `taskDec r := dec (cellDec (isTask r))`
+  (`cellDec_isTask`), and a task is a closed weakest precondition at that decoder, at the level
+  `Rank.succ r` (`isTask_pwp`, from `Claims.AtLevel.knownAt_pwp`).
 
-A proof that a value is a task is parametric in the knowledge `G` (`isTask_intro`,
+A proof that a value is a task is parametric in the global knowledge `G` (`isTask_intro`,
 `isTask_coind`, `isTask_fix`): after one pure step of the call, it is a weakest precondition over
-the decoder `cellDec G` against the interface "run a claim" at `G`, and all it knows of a task
-`G t'` read from the cell is that it can be run (`gwp_run_cell`). No step-index and no later
-modality appear anywhere.
+the decoder `cellDec G` against the interface of `G`, "run a claim" at `G` (`Claims.iface`, the
+ambient interface being empty), and all it knows of a claim `G t'` read from the cell is that it
+can be run (`gwp_run_cell`). The development itself runs what the cell holds as a task
+(`run_cell_pwp`): no interface is closed by hand. No step-index and no later modality appear
+anywhere.
 
 | Statement | Here |
 |---|---|
 | a task fits at `Rank.succ r`: it is stored in a label of rank `r` | `fits_isTask` |
 | the decoder equation at rank `r` (the floor disappears) | `cellDec_isTask` |
 | a task is a closed weakest precondition at the level `Rank.succ r` | `isTask_pwp` |
-| introduction, after a pure step, parametric in the knowledge | `isTask_intro` |
+| introduction, after a pure step, parametric in the global knowledge | `isTask_intro` |
 | coinduction: a family of claims; one claim that uses itself | `isTask_coind`, `isTask_fix` |
-| run the content of the cell, at any knowledge, any interface with "run a claim" | `gwp_run_cell` |
-| the same at the decoder of the development, the interface closed | `run_cell_pwp` |
+| run the content of the cell, at a knowledge whose claims run | `gwp_run_cell_of` |
+| the same at any knowledge, any interface with "run a claim" | `gwp_run_cell` |
+| the same at the decoder of the development, the content run as a task | `run_cell_pwp` |
 | store a task into the cell | `gwp_store_task` |
 | the knot `λ _, (!#l) #()` is a task | `knot_isTask` |
 | the task `rec f _ := #l ← f` that stores itself is a task | `storeSelf_isTask` |
@@ -68,7 +72,7 @@ modality appear anywhere.
   after the store it needs `G (storeSelfV l)` for the knowledge `G` it is proved against: the
   claim being proved. Coinduction (`isTask_fix`, from `Claims.knownAt_coind` with the family
   `⌜t = storeSelfV l⌝ ∗ cellInv N r l`) gives it from the handle, persistent; the floor is the
-  identity at `G`, which fits.
+  identity at `G`, which fits (`Claims.GlobalAt.fits`).
 * `main_pwp`: allocate the cell holding `skipV`, allocate the invariant from `□ isTask r skipV`,
   store the knot (the closure value that the program builds is `knotV l` up to unfolding:
   `knotV_def`), then load the cell and run it, a loop through the store. `main_safe` is the
@@ -78,14 +82,17 @@ modality appear anywhere.
 
 ## What was awkward
 
-* *The family of claims is an `abbrev`.* With `def tasks`, `iapply Claims.gwp_run` does not see
-  that `(tasks b).dec G` is `dec (cellDec G)` (the proof mode does not unfold the definition to
-  reach the projection).
-* *Elaboration needs the family of claims.* `Claims.valid_of_pure_step hstep` times out in `whnf`
-  without `(A := tasks …)`: the step `hl(v(&t) #()) -ᵖ-> e'` is matched against `?A.expr ?c`
-  before the family is known.
+* *Elaboration needs the family of claims.* `Claims.valid_of_pure_step hstep` times out without
+  `(A := tasks …)`: the step `hl(v(&t) #()) -ᵖ-> e'` is matched against `?A.expr ?c` before the
+  family is known.
+* *The level is written twice.* The family of claims is indexed by its level and so are
+  `Claims.knownAt` and `Claims.GlobalAt`: `(tasks (Rank.succ r)).GlobalAt (Rank.succ r) ∅ G`.
 * *One claim by coinduction.* `Claims.knownAt_coind` is for a family; the rule for one claim
   that may use itself (`isTask_fix`) takes the family `⌜c = t⌝ ∗ P`.
+* *A claim is run with a continuation.* `Claims.gwp_run` concludes from
+  `G c ∗ (∀ v, A.post G c v -∗ Φ v)`; to run a claim at its own postcondition (`gwp_run_cell`)
+  the trivial continuation is added by hand. For the same reason the development runs a task by
+  `isTask_pwp` rather than by `Claims.AtLevel.knownAt_gwp_run`.
 * *Closure values are the definitions only up to unfolding.* After `hl_pures` the program's
   closure is the literal value `hl_val(λ _, (!#l) #())`, and `iexact`/`iapply` do not unfold
   `knotV`; `rw [← knotV_def]` folds it.
@@ -94,9 +101,9 @@ modality appear anywhere.
 * *No `ProgramRank` instance for HeapLang in the tower.* The fields `state` and `fork` of
   `Claims.AtLevel` are `fits_heapInterp` and `fits_true` (the state interpretation unfolds by
   `rfl`).
-* `gwp_run_cell` needs no hypothesis on the knowledge: the floor in the decoder makes it
-  stratified at every knowledge, and running the content takes the claim out of the floor
-  (`floor_elim`). -/
+* `gwp_run_cell_of` needs no hypothesis on the knowledge beyond running its claims: the floor in
+  the decoder makes it stratified at every knowledge, and running the content takes the claim
+  out of the floor (`floor_elim`). -/
 
 noncomputable section
 
@@ -170,12 +177,11 @@ theorem floor_cellInv : floor r (cellInv N r l) ⊢ iprop(False) :=
     · ipureintro; rfl
     · iexact Ht
 
-/-! ## Tasks: the greatest robust knowledge of the level `Rank.succ r` -/
+/-! ## Tasks: what is known at the level `Rank.succ r` -/
 
 /-- The claims of the level `b`: a claim is a value `t`; it is about the call `t #()` at the mask
-`cut b`, with the postcondition `True`. (An `abbrev`, so that the proof mode sees the
-projections.) -/
-abbrev tasks (b : I) : Claims (TProp I) (IName I) (Label I TBase TU) Exp Val Val where
+`cut b`, with the postcondition `True`. -/
+def tasks (b : I) : Claims (TProp I) (IName I) (Label I TBase TU) Exp Val Val where
   dec G := dec (cellDec G)
   mask _ := cut b
   expr t := hl(v(&t) #())
@@ -190,9 +196,9 @@ theorem tasks_atLevel (b : I) : (tasks b).AtLevel b where
   state σ := fits_heapInterp b (heapOf σ)
   fork _ := fits_true b
 
-/-- `t` is a task of the rank `r`: a claim of the greatest robust knowledge of the level
-`Rank.succ r`. -/
-def isTask (r : I) (t : Val) : TProp I := (tasks (Rank.succ r)).knownAt (Rank.succ r) t
+/-- `t` is a task of the rank `r`: a claim that is known at the level `Rank.succ r`, against the
+empty ambient interface. -/
+def isTask (r : I) (t : Val) : TProp I := (tasks (Rank.succ r)).knownAt (Rank.succ r) ∅ t
 
 /-- The decoder of the development: the cells hold tasks. -/
 abbrev taskDec (r : I) : Label I TBase TU → TProp I := dec (cellDec (isTask r))
@@ -219,24 +225,24 @@ development, at the level `Rank.succ r`, which opens the invariants of rank `r`.
 theorem isTask_pwp :
     isTask r t ⊢ pwp (cut (Rank.succ r)) (taskDec r) ∅ ⊥ (cut (Rank.succ r)) hl(v(&t) #())
       (fun _ => iprop(True)) :=
-  (tasks_atLevel (Rank.succ r)).knownAt_pwp (J' := ∅) (c := t)
+  (tasks_atLevel (Rank.succ r)).knownAt_pwp (c := t)
 
-/-- **Introduction.** A value whose call takes a pure step to `e'` is a task if, at every
-knowledge `G` that fits at `Rank.succ r` and lies above the tasks, `e'` has a weakest
-precondition over the decoder at `G`, against the interface "run a claim" at `G`. -/
+/-- **Introduction.** A value whose call takes a pure step to `e'` is a task if, at every global
+knowledge `G` of the level `Rank.succ r`, `e'` has a weakest precondition over the decoder at
+`G`, against the interface of `G`: "run a claim" at `G`. -/
 theorem isTask_intro {P : TProp I} {e' : Exp} (hstep : hl(v(&t) #()) -ᵖ-> e')
-    (h : ∀ G, FitsAll (Rank.succ r) G → (∀ t, isTask r t ⊢ G t) →
-      P ⊢ pwp (cut (Rank.succ r)) (dec (cellDec G)) ((tasks (Rank.succ r)).runSpec G).iface ⊥
+    (h : ∀ G, (tasks (Rank.succ r)).GlobalAt (Rank.succ r) ∅ G →
+      P ⊢ pwp (cut (Rank.succ r)) (dec (cellDec G)) ((tasks (Rank.succ r)).iface ∅ G) ⊥
         (cut (Rank.succ r)) e' (fun _ => iprop(True))) :
     P ⊢ isTask r t :=
-  Claims.knownAt_intro (A := tasks (Rank.succ r)) (b := Rank.succ r) (c := t) fun G hG hle =>
-    (h G hG hle).trans (Claims.valid_of_pure_step (A := tasks (Rank.succ r)) (c := t) hstep)
+  Claims.knownAt_intro (c := t) fun G hG =>
+    (h G hG).trans (Claims.valid_of_pure_step (A := tasks (Rank.succ r)) (c := t) hstep)
 
-/-- **Coinduction.** A family `X` of values are tasks if each of them is valid at every
-knowledge that fits at `Rank.succ r` and lies above `X` and above the tasks. -/
+/-- **Coinduction.** A family `X` of values are tasks if each of them is valid at every global
+knowledge of the level `Rank.succ r` that contains `X`. -/
 theorem isTask_coind {X : Val → TProp I}
-    (h : ∀ G, FitsAll (Rank.succ r) G → (∀ t, X t ⊢ G t) → (∀ t, isTask r t ⊢ G t) →
-      ∀ t, X t ⊢ (tasks (Rank.succ r)).valid (cut (Rank.succ r)) G t) (t : Val) :
+    (h : ∀ G, (tasks (Rank.succ r)).GlobalAt (Rank.succ r) ∅ G → (∀ t, X t ⊢ G t) →
+      ∀ t, X t ⊢ (tasks (Rank.succ r)).valid (cut (Rank.succ r)) ∅ G t) (t : Val) :
     X t ⊢ isTask r t :=
   Claims.knownAt_coind h t
 
@@ -244,16 +250,16 @@ theorem isTask_coind {X : Val → TProp I}
 may also use the claim being proved: `P ⊢ G t` (`isTask_coind` with the family
 `⌜c = t⌝ ∗ P`). -/
 theorem isTask_fix {P : TProp I} {e' : Exp} (hstep : hl(v(&t) #()) -ᵖ-> e')
-    (h : ∀ G, FitsAll (Rank.succ r) G → (P ⊢ G t) → (∀ t, isTask r t ⊢ G t) →
-      P ⊢ pwp (cut (Rank.succ r)) (dec (cellDec G)) ((tasks (Rank.succ r)).runSpec G).iface ⊥
+    (h : ∀ G, (tasks (Rank.succ r)).GlobalAt (Rank.succ r) ∅ G → (P ⊢ G t) →
+      P ⊢ pwp (cut (Rank.succ r)) (dec (cellDec G)) ((tasks (Rank.succ r)).iface ∅ G) ⊥
         (cut (Rank.succ r)) e' (fun _ => iprop(True))) :
     P ⊢ isTask r t := by
   have hP : P ⊢ iprop(⌜t = t⌝ ∗ P) :=
     emp_sep.2.trans (sep_mono_left (pure_intro (PROP := TProp I) rfl))
-  refine hP.trans (isTask_coind (X := fun c => iprop(⌜c = t⌝ ∗ P)) (fun G hG hX hle c => ?_) t)
+  refine hP.trans (isTask_coind (X := fun c => iprop(⌜c = t⌝ ∗ P)) (fun G hG hX c => ?_) t)
   iintro ⟨%hc, HP⟩
   subst hc
-  have hv := (h G hG (hP.trans (hX c)) hle).trans
+  have hv := (h G hG (hP.trans (hX c))).trans
     (Claims.valid_of_pure_step (A := tasks (Rank.succ r)) (S := cut (Rank.succ r)) (G := G)
       (c := c) hstep)
   iapply hv
@@ -261,13 +267,13 @@ theorem isTask_fix {P : TProp I} {e' : Exp} (hstep : hl(v(&t) #()) -ᵖ-> e')
 
 /-! ## Running and storing the content of the cell -/
 
-/-- **Running the content of the cell**, at the decoder of any knowledge `G`, against any
-interface that contains "run a claim" at `G`, at all hypotheses: load the value `t` under the
-invariant, keep the persistent `□ floor (Rank.succ r) (G t)`, close the invariant, and run the
-claim (`Claims.gwp_run`). All that is known of `G t` is that it can be run. -/
-theorem gwp_run_cell {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
-    (hJ : ((tasks (Rank.succ r)).runSpec G).iface ≤ J)
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} :
+/-- **Running the content of the cell**, at the decoder of a knowledge `G` whose claims are run
+against `J` at the hypotheses `r'`, `g'`: load the value `t` under the invariant, keep the
+persistent `□ floor (Rank.succ r) (G t)`, close the invariant, and run the claim. -/
+theorem gwp_run_cell_of {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I}
+    (hrun : ∀ t, G t ⊢ gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r))
+      hl(v(&t) #()) (fun _ => iprop(True))) :
     cellInv N r l ⊢ gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #Hinv
@@ -282,21 +288,29 @@ theorem gwp_run_cell {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Va
     · iexact Hl
     · iexact Ht
   imodintro
-  iapply Claims.gwp_run (A := tasks (Rank.succ r)) (c := t) hJ (NSet.Subset.refl _) rfl
-  isplitl []
-  · iapply floor_elim
-    iexact Ht
-  · iintro %v -
-    itrivial
+  iapply hrun
+  iapply floor_elim
+  iexact Ht
+
+/-- **Running the content of the cell**, at the decoder of any knowledge `G`, against any
+interface that contains "run a claim" at `G`, at all hypotheses: the claim `G t` read from the
+cell is run by the interface (`Claims.gwp_run`). All that is known of `G t` is that it can be
+run. -/
+theorem gwp_run_cell {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
+    (hJ : ((tasks (Rank.succ r)).runSpec G).iface ≤ J)
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} :
+    cellInv N r l ⊢ gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r))
+      hl((!#l) #()) (fun _ => iprop(True)) :=
+  gwp_run_cell_of fun t =>
+    (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
+      (Claims.gwp_run (A := tasks (Rank.succ r)) (c := t) hJ (NSet.Subset.refl _) rfl)
 
 /-- Running the content of the cell, at the decoder of the development, against the empty
-interface: `gwp_run_cell` at the tasks, whose interface they close since they are consistent
-(`Claims.Consistent.pwp_close`). -/
+interface: the content is a task (`isTask_pwp`). -/
 theorem run_cell_pwp :
     cellInv N r l ⊢ pwp (cut (Rank.succ r)) (taskDec r) ∅ ⊥ (cut (Rank.succ r)) hl((!#l) #())
       (fun _ => iprop(True)) :=
-  (gwp_run_cell (G := isTask r) (r' := ⊥) (g' := ⊥) (fun _ _ => .rfl)).trans
-    (tasks_atLevel (Rank.succ r)).knownAt_consistent.pwp_close
+  gwp_run_cell_of fun _ => isTask_pwp
 
 /-- Allocation of the invariant of a cell holding a task, at the decoder of the development. -/
 theorem cellInv_alloc_task {w : Val} {E : NSet (IName I)} (hN : NSet.Infinite N) :
@@ -345,7 +359,7 @@ theorem storeSelfV_def : storeSelfV l = hl_val(rec f _ := #l ← f) := rfl
 the cell (`gwp_run_cell`), whatever it is. -/
 theorem knot_isTask : cellInv N r l ⊢ isTask r (knotV l) :=
   isTask_intro (e' := hl((!#l) #())) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
-    fun _ _ _ => gwp_run_cell (fun _ _ => .rfl)
+    fun _ _ => gwp_run_cell Iface.le_union_left
 
 /-- **The self-storing task is a task**, from the handle of the cell, by coinduction
 (`isTask_fix`): after the β-step it stores itself into the cell, and the claim needed to close
@@ -353,9 +367,9 @@ the invariant is the one being proved, at the knowledge `G` it is proved against
 because the handle is, and its own floor because `G` fits. -/
 theorem storeSelf_isTask : cellInv N r l ⊢ isTask r (storeSelfV l) := by
   refine isTask_fix (e' := hl(#l ← v(&(storeSelfV l))))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG hP _ => ?_
+    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG hP => ?_
   have hG' : cellInv N r l ⊢ iprop(□ floor (Rank.succ r) (G (storeSelfV l))) := by
-    rw [floor_of_fits (hG _)]
+    rw [floor_of_fits (hG.fits _)]
     iintro #Hinv
     imodintro
     iapply hP
@@ -377,7 +391,7 @@ theorem storeSelf_isTask : cellInv N r l ⊢ isTask r (storeSelfV l) := by
 /-- `skip` is a task: after the β-step it is the value `#()`. -/
 theorem skip_isTask : ⊢ isTask r skipV :=
   isTask_intro (e' := hl(#())) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
-    fun _ _ _ => true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
+    fun _ _ => true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
 
 /-! ## A closed program: the knot through the store -/
 
