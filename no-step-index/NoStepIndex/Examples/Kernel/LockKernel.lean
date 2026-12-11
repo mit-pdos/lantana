@@ -166,7 +166,7 @@ theorem forkret_resume (hF : Contains P forkretCode) (hB : Contains P bodyCode)
   iintro ⟨#HL, Hret, Hc⟩ %h Hpc Hra Hctx HB Hpay
   rw [hK.pay_proc p h hp]
   icases Hpay with ⟨⟨%hh, Hie, Hepc, ⟨%va, Ha0⟩, Ht0, ⟨%vk, Hk0⟩, Htp, Hcur, HAs⟩, Hres⟩
-  iapply step_load_frac kwp_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p)
+  iapply step_load_frac pwp_bot_hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p)
     (q := (1 : Qp).half) i47
   iframe Hpc Hie Hk0 Htp Hcur
   iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
@@ -175,7 +175,7 @@ theorem forkret_resume (hF : Contains P forkretCode) (hB : Contains P bodyCode)
   isplitl [Ha0]
   · iexists _; iexact Ha0
   iintro Hpc Hie Ha0 Hk0
-  iapply step_j kwp_hstep i50
+  iapply step_j pwp_bot_hstep i50
   iframe Hpc Hie
   iintro ⟨Hpc, Hie⟩
   iapply body_spec hB hy hacq hSw hK hp (r := aForkret)
@@ -193,7 +193,7 @@ theorem boot_spec (hP : Contains P (schedCode sw)) (hacq : Contains P acquireCod
     iprop(Cell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ Cell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗
       lockInv Nlk 0 ∗ lockInv Nlk 1) ⊢ kwp 1 D P Sw cs Pay (cut 1) .boot Φ := by
   iintro ⟨Hpc0, Hres0, Hpc1, Hres1, #H0, #H1⟩
-  iapply step_boot kwp_hstep
+  iapply step_boot pwp_bot_hstep
   isplitl [Hpc0 Hres0]
   · iapply sched_spec hP hacq hSw hK (Nlk := Nlk) Nat.zero_lt_two
     iframe Hpc0 Hres0 H0 H1

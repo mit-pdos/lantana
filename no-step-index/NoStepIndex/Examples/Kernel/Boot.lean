@@ -94,7 +94,7 @@ theorem boot_spec (hP : Contains P (schedCode sw)) (hSw : Sw sw) (hK : KernelCtx
     iprop(Cell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ Cell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗
       stInv Nst 0 ∗ stInv Nst 1) ⊢ kwp 1 D P Sw cs Pay (cut 1) .boot Φ := by
   iintro ⟨Hpc0, Hres0, Hpc1, Hres1, #H0, #H1⟩
-  iapply step_boot kwp_hstep
+  iapply step_boot pwp_bot_hstep
   isplitl [Hpc0 Hres0]
   · iapply sched_spec hP hSw hK (Nst := Nst) Nat.zero_lt_two
     iframe Hpc0 Hres0 H0 H1

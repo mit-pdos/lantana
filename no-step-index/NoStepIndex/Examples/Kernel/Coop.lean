@@ -391,14 +391,6 @@ theorem CoopCode.wp [Stratified D] (hP : CoopCode P sw) (hSw : Sw sw)
     · iexists _; iexact Hc1
     · iexists _; iexact Hx1
 
-/-- **The initialisation** of the cooperative kernel, with the switch as the `swtch` instruction
-(`swtch_linked`). -/
-theorem coop_wp [Stratified D] {Φ : Empty → KProp Nat U} :
-    iprop([∗list] l ∈ coopCells, ∃ v, ⌜coopInit l = some v⌝ ∗ l ↦ₘ v) ⊢
-      fupd coopDom (dec D) coopDom coopDom
-        (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr coopProg) Φ) :=
-  coopProg_code.wp coopProg_swtch swtch_linked
-
 /-! ## The closed world -/
 
 /-- **Safety** of every program of the cooperative kernel (`CoopCode P sw`) whose switch at `sw`

@@ -69,12 +69,15 @@ another (`Examples/Kernel/SwtchRoutine.lean`).
 
 **The client rules.** `step_swtch_iface` (the switch, at a switch point), `step_deposit_iface`
 (the deposit) and `step_withdraw_iface` (the withdrawal), in the style of `Rules.lean`, for any
-pair `(V, W)` with `hsw : ∀ a, swtchSpec V a ⊢ W a` (resp. `hdep`, `hwd`); the two pairs that
-matter are `(kwp, kwp)` (`kwp_hstep`, `kwp_hsw`, `kwp_hdep`, `kwp_hwd`) and `(X ∨ pwp X, pwp X)`
-(`pwp_hstep` of `Rules.lean`, `pwp_hsw`, `pwp_hdep`, `pwp_hwd`). Code with a loop of its own, whose
-specification must serve callers at every hypothesis, is stated at the pair `(gwp g g, gwp r g)`
-(`gwp_hstep` of `Rules.lean`, `gwp_hsw`), of which `(kwp, kwp)` is the instance at `⊥`
-(`Examples/Kernel/LockSched.lean`).
+pair `(V, W)` with `hsw : ∀ a, swtchSpec V a ⊢ W a` (resp. `hdep`, `hwd`). As in `Rules.lean`,
+the pair `(V, W)` is the general style of specification, and a segment of several steps chains
+them with `hWV : ∀ a, W a ⊢ V a` (`Examples/Kernel/Sched.lean`). The pair `(gwp g g, gwp r g)`
+is its instance at `hstep := gwp_hstep` (of `Rules.lean`) and `hsw := gwp_hsw`; it chains its
+steps without `hWV`, since the steps after the first are at `r = g`, where `W = V`. Code with a
+loop of its own, whose specification must serve callers at every hypothesis, is stated in it
+(`Examples/Kernel/LockSched.lean`); at `r = g = ⊥` it is the pair `(kwp, kwp)`, whose step is
+`pwp_bot_hstep` of `Rules.lean`. The pair `(X ∨ pwp X, pwp X)` of parameterized coinduction has
+`pwp_hstep` of `Rules.lean`, `pwp_hsw`, `pwp_hdep` and `pwp_hwd`.
 
 Everything is generic in the rank type `I`, the rank `b`, the interpretation `D` of the
 application labels (stratified), the program `P`, the switch points `Sw`, the contexts `cs` and
@@ -218,13 +221,6 @@ def storeIface : Iface (KProp I U) (IName I) (MExpr P) Empty where
     iprop(swtchSpec b P Sw cs Pay W a ∨ depositSpec b D P cs Pay W a ∨ withdrawSpec b D P cs W a)
   mono := fun _ _ h a =>
     or_mono (swtchSpec_mono h a) (or_mono (depositSpec_mono h a) (withdrawSpec_mono h a))
-
-/-- The interface of the store at a family and a configuration. -/
-theorem storeIface_eq (W : KCfg I U P → KProp I U) (a : KCfg I U P) :
-    storeIface b D P Sw cs Pay W a =
-      iprop(swtchSpec b P Sw cs Pay W a ∨ depositSpec b D P cs Pay W a ∨
-        withdrawSpec b D P cs W a) :=
-  rfl
 
 /-- The weakest precondition of thread code: over the cut at `b`, with the store's interface, at
 the empty hypothesis. -/
@@ -649,30 +645,6 @@ section client
 variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
   {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I U}
 
-/-- The pair `(kwp, kwp)`: a step whose continuation is in `kwp` is in `kwp`. -/
-theorem kwp_hstep (a : KCfg I U P) :
-    wpPre (cut b) (dec D) (fun a => kwp b D P Sw cs Pay a.1 a.2.1 a.2.2) a ⊢
-      kwp b D P Sw cs Pay a.1 a.2.1 a.2.2 :=
-  wpPre_gwp_fold a
-
-/-- The pair `(kwp, kwp)`: a switch whose continuation is in `kwp` is in `kwp`. -/
-theorem kwp_hsw (a : KCfg I U P) :
-    swtchSpec b P Sw cs Pay (fun a => kwp b D P Sw cs Pay a.1 a.2.1 a.2.2) a ⊢
-      kwp b D P Sw cs Pay a.1 a.2.1 a.2.2 :=
-  or_intro_l.trans (iface_gwp (J := storeIface b D P Sw cs Pay))
-
-/-- The pair `(kwp, kwp)`: a deposit whose continuation is in `kwp` is in `kwp`. -/
-theorem kwp_hdep (a : KCfg I U P) :
-    depositSpec b D P cs Pay (fun a => kwp b D P Sw cs Pay a.1 a.2.1 a.2.2) a ⊢
-      kwp b D P Sw cs Pay a.1 a.2.1 a.2.2 :=
-  (or_intro_l.trans or_intro_r).trans (iface_gwp (J := storeIface b D P Sw cs Pay))
-
-/-- The pair `(kwp, kwp)`: a withdrawal whose continuation is in `kwp` is in `kwp`. -/
-theorem kwp_hwd (a : KCfg I U P) :
-    withdrawSpec b D P cs (fun a => kwp b D P Sw cs Pay a.1 a.2.1 a.2.2) a ⊢
-      kwp b D P Sw cs Pay a.1 a.2.1 a.2.2 :=
-  (or_intro_r.trans or_intro_r).trans (iface_gwp (J := storeIface b D P Sw cs Pay))
-
 variable {X : KCfg I U P → KProp I U}
 
 /-- The pair `(X ∨ pwp X, pwp X)`: a switch whose continuation is in `X` or `pwp X` is in
@@ -704,7 +676,7 @@ theorem pwp_hwd (a : KCfg I U P) :
 
 /-- The pair `(gwp g g, gwp r g)`, at any hypotheses: a switch whose continuation is in the weakest
 precondition at the guarded hypothesis `g`, now usable at once, is in the weakest precondition at
-`(r, g)` (`iface_gwp`). At `r = g = ⊥` it is `kwp_hsw`. -/
+`(r, g)` (`iface_gwp`). At `r = g = ⊥` it is the switch at the pair `(kwp, kwp)`. -/
 theorem gwp_hsw {r g : KCfg I U P → KProp I U} (a : KCfg I U P) :
     swtchSpec b P Sw cs Pay
         (fun a => gwp (cut b) (dec D) (storeIface b D P Sw cs Pay) g g a.1 a.2.1 a.2.2) a ⊢

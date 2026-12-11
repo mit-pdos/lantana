@@ -58,7 +58,9 @@ rules (`hstep`, `hsw`) where there is no loop, and by `pwp_pcoind` where there i
   state invariants, `kwp` over `cut 1`.
 
 A multi-instruction segment at a pair `(V, W)` needs `hWV : ∀ a, W a ⊢ V a` to chain its steps
-(it holds for both pairs of the client rules: `(kwp, kwp)` and `(X ∨ pwp X, pwp X)`). -/
+(it holds for both common pairs, `(kwp, kwp)` and `(X ∨ pwp X, pwp X)`). This is the general
+style of specification; the pair `(gwp g g, gwp r g)` of `LockSched.lean` is its instance, which
+chains its steps at `r = g` instead (`Rules.lean`). -/
 
 noncomputable section
 

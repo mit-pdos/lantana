@@ -20,6 +20,15 @@ is the first; at `r = ⊥`, `g = X` it concludes `pwp S d J X`, from a continuat
 `gwp S d J X X`, which `X` and `pwp S d J X` both give (`gwp_base`, `gwp_of_guard`) and which goes
 on by a rule at `(X, X)`.
 
+**Two styles of specification.** The general one is the pair `(V, W)`: a rule, or the
+specification of a segment of code, is stated for any families `V` and `W` with `hstep` (and,
+against an interface, a hypothesis for each operation, as `hsw` in `Store.lean`), and a segment of
+several instructions chains its steps with `hWV : ∀ a, W a ⊢ V a`, which holds for both common
+pairs (`Sched.lean`). The pair `(gwp S d J g g, gwp S d J r g)` is its instance at
+`V := gwp S d J g g`, `W := gwp S d J r g` and `hstep := gwp_hstep`, which chains its steps
+without `hWV`: the steps after the first are at `r = g`, where `W = V`. Code with a loop of its
+own, closed by `gwp_cofix` at every `r` and `g`, is stated in it (`LockSched.lean`).
+
 **The general rules.** They take the instruction's footprint as a list of `Slot`s: a cell, its
 value before the instruction, and its `Access`, `.read q` (read from the fraction `q` of the cell,
 returned at the same fraction) or `.write v` (written with `v`, which needs the whole cell). The
