@@ -235,6 +235,10 @@ SAME_OK = [
      'HeapLang.Examples.HandoffFlagStableClient.handoffClient_safety_adequacy'},
     {'HeapLang.Examples.TaskQueueClient.safety_adequacy',
      'HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_safety_adequacy'},
+    # the client against the lock's interface proves the closed theorems of the lock's client
+    *({f'HeapLang.Examples.TicketLock2Client.{t}', f'HeapLang.Examples.TicketLock2IfaceClient.{t}'}
+      for t in ('main_spec', 'main_pre', 'ticketLockClient_adequacy',
+                'ticketLockClient_safety_adequacy', 'ticketLockClient_liveness_safety')),
 ]
 # An example under the budget framework (docs/budget.md, §8) is in the namespace `Budgeted` of the
 # original and keeps its names: an end-to-end theorem there restates the original's.

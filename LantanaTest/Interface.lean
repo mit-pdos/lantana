@@ -5,18 +5,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Interface
+public import Lantana.ProgramLogic.Call
 
 /-! Tests for `lWP` against an interface (`Lantana.ProgramLogic.Interface`), over an arbitrary
 language: `lwp.Iface.Sub` found in a tree of unions, the operation of a literal interface by
 `simp`, a call of an operation of a part of the interface (`lwpI_op_of_sub`), linking a union of
-interfaces (`lwpI_link_union`, `lwpI_link_closed`), and the axioms of the linking and
+interfaces (`lwpI_link_union`, `lwpI_link_closed`), the interfaces of operations
+(`lwp.CallSpec`) in a union and a higher-order operation, and the axioms of the linking, call and
 coinduction lemmas. The client of `Flag.set` against an interface is
 `LantanaTest.HeapLang.FlagInterface`. -/
 
 namespace LantanaTest.Interface
 
 open Iris Iris.BI Iris.ProofMode Lantana NoStepIndex
-open Iris.ProgramLogic (Language EvContext)
+open Iris.ProgramLogic (Language EvContext ToVal toVal)
 open scoped NoStepIndex.Lattice
 
 section Lattice
@@ -28,6 +30,24 @@ empty interface. -/
 example : J₂.Sub (J₁ ∪ (J₂ ∪ J₃)) ∧ (J₃ ∪ J₁).Sub ((J₁ ∪ J₂) ∪ J₃) ∧
     (∅ : lwp.Iface Expr Val GF).Sub J₁ :=
   ⟨inferInstance, inferInstance, inferInstance⟩
+
+/-- Instance search through the interface of an operation in a union. -/
+example [ToVal Expr Val] {C₁ C₂ : lwp.CallSpec Expr Val GF} :
+    C₂.iface.Sub (J₁ ∪ (C₁.iface ∪ C₂.iface)) :=
+  inferInstance
+
+/-- A higher-order operation: the caller hands over the callback `f` as client code (the family
+occurs in the precondition), so the operation proves `pre_mono` itself. -/
+noncomputable example [ToVal Expr Val] (call : Expr → Expr)
+    (hcall : ∀ f, toVal (call f) = none) :
+    lwp.CallSpec Expr Val GF where
+  Arg := Expr × (Val → IProp GF)
+  call a := call a.1
+  call_not_value a := hcall a.1
+  mask _ _ := True
+  pre X a i := X (i, ⊤, a.1, a.2)
+  post _ _ _ := iprop(True)
+  pre_mono _ _ h a i := Lattice.pi_le_iff_entails.1 h (i, ⊤, a.1, a.2)
 
 /-- The operation of an interface given by a literal. -/
 example (op : lwp.Hyp Expr Val GF → lwp.Hyp Expr Val GF) (h : Lattice.Monotone op)
@@ -88,6 +108,19 @@ info: 'Lantana.lwpI_of_lwp_guarded' depends on axioms: [propext, Classical.choic
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms lwpI_of_lwp_guarded
+
+/--
+info: 'Lantana.lwp_call' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp_call
+
+/--
+info: 'Lantana.lwp.CallSpec.Implements.link' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp.CallSpec.Implements.link
 
 /--
 info: 'Lantana.lwpI_cofix_indexed' depends on axioms: [propext, Classical.choice, Quot.sound]
