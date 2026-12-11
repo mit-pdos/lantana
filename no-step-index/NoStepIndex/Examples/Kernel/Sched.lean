@@ -411,15 +411,23 @@ theorem schedRes_intro {h ve va vt vk vr vc vs : Nat} :
 
 variable {Nst : Name → Prop}
 
+/-- The state invariant of a process `p < 2`, from those of the two processes. -/
+theorem stInv_of_lt_two {p : Nat} (hp : p < 2) :
+    ⊢ stInv (U := U) Nst 0 -∗ stInv Nst 1 -∗ stInv Nst p := by
+  iintro H0 H1
+  obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
+  · iexact H0
+  · iexact H1
+
 /-- The release, for any pair `(V, W)`: the scheduler of hart `h`, back from the process `p`
 named by `curAddr h`, with the right to resume `p`, sets `p`'s state cell to runnable (opening
 its state invariant, which then takes the right back) and jumps to the loop. -/
 theorem release_spec (hP : Contains P releaseCode)
     (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a) (hWV : ∀ a, W a ⊢ V a)
-    {p h : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
+    {p h : Nat} {Φ : Empty → KProp Nat U} :
     iprop(Cell.pc h ↦ₘ aRelease ∗ Cell.ie h ↦ₘ 0 ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗
       (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ Cell.mem (curAddr h) ↦ₘ p ∗
-      tokA (ctxAddr p) ∗ stInv Nst 0 ∗ stInv Nst 1 ∗
+      tokA (ctxAddr p) ∗ stInv Nst p ∗
       (Cell.pc h ↦ₘ aSched -∗ Cell.ie h ↦ₘ 0 -∗ Cell.reg h .a0 ↦ₘ 0 -∗ Cell.reg h .k0 ↦ₘ p -∗
         Cell.reg h .tp ↦ₘ sctxAddr h -∗ Cell.mem (curAddr h) ↦ₘ p -∗ V (cut 1, .run h, Φ))) ⊢
       W (cut 1, .run h, Φ) := by
@@ -427,11 +435,7 @@ theorem release_spec (hP : Contains P releaseCode)
   have i19 : P.instr 19 = some (.li .a0 0) := hP.get (by simp [releaseCode])
   have i20 : P.instr 20 = some (.store .a0 .k0 20) := hP.get (by simp [releaseCode])
   have i21 : P.instr 21 = some (.j aSched) := hP.get (by simp [releaseCode])
-  iintro ⟨Hpc, Hie, ⟨%va, Ha0⟩, ⟨%vk, Hk0⟩, Htp, Hcur, HAp, #H0, #H1, HK⟩
-  ihave #Hst : stInv (U := U) Nst p $$ []
-  · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
-    · iexact H0
-    · iexact H1
+  iintro ⟨Hpc, Hie, ⟨%va, Ha0⟩, ⟨%vk, Hk0⟩, Htp, Hcur, HAp, Hst, HK⟩
   iapply step_load hstep (v := vk) (x := sctxAddr h) (off := 1) (m := p) i18
   iframe Hpc Hie Hk0 Htp Hcur
   iintro ⟨Hpc, Hie, Hk0, Htp, Hcur⟩
@@ -491,10 +495,7 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
   have i8 : P.instr (base + 8) = some (.j aRelease) := hP.get (by simp [tryCode])
   iintro ⟨Hpc, ⟨Hie, Hepc, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, ⟨%vr, Hra⟩, Htp, ⟨%c, Hcur⟩,
     Hsave, HB⟩, #H0, #H1, HK⟩
-  ihave #Hst : stInv (U := U) Nst p $$ []
-  · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
-    · iexact H0
-    · iexact H1
+  ihave #Hst := stInv_of_lt_two (U := U) (Nst := Nst) hp $$ H0 H1
   -- `li k0 p`
   iapply step_li hstep (v := vk) i0
   iframe Hpc Hie Hk0
@@ -573,8 +574,10 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
     iframe Hpc Hie
     iintro ⟨Hpc, Hie⟩
     iapply hWV
-    iapply release_spec hrel hstep hWV hq
-    iframe Hpc Hie Ha0 Hk0 Htp Hcur HAq H0 H1
+    iapply release_spec hrel hstep hWV
+    iframe Hpc Hie Ha0 Hk0 Htp Hcur HAq
+    isplitl []
+    · iapply stInv_of_lt_two hq $$ H0 H1
     iintro Hpc Hie Ha0 Hk0 Htp Hcur
     icases HK with ⟨-, HK⟩
     iapply HK $$ Hpc

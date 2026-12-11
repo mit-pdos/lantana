@@ -524,7 +524,7 @@ scheduler's resources. -/
 theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
     (hacq : Contains P acquireCode) (hSw : Sw sw) (hK : LockCtx cs Pay) {h : Nat} (hp : p < 2)
     (hh : h < 2) {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ base ∗ schedRes h ∗ lockInv Nlk 0 ∗ lockInv Nlk 1 ∗
+    iprop(Cell.pc h ↦ₘ base ∗ schedRes h ∗ lockInv Nlk p ∗
       (Cell.pc h ↦ₘ next -∗ schedRes h -∗
         gwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) g g (cut 1) (.run h) Φ)) ⊢
       gwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) r g (cut 1) (.run h) Φ := by
@@ -543,11 +543,7 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
   have i14 : P.instr (base + 14) = some (.j next) := hP.get (by simp [tryCode])
   have hrel : Contains P (releaseCode (base + 12)) := fun x hx => hP x (by simp [tryCode, hx])
   iintro ⟨Hpc, ⟨Hie, ⟨%ve, Hepc⟩, ⟨%va, Ha0⟩, ⟨%vt, Ht0⟩, ⟨%vk, Hk0⟩, ⟨%vr, Hra⟩, Htp,
-    ⟨%c, Hcur⟩, ⟨%vs, Hsave⟩, HB⟩, #H0, #H1, HK⟩
-  ihave #HL : lockInv (U := U) Nlk p $$ []
-  · obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
-    · iexact H0
-    · iexact H1
+    ⟨%c, Hcur⟩, ⟨%vs, Hsave⟩, HB⟩, #HL, HK⟩
   -- `li k0 p; jal acquire`
   iapply step_li gwp_hstep (v := vk) i0
   iframe Hpc Hie Hk0
@@ -682,10 +678,10 @@ theorem schedHyp_pwp (hP : Contains P (schedCode sw)) (hacq : Contains P acquire
   iintro ⟨%h, %ha, Hpc, Hres, #H0, #H1⟩
   obtain ⟨rfl, rfl, hh⟩ := ha
   iapply try_spec h0 hacq hSw hK Nat.zero_lt_two hh
-  iframe Hpc Hres H0 H1
+  iframe Hpc Hres H0
   iintro Hpc Hres
   iapply try_spec h1 hacq hSw hK Nat.one_lt_two hh
-  iframe Hpc Hres H0 H1
+  iframe Hpc Hres H1
   iintro Hpc Hres
   iapply gwp_base
   iexists h
