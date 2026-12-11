@@ -573,7 +573,7 @@ proved again:
   lookup opens the master invariant (`invFam_lookup`), and creation is proved directly: it runs
   the code of `init`, and its forked worker is a client thread, handed to the linked family
   (`queueLib_implements`).
-* *Clients* (`CallSpec.pwp_of_instance`). Under the token of `q`, a judgment against the
+* *Clients* (`CallSpec.gwp_of_instance`). Under the token of `q`, a judgment against the
   interface of the one queue `q` is a judgment against the library's interface. So the task
   lemmas are moved by one line each (`decr_spec_tok`, `forever_spec_tok`, `helper2_spec_tok`),
   and a client may prove everything after the creation per instance and move once.
@@ -615,8 +615,9 @@ show the range:
 
 The context store of the kernels was already in this form: its interface mentions no run-time
 value, a deposit parks an arbitrary continuation, and its tokens are ghost cells. A *family*
-of stores created at run time would use the same theorem stated for interfaces that are not
-specifications of calls (`pwp_link_family`); no kernel has been ported to it.
+of stores created at run time would be a family of interfaces that are not specifications of
+calls (`Iface.family`), linked by `pwp_link` like any interface; no kernel has been ported to
+it.
 
 Not done: registering at run time a specification together with the proof of its
 *implementation over the linked world*. The stored proofs above are judgments at the client's
@@ -648,7 +649,7 @@ rules for creation, `acquire` and `release` mention `P` only (`pwp_newLock_at`,
 `pwp_acquire_at`, `pwp_release_at`), the handle is persistent and fits everywhere, and tables
 are composed by sums, with the membership of an entry found by instance search
 (`Table.ofLoc`, `Table.sum`). The general form, for any family of call specifications, is
-`CallSpec.handle` with `CallSpec.pwp_of_handle` (`Program/Compose.lean`).
+`CallSpec.handle` with `CallSpec.gwp_of_handle` (`Program/Call.lean`).
 
 The tests: one critical section, specified once per instance, is used with a table handle,
 with a direct handle and at a link (`crit_spec`, `crit_at`, `crit_isLock`, `crit_linked`). A
