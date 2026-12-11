@@ -19,7 +19,9 @@ defined by a fixed point that reads the tags of rank `r`), but none above. Then 
 label fits at the successor of its rank (`fits_dec`), which is what makes world satisfaction over
 a cut fit at that cut (`NoStepIndex/Tower/Cut.lean`).
 
-With no application labels (`U := fun _ => PEmpty`) every interpretation is stratified. -/
+With no application labels (`U := fun _ => PEmpty`) every interpretation is stratified
+(`stratified_pEmpty`); `NoLabels` is that signature, and `noLabelDec` its decoder, for closed
+programs whose invariants are all native. -/
 
 noncomputable section
 
@@ -107,6 +109,15 @@ instance stratified_pEmpty
   ⟨fun _ u => u.elim⟩
 
 end
+
+/-- No application labels: closed programs whose invariants are all native. -/
+abbrev NoLabels : Type u → Type u := fun _ => PEmpty
+
+/-- The decoder with no application labels: there is no label to interpret. It is stratified
+(`stratified_pEmpty`), so `⟨noLabelDec⟩` is an instance `InvGS I B NoLabels`. -/
+def noLabelDec {I : Type u} [Rank I] {B : Type v} [UCMRA B] :
+    (r : I) → NoLabels (Carrier B NoLabels r) → IProp I B NoLabels :=
+  fun _ u => nomatch u
 
 end NoStepIndex
 

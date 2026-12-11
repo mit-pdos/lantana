@@ -50,7 +50,7 @@ open TokenQueue (tqContent isTQ put_spec runTask_spec init_spec)
 open TokenQueueClient (decrE mainTV)
 open SavedFn (isFn isFn_create savedPre_intro savedPre_mono fn_adequacy_saved)
 
-variable {U : Type → Type} [SavedPredLabel U Val]
+variable {U : Type → Type} [LabelIn (SavedPredU Val) U]
 
 /-! ## `put` of a function with its own specification -/
 
@@ -102,7 +102,7 @@ abbrev decrPre : Val → FProp Nat U := fun a =>
 postcondition `True`, at the rank `0`). The body sets the flag or bumps its private cell, bumps
 `c` under the lock `lk`, and puts `decr` at `k - 1` into `q` by `put_fn`, with the `isFn` of `decr`
 that the body is given. -/
-theorem decr_create (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem decr_create (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     {q : Val} {x lk c : Loc} :
     iprop(isTQ s₀ N γ (savedPre s₀) q ∗ isLock 0 N hl_val(#lk) (counterRes c) ∗
         flagInv N x ∗ (∀ f, isFn 0 γ f decrPre (fun _ => iprop(True)) -∗ Φ f)) ⊢
@@ -180,7 +180,7 @@ theorem decr_create (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃
 /-- **Creating `helper`** with its own specification (`True`, `True`, at the rank `0`): its body
 calls `runTask q` (`runTask_spec`, the queue's preconditions entailing the table's by
 `savedPre_mono`), which takes a token out and calls it, whatever its specification. -/
-theorem helper_create (hr : s₀ < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) {q : Val} :
+theorem helper_create (hr : s₀ < r) (hN : NSet.Infinite N) {q : Val} :
     iprop(isTQ s₀ N γ (savedPre s₀) q ∗
         (∀ f, isFn 0 γ f (fun _ => iprop(True)) (fun _ => iprop(True)) -∗ Φ f)) ⊢
       pwpAt r J X E hl(λ _, v(&runTaskV) v(&q)) Φ := by
@@ -215,7 +215,7 @@ variable [InvGS Nat FBase U] [SavedPredDec Val (InvGS.interp (I := Nat) (B := FB
 predicates**: at the level `r` of the table, against the table's interface alone, with the queue
 at a bound `s₀` between the tasks' rank `0` and `r`. The closures declare their own
 specifications where they are created (`decr_create`, `helper_create`); no table is written. -/
-theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (n : Int) :
     ⊢ pwpAt r (fnIface (U := U) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainTV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
@@ -290,7 +290,6 @@ theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : ∀ l : List Name, ∃ 
     · ipureintro; rfl
     · iexact Hp
   hl_pures_to_closure
-  iapply gwp_of_empty
   iapply wait_spec hz $$ Hflag
 
 end Main
@@ -322,7 +321,7 @@ theorem mainS_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainTV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
   fn_adequacy_saved (r := 2) (φ := fun v => v = hl_val(#1))
-    (mainS_spec (s₀ := 1) (N := fun _ => True) Nat.zero_lt_one Nat.one_lt_two exists_not_mem n)
+    (mainS_spec (s₀ := 1) (N := fun _ => True) Nat.zero_lt_one Nat.one_lt_two NSet.infinite_univ n)
     es' σ' hsteps
 
 end TokenQueueSaved

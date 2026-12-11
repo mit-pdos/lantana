@@ -9,7 +9,7 @@ the enabled tokens of `E₂`, and `P`
 There is no except-zero modality: there is no later.
 
 The laws are those of Iris's fancy update (`fupd_intro`, `fupd_mono`, `fupd_trans`,
-`fupd_frame_right`, `fupd_mask_subseteq`, `fupd_mask_frame_right`, …), and in addition
+`fupd_frame_right`, `fupd_mask_subset`, `fupd_mask_frame_right`, …), and in addition
 `fupd_lift`: an update over a domain `S` is an update over any disjoint enlargement `S ∪ T`, with
 any disjoint mask `F` framed (note 1, §4, "Lifting a lower masked update"); so an update over a
 domain is one over any larger domain (`fupd_mono_domain`). An update over `S` reads its decoder
@@ -122,13 +122,13 @@ theorem fupd_or : fupd S d E₁ E₂ P ∨ fupd S d E₁ E₂ Q ⊢ fupd S d E�
   or_elim (fupd_mono or_intro_l) (fupd_mono or_intro_r)
 
 /-- An existential of updates is an update of the existential. -/
-theorem fupd_exist {A : Sort _} {Φ : A → PROP} :
+theorem fupd_exists {A : Sort _} {Φ : A → PROP} :
     (∃ a, fupd S d E₁ E₂ (Φ a)) ⊢ fupd S d E₁ E₂ iprop(∃ a, Φ a) :=
   exists_elim fun a => fupd_mono (exists_intro a)
 
 /-- Mask-changing introduction: for `E₂ ⊆ E₁`, `P` gives an update from `E₁` to `E₂` that
 yields an update back from `E₂` to `E₁` giving `P`. -/
-theorem fupd_mask_intro_subseteq (h : NSet.Subset E₂ E₁) :
+theorem fupd_mask_intro_subset (h : NSet.Subset E₂ E₁) :
     P ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ P) := by
   unfold fupd
   iintro HP ⟨Hw, HE⟩
@@ -150,8 +150,8 @@ theorem fupd_mask_intro_subseteq (h : NSet.Subset E₂ E₁) :
   · iexact HP
 
 /-- For `E₂ ⊆ E₁`, shrink the mask from `E₁` to `E₂`, obtaining the update that restores it. -/
-theorem fupd_mask_subseteq (h : NSet.Subset E₂ E₁) : ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ emp) :=
-  fupd_mask_intro_subseteq h
+theorem fupd_mask_subset (h : NSet.Subset E₂ E₁) : ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ emp) :=
+  fupd_mask_intro_subset h
 
 /-- Framing a mask: an update from `E₁` to `E₂` is an update from `E₁ ∪ F` to `E₂ ∪ F` for any
 `F` disjoint from `E₁`. (Disjointness of `E₂` and `F` follows from the tokens.) -/
@@ -307,7 +307,7 @@ instance fromOr_fupd (P Q₁ Q₂ : PROP) [h : FromOr P Q₁ Q₂] :
 /-- `iexists` in a masked-update goal. -/
 instance fromExists_fupd {A : Sort _} (P : PROP) (Φ : A → PROP) [h : FromExists P Φ] :
     FromExists (fupd S d E₁ E₂ P) (fun a => fupd S d E₁ E₂ (Φ a)) where
-  from_exists := fupd_exist.trans (fupd_mono h.from_exists)
+  from_exists := fupd_exists.trans (fupd_mono h.from_exists)
 
 end ProofMode
 
@@ -324,7 +324,7 @@ variable {E E₁ E₂ : NSet Nm} {P : PROP}
 theorem fupd_mask_intro (h : NSet.Subset E₂ E₁) :
     (fupd S d E₂ E₁ emp -∗ P) ⊢ fupd S d E₁ E₂ P := by
   iintro H
-  imod fupd_mask_subseteq (S := S) (d := d) h with Hclose
+  imod fupd_mask_subset (S := S) (d := d) h with Hclose
   imodintro
   iapply H
   iexact Hclose
@@ -332,7 +332,7 @@ theorem fupd_mask_intro (h : NSet.Subset E₂ E₁) :
 /-- Weakening the mask of a non-mask-changing update. -/
 theorem fupd_mask_mono (h : NSet.Subset E₁ E₂) : fupd S d E₁ E₁ P ⊢ fupd S d E₂ E₂ P := by
   iintro H
-  imod fupd_mask_subseteq (S := S) (d := d) h with Hclose
+  imod fupd_mask_subset (S := S) (d := d) h with Hclose
   imod H
   imod Hclose
   imodintro

@@ -222,8 +222,8 @@ tasks are against the union of the two interfaces at the new queue, and forks th
 client (`pwp_worker`); the worker and the rest of the program (`client4_spec`) are each linked
 with both implementations at once (`TaskQueueLock.link_union`). -/
 theorem main4_spec (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r) (hrb : r < b)
-    (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ InvGS.interp t u) (hN₀ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₀ i)
-    (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i) (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
+    (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ InvGS.interp t u) (hN₀ : NSet.Infinite N₀)
+    (hNq : NSet.Infinite Nq) (hNl : NSet.Infinite Nl) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main4V) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
@@ -322,7 +322,7 @@ theorem main4_safe (es' : List Exp) (σ' : State)
     (φ := fun v => v = hl_val(#())) ?_ es' σ' hsteps
   iapply main4_spec (r₀ := 1) (r := 2) (N₀ := fun _ => True)
     (D₀ := truncDec (savedLookupGfp (I := Nat) (B := QBase)) 1) Nat.zero_lt_one
-    (by decide) (by decide) truncDec_agree exists_not_mem exists_not_mem_even exists_not_mem_odd
+    (by decide) (by decide) truncDec_agree NSet.infinite_univ NSet.infinite_even NSet.infinite_odd
 
 end Closed
 

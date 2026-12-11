@@ -26,7 +26,7 @@ handler frame, and the hart is the upper machine, authorized by the credentials.
 * `exact_wand` is `test_reflection` (§2.6): `upperWand A (preimage Prod.fst X)` is the lift of
   `lowerWand A X`. Admissible upper tests project, prepared states have the same weakest
   precondition (`hart_wp_prepared`), and every lower test is realized under a fresh credential
-  name (`Registry.nextName`).
+  name (`CertRegistry.nextName`).
 * `exact_record` says that the upper role operators commute with the lift: these are exactly the
   commutation hypotheses of `Anchored.of_descent`.
 * `process_record_fold` and `scheduler_record_fold` say that the independently defined lower
@@ -61,7 +61,7 @@ handler frame, and the hart is the upper machine, authorized by the credentials.
 | `creds`, `names`, `compatible`, `has` | `Creds`, `names`, `Compatible`, `HasCredential` |
 | `included`, `handler` | `List.Subset` (`⊆`), `Handler` |
 | `handler_has`, `handler_intro` | `handler_iff` |
-| `mem_sum`, `fresh`, `fresh_ok` | `Registry.lt_nextName`, `Registry.nextName`, `compatible_fresh` |
+| `mem_sum`, `fresh`, `fresh_ok` | `CertRegistry.lt_nextName`, `CertRegistry.nextName`, `compatible_fresh` |
 | `hw`, `htest`, `erase_test`, `hpeer` | `_ × Creds`, `HighTest`, `HighTest.test`, `HighPeerOk` |
 | `hadm`, `hobs`, `hwand`, `hrecord` | `upperAdm`, `upperObs`, `upperWand`, `upperRecord` |
 | `up` | `preimage Prod.fst` |
@@ -83,8 +83,8 @@ handler frame, and the hart is the upper machine, authorized by the credentials.
 | `control_point`, `whose`, `lower_payload` | `ControlPoint`, `ControlPoint.role`, `lowerPayload` |
 | `supplied_wand`, `exact_payload` | `suppliedWand`, `exact_payload` |
 | `packet`, `boundary`, `exchange` | `Packet`, `Boundary`, `Boundary.exchange` |
-| `in_slot`, `captured`, `resumed`, `crosses_on` | `inSlot`, `captured`, `resumed`, `CrossesOn` |
-| `unpack_slot`, `switch_with_opaque_caller` | same names |
+| `in_slot`, `captured`, `resumed`, `crosses_on` | `InSlot`, `Captured`, `Resumed`, `CrossesOn` |
+| `unpack_slot`, `switch_with_opaque_caller` | `unpack_slot`, `Boundary.exchange_with_opaque_caller` |
 | `canonical_test` | `lowerObs_of_upperWand` |
 | `hrecord_anti`, `hwand_anti` | `antitone_upperRecord`, `antitone_upperWand` |
 | `full_pair_unique_from_tests` | `anchored_records` and `full_pair_unique_from_tests` |
@@ -98,7 +98,7 @@ handler frame, and the hart is the upper machine, authorized by the credentials.
 
 Deviations. Tuples of the Rocq are structures (`Test`, `HighTest`) or right-nested products
 (`ParkedProcess = Hart × Park × Pc`); `same` inside definitions (`Pack`, `PeerOk`) is equality of
-footprints. The fresh credential name is `Registry.nextName` instead of one plus the sum of the
+footprints. The fresh credential name is `CertRegistry.nextName` instead of one plus the sum of the
 names.
 
 Naming: sets and set-valued maps (footprints, records, wands, admissibility and observation
@@ -296,11 +296,11 @@ theorem handler_iff {h : Hart} {g : Creds} : Handler h g ↔ HasCredential h g :
 
 /-- A one-entry map under a fresh name is compatible with the map. -/
 theorem compatible_fresh (g : Creds) (h : Hart) :
-    Compatible g [(Registry.nextName g, h)] := by
+    Compatible g [(CertRegistry.nextName g, h)] := by
   intro n hn hn'
   obtain ⟨⟨m, b⟩, hm, rfl⟩ := List.mem_map.1 hn
   cases hn' with
-  | head => exact Nat.lt_irrefl _ (Registry.lt_nextName hm)
+  | head => exact Nat.lt_irrefl _ (CertRegistry.lt_nextName hm)
   | tail _ h => nomatch h
 
 /-- An upper test: a lower test, the credential frame of the peer, and the handler's frame. -/
@@ -357,7 +357,7 @@ theorem upperObs_iff {A : Abi C O I} {X : (O × Foot) × Creds → Prop} {x : (C
 /-- The canonical upper test realizing a lower test at the caller's frame `g`: the same test,
 no peer credentials, and a handler credential under a fresh name. -/
 def canonicalTest (A : Abi C O I) (g : Creds) (t : Test I) : HighTest I :=
-  ⟨t, [], [(Registry.nextName g, A.cpuOf t.restore)]⟩
+  ⟨t, [], [(CertRegistry.nextName g, A.cpuOf t.restore)]⟩
 
 /-- The canonical test is admissible as soon as the lower shape and the upper peer at the empty
 peer frame are. -/
@@ -657,14 +657,14 @@ the same footprints. -/
 def Boundary.exchange (b : Boundary) : Boundary := ⟨b.parkedPacket, b.active⟩
 
 /-- The slot holds a packet: its lower payload. -/
-def inSlot : Packet → Prop := fun p => lowerPayload p.1 p.2
+def InSlot : Packet → Prop := fun p => lowerPayload p.1 p.2
 
 /-- The active caller's packet with its upper wand at the frame `g`. -/
-def captured (p : Packet) (g : Creds) : Prop :=
+def Captured (p : Packet) (g : Creds) : Prop :=
   ∃ r, Pack p.1.role r p.2 ∧ suppliedWand p.1 r g
 
 /-- A resumed packet: its upper wand at every upper frame. -/
-def resumed : Packet → Prop := fun p => ∃ r, Pack p.1.role r p.2 ∧ ∀ g, suppliedWand p.1 r g
+def Resumed : Packet → Prop := fun p => ∃ r, Pack p.1.role r p.2 ∧ ∀ g, suppliedWand p.1 r g
 
 /-- The two control points are of opposite roles and cross on the hart `h`. -/
 def CrossesOn (h : Hart) : ControlPoint → ControlPoint → Prop
@@ -682,10 +682,10 @@ theorem unpack_slot {p : ControlPoint} {q : Foot} (h : lowerPayload p q) :
 /-- The switch with an opaque caller: the caller deposits its upper wand, which becomes the lower
 payload of the slot, and the resumed packet recovers its upper wand at every upper frame; the
 exchange keeps the crossing, the disjointness and the joint footprint. -/
-theorem switch_with_opaque_caller (h : Hart) (b : Boundary) (g : Creds)
+theorem Boundary.exchange_with_opaque_caller (h : Hart) (b : Boundary) (g : Creds)
     (hc : CrossesOn h b.active.1 b.parkedPacket.1) (hap : Apart b.active.2 b.parkedPacket.2)
-    (hcap : captured b.active g) (hslot : inSlot b.parkedPacket) :
-    inSlot b.exchange.parkedPacket ∧ resumed b.exchange.active ∧
+    (hcap : Captured b.active g) (hslot : InSlot b.parkedPacket) :
+    InSlot b.exchange.parkedPacket ∧ Resumed b.exchange.active ∧
       CrossesOn h b.exchange.active.1 b.exchange.parkedPacket.1 ∧
       Apart b.exchange.active.2 b.exchange.parkedPacket.2 ∧
       unionFoot b.active.2 b.parkedPacket.2 =

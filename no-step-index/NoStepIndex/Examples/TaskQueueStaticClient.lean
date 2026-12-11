@@ -302,7 +302,7 @@ of the library at the level `r`. The creation `init #()` is the call of the libr
 which returns `q` with its token; the bridge `pwp_of_queue` moves, once, to the interface
 `queueIface r q ∪ queueLibIface r γ`, where the rest is the client part of `main_of_kit`
 (`main_after_init`, against every interface that contains the queue's). -/
-theorem main_static_spec (hr : Rank.zero < r) (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i)
+theorem main_static_spec (hr : Rank.zero < r) (hNx : NSet.Infinite Nx)
     (n : Int) :
     ⊢ pwpAt r (queueLibIface (U := U) r γ) ⊥ (cut r) hl(v(&mainV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
@@ -333,7 +333,7 @@ theorem mainSpawn_safe (es' : List Exp) (σ' : State)
   intro _
   iintro Hauth
   iapply queueLib_closed (r := 1) (N := fun _ => True) (M := fun _ => True)
-    (Nat.lt_succ_self 2) exists_not_mem exists_not_mem
+    (Nat.lt_succ_self 2) NSet.infinite_univ NSet.infinite_univ
   isplitl [Hauth]
   · iexact Hauth
   · iapply mainSpawn_spec
@@ -348,7 +348,7 @@ theorem mainPing_safe (es' : List Exp) (σ' : State)
   intro _
   iintro Hauth
   iapply queueLib_closed (r := 1) (N := fun _ => True) (M := fun _ => True)
-    (Nat.lt_succ_self 2) exists_not_mem exists_not_mem
+    (Nat.lt_succ_self 2) NSet.infinite_univ NSet.infinite_univ
   isplitl [Hauth]
   · iexact Hauth
   · iapply mainPing_spec
@@ -366,10 +366,10 @@ theorem main_static_safe (n : Int) (es' : List Exp) (σ' : State)
   intro _
   iintro Hauth
   iapply queueLib_closed (r := 1) (N := fun _ => True) (M := fun _ => True)
-    (Nat.lt_succ_self 2) exists_not_mem exists_not_mem
+    (Nat.lt_succ_self 2) NSet.infinite_univ NSet.infinite_univ
   isplitl [Hauth]
   · iexact Hauth
-  · iapply main_static_spec (Nx := fun _ => True) Nat.zero_lt_one exists_not_mem n
+  · iapply main_static_spec (Nx := fun _ => True) Nat.zero_lt_one NSet.infinite_univ n
 
 end TaskQueueStatic
 end NoStepIndex

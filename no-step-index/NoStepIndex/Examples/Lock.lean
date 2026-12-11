@@ -28,7 +28,7 @@ which `P` fits (`lockCalls_fitsAt`), so a weakest precondition against it can be
 invariant (`fits_pwp_lockIface`). The rules of `acquire` and `release` hold for a callable lock
 (`gwp_acquire`, `gwp_release`, from `CallSpec.Callable`), at all hypotheses: against any
 interface that contains `lockIface l P` (`pwp_acquire`, `pwp_release`), over any domain, or from
-the handle of the lock (`lock_callable`), with no interface and no link.
+the handle of the lock (`Lock.callable`), with no interface and no link.
 
 **The implementation.** The lock invariant `isLock r N l P`: the value `l` is a cell `#c` with an
 invariant of rank `r` in the namespace `N` whose body is `c ↦ #true ∨ (c ↦ #false ∗ P)` (`P` has
@@ -36,9 +36,9 @@ rank `r`). The cell is allocated by a program (`newLock_spec`) and the invariant
 (`isLock_alloc`), so the invariant can be allocated once all the components of a program exist.
 The closed specifications `acquire_spec`, `release_spec` hold over every domain and at every mask
 that contain the names of the invariant; each call of `lockCalls l P` is then a closed program
-(`lock_call`), and these are an implementation by the layer (`lock_implements`, by
+(`Lock.call`), and these are an implementation by the layer (`Lock.implements`, by
 `CallSpec.Implements.of_closed`) and the lock's operations, callable by its handle
-(`lock_callable`, by `CallSpec.Callable.of_closed`). The task queue of `Examples/TaskQueue.lean`
+(`Lock.callable`, by `CallSpec.Callable.of_closed`). The task queue of `Examples/TaskQueue.lean`
 is built on this library: its content is the resource of a lock, and its operations are proved
 once from a callable lock.
 
@@ -50,7 +50,7 @@ once from a callable lock.
   of `main` (`clientE`) is verified at a small level `r₀` against `lockIface l P`
   (`client_spec`), lifted to the rank `r` of the lock (`pwpAt_mono`) and linked with the lock
   (`CallSpec.pwpAt_link`) into a closed program at every level `b` above `r`
-  (`client_linked`). `lock_client_safe` (`pwpAt_adequacy_noLabels`, from the empty heap, at the
+  (`client_linked`). `Lock.client_safe` (`pwpAt_adequacy_noLabels`, from the empty heap, at the
   ranks `Nat` with `r₀ = 0`, `r = 1` and the level `2`): no thread of a reachable configuration is
   stuck, and a value returned by the main thread is `#()`. The rank `r` of the lock is chosen
   above the rank found for the counter's resource, which is given at `r` by a local instance
@@ -62,8 +62,8 @@ once from a callable lock.
   a closed program at `b` (`main_spec_same_world`).
 * The pass-through: for every other call specification `C₁` with an implementation for clients
   against `C₁ ∪ lockCalls l P`, the calls of the lock stay in the residual interface
-  (`lock_pass`, `CallSpec.pwp_link_residual`), and the lock is linked afterwards
-  (`lock_pass_link`).
+  (`Lock.pass`, `CallSpec.pwp_link_residual`), and the lock is linked afterwards
+  (`Lock.pass_link`).
 
 Safety only (partial `pwp`): `acquire` may spin for ever. -/
 
@@ -167,7 +167,7 @@ variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U}
   {R : QProp I U} {Φ : Val → QProp I U}
 
 /-- The rule of `acquire` for a callable lock (`CallSpec.Callable`: through an interface that
-contains the lock's, or by the handle of the lock, `lock_callable`), over every domain, against
+contains the lock's, or by the handle of the lock, `Lock.callable`), over every domain, against
 every interface, at every mask that contains the names `T` and at all hypotheses: from the handle
 `R`, the call returns `#()` with `P`. -/
 theorem gwp_acquire (h : (lockCalls l P).Callable S d J T R) (hE : NSet.Subset T E) :
@@ -252,7 +252,7 @@ variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp
   {N : Name → Prop} {c : Loc} [HasRank P r]
 
 /-- Allocation of the lock invariant over the cell `c`, from its body. -/
-theorem lockInv_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem lockInv_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     iprop(c ↦ hl_val(#true) ∨ (c ↦ hl_val(#false) ∗ P)) ⊢
       fupd S (dec D) E E (invP N (lockBody c P)) :=
@@ -280,7 +280,7 @@ theorem newLock_spec {d : Label I QBase U → QProp I U} {J : Iface (QProp I U) 
 
 /-- Creating a lock, the ghost step: the free cell `c` and the resource `P` give the lock `#c`
 of rank `r` in the namespace `N`. It may come after all the components of a program exist. -/
-theorem isLock_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem isLock_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     iprop(c ↦ hl_val(#false) ∗ P) ⊢ fupd S (dec D) E E (isLock r N hl_val(#c) P) := by
   iintro ⟨Hc, HP⟩
@@ -374,7 +374,7 @@ theorem release_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspa
 /-- Every call of the lock, at any mask, with the handle of the lock, is a closed program over
 every domain `S` and at every mask `E` that contain the names of the lock invariant:
 `acquire_spec` or `release_spec`. -/
-theorem lock_call (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
+theorem call (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
     {W : Cfg I U → QProp I U} {E₀ : NSet (IName I)} {e : Exp} {Q : Val → QProp I U} :
     isLock r N l P ∗ (lockCalls l P).spec W E₀ e Q ⊢ pwp S (dec D) ∅ ⊥ E e Q := by
   rw [lockCalls_spec]
@@ -397,18 +397,18 @@ theorem lock_call (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace 
 /-- **The implementation.** The handle of the lock implements its calls, with the names of the
 lock invariant, for clients over every domain `S` against every interface `J`, against every
 residual interface `J'`. -/
-theorem lock_implements {J J' : Iface (QProp I U) (IName I) Exp Val} :
+theorem implements {J J' : Iface (QProp I U) (IName I) Exp Val} :
     (lockCalls l P).Implements S (dec D) J (nspace r N) (isLock r N l P) J' :=
-  CallSpec.Implements.of_closed fun _ _ _ hE => lock_call (NSet.subset_union_right _ _) hE
+  CallSpec.Implements.of_closed fun _ _ _ hE => call (NSet.subset_union_right _ _) hE
 
 /-- **The lock, by its handle.** Over every domain that contains the names of the lock invariant,
 the calls of the lock are callable against every interface, at the masks that contain those
-names, from the handle of the lock (`lock_call`): code that holds the handle calls the lock with
+names, from the handle of the lock (`Lock.call`): code that holds the handle calls the lock with
 no interface and no link (`gwp_acquire`, `gwp_release`). -/
-theorem lock_callable {J : Iface (QProp I U) (IName I) Exp Val}
+theorem callable {J : Iface (QProp I U) (IName I) Exp Val}
     (hNS : NSet.Subset (nspace r N) S) :
     (lockCalls l P).Callable S (dec D) J (nspace r N) (isLock r N l P) :=
-  CallSpec.Callable.of_closed fun _ _ _ _ hE => lock_call hNS hE
+  CallSpec.Callable.of_closed fun _ _ _ _ hE => call hNS hE
 
 end Impl
 
@@ -503,12 +503,12 @@ variable [InvGS I QBase U] {r₀ r b : I} {N : Name → Prop} {c : Loc}
 
 /-- The client part of the main program, verified at the small level `r₀` against the interface
 of the lock, lifted to the rank `r ≥ r₀` of the lock (`pwpAt_mono`) and linked with the lock
-(`CallSpec.pwpAt_link`, `lock_implements`): a closed program at every level `b` above `r`. -/
+(`CallSpec.pwpAt_link`, `Lock.implements`): a closed program at every level `b` above `r`. -/
 theorem client_linked [HasRank (counterRes (U := U) c) r] (hr : r₀ ≤ r) (hrb : r < b) :
     isLock r N l (counterRes (U := U) c) ⊢
       pwpAt b ∅ ⊥ (cut b) (clientE l c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro #Hl
-  iapply CallSpec.pwpAt_link hrb lock_implements (union_cut_nspace_subset_cut hrb)
+  iapply CallSpec.pwpAt_link hrb implements (union_cut_nspace_subset_cut hrb)
   isplitr
   · iexact Hl
   iapply pwpAt_mono hr (Iface.le_refl _) (cut_mono hr)
@@ -518,7 +518,7 @@ theorem client_linked [HasRank (counterRes (U := U) c) r] (hr : r₀ ≤ r) (hrb
 namespace `N`: allocate the counter and the lock cell, allocate the lock invariant (its body
 mentions the counter, allocated before it), and run the client part, verified at the level
 `r₀ ≤ r` and linked with the lock (`client_linked`). -/
-theorem main_spec (hr : r₀ ≤ r) (hrb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem main_spec (hr : r₀ ≤ r) (hrb : r < b) (hN : NSet.Infinite N) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut hrb
@@ -562,7 +562,7 @@ level `b`, at a mask `E` that contains the names of the lock. -/
 theorem link_same_world [HasRank P r] (hr : r < b) {E : NSet (IName I)}
     (hE : NSet.Subset (nspace r N) E) {e : Exp} {Φ : Val → QProp I U} :
     isLock r N l P ∗ pwpAt b (lockIface l P) ⊥ E e Φ ⊢ pwpAt b ∅ ⊥ E e Φ :=
-  CallSpec.pwpAt_link_same_level hr lock_implements hE
+  CallSpec.pwpAt_link_same_level hr implements hE
 
 /-- The client part of the main program, verified at the level `b` against the interface of the
 lock and linked with a lock of rank `r < b` at the same level: a closed program at the level `b`
@@ -579,7 +579,7 @@ theorem client_same_world [HasRank (counterRes (U := U) c) r] (hr : r < b) :
 /-- The main program returns `#()`, at the level `b`: the lock invariant, of rank `r < b`, is
 allocated at `b`, and the client part is linked with the lock at that level
 (`client_same_world`). -/
-theorem main_spec_same_world (hr : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem main_spec_same_world (hr : r < b) (hN : NSet.Infinite N) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   hl_rec
@@ -610,12 +610,12 @@ threads interleave, no thread of `main #()` is ever stuck, and if the main threa
 returns `#()` (`pwpAt_adequacy_noLabels`, at the ranks `Nat` with no application labels, at the
 level `2`, with the client verified at the level `0` and the lock at rank `1`, in the namespace of
 all the local names). -/
-theorem lock_client_safe (es' : List Exp) (σ' : State)
+theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 2)
     (main_spec (r₀ := 0) (r := 1) (N := fun _ => True) (Nat.zero_le 1) Nat.one_lt_two
-      exists_not_mem) es' σ' hsteps
+      NSet.infinite_univ) es' σ' hsteps
 
 /-! ## The pass-through: the lock stays in the residual interface of another link -/
 
@@ -630,20 +630,20 @@ clients against the interface of `C₁ ∪ lockCalls l P` (so a callback of `C�
 by programs against the interface of the lock (so the implementation of `C₁` may use it too),
 leaves the calls of the lock in the residual interface: they pass through the link untouched,
 because the call specification of the lock is first order (`CallSpec.pwp_link_residual`). -/
-theorem lock_pass (h₁ : C₁.Implements S d (C₁ ∪ lockCalls l P).iface T R (lockIface l P)) :
+theorem pass (h₁ : C₁.Implements S d (C₁ ∪ lockCalls l P).iface T R (lockIface l P)) :
     R ∗ pwp S d (C₁ ∪ lockCalls l P).iface ⊥ E e Φ ⊢
       pwp (NSet.union S T) d (lockIface l P) ⊥ (NSet.union E T) e Φ :=
   CallSpec.pwp_link_residual h₁ (Iface.le_refl _)
 
-/-- Linking in two stages: first another library `C₁` (the lock passes through, `lock_pass`), then
-the lock (`lock_implements`), into a closed program over the union of the domains. -/
-theorem lock_pass_link {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I}
+/-- Linking in two stages: first another library `C₁` (the lock passes through, `Lock.pass`), then
+the lock (`Lock.implements`), into a closed program over the union of the domains. -/
+theorem pass_link {D : (r : I) → U (Carrier QBase U r) → QProp I U} {r : I}
     {N : Name → Prop} [HasRank P r]
     (h₁ : C₁.Implements S (dec D) (C₁ ∪ lockCalls l P).iface T R (lockIface l P)) :
     isLock r N l P ∗ R ∗ pwp S (dec D) (C₁ ∪ lockCalls l P).iface ⊥ E e Φ ⊢
       pwp (NSet.union (NSet.union S T) (nspace r N)) (dec D) ∅ ⊥
         (NSet.union (NSet.union E T) (nspace r N)) e Φ :=
-  (sep_mono_right (lock_pass h₁)).trans (CallSpec.pwp_link_implements lock_implements)
+  (sep_mono_right (pass h₁)).trans (CallSpec.pwp_link_implements implements)
 
 end Pass
 

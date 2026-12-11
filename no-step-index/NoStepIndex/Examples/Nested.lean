@@ -55,6 +55,8 @@ namespace NoStepIndex
 namespace NestedExamples
 open Iris Iris.BI Iris.ProofMode ORA
 
+universe v
+
 /-! ## Nested invariants at `I := Nat` -/
 
 section Nat
@@ -69,8 +71,8 @@ example (N : Name → Prop) (P Q : IProp Nat B U) [HasRank P 2] [HasRank Q 3] :
 /-- Nested invariants: allocate `invP N P` and `invP M (invP N P ∗ Q)` over the cut at `5`, open
 the outer one, open the inner one, use `P`, close both. The two namespaces may overlap: the
 invariants have different ranks (`2` and `3`), so their names are disjoint. -/
-example (N M : Name → Prop) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (P Q R : IProp Nat B U) [HasRank P 2]
+example (N M : Name → Prop) (hN : NSet.Infinite N)
+    (hM : NSet.Infinite M) (P Q R : IProp Nat B U) [HasRank P 2]
     [HasRank Q 3] :
     P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd (cut 5) (dec D) (cut 5) (cut 5) R := by
   iintro ⟨HP, HQ, Huse⟩
@@ -98,8 +100,8 @@ example (N M : Name → Prop) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   iexact HR
 
 /-- The same over the whole domain `NSet.univ`, with the full mask. -/
-example (N M : Name → Prop) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (P Q R : IProp Nat B U) [HasRank P 2]
+example (N M : Name → Prop) (hN : NSet.Infinite N)
+    (hM : NSet.Infinite M) (P Q R : IProp Nat B U) [HasRank P 2]
     [HasRank Q 3] :
     P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd NSet.univ (dec D) NSet.univ NSet.univ R := by
   iintro ⟨HP, HQ, Huse⟩
@@ -133,7 +135,7 @@ end Nat
 
 section Ordinal
 open Ordinals Ordinals.Ordinal
-variable {B : Type 1} {U : Type 1 → Type 1} [UCMRA B]
+variable {B : Type v} {U : Type (max 1 v) → Type (max 1 v)} [UCMRA B]
   {D : (r : Ordinal.{0}) → U (Carrier B U r) → IProp Ordinal.{0} B U}
 
 /-- The flag of rank `n`: the enabled token of the name `0` at rank `n`. The flags have finite,
@@ -165,8 +167,8 @@ private theorem two_lt_succ_omega : (2 : Ordinal.{0}) < Rank.succ ω :=
 invariant has rank `ω`, the outer one rank `Rank.max (Rank.succ ω) 2`. The mask is the set of
 the names of rank in `[ω, Rank.succ (Rank.succ ω))`: the flags (enabled tokens of names of finite
 rank) are outside it, so the premise is consistent with the enabled tokens of the mask. -/
-example (N M : Name → Prop) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (Q R : IProp Ordinal.{0} B U) [HasRank Q 2] :
+example (N M : Name → Prop) (hN : NSet.Infinite N)
+    (hM : NSet.Infinite M) (Q R : IProp Ordinal.{0} B U) [HasRank Q 2] :
     (∃ n : Nat, flag n) ∗ Q ∗ ((∃ n : Nat, flag n) -∗ (∃ n : Nat, flag n) ∗ R) ⊢
       fupd (cut (Rank.succ (Rank.succ ω))) (dec D)
         (NSet.diff (cut (Rank.succ (Rank.succ ω))) (cut ω))

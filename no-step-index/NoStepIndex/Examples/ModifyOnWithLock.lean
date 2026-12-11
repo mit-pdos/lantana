@@ -12,7 +12,7 @@ So the lower library (`withLock`, `Examples/WithLock.lean`) runs code of the upp
 (`modify`) that runs the code of the upper library's client.
 
 `withLock` is in no interface here. The implementation of `modify` calls it by the handle of the
-lock (`WithLock.withLock_spec`), at the hypothesis of its own proof, the linked family; the
+lock (`WithLock.spec`), at the hypothesis of its own proof, the linked family; the
 wrapper runs the client's `f n` under its own evaluation context `c ← []` (`storeCtx`,
 `linked_intro_ctx`). The handle of the lock implements `modify` against every client interface
 and every residual interface (`modify_implements`), so `modify` on `withLock` on the lock is one
@@ -37,7 +37,7 @@ open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface)
 open Lock (newLockV isLock counterRes)
-open WithLock (withLockV withLock_spec)
+open WithLock (withLockV)
 
 /-! ## The program and its call specification -/
 
@@ -163,7 +163,7 @@ instance context_storeCtx : Context (storeCtx c) :=
 /-- **The implementation, in one step.** For every client interface `J` and every residual
 interface `J'`, the handle of the lock implements the calls of `modify`, with the names of the
 lock invariant, for clients over every domain `S`. `withLock` is called by the handle
-(`withLock_spec`) at the hypothesis of this proof, the linked family; its callback, the wrapper,
+(`WithLock.spec`) at the hypothesis of this proof, the linked family; its callback, the wrapper,
 reads the cell and runs the client's `f #n` under `storeCtx c` (`linked_intro_ctx`), raised from
 its mask `M ⊆ E` to `E` (`gwp_mask_mono`), then stores the result. -/
 theorem modify_implements {J J' : QIface I U} :
@@ -176,7 +176,7 @@ theorem modify_implements {J J' : QIface I U} :
   obtain ⟨rfl, hM⟩ := h
   hl_rec
   hl_pures
-  iapply withLock_spec (hT.trans (NSet.subset_union_right _ _)) (hT.trans hE)
+  iapply WithLock.spec (hT.trans (NSet.subset_union_right _ _)) (hT.trans hE)
     (Ψ := fun v => iprop(⌜v = hl_val(#())⌝))
   isplitr
   · iexact Hl
@@ -282,7 +282,7 @@ theorem modify_link [HasRank (counterRes (U := U) c) r] (hrb : r < b) {e : Exp}
 
 /-- The main program returns `#()`, at every level `b` above the rank `r` of the lock: allocate
 the cell and the lock, and run the client part, linked in one step (`modify_link`). -/
-theorem main_spec (hrb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem main_spec (hrb : r < b) (hN : NSet.Infinite N) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainV) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   hl_rec
@@ -318,7 +318,7 @@ theorem modify_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 2)
-    (main_spec (r := 1) (N := fun _ => True) Nat.one_lt_two exists_not_mem) es' σ' hsteps
+    (main_spec (r := 1) (N := fun _ => True) Nat.one_lt_two NSet.infinite_univ) es' σ' hsteps
 
 end ModifyOnWithLock
 end NoStepIndex

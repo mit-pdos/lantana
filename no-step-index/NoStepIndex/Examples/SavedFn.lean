@@ -3,9 +3,9 @@ import NoStepIndex.Examples.Closures
 /-! # Functions with their own specification: the table of saved predicates as triples
 
 The closures table of `Examples/Closures.lean` at its universal table of saved predicates
-(`savedPre r`, `savedPost r`, at the ranks `Nat`): an entry names two saved predicates, each the
-floor at a rank `s` below the level `r` of an arbitrary predicate, chosen when the closure is
-created. Through it a function carries its own specification:
+(`savedPre r`, `savedPost r`, `Examples/ClosuresSpec.lean`, at the ranks `Nat`): an entry names
+two saved predicates, each the floor at a rank `s` below the level `r` of an arbitrary predicate,
+chosen when the closure is created. Through it a function carries its own specification:
 
     isFn s γ f Φ Ψ := ∃ k₁ k₂, fnTok γ f (savedEntry k₁ k₂) ∗
                         savedPred k₁ (fun b => floor s (Φ b)) ∗
@@ -55,7 +55,7 @@ open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface savedEntry savedPre savedPost tableFits_saved
   pwp_fn_call_saved pwpAt_fn_create_saved fn_adequacy_of_invGS)
 
-variable {U : Type → Type} [SavedPredLabel U Val]
+variable {U : Type → Type} [LabelIn (SavedPredU Val) U]
 
 /-! ## Functions with their own specification -/
 
@@ -109,7 +109,7 @@ theorem isFn_create [InvGS Nat FBase U]
     [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
     {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {N : Name → Prop}
     {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat U}
-    (hs : s < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    (hs : s < r) (hN : NSet.Infinite N) :
     iprop((□ ∀ a, isFn s γ (Val.rec_ f y body) Φ Ψ -∗ floor s (Φ a) -∗
           pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a)
             (fun v => floor s (Ψ hl_val((&a, &v))))) ∗

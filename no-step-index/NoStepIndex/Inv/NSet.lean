@@ -5,7 +5,10 @@ import NoStepIndex.Inv.Registry
 `NSet Nm` is `Nm → Prop` (`Inv/Registry.lean`). This file collects the extensional facts about
 `NSet.union`, `NSet.diff`, `NSet.single`, `NSet.univ`, `NSet.Disjoint` and `NSet.Subset` that the
 invariant library uses to split and reassemble masks (`Registry.ownE`) and domains
-(`Registry.pend`). -/
+(`Registry.pend`), and the infinite sets (`NSet.Infinite`: a member outside every finite list),
+the freshness hypothesis of allocation in a namespace, with the infinite sets of natural numbers
+that the namespaces of the tower use (`NSet.infinite_univ`, `NSet.infinite_even`,
+`NSet.infinite_odd`). -/
 
 namespace NoStepIndex
 namespace NSet
@@ -114,6 +117,57 @@ theorem subset_univ (S : NSet Nm) : Subset S univ :=
 /-- The empty set is disjoint from every set. -/
 theorem disjoint_empty_left (S : NSet Nm) : Disjoint empty S :=
   fun _ h _ => h
+
+/-! ## Infinite sets -/
+
+/-- The set `N` has a member outside every finite list. This is the freshness hypothesis of
+allocation in a namespace: a fresh name is found in `N` whatever names are already taken. -/
+def Infinite (N : NSet Nm) : Prop := ∀ l : List Nm, ∃ k, k ∉ l ∧ N k
+
+/-- A set that contains an infinite set is infinite. -/
+theorem Infinite.mono {S T : NSet Nm} (h : Subset S T) (hS : S.Infinite) : T.Infinite :=
+  fun l => let ⟨k, hk, hSk⟩ := hS l; ⟨k, hk, h k hSk⟩
+
+/-- A union is infinite if its left part is. -/
+theorem Infinite.union_left {S T : NSet Nm} (hS : S.Infinite) : (union S T).Infinite :=
+  hS.mono (subset_union_left S T)
+
+/-- A union is infinite if its right part is. -/
+theorem Infinite.union_right {S T : NSet Nm} (hT : T.Infinite) : (union S T).Infinite :=
+  hT.mono (subset_union_right S T)
+
+/-- The natural numbers (the local names of the tower, `Name := Nat`) are infinite: every finite
+list misses some number. -/
+theorem infinite_univ : (univ : NSet Nat).Infinite := fun l => by
+  refine ⟨l.foldr (· + ·) 0 + 1, fun h => ?_, trivial⟩
+  have key : ∀ l : List Nat, ∀ i ∈ l, i ≤ l.foldr (· + ·) 0 := by
+    intro l
+    induction l with
+    | nil => exact fun _ h => nomatch h
+    | cons j l ih =>
+      intro i hi
+      rcases List.mem_cons.mp hi with rfl | hi
+      · exact Nat.le_add_right _ _
+      · exact Nat.le_trans (ih i hi) (Nat.le_add_left _ _)
+  exact Nat.not_succ_le_self _ (key l _ h)
+
+/-- The even natural numbers are infinite (`infinite_univ` for the halves). -/
+theorem infinite_even : NSet.Infinite fun i : Nat => i % 2 = 0 := fun l => by
+  obtain ⟨i, hi, -⟩ := infinite_univ (l.map (· / 2))
+  refine ⟨2 * i, fun h => hi (List.mem_map.2 ⟨2 * i, h, ?_⟩), ?_⟩
+  · show (2 * i : Nat) / 2 = i
+    omega
+  · show (2 * i : Nat) % 2 = 0
+    omega
+
+/-- The odd natural numbers are infinite (`infinite_univ` for the halves). -/
+theorem infinite_odd : NSet.Infinite fun i : Nat => i % 2 = 1 := fun l => by
+  obtain ⟨i, hi, -⟩ := infinite_univ (l.map (· / 2))
+  refine ⟨2 * i + 1, fun h => hi (List.mem_map.2 ⟨2 * i + 1, h, ?_⟩), ?_⟩
+  · show (2 * i + 1 : Nat) / 2 = i
+    omega
+  · show (2 * i + 1 : Nat) % 2 = 1
+    omega
 
 end NSet
 end NoStepIndex

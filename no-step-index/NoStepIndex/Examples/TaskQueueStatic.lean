@@ -429,7 +429,7 @@ code: it is verified against `J` at the level `r` (`pwp_worker_tok`, from the to
 the linked family (`linked_intro`), and forked into the coinduction hypothesis
 (`pwp_fork_hyp_reshape`). The rest is closed code, against the empty interface (`gwp_of_empty`). -/
 theorem initCalls_implements {J J' : QIface I U} [J.FitsAt r]
-    [Iface.Sub (queueLibIface r γ) J] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    [Iface.Sub (queueLibIface r γ) J] (hN : NSet.Infinite N) :
     (initCalls γ).Implements (cut r) (dec InvGS.interp) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (queueFam r N M γ J) J' := by
   intro T R hR hT hRR E e Q hE
@@ -493,7 +493,7 @@ invariant (`nspace (Rank.succ r) M`): the union (`Implements.union_shared`) of c
 per-instance `queue_implements` raised to the common names, with the lookup `invFam_lookup` of a
 queue's handle from the master invariant and the queue's token). -/
 theorem queueLib_implements {J J' : QIface I U} [J.FitsAt r]
-    [Iface.Sub (queueLibIface r γ) J] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    [Iface.Sub (queueLibIface r γ) J] (hN : NSet.Infinite N) :
     (queueLib r γ).Implements (cut r) (dec InvGS.interp) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (queueFam r N M γ J) J' :=
   CallSpec.Implements.union_shared (initCalls_implements hN) <|
@@ -515,7 +515,7 @@ variable [InvGS I QBase U] {r b : I} {γ : Nat} {N M : Name → Prop}
 /-- Allocation of the master invariant, at a level `b` above its rank `Rank.succ r`: from the
 authority of the empty registry `γ`, for any ambient interface. -/
 theorem queueFam_alloc {J : QIface I U} [J.FitsAt r] (hb : Rank.succ r < b)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) {E : NSet (IName I)} :
+    (hM : NSet.Infinite M) {E : NSet (IName I)} :
     tokAuth γ [] ⊢ fupd (cut b) (dec InvGS.interp) E E (queueFam r N M γ J) :=
   invFam_alloc_level hb hM
 
@@ -523,7 +523,7 @@ theorem queueFam_alloc {J : QIface I U} [J.FitsAt r] (hb : Rank.succ r < b)
 with the master invariant whose queues store tasks against that interface, is a closed program at
 every level `b` above the rank `Rank.succ r` of the master invariant (`CallSpec.pwpAt_link_names`
 with the names of the queues and of the master invariant). -/
-theorem queueLib_link (hb : Rank.succ r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem queueLib_link (hb : Rank.succ r < b) (hN : NSet.Infinite N)
     {e : Exp} {Φ : Val → QProp I U} :
     queueFam r N M γ (queueLibIface r γ) ∗ pwpAt r (queueLibIface r γ) ⊥ (cut r) e Φ ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ :=
@@ -537,8 +537,8 @@ theorem queueLib_link (hb : Rank.succ r < b) (hN : ∀ l : List Name, ∃ i, i �
 `γ`, a client at the level `r` against the interface of the library is a closed program at every
 level `b` above `Rank.succ r`: allocate the master invariant (`queueFam_alloc`) and link
 (`queueLib_link`). -/
-theorem queueLib_closed (hb : Rank.succ r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) {e : Exp} {Φ : Val → QProp I U} :
+theorem queueLib_closed (hb : Rank.succ r < b) (hN : NSet.Infinite N)
+    (hM : NSet.Infinite M) {e : Exp} {Φ : Val → QProp I U} :
     tokAuth γ [] ∗ pwpAt r (queueLibIface r γ) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ := by
   iintro ⟨Hauth, Hwp⟩
   iapply fupd_gwp

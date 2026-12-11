@@ -15,7 +15,7 @@ simplifies the equation `D = C_R D` of the relational operator `C_R = passes R`
   (`evens_eq_passes`, `odds_eq_passes`, `evens_ne_odds`), so the reversed successor relation is
   not well-founded (`not_wellFounded_succFails`).
 * **Representability on a coarser carrier.** For `π : U → U₀`, a set is a preimage exactly when
-  it is constant on the fibres of `π` (`FibreConst`, `fibreConst_iff_exists_preimage`); the lower
+  it is constant on the fibres of `π` (`FibreConst`, `FibreConst.iff_exists_preimage`); the lower
   set is unique for surjective `π` (`preimage_injective`) and in general unique on the range of
   `π` (`preimage_eq_preimage_iff`). The selected-solution principle: if Theorem 1 holds and
   passing the *whole* test family depends only on `π u`, the selected solution is a preimage
@@ -166,7 +166,7 @@ theorem FibreConst.eq_preimage_image (hD : FibreConst π D) : D = preimage π (i
   funext fun u => propext ⟨fun h => ⟨u, rfl, h⟩, fun ⟨u', e, h⟩ => hD u' u e h⟩
 
 /-- Representability: a set is a preimage along `π` iff it is constant on the fibres of `π`. -/
-theorem fibreConst_iff_exists_preimage : FibreConst π D ↔ ∃ D₀, D = preimage π D₀ :=
+theorem FibreConst.iff_exists_preimage : FibreConst π D ↔ ∃ D₀, D = preimage π D₀ :=
   ⟨fun h => ⟨_, h.eq_preimage_image⟩, fun ⟨_, e⟩ => e ▸ fibreConst_preimage π _⟩
 
 /-- Two preimages are equal iff the lower sets agree on the range of `π`. -/

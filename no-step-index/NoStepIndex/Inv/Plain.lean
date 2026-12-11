@@ -19,7 +19,10 @@ open Iris BI Iris.ProofMode Registry
 
 /-- A basic update of a pure fact proves the fact. -/
 class BUpdPure (PROP : Type _) [BI PROP] [BIUpdate PROP] : Prop where
+  /-- A basic update of a pure fact proves the fact. -/
   bupd_pure (φ : Prop) : (iprop(|==> ⌜φ⌝) : PROP) ⊢ ⌜φ⌝
+
+export BUpdPure (bupd_pure)
 
 instance Pred.bupdPure {M : Type _} [UORA M] : BUpdPure (Pred M) where
   bupd_pure _ x hx := by
@@ -29,10 +32,6 @@ instance Pred.bupdPure {M : Type _} [UORA M] : BUpdPure (Pred M) where
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [BUpdPure PROP]
   {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
-
-omit [BIAffine PROP] in
-/-- A basic update of a pure fact proves the fact. -/
-theorem bupd_pure (φ : Prop) : (iprop(|==> ⌜φ⌝) : PROP) ⊢ ⌜φ⌝ := BUpdPure.bupd_pure φ
 
 omit [BIAffine PROP] in
 /-- A pure fact proved by a masked update from world satisfaction and the tokens of `E`. -/

@@ -302,7 +302,7 @@ theorem gwp_lift_atomic_step (h : toVal e = none) :
   refine Entails.trans ?_ (gwp_lift_step h)
   iintro H %σ HSI
   imod H $$ HSI with ⟨%hred, H⟩
-  imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
   imodintro
   isplitr
   · ipureintro; exact hred
@@ -717,7 +717,7 @@ its postcondition holds after a masked update. -/
 theorem pwp_value_inv [J.NotValue] : pwp S d J X E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) := by
   refine (pwp_unfold.1.trans wpStep_elim).trans ((fupd_mono (or_elim ?_ ?_)).trans fupd_trans)
   · exact (BiEntails.of_eq (wpPre_of_toVal_some (toVal_coe v))).1
-  · exact iface_not_value.trans false_elim
+  · exact (Iface.NotValue.not_value _ _ _ _).trans false_elim
 
 omit [BIAffine PROP] [J.Composable] in
 /-- One step of the weakest precondition, folded. -/

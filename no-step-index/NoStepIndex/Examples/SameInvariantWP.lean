@@ -138,7 +138,7 @@ instance cellDec_stratified (J : Nat → Prop) : Stratified (cellDec (I := I) J)
 variable {S E : NSet (IName I)} {N : Name → Prop} {r : I} {J : Nat → Prop} {l : Loc}
 
 /-- Allocation of the invariant of the cell `l` from its body, at the candidate decoder. -/
-theorem cellInv_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem cellInv_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellDec J r (.cell l) ⊢ fupd S (dec (cellDec J)) E E (cellInv N r l) :=
   invU_alloc (U := CellU) (D := cellDec J) (CellLabel.cell l) hN hNS
@@ -174,7 +174,7 @@ holding some `x ∈ J`, the cell holds a member of `J`. (Allocate the invariant 
 cell, run the program, reopen the invariant at the final state and compare its content with the
 heap.) -/
 theorem cellInv_adequacy {e : Exp} {Φ : Val → CProp I} {x y : Nat} {es' : List Exp}
-    {σ' : State} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S)
+    {σ' : State} (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace r N) S)
     (he : ⊢ cellInv N r l -∗ pwp S (dec (cellDec J)) ∅ ⊥ S e Φ) (hx : J x)
     (hsteps : ([e], initState l x) -·->ₜₚ* (es', σ'))
     (hy : heapOf σ' l = some (some hl_val(#y))) : J y := by
@@ -225,7 +225,7 @@ theorem wspec_of_imp (hNS : NSet.Subset (nspace r N) S) {k : Nat} (h : (∃ x, J
 
 /-- The exact calculation, in general: `W_J(k) ↔ ((∃ x, x ∈ J) → k ∈ J)`. (⟹) is adequacy from
 the cell holding an admissible `x`, after the one step of the store. -/
-theorem wspec_iff_imp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem wspec_iff_imp (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) {k : Nat} :
     Wspec S N r l J k ↔ ((∃ x, J x) → J k) :=
   ⟨fun h ⟨x, hx⟩ => cellInv_adequacy (x := x) hN hNS (h.trans (wand_mono_right twp_gwp)) hx
@@ -234,12 +234,12 @@ theorem wspec_iff_imp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
    wspec_of_imp hNS⟩
 
 /-- The note's calculation: with `0` admissible, `W_J(k) ↔ k ∈ J`. -/
-theorem wspec_iff (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S)
+theorem wspec_iff (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace r N) S)
     {k : Nat} (h0 : J 0) : Wspec S N r l J k ↔ J k :=
   (wspec_iff_imp hN hNS).trans ⟨fun h => h ⟨0, h0⟩, fun h _ => h⟩
 
 /-- The real contract is the abstract one of `NoStepIndex/Fixpoint/Calculations.lean`. -/
-theorem wspec_iff_overwriteSpec (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem wspec_iff_overwriteSpec (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) {k : Nat} :
     Wspec S N r l J k ↔ OverwriteSpec J k :=
   (wspec_iff_imp hN hNS).trans ⟨fun h x hx => h ⟨x, hx⟩, fun h ⟨x, hx⟩ => h x hx⟩
@@ -253,13 +253,13 @@ def CellF (l : Loc) (J : Nat → Prop) (x : Nat) : Prop :=
   x = 0 ∨ ∃ k, x = k + 2 ∧ Wspec S N r l J k
 
 /-- The operator is the abstract `CellBody` of `NoStepIndex/Fixpoint/Calculations.lean`. -/
-theorem cellF_eq_cellBody (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem cellF_eq_cellBody (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) : CellF S N r l J = CellBody J :=
   funext fun _ => propext <| or_congr_right <| exists_congr fun _ =>
     and_congr_right fun _ => wspec_iff_overwriteSpec hN hNS
 
 /-- The operator is monotone on the candidates containing `0`. -/
-theorem cellF_mono (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem cellF_mono (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) {J' : Nat → Prop} (h0 : J 0) (h : J ≤ J') :
     CellF S N r l J ≤ CellF S N r l J' := by
   rw [cellF_eq_cellBody hN hNS, cellF_eq_cellBody hN hNS]
@@ -267,14 +267,14 @@ theorem cellF_mono (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 
 /-- The operator is not monotone on all candidates: the contract over the empty candidate is
 vacuous (`3 ∈ F ∅`), and `3 ∉ F {0}`. -/
-theorem not_monotone_cellF (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem not_monotone_cellF (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) : ¬ Monotone (CellF S N r l) := by
   rw [show CellF S N r l = CellBody from funext fun _ => cellF_eq_cellBody hN hNS]
   exact Calculations.not_monotone_cellBody
 
 /-- The only fixed point of the operator is the even numbers (among all candidates, so in
 particular among those containing `0`). -/
-theorem cellF_fixed_iff (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem cellF_fixed_iff (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     (∀ x, CellF S N r l J x ↔ J x) ↔ (∀ x, J x ↔ x % 2 = 0) := by
   rw [cellF_eq_cellBody hN hNS]
@@ -291,7 +291,7 @@ theorem cellF_fixed_iff (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 /-- The decoder equation: the body of the invariant of the cell `l` at the decoder
 `D := cellDec Even` holds a value that is `0`, or `k + 2` together with the contract of the
 overwrite with `k`, at the same decoder `D`, through the same invariant. -/
-theorem cellDec_even_unfold (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem cellDec_even_unfold (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellDec Even r (.cell l) ⊣⊢ (iprop(∃ x : Nat, l ↦# x ∗ ⌜x = 0 ∨ ∃ k, x = k + 2 ∧
       (⊢ cellInv N r l -∗ twp S (dec (cellDec Even)) S hl(#l ← #k) (fun _ => iprop(True)))⌝) :
@@ -309,7 +309,7 @@ def client (l : Loc) : Exp := hl(if !#l = #8 then #l ← #6 else #())
 /-- The client is safe, by the decoder equation alone: opening the invariant for the load on `8`
 yields the contract of the write of `6`, a pure fact retained after closing; the store then runs
 that contract, which reopens the invariant itself. -/
-theorem client_pwp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S) :
+theorem client_pwp (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace r N) S) :
     cellInv N r l ⊢ pwp S (dec (cellDec Even)) ∅ ⊥ S (client l) (fun _ => iprop(True)) := by
   have hD := cellDec_even_unfold (S := S) (N := N) (r := r) (l := l) hN hNS
   iintro #Hinv
@@ -347,13 +347,13 @@ theorem client_pwp (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.
 /-! ## Genuine dependence on the containing invariant -/
 
 /-- Under the evens, the write of `6` meets its contract. -/
-theorem wspec_even_six (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem wspec_even_six (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) : Wspec S N r l Even 6 :=
   (wspec_iff (J := Even) hN hNS rfl).2 rfl
 
 /-- Under the candidate `{0, 8}`, the write of `6` fails its contract: the contract depends on
 the containing invariant. -/
-theorem not_wspec_zero_eight_six (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem not_wspec_zero_eight_six (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) : ¬ Wspec S N r l (fun x => x = 0 ∨ x = 8) 6 := by
   rw [wspec_iff hN hNS (.inl rfl)]
   omega
@@ -366,7 +366,7 @@ def Vspec (l : Loc) (J : Nat → Prop) : Prop :=
   ⊢ cellInv N r l -∗ twp S (dec (cellDec J)) S hl(faa(#l, #2)) (fun _ => iprop(True))
 
 /-- The contract of fetch-and-add of `2` holds iff the candidate is closed under `+ 2`. -/
-theorem vspec_iff (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S) :
+theorem vspec_iff (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace r N) S) :
     Vspec S N r l J ↔ ∀ x, J x → J (x + 2) := by
   have hcast : ∀ x : Nat, ((x + 2 : Nat) : Int) = (x : Int) + 2 := fun x => by omega
   constructor
@@ -390,12 +390,12 @@ theorem vspec_iff (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.S
     itrivial
 
 /-- Over the evens, fetch-and-add of `2` meets its contract. -/
-theorem vspec_even (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S) :
+theorem vspec_even (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace r N) S) :
     Vspec S N r l Even :=
   (vspec_iff hN hNS).2 fun x hx => by unfold Even at hx ⊢; omega
 
 /-- Over the evens and `1`, it does not: `1` goes to `3`. -/
-theorem not_vspec_even_or_one (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem not_vspec_even_or_one (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) : ¬ Vspec S N r l (fun x => Even x ∨ x = 1) := by
   rw [vspec_iff hN hNS]
   intro h
@@ -404,19 +404,19 @@ theorem not_vspec_even_or_one (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
   · omega
 
 /-- Over all numbers, it does. -/
-theorem vspec_true (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace r N) S) :
+theorem vspec_true (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace r N) S) :
     Vspec S N r l (fun _ => True) :=
   (vspec_iff hN hNS).2 fun _ _ => trivial
 
 /-- The contract of fetch-and-add is not monotone in the candidate: `Even ⊆ Even ∪ {1}`, true
 then false. -/
-theorem not_monotone_vspec (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem not_monotone_vspec (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) : ¬ Monotone (Vspec S N r l) := fun h =>
   not_vspec_even_or_one hN hNS (h (fun _ => .inl) (vspec_even hN hNS))
 
 /-- The contract of fetch-and-add is not antitone in the candidate: `Even ∪ {1} ⊆ everything`,
 false then true. -/
-theorem not_antitone_vspec (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem not_antitone_vspec (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) : ¬ Antitone (Vspec S N r l) := fun h =>
   not_vspec_even_or_one hN hNS (h (fun _ _ => trivial) (vspec_true hN hNS))
 

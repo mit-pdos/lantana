@@ -5,15 +5,15 @@ import NoStepIndex.Fixpoint.Reflection
 The rest of the generic part of the Rocq proof of concept `SwitchCore.v`
 (`docs/xv6-switch-poc.md`), after `NoStepIndex/Fixpoint/Reflection.lean`.
 
-* *A registry of handler certificates* (`Registry`). A handler test `t` is safe when every state it
-  runs into is good (`Registry.handlerSafe`); a certificate is an invariant of its runs that implies
-  goodness (`Registry.Certificate`), and a handler is safe iff it has one
-  (`Registry.handlerSafe_iff_exists_certificate`). An upper test is a lower test together with a
-  donation of named certificates in a finite registry, disjoint from the caller's registry; a
-  fresh name always exists (`Registry.disjointNames_fresh`). `Registry.reflection` instantiates
-  `test_reflection`: the upper universally quantified test is the lift of the lower one, whatever
-  the caller's registry, because every lower test is realized by donating a certificate under a
-  fresh name.
+* *A registry of handler certificates* (`CertRegistry`). A handler test `t` is safe when every
+  state it runs into is good (`CertRegistry.handlerSafe`); a certificate is an invariant of its
+  runs that implies goodness (`CertRegistry.Certificate`), and a handler is safe iff it has one
+  (`CertRegistry.handlerSafe_iff_exists_certificate`). An upper test is a lower test together
+  with a donation of named certificates in a finite registry, disjoint from the caller's registry;
+  a fresh name always exists (`CertRegistry.disjointNames_fresh`). `CertRegistry.reflection`
+  instantiates `test_reflection`: the upper universally quantified test is the lift of the lower
+  one, whatever the caller's registry, because every lower test is realized by donating a
+  certificate under a fresh name.
 * *The spatial shell* (`Shell`). A separating conjunction relative to a ternary join; on a product
   whose second component always splits, it commutes with the lift along the first projection
   (`Shell.sep_preimage`), hence so does a saved record made of cells, a stack and an opaque wand
@@ -25,24 +25,24 @@ The rest of the generic part of the Rocq proof of concept `SwitchCore.v`
 | Rocq (`SwitchCore.v`) | Lean |
 |---|---|
 | `runs` | `Runs` (`Lattice.lean`) |
-| `handler_safe`, `certificate` | `Registry.handlerSafe`, `Registry.Certificate` |
-| `cert_retained` | `Registry.Certificate.mem_of_runs` |
-| `exists_cert` | `Registry.handlerSafe_iff_exists_certificate` |
-| `high_heap`, `disjoint_names` | `Registry.HighHeap`, `Registry.DisjointNames` |
-| `next_name`, `name_bound` | `Registry.nextName`, `Registry.lt_nextName` |
-| `disjoint_fresh` | `Registry.disjointNames_fresh` |
-| `prepared_test` (record) | `Registry.PreparedTest` |
-| `lower_adm`, `upper_adm` | `Registry.lowerAdm`, `Registry.upperAdm` |
-| `upper_obs` | `Registry.upperObs` |
-| `registry_wand` | `Registry.reflection` |
+| `handler_safe`, `certificate` | `CertRegistry.handlerSafe`, `CertRegistry.Certificate` |
+| `cert_retained` | `CertRegistry.Certificate.mem_of_runs` |
+| `exists_cert` | `CertRegistry.handlerSafe_iff_exists_certificate` |
+| `high_heap`, `disjoint_names` | `CertRegistry.HighHeap`, `CertRegistry.DisjointNames` |
+| `next_name`, `name_bound` | `CertRegistry.nextName`, `CertRegistry.lt_nextName` |
+| `disjoint_fresh` | `CertRegistry.disjointNames_fresh` |
+| `prepared_test` (record) | `CertRegistry.PreparedTest` |
+| `lower_adm`, `upper_adm` | `CertRegistry.lowerAdm`, `CertRegistry.upperAdm` |
+| `upper_obs` | `CertRegistry.upperObs` |
+| `registry_wand` | `CertRegistry.reflection` |
 | `sep`, `product_join` | `Shell.sep`, `Shell.ProductJoin` |
 | `sep_transfer` | `Shell.sep_preimage` |
 | `saved_record_transfer` | `Shell.savedRecord_preimage` |
 | `rigid_wand`, `no_lower_rigid_wand` | `rigidWand`, `rigidWand_ne_preimage` |
 
-Deviations. `Registry.nextName` is defined on lists of pairs `Nat × α` for every `α`, so the
-instance reuses it for its credentials. `sep_transfer` takes the lifted predicates directly instead
-of predicates equal to them.
+Deviations. `CertRegistry.nextName` is defined on lists of pairs `Nat × α` for every `α`, so the
+instance reuses it for its credentials. `Shell.sep_preimage` (Rocq's `sep_transfer`) takes the
+lifted predicates directly instead of predicates equal to them.
 
 Naming: sets and set-valued maps are lowerCamelCase (`handlerSafe`, `lowerAdm`, `sep`), relations
 and propositions UpperCamelCase (`Certificate`, `DisjointNames`, `ProductJoin`). -/
@@ -52,7 +52,7 @@ namespace Lattice
 
 /-! ## A registry of handler certificates -/
 
-namespace Registry
+namespace CertRegistry
 
 section Certificates
 variable {T S : Type _} (entry : T → S) (step : T → S → S → Prop) (good : T → S → Prop)
@@ -169,7 +169,7 @@ theorem reflection :
 
 end Tests
 
-end Registry
+end CertRegistry
 
 /-! ## The spatial shell -/
 

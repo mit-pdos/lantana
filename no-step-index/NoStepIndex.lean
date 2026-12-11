@@ -123,7 +123,9 @@ import NoStepIndex.Examples.Kernel.LockKernel
 import NoStepIndex.Examples.WithLock
 import NoStepIndex.Examples.TaskQueueWithLock
 import NoStepIndex.Examples.ModifyOnWithLock
+import NoStepIndex.Examples.ClosuresSpec
 import NoStepIndex.Examples.Closures
+import NoStepIndex.Examples.ClosuresClient
 import NoStepIndex.Examples.TokenQueue
 import NoStepIndex.Examples.TokenQueueClient
 import NoStepIndex.Examples.TokenQueueTwo

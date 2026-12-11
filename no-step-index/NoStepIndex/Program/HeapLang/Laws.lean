@@ -440,7 +440,7 @@ theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
   iapply wpPre_gwp
   rw [wpPre_of_toVal_none (hctx.toVal_eq_none_fill hf)]
   iintro %σ HSI
-  imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
+  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
   imodintro
   isplitr
   · ipureintro

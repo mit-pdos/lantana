@@ -220,8 +220,8 @@ theorem main2_spec :
 above the rank `Rank.succ r` of the master invariant of the library, against every interface and
 at every hypothesis (`queueLib_closed`, which allocates the master invariant and links the
 library, then the rule for levels, `pwpAt_mono`). -/
-theorem main2_spec_cut (hb : Rank.succ r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) {J : QIface I U} {X : Cfg I U → QProp I U} :
+theorem main2_spec_cut (hb : Rank.succ r < b) (hN : NSet.Infinite N)
+    (hM : NSet.Infinite M) {J : QIface I U} {X : Cfg I U → QProp I U} :
     tokAuth γ [] ⊢
       pwpAt b J X (cut b) hl(v(&main2V) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) :=
   (sep_emp.2.trans (sep_mono_right main2_spec)).trans
@@ -247,7 +247,7 @@ theorem main2_safe (es' : List Exp) (σ' : State)
   intro _
   iintro Hauth
   iapply queueLib_closed (r := 0) (N := fun _ => True) (M := fun _ => True)
-    (Nat.lt_succ_self 1) exists_not_mem exists_not_mem
+    (Nat.lt_succ_self 1) NSet.infinite_univ NSet.infinite_univ
   isplitl [Hauth]
   · iexact Hauth
   · iapply main2_spec

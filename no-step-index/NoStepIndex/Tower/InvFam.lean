@@ -90,7 +90,7 @@ instance HasRank.invFam {t : I} [RankEq (Rank.succ r) t] :
 /-- Allocation with initial instances: the authority of a registry whose instances are `hs`,
 with their bodies, gives the handle of the family. With `TokenG.tokAuth_alloc_list` the bodies
 of the initial instances are proved under the tokens of all of them. -/
-theorem invFam_alloc_of (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem invFam_alloc_of (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) (hs : List H) :
     iprop(TokenG.tokAuth γ hs ∗ [∗list] h ∈ hs, P h) ⊢ fupd S (dec D) E E (invFam N γ P) := by
   refine Entails.trans ?_ (invP_alloc hN hS)
@@ -103,7 +103,7 @@ theorem invFam_alloc_of (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 /-- Allocation: the authority of an empty registry `γ` gives the family handle, over any domain
 `S` that contains the names of rank `r` in `N`, for a namespace `N` with infinitely many names
 (`invFam_alloc_of` with no instance). -/
-theorem invFam_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem invFam_alloc (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
     tokAuth γ [] ⊢ fupd S (dec D) E E (invFam N γ P) :=
   (sep_emp.2.trans (sep_mono_right BigSepL.bigSepL_nil.2)).trans (invFam_alloc_of hN hS [])
@@ -205,12 +205,12 @@ variable [InvGS I B U] {b : I}
 
 /-- Allocation at a level: the authority of an empty registry gives the handle of a family of a
 rank `r` below the level `b`, for a namespace with infinitely many names. -/
-theorem invFam_alloc_level (hb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem invFam_alloc_level (hb : r < b) (hN : NSet.Infinite N) :
     tokAuth γ [] ⊢ fupd (cut b) (dec InvGS.interp) E E (invFam N γ P) :=
   invFam_alloc hN (nspace_subset_cut hb)
 
 /-- Allocation with initial instances at a level (`invFam_alloc_of`). -/
-theorem invFam_alloc_of_level (hb : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem invFam_alloc_of_level (hb : r < b) (hN : NSet.Infinite N)
     (hs : List H) :
     iprop(tokAuth γ hs ∗ [∗list] h ∈ hs, P h) ⊢
       fupd (cut b) (dec InvGS.interp) E E (invFam N γ P) :=
@@ -272,7 +272,7 @@ example (γ : Nat) :
 
 /-- Allocate the family from the free registries (taking the registry `0`), and register the
 cell `l`. -/
-example (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hS : NSet.Subset (nspace Rank.zero N) S)
+example (hN : NSet.Infinite N) (hS : NSet.Subset (nspace Rank.zero N) S)
     (hE : NSet.Subset (nspace Rank.zero N) E) (l : Loc) (v : Val) :
     (tokFree [] ∗ HeapG.pointsTo l v : IProp I (Base Loc Val) U) ⊢
       fupd S (dec D) E E iprop(tokFree [0] ∗ invFam N 0 (cellAt (Val := Val)) ∗ tok 0 l) := by

@@ -66,8 +66,7 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_create TableFits fn_adequacy)
 open TaskQueue (acquireV releaseV putV runTaskV initV waitV flagInv wait_spec)
-open Lock (isLock newLockV newLock_spec isLock_alloc counterRes gwp_acquire gwp_release
-  lock_callable)
+open Lock (isLock newLockV newLock_spec isLock_alloc counterRes gwp_acquire gwp_release)
 open TokenQueue (tqContent isTQ put_spec runTask_spec init_spec)
 
 /-! ## Programs -/
@@ -174,7 +173,7 @@ theorem decr_create (hr : Rank.zero < r) {q : Val} {x lk c : Loc} :
       iintro Hp
       hl_pures
       iapply pwp_seq
-      iapply gwp_acquire (lock_callable h0) h0
+      iapply gwp_acquire (Lock.callable h0) h0
       isplitl []
       · iexact Hlk
       iintro ⟨%j, Hc⟩
@@ -188,7 +187,7 @@ theorem decr_create (hr : Rank.zero < r) {q : Val} {x lk c : Loc} :
       iintro Hc
       hl_pures
       iapply pwp_seq
-      iapply gwp_release (lock_callable h0) h0
+      iapply gwp_release (Lock.callable h0) h0
       isplitl []
       · iexact Hlk
       isplitl [Hc]
@@ -243,7 +242,7 @@ table's interface alone. The queue and its worker are created first (`init_spec`
 then the lock `lk` and its cell; the closures are created after all of them and capture their
 handles (`decr_create`, `helper_create`); both are put into the queue (`put_spec`), and `wait`
 returns the flag once it is `1`. -/
-theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (n : Int) :
+theorem mainT_spec (hr : Rank.zero < r) (hN : NSet.Infinite N) (n : Int) :
     ⊢ pwpAt r (fnIface (U := U) r γ tPre tPost) ⊥ (cut r) hl(v(&mainTV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have h0 : NSet.Subset (nspace Rank.zero N) (cut r) := nspace_subset_cut hr
@@ -317,7 +316,6 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l 
     · ipureintro; rfl
     · iexact Hp
   hl_pures_to_closure
-  iapply gwp_of_empty
   iapply wait_spec h0 $$ Hflag
 
 end Main
@@ -346,7 +344,7 @@ theorem mainT_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainTV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
   fn_adequacy (r := 1) tPre tPost (φ := fun v => v = hl_val(#1))
-    (mainT_spec (N := fun _ => True) Nat.zero_lt_one exists_not_mem n) es' σ' hsteps
+    (mainT_spec (N := fun _ => True) Nat.zero_lt_one NSet.infinite_univ n) es' σ' hsteps
 
 end TokenQueueClient
 end NoStepIndex

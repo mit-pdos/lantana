@@ -173,7 +173,7 @@ theorem inv_acc {E N : NSet Nm} {c : K} (hNS : NSet.Subset N S) (hNE : NSet.Subs
   have hsub : NSet.Subset (NSet.diff E N) (NSet.diff E (NSet.single k)) :=
     fun k' h => ⟨h.1, fun hk' => h.2 (hk' ▸ hk)⟩
   imod inv_acc_raw (d := d) (hNS k hk) (hNE k hk) $$ Htag with ⟨Hd, Hclose⟩
-  imod fupd_mask_subseteq (S := S) (d := d) hsub with Hrestore
+  imod fupd_mask_subset (S := S) (d := d) hsub with Hrestore
   imodintro
   isplitl [Hd]
   · iexact Hd

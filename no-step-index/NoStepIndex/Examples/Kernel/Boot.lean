@@ -30,8 +30,9 @@ has a weakest precondition against the empty interface at the empty hypothesis o
 own cells. `boot_wp_of` is the part after the invariants of rank `0`, for any boot specification
 (the lock kernel's, with its lock invariants, in `LockKernel.lean`).
 
-**The closed world**: no application labels (`CoopLabels`), and the decoder `coopDec`, stratified
-by the library's instance for no labels (`stratified_pEmpty`). `safe_of_wp` is the step from an
+**The closed world**: no application labels, and the decoder with none to interpret (the
+library's `NoLabels` and `noLabelDec`, stratified by its instance `stratified_pEmpty`,
+`Tower/Decoder.lean`). `safe_of_wp` is the step from an
 initialisation to safety: if the points-to assertions of the distinct cells of an initial state
 give `boot` a weakest precondition against the empty interface at the empty hypothesis, over any
 domain and at any decoder, then no thread of any configuration reachable from `boot` in that
@@ -165,7 +166,7 @@ theorem boot_wp_of [Stratified D] [PayFits 1 Pay] (hlink : SwtchLinked 1 D P Sw 
   imod HR with ⟨HR, Hs0, Hs1⟩
   -- the store: the schedulers' slots hold `tokA`, the processes' are given
   imod store_alloc (D := D) (P := P) (Sw := Sw) (cs := coopCs) (Pay := Pay) (E := coopDom)
-    (fun l => exists_not_mem l) hstore $$ [HA0 HA1 Hs0 Hs1] with #HS
+    (N := storeN) NSet.infinite_univ hstore $$ [HA0 HA1 Hs0 Hs1] with #HS
   · isplitl [HA0]
     · iright; iexact HA0
     isplitl [HA1]
@@ -205,21 +206,15 @@ theorem boot_wp [Stratified D] [PayFits 1 Pay] (hP : Contains P (schedCode sw)) 
   iapply boot_wp_of hlink hσ (R := iprop(stInv stateN 0 ∗ stInv stateN 1))
     (boot_spec hP hSw hK (Nst := stateN))
   iframe Hcells
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 0 $$ Hb0 with #HI0
-  imod stInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hst 1 $$ Hb1 with #HI1
+  imod stInv_alloc (D := D) (E := coopDom) (Nst := stateN) NSet.infinite_univ hst 0 $$ Hb0
+    with #HI0
+  imod stInv_alloc (D := D) (E := coopDom) (Nst := stateN) NSet.infinite_univ hst 1 $$ Hb1
+    with #HI1
   imodintro
   iframe HI0 HI1
   iapply Hslots $$ HI0 HI1
 
 /-! ## The closed world -/
-
-/-- No application labels: the closed kernels have native invariants only. -/
-abbrev CoopLabels : Type → Type := fun _ => PEmpty
-
-/-- The decoder of the closed kernels: there is no application label to interpret. It is
-stratified by the library's instance for no labels (`stratified_pEmpty`). -/
-def coopDec : (r : Nat) → CoopLabels (Carrier KBase CoopLabels r) → KProp Nat CoopLabels :=
-  fun _ u => nomatch u
 
 /-- **Adequacy in the closed world**, for a kernel booted from the state `σ`, over any domain `S`
 and at any decoder `d`: if the points-to assertions of the distinct cells `ls`, all present in

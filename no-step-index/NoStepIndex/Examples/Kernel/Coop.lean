@@ -34,7 +34,7 @@ precondition against the empty interface at the empty hypothesis over
 switch points `Sw` have an implementation (`SwtchLinked`).
 
 **Safety** (`CoopCode.safe`, and its instance `coop_safe`): in the closed world (no application
-labels, `coopDec`), however the two harts interleave, no thread of any configuration reachable
+labels, `noLabelDec`), however the two harts interleave, no thread of any configuration reachable
 from `([.boot], coopInit)` is stuck (`safe_of_wp` of `Boot.lean`, from `pwp_adequacy`). -/
 
 noncomputable section
@@ -397,7 +397,7 @@ theorem CoopCode.wp [Stratified D] (hP : CoopCode P sw) (hSw : Sw sw)
 is a switch point of `Sw` with an implementation (`hlink`): from `coopInit`, however the two harts
 interleave, no thread of any reachable configuration is stuck (`CoopCode.wp`, `safe_of_wp`). -/
 theorem CoopCode.safe (hP : CoopCode P sw) (hSw : Sw sw)
-    (hlink : SwtchLinked 1 coopDec P Sw coopCs coopPay storeN)
+    (hlink : SwtchLinked 1 noLabelDec P Sw coopCs coopPay storeN)
     (es' : List (MExpr P)) (σ' : MState) (hsteps : ([.boot], coopInit) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   safe_of_wp (by decide) (fun _ _ => Option.some_ne_none _) (hP.wp hSw hlink) es' σ' hsteps

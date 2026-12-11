@@ -350,7 +350,7 @@ theorem weakenClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
       ileft
       rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
       iintro %σ HSI
-      imod fupd_mask_subseteq (S := S) (d := d) hE with Hclose
+      imod fupd_mask_subset (S := S) (d := d) hE with Hclose
       imod H $$ HSI with ⟨%hred, H⟩
       imodintro
       isplitr

@@ -154,7 +154,7 @@ instance hasRank_lockBody (p : Nat) : HasRank (lockBody (U := U) p) 0 :=
 abbrev lockInv (Nlk : Name → Prop) (p : Nat) : KProp Nat U := invP Nlk (lockBody (U := U) p)
 
 /-- Allocation of a lock invariant over a domain that contains its names. -/
-theorem lockInv_alloc {Nlk : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ Nlk i)
+theorem lockInv_alloc {Nlk : Name → Prop} (hN : NSet.Infinite Nlk)
     {S E : NSet (IName Nat)} (hS : NSet.Subset (nspace (0 : Nat) Nlk) S) (p : Nat) :
     iprop(∃ v, MCell.mem (lockAddr p) ↦ₘ v ∗ (⌜v = 0⌝ ∗ stBody p ∨ ⌜v = 1⌝)) ⊢
       fupd S (dec D) E E (lockInv (U := U) Nlk p) :=

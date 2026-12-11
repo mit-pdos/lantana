@@ -14,9 +14,9 @@ decoder `dec D` (`NoStepIndex/Tower/Decoder.lean`), in the form a client uses
   allocation with the body given at the closing). Opening yields `P`
   itself; there is no later. Both hold over any domain that contains the invariant's names (a cut
   above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of the application
-  labels. Allocation needs a namespace with a fresh name outside any list; the namespace of all
-  the local names has one (`exists_not_mem`), and so have those of the even and of the odd local
-  names (`exists_not_mem_even`, `exists_not_mem_odd`).
+  labels. Allocation needs an infinite namespace (`NSet.Infinite N`: a fresh name outside any
+  list); the namespace of all the local names is one (`NSet.infinite_univ`), and so are those of
+  the even and of the odd local names (`NSet.infinite_even`, `NSet.infinite_odd`).
 * `tag_native_agree`: two native tags of one name agree exactly on their propositions (a saved
   proposition with exact agreement, no later); so do two handles in a namespace of one name
   (`invP_agree_single`).
@@ -69,40 +69,6 @@ theorem nspace_subset_univ : NSet.Subset (nspace r N) NSet.univ :=
 /-- Namespaces of different ranks are disjoint. -/
 theorem nspace_disjoint_of_ne (h : r ≠ s) : NSet.Disjoint (nspace r N) (nspace s M) :=
   fun _ hr hs => h (hr.1.symm.trans hs.1)
-
-/-- Every finite list of local names misses some name. It is stated as the freshness hypothesis
-`∀ l, ∃ i, i ∉ l ∧ N i` of allocation (`invP_alloc`) at the namespace of all the local names,
-`N := fun _ => True`, so that it is passed as that hypothesis. -/
-theorem exists_not_mem (l : List Name) : ∃ i, i ∉ l ∧ True := by
-  refine ⟨l.foldr (· + ·) 0 + 1, fun h => ?_, trivial⟩
-  have key : ∀ l : List Name, ∀ i ∈ l, i ≤ l.foldr (· + ·) 0 := by
-    intro l
-    induction l with
-    | nil => exact fun _ h => nomatch h
-    | cons j l ih =>
-      intro i hi
-      rcases List.mem_cons.mp hi with rfl | hi
-      · exact Nat.le_add_right _ _
-      · exact Nat.le_trans (ih i hi) (Nat.le_add_left _ _)
-  exact Nat.not_succ_le_self _ (key l _ h)
-
-/-- Every finite list of local names misses an even name (`exists_not_mem` for the halves). -/
-theorem exists_not_mem_even (l : List Name) : ∃ i, i ∉ l ∧ i % 2 = 0 := by
-  obtain ⟨i, hi, -⟩ := exists_not_mem (l.map (· / 2))
-  refine ⟨2 * i, fun h => hi (List.mem_map.2 ⟨2 * i, h, ?_⟩), ?_⟩
-  · show (2 * i : Nat) / 2 = i
-    omega
-  · show (2 * i : Nat) % 2 = 0
-    omega
-
-/-- Every finite list of local names misses an odd name (`exists_not_mem` for the halves). -/
-theorem exists_not_mem_odd (l : List Name) : ∃ i, i ∉ l ∧ i % 2 = 1 := by
-  obtain ⟨i, hi, -⟩ := exists_not_mem (l.map (· / 2))
-  refine ⟨2 * i + 1, fun h => hi (List.mem_map.2 ⟨2 * i + 1, h, ?_⟩), ?_⟩
-  · show (2 * i + 1 : Nat) / 2 = i
-    omega
-  · show (2 * i + 1 : Nat) % 2 = 1
-    omega
 
 variable [Rank I] {a b : I}
 
@@ -158,7 +124,7 @@ theorem dec_invP_label [HasRank P r] : dec D ⟨r, .inl (repr r P)⟩ = P :=
 
 /-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
 admitting any label of rank `r` that depends on the local name. -/
-theorem nspace_fresh_dep (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem nspace_fresh_dep (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) (x : Name → LabelAt B U r) :
     ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
       admits (PROP := IProp I B U) k ⟨r, x k.2⟩ := by
@@ -169,7 +135,7 @@ theorem nspace_fresh_dep (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 
 /-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
 admitting any label of rank `r` (`nspace_fresh_dep` at a constant label). -/
-theorem nspace_fresh (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem nspace_fresh (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) (x : LabelAt B U r) :
     ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
       admits (PROP := IProp I B U) k ⟨r, x⟩ :=
@@ -177,7 +143,7 @@ theorem nspace_fresh (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
 
 /-- Allocation: the body `P` gives the invariant `invP N P`, over any domain `S` that contains
 the names of rank `r` in `N`, for a namespace `N` with infinitely many names. -/
-theorem invP_alloc [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem invP_alloc [HasRank P r] (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) : P ⊢ fupd S (dec D) E E (invP N P) := by
   have h := inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N)
     (c := ⟨r, .inl (repr r P)⟩) (nspace_fresh hN hS _)
@@ -185,7 +151,7 @@ theorem invP_alloc [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i
 
 /-- Allocation of an open invariant: `invP N P` with its names removed from the mask `E`, and the
 body `P` given when it is closed. -/
-theorem invP_alloc_open [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem invP_alloc_open [HasRank P r] (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
       iprop(invP N P ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
@@ -290,7 +256,7 @@ instance HasRank.invU {t : I} (u : U (Carrier B U r)) [e : RankEq (Rank.succ r) 
   ⟨e.eq ▸ fits_inv (nspace_subset_cut (Rank.lt_succ r))⟩
 
 /-- Allocation from the interpretation `D r u` of the label. -/
-theorem invU_alloc (u : U (Carrier B U r)) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem invU_alloc (u : U (Carrier B U r)) (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) : D r u ⊢ fupd S (dec D) E E (invU N r u) :=
   inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩)
     (nspace_fresh hN hS _)
@@ -338,7 +304,7 @@ theorem invU_nspace (u : U (Carrier B U r)) :
 /-- Name-dependent allocation of an application label: a fresh name `(r, i)` with `i` in the
 namespace `N` is registered with the application label `u i`, which may mention the local name
 `i` itself; the body `D r (u i)` is established after the name and its tag are known. -/
-theorem invU_alloc_dep (u : Name → U (Carrier B U r)) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem invU_alloc_dep (u : Name → U (Carrier B U r)) (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
     (∀ i, ⌜N i⌝ -∗ Registry.tag (r, i) ⟨r, .inr (u i)⟩ -∗ D r (u i)) ⊢
       fupd S (dec D) E E iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inr (u i)⟩) := by
@@ -383,12 +349,12 @@ theorem floor_invP [HasRank P r] : floor r (invP N P) ⊢ iprop(False) :=
   floor_of_entails_exists_tag invP_entails_exists_tag
 
 /-- **The handle of an invariant of rank `r` does not fit at `r`** (for a nonempty namespace): it
-would be its own floor (`fits_iff_floor_eq`), which is `False` (`floor_invP`), while it holds at
+would be its own floor (`Fits.iff_floor_eq`), which is `False` (`floor_invP`), while it holds at
 the point world of its tag. -/
 theorem not_fits_invP [HasRank P r] (hN : ∃ i, N i) : ¬Fits r (invP N P) := fun hF => by
   obtain ⟨i, hi⟩ := hN
   have h := floor_invP (N := N) (P := P)
-  rw [fits_iff_floor_eq.1 hF] at h
+  rw [Fits.iff_floor_eq.1 hF] at h
   exact Pred.false_holds (h _ (invP_holds_cell hi))
 
 end
@@ -415,7 +381,7 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Ty
 /-- Allocation at a level: the body `P`, of a rank `r` below the level `b`, gives the invariant
 `invP N P` over the cut at `b`, at the decoder of the development, for a namespace with infinitely
 many names (`invP_alloc`). -/
-theorem invP_alloc_level [HasRank P r] (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+theorem invP_alloc_level [HasRank P r] (h : r < b) (hN : NSet.Infinite N) :
     P ⊢ fupd (cut b) (dec InvGS.interp) E E (invP N P) :=
   invP_alloc hN (nspace_subset_cut h)
 

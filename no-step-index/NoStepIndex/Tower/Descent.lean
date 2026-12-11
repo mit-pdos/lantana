@@ -16,7 +16,7 @@ forgets the registries of the ranks not below `r`:
 | sets of `U` | propositions `IProp I B U` (upward closed), ordered by entailment |
 | sets of `U₀` | upward-closed predicates `Pred (Hlt B U r)` below `r` |
 | `j = π⁻¹` | `liftPred r` (exactly `w ↦ ✓ w ∧ p (proj r w)`); `lift r` on raw predicates |
-| membership constant on fibres | `Fits r P` (`fits_iff_fibreConst`) |
+| membership constant on fibres | `Fits r P` (`Fits.iff_fibreConst`) |
 | the lower set `D₀` | `reprPred r P`, `repr r P` |
 | `D = j D₀` | `liftPred_reprPred`, `lift_repr` |
 | the lower generator `F₀` | `lowerGen r F = reprPred r ∘ F ∘ liftPred r`, `repr_apply_lift` |
@@ -59,7 +59,7 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Ty
 /-! ## `Fits` is constancy on fibres, and a complete sublattice -/
 
 /-- `Fits r` is constancy on the fibres of `proj r`, restricted to the valid worlds. -/
-theorem fits_iff_fibreConst :
+theorem Fits.iff_fibreConst :
     Fits r P ↔ Lattice.FibreConst (fun w : {w : World I B U // ✓ w} => proj r w.1)
       (fun w => P.holds w.1) :=
   ⟨fun h w w' e => h w.1 w'.1 w.2 w'.2 e, fun h w w' hw hw' e => h ⟨w, hw⟩ ⟨w', hw'⟩ e⟩
@@ -174,12 +174,12 @@ theorem reprPred_liftPred (p : Pred (Hlt B U r)) : reprPred r (liftPred r p) = p
 
 /-- A fitting proposition is the preimage of its restriction. -/
 theorem liftPred_reprPred (hP : Fits r P) : liftPred r (reprPred r P) = P :=
-  Pred.ext fun w => ⟨fun ⟨hw, h⟩ => ((fits_iff_holds_sect_proj.mp hP) w hw).mpr h,
-    fun h => ⟨P.holds_valid h, ((fits_iff_holds_sect_proj.mp hP) w (P.holds_valid h)).mp h⟩⟩
+  Pred.ext fun w => ⟨fun ⟨hw, h⟩ => ((Fits.iff_holds_sect_proj.mp hP) w hw).mpr h,
+    fun h => ⟨P.holds_valid h, ((Fits.iff_holds_sect_proj.mp hP) w (P.holds_valid h)).mp h⟩⟩
 
 /-- The storage test, exactly: the propositions that fit at `r` are the preimages of the
 upward-closed predicates below `r`. -/
-theorem fits_iff_exists_liftPred : Fits r P ↔ ∃ p, P = liftPred r p :=
+theorem Fits.iff_exists_liftPred : Fits r P ↔ ∃ p, P = liftPred r p :=
   ⟨fun hP => ⟨_, (liftPred_reprPred hP).symm⟩, fun ⟨_, e⟩ => e ▸ fits_liftPred r _⟩
 
 /-- The exact preimage is an order embedding. -/

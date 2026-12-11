@@ -303,7 +303,7 @@ end Nat
 
 section Ordinal
 open Ordinals Ordinals.Ordinal
-variable {B : Type 1} {U : Type 1 → Type 1} [UCMRA B]
+variable {B : Type v} {U : Type (max 1 v) → Type (max 1 v)} [UCMRA B]
 
 /-- The same composite proposition at the ordinals, with a cell at the limit rank `ω` and a lift
 from `ω + 1`. -/

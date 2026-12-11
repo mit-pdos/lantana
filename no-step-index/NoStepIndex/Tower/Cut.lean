@@ -113,7 +113,7 @@ theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B U}
 
 /-- A proposition that holds somewhere and owns a tag of the name `k` does not fit at the rank of
 `k`: the tag lives in the registry of rank `k.1`, which the projection below `k.1` forgets. So
-such a proposition is the lift of no raw predicate of rank `k.1` (`fits_iff_exists_lift`). -/
+such a proposition is the lift of no raw predicate of rank `k.1` (`Fits.iff_exists_lift`). -/
 theorem not_fits_of_entails_tag {P : IProp I B U} (hP : P ⊢ ∃ c, Registry.tag k c)
     {w : World I B U} (hw : P.holds w) : ¬Fits k.1 P := by
   refine not_fits_of_entails_exists_tag (hP.trans ?_) hw

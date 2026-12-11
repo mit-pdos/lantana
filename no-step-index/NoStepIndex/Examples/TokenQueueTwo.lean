@@ -158,7 +158,7 @@ variable [InvGS I FBase U] {r : I} {γ : Nat} {N : Name → Prop}
 /-- **The main program, one client of the table**: two queues from `init`, one after the other,
 each with its worker; then the flag; then `ping`, which captures both queues; `ping` is put into
 `q1`, and `wait` returns the flag once it is `1`. -/
-theorem mainTwo_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (n : Int) :
+theorem mainTwo_spec (hr : Rank.zero < r) (hN : NSet.Infinite N) (n : Int) :
     ⊢ pwpAt r (fnIface (U := U) r γ pPre pPost) ⊥ (cut r) hl(v(&mainTwoV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have h0 : NSet.Subset (nspace Rank.zero N) (cut r) := nspace_subset_cut hr
@@ -200,7 +200,6 @@ theorem mainTwo_spec (hr : Rank.zero < r) (hN : ∀ l : List Name, ∃ i, i ∉ 
   · ipureintro
     exact ⟨n, true, rfl⟩
   hl_pures_to_closure
-  iapply gwp_of_empty
   iapply wait_spec h0 $$ Hflag
 
 end Main
@@ -212,7 +211,7 @@ theorem mainTwo_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainTwoV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
   fn_adequacy (r := 1) pPre pPost (φ := fun v => v = hl_val(#1))
-    (mainTwo_spec (N := fun _ => True) Nat.zero_lt_one exists_not_mem n) es' σ' hsteps
+    (mainTwo_spec (N := fun _ => True) Nat.zero_lt_one NSet.infinite_univ n) es' σ' hsteps
 
 end TokenQueueTwo
 end NoStepIndex

@@ -50,7 +50,7 @@ variable {B A : Type} [UCMRA B]
 
 /-- Allocate a saved proposition for `P`, of rank `2`, over the cut at `3`: any saved
 proposition at the same name is `P` itself. -/
-example (N : Name → Prop) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+example (N : Name → Prop) (hN : NSet.Infinite N)
     (P Q : IProp Nat B (SavedU A)) [HasRank P 2] [HasRank Q 2] :
     ⊢ fupd (cut 3) (dec SavedU.interp) (cut 3) (cut 3)
       iprop(∃ k, savedProp k P ∗ (savedProp k Q -∗ ⌜P = Q⌝)) := by
@@ -74,7 +74,7 @@ example (k : IName Nat) (P Q : IProp Nat B (SavedU A)) [HasRank P 2] [HasRank Q 
 
 /-- Saved predicates: allocate one for `Φ`, whose values have rank `2`; any saved predicate at the
 same name is `Φ` itself. -/
-example (N : Name → Prop) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+example (N : Name → Prop) (hN : NSet.Infinite N)
     (Φ Ψ : A → IProp Nat B (SavedU A)) [∀ a, HasRank (Φ a) 2] [∀ a, HasRank (Ψ a) 2] :
     ⊢ fupd NSet.univ (dec SavedU.interp) NSet.univ NSet.univ
       iprop(∃ k, savedPred k Φ ∗ (savedPred k Ψ -∗ ⌜Φ = Ψ⌝)) := by
@@ -108,7 +108,7 @@ example : ∃ k : IName Nat, k.1 = 2 ∧ k.2 % 2 = 0 := by
   refine fupd_soundness (S := cut 3) (d := dec (SavedU.interp (A := Unit))) (b := ()) trivial ?_
   iintro _
   imod savedProp_alloc (D := SavedU.interp) (P := top₂) (N := fun i => i % 2 = 0)
-    exists_not_mem_even (nspace_subset_cut (by decide)) with ⟨%k, %hk, _⟩
+    NSet.infinite_even (nspace_subset_cut (by decide)) with ⟨%k, %hk, _⟩
   imodintro
   ipureintro
   exact ⟨k, hk⟩
@@ -128,8 +128,8 @@ example (k k' : IName Nat) (P : IProp Nat B (SavedU A)) [HasRank P 2] :
 
 /-- Allocate a saved proposition for `P` (rank `2`, at a name of rank `2`), then one for its
 handle (rank `3`, at a name of rank `3`), over the cut at `4`. -/
-example (N M : Name → Prop) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
-    (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i) (P : IProp Nat B (SavedU A)) [HasRank P 2] :
+example (N M : Name → Prop) (hN : NSet.Infinite N)
+    (hM : NSet.Infinite M) (P : IProp Nat B (SavedU A)) [HasRank P 2] :
     ⊢ fupd (cut 4) (dec SavedU.interp) (cut 4) (cut 4)
       iprop(∃ k k', savedProp k P ∗ savedProp k' (savedProp k P)) := by
   imod savedProp_alloc (D := SavedU.interp) (P := P) hN (nspace_subset_cut (by decide))
@@ -202,7 +202,7 @@ def mprop (P : MProp I Loc Val A) {r : I} [HasRank P r] : MProp I Loc Val A :=
 /-- Update: allocate a fresh saved proposition for `Q` in the namespace `N` of its rank `r'`, and
 move the pointer to it. -/
 theorem mprop_update {S E : NSet (IName I)} {N : Name → Prop} {P Q : MProp I Loc Val A}
-    {r r' : I} [HasRank P r] [HasRank Q r'] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+    {r r' : I} [HasRank P r] [HasRank Q r'] (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r' N) S) :
     mprop P ⊢ fupd S (dec SavedU.interp) E E (mprop Q) := by
   unfold mprop
@@ -303,7 +303,7 @@ instance hasRank_mprop [HasRank P r] [e : RankEq (Rank.succ r) t] :
 
 /-- Allocation: from the unallocated pointer, a mutable saved proposition for `P`, saved in the
 namespace `N` of its rank `r`. -/
-theorem mprop_alloc [HasRank P r] (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem mprop_alloc [HasRank P r] (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
     ptrNone ⊢ fupd S (dec SavedU.interp.{u, u}) E E iprop(mpropAuth P ∗ mprop P) := by
   unfold mpropAuth mprop
@@ -340,7 +340,7 @@ theorem mprop_agree [HasRank P r] [HasRank Q r'] :
 /-- Update: the authority and the fragment together allocate a fresh saved proposition for `R`
 in the namespace `N` of its rank `t`, and move the pointer to it. -/
 theorem mprop_update [HasRank P r] [HasRank Q r'] [HasRank R t]
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hS : NSet.Subset (nspace t N) S) :
+    (hN : NSet.Infinite N) (hS : NSet.Subset (nspace t N) S) :
     mpropAuth P ∗ mprop Q ⊢ fupd S (dec SavedU.interp) E E iprop(mpropAuth R ∗ mprop R) := by
   unfold mpropAuth mprop
   iintro ⟨⟨%k, Ha, _⟩, ⟨%k', Hf, _⟩⟩
@@ -382,7 +382,7 @@ example : HasRank (iprop(∃ Q : {Q : MProp Nat Loc Val A // Fits (2 : Nat) Q}, 
 the authority of some proposition of rank `2`; the thread holds the fragment of `P`. Opening the
 invariant gives back `P` exactly; the thread then sets the variable to `R` and closes the
 invariant. -/
-example (N M : Name → Prop) (hM : ∀ l : List Name, ∃ i, i ∉ l ∧ M i)
+example (N M : Name → Prop) (hM : NSet.Infinite M)
     (P R : MProp Nat Loc Val A) [HasRank P 2] [HasRank R 2] :
     invP N iprop(∃ Q : {Q : MProp Nat Loc Val A // Fits (2 : Nat) Q}, mpropAuth Q.1) ∗ mprop P ⊢
       fupd (cut 5) (dec SavedU.interp) (cut 5) (cut 5) (mprop R) := by

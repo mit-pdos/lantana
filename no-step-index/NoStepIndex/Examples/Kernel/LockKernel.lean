@@ -33,10 +33,10 @@ hypothesis over `coopDom`: the steps after the lock invariants are `boot_wp_of` 
 This holds for every program of the kernel whose switch points have an implementation
 (`SwtchLinked`).
 
-**Safety** (`LockCode.safe`): in the closed world (`coopDec`), however the two harts interleave, no
-thread of any configuration reachable from `([.boot], lockInit)` is stuck (`safe_of_wp` of
-`Boot.lean`). Its instances: `lock_safe`, with the `swtch` instruction at `33` (`lockProg`,
-`swtch_linked`), and `lockRoutine_safe`, with the switch as the routine of
+**Safety** (`LockCode.safe`): in the closed world (`noLabelDec`), however the two harts
+interleave, no thread of any configuration reachable from `([.boot], lockInit)` is stuck
+(`safe_of_wp` of `Boot.lean`). Its instances: `lock_safe`, with the `swtch` instruction at `33`
+(`lockProg`, `swtch_linked`), and `lockRoutine_safe`, with the switch as the routine of
 `Examples/Kernel/SwtchRoutine.lean` at `57` (`lockRoutineProg`, `routine_linked`). Nothing about
 the kernel is proved again for the routine. -/
 
@@ -310,7 +310,7 @@ theorem LockCode.wp [Stratified D] (hP : LockCode P sw) (hSw : Sw sw)
     (boot_spec hP.sched hP.acquire hSw lockCtx_lock (Nlk := lockN))
   iframe Hsched
   -- the lock invariants: free, both processes runnable
-  imod lockInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hlk 0
+  imod lockInv_alloc (D := D) (E := coopDom) (Nlk := lockN) NSet.infinite_univ hlk 0
     $$ [Hl0 Hst0 HAp0] with #HL0
   · iexists 0
     iframe Hl0
@@ -319,7 +319,7 @@ theorem LockCode.wp [Stratified D] (hP : LockCode P sw) (hSw : Sw sw)
     · ipureintro; rfl
     iapply stBody_runnable
     iframe Hst0 HAp0
-  imod lockInv_alloc (D := D) (E := coopDom) (fun l => exists_not_mem l) hlk 1
+  imod lockInv_alloc (D := D) (E := coopDom) (Nlk := lockN) NSet.infinite_univ hlk 1
     $$ [Hl1 Hst1 HAp1] with #HL1
   · iexists 0
     iframe Hl1
@@ -359,7 +359,7 @@ theorem LockCode.wp [Stratified D] (hP : LockCode P sw) (hSw : Sw sw)
 point of `Sw` with an implementation (`hlink`): from `lockInit`, however the two harts interleave,
 no thread of any reachable configuration is stuck (`LockCode.wp`, `safe_of_wp`). -/
 theorem LockCode.safe (hP : LockCode P sw) (hSw : Sw sw)
-    (hlink : SwtchLinked 1 coopDec P Sw coopCs lockPay storeN)
+    (hlink : SwtchLinked 1 noLabelDec P Sw coopCs lockPay storeN)
     (es' : List (MExpr P)) (σ' : MState) (hsteps : ([.boot], lockInit) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   safe_of_wp (by decide) (fun _ _ => Option.some_ne_none _) (hP.wp hSw hlink) es' σ' hsteps

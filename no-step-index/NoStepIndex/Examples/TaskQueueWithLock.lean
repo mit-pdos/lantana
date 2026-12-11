@@ -36,7 +36,7 @@ where the task `lockedTask (l, f) = withLock l f` runs its callback with the loc
   non-tail position), calls `withLock` itself, and reads the counter between `acquire` and
   `release`. Every call is focused by the bind rule against the union.
 * **Simultaneous linking from the three implementations**, with no new proof about any library's
-  code (`link5`): `queue_implements`, `lock_implements` and `withLock_implements`. The lock and
+  code (`link5`): `queue_implements`, `Lock.implements` and `WithLock.implements`. The lock and
   `withLock` share the handle `isLock r Nl l (counterRes c)` and the names `nspace r Nl`: their
   implementations are one implementation of the union of the two call specifications with that
   handle and those names (`CallSpec.Implements.union_shared`). That one and the queue's are joined
@@ -69,9 +69,8 @@ open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV runTaskV initV queueIface taskWp
   isQueue pwp_put pwp_runTask pwp_worker init_spec_of_worker queue_implements)
 open Lock (newLockV lockCalls isLock counterRes fits_counterRes pwp_acquire pwp_release
-  newLock_spec isLock_alloc lock_implements)
-open WithLock (withLockV withLockCalls withLockIface incrCbV pwp_withLock pwp_incrCb
-  withLock_implements)
+  newLock_spec isLock_alloc)
+open WithLock (withLockV withLockCalls withLockIface incrCbV pwp_withLock pwp_incrCb)
 open TaskQueueLock (result3)
 
 /-! ## The program -/
@@ -198,13 +197,13 @@ section Link
 variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop} {q l : Val} {c : Loc}
   [HasRank (counterRes (U := U) c) r]
 
-/-- The implementation of the library of the lock at the level `r`: the lock (`lock_implements`)
-and `withLock` (`withLock_implements`), with the same handle and the same names
+/-- The implementation of the library of the lock at the level `r`: the lock (`Lock.implements`)
+and `withLock` (`WithLock.implements`), with the same handle and the same names
 (`CallSpec.Implements.union_shared`), for clients against every interface (here that of the
 program) and with every residual interface (here the empty one). -/
 theorem lockLib_implements {J J' : QIface I U} :
     (lockLib (U := U) l c).ImplementsAt r J Nl (isLock r Nl l (counterRes c)) J' :=
-  lock_implements.union_shared withLock_implements
+  Lock.implements.union_shared WithLock.implements
 
 /-- **Simultaneous linking.** The queue (`queue_implements`) and the library of the lock
 (`lockLib_implements`) at once, both for clients against the interface of the program:
@@ -232,8 +231,8 @@ lock invariant is allocated; then `init` creates the queue (`init_spec_of_worker
 invariant whose tasks are against the interface of the program at the new queue, and forks the
 worker, a client (`pwp_worker`); the worker and the rest of the program (`client5_spec`) are each
 linked with the three implementations at once (`link5`). -/
-theorem main5_spec (hrb : r < b) (hNq : ∀ l : List Name, ∃ i, i ∉ l ∧ Nq i)
-    (hNl : ∀ l : List Name, ∃ i, i ∉ l ∧ Nl i) :
+theorem main5_spec (hrb : r < b) (hNq : NSet.Infinite Nq)
+    (hNl : NSet.Infinite Nl) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main5V) #()) (fun v => iprop(⌜result3 v⌝)) := by
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
@@ -289,7 +288,7 @@ theorem main5_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main5V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := result3)
-    (main5_spec (r := 0) Nat.zero_lt_one exists_not_mem_even exists_not_mem_odd) es' σ' hsteps
+    (main5_spec (r := 0) Nat.zero_lt_one NSet.infinite_even NSet.infinite_odd) es' σ' hsteps
 
 end TaskQueueWithLock
 end NoStepIndex

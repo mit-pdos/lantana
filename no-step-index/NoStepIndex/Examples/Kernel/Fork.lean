@@ -358,7 +358,7 @@ after the child is created, no thread of any reachable configuration is stuck. -
 theorem fork_safe (es' : List (MExpr forkProg)) (σ' : MState)
     (hsteps : ([.boot], forkInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') :=
   safe_of_wp (ls := coopCells) (by decide) (fun _ _ => Option.some_ne_none _)
-    (fork_wp (D := coopDec)) es' σ' hsteps
+    (fork_wp (D := noLabelDec)) es' σ' hsteps
 
 end NoStepIndex.Kernel
 

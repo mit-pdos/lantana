@@ -118,7 +118,7 @@ theorem not_fits_isTQ {s : I} {N : Name → Prop} {γ : Nat} {Pre : Val → Val 
 
 The code of `put` and `take` runs no token: it calls the lock alone, by its handle. So each is the
 operation of the queue on a lock by its handle (`LockedQueue.put_spec`, `LockedQueue.take_spec`,
-from `Lock.lock_callable`), at the element predicate `taskTok γ Pre`, against every interface and at
+from `Lock.callable`), at the element predicate `taskTok γ Pre`, against every interface and at
 every pair of hypotheses. -/
 
 section Ops
@@ -248,7 +248,7 @@ the empty list of tokens, fork the worker, and return the queue with its handle
 mask `S`, which contains `cut r` and the names of the lock). The handle mentions no interface, so
 `init` may come before or after anything the tasks call. -/
 theorem init_spec (hPre : ∀ x a, QPre x a ⊢ Pre x a)
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNS : NSet.Subset (nspace s N) S)
+    (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace s N) S)
     (hrS : NSet.Subset (cut r) S) :
     iprop(∀ q, isTQ s N γ QPre q -∗ Φ q) ⊢ gwp S (dec D) J X Y E hl(v(&initV) #()) Φ := by
   refine Entails.trans ?_ (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)

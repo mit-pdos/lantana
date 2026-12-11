@@ -197,7 +197,7 @@ holding `0` that reaches a value returns `0`. (Allocate `invP N P` from the init
 `prog_pwp`, by `pwp_adequacy`.) -/
 theorem prog_result (acc : invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff S M)
       iprop(holdsZeroOrOne l ∗ (holdsZeroOrOne l -∗ fupd S (dec D) (NSet.diff S M) S emp)))
-    (hN : ∀ ls : List Name, ∃ i, i ∉ ls ∧ N i) (hNS : NSet.Subset (nspace Rank.zero N) S)
+    (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace Rank.zero N) S)
     {v : Val} {es' : List Exp} {σ' : State}
     (hsteps : ([prog l], initState l) -·->ₜₚ* (ofVal v :: es', σ')) : v = hl_val(#0) := by
   obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (U := U)
@@ -215,7 +215,7 @@ theorem prog_result (acc : invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff 
 /-- No accessor opens the handle of `P = (l ↦ 0)` as `Q = (l ↦ 0 ∨ l ↦ 1)` and closes it with
 `Q`: the body must be restored as it was. Otherwise the program `l ← 1; !l`, run from the heap
 `{l ↦ 0}`, would return `0` (`prog_result`), but it returns `1` (`prog_steps`). -/
-theorem not_invP_acc_weaker (hN : ∀ ls : List Name, ∃ i, i ∉ ls ∧ N i)
+theorem not_invP_acc_weaker (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) :
     ¬(invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff S M)
       iprop(holdsZeroOrOne l ∗ (holdsZeroOrOne l -∗ fupd S (dec D) (NSet.diff S M) S emp))) :=
@@ -229,7 +229,7 @@ mask), one pair of namespaces `N`, `N'` (disjoint, overlapping or equal) whose n
 are in `S`, the namespace `N` infinite (for the allocation of `P`). A conversion to a handle in a
 namespace of its own choice inside `S` is the case `N' := fun i => S (Rank.zero, i)` (by
 `inv_mono`). -/
-theorem not_inv_covariant (hN : ∀ ls : List Name, ∃ i, i ∉ ls ∧ N i) (hES : NSet.Subset E S)
+theorem not_inv_covariant (hN : NSet.Infinite N) (hES : NSet.Subset E S)
     (hNS : NSet.Subset (nspace Rank.zero N) S) (hN'S : NSet.Subset (nspace Rank.zero N') S) :
     ¬(invP N (holdsZero l) ⊢ fupd S (dec D) E E (invP N' (holdsZeroOrOne l))) := fun conv =>
   not_invP_acc_weaker hN hNS
@@ -244,7 +244,7 @@ def InvCovariant (S E : NSet (IName I)) (D : (r : I) → U (Carrier HeapBase U r
     invP N P ⊢ fupd S (dec D) E E (invP N' Q)
 
 /-- The rule of the note fails (at any location: here `default`). -/
-theorem not_invCovariant (hN : ∀ ls : List Name, ∃ i, i ∉ ls ∧ N i) (hES : NSet.Subset E S)
+theorem not_invCovariant (hN : NSet.Infinite N) (hES : NSet.Subset E S)
     (hNS : NSet.Subset (nspace Rank.zero N) S) (hN'S : NSet.Subset (nspace Rank.zero N') S) :
     ¬InvCovariant S E D N N' := fun h =>
   not_inv_covariant (l := default) hN hES hNS hN'S (h _ _ _ _ holdsZero_entails)

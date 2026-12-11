@@ -880,7 +880,7 @@ whenever the timer traps are taken, no thread of any reachable configuration is 
 theorem preempt_safe (es' : List (MExpr preemptProg)) (σ' : MState)
     (hsteps : ([.boot], preemptInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') :=
   safe_of_wp (ls := preemptCells) (by decide) (fun _ _ => Option.some_ne_none _)
-    (preempt_wp (D := coopDec)) es' σ' hsteps
+    (preempt_wp (D := noLabelDec)) es' σ' hsteps
 
 end NoStepIndex.Kernel
 

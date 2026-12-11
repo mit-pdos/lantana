@@ -196,7 +196,7 @@ variable {S E : NSet (IName I)} [InvGS I QBase U] {r b : I} {E₀ : NSet (IName 
 
 /-- The ghost allocation of a queue from its raw resources, for any ambient interface
 (`LockedQueue.isQueue_alloc`). -/
-theorem isQueueF_alloc (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem isQueueF_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     queueRaw q ⊢ fupd S (dec InvGS.interp) E E (isQueueF r b E₀ N q J) := by
   iintro ⟨%l, %c, %hq, H⟩
@@ -299,7 +299,7 @@ theorem worker_specF (hrb : r < b) (hE₀ : NSet.Subset E₀ (cut b)) {J' : QIfa
 (`LockedQueue.init_spec_of_worker` at `taskResF r b E₀ (J q)`). -/
 theorem init_spec_of_workerF {J : Val → QIface I U} {J₀ : QIface I U}
     {X : Cfg I U → QProp I U} {E : NSet (IName I)} {Φ : Val → QProp I U}
-    (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) :
+    (h : r < b) (hN : NSet.Infinite N) :
     iprop(∀ q, isQueueF (U := U) r b E₀ N q (J q) -∗
         pwpAt b J₀ X (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(True)) ∗ Φ q) ⊢
       pwpAt b J₀ X E hl(v(&initV) #()) Φ := by
@@ -314,7 +314,7 @@ theorem init_spec_of_workerF {J : Val → QIface I U} {J₀ : QIface I U}
   · iexact HΦ
 
 /-- Creating one queue linked alone, with the worker linked, at the level `b`. -/
-theorem init_specF (h : r < b) (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i)
+theorem init_specF (h : r < b) (hN : NSet.Infinite N)
     (hE₀ : NSet.Subset E₀ (cut b)) :
     ⊢ pwpAt b ∅ ⊥ (cut b) hl(v(&initV) #())
       (fun q => isQueueF (U := U) r b E₀ N q (queueIfaceF r E₀ q)) := by
@@ -490,7 +490,7 @@ example : HasRank (shotBody (U := U) r b q y) r := inferInstance
 /-- `oneShot q` allocates the cell and an invariant of rank `r` storing the floor of the helper's
 judgment (introduced from the empty context), opens it around the exchange, and runs the stored
 judgment, which calls `runTask` of the queue. -/
-theorem oneShot_spec (hrb : r < b) {N₃ : Name → Prop} (hN₃ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₃ i) :
+theorem oneShot_spec (hrb : r < b) {N₃ : Name → Prop} (hN₃ : NSet.Infinite N₃) :
     ⊢ pwpAt b (taskIface (U := U) r b q) ⊥ (cut b) hl(v(&oneShotV) v(&q))
       (fun _ => iprop(True)) := by
   hl_rec
@@ -539,8 +539,8 @@ client of the queue at the same level, linked with it (`queue_linkF`). Each task
 `imodintro`, after clearing the handle of the queue (with it in the context the introduction
 fails). -/
 theorem main_specF [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
-    (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ N i) (hNx : ∀ l : List Name, ∃ i, i ∉ l ∧ Nx i)
-    (hNy : ∀ l : List Name, ∃ i, i ∉ l ∧ Ny i) (hN₃ : ∀ l : List Name, ∃ i, i ∉ l ∧ N₃ i)
+    (hN : NSet.Infinite N) (hNx : NSet.Infinite Nx)
+    (hNy : NSet.Infinite Ny) (hN₃ : NSet.Infinite N₃)
     (n : Int) :
     ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&mainFV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
@@ -617,7 +617,6 @@ theorem main_specF [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
     iright
     iapply forever_specF
   hl_pures
-  iapply gwp_of_empty
   iapply wait_spec (nspace_subset_cut hzb) $$ Hflag
 
 end Main
@@ -632,8 +631,8 @@ theorem main_safeF (n : Int) (es' : List Exp) (σ' : State)
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 2)
     (main_specF (r := 1) (N := fun _ => True) (Nx := fun _ => True) (Ny := fun _ => True)
-      (N₃ := fun _ => True) Nat.one_lt_two exists_not_mem exists_not_mem exists_not_mem
-      exists_not_mem n) es' σ' hsteps
+      (N₃ := fun _ => True) Nat.one_lt_two NSet.infinite_univ NSet.infinite_univ NSet.infinite_univ
+      NSet.infinite_univ n) es' σ' hsteps
 
 /-! ## The boundary: the handle of the queue is not storable at its rank -/
 
