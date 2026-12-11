@@ -489,6 +489,23 @@ theorem gwp_acc {Y : NSet Nm × Expr × (Val → PROP) → PROP}
   gwp_cofix (l := Y) fun _ hg hl a =>
     (h a).trans (gwp_hyp_mono (fun _ => .rfl) fun a => or_elim (hg a) (hl a))
 
+/-- A configuration whose expression takes a pure step to itself (a program that runs for ever)
+satisfies `gwp` at all hypotheses, against every interface, at every mask and with every
+postcondition: by accumulation (`gwp_acc`) of the configuration, which its pure step reaches in
+the guarded hypothesis (`gwp_pure_step`, `gwp_base`). -/
+theorem gwp_of_pure_step_self [Inhabited State] (hpure : e -ᵖ-> e) : ⊢ gwp S d J r g E e Φ := by
+  have h : ∀ a, iprop(⌜a = (E, e, Φ)⌝) ⊢
+      gwp S d J r (fun a => iprop(g a ∨ ⌜a = (E, e, Φ)⌝)) a.1 a.2.1 a.2.2 := by
+    intro a
+    iintro %ha
+    subst ha
+    iapply gwp_pure_step hpure
+    iapply gwp_base
+    iright
+    ipureintro
+    rfl
+  exact (pure_intro rfl).trans (gwp_acc (Y := fun a => iprop(⌜a = (E, e, Φ)⌝)) h)
+
 variable {X Y : NSet Nm × Expr × (Val → PROP) → PROP}
 
 omit [BIAffine PROP] in

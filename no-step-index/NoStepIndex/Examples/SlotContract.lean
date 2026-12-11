@@ -435,19 +435,11 @@ theorem eq_good_of_eq_ctx {X : Pkt → Prop} (hret : X .ret) (hX : X = Ctx S D s
 
 /-! ## The spinner is admissible as a test, but not sufficient -/
 
-/-- The spinner runs for ever, from any resources, at any mask (coinduction). -/
+/-- The spinner runs for ever, from any resources, at any mask: it takes a pure step to itself
+(`gwp_of_pure_step_self`). -/
 theorem pwp_spin {E : NSet (IName I)} {Φ : Val → SProp I U} :
-    ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&spinCode) #s) Φ := by
-  refine Entails.trans (pure_intro (P := iprop(emp))
-    (rfl : hl(v(&spinCode) #s) = hl(v(&spinCode) #s)))
-    (pwp_coind_bot (X := fun a => iprop(⌜a.2.1 = hl(v(&spinCode) #s)⌝)) ?_)
-  rintro ⟨E, e, Φ⟩
-  iintro %he
-  subst he
-  iapply wpPre_wpStep
-  iapply wpPre_pure_step (Pkt.code_step .spin s)
-  ipureintro
-  rfl
+    ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&spinCode) #s) Φ :=
+  gwp_of_pure_step_self (Pkt.code_step .spin s)
 
 /-- The spinner is a member: admissible as a test. -/
 theorem spin_le_good : (· = Pkt.spin) ≤ Good := fun _ h => h ▸ trivial

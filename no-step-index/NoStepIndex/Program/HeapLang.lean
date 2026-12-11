@@ -43,11 +43,11 @@ for a freed cell); `heapOf` reads it as a function.
   (`StoredCodeFloor.sumTo_spec`).
   `pureExec_binop` is a `PureExec` instance for binary operations whose result is computed
   (HeapLang's own has the result only as an output and is not found by instance search).
-* For coinduction and induction (`pwp_coind_bot`, `twp_ind`): `wpPre_pure_step` (a pure step in
-  the step functional) and `wpPre_pure_step_elim` (its converse), `wpPre_pure_reshape`.
-* For parameterized coinduction (`pwp_pcoind`): `pwp_pure_step_coind`, `pwp_rec_reshape_coind`
-  and `pwp_pure_reshape_coind`, which reach the coinduction hypothesis after the β-step of a
-  recursive call or after any one-step pure step.
+* For parameterized coinduction (`pwp_pcoind`): `pwp_rec_reshape_coind` and
+  `pwp_pure_reshape_coind`, which reach the coinduction hypothesis after the β-step of a
+  recursive call or after any pure step (and `pwp_pure_step_coind`, `Program/Judgment.lean`).
+  The pure steps of the step functional, for coinduction and induction (`pwp_coind_bot`,
+  `twp_ind`), are generic: `wpPre_pure_step` and `wpPre_pure_step_elim` (`Program/Core.lean`).
 * `gwp_seq`, `pwp_seq` (and `twp_seq`): sequencing `e₁; e₂`, by binding the whole first
   expression (the sequence is a call of a closure, and `hl_bind` would focus inside `e₁`), at the
   hypotheses of the goal or with the first expression at `⊥`.
@@ -878,71 +878,6 @@ theorem twp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
   exact twp_pure_reshape (hp := HeapLang.instPureExecBeta) trivial
 
 end reshape
-
-/-! ## One pure step of the step functional, for coinduction and induction
-
-In a proof by coinduction (`pwp_coind_bot`) the candidate `X` must be shown to be a post-fixed
-point: `X a ⊢ wpStep S d J X a`, and a step of the program is one (`wpPre_wpStep`). The step
-functional takes exactly one step; `wpPre_pure_step` takes it when it is pure. Dually, in a
-proof by induction (`twp_ind`), `wpPre_pure_step_elim` runs one pure step of the step
-functional. -/
-
-section stepFunctional
-
-variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e e₁ e₂ r r' : Exp} {ctx : Exp → Exp}
-  {φ : Prop}
-
-/-- A pure step into the family `X` is in the step functional applied to `X`. -/
-theorem wpPre_pure_step (hpure : e₁ -ᵖ-> e₂) : X (E, e₂, Φ) ⊢ wpPre S d X (E, e₁, Φ) := by
-  rw [wpPre_of_toVal_none
-    (toVal_none_of_reducible (reducible_of_reducibleNoObs (hpure.safe default)))]
-  iintro H %σ HSI
-  imod fupd_mask_subseteq (S := S) (d := d) (NSet.empty_subset E) with Hclose
-  imodintro
-  isplitr
-  · ipureintro; exact reducible_of_reducibleNoObs (hpure.safe σ)
-  iintro %obs %e₂' %σ₂ %efs %hstep
-  obtain ⟨-, rfl, rfl, rfl⟩ := hpure.deterministic hstep
-  imod Hclose
-  imodintro
-  isplitl [HSI]
-  · iexact HSI
-  isplitl [H]
-  · iexact H
-  · iempintro
-
-/-- One pure step of the step functional: from any state, it gives the family `X` at the
-reduct. -/
-theorem wpPre_pure_step_elim (hpure : e₁ -ᵖ-> e₂) :
-    wpPre S d X (E, e₁, Φ) ⊢
-      ∀ σ, stateInterp σ -∗ fupd S d E E iprop(stateInterp σ ∗ X (E, e₂, Φ)) := by
-  rw [wpPre_of_toVal_none
-    (toVal_none_of_reducible (reducible_of_reducibleNoObs (hpure.safe default)))]
-  iintro H %σ HSI
-  obtain ⟨e₂', σ₂, efs, hstep⟩ := hpure.safe σ
-  obtain ⟨-, rfl, rfl, rfl⟩ := hpure.deterministic hstep
-  imod H $$ HSI with ⟨-, H⟩
-  imod H $$ %(([] : List HeapLang.Observation)) %e₂ %σ %(([] : List Exp)) %hstep
-    with ⟨HSI, HX, -⟩
-  imodintro
-  isplitl [HSI]
-  · iexact HSI
-  · iexact HX
-
-/-- The single step of a one-step `PureExec` instance. -/
-theorem PureExec.one_step [hp : PureExec φ 1 e₁ e₂] (hφ : φ) : e₁ -ᵖ-> e₂ := by
-  have h := hp.pureExec hφ
-  cases h with
-  | tail _ h₁ h₂ => cases h₁; exact h₂
-
-/-- `wpPre_pure_step` at the first redex of `e`, for a one-step `PureExec` instance. -/
-theorem wpPre_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ 1 r r'] (hφ : φ) :
-    X (E, ctx r', Φ) ⊢ wpPre S d X (E, e, Φ) := by
-  have := h.context
-  rw [← h.fill_eq]
-  exact wpPre_pure_step (purePrimStep_fill ctx (PureExec.one_step hφ))
-
-end stepFunctional
 
 /-! ## Evaluation contexts and pure steps of `gwp` and `pwp`
 

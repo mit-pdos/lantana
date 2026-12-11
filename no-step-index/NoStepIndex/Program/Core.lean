@@ -14,7 +14,9 @@ Iris's weakest precondition with every later modality dropped. With it:
 
 * its monotonicity in the family (`wpPre_mono`) and in the world (`wpPre_mono_world`), and the
   absorption of a masked update (`fupd_wpPre`);
-* one pure step into any family (`wpPre_lift_pure_det_step`);
+* one pure step into any family (`wpPre_lift_pure_det_step`, and `wpPre_pure_step` for a step
+  given as a pure step, with its converse `wpPre_pure_step_elim`), for proofs by coinduction and
+  by induction; the step of a one-step `PureExec` instance (`PureExec.one_step`);
 * the laws of any fixed point (`wpPre_fp_*`): the weakest precondition against the empty
   interface at the empty hypothesis is one (`pwp_empty_fp`), and adequacy
   (`NoStepIndex/Program/Adequacy.lean`, `NoStepIndex/Tower/Adequacy.lean`) is proved from them,
@@ -175,7 +177,42 @@ theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val 
   · iexact H
   · iempintro
 
+/-- A pure step into any family (`wpPre_lift_pure_det_step` without the masked update): in a proof
+by coinduction (`pwp_coind_bot`) a candidate family is a post-fixed point of the step
+(`wpPre_wpStep`) at a configuration that takes a pure step into it. -/
+theorem wpPre_pure_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → PROP} (hpure : e₁ -ᵖ-> e₂) :
+    W (E, e₂, Φ) ⊢ wpPre S d W (E, e₁, Φ) :=
+  fupd_intro.trans <| wpPre_lift_pure_det_step
+    (fun σ => reducible_of_reducibleNoObs (hpure.safe σ))
+    (fun hstep => by
+      obtain ⟨-, h₁, h₂, h₃⟩ := hpure.deterministic hstep
+      exact ⟨h₁.symm, h₂.symm, h₃⟩)
+
+/-- One pure step of the step functional, the converse of `wpPre_pure_step`: from any state, it
+gives the family at the reduct, in the same state. In a proof by induction (`twp_ind`) it runs
+the step. -/
+theorem wpPre_pure_step_elim {e₁ e₂ : Expr} {Φ : Val → PROP} (hpure : e₁ -ᵖ-> e₂) :
+    wpPre S d W (E, e₁, Φ) ⊢
+      ∀ σ, stateInterp σ -∗ fupd S d E E iprop(stateInterp σ ∗ W (E, e₂, Φ)) := by
+  iintro H %σ HSI
+  obtain ⟨e₂', σ₂, efs, hstep⟩ := hpure.safe σ
+  obtain ⟨-, rfl, rfl, rfl⟩ := hpure.deterministic hstep
+  rw [wpPre_of_toVal_none (val_stuck hstep)]
+  imod H $$ HSI with ⟨-, H⟩
+  imod H $$ %(([] : List Obs)) %e₂ %σ %(([] : List Expr)) %hstep with ⟨HSI, HX, -⟩
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  · iexact HX
+
 end wpPre
+
+/-- The single step of a one-step `PureExec` instance. -/
+theorem PureExec.one_step {φ : Prop} {e₁ e₂ : Expr} [hp : PureExec φ 1 e₁ e₂] (hφ : φ) :
+    e₁ -ᵖ-> e₂ := by
+  have h := hp.pureExec hφ
+  cases h with
+  | tail _ h₁ h₂ => cases h₁; exact h₂
 
 /-! ## Rules of any fixed point
 
@@ -324,11 +361,7 @@ theorem wpPre_fp_lift_atomic_step (h : toVal e = none) :
 /-- A pure step, for a pre-fixed point. -/
 theorem wpPre_fp_pure_step [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
     W (E, e₂, Φ) ⊢ W (E, e₁, Φ) :=
-  fupd_intro.trans <| (wpPre_lift_pure_det_step
-    (fun σ => reducible_of_reducibleNoObs (hpure.safe σ))
-    (fun hstep => by
-      obtain ⟨-, h₁, h₂, h₃⟩ := hpure.deterministic hstep
-      exact ⟨h₁.symm, h₂.symm, h₃⟩)).trans (hW _)
+  (wpPre_pure_step hpure).trans (hW _)
 
 /-- A sequence of pure steps, for a pre-fixed point. -/
 theorem wpPre_fp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n] e₂) :

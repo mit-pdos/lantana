@@ -11,7 +11,7 @@ coinduction hypothesis.
 
 1. `seq_pwp`, `seq_twp`: a sequential program (allocate, store, load) under `pwp` and `twp`;
 2. `loop_pwp`: a program that loops forever satisfies every postcondition under the partial
-   `pwp`, by coinduction (`pwp_coind_bot`); `loop_twp_false`: under the total `twp` it has no
+   `pwp`, by coinduction (`gwp_of_pure_step_self`); `loop_twp_false`: under the total `twp` it has no
    weakest precondition at all (from any state interpretation, `twp` gives `False`), by
    induction (`twp_ind`);
 3. `countdown_twp`: a loop that counts a cell down to zero, under `twp`, by induction on the
@@ -82,17 +82,10 @@ theorem loopProg_step : loopProg -ᵖ-> loopProg :=
     (e := .app (.var "f") (.var "x")) (v := hl_val(#()))) trivial
 
 /-- Under the partial `pwp`, the diverging program satisfies every postcondition. By
-coinduction, with the candidate "the expression is `loopProg`": its one step returns to it. -/
-theorem loop_pwp {Φ : Val → PROP} : ⊢ pwp S d ∅ ⊥ E loopProg Φ := by
-  refine Entails.trans (pure_intro (P := iprop(emp)) (rfl : loopProg = loopProg))
-    (pwp_coind_bot (X := fun a => iprop(⌜a.2.1 = loopProg⌝)) ?_)
-  rintro ⟨E, e, Φ⟩
-  iintro %he
-  subst he
-  iapply wpPre_wpStep
-  iapply wpPre_pure_step loopProg_step
-  ipureintro
-  rfl
+coinduction, with the candidate "the configuration is that of `loopProg`": its one step returns
+to it (`gwp_of_pure_step_self`). -/
+theorem loop_pwp {Φ : Val → PROP} : ⊢ pwp S d ∅ ⊥ E loopProg Φ :=
+  gwp_of_pure_step_self loopProg_step
 
 /-- Under the total `twp`, the diverging program has no weakest precondition: from any state
 interpretation it yields `False` (inside a masked update; with world satisfaction, which
