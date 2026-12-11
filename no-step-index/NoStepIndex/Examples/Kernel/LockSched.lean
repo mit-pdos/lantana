@@ -143,7 +143,7 @@ variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp 
 /-- The body of the lock invariant of process `p`: its lock cell, free with the body of `p`'s
 state invariant, or held. -/
 def lockBody (p : Nat) : KProp Nat U :=
-  iprop(∃ v, Cell.mem (lockAddr p) ↦ₘ v ∗ (⌜v = 0⌝ ∗ stBody p ∨ ⌜v = 1⌝))
+  iprop(∃ v, MCell.mem (lockAddr p) ↦ₘ v ∗ (⌜v = 0⌝ ∗ stBody p ∨ ⌜v = 1⌝))
 
 /-- The body of a lock invariant has rank `0`. -/
 instance hasRank_lockBody (p : Nat) : HasRank (lockBody (U := U) p) 0 :=
@@ -156,15 +156,15 @@ abbrev lockInv (Nlk : Name → Prop) (p : Nat) : KProp Nat U := invP Nlk (lockBo
 /-- Allocation of a lock invariant over a domain that contains its names. -/
 theorem lockInv_alloc {Nlk : Name → Prop} (hN : ∀ l : List Name, ∃ i, i ∉ l ∧ Nlk i)
     {S E : NSet (IName Nat)} (hS : NSet.Subset (nspace (0 : Nat) Nlk) S) (p : Nat) :
-    iprop(∃ v, Cell.mem (lockAddr p) ↦ₘ v ∗ (⌜v = 0⌝ ∗ stBody p ∨ ⌜v = 1⌝)) ⊢
+    iprop(∃ v, MCell.mem (lockAddr p) ↦ₘ v ∗ (⌜v = 0⌝ ∗ stBody p ∨ ⌜v = 1⌝)) ⊢
       fupd S (dec D) E E (lockInv (U := U) Nlk p) :=
   invP_alloc (D := D) (P := lockBody p) hN hS
 
 /-- The accessor of a lock invariant inside thread code, at the mask `cut 1`. -/
 theorem lockInv_acc {Nlk : Name → Prop} {p : Nat} :
     lockInv (U := U) Nlk p ⊢ fupd (cut 1) (dec D) (cut 1) (NSet.diff (cut 1) (nspace 0 Nlk))
-      iprop((∃ v, Cell.mem (lockAddr p) ↦ₘ v ∗ (⌜v = 0⌝ ∗ stBody p ∨ ⌜v = 1⌝)) ∗
-        ((∃ v, Cell.mem (lockAddr p) ↦ₘ v ∗ (⌜v = 0⌝ ∗ stBody p ∨ ⌜v = 1⌝)) -∗
+      iprop((∃ v, MCell.mem (lockAddr p) ↦ₘ v ∗ (⌜v = 0⌝ ∗ stBody p ∨ ⌜v = 1⌝)) ∗
+        ((∃ v, MCell.mem (lockAddr p) ↦ₘ v ∗ (⌜v = 0⌝ ∗ stBody p ∨ ⌜v = 1⌝)) -∗
           fupd (cut 1) (dec D) (NSet.diff (cut 1) (nspace 0 Nlk)) (cut 1) emp)) :=
   invP_acc (D := D) (P := lockBody p) (nspace_zero_subset_cut_one Nlk)
     (nspace_zero_subset_cut_one Nlk)
@@ -179,10 +179,10 @@ variable (D J Nlk g) in
 in `ra` and the caller's continuation at the guarded hypothesis `g`, which gets the lock's
 resource. -/
 abbrev acquireHead (p h ret : Nat) (Φ : Empty → KProp Nat U) : KCfg Nat U P → KProp Nat U :=
-  fun a => iprop(⌜a = (cut 1, .run h, Φ)⌝ ∗ Cell.pc h ↦ₘ aAcquire ∗ Cell.ie h ↦ₘ 0 ∗
-    (∃ v, Cell.reg h .a0 ↦ₘ v) ∗ Cell.reg h .k0 ↦ₘ p ∗ Cell.reg h .ra ↦ₘ ret ∗ lockInv Nlk p ∗
-    (Cell.pc h ↦ₘ ret -∗ Cell.ie h ↦ₘ 0 -∗ Cell.reg h .a0 ↦ₘ 1 -∗ Cell.reg h .k0 ↦ₘ p -∗
-      Cell.reg h .ra ↦ₘ ret -∗ stBody p -∗ gwp (cut 1) (dec D) J g g (cut 1) (.run h) Φ))
+  fun a => iprop(⌜a = (cut 1, .run h, Φ)⌝ ∗ MCell.pc h ↦ₘ aAcquire ∗ MCell.ie h ↦ₘ 0 ∗
+    (∃ v, MCell.reg h .a0 ↦ₘ v) ∗ MCell.reg h .k0 ↦ₘ p ∗ MCell.reg h .ra ↦ₘ ret ∗ lockInv Nlk p ∗
+    (MCell.pc h ↦ₘ ret -∗ MCell.ie h ↦ₘ 0 -∗ MCell.reg h .a0 ↦ₘ 1 -∗ MCell.reg h .k0 ↦ₘ p -∗
+      MCell.reg h .ra ↦ₘ ret -∗ stBody p -∗ gwp (cut 1) (dec D) J g g (cut 1) (.run h) Φ))
 
 /-- **`acquire`**, against any interface, at all hypotheses `r` and `g`: hart `h` at `acquire`
 with the process `p` in `k0`, the return address `ret` in `ra` and the lock invariant of `p`; the
@@ -191,10 +191,10 @@ coinduction on the loop head (`gwp_cofix`): the `casi` takes the lock (then `acq
 the continuation, at `g`, which the coinduction hypothesis contains) or finds it held (then the loop
 head comes back, which the coinduction hypothesis contains too). -/
 theorem acquire_spec (hP : Contains P acquireCode) {p h ret : Nat} {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aAcquire ∗ Cell.ie h ↦ₘ 0 ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗
-      Cell.reg h .k0 ↦ₘ p ∗ Cell.reg h .ra ↦ₘ ret ∗ lockInv Nlk p ∗
-      (Cell.pc h ↦ₘ ret -∗ Cell.ie h ↦ₘ 0 -∗ Cell.reg h .a0 ↦ₘ 1 -∗ Cell.reg h .k0 ↦ₘ p -∗
-        Cell.reg h .ra ↦ₘ ret -∗ stBody p -∗ gwp (cut 1) (dec D) J g g (cut 1) (.run h) Φ)) ⊢
+    iprop(MCell.pc h ↦ₘ aAcquire ∗ MCell.ie h ↦ₘ 0 ∗ (∃ v, MCell.reg h .a0 ↦ₘ v) ∗
+      MCell.reg h .k0 ↦ₘ p ∗ MCell.reg h .ra ↦ₘ ret ∗ lockInv Nlk p ∗
+      (MCell.pc h ↦ₘ ret -∗ MCell.ie h ↦ₘ 0 -∗ MCell.reg h .a0 ↦ₘ 1 -∗ MCell.reg h .k0 ↦ₘ p -∗
+        MCell.reg h .ra ↦ₘ ret -∗ stBody p -∗ gwp (cut 1) (dec D) J g g (cut 1) (.run h) Φ)) ⊢
       gwp (cut 1) (dec D) J r g (cut 1) (.run h) Φ := by
   have i30 : P.instr 30 = some (.casi .a0 .k0 60 0 1) := hP.get (by simp [acquireCode])
   have i31 : P.instr 31 = some (.beqz .a0 aAcquire) := hP.get (by simp [acquireCode])
@@ -263,9 +263,9 @@ is opened around the `store`, which finds the lock held (the resource is exclusi
 `stBody_exclusive`) and puts the resource back. -/
 theorem release_spec {a : Nat} (hP : Contains P (releaseCode a)) {p h : Nat}
     {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ a ∗ Cell.ie h ↦ₘ 0 ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗ Cell.reg h .k0 ↦ₘ p ∗
+    iprop(MCell.pc h ↦ₘ a ∗ MCell.ie h ↦ₘ 0 ∗ (∃ v, MCell.reg h .a0 ↦ₘ v) ∗ MCell.reg h .k0 ↦ₘ p ∗
       stBody p ∗ lockInv Nlk p ∗
-      (Cell.pc h ↦ₘ a + 2 -∗ Cell.ie h ↦ₘ 0 -∗ Cell.reg h .a0 ↦ₘ 0 -∗ Cell.reg h .k0 ↦ₘ p -∗
+      (MCell.pc h ↦ₘ a + 2 -∗ MCell.ie h ↦ₘ 0 -∗ MCell.reg h .a0 ↦ₘ 0 -∗ MCell.reg h .k0 ↦ₘ p -∗
         gwp (cut 1) (dec D) J g g (cut 1) (.run h) Φ)) ⊢
       gwp (cut 1) (dec D) J r g (cut 1) (.run h) Φ := by
   have i0 : P.instr a = some (.li .a0 0) := hP.get (by simp [releaseCode])
@@ -300,14 +300,14 @@ theorem release_spec {a : Nat} (hP : Contains P (releaseCode a)) {p h : Nat}
 
 /-- Half of the cell `curAddr h`, naming the process `p`: the scheduler of hart `h` keeps one half
 in the frame of its parked continuation while `p` runs on `h`, and `p` holds the other. -/
-abbrev curHalf (h p : Nat) : KProp Nat U := Cell.mem (curAddr h) ↦ₘ{(1 : Qp).half} p
+abbrev curHalf (h p : Nat) : KProp Nat U := MCell.mem (curAddr h) ↦ₘ{(1 : Qp).half} p
 
 /-- The cells and tokens of process `p` on hart `h`: as `procPay` of `Sched.lean` (the hart's
 interrupt flag, `epc`, scratch registers, `tp`, and the right to switch back to the hart's
 scheduler), with half of the cell `curAddr h` naming `p` (`curHalf h p`) instead of the whole. -/
 abbrev lockProcBase (p h : Nat) : KProp Nat U :=
-  iprop(⌜h < 2⌝ ∗ Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗
-    (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
+  iprop(⌜h < 2⌝ ∗ MCell.ie h ↦ₘ 0 ∗ (∃ e, MCell.epc h ↦ₘ e) ∗ (∃ v, MCell.reg h .a0 ↦ₘ v) ∗
+    (∃ v, MCell.reg h .t0 ↦ₘ v) ∗ (∃ v, MCell.reg h .k0 ↦ₘ v) ∗ MCell.reg h .tp ↦ₘ sctxAddr h ∗
     curHalf h p ∗ tokA (sctxAddr h))
 
 /-- The payload of process `p` resumed on hart `h`, by the scheduler that dispatched it and holds
@@ -319,7 +319,7 @@ abbrev lockProcPay (p h : Nat) : KProp Nat U := iprop(lockProcBase p h ∗ stBod
 `curAddr h` (`lockProcBase`), its save cell, and `tokB` (as `procRun` of `Sched.lean`, with the
 half). -/
 abbrev lockProcRun (p h : Nat) : KProp Nat U :=
-  iprop(lockProcBase p h ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗ tokB (ctxAddr p))
+  iprop(lockProcBase p h ∗ (∃ v, MCell.mem (ctxAddr p) ↦ₘ v) ∗ tokB (ctxAddr p))
 
 /-- The payload of the scheduler of hart `h'` resumed on hart `h`, by a process that holds its own
 lock: `h = h'`, the hart's interrupt flag, `epc`, scratch registers and `tp`, and a process `p`
@@ -327,13 +327,13 @@ with its half of `curAddr h` and the lock's resource (which holds the right to r
 scheduler kept the other half of `curAddr h`, which names the process it dispatched: by agreement,
 `p` is that process. -/
 abbrev lockSchedPay (h' h : Nat) : KProp Nat U :=
-  iprop(⌜h = h'⌝ ∗ Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ (∃ v, Cell.reg h .a0 ↦ₘ v) ∗
-    (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ (∃ v, Cell.reg h .k0 ↦ₘ v) ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗
+  iprop(⌜h = h'⌝ ∗ MCell.ie h ↦ₘ 0 ∗ (∃ e, MCell.epc h ↦ₘ e) ∗ (∃ v, MCell.reg h .a0 ↦ₘ v) ∗
+    (∃ v, MCell.reg h .t0 ↦ₘ v) ∗ (∃ v, MCell.reg h .k0 ↦ₘ v) ∗ MCell.reg h .tp ↦ₘ sctxAddr h ∗
     ∃ p, curHalf h p ∗ stBody p)
 
 /-- The interrupt flag of a running process: taken out of its resources and put back. -/
 theorem lockProcRun_ie {p h : Nat} :
-    lockProcRun (U := U) p h ⊢ iprop(Cell.ie h ↦ₘ 0 ∗ (Cell.ie h ↦ₘ 0 -∗ lockProcRun p h)) := by
+    lockProcRun (U := U) p h ⊢ iprop(MCell.ie h ↦ₘ 0 ∗ (MCell.ie h ↦ₘ 0 -∗ lockProcRun p h)) := by
   iintro ⟨⟨%hh, Hie, Hrest⟩, Hctx, HB⟩
   iframe Hie
   iintro Hie
@@ -350,9 +350,9 @@ theorem lockProcRun_ie {p h : Nat} :
 /-- The resources of a running process, from its cells, its half of `curAddr h` and its
 tokens. -/
 theorem lockProcRun_intro {p h va vk : Nat} (hh : h < 2) :
-    iprop(Cell.ie h ↦ₘ 0 ∗ (∃ e, Cell.epc h ↦ₘ e) ∗ Cell.reg h .a0 ↦ₘ va ∗
-      Cell.reg h .k0 ↦ₘ vk ∗ Cell.reg h .tp ↦ₘ sctxAddr h ∗ curHalf h p ∗
-      (∃ v, Cell.reg h .t0 ↦ₘ v) ∗ tokA (sctxAddr h) ∗ (∃ v, Cell.mem (ctxAddr p) ↦ₘ v) ∗
+    iprop(MCell.ie h ↦ₘ 0 ∗ (∃ e, MCell.epc h ↦ₘ e) ∗ MCell.reg h .a0 ↦ₘ va ∗
+      MCell.reg h .k0 ↦ₘ vk ∗ MCell.reg h .tp ↦ₘ sctxAddr h ∗ curHalf h p ∗
+      (∃ v, MCell.reg h .t0 ↦ₘ v) ∗ tokA (sctxAddr h) ∗ (∃ v, MCell.mem (ctxAddr p) ↦ₘ v) ∗
       tokB (ctxAddr p)) ⊢ lockProcRun (U := U) p h := by
   iintro ⟨Hie, Hepc, Ha0, Hk0, Htp, Hcur, Ht0, HAs, Hctx, HB⟩
   isplitl [Hie Hepc Ha0 Hk0 Htp Hcur Ht0 HAs]
@@ -403,10 +403,10 @@ new hart's `curAddr` and the lock's resource in its own payload, the release. Of
 that `yield` calls a switch point (`hSw`) is used. -/
 theorem yield_spec (hP : Contains P (yieldCode sw)) (hacq : Contains P acquireCode) (hSw : Sw sw)
     (hK : LockCtx cs Pay) {p h ret : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aYield ∗ Cell.reg h .ra ↦ₘ ret ∗ lockProcRun p h ∗
-      (∃ v, Cell.mem (retAddr p) ↦ₘ v) ∗ lockInv Nlk p ∗
-      ∀ h', Cell.pc h' ↦ₘ ret -∗ Cell.reg h' .ra ↦ₘ ret -∗ lockProcRun p h' -∗
-        (∃ v, Cell.mem (retAddr p) ↦ₘ v) -∗
+    iprop(MCell.pc h ↦ₘ aYield ∗ MCell.reg h .ra ↦ₘ ret ∗ lockProcRun p h ∗
+      (∃ v, MCell.mem (retAddr p) ↦ₘ v) ∗ lockInv Nlk p ∗
+      ∀ h', MCell.pc h' ↦ₘ ret -∗ MCell.reg h' .ra ↦ₘ ret -∗ lockProcRun p h' -∗
+        (∃ v, MCell.mem (retAddr p) ↦ₘ v) -∗
         gwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) g g (cut 1) (.run h') Φ) ⊢
       gwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) r g (cut 1) (.run h) Φ := by
   have i34 : P.instr 34 = some (.load .k0 .tp 1) := hP.get (by simp [yieldCode])
@@ -519,8 +519,8 @@ scheduler's resources. -/
 theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
     (hacq : Contains P acquireCode) (hSw : Sw sw) (hK : LockCtx cs Pay) {h : Nat} (hp : p < 2)
     (hh : h < 2) {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ base ∗ schedRes h ∗ lockInv Nlk p ∗
-      (Cell.pc h ↦ₘ next -∗ schedRes h -∗
+    iprop(MCell.pc h ↦ₘ base ∗ schedRes h ∗ lockInv Nlk p ∗
+      (MCell.pc h ↦ₘ next -∗ schedRes h -∗
         gwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) g g (cut 1) (.run h) Φ)) ⊢
       gwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) r g (cut 1) (.run h) Φ := by
   have i0 : P.instr base = some (.li .k0 p) := hP.get (by simp [tryCode])
@@ -658,7 +658,7 @@ theorem try_spec {p base next : Nat} (hP : Contains P (tryCode p base next sw))
 /-- The loop head of the scheduler: hart `h` (one of the two) at the loop, with the scheduler's
 resources and the two lock invariants. -/
 abbrev schedHyp (Nlk : Name → Prop) : KCfg Nat U P → KProp Nat U := fun a =>
-  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h ∧ h < 2⌝ ∗ Cell.pc h ↦ₘ aSched ∗ schedRes h ∗
+  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h ∧ h < 2⌝ ∗ MCell.pc h ↦ₘ aSched ∗ schedRes h ∗
     lockInv Nlk 0 ∗ lockInv Nlk 1)
 
 /-- One round of the scheduler: process `0`, then process `1`, back to the loop head
@@ -688,7 +688,7 @@ and the two lock invariants, the thread is safe against the store's interface, f
 whose scheduler calls the switch at a switch point (`hSw`). -/
 theorem sched_spec (hP : Contains P (schedCode sw)) (hacq : Contains P acquireCode) (hSw : Sw sw)
     (hK : LockCtx cs Pay) {h : Nat} (hh : h < 2) {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aSched ∗ schedRes h ∗ lockInv Nlk 0 ∗ lockInv Nlk 1) ⊢
+    iprop(MCell.pc h ↦ₘ aSched ∗ schedRes h ∗ lockInv Nlk 0 ∗ lockInv Nlk 1) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hres, #H0, #H1⟩
   iapply pwp_pcoind (schedHyp_pwp (Nlk := Nlk) hP hacq hSw hK)

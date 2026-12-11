@@ -72,8 +72,8 @@ variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp 
 /-- The loop head of `procA` as process `p`: on some hart `h`, at `procA`, with any return
 address, the resources of `p` running on `h`, and the counter of `p`. -/
 abbrev procAHyp (p : Nat) : KCfg Nat U P → KProp Nat U := fun a =>
-  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ Cell.pc h ↦ₘ aProcA ∗
-    (∃ r, Cell.reg h .ra ↦ₘ r) ∗ procRun p h ∗ ∃ v, Cell.mem (cntAddr p) ↦ₘ v)
+  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ MCell.pc h ↦ₘ aProcA ∗
+    (∃ r, MCell.reg h .ra ↦ₘ r) ∗ procRun p h ∗ ∃ v, MCell.mem (cntAddr p) ↦ₘ v)
 
 /-- One round of `procA`: the loop head comes back after `yield`, possibly on another hart. -/
 theorem procAHyp_pwp (hP : Contains P procACode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
@@ -137,8 +137,8 @@ of `p` running on `h` and its counter, the thread is safe against the store's in
 `yield_spec` is used: nothing about the scheduler or the other process. -/
 theorem procA_spec (hP : Contains P procACode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aProcA ∗ Cell.reg h .ra ↦ₘ r ∗ procRun p h ∗
-      (∃ v, Cell.mem (cntAddr p) ↦ₘ v)) ⊢ kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
+    iprop(MCell.pc h ↦ₘ aProcA ∗ MCell.reg h .ra ↦ₘ r ∗ procRun p h ∗
+      (∃ v, MCell.mem (cntAddr p) ↦ₘ v)) ⊢ kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc⟩
   iapply pwp_pcoind (procAHyp_pwp (D := D) hP hy hSw hK hp)
   iexists h
@@ -151,9 +151,9 @@ theorem procA_spec (hP : Contains P procACode) (hy : Contains P (yieldCode sw)) 
 /-- The loop head of `procB` as process `p`: on some hart `h`, at `procB`, with any return
 address, the resources of `p` running on `h`, and the two private cells of `p`. -/
 abbrev procBHyp (p : Nat) : KCfg Nat U P → KProp Nat U := fun a =>
-  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ Cell.pc h ↦ₘ aProcB ∗
-    (∃ r, Cell.reg h .ra ↦ₘ r) ∗ procRun p h ∗ (∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗
-    ∃ v, Cell.mem (auxAddr p) ↦ₘ v)
+  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ MCell.pc h ↦ₘ aProcB ∗
+    (∃ r, MCell.reg h .ra ↦ₘ r) ∗ procRun p h ∗ (∃ v, MCell.mem (cntAddr p) ↦ₘ v) ∗
+    ∃ v, MCell.mem (auxAddr p) ↦ₘ v)
 
 /-- One round of `procB`: two calls of `yield`, each resumed possibly on another hart; the loop
 head comes back after the second. -/
@@ -257,8 +257,8 @@ of `p` running on `h` and its two private cells, the thread is safe against the 
 interface. Only `yield_spec` is used, at two call sites. -/
 theorem procB_spec (hP : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aProcB ∗ Cell.reg h .ra ↦ₘ r ∗ procRun p h ∗
-      (∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗ (∃ v, Cell.mem (auxAddr p) ↦ₘ v)) ⊢
+    iprop(MCell.pc h ↦ₘ aProcB ∗ MCell.reg h .ra ↦ₘ r ∗ procRun p h ∗
+      (∃ v, MCell.mem (cntAddr p) ↦ₘ v) ∗ (∃ v, MCell.mem (auxAddr p) ↦ₘ v)) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc, Hx⟩
   iapply pwp_pcoind (procBHyp_pwp (D := D) hP hy hSw hK hp)
@@ -273,7 +273,7 @@ theorem procB_spec (hP : Contains P procBCode) (hy : Contains P (yieldCode sw)) 
 its payload, from its counter (`procA_spec`, by `resume_of_kwp`). -/
 theorem procA_resume (hP : Contains P procACode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) :
-    iprop(∃ v, Cell.mem (cntAddr p) ↦ₘ v) ⊢
+    iprop(∃ v, MCell.mem (cntAddr p) ↦ₘ v) ⊢
       resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aProcA :=
   resume_of_kwp hK hp fun _ => procA_spec hP hy hSw hK hp
 
@@ -281,7 +281,7 @@ theorem procA_resume (hP : Contains P procACode) (hy : Contains P (yieldCode sw)
 its payload, from its two private cells (`procB_spec`, by `resume_of_kwp`). -/
 theorem procB_resume (hP : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) :
-    iprop((∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗ (∃ v, Cell.mem (auxAddr p) ↦ₘ v)) ⊢
+    iprop((∃ v, MCell.mem (cntAddr p) ↦ₘ v) ∗ (∃ v, MCell.mem (auxAddr p) ↦ₘ v)) ⊢
       resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aProcB :=
   resume_of_kwp hK hp fun _ => procB_spec hP hy hSw hK hp
 
@@ -325,7 +325,7 @@ theorem coopProg_swtch : IsSwtch coopProg aSwtch := by decide
 /-- The initial contents of the cells: `tp` of each hart at its scheduler's save cell, the save
 cells of the processes at `procA` and `procB`, every other cell `0` (both harts at the
 scheduler, interrupts off, both processes runnable, the ghost tokens present). -/
-def coopVal : Cell → Nat
+def coopVal : MCell → Nat
   | .reg h .tp => sctxAddr h
   | .mem 30 => aProcA
   | .mem 31 => aProcB
@@ -335,13 +335,13 @@ def coopVal : Cell → Nat
 def coopInit : MState := fun c => some (coopVal c)
 
 /-- The content of a cell of the initial state. -/
-theorem coopInit_eq {l : Cell} {v : Nat} (h : coopInit l = some v) : v = coopVal l :=
+theorem coopInit_eq {l : MCell} {v : Nat} (h : coopInit l = some v) : v = coopVal l :=
   (Option.some.inj h).symm
 
 /-- The cells the initialisation uses, in its order: the schedulers' (`schedCells`); for each
 process, its state cell and `tokA` of its context (the body of its state invariant), its save cell
 and `tokB` (its slot in the store); the private cells of the processes. -/
-abbrev coopCells : List Cell :=
+abbrev coopCells : List MCell :=
   schedCells ++
     [.mem (stateAddr 0), .ghost (2 * ctxAddr 0), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),
       .mem (ctxAddr 0), .ghost (2 * ctxAddr 0 + 1), .mem (ctxAddr 1), .ghost (2 * ctxAddr 1 + 1),

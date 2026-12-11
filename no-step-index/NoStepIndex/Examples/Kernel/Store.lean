@@ -19,7 +19,7 @@ switches; what code is there is not part of it. `storeIface` has three operation
 
 * `swtchSpec`, the switch of hart `h` at a switch point `asw` (`Sw asw`), at any mask that
   contains `cut b`, from the context `old` to the context `new` (both in the list `cs` of
-  contexts; a context `c` is the address of its save cell `Cell.mem c`). The caller gives its
+  contexts; a context `c` is the address of its save cell `MCell.mem c`). The caller gives its
   registers, its own save cell, the token `tokB old` ("the running code is `old`"), the token
   `tokA new` (the right to resume `new`), a wand that builds the *payload* `Pay new h` for the
   target from what the caller still has and the token `tokA old` it gets back, and its own
@@ -37,7 +37,7 @@ switches; what code is there is not part of it. `storeIface` has three operation
 **The store** (`store`, at rank `b`, in the namespace `N`, `T := nspace b N`): for each context
 `c` of `cs`, `slot c`: either the parked record of `c` (its save cell holding the address `a` of
 its continuation, `resume` at `a` into `kwp`) with `tokB c`, or `tokA c`. The two tokens are
-exclusive ghost cells (`Cell.ghost (2 c)`, `Cell.ghost (2 c + 1)`, which no instruction touches):
+exclusive ghost cells (`MCell.ghost (2 c)`, `MCell.ghost (2 c + 1)`, which no instruction touches):
 resuming `c` with `tokA c` finds the record and `tokB c` and leaves `tokA c`; depositing with
 `tokB c` finds `tokA c` and leaves the record and `tokB c`. A switch does both at once
 (`slots_exchange`). The record fits at `b` because `kwp` does (`fits_pwp_bot`, with the interface
@@ -93,7 +93,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 /-! ## The setting -/
 
 /-- The base algebra of the kernels: the heap of machine cells, and no further ghost state. -/
-abbrev KBase : Type := HeapCam Cell Nat × Unit
+abbrev KBase : Type := HeapCam MCell Nat × Unit
 
 /-- The propositions of the kernels: the tower at the ranks `I` over the heap of machine cells,
 with the application labels `U`. -/
@@ -115,10 +115,10 @@ theorem post_eq (Φ : Empty → KProp I U) : Φ = post0 := funext fun v => nomat
 /-! ## Tokens -/
 
 /-- `tokA c`: the right to resume the context `c` (the ghost cell `2 c`). -/
-abbrev tokA (c : Nat) : KProp I U := Cell.ghost (2 * c) ↦ₘ 0
+abbrev tokA (c : Nat) : KProp I U := MCell.ghost (2 * c) ↦ₘ 0
 
 /-- `tokB c`: the running code is the context `c` (the ghost cell `2 c + 1`). -/
-abbrev tokB (c : Nat) : KProp I U := Cell.ghost (2 * c + 1) ↦ₘ 0
+abbrev tokB (c : Nat) : KProp I U := MCell.ghost (2 * c + 1) ↦ₘ 0
 
 /-- `tokA c` is exclusive. -/
 theorem tokA_exclusive (c : Nat) : tokA (I := I) (U := U) c ∗ tokA c ⊢ False :=
@@ -140,7 +140,7 @@ hart `h`, from the program counter and `ra` at `a`, the save cell of `c` (holdin
 `tokB c` and the payload `Pay c h`, the configuration of hart `h` at the mask `cut b` is in
 `W`. -/
 abbrev resume (W : KCfg I U P → KProp I U) (c a : Nat) : KProp I U :=
-  iprop(∀ h, Cell.pc h ↦ₘ a -∗ Cell.reg h .ra ↦ₘ a -∗ Cell.mem c ↦ₘ a -∗ tokB c -∗ Pay c h -∗
+  iprop(∀ h, MCell.pc h ↦ₘ a -∗ MCell.reg h .ra ↦ₘ a -∗ MCell.mem c ↦ₘ a -∗ tokB c -∗ Pay c h -∗
     W (cut b, .run h, post0))
 
 /-- The switch operation at the switch points `Sw`: hart `h`, at a mask that contains `cut b`, is
@@ -153,18 +153,18 @@ implementation of the switch (`SwtchLinked`). -/
 def swtchSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
   iprop(∃ h asw old new aret : Nat,
     ⌜a.2.1 = .run h ∧ NSet.Subset (cut b) a.1 ∧ Sw asw ∧ old ∈ cs ∧ new ∈ cs⌝ ∗
-    Cell.pc h ↦ₘ asw ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .a0 ↦ₘ old ∗ Cell.reg h .t0 ↦ₘ new ∗
-    Cell.reg h .ra ↦ₘ aret ∗ (∃ v, Cell.mem old ↦ₘ v) ∗ tokB old ∗ tokA new ∗
-    (Cell.ie h ↦ₘ 0 -∗ Cell.reg h .a0 ↦ₘ old -∗ Cell.reg h .t0 ↦ₘ new -∗ tokA old -∗
+    MCell.pc h ↦ₘ asw ∗ MCell.ie h ↦ₘ 0 ∗ MCell.reg h .a0 ↦ₘ old ∗ MCell.reg h .t0 ↦ₘ new ∗
+    MCell.reg h .ra ↦ₘ aret ∗ (∃ v, MCell.mem old ↦ₘ v) ∗ tokB old ∗ tokA new ∗
+    (MCell.ie h ↦ₘ 0 -∗ MCell.reg h .a0 ↦ₘ old -∗ MCell.reg h .t0 ↦ₘ new -∗ tokA old -∗
       Pay new h) ∗
-    ∀ h', Cell.pc h' ↦ₘ aret -∗ Cell.reg h' .ra ↦ₘ aret -∗ Cell.mem old ↦ₘ aret -∗ tokB old -∗
+    ∀ h', MCell.pc h' ↦ₘ aret -∗ MCell.reg h' .ra ↦ₘ aret -∗ MCell.mem old ↦ₘ aret -∗ tokB old -∗
       Pay old h' -∗ W (cut b, .run h', a.2.2))
 
 /-- The deposit operation: the continuation `resume W c ad` of a context `c`
 of `cs`, with its save cell holding `ad` and `tokB c`, is parked in exchange for `tokA c`, and an
 ordinary step follows. -/
 def depositSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
-  iprop(∃ c ad : Nat, ⌜c ∈ cs⌝ ∗ Cell.mem c ↦ₘ ad ∗ tokB c ∗ resume b P Pay W c ad ∗
+  iprop(∃ c ad : Nat, ⌜c ∈ cs⌝ ∗ MCell.mem c ↦ₘ ad ∗ tokB c ∗ resume b P Pay W c ad ∗
     (tokA c -∗ wpPre (cut b) (dec D) W a))
 
 /-- The withdrawal operation: for `tokA c`, the save cell of the parked context `c` of `cs` and
@@ -172,7 +172,7 @@ def depositSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
 The family occurs only in that step: the continuation taken out is not handed to the caller. -/
 def withdrawSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
   iprop(∃ c : Nat, ⌜c ∈ cs⌝ ∗ tokA c ∗
-    ((∃ v, Cell.mem c ↦ₘ v) -∗ tokB c -∗ wpPre (cut b) (dec D) W a))
+    ((∃ v, MCell.mem c ↦ₘ v) -∗ tokB c -∗ wpPre (cut b) (dec D) W a))
 
 end defs
 
@@ -230,7 +230,7 @@ abbrev kwp (E : NSet (IName I)) (e : MExpr P) (Φ : Empty → KProp I U) : KProp
 /-- The parked record of the context `c`: its save cell holds an address `a`, and its
 continuation resumed at `a` is in `kwp`. -/
 abbrev record (c : Nat) : KProp I U :=
-  iprop(∃ a, Cell.mem c ↦ₘ a ∗ resume b P Pay (fun x => kwp b D P Sw cs Pay x.1 x.2.1 x.2.2) c a)
+  iprop(∃ a, MCell.mem c ↦ₘ a ∗ resume b P Pay (fun x => kwp b D P Sw cs Pay x.1 x.2.1 x.2.2) c a)
 
 /-- The slot of the context `c` in the store: its record with `tokB c`, or `tokA c`. -/
 abbrev slot (c : Nat) : KProp I U := iprop((record b D P Sw cs Pay c ∗ tokB c) ∨ tokA c)
@@ -664,11 +664,11 @@ save cell, `tokB old`, `tokA new`, the wand that builds the target's payload, an
 continuation in `V`, resumed at `r` on any hart `h'`. -/
 theorem step_swtch_iface (hsw : ∀ a, swtchSpec b P Sw cs Pay V a ⊢ W a) (hi : Sw asw)
     (hold : old ∈ cs) (hnew : new ∈ cs) :
-    iprop(Cell.pc h ↦ₘ asw ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .a0 ↦ₘ old ∗ Cell.reg h .t0 ↦ₘ new ∗
-      Cell.reg h .ra ↦ₘ r ∗ (∃ v, Cell.mem old ↦ₘ v) ∗ tokB old ∗ tokA new ∗
-      (Cell.ie h ↦ₘ 0 -∗ Cell.reg h .a0 ↦ₘ old -∗ Cell.reg h .t0 ↦ₘ new -∗ tokA old -∗
+    iprop(MCell.pc h ↦ₘ asw ∗ MCell.ie h ↦ₘ 0 ∗ MCell.reg h .a0 ↦ₘ old ∗ MCell.reg h .t0 ↦ₘ new ∗
+      MCell.reg h .ra ↦ₘ r ∗ (∃ v, MCell.mem old ↦ₘ v) ∗ tokB old ∗ tokA new ∗
+      (MCell.ie h ↦ₘ 0 -∗ MCell.reg h .a0 ↦ₘ old -∗ MCell.reg h .t0 ↦ₘ new -∗ tokA old -∗
         Pay new h) ∗
-      ∀ h', Cell.pc h' ↦ₘ r -∗ Cell.reg h' .ra ↦ₘ r -∗ Cell.mem old ↦ₘ r -∗ tokB old -∗
+      ∀ h', MCell.pc h' ↦ₘ r -∗ MCell.reg h' .ra ↦ₘ r -∗ MCell.mem old ↦ₘ r -∗ tokB old -∗
         Pay old h' -∗ V (cut b, .run h', Φ)) ⊢ W (cut b, .run h, Φ) := by
   refine Entails.trans ?_ (hsw _)
   unfold swtchSpec
@@ -685,7 +685,7 @@ resumed at `ad`, with its save cell holding `ad` and `tokB c`, is parked, and fr
 configuration takes a step whose continuation is in `V`. -/
 theorem step_deposit_iface (hdep : ∀ a, depositSpec b D P cs Pay V a ⊢ W a) {c ad : Nat}
     (hc : c ∈ cs) {a : KCfg I U P} :
-    iprop(Cell.mem c ↦ₘ ad ∗ tokB c ∗ resume b P Pay V c ad ∗
+    iprop(MCell.mem c ↦ₘ ad ∗ tokB c ∗ resume b P Pay V c ad ∗
       (tokA c -∗ wpPre (cut b) (dec D) V a)) ⊢ W a := by
   refine Entails.trans ?_ (hdep _)
   unfold depositSpec
@@ -701,7 +701,7 @@ whose continuation is in `V` is in `W` (`hwd`): for `tokA c` of a context `c` of
 save cell of `c` and `tokB c` the configuration takes a step whose continuation is in `V`. -/
 theorem step_withdraw_iface (hwd : ∀ a, withdrawSpec b D P cs V a ⊢ W a) {c : Nat}
     (hc : c ∈ cs) {a : KCfg I U P} :
-    iprop(tokA c ∗ ((∃ v, Cell.mem c ↦ₘ v) -∗ tokB c -∗ wpPre (cut b) (dec D) V a)) ⊢ W a := by
+    iprop(tokA c ∗ ((∃ v, MCell.mem c ↦ₘ v) -∗ tokB c -∗ wpPre (cut b) (dec D) V a)) ⊢ W a := by
   refine Entails.trans ?_ (hwd _)
   unfold withdrawSpec
   iintro H

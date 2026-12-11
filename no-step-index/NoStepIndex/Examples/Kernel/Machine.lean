@@ -7,11 +7,11 @@ The substrate of a proof of concept about xv6's context switch: a second instanc
 `Language` (after HeapLang, `Program/HeapLang.lean`), with the heap interface of
 `Program/Heap.lean` as its state interpretation.
 
-**State.** A state is a heap of cells holding natural numbers, `MState := Heap Cell Nat`. The
-cells are the registers of each hart (`Cell.reg h r`, for the registers `Reg`), its program
-counter (`Cell.pc h`), its interrupt-enable flag (`Cell.ie h`, `1` for enabled), its exception
-program counter (`Cell.epc h`), the memory (`Cell.mem a`), and ghost cells that no instruction
-touches (`Cell.ghost a`). A missing cell (`none`) makes every instruction that reads or writes it
+**State.** A state is a heap of cells holding natural numbers, `MState := Heap MCell Nat`. The
+cells are the registers of each hart (`MCell.reg h r`, for the registers `Reg`), its program
+counter (`MCell.pc h`), its interrupt-enable flag (`MCell.ie h`, `1` for enabled), its exception
+program counter (`MCell.epc h`), the memory (`MCell.mem a`), and ghost cells that no instruction
+touches (`MCell.ghost a`). A missing cell (`none`) makes every instruction that reads or writes it
 stuck.
 
 **Instructions** (`Instr`), at address `a` of hart `h`; unless stated, `pc := a + 1`:
@@ -51,13 +51,13 @@ computed (`hartStep_iff`): it is the instruction's, or the trap's.
 **The language** (`MExpr P`): `boot` steps, in any state, to `run 0` and forks `run 1`; `run h`
 steps to `run h` by a step of hart `h`. There are no values (`Val := Empty`) and no observations
 (`Obs := Empty`). The program interface (`machineProgramG`), for any `PROP` with the heap
-interface `HeapG PROP Cell Nat`: the state interpretation is the heap interpretation of the state,
+interface `HeapG PROP MCell Nat`: the state interpretation is the heap interpretation of the state,
 the postcondition of forked threads is `True`. (HeapLang's `heapLangProgramG` asks for
 `HeapG PROP Loc (Option Val)`; the two instances do not overlap, since the types of locations
 and values of `HeapG` are determined by `PROP`.)
 
 **Notation** (scoped in `NoStepIndex.Kernel`): `c ↦ₘ v` is `HeapG.pointsTo c v`, as in
-`Cell.pc h ↦ₘ a` or `Cell.reg h .a0 ↦ₘ 5`; `c ↦ₘ{q} v` is the fraction `q` of it,
+`MCell.pc h ↦ₘ a` or `MCell.reg h .a0 ↦ₘ 5`; `c ↦ₘ{q} v` is the fraction `q` of it,
 `HeapG.pointsToFrac c q v` (`c ↦ₘ v` is `c ↦ₘ{1} v`). -/
 
 noncomputable section
@@ -83,7 +83,7 @@ inductive Reg
   deriving DecidableEq, Repr
 
 /-- The cells of the machine state. -/
-inductive Cell
+inductive MCell
   /-- The register `r` of hart `h`. -/
   | reg (h : Nat) (r : Reg)
   /-- The program counter of hart `h`. -/
@@ -99,7 +99,7 @@ inductive Cell
   deriving DecidableEq, Repr
 
 /-- A machine state: a heap of cells holding natural numbers; a missing cell is `none`. -/
-abbrev MState := Heap Cell Nat
+abbrev MState := Heap MCell Nat
 
 /-- The instructions. -/
 inductive Instr
@@ -155,14 +155,14 @@ theorem Contains.get {P : Program} {code : List (Nat × Instr)} (hP : Contains P
   hP (a, i) h
 
 /-- Write a list of cells into a state, in order. -/
-def writeAll (σ : MState) (ws : List (Cell × Nat)) : MState :=
+def writeAll (σ : MState) (ws : List (MCell × Nat)) : MState :=
   ws.foldl (fun σ w => σ.set w.1 (some w.2)) σ
 
 /-- Writing no cell. -/
 @[simp] theorem writeAll_nil (σ : MState) : writeAll σ [] = σ := rfl
 
 /-- Writing a list of cells: the first cell, then the rest. -/
-theorem writeAll_cons (σ : MState) (w : Cell × Nat) (ws : List (Cell × Nat)) :
+theorem writeAll_cons (σ : MState) (w : MCell × Nat) (ws : List (MCell × Nat)) :
     writeAll σ (w :: ws) = writeAll (σ.set w.1 (some w.2)) ws := rfl
 
 /-! ## Instructions -/
@@ -172,7 +172,7 @@ namespace Instr
 /-- The cells written by the instruction `i` of hart `h` at address `a` in the state `σ`, with
 their new values, the program counter first; `none` if a cell it reads or writes is missing (the
 program counter itself is read by the step of the hart). All reads are from `σ`. -/
-def exec (h a : Nat) (σ : MState) : Instr → Option (List (Cell × Nat))
+def exec (h a : Nat) (σ : MState) : Instr → Option (List (MCell × Nat))
   | li rd n => do
     let _ ← σ (.reg h rd)
     return [(.pc h, a + 1), (.reg h rd, n)]
@@ -238,14 +238,14 @@ end Instr
 
 /-- The cells written by a timer trap of hart `h` at address `a`:
 `pc := tvec; ie := 0; epc := a`. -/
-def trapWrites (P : Program) (h a : Nat) : List (Cell × Nat) :=
+def trapWrites (P : Program) (h a : Nat) : List (MCell × Nat) :=
   [(.pc h, P.tvec), (.ie h, 0), (.epc h, a)]
 
 /-- A step of hart `h` of the program `P`: the instruction at the program counter, or a timer
 trap when interrupts are enabled. -/
 inductive HartStep (P : Program) (h : Nat) : MState → MState → Prop
   /-- Execute the instruction `i` at the address `a` held by the program counter. -/
-  | exec {σ : MState} {a : Nat} {i : Instr} {ws : List (Cell × Nat)} :
+  | exec {σ : MState} {a : Nat} {i : Instr} {ws : List (MCell × Nat)} :
       σ (.pc h) = some a → P.instr a = some i → i.exec h a σ = some ws →
       HartStep P h σ (writeAll σ ws)
   /-- Take a timer trap: save the program counter in `epc`, jump to `tvec`, disable
@@ -257,7 +257,7 @@ inductive HartStep (P : Program) (h : Nat) : MState → MState → Prop
 /-- Given the instruction at the program counter and its writes, the steps of a hart are its
 execution and, if interrupts are enabled and `epc` is present, the timer trap. -/
 theorem hartStep_iff {P : Program} {h a : Nat} {σ σ' : MState} {i : Instr}
-    {ws : List (Cell × Nat)} (hpc : σ (.pc h) = some a) (hi : P.instr a = some i)
+    {ws : List (MCell × Nat)} (hpc : σ (.pc h) = some a) (hi : P.instr a = some i)
     (hex : i.exec h a σ = some ws) :
     HartStep P h σ σ' ↔ σ' = writeAll σ ws ∨
       (σ (.ie h) = some 1 ∧ (∃ e, σ (.epc h) = some e) ∧ σ' = writeAll σ (trapWrites P h a)) := by
@@ -377,7 +377,7 @@ theorem context_eq (ctx : MExpr P → MExpr P) [Context ctx] (e : MExpr P) : ctx
 
 section programG
 
-variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Cell Nat]
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP MCell Nat]
 
 /-- The machine's program interface: the state interpretation is the heap interpretation of the
 state, and forked threads have the postcondition `True`. -/

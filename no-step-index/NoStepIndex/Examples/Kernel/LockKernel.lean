@@ -72,9 +72,9 @@ variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp 
 address, the resources of `p` running on `h` (`lockProcRun`, with its half of `curAddr h`), its
 return cell, its counter and its lock invariant. -/
 abbrev bodyHyp (Nlk : Name → Prop) (p : Nat) : KCfg Nat U P → KProp Nat U := fun a =>
-  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ Cell.pc h ↦ₘ aBody ∗
-    (∃ r, Cell.reg h .ra ↦ₘ r) ∗ lockProcRun p h ∗ (∃ v, Cell.mem (retAddr p) ↦ₘ v) ∗
-    (∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗ lockInv Nlk p)
+  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ MCell.pc h ↦ₘ aBody ∗
+    (∃ r, MCell.reg h .ra ↦ₘ r) ∗ lockProcRun p h ∗ (∃ v, MCell.mem (retAddr p) ↦ₘ v) ∗
+    (∃ v, MCell.mem (cntAddr p) ↦ₘ v) ∗ lockInv Nlk p)
 
 /-- One round of the body: the loop head comes back after `yield`, possibly on another hart. The
 first step is at `(⊥, bodyHyp)`, the others at `(bodyHyp, bodyHyp)` (`gwp_hstep`, `yield_spec`),
@@ -139,8 +139,8 @@ counter and its lock invariant, the thread is safe against the store's interface
 theorem body_spec (hP : Contains P bodyCode) (hy : Contains P (yieldCode sw))
     (hacq : Contains P acquireCode) (hSw : Sw sw) (hK : LockCtx cs Pay) {p h r : Nat} (hp : p < 2)
     {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aBody ∗ Cell.reg h .ra ↦ₘ r ∗ lockProcRun p h ∗
-      (∃ v, Cell.mem (retAddr p) ↦ₘ v) ∗ (∃ v, Cell.mem (cntAddr p) ↦ₘ v) ∗ lockInv Nlk p) ⊢
+    iprop(MCell.pc h ↦ₘ aBody ∗ MCell.reg h .ra ↦ₘ r ∗ lockProcRun p h ∗
+      (∃ v, MCell.mem (retAddr p) ↦ₘ v) ∗ (∃ v, MCell.mem (cntAddr p) ↦ₘ v) ∗ lockInv Nlk p) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hret, Hc, #HL⟩
   iapply pwp_pcoind (bodyHyp_pwp (D := D) (Nlk := Nlk) hP hy hacq hSw hK hp)
@@ -158,7 +158,7 @@ empty hypothesis) and runs the body (`body_spec`). -/
 theorem forkret_resume (hF : Contains P forkretCode) (hB : Contains P bodyCode)
     (hy : Contains P (yieldCode sw)) (hacq : Contains P acquireCode) (hSw : Sw sw)
     (hK : LockCtx cs Pay) {p : Nat} (hp : p < 2) :
-    iprop(lockInv Nlk p ∗ (∃ v, Cell.mem (retAddr p) ↦ₘ v) ∗ (∃ v, Cell.mem (cntAddr p) ↦ₘ v)) ⊢
+    iprop(lockInv Nlk p ∗ (∃ v, MCell.mem (retAddr p) ↦ₘ v) ∗ (∃ v, MCell.mem (cntAddr p) ↦ₘ v)) ⊢
       resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr p) aForkret := by
   have i47 : P.instr 47 = some (.load .k0 .tp 1) := hF.get (by simp [forkretCode])
   have i50 : P.instr 50 = some (.j aBody) := hF.get (by simp [forkretCode])
@@ -190,7 +190,7 @@ theorem forkret_resume (hF : Contains P forkretCode) (hB : Contains P bodyCode)
 `boot` is safe against the store's interface: both harts run the scheduler (`sched_spec`). -/
 theorem boot_spec (hP : Contains P (schedCode sw)) (hacq : Contains P acquireCode) (hSw : Sw sw)
     (hK : LockCtx cs Pay) {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ Cell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗
+    iprop(MCell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ MCell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗
       lockInv Nlk 0 ∗ lockInv Nlk 1) ⊢ kwp 1 D P Sw cs Pay (cut 1) .boot Φ := by
   iintro ⟨Hpc0, Hres0, Hpc1, Hres1, #H0, #H1⟩
   iapply step_boot pwp_bot_hstep
@@ -252,7 +252,7 @@ theorem lockCtx_lock : LockCtx (U := U) coopCs lockPay where
 /-- The initial contents of the cells: `tp` of each hart at its scheduler's save cell, the save
 cells of the processes at `forkret`, every other cell `0` (both harts at the scheduler, interrupts
 off, both locks free, both processes runnable, the ghost tokens present). -/
-def lockVal : Cell → Nat
+def lockVal : MCell → Nat
   | .reg h .tp => sctxAddr h
   | .mem 30 => aForkret
   | .mem 31 => aForkret
@@ -262,13 +262,13 @@ def lockVal : Cell → Nat
 def lockInit : MState := fun c => some (lockVal c)
 
 /-- The content of a cell of the initial state. -/
-theorem lockInit_eq {l : Cell} {v : Nat} (h : lockInit l = some v) : v = lockVal l :=
+theorem lockInit_eq {l : MCell} {v : Nat} (h : lockInit l = some v) : v = lockVal l :=
   (Option.some.inj h).symm
 
 /-- The cells the initialisation uses, in its order: the schedulers' (`schedCells`); for each
 process, its lock cell, its state cell and `tokA` of its context (its lock invariant), its save
 cell and `tokB` (its slot in the store), its counter and its return cell. -/
-abbrev lockCells : List Cell :=
+abbrev lockCells : List MCell :=
   schedCells ++
     [.mem (lockAddr 0), .mem (stateAddr 0), .ghost (2 * ctxAddr 0),
       .mem (lockAddr 1), .mem (stateAddr 1), .ghost (2 * ctxAddr 1),

@@ -91,7 +91,7 @@ theorem kernelCtx_coop : KernelCtx (U := U) coopCs coopPay where
 `boot` is safe against the store's interface: both harts run the scheduler (`sched_spec`). -/
 theorem boot_spec (hP : Contains P (schedCode sw)) (hSw : Sw sw) (hK : KernelCtx cs Pay)
     {Nst : Name → Prop} {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ Cell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗
+    iprop(MCell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ MCell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗
       stInv Nst 0 ∗ stInv Nst 1) ⊢ kwp 1 D P Sw cs Pay (cut 1) .boot Φ := by
   iintro ⟨Hpc0, Hres0, Hpc1, Hres1, #H0, #H1⟩
   iapply step_boot pwp_bot_hstep
@@ -112,7 +112,7 @@ abbrev coopDom : NSet (IName Nat) := NSet.union (cut 1) (nspace 1 storeN)
 
 /-- The cells of the schedulers that an initialisation uses, in its order: for each hart, its
 scheduler's resources and the two tokens of its scheduler's context. -/
-abbrev schedCells : List Cell :=
+abbrev schedCells : List MCell :=
   [.pc 0, .ie 0, .epc 0, .reg 0 .a0, .reg 0 .t0, .reg 0 .k0, .reg 0 .ra, .reg 0 .tp,
     .mem (curAddr 0), .mem (sctxAddr 0), .ghost (2 * sctxAddr 0 + 1), .ghost (2 * sctxAddr 0),
     .pc 1, .ie 1, .epc 1, .reg 1 .a0, .reg 1 .t0, .reg 1 .k0, .reg 1 .ra, .reg 1 .tp,
@@ -121,7 +121,7 @@ abbrev schedCells : List Cell :=
 /-- The initial contents of the cells of the schedulers: `tp` of hart `h` at its scheduler's save
 cell, every other cell `0` (the hart at the scheduler's loop `aSched`, interrupts off, the ghost
 tokens present). -/
-def schedVal : Cell → Nat
+def schedVal : MCell → Nat
   | .reg h .tp => sctxAddr h
   | _ => 0
 
@@ -135,14 +135,14 @@ hypothesis over `coopDom` (`store_wp`). -/
 theorem boot_wp_of [Stratified D] [PayFits 1 Pay] (hlink : SwtchLinked 1 D P Sw coopCs Pay storeN)
     {σ : MState} (hσ : ∀ l ∈ schedCells, σ l = some (schedVal l)) {R : KProp Nat U}
     {Φ : Empty → KProp Nat U}
-    (hboot : iprop(Cell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ Cell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗ R) ⊢
+    (hboot : iprop(MCell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ MCell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗ R) ⊢
       kwp 1 D P Sw coopCs Pay (cut 1) .boot Φ) :
     iprop(([∗list] l ∈ schedCells, ∃ v, ⌜σ l = some v⌝ ∗ l ↦ₘ v) ∗
       fupd coopDom (dec D) coopDom coopDom iprop(R ∗ slot 1 D P Sw coopCs Pay (ctxAddr 0) ∗
         slot 1 D P Sw coopCs Pay (ctxAddr 1))) ⊢
       fupd coopDom (dec D) coopDom coopDom
         (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr P) Φ) := by
-  have hv : ∀ {l : Cell} {v : Nat}, l ∈ schedCells → σ l = some v → v = schedVal l :=
+  have hv : ∀ {l : MCell} {v : Nat}, l ∈ schedCells → σ l = some v → v = schedVal l :=
     fun hl h => Option.some.inj (h.symm.trans (hσ _ hl))
   iintro ⟨⟨⟨%v1, %e1, Hpc0⟩, ⟨%v2, %e2, Hie0⟩, ⟨%ve, -, Hepc0⟩, ⟨%v3, -, Ha00⟩,
     ⟨%v4, -, Ht00⟩, ⟨%v5, -, Hk00⟩, ⟨%v6, -, Hra0⟩, ⟨%v7, %e7, Htp0⟩, ⟨%v8, -, Hcur0⟩,
@@ -227,7 +227,7 @@ and at any decoder `d`: if the points-to assertions of the distinct cells `ls`, 
 `S`, then however the two harts interleave, no thread of any configuration reachable from
 `([.boot], σ)` is stuck (`exists_heap_init`, `pwp_adequacy`). -/
 theorem safe_of_wp {I : Type} [Rank I] {U : Type → Type} {S : NSet (IName I)}
-    {d : Label I KBase U → KProp I U} {σ : MState} {ls : List Cell} (hnd : ls.Nodup)
+    {d : Label I KBase U → KProp I U} {σ : MState} {ls : List MCell} (hnd : ls.Nodup)
     (hls : ∀ l ∈ ls, σ l ≠ none)
     (hwp : iprop([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd S d S S (pwp S d ∅ ⊥ S (.boot : MExpr P) fun _ => iprop(⌜True⌝)))

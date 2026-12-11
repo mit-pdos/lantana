@@ -12,9 +12,9 @@ switch is the routine
 
 (`routineCode asw`), with the same net effect. Its switch points are the entries of the routine
 (`RoutineAt P`; a program that contains `routineCode asw` has one at `asw`,
-`RoutineAt.of_contains`): the interface is `storeIface` at `Sw := RoutineAt P`, and every client lemma of
-the store, which takes the switch points as a parameter (`Sched.lean`, `Coop.lean`, ...), holds
-for it as it is.
+`RoutineAt.of_contains`): the interface is `storeIface` at `Sw := RoutineAt P`, and every client
+lemma of the store, which takes the switch points as a parameter (`Sched.lean`, `Coop.lean`,
+...), holds for it as it is.
 
 **Linking** (`routine_linked`): the switch is implemented over `cut b ∪ nspace b N` by the three
 real steps of the routine, at the pair `(linked ∨ pwp, pwp)` of the machine rules (`pwp_hstep`):

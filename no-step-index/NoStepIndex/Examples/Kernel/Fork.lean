@@ -79,19 +79,19 @@ variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp 
 
 /-- The child's private cells: the two cells of process `1` that `procB` uses. -/
 abbrev childCells : KProp Nat U :=
-  iprop((∃ v, Cell.mem (cntAddr 1) ↦ₘ v) ∗ ∃ v, Cell.mem (auxAddr 1) ↦ₘ v)
+  iprop((∃ v, MCell.mem (cntAddr 1) ↦ₘ v) ∗ ∃ v, MCell.mem (auxAddr 1) ↦ₘ v)
 
 /-- The child's birth resources, owned by the parent until the fork: the child's save cell,
 `tokB` of its context, and its private cells. -/
 abbrev childBirth : KProp Nat U :=
-  iprop((∃ v, Cell.mem (ctxAddr 1) ↦ₘ v) ∗ tokB (ctxAddr 1) ∗ childCells (U := U))
+  iprop((∃ v, MCell.mem (ctxAddr 1) ↦ₘ v) ∗ tokB (ctxAddr 1) ∗ childCells (U := U))
 
 /-- **The child**: from its code on hart `h`, with any return address, the resources of process
 `1` running on `h` and its private cells, the thread is safe against the store's interface
 (`procB_spec` as process `1`). -/
 theorem child_spec (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {h r : Nat} {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aChild ∗ Cell.reg h .ra ↦ₘ r ∗ procRun 1 h ∗ childCells) ⊢
+    iprop(MCell.pc h ↦ₘ aChild ∗ MCell.reg h .ra ↦ₘ r ∗ procRun 1 h ∗ childCells) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc, Hx⟩
   iapply procB_spec hB hy hSw hK Nat.one_lt_two
@@ -122,8 +122,8 @@ theorem fork_spec (hP : Contains P parentCode) (hB : Contains P procBCode)
     (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a)
     (hdep : ∀ a, depositSpec 1 D P cs Pay V a ⊢ W a) (hWV : ∀ a, W a ⊢ V a)
     (hkV : ∀ a, kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2 ⊢ V a) {h : Nat} {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aParent ∗ procRun 0 h ∗ childBirth ∗ stInv Nst 1 ∗
-      (Cell.pc h ↦ₘ aProcA -∗ procRun 0 h -∗ V (cut 1, .run h, Φ))) ⊢
+    iprop(MCell.pc h ↦ₘ aParent ∗ procRun 0 h ∗ childBirth ∗ stInv Nst 1 ∗
+      (MCell.pc h ↦ₘ aProcA -∗ procRun 0 h -∗ V (cut 1, .run h, Φ))) ⊢
       W (cut 1, .run h, Φ) := by
   have i44 : P.instr 44 = some (.li .k0 1) := hP.get (by simp [parentCode])
   have i45 : P.instr 45 = some (.li .a0 aChild) := hP.get (by simp [parentCode])
@@ -192,8 +192,8 @@ theorem fork_spec (hP : Contains P parentCode) (hB : Contains P procBCode)
 resources of process `0` running on `h`, its counter, the child's birth resources and the state
 invariant of process `1`. -/
 abbrev parentEntry (Nst : Name → Prop) : KCfg Nat U P → KProp Nat U := fun a =>
-  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ Cell.pc h ↦ₘ aParent ∗
-    (∃ r, Cell.reg h .ra ↦ₘ r) ∗ procRun 0 h ∗ (∃ v, Cell.mem (cntAddr 0) ↦ₘ v) ∗
+  iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ MCell.pc h ↦ₘ aParent ∗
+    (∃ r, MCell.reg h .ra ↦ₘ r) ∗ procRun 0 h ∗ (∃ v, MCell.mem (cntAddr 0) ↦ₘ v) ∗
     childBirth ∗ stInv Nst 1)
 
 /-- The coinduction hypothesis of the parent: its entry, or the loop head of `procA` as process
@@ -232,8 +232,8 @@ and then runs `procA` as process `0` for ever. -/
 theorem parent_spec (hP : Contains P parentCode) (hA : Contains P procACode)
     (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) {h r : Nat} {Φ : Empty → KProp Nat U} :
-    iprop(Cell.pc h ↦ₘ aParent ∗ Cell.reg h .ra ↦ₘ r ∗ procRun 0 h ∗
-      (∃ v, Cell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
+    iprop(MCell.pc h ↦ₘ aParent ∗ MCell.reg h .ra ↦ₘ r ∗ procRun 0 h ∗
+      (∃ v, MCell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc, Hbirth, #Hst⟩
   iapply pwp_pcoind (parentHyp_pwp (D := D) (Nst := Nst) hP hA hB hy hSw hK)
@@ -251,7 +251,7 @@ payload, from its counter, the child's birth resources and the state invariant o
 theorem parent_resume (hP : Contains P parentCode) (hA : Contains P procACode)
     (hB : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
     (hK : KernelCtx cs Pay) :
-    iprop((∃ v, Cell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
+    iprop((∃ v, MCell.mem (cntAddr 0) ↦ₘ v) ∗ childBirth ∗ stInv Nst 1) ⊢
       resume 1 P Pay (fun a => kwp 1 D P Sw cs Pay a.1 a.2.1 a.2.2) (ctxAddr 0) aParent :=
   resume_of_kwp hK Nat.zero_lt_two fun _ => parent_spec hP hA hB hy hSw hK
 
@@ -291,7 +291,7 @@ theorem forkProg_parent : Contains forkProg parentCode := by unfold Contains; de
 `1`'s state cell at `1` (running: not runnable, and nobody runs it), process `0`'s save cell at the
 parent's prologue, every other cell `0` (both harts at the scheduler, interrupts off, process `0`
 runnable, the ghost tokens present). -/
-def forkVal : Cell → Nat
+def forkVal : MCell → Nat
   | .reg h .tp => sctxAddr h
   | .mem 21 => 1
   | .mem 30 => aParent
@@ -301,7 +301,7 @@ def forkVal : Cell → Nat
 def forkInit : MState := fun c => some (forkVal c)
 
 /-- The content of a cell of the initial state. -/
-theorem forkInit_eq {l : Cell} {v : Nat} (h : forkInit l = some v) : v = forkVal l :=
+theorem forkInit_eq {l : MCell} {v : Nat} (h : forkInit l = some v) : v = forkVal l :=
   (Option.some.inj h).symm
 
 /-- **The initialisation**, from the initial cells (those of the cooperative kernel,

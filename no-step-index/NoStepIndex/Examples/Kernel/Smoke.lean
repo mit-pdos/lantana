@@ -52,11 +52,11 @@ def trapProg : Program where
 section generic
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Cell Nat] {S : NSet Nm} {d : K → PROP}
+  [Registry PROP Nm K] [HeapG PROP MCell Nat] {S : NSet Nm} {d : K → PROP}
 
 /-- The loop head of the counter: hart `h` at `1`, interrupts off, any value in `a0`. -/
 abbrev countHyp : NSet Nm × MExpr countProg × (Empty → PROP) → PROP := fun a =>
-  iprop(∃ h, ⌜a.2.1 = .run h⌝ ∗ Cell.pc h ↦ₘ 1 ∗ Cell.ie h ↦ₘ 0 ∗ ∃ v, Cell.reg h .a0 ↦ₘ v)
+  iprop(∃ h, ⌜a.2.1 = .run h⌝ ∗ MCell.pc h ↦ₘ 1 ∗ MCell.ie h ↦ₘ 0 ∗ ∃ v, MCell.reg h .a0 ↦ₘ v)
 
 /-- One round of the counter's loop, `addi a0 a0 1` and `j 1`, back to the loop head. -/
 theorem countHyp_pwp (a : NSet Nm × MExpr countProg × (Empty → PROP)) :
@@ -93,7 +93,7 @@ theorem countHyp_pwp (a : NSet Nm × MExpr countProg × (Empty → PROP)) :
 
 /-- Hart `h` of the counter, from `pc = 0` and `ie = 0`: `li a0 5`, then the loop for ever. -/
 theorem count_run (h v : Nat) {E : NSet Nm} {Φ : Empty → PROP} :
-    iprop(Cell.pc h ↦ₘ 0 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.reg h .a0 ↦ₘ v) ⊢
+    iprop(MCell.pc h ↦ₘ 0 ∗ MCell.ie h ↦ₘ 0 ∗ MCell.reg h .a0 ↦ₘ v) ⊢
       pwp S d ∅ ⊥ E (.run h : MExpr countProg) Φ := by
   iintro ⟨Hpc, Hie, Ha0⟩
   iapply step_li pwp_bot_hstep (a := 0) (v := v) rfl
@@ -118,8 +118,8 @@ theorem count_run (h v : Nat) {E : NSet Nm} {Φ : Empty → PROP} :
 
 /-- The counter, from `boot`: both harts run it from `pc = 0`, `ie = 0`. -/
 theorem count_wp {E : NSet Nm} {Φ : Empty → PROP} :
-    iprop(Cell.pc 0 ↦ₘ 0 ∗ Cell.ie 0 ↦ₘ 0 ∗ Cell.reg 0 .a0 ↦ₘ 0 ∗
-      Cell.pc 1 ↦ₘ 0 ∗ Cell.ie 1 ↦ₘ 0 ∗ Cell.reg 1 .a0 ↦ₘ 0) ⊢
+    iprop(MCell.pc 0 ↦ₘ 0 ∗ MCell.ie 0 ↦ₘ 0 ∗ MCell.reg 0 .a0 ↦ₘ 0 ∗
+      MCell.pc 1 ↦ₘ 0 ∗ MCell.ie 1 ↦ₘ 0 ∗ MCell.reg 1 .a0 ↦ₘ 0) ⊢
         pwp S d ∅ ⊥ E (.boot : MExpr countProg) Φ := by
   iintro ⟨Hpc0, Hie0, Ha0, Hpc1, Hie1, Ha1⟩
   iapply step_boot pwp_bot_hstep
@@ -139,7 +139,7 @@ theorem count_wp {E : NSet Nm} {Φ : Empty → PROP} :
 
 /-- The loop head of the trap program: hart `h` at `1`, interrupts on, any value in `epc`. -/
 abbrev trapHyp : NSet Nm × MExpr trapProg × (Empty → PROP) → PROP := fun a =>
-  iprop(∃ h, ⌜a.2.1 = .run h⌝ ∗ Cell.pc h ↦ₘ 1 ∗ Cell.ie h ↦ₘ 1 ∗ ∃ e, Cell.epc h ↦ₘ e)
+  iprop(∃ h, ⌜a.2.1 = .run h⌝ ∗ MCell.pc h ↦ₘ 1 ∗ MCell.ie h ↦ₘ 1 ∗ ∃ e, MCell.epc h ↦ₘ e)
 
 /-- One round of the trap program's loop: `j 1` back to the loop head, or a timer trap into the
 handler, whose `iret` returns to the loop head. -/
@@ -191,7 +191,7 @@ theorem trapHyp_pwp (a : NSet Nm × MExpr trapProg × (Empty → PROP)) :
 
 /-- Hart `h` of the trap program, from `pc = 0` and `ie = 0`: `ei`, then the loop for ever. -/
 theorem trap_run (h e : Nat) {E : NSet Nm} {Φ : Empty → PROP} :
-    iprop(Cell.pc h ↦ₘ 0 ∗ Cell.ie h ↦ₘ 0 ∗ Cell.epc h ↦ₘ e) ⊢
+    iprop(MCell.pc h ↦ₘ 0 ∗ MCell.ie h ↦ₘ 0 ∗ MCell.epc h ↦ₘ e) ⊢
       pwp S d ∅ ⊥ E (.run h : MExpr trapProg) Φ := by
   iintro ⟨Hpc, Hie, Hepc⟩
   iapply step_ei pwp_bot_hstep (a := 0) rfl
@@ -214,8 +214,8 @@ theorem trap_run (h e : Nat) {E : NSet Nm} {Φ : Empty → PROP} :
 
 /-- The trap program, from `boot`: both harts run it from `pc = 0`, `ie = 0`. -/
 theorem trap_wp {E : NSet Nm} {Φ : Empty → PROP} :
-    iprop(Cell.pc 0 ↦ₘ 0 ∗ Cell.ie 0 ↦ₘ 0 ∗ Cell.epc 0 ↦ₘ 0 ∗
-      Cell.pc 1 ↦ₘ 0 ∗ Cell.ie 1 ↦ₘ 0 ∗ Cell.epc 1 ↦ₘ 0) ⊢
+    iprop(MCell.pc 0 ↦ₘ 0 ∗ MCell.ie 0 ↦ₘ 0 ∗ MCell.epc 0 ↦ₘ 0 ∗
+      MCell.pc 1 ↦ₘ 0 ∗ MCell.ie 1 ↦ₘ 0 ∗ MCell.epc 1 ↦ₘ 0) ⊢
         pwp S d ∅ ⊥ E (.boot : MExpr trapProg) Φ := by
   iintro ⟨Hpc0, Hie0, He0, Hpc1, Hie1, He1⟩
   iapply step_boot pwp_bot_hstep
@@ -241,7 +241,7 @@ end generic
 abbrev NoLabels : Type → Type := fun _ => PEmpty
 
 /-- The base of the closed instance: the heap of cells, and no further ghost state. -/
-abbrev MBase : Type := HeapCam Cell Nat × Unit
+abbrev MBase : Type := HeapCam MCell Nat × Unit
 
 /-- The propositions of the closed instance, at the ranks `Nat`. -/
 abbrev MProp : Type := IProp Nat MBase NoLabels
