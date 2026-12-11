@@ -287,8 +287,7 @@ theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [InvDomain ToyGF] [FullDomain ToyGF] [ModelGS Idx ToyGF]
-        [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
+    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
           (P.1 -∗ |={⊤}=>m wpPower 0)) :

@@ -295,7 +295,7 @@ theorem adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavi
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpKill N) gCrash finishedOrCrashed
     gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
     hpos hinit ?_
-  intro _ _ _ _
+  intro _ _
   imod ghost_var_alloc (G := CrashGF.G) (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro
@@ -316,7 +316,7 @@ theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : i
   refine lwp_adequacy_temporal (GF := CrashGF) true (tpRevive N) gCrash finishedOrCrashed
     gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
     hpos hinit ?_
-  intro _ _ _ _
+  intro _ _
   imod ghost_var_alloc (G := CrashGF.G) (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro

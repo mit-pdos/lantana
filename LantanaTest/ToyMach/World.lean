@@ -87,7 +87,7 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
         ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ |={⊤}=>m wpPower 0) :
     noStuck τ := by
   refine (toy_adequacy ⌜True⌝ₜ (fun _ => True) (fun _ _ => trivial) τ hbeh hfair hhold hpos
-    hinit fun {_ _ _ _ _} => ?_).2
+    hinit fun {_ _ _} => ?_).2
   iintro Hp He
   imod hwp $$ Hp He with Hwp
   imodintro

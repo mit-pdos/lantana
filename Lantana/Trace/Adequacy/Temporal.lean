@@ -328,7 +328,7 @@ theorem lwp_adequacy_temporal {Expr State Event Val Ectx : Type} [Language Expr 
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ))
-    (hwp : ∀ [InvDomain GF] [FullDomain GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),

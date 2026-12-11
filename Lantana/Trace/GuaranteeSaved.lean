@@ -62,7 +62,7 @@ theorem savedGuar_alloc [SavedDec (InvGS.interp (GF := GF))] (E : CoPset)
     (P ⊨ₜ G) ⊢ |={E}=> ∃ k, savedGuar k P G := by
   have h : ⊢ |={E}=> ∃ k, ⌜nspace s (fun _ => True) k⌝ ∗ savedProp k P :=
     savedProp_alloc (D := InvGS.interp (GF := GF)) exists_not_mem
-      (InvDomain.invGS.nspace_subset_dom _)
+      (InvGS.toTower.nspace_subset_dom _)
   iintro #HG
   imod h with ⟨%k, -, #Hk⟩
   imodintro

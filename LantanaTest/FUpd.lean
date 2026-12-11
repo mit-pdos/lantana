@@ -43,7 +43,7 @@ noncomputable instance testInvGS : InvGS TestGF := ⟨interp₀⟩
 /-! The fancy update of `IProp TestGF` is the tower's. -/
 
 example (P : IProp TestGF) :
-    iprop(|={⊤}=> P) = (InvDomain.invGS (GF := TestGF)).fupd ⊤ ⊤ P := rfl
+    iprop(|={⊤}=> P) = (InvGS.toTower (GF := TestGF)).fupd ⊤ ⊤ P := rfl
 
 section Invariants
 
@@ -96,7 +96,7 @@ example (P : IProp TestGF) [HasRank P r] (h : ↑N ⊆ (⊤ : CoPset)) : ⊢ P =
 
 /-- Soundness: a pure fact stored in an invariant, read under the update. -/
 example (φ : Prop) (hφ : φ) : φ := by
-  refine fupd_soundness (G := InvDomain.invGS (GF := TestGF)) UCMRA.unit_valid ?_
+  refine fupd_soundness (G := InvGS.toTower (GF := TestGF)) UCMRA.unit_valid ?_
   iintro -
   imod inv_alloc N ⊤ iprop(⌜φ⌝) $$ [] with #Hinv
   · ipureintro; exact hφ

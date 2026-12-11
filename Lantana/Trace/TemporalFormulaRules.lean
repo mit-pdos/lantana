@@ -66,11 +66,10 @@ instance intoInv_alwaysIGuar (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank 
 set_option synthInstance.checkSynthOrder false in
 instance intoAcc_alwaysIGuar (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) (E : CoPset) :
-    IntoAcc (X := Unit) (alwaysIGuar N P G) (↑N ⊆ E ∧ InDomain GF s) iprop(True)
+    IntoAcc (X := Unit) (alwaysIGuar N P G) (↑N ⊆ E) iprop(True)
       (FUpd.fupd E (E \ ↑N)) (FUpd.fupd (E \ ↑N) E) (fun _ => P) (fun _ => P)
       (fun _ => none) where
-  into_acc := fun ⟨hN, hD⟩ => by
-    haveI := hD
+  into_acc := fun hN => by
     dsimp only [accessor, Option.getD]
     iintro #H -
     imod alwaysIGuar_acc hN $$ H with ⟨HP, Hclose⟩
@@ -89,7 +88,7 @@ set_option synthInstance.checkSynthOrder false in
 instance intoAcc_alwaysIAs (N : Namespace) (P V : IProp GF) {s r : GF.I} [HasRank P s]
     [HasRank V r] (E : CoPset) :
     IntoAcc (X := Unit) (alwaysIAs (Expr := Expr) (State := State) N P V)
-      (↑N ⊆ E ∧ InDomain GF s) iprop(True) (FUpd.fupd E (E \ ↑N))
+      (↑N ⊆ E) iprop(True) (FUpd.fupd E (E \ ↑N))
       (FUpd.fupd (E \ ↑N) E) (fun _ => P) (fun _ => P) (fun _ => none) where
   into_acc := by
     rw [alwaysIAs_eq]
@@ -101,7 +100,7 @@ instance intoInv_alwaysI (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
 set_option synthInstance.checkSynthOrder false in
 instance intoAcc_alwaysI (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s] (E : CoPset) :
     IntoAcc (X := Unit) (alwaysI (Expr := Expr) (State := State) N P)
-      (↑N ⊆ E ∧ InDomain GF s) iprop(True) (FUpd.fupd E (E \ ↑N))
+      (↑N ⊆ E) iprop(True) (FUpd.fupd E (E \ ↑N))
       (FUpd.fupd (E \ ↑N) E) (fun _ => P) (fun _ => P) (fun _ => none) where
   into_acc := by
     rw [alwaysI_eq]

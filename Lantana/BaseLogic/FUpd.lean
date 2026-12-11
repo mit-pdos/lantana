@@ -11,12 +11,11 @@ public import NoStepIndex.Inv.Plain
 /-! # The fancy update
 
 The invariant state of the tower at the world signature `GF` (`NoStepIndex.InvGS`) is
-`InvDomain.invGS`: the interpretation of the application labels `InvGS GF`, which propositions
-may depend on, over every name (`NSet.univ`); its fancy update `|={E₁,E₂}=> P` has `CoPset`
-masks. The classes `InvDomain GF`, `FullDomain GF` and `InDomain GF r` say that the domain has
-every name, and hold for every `GF` (`InvDomain.inst`, `FullDomain.inst`, `InDomain.inst`). The
-laws of `NoStepIndex.Mask` under Iris-Lean's names, the pure facts under updates
-(`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing `fupd_soundness_emp`). -/
+`InvGS.toTower`: the interpretation of the application labels `InvGS GF`, which propositions
+may depend on, with world satisfaction over every name; its fancy update `|={E₁,E₂}=> P` has
+`CoPset` masks. The laws of `NoStepIndex.Mask` under Iris-Lean's names, the pure facts under
+updates (`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing
+`fupd_soundness_emp`). -/
 
 @[expose] public noncomputable section
 
@@ -40,47 +39,11 @@ class InvGS (GF : WorldSig.{u}) where
   /-- The interpretation is stratified. -/
   [stratified : Stratified interp]
 
-/-- The domain of the invariants that updates may open: every name. -/
-class InvDomain (GF : WorldSig.{u}) : Prop
-
 variable {GF : WorldSig.{u}}
 
-instance (priority := low) InvDomain.inst : InvDomain GF := ⟨⟩
-
-/-- The invariant state of the tower at the interpretation, over every name; it takes the domain,
-so that an update mentions it. -/
-@[reducible] instance InvDomain.invGS [G : InvGS GF] [InvDomain GF] :
-    NoStepIndex.InvGS GF.I (GRes GF.G) GF.U :=
-  ⟨G.interp, G.stratified, NSet.univ⟩
-
-/-- The full domain. -/
-theorem InvDomain.full : InvDomain GF := ⟨⟩
-
-/-- Every name is in the domain, as for a closed program. -/
-class FullDomain (GF : WorldSig.{u}) [InvDomain GF] : Prop
-
-/-- The names of rank `r` are in the domain. -/
-class InDomain (GF : WorldSig.{u}) [InvDomain GF] (r : GF.I) : Prop
-
-instance (priority := low) FullDomain.inst [InvDomain GF] : FullDomain GF := ⟨⟩
-
-instance (priority := low) InDomain.inst [InvDomain GF] (r : GF.I) : InDomain GF r := ⟨⟩
-
-instance FullDomain.inDomain [InvDomain GF] [FullDomain GF] (r : GF.I) : InDomain GF r := ⟨⟩
-
-instance FullDomain.full : @FullDomain GF InvDomain.full := ⟨⟩
-
-/-- The library's form of `InDomain`, at the invariant state of the tower. -/
-instance InDomain.invGS [InvGS GF] [InvDomain GF] {r : GF.I} [InDomain GF r] :
-    NoStepIndex.InDomain (InvDomain.invGS (GF := GF)) r :=
-  ⟨fun _ => trivial⟩
-
-/-- A full domain is `InvDomain.full`. -/
-theorem FullDomain.eq_full [D : InvDomain GF] [FullDomain GF] : D = InvDomain.full := rfl
-
-/-- An update at a full domain is the update at `InvDomain.full`. -/
-theorem fupd_eq_full [InvGS GF] [InvDomain GF] [FullDomain GF] {E₁ E₂ : CoPset} (P : IProp GF) :
-    iprop(|={E₁,E₂}=> P) = (letI : InvDomain GF := InvDomain.full; iprop(|={E₁,E₂}=> P)) := rfl
+/-- The invariant state of the tower at the interpretation, over every name. -/
+@[reducible] instance InvGS.toTower [G : InvGS GF] : NoStepIndex.InvGS GF.I (GRes GF.G) GF.U :=
+  haveI := G.stratified; NoStepIndex.InvGS.full G.interp
 
 end InvG
 
@@ -99,14 +62,14 @@ variable {GF : WorldSig.{u}} [G : InvGS GF] {E E₁ E₂ : CoPset} {P R : IProp 
 
 /-- Unfold the fancy update. -/
 theorem fupd_unfold :
-    (|={E₁,E₂}=> P) ⊣⊢ (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvDomain.invGS.mask E₁) -∗
-      |==> (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvDomain.invGS.mask E₂) ∗ P)) := .rfl
+    (|={E₁,E₂}=> P) ⊣⊢ (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvGS.toTower.mask E₁) -∗
+      |==> (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvGS.toTower.mask E₂) ∗ P)) := .rfl
 
 /-! ## Pure facts under fancy updates -/
 
 /-- A pure fact proved by a fancy update from world satisfaction and the tokens of `E`. -/
 theorem fupd_pure_elim {φ : Prop} :
-    (|={E}=> ⌜φ⌝) ∗ wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvDomain.invGS.mask E)
+    (|={E}=> ⌜φ⌝) ∗ wsat NSet.univ (dec G.interp) ∗ Registry.ownE (InvGS.toTower.mask E)
       ⊢@{IProp GF} ⌜φ⌝ :=
   NoStepIndex.fupd_pure_elim
 

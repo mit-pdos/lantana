@@ -225,13 +225,12 @@ instance intoInv_cinv (N : Namespace) (γ : GName) (P : IProp GF) [HasRank P r] 
 
 set_option synthInstance.checkSynthOrder false in
 /-- `iinv` on `cinv N γ P` at the mask `E`, with a fraction of the token: the side condition asks
-for the names in `E` and the rank of `P` in the domain. -/
+for the names in `E`. -/
 instance intoAcc_cinv (E : CoPset) (N : Namespace) (γ : GName) (P : IProp GF) [HasRank P r]
     (p : Qp) :
-    IntoAcc (X := Unit) (cinv N γ P) (↑N ⊆ E ∧ InDomain GF r) (own γ p) (FUpd.fupd E (E \ ↑N))
+    IntoAcc (X := Unit) (cinv N γ P) (↑N ⊆ E) (own γ p) (FUpd.fupd E (E \ ↑N))
       (FUpd.fupd (E \ ↑N) E) (fun _ => iprop(P ∗ own γ p)) (fun _ => P) (fun _ => none) where
-  into_acc := fun ⟨hsub, hD⟩ => by
-    haveI := hD
+  into_acc := fun hsub => by
     dsimp only [accessor, Option.getD]
     iintro #Hinv Hown
     imod acc hsub $$ Hinv Hown with ⟨HP, Hγ, Hcl⟩
