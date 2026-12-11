@@ -413,16 +413,11 @@ theorem vacuous_code_pair :
     cases (zombie_detects_scheduler sc).1 hz
     exact bad_process_exposed_on_dispatch (h .fault trivial).1
 
-/-- The greatest fixed point of the composed role operators selects the vacuous pair. -/
+/-- The greatest fixed point of the composed role operators selects the vacuous pair
+(`gfpPair_eq_of_eq_cross`: its first role is every process). -/
 theorem gfpPair_code :
-    gfpPair processTest schedulerTest = ((fun _ => True), (fun _ => False)) := by
-  have h := eq_cross_iff.1 vacuous_code_pair.1
-  have htop : (gfp fun x => processTest (schedulerTest x)) = fun _ => True :=
-    le_antisymm (fun _ _ => trivial)
-      (le_gfp_of_eq (show processTest (schedulerTest _) = _ by rw [← h.2, ← h.1]))
-  refine Prod.ext htop ?_
-  show schedulerTest (gfp fun x => processTest (schedulerTest x)) = _
-  rw [htop, ← h.2]
+    gfpPair processTest schedulerTest = ((fun _ => True), (fun _ => False)) :=
+  gfpPair_eq_of_eq_cross antitone_schedulerTest vacuous_code_pair.1 fun _ _ _ => trivial
 
 /-- The greatest fixed point of the composed role operators is not the intended pair. -/
 theorem gfpPair_code_ne : gfpPair processTest schedulerTest ≠ (goodProc, goodSched) := by

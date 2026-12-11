@@ -20,8 +20,9 @@ certificates, its spatial shell and its rigid-wand counterexample are in
 * *Paired roles* (§2.5). For antitone `A : M → L` and `B : L → M`, `gfpPair A B` is the exact pair
   selected by the greatest fixed point of the round trip `A ∘ B` (`gfpPair_eq_cross`); it is the
   greatest exact pair in the first role and the least in the second (`le_gfpPair_of_eq_cross`),
-  so it is extremal, not anchored. Its descent along two projections is `gfpPair_preimage`, from
-  the seed's `gfp_preimage`.
+  so it is extremal, not anchored, and may be vacuous: an exact pair whose first role is above
+  every value of `A` is `gfpPair A B` (`gfpPair_eq_of_eq_cross`). Its descent along two
+  projections is `gfpPair_preimage`, from the seed's `gfp_preimage`.
 * *Descent of an anchored pair* (§2.6 with Theorem 1 for two roles). `Anchored.of_descent`: upper
   role operators that commute with the lifts of lower ones, a lower exact pair, and two upper
   anchors in the lifted pair that are sufficient make the lifted pair anchored. With
@@ -41,7 +42,7 @@ certificates, its spatial shell and its rigid-wand counterexample are in
 | `process_unfold`, `scheduler_unfold` | `gfpPair_eq_cross` (with `eq_cross_iff`) |
 | `anti_congr` | `congrArg` (sets are compared by equality) |
 | `paired_role_transfer` | `gfpPair_preimage` |
-| — | `allTests_and_eq_passes`, `le_gfpPair_of_eq_cross` |
+| — | `allTests_and_eq_passes`, `le_gfpPair_of_eq_cross`, `gfpPair_eq_of_eq_cross` |
 | — | `eq_cross_preimage`, `Anchored.of_descent` |
 
 Naming: sets `α → Prop` and set-valued maps (`allTests`, `gfpPair`) are lowerCamelCase, as the
@@ -135,6 +136,17 @@ theorem le_gfpPair_of_eq_cross (hB : Antitone B) {p : L × M} (hp : p = cross A 
   have h1 : p.1 ≤ gfp fun x => A (B x) :=
     le_gfp_of_eq (show A (B p.1) = p.1 by rw [← h.2, ← h.1])
   ⟨h1, le_trans (hB h1) (ge_of_eq h.2)⟩
+
+/-- A vacuous exact pair is `gfpPair`: an exact pair whose first role is above every value of the
+first role operator (for instance, everything that role admits) is the pair selected by the
+greatest fixed point. -/
+theorem gfpPair_eq_of_eq_cross (hB : Antitone B) {p : L × M} (hp : p = cross A B p)
+    (h : ∀ y, A y ≤ p.1) : gfpPair A B = p := by
+  have h1 : (gfpPair A B).1 = p.1 :=
+    le_antisymm (sSup_le fun _ hx => le_trans hx (h _)) (le_gfpPair_of_eq_cross hB hp).1
+  refine Prod.ext h1 ?_
+  show B (gfpPair A B).1 = p.2
+  rw [h1, (eq_cross_iff.1 hp).2]
 
 end Pair
 

@@ -23,6 +23,8 @@ on a minimal class of complete lattices (there is no Mathlib here).
 * On sets and on families of propositions the lattice operations are pointwise
   (`set_sup_iff`, …; `pi_bot_apply`, `pi_sup_apply`, `pi_sup_eq`, `pi_inf_eq` give `False`,
   `∨` and `∧`).
+* The runs of a transition relation from a start state (`Runs`, its reflexive–transitive
+  closure; `Runs.single`, `Runs.trans`).
 
 `NoStepIndex/Fixpoint/BIFix.lean` states the fixed points of operators on families `A → PROP`
 directly in the logic, as quantifiers; they are the lattice fixed points of this file
@@ -466,6 +468,31 @@ theorem set_top_iff {a : α} : (⊤ : α → Prop) a ↔ True :=
   ⟨fun _ => trivial, fun _ => set_sInf_iff.2 fun _ h => h.elim⟩
 
 end Sets
+
+/-! ## Runs of a transition relation -/
+
+section Runs
+
+/-- The states that a transition relation reaches from `start` in finitely many steps: the
+reflexive–transitive closure of `step`, from `start`. -/
+inductive Runs {S : Type _} (step : S → S → Prop) (start : S) : S → Prop
+  | /-- The start is reached. -/
+    refl : Runs step start start
+  | /-- A step from a reached state reaches its target. -/
+    tail {a b : S} : Runs step start a → step a b → Runs step start b
+
+variable {S : Type _} {step : S → S → Prop} {a b c : S}
+
+/-- One step is a run. -/
+theorem Runs.single (h : step a b) : Runs step a b := .tail .refl h
+
+/-- Runs compose. -/
+theorem Runs.trans (h₁ : Runs step a b) (h₂ : Runs step b c) : Runs step a c := by
+  induction h₂ with
+  | refl => exact h₁
+  | tail _ h ih => exact .tail ih h
+
+end Runs
 
 /-! ## The lattice operations on families of propositions, pointwise -/
 

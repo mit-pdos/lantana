@@ -9,7 +9,8 @@ A same-mask world-relative update is `U_W(Q) = W -∗ |==> (W ∗ Q)` (`worldUpd
 positively, while the world `W` is both supplied and owed back. Take the algebra `Token` with a
 unit, an exclusive pending token `p` and a duplicable finished token `d`: the only nontrivial
 product is `d • d = d`, and `p • p`, `p • d` are invalid. Finishing `p` to `d` is frame
-preserving (`ownM_pending_finish`). With `P = own p` and `K = own d`, at the unit:
+preserving (`ownM_pending_finish`). With `P = own p` (`ownPending`) and `K = own d`
+(`ownFinished`), at the unit:
 
 | `W`     | `⊢ U_W(K)` | reason                                                          |
 |---------|------------|-----------------------------------------------------------------|
@@ -94,16 +95,6 @@ instance instUCMRA : UCMRA Token := UORA.ofUCMRAData {
 
 namespace Token
 
-theorem op_eq (x y : Token) : x • y = Token.op x y := rfl
-
-theorem valid_iff {x : Token} : ✓ x ↔ x ≠ invalid := .rfl
-
-theorem ord_iff {x y : Token} : x ≼ₒ y ↔ ∃ z, y = x • z := .rfl
-
-theorem unit_eq : (unit : Token) = empty := rfl
-
-theorem not_valid_invalid : ¬ ✓ invalid := fun h => h rfl
-
 /-- The pending and finished tokens are incompatible. -/
 theorem not_valid_pending_finished : ¬ ✓ (pending • finished) := fun h => h rfl
 
@@ -146,71 +137,74 @@ def worldUpd {PROP : Type _} [BI PROP] [BUpd PROP] (W Q : PROP) : PROP :=
   iprop(W -∗ |==> (W ∗ Q))
 
 /-- `P`: ownership of the pending token. -/
-def P : Pred Token := ownM pending
+def ownPending : Pred Token := ownM pending
 
 /-- `K`: ownership of the finished token. -/
-def K : Pred Token := ownM finished
+def ownFinished : Pred Token := ownM finished
 
-theorem P_holds_iff {x : Token} : P.holds x ↔ x = pending :=
+/-- Ownership of the pending token holds exactly at the pending token. -/
+theorem ownPending_holds_iff {x : Token} : ownPending.holds x ↔ x = pending :=
   ⟨fun h => eq_pending_of_ord h.2 h.1, fun h => h ▸ ⟨nofun, ord_refl _⟩⟩
 
-theorem K_holds_iff {x : Token} : K.holds x ↔ x = finished :=
+/-- Ownership of the finished token holds exactly at the finished token. -/
+theorem ownFinished_holds_iff {x : Token} : ownFinished.holds x ↔ x = finished :=
   ⟨fun h => eq_finished_of_ord h.2 h.1, fun h => h ▸ ⟨nofun, ord_refl _⟩⟩
 
 /-- Finishing the pending token is a frame-preserving update. -/
-theorem ownM_pending_finish : P ⊢ |==> K := by
+theorem ownM_pending_finish : ownPending ⊢ |==> ownFinished := by
   intro x hx
-  rw [P_holds_iff] at hx
+  rw [ownPending_holds_iff] at hx
   subst hx
   refine bupd_holds.2 ⟨nofun, fun f hf => ?_⟩
   rw [eq_empty_of_valid_pending_op hf]
-  exact ⟨finished, nofun, K_holds_iff.2 rfl⟩
+  exact ⟨finished, nofun, ownFinished_holds_iff.2 rfl⟩
 
 /-- The finished token is duplicable. -/
-theorem K_dup : K ⊣⊢ K ∗ K := by
+theorem ownFinished_dup : ownFinished ⊣⊢ ownFinished ∗ ownFinished := by
   have h := ownM_op (finished : Token) finished
   rwa [finished_op_finished] at h
 
 /-- The pending and finished tokens cannot be owned together. -/
-theorem P_sep_K : P ∗ K ⊢ (False : Pred Token) :=
+theorem ownPending_sep_ownFinished : ownPending ∗ ownFinished ⊢ (False : Pred Token) :=
   (ownM_op pending finished).2.trans (ownM_invalid _ not_valid_pending_finished)
 
 /-! ## The three rows of the table -/
 
 /-- First row: `U_P(K)` is not valid. Restoring `P` next to `K` is impossible. -/
-theorem not_valid_worldUpd_P : ¬ (⊢ worldUpd P K) := by
+theorem not_valid_worldUpd_ownPending : ¬ (⊢ worldUpd ownPending ownFinished) := by
   intro h
   obtain ⟨_, h⟩ := wand_holds.1 (emp_entails_iff.1 h)
-  obtain ⟨_, h⟩ := bupd_holds.1 (h pending nofun (P_holds_iff.2 rfl))
+  obtain ⟨_, h⟩ := bupd_holds.1 (h pending nofun (ownPending_holds_iff.2 rfl))
   obtain ⟨x', hx', hPK⟩ := h empty nofun
-  have hPK' : (iprop(False) : Pred Token).holds x' := P_sep_K x' hPK
+  have hPK' : (iprop(False) : Pred Token).holds x' := ownPending_sep_ownFinished x' hPK
   exact false_holds hPK'
 
 /-- Second row: `U_{P ∨ K}(K)` is valid. At `p` finish the token, at `d` keep it; in either case
 duplicate `d` to supply both conjuncts. -/
-theorem valid_worldUpd_P_or_K : ⊢ worldUpd iprop(P ∨ K) K := by
+theorem valid_worldUpd_ownPending_or_ownFinished :
+    ⊢ worldUpd iprop(ownPending ∨ ownFinished) ownFinished := by
   refine emp_entails_iff.2 (wand_holds.2 ⟨nofun, fun y hy hW => bupd_holds.2 ⟨hy, fun f hf => ?_⟩⟩)
-  have hfin : (iprop((P ∨ K) ∗ K) : Pred Token).holds finished :=
-    sep_holds.2 ⟨nofun, finished, finished, ord_refl _, or_holds.2 (.inr (K_holds_iff.2 rfl)),
-      K_holds_iff.2 rfl⟩
+  have hfin : (iprop((ownPending ∨ ownFinished) ∗ ownFinished) : Pred Token).holds finished :=
+    sep_holds.2 ⟨nofun, finished, finished, ord_refl _,
+      or_holds.2 (.inr (ownFinished_holds_iff.2 rfl)), ownFinished_holds_iff.2 rfl⟩
   refine ⟨finished, ?_, hfin⟩
   rcases or_holds.1 hW with hP | hK
-  · rw [P_holds_iff.1 hP] at hf
+  · rw [ownPending_holds_iff.1 hP] at hf
     rw [eq_empty_of_valid_pending_op hf]
     exact nofun
-  · rw [K_holds_iff.1 hK] at hf
+  · rw [ownFinished_holds_iff.1 hK] at hf
     exact hf
 
 /-- Third row: `U_True(K)` is not valid. Supply the unit as the world resource; the compatible
 frame `p` excludes every output owning `d`. -/
-theorem not_valid_worldUpd_True : ¬ (⊢ worldUpd iprop(True) K) := by
+theorem not_valid_worldUpd_True : ¬ (⊢ worldUpd iprop(True) ownFinished) := by
   intro h
   obtain ⟨_, h⟩ := wand_holds.1 (emp_entails_iff.1 h)
   obtain ⟨_, h⟩ := bupd_holds.1 (h empty nofun (true_holds.2 nofun))
   obtain ⟨x', hx', hTK⟩ := h pending nofun
   obtain ⟨_, x1, x2, hle, _, hK⟩ := sep_holds.1 hTK
   have h2 : finished ≼ₒ x' :=
-    ord_trans (K_holds_iff.1 hK ▸ ⟨x1, comm' (x := x1)⟩ : finished ≼ₒ x1 • x2) hle
+    ord_trans (ownFinished_holds_iff.1 hK ▸ ⟨x1, comm' (x := x1)⟩ : finished ≼ₒ x1 • x2) hle
   exact (show ¬ ✓ (finished • pending) from fun h => h rfl)
     (valid_of_ord (op_mono_left_ord pending h2) hx')
 
@@ -219,14 +213,16 @@ theorem not_valid_worldUpd_True : ¬ (⊢ worldUpd iprop(True) K) := by
 /-- `W ↦ U_W(K)` is not monotone for entailment: `P ∨ K ⊢ True`, but `U_{P ∨ K}(K)` is valid
 and `U_True(K)` is not. -/
 theorem not_monotone_worldUpd :
-    ¬ ∀ W W' : Pred Token, (W ⊢ W') → (worldUpd W K ⊢ worldUpd W' K) :=
-  fun h => not_valid_worldUpd_True (valid_worldUpd_P_or_K.trans (h _ _ true_intro))
+    ¬ ∀ W W' : Pred Token, (W ⊢ W') → (worldUpd W ownFinished ⊢ worldUpd W' ownFinished) :=
+  fun h => not_valid_worldUpd_True
+    (valid_worldUpd_ownPending_or_ownFinished.trans (h _ _ true_intro))
 
 /-- `W ↦ U_W(K)` is not antitone for entailment: `P ⊢ P ∨ K`, but `U_{P ∨ K}(K)` is valid and
 `U_P(K)` is not. -/
 theorem not_antitone_worldUpd :
-    ¬ ∀ W W' : Pred Token, (W ⊢ W') → (worldUpd W' K ⊢ worldUpd W K) :=
-  fun h => not_valid_worldUpd_P (valid_worldUpd_P_or_K.trans (h _ _ or_intro_l))
+    ¬ ∀ W W' : Pred Token, (W ⊢ W') → (worldUpd W' ownFinished ⊢ worldUpd W ownFinished) :=
+  fun h => not_valid_worldUpd_ownPending
+    (valid_worldUpd_ownPending_or_ownFinished.trans (h _ _ or_intro_l))
 
 end
 
