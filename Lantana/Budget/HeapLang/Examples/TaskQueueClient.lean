@@ -55,7 +55,7 @@ abbrev mainDepth : Depth :=
 /-! ## The task -/
 
 section Task
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The resource of the task at `n`: `n` paid moves of the flag's obligation `k` into the queue,
@@ -63,8 +63,6 @@ the flag's token, `k` without children, and the flag. -/
 abbrev decrRes (k : OblId) (x : Loc) (n : Int) : IProp GF :=
   iprop(Budget.paid {k} ℓq.succ.succ (.steps n.toNat) ∗ flagTk x k ∗ oblKids k ∅ ∗
     isFlag x k ℓf)
-
-variable [FullDomain GF]
 
 /-- The reentrant task as client code against the queue `ql` (`taskQ`): with `n ≤ 0` it sets the
 flag, discharging its obligation `k`; else it calls `putTask` with the task at `n - 1`, moving
@@ -187,7 +185,7 @@ end Task
 /-! ## The main thread -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
 /-- The persistent part of the task's argument: the flag and the task queue. -/
@@ -198,8 +196,6 @@ def isDecrReentrant (arg : Val) (γ : QueueName) (k : OblId) : IProp GF :=
 instance isDecrReentrant_persistent (arg : Val) (γ : QueueName) (k : OblId) :
     Persistent (isDecrReentrant (GF := GF) arg γ k) := by
   unfold isDecrReentrant; infer_instance
-
-variable [FullDomain GF]
 
 /-- The reentrant task, run directly from the handle of its queue. -/
 theorem decrReentrant_spec (i : ThreadId) (G : OblIds) (p : Parent) (k : OblId)
@@ -460,7 +456,7 @@ end Spec
 /-! ## The guarantee -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx]
 
 /-- A task queue exists: its value is trace-visible, its ghost names, layer and depth are not. -/
@@ -493,8 +489,8 @@ section Adequacy
 
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
-theorem init {Idx : Type} [InvGS ExGF] [InvDomain ExGF] [FullDomain ExGF] [ModelGS Idx ExGF]
-    [TemporalGS Exp State Empty ExGF] [FairChoices Idx] (hs : HeapStateGS ExGF)
+theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
+    [FairChoices Idx] (hs : HeapStateGS ExGF)
     (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ 0) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢

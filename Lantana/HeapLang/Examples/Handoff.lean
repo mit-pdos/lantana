@@ -13,7 +13,7 @@ public import Lantana.HeapLang.Examples.Lib
 `send b f a` puts a task `f a` into the cell `b`, and `receive b`
 waits for a task and runs it. A task comes with the obligations `K` it discharges, and its
 specification `taskAt ℓt μ f a K` is a higher-order one, the ordinary judgment `lWP` at the
-ambient domain and temporal layer with a fixed postcondition. It is stored in the invariant as its
+ambient temporal layer with a fixed postcondition. It is stored in the invariant as its
 **floor** at the task rank `rt` (`floor rt (taskAt ℓt μ f a K)`, `NoStepIndex.Tower.Floor`),
 which fits at `rt` whatever the judgment opens or registers; the task's private resources are
 inside the floor. `isTask rt ℓ f a K` hides the layer `ℓt < ℓ` of its fuel and its measure. A
@@ -119,11 +119,11 @@ end GhostVar
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- A task `f a` that discharges `K`, run with the node and bill `G` of its thread, which it gives
-back: the ordinary judgment at the ambient domain and temporal layer. It is not persistent (the
+back: the ordinary judgment at the ambient temporal layer. It is not persistent (the
 task's private resources are part of it); it is stored as its floor at the task rank `rt`
 (`isTask`). -/
 def taskAt (ℓt : Layer) (μ : Measure) (f a : Val) (K : OblIds) : IProp GF :=
@@ -222,8 +222,7 @@ theorem guar_exists_isHandoff :
 
 /-- The invariant is registered: a model update. The inbox `g` is an obligation at layer `0`
 without children. -/
-theorem isHandoff_initialize [FullDomain GF] (E : CoPset) (b : Loc) (ℓ : Layer)
-    (g : OblId) :
+theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (g : OblId) :
     b ↦{.own (1 : Qp).half} some vNone ⊢ oblKids g ∅ -∗ Wit.layer g 0 -∗
       |={E}=>m ∃ γ : HandoffName, isHandoff rt b γ ℓ ∗
         (γ.γd ↪VAR{.own (1 : Qp).half} g) := by
@@ -247,8 +246,8 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [HandoffG GF] [FairChoices Idx] [FullDomain GF] (rt : GF.I)
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a new container below
 the receiver's inbox, each paying one unit of fuel at the layer `ℓ` above the task's. -/

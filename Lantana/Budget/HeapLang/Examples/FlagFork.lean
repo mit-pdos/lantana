@@ -29,8 +29,8 @@ abbrev mainDepth : Depth :=
   Depth.above [Flag.Budgeted.initDepth, Flag.Budgeted.setDepth, Flag.Budgeted.waitDepth]
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [FairChoices Idx]
 
 /-- The main thread, with funds of the layer `L` and the flag at a lower layer `ℓ`.  Besides
 returning, it commits to creating a flag. -/

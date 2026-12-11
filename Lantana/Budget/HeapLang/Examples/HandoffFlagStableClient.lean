@@ -34,16 +34,14 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The task -/
 
 section Task
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The task `set x` at layer `0`, stored as the floor at `taskRank` of its judgment, which is
 `FlagStable.Budgeted.set_spec` (which registers the invariant of the set flag) at the ambient
-domain and temporal layer: with the flag's token, the flag and its obligation `k` without
-children, a task of the depth of `set` below any layer `ℓ > 0` that discharges `k`. -/
-theorem isTask_set [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
-    [InDomain GF (Rank.succ (Rank.succ Rank.zero))] (x : Loc) (k : OblId) (ℓf ℓ : Layer)
-    (h : 0 < ℓ) :
+temporal layer: with the flag's token, the flag and its obligation `k` without children, a task
+of the depth of `set` below any layer `ℓ > 0` that discharges `k`. -/
+theorem isTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
     ⊢@{IProp GF} flagTk x k -∗ oblKids k ∅ -∗ isFlag x k ℓf -∗
       isTask (taskRank GF) ℓ Flag.Budgeted.setDepth Flag.set hl_val(#x) {k} := by
   have hfs := FlagStable.Budgeted.set_spec (GF := GF)
@@ -75,8 +73,8 @@ end Task
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [HandoffG GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [HandoffG GF] [FairChoices Idx]
 
 /-- The main thread, with funds of the layer `L`, the handoff at a layer `ℓh` and the flag at a
 layer `ℓf` between them.  Besides returning, it commits to creating a flag and a handoff cell. -/
@@ -336,7 +334,7 @@ end Spec
 /-! ## The guarantee -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx]
 
 /-- Inferred, with the guarantees of the flag and of the handoff as instances: the flag's

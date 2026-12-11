@@ -122,8 +122,6 @@ instance isQueue_persistent (ql : Val) (γ : QueueName) (ℓ : Layer)
     Persistent (isQueue ql γ ℓ φ) := by
   unfold isQueue; infer_instance
 
-variable [InvDomain GF] [FullDomain GF]
-
 /-- Installing the invariant once the worker's inbox `g` (at layer `ℓ`, without children)
 exists. -/
 theorem isQueue_initialize (E : CoPset) (ql : Val) (γ : QueueName) (ℓ : Layer)
@@ -172,8 +170,8 @@ abbrev dequeueCost : Budget.Cost :=
   .gas (Depth.inner [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth])
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockG GF] [FairChoices Idx] [QueueG GF] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
 /-- Creating a queue whose element predicate `φ ql` may depend on the queue `ql`. -/
 theorem init_spec (L : Layer) (φ : Val → Val → OblIds → IProp GF) {s : GF.I}

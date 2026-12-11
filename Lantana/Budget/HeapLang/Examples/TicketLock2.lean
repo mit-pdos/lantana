@@ -36,8 +36,8 @@ abbrev spinDepth : Depth := Depth.above []
 abbrev acquireDepth : Depth := Depth.above [spinDepth]
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLock2G GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock2G GF] [FairChoices Idx]
 
 theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (C : List ECtxItem) :

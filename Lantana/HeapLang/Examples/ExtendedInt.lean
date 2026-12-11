@@ -100,7 +100,7 @@ def lt : Val :=
     else #false)
 
 section Proof
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- `lt` returns whether `LtRel` holds. -/

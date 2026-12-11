@@ -19,7 +19,7 @@ of `HandoffClient`.
 The main thread allocates a cell `b`, forks a receiver on it, creates a flag `x`, sends the task
 `set x` to the receiver and waits on the flag. The task registers the invariant of the set flag:
 it is stored at the rank `taskRank` of `isFlag` (`3`) as the floor of its judgment at the ambient
-domain and temporal layer, introduced (`imodintro`) from the flag's token, the obligation's node
+temporal layer, introduced (`imodintro`) from the flag's token, the obligation's node
 and the flag; the judgment is `FlagStable.set_spec`, which opens the flag's invariants of ranks
 `0`, `1` and `2` and registers (`isTask_set`). The proof of `main_spec` is `HandoffClient`'s with
 the specifications of `FlagStable` (same statements and measures): `20 + μ_init + μ_send + μ_wait`
@@ -56,16 +56,14 @@ abbrev taskRank (GF : WorldSig) : GF.I := Rank.succ (Rank.succ (Rank.succ Rank.z
 /-! ## The task -/
 
 section Task
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The task `set x` at layer `0`, stored as the floor at `taskRank` of its judgment, which is
-`FlagStable.set_spec` (which registers the invariant of the set flag) at the ambient domain and
-temporal layer: with the flag's token, the flag and its obligation `k` without children, a task
-below any layer `ℓ > 0` that discharges `k`. -/
-theorem isTask_set [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
-    [InDomain GF (Rank.succ (Rank.succ Rank.zero))] (x : Loc) (k : OblId) (ℓf ℓ : Layer)
-    (h : 0 < ℓ) :
+`FlagStable.set_spec` (which registers the invariant of the set flag) at the ambient temporal
+layer: with the flag's token, the flag and its obligation `k` without children, a task below any
+layer `ℓ > 0` that discharges `k`. -/
+theorem isTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
     ⊢@{IProp GF} flagTk x k -∗ oblKids k ∅ -∗ isFlag x k ℓf -∗
       isTask (taskRank GF) ℓ Flag.set hl_val(#x) {k} := by
   obtain ⟨μfs, hfs⟩ := FlagStable.set_spec (GF := GF)
@@ -98,8 +96,8 @@ end Task
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [HandoffG GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [HandoffG GF] [FairChoices Idx]
 
 /-- `main` returns `1` and keeps its commitment to create a flag and a handoff cell. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
@@ -406,7 +404,7 @@ theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ (rMain i ∧ₜ rHand
   exact ⟨⟨hr, m, hm, ⟨x, FlagStable.flagTrSpec_external_subset x _ hx⟩, hbef⟩,
     m, hm, ⟨b, Handoff.handoffInvTrSpec_handoffTr b _ hb⟩, hbef⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx]
 
 /-- Inferred, with the guarantees of the flag and of the handoff as instances: the flag's

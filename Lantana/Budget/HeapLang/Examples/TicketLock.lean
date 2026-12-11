@@ -149,8 +149,8 @@ abbrev deleteDepth : Depth := Depth.above []
 abbrev acquireDepth : Depth := Depth.above []
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockG GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF] [FairChoices Idx]
 
 theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (E : CoPset) (C : List ECtxItem) :
@@ -571,8 +571,8 @@ the first pass, and a wait for each holder ahead. -/
 abbrev acquireCost : Budget.Cost := .seq passCost (.seq passCost (.loop (.wait passCost)))
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockG GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF] [FairChoices Idx]
 
 /-- The end of `acquire`, once the loop has returned: the unlock obligation `κu` moves up from the
 container `gu` to the thread, `gu` is discharged, and the lock token is taken from its
@@ -1299,8 +1299,8 @@ instance intoGuar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF
 
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
 of `lockInv`: the lock invariant is registered under its alive branch. -/
-theorem isFairLock_register_alive [InvDomain GF] [FullDomain GF] (E : CoPset) (tl : Val)
-    (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
+theorem isFairLock_register_alive (E : CoPset) (tl : Val) (γ : TicketLockName) (R : IProp GF)
+    {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
     isFairLock tl γ R ⊢ (γ ↪LOCK_AL{.discard}) -∗ |={E}=>m isFairLockAlive tl γ R := by
   iintro #H #AL
   unfold isFairLock

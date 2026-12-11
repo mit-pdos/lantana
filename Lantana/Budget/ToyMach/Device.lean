@@ -24,7 +24,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open NoStepIndex (Rank)
 open scoped Lantana.Measure
 
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   {rh gh : lwp.Hyp Expr Val GF}
 
@@ -71,8 +71,6 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.arm i) = e)
   iapply HQ $$ %rh Hd
 
 end Rules
-
-variable [FullDomain GF]
 
 /-- **The device's loop** at thread `i` of era `g`, with its promise `k`, `devPops m`, in its
 bill: each round pays from the promise's unit the wait at the loop head (`dev_top_wit`) and the

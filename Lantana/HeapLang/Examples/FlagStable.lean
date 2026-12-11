@@ -118,8 +118,7 @@ theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
   (guar_isFlag l k ℓ).trans (guar_weaken (flagTrSpec_flagResponse l))
 
 /-- Initialization: a new obligation below `p` carrying the flag. -/
-theorem isFlag_init [InvDomain GF] [FullDomain GF] (E : CoPset) (l : Loc) (p : Parent)
-    (K B : OblIds) (ℓ : Layer) (μ : Measure) :
+theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ l ↦ some v0 -∗ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ := by
@@ -149,14 +148,11 @@ end Invariant
 /-! ## Specifications
 
 The statements of `Flag`'s, for the stable flag. Initialization allocates the invariant of the
-flag and is stated over the full domain; setting allocates the invariant of the set flag. -/
+flag; setting allocates the invariant of the set flag. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
-
-section Register
-variable [FullDomain GF]
 
 theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (m : Measure) (C : List ECtxItem),
@@ -272,14 +268,8 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : Ob
   iframe
   iexact Hd
 
-end Register
-
 /-! Setting registers the invariant of the set flag, of rank zero; setting and waiting open the
-invariants of ranks zero, one and two: they hold over every domain with these three ranks. -/
-
-section Use
-variable [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
-  [InDomain GF (Rank.succ (Rank.succ Rank.zero))]
+invariants of ranks zero, one and two. -/
 
 /-- `set` allocates the invariant of the set flag after its store. -/
 theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
@@ -427,8 +417,6 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
     · iexact Wk
     · iexact HFw
   iapply HP $$ HT HG HΦ HF
-
-end Use
 
 end Specs
 

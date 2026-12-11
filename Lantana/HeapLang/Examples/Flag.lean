@@ -168,8 +168,7 @@ theorem guar_exists_isFlag :
   iapply guar_isFlag
 
 /-- Initialization: a new obligation below `p` carrying the flag. -/
-theorem isFlag_init [InvDomain GF] [FullDomain GF] (E : CoPset) (l : Loc) (p : Parent)
-    (K B : OblIds) (ℓ : Layer) (μ : Measure) :
+theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
     Par.le (GF := GF) p ℓ ⊢ l ↦ some v0 -∗ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ := by
@@ -199,11 +198,8 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
-
-section Init
-variable [FullDomain GF]
 
 theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (m : Measure) (C : List ECtxItem),
@@ -269,13 +265,7 @@ theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (�
     exact hk
   · iexact Hflag
 
-end Init
-
-/-! Setting and waiting register nothing and open the invariants of ranks zero and one: they hold
-over any domain with these two ranks. -/
-
-section Use
-variable [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
+/-! Setting and waiting register nothing and open the invariants of ranks zero and one. -/
 
 theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),
@@ -455,8 +445,6 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
     · iexact Wk
     · iexact HFw
   iapply HP $$ HT HG HΦ HF
-
-end Use
 
 end Specs
 

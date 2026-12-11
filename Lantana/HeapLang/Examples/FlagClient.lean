@@ -60,9 +60,8 @@ def returnN : Namespace := nroot.@"return"
 /-! ## The specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
-  [FullDomain GF]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
 theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
@@ -315,8 +314,8 @@ abbrev σ0 : State := ⟨Iris.Std.insert (M := HeapF) ∅ xLoc (some v0)⟩
 
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
-theorem init {Idx : Type} [InvGS ExGF] [InvDomain ExGF] [FullDomain ExGF] [ModelGS Idx ExGF]
-    [TemporalGS Exp State Empty ExGF] [FairChoices Idx] (hs : HeapStateGS ExGF) :
+theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
+    [FairChoices Idx] (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗
       ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢

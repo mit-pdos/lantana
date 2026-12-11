@@ -32,7 +32,7 @@ open Lantana.HeapLang.Examples.TicketLock2 (init acquire release TicketLock2G Ti
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Iface
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
 /-! ## The operations -/
@@ -145,7 +145,7 @@ def LockSpec (μi μa μr : Measure) : Prop :=
     (releaseSpec μr).Implements .NotStuck iprop(emp) X
 
 /-- The lock's specifications implement its operations, at their measures. -/
-theorem lockSpec_exists [FullDomain GF] :
+theorem lockSpec_exists :
     ∃ μi μa μr : Measure, LockSpec (GF := GF) μi μa μr := by
   obtain ⟨μi, hi⟩ := TicketLock2.init_spec (GF := GF)
   obtain ⟨μa, ha⟩ := TicketLock2.acquire_spec (GF := GF)

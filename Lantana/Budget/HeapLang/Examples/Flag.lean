@@ -31,11 +31,8 @@ abbrev setDepth : Depth := Depth.above []
 abbrev waitDepth : Depth := Depth.above []
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
-
-section Init
-variable [FullDomain GF]
 
 theorem init_spec (L : Layer) (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (C : List ECtxItem) :
@@ -99,13 +96,7 @@ theorem init_thread_spec (L : Layer) (i : ThreadId) (G : OblIds) (ℓ : Layer)
     exact hk
   · iexact Hflag
 
-end Init
-
-/-! Setting and waiting register nothing and open the invariants of ranks zero and one: they hold
-over any domain with these two ranks. -/
-
-section Use
-variable [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
+/-! Setting and waiting register nothing and open the invariants of ranks zero and one. -/
 
 theorem set_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds)
     (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem) :
@@ -273,8 +264,6 @@ theorem wait_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
       iframe
       iexact Hd
   iapply HP $$ HT HG HΦ
-
-end Use
 
 end Specs
 

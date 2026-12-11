@@ -33,7 +33,7 @@ open Lantana.HeapLang.Examples.TicketLock2.Budgeted (initDepth acquireDepth rele
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Iface
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
 /-! ## The operations -/
@@ -150,7 +150,7 @@ def LockSpec : Prop :=
     acquireSpec.Implements .NotStuck iprop(emp) X ∧ releaseSpec.Implements .NotStuck iprop(emp) X
 
 /-- The lock's budgeted specifications implement its operations. -/
-theorem lockSpec [FullDomain GF] : LockSpec (GF := GF) := by
+theorem lockSpec : LockSpec (GF := GF) := by
   refine fun X => ⟨?_, ?_, ?_⟩
   · rintro ⟨L, ℓ, G, C⟩ i _ rfl
     iintro ⟨-, Hpre⟩
@@ -176,9 +176,6 @@ theorem lockSpec [FullDomain GF] : LockSpec (GF := GF) := by
       rfl
     iexact H
 
-section Link
-variable [FullDomain GF]
-
 /-- **Linking**: client code against the lock is a plain `lWP`. -/
 theorem lockX_link {i : ThreadId} {E : CoPset} {e : Exp} {Φ : Val → IProp GF} :
     lockX (i, E, e, Φ) ⊢ lWP e @ Stuckness.NotStuck; i; E {{ Φ }} :=
@@ -191,8 +188,6 @@ theorem lwp_lockX_link {i : ThreadId} {E : CoPset} {e : Exp} {Φ : Val → IProp
     lWP⟨lockX, lockX⟩ e @ Stuckness.NotStuck; i; E {{ Φ }} ⊢
       lWP e @ Stuckness.NotStuck; i; E {{ Φ }} :=
   lwp_lwpI_self_apply.trans lockX_link
-
-end Link
 
 end Iface
 

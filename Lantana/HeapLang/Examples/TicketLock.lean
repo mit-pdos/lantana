@@ -600,11 +600,11 @@ the fuel: a function that terminates without witness induction has layer `0` and
 `∃ μ` in front of its spec. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF]
   [FairChoices Idx]
 
-omit [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [TicketLockG GF] in
+omit [InvGS GF] [ModelGS Idx GF] [TicketLockG GF] in
 /-- A points-to is a quarter and three quarters. -/
 theorem pointsTo_quarters (l : Loc) (v : Option Val) :
     l ↦ v ⊣⊢@{IProp GF} l ↦{.own q14} v ∗ l ↦{.own q34} v := by
@@ -612,8 +612,6 @@ theorem pointsTo_quarters (l : Loc) (v : Option Val) :
     q14 q34
   rw [Qp.quarter_add_threeQuarters] at h
   exact h
-
-variable [FullDomain GF]
 
 theorem init_spec : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblIds)
     (E : CoPset) (C : List ECtxItem),
@@ -1064,7 +1062,7 @@ end Specs
 /-! ## Acquire -/
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF]
   [FairChoices Idx]
 
@@ -1079,8 +1077,6 @@ abbrev acqPost (Φ : Val → IProp GF) (i : ThreadId) (C : List ECtxItem) (G : O
   iprop(∀ κu : OblId, threadExpr i C hl(#()) ∗ ⌜κu ∉ G⌝ ∗ thKids i (G.insert κu) ∗
     thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗ Obl.fuel κu ℓ m ∗ (γ ↪LOCK_AL{dq₁}) ∗
     (γ ↪LOCK_CF{dq₂} ℓ) ∗ lockToken γ κu ∗ R -∗ Φ hl_val(#()))
-
-variable [FullDomain GF]
 
 /-- The end of `acquire`, once `curr` holds `my`: the unlock obligation `κu` moves up from the
 container `gu` to the thread, `gu` is discharged, and the lock token is taken from its
@@ -1192,14 +1188,14 @@ obligation): `50` per credit of the holder's unlock obligation. -/
 abbrev witMap (G : OblIds) (ℓ : Layer) : OblMap (Layer × Measure) :=
   ∅ ∪ (FiniteMap.ofSet (ℓ.succ, (50 : Measure)) G : OblMap (Layer × Measure))
 
-omit [InvGS GF] [InvDomain GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] [FullDomain GF] in
+omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
 theorem bigSepM_embedMap (G : OblIds) (ℓ : Layer) :
     ([∗map] f ↦ lm ∈ embedMap G ℓ, Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ (50 + 50 * ▽) := by
   rw [embedMap, OblMap.empty_union]
   exact BigSepM.bigSepM_ofSet _ G _
 
-omit [InvGS GF] [InvDomain GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] [FullDomain GF] in
+omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
 theorem bigSepM_witMap (G : OblIds) (ℓ : Layer) :
     ([∗map] f ↦ lm ∈ witMap G ℓ, Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ 50 := by
@@ -1942,8 +1938,8 @@ instance intoGuarAt_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp 
 
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
 of `lockInv`: the lock invariant is registered under its alive branch. -/
-theorem isFairLock_register_alive [InvDomain GF] [FullDomain GF] (E : CoPset) (tl : Val)
-    (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
+theorem isFairLock_register_alive (E : CoPset) (tl : Val) (γ : TicketLockName) (R : IProp GF)
+    {r : GF.I} [HasRank R r] (hE : ↑invN ⊆ E) :
     isFairLock tl γ R ⊢ (γ ↪LOCK_AL{.discard}) -∗ |={E}=>m isFairLockAlive tl γ R := by
   iintro #H #AL
   unfold isFairLock

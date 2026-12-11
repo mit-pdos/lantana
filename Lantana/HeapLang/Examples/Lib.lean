@@ -81,9 +81,8 @@ end GhostMap
 /-! ## Terminating on a `finallyI` -/
 
 section Terminate
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
-  [FullDomain GF]
 
 /-- Discharging a `finallyI` on the thread's final value: the thread then has no children and
 terminates with its running handle. -/

@@ -55,10 +55,9 @@ def main : Val :=
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLock2G GF] [FairChoices Idx] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock2G GF] [FairChoices Idx]
 
-omit [FullDomain GF] in
 /-- **The worker against the lock's interface**: no obligation before `acquire`; the unlock
 obligation pays the rest. -/
 theorem worker_specX (μi μa μr : Measure) (j : ThreadId) (tl : Val) (γ : TicketLockName)

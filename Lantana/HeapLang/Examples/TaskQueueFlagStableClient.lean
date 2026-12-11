@@ -37,7 +37,7 @@ abbrev taskRank (GF : WorldSig) : GF.I := Rank.succ (Rank.succ (Rank.succ Rank.z
 /-! ## The specifications -/
 
 section Task
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The resource of the task at `n`: `n` units of fuel of the flag's obligation `k`, the flag's
@@ -45,7 +45,7 @@ token, `k` without children, and the flag. -/
 abbrev decrRes (k : OblId) (x : Loc) (n : Int) : IProp GF :=
   iprop(Obl.fuel k ℓf (n.toNat : Measure) ∗ flagTk x k ∗ oblKids k ∅ ∗ isFlag x k ℓf)
 
-variable [TicketLockG GF] [QueueG GF] [FullDomain GF]
+variable [TicketLockG GF] [QueueG GF]
 
 /-- The reentrant task as client code against the queue `ql` (`taskQ`): with `n ≤ 0` it sets the
 flag, discharging its obligation `k`; else it calls `putTask` with the task at `n - 1`, moving
@@ -167,8 +167,8 @@ theorem decrReentrant_taskQ : ∃ μ : Measure, ∀ (ql : Val) (i : ThreadId) (G
 end Task
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
-  [TicketLockG GF] [FairChoices Idx] [QueueG GF] [FullDomain GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
 /-- The persistent part of the task's argument: the flag and the task queue. -/
 def isDecrReentrant (arg : Val) (γ : QueueName) (k : OblId) : IProp GF :=
@@ -477,18 +477,16 @@ theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ (rMain i ∧ₜ rQueu
   exact ⟨⟨hr, m, hm, ⟨x, FlagStable.flagTrSpec_external_subset x _ hx⟩, hbef⟩, m, hm,
     ⟨next, curr, hrp⟩, hbef⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx]
 
-omit [InvDomain GF] [TicketLockG GF] [QueueG GF] in
+omit [TicketLockG GF] [QueueG GF] in
 /-- A stable flag exists: its location is trace-visible, its obligation and layer are not
 (inferred). -/
 theorem guar_exists_isFlag :
     ⊢@{IProp GF} iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ⊨ₜ
       (∃ₜ x : Loc, flagTrSpec x) :=
   IntoGuarAt.into_guar
-
-variable [FullDomain GF]
 
 /-- Inferred (`IntoGuarAt`), with the guarantees of the flag and of the task queue as instances:
 the flag's location and the queue are trace-visible, the names and layers ghost. -/
@@ -508,8 +506,8 @@ section Adequacy
 
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
-theorem taskQueueClient_init {Idx : Type} [InvGS ExGF] [InvDomain ExGF] [FullDomain ExGF]
-    [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF] [FairChoices Idx] (hs : HeapStateGS ExGF)
+theorem taskQueueClient_init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF]
+    [TemporalGS Exp State Empty ExGF] [FairChoices Idx] (hs : HeapStateGS ExGF)
     (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ 0) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢

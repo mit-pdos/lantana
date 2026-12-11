@@ -24,11 +24,8 @@ open Lantana.HeapLang.Examples.Flag.Budgeted (initDepth setDepth waitDepth)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
-
-section Register
-variable [FullDomain GF]
 
 theorem init_spec (L : Layer) (i : ThreadId) (G : OblIds) (p : Parent)
     (K B : OblIds) (ℓ : Layer) (C : List ECtxItem) :
@@ -140,15 +137,8 @@ theorem set_thread_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds)
   iframe
   iexact Hd
 
-end Register
-
 /-! Setting registers the invariant of the set flag, of rank zero; setting and waiting open the
-invariants of ranks zero, one and two: they hold over every domain with these three ranks, as
-`FlagStable.set_spec` and `FlagStable.wait_spec`. -/
-
-section Use
-variable [InDomain GF Rank.zero] [InDomain GF (Rank.succ Rank.zero)]
-  [InDomain GF (Rank.succ (Rank.succ Rank.zero))]
+invariants of ranks zero, one and two, as `FlagStable.set_spec` and `FlagStable.wait_spec`. -/
 
 /-- `set` allocates the invariant of the set flag after its store. -/
 theorem set_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds)
@@ -279,8 +269,6 @@ theorem wait_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
       iframe
       iexact Hd
   iapply HP $$ HT HG HΦ
-
-end Use
 
 end Specs
 

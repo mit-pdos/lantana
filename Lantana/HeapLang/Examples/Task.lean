@@ -24,7 +24,7 @@ open scoped Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 /-! ## Stored tasks -/
 
 section Stored
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [InvDomain GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The family of the plain judgment. -/
@@ -41,7 +41,7 @@ def taskAt (X : lwp.Hyp Exp Val GF) (ℓt : Layer) (μ : Measure) (f a : Val) (K
       X (i, ⊤, hl(v(&f) v(&a)), fun rv => iprop(threadExpr i C hl(v(&rv)) ∗ thKids i G ∗
         thCarriers i G ∗ Par.kids p (K' \ K))))
 
-omit [InvGS GF] [InvDomain GF] [FairChoices Idx] in
+omit [InvGS GF] [FairChoices Idx] in
 theorem taskAt_mono {X Y : lwp.Hyp Exp Val GF} (h : X ≤ Y) (ℓt : Layer) (μ : Measure)
     (f a : Val) (K : OblIds) : taskAt X ℓt μ f a K ⊢ taskAt Y ℓt μ f a K :=
   forall_mono fun _ => forall_mono fun _ => forall_mono fun _ => forall_mono fun _ =>
@@ -57,7 +57,7 @@ instance isTask_hasRank (r : GF.I) (X : lwp.Hyp Exp Val GF) (ℓ : Layer) (f a :
     (K : OblIds) : HasRank (isTask r X ℓ f a K) r := by
   unfold isTask; infer_instance
 
-omit [InvGS GF] [InvDomain GF] [FairChoices Idx] in
+omit [InvGS GF] [FairChoices Idx] in
 theorem isTask_mono (r : GF.I) {X Y : lwp.Hyp Exp Val GF} (h : X ≤ Y) (ℓ : Layer) (f a : Val)
     (K : OblIds) : isTask r X ℓ f a K ⊢ isTask r Y ℓ f a K :=
   exists_mono fun _ => sep_mono_right <| exists_mono fun _ =>

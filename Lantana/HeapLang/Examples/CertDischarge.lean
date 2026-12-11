@@ -75,8 +75,6 @@ instance guarOfAt_cdQ (x y : Loc) (kf : OblId) {s : GF.I} [RankLe (Rank.succ Ran
 theorem guar_cdQ (x y : Loc) (kf : OblId) : ⊢@{IProp GF} cdQ x y kf ⊨ₜ cdQSpec x y :=
   GuarOfAt.guar_of
 
-variable [InvDomain GF] [FullDomain GF]
-
 /-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
 it. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : Loc),

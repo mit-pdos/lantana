@@ -34,7 +34,7 @@ abbrev waitZeroDepth : Depth := Depth.above []
 abbrev writerDepth : Depth := Depth.above [waitZeroDepth, Flag.Budgeted.setDepth]
 
 section Specs
-variable {GF : WorldSig} [InvGS GF] [InvDomain GF] [ModelGS Unit GF] [HeapGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Unit GF] [HeapGS GF]
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin: it returns with the count
 `e + 1`, with funds of every layer. -/
@@ -83,8 +83,6 @@ theorem waitZero_spec (L : Layer) (G : OblIds) (C : List ECtxItem) (e : Nat) :
       imod IH $$ Hcr with HP
       iapply HP $$ Hc HT HG HΦ
   iapply HP $$ Hc HT HG HΦ
-
-variable [FullDomain GF]
 
 /-- The writer waits for `0` twice, then sets the flag, discharging its obligation `k`, and
 returns. -/

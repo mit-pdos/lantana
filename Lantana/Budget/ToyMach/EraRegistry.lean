@@ -45,8 +45,6 @@ theorem eraPromise_iff (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k :
   exact sep_congr_right (sep_congr_right (sep_congr_right (sep_congr_right
     (sep_congr_right (Budget.unit_singleton k d)))))
 
-variable [InvDomain GF] [FullDomain GF]
-
 /-- A promise with tag `t` made under thread `j`, a member of the live registry with no
 children: the obligation, not registered before, joins the thread's bill, with a unit of the
 depth `d`. -/
