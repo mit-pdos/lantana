@@ -92,7 +92,6 @@ import NoStepIndex.Lib.Stored.Judgment
 import NoStepIndex.Lib.Labels.Block
 import NoStepIndex.Lib.Labels.Signature
 import NoStepIndex.Lib.Labels.Saved
-import NoStepIndex.Lib.Labels.Knowledge
 -- Contracts: anchored fixed points of relational tests, descent
 import NoStepIndex.Lib.Contracts.Antitone
 import NoStepIndex.Lib.Contracts.Reflection
