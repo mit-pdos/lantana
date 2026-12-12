@@ -1,0 +1,170 @@
+Examples/Model/Basics/NegativeFixpoint               package  compiled
+Examples/Model/Basics/ProofMode                      package  compiled
+Examples/Model/Contracts/Continuation                package  compiled
+Examples/Model/Contracts/PositiveCone                package  compiled
+Examples/Model/Contracts/RelationalTests             package  compiled
+Examples/Model/Contracts/Switch/FixedHandler         package  compiled
+Examples/Model/Contracts/Switch/Hart                 package  compiled
+Examples/Model/Contracts/Switch/Instance             package  compiled
+Examples/Model/Contracts/Switch/ReflectionRegistry   package  compiled
+Examples/Model/Knowledge/MeasuredUpdate              script   failed: 375:37: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+Examples/Model/Knowledge/StoredUpdate                script   compiled
+Examples/Model/Labels/Calculations                   package  compiled
+Examples/Model/Labels/LabelSum                       script   blocked behind Examples/Model/Labels/Lookup
+Examples/Model/Labels/Lookup                         script   failed: 589:4: error(lean.unknownIdentifier): Unknown constant `NoStepIndex.World.cell_valid_iff.mpr`
+Examples/Model/Labels/Saved                          script   failed: 53:32: error(lean.unknownIdentifier): Unknown identifier `NSet.Infinite`
+Examples/Model/Labels/WorldUpdate                    package  compiled
+Examples/Model/Order/MixedFixpoint                   script   compiled
+Examples/Model/Tokens/NoUniversalTable               script   compiled
+Examples/ProgramLogic/Basics/HeapLangBasic           package  compiled
+Examples/ProgramLogic/Basics/InvNotCovariant         script   compiled
+Examples/ProgramLogic/Basics/Nested                  script   failed: 145:61: error(lean.unknownIdentifier): Unknown constant `NoStepIndex.World.cell`
+Examples/ProgramLogic/Basics/OrdinalHeap             script   compiled
+Examples/ProgramLogic/Compose/MixedFixpoint          script   compiled
+Examples/ProgramLogic/Compose/TaskQueueLock          script   blocked behind Examples/Model/Labels/Lookup
+Examples/ProgramLogic/Compose/TaskQueueWithLock      script   blocked behind Examples/Model/Labels/Lookup
+Examples/ProgramLogic/Compose/TaskQueueWorlds        script   blocked behind Examples/Model/Labels/Lookup
+Examples/ProgramLogic/Contracts/ContinuationInvariant script   failed: 493:10: error(lean.synthInstanceFailed): failed to synthesize instance of type class
+Examples/ProgramLogic/Contracts/SlotContract         script   compiled
+Examples/ProgramLogic/Kernel/Boot                    script   compiled
+Examples/ProgramLogic/Kernel/Coop                    script   compiled
+Examples/ProgramLogic/Kernel/CoopRoutine             package  compiled
+Examples/ProgramLogic/Kernel/Fork                    script   compiled
+Examples/ProgramLogic/Kernel/LockKernel              script   compiled
+Examples/ProgramLogic/Kernel/LockSched               script   compiled
+Examples/ProgramLogic/Kernel/Machine                 package  compiled
+Examples/ProgramLogic/Kernel/Preempt                 script   compiled
+Examples/ProgramLogic/Kernel/Rules                   package  compiled
+Examples/ProgramLogic/Kernel/Sched                   script   compiled
+Examples/ProgramLogic/Kernel/Smoke                   script   compiled
+Examples/ProgramLogic/Kernel/Store                   script   compiled
+Examples/ProgramLogic/Kernel/SwtchRoutine            script   compiled
+Examples/ProgramLogic/Knowledge/KnotFactorial        script   compiled
+Examples/ProgramLogic/Knowledge/StoredTask           script   compiled
+Examples/ProgramLogic/Knowledge/StoredTaskFlat       script   compiled
+Examples/ProgramLogic/Knowledge/StoredTaskTotal      script   compiled
+Examples/ProgramLogic/Knowledge/TwoLevels            script   compiled
+Examples/ProgramLogic/Labels/NodeInvariants          script   compiled
+Examples/ProgramLogic/Labels/SameInvariantWP         script   compiled
+Examples/ProgramLogic/Library/Lock                   script   compiled
+Examples/ProgramLogic/Library/LockedQueue            script   compiled
+Examples/ProgramLogic/Library/ModifyOnWithLock       script   compiled
+Examples/ProgramLogic/Library/TaskQueue              script   compiled
+Examples/ProgramLogic/Library/TaskQueueClient        script   compiled
+Examples/ProgramLogic/Library/TaskQueueCode          script   compiled
+Examples/ProgramLogic/Library/WithLock               script   compiled
+Examples/ProgramLogic/Scoped/LockScoped              script   compiled
+Examples/ProgramLogic/Static/LockHandle              script   blocked behind Examples/Model/Labels/Lookup
+Examples/ProgramLogic/Static/LockStatic              script   compiled
+Examples/ProgramLogic/Static/TaskQueueCompose        script   compiled
+Examples/ProgramLogic/Static/TaskQueueLockStatic     script   blocked behind Examples/Model/Labels/Lookup
+Examples/ProgramLogic/Static/TaskQueueStatic         script   compiled
+Examples/ProgramLogic/Static/TaskQueueStaticClient   script   compiled
+Examples/ProgramLogic/Stored/StoredCodeFloor         script   compiled
+Examples/ProgramLogic/Stored/TaskQueueFloor          script   compiled
+Examples/ProgramLogic/Tokens/Closures                script   blocked behind Examples/ProgramLogic/Tokens/ClosuresSpec
+Examples/ProgramLogic/Tokens/ClosuresClient          script   blocked behind Examples/ProgramLogic/Tokens/ClosuresSpec
+Examples/ProgramLogic/Tokens/ClosuresSpec            script   failed: 612:54: error: invalid binder annotation, type is not a class instance
+Examples/ProgramLogic/Tokens/OneShot                 script   blocked behind Examples/ProgramLogic/Tokens/ClosuresSpec
+Examples/ProgramLogic/Tokens/SavedFn                 script   blocked behind Examples/ProgramLogic/Tokens/ClosuresSpec
+Examples/ProgramLogic/Tokens/Submit                  script   blocked behind Examples/ProgramLogic/Tokens/ClosuresSpec
+Examples/ProgramLogic/Tokens/TokenQueue              script   blocked behind Examples/ProgramLogic/Tokens/ClosuresSpec
+Examples/ProgramLogic/Tokens/TokenQueueClient        script   blocked behind Examples/ProgramLogic/Tokens/ClosuresSpec
+Examples/ProgramLogic/Tokens/TokenQueueSaved         script   blocked behind Examples/ProgramLogic/Tokens/ClosuresSpec
+Examples/ProgramLogic/Tokens/TokenQueueTwo           script   blocked behind Examples/ProgramLogic/Tokens/ClosuresSpec
+HeapLang/Adequacy                                    overlay  compiled
+HeapLang/Basic                                       package  compiled
+HeapLang/Exec                                        package  compiled
+HeapLang/HeapLang                                    package  compiled
+HeapLang/Laws                                        package  compiled
+HeapLang/Reshape                                     package  compiled
+HeapLang/Scoped                                      package  compiled
+HeapLang/Tactics                                     package  compiled
+HeapLang/TokensAdequacy                              overlay  compiled
+HeapLang/Total                                       package  compiled
+Model/Algebra/Cell                                   package  compiled
+Model/Contracts/Antitone                             package  compiled
+Model/Contracts/Descent                              package  compiled
+Model/Contracts/DescentTower                         script   compiled
+Model/Contracts/Reflection                           package  compiled
+Model/Ghost/Base                                     overlay  compiled
+Model/Ghost/In                                       overlay  compiled
+Model/Ghost/Labels                                   overlay  compiled
+Model/Ghost/Named                                    overlay  compiled
+Model/Ghost/Names                                    overlay  compiled
+Model/Ghost/Own                                      overlay  compiled
+Model/Heap/Heap                                      package  compiled
+Model/Heap/HeapCam                                   package  compiled
+Model/Heap/HeapTower                                 overlay  compiled
+Model/Inv/FUpd                                       package  compiled
+Model/Inv/Invariants                                 package  compiled
+Model/Inv/NSet                                       package  compiled
+Model/Inv/Plain                                      package  compiled
+Model/Inv/Registry                                   package  compiled
+Model/Inv/WSat                                       package  compiled
+Model/Inv/WorldOrder                                 package  compiled
+Model/InvTower/Cut                                   overlay  compiled
+Model/InvTower/Invariants                            overlay  compiled
+Model/InvTower/Registry                              overlay  compiled
+Model/InvTower/Test                                  overlay  compiled
+Model/InvTower/WorldOrder                            overlay  compiled
+Model/Knowledge/BIKnowledge                          package  compiled
+Model/Knowledge/Cut                                  package  compiled
+Model/Knowledge/Knowledge                            package  compiled
+Model/Knowledge/Tower                                overlay  compiled
+Model/Labels/Block                                   overlay  compiled
+Model/Labels/Signature                               overlay  compiled
+Model/Logic/Instance                                 package  compiled
+Model/Logic/Own                                      package  compiled
+Model/Logic/Pred                                     package  compiled
+Model/Order/BIFix                                    package  compiled
+Model/Order/Lattice                                  package  compiled
+Model/Regimes/Antitone                               package  compiled
+Model/Regimes/BIMeasure                              script   compiled
+Model/Regimes/BIMonotone                             package  compiled
+Model/Regimes/Measure                                package  compiled
+Model/Regimes/Monotone                               package  compiled
+Model/Regimes/Strata                                 package  compiled
+Model/Saved/Saved                                    overlay  compiled
+Model/Scoped/Instance                                package  compiled
+Model/Tokens/InvFam                                  script   compiled
+Model/Tokens/RegCam                                  package  compiled
+Model/Tokens/Tokens                                  package  compiled
+Model/Tokens/TokensTower                             overlay  compiled
+Model/Tower/Fits                                     overlay  compiled
+Model/Tower/FitsFix                                  overlay  compiled
+Model/Tower/Floor                                    overlay  compiled
+Model/Tower/HasRank                                  overlay  compiled
+Model/Tower/IProp                                    overlay  compiled
+Model/Tower/Rank                                     package  compiled
+Model/Tower/RankLe                                   overlay  compiled
+Model/Tower/World                                    overlay  compiled
+ProgramLogic/Coinduction/Closing                     package  compiled
+ProgramLogic/Coinduction/GPaco                       package  compiled
+ProgramLogic/Coinduction/Simulation                  package  compiled
+ProgramLogic/Judgment/Adequacy                       package  compiled
+ProgramLogic/Judgment/Call                           package  compiled
+ProgramLogic/Judgment/CallSpec                       package  compiled
+ProgramLogic/Judgment/Closure                        package  compiled
+ProgramLogic/Judgment/Compose                        package  compiled
+ProgramLogic/Judgment/Core                           package  compiled
+ProgramLogic/Judgment/Iface                          package  compiled
+ProgramLogic/Judgment/Implements                     package  compiled
+ProgramLogic/Judgment/Judgment                       package  compiled
+ProgramLogic/Judgment/Link                           package  compiled
+ProgramLogic/Judgment/Total/Adequacy                 package  compiled
+ProgramLogic/Judgment/Total/Judgment                 package  compiled
+ProgramLogic/Judgment/WeakestPre                     package  compiled
+ProgramLogic/Judgment/World                          package  compiled
+ProgramLogic/Knowledge/Claims                        package  compiled
+ProgramLogic/Knowledge/ClaimsTotal                   package  compiled
+ProgramLogic/Knowledge/ClaimsTower                   script   compiled
+ProgramLogic/Knowledge/Licence                       package  compiled
+ProgramLogic/Knowledge/LicenceTower                  script   compiled
+ProgramLogic/Level/Adequacy                          script   compiled
+ProgramLogic/Level/Compose                           script   compiled
+ProgramLogic/Level/Level                             script   compiled
+ProgramLogic/Level/WeakestPre                        script   compiled
+ProgramLogic/Scoped/Instance                         package  compiled
+ProgramLogic/Stored/Judgment                         script   compiled
+ProgramLogic/Tokens/Table                            script   compiled
