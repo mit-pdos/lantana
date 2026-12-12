@@ -518,7 +518,8 @@ stored update `n` (`slotDec_stored`), at any mask. -/
 theorem alloc_slot (r : I) (n : Nat) {E : NSet (IName I)} :
     stored r n ⊢ fupd (cut (Rank.succ r)) (dec (slotDec (stored r))) E E (slotInv r n) := by
   refine Entails.trans ?_ (invU_alloc (GF := Over SlotU RegF) (U := SlotU)
-    (D := slotDec (stored r)) (E := E) (⟨n⟩ : SlotLabel) (slotNames_infinite n) (nspace_subset_cut (Rank.lt_succ r)))
+    (D := slotDec (stored r)) (E := E) (⟨n⟩ : SlotLabel) (slotNames_infinite n)
+    (nspace_subset_cut (Rank.lt_succ r)))
   rw [slotDec_stored]
   exact or_intro_l
 

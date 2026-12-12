@@ -136,6 +136,8 @@ import NoStepIndex.Examples.Model.Order.MixedFixpoint
 import NoStepIndex.Examples.Model.Knowledge.StoredUpdate
 import NoStepIndex.Examples.Model.Knowledge.MeasuredUpdate
 -- Examples: Ghost
+import NoStepIndex.Examples.Model.Ghost.Worlds
+import NoStepIndex.Examples.Model.Ghost.BaseNames
 import NoStepIndex.Examples.Model.Ghost.Saved
 import NoStepIndex.Examples.Model.Ghost.SavedSelf
 -- Examples: Labels
