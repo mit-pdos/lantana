@@ -7,6 +7,22 @@ self-reference, which is what replaces the impredicativity that the later gives 
 the model. §1 states the view and how it corresponds to the branch's presentation. A proposal to
 reorganize the package by this view is `docs/prototype-redesign-model-and-program-logic.md`.
 
+**On this branch.** This digest was written on the branch `agent/no-step-index-port` and was
+brought here from its commit `50da628`. Below this note its text is unchanged, so it speaks from
+that branch: "that branch" is this one, and "this branch" and "the port" are that one. It
+describes the package at `f1673f4`, before the redesign that it led to. The package has since
+been reorganized by its view (the proposal it cites, carried out on 2026-12-12): the paths
+below are the old ones, the block and the anchored fixed point are now derived from knowledge
+at a cut, and the two examples that §7 says are missing are written
+(`Examples/Model/Knowledge/StoredUpdate.lean`, `MeasuredUpdate.lean`). To read a source as it
+is described here, use the commit and not the branch:
+
+    git show f1673f4:no-step-index/NoStepIndex/Lib/Knowledge/Knowledge.lean
+
+The account of the package as it is now is `no-step-index/README.md`,
+`docs/consistent-knowledge.md` and `docs/no-step-index-review-guide.md`.
+`docs/port-without-step-indexing.md`, which §14 cites, is on the other branch only.
+
 The reader is assumed to know Iris and the stratified model
 (`docs/stratified-model-and-anchored-fixed-points-digest.md`).
 

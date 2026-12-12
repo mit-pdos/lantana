@@ -6,6 +6,45 @@ This is a proposal for the prototype of the logic without step-indexing, the pac
 program logic, and the theory of self-reference belongs to the model. §7 is the plan for that
 theory: one core, knowledge at a cut, and the other techniques as libraries derived from it.
 
+**On this branch.** This document was written on the branch `agent/no-step-index-port` and
+was brought here from its commit `50da628`. Below this note its text is unchanged, so it speaks
+from that branch: "that branch" is this one, the paths are those of the package at `f1673f4`,
+before the directories were moved (§5.1 gives the new path of every file, and
+`git show f1673f4:no-step-index/NoStepIndex/<path>` shows a file as it is described), and the
+scripts of §10 are in the worktree of that lane and not in the repository.
+
+The proposal has been carried out, all six steps of §9, on 2026-12-12, in the commits
+`f1673f4..a847521` of this branch and the ones that follow them. What is the case now is in
+`no-step-index/README.md`, `docs/consistent-knowledge.md` and
+`docs/no-step-index-review-guide.md`. The files to read to review the work are listed, bottom-up,
+in `docs/prototype-redesign-review-guide.md`. The result differs from the text below in these
+points.
+
+- *The two examples of §6 are written*, as `Examples/Model/Knowledge/StoredUpdate.lean` and
+  `Examples/Model/Knowledge/MeasuredUpdate.lean`. The first could be written, so the view of
+  the digest stands at that point. Its slot holds `□ G c` and not `G c`, because the client
+  closes the slot after it takes the claim out. The third candidate, world satisfaction stored
+  at its own rank, is not written.
+- *`Model/Regimes/` has six files, not five.* `BIMeasure.lean` is the measured validity in the
+  logic and in the tower (`measured_intro`, `known_measured_le`, `fits_measured`). The second
+  example needed these and they are general; so are `pi_top_eq` (`Model/Order/Lattice.lean`)
+  and `known_elim_true` (`Model/Knowledge/BIKnowledge.lean`), which the first example needed.
+  The package has 164 files.
+- *One name of the appendix changed.* `Lattice.anchored_knownAt_tests` of block 10 is
+  `Lattice.Anchored.knownAt_tests`, beside `Anchored.eq_knownAt` and `Anchored.knownAt_eq`, as
+  the naming lint of the repository asks.
+- *The remark of §6 on the two proofs is acted on.* `fits_storedAt` keeps its statement and is
+  proved from `fits_pwp_iface` along `storedAt_eq_pwpAt`: the stored judgment fits because it
+  is the judgment. The proof by the fixed point is the one that stays, because the level is
+  core and cannot import the stored judgment.
+- *Two corrections to the plan.* The list of users in §7.9 misses `Lib/Labels/Knowledge.lean`.
+  That file and `Lib/Stored/Judgment.lean` need the import of the monotone regime already in
+  the second commit of step 4, not in the fifth.
+- *What §10 lists as not done is done.* The package is built, and `scripts/check-all.sh` passes.
+  No name of `f1673f4` is gone and no statement of a theorem changed; the only definitions
+  whose value changed are `blockLfp` and `blockGfp`, as §7.4 decides.
+- *§11 is as it was.* None of its four points was taken up.
+
 **Status.** A proposal, with the owner's decisions of 2026-12-11 recorded below. That branch
 belongs to another lane and nothing on it was changed. The proposal describes the package at
 commit `f1673f4`, and paths are relative to `no-step-index/NoStepIndex/`. §10 says what was
