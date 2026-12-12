@@ -22,8 +22,9 @@ import NoStepIndex.Model.Ghost.Names
 import NoStepIndex.Model.Ghost.Named
 import NoStepIndex.Model.Ghost.Base
 import NoStepIndex.Model.Ghost.Labels
--- Knowledge: consistent knowledge, knowledge at a cut, in the logic
+-- Knowledge: what is known, robust knowledge, knowledge at a cut, in the logic
 import NoStepIndex.Model.Knowledge.Knowledge
+import NoStepIndex.Model.Knowledge.Robust
 import NoStepIndex.Model.Knowledge.Cut
 import NoStepIndex.Model.Knowledge.BIKnowledge
 

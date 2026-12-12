@@ -1,5 +1,6 @@
 import NoStepIndex.Model.Order.BIFix
 import NoStepIndex.Model.Knowledge.Cut
+import NoStepIndex.Model.Knowledge.Robust
 
 /-! # Consistent knowledge, in the logic
 
@@ -13,11 +14,11 @@ a weakest precondition uses the decoder of world satisfaction, so the equation `
 need not have a solution (`no_negative_fixpoint`,
 `NoStepIndex/Examples/Model/Basics/NegativeFixpoint.lean`).
 
-`known V` is what is known for `V` among the knowledges that `V` generates
-(`Lattice.Generated`: the least class closed under `V` and under meets), in the open world. They
-are the *global knowledges*: each of them contains what is known (`Generated.le`), and what is
-known is one of them (`generated_known`). There are two rules and they are converse to each other
-(`known_iff`):
+`known V`, what is known for `V` in the open world, is the meet of the knowledges that `V`
+generates (`Lattice.known`; `Lattice.Generated`: the least class closed under `V` and under
+meets). They are the *global knowledges*: each of them contains what is known
+(`Generated.le`), and what is known is one of them (`generated_known`). There are two rules and
+they are converse to each other (`known_iff`):
 
 * *elimination*, `Generated.known_elim : known V c ⊢ V G c` at every global knowledge `G`; in
   particular at `known V`: what is known is consistent, with no hypothesis (`known_elim`); and at
@@ -28,17 +29,18 @@ known is one of them (`generated_known`). There are two rules and they are conve
 Coinduction proves a family of claims together, each of them at the global knowledges that
 contain the family (`known_coind`; for one claim, `known_fix`; along a map of claims,
 `known_coind_map`, which is how a library proves its claims inside a larger type of claims).
-Only the inclusion `known ≤ V known` holds in general (`Lattice.exists_gfp_env_ne`); it is an
-equivalence where `V` is monotone on the global knowledges (`known_exact`). For a monotone `V`,
-`known` is the greatest fixed point (`known_eq_gfp`, `NoStepIndex/Model/Regimes/BIMonotone.lean`).
+Only the inclusion `known ≤ V known` holds in general, since `V` need not have a fixed point; it
+is an equivalence where `V` is monotone on the global knowledges (`known_exact`). For a monotone
+`V`, `known` is the greatest fixed point (`known_eq_gfp`,
+`NoStepIndex/Model/Regimes/BIMonotone.lean`).
 
 What a proof of a claim knows of the knowledge `G` it is proved against is that it is generated:
 it contains what is known, and it has every property that `V` and meets preserve
 (`generated_mem`: induction on the generation). In the tower such a property is that the
-knowledge fits at a rank (`NoStepIndex/Model/Knowledge/Tower.lean`). The generated class is the
-least class of admissible knowledges that is closed under `V` and meets, and its knowledge is the
-greatest (`le_known`): nothing is gained from another choice, so the logic has no parameter for
-it.
+knowledge fits at a rank (`NoStepIndex/Model/Knowledge/Tower.lean`). What is known among any
+class of admissible knowledges that is closed under `V` and under meets (`Lattice.knownAmong`,
+`NoStepIndex/Model/Knowledge/Robust.lean`) is known (`le_known`): nothing is gained from another
+choice of the class, so the logic has no parameter for it.
 
 `knownAt u V` is what is known for `V` in the world closed at the cut `u` (`Lattice.knownAt`). Its
 rules are those of Theorem 4 of the note (§1.4): it is in the cut (`knownAt_le`); it is
@@ -57,10 +59,9 @@ export Lattice (Generated)
 
 variable {PROP : Type _} [BI PROP] {C : Type _}
 
-/-- What is known for the validity `V`: the greatest knowledge whose claims are valid at every
-knowledge above it that `V` generates (`Lattice.known` on the lattice of families of
-propositions, among `Lattice.Generated V`). -/
-def known (V : (C → PROP) → C → PROP) : C → PROP := Lattice.known (Generated V) V
+/-- What is known for the validity `V`: the meet of the knowledges that `V` generates
+(`Lattice.known` on the lattice of families of propositions). -/
+def known (V : (C → PROP) → C → PROP) : C → PROP := Lattice.known V
 
 variable {V : (C → PROP) → C → PROP} {G : C → PROP}
 
@@ -98,7 +99,7 @@ knowledge that contains `X`: the proof of a claim uses the claims of `X`, its ow
 claims of the knowledge it is proved against. -/
 theorem known_coind {X : C → PROP}
     (h : ∀ G, Generated V G → (∀ c, X c ⊢ G c) → ∀ c, X c ⊢ V G c) (c : C) : X c ⊢ known V c :=
-  Lattice.known_coind (x := X) (fun G hG hX => h G hG.adm hX) c
+  Lattice.known_coind (x := X) h c
 
 /-- Coinduction along a map of claims: a family over `C'` whose claims, read in `C` along `ι`,
 are valid at every global knowledge that contains the family. A library proves its claims in
@@ -136,11 +137,11 @@ theorem known_exact (hV : ∀ G, Generated V G → ∀ c, V (known V) c ⊢ V G 
   ⟨known_elim c, known_intro fun G hG => hV G hG c⟩
 
 /-- **Nothing is gained from another class of admissible knowledges.** What is known among a
-class that is closed under meets of families and under `V` is known. -/
+class that is closed under meets of families and under `V` (`Lattice.knownAmong`) is known. -/
 theorem le_known {adm : (C → PROP) → Prop}
     (hS : ∀ s : (C → PROP) → Prop, (∀ X, s X → adm X) → adm (Lattice.sInf s))
-    (hV : ∀ G, adm G → adm (V G)) (c : C) : Lattice.known adm V c ⊢ known V c :=
-  Lattice.known_le_known_generated hS hV c
+    (hV : ∀ G, adm G → adm (V G)) (c : C) : Lattice.knownAmong adm V c ⊢ known V c :=
+  Lattice.knownAmong_le_known hS hV c
 
 end NoStepIndex
 

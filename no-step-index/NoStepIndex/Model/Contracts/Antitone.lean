@@ -248,7 +248,7 @@ namespace NoStepIndex
 namespace Lattice
 
 section
-variable {L : Type _} [CompleteLattice L] {A : L → Prop} {V : L → L}
+variable {L : Type _} [CompleteLattice L] {V : L → L}
 
 /-- **An anchored knowledge is consistent.** The internal compatibility of an anchored fixed
 point (note 3) is consistency: the exact solution of an antitone validity above a set of tests is
@@ -260,9 +260,8 @@ validity what is known in the open world is below `V ⊤`, what is valid at ever
 anchored knowledge contains everything that passes its tests. In the open world the construction
 gives no more than that; at the cut of what passes the tests it gives the anchored fixed point
 itself (`anchored_iff_knownAt`). -/
-theorem Anchored.known_le {t d : L} (hV : Antitone V) (hA : A ⊤) (h : Anchored V t d) :
-    known A V ≤ d :=
-  le_trans (robust_known ⊤ hA (le_top _)) (le_trans (hV (le_top t)) h.sufficient)
+theorem Anchored.known_le {t d : L} (hV : Antitone V) (h : Anchored V t d) : known V ≤ d :=
+  le_trans (Generated.known_le_apply generated_top) (le_trans (hV (le_top t)) h.sufficient)
 
 end
 

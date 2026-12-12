@@ -28,14 +28,15 @@ level-2 knowledge. The validity of level 2 mentions the level-1 knowledge, in it
 constant `isTask r`. So the validity of the pair is triangular (`docs/consistent-knowledge.md`,
 §1.6), and `(isTask r, isTask2 r)` is its stratified knowledge (`Lattice.knownStrat` at two
 ranks): level 1 is closed first, and level 2 is what is known for its validity at the closed
-level 1. The pair is consistent (`isTask_tri_consistent`, which is `Lattice.tri_consistent` for
-it). What the stratified knowledge gives here is that level 1 is closed without reference to
-level 2, and that a proof of level 2 uses every fact about the knowledge of level 1, its theorems
-as they are, and not only what holds at all of its approximations, as a proof against one
-knowledge of both levels would. (With the generated classes the stratified and the flat
-knowledge are not comparable in general: `Lattice.exists_known_generated_tri_snd_not_le`,
-`Lattice.exists_known_generated_tri_snd_not_ge`.) A proof of a claim of level 2 is parametric in
-the level-2 knowledge `G₂` only (`Claims.known_intro`); the level-1 knowledge is fixed in it.
+level 1. The pair is consistent (`isTask_tri_consistent`, which is
+`Lattice.tri_generated_consistent` for it). What the stratified knowledge gives here is that
+level 1 is closed without reference to level 2, and that a proof of level 2 uses every fact
+about the knowledge of level 1, its theorems as they are, and not only what holds at all of its
+approximations, as a proof against one knowledge of both levels would. (With the generated
+classes the stratified and the flat knowledge are not comparable in general:
+`Lattice.exists_known_generated_tri_snd_not_le`, `Lattice.exists_known_generated_tri_snd_not_ge`.)
+A proof of a claim of level 2 is parametric in the level-2 knowledge `G₂` only
+(`Claims.known_intro`); the level-1 knowledge is fixed in it.
 Robust within a level, exact across levels:
 
 * *Exact across levels.* At every `G₂`, with no hypothesis on it, the low cell holds a value and a
@@ -180,13 +181,13 @@ def isTask2 (r : I) (t : Val) : TProp I B :=
 /-- **The pair is the stratified knowledge of the theory.** Take the triangular validity
 (`Lattice.tri`) whose first component is the validity of level 1 and whose second is the validity
 of level 2 over the first component. By definition `(isTask r, isTask2 r)` is the pair
-`(known A₁ V₁, known A₂ (V₂ (known A₁ V₁)))` of `Lattice.tri_consistent` at the generated classes
-(level 1 closed first, level 2 taken at it), and it is consistent. -/
+`(known V₁, known (V₂ (known V₁)))` of `Lattice.tri_generated_consistent` (level 1 closed first,
+level 2 taken at it), and it is consistent. -/
 theorem isTask_tri_consistent :
     Lattice.Consistent (Lattice.tri ((tasks (B := B) (Rank.succ r)).valid (cut (Rank.succ r)) ∅)
       fun K₁ => (tasksOver r K₁).valid (cut (Rank.succ (Rank.succ r))) ∅)
       (isTask r, isTask2 r) :=
-  Lattice.tri_consistent generated_known generated_known
+  Lattice.tri_generated_consistent
 
 /-- The decoder of the development at level 2: the low cells hold tasks of level 1, the high
 cells tasks of level 2. -/
