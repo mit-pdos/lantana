@@ -32,8 +32,8 @@ on a minimal class of complete lattices (there is no Mathlib here).
 * Parameterized coinduction (§6, after *The Power of Parameterization in Coinductive Proof*):
   `pgfp F r = gfp (fun y => F (r ⊔ y))` and the accumulation theorem `le_pgfp_iff`.
 * On sets and on families of propositions the lattice operations are pointwise
-  (`set_sup_iff`, …; `pi_bot_apply`, `pi_sup_apply`, `pi_sup_eq`, `pi_inf_eq` give `False`,
-  `∨` and `∧`).
+  (`set_sup_iff`, …; `pi_bot_apply`, `pi_top_eq`, `pi_sup_apply`, `pi_sup_eq`, `pi_inf_eq` give
+  `False`, `True`, `∨` and `∧`).
 * The runs of a transition relation from a start state (`Runs`, its reflexive–transitive
   closure; `Runs.single`, `Runs.trans`).
 
@@ -748,6 +748,10 @@ theorem pi_bot_apply (a : A) : (⊥ : A → PROP) a ⊣⊢ iprop(False) :=
 /-- The least family of propositions is the constant `False`. -/
 theorem pi_bot_eq : (⊥ : A → PROP) = fun _ => iprop(False) :=
   le_antisymm (bot_le _) fun _ => false_elim
+
+/-- The greatest family of propositions is the constant `True`. -/
+theorem pi_top_eq : (⊤ : A → PROP) = fun _ => iprop(True) :=
+  le_antisymm (fun _ => true_intro) (le_top _)
 
 /-- The join of two families of propositions is their disjunction at every argument. -/
 theorem pi_sup_apply (f g : A → PROP) (a : A) : (f ⊔ g) a ⊣⊢ iprop(f a ∨ g a) :=

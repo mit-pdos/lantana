@@ -29,7 +29,7 @@ There are four trees, and two of them use the same directory name.
 
 | Tree | Where | What it is |
 |---|---|---|
-| the prototype | `no-step-index/NoStepIndex/` on `agent/no-step-index-theory` (worktree `/work/wt/lantana-no-step-index-theory`) | 163 files, about 55,000 lines in two parts and an instance: the model (a logic with no later modality and no step index, stratified storage, and the theory of self-reference at one rank), the program logic (one judgment, interfaces, linking), each a core with libraries over it, HeapLang, and examples closed by adequacy, divided as the theory is. Safety only. A lake package of its own. |
+| the prototype | `no-step-index/NoStepIndex/` on `agent/no-step-index-theory` (worktree `/work/wt/lantana-no-step-index-theory`) | 164 files, about 55,000 lines in two parts and an instance: the model (a logic with no later modality and no step index, stratified storage, and the theory of self-reference at one rank), the program logic (one judgment, interfaces, linking), each a core with libraries over it, HeapLang, and examples closed by adequacy, divided as the theory is. Safety only. A lake package of its own. |
 | the port's library | `no-step-index/NoStepIndex/` on `agent/no-step-index-port` | 80 files: a fork of the prototype taken on 2026-12-08 (at `d3fe795`) and extended for the port (`Ghost/`, `Mask/`, `Pilot/`). A library of the port's root package. |
 | the ported Lantana | `Lantana/`, `LantanaTest/` on `agent/no-step-index-port` | Lantana over the port's library: `lWP`, obligations, fuel, guarantees, the examples. |
 | the trials | `agent/no-step-index-port-trials` (no worktree) | the port at `fd52916` plus twenty-one commits: five trials of the proposals, compiled. |
@@ -59,8 +59,8 @@ How far apart the two libraries were on 2026-12-11, measured at the tips above:
   `Knowledge.lean` and `BIKnowledge.lean` of `Model/Knowledge/`, `Model/Labels/Signature.lean`,
   and the two files `Knowledge.lean` of the labels and the contracts, which have since
   dissolved into `Model/Labels/Block.lean` and `Model/Contracts/Antitone.lean`), and 52
-  examples. The reorganization of 2026-12-12 added 13 files, none with a counterpart in the
-  port: `Cut.lean` and `Tower.lean` of `Model/Knowledge/`, the five files of `Model/Regimes/`,
+  examples. The reorganization of 2026-12-12 added 14 files, none with a counterpart in the
+  port: `Cut.lean` and `Tower.lean` of `Model/Knowledge/`, the six files of `Model/Regimes/`,
   `Model/Scoped/Instance.lean`, `ProgramLogic/Coinduction/Closing.lean`, `HeapLang/Scoped.lean`,
   `Examples/Model/Order/MixedFixpoint.lean` and the two files of `Examples/Model/Knowledge/`.
 

@@ -1,6 +1,5 @@
 import NoStepIndex.Model.Tower.Invariants
-import NoStepIndex.Model.Knowledge.Tower
-import NoStepIndex.Model.Regimes.Measure
+import NoStepIndex.Model.Regimes.BIMeasure
 
 /-! # A stored view shift with a measure
 
@@ -9,7 +8,8 @@ It shows the closing that the model has, a *measure*: a claim of what is known w
 *runs* a stored claim of the same knowledge that it finds in an invariant of the rank where the
 claims are stored, because that claim is below it in a well-founded order
 (`docs/consistent-knowledge.md`, §1.7 and §2.1; the measured validity is `Lattice.measured`,
-`NoStepIndex/Model/Regimes/Measure.lean`). The companion example with no measure, where such a
+`NoStepIndex/Model/Regimes/Measure.lean`, and in the logic
+`NoStepIndex/Model/Regimes/BIMeasure.lean`). The companion example with no measure, where such a
 claim can be stored and taken out but not run by a proof of a claim, is
 `NoStepIndex/Examples/Model/Knowledge/StoredUpdate.lean`.
 
@@ -35,18 +35,18 @@ claim can be stored and taken out but not run by a proof of a claim, is
 * *The resources of the claim `n`* (`pre r n`): its pending token and, from `1` on, the slot
   `n - 1`. The tokens below `n` are reached only through the claim stored in that slot.
 
-| Statement | Here |
+| Statement | Theorem |
 |---|---|
 | open the slot `n`, run what it holds, at a knowledge whose claim `n` runs | `run_slot_of` |
 | the update of the claim `n`, at a knowledge whose claims below `n` run | `pre_update` |
 | **1.** the claims are known for the measured validity | `pre_stored` |
-| the closing in the logic: a known claim entails its judgment | `known_measured_le` |
+| the closing in the logic: a known claim entails its judgment | `known_measured_le`, of the library (`NoStepIndex/Model/Regimes/BIMeasure.lean`) |
 | **2.** a stored update runs | `stored_run` |
 | a client opens a slot and runs the stored update that it holds | `run_slot` |
 | the client, from the pending tokens up to `n` | `client` |
 | the client, closed, at `I = Nat` and `r = 0` | `client_nat` |
 | no stored update entails `False` | `not_stored_entails_false` |
-| the measured validity preserves fitting | `fits_measured` |
+| the measured validity preserves fitting | `fits_measured`, of the library (`NoStepIndex/Model/Regimes/BIMeasure.lean`) |
 | **3.** the stored updates fit at `b` | `fits_stored` |
 | the slot `n`, of rank `r`, holds the stored update `n` itself | `slotDec_stored`, `alloc_slot` |
 
@@ -104,58 +104,13 @@ which invariants it opens: the masks are nested (`slotMask_subset_diff`) only be
   floor in the decoder makes it stratified at every knowledge, and running the content of a slot
   takes the claim out of the floor (`floor_elim`): a proof of a claim needs nothing of the
   knowledge but the hypothesis of the measure.
-* *The candidates for the library* are in the first section: the measured validity in the logic
-  (`measured_intro`, `known_measured_le`) and its fitting (`fits_measured`). -/
+* *The measured validity in the logic* is the library's
+  (`NoStepIndex/Model/Regimes/BIMeasure.lean`): its introduction (`measured_intro`), its closing
+  at what is known (`known_measured_le`) and its fitting (`fits_measured`). -/
 
 noncomputable section
 
 namespace NoStepIndex
-
-/-! ## Candidates for the library: the measured validity in the logic
-
-These belong to a logic form of `NoStepIndex/Model/Regimes/Measure.lean`, beside
-`NoStepIndex/Model/Regimes/BIMonotone.lean` (`measured_intro`, `known_measured_le`), and to
-`NoStepIndex/Model/Knowledge/Tower.lean` (`fits_measured`). -/
-
-section Measured
-open Iris Iris.BI
-
-variable {PROP : Type _} [BI PROP] {C : Type _} {lt : C → C → Prop}
-  {T : (C → PROP) → C → PROP} {G : C → PROP} {c : C}
-
-/-- **Introduction of the measured validity.** A proposition entails the measured validity of a
-claim if it entails its judgment whenever the claims of the knowledge below it entail theirs. -/
-theorem measured_intro {P : PROP} (h : (∀ c', lt c' c → G c' ⊢ T G c') → P ⊢ T G c) :
-    P ⊢ Lattice.measured lt T G c :=
-  Lattice.le_guard (M := PROP) h
-
-/-- **The closing of the measured validity, in the logic.** Along a well-founded order, a claim
-that is known for the measured validity entails its judgment at what is known
-(`Lattice.le_of_le_measured` at the consistency of what is known, `known_elim`; equivalently
-`Lattice.knownAt_measured_le` at the cut `⊤`). -/
-theorem known_measured_le (hwf : WellFounded lt) (c : C) :
-    known (Lattice.measured lt T) c ⊢ T (known (Lattice.measured lt T)) c :=
-  Lattice.le_of_le_measured (M := PROP) hwf (T := T) (y := known (Lattice.measured lt T))
-    (fun c => known_elim c) c
-
-end Measured
-
-section MeasuredFits
-open Iris Iris.BI
-
-universe u v
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
-  {C : Type _} {lt : C → C → Prop} {b : I}
-
-/-- **The measured validity preserves fitting** where the judgment does: the hypothesis on the
-claims below is a fact of the meta-logic (`fits_guard`). -/
-theorem fits_measured {T : (C → IProp I B U) → C → IProp I B U}
-    (hT : ∀ G, FitsAll b G → FitsAll b (T G)) (G : C → IProp I B U) (hG : FitsAll b G) :
-    FitsAll b (Lattice.measured lt T G) := fun c =>
-  fits_guard fun _ => hT G hG c
-
-end MeasuredFits
-
 namespace MeasuredUpdate
 open Iris Iris.BI Iris.ProofMode ORA Pred
 

@@ -75,10 +75,12 @@ it (`slot_runAt`, by `knownAt_elim`).
 rank `r` that it finds in an invariant: a claim `relay` whose update opens a slot of `finish` and
 runs what it finds there. The proof of a claim is given at every global knowledge `G`, and what
 it finds is `G finish`, which unfolds at `update r` (`known_elim`) and not at `G`. The knowledge at
-which every claim is `True` is global (the meet of nothing, `Lattice.generated_top`), so what is
-known is valid where a slot holds its token and nothing else (`update_valid_true`): a stored claim
-gives the proof of a claim nothing to run. The update that runs itself is the first case. It is
-allowed by a measure, which is order theory and belongs to the model (the claims ordered by a
+which every claim is `True` is global: it is the meet of nothing (`Lattice.generated_top`,
+`Lattice.pi_top_eq`). So what is known is valid at it (`known_elim_true`,
+`NoStepIndex/Model/Knowledge/BIKnowledge.lean`), where a slot holds its token and nothing else
+(`update_valid_true`): a stored claim gives the proof of a claim nothing to run. The update that
+runs itself is the first case. It is allowed by a measure, which is order theory and belongs to
+the model (the claims ordered by a
 well-founded relation, the validity `Lattice.measured`, closed by `Lattice.le_of_le_measured`;
 `NoStepIndex/Examples/Model/Knowledge/MeasuredUpdate.lean`), or by a step of a program, the guard
 that the program logic adds (`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`). Without either it has to
@@ -97,41 +99,13 @@ No negative theorem is proved here.
   postcondition `post r (.copy N c)` is not seen as a handle until it is restated
   (`slot_run_copy`).
 * *Numerals for ranks.* `iapply` does not identify `cut (Rank.succ 0)` with `cut 1`; `main` is
-  proved at `Rank.succ 0` and closed by `exact`.
-* *Two generic facts* are proved here and belong in the library (the last section):
-  `pi_top_eq`, the greatest family of propositions is `True` everywhere, and `known_elim_true`,
-  what is known is valid at the knowledge where every claim is `True`. -/
+  proved at `Rank.succ 0` and closed by `exact`. -/
 
 noncomputable section
 
 namespace NoStepIndex
 namespace StoredUpdate
 open Iris Iris.BI Iris.ProofMode ORA
-
-/-! ## Candidates for the library
-
-Two facts on what is known for any validity, with no tower: the greatest family of propositions
-is the constant `True` (for `NoStepIndex/Model/Order/Lattice.lean`, next to `pi_bot_eq`), so it
-is a global knowledge and what is known is valid at it (for
-`NoStepIndex/Model/Knowledge/BIKnowledge.lean`, next to `known_elim`). -/
-
-section Library
-
-variable {PROP : Type _} [BI PROP] {C : Type _}
-
-/-- The greatest family of propositions is the constant `True`. -/
-theorem pi_top_eq : (⊤ : C → PROP) = fun _ => iprop(True) :=
-  Lattice.le_antisymm (fun _ => true_intro) (Lattice.le_top _)
-
-/-- What is known is valid at the knowledge where every claim is `True`: it is a global knowledge,
-the meet of nothing (`Lattice.generated_top`). So a proof of a claim is also a proof at that
-knowledge, where a stored claim says nothing. -/
-theorem known_elim_true {V : (C → PROP) → C → PROP} (c : C) :
-    known V c ⊢ V (fun _ => iprop(True)) c :=
-  (pi_top_eq (PROP := PROP) (C := C) ▸ Lattice.generated_top :
-    Generated V fun _ => iprop(True)).known_elim c
-
-end Library
 
 /-! ## The setting -/
 
