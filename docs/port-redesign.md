@@ -157,13 +157,13 @@ under `Combined/`. §3 gives the interface and the map.
 The port takes little from the model (F1), so that little is an interface, in the style of the
 prototype's `Registry`, `HeapG` and `ProgramG`. `PROP` is the type of propositions.
 
-    GhostG PROP G        ownership of the first-order ghost state: ownG : GRes G → PROP, with
-                         the laws of composition, validity, update, unit and persistence
+    GhostG PROP G        an affine separation logic with a basic update and ownership of the
+                         first-order ghost state: ownG : GRes G → PROP, with the laws of
+                         composition, validity, update, unit and persistence
     MaskG PROP Nm K      a registry of invariants (NoStepIndex.Registry PROP Nm K) whose names
                          have a local name, a positive; a mask is a CoPset of local names, and
                          every label is admitted by fresh names of any namespace
-    LogicG PROP G Nm K   a separation logic (BI, affine, basic update, pure facts under the
-                         update) with GhostG and MaskG
+    LogicG PROP G Nm K   GhostG and MaskG, with pure facts under the basic update
     DecGS PROP K         the decoder of a development, dec : K → PROP; the one instance
                          argument of the rules
     |={E₁,E₂}=> P        NoStepIndex.fupd at world satisfaction over every name and at dec
@@ -171,18 +171,21 @@ prototype's `Registry`, `HeapG` and `ProgramG`. `PROP` is the type of propositio
                          opening it gives dec c
     Stored P c           the label c is read as P: dec c = P
     inv N P              invL N c, for Stored P c: allocation from P, opening gives P
-    SoundG               a pure fact proved under |={⊤}=> from a valid ghost resource is true
+    SoundG PROP          at any decoder, a pure fact proved under a masked update from the
+                         ownership of a valid ghost resource is true
 
-`iOwn γ a`, the ghost libraries, the fancy update with its proof-mode instances and the rules
-of invariants are stated over this interface. A statement that stores a content asks for the
+The interface is `Lantana/BaseLogic/Logic.lean`. `iOwn γ a`, the ghost libraries, the fancy
+update with its proof-mode instances (`Lantana/BaseLogic/Mask/FUpd.lean`), the rules of
+invariants (`Lantana/BaseLogic/Mask/Invariants.lean`) and the model of obligations are stated
+over it. A statement that stores a content asks for the
 equation `Stored P c` and nothing else: how a content gets a label is the business of a model
 or of a development.
 
 Two models. *The tower* (`Lantana/BaseLogic/Ranks/`): `WorldSig`, `IProp GF`, and `InvGS GF`,
 a stratified interpretation of the application labels, which gives the decoder. Storage is
 native: a `P` with `HasRank P r` is stored under the label of its own representation
-(`Stored P ⟨r, .inl (repr r P)⟩`, by `dec_native`), found by instance, so `inv N P` reads as
-before on this side. *The flat model* (`Lantana/BaseLogic/Flat.lean`): the package's
+(`Stored.native : Stored P ⟨r, .inl (repr r P)⟩`, by `dec_native`), found by instance, so
+`inv N P` reads as before on this side, and it is the tower's `invP` (`inv_eq_invP`). *The flat model* (`Lantana/BaseLogic/Flat.lean`): the package's
 `Flat.FlatProp (GRes G) K`, a ghost resource and one registry, with any decoder. It has no
 rank; the closed theorem of the knowledge side is stated there.
 
@@ -317,7 +320,7 @@ form; the numbers of lines in the review guide follow it
 | 0 | merge of `agent/no-step-index-theory`; the package as modules | done (`256b487`, `68c0a92`) |
 | A1 | the base logic on the package (R1, R2); the fork deleted | done (`c8f491f`) |
 | A2 | the trace layer with levels and registered evidence (R4) | done (`25d2b97`) |
-| S1 | the interface of §3.1; the base logic and the model of obligations over it; the tower and the flat model as its models (R7) | planned |
+| S1 | the interface of §3.1; the base logic and the model of obligations over it; the tower and the flat model as its models (R7) | done (`22738bb`) |
 | S2 | the program logic of `lWP` over the interface; the ranks of its assertions and its floors under `Ranks/` | planned |
 | S3 | the trace layer over the interface, with levels of their own; the forms with a stored content under `Ranks/` | planned |
 | S4 | the rules of the languages and of the budget framework over the interface | planned |
