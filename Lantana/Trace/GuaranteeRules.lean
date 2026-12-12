@@ -8,8 +8,8 @@ public import Lantana.Trace.Guarantee
 
 /-! # Rules for temporal guarantees
 
-The rules of `P ⊨ₜ[s] G` (`Lantana.Trace.Guarantee`) hold at one rank `s` with no side
-condition: monotonicity in `G` (`guarAt_weaken`), in `P` (`guarAt_mono`) and in the rank
+The rules of `P ⊨ₜ[s] G` (`Lantana.Trace.Guarantee`) hold at one level `s` with no side
+condition: monotonicity in `G` (`guarAt_weaken`), in `P` (`guarAt_mono`) and in the level
 (`guarAt_mono_rank`), the connectives and quantifiers of `P`, implications (also with an atom as
 antecedent), the atoms of the state and the events (`StateEventsFact`, `StateFact`), big
 separating conjunctions, and the canonical property `TrProp.canonAt` with its completeness. The
@@ -41,15 +41,11 @@ section Records
 /-- The record of a fact that holds on every run. -/
 theorem record_of_forall {s : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
     (hG : ∀ τf, G ⟨n, τf⟩) : ⊢ record s G n := by
-  unfold record
-  iintro !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp - - - -
+  rw [record_unfold]
+  iintro !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp - - - - -
   imodintro
   ipureintro
   exact hG τf
-
-theorem recordAt_of_forall {s : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
-    (hG : ∀ τf, G ⟨n, τf⟩) : ⊢ recordAt s G n :=
-  recordAt_intro (HasRank.fits_of_le (P := iprop(emp)) (Rank.zero_le s)) (record_of_forall hG)
 
 end Records
 
@@ -62,14 +58,14 @@ theorem guarAt_weaken (h : G ⊆ H) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[s] H := by
   unfold guarAt
   refine intuitionistically_mono ?_
   iterate 11 refine forall_mono fun _ => ?_
-  exact wand_mono_right (recordAt_mono h _)
+  exact wand_mono_right (record_mono h _)
 
 /-- A guarantee at a rank is one at any rank above it. -/
 theorem guarAt_mono_rank (hst : s ≤ t) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[t] G := by
   unfold guarAt
   refine intuitionistically_mono ?_
   iterate 11 refine forall_mono fun _ => ?_
-  exact wand_mono_right (recordAt_mono_rank hst)
+  exact wand_mono_right (record_mono_rank hst)
 
 /-- Antitonicity in the proposition, in the logic. -/
 theorem guarAt_mono : □ (Q -∗ P) ⊢ (P ⊨ₜ[s] G) -∗ Q ⊨ₜ[s] G := by
@@ -93,7 +89,7 @@ theorem guarAt_true : ⊢ P ⊨ₜ[s] (⌜True⌝ₜ : TrProp (EventCfg Expr Sta
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed -
-  iapply recordAt_of_forall
+  iapply record_of_forall
   exact fun _ => trivial
 
 theorem guarAt_false : ⊢@{IProp GF} iprop(False) ⊨ₜ[s] G := by
@@ -108,7 +104,7 @@ theorem guarAt_pure (φ : Prop) :
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨-, -, %hφ⟩
-  iapply recordAt_of_forall
+  iapply record_of_forall
   exact fun _ => hφ
 
 theorem guarAt_and : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∧ Q) ⊨ₜ[s] (G₁ ∧ₜ G₂) := by
@@ -124,8 +120,7 @@ theorem guarAt_and : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∧ 
   · iframe HI MI
     icases HPQ with ⟨-, HQ⟩
     iexact HQ
-  iapply recordAt_intro (Γ := iprop(recordAt s G₁ n ∧ recordAt s G₂ n)) HasRank.fits
-    ((and_mono recordAt_elim recordAt_elim).trans (record_and G₁ G₂ n))
+  iapply record_and G₁ G₂ n
   isplit
   · iexact R₁
   · iexact R₂
@@ -140,8 +135,7 @@ theorem guarAt_sep : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∗ 
   icases R₁ with ⟨#R₁, HI, MI, -⟩
   ihave #R₂ := guarAt_elim s Q G₂ h n σ tp m i Ω W FW tc crashed $$ HG₂ [HI MI HQ]
   · iframe HI MI HQ
-  iapply recordAt_intro (Γ := iprop(recordAt s G₁ n ∧ recordAt s G₂ n)) HasRank.fits
-    ((and_mono recordAt_elim recordAt_elim).trans (record_and G₁ G₂ n))
+  iapply record_and G₁ G₂ n
   isplit
   · iexact R₁
   · iexact R₂
@@ -151,10 +145,10 @@ theorem guarAt_or : (P ⊨ₜ[s] G₁) ⊢ (Q ⊨ₜ[s] G₂) -∗ iprop(P ∨ Q
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HP | HQ⟩
-  · iapply recordAt_mono (G := G₁) TrProp.or_intro_left
+  · iapply record_mono (G := G₁) TrProp.or_intro_left
     iapply guarAt_elim s P G₁ h n σ tp m i Ω W FW tc crashed $$ HG₁
     iframe
-  · iapply recordAt_mono (G := G₂) TrProp.or_intro_right
+  · iapply record_mono (G := G₂) TrProp.or_intro_right
     iapply guarAt_elim s Q G₂ h n σ tp m i Ω W FW tc crashed $$ HG₂
     iframe
 
@@ -170,13 +164,12 @@ theorem guarAt_forall {X : Type _} (P : X → IProp GF)
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HP⟩
-  ihave #R : ∀ x, recordAt s (G x) n $$ [HI MI HP]
+  ihave #R : ∀ x, record s (G x) n $$ [HI MI HP]
   · iintro %x
     iapply guarAt_elim s (P x) (G x) h n σ tp m i Ω W FW tc crashed $$ HG
     iframe HI MI
     iapply HP
-  iapply recordAt_intro (Γ := iprop(∀ x, recordAt s (G x) n)) HasRank.fits
-    ((forall_mono fun _ => recordAt_elim).trans (record_forall G n))
+  iapply record_forall G n
   iexact R
 
 /-- Trace-visible existential quantification. -/
@@ -187,7 +180,7 @@ theorem guarAt_exists {X : Type _} (P : X → IProp GF)
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, %x, HP⟩
-  iapply recordAt_mono (G := G x) (TrProp.exists_intro x)
+  iapply record_mono (G := G x) (TrProp.exists_intro x)
   iapply guarAt_elim s (P x) (G x) h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
@@ -201,8 +194,7 @@ theorem guarAt_exists_ghost {X : Sort _} (P : X → IProp GF) :
   iapply guarAt_elim s (P x) G h n σ tp m i Ω W FW tc crashed $$ HG
   iframe
 
-/-- A proposition carrying its own guarantee at `s`: such pairs can be stored in invariants and
-quantified over. -/
+/-- A proposition carrying its own guarantee at `s`. -/
 theorem guarAt_packed (s : GF.I) (G : TrProp (EventCfg Expr State Event)) :
     ⊢@{IProp GF} iprop(∃ P : IProp GF, P ∗ (P ⊨ₜ[s] G)) ⊨ₜ[s] G := by
   iapply guarAt_intro
@@ -265,16 +257,15 @@ theorem guarAt_canon (s : GF.I) (Q : IProp GF) :
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed HQ
-  ihave #R : ∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ[s] G}, recordAt s G.1 n $$
+  ihave #R : ∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ[s] G}, record s G.1 n $$
     [HQ]
   · iintro %G
     iapply guarAt_elim s Q G.1 h n σ tp m i Ω W FW tc crashed $$ [] HQ
     iapply G.2
   have hrec : iprop(∀ G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ[s] G},
-      recordAt s G.1 n) ⊢ record s (TrProp.canonAt s Q) n :=
-    (forall_mono fun _ => recordAt_elim).trans
-      (record_forall (fun G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ[s] G} => G.1) n)
-  iapply recordAt_intro HasRank.fits hrec
+      record s G.1 n) ⊢ record s (TrProp.canonAt s Q) n :=
+    record_forall (fun G : {G : TrProp (EventCfg Expr State Event) // ⊢ Q ⊨ₜ[s] G} => G.1) n
+  iapply hrec
   iexact R
 
 theorem TrProp.canonAt_le {s : GF.I} {Q : IProp GF} {G : TrProp (EventCfg Expr State Event)}
@@ -315,8 +306,8 @@ theorem histLb_record {h : List (HistEntry Expr State Event)} {n : Nat} {σ : St
     (hG : ∀ τf : Nat → EventCfg Expr State Event, (τf n).cfg = (tp, σ) →
       Trace.events ⟨n, τf⟩ = histEvents h → G ⟨n, τf⟩) :
     histLb h ⊢ record s G n := by
-  unfold record
-  iintro #HL !> %Sys %l %h' %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ' %tp' - %⟨-, hr⟩ - ⟨HI', -, -⟩
+  rw [record_unfold]
+  iintro #HL !> %Sys %l %h' %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ' %tp' - - %⟨-, hr⟩ - ⟨HI', -, -⟩
   ihave %hpre := historyInterp_histLb_prefix h' h (n + 1) σ' tp' $$ [HI']
   · iframe HI' HL
   have hh := hr.hist.of_prefix hpre
@@ -325,15 +316,6 @@ theorem histLb_record {h : List (HistEntry Expr State Event)} {n : Nat} {σ : St
   imodintro
   ipureintro
   exact hG τf (by rw [hτ]) (hh.histEvents_eq hlen).symm
-
-/-- `histLb_record`, cut down to any rank. -/
-theorem histLb_recordAt {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
-    {tp : ThreadPool Expr} {s : GF.I} {G : TrProp (EventCfg Expr State Event)}
-    (hwf : h.length = n + 1 ∧ ∃ es, h.getLast? = some (σ, tp, es))
-    (hG : ∀ τf : Nat → EventCfg Expr State Event, (τf n).cfg = (tp, σ) →
-      Trace.events ⟨n, τf⟩ = histEvents h → G ⟨n, τf⟩) :
-    histLb h ⊢ recordAt s G n :=
-  recordAt_intro (HasRank.fits_of_le (Rank.zero_le s)) (histLb_record hwf hG)
 
 /-- A resource that, with the state interpretation, entails the predicate guarantees its atom. -/
 theorem guarAt_stateEvents {s : GF.I} (φ : State → List Event → ThreadPool Expr → Prop)
@@ -349,7 +331,7 @@ theorem guarAt_stateEvents {s : GF.I} (φ : State → List Event → ThreadPool 
     icases HI with ⟨-, -, HS⟩
     iapply hφ σ (histEvents h) tp
     iframe
-  iapply histLb_recordAt hwf ?_ $$ HL
+  iapply histLb_record hwf ?_ $$ HL
   intro τf hcfg hev
   change φ (τf n).cfg.2 (Trace.events ⟨n, τf⟩) (τf n).cfg.1
   rw [hcfg, hev]
@@ -381,7 +363,7 @@ theorem guarAt_imp_stateEvents {s : GF.I} (φ : State → List Event → ThreadP
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, HP⟩
   by_cases hφn : φ σ (histEvents h) tp
-  · iapply recordAt_mono (G := G) (G' := TrProp.stateEvents φ →ₜ G) (fun _ hG _ => hG)
+  · iapply record_mono (G := G) (G' := TrProp.stateEvents φ →ₜ G) (fun _ hG _ => hG)
     iapply guarAt_elim s Q G h n σ tp m i Ω W FW tc crashed $$ HG
     iframe MI
     unfold historyInterp
@@ -393,7 +375,7 @@ theorem guarAt_imp_stateEvents {s : GF.I} (φ : State → List Event → ThreadP
     exact hwf
   · ihave #HL := historyInterp_histLb h n σ tp $$ HI
     ihave %hwf := historyInterp_wf h n σ tp $$ HI
-    iapply histLb_recordAt hwf ?_ $$ HL
+    iapply histLb_record hwf ?_ $$ HL
     intro τf hcfg hev hA
     change φ (τf n).cfg.2 (Trace.events ⟨n, τf⟩) (τf n).cfg.1 at hA
     rw [hcfg, hev] at hA
@@ -510,12 +492,16 @@ theorem guar_exists_ghost {X : Type _} {r : GF.I} (P : X → IProp GF) [∀ x, H
     (∀ x, P x ⊨ₜ G) ⊢ iprop(∃ x, P x) ⊨ₜ G :=
   guarAt_exists_ghost P
 
-/-- A proposition of rank `s` carrying its own guarantee: such pairs can be stored in invariants
-and quantified over. -/
-theorem guar_packed [StateInterpRank Expr State Event GF] (s : GF.I)
-    (G : TrProp (EventCfg Expr State Event)) :
-    ⊢@{IProp GF} iprop(∃ P : {P : IProp GF // Fits s P}, P.1 ∗ (P.1 ⊨ₜ G)) ⊨ₜ G :=
-  (guarAt_packed s G).trans (guarAt_of_entails (exists_elim fun P => exists_intro_trans P.1 .rfl))
+/-- A proposition of rank `s` with a valid guarantee: such propositions can be stored in
+invariants and quantified over. -/
+theorem guar_packed (s : GF.I) (G : TrProp (EventCfg Expr State Event)) :
+    ⊢@{IProp GF} iprop(∃ P : {P : IProp GF // Fits s P}, P.1 ∗ ⌜⊢ P.1 ⊨ₜ G⌝) ⊨ₜ G := by
+  iapply guarAt_intro
+  imodintro
+  iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, MI, %P, HP, %hG⟩
+  iapply guarAt_elim s P.1 G h n σ tp m i Ω W FW tc crashed $$ [] [HI MI HP]
+  · iapply hG
+  · iframe
 
 theorem guar_persistently {s : GF.I} [HasRank P s] : (P ⊨ₜ G) ⊢ iprop(□ P) ⊨ₜ G :=
   guarAt_persistently
