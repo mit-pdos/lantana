@@ -1719,9 +1719,9 @@ All of the following is proved with no `sorry` and no axiom beyond `propext`,
   notation for masked updates and weakest preconditions yet.
 * The world of a development is a product of the components of its libraries, and instance
   search finds each of them (`Examples/Model/Ghost/Worlds.lean`). A library whose interface
-  reads types off the type of propositions declares its component by a class of its own, with
-  those types as out-parameters (`InvIn GF U`, `HeapIn Loc Val B`, `TokenIn H B`): a world has
-  one registry of invariants and one heap.
+  reads types off the type of propositions needs a class of its own for its component, with
+  those types as out-parameters (*Ghost state*): a world has one registry of invariants and one
+  heap.
 * The rules of a static library do not determine the library's parameters (its rank, its
   registry, its table) from the expression of the call, so they are written out at each use;
   and a master invariant sits one rank above the handles it holds, so a library in static
