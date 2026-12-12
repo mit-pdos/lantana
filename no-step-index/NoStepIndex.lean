@@ -96,8 +96,10 @@ import NoStepIndex.Lib.Tokens.TokensTower
 import NoStepIndex.Lib.Tokens.InvFam
 import NoStepIndex.Lib.Tokens.Adequacy
 import NoStepIndex.Lib.Tokens.Table
--- Scopes: the judgment over monotone predicates
+-- Scopes: the ghost state over monotone predicates, the judgment over them, its HeapLang instance
+import NoStepIndex.Lib.Scoped.Lift
 import NoStepIndex.Lib.Scoped.Instance
+import NoStepIndex.Lib.Scoped.HeapLang
 
 -- The examples
 -- Examples: Basics

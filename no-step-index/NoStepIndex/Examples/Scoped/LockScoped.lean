@@ -1,4 +1,4 @@
-import NoStepIndex.Lib.Scoped.Instance
+import NoStepIndex.Lib.Scoped.HeapLang
 import NoStepIndex.Examples.Library.Lock
 
 /-! # Locks created at run time, in the logic of scopes
