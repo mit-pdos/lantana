@@ -92,7 +92,6 @@ theorem reducible_count (n : St) : PrimStep.Reducible (Exp.count, n) :=
 /-! ## The closed world -/
 
 section World
-open NoStepIndex
 
 /-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
 abbrev MapR (K V : Type) (H : Type → Type) [Std.LawfulFiniteMap H K] :=

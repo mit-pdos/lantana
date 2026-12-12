@@ -109,7 +109,6 @@ inductive Fact where
 /-! ## The closed world -/
 
 section World
-open NoStepIndex
 
 /-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
 abbrev MapR (K V : Type) (H : Type → Type) [Std.LawfulFiniteMap H K] :=
@@ -208,7 +207,6 @@ class GroupGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
 attribute [reducible, instance] GroupGS.factsG
 
 section
-open NoStepIndex
 variable {GF : WorldSig} [GroupGS GF]
 
 /-- The authoritative list of the facts. -/

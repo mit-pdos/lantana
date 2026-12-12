@@ -19,7 +19,7 @@ namespace LantanaTest.Crash
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open Lantana
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
-open NoStepIndex (ghost_var_update_halves)
+open Lantana (ghost_var_update_halves)
 
 section Reviver
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]

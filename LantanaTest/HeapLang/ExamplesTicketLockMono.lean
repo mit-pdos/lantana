@@ -16,7 +16,7 @@ starvation freedom with no hypothesis about `next`, and the axioms of the specif
 
 namespace LantanaTest.HeapLang.ExamplesTicketLockMono
 
-open Iris Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.HeapLang.Examples
+open Iris Iris.Std Lantana Lantana.HeapLang Lantana.HeapLang.Examples
   Lantana.HeapLang.Examples.TicketLockMono
 open Lantana.HeapLang.Examples.TicketLock (TicketInfo TMap vLock)
 open scoped Lantana.TrProp

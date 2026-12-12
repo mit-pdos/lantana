@@ -18,7 +18,7 @@ import this file. -/
 
 namespace LantanaTest.Cameras
 
-open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana Lantana.Model
+open Iris Iris.BI Iris.ProofMode Lantana Lantana.Model
 open scoped Lantana.MonoListP
 
 /-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/

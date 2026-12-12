@@ -7,14 +7,14 @@ module
 public import Lantana.Trace.GuaranteeSaved
 
 /-! Tests for saved guarantees (`Lantana/Trace/GuaranteeSaved.lean`): the axioms of
-`guar_requestMap` and `savedGuar_agree`, and a world with application labels, the saved data of
-`SavedU PUnit` interpreted by `SavedU.interp`, at which the allocation of a saved guarantee and of
-a ghost map of requests are stated. -/
+`guar_requestMap` and `savedGuar_agree`, and a world whose ghost state at the ranks holds saved
+propositions beside the registry of invariants, at which the allocation of a saved guarantee and
+of a ghost map of requests are stated. -/
 
 namespace LantanaTest.GuaranteeSaved
 
 open Iris Iris.BI Lantana
-open NoStepIndex (IName SavedU SavedLabel SavedDec GhostMapG)
+open NoStepIndex (GProd GhostIn GNamed NoLabels Over RegF SavedF)
 open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp
 
@@ -30,40 +30,46 @@ info: 'Lantana.savedGuar_agree' depends on axioms: [propext, Classical.choice, Q
 #guard_msgs in
 #print axioms savedGuar_agree
 
-/-! ## A world with saved labels -/
+/-! ## A world with saved propositions -/
 
 universe u
 
-/-- The world of the cameras `C` at the ranks `ULift Nat`, whose application labels are saved
-data. -/
-noncomputable def savedSig (C : GSig.{u}) : WorldSig.{u} where
-  I := ULift.{u} Nat
+/-- The world of the cameras `C` at the ranks `Ordinals.Ordinal`, whose ghost state at the ranks
+is the registry of invariants and saved propositions, with no application labels. -/
+noncomputable def savedSig (C : GSig.{u + 1}) : WorldSig.{u + 1} where
+  I := Ordinals.Ordinal.{u}
   G := C
-  U := SavedU PUnit.{u + 1}
+  F := GProd (Over NoLabels RegF) (GNamed (Over NoLabels SavedF))
+  U := NoLabels
 
-variable {C : GSig.{u}}
+variable {C : GSig.{u + 1}}
 
-/-- Every label decodes to `emp`. -/
-noncomputable instance : InvGS (savedSig C) :=
-  @InvGS.mk _ SavedU.interp SavedU.stratified_interp
+/-- No application labels: the empty interpretation. -/
+noncomputable def interp : (r : (savedSig C).I) →
+    (savedSig C).U (Carrier (GRes (savedSig C).G) (savedSig C).F r) → IProp (savedSig C) :=
+  fun _ u => nomatch u
 
-instance : SavedLabel (savedSig C).U := SavedU.instSavedLabel
+instance : Stratified (interp (C := C)) := ⟨fun _ u => nomatch u⟩
 
-instance : SavedDec (InvGS.interp (GF := savedSig C)) := SavedU.savedDec_interp
+noncomputable instance : InvGS (savedSig C) := ⟨interp⟩
+
+/-- The saved propositions are the right factor of the ghost state at the ranks. -/
+noncomputable instance : GhostIn (GNamed (Over (savedSig C).U SavedF)) (savedSig C).F :=
+  @GhostIn.right _ _ _ _ _ _ GhostIn.refl
 
 variable {Expr State Event Val : Type} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx (savedSig C)]
   [TemporalGS Expr State Event (savedSig C)] [StateInterp Expr State Event (savedSig C)]
   [StateInterpRank Expr State Event (savedSig C)] [Fairness.Assumptions Idx Expr State]
 
-/-- A saved guarantee is allocated at the world with saved labels. -/
+/-- A saved guarantee is allocated at the world with saved propositions. -/
 example (E : CoPset) (P : IProp (savedSig C)) {s : (savedSig C).I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) :
-    (P ⊨ₜ G) ⊢ |={E}=> ∃ k, savedGuar k P G :=
+    (P ⊨ₜ G) ⊢ |={E}=> ∃ γ, savedGuar γ P G :=
   savedGuar_alloc E P G
 
 /-- So is a ghost map of requests, as a registered invariant. -/
-example [GhostMapG (savedSig C).G Nat (IName (savedSig C).I) RequestMap] (E : CoPset)
+example [GhostMapG (savedSig C).G Nat GName RequestMap] (E : CoPset)
     (N : Namespace) (s : (savedSig C).I) (G : Nat → TrProp (EventCfg Expr State Event)) :
     ⊢ |={E}=>m ∃ γm, alwaysI (Expr := Expr) (State := State) N (requestMapInv s γm G) :=
   requestMap_alloc E N s G

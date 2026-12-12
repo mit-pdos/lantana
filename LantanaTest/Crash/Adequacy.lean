@@ -23,7 +23,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open Lantana
 open scoped Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
-open NoStepIndex (ghost_var_split ghost_var_alloc)
+open Lantana (ghost_var_split ghost_var_alloc)
 
 /-- Eventually the worker (thread `0`) has finished, or it is crashed. -/
 def finishedOrCrashed : TrProp (EventCfg Exp St Empty) :=
