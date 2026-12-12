@@ -52,8 +52,8 @@ theorem eraRegN_subset_diff_resvN (g g' : Nat) :
     ⟨nclose_subseteq eraRegN g p hp, nclose_subseteq resvN g' p h'⟩
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val GF}
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val (IProp GF)}
 
 /-! ## The cut -/
 
@@ -91,7 +91,7 @@ theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E 
   iintro %es' %e₂ %σ₂ %efs %hstep
   have hstep' := hstep
   obtain ⟨rfl, rfl, rfl, rfl⟩ := (primStep_power_iff_of_pow_eq_true hp).1 hstep
-  imod Fair.countsOn_false (GF := GF) (fun _ : Idx => 0) with Hc₀
+  imod Fair.countsOn_false (PROP := IProp GF) (fun _ : Idx => 0) with Hc₀
   imodintro
   iexists ∅, ∅
   iframe HG

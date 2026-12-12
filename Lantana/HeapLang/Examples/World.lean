@@ -116,7 +116,7 @@ instance : OFairGpreS Idx (ExFairGF Idx).G where
 
 instance : ModelGpreS Idx (ExFairGF Idx).G := {}
 
-instance : RegGpreS Exp State Empty (ExFairGF Idx) := {}
+instance : RegGpreS Exp State Empty (ExFairGF Idx).I (ExFairGF Idx).G := {}
 
 instance : TemporalGpreS Idx Exp State Empty (ExFairGF Idx) := {}
 

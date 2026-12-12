@@ -72,7 +72,7 @@ section Run
 variable {Ectx : Type} [EvContext Expr Ectx]
 variable [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF]
   [ModelGS Idx GF.G]
-  [L : LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
+  [L : LantanaGS Expr State Event Val GF.I (IProp GF)] [TemporalInterp Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## The running threads -/
@@ -198,7 +198,7 @@ theorem threadsRun_step (tp : ThreadPool Expr) (i : ThreadId) (e₂ : Expr) (efs
 omit [InvGS GF] [Fairness.Assumptions Idx Expr State] in
 theorem historyTInterp_wf (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
-    historyTInterp (GF := GF) h n σ tp ⊢
+    historyTInterp (PROP := IProp GF) h n σ tp ⊢
       ⌜h.length = n + 1 ∧ ∃ es, h[n]? = some (σ, tp, es)⌝ := by
   unfold historyTInterp historyInterp
   iintro ⟨⟨%⟨hlen, es, hlast⟩, -, -⟩, -⟩
@@ -209,8 +209,9 @@ omit [InvGS GF] [Fairness.Assumptions Idx Expr State] in
 /-- A stutter appends the current configuration, with no events, to the history. -/
 theorem historyTInterp_stutter (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
-    historyTInterp (GF := GF) h n σ tp ⊢ |==> historyTInterp (h ++ [(σ, tp, [])]) (n + 1) σ tp := by
-  have hstep := historyInterp_step (GF := GF) h n σ σ tp tp []
+    historyTInterp (PROP := IProp GF) h n σ tp ⊢
+      |==> historyTInterp (h ++ [(σ, tp, [])]) (n + 1) σ tp := by
+  have hstep := historyInterp_step (PROP := IProp GF) h n σ σ tp tp []
   rw [List.append_nil] at hstep
   unfold historyTInterp
   iintro ⟨HH, HT⟩
@@ -262,7 +263,7 @@ theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → I
   iintro H %h %n %σ %tp %hi
   iapply H $$ %h %n %σ %tp %(Language.Context.fillEmpty (Ectx := Ectx)) %hi
 
-omit [InvGS GF] L [TemporalInterp Expr State Event GF]
+omit [InvGS GF] L [TemporalInterp Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State] in
 /-- `modelInterp_obligationsThreadActive`, keeping the model. -/
 theorem obligationsThreadActive_keep {tp : ThreadPool Expr} {σ : State} {ρ : Cfg Expr State}

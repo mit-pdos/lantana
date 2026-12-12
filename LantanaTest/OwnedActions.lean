@@ -241,14 +241,14 @@ end Counts
 section Lifting
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Choice GF.G]
-  [TemporalGS Exp Unit Empty GF]
+  [TemporalGS Exp Unit Empty GF.I GF.G]
 
 /-- The program logic of the language: a state interpretation that says nothing. -/
-noncomputable instance : LantanaGS Exp Unit Empty Nat GF where
+noncomputable instance : LantanaGS Exp Unit Empty Nat GF.I (IProp GF) where
   toStateInterp := ⟨fun _ _ _ => iprop(True)⟩
   forkPost _ _ := iprop(True)
 
-variable [TemporalInterp Exp Unit Empty GF]
+variable [TemporalInterp Exp Unit Empty (IProp GF)]
 variable {s : Stuckness} {E : CoPset}
 
 /-- The picker's counts handed in to its pick come back with the count of the result
@@ -543,7 +543,7 @@ theorem lwp_skip_ungranted (G : OblIds) (Ψ : Nat → IProp GF) :
   iintro %es' %e₂ %σ₂ %efs %hstep
   obtain ⟨hs, rfl⟩ := hstep
   cases hs
-  imod Fair.counts_none (GF := GF) (Idx := Choice) with Hc
+  imod Fair.counts_none (PROP := IProp GF) (Idx := Choice) with Hc
   imodintro
   iexists G, G
   iframe HG

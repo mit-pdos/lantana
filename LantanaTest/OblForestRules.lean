@@ -18,8 +18,8 @@ section
 
 variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
   [ModelGS Idx GF.G]
-variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
-  [TemporalInterp Expr State Event GF]
+variable [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
+  [TemporalInterp Expr State Event (IProp GF)]
 variable {E E₁ E₂ : CoPset} {P Q R : IProp GF}
 
 /-! Eliminating basic, fancy and model updates into a model update (`ElimModal`). -/
@@ -96,8 +96,8 @@ section
 
 variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
   [ModelGS Idx GF.G]
-variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
-  [TemporalInterp Expr State Event GF]
+variable [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
+  [TemporalInterp Expr State Event (IProp GF)]
 
 /-- Allocating an obligation below a thread and into its bill, and checking its witness. -/
 example (E : CoPset) (i : ThreadId) (K G : OblIds) (ℓ : Layer) (μ : Measure) :
@@ -105,7 +105,7 @@ example (E : CoPset) (i : ThreadId) (K G : OblIds) (ℓ : Layer) (μ : Measure) 
       thCarriers i (G.insert k) ∗ Obl.assigned k (Qp.half 1) ∗
       (Wit.cred k 0 ∨ Obl.discharged k) := by
   iintro ⟨T, HG⟩
-  ihave B := Par.le_thread (GF := GF) i ℓ
+  ihave B := Par.le_thread (PROP := IProp GF) i ℓ
   imod Obl.alloc_assigned E (.thread i) K G ℓ μ $$ B T HG with ⟨%k, %_, T, HG, -, A, -, #W, -⟩
   imod Obl.check_witness E k ℓ $$ W with C
   imodintro

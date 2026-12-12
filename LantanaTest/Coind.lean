@@ -7,6 +7,7 @@ module
 public import Lantana.ProgramLogic.Coind
 public import Lantana.ProgramLogic.EctxLifting
 public import Lantana.ProgramLogic.OwnedActions
+public import Lantana.ProgramLogic.Ranks
 public import Lantana.BaseLogic.Invariants
 
 public import Lantana.BaseLogic.Ranks
@@ -28,8 +29,8 @@ open Iris.ProgramLogic.EvContext (fill)
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF]
-  [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF.I (IProp GF)]
+  [TemporalInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ Ψ : Val → IProp GF}
 
 /-! ## A plain goal stays plain -/
@@ -92,7 +93,7 @@ example (K : Ectx) [Language.Context (fill (Expr := Expr) K)] (h : ∀ v, Ψ v �
   exact lwp_step_intro
 
 /-- A plain hypothesis closes a goal at any hypotheses. -/
-example {r g : lwp.Hyp Expr Val GF} :
+example {r g : lwp.Hyp Expr Val (IProp GF)} :
     lWP e @ s; i; E {{ Φ }} ⊢ lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro H
   iexact H
@@ -429,8 +430,8 @@ section Ectx
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [EctxLanguage Expr Ectx State Event Val] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF]
-  [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF.I (IProp GF)]
+  [TemporalInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
 
 example (he : toVal e = none) (hkeep : KeepsCrashed (Ectx := Ectx) i e) :
@@ -447,7 +448,7 @@ variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
 variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
   [Fairness.OwnedActions Idx Expr State]
-  [LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
+  [LantanaGS Expr State Event Val GF.I (IProp GF)] [TemporalInterp Expr State Event (IProp GF)]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
 
 example (he : toVal e = none) : iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by

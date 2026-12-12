@@ -151,7 +151,7 @@ instance : OFairGpreS Empty EventsGF.G where
 
 instance : ModelGpreS Empty EventsGF.G := {}
 
-instance : RegGpreS Exp St Nat EventsGF := {}
+instance : RegGpreS Exp St Nat EventsGF.I EventsGF.G := {}
 
 instance : TemporalGpreS Empty Exp St Nat EventsGF := {}
 
@@ -167,16 +167,17 @@ the state `n`. -/
 def countInterp (n : St) (es : List Nat) (_tp : ThreadPool Exp) : IProp GF :=
   iprop(⌜es = eventsUpTo n⌝)
 
-instance instStateInterp : StateInterp Exp St Nat GF := ⟨countInterp⟩
+instance instStateInterp : StateInterp Exp St Nat (IProp GF) := ⟨countInterp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Exp St Nat GF] : LantanaGS Exp St Nat Empty GF where
+instance instLantanaGS [TemporalGS Exp St Nat GF.I GF.G] :
+    LantanaGS Exp St Nat Empty GF.I (IProp GF) where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (n : St) (es : List Nat) (tp : ThreadPool Exp) :
-    stateInterp (GF := GF) n es tp = iprop(⌜es = eventsUpTo n⌝) :=
+    stateInterp (PROP := IProp GF) n es tp = iprop(⌜es = eventsUpTo n⌝) :=
   rfl
 
 end

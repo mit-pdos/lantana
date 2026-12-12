@@ -284,7 +284,7 @@ section Adequacy
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
 theorem flagClient_init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF.G]
-    [TemporalGS Exp State Empty ExGF] [FairChoices Idx] (hs : HeapStateGS ExGF) :
+    [TemporalGS Exp State Empty ExGF.I ExGF.G] [FairChoices Idx] (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗
       ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢

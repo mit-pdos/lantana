@@ -266,7 +266,8 @@ theorem bindClo_monotone : Lattice.Monotone (bindClo (Expr := Expr) (Val := Val)
       sep_mono_right <| sep_mono (h _) <| forall_mono fun _ => wand_mono_right (h _)
 
 omit [Fairness.Assumptions Idx Expr State] in
-theorem weakenClo_monotone : Lattice.Monotone (weakenClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
+theorem weakenClo_monotone :
+    Lattice.Monotone (weakenClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
   fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
     exists_mono fun _ => exists_mono fun _ => sep_mono_right <| sep_mono_left (h _)
 

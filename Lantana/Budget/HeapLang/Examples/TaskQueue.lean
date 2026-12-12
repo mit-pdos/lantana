@@ -45,31 +45,34 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
 
 /-- The elements of a task queue: tasks `(f, a)` of the depth `d` in the family `X` below the
 layer `ℓ`. -/
-def taskElem (X : lwp.Hyp Exp Val GF) (ℓ : Layer) (d : Depth) (v : Val) (B : OblIds) :
+def taskElem (X : lwp.Hyp Exp Val (IProp GF)) (ℓ : Layer) (d : Depth) (v : Val) (B : OblIds) :
     IProp GF :=
   iprop(∃ f a : Val, ⌜v = hl_val((&f, &a))⌝ ∗ isTask r X ℓ d f a B)
 
-instance taskElem_hasRank (X : lwp.Hyp Exp Val GF) (ℓ : Layer) (d : Depth) (v : Val)
+instance taskElem_hasRank (X : lwp.Hyp Exp Val (IProp GF)) (ℓ : Layer) (d : Depth) (v : Val)
     (B : OblIds) : HasRank (taskElem r X ℓ d v B) r := by
   unfold taskElem; infer_instance
 
 variable [TicketLockG GF] [QueueG GF]
 
 /-- A task queue whose tasks of the depth `d` are in the family `X`. -/
-def isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) :
+def isTaskQueueOf (X : lwp.Hyp Exp Val (IProp GF)) (ql : Val) (γ : QueueName) (ℓ : Layer)
+    (d : Depth) :
     IProp GF :=
   Queue.Budgeted.isQueue ql γ ℓ (taskElem r X ℓ d)
 
-instance isTaskQueueOf_hasRank (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName) (ℓ : Layer)
+instance isTaskQueueOf_hasRank (X : lwp.Hyp Exp Val (IProp GF)) (ql : Val) (γ : QueueName)
+    (ℓ : Layer)
     (d : Depth) : HasRank (isTaskQueueOf r X ql γ ℓ d) (Rank.succ (Rank.succ r)) := by
   unfold isTaskQueueOf; infer_instance
 
-instance isTaskQueueOf_persistent (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName)
+instance isTaskQueueOf_persistent (X : lwp.Hyp Exp Val (IProp GF)) (ql : Val) (γ : QueueName)
     (ℓ : Layer) (d : Depth) : Persistent (isTaskQueueOf r X ql γ ℓ d) := by
   unfold isTaskQueueOf; infer_instance
 
 /-- The family `X` runs with the queue's handle: what the library asks of the tasks it runs. -/
-def Runs (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) : Prop :=
+def Runs (X : lwp.Hyp Exp Val (IProp GF)) (ql : Val) (γ : QueueName) (ℓ : Layer)
+    (d : Depth) : Prop :=
   ∀ (i : ThreadId) (E : CoPset) (e : Exp) (Φ : Val → IProp GF),
     isTaskQueueOf r X ql γ ℓ d ∗ X (i, E, e, Φ) ⊢ lWP e @ Stuckness.NotStuck; i; E {{ Φ }}
 
@@ -106,7 +109,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] (r : GF.I)
 
 /-- Putting a task in the family `X`: its obligations `B` move into the queue. -/
-theorem putTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lockLayer < L)
+theorem putTask_spec (X : lwp.Hyp Exp Val (IProp GF)) (L : Layer) (h : Queue.Budgeted.lockLayer < L)
     (i : ThreadId) (G : OblIds) (p : Parent) (K B : OblIds) (γ : QueueName) (ℓ : Layer)
     (d : Depth) (ql f a : Val) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗ thKids i G ∗
@@ -151,7 +154,7 @@ theorem putTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lo
 queue's handle: the dequeued task (the floor of its judgment) runs with the unit
 `Budget.unit G ℓ d` of the thread's bill, at the queue's layer; the worker (`b = true`) gets a
 new inbox, which comes with the cost `κ`. -/
-theorem runTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lockLayer < L)
+theorem runTask_spec (X : lwp.Hyp Exp Val (IProp GF)) (L : Layer) (h : Queue.Budgeted.lockLayer < L)
     (κ : Budget.Cost) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds) (γ : QueueName)
     (ℓ : Layer) (d : Depth) (ql : Val) (C : List ECtxItem) (hrun : Runs r X ql γ ℓ d) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&runTask) v(&ql)) ∗ thKids i G ∗ thCarriers i G ∗
@@ -318,7 +321,7 @@ theorem runTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lo
 /-- The worker runs tasks forever, for tasks in a family that runs with the queue's handle: with
 its inbox `g` (`b = true`), whose funds are at the queue's layer, each pass renews the inbox with
 the units of the next pass; without (`G = ∅`), it pays nothing. -/
-theorem worker_spec (X : lwp.Hyp Exp Val GF) (b : Bool) (i : ThreadId) (G : OblIds)
+theorem worker_spec (X : lwp.Hyp Exp Val (IProp GF)) (b : Bool) (i : ThreadId) (G : OblIds)
     (γ : QueueName) (ℓ : Layer) (d : Depth) (ql : Val) (C : List ECtxItem)
     (hrun : Runs r X ql γ ℓ d) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&worker) v(&ql)) ∗ thKids i G ∗ thCarriers i G ∗
@@ -398,7 +401,7 @@ theorem worker_spec (X : lwp.Hyp Exp Val GF) (b : Bool) (i : ThreadId) (G : OblI
 /-- Creating a task queue at a layer `ℓ` above the lock's, with its worker thread, for tasks in a
 family `X ql` that may depend on the queue and runs with the queue's handle: the worker's inbox
 is created at `ℓ` before the fork, which moves it to the worker. -/
-theorem init_spec (X : Val → lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G : OblIds)
+theorem init_spec (X : Val → lwp.Hyp Exp Val (IProp GF)) (L : Layer) (i : ThreadId) (G : OblIds)
     (ℓ : Layer) (hℓ : Queue.Budgeted.lockLayer < ℓ) (d : Depth) (C : List ECtxItem)
     (hrun : ∀ ql γ, Runs r (X ql) ql γ ℓ d) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&init) #()) ∗ thKids i G ∗ thCarriers i G ∗
@@ -489,7 +492,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
 /-- `putTask ql f a` on the queue `ql` at layer `ℓ` for tasks of the depth `d`, called at `⊤`
 with units at a layer `L` above the lock's: the precondition of `putTask_spec` without the
 queue's handle, the task being in the family of the caller. -/
-abbrev putCall (ql : Val) (ℓ : Layer) (d : Depth) : lwp.CallSpec Exp Val GF where
+abbrev putCall (ql : Val) (ℓ : Layer) (d : Depth) : lwp.CallSpec Exp Val (IProp GF) where
   Arg := Layer × OblIds × Parent × OblIds × OblIds × Val × Val × List ECtxItem
   call := fun (_, _, _, _, _, f, a, _) => hl(v(&putTask) v(&ql) v(&f) v(&a))
   mask _ E := E = ⊤
@@ -504,11 +507,11 @@ abbrev putCall (ql : Val) (ℓ : Layer) (d : Depth) : lwp.CallSpec Exp Val GF wh
       sep_mono_right <| sep_mono_right <| sep_mono_right <| Task.Budgeted.isTask_mono r h ℓ d f a _
 
 /-- The interface of `putTask` on the queue `ql` at layer `ℓ`, for tasks of the depth `d`. -/
-abbrev putIface (ql : Val) (ℓ : Layer) (d : Depth) : lwp.Iface Exp Val GF :=
+abbrev putIface (ql : Val) (ℓ : Layer) (d : Depth) : lwp.Iface Exp Val (IProp GF) :=
   (putCall r ql ℓ d).iface
 
 /-- Client code against the interface of `putTask` on `ql`: the family of the queue's tasks. -/
-abbrev taskQ (ql : Val) (ℓ : Layer) (d : Depth) : lwp.Hyp Exp Val GF :=
+abbrev taskQ (ql : Val) (ℓ : Layer) (d : Depth) : lwp.Hyp Exp Val (IProp GF) :=
   lwp.client .NotStuck (putIface r ql ℓ d)
 
 /-- A task queue whose tasks are client code against its `putTask`. -/
@@ -558,12 +561,12 @@ section Guarantee
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx] (r : GF.I)
 
-theorem guar_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName) (ℓ : Layer)
+theorem guar_isTaskQueueOf (X : lwp.Hyp Exp Val (IProp GF)) (ql : Val) (γ : QueueName) (ℓ : Layer)
     (d : Depth) : ⊢@{IProp GF} isTaskQueueOf r X ql γ ℓ d ⊨ₜ taskQueueTrSpec ql :=
   Queue.Budgeted.guar_isQueue ql γ ℓ _
 
 /-- Clients see the task queue's guarantee, not its invariant. -/
-instance intoGuarAt_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName)
+instance intoGuarAt_isTaskQueueOf (X : lwp.Hyp Exp Val (IProp GF)) (ql : Val) (γ : QueueName)
     (ℓ : Layer) (d : Depth) {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
     IntoGuarAt (Expr := Exp) (State := State) s (isTaskQueueOf r X ql γ ℓ d)
       (taskQueueTrSpec ql) :=

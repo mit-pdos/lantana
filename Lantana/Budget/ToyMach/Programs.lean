@@ -25,8 +25,8 @@ open NoStepIndex (HasRank Rank)
 open scoped Lantana.TrProp
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val GF}
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val (IProp GF)}
 
 /-! ## The power thread -/
 

@@ -290,7 +290,8 @@ omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
 /-- The fuel of the elements behind the head, which move up one position: one unit each pays
 for their move to a new inbox. -/
 theorem queueFuels_shift (L : List OblIds) (ℓ : Layer) :
-    ([∗list] n ↦ B ∈ L, [∗set] b ∈ B, Obl.fuel (GF := GF) b ℓ ((n + 1 + 1 : Nat) : Measure)) ⊢
+    ([∗list] n ↦ B ∈ L, [∗set] b ∈ B,
+        Obl.fuel (PROP := IProp GF) b ℓ ((n + 1 + 1 : Nat) : Measure)) ⊢
       ([∗list] n ↦ B ∈ L, [∗set] b ∈ B, Obl.fuel b ℓ ((n + 1 : Nat) : Measure)) ∗
       ([∗list] B ∈ L, [∗set] b ∈ B, Obl.fuel b ℓ 1) :=
   (BigSepL.bigSepL_mono_of_forall fun {n _} =>

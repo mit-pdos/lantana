@@ -237,9 +237,9 @@ end InCtx
 section Tactic
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
-  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
+  [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {r g : lwp.Hyp Exp Val GF}
+  {r g : lwp.Hyp Exp Val (IProp GF)}
 
 /-- The `n` pure steps of the redex of `e`, paid with `n` of the `n + m` units of fuel of the
 bill `G`. -/
@@ -302,10 +302,10 @@ theorem stepPre_wit {Idx : Type} [ModelGS Idx GF.G] (i : ThreadId) (G : OblIds) 
   iexact Hk
 
 variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
-  [TemporalInterp Exp State Empty GF]
+  [TemporalInterp Exp State Empty (IProp GF)]
   [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {r g : lwp.Hyp Exp Val GF}
+  {r g : lwp.Hyp Exp Val (IProp GF)}
 
 /-- One pure step of the redex of `e` that observes no witness, paid with one of the `m + 1`
 units of fuel of the bill `G`. -/
@@ -418,7 +418,7 @@ meta def lastArgs? (ty : Expr) (c : Name) (k : Nat) : Option (Array Expr) :=
   else none
 
 /-- The name and type of the most recent spatial hypothesis whose type satisfies `p`. -/
-meta def findSpatialHyp {u : Level} {prop bi e : Expr} (hyps : @Hyps u prop bi e)
+meta def findSpatialHyp {u : Lean.Level} {prop bi e : Expr} (hyps : @Hyps u prop bi e)
     (p : Expr → MetaM Bool) : MetaM (Option (Name × Expr)) := do
   let r ← hyps.findM? fun _ _ b ty => do
     if isTrue b then return false
@@ -426,7 +426,7 @@ meta def findSpatialHyp {u : Level} {prop bi e : Expr} (hyps : @Hyps u prop bi e
   return r.map fun (n, _, _, ty) => (n, ty.consumeMData)
 
 /-- The token `threadExpr i C e` of the thread `i` with the expression `e`. -/
-meta def findToken (tac : String) {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
+meta def findToken (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (i e : Expr) : MetaM Name := do
   let some (n, _) ← findSpatialHyp hyps fun ty => do
       let some #[i', _, e'] := lastArgs? ty ``threadExpr 3 | return false
@@ -436,7 +436,7 @@ meta def findToken (tac : String) {u : Level} {prop bi e₀ : Expr} (hyps : @Hyp
 
 /-- The bill `thCarriers i G` of the thread `i` (also written `Par.bill (.thread i) G`) and its
 fuel `Obl.fuels G n`. -/
-meta def findBillFuel (tac : String) {u : Level} {prop bi e₀ : Expr}
+meta def findBillFuel (tac : String) {u : Lean.Level} {prop bi e₀ : Expr}
     (hyps : @Hyps u prop bi e₀) (i : Expr) : MetaM (Name × Name) := do
   let some (nG, tyG) ← findSpatialHyp hyps fun ty => do
       let some #[i', _] := lastArgs? (← whnfR ty) ``Th.carriers 2 | return false

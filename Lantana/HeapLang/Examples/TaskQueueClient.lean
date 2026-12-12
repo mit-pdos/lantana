@@ -593,7 +593,8 @@ abbrev σ0 : State := ⟨∅⟩
 
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
-theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF.G] [TemporalGS Exp State Empty ExGF]
+theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF.G]
+    [TemporalGS Exp State Empty ExGF.I ExGF.G]
     [FairChoices Idx] (hs : HeapStateGS ExGF)
     (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ 0) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }

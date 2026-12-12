@@ -22,8 +22,8 @@ namespace Lantana.ToyMach
 open Iris Iris.BI Iris.ProofMode
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalInterp Expr State Event (IProp GF)] {rh gh : lwp.Hyp Expr Val (IProp GF)}
 
 variable {γs : EraNames} {g : Nat} {h : HartId}
 

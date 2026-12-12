@@ -133,7 +133,7 @@ count of its choice and a witness, or with the count alone. -/
 section Rules
 
 variable {GF : WorldSig} [InvGS GF]
-  [ModelGS Unit GF.G] [HeapGS GF] [TemporalInterp Exp State Empty GF]
+  [ModelGS Unit GF.G] [HeapGS GF] [TemporalInterp Exp State Empty (IProp GF)]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
 example (l : Loc) (dq : DFrac) (v : Val) :

@@ -167,7 +167,8 @@ example (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val �
 
 /- At coinduction hypotheses a step by one gas and a step by the gases of an insertion leave the
 judgment at `⟨g, g⟩`. -/
-example (r g : lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem)
+example (r g : lwp.Hyp Exp Val (IProp GF)) (L : Layer) (i : ThreadId) (G : OblIds)
+    (C : List ECtxItem)
     (Φ : Val → IProp GF) (d : Depth) (stop : False) :
     threadExpr i C hl(v(λ x, if x = #1 then #4 else x + #1) #2) ⊢ thCarriers i G -∗
       Budget.gas G L d ℵ -∗
@@ -179,7 +180,7 @@ example (r g : lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G : OblIds) (C : 
   guard_lwp_hyps g
   exact stop.elim
 
-example (r g : lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G : OblIds) (k : OblId)
+example (r g : lwp.Hyp Exp Val (IProp GF)) (L : Layer) (i : ThreadId) (G : OblIds) (k : OblId)
     (C : List ECtxItem) (Φ : Val → IProp GF) (d : Depth) (stop : False) :
     threadExpr i C hl(v(λ x, x + #1) #2) ⊢ thCarriers i (G.insert k) -∗
       Budget.gas G L d ℵ -∗ Budget.gas {k} L d ℵ -∗

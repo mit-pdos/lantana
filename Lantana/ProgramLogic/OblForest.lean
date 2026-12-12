@@ -332,7 +332,8 @@ instance Obl.discharged_persistent (k : OblId) : Persistent (Obl.discharged (PRO
 instance Obl.inv_persistent [DecGS PROP K] (N : Namespace) (k : OblId) (P R : PROP) {c : K}
     [Stored (Obl.content k P R) c] : Persistent (Obl.inv N k P R) := by
   rw [Obl.inv_unfold]; infer_instance
-instance Wit.layer_persistent (k : OblId) (ℓ : Layer) : Persistent (Wit.layer (PROP := PROP) k ℓ) := by
+instance Wit.layer_persistent (k : OblId) (ℓ : Layer) :
+    Persistent (Wit.layer (PROP := PROP) k ℓ) := by
   rw [Wit.layer_unfold]; infer_instance
 instance Wit.fuels_empty_persistent (k : OblId) (ℓ : Layer) (α : Fuel) :
     Persistent (Wit.fuels (PROP := PROP) k ℓ α ∅) := by
@@ -654,7 +655,8 @@ theorem Fair.fuels_init (k : FairWitId) (f : Idx) (e : Nat) :
 and the fuel collected for it is dropped. -/
 theorem Fair.fuels_add (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) (g : OblId)
     (ℓ : Layer) (μ : Measure) :
-    Fair.fuels (PROP := PROP) k α F ⊢ Obl.fuel g ℓ (μ * ▽) ==∗ Fair.fuels k α (F.insert g (ℓ, μ)) := by
+    Fair.fuels (PROP := PROP) k α F ⊢
+      Obl.fuel g ℓ (μ * ▽) ==∗ Fair.fuels k α (F.insert g (ℓ, μ)) := by
   rw [Fair.fuels_unfold, Obl.fuel_unfold, OblMap.insert_eq]
   exact Model.OFair.fuels_add k α F g ℓ μ
 
@@ -782,13 +784,15 @@ theorem Fair.wit_alloc (E : CoPset) (f : Idx) (e' : Nat) :
 
 /-- `Th.carriers_kids_subset` as a base model update. -/
 theorem Th.carriers_kids_subset_mupdBase (n : Nat) (i : ThreadId) (B K : OblIds) :
-    Th.carriers (PROP := PROP) i B ⊢ thKids i K -∗ |=[n]=>m ⌜K ⊆ B⌝ ∗ thCarriers i B ∗ thKids i K := by
+    Th.carriers (PROP := PROP) i B ⊢
+      thKids i K -∗ |=[n]=>m ⌜K ⊆ B⌝ ∗ thCarriers i B ∗ thKids i K := by
   rw [Th.carriers_unfold, Par.kids_unfold, mupdBase_unfold]
   exact Model.OPreds.bill_kids_subset_mupd n i B K
 
 /-- The bill of thread `i` contains its children. -/
 theorem Th.carriers_kids_subset (E : CoPset) (i : ThreadId) (B K : OblIds) :
-    Th.carriers (PROP := PROP) i B ⊢ thKids i K -∗ |={E}=>m ⌜K ⊆ B⌝ ∗ thCarriers i B ∗ thKids i K := by
+    Th.carriers (PROP := PROP) i B ⊢
+      thKids i K -∗ |={E}=>m ⌜K ⊆ B⌝ ∗ thCarriers i B ∗ thKids i K := by
   iintro Hb Hk
   iapply mupd_of_base
   iintro %n

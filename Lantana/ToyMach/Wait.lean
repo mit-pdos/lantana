@@ -25,8 +25,8 @@ open NoStepIndex (HasRank)
 open scoped Lantana.Measure
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalInterp Expr State Event (IProp GF)] {rh gh : lwp.Hyp Expr Val (IProp GF)}
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
@@ -118,7 +118,7 @@ each credit (`hP`); by induction on the budget `α`. -/
 theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
     (hI : ∀ l, I ⊢ storesSnap γs [0, 1] -∗ storesSnap γs l -∗ ⌜l <+: [0, 1]⌝)
     (P : OblMap (Layer × Measure)) (kw : FairWitId) (e : Nat)
-    (hP : ([∗map] k ↦ lm ∈ P, Obl.fuel (GF := GF) k lm.1 lm.2) ⊢ |==> lapFuels B 3)
+    (hP : ([∗map] k ↦ lm ∈ P, Obl.fuel (PROP := IProp GF) k lm.1 lm.2) ⊢ |==> lapFuels B 3)
     (α : Fuel) :
     ∀ c : Idx → Nat, c (.visible i 1) = e →
       storesSnap γs [0, 1] ⊢@{IProp GF} inv N I -∗ resvAlways g γs -∗
@@ -168,7 +168,7 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
 `[0, 1]` in an invariant: `spin_wait_inv` from the invariant alone. -/
 theorem spin_wait_gen (N : Namespace) (α : Fuel) (P : OblMap (Layer × Measure))
     {kw : FairWitId} {e : Nat} (he : c (.visible i 1) = e)
-    (hP : ([∗map] k ↦ lm ∈ P, Obl.fuel (GF := GF) k lm.1 lm.2) ⊢ |==> lapFuels B 3) :
+    (hP : ([∗map] k ↦ lm ∈ P, Obl.fuel (PROP := IProp GF) k lm.1 lm.2) ⊢ |==> lapFuels B 3) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
       Fair.fuels kw α P -∗ Obl.fuels B hartLarge -∗
       (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
@@ -193,7 +193,7 @@ theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {k
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
       Fair.fuels kw α F -∗ wpHartAt γs g .secondary i c ∅ (code .spin) rh gh := by
   iintro #Hst #Hres #Hw Hfu
-  have hP : ([∗map] k ↦ lm ∈ F, Obl.fuel (GF := GF) k lm.1 lm.2) ⊢ |==> lapFuels ∅ 3 := by
+  have hP : ([∗map] k ↦ lm ∈ F, Obl.fuel (PROP := IProp GF) k lm.1 lm.2) ⊢ |==> lapFuels ∅ 3 := by
     iintro -
     imodintro
     iapply lapFuels_empty
@@ -204,13 +204,13 @@ theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {k
   · iapply lapFuels_empty
   iapply wpHartAt_halt
 
-omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF] in
+omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalInterp Expr State Event (IProp GF)] in
 open Iris.Std in
 /-- The package that carries one fuel `μ` of `k` pays `μ` of `k`. -/
 theorem fuels_singleton_of_package {P : OblMap (Layer × Measure)} (k : OblId) (ℓ : Layer)
     (μ : Measure) (hP : P = (∅ : OblMap (Layer × Measure)).insert k (ℓ, μ)) :
-    ([∗map] k' ↦ lm ∈ P, Obl.fuel (GF := GF) k' lm.1 lm.2) ⊢ Obl.fuels {k} μ := by
+    ([∗map] k' ↦ lm ∈ P, Obl.fuel (PROP := IProp GF) k' lm.1 lm.2) ⊢ Obl.fuels {k} μ := by
   rw [hP, OblMap.insert_eq]
   refine (BigSepM.bigSepM_insert (get?_empty k)).1.trans ?_
   unfold Obl.fuels

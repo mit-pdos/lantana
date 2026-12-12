@@ -19,12 +19,12 @@ open Iris.ProgramLogic (EctxLanguage fill)
 section
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
-  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
+  [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
 /-! The token and the state interpretation. -/
 
-example (C : List ECtxItem) : PureExecSI (GF := GF) (fun i e => threadExpr i C e) i :=
+example (C : List ECtxItem) : PureExecSI (PROP := IProp GF) (fun i e => threadExpr i C e) i :=
   inferInstance
 
 example (σ : State) (tp : ThreadPool Exp) (e : Exp) :
@@ -204,7 +204,7 @@ catch. -/
 section AutoStep
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
-  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
+  [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G : OblIds}
 
 example (Φ : Val → IProp GF) :

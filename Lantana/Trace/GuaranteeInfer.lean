@@ -30,7 +30,7 @@ universe u
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
 variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## The classes -/
@@ -417,7 +417,7 @@ back. The bill of `p` becomes its children. -/
 theorem example_until_done_export (p : Parent) (K B : OblIds) (ℓ : Layer)
     (μ : Measure) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] (φ : State → ThreadPool Expr → Prop)
     [StateFact Q φ] (G₁ : TrProp (EventCfg Expr State Event)) :
-    Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗ Q -∗
+    Par.le (PROP := IProp GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗ Q -∗
       |={E}=>m Par.kids p K ∗ Par.bill p K ∗
         ∃ P : IPropAt GF r', (P.1 ⊨ₜ (G₁ Uₜ TrProp.state φ)) ∗ P.1 ∗ (P.1 -∗ Q) := by
   iintro Hl Kp HB HQ

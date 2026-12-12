@@ -49,18 +49,18 @@ section Alloc
 
 variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
   [ModelGS Idx GF.G]
-variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
-  [TemporalInterp Expr State Event GF]
+variable [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
+  [TemporalInterp Expr State Event (IProp GF)]
 
 /-- A thread that holds the count `e` of `f` allocates a witness of `f`: at exactly `e`. -/
 example (E : CoPset) (f : Idx) (e : Nat) :
-    Fair.count (GF := GF) f e ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e :=
+    Fair.count (PROP := IProp GF) f e ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e :=
   Fair.wit_alloc_of_count E f e
 
 /-- Without the count, a witness of `f` at some count, and its package. -/
 example (E : CoPset) (f : Idx) :
     ⊢@{IProp GF} |={E}=>m ∃ k e α, Fair.wit k f e ∗ Fair.fuels k α ∅ := by
-  imod Fair.granted_zero (GF := GF) f with #Hg
+  imod Fair.granted_zero (PROP := IProp GF) f with #Hg
   imod Fair.wit_alloc E f 0 $$ Hg with ⟨%k, %e, -, #Hw⟩
   icases Fair.fuels_init k f e $$ Hw with ⟨%α, HF⟩
   imodintro
@@ -75,7 +75,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
 
 /-- The handle of a witness gives its package as often as needed. -/
 example (k : FairWitId) (f : Idx) (e : Nat) :
-    Fair.wit (GF := GF) k f e ⊢ (∃ α, Fair.fuels k α ∅) ∗ ∃ α, Fair.fuels k α ∅ := by
+    Fair.wit (PROP := IProp GF) k f e ⊢ (∃ α, Fair.fuels k α ∅) ∗ ∃ α, Fair.fuels k α ∅ := by
   iintro #Hw
   isplitl
   · iapply Fair.fuels_init k f e $$ Hw
@@ -130,7 +130,7 @@ example (f : Idx) (e : Nat) (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Me
   · iapply Wit.layers_empty
   · iapply Fair.witnesses_singleton $$ Hw
   iintro HB - Hc HO
-  icases (Fair.counts_singleton_grants (GF := GF) (fun _ => .drop) f e).1 $$ Hc with Hc
+  icases (Fair.counts_singleton_grants (PROP := IProp GF) (fun _ => .drop) f e).1 $$ Hc with Hc
   simp only [CounterMove.grants_drop, Nat.add_zero]
   icases Fair.outcomes_singleton _ k f e $$ Hw HO with HO
   icases Fair.count_outcome_drop f e k $$ [$Hc $HO] with ⟨Hc, H1⟩
@@ -171,7 +171,7 @@ example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : FairWitId)
   isplitr
   · iapply Fair.witnesses_singleton $$ Hw
   iintro ⟨HB, -, Hc, HO⟩
-  icases (Fair.counts_singleton_grants (GF := GF) mv f e).1 $$ Hc with Hc
+  icases (Fair.counts_singleton_grants (PROP := IProp GF) mv f e).1 $$ Hc with Hc
   icases Fair.outcomes_singleton mv k f e $$ Hw HO with HO
   rw [hf, CounterMove.grants_reset]
   imodintro
@@ -195,7 +195,7 @@ example (f : Idx) (e : Nat) (k : FairWitId) (δ₁ δ₂ : Idx → Nat)
   · iapply Wit.layers_empty
   · iapply Fair.witnesses_singleton $$ Hw
   iintro HB - Hc -
-  icases (Fair.counts_singleton_grants (GF := GF) (fun _ => .stay) f e).1 $$ Hc with Hc
+  icases (Fair.counts_singleton_grants (PROP := IProp GF) (fun _ => .stay) f e).1 $$ Hc with Hc
   simp only [CounterMove.grants_stay, Nat.add_zero]
   imodintro
   iframe HB Hc
@@ -212,7 +212,7 @@ example (f₁ f₂ : Idx) (e₁ e₂ : Nat) (k₁ k₂ : FairWitId) (hk : k₁ �
   iapply runProgress_of_mprog (mv := fun _ => .drop) hδ hFW
   iframe HM
   iapply Lantana.fupd_mprog
-  imod Fair.counts_none (GF := GF) (Idx := Idx) with Hc
+  imod Fair.counts_none (PROP := IProp GF) (Idx := Idx) with Hc
   imodintro
   iapply step_progress n tc crashed (fun _ => .drop) i ∅ ∅ {k₁, k₂} (fun _ => none) _
     (fun _ h => nomatch h) $$ HB [] [] Hc []

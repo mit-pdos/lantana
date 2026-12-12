@@ -30,8 +30,8 @@ open Iris.ProgramLogic (PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalInterp Expr State Event (IProp GF)] {rh gh : lwp.Hyp Expr Val (IProp GF)}
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
@@ -338,7 +338,7 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
     iunfold eraMirror
     iframe Hs Hr Hq Hc Hwp
   · have hlt : t' < t := Nat.lt_of_not_le htt
-    have hO := Fair.outcomes_singleton (GF := GF) mv kw (.visible i t) e
+    have hO := Fair.outcomes_singleton (PROP := IProp GF) mv kw (.visible i t) e
     rw [hmoves.visible_eq_drop t hn hlt] at hO
     ihave HO := hO $$ Hw HO
     icases Fair.countsOn_outcome_drop (S := ThOwns i) (f := .visible i t) ⟨rfl, nofun⟩
@@ -493,7 +493,7 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     have hm := hmoves mv hmv
     have hp : ¬ (Expr.dev g .top = Expr.dev g .pop) := nofun
     rw [hm.counts_eq_of_not hp c]
-    have hO := Fair.outcomes_singleton (GF := GF) mv kw (.arm i) e
+    have hO := Fair.outcomes_singleton (PROP := IProp GF) mv kw (.arm i) e
     rw [hm.arm_eq_drop hp] at hO
     ihave HO := hO $$ Hw HO
     icases Fair.countsOn_outcome_drop (S := fun f : Idx => f.owner = i) (f := .arm i) rfl he
@@ -789,8 +789,8 @@ of each obligation of `B`, at the layer `ℓ`. -/
 def lapPackage (B : OblIds) (ℓ : Layer) (n : Nat) : OblMap (Layer × Measure) :=
   FiniteMap.ofSet (ℓ, lapMeasure n) B
 
-omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF]
+omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalInterp Expr State Event (IProp GF)]
 
 theorem lapFuels_succ (B : OblIds) (n : Nat) :
     lapFuels (GF := GF) B (n + 1) ⊣⊢ Obl.fuels B hartLarge ∗ lapFuels B n := .rfl
@@ -808,7 +808,7 @@ theorem lapFuels_empty : ∀ n : Nat, ⊢ lapFuels (GF := GF) ∅ n
 
 /-- The fuel `lapMeasure n` of each obligation of `B` is `n` large units of each. -/
 theorem lapFuels_of_set (B : OblIds) (ℓ : Layer) :
-    ∀ n : Nat, ([∗set] f ∈ B, Obl.fuel (GF := GF) f ℓ (lapMeasure n)) ⊢ lapFuels B n
+    ∀ n : Nat, ([∗set] f ∈ B, Obl.fuel (PROP := IProp GF) f ℓ (lapMeasure n)) ⊢ lapFuels B n
   | 0 => by
     iintro -
     unfold lapFuels
@@ -824,13 +824,13 @@ theorem lapFuels_of_set (B : OblIds) (ℓ : Layer) :
 
 /-- The fuel `lapMeasure n` of one obligation is `n` large units of it. -/
 theorem lapFuels_singleton (k : OblId) (ℓ : Layer) (n : Nat) :
-    Obl.fuel (GF := GF) k ℓ (lapMeasure n) ⊢ lapFuels {k} n :=
+    Obl.fuel (PROP := IProp GF) k ℓ (lapMeasure n) ⊢ lapFuels {k} n :=
   (BigSepS.bigSepS_singleton (Φ := fun f => Obl.fuel f ℓ (lapMeasure n))).2.trans
     (lapFuels_of_set {k} ℓ n)
 
 /-- The package of a lap holds the fuel of the lap. -/
 theorem lapPackage_fuels (B : OblIds) (ℓ : Layer) (n : Nat) :
-    ([∗map] f ↦ lm ∈ lapPackage B ℓ n, Obl.fuel (GF := GF) f lm.1 lm.2) ⊢ lapFuels B n :=
+    ([∗map] f ↦ lm ∈ lapPackage B ℓ n, Obl.fuel (PROP := IProp GF) f lm.1 lm.2) ⊢ lapFuels B n :=
   (BigSepM.bigSepM_ofSet _ B (ℓ, lapMeasure n)).1.trans (lapFuels_of_set B ℓ n)
 
 /-- **A credit pays a lap**: a credit of the obligation witness `k`, with the package of a lap of
@@ -868,7 +868,7 @@ theorem lapPackage_fill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ
     (hl : ℓw < ℓ) :
     Wit.fuels k ℓw α ∅ ⊢@{IProp GF} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
       Wit.fuels k ℓw α (lapPackage B ℓ n) := by
-  have h := Wit.fuels_add_map (GF := GF) k ℓw α ∅ B ℓ (lapMeasure n) hl
+  have h := Wit.fuels_add_map (PROP := IProp GF) k ℓw α ∅ B ℓ (lapMeasure n) hl
   rw [OblMap.empty_union] at h
   exact h
 
@@ -877,7 +877,7 @@ layer. -/
 theorem lapPackage_fair_fill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
     Fair.fuels kw α ∅ ⊢@{IProp GF} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
       Fair.fuels kw α (lapPackage B ℓ n) := by
-  have h := Fair.fuels_add_map (GF := GF) kw α ∅ B ℓ (lapMeasure n)
+  have h := Fair.fuels_add_map (PROP := IProp GF) kw α ∅ B ℓ (lapMeasure n)
   rw [OblMap.empty_union] at h
   exact h
 

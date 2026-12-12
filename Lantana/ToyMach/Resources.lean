@@ -954,7 +954,7 @@ theorem covers_subset {P : OblMap (Layer × Measure)} {B B' : OblIds} (h : Cover
 
 /-- The fuel of the next package fills a witness's package. -/
 theorem hartPackage_fill (kw : FairWitId) (α : Fuel) (B : OblIds) :
-    ∀ P : OblMap (Layer × Measure), Fair.fuels (GF := GF) kw α P ⊢ Obl.fuels B (1 * ▽) ==∗
+    ∀ P : OblMap (Layer × Measure), Fair.fuels (PROP := IProp GF) kw α P ⊢ Obl.fuels B (1 * ▽) ==∗
       ∃ P', Fair.fuels kw α P' ∗ ⌜Covers P' B⌝ := by
   induction B using Iris.Std.FiniteSet.set_ind with
   | hemp =>
@@ -983,7 +983,7 @@ open Iris.Std in
 /-- A package that covers `B` releases a unit of each obligation of `B`. -/
 theorem hartPackage_release (B : OblIds) :
     ∀ P : OblMap (Layer × Measure), Covers P B →
-      ([∗map] g ↦ lm ∈ P, Obl.fuel (GF := GF) g lm.1 lm.2) ⊢ Obl.fuels B 1 := by
+      ([∗map] g ↦ lm ∈ P, Obl.fuel (PROP := IProp GF) g lm.1 lm.2) ⊢ Obl.fuels B 1 := by
   induction B using FiniteSet.set_ind with
   | hemp =>
     intro P _
@@ -1012,7 +1012,7 @@ theorem hartPackage_release (B : OblIds) :
 refills the reserve; the witness's bound goes down. -/
 theorem hartPackage_refill (kw : FairWitId) (α : Fuel) (P : OblMap (Layer × Measure))
     (B : OblIds) (hP : Covers P B) :
-    Fair.fuels (GF := GF) kw α P ⊢ Fair.cred kw 1 ==∗ ∃ α₀ : Fuel, Fair.fuels kw α₀ P ∗
+    Fair.fuels (PROP := IProp GF) kw α P ⊢ Fair.cred kw 1 ==∗ ∃ α₀ : Fuel, Fair.fuels kw α₀ P ∗
       Obl.fuels B 1 := by
   iintro HF Hc
   imod Fair.fuels_decr kw α P $$ HF Hc with ⟨%α₀, -, HF, HP⟩
@@ -1050,7 +1050,7 @@ theorem hartFair_refresh [InvGS GF] (n : Nat) (j : ThreadId) (B : OblIds) :
 /-- A hart's step down its program frees, of each obligation of its bill, a unit that pays the
 step and the fuel of the next package. -/
 theorem hartRank_below (B : OblIds) {m m' : Prog} (hb : Prog.Below m' m) :
-    Obl.fuels (GF := GF) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
+    Obl.fuels (PROP := IProp GF) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
       |==> (Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽)) := by
   unfold Obl.fuels
@@ -1082,7 +1082,7 @@ theorem rep_large_le_rep_hartUnit_mul_large (ℓ : Layer) :
 /-- A hart's step to any program is paid by `hartLarge` of each obligation of its bill: the rank
 of the new program, a unit that pays the step, and the fuel of the next package. -/
 theorem hartRank_large (B : OblIds) (m' : Prog) :
-    Obl.fuels (GF := GF) B hartLarge ⊢
+    Obl.fuels (PROP := IProp GF) B hartLarge ⊢
       |==> (Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽)) := by
   unfold Obl.fuels
@@ -1110,7 +1110,7 @@ theorem hartRank_large (B : OblIds) (m' : Prog) :
 `hartLarge` of each obligation of the bill does.  Either way the step frees a unit of each
 obligation, which pays it, and the fuel of the next package. -/
 theorem hartRank_step {B : OblIds} {m m' : Prog} :
-    Obl.fuels (GF := GF) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
+    Obl.fuels (PROP := IProp GF) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
       (⌜Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ==∗
       Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽) := by
@@ -1163,7 +1163,7 @@ theorem hartFair_erase (j : ThreadId) (B : OblIds) (k : OblId) :
 
 /-- The fairness part at the empty bill, from the count. -/
 theorem hartFair_empty (j : ThreadId) (e : Nat) :
-    Fair.count (GF := GF) (.progress j) e ⊢ hartFair j ∅ := by
+    Fair.count (PROP := IProp GF) (.progress j) e ⊢ hartFair j ∅ := by
   unfold hartFair
   iintro Hc
   iexists e
@@ -1176,7 +1176,7 @@ theorem hartFair_empty (j : ThreadId) (e : Nat) :
 /-- A hart's step hands in the counts of every assumption it owns: those of its weakest
 precondition, and the count of `progress i` from its entry. -/
 theorem countsOn_merge_hart (i : ThreadId) (c : Idx → Nat) (e : Nat) :
-    Fair.count (GF := GF) (.progress i) e ∗ Fair.countsOn (ThOwns i) c ⊢
+    Fair.count (PROP := IProp GF) (.progress i) e ∗ Fair.countsOn (ThOwns i) c ⊢
       Fair.countsOn (fun f : Idx => f.owner = i)
         (fun f => if f = .progress i then e else c f) :=
   Fair.countsOn_insert (S := fun f : Idx => f.owner = i) rfl (by simp)
@@ -1184,7 +1184,7 @@ theorem countsOn_merge_hart (i : ThreadId) (c : Idx → Nat) (e : Nat) :
 
 /-- After the step, the counts come back apart, with the grants `d` of the step added. -/
 theorem countsOn_split_hart (i : ThreadId) (c d : Idx → Nat) (e : Nat) :
-    Fair.countsOn (GF := GF) (fun f : Idx => f.owner = i)
+    Fair.countsOn (PROP := IProp GF) (fun f : Idx => f.owner = i)
         (fun f => (if f = .progress i then e else c f) + d f) ⊢
       Fair.count (.progress i) (e + d (.progress i)) ∗
         Fair.countsOn (ThOwns i) (fun f => c f + d f) := by
@@ -1195,7 +1195,8 @@ theorem countsOn_split_hart (i : ThreadId) (c d : Idx → Nat) (e : Nat) :
 
 /-- A step that grants `progress i` nothing leaves its count. -/
 theorem count_grants_zero {i : ThreadId} {e : Nat} {d : Idx → Nat} (h : d (.progress i) = 0) :
-    Fair.count (GF := GF) (.progress i) (e + d (.progress i)) ⊢ Fair.count (.progress i) e := by
+    Fair.count (PROP := IProp GF) (.progress i) (e + d (.progress i)) ⊢
+      Fair.count (.progress i) e := by
   rw [h, Nat.add_zero]
 
 /-- The count out of the fairness part. -/
@@ -1572,25 +1573,26 @@ instance isEra_hasRank (g : Nat) (γs : EraNames) : HasRank (isEra (GF := GF) g 
 
 /-- The state interpretation: the pure facts, the mirrors, the ledger and the mirror of the halted
 harts. -/
-instance instStateInterp : StateInterp Expr State Event GF :=
+instance instStateInterp : StateInterp Expr State Event (IProp GF) :=
   ⟨fun σ es tp => iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp ∗ haltedMirror tp)⟩
 
 /-- The program logic of the toy: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Expr State Event GF] : LantanaGS Expr State Event Val GF where
+instance instLantanaGS [TemporalGS Expr State Event GF.I GF.G] :
+    LantanaGS Expr State Event Val GF.I (IProp GF) where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
-theorem stateInterp_eq [TemporalGS Expr State Event GF] (σ : State) (es : List Event)
+theorem stateInterp_eq [TemporalGS Expr State Event GF.I GF.G] (σ : State) (es : List Event)
     (tp : ThreadPool Expr) :
-    stateInterp (GF := GF) σ es tp =
+    stateInterp (PROP := IProp GF) σ es tp =
       iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp ∗ haltedMirror tp) :=
   rfl
 
 /-- A record of a halted hart holds in the pool of the state interpretation. -/
-theorem hartHalted_lookup [TemporalGS Expr State Event GF] {σ : State} {es : List Event}
+theorem hartHalted_lookup [TemporalGS Expr State Event GF.I GF.G] {σ : State} {es : List Event}
     {tp : ThreadPool Expr} {j : ThreadId} {g : Nat} {h : HartId} :
-    stateInterp (GF := GF) σ es tp ⊢ hartHalted j g h -∗
+    stateInterp (PROP := IProp GF) σ es tp ⊢ hartHalted j g h -∗
       ⌜tp[j]? = some (Expr.hart g h .halt)⌝ := by
   rw [stateInterp_eq]
   iintro ⟨-, -, -, Hh⟩ #Hj
@@ -1598,7 +1600,7 @@ theorem hartHalted_lookup [TemporalGS Expr State Event GF] {σ : State} {es : Li
 
 open scoped Lantana.TrProp in
 /-- A record of a halted hart guarantees that the pool runs it at `halt`. -/
-theorem guar_hartHalted [InvGS GF] [TemporalGS Expr State Event GF] {j : ThreadId} {g : Nat}
+theorem guar_hartHalted [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] {j : ThreadId} {g : Nat}
     {h : HartId} :
     ⊢@{IProp GF} hartHalted j g h ⊨ₜ
       TrProp.state fun _ tp => tp[j]? = some (Expr.hart g h .halt) :=

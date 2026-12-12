@@ -76,8 +76,8 @@ end Readings
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
 variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF]
-  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+  [TemporalGS Expr State Event GF.I GF.G]
+  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 
 variable (Expr State Event) in
 /-- What a group whose promises' formulas fit at the rank `s` fixes: its readings, its namespace,
@@ -943,7 +943,7 @@ end Guarantee
 section Start
 variable {S : Spec Expr State Event Tag s} {γ : Names} {E : CoPset}
 
-omit [InvGS GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
   [CrashRegistryG GF Tag] in
 /-- The nodes of distinct threads: their list has no duplicate. -/
 theorem nodup_of_nodes (js : List ThreadId) :
@@ -961,7 +961,8 @@ theorem nodup_of_nodes (js : List ThreadId) :
       ipureintro
       exact List.nodup_cons.2 ⟨hj, hjs⟩
 
-omit [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF] [CrashRegistryG GF Tag] in
+omit [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
+    [CrashRegistryG GF Tag] in
 /-- A big separating conjunction over the first members' children's records. -/
 theorem bigSepM_initKids {PROP : Type _} [BI PROP] {js : List ThreadId} (hjs : js.Nodup)
     (Φ : Parent → OblIds → PROP) :

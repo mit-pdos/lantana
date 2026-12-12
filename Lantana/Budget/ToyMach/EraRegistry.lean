@@ -23,8 +23,9 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open NoStepIndex (Rank)
 open scoped Lantana.Measure
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val GF}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
+  [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val (IProp GF)}
 
 /-- What a thread of era `g` at thread id `j` holds of its promise `k` with tag `t` in the era's
 registry `γr`: the registry's records of the promise, its layer, and a unit of the depth `d` at

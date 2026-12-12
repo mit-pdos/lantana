@@ -99,16 +99,17 @@ abbrev entry (j : ThreadId) (e : Exp) : IProp GF :=
 def ledger (tp : ThreadPool Exp) : IProp GF := iprop([∗list] j ↦ e ∈ tp, entry j e)
 
 /-- The state interpretation: the ledger. -/
-instance instStateInterp : StateInterp Exp St Unit GF := ⟨fun _ _ tp => ledger tp⟩
+instance instStateInterp : StateInterp Exp St Unit (IProp GF) := ⟨fun _ _ tp => ledger tp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Exp St Unit GF] : LantanaGS Exp St Unit Unit GF where
+instance instLantanaGS [TemporalGS Exp St Unit GF.I GF.G] :
+    LantanaGS Exp St Unit Unit GF.I (IProp GF) where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (σ : St) (es : List Unit) (tp : ThreadPool Exp) :
-    stateInterp (GF := GF) σ es tp = ledger tp :=
+    stateInterp (PROP := IProp GF) σ es tp = ledger tp :=
   rfl
 
 /-- The entry of a thread of the pool comes out of the ledger, and goes back for any program. -/
@@ -131,8 +132,8 @@ end Ledger
 /-! ## Custody and the step -/
 
 section Steps
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF]
-  [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF.I GF.G]
+  [TemporalInterp Exp St Unit (IProp GF)] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- A thread running `work m` creates an obligation below itself by `lwp_stateInterp_mupd`: its
 bill comes out of the ledger, `Obl.new_mupdBase` adds the new obligation with the fuel that the
@@ -180,7 +181,7 @@ theorem step (m : Nat) :
   rcases primStep_iff.mp hstep with _ | _
   simp only [cost]
   icases Obl.fuels_succ G (m + 1) $$ HF with ⟨HF, HF1⟩
-  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
   imodintro
   iexists G, G
   iframe HG
@@ -239,7 +240,7 @@ theorem finish : Φ () ⊢ lWP (Exp.work 0) @ i; E {{ Φ }} := by
   rcases primStep_iff.mp hstep with _ | _
   simp only [cost]
   icases Obl.fuels_succ G 0 $$ HF with ⟨HF, HF1⟩
-  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
   imodintro
   iexists G, G
   iframe HG
@@ -307,7 +308,7 @@ end Steps
 /-! ## Custody with an invariant open -/
 
 section Finally
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF.I GF.G]
   {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- The namespace of the invariant of a thread's children. -/

@@ -79,7 +79,7 @@ example (ql : Val) (γ : Queue.QueueName) (ℓ : Layer) (P : Val → Val → Obl
   inferInstance
 
 /-- A task queue of tasks of rank `rt` has rank `rt + 2`, whatever their family. -/
-example (rt : GF.I) (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : Queue.QueueName)
+example (rt : GF.I) (X : lwp.Hyp Exp Val (IProp GF)) (ql : Val) (γ : Queue.QueueName)
     (ℓ : Layer) :
     HasRank (TaskQueue.isTaskQueueOf rt X ql γ ℓ) (Rank.succ (Rank.succ rt)) :=
   inferInstance

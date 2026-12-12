@@ -118,7 +118,8 @@ theorem EraBytes.pop {q sent : List Nat} (h : EraBytes es g (some bs)) (hq : bs 
 
 end Events
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
+  [ToyGS GF]
 
 /-! ## The other halves -/
 
@@ -140,7 +141,7 @@ theorem resvN_subset (g : Nat) : (↑(resvN.@g) : CoPset) ⊆ ⊤ := fun _ _ => 
 /-- Half of what the primary of an era has sent, at the name `γ`. -/
 def sentVar (γ : GName) (bs : List Nat) : IProp GF := γ ↪VAR{.own (1 : Qp).half} bs
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
 /-- Two halves of what the primary has sent agree, and update together. -/
 theorem sentVar_update (γ : GName) (bs₁ bs₂ bs : List Nat) :
     sentVar (GF := GF) γ bs₁ ⊢ sentVar γ bs₂ ==∗ ⌜bs₁ = bs₂⌝ ∗ sentVar γ bs ∗ sentVar γ bs := by
@@ -153,7 +154,7 @@ theorem sentVar_update (γ : GName) (bs₁ bs₂ bs : List Nat) :
   ipureintro
   exact h
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
 /-- A new ghost variable for what the primary of an era has sent, in halves. -/
 theorem sentVar_alloc :
     ⊢@{IProp GF} |==> ∃ γ, sentVar γ [] ∗ sentVar γ [] := by
@@ -197,14 +198,14 @@ instance sendInv_hasRank (g : Nat) (γs : EraNames) (γ : GName) :
   unfold sendInv
   infer_instance
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
 theorem eventsVar_agree (es₁ es₂ : List Event) :
     eventsVar (GF := GF) es₁ ⊢ eventsVar es₂ -∗ ⌜es₁ = es₂⌝ := by
   unfold eventsVar
   iintro H₁ H₂
   iapply ghost_var_agree _ _ _ _ _ $$ H₁ H₂
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
 theorem resvVar_agree (γs : EraNames) (r₁ r₂ : Option HartId) :
     resvVar (GF := GF) γs r₁ ⊢ resvVar γs r₂ -∗ ⌜r₁ = r₂⌝ := by
   unfold resvVar

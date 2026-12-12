@@ -29,8 +29,8 @@ namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
 variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF]
-  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+  [TemporalGS Expr State Event GF.I GF.G]
+  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : GF.I}
 
 omit [InvGS GF] in

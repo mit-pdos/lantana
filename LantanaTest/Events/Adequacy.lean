@@ -40,7 +40,7 @@ theorem gEvents_external_subset : gEvents ⊆ rEvents :=
 def eventsN : Namespace := nroot.@"events"
 
 section Guarantee
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Nat GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Nat GF.I GF.G]
 
 /-- `True` guarantees the atom: the state interpretation alone determines the events so far. -/
 theorem guar_true_stateEvents :

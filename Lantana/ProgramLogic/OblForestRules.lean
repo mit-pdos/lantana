@@ -355,7 +355,8 @@ section Parents
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
   [ModelGS Idx G]
 
-instance Par.below_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.below (PROP := PROP) p ℓ) := by
+instance Par.below_persistent (p : Parent) (ℓ : Layer) :
+    Persistent (Par.below (PROP := PROP) p ℓ) := by
   cases p <;> unfold Par.below <;> infer_instance
 
 instance Par.le_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.le (PROP := PROP) p ℓ) := by
@@ -1054,7 +1055,8 @@ theorem Fair.countsOn_take {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : 
 /-- A count put back into the counts of a part, at a count `e` of its own. -/
 theorem Fair.countsOn_insert {S : Idx → Prop} {c c' : Idx → Nat} {f : Idx} {e : Nat} (hf : S f)
     (he : c' f = e) (hc : ∀ g, g ≠ f → c' g = c g) :
-    Fair.count f e ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c ⊢ Fair.countsOn (PROP := PROP) S c' := by
+    Fair.count f e ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c ⊢
+      Fair.countsOn (PROP := PROP) S c' := by
   subst he
   exact (sep_mono_right (Fair.countsOn_congr (fun _ => .rfl) fun g hg => (hc g hg.2).symm).1).trans
     (Fair.countsOn_take hf).2

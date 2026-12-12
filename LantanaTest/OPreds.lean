@@ -66,8 +66,8 @@ example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
 section Interface
 
 variable {Expr State Event : Type} {Idx : Type} [ModelGS Idx TestGF.G]
-  [TemporalGS Expr State Event TestGF] [StateInterp Expr State Event TestGF]
-  [TemporalInterp Expr State Event TestGF]
+  [TemporalGS Expr State Event TestGF.I TestGF.G] [StateInterp Expr State Event (IProp TestGF)]
+  [TemporalInterp Expr State Event (IProp TestGF)]
 
 /-- `Obl.new` through the interface: a new obligation below thread `0`, in its bill. -/
 example (E : CoPset) (ℓ : Layer) :
@@ -75,7 +75,7 @@ example (E : CoPset) (ℓ : Layer) :
       thKids 0 ((∅ : OblIds).insert k) ∗ thCarriers 0 ((∅ : OblIds).insert k) ∗
       oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ 1 ∗ Wit.layer k ℓ := by
   iintro ⟨Hk, HB⟩
-  ihave #Hb := Par.le_thread (GF := TestGF) 0 ℓ
+  ihave #Hb := Par.le_thread (PROP := IProp TestGF) 0 ℓ
   imod Obl.new (Expr := Expr) (State := State) E (.thread 0) ∅ ∅ ℓ 1 $$ Hb Hk HB
     with ⟨%k, -, Hk, HB, Hkk, Ha, Hf, #Hw⟩
   imodintro
@@ -90,7 +90,7 @@ example (E : CoPset) (ℓ : Layer) :
       thKids 0 (((∅ : OblIds).insert k).erase k) ∗ thCarriers 0 (((∅ : OblIds).insert k).erase k) ∗
       Obl.discharged k ∗ Wit.layer k ℓ := by
   iintro ⟨Hk, HB⟩
-  ihave #Hb := Par.le_thread (GF := TestGF) 0 ℓ
+  ihave #Hb := Par.le_thread (PROP := IProp TestGF) 0 ℓ
   imod Obl.new (Expr := Expr) (State := State) E (.thread 0) ∅ ∅ ℓ 1 $$ Hb Hk HB
     with ⟨%k, -, Hk, HB, Hkk, Ha, -, #Hw⟩
   imod Obl.discharge_leaf (Expr := Expr) (State := State) E (.thread 0) _ k
@@ -112,7 +112,7 @@ example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State Event)) (n : 
     thKids 0 ∅ ∗ thCarriers 0 ∅ ∗ historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tc crashed
       ⊢@{IProp TestGF} |={E}=> ∃ k : OblId, Obl.assigned k 1 ∗ historyTInterp h n σ tp := by
   iintro ⟨Hk, HB, HT, HM⟩
-  ihave #Hb := Par.le_thread (GF := TestGF) 0 ℓ
+  ihave #Hb := Par.le_thread (PROP := IProp TestGF) 0 ℓ
   ihave H := Obl.new (Expr := Expr) (State := State) E (.thread 0) ∅ ∅ ℓ 1 $$ Hb Hk HB
   imod mupd_modelInterp_run (fun _ a => a) ⟨fun _ _ _ _ h => h, fun _ a => le_fairMeasureUb a⟩
     (fun _ => 0) E E h n σ tp g v Ω W FW tc crashed _ hLb (fun _ _ _ _ => Nat.zero_le _)

@@ -40,7 +40,7 @@ class HeapStateGS (GF : WorldSig) where
 attribute [reducible, instance] HeapStateGS.genHeap HeapStateGS.threadMap
 
 /-- The ghost state of HeapLang: the temporal layer and the heap state. -/
-class HeapGS (GF : WorldSig) extends TemporalGS Exp State Empty GF, HeapStateGS GF
+class HeapGS (GF : WorldSig) extends TemporalGS Exp State Empty GF.I GF.G, HeapStateGS GF
 
 /-- The thread pool as a finite map from thread ids: thread `j` is the `j`-th expression. -/
 def ThreadPool.toMap (tp : ThreadPool Exp) : ThreadMap Exp :=
@@ -203,11 +203,12 @@ end
 /-- The state interpretation class of HeapLang: it ignores the events, of which there are
 none. -/
 instance instStateInterp {GF : WorldSig} [HeapStateGS GF] :
-    StateInterp Exp State Empty GF :=
+    StateInterp Exp State Empty (IProp GF) :=
   ⟨fun σ _ tp => stateInterp σ tp⟩
 
 /-- HeapLang's instance of the program logic: forked threads have the postcondition `True`. -/
-instance instLantanaGS {GF : WorldSig} [HeapGS GF] : LantanaGS Exp State Empty Val GF where
+instance instLantanaGS {GF : WorldSig} [HeapGS GF] :
+    LantanaGS Exp State Empty Val GF.I (IProp GF) where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
@@ -217,7 +218,7 @@ variable {GF : WorldSig} [HeapStateGS GF]
 
 /-- The state interpretation of the program logic is HeapLang's. -/
 theorem stateInterp_unfold (σ : State) (es : List Empty) (tp : ThreadPool Exp) :
-    StateInterp.stateInterp (Expr := Exp) (GF := GF) σ es tp ⊣⊢
+    StateInterp.stateInterp (Expr := Exp) (PROP := IProp GF) σ es tp ⊣⊢
       genHeapInterp σ.heap ∗ threadMapAuth tp :=
   .rfl
 
@@ -225,7 +226,7 @@ end
 
 /-- A pure step of thread `i` updates its token and the pool together. -/
 instance threadExpr_pureExecSI {GF : WorldSig} [HeapGS GF] (C : List ECtxItem)
-    (i : ThreadId) : PureExecSI (GF := GF) (fun i e => threadExpr i C e) i where
+    (i : ThreadId) : PureExecSI (PROP := IProp GF) (fun i e => threadExpr i C e) i where
   pureExecSI {K e₁ e₂ σ es es' tp} _ hi hstep := by
     iintro ⟨Hf, Hσ⟩
     icases (stateInterp_unfold σ es tp).mp $$ Hσ with ⟨Hh, Ha⟩
@@ -255,9 +256,9 @@ open Ordinals Ordinal
 open Lantana.Fairness.FairnessAssumption (CounterMove)
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
-  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
+  [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
-  {r g : lwp.Hyp Exp Val GF}
+  {r g : lwp.Hyp Exp Val (IProp GF)}
 
 /-- What a step takes: the bill of the thread with one unit of fuel for each of its obligations,
 and witnesses. -/
@@ -501,7 +502,7 @@ theorem lwp_chooseNat (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
       l{{{ (n : Nat), RET Val.lit (.int n); threadExpr i C (.val (.lit (.int n))) ∗
         stepPost i G R }}} := by
   iintro %Φ !> ⟨HT, Hpre⟩ HΦ
-  imod Fair.counts_none (GF := GF) (Idx := Idx) with Hc
+  imod Fair.counts_none (PROP := IProp GF) (Idx := Idx) with Hc
   iapply lwp_chooseNat_gen (fun _ => none) ∅ (fun f h => absurd h (hi f))
     $$ [HT Hpre Hc]
   · iframe
@@ -524,13 +525,13 @@ theorem lwp_chooseNat_fair {f : Idx} {e : Nat} {k : FairWitId}
          ⌜¬ (FairChoices.choice f).granted n⌝ ∗ Fair.count f e ∗ Fair.cred k 1) }}} := by
   classical
   iintro %Φ !> ⟨HT, Hpre, Hc, #Hw⟩ HΦ
-  ihave Hc := (Fair.counts_singleton (GF := GF) f e).2 $$ Hc
+  ihave Hc := (Fair.counts_singleton (PROP := IProp GF) f e).2 $$ Hc
   iapply lwp_chooseNat_gen (Iris.Std.insert ∅ f e) {k}
     (fun g hg => by simp [hf g hg, FunMap.insert_apply]) $$ [HT Hpre Hc]
   · iframe
     iapply Fair.witnesses_singleton $$ Hw
   iintro %n ⟨HT, Hpost, %mv, %hmv, Hc, HO⟩
-  icases (Fair.counts_singleton_grants (GF := GF) mv f e).1 $$ Hc with Hc
+  icases (Fair.counts_singleton_grants (PROP := IProp GF) mv f e).1 $$ Hc with Hc
   icases Fair.outcomes_singleton mv k f e $$ Hw HO with HO
   iapply HΦ $$ %n
   iframe HT Hpost

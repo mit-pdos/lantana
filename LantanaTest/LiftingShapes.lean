@@ -166,21 +166,22 @@ variable {GF : WorldSig} [ModelGS Empty GF.G]
 def ledger (tp : ThreadPool Exp) : IProp GF := iprop([∗list] j ↦ _e ∈ tp, thCarriers j ∅)
 
 /-- The state interpretation: the ledger, and no more events than threads. -/
-instance instStateInterp : StateInterp Exp St Unit GF :=
+instance instStateInterp : StateInterp Exp St Unit (IProp GF) :=
   ⟨fun _ es tp => iprop(⌜es.length ≤ tp.length⌝ ∗ ledger tp)⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Exp St Unit GF] : LantanaGS Exp St Unit Unit GF where
+instance instLantanaGS [TemporalGS Exp St Unit GF.I GF.G] :
+    LantanaGS Exp St Unit Unit GF.I (IProp GF) where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
-theorem forkPost_eq [TemporalGS Exp St Unit GF] (j : ThreadId) (v : Unit) :
-    LantanaGS.forkPost (GF := GF) Exp St j v = iprop(True) :=
+theorem forkPost_eq [TemporalGS Exp St Unit GF.I GF.G] (j : ThreadId) (v : Unit) :
+    LantanaGS.forkPost (PROP := IProp GF) Exp St j v = iprop(True) :=
   rfl
 
 theorem stateInterp_eq (σ : St) (es : List Unit) (tp : ThreadPool Exp) :
-    stateInterp (GF := GF) σ es tp = iprop(⌜es.length ≤ tp.length⌝ ∗ ledger tp) :=
+    stateInterp (PROP := IProp GF) σ es tp = iprop(⌜es.length ≤ tp.length⌝ ∗ ledger tp) :=
   rfl
 
 /-- The bill of a thread of the pool comes out of the ledger, and goes back after a step of the
@@ -201,8 +202,8 @@ end Ledger
 /-! ## The steps -/
 
 section Steps
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF]
-  [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF.I GF.G]
+  [TemporalInterp Exp St Unit (IProp GF)] {i : ThreadId} {E : CoPset}
 
 /-- A step of the reviver, which may recover the worker, by `lwp_lift_step_gen_si_late`: its
 bill comes out of the ledger before the step and goes back after; it hands in no node and drops
@@ -220,7 +221,7 @@ example : ⊢@{IProp GF} lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
     exact ⟨[], .ret, true, [], .revive σ₁⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   rcases primStep_iff.mp hstep with _ | _ | _ | _ | _ | b | _
-  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
   imodintro
   iexists ∅, ∅
   iframe HG
@@ -284,7 +285,7 @@ example (n : Nat) :
   have hkeep := keepsCrashed_work i n K tp σ₁ es' e₂ σ₂ efs hK hi hstep
   obtain ⟨rfl, rfl, he₂⟩ : es' = [] ∧ efs = [] ∧ ((∃ m, e₂ = .work m) ∨ e₂ = .ret) := by
     cases primStep_iff.mp hstep <;> simp
-  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
   imodintro
   iexists ∅, ∅
   iframe HG
@@ -399,7 +400,7 @@ example (N : Namespace) (P : IProp GF) [Persistent P] {t : GF.I} [HasRank P t]
     exact ⟨[], .ret, true, [], .revive σ₁⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   rcases primStep_iff.mp hstep with _ | _ | _ | _ | _ | b | _
-  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
   imodintro
   iexists ∅, ∅
   iframe HG
@@ -447,7 +448,7 @@ end Steps
 /-! ## A model update across the mask -/
 
 section Always
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF.I GF.G]
   {i : ThreadId}
   {E : CoPset}
 
@@ -472,7 +473,7 @@ example (N M : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     exact ⟨[], .ret, true, [], .revive σ₁⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   rcases primStep_iff.mp hstep with _ | _ | _ | _ | _ | b | _
-  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
   imodintro
   iexists ∅, ∅
   iframe HG

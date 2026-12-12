@@ -27,8 +27,8 @@ open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val GF}
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val (IProp GF)}
 
 /-! ## Namespaces -/
 
@@ -46,7 +46,7 @@ theorem eventsN_subset_diff_sendN_regN (g : Nat) :
 
 section Round
 
-variable [TemporalInterp Expr State Event GF]
+variable [TemporalInterp Expr State Event (IProp GF)]
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
@@ -57,11 +57,11 @@ attempt of the loop head and then the pop, and the fuel of the witness's package
 for each credit. -/
 def deviceReserve : Measure := ℵ + ℵ * ▽
 
-omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF] in
+omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalInterp Expr State Event (IProp GF)] in
 /-- The reserve of the device's promise is a large unit and the fuel of a package. -/
 theorem fuel_deviceReserve (k : OblId) (ℓ : Layer) :
-    Obl.fuel (GF := GF) k ℓ deviceReserve ⊢ Obl.fuel k ℓ ℵ ∗ Obl.fuel k ℓ (ℵ * ▽) :=
+    Obl.fuel (PROP := IProp GF) k ℓ deviceReserve ⊢ Obl.fuel k ℓ ℵ ∗ Obl.fuel k ℓ (ℵ * ▽) :=
   (Obl.fuel_add k ℓ ℵ (ℵ * ▽)).1
 
 /-- The device that owes `k`, at its loop head with a fairness witness `kw` of `arm i` at its

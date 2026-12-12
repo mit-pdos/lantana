@@ -59,7 +59,8 @@ noncomputable instance : GhostIn (GNamed (Over (savedSig C).U SavedF)) (savedSig
 
 variable {Expr State Event Val : Type} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx (savedSig C).G]
-  [TemporalGS Expr State Event (savedSig C)] [StateInterp Expr State Event (savedSig C)]
+  [TemporalGS Expr State Event (savedSig C).I (savedSig C).G]
+  [StateInterp Expr State Event (IProp (savedSig C))]
   [Fairness.Assumptions Idx Expr State]
 
 /-- A saved guarantee is allocated at the world with saved propositions. -/
