@@ -71,8 +71,8 @@ ones, and entailment is inclusion. Two consequences:
 - There is no later. The `BI` interface of Iris-Lean asks for one, so it is interpreted as
   `True`, and it is used nowhere. The Iris proof mode works unchanged.
 
-*In Lean:* `Pred` (`Core/Logic/Pred.lean`); `Carrier`, `Hlt`, `World` (`Core/Tower/World.lean`); `IProp`
-(`Core/Tower/IProp.lean`).
+*In Lean:* `Pred` (`Model/Logic/Pred.lean`); `Carrier`, `Hlt`, `World` (`Model/Tower/World.lean`); `IProp`
+(`Model/Tower/IProp.lean`).
 
 ### 1.3 The storage test `Fits`
 
@@ -109,7 +109,7 @@ proposition fits low. In practice the rank is found by type-class search over th
 table (`HasRank`), and the user rarely writes one.
 
 *In Lean:* `Fits`, `lift`, `repr`, and the closure rules `Fits.sep`, `Fits.wand`, …
-(`Core/Tower/Fits.lean`); `HasRank` (`Core/Tower/HasRank.lean`).
+(`Model/Tower/Fits.lean`); `HasRank` (`Model/Tower/HasRank.lean`).
 
 ### 1.4 Invariants without a later
 
@@ -130,8 +130,8 @@ of nesting.
 Saved propositions work the same way, and their agreement is an equality:
 `savedProp k P ∗ savedProp k Q ⊢ ⌜P = Q⌝`.
 
-*In Lean:* `wsat`, `fupd`, `inv` (`Inv/`); `invP_alloc`, `invP_acc` (`Core/Tower/Invariants.lean`);
-`savedProp_agree` (`Lib/Labels/Saved.lean`). The rules above are written in Iris notation. The
+*In Lean:* `wsat`, `fupd`, `inv` (`Inv/`); `invP_alloc`, `invP_acc` (`Model/Tower/Invariants.lean`);
+`savedProp_agree` (`Model/Labels/Saved.lean`). The rules above are written in Iris notation. The
 development has no notation for masked updates yet: there the update is `fupd` and the handle
 is `invP N P`.
 
@@ -158,9 +158,9 @@ The logic is instantiated for HeapLang, with tactics for stepping through progra
 
 *In Lean:* the weakest precondition written `wp` in this digest is `pwp`, the judgment `gwp` at
 the empty hypothesis (the README says what its interface and its hypotheses are for).
-`wpPre` (`Core/Program/Core.lean`); `gwp`, `pwp`, `pwp_coind`, `pwp_pcoind`
-(`Core/Program/Judgment.lean`); `twp`, `twp_ind` (`Core/Program/Total/Judgment.lean`);
-`Core/Level/Adequacy.lean`; `Core/Tower/Cut.lean`, `Core/Level/WeakestPre.lean`; `Lang/HeapLang.lean`.
+`wpPre` (`ProgramLogic/Judgment/Core.lean`); `gwp`, `pwp`, `pwp_coind`, `pwp_pcoind`
+(`ProgramLogic/Judgment/Judgment.lean`); `twp`, `twp_ind` (`ProgramLogic/Judgment/Total/Judgment.lean`);
+`ProgramLogic/Level/Adequacy.lean`; `Model/Tower/Cut.lean`, `ProgramLogic/Level/WeakestPre.lean`; `HeapLang/HeapLang.lean`.
 
 ### 1.6 What is given up, and what comes back
 
@@ -181,10 +181,10 @@ the step index.
    and not the meaning, so the meaning of a label of rank `r` may mention handles of rank `r`.
    This gives recursive and cyclic structures of invariants at a single rank, such as a cycle
    of heap nodes, each protected by its own invariant that holds the handle of the next
-   (`Examples/Labels/NodeInvariants.lean`).
+   (`Examples/ProgramLogic/Labels/NodeInvariants.lean`).
 3. **Positive recursion.** The decoder may be defined as the least or greatest fixed point of
-   a monotone operator. It unfolds exactly, with no later (`Lib/Labels/Block.lean`,
-   `Examples/Labels/Lookup.lean`).
+   a monotone operator. It unfolds exactly, with no later (`Model/Labels/Block.lean`,
+   `Examples/Model/Labels/Lookup.lean`).
 4. **Negative self-reference**: a contract that quantifies over its own class to the left of
    an implication. This needs the theory of Part 2.
 
@@ -258,9 +258,9 @@ How to read it:
 - In the two-object example of §2.1, the anchor `{a}` selects the solution `{a}`.
 
 *In Lean:* the structure `Anchored C t d` holds the three hypotheses; `Anchored.eq_apply`,
-`Anchored.eq_apply_anchor`, `Anchored.eq_of_eq_apply` (`Lib/Contracts/Antitone.lean`). The examples
+`Anchored.eq_apply_anchor`, `Anchored.eq_of_eq_apply` (`Model/Contracts/Antitone.lean`). The examples
 of §2.1 are `not_isKernel_triangle` and `isKernel_twoCycle_iff`
-(`Examples/Contracts/RelationalTests.lean`).
+(`Examples/Model/Contracts/RelationalTests.lean`).
 
 ### 2.3 An example to keep in mind
 
@@ -279,7 +279,7 @@ vectors. The anchor matters, because the sequences whose coordinates are all *no
 satisfy the same equation.
 
 *In Lean:* `anchored_nonneg`, `eq_nonneg`, `anchored_nonpos`, `nonpos_ne_nonneg`
-(`Examples/Contracts/PositiveCone.lean`, on integer sequences of finite support).
+(`Examples/Model/Contracts/PositiveCone.lean`, on integer sequences of finite support).
 
 ### 2.4 Where the candidate comes from
 
@@ -323,8 +323,8 @@ descend as a whole: if `F` commutes with lifting along `π`, then `νF` is the l
 
 The mechanization also covers the rest of the source note: the relational form of `C` and graph
 kernels, nested fixed points, parameterized coinduction, the Galois connection of a relation,
-and unique solutions under well-founded dependence (`Examples/Contracts/RelationalTests.lean`,
-`Lib/Contracts/Descent.lean`).
+and unique solutions under well-founded dependence (`Examples/Model/Contracts/RelationalTests.lean`,
+`Model/Contracts/Descent.lean`).
 
 ## Part 3. How the two fit together
 
@@ -392,7 +392,7 @@ because of the anchor, an opening costs nothing, and the price is the three proo
 
 Two further instances are mechanized.
 
-- **The logic's own `wp` as the contract** (`Examples/Contracts/SlotContract.lean`). The contract that a
+- **The logic's own `wp` as the contract** (`Examples/ProgramLogic/Contracts/SlotContract.lean`). The contract that a
   thread really holds is "my closure satisfies its `wp`, given the handle of the slot
   invariant". It is neither monotone nor antitone in the class. The sandwich of §2.5 identifies
   it with the class (`rel_good_eq_good`). The body of the invariant then unfolds to "the stored

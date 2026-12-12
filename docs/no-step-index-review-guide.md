@@ -67,7 +67,7 @@ scripts/check-all.sh    # the build and every check below
 What is trusted beyond Lean: Iris-Lean at the revision that Lantana pins, for the resource
 algebras, the `BI` interface, the proof mode and the definition of a language with its
 thread-pool steps. None of its step-indexed models is used. To see what a closed theorem
-says, read the statement of `pwpAt_adequacy` (`Core/Level/Level.lean`): a judgment at a
+says, read the statement of `pwpAt_adequacy` (`ProgramLogic/Level/Level.lean`): a judgment at a
 level, against the empty interface and with no hypothesis, gives that no reachable thread is
 stuck and that a result of the main thread satisfies the postcondition.
 
@@ -435,21 +435,21 @@ Every file starts with a module docstring that says what it holds and what it bu
 a file, read the docstring, then the statements named in its brief; read a proof only where
 the statement surprises.
 
-1. *The model* (an hour). `Core/Logic/Pred.lean`; `Core/Tower/World.lean` (the docstring,
-   `World`); `Core/Tower/Fits.lean`; `Core/Tower/Invariants.lean` (`invP_alloc`, `invP_acc`,
-   `not_fits_invP`); `Core/Tower/Floor.lean` (`floor_intro`, `floor_elim`). Test:
-   `Examples/Basics/Nested.lean`.
-2. *The judgment* (an hour). `Core/Fixpoint/GPaco.lean`, `Core/Fixpoint/Simulation.lean`;
-   `Core/Program/Closure.lean` (`wpStep`), `Core/Program/Judgment.lean` (`gwp`, `gwp_cofix`),
-   `Core/Program/Link.lean` (`pwp_link`). Test: `Examples/Library/Lock.lean`.
-3. *The two joined* (half an hour). `Core/Level/WeakestPre.lean`, `Core/Level/Level.lean`,
-   `Core/Level/Adequacy.lean`. Test: `Examples/Library/TaskQueue.lean` and
-   `Examples/Library/TaskQueueClient.lean`, the task queue of Lantana.
+1. *The model* (an hour). `Model/Logic/Pred.lean`; `Model/Tower/World.lean` (the docstring,
+   `World`); `Model/Tower/Fits.lean`; `Model/Tower/Invariants.lean` (`invP_alloc`, `invP_acc`,
+   `not_fits_invP`); `Model/Tower/Floor.lean` (`floor_intro`, `floor_elim`). Test:
+   `Examples/ProgramLogic/Basics/Nested.lean`.
+2. *The judgment* (an hour). `ProgramLogic/Coinduction/GPaco.lean`, `ProgramLogic/Coinduction/Simulation.lean`;
+   `ProgramLogic/Judgment/Closure.lean` (`wpStep`), `ProgramLogic/Judgment/Judgment.lean` (`gwp`, `gwp_cofix`),
+   `ProgramLogic/Judgment/Link.lean` (`pwp_link`). Test: `Examples/ProgramLogic/Library/Lock.lean`.
+3. *The two joined* (half an hour). `ProgramLogic/Level/WeakestPre.lean`, `ProgramLogic/Level/Level.lean`,
+   `ProgramLogic/Level/Adequacy.lean`. Test: `Examples/ProgramLogic/Library/TaskQueue.lean` and
+   `Examples/ProgramLogic/Library/TaskQueueClient.lean`, the task queue of Lantana.
 4. *Knowledge* (an hour). Part 1 of `docs/consistent-knowledge.md`;
-   `Lib/Knowledge/Knowledge.lean` (`Lattice.Robust.sSup`, `Lattice.known_generated_consistent`);
-   `Lib/Knowledge/Licence.lean`; `Lib/Knowledge/Claims.lean` (`Claims.valid`,
+   `Model/Knowledge/Knowledge.lean` (`Lattice.Robust.sSup`, `Lattice.known_generated_consistent`);
+   `ProgramLogic/Knowledge/Licence.lean`; `ProgramLogic/Knowledge/Claims.lean` (`Claims.valid`,
    `Claims.Consistent.wpStep_iface`, `Claims.known_pwp`). Test:
-   `Examples/Knowledge/StoredTask.lean`.
+   `Examples/ProgramLogic/Knowledge/StoredTask.lean`.
 5. *The other libraries*, each from its file `Knowledge.lean`, `Judgment.lean` or `Table.lean`
    backwards, with the example directory of the same name.
 
@@ -480,7 +480,7 @@ the statement surprises.
 
 - No fairness and no liveness. Claims have a judgment for safety and one for termination.
 - `Lib/Tokens/` and `Lib/Scoped/` are not defined through `known` (section 1 says why).
-  `Examples/Scoped/LockScoped.lean` states the interface of its locks directly; it is a
+  `Examples/ProgramLogic/Scoped/LockScoped.lean` states the interface of its locks directly; it is a
   family over the scope's knowledge in effect, and is not written with `CallSpec.family`.
 - Blocks and contracts keep their own exact constructions. They have more than the general
   one gives: an unfolding equation in both directions.

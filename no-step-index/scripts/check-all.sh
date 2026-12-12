@@ -7,7 +7,7 @@
 # LEAN_NUM_THREADS sets the parallelism of the build (default 8).
 #
 #   1. the build: no error, no warning, no `sorry`
-#   2. the layering of the four parts (scripts/check-layers.py)
+#   2. the layering: the rules R1 to R5 and the table of the layers (scripts/check-layers.py)
 #   3. the declarations cited in comments, in README.md, in the theory note and in the review
 #      guide exist (scripts/check-citations.py); the findings in comments are the intended ones
 #      (comparison tables cite the names of other libraries on purpose)

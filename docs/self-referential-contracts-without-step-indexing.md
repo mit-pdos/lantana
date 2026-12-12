@@ -50,7 +50,7 @@ no fixed point or several.
 Let `C` be antitone on a partial order. Read `C(X)` as "the objects that pass every test in
 `X`". We look for `d = C(d)`.
 
-**Theorem 1** (`Anchored`, `Lib/Contracts/Antitone.lean`). Suppose
+**Theorem 1** (`Anchored`, `Model/Contracts/Antitone.lean`). Suppose
 
 | Hypothesis | Name | Meaning |
 |---|---|---|
@@ -81,7 +81,7 @@ The proof is the chain `d ≤ C(d) ≤ C(t) ≤ d`. The work is in meeting the h
 
 The logic says what can be stored: propositions that fit at the rank. The theory says when a
 self-referential contract equals something storable. The dictionary is exact
-(`Lib/Contracts/DescentTower.lean`):
+(`Model/Contracts/DescentTower.lean`):
 
 | Theory | Logic |
 |---|---|
@@ -109,8 +109,8 @@ the fixed-handler counterexample of §4 shows there cannot be one.
 
 The recipe is mechanized at three distances from the logic.
 
-**(a) A machine-level contract in a logic-level invariant** (`Examples/Contracts/Continuation.lean`,
-`Examples/Contracts/ContinuationInvariant.lean`; §2.7 of the note). Two coroutines exchange through one
+**(a) A machine-level contract in a logic-level invariant** (`Examples/Model/Contracts/Continuation.lean`,
+`Examples/ProgramLogic/Contracts/ContinuationInvariant.lean`; §2.7 of the note). Two coroutines exchange through one
 slot. `W` is the greatest fixed point of a generator that follows a packet's own instructions,
 `C(X)` is safety of the linked run against every compatible peer in `X`, and the test is the
 peer that hands control straight back. Then `W = C(W) = C({b})` (`anchored_valid`). In the
@@ -120,7 +120,7 @@ The switch is one HeapLang `xchg`: it takes the caller's contract and footprint 
 those of the resumed packet (`pwp_switch`). Two relay loops exchange through the slot for ever,
 and from the initial heap no thread is ever stuck (`relayPar_safe`).
 
-**(b) The logic's own weakest precondition as the contract** (`Examples/Contracts/SlotContract.lean`).
+**(b) The logic's own weakest precondition as the contract** (`Examples/ProgramLogic/Contracts/SlotContract.lean`).
 Packets are HeapLang closures that take the slot as their argument: a returning peer, relays
 that exchange `n` more times, a spinner, and two faulty ones. Two contracts are compared.
 
@@ -223,13 +223,13 @@ Corrections that the mechanization produced (the file headers list the minor one
 
 | Path under `no-step-index/NoStepIndex/` | Contents |
 |---|---|
-| `Lib/Contracts/Antitone.lean` | Theorem 1 (`Anchored`), Corollary 2, two roles, `passes`, `preimage` |
-| `Examples/Contracts/RelationalTests.lean` | §1.2–§2.5 of the note: kernels, composition and testing, nested and parameterized fixed points, Galois connection, squaring |
-| `Lib/Contracts/Descent.lean`, `Lib/Contracts/DescentTower.lean` | §2.6: stratification, descent; the tower as the instance |
-| `Lib/Contracts/Reflection.lean`, `Examples/Contracts/Switch/ReflectionRegistry.lean` | test reflection, paired roles, descent of an anchored pair, handler certificates |
-| `Examples/Contracts/PositiveCone.lean` | §2.3 |
-| `Examples/Contracts/Continuation.lean`, `Examples/Contracts/ContinuationInvariant.lean` | §2.7 and instance (a) |
-| `Examples/Contracts/SlotContract.lean` | instance (b) |
+| `Model/Contracts/Antitone.lean` | Theorem 1 (`Anchored`), Corollary 2, two roles, `passes`, `preimage` |
+| `Examples/Model/Contracts/RelationalTests.lean` | §1.2–§2.5 of the note: kernels, composition and testing, nested and parameterized fixed points, Galois connection, squaring |
+| `Model/Contracts/Descent.lean`, `Model/Contracts/DescentTower.lean` | §2.6: stratification, descent; the tower as the instance |
+| `Model/Contracts/Reflection.lean`, `Examples/Model/Contracts/Switch/ReflectionRegistry.lean` | test reflection, paired roles, descent of an anchored pair, handler certificates |
+| `Examples/Model/Contracts/PositiveCone.lean` | §2.3 |
+| `Examples/Model/Contracts/Continuation.lean`, `Examples/ProgramLogic/Contracts/ContinuationInvariant.lean` | §2.7 and instance (a) |
+| `Examples/ProgramLogic/Contracts/SlotContract.lean` | instance (b) |
 | `Examples/Switch/` | the xv6 switch: `Hart`, `Instance`, `FixedHandler` |
 
 Build: `cd no-step-index && lake build`. Branch `agent/no-step-index-proto`.

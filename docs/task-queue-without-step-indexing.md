@@ -354,7 +354,7 @@ In the prototype package `no-step-index/` on branch `agent/no-step-index-proto` 
 `a02c529`; worktree `/work/wt/lantana-no-step-index-proto`), with no `sorry` and no axiom
 beyond `propext`, `Classical.choice` and `Quot.sound`:
 
-| Lantana | Prototype (`Examples/Library/TaskQueue.lean`, `Examples/Library/TaskQueueClient.lean`) |
+| Lantana | Prototype (`Examples/ProgramLogic/Library/TaskQueue.lean`, `Examples/ProgramLogic/Library/TaskQueueClient.lean`) |
 |---|---|
 | `isTask ℓ f a K` | `taskRes q t`: `P` and `⌜TaskClass q f a P⌝` |
 | `isTaskQueue ql γ ℓ` | `isQueue S D r N q`, persistent, of rank `Rank.succ r` |
@@ -419,10 +419,10 @@ These are proposals; the plan is the port lane's.
 The class of tasks is a fixed point built for this example. The prototype now has a general
 mechanism that makes it unnecessary: the weakest precondition is taken *against an interface*,
 the specification of the operations that a program uses and does not implement. The judgment
-is `pwp S d J X E e Φ` (`no-step-index/NoStepIndex/Core/Program/WeakestPre.lean`): over the domain
+is `pwp S d J X E e Φ` (`no-step-index/NoStepIndex/ProgramLogic/Judgment/WeakestPre.lean`): over the domain
 `S` with the decoder `d`, against the interface `J`, with a coinduction hypothesis `X`, which
-is `⊥` in a plain specification. In the form that clients write (`Core/Level/Level.lean`) the
-decoder is the development's (the class `InvGS`, `Core/Tower/Invariants.lean`) and the domain is a cut, so the judgment
+is `⊥` in a plain specification. In the form that clients write (`ProgramLogic/Level/Level.lean`) the
+decoder is the development's (the class `InvGS`, `Model/Tower/Invariants.lean`) and the domain is a cut, so the judgment
 shows a level and an interface: `pwpAt b J X E e Φ` is `pwp (cut b) (dec InvGS.interp) J X E e Φ`.
 The queue is such an interface, given as a specification of two calls:
 
@@ -466,7 +466,7 @@ An implementation of a specification of calls is one statement per call, with an
 postcondition and no evaluation context: `put` by `put_spec`; `runTask` by running its code,
 where the call `f a` of the task taken out is discharged by handing the stored `taskWp` back
 to the linking theorem. The general theorem (`CallSpec.pwp_link_implements`,
-`Core/Program/Compose.lean`) turns a `pwp` against the interface over `cut r`, with the handle,
+`ProgramLogic/Judgment/Compose.lean`) turns a `pwp` against the interface over `cut r`, with the handle,
 into a `pwp` over the host domain against the residual interface, with no disjointness
 condition between the client's domain and the names of the library. In the level form
 (`CallSpec.pwpAt_link`) a client at the level `r` becomes a program at every level above `r`.
@@ -541,7 +541,7 @@ Two more do not depend on the form of the interface:
 ### 11.4 The static interface: creation is an operation
 
 An interface need not mention run-time values. In the static form
-(`Examples/Static/TaskQueueStatic.lean`) the queue library has one interface, fixed before the program
+(`Examples/ProgramLogic/Static/TaskQueueStatic.lean`) the queue library has one interface, fixed before the program
 runs:
 
     init #()       at any mask               returns some q, with tok γ q
@@ -550,11 +550,11 @@ runs:
 
 The code of the queue does not change. `init`, with its fork, is the creation operation.
 `tok γ q` is a persistent ghost token: "`q` is registered in the registry `γ`"
-(`Lib/Tokens/RegCam.lean`, `Lib/Tokens/Tokens.lean`). It is base ghost state, of rank zero, so it
+(`Model/Tokens/RegCam.lean`, `Model/Tokens/Tokens.lean`). It is base ghost state, of rank zero, so it
 fits at every rank: a task may hold the tokens of the queues it uses, and nothing about tokens
 appears in what a queue stores. The handle of the library is one *master invariant* that holds
 the handles `isQueue r N q J` of all registered queues (`queueFam`, an invariant family,
-`Lib/Tokens/InvFam.lean`). It is allocated before the program starts.
+`Model/Tokens/InvFam.lean`). It is allocated before the program starts.
 
 | Iris | here |
 |---|---|
@@ -566,7 +566,7 @@ the handles `isQueue r N q J` of all registered queues (`queueFam`, an invariant
 Two general theorems carry the per-instance development over, so nothing of §11 to §11.2 is
 proved again:
 
-* *Implementations* (`CallSpec.Implements.family`, `Lib/Knowledge/Licence.lean`). For any family
+* *Implementations* (`CallSpec.Implements.family`, `ProgramLogic/Knowledge/Licence.lean`). For any family
   `C : H → CallSpec` of call specifications and any token, implementations of the instances and
   a lookup from a token to the handle of its instance implement "a call of `C h`, for some `h`
   whose token is given". For the queue the instances are implemented by `queue_implements`, the
@@ -578,7 +578,7 @@ proved again:
   lemmas are moved by one line each (`decr_spec_tok`, `forever_spec_tok`, `helper2_spec_tok`),
   and a client may prove everything after the creation per instance and move once.
 
-The tests (`Examples/Static/TaskQueueStaticClient.lean`), each one proof against one interface, linked
+The tests (`Examples/ProgramLogic/Static/TaskQueueStaticClient.lean`), each one proof against one interface, linked
 once (`queueLib_closed`), safe from the empty heap:
 
 * The original `main`, unchanged, with the closed statement it had (`main_static_spec`,
@@ -601,7 +601,7 @@ instances are indexed by. Allocated at run time: the instances; the code passed 
 propositions of rank below the level, through a table of saved predicates. Two more libraries
 show the range:
 
-* *Closures* (`Examples/Tokens/Closures.lean`). One interface with two operations: the evaluation of
+* *Closures* (`Examples/ProgramLogic/Tokens/Closures.lean`). One interface with two operations: the evaluation of
   a closure expression, which registers the closure at an entry of a *specification table*
   from a persistent proof of its body, and the call of a registered closure through its token.
   The body may assume the token of the function itself, so a recursive call goes through the
@@ -609,9 +609,9 @@ show the range:
   `∃ f, l ↦ f ∗ fnTok γ f #()`, of rank zero (`knot_safe`). With the table of saved predicates
   the specification of a closure is any pair of predicates of rank below the level, allocated
   at run time (`pwpAt_fn_create_saved`).
-* *The lock* (`Examples/Static/LockStatic.lean`), whose protected resource is a proposition: an
+* *The lock* (`Examples/ProgramLogic/Static/LockStatic.lean`), whose protected resource is a proposition: an
   instance is a lock and an entry of a table of resources. It is composed with the static
-  queue in one program (`Examples/Static/TaskQueueLockStatic.lean`).
+  queue in one program (`Examples/ProgramLogic/Static/TaskQueueLockStatic.lean`).
 
 The context store of the kernels was already in this form: its interface mentions no run-time
 value, a deposit parks an arbitrary continuation, and its tokens are ghost cells. A *family*
@@ -631,7 +631,7 @@ The interface of one lock, `lockIface l P`, is indexed by the proposition `P` it
 comes from a table. Which of the two a client lemma is written against does not have to be
 chosen: a lemma is stated per instance, against every interface that contains `lockIface l P`,
 and a *handle* removes that interface, whatever way the instance was obtained
-(`Examples/Static/LockHandle.lean`):
+(`Examples/ProgramLogic/Static/LockHandle.lean`):
 
     handle ∗ pwp S d (lockIface l P ∪ J) X E e Φ  ⊢  pwp S d J X E e Φ
 
@@ -649,7 +649,7 @@ rules for creation, `acquire` and `release` mention `P` only (`pwp_newLock_at`,
 `pwp_acquire_at`, `pwp_release_at`), the handle is persistent and fits everywhere, and tables
 are composed by sums, with the membership of an entry found by instance search
 (`Table.ofLoc`, `Table.sum`). The general form, for any family of call specifications, is
-`CallSpec.handle` with `CallSpec.gwp_of_handle` (`Lib/Knowledge/Licence.lean`).
+`CallSpec.handle` with `CallSpec.gwp_of_handle` (`ProgramLogic/Knowledge/Licence.lean`).
 
 The tests: one critical section, specified once per instance, is used with a table handle,
 with a direct handle and at a link (`crit_spec`, `crit_at`, `crit_isLock`, `crit_linked`). A
@@ -665,7 +665,7 @@ users, for a proposition of that level that is in no table.
 
 * The table cannot be made large enough: for every table there is a proposition of rank zero
   that is equivalent to none of its entries (`exists_not_entry`,
-  `Examples/Static/NoUniversalTable.lean`; Cantor's argument on the tokens).
+  `Examples/Model/Tokens/NoUniversalTable.lean`; Cantor's argument on the tokens).
 * A handle that carries `P` as data is ghost state that holds `P`, and ghost state of a rank
   holds propositions of lower ranks only. That restriction is what the tower has in place of
   the later. So such a handle sits one rank above `P`, which is the first line of the table.
@@ -687,8 +687,8 @@ in scope.
 
 That form was examined afterwards. No index on the judgment is needed: the instances known
 in a scope are a parameter of the *propositions*, and the same judgment is taken in the logic
-of propositions that are monotone in the scope (`Lib/Scoped/Instance.lean`; the lock with
-instances created in a scope, `Examples/Scoped/LockScoped.lean`).
+of propositions that are monotone in the scope (`ProgramLogic/Scoped/Instance.lean`; the lock with
+instances created in a scope, `Examples/ProgramLogic/Scoped/LockScoped.lean`).
 
 ### 11.6 For the port
 
@@ -697,9 +697,9 @@ lane's files follow §2 to §7.
 
 Decided on 2026-12-10: the port takes the interface. What the prototype offers it, in the
 order in which the pieces depend on each other: the judgment against an interface with its
-linking theorem (`Core/Program/Link.lean`); the composition layer (`Core/Program/Compose.lean`); the
+linking theorem (`ProgramLogic/Judgment/Link.lean`); the composition layer (`ProgramLogic/Judgment/Compose.lean`); the
 level form, in which the decoder is the development's and the domain is a cut, which matches
-the port's `InvGS` and `InvDomain.cut` (`Core/Level/Level.lean`); the static form of §11.4; and the
+the port's `InvGS` and `InvDomain.cut` (`ProgramLogic/Level/Level.lean`); the static form of §11.4; and the
 handles of §11.5. The
 prototype is for safety only: nothing here says how obligations, fuel and fairness pass through
 an interface. That was tried on a copy of the port, where the interface is a second judgment
@@ -708,21 +708,21 @@ next to `lWP` (`docs/simplifying-the-port.md`, §4).
 ### 11.7 After this note
 
 The queue of §11 stores the judgment of a task against an interface. The prototype now has
-the queue's operations proved once for any element (`Examples/Library/LockedQueue.lean`: `put` and
+the queue's operations proved once for any element (`Examples/ProgramLogic/Library/LockedQueue.lean`: `put` and
 `take` from a callable lock, over an element predicate), and three queues that are its
 instances, which differ in what a stored task is:
 
 | a stored task is | file | what must exist before the queue | the task may use |
 |---|---|---|---|
-| a judgment against an interface (§11) | `Examples/Library/TaskQueue.lean` | everything the tasks call | the operations of the interface |
-| a floor of a judgment | `Examples/Stored/TaskQueueFloor.lean` | nothing | what has a rank at most the queue's |
-| a token of a code table, with a first-order precondition | `Examples/Tokens/TokenQueue.lean` | nothing (the table is linked before the program runs) | what the proof of the task's body holds when the task is created |
+| a judgment against an interface (§11) | `Examples/ProgramLogic/Library/TaskQueue.lean` | everything the tasks call | the operations of the interface |
+| a floor of a judgment | `Examples/ProgramLogic/Stored/TaskQueueFloor.lean` | nothing | what has a rank at most the queue's |
+| a token of a code table, with a first-order precondition | `Examples/ProgramLogic/Tokens/TokenQueue.lean` | nothing (the table is linked before the program runs) | what the proof of the task's body holds when the task is created |
 
 The reason there is a choice at all, and no fourth way that removes the order of creation, is
 that a resource cannot hold a judgment that assumes that resource
-(`Examples/Basics/NegativeFixpoint.lean`). Two other things changed for the queue. A library that
+(`Examples/Model/Basics/NegativeFixpoint.lean`). Two other things changed for the queue. A library that
 uses another one is proved from the lower library being *callable*, which a handle or an
-interface gives (`CallSpec.Callable`, `Core/Program/Call.lean`); the queue is the lock library's
+interface gives (`CallSpec.Callable`, `ProgramLogic/Judgment/Call.lean`); the queue is the lock library's
 client in this way, so the lock is proved once. And the judgment is now up to a closure with
 two hypotheses (`gwp`), so the rules of §11 hold at all hypotheses and bind needs no
 condition on the interface.
