@@ -36,7 +36,11 @@ divided as the theory is (`Examples/Model/`, `Examples/ProgramLogic/`). *The the
 parts*, under *Design*, says what each part holds and how each library is derived.
 
 A reviewer should start from `docs/no-step-index-review-guide.md`: the files bottom-up, with a
-brief on each, and what to check in what order.
+brief on each, and what to check in what order. The division in two parts and the theory at a
+cut are the plan of `docs/prototype-redesign-model-and-program-logic.md`, which follows the view
+of `docs/core-theory-and-consistent-knowledge-digest.md`; both describe the package as it was
+before. `docs/prototype-redesign-review-guide.md` lists the 27 files that the plan created or
+changed, bottom-up, each with a remark.
 
 For a short explanation of the model and of note 3's theory, read
 `docs/stratified-model-and-anchored-fixed-points-digest.md` first.

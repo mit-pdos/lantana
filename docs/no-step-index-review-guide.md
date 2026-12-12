@@ -5,6 +5,8 @@ branch `agent/no-step-index-theory`). After two short sections on what is claime
 check it, it lists every file bottom-up with a brief on each: the model, the program logic,
 HeapLang, then the examples. The design is explained in `no-step-index/README.md`; the theory
 of self-reference (consistent knowledge, knowledge at a cut) is `docs/consistent-knowledge.md`.
+A shorter guide, `docs/prototype-redesign-review-guide.md`, lists only the 27 files that the
+redesign into two parts created or changed.
 Paths below are relative to `no-step-index/NoStepIndex/`.
 
 ## 1. What is claimed
