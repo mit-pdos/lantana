@@ -3,12 +3,16 @@ import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # The closing theorem for a consistent knowledge
 
-The closing theorem of the core (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`,
-`NoStepIndex/ProgramLogic/Coinduction/Simulation.lean`) in the form it has for a knowledge with a validity
-(`Lattice.Consistent.sound`): the judgment relative to a consistent knowledge whose licence law
-holds is a plain judgment. Consistent knowledge (`NoStepIndex/Model/Knowledge/Knowledge.lean`) has
-no step; this is what a step adds to it, the guard. The claims of
-`NoStepIndex/ProgramLogic/Knowledge/Claims.lean` are closed by it (`Claims.Consistent.pwp_close`). -/
+The closing theorem of the program logic (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`,
+`NoStepIndex/ProgramLogic/Coinduction/Simulation.lean`: simulation at the identity) in the form it
+has for a knowledge with a validity (`Lattice.Consistent.sound`): the judgment relative to a
+consistent knowledge whose licence law holds is a plain judgment
+(`docs/consistent-knowledge.md`, §1.7, Theorem 8). Consistent knowledge
+(`NoStepIndex/Model/Knowledge/Knowledge.lean`) is in the model, which has no step; this is the one
+thing that a step adds to it, the guard, and it is in the core of the program logic. The model's
+own closing is a measure (`Lattice.le_of_le_measured`, `NoStepIndex/Model/Regimes/Measure.lean`).
+The claims of `NoStepIndex/ProgramLogic/Knowledge/Claims.lean` are closed by it
+(`Claims.Consistent.pwp_close`). -/
 
 namespace NoStepIndex
 namespace Lattice

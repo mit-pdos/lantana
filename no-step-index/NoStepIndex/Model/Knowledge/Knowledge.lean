@@ -2,9 +2,12 @@ import NoStepIndex.Model.Order.Lattice
 
 /-! # Consistent knowledge
 
-The order-theoretic content of `docs/consistent-knowledge.md`: how a specification that refers
-to itself is given a meaning when the reference is not monotone. Nothing here mentions a logic
-or a program.
+The order-theoretic content of `docs/consistent-knowledge.md`, §1.1 to §1.3: how a specification
+that refers to itself is given a meaning when the reference is not monotone. Nothing here
+mentions a logic or a program, and nothing assumes a law of the validity. With knowledge at a
+cut (`NoStepIndex/Model/Knowledge/Cut.lean`) it is the part of the core that is about
+self-reference; what holds only for a monotone, an antitone, a stratified or a measured validity
+is in the libraries of `NoStepIndex/Model/Regimes/`.
 
 A complete lattice `L` of *knowledges*, an operator `V : L → L` with no law (`V y`: what is
 *valid at* the knowledge `y`), and a set `A` of *admissible* knowledges.
@@ -24,55 +27,26 @@ A complete lattice `L` of *knowledges*, an operator `V : L → L` with no law (`
   global `y` (`le_known`); coinduction lets the candidate assume itself (`known_coind`). If
   `known A V` is admissible it is the least global knowledge (`Global.self`) and it is
   consistent (`known_consistent`). It is admissible when the admissible knowledges are closed
-  under meets and `V` preserves them (`known_mem`).
+  under meets and `V` preserves them (`known_mem`). It is a fixed point of `V` as soon as `V` is
+  monotone on the global knowledges (`known_eq_apply`); in general it is not
+  (`exists_gfp_env_ne`).
 * The *generated* knowledges (`Generated V`), the least class that is closed under `V` and
-  under meets, are the canonical class of admissible knowledges. Among them every knowledge is
-  global (`Generated.global`), and what is known is the least of them
-  (`known_generated_eq_sInf`), so it is consistent with no hypothesis
+  under meets, are the canonical class of admissible knowledges; `⊤` is one of them, the empty
+  meet (`generated_top`). Among them every knowledge is global (`Generated.global`), and what is
+  known is the least of them (`known_generated_eq_sInf`), so it is consistent with no hypothesis
   (`known_generated_consistent`). A generated knowledge has every property that `V` and meets
   preserve (`Generated.mem`), and among the classes that are closed under `V` and meets the
-  generated one knows the most (`known_le_known_generated`). For a monotone `V` it gives the
-  greatest fixed point (`known_generated_eq_gfp`). The logic uses this class and has no
-  parameter for it (`NoStepIndex/Model/Knowledge/BIKnowledge.lean`).
-* The three regimes. If `V` is monotone, robust is consistent and `known` is the greatest fixed
-  point (`known_eq_gfp`); `known` is a fixed point of `V` as soon as `V` is monotone on the
-  global knowledges (`known_eq_apply`). If `V` is antitone, `known` is `V ⊤`, what is valid at
-  every knowledge (`known_of_antitone`): for negative self-reference alone the tool is the
-  anchored fixed point of `NoStepIndex/Model/Contracts/Antitone.lean`, which is a consistent knowledge
-  (`Anchored.consistent`: its internal compatibility) that is exact and contains what is known
-  (`Anchored.known_le`; both in `NoStepIndex/Model/Contracts/Antitone.lean`). For an
-  operator of mixed
-  variance `fun x => W x x`, `known` contains the greatest fixed point of the polarized
-  approximation `fun x => W x ⊤` (`gfp_le_known_of_mixed`), strictly in general
-  (`exists_gfp_ne_known_of_mixed`): replacing every occurrence of the knowledge by the parameter
-  is better than replacing the negative ones. In general `known A V` is not a fixed point
-  (`exists_gfp_env_ne`).
-* Strata. For a triangular validity `tri V₁ V₂ (y₁, y₂) = (V₁ y₁, V₂ y₁ y₂)` the knowledge of
-  the first component is closed first and the second is taken at it:
-  `(known A₁ V₁, known A₂ (V₂ (known A₁ V₁)))` is consistent (`tri_consistent`) and contains
-  the greatest robust knowledge of the product (`known_tri_fst`, `known_tri_snd_le`), strictly
-  in general (`exists_known_tri_snd_ne`): a lower stratum is known exactly, not robustly. (This
-  comparison is for componentwise classes of admissible knowledges. With the generated classes
-  both knowledges are consistent and neither contains the other in general,
-  `exists_known_generated_tri_snd_not_le`, `exists_known_generated_tri_snd_not_ge`.) Along
-  a well-founded order this is `knownStrat` (`knownStrat_eq`, `knownStrat_consistent`,
-  `knownStrat_generated_consistent`). If no
-  stratum mentions itself the stratified knowledge is the unique solution
-  (`knownStrat_eq_of_const`, `eq_knownStrat_of_const`): recursion on the rank.
-* Closing. A judgment relative to a knowledge has moves that the knowledge licenses. It is a
-  greatest fixed point, in general up to a closure (`gpaco`,
-  `NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`). The closing theorem of the core
-  (`gpaco_bot_le_gpaco_bot_of_apply_le`, `NoStepIndex/ProgramLogic/Coinduction/Simulation.lean`: simulation
-  at the identity, `gpaco_bot_sim`) says that if one step of the relative judgment from itself
-  is a plain judgment that may assume the relative judgment as a guarded hypothesis (the
-  *licence law*), the relative judgment is a plain one: coinduction, and the step is the guard.
-  The linking theorem of the program logic is the same theorem under a change of world
-  (`pwp_bot_sim`, `pwp_link`), and an implementation of an interface is its licence law.
-  `Consistent.sound` is its form for a knowledge with a validity. The plain case, where a
-  licensed move is one plain step, is `gfp_le_gfp_of_apply_le`. For a judgment that is a
-  least fixed point there is no such closing; a well-founded order on the claims replaces it
-  (`measured`, `le_of_le_measured`): a claim is valid under the hypothesis that the claims
-  below it are, and induction on the order closes. -/
+  generated one knows the most (`known_le_known_generated`). The logic uses this class and has
+  no parameter for it (`NoStepIndex/Model/Knowledge/BIKnowledge.lean`).
+* A proposition under a hypothesis of the meta-logic (`guard`), with which a measured validity
+  is written (`NoStepIndex/Model/Regimes/Measure.lean`) and which fits where its proposition
+  fits (`fits_guard`, `NoStepIndex/Model/Knowledge/Tower.lean`).
+
+What is known here is knowledge in the open world: `knownAt ⊤ V` of
+`NoStepIndex/Model/Knowledge/Cut.lean` (`knownAt_top`). The closing by a guard, which lets a proof
+of a claim use the claims of its own knowledge after a step of a program, is not in the model; it
+is in the core of the program logic (`Consistent.sound`,
+`NoStepIndex/ProgramLogic/Coinduction/Closing.lean`). -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -284,14 +258,12 @@ theorem exists_consistent_no_upper_bound :
   · intro z hx hy hz
     exact hz true (hx true rfl) (hy false rfl)
 
-/-! ## Closing -/
+/-! ## A hypothesis of the meta-logic -/
 
-section Closing
-variable {L P : Type _} [CompleteLattice L] [CompleteLattice P]
+section Guard
+variable {M : Type _} [CompleteLattice M]
 
-variable {C M : Type _} [CompleteLattice M]
-
-/-- `x` under the hypothesis `φ`:`x` if `φ` holds, and `⊤` otherwise. -/
+/-- `x` under the hypothesis `φ`: `x` if `φ` holds, and `⊤` otherwise. -/
 def guard (φ : Prop) (x : M) : M := sInf fun z => φ ∧ z = x
 
 theorem guard_le {φ : Prop} (h : φ) (x : M) : guard φ x ≤ x := sInf_le ⟨h, rfl⟩
@@ -299,7 +271,7 @@ theorem guard_le {φ : Prop} (h : φ) (x : M) : guard φ x ≤ x := sInf_le ⟨h
 theorem le_guard {φ : Prop} {x z : M} (h : φ → z ≤ x) : z ≤ guard φ x :=
   le_sInf fun _ ⟨hφ, e⟩ => e ▸ h hφ
 
-end Closing
+end Guard
 
 end Lattice
 end NoStepIndex

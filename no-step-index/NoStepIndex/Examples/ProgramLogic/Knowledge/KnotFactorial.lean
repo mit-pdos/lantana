@@ -40,7 +40,7 @@ There is no induction on `n`. The claim `(f', n - 1)` is not established before 
 `(factV l, n)`: it is a claim of an arbitrary global knowledge, and all the proof does with it is
 run it. This circular justification is sound because of the guard: the validity of a claim asks
 for one step of the program (here the β-step) before the licence can be used, and the closing is
-coinductive (`docs/consistent-knowledge.md`, §1.6, Theorem 6). A known claim is a closed weakest
+coinductive (`docs/consistent-knowledge.md`, §1.7, Theorem 8). A known claim is a closed weakest
 precondition with its functional postcondition (`isFact_pwp`, from `Claims.known_pwp`), and
 `main_result` is the closed statement: from the empty heap no thread gets stuck, and if the main
 thread returns a value it is `#120`.

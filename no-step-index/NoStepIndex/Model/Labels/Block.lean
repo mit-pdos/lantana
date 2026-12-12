@@ -28,14 +28,36 @@ The operator may mention the atoms of the registry, the lifts of the raw predica
 positively, for instance under an existential over all the labels of rank `r`: same-level
 impredicative quantification (`NoStepIndex/Examples/Model/Labels/Lookup.lean`).
 
-The block has a least and a greatest interpretation (`blockLfp`, `blockGfp`; note 2, §1, `μF`
-and `νF` on the complete lattice of families of propositions on the already built world). Both
-are `Stratified`, by `fits_knownAt` (`NoStepIndex/Model/Knowledge/Tower.lean`), so either is
-a decoder for world satisfaction over a cut, used throughout allocation, opening and closing
-(note 2, §3, item 3). Both unfold exactly (`blockLfp_unfold`, `blockGfp_unfold`). The least
-admits induction (`blockLfp_ind`, `blockLfp_ind_strong`), the greatest coinduction
-(`blockGfp_coind`, `blockGfp_coind_strong`), and the least is below the greatest
-(`blockLfp_le_blockGfp`).
+**The interpretation at a cut.** A block is interpreted at a cut, as knowledge is
+(`docs/consistent-knowledge.md`, §1.4 and §2.4). A cut (`Block.Cut`) gives at every rank a
+candidate interpretation that the operator maps into itself (`Block.Cut.closed`) and that fits
+at the successor of the rank (`Block.Cut.fits`). The interpretation at the cut (`blockAt`) is,
+at each rank, what is known for the operator in the world closed at the cut (`knownAt`,
+`NoStepIndex/Model/Knowledge/BIKnowledge.lean`). Its laws are instances of knowledge at a cut and
+of the monotone regime (`NoStepIndex/Model/Regimes/BIMonotone.lean`). It is `Stratified`, by
+storage (`stratified_blockAt`, from `fits_knownAt`, `NoStepIndex/Model/Knowledge/Tower.lean`), so
+it is a decoder for world satisfaction over a cut, used throughout allocation, opening and
+closing (note 2, §3, item 3). It unfolds exactly, because the cut is closed (`blockAt_unfold`,
+from `knownAt_unfold`), so it solves the block (`isFixedPoint_blockAt`). It is inside the cut,
+and it is the greatest solution there (`blockAt_le`, `blockAt_coind`).
+
+**The two extreme cuts.** The open world (`Block.Cut.top`) and the least closed cut, the least
+fixed point of the operator (`Block.Cut.least`: closed by `lfp_fold`, fitting by `fits_lfp`),
+give the greatest and the least interpretation (`blockGfp`, `blockLfp`; note 2, §1, `νF` and `μF`
+on the complete lattice of families of propositions on the already built world). They are the
+greatest and the least fixed point of the operator (`blockGfp_eq_gfp`, `blockLfp_eq_lfp`), and
+the greatest is what is known for the operator (`blockGfp_eq_known`). Both are stratified and
+unfold exactly (`blockLfp_unfold`, `blockGfp_unfold`). The least admits induction
+(`blockLfp_ind`, `blockLfp_ind_strong`), the greatest coinduction (`blockGfp_coind`,
+`blockGfp_coind_strong`); induction and strong coinduction come from the order base, through the
+two equations. The least is below the greatest (`blockLfp_le_blockGfp`).
+
+**What it costs.** `blockLfp` and `blockGfp` are defined as knowledge at a cut, so they no longer
+unfold to `lfp` and `gfp` by definition: they unfold to a quantifier over the knowledges that the
+operator generates in the closed world, and the definitions by `lfp` and `gfp` are the two
+equations. A client uses the laws of this file and does not unfold the definitions. What is
+gained is one proof of storage and one of unfolding for every closed cut that fits, and a third
+kind of interpretation, `blockAt` at any such cut.
 
 `F.IsFixedPoint D` (`SubBlock.IsFixedPoint`) says that the interpretation `D` unfolds by `F` at
 every rank; the block is an output of instance search, read off `D`. Both solutions are

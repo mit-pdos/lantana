@@ -3,8 +3,9 @@ import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Consistent knowledge, in the logic
 
-`NoStepIndex/Model/Knowledge/Knowledge.lean` on the lattice of families of propositions, with its laws
-stated as entailments (`docs/consistent-knowledge.md`, §2).
+`NoStepIndex/Model/Knowledge/Knowledge.lean` and `NoStepIndex/Model/Knowledge/Cut.lean` on the
+lattice of families of propositions, with their laws stated as entailments
+(`docs/consistent-knowledge.md`, §2.1).
 
 A *knowledge* is a family `G : C → PROP` over a type `C` of claims, and `V G c` says that the
 claim `c` is *valid at* `G`. Nothing is asked of `V`: it may use `G` on both sides of a wand, as
@@ -13,9 +14,9 @@ need not have a solution (`no_negative_fixpoint`,
 `NoStepIndex/Examples/Model/Basics/NegativeFixpoint.lean`).
 
 `known V` is what is known for `V` among the knowledges that `V` generates
-(`Lattice.Generated`: the least class closed under `V` and under meets). They are the *global
-knowledges*: each of them contains what is known (`Generated.le`), and what is known is one of
-them (`generated_known`). There are two rules and they are converse to each other
+(`Lattice.Generated`: the least class closed under `V` and under meets), in the open world. They
+are the *global knowledges*: each of them contains what is known (`Generated.le`), and what is
+known is one of them (`generated_known`). There are two rules and they are converse to each other
 (`known_iff`):
 
 * *elimination*, `Generated.known_elim : known V c ⊢ V G c` at every global knowledge `G`; in
@@ -27,8 +28,8 @@ Coinduction proves a family of claims together, each of them at the global knowl
 contain the family (`known_coind`; for one claim, `known_fix`; along a map of claims,
 `known_coind_map`, which is how a library proves its claims inside a larger type of claims).
 Only the inclusion `known ≤ V known` holds in general (`Lattice.exists_gfp_env_ne`); it is an
-equivalence where `V` is monotone on the global knowledges (`known_exact`), and `known` is the
-greatest fixed point of a monotone `V` (`known_eq_gfp`).
+equivalence where `V` is monotone on the global knowledges (`known_exact`). For a monotone `V`,
+`known` is the greatest fixed point (`known_eq_gfp`, `NoStepIndex/Model/Regimes/BIMonotone.lean`).
 
 What a proof of a claim knows of the knowledge `G` it is proved against is that it is generated:
 it contains what is known, and it has every property that `V` and meets preserve
@@ -36,7 +37,17 @@ it contains what is known, and it has every property that `V` and meets preserve
 knowledge fits at a rank (`NoStepIndex/Model/Knowledge/Tower.lean`). The generated class is the
 least class of admissible knowledges that is closed under `V` and meets, and its knowledge is the
 greatest (`le_known`): nothing is gained from another choice, so the logic has no parameter for
-it. -/
+it.
+
+`knownAt u V` is what is known for `V` in the world closed at the cut `u` (`Lattice.knownAt`). Its
+rules are those of Theorem 4 of the note (§1.4): it is in the cut (`knownAt_le`); it is
+consistent, so its claims unfold (`knownAt_elim`); a family inside the cut is known if each of its
+claims is valid at every global knowledge of the closed world that contains the family, read below
+the cut (`knownAt_coind`); a consistent knowledge is what is known in the world closed at itself
+(`knownAt_self`); the open world is `known` (`knownAt_top`); and it unfolds exactly as soon as its
+validity entails it (`knownAt_exact`). Storage at a rank, the rule that needs the tower, is
+`fits_knownAt` (`NoStepIndex/Model/Knowledge/Tower.lean`); what it is for a monotone validity,
+`NoStepIndex/Model/Regimes/BIMonotone.lean`. -/
 
 namespace NoStepIndex
 open Iris BI

@@ -25,7 +25,7 @@ and theorems are reused unchanged.
 **Why this is the stratified knowledge of the theory.** The validity of level 1 mentions no
 level-2 knowledge. The validity of level 2 mentions the level-1 knowledge, in its decoder, as the
 constant `isTask r`. So the validity of the pair is triangular (`docs/consistent-knowledge.md`,
-§1.5), and `(isTask r, isTask2 r)` is its stratified knowledge (`Lattice.knownStrat` at two
+§1.6), and `(isTask r, isTask2 r)` is its stratified knowledge (`Lattice.knownStrat` at two
 ranks): level 1 is closed first, and level 2 is what is known for its validity at the closed
 level 1. The pair is consistent (`isTask_tri_consistent`, which is `Lattice.tri_consistent` for
 it). What the stratified knowledge gives here is that level 1 is closed without reference to

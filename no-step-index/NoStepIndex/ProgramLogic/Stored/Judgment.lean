@@ -18,6 +18,15 @@ which is the judgment at the empty hypotheses (`stored_eq_pwp`, `stored_pwp`). S
 proved twice: a stored judgment is used and established as a judgment is, and the statements
 below are about `pwp` wherever that reads better.
 
+In terms of knowledge at a cut (`docs/consistent-knowledge.md`, §1.4 and §2.2), the stored
+judgment is what is known for the step in the open world (`stored_eq_knownAt`), and the total
+judgment, a least fixed point of its step (`twp`,
+`NoStepIndex/ProgramLogic/Judgment/Total/Judgment.lean`), is what is known for its step at the
+least closed cut (`twp_eq_knownAt`): the two judgments are the two extreme cuts of their steps,
+as the two interpretations of a block are (`NoStepIndex/Model/Labels/Block.lean`). The judgments
+are defined in the core of the program logic, which does not import the regimes, and these are
+theorems about them (the last section).
+
 What the definition gives is the reason a judgment can be stored. A knowledge inherits every
 property that the validity and meets preserve (induction on the generation, `generated_mem`).
 In the tower such a property is to fit at a rank: the step over the cut at `r` preserves fitting
@@ -174,6 +183,8 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _} [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 variable {S : NSet Nm} {d : K → PROP} {J : Iface PROP Nm Expr Val}
+
+/-! ## The two judgments as knowledge at a cut -/
 
 /-- The stored judgment is what is known for the step in the open world. -/
 theorem stored_eq_knownAt : stored (Expr := Expr) S d J = knownAt ⊤ (wpStep S d J) :=

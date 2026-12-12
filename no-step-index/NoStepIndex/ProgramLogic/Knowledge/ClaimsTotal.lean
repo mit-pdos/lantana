@@ -23,7 +23,7 @@ claims below it.
 
 The validity is the *measured* validity of `NoStepIndex/Model/Regimes/Measure.lean`
 (`Lattice.measured`) for the total judgment, and the closing is its induction
-(`Lattice.le_of_le_measured`): `docs/consistent-knowledge.md`, §4.
+(`Lattice.le_of_le_measured`): `docs/consistent-knowledge.md`, §1.7, Theorem 7.
 
 The measure constrains which claims a claim *runs*. It does not constrain which invariants the
 expression of a claim *opens*: the decoder `A.dec G` is the same for all claims, so a claim that
