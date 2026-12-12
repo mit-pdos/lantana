@@ -102,7 +102,7 @@ theorem ofPred_injective {r : I} {p p' : Hlt B GF r → Prop} (h : ofPred p = of
   rw [← toPred_ofPred p, h, toPred_ofPred]
 
 variable (I B GF) in
-/-- The full world: the base, and a registry at every rank. -/
+/-- The full world: the base, and the ghost state of every rank. -/
 abbrev World : Type (max u v) := B × ((r : I) → GF (Carrier B GF r))
 
 end Carrier
@@ -113,12 +113,12 @@ section Maps
 
 variable {I : Type u} [Rank I] {B : Type v} {GF : Type (max u v) → Type (max u v)}
 
-/-- The world below `r` of a world: forget the registries of the ranks not below `r`. -/
+/-- The world below `r` of a world: forget the ghost state of the ranks not below `r`. -/
 def proj (r : I) (w : World I B GF) : Hlt B GF r := (w.1, fun s => w.2 s.1)
 
 open Classical in
-/-- Glue a world below `r` onto a world: the base and the registries of the ranks below `r` are
-those of `h`, the registries of the other ranks those of `w`. -/
+/-- Glue a world below `r` onto a world: the base and the ghost state of the ranks below `r` are
+those of `h`, the ghost state of the other ranks that of `w`. -/
 def glue (r : I) (h : Hlt B GF r) (w : World I B GF) : World I B GF :=
   (h.1, fun s => if hs : s < r then h.2 ⟨s, hs⟩ else w.2 s)
 
@@ -265,7 +265,7 @@ end Hlt
 
 /-! ## Projection, section and gluing in the algebra -/
 
-/-- The world of a world below `r`: the registries of the ranks not below `r` are units. -/
+/-- The world of a world below `r`: the ghost state of the ranks not below `r` is the unit. -/
 def sect (r : I) (h : Hlt B GF r) : World I B GF := glue r h unit
 
 variable {r r' : I} {w w' w₁ w₂ : World I B GF} {h h₁ h₂ : Hlt B GF r} {n : SI}

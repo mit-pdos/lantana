@@ -1,15 +1,15 @@
 import NoStepIndex.Model.Labels.Block
 
-/-! # Label signatures and open blocks: decoders à la carte
+/-! # Signatures of names and open blocks: decoders à la carte
 
-The application labels of the tower form one functor `U` on `Type (max u v)`, and the decoder
-`dec D` reads them by one interpretation `D` (`NoStepIndex/Model/Ghost/Labels.lean`), which a
-recursive block defines at each rank (`NoStepIndex/Model/Labels/Block.lean`). Both are global: a
-library that fixes its own `U` and `D` cannot be used next to another one. This file makes a library
-parametric in the ambient `U` and `D`, in the style of "data types à la carte" (Swierstra, JFP
-2008), so that the labels and the blocks of several libraries combine by a sum.
+The names of a development form one signature, a functor `U` on `Type (max u v)`, and the
+decoder `dec D` reads them by one interpretation `D` (`NoStepIndex/Model/Ghost/Labels.lean`),
+which a recursive block defines at each rank (`NoStepIndex/Model/Labels/Block.lean`). Both are
+global: a library that fixes its own `U` and `D` cannot be used next to another one. This file
+makes a library parametric in the ambient `U` and `D`, in the style of "data types à la carte"
+(Swierstra, JFP 2008), so that the names and the blocks of several libraries combine by a sum.
 
-* **Signatures.** A *label signature* is a functor `V : Type w → Type w`; at rank `r` its labels
+* **Signatures.** A *signature* is a functor `V : Type w → Type w`; at rank `r` its names
   carry data of type `Carrier B GF r` (the raw predicates of rank `r` of the *ambient* signature
   `U`). Signatures combine by a sum, `LabelSum V W X = V X ⊕ W X`, with the empty signature
   `LabelEmpty` as its unit.
@@ -22,18 +22,18 @@ parametric in the ambient `U` and `D`, in the style of "data types à la carte" 
   the right only; here both summands are searched, by backtracking. A signature that occurs twice
   in a sum is found at one of its occurrences.)
 * **Open blocks.** A `SubBlock I B GF U V` (`NoStepIndex/Model/Labels/Block.lean`) is a block for the
-  labels of `V`, *open* in the ambient signature `U`: at each rank `r` its operator defines the
-  meaning of the labels of `V` of rank `r` from a candidate interpretation of *all* the labels of
+  names of `V`, *open* in the ambient signature `U`: at each rank `r` its operator defines the
+  meaning of the names of `V` of rank `r` from a candidate interpretation of *all* the names of
   `U` of rank `r`, monotonically and preserving fitting at `Rank.succ r`. So a library reads the
-  labels of the other libraries (for instance, under an existential over all the labels of rank
+  names of the other libraries (for instance, under an existential over all the names of rank
   `r`) without knowing them.
 * **Sums.** Open blocks for `V` and for `W` combine into an open block for `LabelSum V W`
   (`SubBlock.sum`), which reads each summand by its own block; the empty open block
-  (`SubBlock.empty`) is the unit. An open block for all the labels, `SubBlock I B GF U U`, is a block
+  (`SubBlock.empty`) is the unit. An open block for all the names, `SubBlock I B GF U U`, is a block
   (`Block I B GF U`), with its least and greatest solutions `blockLfp`, `blockGfp`, both
   `Stratified`.
 * **Solutions.** `F.Solves D` (for `F : SubBlock I B GF U V` with `[LabelIn V U]`) says that the
-  interpretation `D` of the ambient labels unfolds by `F` at the labels of `V`:
+  interpretation `D` of the ambient names unfolds by `F` at the names of `V`:
   `D r (inj v) ⊣⊢ F.op r (D r) v`. A library states its laws once, against any `U`, `D` with
   `[LabelIn V U] [F.Solves D]`.
 * **Assembling a decoder.** A program picks the sum of the signatures of the libraries it uses,
@@ -46,12 +46,12 @@ parametric in the ambient `U` and `D`, in the style of "data types à la carte" 
   a sum solves both summands, along the composite injections, and conversely
   (`SubBlock.Solves.sum_iff`).
 
-What it buys: a library (saved propositions, `NoStepIndex/Model/Labels/Saved.lean`; a recursive block
-of its own, the lookups of `NoStepIndex/Examples/Model/Labels/Lookup.lean`) is written once against
+What it buys: a library with names of its own (a recursive block of its own, the lookups of
+`NoStepIndex/Examples/Model/Labels/Lookup.lean`) is written once against
 `[LabelIn V U] [F.Solves D]`, and any number of libraries are used at one decoder, built by a sum
-(`NoStepIndex/Examples/Model/Labels/LabelSum.lean`), with their laws available by instance search. Nothing
-new is needed of the world or of the registry: the sum is a sum of functors, and its block is a
-block. -/
+(`NoStepIndex/Examples/Model/Labels/LabelSum.lean`), with their laws available by instance
+search. Nothing new is needed of the world or of its ghost state: the sum is a sum of functors,
+and its block is a block. -/
 
 noncomputable section
 
@@ -62,17 +62,17 @@ universe u v
 
 /-! ## Signatures and containment -/
 
-/-- The sum of two label signatures: a label of `LabelSum V W` is a label of `V` or a label of
-`W`, carrying data of the same type. -/
+/-- The sum of two signatures: a name of `LabelSum V W` is a name of `V` or a name of `W`,
+carrying data of the same type. -/
 def LabelSum (V W : Type u → Type u) : Type u → Type u := fun X => V X ⊕ W X
 
-/-- The empty label signature: no labels. -/
+/-- The empty signature: no names. -/
 def LabelEmpty : Type u → Type u := fun _ => PEmpty.{u + 1}
 
-/-- The signature `V` is contained in the ambient signature `U`: an injection of the labels of `V`
-into the labels of `U`, uniform in the type of the data the labels carry. -/
+/-- The signature `V` is contained in the ambient signature `U`: an injection of the names of `V`
+into the names of `U`, uniform in the type of the data the names carry. -/
 class LabelIn (V U : Type u → Type u) where
-  /-- The injection of the labels of `V` into the labels of `U`. -/
+  /-- The injection of the names of `V` into the names of `U`. -/
   inj : {X : Type u} → V X → U X
   /-- The injection is injective. -/
   inj_injective : ∀ {X : Type u}, Function.Injective (@inj X)
@@ -123,7 +123,7 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 
 namespace SubBlock
 
-/-- The sum of two open blocks: it reads a label of each summand by the block of that summand. -/
+/-- The sum of two open blocks: it reads a name of each summand by the block of that summand. -/
 def sum (F : SubBlock I B GF U V) (G : SubBlock I B GF U W) : SubBlock I B GF U (LabelSum V W) where
   op r X := Sum.elim (F.op r X) (G.op r X)
   mono r _ _ h := Sum.rec (F.mono r h) (G.mono r h)
@@ -135,32 +135,32 @@ def empty : SubBlock I B GF U LabelEmpty where
   mono _ _ _ _ v := PEmpty.elim v
   fits _ _ _ v := PEmpty.elim v
 
-/-- The sum reads a label of the left summand by the left block. -/
+/-- The sum reads a name of the left summand by the left block. -/
 @[simp] theorem sum_op_inl (F : SubBlock I B GF U V) (G : SubBlock I B GF U W) (r : I)
     (X : U (Carrier B GF r) → IProp I B GF) (v : V (Carrier B GF r)) :
     (F.sum G).op r X (Sum.inl v) = F.op r X v := rfl
 
-/-- The sum reads a label of the right summand by the right block. -/
+/-- The sum reads a name of the right summand by the right block. -/
 @[simp] theorem sum_op_inr (F : SubBlock I B GF U V) (G : SubBlock I B GF U W) (r : I)
     (X : U (Carrier B GF r) → IProp I B GF) (w : W (Carrier B GF r)) :
     (F.sum G).op r X (Sum.inr w) = G.op r X w := rfl
 
 /-! ## Solutions -/
 
-/-- The interpretation `D` of the ambient labels solves the open block `F` on the labels of `V`:
-at every rank, the meaning of the injection of a label of `V` unfolds by the operator of `F`. -/
+/-- The interpretation `D` of the ambient names solves the open block `F` on the names of `V`:
+at every rank, the meaning of the injection of a name of `V` unfolds by the operator of `F`. -/
 class Solves [LabelIn V U] (F : SubBlock I B GF U V)
     (D : (r : I) → U (Carrier B GF r) → IProp I B GF) : Prop where
-  /-- The unfolding at the injection of a label of `V`. -/
+  /-- The unfolding at the injection of a name of `V`. -/
   unfold : ∀ r (v : V (Carrier B GF r)), D r (LabelIn.inj v) ⊣⊢ F.op r (D r) v
 
-/-- The open block `G` for the labels of `W` restricts to the open block `F` along the containment
-of `V` in `W`: at the injection of a label of `V`, the operator of `G` is the operator of `F`.
+/-- The open block `G` for the names of `W` restricts to the open block `F` along the containment
+of `V` in `W`: at the injection of a name of `V`, the operator of `G` is the operator of `F`.
 Its instances follow the path of the containment found by instance search (`LabelIn.refl`,
 `LabelIn.left`, `LabelIn.right`, `LabelIn.ofEmpty`) down the shape of the sum `G`, which instance
 search sees through reducible definitions only: an ambient block is best named by an `abbrev`. -/
 class Restricts [LabelIn V W] (G : SubBlock I B GF U W) (F : SubBlock I B GF U V) : Prop where
-  /-- The operator at the injection of a label. -/
+  /-- The operator at the injection of a name. -/
   op_inj : ∀ r (X : U (Carrier B GF r) → IProp I B GF) (v : V (Carrier B GF r)),
     G.op r X (LabelIn.inj v) ⊣⊢ F.op r X v
 
@@ -189,7 +189,7 @@ variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF}
 
 /-- A library found in the ambient block solves its open block: the solution `D` of the ambient
 block `H` (an output of instance search, `SubBlock.IsFixedPoint`) unfolds, at the injection of a
-label of `V`, by `H`, which restricts to `F` along the path of the containment. Instance search
+name of `V`, by `H`, which restricts to `F` along the path of the containment. Instance search
 finds `F.Solves D` this way for every summand `F` of the ambient sum. -/
 instance Solves.of_isFixedPoint [LabelIn V U] {F : SubBlock I B GF U V} {H : SubBlock I B GF U U}
     [hD : H.IsFixedPoint D] [hH : H.Restricts F] : F.Solves D :=
@@ -200,13 +200,13 @@ instance solves_ofEmpty (F : SubBlock I B GF U LabelEmpty) :
     @Solves I _ B _ GF _ U LabelEmpty (.ofEmpty U) F D :=
   ⟨fun _ v => PEmpty.elim v⟩
 
-/-- A block (an open block for all the labels) is solved, along the containment of the ambient
+/-- A block (an open block for all the names) is solved, along the containment of the ambient
 signature in itself, exactly by its fixed points. -/
 theorem solves_refl_iff {H : Block I B GF U} :
     @Solves I _ B _ GF _ U U (.refl U) H D ↔ H.IsFixedPoint D :=
   ⟨fun h => ⟨h.unfold⟩, fun h => ⟨h.unfold⟩⟩
 
-/-- The decoder of a solution reads the injection of a label of `V` by unfolding the operator. -/
+/-- The decoder of a solution reads the injection of a name of `V` by unfolding the operator. -/
 theorem Solves.dec_unfold [LabelIn V U] {F : SubBlock I B GF U V} [F.Solves D] {r : I}
     (v : V (Carrier B GF r)) : dec D ⟨r, .inr (LabelIn.inj v)⟩ ⊣⊢ F.op r (D r) v :=
   Solves.unfold r v

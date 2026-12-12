@@ -21,7 +21,7 @@ holds and passes around; the family handle, of rank `Rank.succ r`, is held only 
 opens it.
 
 What is shown, for any domain `S` that contains the names `nspace r N` and any interpretation `D`
-of the application labels (decoder `dec D`), in the style of `invP_alloc` and `invP_acc`:
+of the names of the signature (decoder `dec D`), in the style of `invP_alloc` and `invP_acc`:
 
 * `invFam_alloc`: the authority of an empty registry gives the family handle (no instance yet);
 * `invFam_alloc_of`: so does the authority of a registry with instances, given their bodies;
@@ -35,15 +35,15 @@ of the application labels (decoder `dec D`), in the style of `invP_alloc` and `i
 
 The level forms (`invFam_alloc_level`, `invFam_register_level`, `invFam_register_fresh_level`,
 `invFam_acc_level`, `invFam_lookup_level`) are these over the cut at a level `b` above `r`, at the
-decoder of the development (`LabelGS`, `NoStepIndex/Model/InvTower/Invariants.lean`), in the style of
-`invP_alloc_level` and `invP_acc_level`.
+decoder of the development (`LabelGS`, `NoStepIndex/Model/Ghost/Labels.lean`), in the style of
+`invP_alloc_level` and `invP_acc_level` (`NoStepIndex/Model/InvTower/Invariants.lean`).
 
 Everything is stated over any base `B` with a token interface whose authority has rank zero (the
-instance hypothesis `∀ γ hs, HasRank (tokAuth γ hs) Rank.zero`); the base
-`HeapCam Loc Val × RegCam H` of `NoStepIndex/Model/Tokens/TokensTower.lean` is one. The last section
-is a sanity test on that base: the family of heap cells `cellAt l := ∃ v, l ↦ v`, of rank zero, is
-allocated from the free registries, a location is registered, and the token of a location and the
-family handle show that the location is allocated in the heap.
+instance hypothesis `∀ γ hs, HasRank (tokAuth γ hs) Rank.zero`); every base that has the tokens
+as a component (`TokenIn H B`, `NoStepIndex/Model/Tokens/TokensTower.lean`) is one. The last
+section is a sanity test on such a base: the family of heap cells `cellAt l := ∃ v, l ↦ v`, of
+rank zero, is allocated from the free registries, a location is registered, and the token of a
+location and the family handle show that the location is allocated in the heap.
 
 What is not here: removing an instance from a family (a token is never revoked), and families
 whose instances have ranks that depend on the instance (the rank of the body would have to bound
@@ -249,8 +249,9 @@ end
 
 /-! ## Sanity test: a family of heap cells
 
-On the base `HeapCam Loc Val × RegCam Loc` of `NoStepIndex/Model/Tokens/TokensTower.lean`, the family
-`cellAt l := ∃ v, l ↦ v` of heap cells, indexed by locations, at rank zero. -/
+On the base `HeapCam Loc Val × RegCam Loc`, which has the heap and the tokens as components
+(`NoStepIndex/Model/Tokens/TokensTower.lean`), the family `cellAt l := ∃ v, l ↦ v` of heap cells,
+indexed by locations, at rank zero. -/
 
 namespace InvFamTest
 

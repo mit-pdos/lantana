@@ -11,8 +11,9 @@ registry. This file gives its instance in the tower, for any world that has the 
 invariants as a component.
 
 `RegF K` is that ghost state for a type `K` of labels: a cell for every name
-(`NoStepIndex/Model/InvTower/Cell.lean`). The world has it over labels:
-`[GhostIn (Over U RegF) GF]`. The names are `IName I = I × Name`, the labels `Label I B GF U`.
+(`NoStepIndex/Model/InvTower/Cell.lean`). The world has it over labels: `[InvIn GF U]`, which
+extends `GhostIn (Over U RegF) GF`. The names are `IName I = I × Name`, the labels
+`Label I B GF U`.
 Every atom of the registry is ownership of that ghost state:
 
 * `tag (r, i) ⟨s, c⟩` is `⌜s = r⌝ ∧ tagAt s i c`, the label of the cell of `i` at rank `r`;
@@ -214,8 +215,8 @@ end Families
 
 /-! ## The registry instance -/
 
-/-- The world has the ghost state of invariants, over the names `U`. The names are determined by
-the world: a world has one registry of invariants. -/
+/-- The world has the ghost state of invariants, over the labels of the signature `U`. The
+signature is determined by the world: a world has one registry of invariants. -/
 class InvIn (GF : Type w → Type w) [∀ X, UCMRA (GF X)] (U : outParam (Type w → Type w))
     extends GhostIn (Over U RegF) GF
 

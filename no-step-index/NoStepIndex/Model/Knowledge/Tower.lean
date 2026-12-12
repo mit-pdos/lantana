@@ -8,8 +8,8 @@ model: what is known can be stored. The knowledges that fit at a rank `b` (`Fits
 closed under the meets of the lattice of families (`FitsAll.sInf`); so, for a validity `V` that
 fits at `b` at the knowledges that fit at `b`, every global knowledge fits at `b`
 (`fits_generated`: induction on the generation), and what is known is one of them
-(`fits_known`). A proposition that fits at `b = Rank.succ r` is the body of an application label
-of rank `r` (`Stratified`, `NoStepIndex/Model/Ghost/Labels.lean`): what is known at a level is
+(`fits_known`). A proposition that fits at `b = Rank.succ r` can be the meaning of a name of
+rank `r` (`Stratified`, `NoStepIndex/Model/Ghost/Labels.lean`): what is known at a level is
 stored one rank below it. The same holds at a cut: the knowledges that fit at `b` are closed
 under the binary meet (`FitsAll.inf`), so if the cut fits at `b`, what is known in the world
 closed at the cut fits at `b` (`fits_knownAt`). A proposition under a hypothesis of the

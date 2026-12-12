@@ -16,6 +16,10 @@ invariant, no world satisfaction and no mask.
   stored at `r` (`savedProp_alloc`): one that fits at `r`, or the meaning of a name. A
   proposition whose rank instance search finds is stored at that rank
   (`savedProp_alloc_native`).
+* `savedPred D r γ Φ`: saved predicates. The name `γ` holds a family of labels that the decoder
+  reads as the family `Φ` of propositions (`savedFam`); agreement is equality
+  (`savedPred_agree`), and a fresh name is allocated for any family that can be stored at `r`
+  (`savedPred_alloc`).
 * `Examples/Model/Ghost/SavedSelf.lean` saves, in a cell of rank `r`, a proposition about that
   cell (`exists_savedProp_self`). The proposition does not fit at `r` (`not_fits_saved`), so it
   is held by a name. -/
