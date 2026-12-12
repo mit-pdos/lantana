@@ -141,11 +141,11 @@ variable {I : Type} [Rank I]
 claims `(f, n)` for every argument `n`, floored at the successor of the rank of the label (so the
 decoder is stratified for every `G`; at the rank where `G` fits the floor is the identity). (An
 `abbrev`, so that the proof mode sees the existential.) -/
-abbrev cellDec (G : Val × Nat → TProp I) : (r : I) → TU (Carrier TBase (Over TU RegF) r) → TProp I
+abbrev cellDec (G : Val × Nat → TProp I TBase) : (r : I) → TU (Carrier TBase (Over TU RegF) r) → TProp I TBase
   | r, .cell l => iprop(∃ f : Val, l ↦ f ∗ □ ∀ n : Nat, floor (Rank.succ r) (G (f, n)))
 
 /-- The decoder is stratified at every knowledge: the floor fits. -/
-instance cellDec_stratified (G : Val × Nat → TProp I) : Stratified (cellDec G) where
+instance cellDec_stratified (G : Val × Nat → TProp I TBase) : Stratified (cellDec G) where
   fits r u := by
     cases u with
     | cell l => exact Fits.exists fun _ =>
@@ -154,7 +154,7 @@ instance cellDec_stratified (G : Val × Nat → TProp I) : Stratified (cellDec G
 variable {N : Name → Prop} {r : I} {l : Loc} {f : Val} {n : Nat}
 
 /-- The accessor of the invariant of the cell `l`, at the decoder of a knowledge. -/
-theorem cellInv_acc {G : Val × Nat → TProp I} {S E : NSet (IName I)}
+theorem cellInv_acc {G : Val × Nat → TProp I TBase} {S E : NSet (IName I)}
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
       iprop(cellDec G r (.cell l) ∗
@@ -164,8 +164,8 @@ theorem cellInv_acc {G : Val × Nat → TProp I} {S E : NSet (IName I)}
 /-- **Reading the cell**, at the decoder of any knowledge `G`, against any interface, at all
 hypotheses: load the value `f` under the invariant, keep the persistent claims of `f`, and close
 the invariant. -/
-theorem gwp_load_cell {G : Val × Nat → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} {Φ : Val → TProp I} :
+theorem gwp_load_cell {G : Val × Nat → TProp I TBase} {J : Iface (TProp I TBase) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase} {Φ : Val → TProp I TBase} :
     cellInv N r l ∗ (∀ f, □ (∀ n, floor (Rank.succ r) (G (f, n))) -∗ Φ f) ⊢
       gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩
@@ -188,7 +188,7 @@ theorem gwp_load_cell {G : Val × Nat → TProp I} {J : Iface (TProp I) (IName I
 about the call `f #n` at the mask `cut b`, with the postcondition that the call returns
 `#(factorial n)`. (An `abbrev`, so that the proof mode sees the projections.) -/
 abbrev factClaims (b : I) :
-    Claims (TProp I) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val (Val × Nat) where
+    Claims (TProp I TBase) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val (Val × Nat) where
   dec G := dec (cellDec G)
   mask _ := cut b
   expr c := hl(v(&c.1) #(c.2))
@@ -206,19 +206,19 @@ theorem factClaims_atLevel (b : I) : (factClaims b).AtLevel b where
 
 /-- The knowledge of the development: what is known at the level `Rank.succ r`, over the cut at
 `Rank.succ r`, against the empty ambient interface. -/
-def factKnow (r : I) : Val × Nat → TProp I :=
+def factKnow (r : I) : Val × Nat → TProp I TBase :=
   (factClaims (Rank.succ r)).known (cut (Rank.succ r)) ∅
 
 /-- `f` computes the factorial at `n`, at the rank `r`: the claim `(f, n)` of the knowledge of the
 development. -/
-def isFact (r : I) (f : Val) (n : Nat) : TProp I := factKnow r (f, n)
+def isFact (r : I) (f : Val) (n : Nat) : TProp I TBase := factKnow r (f, n)
 
 /-- The knowledge of the development, as claims. -/
 theorem factKnow_eq : factKnow r = fun c => isFact r c.1 c.2 := rfl
 
 /-- The decoder of the development: the cell holds a function with its claims at every
 argument. -/
-abbrev factDec (r : I) : Label I TBase (Over TU RegF) TU → TProp I := dec (cellDec (factKnow r))
+abbrev factDec (r : I) : Label I TBase (Over TU RegF) TU → TProp I TBase := dec (cellDec (factKnow r))
 
 /-- A claim of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the meaning of
 a name. -/
@@ -393,18 +393,18 @@ theorem factLt_wf : WellFounded factLt := (measure (Prod.snd : Val × Nat → Na
 
 /-- The knowledge of the development of total correctness: what is known of total correctness at
 the level `Rank.succ r`, for the order by the argument. -/
-def factKnowT (r : I) : Val × Nat → TProp I :=
+def factKnowT (r : I) : Val × Nat → TProp I TBase :=
   (factClaims (Rank.succ r)).tknown factLt (cut (Rank.succ r))
 
 /-- `f` computes the factorial at `n` and terminates, at the rank `r`: the claim `(f, n)` of the
 knowledge of total correctness. -/
-def isFactT (r : I) (f : Val) (n : Nat) : TProp I := factKnowT r (f, n)
+def isFactT (r : I) (f : Val) (n : Nat) : TProp I TBase := factKnowT r (f, n)
 
 /-- The knowledge of total correctness, as claims. -/
 theorem factKnowT_eq : factKnowT r = fun c => isFactT r c.1 c.2 := rfl
 
 /-- The decoder of the development of total correctness. -/
-abbrev factDecT (r : I) : Label I TBase (Over TU RegF) TU → TProp I := dec (cellDec (factKnowT r))
+abbrev factDecT (r : I) : Label I TBase (Over TU RegF) TU → TProp I TBase := dec (cellDec (factKnowT r))
 
 /-- A claim of total correctness of the rank `r` fits at `Rank.succ r`. -/
 theorem fits_isFactT : Fits (Rank.succ r) (isFactT r f n) :=
@@ -426,7 +426,7 @@ theorem isFactT_twp :
   Claims.tknown_twp factLt_wf (f, n)
 
 /-- **Reading the cell**, total correctness, at the decoder of any knowledge `G`. -/
-theorem twp_load_cell {G : Val × Nat → TProp I} {Φ : Val → TProp I} :
+theorem twp_load_cell {G : Val × Nat → TProp I TBase} {Φ : Val → TProp I TBase} :
     cellInv N r l ∗ (∀ f, □ (∀ n, floor (Rank.succ r) (G (f, n))) -∗ Φ f) ⊢
       twp (cut (Rank.succ r)) (dec (cellDec G)) (cut (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩

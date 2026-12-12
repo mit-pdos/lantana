@@ -122,15 +122,15 @@ open Classical in
 /-- The decoder of level 2, at the level-1 knowledge `K₁` and a level-2 knowledge `G₂`: the cells
 of the ranks up to `r` are read by `K₁`, the cells of the ranks above `r` by `G₂`
 (`StoredTask.cellDec` at the knowledge of the rank of the label). -/
-def cellDec2 (r : I) (K₁ G₂ : Val → TProp I) (s : I) : TU (Carrier TBase (Over TU RegF) s) → TProp I :=
+def cellDec2 (r : I) (K₁ G₂ : Val → TProp I TBase) (s : I) : TU (Carrier TBase (Over TU RegF) s) → TProp I TBase :=
   cellDec (if s ≤ r then K₁ else G₂) s
 
 /-- The decoder of level 2 is stratified at every pair of knowledges: the floor fits. -/
-instance cellDec2_stratified (r : I) (K₁ G₂ : Val → TProp I) :
+instance cellDec2_stratified (r : I) (K₁ G₂ : Val → TProp I TBase) :
     Stratified (cellDec2 r K₁ G₂) where
   fits s u := (StoredTask.cellDec_stratified _).fits s u
 
-variable {r s : I} {K₁ G₂ : Val → TProp I}
+variable {r s : I} {K₁ G₂ : Val → TProp I TBase}
 
 /-- At the ranks up to `r`, the decoder of level 2 reads the cells by the level-1 knowledge. -/
 theorem cellDec2_of_le (h : s ≤ r) : cellDec2 r K₁ G₂ s = cellDec K₁ s := by
@@ -148,8 +148,8 @@ theorem cellDec2_of_lt (h : r < s) : cellDec2 r K₁ G₂ s = cellDec G₂ s := 
 `t #()` at the mask `cut (Rank.succ (Rank.succ r))`, with the postcondition `True`; the decoder at
 a level-2 knowledge `G₂` is the decoder of level 2 with `K₁` as a constant. (An `abbrev`, so that
 the proof mode sees the projections.) -/
-abbrev tasksOver (r : I) (K₁ : Val → TProp I) :
-    Claims (TProp I) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val where
+abbrev tasksOver (r : I) (K₁ : Val → TProp I TBase) :
+    Claims (TProp I TBase) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val where
   dec G₂ := dec (cellDec2 r K₁ G₂)
   mask _ := cut (Rank.succ (Rank.succ r))
   expr t := hl(v(&t) #())
@@ -157,7 +157,7 @@ abbrev tasksOver (r : I) (K₁ : Val → TProp I) :
 
 /-- The claims of level 2 over every level-1 knowledge are at the level
 `Rank.succ (Rank.succ r)`. -/
-theorem tasksOver_atLevel (r : I) (K₁ : Val → TProp I) :
+theorem tasksOver_atLevel (r : I) (K₁ : Val → TProp I TBase) :
     (tasksOver r K₁).AtLevel (Rank.succ (Rank.succ r)) where
   wsat _ _ := fits_wsat
   mask _ := NSet.Subset.refl _
@@ -167,12 +167,12 @@ theorem tasksOver_atLevel (r : I) (K₁ : Val → TProp I) :
 
 /-- The claims of level 2 of the development: over the level-1 knowledge `isTask r`, closed
 first. -/
-abbrev tasks2 (r : I) : Claims (TProp I) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val :=
+abbrev tasks2 (r : I) : Claims (TProp I TBase) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val :=
   tasksOver r (isTask r)
 
 /-- `t` is a task of level 2 above the rank `r`: a claim that is known over the cut at
 `Rank.succ (Rank.succ r)`, against the empty ambient interface. -/
-def isTask2 (r : I) (t : Val) : TProp I :=
+def isTask2 (r : I) (t : Val) : TProp I TBase :=
   (tasks2 r).known (cut (Rank.succ (Rank.succ r))) ∅ t
 
 /-- **The pair is the stratified knowledge of the theory.** Take the triangular validity
@@ -188,7 +188,7 @@ theorem isTask_tri_consistent :
 
 /-- The decoder of the development at level 2: the low cells hold tasks of level 1, the high
 cells tasks of level 2. -/
-abbrev taskDec2 (r : I) : Label I TBase (Over TU RegF) TU → TProp I := dec (cellDec2 r (isTask r) (isTask2 r))
+abbrev taskDec2 (r : I) : Label I TBase (Over TU RegF) TU → TProp I TBase := dec (cellDec2 r (isTask r) (isTask2 r))
 
 variable {N N₁ N₂ : Name → Prop} {l l₁ l₂ : Loc} {t : Val}
 
@@ -221,13 +221,13 @@ theorem cellDec2_isTask2 :
 
 /-- Below the cut at `Rank.succ r`, the decoder of level 2 agrees with the decoder of level 1, at
 every level-2 knowledge. -/
-theorem cellDec2_agree (G₂ : Val → TProp I) :
+theorem cellDec2_agree (G₂ : Val → TProp I TBase) :
     ∀ s, s < Rank.succ r → ∀ u, cellDec (isTask r) s u ⊣⊢ cellDec2 r (isTask r) G₂ s u :=
   fun _ hs _ => by rw [cellDec2_of_le (Rank.lt_succ_iff.mp hs)]; exact .rfl
 
 /-- The world of level 2 at any level-2 knowledge extends the world of level 1: a larger cut, at a
 decoder that agrees below the smaller one. -/
-theorem subWorld_level2 (G₂ : Val → TProp I) :
+theorem subWorld_level2 (G₂ : Val → TProp I TBase) :
     SubWorld (cut (Rank.succ r)) (taskDec r) (cut (Rank.succ (Rank.succ r)))
       (dec (cellDec2 r (isTask r) G₂)) :=
   subWorld_cut_dec (Rank.le_succ _) (cellDec2_agree G₂)
@@ -240,8 +240,8 @@ is a weakest precondition for its call over the cut at `Rank.succ (Rank.succ r)`
 of level 2. No licence and no quantification over the level-1 knowledge: a claim that is known
 runs in every larger world (`Claims.known_gwp_weaken_post`), here the larger cut at a decoder
 that agrees below the smaller one (`subWorld_level2`). -/
-theorem isTask_gwp2 {J : Iface (TProp I) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} :
+theorem isTask_gwp2 {J : Iface (TProp I TBase) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase} :
     isTask r t ⊢ gwp (cut (Rank.succ (Rank.succ r))) (dec (cellDec2 r (isTask r) G₂)) J r' g'
       (cut (Rank.succ (Rank.succ r))) hl(v(&t) #()) (fun _ => iprop(True)) :=
   Claims.known_gwp_weaken_post (A := tasks (Rank.succ r)) (subWorld_level2 G₂)
@@ -282,8 +282,8 @@ theorem cellInv_acc_high {S E : NSet (IName I)} (hS : NSet.Subset (nspace (Rank.
 /-- **Running the content of the low cell in a level-2 proof**, at every level-2 knowledge,
 against every interface, at all hypotheses: the content is a task of level 1, which is a closed
 specification at level 2 (`isTask_gwp2`). No licence is used. -/
-theorem gwp_run_low {J : Iface (TProp I) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} :
+theorem gwp_run_low {J : Iface (TProp I TBase) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase} :
     cellInv N r l ⊢ gwp (cut (Rank.succ (Rank.succ r))) (dec (cellDec2 r (isTask r) G₂)) J r' g'
       (cut (Rank.succ (Rank.succ r))) hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #Hinv
@@ -304,8 +304,8 @@ theorem gwp_run_low {J : Iface (TProp I) (IName I) Exp Val}
 /-- **Running the content of the high cell**, at the decoder of level 2 at a knowledge `G₂` whose
 claims are run against `J` at the hypotheses `r'`, `g'`: load the value `t` under the invariant,
 keep the persistent floor of `G₂ t`, close the invariant, and run the claim. -/
-theorem gwp_run_high_of {J : Iface (TProp I) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I}
+theorem gwp_run_high_of {J : Iface (TProp I TBase) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase}
     (hrun : ∀ t, G₂ t ⊢ gwp (cut (Rank.succ (Rank.succ r))) (dec (cellDec2 r K₁ G₂)) J r' g'
       (cut (Rank.succ (Rank.succ r))) hl(v(&t) #()) (fun _ => iprop(True))) :
     cellInv N (Rank.succ r) l ⊢ gwp (cut (Rank.succ (Rank.succ r))) (dec (cellDec2 r K₁ G₂)) J
@@ -330,9 +330,9 @@ theorem gwp_run_high_of {J : Iface (TProp I) (IName I) Exp Val}
 level-2 knowledge `G₂`, against any interface that contains "run a claim" at `G₂`, at all
 hypotheses (`Claims.gwp_run_post`). All that is known of the claim read from the cell is that it
 can be run. -/
-theorem gwp_run_high {J : Iface (TProp I) (IName I) Exp Val}
+theorem gwp_run_high {J : Iface (TProp I TBase) (IName I) Exp Val}
     (hJ : ((tasks2 r).runSpec G₂).iface ≤ J)
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} :
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase} :
     cellInv N (Rank.succ r) l ⊢ gwp (cut (Rank.succ (Rank.succ r)))
       (dec (cellDec2 r (isTask r) G₂)) J r' g' (cut (Rank.succ (Rank.succ r))) hl((!#l) #())
       (fun _ => iprop(True)) :=
@@ -354,8 +354,8 @@ theorem run_high_pwp :
 
 /-- **Storing a task of level 1 into the low cell** in a level-2 proof, at every level-2
 knowledge, at all hypotheses. -/
-theorem gwp_store_low {w : Val} {J : Iface (TProp I) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} {Φ : Val → TProp I} :
+theorem gwp_store_low {w : Val} {J : Iface (TProp I TBase) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase} {Φ : Val → TProp I TBase} :
     ⊢ cellInv N r l -∗ □ isTask r w -∗ Φ hl_val(#()) -∗
       gwp (cut (Rank.succ (Rank.succ r))) (dec (cellDec2 r (isTask r) G₂)) J r' g'
         (cut (Rank.succ (Rank.succ r))) hl(#l ← v(&w)) Φ := by
@@ -374,8 +374,8 @@ theorem gwp_store_low {w : Val} {J : Iface (TProp I) (IName I) Exp Val}
 
 /-- **Storing a task of level 2 into the high cell**, at the decoder of the development, at all
 hypotheses. -/
-theorem gwp_store_high {w : Val} {J : Iface (TProp I) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} {Φ : Val → TProp I} :
+theorem gwp_store_high {w : Val} {J : Iface (TProp I TBase) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase} {Φ : Val → TProp I TBase} :
     ⊢ cellInv N (Rank.succ r) l -∗ □ isTask2 r w -∗ Φ hl_val(#()) -∗
       gwp (cut (Rank.succ (Rank.succ r))) (taskDec2 r) J r' g' (cut (Rank.succ (Rank.succ r)))
         hl(#l ← v(&w)) Φ := by

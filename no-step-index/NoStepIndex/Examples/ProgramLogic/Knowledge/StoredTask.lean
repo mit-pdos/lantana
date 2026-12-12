@@ -130,7 +130,7 @@ abbrev TU : Type → Type := fun _ => CellLabel
 
 /-- The propositions of the example: the tower at the rank type `I`, over the heap, with the
 ghost state of invariants whose names are `CellLabel` at every rank. -/
-abbrev TProp (I : Type) [Rank I] : Type := IProp I TBase (Over TU RegF)
+abbrev TProp (I : Type) [Rank I] (B : Type) [UCMRA B] : Type := IProp I B (Over TU RegF)
 
 variable {I : Type} [Rank I]
 
@@ -138,28 +138,28 @@ variable {I : Type} [Rank I]
 claim of `t`, floored at the successor of the rank of the label (so the decoder is stratified for
 every `G`; at the rank where `G` fits the floor is the identity). (An `abbrev`, so that the proof
 mode sees the existential.) -/
-abbrev cellDec (G : Val → TProp I) : (r : I) → TU (Carrier TBase (Over TU RegF) r) → TProp I
+abbrev cellDec (G : Val → TProp I TBase) : (r : I) → TU (Carrier TBase (Over TU RegF) r) → TProp I TBase
   | r, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ floor (Rank.succ r) (G t))
 
 /-- The decoder is stratified at every knowledge: the floor fits. -/
-instance cellDec_stratified (G : Val → TProp I) : Stratified (cellDec G) where
+instance cellDec_stratified (G : Val → TProp I TBase) : Stratified (cellDec G) where
   fits r u := by
     cases u with
     | cell l => exact Fits.exists fun _ => (fits_pointsTo _ _ _).sep fits_floor.intuitionistically
 
 /-- The invariant of the cell `l`: the name `cell l` at the rank `r`, in the namespace `N`. -/
-abbrev cellInv (N : Name → Prop) (r : I) (l : Loc) : TProp I := invU N r (CellLabel.cell l)
+abbrev cellInv (N : Name → Prop) (r : I) (l : Loc) : TProp I TBase := invU N r (CellLabel.cell l)
 
 variable {N : Name → Prop} {r : I} {l : Loc} {t : Val}
 
 /-- Allocation of the invariant of the cell `l` from its body, at the decoder of a knowledge. -/
-theorem cellInv_alloc {G : Val → TProp I} {S E : NSet (IName I)} (hN : NSet.Infinite N)
+theorem cellInv_alloc {G : Val → TProp I TBase} {S E : NSet (IName I)} (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellDec G r (.cell l) ⊢ fupd S (dec (cellDec G)) E E (cellInv N r l) :=
   invU_alloc (GF := Over TU RegF) (U := TU) (D := cellDec G) (CellLabel.cell l) hN hNS
 
 /-- The accessor of the invariant of the cell `l`, at the decoder of a knowledge. -/
-theorem cellInv_acc {G : Val → TProp I} {S E : NSet (IName I)}
+theorem cellInv_acc {G : Val → TProp I TBase} {S E : NSet (IName I)}
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
       iprop(cellDec G r (.cell l) ∗
@@ -182,7 +182,7 @@ theorem floor_cellInv : floor r (cellInv N r l) ⊢ iprop(False) :=
 /-- The claims of the level `b`: a claim is a value `t`; it is about the call `t #()` at the mask
 `cut b`, with the postcondition `True`. (An `abbrev`, so that the proof mode sees the
 projections.) -/
-abbrev tasks (b : I) : Claims (TProp I) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val where
+abbrev tasks (b : I) : Claims (TProp I TBase) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val where
   dec G := dec (cellDec G)
   mask _ := cut b
   expr t := hl(v(&t) #())
@@ -199,10 +199,10 @@ theorem tasks_atLevel (b : I) : (tasks b).AtLevel b where
 
 /-- `t` is a task of the rank `r`: a claim that is known over the cut at `Rank.succ r`, against
 the empty ambient interface. -/
-def isTask (r : I) (t : Val) : TProp I := (tasks (Rank.succ r)).known (cut (Rank.succ r)) ∅ t
+def isTask (r : I) (t : Val) : TProp I TBase := (tasks (Rank.succ r)).known (cut (Rank.succ r)) ∅ t
 
 /-- The decoder of the development: the cells hold tasks. -/
-abbrev taskDec (r : I) : Label I TBase (Over TU RegF) TU → TProp I := dec (cellDec (isTask r))
+abbrev taskDec (r : I) : Label I TBase (Over TU RegF) TU → TProp I TBase := dec (cellDec (isTask r))
 
 /-- A task of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the meaning of
 a name. -/
@@ -233,8 +233,8 @@ theorem isTask_pwp :
 /-- **Running the content of the cell**, at the decoder of a knowledge `G` whose claims are run
 against `J` at the hypotheses `r'`, `g'`: load the value `t` under the invariant, keep the
 persistent `□ floor (Rank.succ r) (G t)`, close the invariant, and run the claim. -/
-theorem gwp_run_cell_of {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I}
+theorem gwp_run_cell_of {G : Val → TProp I TBase} {J : Iface (TProp I TBase) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase}
     (hrun : ∀ t, G t ⊢ gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r))
       hl(v(&t) #()) (fun _ => iprop(True))) :
     cellInv N r l ⊢ gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r))
@@ -259,9 +259,9 @@ theorem gwp_run_cell_of {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp
 interface that contains "run a claim" at `G`, at all hypotheses: the claim `G t` read from the
 cell is run by the interface (`Claims.gwp_run_post`). All that is known of `G t` is that it can
 be run. -/
-theorem gwp_run_cell {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
+theorem gwp_run_cell {G : Val → TProp I TBase} {J : Iface (TProp I TBase) (IName I) Exp Val}
     (hJ : ((tasks (Rank.succ r)).runSpec G).iface ≤ J)
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} :
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase} :
     cellInv N r l ⊢ gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ =>
@@ -282,8 +282,8 @@ theorem cellInv_alloc_task {w : Val} {E : NSet (IName I)} (hN : NSet.Infinite N)
 
 /-- **Storing a task** into the cell, at the decoder of the development, at all hypotheses: open
 the invariant around the store, and close it with the new content and its claim. -/
-theorem gwp_store_task {w : Val} {J : Iface (TProp I) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} {Φ : Val → TProp I} :
+theorem gwp_store_task {w : Val} {J : Iface (TProp I TBase) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase} {Φ : Val → TProp I TBase} :
     ⊢ cellInv N r l -∗ □ isTask r w -∗ Φ hl_val(#()) -∗
       gwp (cut (Rank.succ r)) (taskDec r) J r' g' (cut (Rank.succ r)) hl(#l ← v(&w)) Φ := by
   iintro #Hinv #Hw HΦ
@@ -404,12 +404,12 @@ def storerV : Val := hl_val(rec loop l := l ← (rec f _ := l ← f); l ← (λ 
 
 /-- The coinduction hypothesis of the storer: its call at the cell `l`. -/
 abbrev storerHyp (N : Name → Prop) (r : I) (l : Loc) :
-    NSet (IName I) × Exp × (Val → TProp I) → TProp I := fun a =>
+    NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase := fun a =>
   iprop(⌜a = (cut (Rank.succ r), hl(v(&storerV) #l), fun _ => iprop(True))⌝ ∗ cellInv N r l)
 
 /-- One round of the storer: after its β-step it stores the two tasks and calls itself again,
 which the hypothesis closes. -/
-theorem storerHyp_pwp (a : NSet (IName I) × Exp × (Val → TProp I)) :
+theorem storerHyp_pwp (a : NSet (IName I) × Exp × (Val → TProp I TBase)) :
     storerHyp N r l a ⊢
       pwp (cut (Rank.succ r)) (taskDec r) ∅ (storerHyp N r l) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hinv⟩

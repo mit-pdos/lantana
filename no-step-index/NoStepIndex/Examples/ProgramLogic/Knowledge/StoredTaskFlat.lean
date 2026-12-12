@@ -47,13 +47,13 @@ variable {I : Type} [Rank I]
 
 /-- The decoder at the knowledge `G`, with no floor: the cell `l` holds a value `t` together with
 the persistent claim `G t`. It is not stratified in general. -/
-abbrev cellDec (G : Val → TProp I) : (r : I) → TU (Carrier TBase (Over TU RegF) r) → TProp I
+abbrev cellDec (G : Val → TProp I TBase) : (r : I) → TU (Carrier TBase (Over TU RegF) r) → TProp I TBase
   | _, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
 /-- The claims over the domain `S`: a claim is a value `t`; it is about the call `t #()` at the
 mask `S`, with the postcondition `True`. -/
 abbrev tasks (S : NSet (IName I)) :
-    Claims (TProp I) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val where
+    Claims (TProp I TBase) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val where
   dec G := dec (cellDec G)
   mask _ := S
   expr t := hl(v(&t) #())
@@ -61,7 +61,7 @@ abbrev tasks (S : NSet (IName I)) :
 
 /-- `t` is a task over `S`: a claim that is known over `S`, against the empty ambient
 interface. -/
-def isTask (S : NSet (IName I)) (t : Val) : TProp I := (tasks S).known S ∅ t
+def isTask (S : NSet (IName I)) (t : Val) : TProp I TBase := (tasks S).known S ∅ t
 
 variable {N : Name → Prop} {r : I} {l : Loc} {t : Val} {S : NSet (IName I)}
 
@@ -73,8 +73,8 @@ theorem isTask_pwp :
 
 /-- Running the content of the cell, at the decoder of a knowledge `G` whose claims are run
 against `J` at the hypotheses `r'`, `g'`. -/
-theorem gwp_run_cell_of {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} (hS : NSet.Subset (nspace r N) S)
+theorem gwp_run_cell_of {G : Val → TProp I TBase} {J : Iface (TProp I TBase) (IName I) Exp Val}
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase} (hS : NSet.Subset (nspace r N) S)
     (hrun : ∀ t, G t ⊢ gwp S (dec (cellDec G)) J r' g' S hl(v(&t) #()) (fun _ => iprop(True))) :
     cellInv N r l ⊢ gwp S (dec (cellDec G)) J r' g' S hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #Hinv
@@ -94,9 +94,9 @@ theorem gwp_run_cell_of {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp
 
 /-- Running the content of the cell, at the decoder of any knowledge `G`, against any interface
 that contains "run a claim" at `G` (`Claims.gwp_run_post`). -/
-theorem gwp_run_cell {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp Val}
+theorem gwp_run_cell {G : Val → TProp I TBase} {J : Iface (TProp I TBase) (IName I) Exp Val}
     (hS : NSet.Subset (nspace r N) S) (hJ : ((tasks S).runSpec G).iface ≤ J)
-    {r' g' : NSet (IName I) × Exp × (Val → TProp I) → TProp I} :
+    {r' g' : NSet (IName I) × Exp × (Val → TProp I TBase) → TProp I TBase} :
     cellInv N r l ⊢ gwp S (dec (cellDec G)) J r' g' S hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of hS fun _ => (tasks S).gwp_run_post hJ (NSet.Subset.refl _) rfl
 
@@ -107,7 +107,7 @@ theorem knot_isTask (hS : NSet.Subset (nspace r N) S) : cellInv N r l ⊢ isTask
     fun _ _ => gwp_run_cell hS Iface.le_union_left
 
 /-- `skip` is a task. -/
-theorem skip_isTask : ⊢ (isTask S skipV : TProp I) :=
+theorem skip_isTask : ⊢ (isTask S skipV : TProp I TBase) :=
   (tasks S).known_intro_pure_step (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun _ _ => true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
