@@ -136,8 +136,8 @@ theorem Infinite.union_left {S T : NSet Nm} (hS : S.Infinite) : (union S T).Infi
 theorem Infinite.union_right {S T : NSet Nm} (hT : T.Infinite) : (union S T).Infinite :=
   hT.mono (subset_union_right S T)
 
-/-- The natural numbers (the local names of the tower, `Name := Nat`) are infinite: every finite
-list misses some number. -/
+/-- The natural numbers (the local names of the invariants of the tower, `Name := Nat`) are
+infinite: every finite list misses some number. -/
 theorem infinite_univ : (univ : NSet Nat).Infinite := fun l => by
   refine ⟨l.foldr (· + ·) 0 + 1, fun h => ?_, trivial⟩
   have key : ∀ l : List Nat, ∀ i ∈ l, i ≤ l.foldr (· + ·) 0 := by

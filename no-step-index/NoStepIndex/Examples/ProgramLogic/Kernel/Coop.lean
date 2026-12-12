@@ -33,8 +33,8 @@ precondition against the empty interface at the empty hypothesis over
 `coopDom = cut 1 ∪ nspace 1 storeN`. This holds for every program of the cooperative kernel whose
 switch points `Sw` have an implementation (`SwtchLinked`).
 
-**Safety** (`CoopCode.safe`, and its instance `coop_safe`): in the closed world (no application
-labels, `noLabelDec`), however the two harts interleave, no thread of any configuration reachable
+**Safety** (`CoopCode.safe`, and its instance `coop_safe`): in the closed world (no names,
+`noLabelDec`), however the two harts interleave, no thread of any configuration reachable
 from `([.boot], coopInit)` is stuck (`safe_of_wp` of `Boot.lean`, from `pwp_adequacy`). -/
 
 noncomputable section

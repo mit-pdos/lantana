@@ -62,11 +62,11 @@ queue, to the interface `queueIface r q₂ ∪ (queueIface r q₁ ∪ queueLibIf
   found by instance search.
 * **The closed program.** `main2_spec_cut`: from the authority of the empty registry `γ`, a closed
   judgment at every level `b` above `Rank.succ r`, against every interface and at every hypothesis
-  (`queueLib_closed`, then `pwpAt_mono`). `main2_safe` (`pwpAt_adequacy_tokAuth_noLabels (GF := Over NoLabels RegF)`, from
-  the empty heap, at the ranks `Nat` with no application labels: the queues at rank `0`, the
-  master invariant of the library at rank `1`, the level `2`): no thread of any reachable
-  configuration is stuck (the main thread, the two workers and the tasks they run), and a value
-  returned by the main thread is `#()`.
+  (`queueLib_closed`, then `pwpAt_mono`). `main2_safe`
+  (`pwpAt_adequacy_tokAuth_noLabels (GF := Over NoLabels RegF)`, from the empty heap, at the ranks
+  `Nat` with no names: the queues at rank `0`, the master invariant of the library at rank `1`, the
+  level `2`): no thread of any reachable configuration is stuck (the main thread, the two workers
+  and the tasks they run), and a value returned by the main thread is `#()`.
 
 Safety only (partial `pwp`). -/
 
@@ -236,9 +236,9 @@ end Main
 /-- The closed-world statement for two queues: from the empty heap, however the main thread, the
 workers of the two queues and the tasks they run interleave, no thread of any reachable
 configuration of `main2 ()` is stuck, and if the main thread returns, it returns `#()`
-(`pwpAt_adequacy_tokAuth_noLabels (GF := Over NoLabels RegF)` at the ranks `Nat` with no application labels, at the level
-`2`: the queues at rank `0`, the master invariant of the library at rank `1`, the registry `0`
-taken from the free registries of the initial base, the master invariant allocated and the
+(`pwpAt_adequacy_tokAuth_noLabels (GF := Over NoLabels RegF)` at the ranks `Nat` with no names, at
+the level `2`: the queues at rank `0`, the master invariant of the library at rank `1`, the registry
+`0` taken from the free registries of the initial base, the master invariant allocated and the
 library linked by `queueLib_closed`). -/
 theorem main2_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main2V) #())], (default : State)) -·->ₜₚ* (es', σ')) :

@@ -453,9 +453,9 @@ end Link
 
 /-! ## The closed world -/
 
-/-- The closed-world statement: from the empty heap, however the main thread and the forked
-thread interleave, no thread of `main #()` is ever stuck, and if the main thread returns, it
-returns `#()` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat` with no application labels, at the
+/-- The closed-world statement: from the empty heap, however the main thread and the forked thread
+interleave, no thread of `main #()` is ever stuck, and if the main thread returns, it returns `#()`
+(`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat` with no names, at the
 level `2`, with the lock at rank `1`, in the namespace of all the local names). -/
 theorem safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #())], (default : State)) -·->ₜₚ* (es', σ')) :

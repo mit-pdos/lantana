@@ -8,10 +8,10 @@ Claims with an argument and a functional postcondition (`Claims`,
 `NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`), on HeapLang: the classic test of reasoning about
 recursion through the store.
 
-**Setting.** As in `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean` (whose labels `CellLabel`, base
-`TBase`, label functor `TU`, propositions `TProp` and handle `cellInv` are reused), a shared cell
-`l` is protected by the invariant `cellInv N r l` of the application label `cell l` at a rank
-`r`. The cell holds a function. The function `factV l`,
+**Setting.** As in `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean` (whose names
+`CellLabel`, base `TBase`, signature `TU`, propositions `TProp` and handle `cellInv` are reused), a
+shared cell `l` is protected by the invariant `cellInv N r l` of the name `cell l` at a rank `r`.
+The cell holds a function. The function `factV l`,
 
   `λ n, if n = #0 then #1 else n * (!#l) (n - #1)`,
 
@@ -220,8 +220,8 @@ theorem factKnow_eq : factKnow r = fun c => isFact r c.1 c.2 := rfl
 argument. -/
 abbrev factDec (r : I) : Label I TBase (Over TU RegF) TU → TProp I := dec (cellDec (factKnow r))
 
-/-- A claim of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the body of an
-application label. -/
+/-- A claim of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the meaning of
+a name. -/
 theorem fits_isFact : Fits (Rank.succ r) (isFact r f n) :=
   (factClaims_atLevel (Rank.succ r)).fits_known (f, n)
 

@@ -11,11 +11,11 @@ the real total weakest precondition of HeapLang in the tower, where
 `NoStepIndex/Examples/Model/Labels/Calculations.lean` has an abstract contract.
 
 **Setting.** A shared cell `l` holding a natural number is protected by the invariant
-`cellInv N r l = invU N r (.cell l)`: the application label `cell l` at a rank `r` (any rank:
+`cellInv N r l = invU N r (.cell l)`: the invariant of the name `cell l` at a rank `r` (any rank:
 ranks play no role here), named in a namespace `N` whose names of rank `r` lie in the domain
 `S` (`hNS`) and which has infinitely many names (`hN`, for allocation). The base algebra is the
 heap (`CellBase`). A *candidate* set `J : Nat → Prop` of admissible contents gives the candidate
-decoder `cellDec J`, which reads the label `cell l` as `∃ x, l ↦# x ∗ ⌜J x⌝`.
+decoder `cellDec J`, which reads the name `cell l` as `∃ x, l ↦# x ∗ ⌜J x⌝`.
 
 **The contract** `Wspec S N r l J k` is the note's `W_I(k)` with `I := J`: the validity, in the
 logic whose world satisfaction uses the candidate decoder itself, of
@@ -54,9 +54,9 @@ closed-region calling convention: the handle is the premise, the mask is the who
   under `+ 2`, for every `J` (for the empty one both sides hold). Along
   `Even ⊆ Even ∪ {1} ⊆ everything` it is true, false, true: neither monotone nor antitone.
 
-The section `Labels` holds everything that depends on the kind of the label parameter `U` of
-the tower, here the constant functor `CellU := fun _ => CellLabel` (the propositions `CProp`,
-the decoder, the handle and its two laws).
+The section `Labels` holds everything that depends on the kind of the signature `U` of the
+names, here the constant functor `CellU := fun _ => CellLabel` (the propositions `CProp`, the
+decoder, the handle and its two laws).
 
 ## What was awkward
 
@@ -78,9 +78,9 @@ the decoder, the handle and its two laws).
   `isimp only [show decide … = … from …]`, as in `countdown_twp`.
 * *Elaboration order*: `(wspec_iff hN hNS rfl).2 rfl` times out in `isDefEq` (the candidate is
   not known when `rfl : ?J 0` is elaborated); `(J := Even)` fixes it.
-* *Constant labels under the label functor.* With `U := fun _ => CellLabel`, a decoder typed
+* *A constant signature.* With `U := fun _ => CellLabel`, a decoder typed
   `I → CellLabel → CProp I` is rejected by `Stratified`/`dec` (the higher-order pattern
-  `?U (Carrier ?B ?U r) =?= CellLabel` is not solved): it is typed with the dependent form
+  `?U (Carrier ?B ?GF r) =?= CellLabel` is not solved): it is typed with the dependent form
   `(r : I) → CellU (Carrier CellBase (Over CellU RegF) r) → CProp I`. `invU_alloc`/`invU_acc` need
   `(GF := Over CellU RegF) (U := CellU) (D := cellDec J)` (without them, a timeout in `isDefEq`).
 
@@ -100,7 +100,7 @@ open HeapLangNotation
 open Calculations (Even OverwriteSpec CellBody)
 open Lattice (Monotone Antitone)
 
-/-- The application labels: one per cell. -/
+/-- The names: one per cell. -/
 inductive CellLabel where
   /-- The invariant of the cell `l`. -/
   | cell (l : Loc)
@@ -109,14 +109,14 @@ inductive CellLabel where
 
 section Labels
 
-/-- The base algebra: the heap, and no further ghost state. -/
+/-- The base algebra: the heap, and no further first-order ghost state. -/
 abbrev CellBase : Type := HeapCam Loc (Option Val) × Unit
 
-/-- The application labels of every rank: the cells, whatever the native carrier. -/
+/-- The signature: the names of every rank are the cells, whatever the native carrier. -/
 abbrev CellU : Type → Type := fun _ => CellLabel
 
 /-- The propositions of the example: the tower at the rank type `I`, over the heap, with the
-labels `CellLabel` at every rank. -/
+ghost state of invariants whose names are `CellLabel` at every rank. -/
 abbrev CProp (I : Type) [Rank I] : Type := IProp I CellBase (Over CellU RegF)
 
 variable {I : Type} [Rank I]
@@ -126,7 +126,7 @@ It does not depend on the rank. (An `abbrev`, so that the proof mode sees the ex
 abbrev cellDec (J : Nat → Prop) : (r : I) → CellU (Carrier CellBase (Over CellU RegF) r) → CProp I
   | _, .cell l => iprop(∃ x : Nat, l ↦# x ∗ ⌜J x⌝)
 
-/-- The invariant of the cell `l`: the label `cell l` at the rank `r`, in the namespace `N`. -/
+/-- The invariant of the cell `l`: the name `cell l` at the rank `r`, in the namespace `N`. -/
 abbrev cellInv (N : Name → Prop) (r : I) (l : Loc) : CProp I := invU N r (CellLabel.cell l)
 
 /-- The candidate decoders are stratified: their bodies live in the base, at every rank. -/

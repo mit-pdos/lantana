@@ -3,30 +3,31 @@ import NoStepIndex.Model.Tower.FitsFix
 import NoStepIndex.Model.Knowledge.Tower
 import NoStepIndex.Model.Regimes.BIMonotone
 
-/-! # A positive recursive block of application labels at one rank
+/-! # A positive recursive block of names at one rank
 
 `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"), §3: at each rank `r` the
-application labels `U (Carrier B GF r)` form a predeclared family of names that are interpreted
-together. The world, the registry and its atoms were built before (note 2, §3, item 1: "neither
-the carrier nor its validity test calls the decoder"). A module then supplies, for each rank
-`r`, an operator on the candidate interpretations of the labels of rank `r`,
+names `U (Carrier B GF r)` of the signature `U` form a predeclared family that is interpreted
+together. The world and its ghost state, the registry of invariants and its atoms included, were
+built before (note 2, §3, item 1: "neither the carrier nor its validity test calls the
+decoder"). A module then supplies, for each rank `r`, an operator on the candidate
+interpretations of the names of rank `r`,
 
     F r : (U (Carrier B GF r) → IProp I B GF) → (U (Carrier B GF r) → IProp I B GF),
 
-with two certificates, packaged as a `Block` (an open block `SubBlock I B GF U V`, which defines the
-labels of a signature `V` from the labels of the ambient signature `U`, at `V := U`; open blocks
-combine by sums, `NoStepIndex/Model/Labels/Signature.lean`):
+with two certificates, packaged as a `Block` (an open block `SubBlock I B GF U V`, which defines
+the names of a signature `V` from the names of the ambient signature `U`, at `V := U`; open
+blocks combine by sums, `NoStepIndex/Model/Labels/Signature.lean`):
 
 * `SubBlock.mono`: `F r` is monotone for pointwise entailment (note 2, §3, item 2). This is the
   *monotonicity lemma at the recursive module boundary* of note 2, §3, last paragraph;
 * `SubBlock.fits`: `F r` preserves fitting at `Rank.succ r`, the *level certificate*: the operator
-  may observe the registries of rank up to `r` (in particular the tags of rank `r`, whose labels
-  are the labels being interpreted), but none above.
+  may observe the ghost state of rank up to `r` (in particular the tags of rank `r`, whose labels
+  may be the names being interpreted), but none above.
 
-The operator may mention the atoms of the registry, the lifts of the raw predicates of rank `r`
-(the lower-level semantic parameters carried by the labels), and the candidate itself,
-positively, for instance under an existential over all the labels of rank `r`: same-level
-impredicative quantification (`NoStepIndex/Examples/Model/Labels/Lookup.lean`).
+The operator may mention ghost state (the atoms of the registry, for instance), the lifts of the
+raw predicates of rank `r` (the lower-level semantic parameters carried by the names), and the
+candidate itself, positively, for instance under an existential over all the names of rank `r`:
+same-level impredicative quantification (`NoStepIndex/Examples/Model/Labels/Lookup.lean`).
 
 **The interpretation at a cut.** A block is interpreted at a cut, as knowledge is
 (`docs/consistent-knowledge.md`, §1.4 and §2.4). A cut (`Block.Cut`) gives at every rank a
@@ -52,7 +53,7 @@ unfold exactly (`blockLfp_unfold`, `blockGfp_unfold`). The least admits inductio
 `blockGfp_coind_strong`); induction and strong coinduction come from the order base, through the
 two equations. The least is below the greatest (`blockLfp_le_blockGfp`).
 
-**What it costs.** `blockLfp` and `blockGfp` are defined as knowledge at a cut, so they no longer
+**What it costs.** `blockLfp` and `blockGfp` are defined as knowledge at a cut, so they do not
 unfold to `lfp` and `gfp` by definition: they unfold to a quantifier over the knowledges that the
 operator generates in the closed world, and the definitions by `lfp` and `gfp` are the two
 equations. A client uses the laws of this file and does not unfold the definitions. What is
@@ -61,7 +62,7 @@ kind of interpretation, `blockAt` at any such cut.
 
 `F.IsFixedPoint D` (`SubBlock.IsFixedPoint`) says that the interpretation `D` unfolds by `F` at
 every rank; the block is an output of instance search, read off `D`. Both solutions are
-instances, so a client proves the laws of its labels once, for any solution; every solution lies
+instances, so a client proves the laws of its names once, for any solution; every solution lies
 between the two (`blockLfp_le_of_isFixedPoint`, `le_blockGfp_of_isFixedPoint`). -/
 
 noncomputable section
@@ -76,11 +77,11 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)}
 
 variable (I B GF U) in
-/-- A block for the labels of the signature `V`, open in the ambient signature `U`: for each rank
-`r`, an operator that defines the meaning of the labels of `V` of rank `r` from a candidate
-interpretation of all the labels of `U` of rank `r`, monotone and preserving fitting at
+/-- A block for the names of the signature `V`, open in the ambient signature `U`: for each rank
+`r`, an operator that defines the meaning of the names of `V` of rank `r` from a candidate
+interpretation of all the names of `U` of rank `r`, monotone and preserving fitting at
 `Rank.succ r`. (Open blocks of several libraries combine by a sum,
-`NoStepIndex/Model/Labels/Signature.lean`; a block is an open block for all the labels, `Block`.) -/
+`NoStepIndex/Model/Labels/Signature.lean`; a block is an open block for all the names, `Block`.) -/
 structure SubBlock (V : Type (max u v) → Type (max u v)) where
   /-- The operator of rank `r`. -/
   op : (r : I) → (U (Carrier B GF r) → IProp I B GF) → V (Carrier B GF r) → IProp I B GF
@@ -92,9 +93,9 @@ structure SubBlock (V : Type (max u v) → Type (max u v)) where
     ∀ v, Fits (Rank.succ r) (op r X v)
 
 variable (I B GF U) in
-/-- A positive recursive block of application labels: an open block for all the labels of the
-ambient signature. For each rank `r`, its operator `op r` is an operator on the candidate
-interpretations of the application labels of rank `r`, monotone (`Mono (op r)`, `mono`) and
+/-- A positive recursive block of names: an open block for all the names of the ambient
+signature. For each rank `r`, its operator `op r` is an operator on the candidate
+interpretations of the names of rank `r`, monotone (`Mono (op r)`, `mono`) and
 preserving fitting at `Rank.succ r` (`fits`). -/
 abbrev Block := SubBlock I B GF U U
 
@@ -104,7 +105,7 @@ block is an output of instance search, read off `D` (`blockLfp H`, `blockGfp H`,
 (`SubBlock.Solves.of_isFixedPoint`, `NoStepIndex/Model/Labels/Signature.lean`). -/
 class SubBlock.IsFixedPoint (H : outParam (SubBlock I B GF U U))
     (D : (r : I) → U (Carrier B GF r) → IProp I B GF) : Prop where
-  /-- The unfolding at a label. -/
+  /-- The unfolding at a name. -/
   unfold : ∀ r u, D r u ⊣⊢ H.op r (D r) u
 
 variable (F : Block I B GF U) {r : I}
@@ -243,7 +244,7 @@ theorem blockLfp_le_blockGfp (r : I) (u : U (Carrier B GF r)) :
     blockLfp F r u ⊢ blockGfp F r u :=
   blockGfp_coind F (fun u => (blockLfp_unfold F r u).1) u
 
-/-- The decoder of a solution reads an application label by unfolding the operator. -/
+/-- The decoder of a solution reads a name by unfolding the operator. -/
 theorem SubBlock.IsFixedPoint.dec_unfold {D : (r : I) → U (Carrier B GF r) → IProp I B GF}
     [F.IsFixedPoint D] (u : U (Carrier B GF r)) :
     dec D ⟨r, .inr u⟩ ⊣⊢ F.op r (D r) u :=

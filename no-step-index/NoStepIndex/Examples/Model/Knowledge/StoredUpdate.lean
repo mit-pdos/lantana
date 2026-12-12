@@ -23,7 +23,7 @@ back, and may not run it. There is no step-index, no later and no step of a prog
 * The claims (`Claim`): `finish`, the update that shoots the token, and `copy N c`, the update
   that copies the claim `c` of a slot into a fresh slot in the namespace `N`. Their
   postconditions (`post r`) are `own shot` and the handle of the new slot.
-* The application labels (`SlotLabel`) are the slots `slot c`. At a knowledge
+* The names (`SlotLabel`) are the slots `slot c`. At a knowledge
   `G : Claim → SProp I`, the slot `slot c` of rank `r` holds the token and the claim
   (`slotDec r G`; at the other ranks it holds `True`, which fits everywhere):
 
@@ -93,8 +93,8 @@ No negative theorem is proved here.
 * *The decoder at one rank.* The slots carry the knowledge at rank `r` only, by a classical `if`
   on the rank (`slotDec_slot`, `slotDec_self`); the accessor and the allocations are restated
   with the `if` reduced (`slotInv_acc`, `slotInv_alloc`, `slotInv_alloc_self`), and need the
-  label functor and the decoder given (`(GF := Over SU RegF) (U := SU)`, `(D := slotDec r G)`), as in
-  `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`.
+  world, the signature and the decoder given (`(GF := Over SU RegF) (U := SU)`,
+  `(D := slotDec r G)`), as in `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`.
 * *Definitions in proof-mode goals.* `valid` and `post` are unfolded before `iintro`; a
   postcondition `post r (.copy N c)` is not seen as a handle until it is restated
   (`slot_run_copy`).
@@ -116,16 +116,16 @@ inductive Claim where
   /-- The update that copies the claim `c` of a slot into a fresh slot in the namespace `N`. -/
   | copy (N : Name → Prop) (c : Claim)
 
-/-- The application labels: a slot, which holds the token and a claim. -/
+/-- The names: a slot, which holds the token and a claim. -/
 inductive SlotLabel where
   /-- The slot of the claim `c`. -/
   | slot (c : Claim)
 
-/-- The application labels of every rank: the slots, whatever the native carrier. -/
+/-- The signature: the names of every rank are the slots, whatever the native carrier. -/
 abbrev SU : Type → Type := fun _ => SlotLabel
 
 /-- The propositions of the example: the tower at the rank type `I`, over the one-shot cell, with
-the slots as application labels. -/
+the ghost state of invariants whose names are the slots. -/
 abbrev SProp (I : Type) [Rank I] : Type := IProp I RCell (Over SU RegF)
 
 variable {I : Type} [Rank I]
@@ -136,8 +136,8 @@ abbrev own (t : RCell) : SProp I := ownBase t
 /-- The token, pending or shot: the part of a slot that has a fixed meaning. -/
 abbrev tokState : SProp I := iprop(own .pending ∨ own .shot)
 
-/-- The handle of a slot of the claim `c`: the application label `slot c` at the rank `r`, in the
-namespace `N`. -/
+/-- The handle of a slot of the claim `c`: the invariant of the name `slot c` at the rank `r`, in
+the namespace `N`. -/
 abbrev slotInv (N : Name → Prop) (r : I) (c : Claim) : SProp I := invU N r (SlotLabel.slot c)
 
 /-- The postcondition of a claim of rank `r`: the shot token, or the handle of the new slot. -/
@@ -214,7 +214,7 @@ instance stratified_update : Stratified (slotDec r (update r : Claim → SProp I
   stratified_slotDec fits_update
 
 /-- The decoder of the stored updates is the decoder of a development: an interpretation of the
-application labels that is stratified (`stratified_update`). -/
+names that is stratified (`stratified_update`). -/
 abbrev updateGS (r : I) : LabelGS I RCell (Over SU RegF) SU := { interp := slotDec r (update r) }
 
 /-- **A label of rank `r` holds a stored update of rank `r`**: in the world of the stored updates,

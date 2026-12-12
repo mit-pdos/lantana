@@ -7,8 +7,9 @@ import NoStepIndex.Model.Heap.HeapTower
 The closed-world statements of the HeapLang examples all start a program `e` from the empty heap
 (`default : State`) and conclude that no thread of a reachable configuration is stuck and that a
 value returned by the main thread satisfies a pure `φ`. This file states that once, from a closed
-judgment, over the base algebra `HeapCam Loc (Option Val) × G` of `Model/Heap/HeapTower.lean` (any further
-ghost state `G`), at any rank type `I` and any application labels `U`:
+judgment, over the base algebra `HeapCam Loc (Option Val) × G` (the heap of
+`Model/Heap/HeapTower.lean`, and any further first-order ghost state `G`), at any rank type `I`
+and any ghost state `GF` that has invariants over a signature `U` (`InvIn GF U`):
 
 * `pwp_adequacy_heap`: a judgment over any domain `S`, at any decoder `d`, at the mask `S`; the
   initial base is the authority of the empty heap, `(HeapCam.auth (heapOf default), unit)`
@@ -20,11 +21,12 @@ ghost state `G`), at any rank type `I` and any application labels `U`:
 
 The same from the free registries of the token library is in `HeapLang/TokensAdequacy.lean`.
 
-**No application labels.** A closed program whose invariants are all native uses no application
-label: `NoLabels` (no label at any carrier), whose decoder `noLabelDec` is stratified by the
-library's instance for no labels (`stratified_pEmpty`, both in `Model/Tower/Decoder.lean`). In the
-style of a development's adequacy theorem, a client proved for every instance `LabelGS` at no labels
-is safe: `pwpAt_adequacy_noLabels` (the instance `⟨noLabelDec⟩`). -/
+**No names.** A closed program whose invariants are all native uses no name: `NoLabels` (no name
+at any carrier), whose decoder `noLabelDec` is stratified by the instance for no names
+(`stratified_pEmpty`, both in `Model/Ghost/Labels.lean`). In the style of a development's
+adequacy theorem, a client proved for every instance `LabelGS` at no names, in a world whose
+invariants have no names (`InvIn GF NoLabels`), is safe: `pwpAt_adequacy_noLabels` (the instance
+`⟨noLabelDec⟩`). -/
 
 noncomputable section
 
@@ -36,7 +38,7 @@ open ToVal (ofVal)
 
 universe u v
 
-/-- The decoder with no application labels gives an instance of the decoder of a development. -/
+/-- The decoder with no names gives an instance of the decoder of a development. -/
 example {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
     [∀ X, UCMRA (GF X)] : LabelGS I B GF NoLabels := ⟨noLabelDec⟩
 
@@ -89,10 +91,9 @@ end
 section NoLabels
 variable [InvIn GF NoLabels]
 
-/-- **Adequacy from the empty heap, with no application labels.** A closed judgment at the level
-`b`, proved for every instance `LabelGS` at no application labels, with a pure postcondition `φ`,
-is adequate for the run of `e` from the empty heap (`pwpAt_adequacy_heap` at the instance
-`⟨noLabelDec⟩`). -/
+/-- **Adequacy from the empty heap, with no names.** A closed judgment at the level `b`, proved
+for every instance `LabelGS` at no names, with a pure postcondition `φ`, is adequate for the run
+of `e` from the empty heap (`pwpAt_adequacy_heap` at the instance `⟨noLabelDec⟩`). -/
 theorem pwpAt_adequacy_noLabels {b : I}
     (h : ∀ [LabelGS I (HeapCam Loc (Option Val) × G) GF NoLabels],
       ⊢ (pwpAt b ∅ ⊥ (cut b) e fun v => iprop(⌜φ v⌝) :

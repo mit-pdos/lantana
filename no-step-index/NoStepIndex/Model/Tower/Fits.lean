@@ -3,8 +3,8 @@ import NoStepIndex.Model.Tower.IProp
 /-! # The storage test
 
 `Fits r P` says that the proposition `P` only observes the world below the rank `r`: it is
-constant on the fibres of the projection `proj r`. It is the exact condition for storing `P` in a
-registry of rank `r` (note 1, §2): the representative `repr r P`, a raw predicate on the world
+constant on the fibres of the projection `proj r`. It is the exact condition for storing `P` in
+ghost state of rank `r` (note 1, §2): the representative `repr r P`, a raw predicate on the world
 below `r`, is computed from `P` alone, and lifting it back (`lift`) gives `P` again
 (`lift_repr`). The storage test `Fits.iff_exists_lift` says that the propositions fitting at `r`
 are exactly the lifts of raw predicates of rank `r`.

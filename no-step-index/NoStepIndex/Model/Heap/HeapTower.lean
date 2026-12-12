@@ -143,7 +143,8 @@ instance pointsTo (l : Loc) (v : Val) : HasRank (HeapG.pointsTo l v : IProp I B 
 
 end HasRank
 
-/-- Rank inference sees through the heap assertions, at a base with further ghost state. -/
+/-- Rank inference sees through the heap assertions, at a base with further first-order ghost
+state. -/
 example {G : Type v} [UCMRA G] (σ : Heap Loc Val) (l : Loc) (v : Val) (g : G) :
     HasRank (iprop(HeapG.heapInterp σ ∗ HeapG.pointsTo l v ∗ ownBaseIn g) :
       IProp I (HeapCam Loc Val × G) GF) Rank.zero := inferInstance

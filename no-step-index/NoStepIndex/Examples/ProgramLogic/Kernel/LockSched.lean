@@ -7,8 +7,8 @@ On the layout of `Examples/ProgramLogic/Kernel/Sched.lean`, with payloads built 
 every other invariant has rank `0`, and interrupts stay off. As there, every specification holds
 for every program `P` that contains its code (`Contains P code`), all switch points `Sw` with the
 address `sw` of the switch that the code calls (`Sw sw`), all contexts and payloads that agree
-with the lock's (`LockCtx cs Pay`), and all labels `U` and decoders `D`. Nothing names the code at
-`sw`.
+with the lock's (`LockCtx cs Pay`), all ghost state `GF` with invariants over a signature `U`,
+and all decoders `D`. Nothing names the code at `sw`.
 
 The lock of a process is acquired on one side of a switch and released on the other, as in xv6:
 

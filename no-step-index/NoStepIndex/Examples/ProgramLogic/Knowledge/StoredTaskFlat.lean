@@ -12,7 +12,7 @@ nothing is asked to fit:
 * the family of claims is not at a level (no `Claims.AtLevel`): its masks and its domain are any
   set of names `S`, and no global knowledge is known to fit.
 
-The invariant rules of an application label hold at any decoder (`invU_alloc`, `invU_acc` have no
+The invariant rules of a name hold at any decoder (`invU_alloc`, `invU_acc` have no
 hypothesis `Stratified`), what is known is consistent with no hypothesis (`Claims.known_pwp`),
 and adequacy holds at any decoder (`pwp_adequacy_heap`). So the knot is a task (`knot_isTask`:
 against a global knowledge `G`, the claim read from the cell is run by the interface,
@@ -29,8 +29,8 @@ keeps both.
 
 ## What was awkward
 
-As in `StoredTask`: `invU_alloc` and `invU_acc` need the label functor and the decoder given
-(`(GF := Over TU RegF) (U := TU)`, `(D := …)`). -/
+As in `StoredTask`: `invU_alloc` and `invU_acc` need the world, the signature and the decoder
+given (`(GF := Over TU RegF) (U := TU)`, `(D := …)`). -/
 
 noncomputable section
 

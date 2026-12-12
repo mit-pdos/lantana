@@ -8,8 +8,9 @@ body and rank `0`. Interrupts stay off (`ie = 0`). Every specification is stated
 program `P` that contains the code fragment it is about (`Contains P code`), arbitrary switch
 points `Sw` of the store's interface with the address `sw` of the switch that the code calls
 (`Sw sw`), arbitrary contexts `cs` and payloads `Pay` that agree with the scheduler's
-(`KernelCtx cs Pay`), and arbitrary labels `U` and decoder `D`, so that other kernels on other
-programs, with the switch as an instruction or as a routine, reuse it unchanged.
+(`KernelCtx cs Pay`), and arbitrary ghost state `GF` with invariants over a signature `U` and
+an arbitrary decoder `D`, so that other kernels on other programs, with the switch as an
+instruction or as a routine, reuse it unchanged.
 
 **The layout.** Hart `h` has the scheduler's save cell `sctxAddr h = 10 + 2h`, held in its `tp`,
 and the cell `curAddr h = tp + 1` naming the process it runs. Process `p` has the state cell

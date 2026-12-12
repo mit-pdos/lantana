@@ -28,7 +28,7 @@ The intended class is `Good = {ret, relay n, spin}` (the note's `W`); the tests
 are `Tests = {ret}` (the note's `T = {b}`: the returning peer).
 
 **The contextual contract** (antitone). Over a domain `S` and an interpretation `D` of the
-application labels of the tower (both arbitrary, and fixed), for the slot `s`:
+names (both arbitrary, and fixed), for the slot `s`:
 
     Runs S D s p v := ⊢ s ↦ v.code -∗ pwp S (dec D) ∅ ⊥ S (p.code #s) (fun _ => True)
     Ctx S D s X    := passes (Runs S D s) X
@@ -236,11 +236,11 @@ def Tests (p : Pkt) : Prop := p = .ret
 
 /-! ## The setting and the two contracts -/
 
-/-- The base algebra: the heap, and no further ghost state. -/
+/-- The base algebra: the heap, and no further first-order ghost state. -/
 abbrev SlotBase : Type := HeapCam Loc (Option Val) × Unit
 
-/-- The propositions: the tower at the rank type `I` over the heap, with the application labels
-`U` (any: the invariants of this file are native). -/
+/-- The propositions: the tower at the rank type `I` over the heap, with ghost state `GF` that
+has invariants over a signature `U` (any: the invariants of this file are native). -/
 abbrev SProp (I : Type) [Rank I] (GF : Type → Type)
     [∀ X, UCMRA (GF X)] : Type := IProp I SlotBase GF
 
@@ -783,8 +783,8 @@ theorem client_pwp (hN : NSet.Infinite N)
       iexact Hinv
 
 /-- The closed-world statement: from the empty heap, however the two threads interleave, no
-thread of the client is ever stuck (`pwp_adequacy_heap`, at the ranks `Nat` with no
-application labels, over the whole domain, in the namespace of all the local names). -/
+thread of the client is ever stuck (`pwp_adequacy_heap`, at the ranks `Nat` with no names,
+over the whole domain, in the namespace of all the local names). -/
 theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=

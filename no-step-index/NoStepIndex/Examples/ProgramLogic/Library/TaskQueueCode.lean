@@ -27,8 +27,8 @@ of a list of tasks is `listVal`.)
 
 **The setting** of the examples of the queue and of the lock: the base algebra `QBase` (the heap,
 and a registry of instances whose data are values), the propositions `QProp I GF` of the tower at
-any rank type `I` and application labels `U`, the configurations `Cfg` of the weakest
-precondition, and the interfaces `QIface`.
+any rank type `I` and any ghost state `GF` with invariants over a signature `U`, the
+configurations `Cfg` of the weakest precondition, and the interfaces `QIface`.
 
 **The specification of a task** `(f, a)` against an ambient interface `J`, at the rank `r` of a
 queue that stores it: the judgment of `f a` at the level `r`, at the mask `cut r`, against `J`
@@ -100,8 +100,9 @@ theorem listVal_cons (t : Val) (ts : List Val) :
 (`RegCam Val`, the tokens of `Examples/ProgramLogic/Static/TaskQueueStatic.lean`). -/
 abbrev QBase : Type := HeapCam Loc (Option Val) × RegCam Val
 
-/-- The propositions: the tower at the rank type `I` over the heap, with the application labels
-`U` (any: the invariants of the queue and of the lock are native). -/
+/-- The propositions: the tower at the rank type `I` over the heap, with ghost state `GF` that
+has invariants over a signature `U` (any: the invariants of the queue and of the lock are
+native). -/
 abbrev QProp (I : Type) [Rank I] (GF : Type → Type)
     [∀ X, UCMRA (GF X)] : Type := IProp I QBase GF
 

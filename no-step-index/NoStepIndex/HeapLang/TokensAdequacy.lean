@@ -5,8 +5,8 @@ import NoStepIndex.Model.Tokens.TokensTower
 
 The adequacy statements of `HeapLang/Adequacy.lean` for programs whose libraries use tokens
 (`NoStepIndex/Model/Tokens/Tokens.lean`): the run starts from the empty heap and the free registries
-`tokFree []`, when the further ghost state `G` of the heap contains the registry algebra
-(`TokenIn`, `NoStepIndex/Model/Tokens/TokensTower.lean`).
+`tokFree []`, when the further first-order ghost state `G` next to the heap has the registry
+algebra as a component (`TokenIn`, `NoStepIndex/Model/Tokens/TokensTower.lean`).
 
 * `pwpAt_adequacy_tokFree`: a judgment at a level `b`, at the decoder of the instance `LabelGS`,
   proved from `tokFree []`. The initial base is
@@ -16,7 +16,7 @@ The adequacy statements of `HeapLang/Adequacy.lean` for programs whose libraries
 * `pwpAt_adequacy_tokAuth`: the same with the registry `0` taken, for a program with one library
   of tokens;
 * `pwpAt_adequacy_tokFree_noLabels`, `pwpAt_adequacy_tokAuth_noLabels`: for a judgment proved for
-  every instance `LabelGS` at no application labels. -/
+  every instance `LabelGS` at no names. -/
 
 noncomputable section
 
@@ -38,10 +38,10 @@ variable {H : Type} [TokenIn H G]
 section
 variable {U : Type u → Type u} [InvIn GF U]
 
-/-- **Adequacy from the empty heap and the free registries.** When the ghost state `G` contains
-the registry algebra, a closed judgment at the level `b` proved from the free registries
-`tokFree []`, at the decoder of the instance `LabelGS`, with a pure postcondition `φ`, is adequate
-for the run of `e` from the empty heap: the initial base
+/-- **Adequacy from the empty heap and the free registries.** When the first-order ghost state
+`G` has the registry algebra as a component, a closed judgment at the level `b` proved from the
+free registries `tokFree []`, at the decoder of the instance `LabelGS`, with a pure postcondition
+`φ`, is adequate for the run of `e` from the empty heap: the initial base
 `heapInit (heapOf default) [] (BaseIn.inj (RegCam.free []))` owns the authority of the empty
 heap and the free registries (`ownBase_heapInit_tokFree`, `pwpAt_adequacy_init`). -/
 theorem pwpAt_adequacy_tokFree [LabelGS I (HeapCam Loc (Option Val) × G) GF U] {b : I}
@@ -74,9 +74,9 @@ end
 section NoLabels
 variable [InvIn GF NoLabels]
 
-/-- **Adequacy from the empty heap and the free registries, with no application labels**:
-`pwpAt_adequacy_tokFree` for a judgment proved for every instance `LabelGS` at no application
-labels (at the instance `⟨noLabelDec⟩`). -/
+/-- **Adequacy from the empty heap and the free registries, with no names**:
+`pwpAt_adequacy_tokFree` for a judgment proved for every instance `LabelGS` at no names (at the
+instance `⟨noLabelDec⟩`). -/
 theorem pwpAt_adequacy_tokFree_noLabels {b : I}
     (h : ∀ [LabelGS I (HeapCam Loc (Option Val) × G) GF NoLabels],
       (tokFree [] : IProp I (HeapCam Loc (Option Val) × G) GF) ⊢
@@ -86,9 +86,9 @@ theorem pwpAt_adequacy_tokFree_noLabels {b : I}
   letI : LabelGS I (HeapCam Loc (Option Val) × G) GF NoLabels := ⟨noLabelDec⟩
   pwpAt_adequacy_tokFree (H := H) h es' σ' hsteps
 
-/-- **Adequacy from the empty heap and the authority of the registry `0`, with no application
-labels**: `pwpAt_adequacy_tokAuth` for a judgment proved for every instance `LabelGS` at no
-application labels (at the instance `⟨noLabelDec⟩`). -/
+/-- **Adequacy from the empty heap and the authority of the registry `0`, with no names**:
+`pwpAt_adequacy_tokAuth` for a judgment proved for every instance `LabelGS` at no names (at the
+instance `⟨noLabelDec⟩`). -/
 theorem pwpAt_adequacy_tokAuth_noLabels {b : I}
     (h : ∀ [LabelGS I (HeapCam Loc (Option Val) × G) GF NoLabels],
       (tokAuth 0 [] : IProp I (HeapCam Loc (Option Val) × G) GF) ⊢

@@ -1020,8 +1020,8 @@ end Link
 
 /-- **Client 3 is safe.** From the empty heap, however the main thread and the two forked threads
 interleave, no thread of `mainFork #()` is ever stuck, and if the main thread returns, it returns
-`#()` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)` at the ranks `Nat` with no application labels, at the level `1`,
-with the locks at rank `0`, in the namespace of all the local names). -/
+`#()` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)` at the ranks `Nat` with no names, at the
+level `1`, with the locks at rank `0`, in the namespace of all the local names). -/
 theorem mainFork_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainForkV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
@@ -1029,8 +1029,8 @@ theorem mainFork_safe (es' : List Exp) (σ' : State)
     (mainFork_closed (s := 0) (N := fun _ => True) NSet.infinite_univ Nat.zero_lt_one) es' σ' hsteps
 
 /-- **Client 4 is safe.** From the empty heap, no thread of `mainSpawn #()` (which creates a lock
-at every round and forks a user of it) is ever stuck (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, as
-`mainFork_safe`). -/
+at every round and forks a user of it) is ever stuck
+(`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, as `mainFork_safe`). -/
 theorem mainSpawn_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainSpawnV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=

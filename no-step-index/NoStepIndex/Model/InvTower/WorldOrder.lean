@@ -11,9 +11,9 @@ domains built from cuts (`cut b`, the names of rank below `b`) and namespaces of
   every cut above `r` (`nspace_subset_cut`), and so is the *host* domain `cut r ∪ nspace r N` of
   an invariant of rank `r` (`union_cut_nspace_subset_cut`).
 * The locality of the decoder in the tower: a name admits only the labels of its own rank, and a
-  native label decodes the same way under every interpretation `D` of the application labels. So
-  over a domain below `b`, the decoders `dec D` and `dec D'` agree as soon as `D` and `D'` agree
-  on the application labels of the ranks below `b` (`decAgree_dec_of_subset`, `decAgree_dec`).
+  native label decodes the same way under every interpretation `D` of the names. So over a
+  domain below `b`, the decoders `dec D` and `dec D'` agree as soon as `D` and `D'` agree on the
+  names of the ranks below `b` (`decAgree_dec_of_subset`, `decAgree_dec`).
 * The resulting extensions of worlds: a larger cut (`subWorld_cut`) and a larger cut with an
   interpretation that agrees below the smaller one (`subWorld_cut_dec`).
 
@@ -49,8 +49,8 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
   {D D' : (r : I) → U (Carrier B GF r) → IProp I B GF} {S : NSet (IName I)} {r b : I}
 
-/-- Over a domain below `b`, the decoders of two interpretations that agree on the application
-labels of the ranks below `b` agree: a name admits only the labels of its own rank, and native
+/-- Over a domain below `b`, the decoders of two interpretations that agree on the names of the
+ranks below `b` agree: an invariant name admits only the labels of its own rank, and native
 labels decode the same way under every interpretation. -/
 theorem decAgree_dec_of_subset (hS : NSet.Subset S (cut b))
     (h : ∀ r, r < b → ∀ u, D r u ⊣⊢ D' r u) : DecAgree S (dec D) (dec D') := by
@@ -63,8 +63,8 @@ theorem decAgree_dec_of_subset (hS : NSet.Subset S (cut b))
   | inl p => exact .rfl
   | inr u => exact h s hs u
 
-/-- Over the cut at `b`, the decoders of two interpretations that agree on the application
-labels of the ranks below `b` agree. -/
+/-- Over the cut at `b`, the decoders of two interpretations that agree on the names of the
+ranks below `b` agree. -/
 theorem decAgree_dec (h : ∀ r, r < b → ∀ u, D r u ⊣⊢ D' r u) :
     DecAgree (cut b) (dec D) (dec D') :=
   decAgree_dec_of_subset (NSet.Subset.refl _) h
@@ -84,8 +84,8 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 theorem subWorld_cut (h : b ≤ b') : SubWorld (cut b) d (cut b') d :=
   .of_subset (cut_mono h)
 
-/-- A larger cut, at the decoder of an interpretation that agrees on the application labels of
-the ranks below the smaller cut, extends a cut. -/
+/-- A larger cut, at the decoder of an interpretation that agrees on the names of the ranks
+below the smaller cut, extends a cut. -/
 theorem subWorld_cut_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ u, D r u ⊣⊢ D' r u) :
     SubWorld (cut b) (dec D) (cut b') (dec D') :=
   .of_subset_decAgree (cut_mono h) (decAgree_dec hD)

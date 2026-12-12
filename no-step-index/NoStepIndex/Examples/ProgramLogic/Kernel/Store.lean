@@ -80,10 +80,10 @@ loop of its own, whose specification must serve callers at every hypothesis, is 
 `pwp_bot_hstep` of `Rules.lean`. The pair `(X ∨ pwp X, pwp X)` of parameterized coinduction has
 `pwp_hstep` of `Rules.lean`, `pwp_hsw`, `pwp_hdep` and `pwp_hwd`.
 
-Everything is generic in the rank type `I`, the rank `b`, the interpretation `D` of the
-application labels (stratified), the program `P`, the switch points `Sw`, the contexts `cs` and
-the payloads `Pay`. All postconditions are equal, since there are no values (`post_eq`); the
-record uses `post0`. -/
+Everything is generic in the rank type `I`, the rank `b`, the ghost state `GF` (with invariants over
+a signature `U`), the interpretation `D` of the names (stratified), the program `P`, the switch
+points `Sw`, the contexts `cs` and the payloads `Pay`. All postconditions are equal, since there are
+no values (`post_eq`); the record uses `post0`. -/
 
 noncomputable section
 
@@ -93,11 +93,12 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 
 /-! ## The setting -/
 
-/-- The base algebra of the kernels: the heap of machine cells, and no further ghost state. -/
+/-- The base algebra of the kernels: the heap of machine cells, and no further first-order ghost
+state. -/
 abbrev KBase : Type := HeapCam MCell Nat × Unit
 
 /-- The propositions of the kernels: the tower at the ranks `I` over the heap of machine cells,
-with the application labels `U`. -/
+with the ghost state `GF`. -/
 abbrev KProp (I : Type) [Rank I] (GF : Type → Type)
     [∀ X, UCMRA (GF X)] : Type := IProp I KBase GF
 

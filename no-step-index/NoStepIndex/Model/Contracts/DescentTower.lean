@@ -5,7 +5,7 @@ import NoStepIndex.Model.Contracts.Descent
 
 The tower is the instance of the descent of `docs/fixed-points-of-relational-tests.md`
 ("note 3", §2.6; `NoStepIndex/Model/Contracts/Descent.lean`) along the projection `proj r`, which
-forgets the registries of the ranks not below `r`:
+forgets the ghost state of the ranks not below `r`:
 
 | note §2.6 | the tower |
 |---|---|
@@ -37,8 +37,8 @@ arbitrary meets and joins (`preservesSInf_liftPred`, `preservesSSup_liftPred`).
 * **The selected-solution principle in the logic.** If Theorem 1 holds in the lattice of
   propositions and the image `C t` of the tests fits at `r`, the selected solution fits at `r`
   (`Lattice.Anchored.fits`) and is the lift of a lower-level denotation computed from the tests
-  alone, `d = lift r (repr r (C t))` (`Lattice.Anchored.eq_lift_repr`): it can be stored in a
-  registry of rank `r`. The same for families, with a rank per index
+  alone, `d = lift r (repr r (C t))` (`Lattice.Anchored.eq_lift_repr`): it can be stored in
+  ghost state of rank `r`. The same for families, with a rank per index
   (`Lattice.Anchored.eq_lift_repr_apply`).
 * **The lower generator.** An operator `F` that preserves `Fits r` commutes with `liftPred r` and
   its lower generator (`apply_liftPred_eq`), so its least and greatest fixed points are the lifts
@@ -78,7 +78,7 @@ theorem Lattice.Anchored.fits {C : IProp I B GF → IProp I B GF} {t d : IProp I
 
 /-- The selected-solution principle: if Theorem 1 holds and the image of the tests fits at `r`,
 the selected solution is the lift of a lower-level denotation computed from the tests alone, so
-it can be stored in a registry of rank `r`. -/
+it can be stored in ghost state of rank `r`. -/
 theorem Lattice.Anchored.eq_lift_repr {C : IProp I B GF → IProp I B GF} {t d : IProp I B GF}
     (hC : Lattice.Antitone C) (h : Lattice.Anchored C t d) (ht : Fits r (C t)) :
     d = lift r (repr r (C t)) :=

@@ -10,7 +10,7 @@ that holds the invariant handle of its successor, with every invariant at the sa
 no later anywhere. The successor may be the node itself or any earlier node: the invariants form
 cycles.
 
-* The application label `NodeLabel.node l φ` names the node at `l` with the payload predicate
+* The name `NodeLabel.node l φ` stands for the node at `l` with the payload predicate
   `φ` (a function into the raw predicates of rank `r`). Its interpretation
   `NodeLabel.interp N r` holds the cell, the lift of `φ v` for the payload `v`, and for a
   successor `SOME #l'` the handle `invU N r (node l' φ)`: an invariant of the same rank `r`. The
@@ -47,19 +47,19 @@ open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
 open ToVal (ofVal)
 open HeapLangNotation
 
-/-! ## The label functor and its interpretation -/
+/-! ## The signature and its interpretation -/
 
-/-- The application labels of node invariants, carrying data of type `X` (at rank `r`, the raw
-predicates `Carrier B (Over NodeLabel RegF) r` of rank `r`): the node at the location `l` whose payloads
+/-- The names of node invariants, carrying data of type `X` (at rank `r`, the raw predicates
+`Carrier B (Over NodeLabel RegF) r` of rank `r`): the node at the location `l` whose payloads
 satisfy `φ`. -/
 inductive NodeLabel (X : Type) : Type where
   /-- The node at `l`, with the payload predicate `φ`. -/
   | node (l : Loc) (φ : Val → X)
 
-/-- The base algebra: the heap of HeapLang, next to further ghost state `G`. -/
+/-- The base algebra: the heap of HeapLang, next to further first-order ghost state `G`. -/
 abbrev NBase (G : Type) : Type := HeapCam Loc (Option Val) × G
 
-/-- The propositions of the heap model with node labels. -/
+/-- The propositions of the heap model, with invariants whose names are the nodes. -/
 abbrev NProp (I G : Type) [Rank I] [UCMRA G] : Type := IProp I (NBase G) (Over NodeLabel RegF)
 
 /-- The empty successor `NONE`. -/
@@ -70,7 +70,7 @@ abbrev someV (l' : Loc) : Val := hl_val(some(#l'))
 
 variable {I : Type} [Rank I] {G : Type} [UCMRA G]
 
-/-- The interpretation of the node labels of rank `r`, for the namespace `N`: the node at `l`
+/-- The interpretation of the names of rank `r`, for the namespace `N`: the node at `l`
 holds a payload `v` satisfying the lift of `φ v` and a successor that is `NONE` or `SOME #l'`
 for a node `l'` with the same payload predicate, of which it holds the invariant handle (an
 invariant of the same rank `r`). It is not recursive: the successor's invariant is a handle
@@ -80,7 +80,7 @@ def NodeLabel.interp (N : Name → Prop) (r : I) :
   | .node l φ => iprop(∃ v nxt : Val, l ↦ hl_val((&v, &nxt)) ∗ lift r (φ v) ∗
       (⌜nxt = noneV⌝ ∨ ∃ l' : Loc, ⌜nxt = someV l'⌝ ∗ invU N r (.node l' φ)))
 
-/-- The interpretation of a node label of rank `r` has rank `Rank.succ r`, found by instance
+/-- The interpretation of a name of rank `r` has rank `Rank.succ r`, found by instance
 search: the successor's handle is an invariant of rank `r`, observed first at `Rank.succ r`. -/
 instance NodeLabel.hasRank_interp (N : Name → Prop) (r : I)
     (u : NodeLabel (Carrier (NBase G) (Over NodeLabel RegF) r)) :
@@ -88,7 +88,7 @@ instance NodeLabel.hasRank_interp (N : Name → Prop) (r : I)
   cases u with
   | node l φ => unfold NodeLabel.interp; exact inferInstance
 
-/-- The interpretation is stratified: a node label of rank `r` is interpreted at
+/-- The interpretation is stratified: a name of rank `r` is interpreted at
 `Rank.succ r`, as `Stratified` permits, although its interpretation mentions an invariant of
 the same rank `r`. -/
 instance NodeLabel.stratified_interp (N : Name → Prop) :
@@ -102,7 +102,7 @@ section Client
 variable {N : Name → Prop} {r : I} {Φ : Val → NProp I G} [hΦ : ∀ v, HasRank (Φ v) r]
 
 variable (N) in
-/-- The node at `l` with payloads satisfying `Φ`: the invariant of the label carrying the
+/-- The node at `l` with payloads satisfying `Φ`: the invariant of the name carrying the
 representatives of the `Φ v` at their rank `r`, in the namespace `N` of rank `r`. -/
 def isNode (l : Loc) (Φ : Val → NProp I G) {r : I} [∀ v, HasRank (Φ v) r] : NProp I G :=
   invU N r (.node l fun v => repr r (Φ v))
@@ -130,7 +130,7 @@ instance hasRank_isNode {l : Loc} {t : I} [RankEq (Rank.succ r) t] :
     HasRank (NodeInvariants.isNode N l Φ) t := by
   unfold NodeInvariants.isNode; exact inferInstance
 
-/-- The interpretation of the label of a node is its body: the stored representatives of the
+/-- The interpretation of the name of a node is its body: the stored representatives of the
 payloads are the payloads themselves (`lift_repr`), and the successor's handle is `isNode`. -/
 theorem interp_node (l : Loc) :
     NodeLabel.interp N r (.node l fun v => repr r (Φ v)) = nodeBody N l Φ := by
@@ -505,10 +505,10 @@ successor's body. Along a cycle (or along any successor function on the nodes) t
 descend for ever, which well-foundedness forbids (`not_forall_succ_rank_le`); for the two nodes
 of the knot, `not_succ_le_and_succ_le`.
 
-The application label `node l φ` breaks the cycle: the body is decoded from the label at its
-rank `r` (`NodeLabel.interp N r`, of rank `Rank.succ r`), and the handle of the successor,
-`invU N r (node l' φ)`, is a label of the same rank `r`; what is stored is the payload
-predicate `φ`, of rank `r`, not the body. -/
+The name `node l φ` breaks the cycle: the body is decoded from the name at its rank `r`
+(`NodeLabel.interp N r`, of rank `Rank.succ r`), and the handle of the successor,
+`invU N r (node l' φ)`, is the invariant of a name of the same rank `r`; what is stored is the
+payload predicate `φ`, of rank `r`, not the body. -/
 
 section Native
 

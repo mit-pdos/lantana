@@ -7,11 +7,11 @@ total correctness (`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`; at a l
 section "Total correctness" of `NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`), on HeapLang, with the
 total weakest precondition `twp`.
 
-**Setting.** As in `StoredTask` (whose labels `CellLabel`, base `TBase`, label functor `TU`,
+**Setting.** As in `StoredTask` (whose names `CellLabel`, base `TBase`, signature `TU`,
 propositions `TProp`, handle `cellInv` and the values `skipV` and `storeSelfV` are reused), a
-shared cell `l` is protected by the invariant `cellInv N r l` of the application label `cell l`
-at a rank `r`. A claim is now a pair `(t, n)` of a value and a *measure*: the call `t #()`
-terminates and runs only stored claims of measure below `n` (`taskLt`, well founded:
+shared cell `l` is protected by the invariant `cellInv N r l` of the name `cell l` at a rank
+`r`. A claim is now a pair `(t, n)` of a value and a *measure*: the call `t #()` terminates and
+runs only stored claims of measure below `n` (`taskLt`, well founded:
 `taskLt_wf`). The cell holds tasks of measure `0`: the decoder at a knowledge `G` is
 `cellDecT G`, `∃ t, l ↦ t ∗ □ floor (Rank.succ r) (G (t, 0))`, stratified at every knowledge.
 
@@ -173,8 +173,8 @@ theorem taskKnow_eq : taskKnow r = fun c => isTaskT r c.2 c.1 := rfl
 /-- The decoder of the development: the cells hold tasks of measure `0`. -/
 abbrev taskDecT (r : I) : Label I TBase (Over TU RegF) TU → TProp I := dec (cellDecT (taskKnow r))
 
-/-- A task of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the body of an
-application label. -/
+/-- A task of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the meaning of
+a name. -/
 theorem fits_isTaskT : Fits (Rank.succ r) (isTaskT r n t) :=
   (tasksT_atLevel (Rank.succ r)).fits_tknown (t, n)
 
