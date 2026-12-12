@@ -25,8 +25,9 @@ which the wrapper drops (returning it needs a one-shot channel).
   its invariant.
 * `mainSub`: a closed program that creates the queue, a client function `g` with its own
   specification (`g_create`), submits `g` on a private cell and waits for the flag
-  (`mainSub_spec`, `mainSub_safe` by `SavedFn.fn_adequacy_saved`, in the world
-  `SavedFn.SavedGF` of invariants and saved predicates, with the ranks of `TokenQueueSaved`). The
+  (`mainSub_spec`, at any base with a heap and a registry of values; `mainSub_safe` by
+  `SavedFn.fn_adequacy_saved`, at the base `FBase`, in the world `SavedFn.SavedGF` of invariants
+  and saved predicates, with the ranks of `TokenQueueSaved`). The
   call of `submit`, of three arguments, is bound by `let`; the evaluation context of the `let` is
   given to `pwp_bind_reshape` (`Reshape.appR`), since the first redex that instance search finds
   is the β-step of `submit q`. -/
@@ -40,7 +41,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Closures (FBase FProp Cfg FIface fnIface savedPre savedPost)
+open Closures (FProp Cfg FIface fnIface savedPre savedPost)
 open TaskQueue (putV initV waitV flagInv wait_spec)
 open TokenQueue (isTQ init_spec)
 open SavedFn (isFn isFn_create isFn_call savedPre_mono fn_adequacy_saved)
@@ -67,16 +68,17 @@ def mainSubV : Val := hl_val(λ n,
   let d := v(&submitV) q g p;
   v(&waitV) d)
 
-variable {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B] [TokenIn Val B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
   [GhostIn (GNamed (Over NoLabels (SavedPredF Val))) GF]
 
 /-! ## The wrapper and `submit` -/
 
 section Submit
 
-variable [LabelGS Nat FBase GF U] {s s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat GF}
-  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat GF → FProp Nat GF}
-  {E : NSet (IName Nat)} {Φ Ψ : Val → FProp Nat GF} {Φ' : Val → FProp Nat GF}
+variable [LabelGS Nat B GF U] {s s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat B GF}
+  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat B GF → FProp Nat B GF}
+  {E : NSet (IName Nat)} {Φ Ψ : Val → FProp Nat B GF} {Φ' : Val → FProp Nat B GF}
 
 /-- **Creating the wrapper** of `f` with the flag `d`: a function with the client's
 precondition `Φ` and the postcondition `True`. Its body passes the floor of `Φ b` to `f`
@@ -159,15 +161,15 @@ end Submit
 
 section Main
 
-variable [LabelGS Nat FBase GF U] {s₀ r γ : Nat} {N : Name → Prop}
+variable [LabelGS Nat B GF U] {s₀ r γ : Nat} {N : Name → Prop}
 
 /-- The precondition of `g`, declared by `g`: its argument is a cell holding an integer. -/
-abbrev gPre : Val → FProp Nat GF := fun c =>
+abbrev gPre : Val → FProp Nat B GF := fun c =>
   iprop(∃ (l : Loc) (m : Int), ⌜c = hl_val(#l)⌝ ∗ l ↦ hl_val(#m))
 
 /-- **Creating `g`** with its own specification (`gPre`, `True`, at the rank `0`). -/
-theorem g_create {J : FIface Nat GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)} {Φ : Val → FProp Nat GF}
+theorem g_create {J : FIface Nat B GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
+    {X : Cfg Nat B GF → FProp Nat B GF} {E : NSet (IName Nat)} {Φ : Val → FProp Nat B GF}
     (hr0 : 0 < r) :
     iprop(∀ f, isFn 0 γ f gPre (fun _ => iprop(True)) -∗ Φ f) ⊢
       pwpAt r J X E hl(λ c, c ← !c + #1) Φ := by
@@ -192,7 +194,8 @@ declares its own specification (`g_create`); `submit` wraps it (`Submit.spec`), 
 program gives the floor of `g`'s precondition from its cell. -/
 theorem mainSub_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (n : Int) :
-    ⊢ pwpAt r (fnIface (GF := GF) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainSubV) #n)
+    ⊢ pwpAt r (fnIface (B := B) (GF := GF) r γ (savedPre r) (savedPost r)) ⊥ (cut r)
+        hl(v(&mainSubV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have hr0 : 0 < r := Nat.lt_trans h0 hr
   have hz : NSet.Subset (nspace 0 N) (cut r) := nspace_subset_cut hr0
