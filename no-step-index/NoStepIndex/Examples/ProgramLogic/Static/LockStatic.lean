@@ -94,14 +94,15 @@ lock, are `Examples/ProgramLogic/Static/TaskQueueLockStatic.lean`.
   for a value `x`, and the map `Res` is fixed before the program runs, as a definition of the
   development. A resource built at run time that is not an entry of the table (a proposition
   handed over by a higher-order client, say) cannot be protected. A table of *saved* propositions
-  (`Model/Labels/Saved.lean`) would lift this: an entry that names a saved proposition,
-  `Res x := ∃ k P, ⌜x names k⌝ ∗ savedProp k P ∗ P` with `P` ranging over the propositions of a
-  rank `s`, lets the client choose the resource at run time (allocate `savedProp k P`, create the
-  lock at the entry of `k`) and recover exactly `P` from the entry by agreement
-  (`savedProp_agree`, no later), since it keeps the persistent `savedProp k P` next to the token.
-  The cost: the entries then have the rank `Rank.succ s` of `savedProp` (a lock is one rank above
-  the resources it protects), the decoder must have saved labels (not the closed instance with no
-  labels), and names must be encoded into the values that index the table.
+  (`Model/Saved/Saved.lean`) would lift this: an entry that names a saved proposition by its
+  ghost name, `Res x := ∃ γ P, ⌜x names γ⌝ ∗ savedProp D s γ P ∗ P` with `P` ranging over the
+  propositions of a rank `s`, lets the client choose the resource at run time (allocate
+  `savedProp D s γ P` by a basic update, create the lock at the entry of `γ`) and recover exactly
+  `P` from the entry by agreement (`savedProp_agree`, no later), since it keeps the persistent
+  `savedProp D s γ P` next to the token. The cost: the entries then have the rank `Rank.succ s`
+  of `savedProp` (a lock is one rank above the resources it protects), the world must have saved
+  propositions as a component (`[GhostIn (GNamed (Over U SavedF)) GF]`), and ghost names must
+  be encoded into the values that index the table.
 * One library has one rank `r` and one namespace `N` for all its locks; tables of another rank
   are another library (another registry name `γ`).
 * A token is never revoked and a lock is never deallocated (`invFam` has no removal).

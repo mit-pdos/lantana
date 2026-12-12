@@ -58,9 +58,9 @@ goes from `cut 1` to `cut 2`. The program runs in the world `SavedLookupGF` of i
 saved propositions, at the greatest decoder `savedLookupGfp`, the decoder of the development,
 assembled from two libraries of names in `Examples/Model/Labels/LabelSum.lean`, and `tick` is
 verified at its truncation below `1` (`truncDec`: the same interpretation at rank `0`, `False`
-from rank `1` on; the two differ at rank `1`, `truncDec_savedLookupGfp_ne`). From the empty heap, no thread of a reachable configuration is
-stuck (the main thread, the worker and the tasks it runs) and a value returned by the main thread
-is `#()`.
+from rank `1` on; the two differ at rank `1`, `truncDec_savedLookupGfp_ne`). From the empty
+heap, no thread of a reachable configuration is stuck (the main thread, the worker and the tasks
+it runs) and a value returned by the main thread is `#()`.
 
 ## What is not shown
 

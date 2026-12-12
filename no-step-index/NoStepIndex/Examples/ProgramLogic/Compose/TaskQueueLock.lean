@@ -237,8 +237,8 @@ theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I GF} :
 against the union (`queue_implements`, `Lock.implements`): `CallSpec.pwpAt_link_union`, into a
 judgment at every level `b` above `r`, against every composable interface and at every
 hypothesis. The namespaces of the two invariants need not be disjoint. -/
-theorem link_union (h : r < b) {J' : QIface I GF} [J'.Composable] {X : Cfg I GF → QProp I GF} {e : Exp}
-    {Φ : Val → QProp I GF} :
+theorem link_union (h : r < b) {J' : QIface I GF} [J'.Composable] {X : Cfg I GF → QProp I GF}
+    {e : Exp} {Φ : Val → QProp I GF} :
     iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
       pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link_union h queue_implements Lock.implements (union_cut_nspace_subset_cut h)
