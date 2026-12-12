@@ -127,7 +127,7 @@ private theorem promise_create_val (t : Tag) (P Q : IPropAt GF s) :
   icases (BigSepM.bigSepM_delete (Φ := fun p K => iprop(Par.kids p K ∗ nodeHandle p)) hp).1 $$ HN
     with ⟨⟨Kp, Hh⟩, HN⟩
   iframe Kp
-  iintro %k Kp Kk Oa #W #HG₁ #HG₂ HP
+  iintro %k Kp Kk Oa #W #HG₁ - HP
   by_cases hpk : p = .obl k
   · subst hpk
     iexfalso
@@ -144,8 +144,7 @@ private theorem promise_create_val (t : Tag) (P Q : IPropAt GF s) :
   have hk' : get? (insert C p (K.insert k)) (.obl k) = none := by
     rw [get?_insert_ne hpk]
     exact hk
-  imod untilIGuar_init (N := S.oblN.@k) $$ Oa HG₁ HG₂ HP with U
-  icases untilIGuar_split $$ U with ⟨Oa, #U⟩
+  imod untilIGuarPers_init (N := S.oblN.@k) (G₂ := S.goal t) $$ Oa HG₁ HP with ⟨Oa, #U⟩
   unfold own recordAuth logAuth
   imod ghost_map_insert k (t, p) hMk $$ HR with ⟨HR, Ho⟩
   imod ghost_map_update (K.insert k) $$ HC Hk with ⟨HC, Hk⟩
@@ -198,8 +197,8 @@ theorem promise_create (t : Tag) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [H
   iframe Kp
   iintro %k Kp Kk Oa #W #HG₁ #HG₂ HP
   iapply Hcr $$ %k Kp Kk Oa W [] [] HP
-  · iapply guar_val ⟨P, HasRank.fits_of_le hr⟩ rfl hr $$ HG₁
-  · iapply guar_val ⟨Q, HasRank.fits_of_le hr'⟩ rfl hr' $$ HG₂
+  · iapply guarAt_mono_rank hr $$ HG₁
+  · iapply guarAt_mono_rank hr' $$ HG₂
 
 /-- A promise with tag `t`, the left formula `True` and the right formula `Q`, for a tag whose
 left reading `True` guarantees: `promise_create` without the left formula and its guarantee. -/
@@ -273,8 +272,9 @@ theorem promise_discharge_drop [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r
       |={E}=>m live S γ (delete tags k) ∗ kids γ p (K.erase k) ∗ R ∗ Obl.discharged k := by
   iintro Ho Hown Hkk Hk #U #HG HX
   imod leaf_acc $$ Ho Hown Hkk Hk with ⟨%hkK, Oa, Kp, Kk, Hclose⟩
+  ihave #HG := guarAt_mono_rank hR $$ HG
   unfold promisePers
-  imod untilIGuarPers_discharge_drop p K hN hkK hR $$ U Oa Kp Kk HG HX with ⟨HX, Kp, #D⟩
+  imod untilIGuarPers_discharge_drop p K hN hkK $$ U Oa Kp Kk HG HX with ⟨HX, Kp, #D⟩
   icases Hclose $$ Kp with ⟨Ho, Hk⟩
   imodintro
   iframe Ho Hk HX D
@@ -289,8 +289,9 @@ theorem promise_discharge [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r ≤ 
         (live S γ (delete tags k) ∗ kids γ p (K.erase k) ∗ R ∗ Obl.discharged k))) := by
   iintro Ho Hown Hkk Hk #U #HG
   imod leaf_acc $$ Ho Hown Hkk Hk with ⟨%hkK, Oa, Kp, Kk, Hclose⟩
+  ihave #HG := guarAt_mono_rank hR $$ HG
   unfold promisePers
-  imod untilIGuarPers_discharge hN hR $$ U Oa HG with H
+  imod untilIGuarPers_discharge hN $$ U Oa HG with H
   imodintro
   icases H with ⟨HP, Hdis⟩
   iframe HP

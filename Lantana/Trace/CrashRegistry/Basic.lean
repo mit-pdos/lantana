@@ -224,18 +224,18 @@ instance logAuth_hasRank (γ : Names) (l : List (OblId × Tag)) :
     HasRank (logAuth (GF := GF) γ l) Rank.zero := by
   unfold logAuth; infer_instance
 
-/-- The persistent part of promise `k` with tag `t` and the formulas `P`, `Q` of rank `s`: its
-until, read with the tag's readings, in the namespace `S.oblN.@k`. -/
+/-- The persistent part of promise `k` with tag `t`, left formula `P` and right formula `Q` of
+rank `s`: its until at level `s`, read with the tag's readings, in the namespace `S.oblN.@k`. The
+right formula is not kept. -/
 def promisePers (S : Spec Expr State Event Tag s) (k : OblId) (t : Tag)
-    (P Q : IPropAt GF s) : IProp GF :=
-  untilIGuarPers (S.oblN.@k) k P.1 Q.1 (S.left t) (S.goal t)
+    (P _Q : IPropAt GF s) : IProp GF :=
+  untilIGuarPers s (S.oblN.@k) k P.1 (S.left t) (S.goal t)
 
 instance promisePers_persistent (S : Spec Expr State Event Tag s) (k : OblId) (t : Tag)
     (P Q : IPropAt GF s) : Persistent (promisePers S k t P Q) := by
   unfold promisePers; infer_instance
 
-instance promisePers_hasRank [StateInterpRank Expr State Event GF]
-    (S : Spec Expr State Event Tag s) (k : OblId) (t : Tag) (P Q : IPropAt GF s) :
+instance promisePers_hasRank (S : Spec Expr State Event Tag s) (k : OblId) (t : Tag) (P Q : IPropAt GF s) :
     HasRank (promisePers S k t P Q) (Rank.succ s) := by
   unfold promisePers; infer_instance
 
@@ -778,7 +778,7 @@ def live (S : Spec Expr State Event Tag s) (γ : Names) (tags : OblMap Tag) : IP
   iprop(∃ l, logAuth γ l ∗ core S γ tags l ∗
     [∗list] x ∈ l, ∃ P Q : IPropAt GF s, promisePers S x.1 x.2 P Q)
 
-instance live_hasRank [StateInterpRank Expr State Event GF] (S : Spec Expr State Event Tag s)
+instance live_hasRank (S : Spec Expr State Event Tag s)
     (γ : Names) (tags : OblMap Tag) : HasRank (live S γ tags) (Rank.succ s) := by
   unfold live; infer_instance
 
@@ -787,7 +787,7 @@ dead state. -/
 def content (S : Spec Expr State Event Tag s) (γ : Names) : IProp GF :=
   iprop((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead)
 
-instance content_hasRank [StateInterpRank Expr State Event GF] (S : Spec Expr State Event Tag s)
+instance content_hasRank (S : Spec Expr State Event Tag s)
     (γ : Names) : HasRank (content S γ) (Rank.succ s) := by
   unfold content; infer_instance
 
@@ -796,15 +796,14 @@ def spec (S : Spec Expr State Event Tag s) : TrProp (EventCfg Expr State Event) 
   S.toReadings.spec
 
 /-- The registry: its content in an "always" formula, read as `spec S`. -/
-def registry [StateInterpRank Expr State Event GF] (S : Spec Expr State Event Tag s)
-    (γ : Names) : IProp GF :=
+def registry (S : Spec Expr State Event Tag s) (γ : Names) : IProp GF :=
   alwaysIGuar S.regN (content S γ) (spec S)
 
-instance registry_persistent [StateInterpRank Expr State Event GF]
-    (S : Spec Expr State Event Tag s) (γ : Names) : Persistent (registry S γ) := by
+instance registry_persistent (S : Spec Expr State Event Tag s) (γ : Names) :
+    Persistent (registry S γ) := by
   unfold registry; infer_instance
 
-instance registry_hasRank [StateInterpRank Expr State Event GF] (S : Spec Expr State Event Tag s)
+instance registry_hasRank (S : Spec Expr State Event Tag s)
     (γ : Names) : HasRank (registry S γ) (Rank.succ (Rank.succ s)) := by
   unfold registry; infer_instance
 
@@ -866,8 +865,7 @@ theorem nodes_split {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : Paren
 /-! ## Opening and closing -/
 
 section Opening
-variable [StateInterpRank Expr State Event GF]
-  {S : Spec Expr State Event Tag s} {γ : Names} {E : CoPset}
+variable {S : Spec Expr State Event Tag s} {γ : Names} {E : CoPset}
 
 /-- The registry opened: the live registry with the link at its tags, or the dead state; the
 closing takes either. -/
@@ -883,13 +881,13 @@ end Opening
 /-! ## The guarantee -/
 
 section Guarantee
-variable [StateInterpRank Expr State Event GF] {S : Spec Expr State Event Tag s} {γ : Names}
+variable {S : Spec Expr State Event Tag s} {γ : Names}
 
-omit [StateInterpRank Expr State Event GF] in
-/-- The live registry gives, for each registered tag, the whole until of the promise. -/
+/-- The live registry gives, for each registered tag, the whole until of the promise, with a
+right formula that guarantees anything. -/
 theorem live_untils {tags : OblMap Tag} :
     live S γ tags ⊢ ∀ k t, ⌜get? tags k = some t⌝ →
-      ∃ P Q : IPropAt GF s, untilIGuar (S.oblN.@k) k 1 P.1 Q.1 (S.left t) (S.goal t) := by
+      ∃ P Q : IPropAt GF s, untilIGuar s (S.oblN.@k) k 1 P.1 Q.1 (S.left t) (S.goal t) := by
   unfold live core
   iintro ⟨%l, -, ⟨%js, %R, %C, %⟨hwf, htags⟩, -, -, -, -, HR⟩, #HB⟩
   iintro %k %t %hk
@@ -901,9 +899,9 @@ theorem live_untils {tags : OblMap Tag} :
     Wit.layer k (S.layer x.1))) hkR $$ HR with ⟨Oa, -⟩
   ihave #U := BigSepL.bigSepL_mem (Φ := fun x : OblId × Tag => iprop(∃ P Q : IPropAt GF s,
     promisePers S x.1 x.2 P Q)) (hwf.mem_log k _ p hkR) $$ HB
-  icases U with ⟨%P, %Q, #U⟩
-  iexists P, Q
-  iapply untilIGuar_join $$ Oa
+  icases U with ⟨%P, %-, #U⟩
+  iexists P, ⟨iprop(False), HasRank.fits_of_le (Rank.zero_le s)⟩
+  iapply untilIGuar_join guarAt_false $$ Oa
   unfold promisePers
   iexact U
 
@@ -921,7 +919,7 @@ theorem guar_content : ⊢ content S γ ⊨ₜ spec S := by
     iapply guar_sep (Rank.zero_le _) Rank.le_rfl $$ [] []
     · iapply S.guar_link tags
     iapply guar_mono (P := iprop(∀ k t, ⌜get? tags k = some t⌝ →
-        ∃ P Q : IPropAt GF s, untilIGuar (S.oblN.@k) k 1 P.1 Q.1 (S.left t) (S.goal t)))
+        ∃ P Q : IPropAt GF s, untilIGuar s (S.oblN.@k) k 1 P.1 Q.1 (S.left t) (S.goal t)))
       Rank.le_rfl $$ []
     · imodintro
       iapply live_untils
@@ -934,7 +932,7 @@ theorem guar_content : ⊢ content S γ ⊨ₜ spec S := by
     iintro %P
     iapply guar_exists_ghost
     iintro %Q
-    iapply guar_untilIGuar ((Rank.max_self s).symm ▸ Rank.lt_succ s)
+    iapply guar_untilIGuar (Rank.lt_succ s)
   · iapply S.guar_dead
 
 end Guarantee
@@ -1014,8 +1012,6 @@ theorem alloc (js : List ThreadId) :
     iframe Hm₂
     unfold kids
     iapply (bigSepM_initKids hjs (fun p K => ghost_map_elem γc (DFrac.own 1) p K)).1 $$ Hks
-
-variable [StateInterpRank Expr State Event GF]
 
 /-- Registering a live registry with the link at its tags. -/
 theorem register {tags : OblMap Tag} :
