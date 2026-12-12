@@ -68,7 +68,7 @@
 # The table is on direct imports; since it holds for every module, it holds transitively.  So
 # R5 implies that Model/Tower/ and Model/Ghost/ reach neither Model/Inv/ nor Model/InvTower/
 # (whose Cell.lean is the algebra of the registry), and a module of a directory that is not in
-# the table, such as the former Model/Algebra/, is a violation.
+# the table is a violation.
 # Usage, from the package directory: python3 scripts/check-layers.py
 import pathlib
 import re
