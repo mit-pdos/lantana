@@ -118,6 +118,7 @@ import NoStepIndex.Examples.Library.ModifyOnWithLock
 import NoStepIndex.Examples.Library.TaskQueue
 import NoStepIndex.Examples.Library.TaskQueueClient
 -- Examples: Compose
+import NoStepIndex.Examples.Compose.MixedFixpointOrder
 import NoStepIndex.Examples.Compose.MixedFixpoint
 import NoStepIndex.Examples.Compose.TaskQueueLock
 import NoStepIndex.Examples.Compose.TaskQueueWithLock
