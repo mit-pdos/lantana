@@ -29,6 +29,7 @@ for f in sys.argv[1:]:
     s = p.read_text(encoding="utf-8")
     s = s.replace("{GF : WorldSig}", CTX)
     s = s.replace("[InvGS GF]", "[DecGS PROP K]")
+    s = re.sub(r"\b(TemporalRegister Expr State Event) GF\b", r"\1 PROP", s)
     s = re.sub(r"\bSysT Expr State GF\b", "SysT Expr State PROP", s)
     s = re.sub(r"\bGF\.G\b", "GS", s)
     s = re.sub(r"\bGF\.I\b", "Lv", s)

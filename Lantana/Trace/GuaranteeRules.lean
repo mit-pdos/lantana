@@ -26,7 +26,8 @@ open Iris.ProgramLogic (Language)
 open Lantana.Model
 open scoped Lantana.TrProp
 
-variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
+  {Nm K : Type _} [LogicG PROP GS Nm K]
 variable [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K]
   [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
   [StateInterp Expr State Event PROP]
@@ -408,7 +409,8 @@ theorem guarAt_bigSepL [BIPersistentlyForall PROP] {A : Type _} (l : List A) (Φ
     (guarAt_of_entails (forall_intro fun _ => forall_intro fun _ =>
       imp_intro_swap (pure_elim_left fun hk => BigSepL.bigSepL_lookup hk)))
 
-theorem guarAt_bigSepM [BIPersistentlyForall PROP] {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K] (m : M V)
+theorem guarAt_bigSepM [BIPersistentlyForall PROP] {K V : Type _} {M : Type _ → Type _}
+    [LawfulFiniteMap M K] (m : M V)
     (Φ : K → V → PROP) (G : K → V → TrProp (EventCfg Expr State Event)) :
     (∀ k x, Φ k x ⊨ₜ[s] G k x) ⊢
       iprop([∗map] k ↦ x ∈ m, Φ k x) ⊨ₜ[s] ∀ₜ k, ∀ₜ x, (⌜get? m k = some x⌝ₜ →ₜ G k x) :=
@@ -417,7 +419,8 @@ theorem guarAt_bigSepM [BIPersistentlyForall PROP] {K V : Type _} {M : Type _ �
     (guarAt_of_entails (forall_intro fun _ => forall_intro fun _ =>
       imp_intro_swap (pure_elim_left fun hk => BigSepM.bigSepM_lookup hk)))
 
-theorem guarAt_bigSepS [BIPersistentlyForall PROP] {S A : Type _} [LawfulFiniteSet S A] (X : S) (Φ : A → PROP)
+theorem guarAt_bigSepS [BIPersistentlyForall PROP] {S A : Type _} [LawfulFiniteSet S A] (X : S)
+    (Φ : A → PROP)
     (G : A → TrProp (EventCfg Expr State Event)) :
     (∀ x, Φ x ⊨ₜ[s] G x) ⊢ iprop([∗set] x ∈ X, Φ x) ⊨ₜ[s] ∀ₜ x, (⌜x ∈ X⌝ₜ →ₜ G x) :=
   ((forall_mono fun _ => guarAt_imp _).trans (guarAt_forall _ _)).trans
