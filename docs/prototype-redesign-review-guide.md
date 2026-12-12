@@ -7,12 +7,12 @@ libraries derived from it. This guide lists the files to read to review that wor
 of the imports, each with a remark on what to look at. It is short on purpose. The guide to the
 whole package, with every file, is `docs/no-step-index-review-guide.md`.
 
-The package was since redesigned on general higher-order ghost state, on the branch
-`agent/ghost-state`, which starts from `374ca94`, the tip of `agent/no-step-index-theory` with
-the work of this guide. There the world is built over any ghost state `GF`, the core of the
-model is the base, the tower, ghost state (`Model/Ghost/`) and knowledge at a cut, and
-invariants and saved propositions are libraries of ghost state. On that branch read `374ca94`
-for `HEAD` in the commands below. Of the files listed here one moved: `Model/Tower/Invariants.lean`
+The package was since redesigned on general higher-order ghost state, in the commits of this
+branch after `374ca94`, the commit with the work of this guide. Since then the world is built
+over any ghost state `GF`, the core of the model is the base, the tower, ghost state
+(`Model/Ghost/`) and knowledge at a cut, and invariants and saved propositions are libraries of
+ghost state. Read `374ca94` for `HEAD` in the commands below. Of the files listed here one
+moved: `Model/Tower/Invariants.lean`
 (row 3) is `Model/InvTower/Invariants.lean`, with `nspace_union`. No file of the list was
 replaced, and every declaration that a row names exists under its name. The statements of the
 files of rows 7, 13, 14, 19, 20, 23, 24 and 25 and of `ProgramLogic/Level/Compose.lean` (row 18)
@@ -20,7 +20,7 @@ are over `GF` (`IProp I B GF`, with `[InvIn GF U]` where invariants are used), a
 module, the layer check and the documents of rows 26 to 30 describe the redesigned package.
 The theory of that redesign is `docs/stratified-higher-order-ghost-state.md`, the files are
 listed with what each holds in `docs/ghost-state-redesign-plan.md`, and
-`docs/no-step-index-review-guide.md` is the guide to the package as it is there.
+`docs/no-step-index-review-guide.md` is the guide to the package as it is.
 
 The work is the commits `f1673f4..HEAD` of the branch `agent/no-step-index-theory`. The package
 has 164 files. 137 of them were only moved: apart from comments and import lines their

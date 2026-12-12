@@ -1,8 +1,9 @@
 # Review guide: a separation logic without step-indexing
 
 This guide is for a reviewer of the package `no-step-index/` (lake library `NoStepIndex`,
-branch `agent/ghost-state`). After two short sections on what is claimed and how to check it, it
-lists every file bottom-up with a brief on each: the model, the program logic, HeapLang, then
+branch `agent/no-step-index-theory`). After two short sections on what is claimed and how to
+check it, it lists every file bottom-up with a brief on each: the model, the program logic,
+HeapLang, then
 the examples. The design is explained in `no-step-index/README.md`. The theory of higher-order
 ghost state (the world over any ghost state, ownership at a rank, names read by a decoder) is
 `docs/stratified-higher-order-ghost-state.md`, and the theory of self-reference (consistent
