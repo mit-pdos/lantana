@@ -1,6 +1,6 @@
-import NoStepIndex.Core.Tower.Invariants
-import NoStepIndex.Lib.Knowledge.Tower
-import NoStepIndex.Lib.Tokens.RegCam
+import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.Knowledge.Tower
+import NoStepIndex.Model.Tokens.RegCam
 
 /-! # A stored update: a knowledge that is no judgment, stored at the rank it speaks of
 
@@ -11,14 +11,14 @@ knowledge, and no language, no judgment and no claims about code.
 
 **What is shown.** The model gives impredicativity by itself. A masked update over the world of
 rank `r`, which opens the invariants of rank `r`, is what is known for its validity
-(`known`, `NoStepIndex/Lib/Knowledge/BIKnowledge.lean`). It is stored in an invariant of rank
+(`known`, `NoStepIndex/Model/Knowledge/BIKnowledge.lean`). It is stored in an invariant of rank
 `r`, and it opens that invariant when it runs. Whoever takes it out of the invariant, outside the
 proofs of claims, runs it. The proof of a claim may hold a stored claim, move it and put it
 back, and may not run it. There is no step-index, no later and no step of a program.
 
 **The setting.** Ranks `I` (any `Rank`), a rank `r` and its successor `b = Rank.succ r`.
 
-* The base algebra is the one-shot cell `RCell` (`NoStepIndex/Lib/Tokens/RegCam.lean`): a token
+* The base algebra is the one-shot cell `RCell` (`NoStepIndex/Model/Tokens/RegCam.lean`): a token
   is `pending` (exclusive) or `shot` (persistent), and `pending ~~> shot` (`own_pending_shot`).
 * The claims (`Claim`): `finish`, the update that shoots the token, and `copy N c`, the update
   that copies the claim `c` of a slot into a fresh slot in the namespace `N`. Their
@@ -36,7 +36,7 @@ back, and may not run it. There is no step-index, no later and no step of a prog
       valid r G c = fupd (cut b) (dec (slotDec r G)) (cut b) (cut b) (post r c)
 
   World satisfaction at `dec (slotDec r G)` is on both sides of the wand, so such an update is
-  neither monotone nor antitone in its world (`NoStepIndex/Examples/Labels/WorldUpdate.lean`).
+  neither monotone nor antitone in its world (`NoStepIndex/Examples/Model/Labels/WorldUpdate.lean`).
   This is the mixed regime: no variance of `valid r` is used anywhere below.
 * `upd r := known (valid r)`: the stored updates of rank `r`.
 
@@ -81,9 +81,9 @@ gives the proof of a claim nothing to run. The update that runs itself is the fi
 allowed by a measure, which is order theory and belongs to the model (the claims ordered by a
 well-founded relation, the validity `Lattice.measured`, closed by `Lattice.le_of_le_measured`;
 `NoStepIndex/Examples/Model/Knowledge/MeasuredUpdate.lean`), or by a step of a program, the guard
-that the program logic adds (`NoStepIndex/Lib/Knowledge/Claims.lean`). Without either it has to
+that the program logic adds (`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`). Without either it has to
 be refused: an update has no step, and a stored update that runs itself is a circular proof with
-nothing between the assumption and its use (`NoStepIndex/Examples/Basics/NegativeFixpoint.lean`).
+nothing between the assumption and its use (`NoStepIndex/Examples/Model/Basics/NegativeFixpoint.lean`).
 No negative theorem is proved here.
 
 ## What was awkward
@@ -92,7 +92,7 @@ No negative theorem is proved here.
   on the rank (`slotDec_slot`, `slotDec_self`); the accessor and the allocations are restated
   with the `if` reduced (`slotInv_acc`, `slotInv_alloc`, `slotInv_alloc_self`), and need the
   label functor and the decoder given (`(U := SU)`, `(D := slotDec r G)`), as in
-  `NoStepIndex/Examples/Knowledge/StoredTask.lean`.
+  `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`.
 * *Definitions in proof-mode goals.* `valid` and `post` are unfolded before `iintro`; a
   postcondition `post r (.copy N c)` is not seen as a handle until it is restated
   (`slot_run_copy`).
@@ -111,9 +111,9 @@ open Iris Iris.BI Iris.ProofMode ORA
 /-! ## Candidates for the library
 
 Two facts on what is known for any validity, with no tower: the greatest family of propositions
-is the constant `True` (for `NoStepIndex/Core/Fixpoint/Lattice.lean`, next to `pi_bot_eq`), so it
+is the constant `True` (for `NoStepIndex/Model/Order/Lattice.lean`, next to `pi_bot_eq`), so it
 is a global knowledge and what is known is valid at it (for
-`NoStepIndex/Lib/Knowledge/BIKnowledge.lean`, next to `known_elim`). -/
+`NoStepIndex/Model/Knowledge/BIKnowledge.lean`, next to `known_elim`). -/
 
 section Library
 

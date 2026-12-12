@@ -123,6 +123,9 @@ import NoStepIndex.Examples.Model.Basics.NegativeFixpoint
 import NoStepIndex.Examples.Model.Basics.ProofMode
 -- Examples: Order
 import NoStepIndex.Examples.Model.Order.MixedFixpoint
+-- Examples: Knowledge (what is known, stored at its own rank, with no program)
+import NoStepIndex.Examples.Model.Knowledge.StoredUpdate
+import NoStepIndex.Examples.Model.Knowledge.MeasuredUpdate
 -- Examples: Labels
 import NoStepIndex.Examples.Model.Labels.Saved
 import NoStepIndex.Examples.Model.Labels.Calculations

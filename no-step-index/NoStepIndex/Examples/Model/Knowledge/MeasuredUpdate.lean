@@ -1,6 +1,6 @@
-import NoStepIndex.Core.Tower.Invariants
-import NoStepIndex.Lib.Knowledge.Tower
-import NoStepIndex.Lib.Regimes.Measure
+import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.Knowledge.Tower
+import NoStepIndex.Model.Regimes.Measure
 
 /-! # A stored view shift with a measure
 
@@ -9,7 +9,7 @@ It shows the closing that the model has, a *measure*: a claim of what is known w
 *runs* a stored claim of the same knowledge that it finds in an invariant of the rank where the
 claims are stored, because that claim is below it in a well-founded order
 (`docs/consistent-knowledge.md`; the measured validity is `Lattice.measured`,
-`NoStepIndex/Lib/Regimes/Measure.lean`). The companion example with no measure, where such a
+`NoStepIndex/Model/Regimes/Measure.lean`). The companion example with no measure, where such a
 claim can be stored and taken out but not run by a proof of a claim, is
 `NoStepIndex/Examples/Model/Knowledge/StoredUpdate.lean`.
 
@@ -28,7 +28,7 @@ claim can be stored and taken out but not run by a proof of a claim, is
 * *The judgment* (`upd r G n`): the masked update over the cut at `b`, at the decoder of `G`, with
   the mask of the slots below `n` (`slotMask r n`), that yields `done n`. It opens invariants of
   rank `r`, and world satisfaction at the decoder of `G` is both given to it and given back, so it
-  is of mixed variance in `G` (`NoStepIndex/Examples/Labels/WorldUpdate.lean`).
+  is of mixed variance in `G` (`NoStepIndex/Examples/Model/Labels/WorldUpdate.lean`).
 * *The validity* (`valid r`) is the measured validity of the judgment: the claim `n` is valid at
   `G` if its update holds whenever the claims of `G` below `n` entail their updates. The
   *stored updates* (`stored r`) are what is known for it (`known`).
@@ -89,7 +89,7 @@ update that runs itself. The measured hypothesis covers only the claims strictly
 update has no step of a program to guard the use of a claim of the knowledge being proved: such
 a proof is circular, with nothing between the assumption and its use, as the paradoxes of
 invariants opened without a later are. The program logic admits it after a step of the program
-(`NoStepIndex/Lib/Knowledge/Claims.lean`). The measure constrains which claims a claim runs, not
+(`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`). The measure constrains which claims a claim runs, not
 which invariants it opens: the masks are nested (`slotMask_subset_diff`) only because the claim
 `n + 1` runs the claim `n` while the slot `n` is open.
 
@@ -100,7 +100,7 @@ which invariants it opens: the masks are nested (`slotMask_subset_diff`) only be
   names of the slot `n` are those whose binary expansion ends in a zero followed by `n` ones
   (`slotNames`): the dependencies have no pairing function on `Nat`.
 * *The decoder is an `abbrev`* on a structure of labels, so that the proof mode sees the
-  disjunction of the body of a slot. As in `NoStepIndex/Examples/Knowledge/StoredTask.lean`, the
+  disjunction of the body of a slot. As in `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`, the
   floor in the decoder makes it stratified at every knowledge, and running the content of a slot
   takes the claim out of the floor (`floor_elim`): a proof of a claim needs nothing of the
   knowledge but the hypothesis of the measure.
@@ -113,9 +113,9 @@ namespace NoStepIndex
 
 /-! ## Candidates for the library: the measured validity in the logic
 
-These belong to a logic form of `NoStepIndex/Lib/Regimes/Measure.lean`, beside
-`NoStepIndex/Lib/Regimes/BIMonotone.lean` (`measured_intro`, `known_measured_le`), and to
-`NoStepIndex/Lib/Knowledge/Tower.lean` (`fits_measured`). -/
+These belong to a logic form of `NoStepIndex/Model/Regimes/Measure.lean`, beside
+`NoStepIndex/Model/Regimes/BIMonotone.lean` (`measured_intro`, `known_measured_le`), and to
+`NoStepIndex/Model/Knowledge/Tower.lean` (`fits_measured`). -/
 
 section Measured
 open Iris Iris.BI
