@@ -10,12 +10,12 @@ public import Lantana.Trace.TemporalFormula
 
 The running system `sysOf Rest` gives the registered records (`reads_sysOf`) and has the
 one-step property at every level (`sysStep_sysOf`, by induction on levels through the check
-`reg_check`); a registered `alwaysI` or `untilI` is read off a run by an induction on positions
-(`always_run`) or on the measure of its obligation (`until_run`), whence the guarantees of the
-formulas at every level above their own (`guarAt_alwaysIGuar`, `guarAt_untilIGuar`), and at the
-rank found (`guar_alwaysIGuar`).
+`reg_check`, which opens the invariants of the registered labels); a registered always or until
+is read off a run by an induction on positions (`always_run`) or on the measure of its obligation
+(`until_run`), whence the guarantees of the formulas at every level above their own
+(`guarAt_alwaysIGuarAt`, `guarAt_untilIGuar`, `guarAt_untilIDoneGuar`). The forms at the rank of
+the content are in `Lantana.Trace.Ranks.TemporalFormulaRun`.
 -/
-
 @[expose] public noncomputable section
 
 namespace Lantana
@@ -26,17 +26,18 @@ open Lantana.Model
 open Iris.Std LawfulPartialMap
 open scoped Lantana.TrProp
 
-variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
+variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
+  {Nm K : Type _} [LogicG PROP GS Nm K] [Language Expr State Event Val]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS Idx GS]
+  [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- An obligation discharged at an event is discharged after any event at which it is
 assigned. -/
 theorem eventObl_assigned_discharged_le {v i' n n' : Nat} {Ω Ω' : Obligations} {k : OblId}
     {fu : Fuel} {o : ThreadId} :
-    eventObl (PROP := IProp GF) v (n, Ω) k (.assigned fu o) ∗ eventObl i' (n', Ω') k .discharged ⊢
+    eventObl (PROP := PROP) v (n, Ω) k (.assigned fu o) ∗ eventObl i' (n', Ω') k .discharged ⊢
       ⌜n ≤ n'⌝ := by
   by_cases hle : i' ≤ v
   · iintro ⟨EA, EF⟩
@@ -55,28 +56,28 @@ theorem eventObl_assigned_discharged_le {v i' n n' : Nat} {Ω Ω' : Obligations}
 /-! ## Certification -/
 
 /-- The running system: the registry state and the resource `Rest`. -/
-def sysOf (Rest : SysT Expr State GF) : SysT Expr State GF :=
+def sysOf (Rest : SysT Expr State PROP) : SysT Expr State PROP :=
   fun n σ tp => iprop(regState (Expr := Expr) (State := State) ∗ Rest n σ tp)
 
 section Certification
-variable {Rest : SysT Expr State GF} {s : GF.I} {R : IProp GF}
+variable {Rest : SysT Expr State PROP} {s : Lv} {R : PROP}
   {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State} {tp : ThreadPool Expr}
   {g : List MEvent} {v : Nat} {Ω : Obligations} {W : Witnesses}
   {FW : FairWitMap (Idx × FairWitness)} {τf : Nat → EventCfg Expr State Event}
   {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat}
 
 /-- A registered record is an interpretation of its entry: the running system gives it. -/
-theorem sysOf_record {s' : GF.I} {G : TrProp (EventCfg Expr State Event)} {j p : Nat} :
+theorem sysOf_record {s' : Lv} {G : TrProp (EventCfg Expr State Event)} {j p : Nat} :
     regIdx j p (.record s' G) ∗ sysOf Rest n σ tp ⊢
       sysOf Rest n σ tp ∗ record (Expr := Expr) (State := State) s' G p := by
   unfold sysOf regState regStateWith
   iintro ⟨#Hj, ⟨%l, Ha, #Hl⟩, HR⟩
   ihave %hl := regAuth_idx_lookup l j p _ $$ Ha Hj
-  have hlk : regEntries (regEntryInterp (Expr := Expr) (State := State)) l ⊢
+  have hlk : regEntries (regEntryInterp (Expr := Expr) (State := State) (PROP := PROP)) l ⊢
       record (Expr := Expr) (State := State) s' G p := by
     unfold regEntries
     exact (BigSepL.bigSepL_lookup (Φ := fun _ pe => iprop((∃ st : HistEntry Expr State Event,
-      histEvent (PROP := IProp GF) pe.1 st) ∗ regEntryInterp (Expr := Expr)
+      histEvent (PROP := PROP) pe.1 st) ∗ regEntryInterp (Expr := Expr)
         (State := State) pe.1 pe.2))
       hl).trans sep_elim_right
   ihave #Rec := hlk $$ Hl
@@ -85,7 +86,7 @@ theorem sysOf_record {s' : GF.I} {G : TrProp (EventCfg Expr State Event)} {j p :
   iframe Ha Hl
 
 /-- The running system gives the registered records below any level. -/
-theorem reads_sysOf (s : GF.I) : ⊢ reads (Expr := Expr) (State := State) s (sysOf Rest) := by
+theorem reads_sysOf (s : Lv) : ⊢ reads (Expr := Expr) (State := State) s (sysOf Rest) := by
   unfold reads readsWith
   iintro !> %n %σ %tp %j %p %s' %hs %G #Hj HS
   iapply sysOf_record
@@ -94,7 +95,7 @@ theorem reads_sysOf (s : GF.I) : ⊢ reads (Expr := Expr) (State := State) s (sy
 /-- A record below `s`, read off a hypothetical step of the system at `n`, with the resources
 kept. -/
 theorem record_elim_sysOf (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
-    (hr : FairRunAt τf sched γ δ h n Ω W FW) (hR : R ⊢ sysOf Rest n σ tp) {s' : GF.I}
+    (hr : FairRunAt τf sched γ δ h n Ω W FW) (hR : R ⊢ sysOf Rest n σ tp) {s' : Lv}
     (hs' : s' < s) {G : TrProp (EventCfg Expr State Event)} :
     record s' G n ∗ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ R ⊢
@@ -107,13 +108,13 @@ theorem record_elim_sysOf (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
   ihave #ST := IH s' hs'
   ihave #RD := reads_sysOf (Rest := Rest) s'
   ihave HS := hR $$ HR
-  iapply record_elim_step Rank.le_rfl hr $$ [Rec ST RD HI MI HS]
+  iapply record_elim_step Level.le_rfl hr $$ [Rec ST RD HI MI HS]
   iframe Rec ST RD HI MI HS
 
 /-- A record registered at `n` below `s`, read off a hypothetical step of the system at `n`,
 with the resources kept. -/
 theorem regIdx_record_elim_sysOf (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
-    (hr : FairRunAt τf sched γ δ h n Ω W FW) (hR : R ⊢ sysOf Rest n σ tp) {s' : GF.I}
+    (hr : FairRunAt τf sched γ δ h n Ω W FW) (hR : R ⊢ sysOf Rest n σ tp) {s' : Lv}
     (hs' : s' < s) {G : TrProp (EventCfg Expr State Event)} {j : Nat} :
     regIdx j n (.record s' G) ∗ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ R ⊢
@@ -128,14 +129,14 @@ theorem regIdx_record_elim_sysOf (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
   ihave HS := hR $$ HR
   ihave ⟨HS, #Rec⟩ := sysOf_record $$ [Hj HS]
   · iframe Hj HS
-  iapply record_elim_step Rank.le_rfl hr $$ [Rec ST RD HI MI HS]
+  iapply record_elim_step Level.le_rfl hr $$ [Rec ST RD HI MI HS]
   iframe Rec ST RD HI MI HS
 
 /-- The certificate of one registered entry at level `s`, from its interpretation, with the
 resources kept. -/
 theorem cert_of_entry (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
     (hr : FairRunAt τf sched γ δ h n Ω W FW) (hR : R ⊢ sysOf Rest n σ tp) (p : Nat)
-    (e : RegEntry GF.I (EventCfg Expr State Event)) :
+    (e : RegEntry Lv (EventCfg Expr State Event)) :
     regEntryInterp (Expr := Expr) (State := State) p e ⊢ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ R -∗
     |={⊤}=> cert s n τf e ∗ historyInterp h n σ tp ∗
@@ -156,9 +157,14 @@ theorem cert_of_entry (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
   | always s' N G =>
     by_cases hs' : s' < s
     · unfold regEntryInterp
-      iintro ⟨%r, %P, #Hinv, #HG⟩ ⟨HI, MI, HR⟩
+      iintro ⟨%c, #Hinv, #HG⟩ ⟨HI, MI, HR⟩
+      haveI : Stored (DecGS.dec (PROP := PROP) c) c := ⟨rfl⟩
+      ihave #Hinv : inv N (DecGS.dec (PROP := PROP) c) $$ []
+      · unfold Mask.inv
+        iexact Hinv
       imod inv_acc (E := ⊤) CoPset.subseteq_top $$ Hinv with ⟨HP, Hclose⟩
-      ihave ⟨#Hrec, HI, MI, HP⟩ := guarAt_elim_keep s' P.1 G h n σ tp g v Ω W FW tp.length
+      ihave ⟨#Hrec, HI, MI, HP⟩ := guarAt_elim_keep s' (DecGS.dec c) G h n σ tp g v Ω W FW
+        tp.length
         (Cfg.Crashed (tp, σ)) $$ HG [HI MI HP]
       · iframe HI MI HP
       imod Hclose $$ HP with -
@@ -178,14 +184,14 @@ theorem cert_of_entry (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
   | «until» s' N k G₁ G₂ =>
     by_cases hs' : s' < s
     · unfold regEntryInterp
-      iintro ⟨%r, %P, #OI, #HG⟩ ⟨HI, MI, HR⟩
-      imod Obl.inv_acc ⊤ N k P.1 _ CoPset.subseteq_top $$ OI with ⟨Var, Hclose⟩
-      icases (Obl.variant_unfold k P.1 _).1 $$ Var with (⟨A, HP⟩ | ⟨#D, #Hd⟩)
-      · ihave ⟨#Hrec, HI, MI, HP⟩ := guarAt_elim_keep s' P.1 G₁ h n σ tp g v Ω W FW tp.length
+      iintro ⟨%P, %c, %hc, #OI, #HG⟩ ⟨HI, MI, HR⟩
+      imod Obl.inv_acc ⊤ N k P _ CoPset.subseteq_top $$ OI with ⟨Var, Hclose⟩
+      icases (Obl.variant_unfold k P _).1 $$ Var with (⟨A, HP⟩ | ⟨#D, #Hd⟩)
+      · ihave ⟨#Hrec, HI, MI, HP⟩ := guarAt_elim_keep s' P G₁ h n σ tp g v Ω W FW tp.length
           (Cfg.Crashed (tp, σ)) $$ HG [HI MI HP]
         · iframe HI MI HP
         imod Hclose $$ [A HP] with -
-        · iapply (Obl.variant_unfold k P.1 _).2
+        · iapply (Obl.variant_unfold k P _).2
           ileft
           iframe A HP
         imod record_elim_sysOf IH hr hR hs' $$ [Hrec HI MI HR] with ⟨%hG, HS⟩
@@ -202,7 +208,7 @@ theorem cert_of_entry (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
           (n', Ω') k .discharged $$ [MI EF] with %⟨-, -, -, hn', -⟩
         · iframe MI EF
         imod Hclose $$ [] with -
-        · iapply (Obl.variant_unfold k P.1 _).2
+        · iapply (Obl.variant_unfold k P _).2
           iright
           iframe D
           iunfold untilDischarged
@@ -237,7 +243,7 @@ theorem cert_of_entry (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
 /-- The certificates of the entries `l` at level `s`, with the resources kept. -/
 theorem certify_entries (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
     (hr : FairRunAt τf sched γ δ h n Ω W FW) (hR : R ⊢ sysOf Rest n σ tp)
-    (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) :
+    (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) :
     regEntries (regEntryInterp (Expr := Expr) (State := State)) l ⊢ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ R -∗
     |={⊤}=> ([∗list] pe ∈ l, cert s n τf pe.2) ∗ historyInterp h n σ tp ∗
@@ -251,7 +257,7 @@ theorem certify_entries (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
     iempintro
   | cons pe l ih =>
     have hcons : regEntries (regEntryInterp (Expr := Expr) (State := State)) (pe :: l) ⊢
-        iprop(((∃ st : HistEntry Expr State Event, histEvent (PROP := IProp GF) pe.1 st) ∗
+        iprop(((∃ st : HistEntry Expr State Event, histEvent (PROP := PROP) pe.1 st) ∗
             regEntryInterp (Expr := Expr) (State := State) pe.1 pe.2) ∗
           regEntries (regEntryInterp (Expr := Expr) (State := State)) l) := by
       unfold regEntries
@@ -316,8 +322,8 @@ theorem reg_check (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
 /-- **The one-step property of the running system, at every rank**, by well-founded induction
 on the rank: the check at rank `s` certifies the entries of rank below `s` by the one-step
 property at their ranks. -/
-theorem sysStep_sysOf (hstep : ⊢ physStep (sysOf Rest)) (s : GF.I) : ⊢ sysStep s (sysOf Rest) := by
-  refine Rank.lt_wf.induction (C := fun s => ⊢ sysStep (Expr := Expr) s (sysOf Rest)) s ?_
+theorem sysStep_sysOf (hstep : ⊢ physStep (sysOf Rest)) (s : Lv) : ⊢ sysStep s (sysOf Rest) := by
+  refine Level.lt_wf.induction (C := fun s => ⊢ sysStep (Expr := Expr) s (sysOf Rest)) s ?_
   intro s IH
   ihave #ST := hstep
   unfold sysStep
@@ -337,19 +343,19 @@ end Certification
 
 section Loops
 
-omit [InvGS GF] [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State] in
+omit [DecGS PROP K] [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- The bundle of the check at `n` at a rank above `s` certifies an `always` entry of rank `s`
 registered before `n`. -/
-theorem bundle_always_cert {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))}
+theorem bundle_always_cert {s t : Lv} {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))}
     {n j p : Nat} {N : Namespace} {G : TrProp (EventCfg Expr State Event)}
     {τf : Nat → EventCfg Expr State Event} (hst : s < t) (hpn : p < n) :
-    bundle t l n τf ∗ regIdx j p (.always s N G) ⊢ ⌜G ⟨n, τf⟩⌝ := by
+    bundle (PROP := PROP) t l n τf ∗ regIdx j p (.always s N G) ⊢ ⌜G ⟨n, τf⟩⌝ := by
   unfold bundle
   iintro ⟨⟨#Hlb, %hlast, #Cs⟩, #Hj⟩
   icases regIdx_lb_pos j p _ hlast $$ Hlb Hj with %hpos
   rcases hpos with hin | hle
-  · have hc : ([∗list] pe ∈ l, cert (GF := GF) t n τf pe.2) ⊢ ⌜s < t → G ⟨n, τf⟩⌝ :=
-      BigSepL.bigSepL_lookup (Φ := fun _ pe => cert (GF := GF) t n τf pe.2) hin
+  · have hc : ([∗list] pe ∈ l, cert (PROP := PROP) t n τf pe.2) ⊢ ⌜s < t → G ⟨n, τf⟩⌝ :=
+      BigSepL.bigSepL_lookup (Φ := fun _ pe => cert (PROP := PROP) t n τf pe.2) hin
     ihave %hc := hc $$ Cs
     ipureintro
     exact hc hst
@@ -358,7 +364,7 @@ theorem bundle_always_cert {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCf
 
 /-- The loop of `always`, by induction on the number `k` of steps: from any position `m` after
 the registration, the system reaches `m + k`, where the check certifies the entry. -/
-theorem always_run {Sys : SysT Expr State GF} {s t : GF.I} (hst : s < t) {j p : Nat}
+theorem always_run {Sys : SysT Expr State PROP} {s t : Lv} (hst : s < t) {j p : Nat}
     {N : Namespace} {G : TrProp (EventCfg Expr State Event)} (k : Nat) :
     sysStep t Sys ∗ regIdx j p (.always s N G) ⊢
       ∀ (m : Nat) (h : List (HistEntry Expr State Event)) (σ : State) (tp : ThreadPool Expr)
@@ -393,10 +399,10 @@ theorem always_run {Sys : SysT Expr State GF} {s t : GF.I} (hst : s < t) {j p : 
 
 /-- The record of `□ₜ G` at a position `n` from the registration on, at a level above the level
 of the entry. -/
-theorem always_record {s t : GF.I} (hst : s < t) {j j' p n : Nat} (hpn : p ≤ n) {N : Namespace}
+theorem always_record {s t : Lv} (hst : s < t) {j j' p n : Nat} (hpn : p ≤ n) {N : Namespace}
     {G : TrProp (EventCfg Expr State Event)} :
     regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ⊢
-      record (Expr := Expr) (State := State) t (□ₜ G) n := by
+      record (Expr := Expr) (State := State) (PROP := PROP) t (□ₜ G) n := by
   rw [record_unfold]
   iintro ⟨#Hj, #Hj'⟩ !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST #RD
     %⟨hs, hr⟩ #Hb ⟨HI, MI, HS⟩
@@ -412,7 +418,7 @@ theorem always_record {s t : GF.I} (hst : s < t) {j j' p n : Nat} (hpn : p ≤ n
       ipureintro
       exact hG
     · ihave ⟨HS, #R⟩ := reads_elim hst $$ RD Hj' HS
-      iapply record_elim_le (Rank.le_of_lt hst) hr hs $$ [R ST RD Hb HI MI HS]
+      iapply record_elim_le (Level.le_of_lt hst) hr hs $$ [R ST RD Hb HI MI HS]
       iframe R ST RD Hb HI MI HS
   | succ k =>
     ihave R := always_run hst k $$ [ST Hj]
@@ -425,16 +431,16 @@ theorem always_record {s t : GF.I} (hst : s < t) {j j' p n : Nat} (hpn : p ≤ n
 /-! ### The guarantees of `alwaysI` -/
 
 section Always
-variable {N : Namespace} {P : IProp GF} {s t : GF.I} [HasRank P s]
+variable {N : Namespace} {P : PROP} {s t : Lv} {c : K} [Stored P c]
 
 /-- A registered always guarantees the always of its property at every level above the rank of
 its content. -/
-theorem guarAt_alwaysIGuar {G : TrProp (EventCfg Expr State Event)} (hst : s < t) :
-    ⊢ alwaysIGuar (Expr := Expr) (State := State) N P G ⊨ₜ[t] □ₜ G := by
-  have hA : alwaysIGuar (Expr := Expr) (State := State) N P G ⊢
+theorem guarAt_alwaysIGuarAt {G : TrProp (EventCfg Expr State Event)} (hst : s < t) :
+    ⊢ alwaysIGuarAt (Expr := Expr) (State := State) s N P G ⊨ₜ[t] □ₜ G := by
+  have hA : alwaysIGuarAt (Expr := Expr) (State := State) s N P G ⊢
       iprop(∃ (j j' r : Nat) (st : HistEntry Expr State Event), regIdx j r (.always s N G) ∗
         regIdx j' r (.record s G) ∗ histEvent r st ∗ inv N P) := by
-    rw [alwaysIGuar_unfold]
+    rw [alwaysIGuarAt_unfold]
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed ⟨HI, -, A⟩
@@ -448,73 +454,28 @@ theorem guarAt_alwaysIGuar {G : TrProp (EventCfg Expr State Event)} (hst : s < t
   iapply always_record hst hrn
   iframe Hj Hj'
 
-theorem guarAt_alwaysIAs {V : IProp GF} {r : GF.I} [HasRank V r] (hst : s < t) :
-    ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ[t] □ₜ TrProp.canon V := by
-  rw [alwaysIAs_eq]
-  exact guarAt_alwaysIGuar hst
-
-theorem guarAt_alwaysI (hst : s < t) :
-    ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ[t] □ₜ TrProp.canon P := by
-  rw [alwaysI_eq]
-  exact guarAt_alwaysIGuar hst
-
-theorem guarAt_alwaysIAs_valid {V : IProp GF} {r : GF.I} [HasRank V r]
-    {G : TrProp (EventCfg Expr State Event)} (hst : s < t) (hG : ⊢ V ⊨ₜ[r] G) :
-    ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ[t] □ₜ G :=
-  (guarAt_alwaysIAs hst).trans (guarAt_weaken (TrProp.always_mono (TrProp.canon_le hG)))
-
-theorem guarAt_alwaysI_valid {G : TrProp (EventCfg Expr State Event)} (hst : s < t)
-    (hG : ⊢ P ⊨ₜ[s] G) : ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ[t] □ₜ G :=
-  (guarAt_alwaysI hst).trans (guarAt_weaken (TrProp.always_mono (TrProp.canon_le hG)))
-
-/-! The same at the rank found for the formula. -/
-
-theorem guar_alwaysIGuar {G : TrProp (EventCfg Expr State Event)}
-    [HasRank (alwaysIGuar (Expr := Expr) (State := State) N P G) t] (hst : s < t) :
-    ⊢ alwaysIGuar (Expr := Expr) (State := State) N P G ⊨ₜ □ₜ G :=
-  guarAt_alwaysIGuar hst
-
-theorem guar_alwaysIAs {V : IProp GF} {r : GF.I} [HasRank V r]
-    [HasRank (alwaysIAs (Expr := Expr) (State := State) N P V) t] (hst : s < t) :
-    ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ □ₜ TrProp.canon V :=
-  guarAt_alwaysIAs hst
-
-theorem guar_alwaysI [HasRank (alwaysI (Expr := Expr) (State := State) N P) t] (hst : s < t) :
-    ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ □ₜ TrProp.canon P :=
-  guarAt_alwaysI hst
-
-theorem guar_alwaysIAs_valid {V : IProp GF} {r : GF.I} [HasRank V r]
-    [HasRank (alwaysIAs (Expr := Expr) (State := State) N P V) t]
-    {G : TrProp (EventCfg Expr State Event)} (hst : s < t) (hG : ⊢ V ⊨ₜ G) :
-    ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ □ₜ G :=
-  guarAt_alwaysIAs_valid hst hG
-
-theorem guar_alwaysI_valid [HasRank (alwaysI (Expr := Expr) (State := State) N P) t]
-    {G : TrProp (EventCfg Expr State Event)} (hst : s < t) (hG : ⊢ P ⊨ₜ G) :
-    ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ □ₜ G :=
-  guarAt_alwaysI_valid hst hG
-
 end Always
 
 /-! ### The until loop -/
 
-omit [InvGS GF] [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State] in
+omit [DecGS PROP K] [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- The bundle of the check at `n` at a rank above `s` certifies the left or the right property
 of an `until` entry of rank `s` registered before `n`, whose obligation is assigned at `n`. -/
-theorem bundle_until_cert {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))}
+theorem bundle_until_cert {s t : Lv} {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))}
     {n j p : Nat} {N : Namespace} {k : OblId} {G₁ G₂ : TrProp (EventCfg Expr State Event)}
     {τf : Nat → EventCfg Expr State Event} {v : Nat} {Ω : Obligations} {fu : Fuel} {o : ThreadId}
     (hst : s < t) (hpn : p < n) :
-    bundle t l n τf ∗ regIdx j p (.until s N k G₁ G₂) ∗ eventObl v (n, Ω) k (.assigned fu o) ⊢
+    bundle (PROP := PROP) t l n τf ∗ regIdx j p (.until s N k G₁ G₂) ∗
+      eventObl v (n, Ω) k (.assigned fu o) ⊢
       ⌜G₁ ⟨n, τf⟩ ∨ G₂ ⟨n, τf⟩⌝ := by
   unfold bundle
   iintro ⟨⟨#Hlb, %hlast, #Cs⟩, #Hj, #EA⟩
   icases regIdx_lb_pos j p _ hlast $$ Hlb Hj with %hpos
   rcases hpos with hin | hle
-  · have hc : ([∗list] pe ∈ l, cert (GF := GF) t n τf pe.2) ⊢
+  · have hc : ([∗list] pe ∈ l, cert (PROP := PROP) t n τf pe.2) ⊢
         iprop(⌜s < t → G₁ ⟨n, τf⟩ ∨ G₂ ⟨n, τf⟩⌝ ∨
           ∃ (n' i' : Nat) (Ω' : Obligations), ⌜n' < n⌝ ∗ eventObl i' (n', Ω') k .discharged) :=
-      BigSepL.bigSepL_lookup (Φ := fun _ pe => cert (GF := GF) t n τf pe.2) hin
+      BigSepL.bigSepL_lookup (Φ := fun _ pe => cert (PROP := PROP) t n τf pe.2) hin
     icases hc $$ Cs with (%hc | ⟨%n', %i', %Ω', %hn', #EF⟩)
     · ipureintro
       exact hc hst
@@ -527,10 +488,10 @@ theorem bundle_until_cert {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg
 
 /-- The step from `m` discharged `k`, assigned at `m`: with `G₁` at `m`, the record of `G₂`
 registered at the discharge, at `m` or at `m + 1`, read off the run, gives the until at `m`. -/
-theorem until_run_discharged {Sys : SysT Expr State GF} {s t : GF.I} (hst : s < t)
-    {N : Namespace} {k : OblId} {P : IProp GF} {r : GF.I} [HasRank P r]
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)}
-    {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))} {m v : Nat}
+theorem until_run_discharged {Sys : SysT Expr State PROP} {s t : Lv} (hst : s < t)
+    {N : Namespace} {k : OblId} {P : PROP} {G₁ G₂ : TrProp (EventCfg Expr State Event)}
+    {c : K} [Stored (Obl.content k P (untilDischarged s k G₂)) c]
+    {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))} {m v : Nat}
     {Ω Ω₀ Ω' : Obligations} {fu : Fuel} {o : ThreadId} {h : List (HistEntry Expr State Event)}
     {σ : State} {tp : ThreadPool Expr} {g : List MEvent} {v' : Nat} {W : Witnesses}
     {FW : FairWitMap (Idx × FairWitness)} {τf : Nat → EventCfg Expr State Event}
@@ -569,11 +530,11 @@ theorem until_run_discharged {Sys : SysT Expr State GF} {s t : GF.I} (hst : s < 
     simp only at hn₁
     rcases Nat.lt_or_eq_of_le hn₁ with hlt | heq
     · obtain rfl : n' = m := by omega
-      ihave H := record_elim_le (Rank.le_of_lt hst) hr hs $$ [Rec ST RD Hb HI MI HS]
+      ihave H := record_elim_le (Level.le_of_lt hst) hr hs $$ [Rec ST RD Hb HI MI HS]
       · iframe Rec ST RD Hb HI MI HS
       iapply fupd_mono (pure_mono (TrProp.until_now (R := G₁) _)) $$ H
     · subst heq
-      ihave H := record_elim_step (Rank.le_of_lt hst) hr $$ [Rec ST RD HI MI HS]
+      ihave H := record_elim_step (Level.le_of_lt hst) hr $$ [Rec ST RD HI MI HS]
       · iframe Rec ST RD HI MI HS
       iapply fupd_mono (pure_mono fun hG₂ => TrProp.until_next hG₁ (TrProp.until_now _ hG₂))
         $$ H
@@ -582,9 +543,10 @@ theorem until_run_discharged {Sys : SysT Expr State GF} {s t : GF.I} (hst : s < 
 assigned at a position `m` after the registration: the check at `m` certifies `G₁` or `G₂`
 there; if the step from `m` discharges `k`, the record of `G₂` registered at the discharge, at
 `m` or at `m + 1`, is read off the run; otherwise the measure dropped. -/
-theorem until_run {Sys : SysT Expr State GF} {s t : GF.I} (hst : s < t)
-    {j p : Nat} {N : Namespace} {k : OblId} {P : IProp GF} {r : GF.I} [HasRank P r]
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)} (w : Fuel) :
+theorem until_run {Sys : SysT Expr State PROP} {s t : Lv} (hst : s < t)
+    {j p : Nat} {N : Namespace} {k : OblId} {P : PROP}
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
+    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (w : Fuel) :
     sysStep t Sys ∗ reads t Sys ∗ regIdx j p (.until s N k G₁ G₂) ∗
       Obl.inv N k P (untilDischarged (Expr := Expr) (State := State) s k G₂) ⊢
       ∀ (m : Nat) (h : List (HistEntry Expr State Event)) (σ : State) (tp : ThreadPool Expr)
@@ -624,9 +586,10 @@ theorem until_run {Sys : SysT Expr State GF} {s t : GF.I} (hst : s < t)
 
 /-- The record of `G₁ Uₜ G₂` at a position `n` from the registration on at which `k` is
 assigned, at a level above the level of the entry. -/
-theorem until_record {s t : GF.I} (hst : s < t) {j j' p n : Nat}
-    (hpn : p ≤ n) {N : Namespace} {k : OblId} {P : IProp GF} {r : GF.I} [HasRank P r]
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)} {v : Nat} {Ω : Obligations} {fu : Fuel}
+theorem until_record {s t : Lv} (hst : s < t) {j j' p n : Nat}
+    (hpn : p ≤ n) {N : Namespace} {k : OblId} {P : PROP}
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
+    [Stored (Obl.content k P (untilDischarged s k G₂)) c] {v : Nat} {Ω : Obligations} {fu : Fuel}
     {o : ThreadId} :
     regIdx j p (.until s N k G₁ G₂) ∗ regIdx j' p (.record s G₁) ∗
       Obl.inv N k P (untilDischarged (Expr := Expr) (State := State) s k G₂) ∗
@@ -650,7 +613,7 @@ theorem until_record {s t : GF.I} (hst : s < t) {j j' p n : Nat}
       iintro ⟨HI, MI, HS⟩
       ihave ⟨HS, #R⟩ := reads_elim hst $$ RD Hj' HS
       iapply fupd_mono (pure_mono Or.inl)
-      iapply record_elim_le (Rank.le_of_lt hst) hr hs $$ [R ST RD Hb HI MI HS]
+      iapply record_elim_le (Level.le_of_lt hst) hr hs $$ [R ST RD Hb HI MI HS]
       iframe R ST RD Hb HI MI HS
   imod H₁ with ⟨%hG, HI, MI, HS⟩
   rcases hG with hG₁ | hG₂
@@ -679,11 +642,11 @@ theorem until_record {s t : GF.I} (hst : s < t) {j j' p n : Nat}
 /-! ### The guarantees of `untilI` and `untilIDone` -/
 
 section Until
-variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF} {r r' s t : GF.I}
+variable {N : Namespace} {k : OblId} {q : Qp} {P Q : PROP} {s t : Lv}
 
 /-- A registered until guarantees the until of its properties at every level above its own. -/
-theorem guarAt_untilIGuar [HasRank P r] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
-    (hst : s < t) :
+theorem guarAt_untilIGuar {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
+    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hst : s < t) :
     ⊢ untilIGuar (Expr := Expr) (State := State) s N k q P Q G₁ G₂ ⊨ₜ[t] (G₁ Uₜ G₂) := by
   have hU : untilIGuar (Expr := Expr) (State := State) s N k q P Q G₁ G₂ ⊢
       iprop(Obl.assigned k q.half ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝ ∗ untilIGuarPers s N k P G₁ G₂) := by
@@ -707,19 +670,6 @@ theorem guarAt_untilIGuar [HasRank P r] {G₁ G₂ : TrProp (EventCfg Expr State
   iapply until_record hst (P := P) hpn
   iframe Hj Hj' OI EA
 
-theorem guarAt_untilI [HasRank P r] [HasRank Q r'] (hst : Rank.max r r' < t) :
-    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ[t]
-      (TrProp.canon P Uₜ TrProp.canon Q) := by
-  rw [untilI_eq]
-  exact guarAt_untilIGuar hst
-
-theorem guarAt_untilI_valid [HasRank P r] [HasRank Q r']
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)}
-    (hst : Rank.max r r' < t) (hG₁ : ⊢ P ⊨ₜ[r] G₁) (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
-    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
-  (guarAt_untilI hst).trans
-    (guarAt_weaken (TrProp.until_mono (TrProp.canon_le hG₁) (TrProp.canon_le hG₂)))
-
 /-- A done until guarantees the until of any left property at every level above its own. -/
 theorem guarAt_untilIDoneGuar {G₂ : TrProp (EventCfg Expr State Event)} (hst : s ≤ t)
     (G₁ : TrProp (EventCfg Expr State Event)) :
@@ -736,85 +686,6 @@ theorem guarAt_untilIDoneGuar {G₂ : TrProp (EventCfg Expr State Event)} (hst :
   iapply guarAt_elim s Q G₂ h n σ tp m i Ω W FW tc crashed $$ [] [HI MI HQ]
   · iapply hG₂
   · iframe HI MI HQ
-
-theorem guarAt_untilIDone [HasRank Q r'] (h : r' ≤ t) (G₁ : TrProp (EventCfg Expr State Event)) :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ[t] (G₁ Uₜ TrProp.canon Q) := by
-  rw [untilIDone_eq]
-  exact guarAt_untilIDoneGuar h G₁
-
-theorem guarAt_untilIDone_finally [HasRank Q r'] (h : r' ≤ t) :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ[t]
-      ◇ₜ (TrProp.canon (Expr := Expr) (State := State) Q) :=
-  guarAt_untilIDone h ⌜True⌝ₜ
-
-theorem guarAt_untilIDone_valid [HasRank Q r'] (h : r' ≤ t)
-    (G₁ : TrProp (EventCfg Expr State Event))
-    {G₂ : TrProp (EventCfg Expr State Event)} (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
-  (guarAt_untilIDone h G₁).trans
-    (guarAt_weaken (TrProp.until_mono (fun _ h => h) (TrProp.canon_le hG₂)))
-
-/-- `finallyI` as the until of `True`, whose rank is `Rank.zero`. -/
-theorem guarAt_finallyI_valid [HasRank Q r'] (hst : r' < t)
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)}
-    (hG₁ : ⊢ (iprop(True) : IProp GF) ⊨ₜ[Rank.zero] G₁) (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
-    ⊢ finallyI (Expr := Expr) (State := State) N k q Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
-  guarAt_untilI_valid ((Rank.max_zero_left r').symm ▸ hst) hG₁ hG₂
-
-/-! The same at the rank found for the formula. -/
-
-theorem guar_untilIGuar [HasRank P r] {G₁ G₂ : TrProp (EventCfg Expr State Event)}
-    [HasRank (untilIGuar (Expr := Expr) (State := State) s N k q P Q G₁ G₂) t]
-    (hst : s < t) :
-    ⊢ untilIGuar (Expr := Expr) (State := State) s N k q P Q G₁ G₂ ⊨ₜ (G₁ Uₜ G₂) :=
-  guarAt_untilIGuar hst
-
-theorem guar_untilI [HasRank P r] [HasRank Q r']
-    [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
-    (hst : Rank.max r r' < t) :
-    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ
-      (TrProp.canon P Uₜ TrProp.canon Q) :=
-  guarAt_untilI hst
-
-theorem guar_untilI_valid [HasRank P r] [HasRank Q r']
-    [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hst : Rank.max r r' < t)
-    (hG₁ : ⊢ P ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
-    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ (G₁ Uₜ G₂) :=
-  guarAt_untilI_valid hst hG₁ hG₂
-
-theorem guar_untilIDoneGuar {G₂ : TrProp (EventCfg Expr State Event)}
-    [HasRank (untilIDoneGuar (Expr := Expr) (State := State) s k Q G₂) t] (hst : s ≤ t)
-    (G₁ : TrProp (EventCfg Expr State Event)) :
-    ⊢ untilIDoneGuar (Expr := Expr) (State := State) s k Q G₂ ⊨ₜ (G₁ Uₜ G₂) :=
-  guarAt_untilIDoneGuar hst G₁
-
-theorem guar_untilIDone [HasRank Q r']
-    [HasRank (untilIDone (Expr := Expr) (State := State) k Q) t]
-    (h : r' ≤ t) (G₁ : TrProp (EventCfg Expr State Event)) :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ (G₁ Uₜ TrProp.canon Q) :=
-  guarAt_untilIDone h G₁
-
-theorem guar_untilIDone_finally [HasRank Q r']
-    [HasRank (untilIDone (Expr := Expr) (State := State) k Q) t] (h : r' ≤ t) :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ
-      ◇ₜ (TrProp.canon (Expr := Expr) (State := State) Q) :=
-  guarAt_untilIDone_finally h
-
-theorem guar_untilIDone_valid [HasRank Q r']
-    [HasRank (untilIDone (Expr := Expr) (State := State) k Q) t]
-    (h : r' ≤ t) (G₁ : TrProp (EventCfg Expr State Event))
-    {G₂ : TrProp (EventCfg Expr State Event)} (hG₂ : ⊢ Q ⊨ₜ G₂) :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ (G₁ Uₜ G₂) :=
-  guarAt_untilIDone_valid h G₁ hG₂
-
-/-- `finallyI` as the until of `True`, at the rank of its right formula. -/
-theorem guar_finallyI_valid [HasRank Q r']
-    [HasRank (finallyI (Expr := Expr) (State := State) N k q Q) t] (hst : r' < t)
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)}
-    (hG₁ : ⊢ (iprop(True) : IProp GF) ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
-    ⊢ finallyI (Expr := Expr) (State := State) N k q Q ⊨ₜ (G₁ Uₜ G₂) :=
-  guarAt_finallyI_valid hst hG₁ hG₂
 
 end Until
 
