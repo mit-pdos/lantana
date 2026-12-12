@@ -21,8 +21,10 @@ of notes 2 and 3 are its regimes, and the ways in which this package refers to s
 instances of one scheme (*One scheme*, under *Design*). Its order theory is `Model/Knowledge/`.
 
 The theory has two parts, and the package is divided by them. **Part I, the model**
-(`Model/`), is the logic, stratified storage (note 1) and the theory of self-reference at one
-rank. Its theory of self-reference is knowledge at a cut (note 4): for any validity, with
+(`Model/`), is the logic, stratified storage and higher-order ghost state (note 1), and the
+theory of self-reference at one rank. Ghost state of any kind is held at a rank, and
+invariants, saved propositions, tokens and the heap are libraries of it. Its theory of
+self-reference is knowledge at a cut (note 4): for any validity, with
 no law, and any cut, a consistent knowledge inside the cut, which can be stored at the rank
 that it speaks of. Blocks of labels (note 2), anchored fixed points (note 3), strata and
 measures are libraries derived from it, one for each kind of validity. **Part II, the
@@ -40,7 +42,9 @@ brief on each, and what to check in what order. The division in two parts and th
 cut are the plan of `docs/prototype-redesign-model-and-program-logic.md`, which follows the view
 of `docs/core-theory-and-consistent-knowledge-digest.md`; both describe the package as it was
 before. `docs/prototype-redesign-review-guide.md` lists the 27 files that the plan created or
-changed, bottom-up, each with a remark.
+changed, bottom-up, each with a remark. The world over any ghost state, with invariants and
+saved propositions as applications of it, is the theory of
+`docs/stratified-higher-order-ghost-state.md`.
 
 For a short explanation of the model and of note 3's theory, read
 `docs/stratified-model-and-anchored-fixed-points-digest.md` first.
@@ -56,8 +60,9 @@ linters, the axioms).
 ## How to read this
 
 **What is here.** A model of a higher-order concurrent separation logic with no later modality
-and no step index, with an invariant library over it and the theory of self-reference that
-takes the place of step-indexing where a definition refers to itself; a program logic with one
+and no step index, with higher-order ghost state of any kind at ranks, libraries of ghost state
+over it (invariants, saved propositions, tokens, the heap), and the theory of self-reference
+that takes the place of step-indexing where a definition refers to itself; a program logic with one
 judgment over the model; HeapLang as an instance; and examples that take each mechanism to a
 closed theorem. Everything is proved in Lean with no `sorry` and no axiom beyond `propext`,
 `Classical.choice` and `Quot.sound`. The package is about safety (and termination, for `twp`):
@@ -70,7 +75,7 @@ header.
 
 | Part | What it holds | What it may reach |
 |---|---|---|
-| `Model/` | Part I: the logic, invariants over a registry and a decoder, the stratified model, knowledge at a cut and the libraries derived from it, and the ghost state that names things at run time (tokens, the heap, scopes) | Iris-Lean, but no program logic and no language (R1) |
+| `Model/` | Part I: the logic, the stratified model and its higher-order ghost state, labels and decoders, knowledge at a cut and the libraries derived from it, and the libraries of ghost state (saved propositions, invariants over a registry and a decoder, and what names things at run time: tokens, the heap, scopes) | Iris-Lean, but no program logic and no language (R1) |
 | `ProgramLogic/` | Part II: coinduction up to a closure and the closing theorem, the judgment over any language, the judgment in the model, and its libraries (stored judgments, claims, tables of tokens, scopes) | `Model/` and Iris-Lean's interface of a language, but no object language (R2) |
 | `HeapLang/` | the instance: the judgment at Iris-Lean's HeapLang, its laws, its tactics and adequacy from the empty heap | the theory and Iris-Lean's HeapLang, which each of its files reaches (R3) |
 | `Examples/Model/` | tests of the model with no program (see "Layout") | everything but a language (R4) |
@@ -85,35 +90,44 @@ step.
 
 **The layers.** Inside the theory the directories are layers, and each is *core*, a *library*
 or the *instance*. A directory imports only itself and the directories of its row. A core
-directory imports only core directories; the libraries of self-reference, `Model/Regimes/`,
-`Model/Labels/` and `Model/Contracts/`, reach `Model/Knowledge/`; and no declaration of
-`Model/Knowledge/` assumes that a validity is monotone or antitone (R5).
+directory of the model imports only core directories of the model; a core directory of the
+program logic imports only core directories and the two directories of invariants,
+`Model/Inv/` and `Model/InvTower/`, the one library of the model that the program logic is
+built on; the libraries of self-reference, `Model/Regimes/`, `Model/Labels/` and
+`Model/Contracts/`, reach `Model/Knowledge/`; and no declaration of `Model/Knowledge/` assumes
+that a validity is monotone or antitone (R5).
 
 | Directory | Tier | Imports |
 |---|---|---|
-| `Model/Order/`, `Model/Logic/`, `Model/Algebra/` | core | nothing of the package |
-| `Model/Inv/` | core | `Model/Logic/` |
-| `Model/Tower/` | core | `Model/Order/`, `Model/Logic/`, `Model/Algebra/`, `Model/Inv/` |
+| `Model/Order/`, `Model/Logic/` | core | nothing of the package |
+| `Model/Tower/` | core | `Model/Order/`, `Model/Logic/` |
+| `Model/Ghost/` | core | `Model/Tower/` |
 | `Model/Knowledge/` | core | `Model/Order/`; `Model/Tower/` in `Tower.lean` only |
 | `Model/Regimes/` | library | `Model/Knowledge/` |
-| `Model/Labels/` | library | `Model/Tower/`, `Model/Knowledge/`, `Model/Regimes/` |
+| `Model/Labels/` | library | `Model/Tower/`, `Model/Ghost/`, `Model/Knowledge/`, `Model/Regimes/` |
+| `Model/Saved/` | library | `Model/Ghost/` |
+| `Model/Inv/` | library | `Model/Logic/` |
+| `Model/InvTower/` | library | `Model/Inv/`, `Model/Tower/`, `Model/Ghost/` |
 | `Model/Contracts/` | library | `Model/Order/`, `Model/Tower/`, `Model/Regimes/` |
-| `Model/Heap/` | library | `Model/Tower/` |
-| `Model/Tokens/` | library | `Model/Tower/`, `Model/Heap/` |
+| `Model/Heap/` | library | `Model/Tower/`, `Model/Ghost/` |
+| `Model/Tokens/` | library | `Model/Ghost/`, `Model/Heap/`, `Model/InvTower/` |
 | `Model/Scoped/` | library | `Model/Inv/`, `Model/Heap/` |
 | `ProgramLogic/Coinduction/` | core | `Model/Order/`; `Model/Knowledge/` in `Closing.lean` only |
 | `ProgramLogic/Judgment/` | core | `ProgramLogic/Coinduction/`, `Model/Order/`, `Model/Inv/` |
-| `ProgramLogic/Level/` | core | `ProgramLogic/Judgment/`, `Model/Tower/` |
+| `ProgramLogic/Level/` | core | `ProgramLogic/Judgment/`, `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/` |
 | `ProgramLogic/Stored/` | library | `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `Model/Regimes/` |
 | `ProgramLogic/Knowledge/` | library | `ProgramLogic/Coinduction/`, `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `Model/Knowledge/`, `Model/Regimes/` |
 | `ProgramLogic/Tokens/` | library | `ProgramLogic/Knowledge/`, `Model/Tokens/` |
 | `ProgramLogic/Scoped/` | library | `ProgramLogic/Judgment/`, `Model/Scoped/`, `Model/Inv/` |
 | `HeapLang/` | instance | `Model/Heap/`, `Model/Tokens/`, `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `ProgramLogic/Scoped/` |
 
-The judgment does not know the tower: `ProgramLogic/Judgment/` is stated over a registry
-interface (`Model/Inv/Registry.lean`) and an arbitrary decoder, the tower is one model of it and
-the monotone predicates over scopes (`Model/Scoped/`) are another, and what depends on ranks is
-in `Model/Tower/` and `ProgramLogic/Level/`. The judgment does not know knowledge either: in the
+The core of the model imports no library: `Model/Tower/` and `Model/Ghost/` reach neither
+`Model/Inv/` nor `Model/InvTower/`, whose `Cell.lean` is the algebra of the registry of
+invariants. The judgment does not know the tower: `ProgramLogic/Judgment/` is stated over a
+registry interface (`Model/Inv/Registry.lean`) and an arbitrary decoder, the tower is one model
+of it (`Model/InvTower/`) and the monotone predicates over scopes (`Model/Scoped/`) are another,
+and what depends on ranks is in `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/` and
+`ProgramLogic/Level/`. The judgment does not know knowledge either: in the
 core of the program logic only the closing theorem for a knowledge
 (`ProgramLogic/Coinduction/Closing.lean`) imports `Model/Knowledge/`, and no core directory
 imports the regimes. No file of the program logic mentions the heap: the heap and the judgment
@@ -126,28 +140,35 @@ parts of the judgment and give the overview.
 
 *Part I, the model.*
 
-1. *The model is sound.* `fupd_soundness` (`Model/Tower/Registry.lean`): a pure fact under a
+1. *The model is sound.* `fupd_soundness` (`Model/InvTower/Registry.lean`): a pure fact under a
    masked update from a valid base holds. `Fits` is preserved by every connective
    (`Model/Tower/Fits.lean`).
-2. *Invariants have no later.* `invP_alloc`, `invP_acc` (`Model/Tower/Invariants.lean`): an
+2. *Higher-order ghost state has no later.* `ownAt_updV`, `own_alloc` and `not_fits_ownAt`
+   (`Model/Ghost/`): ghost state of a rank is updated and allocated as in Iris, and owning it
+   fits above its rank and not at it. `dec_native` and `storable_name`
+   (`Model/Ghost/Labels.lean`): a proposition that fits at a rank is stored there exactly, and so
+   is the meaning of a name. `savedProp_agree` (`Model/Saved/Saved.lean`): agreement of saved
+   propositions is exact, with no invariant. `instRegistry` (`Model/InvTower/Registry.lean`): the
+   registry of invariants is ghost state of a component, and its laws hold in every world that
+   has it.
+3. *Invariants have no later.* `invP_alloc`, `invP_acc` (`Model/InvTower/Invariants.lean`): an
    invariant of rank `r` stores any proposition that fits at `r` and opens to the proposition
    itself. `floor_intro`, `floor_elim` (`Model/Tower/Floor.lean`): any proposition is stored as
-   its floor. `savedProp_agree` (`Model/Labels/Saved.lean`): agreement of saved propositions is
-   exact.
-3. *Self-reference with no law, at a cut.* `Lattice.Robust.sSup` and
+   its floor.
+4. *Self-reference with no law, at a cut.* `Lattice.Robust.sSup` and
    `Lattice.known_generated_consistent` (`Model/Knowledge/Knowledge.lean`): robust knowledge is
    closed under joins whatever the validity is, and what is known is consistent.
    `Lattice.knownAt_consistent` and `Lattice.knownAt_self` (`Model/Knowledge/Cut.lean`): at any
    cut what is known is consistent, and every consistent knowledge is knowledge at a cut.
    `fits_knownAt` (`Model/Knowledge/Tower.lean`): what is known at a cut that fits is stored at
    the rank that it speaks of.
-4. *The exact solutions are knowledge at a cut.* `knownAt_unfold`, `knownAt_top_eq_gfp` and
+5. *The exact solutions are knowledge at a cut.* `knownAt_unfold`, `knownAt_top_eq_gfp` and
    `knownAt_lfp` (`Model/Regimes/BIMonotone.lean`): for a monotone validity what is known at a
    closed cut unfolds exactly, and the two extreme cuts give the greatest and the least fixed
    point. `blockLfp_eq_lfp`, `blockGfp_eq_gfp` (`Model/Labels/Block.lean`) and
    `Lattice.anchored_iff_knownAt` (`Model/Contracts/Antitone.lean`): blocks of labels and
    anchored fixed points are knowledge at a cut.
-5. *The model alone.* `StoredUpdate.slot_run` and `StoredUpdate.main_adequate`
+6. *The model alone.* `StoredUpdate.slot_run` and `StoredUpdate.main_adequate`
    (`Examples/Model/Knowledge/StoredUpdate.lean`): a masked update stored at the rank that it
    opens is run by whoever takes it out. `MeasuredUpdate.pre_stored` and
    `MeasuredUpdate.client_nat` (`Examples/Model/Knowledge/MeasuredUpdate.lean`): with a measure
@@ -156,22 +177,22 @@ parts of the judgment and give the overview.
 
 *Part II, the program logic.*
 
-6. *The judgment.* `gwp_cofix` (coinduction), `wpClo_wcompatible` and `pwp_eq_gfp` (against a
+7. *The judgment.* `gwp_cofix` (coinduction), `wpClo_wcompatible` and `pwp_eq_gfp` (against a
    composable interface the judgment is a plain greatest fixed point), `gwp_mono_world`
    (monotone in every parameter at once), `pwp_link` and `CallSpec.pwp_link_call` (linking),
    in `ProgramLogic/Judgment/`.
-7. *The judgment is a knowledge.* `stored_eq_pwp`, `stored_eq_knownAt` and `twp_eq_knownAt`
+8. *The judgment is a knowledge.* `stored_eq_pwp`, `stored_eq_knownAt` and `twp_eq_knownAt`
    (`ProgramLogic/Stored/Judgment.lean`): the stored judgment is what is known for the step in
    the open world, and the total judgment is what is known at the least closed cut.
-8. *The guard.* `Lattice.Consistent.sound` (`ProgramLogic/Coinduction/Closing.lean`): a judgment
+9. *The guard.* `Lattice.Consistent.sound` (`ProgramLogic/Coinduction/Closing.lean`): a judgment
    relative to a consistent knowledge whose licence law holds is a plain judgment.
    `Claims.known_pwp` (`ProgramLogic/Knowledge/Claims.lean`): a claim that is known is a weakest
    precondition. `Claims.AtLevel.fits_known` (`ProgramLogic/Knowledge/ClaimsTower.lean`): it is
    stored at the rank that it opens.
-9. *Adequacy.* `pwp_adequacy` and `twp_total` (`ProgramLogic/Level/Adequacy.lean`),
-   `pwpAt_adequacy` (`ProgramLogic/Level/Level.lean`): a judgment against the empty interface
-   gives a safe program.
-10. *Closed programs.* `TaskQueue.main_safe` (Lantana's task queue and its reentrant client),
+10. *Adequacy.* `pwp_adequacy` and `twp_total` (`ProgramLogic/Level/Adequacy.lean`),
+    `pwpAt_adequacy` (`ProgramLogic/Level/Level.lean`): a judgment against the empty interface
+    gives a safe program.
+11. *Closed programs.* `TaskQueue.main_safe` (Lantana's task queue and its reentrant client),
     `Closures.knot_safe`, `OneShot.mainO_safe`, `OrdinalHeap.counterProg_safe`,
     `Kernel.coop_safe`, `Kernel.preempt_safe`, `Kernel.fork_safe`, `Kernel.LockSched.lock_safe`,
     `StoredTask.main_safe`, `StoredTaskTotal.mainT_total`, `KnotFactorial.main_result`,
@@ -189,6 +210,12 @@ parts of the judgment and give the overview.
    `recv_spec` (10).
 7. `Examples/ProgramLogic/Tokens/TokenQueue.lean`: the module docstring (5).
 
+For higher-order ghost state, a quarter of an hour more: `Model/Ghost/Own.lean` (the module
+docstring, `ownAt`, `fits_ownAt`, `not_fits_ownAt`); `Model/Ghost/In.lean` (`GhostIn`, `ownIn`);
+`Model/Ghost/Named.lean` (`own`, `own_alloc`); `Model/Ghost/Labels.lean` (the module docstring,
+`dec`, `Stratified`, `Storable`); `Model/Saved/Saved.lean` (`savedProp`, `savedProp_alloc`,
+`savedProp_agree`); `Examples/Model/Ghost/SavedSelf.lean`; `Examples/Model/Ghost/Worlds.lean`.
+
 For self-reference with no law, half an hour more: note 4, Part 1; `Model/Knowledge/Knowledge.lean`
 (the module docstring, `Robust.sSup`, `Generated`, `known_generated_consistent`);
 `Model/Knowledge/Cut.lean` (the module docstring, `knownAt_consistent`, `knownAt_self`);
@@ -200,6 +227,8 @@ For self-reference with no law, half an hour more: note 4, Part 1; `Model/Knowle
 
 | Mechanism | Read |
 |---|---|
+| ghost state of a rank, components, names | `Examples/Model/Ghost/Worlds.lean` (worlds with two and three components), `Examples/Model/Ghost/BaseNames.lean` (the base with named components) |
+| saved propositions | `Examples/Model/Ghost/Saved.lean` (allocation, agreement, the discipline of ranks, a higher-order ghost variable), `Examples/Model/Ghost/SavedSelf.lean` (a saved proposition about its own cell), `Examples/Model/Labels/LabelSum.lean` (one that holds a lookup name) |
 | native storage at ranks | `Examples/ProgramLogic/Basics/Nested.lean`, `Examples/ProgramLogic/Basics/OrdinalHeap.lean`, `Examples/ProgramLogic/Basics/InvNotCovariant.lean` |
 | a judgment over a cut, stored with `Fits` | `Examples/ProgramLogic/Library/TaskQueueCode.lean`, `Examples/ProgramLogic/Library/TaskQueue.lean`, `Examples/ProgramLogic/Compose/TaskQueueWorlds.lean` |
 | the floor | `Examples/ProgramLogic/Stored/StoredCodeFloor.lean`, `Examples/ProgramLogic/Stored/TaskQueueFloor.lean`, `Examples/ProgramLogic/Tokens/SavedFn.lean` |
