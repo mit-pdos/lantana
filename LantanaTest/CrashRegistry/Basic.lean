@@ -39,7 +39,7 @@ noncomputable def smallSpec (N : Namespace) (s : GF.I) : Spec Expr State Event B
   deadSpec := ⌜True⌝ₜ
   guar_dead := guar_true
 
-variable [CrashRegistryG GF Bool] [StateInterpRank Expr State Event GF]
+variable [CrashRegistryG GF Bool]
 
 /-- A group allocated and registered, its registry opened and closed again. -/
 example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (js : List ThreadId) :
@@ -122,8 +122,8 @@ example (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
   rw [untilI_eq]
   iintro ⟨U, Kp, Kk, HQ⟩
   icases untilIGuar_split $$ U with ⟨Oa, #U⟩
-  iapply untilIGuarPers_discharge_drop p K hN hk (Rank.le_max_right r r') $$ U Oa Kp Kk [] HQ
-  iapply guar_canon
+  iapply untilIGuarPers_discharge_drop p K hN hk $$ U Oa Kp Kk [] HQ
+  iapply guarAt_canon_of_le Q (Rank.le_max_right r r')
 
 /-- The left formula of an until read from its persistent part and the share, which comes back
 at once, and the until joined again. -/
@@ -138,7 +138,7 @@ example (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
   imod untilIGuarPers_acc hN $$ U Oa with ⟨Oa, H⟩
   imodintro
   iframe H
-  iapply untilIGuar_join $$ Oa U
+  iapply untilIGuar_join (guarAt_canon_of_le Q (Rank.le_max_right r r')) $$ Oa U
 
 /-! ## Axioms -/
 

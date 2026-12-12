@@ -310,13 +310,6 @@ section Finally
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
-/-- The state interpretation of the language holds no invariant. -/
-instance instStateInterpRank : StateInterpRank Exp St Unit GF :=
-  ⟨fun _ _ _ => by
-    change HasRank (ledger _) _
-    unfold ledger entry Obl.fuels
-    infer_instance⟩
-
 /-- The namespace of the invariant of a thread's children. -/
 def kidsN : Namespace := nroot.@"custody_kids"
 

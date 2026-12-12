@@ -54,13 +54,13 @@ instance : SavedDec (InvGS.interp (GF := savedSig C)) := SavedU.savedDec_interp
 variable {Expr State Event Val : Type} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx (savedSig C)]
   [TemporalGS Expr State Event (savedSig C)] [StateInterp Expr State Event (savedSig C)]
-  [StateInterpRank Expr State Event (savedSig C)] [Fairness.Assumptions Idx Expr State]
+  [Fairness.Assumptions Idx Expr State]
 
 /-- A saved guarantee is allocated at the world with saved labels. -/
 example (E : CoPset) (P : IProp (savedSig C)) {s : (savedSig C).I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) :
-    (P ⊨ₜ G) ⊢ |={E}=> ∃ k, savedGuar k P G :=
-  savedGuar_alloc E P G
+    (G : TrProp (EventCfg Expr State Event)) (hG : ⊢ P ⊨ₜ G) :
+    ⊢ |={E}=> ∃ k, savedGuar k P G :=
+  savedGuar_alloc E P G hG
 
 /-- So is a ghost map of requests, as a registered invariant. -/
 example [GhostMapG (savedSig C).G Nat (IName (savedSig C).I) RequestMap] (E : CoPset)

@@ -118,7 +118,7 @@ example (N : Namespace) (P V : IProp GF) {s r : GF.I} [HasRank P s] [HasRank V r
 example (k : OblId) (B : IProp GF) {r' : GF.I} [HasRank B r']
     (G₂ : TrProp (EventCfg Expr State Event)) :
     TrProp.inferredAt (Expr := Expr) (State := State) r'
-      (untilIDoneGuar (Expr := Expr) (State := State) k B G₂) = ◇ₜ G₂ :=
+      (untilIDoneGuar (Expr := Expr) (State := State) r' k B G₂) = ◇ₜ G₂ :=
   rfl
 
 /-! ### The guarantee at the rank found -/
@@ -142,7 +142,6 @@ variable {Idx Expr State Event Val : Type} [Language Expr State Event Val]
   [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event)]
   [TemporalGS Expr State Event (modelSig Idx Expr State Event)]
   [StateInterp Expr State Event (modelSig Idx Expr State Event)]
-  [StateInterpRank Expr State Event (modelSig Idx Expr State Event)]
   [Fairness.Assumptions Idx Expr State]
 
 local notation "W" => modelSig Idx Expr State Event
@@ -239,7 +238,6 @@ variable {Idx Expr State Event Val : Type} [Language Expr State Event Val]
   [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event)]
   [TemporalGS Expr State Event (modelSig Idx Expr State Event)]
   [StateInterp Expr State Event (modelSig Idx Expr State Event)]
-  [StateInterpRank Expr State Event (modelSig Idx Expr State Event)]
   [Fairness.Assumptions Idx Expr State]
 
 local notation "W" => modelSig Idx Expr State Event

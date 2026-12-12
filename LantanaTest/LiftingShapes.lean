@@ -451,13 +451,6 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit G
   {i : ThreadId}
   {E : CoPset}
 
-/-- The state interpretation of the language holds no invariant. -/
-instance instStateInterpRank : StateInterpRank Exp St Unit GF :=
-  ⟨fun _ _ _ => by
-    change HasRank iprop(⌜_⌝ ∗ ledger _) _
-    unfold ledger
-    infer_instance⟩
-
 /-- A step of the reviver by `lwp_lift_step_gen_si_late` with an invariant opened before the
 step: after it, at the empty mask, the model update that restores the mask registers `P` as an
 `alwaysI`, and the record goes into the invariant, which is then closed. -/
