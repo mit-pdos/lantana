@@ -2,18 +2,20 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 
 /-! # A terminating task stored in the invariant it opens
 
-The total-correctness counterpart of `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`: claims of
-total correctness (`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`; at a level of the tower, the
-section "Total correctness" of `NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`), on HeapLang, with the
-total weakest precondition `twp`.
+The total-correctness counterpart of `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`:
+claims of total correctness (`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`; at a level of
+the tower, the section "Total correctness" of
+`NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`), on HeapLang, with the total weakest
+precondition `twp`.
 
-**Setting.** As in `StoredTask` (whose names `CellLabel`, base `TBase`, signature `TU`,
-propositions `TProp`, handle `cellInv` and the values `skipV` and `storeSelfV` are reused), a
-shared cell `l` is protected by the invariant `cellInv N r l` of the name `cell l` at a rank
-`r`. A claim is now a pair `(t, n)` of a value and a *measure*: the call `t #()` terminates and
-runs only stored claims of measure below `n` (`taskLt`, well founded:
-`taskLt_wf`). The cell holds tasks of measure `0`: the decoder at a knowledge `G` is
-`cellDecT G`, `∃ t, l ↦ t ∗ □ floor (Rank.succ r) (G (t, 0))`, stratified at every knowledge.
+**Setting.** As in `StoredTask` (whose names `CellLabel`, signature `TU`, propositions `TProp I B`
+over any base `B` that has a heap, base `TBase` of the closed statement, handle `cellInv` and the
+values `skipV` and `storeSelfV` are reused), a shared cell `l` is protected by the invariant
+`cellInv N r l` of the name `cell l` at a rank `r`. A claim is now a pair `(t, n)` of a value and
+a *measure*: the call `t #()` terminates and runs only stored claims of measure below `n`
+(`taskLt`, well founded: `taskLt_wf`). The cell holds tasks of measure `0`: the decoder at a
+knowledge `G` is `cellDecT G`, `∃ t, l ↦ t ∗ □ floor (Rank.succ r) (G (t, 0))`, stratified at
+every knowledge.
 
 * `tasksT b` is the family of claims of the level `b` (`tasksT_atLevel`). The knowledge of the
   development is what is known of total correctness over the cut at `Rank.succ r`, `taskKnow r`
@@ -65,8 +67,8 @@ diverges. No step-index and no later modality appear anywhere.
 * `mainT_twp`: allocate the cell holding `skipV` and its invariant, store the self-storing task,
   call the runner (which runs the self-storing task, which stores itself again), then run the
   cell's content directly (`twp_run_cell` at the knowledge of the development, whose claims run:
-  `isTaskT_twp`). `mainT_total` is the closed statement at `I := Nat`, `r := 0`, by
-  `twp_total_heap` over the cut at `1`: the run from the empty heap terminates.
+  `isTaskT_twp`). `mainT_total` is the closed statement at the base `TBase`, at `I := Nat`,
+  `r := 0`, by `twp_total_heap` over the cut at `1`: the run from the empty heap terminates.
 
 ## What was awkward
 
@@ -109,16 +111,17 @@ theorem taskLt_wf : WellFounded taskLt := (measure (Prod.snd : Val × Nat → Na
 
 /-! ## The setting: cells holding claims of measure `0` -/
 
-variable {I : Type} [Rank I]
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The decoder at the knowledge `G`: the cell `l` holds a value `t` together with a persistent
 claim `(t, 0)`, a task of measure `0`, floored at the successor of the rank of the label. (An
 `abbrev`, so that the proof mode sees the existential.) -/
-abbrev cellDecT (G : Val × Nat → TProp I TBase) : (r : I) → TU (Carrier TBase (Over TU RegF) r) → TProp I TBase
+abbrev cellDecT (G : Val × Nat → TProp I B) :
+    (r : I) → TU (Carrier B (Over TU RegF) r) → TProp I B
   | r, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ floor (Rank.succ r) (G (t, 0)))
 
 /-- The decoder is stratified at every knowledge: the floor fits. -/
-instance cellDecT_stratified (G : Val × Nat → TProp I TBase) : Stratified (cellDecT G) where
+instance cellDecT_stratified (G : Val × Nat → TProp I B) : Stratified (cellDecT G) where
   fits r u := by
     cases u with
     | cell l => exact Fits.exists fun _ => (fits_pointsTo _ _ _).sep fits_floor.intuitionistically
@@ -126,13 +129,13 @@ instance cellDecT_stratified (G : Val × Nat → TProp I TBase) : Stratified (ce
 variable {N : Name → Prop} {r : I} {l : Loc} {t : Val} {n : Nat}
 
 /-- Allocation of the invariant of the cell `l` from its body, at the decoder of a knowledge. -/
-theorem cellInv_alloc {G : Val × Nat → TProp I TBase} {S E : NSet (IName I)} (hN : NSet.Infinite N)
+theorem cellInv_alloc {G : Val × Nat → TProp I B} {S E : NSet (IName I)} (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellDecT G r (.cell l) ⊢ fupd S (dec (cellDecT G)) E E (cellInv N r l) :=
   invU_alloc (GF := Over TU RegF) (U := TU) (D := cellDecT G) (CellLabel.cell l) hN hNS
 
 /-- The accessor of the invariant of the cell `l`, at the decoder of a knowledge. -/
-theorem cellInv_acc {G : Val × Nat → TProp I TBase} {S E : NSet (IName I)}
+theorem cellInv_acc {G : Val × Nat → TProp I B} {S E : NSet (IName I)}
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     cellInv N r l ⊢ fupd S (dec (cellDecT G)) E (NSet.diff E (nspace r N))
       iprop(cellDecT G r (.cell l) ∗
@@ -144,14 +147,15 @@ theorem cellInv_acc {G : Val × Nat → TProp I TBase} {S E : NSet (IName I)}
 /-- The claims of the level `b`: a claim is a value `t` with a measure; it is about the call
 `t #()` at the mask `cut b`, with the postcondition `True`. (An `abbrev`, so that the proof mode
 sees the projections.) -/
-abbrev tasksT (b : I) : Claims (TProp I TBase) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val (Val × Nat) where
+abbrev tasksT (b : I) :
+    Claims (TProp I B) (IName I) (Label I B (Over TU RegF) TU) Exp Val (Val × Nat) where
   dec G := dec (cellDecT G)
   mask _ := cut b
   expr c := hl(v(&c.1) #())
   post _ _ _ := iprop(True)
 
 /-- The claims of the level `b` are at the level `b`. -/
-theorem tasksT_atLevel (b : I) : (tasksT b).AtLevel b where
+theorem tasksT_atLevel (b : I) : (tasksT (B := B) b).AtLevel b where
   wsat _ _ := fits_wsat
   mask _ := NSet.Subset.refl _
   post _ _ _ _ := fits_true b
@@ -160,28 +164,29 @@ theorem tasksT_atLevel (b : I) : (tasksT b).AtLevel b where
 
 /-- The knowledge of the development: what is known of total correctness at the level
 `Rank.succ r`, for the order by measure. -/
-def taskKnow (r : I) : Val × Nat → TProp I TBase :=
+def taskKnow (r : I) : Val × Nat → TProp I B :=
   (tasksT (Rank.succ r)).tknown taskLt (cut (Rank.succ r))
 
 /-- `t` is a task of the rank `r` and of the measure `n`: the claim `(t, n)` of the knowledge of
 the development. -/
-def isTaskT (r : I) (n : Nat) (t : Val) : TProp I TBase := taskKnow r (t, n)
+def isTaskT (r : I) (n : Nat) (t : Val) : TProp I B := taskKnow r (t, n)
 
 /-- The knowledge of the development, as tasks. -/
-theorem taskKnow_eq : taskKnow r = fun c => isTaskT r c.2 c.1 := rfl
+theorem taskKnow_eq : taskKnow (B := B) r = fun c => isTaskT r c.2 c.1 := rfl
 
 /-- The decoder of the development: the cells hold tasks of measure `0`. -/
-abbrev taskDecT (r : I) : Label I TBase (Over TU RegF) TU → TProp I TBase := dec (cellDecT (taskKnow r))
+abbrev taskDecT (r : I) : Label I B (Over TU RegF) TU → TProp I B :=
+  dec (cellDecT (taskKnow r))
 
 /-- A task of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the meaning of
 a name. -/
-theorem fits_isTaskT : Fits (Rank.succ r) (isTaskT r n t) :=
+theorem fits_isTaskT : Fits (Rank.succ r) (isTaskT (B := B) r n t) :=
   (tasksT_atLevel (Rank.succ r)).fits_tknown (t, n)
 
 /-- **The decoder equation** at the rank `r`: the cell holds a value and the persistent claim
 that it is a task of measure `0`. -/
 theorem cellDecT_taskKnow :
-    cellDecT (taskKnow r) r (.cell l) ⊣⊢ iprop(∃ t, l ↦ t ∗ □ isTaskT r 0 t) := by
+    cellDecT (taskKnow (B := B) r) r (.cell l) ⊣⊢ iprop(∃ t, l ↦ t ∗ □ isTaskT r 0 t) := by
   show iprop(∃ t, l ↦ t ∗ □ floor (Rank.succ r) (isTaskT r 0 t)) ⊣⊢ _
   simp only [floor_of_fits fits_isTaskT]
   exact .rfl
@@ -189,13 +194,13 @@ theorem cellDecT_taskKnow :
 /-- **Use.** A task is a closed total weakest precondition for its call, at the decoder of the
 development, at the level `Rank.succ r`: the order by measure is well founded. -/
 theorem isTaskT_twp :
-    isTaskT r n t ⊢ twp (cut (Rank.succ r)) (taskDecT r) (cut (Rank.succ r)) hl(v(&t) #())
-      (fun _ => iprop(True)) :=
+    isTaskT (B := B) r n t ⊢ twp (cut (Rank.succ r)) (taskDecT r) (cut (Rank.succ r))
+      hl(v(&t) #()) (fun _ => iprop(True)) :=
   Claims.tknown_twp taskLt_wf (t, n)
 
 /-- A task of the measure `n` is a task of every larger measure: it runs fewer claims than it
 may (`Claims.TGlobal.tknown_twp`). -/
-theorem isTaskT_mono {m : Nat} (h : n ≤ m) : isTaskT r n t ⊢ isTaskT r m t :=
+theorem isTaskT_mono {m : Nat} (h : n ≤ m) : isTaskT (B := B) r n t ⊢ isTaskT r m t :=
   Claims.tknown_intro fun _ hG hrun =>
     hG.tknown_twp fun c' hc' => hrun c' (Nat.lt_of_lt_of_le hc' h)
 
@@ -204,7 +209,7 @@ theorem isTaskT_mono {m : Nat} (h : n ≤ m) : isTaskT r n t ⊢ isTaskT r m t :
 /-- **Running the content of the cell**, at the decoder of a knowledge `G` whose claims of
 measure `0` run: load the value `t` under the invariant, keep the persistent
 `□ floor (Rank.succ r) (G (t, 0))`, close the invariant, and run `t #()`. -/
-theorem twp_run_cell {G : Val × Nat → TProp I TBase}
+theorem twp_run_cell {G : Val × Nat → TProp I B}
     (hrun : ∀ t, G (t, 0) ⊢ twp (cut (Rank.succ r)) (dec (cellDecT G)) (cut (Rank.succ r))
       hl(v(&t) #()) (fun _ => iprop(True))) :
     cellInv N r l ⊢ twp (cut (Rank.succ r)) (dec (cellDecT G)) (cut (Rank.succ r))
@@ -228,13 +233,14 @@ theorem twp_run_cell {G : Val × Nat → TProp I TBase}
 /-- Allocation of the invariant of a cell holding a task of measure `0`, at the decoder of the
 development. -/
 theorem cellInv_alloc_task {w : Val} {E : NSet (IName I)} (hN : NSet.Infinite N) :
-    iprop(l ↦ w ∗ □ isTaskT r 0 w) ⊢ fupd (cut (Rank.succ r)) (taskDecT r) E E (cellInv N r l) :=
+    iprop(l ↦ w ∗ □ isTaskT (B := B) r 0 w) ⊢
+      fupd (cut (Rank.succ r)) (taskDecT r) E E (cellInv N r l) :=
   (exists_intro (Ψ := fun t => iprop(l ↦ t ∗ □ isTaskT r 0 t)) w).trans <|
     cellDecT_taskKnow.2.trans (cellInv_alloc hN (nspace_subset_cut (Rank.lt_succ r)))
 
 /-- **Storing a task** of measure `0` into the cell, at the decoder of the development: open the
 invariant around the store, and close it with the new content and its claim. -/
-theorem twp_store_task {w : Val} {Φ : Val → TProp I TBase} :
+theorem twp_store_task {w : Val} {Φ : Val → TProp I B} :
     ⊢ cellInv N r l -∗ □ isTaskT r 0 w -∗ Φ hl_val(#()) -∗
       twp (cut (Rank.succ r)) (taskDecT r) (cut (Rank.succ r)) hl(#l ← v(&w)) Φ := by
   iintro #Hinv #Hw HΦ
@@ -254,7 +260,7 @@ theorem twp_store_task {w : Val} {Φ : Val → TProp I TBase} :
 /-! ## Three tasks -/
 
 /-- `skip` is a task of every measure: after the β-step it is the value `#()`. -/
-theorem skip_isTaskT : ⊢ isTaskT r n skipV :=
+theorem skip_isTaskT : ⊢ isTaskT (B := B) r n skipV :=
   Claims.tknown_intro fun _ _ _ => by
     iintro -
     hl_rec
@@ -267,7 +273,7 @@ coinduction on the knowledge for one claim (`Claims.tknown_fix`): after its β-s
 invariant and stores itself, and the claim needed to close the invariant is the one being
 proved, at the knowledge `G` it is proved against (persistent because the handle is, its own
 floor because `G` fits). -/
-theorem storeSelf_isTaskT : cellInv N r l ⊢ isTaskT r 0 (storeSelfV l) := by
+theorem storeSelf_isTaskT : cellInv N r l ⊢ isTaskT (B := B) r 0 (storeSelfV l) := by
   refine Claims.tknown_fix fun G hG hP _ => ?_
   have hG' : cellInv N r l ⊢ iprop(□ floor (Rank.succ r) (G (storeSelfV l, 0))) := by
     rw [floor_of_fits ((tasksT_atLevel (Rank.succ r)).fits_tglobal hG _)]
@@ -299,7 +305,7 @@ theorem runCellV_def : runCellV l = hl_val(λ _, (!#l) #()) := rfl
 /-- **The runner is a task of measure `1`**, from the handle of the cell: after its β-step it
 runs the content of the cell, a task of measure `0 < 1`, by the hypothesis that the claims below
 it run (`twp_run_cell`). -/
-theorem runCell_isTaskT : cellInv N r l ⊢ isTaskT r 1 (runCellV l) :=
+theorem runCell_isTaskT : cellInv N r l ⊢ isTaskT (B := B) r 1 (runCellV l) :=
   Claims.tknown_intro fun _ _ hrun => by
     iintro #Hinv
     hl_rec
@@ -318,7 +324,8 @@ allocate the cell and its invariant (from `□ isTaskT r 0 skipV`), store the se
 task of measure `0` from the handle), call the runner (a task of measure `1` from the handle),
 and run the cell's content. -/
 theorem mainT_twp (hN : NSet.Infinite N) :
-    ⊢ twp (cut (Rank.succ r)) (taskDecT r) (cut (Rank.succ r)) mainT (fun _ => iprop(True)) := by
+    ⊢ twp (cut (Rank.succ r)) (taskDecT (B := B) r) (cut (Rank.succ r)) mainT
+      (fun _ => iprop(True)) := by
   unfold mainT
   hl_bind
   iapply twp_alloc
@@ -351,9 +358,9 @@ theorem mainT_twp (hN : NSet.Infinite N) :
   iexact Hinv
 
 /-- The closed-world statement: the run of the program from the empty heap terminates
-(`twp_total_heap` over the cut at `1`, with the cell at the rank `0`). -/
+(`twp_total_heap` at the base `TBase`, over the cut at `1`, with the cell at the rank `0`). -/
 theorem mainT_total : Relation.StronglyNormalizing ErasedStep ([mainT], (default : State)) :=
-  twp_total_heap (S := cut (Rank.succ (0 : Nat))) (d := taskDecT (I := Nat) 0)
+  twp_total_heap (S := cut (Rank.succ (0 : Nat))) (d := taskDecT (I := Nat) (B := TBase) 0)
     (mainT_twp (N := fun _ => True) NSet.infinite_univ)
 
 end StoredTaskTotal
