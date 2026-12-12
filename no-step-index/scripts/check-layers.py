@@ -2,7 +2,7 @@
 # Copyright (c) The Lantana-Lean Contributors
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
-# Check the layering of the package NoStepIndex: the rules R1 to R5 and the table of the layers.
+# Check the layering of the package NoStepIndex: the rules R1 to R6 and the table of the layers.
 #
 # The package has five parts: the model (Model/), the program logic (ProgramLogic/), the instance
 # (HeapLang/), and the examples of the model (Examples/Model/) and of the program logic
@@ -21,54 +21,69 @@
 #       does.
 #   R5  A core directory of Model/ imports only core directories of Model/.  A core directory of
 #       ProgramLogic/ imports only core directories and the two directories of invariants,
-#       Model/Inv/ and Model/InvTower/ (libraries of the model).  The libraries of
-#       self-reference, Model/Regimes/, Model/Labels/ and Model/Contracts/, reach
-#       Model/Knowledge/ through their imports.  No declaration of Model/Knowledge/ has a
-#       hypothesis Monotone, Antitone or Mono (a binder of one of them, in the text of the files
-#       with comments removed).
+#       Model/Inv/ and Model/InvTower/ (libraries of the model).  No declaration of
+#       Model/Knowledge/ has a hypothesis Monotone, Antitone or Mono (a binder of one of them, in
+#       the text of the files with comments removed).
+#   R6  The two foundations are separate.  A module uses *stratification* if it reaches
+#       Model/Tower/Rank.lean and *knowledge* if it reaches Model/Knowledge/Knowledge.lean (or is
+#       that module).  Every directory of the theory has a foundation: in a *common* directory no
+#       module uses either, in a directory of *ranks* none uses knowledge, in a directory of
+#       *knowledge* none uses stratification, and in a *combined* directory every module uses
+#       both.  So a module of the theory that uses both is in Model/Combined/ or
+#       ProgramLogic/Combined/.  One module has a foundation of its own:
+#       ProgramLogic/Coinduction/Closing.lean, of knowledge in a common directory.  The examples
+#       may use both, but for those of the two directories Foundations/, each of which has the
+#       foundation listed for it below and uses exactly that.
 #
 # The layers.  Every module is in one of the directories below (or a subdirectory of one), and a
 # directory imports directly only itself and the directories listed for it:
 #
-#   Directory                                   Tier      Imports
-#   Model/Order, Model/Logic                    core      nothing of the package
-#   Model/Tower                                 core      Model/Order, Model/Logic
-#   Model/Ghost                                 core      Model/Tower
-#   Model/Knowledge                             core      Model/Order; Model/Tower in Tower.lean
-#                                                         only
-#   Model/Regimes                               library   Model/Knowledge
-#   Model/Labels                                library   Model/Tower, Model/Ghost,
-#                                                         Model/Knowledge, Model/Regimes
-#   Model/Saved                                 library   Model/Ghost
-#   Model/Inv                                   library   Model/Logic
-#   Model/InvTower                              library   Model/Inv, Model/Tower, Model/Ghost
-#   Model/Contracts                             library   Model/Order, Model/Tower, Model/Regimes
-#   Model/Heap                                  library   Model/Tower, Model/Ghost
-#   Model/Tokens                                library   Model/Ghost, Model/Heap, Model/InvTower
-#   Model/Scoped                                library   Model/Inv, Model/Heap
-#   ProgramLogic/Coinduction                    core      Model/Order; Model/Knowledge in
-#                                                         Closing.lean only
-#   ProgramLogic/Judgment                       core      ProgramLogic/Coinduction, Model/Order,
-#                                                         Model/Inv
-#   ProgramLogic/Level                          core      ProgramLogic/Judgment, Model/Tower,
-#                                                         Model/Ghost, Model/InvTower
-#   ProgramLogic/Stored                         library   ProgramLogic/Judgment, ProgramLogic/Level,
-#                                                         Model/Regimes
-#   ProgramLogic/Knowledge                      library   ProgramLogic/Coinduction,
-#                                                         ProgramLogic/Judgment, ProgramLogic/Level,
-#                                                         Model/Knowledge, Model/Regimes
-#   ProgramLogic/Tokens                         library   ProgramLogic/Knowledge, Model/Tokens
-#   ProgramLogic/Scoped                         library   ProgramLogic/Judgment, Model/Scoped,
-#                                                         Model/Inv
-#   HeapLang                                    instance  Model/Heap, Model/Tokens,
-#                                                         ProgramLogic/Judgment, ProgramLogic/Level,
-#                                                         ProgramLogic/Scoped
-#   Examples/Model, Examples/ProgramLogic       examples  everything (R4 constrains them)
+#   Directory                    Tier      Foundation  Imports
+#   Model/Order, Model/Logic     core      common      nothing of the package
+#   Model/Tower                  core      ranks       Model/Order, Model/Logic
+#   Model/Ghost                  core      ranks       Model/Tower
+#   Model/Knowledge              core      knowledge   Model/Order
+#   Model/Regimes                library   knowledge   Model/Knowledge
+#   Model/Contracts              library   knowledge   Model/Order, Model/Regimes
+#   Model/Labels                 library   ranks       Model/Ghost
+#   Model/Saved                  library   ranks       Model/Ghost
+#   Model/Inv                    library   common      Model/Logic
+#   Model/InvTower               library   ranks       Model/Inv, Model/Tower, Model/Ghost
+#   Model/Heap                   library   ranks       Model/Tower, Model/Ghost
+#   Model/Tokens                 library   ranks       Model/Ghost, Model/Heap, Model/InvTower
+#   Model/Scoped                 library   common      Model/Inv, Model/Heap
+#   Model/Combined               library   combined    Model/Tower, Model/Ghost, Model/Knowledge,
+#                                                      Model/Regimes, Model/Labels,
+#                                                      Model/Contracts
+#   ProgramLogic/Coinduction     core      common      Model/Order; Model/Knowledge in
+#                                                      Closing.lean only
+#   ProgramLogic/Judgment        core      common      ProgramLogic/Coinduction, Model/Order,
+#                                                      Model/Inv
+#   ProgramLogic/Level           core      ranks       ProgramLogic/Judgment, Model/Tower,
+#                                                      Model/Ghost, Model/InvTower
+#   ProgramLogic/Stored          library   knowledge   ProgramLogic/Judgment, Model/Regimes
+#   ProgramLogic/Knowledge       library   knowledge   ProgramLogic/Coinduction,
+#                                                      ProgramLogic/Judgment, Model/Knowledge,
+#                                                      Model/Regimes
+#   ProgramLogic/Tokens          library   ranks       ProgramLogic/Judgment, Model/Tokens
+#   ProgramLogic/Scoped          library   common      ProgramLogic/Judgment, Model/Scoped,
+#                                                      Model/Inv
+#   ProgramLogic/Combined        library   combined    ProgramLogic/Judgment, ProgramLogic/Level,
+#                                                      ProgramLogic/Stored,
+#                                                      ProgramLogic/Knowledge, Model/Tower,
+#                                                      Model/Ghost, Model/InvTower,
+#                                                      Model/Combined
+#   HeapLang                     instance  ranks       Model/Heap, Model/Tokens,
+#                                                      ProgramLogic/Judgment, ProgramLogic/Level,
+#                                                      ProgramLogic/Scoped
+#   Examples/Model,              examples              everything (R4 constrains them; R6 those
+#   Examples/ProgramLogic                              of Foundations/)
 #
 # The table is on direct imports; since it holds for every module, it holds transitively.  So
-# R5 implies that Model/Tower/ and Model/Ghost/ reach neither Model/Inv/ nor Model/InvTower/
-# (whose Cell.lean is the algebra of the registry), and a module of a directory that is not in
-# the table is a violation.
+# R5 implies that Model/Tower/ and Model/Ghost/ reach neither Model/Inv/ nor Model/InvTower/, and
+# a module of a directory that is not in the table is a violation.  The foundation of a directory
+# of ranks or of knowledge is a bound: such a directory may hold modules that use neither (the
+# algebra of the heap in Model/Heap/, the signatures of names in Model/Labels/).
 # Usage, from the package directory: python3 scripts/check-layers.py
 import pathlib
 import re
@@ -77,46 +92,66 @@ import sys
 ROOT = pathlib.Path("NoStepIndex")
 PACKAGES = pathlib.Path("../.lake/packages")
 
-# The table: directory -> (tier, the directories it may import besides itself).
+# The table: directory -> (tier, foundation, the directories it may import besides itself).
 TABLE = {
-    "Model/Order": ("core", set()),
-    "Model/Logic": ("core", set()),
-    "Model/Tower": ("core", {"Model/Order", "Model/Logic"}),
-    "Model/Ghost": ("core", {"Model/Tower"}),
-    "Model/Knowledge": ("core", {"Model/Order"}),
-    "Model/Regimes": ("library", {"Model/Knowledge"}),
-    "Model/Labels": ("library", {"Model/Tower", "Model/Ghost", "Model/Knowledge", "Model/Regimes"}),
-    "Model/Saved": ("library", {"Model/Ghost"}),
-    "Model/Inv": ("library", {"Model/Logic"}),
-    "Model/InvTower": ("library", {"Model/Inv", "Model/Tower", "Model/Ghost"}),
-    "Model/Contracts": ("library", {"Model/Order", "Model/Tower", "Model/Regimes"}),
-    "Model/Heap": ("library", {"Model/Tower", "Model/Ghost"}),
-    "Model/Tokens": ("library", {"Model/Ghost", "Model/Heap", "Model/InvTower"}),
-    "Model/Scoped": ("library", {"Model/Inv", "Model/Heap"}),
-    "ProgramLogic/Coinduction": ("core", {"Model/Order"}),
-    "ProgramLogic/Judgment": ("core", {"ProgramLogic/Coinduction", "Model/Order", "Model/Inv"}),
-    "ProgramLogic/Level": ("core", {"ProgramLogic/Judgment", "Model/Tower", "Model/Ghost",
-                                    "Model/InvTower"}),
-    "ProgramLogic/Stored": ("library", {"ProgramLogic/Judgment", "ProgramLogic/Level",
-                                        "Model/Regimes"}),
-    "ProgramLogic/Knowledge": ("library", {"ProgramLogic/Coinduction", "ProgramLogic/Judgment",
-                                           "ProgramLogic/Level", "Model/Knowledge",
-                                           "Model/Regimes"}),
-    "ProgramLogic/Tokens": ("library", {"ProgramLogic/Knowledge", "Model/Tokens"}),
-    "ProgramLogic/Scoped": ("library", {"ProgramLogic/Judgment", "Model/Scoped", "Model/Inv"}),
-    "HeapLang": ("instance", {"Model/Heap", "Model/Tokens", "ProgramLogic/Judgment",
-                              "ProgramLogic/Level", "ProgramLogic/Scoped"}),
-    "Examples/Model": ("examples", None),
-    "Examples/ProgramLogic": ("examples", None),
+    "Model/Order": ("core", "common", set()),
+    "Model/Logic": ("core", "common", set()),
+    "Model/Tower": ("core", "ranks", {"Model/Order", "Model/Logic"}),
+    "Model/Ghost": ("core", "ranks", {"Model/Tower"}),
+    "Model/Knowledge": ("core", "knowledge", {"Model/Order"}),
+    "Model/Regimes": ("library", "knowledge", {"Model/Knowledge"}),
+    "Model/Contracts": ("library", "knowledge", {"Model/Order", "Model/Regimes"}),
+    "Model/Labels": ("library", "ranks", {"Model/Ghost"}),
+    "Model/Saved": ("library", "ranks", {"Model/Ghost"}),
+    "Model/Inv": ("library", "common", {"Model/Logic"}),
+    "Model/InvTower": ("library", "ranks", {"Model/Inv", "Model/Tower", "Model/Ghost"}),
+    "Model/Heap": ("library", "ranks", {"Model/Tower", "Model/Ghost"}),
+    "Model/Tokens": ("library", "ranks", {"Model/Ghost", "Model/Heap", "Model/InvTower"}),
+    "Model/Scoped": ("library", "common", {"Model/Inv", "Model/Heap"}),
+    "Model/Combined": ("library", "combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge",
+                                               "Model/Regimes", "Model/Labels",
+                                               "Model/Contracts"}),
+    "ProgramLogic/Coinduction": ("core", "common", {"Model/Order"}),
+    "ProgramLogic/Judgment": ("core", "common", {"ProgramLogic/Coinduction", "Model/Order",
+                                                 "Model/Inv"}),
+    "ProgramLogic/Level": ("core", "ranks", {"ProgramLogic/Judgment", "Model/Tower",
+                                             "Model/Ghost", "Model/InvTower"}),
+    "ProgramLogic/Stored": ("library", "knowledge", {"ProgramLogic/Judgment", "Model/Regimes"}),
+    "ProgramLogic/Knowledge": ("library", "knowledge", {"ProgramLogic/Coinduction",
+                                                        "ProgramLogic/Judgment",
+                                                        "Model/Knowledge", "Model/Regimes"}),
+    "ProgramLogic/Tokens": ("library", "ranks", {"ProgramLogic/Judgment", "Model/Tokens"}),
+    "ProgramLogic/Scoped": ("library", "common", {"ProgramLogic/Judgment", "Model/Scoped",
+                                                  "Model/Inv"}),
+    "ProgramLogic/Combined": ("library", "combined", {"ProgramLogic/Judgment",
+                                                      "ProgramLogic/Level", "ProgramLogic/Stored",
+                                                      "ProgramLogic/Knowledge", "Model/Tower",
+                                                      "Model/Ghost", "Model/InvTower",
+                                                      "Model/Combined"}),
+    "HeapLang": ("instance", "ranks", {"Model/Heap", "Model/Tokens", "ProgramLogic/Judgment",
+                                       "ProgramLogic/Level", "ProgramLogic/Scoped"}),
+    "Examples/Model": ("examples", None, None),
+    "Examples/ProgramLogic": ("examples", None, None),
 }
-# The two edges that the table allows in one file only: (directory, imported directory) -> module.
+# The edge that the table allows in one file only: (directory, imported directory) -> module.
 ONLY_IN = {
-    ("Model/Knowledge", "Model/Tower"): "NoStepIndex.Model.Knowledge.Tower",
     ("ProgramLogic/Coinduction", "Model/Knowledge"): "NoStepIndex.ProgramLogic.Coinduction.Closing",
 }
-SELF_REFERENCE = ["Model/Regimes", "Model/Labels", "Model/Contracts"]
 # The two directories of invariants, libraries that a core directory of ProgramLogic/ may import.
 INVARIANTS = {"Model/Inv", "Model/InvTower"}
+# R6: the two markers, the module of the theory that has a foundation of its own, and the
+# foundations of the examples of the directories Foundations/ (each uses exactly its own).
+RANKS = "NoStepIndex.Model.Tower.Rank"
+KNOWLEDGE = "NoStepIndex.Model.Knowledge.Knowledge"
+FOUNDATION_OF = {"NoStepIndex.ProgramLogic.Coinduction.Closing": "knowledge"}
+FOUNDATIONS = {
+    "NoStepIndex.Examples.Model.Foundations.Storage": "ranks",
+    "NoStepIndex.Examples.Model.Foundations.TwoClaims": "knowledge",
+    "NoStepIndex.Examples.ProgramLogic.Foundations.Callback": "knowledge",
+    "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat": "knowledge",
+    "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower": "combined",
+    "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder": "combined",
+}
 VARIANCE = re.compile(r"[({⦃][^(){}\[\]⦃⦄:]*:\s*(?:Monotone|Antitone|Mono)\b"
                       r"|\[\s*(?:[^(){}\[\]⦃⦄:]*:\s*)?(?:Monotone|Antitone|Mono)\b")
 
@@ -249,7 +284,7 @@ for mod in package:
         if e is None or e == d:
             continue
         edges.setdefault(d, set()).add(e)
-        tier, allowed = TABLE[d]
+        tier, _, allowed = TABLE[d]
         if allowed is not None and e not in allowed and ONLY_IN.get((d, e)) != mod:
             where = f" (only {ONLY_IN[(d, e)]} may)" if (d, e) in ONLY_IN else ""
             bad.append(f"{mod} ({d}): imports {m} ({e}){where}")
@@ -289,18 +324,53 @@ for mod in package:
     if d == "Examples/ProgramLogic" and not lang:
         bad.append(f"R4: {mod} does not reach a language")
 
-for d in SELF_REFERENCE:
-    mods = [m for m in package if directory(m) == d]
-    if not any(directory(r) == "Model/Knowledge" for m in mods for r in closure(m) if r in pkg):
-        bad.append(f"R5: {d} does not reach Model/Knowledge")
+
+
+def uses(mod):
+    """The foundations that a module uses: common, ranks, knowledge or combined."""
+    reach = closure(mod) | {mod}
+    return ("common", "ranks", "knowledge", "combined")[(RANKS in reach) + 2 * (KNOWLEDGE in reach)]
+
+
+ALLOWED = {"common": {"common"}, "ranks": {"common", "ranks"},
+           "knowledge": {"common", "knowledge"}, "combined": {"combined"}}
+used = {}
+for mod in package:
+    d = directory(mod)
+    if d is None:
+        continue
+    u = uses(mod)
+    used.setdefault(d, {}).setdefault(u, 0)
+    used[d][u] += 1
+    if ".Foundations." in mod:
+        want = FOUNDATIONS.get(mod)
+        if want is None:
+            bad.append(f"R6: {mod}: an example of Foundations/ with no foundation listed")
+        elif u != want:
+            bad.append(f"R6: {mod}: uses {u}, and its foundation is {want}")
+        continue
+    want = FOUNDATION_OF.get(mod, TABLE[d][1])
+    if want is not None and u not in (ALLOWED[want] if mod not in FOUNDATION_OF else {want}):
+        bad.append(f"R6: {mod} ({d}, {want}): uses {u}")
+for mod in sorted(set(FOUNDATIONS) - pkg):
+    bad.append(f"R6: {mod}: listed with a foundation, and not a module of the package")
+for d, (_, want, _) in TABLE.items():
+    if want in ("ranks", "knowledge") and not used.get(d, {}).get(want):
+        bad.append(f"R6: {d}: a directory of {want} with no module that uses it")
 for f in sorted((ROOT / "Model" / "Knowledge").glob("*.lean")):
     for n, line in enumerate(strip_comments(f.read_text(encoding="utf-8")).split("\n"), 1):
         if VARIANCE.search(line):
             bad.append(f"R5: {f}:{n}: a hypothesis of variance: {line.strip()[:80]}")
 
-for d, (tier, _) in TABLE.items():
+for d, (tier, found, _) in TABLE.items():
     imp = ", ".join(sorted(edges.get(d, set())))
-    print(f"{d + ':':27s} {tier:8s} {count.get(d, 0):3d} modules" + (f"  <- {imp}" if imp else ""))
+    print(f"{d + ':':27s} {tier:8s} {found or '':9s} {count.get(d, 0):3d} modules"
+          + (f"  <- {imp}" if imp else ""))
+print("the foundations that the modules of each directory use (R6):")
+for d in TABLE:
+    u = used.get(d, {})
+    print(f"{d + ':':27s} " + ", ".join(f"{u[k]} {k}" for k in ("common", "ranks", "knowledge",
+                                                              "combined") if u.get(k)))
 for b in bad:
     print("VIOLATION:", b)
 print("layering:", "ok" if not bad else "FAILED")
