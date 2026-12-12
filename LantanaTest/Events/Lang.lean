@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace
-public import Lantana.BaseLogic.ClosedWorld
+public import Lantana.BaseLogic.Ranks.ClosedWorld
 
 /-! # A language whose steps emit events: the language, its world, its state interpretation
 
@@ -128,28 +128,28 @@ instance : ElemG EventsGF (BCred Fuel) := ElemG.ofEq 5 rfl
 instance : GhostMapG EventsGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
 instance : GhostMapG EventsGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
 instance : GhostMapG EventsGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG EventsGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : MonoListPG EventsGF.G MEvent := ⟨ElemG.ofEq 9 rfl⟩
 instance : GhostMapG EventsGF.G FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : ElemG EventsGF (Empty → MonoNat) := ElemG.ofEqLift 11 rfl
 instance : MonoListG EventsGF.G (Nat × RegEntry EventsGF.I (EventCfg Exp St Nat)) :=
   ⟨ElemG.ofEq 12 rfl⟩
 instance : MonoListG EventsGF.G (HistEntry Exp St Nat) := ⟨ElemG.ofEqLift 13 rfl⟩
 
-instance : OSatGpreS EventsGF where
+instance : OSatGpreS EventsGF.G where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS EventsGF where
+instance : OWitGpreS EventsGF.G where
   credG := inferInstance
 
-instance : OForestGpreS EventsGF := {}
+instance : OForestGpreS EventsGF.G := {}
 
-instance : OFairGpreS Empty EventsGF where
+instance : OFairGpreS Empty EventsGF.G where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Empty EventsGF := {}
+instance : ModelGpreS Empty EventsGF.G := {}
 
 instance : RegGpreS Exp St Nat EventsGF := {}
 

@@ -6,6 +6,7 @@ module
 
 public import Lantana.BaseLogic.Ghost.Lib.GenHeap
 public import Lantana.BaseLogic.Ghost.Lib.GhostMap
+public import Lantana.BaseLogic.Ranks
 public import Lantana.HeapLang.Fairness
 public import Lantana.ProgramLogic.EctxLifting
 
@@ -253,7 +254,7 @@ section Laws
 open Ordinals Ordinal
 open Lantana.Fairness.FairnessAssumption (CounterMove)
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
   {r g : lwp.Hyp Exp Val GF}

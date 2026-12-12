@@ -36,7 +36,7 @@ abbrev spinDepth : Depth := Depth.above []
 abbrev acquireDepth : Depth := Depth.above [spinDepth]
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
 theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
@@ -77,7 +77,7 @@ theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
   imod ghost_map_alloc_empty (G := GF.G) (K := Int) (V := Bool) (H := IntMap) with ⟨%γa, GMa⟩
   imod ghost_map_insert_persist 0 true (Iris.Std.LawfulPartialMap.get?_empty _) $$ GMa
     with ⟨GMa, #Ma⟩
-  imod lockLevel_alloc (GF := GF) ℓ with ⟨%γc, CF⟩
+  imod lockLevel_alloc (PROP := IProp GF) ℓ with ⟨%γc, CF⟩
   ihave #CFl := lockLevelLb_of_lockLevel γc _ ℓ $$ CF
   icases (pointsTo_halves curr _).mp $$ Hcurr with ⟨Hc1, Hc2⟩
   iapply lwp_value'

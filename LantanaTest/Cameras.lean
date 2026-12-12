@@ -65,33 +65,33 @@ instance : Lantana.Ghost.ElemG (W).G (BCred Fuel) := ElemG.ofEq 5 rfl
 instance : GhostMapG (W).G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
 instance : GhostMapG (W).G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
 instance : GhostMapG (W).G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG W MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : MonoListPG (W).G MEvent := ⟨ElemG.ofEq 9 rfl⟩
 instance : GhostMapG (W).G FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : Lantana.Ghost.ElemG (W).G (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
-instance : LockLevelG W := ⟨ElemG.ofEqLift 12 rfl⟩
-instance : CInvG W := ⟨ElemG.ofEqLift 13 rfl⟩
+instance : LockLevelG (W).G := ⟨ElemG.ofEqLift 12 rfl⟩
+instance : CInvG (W).G := ⟨ElemG.ofEqLift 13 rfl⟩
 instance : MonoListG (W).G (Nat × RegEntry (W).I (EventCfg Expr State Event)) := ⟨ElemG.ofEq 14 rfl⟩
 instance : MonoListG (W).G (HistEntry Expr State Event) := ⟨ElemG.ofEqLift 15 rfl⟩
 
 /-! ## The ghost-state classes of the model and of the registry, from the instances above -/
 
-instance : OSatGpreS W where
+instance : OSatGpreS (W).G where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS W where
+instance : OWitGpreS (W).G where
   credG := inferInstance
 
-instance : MHistGpreS W := inferInstance
+instance : MHistGpreS (W).G := inferInstance
 
-instance : OForestGpreS W := {}
+instance : OForestGpreS (W).G := {}
 
-instance : OFairGpreS Idx W where
+instance : OFairGpreS Idx (W).G where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Idx W := {}
+instance : ModelGpreS Idx (W).G := {}
 
 instance : RegGpreS Expr State Event W := {}
 
@@ -102,14 +102,14 @@ example : InvGS W := inferInstance
 /-- The obligations, the witnesses, the forest and the model history are allocated from nothing
 at the closed world. -/
 example (n : Nat) (crashed : ThreadId → Prop) :
-    ⊢@{IProp W} |==> ∃ _ : OSatGS W, osat ∅ ∗
-      (∃ _ : OWitGS W, owit ∅) ∗
-      (∃ _ : OForestGS W, oforest ∅ 0 crashed) ∗
-      ∃ _ : MHistGS W, modelHistoryInterp [(n, ∅)] 0 n ∅ := by
-  imod osat_alloc (GF := W) with ⟨%hO, Ho⟩
-  imod owit_alloc (GF := W) with ⟨%hW, Hw⟩
-  imod oforest_alloc (GF := W) crashed with ⟨%hF, Hf⟩
-  imod modelHistoryInterp_init (GF := W) n ∅ with ⟨%hH, Hh⟩
+    ⊢@{IProp W} |==> ∃ _ : OSatGS (W).G, osat ∅ ∗
+      (∃ _ : OWitGS (W).G, owit ∅) ∗
+      (∃ _ : OForestGS (W).G, oforest ∅ 0 crashed) ∗
+      ∃ _ : MHistGS (W).G, modelHistoryInterp [(n, ∅)] 0 n ∅ := by
+  imod osat_alloc (PROP := IProp W) with ⟨%hO, Ho⟩
+  imod owit_alloc (PROP := IProp W) with ⟨%hW, Hw⟩
+  imod oforest_alloc (PROP := IProp W) crashed with ⟨%hF, Hf⟩
+  imod modelHistoryInterp_init (PROP := IProp W) n ∅ with ⟨%hH, Hh⟩
   imodintro
   iexists hO
   iframe Ho

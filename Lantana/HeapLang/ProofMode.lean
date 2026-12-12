@@ -236,7 +236,7 @@ end InCtx
 
 section Tactic
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
   {r g : lwp.Hyp Exp Val GF}
@@ -281,7 +281,7 @@ section Steps
 variable {GF : WorldSig}
 
 /-- The precondition of a step without witnesses. -/
-theorem stepPre_nil {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : OblIds) :
+theorem stepPre_nil {Idx : Type} [ModelGS Idx GF.G] (i : ThreadId) (G : OblIds) :
     thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ stepPre (GF := GF) i G ∅ := by
   iintro HG HF
   simp only [stepPre]
@@ -289,7 +289,7 @@ theorem stepPre_nil {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : OblIds) :
   iapply Wit.layers_empty
 
 /-- The precondition of a step that observes the witness `k` (of layer `ℓ`). -/
-theorem stepPre_wit {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : OblIds) (k : OblId)
+theorem stepPre_wit {Idx : Type} [ModelGS Idx GF.G] (i : ThreadId) (G : OblIds) (k : OblId)
     (ℓ : Layer) :
     thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ Wit.layer k ℓ -∗
       stepPre (GF := GF) i G {k} := by
@@ -301,7 +301,7 @@ theorem stepPre_wit {Idx : Type} [ModelGS Idx GF] (i : ThreadId) (G : OblIds) (k
   iexists ℓ
   iexact Hk
 
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TemporalInterp Exp State Empty GF]
   [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}

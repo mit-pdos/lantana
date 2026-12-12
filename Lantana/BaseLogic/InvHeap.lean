@@ -19,10 +19,10 @@ public import Lantana.BaseLogic.Ghost.Lib.GenHeap
 /-! # Invariant locations
 
 Heap locations whose values satisfy an invariant, over Lantana's invariants. This file is
-Iris-Lean's `Iris.BI.Lib.InvHeap` re-instantiated over `Lantana.InvGS` and `Lantana.inv`: the same
-declarations and statements without the later, in namespace `Lantana`, with the class names of
-`docs/naming.md` §2 (`InvHeapGpreS`, `InvHeapGS`). The body of the invariant has the least rank
-(`instHasRankInvHeapInvP`).
+Iris-Lean's `Iris.BI.Lib.InvHeap` re-instantiated over Lantana's logic and `Lantana.inv`: the
+same declarations and statements without the later, in namespace `Lantana`, with the class names
+of `docs/naming.md` §2 (`InvHeapGpreS`, `InvHeapGS`). The invariant `invHeapInv` takes the label
+under which its body `invHeapInvP` is stored.
 -/
 
 @[expose] public noncomputable section
@@ -87,40 +87,40 @@ theorem toInvHeap_insert [DecidableEq L] (l : L) (v : V) (I : V → Prop) (h : H
 
 end toInvHeap
 
-class InvHeapGpreS (L V : Type _) (GF : WorldSig.{u}) (H : outParam <| Type _ → Type _)
+class InvHeapGpreS (L V : Type _) (G : GSig.{u}) (H : outParam <| Type _ → Type _)
     [LawfulFiniteMap H L] where
-  invHeap : ElemG GF (Auth (InvHeapMapUR V H))
+  invHeap : Ghost.ElemG G (Auth (InvHeapMapUR V H))
 
 attribute [reducible, instance] InvHeapGpreS.invHeap
 
-class InvHeapGS (L V : outParam <| Type _) (GF : outParam <| WorldSig.{u})
+class InvHeapGS (L V : outParam <| Type _) (G : outParam <| GSig.{u})
     (H : outParam <| Type _ → Type _) [LawfulFiniteMap H L]
-    extends InvHeapGpreS L V GF H where
+    extends InvHeapGpreS L V G H where
   invHeapName : GName
 
 open InvHeapGS
 
 section definitions
 
-variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
-variable [InvGS GF] [genHeapGS L V GF.G H] [InvHeapGS L V GF H]
+variable {PROP : Type _} {G : GSig.{u}} {Nm K : Type _} [LogicG PROP G Nm K] {L V : Type _}
+  {H : Type _ → Type _} [LawfulFiniteMap H L]
+variable [DecGS PROP K] [genHeapGS L V G H] [InvHeapGS L V G H]
 
 @[reducible]
-def invHeapInvP : IProp GF := iprop%
+def invHeapInvP : PROP := iprop%
   ∃ h : H (V × (V → Prop)),
     iOwn (E := InvHeapGpreS.invHeap) invHeapName (● toInvHeap h) ∗
     [∗map] l ↦ p ∈ h, ⌜p.2 p.1⌝ ∗ l ↦ p.1
 
-omit [InvGS GF] in
-instance instHasRankInvHeapInvP : HasRank (invHeapInvP (GF := GF) (L := L) (V := V)) Rank.zero := by
-  unfold invHeapInvP; infer_instance
 
-def invHeapInv : IProp GF := inv invHeapN invHeapInvP
+/-- The invariant of the invariant heap, its body stored under the label `c`. -/
+def invHeapInv {c : K} [Stored (invHeapInvP (PROP := PROP) (L := L) (V := V) (H := H)) c] : PROP :=
+  inv invHeapN invHeapInvP
 
-def invPointsToOwn (l : L) (v : V) (I : V → Prop) : IProp GF :=
+def invPointsToOwn (l : L) (v : V) (I : V → Prop) : PROP :=
   iOwn (E := InvHeapGpreS.invHeap (L := L)) invHeapName (◯ {[l := (some (.excl ⟨v⟩), toAgree ⟨I⟩)]})
 
-def invPointsTo (l : L) (I : V → Prop) : IProp GF :=
+def invPointsTo (l : L) (I : V → Prop) : PROP :=
   iOwn (E := InvHeapGpreS.invHeap (L := L)) invHeapName (◯ {[l := (none, toAgree ⟨I⟩)]})
 
 end definitions
@@ -132,12 +132,13 @@ scoped notation:50 l:50 " ↦_" I:max "□" => invPointsTo l I
 
 section lemmas
 
-variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
-variable [InvGS GF] [InvHeapGS L V GF H]
+variable {PROP : Type _} {G : GSig.{u}} {Nm K : Type _} [LogicG PROP G Nm K] {L V : Type _}
+  {H : Type _ → Type _} [LawfulFiniteMap H L]
+variable [DecGS PROP K] [InvHeapGS L V G H]
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 theorem invPointsTo_get?_some (l : L) (h : H (V × (V → Prop))) (I : V → Prop) :
-    l ↦_I □ -∗ iOwn (E := InvHeapGpreS.invHeap) invHeapName (● toInvHeap h) -∗
+    (l ↦_I □ : PROP) -∗ iOwn (E := InvHeapGpreS.invHeap) invHeapName (● toInvHeap h) -∗
       ⌜∃ v I', get? h l = some (v, I') ∧ I = I'⌝ := by
   iintro Hl Hauth
   unfold invPointsTo
@@ -146,9 +147,9 @@ theorem invPointsTo_get?_some (l : L) (h : H (V × (V → Prop))) (I : V → Pro
   obtain ⟨v, hh, -⟩ := singleton_inc_toInvHeap (auth_both_valid_discrete.mp hvalid).1
   exact ⟨v, I, hh, rfl⟩
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 theorem invPointsToOwn_get?_some (l : L) (v : V) (h : H (V × (V → Prop))) (I : V → Prop) :
-    l ↦_I v -∗ iOwn (E := InvHeapGpreS.invHeap) invHeapName (● toInvHeap h) -∗
+    (l ↦_I v : PROP) -∗ iOwn (E := InvHeapGpreS.invHeap) invHeapName (● toInvHeap h) -∗
       ⌜∃ I', get? h l = some (v, I') ∧ I = I'⌝ := by
   iintro Hl Hauth
   unfold invPointsToOwn
@@ -158,42 +159,34 @@ theorem invPointsToOwn_get?_some (l : L) (v : V) (h : H (V × (V → Prop))) (I 
   cases DiscreteO.eqv_inj (excl_included.mp hv)
   exact ⟨I, hh, rfl⟩
 
-instance instPersistentInvPointsTo (l : L) (I : V → Prop) : Persistent (l ↦_I □) := by
+instance instPersistentInvPointsTo (l : L) (I : V → Prop) : Persistent (l ↦_I □ : PROP) := by
   haveI : CoreId (none : Option (Excl (DiscreteO V))) := unit_CoreId
   unfold invPointsTo
   infer_instance
 
-instance instHasRankInvPointsTo (l : L) (I : V → Prop) : HasRank (l ↦_I □) Rank.zero := by
-  unfold invPointsTo
-  infer_instance
 
-instance instHasRankInvPointsToOwn (l : L) (I : V → Prop) v : HasRank (l ↦_I v) Rank.zero := by
-  unfold invPointsToOwn
-  infer_instance
 
-instance instPersistentInvHeapInv [genHeapGS L V GF.G H] :
-    Persistent invHeapInv := by
+instance instPersistentInvHeapInv [genHeapGS L V G H] {c : K}
+    [Stored (invHeapInvP (PROP := PROP) (L := L) (V := V) (H := H)) c] :
+    Persistent (invHeapInv (PROP := PROP) (L := L) (V := V) (H := H)) := by
   unfold invHeapInv
   infer_instance
 
-instance instHasRankInvHeapInv [genHeapGS L V GF.G H] :
-    HasRank (invHeapInv (GF := GF) (L := L) (V := V)) (Rank.succ Rank.zero) := by
-  unfold invHeapInv
-  infer_instance
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 theorem invPointsToOwn_inv (l : L) (v : V) (I : V → Prop) :
-    l ↦_I v -∗ l ↦_I □ := by
+    (l ↦_I v : PROP) -∗ l ↦_I □ := by
   iintro Hl
   unfold invPointsToOwn invPointsTo
   iapply iOwn_mono $$ Hl
   refine (frag_inc_of_inc (singleton_inc_singleton_mono ?_))
   exact ⟨(some (.excl ⟨v⟩), toAgree ⟨I⟩), Prod.ext rfl Agree.idemp.symm⟩
 
-variable [genHeapGS L V GF.G H]
+variable [genHeapGS L V G H] {c : K}
+  [Stored (invHeapInvP (PROP := PROP) (L := L) (V := V) (H := H)) c]
 
 theorem invPointsTo_acc {E : CoPset} {l : L} {I : V → Prop} (hN : ↑invHeapN ⊆ E) :
-    invHeapInv -∗ l ↦_I □ ={E, E \ ↑invHeapN}=∗
+    (invHeapInv : PROP) -∗ l ↦_I □ ={E, E \ ↑invHeapN}=∗
     ∃ v, ⌜I v⌝ ∗ l ↦ v ∗ (l ↦ v ={E \ ↑invHeapN, E}=∗ ⌜True⌝) := by
   unfold invHeapInv
   iintro #Hinv Hl_inv
@@ -215,7 +208,7 @@ theorem invPointsTo_acc {E : CoPset} {l : L} {I : V → Prop} (hN : ↑invHeapN 
 variable [DecidableEq L]
 
 theorem make_invPointsTo {l : L} {v : V} {I : V → Prop} {E : CoPset} (hN : ↑invHeapN ⊆ E)
-    (hI : I v) : invHeapInv -∗ l ↦ v ={E}=∗ l ↦_I v := by
+    (hI : I v) : (invHeapInv : PROP) -∗ l ↦ v ={E}=∗ l ↦_I v := by
   unfold invHeapInv
   iintro #Hinv Hl
   imod inv_acc hN $$ Hinv with ⟨HP, Hclose⟩
@@ -239,7 +232,7 @@ theorem make_invPointsTo {l : L} {v : V} {I : V → Prop} {E : CoPset} (hN : ↑
     exact absurd rfl hne
 
 theorem invPointsToOwn_acc_strong {E : CoPset} (hN : (↑invHeapN : CoPset) ⊆ E) :
-    invHeapInv ={E, E \ ↑invHeapN}=∗ ∀ (l : L) (v : V) (I : V → Prop), l ↦_I v -∗
+    (invHeapInv : PROP) ={E, E \ ↑invHeapN}=∗ ∀ (l : L) (v : V) (I : V → Prop), l ↦_I v -∗
       ⌜I v⌝ ∗ l ↦ v ∗ ∀ w, ⌜I w⌝ -∗ l ↦ w ==∗ l ↦_I w ∗ |={E \ ↑invHeapN, E}=> True := by
   unfold invHeapInv
   iintro #Hinv
@@ -267,7 +260,7 @@ theorem invPointsToOwn_acc_strong {E : CoPset} (hN : (↑invHeapN : CoPset) ⊆ 
 
 theorem invPointsToOwn_acc {E : CoPset} {l : L} {v : V} {I : V → Prop}
     (hN : (↑invHeapN : CoPset) ⊆ E) :
-    invHeapInv -∗ l ↦_I v ={E, E \ ↑invHeapN}=∗
+    (invHeapInv : PROP) -∗ l ↦_I v ={E, E \ ↑invHeapN}=∗
       ⌜I v⌝ ∗ l ↦ v ∗ ∀ w, ⌜I w⌝ -∗ l ↦ w ={E \ ↑invHeapN, E}=∗ l ↦_I w := by
   iintro #Hinv Hl
   imod invPointsToOwn_acc_strong hN $$ Hinv with Hacc
@@ -278,14 +271,16 @@ theorem invPointsToOwn_acc {E : CoPset} {l : L} {v : V} {I : V → Prop}
 
 end lemmas
 
-theorem invHeap_init (L V : Type _) {GF : WorldSig.{u}} {H : Type _ → Type _}
-    [LawfulFiniteMap H L] [DecidableEq L] [InvGS GF]
-    [genHeapGS L V GF.G H] [InvHeapGpreS L V GF H] (E : CoPset) :
-    ⊢ |==> ∃ _ : InvHeapGS L V GF H, |={E}=> invHeapInv := by
+theorem invHeap_init (L V : Type _) {PROP : Type _} {G : GSig.{u}} {Nm K : Type _}
+    [LogicG PROP G Nm K] {H : Type _ → Type _} [LawfulFiniteMap H L] [DecidableEq L]
+    [DecGS PROP K] [genHeapGS L V G H] [InvHeapGpreS L V G H] {c : InvHeapGS L V G H → K}
+    [∀ _ : InvHeapGS L V G H, Stored (invHeapInvP (PROP := PROP) (L := L) (V := V)) (c ‹_›)]
+    (E : CoPset) :
+    ⊢ |==> ∃ _ : InvHeapGS L V G H, |={E}=> invHeapInv (PROP := PROP) (L := L) (V := V) := by
   imod (iOwn_alloc (E := InvHeapGpreS.invHeap)
     (● toInvHeap (∅ : H (V × (V → Prop)))) (auth_valid.mpr (toInvHeap_valid ∅)))
     with ⟨%γ, Hauth⟩
-  letI GI : InvHeapGS L V GF H := ⟨γ⟩
+  letI GI : InvHeapGS L V G H := ⟨γ⟩
   imodintro
   iexists GI
   unfold invHeapInv

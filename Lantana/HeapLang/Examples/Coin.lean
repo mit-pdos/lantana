@@ -44,7 +44,7 @@ def writer : Val :=
 /-! ## The specifications -/
 
 section Specs
-variable {GF : WorldSig} [InvGS GF] [ModelGS Unit GF] [HeapGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Unit GF.G] [HeapGS GF]
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin and fuel `μ` of each obligation of
 its bill: it returns with the count `e + 1`. -/

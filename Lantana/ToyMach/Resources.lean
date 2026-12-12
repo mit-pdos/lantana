@@ -16,6 +16,7 @@ public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 public import Lantana.BaseLogic.Ghost.Lib.MonoList
 public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 
+public import Lantana.BaseLogic.Ranks
 /-! # ToyMach: the ghost state and the state interpretation
 
 The ghost state (`ToyGpreS`, `ToyGS`): the mirrors of the state with the names of each era
@@ -337,7 +338,7 @@ theorem ghostVar_halves_alloc {A : Type} [GhostVarG GF.G A] (a : A) :
   imod ghost_var_alloc (G := GF.G) a with ⟨%γ, H⟩
   imodintro
   iexists γ
-  have h := ghost_var_split (I := GF.I) (F := GF.F) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
+  have h := ghost_var_split (PROP := IProp GF) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iapply h $$ H
 
@@ -878,7 +879,7 @@ See `docs/toymach.md`, §6. -/
 
 section HartFair
 
-variable {GF : WorldSig} [ModelGS Idx GF]
+variable {GF : WorldSig} [ModelGS Idx GF.G]
 
 /-- The assumptions whose counts a thread's weakest precondition holds: those the thread owns,
 but its own progress assumption `progress i`, whose count a hart's entry in the ledger holds. -/
@@ -1209,7 +1210,7 @@ end HartFair
 
 section LedgerEntry
 
-variable {GF : WorldSig} [ModelGS Idx GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF]
 
 /-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, fuel of each
 of its obligations at the rank of the program, scaled by `hartUnit` for a hart, and a hart's
@@ -1356,7 +1357,7 @@ end LedgerEntry
 
 section Ledger
 
-variable {GF : WorldSig} [ModelGS Idx GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF]
 
 /-- The assumptions whose counts the weakest precondition of thread `j`, running `e`, holds:
 `ThOwns j` for a hart, whose entry holds the count of `progress j`, and all those `j` owns
@@ -1556,7 +1557,7 @@ end Ledger
 
 section Interp
 
-variable {GF : WorldSig} [ModelGS Idx GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF]
 
 /-- The certificate of era `g`: its names are `γs`. -/
 def isEra (g : Nat) (γs : EraNames) : IProp GF := eraName g γs

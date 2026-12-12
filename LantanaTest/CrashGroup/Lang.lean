@@ -150,28 +150,28 @@ instance : ElemG GroupGF (BCred Fuel) := ElemG.ofEq 5 rfl
 instance : GhostMapG GroupGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
 instance : GhostMapG GroupGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
 instance : GhostMapG GroupGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG GroupGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : MonoListPG GroupGF.G MEvent := ⟨ElemG.ofEq 9 rfl⟩
 instance : GhostMapG GroupGF.G FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : ElemG GroupGF (Empty → MonoNat) := ElemG.ofEqLift 11 rfl
 instance : MonoListG GroupGF.G (Nat × RegEntry GroupGF.I (EventCfg Exp St Empty)) :=
   ⟨ElemG.ofEq 12 rfl⟩
 instance : MonoListG GroupGF.G (HistEntry Exp St Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
 
-instance : OSatGpreS GroupGF where
+instance : OSatGpreS GroupGF.G where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS GroupGF where
+instance : OWitGpreS GroupGF.G where
   credG := inferInstance
 
-instance : OForestGpreS GroupGF := {}
+instance : OForestGpreS GroupGF.G := {}
 
-instance : OFairGpreS Empty GroupGF where
+instance : OFairGpreS Empty GroupGF.G where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Empty GroupGF := {}
+instance : ModelGpreS Empty GroupGF.G := {}
 
 instance : RegGpreS Exp St Empty GroupGF := {}
 

@@ -22,7 +22,7 @@ open scoped Lantana.Measure
 
 section Counts
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [DecidableEq Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [DecidableEq Idx]
 
 /-- The count of `f` out of the initial counts, and back. -/
 example (f : Idx) :
@@ -48,7 +48,7 @@ end Counts
 section Alloc
 
 variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF]
+  [ModelGS Idx GF.G]
 variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
@@ -71,7 +71,7 @@ end Alloc
 
 section Package
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
 
 /-- The handle of a witness gives its package as often as needed. -/
 example (k : FairWitId) (f : Idx) (e : Nat) :
@@ -85,7 +85,7 @@ end Package
 
 section Steps
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
 
 /-- The progress round of thread `i` run against the model from `(h, a, Ω₁, W₁)`: for the
 witnesses that the environment chooses, the model at fairness witnesses above `δ₂`, and `Q`. -/

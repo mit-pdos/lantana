@@ -29,7 +29,7 @@ abbrev mainDepth : Depth :=
   Depth.above [Flag.Budgeted.initDepth, Flag.Budgeted.setDepth, Flag.Budgeted.waitDepth]
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The main thread, with funds of the layer `L` and the flag at a lower layer `ℓ`.  Besides
@@ -222,7 +222,7 @@ end Spec
 /-! ## The guarantee -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [FairChoices Idx]
 
 /-- Checked at the rank of `mainRes` (`IntoGuarAt`), with the guarantee of the flag at the rank
 of the content of its finally. -/

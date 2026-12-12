@@ -9,6 +9,7 @@ public import Lantana.ProgramLogic.EctxLifting
 public import Lantana.ProgramLogic.OwnedActions
 public import Lantana.BaseLogic.Invariants
 
+public import Lantana.BaseLogic.Ranks
 /-! Tests for `lWP` with coinduction hypotheses, over an arbitrary language: a plain goal stays
 plain through the rules and the lifting lemmas (checked by `guard_lwp` and `guard_lwp_plain`,
 which compare the hypotheses of the judgments syntactically); a loop by `lwp_coind`,
@@ -27,7 +28,7 @@ open Iris.ProgramLogic.EvContext (fill)
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ Ψ : Val → IProp GF}
 
@@ -428,7 +429,7 @@ section Ectx
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [EctxLanguage Expr Ectx State Event Val] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
 
@@ -444,7 +445,7 @@ section Owned
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
   [Fairness.OwnedActions Idx Expr State]
   [LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}

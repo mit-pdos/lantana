@@ -46,7 +46,7 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
 /-- **The worker against the lock's interface, with units**: no funds before `acquire`; the unit

@@ -1,0 +1,80 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.BaseLogic.Ghost.Res
+public import NoStepIndex.Model.Inv.Plain
+public import Iris.Std.Namespaces
+public import Iris.ProofMode
+
+/-! # The logic of Lantana, as an interface
+
+`PROP` is the type of propositions. `GhostG PROP G`: an affine separation logic with a basic
+update and ownership `ownG` of the ghost resource of the cameras `G`. `MaskG PROP Nm K`: a
+registry of invariants whose names have a local name, a positive, and admit every label at fresh
+names of every namespace. `LogicG PROP G Nm K`: both, with pure facts under the basic update.
+`DecGS PROP K`: the decoder of a development, which reads the labels; `Stored P c`: it reads the
+label `c` as `P`. `SoundG PROP`: a pure fact proved under a masked update from the ownership of a
+valid ghost resource is true. -/
+
+@[expose] public section
+
+namespace Lantana
+open Iris Iris.BI Iris.Std NoStepIndex ORA Ghost
+
+export Iris (GName)
+
+export Ghost (GSig GRes)
+
+/-- An affine separation logic with a basic update and ownership of the first-order ghost state
+of the cameras `G`. -/
+class GhostG (PROP : Type _) (G : outParam GSig) extends BI PROP, BIAffine PROP,
+    BIUpdate PROP where
+  /-- Ownership of a ghost resource. -/
+  ownG : GRes G → PROP
+  ownG_op {b b' : GRes G} : ownG (b • b') ⊣⊢ ownG b ∗ ownG b'
+  ownG_valid {b : GRes G} : ownG b ⊢ ⌜✓ b⌝
+  ownG_ord_mono {b b' : GRes G} : b' ≼ₒ b → ownG b ⊢ ownG b'
+  ownG_updateP {b : GRes G} {P : GRes G → Prop} :
+    b ~~>: P → ownG b ⊢ |==> ∃ b', ⌜P b'⌝ ∗ ownG b'
+  ownG_unit : ⊢ ownG (UCMRA.unit : GRes G)
+  ownG_persistent {b : GRes G} [CoreId b] : Persistent (ownG b)
+
+attribute [instance] GhostG.ownG_persistent
+
+/-- A registry of invariants whose names `Nm` have a local name, a positive; outside any list,
+every namespace has a name that admits a given label. -/
+class MaskG (PROP : Type _) [BI PROP] [BIUpdate PROP] (Nm : outParam (Type _))
+    (K : outParam (Type _)) extends Registry PROP Nm K where
+  /-- The local name of a name. -/
+  localName : Nm → Pos
+  localName_fresh (c : K) (N : Namespace) (l : List Nm) :
+    ∃ k, k ∉ l ∧ localName k ∈ (↑N : CoPset) ∧ Registry.admits (PROP := PROP) k c
+
+/-- The logic of Lantana: ghost state, a registry of invariants, and pure facts under the basic
+update. -/
+class LogicG (PROP : Type _) (G : outParam GSig) (Nm K : outParam (Type _)) extends
+    GhostG PROP G, BUpdPure PROP, MaskG PROP Nm K
+
+/-- The decoder of a development: the proposition that a label is read as. -/
+class DecGS (PROP : Type _) (K : outParam (Type _)) where
+  /-- The decoder. -/
+  dec : K → PROP
+
+/-- `P` is stored under the label `c`: the decoder of the development reads `c` as `P`. -/
+class Stored {PROP : Type _} {K : Type _} [D : DecGS PROP K] (P : PROP) (c : outParam K) :
+    Prop where
+  dec_eq : D.dec c = P
+
+/-- Soundness of masked updates over every name, at any decoder: a pure fact proved from the
+ownership of a valid ghost resource, under a masked update from all the names, is true. -/
+class SoundG (PROP : Type _) {G : outParam GSig} {Nm K : outParam (Type _)}
+    [LogicG PROP G Nm K] : Prop where
+  fupd_soundness {d : K → PROP} {b : GRes G} {E : NSet Nm} {φ : Prop} (hb : ✓ b)
+    (h : GhostG.ownG b ⊢ NoStepIndex.fupd NSet.univ d NSet.univ E iprop(⌜φ⌝)) : φ
+
+end Lantana
+
+end

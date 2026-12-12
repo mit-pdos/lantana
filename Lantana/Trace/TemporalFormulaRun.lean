@@ -27,7 +27,7 @@ open Iris.Std LawfulPartialMap
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -36,7 +36,7 @@ omit [InvGS GF] in
 assigned. -/
 theorem eventObl_assigned_discharged_le {v i' n n' : Nat} {Ω Ω' : Obligations} {k : OblId}
     {fu : Fuel} {o : ThreadId} :
-    eventObl (GF := GF) v (n, Ω) k (.assigned fu o) ∗ eventObl i' (n', Ω') k .discharged ⊢
+    eventObl (PROP := IProp GF) v (n, Ω) k (.assigned fu o) ∗ eventObl i' (n', Ω') k .discharged ⊢
       ⌜n ≤ n'⌝ := by
   by_cases hle : i' ≤ v
   · iintro ⟨EA, EF⟩

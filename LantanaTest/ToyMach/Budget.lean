@@ -22,7 +22,7 @@ open scoped Lantana.Measure
 
 section Rules
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF]
 
@@ -52,7 +52,7 @@ error: rank_lt: the rank of the label is not below the rank of the gas:
 a wait or a unit has to pay for this boundary
 GF : WorldSig
 inst✝⁴ : InvGS GF
-inst✝³ : ModelGS Idx GF
+inst✝³ : ModelGS Idx GF.G
 inst✝² : TemporalGS Expr State Event GF
 inst✝¹ : ToyGS GF
 inst✝ : TemporalInterp Expr State Event GF
@@ -161,7 +161,7 @@ theorem budgetEventsN_subset : (↑budgetEventsN : CoPset) ⊆ ⊤ := fun _ _ =>
 
 section Device
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
@@ -222,7 +222,7 @@ end Device
 
 section Harts
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
@@ -309,7 +309,7 @@ end Harts
 
 section Power
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [ToyGS GF]
 
 /-- The power thread's loop on the eras' registries, by coinduction: the power-on with units of

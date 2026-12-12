@@ -9,19 +9,16 @@ public import Lantana.BaseLogic.Mask.Invariants
 
 /-! # Invariants
 
-`inv N P` is `Lantana.Mask.inv`: the invariant `P` in the namespace `N`, at the rank `r`
-found by `HasRank P r`, in the registry of the world; the handle has rank `Rank.succ r`
-(`HasRank.inv`) and does not fit at `r` (`not_fits_inv`, `floor_inv`). The rules are
+`inv N P` is `Lantana.Mask.inv`: the invariant `P` in the namespace `N`, at the label `c` that
+`P` is stored under (`Stored P c`); `invL N c` is the handle of the label. The rules are
 Iris-Lean's without the later (`inv_alloc`, `inv_alloc_open`, `inv_acc`, `inv_acc_strong`,
-`inv_open_fupd`); `iinv` opens a handle. The handle records its body exactly, so there is no
-`inv_iff`
-(`NoStepIndex/Examples/InvNotCovariant.lean`). -/
+`inv_open_fupd`); `iinv` opens a handle. The handle records its label exactly, so there is no
+`inv_iff` (`NoStepIndex/Examples/InvNotCovariant.lean`). -/
 
 public section
 
 namespace Lantana
 
-export Mask (inv inv_alloc inv_alloc_open inv_acc inv_acc_strong inv_open_fupd
-  floor_inv not_fits_inv)
+export Mask (invL inv inv_alloc inv_alloc_open inv_acc inv_acc_strong inv_open_fupd)
 
 end Lantana

@@ -5,22 +5,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Mask.FUpd
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # Invariants in `CoPset` namespaces
 
-`Mask.inv N P`, for a namespace `N` and a body `P` of rank `r` (`HasRank P r`), is the tower's
-`invP` at the local names of `↑N`, in the registry of the world (`InvIn GF.F GF.U`): a tag at a
-name of rank `r` in `↑N`, of rank `Rank.succ r` (`HasRank.inv`), and not of rank `r`
-(`not_fits_inv`; its floor at `r` is `False`, `floor_inv`).
-Lantana's rules without the later (`inv_alloc`, `inv_alloc_open`, `inv_acc`, `inv_acc_strong`,
-`inv_open_fupd`), and `iinv` opens the handle (`IntoInv`, `IntoAcc`). -/
+`Mask.invL N c` is the handle of an invariant of the namespace `N` with the label `c`: a name
+whose local name is in `↑N` is registered with `c`. `Mask.inv N P`, for a body `P` stored under a
+label (`Stored P c`), is `invL N c`. The rules have no later: allocation from the body
+(`inv_alloc`, `inv_alloc_open`), opening gives the body itself (`inv_acc`, `inv_acc_strong`,
+`inv_open_fupd`), and `iinv` opens a handle (`IntoInv`, `IntoAcc`). -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
-
-universe u
 
 /-- An opening whose final mask shrinks, with its closer. -/
 theorem Mask.fupd_acc_mask_subset {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP]
@@ -40,69 +38,60 @@ theorem Mask.fupd_acc_mask_subset {PROP : Type _} [BI PROP] [BIAffine PROP] [BIU
   iexact HY
 
 section
-variable {GF : WorldSig.{u}}
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
 
 namespace Mask
 
-/-- The invariant with body `P` in the namespace `N`: the tower's `invP` at the local names of
-`↑N`, at the rank found for `P`. -/
-def inv (N : Namespace) (P : IProp GF) {r : GF.I} [HasRank P r] : IProp GF :=
-  invP (localNames ↑N) P
+/-- The handle of an invariant of the namespace `N` with the label `c`. -/
+def invL (N : Namespace) (c : K) : PROP := NoStepIndex.inv (names PROP ↑N) c
 
-variable {N : Namespace} {P Q R : IProp GF} {r : GF.I}
+instance invL_persistent (N : Namespace) (c : K) : Persistent (invL (PROP := PROP) N c) := by
+  unfold invL; infer_instance
 
-instance inv_persistent [HasRank P r] : Persistent (inv N P) := by
+/-- The invariant with body `P` in the namespace `N`, at the label that `P` is stored under. -/
+def inv [DecGS PROP K] (N : Namespace) (P : PROP) {c : K} [Stored P c] : PROP := invL N c
+
+instance inv_persistent [DecGS PROP K] (N : Namespace) (P : PROP) {c : K} [Stored P c] :
+    Persistent (inv N P) := by
   unfold inv; infer_instance
 
-/-- The floor at `r` of the handle of an invariant of rank `r` is `False` (`floor_invP`). -/
-theorem floor_inv [HasRank P r] : floor r (inv N P) ⊢ iprop(False) :=
-  floor_invP
+/-- A namespace has a fresh name for every label, outside any list. -/
+theorem names_fresh (N : Namespace) (c : K) (l : List Nm) :
+    ∃ k, k ∉ l ∧ NSet.univ k ∧ names PROP ↑N k ∧ Registry.admits (PROP := PROP) k c :=
+  let ⟨k, h₁, h₂, h₃⟩ := MaskG.localName_fresh (PROP := PROP) c N l
+  ⟨k, h₁, trivial, h₂, h₃⟩
 
-/-- The handle of an invariant of rank `r` does not fit at `r` (`not_fits_invP`). -/
-theorem not_fits_inv [HasRank P r] : ¬Fits r (inv N P) :=
-  not_fits_invP ((localNames_fresh N []).imp fun _ h => h.2)
-
-end Mask
-
-/-- The handle of a body of rank `r` has rank `Rank.succ r`. -/
-instance HasRank.inv {N : Namespace} {P : IProp GF} {r t : GF.I} [HasRank P r]
-    [RankEq (Rank.succ r) t] : HasRank (Mask.inv N P) t :=
-  inferInstanceAs (HasRank (NoStepIndex.invP (Mask.localNames ↑N) P) t)
-
-end
-
-section
-variable {GF : WorldSig.{u}}
-
-namespace Mask
-
-variable [G : InvGS GF] {N : Namespace} {P Q R : IProp GF} {r : GF.I}
+variable [D : DecGS PROP K]
 
 /-- Allocation from the body. -/
-theorem inv_alloc (N : Namespace) (E : CoPset) (P : IProp GF) [HasRank P r] :
-    ⊢ P ={E}=∗ inv N P :=
-  entails_wand <| invP_alloc (D := G.interp) (S := NSet.univ) (E := names E)
-    (localNames_fresh N) nspace_subset_univ
+theorem inv_alloc (N : Namespace) (E : CoPset) (P : PROP) {c : K} [h : Stored P c] :
+    ⊢ P ={E}=∗ inv N P := by
+  have := NoStepIndex.inv_alloc (S := NSet.univ) (d := D.dec) (E := names PROP E)
+    (N := names PROP ↑N) (names_fresh N c)
+  rw [h.dec_eq] at this
+  exact entails_wand this
 
 /-- Allocation of an open invariant, the body given when it is closed. -/
-theorem inv_alloc_open (N : Namespace) (E : CoPset) (P : IProp GF) [HasRank P r]
+theorem inv_alloc_open (N : Namespace) (E : CoPset) (P : PROP) {c : K} [h : Stored P c]
     (hsub : ↑N ⊆ E) :
-    ⊢ |={E, E \ ↑N}=> inv N P ∗ (P ={E \ ↑N, E}=∗ True) :=
-  (invP_alloc_open (D := G.interp) (S := NSet.univ) (E := names E) (P := P)
-    (localNames_fresh N) nspace_subset_univ (nspace_subset_names hsub)).trans <|
-    (fupd_acc_mask_subset (names_diff_subset r E ↑N)).trans <|
-      NoStepIndex.fupd_mono (sep_mono_right (wand_mono_right (NoStepIndex.fupd_mono true_intro)))
+    ⊢ |={E, E \ ↑N}=> inv N P ∗ (P ={E \ ↑N, E}=∗ True) := by
+  have := NoStepIndex.inv_alloc_open (S := NSet.univ) (d := D.dec) (E := names PROP E)
+    (names_fresh N c) (names_subset hsub)
+  rw [h.dec_eq, ← names_diff] at this
+  exact this.trans <| NoStepIndex.fupd_mono
+    (sep_mono_right (wand_mono_right (NoStepIndex.fupd_mono true_intro)))
 
 /-- Opening an invariant gives its body itself, and the means to close it. -/
-theorem inv_acc {E : CoPset} {N : Namespace} {P : IProp GF} [HasRank P r]
-    (hsub : ↑N ⊆ E) : ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True) :=
-  entails_wand <| (invP_acc (D := G.interp) (S := NSet.univ) (E := names E)
-    nspace_subset_univ (nspace_subset_names hsub)).trans <|
-    (fupd_acc_mask_subset (names_diff_subset r E ↑N)).trans <|
-      NoStepIndex.fupd_mono (sep_mono_right (wand_mono_right (NoStepIndex.fupd_mono true_intro)))
+theorem inv_acc {E : CoPset} {N : Namespace} {P : PROP} {c : K} [h : Stored P c]
+    (hsub : ↑N ⊆ E) : ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True) := by
+  have := NoStepIndex.inv_acc (S := NSet.univ) (d := D.dec) (E := names PROP E) (c := c)
+    (NSet.subset_univ _) (names_subset hsub)
+  rw [h.dec_eq, ← names_diff] at this
+  exact entails_wand <| this.trans <| NoStepIndex.fupd_mono
+    (sep_mono_right (wand_mono_right (NoStepIndex.fupd_mono true_intro)))
 
 /-- Opening an invariant, closing it at any mask `E'` to the mask `↑N ∪ E'`. -/
-theorem inv_acc_strong {E : CoPset} {N : Namespace} {P : IProp GF} [HasRank P r]
+theorem inv_acc_strong {E : CoPset} {N : Namespace} {P : PROP} {c : K} [Stored P c]
     (hsub : ↑N ⊆ E) :
     ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ ∀ E', P ={E', ↑N ∪ E'}=∗ True := by
   iintro Hinv
@@ -123,7 +112,7 @@ theorem inv_acc_strong {E : CoPset} {N : Namespace} {P : IProp GF} [HasRank P r]
   itrivial
 
 /-- Open an invariant around an update at the mask without its names. -/
-theorem inv_open_fupd {E : CoPset} {N : Namespace} {P Q R : IProp GF} [HasRank P r]
+theorem inv_open_fupd {E : CoPset} {N : Namespace} {P Q R : PROP} {c : K} [Stored P c]
     (hsub : ↑N ⊆ E) :
     ⊢ inv N P -∗ (P ∗ Q ={E \ ↑N}=∗ P ∗ R) -∗ Q ={E}=∗ R := by
   iintro #Hinv H HQ
@@ -135,11 +124,11 @@ theorem inv_open_fupd {E : CoPset} {N : Namespace} {P Q R : IProp GF} [HasRank P
 
 /-! ## `iinv` -/
 
-instance intoInv_inv (N : Namespace) (P : IProp GF) [HasRank P r] : IntoInv (inv N P) N := {}
+instance intoInv_inv (N : Namespace) (P : PROP) {c : K} [Stored P c] : IntoInv (inv N P) N := {}
 
 set_option synthInstance.checkSynthOrder false in
 /-- `iinv` on `inv N P` at the mask `E`: the side condition asks for the names in `E`. -/
-instance intoAcc_inv (N : Namespace) (P : IProp GF) [HasRank P r] (E : CoPset) :
+instance intoAcc_inv (N : Namespace) (P : PROP) {c : K} [Stored P c] (E : CoPset) :
     IntoAcc (X := Unit) (inv N P) (↑N ⊆ E) iprop(True) (FUpd.fupd E (E \ ↑N))
       (FUpd.fupd (E \ ↑N) E) (fun _ => P) (fun _ => P) (fun _ => none) where
   into_acc := fun hsub => by

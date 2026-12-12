@@ -53,7 +53,7 @@ def alwaysN : Namespace := nroot.@"cert_discharge_always"
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [FairChoices Idx]
 
 /-- The right formula of the first commitment: the state at the discharge, a trace-visible
 invariant allocated in the same pre-step modality, and the second commitment. -/
@@ -249,7 +249,7 @@ def gMain (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
 theorem gMain_external_subset (x y : Loc) : gMain x y ⊆ rMain x y :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [FairChoices Idx]
 
 theorem guar_mainRes (x y : Loc) (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes x y i μ ⊨ₜ gMain x y := by

@@ -7,8 +7,9 @@ module
 public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 public import Lantana.HeapLang.Examples.Lib
-public import Lantana.BaseLogic.ClosedWorld
+public import Lantana.BaseLogic.Ranks.ClosedWorld
 public import Lantana.BaseLogic.LockLevel
+public import Lantana.BaseLogic.Ranks
 public import Lantana.HeapLang.Examples.TicketLock
 public import Lantana.HeapLang.Examples.TicketLock2
 public import Lantana.HeapLang.Examples.TicketLockMono
@@ -91,7 +92,7 @@ instance : ElemG (ExFairGF Idx) (BCred Fuel) := ElemG.ofEq 5 rfl
 instance : GhostMapG (ExFairGF Idx).G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
 instance : GhostMapG (ExFairGF Idx).G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
 instance : GhostMapG (ExFairGF Idx).G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG (ExFairGF Idx) MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : MonoListPG (ExFairGF Idx).G MEvent := ⟨ElemG.ofEq 9 rfl⟩
 instance : GhostMapG (ExFairGF Idx).G FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : ElemG (ExFairGF Idx) (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
 instance :
@@ -99,21 +100,21 @@ instance :
   ⟨ElemG.ofEq 12 rfl⟩
 instance : MonoListG (ExFairGF Idx).G (HistEntry Exp State Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
 
-instance : OSatGpreS (ExFairGF Idx) where
+instance : OSatGpreS (ExFairGF Idx).G where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS (ExFairGF Idx) where
+instance : OWitGpreS (ExFairGF Idx).G where
   credG := inferInstance
 
-instance : OForestGpreS (ExFairGF Idx) := {}
+instance : OForestGpreS (ExFairGF Idx).G := {}
 
-instance : OFairGpreS Idx (ExFairGF Idx) where
+instance : OFairGpreS Idx (ExFairGF Idx).G where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Idx (ExFairGF Idx) := {}
+instance : ModelGpreS Idx (ExFairGF Idx).G := {}
 
 instance : RegGpreS Exp State Empty (ExFairGF Idx) := {}
 
@@ -139,7 +140,7 @@ instance : MonoNatG (ExFairGF Idx).G where
 
 instance : GhostMapG (ExFairGF Idx).G Nat OblId OblMap := ⟨ElemG.ofEqLift 22 rfl⟩
 
-instance : LockLevelG (ExFairGF Idx) := ⟨ElemG.ofEqLift 40 rfl⟩
+instance : LockLevelG (ExFairGF Idx).G := ⟨ElemG.ofEqLift 40 rfl⟩
 
 instance : GhostMapG (ExFairGF Idx).G Int OblId IntMap := ⟨ElemG.ofEqLift 41 rfl⟩
 

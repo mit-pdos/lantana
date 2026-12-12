@@ -186,7 +186,7 @@ theorem ungranted_skip {tp : ThreadPool Exp} (hi : tp[0]? = some .skip) (σ₁ �
 
 section Counts
 
-variable {GF : WorldSig} [ModelGS Choice GF]
+variable {GF : WorldSig} [ModelGS Choice GF.G]
 
 /-- The initial counts split by owner: the picker's, the tosser's, and those of the threads not
 yet forked, which own nothing. -/
@@ -240,7 +240,7 @@ end Counts
 
 section Lifting
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Choice GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Choice GF.G]
   [TemporalGS Exp Unit Empty GF]
 
 /-- The program logic of the language: a state interpretation that says nothing. -/

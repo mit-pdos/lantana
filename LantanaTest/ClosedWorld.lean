@@ -24,7 +24,7 @@ noncomputable def oneCamera : GSig.{1} := fun
 /-- The closed world of `oneCamera`, at the ranks `Ordinal.{0}`. -/
 noncomputable abbrev OneGF : WorldSig.{1} := WorldSig.closed oneCamera
 
-noncomputable instance : CInvG OneGF := ⟨ElemG.ofEqLift 0 rfl⟩
+noncomputable instance : CInvG OneGF.G := ⟨ElemG.ofEqLift 0 rfl⟩
 
 variable {N : Namespace}
 
@@ -89,7 +89,7 @@ example (P Q : IProp OneGF) {r : OneGF.I} [HasRank P r] : P ∗ (P -∗ P ∗ Q)
 
 /-- Soundness at the closed world: a pure fact stored in an invariant, read under the update. -/
 example (φ : Prop) (hφ : φ) : φ := by
-  refine fupd_soundness_emp OneGF ?_
+  refine fupd_soundness_emp (IProp OneGF) ?_
   imod inv_alloc N ⊤ iprop(⌜φ⌝) $$ [] with #Hinv
   · ipureintro
     exact hφ
@@ -112,18 +112,19 @@ noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Emp
 
 /-- With an interpretation in context, the fancy update is at it, not at the world's. -/
 example [G : InvGS TestGF] (P : IProp TestGF) :
-    iprop(|={⊤}=> P) = InvGS.fupd (G := G) ⊤ ⊤ P :=
+    iprop(|={⊤}=> P) = DecGS.fupd (D := G.toDecGS) ⊤ ⊤ P :=
   rfl
 
 /-- The model is allocated at ghost names; over them, a fancy model update opens an invariant of
 the world and is run against the model; soundness reads the fact. -/
 example (φ : Prop) (hφ : φ) : φ := by
-  refine fupd_soundness_emp TestGF ?_
+  refine fupd_soundness_emp (IProp TestGF) ?_
   imod inv_alloc N ⊤ iprop(⌜φ⌝) $$ [] with #Hinv
   · ipureintro
     exact hφ
-  imod modelInterp_alloc_names (GF := TestGF) (Idx := Empty) 0 (fun _ => False) with ⟨%γ, HM, -⟩
-  letI := ModelGS.ofNames (GF := TestGF) (Idx := Empty) γ
+  imod modelInterp_alloc_names (PROP := IProp TestGF) (Idx := Empty) 0 (fun _ => False)
+    with ⟨%γ, HM, -⟩
+  letI := ModelGS.ofNames (G := TestGF.G) (Idx := Empty) γ
   have hU : inv N iprop(⌜φ⌝) ⊢@{IProp TestGF} mupdFancy ⊤ ⊤ 0 iprop(⌜φ⌝) := by
     iintro #Hinv
     unfold mupdFancy

@@ -10,15 +10,15 @@ Modified by the Lantana-Lean Contributors; the module documentation describes th
 -/
 module
 
-public import Lantana.BaseLogic.IProp
+public import Lantana.BaseLogic.Ghost.Own
 public import Iris.Algebra.Lib.MonoList
 public import Iris.BI.Lib.Fractional
 
 /-!
-# Ghost state for append-only lists of a world signature
+# Ghost state for append-only lists of a ghost signature
 
-The append-only lists of `Lantana.BaseLogic.Ghost.Lib.MonoList` over `IProp GF`, at a camera of the
-world signature `GF`, for elements in any universe (Lantana's model history records obligation
+The append-only lists of `Lantana.BaseLogic.Ghost.Lib.MonoList` over `PROP`, at a camera of the
+ghost signature `G`, for elements in any universe (Lantana's model history records obligation
 maps, which contain ordinals). Three assertions, with the notations suffixed by `P`:
 - an authoritative proposition `γ ↪●MLP{dq} l` for the authoritative list `l`;
 - a persistent assertion `γ ↪◯MLP l` witnessing that the authoritative list is at least `l`;
@@ -33,15 +33,15 @@ open Iris Iris.BI Iris.MonoList NoStepIndex
 
 universe v
 
-class MonoListPG (GF : WorldSig) (α : Type v) where
-  elem : ElemG GF (MonoList (DiscreteO α))
+class MonoListPG (G : GSig) (α : Type v) where
+  elem : Ghost.ElemG G (MonoList (DiscreteO α))
 
 attribute [reducible, instance] MonoListPG.elem
 
 
 namespace MonoListP
 
-variable {GF : WorldSig} {α : Type v} [MonoListPG GF α]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] {α : Type v} [MonoListPG G α]
 
 /-! ## Helper functions -/
 
@@ -66,11 +66,11 @@ theorem prefix_getElem? {l1 l2 : List α} {i : Nat} {a : α} (h : l1 <+: l2)
 
 /-! ## Definitions -/
 
-def authOwn (γ : GName) (dq : DFrac) (l : List α) : IProp GF :=
+def authOwn (γ : GName) (dq : DFrac) (l : List α) : PROP :=
   iOwn (E := MonoListPG.elem) γ (auth dq (l.map DiscreteO.mk))
 
 
-def lbOwn (γ : GName) (l : List α) : IProp GF :=
+def lbOwn (γ : GName) (l : List α) : PROP :=
   iOwn (E := MonoListPG.elem) γ (lb (l.map DiscreteO.mk))
 
 
@@ -79,41 +79,41 @@ scoped notation γ " ↪●MLP " l => authOwn γ (DFrac.own 1) l
 scoped notation γ " ↪●MLP□ " l => authOwn γ DFrac.discard l
 scoped notation γ " ↪◯MLP " l => lbOwn γ l
 
-def idxOwn (γ : GName) (i : Nat) (a : α) : IProp GF := iprop%
+def idxOwn (γ : GName) (i : Nat) (a : α) : PROP := iprop%
   ∃ l, ⌜l[i]? = some a⌝ ∗ lbOwn γ l
 
 scoped notation γ " ↪◯MLP[" i "] " a => idxOwn γ i a
 
 /-! ## Instances -/
 
-instance {γ} {l : List α} : Persistent (PROP := IProp GF) (γ ↪●MLP□ l) := by
+instance {γ} {l : List α} : Persistent (PROP := PROP) (γ ↪●MLP□ l) := by
   unfold authOwn
   infer_instance
 
-instance {γ} {l : List α} : Persistent (PROP := IProp GF) (γ ↪◯MLP l) := by
+instance {γ} {l : List α} : Persistent (PROP := PROP) (γ ↪◯MLP l) := by
   unfold lbOwn
   infer_instance
 
-instance {γ i} {a : α} : Persistent (PROP := IProp GF) (γ ↪◯MLP[i] a) := by
+instance {γ i} {a : α} : Persistent (PROP := PROP) (γ ↪◯MLP[i] a) := by
   unfold idxOwn
   infer_instance
 
 instance {γ} {l : List α} :
-    Fractional (PROP := IProp GF) (fun q : Qp => γ ↪●MLP{.own q} l) where
+    Fractional (PROP := PROP) (fun q : Qp => γ ↪●MLP{.own q} l) where
   fractional p q := by
     unfold authOwn
     rw [← iOwn_op.to_eq]
     exact (congrArg (iOwn _) (auth_dfrac_op (.own p) (.own q) _)).to_bi
 
 instance {γ} {l : List α} {ioΦ ioq : Iris.ProofMode.InOut} q :
-   AsFractional (PROP := IProp GF) (γ ↪●MLP{.own q} l) ioΦ (γ ↪●MLP{.own ·} l) ioq q where
+   AsFractional (PROP := PROP) (γ ↪●MLP{.own q} l) ioΦ (γ ↪●MLP{.own ·} l) ioq q where
   as_fractional := .rfl
   as_fractional_fractional := inferInstance
 
 /-! ## Agreement -/
 
 theorem authOwn_agree (γ : GName) (dq1 dq2 : DFrac) (l1 l2 : List α) :
-    ⊢@{IProp GF} (γ ↪●MLP{dq1} l1) -∗ (γ ↪●MLP{dq2} l2) -∗
+    ⊢@{PROP} (γ ↪●MLP{dq1} l1) -∗ (γ ↪●MLP{dq2} l2) -∗
       ⌜✓ (dq1 • dq2) ∧ l1 = l2⌝ := by
   unfold authOwn
   iintro H1 H2
@@ -123,7 +123,7 @@ theorem authOwn_agree (γ : GName) (dq1 dq2 : DFrac) (l1 l2 : List α) :
   exact ⟨hdq, map_mk_inj hl⟩
 
 theorem authOwn_exclusive (γ : GName) (l1 l2 : List α) :
-    ⊢@{IProp GF} (γ ↪●MLP l1) -∗ (γ ↪●MLP l2) -∗ False := by
+    ⊢@{PROP} (γ ↪●MLP l1) -∗ (γ ↪●MLP l2) -∗ False := by
   unfold authOwn
   iintro H1 H2
   icases iOwn_valid_op $$ [$H1 $H2] with %hvalid
@@ -131,7 +131,7 @@ theorem authOwn_exclusive (γ : GName) (l1 l2 : List α) :
   exact (auth_op_valid ..).mp hvalid
 
 theorem authOwn_lbOwn_valid (γ : GName) (dq : DFrac) (l1 l2 : List α) :
-    ⊢@{IProp GF} (γ ↪●MLP{dq} l1) -∗ (γ ↪◯MLP l2) -∗ ⌜✓ dq ∧ l2 <+: l1⌝ := by
+    ⊢@{PROP} (γ ↪●MLP{dq} l1) -∗ (γ ↪◯MLP l2) -∗ ⌜✓ dq ∧ l2 <+: l1⌝ := by
   unfold authOwn lbOwn
   iintro H1 H2
   icases iOwn_valid_op $$ [$H1 $H2] with %hvalid
@@ -140,7 +140,7 @@ theorem authOwn_lbOwn_valid (γ : GName) (dq : DFrac) (l1 l2 : List α) :
   exact ⟨hdq, map_mk_prefix hpre⟩
 
 theorem lbOwn_valid (γ : GName) (l1 l2 : List α) :
-    ⊢@{IProp GF} (γ ↪◯MLP l1) -∗ (γ ↪◯MLP l2) -∗ ⌜l1 <+: l2 ∨ l2 <+: l1⌝ := by
+    ⊢@{PROP} (γ ↪◯MLP l1) -∗ (γ ↪◯MLP l2) -∗ ⌜l1 <+: l2 ∨ l2 <+: l1⌝ := by
   unfold lbOwn
   iintro H1 H2
   icases iOwn_valid_op $$ [$H1 $H2] with %hvalid
@@ -148,7 +148,7 @@ theorem lbOwn_valid (γ : GName) (l1 l2 : List α) :
   exact (lb_op_valid ..).mp hvalid |>.imp map_mk_prefix map_mk_prefix
 
 theorem idx_agree (γ : GName) (i : Nat) (a1 a2 : α) :
-    ⊢@{IProp GF} (γ ↪◯MLP[i] a1) -∗ (γ ↪◯MLP[i] a2) -∗ ⌜a1 = a2⌝ := by
+    ⊢@{PROP} (γ ↪◯MLP[i] a1) -∗ (γ ↪◯MLP[i] a2) -∗ ⌜a1 = a2⌝ := by
   unfold idxOwn
   iintro H1 H2
   icases H1 with ⟨%l1, %hl1, H1⟩
@@ -158,7 +158,7 @@ theorem idx_agree (γ : GName) (i : Nat) (a1 a2 : α) :
   grind [prefix_getElem?]
 
 theorem auth_idx_lookup (γ : GName) (dq : DFrac) (l : List α) (i : Nat) (a : α) :
-    ⊢@{IProp GF} (γ ↪●MLP{dq} l) -∗ (γ ↪◯MLP[i] a) -∗ ⌜l[i]? = some a⌝ := by
+    ⊢@{PROP} (γ ↪●MLP{dq} l) -∗ (γ ↪◯MLP[i] a) -∗ ⌜l[i]? = some a⌝ := by
   unfold idxOwn
   iintro H1 H2
   icases H2 with ⟨%l1, %hl1, H2⟩
@@ -169,26 +169,26 @@ theorem auth_idx_lookup (γ : GName) (dq : DFrac) (l : List α) (i : Nat) (a : �
 /-! ## Snapshots -/
 
 theorem lbOwn_get (γ : GName) (dq : DFrac) (l : List α) :
-    ⊢@{IProp GF} (γ ↪●MLP{dq} l) -∗ (γ ↪◯MLP l) := by
+    ⊢@{PROP} (γ ↪●MLP{dq} l) -∗ (γ ↪◯MLP l) := by
   unfold authOwn lbOwn
   iintro H
   iapply iOwn_mono $$ H
   exact included ..
 
 theorem lbOwn_le (γ : GName) {l : List α} (l' : List α) (h : l' <+: l) :
-    ⊢@{IProp GF} (γ ↪◯MLP l) -∗ (γ ↪◯MLP l') := by
+    ⊢@{PROP} (γ ↪◯MLP l) -∗ (γ ↪◯MLP l') := by
   unfold lbOwn
   iintro H
   iapply iOwn_mono $$ H
   exact lb_mono (h.map _)
 
-theorem lbOwn_nil (γ : GName) : ⊢@{IProp GF} |==> (γ ↪◯MLP ([] : List α)) := by
+theorem lbOwn_nil (γ : GName) : ⊢@{PROP} |==> (γ ↪◯MLP ([] : List α)) := by
   unfold lbOwn
   rw [List.map_nil]
   iapply iOwn_unit
 
 theorem idxOwn_get (γ : GName) {l : List α} (i : Nat) (a : α) (h : l[i]? = some a) :
-    ⊢@{IProp GF} (γ ↪◯MLP l) -∗ (γ ↪◯MLP[i] a) := by
+    ⊢@{PROP} (γ ↪◯MLP l) -∗ (γ ↪◯MLP[i] a) := by
   unfold idxOwn
   iintro H
   iexists l
@@ -197,7 +197,7 @@ theorem idxOwn_get (γ : GName) {l : List α} (i : Nat) (a : α) (h : l[i]? = so
 /-! ## Allocation and updates -/
 
 theorem own_alloc (l : List α) :
-    ⊢@{IProp GF} |==> ∃ γ, (γ ↪●MLP l) ∗ (γ ↪◯MLP l) := by
+    ⊢@{PROP} |==> ∃ γ, (γ ↪●MLP l) ∗ (γ ↪◯MLP l) := by
   unfold authOwn lbOwn
   imod iOwn_alloc (A := MonoList (DiscreteO α))
       (●ML (l.map DiscreteO.mk) • ◯ML (l.map DiscreteO.mk)) with ⟨%γ, H⟩
@@ -207,7 +207,7 @@ theorem own_alloc (l : List α) :
   icases iOwn_op $$ H with ⟨$, $⟩
 
 theorem authOwn_update (γ : GName) {l : List α} (l' : List α) (h : l <+: l') :
-    ⊢@{IProp GF} (γ ↪●MLP l) ==∗ (γ ↪●MLP l') ∗ (γ ↪◯MLP l') := by
+    ⊢@{PROP} (γ ↪●MLP l) ==∗ (γ ↪●MLP l') ∗ (γ ↪◯MLP l') := by
   iintro H
   ihave >Hauth : |==> (γ ↪●MLP l') $$ [H]
   · unfold authOwn
@@ -217,40 +217,27 @@ theorem authOwn_update (γ : GName) {l : List α} (l' : List α) (h : l <+: l') 
     iframe
 
 theorem authOwn_update_app (γ : GName) {l : List α} (l' : List α) :
-    ⊢@{IProp GF} (γ ↪●MLP l) ==∗ (γ ↪●MLP (l ++ l')) ∗ (γ ↪◯MLP (l ++ l')) :=
+    ⊢@{PROP} (γ ↪●MLP l) ==∗ (γ ↪●MLP (l ++ l')) ∗ (γ ↪◯MLP (l ++ l')) :=
   authOwn_update γ (l ++ l') (List.prefix_append ..)
 
 theorem authOwn_persist (γ : GName) (dq : DFrac) (l : List α) :
-    ⊢@{IProp GF} (γ ↪●MLP{dq} l) ==∗ (γ ↪●MLP□ l) := by
+    ⊢@{PROP} (γ ↪●MLP{dq} l) ==∗ (γ ↪●MLP□ l) := by
   unfold authOwn
   iintro H
   iapply iOwn_update $$ H
   exact auth_persist dq (l.map DiscreteO.mk)
 
 theorem authOwn_unpersist (γ : GName) (l : List α) :
-    ⊢@{IProp GF} (γ ↪●MLP□ l) ==∗ ∃ q, γ ↪●MLP{DFrac.own q} l := by
+    ⊢@{PROP} (γ ↪●MLP□ l) ==∗ ∃ q, γ ↪●MLP{DFrac.own q} l := by
   unfold authOwn
   iintro H
   imod iOwn_updateP (auth_unpersist _) $$ H with ⟨%a, %⟨q, rfl⟩, H⟩
   iexists q
   iframe
 
-/-! ## Ranks -/
 
-/-- The authority has the least rank. -/
-instance authOwn_hasRank (γ : GName) (dq : DFrac) (l : List α) :
-    HasRank (MonoListP.authOwn γ dq l : IProp GF) Rank.zero := by
-  unfold MonoListP.authOwn; infer_instance
 
-/-- A prefix has the least rank. -/
-instance lbOwn_hasRank (γ : GName) (l : List α) :
-    HasRank (MonoListP.lbOwn γ l : IProp GF) Rank.zero := by
-  unfold MonoListP.lbOwn; infer_instance
 
-/-- An entry has the least rank. -/
-instance idxOwn_hasRank (γ : GName) (i : Nat) (a : α) :
-    HasRank (MonoListP.idxOwn γ i a : IProp GF) Rank.zero := by
-  unfold MonoListP.idxOwn; infer_instance
 
 end MonoListP
 

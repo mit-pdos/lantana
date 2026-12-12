@@ -84,7 +84,7 @@ abbrev SysT (Expr State : Type) (GF : WorldSig) :=
   Nat → State → ThreadPool Expr → IProp GF
 
 section Cert
-variable [MHistGS GF]
+variable [MHistGS GF.G]
 
 /-- What the check at `n` at level `s` certifies of an entry of level below `s`: the property
 of an `always` entry; the left or the right property of an `until` entry, unless its obligation
@@ -114,7 +114,7 @@ theorem cert_mono {s t : GF.I} {n : Nat} {τf : Nat → EventCfg Expr State Even
 end Cert
 
 section Bundle
-variable [MHistGS GF] [TemporalGS Expr State Event GF]
+variable [MHistGS GF.G] [TemporalGS Expr State Event GF]
 
 /-- The bundle of the check at `n` at level `s`: a registry prefix ending with the marker of
 `n`, and the certificates of its entries. -/
@@ -136,7 +136,7 @@ theorem bundle_mono {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg Expr 
 end Bundle
 
 section Records
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF]
   [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -510,7 +510,7 @@ end Records
 /-! ## The canonical trace property -/
 
 section Canon
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF]
   [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 

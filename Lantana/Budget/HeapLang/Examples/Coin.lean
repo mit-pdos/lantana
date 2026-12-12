@@ -34,7 +34,7 @@ abbrev waitZeroDepth : Depth := Depth.above []
 abbrev writerDepth : Depth := Depth.above [waitZeroDepth, Flag.Budgeted.setDepth]
 
 section Specs
-variable {GF : WorldSig} [InvGS GF] [ModelGS Unit GF] [HeapGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Unit GF.G] [HeapGS GF]
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin: it returns with the count
 `e + 1`, with funds of every layer. -/

@@ -190,9 +190,9 @@ example (P : IProp TestGF) [Persistent P] {r : TestGF.I} [HasRank P r]
 
 /-- The token is fractional. -/
 example (γ : GName) (q1 q2 : Qp) :
-    CancelableInvariant.own (GF := TestGF) γ (q1 + q2) ⊣⊢
+    CancelableInvariant.own (PROP := IProp TestGF) γ (q1 + q2) ⊣⊢
       CancelableInvariant.own γ q1 ∗ CancelableInvariant.own γ q2 :=
-  (CancelableInvariant.instFractionalOwn (GF := TestGF) γ).fractional q1 q2
+  (CancelableInvariant.instFractionalOwn (PROP := IProp TestGF) γ).fractional q1 q2
 
 end CancelableInvariants
 

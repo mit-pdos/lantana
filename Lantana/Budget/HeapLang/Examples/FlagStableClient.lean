@@ -29,7 +29,7 @@ open Lantana.HeapLang.Examples.FlagClient.Budgeted (writerDepth readerDepth flag
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
@@ -228,7 +228,7 @@ end Specs
 /-! ## The guarantee -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [FairChoices Idx]
 
 /-- Inferred: the names are ghost existentials, the flag's predicates are unfolded. -/
 theorem guar_clientRes : ⊢@{IProp GF} clientRes ⊨ₜ gClient := by
@@ -243,7 +243,7 @@ section Adequacy
 
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
-theorem flagClient_init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF]
+theorem flagClient_init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF.G]
     [TemporalGS Exp State Empty ExGF] [FairChoices Idx] (hs : HeapStateGS ExGF) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗

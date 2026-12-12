@@ -58,7 +58,7 @@ noncomputable instance : GhostIn (GNamed (Over (savedSig C).U SavedF)) (savedSig
   @GhostIn.right _ _ _ _ _ _ GhostIn.refl
 
 variable {Expr State Event Val : Type} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx (savedSig C)]
+  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx (savedSig C).G]
   [TemporalGS Expr State Event (savedSig C)] [StateInterp Expr State Event (savedSig C)]
   [Fairness.Assumptions Idx Expr State]
 

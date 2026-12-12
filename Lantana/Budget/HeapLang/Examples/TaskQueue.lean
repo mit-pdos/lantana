@@ -40,7 +40,7 @@ abbrev putTaskDepth : Depth := Depth.above [Queue.Budgeted.enqueueDepth]
 /-! ## The task queue -/
 
 section Defs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [FairChoices Idx] (r : GF.I)
 
 /-- The elements of a task queue: tasks `(f, a)` of the depth `d` in the family `X` below the
@@ -102,7 +102,7 @@ abbrev initCost (d : Depth) : Budget.Cost :=
   .seq (.gas (Depth.inner [Queue.Budgeted.initDepth])) (.seq (.call workerDepth) (.call d))
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] (r : GF.I)
 
 /-- Putting a task in the family `X`: its obligations `B` move into the queue. -/
@@ -483,7 +483,7 @@ end Specs
 `putTask` is a higher-order operation: its task is client code against the interface. -/
 
 section Iface
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] (r : GF.I)
 
 /-- `putTask ql f a` on the queue `ql` at layer `ℓ` for tasks of the depth `d`, called at `⊤`
@@ -555,7 +555,7 @@ end Iface
 A task queue guarantees what its queue does, as in `Lantana.HeapLang.Examples.TaskQueue`. -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx] (r : GF.I)
 
 theorem guar_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName) (ℓ : Layer)

@@ -29,7 +29,7 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 def client : Val := hl_val(λ x, let v := v(&Flag.set) x; v)
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The operation `set #l` at `⊤`, with the pre- and postcondition of `Flag.set_spec` at the

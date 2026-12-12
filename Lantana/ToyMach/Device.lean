@@ -26,7 +26,7 @@ open scoped Lantana.Measure Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   {rh gh : lwp.Hyp Expr Val GF}
 
@@ -249,7 +249,7 @@ theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   iapply wpDevAt_isEra
   iintro #Hera
   iapply wpDevAt_fupd
-  imod MonoList.lb_own_nil (G := GF.G) (I := GF.I) (F := GF.F) (α := Nat) γs.out
+  imod MonoList.lb_own_nil (G := GF.G) (PROP := IProp GF) (α := Nat) γs.out
     with #Hsn
   imodintro
   iunfold isEra at Hera

@@ -56,7 +56,7 @@ def lockN : Namespace := nroot.@"tl_client_lock"
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
 /-- What the main thread commits to: a fair lock exists. -/
@@ -261,7 +261,7 @@ theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ clientSpec i := by
   obtain ⟨next, curr, -, hsf⟩ := fairLock_starvationFree tl _ htl
   exact ⟨hr, m, hm, ⟨next, curr, hsf⟩, hbef⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLock2G GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLock2G GF]
   [FairChoices Idx]
 
 /-- Checked at the rank of `mainRes` (`IntoGuarAt`), with the guarantee of the lock at the rank

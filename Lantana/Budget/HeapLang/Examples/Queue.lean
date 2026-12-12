@@ -34,7 +34,7 @@ abbrev lockLayer : Layer := 1
 attribute [local instance high] rankEq_max_one_succ_succ
 
 section Defs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx] [QueueG GF]
 
 /-- The invariant: the inbox `g` (at layer `ℓ`) has the obligations of the queued elements as
@@ -170,7 +170,7 @@ abbrev dequeueCost : Budget.Cost :=
   .gas (Depth.inner [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth])
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
 /-- Creating a queue whose element predicate `φ ql` may depend on the queue `ql`. -/
@@ -854,7 +854,7 @@ end Specs
 The queue guarantees what its lock does, as in `Lantana.HeapLang.Examples.Queue`. -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
   [QueueG GF] [FairChoices Idx]
 
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)

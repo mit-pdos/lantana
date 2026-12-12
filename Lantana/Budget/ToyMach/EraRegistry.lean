@@ -23,7 +23,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open NoStepIndex (Rank)
 open scoped Lantana.Measure
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] [ToyGS GF]
   {rh gh : lwp.Hyp Expr Val GF}
 
 /-- What a thread of era `g` at thread id `j` holds of its promise `k` with tag `t` in the era's

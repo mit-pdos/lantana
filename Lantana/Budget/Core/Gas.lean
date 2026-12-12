@@ -22,7 +22,7 @@ namespace Lantana.Budget
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open scoped Lantana.Measure Ordinals.Ordinal
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
 
 /-- A unit of the depth `d` for each step of code of a size below `μ`. -/
 def gas (G : OblIds) (L : Layer) (d : Depth) (μ : Measure) : IProp GF :=

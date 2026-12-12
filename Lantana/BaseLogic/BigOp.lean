@@ -6,7 +6,7 @@ module
 
 public import Lantana.Init
 public import Lantana.Prelude.Ids
-public import Lantana.BaseLogic.IProp
+public import Lantana.BaseLogic.Ghost.Own
 
 /-! # Big separating conjunctions over maps and sets
 
@@ -105,11 +105,11 @@ theorem OblIds.bigSepS_wand_intro {PROP : Type _} [BI PROP] {X : PROP}
     {Φ : OblId → PROP} {K : OblIds} (h : ∀ k, k ∈ K → X ⊢ Φ k) : ⊢ [∗set] k ∈ K, (X -∗ Φ k) :=
   BigSepS.bigSepS_intro fun hk => wand_intro (emp_sep.1.trans (h _ hk))
 
-variable {GF : WorldSig}
+variable {PROP : Type _} [BI PROP] [BIAffine PROP]
 
 open BigSepS LawfulSet in
 /-- Two big separating conjunctions over sets combine into one over the union. -/
-theorem OblIds.bigSepS_union_2 {Φ : OblId → IProp GF} {X Y : OblIds} :
+theorem OblIds.bigSepS_union_2 {Φ : OblId → PROP} {X Y : OblIds} :
     ([∗set] x ∈ X, Φ x) ∗ ([∗set] x ∈ Y, Φ x) ⊢ [∗set] x ∈ X ∪ Y, Φ x := by
   have hXY : X ∪ Y = X ∪ (Y \ X) := LawfulSet.ext fun x => by
     simp only [mem_union, mem_diff]; grind
@@ -119,7 +119,7 @@ theorem OblIds.bigSepS_union_2 {Φ : OblId → IProp GF} {X Y : OblIds} :
 
 /-- The part of a big separating conjunction over a map at the keys of `R`. -/
 theorem bigSepM_restrict {V : Type _} (m : NatMap V) (R : NatSet)
-    (hR : ∀ r, r ∈ R → (get? m r).isSome) {Φ : Nat → V → IProp GF} {Ψ : Nat → IProp GF}
+    (hR : ∀ r, r ∈ R → (get? m r).isSome) {Φ : Nat → V → PROP} {Ψ : Nat → PROP}
     (h : ∀ k v, get? m k = some v → k ∈ R → Φ k v ⊢ Ψ k) :
     ([∗map] k ↦ v ∈ m, Φ k v) ⊢ [∗set] r ∈ R, Ψ r := by
   have heq : (FiniteMap.dom_set (PartialMap.filter (fun x (_ : V) => decide (x ∈ R)) m) :

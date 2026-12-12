@@ -32,7 +32,7 @@ open Iris.ProgramLogic (toVal Language PrimStep EvContext EvContextOps)
 theorem registryN_subset_top : (↑registryN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
 
 section Worker
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [GroupGS GF]
 variable {i : ThreadId} {Φ : Unit → IProp GF} {g : lwp.Hyp Exp Unit GF}
 
 /-! ## The steps -/

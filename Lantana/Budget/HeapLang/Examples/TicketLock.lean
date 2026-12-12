@@ -27,7 +27,7 @@ open scoped Iris.Std.PartialMap
 /-! ## The invariants -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx]
 
 /-- The next owner, not yet aware of its turn: its container `g` holds the unlock obligation `κ`
@@ -149,7 +149,7 @@ abbrev deleteDepth : Depth := Depth.above []
 abbrev acquireDepth : Depth := Depth.above []
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx]
 
 theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
@@ -184,7 +184,7 @@ theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
   lwp_expr_simp
   gas_step
   imod Obl.new_discharged E ℓ with ⟨%κu, #Dk, -⟩
-  imod ghostMapP_alloc (GF := GF) (K := Int) (V := TicketInfo) (H := TMap)
+  imod ghostMapP_alloc (PROP := IProp GF) (K := Int) (V := TicketInfo) (H := TMap)
     ({[0 := none]} : TMap TicketInfo) with ⟨%γt, Ht, Hte⟩
   ihave Hte := BigSepM.bigSepM_singleton.mp $$ Hte
   imod ghostMapPElem_persist $$ Hte with #Hte
@@ -571,7 +571,7 @@ the first pass, and a wait for each holder ahead. -/
 abbrev acquireCost : Budget.Cost := .seq passCost (.seq passCost (.loop (.wait passCost)))
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx]
 
 /-- The end of `acquire`, once the loop has returned: the unlock obligation `κu` moves up from the
@@ -1204,7 +1204,7 @@ end Acquire
 The guarantees of `Lantana.HeapLang.Examples.TicketLock`, for the invariants of this file. -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx]
 
 theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]

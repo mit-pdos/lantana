@@ -54,7 +54,6 @@ LAYERS = ("Init", "Prelude", "Temporal", "Algebra", "BaseLogic", "ProgramLogic",
 
 # Parts of the library not separated yet (module prefixes).  Empty when the port is separated.
 PENDING = (
-    "Lantana.BaseLogic",
     "Lantana.ProgramLogic",
     "Lantana.Trace",
     "Lantana.Budget",

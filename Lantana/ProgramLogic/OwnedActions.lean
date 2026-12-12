@@ -108,7 +108,7 @@ open Fairness.OwnedActions (owner action)
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF]
+  [ModelGS Idx GF.G]
 variable [Crash Expr State Event Val] [Fairness.OwnedActions Idx Expr State]
   [L : LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
 

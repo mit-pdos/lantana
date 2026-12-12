@@ -11,6 +11,7 @@ Modified by the Lantana-Lean Contributors; the module documentation describes th
 module
 
 public import Lantana.BaseLogic.Invariants
+public import Lantana.BaseLogic.Ghost.Own
 public import Iris.BI.Lib.Fractional
 public import Iris.Algebra.Frac
 public import Iris.Std.Infinite
@@ -20,26 +21,27 @@ public import Iris.Std.Infinite
 `cinv N γ P` is `inv N (P ∨ own γ 1)`, where `own γ p` owns the fraction `p` of `γ`. The full
 token `own γ 1` cancels the invariant and gives `P` back (`cancel`).
 
-This file is Iris-Lean's `Iris.Instances.Lib.CInvariants` re-instantiated over `Lantana.InvGS` and
-Lantana's `inv`: the same declarations and statements without the later, in namespace
+This file is Iris-Lean's `Iris.Instances.Lib.CInvariants` re-instantiated over Lantana's logic
+and its `inv`: the same declarations and statements without the later, in namespace
 `Lantana.CancelableInvariant`, with the original's names except `own_one_left` (Iris-Lean's
-`own_one_l`). The body has a rank (`HasRank P r`); an allocation that chooses the body after the
-token takes the body's rank as a premise in the logic (`∀ Q r (_ : HasRank Q r), …`). `inv`
-records its body exactly, so there is no `cinv_iff`. The camera class `CInvG` is repeated, since
-Lantana does not import Iris-Lean's invariants; `own` and `cinv` do not take `[InvGS GF]`.
+`own_one_l`). The invariant takes the label `c` under which its content `P ∨ own γ 1` is stored
+(`Stored`); an allocation that chooses the body after the token takes the label as a premise in
+the logic (`∀ Q c (_ : Stored iprop(Q ∨ own γ 1) c), …`). `inv` records its body exactly, so
+there is no `cinv_iff`. The camera class `CInvG` is repeated, since Lantana does not import
+Iris-Lean's invariants.
 -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulSet NoStepIndex
+open Iris Iris.BI Iris.ProofMode Iris.Std LawfulSet
 
 universe u
 
-/-- `GF` contains the tokens of cancelable invariants. -/
-class CInvG (GF : WorldSig.{u}) where
-  inv : ElemG GF Qp
+/-- `G` contains the tokens of cancelable invariants. -/
+class CInvG (G : GSig.{u}) where
+  inv : Ghost.ElemG G Qp
 
 attribute [reducible, instance] CInvG.inv
 
@@ -49,16 +51,13 @@ namespace CancelableInvariant
 
 section Own
 
-variable {GF : WorldSig.{u}} [W : CInvG GF]
+variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] [W : CInvG G]
 
 /-- The fraction `p` of the token `γ`. -/
-def own (γ : GName) (p : Qp) : IProp GF := iOwn (E := W.inv) γ p
-
-instance instHasRankOwn (γ : GName) (p : Qp) : HasRank (own (GF := GF) γ p) Rank.zero := by
-  unfold own; infer_instance
+def own (γ : GName) (p : Qp) : PROP := iOwn (E := W.inv) γ p
 
 theorem own_valid {γ : GName} {q1 q2 : Qp} :
-    ⊢@{IProp GF} own γ q1 -∗ own γ q2 -∗ ⌜(q1 + q2).val ≤ 1⌝ := by
+    ⊢@{PROP} own γ q1 -∗ own γ q2 -∗ ⌜(q1 + q2).val ≤ 1⌝ := by
   unfold own
   iintro H1 H2
   ihave %H := iOwn_valid_op $$ [H1 H2]
@@ -69,19 +68,19 @@ theorem own_valid {γ : GName} {q1 q2 : Qp} :
   exact H
 
 instance instFractionalOwn (γ : GName) :
-    Fractional (fun p : Qp => own (GF := GF) γ p) where
+    Fractional (fun p : Qp => own (PROP := PROP) γ p) where
   fractional p q := by
     change iOwn (E := W.inv) γ (p + q) ⊣⊢ _
     refine .trans ?_ iOwn_op
     exact equiv_iff.mp rfl
 
 instance instAsFractionalOwn (γ : GName) (q : Qp) {ioΦ ioq : InOut} :
-    AsFractional (own (GF := GF) γ q) ioΦ (fun p : Qp => own γ p) ioq q where
+    AsFractional (own (PROP := PROP) γ q) ioΦ (fun p : Qp => own γ p) ioq q where
   as_fractional := .rfl
   as_fractional_fractional := instFractionalOwn γ
 
 theorem own_one_left {γ : GName} {q : Qp} :
-    ⊢ own (GF := GF) γ (1 : Qp) -∗ own γ q -∗ False := by
+    ⊢ own (PROP := PROP) γ (1 : Qp) -∗ own γ q -∗ False := by
   iintro H1 H2
   icases own_valid $$ H1 H2 with %H
   exact absurd H (by have := q.2; have : (1 : Qp).val = 1 := rfl; grind)
@@ -92,27 +91,27 @@ end Own
 
 section CInv
 
-variable {GF : WorldSig.{u}} [W : CInvG GF]
+variable {PROP : Type _} {G : GSig.{u}} {Nm K : Type _} [LogicG PROP G Nm K] [DecGS PROP K]
+  [W : CInvG G]
 
-/-- The cancelable invariant `P` in the namespace `N`, with token `γ`. -/
-def cinv (N : Namespace) (γ : GName) (P : IProp GF) {r : GF.I} [HasRank P r] : IProp GF :=
+/-- The cancelable invariant `P` in the namespace `N`, with token `γ`, its content stored under
+the label `c`. -/
+def cinv (N : Namespace) (γ : GName) (P : PROP) {c : K} [Stored iprop(P ∨ own γ (1 : Qp)) c] :
+    PROP :=
   inv N iprop(P ∨ own γ (1 : Qp))
 
-instance instHasRankCinv (N : Namespace) (γ : GName) (P : IProp GF) {r t : GF.I} [HasRank P r]
-    [RankEq (Rank.succ r) t] : HasRank (cinv N γ P) t := by
-  unfold cinv; infer_instance
-
-instance instPersistentCinv (N : Namespace) (γ : GName) (P : IProp GF) {r : GF.I}
-    [HasRank P r] : Persistent (cinv N γ P) := by
+instance instPersistentCinv (N : Namespace) (γ : GName) (P : PROP) {c : K}
+    [Stored iprop(P ∨ own γ (1 : Qp)) c] : Persistent (cinv N γ P) := by
   unfold cinv; infer_instance
 
 end CInv
 
-variable {GF : WorldSig.{u}} [InvGS GF] [W : CInvG GF] {r : GF.I}
+variable {PROP : Type _} {G : GSig.{u}} {Nm K : Type _} [LogicG PROP G Nm K] [DecGS PROP K]
+  [W : CInvG G]
 
 theorem alloc_strong (P : GName → Prop) (HP : PredInfinite P) (E : CoPset) (N : Namespace) :
-    ⊢@{IProp GF} |={E}=> ∃ γ, ⌜P γ⌝ ∗ own γ (1 : Qp) ∗
-      ∀ (Q : IProp GF) (r : GF.I) (_ : HasRank Q r),
+    ⊢@{PROP} |={E}=> ∃ γ, ⌜P γ⌝ ∗ own γ (1 : Qp) ∗
+      ∀ (Q : PROP) (c : K) (_ : Stored iprop(Q ∨ own γ (1 : Qp)) c),
         Q ={E}=∗ cinv N γ Q := by
   imod iOwn_alloc_strong (E := W.inv) (1 : Qp) P HP.exists_ge Qp.valid_one with ⟨%γ, %HPγ, Hown⟩
   imodintro
@@ -120,7 +119,7 @@ theorem alloc_strong (P : GName → Prop) (HP : PredInfinite P) (E : CoPset) (N 
   iframe %HPγ
   isplitl [Hown]
   · unfold own; iexact Hown
-  iintro %Q %r %_ HQ
+  iintro %Q %c %_ HQ
   unfold cinv
   iapply inv_alloc
   ileft
@@ -128,8 +127,8 @@ theorem alloc_strong (P : GName → Prop) (HP : PredInfinite P) (E : CoPset) (N 
 
 theorem alloc_strong_open (P : GName → Prop) (HP : PredInfinite P) (E : CoPset) (N : Namespace)
     (Hsub : ↑N ⊆ E) :
-    ⊢@{IProp GF} |={E}=> ∃ γ, ⌜P γ⌝ ∗ own γ (1 : Qp) ∗
-      ∀ (Q : IProp GF) (r : GF.I) (_ : HasRank Q r),
+    ⊢@{PROP} |={E}=> ∃ γ, ⌜P γ⌝ ∗ own γ (1 : Qp) ∗
+      ∀ (Q : PROP) (c : K) (_ : Stored iprop(Q ∨ own γ (1 : Qp)) c),
         |={E, E \ ↑N}=> cinv N γ Q ∗ (Q ={E \ ↑N, E}=∗ True) := by
   imod iOwn_alloc_strong (E := W.inv) (1 : Qp) P HP.exists_ge Qp.valid_one with ⟨%γ, %HPγ, Hown⟩
   imodintro
@@ -137,7 +136,7 @@ theorem alloc_strong_open (P : GName → Prop) (HP : PredInfinite P) (E : CoPset
   iframe %HPγ
   isplitl [Hown]
   · unfold own; iexact Hown
-  iintro %Q %r %_
+  iintro %Q %c %_
   imod inv_alloc_open N E iprop(Q ∨ own γ (1 : Qp)) Hsub with ⟨HI, Hclose⟩
   imodintro
   unfold cinv
@@ -148,33 +147,34 @@ theorem alloc_strong_open (P : GName → Prop) (HP : PredInfinite P) (E : CoPset
   iexact HQ
 
 theorem alloc_cofinite (l : List GName) (E : CoPset) (N : Namespace) :
-    ⊢@{IProp GF} |={E}=> ∃ γ, ⌜γ ∉ l⌝ ∗ own γ (1 : Qp) ∗
-      ∀ (Q : IProp GF) (r : GF.I) (_ : HasRank Q r),
+    ⊢@{PROP} |={E}=> ∃ γ, ⌜γ ∉ l⌝ ∗ own γ (1 : Qp) ∗
+      ∀ (Q : PROP) (c : K) (_ : Stored iprop(Q ∨ own γ (1 : Qp)) c),
         Q ={E}=∗ cinv N γ Q :=
   alloc_strong (· ∉ l) (PredInfinite.not_mem l) E N
 
-theorem alloc (E : CoPset) (N : Namespace) (P : IProp GF) [HasRank P r] :
+theorem alloc (E : CoPset) (N : Namespace) (P : PROP) {c : GName → K}
+    [∀ γ, Stored iprop(P ∨ own γ (1 : Qp)) (c γ)] :
     ⊢ P ={E}=∗ ∃ γ, cinv N γ P ∗ own γ (1 : Qp) := by
   iintro HP
   imod alloc_cofinite [] E N with ⟨%γ, %Hγ, Hown, Halloc⟩
-  imod Halloc $$ %P %r %inferInstance HP with HI
+  imod Halloc $$ %P %(c γ) %inferInstance HP with HI
   imodintro
   iexists γ
   iframe
 
-theorem alloc_open (E : CoPset) (N : Namespace) (P : IProp GF) [HasRank P r]
-    (Hsub : ↑N ⊆ E) :
-    ⊢@{IProp GF} |={E, E \ ↑N}=> ∃ γ, cinv N γ P ∗ own γ (1 : Qp) ∗
+theorem alloc_open (E : CoPset) (N : Namespace) (P : PROP) {c : GName → K}
+    [∀ γ, Stored iprop(P ∨ own γ (1 : Qp)) (c γ)] (Hsub : ↑N ⊆ E) :
+    ⊢@{PROP} |={E, E \ ↑N}=> ∃ γ, cinv N γ P ∗ own γ (1 : Qp) ∗
       (P ={E \ ↑N, E}=∗ True) := by
   imod alloc_strong_open (fun _ => True) PredInfinite.true E N Hsub
     with ⟨%γ, _, Hown, Hmake⟩
-  imod Hmake $$ %P %r %inferInstance with ⟨HI, Hclose⟩
+  imod Hmake $$ %P %(c γ) %inferInstance with ⟨HI, Hclose⟩
   imodintro
   iexists γ
   iframe
 
-theorem acc_strong (E : CoPset) (N : Namespace) (γ : GName) (p : Qp) (P : IProp GF)
-    [HasRank P r] (Hsub : ↑N ⊆ E) :
+theorem acc_strong (E : CoPset) (N : Namespace) (γ : GName) (p : Qp) (P : PROP)
+    {c : K} [Stored iprop(P ∨ own γ (1 : Qp)) c] (Hsub : ↑N ⊆ E) :
     ⊢ cinv N γ P -∗ own γ p ={E, E \ ↑N}=∗
       P ∗ own γ p ∗ ∀ (E' : CoPset), P ∨ own γ (1 : Qp) ={E', ↑N ∪ E'}=∗ True := by
   unfold cinv
@@ -185,8 +185,8 @@ theorem acc_strong (E : CoPset) (N : Namespace) (γ : GName) (p : Qp) (P : IProp
   · iexfalso
     iapply own_one_left $$ Hown' Hown
 
-theorem acc {E : CoPset} {N : Namespace} {γ : GName} {p : Qp} {P : IProp GF} [HasRank P r]
-    (Hsub : ↑N ⊆ E) :
+theorem acc {E : CoPset} {N : Namespace} {γ : GName} {p : Qp} {P : PROP}
+    {c : K} [Stored iprop(P ∨ own γ (1 : Qp)) c] (Hsub : ↑N ⊆ E) :
     ⊢ cinv N γ P -∗ own γ p ={E, E \ ↑N}=∗ P ∗ own γ p ∗ (P ={E \ ↑N, E}=∗ True) := by
   iintro #Hinv Hγ
   imod acc_strong _ _ _ _ _ Hsub $$ Hinv Hγ with ⟨HP, Hγ, Hcl⟩
@@ -199,8 +199,8 @@ theorem acc {E : CoPset} {N : Namespace} {γ : GName} {p : Qp} {P : IProp GF} [H
   imodintro
   itrivial
 
-theorem inv_open_fupd {E : CoPset} {N : Namespace} {γ : GName} {q : Qp} {P Q R : IProp GF}
-    [HasRank P r] (Hsub : ↑N ⊆ E) :
+theorem inv_open_fupd {E : CoPset} {N : Namespace} {γ : GName} {q : Qp} {P Q R : PROP}
+    {c : K} [Stored iprop(P ∨ own γ (1 : Qp)) c] (Hsub : ↑N ⊆ E) :
     ⊢ cinv N γ P -∗ (P ∗ Q ∗ own γ q ={E \ N}=∗ P ∗ R) -∗
       (Q ∗ own γ q) ={E}=∗ R := by
   iintro #Hinv H ⟨HQ, Hown⟩
@@ -209,8 +209,8 @@ theorem inv_open_fupd {E : CoPset} {N : Namespace} {γ : GName} {q : Qp} {P Q R 
   imod Hclose $$ [$HP] with -
   itrivial
 
-theorem cancel (E : CoPset) {N : Namespace} {γ : GName} {P : IProp GF} [HasRank P r]
-    (Hsub : ↑N ⊆ E) :
+theorem cancel (E : CoPset) {N : Namespace} {γ : GName} {P : PROP}
+    {c : K} [Stored iprop(P ∨ own γ (1 : Qp)) c] (Hsub : ↑N ⊆ E) :
     ⊢ cinv N γ P -∗ own γ (1 : Qp) ={E}=∗ P := by
   iintro #Hinv Hγ
   imod acc_strong _ _ _ _ _ Hsub $$ Hinv Hγ with ⟨HP, Hγ, Hcl⟩
@@ -220,14 +220,15 @@ theorem cancel (E : CoPset) {N : Namespace} {γ : GName} {P : IProp GF} [HasRank
   imodintro
   iexact HP
 
-instance intoInv_cinv (N : Namespace) (γ : GName) (P : IProp GF) [HasRank P r] :
+instance intoInv_cinv (N : Namespace) (γ : GName) (P : PROP) {c : K}
+    [Stored iprop(P ∨ own γ (1 : Qp)) c] :
     IntoInv (cinv N γ P) N := {}
 
 set_option synthInstance.checkSynthOrder false in
 /-- `iinv` on `cinv N γ P` at the mask `E`, with a fraction of the token: the side condition asks
 for the names in `E`. -/
-instance intoAcc_cinv (E : CoPset) (N : Namespace) (γ : GName) (P : IProp GF) [HasRank P r]
-    (p : Qp) :
+instance intoAcc_cinv (E : CoPset) (N : Namespace) (γ : GName) (P : PROP)
+    {c : K} [Stored iprop(P ∨ own γ (1 : Qp)) c] (p : Qp) :
     IntoAcc (X := Unit) (cinv N γ P) (↑N ⊆ E) (own γ p) (FUpd.fupd E (E \ ↑N))
       (FUpd.fupd (E \ ↑N) E) (fun _ => iprop(P ∗ own γ p)) (fun _ => P) (fun _ => none) where
   into_acc := fun hsub => by

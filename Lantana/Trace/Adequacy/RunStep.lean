@@ -71,7 +71,7 @@ section Run
 
 variable {Ectx : Type} [EvContext Expr Ectx]
 variable [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF]
+  [ModelGS Idx GF.G]
   [L : LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -93,12 +93,12 @@ the forked threads get `forkPost`. -/
 def postFork (Ψ fp : ThreadId → Val → IProp GF) (len : Nat) : ThreadId → Val → IProp GF :=
   fun j => if j < len then Ψ j else fp j
 
-omit [InvGS GF] [ModelGS Idx GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] in
 theorem postFork_lt {Ψ fp : ThreadId → Val → IProp GF} {len j : Nat} (h : j < len) :
     postFork Ψ fp len j = Ψ j := by
   simp [postFork, h]
 
-omit [InvGS GF] [ModelGS Idx GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] in
 theorem postFork_ge {Ψ fp : ThreadId → Val → IProp GF} {len j : Nat} (h : len ≤ j) :
     postFork Ψ fp len j = fp j := by
   simp [postFork, Nat.not_lt.mpr h]
@@ -268,7 +268,7 @@ omit [InvGS GF] L [TemporalInterp Expr State Event GF]
 theorem obligationsThreadActive_keep {tp : ThreadPool Expr} {σ : State} {ρ : Cfg Expr State}
     (hρ : ρ = (tp, σ)) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
-    doneTokens tp ∗ modelInterp (GF := GF) g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ⊢
+    doneTokens tp ∗ modelInterp (PROP := IProp GF) g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ⊢
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ ⌜ObligationsThreadActive Ω ρ⌝ := by
   subst hρ
   exact (persistent_entails_left

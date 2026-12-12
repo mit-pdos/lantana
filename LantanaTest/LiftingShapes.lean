@@ -160,7 +160,7 @@ theorem keepsCrashed_spawn (i : ThreadId) : KeepsCrashed (Ectx := Unit) i Exp.sp
 /-! ## The ledger -/
 
 section Ledger
-variable {GF : WorldSig} [ModelGS Empty GF]
+variable {GF : WorldSig} [ModelGS Empty GF.G]
 
 /-- The ledger of a pool: the bill of every thread, empty. -/
 def ledger (tp : ThreadPool Exp) : IProp GF := iprop([∗list] j ↦ _e ∈ tp, thCarriers j ∅)
@@ -201,7 +201,7 @@ end Ledger
 /-! ## The steps -/
 
 section Steps
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset}
 
 /-- A step of the reviver, which may recover the worker, by `lwp_lift_step_gen_si_late`: its
@@ -447,7 +447,7 @@ end Steps
 /-! ## A model update across the mask -/
 
 section Always
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF]
   {i : ThreadId}
   {E : CoPset}
 

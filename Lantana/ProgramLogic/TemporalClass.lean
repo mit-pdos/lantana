@@ -7,6 +7,7 @@ module
 public import Lantana.ProgramLogic.TemporalRegistry
 public import Lantana.BaseLogic.Model.MUpd
 
+public import Lantana.BaseLogic.Ranks
 /-! # The ghost state of the temporal layer
 
 `TemporalGS` bundles the ghost state of the obligation model, of the history and of the temporal
@@ -27,7 +28,7 @@ open Iris NoStepIndex
 /-- The language-dependent ghost state of the temporal layer: the history and the registry.
 The language is an output parameter: a world `GF` carries one language, so that
 formulas such as `alwaysI N P : IProp GF` need no language annotations. The ghost state of the
-obligation model (`ModelGS Idx GF`) is independent of the language and stays a separate instance
+obligation model (`ModelGS Idx GF.G`) is independent of the language and stays a separate instance
 argument. -/
 class TemporalGS (Expr State Event : outParam Type) (GF : WorldSig)
     extends HistGS Expr State Event GF, RegGS Expr State Event GF
@@ -52,21 +53,21 @@ structure TemporalNames where
 state. The language is an output parameter: a world `GF` carries one language (so that the
 model update `|={E}=>m P`, whose `P` does not mention the language, elaborates). -/
 class TemporalInterp (Expr State Event : outParam Type) (GF : WorldSig)
-    {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+    {Idx : Type} [ModelGS Idx GF.G] [TemporalGS Expr State Event GF]
     [StateInterp Expr State Event GF] where
   /-- The interpretation. -/
   interp : IProp GF
 
 /-- The interpretation of the temporal layer, with the language explicit. -/
 abbrev temporalInterp (Expr State Event : Type) {GF : WorldSig}
-    {Idx : Type} [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+    {Idx : Type} [ModelGS Idx GF.G] [TemporalGS Expr State Event GF]
     [StateInterp Expr State Event GF] [TemporalInterp Expr State Event GF] : IProp GF :=
   TemporalInterp.interp (Expr := Expr) (State := State) (Event := Event) (Idx := Idx)
 
 /-- What the program logic threads between steps and through model updates: the history
 interpretation and the interpretation of the temporal layer. -/
 def historyTInterp {Expr State Event : Type} {GF : WorldSig} {Idx : Type}
-    [ModelGS Idx GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+    [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
     [TemporalInterp Expr State Event GF] (h : List (HistEntry Expr State Event)) (n : Nat)
     (σ : State) (tp : ThreadPool Expr) : IProp GF :=
   iprop(historyInterp h n σ tp ∗ temporalInterp Expr State Event)

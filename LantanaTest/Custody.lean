@@ -89,7 +89,7 @@ def cost : Exp → Nat
 /-! ## The ledger -/
 
 section Ledger
-variable {GF : WorldSig} [ModelGS Empty GF]
+variable {GF : WorldSig} [ModelGS Empty GF.G]
 
 /-- The entry of thread `j` running `e`: its bill `B`, with the fuel of `B` that `e` needs. -/
 abbrev entry (j : ThreadId) (e : Exp) : IProp GF :=
@@ -131,7 +131,7 @@ end Ledger
 /-! ## Custody and the step -/
 
 section Steps
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- A thread running `work m` creates an obligation below itself by `lwp_stateInterp_mupd`: its
@@ -307,7 +307,7 @@ end Steps
 /-! ## Custody with an invariant open -/
 
 section Finally
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF]
   {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- The namespace of the invariant of a thread's children. -/
