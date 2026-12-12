@@ -2,9 +2,9 @@ import NoStepIndex.Examples.ProgramLogic.Kernel.Store
 
 /-! # The switch as a routine
 
-A second implementation of the switch of the context store of `Examples/ProgramLogic/Kernel/Store.lean`.
-Instead of the atomic instruction `swtch` (`mem[a0] := ra; ra := mem[t0]; pc := mem[t0]`), the
-switch is the routine
+A second implementation of the switch of the context store of
+`Examples/ProgramLogic/Kernel/Store.lean`. Instead of the atomic instruction `swtch`
+(`mem[a0] := ra; ra := mem[t0]; pc := mem[t0]`), the switch is the routine
 
     asw:      store ra a0 0     ; mem[a0] := ra
     asw + 1:  load  ra t0 0     ; ra := mem[t0]
@@ -29,7 +29,9 @@ which reads the target's save cell, held by the target's record in the store. So
 `store`, after its write, or at the `load`, before its read. Here it is at the `load`, whose rule
 `step_load_fupd_exists` chooses the content of the target's save cell once the store is open.
 
-`store_wp_routine` is `store_wp` for the routine. -/
+`store_wp_routine` is `store_wp` for the routine. As in `Store.lean`, everything is over any base
+`B` with a heap of machine cells (`HeapIn MCell Nat B`) and any ghost state `GF` with invariants
+over a signature `U`. -/
 
 noncomputable section
 
@@ -61,9 +63,10 @@ theorem RoutineAt.of_contains {P : Program} {asw : Nat} (h : Contains P (routine
 
 /-! ## Linking -/
 
-variable {I : Type} [Rank I] {U : Type → Type} {b : I}
-  {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program} {cs : List Nat}
-  {Pay : Nat → Nat → KProp I U} {N : Name → Prop}
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn MCell Nat B] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {b : I}
+  {D : (r : I) → U (Carrier B GF r) → KProp I B GF} {P : Program} {cs : List Nat}
+  {Pay : Nat → Nat → KProp I B GF} {N : Name → Prop}
 
 /-- **The switch is implemented by the routine.** At the entry of the routine, its three steps at
 the pair `(linked ∨ pwp, pwp)`: the `store` saves the return address in the caller's save cell;
@@ -74,7 +77,7 @@ tokens are exchanged (`slots_exchange`: the target's record and `tokB new` come 
 target's payload is built and its continuation, at `cut b`, is resumed at the caller's mask `E`
 (`gwp_mask_mono`), which lands in the linked family. -/
 theorem routine_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
+    {Φ : Empty → KProp I B GF} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P (RoutineAt P) cs Pay) ∗
       swtchSpec b P (RoutineAt P) cs Pay
         (fun a => kwp b D P (RoutineAt P) cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
@@ -123,7 +126,8 @@ theorem routine_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
 
 /-- **Linking** with the switch as the routine: `store_wp` at `RoutineAt P`, with the
 implementation `routine_linked`. -/
-theorem store_wp_routine [Stratified D] [PayFits b Pay] {e : MExpr P} {Φ : Empty → KProp I U} :
+theorem store_wp_routine [Stratified D] [PayFits b Pay] {e : MExpr P}
+    {Φ : Empty → KProp I B GF} :
     invP N (store b D P (RoutineAt P) cs Pay) ∗ kwp b D P (RoutineAt P) cs Pay (cut b) e Φ ⊢
       pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ ⊥ (NSet.union (cut b) (nspace b N)) e Φ :=
   store_wp routine_linked

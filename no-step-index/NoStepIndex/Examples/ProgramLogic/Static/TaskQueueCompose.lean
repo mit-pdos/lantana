@@ -62,11 +62,15 @@ queue, to the interface `queueIface r q₂ ∪ (queueIface r q₁ ∪ queueLibIf
   found by instance search.
 * **The closed program.** `main2_spec_cut`: from the authority of the empty registry `γ`, a closed
   judgment at every level `b` above `Rank.succ r`, against every interface and at every hypothesis
-  (`queueLib_closed`, then `pwpAt_mono`). `main2_safe` (`pwpAt_adequacy_tokAuth_noLabels`, from
-  the empty heap, at the ranks `Nat` with no application labels: the queues at rank `0`, the
-  master invariant of the library at rank `1`, the level `2`): no thread of any reachable
-  configuration is stuck (the main thread, the two workers and the tasks they run), and a value
-  returned by the main thread is `#()`.
+  (`queueLib_closed`, then `pwpAt_mono`). `main2_safe`
+  (`pwpAt_adequacy_tokAuth_noLabels (GF := Over NoLabels RegF)`, from the empty heap, at the base
+  `QBase`, at the ranks `Nat` with no names: the queues at rank `0`, the master invariant of the
+  library at rank `1`, the level `2`): no thread of any reachable configuration is stuck (the main
+  thread, the two workers and the tasks they run), and a value returned by the main thread is `#()`.
+
+The propositions are `QProp I B GF` (`Examples/ProgramLogic/Library/TaskQueueCode.lean`) over any
+base `B` that has a heap and tokens (`TokenIn Val B`, for the static library). The closed-world
+statement fixes the base `QBase`.
 
 Safety only (partial `pwp`). -/
 
@@ -101,13 +105,14 @@ def main2V : Val := hl_val(λ _,
   v(&runTaskV) q₂;
   #())
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## The tasks, against any interface that contains both queues -/
 
 section Tasks
 
-variable [InvGS I QBase U] {r : I} {q₁ q₂ : Val} {J : QIface I U}
+variable [LabelGS I B GF U] {r : I} {q₁ q₂ : Val} {J : QIface I B GF}
 
 /-- `pong` satisfies the specification of a task against every interface that
 contains the interface of the first queue: the call `runTask` of the first queue in non-tail
@@ -146,7 +151,7 @@ end Tasks
 
 section Link
 
-variable [InvGS I QBase U] {r b : I} {N₁ N₂ : Name → Prop} {q₁ q₂ : Val}
+variable [LabelGS I B GF U] {r b : I} {N₁ N₂ : Name → Prop} {q₁ q₂ : Val}
 
 /-- **Linking two queues simultaneously.** A program at the level `r` against the union of the
 interfaces of two queues, with the handles of both queues whose tasks are against that union, is
@@ -156,8 +161,8 @@ hypothesis: `CallSpec.pwpAt_link_union` with
 the handles of two such queues cannot both come from `init`, which allocates the invariant of the
 first queue, whose tasks are against an interface that mentions the second, before the second
 exists (`main2_spec` is against the static library instead). -/
-theorem queue_link_union (h : r < b) {J' : QIface I U} [J'.Composable]
-    {X : Cfg I U → QProp I U} {e : Exp} {Φ : Val → QProp I U} :
+theorem queue_link_union (h : r < b) {J' : QIface I B GF} [J'.Composable]
+    {X : Cfg I B GF → QProp I B GF} {e : Exp} {Φ : Val → QProp I B GF} :
     iprop(isQueue r N₁ q₁ (queueIface r q₁ ∪ queueIface r q₂) ∗
         isQueue r N₂ q₂ (queueIface r q₁ ∪ queueIface r q₂)) ∗
       pwpAt r (queueIface r q₁ ∪ queueIface r q₂) ⊥ (cut r) e Φ ⊢
@@ -170,7 +175,7 @@ end Link
 
 section Main
 
-variable [InvGS I QBase U] {r b : I} {γ : Nat} {N M : Name → Prop}
+variable [TokenIn Val B] [LabelGS I B GF U] {r b : I} {γ : Nat} {N M : Name → Prop}
 
 /-- **The main program, one proof against the static library.** At the level `r` against the
 interface of the queue library: the two creations are calls of the library (`pwp_init`), which
@@ -181,7 +186,7 @@ that union the rest is the per-instance client part: it puts `ping` into the fir
 (`ping_spec`, a task that calls both queues) and runs a task of each queue, every call in
 non-tail position. -/
 theorem main2_spec :
-    ⊢ pwpAt r (queueLibIface (U := U) r γ) ⊥ (cut r) hl(v(&main2V) #())
+    ⊢ pwpAt r (queueLibIface (B := B) (GF := GF) r γ) ⊥ (cut r) hl(v(&main2V) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   hl_rec
   hl_bind
@@ -221,7 +226,7 @@ above the rank `Rank.succ r` of the master invariant of the library, against eve
 at every hypothesis (`queueLib_closed`, which allocates the master invariant and links the
 library, then the rule for levels, `pwpAt_mono`). -/
 theorem main2_spec_cut (hb : Rank.succ r < b) (hN : NSet.Infinite N)
-    (hM : NSet.Infinite M) {J : QIface I U} {X : Cfg I U → QProp I U} :
+    (hM : NSet.Infinite M) {J : QIface I B GF} {X : Cfg I B GF → QProp I B GF} :
     tokAuth γ [] ⊢
       pwpAt b J X (cut b) hl(v(&main2V) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) :=
   (sep_emp.2.trans (sep_mono_right main2_spec)).trans
@@ -235,15 +240,15 @@ end Main
 /-- The closed-world statement for two queues: from the empty heap, however the main thread, the
 workers of the two queues and the tasks they run interleave, no thread of any reachable
 configuration of `main2 ()` is stuck, and if the main thread returns, it returns `#()`
-(`pwpAt_adequacy_tokAuth_noLabels` at the ranks `Nat` with no application labels, at the level
-`2`: the queues at rank `0`, the master invariant of the library at rank `1`, the registry `0`
-taken from the free registries of the initial base, the master invariant allocated and the
-library linked by `queueLib_closed`). -/
+(`pwpAt_adequacy_tokAuth_noLabels (GF := Over NoLabels RegF)` at the base `QBase`, at the ranks
+`Nat` with no names, at the level `2`: the queues at rank `0`, the master invariant of the library
+at rank `1`, the registry `0` taken from the free registries of the initial base, the master
+invariant allocated and the library linked by `queueLib_closed`). -/
 theorem main2_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main2V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
   refine pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 2)
-    (φ := fun v => v = hl_val(#())) ?_ es' σ' hsteps
+    (GF := Over NoLabels RegF) (φ := fun v => v = hl_val(#())) ?_ es' σ' hsteps
   intro _
   iintro Hauth
   iapply queueLib_closed (r := 0) (N := fun _ => True) (M := fun _ => True)

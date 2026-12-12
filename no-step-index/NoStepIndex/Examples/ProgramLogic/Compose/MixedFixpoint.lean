@@ -20,11 +20,12 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B U) State Val]
-variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {b : I} {E : NSet (IName I)}
-  {e : Expr} {Φ : Val → IProp I B U}
+  [ProgramG (IProp I B GF) State Val]
+variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {b : I} {E : NSet (IName I)}
+  {e : Expr} {Φ : Val → IProp I B GF}
 
 /-- A weakest precondition that is inductive in its steps and coinductive at named points (the
 mixed fixed point with the step functional `wpPre` as its step operator; the operator `C` of
@@ -32,10 +33,10 @@ named points may include an interface), over the cut at `b`, with a mask below `
 postcondition that fits at `b` and program parameters that fit at `b`, fits at `b` if `C`
 preserves fitting at `b`: it can be stored in an invariant of rank `b`. -/
 theorem fits_mixedFix_wpPre [Stratified D]
-    {C : (NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U) →
-      NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U}
-    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)) (hJm : Mono C)
+    {C : (NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) →
+      NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF}
+    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
+    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)) (hJm : Mono C)
     (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
       ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (C X a))
     (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :

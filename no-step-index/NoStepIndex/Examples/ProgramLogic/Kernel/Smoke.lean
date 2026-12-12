@@ -1,7 +1,7 @@
 import NoStepIndex.Examples.ProgramLogic.Kernel.Rules
 import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.ProgramLogic.Level.Adequacy
-import NoStepIndex.Model.Tower.Decoder
+import NoStepIndex.Model.Ghost.Labels
 
 /-! # Smoke tests of the machine
 
@@ -9,7 +9,7 @@ Two programs, each verified by parameterized coinduction (`pwp_pcoind`) with the
 `Examples/ProgramLogic/Kernel/Rules.lean` at the pair `(X ∨ pwp S d ∅ X, pwp S d ∅ X)` (`pwp_hstep`) for the
 loop and at `(pwp S d ∅ ⊥, pwp S d ∅ ⊥)` (`pwp_bot_hstep`) for the code before it, and each safe
 in the closed world (`pwp_adequacy`, from an explicit initial state, at the ranks `Nat` with no
-application labels):
+names):
 in every reachable configuration, no thread is stuck. This checks the instance of `Language`,
 the state interpretation and the initialisation of the heap (`exists_heap_init`).
 
@@ -237,11 +237,11 @@ end generic
 
 /-! ## The closed world -/
 
-/-- The base of the closed instance: the heap of cells, and no further ghost state. -/
+/-- The base of the closed instance: the heap of cells, and no further first-order ghost state. -/
 abbrev MBase : Type := HeapCam MCell Nat × Unit
 
 /-- The propositions of the closed instance, at the ranks `Nat`. -/
-abbrev MProp : Type := IProp Nat MBase NoLabels
+abbrev MProp : Type := IProp Nat MBase (Over NoLabels RegF)
 
 /-- The initial state of the counter: every program counter, interrupt flag and `a0` is `0`, and
 no other cell is present. -/
@@ -263,10 +263,10 @@ def trapInit : MState
 reachable configuration is stuck. -/
 theorem count_safe (es' : List (MExpr countProg)) (σ' : MState)
     (hsteps : ([.boot], countInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := NoLabels) countInit
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (GF := Over NoLabels RegF) countInit
     (ls := [.pc 0, .ie 0, .reg 0 .a0, .pc 1, .ie 1, .reg 1 .a0]) (by decide) (by decide)
     unit_valid
-  refine (pwp_adequacy (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := MBase)))
+  refine (pwp_adequacy (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := MBase) (GF := Over NoLabels RegF)))
     (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩
@@ -297,9 +297,9 @@ theorem count_safe (es' : List (MExpr countProg)) (σ' : MState)
 timer traps are taken, no thread of any reachable configuration is stuck. -/
 theorem trap_safe (es' : List (MExpr trapProg)) (σ' : MState)
     (hsteps : ([.boot], trapInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := NoLabels) trapInit
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (GF := Over NoLabels RegF) trapInit
     (ls := [.pc 0, .ie 0, .epc 0, .pc 1, .ie 1, .epc 1]) (by decide) (by decide) unit_valid
-  refine (pwp_adequacy (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := MBase)))
+  refine (pwp_adequacy (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := MBase) (GF := Over NoLabels RegF)))
     (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩

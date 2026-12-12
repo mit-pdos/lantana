@@ -11,12 +11,13 @@ the queue of `Examples/ProgramLogic/Static/TaskQueueStatic.lean`: one interface,
 in which creation is an operation and each lock is used through a persistent ghost token. The
 resource of a lock is an entry of a *table* fixed by the development,
 
-    Res : Val → QProp I U        -- Res x: the resource of a lock created at the entry `x`
+    Res : Val → QProp I B GF        -- Res x: the resource of a lock created at the entry `x`
 
 (every entry of one rank `r`, `[∀ x, HasRank (Res x) r]`), and an instance is the pair of the
-lock's value `l` and the entry `x`: its token is `tok γ (l, x)`, the pair as a value (the registry
-of the base `QBase` holds values). So a lock may protect any resource of the table, chosen at run
-time. The code of the lock does not change (`newLockV`, `acquireV`, `releaseV`).
+lock's value `l` and the entry `x`: its token is `tok γ (l, x)`, the pair as a value (the base `B`
+has a registry of values, `TokenIn Val B`, next to its heap). So a lock may protect any resource of
+the table, chosen at run time. The code of the lock does not change (`newLockV`, `acquireV`,
+`releaseV`).
 
 **The interface** (`lockLib γ Res`, over the registry `γ` of the token interface `TokenG`):
 
@@ -94,14 +95,15 @@ lock, are `Examples/ProgramLogic/Static/TaskQueueLockStatic.lean`.
   for a value `x`, and the map `Res` is fixed before the program runs, as a definition of the
   development. A resource built at run time that is not an entry of the table (a proposition
   handed over by a higher-order client, say) cannot be protected. A table of *saved* propositions
-  (`Model/Labels/Saved.lean`) would lift this: an entry that names a saved proposition,
-  `Res x := ∃ k P, ⌜x names k⌝ ∗ savedProp k P ∗ P` with `P` ranging over the propositions of a
-  rank `s`, lets the client choose the resource at run time (allocate `savedProp k P`, create the
-  lock at the entry of `k`) and recover exactly `P` from the entry by agreement
-  (`savedProp_agree`, no later), since it keeps the persistent `savedProp k P` next to the token.
-  The cost: the entries then have the rank `Rank.succ s` of `savedProp` (a lock is one rank above
-  the resources it protects), the decoder must have saved labels (not the closed instance with no
-  labels), and names must be encoded into the values that index the table.
+  (`Model/Saved/Saved.lean`) would lift this: an entry that names a saved proposition by its
+  ghost name, `Res x := ∃ γ P, ⌜x names γ⌝ ∗ savedProp D s γ P ∗ P` with `P` ranging over the
+  propositions of a rank `s`, lets the client choose the resource at run time (allocate
+  `savedProp D s γ P` by a basic update, create the lock at the entry of `γ`) and recover exactly
+  `P` from the entry by agreement (`savedProp_agree`, no later), since it keeps the persistent
+  `savedProp D s γ P` next to the token. The cost: the entries then have the rank `Rank.succ s`
+  of `savedProp` (a lock is one rank above the resources it protects), the world must have saved
+  propositions as a component (`[GhostIn (GNamed (Over U SavedF)) GF]`), and ghost names must
+  be encoded into the values that index the table.
 * One library has one rank `r` and one namespace `N` for all its locks; tables of another rank
   are another library (another registry name `γ`).
 * A token is never revoked and a lock is never deallocated (`invFam` has no removal).
@@ -116,25 +118,27 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface acquireV releaseV)
+open TaskQueue (QProp Cfg QIface acquireV releaseV)
 open Lock
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B] [TokenIn Val B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## The static call specification -/
 
 /-- The token of the lock instance `p = (l, x)`, the lock `l` created at the entry `x` of the
 table: the pair value `(l, x)` registered in `γ`. -/
-abbrev lockTok (γ : Nat) (p : Val × Val) : QProp I U := tok γ hl_val((&p.1, &p.2))
+abbrev lockTok (γ : Nat) (p : Val × Val) : QProp I B GF := tok γ hl_val((&p.1, &p.2))
 
 /-- The token of a lock instance has the least rank: it is ownership of the base. -/
-example (γ : Nat) (p : Val × Val) : HasRank (lockTok γ p : QProp I U) Rank.zero ∧
-    Persistent (lockTok γ p : QProp I U) :=
+example (γ : Nat) (p : Val × Val) : HasRank (lockTok γ p : QProp I B GF) Rank.zero ∧
+    Persistent (lockTok γ p : QProp I B GF) :=
   ⟨inferInstance, inferInstance⟩
 
 /-- Creation as a call: `newLock #()` takes the resource `Res x` of an entry `x` of the table,
 chosen by the caller, and returns a lock `l` with the token of `(l, x)`. -/
-def newLockCalls (γ : Nat) (Res : Val → QProp I U) : CallSpec (QProp I U) (IName I) Exp Val where
+def newLockCalls (γ : Nat) (Res : Val → QProp I B GF) :
+    CallSpec (QProp I B GF) (IName I) Exp Val where
   spec _ _ e Q := iprop(⌜e = hl(v(&newLockV) #())⌝ ∗
     ∃ x, Res x ∗ ∀ l, tok γ hl_val((&l, &x)) -∗ Q l)
   mono _ _ _ _ _ _ := .rfl
@@ -156,11 +160,12 @@ def newLockCalls (γ : Nat) (Res : Val → QProp I U) : CallSpec (QProp I U) (IN
     ipureintro; rw [h]; rfl
   mask_mono _ _ _ _ _ _ := .rfl
 
-variable {γ : Nat} {Res : Val → QProp I U}
+variable {γ : Nat} {Res : Val → QProp I B GF}
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The creation call, unfolded. -/
-theorem newLockCalls_spec {W : Cfg I U → QProp I U} {E : NSet (IName I)} {e : Exp}
-    {Q : Val → QProp I U} :
+theorem newLockCalls_spec {W : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → QProp I B GF} :
     (newLockCalls γ Res).spec W E e Q = iprop(⌜e = hl(v(&newLockV) #())⌝ ∗
       ∃ x, Res x ∗ ∀ l, tok γ hl_val((&l, &x)) -∗ Q l) :=
   rfl
@@ -171,23 +176,25 @@ instance firstOrder_newLockCalls : (newLockCalls γ Res).FirstOrder :=
 
 /-- The calls of every registered lock: the family, over the instances `(l, x)`, of the calls of
 the lock `l` protecting the entry `Res x`, each under the token of `(l, x)`. -/
-abbrev lockFamily (γ : Nat) (Res : Val → QProp I U) : CallSpec (QProp I U) (IName I) Exp Val :=
+abbrev lockFamily (γ : Nat) (Res : Val → QProp I B GF) :
+    CallSpec (QProp I B GF) (IName I) Exp Val :=
   CallSpec.family (lockTok γ) fun p => lockCalls p.1 (Res p.2)
 
 /-- The lock library over the table `Res`: creation, and the calls of every registered lock. -/
-def lockLib (γ : Nat) (Res : Val → QProp I U) : CallSpec (QProp I U) (IName I) Exp Val :=
+def lockLib (γ : Nat) (Res : Val → QProp I B GF) : CallSpec (QProp I B GF) (IName I) Exp Val :=
   newLockCalls γ Res ∪ lockFamily γ Res
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The lock library, unfolded: a creation call, or a call of a lock whose token is given. -/
-theorem lockLib_spec {W : Cfg I U → QProp I U} {E : NSet (IName I)} {e : Exp}
-    {Q : Val → QProp I U} :
+theorem lockLib_spec {W : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → QProp I B GF} :
     (lockLib γ Res).spec W E e Q =
       iprop((newLockCalls γ Res).spec W E e Q ∨
         ∃ p : Val × Val, lockTok γ p ∗ (lockCalls p.1 (Res p.2)).spec W E e Q) :=
   rfl
 
 /-- The interface of the lock library: its calls, in any evaluation context. -/
-abbrev lockLibIface (γ : Nat) (Res : Val → QProp I U) : QIface I U := (lockLib γ Res).iface
+abbrev lockLibIface (γ : Nat) (Res : Val → QProp I B GF) : QIface I B GF := (lockLib γ Res).iface
 
 /-- The lock library is first order: no call takes a callback. -/
 instance firstOrder_lockLib : (lockLib γ Res).FirstOrder :=
@@ -198,20 +205,23 @@ so does its interface. -/
 example : (lockLib γ Res).PersFrame ∧ (lockLibIface γ Res).PersFrame :=
   ⟨inferInstance, inferInstance⟩
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The creation call preserves fitting at every rank at which every entry of the table fits. -/
 theorem newLockCalls_fitsAt {b : I} (hRes : ∀ x, Fits b (Res x)) :
     (newLockCalls γ Res).FitsAt b :=
   ⟨fun _ _ _ _ _ _ hQ => (fits_pure _ _).sep
     (Fits.exists fun x => (hRes x).sep (Fits.forall fun l => (fits_tok b γ _).wand (hQ l)))⟩
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The lock library preserves fitting at every rank at which every entry of the table fits. -/
 theorem lockLib_fitsAt_of_fits {b : I} (hRes : ∀ x, Fits b (Res x)) :
     (lockLib γ Res).FitsAt b :=
   haveI := newLockCalls_fitsAt (γ := γ) hRes
-  haveI : ∀ p : Val × Val, (lockCalls (U := U) p.1 (Res p.2)).FitsAt b :=
+  haveI : ∀ p : Val × Val, (lockCalls (B := B) (GF := GF) p.1 (Res p.2)).FitsAt b :=
     fun p => lockCalls_fitsAt (hRes p.2)
   CallSpec.FitsAt.union (h₂ := CallSpec.FitsAt.family fun _ => fits_tok b γ _)
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The lock library over a table of rank `r` preserves fitting at every rank from `r` on. -/
 theorem lockLib_fitsAt_of_le {r b : I} [∀ x, HasRank (Res x) r] (h : r ≤ b) :
     (lockLib γ Res).FitsAt b :=
@@ -226,8 +236,8 @@ instance lockLib_fitsAt {r : I} [∀ x, HasRank (Res x) r] : (lockLib γ Res).Fi
 
 section Client
 
-variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U} {J : QIface I U}
-  {X : Cfg I U → QProp I U} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I U}
+variable {S : NSet (IName I)} {d : Label I B GF U → QProp I B GF} {J : QIface I B GF}
+  {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I B GF}
 
 variable (Res) in
 /-- The rule of `newLock` for the clients of the library, over any domain, against an ambient
@@ -312,8 +322,8 @@ section Handle
 `Rank.succ r`, that holds, for every registered pair `(l, x)`, the handle `isLock r N l (Res x)`
 of the lock `l` protecting the entry `Res x` (an invariant family over the tokens of the
 registry `γ`, `invFam`). -/
-abbrev lockFam (r : I) (N M : Name → Prop) (γ : Nat) (Res : Val → QProp I U)
-    [∀ x, HasRank (Res x) r] : QProp I U :=
+abbrev lockFam (r : I) (N M : Name → Prop) (γ : Nat) (Res : Val → QProp I B GF)
+    [∀ x, HasRank (Res x) r] : QProp I B GF :=
   invFam M γ (fun k => iprop(∃ l x, ⌜k = hl_val((&l, &x))⌝ ∗ isLock r N l (Res x)))
     (r := Rank.succ r)
 
@@ -329,7 +339,7 @@ end Handle
 section Impl
 
 variable {r : I} {N M : Name → Prop} [∀ x, HasRank (Res x) r] {S : NSet (IName I)}
-  {D : (r : I) → U (Carrier QBase U r) → QProp I U}
+  {D : (r : I) → U (Carrier B GF r) → QProp I B GF}
 
 /-- **The implementation of creation.** For every client domain `S`, every client interface `J`
 and every residual interface `J'`, the master invariant implements the creation call, with the
@@ -338,7 +348,7 @@ invariant over the new cell with the resource `Res x` handed over by the caller
 (`isLock_alloc`), register `(l, x)` in the master invariant (`invFam_register`, which gives the
 token) and return the lock with its token. It runs no client code: it is closed
 (`Implements.of_closed`). -/
-theorem newLockCalls_implements {J J' : QIface I U} (hN : NSet.Infinite N) :
+theorem newLockCalls_implements {J J' : QIface I B GF} (hN : NSet.Infinite N) :
     (newLockCalls γ Res).Implements S (dec D) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (lockFam r N M γ Res) J' := by
   refine CallSpec.Implements.of_closed fun E e Q hE => ?_
@@ -375,7 +385,7 @@ theorem newLockCalls_implements {J J' : QIface I U} (hN : NSet.Infinite N) :
 is implemented by the master invariant (`Implements.family`): the per-instance `Lock.implements`,
 raised to the common names, with the lookup of the lock's handle from the master invariant and
 the token of `(l, x)` (`invFam_lookup`, then the injectivity of pairing). -/
-theorem lockFamily_implements {J J' : QIface I U} :
+theorem lockFamily_implements {J J' : QIface I B GF} :
     (lockFamily γ Res).Implements S (dec D) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (lockFam r N M γ Res) J' := by
   refine CallSpec.Implements.family (Rh := fun p => isLock r N p.1 (Res p.2))
@@ -395,7 +405,7 @@ interface `J` and every residual interface `J'`, the master invariant implements
 library, with the names of the locks' invariants (`nspace r N`) and of the master invariant
 (`nspace (Rank.succ r) M`): the union (`Implements.union_shared`) of creation
 (`newLockCalls_implements`) and of the family of the locks' calls (`lockFamily_implements`). -/
-theorem lockLib_implements {J J' : QIface I U} (hN : NSet.Infinite N) :
+theorem lockLib_implements {J J' : QIface I B GF} (hN : NSet.Infinite N) :
     (lockLib γ Res).Implements S (dec D) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (lockFam r N M γ Res) J' :=
   CallSpec.Implements.union_shared (newLockCalls_implements hN) lockFamily_implements
@@ -406,20 +416,20 @@ end Impl
 
 section Link
 
-variable [InvGS I QBase U] {a r b : I} {N M : Name → Prop} [∀ x, HasRank (Res x) r]
+variable [LabelGS I B GF U] {a r b : I} {N M : Name → Prop} [∀ x, HasRank (Res x) r]
 
 /-- Allocation of the master invariant, at a level `b` above its rank `Rank.succ r`: from the
 authority of the empty registry `γ`. -/
 theorem lockFam_alloc (hb : Rank.succ r < b) (hM : NSet.Infinite M)
     {E : NSet (IName I)} :
-    tokAuth γ [] ⊢ fupd (cut b) (dec InvGS.interp) E E (lockFam r N M γ Res) :=
+    tokAuth γ [] ⊢ fupd (cut b) (dec LabelGS.interp) E E (lockFam r N M γ Res) :=
   invFam_alloc_level hb hM
 
 /-- **Linking the library.** A client at any level `a` against the interface of the library,
 with the master invariant, is a closed program at every level `b ≥ a` above the rank
 `Rank.succ r` of the master invariant (`CallSpec.pwpAt_link_names`). -/
 theorem lockLib_link (ha : a ≤ b) (hb : Rank.succ r < b)
-    (hN : NSet.Infinite N) {e : Exp} {Φ : Val → QProp I U} :
+    (hN : NSet.Infinite N) {e : Exp} {Φ : Val → QProp I B GF} :
     lockFam r N M γ Res ∗ pwpAt a (lockLibIface γ Res) ⊥ (cut a) e Φ ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ :=
   have hrb : r < b := Rank.lt_trans (Rank.lt_succ r) hb
@@ -434,7 +444,7 @@ level `b ≥ a` above `Rank.succ r`: allocate the master invariant (`lockFam_all
 (`lockLib_link`). -/
 theorem lockLib_closed (ha : a ≤ b) (hb : Rank.succ r < b)
     (hN : NSet.Infinite N) (hM : NSet.Infinite M)
-    {e : Exp} {Φ : Val → QProp I U} :
+    {e : Exp} {Φ : Val → QProp I B GF} :
     tokAuth γ [] ∗ pwpAt a (lockLibIface γ Res) ⊥ (cut a) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ := by
   iintro ⟨Hauth, Hwp⟩
   iapply fupd_gwp
@@ -480,11 +490,12 @@ section AtHandle
 /-- The handle of a lock of the library over the table `Res`, indexed by the proposition `P` that
 it protects: the token of the lock `l` created at some entry `x` of the table that is `P` up to
 equivalence. -/
-def isLockAt (γ : Nat) (Res : Val → QProp I U) (l : Val) (P : QProp I U) : QProp I U :=
+def isLockAt (γ : Nat) (Res : Val → QProp I B GF) (l : Val) (P : QProp I B GF) : QProp I B GF :=
   iprop(∃ x, tok γ hl_val((&l, &x)) ∗ ⌜Res x ⊣⊢ P⌝)
 
-variable {l : Val} {P P' : QProp I U}
+variable {l : Val} {P P' : QProp I B GF}
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The handle, unfolded. -/
 theorem isLockAt_eq :
     isLockAt γ Res l P = iprop(∃ x, tok γ hl_val((&l, &x)) ∗ ⌜Res x ⊣⊢ P⌝) :=
@@ -499,6 +510,7 @@ instance persistent_isLockAt : Persistent (isLockAt γ Res l P) := by
 instance hasRank_isLockAt : HasRank (isLockAt γ Res l P) Rank.zero :=
   ⟨Fits.exists fun _ => (fits_tok _ γ _).sep (fits_pure _ _)⟩
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The token of the lock `l` created at the entry `x` gives the handle indexed by every
 proposition equivalent to the entry. -/
 theorem isLockAt_intro {x : Val} (h : Res x ⊣⊢ P) :
@@ -510,6 +522,7 @@ theorem isLockAt_intro {x : Val} (h : Res x ⊣⊢ P) :
   · iexact Htok
   · ipureintro; exact h
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The handle indexed by `P` is one indexed by every proposition equivalent to `P`. -/
 theorem isLockAt_congr (h : P ⊣⊢ P') : isLockAt γ Res l P ⊢ isLockAt γ Res l P' := by
   rw [isLockAt_eq, isLockAt_eq]
@@ -519,10 +532,11 @@ theorem isLockAt_congr (h : P ⊣⊢ P') : isLockAt γ Res l P ⊢ isLockAt γ R
   · iexact Htok
   · ipureintro; exact hx.trans h
 
+omit [HeapIn Loc (Option Val) B] [TokenIn Val B] in
 /-- The calls of the lock `l` protecting `P` are those of the lock `l` protecting an equivalent
 proposition. -/
-theorem lockCalls_spec_of_equiv (h : P ⊣⊢ P') {W : Cfg I U → QProp I U} {E : NSet (IName I)}
-    {e : Exp} {Q : Val → QProp I U} :
+theorem lockCalls_spec_of_equiv (h : P ⊣⊢ P') {W : Cfg I B GF → QProp I B GF} {E : NSet (IName I)}
+    {e : Exp} {Q : Val → QProp I B GF} :
     (lockCalls l P).spec W E e Q ⊢ (lockCalls l P').spec W E e Q := by
   rw [lockCalls_spec, lockCalls_spec]
   iintro (⟨%he, HQ⟩ | ⟨%he, HP, HQ⟩)
@@ -539,11 +553,13 @@ theorem lockCalls_spec_of_equiv (h : P ⊣⊢ P') {W : Cfg I U → QProp I U} {E
     · iapply h.1 $$ HP
     · iexact HQ
 
+omit [HeapIn Loc (Option Val) B] [TokenIn Val B] in
 /-- The interface of the lock `l` protecting `P` is contained in that of the lock `l` protecting
 an equivalent proposition. -/
-theorem lockIface_le_of_equiv (h : P ⊣⊢ P') : lockIface l P ≤ lockIface (U := U) l P' :=
+theorem lockIface_le_of_equiv (h : P ⊣⊢ P') : lockIface l P ≤ lockIface (B := B) (GF := GF) l P' :=
   CallSpec.iface_le_of_spec fun _ _ _ _ => lockCalls_spec_of_equiv h
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The handle indexed by `P` is the generic handle (`CallSpec.handle`) of an instance of the
 family of the locks' calls presented by `lockCalls l P`. -/
 theorem isLockAt_handle :
@@ -557,18 +573,19 @@ theorem isLockAt_handle :
 /-- The proposition `P` is (equivalent to) an entry of the table `Res`: the static condition of
 the creation of a lock protecting `P` (`pwp_newLock_at`). Found by instance search for the tables
 built from `Table.ofLoc`, `Table.sum` and `Table.const`. -/
-class InTable (Res : Val → QProp I U) (P : QProp I U) : Prop where
+class InTable (Res : Val → QProp I B GF) (P : QProp I B GF) : Prop where
   /-- An entry of the table is equivalent to `P`. -/
   mem : ∃ x, Res x ⊣⊢ P
 
+omit [HeapIn Loc (Option Val) B] [TokenIn Val B] in
 /-- A proposition equivalent to an entry of the table is an entry of the table. -/
 theorem InTable.of_equiv [h : InTable Res P] (hP : P ⊣⊢ P') : InTable Res P' :=
   ⟨let ⟨x, hx⟩ := h.mem; ⟨x, hx.trans hP⟩⟩
 
 section Client
 
-variable {S : NSet (IName I)} {d : Label I QBase U → QProp I U} {J : QIface I U}
-  {X : Cfg I U → QProp I U} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I U}
+variable {S : NSet (IName I)} {d : Label I B GF U → QProp I B GF} {J : QIface I B GF}
+  {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I B GF}
 
 variable (P) in
 /-- The rule of `newLock` with a handle indexed by the proposition: the call takes `P`, an entry
@@ -627,22 +644,23 @@ end Client
 namespace Table
 
 /-- The table whose entry at a location value `#c` is `F c`; every other entry is `True`. -/
-def ofLoc (F : Loc → QProp I U) : Val → QProp I U
+def ofLoc (F : Loc → QProp I B GF) : Val → QProp I B GF
   | .lit (.loc c) => F c
   | _ => iprop(True)
 
 /-- The table whose entry at `injl x` is the entry of `R₁` at `x` and whose entry at `injr x` is
 the entry of `R₂` at `x`; every other entry is `True`. -/
-def sum (R₁ R₂ : Val → QProp I U) : Val → QProp I U
+def sum (R₁ R₂ : Val → QProp I B GF) : Val → QProp I B GF
   | .injL x => R₁ x
   | .injR x => R₂ x
   | _ => iprop(True)
 
 /-- The table whose every entry is `P`. -/
-def const (P : QProp I U) : Val → QProp I U := fun _ => P
+def const (P : QProp I B GF) : Val → QProp I B GF := fun _ => P
 
-variable {F : Loc → QProp I U} {R₁ R₂ : Val → QProp I U}
+variable {F : Loc → QProp I B GF} {R₁ R₂ : Val → QProp I B GF}
 
+omit [HeapIn Loc (Option Val) B] [TokenIn Val B] in
 /-- The entry of `ofLoc F` at a location value, by definition. -/
 theorem ofLoc_loc (c : Loc) : ofLoc F hl_val(#c) = F c :=
   rfl
@@ -663,6 +681,7 @@ instance inTable_sum_right [h : InTable R₂ P] : InTable (sum R₁ R₂) P :=
 instance inTable_const : InTable (const P) P :=
   ⟨⟨hl_val(#()), .rfl⟩⟩
 
+omit [HeapIn Loc (Option Val) B] [TokenIn Val B] in
 /-- The table `ofLoc F` fits at every rank at which every `F c` fits. -/
 theorem fits_ofLoc {b : I} (hF : ∀ c, Fits b (F c)) (x : Val) : Fits b (ofLoc F x) := by
   unfold ofLoc
@@ -670,6 +689,7 @@ theorem fits_ofLoc {b : I} (hF : ∀ c, Fits b (F c)) (x : Val) : Fits b (ofLoc 
   · exact hF _
   · exact fits_true b
 
+omit [HeapIn Loc (Option Val) B] [TokenIn Val B] in
 /-- The table `sum R₁ R₂` fits at every rank at which both tables fit. -/
 theorem fits_sum {b : I} (h₁ : ∀ x, Fits b (R₁ x)) (h₂ : ∀ x, Fits b (R₂ x)) (x : Val) :
     Fits b (sum R₁ R₂ x) := by

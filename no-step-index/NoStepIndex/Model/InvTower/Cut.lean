@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Tower.Decoder
+import NoStepIndex.Model.InvTower.Registry
 import NoStepIndex.Model.Tower.Floor
 
 /-! # What fits at a cut
@@ -7,8 +7,8 @@ The cut at `b` is the set of the names of rank below `b` (`cut`,
 `NoStepIndex/Model/Tower/IProp.lean`). This file shows that the invariant machinery over the cut at
 `b` only observes the world below `b`
 (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4 and §5). It builds on the
-registry of the tower (`NoStepIndex/Model/Tower/Registry.lean`), its decoder
-(`NoStepIndex/Model/Tower/Decoder.lean`) and the floor (`NoStepIndex/Model/Tower/Floor.lean`), and
+registry of the tower (`NoStepIndex/Model/InvTower/Registry.lean`), its decoder
+(`NoStepIndex/Model/Ghost/Labels.lean`) and the floor (`NoStepIndex/Model/Tower/Floor.lean`), and
 mentions no program:
 
 * the registry's atoms of names below `b` (`fits_tag`, `fits_ownE`, `fits_ownD`, `fits_pend`)
@@ -40,14 +40,15 @@ open Iris Iris.BI ORA Registry
 universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
 /-! ## Reuse over a larger cut -/
 
 section CutMono
 
-variable {d : Label I B U → IProp I B U} {a b : I} {E₁ E₂ : NSet (IName I)}
-  {P : IProp I B U}
+variable {d : Label I B GF U → IProp I B GF} {a b : I} {E₁ E₂ : NSet (IName I)}
+  {P : IProp I B GF}
 
 /-- Every cut is contained in the whole domain (`NSet.subset_univ`). -/
 theorem cut_subset_univ (a : I) : NSet.Subset (cut a) NSet.univ :=
@@ -67,26 +68,21 @@ end CutMono
 
 section Atoms
 
-variable {b : I} {k : IName I} {c : Label I B U} {E S A N : NSet (IName I)}
+variable {b : I} {k : IName I} {c : Label I B GF U} {E S A N : NSet (IName I)}
 
 /-- A tag holds only for a label of the rank of the name. -/
-theorem rank_eq_of_tag_holds {w : World I B U}
-    (h : (Registry.tag (PROP := IProp I B U) k c).holds w) : c.1 = k.1 :=
+theorem rank_eq_of_tag_holds {w : World I B GF}
+    (h : (Registry.tag (PROP := IProp I B GF) k c).holds w) : c.1 = k.1 :=
   (Pred.and_holds.mp h).1.1
 
-/-- A label of a name of rank `s < b` fits at `b`. -/
-theorem fits_tagAt {s : I} (hs : s < b) (i : Name) (x : LabelAt B U s) :
-    Fits b (tagAt s i x) :=
-  fits_ownM (livesBelow_cell hs i _)
-
 /-- The tag of a name below `b` fits at `b`. -/
-theorem fits_tag (hk : k.1 < b) : Fits b (Registry.tag (PROP := IProp I B U) k c) :=
-  fits_pure_and fun (e : c.1 = k.1) => fits_tagAt (e ▸ hk) k.2 c.2
+theorem fits_tag (hk : k.1 < b) : Fits b (Registry.tag (PROP := IProp I B GF) k c) :=
+  fits_pure_and fun (e : c.1 = k.1) => fits_tagAt (e ▸ hk) c.2
 
 /-- **The floor at `r` of a proposition that owns a tag of a name of rank `r` is `False`**: the
 truncation below `r` erases the cells of rank `r`. -/
-theorem floor_of_entails_exists_tag {r : I} {P : IProp I B U}
-    (hP : P ⊢ ∃ (k : IName I) (c : Label I B U), ⌜k.1 = r⌝ ∧ Registry.tag k c) :
+theorem floor_of_entails_exists_tag {r : I} {P : IProp I B GF}
+    (hP : P ⊢ ∃ (k : IName I) (c : Label I B GF U), ⌜k.1 = r⌝ ∧ Registry.tag k c) :
     floor r P ⊢ iprop(False) := fun w hw => by
   obtain ⟨-, hP'⟩ := floor_holds_sect.mp hw
   obtain ⟨k, hk⟩ := Pred.exists_holds.mp (hP _ hP')
@@ -98,16 +94,20 @@ theorem floor_of_entails_exists_tag {r : I} {P : IProp I B U}
   obtain ⟨e, -⟩ := Pred.pure_holds.mp he
   change s = k.1 at e
   subst e
-  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1 k.2
-  rw [World.cell_apply_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
-  exact (Cell.not_tag_ord_unit x h).elim
+  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1
+  rw [World.point_snd_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
+  have h' : RegF.single k.2 (Cell.tag x) ≼ₒ unit :=
+    GhostIn.ord_of_inj_ord (F := Over U RegF) (GF := GF) (by rw [GhostIn.inj_unit]; exact h)
+  have h'' := h' k.2
+  rw [RegF.single_self] at h''
+  exact (Cell.not_tag_ord_unit x h'').elim
 
 /-- A proposition that holds somewhere and owns a tag of some name of rank `r` (as an invariant
 handle in a namespace of rank `r` does) does not fit at `r`: it would be its own floor at `r`,
 which is `False` (`floor_of_entails_exists_tag`). -/
-theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B U}
-    (hP : P ⊢ ∃ (k : IName I) (c : Label I B U), ⌜k.1 = r⌝ ∧ Registry.tag k c)
-    {w : World I B U} (hw : P.holds w) : ¬Fits r P := fun hF => by
+theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B GF}
+    (hP : P ⊢ ∃ (k : IName I) (c : Label I B GF U), ⌜k.1 = r⌝ ∧ Registry.tag k c)
+    {w : World I B GF} (hw : P.holds w) : ¬Fits r P := fun hF => by
   have h := floor_of_entails_exists_tag hP
   rw [floor_of_fits hF] at h
   exact Pred.false_holds (h _ hw)
@@ -115,8 +115,8 @@ theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B U}
 /-- A proposition that holds somewhere and owns a tag of the name `k` does not fit at the rank of
 `k`: the tag lives in the registry of rank `k.1`, which the projection below `k.1` forgets. So
 such a proposition is the lift of no raw predicate of rank `k.1` (`Fits.iff_exists_lift`). -/
-theorem not_fits_of_entails_tag {P : IProp I B U} (hP : P ⊢ ∃ c, Registry.tag k c)
-    {w : World I B U} (hw : P.holds w) : ¬Fits k.1 P := by
+theorem not_fits_of_entails_tag {P : IProp I B GF} (hP : P ⊢ ∃ c, Registry.tag k c)
+    {w : World I B GF} (hw : P.holds w) : ¬Fits k.1 P := by
   refine not_fits_of_entails_exists_tag (hP.trans ?_) hw
   iintro ⟨%c, Ht⟩
   iexists k, c
@@ -124,21 +124,12 @@ theorem not_fits_of_entails_tag {P : IProp I B U} (hP : P ⊢ ∃ c, Registry.ta
   · ipureintro; rfl
   · iexact Ht
 
-/-- The enabled tokens of a mask below `b` fit at `b`. -/
-theorem fits_ownE (h : NSet.Subset E (cut b)) : Fits b (Registry.ownE (PROP := IProp I B U) E) :=
-  fits_ownM (enW_livesBelow h)
-
 /-- The disabled token of a name below `b` fits at `b`. -/
-theorem fits_ownD (hk : k.1 < b) : Fits b (Registry.ownD (PROP := IProp I B U) k) :=
-  fits_ownM (livesBelow_cell hk k.2 _)
-
-/-- The pending cells of a domain below `b` fit at `b`. -/
-theorem fits_pend (h : NSet.Subset S (cut b)) :
-    Fits b (Registry.pend (PROP := IProp I B U) S A) :=
-  fits_ownM (pendW_livesBelow h)
+theorem fits_ownD (hk : k.1 < b) : Fits b (Registry.ownD (PROP := IProp I B GF) k) :=
+  fits_ownIn (F := Over U RegF) hk _
 
 /-- An invariant in a namespace below `b` fits at `b`, whatever its label. -/
-theorem fits_inv (h : NSet.Subset N (cut b)) : Fits b (inv (PROP := IProp I B U) N c) :=
+theorem fits_inv (h : NSet.Subset N (cut b)) : Fits b (inv (PROP := IProp I B GF) N c) :=
   Fits.exists fun k => fits_pure_sep fun hk => fits_tag (h k hk)
 
 end Atoms
@@ -147,8 +138,8 @@ end Atoms
 
 section WSat
 
-variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {b : I} {k : IName I}
-  {S E₁ E₂ : NSet (IName I)} {P : IProp I B U}
+variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {b : I} {k : IName I}
+  {S E₁ E₂ : NSet (IName I)} {P : IProp I B GF}
 
 /-- The entry of world satisfaction of a name below `b` fits at `b`: its decoded label has the
 rank `r < b` of the name, so it fits at `Rank.succ r ≤ b`. -/
@@ -172,7 +163,7 @@ theorem fits_wsat [Stratified D] : Fits b (wsat (cut b) (dec D)) :=
   fits_wsat_of (NSet.Subset.refl _)
 
 /-- A masked update whose world satisfaction, masks and postcondition fit at `b` fits at `b`. -/
-theorem fits_fupd_of {S : NSet (IName I)} {d : Label I B U → IProp I B U}
+theorem fits_fupd_of {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
     (hw : Fits b (wsat S d)) (h₁ : NSet.Subset E₁ (cut b)) (h₂ : NSet.Subset E₂ (cut b))
     (hP : Fits b P) : Fits b (fupd S d E₁ E₂ P) :=
   (hw.sep (fits_ownE h₁)).wand (hw.sep ((fits_ownE h₂).sep hP)).bupd
@@ -220,8 +211,8 @@ end MaskBelow
 
 namespace HasRank
 
-variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {a r t : I}
-  {E₁ E₂ : NSet (IName I)} {P : IProp I B U}
+variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {a r t : I}
+  {E₁ E₂ : NSet (IName I)} {P : IProp I B GF}
 
 /-- A masked update over the cut at `a` with masks below `a` has the rank of the maximum of `a`
 and the rank of its postcondition. -/

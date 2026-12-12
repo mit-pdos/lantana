@@ -5,7 +5,7 @@ import NoStepIndex.Examples.ProgramLogic.Library.Lock
 The programs `put` and `take` of `Examples/ProgramLogic/Library/TaskQueueCode.lean` (`putV`, `takeV`, on a queue
 `q = (lock, cell)` whose cell holds a functional list) never look at an element: the queue is a
 first-order container. So they are proved here once, for an arbitrary element predicate
-`T : Val → QProp I U`, and the queues of the examples are instances, which differ only in what a
+`T : Val → QProp I B GF`, and the queues of the examples are instances, which differ only in what a
 stored element is:
 
 | queue | an element | element predicate |
@@ -62,34 +62,35 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface putV takeV workerV initV listVal listVal_nil listVal_cons)
+open TaskQueue (QProp Cfg QIface putV takeV workerV initV listVal listVal_nil listVal_cons)
 open Lock (lockCalls isLock gwp_acquire gwp_release)
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## The content -/
 
 /-- The content of a queue whose elements satisfy `T`, while its lock is free: the cell `c` holds
 the list value of a list of elements, each with `T`. It is the resource of the queue's lock. -/
-abbrev content (T : Val → QProp I U) (c : Loc) : QProp I U :=
+abbrev content (T : Val → QProp I B GF) (c : Loc) : QProp I B GF :=
   iprop(∃ ts : List Val, c ↦ listVal ts ∗ [∗list] t ∈ ts, T t)
 
 /-- The content has the rank found for the elements: the points-to has every rank. -/
-instance hasRank_content {T : Val → QProp I U} {r : I} [∀ t, HasRank (T t) r] (c : Loc) :
+instance hasRank_content {T : Val → QProp I B GF} {r : I} [∀ t, HasRank (T t) r] (c : Loc) :
     HasRank (content T c) r :=
   inferInstance
 
 /-- The postcondition of `take`: the queue was empty, or an element `t` comes out with `T t`. -/
-abbrev takePost (T : Val → QProp I U) (v : Val) : QProp I U :=
+abbrev takePost (T : Val → QProp I B GF) (v : Val) : QProp I B GF :=
   iprop(⌜v = hl_val(injl(#()))⌝ ∨ ∃ t : Val, ⌜v = hl_val(injr(&t))⌝ ∗ T t)
 
 /-! ## The operations, from a callable lock -/
 
 section Ops
 
-variable {S E M : NSet (IName I)} {d : Label I QBase U → QProp I U} {J : QIface I U}
-  {R : QProp I U} [Persistent R] {T : Val → QProp I U} {l c : Loc} {X Y : Cfg I U → QProp I U}
-  {Φ : Val → QProp I U}
+variable {S E M : NSet (IName I)} {d : Label I B GF U → QProp I B GF} {J : QIface I B GF}
+  {R : QProp I B GF} [Persistent R] {T : Val → QProp I B GF} {l c : Loc}
+  {X Y : Cfg I B GF → QProp I B GF} {Φ : Val → QProp I B GF}
 
 /-- **`put`** on a callable lock, over every domain, at every decoder, against every interface,
 at every mask that contains the lock's names `M` and at all hypotheses: from the lock's handle
@@ -206,16 +207,16 @@ variable (r : I) (N : Name → Prop)
 pair of a lock `#l` and a cell `#c`, where `#l` is a lock of `Examples/ProgramLogic/Library/Lock.lean` of rank
 `r` in the namespace `N` that protects the content of the queue in `c`. Persistent, of rank
 `Rank.succ r`. -/
-abbrev isQueue (q : Val) (T : Val → QProp I U) [∀ t, HasRank (T t) r] : QProp I U :=
+abbrev isQueue (q : Val) (T : Val → QProp I B GF) [∀ t, HasRank (T t) r] : QProp I B GF :=
   iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ isLock r N hl_val(#l) (content T c))
 
 /-- The handle of a queue has the rank `Rank.succ r`. -/
-example (q : Val) (T : Val → QProp I U) [∀ t, HasRank (T t) r] :
+example (q : Val) (T : Val → QProp I B GF) [∀ t, HasRank (T t) r] :
     HasRank (isQueue r N q T) (Rank.succ r) := inferInstance
 
-variable {r N} {S E : NSet (IName I)} {D : (r : I) → U (Carrier QBase U r) → QProp I U}
-  {T : Val → QProp I U} [∀ t, HasRank (T t) r] {q : Val} {J : QIface I U}
-  {X Y : Cfg I U → QProp I U} {Φ : Val → QProp I U}
+variable {r N} {S E : NSet (IName I)} {D : (r : I) → U (Carrier B GF r) → QProp I B GF}
+  {T : Val → QProp I B GF} [∀ t, HasRank (T t) r] {q : Val} {J : QIface I B GF}
+  {X Y : Cfg I B GF → QProp I B GF} {Φ : Val → QProp I B GF}
 
 /-- **The allocation** of a queue, a ghost step: the free lock cell `l` and the cell `c` with the
 empty list give the handle of the queue `(#l, #c)`, whatever its elements, over every domain that
@@ -275,8 +276,8 @@ end Handle
 section Init
 
 variable {r : I} {N : Name → Prop} {S E : NSet (IName I)}
-  {D : (r : I) → U (Carrier QBase U r) → QProp I U} {J : QIface I U} {X : Cfg I U → QProp I U}
-  {Φ : Val → QProp I U}
+  {D : (r : I) → U (Carrier B GF r) → QProp I B GF} {J : QIface I B GF}
+  {X : Cfg I B GF → QProp I B GF} {Φ : Val → QProp I B GF}
 
 /-- **`init`** with the worker given from the handle, over every domain `S` that contains the
 names of the lock, at every mask, against every interface and at every coinduction hypothesis
@@ -286,7 +287,7 @@ names of the lock, at every mask, against every interface and at every coinducti
 queue and gives the judgment of the forked worker (at the mask `S` and the hypothesis `X`, or in
 `X`) and the postcondition. The fork is not in tail position (`fork (worker q); q`):
 `pwp_fork_hyp_reshape` keeps the forked thread at `X`. -/
-theorem init_spec_of_worker {T : Val → Val → QProp I U} [∀ q t, HasRank (T q t) r]
+theorem init_spec_of_worker {T : Val → Val → QProp I B GF} [∀ q t, HasRank (T q t) r]
     (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace r N) S) :
     iprop(∀ q, isQueue r N q (T q) -∗
         (X (S, hl(v(&workerV) v(&q)), fun _ => iprop(True)) ∨
@@ -320,11 +321,11 @@ end Init
 
 section Boundary
 
-variable {r : I} {N : Name → Prop} {T : Val → QProp I U} [∀ t, HasRank (T t) r] {q : Val}
+variable {r : I} {N : Name → Prop} {T : Val → QProp I B GF} [∀ t, HasRank (T t) r] {q : Val}
 
 /-- The handle of a queue owns a tag of a name of rank `r`: that of its lock invariant. -/
 theorem isQueue_entails_tag :
-    isQueue r N q T ⊢ ∃ (k : IName I) (c : Label I QBase U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
+    isQueue r N q T ⊢ ∃ (k : IName I) (c : Label I B GF U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
   iintro ⟨%l, %c, -, %l', -, Hinv⟩
   icases invP_nspace.1 $$ Hinv with ⟨%i, -, #Ht⟩
   iexists (r, i), _
@@ -336,7 +337,7 @@ theorem isQueue_entails_tag :
 for a name `i ∈ N`. -/
 theorem isQueue_holds_cell {l c : Loc} {i : Name} (hi : N i) :
     (isQueue r N hl_val((#l, #c)) T).holds
-      (World.cell r i (Cell.tag (.inl (repr r (Lock.lockBody l (content T c)))))) := by
+      (World.tagPoint r i (.inl (repr r (Lock.lockBody l (content T c))))) := by
   refine (?_ : invP N (Lock.lockBody l (content T c)) ⊢ isQueue r N hl_val((#l, #c)) T)
     _ (invP_holds_cell hi)
   iintro #H
@@ -350,8 +351,8 @@ theorem isQueue_holds_cell {l c : Loc} {i : Name} (hi : N i) :
 
 /-- A resource that gives the handle of the queue and holds somewhere does not fit at the rank
 `r` of the queue (`not_fits_of_entails_exists_tag`): it is not storable as an element. -/
-theorem not_fits_of_entails_isQueue {P : QProp I U} (hP : P ⊢ isQueue r N q T)
-    {w : World I QBase U} (hw : P.holds w) : ¬Fits r P :=
+theorem not_fits_of_entails_isQueue {P : QProp I B GF} (hP : P ⊢ isQueue r N q T)
+    {w : World I B GF} (hw : P.holds w) : ¬Fits r P :=
   not_fits_of_entails_exists_tag (hP.trans isQueue_entails_tag) hw
 
 /-- **The boundary.** The handle of a queue (`q = (#l, #c)`, a nonempty namespace) does not fit at

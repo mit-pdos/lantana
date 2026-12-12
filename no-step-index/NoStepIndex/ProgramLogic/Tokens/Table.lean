@@ -34,21 +34,22 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 universe u v w
 
 section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
   {H : Type w}
-  [TokenG (IProp I B U) H]
-  [∀ γ (hs : List H), HasRank (TokenG.tokAuth γ hs : IProp I B U) Rank.zero]
+  [TokenG (IProp I B GF) H]
+  [∀ γ (hs : List H), HasRank (TokenG.tokAuth γ hs : IProp I B GF) Rank.zero]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B U) State Val]
-variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {S T₀ : NSet (IName I)}
-  {N : Name → Prop} {γ : Nat} {P : H → IProp I B U} {r : I} [∀ h, HasRank (P h) r]
-  {J J' : Iface (IProp I B U) (IName I) Expr Val}
+  [ProgramG (IProp I B GF) State Val]
+variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {S T₀ : NSet (IName I)}
+  {N : Name → Prop} {γ : Nat} {P : H → IProp I B GF} {r : I} [∀ h, HasRank (P h) r]
+  {J J' : Iface (IProp I B GF) (IName I) Expr Val}
 
 /-- **A table of tokens is consistent.** An invariant family of persistent handles implements
 the family, over its tokens, of the calls that each handle implements, with any names `T₀` that
 contain the names of the family: the lookup of `CallSpec.Implements.family` is
 `invFam_lookup`. -/
-theorem CallSpec.Implements.invFam {C : H → CallSpec (IProp I B U) (IName I) Expr Val}
+theorem CallSpec.Implements.invFam {C : H → CallSpec (IProp I B GF) (IName I) Expr Val}
     [∀ h, Persistent (P h)] (himpl : ∀ h, (C h).Implements S (dec D) J T₀ (P h) J')
     (hN : NSet.Subset (nspace r N) T₀) :
     (CallSpec.family (TokenG.tok γ) C).Implements S (dec D) J T₀ (invFam N γ P) J' :=

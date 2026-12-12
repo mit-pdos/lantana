@@ -12,8 +12,9 @@
 #      guide exist (scripts/check-citations.py); the findings in comments are the intended ones
 #      (comparison tables cite the names of other libraries on purpose)
 #   4. the review guide lists every file once, with its number of lines (scripts/check-guide.py)
-#   5. Batteries' linters (scripts/LintAll.lean): four intended findings, listed there
-#   6. the axioms (scripts/Axioms.lean): none declared; propext, Classical.choice, Quot.sound used
+#   5. Batteries' linters (scripts/LintAll.lean): five intended findings, listed there
+#   6. the axioms (scripts/Axioms.lean): none declared; the closed theorems and the main theorems
+#      of the model use propext, Classical.choice, Quot.sound only
 set -u
 cd "$(dirname "$0")/.."
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-8}"
@@ -43,7 +44,7 @@ step "4. review guide"
 python3 scripts/check-guide.py || fail=1
 
 step "5. lint"
-lake env lean scripts/LintAll.lean 2>&1 | tail -12
+lake env lean scripts/LintAll.lean 2>&1 | grep -v '^$'
 
 step "6. axioms"
 lake env lean scripts/Axioms.lean 2>&1 | grep -v '^$'

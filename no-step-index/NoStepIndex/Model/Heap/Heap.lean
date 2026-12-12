@@ -7,10 +7,10 @@ import Iris.BI.Lib.Fractional
 
 The points-to assertion and the interpretation of the physical heap, as an interface over an
 arbitrary separation logic with a basic update. Like the registry (`Model/Inv/Registry.lean`), it is
-first-order ghost state: the program logic for a concrete language is developed over this
-interface, and the tower provides the model (`Model/Heap/HeapTower.lean`), in the base algebra `B` of its
-world. A heap is a function from locations to optional values; `none` is an unallocated
-location.
+ghost state behind an interface: the program logic for a concrete language is developed over this
+interface, and the tower provides the model (`Model/Heap/HeapTower.lean`), as first-order ghost
+state, a component of the base algebra `B` of its world. A heap is a function from locations to
+optional values; `none` is an unallocated location.
 
 The points-to assertion is fractional: `pointsToFrac l q v` owns the fraction `q : Qp` (Iris-Lean's
 positive rationals) of the location `l`, which holds `v`, and `pointsTo l v` is the whole of it,

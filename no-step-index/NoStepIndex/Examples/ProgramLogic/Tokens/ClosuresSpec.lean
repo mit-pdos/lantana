@@ -2,7 +2,7 @@ import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.ProgramLogic.Level.Level
 import NoStepIndex.Model.Tokens.TokensTower
-import NoStepIndex.Model.Labels.Saved
+import NoStepIndex.Model.Saved.Saved
 import NoStepIndex.Model.Tower.Floor
 import NoStepIndex.ProgramLogic.Knowledge.LicenceTower
 
@@ -14,8 +14,11 @@ of a table, its fitting, the rules for clients, and two tables. The master invar
 implements the interface, linking and adequacy are in `Examples/ProgramLogic/Tokens/Closures.lean`, which imports
 this file and which the clients import.
 
-**The setting.** The base algebra `FBase` is the heap and a registry of values for the tokens of
-functions; `FProp I U` is the tower over it, at the rank type `I` with the application labels `U`.
+**The setting.** `FProp I B GF` is the tower at the rank type `I` over the base `B`, with the
+ghost state `GF`. The statements hold at every base that has a heap and a registry of values for
+the tokens of functions (`[HeapIn Loc (Option Val) B]`, `[TokenIn Val B]`), and in every world that
+has invariants over a signature of names `U` (`[InvIn GF U]`). The closed developments that end in
+adequacy fix the base `FBase`: the heap and the registry.
 
 **The interface of a table.** A development fixes a table: two families indexed by first-order
 data (an entry `x : Val`), `Pre x a` (precondition at the argument `a`) and `Post x a v`
@@ -52,12 +55,13 @@ key of a persistent entry; its ticket name `t` is chosen fresh at creation
 zero.
 
 **Two tables.** The constant table `truePre`, `truePost` (`True` everywhere, `tableFits_true`).
-The table of saved predicates (`Model/Labels/Saved.lean`, at the ranks `Nat`): an entry is a pair of
-names encoded as a value (`encodeName`, injective), naming a saved precondition and a saved
-postcondition, each the floor at a rank below `r` of an arbitrary predicate (`savedPre`,
-`savedPost`, `tableFits_saved`). This one static table carries arbitrary specifications, stored
-at a rank below `r`, chosen at run time; `Examples/ProgramLogic/Tokens/SavedFn.lean` packs an entry as a
-persistent triple.
+The table of saved predicates (`Model/Saved/Saved.lean`, at the ranks `Nat`, in a world that also
+has saved predicates over values): a saved predicate is ghost state of its own, named by a rank
+and a ghost name; an entry is a pair of such names encoded as a value (`encodeName`, injective),
+naming a saved precondition and a saved postcondition, each the floor at a rank below `r` of an
+arbitrary predicate (`savedPre`, `savedPost`, `tableFits_saved`). This one static table carries
+arbitrary specifications, stored at a rank below `r`, chosen at run time;
+`Examples/ProgramLogic/Tokens/SavedFn.lean` packs an entry as a persistent triple.
 
 ## What is shown
 
@@ -67,8 +71,8 @@ persistent triple.
   empty hypothesis, at any coinduction hypothesis) and `pwp_fn_create_hyp` (the body's
   configuration may be in the coinduction hypothesis), the call `pwp_fn_call`; for one-shot
   entries `pwp_fn_create_once`, `pwp_fn_create_once_hyp` and `pwp_fn_call_once`.
-* The table of saved predicates: creation in the form "allocate the two saved predicates, then
-  create the closure at their entry" (`pwpAt_fn_create_saved`) and the call
+* The table of saved predicates: creation in the form "allocate the two saved predicates by a
+  basic update, then create the closure at their entry" (`pwpAt_fn_create_saved`) and the call
   (`pwp_fn_call_saved`).
 * The client rules do not determine the table from the expression: its parameters are given
   explicitly (`pwp_fn_create (r := r) (γ := γ) (Pre := …) (Post := …)`). -/
@@ -85,29 +89,34 @@ open HeapLangNotation
 
 /-! ## The setting -/
 
-/-- The base algebra: the heap, and a registry of values for the tokens of functions. -/
+/-- The base of the closed developments of the closures: the heap, and a registry of values for
+the tokens of functions. -/
 abbrev FBase : Type := HeapCam Loc (Option Val) × RegCam Val
 
-/-- The propositions: the tower at the rank type `I` over the heap and the registry, with the
-application labels `U`. -/
-abbrev FProp (I : Type) [Rank I] (U : Type → Type) : Type := IProp I FBase U
+/-- The propositions: the tower at the rank type `I` over the base `B`, with the ghost state `GF`.
+The statements take any base with a heap and a registry of values (`HeapIn`, `TokenIn`). -/
+abbrev FProp (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] : Type := IProp I B GF
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B] [TokenIn Val B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-- A configuration of the weakest precondition: a mask, an expression, a postcondition. -/
-abbrev Cfg (I : Type) [Rank I] (U : Type → Type) : Type :=
-  NSet (IName I) × Exp × (Val → FProp I U)
+abbrev Cfg (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] : Type :=
+  NSet (IName I) × Exp × (Val → FProp I B GF)
 
 /-- An interface of the programs of this file. -/
-abbrev FIface (I : Type) [Rank I] (U : Type → Type) : Type :=
-  Iface (FProp I U) (IName I) Exp Val
+abbrev FIface (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] : Type :=
+  Iface (FProp I B GF) (IName I) Exp Val
 
 /-- The token of the function `fv` at the entry `x` of the table, in the registry `γ`: the pair
 `(fv, x)` is registered. Persistent, of rank zero. -/
-abbrev fnTok (γ : Nat) (fv x : Val) : FProp I U := tok γ hl_val((&fv, &x))
+abbrev fnTok (γ : Nat) (fv x : Val) : FProp I B GF := tok γ hl_val((&fv, &x))
 
 /-- The tokens of functions fit at every rank. -/
-example (γ : Nat) (fv x : Val) : HasRank (fnTok (I := I) (U := U) γ fv x) Rank.zero :=
+example (γ : Nat) (fv x : Val) : HasRank (fnTok (I := I) (B := B) (GF := GF) γ fv x) Rank.zero :=
   inferInstance
 
 /-- The registry key of a one-shot entry: the function `fv` at the entry `x`, with the ticket
@@ -116,20 +125,21 @@ abbrev onceKey (fv x t : Val) : Val := hl_val(injl(((&fv, &x), &t)))
 
 /-- The token of the one-shot entry of the function `fv` at the entry `x` with the ticket name
 `t`, in the registry `γ`: the key `onceKey fv x t` is registered. Persistent, of rank zero. -/
-abbrev fnTokOnce (γ : Nat) (fv x t : Val) : FProp I U := tok γ (onceKey fv x t)
+abbrev fnTokOnce (γ : Nat) (fv x t : Val) : FProp I B GF := tok γ (onceKey fv x t)
 
 /-- The ticket of the one-shot entry of the function `fv` at the entry `x` with the ticket name
 `t`, in the registry `γ` (`TicketG`): exclusive, of rank zero. A call of the entry consumes it. -/
-abbrev fnTkt (γ : Nat) (fv x t : Val) : FProp I U := tkt γ (onceKey fv x t)
+abbrev fnTkt (γ : Nat) (fv x t : Val) : FProp I B GF := tkt γ (onceKey fv x t)
 
 /-- The token and the ticket of a one-shot entry fit at every rank. -/
 example (γ : Nat) (fv x t : Val) :
-    HasRank (iprop(fnTokOnce γ fv x t ∗ fnTkt γ fv x t) : FProp I U) Rank.zero :=
+    HasRank (iprop(fnTokOnce γ fv x t ∗ fnTkt γ fv x t) : FProp I B GF) Rank.zero :=
   inferInstance
 
+omit [HeapIn Loc (Option Val) B] in
 /-- **A ticket is used once**: two tickets of the same one-shot entry are contradictory. -/
 theorem fnTkt_exclusive {γ : Nat} {fv x t : Val} :
-    iprop(fnTkt γ fv x t ∗ fnTkt γ fv x t) ⊢ (False : FProp I U) :=
+    iprop(fnTkt γ fv x t ∗ fnTkt γ fv x t) ⊢ (False : FProp I B GF) :=
   TicketG.tkt_exclusive
 
 /-- A one-shot key is not a pair. -/
@@ -159,14 +169,14 @@ theorem exists_onceKey_not_mem (fv x : Val) (hs : List Val) :
 
 section Spec
 
-variable (r : I) (γ : Nat) (Pre : Val → Val → FProp I U) (Post : Val → Val → Val → FProp I U)
+variable (r : I) (γ : Nat) (Pre : Val → Val → FProp I B GF) (Post : Val → Val → Val → FProp I B GF)
 
 /-- The creation of a closure: the expression `rec f y := body`, at any mask, registers the
 closure value `fv = rec f y := body` at an entry `x` of the table. The client gives the body's
 weakest precondition, persistently, at every argument `a`, at the reduct of `fv a`, at the mask
 `cut r`, from the token of `fv` itself and the precondition `Pre x a`; the call returns `fv` with
 its token. -/
-def fnCreate : CallSpec (FProp I U) (IName I) Exp Val where
+def fnCreate : CallSpec (FProp I B GF) (IName I) Exp Val where
   spec W _ e Q := iprop(∃ (f y : Binder) (body : Exp) (x : Val), ⌜e = Exp.rec_ f y body⌝ ∗
     □ (∀ a, fnTok γ (Val.rec_ f y body) x -∗ Pre x a -∗
       W (cut r, (body.subst f (Val.rec_ f y body)).subst y a, Post x a)) ∗
@@ -196,7 +206,7 @@ def fnCreate : CallSpec (FProp I U) (IName I) Exp Val where
 /-- The call of a registered function, for the registry key `k = (fv, x)`: the application
 `fv a`, at a mask that contains `cut r`, from the precondition `Pre x a`, returning a value `v`
 with `Post x a v`. First order: it takes no callback. -/
-def fnCall (k : Val) : CallSpec (FProp I U) (IName I) Exp Val where
+def fnCall (k : Val) : CallSpec (FProp I B GF) (IName I) Exp Val where
   spec _ E e Q := iprop(∃ fv x a : Val,
     ⌜k = hl_val((&fv, &x)) ∧ e = hl(v(&fv) v(&a)) ∧ NSet.Subset (cut r) E⌝ ∗
     Pre x a ∗ ∀ v, Post x a v -∗ Q v)
@@ -227,7 +237,7 @@ a fresh ticket name `t`. The client gives the body's weakest precondition at eve
 (at the reduct of `fv a`, at the mask `cut r`, from `Pre x a`), *not* persistently: it may own
 resources, and it is run at most once. The call returns `fv` with the token and the ticket of
 the new entry. -/
-def fnCreateOnce : CallSpec (FProp I U) (IName I) Exp Val where
+def fnCreateOnce : CallSpec (FProp I B GF) (IName I) Exp Val where
   spec W _ e Q := iprop(∃ (f y : Binder) (body : Exp) (x : Val), ⌜e = Exp.rec_ f y body⌝ ∗
     (∀ a, Pre x a -∗ W (cut r, (body.subst f (Val.rec_ f y body)).subst y a, Post x a)) ∗
     (∀ t, fnTokOnce γ (Val.rec_ f y body) x t -∗ fnTkt γ (Val.rec_ f y body) x t -∗
@@ -256,7 +266,7 @@ def fnCreateOnce : CallSpec (FProp I U) (IName I) Exp Val where
 /-- The call of a one-shot entry: the application `fv a`, at a mask that contains `cut r`, from
 the token and the ticket of the entry `x` of `fv` with the ticket name `t` and the precondition
 `Pre x a`, returning a value `v` with `Post x a v`. First order. The ticket is consumed. -/
-def fnCallOnce : CallSpec (FProp I U) (IName I) Exp Val where
+def fnCallOnce : CallSpec (FProp I B GF) (IName I) Exp Val where
   spec _ E e Q := iprop(∃ fv x t a : Val, ⌜e = hl(v(&fv) v(&a)) ∧ NSet.Subset (cut r) E⌝ ∗
     fnTokOnce γ fv x t ∗ fnTkt γ fv x t ∗ Pre x a ∗ ∀ v, Post x a v -∗ Q v)
   mono := fun _ _ _ _ _ _ => .rfl
@@ -288,18 +298,19 @@ def fnCallOnce : CallSpec (FProp I U) (IName I) Exp Val where
 the cut at `r`: for persistent entries, creation (`fnCreate`) and the calls of the registered
 functions, a family over the tokens (`CallSpec.family`, `fnCall`); for one-shot entries, creation
 (`fnCreateOnce`) and the call (`fnCallOnce`). No run-time handle occurs in it: it is static. -/
-def fnCalls : CallSpec (FProp I U) (IName I) Exp Val :=
+def fnCalls : CallSpec (FProp I B GF) (IName I) Exp Val :=
   fnCreate r γ Pre Post ∪ CallSpec.family (fun k => tok γ k) (fnCall r Pre Post) ∪
     (fnCreateOnce r γ Pre Post ∪ fnCallOnce r γ Pre Post)
 
 /-- The interface of the table. -/
-abbrev fnIface : FIface I U := (fnCalls r γ Pre Post).iface
+abbrev fnIface : FIface I B GF := (fnCalls r γ Pre Post).iface
 
 variable {r γ Pre Post}
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The call specification of creation, unfolded. -/
-theorem fnCreate_spec {W : Cfg I U → FProp I U} {E : NSet (IName I)} {e : Exp}
-    {Q : Val → FProp I U} :
+theorem fnCreate_spec {W : Cfg I B GF → FProp I B GF} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → FProp I B GF} :
     (fnCreate r γ Pre Post).spec W E e Q = iprop(∃ (f y : Binder) (body : Exp) (x : Val),
       ⌜e = Exp.rec_ f y body⌝ ∗
       □ (∀ a, fnTok γ (Val.rec_ f y body) x -∗ Pre x a -∗
@@ -307,17 +318,19 @@ theorem fnCreate_spec {W : Cfg I U → FProp I U} {E : NSet (IName I)} {e : Exp}
       (fnTok γ (Val.rec_ f y body) x -∗ Q (Val.rec_ f y body))) :=
   rfl
 
+omit [HeapIn Loc (Option Val) B] [TokenIn Val B] in
 /-- The call specification of a call, unfolded. -/
-theorem fnCall_spec {k : Val} {W : Cfg I U → FProp I U} {E : NSet (IName I)} {e : Exp}
-    {Q : Val → FProp I U} :
+theorem fnCall_spec {k : Val} {W : Cfg I B GF → FProp I B GF} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → FProp I B GF} :
     (fnCall r Pre Post k).spec W E e Q = iprop(∃ fv x a : Val,
       ⌜k = hl_val((&fv, &x)) ∧ e = hl(v(&fv) v(&a)) ∧ NSet.Subset (cut r) E⌝ ∗
       Pre x a ∗ ∀ v, Post x a v -∗ Q v) :=
   rfl
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The call specification of a one-shot creation, unfolded. -/
-theorem fnCreateOnce_spec {W : Cfg I U → FProp I U} {E : NSet (IName I)} {e : Exp}
-    {Q : Val → FProp I U} :
+theorem fnCreateOnce_spec {W : Cfg I B GF → FProp I B GF} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → FProp I B GF} :
     (fnCreateOnce r γ Pre Post).spec W E e Q = iprop(∃ (f y : Binder) (body : Exp) (x : Val),
       ⌜e = Exp.rec_ f y body⌝ ∗
       (∀ a, Pre x a -∗ W (cut r, (body.subst f (Val.rec_ f y body)).subst y a, Post x a)) ∗
@@ -325,17 +338,19 @@ theorem fnCreateOnce_spec {W : Cfg I U → FProp I U} {E : NSet (IName I)} {e : 
         Q (Val.rec_ f y body))) :=
   rfl
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The call specification of a one-shot call, unfolded. -/
-theorem fnCallOnce_spec {W : Cfg I U → FProp I U} {E : NSet (IName I)} {e : Exp}
-    {Q : Val → FProp I U} :
+theorem fnCallOnce_spec {W : Cfg I B GF → FProp I B GF} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → FProp I B GF} :
     (fnCallOnce r γ Pre Post).spec W E e Q = iprop(∃ fv x t a : Val,
       ⌜e = hl(v(&fv) v(&a)) ∧ NSet.Subset (cut r) E⌝ ∗
       fnTokOnce γ fv x t ∗ fnTkt γ fv x t ∗ Pre x a ∗ ∀ v, Post x a v -∗ Q v) :=
   rfl
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The call specification of the table, unfolded. -/
-theorem fnCalls_spec {W : Cfg I U → FProp I U} {E : NSet (IName I)} {e : Exp}
-    {Q : Val → FProp I U} :
+theorem fnCalls_spec {W : Cfg I B GF → FProp I B GF} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → FProp I B GF} :
     (fnCalls r γ Pre Post).spec W E e Q = iprop(((fnCreate r γ Pre Post).spec W E e Q ∨
       ∃ k, tok γ k ∗ (fnCall r Pre Post k).spec W E e Q) ∨
       ((fnCreateOnce r γ Pre Post).spec W E e Q ∨ (fnCallOnce r γ Pre Post).spec W E e Q)) :=
@@ -357,19 +372,22 @@ section Fits
 
 /-- The table `(Pre, Post)` fits at the rank `r`: every precondition and every postcondition
 does. -/
-class TableFits (r : I) (Pre : Val → Val → FProp I U) (Post : Val → Val → Val → FProp I U) :
+class TableFits (r : I) (Pre : Val → Val → FProp I B GF) (Post : Val → Val → Val → FProp I B GF) :
     Prop where
   /-- The preconditions fit at `r`. -/
   fits_pre : ∀ x a, Fits r (Pre x a)
   /-- The postconditions fit at `r`. -/
   fits_post : ∀ x a v, Fits r (Post x a v)
 
-variable {r b : I} {γ : Nat} {Pre : Val → Val → FProp I U} {Post : Val → Val → Val → FProp I U}
+variable {r b : I} {γ : Nat} {Pre : Val → Val → FProp I B GF}
+  {Post : Val → Val → Val → FProp I B GF}
 
+omit [HeapIn Loc (Option Val) B] [TokenIn Val B] in
 /-- A table that fits at `r` fits at every rank above `r`. -/
 theorem TableFits.mono [h : TableFits r Pre Post] (hrb : r ≤ b) : TableFits b Pre Post :=
   ⟨fun x a => (h.fits_pre x a).mono hrb, fun x a v => (h.fits_post x a v).mono hrb⟩
 
+omit [HeapIn Loc (Option Val) B] in
 /-- Creation preserves fitting at every rank `b` from `r` on: the body's weakest precondition is
 at the mask `cut r`, below `b`, with a postcondition of the table. -/
 theorem fnCreate_fitsAt_of_le [h : TableFits r Pre Post] (hrb : r ≤ b) :
@@ -382,6 +400,7 @@ theorem fnCreate_fitsAt_of_le [h : TableFits r Pre Post] (hrb : r ≤ b) :
         (hX _ ⟨cut_mono hrb, fun v => (h.fits_post x a v).mono hrb⟩)))).sep
       ((fits_tok _ _ _).wand (hQ _)))
 
+omit [HeapIn Loc (Option Val) B] [TokenIn Val B] in
 /-- A call preserves fitting at every rank `b` from `r` on. -/
 theorem fnCall_fitsAt_of_le [h : TableFits r Pre Post] (hrb : r ≤ b) (k : Val) :
     (fnCall r Pre Post k).FitsAt b := by
@@ -391,6 +410,7 @@ theorem fnCall_fitsAt_of_le [h : TableFits r Pre Post] (hrb : r ≤ b) (k : Val)
     (((h.fits_pre x a).mono hrb).sep (Fits.forall fun v =>
       ((h.fits_post x a v).mono hrb).wand (hQ v)))
 
+omit [HeapIn Loc (Option Val) B] in
 /-- A one-shot creation preserves fitting at every rank `b` from `r` on: the body's weakest
 precondition is at the mask `cut r`, with a postcondition of the table; the token and the ticket
 have rank zero. -/
@@ -403,6 +423,7 @@ theorem fnCreateOnce_fitsAt_of_le [h : TableFits r Pre Post] (hrb : r ≤ b) :
         (hX _ ⟨cut_mono hrb, fun v => (h.fits_post x a v).mono hrb⟩)).sep
       (Fits.forall fun _ => (fits_tok _ _ _).wand ((fits_tkt _ _ _).wand (hQ _))))
 
+omit [HeapIn Loc (Option Val) B] in
 /-- A one-shot call preserves fitting at every rank `b` from `r` on. -/
 theorem fnCallOnce_fitsAt_of_le [h : TableFits r Pre Post] (hrb : r ≤ b) :
     (fnCallOnce r γ Pre Post).FitsAt b := by
@@ -413,6 +434,7 @@ theorem fnCallOnce_fitsAt_of_le [h : TableFits r Pre Post] (hrb : r ≤ b) :
       (((h.fits_pre x a).mono hrb).sep (Fits.forall fun v =>
         ((h.fits_post x a v).mono hrb).wand (hQ v)))))
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The call specification of a table that fits at `r` preserves fitting at every rank `b` from
 `r` on (the tokens have rank zero, `CallSpec.FitsAt.family_of_hasRank`). -/
 theorem fnCalls_fitsAt_of_le [TableFits r Pre Post] (hrb : r ≤ b) :
@@ -438,10 +460,10 @@ end Fits
 
 section Client
 
-variable {r : I} {γ : Nat} {Pre : Val → Val → FProp I U} {Post : Val → Val → Val → FProp I U}
-  {S : NSet (IName I)} {d : Label I FBase U → FProp I U} {J : FIface I U}
-  [Iface.Sub (fnIface r γ Pre Post) J] {X : Cfg I U → FProp I U} {E : NSet (IName I)}
-  {Φ : Val → FProp I U}
+variable {r : I} {γ : Nat} {Pre : Val → Val → FProp I B GF} {Post : Val → Val → Val → FProp I B GF}
+  {S : NSet (IName I)} {d : Label I B GF U → FProp I B GF} {J : FIface I B GF}
+  [Iface.Sub (fnIface r γ Pre Post) J] {X : Cfg I B GF → FProp I B GF} {E : NSet (IName I)}
+  {Φ : Val → FProp I B GF}
 
 /-- **Creation**, at any coinduction hypothesis: against an ambient interface that contains the
 interface of the table, at any mask, the closure expression `rec f y := body` registers its value
@@ -584,30 +606,37 @@ end Client
 /-! ## The constant table -/
 
 /-- The constant precondition `True`. -/
-abbrev truePre : Val → Val → FProp I U := fun _ _ => iprop(True)
+abbrev truePre : Val → Val → FProp I B GF := fun _ _ => iprop(True)
 
 /-- The constant postcondition `True`. -/
-abbrev truePost : Val → Val → Val → FProp I U := fun _ _ _ => iprop(True)
+abbrev truePost : Val → Val → Val → FProp I B GF := fun _ _ _ => iprop(True)
 
 /-- The constant table fits at every rank. -/
-instance tableFits_true (r : I) : TableFits r (truePre (I := I) (U := U)) truePost :=
+instance tableFits_true (r : I) : TableFits r (truePre (I := I) (B := B) (GF := GF)) truePost :=
   ⟨fun _ _ => fits_true r, fun _ _ _ => fits_true r⟩
 
 /-! ## A table of saved predicates: specifications chosen at run time
 
-At the ranks `Nat`, with application labels that save predicates over values
-(`[LabelIn (SavedPredU Val) U]`, `NoStepIndex/Model/Labels/Saved.lean`). An entry is a pair of names
-`(k₁, k₂)`, encoded as a value (`encodeName`, injective); the name `k₁` saves the precondition,
-`k₂` the postcondition (over the pairs `(a, v)`), each the floor (`Model/Tower/Floor.lean`) at a rank
-`s` below the level `r` of the table of an arbitrary predicate. So the entries of this one static
-table are arbitrary specifications, stored at a rank below `r`, allocated at run time. -/
+At the ranks `Nat`, in a world whose ghost state has saved predicates over values
+(`[GhostIn (GNamed (Over NoLabels (SavedPredF Val))) GF]`, `NoStepIndex/Model/Saved/Saved.lean`).
+A saved predicate is ghost state of its own, named by a rank and a ghost name. An entry is a
+pair of such names of one rank `s`, encoded as a value (`encodeName`, injective); the saved
+predicate named by the first holds the precondition, the one named by the second the
+postcondition (over the pairs `(a, v)`), each the floor (`Model/Tower/Floor.lean`) at `s` of an
+arbitrary predicate, with `s` below the level `r` of the table. A floor at `s` fits at `s`, so a
+saved predicate of rank `s` holds it as a proposition of lower rank (a native label): the saved
+predicates of the table need no signature of names, and they are read by `noLabelDec`. So the
+entries of this one static table are arbitrary specifications, stored at a rank below `r`,
+allocated at run time by a basic update. -/
 
 section SavedTable
 
-variable {U : Type → Type} [LabelIn (SavedPredU Val) U]
+variable [GhostIn (GNamed (Over NoLabels (SavedPredF Val))) GF]
 
-/-- An injective encoding of the names of invariants at the ranks `Nat` as values. -/
-def encodeName (k : IName Nat) : Val := hl_val((&(Val.lit (.int k.1)), &(Val.lit (.int k.2))))
+/-- An injective encoding of the names of saved predicates, a rank and a ghost name, as
+values. -/
+def encodeName (k : Nat × GName) : Val :=
+  hl_val((&(Val.lit (.int k.1)), &(Val.lit (.int k.2))))
 
 /-- The encoding of names is injective. -/
 theorem encodeName_injective : Function.Injective encodeName := by
@@ -616,30 +645,33 @@ theorem encodeName_injective : Function.Injective encodeName := by
   exact Prod.ext h.1 h.2
 
 /-- The entry of the pair of names `(k₁, k₂)`. -/
-abbrev savedEntry (k₁ k₂ : IName Nat) : Val := hl_val((&(encodeName k₁), &(encodeName k₂)))
+abbrev savedEntry (k₁ k₂ : Nat × GName) : Val := hl_val((&(encodeName k₁), &(encodeName k₂)))
 
 /-- Two entries are equal only for equal names. -/
-theorem savedEntry_inj {k₁ k₂ k₁' k₂' : IName Nat} (h : savedEntry k₁ k₂ = savedEntry k₁' k₂') :
-    k₁ = k₁' ∧ k₂ = k₂' := by
+theorem savedEntry_inj {k₁ k₂ k₁' k₂' : Nat × GName}
+    (h : savedEntry k₁ k₂ = savedEntry k₁' k₂') : k₁ = k₁' ∧ k₂ = k₂' := by
   simp only [savedEntry, Val.pair.injEq] at h
   exact ⟨encodeName_injective h.1, encodeName_injective h.2⟩
 
-/-- The precondition of the table of saved predicates: the entry `x = (k₁, k₂)` names, at `k₁`,
-the floor at a rank `s` below `r` of a predicate `Φ`, and the floor of `Φ a` holds. -/
-def savedPre (r : Nat) (x a : Val) : FProp Nat U :=
-  iprop(∃ (s : Nat) (k₁ k₂ : IName Nat) (Φ : Val → FProp Nat U),
-    ⌜s < r ∧ x = savedEntry k₁ k₂⌝ ∗ savedPred k₁ (fun b => floor s (Φ b)) ∗ floor s (Φ a))
+/-- The precondition of the table of saved predicates: the entry `x` names, by the rank `s` below
+`r` and the ghost name `k₁`, the saved floor at `s` of a predicate `Φ`, and the floor of `Φ a`
+holds. -/
+def savedPre (r : Nat) (x a : Val) : FProp Nat B GF :=
+  iprop(∃ (s : Nat) (k₁ k₂ : GName) (Φ : Val → FProp Nat B GF),
+    ⌜s < r ∧ x = savedEntry (s, k₁) (s, k₂)⌝ ∗
+      savedPred noLabelDec s k₁ (fun b => floor s (Φ b)) ∗ floor s (Φ a))
 
-/-- The postcondition of the table of saved predicates: the entry `x = (k₁, k₂)` names, at `k₂`,
-the floor at a rank `s` below `r` of a predicate `Ψ`, and the floor of `Ψ (a, v)` holds. -/
-def savedPost (r : Nat) (x a v : Val) : FProp Nat U :=
-  iprop(∃ (s : Nat) (k₁ k₂ : IName Nat) (Ψ : Val → FProp Nat U),
-    ⌜s < r ∧ x = savedEntry k₁ k₂⌝ ∗ savedPred k₂ (fun b => floor s (Ψ b)) ∗
-      floor s (Ψ hl_val((&a, &v))))
+/-- The postcondition of the table of saved predicates: the entry `x` names, by the rank `s`
+below `r` and the ghost name `k₂`, the saved floor at `s` of a predicate `Ψ`, and the floor of
+`Ψ (a, v)` holds. -/
+def savedPost (r : Nat) (x a v : Val) : FProp Nat B GF :=
+  iprop(∃ (s : Nat) (k₁ k₂ : GName) (Ψ : Val → FProp Nat B GF),
+    ⌜s < r ∧ x = savedEntry (s, k₁) (s, k₂)⌝ ∗
+      savedPred noLabelDec s k₂ (fun b => floor s (Ψ b)) ∗ floor s (Ψ hl_val((&a, &v))))
 
-/-- **The table of saved predicates fits at its level `r`**: a saved predicate whose values are
-floors at `s < r` has rank `s + 1 ≤ r`, a floor at `s` rank `s`. -/
-instance tableFits_saved (r : Nat) : TableFits r (savedPre (U := U) r) (savedPost r) :=
+/-- **The table of saved predicates fits at its level `r`**: a saved predicate of rank `s < r`
+has rank `s + 1 ≤ r`, a floor at `s` rank `s`. -/
+instance tableFits_saved (r : Nat) : TableFits r (savedPre (B := B) (GF := GF) r) (savedPost r) :=
   ⟨fun _ _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ =>
       fits_pure_sep fun h => (HasRank.fits_of_le (Rank.succ_le_of_lt h.1)).sep
         (HasRank.fits_of_le (Rank.le_of_lt h.1)),
@@ -647,18 +679,20 @@ instance tableFits_saved (r : Nat) : TableFits r (savedPre (U := U) r) (savedPos
       fits_pure_sep fun h => (HasRank.fits_of_le (Rank.succ_le_of_lt h.1)).sep
         (HasRank.fits_of_le (Rank.le_of_lt h.1))⟩
 
-variable {r s : Nat} {γ : Nat} {Φ Ψ : Val → FProp Nat U}
+variable {r s : Nat} {γ : Nat} {Φ Ψ : Val → FProp Nat B GF}
 
 /-- **The call, with saved predicates**: against an ambient interface that contains the
 interface of the table, at a mask that contains `cut r`, the application `fv a`, from the token of
-`fv` at the entry `(k₁, k₂)`, the saved floors at a rank `s` below `r` of `Φ` at `k₁` and of `Ψ`
-at `k₂`, and the floor of `Φ a`, returns a value `v` with the floor of `Ψ (a, v)`. -/
-theorem pwp_fn_call_saved {S : NSet (IName Nat)} {d : Label Nat FBase U → FProp Nat U}
-    {J : FIface Nat U} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat U}
-    {k₁ k₂ : IName Nat} {fv a : Val} (hs : s < r) (hE : NSet.Subset (cut r) E) :
-    iprop(fnTok γ fv (savedEntry k₁ k₂) ∗ savedPred k₁ (fun b => floor s (Φ b)) ∗
-        savedPred k₂ (fun b => floor s (Ψ b)) ∗ floor s (Φ a) ∗
+`fv` at the entry of the names `(s, k₁)` and `(s, k₂)`, the saved floors at a rank `s` below `r`
+of `Φ` at `k₁` and of `Ψ` at `k₂`, and the floor of `Φ a`, returns a value `v` with the floor of
+`Ψ (a, v)`. -/
+theorem pwp_fn_call_saved {S : NSet (IName Nat)} {d : Label Nat B GF U → FProp Nat B GF}
+    {J : FIface Nat B GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
+    {X : Cfg Nat B GF → FProp Nat B GF} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat B GF}
+    {k₁ k₂ : GName} {fv a : Val} (hs : s < r) (hE : NSet.Subset (cut r) E) :
+    iprop(fnTok γ fv (savedEntry (s, k₁) (s, k₂)) ∗
+        savedPred noLabelDec s k₁ (fun b => floor s (Φ b)) ∗
+        savedPred noLabelDec s k₂ (fun b => floor s (Ψ b)) ∗ floor s (Φ a) ∗
         (∀ v, floor s (Ψ hl_val((&a, &v))) -∗ Φ' v)) ⊢
       pwp S d J X E hl(v(&fv) v(&a)) Φ' := by
   iintro ⟨#Htok, #H1, #H2, HP, HΦ'⟩
@@ -676,54 +710,57 @@ theorem pwp_fn_call_saved {S : NSet (IName Nat)} {d : Label Nat FBase U → FPro
   · iintro %v HQ
     rw [savedPost]
     icases HQ with ⟨%s', %k₁', %k₂', %Ψ', %h, #H2', HQ⟩
-    obtain ⟨rfl, rfl⟩ := savedEntry_inj h.2
+    obtain ⟨he₁, he₂⟩ := savedEntry_inj h.2
+    cases he₁
+    cases he₂
     ihave %he := savedPred_agree $$ [H2 H2']
     · isplitl
       · iexact H2
       · iexact H2'
-    have he' : floor s (Ψ hl_val((&a, &v))) = floor s' (Ψ' hl_val((&a, &v))) := congrFun he _
+    have he' : floor s (Ψ hl_val((&a, &v))) = floor s (Ψ' hl_val((&a, &v))) := congrFun he _
     iapply HΦ'
     rw [he']
     iexact HQ
 
 /-- **Creation with a specification chosen at run time**: at the level `r`, against an ambient
 interface that contains the interface of the table, at any mask, allocate two saved
-predicates of a rank `s` below `r` (`savedPred_alloc`, in a namespace `N` of rank `s` with
-infinitely many names): the floor at `s` of `Φ`, the precondition, at a name `k₁`, and that of
-`Ψ`, the postcondition, at a name `k₂`; then create the closure `rec f y := body` at the entry
-`(k₁, k₂)`. The client gives the body from the floor of `Φ a` to that of `Ψ (a, v)`,
+predicates of a rank `s` below `r` by a basic update (`savedPred_alloc`): the floor at `s` of
+`Φ`, the precondition, at a ghost name `k₁`, and that of `Ψ`, the postcondition, at a ghost name
+`k₂`; then create the closure `rec f y := body` at the entry of the names `(s, k₁)` and
+`(s, k₂)`. The client gives the body from the floor of `Φ a` to that of `Ψ (a, v)`,
 persistently, and continues with the token and the two saved predicates. -/
-theorem pwpAt_fn_create_saved [InvGS Nat FBase U]
-    [SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := U))] {J : FIface Nat U}
+theorem pwpAt_fn_create_saved [LabelGS Nat B GF U] {J : FIface Nat B GF}
     [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {N : Name → Prop}
-    {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat U}
-    (hs : s < r) (hN : NSet.Infinite N) :
-    iprop(∀ k₁ k₂, savedPred k₁ (fun b => floor s (Φ b)) -∗
-        savedPred k₂ (fun b => floor s (Ψ b)) -∗
-        (□ (∀ a, fnTok γ (Val.rec_ f y body) (savedEntry k₁ k₂) -∗ floor s (Φ a) -∗
+    {X : Cfg Nat B GF → FProp Nat B GF} {E : NSet (IName Nat)}
+    {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat B GF} (hs : s < r) :
+    iprop(∀ (k₁ k₂ : GName), savedPred noLabelDec s k₁ (fun b => floor s (Φ b)) -∗
+        savedPred noLabelDec s k₂ (fun b => floor s (Ψ b)) -∗
+        (□ (∀ a, fnTok γ (Val.rec_ f y body) (savedEntry (s, k₁) (s, k₂)) -∗ floor s (Φ a) -∗
             pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a)
               (fun v => floor s (Ψ hl_val((&a, &v)))))) ∗
-          (fnTok γ (Val.rec_ f y body) (savedEntry k₁ k₂) -∗ Φ' (Val.rec_ f y body))) ⊢
+          (fnTok γ (Val.rec_ f y body) (savedEntry (s, k₁) (s, k₂)) -∗
+            Φ' (Val.rec_ f y body))) ⊢
       pwpAt r J X E (Exp.rec_ f y body) Φ' := by
   iintro H
-  imod savedPred_alloc (D := InvGS.interp) (E := E) (Φ := fun b => floor s (Φ b)) hN
-    (nspace_subset_cut hs) with ⟨%k₁, -, #H1⟩
-  imod savedPred_alloc (D := InvGS.interp) (E := E) (Φ := fun b => floor s (Ψ b)) hN
-    (nspace_subset_cut hs) with ⟨%k₂, -, #H2⟩
+  imod savedPred_alloc (D := noLabelDec) (r := s) (Φ := fun b => floor s (Φ b))
+    (fun _ => storable_of_fits fits_floor) with ⟨%k₁, #H1⟩
+  imod savedPred_alloc (D := noLabelDec) (r := s) (Φ := fun b => floor s (Ψ b))
+    (fun _ => storable_of_fits fits_floor) with ⟨%k₂, #H2⟩
   ihave ⟨#Hbody, HΦ'⟩ := H $$ %k₁ %k₂ H1 H2
   iapply pwp_fn_create (r := r) (γ := γ) (Pre := savedPre r) (Post := savedPost r)
-    (x := savedEntry k₁ k₂)
+    (x := savedEntry (s, k₁) (s, k₂))
   isplitr [HΦ']
   · iintro !> %a #Htok HP
     rw [savedPre]
     icases HP with ⟨%s', %k₁', %k₂', %Φ'', %h, #H1', HP⟩
-    obtain ⟨rfl, rfl⟩ := savedEntry_inj h.2
+    obtain ⟨he₁, he₂⟩ := savedEntry_inj h.2
+    cases he₁
+    cases he₂
     ihave %he := savedPred_agree $$ [H1 H1']
     · isplitl
       · iexact H1
       · iexact H1'
-    have he' : floor s (Φ a) = floor s' (Φ'' a) := congrFun he _
+    have he' : floor s (Φ a) = floor s (Φ'' a) := congrFun he _
     iapply pwp_wand
     isplitl [HP]
     · iapply Hbody $$ Htok

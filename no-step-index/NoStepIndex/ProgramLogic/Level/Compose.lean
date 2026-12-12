@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Tower.WorldOrder
+import NoStepIndex.Model.InvTower.WorldOrder
 import NoStepIndex.ProgramLogic.Level.WeakestPre
 import NoStepIndex.ProgramLogic.Judgment.Compose
 
@@ -6,7 +6,7 @@ import NoStepIndex.ProgramLogic.Judgment.Compose
 
 The composition rules of `NoStepIndex/ProgramLogic/Judgment/Compose.lean` instantiated in the tower, where
 the three parameters of `pwp S d J X E e Φ` are a domain built from cuts (`cut b`, the names of rank
-below `b`), the decoder `dec D` of an interpretation `D` of the application labels, and an
+below `b`), the decoder `dec D` of an interpretation `D` of the names, and an
 interface.
 
 ## Interfaces that preserve fitting
@@ -27,15 +27,15 @@ it has a rank found by rank inference (for families over tokens,
 ## Monotonicity in the tower
 
 The one monotonicity theorem (`pwp_weaken`) at the extensions of worlds of the tower
-(`NoStepIndex/Model/Tower/WorldOrder.lean`), against any interface, to any larger interface, at any
-larger mask and at any hypothesis: from a cut to a larger cut (`pwp_weaken_cut`), also to the
-decoder of an interpretation that agrees on the application labels below the smaller cut
-(`pwp_weaken_cut_dec`; the equivalence over one cut is `gwp_congr_dec` with `decAgree_dec`).
+(`NoStepIndex/Model/InvTower/WorldOrder.lean`), against any interface, to any larger interface, at
+any larger mask and at any hypothesis: from a cut to a larger cut (`pwp_weaken_cut`), also to the
+decoder of an interpretation that agrees on the names below the smaller cut (`pwp_weaken_cut_dec`;
+the equivalence over one cut is `gwp_congr_dec` with `decAgree_dec`).
 
 ## The form clients use
 
 The level layer (`NoStepIndex/ProgramLogic/Level/Level.lean`) states these rules with the decoder of the
-development fixed (`InvGS`) and the domain a cut: the judgment `pwpAt b J X E e Φ` at a level `b`,
+development fixed (`LabelGS`) and the domain a cut: the judgment `pwpAt b J X E e Φ` at a level `b`,
 its monotonicity (`pwpAt_mono`), fitting (`fits_pwpAt`), linking into a level above the
 library's rank (`CallSpec.pwpAt_link`, `CallSpec.pwpAt_link_union`) or at the same level
 (`CallSpec.pwpAt_link_same_level`), and adequacy (`pwpAt_adequacy`). Clients use that form; the
@@ -50,7 +50,8 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
 /-! ## Interfaces that preserve fitting -/
 
@@ -62,17 +63,17 @@ variable {b : I}
 /-- The call specification `C` preserves fitting at `b`: for a family that fits at `b`, a mask
 below `b` and a postcondition that fits at `b`, the specification fits at `b`. This is the
 hypothesis of `fits_callSpec_iface`. -/
-class CallSpec.FitsAt (C : CallSpec (IProp I B U) (IName I) Expr Val) (b : I) : Prop where
+class CallSpec.FitsAt (C : CallSpec (IProp I B GF) (IName I) Expr Val) (b : I) : Prop where
   /-- The specification preserves fitting at `b`. -/
-  fits : ∀ X : NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U,
+  fits : ∀ X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF,
     (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
       ∀ E e Q, NSet.Subset E (cut b) → (∀ v, Fits b (Q v)) → Fits b (C.spec X E e Q)
 
-variable {C C₁ C₂ : CallSpec (IProp I B U) (IName I) Expr Val}
+variable {C C₁ C₂ : CallSpec (IProp I B GF) (IName I) Expr Val}
 
 /-- The empty call specification preserves fitting at every rank. -/
 instance CallSpec.FitsAt.empty (b : I) :
-    (∅ : CallSpec (IProp I B U) (IName I) Expr Val).FitsAt b :=
+    (∅ : CallSpec (IProp I B GF) (IName I) Expr Val).FitsAt b :=
   ⟨fun _ _ _ _ _ _ _ => fits_false b⟩
 
 /-- The union of two call specifications that preserve fitting at `b` preserves fitting at
@@ -97,15 +98,15 @@ end fitsAt
 section fitsPwp
 
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B U) State Val]
-variable {D : (r : I) → U (Carrier B U r) → IProp I B U}
-  {J : Iface (IProp I B U) (IName I) Expr Val} {a b r s t t' : I} {E : NSet (IName I)}
-  {e : Expr} {Φ : Val → IProp I B U}
+  [ProgramG (IProp I B GF) State Val]
+variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF}
+  {J : Iface (IProp I B GF) (IName I) Expr Val} {a b r s t t' : I} {E : NSet (IName I)}
+  {e : Expr} {Φ : Val → IProp I B GF}
 
 /-- Rank inference for a weakest precondition against the interface of a union of call
 specifications that preserve fitting at every rank. -/
-example [Stratified D] [ProgramRank I B U State Val s] [∀ v, HasRank (Φ v) r]
-    {C₁ C₂ : CallSpec (IProp I B U) (IName I) Expr Val} [∀ b, C₁.FitsAt b] [∀ b, C₂.FitsAt b] :
+example [Stratified D] [ProgramRank I B GF State Val s] [∀ v, HasRank (Φ v) r]
+    {C₁ C₂ : CallSpec (IProp I B GF) (IName I) Expr Val} [∀ b, C₁.FitsAt b] [∀ b, C₂.FitsAt b] :
     HasRank (pwp (cut a) (dec D) (C₁ ∪ C₂).iface ⊥ (cut a) e Φ) (Rank.max a (Rank.max s r)) ∧
       HasRank (pwp (cut a) (dec D) ∅ ⊥ NSet.empty e Φ) (Rank.max a (Rank.max s r)) :=
   ⟨inferInstance, inferInstance⟩
@@ -117,11 +118,11 @@ end fitsPwp
 section weaken
 
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B U) State Val]
-variable {D D' : (r : I) → U (Carrier B U r) → IProp I B U} {d : Label I B U → IProp I B U}
-  {J J' : Iface (IProp I B U) (IName I) Expr Val}
-  {X : NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U} {b b' : I}
-  {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B U}
+  [ProgramG (IProp I B GF) State Val]
+variable {D D' : (r : I) → U (Carrier B GF r) → IProp I B GF} {d : Label I B GF U → IProp I B GF}
+  {J J' : Iface (IProp I B GF) (IName I) Expr Val}
+  {X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {b b' : I}
+  {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B GF}
 
 /-- A weakest precondition over a cut is one over any larger cut, against any larger interface,
 at any larger mask and at any hypothesis. -/
@@ -129,8 +130,8 @@ theorem pwp_weaken_cut (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp (cut b) d J ⊥ E e Φ ⊢ pwp (cut b') d J' X E' e Φ :=
   pwp_weaken (subWorld_cut h) hJ hE
 
-/-- `pwp_weaken_cut` with the decoder of an interpretation that agrees on the application labels
-of the ranks below the smaller cut. -/
+/-- `pwp_weaken_cut` with the decoder of an interpretation that agrees on the names of the ranks
+below the smaller cut. -/
 theorem pwp_weaken_cut_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ u, D r u ⊣⊢ D' r u)
     (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp (cut b) (dec D) J ⊥ E e Φ ⊢ pwp (cut b') (dec D') J' X E' e Φ :=

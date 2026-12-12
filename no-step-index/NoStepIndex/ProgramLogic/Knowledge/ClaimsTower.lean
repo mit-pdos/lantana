@@ -9,8 +9,8 @@ How claims about code meet the stratified model (`docs/consistent-knowledge.md`,
 contributes one fact, storage: for a validity `V` that fits at a rank `b` at the knowledges that
 fit at `b`, what is known fits at `b` (`fits_known`, by induction on the generation; at a cut
 that fits, `fits_knownAt`; both in `NoStepIndex/Model/Knowledge/Tower.lean`). A proposition that
-fits at `b = Rank.succ r` is the body of an application label of rank `r` (`Stratified`,
-`NoStepIndex/Model/Tower/Decoder.lean`): what is known at a level is stored one rank below it.
+fits at `b = Rank.succ r` can be the meaning of a name of rank `r` (`Stratified`,
+`NoStepIndex/Model/Ghost/Labels.lean`): what is known at a level is stored one rank below it.
 This file shows that the validity of claims is such a validity.
 
 The tower orders the levels and each level closes its own knowledge; a level uses the knowledge
@@ -46,9 +46,10 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B U) State Val]
+  [ProgramG (IProp I B GF) State Val]
 variable {C : Type _} {b : I}
 
 /-! ## Claims at a level -/
@@ -56,7 +57,7 @@ variable {C : Type _} {b : I}
 /-- The family of claims `A` is at the level `b`: at every knowledge that fits at `b`, world
 satisfaction over the cut at `b` and the postconditions fit at `b`; the masks lie below `b`; the
 program parameters fit at `b`. -/
-structure Claims.AtLevel (A : Claims (IProp I B U) (IName I) (Label I B U) Expr Val C) (b : I) :
+structure Claims.AtLevel (A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C) (b : I) :
     Prop where
   /-- World satisfaction over the cut, at the decoder of a knowledge that fits, fits. -/
   wsat : ∀ G, FitsAll b G → Fits b (wsat (cut b) (A.dec G))
@@ -65,19 +66,19 @@ structure Claims.AtLevel (A : Claims (IProp I B U) (IName I) (Label I B U) Expr 
   /-- The postconditions at a knowledge that fits fit. -/
   post : ∀ G, FitsAll b G → ∀ c v, Fits b (A.post G c v)
   /-- The state interpretation fits. -/
-  state : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B U) σ)
+  state : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ)
   /-- The postcondition of forked threads fits. -/
-  fork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B U) v)
+  fork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)
 
-variable {A : Claims (IProp I B U) (IName I) (Label I B U) Expr Val C}
-  {J : Iface (IProp I B U) (IName I) Expr Val} {G : C → IProp I B U}
+variable {A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C}
+  {J : Iface (IProp I B GF) (IName I) Expr Val} {G : C → IProp I B GF}
 
 /-- The validity of a claim at a knowledge that fits at `b`, over the cut at `b` and against an
 ambient interface that preserves fitting at `b`, fits at `b`. -/
 theorem Claims.AtLevel.fits_valid [hJ : J.FitsAt (State := State) (Obs := Obs) b]
     (hA : A.AtLevel b) (hG : FitsAll b G) : FitsAll b (A.valid (cut b) J G) := fun c => by
   have hw := hA.wsat G hG
-  have hrun : ∀ X : NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U,
+  have hrun : ∀ X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF,
       (∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
       ∀ a, (NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) →
         Fits b (A.iface J G X a) := fun X hX a ha =>
