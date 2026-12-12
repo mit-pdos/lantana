@@ -6,6 +6,7 @@ module
 
 public import Lantana.HeapLang.Examples.TicketLock
 public import Lantana.Budget.HeapLang.ProofMode
+public import Lantana.Budget.Core.Ranks
 
 /-! # A ticket lock that can be deleted, with units
 
@@ -27,7 +28,8 @@ open scoped Iris.Std.PartialMap
 /-! ## The invariants -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+  [TicketLockG GF]
   [FairChoices Idx]
 
 /-- The next owner, not yet aware of its turn: its container `g` holds the unlock obligation `κ`
@@ -149,7 +151,7 @@ abbrev deleteDepth : Depth := Depth.above []
 abbrev acquireDepth : Depth := Depth.above []
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF] [FairChoices Idx]
 
 theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
@@ -571,7 +573,7 @@ the first pass, and a wait for each holder ahead. -/
 abbrev acquireCost : Budget.Cost := .seq passCost (.seq passCost (.loop (.wait passCost)))
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF] [FairChoices Idx]
 
 /-- The end of `acquire`, once the loop has returned: the unlock obligation `κu` moves up from the
@@ -1204,7 +1206,8 @@ end Acquire
 The guarantees of `Lantana.HeapLang.Examples.TicketLock`, for the invariants of this file. -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+  [TicketLockG GF]
   [FairChoices Idx]
 
 theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]

@@ -18,7 +18,7 @@ open Iris.ProgramLogic (EctxLanguage fill)
 
 section
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
@@ -28,7 +28,8 @@ example (C : List ECtxItem) : PureExecSI (PROP := IProp GF) (fun i e => threadEx
   inferInstance
 
 example (σ : State) (tp : ThreadPool Exp) (e : Exp) :
-    HeapLang.stateInterp (GF := GF) σ tp ∗ threadExpr i C e ⊢ ⌜tp[i]? = some (fill C e)⌝ := by
+    HeapLang.stateInterp (PROP := IProp GF) σ tp ∗ threadExpr i C e ⊢
+      ⌜tp[i]? = some (fill C e)⌝ := by
   iintro ⟨Hσ, HT⟩
   iapply threadExpr_read $$ Hσ HT
 
@@ -46,7 +47,7 @@ example (Φ : Val → IProp GF) :
 /-! A load, then the value. -/
 
 example (l : Loc) (v : Val) :
-    threadExpr i C hl(!#l) ∗ stepPre i G R ∗ l ↦ some v ⊢
+    (threadExpr i C hl(!#l) : IProp GF) ∗ stepPre i G R ∗ l ↦ some v ⊢
       lWP hl(!#l) @ s; i; E {{ w, ⌜w = v⌝ ∗ threadExpr i C (.val v) ∗ stepPost i G R ∗
         l ↦ some v }} := by
   iintro ⟨HT, Hpre, Hl⟩
@@ -77,7 +78,7 @@ example (K : List ECtxItem) (l : Loc) (v : Val) (Φ : Val → IProp GF) :
 /-! A store. -/
 
 example (l : Loc) (v w : Val) :
-    threadExpr i C hl(#l ← &w) ∗ stepPre i G R ∗ l ↦ some v ⊢
+    (threadExpr i C hl(#l ← &w) : IProp GF) ∗ stepPre i G R ∗ l ↦ some v ⊢
       lWP hl(#l ← &w) @ s; i; E {{ _u, stepPost i G R ∗ l ↦ some w }} := by
   iintro ⟨HT, Hpre, Hl⟩
   iapply lwp_store l v w $$ [HT Hpre Hl]
@@ -192,9 +193,9 @@ example (tp : ThreadPool Exp) (i : ThreadId) (K C : List ECtxItem) (σ : State) 
     (hK : tp[i]? = some (fill K .chooseNat)) (hC : tp[i]? = some (fill C .chooseNat)) : C = K :=
   ctx_eq_of_primStep (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ)) hC hK
 
-example {GF : WorldSig} [HeapStateGS GF] (tp : ThreadPool Exp) (i : ThreadId)
+example {GF : WorldSig} [HeapStateGS GF.G] (tp : ThreadPool Exp) (i : ThreadId)
     (K C : List ECtxItem) (σ : State) (n : Nat) (hK : tp[i]? = some (fill K .chooseNat)) :
-    threadMapAuth (GF := GF) tp ∗ threadExpr i C .chooseNat ⊢ ⌜C = K⌝ :=
+    threadMapAuth (PROP := IProp GF) tp ∗ threadExpr i C .chooseNat ⊢ ⌜C = K⌝ :=
   threadExpr_ctx tp i C K _ hK (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ))
 
 /-! The step tactics that find their hypotheses: `lwp_step`, `lwp_pure`, `lwp_bind e'` and
@@ -203,7 +204,7 @@ catch. -/
 
 section AutoStep
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G : OblIds}
 

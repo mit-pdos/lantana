@@ -26,16 +26,17 @@ open scoped Lantana.Measure
 
 section Rules
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
-  [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  {Idx : Type} [DecGS PROP K] [ModelGS Idx GS] [HeapGS Lv GS]
+  [TemporalInterp Exp State Empty PROP] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {r g : lwp.Hyp Exp Val (IProp GF)}
+  {r g : lwp.Hyp Exp Val PROP}
 
 /-- One pure step of the redex of `e` that observes no witness, paid by the gas of the bill `G`,
 which stays the gas of the smaller size `μ'`. -/
 theorem tac_gas_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ)
     {G : OblIds} {L : Layer} {d : Depth} {μ' μ : Measure} (h : μ' < μ)
-    (Φ : Val → IProp GF) :
+    (Φ : Val → PROP) :
     threadExpr i C e ⊢ thCarriers i G -∗ Budget.gas G L d μ -∗
       (thCarriers i G -∗ Budget.gas G L d μ' -∗ threadExpr i C e' -∗
         |={E}=>m lWP⟨g, g⟩ e' @ s; i; E {{ Φ }}) -∗

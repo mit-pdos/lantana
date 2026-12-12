@@ -56,7 +56,7 @@ def init : Val := hl_val(λ _, let q := v(&Queue.init) #(); fork(v(&worker) q); 
 /-! ## The task queue -/
 
 section Defs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [FairChoices Idx] (r : GF.I)
 
 /-- The elements of a task queue: tasks `(f, a)` in the family `X` below the layer `ℓ`. -/
@@ -92,7 +92,7 @@ end Defs
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] (r : GF.I)
 
 /-- Putting a task in the family `X`: its obligations `B` move into the queue. -/
@@ -498,7 +498,7 @@ end Specs
 `putTask` is a higher-order operation: its task is client code against the interface. -/
 
 section Iface
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] (r : GF.I)
 
 /-- The measure of `putTask` (`putTask_spec`). -/
@@ -589,7 +589,7 @@ section Guarantee
 /-- The guarantee of a task queue: that of its queue. -/
 def taskQueueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) := queueTrSpec ql
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx] (r : GF.I)
 
 theorem guar_isTaskQueueOf (X : lwp.Hyp Exp Val (IProp GF)) (ql : Val) (γ : QueueName) (ℓ : Layer) :

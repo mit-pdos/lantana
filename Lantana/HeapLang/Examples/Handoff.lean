@@ -120,7 +120,7 @@ end GhostVar
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- A task `f a` that discharges `K`, run with the node and bill `G` of its thread, which it gives
@@ -247,7 +247,7 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a new container below

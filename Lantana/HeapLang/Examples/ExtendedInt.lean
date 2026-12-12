@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.ProofMode
+public import Lantana.HeapLang.Ranks
 public import Lantana.Trace.TemporalFormula
 
 /-! # Integers extended with `±∞`
@@ -100,7 +101,7 @@ def lt : Val :=
     else #false)
 
 section Proof
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [FairChoices Idx]
 
 /-- `lt` returns whether `LtRel` holds. -/

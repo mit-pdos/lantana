@@ -101,7 +101,7 @@ instance : Coe TicketLockName TicketLock.TicketLockName := ⟨TicketLockName.toT
 /-! ## The mono cell -/
 
 section MonoCell
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockMonoG GF] [FairChoices Idx]
 
 /-- The mono cell: the authority over the lower bounds of `next`, with half of `next`'s
@@ -193,7 +193,7 @@ attribute [local instance high] rankEq_max_one_succ
 /-! ## The invariants -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockMonoG GF] [FairChoices Idx]
 
 /-- The alive branch of the lock invariant: `TicketLock.lockInvAlive` with half of `next ↦ n` and
@@ -268,7 +268,7 @@ end Invariant
 The specifications of `TicketLock`, for this lock. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockMonoG GF]
   [FairChoices Idx]
 
@@ -744,7 +744,7 @@ are reused, with the definitions of the loop (`loopV`, `acqPost`, the fuel maps)
 opens the invariant, and `acquire_spec` are those of `TicketLock` with the mono cell. -/
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockMonoG GF]
   [FairChoices Idx]
 open Lantana.HeapLang.Examples.TicketLock (loopV acqPost lockTokenInv layerLb embedMap witMap
@@ -1349,7 +1349,7 @@ def aliveFairLockTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
   fairLockTrSpec tl ∧ₜ
     ∃ₜ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₜ ∧ₜ □ₜ lockInvAliveTrSpec next curr
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockMonoG GF] [FairChoices Idx]
 
 /-- A registration of the mono cell guarantees its reading from then on. -/

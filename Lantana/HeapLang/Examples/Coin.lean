@@ -44,7 +44,7 @@ def writer : Val :=
 /-! ## The specifications -/
 
 section Specs
-variable {GF : WorldSig} [InvGS GF] [ModelGS Unit GF.G] [HeapGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Unit GF.G] [HeapGS GF.I GF.G]
 
 /-- `waitZero` by thread `0`, with the count `e` of the coin and fuel `μ` of each obligation of
 its bill: it returns with the count `e + 1`. -/
@@ -181,7 +181,7 @@ theorem writer_spec : ∃ μ : Measure, ∀ (k kl : OblId) (e : Nat),
 children and empty bills, and the count of the coin: the flag, the commitments, and the `lWP`s
 from them. -/
 theorem pre :
-    threadExpr (GF := GF) 0 [] hl(v(&writer) #()) ⊢ threadExpr 1 [] hl(v(&reader) #()) -∗
+    threadExpr (PROP := IProp GF) 0 [] hl(v(&writer) #()) ⊢ threadExpr 1 [] hl(v(&reader) #()) -∗
       xLoc ↦ some v0 -∗ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗ thActive 1 -∗
       thKids 1 ∅ -∗ thCarriers 1 ∅ -∗ Fair.count () 0 -∗
       |={⊤}=>m ∃ μ₁ μ₂ : Measure, clientRes μ₁ μ₂ ∗
@@ -286,7 +286,8 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (FairChoices.hold_iff_strongFair.2 fun _ => hcoin) hpos hinit ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
-  letI : HeapGS (ExFairGF Unit) := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS (ExFairGF Unit).I (ExFairGF Unit).G :=
+    { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), clientPost
   isplitl [Hσ]

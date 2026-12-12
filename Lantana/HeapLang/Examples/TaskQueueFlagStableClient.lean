@@ -37,7 +37,7 @@ abbrev taskRank (GF : WorldSig) : GF.I := Rank.succ (Rank.succ (Rank.succ Rank.z
 /-! ## The specifications -/
 
 section Task
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [FairChoices Idx]
 
 /-- The resource of the task at `n`: `n` units of fuel of the flag's obligation `k`, the flag's
@@ -167,7 +167,7 @@ theorem decrReentrant_taskQ : ∃ μ : Measure, ∀ (ql : Val) (i : ThreadId) (G
 end Task
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
 /-- The persistent part of the task's argument: the flag and the task queue. -/
@@ -403,7 +403,8 @@ instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
 /-- From the main thread's token, its running handle, and its empty node and bill: its
 commitments, and its `lWP` from them. -/
 theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
-    threadExpr (GF := GF) i [] hl(v(&main) #()) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
+    threadExpr (PROP := IProp GF) i [] hl(v(&main) #())
+      ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ μ : Measure, mainRes i μ ∗
         (mainRes i μ -∗ |={⊤}=>m lWP hl(v(&main) #()) @ i; ⊤ {{ lwp.liftTerm i mainPost }}) := by
   obtain ⟨μ, hmain⟩ := main_spec (GF := GF)
@@ -477,7 +478,7 @@ theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ (rMain i ∧ₜ rQueu
   exact ⟨⟨hr, m, hm, ⟨x, FlagStable.flagTrSpec_external_subset x _ hx⟩, hbef⟩, m, hm,
     ⟨next, curr, hrp⟩, hbef⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx]
 
 omit [TicketLockG GF] [QueueG GF] in
@@ -507,16 +508,16 @@ section Adequacy
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
 theorem taskQueueClient_init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF.G]
-    [TemporalGS Exp State Empty ExGF.I ExGF.G] [FairChoices Idx] (hs : HeapStateGS ExGF)
+    [TemporalGS Exp State Empty ExGF.I ExGF.G] [FairChoices Idx] (hs : HeapStateGS ExGF.G)
     (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ 0) :
-    letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+    letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢
       ([∗list] j ∈ List.range tp0.length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅) -∗
       |={⊤}=>m ∃ μ : Measure, mainRes (GF := ExGF) 0 μ ∗
         (mainRes 0 μ -∗
           |={⊤}=>m [∗list] j ↦ e ∈ tp0,
             lWP e @ j; ⊤ {{ lwp.liftTerm j (mainPost (GF := ExGF)) }}) := by
-  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   iintro HT HG
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HK, HG⟩
@@ -542,7 +543,7 @@ theorem taskQueueClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh :
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
-  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
@@ -565,7 +566,7 @@ theorem taskQueueClient_safety_adequacy (τ : Trace (EventCfg Exp State Empty)) 
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
-  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplit

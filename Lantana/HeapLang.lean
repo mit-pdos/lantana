@@ -12,6 +12,7 @@ public import Lantana.HeapLang.PrimitiveLaws
 public import Lantana.HeapLang.Fairness
 public import Lantana.HeapLang.TemporalLaws
 public import Lantana.HeapLang.ProofMode
+public import Lantana.HeapLang.Ranks
 
 /-! # HeapLang
 
@@ -21,5 +22,6 @@ of temporal properties observe. `Instances` makes it an Iris-Lean
 `EctxItemLanguage` with `Obs := Empty`. `PrimitiveLaws` and `TemporalLaws` are the program
 logic: the ghost state, the step laws and the state facts; `Fairness` has the fair choices
 that a program declares (`FairChoices`); `ProofMode` has the step tactics
-(`docs/program-logic.md`, §5).
+(`docs/program-logic.md`, §5). They are stated over the common interface; `Ranks` has the ranks
+of the assertions in the tower.
 -/

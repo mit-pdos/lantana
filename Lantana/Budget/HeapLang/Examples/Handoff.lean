@@ -6,6 +6,7 @@ module
 
 public import Lantana.HeapLang.Examples.Handoff
 public import Lantana.Budget.HeapLang.ProofMode
+public import Lantana.Budget.Core.Ranks
 
 /-! # A handoff cell, with units
 
@@ -32,7 +33,7 @@ abbrev receiveDepth (d : Depth) : Depth := Depth.above [d]
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- A task `f a` that discharges the obligations `K`, children of some parent `p`: it runs with
@@ -152,7 +153,7 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a container below the

@@ -38,7 +38,7 @@ def spin : Val := hl_val(rec spin x := spin x)
 def twice : Val := hl_val(λ f, f #(); f #())
 
 section Gas
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [FairChoices Idx]
 
 /- The second step into `spin` leaves as much code as there was: the gas does not pay for it. -/
@@ -201,7 +201,7 @@ example (G : OblIds) (L : Layer) (μ : Measure) (d : Depth) (κ : Budget.Cost) :
 
 example (N : Namespace) (E : CoPset) (G : OblIds) (L : Layer) (d : Depth)
     (κ : Budget.Cost) (a : Nat) :
-    Budget.gas (GF := GF) G L d ℵ ∗ Budget.clock G L κ Nat.lt_wfRel.wf a ∗ Budget.seed G L ⊢
+    Budget.gas (PROP := IProp GF) G L d ℵ ∗ Budget.clock G L κ Nat.lt_wfRel.wf a ∗ Budget.seed G L ⊢
       |={E}=> inv N iprop(Budget.gas G L d ℵ ∗ Budget.clock G L κ Nat.lt_wfRel.wf a ∗
         Budget.seed G L) := by
   iintro H

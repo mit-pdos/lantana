@@ -6,6 +6,7 @@ module
 
 public import Lantana.HeapLang.Examples.Flag
 public import Lantana.Budget.HeapLang.ProofMode
+public import Lantana.Budget.Core.Ranks
 
 /-! # The flag, with units
 
@@ -31,7 +32,7 @@ abbrev setDepth : Depth := Depth.above []
 abbrev waitDepth : Depth := Depth.above []
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [FairChoices Idx]
 
 theorem init_spec (L : Layer) (i : ThreadId) (G : OblIds) (p : Parent)

@@ -15,6 +15,7 @@ public import Lantana.ProgramLogic.Combined.Claims
 public import Lantana.Trace
 public import Lantana.Trace.Knowledge.Record
 public import Lantana.Budget.Core
+public import Lantana.Budget.Core.Ranks
 public import Lantana.HeapLang
 public import Lantana.HeapLang.Examples
 public import Lantana.Budget.HeapLang

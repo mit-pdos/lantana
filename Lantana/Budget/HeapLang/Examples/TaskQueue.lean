@@ -40,7 +40,7 @@ abbrev putTaskDepth : Depth := Depth.above [Queue.Budgeted.enqueueDepth]
 /-! ## The task queue -/
 
 section Defs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [FairChoices Idx] (r : GF.I)
 
 /-- The elements of a task queue: tasks `(f, a)` of the depth `d` in the family `X` below the
@@ -105,7 +105,7 @@ abbrev initCost (d : Depth) : Budget.Cost :=
   .seq (.gas (Depth.inner [Queue.Budgeted.initDepth])) (.seq (.call workerDepth) (.call d))
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] (r : GF.I)
 
 /-- Putting a task in the family `X`: its obligations `B` move into the queue. -/
@@ -377,14 +377,14 @@ theorem worker_spec (X : lwp.Hyp Exp Val (IProp GF)) (b : Bool) (i : ThreadId) (
     icases HW with %hG
     subst hG
     lwp_coind as IH
-    ihave HB := Budget.unit_empty (GF := GF) 2 workerDepth
+    ihave HB := Budget.unit_empty (PROP := IProp GF) 2 workerDepth
     imod Budget.enter $$ HB with HGas
     unfold worker
     gas_step
     lwp_expr_simp
     lwp_bind hl(v(&runTask) v(&ql)) HT
     gas_unit HB : runTaskDepth
-    ihave Ht := Budget.unit_empty (GF := GF) ℓ d
+    ihave Ht := Budget.unit_empty (PROP := IProp GF) ℓ d
     iapply runTask_spec r X 2 (by layer_lt) (.steps 0) false 0 i ∅ γ ℓ d ql _ hrun
       $$ [HT HK HG HB Ht]
     · simp only [Bool.false_eq_true, ↓reduceIte]
@@ -486,7 +486,7 @@ end Specs
 `putTask` is a higher-order operation: its task is client code against the interface. -/
 
 section Iface
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] (r : GF.I)
 
 /-- `putTask ql f a` on the queue `ql` at layer `ℓ` for tasks of the depth `d`, called at `⊤`
@@ -558,7 +558,7 @@ end Iface
 A task queue guarantees what its queue does, as in `Lantana.HeapLang.Examples.TaskQueue`. -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx] (r : GF.I)
 
 theorem guar_isTaskQueueOf (X : lwp.Hyp Exp Val (IProp GF)) (ql : Val) (γ : QueueName) (ℓ : Layer)

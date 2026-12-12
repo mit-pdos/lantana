@@ -34,7 +34,7 @@ example : TicketLock2Client.main = hl_val(λ _,
 noncomputable example : TicketLock2.TicketLock2G ExGF := inferInstance
 
 section Ranks
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLock2.TicketLock2G GF]
   [FairChoices Idx]
 

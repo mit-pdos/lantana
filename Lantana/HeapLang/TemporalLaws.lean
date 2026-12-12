@@ -21,11 +21,12 @@ namespace Lantana.HeapLang
 
 open Iris Iris.BI Iris.ProofMode Lantana
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G] [HeapGS GF]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  {Idx : Type} [ModelGS Idx GS] [HeapGS Lv GS]
 
-omit [ModelGS Idx GF.G] in
+omit [ModelGS Idx GS] in
 theorem freed_stateInterp (σ : State) (tp : ThreadPool Exp) (l : Loc) (dq : DFrac) :
-    stateInterp (GF := GF) σ tp ∗ l ↦{dq} (none : Option Val) ⊢ ⌜FreedSat l σ tp⌝ := by
+    stateInterp (PROP := PROP) σ tp ∗ l ↦{dq} (none : Option Val) ⊢ ⌜FreedSat l σ tp⌝ := by
   unfold stateInterp
   iintro ⟨⟨Hh, -⟩, Hl⟩
   ihave %h : ⌜σ.get? l = some none⌝ $$ [Hh Hl]
@@ -35,15 +36,15 @@ theorem freed_stateInterp (σ : State) (tp : ThreadPool Exp) (l : Loc) (dq : DFr
   exact h
 
 instance pointsTo_stateFact (l : Loc) (dq : DFrac) (v : Val) :
-    StateFact (l ↦{dq} some v : IProp GF) (PointsToSat l dq v) where
+    StateFact (l ↦{dq} some v : PROP) (PointsToSat l dq v) where
   state_fact σ _ tp := pointsTo_stateInterp σ tp l dq v
 
 instance threadExpr_stateFact (i : ThreadId) (C : List ECtxItem) (e : Exp) :
-    StateFact (threadExpr (GF := GF) i C e) (ThreadExprSat i C e) where
+    StateFact (threadExpr (PROP := PROP) i C e) (ThreadExprSat i C e) where
   state_fact σ _ tp := threadExpr_stateInterp σ tp i C e
 
 instance freed_stateFact (l : Loc) (dq : DFrac) :
-    StateFact (l ↦{dq} (none : Option Val) : IProp GF) (FreedSat l) where
+    StateFact (l ↦{dq} (none : Option Val) : PROP) (FreedSat l) where
   state_fact σ _ tp := freed_stateInterp σ tp l dq
 
 /-! ## Trace-level facts about the heap atoms -/
