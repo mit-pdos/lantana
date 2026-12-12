@@ -1,0 +1,24 @@
+/-
+Copyright (c) The Lantana-Lean Contributors
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import Lantana.ProgramLogic.Ranks
+public import Lantana.Trace.Ranks.Guarantee
+public import Lantana.Trace.Ranks.GuaranteeRules
+public import Lantana.Trace.Ranks.TemporalFormula
+public import Lantana.Trace.Ranks.TemporalFormulaRules
+public import Lantana.Trace.Ranks.TemporalFormulaRun
+public import Lantana.Trace.Ranks.GuaranteeInfer
+public import Lantana.Trace.Ranks.GuaranteeRec
+public import Lantana.Trace.Ranks.GuaranteeSaved
+public import Lantana.Trace.Ranks.Adequacy.Temporal
+public import Lantana.Trace.Ranks.Adequacy.Safety
+
+/-! # The trace layer at the ranks of the tower
+
+The forms of the trace layer at the rank of their content: the short guarantee `P ⊨ₜ G`, the
+temporal formulas `alwaysI`, `untilI`, `finallyI` and `untilIDone` with their rules, ranks and
+guarantees, the inference instances that compare ranks, saved guarantees, and the adequacy
+theorems with a resource of a rank. -/
