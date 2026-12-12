@@ -45,9 +45,9 @@ decoder `D` of the program. The libraries meet in one statement:
   reference (agreement of tags), which the reference library decodes; closing it again uses
   `savedProp_lookup`;
 * `savedProp_lookup_name`: a saved proposition of rank `r` holds the meaning of the lookup name
-  `lookup i` of rank `r`, at any decoder (`storable_name`). That meaning reads the tags of rank `r`
-  and fits at no rank `≤ r` (`LookupExamples.lookup_strict_gain`, for the lookups alone), so it is
-  stored by its name, not natively;
+  `lookup i` of rank `r`, at any decoder (`storable_name`). At a solution of the lookup block that
+  meaning reads the tags of rank `r` and fits at no rank `≤ r` (`LookupExamples.lookup_strict_gain`,
+  for the lookups alone), so it is stored by its name, not natively;
 * `savedProp_lookup_gfp`: at the greatest decoder, the meaning of a lookup name of rank `r` has
   rank `Rank.succ r` (`hasRank_savedLookupGfp_lookup`), so it is also saved natively, at rank
   `Rank.succ r`.
@@ -197,8 +197,9 @@ example : (Stratified (savedLookupLfp (I := I) (B := B) (GF := GF)) ∧
 
 omit [InvIn GF SavedLookupU] in
 /-- A saved proposition of rank `r` holds the meaning of the lookup name `lookup i` of rank `r`,
-at any decoder: the meaning of a name of rank `r` can be stored at `r` (`storable_name`), though
-it reads the tags of rank `r`. -/
+at any decoder: the meaning of a name of rank `r` can be stored at `r` (`storable_name`). At a
+solution of the lookup block that meaning reads the tags of rank `r`, so it is not stored natively
+at `r`. -/
 theorem savedProp_lookup_name (D : (r : I) → SavedLookupU (Carrier B GF r) → IProp I B GF)
     (r : I) (i : Name) :
     ⊢ |==> ∃ γ, savedProp D r γ (D r (LabelIn.inj (LookupU.lookup i))) :=
