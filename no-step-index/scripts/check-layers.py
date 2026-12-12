@@ -19,33 +19,39 @@
 #   R3  Every module of HeapLang/ reaches Iris.HeapLang*.
 #   R4  No module of Examples/Model/ reaches a language; every module of Examples/ProgramLogic/
 #       does.
-#   R5  A core directory imports only core directories.  The libraries of self-reference,
-#       Model/Regimes/, Model/Labels/ and Model/Contracts/, reach Model/Knowledge/ through their
-#       imports.  No declaration of Model/Knowledge/ has a hypothesis Monotone, Antitone or Mono
-#       (a binder of one of them, in the text of the files with comments removed).
+#   R5  A core directory of Model/ imports only core directories of Model/.  A core directory of
+#       ProgramLogic/ imports only core directories and the two directories of invariants,
+#       Model/Inv/ and Model/InvTower/ (libraries of the model).  The libraries of
+#       self-reference, Model/Regimes/, Model/Labels/ and Model/Contracts/, reach
+#       Model/Knowledge/ through their imports.  No declaration of Model/Knowledge/ has a
+#       hypothesis Monotone, Antitone or Mono (a binder of one of them, in the text of the files
+#       with comments removed).
 #
 # The layers.  Every module is in one of the directories below (or a subdirectory of one), and a
 # directory imports directly only itself and the directories listed for it:
 #
 #   Directory                                   Tier      Imports
-#   Model/Order, Model/Logic, Model/Algebra     core      nothing of the package
-#   Model/Inv                                   core      Model/Logic
-#   Model/Tower                                 core      Model/Order, Model/Logic, Model/Algebra,
-#                                                         Model/Inv
+#   Model/Order, Model/Logic                    core      nothing of the package
+#   Model/Tower                                 core      Model/Order, Model/Logic
+#   Model/Ghost                                 core      Model/Tower
 #   Model/Knowledge                             core      Model/Order; Model/Tower in Tower.lean
 #                                                         only
 #   Model/Regimes                               library   Model/Knowledge
-#   Model/Labels                                library   Model/Tower, Model/Knowledge,
-#                                                         Model/Regimes
+#   Model/Labels                                library   Model/Tower, Model/Ghost,
+#                                                         Model/Knowledge, Model/Regimes
+#   Model/Saved                                 library   Model/Ghost
+#   Model/Inv                                   library   Model/Logic
+#   Model/InvTower                              library   Model/Inv, Model/Tower, Model/Ghost
 #   Model/Contracts                             library   Model/Order, Model/Tower, Model/Regimes
-#   Model/Heap                                  library   Model/Tower
-#   Model/Tokens                                library   Model/Tower, Model/Heap
+#   Model/Heap                                  library   Model/Tower, Model/Ghost
+#   Model/Tokens                                library   Model/Ghost, Model/Heap, Model/InvTower
 #   Model/Scoped                                library   Model/Inv, Model/Heap
 #   ProgramLogic/Coinduction                    core      Model/Order; Model/Knowledge in
 #                                                         Closing.lean only
 #   ProgramLogic/Judgment                       core      ProgramLogic/Coinduction, Model/Order,
 #                                                         Model/Inv
-#   ProgramLogic/Level                          core      ProgramLogic/Judgment, Model/Tower
+#   ProgramLogic/Level                          core      ProgramLogic/Judgment, Model/Tower,
+#                                                         Model/Ghost, Model/InvTower
 #   ProgramLogic/Stored                         library   ProgramLogic/Judgment, ProgramLogic/Level,
 #                                                         Model/Regimes
 #   ProgramLogic/Knowledge                      library   ProgramLogic/Coinduction,
@@ -59,7 +65,10 @@
 #                                                         ProgramLogic/Scoped
 #   Examples/Model, Examples/ProgramLogic       examples  everything (R4 constrains them)
 #
-# The table is on direct imports; since it holds for every module, it holds transitively.
+# The table is on direct imports; since it holds for every module, it holds transitively.  So
+# R5 implies that Model/Tower/ and Model/Ghost/ reach neither Model/Inv/ nor Model/InvTower/
+# (whose Cell.lean is the algebra of the registry), and a module of a directory that is not in
+# the table, such as the former Model/Algebra/, is a violation.
 # Usage, from the package directory: python3 scripts/check-layers.py
 import pathlib
 import re
@@ -72,19 +81,22 @@ PACKAGES = pathlib.Path("../.lake/packages")
 TABLE = {
     "Model/Order": ("core", set()),
     "Model/Logic": ("core", set()),
-    "Model/Algebra": ("core", set()),
-    "Model/Inv": ("core", {"Model/Logic"}),
-    "Model/Tower": ("core", {"Model/Order", "Model/Logic", "Model/Algebra", "Model/Inv"}),
+    "Model/Tower": ("core", {"Model/Order", "Model/Logic"}),
+    "Model/Ghost": ("core", {"Model/Tower"}),
     "Model/Knowledge": ("core", {"Model/Order"}),
     "Model/Regimes": ("library", {"Model/Knowledge"}),
-    "Model/Labels": ("library", {"Model/Tower", "Model/Knowledge", "Model/Regimes"}),
+    "Model/Labels": ("library", {"Model/Tower", "Model/Ghost", "Model/Knowledge", "Model/Regimes"}),
+    "Model/Saved": ("library", {"Model/Ghost"}),
+    "Model/Inv": ("library", {"Model/Logic"}),
+    "Model/InvTower": ("library", {"Model/Inv", "Model/Tower", "Model/Ghost"}),
     "Model/Contracts": ("library", {"Model/Order", "Model/Tower", "Model/Regimes"}),
-    "Model/Heap": ("library", {"Model/Tower"}),
-    "Model/Tokens": ("library", {"Model/Tower", "Model/Heap"}),
+    "Model/Heap": ("library", {"Model/Tower", "Model/Ghost"}),
+    "Model/Tokens": ("library", {"Model/Ghost", "Model/Heap", "Model/InvTower"}),
     "Model/Scoped": ("library", {"Model/Inv", "Model/Heap"}),
     "ProgramLogic/Coinduction": ("core", {"Model/Order"}),
     "ProgramLogic/Judgment": ("core", {"ProgramLogic/Coinduction", "Model/Order", "Model/Inv"}),
-    "ProgramLogic/Level": ("core", {"ProgramLogic/Judgment", "Model/Tower"}),
+    "ProgramLogic/Level": ("core", {"ProgramLogic/Judgment", "Model/Tower", "Model/Ghost",
+                                    "Model/InvTower"}),
     "ProgramLogic/Stored": ("library", {"ProgramLogic/Judgment", "ProgramLogic/Level",
                                         "Model/Regimes"}),
     "ProgramLogic/Knowledge": ("library", {"ProgramLogic/Coinduction", "ProgramLogic/Judgment",
@@ -103,6 +115,8 @@ ONLY_IN = {
     ("ProgramLogic/Coinduction", "Model/Knowledge"): "NoStepIndex.ProgramLogic.Coinduction.Closing",
 }
 SELF_REFERENCE = ["Model/Regimes", "Model/Labels", "Model/Contracts"]
+# The two directories of invariants, libraries that a core directory of ProgramLogic/ may import.
+INVARIANTS = {"Model/Inv", "Model/InvTower"}
 VARIANCE = re.compile(r"[({⦃][^(){}\[\]⦃⦄:]*:\s*(?:Monotone|Antitone|Mono)\b"
                       r"|\[\s*(?:[^(){}\[\]⦃⦄:]*:\s*)?(?:Monotone|Antitone|Mono)\b")
 
@@ -239,7 +253,11 @@ for mod in package:
         if allowed is not None and e not in allowed and ONLY_IN.get((d, e)) != mod:
             where = f" (only {ONLY_IN[(d, e)]} may)" if (d, e) in ONLY_IN else ""
             bad.append(f"{mod} ({d}): imports {m} ({e}){where}")
-        if tier == "core" and TABLE[e][0] != "core":
+        if tier == "core" and d.startswith("Model/") and not (TABLE[e][0] == "core"
+                                                              and e.startswith("Model/")):
+            bad.append(f"R5: {mod}: the core directory {d} imports {m}, of the {TABLE[e][0]} {e}")
+        if tier == "core" and d.startswith("ProgramLogic/") and TABLE[e][0] != "core" \
+                and e not in INVARIANTS:
             bad.append(f"R5: {mod}: the core directory {d} imports {m}, of the {TABLE[e][0]} {e}")
 
 for mod in package:
