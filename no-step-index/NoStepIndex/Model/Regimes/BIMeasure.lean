@@ -48,13 +48,14 @@ section MeasuredFits
 open Iris Iris.BI
 
 universe u v
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)]
   {C : Type _} {lt : C → C → Prop} {b : I}
 
 /-- **The measured validity preserves fitting** where the judgment does: the hypothesis on the
 claims below is a fact of the meta-logic (`fits_guard`). -/
-theorem fits_measured {T : (C → IProp I B U) → C → IProp I B U}
-    (hT : ∀ G, FitsAll b G → FitsAll b (T G)) (G : C → IProp I B U) (hG : FitsAll b G) :
+theorem fits_measured {T : (C → IProp I B GF) → C → IProp I B GF}
+    (hT : ∀ G, FitsAll b G → FitsAll b (T G)) (G : C → IProp I B GF) (hG : FitsAll b G) :
     FitsAll b (Lattice.measured lt T G) := fun c =>
   fits_guard fun _ => hT G hG c
 

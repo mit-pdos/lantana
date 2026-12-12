@@ -9,11 +9,11 @@ forgets the registries of the ranks not below `r`:
 
 | note §2.6 | the tower |
 |---|---|
-| `U` | the valid worlds, `World I B U` with `✓ w` |
-| `U₀` | the valid worlds below `r`, `Hlt B U r` with `✓ h` |
+| `U` | the valid worlds, `World I B GF` with `✓ w` |
+| `U₀` | the valid worlds below `r`, `Hlt B GF r` with `✓ h` |
 | `π : U ↠ U₀` | `proj r` (onto: `proj r (sect r h) = h`, and `sect r h` is valid for valid `h`) |
-| sets of `U` | propositions `IProp I B U` (upward closed), ordered by entailment |
-| sets of `U₀` | upward-closed predicates `Pred (Hlt B U r)` below `r` |
+| sets of `U` | propositions `IProp I B GF` (upward closed), ordered by entailment |
+| sets of `U₀` | upward-closed predicates `Pred (Hlt B GF r)` below `r` |
 | `j = π⁻¹` | `liftPred r` (exactly `w ↦ ✓ w ∧ p (proj r w)`); `lift r` on raw predicates |
 | membership constant on fibres | `Fits r P` (`Fits.iff_fibreConst`) |
 | the lower set `D₀` | `reprPred r P`, `repr r P` |
@@ -21,7 +21,7 @@ forgets the registries of the ranks not below `r`:
 | the lower generator `F₀` | `lowerGen r F = reprPred r ∘ F ∘ liftPred r`, `repr_apply_lift` |
 | `νF = j(νF₀)`, `μF = j(μF₀)` | `gfp_eq_liftPred`, `lfp_eq_liftPred`, `gfp_eq_lift`, ... |
 
-`lift r` is defined on all raw predicates `Carrier B U r`: it pulls back the upward closure, so
+`lift r` is defined on all raw predicates `Carrier B GF r`: it pulls back the upward closure, so
 it is `liftPred r` after the closure (`lift_ofPred`, `lift_repr_eq_liftPred`). The exact
 preimage `liftPred r` is an order embedding (`liftPred_le_liftPred_iff`) that preserves
 arbitrary meets and joins (`preservesSInf_liftPred`, `preservesSSup_liftPred`).
@@ -53,8 +53,9 @@ open Iris Iris.BI ORA
 universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)} {r : I}
-  {P : IProp I B U}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {r : I}
+  {P : IProp I B GF}
 
 /-! ## `Fits` is constancy on fibres
 
@@ -63,7 +64,7 @@ The propositions that fit at `r` are a complete sublattice (`fits_sInf`, `fits_s
 
 /-- `Fits r` is constancy on the fibres of `proj r`, restricted to the valid worlds. -/
 theorem Fits.iff_fibreConst :
-    Fits r P ↔ Lattice.FibreConst (fun w : {w : World I B U // ✓ w} => proj r w.1)
+    Fits r P ↔ Lattice.FibreConst (fun w : {w : World I B GF // ✓ w} => proj r w.1)
       (fun w => P.holds w.1) :=
   ⟨fun h w w' e => h w.1 w'.1 w.2 w'.2 e, fun h w w' hw hw' e => h ⟨w, hw⟩ ⟨w', hw'⟩ e⟩
 
@@ -71,29 +72,29 @@ theorem Fits.iff_fibreConst :
 
 /-- The selected-solution principle: if Theorem 1 holds in the lattice of propositions and the
 image of the tests fits at `r`, the selected solution fits at `r`. -/
-theorem Lattice.Anchored.fits {C : IProp I B U → IProp I B U} {t d : IProp I B U}
+theorem Lattice.Anchored.fits {C : IProp I B GF → IProp I B GF} {t d : IProp I B GF}
     (hC : Lattice.Antitone C) (h : Lattice.Anchored C t d) (ht : Fits r (C t)) : Fits r d :=
   h.eq_apply_anchor hC ▸ ht
 
 /-- The selected-solution principle: if Theorem 1 holds and the image of the tests fits at `r`,
 the selected solution is the lift of a lower-level denotation computed from the tests alone, so
 it can be stored in a registry of rank `r`. -/
-theorem Lattice.Anchored.eq_lift_repr {C : IProp I B U → IProp I B U} {t d : IProp I B U}
+theorem Lattice.Anchored.eq_lift_repr {C : IProp I B GF → IProp I B GF} {t d : IProp I B GF}
     (hC : Lattice.Antitone C) (h : Lattice.Anchored C t d) (ht : Fits r (C t)) :
     d = lift r (repr r (C t)) :=
   (h.eq_apply_anchor hC).trans (lift_repr ht).symm
 
 /-- The selected-solution principle for families, with a rank per index: if the image of the
 tests fits at `r a` at every index `a`, so does the selected solution. -/
-theorem Lattice.Anchored.fits_apply {A : Type _} {C : (A → IProp I B U) → (A → IProp I B U)}
-    {t d : A → IProp I B U} {r : A → I} (hC : Lattice.Antitone C) (h : Lattice.Anchored C t d)
+theorem Lattice.Anchored.fits_apply {A : Type _} {C : (A → IProp I B GF) → (A → IProp I B GF)}
+    {t d : A → IProp I B GF} {r : A → I} (hC : Lattice.Antitone C) (h : Lattice.Anchored C t d)
     (ht : ∀ a, Fits (r a) (C t a)) (a : A) : Fits (r a) (d a) :=
   h.eq_apply_anchor hC ▸ ht a
 
 /-- The selected-solution principle for families: at every index the selected solution is the
 lift of a lower-level denotation computed from the tests alone. -/
 theorem Lattice.Anchored.eq_lift_repr_apply {A : Type _}
-    {C : (A → IProp I B U) → (A → IProp I B U)} {t d : A → IProp I B U} {r : A → I}
+    {C : (A → IProp I B GF) → (A → IProp I B GF)} {t d : A → IProp I B GF} {r : A → I}
     (hC : Lattice.Antitone C) (h : Lattice.Anchored C t d) (ht : ∀ a, Fits (r a) (C t a))
     (a : A) : d a = lift (r a) (repr (r a) (C t a)) :=
   (congrFun (h.eq_apply_anchor hC) a).trans (lift_repr (ht a)).symm
@@ -102,38 +103,38 @@ theorem Lattice.Anchored.eq_lift_repr_apply {A : Type _}
 
 /-- The exact preimage along `proj r` of an upward-closed predicate on the valid worlds below
 `r`. -/
-def liftPred (r : I) (p : Pred (Hlt B U r)) : IProp I B U where
+def liftPred (r : I) (p : Pred (Hlt B GF r)) : IProp I B GF where
   holds w := ✓ w ∧ p.holds (proj r w)
   holds_valid h := h.1
   mono h hww' hw' := ⟨hw', p.mono h.2 (proj_mono_ord hww') (proj_valid hw')⟩
 
 /-- The restriction of a proposition to the worlds below `r`, along `sect r`: the
 representative `repr r P` as an upward-closed predicate. -/
-def reprPred (r : I) (P : IProp I B U) : Pred (Hlt B U r) where
+def reprPred (r : I) (P : IProp I B GF) : Pred (Hlt B GF r) where
   holds h := P.holds (sect r h)
   holds_valid h := sect_valid_iff.mp (P.holds_valid h)
   mono h hh' hv := P.mono h (sect_mono_ord hh') (sect_valid hv)
 
-variable {p q : Pred (Hlt B U r)}
+variable {p q : Pred (Hlt B GF r)}
 
 /-- The exact preimage in the model. -/
-theorem liftPred_holds {w : World I B U} : (liftPred r p).holds w ↔ ✓ w ∧ p.holds (proj r w) :=
+theorem liftPred_holds {w : World I B GF} : (liftPred r p).holds w ↔ ✓ w ∧ p.holds (proj r w) :=
   .rfl
 
 /-- The restriction in the model. -/
-theorem reprPred_holds {h : Hlt B U r} : (reprPred r P).holds h ↔ P.holds (sect r h) := .rfl
+theorem reprPred_holds {h : Hlt B GF r} : (reprPred r P).holds h ↔ P.holds (sect r h) := .rfl
 
 /-- The raw representative is the restriction. -/
-theorem toPred_repr_eq (r : I) (P : IProp I B U) : toPred (repr r P) = (reprPred r P).holds :=
+theorem toPred_repr_eq (r : I) (P : IProp I B GF) : toPred (repr r P) = (reprPred r P).holds :=
   funext fun h => propext (toPred_repr r P h)
 
 /-- The exact preimage fits. -/
-theorem fits_liftPred (r : I) (p : Pred (Hlt B U r)) : Fits r (liftPred r p) :=
+theorem fits_liftPred (r : I) (p : Pred (Hlt B GF r)) : Fits r (liftPred r p) :=
   fun _ _ _ hw' e ⟨_, h⟩ => ⟨hw', e ▸ h⟩
 
 /-- Restricting the preimage gives the predicate back (`proj r` is onto the valid worlds below
 `r`). -/
-theorem reprPred_liftPred (p : Pred (Hlt B U r)) : reprPred r (liftPred r p) = p :=
+theorem reprPred_liftPred (p : Pred (Hlt B GF r)) : reprPred r (liftPred r p) = p :=
   Pred.ext fun h => by
     show ✓ sect r h ∧ p.holds (proj r (sect r h)) ↔ p.holds h
     rw [proj_sect]
@@ -162,56 +163,56 @@ theorem liftPred_injective (e : liftPred r p = liftPred r q) : p = q := by
   rw [← reprPred_liftPred p, e, reprPred_liftPred]
 
 /-- The exact preimage is monotone. -/
-theorem monotone_liftPred (r : I) : Lattice.Monotone (liftPred (B := B) (U := U) r) :=
+theorem monotone_liftPred (r : I) : Lattice.Monotone (liftPred (B := B) (GF := GF) r) :=
   fun _ _ h => liftPred_le_liftPred_iff.mpr h
 
 /-- The restriction is monotone. -/
-theorem monotone_reprPred (r : I) : Lattice.Monotone (reprPred (I := I) (B := B) (U := U) r) :=
+theorem monotone_reprPred (r : I) : Lattice.Monotone (reprPred (I := I) (B := B) (GF := GF) r) :=
   fun _ _ h _ hP => h _ hP
 
 /-- The exact preimage preserves arbitrary meets. -/
 theorem preservesSInf_liftPred (r : I) :
-    Lattice.PreservesSInf (liftPred (B := B) (U := U) r) := fun _ =>
+    Lattice.PreservesSInf (liftPred (B := B) (GF := GF) r) := fun _ =>
   Pred.ext fun _ => ⟨fun ⟨hw, _, h⟩ => ⟨hw, fun _ ⟨p, hp, e⟩ => e ▸ ⟨hw, h p hp⟩⟩,
     fun ⟨hw, h⟩ => ⟨hw, proj_valid hw, fun p hp => (h _ ⟨p, hp, rfl⟩).2⟩⟩
 
 /-- The exact preimage preserves arbitrary joins. -/
 theorem preservesSSup_liftPred (r : I) :
-    Lattice.PreservesSSup (liftPred (B := B) (U := U) r) := fun _ =>
+    Lattice.PreservesSSup (liftPred (B := B) (GF := GF) r) := fun _ =>
   Pred.ext fun _ => ⟨fun ⟨hw, p, hp, h⟩ => ⟨_, ⟨p, hp, rfl⟩, hw, h⟩,
     fun ⟨_, ⟨p, hp, e⟩, h⟩ => by subst e; exact ⟨h.1, p, hp, h.2⟩⟩
 
 /-- `lift r` of an upward-closed predicate is its exact preimage. -/
-theorem lift_ofPred (p : Pred (Hlt B U r)) : lift r (ofPred p.holds) = liftPred r p :=
+theorem lift_ofPred (p : Pred (Hlt B GF r)) : lift r (ofPred p.holds) = liftPred r p :=
   Pred.ext fun w => by
     rw [lift_holds, toPred_ofPred]
     exact ⟨fun ⟨hw, _, hh, hp⟩ => ⟨hw, p.mono hp hh (proj_valid hw)⟩,
       fun ⟨hw, hp⟩ => ⟨hw, _, ord_refl _, hp⟩⟩
 
 /-- For every proposition, storing and reading back is the preimage of the restriction. -/
-theorem lift_repr_eq_liftPred (r : I) (P : IProp I B U) :
+theorem lift_repr_eq_liftPred (r : I) (P : IProp I B GF) :
     lift r (repr r P) = liftPred r (reprPred r P) :=
   lift_ofPred (reprPred r P)
 
 /-- Theorem 1 descends along the exact preimage: for operators that commute with it, the lifted
 pair is anchored iff the lower pair is. -/
-theorem anchored_liftPred_iff {C : IProp I B U → IProp I B U}
-    {C₀ : Pred (Hlt B U r) → Pred (Hlt B U r)} (h : ∀ p, C (liftPred r p) = liftPred r (C₀ p))
-    {t d : Pred (Hlt B U r)} :
+theorem anchored_liftPred_iff {C : IProp I B GF → IProp I B GF}
+    {C₀ : Pred (Hlt B GF r) → Pred (Hlt B GF r)} (h : ∀ p, C (liftPred r p) = liftPred r (C₀ p))
+    {t d : Pred (Hlt B GF r)} :
     Lattice.Anchored C (liftPred r t) (liftPred r d) ↔ Lattice.Anchored C₀ t d :=
   Lattice.anchored_map_iff (fun _ _ => liftPred_le_liftPred_iff) h
 
 /-! ## The lower generator -/
 
-variable {F : IProp I B U → IProp I B U}
+variable {F : IProp I B GF → IProp I B GF}
 
 /-- The lower generator of an operator on propositions: lift, apply, restrict. -/
-def lowerGen (r : I) (F : IProp I B U → IProp I B U) (p : Pred (Hlt B U r)) :
-    Pred (Hlt B U r) :=
+def lowerGen (r : I) (F : IProp I B GF → IProp I B GF) (p : Pred (Hlt B GF r)) :
+    Pred (Hlt B GF r) :=
   reprPred r (F (liftPred r p))
 
 /-- The lower generator, on raw predicates, is `repr r ∘ F ∘ lift r`. -/
-theorem repr_apply_lift (r : I) (F : IProp I B U → IProp I B U) (p : Pred (Hlt B U r)) :
+theorem repr_apply_lift (r : I) (F : IProp I B GF → IProp I B GF) (p : Pred (Hlt B GF r)) :
     repr r (F (lift r (ofPred p.holds))) = ofPred (lowerGen r F p).holds := by
   rw [lift_ofPred]; rfl
 
@@ -221,7 +222,7 @@ theorem monotone_lowerGen (hF : Lattice.Monotone F) : Lattice.Monotone (lowerGen
 
 /-- An operator that preserves `Fits r` commutes with the exact preimage and its lower
 generator. -/
-theorem apply_liftPred_eq (hFS : ∀ P, Fits r P → Fits r (F P)) (p : Pred (Hlt B U r)) :
+theorem apply_liftPred_eq (hFS : ∀ P, Fits r P → Fits r (F P)) (p : Pred (Hlt B GF r)) :
     F (liftPred r p) = liftPred r (lowerGen r F p) :=
   (liftPred_reprPred (hFS _ (fits_liftPred r p))).symm
 

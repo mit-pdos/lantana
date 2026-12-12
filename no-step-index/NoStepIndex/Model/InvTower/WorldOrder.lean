@@ -1,11 +1,11 @@
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.Inv.WorldOrder
 
 /-! # The order on the worlds of the tower
 
 The order on worlds (`NoStepIndex/Model/Inv/WorldOrder.lean`) instantiated in the tower, at the
 domains built from cuts (`cut b`, the names of rank below `b`) and namespaces of one rank
-(`nspace r N`), and at the decoders `dec D` (`NoStepIndex/Model/Tower/Decoder.lean`).
+(`nspace r N`), and at the decoders `dec D` (`NoStepIndex/Model/Ghost/Labels.lean`).
 
 * The domains: a cut is contained in every larger cut (`cut_mono`), a namespace of rank `r` in
   every cut above `r` (`nspace_subset_cut`), and so is the *host* domain `cut r ∪ nspace r N` of
@@ -45,8 +45,9 @@ end domains
 
 section decoder
 
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
-  {D D' : (r : I) → U (Carrier B U r) → IProp I B U} {S : NSet (IName I)} {r b : I}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  {D D' : (r : I) → U (Carrier B GF r) → IProp I B GF} {S : NSet (IName I)} {r b : I}
 
 /-- Over a domain below `b`, the decoders of two interpretations that agree on the application
 labels of the ranks below `b` agree: a name admits only the labels of its own rank, and native
@@ -74,8 +75,9 @@ end decoder
 
 section subWorld
 
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
-  {D D' : (r : I) → U (Carrier B U r) → IProp I B U} {d : Label I B U → IProp I B U}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  {D D' : (r : I) → U (Carrier B GF r) → IProp I B GF} {d : Label I B GF U → IProp I B GF}
   {r b b' : I} {N : Name → Prop}
 
 /-- A larger cut, at the same decoder, extends a cut. -/

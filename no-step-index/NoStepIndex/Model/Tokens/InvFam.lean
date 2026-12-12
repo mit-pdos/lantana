@@ -1,10 +1,10 @@
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.Tokens.TokensTower
 
 /-! # Invariant families
 
 An *invariant family* is one invariant that holds the bodies of all the registered instances of a
-static family `P : H → IProp I B U` of propositions of one rank `r`, indexed by first-order data
+static family `P : H → IProp I B GF` of propositions of one rank `r`, indexed by first-order data
 `h : H`. The instances are registered in a registry `γ` of the token interface `TokenG`
 (`NoStepIndex/Model/Tokens/Tokens.lean`):
 
@@ -35,7 +35,7 @@ of the application labels (decoder `dec D`), in the style of `invP_alloc` and `i
 
 The level forms (`invFam_alloc_level`, `invFam_register_level`, `invFam_register_fresh_level`,
 `invFam_acc_level`, `invFam_lookup_level`) are these over the cut at a level `b` above `r`, at the
-decoder of the development (`InvGS`, `NoStepIndex/Model/Tower/Invariants.lean`), in the style of
+decoder of the development (`LabelGS`, `NoStepIndex/Model/InvTower/Invariants.lean`), in the style of
 `invP_alloc_level` and `invP_acc_level`.
 
 Everything is stated over any base `B` with a token interface whose authority has rank zero (the
@@ -60,18 +60,19 @@ section
 /- The authority is written `TokenG.tokAuth` here: the binder is elaborated again in every
 declaration, and inside `HasRank.invFam` the bare `tokAuth` would also name the instance
 `HasRank.tokAuth` of `NoStepIndex/Model/Tokens/TokensTower.lean`. -/
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
   {H : Type w}
-  [TokenG (IProp I B U) H]
-  [∀ γ (hs : List H), HasRank (TokenG.tokAuth γ hs : IProp I B U) Rank.zero]
+  [TokenG (IProp I B GF) H]
+  [∀ γ (hs : List H), HasRank (TokenG.tokAuth γ hs : IProp I B GF) Rank.zero]
 
 /-- The invariant of a family: the bodies of all registered instances. -/
-def invFam (N : Name → Prop) (γ : Nat) (P : H → IProp I B U) {r : I} [∀ h, HasRank (P h) r] :
-    IProp I B U :=
+def invFam (N : Name → Prop) (γ : Nat) (P : H → IProp I B GF) {r : I} [∀ h, HasRank (P h) r] :
+    IProp I B GF :=
   invP N iprop(∃ hs : List H, tokAuth γ hs ∗ [∗list] h ∈ hs, P h) (r := r)
 
-variable {D : (r : I) → U (Carrier B U r) → IProp I B U} {S E : NSet (IName I)}
-  {N : Name → Prop} {γ : Nat} {P : H → IProp I B U} {r : I} [∀ h, HasRank (P h) r]
+variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {S E : NSet (IName I)}
+  {N : Name → Prop} {γ : Nat} {P : H → IProp I B GF} {r : I} [∀ h, HasRank (P h) r]
 
 /-- The unfolding of the family handle: an invariant handle, at the rank `r` of the family. -/
 theorem invFam_eq :
@@ -133,7 +134,7 @@ all the instances that satisfy `C` give an instance `h` that satisfies `C`, regi
 first time, with its token and its ticket (`TicketG.tokAuth_alloc_tkt`), at a mask `E` that
 contains the names of the family. The instance is chosen when the family is opened, outside the
 registered ones; only its body is stored. -/
-theorem invFam_register_fresh [TicketG (IProp I B U) H] {C : H → Prop}
+theorem invFam_register_fresh [TicketG (IProp I B GF) H] {C : H → Prop}
     (hC : ∀ hs : List H, ∃ h, h ∉ hs ∧ C h) (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
     invFam N γ P ∗ (∀ h, ⌜C h⌝ -∗ P h) ⊢
@@ -201,47 +202,47 @@ theorem invFam_lookup [∀ h, Persistent (P h)] (hS : NSet.Subset (nspace r N) S
 
 /-! ## At a level -/
 
-variable [InvGS I B U] {b : I}
+variable [LabelGS I B GF U] {b : I}
 
 /-- Allocation at a level: the authority of an empty registry gives the handle of a family of a
 rank `r` below the level `b`, for a namespace with infinitely many names. -/
 theorem invFam_alloc_level (hb : r < b) (hN : NSet.Infinite N) :
-    tokAuth γ [] ⊢ fupd (cut b) (dec InvGS.interp) E E (invFam N γ P) :=
+    tokAuth γ [] ⊢ fupd (cut b) (dec LabelGS.interp) E E (invFam N γ P) :=
   invFam_alloc hN (nspace_subset_cut hb)
 
 /-- Allocation with initial instances at a level (`invFam_alloc_of`). -/
 theorem invFam_alloc_of_level (hb : r < b) (hN : NSet.Infinite N)
     (hs : List H) :
     iprop(tokAuth γ hs ∗ [∗list] h ∈ hs, P h) ⊢
-      fupd (cut b) (dec InvGS.interp) E E (invFam N γ P) :=
+      fupd (cut b) (dec LabelGS.interp) E E (invFam N γ P) :=
   invFam_alloc_of hN (nspace_subset_cut hb) hs
 
 /-- Registration at a level: the body of the instance `h` of a family of a rank `r` below the
 level `b` gives its token, at a mask that contains the names of the family. -/
 theorem invFam_register_level (hb : r < b) (hE : NSet.Subset (nspace r N) E) (h : H) :
-    invFam N γ P ∗ P h ⊢ fupd (cut b) (dec InvGS.interp) E E (tok γ h) :=
+    invFam N γ P ∗ P h ⊢ fupd (cut b) (dec LabelGS.interp) E E (tok γ h) :=
   invFam_register (nspace_subset_cut hb) hE h
 
 /-- Registration of a fresh instance with its ticket at a level (`invFam_register_fresh`). -/
-theorem invFam_register_fresh_level [TicketG (IProp I B U) H] {C : H → Prop} (hb : r < b)
+theorem invFam_register_fresh_level [TicketG (IProp I B GF) H] {C : H → Prop} (hb : r < b)
     (hC : ∀ hs : List H, ∃ h, h ∉ hs ∧ C h) (hE : NSet.Subset (nspace r N) E) :
     invFam N γ P ∗ (∀ h, ⌜C h⌝ -∗ P h) ⊢
-      fupd (cut b) (dec InvGS.interp) E E iprop(∃ h, ⌜C h⌝ ∗ tok γ h ∗ tkt γ h) :=
+      fupd (cut b) (dec LabelGS.interp) E E iprop(∃ h, ⌜C h⌝ ∗ tok γ h ∗ tkt γ h) :=
   invFam_register_fresh hC (nspace_subset_cut hb) hE
 
 /-- The accessor at a level: opening the handle of a family of a rank `r` below the level `b`
 with the token of `h`, at a mask `E` that contains its names, yields the body `P h` and a way to
 close it with `P h`. -/
 theorem invFam_acc_level (hb : r < b) (hE : NSet.Subset (nspace r N) E) {h : H} :
-    invFam N γ P ∗ tok γ h ⊢ fupd (cut b) (dec InvGS.interp) E (NSet.diff E (nspace r N))
-      iprop(P h ∗ (P h -∗ fupd (cut b) (dec InvGS.interp) (NSet.diff E (nspace r N)) E emp)) :=
+    invFam N γ P ∗ tok γ h ⊢ fupd (cut b) (dec LabelGS.interp) E (NSet.diff E (nspace r N))
+      iprop(P h ∗ (P h -∗ fupd (cut b) (dec LabelGS.interp) (NSet.diff E (nspace r N)) E emp)) :=
   invFam_acc (nspace_subset_cut hb) hE
 
 /-- Lookup at a level: for a persistent family of a rank `r` below the level `b`, the family
 handle and the token of `h` give the body `P h`. -/
 theorem invFam_lookup_level [∀ h, Persistent (P h)] (hb : r < b)
     (hE : NSet.Subset (nspace r N) E) {h : H} :
-    invFam N γ P ∗ tok γ h ⊢ fupd (cut b) (dec InvGS.interp) E E (P h) :=
+    invFam N γ P ∗ tok γ h ⊢ fupd (cut b) (dec LabelGS.interp) E E (P h) :=
   invFam_lookup (nspace_subset_cut hb) hE
 
 end
@@ -253,20 +254,21 @@ On the base `HeapCam Loc Val × RegCam Loc` of `NoStepIndex/Model/Tokens/TokensT
 
 namespace InvFamTest
 
-variable {I : Type u} [Rank I] {Loc Val : Type v} {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {Loc Val : Type v} {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
 /-- The base of the test: the heap, with a registry of locations. -/
 abbrev Base (Loc Val : Type u) : Type u := HeapCam Loc Val × RegCam Loc
 
 /-- The family of heap cells: the location `l` holds some value. -/
-abbrev cellAt (l : Loc) : IProp I (Base Loc Val) U := iprop(∃ v, HeapG.pointsTo l v)
+abbrev cellAt (l : Loc) : IProp I (Base Loc Val) GF := iprop(∃ v, HeapG.pointsTo l v)
 
-variable {D : (r : I) → U (Carrier (Base Loc Val) U r) → IProp I (Base Loc Val) U}
+variable {D : (r : I) → U (Carrier (Base Loc Val) GF r) → IProp I (Base Loc Val) GF}
   {S E : NSet (IName I)} {N : Name → Prop}
 
 /-- The rank of the family is found: the handle has rank `Rank.succ Rank.zero`. -/
 example (γ : Nat) :
-    HasRank (invFam N γ (cellAt (I := I) (Loc := Loc) (Val := Val) (U := U)))
+    HasRank (invFam N γ (cellAt (I := I) (Loc := Loc) (Val := Val) (GF := GF)))
       (Rank.succ Rank.zero) :=
   inferInstance
 
@@ -274,7 +276,7 @@ example (γ : Nat) :
 cell `l`. -/
 example (hN : NSet.Infinite N) (hS : NSet.Subset (nspace Rank.zero N) S)
     (hE : NSet.Subset (nspace Rank.zero N) E) (l : Loc) (v : Val) :
-    (tokFree [] ∗ HeapG.pointsTo l v : IProp I (Base Loc Val) U) ⊢
+    (tokFree [] ∗ HeapG.pointsTo l v : IProp I (Base Loc Val) GF) ⊢
       fupd S (dec D) E E iprop(tokFree [0] ∗ invFam N 0 (cellAt (Val := Val)) ∗ tok 0 l) := by
   iintro ⟨Hfree, Hl⟩
   ihave ⟨Hfree, Hauth⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree
@@ -294,7 +296,7 @@ example (hN : NSet.Infinite N) (hS : NSet.Subset (nspace Rank.zero N) S)
 /-- Access: with the family handle, the token of `l` shows that `l` is allocated in the heap. -/
 example (hS : NSet.Subset (nspace Rank.zero N) S) (hE : NSet.Subset (nspace Rank.zero N) E)
     (σ : Heap Loc Val) (γ : Nat) (l : Loc) :
-    (HeapG.heapInterp σ ∗ invFam N γ (cellAt (Val := Val)) ∗ tok γ l : IProp I (Base Loc Val) U) ⊢
+    (HeapG.heapInterp σ ∗ invFam N γ (cellAt (Val := Val)) ∗ tok γ l : IProp I (Base Loc Val) GF) ⊢
       fupd S (dec D) E E iprop(HeapG.heapInterp σ ∗ ⌜∃ v, σ l = some v⌝) := by
   iintro ⟨Hσ, #Hinv, #Htok⟩
   imod invFam_acc (D := D) (γ := γ) (P := cellAt (Val := Val)) (h := l) hS hE $$ [Hinv Htok]
@@ -325,12 +327,12 @@ example (hS : NSet.Subset (nspace Rank.zero N) S) (hE : NSet.Subset (nspace Rank
 cells, of rank `Rank.succ Rank.zero`. The token of `l` (rank zero) and the family handle (rank
 `Rank.succ (Rank.succ Rank.zero)`) give the handle of the cell `l`, at any level above the rank of
 the family. -/
-example [InvGS I (Base Loc Val) U] {b : I} {N' : Name → Prop}
+example [LabelGS I (Base Loc Val) GF U] {b : I} {N' : Name → Prop}
     (hb : Rank.succ Rank.zero < b) (hE : NSet.Subset (nspace (Rank.succ Rank.zero) N) E)
     (γ : Nat) (l : Loc) :
     (invFam N γ (fun l => invP N' (cellAt (Val := Val) l)) ∗ tok γ l :
-        IProp I (Base Loc Val) U) ⊢
-      fupd (cut b) (dec InvGS.interp) E E (invP N' (cellAt l)) :=
+        IProp I (Base Loc Val) GF) ⊢
+      fupd (cut b) (dec LabelGS.interp) E E (invP N' (cellAt l)) :=
   invFam_lookup_level hb hE
 
 end InvFamTest
