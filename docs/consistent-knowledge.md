@@ -371,7 +371,7 @@ A blank file cell means the file of the row above.
 | Proposition 5 (1), monotone on the global knowledges | `Lattice.known_eq_apply` | `Model/Knowledge/Knowledge.lean` |
 | Proposition 5 (2) | `Lattice.robust_of_antitone`, `Lattice.known_of_antitone`, `Lattice.known_generated_of_antitone`, `Lattice.knownAt_of_antitone`, `Lattice.knownAt_tests`, `Lattice.knownAt_tests_eq_apply` | `Model/Regimes/Antitone.lean` |
 | Proposition 5 (3) | `Lattice.gfp_le_known_of_mixed`, `Lattice.exists_gfp_ne_known_of_mixed` | `Model/Regimes/Monotone.lean` |
-| an anchored fixed point is what is known at the cut of its tests | `Lattice.anchored_iff_knownAt`, `Lattice.Anchored.eq_knownAt`, `Lattice.Anchored.knownAt_eq`, `Lattice.anchored_knownAt_tests`, `Lattice.Anchored.consistent`, `Lattice.Anchored.known_le` | `Model/Contracts/Antitone.lean` |
+| an anchored fixed point is what is known at the cut of its tests | `Lattice.anchored_iff_knownAt`, `Lattice.Anchored.eq_knownAt`, `Lattice.Anchored.knownAt_eq`, `Lattice.Anchored.knownAt_tests`, `Lattice.Anchored.consistent`, `Lattice.Anchored.known_le` | `Model/Contracts/Antitone.lean` |
 | $K$ need not be a fixed point | `Lattice.exists_gfp_env_ne` | `Model/Order/Lattice.lean` |
 | Theorem 6 | `Lattice.tri_consistent`, `Lattice.known_tri_fst`, `Lattice.known_tri_snd_le`, `Lattice.exists_known_tri_snd_ne` | `Model/Regimes/Strata.lean` |
 | the generated classes: flat and stratified are not comparable | `Lattice.exists_known_generated_tri_snd_not_le`, `Lattice.exists_known_generated_tri_snd_not_ge` | |

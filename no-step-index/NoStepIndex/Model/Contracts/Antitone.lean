@@ -34,7 +34,7 @@ of the development of that note builds on.
   so an anchored fixed point is that knowledge (`Anchored.eq_knownAt`), and it is also what is
   known in the world closed at itself (`Anchored.knownAt_eq`). Starting with tests that pass
   themselves, with what passes them consistent, the knowledge at their cut is anchored by them
-  (`anchored_knownAt_tests`). An anchored fixed point
+  (`Anchored.knownAt_tests`). An anchored fixed point
   is a consistent knowledge (`Anchored.consistent`) and contains what is known in the open world
   (`Anchored.known_le`), which for an antitone validity is only what is valid at every knowledge.
   `Anchored` stays a structure of three conditions on a partial order: they are what a client
@@ -301,9 +301,9 @@ theorem Anchored.knownAt_eq (h : Anchored C t d) : knownAt d C = d :=
 
 /-- Starting with the tests: tests that pass themselves, with what passes them consistent,
 have an anchored fixed point, and it is what is known at the cut of what passes them. -/
-theorem anchored_knownAt_tests (hC : Antitone C) (ht : t ≤ C t) (hc : Consistent C (C t)) :
+theorem Anchored.knownAt_tests (hC : Antitone C) (ht : t ≤ C t) (hc : Consistent C (C t)) :
     Anchored C t (knownAt (C t) C) :=
-  (anchored_iff_knownAt hC).2 ⟨by rw [knownAt_tests hC hc]; exact ht, hc, rfl⟩
+  (anchored_iff_knownAt hC).2 ⟨by rw [Lattice.knownAt_tests hC hc]; exact ht, hc, rfl⟩
 
 end Lattice
 end NoStepIndex
