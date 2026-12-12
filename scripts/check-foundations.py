@@ -63,6 +63,9 @@ PENDING = (
 # Tests with a foundation of their own: the two routes and their meeting, as in the prototype's
 # Examples/*/Foundations/.
 FOUNDATIONS = {
+    "LantanaTest.Foundations.Claims": "knowledge",
+    "LantanaTest.Foundations.ClaimsFlat": "knowledge",
+    "LantanaTest.Foundations.ClaimsTower": "combined",
 }
 
 
