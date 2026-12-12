@@ -151,8 +151,8 @@ theorem threadMapAuth_update (tp : ThreadPool Exp) (i : ThreadId) (C : List ECtx
 
 /-- A forked thread gets a token for its expression. -/
 theorem threadMapAuth_fork (tp : ThreadPool Exp) (e : Exp) :
-    threadMapAuth (PROP := PROP) tp ⊢ |==> (threadMapAuth (tp ++ [e]) ∗ threadExpr tp.length
-      [] e) := by
+    threadMapAuth (PROP := PROP) tp ⊢
+      |==> (threadMapAuth (tp ++ [e]) ∗ threadExpr tp.length [] e) := by
   iintro Ha
   unfold threadExpr
   imod ghost_map_insert tp.length e (ThreadPool.get?_toMap_length tp) $$ Ha with ⟨Ha, Hf⟩

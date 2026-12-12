@@ -28,8 +28,8 @@ example (C : List ECtxItem) : PureExecSI (PROP := IProp GF) (fun i e => threadEx
   inferInstance
 
 example (σ : State) (tp : ThreadPool Exp) (e : Exp) :
-    HeapLang.stateInterp (PROP := IProp GF) σ tp ∗ threadExpr i C e ⊢ ⌜tp[i]? = some
-      (fill C e)⌝ := by
+    HeapLang.stateInterp (PROP := IProp GF) σ tp ∗ threadExpr i C e ⊢
+      ⌜tp[i]? = some (fill C e)⌝ := by
   iintro ⟨Hσ, HT⟩
   iapply threadExpr_read $$ Hσ HT
 
