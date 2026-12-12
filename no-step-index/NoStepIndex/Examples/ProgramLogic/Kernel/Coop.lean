@@ -2,9 +2,9 @@ import NoStepIndex.Examples.ProgramLogic.Kernel.Boot
 
 /-! # A cooperative kernel on two harts
 
-Two harts and two processes on the scheduler of `Examples/ProgramLogic/Kernel/Sched.lean`, with interrupts
-off: a process runs until it calls `yield`, which switches to the scheduler of the hart it runs
-on; a process may be resumed on either hart.
+Two harts and two processes on the scheduler of `Examples/ProgramLogic/Kernel/Sched.lean`, with
+interrupts off: a process runs until it calls `yield`, which switches to the scheduler of the hart
+it runs on; a process may be resumed on either hart.
 
 **The processes.** `procA` (`27`) increments its counter `[cntAddr p] = [40 + p]` and yields, for
 ever; `procB` (`33`) adds `2` to a second private cell `[auxAddr p] = [50 + p]`, yields, increments
@@ -19,10 +19,10 @@ points `Sw` such that `yield` calls the switch at one of them.
 
 **The kernel.** A program of the cooperative kernel (`CoopCode P sw`) holds the scheduler and
 `yield`, both calling the switch at `sw`, `procA` and `procB`; process `0` runs `procA` and
-process `1` runs `procB`. The contexts, payloads and boot are those of `Examples/ProgramLogic/Kernel/Boot.lean`
-(`coopCs`, `coopPay`, `boot_spec`: both harts run the scheduler). `coopProg` is the one with the
-`swtch` instruction at `aSwtch` (`coopCode`); the one with the switch as a routine is in
-`Examples/ProgramLogic/Kernel/CoopRoutine.lean`.
+process `1` runs `procB`. The contexts, payloads and boot are those of
+`Examples/ProgramLogic/Kernel/Boot.lean` (`coopCs`, `coopPay`, `boot_spec`: both harts run the
+scheduler). `coopProg` is the one with the `swtch` instruction at `aSwtch` (`coopCode`); the one
+with the switch as a routine is in `Examples/ProgramLogic/Kernel/CoopRoutine.lean`.
 
 **The initialisation** (`CoopCode.wp`). The initial state `coopInit` has every cell, all `0`
 except `tp` of hart `h` (`sctxAddr h`) and the save cells of the processes (`procA`, `procB`).
@@ -33,9 +33,11 @@ precondition against the empty interface at the empty hypothesis over
 `coopDom = cut 1 ∪ nspace 1 storeN`. This holds for every program of the cooperative kernel whose
 switch points `Sw` have an implementation (`SwtchLinked`).
 
-**Safety** (`CoopCode.safe`, and its instance `coop_safe`): in the closed world (no names,
-`noLabelDec`), however the two harts interleave, no thread of any configuration reachable
-from `([.boot], coopInit)` is stuck (`safe_of_wp` of `Boot.lean`, from `pwp_adequacy`). -/
+**Safety** (`CoopCode.safe`, and its instance `coop_safe`): in the closed world (the base
+`KBase`, no names, `noLabelDec`), however the two harts interleave, no thread of any
+configuration reachable from `([.boot], coopInit)` is stuck (`safe_of_wp` of `Boot.lean`, from
+`pwp_adequacy`). Everything before safety is over any base `B` with a heap of machine cells
+(`HeapIn MCell Nat B`) and any ghost state `GF` with invariants over a signature `U`. -/
 
 noncomputable section
 
@@ -66,19 +68,19 @@ def procBCode : List (Nat × Instr) :=
     (36, .store .a0 .k0 50), (37, .jal aYield), (38, .load .k0 .tp 1), (39, .load .a0 .k0 40),
     (40, .addi .a0 .a0 1), (41, .store .a0 .k0 40), (42, .jal aYield), (43, .j aProcB)]
 
-variable {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {D : (r : Nat) → U (Carrier KBase GF r) → KProp Nat GF}
-  {P : Program} {Sw : Nat → Prop} {sw : Nat} {cs : List Nat} {Pay : Nat → Nat → KProp Nat GF}
+variable {B : Type} [UCMRA B] [HeapIn MCell Nat B] {GF : Type → Type} [∀ X, UCMRA (GF X)]
+  {U : Type → Type} [InvIn GF U] {D : (r : Nat) → U (Carrier B GF r) → KProp Nat B GF}
+  {P : Program} {Sw : Nat → Prop} {sw : Nat} {cs : List Nat} {Pay : Nat → Nat → KProp Nat B GF}
 
 /-- The loop head of `procA` as process `p`: on some hart `h`, at `procA`, with any return
 address, the resources of `p` running on `h`, and the counter of `p`. -/
-abbrev procAHyp (p : Nat) : KCfg Nat GF P → KProp Nat GF := fun a =>
+abbrev procAHyp (p : Nat) : KCfg Nat B GF P → KProp Nat B GF := fun a =>
   iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ MCell.pc h ↦ₘ aProcA ∗
     (∃ r, MCell.reg h .ra ↦ₘ r) ∗ procRun p h ∗ ∃ v, MCell.mem (cntAddr p) ↦ₘ v)
 
 /-- One round of `procA`: the loop head comes back after `yield`, possibly on another hart. -/
 theorem procAHyp_pwp (hP : Contains P procACode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
-    (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) (a : KCfg Nat GF P) :
+    (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) (a : KCfg Nat B GF P) :
     procAHyp p a ⊢
       pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) (procAHyp p) a.1 a.2.1 a.2.2 := by
   obtain ⟨E, e, Φ⟩ := a
@@ -137,7 +139,7 @@ theorem procAHyp_pwp (hP : Contains P procACode) (hy : Contains P (yieldCode sw)
 of `p` running on `h` and its counter, the thread is safe against the store's interface. Only
 `yield_spec` is used: nothing about the scheduler or the other process. -/
 theorem procA_spec (hP : Contains P procACode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
-    (hK : KernelCtx cs Pay) {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat GF} :
+    (hK : KernelCtx cs Pay) {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat B GF} :
     iprop(MCell.pc h ↦ₘ aProcA ∗ MCell.reg h .ra ↦ₘ r ∗ procRun p h ∗
       (∃ v, MCell.mem (cntAddr p) ↦ₘ v)) ⊢ kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   iintro ⟨Hpc, Hra, Hrun, Hc⟩
@@ -151,7 +153,7 @@ theorem procA_spec (hP : Contains P procACode) (hy : Contains P (yieldCode sw)) 
 
 /-- The loop head of `procB` as process `p`: on some hart `h`, at `procB`, with any return
 address, the resources of `p` running on `h`, and the two private cells of `p`. -/
-abbrev procBHyp (p : Nat) : KCfg Nat GF P → KProp Nat GF := fun a =>
+abbrev procBHyp (p : Nat) : KCfg Nat B GF P → KProp Nat B GF := fun a =>
   iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ MCell.pc h ↦ₘ aProcB ∗
     (∃ r, MCell.reg h .ra ↦ₘ r) ∗ procRun p h ∗ (∃ v, MCell.mem (cntAddr p) ↦ₘ v) ∗
     ∃ v, MCell.mem (auxAddr p) ↦ₘ v)
@@ -159,7 +161,7 @@ abbrev procBHyp (p : Nat) : KCfg Nat GF P → KProp Nat GF := fun a =>
 /-- One round of `procB`: two calls of `yield`, each resumed possibly on another hart; the loop
 head comes back after the second. -/
 theorem procBHyp_pwp (hP : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
-    (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) (a : KCfg Nat GF P) :
+    (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) (a : KCfg Nat B GF P) :
     procBHyp p a ⊢
       pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) (procBHyp p) a.1 a.2.1 a.2.2 := by
   obtain ⟨E, e, Φ⟩ := a
@@ -257,7 +259,7 @@ theorem procBHyp_pwp (hP : Contains P procBCode) (hy : Contains P (yieldCode sw)
 of `p` running on `h` and its two private cells, the thread is safe against the store's
 interface. Only `yield_spec` is used, at two call sites. -/
 theorem procB_spec (hP : Contains P procBCode) (hy : Contains P (yieldCode sw)) (hSw : Sw sw)
-    (hK : KernelCtx cs Pay) {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat GF} :
+    (hK : KernelCtx cs Pay) {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat B GF} :
     iprop(MCell.pc h ↦ₘ aProcB ∗ MCell.reg h .ra ↦ₘ r ∗ procRun p h ∗
       (∃ v, MCell.mem (cntAddr p) ↦ₘ v) ∗ (∃ v, MCell.mem (auxAddr p) ↦ₘ v)) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
@@ -353,7 +355,7 @@ switch at `sw` is a switch point of `Sw` with an implementation (`hlink`): `boot
 processes runnable, and in the processes' slots their initial records, from `procA_resume` and
 `procB_resume`. Nothing here depends on the code at the switch points. -/
 theorem CoopCode.wp [Stratified D] (hP : CoopCode P sw) (hSw : Sw sw)
-    (hlink : SwtchLinked 1 D P Sw coopCs coopPay storeN) {Φ : Empty → KProp Nat GF} :
+    (hlink : SwtchLinked 1 D P Sw coopCs coopPay storeN) {Φ : Empty → KProp Nat B GF} :
     iprop([∗list] l ∈ coopCells, ∃ v, ⌜coopInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
         (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr P) Φ) := by
@@ -395,10 +397,12 @@ theorem CoopCode.wp [Stratified D] (hP : CoopCode P sw) (hSw : Sw sw)
 /-! ## The closed world -/
 
 /-- **Safety** of every program of the cooperative kernel (`CoopCode P sw`) whose switch at `sw`
-is a switch point of `Sw` with an implementation (`hlink`): from `coopInit`, however the two harts
-interleave, no thread of any reachable configuration is stuck (`CoopCode.wp`, `safe_of_wp`). -/
+is a switch point of `Sw` with an implementation (`hlink`) in the closed world (the base `KBase`,
+`noLabelDec`): from `coopInit`, however the two harts interleave, no thread of any reachable
+configuration is stuck (`CoopCode.wp`, `safe_of_wp`). -/
 theorem CoopCode.safe (hP : CoopCode P sw) (hSw : Sw sw)
-    (hlink : SwtchLinked 1 (noLabelDec (GF := Over NoLabels RegF)) P Sw coopCs coopPay storeN)
+    (hlink : SwtchLinked 1 (noLabelDec (B := KBase) (GF := Over NoLabels RegF)) P Sw coopCs
+      coopPay storeN)
     (es' : List (MExpr P)) (σ' : MState) (hsteps : ([.boot], coopInit) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   safe_of_wp (by decide) (fun _ _ => Option.some_ne_none _) (hP.wp hSw hlink) es' σ' hsteps

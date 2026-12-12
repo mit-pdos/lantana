@@ -3,20 +3,21 @@ import NoStepIndex.Examples.ProgramLogic.Kernel.SwtchRoutine
 
 /-! # The cooperative kernel with the switch as a routine
 
-The cooperative kernel of `Examples/ProgramLogic/Kernel/Coop.lean`, with its switch implemented by the routine
-of `Examples/ProgramLogic/Kernel/SwtchRoutine.lean` instead of the `swtch` instruction. The program
-`coopRoutineProg` holds the scheduler and `yield`, both calling the switch at `aRoutine = 44`,
-`procA` and `procB` (unchanged: they call `yield` at `23`), and the routine at `44`; it has no
-`swtch` instruction (`coopRoutineProg_not_isSwtch`). It is a program of the cooperative kernel
-(`coopRoutineProg_code : CoopCode coopRoutineProg aRoutine`), whose switch point is the entry of
-the routine (`coopRoutineProg_routine`). The initial state is the cooperative kernel's
-(`coopInit`).
+The cooperative kernel of `Examples/ProgramLogic/Kernel/Coop.lean`, with its switch implemented by
+the routine of `Examples/ProgramLogic/Kernel/SwtchRoutine.lean` instead of the `swtch` instruction.
+The program `coopRoutineProg` holds the scheduler and `yield`, both calling the switch at
+`aRoutine = 44`, `procA` and `procB` (unchanged: they call `yield` at `23`), and the routine at
+`44`; it has no `swtch` instruction (`coopRoutineProg_not_isSwtch`). It is a program of the
+cooperative kernel (`coopRoutineProg_code : CoopCode coopRoutineProg aRoutine`), whose switch
+point is the entry of the routine (`coopRoutineProg_routine`). The initial state is the
+cooperative kernel's (`coopInit`).
 
 Nothing about the kernel is proved again here: the processes, the scheduler, the initialisation
 and adequacy are proved once for every program of the cooperative kernel and every implemented
 switch (`CoopCode.safe`), and the routine is an implementation (`routine_linked`).
-`coopRoutine_safe`: from `coopInit`, however the two harts interleave, no thread of any reachable
-configuration is stuck. -/
+`coopRoutine_safe`: in the closed world of `Coop.lean` (the base `KBase`, `noLabelDec`), from
+`coopInit`, however the two harts interleave, no thread of any reachable configuration is
+stuck. -/
 
 noncomputable section
 
