@@ -21,7 +21,8 @@ Every claim carries one of four marks.
 
 - **[P]** proved in the prototype; the file and the theorem are named.  Paths are relative to
   `no-step-index/NoStepIndex/` on `agent/no-step-index-theory`, where the package is divided
-  into `Core/`, `Lang/`, `Lib/` and `Examples/`.
+  into the model (`Model/`), the program logic (`ProgramLogic/`), their instance `HeapLang/`,
+  and `Examples/`.
 - **[S]** read from the port's sources at `fd52916`; the file is named.  Counts are of text
   occurrences in `Lantana/` and `LantanaTest/`.
 - **[T]** compiled on a copy of the port: the branch `agent/no-step-index-port-trials`
@@ -44,7 +45,7 @@ The port's branch and worktree were not touched.
 | 2 | **An interface for `lWP`**, as a second judgment `lwpI` with a linking theorem (§4) | the class of tasks (`Task.lean`, 165 lines), `putPerm` and its lemmas, the contract and membership proofs of reentrant tasks, the fitting lemmas of stored tasks; two queues whose tasks put into each other link (creating both at run time takes code tokens, §4) | **[P]** `ProgramLogic/Judgment/WeakestPre.lean`, `ProgramLogic/Coinduction/Simulation.lean`, `Examples/ProgramLogic/Stored/TaskQueueFloor.lean`; **[T]** `ProgramLogic/Interface.lean`, a client of `Flag.set`, the handoff with `send` and `receive` as operations, the task queue with its reentrant client up to `adequacy` and `liveness_safety`; the ticket lock (also contended, and with its guarantee exported) and the handoff client through interfaces, with measures and with budgets, up to the port's closed theorems | new files only (578 lines for the judgment); the redone queue is as long as the port's and its client longer (559 lines against 492); a reentrant task's specification names the measure of `putTask`; in the budget tree the lock and the handoff are done, a library whose stored tasks are client code is not; medium risk |
 | 3 | **One closure and one coinduction lemma** (§5) | `Program/GWeakestPre.lean` of the library (559 lines, not used by Lantana); two of the three proofs of coinduction | **[P]** `ProgramLogic/Coinduction/GPaco.lean`, `ProgramLogic/Judgment/WeakestPre.lean` | low |
 | 4 | **Ranks in statements** (§6): a guarantee at one explicit rank; floors instead of subtypes and instance binders | the rank hypotheses of the structural guarantee rules and of the inference instances (94 `HasRank` and 43 `RankLe` arguments in `GuaranteeInfer.lean`); `IPropAt` in the adequacy premise; the subtype literals `⟨X, HasRank.fits…⟩` (90); the instance binders inside propositions behind 240 `%inferInstance` | **[T]** `Trace/GuaranteeAt.lean`, `Trace/GuaranteeAtInfer.lean`, `Trace/Adequacy/TemporalAt.lean`; **[P]** `Model/Tower/Floor.lean`, `Model/Tower/RankLe.lean` | the guarantee: new files exist, the old rules are corollaries; floors for subtypes are **[A]**; medium |
-| 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | **[P]** `ProgramLogic/Scoped/Instance.lean`, `Examples/ProgramLogic/Scoped/LockScoped.lean` | a direction: it needs a program logic that is generic in its logic, which the port's is not |
+| 5 | **Instances known in a scope** (§7): an index of the logic, not of the judgment | nothing; it adds what the port cannot state today (a handle for an instance whose resource has the rank of its users) | **[P]** `Model/Scoped/Instance.lean`, `ProgramLogic/Scoped/Instance.lean`, `Examples/ProgramLogic/Scoped/LockScoped.lean` | a direction: it needs a program logic that is generic in its logic, which the port's is not |
 | 6 | **Ranks in their own universe** (§8) | `ULift.{2} Nat` ranks and their arithmetic | **[P]** `Model/Tower/World.lean`, `Examples/ProgramLogic/Basics/OrdinalHeap.lean`; not tried on the port | low value, mechanical |
 
 Proposals 1 and 2 are independent.  Proposal 1 alone removes the cut judgments and the
@@ -946,8 +947,8 @@ Proposals:
 1. **One judgment in the library.**  Replace the pilot by the prototype's
    `ProgramLogic/Judgment/WeakestPre.lean`, in which the plain judgment *is* the judgment up to the closure
    (`pwp S d J X := gwp S d J ⊥ X`, an abbreviation), so there is one set of rules and no
-   ordering between two.  **[P]** The whole prototype (152 files, the examples included)
-   builds on it.
+   ordering between two.  **[P]** In the prototype the libraries of the program logic and
+   the 56 examples of programs build on it.
 2. **State coinduction once, as a Lean-level rule**, and derive the internal forms from it.
    **[P]** `ProgramLogic/Judgment/Judgment.lean`:
 
@@ -1150,10 +1151,11 @@ The prototype had three partial answers (a per-instance interface fixed for a wh
 static table, handles indexed by propositions of a table).  The general answer adds nothing
 to the judgment:
 
-- **[P]** `ProgramLogic/Scoped/Instance.lean`: the registry, the heap and the program interface lift to
-  `MonPred I PROP` by embedding every atom; world satisfaction and the masked update are
-  computed pointwise (`wsat_liftDec`, `monPred_at_fupd_liftDec`); a closed lifted judgment
-  is a closed base judgment and conversely (`monPred_at_pwp_closed`, `pwp_embed_closed`).
+- **[P]** `Model/Scoped/Instance.lean`: the registry and the heap lift to `MonPred I PROP` by
+  embedding every atom; world satisfaction and the masked update are computed pointwise
+  (`wsat_liftDec`, `monPred_at_fupd_liftDec`).  `ProgramLogic/Scoped/Instance.lean`: the
+  program interface lifts the same way, and a closed lifted judgment is a closed base judgment
+  and conversely (`monPred_at_pwp_closed`, `pwp_embed_closed`).
 - **[P]** `Examples/ProgramLogic/Scoped/LockScoped.lean`: scopes are lists of pairs `(l, P)`; `knows l P` is
   persistent; one static interface `lockScopedIface s` serves every lock:
 
@@ -1193,14 +1195,16 @@ With `I : Type v`, `B : Type u` and carriers in `Type (max u v)`, ranks could be
 
 **[P]** The prototype's tower is stated this way (`Model/Tower/World.lean`: `I : Type u`,
 `B : Type v`, `U : Type (max u v) → Type (max u v)`).  The change was to the `variable` lines
-of 25 files of `Tower/` (now in `Core/Tower/`, `Lang/` and `Lib/`).  Elaboration with `max` levels needed three things: one explicit
-universe argument at a use site whose statement leaves the universe open
-(`Examples/Model/Labels/Saved.lean`, `AuthPtr.mprop_alloc`); binders in one universe on the two instances
-whose only argument is the constructor of labels, because instance search does not solve
-`max ?u ?v =?= w`; and the argument type of a saved predicate in `Type (max u v)`.  No
-statement of `Core/Program/`, `Core/Inv/`, `Core/Logic/` or `Lib/Scoped/` changed.  With it, a HeapLang program
-is verified at ordinal ranks (ordinals in `Type 1`, the heap in `Type`) and closed by adequacy
-(`Examples/ProgramLogic/Basics/OrdinalHeap.lean`, `counterProg_safe`), which one universe did not allow.
+of 25 files of `Tower/` (since divided among `Model/`, `ProgramLogic/` and the examples).
+Elaboration with `max` levels needed three things: one explicit universe argument at a use
+site whose statement leaves the universe open (`Examples/Model/Labels/Saved.lean`,
+`AuthPtr.mprop_alloc`); binders in one universe on the two instances whose only argument is
+the constructor of labels, because instance search does not solve `max ?u ?v =?= w`; and the
+argument type of a saved predicate in `Type (max u v)`.  No statement of what is now
+`ProgramLogic/Judgment/`, `Model/Inv/`, `Model/Logic/` or the logic of scopes changed.  With
+it, a HeapLang program is verified at ordinal ranks (ordinals in `Type 1`, the heap in
+`Type`) and closed by adequacy (`Examples/ProgramLogic/Basics/OrdinalHeap.lean`,
+`counterProg_safe`), which one universe did not allow.
 
 On the port this was not tried.  The change is to the `variable` lines of about 34 files of
 the library and to `WorldSig`.  The gain is `NatRank`, its `OfNat`, `Decidable`, `Add` and
@@ -1350,7 +1354,7 @@ has the design and a table from claims to theorems):
 | the judgment | `ProgramLogic/Judgment/Iface.lean`, `ProgramLogic/Judgment/Closure.lean`, `ProgramLogic/Judgment/Judgment.lean` (`ProgramLogic/Judgment/WeakestPre.lean` imports them and gives the overview) | `Iface`, `Iface.Composable`; `wpClo`, `wpClo_wcompatible`; `gwp`, `pwp`; the rules (`gwp_bind`, `gwp_strong_mono`, `iface_gwp`, …); `gwp_cofix`, `gwp_cofix_indexed`, `gwp_coind`; `pwp_eq_gfp`, `pwp_unfold`, `gwp_bind_guarded` |
 | simulation and linking for the judgment | `ProgramLogic/Judgment/World.lean`, `ProgramLogic/Judgment/Link.lean` | `gwp_sim`, `pwp_bot_sim`, `gwp_mono_world`, `gwp_mono_iface_pers`, `gwp_iff_pwp_const`; `pwp_link_frame`, `Iface.MaskMono` (in `ProgramLogic/Judgment/Iface.lean`), `linkMap`, `pwp_link`, `CallSpec.pwp_link_call` |
 | call specifications, implementations | `ProgramLogic/Judgment/CallSpec.lean`, `ProgramLogic/Judgment/Call.lean`, `ProgramLogic/Judgment/Implements.lean` (`ProgramLogic/Judgment/Compose.lean` imports them and gives the overview) | `CallSpec`; `CallSpec.Callable`; `CallSpec.Implements` |
-| the logic of scopes | `ProgramLogic/Scoped/Instance.lean`, `Examples/ProgramLogic/Scoped/LockScoped.lean` | §7 |
+| the logic of scopes | `Model/Scoped/Instance.lean`, `ProgramLogic/Scoped/Instance.lean`, `Examples/ProgramLogic/Scoped/LockScoped.lean` | §7 |
 | pure facts under updates, invariants allocated open | `Model/Inv/Plain.lean`, `Model/Inv/Invariants.lean` | from the port |
 
 On the trial branch (`agent/no-step-index-port-trials`, `126dce0`; paths from the root of the
