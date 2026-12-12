@@ -12,6 +12,9 @@ Usage: pl_downstream.py FILE...
     `lwp.Hyp Expr Val (IProp W)`;
   * a universe level of the meta code is `Lean.Level` (`Level` is the order of levels of
     `Lantana.Prelude.Level`).
+
+The import of `Lantana.ProgramLogic.Ranks` is then left out where another import already
+re-exports it (see `prune` below, run after all files are rewritten).
 """
 
 import pathlib
@@ -20,7 +23,7 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-IMPORT = re.compile(r"^(public )?import (Lantana\.ProgramLogic(?:\.[\w.]+)?)\s*$", re.M)
+IMPORT = re.compile(r"^(public )?import (Lantana\.ProgramLogic(?:\.[\w.]+)?)[ \t]*$", re.M)
 
 files = sys.argv[1:]
 subprocess.run([sys.executable, str(HERE / "pl_reindex.py"), "--tower", *files], check=True)
@@ -37,3 +40,41 @@ for f in files:
         s = s[:last.end()] + f"\n{pub}import Lantana.ProgramLogic.Ranks" + s[last.end():]
     s = re.sub(r"\{u : Level\}", "{u : Lean.Level}", s)
     p.write_text(s, encoding="utf-8")
+
+
+ROOT = HERE.parent.parent
+TARGET = "Lantana.ProgramLogic.Ranks"
+ANY = re.compile(r"^(?:public )?(?:meta )?import ([\w.]+)[ \t]*$", re.M)
+PUB = re.compile(r"^public (?:meta )?import ([\w.]+)[ \t]*$", re.M)
+_pub = {}
+
+
+def public_imports(mod):
+    if mod not in _pub:
+        base = ROOT / "no-step-index" if mod.startswith("NoStepIndex") else ROOT
+        path = base / (mod.replace(".", "/") + ".lean")
+        _pub[mod] = PUB.findall(path.read_text(encoding="utf-8")) if path.exists() else []
+    return _pub[mod]
+
+
+def reexports(mod, seen=None):
+    """`mod` is `TARGET` or re-exports it through public imports."""
+    seen = set() if seen is None else seen
+    if mod == TARGET:
+        return True
+    if mod in seen:
+        return False
+    seen.add(mod)
+    return any(reexports(m, seen) for m in public_imports(mod))
+
+
+def prune(f):
+    p = pathlib.Path(f)
+    s = p.read_text(encoding="utf-8")
+    m = re.search(r"^(?:public )?import Lantana\.ProgramLogic\.Ranks\n", s, re.M)
+    if m and any(reexports(x) for x in ANY.findall(s) if x != TARGET):
+        p.write_text(s[:m.start()] + s[m.end():], encoding="utf-8")
+
+
+for f in files:
+    prune(f)
