@@ -18,6 +18,7 @@ public import Lantana.BaseLogic.Ranks.IProp
 public import Lantana.BaseLogic.Ranks.InvHeap
 public import Lantana.BaseLogic.Ranks.LockLevel
 public import Lantana.BaseLogic.Ranks.Logic
+public import Lantana.BaseLogic.Ranks.Mask.CoPset
 public import Lantana.BaseLogic.Ranks.Mask.FUpd
 public import Lantana.BaseLogic.Ranks.Mask.Invariants
 public import Lantana.BaseLogic.Ranks.Model.MUpd

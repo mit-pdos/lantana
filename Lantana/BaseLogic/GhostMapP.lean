@@ -13,7 +13,7 @@ module
 public import Lantana.BaseLogic.Ghost.Own
 public import Iris.Algebra.HeapView
 
-/-! # Ghost maps of a world signature
+/-! # Ghost maps of a ghost signature
 
 The part of the ghost maps (`Lantana.BaseLogic.Ghost.Lib.GhostMap`) that Lantana uses, over
 `PROP` at a camera of the ghost signature `G`, with keys and values in any universe: the

@@ -15,7 +15,7 @@ public import Iris.Algebra.Lib.MonoList
 public import Iris.BI.Lib.Fractional
 
 /-!
-# Ghost state for append-only lists of a world signature
+# Ghost state for append-only lists of a ghost signature
 
 The append-only lists of `Lantana.BaseLogic.Ghost.Lib.MonoList` over `PROP`, at a camera of the
 ghost signature `G`, for elements in any universe (Lantana's model history records obligation
