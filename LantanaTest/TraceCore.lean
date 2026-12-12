@@ -8,10 +8,11 @@ public import Lantana.Trace
 
 /-! Tests for the core of the trace layer, over any world with the instances of the layer: the
 invariant terms of the formulas, with the guarantees of their contents, make the interpretations
-of their registry entries, and a record entry reads the record at its position (E3); inference at the rank
-found for a formula, from instances of its parts with rank side conditions (`RankLe`), also at a
-symbolic rank and at a goal rank that is not normalised (E1); and `guar_or` at the common rank
-of a state fact of rank zero and a proposition of rank `succ zero`. -/
+of their registry entries, and a record entry reads the record at its position (E3); inference
+at the rank found for a formula, from instances of its parts with rank side conditions
+(`RankLe`), also at a symbolic rank and at a goal rank that is not normalised (E1); and
+`guar_or` at the common rank of a state fact of rank zero and a proposition of rank
+`succ zero`. -/
 
 namespace LantanaTest.TraceCore
 

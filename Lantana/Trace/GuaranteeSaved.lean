@@ -11,11 +11,11 @@ public import NoStepIndex.Ghost.Lib.GhostMap
 /-! # Temporal formulas in ghost state
 
 A saved proposition names a temporal formula of rank `s` at a name of rank `s`; stored with the
-validity of its guarantee, the pair guarantees that property by itself (`savedGuar`). The world needs saved labels
-(`SavedLabel GF.U`) that its interpretation decodes trivially (`SavedDec`). Also a ghost map of
-formulas of rank `s` chosen at run time, one per request (`requestMapInv`), whose invariant
-guarantees at all times the trace property of every registered request: the requests' names are
-ghost, the map is trace-visible. -/
+validity of its guarantee, the pair guarantees that property by itself (`savedGuar`). The world
+needs saved labels (`SavedLabel GF.U`) that its interpretation decodes trivially (`SavedDec`).
+Also a ghost map of formulas of rank `s` chosen at run time, one per request (`requestMapInv`),
+whose invariant guarantees at all times the trace property of every registered request: the
+requests' names are ghost, the map is trace-visible. -/
 
 @[expose] public noncomputable section
 

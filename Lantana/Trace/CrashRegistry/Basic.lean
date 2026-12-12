@@ -235,8 +235,8 @@ instance promisePers_persistent (S : Spec Expr State Event Tag s) (k : OblId) (t
     (P Q : IPropAt GF s) : Persistent (promisePers S k t P Q) := by
   unfold promisePers; infer_instance
 
-instance promisePers_hasRank (S : Spec Expr State Event Tag s) (k : OblId) (t : Tag) (P Q : IPropAt GF s) :
-    HasRank (promisePers S k t P Q) (Rank.succ s) := by
+instance promisePers_hasRank (S : Spec Expr State Event Tag s) (k : OblId) (t : Tag)
+    (P Q : IPropAt GF s) : HasRank (promisePers S k t P Q) (Rank.succ s) := by
   unfold promisePers; infer_instance
 
 /-! ## The bookkeeping -/
