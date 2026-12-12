@@ -34,7 +34,7 @@ section EctxLifting
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : EctxLanguage Expr Ectx State Event Val] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF]
+  [ModelGS Idx GF.G]
   [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF]

@@ -8,6 +8,7 @@ public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 public import Lantana.Algebra.AuthMra
 public import Lantana.BaseLogic.GhostMapP
+public import Lantana.BaseLogic.Ranks
 public import Lantana.HeapLang.Examples.Lib
 
 /-! # A ticket lock that can be deleted
@@ -125,7 +126,7 @@ abbrev TMap (V : Type _) := Std.ExtTreeMap Int V compare
 the map of unlock obligations, the ghost variable of the lock token, the authoritative layer of the
 lock (`AuthMra` on layers) and the alive token (a ghost variable of `Unit`). -/
 class TicketLockG (GF : WorldSig) where
-  [ticketG : GhostMapPG GF Int TicketInfo (Std.ExtTreeMap Int · compare)]
+  [ticketG : GhostMapPG GF.G Int TicketInfo (Std.ExtTreeMap Int · compare)]
   [oblG : GhostMapG GF.G Int (Option OblId) (Std.ExtTreeMap Int · compare)]
   [tokenG : GhostVarG GF.G Int]
   configG : ElemG GF (AuthMra (α := Layer) (· ≤ ·))
@@ -199,7 +200,7 @@ omit [TicketLockG GF] in
 /-- A ghost variable is two halves. -/
 theorem ghostVar_halves (γ : GName) (a : A) :
     (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  have h := ghost_var_split (I := GF.I) (F := GF.F) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
+  have h := ghost_var_split (PROP := IProp GF) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iintro H
   iapply h $$ H
@@ -282,7 +283,7 @@ end Ghost
 /-! ## The invariants -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx]
 
 /-- The fractions of `curr`: a quarter in the lock invariant, three quarters with the holder. -/
@@ -401,14 +402,14 @@ def lockToken (γ : TicketLockName) (κu : OblId) : IProp GF :=
   iprop(∃ c : Int, (γ.γk ↪VAR{.own (1 : Qp).half} c) ∗
     (γ.γt ↪◯PMAP[c + 1]{.discard} (none : TicketInfo)) ∗ (γ.γo ↪◯MAP[c + 1]{.discard} some κu))
 
-omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] in
 theorem lockToken_unfold (γ : TicketLockName) (κu : OblId) :
     lockToken (GF := GF) γ κu = iprop(∃ c : Int, (γ.γk ↪VAR{.own (1 : Qp).half} c) ∗
       (γ.γt ↪◯PMAP[c + 1]{.discard} (none : TicketInfo)) ∗
       (γ.γo ↪◯MAP[c + 1]{.discard} some κu)) := by
   unfold lockToken; rfl
 
-omit [ModelGS Idx GF] [HeapGS GF] in
+omit [ModelGS Idx GF.G] [HeapGS GF] in
 instance lockToken_hasRank (γ : TicketLockName) (κu : OblId) :
     HasRank (lockToken (GF := GF) γ κu) Rank.zero := by
   rw [lockToken_unfold]; infer_instance
@@ -600,11 +601,11 @@ the fuel: a function that terminates without witness induction has layer `0` and
 `∃ μ` in front of its spec. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLockG GF]
   [FairChoices Idx]
 
-omit [InvGS GF] [ModelGS Idx GF] [TicketLockG GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TicketLockG GF] in
 /-- A points-to is a quarter and three quarters. -/
 theorem pointsTo_quarters (l : Loc) (v : Option Val) :
     l ↦ v ⊣⊢@{IProp GF} l ↦{.own q14} v ∗ l ↦{.own q34} v := by
@@ -646,7 +647,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblI
   lwp_expr_simp
   lwp_step HT HG HF
   imod Obl.new_discharged E ℓ with ⟨%κu, #Dk, -⟩
-  imod ghostMapP_alloc (GF := GF) (K := Int) (V := TicketInfo) (H := TMap)
+  imod ghostMapP_alloc (PROP := IProp GF) (K := Int) (V := TicketInfo) (H := TMap)
     ({[0 := none]} : TMap TicketInfo) with ⟨%γt, Ht, Hte⟩
   ihave Hte := BigSepM.bigSepM_singleton.mp $$ Hte
   imod ghostMapPElem_persist $$ Hte with #Hte
@@ -1062,7 +1063,7 @@ end Specs
 /-! ## Acquire -/
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLockG GF]
   [FairChoices Idx]
 
@@ -1781,7 +1782,7 @@ def aliveFairLockTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
   fairLockTrSpec tl ∧ₜ
     ∃ₜ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₜ ∧ₜ □ₜ lockInvAliveTrSpec next curr
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx]
 
 omit [TicketLockG GF] in

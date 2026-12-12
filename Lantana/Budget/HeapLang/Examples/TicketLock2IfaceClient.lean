@@ -40,7 +40,7 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
 /-- **The client against the lock's interface, with units**: `TicketLock2Client.Budgeted.main_spec`

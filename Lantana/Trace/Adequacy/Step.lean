@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Model
+public import Lantana.BaseLogic.Ranks
 public import Lantana.ProgramLogic.OblForest
 
 /-! # Adequacy: facts about one step
@@ -270,7 +271,7 @@ section Ghost
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic (toVal)
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
 
 /-- The `Th.done` token of a finished thread `j` running `e` (`True` for a running one). -/
 noncomputable def doneToken (j : ThreadId) (e : Expr) : IProp GF :=
@@ -295,7 +296,7 @@ instance doneTokens_persistent (tp : ThreadPool Expr) :
 /-- The owners of the obligations are below the thread count of the model. -/
 theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (GF := GF) h a Ω W FW n tc crashed ⊢
+    modelInterp (PROP := IProp GF) h a Ω W FW n tc crashed ⊢
       ⌜∀ k fu o, get? Ω k = some (.assigned fu o) → o < tc⌝ := by
   unfold modelInterp
   iintro ⟨-, -, Hf, -, -⟩
@@ -309,7 +310,7 @@ threads and the model at the crashed threads of `ρ`. -/
 theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : ThreadPool Expr}
     {ρ : Cfg Expr State} (hτ : ρ.1 = tp) (h : List MEvent) (a : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
-    doneTokens tp ∗ modelInterp (GF := GF) h a Ω W FW n tp.length (Cfg.Crashed ρ) ⊢
+    doneTokens tp ∗ modelInterp (PROP := IProp GF) h a Ω W FW n tp.length (Cfg.Crashed ρ) ⊢
       ⌜ObligationsThreadActive Ω ρ⌝ := by
   classical
   by_cases hact : ObligationsThreadActive Ω ρ
@@ -336,7 +337,7 @@ theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : T
 /-- A stutter moves the model to the next step index. -/
 theorem modelInterp_step_idx (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (GF := GF) h a Ω W FW n tc crashed ⊢
+    modelInterp (PROP := IProp GF) h a Ω W FW n tc crashed ⊢
       |==> modelInterp (h ++ [(n + 1, Ω)]) (a + 1) Ω W FW (n + 1) tc crashed := by
   unfold modelInterp
   iintro ⟨HH, Hs, Hf, Hw, HFW, %hI⟩

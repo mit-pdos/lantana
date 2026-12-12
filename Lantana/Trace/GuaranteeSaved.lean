@@ -8,6 +8,7 @@ public import Lantana.Trace.GuaranteeInfer
 public import NoStepIndex.Model.Saved.Saved
 public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 
+public import Lantana.BaseLogic.Ranks
 /-! # Temporal formulas in ghost state
 
 A saved proposition (`NoStepIndex/Model/Saved/Saved.lean`) holds a temporal formula of rank `s`
@@ -29,7 +30,7 @@ open Iris.Std LawfulPartialMap
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 

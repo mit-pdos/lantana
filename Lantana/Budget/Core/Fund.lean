@@ -24,7 +24,7 @@ namespace Lantana.Budget
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open scoped Lantana.Measure Ordinals.Ordinal
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
 
 /-- The measure `μ` for each obligation of `G`, in fuel of the layer `L`. -/
 def fund (G : OblIds) (L : Layer) (μ : Measure) : IProp GF :=

@@ -24,7 +24,7 @@ open scoped Lantana.TrProp
 section Open
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
@@ -139,7 +139,7 @@ section Closed
 open Cameras
 
 variable {Idx Expr State Event Val : Type} [Language Expr State Event Val]
-  [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event)]
+  [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event).G]
   [TemporalGS Expr State Event (modelSig Idx Expr State Event)]
   [StateInterp Expr State Event (modelSig Idx Expr State Event)]
   [Fairness.Assumptions Idx Expr State]
@@ -235,7 +235,7 @@ section MonoRank
 open Cameras
 
 variable {Idx Expr State Event Val : Type} [Language Expr State Event Val]
-  [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event)]
+  [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event).G]
   [TemporalGS Expr State Event (modelSig Idx Expr State Event)]
   [StateInterp Expr State Event (modelSig Idx Expr State Event)]
   [Fairness.Assumptions Idx Expr State]

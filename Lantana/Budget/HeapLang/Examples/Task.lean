@@ -23,7 +23,7 @@ open Iris Iris.BI NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open scoped Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 
 section Stored
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The judgment of a task `f a` of the depth `d` that discharges `K`, in the family `X`: with the

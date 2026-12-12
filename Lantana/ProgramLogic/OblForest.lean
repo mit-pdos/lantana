@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.IProp
+public import Lantana.BaseLogic.Ranks.IProp
 public import Iris.BI
 public import Iris.BI.Lib.Fractional
 public import Iris.Std.CoPset
@@ -16,6 +16,7 @@ public import Lantana.Algebra.Measure
 public import Lantana.ProgramLogic.TemporalClass
 public import Lantana.BaseLogic.Model.OPreds
 
+public import Lantana.BaseLogic.Ranks
 /-! # The obligation-forest interface
 
 The sealed interface of the obligation model: the predicates (`Par.kids`, `Th.active`,
@@ -36,7 +37,7 @@ open scoped Lantana.Measure Ordinals.Ordinal
 
 section Predicates
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
 
 /-! ## The predicates
 
@@ -72,8 +73,8 @@ def Obl.fuel (k : OblId) (ℓ : Layer) (μ : Measure) : IProp GF := Model.OPreds
 
 /-- An invariant over the status of `k`: `P` while live, `R` once discharged. -/
 @[irreducible]
-def Obl.inv (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I} [HasRank P r₁]
-    [HasRank R r₂] : IProp GF :=
+def Obl.inv [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I}
+    [HasRank P r₁] [HasRank R r₂] : IProp GF :=
   Model.OPreds.oblInv N k P R
 
 /-- A witness of `k` at layer `ℓ`. -/
@@ -132,8 +133,10 @@ private theorem Obl.discharged_unfold :
   funext k; exact Obl.discharged.eq_1 k
 private theorem Obl.fuel_unfold : Obl.fuel (GF := GF) = Model.OPreds.oblFuel := by
   funext k ℓ μ; exact Obl.fuel.eq_1 k ℓ μ
-private theorem Obl.inv_unfold : Obl.inv (GF := GF) = Model.OPreds.oblInv := by
-  funext N k P R r₁ r₂ _ _; exact Obl.inv.eq_1 N k P R
+private theorem Obl.inv_unfold [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
+    {r₁ r₂ : GF.I} [HasRank P r₁] [HasRank R r₂] :
+    Obl.inv N k P R = Model.OPreds.oblInv N k P R :=
+  Obl.inv.eq_1 N k P R
 private theorem Wit.layer_unfold : Wit.layer (GF := GF) = Model.OPreds.witLayer := by
   funext k ℓ; exact Wit.layer.eq_1 k ℓ
 private theorem Wit.cred_unfold : Wit.cred (GF := GF) = Model.OPreds.witCred := by
@@ -159,7 +162,7 @@ end Predicates
 
 section Updates
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
 
 /-- The base model update `|=[n]=>m P` at position `n`: rounds that may change the obligations
 and the witnesses and add fairness witnesses. -/
@@ -199,7 +202,7 @@ scoped macro_rules
 
 section
 variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF]
+  [ModelGS Idx GF.G]
 
 /-- The fancy model update `|={E₁,∅}=> |=[n]=>m |={∅,E₂}=> P` at position `n`. -/
 def mupdFancy (E₁ E₂ : CoPset) (n : Nat) (P : IProp GF) : IProp GF :=
@@ -242,7 +245,7 @@ scoped notation:max "thCarriers " i:max B:max => Th.carriers i B
 
 section Rules
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
 
 /-- The bill of a parent: the bill of a thread, nothing for an obligation. -/
 abbrev Par.bill : Parent → OblIds → IProp GF
@@ -342,12 +345,13 @@ instance Obl.discharged_persistent (k : OblId) : Persistent (Obl.discharged (GF 
 instance Obl.fuel_hasRank (k : OblId) (ℓ : Layer) (μ : Measure) :
     HasRank (Obl.fuel (GF := GF) k ℓ μ) Rank.zero := by
   rw [Obl.fuel_unfold]; infer_instance
-instance Obl.inv_persistent (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I}
-    [HasRank P r₁] [HasRank R r₂] : Persistent (Obl.inv N k P R) := by
+instance Obl.inv_persistent [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
+    {r₁ r₂ : GF.I} [HasRank P r₁] [HasRank R r₂] : Persistent (Obl.inv N k P R) := by
   rw [Obl.inv_unfold]; infer_instance
-instance Obl.inv_hasRank (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ r t : GF.I}
-    [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r] [RankEq (Rank.succ r) t] :
-    HasRank (Obl.inv N k P R) t := by
+instance Obl.inv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
+    {r₁ r₂ r t : GF.I} [HasRank P r₁] [HasRank R r₂] [e : RankEq (Rank.max r₁ r₂) r]
+    [RankEq (Rank.succ r) t] : HasRank (Obl.inv N k P R) t := by
+  obtain ⟨rfl⟩ := e
   rw [Obl.inv_unfold]; infer_instance
 instance Wit.layer_hasRank (k : OblId) (ℓ : Layer) :
     HasRank (Wit.layer (GF := GF) k ℓ) Rank.zero := by
@@ -574,14 +578,16 @@ section FUpd
 variable [InvGS GF]
 
 theorem Obl.inv_alloc_assigned (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
-    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r] :
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [e : RankEq (Rank.max r₁ r₂) r] :
     ⊢@{IProp GF} Obl.assigned k (Qp.half 1) -∗ P ={E}=∗ Obl.inv N k P R := by
+  obtain ⟨rfl⟩ := e
   rw [Obl.assigned_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_assigned E N k P R
 
 theorem Obl.inv_alloc_discharged (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
-    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r] :
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [e : RankEq (Rank.max r₁ r₂) r] :
     ⊢@{IProp GF} Obl.discharged k -∗ R ={E}=∗ Obl.inv N k P R := by
+  obtain ⟨rfl⟩ := e
   rw [Obl.discharged_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_alloc_discharged E N k P R
 
@@ -591,10 +597,11 @@ def Obl.variant (k : OblId) (P R : IProp GF) : IProp GF :=
   iprop((Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R))
 
 theorem Obl.inv_acc (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
-    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
+    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [e : RankEq (Rank.max r₁ r₂) r]
     (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> Obl.variant k P R ∗
       (Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
+  obtain ⟨rfl⟩ := e
   unfold Obl.variant
   rw [Obl.assigned_unfold, Obl.discharged_unfold, Obl.inv_unfold]
   exact Model.OPreds.oblInv_acc E N k P R hN
@@ -1187,7 +1194,7 @@ section AdequacyRunStep
 
 open Iris.Std LawfulPartialMap
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
 
 /-- A terminated thread owns no obligation of the model. -/
 theorem Th.done_modelInterp_not_owner (i : ThreadId) (h : List Model.MEvent) (a : Nat)

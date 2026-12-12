@@ -31,7 +31,7 @@ abbrev setDepth : Depth := Depth.above []
 abbrev waitDepth : Depth := Depth.above []
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [FairChoices Idx]
 
 theorem init_spec (L : Layer) (i : ThreadId) (G : OblIds) (p : Parent)

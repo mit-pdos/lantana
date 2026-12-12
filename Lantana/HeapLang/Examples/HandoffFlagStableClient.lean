@@ -56,7 +56,7 @@ abbrev taskRank (GF : WorldSig) : GF.I := Rank.succ (Rank.succ (Rank.succ Rank.z
 /-! ## The task -/
 
 section Task
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The task `set x` at layer `0`, stored as the floor at `taskRank` of its judgment, which is
@@ -96,7 +96,7 @@ end Task
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx]
 
 /-- `main` returns `1` and keeps its commitment to create a flag and a handoff cell. -/
@@ -404,7 +404,7 @@ theorem gMain_external_subset (i : ThreadId) : gMain i ⊆ (rMain i ∧ₜ rHand
   exact ⟨⟨hr, m, hm, ⟨x, FlagStable.flagTrSpec_external_subset x _ hx⟩, hbef⟩,
     m, hm, ⟨b, Handoff.handoffInvTrSpec_handoffTr b _ hb⟩, hbef⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx]
 
 /-- Inferred, with the guarantees of the flag and of the handoff as instances: the flag's

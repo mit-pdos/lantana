@@ -32,7 +32,7 @@ open Lantana.HeapLang.Examples.TicketLock2 (init acquire release TicketLock2G Ti
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Iface
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
 /-! ## The operations -/

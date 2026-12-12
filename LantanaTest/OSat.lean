@@ -19,22 +19,22 @@ noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Emp
 
 /-! Allocation. -/
 
-example : ⊢@{IProp TestGF} |==> ∃ _ : OSatGS TestGF, osat ∅ :=
+example : ⊢@{IProp TestGF} |==> ∃ _ : OSatGS TestGF.G, osat ∅ :=
   osat_alloc
 
 /-- Allocate the ghost state and one assigned obligation at id `0`. -/
-example : ⊢@{IProp TestGF} |==> ∃ _ : OSatGS TestGF,
+example : ⊢@{IProp TestGF} |==> ∃ _ : OSatGS TestGF.G,
     osat (insert ∅ 0 (.assigned (1 : Ordinal.{1}) 0)) ∗ OSat.assigned 0 1 ∗
       OSat.fuel 0 (1 : Ordinal.{1}) := by
   imod osat_alloc with ⟨%G, Hs⟩
-  imod @osat_alloc_obl_assigned _ G ∅ 0 (get?_empty 0) (1 : Ordinal.{1}) 0 $$ Hs
+  imod @osat_alloc_obl_assigned _ _ _ G ∅ 0 (get?_empty 0) (1 : Ordinal.{1}) 0 $$ Hs
     with ⟨Hs, -, -, Ha, Hf, -⟩
   imodintro
   iexists G
   iframe
 
 section
-variable [OSatGS TestGF]
+variable [OSatGS TestGF.G]
 
 /-- The life of an obligation at a fresh id: allocation with fuel `1`, one step of progress
 with the unit of fuel, and discharge. -/

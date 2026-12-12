@@ -9,6 +9,7 @@ public import Lantana.Trace.TemporalFormulaRun
 public import Lantana.BaseLogic.BigOp
 public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 
+public import Lantana.BaseLogic.Ranks
 /-! # The crash registry: definitions, opening, starting and the guarantee
 
 A crash registry is one "always" formula per group of threads that one step can crash together.
@@ -74,7 +75,7 @@ def Readings.spec (G : Readings Expr State Event Tag) : TrProp (EventCfg Expr St
 end Readings
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF]
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
@@ -174,7 +175,7 @@ theorem members_alloc (js : List ThreadId) :
   imod ghost_var_alloc (G := GF.G) (js.map Member.mk) with ⟨%γm, H⟩
   imodintro
   iexists γm
-  have h := ghost_var_split (I := GF.I) (F := GF.F) (G := GF.G) γm (js.map Member.mk) (Qp.half 1)
+  have h := ghost_var_split (PROP := IProp GF) (G := GF.G) γm (js.map Member.mk) (Qp.half 1)
     (Qp.half 1)
   rw [Qp.half_add_half] at h
   iapply h $$ H

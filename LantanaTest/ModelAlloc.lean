@@ -17,7 +17,7 @@ open Iris Iris.BI Lantana Lantana.Model Lantana.HeapLang
 noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Exp State Empty
 
 example (crashed : ThreadId → Prop) :
-    ⊢@{IProp TestGF} |==> ∃ γ : ModelNames, letI := ModelGS.ofNames (GF := TestGF) (Idx := Empty) γ
+    ⊢@{IProp TestGF} |==> ∃ γ : ModelNames, letI := ModelGS.ofNames (G := TestGF.G) (Idx := Empty) γ
       iprop(modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed ∗ OFair.counts fun _ => some 0) :=
   modelInterp_alloc_names 0 crashed
 

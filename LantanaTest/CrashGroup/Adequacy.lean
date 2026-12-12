@@ -34,7 +34,7 @@ def eventuallyReturnedOrDead : TrProp (EventCfg Exp St Empty) :=
   fun τ => ∀ i, i = 1 ∨ i = 2 → (◇ₜ TrProp.state (ReturnedOrDead i)) τ
 
 section Init
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [GroupGS GF]
   [CrashRegistryG GF Tag]
 
 omit [InvGS GF] [GroupGS GF] [CrashRegistryG GF Tag] in
@@ -45,7 +45,7 @@ theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
   unfold lwp.liftTerm
   iframe Hd
 
-omit [InvGS GF] [ModelGS Empty GF] [CrashRegistryG GF Tag] in
+omit [InvGS GF] [ModelGS Empty GF.G] [CrashRegistryG GF Tag] in
 /-- The state interpretation of the initial configuration. -/
 theorem groupInterp_init (a b : Nat) :
     factsAuth (GF := GF) [] ⊢ groupInterp true (groupPool a b) := by

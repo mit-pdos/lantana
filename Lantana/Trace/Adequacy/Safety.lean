@@ -51,7 +51,7 @@ def safetyIris (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (EventCf
 section SafetyRun
 
 variable [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF]
+  [ModelGS Idx GF.G]
   [L : LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
@@ -119,7 +119,7 @@ theorem lwp_adequacy_safety_si_late [Crash Expr State Event Val] {GF : WorldSig}
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) (hj : j < tp.length) :
-    (∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
@@ -148,10 +148,10 @@ theorem lwp_adequacy_safety_si_late [Crash Expr State Event Val] {GF : WorldSig}
   have hsafe : (∀ k, safeNow (Expr := Expr) (State := State) j Φ ⟨0 + k, τf⟩) →
       safetyIris j Φ ⟨0, τf⟩ :=
     TrProp.always_iff.mpr
-  refine hsafe (fupd_soundness_emp GF ?_)
+  refine hsafe (fupd_soundness_emp (IProp GF) ?_)
   imod adequacy_alloc_names (GF := GF) (Idx := Idx) σ tp (τf 0).events (Cfg.Crashed (tp, σ))
     with ⟨%γ, HM, Hk, Hcnt, Hhist, HR, HB⟩
-  letI : ModelGS Idx GF := ModelGS.ofNames γ.1
+  letI : ModelGS Idx GF.G := ModelGS.ofNames γ.1
   letI : TemporalGS Expr State Event GF := TemporalGS.ofNames γ.2
   ihave H := hwp $$ Hk Hcnt
   imod H with ⟨%SI, %fp, %Ψ, H⟩
@@ -196,7 +196,7 @@ theorem lwp_adequacy_safety [Crash Expr State Event Val] {GF : WorldSig} [InvGS 
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) (hj : j < tp.length)
-    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
@@ -235,7 +235,7 @@ theorem lwp_adequacy_temporal_safety_si_late_at [Crash Expr State Event Val]
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) (hj : j < tp.length) :
-    (∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
@@ -288,7 +288,7 @@ theorem lwp_adequacy_temporal_safety_si_late [Crash Expr State Event Val]
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) (hj : j < tp.length) :
-    (∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
@@ -329,7 +329,7 @@ theorem lwp_adequacy_temporal_safety_at [Crash Expr State Event Val] {GF : World
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) (hj : j < tp.length)
-    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
@@ -369,7 +369,7 @@ theorem lwp_adequacy_temporal_safety [Crash Expr State Event Val] {GF : WorldSig
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) (hj : j < tp.length)
-    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
@@ -408,7 +408,7 @@ theorem lwp_adequacy_temporal_notStuck_si_late_at [Crash Expr State Event Val]
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) (htp : tp ≠ []) :
-    (∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
@@ -445,7 +445,7 @@ theorem lwp_adequacy_temporal_notStuck_si_late [Crash Expr State Event Val]
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) (htp : tp ≠ []) :
-    (∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
@@ -482,7 +482,7 @@ theorem lwp_adequacy_temporal_notStuck_at [Crash Expr State Event Val] {GF : Wor
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) (htp : tp ≠ [])
-    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
@@ -518,7 +518,7 @@ theorem lwp_adequacy_temporal_notStuck [Crash Expr State Event Val] {GF : WorldS
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) (htp : tp ≠ [])
-    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),

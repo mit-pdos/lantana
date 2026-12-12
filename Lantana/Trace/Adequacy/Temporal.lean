@@ -35,7 +35,7 @@ open scoped Lantana.TrProp
 /-- The ghost state a world must provide before the temporal layer is allocated: the model's,
 the history's and the registry's. -/
 class TemporalGpreS (Idx : outParam Type) (Expr State Event : Type) (GF : WorldSig) where
-  [modelG : ModelGpreS Idx GF]
+  [modelG : ModelGpreS Idx GF.G]
   [histG : MonoListG GF.G (HistEntry Expr State Event)]
   [regG : RegGpreS Expr State Event GF]
 
@@ -45,7 +45,7 @@ section Lwp
 
 variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvContext Expr Ectx]
   [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF]
+  [ModelGS Idx GF.G]
   [L : LantanaGS Expr State Event Val GF] [Fairness.Assumptions Idx Expr State]
 
 /-- The running system of `lWP`: the registry state, the whole of its base and the running
@@ -168,7 +168,7 @@ end Lwp
 /-- The pieces of the initial threads in the premise of the adequacy theorems, when no initial
 thread is crashed. -/
 theorem init_threads_of_not_crashed {Expr State Event Val : Type} [Language Expr State Event Val]
-    [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] {σ : State}
+    [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G] {σ : State}
     {tp : ThreadPool Expr} (h : ∀ j, ¬ Cfg.Crashed (tp, σ) j) :
     ([∗list] j ∈ List.range tp.length,
         (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ⊢@{IProp GF}
@@ -191,7 +191,7 @@ theorem lwp_adequacy_temporal_si_late_at {Expr State Event Val Ectx : Type}
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) :
-    (∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
@@ -220,10 +220,10 @@ theorem lwp_adequacy_temporal_si_late_at {Expr State Event Val Ectx : Type}
     | succ n' => simp at hn'
   have hLb₀ : OWitInvLb (fairMeasure (γc 0)) ∅ ∅ := MapForall2.empty
   have hFLb₀ : FairInvLb (fun f => δ f 0) ∅ := fairInvLb_empty _
-  refine fupd_soundness_emp GF ?_
+  refine fupd_soundness_emp (IProp GF) ?_
   imod adequacy_alloc_names (GF := GF) (Idx := Idx) σ tp (τf 0).events (Cfg.Crashed (tp, σ))
     with ⟨%γ, HM, Hk, Hcnt, Hhist, HR, HB⟩
-  letI : ModelGS Idx GF := ModelGS.ofNames γ.1
+  letI : ModelGS Idx GF.G := ModelGS.ofNames γ.1
   letI : TemporalGS Expr State Event GF := TemporalGS.ofNames γ.2
   ihave H := hwp $$ Hk Hcnt
   imod H with ⟨%SI, %fp, %Ψ, H⟩
@@ -254,7 +254,7 @@ theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) :
-    (∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
@@ -292,7 +292,7 @@ theorem lwp_adequacy_temporal_at {Expr State Event Val Ectx : Type} [Language Ex
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ))
-    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
@@ -329,7 +329,7 @@ theorem lwp_adequacy_temporal {Expr State Event Val Ectx : Type} [Language Expr 
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ))
-    (hwp : ∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF],
+    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
       ⊢@{IProp GF} |={⊤}=>
         ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),

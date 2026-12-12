@@ -20,16 +20,16 @@ noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Emp
 
 /-! Allocation. -/
 
-example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ _ : OSatGS TestGF,
-    ∃ _ : OForestGS TestGF, osat ∅ ∗ oforest ∅ 0 crashed := by
+example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ _ : OSatGS TestGF.G,
+    ∃ _ : OForestGS TestGF.G, osat ∅ ∗ oforest ∅ 0 crashed := by
   imod osat_alloc with ⟨%GS, Hs⟩
-  imod @oforest_alloc _ GS _ crashed with ⟨%GF, Hf⟩
+  imod @oforest_alloc _ _ _ GS _ crashed with ⟨%GF, Hf⟩
   imodintro
   iexists GS, GF
   iframe
 
 section
-variable [OSatGS TestGF] [OForestGS TestGF] {crashed : ThreadId → Prop}
+variable [OSatGS TestGF.G] [OForestGS TestGF.G] {crashed : ThreadId → Prop}
 
 /-- Two new threads, not crashed, each without children and with an empty bill. -/
 example (Ω : Obligations) (h₀ : ¬crashed 0) (h₁ : ¬crashed 1) :

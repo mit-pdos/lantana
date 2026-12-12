@@ -25,7 +25,7 @@ namespace Lantana.ToyMach.Budgeted
 open Iris Iris.BI Iris.ProofMode Ordinals
 open scoped Lantana.Measure Ordinals.Ordinal
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
 

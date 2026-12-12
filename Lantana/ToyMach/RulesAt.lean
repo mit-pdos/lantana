@@ -29,7 +29,7 @@ open scoped Lantana.Measure
 open Iris.ProgramLogic (PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [ToyGS GF]
   [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
 

@@ -23,7 +23,7 @@ open scoped Lantana.Measure
 noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Nat Empty Empty Empty
 
 /-- Allocation: no witness, and the counts of all assumptions at `0`. -/
-example : ⊢@{IProp TestGF} |==> ∃ _ : OFairGS Nat TestGF,
+example : ⊢@{IProp TestGF} |==> ∃ _ : OFairGS Nat TestGF.G,
     ofair (∅ : FairWitMap (Nat × FairWitness)) ∗ OFair.counts fun _ => some 0 :=
   ofair_alloc
 
@@ -54,7 +54,7 @@ theorem extends_single (f b : Nat) :
 
 section
 
-variable [OFairGS Nat TestGF]
+variable [OFairGS Nat TestGF.G]
 
 /-- A thread that holds the count `e` of the assumption `2` allocates a witness of `2` at id `0`:
 the witness is at exactly `e`. -/
@@ -151,7 +151,7 @@ example : ofair (insert ∅ 0 (0, .waiting 3) : FairWitMap (Nat × FairWitness))
 
 /-- One round of the induction package: deposit a fuel at any layer, spend a credit, get the
 fuel back. -/
-example [OSatGS TestGF] (k : FairWitId) (f : Nat) (e : Nat) (g : OblId) (ℓ : Layer)
+example [OSatGS TestGF.G] (k : FairWitId) (f : Nat) (e : Nat) (g : OblId) (ℓ : Layer)
     (μ : Measure) :
     OFair.wit k f e ∗ OPreds.oblFuel g ℓ (μ * ▽) ∗ OFair.cred k 1 ⊢@{IProp TestGF}
       |==> ∃ α, OFair.fuels k α (insert ∅ g (ℓ, μ)) ∗ OPreds.oblFuel g ℓ μ := by

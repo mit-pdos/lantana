@@ -43,7 +43,7 @@ section Lifting
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF] [Fairness.Assumptions Idx Expr State]
+  [ModelGS Idx GF.G] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
   [TemporalInterp Expr State Event GF]
 
@@ -85,7 +85,7 @@ theorem _root_.Iris.Stuckness.pureSafe_of_pureStep [Inhabited State] {s : Stuckn
   · exact Language.reducible_of_reducibleNoObs (h.safe σ)
   · exact Language.toVal_none_of_reducible (Language.reducible_of_reducibleNoObs (h.safe default))
 
-omit [InvGS GF] [ModelGS Idx GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] in
 /-- The forked threads `tc, …, tc + n - 1`, indexed from `0`. -/
 theorem bigSepL_range'_sub {Ψ : Nat → IProp GF} (tc n : Nat) :
     ([∗list] j ∈ List.range' tc (tc + n - tc), Ψ j) ⊣⊢ [∗list] j ∈ List.range n, Ψ (tc + j) := by

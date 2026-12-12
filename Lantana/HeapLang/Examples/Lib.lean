@@ -81,7 +81,7 @@ end GhostMap
 /-! ## Terminating on a `finallyI` -/
 
 section Terminate
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [FairChoices Idx]
 
 /-- Discharging a `finallyI` on the thread's final value: the thread then has no children and
@@ -155,7 +155,7 @@ end Alloc
 /-- The pieces of the initial threads that the adequacy theorems hand, for HeapLang: no thread
 is crashed (`init_threads_of_not_crashed`), so every thread gets its running handle, its empty
 children and its empty bill. -/
-theorem init_threads {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] (σ : State)
+theorem init_threads {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G] (σ : State)
     (tp : ThreadPool Exp) :
     ([∗list] j ∈ List.range tp.length,
         (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ⊢@{IProp GF}

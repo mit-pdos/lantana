@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace.Adequacy.Safety
-public import Lantana.BaseLogic.ClosedWorld
+public import Lantana.BaseLogic.Ranks.ClosedWorld
 public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.Spec
 public import Lantana.ToyMach.SpecNoStuck
@@ -88,28 +88,28 @@ instance : ElemG ToyGF (BCred Fuel) := ElemG.ofEq 5 rfl
 instance : GhostMapG ToyGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
 instance : GhostMapG ToyGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
 instance : GhostMapG ToyGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG ToyGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : MonoListPG ToyGF.G MEvent := ⟨ElemG.ofEq 9 rfl⟩
 instance : GhostMapG ToyGF.G FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : ElemG ToyGF (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
 instance : MonoListG ToyGF.G (Nat × RegEntry ToyGF.I (EventCfg Expr State Event)) :=
   ⟨ElemG.ofEq 12 rfl⟩
 instance : MonoListG ToyGF.G (HistEntry Expr State Event) := ⟨ElemG.ofEqLift 13 rfl⟩
 
-instance : OSatGpreS ToyGF where
+instance : OSatGpreS ToyGF.G where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS ToyGF where
+instance : OWitGpreS ToyGF.G where
   credG := inferInstance
 
-instance : OForestGpreS ToyGF := {}
+instance : OForestGpreS ToyGF.G := {}
 
-instance : OFairGpreS Idx ToyGF where
+instance : OFairGpreS Idx ToyGF.G where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Idx ToyGF := {}
+instance : ModelGpreS Idx ToyGF.G := {}
 
 instance : RegGpreS Expr State Event ToyGF := {}
 
@@ -164,7 +164,7 @@ theorem toyGS_alloc :
   imodintro
   letI : ToyGS GF := ToyGS.ofNames γp γg γe γn γb γh
   iexists inferInstance
-  have hg : MonoNat.auth_own (G := GF.G) (I := GF.I) (F := GF.F) γg (.own 1) ⟨0⟩ =
+  have hg : MonoNat.auth_own (G := GF.G) (PROP := IProp GF) γg (.own 1) ⟨0⟩ =
     genAuth (GF := GF) 0 := rfl
   rw [← hg]
   unfold powerVar eventsVar erasAuth billsAuth haltedAuth
@@ -176,7 +176,7 @@ end Alloc
 
 section Start
 
-variable {GF : WorldSig} [ModelGS Idx GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+variable {GF : WorldSig} [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] [ToyGS GF]
 
 /-- The pure facts of the state interpretation hold at the initial configuration. -/
 theorem StateOk.init : StateOk initState [] initPool :=
@@ -248,7 +248,7 @@ theorem toy_adequacy_at (G : TrProp (EventCfg Expr State Event))
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
+    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
           (P -∗ |={⊤}=>m wpPower 0)) :
@@ -287,7 +287,7 @@ theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
+    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
           (P.1 -∗ |={⊤}=>m wpPower 0)) :
@@ -307,7 +307,7 @@ theorem toy_adequacy_of_strongFair_at (G : TrProp (EventCfg Expr State Event))
     (hp : ∀ i, (Idx.action (.progress i)).strongFair (τ.map EventCfg.cfg))
     (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
+    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
           (P -∗ |={⊤}=>m wpPower 0)) :
@@ -324,7 +324,7 @@ theorem toy_adequacy_of_strongFair (G : TrProp (EventCfg Expr State Event))
     (hp : ∀ i, (Idx.action (.progress i)).strongFair (τ.map EventCfg.cfg))
     (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
+    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
           (P.1 -∗ |={⊤}=>m wpPower 0)) :

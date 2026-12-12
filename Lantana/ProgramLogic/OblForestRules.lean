@@ -27,7 +27,7 @@ open scoped Lantana.Measure Ordinals.Ordinal
 
 section Base
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] {n : Nat}
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] {n : Nat}
   {P Q R : IProp GF}
 
 theorem mupdBase_wand : (P -∗ Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q :=
@@ -71,7 +71,7 @@ end Base
 section Modality
 
 variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF]
+  [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : IProp GF}
@@ -291,7 +291,7 @@ end Modality
 
 section Preds
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
 
 instance Obl.assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq} :
     AsFractional (Obl.assigned (GF := GF) k q) ioΦ (Obl.assigned k) ioq q where
@@ -364,7 +364,7 @@ end Preds
 
 section Parents
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
 
 instance Par.below_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.below (GF := GF) p ℓ) := by
   cases p <;> unfold Par.below <;> infer_instance
@@ -459,7 +459,7 @@ private theorem bigSepL_eqv_of {A : Type _} {Φ Ψ : A → IProp GF} {l : List A
 
 /-! ### Fuel -/
 
-variable {Idx : Type} [ModelGS Idx GF]
+variable {Idx : Type} [ModelGS Idx GF.G]
 
 theorem Obl.fuel_layer_eq (k : OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ = ℓ₂) :
     Obl.fuel (GF := GF) k ℓ₁ μ ⊣⊢ Obl.fuel k ℓ₂ μ :=
@@ -764,22 +764,22 @@ end Fuel
 
 section Witness
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
 
 open BigSepM BigSepS LawfulPartialMap LawfulFiniteMap
 
-omit [ModelGS Idx GF] in
+omit [ModelGS Idx GF.G] in
 /-- The union of `Std.ExtTreeMap` is right-biased: `F ∪ G` takes the values of `G`. -/
 theorem OblMap.union_insert {V : Type _} (F G : OblMap V) (k : OblId) (v : V) :
     F ∪ G.insert k v = (F ∪ G).insert k v :=
   Std.ExtTreeMap.union_insert_right_eq_insert_union (p := ⟨k, v⟩)
 
-omit [ModelGS Idx GF] in
+omit [ModelGS Idx GF.G] in
 theorem OblMap.union_empty {V : Type _} (F : OblMap V) : F ∪ ∅ = F :=
   Std.ExtTreeMap.ext_getElem? fun k => by
     rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty]; rfl
 
-omit [ModelGS Idx GF] in
+omit [ModelGS Idx GF.G] in
 theorem OblMap.empty_union {V : Type _} (F : OblMap V) : ∅ ∪ F = F :=
   Std.ExtTreeMap.ext_getElem? fun k => by
     rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty, Option.or_none]
@@ -1182,7 +1182,7 @@ end Witness
 section ModelUpdates
 
 variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF]
+  [ModelGS Idx GF.G]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [TemporalInterp Expr State Event GF]
 
@@ -1660,7 +1660,7 @@ end ModelUpdates
 
 section Steps
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
 
 /-- A step of thread `i` that grants nothing. -/
 theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
@@ -1759,9 +1759,9 @@ end Steps
 
 section Nodes
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
 
-omit [ModelGS Idx GF] in
+omit [ModelGS Idx GF.G] in
 private theorem mem_range_of_getElem? {tc k j : Nat} (h : (List.range tc)[k]? = some j) :
     k = j ∧ j < tc := by
   obtain ⟨hk, rfl⟩ := List.getElem?_eq_some_iff.mp h

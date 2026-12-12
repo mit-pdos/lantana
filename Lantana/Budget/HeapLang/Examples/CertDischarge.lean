@@ -25,7 +25,7 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 abbrev mainDepth : Depth := Depth.above []
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
@@ -179,7 +179,7 @@ end Spec
 /-! ## The guarantee -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [FairChoices Idx]
 
 theorem guar_mainRes (x y : Loc) (i : ThreadId) :
     ⊢@{IProp GF} mainRes x y i ⊨ₜ gMain x y := by

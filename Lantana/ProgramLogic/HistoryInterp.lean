@@ -4,9 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.IProp
+public import Lantana.BaseLogic.Ranks.IProp
 public import Iris.BI
 public import Lantana.BaseLogic.Ghost.Lib.MonoList
+public import Lantana.BaseLogic.Ranks
 public import Iris.ProofMode
 public import Lantana.ProgramLogic.Configuration
 public import Lantana.Prelude.List

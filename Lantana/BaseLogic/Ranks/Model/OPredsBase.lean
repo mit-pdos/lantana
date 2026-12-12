@@ -49,7 +49,8 @@ instance oblShare_hasRank (k : OblId) : HasRank (oblShare (PROP := IProp GF) k) 
   unfold oblShare; infer_instance
 
 instance oblVariant_hasRank (k : OblId) (P R : IProp GF) {r₁ r₂ t : GF.I} [HasRank P r₁]
-    [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] : HasRank (oblVariant (PROP := IProp GF) k P R) t := by
+    [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] :
+    HasRank (oblVariant (PROP := IProp GF) k P R) t := by
   unfold oblVariant; infer_instance
 
 instance witBoundVal_hasRank [OWitGS GF.G] (k : OblId) (α : Fuel) :

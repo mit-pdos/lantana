@@ -30,7 +30,7 @@ noncomputable def TestGF : WorldSig.{0} where
   F := NoStepIndex.Over U₀ NoStepIndex.RegF
   U := U₀
 
-noncomputable instance : CInvG TestGF where
+noncomputable instance : CInvG TestGF.G where
   inv := ElemG.ofEq 0 rfl
 
 /-- The empty interpretation. -/
@@ -45,7 +45,7 @@ noncomputable instance testInvGS : InvGS TestGF := ⟨interp₀⟩
 
 /-! The fancy update of `IProp TestGF` is the tower's. -/
 
-example (P : IProp TestGF) : iprop(|={⊤}=> P) = InvGS.fupd (GF := TestGF) ⊤ ⊤ P := rfl
+example (P : IProp TestGF) : iprop(|={⊤}=> P) = DecGS.fupd (PROP := IProp TestGF) ⊤ ⊤ P := rfl
 
 section Invariants
 
@@ -98,7 +98,7 @@ example (P : IProp TestGF) [HasRank P r] (h : ↑N ⊆ (⊤ : CoPset)) : ⊢ P =
 
 /-- Soundness: a pure fact stored in an invariant, read under the update. -/
 example (φ : Prop) (hφ : φ) : φ := by
-  refine fupd_soundness (GF := TestGF) UCMRA.unit_valid ?_
+  refine fupd_soundness (PROP := IProp TestGF) UCMRA.unit_valid ?_
   iintro -
   imod inv_alloc N ⊤ iprop(⌜φ⌝) $$ [] with #Hinv
   · ipureintro; exact hφ

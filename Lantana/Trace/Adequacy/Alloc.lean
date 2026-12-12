@@ -23,7 +23,7 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex
 
 section Alloc
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGpreS Idx GF]
+variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [ModelGpreS Idx GF.G]
   [RegGpreS Expr State Event GF] [MonoListG GF.G (HistEntry Expr State Event)]
 
 /-- The ghost state of adequacy for the initial configuration `(tp, σ)` whose crashed threads
@@ -33,7 +33,7 @@ state interpretation, and the empty registry with the whole of its base. -/
 theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (es : List Event)
     (crashed : ThreadId → Prop) :
     ⊢@{IProp GF} |==> ∃ γ : ModelNames × TemporalNames,
-      letI := ModelGS.ofNames (GF := GF) γ.1
+      letI := ModelGS.ofNames (G := GF.G) γ.1
       letI := TemporalGS.ofNames (Expr := Expr) (State := State) (Event := Event) (GF := GF) γ.2
       iprop(Model.modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 tp.length crashed ∗
         ([∗list] j ∈ List.range tp.length,
@@ -42,11 +42,11 @@ theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (es : List Even
         (∀ _ : StateInterp Expr State Event GF,
           stateInterp σ [] tp ==∗ historyInterp [(σ, tp, es)] 0 σ tp) ∗
         regAuth [] ∗ regBase 1 0) := by
-  imod Model.modelInterp_alloc_names (GF := GF) 0 crashed with ⟨%γm, HM, Hcnt⟩
+  imod Model.modelInterp_alloc_names (PROP := IProp GF) 0 crashed with ⟨%γm, HM, Hcnt⟩
   imod historyInterp_init_names (GF := GF) σ tp es with ⟨%γh, HH⟩
   imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (GF := GF)
     with ⟨%γr, %γb, HR, HB⟩
-  letI := ModelGS.ofNames (GF := GF) γm
+  letI := ModelGS.ofNames (G := GF.G) γm
   have hk := Th.alloc_threads (GF := GF) ∅ 0 tp.length crashed
   rw [Nat.zero_add, ← List.range_eq_range'] at hk
   unfold Model.modelInterp

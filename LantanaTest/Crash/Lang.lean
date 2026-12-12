@@ -138,28 +138,28 @@ instance : ElemG CrashGF (BCred Fuel) := ElemG.ofEq 5 rfl
 instance : GhostMapG CrashGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
 instance : GhostMapG CrashGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
 instance : GhostMapG CrashGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG CrashGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : MonoListPG CrashGF.G MEvent := ⟨ElemG.ofEq 9 rfl⟩
 instance : GhostMapG CrashGF.G FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : ElemG CrashGF (Empty → MonoNat) := ElemG.ofEqLift 11 rfl
 instance : MonoListG CrashGF.G (Nat × RegEntry CrashGF.I (EventCfg Exp St Empty)) :=
   ⟨ElemG.ofEq 12 rfl⟩
 instance : MonoListG CrashGF.G (HistEntry Exp St Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
 
-instance : OSatGpreS CrashGF where
+instance : OSatGpreS CrashGF.G where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS CrashGF where
+instance : OWitGpreS CrashGF.G where
   credG := inferInstance
 
-instance : OForestGpreS CrashGF := {}
+instance : OForestGpreS CrashGF.G := {}
 
-instance : OFairGpreS Empty CrashGF where
+instance : OFairGpreS Empty CrashGF.G where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Empty CrashGF := {}
+instance : ModelGpreS Empty CrashGF.G := {}
 
 instance : RegGpreS Exp St Empty CrashGF := {}
 
