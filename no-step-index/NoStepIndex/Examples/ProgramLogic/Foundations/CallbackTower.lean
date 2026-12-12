@@ -1,8 +1,10 @@
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Saved.Saved
-import NoStepIndex.ProgramLogic.Combined.Claims
-import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+module
+
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Saved.Saved
+public import NoStepIndex.ProgramLogic.Combined.Claims
+public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback in the tower
 
@@ -48,6 +50,8 @@ equation of the callback is solved again.
 
 The closed statement `demo_safe` fixes the base `Base`, the heap and no further first-order ghost
 state; everything else holds at any base with a heap. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -215,5 +219,7 @@ theorem outer_run :
 
 end Foundations.CallbackTower
 end NoStepIndex
+
+end
 
 end

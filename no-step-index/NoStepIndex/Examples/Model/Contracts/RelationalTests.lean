@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Contracts.Descent
-import NoStepIndex.Model.Contracts.Reflection
+module
+
+public import NoStepIndex.Model.Contracts.Descent
+public import NoStepIndex.Model.Contracts.Reflection
 
 /-! # Fixed points of relational tests: the order theory of §1.1–§2.5
 
@@ -141,6 +143,8 @@ failed universal test into a failing witness and back (`passes_le_iff_exists_fai
 built on it: conditions 1 and 2 of §1.2, kernels as solutions, the classical forms of testing),
 to decide membership in the two-cycle, and for `¬¬p = p`. Each such theorem says so.
 -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -908,3 +912,5 @@ end ChainSquare
 
 end Lattice
 end NoStepIndex
+
+end

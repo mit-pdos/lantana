@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Judgment.Core
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Core
 
 /-! # Total correctness
 
@@ -15,6 +17,8 @@ logic: no disjointness is needed, since a masked update over a domain is one ove
 domain, `fupd_mono_domain`). A total weakest precondition is one against every interface at all
 hypotheses (`twp_gwp`, `NoStepIndex/ProgramLogic/Judgment/Judgment.lean`); its adequacy is in
 `NoStepIndex/ProgramLogic/Judgment/Total/Adequacy.lean` and `NoStepIndex/ProgramLogic/Level/Adequacy.lean`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -341,3 +345,5 @@ theorem twp_lift_domain {T F : NSet Nm} :
 end twpInd
 
 end NoStepIndex
+
+end

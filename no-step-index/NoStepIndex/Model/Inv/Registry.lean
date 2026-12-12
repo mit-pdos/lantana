@@ -1,5 +1,7 @@
-import Iris.BI
-import Iris.ProofMode
+module
+
+public import Iris.BI
+public import Iris.ProofMode
 
 /-! # The registry interface of the invariant library
 
@@ -19,6 +21,8 @@ lower cut is reused over a higher one
 The interface has two models: the registry in the tower of ranks
 (`NoStepIndex/Model/InvTower/Registry.lean`) and the registry on a flat world, with no ranks
 (`NoStepIndex/Model/Inv/Flat.lean`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI
@@ -87,3 +91,5 @@ class Registry (PROP : Type _) [BI PROP] [BIUpdate PROP]
 attribute [instance] Registry.tag_persistent
 
 end NoStepIndex
+
+end

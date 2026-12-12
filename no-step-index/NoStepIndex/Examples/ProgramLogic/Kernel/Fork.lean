@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Coop
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Coop
 
 /-! # A kernel that creates a process at run time (xv6's `fork`)
 
@@ -53,6 +55,8 @@ invariant of process `1`) with `tokB`. In the closed world (the base `KBase`, `n
 thread of any configuration reachable from `([.boot], forkInit)` is stuck (`pwp_adequacy`,
 unchanged). Everything but `fork_safe` is over any base `B` with a heap of machine cells
 (`HeapIn MCell Nat B`) and any ghost state `GF` with invariants over a signature `U`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -365,5 +369,7 @@ theorem fork_safe (es' : List (MExpr forkProg)) (σ' : MState)
     (fork_wp (D := noLabelDec (B := KBase) (GF := Over NoLabels RegF))) es' σ' hsteps
 
 end NoStepIndex.Kernel
+
+end
 
 end

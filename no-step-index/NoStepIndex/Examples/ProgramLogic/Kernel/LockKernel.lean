@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.LockSched
-import NoStepIndex.Examples.ProgramLogic.Kernel.Boot
-import NoStepIndex.Examples.ProgramLogic.Kernel.SwtchRoutine
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.LockSched
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Boot
+public import NoStepIndex.Examples.ProgramLogic.Kernel.SwtchRoutine
 
 /-! # A kernel with `p->lock` held across the switch, on two harts
 
@@ -41,6 +43,8 @@ two harts interleave, no thread of any configuration reachable from `([.boot], l
 Nothing about the kernel is proved again for the routine. Everything before safety is over any
 base `B` with a heap of machine cells (`HeapIn MCell Nat B`) and any ghost state `GF` with
 invariants over a signature `U`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -437,5 +441,7 @@ theorem lockRoutine_safe (es' : List (MExpr lockRoutineProg)) (σ' : MState)
 
 end LockSched
 end NoStepIndex.Kernel
+
+end
 
 end

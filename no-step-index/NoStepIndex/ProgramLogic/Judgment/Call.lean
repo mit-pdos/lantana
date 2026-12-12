@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Judgment.World
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.World
+public import NoStepIndex.ProgramLogic.Judgment.CallSpec
 
 /-! # Calls
 
@@ -14,6 +16,8 @@ containment found by instance search). Unions and the empty specification
 (`CallSpec.Callable.of_le`, `CallSpec.Callable.of_sub`, `CallSpec.Callable.of_closed`): the
 operations of a library built on another are proved once, against the lower library's interface
 or from its handle. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -184,3 +188,5 @@ theorem Callable.union (h₁ : C₁.Callable S d J T R) (h₂ : C₂.Callable S 
 end CallSpec
 
 end NoStepIndex
+
+end

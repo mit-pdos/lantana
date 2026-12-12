@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
-import NoStepIndex.ProgramLogic.Level.Level
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
+public import NoStepIndex.ProgramLogic.Level.Level
 
 /-! # Stored code as floors: function specifications and one-shot tasks
 
@@ -125,6 +127,8 @@ The stored judgments are at the empty hypothesis `⊥`. Their uses (`isFun_call`
 specifications `twice_spec`, `repeat_spec`, `mkCounter_spec`, `mkCounterInv_spec`, `set_spec`,
 `call_spec`, `mkCaller_spec`, `storeCaller_spec` and `send_spec`; `recv_spec`, `task_spec` and the
 main programs are stated at `⊥` (and move to any hypothesis by `pwp_wand`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -1016,5 +1020,7 @@ theorem mainB_safe (es' : List Exp) (σ' : State)
 
 end StoredCodeFloor
 end NoStepIndex
+
+end
 
 end

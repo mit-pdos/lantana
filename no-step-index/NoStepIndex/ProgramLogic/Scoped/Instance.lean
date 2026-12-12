@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Judgment.WeakestPre
-import NoStepIndex.Model.Scoped.Instance
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.WeakestPre
+public import NoStepIndex.Model.Scoped.Instance
 
 /-! # The program logic over monotone predicates
 
@@ -25,6 +27,8 @@ another logic.
   index, a closed base one (`monPred_at_pwp_closed`). Both are direct coinductions (`pwp_coind`).
   Neither direction needs composability or framing: against the empty interface a step of one
   side is a step of the other at the same index. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode Registry BigSepL
@@ -247,3 +251,5 @@ theorem pwp_embed_closed {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
 end closed
 
 end NoStepIndex
+
+end

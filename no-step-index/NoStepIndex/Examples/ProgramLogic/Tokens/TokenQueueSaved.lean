@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Tokens.SavedFn
-import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueueClient
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Tokens.SavedFn
+public import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueueClient
 
 /-! # The token queue at the table of saved predicates: each task declares its specification
 
@@ -36,6 +38,8 @@ and the client gives the floor of a precondition that fits as it would give the 
 (`iexists`, `iexact`, `itrivial`): no rank is written and nothing is rewritten. The main program
 is stepped with `hl_pures_to_closure`, which stops before the creations of `decr` and
 `helper`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -331,5 +335,7 @@ theorem mainS_safe (n : Int) (es' : List Exp) (σ' : State)
 
 end TokenQueueSaved
 end NoStepIndex
+
+end
 
 end

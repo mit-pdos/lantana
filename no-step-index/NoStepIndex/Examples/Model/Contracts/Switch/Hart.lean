@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Contracts.Reflection
+module
+
+public import NoStepIndex.Model.Contracts.Reflection
 
 /-! # One hart at the process/scheduler interface
 
@@ -53,6 +55,8 @@ scheduler may scan forever and the environment may wake a sleeping process.
 
 Naming: sets of states or codes, and the role operators, are lowerCamelCase (`lowSafe`,
 `goodProc`, `processTest`); inductive relations are UpperCamelCase. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Switch
@@ -428,3 +432,5 @@ theorem gfpPair_code_ne : gfpPair processTest schedulerTest ≠ (goodProc, goodS
 
 end Switch
 end NoStepIndex
+
+end

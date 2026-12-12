@@ -1,6 +1,8 @@
-import Iris.Algebra.CMRA
-import Iris.Algebra.Updates
-import Iris.Algebra.Frac
+module
+
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Updates
+public import Iris.Algebra.Frac
 
 /-! # The heap algebra
 
@@ -32,6 +34,8 @@ the fraction (`HeapCam.fragFrac_valid_iff`), agreement (`HeapCam.eq_of_valid_fra
 split and combine (`HeapCam.fragFrac_op_fragFrac`), exclusivity of the whole fragment
 (`HeapCam.not_valid_frag_op_frag`) and two frame-preserving updates at fraction `1`
 (`HeapCam.auth_op_frag_update`, `HeapCam.auth_alloc_update`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -152,11 +156,13 @@ theorem op_assoc (x y z : HCell Val) : op x (op y z) = op (op x y) z := by
 
 /-- Composition is commutative. -/
 theorem op_comm (x y : HCell Val) : op x y = op y x := by
-  cases x <;> cases y <;>
-    simp only [op_empty_left, op_empty_right, op_invalid_left, op_invalid_right, op_auth_frag,
-      op_frag_auth, op_frag_frag, op_both_frag, op_frag_both, op_auth_auth, op_auth_both,
-      op_both_auth, op_both_both] <;>
-    (repeat' split) <;> (try simp_all) <;> grind
+  cases x <;> cases y
+  all_goals simp only [op_empty_left, op_empty_right, op_invalid_left, op_invalid_right,
+    op_auth_frag, op_frag_auth, op_frag_frag, op_both_frag, op_frag_both, op_auth_auth,
+    op_auth_both, op_both_auth, op_both_both]
+  all_goals repeat' split
+  all_goals try simp_all
+  all_goals grind
 
 /-- Validity of a composition gives validity of its left part. -/
 theorem valid_of_valid_op (x y : HCell Val) (h : Valid (op x y)) : Valid x := by
@@ -423,5 +429,7 @@ theorem auth_op_frags_valid (σ : Loc → Option Val) (ls : List Loc) :
 end HeapCam
 
 end NoStepIndex
+
+end
 
 end

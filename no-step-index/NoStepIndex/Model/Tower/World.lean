@@ -1,6 +1,8 @@
-import NoStepIndex.Model.Tower.Rank
-import Iris.Algebra.CMRA
-import Iris.Algebra.Updates
+module
+
+public import NoStepIndex.Model.Tower.Rank
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Updates
 
 /-! # The tower of worlds
 
@@ -26,6 +28,8 @@ instance search when `B` and every `GF X` are, and discrete when those are. The 
 
 and the point elements `World.point r a`, `World.ghost f` and `World.base b`. All of them commute
 with the algebra operations (composition, unit, core, validity, both orders). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -311,7 +315,7 @@ theorem proj_mono_ordN : w₁ ≼ₒ{n} w₂ → proj r w₁ ≼ₒ{n} proj r w�
 theorem glue_op (r : I) (h₁ h₂ : Hlt B GF r) (w₁ w₂ : World I B GF) :
     glue r (h₁ • h₂) (w₁ • w₂) = glue r h₁ w₁ • glue r h₂ w₂ := by
   refine Prod.ext rfl (funext fun s => ?_)
-  show (glue r (h₁ • h₂) (w₁ • w₂)).2 s = (glue r h₁ w₁).2 s • (glue r h₂ w₂).2 s
+  change (glue r (h₁ • h₂) (w₁ • w₂)).2 s = (glue r h₁ w₁).2 s • (glue r h₂ w₂).2 s
   by_cases hs : s < r
   · rw [glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs]; rfl
   · rw [glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs]; rfl
@@ -462,7 +466,7 @@ theorem point_snd_of_ne {s : I} (hs : s ≠ r) (a : GF (Carrier B GF r)) :
 theorem point_op (r : I) (a a' : GF (Carrier B GF r)) :
     point r a • point r a' = point r (a • a') := by
   refine Prod.ext ORA.unit_left_id (funext fun s => ?_)
-  show (point r a).2 s • (point r a').2 s = (point r (a • a')).2 s
+  change (point r a).2 s • (point r a').2 s = (point r (a • a')).2 s
   by_cases hs : s = r
   · subst hs; simp only [point_snd_self]
   · rw [point_snd_of_ne hs, point_snd_of_ne hs, point_snd_of_ne hs]
@@ -478,7 +482,7 @@ theorem point_unit (r : I) : point r (unit : GF (Carrier B GF r)) = unit := by
 theorem point_core (r : I) (a : GF (Carrier B GF r)) : core (point r a) = point r (core a) := by
   rw [core_eq]
   refine Prod.ext core_unit (funext fun s => ?_)
-  show core ((point r a).2 s) = (point r (core a)).2 s
+  change core ((point r a).2 s) = (point r (core a)).2 s
   by_cases hs : s = r
   · subst hs; simp only [point_snd_self]
   · rw [point_snd_of_ne hs, point_snd_of_ne hs]; exact core_unit
@@ -567,5 +571,7 @@ end World
 end Algebra
 
 end NoStepIndex
+
+end
 
 end

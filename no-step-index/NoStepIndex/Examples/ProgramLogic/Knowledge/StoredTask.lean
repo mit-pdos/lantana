@@ -1,8 +1,10 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.ProgramLogic.Combined.Claims
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.ProgramLogic.Combined.Claims
 
 /-! # A task stored in the invariant it opens
 
@@ -108,6 +110,8 @@ interface is closed by hand. No step-index and no later modality appear anywhere
 * `gwp_run_cell_of` needs no hypothesis on the knowledge beyond running its claims: the floor in
   the decoder makes it stratified at every knowledge, and running the content takes the claim
   out of the floor (`floor_elim`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -225,7 +229,7 @@ theorem isTask_floor : floor (Rank.succ r) (isTask (B := B) r t) = isTask r t :=
 that it is a task. -/
 theorem cellDec_isTask :
     cellDec (isTask (B := B) r) r (.cell l) ⊣⊢ iprop(∃ t, l ↦ t ∗ □ isTask r t) := by
-  show iprop(∃ t, l ↦ t ∗ □ floor (Rank.succ r) (isTask r t)) ⊣⊢ _
+  change iprop(∃ t, l ↦ t ∗ □ floor (Rank.succ r) (isTask r t)) ⊣⊢ _
   simp only [isTask_floor]
   exact .rfl
 
@@ -496,5 +500,7 @@ theorem mainPar_safe (es' : List Exp) (σ' : State)
 
 end StoredTask
 end NoStepIndex
+
+end
 
 end

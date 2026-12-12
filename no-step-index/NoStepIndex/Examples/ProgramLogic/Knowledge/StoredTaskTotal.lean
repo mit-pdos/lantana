@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 
 /-! # A terminating task stored in the invariant it opens
 
@@ -89,6 +91,8 @@ diverges. No step-index and no later modality appear anywhere.
 * Nothing was missing from the tactics: `hl_bind`, `hl_rec`, `hl_pure`, `hl_pures` and `hl_value`
   work on `twp` goals, and `imod` opens an invariant around an atomic expression in a `twp` goal
   (`elimModal_fupd_twp_atomic`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -187,7 +191,7 @@ theorem fits_isTaskT : Fits (Rank.succ r) (isTaskT (B := B) r n t) :=
 that it is a task of measure `0`. -/
 theorem cellDecT_taskKnow :
     cellDecT (taskKnow (B := B) r) r (.cell l) ⊣⊢ iprop(∃ t, l ↦ t ∗ □ isTaskT r 0 t) := by
-  show iprop(∃ t, l ↦ t ∗ □ floor (Rank.succ r) (isTaskT r 0 t)) ⊣⊢ _
+  change iprop(∃ t, l ↦ t ∗ □ floor (Rank.succ r) (isTaskT r 0 t)) ⊣⊢ _
   simp only [floor_of_fits fits_isTaskT]
   exact .rfl
 
@@ -365,5 +369,7 @@ theorem mainT_total : Relation.StronglyNormalizing ErasedStep ([mainT], (default
 
 end StoredTaskTotal
 end NoStepIndex
+
+end
 
 end

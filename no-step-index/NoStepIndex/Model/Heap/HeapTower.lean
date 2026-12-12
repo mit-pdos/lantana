@@ -1,7 +1,9 @@
-import NoStepIndex.Model.Heap.HeapCam
-import NoStepIndex.Model.Heap.Heap
-import NoStepIndex.Model.Tower.HasRank
-import NoStepIndex.Model.Ghost.Base
+module
+
+public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.Model.Heap.Heap
+public import NoStepIndex.Model.Tower.HasRank
+public import NoStepIndex.Model.Ghost.Base
 
 /-! # The heap in the tower
 
@@ -28,6 +30,8 @@ owns the heap interpretation of `σ` and the points-to assertions of `ls`
 `heapInit σ ls g` owns these and the element `g` of `G` (`ownBase_heapInit`);
 `exists_heap_init_one` is the case of one cell. From these, points-to assertions of different
 values do not entail each other (`not_pointsTo_entails`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -77,7 +81,7 @@ instance instHeapG : HeapG (IProp I B GF) Loc Val where
     ownBaseIn_op.2.trans <| ownBaseIn_valid.trans <|
       pure_mono HeapCam.eq_of_valid_fragFrac_op_fragFrac
   pointsToFrac_add {l q₁ q₂ v} := by
-    show ownBaseIn _ ⊣⊢ ownBaseIn _ ∗ ownBaseIn _
+    change ownBaseIn _ ⊣⊢ ownBaseIn _ ∗ ownBaseIn _
     rw [← HeapCam.fragFrac_op_fragFrac]
     exact ownBaseIn_op
   heap_update {σ l v} w :=
@@ -255,5 +259,7 @@ theorem not_pointsTo_entails {l : Loc} {v w : Val} (h : v ≠ w) :
 end InitProd
 
 end NoStepIndex
+
+end
 
 end

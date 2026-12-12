@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.Fits
+module
+
+public import NoStepIndex.Model.Tower.Fits
 
 /-! # Rank inference
 
@@ -38,6 +40,8 @@ at `I := Nat` and at `I := Ordinals.Ordinal.{0}`, and use a manual instance at t
   order laws (`Rank.max_le`, `Rank.succ_le_of_lt`, ...) on the ordinals. A user-defined
   connective (a `def`, not an `abbrev`) needs its own instance, as instance search does not
   unfold it. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -411,5 +415,7 @@ end Ordinal
 end HasRankTest
 
 end NoStepIndex
+
+end
 
 end

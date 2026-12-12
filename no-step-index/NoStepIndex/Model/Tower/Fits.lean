@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.IProp
+module
+
+public import NoStepIndex.Model.Tower.IProp
 
 /-! # The storage test
 
@@ -20,6 +22,8 @@ lives below `r` fits at `r` (`fits_ownM`); ownership of ghost state of rank `r` 
 
 The model is accessed only through the characterization lemmas of `NoStepIndex/Model/Logic/Pred.lean`
 and the algebraic laws of `proj`, `sect` and `glue` (`NoStepIndex/Model/Tower/World.lean`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -406,5 +410,7 @@ theorem not_fits_emp_wand_ownM_point {a : GF (Carrier B GF r)} (ha : ✓ a) (hu 
 end
 
 end NoStepIndex
+
+end
 
 end

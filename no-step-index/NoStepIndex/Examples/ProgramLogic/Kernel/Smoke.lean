@@ -1,7 +1,9 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Rules
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.ProgramLogic.Level.Adequacy
-import NoStepIndex.Model.Ghost.Labels
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Rules
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.ProgramLogic.Level.Adequacy
+public import NoStepIndex.Model.Ghost.Labels
 
 /-! # Smoke tests of the machine
 
@@ -19,6 +21,8 @@ the state interpretation and the initialisation of the heap (`exists_heap_init`)
   `ie = 0`: once interrupts are on, every step of `j 1` may be a timer trap into the handler,
   which returns at once. The loop head is `trapHyp` (`pc = 1`, `ie = 1`, any `epc`); the trap
   continuation of `step_j_trap` runs `iret` (`step_iret`) back to it; `trap_wp`, `trap_safe`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -327,5 +331,7 @@ theorem trap_safe (es' : List (MExpr trapProg)) (σ' : MState)
   · iexact H₆
 
 end NoStepIndex.Kernel.Smoke
+
+end
 
 end

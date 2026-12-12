@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Library.Lock
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.Lock
 
 /-! # A higher-order lock operation, linked under evaluation contexts
 
@@ -70,6 +72,8 @@ at the base `QBase`): no thread of a reachable configuration is stuck, and a val
 main thread is `#()`.
 
 Safety only (partial `pwp`): `acquire` may spin for ever. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -473,5 +477,7 @@ theorem safe (es' : List Exp) (σ' : State)
 
 end WithLock
 end NoStepIndex
+
+end
 
 end

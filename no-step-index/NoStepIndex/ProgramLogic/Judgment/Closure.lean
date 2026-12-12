@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Judgment.Iface
-import NoStepIndex.Model.Order.BIFix
-import NoStepIndex.ProgramLogic.Coinduction.GPaco
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Iface
+public import NoStepIndex.Model.Order.BIFix
+public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # One step and the closure
 
@@ -16,6 +18,8 @@ Against a composable interface (`Iface.Composable`) the closure is weakly compat
 step (`wpClo_wcompatible`): bind and weakening move under the step of the program and under an
 operation. This is what makes the weakest precondition at the empty hypotheses the greatest
 fixed point of the step (`pwp_eq_gfp`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -428,3 +432,5 @@ theorem wpClo_wcompatible : Lattice.WCompatible (wpStep S d J) (wpClo S d) :=
 end compatible
 
 end NoStepIndex
+
+end

@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueStatic
-import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueLock
-import NoStepIndex.Examples.ProgramLogic.Static.LockStatic
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueStatic
+public import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueLock
+public import NoStepIndex.Examples.ProgramLogic.Static.LockStatic
 
 /-! # Two static libraries in one program: the task queue and the lock
 
@@ -88,6 +90,8 @@ tokens (`TokenIn Val B`).
   of the call, so they are given (`pwp_init r (γ := γq)`, `pwp_newLock counterTab (γ := γl)`, …).
 * The two registries need not be distinct as a hypothesis: two authorities of one registry cannot
   be owned together; the initial resources give two different ones. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -358,5 +362,7 @@ theorem main3S_safe (es' : List Exp) (σ' : State)
 
 end TaskQueueLockStatic
 end NoStepIndex
+
+end
 
 end

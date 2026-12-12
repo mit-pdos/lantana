@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Judgment.Judgment
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
-import NoStepIndex.Model.Regimes.BIMonotone
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Judgment
+public import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+public import NoStepIndex.Model.Regimes.BIMonotone
 
 /-! # Stored judgments
 
@@ -29,6 +31,8 @@ theorems about them (the last section).
 
 In the tower, a stored judgment over the cut at a rank fits at that rank, so an invariant of that
 rank can hold it (`fits_storedAt`, `NoStepIndex/ProgramLogic/Combined/Stored.lean`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -106,3 +110,5 @@ theorem twp_eq_knownAt :
   (knownAt_lfp wpPre_mono).symm
 
 end NoStepIndex
+
+end

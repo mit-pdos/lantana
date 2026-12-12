@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.HasRank
+module
+
+public import NoStepIndex.Model.Tower.HasRank
 
 /-! # Labels and decoders
 
@@ -25,6 +27,8 @@ names chosen by the client, which may carry propositions of lower rank as parame
   type of labels and placed in the world by `GhostIn (Over U F) GF`.
 
 Nothing here mentions invariants. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -183,5 +187,7 @@ class LabelGS (I : Type u) [Rank I] (B : Type v) [UCMRA B]
 attribute [instance] LabelGS.stratified
 
 end NoStepIndex
+
+end
 
 end

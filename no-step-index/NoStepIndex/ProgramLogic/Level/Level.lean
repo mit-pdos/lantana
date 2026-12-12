@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Level.Compose
-import NoStepIndex.ProgramLogic.Level.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.Level.Compose
+public import NoStepIndex.ProgramLogic.Level.Adequacy
 
 /-! # Levels: the judgments of a program proof
 
@@ -47,6 +49,8 @@ of library code, stated over every domain that contains the names of their invar
 metatheory of decoders: the order on worlds (`Model/Inv/WorldOrder.lean`,
 `Model/InvTower/WorldOrder.lean`) and the moves of a specification between two interpretations
 (`pwp_weaken_cut_dec`, `ProgramLogic/Level/Compose.lean`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -241,5 +245,7 @@ theorem pwpAt_floor [J.FitsAt (State := State) (Obs := Obs) r]
 end
 
 end NoStepIndex
+
+end
 
 end

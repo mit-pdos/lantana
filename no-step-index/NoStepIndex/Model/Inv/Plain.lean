@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Inv.FUpd
-import NoStepIndex.Model.Logic.Own
+module
+
+public import NoStepIndex.Model.Inv.FUpd
+public import NoStepIndex.Model.Logic.Own
 
 /-! # Pure facts under updates
 
@@ -13,6 +15,8 @@ In a logic `Pred M` with a registry, a pure fact proved under a masked update ov
 from the full mask `S`, from a premise that holds together with the pending cells and the enabled
 tokens of all of `S`, is true (`fupd_soundness_of_holds`): the half of adequacy that does not
 depend on the model of the registry. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -121,3 +125,5 @@ theorem fupd_soundness_of_holds {M : Type _} [UCMRA M] {Nm K : Type _}
   exact (Pred.pure_holds.mp (H w hw)).1
 
 end NoStepIndex
+
+end

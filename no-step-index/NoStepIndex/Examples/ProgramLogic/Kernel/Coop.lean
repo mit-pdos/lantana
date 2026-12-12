@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Boot
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Boot
 
 /-! # A cooperative kernel on two harts
 
@@ -38,6 +40,8 @@ switch points `Sw` have an implementation (`SwtchLinked`).
 configuration reachable from `([.boot], coopInit)` is stuck (`safe_of_wp` of `Boot.lean`, from
 `pwp_adequacy`). Everything before safety is over any base `B` with a heap of machine cells
 (`HeapIn MCell Nat B`) and any ghost state `GF` with invariants over a signature `U`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -414,5 +418,7 @@ theorem coop_safe (es' : List (MExpr coopProg)) (σ' : MState)
   coopProg_code.safe coopProg_swtch swtch_linked es' σ' hsteps
 
 end NoStepIndex.Kernel
+
+end
 
 end

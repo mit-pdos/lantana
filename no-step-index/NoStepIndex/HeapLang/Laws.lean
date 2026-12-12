@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.Basic
-import NoStepIndex.ProgramLogic.Judgment.Judgment
+module
+
+public import NoStepIndex.HeapLang.Basic
+public import NoStepIndex.ProgramLogic.Judgment.Judgment
 
 /-! # HeapLang: the primitive laws
 
@@ -18,6 +20,8 @@ A fork in an evaluation context, after which the guarded hypothesis is usable at
 weakest precondition. An implementation that forks client code (a thread it was handed) puts the
 thread into the linked family (`linked_intro`) this way; `gwp_fork` alone would need the thread
 as a weakest precondition with the linked family as its hypothesis. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -463,3 +467,5 @@ theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
 end gwpLaws
 
 end NoStepIndex
+
+end

@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.Model.Inv.Invariants
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # HeapLang programs in the later-free program logic
 
@@ -18,6 +20,8 @@ coinduction hypothesis.
    initial value;
 4. `par_pwp`: a cell shared with a forked thread through an invariant (`Model/Inv/Invariants.lean`),
    opened around atomic steps; the value the main thread reads is one of the two written. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace HeapLangBasic
@@ -208,3 +212,5 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
 
 end HeapLangBasic
 end NoStepIndex
+
+end

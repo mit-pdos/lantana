@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.Model.Order.MixedFixpoint
-import NoStepIndex.ProgramLogic.Level.WeakestPre
+module
+
+public import NoStepIndex.Examples.Model.Order.MixedFixpoint
+public import NoStepIndex.ProgramLogic.Level.WeakestPre
 
 /-! # A weakest precondition through a mixed fixed point
 
@@ -10,6 +12,8 @@ points; linking composes with it (`mixedFix_link`) provided an interface operati
 named point. Over the cut at `b` it fits at `b` when its operator of named points preserves
 fitting (`fits_mixedFix_wpPre`, from `fits_mixedFix_of`), so it can be stored in an invariant of
 rank `b`. This file is a note: no file of the library imports it. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -47,5 +51,7 @@ theorem fits_mixedFix_wpPre [Stratified D]
 end
 
 end NoStepIndex
+
+end
 
 end

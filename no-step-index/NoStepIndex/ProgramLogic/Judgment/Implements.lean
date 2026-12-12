@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Judgment.Link
-import NoStepIndex.ProgramLogic.Judgment.Call
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Link
+public import NoStepIndex.ProgramLogic.Judgment.Call
 
 /-! # The algebra of implementations
 
@@ -21,6 +23,8 @@ linking with a first-order residual (`CallSpec.pwp_link_residual`) or with a gen
 interface that keeps the names of the library (`Iface.KeepsNames`,
 `CallSpec.pwp_link_residual_names_le`), and simultaneous linking of two implementations
 (`CallSpec.pwp_link_union`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -409,3 +413,5 @@ theorem CallSpec.pwp_link_residual_names [J.Composable] [J.PersFrame] [J.KeepsNa
 end keepsNames
 
 end NoStepIndex
+
+end

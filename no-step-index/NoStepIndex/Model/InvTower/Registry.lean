@@ -1,8 +1,10 @@
-import NoStepIndex.Model.Inv.Cell
-import NoStepIndex.Model.Inv.Invariants
-import NoStepIndex.Model.Inv.Plain
-import NoStepIndex.Model.Ghost.In
-import NoStepIndex.Model.Ghost.Labels
+module
+
+public import NoStepIndex.Model.Inv.Cell
+public import NoStepIndex.Model.Inv.Invariants
+public import NoStepIndex.Model.Inv.Plain
+public import NoStepIndex.Model.Ghost.In
+public import NoStepIndex.Model.Ghost.Labels
 
 /-! # The registry of invariants, as ghost state of the tower
 
@@ -23,6 +25,8 @@ Every atom of the registry is ownership of that ghost state:
 
 All eleven laws hold, with no condition on the rest of the world. The last section is the model
 half of adequacy. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -52,7 +56,7 @@ theorem single_of_ne (h : j ≠ i) (x : Cell K) : single i x j = unit := by simp
 
 theorem single_op (i : Name) (x y : Cell K) : single i x • single i y = single i (x • y) := by
   funext j
-  show single i x j • single i y j = single i (x • y) j
+  change single i x j • single i y j = single i (x • y) j
   by_cases hj : j = i
   · subst hj; simp only [single_self]
   · rw [single_of_ne hj, single_of_ne hj, single_of_ne hj]; exact unit_left_id
@@ -68,7 +72,7 @@ instance single_coreId (i : Name) (x : Cell K) [CoreId x] : CoreId (single i x) 
   core_id := by
     rw [ORA.pcore_eq_core]
     refine congrArg some (funext fun j => ?_)
-    show core (single i x j) = single i x j
+    change core (single i x j) = single i x j
     by_cases hj : j = i
     · subst hj; rw [single_self]; exact core_eqv_self x
     · rw [single_of_ne hj]; exact core_unit
@@ -80,12 +84,12 @@ theorem single_updV (h : x ~~> y) : UpdV (single i x) (· = single i y) := by
   have hj := hz j
   by_cases e : j = i
   · subst e
-    show ✓ (single j y j • z j)
+    change ✓ (single j y j • z j)
     rw [single_self]
     have hj' : ✓ (x • z j) := by rw [← single_self j x]; exact hj
     obtain ⟨_, rfl, hv⟩ := UpdV.of_update h (z j) hj'
     exact hv
-  · show ✓ (single i y j • z j)
+  · change ✓ (single i y j • z j)
     rw [single_of_ne e]
     have hj' : ✓ (single i x j • z j) := hj
     rwa [single_of_ne e] at hj'
@@ -141,7 +145,7 @@ theorem enF_union (h : NSet.Disjoint E₁ E₂) :
     (enF (NSet.union E₁ E₂) : (r : I) → RegF (LabelAt B GF U r)) =
       fun r => enF E₁ r • enF E₂ r := by
   funext r i
-  show enF (NSet.union E₁ E₂) r i = enF E₁ r i • enF E₂ r i
+  change enF (NSet.union E₁ E₂) r i = enF E₁ r i • enF E₂ r i
   rw [enF_apply, enF_apply, enF_apply]
   by_cases h₁ : E₁ (r, i) <;> by_cases h₂ : E₂ (r, i)
   · exact (h _ h₁ h₂).elim
@@ -169,7 +173,7 @@ theorem pendF_union (h : NSet.Disjoint S T) :
     (pendF (NSet.union S T) A : (r : I) → RegF (LabelAt B GF U r)) =
       fun r => pendF S A r • pendF T A r := by
   funext r i
-  show pendF (NSet.union S T) A r i = pendF S A r i • pendF T A r i
+  change pendF (NSet.union S T) A r i = pendF S A r i • pendF T A r i
   rw [pendF_apply, pendF_apply, pendF_apply]
   by_cases h₁ : S (r, i) <;> by_cases h₂ : T (r, i)
   · exact (h _ h₁ h₂).elim
@@ -189,7 +193,7 @@ theorem pendF_eq_op_single (hS : S (r, i)) (hA : ¬ A (r, i)) :
     (pendF S A r : RegF (LabelAt B GF U r)) =
       pendF S (NSet.union A (NSet.single (r, i))) r • RegF.single i Cell.fresh := by
   funext j
-  show pendF S A r j = pendF S (NSet.union A (NSet.single (r, i))) r j
+  change pendF S A r j = pendF S (NSet.union A (NSet.single (r, i))) r j
     • RegF.single i Cell.fresh j
   rw [pendF_apply, pendF_apply]
   by_cases hj : j = i
@@ -343,7 +347,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     obtain ⟨r, i⟩ := k
     obtain ⟨s, x⟩ := c
     subst hadm
-    show ownGhostIn (F := Over U RegF) (pendF S A) ⊢ _
+    change ownGhostIn (F := Over U RegF) (pendF S A) ⊢ _
     iintro H
     icases (ownGhostIn_split (F := Over U RegF) (pendF_eq_op_single hk hA)
       (fun s hs => pendF_of_ne hs)).1 $$ H with ⟨Hp, Hf⟩
@@ -422,14 +426,14 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
   unfold initW
   rw [World.ghostIn_op]
   refine ⟨?_, fun r => ?_⟩
-  · show ✓ (b • unit)
+  · change ✓ (b • unit)
     rw [unit_right_id]; exact hb
   · rw [World.op_snd]
-    show ✓ (unit • GhostIn.inj (F := Over U RegF) (GF := GF)
+    change ✓ (unit • GhostIn.inj (F := Over U RegF) (GF := GF)
       ((pendF S NSet.empty r : RegF (LabelAt B GF U r)) • (enF S r : RegF (LabelAt B GF U r))))
     rw [unit_left_id]
     refine GhostIn.valid_inj_iff.2 fun i => ?_
-    show ✓ ((pendF S NSet.empty r : RegF (LabelAt B GF U r)) i •
+    change ✓ ((pendF S NSet.empty r : RegF (LabelAt B GF U r)) i •
       (enF S r : RegF (LabelAt B GF U r)) i)
     rw [pendF_apply, enF_apply]
     by_cases hS : S (r, i)
@@ -465,5 +469,7 @@ theorem fupd_soundness {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF
 end Adequacy
 
 end NoStepIndex
+
+end
 
 end

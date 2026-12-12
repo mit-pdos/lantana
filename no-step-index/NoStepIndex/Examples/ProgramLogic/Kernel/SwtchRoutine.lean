@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Store
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Store
 
 /-! # The switch as a routine
 
@@ -32,6 +34,8 @@ which reads the target's save cell, held by the target's record in the store. So
 `store_wp_routine` is `store_wp` for the routine. As in `Store.lean`, everything is over any base
 `B` with a heap of machine cells (`HeapIn MCell Nat B`) and any ghost state `GF` with invariants
 over a signature `U`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -133,5 +137,7 @@ theorem store_wp_routine [Stratified D] [PayFits b Pay] {e : MExpr P}
   store_wp routine_linked
 
 end NoStepIndex.Kernel
+
+end
 
 end

@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueue
-import NoStepIndex.Examples.ProgramLogic.Library.Lock
-import NoStepIndex.Examples.Model.Labels.LabelSum
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueue
+public import NoStepIndex.Examples.ProgramLogic.Library.Lock
+public import NoStepIndex.Examples.Model.Labels.LabelSum
 
 /-! # A program that uses a task queue and a lock
 
@@ -87,6 +89,8 @@ The value read is not shown to be `2`. The queue's interface says nothing of whi
 `runTask` runs (the call returns any value, and the postcondition of a stored task is `True`), so
 the client does not learn that the two increments happened; that needs a queue interface that
 tracks the content of the queue. Safety only (partial `pwp`): `acquire` may spin for ever. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -451,5 +455,7 @@ end Labels
 
 end TaskQueueLock
 end NoStepIndex
+
+end
 
 end

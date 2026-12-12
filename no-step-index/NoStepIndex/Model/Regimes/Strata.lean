@@ -1,6 +1,8 @@
-import NoStepIndex.Model.Knowledge.Cut
-import NoStepIndex.Model.Knowledge.Robust
-import NoStepIndex.Model.Regimes.Monotone
+module
+
+public import NoStepIndex.Model.Knowledge.Cut
+public import NoStepIndex.Model.Knowledge.Robust
+public import NoStepIndex.Model.Regimes.Monotone
 
 /-! # Stratified knowledge
 
@@ -18,6 +20,8 @@ with what is known for the product (`exists_known_generated_tri_snd_not_le`,
 mentions itself it is the unique solution of the recursion on the rank
 (`knownStrat_eq_of_const`, `eq_knownStrat_of_const`). With a cut at every rank it is
 `knownStratAt` (`knownStratAt_eq`, `knownStratAt_consistent`, `knownStratAt_le`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -227,3 +231,5 @@ end Strata
 
 end Lattice
 end NoStepIndex
+
+end

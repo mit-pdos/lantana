@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Judgment.Judgment
-import NoStepIndex.ProgramLogic.Coinduction.Simulation
-import NoStepIndex.Model.Inv.WorldOrder
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Judgment
+public import NoStepIndex.ProgramLogic.Coinduction.Simulation
+public import NoStepIndex.Model.Inv.WorldOrder
 
 /-! # Simulation and monotonicity in the world
 
@@ -20,6 +22,8 @@ corollaries here:
   (`gwp_iff_pwp_const`).
 
 Linking, also by simulation, is in `NoStepIndex/ProgramLogic/Judgment/Link.lean`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -75,7 +79,7 @@ hypotheses. -/
 theorem pwp_bot_eq_gpaco :
     (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) =
       Lattice.gpaco (wpStep S d J) (wpClo S d) Lattice.bot Lattice.bot := by
-  show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
+  change Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
   rw [noHyp_eq_bot]
 
 omit [BIAffine PROP] in
@@ -270,7 +274,7 @@ theorem gwp_mono_iface_pers {P : PROP} [Persistent P] {J' : Iface PROP Nm Expr V
   · exact fun x => Lattice.pi_le_iff_entails.2 (wpClo_sep_persistent (W := x))
   · intro x
     refine Lattice.pi_le_iff_entails.2 fun ⟨E₀, e₀, Φ₀⟩ => ?_
-    show iprop(P ∗ wpStep S d J x (E₀, e₀, Φ₀)) ⊢
+    change iprop(P ∗ wpStep S d J x (E₀, e₀, Φ₀)) ⊢
       gwp S d J' r (fun a => iprop(P ∗ x a)) E₀ e₀ Φ₀
     refine (sep_mono_right wpStep_elim).trans (Entails.trans ?_ gwp_step)
     refine fupd_frame_left.trans ((fupd_mono (sep_or_left.1.trans (or_mono ?_ ?_))).trans
@@ -380,3 +384,5 @@ theorem gwp_congr_dec {r g : NSet Nm × Expr × (Val → PROP) → PROP} (h : De
 end world
 
 end NoStepIndex
+
+end

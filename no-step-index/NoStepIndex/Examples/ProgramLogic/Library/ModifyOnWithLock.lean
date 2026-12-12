@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Library.WithLock
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.WithLock
 
 /-! # A library on `withLock` whose wrapper runs its client's code
 
@@ -29,6 +31,8 @@ which is usable only after a step: the proof takes the last pure step before the
 of `let n`, by `gwp_pure_reshape`, after which it is usable. Taking that step by `hl_pures`
 instead, at the hypothesis that is not usable at once, leaves the call where the linked family
 cannot be used. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -329,5 +333,7 @@ theorem modify_safe (es' : List Exp) (σ' : State)
 
 end ModifyOnWithLock
 end NoStepIndex
+
+end
 
 end

@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.Reshape
-import NoStepIndex.HeapLang.Total
+module
+
+public import NoStepIndex.HeapLang.Reshape
+public import NoStepIndex.HeapLang.Total
 
 /-! # HeapLang: tactics and sequencing
 
@@ -17,6 +19,8 @@ through `hl_bind`, and after a step its guarded hypothesis is usable at once. `h
 Sequencing `e₁; e₂` binds the whole first expression (the sequence is a call of a closure, and
 `hl_bind` would focus inside `e₁`): `gwp_seq` at the hypotheses of the goal, `pwp_seq` with the
 first expression at `⊥` (and `twp_seq`, `HeapLang/Total.lean`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -239,3 +243,5 @@ theorem pwp_seq {X : NSet Nm × Exp × (Val → PROP) → PROP} :
 end seq
 
 end NoStepIndex
+
+end

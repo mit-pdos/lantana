@@ -1,7 +1,9 @@
-import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.Model.Ghost.Labels
-import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.Model.Regimes.Measure
+module
+
+public import NoStepIndex.Model.Tower.FitsFix
+public import NoStepIndex.Model.Ghost.Labels
+public import NoStepIndex.Model.Knowledge.BIKnowledge
+public import NoStepIndex.Model.Regimes.Measure
 
 /-! # Consistent knowledge in the tower
 
@@ -33,6 +35,8 @@ Two consequences of storage:
   body that fits there. If `V` preserves fitting at `Rank.succ r`, the body at what is known is
   stored in two ways: as the meaning of the name `code`, at rank `r` (`storable_iff`), and
   natively, one rank up, since it fits at `Rank.succ r`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -160,3 +164,5 @@ theorem two_routes {U : Type (max u v) → Type (max u v)}
 end Routes
 
 end NoStepIndex
+
+end

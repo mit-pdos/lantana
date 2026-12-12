@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Knowledge
+module
+
+public import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Knowledge at a cut
 
@@ -12,6 +14,8 @@ read below the cut (`le_knownAt`, by `known_coind`); every consistent knowledge 
 in the world closed at itself (`knownAt_self`, `consistent_iff_exists_knownAt`); the open world
 is `known V` (`knownAt_top`); and what is known at a cut solves `x = V x` as soon as its validity
 is below it (`knownAt_eq_apply`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -66,7 +70,7 @@ theorem consistent_iff_exists_knownAt : Consistent V x ↔ ∃ u, knownAt u V = 
 /-- The open world: the cut at `⊤` changes nothing. -/
 theorem cutAt_top : cutAt (⊤ : L) V = V := by
   funext y
-  show V (y ⊓ ⊤) ⊓ ⊤ = V y
+  change V (y ⊓ ⊤) ⊓ ⊤ = V y
   rw [inf_eq_left' (le_top y), inf_eq_left' (le_top (V y))]
 
 /-- What is known is what is known in the open world. -/
@@ -81,3 +85,5 @@ theorem knownAt_eq_apply (h : V (knownAt u V) ≤ knownAt u V) :
 
 end Lattice
 end NoStepIndex
+
+end

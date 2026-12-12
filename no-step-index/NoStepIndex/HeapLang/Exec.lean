@@ -1,4 +1,6 @@
-import NoStepIndex.HeapLang.Reshape
+module
+
+public import NoStepIndex.HeapLang.Reshape
 
 /-! # HeapLang: concrete executions
 
@@ -11,6 +13,8 @@ base step of a thread alone into an execution of its thread pool, and
 `erasedStep_of_baseStep_reshape` a base step of the first redex, in its evaluation context
 (`Reshape`), into one step of the thread pool (`erasedSteps_tail_baseStep_reshape` extends an
 execution by it); an application of a literal to a value is stuck (`not_notStuck_app_lit`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -71,3 +75,5 @@ theorem erasedSteps_tail_baseStep_reshape {e₀ e r r' : Exp} {ctx : Exp → Exp
   .tail h (erasedStep_of_baseStep_reshape hs)
 
 end NoStepIndex
+
+end

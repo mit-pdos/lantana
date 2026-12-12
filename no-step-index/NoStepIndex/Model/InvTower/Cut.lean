@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Registry
-import NoStepIndex.Model.Tower.Floor
+module
+
+public import NoStepIndex.Model.InvTower.Registry
+public import NoStepIndex.Model.Tower.Floor
 
 /-! # What fits at a cut
 
@@ -31,6 +33,8 @@ provided the masks are below `a` (`MaskBelow`, found by instance search for the 
 `cut a` by difference and union; `HasRank.fupd`).
 
 The same for weakest preconditions over a cut is in `NoStepIndex/ProgramLogic/Level/WeakestPre.lean`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -227,5 +231,7 @@ end HasRank
 end
 
 end NoStepIndex
+
+end
 
 end

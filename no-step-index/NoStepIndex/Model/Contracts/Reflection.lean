@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Contracts.Antitone
+module
+
+public import NoStepIndex.Model.Contracts.Antitone
 
 /-! # Test reflection, paired roles, and the descent of an anchored pair
 
@@ -51,6 +53,8 @@ in `NoStepIndex/Examples/Model/Contracts/Switch/ReflectionRegistry.lean`; the in
 
 Naming: sets `α → Prop` and set-valued maps (`allTests`, `gfpPair`) are lowerCamelCase, as the
 seed's `passes` and `preimage`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -150,7 +154,7 @@ theorem gfpPair_eq_of_eq_cross (hB : Antitone B) {p : L × M} (hp : p = cross A 
   have h1 : (gfpPair A B).1 = p.1 :=
     le_antisymm (sSup_le fun _ hx => le_trans hx (h _)) (le_gfpPair_of_eq_cross hB hp).1
   refine Prod.ext h1 ?_
-  show B (gfpPair A B).1 = p.2
+  change B (gfpPair A B).1 = p.2
   rw [h1, (eq_cross_iff.1 hp).2]
 
 /-- The exact pair of two roles selected by the least fixed point of the round trip, the
@@ -199,7 +203,7 @@ theorem gfpPair_preimage (hA : Antitone A) (hB : Antitone B) (hA₀ : Antitone A
     gfp_preimage (monotone_comp_of_antitone hA hB) (monotone_comp_of_antitone hA₀ hB₀)
       fun X => by rw [hBπ, hAπ]
   refine Prod.ext h ?_
-  show B (gfp fun x => A (B x)) = preimage πV (B₀ (gfp fun x => A₀ (B₀ x)))
+  change B (gfp fun x => A (B x)) = preimage πV (B₀ (gfp fun x => A₀ (B₀ x)))
   rw [h, hBπ]
 
 variable {P : U₀ → Prop} {S : V₀ → Prop}
@@ -228,3 +232,5 @@ end Descent
 
 end Lattice
 end NoStepIndex
+
+end

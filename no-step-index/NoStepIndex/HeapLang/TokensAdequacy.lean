@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.Tokens.TokensTower
+module
+
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Model.Tokens.TokensTower
 
 /-! # Adequacy of HeapLang programs from the free registries
 
@@ -17,6 +19,8 @@ algebra as a component (`TokenIn`, `NoStepIndex/Model/Tokens/TokensTower.lean`).
   of tokens;
 * `pwpAt_adequacy_tokFree_noLabels`, `pwpAt_adequacy_tokAuth_noLabels`: for a judgment proved for
   every instance `LabelGS` at no names. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -101,5 +105,7 @@ theorem pwpAt_adequacy_tokAuth_noLabels {b : I}
 end NoLabels
 
 end NoStepIndex
+
+end
 
 end

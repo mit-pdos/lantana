@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Knowledge
+module
+
+public import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Two claims, by knowledge alone
 
@@ -16,6 +18,8 @@ claim that is valid and rejects the one that refers to itself.
   the second claim, the second claim would be valid at it, and it would omit it.
 * `no_solution`: no knowledge `X` is equal to `valid X`: at such an `X` the second claim would be
   in `X` exactly when it is not. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Foundations.TwoClaims
@@ -47,3 +51,5 @@ theorem no_solution (X : Bool → Prop) : X ≠ valid X := fun e =>
 
 end Foundations.TwoClaims
 end NoStepIndex
+
+end

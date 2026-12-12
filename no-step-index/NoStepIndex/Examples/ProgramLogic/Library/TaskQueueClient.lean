@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueue
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueue
 
 /-! # Clients of the task queue: a reentrant task, a self-putting task, helpers
 
@@ -70,6 +72,8 @@ The setting is that of `Examples/ProgramLogic/Library/TaskQueueCode.lean`: the p
 
 Safety only (partial `pwp`): `wait` may spin for ever, and nothing says that the worker ever runs
 `decr`'s successors. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -495,5 +499,7 @@ theorem main_safe (n : Int) (es' : List Exp) (σ' : State)
 
 end TaskQueue
 end NoStepIndex
+
+end
 
 end

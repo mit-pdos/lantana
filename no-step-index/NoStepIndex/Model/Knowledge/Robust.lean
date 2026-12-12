@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Knowledge
+module
+
+public import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Robust knowledge
 
@@ -31,6 +33,8 @@ class.
   (`knownAmong_generated`), and each of them is global (`Generated.global`). No class of
   admissible knowledges that is closed under `V` and under meets knows more
   (`knownAmong_le_known`): nothing is gained from another choice of the class. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -194,3 +198,5 @@ end Robust
 
 end Lattice
 end NoStepIndex
+
+end

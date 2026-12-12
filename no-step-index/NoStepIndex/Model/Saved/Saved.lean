@@ -1,7 +1,9 @@
-import Iris.Algebra.Agree
-import Iris.ProofMode
-import NoStepIndex.Model.Ghost.Named
-import NoStepIndex.Model.Ghost.Labels
+module
+
+public import Iris.Algebra.Agree
+public import Iris.ProofMode
+public import NoStepIndex.Model.Ghost.Named
+public import NoStepIndex.Model.Ghost.Labels
 
 /-! # Saved propositions
 
@@ -25,6 +27,8 @@ invariant, no world satisfaction and no mask.
 * `Examples/Model/Ghost/SavedSelf.lean` saves, under a ghost name of rank `r`, a proposition about
   the ghost state of that ghost name (`exists_savedProp_self`). The proposition does not fit at
   `r` (`not_fits_saved`), so it is held by a name. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -70,7 +74,7 @@ theorem saved_alloc_dep (f : GName → LabelAt B GF U r) :
     refine ⟨GenMap.singleton γ (toAgree ⟨f γ⟩), ⟨γ, rfl⟩, ?_⟩
     rw [GenMap.op_singleton_comm _ _ hγ]
     intro k
-    show ✓ (Iris.alter z.car γ (some (toAgree ⟨f γ⟩)) k)
+    change ✓ (Iris.alter z.car γ (some (toAgree ⟨f γ⟩)) k)
     unfold Iris.alter
     split
     · exact Agree.toAgree_valid
@@ -226,5 +230,7 @@ instance HasRank.savedPred {t : I} [e : RankEq (Rank.succ r) t] :
 end Pred
 
 end NoStepIndex
+
+end
 
 end

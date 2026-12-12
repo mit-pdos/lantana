@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueLock
-import NoStepIndex.Examples.ProgramLogic.Library.WithLock
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueLock
+public import NoStepIndex.Examples.ProgramLogic.Library.WithLock
 
 /-! # A queue whose tasks run callbacks under a lock
 
@@ -60,6 +62,8 @@ The setting is that of `Examples/ProgramLogic/Library/TaskQueueCode.lean`: the p
 
 The value read is not shown to be `2`: the queue's interface says nothing of which task, if any,
 `runTask` runs. Safety only (partial `pwp`): `acquire` may spin for ever. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -299,5 +303,7 @@ theorem main5_safe (es' : List Exp) (σ' : State)
 
 end TaskQueueWithLock
 end NoStepIndex
+
+end
 
 end

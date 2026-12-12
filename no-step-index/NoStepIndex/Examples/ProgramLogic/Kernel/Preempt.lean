@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Boot
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Boot
 
 /-! # A preemptive kernel on two harts
 
@@ -81,6 +83,8 @@ Everything but `preempt_safe` is over any base `B` with a heap of machine cells
 declarations up to the processes are in the namespace `Kernel.Preempt`; the kernel itself
 (`preemptProg`, `preemptInit`, `preempt_wp`, `preempt_safe`) is in `Kernel`, as the other kernels
 are. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -889,5 +893,7 @@ theorem preempt_safe (es' : List (MExpr preemptProg)) (σ' : MState)
     (preempt_wp (D := noLabelDec (B := KBase) (GF := Over NoLabels RegF))) es' σ' hsteps
 
 end NoStepIndex.Kernel
+
+end
 
 end

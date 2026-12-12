@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 
 /-! # Landin's knot computing the factorial
 
@@ -112,6 +114,8 @@ task `StoredTask.skipV`). No step-index and no later modality appear anywhere.
   β-step.
 * One family of claims serves both judgments: the order is a parameter of `Claims.tknown`, and
   nothing in `factClaims` depends on it. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -230,7 +234,7 @@ theorem fits_isFact : Fits (Rank.succ r) (isFact (B := B) r f n) :=
 that `f` computes the factorial at every argument. -/
 theorem cellDec_factKnow :
     cellDec (factKnow (B := B) r) r (.cell l) ⊣⊢ iprop(∃ f, l ↦ f ∗ □ ∀ n, isFact r f n) := by
-  show iprop(∃ f, l ↦ f ∗ □ ∀ n, floor (Rank.succ r) (isFact r f n)) ⊣⊢ _
+  change iprop(∃ f, l ↦ f ∗ □ ∀ n, floor (Rank.succ r) (isFact r f n)) ⊣⊢ _
   simp only [floor_of_fits fits_isFact]
   exact .rfl
 
@@ -414,7 +418,7 @@ theorem fits_isFactT : Fits (Rank.succ r) (isFactT (B := B) r f n) :=
 /-- **The decoder equation** of total correctness at the rank `r`. -/
 theorem cellDec_factKnowT :
     cellDec (factKnowT (B := B) r) r (.cell l) ⊣⊢ iprop(∃ f, l ↦ f ∗ □ ∀ n, isFactT r f n) := by
-  show iprop(∃ f, l ↦ f ∗ □ ∀ n, floor (Rank.succ r) (isFactT r f n)) ⊣⊢ _
+  change iprop(∃ f, l ↦ f ∗ □ ∀ n, floor (Rank.succ r) (isFactT r f n)) ⊣⊢ _
   simp only [floor_of_fits fits_isFactT]
   exact .rfl
 
@@ -547,5 +551,7 @@ theorem main_total : Relation.StronglyNormalizing ErasedStep ([main], (default :
 
 end KnotFactorial
 end NoStepIndex
+
+end
 
 end

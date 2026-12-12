@@ -1,7 +1,9 @@
-import Iris.Algebra.Excl
-import Iris.ProofMode
-import NoStepIndex.Model.Ghost.Base
-import NoStepIndex.Model.Ghost.Labels
+module
+
+public import Iris.Algebra.Excl
+public import Iris.ProofMode
+public import NoStepIndex.Model.Ghost.Base
+public import NoStepIndex.Model.Ghost.Labels
 
 /-! # First-order ghost state with names
 
@@ -22,6 +24,8 @@ is allocated for any valid element (`ownBaseNamed_alloc`).
 * *A base with two components.* `TBase` is the product of the tokens of `Nat` and the tokens of
   `Bool`. Instance search finds each component, a counter and a flag are allocated at names of
   their own, and both are updated. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -116,5 +120,7 @@ end
 
 end BaseNames
 end NoStepIndex
+
+end
 
 end

@@ -1,5 +1,7 @@
-import Iris.Algebra.GenMap
-import NoStepIndex.Model.Ghost.Own
+module
+
+public import Iris.Algebra.GenMap
+public import NoStepIndex.Model.Ghost.Own
 
 /-! # Ghost names
 
@@ -12,6 +14,8 @@ kind in the base (`NoStepIndex/Model/Ghost/Base.lean`) and the higher-order kind
 of its element is an update of it (`GenMap.singleton_updV`), and the unit updates to a singleton
 at a fresh name (`GenMap.alloc_updV`): a frame is a finite map, so it leaves a name free. No
 authority over the free names is needed. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -42,14 +46,14 @@ theorem GenMap.singleton_valid_iff {γ : Nat} {a : β} : ✓ (GenMap.singleton �
 instance GenMap.singleton_coreId (γ : Nat) (a : β) [CoreId a] :
     CoreId (GenMap.singleton γ a) where
   core_id := by
-    show some _ = some _
+    change some _ = some _
     refine congrArg some (GenMap.ext (funext fun k => ?_))
     by_cases hk : k = γ
     · subst hk
-      show core ((GenMap.singleton k a).car k) = (GenMap.singleton k a).car k
+      change core ((GenMap.singleton k a).car k) = (GenMap.singleton k a).car k
       rw [GenMap.singleton_map_in]
       exact core_eqv_self (some a)
-    · show core ((GenMap.singleton γ a).car k) = (GenMap.singleton γ a).car k
+    · change core ((GenMap.singleton γ a).car k) = (GenMap.singleton γ a).car k
       rw [GenMap.singleton_map_none hk]
       rfl
 
@@ -69,7 +73,7 @@ theorem GenMap.alloc_updV {a : β} (ha : ✓ a) :
   refine ⟨GenMap.singleton γ a, ⟨γ, rfl⟩, ?_⟩
   rw [GenMap.op_singleton_comm _ a hγ]
   intro k
-  show ✓ (Iris.alter z.car γ (some a) k)
+  change ✓ (Iris.alter z.car γ (some a) k)
   unfold Iris.alter
   split
   · exact ha
@@ -86,16 +90,18 @@ theorem GenMap.singleton_updV {γ : Nat} {a a' : β} (h : a ~~> a') :
     have hk' : ✓ ((GenMap.singleton k a).car k • z.car k) := hk
     rw [GenMap.singleton_map_in] at hk'
     obtain ⟨_, rfl, hv⟩ := UpdV.of_update (Update.option a a' h) (z.car k) hk'
-    show ✓ ((GenMap.singleton k a').car k • z.car k)
+    change ✓ ((GenMap.singleton k a').car k • z.car k)
     rw [GenMap.singleton_map_in]
     exact hv
   · have hk' : ✓ ((GenMap.singleton γ a).car k • z.car k) := hk
-    show ✓ ((GenMap.singleton γ a').car k • z.car k)
+    change ✓ ((GenMap.singleton γ a').car k • z.car k)
     rw [GenMap.singleton_map_none e] at hk' ⊢
     exact hk'
 
 end
 
 end NoStepIndex
+
+end
 
 end

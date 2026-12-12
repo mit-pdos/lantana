@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.Model.Contracts.Switch.Hart
+module
+
+public import NoStepIndex.Examples.Model.Contracts.Switch.Hart
 
 /-! # A fixed installed handler: the boundary of the positive result
 
@@ -39,6 +41,8 @@ replaced by a test frame, so here that hypothesis fails.
 Deviation: `fixed_handler_not_representable` is stated as "not a preimage along the projection
 `Policy → Unit`" (for every lower predicate `Q`), which is the Rocq statement `¬ ∃ Q, ∀ m, … ↔ Q`
 in the vocabulary of §2.6. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Switch
@@ -135,3 +139,5 @@ theorem fixed_handler_not_representable (Q : Unit → Prop) :
 
 end Switch
 end NoStepIndex
+
+end

@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Order.Lattice
+module
+
+public import NoStepIndex.Model.Order.Lattice
 
 /-! # The calculations of note 2 on lattices of sets
 
@@ -14,6 +16,8 @@ carried out on sets, which are predicates `α → Prop` ordered by inclusion
 * §6, induction versus coinduction for liveness: the job operator `JobBody`, its least fixed
   point (the finite countdowns) and its greatest fixed point (the countdowns and the
   self-publishing job `c`), and a protocol reading in terms of handoff chains. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Calculations
@@ -329,3 +333,5 @@ end Jobs
 
 end Calculations
 end NoStepIndex
+
+end

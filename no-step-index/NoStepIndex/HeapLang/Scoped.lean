@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.ProgramLogic.Scoped.Instance
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.ProgramLogic.Scoped.Instance
 
 /-! # The program logic over monotone predicates, for HeapLang
 
@@ -8,6 +10,8 @@ For HeapLang, the program interface found at the logic of monotone predicates is
 not the generic `programGMonPred`. It is the embedded one (`liftsProgramG_heapLang`, by `rfl`), so
 the lemmas of `NoStepIndex/ProgramLogic/Scoped/Instance.lean` apply to HeapLang programs over monotone
 predicates. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI
@@ -26,3 +30,5 @@ instance liftsProgramG_heapLang : LiftsProgramG I PROP State Val where
 end heapLang
 
 end NoStepIndex
+
+end

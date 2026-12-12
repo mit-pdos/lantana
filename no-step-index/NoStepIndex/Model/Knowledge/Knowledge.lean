@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Order.Lattice
+module
+
+public import NoStepIndex.Model.Order.Lattice
 
 /-! # Consistent knowledge
 
@@ -42,6 +44,8 @@ What is known here is knowledge in the open world: `knownAt ⊤ V` of
 of a claim use the claims of its own knowledge after a step of a program, is not in the model; it
 is in the core of the program logic (`Consistent.sound`,
 `NoStepIndex/ProgramLogic/Coinduction/Closing.lean`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -176,3 +180,5 @@ end Guard
 
 end Lattice
 end NoStepIndex
+
+end

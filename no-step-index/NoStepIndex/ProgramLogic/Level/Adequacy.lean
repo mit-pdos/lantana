@@ -1,6 +1,8 @@
-import NoStepIndex.Model.InvTower.Registry
-import NoStepIndex.ProgramLogic.Judgment.Adequacy
-import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
+module
+
+public import NoStepIndex.Model.InvTower.Registry
+public import NoStepIndex.ProgramLogic.Judgment.Adequacy
+public import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
 
 /-! # Adequacy of the weakest precondition, in the model
 
@@ -37,6 +39,8 @@ Progress ends at the empty mask (`wptp_progress_steps`), so the extraction of a 
 Termination goes through the total weakest precondition of a thread pool, `twptp`, which is
 generic over the logic and is defined, with its laws, in
 `NoStepIndex/ProgramLogic/Judgment/Total/Adequacy.lean`; the model half of termination is here. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode ORA Pred BigSepL2
@@ -216,3 +220,5 @@ theorem twp_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {φ : Val → 
 end Termination
 
 end NoStepIndex
+
+end

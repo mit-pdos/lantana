@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Logic.Own
+module
+
+public import NoStepIndex.Model.Logic.Own
 
 /-! # A world-relative update is neither monotone nor antitone in the world
 
@@ -19,6 +21,8 @@ preserving (`ownM_pending_finish`). With `P = own p` (`ownPending`) and `K = own
 | `True`  | false      | the unit is a world resource, and the frame `p` excludes `d`    |
 
 As `P ⊢ P ∨ K ⊢ True`, `W ↦ U_W(K)` is neither monotone nor antitone for entailment. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace WorldUpdate
@@ -228,3 +232,5 @@ end
 
 end WorldUpdate
 end NoStepIndex
+
+end

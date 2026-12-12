@@ -1,8 +1,10 @@
-import NoStepIndex.Model.Labels.Block
-import NoStepIndex.Model.Labels.OpenBlock
-import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.Model.Combined.Support
-import NoStepIndex.Model.Regimes.BIMonotone
+module
+
+public import NoStepIndex.Model.Labels.Block
+public import NoStepIndex.Model.Labels.OpenBlock
+public import NoStepIndex.Model.Tower.FitsFix
+public import NoStepIndex.Model.Combined.Support
+public import NoStepIndex.Model.Regimes.BIMonotone
 
 /-! # The solutions of a positive recursive block of names
 
@@ -47,6 +49,8 @@ once, for any solution; every solution lies between the two (`blockLfp_le_of_isF
 `le_blockGfp_of_isFixedPoint`). The least and the greatest solutions of a sum of open blocks
 (`NoStepIndex/Model/Labels/OpenBlock.lean`) solve each summand and are stratified decoders
 (`SubBlock.solves_blockLfp_blockGfp_sum`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -239,5 +243,7 @@ end SubBlock
 end
 
 end NoStepIndex
+
+end
 
 end

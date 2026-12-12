@@ -1,7 +1,9 @@
-import NoStepIndex.ProgramLogic.Judgment.Implements
-import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.ProgramLogic.Coinduction.Closing
-import NoStepIndex.ProgramLogic.Judgment.Licence
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Implements
+public import NoStepIndex.Model.Knowledge.BIKnowledge
+public import NoStepIndex.ProgramLogic.Coinduction.Closing
+public import NoStepIndex.ProgramLogic.Judgment.Licence
 
 /-! # Claims: stored code as a knowledge that is fixed afterwards
 
@@ -62,6 +64,8 @@ Total correctness is outside this file: closing is a coinduction on the calls of
 claim that runs itself through an invariant (Landin's knot) is consistent. The claims of total
 correctness carry a well-founded order instead of the guard
 (`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -495,3 +499,5 @@ theorem known_le_known {C' : Type _}
 end Claims
 
 end NoStepIndex
+
+end

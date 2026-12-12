@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueue
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueue
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
 
 /-! # Two token queues from `init`, whose tasks put into each other
 
@@ -34,6 +36,8 @@ of values (`FProp I B GF`); `mainTwo_safe` is its closed safety by `Closures.fn_
 base `FBase` (the locks of the two queues and the flag at rank `0`, the table at the
 level `1`, the program at the level `2`). The main program is stepped with `hl_pures_to_closure`,
 which stops before the closure expression of `ping`, where `ping_create` applies. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -217,5 +221,7 @@ theorem mainTwo_safe (n : Int) (es' : List Exp) (σ' : State)
 
 end TokenQueueTwo
 end NoStepIndex
+
+end
 
 end

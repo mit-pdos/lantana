@@ -1,7 +1,9 @@
-import Iris.Algebra.CMRA
-import Iris.Algebra.Csum
-import Iris.Algebra.Excl
-import Iris.Algebra.Updates
+module
+
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Csum
+public import Iris.Algebra.Excl
+public import Iris.Algebra.Updates
 
 /-! # The registry of instance data
 
@@ -43,6 +45,8 @@ its ticket (`RegCam.auth_update_tok_tkt`); and taking a registry from the free o
 (`RegCam.free_eq_op_auth`, an equation). A ticket is handed out once: the authority holds it
 until the first registration of its instance. What is not here: removing an instance from a
 registry (a token is persistent, so there is no such update). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -97,8 +101,7 @@ theorem not_valid_pending_op_pending : ¬✓ (pending • pending) := id
 /-- A frame compatible with a pending or registered key is compatible with a registered one. -/
 theorem valid_shot_op_of_valid_op (hx : x = pending ∨ x = shot) (h : ✓ (x • z)) :
     ✓ (shot • z) := by
-  rcases hx with rfl | rfl <;> rcases z with _ | ((_ | _) | _ | _) <;>
-    first | trivial | exact h.elim
+  rcases hx with rfl | rfl <;> rcases z with _ | ((_ | _) | _ | _) <;> trivial
 
 /-- A frame compatible with a pending key is the unit, so it is compatible with every valid
 cell: a pending key may become anything. -/
@@ -318,5 +321,7 @@ theorem free_eq_op_auth (hγ : γ ∉ γs) :
 end RegCam
 
 end NoStepIndex
+
+end
 
 end

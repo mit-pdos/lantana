@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Judgment.Licence
-import NoStepIndex.Model.Tokens.InvFam
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Licence
+public import NoStepIndex.Model.Tokens.InvFam
 
 /-! # A table of tokens is a consistent knowledge
 
@@ -24,6 +26,8 @@ bodies are not the handles themselves (a body that decodes its index,
 `NoStepIndex/Examples/ProgramLogic/Static/LockStatic.lean`; entries that are used once,
 `NoStepIndex/Examples/ProgramLogic/Tokens/Closures.lean`) gives its own lookup to
 `CallSpec.Implements.family`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -61,3 +65,5 @@ theorem CallSpec.Implements.invFam {C : H → CallSpec (IProp I B GF) (IName I) 
 end
 
 end NoStepIndex
+
+end

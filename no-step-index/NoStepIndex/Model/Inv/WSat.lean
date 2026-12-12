@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Inv.NSet
-import Iris.BI.BigOp
+module
+
+public import NoStepIndex.Model.Inv.NSet
+public import Iris.BI.BigOp
 
 /-! # World satisfaction without a later
 
@@ -16,6 +18,8 @@ independence from the decoder up to equivalence (`wsat_congr`), and the locality
 world satisfaction over `S` reads the decoder only at the labels admitted by the names of `S`,
 so decoders that agree there (`DecAgree`) give equivalent world satisfaction
 (`wsat_congr_on`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI BigSepL
@@ -416,3 +420,5 @@ theorem bigSepL_mem_acc₂ {PROP : Type _} [BI PROP] {A : Type _} [DecidableEq A
   · iapply Hback $$ Hy
 
 end NoStepIndex
+
+end

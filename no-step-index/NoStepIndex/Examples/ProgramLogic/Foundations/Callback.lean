@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.ProgramLogic.Knowledge.Claims
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # A callback that stores itself, against an interface
 
@@ -44,6 +46,8 @@ is.
 `demo` allocates a cell holding `skipV`, calls the callback once, which runs `skipV`, and calls the
 occupant of the cell, which is the callback again and loops: the judgment is one of safety, not of
 termination. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -218,5 +222,7 @@ end Realizes
 end Layout
 end Foundations.Callback
 end NoStepIndex
+
+end
 
 end

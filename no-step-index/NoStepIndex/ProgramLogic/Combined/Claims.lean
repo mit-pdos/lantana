@@ -1,7 +1,9 @@
-import NoStepIndex.ProgramLogic.Level.WeakestPre
-import NoStepIndex.ProgramLogic.Knowledge.Claims
-import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
-import NoStepIndex.Model.Combined.Support
+module
+
+public import NoStepIndex.ProgramLogic.Level.WeakestPre
+public import NoStepIndex.ProgramLogic.Knowledge.Claims
+public import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
+public import NoStepIndex.Model.Combined.Support
 
 /-! # Knowledge at a level of the tower
 
@@ -37,6 +39,8 @@ preconditions open the invariants of rank `r`, that invariant included: the clai
 The same holds of the claims of total correctness
 (`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`): `Claims.AtLevel.fits_tvalid`,
 `Claims.AtLevel.fits_tglobal`, `Claims.AtLevel.fits_tknown`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -128,5 +132,7 @@ theorem Claims.AtLevel.fits_tknown (hA : A.AtLevel b) : FitsAll b (A.tknown lt (
 end
 
 end NoStepIndex
+
+end
 
 end

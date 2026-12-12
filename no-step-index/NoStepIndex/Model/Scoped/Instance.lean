@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Heap.Heap
-import NoStepIndex.Model.Inv.Invariants
+module
+
+public import NoStepIndex.Model.Heap.Heap
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # Ghost state over monotone predicates
 
@@ -20,6 +22,8 @@ file mentions no program.
   (`wsat_liftDec : wsat S (liftDec d) ⊣⊢ ⎡wsat S d⎤`), and so is an invariant handle
   (`inv_liftDec`). A masked update at an index is the base masked update of the proposition at
   that index (`monPred_at_fupd_liftDec`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode Registry BigSepL
@@ -176,3 +180,5 @@ theorem monPred_at_fupd_liftDec {E₁ E₂ : NSet Nm} {P : MonPred I PROP} (i : 
 end lift
 
 end NoStepIndex
+
+end

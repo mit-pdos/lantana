@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Logic.Instance
+module
+
+public import NoStepIndex.Model.Logic.Instance
 
 /-! # Ownership, frame-preserving updates and soundness
 
@@ -13,6 +15,8 @@ deterministic update `x ~~> y` (`Iris/Algebra/Updates.lean`) preserves `✓` at 
 may choose a different result at each index; `bupd_ownM_updateP` therefore assumes a discrete
 algebra (`[ORA.Discrete M]`), and `bupd_ownM_updateP_of_valid` states the law for any algebra
 with the update phrased with `✓`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
@@ -121,3 +125,5 @@ theorem consistency : ¬ (⊢ (False : Pred M)) := pure_soundness
 end Pred
 
 end NoStepIndex
+
+end

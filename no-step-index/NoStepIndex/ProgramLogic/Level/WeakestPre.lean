@@ -1,6 +1,8 @@
-import NoStepIndex.Model.InvTower.Cut
-import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.ProgramLogic.Judgment.WeakestPre
+module
+
+public import NoStepIndex.Model.InvTower.Cut
+public import NoStepIndex.Model.Tower.FitsFix
+public import NoStepIndex.ProgramLogic.Judgment.WeakestPre
 
 /-! # Weakest preconditions over a cut
 
@@ -29,6 +31,8 @@ updates, `HasRank.fupd`) and on the fixed-point lemmas of `NoStepIndex/Model/Tow
   (`HasRank.pwp_iface`, `HasRank.twp`).
 
 So a weakest precondition over a cut can be stored in an invariant at that cut or above. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -308,5 +312,7 @@ end HasRank
 end
 
 end NoStepIndex
+
+end
 
 end

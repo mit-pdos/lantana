@@ -1,8 +1,10 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.ProgramLogic.Level.Adequacy
-import NoStepIndex.Examples.Model.Labels.Calculations
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.ProgramLogic.Level.Adequacy
+public import NoStepIndex.Examples.Model.Labels.Calculations
 
 /-! # An exact same-invariant weakest precondition, on the real logic
 
@@ -87,6 +89,8 @@ decoder, the handle and its two laws).
 Opening, using and closing the invariant around an atomic step, retaining a pure contract out
 of an invariant body, and running a stored weakest precondition needed nothing beyond what
 `Examples/ProgramLogic/Basics/HeapLangBasic.lean` does. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -422,3 +426,5 @@ theorem not_antitone_vspec (hN : NSet.Infinite N)
 
 end SameInvariantWP
 end NoStepIndex
+
+end

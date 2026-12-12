@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Saved.Saved
-import NoStepIndex.Examples.Model.Labels.Lookup
+module
+
+public import NoStepIndex.Model.Saved.Saved
+public import NoStepIndex.Examples.Model.Labels.Lookup
 
 /-! # Two libraries at one decoder
 
@@ -54,6 +56,8 @@ decoder `D` of the program. The libraries meet in one statement:
 
 A sum of three signatures (`SavedRefU`, `SavedPredRefU A`, `LookupU`) checks instance search for
 all three libraries at once, in a world that has saved predicates as well. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -384,5 +388,7 @@ end Three
 
 end LabelSumExamples
 end NoStepIndex
+
+end
 
 end

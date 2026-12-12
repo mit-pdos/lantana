@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueLock
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueLock
 
 /-! # An open specification moved to a larger world
 
@@ -71,6 +73,8 @@ runs) and a value returned by the main thread is `#()`.
 Safety only: `acquire` may spin for ever. The queue's interface does not say which task, if any,
 `runTask` runs, and the postcondition of `tick` is `True`, so nothing is shown about the values of
 the counter and the cell. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -341,5 +345,7 @@ end Closed
 
 end TaskQueueWorlds
 end NoStepIndex
+
+end
 
 end

@@ -1,8 +1,10 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.ProgramLogic.Level.Level
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.Tokens.RegCam
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.ProgramLogic.Level.Level
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Model.Tokens.RegCam
 
 /-! # The code of the task queue, and the setting of the examples
 
@@ -37,6 +39,8 @@ queue that stores it: the judgment of `f a` at the level `r`, at the mask `cut r
 `fits_pwpAt`), so an invariant of rank `r` stores it as it is; instance search ranks it
 (`hasRank_taskWp`), and so the content of a queue and the body of its lock invariant. The task
 `noop` meets it against every interface (`noop_taskWp`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -158,5 +162,7 @@ end Task
 
 end TaskQueue
 end NoStepIndex
+
+end
 
 end

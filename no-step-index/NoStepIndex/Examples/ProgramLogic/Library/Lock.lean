@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
-import NoStepIndex.ProgramLogic.Level.Compose
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
+public import NoStepIndex.ProgramLogic.Level.Compose
 
 /-! # A spin lock as a first-order library
 
@@ -71,6 +73,8 @@ and its operations are proved once from a callable lock.
   (`Lock.pass_link`).
 
 Safety only (partial `pwp`): `acquire` may spin for ever. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -658,5 +662,7 @@ end Pass
 
 end Lock
 end NoStepIndex
+
+end
 
 end

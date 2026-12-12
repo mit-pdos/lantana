@@ -1,8 +1,10 @@
-import NoStepIndex.Examples.Model.Contracts.Continuation
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.ProgramLogic.Level.Adequacy
+module
+
+public import NoStepIndex.Examples.Model.Contracts.Continuation
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.ProgramLogic.Level.Adequacy
 
 /-! # The continuation contract in the invariant it can open
 
@@ -128,6 +130,8 @@ packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, 
 Opening the invariant around the exchange, closing it with the deposited packet, and keeping the
 resumed packet's contract as a pure fact after closing needed nothing beyond
 `Examples/ProgramLogic/Basics/HeapLangBasic.lean` and `Examples/ProgramLogic/Labels/SameInvariantWP.lean`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -694,5 +698,7 @@ theorem toy_relayPar_slot_valid (s : Loc) {es' : List Exp} {σ' : State}
 
 end ContinuationInvariant
 end NoStepIndex
+
+end
 
 end

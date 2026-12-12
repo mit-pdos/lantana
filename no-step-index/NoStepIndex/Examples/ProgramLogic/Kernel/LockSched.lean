@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Sched
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Sched
 
 /-! # xv6's `p->lock`, held across the context switch
 
@@ -84,6 +86,8 @@ principle; both pairs used there are covered by this one (`Rules.lean`).
   lock invariant, and a continuation that resumes at the return address with the same resources
   on any hart `h'`;
 * `try_spec` and `sched_spec`, the scheduler. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -704,5 +708,7 @@ theorem sched_spec (hP : Contains P (schedCode sw)) (hacq : Contains P acquireCo
 
 end LockSched
 end NoStepIndex.Kernel
+
+end
 
 end

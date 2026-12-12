@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Order.BIFix
-import NoStepIndex.Model.Tower.FitsFix
+module
+
+public import NoStepIndex.Model.Order.BIFix
+public import NoStepIndex.Model.Tower.FitsFix
 
 /-! # Mixed fixed points: linking, and fitting at a rank
 
@@ -26,6 +28,8 @@ preserve fitting (`fits_mixedFix_of`). Everything here is order theory over a lo
 tower; no program is mentioned. The weakest precondition of this kind, with the step functional
 `wpPre` as its step operator, is in `NoStepIndex/Examples/ProgramLogic/Compose/MixedFixpoint.lean`. This file
 is a note: no file of the library imports it. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI
@@ -198,5 +202,7 @@ theorem fits_mixedFix_of {Fs Cn : (A → IProp I B GF) → (A → IProp I B GF)}
 end
 
 end NoStepIndex
+
+end
 
 end

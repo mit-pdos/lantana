@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Judgment.Closure
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Closure
+public import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
 
 /-! # The weakest precondition
 
@@ -24,6 +26,8 @@ a plain specification is at the empty hypothesis `⊥` (`noHyp`). This file give
   is one against every interface at all hypotheses (`twp_gwp`).
 
 Simulation and monotonicity in the world are in `NoStepIndex/ProgramLogic/Judgment/World.lean`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -683,7 +687,7 @@ variable [J.Composable] {X g : NSet Nm × Expr × (Val → PROP) → PROP} {E : 
 greatest fixed point of the step, in the lattice of families. -/
 theorem pwp_eq_lattice_gfp :
     (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) = Lattice.gfp (wpStep S d J) := by
-  show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
+  change Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
   rw [noHyp_eq_bot]
   exact Lattice.gpaco_bot wpStep_monotone wpClo_wcompatible
 
@@ -697,7 +701,7 @@ precondition is one step into `gwp` at the guarded hypothesis. -/
 theorem pwp_eq_step :
     (fun a => pwp S d J X a.1 a.2.1 a.2.2) =
       wpStep S d J (fun a => gwp S d J X X a.1 a.2.1 a.2.2) := by
-  show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp X = _
+  change Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp X = _
   rw [noHyp_eq_bot]
   exact Lattice.gpaco_bot_eq_step wpStep_monotone wpClo_wcompatible
 
@@ -811,3 +815,5 @@ instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : PROP) :
 end closedIface
 
 end NoStepIndex
+
+end

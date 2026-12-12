@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Logic.Pred
+module
+
+public import NoStepIndex.Model.Logic.Pred
 
 /-! # `Pred M` is a separation logic
 
@@ -10,6 +12,8 @@ basic update `BIUpdate`.
 The OFE structure is discrete (`COFE.ofDiscrete`), so every non-expansiveness law is a
 congruence. The later modality is `True` (see `NoStepIndex/Model/Logic/Pred.lean`), so its laws are
 trivial. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
@@ -162,3 +166,5 @@ noncomputable instance instBIUpdate : BIUpdate (Pred M) where
 end Pred
 
 end NoStepIndex
+
+end

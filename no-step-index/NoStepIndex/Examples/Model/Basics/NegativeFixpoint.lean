@@ -1,5 +1,7 @@
-import Iris.BI
-import Iris.ProofMode
+module
+
+public import Iris.BI
+public import Iris.ProofMode
 
 /-! # A proposition cannot assume itself
 
@@ -33,6 +35,8 @@ Here a resource refers to code in one of the ways that are monotone:
 * through a floor, when the code uses only what has a rank at most that of the store
   (`Model/Tower/Floor.lean`): then the resource does not mention an interface at all. -/
 
+@[expose] public noncomputable section
+
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode
 
@@ -59,3 +63,5 @@ theorem no_negative_fixpoint (hcons : ¬ ((iprop(True) : PROP) ⊢ iprop(False))
   exact hcons (true_emp.1.trans (curry hP))
 
 end NoStepIndex
+
+end

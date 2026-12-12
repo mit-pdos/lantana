@@ -1,5 +1,7 @@
-import Iris.BI
-import Iris.ProofMode
+module
+
+public import Iris.BI
+public import Iris.ProofMode
 
 /-! # The token interface: a registry of instance data
 
@@ -31,6 +33,8 @@ instance that is not registered yet (`tokAuth_alloc_tkt`; a list of fresh instan
 `TicketG.tokAuth_alloc_tkt_list`). A ticket is a right to use something once: a library keeps,
 in an invariant, either a resource of the instance or its ticket, and exchanges them
 (`Examples/ProgramLogic/Tokens/Closures.lean`: the one-shot entries of the code table). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI
@@ -138,3 +142,5 @@ theorem tokAuth_alloc_tkt_list {γ : Nat} {hs : List H} (ks : List H) (hks : ks.
 end TicketG
 
 end NoStepIndex
+
+end

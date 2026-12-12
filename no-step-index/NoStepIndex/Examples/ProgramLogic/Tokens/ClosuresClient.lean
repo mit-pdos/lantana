@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Tokens.Closures
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Tokens.Closures
 
 /-! # Clients of the table of closures: recursion, Landin's knot, counters
 
@@ -32,6 +34,8 @@ setting of `Examples/ProgramLogic/Tokens/ClosuresSpec.lean`); the closed theorem
 `FBase` of `fn_adequacy`.
 
 Safety only: `pwp` is partial; `spin`, `staticSpin` and `knot` diverge. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -411,5 +415,7 @@ end Closed
 
 end Closures
 end NoStepIndex
+
+end
 
 end

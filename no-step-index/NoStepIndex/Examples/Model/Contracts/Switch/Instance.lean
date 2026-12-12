@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.Model.Contracts.Switch.ReflectionRegistry
-import NoStepIndex.Examples.Model.Contracts.Switch.Hart
+module
+
+public import NoStepIndex.Examples.Model.Contracts.Switch.ReflectionRegistry
+public import NoStepIndex.Examples.Model.Contracts.Switch.Hart
 
 /-! # Storing a resumption wand across a context switch
 
@@ -104,6 +106,8 @@ names.
 Naming: sets and set-valued maps (footprints, records, wands, admissibility and observation
 families, `processRecord`, `lowerWand`, …) are lowerCamelCase; relations and propositions used as
 hypotheses (`Apart`, `Pack`, `Shape`, `PeerOk`, `EntryRead`, `Handler`, …) are UpperCamelCase. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Switch
@@ -467,7 +471,7 @@ def processProbe (s : SchedulerPoint) (k : Pc) (q : Foot) : Test ParkedProcess :
 theorem shape_schedulerProbe {k : ProcessPoint} {h : Hart} {r : Foot} (hr : Private .process r) :
     Shape processAbi (k, r) (schedulerProbe k h) := by
   refine ⟨trivial, le_refl _, ?_, ?_⟩
-  · rintro a (rfl | rfl | rfl | rfl | ⟨hc, rfl⟩) (e | e) <;> first | cases e | cases hc
+  · rintro a (rfl | rfl | rfl | rfl | ⟨hc, rfl⟩) (e | e) <;> cases e
   · intro a ha hb
     obtain ⟨n, rfl⟩ := hr a ha
     rcases hb with (e | e | e | e | ⟨_, e⟩) | (e | e) <;> cases e
@@ -573,7 +577,7 @@ theorem process_deposit_resume {k : ProcessPoint} {r q : Foot} (g : Creds)
     upperWand processAbi (preimage Prod.fst schedulerRecord) ((k, r), g) ↔
       processRecord (k, q) := by
   rw [exact_wand]
-  show lowerWand processAbi schedulerRecord (k, r) ↔ _
+  change lowerWand processAbi schedulerRecord (k, r) ↔ _
   rw [process_wand_characterization hp.1]
   exact ⟨fun ⟨hk, hr⟩ => ⟨⟨hk, (key_in_pack hp).2 hr⟩, r, hp⟩,
     fun ⟨⟨hk, hq⟩, _⟩ => ⟨hk, (key_in_pack hp).1 hq⟩⟩
@@ -585,7 +589,7 @@ theorem scheduler_deposit_resume {h : Hart} {sc : SchedPc} {r q : Foot} (g : Cre
     upperWand schedulerAbi (preimage Prod.fst processRecord) (((h, sc), r), g) ↔
       schedulerRecord ((h, sc), q) := by
   rw [exact_wand]
-  show lowerWand schedulerAbi processRecord ((h, sc), r) ↔ _
+  change lowerWand schedulerAbi processRecord ((h, sc), r) ↔ _
   rw [scheduler_wand_characterization hp.1]
   exact ⟨fun hsc => ⟨hsc, r, hp⟩, fun h => h.1⟩
 
@@ -823,3 +827,5 @@ theorem gfpPair_upperRecord_ne :
 
 end Switch
 end NoStepIndex
+
+end

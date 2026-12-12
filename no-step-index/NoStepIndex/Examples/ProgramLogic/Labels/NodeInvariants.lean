@@ -1,7 +1,9 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.HeapLang.HeapLang
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.HeapLang.HeapLang
 
 /-! # Node invariants: recursive invariant-protected data at one rank
 
@@ -36,6 +38,8 @@ cycles.
   the knot. The handle of a native invariant has the successor of the rank of its body, so a
   node whose body holds the handle of its successor has a rank above that of the successor; no
   rank assignment does this along a cycle. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -583,5 +587,7 @@ end Closed
 
 end NodeInvariants
 end NoStepIndex
+
+end
 
 end

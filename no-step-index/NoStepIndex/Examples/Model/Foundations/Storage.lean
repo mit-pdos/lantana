@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Saved.Saved
+module
+
+public import NoStepIndex.Model.Saved.Saved
 
 /-! # Exact storage, by rank alone
 
@@ -15,6 +17,8 @@ chooses and the library never sees.
   save at `Rank.succ r`. Both receipts are kept. The second save stores a proposition about the
   ghost state of the first, as data: this is what the tower of ranks is for, before any
   proposition refers to itself. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -50,5 +54,7 @@ theorem save_twice (hP : Fits r P) :
 
 end Foundations.Storage
 end NoStepIndex
+
+end
 
 end

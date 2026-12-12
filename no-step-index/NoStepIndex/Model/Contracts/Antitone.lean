@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Order.Lattice
-import NoStepIndex.Model.Regimes.Antitone
+module
+
+public import NoStepIndex.Model.Order.Lattice
+public import NoStepIndex.Model.Regimes.Antitone
 
 /-! # Exact fixed points of antitone maps
 
@@ -41,6 +43,8 @@ of the development of that note builds on.
   proves, and Theorem 1 is used on partial orders that are not given as complete lattices (the
   three-element chain of `NoStepIndex/Examples/Model/Contracts/RelationalTests.lean`,
   `chainRev_limit`). The characterization is a theorem and redefines nothing. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -214,7 +218,7 @@ variable {F : (U → Prop) → (U → Prop)} {F₀ : (U₀ → Prop) → (U₀ �
 theorem preservesSInf_preimage (π : U → U₀) : PreservesSInf (preimage π) := fun s => by
   refine le_antisymm (le_sInf fun _ ⟨_, hx, e⟩ => e ▸ monotone_preimage π (sInf_le hx)) ?_
   intro u h
-  show ∀ p, (∃ f, s f ∧ f (π u) = p) → p
+  change ∀ p, (∃ f, s f ∧ f (π u) = p) → p
   rintro _ ⟨f, hf, rfl⟩
   exact (sInf_le (s := fun y => ∃ x, s x ∧ preimage π x = y) ⟨f, hf, rfl⟩ :
     sInf (fun y => ∃ x, s x ∧ preimage π x = y) ≤ preimage π f) u h
@@ -306,3 +310,5 @@ theorem Anchored.knownAt_tests (hC : Antitone C) (ht : t ≤ C t) (hc : Consiste
 
 end Lattice
 end NoStepIndex
+
+end

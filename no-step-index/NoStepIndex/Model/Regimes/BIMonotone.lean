@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.Model.Regimes.Monotone
+module
+
+public import NoStepIndex.Model.Knowledge.BIKnowledge
+public import NoStepIndex.Model.Regimes.Monotone
 
 /-! # Knowledge for a monotone validity, in the logic
 
@@ -9,6 +11,8 @@ the greatest fixed point (`known_eq_gfp`). At a closed cut, `V u c ⊢ u c` for 
 what is known unfolds exactly (`knownAt_unfold`), and a family that is valid at itself and lies
 inside the cut is known there (`knownAt_coind_mono`). The open world gives the greatest fixed
 point (`knownAt_top_eq_gfp`) and the least closed cut the least one (`knownAt_lfp`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI
@@ -49,3 +53,5 @@ theorem knownAt_lfp (hV : Mono V) : knownAt (lfp V) V = lfp V := by
   rw [lfp_eq_lattice_lfp]; exact Lattice.knownAt_lfp (mono_iff_monotone.1 hV)
 
 end NoStepIndex
+
+end

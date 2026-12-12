@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Inv.WorldOrder
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.WorldOrder
 
 /-! # The order on the worlds of the tower
 
@@ -19,6 +21,8 @@ domains built from cuts (`cut b`, the names of rank below `b`) and namespaces of
 
 The order on worlds and the locality of the decoder are the metatheory behind the level layer
 (`NoStepIndex/ProgramLogic/Level/Level.lean`); a program proof uses levels and interfaces. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -93,5 +97,7 @@ theorem subWorld_cut_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ u, D r u ⊣�
 end subWorld
 
 end NoStepIndex
+
+end
 
 end

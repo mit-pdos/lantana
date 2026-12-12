@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Judgment.Iface
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Iface
 
 /-! # Call specifications
 
@@ -16,6 +18,8 @@ specifications, which take no callback (`CallSpec.FirstOrder`); and specificatio
 persistent propositions* (`CallSpec.PersFrame`, so their interfaces do,
 `CallSpec.persFrame_iface`). The rule of a call is in `NoStepIndex/ProgramLogic/Judgment/Call.lean`;
 linking a call specification in `NoStepIndex/ProgramLogic/Judgment/Link.lean`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -289,3 +293,5 @@ end algebra
 end CallSpec
 
 end NoStepIndex
+
+end

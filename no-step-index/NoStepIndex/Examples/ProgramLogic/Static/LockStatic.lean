@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Library.Lock
-import NoStepIndex.Model.Tokens.InvFam
-import NoStepIndex.ProgramLogic.Level.Licence
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.Lock
+public import NoStepIndex.Model.Tokens.InvFam
+public import NoStepIndex.ProgramLogic.Level.Licence
 
 /-! # The lock as a static library: creation is a call, the resources come from a table
 
@@ -108,6 +110,8 @@ lock, are `Examples/ProgramLogic/Static/TaskQueueLockStatic.lean`.
   are another library (another registry name `γ`).
 * A token is never revoked and a lock is never deallocated (`invFam` has no removal).
 * Safety only (partial `pwp`): `acquire` may spin for ever. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -719,5 +723,7 @@ end AtHandle
 
 end LockStatic
 end NoStepIndex
+
+end
 
 end

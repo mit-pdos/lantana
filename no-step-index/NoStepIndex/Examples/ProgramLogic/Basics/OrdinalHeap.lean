@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.HeapLang.HeapLang
+module
+
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.HeapLang.HeapLang
 
 /-! # A HeapLang program at ordinal ranks
 
@@ -22,6 +24,8 @@ and the propositions `OProp GF` in `Type 1`.
 * **The closed world.** `counterProg_safe`: from the empty heap no thread is stuck, and the
   result is a natural number (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`,
   `NoStepIndex/HeapLang/Adequacy.lean`, at the ranks `Ordinal.{0}` with no names). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -155,5 +159,7 @@ theorem counterProg_safe (es' : List Exp) (σ' : State)
 
 end OrdinalHeap
 end NoStepIndex
+
+end
 
 end

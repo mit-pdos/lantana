@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.HasRank
+module
+
+public import NoStepIndex.Model.Tower.HasRank
 
 /-! # Ownership of ghost state
 
@@ -16,6 +18,8 @@ their laws, for any `GF`.
 Updates are stated for the validity without an index: `UpdV x P` says that every frame that is
 valid with `x` is valid with some `y` in `P`. A frame-preserving update of Iris-Lean is one
 (`UpdV.of_update`), and `UpdV` needs no discreteness (`bupd_ownM_updV`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -72,10 +76,10 @@ theorem point_updV {P : GF (Carrier B GF r) → Prop} (h : UpdV a P) :
   refine ⟨point r a', ⟨a', rfl, hP⟩, hz.1, fun s => ?_⟩
   by_cases hs : s = r
   · subst hs
-    show ✓ ((point s a').2 s • z.2 s)
+    change ✓ ((point s a').2 s • z.2 s)
     rw [point_snd_self]
     exact ha'
-  · show ✓ ((point r a').2 s • z.2 s)
+  · change ✓ ((point r a').2 s • z.2 s)
     rw [point_snd_of_ne hs]
     have h' : ✓ ((point r a).2 s • z.2 s) := hz.2 s
     rwa [point_snd_of_ne hs] at h'
@@ -97,10 +101,10 @@ theorem point_update (h : a ~~> a') : point r a ~~> (point r a' : World I B GF) 
   by_cases hs : s = r
   · subst hs
     have hzs' : ✓{n} (a • z.2 s) := by rw [← point_snd_self s a]; exact hzs
-    show ✓{n} ((point s a').2 s • z.2 s)
+    change ✓{n} ((point s a').2 s • z.2 s)
     rw [point_snd_self]
     exact Update.total.mp h n _ hzs'
-  · show ✓{n} ((point r a').2 s • z.2 s)
+  · change ✓{n} ((point r a').2 s • z.2 s)
     rw [point_snd_of_ne hs]
     have : ✓{n} ((point r a).2 s • z.2 s) := hzs
     rwa [point_snd_of_ne hs] at this
@@ -224,5 +228,7 @@ instance HasRank.ownAt (s : I) (a : GF (Carrier B GF s)) [e : RankEq (Rank.succ 
 end
 
 end NoStepIndex
+
+end
 
 end

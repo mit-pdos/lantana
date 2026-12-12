@@ -1,6 +1,8 @@
-import NoStepIndex.HeapLang.Basic
-import NoStepIndex.ProgramLogic.Level.Level
-import NoStepIndex.Model.Heap.HeapTower
+module
+
+public import NoStepIndex.HeapLang.Basic
+public import NoStepIndex.ProgramLogic.Level.Level
+public import NoStepIndex.Model.Heap.HeapTower
 
 /-! # Adequacy of HeapLang programs from the empty heap
 
@@ -27,6 +29,8 @@ at any carrier), whose decoder `noLabelDec` is stratified by the instance for no
 adequacy theorem, a client proved for every instance `LabelGS` at no names, in a world whose
 invariants have no names (`InvIn GF NoLabels`), is safe: `pwpAt_adequacy_noLabels` (the instance
 `⟨noLabelDec⟩`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -106,5 +110,7 @@ theorem pwpAt_adequacy_noLabels {b : I}
 end NoLabels
 
 end NoStepIndex
+
+end
 
 end

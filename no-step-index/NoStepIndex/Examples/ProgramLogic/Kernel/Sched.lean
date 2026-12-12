@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Store
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Store
 
 /-! # A scheduler for two harts and two processes, against the context store
 
@@ -64,6 +66,8 @@ A multi-instruction segment at a pair `(V, W)` needs `hWV : ∀ a, W a ⊢ V a` 
 (it holds for both common pairs, `(kwp, kwp)` and `(X ∨ pwp X, pwp X)`). This is the general
 style of specification; the pair `(gwp g g, gwp r g)` of `LockSched.lean` is its instance, which
 chains its steps at `r = g` instead (`Rules.lean`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -706,5 +710,7 @@ theorem sched_spec (hP : Contains P (schedCode sw)) (hSw : Sw sw) (hK : KernelCt
   ipureintro; exact ⟨rfl, rfl, hh⟩
 
 end NoStepIndex.Kernel
+
+end
 
 end

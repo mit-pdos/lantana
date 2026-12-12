@@ -1,11 +1,15 @@
-import NoStepIndex.Model.Tower.World
-import NoStepIndex.Model.Logic.Own
+module
+
+public import NoStepIndex.Model.Tower.World
+public import NoStepIndex.Model.Logic.Own
 
 /-! # The propositions of the tower
 
 `IProp I B GF` is the one type of propositions of the tower: the upward-closed predicates on the
 whole world. It carries no rank. This file fixes what it means for a resource to live below a
 rank. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris
@@ -32,3 +36,5 @@ def LivesBelow (r : I) (a : World I B GF) : Prop := sect r (proj r a) = a
 end
 
 end NoStepIndex
+
+end

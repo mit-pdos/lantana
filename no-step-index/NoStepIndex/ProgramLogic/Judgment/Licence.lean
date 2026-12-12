@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Judgment.Implements
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Implements
 
 /-! # The licence of a knowledge: families over tokens
 
@@ -54,6 +56,8 @@ knowledge whose licence is the family, over that knowledge, of the specification
 own licence with no handle (`Claims.Consistent.impl`).
 
 Fitting in the tower is in `NoStepIndex/ProgramLogic/Level/Licence.lean`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -467,3 +471,5 @@ end keepsNames
 end
 
 end NoStepIndex
+
+end

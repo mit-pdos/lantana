@@ -1,7 +1,9 @@
-import NoStepIndex.Model.Saved.Saved
-import NoStepIndex.Model.Ghost.Base
-import NoStepIndex.Model.Heap.HeapCam
-import NoStepIndex.Model.InvTower.Invariants
+module
+
+public import NoStepIndex.Model.Saved.Saved
+public import NoStepIndex.Model.Ghost.Base
+public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Saved propositions: examples
 
@@ -50,6 +52,8 @@ mask, no namespace and no invariant, and agreement is equality, with no later.
 * *A rank instance proved by instance search* (`hasRank_mpropAuth`) must not have its own
   `RankEq` hypothesis in scope, or instance search uses it for the inner saved proposition; the
   fitting statement is proved first (`fits_mpropAuth`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -471,5 +475,7 @@ end Shared
 
 end SavedExamples
 end NoStepIndex
+
+end
 
 end

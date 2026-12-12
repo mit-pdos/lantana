@@ -1,7 +1,9 @@
-import NoStepIndex.Model.Inv.Flat
-import NoStepIndex.Model.Heap.HeapCam
-import NoStepIndex.ProgramLogic.Judgment.Adequacy
-import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+module
+
+public import NoStepIndex.Model.Inv.Flat
+public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.ProgramLogic.Judgment.Adequacy
+public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback on a flat world
 
@@ -24,6 +26,8 @@ empty heap (`flat_safety`), at any decoder.
 | the layout: the label is the location, the decoder is the body | `cells` |
 | the layout realizes the interface, by `rfl` | `realizes` |
 | `demo` is safe from the empty heap | `demo_safe` | -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -96,5 +100,7 @@ theorem demo_safe (es : List Exp) (σ : State)
 
 end Foundations.CallbackFlat
 end NoStepIndex
+
+end
 
 end

@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Saved.Saved
+module
+
+public import NoStepIndex.Model.Saved.Saved
 
 /-! # A saved proposition about the cell that saves it
 
@@ -15,6 +17,8 @@ ghost state of its own rank, and so about the very cell that saves it.
   name allocated (`saved_alloc_dep`).
 * That proposition does not fit at `r` (`not_fits_selfD`): no cell of rank `r` can store it as a
   proposition of lower rank, and it is held by a name. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -54,5 +58,7 @@ theorem not_fits_selfD (r : I) (γ : GName) : ¬Fits r (selfD r ⟨γ⟩ : IProp
 
 end SavedSelf
 end NoStepIndex
+
+end
 
 end

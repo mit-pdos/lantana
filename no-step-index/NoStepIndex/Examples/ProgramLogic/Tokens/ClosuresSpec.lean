@@ -1,10 +1,12 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.ProgramLogic.Level.Level
-import NoStepIndex.Model.Tokens.TokensTower
-import NoStepIndex.Model.Saved.Saved
-import NoStepIndex.Model.Tower.Floor
-import NoStepIndex.ProgramLogic.Level.Licence
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.ProgramLogic.Level.Level
+public import NoStepIndex.Model.Tokens.TokensTower
+public import NoStepIndex.Model.Saved.Saved
+public import NoStepIndex.Model.Tower.Floor
+public import NoStepIndex.ProgramLogic.Level.Licence
 
 /-! # Closures: the specification of a table of functions
 
@@ -76,6 +78,8 @@ arbitrary specifications, stored at a rank below `r`, chosen at run time;
   (`pwp_fn_call_saved`).
 * The client rules do not determine the table from the expression: its parameters are given
   explicitly (`pwp_fn_create (r := r) (γ := γ) (Pre := …) (Post := …)`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -780,5 +784,7 @@ end SavedTable
 
 end Closures
 end NoStepIndex
+
+end
 
 end

@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueStatic
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueStatic
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
 
 /-! # Clients of the static queue library: queues created at run time
 
@@ -55,6 +57,8 @@ base `B` that has a heap and tokens (`TokenIn Val B`). The closed-world statemen
 `QBase`.
 
 Safety only (partial `pwp`): nothing says that a worker ever runs a task. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -381,5 +385,7 @@ theorem main_static_safe (n : Int) (es' : List Exp) (σ' : State)
 
 end TaskQueueStatic
 end NoStepIndex
+
+end
 
 end

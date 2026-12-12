@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Tokens.Closures
-import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Tokens.Closures
+public import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
 
 /-! # A queue of code tokens: no judgment in a resource
 
@@ -55,6 +57,8 @@ The interface occurs in a specification only where a token is called (`runTask_s
 
 Everything holds at any base `B` with a heap and a registry of values (`FProp I B GF`, the setting
 of `Examples/ProgramLogic/Tokens/ClosuresSpec.lean`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -284,5 +288,7 @@ theorem taskWp_of_tok [LabelGS I B GF U] {r : I} {γ : Nat} {Pre : Val → Val �
 
 end TokenQueue
 end NoStepIndex
+
+end
 
 end

@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Ghost.Labels
+module
+
+public import NoStepIndex.Model.Ghost.Labels
 
 /-! # A positive recursive block of names at one rank: its contract
 
@@ -36,6 +38,8 @@ maps into itself (`Block.Cut.closed`) and that fits at the successor of the rank
 (`Block.Cut.fits`). The solutions of a block are its interpretations at the cuts, the least and
 the greatest among them (`blockAt`, `blockLfp`, `blockGfp`): they are knowledge at a cut, stored
 in the tower, and they are in `NoStepIndex/Model/Combined/Block.lean`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -103,5 +107,7 @@ structure Block.Cut (F : Block I B GF U) where
 end
 
 end NoStepIndex
+
+end
 
 end

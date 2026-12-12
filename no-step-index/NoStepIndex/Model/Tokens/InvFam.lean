@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Tokens.TokensTower
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Tokens.TokensTower
 
 /-! # Invariant families
 
@@ -48,6 +50,8 @@ location and the family handle show that the location is allocated in the heap.
 What is not here: removing an instance from a family (a token is never revoked), and families
 whose instances have ranks that depend on the instance (the rank of the body would have to bound
 them all, as for any binder, `NoStepIndex/Model/Tower/HasRank.lean`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -339,5 +343,7 @@ example [LabelGS I (Base Loc Val) GF U] {b : I} {N' : Name → Prop}
 end InvFamTest
 
 end NoStepIndex
+
+end
 
 end

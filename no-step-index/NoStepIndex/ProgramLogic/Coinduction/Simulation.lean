@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Coinduction.GPaco
+module
+
+public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # Simulation into generalized parameterized coinduction
 
@@ -29,6 +31,8 @@ an operation of an interface is implemented for the continuations that are the c
 judgment, not for arbitrary ones (`pwp_bot_sim`, and through it `pwp_link_frame` against every
 interface and `pwp_link` against every interface that is monotone in the mask, in
 `NoStepIndex/ProgramLogic/Judgment/WeakestPre.lean`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -169,3 +173,5 @@ end closing
 
 end Lattice
 end NoStepIndex
+
+end

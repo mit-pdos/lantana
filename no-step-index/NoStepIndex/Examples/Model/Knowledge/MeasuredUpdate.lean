@@ -1,6 +1,8 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Regimes.BIMeasure
-import NoStepIndex.Model.Combined.Support
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Regimes.BIMeasure
+public import NoStepIndex.Model.Combined.Support
 
 /-! # A stored view shift with a measure
 
@@ -109,6 +111,8 @@ which invariants it opens: the masks are nested (`slotMask_subset_diff`) only be
   (`NoStepIndex/Model/Regimes/BIMeasure.lean`): its introduction (`measured_intro`) and its
   closing at what is known (`known_measured_le`); its fitting (`fits_measured`) is in
   `NoStepIndex/Model/Combined/Support.lean`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -239,7 +243,7 @@ pending token is empty at its index. -/
 theorem single_update (k : Nat) : single k .pending ~~> single k .finished := by
   refine Update.total.mpr fun n z hz j => ?_
   have hzj : Token.Valid (Token.op (single k .pending j) (z j)) := hz j
-  show Token.Valid (Token.op (single k .finished j) (z j))
+  change Token.Valid (Token.op (single k .finished j) (z j))
   by_cases h : j = k
   · subst h
     simp only [single, ite_true] at hzj ⊢
@@ -498,7 +502,7 @@ the decoder is the identity at rank `r`: the slot `n` of rank `r` holds the stor
 itself, or its result. -/
 theorem slotDec_stored (r : I) (n : Nat) :
     slotDec (stored r) r (⟨n⟩ : SlotLabel) = iprop(stored r n ∨ done n) := by
-  show iprop(floor (Rank.succ r) (stored r n) ∨ done n) = _
+  change iprop(floor (Rank.succ r) (stored r n) ∨ done n) = _
   rw [floor_of_fits (fits_stored r n)]
 
 /-! ## 2. The closing: outside the proofs of claims, a stored update runs -/
@@ -577,5 +581,7 @@ theorem not_stored_entails_false (n : Nat) : ¬(stored (0 : Nat) n ⊢ False) :=
 
 end MeasuredUpdate
 end NoStepIndex
+
+end
 
 end

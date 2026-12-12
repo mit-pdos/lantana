@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Contracts.Reflection
+module
+
+public import NoStepIndex.Model.Contracts.Reflection
 
 /-! # Handler certificates, the spatial shell, and the rigid wand
 
@@ -46,6 +48,8 @@ lifted predicates directly instead of predicates equal to them.
 
 Naming: sets and set-valued maps are lowerCamelCase (`handlerSafe`, `lowerAdm`, `sep`), relations
 and propositions UpperCamelCase (`Certificate`, `DisjointNames`, `ProductJoin`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -106,7 +110,7 @@ theorem lt_nextName {α : Type _} {g : List (Nat × α)} {n : Nat} {a : α} (h :
   | nil => nomatch h
   | cons e gs ih =>
     obtain ⟨m, b⟩ := e
-    show n < m + nextName gs + 1
+    change n < m + nextName gs + 1
     cases h with
     | head => omega
     | tail _ h => have := ih h; omega
@@ -224,3 +228,5 @@ theorem rigidWand_ne_preimage (Q : Unit → Prop) : rigidWand ≠ preimage (fun 
 
 end Lattice
 end NoStepIndex
+
+end

@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
 
 /-! # Total adequacy: the in-logic half
 
@@ -20,6 +22,8 @@ points and no later modality. This file is the part that is generic over the log
 
 The model half, strong normalization of the thread pool under a masked update (`twptp_total`) and
 the adequacy theorems `twp_total`, `twp_adequacy`, is in `NoStepIndex/ProgramLogic/Level/Adequacy.lean`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode
@@ -253,3 +257,5 @@ theorem twp_twptp {e : Expr} {Φ : Val → PROP} : twp S d S e Φ ⊢ twptp S d 
 end ThreadPool
 
 end NoStepIndex
+
+end

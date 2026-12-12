@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Ghost.Own
+module
+
+public import NoStepIndex.Model.Ghost.Own
 
 /-! # Components of the ghost state
 
@@ -11,6 +13,8 @@ itself (`GhostIn.refl`) and of a product that has it on either side (`GhostIn.le
 
 `ownIn r a` owns an element `a` of the component `F` of the ghost state of rank `r`, and
 `ownGhostIn f` a family at all ranks at once. Their laws are those of `ownAt` and `ownGhost`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -120,11 +124,11 @@ theorem ghostIn_eq_op_point {f g : (s : I) → F (Carrier B GF s)} {r : I}
   by_cases h : s = r
   · subst h
     rw [point_snd_self]
-    show GhostIn.inj (f s) = _
+    change GhostIn.inj (f s) = _
     rw [hr, GhostIn.inj_op]
     rfl
   · rw [point_snd_of_ne h, unit_right_id]
-    show GhostIn.inj (f s) = _
+    change GhostIn.inj (f s) = _
     rw [hs s h]
     rfl
 
@@ -237,5 +241,7 @@ theorem fits_ownGhostIn {f : (s : I) → F (Carrier B GF s)} (hf : ∀ s, ¬s < 
 end
 
 end NoStepIndex
+
+end
 
 end

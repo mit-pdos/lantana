@@ -1,7 +1,9 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Rules
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.ProgramLogic.Level.WeakestPre
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Rules
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.ProgramLogic.Level.WeakestPre
 
 /-! # A context store for the machine's context switch
 
@@ -88,6 +90,8 @@ interpretation `D` of the names (stratified), the program `P`, the switch points
 `cs` and the payloads `Pay`. The propositions are `KProp I B GF`. The closed developments of the
 kernels, which end in adequacy, are at the base `KBase`. All postconditions are equal, since there
 are no values (`post_eq`); the record uses `post0`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -733,5 +737,7 @@ theorem step_withdraw_iface (hwd : ∀ a, withdrawSpec b D P cs V a ⊢ W a) {c 
 end client
 
 end NoStepIndex.Kernel
+
+end
 
 end

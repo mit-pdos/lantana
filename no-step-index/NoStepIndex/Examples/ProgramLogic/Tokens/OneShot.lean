@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Tokens.Closures
-import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Tokens.Closures
+public import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
 
 /-! # A queue of one-shot tasks: tasks that own what they run
 
@@ -73,6 +75,8 @@ Everything is stated at any base `B` with a heap and a registry of values (`FPro
 setting of `Examples/ProgramLogic/Tokens/ClosuresSpec.lean`), except `mainO_safe`, at the base
 `FBase` of `fn_adequacy`.
 -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -443,5 +447,7 @@ theorem mainO_safe (es' : List Exp) (σ' : State)
 
 end OneShot
 end NoStepIndex
+
+end
 
 end

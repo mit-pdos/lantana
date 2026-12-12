@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Knowledge.Cut
-import NoStepIndex.Model.Knowledge.Robust
+module
+
+public import NoStepIndex.Model.Knowledge.Cut
+public import NoStepIndex.Model.Knowledge.Robust
 
 /-! # Knowledge for a monotone validity
 
@@ -22,6 +24,8 @@ self-reference.
   its second, what is known among all knowledges contains the greatest fixed point of the
   polarized approximation `fun x => W x ⊤` (`gfp_le_knownAmong_of_mixed`), strictly in general
   (`exists_gfp_ne_knownAmong_of_mixed`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -144,3 +148,5 @@ theorem lfp_eq_sInf_knownAt (hV : Monotone V) :
 
 end Lattice
 end NoStepIndex
+
+end

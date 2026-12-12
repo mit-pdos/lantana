@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Inv.Invariants
+module
+
+public import NoStepIndex.Model.Inv.Invariants
 
 /-! # The order on worlds
 
@@ -29,6 +31,8 @@ smaller domain is one of the larger world (`SubWorld.inv_acc`).
 
 The order on worlds and the locality of the decoder are the metatheory behind the level layer
 (`NoStepIndex/ProgramLogic/Level/Level.lean`); a program proof uses levels and interfaces. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Registry
@@ -157,3 +161,5 @@ theorem SubWorld.exists_join (h : DecCompat S₁ d₁ S₂ d₂) :
 end join
 
 end NoStepIndex
+
+end

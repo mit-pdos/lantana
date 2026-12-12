@@ -1,6 +1,8 @@
-import NoStepIndex.Model.InvTower.WorldOrder
-import NoStepIndex.ProgramLogic.Level.WeakestPre
-import NoStepIndex.ProgramLogic.Judgment.Compose
+module
+
+public import NoStepIndex.Model.InvTower.WorldOrder
+public import NoStepIndex.ProgramLogic.Level.WeakestPre
+public import NoStepIndex.ProgramLogic.Judgment.Compose
 
 /-! # Composition in the tower
 
@@ -40,6 +42,8 @@ its monotonicity (`pwpAt_mono`), fitting (`fits_pwpAt`), linking into a level ab
 library's rank (`CallSpec.pwpAt_link`, `CallSpec.pwpAt_link_union`) or at the same level
 (`CallSpec.pwpAt_link_same_level`), and adequacy (`pwpAt_adequacy`). Clients use that form; the
 cuts and decoders of this file are its metatheory. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -142,5 +146,7 @@ end weaken
 end
 
 end NoStepIndex
+
+end
 
 end

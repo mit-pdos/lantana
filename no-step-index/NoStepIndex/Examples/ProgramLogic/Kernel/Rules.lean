@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Machine
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Machine
 
 /-! # The proof rules of the machine
 
@@ -124,6 +126,8 @@ fraction (`[x + o] ↦{q} m` before and after).
 **How they are proved.** `step_run` is a step of a hart for any resources `Q` from which the
 state interpretation gives the possible steps and their effect. The heap is updated generically
 for a footprint (`cells_lookup`, `cells_update`), and the trap by three updates. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -298,13 +302,13 @@ theorem cells_update {σ : MState} (sl : List Slot) :
         cells (sl.map Slot.post)) := by
   induction sl generalizing σ with
   | nil =>
-    show HeapG.heapInterp σ ∗ cells [] ⊢ |==> (HeapG.heapInterp σ ∗ cells [])
+    change HeapG.heapInterp σ ∗ cells [] ⊢ |==> (HeapG.heapInterp σ ∗ cells [])
     exact BIUpdate.intro
   | cons s sl ih =>
     obtain ⟨c, v, o⟩ := s
     cases o with
     | read q =>
-      show HeapG.heapInterp σ ∗ cells ((c, q, v) :: sl.map Slot.pre) ⊢
+      change HeapG.heapInterp σ ∗ cells ((c, q, v) :: sl.map Slot.pre) ⊢
         |==> (HeapG.heapInterp (writeAll σ (sl.filterMap Slot.write)) ∗
           cells ((c, q, v) :: sl.map Slot.post))
       refine (sep_mono_right (cells_cons _ _ _ _).1).trans ?_
@@ -321,7 +325,7 @@ theorem cells_update {σ : MState} (sl : List Slot) :
       · iexact Hc
       · iexact Hl
     | write w =>
-      show HeapG.heapInterp σ ∗ cells ((c, 1, v) :: sl.map Slot.pre) ⊢
+      change HeapG.heapInterp σ ∗ cells ((c, 1, v) :: sl.map Slot.pre) ⊢
         |==> (HeapG.heapInterp (writeAll (σ.set c (some w)) (sl.filterMap Slot.write)) ∗
           cells ((c, 1, w) :: sl.map Slot.post))
       refine (sep_mono_right (cells_cons _ _ _ _).1).trans ?_
@@ -915,5 +919,7 @@ theorem step_j_trap {t : Nat} (hi : P.instr a = some (.j t)) :
 end on
 
 end NoStepIndex.Kernel
+
+end
 
 end

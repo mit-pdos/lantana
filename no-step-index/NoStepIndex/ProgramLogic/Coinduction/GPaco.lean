@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Order.Lattice
+module
+
+public import NoStepIndex.Model.Order.Lattice
 
 /-! # Generalized parameterized coinduction
 
@@ -7,6 +9,8 @@ with a hypothesis `r` usable now and `g` usable after a step of `F`, up to the c
 `rclo clo`. Rules: `gpaco_base`, `gpaco_step`, `clo_gpaco_le`, `gpaco_cofix`, `gfp_le_gpaco`;
 under `WCompatible F clo`, `gpaco_bot : gpaco F clo ⊥ ⊥ = gfp F`, and with no hypothesis usable at
 once `gpaco` is one step (`gpaco_bot_eq_step : gpaco F clo ⊥ g = F (gupaco F clo g)`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -240,3 +244,5 @@ end Compatible
 
 end Lattice
 end NoStepIndex
+
+end

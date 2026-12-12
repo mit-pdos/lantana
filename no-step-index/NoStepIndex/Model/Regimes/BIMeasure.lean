@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Regimes.Measure
-import NoStepIndex.Model.Knowledge.BIKnowledge
+module
+
+public import NoStepIndex.Model.Regimes.Measure
+public import NoStepIndex.Model.Knowledge.BIKnowledge
 
 /-! # Knowledge for a measured validity, in the logic
 
@@ -14,6 +16,8 @@ In the tower the measured validity preserves fitting where the judgment does (`f
 `NoStepIndex/Model/Combined/Support.lean`), so what is known for it is stored at the rank that it
 speaks of. A stored update whose proof runs a stored update below it uses the three
 (`NoStepIndex/Examples/Model/Knowledge/MeasuredUpdate.lean`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 
@@ -43,3 +47,5 @@ theorem known_measured_le (hwf : WellFounded lt) (c : C) :
 end Measured
 
 end NoStepIndex
+
+end

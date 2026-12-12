@@ -1,10 +1,12 @@
-import NoStepIndex.ProgramLogic.Judgment.WeakestPre
-import NoStepIndex.HeapLang.Basic
-import NoStepIndex.HeapLang.Laws
-import NoStepIndex.HeapLang.Reshape
-import NoStepIndex.HeapLang.Total
-import NoStepIndex.HeapLang.Tactics
-import NoStepIndex.HeapLang.Exec
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.WeakestPre
+public import NoStepIndex.HeapLang.Basic
+public import NoStepIndex.HeapLang.Laws
+public import NoStepIndex.HeapLang.Reshape
+public import NoStepIndex.HeapLang.Total
+public import NoStepIndex.HeapLang.Tactics
+public import NoStepIndex.HeapLang.Exec
 
 /-! # HeapLang in the later-free program logic
 
@@ -47,3 +49,4 @@ a step the guarded hypothesis is usable at once (`gwp_pure_reshape`, `gwp_rec_re
 `gwp_fork_ctx`); the `pwp` forms of bind and sequencing (`pwp_bind`, `pwp_bind_reshape`,
 `pwp_seq`) put the bound expression at the empty hypothesis `⊥`, for an expression proved by a
 specification at `⊥`. -/
+

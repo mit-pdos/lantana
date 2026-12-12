@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueLockStatic
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueLockStatic
 
 /-! # Handles of locks indexed by the protected proposition
 
@@ -95,6 +97,8 @@ base `B` that has a heap and tokens (`TokenIn Val B`). The closed-world statemen
   it has its own instance (`hasRank_slotRes`, the rank of its unfolding, with the task ranked by
   `TaskQueue.hasRank_taskWp`), from which `Table.hasRank_ofLoc` gives the table, and so the lock
   library, the rank `r`; the closed theorems take `rl := r`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -675,5 +679,7 @@ theorem mainBoth_safe (es' : List Exp) (σ' : State)
 
 end LockHandle
 end NoStepIndex
+
+end
 
 end

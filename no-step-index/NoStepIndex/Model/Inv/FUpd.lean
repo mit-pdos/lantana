@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Inv.WSat
+module
+
+public import NoStepIndex.Model.Inv.WSat
 
 /-! # Masked updates without a later
 
@@ -17,6 +19,8 @@ only at the labels admitted by the names of `S` (`fupd_congr_on`).
 
 Proof-mode support: `imod` eliminates a masked update (or a basic update) in a masked-update goal
 of the same domain and decoder, and `imodintro` introduces a non-mask-changing masked update. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -341,3 +345,5 @@ theorem fupd_mask_mono (h : NSet.Subset E₁ E₂) : fupd S d E₁ E₁ P ⊢ fu
 end derived
 
 end NoStepIndex
+
+end

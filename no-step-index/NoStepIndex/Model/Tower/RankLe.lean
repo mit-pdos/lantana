@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.HasRank
+module
+
+public import NoStepIndex.Model.Tower.HasRank
 
 /-! # Comparing ranks by instance search
 
@@ -22,6 +24,8 @@ on `Nat` do the work instead: `0 ≤ b`, `a ≤ b → a + 1 ≤ b + 1` (whose co
 numeral above zero and the successor `Rank.succ a`, which is `Nat.succ a` on `Nat`), and
 `Nat.max` on the left (the maximum that `RankEq.max_nat` computes). A comparison of numerals
 `a ≤ b` costs `a + 1` steps. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -166,5 +170,7 @@ end
 end RankLeTest
 
 end NoStepIndex
+
+end
 
 end

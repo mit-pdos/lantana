@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueueSaved
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueueSaved
 
 /-! # A library above the token queue, generic in its client's specification
 
@@ -31,6 +33,8 @@ which the wrapper drops (returning it needs a one-shot channel).
   call of `submit`, of three arguments, is bound by `let`; the evaluation context of the `let` is
   given to `pwp_bind_reshape` (`Reshape.appR`), since the first redex that instance search finds
   is the β-step of `submit q`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -244,5 +248,7 @@ theorem mainSub_safe (n : Int) (es' : List Exp) (σ' : State)
 
 end Submit
 end NoStepIndex
+
+end
 
 end

@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Level.Level
-import NoStepIndex.ProgramLogic.Stored.Judgment
+module
+
+public import NoStepIndex.ProgramLogic.Level.Level
+public import NoStepIndex.ProgramLogic.Stored.Judgment
 
 /-! # Stored judgments in the tower
 
@@ -40,6 +42,8 @@ it does not fit at `r` (`not_fits_invP`), since what fits at `r` is its own floo
 (`Fits.iff_floor_eq`); both are in `NoStepIndex/Model/InvTower/Invariants.lean`, since they mention
 no program. This is the restriction that keeps storage well founded: the proof of a proposition
 stored at `r` cannot assume the handle of the invariant that stores it. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -95,5 +99,7 @@ theorem storedAt_floor [J.FitsAt (State := State) (Obs := Obs) r]
   floor_intro (fits_storedAt hσ hfork hE hΦ) (stored_pwp.trans (pwpAt_mono hrb hJ hEE'))
 
 end NoStepIndex
+
+end
 
 end

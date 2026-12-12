@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
-import NoStepIndex.ProgramLogic.Level.Level
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
+public import NoStepIndex.ProgramLogic.Level.Level
 
 /-! # A task queue that stores floors
 
@@ -77,6 +79,8 @@ heap, at the base `QBase`, at the ranks `Nat` (the flag and the counter at rank 
 The setting is that of `Examples/ProgramLogic/Library/TaskQueueCode.lean`: the propositions
 `QProp I B GF` over any base `B` that has a heap. The closed-world statement fixes the base
 `QBase`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -672,5 +676,7 @@ end Boundary
 
 end TaskQueueFloor
 end NoStepIndex
+
+end
 
 end

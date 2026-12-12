@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Judgment.Core
-import NoStepIndex.Model.Heap.Heap
-import Iris.HeapLang.Instances
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Core
+public import NoStepIndex.Model.Heap.Heap
+public import Iris.HeapLang.Instances
 
 /-! # HeapLang: the state interpretation and the notation
 
@@ -14,6 +16,8 @@ a freed cell); `heapOf` reads it as a function, and writing one cell is `Heap.se
 Notation: `l ↦ v` for `HeapG.pointsTo l (some v)`, `l ↦{q} v` for
 `HeapG.pointsToFrac l q (some v)` and `l ↦# n` for `HeapG.pointsTo l (some (Val.lit n))`, scoped
 in `NoStepIndex.HeapLangNotation`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -69,3 +73,5 @@ scoped notation:50 l:50 " ↦# " n:50 => HeapG.pointsTo l (some (HeapLang.Val.li
 end HeapLangNotation
 
 end NoStepIndex
+
+end

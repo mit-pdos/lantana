@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Judgment.World
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.World
+public import NoStepIndex.ProgramLogic.Judgment.CallSpec
 
 /-! # Linking
 
@@ -23,6 +25,8 @@ invariants named in `T`.
 
 The algebra of implementations stated over these is in `NoStepIndex/ProgramLogic/Judgment/Implements.lean`.
 -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -177,7 +181,7 @@ theorem pwp_link_frame [Persistent R]
     fun g' _ hl => ?_) (E, e, Φ)
   have hl' : ∀ a, iprop(R ∗ pwp S d J ⊥ a.1 a.2.1 a.2.2) ⊢ g' a := Lattice.pi_le_iff_entails.1 hl
   refine Lattice.pi_le_iff_entails.2 fun ⟨E', e', Φ'⟩ => ?_
-  show iprop(R ∗ wpStep S d J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E', e', Φ')) ⊢
+  change iprop(R ∗ wpStep S d J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E', e', Φ')) ⊢
     gwp (NSet.union S T) d J' ⊥ g' E' e' Φ'
   iintro ⟨#HR, H⟩
   icases wpStep_elim $$ H with H
@@ -252,7 +256,7 @@ theorem linkMap_wpClo [Persistent R] (x : NSet Nm × Expr × (Val → PROP) → 
   obtain ⟨E, e, Φ⟩ := a
   have hST : ∀ {E₁ E₂ : NSet Nm} {P : PROP}, fupd S d E₁ E₂ P ⊢ fupd (NSet.union S T) d E₁ E₂ P :=
     fupd_mono_domain (NSet.subset_union_left S T)
-  show iprop(⌜NSet.Subset T E⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E⌝ ∗
+  change iprop(⌜NSet.Subset T E⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E⌝ ∗
       (bindClo x (E₁, e, Φ) ∨ weakenClo S d x (E₁, e, Φ) ∨ fupdClo S d x (E₁, e, Φ))) ⊢
     iprop(bindClo (linkMap T R x) (E, e, Φ) ∨
       weakenClo (NSet.union S T) d (linkMap T R x) (E, e, Φ) ∨
@@ -351,7 +355,7 @@ theorem pwp_link [J.MaskMono] [Persistent R]
   have hl' : ∀ a, linkMap T R (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) a ⊢ g' a :=
     Lattice.pi_le_iff_entails.1 hl
   refine Lattice.pi_le_iff_entails.2 fun ⟨E₀, e₀, Φ₀⟩ => ?_
-  show iprop(⌜NSet.Subset T E₀⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E₀⌝ ∗
+  change iprop(⌜NSet.Subset T E₀⌝ ∗ R ∗ ∃ E₁, ⌜NSet.Subset E₁ E₀⌝ ∗
       wpStep S d J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) (E₁, e₀, Φ₀)) ⊢
     gwp (NSet.union S T) d J' ⊥ g' E₀ e₀ Φ₀
   iintro ⟨%hT, #HR, %E₁, %hE₁, H⟩
@@ -451,3 +455,5 @@ theorem CallSpec.pwp_link_call_mask_union {C : CallSpec PROP Nm Expr Val} [J'.Co
 end linking
 
 end NoStepIndex
+
+end

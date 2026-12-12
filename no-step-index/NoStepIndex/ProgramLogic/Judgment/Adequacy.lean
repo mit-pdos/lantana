@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Judgment.WeakestPre
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.WeakestPre
 
 /-! # Adequacy: the in-logic half
 
@@ -19,6 +21,8 @@ The extraction of the pure facts from the masked update needs a model and is not
 Progress ends at the empty mask: a non-value's weakest precondition opens the masked update to
 `∅` and only gives it back after a step. So progress is stated thread by thread; the pure fact
 is extracted once per thread. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode BigSepL BigSepL2
@@ -206,3 +210,5 @@ theorem wptp_postconditions {es : List Expr} {Φs : List (Val → PROP)} :
       iexact H
 
 end NoStepIndex
+
+end

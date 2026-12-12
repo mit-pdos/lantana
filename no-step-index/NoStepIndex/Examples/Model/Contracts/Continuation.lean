@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Contracts.Antitone
+module
+
+public import NoStepIndex.Model.Contracts.Antitone
 
 /-! # A continuation contract that is its own contextual weakest precondition
 
@@ -90,6 +92,8 @@ testing step, so that `u ∈ C({b})` gives `Safe(u, b)`), and its only exchange 
 itself (used both in admissibility and in the second step of the two-step run). (c) The closure
 of `W` under residuals (`valid_priv`, `valid_exch`) holds for non-terminal packets only, as a
 terminal does not step. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Continuation
@@ -533,3 +537,5 @@ theorem toy_not_anchored_spin : ¬Anchored toy.cwp (· = .spin) toy.valid := fun
 
 end Continuation
 end NoStepIndex
+
+end

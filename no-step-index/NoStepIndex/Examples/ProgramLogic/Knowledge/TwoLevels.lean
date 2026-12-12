@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
-import NoStepIndex.Model.Regimes.Strata
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
+public import NoStepIndex.Model.Regimes.Strata
 
 /-! # Two levels of claims: the stratified knowledge
 
@@ -104,6 +106,8 @@ knowledge; what such a proof reads from the low cell is a claim of `G`, run only
 * As in `StoredTask`: closure values are folded by `rw [← runBothV_def]` and
   `rw [← StoredTask.knotV_def]`, and `invU_acc`, `invU_alloc` need `(GF := Over TU RegF) (U := TU)`
   and `(D := …)`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -211,7 +215,7 @@ theorem cellDec2_isTask :
 persistent claim that it is a task of level 2: the floor disappears. -/
 theorem cellDec_isTask2 :
     cellDec (isTask2 (B := B) r) (Rank.succ r) (.cell l) ⊣⊢ iprop(∃ t, l ↦ t ∗ □ isTask2 r t) := by
-  show iprop(∃ t, l ↦ t ∗ □ floor (Rank.succ (Rank.succ r)) (isTask2 r t)) ⊣⊢ _
+  change iprop(∃ t, l ↦ t ∗ □ floor (Rank.succ (Rank.succ r)) (isTask2 r t)) ⊣⊢ _
   simp only [floor_of_fits fits_isTask2]
   exact .rfl
 
@@ -535,5 +539,7 @@ theorem main2_safe (es' : List Exp) (σ' : State)
 
 end TwoLevels
 end NoStepIndex
+
+end
 
 end

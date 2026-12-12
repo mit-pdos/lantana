@@ -1,6 +1,8 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Combined.Support
-import NoStepIndex.Model.Tokens.RegCam
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Combined.Support
+public import NoStepIndex.Model.Tokens.RegCam
 
 /-! # A stored update: a knowledge that is no judgment, stored at the rank it speaks of
 
@@ -100,6 +102,8 @@ No negative theorem is proved here.
   (`slot_run_copy`).
 * *Numerals for ranks.* `iapply` does not identify `cut (Rank.succ 0)` with `cut 1`; `main` is
   proved at `Rank.succ 0` and closed by `exact`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -416,5 +420,7 @@ theorem slot_runAt {u : Claim → SProp I} :
 
 end StoredUpdate
 end NoStepIndex
+
+end
 
 end

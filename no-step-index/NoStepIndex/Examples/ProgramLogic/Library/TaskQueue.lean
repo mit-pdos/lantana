@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
 
 /-! # A task queue whose tasks put tasks into it, with no later
 
@@ -185,6 +187,8 @@ the base has the registry of those tokens as a component (`TokenIn Val B`).
 
 That of `Examples/ProgramLogic/Library/TaskQueueCode.lean`: the propositions `QProp I B GF` over
 any base `B` that has a heap; this file uses no token. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -377,7 +381,7 @@ theorem pwp_worker {E : NSet (IName I)} (hE : NSet.Subset E₀ E) :
   refine gwp_cofix_indexed (A := Unit) (I := fun _ => iprop(emp)) (E := fun _ => E)
     (e := fun _ => hl(v(&workerV) v(&q))) (Φ := fun _ _ => iprop(False))
     (fun g' _ hg _ => ?_) ()
-  show emp ⊢ pwp S d J g' E hl(v(&workerV) v(&q)) (fun _ => iprop(False))
+  change emp ⊢ pwp S d J g' E hl(v(&workerV) v(&q)) (fun _ => iprop(False))
   iintro -
   hl_rec
   hl_bind
@@ -896,5 +900,7 @@ end Boundary
 
 end TaskQueue
 end NoStepIndex
+
+end
 
 end

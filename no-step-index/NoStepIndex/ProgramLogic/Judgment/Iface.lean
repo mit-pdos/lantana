@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Judgment.Core
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Core
 
 /-! # Interfaces
 
@@ -20,6 +22,8 @@ at the configurations of the family `W`. This file gives:
 
 The interface of a call specification is in `NoStepIndex/ProgramLogic/Judgment/CallSpec.lean`; the weakest
 precondition against an interface in `NoStepIndex/ProgramLogic/Judgment/Judgment.lean`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -314,3 +318,5 @@ end composable
 end
 
 end NoStepIndex
+
+end

@@ -1,6 +1,8 @@
-import NoStepIndex.Model.Inv.FUpd
-import NoStepIndex.Model.Order.BIFix
-import Iris.ProgramLogic.Language
+module
+
+public import NoStepIndex.Model.Inv.FUpd
+public import NoStepIndex.Model.Order.BIFix
+public import Iris.ProgramLogic.Language
 
 /-! # The step functional
 
@@ -32,6 +34,8 @@ Masks are relative to the domain: forked threads run at the mask `S`, the whole 
 The languages are Iris-Lean's (`Iris.ProgramLogic.Language`), with its evaluation contexts
 (`Language.Context`), atomicity (`Language.Atomic`) and pure steps. The state interpretation
 and the postcondition of forked threads are the fields of the class `ProgramG`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -417,3 +421,5 @@ theorem wpPre_fp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n]
 end preFixedPoint
 
 end NoStepIndex
+
+end

@@ -1,4 +1,6 @@
-import NoStepIndex.HeapLang.Reshape
+module
+
+public import NoStepIndex.HeapLang.Reshape
 
 /-! # HeapLang: the total weakest precondition
 
@@ -7,6 +9,8 @@ The laws of `twp` at HeapLang: the primitive laws (`twp_alloc`, `twp_load`, `twp
 the laws of a pre-fixed point (`HeapLang/Laws.lean`) at `twp`; at the first redex
 (`HeapLang/Reshape.lean`), bind (`twp_bind_reshape`), a pure step (`twp_pure_reshape`)
 and the β-step of a function given by name (`twp_rec_reshape`); and sequencing (`twp_seq`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -121,3 +125,5 @@ theorem twp_seq : twp S d E e₁ (fun _ => twp S d E e₂ Φ) ⊢ twp S d E hl(&
 end reshape
 
 end NoStepIndex
+
+end

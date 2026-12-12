@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Cut
+module
+
+public import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Knowledge for a measured validity
 
@@ -12,6 +14,8 @@ at any cut (`knownAt_measured_le`). In the model, a stored update whose proof ru
 update below it uses it (`NoStepIndex/Examples/Model/Knowledge/MeasuredUpdate.lean`). In the
 program logic it replaces the guard for a judgment that is a least fixed point: the claims of
 total correctness use it (`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -54,3 +58,5 @@ end Measure
 
 end Lattice
 end NoStepIndex
+
+end

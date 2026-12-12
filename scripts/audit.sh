@@ -8,14 +8,17 @@
 set -euo pipefail
 root=${1:-$(dirname "$0")/..}
 status=0
+# The tactic `admit`, not the English word in a comment: at the start of a line or after `by`,
+# `;`, `(`, `·` or `<;>`.
+admit='(^|\bby|[;(·>])\s*admit\b'
 # During the statement skeleton (M1), ALLOW_SORRY=1 reports the sorries instead of failing.
 if [ "${ALLOW_SORRY:-0}" = 1 ]; then
   echo "audit: sorries (allowed during the skeleton phase):"
   grep -rncE --include='*.lean' --exclude-dir=.lake '\bsorry\b' "$root/Lantana" \
     "$root/no-step-index" | grep -v ':0$' || true
-  pat='\badmit\b|^\s*axiom\b|\bnative_decide\b|set_option\s+debug\.skipKernelTC|set_option\s+maxHeartbeats\s+0\b'
+  pat="$admit"'|^\s*axiom\b|\bnative_decide\b|set_option\s+debug\.skipKernelTC|set_option\s+maxHeartbeats\s+0\b'
 else
-  pat='\bsorry\b|\badmit\b|^\s*axiom\b|\bnative_decide\b|set_option\s+debug\.skipKernelTC|set_option\s+maxHeartbeats\s+0\b'
+  pat='\bsorry\b|'"$admit"'|^\s*axiom\b|\bnative_decide\b|set_option\s+debug\.skipKernelTC|set_option\s+maxHeartbeats\s+0\b'
 fi
 if grep -rnE --include='*.lean' --exclude-dir=.lake "$pat" "$root/Lantana" "$root/Lantana.lean" \
     "$root/no-step-index" 2>/dev/null; then

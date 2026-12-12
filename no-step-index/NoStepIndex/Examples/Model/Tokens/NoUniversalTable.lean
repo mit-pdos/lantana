@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tokens.TokensTower
+module
+
+public import NoStepIndex.Model.Tokens.TokensTower
 
 /-! # No table of propositions is universal
 
@@ -25,6 +27,8 @@ So the propositions that index the instances of a static library are those of a 
 by the development, and a proposition outside every table can be attached to an instance only
 through a parameter of the judgment (the interface of one instance, fixed when the program is
 linked). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -96,3 +100,5 @@ theorem exists_not_entry (Res : H → IProp I (HeapCam Loc Val × RegCam H) GF) 
   ⟨diagProp Res, inferInstance, not_entry_diagProp Res⟩
 
 end NoStepIndex
+
+end

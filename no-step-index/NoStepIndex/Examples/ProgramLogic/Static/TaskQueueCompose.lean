@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueStatic
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueStatic
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
 
 /-! # Two task queues whose tasks call each other
 
@@ -73,6 +75,8 @@ base `B` that has a heap and tokens (`TokenIn Val B`, for the static library). T
 statement fixes the base `QBase`.
 
 Safety only (partial `pwp`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -259,5 +263,7 @@ theorem main2_safe (es' : List Exp) (σ' : State)
 
 end TaskQueue
 end NoStepIndex
+
+end
 
 end

@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Ghost.Names
+module
+
+public import NoStepIndex.Model.Ghost.Names
 
 /-! # First-order ghost state: components of the base
 
@@ -16,6 +18,8 @@ valid element (`ownBaseNamed_alloc`).
 
 This is the first-order half of `NoStepIndex/Model/Ghost/In.lean` and
 `NoStepIndex/Model/Ghost/Named.lean`, with the same rules and no rank. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -221,5 +225,7 @@ instance HasRank.ownBaseNamed (γ : GName) (a : A) :
 end
 
 end NoStepIndex
+
+end
 
 end

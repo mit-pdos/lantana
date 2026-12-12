@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Sched
-import NoStepIndex.ProgramLogic.Level.Adequacy
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Sched
+public import NoStepIndex.ProgramLogic.Level.Adequacy
 
 /-! # The assembly of the kernels: contexts, boot, closed world
 
@@ -39,6 +41,8 @@ initialisation to safety, at the base `KBase`: if the points-to assertions of th
 of an initial state give `boot` a weakest precondition against the empty interface at the empty
 hypothesis, over any domain and at any decoder, then no thread of any configuration reachable
 from `boot` in that state is stuck (`exists_heap_init`, `pwp_adequacy`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -243,5 +247,7 @@ theorem safe_of_wp {I : Type} [Rank I] {GF : Type → Type}
   · iexact Hwp
 
 end NoStepIndex.Kernel
+
+end
 
 end

@@ -1,7 +1,9 @@
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueue
-import NoStepIndex.ProgramLogic.Tokens.Table
-import NoStepIndex.HeapLang.TokensAdequacy
-import NoStepIndex.ProgramLogic.Level.Licence
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueue
+public import NoStepIndex.ProgramLogic.Tokens.Table
+public import NoStepIndex.HeapLang.TokensAdequacy
+public import NoStepIndex.ProgramLogic.Level.Licence
 
 /-! # The task queue as a static library: creation is a call, instances are tokens
 
@@ -144,6 +146,8 @@ queues need not be known when it is linked. What it costs:
   asks the ambient interface to contain the interface of the library, and the fork, in the middle
   of `init`, needed a fork that keeps the hypothesis of the implementation in its context
   (`pwp_fork_hyp_reshape`, from `gwp_fork_ctx`, `HeapLang/Laws.lean`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -560,5 +564,7 @@ end Link
 
 end TaskQueueStatic
 end NoStepIndex
+
+end
 
 end

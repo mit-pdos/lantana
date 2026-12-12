@@ -1,7 +1,9 @@
-import Iris.BI
-import Iris.ProofMode
-import Iris.Algebra.Frac
-import Iris.BI.Lib.Fractional
+module
+
+public import Iris.BI
+public import Iris.ProofMode
+public import Iris.Algebra.Frac
+public import Iris.BI.Lib.Fractional
 
 /-! # The heap interface of the program logic
 
@@ -25,6 +27,8 @@ any fraction), separately held points-to assertions are at different locations
 (`HeapG.pointsTo_ne`), the combination of two fractions with the equality of their values
 (`HeapG.pointsToFrac_combine`, and `HeapG.pointsTo_combine` when they add up to `1`), and the
 whole as two halves (`HeapG.pointsTo_split`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI
@@ -154,3 +158,5 @@ instance asFractional_pointsToFrac (l : Loc) (q : Qp) (v : Val) {ioΦ ioq} :
 end HeapG
 
 end NoStepIndex
+
+end

@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Saved.Saved
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Saved.Saved
 
 /-! # Worlds with several libraries of ghost state
 
@@ -19,6 +21,8 @@ invariants), and the world of a development is the product of the components of 
 * A world with three components: invariants, saved propositions and saved predicates
   (`ThreeGF`). The three are found by instance search, and one invariant holds a saved
   proposition and a saved predicate, read by the one decoder of the world. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -157,5 +161,7 @@ example : ∃ k : IName Nat, k.1 = 1 := by
 
 end Worlds
 end NoStepIndex
+
+end
 
 end

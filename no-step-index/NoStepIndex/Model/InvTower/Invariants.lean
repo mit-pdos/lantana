@@ -1,4 +1,6 @@
-import NoStepIndex.Model.InvTower.Cut
+module
+
+public import NoStepIndex.Model.InvTower.Cut
 
 /-! # Invariants of the tower: what the client writes
 
@@ -47,6 +49,8 @@ decoder `dec D` (`NoStepIndex/Model/Ghost/Labels.lean`), in the form a client us
 This file builds on the invariant library (`NoStepIndex/Model/Inv/Invariants.lean`), the labels
 and decoders of the core (`NoStepIndex/Model/Ghost/Labels.lean`) and what fits at a cut
 (`NoStepIndex/Model/InvTower/Cut.lean`); it mentions no program. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -334,7 +338,7 @@ theorem invU_alloc_dep (u : Name → U (Carrier B GF r)) (hN : NSet.Infinite N)
   have h := inv_alloc_dep (S := S) (d := dec D) (E := E) (N := nspace r N)
     (fun k => ⟨r, .inr (u k.2)⟩) (nspace_fresh_dep hN hS fun i => .inr (u i))
   refine Entails.trans ?_ (h.trans (fupd_mono ?_))
-  · show _ ⊢ ∀ k, ⌜nspace r N k⌝ -∗ Registry.tag k ⟨r, .inr (u k.2)⟩ -∗ D r (u k.2)
+  · change _ ⊢ ∀ k, ⌜nspace r N k⌝ -∗ Registry.tag k ⟨r, .inr (u k.2)⟩ -∗ D r (u k.2)
     iintro Hd %k %hk Ht
     obtain ⟨s, i⟩ := k
     obtain ⟨hs, hi⟩ := hk
@@ -424,5 +428,7 @@ theorem invP_acc_level [HasRank P r] (h : r < b) (hE : NSet.Subset (nspace r N) 
 end level
 
 end NoStepIndex
+
+end
 
 end

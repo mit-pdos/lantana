@@ -1,4 +1,6 @@
-import Iris.BI
+module
+
+public import Iris.BI
 
 /-! # Complete lattices and their fixed points
 
@@ -40,6 +42,8 @@ on a minimal class of complete lattices (there is no Mathlib here).
 `NoStepIndex/Model/Order/BIFix.lean` states the fixed points of operators on families `A → PROP`
 directly in the logic, as quantifiers; they are the lattice fixed points of this file
 (`gfp_eq_lattice_gfp`, `lfp_eq_lattice_lfp`), and their laws are derived from the ones here. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -772,3 +776,5 @@ end Families
 
 end Lattice
 end NoStepIndex
+
+end

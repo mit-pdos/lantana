@@ -1,8 +1,10 @@
-import Iris.Algebra.CMRA
-import Iris.Algebra.Excl
-import Iris.Algebra.Agree
-import Iris.Algebra.Csum
-import Iris.Algebra.Updates
+module
+
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Excl
+public import Iris.Algebra.Agree
+public import Iris.Algebra.Csum
+public import Iris.Algebra.Updates
 
 /-! # The registry cell of one invariant name
 
@@ -27,6 +29,8 @@ model; neither a label nor the enabled token is below the unit (`not_tag_ord_uni
 Both instances of the registry interface have a cell for every name: in the tower
 (`NoStepIndex/Model/InvTower/Registry.lean`), at every rank, over the labels of that rank; on the
 flat world (`NoStepIndex/Model/Inv/Flat.lean`), over a type of labels given beforehand. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -128,5 +132,7 @@ theorem fresh_update_tag (c : K) : fresh ~~> tag c • dis := by
 end Cell
 
 end NoStepIndex
+
+end
 
 end

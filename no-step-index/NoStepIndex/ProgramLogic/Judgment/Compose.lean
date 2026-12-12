@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Judgment.WeakestPre
-import NoStepIndex.ProgramLogic.Judgment.Implements
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.WeakestPre
+public import NoStepIndex.ProgramLogic.Judgment.Implements
 
 /-! # Composition of weakest preconditions
 
@@ -148,3 +150,4 @@ context (`withLock`) are linked together in this way in `Examples/ProgramLogic/C
   `CallSpec.Callable`;
 * `NoStepIndex/ProgramLogic/Judgment/Implements.lean`: the algebra of implementations, partial and
   simultaneous linking, residual interfaces that keep the names of a library. -/
+

@@ -1,6 +1,8 @@
-import NoStepIndex.Model.Order.BIFix
-import NoStepIndex.Model.Knowledge.Cut
-import NoStepIndex.Model.Knowledge.Robust
+module
+
+public import NoStepIndex.Model.Order.BIFix
+public import NoStepIndex.Model.Knowledge.Cut
+public import NoStepIndex.Model.Knowledge.Robust
 
 /-! # Consistent knowledge, in the logic
 
@@ -51,6 +53,8 @@ the cut (`knownAt_coind`); a consistent knowledge is what is known in the world 
 validity entails it (`knownAt_exact`). Storage at a rank, the rule that needs the tower, is
 `fits_knownAt` (`NoStepIndex/Model/Combined/Support.lean`); what it is for a monotone validity,
 `NoStepIndex/Model/Regimes/BIMonotone.lean`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI
@@ -187,3 +191,5 @@ theorem knownAt_exact (h : ∀ c, V (knownAt u V) c ⊢ knownAt u V c) (c : C) :
   ⟨knownAt_elim c, h c⟩
 
 end NoStepIndex
+
+end

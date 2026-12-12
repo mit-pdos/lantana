@@ -1,7 +1,9 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.ProgramLogic.Level.Adequacy
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.ProgramLogic.Level.Adequacy
 
 /-! # Invariants are not covariant in their body ("read and restore"), on the real logic
 
@@ -76,6 +78,8 @@ written with `nspace Rank.zero N`. The conversion at a mask `E ⊆ S` is lifted 
 the atomic store inside the weakest precondition, the persistent handle of `P` survives it, and
 the disjunction of `Q` is split by `icases … with (Hl | Hl) <;>` with one script for both cases
 (the store law takes any old value). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -283,3 +287,5 @@ example (hS : NSet.Subset (nspace Rank.zero N) S) (hE : NSet.Subset (nspace Rank
 
 end InvNotCovariant
 end NoStepIndex
+
+end

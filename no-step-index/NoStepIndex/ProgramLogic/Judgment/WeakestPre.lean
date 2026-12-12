@@ -1,12 +1,14 @@
-import NoStepIndex.ProgramLogic.Judgment.Core
-import NoStepIndex.ProgramLogic.Judgment.Iface
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
-import NoStepIndex.ProgramLogic.Judgment.Closure
-import NoStepIndex.ProgramLogic.Judgment.Judgment
-import NoStepIndex.ProgramLogic.Judgment.World
-import NoStepIndex.ProgramLogic.Judgment.Call
-import NoStepIndex.ProgramLogic.Judgment.Link
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Core
+public import NoStepIndex.ProgramLogic.Judgment.Iface
+public import NoStepIndex.ProgramLogic.Judgment.CallSpec
+public import NoStepIndex.ProgramLogic.Judgment.Closure
+public import NoStepIndex.ProgramLogic.Judgment.Judgment
+public import NoStepIndex.ProgramLogic.Judgment.World
+public import NoStepIndex.ProgramLogic.Judgment.Call
+public import NoStepIndex.ProgramLogic.Judgment.Link
+public import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
 
 /-! # Weakest preconditions
 
@@ -168,3 +170,4 @@ against every interface at all hypotheses (`twp_gwp`).
 
 The algebra of implementations (`NoStepIndex/ProgramLogic/Judgment/Implements.lean`) is imported with this
 file by `NoStepIndex/ProgramLogic/Judgment/Compose.lean`. -/
+

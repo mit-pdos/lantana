@@ -1,6 +1,8 @@
-import NoStepIndex.Model.Tokens.RegCam
-import NoStepIndex.Model.Tokens.Tokens
-import NoStepIndex.Model.Heap.HeapTower
+module
+
+public import NoStepIndex.Model.Tokens.RegCam
+public import NoStepIndex.Model.Tokens.Tokens
+public import NoStepIndex.Model.Heap.HeapTower
 
 /-! # Tokens in the tower
 
@@ -27,6 +29,8 @@ The last section gives the initial resources of a run with tokens, at a base tha
 of the heap algebra and a base with tokens: the valid base
 `heapInit σ ls (BaseIn.inj (RegCam.free []))` owns the heap interpretation of `σ`, the points-to
 assertions of `ls` and `tokFree []` (`ownBase_heapInit_tokFree`, `exists_heap_init_tokFree`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -74,7 +78,7 @@ instance instTokenG : TokenG (IProp I B GF) H where
   tokAuth_alloc h :=
     (ownBaseIn_update (RegCam.auth_update_tok h)).trans <| bupd_mono ownBaseIn_op.1
   tokFree_take hγ := by
-    show ownBaseIn _ ⊢ ownBaseIn _ ∗ ownBaseIn _
+    change ownBaseIn _ ⊢ ownBaseIn _ ∗ ownBaseIn _
     rw [RegCam.free_eq_op_auth hγ]
     exact ownBaseIn_op.1
 
@@ -198,5 +202,7 @@ theorem exists_heap_init_tokFree (σ : Heap Loc Val) (hnd : ls.Nodup)
 end Init
 
 end NoStepIndex
+
+end
 
 end

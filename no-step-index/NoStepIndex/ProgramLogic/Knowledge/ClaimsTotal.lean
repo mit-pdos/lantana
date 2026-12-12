@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
-import NoStepIndex.ProgramLogic.Knowledge.Claims
-import NoStepIndex.Model.Regimes.Measure
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+public import NoStepIndex.ProgramLogic.Knowledge.Claims
+public import NoStepIndex.Model.Regimes.Measure
 
 /-! # Claims of total correctness: a claim runs smaller claims
 
@@ -31,6 +33,8 @@ is stored in an invariant opens that invariant, reads what it holds and replaces
 rank of an invariant stratifies in the tower (which invariants a stored weakest precondition
 opens) and what termination needs (which stored code a stored weakest precondition runs) are
 separated here. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -169,3 +173,5 @@ theorem tknown_fix {P : PROP}
 end Claims
 
 end NoStepIndex
+
+end

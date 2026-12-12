@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Kernel.Coop
-import NoStepIndex.Examples.ProgramLogic.Kernel.SwtchRoutine
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Kernel.Coop
+public import NoStepIndex.Examples.ProgramLogic.Kernel.SwtchRoutine
 
 /-! # The cooperative kernel with the switch as a routine
 
@@ -18,6 +20,8 @@ switch (`CoopCode.safe`), and the routine is an implementation (`routine_linked`
 `coopRoutine_safe`: in the closed world of `Coop.lean` (the base `KBase`, `noLabelDec`), from
 `coopInit`, however the two harts interleave, no thread of any reachable configuration is
 stuck. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -51,7 +55,7 @@ theorem coopRoutineProg_routine : RoutineAt coopRoutineProg aRoutine :=
 /-- The program has no `swtch` instruction: no instruction of its code is one. -/
 theorem coopRoutineProg_not_isSwtch (a : Nat) : ¬IsSwtch coopRoutineProg a := by
   have hall : ∀ x ∈ coopRoutineCode, x.2 ≠ .swtch := by decide
-  show List.lookup a coopRoutineCode ≠ some .swtch
+  change List.lookup a coopRoutineCode ≠ some .swtch
   generalize coopRoutineCode = l at hall ⊢
   induction l with
   | nil => simp
@@ -68,5 +72,7 @@ theorem coopRoutine_safe (es' : List (MExpr coopRoutineProg)) (σ' : MState)
   coopRoutineProg_code.safe coopRoutineProg_routine routine_linked es' σ' hsteps
 
 end NoStepIndex.Kernel
+
+end
 
 end

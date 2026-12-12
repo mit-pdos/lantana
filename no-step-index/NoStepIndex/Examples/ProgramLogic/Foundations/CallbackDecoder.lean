@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
 
 /-! # The decoder with no floor selects the same tasks
 
@@ -32,6 +34,8 @@ The statement is limited in two ways.
 | the simple layout realizes the interface, by `rfl` | `plain_realizes` |
 | the two layouts know the same tasks | `same_tasks` |
 | the decoder with no floor is stratified at the tasks | `simple_stratified` | -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -85,5 +89,7 @@ theorem simple_stratified : Stratified (plainDec (B := B) simple.task) := by
 
 end Foundations.CallbackDecoder
 end NoStepIndex
+
+end
 
 end

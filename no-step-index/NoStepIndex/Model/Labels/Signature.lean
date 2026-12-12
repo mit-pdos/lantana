@@ -1,3 +1,5 @@
+module
+
 /-! # Signatures of names: decoders à la carte
 
 The names of a development form one signature, a functor `U` on `Type (max u v)`, and the
@@ -21,6 +23,8 @@ containment; the blocks of the libraries combine in `NoStepIndex/Model/Labels/Op
   and so is containment in a left-nested sum. (The usual arrangement of "à la carte" recurses on
   the right only; here both summands are searched, by backtracking. A signature that occurs twice
   in a sum is found at one of its occurrences.) -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 
@@ -82,3 +86,5 @@ abbrev inr (V W : Type u → Type u) : LabelIn W (LabelSum V W) := @right W V W 
 end LabelIn
 
 end NoStepIndex
+
+end

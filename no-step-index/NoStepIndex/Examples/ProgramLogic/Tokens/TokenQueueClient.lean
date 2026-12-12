@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueue
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueue
+public import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
 
 /-! # A client of the token queue: one table, one link
 
@@ -58,6 +60,8 @@ token made.
 Everything is stated at any base `B` with a heap and a registry of values (`FProp I B GF`, the
 setting of `Examples/ProgramLogic/Tokens/ClosuresSpec.lean`), except `mainT_safe`, at the base
 `FBase` of `fn_adequacy`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -355,5 +359,7 @@ theorem mainT_safe (n : Int) (es' : List Exp) (σ' : State)
 
 end TokenQueueClient
 end NoStepIndex
+
+end
 
 end

@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Tokens.Closures
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Tokens.Closures
 
 /-! # Functions with their own specification: the table of saved predicates as triples
 
@@ -49,6 +51,8 @@ rewriting (the example after `savedPre_intro`; `Examples/ProgramLogic/Tokens/Tok
 * `fn_adequacy_saved`: adequacy at the base `FBase`, in the world `SavedGF` of invariants and
   saved predicates over values, with no names (`Closures.fn_adequacy_of_invGS` at the interpretation
   `noLabelDec`); the client is proved for every instance `LabelGS` of that world. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -250,5 +254,7 @@ theorem fn_adequacy_saved {r : Nat} {e : Exp} {φ : Val → Prop}
 
 end SavedFn
 end NoStepIndex
+
+end
 
 end

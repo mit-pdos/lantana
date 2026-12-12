@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Tower.Fits
-import NoStepIndex.Model.Order.BIFix
+module
+
+public import NoStepIndex.Model.Tower.Fits
+public import NoStepIndex.Model.Order.BIFix
 
 /-! # Fixed points stay at their rank
 
@@ -17,6 +19,8 @@ The operators of the program logic preserve fitting only on some indices (a weak
 precondition fits at `r` only for masks below `r` and postconditions that fit at `r`), so the
 lemmas are stated relative to a set `G` of good indices (`fits_lfp_of`, `fits_gfp_of`): the
 closed sets are the families that fit at the good indices. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -104,5 +108,7 @@ theorem fits_lfp (hmono : Mono F) (hF : ∀ X, (∀ a, Fits r (X a)) → ∀ a, 
 end
 
 end NoStepIndex
+
+end
 
 end

@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Coinduction.Simulation
-import NoStepIndex.Model.Knowledge.Knowledge
+module
+
+public import NoStepIndex.ProgramLogic.Coinduction.Simulation
+public import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # The closing theorem for a consistent knowledge
 
@@ -13,6 +15,8 @@ thing that a step adds to it, the guard, and it is in the core of the program lo
 own closing is a measure (`Lattice.le_of_le_measured`, `NoStepIndex/Model/Regimes/Measure.lean`).
 The claims of `NoStepIndex/ProgramLogic/Knowledge/Claims.lean` are closed by it
 (`Claims.Consistent.pwp_close`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -45,3 +49,5 @@ end
 
 end Lattice
 end NoStepIndex
+
+end

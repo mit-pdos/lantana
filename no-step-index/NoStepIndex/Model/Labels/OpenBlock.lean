@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Labels.Signature
-import NoStepIndex.Model.Labels.Block
+module
+
+public import NoStepIndex.Model.Labels.Signature
+public import NoStepIndex.Model.Labels.Block
 
 /-! # Open blocks: decoders à la carte
 
@@ -39,6 +41,8 @@ What it buys: a library with names of its own (a recursive block of its own, the
 (`NoStepIndex/Examples/Model/Labels/LabelSum.lean`), with their laws available by instance
 search. Nothing new is needed of the world or of its ghost state: the sum is a sum of functors,
 and its block is a block. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -200,5 +204,7 @@ end SubBlock
 end
 
 end NoStepIndex
+
+end
 
 end

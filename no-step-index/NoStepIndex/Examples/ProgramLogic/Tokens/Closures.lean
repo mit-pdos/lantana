@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Tokens.ClosuresSpec
-import NoStepIndex.HeapLang.TokensAdequacy
-import NoStepIndex.Model.Tokens.InvFam
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Tokens.ClosuresSpec
+public import NoStepIndex.HeapLang.TokensAdequacy
+public import NoStepIndex.Model.Tokens.InvFam
 
 /-! # Closures: function specifications allocated at run time, with no later
 
@@ -102,6 +104,8 @@ registry; at the base `FBase`, at the ranks `Nat`, from the empty heap: `fn_adeq
   evaluation of a closure expression is a creation; a closure written as a value is registered
   when the table is linked (`fn_link_alloc_of`), not later.
 * Safety only: `pwp` is partial. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -706,5 +710,7 @@ end Adequacy
 
 end Closures
 end NoStepIndex
+
+end
 
 end

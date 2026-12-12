@@ -1,4 +1,6 @@
-import NoStepIndex.HeapLang.Laws
+module
+
+public import NoStepIndex.HeapLang.Laws
 
 /-! # HeapLang: evaluation contexts by instance search
 
@@ -18,6 +20,8 @@ functional, a pure step at the first redex: `wpPre_fp_pure_reshape` (for `twp`, 
 the same hypotheses). `pureExec_binop` is a `PureExec` instance for binary operations whose
 result is computed (HeapLang's own has the result only as an output and is not found by instance
 search). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -307,3 +311,5 @@ theorem pwp_fork_hyp_reshape {ef : Exp} [h : Reshape e ctx hl(fork(&ef))] :
 end reshapePwp
 
 end NoStepIndex
+
+end

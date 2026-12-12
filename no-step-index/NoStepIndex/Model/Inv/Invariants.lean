@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Inv.FUpd
+module
+
+public import NoStepIndex.Model.Inv.FUpd
 
 /-! # Invariants without a later
 
@@ -16,6 +18,8 @@ itself, with no later (`docs/ordinal-semantic-levels-for-higher-order-separation
 * `inv_acc`: the accessor of an invariant in a namespace.
 
 The closing examples show the proof-mode use: open with `imod`, use the body, close. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -222,3 +226,5 @@ example {N' : NSet Nm} {c' : K} {Q : PROP} (hNS : NSet.Subset N S) (hNE : NSet.S
 end examples
 
 end NoStepIndex
+
+end

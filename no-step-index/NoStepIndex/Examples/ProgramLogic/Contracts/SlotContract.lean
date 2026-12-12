@@ -1,8 +1,10 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.Contracts.Antitone
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Model.Contracts.Antitone
 
 /-! # The weakest precondition of a continuation, stored in the slot it resumes through
 
@@ -149,6 +151,8 @@ Native storage at rank zero, the accessor around an atomic exchange, a weakest p
 a pure fact and run after closing the invariant, `fork`, and adequacy from the empty heap needed
 nothing beyond what `Examples/ProgramLogic/Labels/SameInvariantWP.lean` and `Examples/ProgramLogic/Labels/NodeInvariants.lean`
 do. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -857,5 +861,7 @@ theorem pwp_nonTail_ret :
 
 end SlotContract
 end NoStepIndex
+
+end
 
 end

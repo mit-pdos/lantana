@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Contracts.Antitone
+module
+
+public import NoStepIndex.Model.Contracts.Antitone
 
 /-! # Stratification and descent
 
@@ -55,6 +57,8 @@ of sets), and the abstract lattice theorems on no axiom at all.
 | `C_R(jY) = j(C_R̄ Y)` | `passes_preimage_eq_preimage` |
 | `F(jX) = j F₀(X)` ⟹ `νF = j(νF₀)`, `μF = j(μF₀)` | `gfp_eq_map`, `lfp_eq_map` |
 -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -387,7 +391,7 @@ theorem probe_test_separates :
 /-- The test operator itself does not descend: `B_0`, the objects passing the fibre of `0`, is not
 a union of fibres. -/
 theorem not_fibreConst_probe_fibreTest : ¬FibreConst probeProj (fibreTest ProbeRel probeProj 0) :=
-  fun h => h .fail₂ .fail₁ rfl (fun v hv => by cases v <;> first | trivial | cases hv)
+  fun h => h .fail₂ .fail₁ rfl (fun v hv => by cases v <;> trivial)
     .test₁ rfl
 
 end Probe
@@ -455,3 +459,5 @@ end Preimage
 
 end Lattice
 end NoStepIndex
+
+end

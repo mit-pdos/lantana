@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Judgment.WeakestPre
-import NoStepIndex.Model.Heap.Heap
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.WeakestPre
+public import NoStepIndex.Model.Heap.Heap
 
 /-! # A small machine: harts, registers, memory, a timer interrupt, a context switch
 
@@ -59,6 +61,8 @@ and values of `HeapG` are determined by `PROP`.)
 **Notation** (scoped in `NoStepIndex.Kernel`): `c ↦ₘ v` is `HeapG.pointsTo c v`, as in
 `MCell.pc h ↦ₘ a` or `MCell.reg h .a0 ↦ₘ 5`; `c ↦ₘ{q} v` is the fraction `q` of it,
 `HeapG.pointsToFrac c q v` (`c ↦ₘ v` is `c ↦ₘ{1} v`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -399,5 +403,7 @@ scoped notation:50 c:50 " ↦ₘ " v:50 => HeapG.pointsTo c v
 scoped notation:50 c:50 " ↦ₘ{" q "} " v:50 => HeapG.pointsToFrac c q v
 
 end NoStepIndex.Kernel
+
+end
 
 end

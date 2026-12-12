@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Knowledge.Cut
-import NoStepIndex.Model.Knowledge.Robust
+module
+
+public import NoStepIndex.Model.Knowledge.Cut
+public import NoStepIndex.Model.Knowledge.Robust
 
 /-! # Knowledge for an antitone validity
 
@@ -14,6 +16,8 @@ when that is consistent (`knownAt_tests`), and an exact solution when the tests 
 (`knownAt_tests_eq_apply`). An anchored fixed point of
 `NoStepIndex/Model/Contracts/Antitone.lean` is what is known at the cut of what passes its tests
 (`Lattice.anchored_iff_knownAt`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -55,7 +59,7 @@ theorem cutAt_antitone (hV : Antitone V) : Antitone (cutAt u V) := fun _ _ h =>
 theorem knownAt_of_antitone (hV : Antitone V) : knownAt u V = V u ⊓ u := by
   unfold knownAt
   rw [known_generated_of_antitone (cutAt_antitone hV)]
-  show V (⊤ ⊓ u) ⊓ u = V u ⊓ u
+  change V (⊤ ⊓ u) ⊓ u = V u ⊓ u
   rw [inf_eq_right' (le_top u)]
 
 /-- A consistent knowledge that contains the tests passes the tests. -/
@@ -75,3 +79,5 @@ theorem knownAt_tests_eq_apply (hC : Antitone C) (ht : t ≤ C t) (hc : Consiste
 
 end Lattice
 end NoStepIndex
+
+end

@@ -1,6 +1,8 @@
-import Iris.ProofMode
-import NoStepIndex.Model.Order.Lattice
-import NoStepIndex.Model.Tower.RankLe
+module
+
+public import Iris.ProofMode
+public import NoStepIndex.Model.Order.Lattice
+public import NoStepIndex.Model.Tower.RankLe
 
 /-! # The floor of a proposition at a rank
 
@@ -42,6 +44,8 @@ built under the floor whatever the context (`iexists`, `isplitl`, `isplit`, `ile
 `ipureintro`, `itrivial` on a floor of `∃`, `∗`, `∧`, `∨` or a pure proposition: the laws
 above), and a hypothesis that fits below `s` closes it by `iexact`. So a floor of a proposition
 built from hypotheses that fit is proved as the proposition is, with no `imodintro`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -487,5 +491,7 @@ example (x : GF (Carrier B GF 1)) (z : GF (Carrier B GF 3)) :
 end FloorTest
 
 end NoStepIndex
+
+end
 
 end

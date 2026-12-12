@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.ProgramLogic.Level.WeakestPre
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.ProgramLogic.Level.WeakestPre
 
 /-! # Nested invariants and a weakest precondition inside an invariant
 
@@ -52,6 +54,8 @@ them as a component (`[InvIn GF U]`; `NoStepIndex/Model/InvTower/Invariants.lean
 
 Nothing else needed an annotation: the persistent handles, the opening, the use of the body
 `P` itself (there is no later to strip), and the closing are as in Iris. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -347,5 +351,7 @@ end StoredUpdate
 
 end NestedExamples
 end NoStepIndex
+
+end
 
 end

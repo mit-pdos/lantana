@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Ghost.Names
-import NoStepIndex.Model.Ghost.In
+module
+
+public import NoStepIndex.Model.Ghost.Names
+public import NoStepIndex.Model.Ghost.In
 
 /-! # Ghost state with names
 
@@ -7,6 +9,8 @@ import NoStepIndex.Model.Ghost.In
 `GenMap`). `own r γ a` owns the element `a` of `F` under the name `γ`, at rank `r`. A fresh name
 is allocated for any valid element (`own_alloc`, from `GenMap.alloc_updV` of
 `NoStepIndex/Model/Ghost/Names.lean`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -71,5 +75,7 @@ instance HasRank.own (s : I) (γ : GName) (a : F (Carrier B GF s))
 end
 
 end NoStepIndex
+
+end
 
 end

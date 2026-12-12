@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Library.Lock
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Library.Lock
 
 /-! # The queue on a lock, over any element predicate
 
@@ -52,6 +54,8 @@ satisfiable resource that gives it), and its floor at `r` is `False` (`floor_isQ
 of a queue cannot hold the handle of a queue of its own rank. The queues of the examples are
 instances (`TaskQueue.not_fits_isQueue`, `TaskQueueFloor.not_fits_isQueueF`,
 `TaskQueueFloor.floor_isQueueF`, `TokenQueue.not_fits_isTQ`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -371,5 +375,7 @@ end Boundary
 
 end LockedQueue
 end NoStepIndex
+
+end
 
 end

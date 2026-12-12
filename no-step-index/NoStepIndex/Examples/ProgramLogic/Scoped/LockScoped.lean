@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.Scoped
-import NoStepIndex.Examples.ProgramLogic.Library.Lock
+module
+
+public import NoStepIndex.HeapLang.Scoped
+public import NoStepIndex.Examples.ProgramLogic.Library.Lock
 
 /-! # Locks created at run time, in the logic of scopes
 
@@ -35,6 +37,8 @@ The propositions of the tower are `QProp I B GF`
 (`Examples/ProgramLogic/Library/TaskQueueCode.lean`) over any base `B` that has a heap, and so are
 the scopes and the propositions of the logic of scopes (`Scope I B GF`, `SProp I B GF`). The
 closed-world statements fix the base `QBase`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -1056,5 +1060,7 @@ theorem mainSpawn_safe (es' : List Exp) (σ' : State)
 
 end LockScoped
 end NoStepIndex
+
+end
 
 end

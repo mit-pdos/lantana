@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Combined.Block
-import NoStepIndex.Model.InvTower.Invariants
+module
+
+public import NoStepIndex.Model.Combined.Block
+public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # The lookup block: same-level impredicative quantification at one rank
 
@@ -111,6 +113,8 @@ What is shown:
 Nothing needed a later, a step index, or a new resource algebra: the ghost state of invariants
 (`NoStepIndex/Model/InvTower/Registry.lean`) is built before the block, and the operator only
 mentions its atoms. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -503,7 +507,7 @@ theorem lookupLfp_cycle (hi : C i) :
     refine blockLfp_ind lookupBlock (X := acyclicCandidate r C) (fun u => ?_) (.lookup i)
     cases u with
     | lookup j =>
-      show lookupBody r _ j ⊢ iprop(lookupCycle r C -∗ ⌜¬C j⌝)
+      change lookupBody r _ j ⊢ iprop(lookupCycle r C -∗ ⌜¬C j⌝)
       unfold lookupBody
       iintro ⟨%x, #Ht, HX⟩ #Hc
       by_cases hj : C j
@@ -549,7 +553,7 @@ theorem lookupGfp_of_cycle (hi : C i) : lookupCycle r C ⊢ lookupGfp (B := B) r
     refine blockGfp_coind lookupBlock (fun u => ?_) (.lookup i)
     cases u with
     | lookup j =>
-      show iprop(⌜C j⌝ ∗ lookupCycle r C) ⊢ lookupBody r _ j
+      change iprop(⌜C j⌝ ∗ lookupCycle r C) ⊢ lookupBody r _ j
       unfold lookupBody
       iintro ⟨%hj, #Hc⟩
       ihave ⟨%j', %hj', #Ht⟩ := lookupCycle_next hj $$ Hc
@@ -562,7 +566,7 @@ theorem lookupGfp_of_cycle (hi : C i) : lookupCycle r C ⊢ lookupGfp (B := B) r
         · iexact Hc
     | both q j => exact false_elim
   refine Entails.trans ?_ key
-  show _ ⊢ iprop(⌜C i⌝ ∗ lookupCycle r C)
+  change _ ⊢ iprop(⌜C i⌝ ∗ lookupCycle r C)
   iintro #Hc
   isplitr
   · ipureintro; exact hi
@@ -801,5 +805,7 @@ end Allocation
 
 end LookupExamples
 end NoStepIndex
+
+end
 
 end

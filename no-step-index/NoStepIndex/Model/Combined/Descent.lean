@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.Model.Contracts.Descent
+module
+
+public import NoStepIndex.Model.Tower.FitsFix
+public import NoStepIndex.Model.Contracts.Descent
 
 /-! # Descent in the tower
 
@@ -44,6 +46,8 @@ arbitrary meets and joins (`preservesSInf_liftPred`, `preservesSSup_liftPred`).
   its lower generator (`apply_liftPred_eq`), so its least and greatest fixed points are the lifts
   of those of the lower generator (`gfp_eq_liftPred`, `lfp_eq_liftPred`, `gfp_eq_lift`,
   `lfp_eq_lift`). Theorem 1 descends along `liftPred r` (`anchored_liftPred_iff`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -136,7 +140,7 @@ theorem fits_liftPred (r : I) (p : Pred (Hlt B GF r)) : Fits r (liftPred r p) :=
 `r`). -/
 theorem reprPred_liftPred (p : Pred (Hlt B GF r)) : reprPred r (liftPred r p) = p :=
   Pred.ext fun h => by
-    show ✓ sect r h ∧ p.holds (proj r (sect r h)) ↔ p.holds h
+    change ✓ sect r h ∧ p.holds (proj r (sect r h)) ↔ p.holds h
     rw [proj_sect]
     exact ⟨And.right, fun hp => ⟨sect_valid (p.holds_valid hp), hp⟩⟩
 
@@ -253,5 +257,7 @@ theorem lfp_eq_lift (hF : Lattice.Monotone F) (hFS : ∀ P, Fits r P → Fits r 
 end
 
 end NoStepIndex
+
+end
 
 end

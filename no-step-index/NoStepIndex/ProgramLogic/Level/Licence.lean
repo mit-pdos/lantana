@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Level.Compose
-import NoStepIndex.ProgramLogic.Judgment.Licence
+module
+
+public import NoStepIndex.ProgramLogic.Level.Compose
+public import NoStepIndex.ProgramLogic.Judgment.Licence
 
 /-! # The licence of a knowledge in the tower
 
@@ -11,6 +13,8 @@ tokens of rank zero (ownership of the base, pure facts) this is an instance
 (`CallSpec.FitsAt.family_of_hasRank`), so the interface of a family is found to preserve fitting
 like that of a single call specification, and a weakest precondition against a static interface
 built from families and unions, which mentions no run-time handle, fits. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -58,5 +62,7 @@ end family
 end
 
 end NoStepIndex
+
+end
 
 end
