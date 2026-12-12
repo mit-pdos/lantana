@@ -8,8 +8,9 @@ an arbitrary ambient interface `J`. The specification of the stored code is kept
 floor at a rank `r` (`Model/Tower/Floor.lean`) of a judgment at the level `b`, as the queue of
 `Examples/ProgramLogic/Stored/TaskQueueFloor.lean` keeps its tasks. No hand-written fitting lemma and no
 `HasRank` instance is needed: every rank below is found by instance search through the
-abbreviations. The setting (`QBase`, `QProp`, `QIface`) is that of
-`Examples/ProgramLogic/Library/TaskQueueCode.lean`.
+abbreviations. The setting (`QProp`, `QIface`) is that of
+`Examples/ProgramLogic/Library/TaskQueueCode.lean`: any base `B` that has a heap. The closed-world
+statements fix the base `QBase`.
 
 ## A. Function specifications as propositions
 
@@ -65,7 +66,7 @@ there is no rank condition on them, since the floor fits at `r` by construction.
   calls its content (`call_spec`). `mainA` creates a counter closure (the version with the
   invariant), puts it in a cell, forks a thread that calls the stored closure, replaces it by a
   second counter closure and calls the cell's content (`mainA_spec`); closed safety from the empty
-  heap (`mainA_safe`, at the ranks `Nat`: the counters' invariants at rank `0`, the cell at rank
+  heap (`mainA_safe`, at the base `QBase`, at the ranks `Nat`: the counters' invariants at rank `0`, the cell at rank
   `1`, the level `2`).
 
 **The boundary.** The handle of an invariant whose body has rank `r` has the rank
@@ -114,8 +115,8 @@ instance search; spatial or persistent), and anything pure or Lean-level (the lo
 which crosses the floor for free. The specifications used inside the task are the ordinary ones at
 the level `b` (the heap rules, `invP_acc_level`): the proof of the task is the plain lemma
 `task_spec` at the level `b`, applied under the floor, with no restatement at the rank `r`.
-`mainB_safe`: closed safety from the empty heap, and the main thread returns `()` (at the ranks
-`Nat`: `y`'s invariant at rank `0`, the slot at rank `1`, the level `2`).
+`mainB_safe`: closed safety from the empty heap, and the main thread returns `()` (at the base
+`QBase`, at the ranks `Nat`: `y`'s invariant at rank `0`, the slot at rank `1`, the level `2`).
 
 ## Hypotheses
 
@@ -136,25 +137,25 @@ open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface)
 
-variable {I : Type} [Rank I] {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## A. Function specifications as propositions -/
 
 section Fun
 
-variable [LabelGS I QBase GF U]
+variable [LabelGS I B GF U]
 
 /-- **The specification of the function value `f`** with the precondition `Pre` and the
 postcondition `Post`, at the level `b` against the interface `J`, stored as the floor at `r` of
 the nested triple: at every argument `a`, from `Pre a`, the call `f a` at the mask `cut b` returns
 with `Post a`. -/
-abbrev isFun (r b : I) (J : QIface I QBase GF) (f : Val) (Pre : Val → QProp I QBase GF)
-    (Post : Val → Val → QProp I QBase GF) : QProp I QBase GF :=
+abbrev isFun (r b : I) (J : QIface I B GF) (f : Val) (Pre : Val → QProp I B GF)
+    (Post : Val → Val → QProp I B GF) : QProp I B GF :=
   floor r iprop(□ ∀ a, Pre a -∗ pwpAt b J ⊥ (cut b) hl(v(&f) v(&a)) (Post a))
 
-variable {r r' b : I} {J : QIface I QBase GF} {f : Val} {Pre Pre' : Val → QProp I QBase GF}
-  {Post Post' : Val → Val → QProp I QBase GF}
+variable {r r' b : I} {J : QIface I B GF} {f : Val} {Pre Pre' : Val → QProp I B GF}
+  {Post Post' : Val → Val → QProp I B GF}
 
 /-- The specification is persistent, by instance search. -/
 example : Persistent (isFun r b J f Pre Post) := inferInstance
@@ -167,7 +168,7 @@ theorem isFun_le (h : r ≤ r') : isFun r b J f Pre Post ⊢ isFun r' b J f Pre 
 
 /-- **The call**, at the mask `cut b`, at any coinduction hypothesis `X`: the specification, the
 precondition, and what the postcondition gives. -/
-theorem isFun_call {X : Cfg I QBase GF → QProp I QBase GF} {a : Val} {Φ : Val → QProp I QBase GF} :
+theorem isFun_call {X : Cfg I B GF → QProp I B GF} {a : Val} {Φ : Val → QProp I B GF} :
     isFun r b J f Pre Post ∗ Pre a ∗ (∀ v, Post a v -∗ Φ v) ⊢
       pwpAt b J X (cut b) hl(v(&f) v(&a)) Φ := by
   iintro ⟨#Hf, HP, HΦ⟩
@@ -178,7 +179,7 @@ theorem isFun_call {X : Cfg I QBase GF → QProp I QBase GF} {a : Val} {Φ : Val
   · iexact HΦ
 
 /-- The call, with the postcondition of the specification. -/
-theorem isFun_call_post {X : Cfg I QBase GF → QProp I QBase GF} {a : Val} :
+theorem isFun_call_post {X : Cfg I B GF → QProp I B GF} {a : Val} :
     isFun r b J f Pre Post ∗ Pre a ⊢ pwpAt b J X (cut b) hl(v(&f) v(&a)) (Post a) := by
   iintro ⟨#Hf, HP⟩
   iapply isFun_call
@@ -227,7 +228,7 @@ theorem isFun_weaken_floor :
 
 /-- **The introduction rule**: a persistent context `Γ` of rank `≤ r` (found by instance search)
 from which every call `f a` satisfies its specification gives the specification. -/
-theorem isFun_intro {Γ : QProp I QBase GF} [Persistent Γ] [hΓ : FitsBelow r Γ]
+theorem isFun_intro {Γ : QProp I B GF} [Persistent Γ] [hΓ : FitsBelow r Γ]
     (h : ∀ a, Γ ∗ Pre a ⊢ pwpAt b J ⊥ (cut b) hl(v(&f) v(&a)) (Post a)) :
     Γ ⊢ isFun r b J f Pre Post := by
   refine floor_intro hΓ.fits ?_
@@ -241,14 +242,14 @@ variable (b f Pre Post) in
 /-- The coinduction hypothesis of a recursive function: the calls of `f` at the mask `cut b`, at
 any argument, with the context `Γ` and the precondition. A Lean-level family, so it survives the
 introduction of the floor. -/
-abbrev funHyp (Γ : QProp I QBase GF) : Cfg I QBase GF → QProp I QBase GF := fun c =>
+abbrev funHyp (Γ : QProp I B GF) : Cfg I B GF → QProp I B GF := fun c =>
   iprop(∃ a : Val, ⌜c = (cut b, hl(v(&f) v(&a)), Post a)⌝ ∗ Γ ∗ Pre a)
 
 /-- **The introduction rule for recursive functions**, by parameterized coinduction: the proof
 of every call `f a` may stop at a call of `f` in the family `funHyp b f Pre Post Γ`, after a step:
 a recursive call in tail position (`repeatClo_spec`), or, once the β-step of `f a` has made the
 hypothesis usable at once, a recursive call under an evaluation context (`sumTo_spec`). -/
-theorem isFun_intro_coind {Γ : QProp I QBase GF} [Persistent Γ] [FitsBelow r Γ]
+theorem isFun_intro_coind {Γ : QProp I B GF} [Persistent Γ] [FitsBelow r Γ]
     (h : ∀ a, Γ ∗ Pre a ⊢
       pwpAt b J (funHyp b f Pre Post Γ) (cut b) hl(v(&f) v(&a)) (Post a)) :
     Γ ⊢ isFun r b J f Pre Post := by
@@ -278,13 +279,13 @@ def twiceV : Val := hl_val(λ f x, f (f x))
 
 section Twice
 
-variable [LabelGS I QBase GF U] {r b : I} {J : QIface I QBase GF} {f : Val}
-  {P : Val → QProp I QBase GF} {Q : Val → Val → QProp I QBase GF}
+variable [LabelGS I B GF U] {r b : I} {J : QIface I B GF} {f : Val}
+  {P : Val → QProp I B GF} {Q : Val → Val → QProp I B GF}
 
 /-- `twice f` returns a closure whose specification is obtained from that of `f` and a closed
 entailment from its postcondition to its precondition; it is introduced by `imodintro`, with the
 specification of `f` (rank `r`) in the context and the entailment in the Lean context. -/
-theorem twice_spec (hQP : ∀ a v, Q a v ⊢ P v) {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} :
+theorem twice_spec (hQP : ∀ a v, Q a v ⊢ P v) {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} :
     isFun r b J f P Q ⊢ pwpAt b J X E hl(v(&twiceV) v(&f))
       (fun g => isFun r b J g P (fun _ w => iprop(∃ v, Q v w))) := by
   iintro #Hf
@@ -323,12 +324,12 @@ abbrev repeatClo (g : Val) : Val :=
 
 section Repeat
 
-variable [LabelGS I QBase GF U] {r b : I} {J : QIface I QBase GF} {g : Val}
-  {R : QProp I QBase GF}
+variable [LabelGS I B GF U] {r b : I} {J : QIface I B GF} {g : Val}
+  {R : QProp I B GF}
 
 variable (R) in
 /-- The precondition of the closure: an integer argument, and the resource `R`. -/
-abbrev intPre : Val → QProp I QBase GF := fun a => iprop(⌜∃ k : Int, a = hl_val(#k)⌝ ∗ R)
+abbrev intPre : Val → QProp I B GF := fun a => iprop(⌜∃ k : Int, a = hl_val(#k)⌝ ∗ R)
 
 /-- **A recursive closure**, by `isFun_intro_coind` with the context `Γ = isFun g …` (rank `r`):
 the recursive call `loop (n - 1)` is in tail position and reaches the coinduction hypothesis
@@ -370,7 +371,7 @@ theorem repeatClo_spec :
     · iexact HR
 
 /-- `repeat g` returns the recursive closure with its specification. -/
-theorem repeat_spec {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} :
+theorem repeat_spec {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} :
     isFun r b J g (fun _ => R) (fun _ _ => R) ⊢ pwpAt b J X E hl(v(&repeatV) v(&g))
       (fun h => isFun r b J h (intPre R) (fun _ _ => R)) := by
   iintro #Hg
@@ -404,13 +405,13 @@ def sumToV : Val := hl_val(rec f n := if n ≤ #0 then #0 else n + f (n - #1))
 
 section SumTo
 
-variable [LabelGS I QBase GF U] {r b : I} {J : QIface I QBase GF}
+variable [LabelGS I B GF U] {r b : I} {J : QIface I B GF}
 
 /-- The precondition of `sumTo`: an integer argument. -/
-abbrev intArg : Val → QProp I QBase GF := fun a => iprop(⌜∃ k : Int, a = hl_val(#k)⌝)
+abbrev intArg : Val → QProp I B GF := fun a => iprop(⌜∃ k : Int, a = hl_val(#k)⌝)
 
 /-- The postcondition of `sumTo`: at the integer `k`, the sum `1 + ⋯ + k`. -/
-abbrev sumPost : Val → Val → QProp I QBase GF := fun a v =>
+abbrev sumPost : Val → Val → QProp I B GF := fun a v =>
   iprop(⌜∃ k : Int, a = hl_val(#k) ∧ v = hl_val(#(sumNat k.toNat))⌝)
 
 /-- **A recursive closure whose recursive call is under an evaluation context**, by
@@ -458,16 +459,16 @@ end SumTo
 def mkCounterV : Val := hl_val(λ _, let c := ref(#0); λ _, c ← !c + #1)
 
 /-- The state of the counter `c`. -/
-abbrev counterState (c : Loc) : QProp I QBase GF := iprop(∃ n : Int, c ↦ hl_val(#n))
+abbrev counterState (c : Loc) : QProp I B GF := iprop(∃ n : Int, c ↦ hl_val(#n))
 
 section Counter
 
-variable [LabelGS I QBase GF U] {r b : I} {J : QIface I QBase GF}
+variable [LabelGS I B GF U] {r b : I} {J : QIface I B GF}
 
 /-- `mkCounter ()` returns a closure whose pre- and postcondition are the state of its cell, and
 the cell. The specification is introduced from the empty context (the points-to is split off
 first; it has rank zero and could stay as well). -/
-theorem mkCounter_spec {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} :
+theorem mkCounter_spec {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} :
     ⊢ pwpAt b J X E hl(v(&mkCounterV) #())
       (fun g => iprop(∃ c : Loc, c ↦ hl_val(#0) ∗
         isFun r b J g (fun _ => counterState c) (fun _ _ => counterState c))) := by
@@ -497,7 +498,7 @@ closure captures the invariant's handle (rank `1 ≤ r`, in the context across `
 no precondition; its body opens the invariant twice. -/
 theorem mkCounterInv_spec [RankLe (Rank.succ Rank.zero) r] (hzb : Rank.zero < b)
     {N : Name → Prop} (hN : NSet.Infinite N)
-    {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} :
+    {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} :
     ⊢ pwpAt b J X E hl(v(&mkCounterV) #())
       (fun g => isFun r b J g (fun _ => iprop(True)) (fun _ _ => iprop(True))) := by
   hl_rec
@@ -542,18 +543,18 @@ def callV : Val := hl_val(λ l a, (!l) a)
 
 section Cell
 
-variable [LabelGS I QBase GF U] (r b : I) (J : QIface I QBase GF) (Pre : Val → QProp I QBase GF)
-  (Post : Val → Val → QProp I QBase GF)
+variable [LabelGS I B GF U] (r b : I) (J : QIface I B GF) (Pre : Val → QProp I B GF)
+  (Post : Val → Val → QProp I B GF)
 
 /-- The body of the cell's invariant: the cell holds a function with the specification
 `Pre`/`Post`. -/
-abbrev cellBody (l : Loc) : QProp I QBase GF := iprop(∃ f : Val, l ↦ f ∗ isFun r b J f Pre Post)
+abbrev cellBody (l : Loc) : QProp I B GF := iprop(∃ f : Val, l ↦ f ∗ isFun r b J f Pre Post)
 
 /-- The body has the rank `r`, by instance search. -/
 example (l : Loc) : HasRank (cellBody r b J Pre Post l) r := inferInstance
 
 /-- The handle of the cell: an invariant of rank `r`. -/
-abbrev isCell (N : Name → Prop) (l : Loc) : QProp I QBase GF := invP N (cellBody r b J Pre Post l)
+abbrev isCell (N : Name → Prop) (l : Loc) : QProp I B GF := invP N (cellBody r b J Pre Post l)
 
 /-- The handle has the rank `Rank.succ r`, by instance search. -/
 example (N : Name → Prop) (l : Loc) : HasRank (isCell r b J Pre Post N l) (Rank.succ r) :=
@@ -563,7 +564,7 @@ variable {r b J Pre Post} {N : Name → Prop} {l : Loc}
 
 /-- `set l g` puts a closure with the specification of the cell into it, at the level `b`, at any
 mask that contains the names of the cell. -/
-theorem set_spec (hrb : r < b) {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)}
+theorem set_spec (hrb : r < b) {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)}
     (hE : NSet.Subset (nspace r N) E) {g : Val} :
     isCell r b J Pre Post N l ∗ isFun r b J g Pre Post ⊢
       pwpAt b J X E hl(v(&setV) #l v(&g)) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
@@ -583,7 +584,7 @@ theorem set_spec (hrb : r < b) {X : Cfg I QBase GF → QProp I QBase GF} {E : NS
 
 /-- `call l a` reads the closure in the cell (opening the invariant around the load, and keeping a
 copy of its specification) and calls it, at the mask `cut b`. -/
-theorem call_spec (hrb : r < b) {X : Cfg I QBase GF → QProp I QBase GF} {a : Val} :
+theorem call_spec (hrb : r < b) {X : Cfg I B GF → QProp I B GF} {a : Val} :
     isCell r b J Pre Post N l ∗ Pre a ⊢
       pwpAt b J X (cut b) hl(v(&callV) #l v(&a)) (Post a) := by
   iintro ⟨#Hinv, HP⟩
@@ -619,14 +620,14 @@ def mainAV : Val := hl_val(λ _,
   v(&callV) l #())
 
 /-- The constant precondition `True`. -/
-abbrev truePre : Val → QProp I QBase GF := fun _ => iprop(True)
+abbrev truePre : Val → QProp I B GF := fun _ => iprop(True)
 
 /-- The constant postcondition `True`. -/
-abbrev truePost : Val → Val → QProp I QBase GF := fun _ _ => iprop(True)
+abbrev truePost : Val → Val → QProp I B GF := fun _ _ => iprop(True)
 
 section MainA
 
-variable [LabelGS I QBase GF U] {r b : I} {J : QIface I QBase GF}
+variable [LabelGS I B GF U] {r b : I} {J : QIface I B GF}
 
 /-- **The main program of part A**, at the level `b`, with the cell at a rank `r` with
 `1 ≤ r < b` (the counters' invariants have rank `0`, their handles rank `1`). The forked thread
@@ -685,13 +686,13 @@ end MainA
 
 /-- **Closed safety of part A.** From the empty heap, however the main thread and the forked caller
 interleave, no thread of `mainA ()` is ever stuck
-(`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat` with no names: the
-counters' invariants at rank `0`, the cell at rank `1`, the level `2`). -/
+(`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the base `QBase`, at the ranks `Nat` with
+no names: the counters' invariants at rank `0`, the cell at rank `1`, the level `2`). -/
 theorem mainA_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainAV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwpAt_adequacy_noLabels (I := Nat) (b := 2) (φ := fun _ => True) (GF := Over NoLabels RegF)
-    (mainA_spec (r := 1) (J := ∅) (N := fun _ => True) (Nc := fun _ => True) Nat.one_lt_two
+    (mainA_spec (B := QBase) (r := 1) (J := ∅) (N := fun _ => True) (Nc := fun _ => True) Nat.one_lt_two
       NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps).1
 
 /-! ### The boundary -/
@@ -704,8 +705,8 @@ def storeCallerV : Val := hl_val(λ l, ref(v(&mkCallerV) l))
 
 section CellBoundary
 
-variable [LabelGS I QBase GF U] {r b : I} {J : QIface I QBase GF} {Pre : Val → QProp I QBase GF}
-  {Post : Val → Val → QProp I QBase GF} {N N' : Name → Prop} {l : Loc}
+variable [LabelGS I B GF U] {r b : I} {J : QIface I B GF} {Pre : Val → QProp I B GF}
+  {Post : Val → Val → QProp I B GF} {N N' : Name → Prop} {l : Loc}
 
 /-- The floor of the cell's handle at the rank of the cell is `False`. -/
 theorem floor_isCell : floor r (isCell r b J Pre Post N l) ⊢ iprop(False) := floor_invP
@@ -727,7 +728,7 @@ example : FitsBelow (Rank.succ r) (isCell r b J Pre Post N l) := inferInstance
 
 /-- **A closure that captures the cell's handle**, specified at the rank `Rank.succ r` of the
 handle: it calls the cell's content. At the rank `r` of the cell the introduction fails. -/
-theorem mkCaller_spec (hrb : r < b) {X : Cfg I QBase GF → QProp I QBase GF}
+theorem mkCaller_spec (hrb : r < b) {X : Cfg I B GF → QProp I B GF}
     {E : NSet (IName I)} :
     isCell r b J Pre Post N l ⊢ pwpAt b J X E hl(v(&mkCallerV) #l)
       (fun g => isFun (Rank.succ r) b J g Pre Post) := by
@@ -748,7 +749,7 @@ theorem mkCaller_spec (hrb : r < b) {X : Cfg I QBase GF → QProp I QBase GF}
 /-- The caller is stored in a cell of the rank `Rank.succ r` (below the level `b`), whose
 content calls the content of the cell of rank `r`. -/
 theorem storeCaller_spec (hrb : Rank.succ r < b)
-    (hN' : NSet.Infinite N') {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} :
+    (hN' : NSet.Infinite N') {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} :
     isCell r b J Pre Post N l ⊢ pwpAt b J X E hl(v(&storeCallerV) #l)
       (fun v => iprop(∃ l' : Loc, ⌜v = hl_val(#l')⌝ ∗
         isCell (Rank.succ r) b J Pre Post N' l')) := by
@@ -791,32 +792,32 @@ def recvV : Val := hl_val(rec loop s :=
 
 section Slot
 
-variable [LabelGS I QBase GF U] (r b : I) (J : QIface I QBase GF)
+variable [LabelGS I B GF U] (r b : I) (J : QIface I B GF)
 
 /-- **A task**: the judgment of the call `f a` at the level `b`, at the mask `cut b`, with the
 postcondition `Post`, stored as its floor at `r`. Not persistent. -/
-abbrev isTask (f a : Val) (Post : Val → QProp I QBase GF) : QProp I QBase GF :=
+abbrev isTask (f a : Val) (Post : Val → QProp I B GF) : QProp I B GF :=
   floor r (pwpAt b J ⊥ (cut b) hl(v(&f) v(&a)) Post)
 
 /-- A task has the rank `r`, by instance search. -/
-example (f a : Val) (Post : Val → QProp I QBase GF) : HasRank (isTask r b J f a Post) r := inferInstance
+example (f a : Val) (Post : Val → QProp I B GF) : HasRank (isTask r b J f a Post) r := inferInstance
 
 /-- The body of the slot's invariant: the slot is empty, or it holds a task with its stored
 judgment. -/
-abbrev slotBody (Post : Val → QProp I QBase GF) (s : Loc) : QProp I QBase GF :=
+abbrev slotBody (Post : Val → QProp I B GF) (s : Loc) : QProp I B GF :=
   iprop(s ↦ hl_val(injl(#())) ∨ ∃ f a : Val, s ↦ hl_val(injr((&f, &a))) ∗ isTask r b J f a Post)
 
 /-- The body has the rank `r`, by instance search. -/
-example (Post : Val → QProp I QBase GF) (s : Loc) : HasRank (slotBody r b J Post s) r := inferInstance
+example (Post : Val → QProp I B GF) (s : Loc) : HasRank (slotBody r b J Post s) r := inferInstance
 
 /-- The handle of the slot: an invariant of rank `r`, of rank `Rank.succ r` itself. -/
-abbrev isSlot (N : Name → Prop) (Post : Val → QProp I QBase GF) (s : Loc) : QProp I QBase GF :=
+abbrev isSlot (N : Name → Prop) (Post : Val → QProp I B GF) (s : Loc) : QProp I B GF :=
   invP N (slotBody r b J Post s)
 
-variable {r b J} {N : Name → Prop} {Post : Val → QProp I QBase GF} {s : Loc}
+variable {r b J} {N : Name → Prop} {Post : Val → QProp I B GF} {s : Loc}
 
 /-- **Running a task**, at the mask `cut b`, at any coinduction hypothesis. -/
-theorem isTask_run {X : Cfg I QBase GF → QProp I QBase GF} {f a : Val} {Φ : Val → QProp I QBase GF} :
+theorem isTask_run {X : Cfg I B GF → QProp I B GF} {f a : Val} {Φ : Val → QProp I B GF} :
     isTask r b J f a Post ∗ (∀ v, Post v -∗ Φ v) ⊢ pwpAt b J X (cut b) hl(v(&f) v(&a)) Φ := by
   iintro ⟨Ht, HΦ⟩
   iapply pwp_wand
@@ -825,8 +826,8 @@ theorem isTask_run {X : Cfg I QBase GF → QProp I QBase GF} {f a : Val} {Φ : V
   · iexact HΦ
 
 /-- **`send`** puts the task into the slot, at any mask that contains the names of the slot. -/
-theorem send_spec (hrb : r < b) {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)}
-    (hE : NSet.Subset (nspace r N) E) {f a : Val} {Φ : Val → QProp I QBase GF} :
+theorem send_spec (hrb : r < b) {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)}
+    (hE : NSet.Subset (nspace r N) E) {f a : Val} {Φ : Val → QProp I B GF} :
     isSlot r b J N Post s ∗ isTask r b J f a Post ∗ Φ hl_val(#()) ⊢
       pwpAt b J X E hl(v(&sendV) #s v((&f, &a))) Φ := by
   iintro ⟨#Hslot, Ht, HΦ⟩
@@ -846,12 +847,12 @@ theorem send_spec (hrb : r < b) {X : Cfg I QBase GF → QProp I QBase GF} {E : N
 
 variable (r b J N Post s) in
 /-- The coinduction hypothesis of `recv`: its call, with the slot's handle. -/
-abbrev recvHyp : Cfg I QBase GF → QProp I QBase GF := fun c =>
+abbrev recvHyp : Cfg I B GF → QProp I B GF := fun c =>
   iprop(⌜c = (cut b, hl(v(&recvV) #s), Post)⌝ ∗ isSlot r b J N Post s)
 
 /-- One round of `recv`: an empty slot loops back to the hypothesis (after the β-step of the
 match's branch); a full slot is emptied and its task run in tail position. -/
-theorem recvHyp_pwp (hrb : r < b) (c : Cfg I QBase GF) :
+theorem recvHyp_pwp (hrb : r < b) (c : Cfg I B GF) :
     recvHyp r b J N Post s c ⊢ pwpAt b J (recvHyp r b J N Post s) c.1 c.2.1 c.2.2 := by
   iintro ⟨%hc, #Hslot⟩
   subst hc
@@ -914,16 +915,16 @@ def mainBV : Val := hl_val(λ _,
 abbrev taskArg (x y : Loc) : Val := hl_val((#x, #y))
 
 /-- The postcondition of the task: the first cell holds `1`. -/
-abbrev taskPost (x : Loc) : Val → QProp I QBase GF := fun _ => iprop(x ↦ hl_val(#1))
+abbrev taskPost (x : Loc) : Val → QProp I B GF := fun _ => iprop(x ↦ hl_val(#1))
 
 section Client
 
-variable [LabelGS I QBase GF U] {r b : I} {J : QIface I QBase GF}
+variable [LabelGS I B GF U] {r b : I} {J : QIface I B GF}
 
 /-- **The task's specification**, an ordinary judgment at the level `b`: from the points-to of
 `x` and the handle of `y`'s invariant (rank zero), opened twice at the level `b`. -/
 theorem task_spec (hzb : Rank.zero < b) {Ny : Name → Prop} {x y : Loc} :
-    invP Ny (counterState (I := I) (GF := GF) y) ⊢ x ↦ hl_val(#0) -∗
+    invP Ny (counterState (I := I) (B := B) (GF := GF) y) ⊢ x ↦ hl_val(#0) -∗
       pwpAt b J ⊥ (cut b) hl(v(&taskV) v(&(taskArg x y))) (taskPost x) := by
   iintro #Hy Hx
   hl_rec
@@ -1004,13 +1005,13 @@ end Client
 
 /-- **Closed safety of part B.** From the empty heap, however the main thread and the receiver
 interleave, no thread of `mainB ()` is ever stuck, and if the main thread returns, it returns `()`
-(`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat` with no names: `y`'s
-invariant at rank `0`, the slot at rank `1`, the level `2`). -/
+(`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the base `QBase`, at the ranks `Nat` with
+no names: `y`'s invariant at rank `0`, the slot at rank `1`, the level `2`). -/
 theorem mainB_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainBV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 2) (GF := Over NoLabels RegF)
-    (mainB_spec (r := 1) (J := ∅) (Ny := fun _ => True) (Ns := fun _ => True) Nat.one_lt_two
+    (mainB_spec (B := QBase) (r := 1) (J := ∅) (Ny := fun _ => True) (Ns := fun _ => True) Nat.one_lt_two
       NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
 
 end StoredCodeFloor
