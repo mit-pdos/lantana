@@ -56,24 +56,28 @@ components exist, is `client3E q l c`; its interface is
   In neither order need the namespaces of the two invariants be disjoint.
 * **Worlds.** The closed result holds against every interface and at every hypothesis
   (`main3_spec_cut`, by `pwpAt_mono`). At the level `b` it does not depend on the interpretation
-  of the application labels from the rank `b` on: at the decoder of every interpretation `D'`,
+  of the names from the rank `b` on: at the decoder of every interpretation `D'`,
   stratified or not, that agrees with the development's below `b`, it holds over the cut at `b`
   (`main3_spec_dec`, by `pwp_weaken_cut_dec`; a statement of the raw layer, since its decoder is
   not the development's).
-* **Decoders.** Everything above is generic in the decoder of the development (`LabelGS`). At the
-  decoders assembled from two label libraries by a sum in `Examples/Model/Labels/LabelSum.lean` (saved
-  propositions and lookups, `savedLookupBlock`, generic in the base camera, here `QBase`), in
-  one world, one update allocates a saved proposition and the lookup invariant of its name, an
-  invariant of the second library whose label names the first (`savedProp_lookup_alloc`); then
-  the program runs, with its native invariants of rank `r` above them, and both label resources
-  are still there at the end (`main3_labels`).
+* **Decoders.** Everything above is generic in the world (any `GF` with invariants over a
+  signature `U`, `[InvIn GF U]`) and in the decoder of the development (`LabelGS`). At the
+  decoders assembled from two libraries of names by a sum in
+  `Examples/Model/Labels/LabelSum.lean` (references to saved propositions and lookups,
+  `savedLookupBlock`, generic in the base camera, here `QBase`), in the world of invariants and
+  saved propositions over these names (`SavedLookupGF`), one update allocates a saved
+  proposition, an invariant name registered with the reference to it, and the lookup invariant
+  of that name, an invariant of the second library whose label names the first
+  (`savedProp_lookup_alloc`); then the program runs, with its native invariants of rank `r` above
+  them, and the saved proposition, the tag and the lookup invariant are still there at the end
+  (`main3_labels`).
 * **Adequacy.** From the empty heap, no thread of a reachable configuration is stuck (the main
   thread, the worker and the tasks it runs), and a value returned by the main thread is an
-  integer: `main3_safe` (no application labels, the queue and
-  the lock at rank `0`, the level `1`, through the sequential link) and `main3_safe_labels` (at
-  the greatest solution `savedLookupGfp` of the sum of the two open blocks, through
-  `main3_labels` and the simultaneous link: the label resources at rank `0`, the queue and the
-  lock at rank `1`, the level `2`).
+  integer: `main3_safe` (no names, in the world `Over NoLabels RegF`, the queue and the lock at
+  rank `0`, the level `1`, through the sequential link) and `main3_safe_labels` (in the world
+  `SavedLookupGF`, at the greatest solution `savedLookupGfp` of the sum of the two open blocks,
+  through `main3_labels` and the simultaneous link: the saved proposition, its reference and the
+  lookup invariant at rank `0`, the queue and the lock at rank `1`, the level `2`).
 
 ## What is not shown
 
@@ -323,9 +327,10 @@ end Main
 
 /-- The closed-world statement: from the empty heap, no thread of `main3 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
-returns an integer (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat`, with no application labels,
-from the sequentially linked `main3_spec_seq`, at the level `1`, the queue and the lock both at
-rank `0`, the queue in the even local names and the lock in the odd ones). -/
+returns an integer (`pwpAt_adequacy_noLabels` in the world `Over NoLabels RegF`, at the ranks
+`Nat`, with no names, from the sequentially linked `main3_spec_seq`, at the level `1`, the queue
+and the lock both at rank `0`, the queue in the even local names and the lock in the odd
+ones). -/
 theorem main3_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=
@@ -347,8 +352,8 @@ theorem main3_spec_cut (hrb : r < b) (hNq : NSet.Infinite Nq)
   (main3_spec hrb hNq hNl).trans (pwpAt_mono Rank.le_rfl (Iface.empty_le J) (NSet.Subset.refl _))
 
 /-- At the level `b`, the closed main program does not depend on the interpretation of the
-application labels from the rank `b` on: at the decoder of every interpretation `D'`, stratified
-or not, that agrees with the development's on the labels of the ranks below `b`, it holds over
+names from the rank `b` on: at the decoder of every interpretation `D'`, stratified or not, that
+agrees with the development's on the names of the ranks below `b`, it holds over
 the cut at `b`, against every interface and at every hypothesis (`pwp_weaken_cut_dec`). The
 statement is in the raw layer, since its decoder is not the development's. -/
 theorem main3_spec_dec {D' : (r : I) → U (Carrier QBase GF r) → QProp I GF} (hrb : r < b)
@@ -361,65 +366,75 @@ theorem main3_spec_dec {D' : (r : I) → U (Carrier QBase GF r) → QProp I GF} 
 
 end Worlds
 
-/-! ## At a decoder assembled from label libraries -/
+/-! ## At a decoder assembled from libraries of names -/
 
 section Labels
 
-open LabelSumExamples (SavedLookupU savedLookupBlock savedLookupGfp savedProp_lookup_alloc)
+open LabelSumExamples (SavedLookupU SavedLookupGF SavedRefU savedLookupBlock savedLookupGfp
+  savedProp_lookup_alloc)
 open LookupExamples (LookupU)
 
-/-- The decoders assembled by a sum of label libraries in `Examples/Model/Labels/LabelSum.lean`, at the
-base camera of the queue, are stratified and solve the sum of the two open blocks. -/
-example {I : Type} [Rank I] : Stratified (savedLookupGfp (I := I) (B := QBase)) ∧
-    savedLookupBlock.IsFixedPoint (savedLookupGfp (I := I) (B := QBase)) :=
+/-- The decoders assembled by a sum of libraries of names in `Examples/Model/Labels/LabelSum.lean`,
+at the base camera of the queue, in the world of invariants and saved propositions over their
+names, are stratified and solve the sum of the two open blocks. -/
+example {I : Type} [Rank I] :
+    Stratified (savedLookupGfp (I := I) (B := QBase) (GF := SavedLookupGF)) ∧
+    savedLookupBlock.IsFixedPoint (savedLookupGfp (I := I) (B := QBase) (GF := SavedLookupGF)) :=
   ⟨inferInstance, inferInstance⟩
 
-variable [LabelGS I QBase (Over SavedLookupU RegF) SavedLookupU]
-  [savedLookupBlock.IsFixedPoint (LabelGS.interp (I := I) (B := QBase) (GF := Over SavedLookupU RegF) (U := SavedLookupU))]
-  {r₀ r b : I} {N₀ N Nq Nl : Name → Prop} {P : QProp I SavedLookupU} [HasRank P r₀]
+variable [LabelGS I QBase SavedLookupGF SavedLookupU]
+  [savedLookupBlock.IsFixedPoint
+    (LabelGS.interp (I := I) (B := QBase) (GF := SavedLookupGF) (U := SavedLookupU))]
+  {r₀ r b : I} {N₀ N Nq Nl : Name → Prop} {P : QProp I SavedLookupGF} [HasRank P r₀]
 
-/-- **One world, the program and two label libraries.** At a decoder of the development that
-solves the sum of the open blocks of saved propositions and lookups (`savedLookupBlock`, at the
-base camera of the queue), one update allocates a saved proposition for `P` at a fresh name
-`(r₀, i)` and the lookup invariant of `(r₀, i)`, whose label names the saved proposition
+/-- **One world, the program and two libraries of names.** At a decoder of the development that
+solves the sum of the open blocks of references to saved propositions and lookups
+(`savedLookupBlock`, at the base camera of the queue), one update allocates a saved proposition
+for `P` at a fresh ghost name `γ` of rank `r₀`, a fresh invariant name `(r₀, i)` registered with
+the reference to `γ`, and the lookup invariant of `(r₀, i)`, whose label names the reference
 (`savedProp_lookup_alloc`); then the program runs (`main3_spec`) at the same level `b`, with its
-own native invariants of rank `r > r₀`; at the end both label resources are still there. -/
+own native invariants of rank `r > r₀`; at the end the saved proposition, the tag and the lookup
+invariant are still there. -/
 theorem main3_labels (hr : r₀ < r) (hrb : r < b) (hN₀ : NSet.Infinite N₀)
     (hN : NSet.Infinite N) (hNq : NSet.Infinite Nq)
     (hNl : NSet.Infinite Nl) :
-    ⊢ pwpAt b (∅ : QIface I SavedLookupU) ⊥ (cut b) hl(v(&main3V) #())
-      (fun v => iprop(⌜result3 v⌝ ∗ ∃ i, savedProp (r₀, i) P ∗
+    ⊢ pwpAt b (∅ : QIface I SavedLookupGF) ⊥ (cut b) hl(v(&main3V) #())
+      (fun v => iprop(⌜result3 v⌝ ∗ ∃ γ i, savedProp LabelGS.interp r₀ γ P ∗
+        Registry.tag (r₀, i) ⟨r₀, .inr (LabelIn.inj (SavedRefU.ref γ))⟩ ∗
         invU N r₀ (LabelIn.inj (LookupU.lookup i)))) := by
   have hS : ∀ M : Name → Prop, NSet.Subset (nspace r₀ M) (cut b) := fun _ =>
     nspace_subset_cut (Rank.lt_trans hr hrb)
   imod savedProp_lookup_alloc (D := LabelGS.interp) (P := P) hN₀ hN (hS N₀) (hS N)
-    with ⟨%i, #Hs, #Hinv⟩
+    with ⟨%γ, %i, #Hs, #Ht, #Hinv⟩
   iapply pwp_wand
   isplitl []
   · iapply main3_spec hrb hNq hNl
   iintro %v %hv
   isplitl []
   · ipureintro; exact hv
-  iexists i
+  iexists γ, i
   isplitl []
   · iexact Hs
+  isplitl []
+  · iexact Ht
   · iexact Hinv
 
-/-- The closed-world statement at the decoder assembled from the two label libraries: from the
+/-- The closed-world statement at the decoder assembled from the two libraries of names: from the
 empty heap, no thread of `main3 #()` is ever stuck, and if the main thread returns, it returns an
-integer (`pwpAt_adequacy_heap` at the greatest solution `savedLookupGfp` of the sum of the open
-blocks, at the ranks `Nat`, from `main3_labels` at the level `2`: a saved proposition and its
-lookup invariant of rank `0`, the queue and the lock of rank `1`, the queue in the even local
-names and the lock in the odd ones). -/
+integer (`pwpAt_adequacy_heap` in the world `SavedLookupGF`, at the greatest solution
+`savedLookupGfp` of the sum of the open blocks, at the ranks `Nat`, from `main3_labels` at the
+level `2`: a saved proposition, its reference and the lookup invariant of rank `0`, the queue and
+the lock of rank `1`, the queue in the even local names and the lock in the odd ones). -/
 theorem main3_safe_labels (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
-  letI : LabelGS Nat QBase (Over SavedLookupU RegF) SavedLookupU := ⟨savedLookupGfp⟩
+  letI : LabelGS Nat QBase SavedLookupGF SavedLookupU := ⟨savedLookupGfp⟩
   haveI : savedLookupBlock.IsFixedPoint
-      (LabelGS.interp (I := Nat) (B := QBase) (GF := Over SavedLookupU RegF) (U := SavedLookupU)) :=
-    inferInstanceAs (savedLookupBlock.IsFixedPoint (savedLookupGfp (I := Nat) (B := QBase)))
-  refine pwpAt_adequacy_heap (I := Nat) (G := RegCam Val) (GF := Over SavedLookupU RegF) (U := SavedLookupU) (b := 2)
-    (φ := result3) ?_ es' σ' hsteps
+      (LabelGS.interp (I := Nat) (B := QBase) (GF := SavedLookupGF) (U := SavedLookupU)) :=
+    inferInstanceAs (savedLookupBlock.IsFixedPoint
+      (savedLookupGfp (I := Nat) (B := QBase) (GF := SavedLookupGF)))
+  refine pwpAt_adequacy_heap (I := Nat) (G := RegCam Val) (GF := SavedLookupGF)
+    (U := SavedLookupU) (b := 2) (φ := result3) ?_ es' σ' hsteps
   iapply pwp_wand
   isplitl []
   · iapply main3_labels (r₀ := 0) (r := 1) (P := iprop(True)) (N₀ := fun _ => True)
