@@ -51,7 +51,9 @@ of `docs/core-theory-and-consistent-knowledge-digest.md`; both describe the pack
 before. `docs/prototype-redesign-review-guide.md` lists the 27 files that the plan created or
 changed, bottom-up, each with a remark. The world over any ghost state, with invariants and
 saved propositions as applications of it, is the theory of
-`docs/stratified-higher-order-ghost-state.md`.
+`docs/stratified-higher-order-ghost-state.md`. The separation of the two foundations is argued
+in `docs/separate-foundations/separating-lantana-foundations.md`, which describes the package
+as it was before the separation.
 
 For a short explanation of the model and of note 3's theory, read
 `docs/stratified-model-and-anchored-fixed-points-digest.md` first.
@@ -285,8 +287,8 @@ docstrings; each file is short.
    rank up (`level`, `read_supported`, `realizes`, `demo_safe`, `both_routes`, `save_both`,
    `outer_alloc`, `outer_run`).
 7. `Examples/ProgramLogic/Foundations/CallbackDecoder.lean`: at rank `0` the decoder with no
-   floor selects the same tasks, and it is stratified (`same_decoder`, `same_tasks`,
-   `simple_stratified`).
+   floor selects the same tasks, and at the tasks it is stratified (`same_decoder`,
+   `same_tasks`, `simple_stratified`).
 
 **Where each mechanism is shown**, first file first.
 
@@ -1575,8 +1577,8 @@ has no hypothesis, and adequacy holds at any decoder. The examples of
    (`CallbackFlat.demo_safe`). This is a closed program theorem by consistent knowledge with no
    rank anywhere.
 3. *On the tower* (`CallbackTower.lean`). The same proof is closed at a level of the tower. The
-   decoder takes the floor of the body at the rank of each cell, so it is stratified at every
-   knowledge; every global knowledge fits at the level (`fits_generated` in
+   decoder reads the knowledge through a floor at the rank of each cell, so it is stratified at
+   every knowledge; every global knowledge fits at the level (`fits_generated` in
    `Model/Combined/Support.lean`), so there the floors disappear and the layout realizes the
    interface (`CallbackTower.realizes`, `CallbackTower.demo_safe`). What the ranks add is native
    storage next to the names: a client keeps an arbitrary private proposition next to a task in a
@@ -1586,7 +1588,8 @@ has no hypothesis, and adequacy holds at any decoder. The examples of
 4. *The floors are not seen* (`CallbackDecoder.lean`). At rank `0` the validity with the floors
    and the validity with none agree at the knowledges that fit, so they select the same tasks
    (`CallbackDecoder.same_tasks`, by `same_on_support`), and the decoder with no floor is
-   stratified (`CallbackDecoder.simple_stratified`).
+   stratified at the tasks (`CallbackDecoder.simple_stratified`). The comparison is on one
+   carrier and at the first rank.
 
 The floor in the decoder and the fact that what is known fits are what keep the decoder
 stratified, so that world satisfaction still fits (`fits_wsat`), judgments over the same decoder
