@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Labels.Signature
+import NoStepIndex.Model.Combined.Block
 import NoStepIndex.Model.InvTower.Invariants
 
 /-! # The lookup block: same-level impredicative quantification at one rank
@@ -29,7 +29,7 @@ of rank `r` may be, and the invariant names `(r, i)` of the registry, which a lo
 
 The block is stated once, in any world `GF` that has invariants over an ambient signature `U`
 (`[InvIn GF U]`) that contains the lookup names (`lookupBlock : SubBlock I B GF U LookupU`,
-`NoStepIndex/Model/Labels/Signature.lean`): the existential then ranges over all the labels of
+`NoStepIndex/Model/Labels/OpenBlock.lean`): the existential then ranges over all the labels of
 rank `r` of `U`, those of other libraries included, and the laws of the lookup hold for any
 `[LabelIn LookupU U]` and any interpretation `D` with `[lookupBlock.Solves D]`. At
 `U := LookupU`, in the world of invariants over it (`GF := Over LookupU RegF`), it is a block, and

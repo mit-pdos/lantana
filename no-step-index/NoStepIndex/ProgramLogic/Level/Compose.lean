@@ -22,7 +22,7 @@ interfaces can be composable and preserve fitting (the context store of the kern
 `composable_storeIface`, `fits_storeIface`). Instance search then finds that an interface built
 from call specifications by `∅` and `∪` preserves fitting, and the weakest precondition against
 it has a rank found by rank inference (for families over tokens,
-`NoStepIndex/ProgramLogic/Knowledge/LicenceTower.lean`).
+`NoStepIndex/ProgramLogic/Level/Licence.lean`).
 
 ## Monotonicity in the tower
 

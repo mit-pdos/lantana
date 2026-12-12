@@ -1,5 +1,6 @@
 import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.Regimes.BIMeasure
+import NoStepIndex.Model.Combined.Support
 
 /-! # A stored view shift with a measure
 
@@ -46,7 +47,7 @@ claim can be stored and taken out but not run by a proof of a claim, is
 | the client, from the pending tokens up to `n` | `client` |
 | the client, closed, at `I = Nat` and `r = 0` | `client_nat` |
 | no stored update entails `False` | `not_stored_entails_false` |
-| the measured validity preserves fitting | `fits_measured`, of the library (`NoStepIndex/Model/Regimes/BIMeasure.lean`) |
+| the measured validity preserves fitting | `fits_measured`, of the library (`NoStepIndex/Model/Combined/Support.lean`) |
 | **3.** the stored updates fit at `b` | `fits_stored` |
 | the slot `n`, of rank `r`, holds the stored update `n` itself | `slotDec_stored`, `alloc_slot` |
 
@@ -105,8 +106,9 @@ which invariants it opens: the masks are nested (`slotMask_subset_diff`) only be
   takes the claim out of the floor (`floor_elim`): a proof of a claim needs nothing of the
   knowledge but the hypothesis of the measure.
 * *The measured validity in the logic* is the library's
-  (`NoStepIndex/Model/Regimes/BIMeasure.lean`): its introduction (`measured_intro`), its closing
-  at what is known (`known_measured_le`) and its fitting (`fits_measured`). -/
+  (`NoStepIndex/Model/Regimes/BIMeasure.lean`): its introduction (`measured_intro`) and its
+  closing at what is known (`known_measured_le`); its fitting (`fits_measured`) is in
+  `NoStepIndex/Model/Combined/Support.lean`. -/
 
 noncomputable section
 

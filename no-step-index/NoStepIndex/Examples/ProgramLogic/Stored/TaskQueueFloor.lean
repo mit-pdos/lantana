@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
-import NoStepIndex.ProgramLogic.Stored.Judgment
+import NoStepIndex.ProgramLogic.Combined.Stored
 
 /-! # A task queue that stores floors
 

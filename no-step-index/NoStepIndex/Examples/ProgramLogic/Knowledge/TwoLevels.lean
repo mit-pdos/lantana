@@ -3,7 +3,7 @@ import NoStepIndex.Model.Regimes.Strata
 
 /-! # Two levels of claims: the stratified knowledge
 
-Claims at two levels of the tower (`Claims`, `NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`),
+Claims at two levels of the tower (`Claims`, `NoStepIndex/ProgramLogic/Combined/Claims.lean`),
 on HeapLang, over the setting of `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`
 (the propositions `TProp I B` over any base `B` that has a heap; the base `TBase` of the closed
 statement), whose definitions and theorems are reused unchanged.

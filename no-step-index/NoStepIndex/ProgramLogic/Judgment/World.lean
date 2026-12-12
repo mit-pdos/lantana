@@ -175,8 +175,8 @@ end world
 
 `gwp_mono_iface` changes the interface along a pure containment. A containment may hold only in
 the presence of a persistent resource `P` (the token of an instance of a family over tokens,
-which a static interface asks for at each call, `NoStepIndex/ProgramLogic/Knowledge/Licence.lean`): then
-`P` is carried along, into the reduct and the forked threads of every step of the program
+which a static interface asks for at each call, `NoStepIndex/ProgramLogic/Judgment/Licence.lean`):
+then `P` is carried along, into the reduct and the forked threads of every step of the program
 (`wpPre_sep_persistent`), into the continuations of every operation, which needs the interface to
 frame `P` (`Iface.PersFrame`), and through the closure (`gwp_sim` with the map `P ∗ ·`, whose
 right adjoint is `P -∗ ·`). No condition on the interfaces. -/

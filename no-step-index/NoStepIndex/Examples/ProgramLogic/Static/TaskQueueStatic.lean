@@ -1,7 +1,7 @@
 import NoStepIndex.Examples.ProgramLogic.Library.TaskQueue
 import NoStepIndex.ProgramLogic.Tokens.Table
 import NoStepIndex.HeapLang.TokensAdequacy
-import NoStepIndex.ProgramLogic.Knowledge.LicenceTower
+import NoStepIndex.ProgramLogic.Level.Licence
 
 /-! # The task queue as a static library: creation is a call, instances are tokens
 
@@ -23,11 +23,11 @@ token interface `TokenG`, `Model/Tokens/Tokens.lean`; the base `B` has the regis
     runTask q      given `tok γ q`: the call `runTask` of `queueCalls r q`
 
 The second and third lines are the family over tokens `CallSpec.family (tok γ) (queueCalls r)`
-(`ProgramLogic/Knowledge/Licence.lean`). No run-time value occurs in the interface: a queue is named by its
-token, which is ownership of the base, of rank zero (`HasRank.tok`), so it fits at every rank:
-the interface preserves fitting at `r` (`queueLib_fitsAt`, by `CallSpec.FitsAt.family_of_hasRank`
-for the family), a task specified against it is stored in a queue as it is (`fits_taskWp`), and
-a task may hold the tokens of queues in its specification.
+(`ProgramLogic/Judgment/Licence.lean`). No run-time value occurs in the interface: a queue is
+named by its token, which is ownership of the base, of rank zero (`HasRank.tok`), so it fits at
+every rank: the interface preserves fitting at `r` (`queueLib_fitsAt`, by
+`CallSpec.FitsAt.family_of_hasRank` for the family), a task specified against it is stored in a
+queue as it is (`fits_taskWp`), and a task may hold the tokens of queues in its specification.
 
 **The rules of the clients**, against any ambient interface `J` that contains the
 interface of the library, over any domain, at any coinduction hypothesis: `pwp_init` (the call
@@ -40,9 +40,9 @@ against `queueIface r q ∪ J` is one against `J`, for every ambient interface `
 interface of the library and frames persistent propositions (`Iface.PersFrame`; the interface of
 the library does, `persFrame_queueLib`: creation is first order, `firstOrder_initCalls`, and the
 calls of a queue frame them, `persFrame_queueCalls`). It is `CallSpec.gwp_of_instance`
-(`ProgramLogic/Knowledge/Licence.lean`) for the family of the queues' calls. So a client may prove everything
-after a creation against the per-instance interface of the new queue, with the per-instance rules
-(`pwp_put`, `pwp_runTask`) and the per-instance task lemmas of
+(`ProgramLogic/Judgment/Licence.lean`) for the family of the queues' calls. So a client may
+prove everything after a creation against the per-instance interface of the new queue, with the
+per-instance rules (`pwp_put`, `pwp_runTask`) and the per-instance task lemmas of
 `Examples/ProgramLogic/Library/TaskQueueClient.lean`, and use the token once, to move.
 
 **The handle** of the library is one *master invariant* that holds the handles of all registered

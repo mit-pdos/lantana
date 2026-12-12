@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
-import NoStepIndex.ProgramLogic.Stored.Judgment
+import NoStepIndex.ProgramLogic.Combined.Stored
 
 /-! # Stored code as floors: function specifications and one-shot tasks
 

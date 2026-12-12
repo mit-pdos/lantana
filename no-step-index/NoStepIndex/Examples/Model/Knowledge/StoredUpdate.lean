@@ -1,5 +1,5 @@
 import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Knowledge.Tower
+import NoStepIndex.Model.Combined.Support
 import NoStepIndex.Model.Tokens.RegCam
 
 /-! # A stored update: a knowledge that is no judgment, stored at the rank it speaks of

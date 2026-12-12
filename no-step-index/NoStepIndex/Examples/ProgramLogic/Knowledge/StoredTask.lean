@@ -2,13 +2,13 @@ import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.ProgramLogic.Knowledge.ClaimsTower
+import NoStepIndex.ProgramLogic.Combined.Claims
 
 /-! # A task stored in the invariant it opens
 
 Claims against a knowledge that is fixed afterwards (`Claims`,
 `NoStepIndex/ProgramLogic/Knowledge/Claims.lean`; at a level of the tower,
-`NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`), on HeapLang.
+`NoStepIndex/ProgramLogic/Combined/Claims.lean`), on HeapLang.
 
 **Setting.** A shared cell `l` holds a *task*: a value `t` whose call `t #()` is safe. The cell is
 protected by the invariant `cellInv N r l = invU N r (.cell l)`, of the name `cell l` at a rank

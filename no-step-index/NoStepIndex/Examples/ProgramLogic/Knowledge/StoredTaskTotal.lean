@@ -5,7 +5,7 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 The total-correctness counterpart of `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`:
 claims of total correctness (`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`; at a level of
 the tower, the section "Total correctness" of
-`NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`), on HeapLang, with the total weakest
+`NoStepIndex/ProgramLogic/Combined/Claims.lean`), on HeapLang, with the total weakest
 precondition `twp`.
 
 **Setting.** As in `StoredTask` (whose names `CellLabel`, signature `TU`, propositions `TProp I B`

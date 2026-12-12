@@ -1,13 +1,13 @@
 import NoStepIndex.ProgramLogic.Level.Compose
-import NoStepIndex.ProgramLogic.Knowledge.Licence
+import NoStepIndex.ProgramLogic.Judgment.Licence
 
 /-! # The licence of a knowledge in the tower
 
 The licence of a knowledge `tok : H → PROP` over a family of call specifications
-(`CallSpec.family tok C`, `NoStepIndex/ProgramLogic/Knowledge/Licence.lean`) preserves fitting at `b`
-(`CallSpec.FitsAt`, `NoStepIndex/ProgramLogic/Level/Compose.lean`) when every token fits at `b` and the
-specification of every instance preserves fitting at `b` (`CallSpec.FitsAt.family`). For tokens
-of rank zero (ownership of the base, pure facts) this is an instance
+(`CallSpec.family tok C`, `NoStepIndex/ProgramLogic/Judgment/Licence.lean`) preserves fitting at
+`b` (`CallSpec.FitsAt`, `NoStepIndex/ProgramLogic/Level/Compose.lean`) when every token fits at `b`
+and the specification of every instance preserves fitting at `b` (`CallSpec.FitsAt.family`). For
+tokens of rank zero (ownership of the base, pure facts) this is an instance
 (`CallSpec.FitsAt.family_of_hasRank`), so the interface of a family is found to preserve fitting
 like that of a single call specification, and a weakest precondition against a static interface
 built from families and unions, which mentions no run-time handle, fits. -/

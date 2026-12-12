@@ -1,6 +1,6 @@
 import NoStepIndex.Examples.ProgramLogic.Library.Lock
 import NoStepIndex.Model.Tokens.InvFam
-import NoStepIndex.ProgramLogic.Knowledge.LicenceTower
+import NoStepIndex.ProgramLogic.Level.Licence
 
 /-! # The lock as a static library: creation is a call, the resources come from a table
 
@@ -474,9 +474,9 @@ static condition is, at creation, that `P` is (equivalent to) an entry of the ta
 (`InTable Res P`) found by instance search. The bridge `pwp_of_lock_at` removes the per-instance
 interface `lockIface l P`, for any `P` with a handle, so the per-instance rules and client lemmas
 stated against every interface that contains `lockIface l P` apply as they are: the handle is the
-generic handle of the family (`isLockAt_handle`, `CallSpec.handle`, `ProgramLogic/Knowledge/Licence.lean`),
-since the calls of `lockCalls l P` are those of `lockCalls l (Res x)` when `Res x ⊣⊢ P`
-(`lockIface_le_of_equiv`).
+generic handle of the family (`isLockAt_handle`, `CallSpec.handle`,
+`ProgramLogic/Judgment/Licence.lean`), since the calls of `lockCalls l P` are those of
+`lockCalls l (Res x)` when `Res x ⊣⊢ P` (`lockIface_le_of_equiv`).
 
 Tables are built from combinators whose entries are found by instance search: `Table.ofLoc F`
 (the entry at `#c` is `F c`), `Table.sum R₁ R₂` (the entries of `R₁` at `injl x`, those of `R₂`
