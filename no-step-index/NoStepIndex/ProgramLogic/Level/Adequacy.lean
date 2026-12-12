@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Tower.Registry
+import NoStepIndex.Model.InvTower.Registry
 import NoStepIndex.ProgramLogic.Judgment.Adequacy
 import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
 
@@ -6,7 +6,7 @@ import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
 
 The in-logic half of adequacy (`NoStepIndex/ProgramLogic/Judgment/Adequacy.lean`) preserves the weakest
 preconditions of a thread pool along its steps under masked updates; the model half
-(`NoStepIndex/Model/Tower/Registry.lean`) extracts a pure fact from a masked update proved from
+(`NoStepIndex/Model/InvTower/Registry.lean`) extracts a pure fact from a masked update proved from
 ownership of a valid base. Composing the two, for any language, any state interpretation
 (`ProgramG`), any domain `S` of invariant names and any decoder `d`:
 
@@ -31,7 +31,7 @@ A program verified against an interface is first linked (`pwp_link`, `CallSpec.p
 
 Progress ends at the empty mask (`wptp_progress_steps`), so the extraction of a pure fact needs
 `fupd_soundness` for an update that ends at an arbitrary mask: `fupd_soundness_mask`
-(`NoStepIndex/Model/Tower/Registry.lean`), from its form for any logic `Pred M` with a registry,
+(`NoStepIndex/Model/InvTower/Registry.lean`), from its form for any logic `Pred M` with a registry,
 `fupd_soundness_of_holds` (`NoStepIndex/Model/Inv/Plain.lean`).
 
 Termination goes through the total weakest precondition of a thread pool, `twptp`, which is
@@ -49,14 +49,15 @@ universe u v
 
 section Adequacy
 
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B U) State Val]
-variable {S : NSet (IName I)} {d : Label I B U → IProp I B U}
+  [ProgramG (IProp I B GF) State Val]
+variable {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
 
 /-- The weakest precondition of one thread is the weakest preconditions of the singleton thread
 pool. -/
-theorem wptp_singleton {e : Expr} {Φ : Val → IProp I B U} :
+theorem wptp_singleton {e : Expr} {Φ : Val → IProp I B GF} :
     pwp S d ∅ ⊥ S e Φ ⊣⊢ wptp S d [e] [Φ] :=
   (bigSepL2_singleton (Φ := fun _ e Φ => pwp S d ∅ ⊥ S e Φ)).symm
 
@@ -67,9 +68,9 @@ precondition of `e` with any postcondition `Φ`, and a wand `R` for the reachabl
 the postconditions of the threads of `es'` that are values (the main thread with `Φ`, the `nt`
 forked threads with `forkPost`) and concludes the pure fact `ψ` by a masked update from `S` to
 any mask `E`. Then `ψ` holds. -/
-theorem pwp_strong_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
+theorem pwp_strong_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B GF}
     {es' : List Expr} {σ' : State} {E : NSet (IName I)} {ψ : Prop}
-    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
+    (h : ownBase b ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
       ∀ nt, stateInterp σ' -∗
         ([∗list] e';Ψ ∈ es';Φ :: List.replicate nt forkPost, (toVal e').elim iprop(True) Ψ) -∗
           fupd S d S E iprop(⌜ψ⌝)))
@@ -88,9 +89,9 @@ theorem pwp_strong_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : V
 
 /-- Invariance: a pure fact that follows from the state interpretation of a reachable state `σ'`
 (and the resources kept back at the start) holds. -/
-theorem pwp_invariance {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
+theorem pwp_invariance {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B GF}
     {es' : List Expr} {σ' : State} {E : NSet (IName I)} {ψ : Prop}
-    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
+    (h : ownBase b ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
       (stateInterp σ' -∗ fupd S d S E iprop(⌜ψ⌝))))
     (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) : ψ := by
   refine pwp_strong_adequacy (E := E) hb
@@ -102,9 +103,9 @@ theorem pwp_invariance {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val �
 that follows from the state interpretation of `σ'` and the main thread's postcondition at `v`
 (and the resources kept back at the start) holds. -/
 theorem pwp_invariance_result {b : B} (hb : ✓ b) {e : Expr} {σ : State}
-    {Φ : Val → IProp I B U} {v : Val} {es' : List Expr} {σ' : State} {E : NSet (IName I)}
+    {Φ : Val → IProp I B GF} {v : Val} {es' : List Expr} {σ' : State} {E : NSet (IName I)}
     {ψ : Prop}
-    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
+    (h : ownBase b ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
       (stateInterp σ' -∗ Φ v -∗ fupd S d S E iprop(⌜ψ⌝))))
     (hsteps : ([e], σ) -·->ₜₚ* (ofVal v :: es', σ')) : ψ := by
   refine pwp_strong_adequacy (E := E) hb
@@ -115,8 +116,8 @@ theorem pwp_invariance_result {b : B} (hb : ✓ b) {e : Expr} {σ : State}
   iapply HR $$ HSI HΦ
 
 /-- Progress: every thread of every reachable thread pool is a value or reducible. -/
-theorem pwp_progress {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
-    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ))
+theorem pwp_progress {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B GF}
+    (h : ownBase b ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ))
     {es' : List Expr} {σ' : State} (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
   intro e' he'
@@ -130,7 +131,7 @@ state interpretation of the initial state `σ`, from ownership of a valid base, 
 Every thread of every thread pool reachable from `([e], σ)` is a value or reducible, and once
 the main thread is a value `v`, `φ v` holds. -/
 theorem pwp_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {φ : Val → Prop}
-    (h : ownM (World.base b) ⊢
+    (h : ownBase b ⊢
       fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e (fun v => iprop(⌜φ v⌝)))) :
     ∀ es' σ', ([e], σ) -·->ₜₚ* (es', σ') →
       (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
@@ -164,10 +165,11 @@ of masked updates in any logic with a registry (`NoStepIndex/Model/Inv/Plain.lea
 
 section Termination
 
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B U) State Val]
-variable {S : NSet (IName I)} {d : Label I B U → IProp I B U}
+  [ProgramG (IProp I B GF) State Val]
+variable {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
 
 /-- The total weakest precondition of a thread pool makes it strongly normalizing from any state
 allowed by the state interpretation, under a masked update. -/
@@ -192,8 +194,8 @@ theorem twptp_total (t : List Expr) :
 domain `S`, next to the state interpretation of the initial state `σ`, from ownership of a valid
 base, terminates: the thread pool `[e]` is strongly normalizing from `σ` (every execution,
 forked threads included, is finite). -/
-theorem twp_total {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B U}
-    (h : ownM (World.base b) ⊢ fupd S d S S iprop(stateInterp σ ∗ twp S d S e Φ)) :
+theorem twp_total {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IProp I B GF}
+    (h : ownBase b ⊢ fupd S d S S iprop(stateInterp σ ∗ twp S d S e Φ)) :
     Relation.StronglyNormalizing ErasedStep ([e], σ) := by
   refine fupd_soundness hb (h.trans (fupd_elim ?_))
   iintro ⟨HSI, Htwp⟩
@@ -204,7 +206,7 @@ theorem twp_total {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IPr
 /-- Adequacy of the total weakest precondition: a total weakest precondition with a pure
 postcondition `φ`, established as in `pwp_adequacy`, is adequate and terminates. -/
 theorem twp_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {φ : Val → Prop}
-    (h : ownM (World.base b) ⊢
+    (h : ownBase b ⊢
       fupd S d S S iprop(stateInterp σ ∗ twp S d S e (fun v => iprop(⌜φ v⌝)))) :
     (∀ es' σ', ([e], σ) -·->ₜₚ* (es', σ') →
       (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v)) ∧

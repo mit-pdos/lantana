@@ -53,10 +53,10 @@ above `r` may open and allocate invariants of rank `r` or more.
 
 **What a floor cannot hold.** The truncation below `r` erases the registry cells of rank `r`, so
 the floor at `r` of a proposition that owns a tag of a name of rank `r` is `False`
-(`floor_of_entails_exists_tag`, `NoStepIndex/Model/Tower/Cut.lean`). The handle of an invariant
+(`floor_of_entails_exists_tag`, `NoStepIndex/Model/InvTower/Cut.lean`). The handle of an invariant
 whose body has the rank `r` is such a proposition: its floor at `r` is `False` (`floor_invP`), so
 it does not fit at `r` (`not_fits_invP`), since what fits at `r` is its own floor
-(`Fits.iff_floor_eq`); both are in `NoStepIndex/Model/Tower/Invariants.lean`, since they mention no
+(`Fits.iff_floor_eq`); both are in `NoStepIndex/Model/InvTower/Invariants.lean`, since they mention no
 program. This is the restriction that keeps storage well founded: the proof of a proposition
 stored at `r` cannot assume the handle of the invariant that stores it. -/
 
@@ -115,18 +115,19 @@ end program
 
 universe u v
 
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
-  [InvGS I B U]
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  [LabelGS I B GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B U) State Val]
+  [ProgramG (IProp I B GF) State Val]
 
-variable {J J' : Iface (IProp I B U) (IName I) Expr Val} {r b : I}
-  {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B U}
+variable {J J' : Iface (IProp I B GF) (IName I) Expr Val} {r b : I}
+  {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B GF}
 
 /-- The stored judgment over the cut at `r`, at the decoder of the development. -/
-abbrev storedAt (r : I) (J : Iface (IProp I B U) (IName I) Expr Val) :
-    NSet (IName I) × Expr × (Val → IProp I B U) → IProp I B U :=
-  stored (cut r) (dec InvGS.interp) J
+abbrev storedAt (r : I) (J : Iface (IProp I B GF) (IName I) Expr Val) :
+    NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF :=
+  stored (cut r) (dec LabelGS.interp) J
 
 /-- The stored judgment over the cut at `r` is the judgment at the level `r`. -/
 theorem storedAt_eq_pwpAt [J.Composable (State := State) (Obs := Obs)] :
@@ -138,8 +139,8 @@ with program parameters that fit at `r`, the stored judgment over the cut at `r`
 the configurations whose mask is inside the cut and whose postcondition fits: it is the judgment
 at the level `r` (`storedAt_eq_pwpAt`), and the judgment fits (`fits_pwp_iface`). -/
 theorem fits_storedAt [J.FitsAt (State := State) (Obs := Obs) r]
-    (hσ : ∀ σ : State, Fits r (stateInterp (PROP := IProp I B U) σ))
-    (hfork : ∀ v : Val, Fits r (forkPost (PROP := IProp I B U) v))
+    (hσ : ∀ σ : State, Fits r (stateInterp (PROP := IProp I B GF) σ))
+    (hfork : ∀ v : Val, Fits r (forkPost (PROP := IProp I B GF) v))
     (hE : NSet.Subset E (cut r)) (hΦ : ∀ v, Fits r (Φ v)) :
     Fits r (storedAt r J (E, e, Φ)) :=
   storedAt_eq_pwpAt (J := J) ▸ fits_pwp_iface hσ hfork hE hΦ
@@ -150,8 +151,8 @@ larger interface and a larger mask), the stored judgment over the cut at `r` is 
 of the judgment at every level `b ≥ r`, against every interface `J' ≥ J`, at every mask
 `E' ⊇ E`. -/
 theorem storedAt_floor [J.FitsAt (State := State) (Obs := Obs) r]
-    (hσ : ∀ σ : State, Fits r (stateInterp (PROP := IProp I B U) σ))
-    (hfork : ∀ v : Val, Fits r (forkPost (PROP := IProp I B U) v))
+    (hσ : ∀ σ : State, Fits r (stateInterp (PROP := IProp I B GF) σ))
+    (hfork : ∀ v : Val, Fits r (forkPost (PROP := IProp I B GF) v))
     (hE : NSet.Subset E (cut r)) (hΦ : ∀ v, Fits r (Φ v))
     (hrb : r ≤ b) (hJ : J ≤ J') (hEE' : NSet.Subset E E') :
     storedAt r J (E, e, Φ) ⊢ floor r (pwpAt b J' ⊥ E' e Φ) :=
@@ -159,8 +160,8 @@ theorem storedAt_floor [J.FitsAt (State := State) (Obs := Obs) r]
 
 /-- `storedAt_floor` for the judgment at the level `r`. -/
 theorem pwpAt_floor [J.FitsAt (State := State) (Obs := Obs) r]
-    (hσ : ∀ σ : State, Fits r (stateInterp (PROP := IProp I B U) σ))
-    (hfork : ∀ v : Val, Fits r (forkPost (PROP := IProp I B U) v))
+    (hσ : ∀ σ : State, Fits r (stateInterp (PROP := IProp I B GF) σ))
+    (hfork : ∀ v : Val, Fits r (forkPost (PROP := IProp I B GF) v))
     (hE : NSet.Subset E (cut r)) (hΦ : ∀ v, Fits r (Φ v))
     (hrb : r ≤ b) (hJ : J ≤ J') (hEE' : NSet.Subset E E') :
     pwpAt r J ⊥ E e Φ ⊢ floor r (pwpAt b J' ⊥ E' e Φ) :=
