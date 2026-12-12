@@ -242,7 +242,7 @@ So the model gives impredicativity by itself and a closing by a measure. A proof
 
 ### 2.2 Claims
 
-The program logic is a judgment relative to hypotheses and an interface, and Theorem 8 in its general form closes both. The judgment is in the positive regime of §1.5: the stored judgment, what is known for the step of the program, is the judgment itself, and it is knowledge in the open world; the total judgment, a least fixed point of its step, is knowledge at the least closed cut. Like any knowledge, a judgment over the cut at a rank fits at that rank, by the induction of storage (§2.1). What the program logic adds is the guard, and claims about stored code are where it is used.
+The program logic is a judgment relative to hypotheses and an interface, and Theorem 8 in its general form closes both. The judgment is in the positive regime of §1.5: the stored judgment, what is known for the step of the program, is the judgment itself, and it is knowledge in the open world; the total judgment, a least fixed point of its step, is knowledge at the least closed cut. A judgment over the cut at a rank fits at that rank, since its step preserves fitting and so does its greatest fixed point; the stored judgment is the judgment, so it fits there too. What the program logic adds is the guard, and claims about stored code are where it is used.
 
 *The world of a knowledge.* Fix a type $C$ of **claims**. The claim $c$ is about an expression $e_c$, a mask $E_c$ and a postcondition. A knowledge is a family $G : C \to \mathit{Prop}$; $G(c)$ is what a holder of $c$ holds. The decoder is a function $d_G$ of the knowledge: the body of an invariant mentions $G(c)$ where it would mention the weakest precondition of $e_c$. For a fixed $G$ nothing is circular.
 

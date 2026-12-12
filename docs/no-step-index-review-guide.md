@@ -344,13 +344,13 @@ The judgment in the model: the judgment of `ProgramLogic/Judgment/` at the model
 | `Compose.lean` | 145 | The composition rules at cuts; call specifications that preserve fitting (`CallSpec.FitsAt`). |
 | `Level.lean` | 215 | `pwpAt b J X E e Φ`: the judgment at a level `b`, the form in which specifications are written. Linking across levels (`CallSpec.pwpAt_link_names`), adequacy at a level (`pwpAt_adequacy`). |
 
-### `ProgramLogic/Stored/` (1 file, 199 lines)
+### `ProgramLogic/Stored/` (1 file, 193 lines)
 
 Library: a judgment kept in the state, defined as a knowledge.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `Judgment.lean` | 199 | `stored S d J := known (wpStep S d J)`. The step is monotone, so the knowledge is exact: it is the judgment (`stored_eq_pwp`). Over a cut it fits (`fits_storedAt`), by the induction that every knowledge admits. Stored at a lower rank it is a floor (`storedAt_floor`). The two judgments are knowledge at the two extreme cuts of their step: the stored judgment in the open world (`stored_eq_knownAt`), the total judgment at the least closed cut (`twp_eq_knownAt`). |
+| `Judgment.lean` | 193 | `stored S d J := known (wpStep S d J)`. The step is monotone, so the knowledge is exact: it is the judgment (`stored_eq_pwp`). Over a cut it fits because it is the judgment and the judgment fits (`fits_storedAt`, by `fits_pwp_iface`). Stored at a lower rank it is a floor (`storedAt_floor`). The two judgments are knowledge at the two extreme cuts of their step: the stored judgment in the open world (`stored_eq_knownAt`), the total judgment at the least closed cut (`twp_eq_knownAt`). |
 
 ### `ProgramLogic/Knowledge/` (5 files, 1328 lines)
 
