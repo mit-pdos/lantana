@@ -175,7 +175,7 @@ theorem worker_spec (k : OblId) (S : OblIds) (kids : OblId → OblIds) (hF : Han
             exact hS' _ (.inr rfl)
           iintro HG
           imod finallyI_discharge_opened_forest_threads (Q := fun _ => doneOrCrashed) ∅ [0]
-            (fun _ => {k}) kids hF.roots hF.2.1 hF.covered Rank.le_rfl Rank.le_rfl
+            (fun _ => {k}) kids hF.roots hF.2.1 hF.covered Rank.le_rfl
             $$ [Hk0] [Oa Hkk] Hv with ⟨Hv, Hk0, HD⟩
           · iapply BigSepL.bigSepL_singleton.2
             iexact Hk0

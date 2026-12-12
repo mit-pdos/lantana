@@ -169,10 +169,6 @@ def countInterp (n : St) (es : List Nat) (_tp : ThreadPool Exp) : IProp GF :=
 
 instance instStateInterp : StateInterp Exp St Nat GF := ⟨countInterp⟩
 
-/-- The state interpretation has rank zero. -/
-instance instStateInterpRank : StateInterpRank Exp St Nat GF :=
-  ⟨fun _ _ _ => by unfold stateInterp instStateInterp countInterp; infer_instance⟩
-
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
 instance instLantanaGS [TemporalGS Exp St Nat GF] : LantanaGS Exp St Nat Empty GF where
   toTemporalGS := inferInstance

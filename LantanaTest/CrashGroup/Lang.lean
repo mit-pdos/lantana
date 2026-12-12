@@ -241,10 +241,6 @@ instance groupInterp_hasRank (σ : St) (tp : ThreadPool Exp) :
 /-- The language emits no event: the state interpretation ignores the events so far. -/
 instance instStateInterp : StateInterp Exp St Empty GF := ⟨fun σ _ tp => groupInterp σ tp⟩
 
-/-- The state interpretation has rank zero. -/
-instance instStateInterpRank : StateInterpRank Exp St Empty GF :=
-  ⟨fun σ _ tp => groupInterp_hasRank σ tp⟩
-
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
 instance instLantanaGS : LantanaGS Exp St Empty Unit GF where
   toTemporalGS := inferInstance

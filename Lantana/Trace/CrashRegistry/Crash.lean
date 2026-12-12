@@ -100,16 +100,16 @@ theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : 
   icases bigSepM_skolem ((⟨iprop(True), hT⟩, ⟨iprop(True), hT⟩) : IPropAt GF s × IPropAt GF s)
     R _ $$ HB with ⟨%f, HB⟩
   imod untilIGuarPers_discharge_forest_threads (N₀ := S.oblN) (S := promises R)
-    (P := fun k => (f k).1.1) (Q := fun k => (f k).2.1)
+    (P := fun k => (f k).1.1) (s := s)
     (G₁ := fun k => (get? R k).elim ⌜True⌝ₜ fun x => S.left x.1)
     (G₂ := fun k => (get? R k).elim ⌜True⌝ₜ fun x => S.goal x.1) hE (nodeThreads C)
     (fun j => kidsOf C (.thread j)) (fun k => kidsOf C (.obl k)) hwf.thread_kids_subset
-    hwf.obl_kids_subset hwf.covered hr $$ Hjs [HA HB] HX with ⟨HX, Hjs, HD⟩
+    hwf.obl_kids_subset hwf.covered $$ Hjs [HA HB] HX with ⟨HX, Hjs, HD⟩
   · unfold promises
     iapply (BigSepM.bigSepM_dom (S := OblIds) (Φ := fun k =>
-      iprop((X ⊨ₜ (get? R k).elim ⌜True⌝ₜ fun x => S.goal x.1) ∗
+      iprop((X ⊨ₜ[s] (get? R k).elim ⌜True⌝ₜ fun x => S.goal x.1) ∗
         Obl.assigned k (Qp.half 1) ∗ oblKids k (kidsOf C (.obl k)) ∗
-        untilIGuarPers (S.oblN.@k) k (f k).1.1 (f k).2.1
+        untilIGuarPers s (S.oblN.@k) k (f k).1.1
           ((get? R k).elim ⌜True⌝ₜ fun x => S.left x.1)
           ((get? R k).elim ⌜True⌝ₜ fun x => S.goal x.1)))).1
     ihave HAB := (BiEntails.of_eq (BigSepM.bigSepM_sep_eq (m := R)
@@ -122,6 +122,7 @@ theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : 
     simp only [hx, Option.elim, promisePers]
     iintro ⟨⟨Oa, Kk⟩, #U⟩
     iframe Oa Kk U
+    iapply guarAt_mono_rank hr
     iapply hX x.1
   imodintro
   iframe HX Hjs
@@ -166,7 +167,7 @@ def crashing (E : CoPset) (js : List ThreadId) (tags : OblMap Tag) : IProp GF :=
 /-- Before the crashing step: the registry opened and the mask brought down to empty; either the
 group is dead, with the closing of the mask, or the link at the registered tags is handed out
 with what the crash takes after the step. -/
-theorem crash_open [StateInterpRank Expr State Event GF] (hN : ↑S.N ⊆ E) :
+theorem crash_open (hN : ↑S.N ⊆ E) :
     registry S γ ⊢ members γ js -∗ |={E, ∅}=>
       (S.dead ∗ |={∅, E}=> True) ∨ ∃ tags, S.link tags ∗ crashing S E js tags := by
   iintro #Hr Hm

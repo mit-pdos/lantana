@@ -11,12 +11,12 @@ public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 /-! # Temporal formulas in ghost state
 
 A saved proposition (`NoStepIndex/Model/Saved/Saved.lean`) holds a temporal formula of rank `s`
-under a ghost name of rank `s`; stored with its guarantee, the pair guarantees that property by
-itself (`savedGuar`). The world needs saved propositions in its ghost state at the ranks
-(`GhostIn (GNamed (Over GF.U SavedF)) GF.F`); they are allocated by a basic update. Also a ghost
-map of formulas of rank `s` chosen at run time, one per request (`requestMapInv`), whose invariant
-guarantees at all times the trace property of every registered request: the requests' names are
-ghost, the map is trace-visible. -/
+under a ghost name of rank `s`; stored with the validity of its guarantee, the pair guarantees
+that property by itself (`savedGuar`). The world needs saved propositions in its ghost state at
+the ranks (`GhostIn (GNamed (Over GF.U SavedF)) GF.F`); they are allocated by a basic update.
+Also a ghost map of formulas of rank `s` chosen at run time, one per request (`requestMapInv`),
+whose invariant guarantees at all times the trace property of every registered request: the
+requests' names are ghost, the map is trace-visible. -/
 
 @[expose] public noncomputable section
 
@@ -31,17 +31,18 @@ open scoped Lantana.TrProp
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
 variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
-  [StateInterpRank Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+  [Fairness.Assumptions Idx Expr State]
 
 /-! ## Saved guarantees -/
 
 section Saved
 variable [GhostIn (GNamed (Over GF.U SavedF)) GF.F]
 
-/-- The ghost name `γ` of the rank of `P` saves the temporal formula `P`, which guarantees `G`. -/
+/-- The ghost name `γ` of the rank of `P` saves the temporal formula `P`, which validly
+guarantees `G`. -/
 def savedGuar (γ : GName) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
-  iprop(savedProp InvGS.interp s γ P ∗ (P ⊨ₜ G))
+  iprop(savedProp InvGS.interp s γ P ∗ ⌜⊢ P ⊨ₜ G⌝)
 
 instance savedGuar_persistent (γ : GName) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) : Persistent (savedGuar γ P G) := by
@@ -54,20 +55,19 @@ instance savedGuar_hasRank (γ : GName) (P : IProp GF) {s t : GF.I} [HasRank P s
   obtain ⟨rfl⟩ := e
   unfold savedGuar; infer_instance
 
-omit [StateInterpRank Expr State Event GF] in
 /-- Allocation at a fresh ghost name of the rank of `P`. -/
 theorem savedGuar_alloc (E : CoPset) (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) :
-    (P ⊨ₜ G) ⊢ |={E}=> ∃ γ, savedGuar γ P G := by
+    (G : TrProp (EventCfg Expr State Event)) (hG : ⊢ P ⊨ₜ G) :
+    ⊢ |={E}=> ∃ γ, savedGuar γ P G := by
   have h : ⊢ |==> ∃ γ, savedProp (InvGS.interp (GF := GF)) s γ P := savedProp_alloc_native
-  iintro #HG
   imod h with ⟨%γ, #Hγ⟩
   imodintro
   iexists γ
   unfold savedGuar
-  iframe Hγ HG
+  iframe Hγ
+  ipureintro
+  exact hG
 
-omit [StateInterpRank Expr State Event GF] in
 /-- Two saved guarantees at one ghost name of one rank save the same formula, exactly. -/
 theorem savedGuar_agree (γ : GName) (P Q : IProp GF) {s : GF.I} [HasRank P s]
     [HasRank Q s] (G G' : TrProp (EventCfg Expr State Event)) :
@@ -78,52 +78,37 @@ theorem savedGuar_agree (γ : GName) (P Q : IProp GF) {s : GF.I} [HasRank P s]
   iframe HP HQ
 
 omit [GhostIn (GNamed (Over GF.U SavedF)) GF.F] in
-/-- A formula packed with its guarantee guarantees that property. -/
-theorem guar_packed_sep (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) :
-    ⊢ iprop((P ⊨ₜ G) ∗ P) ⊨ₜ G :=
-  guarAt_packed_sep s P G
-
-theorem guar_savedGuar_sep (γ : GName) (P : IProp GF) {s : GF.I} [HasRank P s]
-    (G : TrProp (EventCfg Expr State Event)) :
-    ⊢ iprop(savedGuar γ P G ∗ P) ⊨ₜ G := by
-  iapply guar_mono (P := iprop((P ⊨ₜ G) ∗ P)) (Rank.le_succ s) $$ []
-  · imodintro
-    iintro ⟨H, HP⟩
-    unfold savedGuar
-    icases H with ⟨-, #HG⟩
-    iframe HP HG
-  · iapply guar_packed_sep
-
-omit [StateInterpRank Expr State Event GF] [GhostIn (GNamed (Over GF.U SavedF)) GF.F] in
 /-- A formula beside its own guarantee at a rank below `s`: inferred and checked at `s` before the
 guarantee of a separating conjunction. -/
 instance (priority := high) guarOfAt_packed (P : IProp GF) {r s : GF.I} [hr : RankLe r s]
     (G : TrProp (EventCfg Expr State Event)) : GuarOfAt s iprop((P ⊨ₜ[r] G) ∗ P) G :=
   ⟨(guarAt_packed_sep r P G).trans (guarAt_mono_rank hr.le)⟩
 
-omit [StateInterpRank Expr State Event GF] [GhostIn (GNamed (Over GF.U SavedF)) GF.F] in
+omit [GhostIn (GNamed (Over GF.U SavedF)) GF.F] in
 instance (priority := high) intoGuarAt_packed (P : IProp GF) {r s : GF.I} [RankLe r s]
     (G : TrProp (EventCfg Expr State Event)) : IntoGuarAt s iprop((P ⊨ₜ[r] G) ∗ P) G :=
   ⟨GuarOfAt.guar_of⟩
 
-omit [StateInterpRank Expr State Event GF] in
 theorem guarAt_savedGuar_sep (γ : GName) (P : IProp GF) {r s : GF.I} [HasRank P r]
     (hrs : r ≤ s) (G : TrProp (EventCfg Expr State Event)) :
     ⊢ iprop(savedGuar γ P G ∗ P) ⊨ₜ[s] G := by
   have h : iprop(savedGuar γ P G ∗ P) ⊢ iprop((P ⊨ₜ G) ∗ P) := by
     unfold savedGuar
-    iintro ⟨⟨-, #HG⟩, HP⟩
-    iframe HP HG
+    iintro ⟨⟨-, %hG⟩, HP⟩
+    iframe HP
+    iapply hG
   exact ((guarAt_packed_sep r P G).trans (guarAt_of_entails h)).trans (guarAt_mono_rank hrs)
 
-omit [StateInterpRank Expr State Event GF] in
+theorem guar_savedGuar_sep (γ : GName) (P : IProp GF) {s : GF.I} [HasRank P s]
+    (G : TrProp (EventCfg Expr State Event)) :
+    ⊢ iprop(savedGuar γ P G ∗ P) ⊨ₜ G :=
+  guarAt_savedGuar_sep γ P (Rank.le_succ s) G
+
 instance (priority := high) guarOfAt_savedGuar (γ : GName) (P : IProp GF) {r s : GF.I}
     [HasRank P r] [hr : RankLe r s] (G : TrProp (EventCfg Expr State Event)) :
     GuarOfAt s iprop(savedGuar γ P G ∗ P) G :=
   ⟨guarAt_savedGuar_sep γ P hr.le G⟩
 
-omit [StateInterpRank Expr State Event GF] in
 instance (priority := high) intoGuarAt_savedGuar (γ : GName) (P : IProp GF) {r s : GF.I}
     [HasRank P r] [RankLe r s] (G : TrProp (EventCfg Expr State Event)) :
     IntoGuarAt s iprop(savedGuar γ P G ∗ P) G :=

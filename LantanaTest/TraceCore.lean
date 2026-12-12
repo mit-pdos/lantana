@@ -7,10 +7,12 @@ module
 public import Lantana.Trace
 
 /-! Tests for the core of the trace layer, over any world with the instances of the layer: the
-invariant terms of the formulas are those of their registry entries (E3); inference at the rank
-found for a formula, from instances of its parts with rank side conditions (`RankLe`), also at a
-symbolic rank and at a goal rank that is not normalised (E1); and `guar_or` at the common rank
-of a state fact of rank zero and a proposition of rank `succ zero`. -/
+invariant terms of the formulas, with the guarantees of their contents, make the interpretations
+of their registry entries, and a record entry reads the record at its position (E3); inference
+at the rank found for a formula, from instances of its parts with rank side conditions
+(`RankLe`), also at a symbolic rank and at a goal rank that is not normalised (E1); and
+`guar_or` at the common rank of a state fact of rank zero and a proposition of rank
+`succ zero`. -/
 
 namespace LantanaTest.TraceCore
 
@@ -31,29 +33,36 @@ section E3
 variable (N : Namespace) (k : OblId) (P Q : IProp GF)
   (G G₁ G₂ : TrProp (EventCfg Expr State Event))
 
-/-- The obligation invariant of `untilIGuarPers` is the one of the `.until` entry at
-`untilContent P r'`; the guarantee of `P` is lifted to the entry's rank by `guar_val`. -/
-example {r r' : GF.I} [HasRank P r] [HasRank Q r'] :
-    untilIGuarPers N k P Q G₁ G₂ ⊢
-      regEntryInterp (Expr := Expr) (State := State) (.until (Rank.max r r') N k G₁ G₂) := by
+/-- The obligation invariant of `untilIGuarPers` at level `s`, with a guarantee of `P` at `s`,
+makes the interpretation of the `.until` entry at `⟨P, HasRank.fits⟩`. -/
+example {s r : GF.I} [HasRank P r] (n : Nat) :
+    untilIGuarPers s N k P G₁ G₂ ∗ (P ⊨ₜ[s] G₁) ⊢
+      regEntryInterp (Expr := Expr) (State := State) n (.until s N k G₁ G₂) := by
   unfold untilIGuarPers regEntryInterp
-  iintro ⟨%j, %p, %st, %v, %Ω, %fu, %o, -, -, #HI, #HG₁, -⟩
-  iexists untilContent P r'
+  iintro ⟨⟨%j, %j', %p, %st, %v, %Ω, %fu, %o, -, -, -, #HI, -⟩, #HG₁⟩
+  iexists r, ⟨P, HasRank.fits⟩
   isplitl []
   · iexact HI
-  · iapply guar_val (P := P) (untilContent P r') rfl (Rank.le_max_left r r') $$ HG₁
+  · iexact HG₁
 
-/-- The invariant and the guarantee of `alwaysIGuar` are those of the `.always` entry at
-`⟨P, HasRank.fits⟩`. -/
-example {s : GF.I} [HasRank P s] :
-    alwaysIGuar N P G ⊢ regEntryInterp (Expr := Expr) (State := State) (.always s N G) := by
+/-- The invariant of `alwaysIGuar`, with the guarantee of `P`, makes the interpretation of the
+`.always` entry at `⟨P, HasRank.fits⟩`. -/
+example {s : GF.I} [HasRank P s] (n : Nat) :
+    alwaysIGuar N P G ∗ (P ⊨ₜ G) ⊢
+      regEntryInterp (Expr := Expr) (State := State) n (.always s N G) := by
   rw [alwaysIGuar_unfold]
   unfold regEntryInterp
-  iintro ⟨%j, %p, %st, -, -, #HI, #HG, -⟩
-  iexists ⟨P, HasRank.fits⟩
+  iintro ⟨⟨%j, %j', %p, %st, -, -, -, #HI⟩, #HG⟩
+  iexists s, ⟨P, HasRank.fits⟩
   isplitl []
   · iexact HI
   · iexact HG
+
+/-- A `.record` entry at position `n` reads the record of its formula at `n`. -/
+example {s : GF.I} (n : Nat) :
+    regEntryInterp (Expr := Expr) (State := State) (GF := GF) n (.record s G) =
+      record (Val := Val) (Idx := Idx) s G n :=
+  rfl
 
 end E3
 

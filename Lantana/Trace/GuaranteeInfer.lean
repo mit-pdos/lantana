@@ -172,9 +172,10 @@ instance guarOfAt_alwaysI [HasRank P r] [hr : RankLe (Rank.succ r) s]
     GuarOfAt s (alwaysI (Expr := Expr) (State := State) N P) (□ₜ G) :=
   ⟨guarAt_alwaysI_valid (Rank.succ_le_iff.mp hr.le) GuarOfAt.guar_of⟩
 
-instance guarOfAt_untilIGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
-    [HasRank Q r'] [hr : RankLe (Rank.succ (Rank.max r r')) s] :
-    GuarOfAt s (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) (G₁ Uₜ G₂) :=
+/-- A leaf that reads a registered until: its level `t` is below `s`. -/
+instance guarOfAt_untilIGuar (t : GF.I) (G₁ G₂ : TrProp (EventCfg Expr State Event))
+    [HasRank P r] [hr : RankLe (Rank.succ t) s] :
+    GuarOfAt s (untilIGuar (Expr := Expr) (State := State) t N k q P Q G₁ G₂) (G₁ Uₜ G₂) :=
   ⟨guarAt_untilIGuar (Rank.succ_le_iff.mp hr.le)⟩
 
 instance guarOfAt_untilI [HasRank P r] [HasRank Q r'] [hr : RankLe (Rank.succ (Rank.max r r')) s]
@@ -189,9 +190,9 @@ instance guarOfAt_finallyI [HasRank Q r'] [hr : RankLe (Rank.succ r') s]
   ⟨guarAt_finallyI_valid (Rank.succ_le_iff.mp hr.le) guarAt_true GuarOfAt.guar_of⟩
 
 /-- A done until has no left formula: it is inferred as a finally. -/
-instance guarOfAt_untilIDoneGuar (G₂ : TrProp (EventCfg Expr State Event)) [HasRank Q r']
-    [hr : RankLe r' s] :
-    GuarOfAt s (untilIDoneGuar (Expr := Expr) (State := State) k Q G₂) (◇ₜ G₂) :=
+instance guarOfAt_untilIDoneGuar (t : GF.I) (G₂ : TrProp (EventCfg Expr State Event))
+    [hr : RankLe t s] :
+    GuarOfAt s (untilIDoneGuar (Expr := Expr) (State := State) t k Q G₂) (◇ₜ G₂) :=
   ⟨guarAt_untilIDoneGuar hr.le ⌜True⌝ₜ⟩
 
 instance guarOfAt_untilIDone [HasRank Q r'] [hr : RankLe r' s]
@@ -287,9 +288,9 @@ instance intoGuarAt_alwaysI (G : TrProp (EventCfg Expr State Event)) [HasRank P 
     IntoGuarAt s (alwaysI (Expr := Expr) (State := State) N P) (□ₜ G) :=
   ⟨guarAt_alwaysI_valid (Rank.succ_le_iff.mp hr.le) IntoGuarAt.into_guar⟩
 
-instance intoGuarAt_untilIGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
-    [HasRank Q r'] [hr : RankLe (Rank.succ (Rank.max r r')) s] :
-    IntoGuarAt s (untilIGuar (Expr := Expr) (State := State) N k q P Q G₁ G₂) (G₁ Uₜ G₂) :=
+instance intoGuarAt_untilIGuar (t : GF.I) (G₁ G₂ : TrProp (EventCfg Expr State Event))
+    [HasRank P r] [hr : RankLe (Rank.succ t) s] :
+    IntoGuarAt s (untilIGuar (Expr := Expr) (State := State) t N k q P Q G₁ G₂) (G₁ Uₜ G₂) :=
   ⟨guarAt_untilIGuar (Rank.succ_le_iff.mp hr.le)⟩
 
 instance intoGuarAt_untilI (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
@@ -305,9 +306,9 @@ instance intoGuarAt_finallyI (G₁ G₂ : TrProp (EventCfg Expr State Event)) [H
   ⟨guarAt_finallyI_valid (Rank.succ_le_iff.mp hr.le) IntoGuarAt.into_guar IntoGuarAt.into_guar⟩
 
 /-- A done until, against an until with any left formula. -/
-instance intoGuarAt_untilIDoneGuar (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank Q r']
-    [hr : RankLe r' s] :
-    IntoGuarAt s (untilIDoneGuar (Expr := Expr) (State := State) k Q G₂) (G₁ Uₜ G₂) :=
+instance intoGuarAt_untilIDoneGuar (t : GF.I) (G₁ G₂ : TrProp (EventCfg Expr State Event))
+    [hr : RankLe t s] :
+    IntoGuarAt s (untilIDoneGuar (Expr := Expr) (State := State) t k Q G₂) (G₁ Uₜ G₂) :=
   ⟨guarAt_untilIDoneGuar hr.le G₁⟩
 
 instance intoGuarAt_untilIDone (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank Q r']
@@ -366,8 +367,7 @@ end Read
 namespace GuaranteeInfer
 
 section Examples
-variable [StateInterpRank Expr State Event GF] {E : CoPset}
-  {N N₁ N₂ : Namespace} {k : OblId} {s : GF.I}
+variable {E : CoPset} {N N₁ N₂ : Namespace} {k : OblId} {s : GF.I}
 
 /-- Ghost quantification over the propositions of a rank, scoping over two temporal operators. -/
 theorem example_iprop :
@@ -380,10 +380,10 @@ theorem example_iprop :
   · iapply (show ⊢ finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1 ⊨ₜ ◇ₜ ⌜True⌝ₜ from
       guar_finallyI_valid (Rank.lt_succ s) guar_true guar_true)
 
-/-- An invariant whose content changes over time, each content carrying its own guarantee. -/
+/-- An invariant whose content changes over time, each content with a valid guarantee. -/
 theorem example_dynamic_inv (G : TrProp (EventCfg Expr State Event)) :
     ⊢@{IProp GF} alwaysI (Expr := Expr) (State := State) N
-      iprop(∃ P : IPropAt GF s, P.1 ∗ (P.1 ⊨ₜ G)) ⊨ₜ □ₜ G :=
+      iprop(∃ P : IPropAt GF s, P.1 ∗ ⌜⊢ P.1 ⊨ₜ G⌝) ⊨ₜ □ₜ G :=
   guar_alwaysI_valid (Rank.lt_succ s) (guar_packed s G)
 
 /-- The same guarantee as `example_iprop`, inferred. -/
@@ -406,7 +406,6 @@ def exampleInferred (N₁ N₂ : Namespace) (k : OblId) (s : GF.I) :
     iprop(∃ Ψ : IPropAt GF s, alwaysI (Expr := Expr) (State := State) N₁ Ψ.1 ∗
       finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1)
 
-omit [StateInterpRank Expr State Event GF] in
 theorem exampleInferred_eq :
     exampleInferred (Expr := Expr) (State := State) (Event := Event) (GF := GF) N₁ N₂ k s =
       (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) :=
@@ -475,7 +474,6 @@ def exampleInferredDone (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r']
     (φ : State → ThreadPool Expr → Prop) [StateFact Q φ] : TrProp (EventCfg Expr State Event) :=
   TrProp.inferredAt r' (untilIDone (Expr := Expr) (State := State) k Q)
 
-omit [StateInterpRank Expr State Event GF] in
 theorem exampleInferredDone_eq (Q : IProp GF) {r' : GF.I} [HasRank Q r']
     (φ : State → ThreadPool Expr → Prop) [StateFact Q φ] :
     exampleInferredDone (Expr := Expr) (State := State) k Q φ = ◇ₜ TrProp.state φ :=
@@ -490,18 +488,19 @@ theorem example_finally_done (Q : IProp GF) {r' : GF.I} [HasRank Q r']
 guarantee (the guarantee of the content of an `alwaysI` must be valid, not a hypothesis). -/
 theorem example_higher_order (G : TrProp (EventCfg Expr State Event)) :
     ⊢@{IProp GF} iprop(∃ P : IPropAt GF s, alwaysI (Expr := Expr) (State := State) N
-      iprop(P.1 ∗ (P.1 ⊨ₜ G))) ⊨ₜ □ₜ G := by
-  have hP : ∀ P : IPropAt GF s, ⊢ iprop(P.1 ∗ (P.1 ⊨ₜ G)) ⊨ₜ G := fun P => by
-    iapply guar_mono (P := iprop(∃ P' : IPropAt GF s, P'.1 ∗ (P'.1 ⊨ₜ G))) Rank.le_rfl $$ []
+      iprop(P.1 ∗ ⌜⊢ P.1 ⊨ₜ G⌝)) ⊨ₜ □ₜ G := by
+  have hP : ∀ P : IPropAt GF s, ⊢ iprop(P.1 ∗ ⌜⊢ P.1 ⊨ₜ G⌝) ⊨ₜ G := fun P => by
+    iapply guar_mono (P := iprop(∃ P' : IPropAt GF s, P'.1 ∗ ⌜⊢ P'.1 ⊨ₜ G⌝)) Rank.le_rfl $$ []
     · imodintro
-      iintro ⟨HP, #HG⟩
+      iintro ⟨HP, %hG⟩
       iexists P
-      iframe HP HG
+      iframe HP
+      ipureintro
+      exact hG
     · iapply guar_packed
   exact (forall_intro fun P => guar_alwaysI_valid (Rank.lt_succ s) (hP P)).trans
     (guar_exists_ghost _)
 
-omit [StateInterpRank Expr State Event GF] in
 /-- A temporal antecedent: the trace reading of "eventually `φ`" strengthens a guarantee, by
 weakening. -/
 theorem example_imp_guar (P : IProp GF) [HasRank P s] (φ : State → ThreadPool Expr → Prop)
@@ -509,7 +508,6 @@ theorem example_imp_guar (P : IProp GF) [HasRank P s] (φ : State → ThreadPool
     (P ⊨ₜ G) ⊢ P ⊨ₜ (◇ₜ TrProp.state φ →ₜ (◇ₜ TrProp.state φ ∧ₜ G)) :=
   guar_weaken fun _ hG hA => ⟨hA, hG⟩
 
-omit [StateInterpRank Expr State Event GF] in
 /-- An implication exported on traces: the canonical property of a case split implies it
 (compare `guar_imp`). The guarantees of `P` and `Q` hold at every rank above their own. -/
 theorem example_imp_cast (φ : Prop) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [HasRank Q r']

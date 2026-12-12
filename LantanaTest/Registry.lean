@@ -79,8 +79,8 @@ section
 variable [RegGS Exp State Empty TestGF] [HistGS Exp State Empty TestGF]
   [StateInterp Exp State Empty TestGF]
 
-example (Hd : Entry → IProp TestGF) (e : Entry) (h : List (HistEntry Exp State Empty))
-    (n : Nat) (σ : State) (tp : ThreadPool Exp) (he : ⊢ Hd e) :
+example (Hd : Nat → Entry → IProp TestGF) (e : Entry) (h : List (HistEntry Exp State Empty))
+    (n : Nat) (σ : State) (tp : ThreadPool Exp) (he : ⊢ Hd n e) :
     regStateWith Hd ∗ historyInterp h n σ tp ⊢@{IProp TestGF}
       |==> (historyInterp h n σ tp ∗ regStateWith Hd ∗ ∃ j, regIdx j n e) := by
   iintro ⟨Hs, HI⟩

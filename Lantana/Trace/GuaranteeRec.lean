@@ -89,7 +89,7 @@ end Fixpoints
 /-! ## Infinitely often -/
 
 /-- An always over a finally guarantees "infinitely often". -/
-theorem guar_always_finally [StateInterpRank Expr State Event GF] (N N' : Namespace) (q : Qp)
+theorem guar_always_finally (N N' : Namespace) (q : Qp)
     (Q : IProp GF) {r : GF.I} [HasRank Q r] :
     ⊢@{IProp GF} alwaysI (Expr := Expr) (State := State) N
       iprop(∃ k : OblId, finallyI (Expr := Expr) (State := State) N' k q Q) ⊨ₜ

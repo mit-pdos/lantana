@@ -113,7 +113,7 @@ section Step
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
 variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
-  [StateInterpRank Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+  [Fairness.Assumptions Idx Expr State]
   [CrashRegistryG GF Bool]
 
 /-- A crashing step: before it, the registry is opened and the mask comes down to empty, the dead

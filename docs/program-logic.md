@@ -301,9 +301,8 @@ takes `[InvGS GF]` where it states an update, `lWP` or a triple, or where its pr
 contain records or temporal formulas (`docs/adequacy.md`), and nothing for forest predicates,
 points-to and `inv`.
 
-The program logic's own propositions have small ranks: the state interpretation has rank zero,
-since it holds no invariant (`StateInterpRank`), hence so has the history interpretation
-(`historyInterp_hasRank`), so that a guarantee has a rank (`docs/adequacy.md`).
+A guarantee asks nothing of the rank of the state interpretation: it is stored neither in an
+invariant nor in a handle, and the records it gives are read by level (`docs/adequacy.md`).
 
 ### 2.3 Specifications stored in invariants: the floor
 
