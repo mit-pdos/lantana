@@ -22,9 +22,9 @@ public import Lantana.HeapLang.Examples.Handoff
 `exG Idx`: those of the obligation model with fairness assumptions indexed by `Idx` (slots 0–11),
 the registry and the history of HeapLang (12–13), HeapLang's heap and thread map (14–17), and
 those of the examples (20–22: handoff and paradox; 40–42: ticket locks). Its instances are
-`TemporalGpreS Idx Exp State Empty (ExFairGF Idx)`, `HeapStateGpreS (ExFairGF Idx)` and the
-cameras of the examples. An example adds a camera by a slot of `exG` and an instance in a section
-of its own at the end of the file.
+`TemporalGpreS Idx Exp State Empty (ExFairGF Idx).I (ExFairGF Idx).G`,
+`HeapStateGpreS (ExFairGF Idx)` and the cameras of the examples. An example adds a camera by a
+slot of `exG` and an instance in a section of its own at the end of the file.
 -/
 
 @[expose] public noncomputable section
@@ -118,7 +118,7 @@ instance : ModelGpreS Idx (ExFairGF Idx).G := {}
 
 instance : RegGpreS Exp State Empty (ExFairGF Idx).I (ExFairGF Idx).G := {}
 
-instance : TemporalGpreS Idx Exp State Empty (ExFairGF Idx) := {}
+instance : TemporalGpreS Idx Exp State Empty (ExFairGF Idx).I (ExFairGF Idx).G := {}
 
 /-! ## HeapLang -/
 

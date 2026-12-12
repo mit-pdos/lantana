@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Lifting
-public import Lantana.Trace.TemporalFormulaRules
+public import Lantana.Trace.Ranks.TemporalFormulaRules
 
 /-! Tests for the lifting lemmas with the bill presented after the step,
 `lwp_lift_step_gen_si_late`, and in the shape of Iris-Lean's `wp_lift_step`,

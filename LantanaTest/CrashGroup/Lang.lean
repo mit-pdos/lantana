@@ -175,7 +175,7 @@ instance : ModelGpreS Empty GroupGF.G := {}
 
 instance : RegGpreS Exp St Empty GroupGF.I GroupGF.G := {}
 
-instance : TemporalGpreS Empty Exp St Empty GroupGF := {}
+instance : TemporalGpreS Empty Exp St Empty GroupGF.I GroupGF.G := {}
 
 instance : MonoListG GroupGF.G Fact := ⟨ElemG.ofEqLift 14 rfl⟩
 
@@ -316,7 +316,7 @@ end
 
 /-! ## Checks -/
 
-example : TemporalGpreS Empty Exp St Empty GroupGF := inferInstance
+example : TemporalGpreS Empty Exp St Empty GroupGF.I GroupGF.G := inferInstance
 
 example : CrashRegistryG GroupGF Tag := inferInstance
 

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.Adequacy.Safety
+public import Lantana.Trace.Ranks.Adequacy.Safety
 public import Lantana.BaseLogic.Ranks.ClosedWorld
 public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.Spec
@@ -113,7 +113,7 @@ instance : ModelGpreS Idx ToyGF.G := {}
 
 instance : RegGpreS Expr State Event ToyGF.I ToyGF.G := {}
 
-instance : TemporalGpreS Idx Expr State Event ToyGF := {}
+instance : TemporalGpreS Idx Expr State Event ToyGF.I ToyGF.G := {}
 
 /-- The toy's cameras (slots 19–30). -/
 instance : ToyGpreS ToyGF where
@@ -254,7 +254,7 @@ theorem toy_adequacy_at (G : TrProp (EventCfg Expr State Event))
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
           (P -∗ |={⊤}=>m wpPower 0)) :
     R τ ∧ noStuck τ := by
-  refine lwp_adequacy_temporal_notStuck_si_late_at (Ectx := Unit) (GF := ToyGF) (Idx := Idx)
+  refine lwp_adequacy_temporal_notStuck_si_late_at (Ectx := Unit) (PROP := IProp ToyGF) (Idx := Idx)
     initState initPool G R hGR τ hbeh hfair hhold hpos hinit (List.cons_ne_nil _ _)
     fun {_ _} => ?_
   iintro HT Hcnt

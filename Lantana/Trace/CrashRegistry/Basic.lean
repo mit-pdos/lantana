@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.TemporalFormulaRules
-public import Lantana.Trace.TemporalFormulaRun
+public import Lantana.Trace.Ranks.TemporalFormulaRules
+public import Lantana.Trace.Ranks.TemporalFormulaRun
 public import Lantana.BaseLogic.BigOp
 public import Lantana.BaseLogic.Ghost.Lib.GhostVar
-
 public import Lantana.BaseLogic.Ranks
+
 /-! # The crash registry: definitions, opening, starting and the guarantee
 
 A crash registry is one "always" formula per group of threads that one step can crash together.

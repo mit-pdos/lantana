@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.World
-public import Lantana.Trace.GuaranteeRules
+public import Lantana.Trace.Ranks.GuaranteeRules
 
 /-! Tests for the toy's trace properties and closed world: the parsing of concrete events into
 eras, the instances of the world, the form of `toy_adequacy` at the trivial specification, and
@@ -69,7 +69,7 @@ example {es : List Event} {g g' : Nat} {o o' : Option (List Nat)} (h : EraBytes 
 
 /-! ## The world -/
 
-example : TemporalGpreS Idx Expr State Event ToyGF := inferInstance
+example : TemporalGpreS Idx Expr State Event ToyGF.I ToyGF.G := inferInstance
 
 example : ToyGpreS ToyGF := inferInstance
 

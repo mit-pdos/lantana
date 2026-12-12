@@ -43,7 +43,7 @@ variable {Idx Expr State Event Val Ectx : Type} [Language Expr State Event Val]
 /-- The world signature of the test cameras. -/
 local notation "W" => modelSig Idx Expr State Event
 
-noncomputable instance : TemporalGpreS Idx Expr State Event W := {}
+noncomputable instance : TemporalGpreS Idx Expr State Event (W).I (W).G := {}
 
 variable (σ : State) (tp : ThreadPool Expr) (τ : Trace (EventCfg Expr State Event))
   (hbeh : isBehavior τ) (hfair : fairScheduling τ)
@@ -58,7 +58,7 @@ example (hinit : (τ.seq 0).cfg = (tp, σ)) (G R : TrProp (EventCfg Expr State E
 /-- The safety theorem at the closed world. -/
 example (hinit : (τ.seq 0).cfg = (tp, σ)) (j : ThreadId) (Φ : ThreadId → Val → Prop)
     (hj : j < tp.length) :=
-  lwp_adequacy_safety (Ectx := Ectx) (GF := W) σ tp j Φ τ hbeh hfair hhold hpos hinit hj
+  lwp_adequacy_safety (Ectx := Ectx) (PROP := IProp W) σ tp j Φ τ hbeh hfair hhold hpos hinit hj
 
 /-- A closed use: the empty pool, an invariant allocated at the top level of the premise as the
 resource at the rank `1`, which guarantees `True`. -/

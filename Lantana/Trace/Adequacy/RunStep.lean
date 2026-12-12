@@ -70,62 +70,62 @@ theorem owitInvLbMonoFair_fairMeasure (c : Nat → Nat) : OWitInvLbMonoFair (fai
 section Run
 
 variable {Ectx : Type} [EvContext Expr Ectx]
-variable [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G]
-  [L : LantanaGS Expr State Event Val GF.I (IProp GF)] [TemporalInterp Expr State Event (IProp GF)]
+variable [Crash Expr State Event Val] {Lv : Type _} {PROP : Type _} {GS : GSig}
+  {Nm K : Type _} [LogicG PROP GS Nm K] {Idx : Type} [DecGS PROP K] [ModelGS Idx GS]
+  [L : LantanaGS Expr State Event Val Lv PROP] [TemporalInterp Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## The running threads -/
 
 /-- Thread `j` running `e` with postcondition `lwp.liftTerm j Ψ`: a value has its postcondition, a
 running thread its `lWP`. -/
-def threadRun (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val → IProp GF) : IProp GF :=
+def threadRun (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val → PROP) : PROP :=
   match toVal e with
   | some v => lwp.liftTerm j Ψ v
   | none => lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }}
 
 /-- The running threads of the pool `tp` with postconditions `Ψ`. -/
-def threadsRun (tp : ThreadPool Expr) (Ψ : ThreadId → Val → IProp GF) : IProp GF :=
+def threadsRun (tp : ThreadPool Expr) (Ψ : ThreadId → Val → PROP) : PROP :=
   iprop([∗list] j ↦ e ∈ tp, threadRun j e Ψ)
 
 /-- The postconditions after a step from a pool of length `len`: the old threads keep theirs,
 the forked threads get `forkPost`. -/
-def postFork (Ψ fp : ThreadId → Val → IProp GF) (len : Nat) : ThreadId → Val → IProp GF :=
+def postFork (Ψ fp : ThreadId → Val → PROP) (len : Nat) : ThreadId → Val → PROP :=
   fun j => if j < len then Ψ j else fp j
 
-omit [InvGS GF] [ModelGS Idx GF.G] in
-theorem postFork_lt {Ψ fp : ThreadId → Val → IProp GF} {len j : Nat} (h : j < len) :
+omit [DecGS PROP K] [ModelGS Idx GS] in
+theorem postFork_lt {Ψ fp : ThreadId → Val → PROP} {len j : Nat} (h : j < len) :
     postFork Ψ fp len j = Ψ j := by
   simp [postFork, h]
 
-omit [InvGS GF] [ModelGS Idx GF.G] in
-theorem postFork_ge {Ψ fp : ThreadId → Val → IProp GF} {len j : Nat} (h : len ≤ j) :
+omit [DecGS PROP K] [ModelGS Idx GS] in
+theorem postFork_ge {Ψ fp : ThreadId → Val → PROP} {len j : Nat} (h : len ≤ j) :
     postFork Ψ fp len j = fp j := by
   simp [postFork, Nat.not_lt.mpr h]
 
-theorem threadRun_of_toVal {j : ThreadId} {e : Expr} {v : Val} {Ψ : ThreadId → Val → IProp GF}
+theorem threadRun_of_toVal {j : ThreadId} {e : Expr} {v : Val} {Ψ : ThreadId → Val → PROP}
     (he : toVal e = some v) : threadRun j e Ψ = lwp.liftTerm j Ψ v := by
   simp [threadRun, he]
 
-theorem threadRun_of_toVal_none {j : ThreadId} {e : Expr} {Ψ : ThreadId → Val → IProp GF}
+theorem threadRun_of_toVal_none {j : ThreadId} {e : Expr} {Ψ : ThreadId → Val → PROP}
     (he : toVal e = none) : threadRun j e Ψ = lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }} := by
   simp [threadRun, he]
 
 /-- `threadRun j` only reads the postcondition of `j`. -/
-theorem threadRun_congr {j : ThreadId} {e : Expr} {Ψ Ψ' : ThreadId → Val → IProp GF}
+theorem threadRun_congr {j : ThreadId} {e : Expr} {Ψ Ψ' : ThreadId → Val → PROP}
     (h : Ψ' j = Ψ j) : threadRun j e Ψ' = threadRun j e Ψ := by
   have hl : lwp.liftTerm j Ψ' = lwp.liftTerm j Ψ := by
     funext v
     simp only [lwp.liftTerm, h]
   simp only [threadRun, hl]
 
-theorem threadsRun_congr {tp : ThreadPool Expr} {Ψ Ψ' : ThreadId → Val → IProp GF}
+theorem threadsRun_congr {tp : ThreadPool Expr} {Ψ Ψ' : ThreadId → Val → PROP}
     (h : ∀ j, j < tp.length → Ψ' j = Ψ j) : threadsRun tp Ψ' = threadsRun tp Ψ := by
   unfold threadsRun
   exact BigSepL.bigSepL_eq fun hk => threadRun_congr (h _ (List.getElem?_eq_some_iff.mp hk).1)
 
 /-- The `Th.done` token of a finished thread. -/
-theorem threadRun_doneToken (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val → IProp GF) :
+theorem threadRun_doneToken (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val → PROP) :
     threadRun j e Ψ ⊢ doneToken j e := by
   rcases he : toVal e with _ | v
   · simp only [doneToken, he]
@@ -133,13 +133,13 @@ theorem threadRun_doneToken (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val →
   · simp only [threadRun, doneToken, he, lwp.liftTerm]
     exact sep_elim_left
 
-theorem threadsRun_doneTokens (tp : ThreadPool Expr) (Ψ : ThreadId → Val → IProp GF) :
+theorem threadsRun_doneTokens (tp : ThreadPool Expr) (Ψ : ThreadId → Val → PROP) :
     threadsRun tp Ψ ⊢ doneTokens tp := by
   unfold threadsRun doneTokens
   exact BigSepL.bigSepL_mono fun _ => threadRun_doneToken _ _ _
 
 /-- The pure content of the postcondition of a finished thread `j`. -/
-theorem threadsRun_ifTermVal {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF}
+theorem threadsRun_ifTermVal {tp : ThreadPool Expr} {Ψ : ThreadId → Val → PROP}
     {j : ThreadId} {Φ : ThreadId → Val → Prop} (hΨ : ∀ v, Ψ j v ⊢ ⌜Φ j v⌝) :
     threadsRun tp Ψ ⊢ ⌜∀ e v, tp[j]? = some e → toVal e = some v → Φ j v⌝ := by
   rcases hj : tp[j]? with _ | e
@@ -158,7 +158,7 @@ theorem threadsRun_ifTermVal {tp : ThreadPool Expr} {Ψ : ThreadId → Val → I
 
 /-- An `lWP` with postcondition `lwp.liftTerm j Ψ` runs as thread `j`, after the model update of
 its postcondition if it is a value. -/
-theorem lwp_threadRun (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val → IProp GF) :
+theorem lwp_threadRun (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val → PROP) :
     lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }} ⊢ |={⊤}=>m threadRun j e Ψ := by
   rcases he : toVal e with _ | v
   · rw [threadRun_of_toVal_none he]
@@ -167,13 +167,13 @@ theorem lwp_threadRun (j : ThreadId) (e : Expr) (Ψ : ThreadId → Val → IProp
     exact (lwp_value_mupd_of_toVal he).mp
 
 /-- The initial threads run. -/
-theorem lwps_threadsRun (tp : ThreadPool Expr) (Ψ : ThreadId → Val → IProp GF) :
+theorem lwps_threadsRun (tp : ThreadPool Expr) (Ψ : ThreadId → Val → PROP) :
     ([∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }}) ⊢ |={⊤}=>m threadsRun tp Ψ := by
   unfold threadsRun
   exact (BigSepL.bigSepL_mono fun _ => lwp_threadRun _ _ _).trans (bigSepL_mupd _ ⊤ _)
 
 /-- The forked threads `len + k` run with the postconditions `postFork Ψ len`. -/
-theorem forks_threadsRun (len : Nat) (efs : List Expr) (Ψ : ThreadId → Val → IProp GF) :
+theorem forks_threadsRun (len : Nat) (efs : List Expr) (Ψ : ThreadId → Val → PROP) :
     ([∗list] k ↦ ef ∈ efs, lWP ef @ (len + k); ⊤ {{ lwp.liftTerm (len + k) L.forkPost }}) ⊢
       |={⊤}=>m [∗list] k ↦ ef ∈ efs, threadRun (k + len) ef (postFork Ψ L.forkPost len) := by
   refine (BigSepL.bigSepL_mono fun {k ef} _ => ?_).trans (bigSepL_mupd _ ⊤ _)
@@ -182,7 +182,7 @@ theorem forks_threadsRun (len : Nat) (efs : List Expr) (Ψ : ThreadId → Val �
 
 /-- The threads after a step of `i` to `e₂` forking `efs`. -/
 theorem threadsRun_step (tp : ThreadPool Expr) (i : ThreadId) (e₂ : Expr) (efs : List Expr)
-    (Ψ : ThreadId → Val → IProp GF) :
+    (Ψ : ThreadId → Val → PROP) :
     ([∗list] k ↦ e ∈ tp.set i e₂, threadRun k e Ψ) ∗
         ([∗list] k ↦ ef ∈ efs, threadRun (k + tp.length) ef (postFork Ψ L.forkPost tp.length)) ⊢
       threadsRun (tp.set i e₂ ++ efs) (postFork Ψ L.forkPost tp.length) := by
@@ -195,23 +195,23 @@ theorem threadsRun_step (tp : ThreadPool Expr) (i : ThreadId) (e₂ : Expr) (efs
 
 /-! ## The history and temporal interpretation -/
 
-omit [InvGS GF] [Fairness.Assumptions Idx Expr State] in
+omit [DecGS PROP K] [Fairness.Assumptions Idx Expr State] in
 theorem historyTInterp_wf (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
-    historyTInterp (PROP := IProp GF) h n σ tp ⊢
+    historyTInterp (PROP := PROP) h n σ tp ⊢
       ⌜h.length = n + 1 ∧ ∃ es, h[n]? = some (σ, tp, es)⌝ := by
   unfold historyTInterp historyInterp
   iintro ⟨⟨%⟨hlen, es, hlast⟩, -, -⟩, -⟩
   ipureintro
   exact ⟨hlen, es, List.getLast?_eq_getElem?_of_length hlen hlast⟩
 
-omit [InvGS GF] [Fairness.Assumptions Idx Expr State] in
+omit [DecGS PROP K] [Fairness.Assumptions Idx Expr State] in
 /-- A stutter appends the current configuration, with no events, to the history. -/
 theorem historyTInterp_stutter (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
-    historyTInterp (PROP := IProp GF) h n σ tp ⊢
+    historyTInterp (PROP := PROP) h n σ tp ⊢
       |==> historyTInterp (h ++ [(σ, tp, [])]) (n + 1) σ tp := by
-  have hstep := historyInterp_step (PROP := IProp GF) h n σ σ tp tp []
+  have hstep := historyInterp_step (PROP := PROP) h n σ σ tp tp []
   rw [List.append_nil] at hstep
   unfold historyTInterp
   iintro ⟨HH, HT⟩
@@ -226,10 +226,10 @@ theorem historyTInterp_stutter (h : List (HistEntry Expr State Event)) (n : Nat)
 obligations across the step, the fair run at `n + 1`, and the facts that safety needs. -/
 def runStepPost (h : List (HistEntry Expr State Event)) (n : Nat)
     (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-    (δ : Idx → Nat → Nat) (tp : ThreadPool Expr) (Ψ : ThreadId → Val → IProp GF)
-    (Ω : Obligations) : IProp GF :=
+    (δ : Idx → Nat → Nat) (tp : ThreadPool Expr) (Ψ : ThreadId → Val → PROP)
+    (Ω : Obligations) : PROP :=
   iprop(∃ (σ' : State) (tp' : ThreadPool Expr) (es' : List Event)
-      (Ψ' : ThreadId → Val → IProp GF) (g' : List MEvent) (v' : Nat) (Ω' : Obligations)
+      (Ψ' : ThreadId → Val → PROP) (g' : List MEvent) (v' : Nat) (Ω' : Obligations)
       (W' : Witnesses) (FW' : FairWitMap (Idx × FairWitness)),
     ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ (h ++ [(σ', tp', es')]) (n + 1) Ω' W' FW' ∧
       (τf n).cfg.NotStuck ∧ tp.length ≤ tp'.length ∧ (∀ j, j < tp.length → Ψ' j = Ψ j)⌝ ∗
@@ -237,7 +237,7 @@ def runStepPost (h : List (HistEntry Expr State Event)) (n : Nat)
     modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗ threadsRun tp' Ψ')
 
 /-- One step of `lWP` for a running thread: `lwp.step` at the empty context, mask `⊤`. -/
-theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → IProp GF}
+theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → PROP}
     (he : toVal e₁ = none) :
     threadRun i e₁ Ψ ⊢ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
       (tp : ThreadPool Expr), ⌜tp[i]? = some e₁⌝ →
@@ -263,13 +263,13 @@ theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → I
   iintro H %h %n %σ %tp %hi
   iapply H $$ %h %n %σ %tp %(Language.Context.fillEmpty (Ectx := Ectx)) %hi
 
-omit [InvGS GF] L [TemporalInterp Expr State Event (IProp GF)]
+omit [DecGS PROP K] L [TemporalInterp Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State] in
 /-- `modelInterp_obligationsThreadActive`, keeping the model. -/
 theorem obligationsThreadActive_keep {tp : ThreadPool Expr} {σ : State} {ρ : Cfg Expr State}
     (hρ : ρ = (tp, σ)) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
-    doneTokens tp ∗ modelInterp (PROP := IProp GF) g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ⊢
+    doneTokens tp ∗ modelInterp (PROP := PROP) g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ⊢
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ ⌜ObligationsThreadActive Ω ρ⌝ := by
   subst hρ
   exact (persistent_entails_left
@@ -279,7 +279,7 @@ theorem obligationsThreadActive_keep {tp : ThreadPool Expr} {σ : State} {ρ : C
 /-- The threads after a step of `i` to `e₂` forking `efs`, after the model updates of the
 finished threads' postconditions. -/
 theorem threadsRun_after_step (tp : ThreadPool Expr) (i : ThreadId) (e₂ : Expr)
-    (efs : List Expr) (Ψ : ThreadId → Val → IProp GF) :
+    (efs : List Expr) (Ψ : ThreadId → Val → PROP) :
     (∀ y, threadRun i y Ψ -∗ [∗list] k ↦ z ∈ tp.set i y, threadRun k z Ψ) ∗
         lWP e₂ @ i; ⊤ {{ lwp.liftTerm i Ψ }} ∗
         ([∗list] k ↦ ef ∈ efs,
@@ -296,11 +296,11 @@ theorem threadsRun_after_step (tp : ThreadPool Expr) (i : ThreadId) (e₂ : Expr
 
 /-- A thread of the pool is stuck: impossible, its `lWP` proves reducibility. -/
 theorem run_step_stuck {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
-    {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
+    {tp : ThreadPool Expr} {Ψ : ThreadId → Val → PROP} {g : List MEvent} {v : Nat}
     {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)} {i : ThreadId}
     {c' : Nat → Nat} {δ' : Idx → Nat} (hLb : OWitInvLb (fairMeasure c') Ω W)
     (hFLb : FairInvLb δ' FW) (hst : ∃ e, tp[i]? = some e ∧ PrimStep.Stuck (e, σ))
-    (P : IProp GF) :
+    (P : PROP) :
     historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
       threadsRun tp Ψ ⊢ |={⊤}=> P := by
   obtain ⟨e, he, hv, hirr⟩ := hst
@@ -316,7 +316,7 @@ theorem run_step_stuck {h : List (HistEntry Expr State Event)} {n : Nat} {σ : S
 
 /-- The thread the schedule names is a value: the configuration stutters. -/
 theorem run_step_done {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
-    {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
+    {tp : ThreadPool Expr} {Ψ : ThreadId → Val → PROP} {g : List MEvent} {v : Nat}
     {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → EventCfg Expr State Event}
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {i : ThreadId}
@@ -355,7 +355,7 @@ theorem run_step_done {h : List (HistEntry Expr State Event)} {n : Nat} {σ : St
 
 /-- The thread the schedule names steps, crashed or not: its `lWP` takes the step. -/
 theorem run_step_step {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
-    {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
+    {tp : ThreadPool Expr} {Ψ : ThreadId → Val → PROP} {g : List MEvent} {v : Nat}
     {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → EventCfg Expr State Event}
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {i : ThreadId}
@@ -423,7 +423,7 @@ theorem run_step_step {h : List (HistEntry Expr State Event)} {n : Nat} {σ : St
 /-- **One step of the run**: from the system at `n` on a fair run, the system at `n + 1` with the
 facts about the step (`runStepPost`). -/
 theorem run_step {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State}
-    {tp : ThreadPool Expr} {Ψ : ThreadId → Val → IProp GF} {g : List MEvent} {v : Nat}
+    {tp : ThreadPool Expr} {Ψ : ThreadId → Val → PROP} {g : List MEvent} {v : Nat}
     {Ω : Obligations} {W : Witnesses} {FW : FairWitMap (Idx × FairWitness)}
     {τf : Nat → EventCfg Expr State Event}
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat}

@@ -11,6 +11,7 @@ public import Lantana.Algebra
 public import Lantana.BaseLogic
 public import Lantana.ProgramLogic
 public import Lantana.Trace
+public import Lantana.Trace.Knowledge.Record
 public import Lantana.Budget.Core
 public import Lantana.HeapLang
 public import Lantana.HeapLang.Examples

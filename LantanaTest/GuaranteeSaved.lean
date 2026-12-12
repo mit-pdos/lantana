@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.GuaranteeSaved
+public import Lantana.Trace.Ranks.GuaranteeSaved
 
-/-! Tests for saved guarantees (`Lantana/Trace/GuaranteeSaved.lean`): the axioms of
+/-! Tests for saved guarantees (`Lantana/Trace/Ranks/GuaranteeSaved.lean`): the axioms of
 `guar_requestMap` and `savedGuar_agree`, and a world whose ghost state at the ranks holds saved
 propositions beside the registry of invariants, at which the allocation of a saved guarantee and
 of a ghost map of requests are stated. -/
