@@ -307,7 +307,7 @@ theorem ranks (γ : Nat) (N : Name → Prop) (x a f q : Val) (c l : Loc)
       HasRank (savedPre (GF := SavedGF) 1 x a) 1 ∧
       HasRank (tqContent (I := Nat) (GF := SavedGF) γ (savedPre 1) c) 1 ∧
       HasRank (isTQ (I := Nat) (GF := SavedGF) (U := NoLabels) 1 N γ (savedPre 1) q) 2 ∧
-      HasRank (isLock (I := Nat) (GF := SavedGF) (U := NoLabels) 0 N hl_val(#l)
+      HasRank (isLock (I := Nat) (B := FBase) (GF := SavedGF) (U := NoLabels) 0 N hl_val(#l)
         (counterRes c)) 1 ∧
       HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat FBase SavedGF) 0 ∧
       TableFits 2 (savedPre (GF := SavedGF) 2) (savedPost 2) :=

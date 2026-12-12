@@ -45,11 +45,13 @@ of the higher master invariant (`CallSpec.pwpAt_link_union_names`, `ProgramLogic
 lock library may be of a rank `rl ≤ r` (here the rank zero of its table). With the allocation of the
 two master invariants: `qlLib_closed`, from the authorities of the two empty registries.
 
-**The closed world** (`main3S_safe`, `pwpAt_adequacy_tokFree_noLabels` in the world
-`Over NoLabels RegF` at the ranks `Nat`, no names, the level `3`): from the empty heap, no thread
-of any reachable configuration of `main3 #()` is stuck (the main thread, the worker of the queue
-and the tasks it runs), and if the main thread returns, it returns an integer. The free registries of the initial base give the
-authorities of the registries `0` (queues) and `1` (locks), by two `tokFree_take`.
+**The closed world** (`main3S_safe`, `pwpAt_adequacy_tokFree_noLabels` at the base `QBase`, in
+the world `Over NoLabels RegF` at the ranks `Nat`, no names, the level `3`): from the empty heap,
+no thread of any reachable configuration of `main3 #()` is stuck (the main thread, the worker of
+the queue and the tasks it runs), and if the main thread returns, it returns an integer. The free
+registries of the initial base give the authorities of the registries `0` (queues) and `1`
+(locks), by two `tokFree_take`. Everything else is stated over any base `B` that has a heap and
+tokens (`TokenIn Val B`).
 
 ## What is shown
 
@@ -104,8 +106,8 @@ open LockStatic (lockLib lockLibIface lockFam pwp_newLock pwp_acquire_tok pwp_re
   pwp_of_lock lockLib_fitsAt_of_fits lockLib_implements lockFam_alloc)
 open TaskQueueLock (main3V client3E result3 qlIface incr_taskWp client3_spec)
 
-variable {I : Type} [Rank I] {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B] [TokenIn Val B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## The table of resources -/
 
@@ -113,37 +115,37 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 `counterRes c` of `Examples/ProgramLogic/Library/Lock.lean`, every other entry is `True` (`Table.ofLoc` of
 `Examples/ProgramLogic/Static/LockStatic.lean`, with its lemmas: the entry `Table.ofLoc_loc`, the fitting
 `Table.fits_ofLoc`, and the rank zero found by instance search, `Table.hasRank_ofLoc`). -/
-abbrev counterTab : Val → QProp I QBase GF := LockStatic.Table.ofLoc counterRes
+abbrev counterTab : Val → QProp I B GF := LockStatic.Table.ofLoc counterRes
 
 /-- The table has rank zero, by instance search (`Table.hasRank_ofLoc`). -/
-example (x : Val) : HasRank (counterTab (I := I) (GF := GF) x) Rank.zero := inferInstance
+example (x : Val) : HasRank (counterTab (I := I) (B := B) (GF := GF) x) Rank.zero := inferInstance
 
 /-- The lock library over the table preserves fitting at every rank: every entry fits at every
 rank (`Table.fits_ofLoc`, `fits_counterRes`). -/
 instance lockLib_counterTab_fitsAt {γ : Nat} {b : I} :
-    (lockLib γ (counterTab (I := I) (GF := GF))).FitsAt b :=
+    (lockLib γ (counterTab (I := I) (B := B) (GF := GF))).FitsAt b :=
   lockLib_fitsAt_of_fits (LockStatic.Table.fits_ofLoc (fits_counterRes b))
 
 /-! ## The interface of the program -/
 
 /-- The interface of the program: the queue library of rank `r` over the registry `γq` and the
 lock library over the table `Res` and the registry `γl`. -/
-abbrev qlLibIface (r : I) (γq γl : Nat) (Res : Val → QProp I QBase GF) : QIface I QBase GF :=
+abbrev qlLibIface (r : I) (γq γl : Nat) (Res : Val → QProp I B GF) : QIface I B GF :=
   queueLibIface r γq ∪ lockLibIface γl Res
 
 /-- The interface of the program is composable, frames persistent propositions and, over the table
 of the counters, preserves fitting at every rank. -/
-example {r : I} {γq γl : Nat} : (qlLibIface (GF := GF) r γq γl counterTab).Composable ∧
-    (qlLibIface (GF := GF) r γq γl counterTab).PersFrame ∧
-    (qlLibIface (GF := GF) r γq γl counterTab).FitsAt r :=
+example {r : I} {γq γl : Nat} : (qlLibIface (B := B) (GF := GF) r γq γl counterTab).Composable ∧
+    (qlLibIface (B := B) (GF := GF) r γq γl counterTab).PersFrame ∧
+    (qlLibIface (B := B) (GF := GF) r γq γl counterTab).FitsAt r :=
   ⟨inferInstance, inferInstance, inferInstance⟩
 
 /-- The bridge of the lock library at an entry `#c` of the table: the per-instance interface is
 that of the lock `l` protecting `counterRes c` (`pwp_of_lock`, with the entry `counterTab #c`
 unfolded to `counterRes c`, which instance search does not do). -/
-theorem pwp_of_counterLock {γl : Nat} {S : NSet (IName I)} {d : Label I QBase GF U → QProp I QBase GF}
-    {J : QIface I QBase GF} [Iface.Sub (lockLibIface γl counterTab) J] [J.PersFrame]
-    {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I QBase GF} {l : Val}
+theorem pwp_of_counterLock {γl : Nat} {S : NSet (IName I)} {d : Label I B GF U → QProp I B GF}
+    {J : QIface I B GF} [Iface.Sub (lockLibIface γl counterTab) J] [J.PersFrame]
+    {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I B GF} {l : Val}
     {c : Loc} :
     tok γl hl_val((&l, #c)) ∗ pwp S d (lockIface l (counterRes c) ∪ J) X E e Φ ⊢
       pwp S d J X E e Φ :=
@@ -153,13 +155,13 @@ theorem pwp_of_counterLock {γl : Nat} {S : NSet (IName I)} {d : Label I QBase G
 
 section Client
 
-variable [LabelGS I QBase GF U] {r : I} {γq γl : Nat}
+variable [LabelGS I B GF U] {r : I} {γq γl : Nat}
 
 /-- The task `incr (l, c)` against every interface `J` that contains the interface of
 the lock library over the table and frames persistent propositions, from the token of `(l, #c)`:
 `incr_taskWp` of `Examples/ProgramLogic/Compose/TaskQueueLock.lean` at `lockIface l (counterRes c) ∪ J`, moved to
 `J` by the bridge of the lock library. -/
-theorem incr_taskWp_tok {J : QIface I QBase GF} [J.PersFrame]
+theorem incr_taskWp_tok {J : QIface I B GF} [J.PersFrame]
     [Iface.Sub (lockLibIface γl counterTab) J] {l : Val} {c : Loc} :
     tok γl hl_val((&l, #c)) ⊢ taskWp r J incrV hl_val((&l, #c)) := by
   iintro #Htok
@@ -173,7 +175,7 @@ two libraries: `newLock` and `init` are calls of the libraries, `put`, `runTask`
 `release` are calls with the tokens, and the tasks are `incr_taskWp`, moved by the bridge of the
 lock library (`incr_taskWp_tok`). -/
 theorem main3S_spec :
-    ⊢ pwpAt r (qlLibIface (GF := GF) r γq γl counterTab) ⊥ (cut r) hl(v(&main3V) #())
+    ⊢ pwpAt r (qlLibIface (B := B) (GF := GF) r γq γl counterTab) ⊥ (cut r) hl(v(&main3V) #())
       (fun v => iprop(⌜result3 v⌝)) := by
   hl_rec
   hl_bind
@@ -254,7 +256,7 @@ from the tokens of the queue and of the lock: the per-instance interface grows i
 remove the two per-instance interfaces. -/
 theorem client3_static {q l : Val} {c : Loc} :
     tok γq q ∗ tok γl hl_val((&l, #c)) ⊢
-      pwpAt r (qlLibIface (GF := GF) r γq γl counterTab) ⊥ (cut r) (client3E q l c)
+      pwpAt r (qlLibIface (B := B) (GF := GF) r γq γl counterTab) ⊥ (cut r) (client3E q l c)
         (fun v => iprop(⌜result3 v⌝)) := by
   iintro ⟨#Hq, #Hl⟩
   iapply pwp_of_queue (r := r) (γ := γq) (q := q)
@@ -272,8 +274,8 @@ end Client
 
 section Link
 
-variable [LabelGS I QBase GF U] {rl r b : I} {γq γl : Nat} {Nq Mq Nl Ml : Name → Prop}
-  {Res : Val → QProp I QBase GF} [∀ x, HasRank (Res x) rl] [(lockLib γl Res).FitsAt r]
+variable [LabelGS I B GF U] {rl r b : I} {γq γl : Nat} {Nq Mq Nl Ml : Name → Prop}
+  {Res : Val → QProp I B GF} [∀ x, HasRank (Res x) rl] [(lockLib γl Res).FitsAt r]
 
 /-- **Linking the two libraries at once.** A client at the level `r` against the union of the
 interfaces of the queue library (rank `r`) and of the lock library over a table of rank `rl ≤ r`
@@ -284,7 +286,7 @@ higher master invariant. The two implementations are each stated for every ambie
 different handles, and are combined by `Implements.union` in `CallSpec.pwpAt_link_union_names`. -/
 theorem qlLib_link (hl : rl ≤ r) (hb : Rank.succ r < b)
     (hNq : NSet.Infinite Nq) (hNl : NSet.Infinite Nl)
-    {e : Exp} {Φ : Val → QProp I QBase GF} :
+    {e : Exp} {Φ : Val → QProp I B GF} :
     iprop(queueFam r Nq Mq γq (qlLibIface r γq γl Res) ∗ lockFam rl Nl Ml γl Res) ∗
       pwpAt r (qlLibIface r γq γl Res) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ :=
   have hrb : r < b := Rank.lt_trans (Rank.lt_succ r) hb
@@ -307,7 +309,7 @@ master invariants (`queueFam_alloc`, with tasks against the union; `lockFam_allo
 theorem qlLib_closed (hl : rl ≤ r) (hb : Rank.succ r < b)
     (hNq : NSet.Infinite Nq) (hMq : NSet.Infinite Mq)
     (hNl : NSet.Infinite Nl) (hMl : NSet.Infinite Ml)
-    {e : Exp} {Φ : Val → QProp I QBase GF} :
+    {e : Exp} {Φ : Val → QProp I B GF} :
     tokAuth γq [] ∗ tokAuth γl [] ∗ pwpAt r (qlLibIface r γq γl Res) ⊥ (cut r) e Φ ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ := by
   have hslb : Rank.succ rl < b :=
@@ -331,8 +333,8 @@ end Link
 /-- `main3` is safe, as a client of the two static libraries: from the empty heap, however the
 main thread, the worker of the queue and the tasks it runs interleave, no thread of any reachable
 configuration is stuck, and if the main thread returns, it returns an integer (the statement of
-`TaskQueueLock.main3_safe`; `pwpAt_adequacy_tokFree_noLabels` in the world `Over NoLabels RegF`
-at the ranks `Nat`, with no names, at the level `3`: the locks at rank `0` and their master
+`TaskQueueLock.main3_safe`; `pwpAt_adequacy_tokFree_noLabels` at the base `QBase`, in the world
+`Over NoLabels RegF` at the ranks `Nat`, with no names, at the level `3`: the locks at rank `0` and their master
 invariant at rank `1`, the queues at rank `1` and their master invariant at rank `2`; the
 registries `0` (queues) and `1` (locks) taken from the free registries of the initial base; both
 master invariants allocated and both libraries linked at once by `qlLib_closed`). -/

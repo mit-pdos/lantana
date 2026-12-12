@@ -330,9 +330,9 @@ theorem ranks (γ : Nat) (N : Name → Prop) (x a q : Val) (c l : Loc) :
     HasRank (tPre (I := Nat) (GF := Over NoLabels RegF) x a) 0 ∧
       HasRank (tqContent (I := Nat) (GF := Over NoLabels RegF) γ tPre c) 0 ∧
       HasRank (isTQ (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) 0 N γ tPre q) 1 ∧
-      HasRank (counterRes (I := Nat) (GF := Over NoLabels RegF) c) 0 ∧
-      HasRank (isLock (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) 0 N hl_val(#l)
-        (counterRes c)) 1 ∧
+      HasRank (counterRes (I := Nat) (B := FBase) (GF := Over NoLabels RegF) c) 0 ∧
+      HasRank (isLock (I := Nat) (B := FBase) (GF := Over NoLabels RegF) (U := NoLabels) 0 N
+        hl_val(#l) (counterRes c)) 1 ∧
       HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat FBase (Over NoLabels RegF)) 0 ∧
       TableFits 1 (tPre (I := Nat) (GF := Over NoLabels RegF)) tPost :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,

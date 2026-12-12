@@ -25,10 +25,11 @@ The programs of the task queue of `Examples/ProgramLogic/Library/TaskQueue.lean`
 (`acquireV`, `releaseV`, `putV`, `takeV`, `runTaskV`, `workerV`, `initV`, `noopV`; the list value
 of a list of tasks is `listVal`.)
 
-**The setting** of the examples of the queue and of the lock: the base algebra `QBase` (the heap,
-and a registry of instances whose data are values), the propositions `QProp I QBase GF` of the tower at
-any rank type `I` and any ghost state `GF` with invariants over a signature `U`, the
-configurations `Cfg` of the weakest precondition, and the interfaces `QIface`.
+**The setting** of the examples of the queue and of the lock: the propositions `QProp I B GF` of
+the tower at any rank type `I`, over any base `B` that has a heap (`HeapIn Loc (Option Val) B`),
+with any ghost state `GF` that has invariants over a signature `U`; the configurations `Cfg` of
+the weakest precondition, and the interfaces `QIface`. The closed developments that end in
+adequacy fix the base `QBase`: the heap, and a registry of instances whose data are values.
 
 **The specification of a task** `(f, a)` against an ambient interface `J`, at the rank `r` of a
 queue that stores it: the judgment of `f a` at the level `r`, at the mask `cut r`, against `J`
@@ -96,18 +97,20 @@ theorem listVal_cons (t : Val) (ts : List Val) :
 
 /-! ## The setting -/
 
-/-- The base algebra: the heap, and the registry of instances whose data are values
-(`RegCam Val`, the tokens of `Examples/ProgramLogic/Static/TaskQueueStatic.lean`). -/
+/-- The base of the closed developments of the examples: the heap, and the registry of instances
+whose data are values (`RegCam Val`, the tokens of
+`Examples/ProgramLogic/Static/TaskQueueStatic.lean`). -/
 abbrev QBase : Type := HeapCam Loc (Option Val) × RegCam Val
 
-/-- The propositions: the tower at the rank type `I` over the heap, with ghost state `GF` that
+/-- The propositions: the tower at the rank type `I` over the base `B`, with the ghost state
+`GF`. An example takes any base with the components it uses (a heap; tokens), and any `GF` that
 has invariants over a signature `U` (any: the invariants of the queue and of the lock are
 native). -/
 abbrev QProp (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
     [∀ X, UCMRA (GF X)] : Type := IProp I B GF
 
-variable {I : Type} [Rank I] {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-- A configuration of the weakest precondition: a mask, an expression, a postcondition. -/
 abbrev Cfg (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
@@ -124,12 +127,12 @@ abbrev QIface (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
 
 section Task
 
-variable [LabelGS I QBase GF U] {r : I} {J : QIface I QBase GF}
+variable [LabelGS I B GF U] {r : I} {J : QIface I B GF}
 
 variable (r) in
 /-- The specification of a task `(f, a)` against the ambient interface `J`: the judgment of `f a`
 at the level `r`, at the mask `cut r`, against `J`. -/
-abbrev taskWp (J : QIface I QBase GF) (f a : Val) : QProp I QBase GF :=
+abbrev taskWp (J : QIface I B GF) (f a : Val) : QProp I B GF :=
   pwpAt r J ⊥ (cut r) hl(v(&f) v(&a)) (fun _ => iprop(True))
 
 /-- The specification of a task against an ambient interface that preserves fitting at the rank
