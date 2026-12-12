@@ -24,7 +24,7 @@ universe u v
 
 section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)]
 variable {C : Type _} {b : I}
 
 /-- The knowledge `G` fits at `b`. -/
@@ -63,7 +63,7 @@ open Iris Iris.BI
 universe u v
 
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)]
 variable {C : Type _} {b : I} {V : (C → IProp I B GF) → C → IProp I B GF}
 
 /-- The knowledges that fit at `b` are closed under the binary meet. -/

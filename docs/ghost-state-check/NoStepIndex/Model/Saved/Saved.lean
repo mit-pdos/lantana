@@ -119,7 +119,78 @@ theorem savedProp_alloc (h : Storable D r P) : ⊢ |==> ∃ γ, savedProp D r γ
 theorem fits_savedProp (h : r < r') : Fits r' (savedProp D r γ P) :=
   Fits.exists fun c => Fits.and (fits_pure _ _) (fits_saved h γ c)
 
+/-- A saved proposition of rank `r` is observed first at the successor of `r`. -/
+instance HasRank.savedProp {t : I} [e : RankEq (Rank.succ r) t] :
+    HasRank (savedProp D r γ P) t :=
+  ⟨e.eq ▸ fits_savedProp (Rank.lt_succ r)⟩
+
 end
+
+/-! ## Saved predicates -/
+
+/-- The ghost state of one saved family of labels, indexed by `A`: an agreement. -/
+abbrev SavedPredF (A : Type w) (K : Type w) : Type w := Agree (DiscreteO (A → K))
+
+section Pred
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} {A : Type (max u v)}
+  [GhostIn (GNamed (Over U (SavedPredF A))) GF]
+  {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {r r' : I} {γ : GName}
+  {Φ Ψ : A → IProp I B GF}
+
+/-- The ghost name `γ` of rank `r` holds the family of labels `c`. -/
+def savedFam (r : I) (γ : GName) (c : A → LabelAt B GF U r) : IProp I B GF :=
+  own (F := Over U (SavedPredF A)) r γ (toAgree ⟨c⟩)
+
+instance savedFam_persistent {c : A → LabelAt B GF U r} :
+    Persistent (savedFam r γ c : IProp I B GF) :=
+  inferInstanceAs (Persistent (own (F := Over U (SavedPredF A)) r γ (toAgree ⟨c⟩)))
+
+/-- Two families of one name are equal. -/
+theorem savedFam_agree {c c' : A → LabelAt B GF U r} :
+    (savedFam r γ c ∗ savedFam r γ c' : IProp I B GF) ⊢ ⌜c = c'⌝ := by
+  refine (own_op (F := Over U (SavedPredF A))).2.trans (own_valid.trans (pure_mono fun h => ?_))
+  exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h)
+
+/-- The ghost name `γ` of rank `r` holds a family of labels that `D` reads as `Φ`. -/
+def savedPred (D : (r : I) → U (Carrier B GF r) → IProp I B GF) (r : I) (γ : GName)
+    (Φ : A → IProp I B GF) : IProp I B GF :=
+  iprop(∃ c : A → LabelAt B GF U r, ⌜∀ a, dec D ⟨r, c a⟩ = Φ a⌝ ∧ savedFam r γ c)
+
+instance savedPred_persistent : Persistent (savedPred D r γ Φ) :=
+  inferInstanceAs (Persistent
+    iprop(∃ c : A → LabelAt B GF U r, ⌜∀ a, dec D ⟨r, c a⟩ = Φ a⌝ ∧ savedFam r γ c))
+
+/-- Agreement of saved predicates is equality. -/
+theorem savedPred_agree : savedPred D r γ Φ ∗ savedPred D r γ Ψ ⊢ ⌜Φ = Ψ⌝ := by
+  unfold savedPred
+  iintro ⟨⟨%c, %hc, H⟩, ⟨%c', %hc', H'⟩⟩
+  ihave %e := savedFam_agree $$ [H H']
+  · isplitl [H]
+    · iexact H
+    · iexact H'
+  ipureintro
+  subst e
+  exact funext fun a => (hc a).symm.trans (hc' a)
+
+/-- A fresh name for any family of propositions that can be stored at `r`. -/
+theorem savedPred_alloc (h : ∀ a, Storable D r (Φ a)) : ⊢ |==> ∃ γ, savedPred D r γ Φ := by
+  refine (own_alloc (F := Over U (SavedPredF A)) (r := r)
+    (a := toAgree ⟨fun a => (h a).choose⟩) Agree.toAgree_valid).trans
+    (BIUpdate.mono (exists_mono fun γ => ?_))
+  exact exists_intro_trans (fun a => (h a).choose)
+    (and_intro (pure_intro fun a => (h a).choose_spec) .rfl)
+
+/-- A saved predicate of rank `r` fits at every rank above `r`. -/
+theorem fits_savedPred (h : r < r') : Fits r' (savedPred D r γ Φ) :=
+  Fits.exists fun _ => Fits.and (fits_pure _ _) (fits_own (F := Over U (SavedPredF A)) h γ _)
+
+/-- A saved predicate of rank `r` is observed first at the successor of `r`. -/
+instance HasRank.savedPred {t : I} [e : RankEq (Rank.succ r) t] :
+    HasRank (savedPred D r γ Φ) t :=
+  ⟨e.eq ▸ fits_savedPred (Rank.lt_succ r)⟩
+
+end Pred
 
 /-! ## A saved proposition about the cell that holds it -/
 

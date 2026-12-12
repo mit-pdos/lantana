@@ -14,6 +14,11 @@ belongs to another lane and nothing on it was changed. Paths are relative to
 files of the check are in `docs/ghost-state-check/`. This document replaces §12 of
 `docs/prototype-redesign-model-and-program-logic.md`.
 
+The owner answered the open points of §14 on 2026-12-12. The redesign of the package on this
+theory is proposed in `docs/ghost-state-redesign-proposal.md` and planned in
+`docs/ghost-state-redesign-plan.md`. The check was extended for the plan: §13 says what it was
+when this document was written and what it is now.
+
 ## 1. The observation
 
 In Iris the propositions are predicates on ghost state, and ghost state holds propositions:
@@ -430,7 +435,7 @@ indices (`Model/Tower/FitsFix.lean`) and for global knowledges.
 | `Model/Labels/` | library | `Block`, `Signature`: interpretations defined by blocks (§7) |
 | `Model/Saved/` | library | `Saved` (§8.1); it replaces `Model/Labels/Saved.lean` |
 | `Model/Inv/` | library | the seven present files, unchanged |
-| `Model/Inv/Tower/` | library | the instance in the tower: `Registry`, `Cut`, `Invariants`, `WorldOrder`, and the cell algebra `Model/Algebra/Cell.lean` |
+| `Model/InvTower/` | library | the instance in the tower: `Registry`, `Cut`, `Invariants`, `WorldOrder`, and the cell algebra `Model/Algebra/Cell.lean` |
 | `Model/Tokens/`, `Model/Heap/`, `Model/Contracts/`, `Model/Scoped/` | library | §8.3 |
 | `ProgramLogic/`, `HeapLang/`, `Examples/` | | statements follow the type of propositions; no change of content |
 
@@ -454,9 +459,9 @@ axioms, and they depend on `propext`, `Classical.choice` and `Quot.sound` only.
 | `Model/Ghost/` `Own`, `In`, `Named`, `Labels` | new | §5, §6 |
 | `Model/Knowledge/Tower`, `Model/Labels/Block`, `Model/Labels/Signature` | ported by renaming only | §7 does not stand on invariants |
 | `Model/Saved/Saved` | new | §8.1 |
-| `Model/Inv/Tower/Registry` | rewritten from `Model/Tower/Registry.lean` | the instance, its eleven laws, adequacy (§8.2) |
-| `Model/Inv/Tower/Cut` | ported | `fits_wsat`, `fits_fupd`, the floor of a tag, the rank of a masked update |
-| `Model/Inv/Tower/Test` | new | a world with invariants and saved propositions at ranks `Nat`: both components are found by instance search; an invariant is allocated, opened and closed through adequacy; a saved proposition of rank `1` holds one of rank `0` |
+| `Model/InvTower/Registry` | rewritten from `Model/Tower/Registry.lean` | the instance, its eleven laws, adequacy (§8.2) |
+| `Model/InvTower/Cut` | ported | `fits_wsat`, `fits_fupd`, the floor of a tag, the rank of a masked update |
+| `Model/InvTower/Test` | new | a world with invariants and saved propositions at ranks `Nat`: both components are found by instance search; an invariant is allocated, opened and closed through adequacy; a saved proposition of rank `1` holds one of rank `0` |
 
 The world at `GF = Over U RegF` has the shape of the present world, by `rfl` (in `Test`). An
 earlier check, against the package itself, showed that the present carriers, worlds below a
@@ -473,15 +478,31 @@ rank and worlds are that case by `rfl`.
 - The comments of the ported files. They still speak of the registry in places.
 - A world with more than two components, and a component that occurs twice in a product.
 
+**Since then.** The check was extended while the redesign was planned (2026-12-12), against
+`374ca94`. The instance of invariants is in a directory of its own, `Model/InvTower/`, since
+the layer check of the package reads a directory from the first two components of a path.
+`Invariants` and `WorldOrder` are ported there. The base has components and names
+(`Model/Ghost/Base.lean`), and the heap and the tokens are rewritten on them
+(`Model/Heap/HeapTower.lean`, `Model/Tokens/TokensTower.lean`). The class of the decoder of a
+development is `LabelGS`, in `Model/Ghost/Labels.lean`. Saved predicates are added. Every file
+of the package outside the examples compiles on the general tower, and so do 38 of the 59
+examples that mention the world, after a port by a script. The first three points of the list
+above no longer hold as stated: only the test sections, some examples, and the comments
+remain. `docs/ghost-state-redesign-proposal.md`, §8, has the numbers.
+
 ## 14. Open
 
+The owner answered points 1 and 2 on 2026-12-12: both as proposed.
+
 1. **Names.** `GF`, `ownBase`, `ownAt`, `ownGhost`, `ownIn`, `ownGhostIn`, `own`, `GhostIn`,
-   `GProd`, `GNamed`, `Over`, `UpdV`, `Storable`, `saved`, `savedProp`, `InvIn`, `RegF` are
-   proposals.
+   `GProd`, `GNamed`, `Over`, `UpdV`, `Storable`, `saved`, `savedProp`, `InvIn`, `RegF` were
+   proposals. They are accepted.
 2. **First-order ghost state.** The base has components today by a class for one algebra
    (`RegCamIn`), and a library of the base has its own authority over free names (`tokFree`).
    A class of components of the base, and named ghost state in the base, of the shape of §5.3
-   and §5.4, would make the two halves of the world read alike. Recommended, and not checked.
+   and §5.4, make the two halves of the world read alike. Accepted, and since designed and
+   checked: `BaseIn`, `ownBaseIn`, `BNamed`, `ownBaseNamed`
+   (`docs/ghost-state-redesign-proposal.md`, §4).
 3. **The registry from named ghost state.** The registry could itself be built from finite
    maps with allocation, which would remove `pend` from the interface. Not recommended now:
    it changes `Model/Inv/`, which two instances and the program logic share.

@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Inv.Tower.Registry
+import NoStepIndex.Model.InvTower.Registry
 import NoStepIndex.Model.Saved.Saved
 
 /-! # A world with two libraries of ghost state
@@ -28,7 +28,9 @@ example : ∀ X, UCMRA (TestGF X) := inferInstance
 example : GhostIn (Over NoU RegF) TestGF := inferInstance
 example : GhostIn (GNamed (Over NoU SavedF)) TestGF := inferInstance
 
-instance : InvIn TestGF NoU := { toGhostIn := inferInstance }
+example : InvIn TestGF NoU := inferInstance
+example (U : Type → Type) : InvIn (Over U RegF) U := inferInstance
+example (U : Type → Type) : InvIn (GProd (GNamed (Over U SavedF)) (Over U RegF)) U := inferInstance
 
 /-- The propositions of the test world. -/
 abbrev TestProp := IProp Nat Unit TestGF

@@ -1,0 +1,111 @@
+# Declarations of the replaced files that the check does not declare, with the files of the
+# package (at 374ca94) that use them outside the replaced files. `private` declarations and
+# declarations with no user are listed too: decide for each whether it is still wanted.
+
+Model/Tower/World
+  World.op_apply                       -
+  World.unit_apply                     Model/Tower/Floor
+  World.core_apply                     -
+  Hlt.op_apply                         -
+  World.ofRegs                         -
+  World.ofRegs_op                      -
+  World.ofRegs_valid_iff               -
+  World.cell                           Examples/Model/Labels/Lookup, Examples/ProgramLogic/Basics/Nested, Examples/ProgramLogic/Library/LockedQueue, Model/Tower/Floor, Model/Tower/RankLe
+  World.cell_fst                       -
+  World.cell_apply_self                Model/Tower/Floor
+  World.cell_snd_of_ne                 -
+  World.cell_apply_of_ne               -
+  World.cell_op                        -
+  World.cell_unit                      -
+  World.cell_core                      -
+  World.cell_valid_iff                 Examples/Model/Labels/Lookup, Model/Tower/Floor
+  World.cell_validN_iff                -
+  World.cell_mono                      -
+  World.cell_inc_iff                   Examples/ProgramLogic/Basics/InvNotCovariant
+  World.proj_cell_of_not_lt            -
+  World.base_op_ofRegs                 -
+
+Model/Tower/Fits
+  livesBelow_cell                      -
+  livesBelow_ofRegs                    -
+  not_fits_ownM_cell                   -
+
+Model/Tower/HasRank
+  HasRank.ownM_cell                    -
+  HasRankTest.have₀                    -
+  HasRankTest.flag                     -
+
+Model/Tower/Registry
+  World.cell_update                    -
+  World.cell_coreId                    -
+  enW                                  -
+  pendW                                -
+  world_ext                            -
+  enW_apply                            -
+  pendW_apply                          -
+  enW_fst                              -
+  pendW_fst                            -
+  enW_empty                            -
+  enW_union                            -
+  disjoint_of_valid_enW_op             -
+  pendW_congr                          -
+  pendW_union                          -
+  mem_of_valid_pendW_op_cell_tag       -
+  pendW_eq_op_cell_fresh               -
+  tagAt_holds_cell                     Examples/Model/Labels/Lookup, Examples/ProgramLogic/Basics/InvNotCovariant
+  eq_of_tagAt_holds_cell               Examples/ProgramLogic/Basics/InvNotCovariant
+  tag_def                              -
+  ownE_def                             -
+  ownD_def                             -
+  pend_def                             -
+  ofRegs_livesBelow_of_unit            -
+  enW_livesBelow                       -
+  pendW_livesBelow                     -
+
+Model/Tower/Cut
+
+Model/Tower/Decoder
+
+Model/Tower/Invariants
+  InvGS                                Examples/Model/Knowledge/StoredUpdate, Examples/ProgramLogic/Basics/OrdinalHeap, Examples/ProgramLogic/Compose/TaskQueueLock, Examples/ProgramLogic/Compose/TaskQueueWithLock, Examples/ProgramLogic/Compose/TaskQueueWorlds, Examples/ProgramLogic/Library/Lock, Examples/ProgramLogic/Library/ModifyOnWithLock, Examples/ProgramLogic/Library/TaskQueue, Examples/ProgramLogic/Library/TaskQueueClient, Examples/ProgramLogic/Library/TaskQueueCode, Examples/ProgramLogic/Library/WithLock, Examples/ProgramLogic/Scoped/LockScoped, Examples/ProgramLogic/Static/LockHandle, Examples/ProgramLogic/Static/LockStatic, Examples/ProgramLogic/Static/TaskQueueCompose, Examples/ProgramLogic/Static/TaskQueueLockStatic, Examples/ProgramLogic/Static/TaskQueueStatic, Examples/ProgramLogic/Static/TaskQueueStaticClient, Examples/ProgramLogic/Stored/StoredCodeFloor, Examples/ProgramLogic/Stored/TaskQueueFloor, Examples/ProgramLogic/Tokens/Closures, Examples/ProgramLogic/Tokens/ClosuresClient, Examples/ProgramLogic/Tokens/ClosuresSpec, Examples/ProgramLogic/Tokens/OneShot, Examples/ProgramLogic/Tokens/SavedFn, Examples/ProgramLogic/Tokens/Submit, Examples/ProgramLogic/Tokens/TokenQueue, Examples/ProgramLogic/Tokens/TokenQueueClient, Examples/ProgramLogic/Tokens/TokenQueueSaved, Examples/ProgramLogic/Tokens/TokenQueueTwo, HeapLang/Adequacy, HeapLang/TokensAdequacy, Model/Tokens/InvFam, ProgramLogic/Level/Compose, ProgramLogic/Level/Level, ProgramLogic/Stored/Judgment
+
+Model/Tower/WorldOrder
+
+Model/Labels/Saved
+  SavedPropU                           Examples/Model/Labels/LabelSum
+  SavedPredU                           Examples/Model/Labels/LabelSum, Examples/ProgramLogic/Tokens/ClosuresSpec, Examples/ProgramLogic/Tokens/SavedFn, Examples/ProgramLogic/Tokens/Submit, Examples/ProgramLogic/Tokens/TokenQueueSaved
+  SavedDec                             Examples/Model/Labels/LabelSum, Examples/ProgramLogic/Compose/TaskQueueWorlds
+  SavedPredDec                         Examples/Model/Labels/LabelSum, Examples/ProgramLogic/Tokens/ClosuresSpec, Examples/ProgramLogic/Tokens/SavedFn, Examples/ProgramLogic/Tokens/Submit, Examples/ProgramLogic/Tokens/TokenQueueSaved
+  savedProp_rank                       -
+  savedPred_rank                       -
+  savedPropBlock                       Examples/Model/Labels/LabelSum
+  savedPredBlock                       Examples/Model/Labels/LabelSum
+  SavedPropU.savedDec_of_solves        -
+  SavedPredU.savedPredDec_of_solves    -
+  SavedU                               Examples/Model/Labels/Saved, Examples/ProgramLogic/Tokens/SavedFn, Examples/ProgramLogic/Tokens/TokenQueueSaved
+  SavedU.interp                        Examples/Model/Labels/Saved, Examples/ProgramLogic/Tokens/SavedFn
+  SavedU.stratified_interp             -
+  SavedU.savedDec_interp               -
+  SavedU.savedPredDec_interp           Examples/ProgramLogic/Tokens/SavedFn
+
+Model/Heap/HeapTower
+  pair_op_pair                         -
+  lookup_of_valid_base                 -
+  ownG                                 Examples/Model/Labels/Saved
+  ownG_op                              Examples/Model/Labels/Saved
+  ownG_valid                           Examples/Model/Labels/Saved
+  ownG_update                          Examples/Model/Labels/Saved
+  ownG_unit                            -
+  fits_ownG                            -
+  HasRank.ownG                         Examples/Model/Labels/Saved
+  ownM_frags                           -
+  ownM_heapInit                        -
+
+Model/Tokens/TokensTower
+  RegCamIn                             HeapLang/TokensAdequacy
+  RegCamIn.self                        -
+  RegCamIn.prod                        -
+  ownG_inj_op                          -
+  ownG_inj_valid                       -
+  ownG_inj_update                      -
+  ownM_heapInit_tokFree                HeapLang/TokensAdequacy

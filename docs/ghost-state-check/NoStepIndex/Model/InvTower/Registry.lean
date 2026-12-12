@@ -219,6 +219,21 @@ the world: a world has one registry of invariants. -/
 class InvIn (GF : Type w → Type w) [∀ X, UCMRA (GF X)] (U : outParam (Type w → Type w))
     extends GhostIn (Over U RegF) GF
 
+namespace InvIn
+
+variable {U G₁ G₂ : Type w → Type w} [∀ X, UCMRA (G₁ X)] [∀ X, UCMRA (G₂ X)]
+
+/-- A world whose only ghost state is the registry has invariants. -/
+instance refl : InvIn (Over U RegF) U := { toGhostIn := GhostIn.refl }
+
+/-- A product has invariants when its left factor has. -/
+instance left [InvIn G₁ U] : InvIn (GProd G₁ G₂) U := { toGhostIn := GhostIn.left }
+
+/-- A product has invariants when its right factor has. -/
+instance right [InvIn G₂ U] : InvIn (GProd G₁ G₂) U := { toGhostIn := GhostIn.right }
+
+end InvIn
+
 section Instance
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
@@ -226,6 +241,32 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 /-- Name `i` of rank `r` is registered with the label `c`. -/
 def tagAt (r : I) (i : Name) (c : LabelAt B GF U r) : IProp I B GF :=
   ownIn (F := Over U RegF) r (RegF.single i (Cell.tag c))
+
+/-- The point world of the label `c` of the name `i` of rank `r`. -/
+def World.tagPoint (r : I) (i : Name) (c : LabelAt B GF U r) : World I B GF :=
+  World.point r (GhostIn.inj (F := Over U RegF) (RegF.single i (Cell.tag c)))
+
+/-- The point world of the label `y` of the name `i` of rank `r` owns that label. -/
+theorem tagAt_holds_point {r : I} {i : Name} {y : LabelAt B GF U r} :
+    (tagAt r i y).holds (World.tagPoint r i y) :=
+  ⟨World.point_valid_iff.2 (GhostIn.valid_inj_iff.2
+    (RegF.single_valid_iff.2 (Cell.tag_valid y))), ord_refl _⟩
+
+/-- The point world of the label `y` of the name `i` of rank `r` owns no other label of rank `r`:
+a label of rank `r` owned there is `y`, at `i`. -/
+theorem eq_of_tagAt_holds_point {r : I} {i j : Name} {x y : LabelAt B GF U r}
+    (h : (tagAt r j x).holds (World.tagPoint r i y)) : j = i ∧ x = y := by
+  have h₁ := (World.ord_iff.mp h.2).2 r
+  unfold World.tagPoint at h₁
+  rw [World.point_snd_self, World.point_snd_self] at h₁
+  have h₂ := GhostIn.ord_of_inj_ord (F := Over U RegF) (GF := GF) h₁ j
+  rw [RegF.single_self] at h₂
+  by_cases hj : j = i
+  · subst hj
+    rw [RegF.single_self] at h₂
+    exact ⟨rfl, Cell.eq_of_tag_inc_tag (OrdInc.ord_inc h₂)⟩
+  · rw [RegF.single_of_ne hj] at h₂
+    exact (Cell.not_tag_ord_unit x h₂).elim
 
 /-- The disabled token of the name `i` of rank `r`. -/
 def disAt (r : I) (i : Name) : IProp I B GF :=
@@ -330,6 +371,11 @@ theorem tag_mk {x : LabelAt B GF U r} :
 /-- A tag forces the label to have the rank of the name. -/
 theorem tag_rank : Registry.tag (PROP := IProp I B GF) k c ⊢ ⌜c.1 = k.1⌝ := and_elim_l
 
+/-- Two tags of one name with labels of the name's rank agree on the labels at that rank. -/
+theorem tag_agree_mk {x y : LabelAt B GF U r} :
+    Registry.tag (PROP := IProp I B GF) (r, i) ⟨r, x⟩ ∗ Registry.tag (r, i) ⟨r, y⟩ ⊢ ⌜x = y⌝ :=
+  (sep_mono tag_mk.1 tag_mk.1).trans tagAt_agree
+
 /-- A name admits the labels of its own rank. -/
 theorem admits_iff : Registry.admits (PROP := IProp I B GF) k c ↔ c.1 = k.1 := .rfl
 
@@ -392,7 +438,7 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
 /-- The initial resource satisfies ownership of its base, the pending cells and the enabled tokens
 of the whole domain. -/
 theorem initW_holds {b : B} {S : NSet (IName I)} (hb : ✓ b) :
-    (iprop(ownM (World.base b) ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) :
+    (iprop(ownBase b ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) :
       IProp I B GF).holds (initW b S) :=
   ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩
 
@@ -400,19 +446,19 @@ theorem initW_holds {b : B} {S : NSet (IName I)} (hb : ✓ b) :
 registered, and the enabled tokens of the whole domain. -/
 theorem initW_holds_wsat {b : B} {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
     (hb : ✓ b) :
-    (iprop(ownM (World.base b) ∗ wsat S d ∗ Registry.ownE S) : IProp I B GF).holds (initW b S) :=
+    (iprop(ownBase b ∗ wsat S d ∗ Registry.ownE S) : IProp I B GF).holds (initW b S) :=
   entails_iff.mp (sep_mono_right (sep_mono_left wsat_of_pend)) _ (initW_holds hb)
 
 /-- Adequacy of masked updates ending at any mask: a pure fact proved under a masked update over
 the domain `S`, from the full mask `S` to any mask `E`, from ownership of a valid base resource,
 is true. -/
 theorem fupd_soundness_mask {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {b : B}
-    (hb : ✓ b) {φ : Prop} (h : ownM (World.base b) ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
+    (hb : ✓ b) {φ : Prop} (h : ownBase b ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
   fupd_soundness_of_holds ⟨_, initW_holds hb⟩ h
 
 /-- Adequacy of masked updates. -/
 theorem fupd_soundness {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {b : B}
-    (hb : ✓ b) {φ : Prop} (h : ownM (World.base b) ⊢ fupd S d S S iprop(⌜φ⌝)) : φ :=
+    (hb : ✓ b) {φ : Prop} (h : ownBase b ⊢ fupd S d S S iprop(⌜φ⌝)) : φ :=
   fupd_soundness_mask hb h
 
 end Adequacy

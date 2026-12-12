@@ -130,6 +130,39 @@ theorem fits_decAt {X : U (Carrier B GF r) → IProp I B GF}
 
 end
 
+/-! ## No names -/
+
+/-- With no names, every interpretation is stratified. -/
+instance stratified_pEmpty {I : Type u} [Rank I] {B : Type v} [UCMRA B]
+    {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)]
+    (D : (r : I) → PEmpty.{max u v + 1} → IProp I B GF) :
+    Stratified (U := fun _ => PEmpty.{max u v + 1}) D :=
+  ⟨fun _ u => u.elim⟩
+
+/-- No names: closed developments whose stored propositions are all native. -/
+abbrev NoLabels : Type u → Type u := fun _ => PEmpty
+
+/-- The interpretation with no names: there is no name to interpret. It is stratified
+(`stratified_pEmpty`), so `⟨noLabelDec⟩` is an instance `LabelGS I B GF NoLabels`. -/
+def noLabelDec {I : Type u} [Rank I] {B : Type v} [UCMRA B]
+    {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] :
+    (r : I) → NoLabels (Carrier B GF r) → IProp I B GF :=
+  fun _ u => nomatch u
+
+/-! ## The decoder of a development -/
+
+/-- The interpretation of the names of a development: the one decoder that every statement of
+the development uses. A development has one signature of names, which the world determines. -/
+class LabelGS (I : Type u) [Rank I] (B : Type v) [UCMRA B]
+    (GF : Type (max u v) → Type (max u v)) [∀ X, UCMRA (GF X)]
+    (U : outParam (Type (max u v) → Type (max u v))) where
+  /-- The interpretation of the names. -/
+  interp : (r : I) → U (Carrier B GF r) → IProp I B GF
+  /-- The interpretation is stratified: a name of rank `r` fits at `Rank.succ r`. -/
+  [stratified : Stratified interp]
+
+attribute [instance] LabelGS.stratified
+
 end NoStepIndex
 
 end

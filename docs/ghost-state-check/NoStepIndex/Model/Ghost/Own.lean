@@ -37,6 +37,10 @@ def UpdV (x : M) (P : M → Prop) : Prop := ∀ z, ✓ (x • z) → ∃ y, P y 
 theorem UpdV.of_update {x y : M} (h : x ~~> y) : UpdV x (· = y) :=
   fun z hz => ⟨y, rfl, valid_iff_validN.mpr fun n => Update.total.mp h n z hz.validN⟩
 
+/-- A non-deterministic frame-preserving update of a discrete algebra is one. -/
+theorem UpdV.of_updateP [ORA.Discrete M] {x : M} {P : M → Prop} (h : x ~~>: P) : UpdV x P :=
+  UpdateP.discrete_total.mp h
+
 theorem UpdV.weaken {x : M} {P Q : M → Prop} (h : UpdV x P) (hPQ : ∀ y, P y → Q y) : UpdV x Q :=
   fun z hz => let ⟨y, hy, hv⟩ := h z hz; ⟨y, hPQ y hy, hv⟩
 
@@ -75,6 +79,16 @@ theorem point_updV {P : GF (Carrier B GF r) → Prop} (h : UpdV a P) :
     rw [point_snd_of_ne hs]
     have h' : ✓ ((point r a).2 s • z.2 s) := hz.2 s
     rwa [point_snd_of_ne hs] at h'
+
+/-- An update of the base is an update of its base world. -/
+theorem base_updV {b : B} {P : B → Prop} (h : UpdV b P) :
+    UpdV (base b : World I B GF) fun w => ∃ b', w = base b' ∧ P b' := by
+  intro z hz
+  obtain ⟨b', hP, hb'⟩ := h z.1 hz.1
+  refine ⟨base b', ⟨b', rfl, hP⟩, hb', fun s => ?_⟩
+  have hs := hz.2 s
+  rw [op_snd] at hs ⊢
+  exact hs
 
 /-- A frame-preserving update of the ghost state of one rank is one of its point. -/
 theorem point_update (h : a ~~> a') : point r a ~~> (point r a' : World I B GF) := by
@@ -126,7 +140,32 @@ def ownAt (r : I) (a : GF (Carrier B GF r)) : IProp I B GF := ownM (World.point 
 /-- Ownership of a family of ghost state, at all ranks at once. -/
 def ownGhost (f : (r : I) → GF (Carrier B GF r)) : IProp I B GF := ownM (World.ghost f)
 
-variable {r s t : I} {a a' : GF (Carrier B GF r)}
+variable {r s t : I} {a a' : GF (Carrier B GF r)} {b b' : B}
+
+theorem ownBase_op : (ownBase (b • b') : IProp I B GF) ⊣⊢ ownBase b ∗ ownBase b' := by
+  unfold ownBase
+  rw [← World.base_op]
+  exact ownM_op _ _
+
+theorem ownBase_valid : (ownBase b : IProp I B GF) ⊢ ⌜✓ b⌝ :=
+  (ownM_valid _).trans (pure_mono World.base_valid_iff.1)
+
+/-- An update of the base. -/
+theorem ownBase_updV {P : B → Prop} (h : UpdV b P) :
+    (ownBase b : IProp I B GF) ⊢ |==> ∃ b', ⌜P b'⌝ ∧ ownBase b' := by
+  refine (bupd_ownM_updV (World.base_updV h)).trans (BIUpdate.mono ?_)
+  refine exists_elim fun w => pure_elim_left fun ⟨b', e, hP⟩ => ?_
+  subst e
+  exact exists_intro_trans b' (and_intro (pure_intro hP) .rfl)
+
+instance ownBase_persistent [CoreId b] : Persistent (ownBase b : IProp I B GF) :=
+  inferInstanceAs (Persistent (ownM (World.base b)))
+
+/-- The unit is owned for free. -/
+theorem ownBase_unit : ⊢ (ownBase (unit : B) : IProp I B GF) := by
+  unfold ownBase
+  rw [World.base_unit]
+  exact ownM_unit_emp.2
 
 theorem ownAt_op : ownAt r (a • a') ⊣⊢ ownAt r a ∗ ownAt r a' := by
   unfold ownAt
@@ -167,6 +206,10 @@ theorem not_fits_ownAt (ha : ✓ a) (hu : ¬a ≼ₒ unit) : ¬Fits r (ownAt r a
 /-- The base fits at every rank. -/
 theorem fits_ownBase (r : I) (b : B) : Fits r (ownBase b : IProp I B GF) :=
   fits_ownM (livesBelow_base r b)
+
+/-- The base is observed at the least rank. -/
+instance HasRank.ownBase (b : B) : HasRank (ownBase b : IProp I B GF) Rank.zero :=
+  HasRank.ownM_base b
 
 /-- A family of ghost state that is the unit from `r` on fits at `r`. -/
 theorem fits_ownGhost {f : (s : I) → GF (Carrier B GF s)} (hf : ∀ s, ¬s < r → f s = unit) :

@@ -1,23 +1,23 @@
-#!/bin/bash
-# Compiles the files of this directory over the package `no-step-index/` of the branch
-# `agent/no-step-index-theory` at commit a847521, in the order of `order.txt`.
+#!/usr/bin/env bash
+# Compile the check of the redesign over a copy of the package NoStepIndex.
 #
-# Usage: check.sh <copy of no-step-index/ at a847521> <output directory>
+# Usage, from the root of this repository (so that `lake env` gives the Iris package):
+#   docs/ghost-state-check/check.sh <copy of no-step-index/> <output directory> [jobs]
 #
-# A module marked `new` in `order.txt` is taken from this directory, and a module marked
-# `unchanged` from the copy of the package. Run the script from a tree whose `lake env` gives
-# the Iris package, for instance the root of this repository.
-set -e
-HERE=$(cd "$(dirname "$0")" && pwd)
-SNAP=$1
-OUT=$2
-mkdir -p "$OUT/NoStepIndex"
-BASE=$(lake env printenv LEAN_PATH)
-export LEAN_PATH=$OUT:$BASE
-while read -r m kind; do
-  if [ "$kind" = new ]; then root=$HERE; else root=$SNAP; fi
-  echo "compiling $m ($kind)"
-  mkdir -p "$(dirname "$OUT/NoStepIndex/$m.olean")"
-  lean --root="$root" -o "$OUT/NoStepIndex/$m.olean" "$root/NoStepIndex/$m.lean"
-done < "$HERE/order.txt"
+# It makes the overlay in <output directory>/overlay: the files that the port script produces
+# from the package (tools/port.py), then the files of NoStepIndex/ here on top of them. It
+# compiles the modules of modules.txt from the overlay over the package into
+# <output directory>/olean, and prints `check: ok`. A second run compiles only what changed.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+pkg=$(cd "$1" && pwd)
+mkdir -p "$2"
+out=$(cd "$2" && pwd)
+jobs=${3:-3}
+mkdir -p "$out/overlay"
+python3 "$here/tools/port.py" "$pkg" "$out/overlay" --libraries --examples
+rsync -rc "$here/NoStepIndex/" "$out/overlay/NoStepIndex/"
+# shellcheck disable=SC2046
+python3 "$here/tools/build.py" "$out/overlay" "$pkg" "$out/olean" -j "$jobs" \
+  --drop "$here/drop.txt" $(cat "$here/modules.txt") | grep -v '^ok '
 echo "check: ok"

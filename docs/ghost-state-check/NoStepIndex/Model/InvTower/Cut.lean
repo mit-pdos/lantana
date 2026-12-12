@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Inv.Tower.Registry
+import NoStepIndex.Model.InvTower.Registry
 import NoStepIndex.Model.Tower.Floor
 
 /-! # What fits at a cut
@@ -7,7 +7,7 @@ The cut at `b` is the set of the names of rank below `b` (`cut`,
 `NoStepIndex/Model/Tower/IProp.lean`). This file shows that the invariant machinery over the cut at
 `b` only observes the world below `b`
 (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4 and §5). It builds on the
-registry of the tower (`NoStepIndex/Model/Inv/Tower/Registry.lean`), its decoder
+registry of the tower (`NoStepIndex/Model/InvTower/Registry.lean`), its decoder
 (`NoStepIndex/Model/Ghost/Labels.lean`) and the floor (`NoStepIndex/Model/Tower/Floor.lean`), and
 mentions no program:
 
