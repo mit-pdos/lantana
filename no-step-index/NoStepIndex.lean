@@ -68,12 +68,18 @@ import NoStepIndex.Lang.HeapLang
 import NoStepIndex.Lang.HeapAdequacy
 
 -- The libraries: techniques derived from the core
--- Knowledge: consistent knowledge, knowledge at a cut, in the logic and stored in the tower, the
--- closing theorem, the licence of a knowledge, claims
+-- Knowledge: consistent knowledge, knowledge at a cut, in the logic and stored in the tower
 import NoStepIndex.Lib.Knowledge.Knowledge
 import NoStepIndex.Lib.Knowledge.Cut
 import NoStepIndex.Lib.Knowledge.BIKnowledge
 import NoStepIndex.Lib.Knowledge.Tower
+-- Regimes: knowledge for a monotone, an antitone, a stratified and a measured validity
+import NoStepIndex.Lib.Regimes.Monotone
+import NoStepIndex.Lib.Regimes.BIMonotone
+import NoStepIndex.Lib.Regimes.Antitone
+import NoStepIndex.Lib.Regimes.Strata
+import NoStepIndex.Lib.Regimes.Measure
+-- Knowledge, for programs: the closing theorem, the licence of a knowledge, claims
 import NoStepIndex.Lib.Knowledge.Closing
 import NoStepIndex.Lib.Knowledge.Licence
 import NoStepIndex.Lib.Knowledge.LicenceTower

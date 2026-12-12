@@ -14,9 +14,11 @@
 #                                               (nothing of the judgment)
 #     Core/Level     (the judgment in the model)   all of Core/
 #   Lang/      the heap and the object language: Core/ and Lang/
-#   Lib/Knowledge/   consistent knowledge: Core/ and itself
-#   Lib/X/     another library: Core/, Lib/Knowledge/ and Lib/X/ itself; Lang/ only for the
-#              libraries of USES_LANG
+#   Lib/Knowledge/   consistent knowledge: Core/, Lib/Regimes/ and itself
+#   Lib/X/     another library: Core/, Lib/Knowledge/, Lib/Regimes/ and Lib/X/ itself; Lang/ only
+#              for the libraries of USES_LANG
+#   (Interim, until this check is replaced by the layers of the redesign: Lib/Regimes/, the
+#   regimes of a validity, is a library that every library may import, Lib/Knowledge/ included.)
 #   Examples/  everything
 #
 # The check is on direct imports; since it holds for every module, it holds transitively.
@@ -38,11 +40,11 @@ ALLOWED = {
     "Core/Level": set(CORE),
     "Lang": set(CORE) | {"Lang"},
 }
-# The libraries.  Lib/Knowledge is the one that the others may import.
-LIBS = ["Knowledge", "Stored", "Labels", "Contracts", "Tokens", "Scoped"]
+# The libraries.  Lib/Knowledge and Lib/Regimes are the ones that the others may import.
+LIBS = ["Knowledge", "Regimes", "Stored", "Labels", "Contracts", "Tokens", "Scoped"]
 USES_LANG = {"Tokens", "Scoped"}
 for lib in LIBS:
-    ALLOWED[f"Lib/{lib}"] = (set(CORE) | {f"Lib/{lib}", "Lib/Knowledge"}
+    ALLOWED[f"Lib/{lib}"] = (set(CORE) | {f"Lib/{lib}", "Lib/Knowledge", "Lib/Regimes"}
                              | ({"Lang"} if lib in USES_LANG else set()))
 
 

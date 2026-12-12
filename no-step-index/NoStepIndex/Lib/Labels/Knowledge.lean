@@ -1,4 +1,4 @@
-import NoStepIndex.Lib.Knowledge.BIKnowledge
+import NoStepIndex.Lib.Regimes.BIMonotone
 import NoStepIndex.Lib.Labels.Block
 
 /-! # A block of labels is a consistent knowledge

@@ -1,5 +1,6 @@
 import NoStepIndex.Core.Program.Total.Judgment
 import NoStepIndex.Lib.Knowledge.Claims
+import NoStepIndex.Lib.Regimes.Measure
 
 /-! # Claims of total correctness: a claim runs smaller claims
 
@@ -20,7 +21,7 @@ claims below it.
 * `A.tknown lt S` is what is known for this validity (`known`). A claim of it is a total
   weakest precondition over the decoder at that knowledge (`Claims.tknown_twp`).
 
-The validity is the *measured* validity of `NoStepIndex/Lib/Knowledge/Knowledge.lean`
+The validity is the *measured* validity of `NoStepIndex/Lib/Regimes/Measure.lean`
 (`Lattice.measured`) for the total judgment, and the closing is its induction
 (`Lattice.le_of_le_measured`): `docs/consistent-knowledge.md`, §4.
 

@@ -116,10 +116,6 @@ theorem known_exact (hV : ∀ G, Generated V G → ∀ c, V (known V) c ⊢ V G 
     known V c ⊣⊢ V (known V) c :=
   ⟨known_elim c, known_intro fun G hG => hV G hG c⟩
 
-/-- For a monotone validity, what is known is the greatest fixed point. -/
-theorem known_eq_gfp (hV : Mono V) : known V = gfp V := by
-  rw [known, Lattice.known_generated_eq_gfp hV, gfp_eq_lattice_gfp]
-
 /-- **Nothing is gained from another class of admissible knowledges.** What is known among a
 class that is closed under meets of families and under `V` is known. -/
 theorem le_known {adm : (C → PROP) → Prop}

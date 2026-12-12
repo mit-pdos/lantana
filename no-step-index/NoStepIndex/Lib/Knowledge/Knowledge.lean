@@ -256,88 +256,16 @@ theorem known_le_known_generated (hS : ∀ s : L → Prop, (∀ x, s x → A x) 
     (hV : ∀ y, A y → A (V y)) : known A V ≤ known (Generated V) V :=
   known_mono (fun _ h => h.mem hS hV) fun _ _ => le_refl _
 
-/-- For a monotone validity, what is known among the generated knowledges is the greatest fixed
-point. -/
-theorem known_generated_eq_gfp (hV : Monotone V) : known (Generated V) V = gfp V := by
-  refine le_antisymm (gfp_coind known_generated_consistent) ?_
-  rw [known_generated_eq_sInf]
-  refine le_sInf fun y hy => ?_
-  induction hy with
-  | apply _ ih => exact le_trans (gfp_unfold_le hV) (hV ih)
-  | sInf _ ih => exact le_sInf ih
-
-/-! ## The three regimes -/
-
-/-- For a monotone validity, an admissible knowledge is robust exactly when it is consistent. -/
-theorem robust_iff_consistent (hV : Monotone V) (hx : A x) : Robust A V x ↔ Consistent V x :=
-  ⟨fun h => h.consistent hx, fun h _ _ hxy => le_trans h (hV hxy)⟩
-
-/-- Positive self-reference: for a monotone validity what is known is the greatest fixed
-point. -/
-theorem known_eq_gfp (hV : Monotone V) : known (fun _ => True) V = gfp V := by
-  rw [known, robust_true, env_eq_of_monotone hV]
-
 /-- What is known is a fixed point of `V` as soon as `V` is monotone on the global
 knowledges. -/
 theorem known_eq_apply (hA : A (known A V))
     (hV : ∀ y, Global A V y → V (known A V) ≤ V y) : known A V = V (known A V) :=
   le_antisymm (known_consistent hA) (le_known hV)
 
-/-- For an antitone validity the robust form is constant. -/
-theorem robust_of_antitone (hV : Antitone V) (x : L) : robust (fun _ => True) V x = V ⊤ :=
-  le_antisymm (robust_le_apply trivial (le_top x)) (le_robust fun y _ _ => hV (le_top y))
-
-/-- Negative self-reference: for an antitone validity what is known is what is valid at every
-knowledge. -/
-theorem known_of_antitone (hV : Antitone V) : known (fun _ => True) V = V ⊤ := by
-  rw [known, show robust (fun _ => True) V = fun _ => V ⊤ from funext (robust_of_antitone hV)]
-  exact gfp_const _
-
 /-- The greatest knowledge is generated: the empty meet. -/
 theorem generated_top : Generated V ⊤ := .sInf (s := fun _ => False) fun _ h => h.elim
 
-/-- A constant validity is what is known. -/
-theorem known_const (c : L) : known (fun _ => True) (fun _ => c) = c := by
-  rw [known_eq_gfp fun _ _ _ => le_refl c]; exact gfp_const c
-
-/-- Mixed self-reference: for `W` monotone in its first argument and antitone in its second,
-what is known for `fun x => W x x` contains the greatest fixed point of the polarized
-approximation `fun x => W x ⊤`, in which the negative occurrence knows everything. -/
-theorem gfp_le_known_of_mixed {W : L → L → L} (h₁ : ∀ y, Monotone fun x => W x y)
-    (h₂ : ∀ x, Antitone (W x)) :
-    gfp (fun x => W x ⊤) ≤ known (fun _ => True) fun x => W x x :=
-  Robust.le_known fun y _ hy =>
-    le_trans (gfp_unfold_le (h₁ ⊤)) (le_trans (h₁ ⊤ hy) (h₂ y (le_top y)))
-
 end Robust
-
-/-! ## Replacing every occurrence is better than replacing the negative ones
-
-On the sets of Booleans let `W x y` hold of `true` when `false ∈ y` implies `false ∈ x`. The
-validity `fun x => W x x` holds of `true` at every knowledge, so `true` is known. The polarized
-approximation `fun x => W x ⊤` holds of `true` only if `false ∈ x`, and `false` is never in it,
-so its greatest fixed point is empty: the positive and the negative occurrence of the knowledge
-must be instantiated together for the claim to be seen as valid. -/
-
-/-- The inclusion `gfp_le_known_of_mixed` can be strict. -/
-theorem exists_gfp_ne_known_of_mixed :
-    ∃ W : (Bool → Prop) → (Bool → Prop) → Bool → Prop,
-      (∀ y, Monotone fun x => W x y) ∧ (∀ x, Antitone (W x)) ∧
-        gfp (fun x => W x ⊤) ≠ known (fun _ => True) fun x => W x x := by
-  refine ⟨fun x y b => b = true ∧ (y false → x false),
-    fun _ _ _ h _ hb => ⟨hb.1, fun hy => h false (hb.2 hy)⟩,
-    fun _ _ _ h _ hb => ⟨hb.1, fun hy => hb.2 (h false hy)⟩, fun e => ?_⟩
-  have hV : (fun x : Bool → Prop => fun b => b = true ∧ (x false → x false)) =
-      fun _ b => b = true :=
-    funext fun _ => funext fun _ => propext ⟨And.left, fun h => ⟨h, id⟩⟩
-  rw [hV, known_const] at e
-  have hmono : Monotone fun x : Bool → Prop =>
-      fun b => b = true ∧ ((⊤ : Bool → Prop) false → x false) :=
-    fun _ _ h _ hb => ⟨hb.1, fun hy => h false (hb.2 hy)⟩
-  have ht : gfp (fun x : Bool → Prop =>
-      fun b => b = true ∧ ((⊤ : Bool → Prop) false → x false)) true := e ▸ rfl
-  have hf := (gfp_unfold_le hmono true ht).2 (set_top_iff.2 trivial)
-  exact Bool.noConfusion (gfp_unfold_le hmono false hf).1
 
 /-! ## Consistent knowledges have no join
 
@@ -356,162 +284,6 @@ theorem exists_consistent_no_upper_bound :
   · intro z hx hy hz
     exact hz true (hx true rfl) (hy false rfl)
 
-/-! ## Strata -/
-
-section Triangular
-variable {L M : Type _} [CompleteLattice L] [CompleteLattice M]
-variable {A₁ : L → Prop} {A₂ : M → Prop} {V₁ : L → L} {V₂ : L → M → M}
-
-/-- A triangular validity on a product: the first component does not mention the second. -/
-def tri (V₁ : L → L) (V₂ : L → M → M) (p : L × M) : L × M := (V₁ p.1, V₂ p.1 p.2)
-
-/-- Admissibility on a product, componentwise. -/
-def prodAdm (A₁ : L → Prop) (A₂ : M → Prop) (p : L × M) : Prop := A₁ p.1 ∧ A₂ p.2
-
-/-- The first component of what is known for a triangular validity is what is known for the
-first component alone. -/
-theorem known_tri_fst (h₂ : A₂ ⊤) :
-    (known (prodAdm A₁ A₂) (tri V₁ V₂)).1 = known A₁ V₁ :=
-  le_antisymm
-    (Robust.le_known fun y hy hxy =>
-      (robust_known (A := prodAdm A₁ A₂) (V := tri V₁ V₂) (y, ⊤) ⟨hy, h₂⟩
-        (prod_le_iff.2 ⟨hxy, le_top _⟩)).1)
-    (Robust.le_known (A := prodAdm A₁ A₂) (V := tri V₁ V₂) (x := (known A₁ V₁, ⊥))
-      fun y hy hxy => prod_le_iff.2 ⟨robust_known y.1 hy.1 hxy.1, bot_le _⟩).1
-
-/-- The second component of what is known for a triangular validity is known at the knowledge
-of the first component: the stratified knowledge contains the flat one. -/
-theorem known_tri_snd_le (h₁ : A₁ (known A₁ V₁)) :
-    (known (prodAdm A₁ A₂) (tri V₁ V₂)).2 ≤ known A₂ (V₂ (known A₁ V₁)) :=
-  Robust.le_known fun y hy hxy =>
-    (robust_known (A := prodAdm A₁ A₂) (V := tri V₁ V₂) (known A₁ V₁, y) ⟨h₁, hy⟩
-      (prod_le_iff.2 ⟨(Robust.le_known fun y' hy' hxy' =>
-          (robust_known (A := prodAdm A₁ A₂) (V := tri V₁ V₂) (y', y) ⟨hy', hy⟩
-            (prod_le_iff.2 ⟨hxy', hxy⟩)).1), hxy⟩)).2
-
-/-- The stratified knowledge is consistent for the triangular validity. -/
-theorem tri_consistent (h₁ : A₁ (known A₁ V₁)) (h₂ : A₂ (known A₂ (V₂ (known A₁ V₁)))) :
-    Consistent (tri V₁ V₂) (known A₁ V₁, known A₂ (V₂ (known A₁ V₁))) :=
-  ⟨known_consistent h₁, known_consistent h₂⟩
-
-/-- The stratified knowledge can be strictly above the flat one: on `Prop × Prop` with the first
-component never valid and the second valid when the first is not known, the flat knowledge has
-the second component `False` (some knowledge above knows the first) and the stratified one has
-`True`. -/
-theorem exists_known_tri_snd_ne :
-    ∃ (V₁ : Prop → Prop) (V₂ : Prop → Prop → Prop),
-      (known (prodAdm (fun _ => True) fun _ => True) (tri V₁ V₂)).2 ≠
-        known (fun _ => True) (V₂ (known (fun _ => True) V₁)) := by
-  refine ⟨fun _ => False, fun y₁ _ => ¬y₁, fun h => ?_⟩
-  have h₁ : known (fun _ : Prop => True) (fun _ => False) = False := known_const False
-  have h₂ : known (fun _ : Prop => True) (fun _ : Prop => ¬False) = (¬False) := known_const _
-  rw [h₁, h₂] at h
-  have hk := (robust_known (A := prodAdm (fun _ : Prop => True) fun _ : Prop => True)
-    (V := tri (fun _ : Prop => False) fun y₁ _ => ¬y₁) (True, True) ⟨trivial, trivial⟩
-    (prod_le_iff.2 ⟨fun _ => trivial, fun _ => trivial⟩)).2
-  exact hk (h ▸ not_false) trivial
-
-/-- With the generated knowledges the comparison `known_tri_snd_le` fails: what is known for the
-product is found through approximations of the first component, where the stratified knowledge
-sees the first component only as it is in the end, and the product may know more. Both are
-consistent. On `Prop × (Bool → Prop)` let `V₁` be `False` and let `V₂ y₁ z` hold of `true` when
-`y₁` holds or `false` is not in `z`. The knowledges that the product generates are `(True, ⊤)`
-and `(False, {true})`, so `true` is known in the second component. Stratified, the first
-component is `False` and `V₂ False ⊤` is empty. -/
-theorem exists_known_generated_tri_snd_not_le :
-    ∃ (V₁ : Prop → Prop) (V₂ : Prop → (Bool → Prop) → Bool → Prop),
-      ¬(known (Generated (tri V₁ V₂)) (tri V₁ V₂)).2 ≤
-        known (Generated (V₂ (known (Generated V₁) V₁))) (V₂ (known (Generated V₁) V₁)) := by
-  refine ⟨fun _ => False, fun y₁ z b => b = true ∧ (y₁ ∨ ¬z false), fun h => ?_⟩
-  have hflat := (generated_known
-    (V := tri (fun _ : Prop => False) fun y₁ (z : Bool → Prop) b => b = true ∧ (y₁ ∨ ¬z false))).mem
-    (A := fun p => p.2 true ∧ (p.2 false → p.1))
-    (fun s hs => ⟨set_sInf_iff.2 fun _ ⟨p, hp, e⟩ => e ▸ (hs p hp).1,
-      fun hf _ ⟨p, hp, e⟩ => e ▸ (hs p hp).2 (set_sInf_iff.1 hf p.2 ⟨p, hp, rfl⟩)⟩)
-    (fun y hy => ⟨⟨rfl, (Classical.em (y.2 false)).imp hy.2 id⟩,
-      fun hf => Bool.noConfusion hf.1⟩)
-  have h₁ : ¬known (Generated fun _ : Prop => False) (fun _ => False) :=
-    known_generated_consistent (V := fun _ : Prop => False)
-  have htop : Generated (fun (z : Bool → Prop) b => b = true ∧
-      (known (Generated fun _ : Prop => False) (fun _ => False) ∨ ¬z false)) ⊤ :=
-    .sInf (s := fun _ => False) fun _ h => h.elim
-  exact (htop.known_le_apply true (h true hflat.1)).2.elim h₁
-    fun hn => hn (set_top_iff.2 trivial)
-
-/-- With the generated knowledges the stratified knowledge may also know more than the product
-(the example of `exists_known_tri_snd_ne`): the two are not comparable in general. -/
-theorem exists_known_generated_tri_snd_not_ge :
-    ∃ (V₁ : Prop → Prop) (V₂ : Prop → Prop → Prop),
-      ¬known (Generated (V₂ (known (Generated V₁) V₁))) (V₂ (known (Generated V₁) V₁)) ≤
-        (known (Generated (tri V₁ V₂)) (tri V₁ V₂)).2 := by
-  refine ⟨fun _ => False, fun y₁ _ => ¬y₁, fun h => ?_⟩
-  have h₁ : ¬known (Generated fun _ : Prop => False) (fun _ => False) :=
-    known_generated_consistent (V := fun _ : Prop => False)
-  have h₂ : known
-      (Generated fun _ : Prop => ¬known (Generated fun _ : Prop => False) (fun _ => False))
-      (fun _ : Prop => ¬known (Generated fun _ : Prop => False) (fun _ => False)) :=
-    le_known (z := True) (fun _ _ _ => h₁) trivial
-  have htop : Generated (tri (fun _ : Prop => False) fun y₁ (_ : Prop) => ¬y₁) ⊤ :=
-    .sInf (s := fun _ => False) fun _ h => h.elim
-  exact htop.known_le_apply.2 (h h₂) fun _ ⟨_, hf, _⟩ => hf.elim
-
-end Triangular
-
-section Stratified
-variable {I : Type _} {lt : I → I → Prop} {C : I → Type _} [∀ r, CompleteLattice (C r)]
-
-/-- The *stratified knowledge* along a well-founded order: at each rank `r`, what is known for
-the validity of rank `r` taken at the stratified knowledge of the ranks below `r`. A rank
-mentions the ranks below it exactly and itself robustly. -/
-noncomputable def knownStrat (hwf : WellFounded lt)
-    (A : ∀ r, (∀ s, lt s r → C s) → C r → Prop)
-    (V : ∀ r, (∀ s, lt s r → C s) → C r → C r) : ∀ r, C r :=
-  hwf.fix fun r below => known (A r below) (V r below)
-
-variable {hwf : WellFounded lt} {A : ∀ r, (∀ s, lt s r → C s) → C r → Prop}
-  {V : ∀ r, (∀ s, lt s r → C s) → C r → C r}
-
-/-- The stratified knowledge of rank `r` is what is known at the stratified knowledge below
-`r`. -/
-theorem knownStrat_eq (r : I) :
-    knownStrat hwf A V r =
-      known (A r fun s _ => knownStrat hwf A V s) (V r fun s _ => knownStrat hwf A V s) :=
-  hwf.fix_eq _ r
-
-/-- The stratified knowledge is consistent at every rank at which it is admissible. -/
-theorem knownStrat_consistent (r : I)
-    (h : A r (fun s _ => knownStrat hwf A V s) (knownStrat hwf A V r)) :
-    knownStrat hwf A V r ≤ V r (fun s _ => knownStrat hwf A V s) (knownStrat hwf A V r) := by
-  have e := knownStrat_eq (hwf := hwf) (A := A) (V := V) r
-  rw [e] at h ⊢
-  exact known_consistent h
-
-/-- With the generated knowledges at every rank, the stratified knowledge is consistent at every
-rank, with no hypothesis. -/
-theorem knownStrat_generated_consistent (r : I) :
-    knownStrat hwf (fun r below => Generated (V r below)) V r ≤
-      V r (fun s _ => knownStrat hwf (fun r below => Generated (V r below)) V s)
-        (knownStrat hwf (fun r below => Generated (V r below)) V r) :=
-  knownStrat_consistent r (by rw [knownStrat_eq]; exact generated_known)
-
-/-- If no rank mentions itself, the stratified knowledge solves the recursion on the rank. -/
-theorem knownStrat_eq_of_const {V₀ : ∀ r, (∀ s, lt s r → C s) → C r} (r : I) :
-    knownStrat hwf (fun _ _ _ => True) (fun r below _ => V₀ r below) r =
-      V₀ r fun s _ => knownStrat hwf (fun _ _ _ => True) (fun r below _ => V₀ r below) s := by
-  rw [knownStrat_eq, known_const]
-
-/-- If no rank mentions itself, the stratified knowledge is the only solution of the recursion
-on the rank. -/
-theorem eq_knownStrat_of_const {V₀ : ∀ r, (∀ s, lt s r → C s) → C r} {K : ∀ r, C r}
-    (h : ∀ r, K r = V₀ r fun s _ => K s) (r : I) :
-    K r = knownStrat hwf (fun _ _ _ => True) (fun r below _ => V₀ r below) r := by
-  induction r using hwf.induction with
-  | _ r ih =>
-    rw [h r, knownStrat_eq_of_const]
-    exact congrArg (V₀ r) (funext fun s => funext fun hs => ih s hs)
-
-end Stratified
-
 /-! ## Closing -/
 
 section Closing
@@ -526,19 +298,6 @@ theorem guard_le {φ : Prop} (h : φ) (x : M) : guard φ x ≤ x := sInf_le ⟨h
 
 theorem le_guard {φ : Prop} {x z : M} (h : φ → z ≤ x) : z ≤ guard φ x :=
   le_sInf fun _ ⟨hφ, e⟩ => e ▸ h hφ
-
-/-- The *measured* validity for a judgment `T` (the judgment `T y c` of the claim `c` in the
-world of the knowledge `y`) and an order on the claims: the claim `c` is valid at `y` when its
-judgment holds under the hypothesis that the claims of `y` below `c` entail theirs. -/
-def measured (lt : C → C → Prop) (T : (C → M) → C → M) (y : C → M) (c : C) : M :=
-  guard (∀ c', lt c' c → y c' ≤ T y c') (T y c)
-
-/-- Inductive closing: along a well-founded order, a knowledge that is consistent for the
-measured validity entails the judgment. No law of `T` is used. -/
-theorem le_of_le_measured {lt : C → C → Prop} (hwf : WellFounded lt) {T : (C → M) → C → M}
-    {y : C → M} (h : Consistent (measured lt T) y) : y ≤ T y := fun c => by
-  induction c using hwf.induction with
-  | _ c ih => exact le_trans (h c) (guard_le ih _)
 
 end Closing
 

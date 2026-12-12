@@ -1,5 +1,5 @@
 import NoStepIndex.Core.Level.Level
-import NoStepIndex.Lib.Knowledge.BIKnowledge
+import NoStepIndex.Lib.Regimes.BIMonotone
 
 /-! # Stored judgments
 
