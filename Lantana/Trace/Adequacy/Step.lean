@@ -5,9 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Model
-public import Lantana.BaseLogic.Ranks
 public import Lantana.ProgramLogic.OblForest
-public import Lantana.ProgramLogic.Ranks
 
 /-! # Adequacy: facts about one step
 
@@ -272,32 +270,33 @@ section Ghost
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic (toVal)
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
+variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] {Idx : Type}
+  [ModelGS Idx GS]
 
 /-- The `Th.done` token of a finished thread `j` running `e` (`True` for a running one). -/
-noncomputable def doneToken (j : ThreadId) (e : Expr) : IProp GF :=
+noncomputable def doneToken (j : ThreadId) (e : Expr) : PROP :=
   match toVal e with
   | some _ => Th.done j
   | none => iprop(True)
 
 instance doneToken_persistent (j : ThreadId) (e : Expr) :
-    Persistent (doneToken (GF := GF) j e) := by
+    Persistent (doneToken (PROP := PROP) j e) := by
   unfold doneToken
   split <;> infer_instance
 
 /-- The `Th.done` tokens of the finished threads of the pool `tp`. -/
-noncomputable def doneTokens (tp : ThreadPool Expr) : IProp GF :=
+noncomputable def doneTokens (tp : ThreadPool Expr) : PROP :=
   iprop([∗list] j ↦ e ∈ tp, doneToken j e)
 
 instance doneTokens_persistent (tp : ThreadPool Expr) :
-    Persistent (doneTokens (GF := GF) tp) := by
+    Persistent (doneTokens (PROP := PROP) tp) := by
   unfold doneTokens
   infer_instance
 
 /-- The owners of the obligations are below the thread count of the model. -/
 theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (PROP := IProp GF) h a Ω W FW n tc crashed ⊢
+    modelInterp (PROP := PROP) h a Ω W FW n tc crashed ⊢
       ⌜∀ k fu o, get? Ω k = some (.assigned fu o) → o < tc⌝ := by
   unfold modelInterp
   iintro ⟨-, -, Hf, -, -⟩
@@ -311,7 +310,7 @@ threads and the model at the crashed threads of `ρ`. -/
 theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : ThreadPool Expr}
     {ρ : Cfg Expr State} (hτ : ρ.1 = tp) (h : List MEvent) (a : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (n : Nat) :
-    doneTokens tp ∗ modelInterp (PROP := IProp GF) h a Ω W FW n tp.length (Cfg.Crashed ρ) ⊢
+    doneTokens tp ∗ modelInterp (PROP := PROP) h a Ω W FW n tp.length (Cfg.Crashed ρ) ⊢
       ⌜ObligationsThreadActive Ω ρ⌝ := by
   classical
   by_cases hact : ObligationsThreadActive Ω ρ
@@ -330,7 +329,7 @@ theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : T
     icases Th.crashed_modelInterp_not_owner hc (hlt k fu o hk) h a Ω W FW n $$ HM with %hno
     exact (hno k fu hk).elim
   ihave Hd := BigSepL.bigSepL_lookup he $$ HD
-  have hd : doneToken (GF := GF) o e = Th.done o := by simp [doneToken, hv]
+  have hd : doneToken (PROP := PROP) o e = Th.done o := by simp [doneToken, hv]
   rw [hd]
   icases Th.done_modelInterp_not_owner o h a Ω W FW n tp.length _ $$ [$Hd $HM] with %hno
   exact (hno k fu hk).elim
@@ -338,7 +337,7 @@ theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : T
 /-- A stutter moves the model to the next step index. -/
 theorem modelInterp_step_idx (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (PROP := IProp GF) h a Ω W FW n tc crashed ⊢
+    modelInterp (PROP := PROP) h a Ω W FW n tc crashed ⊢
       |==> modelInterp (h ++ [(n + 1, Ω)]) (a + 1) Ω W FW (n + 1) tc crashed := by
   unfold modelInterp
   iintro ⟨HH, Hs, Hf, Hw, HFW, %hI⟩
