@@ -1,14 +1,17 @@
 import NoStepIndex.Model.Knowledge.Cut
+import NoStepIndex.Model.Knowledge.Robust
 
 /-! # Knowledge for a monotone validity
 
-Consistent knowledge (`NoStepIndex/Model/Knowledge/Knowledge.lean`) and knowledge at a cut
+Consistent knowledge (`NoStepIndex/Model/Knowledge/Knowledge.lean`), robust knowledge
+(`NoStepIndex/Model/Knowledge/Robust.lean`) and knowledge at a cut
 (`NoStepIndex/Model/Knowledge/Cut.lean`) when the validity `V` is monotone: positive
 self-reference.
 
-* What is known is the greatest fixed point, among the generated knowledges and among all
-  knowledges (`known_generated_eq_gfp`, `known_eq_gfp`); a robust knowledge is a consistent one
-  (`robust_iff_consistent`); a constant validity is what is known (`known_const`).
+* What is known is the greatest fixed point (`known_generated_eq_gfp`), and so is what is known
+  among all knowledges (`knownAmong_eq_gfp`); an admissible knowledge is robust exactly when it
+  is consistent (`robust_iff_consistent`); with every knowledge admissible, a constant validity
+  is what is known (`knownAmong_const`).
 * A cut `u` is *closed* when `V u ≤ u`. What is known at a closed cut is an exact solution
   (`knownAt_eq_apply_of_monotone`), and every consistent knowledge inside a cut is known there
   (`le_knownAt_of_monotone`, `le_knownAt_of_eq_apply`); what is known grows with the cut
@@ -16,9 +19,9 @@ self-reference.
   (`knownAt_top_of_monotone`), the least closed cut the least one (`knownAt_lfp`), and the least
   fixed point is what is known in every closed world (`lfp_eq_sInf_knownAt`).
 * Mixed variance. For `fun x => W x x` with `W` monotone in its first argument and antitone in
-  its second, what is known contains the greatest fixed point of the polarized approximation
-  `fun x => W x ⊤` (`gfp_le_known_of_mixed`), strictly in general
-  (`exists_gfp_ne_known_of_mixed`). -/
+  its second, what is known among all knowledges contains the greatest fixed point of the
+  polarized approximation `fun x => W x ⊤` (`gfp_le_knownAmong_of_mixed`), strictly in general
+  (`exists_gfp_ne_knownAmong_of_mixed`). -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -26,36 +29,32 @@ namespace Lattice
 section
 variable {L : Type _} [CompleteLattice L] {A A' : L → Prop} {V V' : L → L} {x y z : L}
 
-/-- For a monotone validity, what is known among the generated knowledges is the greatest fixed
-point. -/
-theorem known_generated_eq_gfp (hV : Monotone V) : known (Generated V) V = gfp V := by
-  refine le_antisymm (gfp_coind known_generated_consistent) ?_
-  rw [known_generated_eq_sInf]
-  refine le_sInf fun y hy => ?_
-  induction hy with
-  | apply _ ih => exact le_trans (gfp_unfold_le hV) (hV ih)
-  | sInf _ ih => exact le_sInf ih
+/-- For a monotone validity, what is known is the greatest fixed point: it is consistent, and the
+greatest fixed point is valid at every generated knowledge that contains it. -/
+theorem known_generated_eq_gfp (hV : Monotone V) : known V = gfp V :=
+  le_antisymm (gfp_coind known_consistent)
+    (known_coind fun _ _ h => le_trans (gfp_unfold_le hV) (hV h))
 
 /-- For a monotone validity, an admissible knowledge is robust exactly when it is consistent. -/
 theorem robust_iff_consistent (hV : Monotone V) (hx : A x) : Robust A V x ↔ Consistent V x :=
   ⟨fun h => h.consistent hx, fun h _ _ hxy => le_trans h (hV hxy)⟩
 
-/-- Positive self-reference: for a monotone validity what is known is the greatest fixed
-point. -/
-theorem known_eq_gfp (hV : Monotone V) : known (fun _ => True) V = gfp V := by
-  rw [known, robust_true, env_eq_of_monotone hV]
+/-- Positive self-reference: for a monotone validity what is known among all knowledges is the
+greatest fixed point. -/
+theorem knownAmong_eq_gfp (hV : Monotone V) : knownAmong (fun _ => True) V = gfp V := by
+  rw [knownAmong, robust_true, env_eq_of_monotone hV]
 
-/-- A constant validity is what is known. -/
-theorem known_const (c : L) : known (fun _ => True) (fun _ => c) = c := by
-  rw [known_eq_gfp fun _ _ _ => le_refl c]; exact gfp_const c
+/-- A constant validity is what is known among all knowledges. -/
+theorem knownAmong_const (c : L) : knownAmong (fun _ => True) (fun _ => c) = c := by
+  rw [knownAmong_eq_gfp fun _ _ _ => le_refl c]; exact gfp_const c
 
 /-- Mixed self-reference: for `W` monotone in its first argument and antitone in its second,
-what is known for `fun x => W x x` contains the greatest fixed point of the polarized
-approximation `fun x => W x ⊤`, in which the negative occurrence knows everything. -/
-theorem gfp_le_known_of_mixed {W : L → L → L} (h₁ : ∀ y, Monotone fun x => W x y)
+what is known among all knowledges for `fun x => W x x` contains the greatest fixed point of the
+polarized approximation `fun x => W x ⊤`, in which the negative occurrence knows everything. -/
+theorem gfp_le_knownAmong_of_mixed {W : L → L → L} (h₁ : ∀ y, Monotone fun x => W x y)
     (h₂ : ∀ x, Antitone (W x)) :
-    gfp (fun x => W x ⊤) ≤ known (fun _ => True) fun x => W x x :=
-  Robust.le_known fun y _ hy =>
+    gfp (fun x => W x ⊤) ≤ knownAmong (fun _ => True) fun x => W x x :=
+  Robust.le_knownAmong fun y _ hy =>
     le_trans (gfp_unfold_le (h₁ ⊤)) (le_trans (h₁ ⊤ hy) (h₂ y (le_top y)))
 
 end
@@ -75,18 +74,18 @@ approximation `fun x => W x ⊤` holds of `true` only if `false ∈ x`, and `fal
 so its greatest fixed point is empty: the positive and the negative occurrence of the knowledge
 must be instantiated together for the claim to be seen as valid. -/
 
-/-- The inclusion `gfp_le_known_of_mixed` can be strict. -/
-theorem exists_gfp_ne_known_of_mixed :
+/-- The inclusion `gfp_le_knownAmong_of_mixed` can be strict. -/
+theorem exists_gfp_ne_knownAmong_of_mixed :
     ∃ W : (Bool → Prop) → (Bool → Prop) → Bool → Prop,
       (∀ y, Monotone fun x => W x y) ∧ (∀ x, Antitone (W x)) ∧
-        gfp (fun x => W x ⊤) ≠ known (fun _ => True) fun x => W x x := by
+        gfp (fun x => W x ⊤) ≠ knownAmong (fun _ => True) fun x => W x x := by
   refine ⟨fun x y b => b = true ∧ (y false → x false),
     fun _ _ _ h _ hb => ⟨hb.1, fun hy => h false (hb.2 hy)⟩,
     fun _ _ _ h _ hb => ⟨hb.1, fun hy => hb.2 (h false hy)⟩, fun e => ?_⟩
   have hV : (fun x : Bool → Prop => fun b => b = true ∧ (x false → x false)) =
       fun _ b => b = true :=
     funext fun _ => funext fun _ => propext ⟨And.left, fun h => ⟨h, id⟩⟩
-  rw [hV, known_const] at e
+  rw [hV, knownAmong_const] at e
   have hmono : Monotone fun x : Bool → Prop =>
       fun b => b = true ∧ ((⊤ : Bool → Prop) false → x false) :=
     fun _ _ h _ hb => ⟨hb.1, fun hy => h false (hb.2 hy)⟩

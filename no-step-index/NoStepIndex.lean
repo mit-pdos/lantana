@@ -22,8 +22,9 @@ import NoStepIndex.Model.Ghost.Names
 import NoStepIndex.Model.Ghost.Named
 import NoStepIndex.Model.Ghost.Base
 import NoStepIndex.Model.Ghost.Labels
--- Knowledge: consistent knowledge, knowledge at a cut, in the logic and stored in the tower
+-- Knowledge: consistent and robust knowledge, at a cut, in the logic and stored in the tower
 import NoStepIndex.Model.Knowledge.Knowledge
+import NoStepIndex.Model.Knowledge.Robust
 import NoStepIndex.Model.Knowledge.Cut
 import NoStepIndex.Model.Knowledge.BIKnowledge
 import NoStepIndex.Model.Knowledge.Tower

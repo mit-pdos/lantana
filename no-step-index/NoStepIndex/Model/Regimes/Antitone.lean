@@ -1,14 +1,17 @@
 import NoStepIndex.Model.Knowledge.Cut
+import NoStepIndex.Model.Knowledge.Robust
 
 /-! # Knowledge for an antitone validity
 
-Consistent knowledge and knowledge at a cut (`NoStepIndex/Model/Knowledge/Cut.lean`) when the
-validity `V` is antitone: negative self-reference. The robust form is constant
-(`robust_of_antitone`), and in the open world what is known is only what is valid at every
-knowledge, `V ⊤` (`known_of_antitone`, `known_generated_of_antitone`). At a cut `u` it is what
-passes the cut, within the cut (`knownAt_of_antitone`). At the cut of what passes a set of tests
-it is what passes the tests when that is consistent (`knownAt_tests`), and an exact solution
-when the tests pass themselves (`knownAt_tests_eq_apply`). An anchored fixed point of
+Consistent knowledge, robust knowledge (`NoStepIndex/Model/Knowledge/Robust.lean`) and knowledge
+at a cut (`NoStepIndex/Model/Knowledge/Cut.lean`) when the validity `V` is antitone: negative
+self-reference. In the open world what is known is only what is valid at every knowledge, `V ⊤`
+(`known_generated_of_antitone`); with every knowledge admissible the robust form is constant
+(`robust_of_antitone`), and what is known among all knowledges is `V ⊤` too
+(`knownAmong_of_antitone`). At a cut `u` what is known is what passes the cut, within the cut
+(`knownAt_of_antitone`). At the cut of what passes a set of tests it is what passes the tests
+when that is consistent (`knownAt_tests`), and an exact solution when the tests pass themselves
+(`knownAt_tests_eq_apply`). An anchored fixed point of
 `NoStepIndex/Model/Contracts/Antitone.lean` is what is known at the cut of what passes its tests
 (`Lattice.anchored_iff_knownAt`). -/
 
@@ -22,10 +25,11 @@ variable {L : Type _} [CompleteLattice L] {A A' : L → Prop} {V V' : L → L} {
 theorem robust_of_antitone (hV : Antitone V) (x : L) : robust (fun _ => True) V x = V ⊤ :=
   le_antisymm (robust_le_apply trivial (le_top x)) (le_robust fun y _ _ => hV (le_top y))
 
-/-- Negative self-reference: for an antitone validity what is known is what is valid at every
-knowledge. -/
-theorem known_of_antitone (hV : Antitone V) : known (fun _ => True) V = V ⊤ := by
-  rw [known, show robust (fun _ => True) V = fun _ => V ⊤ from funext (robust_of_antitone hV)]
+/-- Negative self-reference: for an antitone validity what is known among all knowledges is
+what is valid at every knowledge. -/
+theorem knownAmong_of_antitone (hV : Antitone V) : knownAmong (fun _ => True) V = V ⊤ := by
+  rw [knownAmong,
+    show robust (fun _ => True) V = fun _ => V ⊤ from funext (robust_of_antitone hV)]
   exact gfp_const _
 
 end
@@ -40,9 +44,8 @@ variable {L : Type _} [CompleteLattice L] {V C : L → L} {u x t : L}
 
 /-- What is known in the open world, for an antitone validity: what is valid at every
 knowledge. -/
-theorem known_generated_of_antitone (hV : Antitone V) : known (Generated V) V = V ⊤ :=
-  le_antisymm (Generated.known_le_apply generated_top)
-    (Robust.le_known fun y _ _ => hV (le_top y))
+theorem known_generated_of_antitone (hV : Antitone V) : known V = V ⊤ :=
+  le_antisymm (Generated.known_le_apply generated_top) (le_known fun y _ => hV (le_top y))
 
 theorem cutAt_antitone (hV : Antitone V) : Antitone (cutAt u V) := fun _ _ h =>
   le_inf (le_trans inf_le_left (hV (le_inf (le_trans inf_le_left h) inf_le_right)))
