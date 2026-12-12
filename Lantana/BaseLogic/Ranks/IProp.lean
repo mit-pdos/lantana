@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Ghost.Own
+public import Lantana.BaseLogic.Ranks.Ghost.Own
 public import NoStepIndex.Model.Tower.Floor
 public import NoStepIndex.Model.InvTower.Registry
 
@@ -18,8 +18,8 @@ and whose ghost state at each rank is `GF.F`; `ElemG GF A` places
 the camera `A` in the base, so that `iOwn γ a : IProp GF` owns `a : A` at the ghost name `γ`.
 `IPropAt GF r` are the propositions that fit at the rank `r`. The ranks (`Rank`, `HasRank`,
 `Fits`, `RankEq`, `RankLe`, `FitsBelow`) and the floor of a proposition at a rank (`floor`, its
-laws and its proof-mode instances) are exported from `NoStepIndex`, the ownership of ghost state
-from `Lantana.Ghost`, with the lemmas of their namespaces. -/
+laws and its proof-mode instances) are exported from `NoStepIndex`, with the lemmas of their
+namespaces. `IProp GF` is a model of the logic (`Lantana/BaseLogic/Ranks/Logic.lean`). -/
 
 @[expose] public section
 
@@ -57,16 +57,9 @@ abbrev ElemG (GF : WorldSig.{u}) (A : Type v) [ORA A] :=
 elaborated at its rank order. -/
 abbrev IPropAt (GF : WorldSig.{u}) (r : GF.I) : Type u := {P : IProp GF // Fits r P}
 
-/-! ## The vocabulary of ranks, of the floor and of ghost ownership -/
-
-export Iris (GName)
+/-! ## The vocabulary of ranks and of the floor -/
 
 export NoStepIndex (Rank HasRank Fits RankEq RankLe FitsBelow)
-
-export Ghost (GSig GRes iOwn iOwn_op iOwn_ord_mono iOwn_mono iOwn_valid iOwn_valid_op
-  iOwn_valid_r iOwn_valid_l iOwn_alloc_strong_dep iOwn_alloc_cofinite_dep iOwn_alloc_strong
-  iOwn_alloc_cofinite iOwn_alloc_dep iOwn_alloc iOwn_updateP iOwn_update iOwn_update_op iOwn_unit
-  bigOpM_iOwn_entail)
 
 namespace ElemG
 

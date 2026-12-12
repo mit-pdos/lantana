@@ -12,7 +12,7 @@ public import Iris.BI.Lib.Fractional
 
 The authority `γ ↪●MN{dq} n` over a natural number that only grows, and the persistent lower
 bounds `γ ↪◯MN n`, through `iOwn` at the camera `MonoNat` of a `MonoNatG G` signature. Names
-and statements are those of Iris-Lean's `Iris/BI/Lib/MonoNat.lean`, over `IProp I (GRes G) F`.
+and statements are those of Iris-Lean's `Iris/BI/Lib/MonoNat.lean`, over `PROP`.
 -/
 
 @[expose] public noncomputable section
@@ -31,15 +31,15 @@ attribute [reducible, instance] MonoNatG.elem
 
 namespace MonoNat
 
-variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} [MonoNatG G]
+variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] [MonoNatG G]
 open MonoNatG
 
 /-- The fraction `dq` of the authority of `γ`, at `n`. -/
-def auth_own (γ : GName) (dq : DFrac) (n : MaxNat) : IProp I (GRes G) F :=
+def auth_own (γ : GName) (dq : DFrac) (n : MaxNat) : PROP :=
   iOwn (E := elem) γ (MonoNat.auth dq n)
 
 /-- The number of `γ` is at least `n`. -/
-def lb_own (γ : GName) (n : MaxNat) : IProp I (GRes G) F :=
+def lb_own (γ : GName) (n : MaxNat) : PROP :=
   iOwn (E := elem) γ (MonoNat.lb n)
 
 notation γ " ↪●MN{" dq "} " n => auth_own γ dq n
@@ -49,11 +49,11 @@ notation γ " ↪◯MN " n => lb_own γ n
 
 variable {γ : GName}
 
-instance {n : MaxNat} : Persistent (PROP := IProp I (GRes G) F) (γ ↪●MN□ n) := by
+instance {n : MaxNat} : Persistent (PROP := PROP) (γ ↪●MN□ n) := by
   unfold auth_own
   infer_instance
 
-instance {n : MaxNat} : Persistent (PROP := IProp I (GRes G) F) (γ ↪◯MN n) := by
+instance {n : MaxNat} : Persistent (PROP := PROP) (γ ↪◯MN n) := by
   unfold lb_own
   infer_instance
 
@@ -61,20 +61,20 @@ instance : IsUnit (◯MN 0 : MonoNat) := by
   infer_instance
 
 instance {n : MaxNat} :
-    Fractional (PROP := IProp I (GRes G) F) (fun q : Qp => γ ↪●MN{.own q} n) where
+    Fractional (PROP := PROP) (fun q : Qp => γ ↪●MN{.own q} n) where
   fractional p q := by
     unfold auth_own
     rw [←iOwn_op.to_eq]
     exact (congrArg (iOwn _) (auth_dfrac_op (.own p) (.own q) _)).to_bi
 
 instance {n : MaxNat} (q : Qp) {ioΦ ioq : ProofMode.InOut} :
-    AsFractional (PROP := IProp I (GRes G) F) (γ ↪●MN{.own q} n) ioΦ
+    AsFractional (PROP := PROP) (γ ↪●MN{.own q} n) ioΦ
       (fun q : Qp => γ ↪●MN{.own q} n) ioq q where
   as_fractional := .rfl
   as_fractional_fractional := inferInstance
 
 theorem auth_own_agree (γ : GName) (dq1 dq2 : DFrac) (n1 n2 : MaxNat) :
-    ⊢@{IProp I (GRes G) F} (γ ↪●MN{dq1} n1) -∗ (γ ↪●MN{dq2} n2) -∗
+    ⊢@{PROP} (γ ↪●MN{dq1} n1) -∗ (γ ↪●MN{dq2} n2) -∗
       ⌜✓ (dq1 • dq2) ∧ n1 = n2⌝ := by
   unfold auth_own
   iintro H1 H2
@@ -83,7 +83,7 @@ theorem auth_own_agree (γ : GName) (dq1 dq2 : DFrac) (n1 n2 : MaxNat) :
   exact (auth_dfrac_op_valid dq1 dq2 n1 n2).mp Hvalid
 
 theorem auth_own_exclusive (γ : GName) (n1 n2 : MaxNat) :
-    ⊢@{IProp I (GRes G) F} (γ ↪●MN n1) -∗ (γ ↪●MN n2) -∗ False := by
+    ⊢@{PROP} (γ ↪●MN n1) -∗ (γ ↪●MN n2) -∗ False := by
   unfold auth_own
   iintro H1 H2
   icases iOwn_valid_op $$ [$H1 $H2] with %Hvalid
@@ -91,7 +91,7 @@ theorem auth_own_exclusive (γ : GName) (n1 n2 : MaxNat) :
   exact (auth_op_valid _ _).mp Hvalid
 
 theorem auth_lb_own_valid (γ : GName) (dq : DFrac) (n m : MaxNat) :
-    ⊢@{IProp I (GRes G) F} (γ ↪●MN{dq} n) -∗ (γ ↪◯MN m) -∗ ⌜✓ dq ∧ m ≤ n⌝ := by
+    ⊢@{PROP} (γ ↪●MN{dq} n) -∗ (γ ↪◯MN m) -∗ ⌜✓ dq ∧ m ≤ n⌝ := by
   unfold auth_own lb_own
   iintro H1 H2
   icases iOwn_valid_op $$ [$H1 $H2] with %Hvalid
@@ -99,25 +99,25 @@ theorem auth_lb_own_valid (γ : GName) (dq : DFrac) (n m : MaxNat) :
   exact (both_dfrac_valid dq n m).mp Hvalid
 
 theorem lb_own_get (γ : GName) (dq : DFrac) (n : MaxNat) :
-    ⊢@{IProp I (GRes G) F} (γ ↪●MN{dq} n) -∗ (γ ↪◯MN n) := by
+    ⊢@{PROP} (γ ↪●MN{dq} n) -∗ (γ ↪◯MN n) := by
   unfold auth_own lb_own
   iintro H
   iapply iOwn_ord_mono $$ H
   exact MonoNat.ord _ _
 
 theorem lb_own_le (γ : GName) (n n' : MaxNat) (h : n' ≤ n) :
-    ⊢@{IProp I (GRes G) F} (γ ↪◯MN n) -∗ (γ ↪◯MN n') := by
+    ⊢@{PROP} (γ ↪◯MN n) -∗ (γ ↪◯MN n') := by
   unfold lb_own
   iintro H
   iapply iOwn_ord_mono $$ H
   exact MonoNat.lb_mono_ord _ _ h
 
-theorem lb_own_0 (γ : GName) : ⊢@{IProp I (GRes G) F} |==> (γ ↪◯MN 0) := by
+theorem lb_own_0 (γ : GName) : ⊢@{PROP} |==> (γ ↪◯MN 0) := by
   unfold lb_own
   iapply iOwn_unit
 
 theorem own_alloc_strong (P : Nat → Prop) (n : MaxNat) (hP : ∀ N, ∃ k, N ≤ k ∧ P k) :
-    ⊢@{IProp I (GRes G) F} |==> ∃ γ, ⌜P γ⌝ ∗ (γ ↪●MN n) ∗ γ ↪◯MN n := by
+    ⊢@{PROP} |==> ∃ γ, ⌜P γ⌝ ∗ (γ ↪●MN n) ∗ γ ↪◯MN n := by
   unfold auth_own lb_own
   imod iOwn_alloc_strong (A := MonoNat) ((●MN n) • (◯MN n)) P hP with ⟨%γ, ⟨H1, H2⟩⟩
   · simp [both_valid]
@@ -127,7 +127,7 @@ theorem own_alloc_strong (P : Nat → Prop) (n : MaxNat) (hP : ∀ N, ∃ k, N �
   icases iOwn_op $$ H2 with ⟨$,$⟩
 
 theorem own_alloc (n : MaxNat) :
-    ⊢@{IProp I (GRes G) F} |==> (∃ γ, (γ ↪●MN n) ∗ (γ ↪◯MN n)) := by
+    ⊢@{PROP} |==> (∃ γ, (γ ↪●MN n) ∗ (γ ↪◯MN n)) := by
   imod (own_alloc_strong (fun _ => True) n) with ⟨%γ, ⟨-, H⟩⟩
   · intro n; exact ⟨n, Nat.le_refl n, trivial⟩
   · iexists γ
@@ -135,7 +135,7 @@ theorem own_alloc (n : MaxNat) :
     iframe
 
 theorem own_update (γ : GName) (n n' : MaxNat) (h : n ≤ n') :
-    ⊢@{IProp I (GRes G) F} (γ ↪●MN n) ==∗ (γ ↪●MN n') ∗ (γ ↪◯MN n') := by
+    ⊢@{PROP} (γ ↪●MN n) ==∗ (γ ↪●MN n') ∗ (γ ↪◯MN n') := by
   iintro H
   ihave >Hauth : |==> (γ ↪●MN n') $$ [H]
   · unfold auth_own
@@ -146,14 +146,14 @@ theorem own_update (γ : GName) (n n' : MaxNat) (h : n ≤ n') :
     iframe
 
 theorem own_persist (γ : GName) (dq : DFrac) (a : MaxNat) :
-    ⊢@{IProp I (GRes G) F} (γ ↪●MN{dq} a) ==∗ (γ ↪●MN□ a) := by
+    ⊢@{PROP} (γ ↪●MN{dq} a) ==∗ (γ ↪●MN□ a) := by
   unfold auth_own
   iintro H
   iapply iOwn_update $$ H
   exact auth_persist _ _
 
 theorem own_unpersist (γ : GName) (a : MaxNat) :
-    ⊢@{IProp I (GRes G) F} (γ ↪●MN□ a) ==∗ (∃ q, γ ↪●MN{DFrac.own q} a) := by
+    ⊢@{PROP} (γ ↪●MN□ a) ==∗ (∃ q, γ ↪●MN{DFrac.own q} a) := by
   unfold auth_own
   iintro H
   imod iOwn_updateP (auth_unpersist _) $$ H with ⟨%a, ⟨%H, H⟩⟩
@@ -163,15 +163,7 @@ theorem own_unpersist (γ : GName) (a : MaxNat) :
   rw [←Hq]
   iframe
 
-/-- The authority has the least rank. -/
-instance auth_own_hasRank (γ : GName) (dq : DFrac) (n : MaxNat) :
-    HasRank (MonoNat.auth_own γ dq n : IProp I (GRes G) F) Rank.zero := by
-  unfold MonoNat.auth_own; infer_instance
 
-/-- A lower bound has the least rank. -/
-instance lb_own_hasRank (γ : GName) (n : MaxNat) :
-    HasRank (MonoNat.lb_own γ n : IProp I (GRes G) F) Rank.zero := by
-  unfold MonoNat.lb_own; infer_instance
 
 end MonoNat
 

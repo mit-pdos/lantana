@@ -8,24 +8,16 @@ public import Lantana.BaseLogic.Mask.FUpd
 
 /-! # The fancy update
 
-The invariant state of the world signature `GF` is `InvGS GF` (`Lantana/BaseLogic/Mask/FUpd.lean`),
-the interpretation of the application labels, which propositions may depend on, over the registry
-of invariants of the world, with world satisfaction over every name; its fancy update
-`|={E₁,E₂}=> P` has `CoPset` masks. The laws of `Lantana.Mask` under
-Iris-Lean's names, the pure facts under updates (`fupd_pure_keep`, …) and soundness
-(`fupd_soundness`, and from nothing `fupd_soundness_emp`). -/
+The fancy update `|={E₁,E₂}=> P` at the decoder `DecGS PROP K` of a development
+(`Lantana/BaseLogic/Mask/FUpd.lean`), with world satisfaction over every name and `CoPset`
+masks. The laws of `Lantana.Mask` under Iris-Lean's names, the pure facts under updates
+(`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing `fupd_soundness_emp`). -/
 
 @[expose] public noncomputable section
 
 namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
-
-universe u
-
-/-! ## The invariant state -/
-
-export NoStepIndex (Carrier Stratified)
 
 /-! ## The fancy update -/
 
@@ -38,19 +30,20 @@ export Mask (fupd_eq fupd_of_bupd fupd_intro fupd_mono fupd_trans
 
 section FUpd
 
-variable {GF : WorldSig.{u}} [G : InvGS GF] {E E₁ E₂ : CoPset} {P R : IProp GF}
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] [D : DecGS PROP K]
+  {E E₁ E₂ : CoPset} {P R : PROP}
 
 /-- Unfold the fancy update. -/
 theorem fupd_unfold :
-    (|={E₁,E₂}=> P) ⊣⊢ (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (Mask.names E₁) -∗
-      |==> (wsat NSet.univ (dec G.interp) ∗ Registry.ownE (Mask.names E₂) ∗ P)) := .rfl
+    (|={E₁,E₂}=> P) ⊣⊢ (wsat NSet.univ D.dec ∗ Registry.ownE (Mask.names PROP E₁) -∗
+      |==> (wsat NSet.univ D.dec ∗ Registry.ownE (Mask.names PROP E₂) ∗ P)) := .rfl
 
 /-! ## Pure facts under fancy updates -/
 
 /-- A pure fact proved by a fancy update from world satisfaction and the tokens of `E`. -/
 theorem fupd_pure_elim {φ : Prop} :
-    (|={E}=> ⌜φ⌝) ∗ wsat NSet.univ (dec G.interp) ∗ Registry.ownE (Mask.names E)
-      ⊢@{IProp GF} ⌜φ⌝ :=
+    (|={E}=> ⌜φ⌝) ∗ wsat NSet.univ D.dec ∗ Registry.ownE (Mask.names PROP E)
+      ⊢@{PROP} ⌜φ⌝ :=
   NoStepIndex.fupd_pure_elim
 
 /-- The hypothetical run: a pure fact proved by a fancy update from `R` holds, and `R` is kept. -/
@@ -59,7 +52,7 @@ theorem fupd_pure_keep {φ : Prop} : (R -∗ |={E}=> ⌜φ⌝) ∗ R ⊢ |={E}=>
 
 /-- A family of fancy updates of pure facts is a fancy update of their conjunction. -/
 theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
-    (∀ a, |={E}=> ⌜φ a⌝) ⊢@{IProp GF} |={E}=> ⌜∀ a, φ a⌝ :=
+    (∀ a, |={E}=> ⌜φ a⌝) ⊢@{PROP} |={E}=> ⌜∀ a, φ a⌝ :=
   NoStepIndex.fupd_pure_forall
 
 /-- The hypothetical runs of a family, from one resource `R`, which is kept. -/
@@ -71,8 +64,8 @@ end FUpd
 
 /-- Soundness from nothing, as for a closed program: a pure fact proved under a fancy update
 from the full mask is true. -/
-theorem fupd_soundness_emp (GF : WorldSig.{u}) [InvGS GF] {φ : Prop}
-    (h : ⊢@{IProp GF} |={⊤}=> ⌜φ⌝) : φ :=
+theorem fupd_soundness_emp (PROP : Type _) {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
+    [DecGS PROP K] [SoundG PROP] {φ : Prop} (h : ⊢@{PROP} |={⊤}=> ⌜φ⌝) : φ :=
   fupd_soundness UCMRA.unit_valid (BI.Affine.affine.trans h)
 
 export NoStepIndex (bupd_pure)
