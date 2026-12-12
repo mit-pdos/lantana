@@ -13,9 +13,9 @@ condition: monotonicity in `G` (`guarAt_weaken`), in `P` (`guarAt_mono`) and in 
 (`guarAt_mono_rank`), the connectives and quantifiers of `P`, implications (also with an atom as
 antecedent), the atoms of the state and the events (`StateEventsFact`, `StateFact`), big
 separating conjunctions, and the canonical property `TrProp.canonAt` with its completeness. The
-rules of a family of guarantees ask that the persistence modality commutes with universal
-quantification (`BIPersistentlyForall`). Guarantees are inferred from the shape of `P` in
-`Lantana.Trace.GuaranteeInfer`. See `docs/trace-without-step-indexing.md`, §3–§4.
+rules of a family of guarantees use that the persistence modality of the logic commutes with
+universal quantification (`BIPersistentlyForall`, part of `LogicG`). Guarantees are inferred
+from the shape of `P` in `Lantana.Trace.GuaranteeInfer`. See `docs/trace-without-step-indexing.md`, §3–§4.
 -/
 @[expose] public noncomputable section
 
@@ -156,7 +156,7 @@ theorem guarAt_until_now : (P ⊨ₜ[s] G₂) ⊢ P ⊨ₜ[s] (G₁ Uₜ G₂) :
   guarAt_weaken TrProp.until_now
 
 /-- Universal quantification over any type. -/
-theorem guarAt_forall [BIPersistentlyForall PROP] {X : Type _} (P : X → PROP)
+theorem guarAt_forall {X : Type _} (P : X → PROP)
     (G : X → TrProp (EventCfg Expr State Event)) :
     (∀ x, P x ⊨ₜ[s] G x) ⊢ iprop(∀ x, P x) ⊨ₜ[s] ∀ₜ x, G x := by
   iintro #HG
@@ -172,7 +172,7 @@ theorem guarAt_forall [BIPersistentlyForall PROP] {X : Type _} (P : X → PROP)
   iexact R
 
 /-- Trace-visible existential quantification. -/
-theorem guarAt_exists [BIPersistentlyForall PROP] {X : Type _} (P : X → PROP)
+theorem guarAt_exists {X : Type _} (P : X → PROP)
     (G : X → TrProp (EventCfg Expr State Event)) :
     (∀ x, P x ⊨ₜ[s] G x) ⊢ iprop(∃ x, P x) ⊨ₜ[s] ∃ₜ x, G x := by
   iintro #HG
@@ -184,7 +184,7 @@ theorem guarAt_exists [BIPersistentlyForall PROP] {X : Type _} (P : X → PROP)
   iframe
 
 /-- A ghost existential over any sort: the witness is not trace-visible. -/
-theorem guarAt_exists_ghost [BIPersistentlyForall PROP] {X : Sort _} (P : X → PROP) :
+theorem guarAt_exists_ghost {X : Sort _} (P : X → PROP) :
     (∀ x, P x ⊨ₜ[s] G) ⊢ iprop(∃ x, P x) ⊨ₜ[s] G := by
   iintro #HG
   iapply guarAt_intro
@@ -251,7 +251,7 @@ end Rules
 
 section Canon
 
-theorem guarAt_canon [BIPersistentlyForall PROP] (s : Lv) (Q : PROP) :
+theorem guarAt_canon (s : Lv) (Q : PROP) :
     ⊢@{PROP} Q ⊨ₜ[s] TrProp.canonAt (Expr := Expr) (State := State) s Q := by
   iapply guarAt_intro
   imodintro
@@ -273,7 +273,7 @@ theorem TrProp.canonAt_le {s : Lv} {Q : PROP} {G : TrProp (EventCfg Expr State E
 
 /-- `TrProp.canonAt s Q` is the greatest lower bound of what `Q` validly guarantees at `s`:
 through it, the rules are complete up to in-logic entailment. -/
-theorem guarAt_canon_complete [BIPersistentlyForall PROP] (s : Lv) (Q : PROP)
+theorem guarAt_canon_complete (s : Lv) (Q : PROP)
     (G : TrProp (EventCfg Expr State Event)) : (⊢ Q ⊨ₜ[s] G) ↔ TrProp.canonAt s Q ⊆ G :=
   ⟨TrProp.canonAt_le, fun h => (guarAt_canon s Q).trans (guarAt_weaken h)⟩
 
@@ -400,7 +400,7 @@ open Iris.Std LawfulPartialMap
 
 variable {s : Lv}
 
-theorem guarAt_bigSepL [BIPersistentlyForall PROP] {A : Type _} (l : List A) (Φ : Nat → A → PROP)
+theorem guarAt_bigSepL {A : Type _} (l : List A) (Φ : Nat → A → PROP)
     (G : Nat → A → TrProp (EventCfg Expr State Event)) :
     (∀ k x, Φ k x ⊨ₜ[s] G k x) ⊢
       iprop([∗list] k ↦ x ∈ l, Φ k x) ⊨ₜ[s] ∀ₜ k, ∀ₜ x, (⌜l[k]? = some x⌝ₜ →ₜ G k x) :=
@@ -409,7 +409,7 @@ theorem guarAt_bigSepL [BIPersistentlyForall PROP] {A : Type _} (l : List A) (Φ
     (guarAt_of_entails (forall_intro fun _ => forall_intro fun _ =>
       imp_intro_swap (pure_elim_left fun hk => BigSepL.bigSepL_lookup hk)))
 
-theorem guarAt_bigSepM [BIPersistentlyForall PROP] {K V : Type _} {M : Type _ → Type _}
+theorem guarAt_bigSepM {K V : Type _} {M : Type _ → Type _}
     [LawfulFiniteMap M K] (m : M V)
     (Φ : K → V → PROP) (G : K → V → TrProp (EventCfg Expr State Event)) :
     (∀ k x, Φ k x ⊨ₜ[s] G k x) ⊢
@@ -419,7 +419,7 @@ theorem guarAt_bigSepM [BIPersistentlyForall PROP] {K V : Type _} {M : Type _ �
     (guarAt_of_entails (forall_intro fun _ => forall_intro fun _ =>
       imp_intro_swap (pure_elim_left fun hk => BigSepM.bigSepM_lookup hk)))
 
-theorem guarAt_bigSepS [BIPersistentlyForall PROP] {S A : Type _} [LawfulFiniteSet S A] (X : S)
+theorem guarAt_bigSepS {S A : Type _} [LawfulFiniteSet S A] (X : S)
     (Φ : A → PROP)
     (G : A → TrProp (EventCfg Expr State Event)) :
     (∀ x, Φ x ⊨ₜ[s] G x) ⊢ iprop([∗set] x ∈ X, Φ x) ⊨ₜ[s] ∀ₜ x, (⌜x ∈ X⌝ₜ →ₜ G x) :=

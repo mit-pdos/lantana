@@ -402,7 +402,7 @@ theorem record_mono_rank {s t : Lv} {G : TrProp (EventCfg Expr State Event)} {n 
   · iapply bundle_mono hst $$ Hb
 
 /-- The record of a meet of trace properties, from the records of its members. -/
-theorem record_forall [BIPersistentlyForall PROP] {X : Sort _} {s : Lv}
+theorem record_forall {X : Sort _} {s : Lv}
     (G : X → TrProp (EventCfg Expr State Event))
     (n : Nat) : iprop(∀ x, record (PROP := PROP) s (G x) n) ⊢ record s (∀ₜ x, G x) n := by
   simp only [record_unfold]
