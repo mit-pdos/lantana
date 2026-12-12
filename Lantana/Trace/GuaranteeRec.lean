@@ -8,10 +8,11 @@ public import Lantana.Trace.GuaranteeInfer
 
 /-! # Guarantees of fixpoints
 
-Guarantees of the fixpoints of trace properties (`guar_gfp_coind`, `guar_gfp_canon`,
-`guar_lfp_rank`, `guar_lfp_fold`), and "infinitely often" as the guarantee of an always over a
-finally (`guar_always_finally`). On traces, the greatest fixpoint `ν X. ◇ (G ∧ X)` of a renewed
-eventuality is just `◇ G` (`TrProp.gfp_renewBody_subset`, `TrProp.eventually_subset_gfp_renewBody`).
+Guarantees at a level of the fixpoints of trace properties (`guarAt_gfp_coind`,
+`guarAt_gfp_canon`, `guarAt_lfp_rank`, `guarAt_lfp_fold`). On traces, the greatest fixpoint
+`ν X. ◇ (G ∧ X)` of a renewed eventuality is just `◇ G` (`TrProp.gfp_renewBody_subset`,
+`TrProp.eventually_subset_gfp_renewBody`). The forms at the rank of the content, and "infinitely
+often" as the guarantee of an always over a finally, are in `Lantana.Trace.Ranks.GuaranteeRec`.
 -/
 
 @[expose] public noncomputable section
@@ -55,47 +56,38 @@ theorem eventually_subset_gfp_renewBody (G : TrProp C) : (◇ₜ G) ⊆ gfp (ren
 
 end TrProp
 
-variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
+variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
+  {Nm K : Type _} [LogicG PROP GS Nm K] [Language Expr State Event Val]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS Idx GS]
+  [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## Guarantees of fixpoints -/
 
 section Fixpoints
 variable (F : TrProp (EventCfg Expr State Event) → TrProp (EventCfg Expr State Event))
-  {P : IProp GF} {s : GF.I} [HasRank P s]
+  {P : PROP} {s : Lv}
 
-theorem guar_gfp_coind {H : TrProp (EventCfg Expr State Event)} (hH : H ⊆ F H) :
-    (P ⊨ₜ H) ⊢ P ⊨ₜ TrProp.gfp F :=
-  guar_weaken (TrProp.gfp_coind hH)
+theorem guarAt_gfp_coind {H : TrProp (EventCfg Expr State Event)} (hH : H ⊆ F H) :
+    (P ⊨ₜ[s] H) ⊢ P ⊨ₜ[s] TrProp.gfp F :=
+  guarAt_weaken (TrProp.gfp_coind hH)
 
-/-- A proposition that guarantees the body at its own canonical property guarantees the
-greatest fixpoint. -/
-theorem guar_gfp_canon (hP : ⊢ P ⊨ₜ F (TrProp.canon P)) : ⊢ P ⊨ₜ TrProp.gfp F :=
-  (guar_canon P).trans (guar_weaken (TrProp.gfp_coind (TrProp.canon_le hP)))
+/-- A proposition that guarantees the body at its own canonical property at a level guarantees
+the greatest fixpoint there. -/
+theorem guarAt_gfp_canon [BIPersistentlyForall PROP]
+    (hP : ⊢ P ⊨ₜ[s] F (TrProp.canonAt s P)) : ⊢ P ⊨ₜ[s] TrProp.gfp F :=
+  (guarAt_canon s P).trans (guarAt_weaken (TrProp.gfp_coind (TrProp.canonAt_le hP)))
 
-theorem guar_lfp_rank (hF : TrProp.Mono F) (H : Fuel → TrProp (EventCfg Expr State Event))
+theorem guarAt_lfp_rank (hF : TrProp.Mono F) (H : Fuel → TrProp (EventCfg Expr State Event))
     (hH : ∀ α, H α ⊆ F (∃ₜ b : { β : Fuel // β < α }, H b.1)) (α : Fuel) :
-    (P ⊨ₜ H α) ⊢ P ⊨ₜ TrProp.lfp F :=
-  guar_weaken (TrProp.lfp_rank hF H hH α)
+    (P ⊨ₜ[s] H α) ⊢ P ⊨ₜ[s] TrProp.lfp F :=
+  guarAt_weaken (TrProp.lfp_rank hF H hH α)
 
 /-- Introduction without a ranking. -/
-theorem guar_lfp_fold (hF : TrProp.Mono F) : (P ⊨ₜ F (TrProp.lfp F)) ⊢ P ⊨ₜ TrProp.lfp F :=
-  guar_weaken (TrProp.lfp_unfold_right hF)
+theorem guarAt_lfp_fold (hF : TrProp.Mono F) :
+    (P ⊨ₜ[s] F (TrProp.lfp F)) ⊢ P ⊨ₜ[s] TrProp.lfp F :=
+  guarAt_weaken (TrProp.lfp_unfold_right hF)
 
 end Fixpoints
-
-/-! ## Infinitely often -/
-
-/-- An always over a finally guarantees "infinitely often". -/
-theorem guar_always_finally (N N' : Namespace) (q : Qp)
-    (Q : IProp GF) {r : GF.I} [HasRank Q r] :
-    ⊢@{IProp GF} alwaysI (Expr := Expr) (State := State) N
-      iprop(∃ k : OblId, finallyI (Expr := Expr) (State := State) N' k q Q) ⊨ₜ
-      □ₜ ◇ₜ TrProp.canon Q :=
-  guar_alwaysI_valid (Rank.lt_succ _)
-    ((forall_intro fun _ => guar_finallyI_valid (Rank.lt_succ _) guar_true (guar_canon Q)).trans
-      (guar_exists_ghost _))
 
 end Lantana
