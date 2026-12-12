@@ -129,14 +129,15 @@ theorem lwp_adequacy_internal_at {h : List (HistEntry Expr State Event)} {n : Na
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR, HB⟩
   ihave #ST := sysStep_lwp (Expr := Expr) (State := State) (Event := Event) (Val := Val)
     (Ectx := Ectx) (GF := GF) s
-  ihave #Rec := recordAt_elim $$ TF
+  ihave #RD := (reads_sysOf s : ⊢ reads s
+    (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val) (Ectx := Ectx)
+      (GF := GF)))
   have hr₂ : FairRunAt τf sched γ δ h n Ω₂ W₂ FW₂ :=
     ⟨hr.schedule, hr.counters, hr.assumptions, hLb₂, hFLb₂, hr.hist⟩
-  iapply record_elim_step Rank.le_rfl hr₂ $$ [Rec ST HI MI HR HB HT]
-  iframe Rec ST HI MI
+  iapply record_elim_step Rank.le_rfl hr₂ $$ [TF ST RD HI MI HR HB HT]
   unfold sysLwp sysOf
   dsimp only
-  iframe HR HB
+  iframe TF ST RD HI MI HR HB
   iexists Ψ
   iexact HT
 
