@@ -15,7 +15,7 @@ specifications is the family of their interfaces (`lwp.CallSpec.iface_family`). 
 instance with its token is a call of the family (`lwp_call_family`), and implementations of the
 instances with a lookup of their handles from the token implement the family
 (`lwp.CallSpec.Implements.family`). Running a licensed operation after a step uses that
-`lWP⟨⊥, g⟩` is one step into `lWP⟨g, g⟩` (`lwp_bot_eq_pre`) and that a step may be taken at a
+`lWP⟨⊥, g⟩` is one step into `lWP⟨g, g⟩` (`lwp_bot_unfold`) and that a step may be taken at a
 smaller mask (`lwp.step_mask_mono`). -/
 
 @[expose] public noncomputable section
@@ -181,11 +181,11 @@ theorem lwp.CallSpec.Implements.family {Rh : H → PROP} {X : lwp.Hyp Expr Val P
 
 /-- `lWP` with no hypothesis usable at once is one step into `lWP` at the guarded hypothesis
 (`Lattice.gpaco_bot_eq_step`, by the weak compatibility of the closure). -/
-theorem lwp_bot_eq_pre :
-    lWP⟨⊥, g⟩ e @ s; i; E {{ Φ }} =
+theorem lwp_bot_unfold :
+    lWP⟨⊥, g⟩ e @ s; i; E {{ Φ }} ⊣⊢
       lwp.pre s (fun i E e Φ => lWP⟨g, g⟩ e @ s; i; E {{ Φ }}) i E e Φ :=
-  congrFun (Lattice.gpaco_bot_eq_step (lwp.Internal.pre'_mono s) (lwp.clo_wcompatible s))
-    (i, E, e, Φ)
+  BIBase.BiEntails.of_eq <| congrFun (Lattice.gpaco_bot_eq_step (lwp.Internal.pre'_mono s)
+    (lwp.clo_wcompatible s)) (i, E, e, Φ)
 
 /-- A step at the mask `E'` is a step at a larger mask `E`: the names of `E` outside `E'` are
 closed around it. -/
