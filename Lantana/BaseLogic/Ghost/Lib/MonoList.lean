@@ -232,17 +232,17 @@ theorem auth_own_unpersist (γ : GName) (l : List α) :
 /-! ## Ranks -/
 
 /-- The authority has the least rank. -/
-instance HasRank.auth_own (γ : GName) (dq : DFrac) (l : List α) :
+instance auth_own_hasRank (γ : GName) (dq : DFrac) (l : List α) :
     HasRank (MonoList.auth_own γ dq l : IProp I (GRes G) F) Rank.zero := by
   unfold MonoList.auth_own; infer_instance
 
 /-- A prefix has the least rank. -/
-instance HasRank.lb_own (γ : GName) (l : List α) :
+instance lb_own_hasRank (γ : GName) (l : List α) :
     HasRank (MonoList.lb_own γ l : IProp I (GRes G) F) Rank.zero := by
   unfold MonoList.lb_own; infer_instance
 
 /-- An entry has the least rank. -/
-instance HasRank.idx_own (γ : GName) (i : Nat) (a : α) :
+instance idx_own_hasRank (γ : GName) (i : Nat) (a : α) :
     HasRank (MonoList.idx_own γ i a : IProp I (GRes G) F) Rank.zero := by
   unfold MonoList.idx_own; infer_instance
 

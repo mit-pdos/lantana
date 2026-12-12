@@ -164,12 +164,12 @@ theorem own_unpersist (γ : GName) (a : MaxNat) :
   iframe
 
 /-- The authority has the least rank. -/
-instance HasRank.auth_own (γ : GName) (dq : DFrac) (n : MaxNat) :
+instance auth_own_hasRank (γ : GName) (dq : DFrac) (n : MaxNat) :
     HasRank (MonoNat.auth_own γ dq n : IProp I (GRes G) F) Rank.zero := by
   unfold MonoNat.auth_own; infer_instance
 
 /-- A lower bound has the least rank. -/
-instance HasRank.lb_own (γ : GName) (n : MaxNat) :
+instance lb_own_hasRank (γ : GName) (n : MaxNat) :
     HasRank (MonoNat.lb_own γ n : IProp I (GRes G) F) Rank.zero := by
   unfold MonoNat.lb_own; infer_instance
 

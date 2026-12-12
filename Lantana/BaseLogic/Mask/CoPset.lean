@@ -29,7 +29,7 @@ theorem ofNat_toNat (p : Pos) : Pos.ofNat (p.toNat - 1) = p :=
   Pos.Pos_toNat_inj <| by rw [Pos.toNat_ofNat]; have := Pos.Pos_toNat_pos p; omega
 
 /-- The local names coded in `E`. -/
-def localNames (E : CoPset) : Name → Prop := fun i => Pos.ofNat i ∈ E
+def localNames (E : CoPset) : NSet Name := fun i => Pos.ofNat i ∈ E
 
 /-- The names of the tower, at every rank, whose local name is in `E`. -/
 def names {I : Type u} (E : CoPset) : NSet (IName I) := fun k => localNames E k.2

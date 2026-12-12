@@ -163,6 +163,11 @@ Instance names follow the instance of Iris-Lean they correspond to:
   declared there, for dot notation (`s.MaybeReducible (e, σ)`).  The first is Iris-Lean's
   `Stuckness.MaybeReducible`, with the same signature; it lives in
   `Iris.ProgramLogic.WeakestPre`, which Lantana does not import.
+- **Iris-Lean's names in the ghost libraries and the update laws.** The declarations of
+  `Lantana/BaseLogic/Ghost/` and `Lantana/BaseLogic/Mask/` that restate one of Iris-Lean's keep
+  its name: `ghost_var`, `ghost_map_auth`, `ghost_map_elem`, `MonoNat.auth_own`, `lb_own`,
+  `idx_own`, `genHeapGS`, `genHeapPreS`, `iOwn_valid_l`, `iOwn_valid_r`, `fupd_exist`,
+  `fupd_mask_subseteq`, `fupd_mask_intro_subseteq` (the list is in `lint.py`).
 - **lowerCamelCase theorem names.** A theorem may be named in lowerCamelCase in two cases:
   - it is named after its conclusion (`Model.ModelHistoryWf.isPrefix`,
     `Stuckness.PureSafe.maybeReducible`);

@@ -12,9 +12,9 @@ public import NoStepIndex.Model.InvTower.Registry
 
 A world signature `GF` fixes the rank order, the cameras of the first-order ghost state, the
 ghost state at the ranks with the registry of invariants among its components, and the
-application labels. `IProp GF` is the type of propositions of
-the tower of worlds at that signature (`no-step-index/README.md`), whose base is the ghost
-resource of the cameras `GF.G` and whose ghost state at each rank is `GF.F`; `ElemG GF A` places
+application labels. `IProp GF` is the type of propositions of the tower of worlds at that
+signature (`no-step-index/README.md`), whose base is the ghost resource of the cameras `GF.G`
+and whose ghost state at each rank is `GF.F`; `ElemG GF A` places
 the camera `A` in the base, so that `iOwn γ a : IProp GF` owns `a : A` at the ghost name `γ`.
 `IPropAt GF r` are the propositions that fit at the rank `r`. The ranks (`Rank`, `HasRank`,
 `Fits`, `RankEq`, `RankLe`, `FitsBelow`) and the floor of a proposition at a rank (`floor`, its
