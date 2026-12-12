@@ -28,7 +28,7 @@ Vafeiadis, POPL 2012; `docs/consistent-knowledge.md`).
   step of its validity (the licence law, `lwp.Claims.Consistent.preI_iface_le`), so the closing
   theorem `Lattice.Consistent.sound` removes the licence (`lwp.Claims.Consistent.lwp_close`): a
   claim is client code against the ambient interface alone (`lwp.Claims.Consistent.client`), and a
-  consistent knowledge implements its licence (`lwp.Claims.Consistent.impl`).
+  consistent knowledge implements its licence (`lwp.Claims.Consistent.implements`).
 * **What is known** (`lwp.Claims.known`) is consistent (`lwp.Claims.known_consistent`), so its
   claims run with no licence (`lwp.Claims.known_lwp`, `lwp.Claims.known_lwp_run`); a claim is
   made known by `lwp.Claims.known_intro`, `lwp.Claims.known_coind` or `lwp.Claims.known_fix`,
@@ -301,7 +301,7 @@ theorem Consistent.lwp_run (hG : A.Consistent s J G) [J.Sub J'] (hE : A.mask c �
 /-- **Consistency is an implementation.** A consistent knowledge against the empty interface
 implements its own licence, with no handle: a run of a claim takes the step of its validity,
 and its plain judgment is client code against the empty interface. -/
-theorem Consistent.impl (hG : A.Consistent s ∅ G) {X : lwp.Hyp Expr Val PROP} :
+theorem Consistent.implements (hG : A.Consistent s ∅ G) {X : lwp.Hyp Expr Val PROP} :
     letI := A.dec G
     (A.runSpec G).Implements s iprop(emp) X := by
   letI := A.dec G
@@ -339,7 +339,7 @@ theorem Global.known_valid (hG : A.Global s J G) (c : C) : A.known s J c ⊢ A.v
 theorem Global.valid (hG : A.Global s J G) : A.Global s J (A.valid s J G) := .apply hG
 
 /-- What is known is a global knowledge: the least one. -/
-theorem global_known : A.Global s J (A.known s J) := generated_known
+theorem Global.known : A.Global s J (A.known s J) := generated_known
 
 /-- **Introduction.** A claim that is valid at every global knowledge is known. -/
 theorem known_intro {P : PROP} (h : ∀ G, A.Global s J G → P ⊢ A.valid s J G c) :
