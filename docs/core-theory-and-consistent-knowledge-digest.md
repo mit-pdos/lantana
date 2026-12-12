@@ -256,11 +256,13 @@ their laws as entailments, because the logic is a complete lattice and a proposi
 quantify over all propositions (`Core/Fixpoint/BIFix.lean`).
 
 **One construction.** The regimes are one construction with one parameter. It is not in the
-package yet: the owner decided on 2026-12-11 to add it, as `knownAt`
-(`docs/prototype-redesign-model-and-program-logic.md`, §7). Its statements on lattices were
-checked in Lean against the package's definitions, and the source is the appendix of that
-document. Close the world at a knowledge `u`: knowledge is read below `u`, and only what is
-below `u` is valid.
+package yet: the owner decided on 2026-12-11 to add it, as `knownAt`, and to make it the core
+theory of self-reference, with the exact techniques as libraries derived from it
+(`docs/prototype-redesign-model-and-program-logic.md`, §7). The plan was checked in Lean
+against the package: on lattices, in the logic, in the tower, for blocks of labels, for
+anchored fixed points and for the two judgments. The source is the appendix of that document.
+Close the world at a knowledge `u`: knowledge is read below `u`, and only what is below `u` is
+valid.
 
     V_u y = V (y ⊓ u) ⊓ u            K_u = what is known for V_u
 
