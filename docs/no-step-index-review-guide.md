@@ -16,7 +16,7 @@ Paths below are relative to `no-step-index/NoStepIndex/`.
 
 A higher-order concurrent separation logic with higher-order ghost state, invariants and a
 program logic is built with no later modality and no step index, and programs proved in it are
-safe. The package has 172 files and about 56,000 lines, with no `sorry` and no axiom beyond
+safe. The package has 172 files and about 56,500 lines, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. It is about safety, and termination for `twp`;
 it has no fairness and no liveness.
 
@@ -245,7 +245,7 @@ the core.
 | `Measure.lean` | 56 | The measured validity of a judgment (`Lattice.measured`): a claim is valid when its judgment holds under the hypothesis that the claims below it entail theirs. Along a well-founded order a knowledge consistent for it entails the judgment (`Lattice.le_of_le_measured`), and so does what is known for it at any cut (`Lattice.knownAt_measured_le`). The closing that the model has. |
 | `BIMeasure.lean` | 64 | The same in the logic: the introduction of the measured validity (`measured_intro`), and along a well-founded order a known claim entails its judgment at what is known (`known_measured_le`). In the tower the measured validity preserves fitting where the judgment does (`fits_measured`), so what is known for it can be stored. |
 
-### `Model/Labels/` (2 files, 567 lines)
+### `Model/Labels/` (2 files, 568 lines)
 
 Library: blocks of labels, the interpretation of the names of one rank, in the monotone
 regime, and signatures of names that sum. The theory is
@@ -253,17 +253,17 @@ regime, and signatures of names that sum. The theory is
 
 | File | Lines | What it holds |
 |---|---|---|
-| `Block.lean` | 273 | A recursive block of the names of one rank (`Block`, `SubBlock`), interpreted at a cut: a cut (`Block.Cut`) is closed under the operator and fits, and `blockAt` is what is known for the operator in the world closed at the cut. It is stratified (`stratified_blockAt`, by `fits_knownAt`), solves the block (`blockAt_unfold`, `isFixedPoint_blockAt`) and is the greatest solution inside the cut (`blockAt_le`, `blockAt_coind`). The least and the greatest interpretations (`blockLfp`, `blockGfp`) are the two extreme cuts (`Block.Cut.least`, `Block.Cut.top`); that they are `lfp` and `gfp` of the operator, and that the greatest is `known`, are theorems (`blockLfp_eq_lfp`, `blockGfp_eq_gfp`, `blockGfp_eq_known`). Induction and strong coinduction come through these (`blockLfp_ind`, `blockGfp_coind_strong`). |
+| `Block.lean` | 274 | A recursive block of the names of one rank (`Block`, `SubBlock`), interpreted at a cut: a cut (`Block.Cut`) is closed under the operator and fits, and `blockAt` is what is known for the operator in the world closed at the cut. It is stratified (`stratified_blockAt`, by `fits_knownAt`), solves the block (`blockAt_unfold`, `isFixedPoint_blockAt`) and is the greatest solution inside the cut (`blockAt_le`, `blockAt_coind`). The least and the greatest interpretations (`blockLfp`, `blockGfp`) are the two extreme cuts (`Block.Cut.least`, `Block.Cut.top`); that they are `lfp` and `gfp` of the operator, and that the greatest is `known`, are theorems (`blockLfp_eq_lfp`, `blockGfp_eq_gfp`, `blockGfp_eq_known`). Induction and strong coinduction come through these (`blockLfp_ind`, `blockGfp_coind_strong`). |
 | `Signature.lean` | 294 | Signatures of names that sum (`LabelSum`, `LabelIn`) and open blocks that sum (`SubBlock.sum`, `SubBlock.Solves`), so that libraries declare their names separately and one decoder reads them all. |
 
-### `Model/Saved/` (1 file, 226 lines)
+### `Model/Saved/` (1 file, 230 lines)
 
 Library: saved propositions, higher-order ghost state of their own, with no invariant, no world
 satisfaction and no mask. The theory is `docs/stratified-higher-order-ghost-state.md`, §8.1.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `Saved.lean` | 226 | `saved r γ c`: the ghost name `γ` of rank `r` holds the label `c`, an agreement in a world that has the component `GNamed (Over U SavedF)`. `savedProp D r γ P`: it holds a label that `dec D` reads as `P`. Agreement is equality, with no later (`savedProp_agree`), and allocation is a basic update for any `P` that can be stored at `r` (`savedProp_alloc`, `savedProp_alloc_native`). A saved proposition fits above its rank and not at it (`fits_savedProp`, `not_fits_savedProp`). Saved predicates (`savedPred`, `savedPred_agree`). |
+| `Saved.lean` | 230 | `saved r γ c`: the ghost name `γ` of rank `r` holds the label `c`, an agreement in a world that has the component `GNamed (Over U SavedF)`. `savedProp D r γ P`: it holds a label that `dec D` reads as `P`. Agreement is equality, with no later (`savedProp_agree`), and allocation is a basic update for any `P` that can be stored at `r` (`savedProp_alloc`, `savedProp_alloc_native`). A saved proposition fits above its rank and not at it (`fits_savedProp`, `not_fits_savedProp`). Saved predicates (`savedPred`, `savedPred_agree`). |
 
 ### `Model/Inv/` (7 files, 1527 lines)
 
@@ -281,7 +281,7 @@ program logic is defined with its masked update (section 4).
 | `Plain.lean` | 123 | Pure facts under updates: how adequacy takes a pure fact out of the logic. |
 | `WorldOrder.lean` | 159 | The order on worlds `(S, d)`: updates and world satisfaction move to a larger domain at a decoder that agrees on the smaller one. |
 
-### `Model/InvTower/` (5 files, 1349 lines)
+### `Model/InvTower/` (5 files, 1353 lines)
 
 Library: invariants as ghost state of the tower. The ghost state of invariants is a registry
 with a cell at each invariant name, and a world has invariants when it has the registry over
@@ -292,9 +292,9 @@ nothing of the rest of the world.
 | File | Lines | What it holds |
 |---|---|---|
 | `Cell.lean` | 128 | `Cell K`: the resource of one invariant name. A label that is agreed on once set, and the tokens "enabled" and "disabled". |
-| `Registry.lean` | 468 | The ghost state of invariants: `RegF K`, a cell for every name, and the class `InvIn GF U` of the worlds that have it over labels, with its three instances. The invariant names `IName I` (a rank and a name) and the cut `cut b` (the invariant names of rank below `b`). The atoms of the registry are ownership of the component (`tagAt`, `disAt`, and families at all ranks for `ownE` and `pend`), and its eleven laws hold with no condition on the rest of the world (`instRegistry`). The model half of adequacy (`initW_valid`, `fupd_soundness`). |
+| `Registry.lean` | 469 | The ghost state of invariants: `RegF K`, a cell for every name, and the class `InvIn GF U` of the worlds that have it over labels, with its three instances. The invariant names `IName I` (a rank and a name) and the cut `cut b` (the invariant names of rank below `b`). The atoms of the registry are ownership of the component (`tagAt`, `disAt`, and families at all ranks for `ownE` and `pend`), and its eleven laws hold with no condition on the rest of the world (`instRegistry`). The model half of adequacy (`initW_valid`, `fupd_soundness`). |
 | `Cut.lean` | 231 | What fits at a cut: the atoms of the registry, world satisfaction over `cut b` at the decoder of a stratified interpretation, and masked updates with masks below `b` (`fits_wsat`, `fits_fupd`). What a floor cannot hold (`floor_of_entails_exists_tag`). Rank inference for masked updates (`MaskBelow`, `HasRank.fupd`). |
-| `Invariants.lean` | 425 | What a client writes: the names of a rank (`nspace`, `nspace_union`), `invP N P` for any `P` of a rank and `invU N r u` for a name `u`, with allocation and opening (`invP_alloc`, `invP_acc`, `invU_alloc`, `invU_acc`); native tags agree exactly (`tag_native_agree`). The handle of an invariant does not fit at the rank of its body (`floor_invP`, `not_fits_invP`). At a level, at the decoder of the development (`LabelGS`): `invP_alloc_level`, `invP_acc_level`. |
+| `Invariants.lean` | 428 | What a client writes: the names of a rank (`nspace`, `nspace_union`), `invP N P` for any `P` of a rank and `invU N r u` for a name `u`, with allocation and opening (`invP_alloc`, `invP_acc`, `invU_alloc`, `invU_acc`); native tags agree exactly (`tag_native_agree`). The handle of an invariant does not fit at the rank of its body (`floor_invP`, `not_fits_invP`). At a level, at the decoder of the development (`LabelGS`): `invP_alloc_level`, `invP_acc_level`. |
 | `WorldOrder.lean` | 97 | The order on worlds at cuts, and the locality of the decoder: interpretations that agree on the names of the ranks below `b` give decoders that agree over the cut at `b` (`decAgree_dec`, `subWorld_cut_dec`). |
 
 ### `Model/Contracts/` (4 files, 1253 lines)
@@ -310,7 +310,7 @@ what passes a set of tests, and what chooses and transports the tests. The theor
 | `Descent.lean` | 457 | Stratification and descent along a projection. |
 | `DescentTower.lean` | 257 | The tower is an instance of descent. |
 
-### `Model/Heap/` (3 files, 841 lines)
+### `Model/Heap/` (3 files, 842 lines)
 
 Library: the heap, over any types of locations and values, a component of the base. General
 in the language; HeapLang uses it.
@@ -319,9 +319,9 @@ in the language; HeapLang uses it.
 |---|---|---|
 | `HeapCam.lean` | 427 | The heap algebra `HeapCam Loc Val`: fractional points-to with an authority. |
 | `Heap.lean` | 156 | The heap interface `HeapG`: points-to assertions and the interpretation of the physical heap, over any logic. |
-| `HeapTower.lean` | 258 | The model of the heap interface for any base that has the heap algebra as a component (`HeapIn Loc Val B`) and any `GF` (`instHeapG`). Its atoms are in the base and have rank zero. The initial resources of a run, for any such base (`ownBaseIn_heapInit`) and at a product `HeapCam Loc Val × G` (`heapInit`, `ownBase_heapInit`). |
+| `HeapTower.lean` | 259 | The model of the heap interface for any base that has the heap algebra as a component (`HeapIn Loc Val B`) and any `GF` (`instHeapG`). Its atoms are in the base and have rank zero. The initial resources of a run, for any such base (`ownBaseIn_heapInit`) and at a product `HeapCam Loc Val × G` (`heapInit`, `ownBase_heapInit`). |
 
-### `Model/Tokens/` (4 files, 1006 lines)
+### `Model/Tokens/` (4 files, 1007 lines)
 
 Library: ghost names for the members of a knowledge that grows at run time. First-order ghost
 state, a component of the base, and one invariant; no fixed point.
@@ -331,7 +331,7 @@ state, a component of the base, and one invariant; no fixed point.
 | `RegCam.lean` | 322 | The resource algebra of a registry of first-order instance data. |
 | `Tokens.lean` | 140 | The interface `TokenG`: the persistent token `tok γ h`, the authority `tokAuth γ hs`, registration. Exclusive tickets (`TicketG`). |
 | `TokensTower.lean` | 202 | The model of the token interface for any base that has the registry algebra as a component (`TokenIn H B`) and any `GF` (`instTokenG`, `instTicketG`). Tokens have rank zero. The initial resources of a run with tokens (`ownBase_heapInit_tokFree`). |
-| `InvFam.lean` | 342 | `invFam N γ P`: one invariant that holds the bodies of all the registered instances of a family, a token in the base and an invariant in the ghost state. With the token of `h` it opens as an invariant of `P h` (`invFam_acc`); an instance is registered at run time (`invFam_register`). |
+| `InvFam.lean` | 343 | `invFam N γ P`: one invariant that holds the bodies of all the registered instances of a family, a token in the base and an invariant in the ghost state. With the token of `h` it opens as an invariant of `P h` (`invFam_acc`); an instance is registered at run time (`invFam_register`). |
 
 ### `Model/Scoped/` (1 file, 178 lines)
 
@@ -463,7 +463,7 @@ library mentions HeapLang exactly when it is in `HeapLang/`: the theory is gener
 language, and nothing general is left in the instance. The heap of the model and the
 judgment are joined here, for one language.
 
-### `HeapLang/` (10 files, 1573 lines)
+### `HeapLang/` (10 files, 1574 lines)
 
 The object language of the examples. Not a technique: an instance of the language interface
 of the program logic, at the heap of the model.
@@ -477,7 +477,7 @@ of the program logic, at the heap of the model.
 | `Total.lean` | 123 | The laws of the total judgment at HeapLang. |
 | `Tactics.lean` | 241 | The tactics of the examples. |
 | `HeapLang.lean` | 49 | Declares nothing: it imports the six files above. |
-| `Adequacy.lean` | 109 | Adequacy of HeapLang programs from the empty heap, at a base `HeapCam Loc (Option Val) × G`, in any world that has invariants (`pwp_adequacy_heap`, `twp_total_heap`, `pwpAt_adequacy_heap`), and in a section of its own with no names (`pwpAt_adequacy_noLabels`). |
+| `Adequacy.lean` | 110 | Adequacy of HeapLang programs from the empty heap, at a base `HeapCam Loc (Option Val) × G`, in any world that has invariants (`pwp_adequacy_heap`, `twp_total_heap`, `pwpAt_adequacy_heap`), and in a section of its own with no names (`pwpAt_adequacy_noLabels`). |
 | `TokensAdequacy.lean` | 105 | The same from the free registries of tokens (`tokFree []`), when `G` has the registry algebra as a component (`TokenIn`): `pwpAt_adequacy_tokFree`, `pwpAt_adequacy_tokAuth`. |
 | `Scoped.lean` | 28 | For HeapLang, the program interface found at the logic of scopes is the embedded one (`liftsProgramG_heapLang`, by `rfl`), so the lemmas of `ProgramLogic/Scoped/Instance.lean` apply to HeapLang programs. |
 
@@ -511,14 +511,14 @@ Order theory over a logic and the tower.
 |---|---|---|
 | `MixedFixpoint.lean` | 202 | A fixed point that is inductive in its steps and coinductive at named points (`mixedFix`), linking through it (`mixedFix_link`, `mixedFix_link_seg`), and fitting at a rank (`fits_mixedFix_of`). Lattice statements only; a note that no library file imports. |
 
-### `Examples/Model/Ghost/` (4 files, 815 lines)
+### `Examples/Model/Ghost/` (4 files, 814 lines)
 
 Higher-order and first-order ghost state, with no program: worlds of several components, saved
 propositions, and named ghost state in the base.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `Worlds.lean` | 162 | Worlds as products of components found by instance search. The world of invariants alone is the world over `Over U RegF`. In a world of invariants and saved propositions (`Worlds.TwoGF`), a saved proposition of rank `0` is put in an invariant of rank `1`, which is opened and closed, and adequacy reads off its name (`fupd_soundness`); a world of three components (`Worlds.ThreeGF`). |
+| `Worlds.lean` | 161 | Worlds as products of components found by instance search. The world of invariants alone is the world over `Over U RegF`. In a world of invariants and saved propositions (`Worlds.TwoGF`), a saved proposition of rank `0` is put in an invariant of rank `1`, which is opened and closed, and adequacy reads off its name (`fupd_soundness`); a world of three components (`Worlds.ThreeGF`). |
 | `BaseNames.lean` | 120 | Named first-order ghost state in a base of two components (`BaseNames.TBase`): exclusive tokens allocated at fresh names (`BaseNames.tok_alloc`, by `ownBaseNamed_alloc`) and updated, of rank `Rank.zero` (`BaseNames.hasRank_tok`). |
 | `Saved.lean` | 475 | Saved propositions and predicates in use: allocation and exact agreement; the discipline of ranks (a saved proposition of rank `2` has rank `3`, ghost state of rank `3` holds it, and it does not fit at `2`); mutable higher-order ghost state, by a first-order pointer to a saved proposition (`ExclPtr`, `AuthPtr`). |
 | `SavedSelf.lean` | 58 | A saved proposition about the cell that saves it (`SavedSelf.exists_savedProp_self`): the name `γ` means that the ghost name `γ` holds the name `γ`. It does not fit at its rank (`SavedSelf.not_fits_selfD`), so it is held by a name. No invariant is involved. |
@@ -568,62 +568,62 @@ Why a static library indexes its instances by a table.
 |---|---|---|
 | `NoUniversalTable.lean` | 98 | No table of propositions of a level contains them all (`exists_not_entry`). |
 
-### `Examples/ProgramLogic/Basics/` (4 files, 1003 lines)
+### `Examples/ProgramLogic/Basics/` (4 files, 1005 lines)
 
 Invariants, nesting and ranks, with programs.
 
 | File | Lines | What it holds |
 |---|---|---|
 | `Nested.lean` | 351 | Nested invariants and a weakest precondition inside an invariant, at natural and at ordinal ranks. |
-| `OrdinalHeap.lean` | 158 | A HeapLang program at ordinal ranks, closed by adequacy (`counterProg_safe`). |
+| `OrdinalHeap.lean` | 159 | A HeapLang program at ordinal ranks, closed by adequacy (`counterProg_safe`). |
 | `HeapLangBasic.lean` | 210 | Small HeapLang programs: the rules and the tactics in use. |
-| `InvNotCovariant.lean` | 284 | An invariant of `P` is not an invariant of a weaker `Q`: a program that reads and restores tells them apart (`not_invCovariant`). |
+| `InvNotCovariant.lean` | 285 | An invariant of `P` is not an invariant of a weaker `Q`: a program that reads and restores tells them apart (`not_invCovariant`). |
 
-### `Examples/ProgramLogic/Library/` (7 files, 3364 lines)
+### `Examples/ProgramLogic/Library/` (7 files, 3408 lines)
 
 Libraries linked through interfaces, one interface per instance.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `TaskQueueCode.lean` | 158 | The code of Lantana's task queue and the setting of the examples; `taskWp`, the judgment of a task. |
-| `Lock.lean` | 655 | A spin lock as a library: its calls (`lockCalls`), its implementation (`Lock.implements`), a linked client (`client_safe`). The smallest complete example of linking. |
+| `TaskQueueCode.lean` | 162 | The code of Lantana's task queue and the setting of the examples; `taskWp`, the judgment of a task. |
+| `Lock.lean` | 662 | A spin lock as a library: its calls (`lockCalls`), its implementation (`Lock.implements`), a linked client (`client_safe`). The smallest complete example of linking. |
 | `LockedQueue.lean` | 375 | A queue on the lock, over any element predicate. An element cannot own the handle of its queue (`not_fits_isQueue`). |
-| `TaskQueue.lean` | 886 | The task queue, whose tasks put tasks into it, as an interface: `queueCalls`, `queue_implements`, `queue_link`. |
-| `TaskQueueClient.lean` | 494 | A reentrant task, by induction and by coinduction (`decr_spec`, `decr_spec_coind`), and the closed program (`main_safe`). |
-| `WithLock.lean` | 469 | `withLock l f` runs a callback of the client between two pieces of library code; linked under evaluation contexts. |
-| `ModifyOnWithLock.lean` | 327 | A library on `withLock` whose wrapper runs its client's code (`modify_safe`). |
+| `TaskQueue.lean` | 900 | The task queue, whose tasks put tasks into it, as an interface: `queueCalls`, `queue_implements`, `queue_link`. |
+| `TaskQueueClient.lean` | 499 | A reentrant task, by induction and by coinduction (`decr_spec`, `decr_spec_coind`), and the closed program (`main_safe`). |
+| `WithLock.lean` | 477 | `withLock l f` runs a callback of the client between two pieces of library code; linked under evaluation contexts. |
+| `ModifyOnWithLock.lean` | 333 | A library on `withLock` whose wrapper runs its client's code (`modify_safe`). |
 
-### `Examples/ProgramLogic/Compose/` (4 files, 1139 lines)
+### `Examples/ProgramLogic/Compose/` (4 files, 1154 lines)
 
 Composition: several libraries, levels and decoders in one program.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `TaskQueueLock.lean` | 452 | A task queue and a lock in one program, linked in two ways (`main3_safe`); in a world of invariants and saved propositions, at a decoder assembled from two libraries of names (`main3_safe_labels`). |
-| `TaskQueueWorlds.lean` | 339 | An open specification moved to a larger world: the domain, the decoder, the interface and the mask change at once (`main4_safe`). |
-| `TaskQueueWithLock.lean` | 297 | A queue whose tasks run callbacks under a lock (`main5_safe`). |
+| `TaskQueueLock.lean` | 455 | A task queue and a lock in one program, linked in two ways (`main3_safe`); in a world of invariants and saved propositions, at a decoder assembled from two libraries of names (`main3_safe_labels`). |
+| `TaskQueueWorlds.lean` | 345 | An open specification moved to a larger world: the domain, the decoder, the interface and the mask change at once (`main4_safe`). |
+| `TaskQueueWithLock.lean` | 303 | A queue whose tasks run callbacks under a lock (`main5_safe`). |
 | `MixedFixpoint.lean` | 51 | The mixed fixed point of `Examples/Model/Order/MixedFixpoint.lean` with the step functional as its step operator: a weakest precondition that is inductive in its steps, which over a cut fits at the cut (`fits_mixedFix_wpPre`). A note. |
 
-### `Examples/ProgramLogic/Knowledge/` (5 files, 2092 lines)
+### `Examples/ProgramLogic/Knowledge/` (5 files, 2128 lines)
 
 Claims: code stored in the invariant that it opens.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `StoredTask.lean` | 486 | A task stored in the invariant that it opens: Landin's knot, a task that stores itself (`knot_isTask`, `storeSelf_isTask`, `main_safe`). |
-| `StoredTaskFlat.lean` | 165 | The same with no floor and no fitting: soundness needs no condition on ranks (`main_safe`). |
-| `StoredTaskTotal.lean` | 362 | The same for total correctness: tasks carry a measure (`mainT_total`). |
-| `KnotFactorial.lean` | 549 | Claims with an argument and a result: the knot computes the factorial, and terminates (`main_result`, `main_total`). |
-| `TwoLevels.lean` | 530 | Two levels of claims: exact across levels, robust within one (`main2_safe`). |
+| `StoredTask.lean` | 500 | A task stored in the invariant that it opens: Landin's knot, a task that stores itself (`knot_isTask`, `storeSelf_isTask`, `main_safe`). |
+| `StoredTaskFlat.lean` | 170 | The same with no floor and no fitting: soundness needs no condition on ranks (`main_safe`). |
+| `StoredTaskTotal.lean` | 369 | The same for total correctness: tasks carry a measure (`mainT_total`). |
+| `KnotFactorial.lean` | 551 | Claims with an argument and a result: the knot computes the factorial, and terminates (`main_result`, `main_total`). |
+| `TwoLevels.lean` | 538 | Two levels of claims: exact across levels, robust within one (`main2_safe`). |
 
-### `Examples/ProgramLogic/Stored/` (2 files, 1688 lines)
+### `Examples/ProgramLogic/Stored/` (2 files, 1696 lines)
 
 Stored judgments as floors.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `StoredCodeFloor.lean` | 1019 | Nested triples (`isFun`) and one-shot tasks (`isTask`) as floors of judgments (`mainA_safe`, `mainB_safe`). |
-| `TaskQueueFloor.lean` | 669 | The task queue storing floors (`main_safeF`). |
+| `StoredCodeFloor.lean` | 1020 | Nested triples (`isFun`) and one-shot tasks (`isTask`) as floors of judgments (`mainA_safe`, `mainB_safe`). |
+| `TaskQueueFloor.lean` | 676 | The task queue storing floors (`main_safeF`). |
 
 ### `Examples/ProgramLogic/Labels/` (2 files, 1011 lines)
 
@@ -643,46 +643,46 @@ Contracts of continuations in HeapLang.
 | `ContinuationInvariant.lean` | 698 | The contract of `Examples/Model/Contracts/Continuation.lean` in the invariant that it can open (`relayPar_safe`). |
 | `SlotContract.lean` | 861 | The weakest precondition of a continuation, stored in the slot that it resumes through (`anchored_good`, `client_safe`). |
 
-### `Examples/ProgramLogic/Static/` (6 files, 2929 lines)
+### `Examples/ProgramLogic/Static/` (6 files, 2976 lines)
 
 Static libraries: instances are tokens and creation is a call, so the interface mentions no
 run-time value.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `TaskQueueStatic.lean` | 560 | The task queue as a static library (`queueLib_implements`, by the table theorem of `ProgramLogic/Tokens/Table.lean`). |
-| `TaskQueueStaticClient.lean` | 379 | Its clients: queues created at run time (`main_static_safe`, `mainSpawn_safe`). |
-| `TaskQueueCompose.lean` | 259 | Two queues whose tasks call each other (`main2_safe`). |
-| `LockStatic.lean` | 705 | The lock as a static library; the resources come from a table (`lockLib_implements`). |
-| `TaskQueueLockStatic.lean` | 360 | Both static libraries in one program (`main3S_safe`). |
-| `LockHandle.lean` | 666 | Handles of locks indexed by the protected proposition (`mainSlot_safe`, `mainBoth_safe`). |
+| `TaskQueueStatic.lean` | 564 | The task queue as a static library (`queueLib_implements`, by the table theorem of `ProgramLogic/Tokens/Table.lean`). |
+| `TaskQueueStaticClient.lean` | 385 | Its clients: queues created at run time (`main_static_safe`, `mainSpawn_safe`). |
+| `TaskQueueCompose.lean` | 263 | Two queues whose tasks call each other (`main2_safe`). |
+| `LockStatic.lean` | 723 | The lock as a static library; the resources come from a table (`lockLib_implements`). |
+| `TaskQueueLockStatic.lean` | 362 | Both static libraries in one program (`main3S_safe`). |
+| `LockHandle.lean` | 679 | Handles of locks indexed by the protected proposition (`mainSlot_safe`, `mainBoth_safe`). |
 
-### `Examples/ProgramLogic/Tokens/` (10 files, 4005 lines)
+### `Examples/ProgramLogic/Tokens/` (10 files, 4061 lines)
 
 Tables of code named by tokens.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `ClosuresSpec.lean` | 769 | A table of functions: its interface and the rules of its clients. Its table of saved predicates names each entry by two saved predicates, each named by a rank and a ghost name (`pwpAt_fn_create_saved`). |
-| `Closures.lean` | 706 | Its implementation and linking (`fn_implements`, `fn_link`). |
-| `ClosuresClient.lean` | 409 | Clients: recursion, Landin's knot, counters (`knot_safe`, `counters_safe`). |
-| `OneShot.lean` | 441 | A queue of one-shot tasks, which own what they run (`mainO_safe`). |
-| `TokenQueue.lean` | 285 | A queue of code tokens: no judgment in a resource. |
-| `TokenQueueClient.lean` | 354 | A client: one table, one link (`mainT_safe`). |
-| `TokenQueueTwo.lean` | 220 | Two token queues whose tasks put into each other (`mainTwo_safe`). |
-| `SavedFn.lean` | 245 | Functions with their own specification: the table of saved predicates, as triples (`isFn`); adequacy in a world of invariants and saved predicates (`fn_adequacy_saved`). |
-| `TokenQueueSaved.lean` | 331 | The token queue at that table (`mainS_safe`). |
-| `Submit.lean` | 245 | A library above the token queue, generic in the specification of its client (`mainSub_safe`). |
+| `ClosuresSpec.lean` | 784 | A table of functions: its interface and the rules of its clients. Its table of saved predicates names each entry by two saved predicates, each named by a rank and a ghost name (`pwpAt_fn_create_saved`). |
+| `Closures.lean` | 710 | Its implementation and linking (`fn_implements`, `fn_link`). |
+| `ClosuresClient.lean` | 415 | Clients: recursion, Landin's knot, counters (`knot_safe`, `counters_safe`). |
+| `OneShot.lean` | 447 | A queue of one-shot tasks, which own what they run (`mainO_safe`). |
+| `TokenQueue.lean` | 288 | A queue of code tokens: no judgment in a resource. |
+| `TokenQueueClient.lean` | 359 | A client: one table, one link (`mainT_safe`). |
+| `TokenQueueTwo.lean` | 221 | Two token queues whose tasks put into each other (`mainTwo_safe`). |
+| `SavedFn.lean` | 254 | Functions with their own specification: the table of saved predicates, as triples (`isFn`); adequacy in a world of invariants and saved predicates (`fn_adequacy_saved`). |
+| `TokenQueueSaved.lean` | 335 | The token queue at that table (`mainS_safe`). |
+| `Submit.lean` | 248 | A library above the token queue, generic in the specification of its client (`mainSub_safe`). |
 
-### `Examples/ProgramLogic/Scoped/` (1 file, 1044 lines)
+### `Examples/ProgramLogic/Scoped/` (1 file, 1060 lines)
 
 The logic of scopes.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `LockScoped.lean` | 1044 | Locks created at run time and known in a scope (`mainFork_safe`, `mainSpawn_safe`). |
+| `LockScoped.lean` | 1060 | Locks created at run time and known in a scope (`mainFork_safe`, `mainSpawn_safe`). |
 
-### `Examples/ProgramLogic/Kernel/` (13 files, 6340 lines)
+### `Examples/ProgramLogic/Kernel/` (13 files, 6385 lines)
 
 A small machine with harts and a context switch, and kernels on it. The largest test of
 interfaces.
@@ -692,16 +692,16 @@ interfaces.
 | `Machine.lean` | 403 | The machine: harts, registers, memory, a timer interrupt, a context switch. |
 | `Rules.lean` | 919 | Its proof rules (`gwp_hstep`). |
 | `Smoke.lean` | 331 | Smoke tests (`count_safe`, `trap_safe`). |
-| `Store.lean` | 725 | The context store and its interface (`swtchSpec`, `swtch_linked`). |
-| `SwtchRoutine.lean` | 134 | The switch as a routine. |
-| `Sched.lean` | 703 | A scheduler for two harts and two processes, against the store (`yield_spec`). |
-| `Boot.lean` | 245 | What the kernels share: contexts, boot, the closed world. |
-| `Coop.lean` | 414 | A cooperative kernel (`coop_safe`). |
-| `CoopRoutine.lean` | 71 | The same with the switch as a routine (`coopRoutine_safe`). |
-| `Preempt.lean` | 889 | A preemptive kernel (`preempt_safe`). |
-| `Fork.lean` | 366 | A kernel that creates a process at run time (`fork_safe`). |
-| `LockSched.lean` | 703 | The lock `p->lock` of xv6, held across the switch: the scheduler. |
-| `LockKernel.lean` | 437 | The kernel with that lock (`lock_safe`, `lockRoutine_safe`). |
+| `Store.lean` | 737 | The context store and its interface (`swtchSpec`, `swtch_linked`). |
+| `SwtchRoutine.lean` | 137 | The switch as a routine. |
+| `Sched.lean` | 710 | A scheduler for two harts and two processes, against the store (`yield_spec`). |
+| `Boot.lean` | 247 | What the kernels share: contexts, boot, the closed world. |
+| `Coop.lean` | 418 | A cooperative kernel (`coop_safe`). |
+| `CoopRoutine.lean` | 72 | The same with the switch as a routine (`coopRoutine_safe`). |
+| `Preempt.lean` | 893 | A preemptive kernel (`preempt_safe`). |
+| `Fork.lean` | 369 | A kernel that creates a process at run time (`fork_safe`). |
+| `LockSched.lean` | 708 | The lock `p->lock` of xv6, held across the switch: the scheduler. |
+| `LockKernel.lean` | 441 | The kernel with that lock (`lock_safe`, `lockRoutine_safe`). |
 
 ## 7. A reading order
 
@@ -815,10 +815,13 @@ the statement surprises. The order follows the two parts.
   from the interface; it is not built (`docs/stratified-higher-order-ghost-state.md`, §14).
 - `GF` has no functor law. The world needs none, since the recursion is on the rank and `GF`
   is only applied, and no library uses one.
-- The examples fix their base. Their ghost state is a hypothesis (`[InvIn GF U]`, and the
-  components of saved propositions where they use them), but the examples that other examples
-  use as libraries fix the base (`QBase` of `Examples/ProgramLogic/Library/TaskQueueCode.lean`),
-  and the initial resources of a run are stated at a base that is a product
-  `HeapCam Loc Val × G` (`heapInit`).
+- The base of an example that no other example imports is fixed (for instance `OBase` of
+  `Examples/ProgramLogic/Basics/OrdinalHeap.lean`). The examples that other examples use as
+  libraries take their ghost state and their base as hypotheses: `[InvIn GF U]` and the
+  components of saved propositions where they use them, and `[HeapIn Loc (Option Val) B]`,
+  `[TokenIn Val B]` or `[HeapIn MCell Nat B]` for the base. Their closed developments fix the
+  base where they apply adequacy (`QBase`, `FBase`, `TBase`, `KBase`), and the initial
+  resources of a run are stated at a base that is a product `HeapCam Loc Val × G`
+  (`heapInit`).
 - Small lemmas of the core and the libraries that no example uses are the API of their
   definitions and were kept.

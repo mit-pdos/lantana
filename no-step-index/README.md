@@ -1543,10 +1543,13 @@ theory mentions HeapLang (R1, R2).
 
 Adequacy is stated at a base that holds the heap beside any other first-order ghost state,
 `HeapCam Loc (Option Val) × G`, and at any world that has invariants (`pwp_adequacy_heap`,
-`pwpAt_adequacy_heap`). The examples that are libraries (`Examples/ProgramLogic/Library/`,
-`Examples/ProgramLogic/Tokens/ClosuresSpec.lean`, `Examples/ProgramLogic/Kernel/Store.lean`) take
-their base as a variable `B`, with `[HeapIn Loc (Option Val) B] [TokenIn Val B]`, and the closed
-developments fix it where they apply adequacy.
+`pwpAt_adequacy_heap`). The examples that other examples use as libraries take their base as a
+variable `B`, with the components that they use: `[HeapIn Loc (Option Val) B]`, and
+`[TokenIn Val B]` where they use tokens, in `Examples/ProgramLogic/Library/`, `Compose/`,
+`Static/`, `Stored/`, `Scoped/`, `Tokens/` and `Knowledge/`, and `[HeapIn MCell Nat B]` in
+`Examples/ProgramLogic/Kernel/`. Their closed developments fix the base where they apply
+adequacy (`QBase`, `FBase`, `TBase`, `KBase`). An example that no other example imports fixes
+its base.
 
 ## What is confirmed
 
