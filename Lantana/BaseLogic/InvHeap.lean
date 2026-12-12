@@ -14,7 +14,7 @@ public import Lantana.BaseLogic.Invariants
 public import Iris.Algebra
 public import Iris.Algebra.Auth
 public import Iris.Algebra.Excl
-public import NoStepIndex.Ghost.Lib.GenHeap
+public import Lantana.BaseLogic.Ghost.Lib.GenHeap
 
 /-! # Invariant locations
 

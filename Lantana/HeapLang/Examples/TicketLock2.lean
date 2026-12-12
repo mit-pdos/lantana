@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import NoStepIndex.Ghost.Lib.GhostMap
+public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 public import Lantana.HeapLang.Examples.Lib
 public import Lantana.BaseLogic.LockLevel
 

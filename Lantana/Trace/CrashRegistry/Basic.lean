@@ -7,7 +7,7 @@ module
 public import Lantana.Trace.TemporalFormulaRules
 public import Lantana.Trace.TemporalFormulaRun
 public import Lantana.BaseLogic.BigOp
-public import NoStepIndex.Ghost.Lib.GhostVar
+public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 
 /-! # The crash registry: definitions, opening, starting and the guarantee
 
@@ -174,7 +174,7 @@ theorem members_alloc (js : List ThreadId) :
   imod ghost_var_alloc (G := GF.G) (js.map Member.mk) with ⟨%γm, H⟩
   imodintro
   iexists γm
-  have h := ghost_var_split (I := GF.I) (U := GF.U) (G := GF.G) γm (js.map Member.mk) (Qp.half 1)
+  have h := ghost_var_split (I := GF.I) (F := GF.F) (G := GF.G) γm (js.map Member.mk) (Qp.half 1)
     (Qp.half 1)
   rw [Qp.half_add_half] at h
   iapply h $$ H

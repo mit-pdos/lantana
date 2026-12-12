@@ -19,7 +19,7 @@ resource `GRes G` holds, at each index, a finite map from ghost names to element
 
 @[expose] public section
 
-namespace NoStepIndex
+namespace Lantana.Ghost
 open Iris ORA
 
 universe u v w
@@ -269,4 +269,4 @@ theorem unit_update_iSingleton {ε : A} [IsUnit ε] :
 
 end iSingleton
 
-end NoStepIndex
+end Lantana.Ghost

@@ -164,7 +164,7 @@ theorem toyGS_alloc :
   imodintro
   letI : ToyGS GF := ToyGS.ofNames γp γg γe γn γb γh
   iexists inferInstance
-  have hg : MonoNat.auth_own (G := GF.G) (I := GF.I) (U := GF.U) γg (.own 1) ⟨0⟩ =
+  have hg : MonoNat.auth_own (G := GF.G) (I := GF.I) (F := GF.F) γg (.own 1) ⟨0⟩ =
     genAuth (GF := GF) 0 := rfl
   rw [← hg]
   unfold powerVar eventsVar erasAuth billsAuth haltedAuth

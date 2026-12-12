@@ -4,18 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.IProp
-public import NoStepIndex.Mask.FUpd
-public import NoStepIndex.Inv.Plain
+public import Lantana.BaseLogic.Mask.FUpd
 
 /-! # The fancy update
 
-The invariant state of the tower at the world signature `GF` (`NoStepIndex.InvGS`) is
-`InvGS.toTower`: the interpretation of the application labels `InvGS GF`, which propositions
-may depend on, with world satisfaction over every name; its fancy update `|={E₁,E₂}=> P` has
-`CoPset` masks. The laws of `NoStepIndex.Mask` under Iris-Lean's names, the pure facts under
-updates (`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing
-`fupd_soundness_emp`). -/
+The invariant state of the world signature `GF` is `InvGS GF` (`Lantana/BaseLogic/Mask/FUpd.lean`),
+the interpretation of the application labels, which propositions may depend on, over the registry
+of invariants of the world, with world satisfaction over every name; its fancy update
+`|={E₁,E₂}=> P` has `CoPset` masks. The laws of `Lantana.Mask` under
+Iris-Lean's names, the pure facts under updates (`fupd_pure_keep`, …) and soundness
+(`fupd_soundness`, and from nothing `fupd_soundness_emp`). -/
 
 @[expose] public noncomputable section
 
@@ -29,27 +27,9 @@ universe u
 
 export NoStepIndex (Carrier Stratified)
 
-section InvG
-
-/-- The interpretation of the application labels of the world: the part of the invariant
-state that propositions depend on. -/
-class InvGS (GF : WorldSig.{u}) where
-  /-- The interpretation of the application labels. -/
-  interp : (r : GF.I) → GF.U (Carrier (GRes GF.G) GF.U r) → IProp GF
-  /-- The interpretation is stratified. -/
-  [stratified : Stratified interp]
-
-variable {GF : WorldSig.{u}}
-
-/-- The invariant state of the tower at the interpretation, over every name. -/
-@[reducible] instance InvGS.toTower [G : InvGS GF] : NoStepIndex.InvGS GF.I (GRes GF.G) GF.U :=
-  ⟨G.interp, G.stratified⟩
-
-end InvG
-
 /-! ## The fancy update -/
 
-export NoStepIndex.Mask (fupd_eq fupd_of_bupd fupd_intro fupd_mono fupd_trans
+export Mask (fupd_eq fupd_of_bupd fupd_intro fupd_mono fupd_trans
   fupd_mask_intro_subseteq fupd_mask_subseteq fupd_mask_frame_right fupd_mask_intro
   fupd_mask_intro_discard fupd_elim fupd_frame_right fupd_frame_left fupd_wand_left
   fupd_wand_right fupd_sep fupd_mask_weaken fupd_idem fupd_or fupd_and fupd_exist fupd_forall

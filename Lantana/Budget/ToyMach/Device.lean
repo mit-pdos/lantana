@@ -225,7 +225,7 @@ theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   iapply wpDevAt_isEra
   iintro #Hera
   iapply wpDevAt_fupd
-  imod NoStepIndex.MonoList.lb_own_nil (G := GF.G) (I := GF.I) (U := GF.U) (α := Nat) γs.out
+  imod MonoList.lb_own_nil (G := GF.G) (I := GF.I) (F := GF.F) (α := Nat) γs.out
     with #Hsn
   imodintro
   iunfold isEra at Hera

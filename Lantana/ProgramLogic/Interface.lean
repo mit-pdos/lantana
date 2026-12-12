@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.WeakestPre
-public import NoStepIndex.Fixpoint.Simulation
+public import NoStepIndex.ProgramLogic.Coinduction.Simulation
 
 /-! # `lWP` against an interface
 

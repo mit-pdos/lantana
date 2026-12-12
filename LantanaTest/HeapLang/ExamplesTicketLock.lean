@@ -14,7 +14,7 @@ axioms of the specifications. -/
 
 namespace LantanaTest.HeapLang.ExamplesTicketLock
 
-open Iris Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.HeapLang.Examples
+open Iris Iris.Std Lantana Lantana.HeapLang Lantana.HeapLang.Examples
   Lantana.HeapLang.Examples.TicketLock
 open scoped Lantana.TrProp
 

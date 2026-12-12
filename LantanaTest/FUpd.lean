@@ -7,7 +7,8 @@ module
 public import Lantana
 
 /-! Tests for Lantana's fancy update and invariants: a closed world `TestGF` (ranks `Nat`, the
-tokens of cancelable invariants, no application labels) at the empty interpretation `testInvGS`;
+tokens of cancelable invariants, the registry of invariants at the ranks, no application labels)
+at the empty interpretation `testInvGS`;
 then any world: `iinv` under `|={⊤}=>`, and an invariant inside an invariant; last, the names of
 the laws inside `namespace Lantana`. -/
 
@@ -18,21 +19,23 @@ open Iris Iris.BI Iris.ProofMode Lantana
 /-- No application labels. -/
 abbrev U₀ : Type → Type := fun _ => PEmpty
 
-/-- Ranks `Nat`, the tokens of cancelable invariants at index `0`, no application labels. A
-`def`: instances stated over a generic `GF` are not found at a reducible signature. -/
+/-- Ranks `Nat`, the tokens of cancelable invariants at index `0`, the registry of invariants at
+the ranks, no application labels. A `def`: instances stated over a generic `GF` are not found at
+a reducible signature. -/
 noncomputable def TestGF : WorldSig.{0} where
   I := Nat
   G := fun
     | 0 => ⟨Qp⟩
     | _ => ⟨Unit⟩
+  F := NoStepIndex.Over U₀ NoStepIndex.RegF
   U := U₀
 
 noncomputable instance : CInvG TestGF where
-  inv := NoStepIndex.ElemG.ofEq 0 rfl
+  inv := ElemG.ofEq 0 rfl
 
 /-- The empty interpretation. -/
 noncomputable def interp₀ :
-    (r : TestGF.I) → TestGF.U (Carrier (GRes TestGF.G) TestGF.U r) → IProp TestGF :=
+    (r : TestGF.I) → TestGF.U (Carrier (GRes TestGF.G) TestGF.F r) → IProp TestGF :=
   fun _ u => nomatch u
 
 instance : Stratified interp₀ := ⟨fun _ u => nomatch u⟩
@@ -42,8 +45,7 @@ noncomputable instance testInvGS : InvGS TestGF := ⟨interp₀⟩
 
 /-! The fancy update of `IProp TestGF` is the tower's. -/
 
-example (P : IProp TestGF) :
-    iprop(|={⊤}=> P) = (InvGS.toTower (GF := TestGF)).fupd ⊤ ⊤ P := rfl
+example (P : IProp TestGF) : iprop(|={⊤}=> P) = InvGS.fupd (GF := TestGF) ⊤ ⊤ P := rfl
 
 section Invariants
 
@@ -96,7 +98,7 @@ example (P : IProp TestGF) [HasRank P r] (h : ↑N ⊆ (⊤ : CoPset)) : ⊢ P =
 
 /-- Soundness: a pure fact stored in an invariant, read under the update. -/
 example (φ : Prop) (hφ : φ) : φ := by
-  refine fupd_soundness (G := InvGS.toTower (GF := TestGF)) UCMRA.unit_valid ?_
+  refine fupd_soundness (GF := TestGF) UCMRA.unit_valid ?_
   iintro -
   imod inv_alloc N ⊤ iprop(⌜φ⌝) $$ [] with #Hinv
   · ipureintro; exact hφ

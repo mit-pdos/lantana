@@ -20,7 +20,7 @@ operation being implemented by `Flag.set_spec` (`lwp.CallSpec.Implements.link`).
 
 namespace LantanaTest.HeapLang.FlagInterface
 
-open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language NoStepIndex
+open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples
 open Lantana.HeapLang.Examples.Flag (flagTk isFlag)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice

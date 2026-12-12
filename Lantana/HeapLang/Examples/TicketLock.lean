@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import NoStepIndex.Ghost.Lib.GhostVar
-public import NoStepIndex.Ghost.Lib.GhostMap
+public import Lantana.BaseLogic.Ghost.Lib.GhostVar
+public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 public import Lantana.Algebra.AuthMra
 public import Lantana.BaseLogic.GhostMapP
 public import Lantana.HeapLang.Examples.Lib
@@ -24,7 +24,7 @@ allocates the unlock obligation of the next ticket. A lock that cannot be delete
   its layer and the measure of the unlock obligation it will get; `none` once served). It holds
   layers and measures (`Type 1`), so it is a `GhostMapPG` (`Lantana.BaseLogic.GhostMapP`, the
   ghost map of a world signature with values in any universe); the other cameras are those of
-  `NoStepIndex.Ghost.Lib`.
+  `Lantana.BaseLogic.Ghost.Lib`.
 * `γo`: the map `Int → Option OblId` of unlock obligations (`GhostMapG`, persistent elements).
 * `γk`: the lock token's ghost variable (`GhostVarG GF.G Int`).
 * `γc`: the layer of the lock, an `AuthMra` on layers (`γ ↪LOCK_CF{dq} ℓ`, lower bounds
@@ -199,7 +199,7 @@ omit [TicketLockG GF] in
 /-- A ghost variable is two halves. -/
 theorem ghostVar_halves (γ : GName) (a : A) :
     (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  have h := ghost_var_split (I := GF.I) (U := GF.U) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
+  have h := ghost_var_split (I := GF.I) (F := GF.F) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iintro H
   iapply h $$ H

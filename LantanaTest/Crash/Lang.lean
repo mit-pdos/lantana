@@ -101,7 +101,6 @@ def Shape (tp : ThreadPool Exp) : Prop :=
 /-! ## The closed world -/
 
 section World
-open NoStepIndex
 
 /-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
 abbrev MapR (K V : Type) (H : Type → Type) [Std.LawfulFiniteMap H K] :=
@@ -176,7 +175,7 @@ end World
 /-- The ghost state of the language: the temporal layer and the name of the ghost variable that
 holds the state and whether the worker has finished. -/
 class CrashGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
-  [varG : NoStepIndex.GhostVarG GF.G (Bool × Bool)]
+  [varG : Lantana.GhostVarG GF.G (Bool × Bool)]
   /-- The name of the ghost variable. -/
   varName : GName
 

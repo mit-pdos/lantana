@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import NoStepIndex.Tower.Invariants
+public import NoStepIndex.Model.InvTower.Invariants
 public import Iris.Std.Namespaces
 
 /-! # `CoPset` masks over the names of the tower
@@ -17,8 +17,8 @@ names of the tower, at every rank, whose local name is in `E`; `Mask.names` turn
 
 @[expose] public section
 
-namespace NoStepIndex
-open Iris Iris.Std
+namespace Lantana
+open Iris Iris.Std NoStepIndex
 
 universe u
 
@@ -29,7 +29,7 @@ theorem ofNat_toNat (p : Pos) : Pos.ofNat (p.toNat - 1) = p :=
   Pos.Pos_toNat_inj <| by rw [Pos.toNat_ofNat]; have := Pos.Pos_toNat_pos p; omega
 
 /-- The local names coded in `E`. -/
-def localNames (E : CoPset) : Name → Prop := fun i => Pos.ofNat i ∈ E
+def localNames (E : CoPset) : NSet Name := fun i => Pos.ofNat i ∈ E
 
 /-- The names of the tower, at every rank, whose local name is in `E`. -/
 def names {I : Type u} (E : CoPset) : NSet (IName I) := fun k => localNames E k.2
@@ -89,7 +89,7 @@ theorem names_diff_subset (r : I) (E N : CoPset) :
 /-- The names of disjoint masks at any ranks are disjoint. -/
 theorem nspace_disjoint (h : E₁ ## E₂) {s : I} :
     NSet.Disjoint (nspace r (localNames E₁)) (nspace s (localNames E₂)) :=
-  nspace_disjoint_of_disjoint fun _ h₁ h₂ => h _ ⟨h₁, h₂⟩
+  fun _ h₁ h₂ => h _ ⟨h₁.2, h₂.2⟩
 
 /-- A namespace has a local name outside any finite list. -/
 theorem localNames_fresh (N : Namespace) (l : List Name) : ∃ i, i ∉ l ∧ localNames ↑N i := by
@@ -101,4 +101,4 @@ theorem localNames_fresh (N : Namespace) (l : List Name) : ∃ i, i ∉ l ∧ lo
 
 end Mask
 
-end NoStepIndex
+end Lantana

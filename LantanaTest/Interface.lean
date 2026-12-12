@@ -17,7 +17,7 @@ coinduction lemmas. The client of `Flag.set` against an interface is
 
 namespace LantanaTest.Interface
 
-open Iris Iris.BI Iris.ProofMode Lantana NoStepIndex
+open Iris Iris.BI Iris.ProofMode Lantana
 open Iris.ProgramLogic (Language EvContext ToVal toVal)
 open scoped NoStepIndex.Lattice
 
@@ -47,10 +47,10 @@ noncomputable example [ToVal Expr Val] (call : Expr → Expr)
   mask _ _ := True
   pre X a i := X (i, ⊤, a.1, a.2)
   post _ _ _ := iprop(True)
-  pre_mono _ _ h a i := Lattice.pi_le_iff_entails.1 h (i, ⊤, a.1, a.2)
+  pre_mono _ _ h a i := NoStepIndex.Lattice.pi_le_iff_entails.1 h (i, ⊤, a.1, a.2)
 
 /-- The operation of an interface given by a literal. -/
-example (op : lwp.Hyp Expr Val GF → lwp.Hyp Expr Val GF) (h : Lattice.Monotone op)
+example (op : lwp.Hyp Expr Val GF → lwp.Hyp Expr Val GF) (h : NoStepIndex.Lattice.Monotone op)
     (X : lwp.Hyp Expr Val GF) : (⟨op, h⟩ : lwp.Iface Expr Val GF).op X = op X := by
   simp
 

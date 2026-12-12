@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import NoStepIndex.Ghost.Lib.GhostVar
+public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 public import Lantana.ProgramLogic.Coind
 public import Lantana.HeapLang.Examples.Lib
 
@@ -14,7 +14,7 @@ public import Lantana.HeapLang.Examples.Lib
 waits for a task and runs it. A task comes with the obligations `K` it discharges, and its
 specification `taskAt ℓt μ f a K` is a higher-order one, the ordinary judgment `lWP` at the
 ambient temporal layer with a fixed postcondition. It is stored in the invariant as its
-**floor** at the task rank `rt` (`floor rt (taskAt ℓt μ f a K)`, `NoStepIndex.Tower.Floor`),
+**floor** at the task rank `rt` (`floor rt (taskAt ℓt μ f a K)`, `NoStepIndex.Model.Tower.Floor`),
 which fits at `rt` whatever the judgment opens or registers; the task's private resources are
 inside the floor. `isTask rt ℓ f a K` hides the layer `ℓt < ℓ` of its fuel and its measure. A
 client proves the floor by `imodintro` from a context whose hypotheses have ranks `≤ rt`.
@@ -89,7 +89,7 @@ variable {GF : WorldSig} [HandoffG GF]
 /-- A ghost variable is two halves. -/
 theorem ghostVar_halves (γ : GName) (a : OblId) :
     (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  have h := ghost_var_split (I := GF.I) (U := GF.U) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
+  have h := ghost_var_split (I := GF.I) (F := GF.F) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iintro H
   iapply h $$ H

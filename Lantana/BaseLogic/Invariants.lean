@@ -5,22 +5,23 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.FUpd
-public import NoStepIndex.Mask.Invariants
+public import Lantana.BaseLogic.Mask.Invariants
 
 /-! # Invariants
 
-`inv N P` is `NoStepIndex.Mask.inv`: the invariant `P` in the namespace `N`, at the rank `r`
-found by `HasRank P r`; the handle has rank `Rank.succ r` (`HasRank.inv`) and does not fit at `r`
-(`not_fits_inv`, `floor_inv`). The rules are Iris-Lean's without the later (`inv_alloc`,
-`inv_alloc_open`, `inv_acc`, `inv_acc_strong`, `inv_open_fupd`); `iinv` opens a handle. The
-handle records its body exactly, so there is no `inv_iff`
+`inv N P` is `Lantana.Mask.inv`: the invariant `P` in the namespace `N`, at the rank `r`
+found by `HasRank P r`, in the registry of the world; the handle has rank `Rank.succ r`
+(`HasRank.inv`) and does not fit at `r` (`not_fits_inv`, `floor_inv`). The rules are
+Iris-Lean's without the later (`inv_alloc`, `inv_alloc_open`, `inv_acc`, `inv_acc_strong`,
+`inv_open_fupd`); `iinv` opens a handle. The handle records its body exactly, so there is no
+`inv_iff`
 (`NoStepIndex/Examples/InvNotCovariant.lean`). -/
 
 public section
 
 namespace Lantana
 
-export NoStepIndex.Mask (inv inv_alloc inv_alloc_open inv_acc inv_acc_strong inv_open_fupd
+export Mask (inv inv_alloc inv_alloc_open inv_acc inv_acc_strong inv_open_fupd
   floor_inv not_fits_inv)
 
 end Lantana

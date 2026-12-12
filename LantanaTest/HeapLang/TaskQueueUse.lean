@@ -15,7 +15,7 @@ tasks are client code against it (`lwpFamily_le_taskQ`). -/
 
 namespace LantanaTest.HeapLang.TaskQueueUse
 
-open Iris Iris.BI NoStepIndex Lantana Lantana.HeapLang Lantana.HeapLang.Examples
+open Iris Iris.BI Lantana Lantana.HeapLang Lantana.HeapLang.Examples
 open Lantana.HeapLang.Examples.Flag (flagTk isFlag)
 open Lantana.HeapLang.Examples.Task (lwpFamily taskAt)
 open scoped Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
@@ -36,7 +36,7 @@ theorem taskAt_set : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF), lwpFamily �
   refine ⟨μfs, fun X hX x k ℓf => ?_⟩
   unfold taskAt
   iintro ⟨Htk, Hkk, #Hflag⟩ %i %G %p %K %C ⟨HT, HKi, HG, HF, HK, %hK⟩
-  iapply (Lattice.pi_le_iff_entails.1 hX _)
+  iapply (NoStepIndex.Lattice.pi_le_iff_entails.1 hX _)
   iapply hfs i x G p K k ℓf C $$ [HT HG HF HK Hkk Htk]
   · iframe HT HG HF HK Hkk Htk Hflag
     ipureintro
@@ -91,6 +91,6 @@ theorem putTask_set : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF), lwpFamily 
 /-- The tasks of a queue that are client code against it include the plain judgment. -/
 theorem lwpFamily_le_taskQ (ql : Val) (ℓ : Layer) :
     lwpFamily ≤ TaskQueue.taskQ (GF := GF) (taskRank GF) ql ℓ :=
-  Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => lwp_lwpI
+  NoStepIndex.Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => lwp_lwpI
 
 end LantanaTest.HeapLang.TaskQueueUse

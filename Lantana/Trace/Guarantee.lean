@@ -8,7 +8,7 @@ public import Lantana.Trace.StateAtom
 public import Lantana.Trace.Adequacy.Step
 public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.OblForestRules
-public import NoStepIndex.Tower.Floor
+public import NoStepIndex.Model.Tower.Floor
 
 /-! # Temporal guarantees `P ⊨ₜ[s] G`: records, bundles and the one-step property
 

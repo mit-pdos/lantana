@@ -9,7 +9,8 @@ public import Lantana.BaseLogic.FUpd
 /-! # Closed worlds
 
 `WorldSig.closed G`, the world signature of the cameras `G` at the ranks `Ordinals.Ordinal` with
-no application labels, with numerals, `+` and `max` at its ranks and the empty interpretation
+no application labels (`NoLabels`) and the registry of invariants as its ghost state at the
+ranks, with numerals, `+` and `max` at its ranks and the empty interpretation
 `WorldSig.closed.invGS`; `WorldSig.closed.RankValue`, the number of a finite closed rank found by
 instance search, which computes a maximum of numerals (`rankEq_max`) and compares finite ranks
 (`rank_decide`). -/
@@ -25,12 +26,13 @@ universe u
 /-! ## The world signature -/
 
 /-- The closed world signature of the cameras `G`: the ranks `Ordinals.Ordinal`, one universe
-below the cameras, and no application labels. A `def`, so that the instances stated over a world
-signature are found at it. -/
+below the cameras, the registry of invariants at the ranks, and no application labels. A `def`,
+so that the instances stated over a world signature are found at it. -/
 def WorldSig.closed (G : GSig.{u + 1}) : WorldSig.{u + 1} where
   I := Ordinals.Ordinal.{u}
   G := G
-  U := fun _ => PEmpty
+  F := Over NoLabels RegF
+  U := NoLabels
 
 namespace WorldSig.closed
 
@@ -54,7 +56,7 @@ theorem rank_max (a b : (closed G).I) : Rank.max a b = max a b := by
 /-! ## The interpretation -/
 
 /-- No application labels: the empty interpretation. -/
-def interp : (r : (closed G).I) → (closed G).U (Carrier (GRes (closed G).G) (closed G).U r) →
+def interp : (r : (closed G).I) → (closed G).U (Carrier (GRes (closed G).G) (closed G).F r) →
     IProp (closed G) :=
   fun _ u => nomatch u
 

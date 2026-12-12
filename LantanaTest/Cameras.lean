@@ -18,7 +18,7 @@ import this file. -/
 
 namespace LantanaTest.Cameras
 
-open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana Lantana.Model
+open Iris Iris.BI Iris.ProofMode Lantana Lantana.Model
 open scoped Lantana.MonoListP
 
 /-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
@@ -58,16 +58,16 @@ local notation "W" => modelSig Idx Expr State Event
 
 instance : GhostMapG (W).G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
 instance : GhostMapG (W).G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
-instance : NoStepIndex.ElemG (W).G (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
-instance : NoStepIndex.ElemG (W).G (Bank Fuel) := ElemG.ofEq 3 rfl
+instance : Lantana.Ghost.ElemG (W).G (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
+instance : Lantana.Ghost.ElemG (W).G (Bank Fuel) := ElemG.ofEq 3 rfl
 instance : GhostMapG (W).G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
-instance : NoStepIndex.ElemG (W).G (BCred Fuel) := ElemG.ofEq 5 rfl
+instance : Lantana.Ghost.ElemG (W).G (BCred Fuel) := ElemG.ofEq 5 rfl
 instance : GhostMapG (W).G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
 instance : GhostMapG (W).G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
 instance : GhostMapG (W).G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
 instance : MonoListPG W MEvent := ⟨ElemG.ofEq 9 rfl⟩
 instance : GhostMapG (W).G FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
-instance : NoStepIndex.ElemG (W).G (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
+instance : Lantana.Ghost.ElemG (W).G (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
 instance : LockLevelG W := ⟨ElemG.ofEqLift 12 rfl⟩
 instance : CInvG W := ⟨ElemG.ofEqLift 13 rfl⟩
 instance : MonoListG (W).G (Nat × RegEntry (W).I (EventCfg Expr State Event)) := ⟨ElemG.ofEq 14 rfl⟩

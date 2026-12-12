@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import NoStepIndex.Ghost.Lib.GhostVar
-public import NoStepIndex.Ghost.Lib.MonoNat
+public import Lantana.BaseLogic.Ghost.Lib.GhostVar
+public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 public import Lantana.HeapLang.Examples.Lib
 public import Lantana.BaseLogic.ClosedWorld
 public import Lantana.BaseLogic.LockLevel
