@@ -27,15 +27,16 @@ as the two interpretations of a block are (`NoStepIndex/Model/Labels/Block.lean`
 are defined in the core of the program logic, which does not import the regimes, and these are
 theorems about them (the last section).
 
-What the definition gives is the reason a judgment can be stored. A knowledge inherits every
-property that the validity and meets preserve (induction on the generation, `generated_mem`).
-In the tower such a property is to fit at a rank: the step over the cut at `r` preserves fitting
-at `r`, on the configurations whose mask is inside the cut and whose postcondition fits, so the
-stored judgment over the cut at `r` fits at `r` (`fits_storedAt`), and an invariant of rank `r`
-holds it. No rank is assigned to the judgment by hand. The same induction, for a validity of
-mixed variance, is how a claim of a knowledge that mentions itself is stored
-(`NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`); a stored judgment is the case in which the
-decoder and the postconditions do not depend on the knowledge.
+A stored judgment can be kept in an invariant because it is the judgment, and the judgment
+fits. Over the cut at `r` the stored judgment is the judgment at the level `r`
+(`storedAt_eq_pwpAt`), which fits at `r` on the configurations whose mask is inside the cut and
+whose postcondition fits (`fits_pwp_iface`, `NoStepIndex/ProgramLogic/Level/WeakestPre.lean`: the
+step preserves fitting there, and so does its greatest fixed point). So the stored judgment over
+the cut at `r` fits at `r` (`fits_storedAt`), and an invariant of rank `r` holds it. No rank is
+assigned to the judgment by hand. A claim of a knowledge that mentions itself has a validity of
+mixed variance, which need not have a fixed point; it is stored by the rule of storage of the
+model, induction on the generation of a knowledge (`fits_known`,
+`NoStepIndex/Model/Knowledge/Tower.lean`; `NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`).
 
 Two ways to keep a judgment at a rank `r` follow:
 
@@ -134,21 +135,14 @@ theorem storedAt_eq_pwpAt [J.Composable (State := State) (Obs := Obs)] :
 
 /-- **A stored judgment over a cut fits.** Against an interface that preserves fitting at `r`,
 with program parameters that fit at `r`, the stored judgment over the cut at `r` fits at `r` on
-the configurations whose mask is inside the cut and whose postcondition fits: the step preserves
-fitting there, meets do, and a knowledge has every property that the validity and meets preserve
-(`generated_mem`). -/
+the configurations whose mask is inside the cut and whose postcondition fits: it is the judgment
+at the level `r` (`storedAt_eq_pwpAt`), and the judgment fits (`fits_pwp_iface`). -/
 theorem fits_storedAt [J.FitsAt (State := State) (Obs := Obs) r]
     (hσ : ∀ σ : State, Fits r (stateInterp (PROP := IProp I B U) σ))
     (hfork : ∀ v : Val, Fits r (forkPost (PROP := IProp I B U) v))
     (hE : NSet.Subset E (cut r)) (hΦ : ∀ v, Fits r (Φ v)) :
     Fits r (storedAt r J (E, e, Φ)) :=
-  generated_mem
-    (S := fun G => ∀ a : NSet (IName I) × Expr × (Val → IProp I B U),
-      (NSet.Subset a.1 (cut r) ∧ ∀ v, Fits r (a.2.2 v)) → Fits r (G a))
-    (fun _ h a ha => fits_sInf_apply h a ha)
-    (fun G hG => fits_wpStep fits_wsat (NSet.Subset.refl _) hσ hfork
-      (Iface.FitsAt.fits State Obs) G hG)
-    generated_known (E, e, Φ) ⟨hE, hΦ⟩
+  storedAt_eq_pwpAt (J := J) ▸ fits_pwp_iface hσ hfork hE hΦ
 
 /-- **A judgment over a cut is a stored judgment at every larger world.** Under the conditions of
 `fits_storedAt` (the judgment fits at `r`) and of `pwpAt_mono` (it moves to a higher level, a

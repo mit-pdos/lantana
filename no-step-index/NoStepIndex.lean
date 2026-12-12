@@ -43,6 +43,7 @@ import NoStepIndex.Model.Regimes.BIMonotone
 import NoStepIndex.Model.Regimes.Antitone
 import NoStepIndex.Model.Regimes.Strata
 import NoStepIndex.Model.Regimes.Measure
+import NoStepIndex.Model.Regimes.BIMeasure
 -- Labels: recursive blocks, label signatures, saved propositions
 import NoStepIndex.Model.Labels.Block
 import NoStepIndex.Model.Labels.Signature

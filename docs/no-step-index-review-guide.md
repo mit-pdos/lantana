@@ -10,7 +10,7 @@ Paths below are relative to `no-step-index/NoStepIndex/`.
 ## 1. What is claimed
 
 A higher-order concurrent separation logic with invariants and a program logic is built with
-no later modality and no step index, and programs proved in it are safe. The package has 163
+no later modality and no step index, and programs proved in it are safe. The package has 164
 files and about 55,000 lines, with no `sorry` and no axiom beyond `propext`,
 `Classical.choice` and `Quot.sound`. It is about safety, and termination for `twp`; it has no
 fairness and no liveness.
@@ -127,13 +127,13 @@ libraries of self-reference, `Model/Regimes/`, `Model/Labels/` and `Model/Contra
 at a cut is for one kind of validity or at one choice of cut. The other libraries of the model
 are not about self-reference: the heap, ghost names, and ghost state over monotone predicates.
 
-### `Model/Order/` (2 files, 900 lines)
+### `Model/Order/` (2 files, 904 lines)
 
 Order theory: the base on which knowledge is defined. Standard.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `Lattice.lean` | 770 | A minimal class of complete lattices, Knaster–Tarski (`Lattice.lfp`, `Lattice.gfp`), closure operators, and the lattices used later: `Prop`, functions, families of propositions. |
+| `Lattice.lean` | 774 | A minimal class of complete lattices, Knaster–Tarski (`Lattice.lfp`, `Lattice.gfp`), closure operators, and the lattices used later: `Prop`, functions, families of propositions. |
 | `BIFix.lean` | 130 | `lfp` and `gfp` of a monotone operator on families `A → PROP`, with the laws stated as entailments (`gfp_unfold`, `gfp_coind`). |
 
 ### `Model/Logic/` (3 files, 539 lines)
@@ -190,7 +190,7 @@ is a proposition about the world below that rank.
 | `Invariants.lean` | 435 | What a client writes: the names of a rank (`nspace`, `nspace_union`), `invP N P` for any `P` of a rank, the class `InvGS` that fixes the decoder of a development, allocation and opening (`invP_alloc`, `invP_acc`). The handle of an invariant does not fit at the rank of its body (`floor_invP`, `not_fits_invP`). |
 | `WorldOrder.lean` | 95 | The order on worlds at cuts. |
 
-### `Model/Knowledge/` (4 files, 612 lines)
+### `Model/Knowledge/` (4 files, 620 lines)
 
 **The core theory of self-reference**: consistent knowledge, and knowledge at a cut, its one
 construction. Only what holds for every validity. The theory is `docs/consistent-knowledge.md`.
@@ -201,10 +201,10 @@ file that imports the tower.
 |---|---|---|
 | `Knowledge.lean` | 277 | On a lattice. A knowledge `x` is consistent for a validity `V` when `x ≤ V x` (`Lattice.Consistent`). `Lattice.known A V` is the greatest knowledge that is valid at every admissible knowledge above it (`Lattice.Robust`); it exists because that robust form is monotone whatever `V` is (`Lattice.robust_monotone`), and robust knowledges are closed under joins (`Lattice.Robust.sSup`). Global and generated knowledges (`Lattice.Global`, `Lattice.Generated`): among the generated ones what is known is consistent with no hypothesis (`Lattice.known_generated_consistent`). Consistent knowledges have no join (`Lattice.exists_consistent_no_upper_bound`). A fact under a hypothesis of the meta-logic (`Lattice.guard`). |
 | `Cut.lean` | 77 | **Knowledge at a cut.** `Lattice.cutAt u V` is the validity in the world closed at `u`, and `Lattice.knownAt u V` what is known for it. For any validity and any cut it is consistent and below the cut (`Lattice.knownAt_consistent`, `Lattice.knownAt_le`), with an introduction rule (`Lattice.le_knownAt`). Every consistent knowledge is knowledge at the cut at itself (`Lattice.knownAt_self`, `Lattice.consistent_iff_exists_knownAt`); the open world gives `known` (`Lattice.knownAt_top`); the criterion of an exact solution (`Lattice.knownAt_eq_apply`). |
-| `BIKnowledge.lean` | 180 | In the logic, among the generated knowledges: `known V : C → PROP` with `known_elim`, `known_intro`, `known_coind` and induction on the generation (`generated_mem`); `knownAt u V` with its rules as entailments (`knownAt_le`, `knownAt_elim`, `knownAt_coind`, `knownAt_self`, `knownAt_top`, `knownAt_exact`). |
+| `BIKnowledge.lean` | 188 | In the logic, among the generated knowledges: `known V : C → PROP` with `known_elim` (and at the knowledge where every claim is `True`, `known_elim_true`), `known_intro`, `known_coind` and induction on the generation (`generated_mem`); `knownAt u V` with its rules as entailments (`knownAt_le`, `knownAt_elim`, `knownAt_coind`, `knownAt_self`, `knownAt_top`, `knownAt_exact`). |
 | `Tower.lean` | 78 | Knowledge meets the tower. The knowledges that fit at a rank (`FitsAll`) are closed under meets (`FitsAll.sInf`, `FitsAll.inf`), so for a validity that preserves fitting every generated knowledge fits (`fits_generated`), and so do what is known (`fits_known`) and what is known at a cut that fits (`fits_knownAt`): it can be stored at the rank that it speaks of. `fits_guard`. |
 
-### `Model/Regimes/` (5 files, 549 lines)
+### `Model/Regimes/` (6 files, 612 lines)
 
 Library: the regimes of a validity. Each file says what knowledge at a cut is for one kind of
 validity. The declarations about a variance, a stratification or a measure are here and not in
@@ -217,6 +217,7 @@ the core.
 | `Antitone.lean` | 74 | On a lattice, for an antitone validity. In the open world what is known is `V ⊤`, what is valid at every knowledge (`Lattice.known_of_antitone`, `Lattice.known_generated_of_antitone`): the reason that the open world is of no use for negative self-reference. At a cut it is what passes the cut, within the cut (`Lattice.knownAt_of_antitone`); at the cut of what passes a set of tests it is that set (`Lattice.knownAt_tests`), and an exact solution when the tests pass themselves (`Lattice.knownAt_tests_eq_apply`). |
 | `Strata.lean` | 221 | A validity whose lower strata do not mention the higher ones: a triangular validity on a product (`Lattice.tri`, `Lattice.tri_consistent`, `Lattice.exists_known_tri_snd_ne`), and along a well-founded order `Lattice.knownStrat` (`Lattice.knownStrat_consistent`); if no stratum mentions itself it is the unique solution, recursion on the rank (`Lattice.knownStrat_eq_of_const`). With a cut at every rank, `Lattice.knownStratAt`, consistent for any validities and any cuts (`Lattice.knownStratAt_consistent`). |
 | `Measure.lean` | 56 | The measured validity of a judgment (`Lattice.measured`): a claim is valid when its judgment holds under the hypothesis that the claims below it entail theirs. Along a well-founded order a knowledge consistent for it entails the judgment (`Lattice.le_of_le_measured`), and so does what is known for it at any cut (`Lattice.knownAt_measured_le`). The closing that the model has. |
+| `BIMeasure.lean` | 63 | The same in the logic: the introduction of the measured validity (`measured_intro`), and along a well-founded order a known claim entails its judgment at what is known (`known_measured_le`). In the tower the measured validity preserves fitting where the judgment does (`fits_measured`), so what is known for it can be stored. |
 
 ### `Model/Labels/` (3 files, 810 lines)
 
@@ -238,7 +239,7 @@ what passes a set of tests, and what chooses and transports the tests. The theor
 
 | File | Lines | What it holds |
 |---|---|---|
-| `Antitone.lean` | 309 | Theorem 1 of note 3: anchored fixed points of an antitone map on a partial order (`Lattice.Anchored`: the tests are members, every member passes every member, whatever passes the tests is a member), with Corollary 2, two roles (`Lattice.Anchored.pair_unique`), the relational operator and descent along a projection. On a complete lattice an anchored fixed point is knowledge at the cut of what passes its tests (`Lattice.anchored_iff_knownAt`, `Lattice.Anchored.eq_knownAt`, `Lattice.anchored_knownAt_tests`); it is consistent and contains what is known in the open world (`Lattice.Anchored.consistent`, `Lattice.Anchored.known_le`). |
+| `Antitone.lean` | 309 | Theorem 1 of note 3: anchored fixed points of an antitone map on a partial order (`Lattice.Anchored`: the tests are members, every member passes every member, whatever passes the tests is a member), with Corollary 2, two roles (`Lattice.Anchored.pair_unique`), the relational operator and descent along a projection. On a complete lattice an anchored fixed point is knowledge at the cut of what passes its tests (`Lattice.anchored_iff_knownAt`, `Lattice.Anchored.eq_knownAt`, `Lattice.Anchored.knownAt_tests`); it is consistent and contains what is known in the open world (`Lattice.Anchored.consistent`, `Lattice.Anchored.known_le`). |
 | `Reflection.lean` | 230 | Reflection of tests; pairs of fixed points. |
 | `Descent.lean` | 457 | Stratification and descent along a projection. |
 | `DescentTower.lean` | 256 | The tower is an instance of descent. |
@@ -343,13 +344,13 @@ The judgment in the model: the judgment of `ProgramLogic/Judgment/` at the model
 | `Compose.lean` | 145 | The composition rules at cuts; call specifications that preserve fitting (`CallSpec.FitsAt`). |
 | `Level.lean` | 215 | `pwpAt b J X E e Φ`: the judgment at a level `b`, the form in which specifications are written. Linking across levels (`CallSpec.pwpAt_link_names`), adequacy at a level (`pwpAt_adequacy`). |
 
-### `ProgramLogic/Stored/` (1 file, 199 lines)
+### `ProgramLogic/Stored/` (1 file, 193 lines)
 
 Library: a judgment kept in the state, defined as a knowledge.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `Judgment.lean` | 199 | `stored S d J := known (wpStep S d J)`. The step is monotone, so the knowledge is exact: it is the judgment (`stored_eq_pwp`). Over a cut it fits (`fits_storedAt`), by the induction that every knowledge admits. Stored at a lower rank it is a floor (`storedAt_floor`). The two judgments are knowledge at the two extreme cuts of their step: the stored judgment in the open world (`stored_eq_knownAt`), the total judgment at the least closed cut (`twp_eq_knownAt`). |
+| `Judgment.lean` | 193 | `stored S d J := known (wpStep S d J)`. The step is monotone, so the knowledge is exact: it is the judgment (`stored_eq_pwp`). Over a cut it fits because it is the judgment and the judgment fits (`fits_storedAt`, by `fits_pwp_iface`). Stored at a lower rank it is a floor (`storedAt_floor`). The two judgments are knowledge at the two extreme cuts of their step: the stored judgment in the open world (`stored_eq_knownAt`), the total judgment at the least closed cut (`twp_eq_knownAt`). |
 
 ### `ProgramLogic/Knowledge/` (5 files, 1328 lines)
 
@@ -435,15 +436,15 @@ Order theory over a logic and the tower.
 |---|---|---|
 | `MixedFixpoint.lean` | 201 | A fixed point that is inductive in its steps and coinductive at named points (`mixedFix`), linking through it (`mixedFix_link`, `mixedFix_link_seg`), and fitting at a rank (`fits_mixedFix_of`). Lattice statements only; a note that no library file imports. |
 
-### `Examples/Model/Knowledge/` (2 files, 1068 lines)
+### `Examples/Model/Knowledge/` (2 files, 997 lines)
 
 The tests of the model alone: consistent knowledge with no program, stored at the rank that it
 speaks of.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `StoredUpdate.lean` | 446 | A knowledge that is no judgment: masked updates that open the invariants of their own rank, of mixed variance in their world, are what is known for their validity (`update`), fit (`fits_update`, by `fits_known`), and are stored in an invariant of that rank. A client that takes one out runs it (`slot_run`, by `known_elim`); the closed instance (`main`, `main_adequate`). The proof of a claim may move a stored claim and may not run it (`update_valid_true`). The same at a cut (`fits_updateAt`, `slot_runAt`). |
-| `MeasuredUpdate.lean` | 622 | A stored view shift with a measure: the closing that the model has. Claims indexed by `Nat`, with the measured validity of a masked update (`Lattice.measured`). The proof of a claim runs the stored claim below it that it finds in an invariant of the same rank (`pre_stored`, `pre_update`); a stored update runs (`stored_run`, by `Lattice.le_of_le_measured`) and fits at the rank that it speaks of (`fits_stored`). The closed client (`client_nat`, `not_stored_entails_false`). |
+| `StoredUpdate.lean` | 420 | A knowledge that is no judgment: masked updates that open the invariants of their own rank, of mixed variance in their world, are what is known for their validity (`update`), fit (`fits_update`, by `fits_known`), and are stored in an invariant of that rank. A client that takes one out runs it (`slot_run`, by `known_elim`); the closed instance (`main`, `main_adequate`). The proof of a claim may move a stored claim and may not run it (`update_valid_true`, by `known_elim_true`). The same at a cut (`fits_updateAt`, `slot_runAt`). |
+| `MeasuredUpdate.lean` | 577 | A stored view shift with a measure: the closing that the model has. Claims indexed by `Nat`, with the measured validity of a masked update (`Lattice.measured`). The proof of a claim runs the stored claim below it that it finds in an invariant of the same rank (`pre_stored`, by `measured_intro`; `pre_update`); a stored update runs (`stored_run`, by `known_measured_le`) and fits at the rank that it speaks of (`fits_stored`, by `fits_measured`). The three are the library's (`Model/Regimes/BIMeasure.lean`). The closed client (`client_nat`, `not_stored_entails_false`). |
 
 ### `Examples/Model/Labels/` (5 files, 1978 lines)
 
@@ -663,7 +664,7 @@ the statement surprises. The order follows the two parts.
 | monotone regime: knowledge at a closed cut is exact, and the two extreme cuts give `gfp` and `lfp` | `knownAt_unfold`, `knownAt_top_eq_gfp`, `knownAt_lfp` | `Model/Regimes/BIMonotone.lean` |
 | antitone regime: knowledge at a cut is what passes the cut | `Lattice.knownAt_of_antitone` | `Model/Regimes/Antitone.lean` |
 | stratified knowledge with a cut at every rank is consistent | `Lattice.knownStratAt_consistent` | `Model/Regimes/Strata.lean` |
-| measured validity: what is consistent for it entails the judgment | `Lattice.le_of_le_measured` | `Model/Regimes/Measure.lean` |
+| measured validity: what is consistent for it entails the judgment; in the logic, what is known for it does, and it can be stored | `Lattice.le_of_le_measured`; `known_measured_le`, `fits_measured` | `Model/Regimes/Measure.lean`; `Model/Regimes/BIMeasure.lean` |
 | a block is knowledge at a cut, and its least and greatest interpretations are the two extreme cuts | `blockAt`, `blockAt_unfold`, `blockLfp_eq_lfp`, `blockGfp_eq_gfp`, `blockGfp_eq_known`, `blockLfp_ind` | `Model/Labels/Block.lean` |
 | an anchored fixed point is knowledge at the cut of what passes its tests, and it is consistent | `Lattice.anchored_iff_knownAt`, `Lattice.Anchored.consistent` | `Model/Contracts/Antitone.lean` |
 | names at run time: saved propositions agree, invariant families register instances | `savedProp_agree`; `invFam_acc`, `invFam_register` | `Model/Labels/Saved.lean`; `Model/Tokens/InvFam.lean` |

@@ -20,7 +20,8 @@ known is one of them (`generated_known`). There are two rules and they are conve
 (`known_iff`):
 
 * *elimination*, `Generated.known_elim : known V c ⊢ V G c` at every global knowledge `G`; in
-  particular at `known V`: what is known is consistent, with no hypothesis (`known_elim`);
+  particular at `known V`: what is known is consistent, with no hypothesis (`known_elim`); and at
+  the knowledge where every claim is `True`, the meet of nothing (`known_elim_true`);
 * *introduction*, `known_intro`: a proposition that entails `V G c` at every global knowledge
   `G` entails `known V c`. A proof of a claim is parametric in the knowledge.
 
@@ -77,6 +78,13 @@ theorem generated_known : Generated V (known V) := Lattice.generated_known
 
 /-- **What is known is consistent**: its claims are valid at it. -/
 theorem known_elim (c : C) : known V c ⊢ V (known V) c := generated_known.known_elim c
+
+/-- What is known is valid at the knowledge where every claim is `True`: it is a global knowledge,
+the meet of nothing (`Lattice.generated_top`). So a proof of a claim, given at every global
+knowledge, is also given at that one, where the claims of the knowledge say nothing. -/
+theorem known_elim_true (c : C) : known V c ⊢ V (fun _ => iprop(True)) c :=
+  (Lattice.pi_top_eq (PROP := PROP) (A := C) ▸ Lattice.generated_top :
+    Generated V fun _ => iprop(True)).known_elim c
 
 /-- **Induction on the generation.** A global knowledge has every property that meets of
 families and `V` preserve. -/

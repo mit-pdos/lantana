@@ -242,7 +242,7 @@ So the model gives impredicativity by itself and a closing by a measure. A proof
 
 ### 2.2 Claims
 
-The program logic is a judgment relative to hypotheses and an interface, and Theorem 8 in its general form closes both. The judgment is in the positive regime of §1.5: the stored judgment, what is known for the step of the program, is the judgment itself, and it is knowledge in the open world; the total judgment, a least fixed point of its step, is knowledge at the least closed cut. Like any knowledge, a judgment over the cut at a rank fits at that rank, by the induction of storage (§2.1). What the program logic adds is the guard, and claims about stored code are where it is used.
+The program logic is a judgment relative to hypotheses and an interface, and Theorem 8 in its general form closes both. The judgment is in the positive regime of §1.5: the stored judgment, what is known for the step of the program, is the judgment itself, and it is knowledge in the open world; the total judgment, a least fixed point of its step, is knowledge at the least closed cut. A judgment over the cut at a rank fits at that rank, since its step preserves fitting and so does its greatest fixed point; the stored judgment is the judgment, so it fits there too. What the program logic adds is the guard, and claims about stored code are where it is used.
 
 *The world of a knowledge.* Fix a type $C$ of **claims**. The claim $c$ is about an expression $e_c$, a mask $E_c$ and a postcondition. A knowledge is a family $G : C \to \mathit{Prop}$; $G(c)$ is what a holder of $c$ holds. The decoder is a function $d_G$ of the knowledge: the body of an invariant mentions $G(c)$ where it would mention the weakest precondition of $e_c$. For a fixed $G$ nothing is circular.
 
@@ -371,7 +371,7 @@ A blank file cell means the file of the row above.
 | Proposition 5 (1), monotone on the global knowledges | `Lattice.known_eq_apply` | `Model/Knowledge/Knowledge.lean` |
 | Proposition 5 (2) | `Lattice.robust_of_antitone`, `Lattice.known_of_antitone`, `Lattice.known_generated_of_antitone`, `Lattice.knownAt_of_antitone`, `Lattice.knownAt_tests`, `Lattice.knownAt_tests_eq_apply` | `Model/Regimes/Antitone.lean` |
 | Proposition 5 (3) | `Lattice.gfp_le_known_of_mixed`, `Lattice.exists_gfp_ne_known_of_mixed` | `Model/Regimes/Monotone.lean` |
-| an anchored fixed point is what is known at the cut of its tests | `Lattice.anchored_iff_knownAt`, `Lattice.Anchored.eq_knownAt`, `Lattice.Anchored.knownAt_eq`, `Lattice.anchored_knownAt_tests`, `Lattice.Anchored.consistent`, `Lattice.Anchored.known_le` | `Model/Contracts/Antitone.lean` |
+| an anchored fixed point is what is known at the cut of its tests | `Lattice.anchored_iff_knownAt`, `Lattice.Anchored.eq_knownAt`, `Lattice.Anchored.knownAt_eq`, `Lattice.Anchored.knownAt_tests`, `Lattice.Anchored.consistent`, `Lattice.Anchored.known_le` | `Model/Contracts/Antitone.lean` |
 | $K$ need not be a fixed point | `Lattice.exists_gfp_env_ne` | `Model/Order/Lattice.lean` |
 | Theorem 6 | `Lattice.tri_consistent`, `Lattice.known_tri_fst`, `Lattice.known_tri_snd_le`, `Lattice.exists_known_tri_snd_ne` | `Model/Regimes/Strata.lean` |
 | the generated classes: flat and stratified are not comparable | `Lattice.exists_known_generated_tri_snd_not_le`, `Lattice.exists_known_generated_tri_snd_not_ge` | |
@@ -382,12 +382,13 @@ A blank file cell means the file of the row above.
 | the simulation theorem, its case at the identity, and the plain case | `Lattice.gpaco_bot_sim`, `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `Lattice.gfp_le_gfp_of_apply_le` | `ProgramLogic/Coinduction/Simulation.lean` |
 | §2.1, an update is neither monotone nor antitone in its world | `WorldUpdate.not_monotone_worldUpd`, `WorldUpdate.not_antitone_worldUpd` | `Examples/Model/Labels/WorldUpdate.lean` |
 | §2.1, no solution | `no_negative_fixpoint` | `Examples/Model/Basics/NegativeFixpoint.lean` |
-| §2.1, what is known, in the logic | `known`, `Generated.known_elim`, `known_elim`, `known_intro`, `known_coind`, `known_fix`, `known_coind_map`, `known_iff`, `known_exact`, `generated_mem`, `le_known` | `Model/Knowledge/BIKnowledge.lean` |
+| §2.1, what is known, in the logic | `known`, `Generated.known_elim`, `known_elim`, `known_elim_true`, `known_intro`, `known_coind`, `known_fix`, `known_coind_map`, `known_iff`, `known_exact`, `generated_mem`, `le_known` | `Model/Knowledge/BIKnowledge.lean` |
 | §2.1, what is known at a cut, in the logic | `knownAt`, `knownAt_le`, `knownAt_elim`, `knownAt_coind`, `knownAt_self`, `knownAt_top`, `knownAt_exact` | |
 | §2.1, the positive regime in the logic | `known_eq_gfp`, `knownAt_unfold`, `knownAt_coind_mono`, `knownAt_top_eq_gfp`, `knownAt_lfp` | `Model/Regimes/BIMonotone.lean` |
+| §2.1, the measured validity in the logic: introduction, Theorem 7 at what is known, storage | `measured_intro`, `known_measured_le`, `fits_measured` | `Model/Regimes/BIMeasure.lean` |
 | §2.1, storage | `FitsAll`, `FitsAll.sInf`, `FitsAll.inf`, `fits_generated`, `fits_known`, `fits_knownAt` | `Model/Knowledge/Tower.lean` |
 | §2.1, a stored update with no program: stored, run by a client, proved without running a stored claim; at a cut | `StoredUpdate.fits_update`, `StoredUpdate.dec_slot_update`, `StoredUpdate.slot_run`, `StoredUpdate.finish_update`, `StoredUpdate.copy_update`, `StoredUpdate.update_valid_true`, `StoredUpdate.main`, `StoredUpdate.main_adequate`, `StoredUpdate.fits_updateAt`, `StoredUpdate.slot_runAt` | `Examples/Model/Knowledge/StoredUpdate.lean` |
-| §2.1, a stored update whose proof runs a stored update below it | `measured_intro`, `known_measured_le`, `fits_measured`, `MeasuredUpdate.pre_stored`, `MeasuredUpdate.stored_run`, `MeasuredUpdate.run_slot`, `MeasuredUpdate.client_nat`, `MeasuredUpdate.fits_stored`, `MeasuredUpdate.slotDec_stored` | `Examples/Model/Knowledge/MeasuredUpdate.lean` |
+| §2.1, a stored update whose proof runs a stored update below it | `MeasuredUpdate.pre_stored`, `MeasuredUpdate.stored_run`, `MeasuredUpdate.run_slot`, `MeasuredUpdate.client_nat`, `MeasuredUpdate.fits_stored`, `MeasuredUpdate.slotDec_stored` | `Examples/Model/Knowledge/MeasuredUpdate.lean` |
 | §2.2, the judgment is a knowledge: the stored judgment in the open world, the total judgment at the least closed cut | `stored`, `stored_eq_gfp`, `stored_eq_pwp`, `stored_eq_knownAt`, `twp_eq_knownAt` | `ProgramLogic/Stored/Judgment.lean` |
 | a stored judgment fits at its cut | `fits_storedAt`, `storedAt_floor` | |
 | the licence of a knowledge: the family over it, its implementation, from a member to the family | `CallSpec.family`, `Iface.family`, `CallSpec.Implements.family`, `CallSpec.gwp_of_instance` | `ProgramLogic/Knowledge/Licence.lean` |
