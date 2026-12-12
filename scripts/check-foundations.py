@@ -12,7 +12,8 @@ markers: a module *uses stratification* if its imports reach NoStepIndex.Model.T
 
 The foundation of a module of Lantana is read off its path:
 
-  * a module under a directory named Ranks/ is of ranks: it does not use knowledge;
+  * a module under a directory named Ranks/ (or the module Ranks that aggregates it) is of
+    ranks: it does not use knowledge;
   * a module under a directory named Knowledge/ is of knowledge: it does not use stratification;
   * a module under a directory named Combined/ is combined: it uses both;
   * every other module is common: it uses neither.
@@ -152,7 +153,7 @@ def modules(top):
 
 def declared(mod):
     """The foundation that the path of a module of Lantana declares."""
-    for part in mod.split(".")[1:-1]:
+    for part in mod.split(".")[1:]:
         if part in MARKED:
             return MARKED[part]
     return "common"
@@ -198,7 +199,7 @@ for mod in modules("Lantana"):
         print(f"{u:9s} {mod}")
     want = declared(mod)
     parts = mod.split(".")
-    for i, part in enumerate(parts[1:-1], 1):
+    for i, part in enumerate(parts[1:], 1):
         if part in ("Ranks", "Knowledge"):
             marked_dirs.setdefault(".".join(parts[:i + 1]), set()).add(u)
     if aggregator(mod) or example(mod):

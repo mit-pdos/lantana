@@ -6,9 +6,11 @@ on a fork of the first prototype. The prototype has since been redesigned twice 
 `agent/no-step-index-theory` (`docs/two-foundations.md`, `docs/consistent-knowledge.md`,
 `no-step-index/README.md`): its model is a tower of worlds over any ghost state, and it has a
 second foundation, consistent knowledge, for a claim whose judgment mentions the claim. This
-redesign puts the port on that package and uses the second foundation where the port needs it.
+redesign puts the port on that package, uses the second foundation where the port needs it, and
+keeps the two foundations separate in the port in the way the prototype does (R7, §3).
 
-Status of each part is in §7. The names of this note are checked against the sources.
+Status of each part is in §8. The names of the parts that are done are checked against the
+sources; the names of a part that §8 lists as planned are the planned ones.
 
 ## 1. What was studied
 
@@ -58,38 +60,45 @@ lattices, parameterized coinduction, knowledge.
 functor of the tower: the propositions of a world are `IProp GF.I (GRes GF.G) GF.F`. The
 first-order cameras `GF.G` are the base of the tower, as before. The invariant registry and the
 saved propositions are components of `GF.F`, found by instance (`InvIn`, `GhostIn`); a library
-can ask for its own component at a rank. `InvGS GF` stays the one instance argument of the
-rules: the registry component and the interpretation of the labels.
+can ask for its own component at a rank. The registry component is a field of `WorldSig`, so
+the handle `inv N P` does not depend on an interpretation. `InvGS GF` stays the one instance
+argument of the rules: the interpretation of the labels, stratified.
 
 **R3. The package is imported as Lean modules.** Lantana's files are modules, and a module
 cannot import a plain file. `scripts/no-step-index/modulize.py` puts the package in module form
 and `scripts/no-step-index/fix-style.py` makes it pass the root package's linters; both are
-rerun after a merge of the theory's branch (§6).
+rerun after a merge of the theory's branch (§7).
 
 **R4. Temporal evidence is ordered by a level; nothing temporal is stored.** In the trace
 layer the index of `cert`, `bundle`, `sysStep`, `record` and `⊨ₜ[ℓ]` is a *level*: the order
 along which evidence is certified. It restricts no resource.
 
 * *Evidence is registered.* A record is kept in the registry state, as the interpretation of an
-  entry `.rec ℓ G` registered at the position of the record. The handle of a registered formula
+  entry `.record ℓ G` registered at the position of the record. The handle of a registered formula
   and the body of an obligation invariant hold the index of that entry (`regIdx`), which is
   first-order. The registry state is part of the state interpretation; it is never the body of
   an invariant, so no record and no guarantee needs a rank.
 * *A record is relative to the records below it.* A record at level `ℓ` is about a system that
-  gives the records registered at the levels below `ℓ`. The record judgment at a level thus
-  mentions the records of lower levels, which the registry holds: records are the stratified
-  knowledge of this judgment along the order on levels (`Lattice.knownStrat`,
-  `no-step-index/NoStepIndex/Model/Regimes/Strata.lean`). No level mentions itself, so it is the
-  solution of the recursion on the level (`Lattice.knownStrat_eq_of_const`): a registered
-  record unfolds to the judgment, in both directions.
+  gives the records registered at the levels below `ℓ` (`reads ℓ Sys`). The record judgment at
+  a level thus mentions the records of lower levels, which the registry holds. No level
+  mentions itself, so the records are defined by recursion on the level (`recordBody`, with the
+  unfolding `record_unfold`): a registered record unfolds to the judgment, in both directions.
+  This definition is in the common part and uses neither foundation. On the side of knowledge
+  it is a theorem that the records are the stratified knowledge of the record judgment along
+  the order on levels (`Lattice.knownStrat` and `Lattice.eq_knownStrat_of_const`,
+  `no-step-index/NoStepIndex/Model/Regimes/Strata.lean`).
+* *A level is not a rank.* The levels are an order of their own (`Level`, a well-founded linear
+  order with a least element and successors), with no relation to the support of a
+  proposition. The ranks of a tower are one such order, and that is the instance that the
+  forms with a stored content use.
 * *The order stays.* The certificates of the check at level `ℓ` are for the entries below `ℓ`,
   and the one-step property of the running system is by induction on the level, as before.
 * *Ranks keep one job.* A rank says where a proposition is stored: the content `P` of
-  `inv N P`, of an obligation invariant, of a saved proposition. The forms with an explicit
-  trace property take the level explicitly (`alwaysIGuar ℓ N P G`, `P ⊨ₜ[ℓ] G`); the short forms
-  (`alwaysI N P`, `untilI`, `finallyI`, `P ⊨ₜ G`) take the rank of the content as the level,
-  which is always high enough: a content that holds the handle of a registered formula has a
-  rank above the rank of that formula's content.
+  `inv N P`, of an obligation invariant, of a saved proposition. The forms of an until take the
+  level explicitly (`untilIGuar s N k q P Q G₁ G₂`, with `P ⊨ₜ[s] G`); `alwaysIGuar N P G` and
+  the short forms (`alwaysI N P`, `untilI`, `finallyI`, `P ⊨ₜ G`) take the rank of the content
+  as the level, which is always high enough: a content that holds the handle of a registered
+  formula has a rank above the rank of that formula's content.
 
 Gone with it: `recordAt`, the floors in handles and in `untilDischarged`, `StateInterpRank` and
 the rank-zero instances of the state interpretations that only `guarAt_hasRank` used,
@@ -101,20 +110,109 @@ at the level.
 and able to use that invariant is an equation of mixed variance in the decoder; the floor at
 the rank of the store cannot hold it (`floor_inv`: the floor at `r` of the handle of an
 invariant of rank `r` is `False`). The port gets the claims of the prototype for its own
-judgment (`Lantana/ProgramLogic/Claims.lean`): a family of claims with a decoder at each
-knowledge (an instance of `InvGS` at each knowledge), validity as a step into the judgment
-against the licence of the knowledge, closing by `Lattice.Consistent.sound`, and what is known
-(`known`). A claim that is known is the meaning of a label; stored below a floor at the
-successor rank it may hold the handle of the invariant that stores it. The reentrant client of
-the task queue is the test: a task holds the handle of its queue and puts its successor by the
-queue's own rule.
+judgment (`Lantana/ProgramLogic/Knowledge/Claims.lean`): a family of claims with a decoder at
+each knowledge, validity as a step into the judgment against the licence of the knowledge,
+closing by `Lattice.Consistent.sound`, and what is known (`known`). This part uses no rank: it
+is stated over the common judgment, and it reaches a closed theorem at the flat model. Where
+the claims meet the tower (`Lantana/ProgramLogic/Combined/Claims.lean`), a claim that is known
+is the meaning of a label; stored below a floor at the successor rank it may hold the handle of
+the invariant that stores it, and validation preserves the support of the claims. The
+reentrant client of the task queue is the test: a task holds the handle of its queue and puts
+its successor by the queue's own rule.
 
 **R6. What stays.** Interfaces and linking (`lwpI`, `lwp.CallSpec`, `lwpI_link*`) stay: they
 are the composition of libraries, and consistency of a knowledge is an implementation of its
 licence (`Claims.Consistent.impl`). A stored judgment that does not mention its store stays a
 floor (D11 of the port). Ranks stay wherever a proposition is stored.
 
-## 3. The base logic on the package (R1 to R3)
+**R7. The two foundations are separate in the port, as in the prototype.** The prototype keeps
+stratification and consistent knowledge apart: a module that reaches `Model/Tower/Rank.lean`
+uses stratification, one that reaches `Model/Knowledge/Knowledge.lean` uses knowledge, and only
+the modules of its two directories `Combined/` use both (rule R6 of
+`no-step-index/scripts/check-layers.py`). Its program logic is common: the judgment is stated
+over any separation logic with a registry of invariants and a decoder; the tower is one model
+of it and the flat model another. The port has the same four parts, with the same markers and
+the same rule, checked by `scripts/check-foundations.py`:
+
+* *common*: the logic of the port as an interface, and everything that is stated over it: the
+  first-order ghost state, the fancy update, invariants as labels read by a decoder, the model
+  of obligations, the judgment `lWP` with its interfaces, linking and adequacy, the trace
+  layer, the rules of the languages;
+* *ranks* (the directories `Ranks/`): the tower of worlds as a model of the interface, native
+  storage (`inv N P` for a `P` that fits at a rank), the ranks of the assertions, floors and
+  the judgments stored below them, saved guarantees, closed worlds;
+* *knowledge* (the directories `Knowledge/`): the claims about `lWP`; the records of the trace
+  layer as a stratified knowledge;
+* *combined* (the directories `Combined/`): the claims at a rank, that is the decoders with
+  floors and the support of what is known.
+
+A module of the common part reaches neither marker, a module under `Ranks/` does not reach
+knowledge, a module under `Knowledge/` does not reach ranks, and a module that reaches both is
+under `Combined/`. §3 gives the interface and the map.
+
+## 3. The two foundations in the port (R7)
+
+### 3.1 The common interface
+
+The port takes little from the model (F1), so that little is an interface, in the style of the
+prototype's `Registry`, `HeapG` and `ProgramG`. `PROP` is the type of propositions.
+
+    GhostG PROP G        ownership of the first-order ghost state: ownG : GRes G → PROP, with
+                         the laws of composition, validity, update, unit and persistence
+    MaskG PROP Nm K      a registry of invariants (NoStepIndex.Registry PROP Nm K) whose names
+                         have a local name, a positive; a mask is a CoPset of local names, and
+                         every label is admitted by fresh names of any namespace
+    LogicG PROP G Nm K   a separation logic (BI, affine, basic update, pure facts under the
+                         update) with GhostG and MaskG
+    DecGS PROP K         the decoder of a development, dec : K → PROP; the one instance
+                         argument of the rules
+    |={E₁,E₂}=> P        NoStepIndex.fupd at world satisfaction over every name and at dec
+    invL N c             the handle of an invariant of the namespace N with the label c;
+                         opening it gives dec c
+    Stored P c           the label c is read as P: dec c = P
+    inv N P              invL N c, for Stored P c: allocation from P, opening gives P
+    SoundG               a pure fact proved under |={⊤}=> from a valid ghost resource is true
+
+`iOwn γ a`, the ghost libraries, the fancy update with its proof-mode instances and the rules
+of invariants are stated over this interface. A statement that stores a content asks for the
+equation `Stored P c` and nothing else: how a content gets a label is the business of a model
+or of a development.
+
+Two models. *The tower* (`Lantana/BaseLogic/Ranks/`): `WorldSig`, `IProp GF`, and `InvGS GF`,
+a stratified interpretation of the application labels, which gives the decoder. Storage is
+native: a `P` with `HasRank P r` is stored under the label of its own representation
+(`Stored P ⟨r, .inl (repr r P)⟩`, by `dec_native`), found by instance, so `inv N P` reads as
+before on this side. *The flat model* (`Lantana/BaseLogic/Flat.lean`): the package's
+`Flat.FlatProp (GRes G) K`, a ghost resource and one registry, with any decoder. It has no
+rank; the closed theorem of the knowledge side is stated there.
+
+### 3.2 The map
+
+| the prototype | the port |
+|---|---|
+| `Model/Order`, `Model/Logic`, `Model/Inv` (common) | `Lantana/BaseLogic/`: the interface, the ghost state, masks and invariants, the model of obligations, the flat model |
+| `Model/Tower`, `Model/Ghost`, `Model/Labels`, `Model/Saved`, `Model/InvTower` (ranks) | `Lantana/BaseLogic/Ranks/`: the tower as a model, native storage, the ranks of the assertions, closed worlds |
+| `ProgramLogic/Coinduction`, `ProgramLogic/Judgment` (common) | `Lantana/ProgramLogic/`: `lWP`, interfaces, linking, adequacy from `SoundG` |
+| `ProgramLogic/Level` (ranks) | `Lantana/ProgramLogic/Ranks/`: the ranks of the judgment's assertions, the judgments stored below a floor |
+| `ProgramLogic/Knowledge` (knowledge) | `Lantana/ProgramLogic/Knowledge/`: claims |
+| `ProgramLogic/Combined` (combined) | `Lantana/ProgramLogic/Combined/`: claims at a rank |
+| (the prototype has no trace layer) | `Lantana/Trace/`: levels, records, the registry of formulas over labels; `Trace/Ranks/`: the forms with a stored content, saved guarantees; `Trace/Knowledge/`: the records as a stratified knowledge |
+| `HeapLang` (the rules common, adequacy of ranks) | `Lantana/HeapLang/`, `Lantana/ToyMach/`, `Lantana/Budget/`: the rules; their `Ranks/`: the ranks of their assertions, their worlds |
+| `Examples/*/Foundations` | `LantanaTest/Foundations/`: a route by ranks alone, a route by knowledge alone to a closed theorem at the flat model, and their meeting |
+
+The examples (`Lantana/*/Examples/`, `LantanaTest/`) may use both foundations; the tests of
+`LantanaTest/Foundations/` are checked against the foundation listed for each.
+
+### 3.3 What the check enforces
+
+`scripts/check-foundations.py` reads the foundation of a module of `Lantana/` off its path and
+compares it with what the module reaches. It also asks that a directory `Ranks/` has a module
+that uses ranks and a directory `Knowledge/` one that uses knowledge. While the separation is
+being carried out, the parts not separated yet are listed in the script (`PENDING`) and counted
+in its output; with `--strict`, which is the form of the gate once the list is empty, a module
+of such a part is a violation.
+
+## 4. The base logic on the package (R1 to R3)
 
 | the port's layer | before | after |
 |---|---|---|
@@ -131,43 +229,59 @@ The surface that the rest of Lantana uses keeps its names: `IProp GF`, `IPropAt 
 `ElemG GF A`, `iOwn`, `[InvGS GF]`, `|={E₁,E₂}=> P`, `inv N P`, `HasRank`, `Fits`, `floor`,
 `RankLe`, the ghost libraries.
 
-## 4. The trace layer (R4)
+## 5. The trace layer (R4)
 
-Definitions, in the order of the files. `ℓ`, `t` are levels; `r` is a rank.
+Definitions, in the order of the files (`Lantana/ProgramLogic/TemporalRegistry.lean`,
+`Lantana/Trace/Guarantee.lean`, `Lantana/Trace/TemporalFormula.lean`). `s`, `t` are levels; `r`
+is a rank.
 
-    RegEntry      .mark | .always ℓ N G | .until ℓ N k G₁ G₂ | .rec ℓ G
-    cert ℓ n τf   as before; nothing for .rec
-    sysStep ℓ Sys as before
-    record ℓ G n  for a system Sys with sysStep ℓ Sys that gives the records registered below ℓ,
-                  from the bundle of the check at n and the system at n + 1: |={⊤}=> ⌜G ⟨n, τf⟩⌝
-    P ⊨ₜ[ℓ] G     □ ∀ …, historyInterp h n σ tp ∗ modelInterp … ∗ P -∗ record ℓ G n
+    RegEntry      .mark | .always s N G | .until s N k G₁ G₂ | .record s G
+    cert s n τf   the certificate of an entry at the check at n; nothing for .record
+    sysStep s Sys the one-step property of the system at the level s
+    reads s Sys   □ ∀ … (hs : s' < s) G, regIdx j p (.record s' G) -∗ Sys n σ tp -∗
+                    Sys n σ tp ∗ record s' G p
+    record s G n  by recursion on s (recordBody, record_unfold): for a system Sys with
+                  sysStep s Sys and reads s Sys, from the bundle of the check at n and the system
+                  at n + 1, the fancy update of G at n on the run
+    P ⊨ₜ[s] G     □ ∀ …, historyInterp h n σ tp ∗ modelInterp … ∗ P -∗ record s G n
 
-"Gives the records registered below `ℓ`" is a hypothesis on the system: from the index of an
-entry `.rec ℓ' G'` at position `p`, with `ℓ' < ℓ`, and the system, the record `record ℓ' G' p`.
-The running system has it because its registry state holds the interpretation of every entry:
+`reads s Sys` says that the system gives the records registered below `s`. The running system
+has it (`reads_sysOf`, from `sysOf_record`) because its registry state holds the interpretation
+of every entry (`regEntryInterp`):
 
-    .always ℓ N G       ∃ r (P : IPropAt GF r), inv N P ∗ (P ⊨ₜ[ℓ] G)
-    .until ℓ N k G₁ G₂  ∃ r (P : IPropAt GF r), Obl.inv N k P (untilDischarged ℓ k G₂) ∗ (P ⊨ₜ[ℓ] G₁)
-    .rec ℓ G  at p      record ℓ G p
+    .always s N G       ∃ r (P : IPropAt GF r), inv N P ∗ (P ⊨ₜ[s] G)
+    .until s N k G₁ G₂  ∃ r (P : IPropAt GF r), Obl.inv N k P (untilDischarged s k G₂) ∗
+                          (P ⊨ₜ[s] G₁)
+    .record s G  at p   record s G p
 
-    untilDischarged ℓ k G₂ := ∃ n' i' Ω' j, eventObl i' (n', Ω') k .discharged ∗
-                                regIdx j n' (.rec ℓ G₂)
+    untilDischarged s k G₂ := ∃ n' i' j Ω', eventObl i' (n', Ω') k .discharged ∗
+                                regIdx j n' (.record s G₂)
 
-A registered formula is first-order apart from the handle of its invariant:
+A registered formula is first-order apart from the handle of its invariant; the guarantee of
+the right formula of an until is a pure fact:
 
-    alwaysIGuar ℓ N P G := ∃ j j' p st, regIdx j p (.always ℓ N G) ∗ regIdx j' p (.rec ℓ G) ∗
-                             histEvent p st ∗ inv N P
+    alwaysIGuar N P G := ∃ j j' p st, regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗
+                           histEvent p st ∗ inv N P                    (s the rank of P)
+    untilIGuar s N k q P Q G₁ G₂ := Obl.assigned k q.half ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝ ∗
+                                      untilIGuarPers s N k P G₁ G₂
 
-Where a stored record was read (at the position of the registration in `always_record` and
-`until_record`, at the discharge in `until_run_discharged` and in the check), the record is now
-given by the system from the index. The allocation of a formula registers the record of its
-content with the entry; a discharge registers the record of the right formula. The proofs of
-the loops keep their structure.
+Where a stored record was read (at the position of the registration, at the discharge in the
+run and in the check), the record is given by the system from the index. The allocation of a
+formula registers the record of its content with the entry; a discharge registers the record of
+the right formula. The proofs of the loops keep their structure.
 
-## 5. Claims for `lWP` (R5)
+With R7 the definitions above are stated over the interface of §3.1 with a level order of their
+own: the content of a registered formula is a label `c` of the registry, read by the decoder
+(`invL N c ∗ (dec c ⊨ₜ[s] G)`), and the forms with a content `P` and its rank as the level are
+the instances of `Lantana/Trace/Ranks/`.
 
-    structure lwp.Claims          the index C of the claims; for each knowledge G : C → IProp GF
-                                  the instance of InvGS (the decoder at G); for each claim its
+## 6. Claims for `lWP` (R5)
+
+On the side of knowledge (`Lantana/ProgramLogic/Knowledge/Claims.lean`), over the common
+judgment and any model of the interface:
+
+    structure lwp.Claims          the index C of the claims; for each knowledge G : C → PROP the
+                                  decoder at G (an instance of DecGS); for each claim its
                                   expression, its precondition (the run-time resources that the
                                   runner gives: thread, fuel) and its postcondition
     valid G c                     a step, paid by the runner, into the judgment against the
@@ -177,10 +291,15 @@ the loops keep their structure.
                                   against the ambient interface alone
 
 The world of a development that uses claims is the one at the decoder at `known`; adequacy is
-taken at that instance. The decoder floors a stored claim at the successor of the rank of its
-label, so it is stratified at every knowledge and the claim may hold handles of that rank.
+taken at that instance. At the flat model this gives a closed theorem with no rank.
 
-## 6. The package inside the port
+Where the two foundations meet (`Lantana/ProgramLogic/Combined/Claims.lean`), over the tower:
+the decoder floors a stored claim at the successor of the rank of its label, so it is
+stratified at every knowledge and the claim may hold handles of that rank; validation preserves
+the support of the claims, so what is known fits where its label says, and the floors
+disappear at the knowledge (`fits_known` of the prototype's `Claims.AtLevel`).
+
+## 7. The package inside the port
 
 The package is developed on `agent/no-step-index-theory` as plain files under its own
 `lakefile.toml`. On the port's branch it is a library of the root package, in module form. After
@@ -190,13 +309,17 @@ build log, and repair by hand what `lake build --wfail NoStepIndex` still report
 at `ec61f34`). The package's own checks (`no-step-index/scripts/check-all.sh`) read the module
 form.
 
-## 7. Plan and status
+## 8. Plan and status
 
 | phase | content | status |
 |---|---|---|
 | 0 | merge of `agent/no-step-index-theory`; the package as modules | done (`256b487`, `68c0a92`) |
-| A1 | the base logic on the package (R1, R2); the fork deleted | planned |
-| A2 | the trace layer with levels and registered evidence (R4) | planned |
-| B1 | claims for `lWP` (R5) | planned |
-| B2 | the examples and tests on the new rules; the reentrant queue client by claims | planned |
-| C | documents, the gate | planned |
+| A1 | the base logic on the package (R1, R2); the fork deleted | done (`c8f491f`) |
+| A2 | the trace layer with levels and registered evidence (R4) | done (`25d2b97`) |
+| S1 | the interface of §3.1; the base logic and the model of obligations over it; the tower and the flat model as its models (R7) | planned |
+| S2 | the program logic of `lWP` over the interface; the ranks of its assertions and its floors under `Ranks/` | planned |
+| S3 | the trace layer over the interface, with levels of their own; the forms with a stored content under `Ranks/` | planned |
+| S4 | the rules of the languages and of the budget framework over the interface | planned |
+| B1 | claims for `lWP` on the side of knowledge; claims at a rank in `Combined/` (R5) | planned |
+| B2 | the tests of the foundations: by ranks, by knowledge at the flat model, the reentrant queue client | planned |
+| C | documents, the gate with `scripts/check-foundations.py --strict` | planned |
