@@ -10,8 +10,10 @@ fits at `b` at the knowledges that fit at `b`, every global knowledge fits at `b
 (`fits_generated`: induction on the generation), and what is known is one of them
 (`fits_known`). A proposition that fits at `b = Rank.succ r` is the body of an application label
 of rank `r` (`Stratified`, `NoStepIndex/Core/Tower/Decoder.lean`): what is known at a level is
-stored one rank below it. A proposition under a hypothesis of the meta-logic fits if it fits
-when the hypothesis holds (`fits_guard`). -/
+stored one rank below it. The same holds at a cut: the knowledges that fit at `b` are closed
+under the binary meet (`FitsAll.inf`), so if the cut fits at `b`, what is known in the world
+closed at the cut fits at `b` (`fits_knownAt`). A proposition under a hypothesis of the
+meta-logic fits if it fits when the hypothesis holds (`fits_guard`). -/
 
 noncomputable section
 
@@ -51,5 +53,26 @@ theorem fits_guard {φ : Prop} {P : IProp I B U} (h : φ → Fits b P) :
   Fits.sForall fun _ hp => hp.2 ▸ h hp.1
 
 end
+
+end NoStepIndex
+
+namespace NoStepIndex
+open Iris Iris.BI
+
+universe u v
+
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {C : Type _} {b : I} {V : (C → IProp I B U) → C → IProp I B U}
+
+/-- The knowledges that fit at `b` are closed under the binary meet. -/
+theorem FitsAll.inf {G u : C → IProp I B U} (hG : FitsAll b G) (hu : FitsAll b u) :
+    FitsAll b (Lattice.inf G u) :=
+  FitsAll.sInf fun _ hX => by rcases hX with rfl | rfl <;> assumption
+
+/-- **What is known at a cut can be stored.** If the cut fits at `b` and the validity
+preserves fitting at `b`, what is known in the world closed at the cut fits at `b`. -/
+theorem fits_knownAt {u : C → IProp I B U} (hu : FitsAll b u)
+    (hV : ∀ G, FitsAll b G → FitsAll b (V G)) : FitsAll b (knownAt u V) :=
+  fits_known (V := Lattice.cutAt u V) fun _ hG => (hV _ (hG.inf hu)).inf hu
 
 end NoStepIndex
