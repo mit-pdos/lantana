@@ -24,7 +24,7 @@ allocates the unlock obligation of the next ticket. A lock that cannot be delete
   its layer and the measure of the unlock obligation it will get; `none` once served). It holds
   layers and measures (`Type 1`), so it is a `GhostMapPG` (`Lantana.BaseLogic.GhostMapP`, the
   ghost map of a world signature with values in any universe); the other cameras are those of
-  `NoStepIndex.Ghost.Lib`.
+  `Lantana.BaseLogic.Ghost.Lib`.
 * `γo`: the map `Int → Option OblId` of unlock obligations (`GhostMapG`, persistent elements).
 * `γk`: the lock token's ghost variable (`GhostVarG GF.G Int`).
 * `γc`: the layer of the lock, an `AuthMra` on layers (`γ ↪LOCK_CF{dq} ℓ`, lower bounds

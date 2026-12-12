@@ -14,7 +14,7 @@ public import Lantana.HeapLang.Examples.Lib
 waits for a task and runs it. A task comes with the obligations `K` it discharges, and its
 specification `taskAt ℓt μ f a K` is a higher-order one, the ordinary judgment `lWP` at the
 ambient temporal layer with a fixed postcondition. It is stored in the invariant as its
-**floor** at the task rank `rt` (`floor rt (taskAt ℓt μ f a K)`, `NoStepIndex.Tower.Floor`),
+**floor** at the task rank `rt` (`floor rt (taskAt ℓt μ f a K)`, `NoStepIndex.Model.Tower.Floor`),
 which fits at `rt` whatever the judgment opens or registers; the task's private resources are
 inside the floor. `isTask rt ℓ f a K` hides the layer `ℓt < ℓ` of its fuel and its measure. A
 client proves the floor by `imodintro` from a context whose hypotheses have ranks `≤ rt`.

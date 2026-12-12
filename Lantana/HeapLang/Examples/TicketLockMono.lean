@@ -24,7 +24,7 @@ the examples (`guar_monoInv`: `guar_mono`, `guar_or`, `guar_exists`, `guar_state
 ## Ghost state
 
 The five cameras of `TicketLock.TicketLockG` and the monotone integers `MonoZG`
-(`NoStepIndex.Ghost.Lib.MonoZ`): `TicketLockMonoG` extends `TicketLock.TicketLockG`, and the
+(`Lantana.BaseLogic.Ghost.Lib.MonoZ`): `TicketLockMonoG` extends `TicketLock.TicketLockG`, and the
 ghost names `TicketLockName` extend those of `TicketLock` by `γm`, with a coercion, so that the
 alive token `γ ↪LOCK_AL{dq}`, the layer `γ ↪LOCK_CF{dq} ℓ`, their lemmas, the lock token
 `TicketLock.lockToken γ κu`, the token's invariant `TicketLock.lockTokenInv` and the ticket states

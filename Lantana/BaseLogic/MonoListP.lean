@@ -17,7 +17,7 @@ public import Iris.BI.Lib.Fractional
 /-!
 # Ghost state for append-only lists of a world signature
 
-The append-only lists of `NoStepIndex.Ghost.Lib.MonoList` over `IProp GF`, at a camera of the
+The append-only lists of `Lantana.BaseLogic.Ghost.Lib.MonoList` over `IProp GF`, at a camera of the
 world signature `GF`, for elements in any universe (Lantana's model history records obligation
 maps, which contain ordinals). Three assertions, with the notations suffixed by `P`:
 - an authoritative proposition `γ ↪●MLP{dq} l` for the authoritative list `l`;

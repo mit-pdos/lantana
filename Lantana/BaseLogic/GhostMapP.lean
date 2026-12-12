@@ -15,7 +15,7 @@ public import Iris.Algebra.HeapView
 
 /-! # Ghost maps of a world signature
 
-The part of the ghost maps (`NoStepIndex.Ghost.Lib.GhostMap`) that Lantana uses, over
+The part of the ghost maps (`Lantana.BaseLogic.Ghost.Lib.GhostMap`) that Lantana uses, over
 `IProp GF` at a camera of the world signature `GF`, with keys and values in any universe: the
 authoritative map `γ ↪●PMAP{dq} m` and its elements `γ ↪◯PMAP[k]{dq} v`, with the same proofs.
 -/
