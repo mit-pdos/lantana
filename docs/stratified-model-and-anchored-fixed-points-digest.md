@@ -71,8 +71,8 @@ ones, and entailment is inclusion. Two consequences:
 - There is no later. The `BI` interface of Iris-Lean asks for one, so it is interpreted as
   `True`, and it is used nowhere. The Iris proof mode works unchanged.
 
-*In Lean:* `Pred` (`Logic/Pred.lean`); `Carrier`, `Hlt`, `World` (`Tower/World.lean`); `IProp`
-(`Tower/IProp.lean`).
+*In Lean:* `Pred` (`Model/Logic/Pred.lean`); `Carrier`, `Hlt`, `World` (`Model/Tower/World.lean`); `IProp`
+(`Model/Tower/IProp.lean`).
 
 ### 1.3 The storage test `Fits`
 
@@ -83,7 +83,7 @@ and above.
 > **`Fits r P`**: the proposition `P` cannot tell apart two valid worlds that agree below `r`.
 
 This is the exact condition. `Fits r P` holds if and only if `P` is the lift of a predicate on
-the world below `r`, and that predicate is then unique (`fits_iff_exists_lift`, `lift_repr`).
+the world below `r`, and that predicate is then unique (`Fits.iff_exists_lift`, `lift_repr`).
 So `P` can be stored at rank `r` precisely when it fits there.
 
 For example, the handle of an invariant of rank `r` is a piece of registry `r`. A world with
@@ -109,7 +109,7 @@ proposition fits low. In practice the rank is found by type-class search over th
 table (`HasRank`), and the user rarely writes one.
 
 *In Lean:* `Fits`, `lift`, `repr`, and the closure rules `Fits.sep`, `Fits.wand`, …
-(`Tower/Fits.lean`); `HasRank` (`Tower/HasRank.lean`).
+(`Model/Tower/Fits.lean`); `HasRank` (`Model/Tower/HasRank.lean`).
 
 ### 1.4 Invariants without a later
 
@@ -130,8 +130,8 @@ of nesting.
 Saved propositions work the same way, and their agreement is an equality:
 `savedProp k P ∗ savedProp k Q ⊢ ⌜P = Q⌝`.
 
-*In Lean:* `wsat`, `fupd`, `inv` (`Inv/`); `invP_alloc`, `invP_acc` (`Tower/Invariants.lean`);
-`savedProp_agree` (`Tower/Saved.lean`). The rules above are written in Iris notation. The
+*In Lean:* `wsat`, `fupd`, `inv` (`Inv/`); `invP_alloc`, `invP_acc` (`Model/Tower/Invariants.lean`);
+`savedProp_agree` (`Model/Labels/Saved.lean`). The rules above are written in Iris notation. The
 development has no notation for masked updates yet: there the update is `fupd` and the handle
 is `invP N P`.
 
@@ -148,16 +148,19 @@ same holds of the result and of every forked thread.
 - **Adequacy is evaluation.** A proposition is a predicate on a world, so a closed proof is a
   fact about every valid world. Apply it to the initial world and follow the execution step by
   step. No steps are counted. The results are the usual ones: no reachable thread is stuck and
-  the result satisfies the postcondition (`wp_adequacy`), and with `twp` every execution is
+  the result satisfies the postcondition (`pwp_adequacy`), and with `twp` every execution is
   finite (`twp_total`).
 - **A `wp` can be stored.** A `wp` that uses only the invariants of rank below `b`, with a
   postcondition that fits at `b`, fits at `b`. It can be put in an invariant of rank `b` or
-  higher, and it stays valid when more invariants are added above (`fits_wp`, `wp_cut_mono`).
+  higher, and it stays valid when more invariants are added above (`fits_pwp_bot`, `gwp_cut_mono`).
 
 The logic is instantiated for HeapLang, with tactics for stepping through programs.
 
-*In Lean:* `wpPre`, `wp`, `twp`, `wp_coind`, `wp_pcoind`, `twp_ind`
-(`Program/WeakestPre.lean`); `Tower/Adequacy.lean`; `Tower/WeakestPre.lean`; `Program/HeapLang.lean`.
+*In Lean:* the weakest precondition written `wp` in this digest is `pwp`, the judgment `gwp` at
+the empty hypothesis (the README says what its interface and its hypotheses are for).
+`wpPre` (`ProgramLogic/Judgment/Core.lean`); `gwp`, `pwp`, `pwp_coind`, `pwp_pcoind`
+(`ProgramLogic/Judgment/Judgment.lean`); `twp`, `twp_ind` (`ProgramLogic/Judgment/Total/Judgment.lean`);
+`ProgramLogic/Level/Adequacy.lean`; `Model/Tower/Cut.lean`, `ProgramLogic/Level/WeakestPre.lean`; `HeapLang/HeapLang.lean`.
 
 ### 1.6 What is given up, and what comes back
 
@@ -178,10 +181,10 @@ the step index.
    and not the meaning, so the meaning of a label of rank `r` may mention handles of rank `r`.
    This gives recursive and cyclic structures of invariants at a single rank, such as a cycle
    of heap nodes, each protected by its own invariant that holds the handle of the next
-   (`Examples/NodeInvariants.lean`).
+   (`Examples/ProgramLogic/Labels/NodeInvariants.lean`).
 3. **Positive recursion.** The decoder may be defined as the least or greatest fixed point of
-   a monotone operator. It unfolds exactly, with no later (`Tower/Block.lean`,
-   `Examples/Lookup.lean`).
+   a monotone operator. It unfolds exactly, with no later (`Model/Labels/Block.lean`,
+   `Examples/Model/Labels/Lookup.lean`).
 4. **Negative self-reference**: a contract that quantifies over its own class to the left of
    an implication. This needs the theory of Part 2.
 
@@ -255,9 +258,9 @@ How to read it:
 - In the two-object example of §2.1, the anchor `{a}` selects the solution `{a}`.
 
 *In Lean:* the structure `Anchored C t d` holds the three hypotheses; `Anchored.eq_apply`,
-`Anchored.eq_apply_anchor`, `Anchored.eq_of_eq_apply` (`Fixpoint/Antitone.lean`). The examples
+`Anchored.eq_apply_anchor`, `Anchored.eq_of_eq_apply` (`Model/Contracts/Antitone.lean`). The examples
 of §2.1 are `not_isKernel_triangle` and `isKernel_twoCycle_iff`
-(`Fixpoint/RelationalTests.lean`).
+(`Examples/Model/Contracts/RelationalTests.lean`).
 
 ### 2.3 An example to keep in mind
 
@@ -276,7 +279,7 @@ vectors. The anchor matters, because the sequences whose coordinates are all *no
 satisfy the same equation.
 
 *In Lean:* `anchored_nonneg`, `eq_nonneg`, `anchored_nonpos`, `nonpos_ne_nonneg`
-(`Examples/PositiveCone.lean`, on integer sequences of finite support).
+(`Examples/Model/Contracts/PositiveCone.lean`, on integer sequences of finite support).
 
 ### 2.4 Where the candidate comes from
 
@@ -320,8 +323,8 @@ descend as a whole: if `F` commutes with lifting along `π`, then `νF` is the l
 
 The mechanization also covers the rest of the source note: the relational form of `C` and graph
 kernels, nested fixed points, parameterized coinduction, the Galois connection of a relation,
-and unique solutions under well-founded dependence (`Fixpoint/RelationalTests.lean`,
-`Fixpoint/Descent.lean`).
+and unique solutions under well-founded dependence (`Examples/Model/Contracts/RelationalTests.lean`,
+`Model/Contracts/Descent.lean`).
 
 ## Part 3. How the two fit together
 
@@ -330,7 +333,7 @@ self-referential contract *equals* such a proposition. Equivalent propositions a
 model (§1.2), so the contract can then be used wherever the stored body appears.
 
 The match is exact. Descent (§2.5) along `π = proj r` is the model's storage test: a
-lower-level proposition is one that satisfies `Fits r` (`fits_iff_fibreConst`). So a solution
+lower-level proposition is one that satisfies `Fits r` (`Fits.iff_fibreConst`). So a solution
 selected by Theorem 1 fits at rank `r` as soon as `C(t)` does (`Anchored.fits`).
 
 ### 3.1 The recipe
@@ -380,7 +383,7 @@ In the logic, the body of the slot invariant is
 
 It mentions only heap-level data, so it fits and is stored as an ordinary invariant. The switch
 is one HeapLang `xchg` under that invariant, with deposit and resumption as in §3.1
-(`wp_switch`). Two loops that exchange through the slot for ever are safe from the initial heap
+(`pwp_switch`). Two loops that exchange through the slot for ever are safe from the initial heap
 (`relayPar_safe`).
 
 For comparison, Iris stores `∃ k, s ↦ k ∗ ▷ WP k`. The later makes this equation uniquely
@@ -389,23 +392,23 @@ because of the anchor, an opening costs nothing, and the price is the three proo
 
 Two further instances are mechanized.
 
-- **The logic's own `wp` as the contract** (`Examples/SlotContract.lean`). The contract that a
+- **The logic's own `wp` as the contract** (`Examples/ProgramLogic/Contracts/SlotContract.lean`). The contract that a
   thread really holds is "my closure satisfies its `wp`, given the handle of the slot
   invariant". It is neither monotone nor antitone in the class. The sandwich of §2.5 identifies
   it with the class (`rel_good_eq_good`). The body of the invariant then unfolds to "the stored
   closure satisfies its `wp` under this very invariant", with no later
   (`slotBody_good_unfold`).
-- **The xv6 process/scheduler switch** (`Examples/Switch/`), with two roles and descent. The
-  upper level adds a registry of interrupt-handler credentials. The contract quantifies over
-  all frames of that registry, and the solution is proved not to depend on them
-  (`full_pair_unique_from_tests`).
+- **The xv6 process/scheduler switch** (`Examples/Model/Contracts/Switch/`), with two roles
+  and descent. The upper level adds a registry of interrupt-handler credentials. The contract
+  quantifies over all frames of that registry, and the solution is proved not to depend on
+  them (`full_pair_unique_from_tests`).
 
 ### 3.3 Costs and limits
 
 - Each contract needs its own three proofs. No theorem says that every contract can be stored,
   and the next two items show that there cannot be one.
 - Composition can fail. A closure that resumes its peer in non-tail position passes the anchor
-  test and still gets stuck against a valid peer (`not_wp_nonTail_relay_zero`). A calling
+  test and still gets stuck against a valid peer (`not_pwp_nonTail_relay_zero`). A calling
   convention must delimit the packets.
 - Descent can fail. If the forgotten part of the world contains a fixed interrupt handler,
   instead of a credential that a test may supply, the contract has no lower-level description
@@ -424,6 +427,6 @@ Two further instances are mechanized.
 | `docs/self-referential-contracts-without-step-indexing.md` | a report on Part 3, with the corrections that the mechanization made to the notes |
 | `no-step-index/README.md` | the Lean development: design, what is confirmed, layout |
 
-The development is a prototype on the branch `agent/no-step-index-proto`. Lantana builds its
-logic on it (`no-step-index/README.md`); it imports nothing from Lantana. Build it with
+The development is a prototype on the branch `agent/no-step-index-proto`. It is separate from
+Lantana proper: nothing in `Lantana/` depends on it. Build it with
 `cd no-step-index && lake build`.

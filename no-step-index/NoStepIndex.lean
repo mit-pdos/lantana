@@ -1,80 +1,245 @@
-/-
-Copyright (c) The Lantana-Lean Contributors
-Released under Apache 2.0 license as described in the file LICENSE.
--/
-module
+-- The model, its core
+-- Fixed points: lattices, the logic
+import NoStepIndex.Model.Order.Lattice
+import NoStepIndex.Model.Order.BIFix
+-- The logic of upward-closed predicates on a resource algebra
+import NoStepIndex.Model.Logic.Pred
+import NoStepIndex.Model.Logic.Instance
+import NoStepIndex.Model.Logic.Own
+-- The stratified model: the tower of worlds
+import NoStepIndex.Model.Tower.Rank
+import NoStepIndex.Model.Tower.World
+import NoStepIndex.Model.Tower.IProp
+import NoStepIndex.Model.Tower.Fits
+import NoStepIndex.Model.Tower.HasRank
+import NoStepIndex.Model.Tower.RankLe
+import NoStepIndex.Model.Tower.Floor
+import NoStepIndex.Model.Tower.FitsFix
+-- Ghost state: ownership, components, names, labels and decoders
+import NoStepIndex.Model.Ghost.Own
+import NoStepIndex.Model.Ghost.In
+import NoStepIndex.Model.Ghost.Names
+import NoStepIndex.Model.Ghost.Named
+import NoStepIndex.Model.Ghost.Base
+import NoStepIndex.Model.Ghost.Labels
+-- Knowledge: what is known, robust knowledge, knowledge at a cut, in the logic
+import NoStepIndex.Model.Knowledge.Knowledge
+import NoStepIndex.Model.Knowledge.Robust
+import NoStepIndex.Model.Knowledge.Cut
+import NoStepIndex.Model.Knowledge.BIKnowledge
 
-public import NoStepIndex.Logic.Pred
-public import NoStepIndex.Logic.Instance
-public import NoStepIndex.Logic.Own
-public import NoStepIndex.Logic.Test
-public import NoStepIndex.Algebra.Cell
-public import NoStepIndex.Algebra.HeapCam
-public import NoStepIndex.Fixpoint.BIFix
-public import NoStepIndex.Fixpoint.Lattice
-public import NoStepIndex.Fixpoint.GPaco
-public import NoStepIndex.Fixpoint.GPacoTest
-public import NoStepIndex.Fixpoint.Calculations
-public import NoStepIndex.Fixpoint.Antitone
-public import NoStepIndex.Fixpoint.Descent
-public import NoStepIndex.Fixpoint.Reflection
-public import NoStepIndex.Fixpoint.ReflectionRegistry
-public import NoStepIndex.Fixpoint.RelationalTests
-public import NoStepIndex.Fixpoint.Simulation
-public import NoStepIndex.Inv.Registry
-public import NoStepIndex.Inv.NSet
-public import NoStepIndex.Inv.WSat
-public import NoStepIndex.Inv.FUpd
-public import NoStepIndex.Inv.Invariants
-public import NoStepIndex.Inv.Plain
-public import NoStepIndex.Program.WeakestPre
-public import NoStepIndex.Program.Adequacy
-public import NoStepIndex.Program.TotalAdequacy
-public import NoStepIndex.Program.Heap
-public import NoStepIndex.Program.HeapLang
-public import NoStepIndex.Tower.Rank
-public import NoStepIndex.Tower.World
-public import NoStepIndex.Tower.IProp
-public import NoStepIndex.Tower.Registry
-public import NoStepIndex.Tower.Fits
-public import NoStepIndex.Tower.HasRank
-public import NoStepIndex.Tower.RankLe
-public import NoStepIndex.Tower.Decoder
-public import NoStepIndex.Tower.FitsFix
-public import NoStepIndex.Tower.Descent
-public import NoStepIndex.Tower.Cut
-public import NoStepIndex.Tower.WeakestPre
-public import NoStepIndex.Tower.Invariants
-public import NoStepIndex.Tower.Heap
-public import NoStepIndex.Tower.Adequacy
-public import NoStepIndex.Tower.Saved
-public import NoStepIndex.Tower.Block
-public import NoStepIndex.Tower.Floor
-public import NoStepIndex.Ghost.Res
-public import NoStepIndex.Ghost.Own
-public import NoStepIndex.Ghost.Lib.GhostVar
-public import NoStepIndex.Ghost.Lib.GhostMap
-public import NoStepIndex.Ghost.Lib.GenHeap
-public import NoStepIndex.Ghost.Lib.MonoNat
-public import NoStepIndex.Ghost.Lib.MonoList
-public import NoStepIndex.Ghost.Lib.MonoZ
-public import NoStepIndex.Ghost.Test
-public import NoStepIndex.Mask.CoPset
-public import NoStepIndex.Mask.FUpd
-public import NoStepIndex.Mask.Invariants
-public import NoStepIndex.Mask.Test
-public import NoStepIndex.Examples.WorldUpdate
-public import NoStepIndex.Examples.Nested
-public import NoStepIndex.Examples.HeapLangBasic
-public import NoStepIndex.Examples.Saved
-public import NoStepIndex.Examples.SameInvariantWP
-public import NoStepIndex.Examples.InvNotCovariant
-public import NoStepIndex.Examples.Lookup
-public import NoStepIndex.Examples.NodeInvariants
-public import NoStepIndex.Examples.PositiveCone
-public import NoStepIndex.Examples.Switch.Hart
-public import NoStepIndex.Examples.Switch.Instance
-public import NoStepIndex.Examples.Switch.FixedHandler
-public import NoStepIndex.Examples.Continuation
-public import NoStepIndex.Examples.ContinuationInvariant
-public import NoStepIndex.Examples.SlotContract
+-- The model, its libraries
+-- Regimes: knowledge for a monotone, an antitone, a stratified and a measured validity
+import NoStepIndex.Model.Regimes.Monotone
+import NoStepIndex.Model.Regimes.BIMonotone
+import NoStepIndex.Model.Regimes.Antitone
+import NoStepIndex.Model.Regimes.Strata
+import NoStepIndex.Model.Regimes.Measure
+import NoStepIndex.Model.Regimes.BIMeasure
+-- Labels: signatures of names, the contract of a recursive block, open blocks
+import NoStepIndex.Model.Labels.Signature
+import NoStepIndex.Model.Labels.Block
+import NoStepIndex.Model.Labels.OpenBlock
+-- Saved propositions and predicates: ghost state of their own
+import NoStepIndex.Model.Saved.Saved
+-- World satisfaction, the masked update and invariants over an abstract registry; the cell of a
+-- name, and the registry on a flat world
+import NoStepIndex.Model.Inv.Registry
+import NoStepIndex.Model.Inv.NSet
+import NoStepIndex.Model.Inv.WSat
+import NoStepIndex.Model.Inv.FUpd
+import NoStepIndex.Model.Inv.Invariants
+import NoStepIndex.Model.Inv.Plain
+import NoStepIndex.Model.Inv.WorldOrder
+import NoStepIndex.Model.Inv.Cell
+import NoStepIndex.Model.Inv.Flat
+-- Invariants in the tower: the registry as ghost state, the cut, invariants, the order of worlds
+import NoStepIndex.Model.InvTower.Registry
+import NoStepIndex.Model.InvTower.Cut
+import NoStepIndex.Model.InvTower.Invariants
+import NoStepIndex.Model.InvTower.WorldOrder
+-- Contracts: anchored fixed points of relational tests, descent
+import NoStepIndex.Model.Contracts.Antitone
+import NoStepIndex.Model.Contracts.Reflection
+import NoStepIndex.Model.Contracts.Descent
+-- Heap: the heap, its resource algebra, the heap in the tower
+import NoStepIndex.Model.Heap.HeapCam
+import NoStepIndex.Model.Heap.Heap
+import NoStepIndex.Model.Heap.HeapTower
+-- Tokens: ghost names for the instances of a knowledge that grows at run time
+import NoStepIndex.Model.Tokens.RegCam
+import NoStepIndex.Model.Tokens.Tokens
+import NoStepIndex.Model.Tokens.TokensTower
+import NoStepIndex.Model.Tokens.InvFam
+-- Scopes: the ghost state over monotone predicates
+import NoStepIndex.Model.Scoped.Instance
+
+-- The model, where stratification meets consistent knowledge: what is known is stored in the
+-- tower, the solutions of a recursive block, descent in the tower
+import NoStepIndex.Model.Combined.Support
+import NoStepIndex.Model.Combined.Block
+import NoStepIndex.Model.Combined.Descent
+
+-- The program logic, its core
+-- Coinduction up to a closure, the closing theorem
+import NoStepIndex.ProgramLogic.Coinduction.GPaco
+import NoStepIndex.ProgramLogic.Coinduction.Simulation
+import NoStepIndex.ProgramLogic.Coinduction.Closing
+-- The judgment relative to hypotheses and an interface, over an abstract registry and any
+-- decoder: linking, adequacy, the licence of a knowledge (families over tokens)
+import NoStepIndex.ProgramLogic.Judgment.Core
+import NoStepIndex.ProgramLogic.Judgment.Iface
+import NoStepIndex.ProgramLogic.Judgment.CallSpec
+import NoStepIndex.ProgramLogic.Judgment.Closure
+import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+import NoStepIndex.ProgramLogic.Judgment.Judgment
+import NoStepIndex.ProgramLogic.Judgment.World
+import NoStepIndex.ProgramLogic.Judgment.Call
+import NoStepIndex.ProgramLogic.Judgment.Link
+import NoStepIndex.ProgramLogic.Judgment.WeakestPre
+import NoStepIndex.ProgramLogic.Judgment.Adequacy
+import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
+import NoStepIndex.ProgramLogic.Judgment.Implements
+import NoStepIndex.ProgramLogic.Judgment.Compose
+import NoStepIndex.ProgramLogic.Judgment.Licence
+-- The judgment in the tower: levels, the licence of a knowledge in the tower
+import NoStepIndex.ProgramLogic.Level.WeakestPre
+import NoStepIndex.ProgramLogic.Level.Adequacy
+import NoStepIndex.ProgramLogic.Level.Compose
+import NoStepIndex.ProgramLogic.Level.Level
+import NoStepIndex.ProgramLogic.Level.Licence
+
+-- The program logic, its libraries
+-- Stored judgments: what is known for the step of the program
+import NoStepIndex.ProgramLogic.Stored.Judgment
+-- Knowledge, for programs: claims
+import NoStepIndex.ProgramLogic.Knowledge.Claims
+import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
+-- Tokens: a table of tokens is a consistent knowledge
+import NoStepIndex.ProgramLogic.Tokens.Table
+-- Scopes: the judgment over monotone predicates
+import NoStepIndex.ProgramLogic.Scoped.Instance
+
+-- The program logic, where stratification meets consistent knowledge: stored judgments and claims
+-- in the tower
+import NoStepIndex.ProgramLogic.Combined.Stored
+import NoStepIndex.ProgramLogic.Combined.Claims
+
+-- The instance: HeapLang, its adequacy, with tokens and over monotone predicates
+import NoStepIndex.HeapLang.Basic
+import NoStepIndex.HeapLang.Laws
+import NoStepIndex.HeapLang.Reshape
+import NoStepIndex.HeapLang.Exec
+import NoStepIndex.HeapLang.Total
+import NoStepIndex.HeapLang.Tactics
+import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.Adequacy
+import NoStepIndex.HeapLang.TokensAdequacy
+import NoStepIndex.HeapLang.Scoped
+
+-- The examples of the model
+-- Examples: Basics
+import NoStepIndex.Examples.Model.Basics.NegativeFixpoint
+import NoStepIndex.Examples.Model.Basics.ProofMode
+-- Examples: Foundations (exact storage, by rank alone; two claims, by knowledge alone)
+import NoStepIndex.Examples.Model.Foundations.Storage
+import NoStepIndex.Examples.Model.Foundations.TwoClaims
+-- Examples: Order
+import NoStepIndex.Examples.Model.Order.MixedFixpoint
+-- Examples: Knowledge (what is known, stored at its own rank, with no program)
+import NoStepIndex.Examples.Model.Knowledge.StoredUpdate
+import NoStepIndex.Examples.Model.Knowledge.MeasuredUpdate
+-- Examples: Ghost
+import NoStepIndex.Examples.Model.Ghost.Worlds
+import NoStepIndex.Examples.Model.Ghost.BaseNames
+import NoStepIndex.Examples.Model.Ghost.Saved
+import NoStepIndex.Examples.Model.Ghost.SavedSelf
+-- Examples: Labels
+import NoStepIndex.Examples.Model.Labels.Calculations
+import NoStepIndex.Examples.Model.Labels.Lookup
+import NoStepIndex.Examples.Model.Labels.LabelSum
+import NoStepIndex.Examples.Model.Labels.WorldUpdate
+-- Examples: Contracts
+import NoStepIndex.Examples.Model.Contracts.Continuation
+import NoStepIndex.Examples.Model.Contracts.PositiveCone
+import NoStepIndex.Examples.Model.Contracts.RelationalTests
+import NoStepIndex.Examples.Model.Contracts.Switch.Hart
+import NoStepIndex.Examples.Model.Contracts.Switch.FixedHandler
+import NoStepIndex.Examples.Model.Contracts.Switch.ReflectionRegistry
+import NoStepIndex.Examples.Model.Contracts.Switch.Instance
+-- Examples: Tokens
+import NoStepIndex.Examples.Model.Tokens.NoUniversalTable
+
+-- The examples of the program logic
+-- Examples: Basics
+import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
+import NoStepIndex.Examples.ProgramLogic.Basics.InvNotCovariant
+import NoStepIndex.Examples.ProgramLogic.Basics.Nested
+import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
+-- Examples: Foundations (a callback that stores itself, by knowledge alone; on a flat world; in
+-- the tower, where both foundations meet; the decoder with no floor at the first rank)
+import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat
+import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
+import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
+-- Examples: Library
+import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
+import NoStepIndex.Examples.ProgramLogic.Library.Lock
+import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
+import NoStepIndex.Examples.ProgramLogic.Library.WithLock
+import NoStepIndex.Examples.ProgramLogic.Library.ModifyOnWithLock
+import NoStepIndex.Examples.ProgramLogic.Library.TaskQueue
+import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
+-- Examples: Compose
+import NoStepIndex.Examples.ProgramLogic.Compose.MixedFixpoint
+import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueLock
+import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueWithLock
+import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueWorlds
+-- Examples: Knowledge
+import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
+import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTaskTotal
+import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
+import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels
+-- Examples: Stored
+import NoStepIndex.Examples.ProgramLogic.Stored.StoredCodeFloor
+import NoStepIndex.Examples.ProgramLogic.Stored.TaskQueueFloor
+-- Examples: Labels
+import NoStepIndex.Examples.ProgramLogic.Labels.NodeInvariants
+import NoStepIndex.Examples.ProgramLogic.Labels.SameInvariantWP
+-- Examples: Contracts
+import NoStepIndex.Examples.ProgramLogic.Contracts.ContinuationInvariant
+import NoStepIndex.Examples.ProgramLogic.Contracts.SlotContract
+-- Examples: Static
+import NoStepIndex.Examples.ProgramLogic.Static.LockStatic
+import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueStatic
+import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueLockStatic
+import NoStepIndex.Examples.ProgramLogic.Static.LockHandle
+import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueCompose
+import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueStaticClient
+-- Examples: Tokens
+import NoStepIndex.Examples.ProgramLogic.Tokens.ClosuresSpec
+import NoStepIndex.Examples.ProgramLogic.Tokens.Closures
+import NoStepIndex.Examples.ProgramLogic.Tokens.ClosuresClient
+import NoStepIndex.Examples.ProgramLogic.Tokens.OneShot
+import NoStepIndex.Examples.ProgramLogic.Tokens.SavedFn
+import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueue
+import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueueClient
+import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueueSaved
+import NoStepIndex.Examples.ProgramLogic.Tokens.Submit
+import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueueTwo
+-- Examples: Scoped
+import NoStepIndex.Examples.ProgramLogic.Scoped.LockScoped
+-- Examples: Kernel
+import NoStepIndex.Examples.ProgramLogic.Kernel.Machine
+import NoStepIndex.Examples.ProgramLogic.Kernel.Rules
+import NoStepIndex.Examples.ProgramLogic.Kernel.Store
+import NoStepIndex.Examples.ProgramLogic.Kernel.Sched
+import NoStepIndex.Examples.ProgramLogic.Kernel.Boot
+import NoStepIndex.Examples.ProgramLogic.Kernel.Coop
+import NoStepIndex.Examples.ProgramLogic.Kernel.SwtchRoutine
+import NoStepIndex.Examples.ProgramLogic.Kernel.CoopRoutine
+import NoStepIndex.Examples.ProgramLogic.Kernel.Fork
+import NoStepIndex.Examples.ProgramLogic.Kernel.LockSched
+import NoStepIndex.Examples.ProgramLogic.Kernel.LockKernel
+import NoStepIndex.Examples.ProgramLogic.Kernel.Preempt
+import NoStepIndex.Examples.ProgramLogic.Kernel.Smoke

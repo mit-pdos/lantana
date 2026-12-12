@@ -19,26 +19,28 @@ This note is for the lane that ports Lantana to the step-index-free model on
 
 **Status.** The design is mechanized for safety in the prototype package, on branch
 `agent/no-step-index-proto` (§8). The Lantana-level definitions and proof steps below are a
-design, not compiled; the port compiles the interface version of §11 (**In the port**, below).
-§10 lists what is unchecked.
+design. They are not compiled, because the port's `lWP`, `Flag`, `TicketLock` and `Queue` do
+not exist yet. §10 lists what is unchecked.
 
 **Update (2026-12-10).** The prototype's two example files have since been redone with the
 weakest precondition against an interface, which removes the class of tasks from the example
-(§11). The class-based files that §2 to §10 describe are in the history of
+(§11), and the queue has become a library that composes with other libraries (§11.2): two
+queues whose tasks call each other, and a queue whose tasks take a lock of another library.
+The class-based files that §2 to §10 describe are in the history of
 `agent/no-step-index-proto`: commit `f560c86` is the last one that contains them. This note
 is otherwise unchanged; the design of §2 to §7 stands as written.
 
-**In the port.** `TaskQueue`, `TaskQueueClient` and `TaskQueueFlagStableClient`, plain and
-budget, are compiled on `agent/no-step-index-port` with the end-to-end statements of the
-originals, by the interface version of §11 rather than the class of §2 to §7
-(`docs/port-without-step-indexing.md`, §4 and §5):
+**Reading the names.** The prototype's names cited in §2 to §10 are those of `f560c86`
+(`TaskClass`, `taskClass_unfold`, `taskClass_coind`, `taskClass_of_wp`, `contract_mono`,
+`PutSpec`, `RunHyp`, `decr_taskClass`, `decr_taskClass_coind`, `decr_wp`, `forever_taskClass`,
+`helper_taskClass`, `fits_taskRes`, `hasRank_queueBody`, `not_taskClass_of_entails_isQueue`,
+`pwp_wp`, `lwp_credit_later`): they exist at that commit and not at the tip.
+`lwp_lift_domain` is the name the port's plan used for the lift of a judgment over a cut; the
+port has it as `lwp_lift_cut`. The names cited in §11 are those of the tip.
 
-* The queue stores a task as the floor at its rank `r` of the task's judgment in a family of
-  judgments (`Lantana/HeapLang/Examples/Task.lean`), where §11 has a judgment over the cut at
-  `r`. The handoff stores the floor of its task's judgment at the task rank.
-* A task is client code against the interface of the queue's `putTask` (`TaskQueue.putCall`,
-  `TaskQueue.taskQ`), linked with the implementation by `TaskQueue.taskQ_link`.
-* The reentrant task is client code by coinduction (`decrReentrant_taskQ`).
+**Update (2026-12-10, later).** After §11 was written the prototype gained three more ways
+to do what this note is about, and the port was finished and examined; §11.7 lists them with
+where to read.
 
 ## 1. What Lantana stores, and what blocks it
 
@@ -352,7 +354,7 @@ In the prototype package `no-step-index/` on branch `agent/no-step-index-proto` 
 `a02c529`; worktree `/work/wt/lantana-no-step-index-proto`), with no `sorry` and no axiom
 beyond `propext`, `Classical.choice` and `Quot.sound`:
 
-| Lantana | Prototype (`Examples/TaskQueue.lean`, `Examples/TaskQueueClient.lean`) |
+| Lantana | Prototype (`Examples/ProgramLogic/Library/TaskQueue.lean`, `Examples/ProgramLogic/Library/TaskQueueClient.lean`) |
 |---|---|
 | `isTask ℓ f a K` | `taskRes q t`: `P` and `⌜TaskClass q f a P⌝` |
 | `isTaskQueue ql γ ℓ` | `isQueue S D r N q`, persistent, of rank `Rank.succ r` |
@@ -373,8 +375,8 @@ The prototype differs from Lantana in what it does not model.
   the queue is at a rank above zero (`decr_taskClass (hr : Rank.zero < r)`).
 
 The files are a reference, not something to merge. The port's nested package is now built
-from Lean modules, so they would need `module` headers there, and two small lemmas they use:
-`pwp_wp`, `pwp_pure_reshape_coind`.
+from Lean modules, so they would need `module` headers there, and three small lemmas they
+use: `pwp_wp`, `pwp_pure_reshape_coind`, `not_fits_of_entails_exists_tag`.
 
 ## 9. Consequences for the plan
 
@@ -399,15 +401,15 @@ These are proposals; the plan is the port lane's.
   depend on the port's temporal layer.
 * The guarantee of the new `handoffTask` is assumed to be the trivial one, as today: the
   stored fact is pure and has no trace content.
-* Two queues whose tasks put into each other are not covered. With the programs as they
-  are, the worker of the first queue is forked before the second exists, so it cannot supply
-  a permission for it. I expect an extension to work (the later queue at the lower rank,
-  taking the earlier one's handle as a fixed persistent parameter of its contract), but it
-  is untested. Lantana has no such example.
+* Two queues whose tasks put into each other are not covered by the class-based design.
+  With the programs as they are, the worker of the first queue is forked before the second
+  exists, so it cannot supply a permission for it. Lantana has no such example. The
+  static interface covers the case (§11.2, §11.4): the two queues are at the same rank, and
+  both are created by `init`.
 * In the class-based prototype a helper may call `runTask` only in tail position, because
-  `pwp_bind` takes a plain `wp` inside. In the interface version (§11) the restriction is gone
-  (`helper2_spec`), and the port's judgment against an interface has a bind rule at any
-  hypotheses (`lwpI_bind`).
+  its bind rule takes a judgment without hypotheses inside. The port's `gwp` has a bind rule at any hypotheses, so
+  the restriction should disappear there; this is untested. In the interface version (§11)
+  the restriction is gone (`helper2_spec`).
 * A task that must open the queue's invariant itself is outside this design. Its contract
   would mention the handle, the operator would have mixed variance, and the tool would be
   the sandwich of note 3, family by family.
@@ -415,48 +417,317 @@ These are proposals; the plan is the port lane's.
 ## 11. The same example by an interface
 
 The class of tasks is a fixed point built for this example. The prototype now has a general
-mechanism that makes it unnecessary: the weakest precondition is taken *against an interface*
-(`wp S d J E e Φ`, `no-step-index/NoStepIndex/Program/WeakestPre.lean`), the specification of
-the operations that a program uses and does not implement. The queue is such an interface,
-given as a specification of two calls:
+mechanism that makes it unnecessary: the weakest precondition is taken *against an interface*,
+the specification of the operations that a program uses and does not implement. The judgment
+is `pwp S d J X E e Φ` (`no-step-index/NoStepIndex/ProgramLogic/Judgment/WeakestPre.lean`): over the domain
+`S` with the decoder `d`, against the interface `J`, with a coinduction hypothesis `X`, which
+is `⊥` in a plain specification. In the form that clients write (`ProgramLogic/Level/Level.lean`) the
+decoder is the development's (the class `InvGS`, `Model/Tower/Invariants.lean`) and the domain is a cut, so the judgment
+shows a level and an interface: `pwpAt b J X E e Φ` is `pwp (cut b) (dec InvGS.interp) J X E e Φ`.
+The queue is such an interface, given as a specification of two calls:
 
-    put q (f, a)   from  W (cut r, f a, λ _, True),   returns #()
-    runTask q                                           returns any value
+    put q (f, a)   from  W (cut r, f a, λ _, True),   returns #()         at any mask
+    runTask q                                           returns any value    at a mask ⊇ cut r
 
-`W` is the family of weakest preconditions of the specification; in a client's proof it is
-the `wp` against this same interface. So a task is specified by
+`W` is the family of weakest preconditions of the specification. In a client's proof it is
+the `pwp` against the client's own interface `J`, which contains the queue's and may contain
+the interfaces of other libraries. So a task is specified by
 
-    taskWp q f a  :=  wp (cut r) (dec D) (queueIface r q) (cut r) (f a) (λ _, True)
+    taskWp r J f a  :=  pwpAt r J ⊥ (cut r) (f a) (λ _, True)
 
-It is a weakest precondition *over the cut at `r`*, below the queue, and it fits at `r`
-(`fits_taskWp`) although the task may call `put` and `runTask`, whose implementations open the
-queue's invariant: those calls are operations of the interface, not steps of the task. The
-lock invariant stores `taskWp` as it is.
+It is a weakest precondition *at the level `r`* (over the cut at `r`), below the queue, and
+it fits at `r` whenever `J` preserves fitting at `r` (`fits_taskWp`), although the task may
+call `put` and `runTask`, whose implementations open the queue's invariant: those calls are
+operations of the interface, not steps of the task. The lock invariant stores `taskWp r J` as
+it is.
 
 | Class-based version (§2) | Interface version |
 |---|---|
-| `taskRes`: `P` and `⌜TaskClass q f a P⌝` | `taskRes`: `taskWp q f a` |
-| `PutSpec q J`, a persistent permission | the call `put` of `queueCalls` (`wp_put`) |
-| `RunHyp q X`, a hypothesis of the contract | the call `runTask` of `queueCalls` (`wp_runTask`) |
+| `taskRes`: `P` and `⌜TaskClass q f a P⌝` | `taskRes`: `taskWp J f a` |
+| `PutSpec q J`, a persistent permission | the call `put` of `queueCalls` (`pwp_put`) |
+| `RunHyp q X`, a hypothesis of the contract | the call `runTask` of `queueCalls` (`pwp_runTask`) |
 | `Contract`, `TaskClass`, `taskClass_unfold`, `taskClass_coind` | none |
-| `decr_taskClass` (induction), `decr_taskClass_coind` | `decr_spec`, `decr_spec_coind`: proofs of a `wp` |
-| `forever_taskClass` by `taskClass_coind` | `forever_spec` by the coinduction of `wp` |
+| `decr_taskClass` (induction), `decr_taskClass_coind` | `decr_spec`, `decr_spec_coind`: proofs of a `pwp` |
+| `forever_taskClass` by `taskClass_coind` | `forever_spec` by the coinduction of `pwp` |
 | `helper_taskClass`, call in tail position only | `helper_spec`; `helper2_spec`, any position |
-| `Fits r P` asked of each task's resource | `fits_wp`, once, for every task |
-| `put_spec`, `runTask_spec` from the handle | the same at the host, and `queue_link` |
+| `Fits r P` asked of each task's resource | `fits_taskWp`, once, for every task |
+| `put_spec`, `runTask_spec` from the handle | the same at the host, and `queue_implements` |
 
-**Linking.** The implementation is verified over the host domain `cut r ∪ nspace r N`
-against the empty interface. `queue_link` turns a `wp` against the queue's interface over
-`cut r`, with the handle, into a closed `wp` over the host domain. It is an instance of the
-general theorem for specifications of calls (`CallSpec.wp_link_call`), whose obligation is
-one statement per call, with an arbitrary postcondition and no evaluation context
-(`queue_hcall`): `put` by `put_spec`; `runTask` by running its code, where the call `f a` of
-the task taken out is discharged by handing the stored `taskWp` back to the linking theorem.
+### 11.1 Linking
 
-**The cost.** A program that creates the queue and then uses it is verified in two parts:
-`init` at the host, the rest against the interface, linked by `queue_link` (`main_spec`).
-`main_safe` is unchanged.
+The implementation is verified once, over the host domain `cut r ∪ nspace r N`, for every
+interface `J` of the tasks that preserves fitting at `r`, and for every residual interface
+`J'`:
 
-**For the port.** This is a statement about the prototype; the port takes the interface
-(`lwpI`, **In the port**, above). What the prototype shows besides is that the interface
-handles the context switch of the kernels with the same definitions and theorems.
+    queue_implements :
+      (queueCalls r q).ImplementsAt r J N (isQueue r N q J) J'
+
+An implementation of a specification of calls is one statement per call, with an arbitrary
+postcondition and no evaluation context: `put` by `put_spec`; `runTask` by running its code,
+where the call `f a` of the task taken out is discharged by handing the stored `taskWp` back
+to the linking theorem. The general theorem (`CallSpec.pwp_link_implements`,
+`ProgramLogic/Judgment/Compose.lean`) turns a `pwp` against the interface over `cut r`, with the handle,
+into a `pwp` over the host domain against the residual interface, with no disjointness
+condition between the client's domain and the names of the library. In the level form
+(`CallSpec.pwpAt_link`) a client at the level `r` becomes a program at every level above `r`.
+For one queue and nothing else it is `queue_link`, with the empty residual interface.
+
+### 11.2 The queue as a library
+
+The client rules `pwp_put` and `pwp_runTask` hold against every interface that contains the
+queue's; the containment is found by instance search, so a proof against a union of
+interfaces calls each library's rules directly. A specification proved against the queue's
+interface alone holds against every larger one (`pwp_sub_iface`; `decr_spec_sub`,
+`helper2_spec_sub`, …). Four programs test the composition
+(`no-step-index/NoStepIndex/Examples/ProgramLogic/`):
+
+* **Two queues whose tasks call each other** (`TaskQueueCompose.lean`), the case that §10
+  lists as not covered by the class-based design. A task of the first queue puts into the
+  second a task that runs a task of the first, outside tail position, and puts a helper back.
+  The tasks are specified per instance, against the union of the two interfaces (`ping_spec`,
+  `pong_spec`), and the two implementations link at once, each by `queue_implements`
+  (`queue_link_union`). `init` does not create two such queues per instance: it forks the
+  worker of the first, whose tasks are stored against an interface that mentions the second,
+  before the second exists. So the closed program is one proof against the static library
+  (§11.4), to which the per-instance part is moved by the bridge (`main2_spec`); `main2_safe`
+  is the closed statement.
+* **A queue whose tasks take a lock of another library** (`TaskQueueLock.lean`,
+  `Lock.lean`). The lock is a first-order specification of calls, with its own
+  implementation (`Lock.implements`). The tasks are specified by the lock library's own
+  theorem about its client (`pwp_incr`), with no new proof. The same client proof is linked
+  in two ways: the queue first, with the lock passing through as the residual interface, then
+  the lock (`link_seq`); or both at once (`link_union`). The closed program is lifted to every
+  larger cut (`main3_spec_cut`), does not depend on the decoder above the ranks it uses
+  (`main3_spec_dec`), and runs in the same world as a saved proposition, at a decoder assembled
+  from two label libraries by a sum (`main3_labels`, `main3_safe_labels`).
+
+* **A specification moved between worlds** (`TaskQueueWorlds.lean`). A component is verified
+  once, in a small world: over the cut at a rank below the queue's, at one decoder, against
+  the lock's interface alone, with an invariant of rank zero of its own (`tick_spec`). One
+  application of the monotonicity theorem makes it a task of the queue (`tick_taskWp`, by
+  `pwp_weaken_cut_dec`): the domain, the decoder, the interface and the mask all change. In
+  the closed program (`main4_safe`) the cuts are at 1 and 2 and the two decoders differ at
+  rank 1 (`truncDec_savedLookupGfp_ne`).
+* **A queue whose tasks run callbacks under a lock** (`TaskQueueWithLock.lean`,
+  `WithLock.lean`). `withLock l f` acquires, runs the callback `f`, releases, and returns the
+  callback's result: its implementation runs client code between two pieces of its own. The
+  linked family of the linking theorem (`pwp_link`) is closed under the implementation's
+  evaluation contexts (`linked_intro_ctx`), and the algebra of implementations is stated over
+  it. The queue, which stores callbacks, and `withLock`, which runs them under its own
+  context, are linked at once from their existing implementations (`link5`, `main5_safe`).
+
+### 11.3 The cost of the per-instance interface
+
+The interface `queueIface r q` of §11 to §11.2 mentions the value `q` of one queue, known at run
+time. Two costs follow from that, and §11.4 removes both:
+
+* A program that creates the queue and then uses it is verified in two parts: the creation at
+  the host, the rest against the interface, linked (`main_spec`).
+* The invariant of a queue mentions the interface of its tasks, and that interface mentions
+  the handles of the libraries the tasks call. `init` allocates the invariant and forks the
+  worker at once, so it creates a queue only when all those libraries exist already
+  (`init_spec_of_worker`: the worker is linked at the creation; the tests with a lock create
+  the lock first). The order of creation follows the dependencies, and two queues whose tasks
+  call each other have no such order.
+
+Two more do not depend on the form of the interface:
+
+* The implementation serves clients at the level of the queue's rank. A client verified at a
+  lower level is first raised to it (`pwpAt_mono`); a closed program is raised to a higher one
+  after linking. This order is forced: the stored tasks must fit at the rank of the queue.
+* The queue's interface says nothing about which task `runTask` runs, so a client cannot
+  conclude that a task it put has run.
+
+### 11.4 The static interface: creation is an operation
+
+An interface need not mention run-time values. In the static form
+(`Examples/ProgramLogic/Static/TaskQueueStatic.lean`) the queue library has one interface, fixed before the program
+runs:
+
+    init #()       at any mask               returns some q, with tok γ q
+    put q (f, a)   given tok γ q             as before
+    runTask q      given tok γ q             as before
+
+The code of the queue does not change. `init`, with its fork, is the creation operation.
+`tok γ q` is a persistent ghost token: "`q` is registered in the registry `γ`"
+(`Model/Tokens/RegCam.lean`, `Model/Tokens/Tokens.lean`). It is base ghost state, of rank zero, so it
+fits at every rank: a task may hold the tokens of the queues it uses, and nothing about tokens
+appears in what a queue stores. The handle of the library is one *master invariant* that holds
+the handles `isQueue r N q J` of all registered queues (`queueFam`, an invariant family,
+`Model/Tokens/InvFam.lean`). It is allocated before the program starts.
+
+| Iris | here |
+|---|---|
+| `inv N P`, held by clients | `tok γ q`, a token of rank zero |
+| `wsat`, which holds all bodies | the master invariant, which holds all handles |
+| allocating an invariant | the call `init`: its implementation allocates the queue's invariant and registers it |
+| opening through the handle | a call with the token: the implementation looks the handle up |
+
+Two general theorems carry the per-instance development over, so nothing of §11 to §11.2 is
+proved again:
+
+* *Implementations* (`CallSpec.Implements.family`, `ProgramLogic/Judgment/Licence.lean`). For any family
+  `C : H → CallSpec` of call specifications and any token, implementations of the instances and
+  a lookup from a token to the handle of its instance implement "a call of `C h`, for some `h`
+  whose token is given". For the queue the instances are implemented by `queue_implements`, the
+  lookup opens the master invariant (`invFam_lookup`), and creation is proved directly: it runs
+  the code of `init`, and its forked worker is a client thread, handed to the linked family
+  (`queueLib_implements`).
+* *Clients* (`CallSpec.gwp_of_instance`). Under the token of `q`, a judgment against the
+  interface of the one queue `q` is a judgment against the library's interface. So the task
+  lemmas are moved by one line each (`decr_spec_tok`, `forever_spec_tok`, `helper2_spec_tok`),
+  and a client may prove everything after the creation per instance and move once.
+
+The tests (`Examples/ProgramLogic/Static/TaskQueueStaticClient.lean`), each one proof against one interface, linked
+once (`queueLib_closed`), safe from the empty heap:
+
+* The original `main`, unchanged, with the closed statement it had (`main_static_spec`,
+  `main_static_safe`). The script after the creation is the old one.
+* A task that creates a new queue each time it runs and puts itself into it (`mainSpawn_safe`).
+  The number of queues and workers is unbounded and not known at linking; with the per-instance
+  interface this program has no specification.
+* Two queues and a task that bounces between them, holding both tokens (`mainPing_safe`).
+
+What the static form costs: the master invariant is one rank above the handles it holds, so
+the library is linked at a level above `Rank.succ r`, one more than a queue alone; the rules of
+the library do not determine its rank and registry from the call, so they are written out; and
+moving a per-instance judgment needs the ambient interface to frame persistent propositions
+(`Iface.PersFrame`, which the interfaces of the queue and of the lock have).
+
+**What is static and what is allocated at run time.** Static, per development, as `Σ` is in
+Iris: the libraries, the shape of their specifications, and the tables of propositions that
+instances are indexed by. Allocated at run time: the instances; the code passed through a call
+(a task), with any specification at the client's level; and specifications that are arbitrary
+propositions of rank below the level, through a table of saved predicates. Two more libraries
+show the range:
+
+* *Closures* (`Examples/ProgramLogic/Tokens/Closures.lean`). One interface with two operations: the evaluation of
+  a closure expression, which registers the closure at an entry of a *specification table*
+  from a persistent proof of its body, and the call of a registered closure through its token.
+  The body may assume the token of the function itself, so a recursive call goes through the
+  token, with no later and no induction. Landin's knot is one proof whose only invariant is
+  `∃ f, l ↦ f ∗ fnTok γ f #()`, of rank zero (`knot_safe`). With the table of saved predicates
+  the specification of a closure is any pair of predicates of rank below the level, allocated
+  at run time (`pwpAt_fn_create_saved`).
+* *The lock* (`Examples/ProgramLogic/Static/LockStatic.lean`), whose protected resource is a proposition: an
+  instance is a lock and an entry of a table of resources. It is composed with the static
+  queue in one program (`Examples/ProgramLogic/Static/TaskQueueLockStatic.lean`).
+
+The context store of the kernels was already in this form: its interface mentions no run-time
+value, a deposit parks an arbitrary continuation, and its tokens are ghost cells. A *family*
+of stores created at run time would be a family of interfaces that are not specifications of
+calls (`Iface.family`), linked by `pwp_link` like any interface; no kernel has been ported to
+it.
+
+Not done: registering at run time a specification together with the proof of its
+*implementation over the linked world*. The stored proofs above are judgments at the client's
+level, which fit at the rank of the master invariant (`fits_pwpAt`); a judgment over the linked
+world, which contains the master invariant, is outside that lemma.
+
+### 11.5 Instances indexed by propositions
+
+The interface of one lock, `lockIface l P`, is indexed by the proposition `P` it protects, and
+`P` is arbitrary. The static form of §11.4 indexes instances by first-order data, and `P`
+comes from a table. Which of the two a client lemma is written against does not have to be
+chosen: a lemma is stated per instance, against every interface that contains `lockIface l P`,
+and a *handle* removes that interface, whatever way the instance was obtained
+(`Examples/ProgramLogic/Static/LockHandle.lean`):
+
+    handle ∗ pwp S d (lockIface l P ∪ J) X E e Φ  ⊢  pwp S d J X E e Φ
+
+| the rank of `P` | handle | created | condition |
+|---|---|---|---|
+| below the level of the code that uses the lock | the invariant `isLock s N l P` | at run time, by any code of that level, for any `P` | none on `P`; `J` keeps the names of the lock (`pwp_of_isLock`) |
+| the level of the code that uses the lock | `isLockAt γ Res l P`, of rank zero | at run time, by a call of the static library | `P` is an entry of the table `Res`, up to equivalence (`InTable`, by instance search) |
+| the level of the code that uses the lock | none: the instance is in the interface | before the link | none on `P` |
+
+The first line is Iris's `is_lock`: when the resource is below the code that uses the lock, no
+interface is involved. The second is the case that needs a library: the resource holds
+judgments of the level of its users (the slot of the test below holds a task of the queue the
+users are in). `isLockAt γ Res l P := ∃ x, tok γ (l, x) ∗ ⌜Res x ⊣⊢ P⌝` hides the entry: the
+rules for creation, `acquire` and `release` mention `P` only (`pwp_newLock_at`,
+`pwp_acquire_at`, `pwp_release_at`), the handle is persistent and fits everywhere, and tables
+are composed by sums, with the membership of an entry found by instance search
+(`Table.ofLoc`, `Table.sum`). The general form, for any family of call specifications, is
+`CallSpec.handle` with `CallSpec.gwp_of_handle` (`ProgramLogic/Judgment/Licence.lean`).
+
+The tests: one critical section, specified once per instance, is used with a table handle,
+with a direct handle and at a link (`crit_spec`, `crit_at`, `crit_isLock`, `crit_linked`). A
+task `maker` of the queue creates, each time it runs, a cell and a lock that protects "the
+cell holds a runnable task of the queue's level", and gives the handle to two tasks that it
+puts into the queue; they take the stored task out under the lock and put it into the queue.
+This is one proof, generic in the table, safe from the empty heap (`mainSlot_safe`), and it
+holds as it is at the sum of two tables, in a program that also has a counter with a lock
+(`mainBoth_safe`).
+
+**What cannot be combined.** A handle created at run time, that fits at the level of its
+users, for a proposition of that level that is in no table.
+
+* The table cannot be made large enough: for every table there is a proposition of rank zero
+  that is equivalent to none of its entries (`exists_not_entry`,
+  `Examples/Model/Tokens/NoUniversalTable.lean`; Cantor's argument on the tokens).
+* A handle that carries `P` as data is ghost state that holds `P`, and ghost state of a rank
+  holds propositions of lower ranks only. That restriction is what the tower has in place of
+  the later. So such a handle sits one rank above `P`, which is the first line of the table.
+* In no form may the resource of a lock contain code that uses that lock: with a table or at a
+  link the definition would be circular (the table would mention the interface of the library
+  over itself). A resource that could do so, with handles created at run time, is the setting
+  of the known paradox of invariants without a later. This paradox has not been replayed
+  against these interfaces.
+
+A proposition of the level that is in no table can be attached to an instance through a
+parameter of the judgment only. The interface of one instance at a link is that. A dynamic
+form is conceivable: creation as an operation whose continuation is verified against the
+interface extended with the new instance. It is not built, and it would not have modular
+rules as the judgment stands: the operation captures the continuation of its thread, so the
+interface is not composable (no bind across a creation, and the linking theorem asks for a
+composable client interface), and a function that creates an instance would need a
+specification in continuation form. It would take an index of the judgment for the instances
+in scope.
+
+That form was examined afterwards. No index on the judgment is needed: the instances known
+in a scope are a parameter of the *propositions*, and the same judgment is taken in the logic
+of propositions that are monotone in the scope (`Model/Scoped/Instance.lean`,
+`ProgramLogic/Scoped/Instance.lean`; the lock with instances created in a scope,
+`Examples/ProgramLogic/Scoped/LockScoped.lean`).
+
+### 11.6 For the port
+
+This is a statement about the prototype. Lantana's `lwp` has no interface parameter, and the
+lane's files follow §2 to §7.
+
+Decided on 2026-12-10: the port takes the interface. What the prototype offers it, in the
+order in which the pieces depend on each other: the judgment against an interface with its
+linking theorem (`ProgramLogic/Judgment/Link.lean`); the composition layer (`ProgramLogic/Judgment/Compose.lean`); the
+level form, in which the decoder is the development's and the domain is a cut, which matches
+the port's `InvGS` and `InvDomain.cut` (`ProgramLogic/Level/Level.lean`); the static form of §11.4; and the
+handles of §11.5. The
+prototype is for safety only: nothing here says how obligations, fuel and fairness pass through
+an interface. That was tried on a copy of the port, where the interface is a second judgment
+next to `lWP` (`docs/simplifying-the-port.md`, §4).
+
+### 11.7 After this note
+
+The queue of §11 stores the judgment of a task against an interface. The prototype now has
+the queue's operations proved once for any element (`Examples/ProgramLogic/Library/LockedQueue.lean`: `put` and
+`take` from a callable lock, over an element predicate), and three queues that are its
+instances, which differ in what a stored task is:
+
+| a stored task is | file | what must exist before the queue | the task may use |
+|---|---|---|---|
+| a judgment against an interface (§11) | `Examples/ProgramLogic/Library/TaskQueue.lean` | everything the tasks call | the operations of the interface |
+| a floor of a judgment | `Examples/ProgramLogic/Stored/TaskQueueFloor.lean` | nothing | what has a rank at most the queue's |
+| a token of a code table, with a first-order precondition | `Examples/ProgramLogic/Tokens/TokenQueue.lean` | nothing (the table is linked before the program runs) | what the proof of the task's body holds when the task is created |
+
+The reason there is a choice at all, and no fourth way that removes the order of creation, is
+that a resource cannot hold a judgment that assumes that resource
+(`Examples/Model/Basics/NegativeFixpoint.lean`). Two other things changed for the queue. A library that
+uses another one is proved from the lower library being *callable*, which a handle or an
+interface gives (`CallSpec.Callable`, `ProgramLogic/Judgment/Call.lean`); the queue is the lock library's
+client in this way, so the lock is proved once. And the judgment is now up to a closure with
+two hypotheses (`gwp`), so the rules of §11 hold at all hypotheses and bind needs no
+condition on the interface.
+
+Where to read: the prototype's `README.md` ("How a resource refers to code", "Functions with
+their own specification", the bullet "By interface or by handle"), and for the port
+`docs/simplifying-the-port.md`.

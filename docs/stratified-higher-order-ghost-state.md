@@ -216,7 +216,9 @@ For a stratified interpretation every decoded label fits at the successor of its
     Storable D r P  :=  ∃ c : LabelAt r, dec D ⟨r, c⟩ = P
 
 A proposition that fits at `r` can be stored, whatever the decoder (`storable_of_fits`). The
-meaning of a name can be stored (`storable_name`). What can be stored fits at `Rank.succ r`
+meaning of a name can be stored (`storable_name`). Nothing else can: what a rank stores is
+exactly what fits at it and the meanings of its names (`storable_iff`), and with no names it is
+exactly what fits at it (`native_exact`). What can be stored fits at `Rank.succ r`
 (`Storable.fits`).
 
 Labels are codes and the decoder is their interpretation, a universe in the style of Tarski.
@@ -272,10 +274,10 @@ known (`stratified_blockAt`, from `fits_knownAt`). It unfolds exactly, with no l
 each library brings its own names.
 
 This is §7 of the proposal, and it is carried out on the theory branch. What changes is where
-it stands. `Model/Knowledge/Tower.lean`, `Model/Labels/Block.lean` and
-`Model/Labels/Signature.lean` compile over the general tower, and none of them imports
-`Model/Inv/`. Knowledge at a cut is the theory of self-reference for ghost state, and
-invariants are one of its users.
+it stands. `Model/Combined/Support.lean`, `Model/Labels/Block.lean`,
+`Model/Combined/Block.lean` and `Model/Labels/Signature.lean` compile over the general tower,
+and none of them imports `Model/Inv/`. Knowledge at a cut is the theory of self-reference for
+ghost state, and invariants are one of its users.
 
 An interpretation that is not recursive needs no equation (`selfD`, §8.1).
 
@@ -430,19 +432,19 @@ indices (`Model/Tower/FitsFix.lean`) and for global knowledges.
 | `Model/Order/`, `Model/Logic/` | core | unchanged |
 | `Model/Tower/` | core | `Rank`, `World`, `IProp`, `Fits`, `FitsFix`, `Floor`, `HasRank`, `RankLe`: the world for any `GF`, and the discipline of ranks |
 | `Model/Ghost/` | core | `Own` (§5.1, §5.2), `In` (§5.3), `Named` (§5.4), `Labels` (§6) |
-| `Model/Knowledge/` | core | unchanged; `Tower.lean` no longer reaches `Model/Inv/` |
+| `Model/Knowledge/` | core | unchanged; storage at a rank, `Model/Combined/Support.lean`, does not reach `Model/Inv/` |
 | `Model/Regimes/` | library | unchanged |
-| `Model/Labels/` | library | `Block`, `Signature`: interpretations defined by blocks (§7) |
+| `Model/Labels/` | library | `Block`, `Signature`: blocks (§7), whose interpretations are in `Model/Combined/Block.lean` |
 | `Model/Saved/` | library | `Saved` (§8.1); it replaces `Model/Labels/Saved.lean` |
 | `Model/Inv/` | library | the seven present files, unchanged |
-| `Model/InvTower/` | library | the instance in the tower: `Registry`, `Cut`, `Invariants`, `WorldOrder`, and the cell algebra `Model/Algebra/Cell.lean` |
+| `Model/InvTower/` | library | the instance in the tower: `Registry`, `Cut`, `Invariants`, `WorldOrder`, over the cell algebra `Model/Inv/Cell.lean` |
 | `Model/Tokens/`, `Model/Heap/`, `Model/Contracts/`, `Model/Scoped/` | library | §8.3 |
 | `ProgramLogic/`, `HeapLang/`, `Examples/` | | statements follow the type of propositions; no change of content |
 
-The core of the model imports no library. `Model/Tower/` and `Model/Ghost/` import neither
-`Model/Inv/` nor `Model/Algebra/Cell.lean`. Downstream, `IProp I B U` becomes `IProp I B GF`
-with the hypotheses of the components a file uses, `InvIn GF U` for invariants. This is wide
-and mechanical.
+The core of the model imports no library. `Model/Tower/` and `Model/Ghost/` import nothing of
+`Model/Inv/`, the cell algebra `Model/Inv/Cell.lean` included. Downstream, `IProp I B U` becomes
+`IProp I B GF` with the hypotheses of the components a file uses, `InvIn GF U` for invariants.
+This is wide and mechanical.
 
 ## 13. What was checked, and what was not
 

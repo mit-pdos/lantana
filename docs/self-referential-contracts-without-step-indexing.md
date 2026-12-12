@@ -50,7 +50,7 @@ no fixed point or several.
 Let `C` be antitone on a partial order. Read `C(X)` as "the objects that pass every test in
 `X`". We look for `d = C(d)`.
 
-**Theorem 1** (`Anchored`, `Fixpoint/Antitone.lean`). Suppose
+**Theorem 1** (`Anchored`, `Model/Contracts/Antitone.lean`). Suppose
 
 | Hypothesis | Name | Meaning |
 |---|---|---|
@@ -81,12 +81,12 @@ The proof is the chain `d ≤ C(d) ≤ C(t) ≤ d`. The work is in meeting the h
 
 The logic says what can be stored: propositions that fit at the rank. The theory says when a
 self-referential contract equals something storable. The dictionary is exact
-(`Tower/Descent.lean`):
+(`Model/Combined/Descent.lean`):
 
 | Theory | Logic |
 |---|---|
 | projection `π`, lift `j` | `proj r`; `liftPred r` and `lift r` |
-| constant on fibres | `Fits r` (`fits_iff_fibreConst`) |
+| constant on fibres | `Fits r` (`Fits.iff_fibreConst`) |
 | positive definitions descend, `νF = j(νF₀)` | `fits_gfp`, `fits_lfp`, `gfp_eq_liftPred` |
 | the selected solution is lower-level when `C(t)` is | `Anchored.fits`, `Anchored.eq_lift_repr` |
 | `C(d) ≤ d`, from testing | **deposit**: the invariant accepts a caller's opaque contract |
@@ -109,18 +109,18 @@ the fixed-handler counterexample of §4 shows there cannot be one.
 
 The recipe is mechanized at three distances from the logic.
 
-**(a) A machine-level contract in a logic-level invariant** (`Examples/Continuation.lean`,
-`Examples/ContinuationInvariant.lean`; §2.7 of the note). Two coroutines exchange through one
+**(a) A machine-level contract in a logic-level invariant** (`Examples/Model/Contracts/Continuation.lean`,
+`Examples/ProgramLogic/Contracts/ContinuationInvariant.lean`; §2.7 of the note). Two coroutines exchange through one
 slot. `W` is the greatest fixed point of a generator that follows a packet's own instructions,
 `C(X)` is safety of the linked run against every compatible peer in `X`, and the test is the
 peer that hands control straight back. Then `W = C(W) = C({b})` (`anchored_valid`). In the
 logic, the body `∃ k, s ↦ k ∗ ∃ h, ⌜(k, h) ∈ W⌝ ∗ own h` fits at the rank of the footprints and
 is stored natively. It equals the same body with `C(W)` in place of `W` (`slotBody_iff_cwp`).
 The switch is one HeapLang `xchg`: it takes the caller's contract and footprint and returns
-those of the resumed packet (`wp_switch`). Two relay loops exchange through the slot for ever,
+those of the resumed packet (`pwp_switch`). Two relay loops exchange through the slot for ever,
 and from the initial heap no thread is ever stuck (`relayPar_safe`).
 
-**(b) The logic's own weakest precondition as the contract** (`Examples/SlotContract.lean`).
+**(b) The logic's own weakest precondition as the contract** (`Examples/ProgramLogic/Contracts/SlotContract.lean`).
 Packets are HeapLang closures that take the slot as their argument: a returning peer, relays
 that exchange `n` more times, a spinner, and two faulty ones. Two contracts are compared.
 
@@ -144,11 +144,11 @@ satisfies its weakest precondition under this very invariant", with no later
 
 ## 4. The example: the xv6 process/scheduler switch
 
-*The model* (`Examples/Switch/`, ported from the Rocq proof of concept). A saved record is a
-control point with a footprint: saved cells, a stack, and the caller's private atoms. There are
-two roles, process and scheduler. The lower level sees records. The upper level also sees a
-registry of interrupt-handler credentials, and its machine faults on an interrupt taken without
-a credential. The projection forgets the registry.
+*The model* (`Examples/Model/Contracts/Switch/`, ported from the Rocq proof of concept). A
+saved record is a control point with a footprint: saved cells, a stack, and the caller's
+private atoms. There are two roles, process and scheduler. The lower level sees records. The
+upper level also sees a registry of interrupt-handler credentials, and its machine faults on an
+interrupt taken without a credential. The projection forgets the registry.
 
 *The contract.* The upper **resumption wand** of a record says: for every admissible test — a
 restoration bundle, a peer record of the opposite role, and any compatible registry frame with
@@ -164,7 +164,7 @@ conversely, each antitonely.
 | The records defined from the code alone form a lower exact pair | `process_record_fold`, `scheduler_record_fold` | the independent description of `d` |
 | With the healthy process and the healthy scheduler as anchors, any upper solution is the lifted lower pair | `anchored_records`, `full_pair_unique_from_tests` | Theorem 1 for two roles, after descent (`Anchored.of_descent`) |
 | Upper wand `⟺` lower record, for every registry frame | `process_deposit_resume`, `scheduler_deposit_resume` | deposit and resumption |
-| One switch: the caller's wand goes in, the parked wand comes out, footprints unchanged | `switch_with_opaque_caller` | the slot protocol |
+| One switch: the caller's wand goes in, the parked wand comes out, footprints unchanged | `Switch.Boundary.exchange_with_opaque_caller` | the slot protocol |
 
 In the fourth row the right side does not mention the registry frame, so the frame may differ
 between deposit and resumption. That the solution ignores the frame is a conclusion of
@@ -201,7 +201,7 @@ Not established:
   connect the theory to the logic's invariants.
 - Contract (b) is proved for a five-constructor family of closures. For arbitrary closures
   composition is false: a closure that resumes its peer in non-tail position passes the test
-  and still gets stuck against a valid peer (`not_wp_nonTail_relay_zero`). A real switch needs
+  and still gets stuck against a valid peer (`not_pwp_nonTail_relay_zero`). A real switch needs
   a calling convention that delimits the packets, as the xv6 model has.
 - Each new contract needs its own composition, testing and descent proofs. The theory organizes
   them and gives uniqueness. It does not produce them.
@@ -223,13 +223,13 @@ Corrections that the mechanization produced (the file headers list the minor one
 
 | Path under `no-step-index/NoStepIndex/` | Contents |
 |---|---|
-| `Fixpoint/Antitone.lean` | Theorem 1 (`Anchored`), Corollary 2, two roles, `passes`, `preimage` |
-| `Fixpoint/RelationalTests.lean` | §1.2–§2.5 of the note: kernels, composition and testing, nested and parameterized fixed points, Galois connection, squaring |
-| `Fixpoint/Descent.lean`, `Tower/Descent.lean` | §2.6: stratification, descent; the tower as the instance |
-| `Fixpoint/Reflection.lean`, `Fixpoint/ReflectionRegistry.lean` | test reflection, paired roles, descent of an anchored pair, handler certificates |
-| `Examples/PositiveCone.lean` | §2.3 |
-| `Examples/Continuation.lean`, `Examples/ContinuationInvariant.lean` | §2.7 and instance (a) |
-| `Examples/SlotContract.lean` | instance (b) |
-| `Examples/Switch/` | the xv6 switch: `Hart`, `Instance`, `FixedHandler` |
+| `Model/Contracts/Antitone.lean` | Theorem 1 (`Anchored`), Corollary 2, two roles, `passes`, `preimage` |
+| `Examples/Model/Contracts/RelationalTests.lean` | §1.2–§2.5 of the note: kernels, composition and testing, nested and parameterized fixed points, Galois connection, squaring |
+| `Model/Contracts/Descent.lean`, `Model/Combined/Descent.lean` | §2.6: stratification, descent; the tower as the instance |
+| `Model/Contracts/Reflection.lean`, `Examples/Model/Contracts/Switch/ReflectionRegistry.lean` | test reflection, paired roles, descent of an anchored pair, handler certificates |
+| `Examples/Model/Contracts/PositiveCone.lean` | §2.3 |
+| `Examples/Model/Contracts/Continuation.lean`, `Examples/ProgramLogic/Contracts/ContinuationInvariant.lean` | §2.7 and instance (a) |
+| `Examples/ProgramLogic/Contracts/SlotContract.lean` | instance (b) |
+| `Examples/Model/Contracts/Switch/` | the xv6 switch: `Hart`, `Instance`, `FixedHandler` |
 
 Build: `cd no-step-index && lake build`. Branch `agent/no-step-index-proto`.

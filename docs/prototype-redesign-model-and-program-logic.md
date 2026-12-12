@@ -6,13 +6,51 @@ This is a proposal for the prototype of the logic without step-indexing, the pac
 program logic, and the theory of self-reference belongs to the model. §7 is the plan for that
 theory: one core, knowledge at a cut, and the other techniques as libraries derived from it.
 
+**On this branch.** This document was written on the branch `agent/no-step-index-port` and
+was brought here from its commit `50da628`. Decision 8 and §12 were added on that branch
+afterwards and came with the merge of the two branches. Otherwise the text below this note is
+unchanged, so it speaks
+from that branch: "that branch" is this one, the paths are those of the package at `f1673f4`,
+before the directories were moved (§5.1 gives the new path of every file, and
+`git show f1673f4:no-step-index/NoStepIndex/<path>` shows a file as it is described), and the
+scripts of §10 are in the worktree of that lane and not in the repository.
+
+The proposal has been carried out, all six steps of §9, on 2026-12-12, in the commits
+`f1673f4..a847521` of this branch and the ones that follow them. What is the case now is in
+`no-step-index/README.md`, `docs/consistent-knowledge.md` and
+`docs/no-step-index-review-guide.md`. The files to read to review the work are listed, bottom-up,
+in `docs/prototype-redesign-review-guide.md`. The result differs from the text below in these
+points.
+
+- *The two examples of §6 are written*, as `Examples/Model/Knowledge/StoredUpdate.lean` and
+  `Examples/Model/Knowledge/MeasuredUpdate.lean`. The first could be written, so the view of
+  the digest stands at that point. Its slot holds `□ G c` and not `G c`, because the client
+  closes the slot after it takes the claim out. The third candidate, world satisfaction stored
+  at its own rank, is not written.
+- *`Model/Regimes/` has six files, not five.* `BIMeasure.lean` is the measured validity in the
+  logic and in the tower (`measured_intro`, `known_measured_le`, `fits_measured`). The second
+  example needed these and they are general; so are `pi_top_eq` (`Model/Order/Lattice.lean`)
+  and `known_elim_true` (`Model/Knowledge/BIKnowledge.lean`), which the first example needed.
+  The package has 164 files.
+- *One name of the appendix changed.* `Lattice.anchored_knownAt_tests` of block 10 is
+  `Lattice.Anchored.knownAt_tests`, beside `Anchored.eq_knownAt` and `Anchored.knownAt_eq`, as
+  the naming lint of the repository asks.
+- *The remark of §6 on the two proofs is acted on.* `fits_storedAt` keeps its statement and is
+  proved from `fits_pwp_iface` along `storedAt_eq_pwpAt`: the stored judgment fits because it
+  is the judgment. The proof by the fixed point is the one that stays, because the level is
+  core and cannot import the stored judgment.
+- *Two corrections to the plan.* The list of users in §7.9 misses `Lib/Labels/Knowledge.lean`.
+  That file and `Lib/Stored/Judgment.lean` need the import of the monotone regime already in
+  the second commit of step 4, not in the fifth.
+- *What §10 lists as not done is done.* The package is built, and `scripts/check-all.sh` passes.
+  No name of `f1673f4` is gone and no statement of a theorem changed; the only definitions
+  whose value changed are `blockLfp` and `blockGfp`, as §7.4 decides.
+- *§11 is as it was.* None of its four points was taken up.
+
 **Status.** A proposal, with the owner's decisions of 2026-12-11 recorded below. That branch
 belongs to another lane and nothing on it was changed. The proposal describes the package at
 commit `f1673f4`, and paths are relative to `no-step-index/NoStepIndex/`. §10 says what was
-checked and how. The redesign was carried out on that branch afterwards, by its own lane, in
-the commits `f1673f4..a847521`, and this document was not changed to follow it. §12 records
-a further step, decided on 2026-12-12: the theory is redesigned on higher-order ghost state.
-Its design is `docs/stratified-higher-order-ghost-state.md`. It is not carried out.
+checked and how.
 
 **Decided by the owner.**
 
@@ -30,6 +68,7 @@ Its design is `docs/stratified-higher-order-ghost-state.md`. It is not carried o
 8. The theory presents general results about higher-order ghost state, and invariants are one
    application of it. The whole theory is redesigned on this. A general and clean theory comes
    first, and its cost is not a constraint (§12).
+
 
 ## 1. Summary
 
@@ -694,6 +733,548 @@ present paths, because that is what it was compiled against: `Model/Knowledge/` 
 4. **The port.** Nothing changes for it now. If consistent knowledge is ported later, the same
    division applies: knowledge at a cut to `Lantana/BaseLogic/`, the licence and claims to
    `Lantana/ProgramLogic/`.
+
+## Appendix: the new Lean
+
+Eleven blocks, in the order of step 4 of §9. Each is printed as it was compiled. A block
+other than the first is a part of a file, and the line before it says where it goes.
+
+**Block 1.** `Model/Knowledge/Cut.lean`, the whole file.
+
+    import NoStepIndex.Lib.Knowledge.Knowledge
+
+    /-! # Knowledge at a cut
+
+    The one construction of the theory of self-reference. For a validity `V` with no law and a
+    knowledge `u`, the *cut*, `knownAt u V` is what is known for `V` in the world closed at `u`:
+    knowledge is read below `u`, and only what is below `u` is valid. It is consistent for `V`,
+    and every consistent knowledge is of this form. -/
+
+    namespace NoStepIndex
+    namespace Lattice
+
+    variable {L : Type _} [CompleteLattice L]
+
+    /-- The validity `V` in the world closed at `u`. -/
+    def cutAt (u : L) (V : L → L) (y : L) : L := V (y ⊓ u) ⊓ u
+
+    /-- What is known for `V` in the world closed at `u`. -/
+    def knownAt (u : L) (V : L → L) : L := known (Generated (cutAt u V)) (cutAt u V)
+
+    variable {V : L → L} {u x : L}
+
+    theorem inf_eq_left' {a b : L} (h : a ≤ b) : a ⊓ b = a :=
+      le_antisymm inf_le_left (le_inf (le_refl a) h)
+
+    theorem inf_eq_right' {a b : L} (h : b ≤ a) : a ⊓ b = b :=
+      le_antisymm inf_le_right (le_inf h (le_refl b))
+
+    /-- What is known in the world closed at `u` is below `u`. -/
+    theorem knownAt_le : knownAt u V ≤ u := by
+      have h : knownAt u V ≤ V (knownAt u V ⊓ u) ⊓ u := known_generated_consistent
+      exact le_trans h inf_le_right
+
+    /-- **Existence.** For any validity and any cut, what is known in the closed world is
+    consistent for the validity itself. -/
+    theorem knownAt_consistent : Consistent V (knownAt u V) := by
+      have h : knownAt u V ≤ V (knownAt u V ⊓ u) ⊓ u := known_generated_consistent
+      have h' : knownAt u V ≤ V (knownAt u V ⊓ u) := le_trans h inf_le_left
+      rw [inf_eq_left' knownAt_le] at h'
+      exact h'
+
+    /-- **Introduction.** A knowledge below the cut is known in the closed world if it is valid
+    at every global knowledge of the closed world that contains it. -/
+    theorem le_knownAt (hu : x ≤ u)
+        (h : ∀ y, Generated (cutAt u V) y → x ≤ y → x ≤ V (y ⊓ u)) : x ≤ knownAt u V :=
+      Robust.le_known fun y hy hxy => le_inf (h y hy hxy) hu
+
+    /-- **Completeness.** Every consistent knowledge is what is known in the world closed at
+    itself. -/
+    theorem knownAt_self (h : Consistent V x) : knownAt x V = x := by
+      apply le_antisymm knownAt_le
+      refine le_knownAt (le_refl x) fun y _ hxy => ?_
+      rw [inf_eq_right' hxy]
+      exact h
+
+    /-- The consistent knowledges are exactly the values of `knownAt · V`. -/
+    theorem consistent_iff_exists_knownAt : Consistent V x ↔ ∃ u, knownAt u V = x :=
+      ⟨fun h => ⟨x, knownAt_self h⟩, fun ⟨_, e⟩ => e ▸ knownAt_consistent⟩
+
+    /-- The open world: the cut at `⊤` changes nothing. -/
+    theorem cutAt_top : cutAt (⊤ : L) V = V := by
+      funext y
+      show V (y ⊓ ⊤) ⊓ ⊤ = V y
+      rw [inf_eq_left' (le_top y), inf_eq_left' (le_top (V y))]
+
+    /-- What is known is what is known in the open world. -/
+    theorem knownAt_top : knownAt (⊤ : L) V = known (Generated V) V := by
+      unfold knownAt; rw [cutAt_top]
+
+    /-- **Exactness.** What is known in a closed world solves `x = V x` as soon as its validity
+    is below it. -/
+    theorem knownAt_eq_apply (h : V (knownAt u V) ≤ knownAt u V) :
+        knownAt u V = V (knownAt u V) :=
+      le_antisymm knownAt_consistent h
+
+    end Lattice
+    end NoStepIndex
+
+**Block 2.** Appended to `Model/Knowledge/BIKnowledge.lean`.
+
+    namespace NoStepIndex
+    open Iris BI
+
+    variable {PROP : Type _} [BI PROP] {C : Type _}
+
+    /-- What is known for the validity `V` in the world closed at the cut `u`
+    (`Lattice.knownAt` on the lattice of families of propositions). -/
+    def knownAt (u : C → PROP) (V : (C → PROP) → C → PROP) : C → PROP := Lattice.knownAt u V
+
+    variable {u : C → PROP} {V : (C → PROP) → C → PROP}
+
+    /-- What is known in the world closed at `u` is in `u`. -/
+    theorem knownAt_le (c : C) : knownAt u V c ⊢ u c :=
+      (Lattice.knownAt_le : Lattice.knownAt u V ≤ u) c
+
+    /-- **Elimination.** What is known in a closed world is consistent for `V`: its claims are
+    valid at it. -/
+    theorem knownAt_elim (c : C) : knownAt u V c ⊢ V (knownAt u V) c :=
+      (Lattice.knownAt_consistent : Lattice.knownAt u V ≤ V (Lattice.knownAt u V)) c
+
+    /-- **Coinduction.** A family `X` of claims inside the cut is known in the closed world if
+    each of them is valid at every global knowledge of the closed world that contains `X`. -/
+    theorem knownAt_coind {X : C → PROP} (hu : ∀ c, X c ⊢ u c)
+        (h : ∀ G, Generated (Lattice.cutAt u V) G → (∀ c, X c ⊢ G c) →
+          ∀ c, X c ⊢ V (fun c => iprop(G c ∧ u c)) c) (c : C) : X c ⊢ knownAt u V c :=
+      Lattice.le_knownAt (x := X) hu
+        (fun G hG hX => by rw [Lattice.pi_inf_eq]; exact h G hG hX) c
+
+    /-- **Completeness.** A consistent knowledge is what is known in the world closed at it. -/
+    theorem knownAt_self {X : C → PROP} (h : ∀ c, X c ⊢ V X c) : knownAt X V = X :=
+      Lattice.knownAt_self h
+
+    /-- What is known is what is known in the open world. -/
+    theorem knownAt_top : knownAt (⊤ : C → PROP) V = known V := Lattice.knownAt_top
+
+    /-- **Exactness.** What is known in a closed world unfolds exactly as soon as its validity
+    entails it. -/
+    theorem knownAt_exact (h : ∀ c, V (knownAt u V) c ⊢ knownAt u V c) (c : C) :
+        knownAt u V c ⊣⊢ V (knownAt u V) c :=
+      ⟨knownAt_elim c, h c⟩
+
+    end NoStepIndex
+
+**Block 3.** Appended to `Model/Knowledge/Tower.lean`, after the five declarations that come
+from `ClaimsTower.lean`.
+
+    namespace NoStepIndex
+    open Iris Iris.BI
+
+    universe u v
+
+    variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+    variable {C : Type _} {b : I} {V : (C → IProp I B U) → C → IProp I B U}
+
+    /-- The knowledges that fit at `b` are closed under the binary meet. -/
+    theorem FitsAll.inf {G u : C → IProp I B U} (hG : FitsAll b G) (hu : FitsAll b u) :
+        FitsAll b (Lattice.inf G u) :=
+      FitsAll.sInf fun _ hX => by rcases hX with rfl | rfl <;> assumption
+
+    /-- **What is known at a cut can be stored.** If the cut fits at `b` and the validity
+    preserves fitting at `b`, what is known in the world closed at the cut fits at `b`. -/
+    theorem fits_knownAt {u : C → IProp I B U} (hu : FitsAll b u)
+        (hV : ∀ G, FitsAll b G → FitsAll b (V G)) : FitsAll b (knownAt u V) :=
+      fits_known (V := Lattice.cutAt u V) fun _ hG => (hV _ (hG.inf hu)).inf hu
+
+    end NoStepIndex
+
+**Block 4.** `Model/Regimes/Monotone.lean`, after the six declarations that move into it.
+
+    namespace NoStepIndex
+    namespace Lattice
+
+    variable {L : Type _} [CompleteLattice L] {V : L → L} {u u' x : L}
+
+    /-- Coinduction below a cut: a consistent knowledge below the cut is known. -/
+    theorem le_knownAt_of_monotone (hV : Monotone V) (hx : Consistent V x) (hxu : x ≤ u) :
+        x ≤ knownAt u V :=
+      le_knownAt hxu fun _ _ hxy => le_trans hx (hV (le_inf hxy hxu))
+
+    /-- What is known grows with the cut. -/
+    theorem knownAt_mono_cut (hV : Monotone V) (h : u ≤ u') : knownAt u V ≤ knownAt u' V :=
+      le_knownAt_of_monotone hV knownAt_consistent (le_trans knownAt_le h)
+
+    /-- **A closed cut gives an exact solution.** -/
+    theorem knownAt_eq_apply_of_monotone (hV : Monotone V) (hu : V u ≤ u) :
+        knownAt u V = V (knownAt u V) :=
+      knownAt_eq_apply <| le_knownAt_of_monotone hV (hV knownAt_consistent)
+        (le_trans (hV knownAt_le) hu)
+
+    /-- It is the greatest solution below the cut. -/
+    theorem le_knownAt_of_eq_apply (hV : Monotone V) (hx : x = V x) (hxu : x ≤ u) :
+        x ≤ knownAt u V :=
+      le_knownAt_of_monotone hV (le_of_eq hx) hxu
+
+    /-- The open world: the greatest fixed point. -/
+    theorem knownAt_top_of_monotone (hV : Monotone V) : knownAt (⊤ : L) V = gfp V := by
+      rw [knownAt_top, known_generated_eq_gfp hV]
+
+    /-- The least closed cut: the least fixed point. -/
+    theorem knownAt_lfp (hV : Monotone V) : knownAt (lfp V) V = lfp V :=
+      knownAt_self (le_of_eq (lfp_unfold hV))
+
+    /-- The least fixed point is below what is known in every closed world. -/
+    theorem lfp_le_knownAt (hV : Monotone V) (hu : V u ≤ u) : lfp V ≤ knownAt u V :=
+      lfp_ind (ge_of_eq (knownAt_eq_apply_of_monotone hV hu))
+
+    /-- **The least solution is what is known in every closed world.** -/
+    theorem lfp_eq_sInf_knownAt (hV : Monotone V) :
+        lfp V = sInf fun z => ∃ u, V u ≤ u ∧ knownAt u V = z :=
+      le_antisymm (le_sInf fun _ ⟨_, hu, e⟩ => e ▸ lfp_le_knownAt hV hu)
+        (sInf_le ⟨lfp V, lfp_fold hV, knownAt_lfp hV⟩)
+
+    end Lattice
+    end NoStepIndex
+
+**Block 5.** `Model/Regimes/BIMonotone.lean`, after `known_eq_gfp`.
+
+    namespace NoStepIndex
+    open Iris BI
+
+    variable {PROP : Type _} [BI PROP] {C : Type _} {u : C → PROP} {V : (C → PROP) → C → PROP}
+
+    /-- A closed cut gives an exact solution. -/
+    theorem knownAt_unfold (hV : Mono V) (hu : ∀ c, V u c ⊢ u c) (c : C) :
+        knownAt u V c ⊣⊢ V (knownAt u V) c :=
+      knownAt_exact (Lattice.ge_of_eq
+        (Lattice.knownAt_eq_apply_of_monotone (mono_iff_monotone.1 hV) hu)) c
+
+    /-- Coinduction below a cut, for a monotone validity. -/
+    theorem knownAt_coind_mono (hV : Mono V) {X : C → PROP} (hX : ∀ c, X c ⊢ V X c)
+        (hXu : ∀ c, X c ⊢ u c) (c : C) : X c ⊢ knownAt u V c :=
+      Lattice.le_knownAt_of_monotone (mono_iff_monotone.1 hV) hX hXu c
+
+    /-- The open world: the greatest fixed point. -/
+    theorem knownAt_top_eq_gfp (hV : Mono V) : knownAt (⊤ : C → PROP) V = gfp V := by
+      rw [knownAt_top, known_eq_gfp hV]
+
+    /-- The least closed cut: the least fixed point. -/
+    theorem knownAt_lfp (hV : Mono V) : knownAt (lfp V) V = lfp V := by
+      rw [lfp_eq_lattice_lfp]; exact Lattice.knownAt_lfp (mono_iff_monotone.1 hV)
+
+    end NoStepIndex
+
+**Block 6.** `Model/Regimes/Antitone.lean`, after the two declarations that move into it.
+
+    namespace NoStepIndex
+    namespace Lattice
+
+    variable {L : Type _} [CompleteLattice L] {V C : L → L} {u x t : L}
+
+    /-- What is known in the open world, for an antitone validity: what is valid at every
+    knowledge. -/
+    theorem known_generated_of_antitone (hV : Antitone V) : known (Generated V) V = V ⊤ :=
+      le_antisymm (Generated.known_le_apply generated_top)
+        (Robust.le_known fun y _ _ => hV (le_top y))
+
+    theorem cutAt_antitone (hV : Antitone V) : Antitone (cutAt u V) := fun _ _ h =>
+      le_inf (le_trans inf_le_left (hV (le_inf (le_trans inf_le_left h) inf_le_right)))
+        inf_le_right
+
+    /-- What is known in the world closed at `u` is what passes `u`, within `u`. -/
+    theorem knownAt_of_antitone (hV : Antitone V) : knownAt u V = V u ⊓ u := by
+      unfold knownAt
+      rw [known_generated_of_antitone (cutAt_antitone hV)]
+      show V (⊤ ⊓ u) ⊓ u = V u ⊓ u
+      rw [inf_eq_right' (le_top u)]
+
+    /-- A consistent knowledge that contains the tests passes the tests. -/
+    theorem Consistent.le_apply_of_antitone (hV : Antitone V) (hx : Consistent V x) (ht : t ≤ x) :
+        x ≤ V t :=
+      le_trans hx (hV ht)
+
+    /-- The cut at what passes the tests: if that is consistent, it is what is known there. -/
+    theorem knownAt_tests (hC : Antitone C) (hc : Consistent C (C t)) : knownAt (C t) C = C t := by
+      rw [knownAt_of_antitone hC]
+      exact inf_eq_right' hc
+
+    /-- **Tests that pass themselves give an exact solution.** -/
+    theorem knownAt_tests_eq_apply (hC : Antitone C) (ht : t ≤ C t) (hc : Consistent C (C t)) :
+        knownAt (C t) C = C (knownAt (C t) C) :=
+      knownAt_eq_apply (by rw [knownAt_tests hC hc]; exact hC ht)
+
+    end Lattice
+    end NoStepIndex
+
+**Block 7.** `Model/Regimes/Strata.lean`, after the section "Strata".
+
+    namespace NoStepIndex
+    namespace Lattice
+
+    section Strata
+    variable {I : Type _} {lt : I → I → Prop} {C : I → Type _} [∀ r, CompleteLattice (C r)]
+
+    /-- The stratified knowledge with a cut at every rank: at each rank `r`, what is known for the
+    validity of rank `r` in the world closed at the cut of rank `r`, both taken at the stratified
+    knowledge of the ranks below `r`. -/
+    noncomputable def knownStratAt (hwf : WellFounded lt) (u : ∀ r, (∀ s, lt s r → C s) → C r)
+        (V : ∀ r, (∀ s, lt s r → C s) → C r → C r) : ∀ r, C r :=
+      knownStrat hwf (fun r below => Generated (cutAt (u r below) (V r below)))
+        (fun r below => cutAt (u r below) (V r below))
+
+    variable {hwf : WellFounded lt} {u : ∀ r, (∀ s, lt s r → C s) → C r}
+      {V : ∀ r, (∀ s, lt s r → C s) → C r → C r}
+
+    theorem knownStratAt_eq (r : I) :
+        knownStratAt hwf u V r =
+          knownAt (u r fun s _ => knownStratAt hwf u V s) (V r fun s _ => knownStratAt hwf u V s) :=
+      knownStrat_eq r
+
+    /-- The stratified knowledge is consistent at every rank, for any validities and any cuts. -/
+    theorem knownStratAt_consistent (r : I) :
+        knownStratAt hwf u V r ≤
+          V r (fun s _ => knownStratAt hwf u V s) (knownStratAt hwf u V r) := by
+      have e := knownStratAt_eq (hwf := hwf) (u := u) (V := V) r
+      have h : Consistent (V r fun s _ => knownStratAt hwf u V s)
+          (knownAt (u r fun s _ => knownStratAt hwf u V s) (V r fun s _ => knownStratAt hwf u V s)) :=
+        knownAt_consistent
+      rw [← e] at h
+      exact h
+
+    /-- It is below its cut at every rank. -/
+    theorem knownStratAt_le (r : I) :
+        knownStratAt hwf u V r ≤ u r fun s _ => knownStratAt hwf u V s := by
+      rw [knownStratAt_eq]; exact knownAt_le
+
+    end Strata
+
+    end Lattice
+    end NoStepIndex
+
+**Block 8.** `Model/Regimes/Measure.lean`, after the two declarations that move into it.
+
+    namespace NoStepIndex
+    namespace Lattice
+
+    section Measure
+    variable {C M : Type _} [CompleteLattice M] {lt : C → C → Prop} {T : (C → M) → C → M}
+      {u : C → M}
+
+    /-- What is known for the measured validity, at any cut, entails the judgment itself: a claim
+    may use the claims below it. -/
+    theorem knownAt_measured_le (hwf : WellFounded lt) :
+        knownAt u (measured lt T) ≤ T (knownAt u (measured lt T)) :=
+      le_of_le_measured hwf knownAt_consistent
+
+    end Measure
+
+    end Lattice
+    end NoStepIndex
+
+**Block 9.** In `Model/Labels/Block.lean`, inside the section of the file and after the line
+`variable (F : Block I B U) {r : I}`. It replaces the definitions of `blockLfp` and `blockGfp`
+and the sections "Stratification", "Unfolding" and "Induction and coinduction" up to
+`blockLfp_le_blockGfp`. The class `SubBlock.IsFixedPoint` comes before it, and
+`SubBlock.IsFixedPoint.dec_unfold` and the last three theorems of the file come after it,
+unchanged.
+
+    /-! ## The interpretation at a cut -/
+
+    /-- A cut of a block: at every rank a candidate interpretation that the operator maps into
+    itself and that fits at the successor of the rank. -/
+    structure Block.Cut (F : Block I B U) where
+      /-- The cut of rank `r`. -/
+      cut : (r : I) → U (Carrier B U r) → IProp I B U
+      /-- The cut is closed under the operator. -/
+      closed : ∀ r u, F.op r (cut r) u ⊢ cut r u
+      /-- The cut fits. -/
+      fits : ∀ r u, Fits (Rank.succ r) (cut r u)
+
+    /-- The interpretation of a block at a cut: at each rank, what is known for the operator in
+    the world closed at the cut. -/
+    def blockAt (c : F.Cut) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
+      knownAt (c.cut r) (F.op r) u
+
+    /-- It is stratified, by the storage theorem of knowledge. -/
+    instance stratified_blockAt (c : F.Cut) : Stratified (blockAt F c) :=
+      ⟨fun r u => fits_knownAt (c.fits r) (F.fits r) u⟩
+
+    /-- It unfolds exactly, because the cut is closed. -/
+    theorem blockAt_unfold (c : F.Cut) (r : I) (u : U (Carrier B U r)) :
+        blockAt F c r u ⊣⊢ F.op r (blockAt F c r) u :=
+      knownAt_unfold (F.mono r) (c.closed r) u
+
+    /-- It solves the block. -/
+    instance isFixedPoint_blockAt (c : F.Cut) : F.IsFixedPoint (blockAt F c) :=
+      ⟨blockAt_unfold F c⟩
+
+    /-- It is inside the cut. -/
+    theorem blockAt_le (c : F.Cut) (r : I) (u : U (Carrier B U r)) : blockAt F c r u ⊢ c.cut r u :=
+      knownAt_le u
+
+    /-- Coinduction below the cut: it is the greatest solution inside the cut. -/
+    theorem blockAt_coind (c : F.Cut) {X : U (Carrier B U r) → IProp I B U}
+        (h : ∀ u, X u ⊢ F.op r X u) (hc : ∀ u, X u ⊢ c.cut r u) (u : U (Carrier B U r)) :
+        X u ⊢ blockAt F c r u :=
+      knownAt_coind_mono (F.mono r) h hc u
+
+    /-! ## The two extreme cuts -/
+
+    /-- The open world. -/
+    def Block.Cut.top : F.Cut where
+      cut _ := ⊤
+      closed r u :=
+        (Lattice.le_top _ : F.op r ⊤ ≤ (⊤ : U (Carrier B U r) → IProp I B U)) u
+      fits _ := FitsAll.sInf (s := fun _ => False) fun _ h => h.elim
+
+    /-- The least closed cut, which is the least fixed point of the operator. -/
+    def Block.Cut.least : F.Cut where
+      cut r := lfp (F.op r)
+      closed r u := lfp_fold (F.mono r) u
+      fits r u := fits_lfp (F.mono r) (F.fits r) u
+
+    /-- The least interpretation of a block: its interpretation at the least closed cut. -/
+    def blockLfp (F : Block I B U) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
+      blockAt F (Block.Cut.least F) r u
+
+    /-- The greatest interpretation of a block: its interpretation in the open world. -/
+    def blockGfp (F : Block I B U) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
+      blockAt F (Block.Cut.top F) r u
+
+    /-- The least interpretation is, at each rank, the least fixed point of the operator. -/
+    theorem blockLfp_eq_lfp (r : I) : blockLfp F r = lfp (F.op r) :=
+      knownAt_lfp (F.mono r)
+
+    /-- The greatest interpretation is, at each rank, the greatest fixed point of the operator. -/
+    theorem blockGfp_eq_gfp (r : I) : blockGfp F r = gfp (F.op r) :=
+      knownAt_top_eq_gfp (F.mono r)
+
+    /-- The greatest interpretation is, at each rank, what is known for the operator. -/
+    theorem blockGfp_eq_known (r : I) : blockGfp F r = known (F.op r) :=
+      knownAt_top
+
+    /-! ## Stratification -/
+
+    /-- The least interpretation is stratified. -/
+    instance stratified_blockLfp : Stratified (blockLfp F) :=
+      stratified_blockAt F (Block.Cut.least F)
+
+    /-- The greatest interpretation is stratified. -/
+    instance stratified_blockGfp : Stratified (blockGfp F) :=
+      stratified_blockAt F (Block.Cut.top F)
+
+    /-! ## Unfolding -/
+
+    /-- The least interpretation unfolds exactly. -/
+    theorem blockLfp_unfold (r : I) (u : U (Carrier B U r)) :
+        blockLfp F r u ⊣⊢ F.op r (blockLfp F r) u :=
+      blockAt_unfold F (Block.Cut.least F) r u
+
+    /-- The greatest interpretation unfolds exactly. -/
+    theorem blockGfp_unfold (r : I) (u : U (Carrier B U r)) :
+        blockGfp F r u ⊣⊢ F.op r (blockGfp F r) u :=
+      blockAt_unfold F (Block.Cut.top F) r u
+
+    /-- The least interpretation solves the block. -/
+    instance isFixedPoint_blockLfp : F.IsFixedPoint (blockLfp F) := ⟨blockLfp_unfold F⟩
+
+    /-- The greatest interpretation solves the block. -/
+    instance isFixedPoint_blockGfp : F.IsFixedPoint (blockGfp F) := ⟨blockGfp_unfold F⟩
+
+    /-! ## Induction and coinduction -/
+
+    /-- Induction: the least interpretation of rank `r` is below every pre-fixed point of the
+    operator of rank `r`. -/
+    theorem blockLfp_ind {X : U (Carrier B U r) → IProp I B U} (h : ∀ u, F.op r X u ⊢ X u)
+        (u : U (Carrier B U r)) : blockLfp F r u ⊢ X u := by
+      rw [blockLfp_eq_lfp]; exact lfp_ind h u
+
+    /-- Strong induction: the induction hypothesis comes with the least interpretation itself. -/
+    theorem blockLfp_ind_strong {X : U (Carrier B U r) → IProp I B U}
+        (h : ∀ u, F.op r (fun u => iprop(X u ∧ blockLfp F r u)) u ⊢ X u) (u : U (Carrier B U r)) :
+        blockLfp F r u ⊢ X u := by
+      rw [blockLfp_eq_lfp] at h ⊢; exact lfp_ind_strong (F.mono r) h u
+
+    /-- Coinduction: every post-fixed point of the operator of rank `r` is below the greatest
+    interpretation of rank `r`. It is coinduction below the cut of the open world. -/
+    theorem blockGfp_coind {X : U (Carrier B U r) → IProp I B U} (h : ∀ u, X u ⊢ F.op r X u)
+        (u : U (Carrier B U r)) : X u ⊢ blockGfp F r u :=
+      blockAt_coind F (Block.Cut.top F) h (Lattice.le_top X) u
+
+    /-- Strong coinduction: the candidate may fall back on the greatest interpretation itself. -/
+    theorem blockGfp_coind_strong {X : U (Carrier B U r) → IProp I B U}
+        (h : ∀ u, X u ⊢ F.op r (fun u => iprop(X u ∨ blockGfp F r u)) u) (u : U (Carrier B U r)) :
+        X u ⊢ blockGfp F r u := by
+      rw [blockGfp_eq_gfp] at h ⊢; exact gfp_coind_strong (F.mono r) h u
+
+    /-- The least interpretation is below the greatest. -/
+    theorem blockLfp_le_blockGfp (r : I) (u : U (Carrier B U r)) :
+        blockLfp F r u ⊢ blockGfp F r u :=
+      blockGfp_coind F (fun u => (blockLfp_unfold F r u).1) u
+
+**Block 10.** Appended to `Model/Contracts/Antitone.lean`, after the two declarations that
+come from `Contracts/Knowledge.lean`.
+
+    namespace NoStepIndex
+    namespace Lattice
+
+    variable {L : Type _} [CompleteLattice L] {C : L → L} {t d : L}
+
+    /-- **Theorem 1 as knowledge at a cut.** For an antitone `C`, `d` is anchored by the tests `t`
+    exactly when it contains the tests, what passes the tests is consistent, and `d` is what is
+    known in the world closed at what passes the tests. The proof uses the three hypotheses of
+    `Anchored` and the antitone regime of knowledge, and no other theorem about `Anchored`. -/
+    theorem anchored_iff_knownAt (hC : Antitone C) :
+        Anchored C t d ↔ t ≤ d ∧ Consistent C (C t) ∧ d = knownAt (C t) C := by
+      constructor
+      · intro h
+        have e : d = C t :=
+          le_antisymm (Consistent.le_apply_of_antitone hC h.compatible h.admissible) h.sufficient
+        have hc : Consistent C (C t) := e ▸ h.compatible
+        exact ⟨h.admissible, hc, by rw [knownAt_tests hC hc]; exact e⟩
+      · rintro ⟨ht, hc, e⟩
+        rw [knownAt_tests hC hc] at e
+        subst e
+        exact ⟨ht, hc, le_refl _⟩
+
+    /-- An anchored fixed point is what is known at the cut of what passes its tests. -/
+    theorem Anchored.eq_knownAt (hC : Antitone C) (h : Anchored C t d) : d = knownAt (C t) C :=
+      ((anchored_iff_knownAt hC).1 h).2.2
+
+    /-- It is also what is known in the world closed at itself. -/
+    theorem Anchored.knownAt_eq (h : Anchored C t d) : knownAt d C = d :=
+      knownAt_self h.compatible
+
+    /-- Starting with the tests: tests that pass themselves, with what passes them consistent,
+    have an anchored fixed point, and it is what is known at the cut of what passes them. -/
+    theorem anchored_knownAt_tests (hC : Antitone C) (ht : t ≤ C t) (hc : Consistent C (C t)) :
+        Anchored C t (knownAt (C t) C) :=
+      (anchored_iff_knownAt hC).2 ⟨by rw [knownAt_tests hC hc]; exact ht, hc, rfl⟩
+
+    end Lattice
+    end NoStepIndex
+
+**Block 11.** Appended to `ProgramLogic/Stored/Judgment.lean`.
+
+    namespace NoStepIndex
+    open Iris Iris.BI
+    open Iris.ProgramLogic Iris.ProgramLogic.Language
+
+    variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _} [Registry PROP Nm K]
+    variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
+    variable {S : NSet Nm} {d : K → PROP} {J : Iface PROP Nm Expr Val}
+
+    /-- The stored judgment is what is known for the step in the open world. -/
+    theorem stored_eq_knownAt : stored (Expr := Expr) S d J = knownAt ⊤ (wpStep S d J) :=
+      knownAt_top.symm
+
+    /-- The total judgment is what is known for the step at the least closed cut. -/
+    theorem twp_eq_knownAt :
+        (fun a : NSet Nm × Expr × (Val → PROP) => twp S d a.1 a.2.1 a.2.2) =
+          knownAt (lfp (wpPre (Expr := Expr) S d)) (wpPre S d) :=
+      (knownAt_lfp wpPre_mono).symm
+
+    end NoStepIndex
 
 ## 12. A further step: higher-order ghost state, with invariants as an application
 
