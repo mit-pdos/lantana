@@ -31,9 +31,6 @@ The one monotonicity theorem (`pwp_weaken`) at the extensions of worlds of the t
 larger mask and at any hypothesis: from a cut to a larger cut (`pwp_weaken_cut`), also to the
 decoder of an interpretation that agrees on the application labels below the smaller cut
 (`pwp_weaken_cut_dec`; the equivalence over one cut is `gwp_congr_dec` with `decAgree_dec`).
-The names of two namespaces of rank `r` are those of one namespace of rank `r`
-(`nspace_union`), which the linking of two libraries of rank `r` at once uses
-(`CallSpec.pwpAt_link_union`).
 
 ## The form clients use
 
@@ -140,21 +137,6 @@ theorem pwp_weaken_cut_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ u, D r u �
   pwp_weaken (subWorld_cut_dec h hD) hJ hE
 
 end weaken
-
-/-! ## Namespaces of one rank -/
-
-section nspace
-
-omit [Rank I] in
-/-- The names of two namespaces of rank `r` are the names of one namespace of rank `r`, whose
-local names are those of either. -/
-theorem nspace_union (r : I) (N₁ N₂ : Name → Prop) :
-    NSet.union (nspace r N₁) (nspace r N₂) = nspace r (fun i => N₁ i ∨ N₂ i) := by
-  funext k
-  exact propext ⟨fun h => h.elim (fun h => ⟨h.1, .inl h.2⟩) (fun h => ⟨h.1, .inr h.2⟩),
-    fun h => h.2.elim (fun h' => .inl ⟨h.1, h'⟩) (fun h' => .inr ⟨h.1, h'⟩)⟩
-
-end nspace
 
 end
 
