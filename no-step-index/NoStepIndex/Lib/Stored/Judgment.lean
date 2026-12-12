@@ -1,4 +1,5 @@
 import NoStepIndex.Core.Level.Level
+import NoStepIndex.Core.Program.Total.Judgment
 import NoStepIndex.Lib.Regimes.BIMonotone
 
 /-! # Stored judgments
@@ -165,3 +166,23 @@ theorem pwpAt_floor [J.FitsAt (State := State) (Obs := Obs) r]
 end NoStepIndex
 
 end
+
+namespace NoStepIndex
+open Iris Iris.BI
+open Iris.ProgramLogic Iris.ProgramLogic.Language
+
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _} [Registry PROP Nm K]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
+variable {S : NSet Nm} {d : K → PROP} {J : Iface PROP Nm Expr Val}
+
+/-- The stored judgment is what is known for the step in the open world. -/
+theorem stored_eq_knownAt : stored (Expr := Expr) S d J = knownAt ⊤ (wpStep S d J) :=
+  knownAt_top.symm
+
+/-- The total judgment is what is known for the step at the least closed cut. -/
+theorem twp_eq_knownAt :
+    (fun a : NSet Nm × Expr × (Val → PROP) => twp S d a.1 a.2.1 a.2.2) =
+      knownAt (lfp (wpPre (Expr := Expr) S d)) (wpPre S d) :=
+  (knownAt_lfp wpPre_mono).symm
+
+end NoStepIndex
