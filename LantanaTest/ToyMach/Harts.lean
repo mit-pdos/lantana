@@ -26,7 +26,7 @@ theorem hartsEventsN_subset : (↑hartsEventsN : CoPset) ⊆ ⊤ := fun _ _ => C
 section Harts
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
 
 variable {g : Nat}
 

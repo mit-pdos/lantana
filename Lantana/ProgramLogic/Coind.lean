@@ -89,17 +89,18 @@ section Lemma
 
 open Iris.ProgramLogic (Language EvContext)
 
-variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [LantanaGS Expr State Event Val GF]
-  [TemporalInterp Expr State Event GF]
+variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
+  [LogicG PROP G Nm K] {Lv : Type _}
+variable [Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
+  [ModelGS Idx G] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] [LantanaGS Expr State Event Val Lv PROP]
+  [TemporalInterp Expr State Event PROP]
 
 /-- `P` holds at `⟨r, g⟩` if it holds at `⟨r, g'⟩` for every `g' ≥ g` at which it holds at
 `⟨g', g'⟩`. -/
-theorem tac_lwp_coind {P : IProp GF} {r g : lwp.Hyp Expr Val GF}
-    {Q : lwp.Hyp Expr Val GF → lwp.Hyp Expr Val GF → IProp GF} {F : Type w} {I : F → IProp GF}
-    {s : Stuckness} {i : ThreadId} {E : CoPset} {e : F → Expr} {Φ : F → Val → IProp GF}
+theorem tac_lwp_coind {P : PROP} {r g : lwp.Hyp Expr Val PROP}
+    {Q : lwp.Hyp Expr Val PROP → lwp.Hyp Expr Val PROP → PROP} {F : Type w} {I : F → PROP}
+    {s : Stuckness} {i : ThreadId} {E : CoPset} {e : F → Expr} {Φ : F → Val → PROP}
     [h : IntoLwpCoind P r g Q F I s i E e Φ] :
     □ (∀ g', ⌜g ≤ g'⌝ -∗ □ Q g' g' -∗ Q r g') ⊢ P := by
   refine Entails.trans ?_ h.into_coind.2
@@ -150,7 +151,7 @@ meta partial def replaceLwpHyps (P r g : Expr) : Option Expr :=
 /-- `tac_lwp_coind` on the reverted goal `P` in the intuitionistic context `hyps`: introduces the
 fresh hypothesis by `gPat`, its order by `hgPat`, the curried hypothesis as `IH`, and then the
 reverted context by `k`. -/
-meta def iLwpCoindCore {u : Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
+meta def iLwpCoindCore {u : Lean.Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e : Q($prop)}
     (hyps : Hyps bi e) (P : Q($prop)) (gPat hgPat : TSyntax `rcasesPat)
     (IH : TSyntax ``binderIdent) (k : ProofModeContinuationRevert) :
     ProofModeM Q($e ⊢ $P) := do

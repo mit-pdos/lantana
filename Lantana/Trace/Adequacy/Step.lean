@@ -7,6 +7,7 @@ module
 public import Lantana.BaseLogic.Model
 public import Lantana.BaseLogic.Ranks
 public import Lantana.ProgramLogic.OblForest
+public import Lantana.ProgramLogic.Ranks
 
 /-! # Adequacy: facts about one step
 

@@ -27,8 +27,8 @@ section Crash
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G] [TemporalGS Expr State Event GF]
-  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+  [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
+  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 
 /-- A group whose promises' formulas have rank at most `s`, whose goals are the reading `G` of a
 fact `X` and whose dead state is a fact `D`: tags `Bool`, trivial left sides, layer `0`, the link
@@ -69,7 +69,7 @@ example (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I} [HasRank X r] (hr
   · iapply crash_nodes hwf hφ
     iapply BigSepL.bigSepL_sep_eqv.2
     iframe Ha Hk
-  · iapply (bigSepM_tagsOf (fun k => Obl.discharged (GF := GF) k)).1 $$ HD
+  · iapply (bigSepM_tagsOf (fun k => Obl.discharged (PROP := IProp GF) k)).1 $$ HD
 
 /-! ## The response property of a group -/
 
@@ -112,7 +112,7 @@ section Step
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF.I (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
   [CrashRegistryG GF Bool]
 

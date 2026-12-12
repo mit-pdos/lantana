@@ -29,9 +29,9 @@ theorem fill_eq (K : Unit) (e : Exp) : EvContext.fill K e = e := rfl
 /-! ## The step rule -/
 
 section Lifting
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Nat GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Nat GF.I GF.G]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {Φ : Empty → IProp GF}
-  {r g : lwp.Hyp Exp Empty GF}
+  {r g : lwp.Hyp Exp Empty (IProp GF)}
 
 /-- `lwp_lift_step_si` for this language, which has no context, no fork, no crash, no witness
 and no declared fairness assumption: the counter pays its bill `G`; after the step from the

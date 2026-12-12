@@ -22,8 +22,8 @@ open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G] [TemporalGS Expr State Event GF]
-  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+  [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
+  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 
 /-- A small group whose promises' formulas have rank at most `s`: tags `Bool`, trivial readings,
 layer `0`, the link and the dead state `True`. -/

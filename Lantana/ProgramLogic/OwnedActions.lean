@@ -106,22 +106,23 @@ section Lifting
 
 open Fairness.OwnedActions (owner action)
 
-variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G]
+variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
+  [LogicG PROP G Nm K] {Lv : Type _}
+variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
+  [ModelGS Idx G]
 variable [Crash Expr State Event Val] [Fairness.OwnedActions Idx Expr State]
-  [L : LantanaGS Expr State Event Val GF] [TemporalInterp Expr State Event GF]
+  [L : LantanaGS Expr State Event Val Lv PROP] [TemporalInterp Expr State Event PROP]
 
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr} {Φ : Val → IProp GF}
-  {r g : lwp.Hyp Expr Val GF}
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr} {Φ : Val → PROP}
+  {r g : lwp.Hyp Expr Val PROP}
 
-omit [InvGS GF] [Crash Expr State Event Val]
+omit [DecGS PROP K] [Crash Expr State Event Val]
   [Fairness.OwnedActions Idx Expr State] in
 open Classical in
 /-- The counts of a part handed in to a step come back with the grants of the step added. -/
 private theorem counts_map_grants (S : Idx → Prop) (c : Idx → Nat) (mv : Idx → CounterMove) :
     Fair.counts (fun f => (if S f then some (c f) else none).map (· + (mv f).grants))
-      ⊢@{IProp GF} Fair.countsOn S (fun f => c f + (mv f).grants) := by
+      ⊢@{PROP} Fair.countsOn S (fun f => c f + (mv f).grants) := by
   unfold Fair.countsOn
   refine Fair.counts_congr fun f => ?_
   by_cases h : S f
@@ -130,12 +131,12 @@ private theorem counts_map_grants (S : Idx → Prop) (c : Idx → Nat) (mv : Idx
   · rw [ite_eq_right h, ite_eq_right h]
     rfl
 
-omit [InvGS GF] L [TemporalInterp Expr State Event GF] in
+omit [DecGS PROP K] L [TemporalInterp Expr State Event PROP] in
 /-- The counts of a part that contains every assumption thread `i` owns that is enabled at
 `(tp, σ₁)`, handed in with the layers, the witnesses and the continuation to a step of `i` from
 there, in the form of the general lifting lemmas. -/
 private theorem hand_in_countsOn {tp : ThreadPool Expr} {σ₁ : State} {mv : Idx → CounterMove}
-    (hmv : GrantsOnly (fun f => owner f = i ∧ (action f).enabled (tp, σ₁)) mv) (A Y X : IProp GF) :
+    (hmv : GrantsOnly (fun f => owner f = i ∧ (action f).enabled (tp, σ₁)) mv) (A Y X : PROP) :
     (∃ (R : OblIds) (Rf : FairWitIds) (S : Idx → Prop) (c : Idx → Nat),
         ⌜∀ f, owner f = i → (action f).enabled (tp, σ₁) → S f⌝ ∗
         Wit.layers R ∗ Fair.countsOn S c ∗ Fair.witnesses Rf ∗

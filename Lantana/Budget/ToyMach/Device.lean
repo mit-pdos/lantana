@@ -25,8 +25,8 @@ open NoStepIndex (Rank)
 open scoped Lantana.Measure
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val GF}
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val (IProp GF)}
 
 /-- The depth of the device's wait at its loop head: it calls nothing. -/
 abbrev topDepth : Depth := Depth.above []
@@ -36,7 +36,7 @@ abbrev deviceDepth : Depth := Depth.above [topDepth]
 
 section Rules
 
-variable [TemporalInterp Expr State Event GF]
+variable [TemporalInterp Expr State Event (IProp GF)]
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer}
 
@@ -49,7 +49,7 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.arm i) = e)
   iapply wpDevAt_fupd
   imod Budget.pay (.wait .large) trivial $$ HU with HP
   imod Budget.paid_fair_ind kw α
-    iprop(∀ rh' : lwp.Hyp Expr Val GF, (∀ c', wpDevAt γs g i c' B .pop gh gh) -∗
+    iprop(∀ rh' : lwp.Hyp Expr Val (IProp GF), (∀ c', wpDevAt γs g i c' B .pop gh gh) -∗
       wpDevAt γs g i c B .top rh' gh) $$ HP Hfu [] with HQ
   · imodintro
     iintro IH

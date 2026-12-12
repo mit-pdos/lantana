@@ -53,8 +53,9 @@ def eraReadings (g : Nat) : CrashRegistry.Readings Expr State Event Promise wher
       (σ.Live g → ∃ k, get? tags k = some (Promise.devPops (openBytes es).length))
   deadSpec := TrProp.state fun σ _ => g < σ.gen
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val GF}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
+  [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val (IProp GF)}
 
 omit [InvGS GF] in
 /-- The generation is past an era that is over. -/
@@ -68,7 +69,7 @@ theorem stateInterp_eraOver {g : Nat} {σ : State} {es : List Event} {tp : Threa
 
 /-! ## The link -/
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
 /-- Half of the bytes emitted in an era is two quarters. -/
 theorem outVar_quarters (γs : EraNames) (bs : List Nat) :
     outVar γs bs ⊣⊢@{IProp GF}
@@ -181,7 +182,7 @@ theorem guar_eraSpec_left (g : Nat) (t : Promise) (P : IProp GF) {r : GF.I} [Has
     ⊢ P ⊨ₜ (eraSpec (GF := GF) g).left t :=
   guar_true
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
 /-- The secondary's part of the link holds without a promise that is not the secondary's. -/
 theorem secLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = some t) (ht : t ≠ .secHalts) :
@@ -195,7 +196,7 @@ theorem secLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
     exact ht (Option.some.inj hk')
   exact ⟨k', (get?_delete_ne hne).trans hk'⟩
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
 /-- The secondary's part of the link holds with a new promise. -/
 theorem secLink_insert {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = none) :
@@ -209,7 +210,7 @@ theorem secLink_insert {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
     cases hk'
   exact ⟨k', (get?_insert_ne hne).trans hk'⟩
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
 /-- The device's part of the link holds without a promise that is not the device's. -/
 theorem devLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = some t) (ht : ∀ m, t ≠ .devPops m) :
@@ -225,7 +226,7 @@ theorem devLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
     exact ht _ (Option.some.inj hk')
   exact ⟨k', (get?_delete_ne hne).trans hk'⟩
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
 /-- The device's part of the link, from the era's names, a quarter of the bytes the era has
 emitted and a registered promise `devPops` of their count. -/
 theorem devLink_intro {g : Nat} {tags : OblMap Promise} {γs : EraNames} {bs : List Nat}
@@ -495,7 +496,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
   iintro %es' %e₂ %σ₂ %efs %hstep
   have hstep' := hstep
   obtain ⟨rfl, rfl, rfl, rfl⟩ := (primStep_power_iff_of_pow_eq_false hp).1 hstep
-  imod Fair.countsOn_false (GF := GF) (fun _ : Idx => 0) with Hc
+  imod Fair.countsOn_false (PROP := IProp GF) (fun _ : Idx => 0) with Hc
   imodintro
   iexists ∅, ∅
   iframe HG
@@ -551,7 +552,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
   imodintro
   iframe Hw
   iapply BigSepL.bigSepL_cons.mpr
-  have hbot : ∀ a, (⊥ : lwp.Hyp Expr Val GF) a ⊢ gh a := fun a =>
+  have hbot : ∀ a, (⊥ : lwp.Hyp Expr Val (IProp GF)) a ⊢ gh a := fun a =>
     (NoStepIndex.Lattice.pi_bot_apply a).1.trans false_elim
   isplitl [Hw₁ Hc₁ Hb₁]
   · iapply wpHartAt_lwp $$ Hera Hc₁ Hb₁

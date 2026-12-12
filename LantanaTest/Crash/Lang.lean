@@ -161,7 +161,7 @@ instance : OFairGpreS Empty CrashGF.G where
 
 instance : ModelGpreS Empty CrashGF.G := {}
 
-instance : RegGpreS Exp St Empty CrashGF := {}
+instance : RegGpreS Exp St Empty CrashGF.I CrashGF.G := {}
 
 instance : TemporalGpreS Empty Exp St Empty CrashGF := {}
 
@@ -174,7 +174,7 @@ end World
 
 /-- The ghost state of the language: the temporal layer and the name of the ghost variable that
 holds the state and whether the worker has finished. -/
-class CrashGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
+class CrashGS (GF : WorldSig) extends TemporalGS Exp St Empty GF.I GF.G where
   [varG : Lantana.GhostVarG GF.G (Bool × Bool)]
   /-- The name of the ghost variable. -/
   varName : GName
@@ -196,16 +196,16 @@ instance crashInterp_hasRank (σ : St) (tp : ThreadPool Exp) :
   unfold crashInterp; infer_instance
 
 /-- The language emits no event: the state interpretation ignores the events so far. -/
-instance instStateInterp : StateInterp Exp St Empty GF := ⟨fun σ _ tp => crashInterp σ tp⟩
+instance instStateInterp : StateInterp Exp St Empty (IProp GF) := ⟨fun σ _ tp => crashInterp σ tp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS : LantanaGS Exp St Empty Unit GF where
+instance instLantanaGS : LantanaGS Exp St Empty Unit GF.I (IProp GF) where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (σ : St) (es : List Empty) (tp : ThreadPool Exp) :
-    stateInterp (GF := GF) σ es tp = iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp)) :=
+    stateInterp (PROP := IProp GF) σ es tp = iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp)) :=
   rfl
 
 /-- The worker has finished or is crashed: a fraction of the ghost variable that says so. -/

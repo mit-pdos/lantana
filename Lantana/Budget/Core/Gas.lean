@@ -105,13 +105,13 @@ theorem gas_diff (K : OblIds) (d : Depth) (μ : Measure) :
 
 /-- One unit of fuel above the funds is the gas of its obligation. -/
 theorem gas_adopt {ℓ : Layer} (h : L < ℓ) (k : OblId) (d : Depth) (μ : Measure) :
-    Obl.fuel (GF := GF) k ℓ 1 ⊢ |==> gas {k} L d μ :=
+    Obl.fuel (PROP := IProp GF) k ℓ 1 ⊢ |==> gas {k} L d μ :=
   fund_adopt h k _
 
 /-- The bill takes a new obligation, whose unit of fuel is its own gas at any layer below it, of
 the depth and the size of the gas of the bill. -/
 theorem gas_part {ℓ L' : Layer} (h : L' < ℓ) (k : OblId) {d : Depth} {μ : Measure} :
-    Obl.fuel (GF := GF) k ℓ 1 ⊢ gas G L d μ ==∗ (gas G L d μ ∗ gas {k} L' d μ) := by
+    Obl.fuel (PROP := IProp GF) k ℓ 1 ⊢ gas G L d μ ==∗ (gas G L d μ ∗ gas {k} L' d μ) := by
   iintro Hk H
   imod gas_adopt (L := L') h k d μ $$ Hk with Hk
   imodintro
@@ -121,9 +121,9 @@ theorem gas_part {ℓ L' : Layer} (h : L' < ℓ) (k : OblId) {d : Depth} {μ : M
 for the thread that the obligation moves to. -/
 theorem gas_part_unit {ℓ L' : Layer} (h : L' < ℓ) (k : OblId) (d' : Depth) {d : Depth}
     {μ : Measure} :
-    Obl.fuel (GF := GF) k ℓ 1 ⊢
+    Obl.fuel (PROP := IProp GF) k ℓ 1 ⊢
       gas G L d μ ==∗ (gas G L d μ ∗ gas {k} L' d μ ∗ unit {k} L' d') := by
-  have hk : Obl.fuel (GF := GF) k ℓ 1 ⊢ |==> (gas {k} L' d μ ∗ unit {k} L' d') :=
+  have hk : Obl.fuel (PROP := IProp GF) k ℓ 1 ⊢ |==> (gas {k} L' d μ ∗ unit {k} L' d') :=
     (fund_adopt h k (d.unit * μ + d'.unit)).trans (BIUpdate.mono (fund_add _ _).1)
   iintro Hk H
   imod hk $$ Hk with ⟨Hk, HU⟩
@@ -203,10 +203,11 @@ theorem gas_fair_ind (kw : FairWitId) (α : Fuel) (Q : IProp GF) {d : Depth} :
 
 /-- A new obligation of the layer `ℓ`, with one unit of fuel and its own gas of the depth `d`, at
 its own layer. -/
-theorem new_gas {Expr State Event : Type} [InvGS GF] [TemporalGS Expr State Event GF]
-    [StateInterp Expr State Event GF] [TemporalInterp Expr State Event GF] (E : CoPset)
+theorem new_gas {Expr State Event : Type} [InvGS GF] [TemporalGS Expr State Event GF.I GF.G]
+    [StateInterp Expr State Event (IProp GF)] [TemporalInterp Expr State Event (IProp GF)]
+    (E : CoPset)
     (p : Parent) (K B : OblIds) (ℓ : Layer) (d : Depth) :
-    Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
+    Par.le (PROP := IProp GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ 1 ∗ gas {k} ℓ d ℵ ∗ Wit.layer k ℓ :=
   new_paid E p K B ℓ (.gas d)

@@ -119,7 +119,7 @@ theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
 
 /-- Initialization: a new obligation below `p` carrying the flag. -/
 theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
-    Par.le (GF := GF) p ℓ ⊢ l ↦ some v0 -∗ Par.kids p K -∗ Par.bill p B -∗
+    Par.le (PROP := IProp GF) p ℓ ⊢ l ↦ some v0 -∗ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ flagTk l k ∗ isFlag l k ℓ := by
   iintro #Hle Ptr Kp HB

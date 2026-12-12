@@ -33,7 +33,7 @@ theorem registryN_subset_top : (↑registryN : CoPset) ⊆ ⊤ := fun _ _ => CoP
 
 section Worker
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [GroupGS GF]
-variable {i : ThreadId} {Φ : Unit → IProp GF} {g : lwp.Hyp Exp Unit GF}
+variable {i : ThreadId} {Φ : Unit → IProp GF} {g : lwp.Hyp Exp Unit (IProp GF)}
 
 /-! ## The steps -/
 
@@ -338,7 +338,7 @@ theorem worker_spec (γ : Names) (kd : OblId) (L : IProp GF) [HasRank L Rank.zer
     icases layer_lookup hkd $$ Ho with ⟨Ho, #Wd⟩
     icases promise_create (E := ⊤ \ ↑(groupS (GF := GF)).regN) (Tag.mid i) L (retRec i)
       Rank.le_rfl Rank.le_rfl $$ Ho Hkd with ⟨Kp, Hcr⟩
-    ihave #Hle := Par.le_obl (GF := GF) kd (ℓq := (groupS (GF := GF)).layer (.done i))
+    ihave #Hle := Par.le_obl (PROP := IProp GF) kd (ℓq := (groupS (GF := GF)).layer (.done i))
       (ℓ := (groupS (GF := GF)).layer (.mid i)) (Ordinals.Ordinal.le_refl _) $$ Wd
     imod Obl.new (Expr := Exp) (State := St) _ (.obl kd) ∅ ∅ _ 1 $$ Hle Kp []
       with ⟨%km, -, Kp, -, Kk, Oa, -, #Wm⟩

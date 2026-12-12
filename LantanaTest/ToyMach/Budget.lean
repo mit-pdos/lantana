@@ -23,8 +23,8 @@ open scoped Lantana.Measure
 section Rules
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalInterp Expr State Event (IProp GF)]
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
   {L : Layer}
@@ -53,9 +53,9 @@ a wait or a unit has to pay for this boundary
 GF : WorldSig
 inst✝⁴ : InvGS GF
 inst✝³ : ModelGS Idx GF.G
-inst✝² : TemporalGS Expr State Event GF
+inst✝² : TemporalGS Expr State Event GF.I GF.G
 inst✝¹ : ToyGS GF
-inst✝ : TemporalInterp Expr State Event GF
+inst✝ : TemporalInterp Expr State Event (Lantana.IProp GF)
 γs : EraNames
 g : Nat
 h : HartId
@@ -162,7 +162,7 @@ theorem budgetEventsN_subset : (↑budgetEventsN : CoPset) ⊆ ⊤ := fun _ _ =>
 section Device
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
 
 variable {g : Nat}
 
@@ -223,7 +223,7 @@ end Device
 section Harts
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
 
 variable {g : Nat}
 
@@ -310,7 +310,7 @@ end Harts
 section Power
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
 
 /-- The power thread's loop on the eras' registries, by coinduction: the power-on with units of
 any depths in the three promises, then the cut; the forked threads' weakest preconditions are

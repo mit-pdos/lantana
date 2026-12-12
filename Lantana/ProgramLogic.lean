@@ -21,3 +21,4 @@ public import Lantana.ProgramLogic.Call
 public import Lantana.ProgramLogic.Lifting
 public import Lantana.ProgramLogic.EctxLifting
 public import Lantana.ProgramLogic.OwnedActions
+public import Lantana.ProgramLogic.Ranks

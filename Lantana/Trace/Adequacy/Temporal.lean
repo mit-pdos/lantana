@@ -37,7 +37,7 @@ the history's and the registry's. -/
 class TemporalGpreS (Idx : outParam Type) (Expr State Event : Type) (GF : WorldSig) where
   [modelG : ModelGpreS Idx GF.G]
   [histG : MonoListG GF.G (HistEntry Expr State Event)]
-  [regG : RegGpreS Expr State Event GF]
+  [regG : RegGpreS Expr State Event GF.I GF.G]
 
 attribute [reducible, instance] TemporalGpreS.modelG TemporalGpreS.histG TemporalGpreS.regG
 
@@ -46,7 +46,7 @@ section Lwp
 variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvContext Expr Ectx]
   [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF]
   [ModelGS Idx GF.G]
-  [L : LantanaGS Expr State Event Val GF] [Fairness.Assumptions Idx Expr State]
+  [L : LantanaGS Expr State Event Val GF.I (IProp GF)] [Fairness.Assumptions Idx Expr State]
 
 /-- The running system of `lWP`: the registry state, the whole of its base and the running
 threads of the pool, for some postconditions. -/
@@ -57,7 +57,7 @@ def sysLwp : SysT Expr State GF :=
 /-- The history and temporal interpretation of the registry. -/
 theorem historyTInterp_reg (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
-    historyTInterp (GF := GF) h n σ tp ⊣⊢
+    historyTInterp (PROP := IProp GF) h n σ tp ⊣⊢
       historyInterp h n σ tp ∗ regState (Expr := Expr) (State := State) ∗
         ∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m :=
   .rfl
@@ -191,13 +191,13 @@ theorem lwp_adequacy_temporal_si_late_at {Expr State Event Val Ectx : Type}
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) :
-    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
+    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
-        ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
+        ∃ (SI : StateInterp Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
-          let _ : LantanaGS Expr State Event Val GF :=
+          let _ : LantanaGS Expr State Event Val GF.I (IProp GF) :=
             { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
           iprop(stateInterp σ [] tp ∗
             |={⊤}=>m ∃ (s : GF.I) (P : IProp GF), (P ⊨ₜ[s] G) ∗ P ∗
@@ -224,14 +224,14 @@ theorem lwp_adequacy_temporal_si_late_at {Expr State Event Val Ectx : Type}
   imod adequacy_alloc_names (GF := GF) (Idx := Idx) σ tp (τf 0).events (Cfg.Crashed (tp, σ))
     with ⟨%γ, HM, Hk, Hcnt, Hhist, HR, HB⟩
   letI : ModelGS Idx GF.G := ModelGS.ofNames γ.1
-  letI : TemporalGS Expr State Event GF := TemporalGS.ofNames γ.2
+  letI : TemporalGS Expr State Event GF.I GF.G := TemporalGS.ofNames γ.2
   ihave H := hwp $$ Hk Hcnt
   imod H with ⟨%SI, %fp, %Ψ, H⟩
-  letI : LantanaGS Expr State Event Val GF :=
+  letI : LantanaGS Expr State Event Val GF.I (IProp GF) :=
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fp }
   icases H with ⟨Hs, Hwp⟩
   imod Hhist $$ %SI Hs with HH
-  have hTI : regAuth (Expr := Expr) (State := State) (GF := GF) [] ⊢
+  have hTI : regAuth (Expr := Expr) (State := State) (PROP := IProp GF) [] ⊢
       regState (Expr := Expr) (State := State) (GF := GF) :=
     regStateWith_init _
   ihave HTI := hTI $$ HR
@@ -254,13 +254,13 @@ theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) :
-    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
+    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
-        ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
+        ∃ (SI : StateInterp Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
-          let _ : LantanaGS Expr State Event Val GF :=
+          let _ : LantanaGS Expr State Event Val GF.I (IProp GF) :=
             { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
           iprop(stateInterp σ [] tp ∗
             |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
@@ -272,7 +272,7 @@ theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
   iintro Hk Hcnt
   ihave H := hwp $$ Hk Hcnt
   imod H with ⟨%SI, %fp, %Ψ, H⟩
-  letI : LantanaGS Expr State Event Val GF :=
+  letI : LantanaGS Expr State Event Val GF.I (IProp GF) :=
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fp }
   icases H with ⟨Hs, Hwp⟩
   imodintro
@@ -292,11 +292,11 @@ theorem lwp_adequacy_temporal_at {Expr State Event Val Ectx : Type} [Language Ex
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ))
-    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
+    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G],
       ⊢@{IProp GF} |={⊤}=>
-        ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
+        ∃ (SI : StateInterp Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
-          let _ : LantanaGS Expr State Event Val GF :=
+          let _ : LantanaGS Expr State Event Val GF.I (IProp GF) :=
             { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
           iprop(stateInterp σ [] tp ∗
             (([∗list] j ∈ List.range tp.length,
@@ -310,7 +310,7 @@ theorem lwp_adequacy_temporal_at {Expr State Event Val Ectx : Type} [Language Ex
   iintro Hk Hcnt
   ihave H := hwp
   imod H with ⟨%SI, %fp, %Ψ, H⟩
-  letI : LantanaGS Expr State Event Val GF :=
+  letI : LantanaGS Expr State Event Val GF.I (IProp GF) :=
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fp }
   icases H with ⟨Hs, Hwp⟩
   imodintro
@@ -329,11 +329,11 @@ theorem lwp_adequacy_temporal {Expr State Event Val Ectx : Type} [Language Expr 
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ))
-    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF],
+    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G],
       ⊢@{IProp GF} |={⊤}=>
-        ∃ (SI : StateInterp Expr State Event GF) (forkPost : ThreadId → Val → IProp GF)
+        ∃ (SI : StateInterp Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
-          let _ : LantanaGS Expr State Event Val GF :=
+          let _ : LantanaGS Expr State Event Val GF.I (IProp GF) :=
             { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
           iprop(stateInterp σ [] tp ∗
             (([∗list] j ∈ List.range tp.length,
@@ -347,7 +347,7 @@ theorem lwp_adequacy_temporal {Expr State Event Val Ectx : Type} [Language Expr 
   iintro Hk Hcnt
   ihave H := hwp
   imod H with ⟨%SI, %fp, %Ψ, H⟩
-  letI : LantanaGS Expr State Event Val GF :=
+  letI : LantanaGS Expr State Event Val GF.I (IProp GF) :=
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fp }
   icases H with ⟨Hs, Hwp⟩
   imodintro

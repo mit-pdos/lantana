@@ -28,7 +28,7 @@ open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
 variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
 
 omit [InvGS GF] in
@@ -76,7 +76,8 @@ theorem sysOf_record {s' : GF.I} {G : TrProp (EventCfg Expr State Event)} {j p :
       record (Expr := Expr) (State := State) s' G p := by
     unfold regEntries
     exact (BigSepL.bigSepL_lookup (Φ := fun _ pe => iprop((∃ st : HistEntry Expr State Event,
-      histEvent (GF := GF) pe.1 st) ∗ regEntryInterp (Expr := Expr) (State := State) pe.1 pe.2))
+      histEvent (PROP := IProp GF) pe.1 st) ∗ regEntryInterp (Expr := Expr)
+        (State := State) pe.1 pe.2))
       hl).trans sep_elim_right
   ihave #Rec := hlk $$ Hl
   iframe Rec HR
@@ -250,7 +251,7 @@ theorem certify_entries (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
     iempintro
   | cons pe l ih =>
     have hcons : regEntries (regEntryInterp (Expr := Expr) (State := State)) (pe :: l) ⊢
-        iprop(((∃ st : HistEntry Expr State Event, histEvent (GF := GF) pe.1 st) ∗
+        iprop(((∃ st : HistEntry Expr State Event, histEvent (PROP := IProp GF) pe.1 st) ∗
             regEntryInterp (Expr := Expr) (State := State) pe.1 pe.2) ∗
           regEntries (regEntryInterp (Expr := Expr) (State := State)) l) := by
       unfold regEntries
@@ -336,7 +337,7 @@ end Certification
 
 section Loops
 
-omit [InvGS GF] [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State] in
+omit [InvGS GF] [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State] in
 /-- The bundle of the check at `n` at a rank above `s` certifies an `always` entry of rank `s`
 registered before `n`. -/
 theorem bundle_always_cert {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))}
@@ -497,7 +498,7 @@ end Always
 
 /-! ### The until loop -/
 
-omit [InvGS GF] [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State] in
+omit [InvGS GF] [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State] in
 /-- The bundle of the check at `n` at a rank above `s` certifies the left or the right property
 of an `until` entry of rank `s` registered before `n`, whose obligation is assigned at `n`. -/
 theorem bundle_until_cert {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))}
@@ -612,7 +613,7 @@ theorem until_run {Sys : SysT Expr State GF} {s t : GF.I} (hst : s < t)
     ipureintro
     exact TrProp.until_now _ hG₂
   rcases hs.cases hk with hd | ⟨fu', o', hk', hlt⟩
-  · iapply until_run_discharged hst hs hr' hd hG₁ $$ [ST RD OI EA Hb HI MI HS]
+  · iapply until_run_discharged hst (P := P) hs hr' hd hG₁ $$ [ST RD OI EA Hb HI MI HS]
     iframe ST RD OI EA Hb HI MI HS
   · ihave IH := ih _ (hw ▸ hlt) $$ [ST RD Hj OI]
     · iframe ST RD Hj OI
@@ -672,7 +673,7 @@ theorem until_record {s t : GF.I} (hst : s < t) {j j' p n : Nat}
     · iframe HI MI HS
     iapply fupd_mono (pure_mono (TrProp.until_next hG₁)) $$ H
   | discharged =>
-    iapply until_run_discharged hst hs hr hx hG₁ $$ [ST RD OI EA Hb HI MI HS]
+    iapply until_run_discharged hst (P := P) hs hr hx hG₁ $$ [ST RD OI EA Hb HI MI HS]
     iframe ST RD OI EA Hb HI MI HS
 
 /-! ### The guarantees of `untilI` and `untilIDone` -/
@@ -703,7 +704,7 @@ theorem guarAt_untilIGuar [HasRank P r] {G₁ G₂ : TrProp (EventCfg Expr State
   have hpn : p ≤ n := by
     have := (List.getElem?_eq_some_iff.mp hp).1
     omega
-  iapply until_record hst hpn
+  iapply until_record hst (P := P) hpn
   iframe Hj Hj' OI EA
 
 theorem guarAt_untilI [HasRank P r] [HasRank Q r'] (hst : Rank.max r r' < t) :

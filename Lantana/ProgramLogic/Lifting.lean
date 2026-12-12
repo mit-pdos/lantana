@@ -41,23 +41,24 @@ open Fairness.FairnessAssumption (GrantsOnly)
 
 section Lifting
 
-variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
-  [TemporalInterp Expr State Event GF]
+variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
+  [LogicG PROP G Nm K] {Lv : Type _}
+variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
+  [ModelGS Idx G] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv PROP]
+  [TemporalInterp Expr State Event PROP]
 
 /-- A pure step of thread `i` from `fill K e₁` to `fill K e₂` that emits the events `es'` updates
 the token `ς i e₁` and the state interpretation together. -/
-class PureExecSI (ς : ThreadId → Expr → IProp GF) (i : ThreadId) : Prop where
+class PureExecSI (ς : ThreadId → Expr → PROP) (i : ThreadId) : Prop where
   pureExecSI {K : Ectx} {e₁ e₂ : Expr} {σ : State} {es es' : List Event} {tp : ThreadPool Expr} :
     Language.Context (fill (Expr := Expr) K) → tp[i]? = some (fill K e₁) →
       primStep (e₁, σ) es' (e₂, σ, []) →
       ς i e₁ ∗ stateInterp σ es tp ⊢
         |==> (ς i e₂ ∗ stateInterp σ (es ++ es') (tp.set i (fill K e₂)))
 
-variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → IProp GF}
-  {r g : lwp.Hyp Expr Val GF}
+variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → PROP}
+  {r g : lwp.Hyp Expr Val PROP}
 
 /-- The safety condition of the pure lifting lemmas. -/
 def _root_.Iris.Stuckness.PureSafe : Stuckness → Expr → State → Prop
@@ -85,9 +86,9 @@ theorem _root_.Iris.Stuckness.pureSafe_of_pureStep [Inhabited State] {s : Stuckn
   · exact Language.reducible_of_reducibleNoObs (h.safe σ)
   · exact Language.toVal_none_of_reducible (Language.reducible_of_reducibleNoObs (h.safe default))
 
-omit [InvGS GF] [ModelGS Idx GF.G] in
+omit [DecGS PROP K] [ModelGS Idx G] in
 /-- The forked threads `tc, …, tc + n - 1`, indexed from `0`. -/
-theorem bigSepL_range'_sub {Ψ : Nat → IProp GF} (tc n : Nat) :
+theorem bigSepL_range'_sub {Ψ : Nat → PROP} (tc n : Nat) :
     ([∗list] j ∈ List.range' tc (tc + n - tc), Ψ j) ⊣⊢ [∗list] j ∈ List.range n, Ψ (tc + j) := by
   rw [Nat.add_sub_cancel_left, List.range'_eq_map_range, BigSepL.bigSepL_map]
   exact .rfl
@@ -228,7 +229,7 @@ theorem lwp_lift_step_or_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed 
   iapply lwp_lift_step_gen he
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   imod H $$ %K %h %n %σ₁ %tp %hK %hi Hσ with H
-  imod Fair.counts_none (GF := GF) (Idx := Idx) with Hc
+  imod Fair.counts_none (PROP := PROP) (Idx := Idx) with Hc
   imodintro
   iapply mupdBase_wand $$ [Hc] H
   iintro ⟨%hred, %G, %G', HG, HF, %R, HR, H⟩
@@ -840,7 +841,7 @@ theorem lwp_lift_step_fupd (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁
     exact hred
   iintro %es' %e₂ %σ₂ %efs %hstep
   imod H $$ %es' %e₂ %σ₂ %efs %hstep with ⟨%hu, %G, HG, HF, %R, HR, H⟩
-  imod Fair.counts_none (GF := GF) (Idx := Idx) with Hc
+  imod Fair.counts_none (PROP := PROP) (Idx := Idx) with Hc
   imodintro
   iexists G, G
   iframe HG
@@ -889,7 +890,7 @@ theorem lwp_lift_stuck (he : toVal e = none) :
 /-! ## Derived lifting lemmas -/
 
 /-- A pure step that forks no thread and grants nothing. -/
-theorem lwp_lift_pure_step_no_fork [Inhabited State] {ς : ThreadId → Expr → IProp GF}
+theorem lwp_lift_pure_step_no_fork [Inhabited State] {ς : ThreadId → Expr → PROP}
     [hς : PureExecSI ς i] (E' : CoPset)
     (hsafe : ∀ σ₁, s.PureSafe e₁ σ₁)
     (hstep : ∀ σ₁ es e₂ σ₂ efs, primStep (e₁, σ₁) es (e₂, σ₂, efs) → σ₂ = σ₁ ∧ efs = [])
@@ -995,7 +996,7 @@ theorem lwp_lift_atomic_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e�
   iapply mupd_intro $$ HΦ
 
 /-- A pure deterministic step that forks no thread and grants nothing. -/
-theorem lwp_lift_pure_det_step_no_fork [Inhabited State] {ς : ThreadId → Expr → IProp GF}
+theorem lwp_lift_pure_det_step_no_fork [Inhabited State] {ς : ThreadId → Expr → PROP}
     [PureExecSI ς i] (E' : CoPset) {e₂ : Expr}
     (hsafe : ∀ σ₁, s.PureSafe e₁ σ₁)
     (hdet : ∀ σ₁ es e₂' σ₂ efs, primStep (e₁, σ₁) es (e₂', σ₂, efs) →
@@ -1021,7 +1022,7 @@ theorem lwp_lift_pure_det_step_no_fork [Inhabited State] {ς : ThreadId → Expr
 
 /-- `n > 0` pure steps, each paid with one unit of fuel of the bill and with witness layers, and
 each giving back the witnesses' credits. -/
-theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i]
+theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → PROP} [PureExecSI ς i]
     (n : Nat) (hn : 0 < n) (E' : CoPset) {φ : Prop} {e₂ : Expr}
     [hex : Language.PureExec φ n e₁ e₂] (hφ : φ)
     (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed i e)
@@ -1032,7 +1033,7 @@ theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → IProp GF} [P
       iprop(ς i e₂ -∗ |={E}=>m lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }})
       ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   -- After the first step the hypotheses are `⟨g, g⟩`: the induction carries `r' = g` at `0`.
-  suffices h : ∀ (k : Nat) (a : Expr) (r' : lwp.Hyp Expr Val GF),
+  suffices h : ∀ (k : Nat) (a : Expr) (r' : lwp.Hyp Expr Val PROP),
       Relation.Iterate Language.PurePrimStep k a e₂ → (k = 0 → r' = g) →
       ς i a ∗ Nat.repeat (fun P => iprop(|={E,E'}=>
         ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗
@@ -1075,14 +1076,14 @@ theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → IProp GF} [P
 
 /-! ## Several pure steps at once -/
 
-instance Wit.layers_persistent (R : OblIds) : Persistent (Wit.layers (GF := GF) R) := by
+instance Wit.layers_persistent (R : OblIds) : Persistent (Wit.layers (PROP := PROP) R) := by
   unfold Wit.layers
   infer_instance
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- `m + 1` units of fuel are `m` units and one unit. -/
 theorem Obl.fuels_succ (G : OblIds) (m : Nat) :
-    Obl.fuels (GF := GF) G ((m + 1 : Nat) : Measure) ⊢
+    Obl.fuels (PROP := PROP) G ((m + 1 : Nat) : Measure) ⊢
       Obl.fuels G (m : Measure) ∗ Obl.fuels G 1 := by
   unfold Obl.fuels
   refine (BigSepS.bigSepS_mono fun _ => ?_).trans BigSepS.bigSepS_sep.mp
@@ -1096,10 +1097,10 @@ theorem Obl.fuels_succ (G : OblIds) (m : Nat) :
   · iexists ℓ
     iexact H2
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- The credits of `m` steps and of one more step are the credits of `m + 1` steps. -/
 theorem Wit.creds_succ (R : OblIds) (m : Nat) :
-    ([∗set] r ∈ R, Wit.cred (GF := GF) r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢
+    ([∗set] r ∈ R, Wit.cred (PROP := PROP) r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢
       [∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r := by
   unfold Wit.creds
   refine BigSepS.bigSepS_sep.mpr.trans (BigSepS.bigSepS_mono fun _ => ?_)
@@ -1117,7 +1118,7 @@ theorem Wit.creds_succ (R : OblIds) (m : Nat) :
 
 omit [Fairness.Assumptions Idx Expr State] in
 /-- The iterated premise of `lwp_pure_step` from the fuel of `m + 1` steps. -/
-private theorem pure_step_simple_aux (G R : OblIds) (X : IProp GF) (m : Nat) :
+private theorem pure_step_simple_aux (G R : OblIds) (X : PROP) (m : Nat) :
     thCarriers i G ∗ Obl.fuels G ((m + 1 : Nat) : Measure) ∗ Wit.layers R ∗
       (thCarriers i G -∗ ([∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r) -∗
         X)
@@ -1160,7 +1161,7 @@ private theorem pure_step_simple_aux (G R : OblIds) (X : IProp GF) (m : Nat) :
 
 /-- `n > 0` pure steps paid at once with `n` units of fuel of the bill: the paper's STEP-PURE
 and STEP-PURE-WIT in one. -/
-theorem lwp_pure_step_simple [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i]
+theorem lwp_pure_step_simple [Inhabited State] {ς : ThreadId → Expr → PROP} [PureExecSI ς i]
     (n : Nat) (hn : 0 < n) (G R : OblIds) {φ : Prop} {e₂ : Expr}
     [Language.PureExec φ n e₁ e₂] (hφ : φ)
     (hkeep : ∀ e e' : Expr, Language.PurePrimStep e e' → KeepsCrashed i e)

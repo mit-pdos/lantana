@@ -1191,14 +1191,14 @@ abbrev witMap (G : OblIds) (ℓ : Layer) : OblMap (Layer × Measure) :=
 
 omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
 theorem bigSepM_embedMap (G : OblIds) (ℓ : Layer) :
-    ([∗map] f ↦ lm ∈ embedMap G ℓ, Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢
+    ([∗map] f ↦ lm ∈ embedMap G ℓ, Obl.fuel (PROP := IProp GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ (50 + 50 * ▽) := by
   rw [embedMap, OblMap.empty_union]
   exact BigSepM.bigSepM_ofSet _ G _
 
 omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
 theorem bigSepM_witMap (G : OblIds) (ℓ : Layer) :
-    ([∗map] f ↦ lm ∈ witMap G ℓ, Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢
+    ([∗map] f ↦ lm ∈ witMap G ℓ, Obl.fuel (PROP := IProp GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ 50 := by
   rw [witMap, OblMap.empty_union]
   exact BigSepM.bigSepM_ofSet _ G _

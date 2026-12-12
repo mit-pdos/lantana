@@ -6,6 +6,7 @@ module
 
 public import Lantana.Prelude.FunMap
 public import Lantana.Prelude.Ids
+public import Lantana.Prelude.Level
 public import Lantana.Prelude.List
 public import Lantana.Prelude.NatMap
 public import Lantana.Prelude.Nat

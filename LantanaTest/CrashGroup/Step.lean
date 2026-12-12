@@ -173,13 +173,13 @@ end
 section Lifting
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [GroupGS GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit → IProp GF}
-  {r g : lwp.Hyp Exp Unit GF}
+  {r g : lwp.Hyp Exp Unit (IProp GF)}
 
 /-- What a step of thread `i` from `e₁` proves at the state `σ₁`, the events `es` and the pool
 `tp`: the premise of `lwp_lift_step_gen_si_late` for this language, after the state
 interpretation, the thread continuing at `⟨g, g⟩`. -/
 def stepBody (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Exp) (Φ : Unit → IProp GF)
-    (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp) (g : lwp.Hyp Exp Unit GF := ⊥) :
+    (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp) (g : lwp.Hyp Exp Unit (IProp GF) := ⊥) :
     IProp GF :=
   iprop(|={E,∅}=> ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
     ∀ (e₂ : Exp) (σ₂ : St), ⌜Step e₁ σ₁ e₂ σ₂⌝ ={∅}=∗
@@ -215,7 +215,7 @@ theorem lwp_step (he : toVal e₁ = none) :
     | nil => rfl
     | cons x _ => exact x.elim
   imod H $$ %e₂ %σ₂ %hst with ⟨%G, %G', HG, HF, H⟩
-  imod Fair.counts_none (GF := GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
   imodintro
   iexists G, G'
   iframe HG HF

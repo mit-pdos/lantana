@@ -24,7 +24,7 @@ open scoped Lantana.TrProp
 section Out
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
 
 variable {γs : EraNames} {g : Nat}
 

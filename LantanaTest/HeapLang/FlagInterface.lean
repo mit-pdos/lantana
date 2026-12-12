@@ -34,7 +34,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
 
 /-- The operation `set #l` at `⊤`, with the pre- and postcondition of `Flag.set_spec` at the
 measure `μ`. -/
-abbrev setSpec (μ : Measure) : lwp.CallSpec Exp Val GF where
+abbrev setSpec (μ : Measure) : lwp.CallSpec Exp Val (IProp GF) where
   Arg := Loc × OblIds × Parent × OblIds × OblId × Layer × List ECtxItem
   call := fun (l, _) => hl(v(&Flag.set) #l)
   mask _ E := E = ⊤
@@ -45,7 +45,7 @@ abbrev setSpec (μ : Measure) : lwp.CallSpec Exp Val GF where
     thCarriers i G ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)
 
 /-- Client code against the interface of `set` at the measure `μ`. -/
-abbrev setX (μ : Measure) : lwp.Hyp Exp Val GF := lwp.client .NotStuck (setSpec μ).iface
+abbrev setX (μ : Measure) : lwp.Hyp Exp Val (IProp GF) := lwp.client .NotStuck (setSpec μ).iface
 
 /-- The client against the interface of `set`, for every measure `μ` of `set`. -/
 theorem client_iface (μ : Measure) (i : ThreadId) (l : Loc) (G : OblIds) (p : Parent)

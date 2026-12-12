@@ -114,7 +114,7 @@ theorem cert_mono {s t : GF.I} {n : Nat} {τf : Nat → EventCfg Expr State Even
 end Cert
 
 section Bundle
-variable [MHistGS GF.G] [TemporalGS Expr State Event GF]
+variable [MHistGS GF.G] [TemporalGS Expr State Event GF.I GF.G]
 
 /-- The bundle of the check at `n` at level `s`: a registry prefix ending with the marker of
 `n`, and the certificates of its entries. -/
@@ -136,8 +136,9 @@ theorem bundle_mono {s t : GF.I} {l : List (Nat × RegEntry GF.I (EventCfg Expr 
 end Bundle
 
 section Records
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF]
-  [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
+  [Language Expr State Event Val] [Crash Expr State Event Val]
+  [StateInterp Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
 
 /-- The physical step of `Sys`: from the system at `n` on a fair run, the system at `n + 1`, the
@@ -510,8 +511,9 @@ end Records
 /-! ## The canonical trace property -/
 
 section Canon
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF]
-  [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
+  [Language Expr State Event Val] [Crash Expr State Event Val]
+  [StateInterp Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
 
 /-- The canonical trace property guaranteed by `Q` at `s`: the meet of all trace properties
@@ -533,14 +535,14 @@ end Canon
 
 /-- `StateFact P φ`: the state interpretation, after any events, and `P` determine the state
 predicate `φ` (the rule is `guar_stateFact`). -/
-class StateFact [StateInterp Expr State Event GF] (P : IProp GF)
+class StateFact [StateInterp Expr State Event (IProp GF)] (P : IProp GF)
     (φ : outParam (State → ThreadPool Expr → Prop)) : Prop where
   state_fact : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
     stateInterp σ es tp ∗ P ⊢ ⌜φ σ tp⌝
 
 /-- `StateEventsFact P φ`: the state interpretation and `P` determine the predicate `φ` of the
 state, the events so far and the thread pool (the rule is `guar_stateEventsFact`). -/
-class StateEventsFact [StateInterp Expr State Event GF] (P : IProp GF)
+class StateEventsFact [StateInterp Expr State Event (IProp GF)] (P : IProp GF)
     (φ : outParam (State → List Event → ThreadPool Expr → Prop)) : Prop where
   stateEvents_fact : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
     stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝

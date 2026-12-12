@@ -69,8 +69,9 @@ theorem storesQuarter_snap_prefix (γs : EraNames) (l l' : List Nat) :
 
 end Quarter
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val GF}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
+  [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val (IProp GF)}
 
 /-! ## The invariant on the flag -/
 
@@ -99,7 +100,7 @@ instance storeInv_persistent (g : Nat) (γs : EraNames) (γr : CrashRegistry.Nam
   unfold storeInv
   infer_instance
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
 /-- The invariant on the flag bounds the stores by `[0, 1]` once they begin with it. -/
 theorem storeContent_snap_prefix (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId)
     (l : List Nat) :

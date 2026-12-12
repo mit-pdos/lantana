@@ -23,8 +23,8 @@ open scoped Lantana.TrProp
 section Rules
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF]
-  [StateInterp Expr State Event GF]
+  [TemporalGS Expr State Event GF.I GF.G]
+  [StateInterp Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## An implication whose antecedent is a state atom -/
@@ -38,7 +38,7 @@ variable (flag trig : State → Bool) (flagged triggered : Bool → IProp GF) {r
   [∀ b, StateFact (triggered b) fun σ (_ : ThreadPool Expr) => trig σ = b]
   (N N' : Namespace) (k : OblId) (q : Qp)
 
-omit [InvGS GF] [TemporalGS Expr State Event GF] in
+omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] in
 /-- A state fact gives its predicate beside the state interpretation and the resource. -/
 theorem stateFact_keep (P : IProp GF) (φ : State → ThreadPool Expr → Prop) [StateFact P φ]
     (σ : State) (es : List Event) (tp : ThreadPool Expr) :

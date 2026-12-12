@@ -93,7 +93,7 @@ instance : OFairGpreS Idx (W).G where
 
 instance : ModelGpreS Idx (W).G := {}
 
-instance : RegGpreS Expr State Event W := {}
+instance : RegGpreS Expr State Event (W).I (W).G := {}
 
 /-! ## The interpretation is the closed world's -/
 

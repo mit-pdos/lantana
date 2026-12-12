@@ -22,7 +22,7 @@ open Iris.ProgramLogic (EctxLanguage fill)
 section Plain
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
-  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
+  [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
 /-! ## A plain goal stays plain -/
@@ -105,7 +105,7 @@ example (K : OblIds) (P : IProp GF) (e : Exp) (hK : K ⊆ G) (Φ : Val → IProp
 
 /-! ## At hypotheses a step makes the guarded hypothesis current -/
 
-variable {r g : lwp.Hyp Exp Val GF}
+variable {r g : lwp.Hyp Exp Val (IProp GF)}
 
 example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(λ x, !x + #1) #l) ∗ thCarriers i G ∗ Obl.fuels G 2 ∗ l ↦ some v ∗
@@ -163,7 +163,7 @@ class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF.G
     [FairChoices Idx] : Prop where
   move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
     k ∈ K₁ → ℓq ≤ ℓ →
-    Wit.layer (GF := GF) q ℓq ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗ Obl.fuel k ℓ 1 -∗
+    Wit.layer (PROP := IProp GF) q ℓq ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗ Obl.fuel k ℓ 1 -∗
       |={E}=>m ⌜k ∉ K₂⌝ ∗ Par.kids p₁ (K₁.erase k) ∗ oblKids q (K₂.insert k)
 
 /-- `rec loop _ := loop ()`. -/
@@ -245,7 +245,7 @@ theorem spin_spec (N : Namespace) (i : ThreadId) (l : Loc) (C : List ECtxItem)
       lWP hl(v(&spin) #l) @ i {{ Φ }} := by
   iintro #Hinv HT HG
   lwp_coind as IH
-  ihave HF : Obl.fuels (GF := GF) ∅ 4 $$ []
+  ihave HF : Obl.fuels (PROP := IProp GF) ∅ 4 $$ []
   · iapply Obl.fuels_empty
   unfold spin
   lwp_step
@@ -276,7 +276,7 @@ theorem spin_spec_by_lemma (N : Namespace) (i : ThreadId) (l : Loc)
     (I := fun (_ : Unit) => iprop(threadExpr i C hl(v(&spin) #l) ∗ thCarriers i ∅)))
     $$ [] %() [HT HG]
   · iintro !> %g - #CIH %_ ⟨HT, HG⟩
-    ihave HF : Obl.fuels (GF := GF) ∅ 4 $$ []
+    ihave HF : Obl.fuels (PROP := IProp GF) ∅ 4 $$ []
     · iapply Obl.fuels_empty
     unfold spin
     lwp_step

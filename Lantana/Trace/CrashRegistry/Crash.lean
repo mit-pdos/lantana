@@ -28,15 +28,15 @@ namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
 variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF]
-  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+  [TemporalGS Expr State Event GF.I GF.G]
+  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : GF.I}
 
 section Crash
 variable {S : Spec Expr State Event Tag s} {γ : Names} {E : CoPset} {tags : OblMap Tag}
   {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : ParentMap OblIds} {l : List (OblId × Tag)}
 
-omit [InvGS GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF] in
+omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)] in
 /-- A big separating conjunction over the registered promises is one over the registered tags. -/
 theorem bigSepM_tagsOf (Φ : OblId → IProp GF) :
     ([∗map] k ↦ _x ∈ R, Φ k) ⊣⊢ [∗map] k ↦ _t ∈ tagsOf R, Φ k := by
@@ -69,8 +69,8 @@ theorem crash_acc :
     exact ⟨hwf, htags⟩
   isplitl [HR HK]
   · iapply (BiEntails.of_eq (BigSepM.bigSepM_sep_eq (m := R)
-      (Φ := fun k _ => Obl.assigned (GF := GF) k (Qp.half 1))
-      (Ψ := fun k _ => Par.kids (GF := GF) (.obl k) (kidsOf C (.obl k))))).2
+      (Φ := fun k _ => Obl.assigned (PROP := IProp GF) k (Qp.half 1))
+      (Ψ := fun k _ => Par.kids (PROP := IProp GF) (.obl k) (kidsOf C (.obl k))))).2
     iframe HK
     iapply BigSepM.bigSepM_mono_of_forall (fun {_ _} => sep_elim_left) $$ HR
   iapply BigSepM.bigSepM_forall_elim
@@ -113,8 +113,8 @@ theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : 
           ((get? R k).elim ⌜True⌝ₜ fun x => S.left x.1)
           ((get? R k).elim ⌜True⌝ₜ fun x => S.goal x.1)))).1
     ihave HAB := (BiEntails.of_eq (BigSepM.bigSepM_sep_eq (m := R)
-      (Φ := fun k _ => iprop(Obl.assigned (GF := GF) k (Qp.half 1) ∗
-        Par.kids (GF := GF) (.obl k) (kidsOf C (.obl k))))
+      (Φ := fun k _ => iprop(Obl.assigned (PROP := IProp GF) k (Qp.half 1) ∗
+        Par.kids (PROP := IProp GF) (.obl k) (kidsOf C (.obl k))))
       (Ψ := fun k x => promisePers S k x.1 (f k).1 (f k).2))).2 $$ [HA HB]
     · iframe HA HB
     iapply BigSepM.bigSepM_mono ?_ $$ HAB
@@ -127,9 +127,10 @@ theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : 
   imodintro
   iframe HX Hjs
   unfold promises
-  iapply (BigSepM.bigSepM_dom (S := OblIds) (Φ := fun k => Obl.discharged (GF := GF) k)).2 $$ HD
+  iapply (BigSepM.bigSepM_dom (S := OblIds)
+    (Φ := fun k => Obl.discharged (PROP := IProp GF) k)).2 $$ HD
 
-omit [InvGS GF] [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
   [CrashRegistryG GF Tag] in
 /-- The hand-in: the members' emptied nodes cover the threads the step crashes. -/
 theorem crash_nodes {tc : Nat} {φ : ThreadId → Prop} (hwf : Wf js R C l)
@@ -231,7 +232,7 @@ theorem crash_close_si {X P W Q : IProp GF} {r : GF.I} [HasRank X r] {E₁ E' : 
   iintro HW
   imod Hcl₂ with -
   iapply Hk $$ HX [] HW
-  iapply (bigSepM_tagsOf (R := R) (fun k => Obl.discharged (GF := GF) k)).1 $$ HDs
+  iapply (bigSepM_tagsOf (R := R) (fun k => Obl.discharged (PROP := IProp GF) k)).1 $$ HDs
 
 omit [CrashRegistryG GF Tag] in
 /-- The model update of the tail of a crashing step, at the empty mask: with the killer's fact

@@ -71,8 +71,8 @@ example (N : Namespace) (hinit : (τ.seq 0).cfg = ([], σ)) :
   imod inv_alloc N ⊤ iprop(True) $$ [] with #HI
   · itrivial
   imodintro
-  letI SI : StateInterp Expr State Event W := ⟨fun _ _ _ => iprop(True)⟩
-  letI : LantanaGS Expr State Event Val W :=
+  letI SI : StateInterp Expr State Event (IProp W) := ⟨fun _ _ _ => iprop(True)⟩
+  letI : LantanaGS Expr State Event Val (W).I (IProp W) :=
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fun _ _ => iprop(True) }
   iexists SI, fun _ _ => iprop(True), fun _ _ => iprop(True)
   isplitr

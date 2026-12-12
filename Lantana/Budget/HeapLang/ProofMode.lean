@@ -27,9 +27,9 @@ open scoped Lantana.Measure
 section Rules
 
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
-  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
+  [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {r g : lwp.Hyp Exp Val GF}
+  {r g : lwp.Hyp Exp Val (IProp GF)}
 
 /-- One pure step of the redex of `e` that observes no witness, paid by the gas of the bill `G`,
 which stays the gas of the smaller size `μ'`. -/
@@ -140,7 +140,7 @@ meta def eqThread (i j : Expr) : MetaM Bool :=
   withNewMCtxDepth <| isDefEq i j
 
 /-- The gas of the context whose bill is `G`. -/
-meta def findGasPart? {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀) (G : Expr) :
+meta def findGasPart? {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀) (G : Expr) :
     MetaM (Option GasPart) := do
   let some (name, ty) ← findSpatialHyp hyps fun ty => do
       let some #[G', _, _, _] := lastArgs? ty ``Lantana.Budget.gas 4 | return false
@@ -152,7 +152,7 @@ meta def findGasPart? {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi 
 
 /-- The gases of the context that pay the bill `G`: one gas of `G`, the gases of the parts of an
 insertion or a union, or the gases of `S` for `S.erase k` and `S \ K`. -/
-meta partial def findGasCover? {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
+meta partial def findGasCover? {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (G : Expr) : MetaM (Option GasCover) := do
   if let some p ← findGasPart? hyps G then return some (.part p)
   let G := (← instantiateMVars G).consumeMData
@@ -178,7 +178,7 @@ meta partial def findGasCover? {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u
 
 /-- The token `threadExpr i C e` of the thread `i` with the expression `e`, the bill
 `thCarriers i G` and the gases that pay it. -/
-meta def findGasHyps (tac : String) {u : Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
+meta def findGasHyps (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
     (i e : Expr) : MetaM GasHyps := do
   let some (token, tyT) ← findSpatialHyp hyps fun ty => do
       let some #[i', _, e'] := lastArgs? ty ``threadExpr 3 | return false

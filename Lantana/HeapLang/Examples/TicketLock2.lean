@@ -456,7 +456,7 @@ iteration. When `my` is served, the thread acknowledges its ticket `my + 1` and 
 theorem acquire_spin (i : ThreadId) (C : List ECtxItem) (G : OblIds) (next curr : Loc)
     (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (my : Int) (κp κu : OblId)
     (ℓw : Layer) (F : OblMap (Layer × Measure))
-    (hF : ([∗map] f ↦ lm ∈ F, Obl.fuel (GF := GF) f lm.1 lm.2) ⊢ Obl.fuels G 4)
+    (hF : ([∗map] f ↦ lm ∈ F, Obl.fuel (PROP := IProp GF) f lm.1 lm.2) ⊢ Obl.fuels G 4)
     (Φ : Val → IProp GF) (α : Fuel) :
     alwaysI invN (lockInv γ.γt γ.γa γ.γc next curr R) ⊢
       (γ.γt ↪◯MAP[my]{.discard} κp) -∗ Wit.layer κp ℓw -∗
@@ -754,11 +754,11 @@ theorem acquire_spec : ∃ m : Measure, ∀ (μ : Measure) (i : ThreadId) (G : O
     (tkLayer_lt_tkLayer hℓ0 (by omega) (by omega)) $$ WF HFw with WF
   have hF : ([∗map] f ↦ lm ∈ ((∅ : OblMap (Layer × Measure)) ∪
       (Iris.Std.FiniteMap.ofSet (tkLayer ℓ (n + 1), (50 : Measure)) (G.insert κu) :
-        OblMap (Layer × Measure))), Obl.fuel (GF := GF) f lm.1 lm.2) ⊢
+        OblMap (Layer × Measure))), Obl.fuel (PROP := IProp GF) f lm.1 lm.2) ⊢
       Obl.fuels (G.insert κu) 4 := by
     rw [OblMap.empty_union]
     refine (BigSepM.bigSepM_ofSet
-      (fun f (lm : Layer × Measure) => Obl.fuel (GF := GF) f lm.1 lm.2) (G.insert κu)
+      (fun f (lm : Layer × Measure) => Obl.fuel (PROP := IProp GF) f lm.1 lm.2) (G.insert κu)
       _).1.trans ?_
     refine (Obl.fuels_init _ 50 _).trans ?_
     exact (Obl.fuels_add 4 46 _).trans sep_elim_left

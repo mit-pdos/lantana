@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.OblForestRules
+public import Lantana.ProgramLogic.Ranks
 public import Lantana.Budget.Core.Layer
 public import Lantana.Budget.Core.Cost
 
@@ -103,7 +104,7 @@ theorem fund_layer_mono {L' : Layer} (h : L' ≤ L) (μ : Measure) :
 
 /-- One unit of fuel above the funds pays any measure of the funds, for one obligation. -/
 theorem fund_adopt {ℓ : Layer} (h : L < ℓ) (k : OblId) (μ : Measure) :
-    Obl.fuel (GF := GF) k ℓ 1 ⊢ |==> fund {k} L μ :=
+    Obl.fuel (PROP := IProp GF) k ℓ 1 ⊢ |==> fund {k} L μ :=
   (Obl.fuel_extend k h μ).trans (BIUpdate.mono (fund_singleton k μ).2)
 
 /-- A wait for the obligation `k`, which is below the funds: `Q` holds if it holds given `b` and
@@ -322,13 +323,13 @@ theorem seed_union (A B : OblIds) (ℓ : Layer) :
 /-! ## New obligations -/
 
 section New
-variable {Expr State Event : Type} [InvGS GF] [TemporalGS Expr State Event GF]
-  [StateInterp Expr State Event GF] [TemporalInterp Expr State Event GF]
+variable {Expr State Event : Type} [InvGS GF] [TemporalGS Expr State Event GF.I GF.G]
+  [StateInterp Expr State Event (IProp GF)] [TemporalInterp Expr State Event (IProp GF)]
 
 /-- A new obligation of the layer `ℓ`: it carries a seed, for the one who gets it, and the cost
 `κ` paid at its own layer, for the one who creates it. -/
 theorem new_paid (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (κ : Cost) :
-    Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
+    Par.le (PROP := IProp GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ 1 ∗ paid {k} ℓ κ ∗ Wit.layer k ℓ := by
   iintro Hb Hp HB

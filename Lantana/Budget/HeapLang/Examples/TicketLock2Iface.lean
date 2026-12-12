@@ -40,7 +40,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
 
 /-- `init #()` with a unit of `initDepth` in fuel of the layer `L`; the caller chooses the level
 `ℓ` of the new lock. -/
-abbrev initSpec : lwp.CallSpec Exp Val GF where
+abbrev initSpec : lwp.CallSpec Exp Val (IProp GF) where
   Arg := Layer × Layer × OblIds × List ECtxItem
   call _ := hl(v(&init) #())
   mask _ E := E = ⊤
@@ -54,7 +54,7 @@ abbrev initSpec : lwp.CallSpec Exp Val GF where
 /-- `acquire tl` with a unit of `acquireDepth` in fuel of a layer `L` at or above `ℓ + ω`, for
 the lock of the level `ℓ`; afterwards the unlock obligation `κu`, with one unit of fuel at
 `ℓ`. -/
-abbrev acquireSpec : lwp.CallSpec Exp Val GF where
+abbrev acquireSpec : lwp.CallSpec Exp Val (IProp GF) where
   Arg := Layer × OblIds × Val × TicketLockName × DFrac × Layer ×
     ((R : IProp GF) × (r : GF.I) ×' HasRank R r) × List ECtxItem
   call := fun (_, _, tl, _) => hl(v(&acquire) v(&tl))
@@ -70,7 +70,7 @@ abbrev acquireSpec : lwp.CallSpec Exp Val GF where
 
 /-- `release tl` with a unit of `releaseDepth`: the unlock obligation `κu` among the thread's
 obligations, the lock token and `R`; afterwards `κu` is gone. -/
-abbrev releaseSpec : lwp.CallSpec Exp Val GF where
+abbrev releaseSpec : lwp.CallSpec Exp Val (IProp GF) where
   Arg := Layer × OblIds × Val × TicketLockName × ((R : IProp GF) × (r : GF.I) ×' HasRank R r) ×
     OblId × List ECtxItem
   call := fun (_, _, tl, _) => hl(v(&release) v(&tl))
@@ -83,11 +83,11 @@ abbrev releaseSpec : lwp.CallSpec Exp Val GF where
     thKids i (G.erase κu) ∗ thCarriers i (G.erase κu))
 
 /-- **The interface of the lock, with units.** -/
-abbrev lockIface : lwp.Iface Exp Val GF :=
+abbrev lockIface : lwp.Iface Exp Val (IProp GF) :=
   initSpec.iface ∪ acquireSpec.iface ∪ releaseSpec.iface
 
 /-- Client code against the lock. -/
-abbrev lockX : lwp.Hyp Exp Val GF :=
+abbrev lockX : lwp.Hyp Exp Val (IProp GF) :=
   lwp.client .NotStuck lockIface
 
 /-! ## The lock's triples against the interface -/
@@ -146,7 +146,7 @@ theorem release_specX (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val) (γ : T
 
 /-- The lock implements its three operations. -/
 def LockSpec : Prop :=
-  ∀ X : lwp.Hyp Exp Val GF, initSpec.Implements .NotStuck iprop(emp) X ∧
+  ∀ X : lwp.Hyp Exp Val (IProp GF), initSpec.Implements .NotStuck iprop(emp) X ∧
     acquireSpec.Implements .NotStuck iprop(emp) X ∧ releaseSpec.Implements .NotStuck iprop(emp) X
 
 /-- The lock's budgeted specifications implement its operations. -/

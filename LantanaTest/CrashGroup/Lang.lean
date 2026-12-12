@@ -173,7 +173,7 @@ instance : OFairGpreS Empty GroupGF.G where
 
 instance : ModelGpreS Empty GroupGF.G := {}
 
-instance : RegGpreS Exp St Empty GroupGF := {}
+instance : RegGpreS Exp St Empty GroupGF.I GroupGF.G := {}
 
 instance : TemporalGpreS Empty Exp St Empty GroupGF := {}
 
@@ -199,7 +199,7 @@ def FactsHold (σ : St) (tp : ThreadPool Exp) (l : List Fact) : Prop :=
   (Fact.dead ∈ l ↔ σ = false) ∧ ∀ j, Fact.ret j ∈ l → tp[j]? = some .ret
 
 /-- The ghost state of the language: the temporal layer and the name of the facts. -/
-class GroupGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
+class GroupGS (GF : WorldSig) extends TemporalGS Exp St Empty GF.I GF.G where
   [factsG : Lantana.MonoListG GF.G Fact]
   /-- The name of the facts. -/
   factsName : GName
@@ -239,16 +239,16 @@ instance groupInterp_hasRank (σ : St) (tp : ThreadPool Exp) :
   unfold groupInterp; infer_instance
 
 /-- The language emits no event: the state interpretation ignores the events so far. -/
-instance instStateInterp : StateInterp Exp St Empty GF := ⟨fun σ _ tp => groupInterp σ tp⟩
+instance instStateInterp : StateInterp Exp St Empty (IProp GF) := ⟨fun σ _ tp => groupInterp σ tp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS : LantanaGS Exp St Empty Unit GF where
+instance instLantanaGS : LantanaGS Exp St Empty Unit GF.I (IProp GF) where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (σ : St) (es : List Empty) (tp : ThreadPool Exp) :
-    stateInterp (GF := GF) σ es tp = groupInterp σ tp :=
+    stateInterp (PROP := IProp GF) σ es tp = groupInterp σ tp :=
   rfl
 
 /-- A recorded fact is in the list of the facts. -/

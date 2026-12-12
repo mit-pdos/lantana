@@ -27,8 +27,8 @@ open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
 variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF]
-  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
+  [TemporalGS Expr State Event GF.I GF.G]
+  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 
 /-! ## The registry and the registered structures -/
 
@@ -67,10 +67,11 @@ def regStateFull : IProp GF :=
     ∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m)
 
 /-- The temporal layer is interpreted by the registry state and the whole of its base. -/
-instance regTemporalInterp : TemporalInterp Expr State Event GF := ⟨regStateFull⟩
+instance regTemporalInterp : TemporalInterp Expr State Event (IProp GF) := ⟨regStateFull⟩
 
 theorem temporalInterp_reg :
-    temporalInterp Expr State Event (GF := GF) = regStateFull (Expr := Expr) (State := State) :=
+    temporalInterp Expr State Event (PROP := IProp GF) = regStateFull (Expr := Expr)
+      (State := State) :=
   rfl
 
 instance regEntryInterp_persistent (p : Nat) (e : RegEntry GF.I (EventCfg Expr State Event)) :
@@ -88,8 +89,8 @@ instance regEntries_persistent (l : List (Nat × RegEntry GF.I (EventCfg Expr St
 (`regTemporalInterp_register`). -/
 class TemporalRegister (Expr State Event : outParam Type) (GF : WorldSig) {Val Idx : Type}
     [Language Expr State Event Val] [Crash Expr State Event Val] [InvGS GF] [ModelGS Idx GF.G]
-    [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
-    [Fairness.Assumptions Idx Expr State] [TemporalInterp Expr State Event GF] :
+    [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
+    [Fairness.Assumptions Idx Expr State] [TemporalInterp Expr State Event (IProp GF)] :
     Prop where
   /-- Registering the entry `e` at the current position `n`, given its interpretation. -/
   register : ∀ (e : RegEntry GF.I (EventCfg Expr State Event))
@@ -101,7 +102,7 @@ class TemporalRegister (Expr State Event : outParam Type) (GF : WorldSig) {Val I
         historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e
 
 /-- `TemporalRegister.register` with the layer found by instance search. -/
-theorem temporalInterp_register [TemporalInterp Expr State Event GF]
+theorem temporalInterp_register [TemporalInterp Expr State Event (IProp GF)]
     [TemporalRegister Expr State Event GF] (e : RegEntry GF.I (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     temporalInterp Expr State Event ⊢
@@ -130,7 +131,7 @@ def alwaysIGuar (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
   iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
     regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗ histEvent p st ∗ inv N P)
 
-omit [StateInterp Expr State Event GF] in
+omit [StateInterp Expr State Event (IProp GF)] in
 theorem alwaysIGuar_unfold (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) :
     alwaysIGuar N P G = iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
@@ -229,7 +230,7 @@ section Read
 variable {E : CoPset} {P : IProp GF}
 
 section
-variable [TemporalInterp Expr State Event GF]
+variable [TemporalInterp Expr State Event (IProp GF)]
 
 omit [Fairness.Assumptions Idx Expr State] in
 /-- A model update with fancy updates before and after reading the model, at any view, which it
@@ -358,7 +359,7 @@ instance alwaysI_hasRank (N : Namespace) (P : IProp GF) {s t : GF.I} [HasRank P 
     HasRank (alwaysI (Expr := Expr) (State := State) N P) t := by
   rw [alwaysI_eq]; infer_instance
 
-omit [StateInterp Expr State Event GF] in
+omit [StateInterp Expr State Event (IProp GF)] in
 theorem alwaysIGuar_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) : alwaysIGuar N P G ⊢ inv N P := by
   rw [alwaysIGuar_unfold]
@@ -435,7 +436,7 @@ instance untilIDone_hasRank (k : OblId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'
     HasRank (untilIDone (Expr := Expr) (State := State) k Q) r' := by
   rw [untilIDone_eq]; infer_instance
 
-omit [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State] in
+omit [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State] in
 theorem untilIGuarPers_inv (s : GF.I) (N : Namespace) (k : OblId) (P : IProp GF) {r : GF.I}
     [HasRank P r] (G₁ G₂ : TrProp (EventCfg Expr State Event)) :
     untilIGuarPers s N k P G₁ G₂ ⊢ Obl.inv N k P (untilDischarged s k G₂) := by
