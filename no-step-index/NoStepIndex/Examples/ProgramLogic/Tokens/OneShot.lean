@@ -413,13 +413,14 @@ end Main
 /-- **The ranks**, at the ranks `Nat`: the queue's element, its content and its precondition have
 rank `0`, its handle rank `1`; the judgment the task owns (the resource `R` of `mainO_spec`) fits
 at the level `1` of the table, which fits at `1`. -/
-theorem ranks [LabelGS Nat FBase (Over NoLabels RegF) NoLabels] (γ : Nat) (N : Name → Prop) (t q : Val) (x c l : Loc) :
-    HasRank (onceTask (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) γ truePre t) 0 ∧
-      HasRank (oqContent (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) γ truePre l) 0 ∧
+theorem ranks [LabelGS Nat FBase (Over NoLabels RegF) NoLabels] (γ : Nat) (N : Name → Prop)
+    (t q : Val) (x c l : Loc) :
+    HasRank (onceTask (I := Nat) (GF := Over NoLabels RegF) γ truePre t) 0 ∧
+      HasRank (oqContent (I := Nat) (GF := Over NoLabels RegF) γ truePre l) 0 ∧
       HasRank (isOQ (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) 0 N γ truePre q) 1 ∧
-      Fits 1 (pwpAt 1 (fnIface (GF := Over NoLabels RegF) (U := NoLabels) 1 γ truePre truePost) ⊥ (cut 1)
+      Fits 1 (pwpAt 1 (fnIface (GF := Over NoLabels RegF) 1 γ truePre truePost) ⊥ (cut 1)
         hl(v(&(kV x c)) #()) (fun _ => iprop(True))) ∧
-      TableFits 1 (truePre (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels)) truePost :=
+      TableFits 1 (truePre (I := Nat) (GF := Over NoLabels RegF)) truePost :=
   ⟨inferInstance, inferInstance, inferInstance,
     fits_pwpAt (fun σ => fits_heapInterp 1 (heapOf σ)) (fun _ => fits_true 1)
       (NSet.Subset.refl _) (fun _ => fits_true 1), inferInstance⟩

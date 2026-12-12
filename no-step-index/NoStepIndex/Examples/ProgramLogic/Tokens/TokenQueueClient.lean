@@ -327,13 +327,14 @@ end Main
 resource of the later lock `lk` and the body of the flag have rank `0`; the handles of the two
 locks rank `1`; the table fits at the level `1`. -/
 theorem ranks (γ : Nat) (N : Name → Prop) (x a q : Val) (c l : Loc) :
-    HasRank (tPre (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) x a) 0 ∧
-      HasRank (tqContent (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) γ tPre c) 0 ∧
+    HasRank (tPre (I := Nat) (GF := Over NoLabels RegF) x a) 0 ∧
+      HasRank (tqContent (I := Nat) (GF := Over NoLabels RegF) γ tPre c) 0 ∧
       HasRank (isTQ (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) 0 N γ tPre q) 1 ∧
-      HasRank (counterRes (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) c) 0 ∧
-      HasRank (isLock (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) 0 N hl_val(#l) (counterRes c)) 1 ∧
-      HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat NoLabels) 0 ∧
-      TableFits 1 (tPre (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels)) tPost :=
+      HasRank (counterRes (I := Nat) (GF := Over NoLabels RegF) c) 0 ∧
+      HasRank (isLock (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) 0 N hl_val(#l)
+        (counterRes c)) 1 ∧
+      HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat (Over NoLabels RegF)) 0 ∧
+      TableFits 1 (tPre (I := Nat) (GF := Over NoLabels RegF)) tPost :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance⟩
 
