@@ -81,7 +81,7 @@ The proof is the chain `d ≤ C(d) ≤ C(t) ≤ d`. The work is in meeting the h
 
 The logic says what can be stored: propositions that fit at the rank. The theory says when a
 self-referential contract equals something storable. The dictionary is exact
-(`Model/Contracts/DescentTower.lean`):
+(`Model/Combined/Descent.lean`):
 
 | Theory | Logic |
 |---|---|
@@ -225,7 +225,7 @@ Corrections that the mechanization produced (the file headers list the minor one
 |---|---|
 | `Model/Contracts/Antitone.lean` | Theorem 1 (`Anchored`), Corollary 2, two roles, `passes`, `preimage` |
 | `Examples/Model/Contracts/RelationalTests.lean` | §1.2–§2.5 of the note: kernels, composition and testing, nested and parameterized fixed points, Galois connection, squaring |
-| `Model/Contracts/Descent.lean`, `Model/Contracts/DescentTower.lean` | §2.6: stratification, descent; the tower as the instance |
+| `Model/Contracts/Descent.lean`, `Model/Combined/Descent.lean` | §2.6: stratification, descent; the tower as the instance |
 | `Model/Contracts/Reflection.lean`, `Examples/Model/Contracts/Switch/ReflectionRegistry.lean` | test reflection, paired roles, descent of an anchored pair, handler certificates |
 | `Examples/Model/Contracts/PositiveCone.lean` | §2.3 |
 | `Examples/Model/Contracts/Continuation.lean`, `Examples/ProgramLogic/Contracts/ContinuationInvariant.lean` | §2.7 and instance (a) |

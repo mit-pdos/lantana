@@ -566,7 +566,7 @@ the handles `isQueue r N q J` of all registered queues (`queueFam`, an invariant
 Two general theorems carry the per-instance development over, so nothing of §11 to §11.2 is
 proved again:
 
-* *Implementations* (`CallSpec.Implements.family`, `ProgramLogic/Knowledge/Licence.lean`). For any family
+* *Implementations* (`CallSpec.Implements.family`, `ProgramLogic/Judgment/Licence.lean`). For any family
   `C : H → CallSpec` of call specifications and any token, implementations of the instances and
   a lookup from a token to the handle of its instance implement "a call of `C h`, for some `h`
   whose token is given". For the queue the instances are implemented by `queue_implements`, the
@@ -649,7 +649,7 @@ rules for creation, `acquire` and `release` mention `P` only (`pwp_newLock_at`,
 `pwp_acquire_at`, `pwp_release_at`), the handle is persistent and fits everywhere, and tables
 are composed by sums, with the membership of an entry found by instance search
 (`Table.ofLoc`, `Table.sum`). The general form, for any family of call specifications, is
-`CallSpec.handle` with `CallSpec.gwp_of_handle` (`ProgramLogic/Knowledge/Licence.lean`).
+`CallSpec.handle` with `CallSpec.gwp_of_handle` (`ProgramLogic/Judgment/Licence.lean`).
 
 The tests: one critical section, specified once per instance, is used with a table handle,
 with a direct handle and at a link (`crit_spec`, `crit_at`, `crit_isLock`, `crit_linked`). A

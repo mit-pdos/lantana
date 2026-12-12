@@ -149,7 +149,7 @@ hypotheses and an interface, with one closing theorem, and adds a guard to the m
 `docs/consistent-knowledge.md`, and its licence and claims are in `ProgramLogic/Knowledge/`.
 The families of interfaces over tokens and the handles (`CallSpec.family`,
 `CallSpec.Implements.family`, `CallSpec.handle`) are there too, in
-`ProgramLogic/Knowledge/Licence.lean`, as the licence of a knowledge. A review guide with a
+`ProgramLogic/Judgment/Licence.lean`, as the licence of a knowledge. A review guide with a
 brief on each file, bottom-up, is `docs/no-step-index-review-guide.md`.
 
 The package is too large to read through, and nothing requires it. Every file starts with a
