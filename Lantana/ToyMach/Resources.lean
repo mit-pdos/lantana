@@ -21,7 +21,7 @@ public import NoStepIndex.Ghost.Lib.MonoNat
 The ghost state (`ToyGpreS`, `ToyGS`): the mirrors of the state with the names of each era
 (`EraNames`, `isEra`, `eraMirror`), the records of the threads' bills (`billIs`) and the records
 of the halted harts (`hartHalted`), all of rank zero.  The state interpretation
-(`instStateInterp`, of rank zero: `instStateInterpRank`) holds the pure facts (`StateOk`), a
+(`instStateInterp`, of rank zero) holds the pure facts (`StateOk`), a
 half of each mirror (`stateMirrors`), the halted harts (`haltedMirror`) and the ledger
 (`ledger`), which has for every thread its bill and the fuel that pays its steps (`ledgerEntry`,
 `hartFair`, `hartRank_step`, `ledgerEntry_dev_step`, `ledgerEntry_insert`, `ledgerEntry_erase`).
@@ -1579,10 +1579,6 @@ instance instLantanaGS [TemporalGS Expr State Event GF] : LantanaGS Expr State E
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
-
-/-- The state interpretation has rank zero. -/
-instance instStateInterpRank : StateInterpRank Expr State Event GF :=
-  ⟨fun _ _ _ => by unfold stateInterp instStateInterp; infer_instance⟩
 
 theorem stateInterp_eq [TemporalGS Expr State Event GF] (σ : State) (es : List Event)
     (tp : ThreadPool Expr) :

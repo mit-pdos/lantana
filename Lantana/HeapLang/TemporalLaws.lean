@@ -11,8 +11,8 @@ public import Lantana.Trace.Guarantee
 
 The heap assertions are state facts (`StateFact`), so that they are the atoms of trace
 properties: `l ↦{dq} v` says `PointsToSat l dq v`, `threadExpr i C e` says
-`ThreadExprSat i C e`, and a freed location `l ↦{dq} none` says `FreedSat l`; the state
-interpretation has rank zero (`StateInterpRank`). See `docs/adequacy.md`, §2.1.
+`ThreadExprSat i C e`, and a freed location `l ↦{dq} none` says `FreedSat l`. See
+`docs/adequacy.md`, §2.1.
 -/
 
 @[expose] public noncomputable section
@@ -20,10 +20,6 @@ interpretation has rank zero (`StateInterpRank`). See `docs/adequacy.md`, §2.1.
 namespace Lantana.HeapLang
 
 open Iris Iris.BI Iris.ProofMode Lantana
-
-instance instStateInterpRank {GF : WorldSig} [HeapStateGS GF] :
-    StateInterpRank Exp State Empty GF :=
-  ⟨fun σ _ tp => stateInterp_hasRank σ tp⟩
 
 variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF] [HeapGS GF]
 
