@@ -37,7 +37,7 @@ is an equivalence where `V` is monotone on the global knowledges (`known_exact`)
 What a proof of a claim knows of the knowledge `G` it is proved against is that it is generated:
 it contains what is known, and it has every property that `V` and meets preserve
 (`generated_mem`: induction on the generation). In the tower such a property is that the
-knowledge fits at a rank (`NoStepIndex/Model/Knowledge/Tower.lean`). What is known among any
+knowledge fits at a rank (`NoStepIndex/Model/Combined/Support.lean`). What is known among any
 class of admissible knowledges that is closed under `V` and under meets (`Lattice.knownAmong`,
 `NoStepIndex/Model/Knowledge/Robust.lean`) is known (`le_known`): nothing is gained from another
 choice of the class, so the logic has no parameter for it.
@@ -49,7 +49,7 @@ claims is valid at every global knowledge of the closed world that contains the 
 the cut (`knownAt_coind`); a consistent knowledge is what is known in the world closed at itself
 (`knownAt_self`); the open world is `known` (`knownAt_top`); and it unfolds exactly as soon as its
 validity entails it (`knownAt_exact`). Storage at a rank, the rule that needs the tower, is
-`fits_knownAt` (`NoStepIndex/Model/Knowledge/Tower.lean`); what it is for a monotone validity,
+`fits_knownAt` (`NoStepIndex/Model/Combined/Support.lean`); what it is for a monotone validity,
 `NoStepIndex/Model/Regimes/BIMonotone.lean`. -/
 
 namespace NoStepIndex
