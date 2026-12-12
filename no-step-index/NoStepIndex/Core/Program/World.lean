@@ -194,13 +194,6 @@ theorem frame_galois {P : PROP} (x y : NSet Nm × Expr × (Val → PROP) → PRO
   rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
   exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩
 
-omit [BIUpdate PROP] in
-/-- A persistent proposition distributes over a big separating conjunction. -/
-theorem sep_bigSepL_of_persistent [Persistent R] {A : Type _} {l : List A} {Ψ : A → PROP} :
-    R ∗ ([∗list] x ∈ l, Ψ x) ⊢ [∗list] x ∈ l, iprop(R ∗ Ψ x) :=
-  (sep_mono_left (intuitionistically_of_intuitionistic.2.trans
-    (bigSepL_intro fun _ _ _ => intuitionistically_elim))).trans bigSepL_sep_eqv.2
-
 /-- A persistent proposition enters the continuations of a step of the program: the reduct and
 every forked thread receive it. -/
 theorem wpPre_sep_persistent [Persistent R] {W : NSet Nm × Expr × (Val → PROP) → PROP} :

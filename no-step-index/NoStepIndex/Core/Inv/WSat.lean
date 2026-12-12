@@ -306,6 +306,20 @@ theorem bigSepL_and_elim_right : ([∗list] x ∈ l, iprop(X x ∧ Y x)) ⊢ [�
 
 end bigSepL
 
+section persistent
+
+omit [BIUpdate PROP]
+
+variable {R : PROP}
+
+/-- A persistent proposition distributes over a big separating conjunction. -/
+theorem sep_bigSepL_of_persistent [Persistent R] {A : Type _} {l : List A} {Ψ : A → PROP} :
+    R ∗ ([∗list] x ∈ l, Ψ x) ⊢ [∗list] x ∈ l, iprop(R ∗ Ψ x) :=
+  (sep_mono_left (intuitionistically_of_intuitionistic.2.trans
+    (bigSepL_intro fun _ _ _ => intuitionistically_elim))).trans bigSepL_sep_eqv.2
+
+end persistent
+
 /-- World satisfaction over a disjoint union of domains splits into world satisfaction over
 each (note 1, §4: `W_b ≡ ↑W_a ∗ T_{a,b}`). -/
 theorem wsat_union {S T : NSet Nm} {d : K → PROP} (hST : NSet.Disjoint S T) :

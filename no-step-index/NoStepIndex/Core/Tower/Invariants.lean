@@ -72,6 +72,14 @@ theorem nspace_subset_univ : NSet.Subset (nspace r N) NSet.univ :=
 theorem nspace_disjoint_of_ne (h : r ≠ s) : NSet.Disjoint (nspace r N) (nspace s M) :=
   fun _ hr hs => h (hr.1.symm.trans hs.1)
 
+/-- The names of two namespaces of rank `r` are the names of one namespace of rank `r`, whose
+local names are those of either. -/
+theorem nspace_union (r : I) (N₁ N₂ : Name → Prop) :
+    NSet.union (nspace r N₁) (nspace r N₂) = nspace r (fun i => N₁ i ∨ N₂ i) := by
+  funext k
+  exact propext ⟨fun h => h.elim (fun h => ⟨h.1, .inl h.2⟩) (fun h => ⟨h.1, .inr h.2⟩),
+    fun h => h.2.elim (fun h' => .inl ⟨h.1, h'⟩) (fun h' => .inr ⟨h.1, h'⟩)⟩
+
 variable [Rank I] {a b : I}
 
 /-- The names of rank `r` are below every rank above `r`. -/
