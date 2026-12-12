@@ -398,10 +398,10 @@ Two further instances are mechanized.
   it with the class (`rel_good_eq_good`). The body of the invariant then unfolds to "the stored
   closure satisfies its `wp` under this very invariant", with no later
   (`slotBody_good_unfold`).
-- **The xv6 process/scheduler switch** (`Examples/Switch/`), with two roles and descent. The
-  upper level adds a registry of interrupt-handler credentials. The contract quantifies over
-  all frames of that registry, and the solution is proved not to depend on them
-  (`full_pair_unique_from_tests`).
+- **The xv6 process/scheduler switch** (`Examples/Model/Contracts/Switch/`), with two roles
+  and descent. The upper level adds a registry of interrupt-handler credentials. The contract
+  quantifies over all frames of that registry, and the solution is proved not to depend on
+  them (`full_pair_unique_from_tests`).
 
 ### 3.3 Costs and limits
 

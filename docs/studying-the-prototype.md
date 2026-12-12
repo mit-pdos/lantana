@@ -6,7 +6,8 @@ This note is for the agent who revises the port of Lantana to the model without 
 revision: what to set up, in what order to read, what to check for yourself, how the
 prototype's notions correspond to the port's, and what not to take from it. That branch
 continues `agent/no-step-index-proto`, the branch on which the prototype was first written:
-the same package, divided into a core and libraries.
+the same package, divided since into a model and a program logic, with HeapLang as their
+instance.
 
 It does not repeat the two documents it sits beside, both on the prototype branch.
 `no-step-index/README.md` describes the design and maps every claim to a theorem.
@@ -14,8 +15,13 @@ It does not repeat the two documents it sits beside, both on the prototype branc
 for each change. Read this note first; it says when to open each of them.
 
 State described: the prototype on 2026-12-11, after its division into `Core/`, `Lang/` and
-`Lib/` (the tip of its branch), the port at `fd52916`, the trial branch at `126dce0`. If a tip has
-moved, the commands below still work and the counts may differ.
+`Lib/`, the port at `fd52916`, the trial branch at `126dce0`. On 2026-12-12 the prototype was
+reorganized (the tip of its branch): its directories are now `Model/`, `ProgramLogic/`,
+`HeapLang/`, `Examples/Model/` and `Examples/ProgramLogic/`, its theory of self-reference was
+redesigned on knowledge at a cut (`Model/Knowledge/Cut.lean`), and two examples of the model
+with no program were added. The paths, the sizes of files and the checks below are of that
+state; the comparison with the port in §1 was measured on 2026-12-11. If a tip has moved, the
+commands below still work and the counts may differ.
 
 ## 1. What you are looking at
 
@@ -23,7 +29,7 @@ There are four trees, and two of them use the same directory name.
 
 | Tree | Where | What it is |
 |---|---|---|
-| the prototype | `no-step-index/NoStepIndex/` on `agent/no-step-index-theory` (worktree `/work/wt/lantana-no-step-index-theory`) | 152 files, about 53,000 lines in four parts: the core (a logic with no later modality and no step index, a program logic with one judgment and interfaces), the heap and HeapLang, libraries over the core, and examples closed by adequacy. Safety only. A lake package of its own. |
+| the prototype | `no-step-index/NoStepIndex/` on `agent/no-step-index-theory` (worktree `/work/wt/lantana-no-step-index-theory`) | 163 files, about 55,000 lines in two parts and an instance: the model (a logic with no later modality and no step index, stratified storage, and the theory of self-reference at one rank), the program logic (one judgment, interfaces, linking), each a core with libraries over it, HeapLang, and examples closed by adequacy, divided as the theory is. Safety only. A lake package of its own. |
 | the port's library | `no-step-index/NoStepIndex/` on `agent/no-step-index-port` | 80 files: a fork of the prototype taken on 2026-12-08 (at `d3fe795`) and extended for the port (`Ghost/`, `Mask/`, `Pilot/`). A library of the port's root package. |
 | the ported Lantana | `Lantana/`, `LantanaTest/` on `agent/no-step-index-port` | Lantana over the port's library: `lWP`, obligations, fuel, guarantees, the examples. |
 | the trials | `agent/no-step-index-port-trials` (no worktree) | the port at `fd52916` plus twenty-one commits: five trials of the proposals, compiled. |
@@ -32,7 +38,7 @@ So a file and its counterpart are at different paths: the floor is `Model/Tower/
 the prototype (487 lines) and `Tower/Floor.lean` in the port's library (74). **In this note a
 path without a branch is the prototype's**, relative to `no-step-index/NoStepIndex/`.
 
-How far apart the two libraries are, measured at the tips above:
+How far apart the two libraries were on 2026-12-11, measured at the tips above:
 
 - 56 files of the port's library have a counterpart in the prototype (each at a new path,
   see the README's Layout). None is textually identical; most share 80% to 98% of their
@@ -43,13 +49,20 @@ How far apart the two libraries are, measured at the tips above:
 - 24 files exist only in the port: `Ghost/` (9), `Mask/` (4), `Pilot/` (7),
   `Program/GWeakestPre.lean`, `Program/TotalAdequacy.lean` (in the prototype:
   `ProgramLogic/Judgment/Total/Adequacy.lean`), `Fixpoint/GPacoTest.lean`, `Examples/TraverseCoind.lean`.
-- 96 files exist only in the prototype: 19 in `Core/` (12 in `Core/Program/`: the parts of
-  the judgment, interfaces, calls, linking, implementations, `twp`; `RankLe` and `WorldOrder`
-  in `Core/Tower/`; `WeakestPre`, `Compose` and `Level` in `Core/Level/`;
-  `ProgramLogic/Coinduction/Simulation.lean`, `Model/Inv/WorldOrder.lean`), 7 in `Lang/` (the parts of
-  HeapLang, `HeapAdequacy`), 18 in `Lib/` (all of `Lib/Tokens/`, `Lib/Stored/`,
-  `Lib/Knowledge/` and `Lib/Scoped/`, and `Signature.lean` and the two files `Knowledge.lean`
-  of `Lib/Labels/` and `Lib/Contracts/`), and 52 examples.
+- 96 files existed only in the prototype on 2026-12-11. In today's directories: 19 of the
+  core (12 in `ProgramLogic/Judgment/`: the parts of the judgment, interfaces, calls, linking,
+  implementations, `twp`; `WeakestPre`, `Compose` and `Level` in `ProgramLogic/Level/`;
+  `ProgramLogic/Coinduction/Simulation.lean`; `RankLe` and `WorldOrder` in `Model/Tower/`,
+  `Model/Inv/WorldOrder.lean`), 8 in `HeapLang/` (the parts of HeapLang, `Adequacy`,
+  `TokensAdequacy`), 17 libraries (all of `Model/Tokens/`, `ProgramLogic/Tokens/`,
+  `ProgramLogic/Stored/`, `ProgramLogic/Knowledge/` and `ProgramLogic/Scoped/`, the files
+  `Knowledge.lean` and `BIKnowledge.lean` of `Model/Knowledge/`, `Model/Labels/Signature.lean`,
+  and the two files `Knowledge.lean` of the labels and the contracts, which have since
+  dissolved into `Model/Labels/Block.lean` and `Model/Contracts/Antitone.lean`), and 52
+  examples. The reorganization of 2026-12-12 added 13 files, none with a counterpart in the
+  port: `Cut.lean` and `Tower.lean` of `Model/Knowledge/`, the five files of `Model/Regimes/`,
+  `Model/Scoped/Instance.lean`, `ProgramLogic/Coinduction/Closing.lean`, `HeapLang/Scoped.lean`,
+  `Examples/Model/Order/MixedFixpoint.lean` and the two files of `Examples/Model/Knowledge/`.
 
 On the port, Lantana imports from the library the model (through `Tower/Saved`, `Tower/Floor`,
 `Tower/Cut`), `Mask/`, `Ghost/`, `Inv/Plain`, `Fixpoint/GPaco` and `Fixpoint/BIFix`. It does
@@ -58,12 +71,15 @@ not import the library's `Program/`: its judgment `lWP` is defined in
 
 That gives the frame for the whole study:
 
-- The prototype's model (`Core/Logic/`, `Core/Algebra/`, `Core/Fixpoint/`, `Core/Inv/`,
-  `Core/Tower/`, the heap in `Lang/`, the libraries of labels and of contracts)
+- The prototype's model (`Model/Order/`, `Model/Logic/`, `Model/Algebra/`, `Model/Inv/`,
+  `Model/Tower/`, the heap in `Model/Heap/`, the libraries of labels and of contracts)
   has counterpart files in the port's library. What is new there can be **taken as
-  files**, after a diff.
-- The prototype's program logic (`Core/Program/`, `Core/Level/`, HeapLang), the libraries over it and its examples have no counterpart that Lantana uses.
-  They are **models to restate** on `lWP`.
+  files**, after a diff. Its theory of self-reference (`Model/Knowledge/`, `Model/Regimes/`),
+  its tokens (`Model/Tokens/`) and the logic of scopes (`Model/Scoped/`) have no counterpart
+  there, and mention no program.
+- The prototype's program logic (`ProgramLogic/`, but for `ProgramLogic/Coinduction/GPaco.lean`,
+  whose counterpart `Fixpoint/GPaco` Lantana imports), HeapLang (`HeapLang/`) and its examples
+  have no counterpart that Lantana uses. They are **models to restate** on `lWP`.
 
 What the prototype is not. It has no obligations, fuel, measures, layers, trace guarantees or
 fairness: it proves safety, and termination for `twp`. Its masks are predicates on names
@@ -77,7 +93,7 @@ about liveness is the fifth trial, on the trial branch.
 
 ```
 git show agent/no-step-index-theory:no-step-index/README.md
-git show agent/no-step-index-theory:no-step-index/NoStepIndex/Core/Program/Judgment.lean
+git show agent/no-step-index-theory:no-step-index/NoStepIndex/ProgramLogic/Judgment/Judgment.lean
 git grep -n "theorem pwp_link" agent/no-step-index-theory -- no-step-index/NoStepIndex
 git ls-tree -r --name-only agent/no-step-index-theory -- no-step-index/NoStepIndex/Examples
 ```
@@ -109,7 +125,7 @@ runs them all):
 | Command | Output |
 |---|---|
 | `lake build` | no warning, no `sorry` |
-| `python3 scripts/check-layers.py` | the imports of the four parts and of the layers of `Core/`: one line per part or layer with its number of modules, then `layering: ok` |
+| `python3 scripts/check-layers.py` | the rules R1 to R5 of its header and the table of the layers: one line per directory with its tier (core, library, instance, examples), its number of modules and the directories it imports, then `layering: ok` |
 | `python3 scripts/check-citations.py` | 89 lines, all intended (names of the Rocq proof of concept and of Lantana in comparison tables) |
 | `lake env lean scripts/LintAll.lean` | 4 findings, all intended (an instance `HasRank P r` that only fixes a rank) |
 | `lake env lean scripts/Axioms.lean` | no axiom declared; the closed theorems depend on `propext`, `Classical.choice` and `Quot.sound` only |
@@ -122,15 +138,19 @@ axiom.
 
 ## 3. How to read a file
 
-The package has four parts: the core theory (`Core/`), the heap and HeapLang (`Lang/`), the
-libraries (`Lib/`) and the examples (`Examples/`). The core is two techniques, the stratified
-model and the judgment relative to hypotheses and an interface, with one closing theorem; the
-rest are libraries over it (README, "The core and the derived libraries"). `Lib/Knowledge/`
-(consistent knowledge, its licence, claims) is new since this note was first written; its
-theory is `docs/consistent-knowledge.md`. The families of interfaces over tokens and the
-handles (`CallSpec.family`, `CallSpec.Implements.family`, `CallSpec.handle`) are there too, in
-`ProgramLogic/Knowledge/Licence.lean`, as the licence of a knowledge. A review guide with a brief on
-each file, bottom-up, is `docs/no-step-index-review-guide.md`.
+The package has two parts, the model (`Model/`) and the program logic (`ProgramLogic/`), each a
+core with libraries over it; HeapLang is their instance (`HeapLang/`), and the examples are
+divided as the theory is (`Examples/Model/`, `Examples/ProgramLogic/`). The model is the logic,
+stratified storage and the theory of self-reference at one rank, consistent knowledge as
+knowledge at a cut (`Model/Knowledge/`); blocks of labels, anchored fixed points, strata and
+the measure are libraries derived from it. The program logic is the judgment relative to
+hypotheses and an interface, with one closing theorem, and adds a guard to the model (README,
+"Design"). Consistent knowledge is new since this note was first written; its theory is
+`docs/consistent-knowledge.md`, and its licence and claims are in `ProgramLogic/Knowledge/`.
+The families of interfaces over tokens and the handles (`CallSpec.family`,
+`CallSpec.Implements.family`, `CallSpec.handle`) are there too, in
+`ProgramLogic/Knowledge/Licence.lean`, as the licence of a knowledge. A review guide with a
+brief on each file, bottom-up, is `docs/no-step-index-review-guide.md`.
 
 The package is too large to read through, and nothing requires it. Every file starts with a
 module docstring that says what the file holds and what it builds on. For each file:
@@ -194,8 +214,8 @@ cut.
 
 *Read:* `Model/Tower/Rank.lean` (204 lines), `Model/Tower/World.lean` (625; the docstring and
 `World`, `proj`, `glue`, `sect`), `Model/Tower/Fits.lean` (408), `Model/Tower/HasRank.lean` (396),
-`Model/Tower/RankLe.lean` (165), `Model/Tower/Floor.lean` (487), `ProgramLogic/Stored/Judgment.lean` (167),
-`Model/Tower/Invariants.lean` (427).
+`Model/Tower/RankLe.lean` (165), `Model/Tower/Floor.lean` (487), `ProgramLogic/Stored/Judgment.lean` (188),
+`Model/Tower/Invariants.lean` (435).
 
 *Statements:* `Fits`, `HasRank`, `RankLe`, `FitsBelow`; `floor`, `floor_intro`, `floor_elim`,
 `floor_iff_exists`, `modalityFloor`; `invP_alloc`, `invP_acc`; `pwpAt_floor`.
@@ -239,7 +259,7 @@ proposal. `ProgramLogic/Coinduction/GPaco.lean` came from the port; the prototyp
 
 *Aim:* be able to state the linking theorem and what a library owes per operation.
 
-*Read:* `ProgramLogic/Coinduction/Simulation.lean` (171), `ProgramLogic/Judgment/World.lean` (389),
+*Read:* `ProgramLogic/Coinduction/Simulation.lean` (171), `ProgramLogic/Judgment/World.lean` (382),
 `ProgramLogic/Judgment/Call.lean` (186), `ProgramLogic/Judgment/Link.lean` (453), `ProgramLogic/Judgment/Implements.lean`
 (411).
 
@@ -337,7 +357,7 @@ Compare before taking anything:
 
 ```
 git diff agent/no-step-index-port:no-step-index/NoStepIndex/Tower/Floor.lean \
-         agent/no-step-index-theory:no-step-index/NoStepIndex/Core/Tower/Floor.lean
+         agent/no-step-index-theory:no-step-index/NoStepIndex/Model/Tower/Floor.lean
 ```
 
 Do not overwrite a file of the port's library with the prototype's. The port's copies carry
@@ -360,9 +380,9 @@ calls, no counterpart of `Callable`, and no algebra of implementations.
   linking, the coinductive closing of claims, the two hypotheses in `Callable` and
   `Implements`).
 - Masks and the language (§1).
-- The logic of scopes (`Lib/Scoped/`): it needs a program logic that is generic in its logic,
-  which the port's is not. Proposal 5 is a direction, not a change.
-- The kernels (`Examples/Kernel/`): two harts and two processes, fixed.
+- The logic of scopes (`Model/Scoped/`, `ProgramLogic/Scoped/`): it needs a program logic that
+  is generic in its logic, which the port's is not. Proposal 5 is a direction, not a change.
+- The kernels (`Examples/ProgramLogic/Kernel/`): two harts and two processes, fixed.
 
 ## 7. Traps
 

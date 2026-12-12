@@ -479,7 +479,7 @@ queue's; the containment is found by instance search, so a proof against a union
 interfaces calls each library's rules directly. A specification proved against the queue's
 interface alone holds against every larger one (`pwp_sub_iface`; `decr_spec_sub`,
 `helper2_spec_sub`, …). Four programs test the composition
-(`no-step-index/NoStepIndex/Examples/`):
+(`no-step-index/NoStepIndex/Examples/ProgramLogic/`):
 
 * **Two queues whose tasks call each other** (`TaskQueueCompose.lean`), the case that §10
   lists as not covered by the class-based design. A task of the first queue puts into the
@@ -687,8 +687,9 @@ in scope.
 
 That form was examined afterwards. No index on the judgment is needed: the instances known
 in a scope are a parameter of the *propositions*, and the same judgment is taken in the logic
-of propositions that are monotone in the scope (`ProgramLogic/Scoped/Instance.lean`; the lock with
-instances created in a scope, `Examples/ProgramLogic/Scoped/LockScoped.lean`).
+of propositions that are monotone in the scope (`Model/Scoped/Instance.lean`,
+`ProgramLogic/Scoped/Instance.lean`; the lock with instances created in a scope,
+`Examples/ProgramLogic/Scoped/LockScoped.lean`).
 
 ### 11.6 For the port
 

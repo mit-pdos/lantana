@@ -21,37 +21,38 @@ is checked).
 1. **The model** (`Model/`, section 3). Propositions are predicates on one world, built as a
    tower over ranks. What an invariant of rank `r` stores is a proposition about the world
    below `r` (`Fits r P`), so opening an invariant gives its body with no later. A proposition
-   that does not fit is stored as its floor. Self-reference at one rank is in the model too:
-   a *knowledge* is a family `G : C → PROP` of claims, a *validity* `V` says which claims are
-   valid at a knowledge and has no law, and a knowledge `G` is *consistent* when its claims
-   are valid at `G`. The one construction is knowledge at a cut, `knownAt u V`: what is known
-   for `V` in the world closed at the cut `u`. It exists for every validity and every cut, every
+   that does not fit is stored as its floor. Self-reference at one rank is in the model too: a
+   *knowledge* is a family `G : C → PROP` of claims, a *validity* `V` says which claims are
+   valid at a knowledge and has no law, and a knowledge `G` is *consistent* when its claims are
+   valid at `G`. The one construction is knowledge at a cut, `knownAt u V`: what is known for
+   `V` in the world closed at the cut `u`. It exists for every validity and every cut, every
    consistent knowledge is of this form, and what is known at a cut that fits can be stored at
-   the rank that it speaks of. This is the one theory of self-reference, the part of the core
-   in `Model/Knowledge/`. The other techniques are libraries derived from it: the regimes of
-   a validity (monotone, antitone, stratified, measured), blocks of labels, whose least and
-   greatest interpretations are the two extreme cuts, and anchored fixed points, which are
-   knowledge at the cut of what passes their tests. The model has no notion of a step.
+   the rank that it speaks of. This is the one theory of self-reference, and `Model/Knowledge/`
+   is the part of the core that holds it. The other techniques are libraries derived from it:
+   the regimes of a validity (monotone, antitone, stratified, measured), blocks of labels,
+   whose least and greatest interpretations are the two extreme cuts, and anchored fixed
+   points, which are knowledge at the cut of what passes their tests. The model has no notion
+   of a step.
 2. **The program logic** (`ProgramLogic/`, section 4). There is one weakest precondition,
-   `gwp`. It is taken relative to coinduction hypotheses and to an interface of operations
-   that are implemented elsewhere. One closing theorem (`Lattice.gpaco_bot_sim`) discharges
-   both; linking is that theorem under a change of world. From the model the program logic
-   takes the world `(S, d)`, the theorem that what is known exists and fits, and the measure.
-   It adds one thing that the model cannot have, a guard: a proof of a claim is parametric in
-   the knowledge and cannot run a claim that it finds stored, a step of a program can, and the
-   closing theorem removes the licence afterwards (`Lattice.Consistent.sound`). Its judgments
-   are knowledge at a cut: the stored judgment in the open world, the total judgment at the
-   least closed cut (`stored_eq_knownAt`, `twp_eq_knownAt`).
+   `gwp`. It is taken relative to coinduction hypotheses and to an interface of operations that
+   are implemented elsewhere. One closing theorem (`Lattice.gpaco_bot_sim`) discharges both;
+   linking is that theorem under a change of world. From the model the program logic takes the
+   world `(S, d)`, the theorem that what is known exists and fits, and the measure. It adds one
+   thing that the model cannot have, a guard. A proof of a claim is parametric in the knowledge
+   and cannot run a claim that it finds stored, except below a measure; a step of a program
+   can, and the closing theorem removes the licence afterwards (`Lattice.Consistent.sound`).
+   Its judgments are knowledge at a cut: the stored judgment in the open world, the total
+   judgment at the least closed cut (`stored_eq_knownAt`, `twp_eq_knownAt`).
 
 `HeapLang/` (section 5) is the instance: the theory is general in the object language and
 imports nothing of it. The examples (section 6) are divided as the theory is: those of
 `Examples/Model/` reach no language.
 
-Above the core of the program logic, the libraries are stated in the licence of a knowledge
-`G : H → PROP`, what the holder of a claim or of an instance of a library holds: the interface
-"an operation of the instance `h`, for some `h` whose `G h` is given". A knowledge is
-consistent when what it licenses is implemented, and then the closing theorem removes the
-licence.
+The libraries of both parts are stated in one notion, a knowledge `G : H → PROP`: what the
+holder of a claim or of an instance of a library holds. In the program logic its *licence* is
+the interface "an operation of the instance `h`, for some `h` whose `G h` is given". A
+knowledge is consistent there when what it licenses is implemented, and then the closing
+theorem removes the licence.
 
 | Library | How its knowledge is obtained |
 |---|---|
@@ -690,14 +691,16 @@ the statement surprises. The order follows the two parts.
   `ProgramLogic/`) are not defined through `known` (section 1 says why).
   `Examples/ProgramLogic/Scoped/LockScoped.lean` states the interface of its locks directly; it
   is a family over the scope's knowledge in effect, and is not written with `CallSpec.family`.
-- Blocks and contracts are knowledge at a cut, and the laws that they share with every
-  knowledge come from the core. What is their own is the choice of the cut and its proof: that
-  the two extreme cuts of a block are closed and fit (`lfp_fold`, `fits_lfp`), and the tests of
-  a contract. Induction and strong coinduction for blocks come from the order base
-  through `blockLfp_eq_lfp` and `blockGfp_eq_gfp`. `Lattice.Anchored` stays a structure on a
-  partial order: `Examples/Model/Contracts/RelationalTests.lean` uses Theorem 1 on orders that
-  are not given as complete lattices, a chain of three elements (`Lattice.chainRev_limit`) and
-  any partial order (`Lattice.Anchored.cross_self`).
+- Blocks and contracts are knowledge at a cut. The storage, unfolding and coinduction of a
+  block and the consistency and exactness of an anchored fixed point come from
+  `Model/Knowledge/` and the monotone or the antitone regime of `Model/Regimes/`. What is their
+  own is the choice of the cut and its proof: that the two extreme cuts of a block are closed
+  and fit (`lfp_fold`, `fits_lfp`), and the tests of a contract. Induction and strong
+  coinduction for blocks come from the order base through `blockLfp_eq_lfp` and
+  `blockGfp_eq_gfp`. `Lattice.Anchored` stays a structure on a partial order:
+  `Examples/Model/Contracts/RelationalTests.lean` uses Theorem 1 on orders that are not given
+  as complete lattices, a chain of three elements (`Lattice.chainRev_limit`) and any partial
+  order (`Lattice.Anchored.cross_self`).
 - A block at a cut that is not one of the two extreme cuts (`blockAt`) and stratified knowledge
   with a cut at every rank (`Lattice.knownStratAt`) are more general than any example needs; no
   example uses them yet.

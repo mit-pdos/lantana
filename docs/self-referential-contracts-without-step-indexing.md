@@ -144,11 +144,11 @@ satisfies its weakest precondition under this very invariant", with no later
 
 ## 4. The example: the xv6 process/scheduler switch
 
-*The model* (`Examples/Switch/`, ported from the Rocq proof of concept). A saved record is a
-control point with a footprint: saved cells, a stack, and the caller's private atoms. There are
-two roles, process and scheduler. The lower level sees records. The upper level also sees a
-registry of interrupt-handler credentials, and its machine faults on an interrupt taken without
-a credential. The projection forgets the registry.
+*The model* (`Examples/Model/Contracts/Switch/`, ported from the Rocq proof of concept). A
+saved record is a control point with a footprint: saved cells, a stack, and the caller's
+private atoms. There are two roles, process and scheduler. The lower level sees records. The
+upper level also sees a registry of interrupt-handler credentials, and its machine faults on an
+interrupt taken without a credential. The projection forgets the registry.
 
 *The contract.* The upper **resumption wand** of a record says: for every admissible test — a
 restoration bundle, a peer record of the opposite role, and any compatible registry frame with
@@ -230,6 +230,6 @@ Corrections that the mechanization produced (the file headers list the minor one
 | `Examples/Model/Contracts/PositiveCone.lean` | §2.3 |
 | `Examples/Model/Contracts/Continuation.lean`, `Examples/ProgramLogic/Contracts/ContinuationInvariant.lean` | §2.7 and instance (a) |
 | `Examples/ProgramLogic/Contracts/SlotContract.lean` | instance (b) |
-| `Examples/Switch/` | the xv6 switch: `Hart`, `Instance`, `FixedHandler` |
+| `Examples/Model/Contracts/Switch/` | the xv6 switch: `Hart`, `Instance`, `FixedHandler` |
 
 Build: `cd no-step-index && lake build`. Branch `agent/no-step-index-proto`.
