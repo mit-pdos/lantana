@@ -4,31 +4,37 @@ import NoStepIndex.Model.InvTower.Invariants
 /-! # The lookup block: same-level impredicative quantification at one rank
 
 The example of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"), §3, as a
-recursive block (`NoStepIndex/Model/Labels/Block.lean`). The application labels of rank `r` are
+recursive block (`NoStepIndex/Model/Labels/Block.lean`). The names of rank `r` of the signature
+`LookupU` are
 
     LookupU X ::= lookup i | both p i          (i a local name, p : X a raw predicate of rank r)
 
 and the operator of rank `r` reads them, relative to a candidate interpretation `X`, as
 
-    F r X (lookup i)  = ∃ x : LabelAt B (Over LookupU RegF) LookupU r, tag (r, i) ⟨r, x⟩ ∗ decAt r X x
+    F r X (lookup i)  = ∃ x : LabelAt B GF U r, tag (r, i) ⟨r, x⟩ ∗ decAt r X x
     F r X (both p i)  = lift r p ∗ F r X (lookup i)
 
 where `decAt r X (.inl p) = lift r p` (the native labels of rank `r` are the base labels `base(p)`
 of the note, `F(D)(base p) = ↑p`) and `decAt r X (.inr u) = X u`. So `lookup i` is "whatever the
 name `(r, i)` of the same rank names" (the note's `F(D)(lookup j) = ∃ c, OwnTag(j, c) ∗ D(c)`),
 and `both p i` puts a lower-level semantic parameter next to a lookup. The existential ranges over
-*all* the labels of rank `r`, the lookup labels included (`lookup i` itself among them), and its
+*all* the labels of rank `r`, the lookup names included (`lookup i` itself among them), and its
 witness is interpreted: this is same-level impredicative quantification. The tag depends only on
-the raw label, so the operator is monotone (`lookupOp_mono`), and it observes the registries up to
-rank `r` (`fits_lookupOp`): it is a block (`lookupBlock`), with a least interpretation `lookupLfp`
-and a greatest `lookupGfp`.
+the raw label, so the operator is monotone (`lookupOp_mono`), and it observes the ghost state of
+invariants up to rank `r` (`fits_lookupOp`): it is a block (`lookupBlock`), with a least
+interpretation `lookupLfp` and a greatest `lookupGfp`.
 
-The block is stated once, open in any ambient signature `U` that contains the lookup labels
-(`lookupBlock : SubBlock I B GF U LookupU`, `NoStepIndex/Model/Labels/Signature.lean`): the existential
-then ranges over all the labels of rank `r` of `U`, those of other libraries included, and the
-laws of the lookup hold for any `[LabelIn LookupU U]` and any interpretation `D` with
-`[lookupBlock.Solves D]`. At `U := LookupU` it is a block, and every fixed point solves it;
-`NoStepIndex/Examples/Model/Labels/LabelSum.lean` uses it in a sum of signatures.
+Two kinds of names meet here: the names of the signature (`lookup i`, `both p i`), which a label
+of rank `r` may be, and the invariant names `(r, i)` of the registry, which a lookup looks up.
+
+The block is stated once, in any world `GF` that has invariants over an ambient signature `U`
+(`[InvIn GF U]`) that contains the lookup names (`lookupBlock : SubBlock I B GF U LookupU`,
+`NoStepIndex/Model/Labels/Signature.lean`): the existential then ranges over all the labels of
+rank `r` of `U`, those of other libraries included, and the laws of the lookup hold for any
+`[LabelIn LookupU U]` and any interpretation `D` with `[lookupBlock.Solves D]`. At
+`U := LookupU`, in the world of invariants over it (`GF := Over LookupU RegF`), it is a block, and
+every fixed point solves it; `NoStepIndex/Examples/Model/Labels/LabelSum.lean` uses it in a sum of
+signatures.
 
 What is shown:
 
@@ -46,10 +52,10 @@ What is shown:
    persistent, so they back the cycle forever.
 7. The two interpretations differ (`lookupGfp_not_entails_lookupLfp`), at the valid world owning
    the cyclic tag.
-8. The strict gain over native storage (`lookup_strict_gain`): the meaning of the label `lookup i`
+8. The strict gain over native storage (`lookup_strict_gain`): the meaning of the name `lookup i`
    of rank `r` fits at `Rank.succ r` and at no rank `s ≤ r`, so it is the decoding of no native
-   label of any rank `s ≤ r`; yet it is the decoding of the application label `lookup i` of rank
-   `r`, and is stored at a name of rank `r` (`invU N r (lookup i)`).
+   label of any rank `s ≤ r`; yet it is the decoding of the name `lookup i` of rank `r`, and is
+   stored at an invariant name of rank `r` (`invU N r (lookup i)`).
 9. Use with the invariant library (`invU_lookup_acc`, `invU_lookup₂_acc` and the examples): a
    proposition `P` of rank `r` is stored under a name `(r, i₀)` as the native label of an
    invariant (`invP`); the lookup invariant `invU N r (lookup i₀)` is allocated from a second copy
@@ -75,12 +81,13 @@ What is shown:
   workarounds: `unfold` the definition in the entailment before `iintro`; once inside, rewrite the
   whole proof-mode goal (hypotheses included) with `rw [dec_eq_decAt]`, `rw [dec_inr]`,
   `rw [dec_invP_label]` or `simp only [decAt_inr, ...]`; or go through an `ihave` with a stated
-  entailment (`(lookup_eq r i).1 $$ HD`).
+  entailment (`(lookup_eq (D := D) r i).1 $$ HD`).
 * *Agreement and dependent labels.* A tag's label is a dependent pair `⟨r, x⟩`. Agreement of two
   tags with labels of the same, known rank is stated once (`tag_agree_mk`, in
-  `NoStepIndex/Model/InvTower/Registry.lean`) to get `x = y` instead of an equation of dependent pairs;
-  then `subst` works inside the proof mode. When the label `c` comes from the equation of the note
-  (an arbitrary `c : Label`), the rank is first extracted (`tag_rank`), and `obtain rfl` merges it.
+  `NoStepIndex/Model/InvTower/Registry.lean`) to get `x = y` instead of an equation of dependent
+  pairs; then `subst` works inside the proof mode. When the label `c` comes from the equation of
+  the note (an arbitrary `c : Label`), the rank is first extracted (`tag_rank`), and `obtain rfl`
+  merges it.
 * *Candidates for induction and coinduction* are families defined by cases on the label; a named
   definition (`cycleCandidate`, `acyclicCandidate`) keeps the goals readable and is unfolded by
   `simp only` after the label is known.
@@ -90,14 +97,20 @@ What is shown:
   goal, and an unresolved instance is reported by `istart` as a proposition that is not an emp
   valid, which does not point at the missing argument. Induction and coinduction need the
   candidate (`(X := ...)`): it is not found by higher-order unification from the goal.
+* *The signature of a world.* In the world `Over LookupU RegF` the signature `U` is an output of
+  the instance `InvIn GF U`, so it is not known when a lemma on any solution is unified with a
+  goal that applies `D` to a name: `D r (LabelIn.inj v)` does not unify with `D r v` until the
+  injection is found. Such a lemma needs `(D := D)` there (`not_fits_lookup`,
+  `invU_lookup₂_acc`).
 * *Handles are definitions.* `invP N P` and `invU N r u` are not unfolded by the proof mode, so a
   generic lemma on `inv (nspace r N) c` does not apply to them; the forms with the name exposed are
   stated for each (`invP_nspace`, `invU_nspace`).
 * *Pure case splits* inside the proof mode (`by_cases` on a Lean proposition) work directly, and
   so does `subst` of an equation obtained with `ihave %e := ...`.
 
-Nothing needed a later, a step index, or a new resource algebra: the registry and its cells were
-built before the block, and the operator only mentions its atoms. -/
+Nothing needed a later, a step index, or a new resource algebra: the ghost state of invariants
+(`NoStepIndex/Model/InvTower/Registry.lean`) is built before the block, and the operator only
+mentions its atoms. -/
 
 noncomputable section
 
@@ -109,8 +122,8 @@ universe u
 
 /-! ## The labels, the operator and the block -/
 
-/-- The application labels of the lookup block, carrying data of type `X` (at rank `r`, `X` is the
-carrier `Carrier B GF r` of the raw predicates of rank `r`). -/
+/-- The names of the lookup block, carrying data of type `X` (at rank `r`, `X` is the carrier
+`Carrier B GF r` of the raw predicates of rank `r`). -/
 inductive LookupU (X : Type u) : Type u where
   /-- Whatever the name `(r, i)` of the same rank names. -/
   | lookup (i : Name)
@@ -125,7 +138,7 @@ variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {GF : Type u → Type u}
 /-- The lookup of the name `(r, i)` relative to a candidate interpretation `X` of the ambient
 labels of rank `r`: the name is registered with some label `x` of rank `r`, and `x` holds,
 decoded with `X`. The existential ranges over all the labels of rank `r` of the ambient
-signature, the lookup labels and those of the other libraries included. -/
+signature, the lookup names and those of the other libraries included. -/
 def lookupBody (r : I) (X : U (Carrier B GF r) → IProp I B GF) (i : Name) : IProp I B GF :=
   iprop(∃ x : LabelAt B GF U r, Registry.tag (r, i) ⟨r, x⟩ ∗ decAt r X x)
 
@@ -246,8 +259,8 @@ theorem lookup_base {P : IProp I B GF} (hP : Fits r P) :
   have h := lookup_intro (D := D) (i := i) (.inl (repr r P))
   rwa [dec_native hP] at h
 
-/-- A step of a lookup: `(r, i)` registered with an application label `u` of rank `r` (of any
-library of the ambient signature), and the interpretation of `u`. -/
+/-- A step of a lookup: `(r, i)` registered with a name `u` of rank `r` (of any library of the
+ambient signature), and the interpretation of `u`. -/
 theorem lookup_step (u : U (Carrier B GF r)) :
     Registry.tag (r, i) ⟨r, .inr u⟩ ∗ D r u ⊢ D r (LabelIn.inj (LookupU.lookup i)) :=
   lookup_intro (.inr u)
@@ -258,8 +271,8 @@ theorem lookup_open_native {P : IProp I B GF} (hP : Fits r P) :
   have h := lookup_elim (D := D) (i := i) (.inl (repr r P))
   rwa [dec_native hP] at h
 
-/-- The converse of a step: through a tag with an application label `u`, the lookup gives back
-the interpretation of `u`. -/
+/-- The converse of a step: through a tag with a name `u`, the lookup gives back the
+interpretation of `u`. -/
 theorem lookup_open_step (u : U (Carrier B GF r)) :
     Registry.tag (r, i) ⟨r, .inr u⟩ ∗ D r (LabelIn.inj (LookupU.lookup i)) ⊢ D r u :=
   lookup_elim (.inr u)
@@ -300,17 +313,19 @@ end Solution
 
 end Open
 
-/-! ## The block at the lookup labels alone -/
+/-! ## The block at the lookup names alone, in the world of invariants over them -/
 
 section
 variable {I : Type u} [Rank I] {B : Type u} [UCMRA B] {r : I}
 
-/-- The least interpretation of the lookup labels. -/
-abbrev lookupLfp : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF) :=
+/-- The least interpretation of the lookup names. -/
+abbrev lookupLfp :
+    (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF) :=
   blockLfp lookupBlock
 
-/-- The greatest interpretation of the lookup labels. -/
-abbrev lookupGfp : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF) :=
+/-- The greatest interpretation of the lookup names. -/
+abbrev lookupGfp :
+    (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF) :=
   blockGfp lookupBlock
 
 /-- Both interpretations are stratified, so either is a decoder for world satisfaction over a
@@ -321,19 +336,23 @@ example : Stratified (lookupLfp (I := I) (B := B)) ∧ Stratified (lookupGfp (I 
 /-- The equation of the note at the least and at the greatest interpretation. -/
 example {i : Name} :
     (lookupLfp (B := B) r (.lookup i) ⊣⊢
-      iprop(∃ c : Label I B (Over LookupU RegF) LookupU, Registry.tag (r, i) c ∗ dec lookupLfp c)) ∧
+      iprop(∃ c : Label I B (Over LookupU RegF) LookupU,
+        Registry.tag (r, i) c ∗ dec lookupLfp c)) ∧
     (lookupGfp (B := B) r (.lookup i) ⊣⊢
-      iprop(∃ c : Label I B (Over LookupU RegF) LookupU, Registry.tag (r, i) c ∗ dec lookupGfp c)) :=
+      iprop(∃ c : Label I B (Over LookupU RegF) LookupU,
+        Registry.tag (r, i) c ∗ dec lookupGfp c)) :=
   ⟨lookup_eq (D := lookupLfp) r i, lookup_eq (D := lookupGfp) r i⟩
 
 /-- Base and step at the least interpretation. -/
-example {i : Name} {P : IProp I B (Over LookupU RegF)} (hP : Fits r P) (u : LookupU (Carrier B (Over LookupU RegF) r)) :
+example {i : Name} {P : IProp I B (Over LookupU RegF)} (hP : Fits r P)
+    (u : LookupU (Carrier B (Over LookupU RegF) r)) :
     (Registry.tag (r, i) ⟨r, .inl (repr r P)⟩ ∗ P ⊢ lookupLfp r (.lookup i)) ∧
       (Registry.tag (r, i) ⟨r, .inr u⟩ ∗ lookupLfp r u ⊢ lookupLfp r (.lookup i)) :=
   ⟨lookup_base hP, lookup_step u⟩
 
 /-- Base and step at the greatest interpretation. -/
-example {i : Name} {P : IProp I B (Over LookupU RegF)} (hP : Fits r P) (u : LookupU (Carrier B (Over LookupU RegF) r)) :
+example {i : Name} {P : IProp I B (Over LookupU RegF)} (hP : Fits r P)
+    (u : LookupU (Carrier B (Over LookupU RegF) r)) :
     (Registry.tag (r, i) ⟨r, .inl (repr r P)⟩ ∗ P ⊢ lookupGfp r (.lookup i)) ∧
       (Registry.tag (r, i) ⟨r, .inr u⟩ ∗ lookupGfp r u ⊢ lookupGfp r (.lookup i)) :=
   ⟨lookup_base hP, lookup_step u⟩
@@ -342,11 +361,13 @@ example {i : Name} {P : IProp I B (Over LookupU RegF)} (hP : Fits r P) (u : Look
 
 /-- A lookup chain of `n` steps at rank `r` from a label, ending in a native label whose predicate
 holds (an established base). A label `both q i` carries its parameter in front. -/
-def chain (r : I) : Nat → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)
+def chain (r : I) :
+    Nat → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)
   | 0, .lookup i =>
     iprop(∃ p : Carrier B (Over LookupU RegF) r, Registry.tag (r, i) ⟨r, .inl p⟩ ∗ lift r p)
   | 0, .both q i =>
-    iprop(lift r q ∗ ∃ p : Carrier B (Over LookupU RegF) r, Registry.tag (r, i) ⟨r, .inl p⟩ ∗ lift r p)
+    iprop(lift r q ∗
+      ∃ p : Carrier B (Over LookupU RegF) r, Registry.tag (r, i) ⟨r, .inl p⟩ ∗ lift r p)
   | n + 1, .lookup i =>
     iprop(∃ u, Registry.tag (r, i) ⟨r, .inr u⟩ ∗ chain r n u)
   | n + 1, .both q i =>
@@ -358,7 +379,8 @@ theorem chain_both (n : Nat) (q : Carrier B (Over LookupU RegF) r) (i : Name) :
   cases n <;> rfl
 
 /-- Every chain is below every solution. -/
-theorem chain_le {D : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)}
+theorem chain_le
+    {D : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)}
     [lookupBlock.IsFixedPoint D] (n : Nat) (u : LookupU (Carrier B (Over LookupU RegF) r)) :
     chain r n u ⊢ D r u := by
   induction n generalizing u with
@@ -572,7 +594,8 @@ one would give `False`. -/
 theorem lookupGfp_not_entails_lookupLfp (r : I) (i : Name) :
     ¬(lookupGfp (B := B) r (.lookup i) ⊢ lookupLfp r (.lookup i)) := by
   intro h
-  have hT : Registry.tag (PROP := IProp I B (Over LookupU RegF)) (r, i) ⟨r, .inr (.lookup i)⟩ ⊢ False :=
+  have hT : Registry.tag (PROP := IProp I B (Over LookupU RegF)) (r, i)
+      ⟨r, .inr (.lookup i)⟩ ⊢ False :=
     (and_intro .rfl (lookupGfp_self_cycle.trans h)).trans persistent_and_sep_mp |>.trans
       lookupLfp_self_cycle
   exact Pred.false_holds (hT _ (tag_holds_cell r i _))
@@ -581,36 +604,40 @@ theorem lookupGfp_not_entails_lookupLfp (r : I) (i : Name) :
 
 /-- The lookup of `(r, i)` holds somewhere, at every solution: at the world owning the tag of
 `(r, i)` with a native label whose predicate holds everywhere. -/
-theorem lookup_holds_somewhere {D : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)}
+theorem lookup_holds_somewhere
+    {D : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)}
     [lookupBlock.IsFixedPoint D] (r : I) (i : Name) :
     ∃ w, (D r (.lookup i)).holds w := by
   let top : Carrier B (Over LookupU RegF) r := ofPred fun _ => True
   have hw : ✓ (World.tagPoint r i (.inl top) : World I B (Over LookupU RegF)) :=
-    World.cell_valid_iff.mpr (Cell.tag_valid _)
+    World.point_valid_iff.2 (GhostIn.valid_inj_iff.2 (RegF.single_valid_iff.2 (Cell.tag_valid _)))
   have hl : (lift r top).holds (World.tagPoint r i (.inl top)) :=
     lift_holds.mpr ⟨hw, _, ord_refl _, by simp [top]⟩
   exact ⟨_, (persistent_and_sep_mp.trans (lookup_intro (D := D) (.inl top))) _
     (Pred.and_holds.mpr ⟨tag_holds_cell r i _, hl⟩)⟩
 
 /-- The lookup of `(r, i)` does not fit at `r`, at any solution: it owns a tag of rank `r`. -/
-theorem not_fits_lookup {D : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)}
+theorem not_fits_lookup
+    {D : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)}
     [lookupBlock.IsFixedPoint D] (r : I) (i : Name) : ¬Fits r (D r (.lookup i)) := by
   obtain ⟨w, hw⟩ := lookup_holds_somewhere (D := D) r i
   have h : D r (.lookup i) ⊢ ∃ c, Registry.tag (r, i) c :=
-    (lookup_eq r i).1.trans (exists_mono fun _ => sep_elim_left)
+    (lookup_eq (D := D) r i).1.trans (exists_mono fun _ => sep_elim_left)
   exact not_fits_of_entails_tag (k := (r, i)) h hw
 
-/-- The strict gain of the block over native storage (note 2, §3): the meaning of the
-application label `lookup i` of rank `r` fits at `Rank.succ r` (it observes the tags of rank `r`)
-and at no rank `s ≤ r`. So it is the decoding of no native label of any rank `s ≤ r`, at any
-decoder: native storage of a proposition that reads the tags of rank `r` needs a name of rank
-above `r`. Yet it is the decoding of the application label `lookup i` of rank `r`, which is
-stored at a name of rank `r` (`invU N r (lookup i)`). -/
-theorem lookup_strict_gain {D : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)}
+/-- The strict gain of the block over native storage (note 2, §3): the meaning of the name
+`lookup i` of rank `r` fits at `Rank.succ r` (it observes the tags of rank `r`) and at no rank
+`s ≤ r`. So it is the decoding of no native label of any rank `s ≤ r`, at any decoder: native
+storage of a proposition that reads the tags of rank `r` needs a rank above `r`. Yet it is the
+decoding of the name `lookup i` of rank `r`, which is stored at an invariant name of rank `r`
+(`invU N r (lookup i)`). -/
+theorem lookup_strict_gain
+    {D : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)}
     [lookupBlock.IsFixedPoint D] [Stratified D] (r : I) (i : Name) :
     Fits (Rank.succ r) (D r (.lookup i)) ∧
       (∀ s, s ≤ r → ¬Fits s (D r (.lookup i))) ∧
-      (∀ (D' : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) → IProp I B (Over LookupU RegF)) (s : I), s ≤ r →
+      (∀ (D' : (r : I) → LookupU (Carrier B (Over LookupU RegF) r) →
+          IProp I B (Over LookupU RegF)) (s : I), s ≤ r →
         ∀ p : Carrier B (Over LookupU RegF) s, dec D' ⟨s, .inl p⟩ ≠ D r (.lookup i)) ∧
       dec D ⟨r, .inr (.lookup i)⟩ = D r (.lookup i) := by
   refine ⟨Stratified.fits r _, fun _ hs hF => not_fits_lookup r i (hF.mono hs),
@@ -641,7 +668,7 @@ theorem invU_lookup₂_acc [HasRank P r] {i₀ i₁ : Name} (hS : NSet.Subset (n
   iintro ⟨#Ht₀, #Ht₁, #Hinv⟩
   imod invU_acc (D := D) (.lookup i₁) hS hE $$ Hinv with ⟨HD, Hclose⟩
   -- the first link: `(r, i₁)` is registered with the lookup of `(r, i₀)`
-  icases (lookup_eq r i₁).1 $$ HD with ⟨%c₁, #Ht₁', Hc₁⟩
+  icases (lookup_eq (D := D) r i₁).1 $$ HD with ⟨%c₁, #Ht₁', Hc₁⟩
   ihave %e₁ := tag_agree $$ []
   · isplitl []
     · iexact Ht₁
@@ -649,7 +676,7 @@ theorem invU_lookup₂_acc [HasRank P r] {i₀ i₁ : Name} (hS : NSet.Subset (n
   subst e₁
   rw [dec_inr]
   -- the second link: `(r, i₀)` is registered with the native label of `P`
-  icases (lookup_eq r i₀).1 $$ Hc₁ with ⟨%c₀, #Ht₀', Hc₀⟩
+  icases (lookup_eq (D := D) r i₀).1 $$ Hc₁ with ⟨%c₀, #Ht₀', Hc₀⟩
   ihave %e₀ := tag_agree $$ []
   · isplitl []
     · iexact Ht₀
