@@ -8,9 +8,8 @@ for its own component (`GhostIn F GF`, or a class of its own that extends it, `I
 invariants), and the world of a development is the product of the components of its libraries
 (`GProd`), each found by instance search. This file builds such worlds and uses them.
 
-* The world that has invariants and nothing else is the world over `Over U RegF`: a base and, at
-  every rank, a cell of labels for every name. It is the world of the tower before ghost state
-  was general, by `rfl`.
+* The world that has invariants and nothing else is the world over `Over U RegF`. It is a base
+  and, at every rank, a cell of labels for every name, by `rfl`.
 * A world with two components, invariants and saved propositions, with no names (`TwoGF`). Both
   components are found by instance search, on either side of a product.
 * In it, a saved proposition of rank `0` is allocated and put in an invariant of rank `1`, the
