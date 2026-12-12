@@ -10,13 +10,13 @@ Modified by the Lantana-Lean Contributors; the module documentation describes th
 -/
 module
 
-public import Lantana.BaseLogic.IProp
+public import Lantana.BaseLogic.Ghost.Own
 public import Iris.Algebra.HeapView
 
 /-! # Ghost maps of a world signature
 
 The part of the ghost maps (`Lantana.BaseLogic.Ghost.Lib.GhostMap`) that Lantana uses, over
-`IProp GF` at a camera of the world signature `GF`, with keys and values in any universe: the
+`PROP` at a camera of the ghost signature `G`, with keys and values in any universe: the
 authoritative map `γ ↪●PMAP{dq} m` and its elements `γ ↪◯PMAP[k]{dq} v`, with the same proofs.
 -/
 
@@ -27,23 +27,24 @@ namespace Lantana
 open Iris Iris.Std HeapView PartialMap Iris.Algebra ORA BI Iris.ProofMode NoStepIndex
 
 /-- The camera of a ghost map from `K` to `V`, in any universe. -/
-class GhostMapPG (GF : WorldSig) (K V : Type _) (H : outParam <| Type _ → Type _)
+class GhostMapPG (G : GSig) (K V : Type _) (H : outParam <| Type _ → Type _)
     [LawfulFiniteMap H K] where
-  elem : ElemG GF (HeapView K (Agree (DiscreteO V)) H)
+  elem : Ghost.ElemG G (HeapView K (Agree (DiscreteO V)) H)
 
 attribute [reducible, instance] GhostMapPG.elem
 
 section definitions
 
-variable {GF : WorldSig} {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
-variable [GhostMapPG GF K V H]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] {K V : Type _} {H : Type _ → Type _}
+  [LawfulFiniteMap H K]
+variable [GhostMapPG G K V H]
 
 /-- The authoritative map. -/
-def ghostMapPAuth (γ : GName) (dq : DFrac) (m : H V) : IProp GF :=
+def ghostMapPAuth (γ : GName) (dq : DFrac) (m : H V) : PROP :=
   iOwn (E := GhostMapPG.elem) γ (Auth dq (Std.PartialMap.map (fun x ↦ toAgree ⟨x⟩) m))
 
 /-- The element `v` at the key `k`. -/
-def ghostMapPElem (γ : GName) (dq : DFrac) (k : K) (v : V) : IProp GF :=
+def ghostMapPElem (γ : GName) (dq : DFrac) (k : K) (v : V) : PROP :=
   iOwn (E := GhostMapPG.elem) γ (Frag k dq (toAgree ⟨v⟩))
 
 end definitions
@@ -59,19 +60,20 @@ notation γ " ↪◯PMAP[" k "] " v => ghostMapPElem γ (DFrac.own 1) k v
 
 section lemmas
 
-variable {GF : WorldSig} {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
-variable [GhostMapPG GF K V H]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] {K V : Type _} {H : Type _ → Type _}
+  [LawfulFiniteMap H K]
+variable [GhostMapPG G K V H]
 
 open LawfulPartialMap
 
 instance ghostMapPElem_persistent (γ : GName) (k : K) (v : V) :
-    Persistent (PROP := IProp GF) (γ ↪◯PMAP[k]{.discard} v) := by
+    Persistent (PROP := PROP) (γ ↪◯PMAP[k]{.discard} v) := by
   unfold ghostMapPElem
   infer_instance
 
 /-- Two fractions of an element: the sum of the fractions. -/
 theorem ghostMapPElem_op (γ : GName) (k : K) (p q : Qp) (v : V) :
-    (γ ↪◯PMAP[k]{.own (p + q)} v) ⊣⊢@{IProp GF}
+    (γ ↪◯PMAP[k]{.own (p + q)} v) ⊣⊢@{PROP}
       (γ ↪◯PMAP[k]{.own p} v) ∗ (γ ↪◯PMAP[k]{.own q} v) := by
   unfold ghostMapPElem
   refine .trans ?_ iOwn_op
@@ -81,7 +83,7 @@ theorem ghostMapPElem_op (γ : GName) (k : K) (p q : Qp) (v : V) :
   exact Agree.idemp.symm
 
 theorem ghostMapPElem_valid_2 (γ : GName) (k : K) (dq1 dq2 : DFrac) (v1 v2 : V) :
-    (γ ↪◯PMAP[k]{dq1} v1) ∗ (γ ↪◯PMAP[k]{dq2} v2) ⊢@{IProp GF}
+    (γ ↪◯PMAP[k]{dq1} v1) ∗ (γ ↪◯PMAP[k]{dq2} v2) ⊢@{PROP}
       ⌜✓ (dq1 • dq2)⌝ ∧ ⌜v1 = v2⌝ := by
   unfold ghostMapPElem
   iintro ⟨H1, H2⟩
@@ -91,20 +93,20 @@ theorem ghostMapPElem_valid_2 (γ : GName) (k : K) (dq1 dq2 : DFrac) (v1 v2 : V)
   exact ⟨vdq, congrArg (·.car) (toAgree_op_valid_iff_eq.mp va)⟩
 
 theorem ghostMapPElem_agree (γ : GName) (k : K) (dq1 dq2 : DFrac) (v1 v2 : V) :
-    (γ ↪◯PMAP[k]{dq1} v1) ∗ (γ ↪◯PMAP[k]{dq2} v2) ⊢@{IProp GF} ⌜v1 = v2⌝ := by
+    (γ ↪◯PMAP[k]{dq1} v1) ∗ (γ ↪◯PMAP[k]{dq2} v2) ⊢@{PROP} ⌜v1 = v2⌝ := by
   iintro H
   icases ghostMapPElem_valid_2 $$ H with ⟨-, $⟩
 
 /-- Two halves of an element make the whole; their values agree. -/
 theorem ghostMapPElem_combine_halves (γ : GName) (k : K) (v1 v2 : V) :
-    (γ ↪◯PMAP[k]{.own (1 : Qp).half} v1) ∗ (γ ↪◯PMAP[k]{.own (1 : Qp).half} v2) ⊢@{IProp GF}
+    (γ ↪◯PMAP[k]{.own (1 : Qp).half} v1) ∗ (γ ↪◯PMAP[k]{.own (1 : Qp).half} v2) ⊢@{PROP}
       (γ ↪◯PMAP[k] v1) ∗ ⌜v1 = v2⌝ := by
   iintro ⟨H1, H2⟩
   ihave %h := ghostMapPElem_agree γ k _ _ v1 v2 $$ [H1 H2]
   · iframe
   subst h
   isplitl
-  · have e := (ghostMapPElem_op (GF := GF) γ k (1 : Qp).half (1 : Qp).half v1)
+  · have e := (ghostMapPElem_op (PROP := PROP) γ k (1 : Qp).half (1 : Qp).half v1)
     rw [Qp.half_add_half] at e
     iapply e.2
     iframe
@@ -113,22 +115,22 @@ theorem ghostMapPElem_combine_halves (γ : GName) (k : K) (v1 v2 : V) :
 
 /-- A whole element is two halves. -/
 theorem ghostMapPElem_halves (γ : GName) (k : K) (v : V) :
-    (γ ↪◯PMAP[k] v) ⊢@{IProp GF}
+    (γ ↪◯PMAP[k] v) ⊢@{PROP}
       (γ ↪◯PMAP[k]{.own (1 : Qp).half} v) ∗ (γ ↪◯PMAP[k]{.own (1 : Qp).half} v) := by
-  have e := (ghostMapPElem_op (GF := GF) γ k (1 : Qp).half (1 : Qp).half v)
+  have e := (ghostMapPElem_op (PROP := PROP) γ k (1 : Qp).half (1 : Qp).half v)
   rw [Qp.half_add_half] at e
   exact e.1
 
 /-- Make an element read-only. -/
 theorem ghostMapPElem_persist (γ : GName) (k : K) (dq : DFrac) (v : V) :
-    ⊢@{IProp GF} (γ ↪◯PMAP[k]{dq} v) ==∗ (γ ↪◯PMAP[k]{.discard} v) := by
+    ⊢@{PROP} (γ ↪◯PMAP[k]{dq} v) ==∗ (γ ↪◯PMAP[k]{.discard} v) := by
   unfold ghostMapPElem
   iintro H
   iapply iOwn_update $$ H
   exact update_frag_discard
 
 theorem ghostMapP_alloc [DecidableEq K] (m : H V) :
-    ⊢@{IProp GF} |==> ∃ γ, (γ ↪●PMAP m) ∗ [∗map] k ↦ v ∈ m, γ ↪◯PMAP[k] v := by
+    ⊢@{PROP} |==> ∃ γ, (γ ↪●PMAP m) ∗ [∗map] k ↦ v ∈ m, γ ↪◯PMAP[k] v := by
   unfold ghostMapPElem ghostMapPAuth
   imod iOwn_alloc_strong (E := GhostMapPG.elem)
     (Auth (DFrac.own 1) (V := Agree (DiscreteO V)) (∅ : H _)) (fun _ => True)
@@ -145,7 +147,7 @@ theorem ghostMapP_alloc [DecidableEq K] (m : H V) :
     exact hupd
 
 theorem ghostMapP_lookup {γ dq} {m : H V} {k : K} {dq' v} :
-    ⊢@{IProp GF} (γ ↪●PMAP{dq} m) -∗ (γ ↪◯PMAP[k]{dq'} v) -∗ ⌜get? m k = some v⌝ := by
+    ⊢@{PROP} (γ ↪●PMAP{dq} m) -∗ (γ ↪◯PMAP[k]{dq'} v) -∗ ⌜get? m k = some v⌝ := by
   unfold ghostMapPAuth ghostMapPElem
   iintro H1 H2
   icombine H1 H2 gives %G
@@ -154,7 +156,7 @@ theorem ghostMapP_lookup {γ dq} {m : H V} {k : K} {dq' v} :
   cases h₂ : get? m k <;> grind [LawfulPartialMap.get?_map, Agree.toAgree_included]
 
 theorem ghostMapP_insert {γ} {m : H V} (k : K) (v : V) (heq : get? m k = .none) :
-    ⊢@{IProp GF} (γ ↪●PMAP m) ==∗ (γ ↪●PMAP insert m k v) ∗ γ ↪◯PMAP[k] v := by
+    ⊢@{PROP} (γ ↪●PMAP m) ==∗ (γ ↪●PMAP insert m k v) ∗ γ ↪◯PMAP[k] v := by
   unfold ghostMapPAuth ghostMapPElem
   iintro H
   imod iOwn_update (update_one_alloc (k := k) (v1 := toAgree ⟨v⟩)
@@ -167,7 +169,7 @@ theorem ghostMapP_insert {γ} {m : H V} (k : K) (v : V) (heq : get? m k = .none)
   exact auth_ord_of_map_eq _ map_insert
 
 theorem ghostMapP_delete {γ} {m : H V} (k : K) (v : V) :
-    ⊢@{IProp GF} (γ ↪●PMAP m) -∗ (γ ↪◯PMAP[k] v) ==∗ γ ↪●PMAP delete m k := by
+    ⊢@{PROP} (γ ↪●PMAP m) -∗ (γ ↪◯PMAP[k] v) ==∗ γ ↪●PMAP delete m k := by
   unfold ghostMapPAuth ghostMapPElem
   iintro H1 H2
   icombine H1 H2 as G
@@ -176,7 +178,7 @@ theorem ghostMapP_delete {γ} {m : H V} (k : K) (v : V) :
   exact auth_ord_of_map_eq _ map_delete
 
 theorem ghostMapP_update {γ} {m : H V} {k : K} {v : V} (w : V) :
-    ⊢@{IProp GF} (γ ↪●PMAP m) -∗ (γ ↪◯PMAP[k] v) ==∗ (γ ↪●PMAP insert m k w) ∗ γ ↪◯PMAP[k] w := by
+    ⊢@{PROP} (γ ↪●PMAP m) -∗ (γ ↪◯PMAP[k] v) ==∗ (γ ↪●PMAP insert m k w) ∗ γ ↪◯PMAP[k] w := by
   iintro Hauth Hfrag
   ihave >Haux := ghostMapP_delete $$ Hauth Hfrag
   ihave >⟨Haux, $⟩ := ghostMapP_insert _ w (get?_delete_eq rfl) $$ Haux
@@ -185,15 +187,7 @@ theorem ghostMapP_update {γ} {m : H V} {k : K} {v : V} (w : V) :
   iapply iOwn_ord_mono $$ Haux
   exact auth_ord_of_map_eq _ (map_equiv insert_delete.symm)
 
-/-- A ghost map has the least rank. -/
-instance HasRank.ghostMapPAuth (γ : GName) (dq : DFrac) (m : H V) :
-    HasRank (Lantana.ghostMapPAuth γ dq m : IProp GF) Rank.zero := by
-  unfold Lantana.ghostMapPAuth; infer_instance
 
-/-- An element of a ghost map has the least rank. -/
-instance HasRank.ghostMapPElem (γ : GName) (dq : DFrac) (k : K) (v : V) :
-    HasRank (Lantana.ghostMapPElem γ dq k v : IProp GF) Rank.zero := by
-  unfold Lantana.ghostMapPElem; infer_instance
 
 end lemmas
 

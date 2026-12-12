@@ -32,24 +32,24 @@ open Fairness.FairnessAssumption (CounterMove)
 
 /-- The ghost state of the model that a world provides, with fairness assumptions indexed by
 `Idx`. -/
-class ModelGpreS (Idx : outParam Type) (GF : WorldSig) where
-  [osatG : OSatGpreS GF]
-  [owitG : OWitGpreS GF]
-  [oforestG : OForestGpreS GF]
-  [mhistG : MHistGpreS GF]
-  [ofairG : OFairGpreS Idx GF]
+class ModelGpreS (Idx : outParam Type) (G : GSig) where
+  [osatG : OSatGpreS G]
+  [owitG : OWitGpreS G]
+  [oforestG : OForestGpreS G]
+  [mhistG : MHistGpreS G]
+  [ofairG : OFairGpreS Idx G]
 
 attribute [reducible, instance] ModelGpreS.osatG ModelGpreS.owitG ModelGpreS.oforestG
   ModelGpreS.mhistG ModelGpreS.ofairG
 
 /-- The ghost state of the model: obligations, witnesses, the forest, the model history and the
 fairness witnesses of assumptions indexed by `Idx`. -/
-class ModelGS (Idx : outParam Type) (GF : WorldSig) where
-  [toOSatGS : OSatGS GF]
-  [toOWitGS : OWitGS GF]
-  [toOForestGS : OForestGS GF]
-  [toMHistGS : MHistGS GF]
-  [toOFairGS : OFairGS Idx GF]
+class ModelGS (Idx : outParam Type) (G : GSig) where
+  [toOSatGS : OSatGS G]
+  [toOWitGS : OWitGS G]
+  [toOForestGS : OForestGS G]
+  [toMHistGS : MHistGS G]
+  [toOFairGS : OFairGS Idx G]
 
 attribute [reducible, instance] ModelGS.toOSatGS ModelGS.toOWitGS ModelGS.toOForestGS
   ModelGS.toMHistGS ModelGS.toOFairGS
@@ -60,24 +60,20 @@ open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 
 section ModelInterp
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] {Idx : Type} [ModelGS Idx G]
 
 /-- The model interpretation: the history of `i + 1` events ending at `(n, Ω)`, the obligations
 `Ω`, the forest at the view `tc`, `crashed`, the witnesses `W` with their invariant, and the
 fairness witnesses `FW`. -/
 def modelInterp (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) : IProp GF :=
+    (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) : PROP :=
   iprop(modelHistoryInterp h i n Ω ∗ osat Ω ∗ oforest Ω tc crashed ∗ owit W ∗ ofair FW ∗
     ⌜OWitInvFair Ω W⌝)
 
-instance modelInterp_hasRank (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
-    (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    HasRank (modelInterp (GF := GF) h i Ω W FW n tc crashed) Rank.zero := by
-  unfold modelInterp; infer_instance
 
 theorem modelInterp_owitInv (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (GF := GF) h i Ω W FW n tc crashed ⊢ ⌜OWitInvFair Ω W⌝ := by
+    modelInterp (PROP := PROP) h i Ω W FW n tc crashed ⊢ ⌜OWitInvFair Ω W⌝ := by
   unfold modelInterp
   iintro ⟨-, -, -, -, -, %h⟩
   ipureintro
@@ -85,7 +81,7 @@ theorem modelInterp_owitInv (h : List MEvent) (i : Nat) (Ω : Obligations) (W : 
 
 theorem modelInterp_owitInv' (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
-    modelInterp (GF := GF) h i Ω W FW n tc crashed ⊢
+    modelInterp (PROP := PROP) h i Ω W FW n tc crashed ⊢
       modelInterp h i Ω W FW n tc crashed ∗ ⌜OWitInvFair Ω W⌝ := by
   unfold modelInterp
   iintro ⟨HH, Hs, Hf, Hw, HFW, %hI⟩
@@ -97,7 +93,7 @@ theorem modelInterp_owitInv' (h : List MEvent) (i : Nat) (Ω : Obligations) (W :
 theorem modelInterp_trivial_round (h : List MEvent) (i : Nat) (Ω : Obligations) (W₁ W₂ : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop)
     (hW : W₁.StayOrStep W₂) (hI₂ : OWitInvFair Ω W₂) :
-    modelInterp (GF := GF) h i Ω W₁ FW n tc crashed ⊢
+    modelInterp (PROP := PROP) h i Ω W₁ FW n tc crashed ⊢
       |==> modelInterp (h ++ [(n, Ω)]) (i + 1) Ω W₂ FW n tc crashed := by
   unfold modelInterp
   iintro ⟨HH, Hs, Hf, Hw, HFW, %hI₁⟩
@@ -115,11 +111,12 @@ end ModelInterp
 
 section MUpd
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
+  [DecGS PROP K] [ModelGS Idx G]
 
 /-- The body of the model update: `P` now, or one round and then the update again; a round may
 add the fairness witnesses `new`, at fresh ids. -/
-def mupdPre (n : Nat) (mupd : IProp GF → IProp GF) (P : IProp GF) : IProp GF :=
+def mupdPre (n : Nat) (mupd : PROP → PROP) (P : PROP) : PROP :=
   iprop((|={∅}=> P) ∨
     ∀ (h : List MEvent) (i : Nat) (Ω₁ : Obligations) (W₁ : Witnesses)
       (FW₁ : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
@@ -130,7 +127,7 @@ def mupdPre (n : Nat) (mupd : IProp GF → IProp GF) (P : IProp GF) : IProp GF :
           ⌜W₁.StayOrStep W₂ ∧ OWitInvFair Ω₂ W₂ ∧ FairWitnesses.Extends new FW₁ FW₂⌝ ={∅}=∗
           modelInterp (h ++ [(n, Ω₂)]) (i + 1) Ω₂ W₂ FW₂ n tc crashed ∗ mupd P)
 
-theorem mupdPre_mono (n : Nat) {Φ Ψ : IProp GF → IProp GF} :
+theorem mupdPre_mono (n : Nat) {Φ Ψ : PROP → PROP} :
     □ (∀ P, Φ P -∗ Ψ P) ⊢ ∀ P, mupdPre n Φ P -∗ mupdPre n Ψ P := by
   iintro #H %P Hpre
   unfold mupdPre
@@ -151,7 +148,7 @@ theorem mupdPre_mono (n : Nat) {Φ Ψ : IProp GF → IProp GF} :
     iframe HM
     iapply H $$ HΦ
 
-theorem mupdPre_monoPred (n : Nat) : Mono (mupdPre (GF := GF) n) := by
+theorem mupdPre_monoPred (n : Nat) : Mono (mupdPre (PROP := PROP) n) := by
   intro Φ Ψ h P
   iintro Hpre
   iapply mupdPre_mono n $$ [] Hpre
@@ -159,13 +156,13 @@ theorem mupdPre_monoPred (n : Nat) : Mono (mupdPre (GF := GF) n) := by
   iapply h P' $$ HΦ
 
 /-- The base model update `|=[n]=>m P` at position `n`. -/
-def mupd (n : Nat) (P : IProp GF) : IProp GF := lfp (mupdPre n) P
+def mupd (n : Nat) (P : PROP) : PROP := lfp (mupdPre n) P
 
-theorem mupd_unfold (n : Nat) (P : IProp GF) :
+theorem mupd_unfold (n : Nat) (P : PROP) :
     mupd n P ⊣⊢ mupdPre n (mupd n) P :=
   lfp_unfold (mupdPre_monoPred n) P
 
-theorem mupd_ind_strong (n : Nat) (Ψ : IProp GF → IProp GF) :
+theorem mupd_ind_strong (n : Nat) (Ψ : PROP → PROP) :
     □ (∀ P, mupdPre n (fun P => iprop(Ψ P ∧ mupd n P)) P -∗ Ψ P) ⊢
       ∀ P, mupd n P -∗ Ψ P := by
   have h : ∀ P, mupd n P ⊢
@@ -184,7 +181,7 @@ theorem mupd_ind_strong (n : Nat) (Ψ : IProp GF → IProp GF) :
   iintro #H %P HP
   iapply h P $$ HP H
 
-theorem mupd_ind (n : Nat) (Ψ : IProp GF → IProp GF) :
+theorem mupd_ind (n : Nat) (Ψ : PROP → PROP) :
     □ (∀ P, mupdPre n Ψ P -∗ Ψ P) ⊢ ∀ P, mupd n P -∗ Ψ P := by
   have h : ∀ P, mupd n P ⊢ □ (∀ P, mupdPre n Ψ P -∗ Ψ P) -∗ Ψ P :=
     lfp_ind fun P => by
@@ -196,18 +193,18 @@ theorem mupd_ind (n : Nat) (Ψ : IProp GF → IProp GF) :
   iintro #H %P HP
   iapply h P $$ HP H
 
-theorem fupd_mupd (n : Nat) (P : IProp GF) : (|={∅}=> P) ⊢ mupd n P := by
+theorem fupd_mupd (n : Nat) (P : PROP) : (|={∅}=> P) ⊢ mupd n P := by
   iintro H
   iapply (mupd_unfold n P).2
   unfold mupdPre
   ileft
   iexact H
 
-theorem mupd_intro (n : Nat) (P : IProp GF) : P ⊢ mupd n P :=
+theorem mupd_intro (n : Nat) (P : PROP) : P ⊢ mupd n P :=
   fupd_intro.trans (fupd_mupd n P)
 
 /-- A fancy update at the empty mask before the model update is absorbed by a trivial round. -/
-theorem fupd_mupd_elim (n : Nat) (P : IProp GF) :
+theorem fupd_mupd_elim (n : Nat) (P : PROP) :
     (|={∅}=> mupd n P) ⊢ mupd n P := by
   iintro H
   iapply (mupd_unfold n P).2
@@ -227,7 +224,7 @@ theorem fupd_mupd_elim (n : Nat) (P : IProp GF) :
   iframe
 
 /-- A model update that only reads the model, which it returns unchanged. -/
-theorem mupd_read (n : Nat) (P : IProp GF) :
+theorem mupd_read (n : Nat) (P : PROP) :
     (∀ (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
       modelInterp h i Ω W FW n tc crashed -∗ modelInterp h i Ω W FW n tc crashed ∗ P) ⊢
@@ -250,31 +247,31 @@ theorem mupd_read (n : Nat) (P : IProp GF) :
   iframe HM
   iapply mupd_intro n P $$ HP
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- A snapshot of the current obligation `k`. -/
 theorem modelInterp_eventObl {h : List MEvent} {i : Nat} {Ω : Obligations} {W : Witnesses}
     {FW : FairWitMap (Idx × FairWitness)} {n tc : Nat} {crashed : ThreadId → Prop} {k : OblId}
     {o : Obligation} (hk : get? Ω k = some o) :
-    modelInterp h i Ω W FW n tc crashed ⊢ eventObl (GF := GF) i (n, Ω) k o := by
+    modelInterp h i Ω W FW n tc crashed ⊢ eventObl (PROP := PROP) i (n, Ω) k o := by
   unfold modelInterp
   iintro ⟨HH, -, -, -, -, -⟩
   iapply modelHistoryInterp_eventObl_now h i n Ω hk $$ HH
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- What a snapshot says about the current model (`eventObl_modelHistoryInterp_lookup`). -/
 theorem modelInterp_eventObl_lookup (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) (j : Nat)
     (e : MEvent) (k : OblId) (o : Obligation) :
-    modelInterp h i Ω W FW n tc crashed ∗ eventObl (GF := GF) j e k o ⊢
+    modelInterp h i Ω W FW n tc crashed ∗ eventObl (PROP := PROP) j e k o ⊢
       ⌜h[j]? = some e ∧ get? e.2 k = some o ∧ j ≤ i ∧ e.1 ≤ n ∧ Obligations.le e.2 Ω⌝ := by
   unfold modelInterp
   iintro ⟨⟨HH, -, -, -, -, -⟩, He⟩
   iapply eventObl_modelHistoryInterp_lookup h i n Ω j e k o
   iframe HH He
 
-theorem mupd_bind (n : Nat) (P Q : IProp GF) :
+theorem mupd_bind (n : Nat) (P Q : PROP) :
     (P -∗ mupd n Q) ⊢ mupd n P -∗ mupd n Q := by
-  letI Ψ : IProp GF → IProp GF := fun P => iprop((P -∗ mupd n Q) -∗ mupd n Q)
+  letI Ψ : PROP → PROP := fun P => iprop((P -∗ mupd n Q) -∗ mupd n Q)
   iintro HPQ HP
   iapply mupd_ind_strong n Ψ $$ [] HP HPQ
   iintro !> %P' Hpre HPQ'
@@ -302,13 +299,13 @@ theorem mupd_bind (n : Nat) (P Q : IProp GF) :
 
 
 /-- A non-discharging round: the environment's witnesses then satisfy `Witnesses.NoDischarge`. -/
-theorem mupd_noDischarge_step (n : Nat) (P : IProp GF) :
+theorem mupd_noDischarge_step (n : Nat) (P : PROP) :
     (∀ (h : List MEvent) (i : Nat) (Ω₁ : Obligations) (W₁ : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
       modelInterp h i Ω₁ W₁ FW n tc crashed ={∅}=∗ ∃ Ω₂, ⌜Obligations.NoDischarge Ω₁ Ω₂⌝ ∗
         ∀ W₂, ⌜W₁.NoDischarge W₂ ∧ OWitInvFair Ω₂ W₂⌝ ={∅}=∗
           modelInterp (h ++ [(n, Ω₂)]) (i + 1) Ω₂ W₂ FW n tc crashed ∗ mupd n P)
-      ⊢@{IProp GF} mupd n P := by
+      ⊢@{PROP} mupd n P := by
   iintro H
   iapply (mupd_unfold n P).2
   unfold mupdPre
@@ -329,13 +326,13 @@ theorem mupd_noDischarge_step (n : Nat) (P : IProp GF) :
 witnesses keeping the lower bound `γ`, and fairness witnesses keeping the lower bound `δ`, can
 always be chosen. -/
 theorem mupd_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
-    (hγ : OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : IProp GF) :
-    mupd n P ⊢@{IProp GF} ∀ (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+    (hγ : OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : PROP) :
+    mupd n P ⊢@{PROP} ∀ (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
       ⌜OWitInvLb γ Ω W ∧ FairInvLb δ FW⌝ → modelInterp h i Ω W FW n tc crashed ={∅}=∗
         P ∗ ∃ h' i' Ω' W' FW', ⌜Obligations.le Ω Ω' ∧ OWitInvLb γ Ω' W' ∧ FairInvLb δ FW'⌝ ∗
           modelInterp (h ++ h') (i + i') Ω' W' FW' n tc crashed := by
-  letI Ψ : IProp GF → IProp GF := fun P => iprop(∀ (h : List MEvent) (i : Nat) (Ω : Obligations)
+  letI Ψ : PROP → PROP := fun P => iprop(∀ (h : List MEvent) (i : Nat) (Ω : Obligations)
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (tc : Nat)
     (crashed : ThreadId → Prop),
       ⌜OWitInvLb γ Ω W ∧ FairInvLb δ FW⌝ → modelInterp h i Ω W FW n tc crashed ={∅}=∗
@@ -387,8 +384,8 @@ structure _root_.Lantana.ModelNames where
   ofair : OFairNames
 
 /-- The ghost state of the model at the names `γ`, over the world's cameras. -/
-@[reducible] def _root_.Lantana.ModelGS.ofNames {GF : WorldSig} {Idx : Type}
-    [ModelGpreS Idx GF] (γ : ModelNames) : ModelGS Idx GF where
+@[reducible] def _root_.Lantana.ModelGS.ofNames {G : GSig} {Idx : Type} [ModelGpreS Idx G]
+    (γ : ModelNames) : ModelGS Idx G where
   toOSatGS := OSatGS.ofNames γ.osat
   toOWitGS := OWitGS.ofName γ.owit
   toOForestGS := OForestGS.ofNames γ.oforest
@@ -397,15 +394,15 @@ structure _root_.Lantana.ModelNames where
 
 /-- Allocation of the model at fresh ghost names `γ`, with the counts of all fairness
 assumptions at `0`, at any crash map. -/
-theorem modelInterp_alloc_names {GF : WorldSig} {Idx : Type} [ModelGpreS Idx GF]
-    (n : Nat) (crashed : ThreadId → Prop) :
-    ⊢@{IProp GF} |==> ∃ γ : ModelNames, letI := ModelGS.ofNames (GF := GF) γ
+theorem modelInterp_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] {Idx : Type}
+    [ModelGpreS Idx G] (n : Nat) (crashed : ThreadId → Prop) :
+    ⊢@{PROP} |==> ∃ γ : ModelNames, letI := ModelGS.ofNames (G := G) γ
       iprop(modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed ∗ OFair.counts fun _ => some 0) := by
-  imod modelHistoryInterp_init_names (GF := GF) n ∅ with ⟨%γh, HH⟩
-  imod osat_alloc_names (GF := GF) with ⟨%γs, Hs⟩
-  imod @owit_alloc_names GF (OSatGS.ofNames γs) _ with ⟨%γw, Hwit⟩
-  imod @oforest_alloc_names GF (OSatGS.ofNames γs) _ crashed with ⟨%γf, Hf⟩
-  imod ofair_alloc_names (Idx := Idx) (GF := GF) with ⟨%γa, Hfw, Hcounts⟩
+  imod modelHistoryInterp_init_names (PROP := PROP) n ∅ with ⟨%γh, HH⟩
+  imod osat_alloc_names (PROP := PROP) with ⟨%γs, Hs⟩
+  imod @owit_alloc_names PROP G _ (OSatGS.ofNames γs) _ with ⟨%γw, Hwit⟩
+  imod @oforest_alloc_names PROP G _ (OSatGS.ofNames γs) _ crashed with ⟨%γf, Hf⟩
+  imod ofair_alloc_names (Idx := Idx) (PROP := PROP) with ⟨%γa, Hfw, Hcounts⟩
   imodintro
   iexists ⟨γs, γw, γf, γh, γa⟩
   iframe Hcounts
@@ -418,13 +415,14 @@ theorem modelInterp_alloc_names {GF : WorldSig} {Idx : Type} [ModelGpreS Idx GF]
 
 section Physical
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
+  [DecGS PROP K] [ModelGS Idx G]
 
 /-- The progress round of the scheduled thread `i`, at the moves `mv` of the assumptions: every
 obligation of `i` and every assigned witness progress strictly, and every fairness witness
 moves by `mv`, the witnesses being the environment's choice. -/
 def mprog (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove) (i : ThreadId)
-    (P : IProp GF) : IProp GF :=
+    (P : PROP) : PROP :=
   iprop(∀ (h : List MEvent) (a : Nat) (Ω₁ : Obligations) (W₁ : Witnesses)
     (FW₁ : FairWitMap (Idx × FairWitness)),
     modelInterp h a Ω₁ W₁ FW₁ n tc crashed ={∅}=∗
@@ -435,14 +433,14 @@ def mprog (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove) 
 
 /-- The last stage of the physical round: the crash map changes from `crashed₁` to `crashed₂`,
 the rest of the model does not. -/
-def mcrash (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF) : IProp GF :=
+def mcrash (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : PROP) : PROP :=
   iprop(∀ (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)),
     modelInterp h a Ω W FW n tc crashed₁ ={∅}=∗ modelInterp h a Ω W FW n tc crashed₂ ∗ P)
 
 /-- The physical round, in three stages: the position and the thread count change; a model
 update at `n₂`; the crash map changes (`mcrash`). -/
-def mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF) : IProp GF :=
+def mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : PROP) : PROP :=
   iprop(∀ (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)),
     modelInterp h a Ω W FW n₁ tc₁ crashed₁ ={∅}=∗
@@ -450,7 +448,7 @@ def mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Pr
       mupd n₂ (mcrash n₂ tc₂ crashed₁ crashed₂ P))
 
 theorem mprog_wand (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (P Q : IProp GF) :
+    (i : ThreadId) (P Q : PROP) :
     (P -∗ Q) ⊢ mprog n tc crashed mv i P -∗ mprog n tc crashed mv i Q := by
   unfold mprog
   iintro HPQ H %h %a %Ω₁ %W₁ %FW₁ HM
@@ -466,7 +464,7 @@ theorem mprog_wand (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → Coun
   iframe HM
   iapply HPQ $$ HP
 
-theorem mupd_mono {n : Nat} {P Q : IProp GF} (h : P ⊢ Q) :
+theorem mupd_mono {n : Nat} {P Q : PROP} (h : P ⊢ Q) :
     mupd n P ⊢ mupd n Q := by
   iintro H
   iapply mupd_bind n P Q $$ [] H
@@ -475,7 +473,7 @@ theorem mupd_mono {n : Nat} {P Q : IProp GF} (h : P ⊢ Q) :
   iapply h $$ HP
 
 theorem mprog_mono (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) {P Q : IProp GF} (h : P ⊢ Q) :
+    (i : ThreadId) {P Q : PROP} (h : P ⊢ Q) :
     mprog n tc crashed mv i P ⊢ mprog n tc crashed mv i Q := by
   iintro H
   iapply mprog_wand n tc crashed mv i P Q $$ [] H
@@ -483,7 +481,7 @@ theorem mprog_mono (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → Coun
   iapply h $$ HP
 
 theorem fupd_mprog (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (P : IProp GF) :
+    (i : ThreadId) (P : PROP) :
     (|={∅}=> mprog n tc crashed mv i P) ⊢ mprog n tc crashed mv i P := by
   unfold mprog
   iintro H %h %a %Ω₁ %W₁ %FW₁ HM
@@ -493,7 +491,7 @@ theorem fupd_mprog (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → Coun
 /-- Running the progress round against the model, from fairness witnesses above the counters
 `δ₁` to fairness witnesses above the counters `δ₂`, which `mv` relates to `δ₁`. -/
 theorem mprog_run (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (δ₁ δ₂ : Idx → Nat) (hδ : ∀ f, (mv f).Rel (δ₁ f) (δ₂ f)) (P : IProp GF) :
+    (i : ThreadId) (δ₁ δ₂ : Idx → Nat) (hδ : ∀ f, (mv f).Rel (δ₁ f) (δ₂ f)) (P : PROP) :
     mprog n tc crashed mv i P ⊢
       ∀ (h : List MEvent) (a : Nat) (Ω₁ : Obligations) (W₁ : Witnesses)
         (FW₁ : FairWitMap (Idx × FairWitness)),
@@ -519,7 +517,7 @@ theorem mprog_run (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → Count
   ipureintro
   exact hFLb₂
 
-theorem mcrash_wand (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P Q : IProp GF) :
+theorem mcrash_wand (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P Q : PROP) :
     (P -∗ Q) ⊢ mcrash n tc crashed₁ crashed₂ P -∗ mcrash n tc crashed₁ crashed₂ Q := by
   unfold mcrash
   iintro HPQ H %h %a %Ω %W %FW HM
@@ -529,14 +527,14 @@ theorem mcrash_wand (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P 
   iapply HPQ $$ HP
 
 /-- When the crash map does not change, the last stage of the physical round is trivial. -/
-theorem mcrash_intro (n tc : Nat) (crashed : ThreadId → Prop) (P : IProp GF) :
+theorem mcrash_intro (n tc : Nat) (crashed : ThreadId → Prop) (P : PROP) :
     P ⊢ mcrash n tc crashed crashed P := by
   unfold mcrash
   iintro HP %h %a %Ω %W %FW HM
   imodintro
   iframe HM HP
 
-theorem mphys_wand (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P Q : IProp GF) :
+theorem mphys_wand (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P Q : PROP) :
     (P -∗ Q) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P -∗ mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ Q := by
   unfold mphys
@@ -549,7 +547,7 @@ theorem mphys_wand (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
   iapply mupd_intro
   iapply mcrash_wand $$ HPQ HP
 
-theorem mphys_mono (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) {P Q : IProp GF}
+theorem mphys_mono (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) {P Q : PROP}
     (h : P ⊢ Q) :
     mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P ⊢ mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ Q := by
   iintro H
@@ -557,7 +555,7 @@ theorem mphys_mono (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
   iintro HP
   iapply h $$ HP
 
-theorem fupd_mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF) :
+theorem fupd_mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : PROP) :
     (|={∅}=> mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P) ⊢
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
   unfold mphys
@@ -568,7 +566,7 @@ theorem fupd_mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
 /-- Running the physical round against the model, keeping the lower bound `γ` of the witnesses
 and the lower bound `δ` of the fairness witnesses. -/
 theorem mphys_run (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop)
-    (γ : ThreadId → Fuel → Fuel) (hγ : OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : IProp GF) :
+    (γ : ThreadId → Fuel → Fuel) (hγ : OWitInvLbMonoFair γ) (δ : Idx → Nat) (P : PROP) :
     mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P ⊢
       ∀ (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
         (FW : FairWitMap (Idx × FairWitness)),

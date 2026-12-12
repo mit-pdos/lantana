@@ -89,43 +89,39 @@ theorem append_one {h : List MEvent} (wf : ModelHistoryWf h) {e : MEvent}
 end ModelHistoryWf
 
 /-- The ghost state of the model history: a monotone list of events. -/
-class MHistGS (GF : WorldSig) where
-  [elemG : MonoListPG GF MEvent]
+class MHistGS (G : GSig) where
+  [elemG : MonoListPG G MEvent]
   /-- The ghost name of the model history. -/
   name : GName
 
 attribute [reducible, instance] MHistGS.elemG
 
 /-- The pre-allocation class of the model history. -/
-abbrev MHistGpreS (GF : WorldSig) := MonoListPG GF MEvent
+abbrev MHistGpreS (G : GSig) := MonoListPG G MEvent
 
 namespace MHist
 
 /-- The ghost name of the model history, with the world explicit. -/
-abbrev name (GF : WorldSig) [MHistGS GF] : GName := MHistGS.name (GF := GF)
+abbrev name (G : GSig) [MHistGS G] : GName := MHistGS.name (G := G)
 
-variable {GF : WorldSig} [MHistGS GF]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGS G]
 
 open MonoListP
 
 /-- The authoritative, well-formed model history. -/
-def auth (h : List MEvent) : IProp GF := iprop(⌜ModelHistoryWf h⌝ ∗ (name GF ↪●MLP h))
+def auth (h : List MEvent) : PROP := iprop(⌜ModelHistoryWf h⌝ ∗ (name G ↪●MLP h))
 
 /-- A persistent snapshot: event `e` is the `i`-th of the history. -/
-def event (i : Nat) (e : MEvent) : IProp GF :=
+def event (i : Nat) (e : MEvent) : PROP :=
   iprop(∃ h : List MEvent, ⌜h.length = i + 1 ∧ h.getLast? = some e ∧ ModelHistoryWf h⌝ ∧
-    (name GF ↪◯MLP h))
+    (name G ↪◯MLP h))
 
-instance auth_hasRank (h : List MEvent) : HasRank (auth (GF := GF) h) Rank.zero := by
-  unfold auth; infer_instance
 
-instance event_persistent (i : Nat) (e : MEvent) : Persistent (event (GF := GF) i e) := by
+instance event_persistent (i : Nat) (e : MEvent) : Persistent (event (PROP := PROP) i e) := by
   unfold event; infer_instance
 
-instance event_hasRank (i : Nat) (e : MEvent) : HasRank (event (GF := GF) i e) Rank.zero := by
-  unfold event; infer_instance
 
-theorem auth_wf (h : List MEvent) : auth (GF := GF) h ⊢ ⌜ModelHistoryWf h⌝ := by
+theorem auth_wf (h : List MEvent) : auth (PROP := PROP) h ⊢ ⌜ModelHistoryWf h⌝ := by
   unfold auth
   iintro ⟨%wf, -⟩
   ipureintro
@@ -134,7 +130,7 @@ theorem auth_wf (h : List MEvent) : auth (GF := GF) h ⊢ ⌜ModelHistoryWf h⌝
 /-- Append one event above the last. -/
 theorem auth_append (h : List MEvent) (e : MEvent)
     (hlast : ∀ e', h.getLast? = some e' → EventLe e' e) :
-    auth (GF := GF) h ⊢ |==> auth (h ++ [e]) := by
+    auth (PROP := PROP) h ⊢ |==> auth (h ++ [e]) := by
   unfold auth
   iintro ⟨%wf, H⟩
   imod authOwn_update_app _ [e] $$ H with ⟨$, -⟩
@@ -143,7 +139,7 @@ theorem auth_append (h : List MEvent) (e : MEvent)
 
 /-- A snapshot of any event of the history. -/
 theorem auth_event {h : List MEvent} {i : Nat} {e : MEvent} (hi : h[i]? = some e) :
-    auth (GF := GF) h ⊢ event i e := by
+    auth (PROP := PROP) h ⊢ event i e := by
   unfold auth event
   iintro ⟨%wf, H⟩
   iexists h.take (i + 1)
@@ -158,7 +154,7 @@ theorem auth_event {h : List MEvent} {i : Nat} {e : MEvent} (hi : h[i]? = some e
 
 /-- A snapshot is an entry of the history, from the raw authoritative list. -/
 theorem event_lookup_raw (h : List MEvent) (i : Nat) (e : MEvent) :
-    (name GF ↪●MLP h) ⊢@{IProp GF} event i e -∗ ⌜h[i]? = some e⌝ := by
+    (name G ↪●MLP h) ⊢@{PROP} event i e -∗ ⌜h[i]? = some e⌝ := by
   unfold event
   iintro H ⟨%h', %⟨hlen, hlast, -⟩, E⟩
   icases authOwn_lbOwn_valid _ _ h h' $$ H E with %⟨-, hp⟩
@@ -166,14 +162,14 @@ theorem event_lookup_raw (h : List MEvent) (i : Nat) (e : MEvent) :
   exact prefix_getElem? hp (List.getLast?_eq_getElem?_of_length hlen hlast)
 
 theorem event_lookup (h : List MEvent) (i : Nat) (e : MEvent) :
-    auth (GF := GF) h ⊢ event i e -∗ ⌜h[i]? = some e⌝ := by
+    auth (PROP := PROP) h ⊢ event i e -∗ ⌜h[i]? = some e⌝ := by
   unfold auth
   iintro ⟨-, H⟩
   iapply event_lookup_raw $$ H
 
 /-- Snapshots are ordered in time. -/
 theorem event_compare {i j : Nat} (e₁ e₂ : MEvent) (hij : i ≤ j) :
-    event (GF := GF) i e₁ ⊢ event j e₂ -∗ ⌜EventLe e₁ e₂⌝ := by
+    event (PROP := PROP) i e₁ ⊢ event j e₂ -∗ ⌜EventLe e₁ e₂⌝ := by
   unfold event
   iintro ⟨%h₁, %⟨hlen₁, hlast₁, -⟩, E₁⟩ ⟨%h₂, %⟨hlen₂, hlast₂, wf₂⟩, E₂⟩
   icases lbOwn_valid _ h₁ h₂ $$ E₁ E₂ with %hp
@@ -191,30 +187,24 @@ end MHist
 
 section Interp
 
-variable {GF : WorldSig} [MHistGS GF]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGS G]
 
 /-- The model history interpretation: `h` has `i + 1` events ending with `(n, Ω)`. -/
-def modelHistoryInterp (h : List MEvent) (i n : Nat) (Ω : Obligations) : IProp GF :=
+def modelHistoryInterp (h : List MEvent) (i n : Nat) (Ω : Obligations) : PROP :=
   iprop(⌜h.length = i + 1 ∧ h.getLast? = some (n, Ω)⌝ ∗ MHist.auth h)
 
 /-- At event `i` (which was `e`), obligation `k` was `o`. -/
-def eventObl (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) : IProp GF :=
+def eventObl (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) : PROP :=
   iprop(MHist.event i e ∗ ⌜get? e.2 k = some o⌝)
 
-instance modelHistoryInterp_hasRank (h : List MEvent) (i n : Nat) (Ω : Obligations) :
-    HasRank (modelHistoryInterp (GF := GF) h i n Ω) Rank.zero := by
-  unfold modelHistoryInterp; infer_instance
 
 instance eventObl_persistent (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
-    Persistent (eventObl (GF := GF) i e k o) := by
+    Persistent (eventObl (PROP := PROP) i e k o) := by
   unfold eventObl; infer_instance
 
-instance eventObl_hasRank (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
-    HasRank (eventObl (GF := GF) i e k o) Rank.zero := by
-  unfold eventObl; infer_instance
 
 theorem modelHistoryInterp_wf (h : List MEvent) (i n : Nat) (Ω : Obligations) :
-    modelHistoryInterp (GF := GF) h i n Ω ⊢
+    modelHistoryInterp (PROP := PROP) h i n Ω ⊢
       ⌜h.length = i + 1 ∧ h.getLast? = some (n, Ω) ∧ ModelHistoryWf h⌝ := by
   unfold modelHistoryInterp MHist.auth
   iintro ⟨%⟨hlen, hlast⟩, %wf, -⟩
@@ -222,7 +212,7 @@ theorem modelHistoryInterp_wf (h : List MEvent) (i n : Nat) (Ω : Obligations) :
   exact ⟨hlen, hlast, wf⟩
 
 theorem modelHistoryInterp_lookup (h : List MEvent) (i n : Nat) (Ω : Obligations) :
-    modelHistoryInterp (GF := GF) h i n Ω ⊢ ⌜h[i]? = some (n, Ω)⌝ := by
+    modelHistoryInterp (PROP := PROP) h i n Ω ⊢ ⌜h[i]? = some (n, Ω)⌝ := by
   unfold modelHistoryInterp
   iintro ⟨%⟨hlen, hlast⟩, -⟩
   ipureintro
@@ -232,7 +222,7 @@ theorem modelHistoryInterp_lookup (h : List MEvent) (i n : Nat) (Ω : Obligation
 `Obligations.le` (called by every round). -/
 theorem modelHistoryInterp_step (h : List MEvent) (i : Nat) {n₁ n₂ : Nat} {Ω₁ Ω₂ : Obligations}
     (hn : n₁ ≤ n₂) (hΩ : Obligations.le Ω₁ Ω₂) :
-    modelHistoryInterp (GF := GF) h i n₁ Ω₁ ⊢
+    modelHistoryInterp (PROP := PROP) h i n₁ Ω₁ ⊢
       |==> modelHistoryInterp (h ++ [(n₂, Ω₂)]) (i + 1) n₂ Ω₂ := by
   unfold modelHistoryInterp
   iintro ⟨%⟨hlen, hlast⟩, Ha⟩
@@ -249,7 +239,7 @@ theorem modelHistoryInterp_step (h : List MEvent) (i : Nat) {n₁ n₂ : Nat} {�
 /-- A snapshot of the current obligation `k`. -/
 theorem modelHistoryInterp_eventObl_now (h : List MEvent) (i n : Nat) (Ω : Obligations) {k : OblId}
     {o : Obligation} (hk : get? Ω k = some o) :
-    modelHistoryInterp (GF := GF) h i n Ω ⊢ eventObl i (n, Ω) k o := by
+    modelHistoryInterp (PROP := PROP) h i n Ω ⊢ eventObl i (n, Ω) k o := by
   unfold modelHistoryInterp eventObl
   iintro ⟨%⟨hlen, hlast⟩, Ha⟩
   isplitl [Ha]
@@ -260,7 +250,7 @@ theorem modelHistoryInterp_eventObl_now (h : List MEvent) (i n : Nat) (Ω : Obli
 /-- A snapshot of a past obligation. -/
 theorem modelHistoryInterp_eventObl_any (h : List MEvent) (i n : Nat) (Ω : Obligations) {j : Nat}
     {e : MEvent} {k : OblId} {o : Obligation} (hj : h[j]? = some e) (hk : get? e.2 k = some o) :
-    modelHistoryInterp (GF := GF) h i n Ω ⊢ eventObl j e k o := by
+    modelHistoryInterp (PROP := PROP) h i n Ω ⊢ eventObl j e k o := by
   unfold modelHistoryInterp eventObl
   iintro ⟨-, Ha⟩
   isplitl [Ha]
@@ -271,7 +261,7 @@ theorem modelHistoryInterp_eventObl_any (h : List MEvent) (i n : Nat) (Ω : Obli
 /-- What a snapshot says about the current history. -/
 theorem eventObl_modelHistoryInterp_lookup (h : List MEvent) (i n : Nat) (Ω : Obligations) (j : Nat)
     (e : MEvent) (k : OblId) (o : Obligation) :
-    modelHistoryInterp (GF := GF) h i n Ω ∗ eventObl j e k o ⊢
+    modelHistoryInterp (PROP := PROP) h i n Ω ∗ eventObl j e k o ⊢
       ⌜h[j]? = some e ∧ get? e.2 k = some o ∧ j ≤ i ∧ e.1 ≤ n ∧ Obligations.le e.2 Ω⌝ := by
   unfold modelHistoryInterp eventObl MHist.auth
   iintro ⟨⟨%⟨hlen, hlast⟩, %wf, Ha⟩, ⟨He, %hk⟩⟩
@@ -284,7 +274,7 @@ theorem eventObl_modelHistoryInterp_lookup (h : List MEvent) (i n : Nat) (Ω : O
 /-- Snapshots of the same obligation are ordered in time. -/
 theorem eventObl_compare {i j : Nat} (e₁ e₂ : MEvent) (k : OblId) (o₁ o₂ : Obligation)
     (hij : i ≤ j) :
-    eventObl (GF := GF) i e₁ k o₁ ∗ eventObl j e₂ k o₂ ⊢
+    eventObl (PROP := PROP) i e₁ k o₁ ∗ eventObl j e₂ k o₂ ⊢
       ⌜e₁.1 ≤ e₂.1 ∧ Obligations.le e₁.2 e₂.2 ∧ Obligation.le o₁ o₂⌝ := by
   unfold eventObl
   iintro ⟨⟨E₁, %h₁⟩, ⟨E₂, %h₂⟩⟩
@@ -295,14 +285,15 @@ theorem eventObl_compare {i j : Nat} (e₁ e₂ : MEvent) (k : OblId) (o₁ o₂
 end Interp
 
 /-- The ghost state of the model history at the name `γ`, over the world's camera. -/
-@[reducible] def MHistGS.ofName {GF : WorldSig} [MHistGpreS GF] (γ : GName) :
-    MHistGS GF where
+@[reducible] def MHistGS.ofName {G : GSig} [MHistGpreS G] (γ : GName) :
+    MHistGS G where
   name := γ
 
 /-- Allocating the model history with its first event, at the name `γ`. -/
-theorem modelHistoryInterp_init_names {GF : WorldSig} [MHistGpreS GF] (n : Nat)
+theorem modelHistoryInterp_init_names {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGpreS G]
+    (n : Nat)
     (Ω : Obligations) :
-    ⊢@{IProp GF} |==> ∃ γ : GName, letI := MHistGS.ofName (GF := GF) γ;
+    ⊢@{PROP} |==> ∃ γ : GName, letI := MHistGS.ofName (G := G) γ;
       modelHistoryInterp [(n, Ω)] 0 n Ω := by
   iintro
   imod MonoListP.own_alloc [(n, Ω)] with ⟨%γ, Ha, -⟩
@@ -315,10 +306,10 @@ theorem modelHistoryInterp_init_names {GF : WorldSig} [MHistGpreS GF] (n : Nat)
   exact ⟨⟨rfl, rfl⟩, ModelHistoryWf.singleton _⟩
 
 /-- Allocating the model history with its first event. -/
-theorem modelHistoryInterp_init {GF : WorldSig} [MHistGpreS GF] (n : Nat)
+theorem modelHistoryInterp_init {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGpreS G] (n : Nat)
     (Ω : Obligations) :
-    ⊢@{IProp GF} |==> ∃ _ : MHistGS GF, modelHistoryInterp [(n, Ω)] 0 n Ω := by
-  imod modelHistoryInterp_init_names (GF := GF) n Ω with ⟨%γ, H⟩
+    ⊢@{PROP} |==> ∃ _ : MHistGS G, modelHistoryInterp [(n, Ω)] 0 n Ω := by
+  imod modelHistoryInterp_init_names (PROP := PROP) n Ω with ⟨%γ, H⟩
   imodintro
   iexists MHistGS.ofName γ
   iexact H

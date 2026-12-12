@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.IProp
+public import Lantana.BaseLogic.Ghost.Own
 public import Iris.BI
 public import Iris.ProofMode
 public import Lantana.BaseLogic.Obligation
@@ -24,13 +24,13 @@ namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap
 
-variable {GF : WorldSig} {A B : Type _}
+variable {PROP : Type _} [BI PROP] {A B : Type _}
 
 namespace Model
 
 /-- Transfer a big separating conjunction along `MapForall2 R m₁ m₂`. -/
 theorem bigSepM_mapForall2 {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (h : MapForall2 R m₁ m₂) {Φ : Nat → A → IProp GF} {Ψ : Nat → B → IProp GF}
+    (h : MapForall2 R m₁ m₂) {Φ : Nat → A → PROP} {Ψ : Nat → B → PROP}
     (hΦΨ : ∀ k a b, R k a b → Φ k a ⊢ Ψ k b) :
     ([∗map] k ↦ a ∈ m₁, Φ k a) ⊢ [∗map] k ↦ b ∈ m₂, Ψ k b := by
   induction m₁ using LawfulFiniteMap.induction_on generalizing m₂ with
@@ -45,8 +45,9 @@ theorem bigSepM_mapForall2 {R : Nat → A → B → Prop} {m₁ : NatMap A} {m�
 
 /-- Transfer a big separating conjunction along `MapForall2 R m₁ m₂` under a basic update,
 keeping a by-product for every entry of `m₁`. -/
-theorem bigSepM_mapForall2_bupd {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (h : MapForall2 R m₁ m₂) {Φ Θ : Nat → A → IProp GF} {Ψ : Nat → B → IProp GF}
+theorem bigSepM_mapForall2_bupd [BIAffine PROP] [BIUpdate PROP] {R : Nat → A → B → Prop}
+    {m₁ : NatMap A} {m₂ : NatMap B}
+    (h : MapForall2 R m₁ m₂) {Φ Θ : Nat → A → PROP} {Ψ : Nat → B → PROP}
     (hΦΨ : ∀ k a b, R k a b → Φ k a ⊢ |==> (Ψ k b ∗ Θ k a)) :
     ([∗map] k ↦ a ∈ m₁, Φ k a) ⊢
       |==> (([∗map] k ↦ b ∈ m₂, Ψ k b) ∗ [∗map] k ↦ a ∈ m₁, Θ k a) := by

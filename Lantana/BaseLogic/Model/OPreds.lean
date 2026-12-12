@@ -27,65 +27,56 @@ open Ordinals Ordinal
 open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 open scoped Lantana.Measure
 
-variable {GF : WorldSig}
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
 
 /-! ## Definitions -/
 
 section Defs
 
-variable [OSatGS GF] [OForestGS GF]
+variable [OSatGS G] [OForestGS G]
 
 /-- What the children predicate of `p` holds of `p` itself: nothing for a thread, the children
 share of an obligation. -/
-@[reducible] def parSelf : Parent → IProp GF
+@[reducible] def parSelf : Parent → PROP
   | .thread _ => iprop(emp)
   | .obl k => oblShare k
 
 /-- The children of `p` are exactly `K`. -/
-def parKids (p : Parent) (K : OblIds) : IProp GF :=
+def parKids (p : Parent) (K : OblIds) : PROP :=
   iprop(parSelf p ∗ OForest.kids p K ∗ [∗set] x ∈ K, oblShare x)
 
 /-- Thread `i` is running: the user's half of its running status. -/
-def thActive (i : ThreadId) : IProp GF :=
+def thActive (i : ThreadId) : PROP :=
   OForest.exec i (Qp.half 1)
 
 /-- Thread `i` has terminated. -/
-def thDone (i : ThreadId) : IProp GF :=
+def thDone (i : ThreadId) : PROP :=
   OForest.done i
 
-instance parSelf_hasRank (p : Parent) : HasRank (parSelf (GF := GF) p) Rank.zero := by
-  cases p <;> unfold parSelf <;> infer_instance
 
-instance parKids_hasRank (p : Parent) (K : OblIds) :
-    HasRank (parKids (GF := GF) p K) Rank.zero := by
-  unfold parKids; infer_instance
 
-instance thActive_hasRank (i : ThreadId) : HasRank (thActive (GF := GF) i) Rank.zero := by
-  unfold thActive; infer_instance
 
-instance thDone_hasRank (i : ThreadId) : HasRank (thDone (GF := GF) i) Rank.zero := by
-  unfold thDone; infer_instance
 
-instance thDone_persistent (i : ThreadId) : Persistent (thDone (GF := GF) i) := by
+instance thDone_persistent (i : ThreadId) : Persistent (thDone (PROP := PROP) i) := by
   unfold thDone; infer_instance
 
 theorem parKids_unfold (p : Parent) (K : OblIds) :
-    parKids (GF := GF) p K ⊣⊢ parSelf p ∗ OForest.kids p K ∗ [∗set] x ∈ K, oblShare x :=
+    parKids (PROP := PROP) p K ⊣⊢ parSelf p ∗ OForest.kids p K ∗ [∗set] x ∈ K, oblShare x :=
   .rfl
 
 end Defs
 
 section Layers
 
-variable [OSatGS GF] [OWitGS GF]
+variable [OSatGS G] [OWitGS G]
 
 /-- A new obligation at layer `ℓ` may be created below `p` (the interface's `Par.le`). -/
-@[reducible] def parLe : Parent → Layer → IProp GF
+@[reducible] def parLe : Parent → Layer → PROP
   | .thread _, _ => iprop(True)
   | .obl q, ℓ => iprop(∃ ℓq : Layer, ⌜ℓq ≤ ℓ⌝ ∗ witLayer q ℓq)
 
 /-- One unit of fuel at layer `ℓ` is enough to hang below `p` (the interface's `Par.below`). -/
-@[reducible] def parBelow : Parent → Layer → IProp GF
+@[reducible] def parBelow : Parent → Layer → PROP
   | .thread _, _ => iprop(True)
   | .obl q, ℓ => iprop(∃ ℓq : Layer, ⌜ℓq < ℓ⌝ ∗ witLayer q ℓq)
 
@@ -95,12 +86,12 @@ end Layers
 
 section Shares
 
-variable [OSatGS GF]
+variable [OSatGS G]
 
 /-- The fraction scheme: the user's full assignment and the two children shares. -/
 theorem oblAssigned_shares (k : OblId) :
-    OSat.elem k ∗ OSat.assigned k 1 ⊣⊢@{IProp GF} oblAssigned k 1 ∗ oblShare k ∗ oblShare k := by
-  have e : OSat.assigned (GF := GF) k 1 =
+    OSat.elem k ∗ OSat.assigned k 1 ⊣⊢@{PROP} oblAssigned k 1 ∗ oblShare k ∗ oblShare k := by
+  have e : OSat.assigned (PROP := PROP) k 1 =
       OSat.assigned k (Qp.half 1 + (Qp.half (Qp.half 1) + Qp.half (Qp.half 1))) := by
     rw [Qp.half_add_half, Qp.half_add_half]
   unfold oblAssigned oblShare
@@ -121,7 +112,7 @@ theorem oblAssigned_shares (k : OblId) :
     iexact He
 
 theorem oblShare_discharged_false (k : OblId) :
-    oblShare (GF := GF) k ∗ oblDischarged k ⊢ False := by
+    oblShare (PROP := PROP) k ∗ oblDischarged k ⊢ False := by
   unfold oblShare oblDischarged
   iintro ⟨⟨-, Ha⟩, ⟨-, Hd⟩⟩
   iapply OSat.assigned_discharged_false k _ $$ [$Ha $Hd]
@@ -129,7 +120,7 @@ theorem oblShare_discharged_false (k : OblId) :
 /-- Fuels at one layer with equal interpretations are equal. -/
 theorem oblFuel_eq_of_rep (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
-    oblFuel (GF := GF) k ℓ μ₁ ⊣⊢ oblFuel k ℓ μ₂ := by
+    oblFuel (PROP := PROP) k ℓ μ₁ ⊣⊢ oblFuel k ℓ μ₂ := by
   unfold oblFuel modelFuel
   rw [Measure.rep_mul, Measure.rep_mul, h]
   exact .rfl
@@ -138,16 +129,16 @@ end Shares
 
 section Facts
 
-variable [OSatGS GF] [OForestGS GF]
+variable [OSatGS G] [OForestGS G]
 
 theorem oblKids_discharged_false (k : OblId) (K : OblIds) :
-    parKids (GF := GF) (.obl k) K ⊢ oblDischarged k -∗ False := by
+    parKids (PROP := PROP) (.obl k) K ⊢ oblDischarged k -∗ False := by
   unfold parKids
   iintro ⟨Hk, -, -⟩ Hd
   iapply oblShare_discharged_false k $$ [$Hk $Hd]
 
 theorem parKids_discharged (k : OblId) (p : Parent) (K : OblIds) :
-    parKids (GF := GF) p K ⊢ oblDischarged k -∗ ⌜k ∉ K⌝ := by
+    parKids (PROP := PROP) p K ⊢ oblDischarged k -∗ ⌜k ∉ K⌝ := by
   unfold parKids
   iintro ⟨-, -, Hs⟩ Hd
   by_cases hk : k ∈ K
@@ -157,8 +148,8 @@ theorem parKids_discharged (k : OblId) (p : Parent) (K : OblIds) :
   · ipureintro
     exact hk
 
-omit [OSatGS GF] in
-theorem thActive_done_false (i : ThreadId) : thActive (GF := GF) i ⊢ thDone i -∗ False := by
+omit [OSatGS G] in
+theorem thActive_done_false (i : ThreadId) : thActive (PROP := PROP) i ⊢ thDone i -∗ False := by
   unfold thActive thDone
   iintro He Hd
   iapply OForest.exec_done_false i _ $$ [$He $Hd]
@@ -169,17 +160,17 @@ end Facts
 
 section Helpers
 
-variable [OSatGS GF]
+variable [OSatGS G]
 
-theorem witLayer_elem [OWitGS GF] (k : OblId) (ℓ : Layer) :
-    witLayer (GF := GF) k ℓ ⊢ OSat.elem k := by
+theorem witLayer_elem [OWitGS G] (k : OblId) (ℓ : Layer) :
+    witLayer (PROP := PROP) k ℓ ⊢ OSat.elem k := by
   unfold witLayer witBoundVal
   iintro ⟨⟨%μ, He, -⟩, -⟩
   iexact He
 
 /-- The witnesses of `R` are obligations of the model. -/
-theorem osat_elems [OWitGS GF] (Ω : Obligations) (R : OblIds) :
-    osat Ω ∗ ([∗set] r ∈ R, ∃ ℓ, witLayer (GF := GF) r ℓ) ⊢
+theorem osat_elems [OWitGS G] (Ω : Obligations) (R : OblIds) :
+    osat Ω ∗ ([∗set] r ∈ R, ∃ ℓ, witLayer (PROP := PROP) r ℓ) ⊢
       ⌜∀ r, r ∈ R → (get? Ω r).isSome⌝ := by
   refine (BI.forall_intro fun r => ?_).trans BI.pure_forall.2
   by_cases hr : r ∈ R
@@ -192,7 +183,7 @@ theorem osat_elems [OWitGS GF] (Ω : Obligations) (R : OblIds) :
 
 /-- One unit of fuel at any layer is positive cash. -/
 theorem oblFuel_pos (k : OblId) :
-    (∃ ℓ, oblFuel (GF := GF) k ℓ 1) ⊢ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c := by
+    (∃ ℓ, oblFuel (PROP := PROP) k ℓ 1) ⊢ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c := by
   unfold oblFuel oblFuelVal
   iintro ⟨%ℓ, -, Hf⟩
   iexists modelFuel ℓ 1
@@ -207,11 +198,11 @@ end Helpers
 
 section Rounds
 
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {Idx : Type} [DecGS PROP K] [ModelGS Idx G]
 
 /-- A round that may change the obligations without discharge, keeping their domain, on the
 forest at any view. -/
-theorem mupd_model_round (n : Nat) (P : IProp GF) :
+theorem mupd_model_round (n : Nat) (P : PROP) :
     (∀ (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop),
       osat Ω ∗ oforest Ω tc crashed ==∗ ∃ Ω' : Obligations,
         ⌜Obligations.NoDischarge Ω Ω' ∧ ∀ x, (get? Ω' x).isSome ↔ (get? Ω x).isSome⌝ ∗
@@ -242,7 +233,7 @@ theorem mupd_model_round (n : Nat) (P : IProp GF) :
     iexact HP
 
 /-- A round that changes only ghost state, on the forest at any view. -/
-theorem mupd_ghost_round (n : Nat) (P : IProp GF) :
+theorem mupd_ghost_round (n : Nat) (P : PROP) :
     (∀ (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop),
         osat Ω ∗ oforest Ω tc crashed ==∗ osat Ω ∗ oforest Ω tc crashed ∗ P) ⊢
       mupd n P := by
@@ -262,11 +253,11 @@ end Rounds
 
 section Operations
 
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {Idx : Type} [DecGS PROP K] [ModelGS Idx G]
 
 /-- A running thread without children terminates. -/
 theorem thread_terminate_mupd (n : Nat) (i : ThreadId) :
-    thActive (GF := GF) i ⊢ parKids (.thread i) ∅ -∗ mupd n (thDone i) := by
+    thActive (PROP := PROP) i ⊢ parKids (.thread i) ∅ -∗ mupd n (thDone i) := by
   unfold thActive parKids thDone
   iintro He ⟨-, Hk, -⟩
   iapply mupd_ghost_round
@@ -275,12 +266,12 @@ theorem thread_terminate_mupd (n : Nat) (i : ThreadId) :
   imodintro
   iframe Hs Hf Hd
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- The owner `t` of a new obligation below `p`, and a piece `ν` at layer `ℓ` above the fuel of
 `p` if it is an obligation. -/
 theorem parLe_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (p : Parent)
     (K : OblIds) (ℓ : Layer) :
-    oforest Ω tc crashed ∗ OForest.kids p K ∗ parLe p ℓ ⊢@{IProp GF}
+    oforest Ω tc crashed ∗ OForest.kids p K ∗ parLe p ℓ ⊢@{PROP}
       ⌜∃ (t : ThreadId) (ν : Measure), match p with
         | .thread j => j = t
         | .obl q => Ω.ownerOf q = some t ∧ Ω.fuelOf q < Measure.rep ℓ ν⌝ := by
@@ -297,11 +288,11 @@ theorem parLe_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) 
     ipureintro
     exact ⟨t, μq + 1, ht, Ordinal.lt_of_le_of_lt hle (Measure.layer_le_bound μq hℓ)⟩
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- The owner `j` of `p`; if `p` is an obligation, its fuel is below `▽` at layer `ℓ`. -/
 theorem parBelow_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (p : Parent)
     (K : OblIds) (ℓ : Layer) :
-    oforest Ω tc crashed ∗ OForest.kids p K ∗ parBelow p ℓ ⊢@{IProp GF}
+    oforest Ω tc crashed ∗ OForest.kids p K ∗ parBelow p ℓ ⊢@{PROP}
       ⌜∃ j : ThreadId, match p with
         | .thread j' => j' = j
         | .obl q => Ω.ownerOf q = some j ∧ Ω.fuelOf q < Measure.rep ℓ ▽⌝ := by
@@ -340,7 +331,7 @@ private theorem get?_none_witnesses {Ω : Obligations} {W : Witnesses} {k : OblI
 
 /-- A new live obligation below `p`, with the owner of `p`, added to the bill of `p`. -/
 theorem obl_new_mupd (n : Nat) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
-    parLe (GF := GF) p ℓ ⊢ parKids p K -∗ OForest.parBill p B -∗
+    parLe (PROP := PROP) p ℓ ⊢ parKids p K -∗ OForest.parBill p B -∗
       mupd n iprop(∃ k : OblId, ⌜k ∉ K⌝ ∗ parKids p (K.insert k) ∗
         OForest.parBill p (B.insert k) ∗ parKids (.obl k) ∅ ∗ oblAssigned k 1 ∗ oblFuel k ℓ μ ∗
         witLayer k ℓ) := by
@@ -429,7 +420,7 @@ theorem obl_new_mupd (n : Nat) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : M
 
 /-- A new discharged obligation, outside the forest. -/
 theorem obl_new_discharged_mupd (n : Nat) (ℓ : Layer) :
-    ⊢@{IProp GF} mupd n iprop(∃ k : OblId, oblDischarged k ∗ witLayer k ℓ) := by
+    ⊢@{PROP} mupd n iprop(∃ k : OblId, oblDischarged k ∗ witLayer k ℓ) := by
   iapply mupd_noDischarge_step
   iintro %h %i %Ω₁ %W₁ %FW %tc %crashed HM
   unfold modelInterp
@@ -470,7 +461,7 @@ theorem obl_new_discharged_mupd (n : Nat) (ℓ : Layer) :
   · iexists 1
     iexact Hβ
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- A move of the node `k` from `p₁` to `p₂` (`oforest_move_same` or `oforest_move_cross`), with
 the unit `u` that `k` burns if its owner changes and its new piece `π`. -/
 theorem oforest_move {Ω : Obligations} {tc : Nat} {crashed : ThreadId → Prop} {p₁ p₂ : Parent}
@@ -480,7 +471,7 @@ theorem oforest_move {Ω : Obligations} {tc : Nat} {crashed : ThreadId → Prop}
       | .obl q => Ω.ownerOf q = some j ∧ Ω.fuelOf q < π) :
     osat Ω ∗ oforest Ω tc crashed ∗ OForest.kids p₁ K₁ ∗ OForest.kids p₂ K₂ ∗
         OForest.parBill p₂ B₂ ∗ OSat.fuel k u ∗ OSat.fuel k π
-      ⊢@{IProp GF} |==> ∃ Ω', ⌜Obligations.NoDischarge Ω Ω' ∧
+      ⊢@{PROP} |==> ∃ Ω', ⌜Obligations.NoDischarge Ω Ω' ∧
         (∀ x, (get? Ω' x).isSome ↔ (get? Ω x).isSome) ∧
         k ∉ K₂⌝ ∗ osat Ω' ∗ oforest Ω' tc crashed ∗ OForest.kids p₁ (K₁ \ {k}) ∗
         OForest.kids p₂ ({k} ∪ K₂) ∗ OForest.parBill p₂ ({k} ∪ B₂) := by
@@ -529,7 +520,7 @@ theorem oforest_move {Ω : Obligations} {tc : Nat} {crashed : ThreadId → Prop}
 one unit of fuel at a layer that dominates `p₂`. -/
 theorem obl_move_mupd (n : Nat) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (k : OblId) (ℓ : Layer)
     (hk : k ∈ K₁) :
-    parBelow (GF := GF) p₂ ℓ ⊢ parKids p₁ K₁ -∗ parKids p₂ K₂ -∗ OForest.parBill p₂ B₂ -∗
+    parBelow (PROP := PROP) p₂ ℓ ⊢ parKids p₁ K₁ -∗ parKids p₂ K₂ -∗ OForest.parBill p₂ B₂ -∗
       oblFuel k ℓ 1 -∗
       mupd n iprop(⌜k ∉ K₂⌝ ∗ parKids p₁ (K₁.erase k) ∗ parKids p₂ (K₂.insert k) ∗
         OForest.parBill p₂ (B₂.insert k)) := by
@@ -569,7 +560,7 @@ theorem obl_move_mupd (n : Nat) (p₁ p₂ : Parent) (K₁ K₂ B₂ : OblIds) (
 /-- A grandchild `x`, child of `k`, moves up to the parent `p` of `k`, added to the bill of `p`. -/
 theorem obl_move_up_mupd (n : Nat) (p : Parent) (K B : OblIds) (k : OblId) (Kk : OblIds) (x : OblId)
     (hk : k ∈ K) (hx : x ∈ Kk) :
-    parKids (GF := GF) p K ⊢ OForest.parBill p B -∗ parKids (.obl k) Kk -∗
+    parKids (PROP := PROP) p K ⊢ OForest.parBill p B -∗ parKids (.obl k) Kk -∗
       mupd n iprop(⌜x ∉ K⌝ ∗ parKids p (K.insert x) ∗ OForest.parBill p (B.insert x) ∗
         parKids (.obl k) (Kk.erase x)) := by
   unfold parKids
@@ -601,7 +592,7 @@ theorem obl_move_up_mupd (n : Nat) (p : Parent) (K B : OblIds) (k : OblId) (Kk :
 
 /-- The bill of thread `i` contains its children. -/
 theorem bill_kids_subset_mupd (n : Nat) (i : ThreadId) (B K : OblIds) :
-    OForest.bill (GF := GF) i B ⊢ parKids (.thread i) K -∗
+    OForest.bill (PROP := PROP) i B ⊢ parKids (.thread i) K -∗
       mupd n iprop(⌜K ⊆ B⌝ ∗ OForest.bill i B ∗ parKids (.thread i) K) := by
   unfold parKids
   iintro Hb ⟨Hx, Hk, Hs⟩
@@ -615,7 +606,7 @@ theorem bill_kids_subset_mupd (n : Nat) (i : ThreadId) (B K : OblIds) :
 
 /-- The bill of thread `i` becomes its children. -/
 theorem bill_resync_mupd (n : Nat) (i : ThreadId) (B K : OblIds) :
-    OForest.bill (GF := GF) i B ⊢ parKids (.thread i) K -∗
+    OForest.bill (PROP := PROP) i B ⊢ parKids (.thread i) K -∗
       mupd n iprop(OForest.bill i K ∗ parKids (.thread i) K) := by
   unfold parKids
   iintro Hb ⟨Hx, Hk, Hs⟩
@@ -627,7 +618,7 @@ theorem bill_resync_mupd (n : Nat) (i : ThreadId) (B K : OblIds) :
 
 /-- A discharged obligation leaves the bill of thread `i`. -/
 theorem bill_erase_discharged_mupd (n : Nat) (i : ThreadId) (B : OblIds) (k : OblId) :
-    OForest.bill (GF := GF) i B ⊢ oblDischarged k -∗
+    OForest.bill (PROP := PROP) i B ⊢ oblDischarged k -∗
       mupd n iprop(OForest.bill i (B.erase k)) := by
   unfold oblDischarged
   iintro Hb ⟨-, Hd⟩
@@ -645,11 +636,11 @@ theorem bill_erase_discharged_mupd (n : Nat) (i : ThreadId) (B : OblIds) (k : Ob
 
 /-! ### Witness checks -/
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- With a layer of `r`, the witness credits or the discharge of `r` give `witCred r a` or
 `oblDischarged r`. -/
 private theorem witLayer_cred_or (r : OblId) (a : Fuel) :
-    (∃ ℓ, witLayer (GF := GF) r ℓ) ∗ (OWit.cred r a ∨ OSat.discharged r) ⊢
+    (∃ ℓ, witLayer (PROP := PROP) r ℓ) ∗ (OWit.cred r a ∨ OSat.discharged r) ⊢
       witCred r a ∨ oblDischarged r := by
   unfold witCred oblDischarged
   iintro ⟨⟨%ℓ, Hw⟩, Hc⟩
@@ -662,16 +653,16 @@ private theorem witLayer_cred_or (r : OblId) (a : Fuel) :
     iframe Hd
     iexact He
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 private theorem bigSepS_witLayer_cred_or (R : OblIds) (a : Fuel) :
-    ([∗set] r ∈ R, ∃ ℓ, witLayer (GF := GF) r ℓ) ∗
+    ([∗set] r ∈ R, ∃ ℓ, witLayer (PROP := PROP) r ℓ) ∗
         ([∗set] r ∈ R, OWit.cred r a ∨ OSat.discharged r) ⊢
       [∗set] r ∈ R, witCred r a ∨ oblDischarged r :=
   BigSepS.bigSepS_sep.mpr.trans (BigSepS.bigSepS_mono_of_forall fun r => witLayer_cred_or r a)
 
 /-- The witnesses of `R` get zero credits or are discharged. -/
 theorem obl_check_witnesses_mupd (n : Nat) (R : OblIds) :
-    ([∗set] r ∈ R, ∃ ℓ, witLayer (GF := GF) r ℓ) ⊢
+    ([∗set] r ∈ R, ∃ ℓ, witLayer (PROP := PROP) r ℓ) ⊢
       mupd n iprop([∗set] r ∈ R, witCred r 0 ∨ oblDischarged r) := by
   iintro #HR
   iapply mupd_noDischarge_step
@@ -681,7 +672,7 @@ theorem obl_check_witnesses_mupd (n : Nat) (R : OblIds) :
   icases osat_elems Ω₁ R $$ [$Hos $HR] with %hR
   icases owit_get_credit_zero W₁ $$ Hw with ⟨Hw, Hc⟩
   have hpt : ∀ k w, get? W₁ k = some w → k ∈ R →
-      OWit.witCreditZero k w ⊢@{IProp GF} OWit.cred k 0 ∨ OSat.discharged k := by
+      OWit.witCreditZero k w ⊢@{PROP} OWit.cred k 0 ∨ OSat.discharged k := by
     intro k w _ _
     cases w with
     | assigned b => exact BI.or_intro_l
@@ -709,20 +700,21 @@ theorem obl_check_witnesses_mupd (n : Nat) (R : OblIds) :
 
 /-- `obl_check_witnesses_mupd` for one witness. -/
 theorem obl_check_witness_mupd (n : Nat) (r : OblId) (ℓ : Layer) :
-    witLayer (GF := GF) r ℓ ⊢ mupd n iprop(witCred r 0 ∨ oblDischarged r) := by
-  have h₁ : ([∗set] x ∈ ({r} : OblIds), witCred (GF := GF) x 0 ∨ oblDischarged x) ⊢
+    witLayer (PROP := PROP) r ℓ ⊢ mupd n iprop(witCred r 0 ∨ oblDischarged r) := by
+  have h₁ : ([∗set] x ∈ ({r} : OblIds), witCred (PROP := PROP) x 0 ∨ oblDischarged x) ⊢
       witCred r 0 ∨ oblDischarged r :=
-    (BigSepS.bigSepS_singleton (Φ := fun x => iprop(witCred (GF := GF) x 0 ∨ oblDischarged x))).mp
-  have h₂ : witLayer (GF := GF) r ℓ ⊢ [∗set] x ∈ ({r} : OblIds), ∃ ℓ, witLayer x ℓ :=
-    (BI.exists_intro (Ψ := fun ℓ => witLayer (GF := GF) r ℓ) ℓ).trans
-      (BigSepS.bigSepS_singleton (Φ := fun x => iprop(∃ ℓ, witLayer (GF := GF) x ℓ))).mpr
+    (BigSepS.bigSepS_singleton (Φ := fun x => iprop(witCred
+    (PROP := PROP) x 0 ∨ oblDischarged x))).mp
+  have h₂ : witLayer (PROP := PROP) r ℓ ⊢ [∗set] x ∈ ({r} : OblIds), ∃ ℓ, witLayer x ℓ :=
+    (BI.exists_intro (Ψ := fun ℓ => witLayer (PROP := PROP) r ℓ) ℓ).trans
+      (BigSepS.bigSepS_singleton (Φ := fun x => iprop(∃ ℓ, witLayer (PROP := PROP) x ℓ))).mpr
   exact h₂.trans ((obl_check_witnesses_mupd n {r}).trans (mupd_mono h₁))
 
 /-! ### Discharge -/
 
 /-- Discharge of a leaf `k` below `p`: the only round that discharges (`Obligations.StayOrStep`). -/
 theorem obl_discharge_mupd (n : Nat) (p : Parent) (K : OblIds) (k : OblId) (hk : k ∈ K) :
-    parKids (GF := GF) p K ⊢ parKids (.obl k) ∅ -∗ oblAssigned k 1 -∗
+    parKids (PROP := PROP) p K ⊢ parKids (.obl k) ∅ -∗ oblAssigned k 1 -∗
       mupd n iprop(parKids p (K.erase k) ∗ oblDischarged k) := by
   unfold parKids
   iintro ⟨Hx, Hp, Hs⟩ ⟨Hsh₁, Hkk, -⟩ Ha
@@ -768,13 +760,12 @@ theorem obl_discharge_mupd (n : Nat) (p : Parent) (K : OblIds) (k : OblId) (hk :
     · iexact He
     · iexact Hd
 
-/-! ### The rank -/
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- Each child of an obligation of `S` has more fuel than its parent. -/
 theorem oforest_kids_rank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (S : OblIds)
     (kids : OblId → OblIds) :
-    oforest Ω tc crashed ∗ ([∗set] k ∈ S, parKids (GF := GF) (.obl k) (kids k)) ⊢
+    oforest Ω tc crashed ∗ ([∗set] k ∈ S, parKids (PROP := PROP) (.obl k) (kids k)) ⊢
       ⌜∀ k, k ∈ S → ∀ x, x ∈ kids k → Ω.fuelOf k < Ω.fuelOf x⌝ := by
   refine (BI.forall_intro fun k => ?_).trans BI.pure_forall.2
   by_cases hk : k ∈ S
@@ -791,7 +782,7 @@ theorem oforest_kids_rank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → 
 /-- A rank of the obligations of `S` growing from parent to child, read from the model: the
 fuel. -/
 theorem kids_rank_mupd (n : Nat) (S : OblIds) (kids : OblId → OblIds) :
-    ([∗set] k ∈ S, parKids (GF := GF) (.obl k) (kids k)) ⊢
+    ([∗set] k ∈ S, parKids (PROP := PROP) (.obl k) (kids k)) ⊢
       mupd n iprop(⌜∃ r : OblId → Fuel, ∀ k, k ∈ S → ∀ x, x ∈ kids k → r k < r x⌝ ∗
         [∗set] k ∈ S, parKids (.obl k) (kids k)) := by
   iintro HS
@@ -805,10 +796,10 @@ theorem kids_rank_mupd (n : Nat) (S : OblIds) (kids : OblId → OblIds) :
 
 /-! ### Thread nodes -/
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- The node of a thread through the user's predicates. -/
 theorem node_eq (j : ThreadId) :
-    thActive (GF := GF) j ∗ parKids (.thread j) ∅ ⊣⊢ OForest.node j := by
+    thActive (PROP := PROP) j ∗ parKids (.thread j) ∅ ⊣⊢ OForest.node j := by
   unfold thActive parKids
   constructor
   · iintro ⟨He, -, Hk, -⟩
@@ -820,10 +811,10 @@ theorem node_eq (j : ThreadId) :
     iapply BigSepS.bigSepS_empty.mpr
     iempintro
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- `oforest_alloc_threads` through the user's predicates. -/
 theorem thKids_alloc_threads (Ω : Obligations) (tc m : Nat) (crashed : ThreadId → Prop) :
-    oforest Ω tc crashed ⊢@{IProp GF} |==> (oforest Ω (tc + m) crashed ∗
+    oforest Ω tc crashed ⊢@{PROP} |==> (oforest Ω (tc + m) crashed ∗
       [∗list] j ∈ List.range' tc m,
         (⌜¬crashed j⌝ -∗ thActive j ∗ parKids (.thread j) ∅) ∗ OForest.bill j ∅) := by
   iintro Hf
@@ -838,7 +829,7 @@ theorem thKids_alloc_threads (Ω : Obligations) (tc m : Nat) (crashed : ThreadId
 
 /-- A new fairness witness of `f`, allocated after at least `e'` grants. -/
 theorem fair_alloc_mupd (n : Nat) (f : Idx) (e' : Nat) :
-    OFair.granted (GF := GF) f e' ⊢ mupd n iprop(∃ k e, ⌜e' ≤ e⌝ ∗ OFair.wit k f e) := by
+    OFair.granted (PROP := PROP) f e' ⊢ mupd n iprop(∃ k e, ⌜e' ≤ e⌝ ∗ OFair.wit k f e) := by
   iintro #Hg
   iapply (mupd_unfold n _).2
   unfold mupdPre
@@ -885,13 +876,13 @@ end Operations
 
 section Physical
 
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable {Idx : Type} [DecGS PROP K] [ModelGS Idx G]
 
 /-- A step of thread `i` at the moves `mv`, paid by one unit of fuel of each obligation of its
 bill and by the counts `c` of the assumptions it grants: each witness of `R` gets one credit or is
 discharged, the granted counts go up by one, and each fairness witness of `Rf` gets its outcome. -/
 theorem mprog_step_bill (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (B R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat) (P : IProp GF)
+    (i : ThreadId) (B R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat) (P : PROP)
     (hc : GrantsOnly (fun f => (c f).isSome) mv) :
     OForest.bill i B ⊢ ([∗set] k ∈ B, ∃ ℓ, oblFuel k ℓ 1) -∗
       ([∗set] r ∈ R, ∃ ℓ, witLayer r ℓ) -∗ OFair.counts c -∗
@@ -906,7 +897,7 @@ theorem mprog_step_bill (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx →
   icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI₁⟩
   icases osat_elems Ω₁ R $$ [$Hos $HR] with %hR
   icases ofair_lookup_witnesses FW₁ Rf $$ [$HFW $HRf] with %hRf
-  ihave HF := BigSepS.bigSepS_mono_of_forall (fun k => oblFuel_pos (GF := GF) k) $$ HF
+  ihave HF := BigSepS.bigSepS_mono_of_forall (fun k => oblFuel_pos (PROP := PROP) k) $$ HF
   imod oforest_osat_step Ω₁ tc i B $$ [$Hos $Hf $Hb $HF] with ⟨%Ω₂, %⟨hp, -⟩, Hos, Hf, Hb⟩
   imod modelHistoryInterp_step h a (Nat.le_refl n) (Obligations.condProgress_le hp) $$ HH with HH
   imodintro
@@ -917,7 +908,7 @@ theorem mprog_step_bill (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx →
   iintro %W₂ %FW₂ %⟨hW, hI₂, hmv⟩
   imod owit_progress hW $$ Hw with ⟨Hw, Hcr⟩
   have hpt : ∀ k w, get? W₁ k = some w → k ∈ R →
-      OWit.witCredit k w ⊢@{IProp GF} |==> (OWit.cred k 1 ∨ OSat.discharged k) := by
+      OWit.witCredit k w ⊢@{PROP} |==> (OWit.cred k 1 ∨ OSat.discharged k) := by
     intro k w _ _
     cases w with
     | assigned b =>
@@ -935,7 +926,7 @@ theorem mprog_step_bill (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx →
   imod BigSepS.bigSepS_bupd _ R $$ Hcr with Hcr
   imod ofair_move hmv c hc $$ [$HFW $Hc] with ⟨HFW, Hc, HO⟩
   have hpt' : ∀ k fw, get? FW₁ k = some fw → k ∈ Rf →
-      iprop(∃ e, OFair.wit k fw.1 e ∗ OFair.outcome k fw.1 e (mv fw.1)) ⊢@{IProp GF}
+      iprop(∃ e, OFair.wit k fw.1 e ∗ OFair.outcome k fw.1 e (mv fw.1)) ⊢@{PROP}
         ∃ f e, OFair.wit k f e ∗ OFair.outcome k f e (mv f) := fun k fw _ _ => by
     iintro ⟨%e, H⟩
     iexists fw.1, e
@@ -955,7 +946,7 @@ theorem mprog_step_bill (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx →
 whatever its bill. -/
 theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     {i : ThreadId} (hcr : crashed i) (B R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat)
-    (P : IProp GF) (hc : GrantsOnly (fun f => (c f).isSome) mv) :
+    (P : PROP) (hc : GrantsOnly (fun f => (c f).isSome) mv) :
     OForest.bill i B ⊢ ([∗set] r ∈ R, ∃ ℓ, witLayer r ℓ) -∗ OFair.counts c -∗
       ([∗set] k ∈ Rf, ∃ f e, OFair.wit k f e) -∗
       (OForest.bill i ∅ -∗ ([∗set] r ∈ R, witCred r 1 ∨ oblDischarged r) -∗
@@ -977,12 +968,12 @@ theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx 
   ipureintro
   exact hI₁
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- The forked threads, not crashed, get their nodes. -/
 private theorem forked_pieces {tc₁ m : Nat} {crashed : ThreadId → Prop}
     (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
     ([∗list] j ∈ List.range' tc₁ m,
-        (⌜¬crashed j⌝ -∗ thActive j ∗ parKids (.thread j) ∅) ∗ OForest.bill j ∅) ⊢@{IProp GF}
+        (⌜¬crashed j⌝ -∗ thActive j ∗ parKids (.thread j) ∅) ∗ OForest.bill j ∅) ⊢@{PROP}
       [∗list] j ∈ List.range' tc₁ m, thActive j ∗ parKids (.thread j) ∅ ∗ OForest.bill j ∅ :=
   BigSepL.bigSepL_mono fun {_ j} hj => by
     have hle := (List.mem_range'_1.1 (List.mem_of_getElem? hj)).1
@@ -992,7 +983,7 @@ private theorem forked_pieces {tc₁ m : Nat} {crashed : ThreadId → Prop}
 
 /-- The first stage of the physical round: the forked threads `tc₁, …, tc₂ - 1` get their
 running handles, empty children predicates and empty bills. -/
-theorem mphys_forks {n₁ n₂ tc₁ tc₂ : Nat} {crashed₁ crashed₂ : ThreadId → Prop} {P : IProp GF}
+theorem mphys_forks {n₁ n₂ tc₁ tc₂ : Nat} {crashed₁ crashed₂ : ThreadId → Prop} {P : PROP}
     (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
     (([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁),
         thActive j ∗ parKids (.thread j) ∅ ∗ OForest.bill j ∅) ={∅}=∗
@@ -1014,21 +1005,21 @@ theorem mphys_forks {n₁ n₂ tc₁ tc₂ : Nat} {crashed₁ crashed₂ : Threa
 
 /-- The last stage of the physical round: the nodes of the newly crashed threads go in, the nodes
 of the recovered ones come out (`oforest_crashed_change`). -/
-theorem mcrash_kids (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF) :
+theorem mcrash_kids (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : PROP) :
     ([∗list] j ∈ List.range tc,
         ⌜¬crashed₁ j ∧ crashed₂ j⌝ -∗ thActive j ∗ parKids (.thread j) ∅) ∗
       (([∗list] j ∈ List.range tc,
         ⌜crashed₁ j ∧ ¬crashed₂ j⌝ -∗ thActive j ∗ parKids (.thread j) ∅) -∗ P)
-      ⊢@{IProp GF} mcrash n tc crashed₁ crashed₂ P := by
+      ⊢@{PROP} mcrash n tc crashed₁ crashed₂ P := by
   unfold mcrash
   iintro ⟨Hin, HP⟩ %h %a %Ω %W %FW HM
   unfold modelInterp
   icases HM with ⟨HH, Hos, Hf, Hw, HFW, %hI⟩
   ihave Hin := BigSepL.bigSepL_mono_of_forall
-    (fun {_ j} => wand_mono_right (node_eq (GF := GF) j).1) $$ Hin
+    (fun {_ j} => wand_mono_right (node_eq (PROP := PROP) j).1) $$ Hin
   icases oforest_crashed_change Ω tc crashed₁ crashed₂ $$ [$Hf $Hin] with ⟨Hf, Hout⟩
   ihave Hout := BigSepL.bigSepL_mono_of_forall
-    (fun {_ j} => wand_mono_right (node_eq (GF := GF) j).2) $$ Hout
+    (fun {_ j} => wand_mono_right (node_eq (PROP := PROP) j).2) $$ Hout
   imodintro
   iframe HH Hos Hf Hw HFW
   isplitr [HP Hout]
@@ -1038,7 +1029,7 @@ theorem mcrash_kids (n tc : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P 
 
 /-- A step that forks the threads `tc₁, …, tc₂ - 1` and changes the crash map from `crashed₁` to
 `crashed₂`. -/
-theorem mphys_step_kids (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : IProp GF)
+theorem mphys_step_kids (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop) (P : PROP)
     (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
     (([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁),
         thActive j ∗ parKids (.thread j) ∅ ∗ OForest.bill j ∅) ={∅}=∗
@@ -1056,7 +1047,7 @@ theorem mphys_step_kids (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : T
   iapply mupd_mono (mcrash_kids n₂ tc₂ crashed₁ crashed₂ P) $$ H
 
 /-- A step that forks the threads `tc₁, …, tc₂ - 1` and keeps the crash map. -/
-theorem mphys_step_fork (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : IProp GF)
+theorem mphys_step_fork (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : PROP)
     (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
     (([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁),
         thActive j ∗ parKids (.thread j) ∅ ∗ OForest.bill j ∅) ={∅}=∗ mupd n₂ P) ⊢

@@ -75,135 +75,90 @@ theorem Qp.half_add (p q : Qp) : (p + q).half = p.half + q.half :=
 
 namespace OPreds
 
-variable {GF : WorldSig} [OSatGS GF]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G]
 
 /-! ## Definitions -/
 
 /-- A fraction `q` of the assignment of `k`, as the user sees it: half of the ghost fraction
 (the two other quarters are the shares of the children predicates). -/
-def oblAssigned (k : OblId) (q : Qp) : IProp GF :=
+def oblAssigned (k : OblId) (q : Qp) : PROP :=
   iprop(OSat.elem k ∗ OSat.assigned k q.half)
 
-def oblDischarged (k : OblId) : IProp GF :=
+def oblDischarged (k : OblId) : PROP :=
   iprop(OSat.elem k ∗ OSat.discharged k)
 
 /-- Fuel of `k` as a model fuel. -/
-def oblFuelVal (k : OblId) (α : Fuel) : IProp GF :=
+def oblFuelVal (k : OblId) (α : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OSat.fuel k α)
 
-def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : IProp GF :=
+def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : PROP :=
   oblFuelVal k (modelFuel ℓ μ)
 
 /-- The children-share of the assignment of `k` (a quarter). -/
-def oblShare (k : OblId) : IProp GF :=
+def oblShare (k : OblId) : PROP :=
   iprop(OSat.elem k ∗ OSat.assigned k (Qp.half (Qp.half 1)))
 
-def oblInv (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ : GF.I}
-    [HasRank P r₁] [HasRank R r₂] : IProp GF :=
-  iprop(OSat.elem k ∗ OSat.oinv N k (Qp.half (Qp.half 1)) P R)
-
-def witBoundVal [OWitGS GF] (k : OblId) (α : Fuel) : IProp GF :=
+def witBoundVal [OWitGS G] (k : OblId) (α : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OWit.bound k α)
 
-def witCred [OWitGS GF] (k : OblId) (a : Fuel) : IProp GF :=
+def witCred [OWitGS G] (k : OblId) (a : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OWit.cred k a)
 
 /-- The witness of `k` is at layer `ℓ`: its bound and its fuel bound are measures at `ℓ`. -/
-def witLayer [OWitGS GF] (k : OblId) (ℓ : Layer) : IProp GF :=
+def witLayer [OWitGS G] (k : OblId) (ℓ : Layer) : PROP :=
   iprop((∃ μ : Measure, witBoundVal k (fairMeasureUb (Measure.rep ℓ μ))) ∗
     ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ))
 
 /-- Fuels of other obligations scaled by `α`. -/
-def collectFuels (α : Fuel) (F : OblMap (Layer × Measure)) : IProp GF :=
+def collectFuels (α : Fuel) (F : OblMap (Layer × Measure)) : PROP :=
   iprop([∗map] s ↦ lm ∈ F, oblFuelVal s (modelFuel lm.1 lm.2 ×ⱼ α))
 
 /-- The witness-induction package. -/
-def witFuels [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) :
-    IProp GF :=
+def witFuels [OWitGS G] (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) :
+    PROP :=
   iprop(∃ μ : Measure, ⌜α ≤ fairMeasureUb (Measure.rep ℓ μ)⌝ ∗ witBoundVal k α ∗
     collectFuels α F ∗ ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ))
 
 /-- The content of a user obligation invariant. -/
-def oblVariant (k : OblId) (P R : IProp GF) : IProp GF :=
+def oblVariant (k : OblId) (P R : PROP) : PROP :=
   iprop((oblAssigned k (Qp.half 1) ∗ P) ∨ (oblDischarged k ∗ R))
 
 /-! ## Instances -/
 
-instance oblAssigned_hasRank (k : OblId) (q : Qp) :
-    HasRank (oblAssigned (GF := GF) k q) Rank.zero := by
-  unfold oblAssigned; infer_instance
 
-instance oblDischarged_persistent (k : OblId) : Persistent (oblDischarged (GF := GF) k) := by
+instance oblDischarged_persistent (k : OblId) : Persistent (oblDischarged (PROP := PROP) k) := by
   unfold oblDischarged; infer_instance
 
-instance oblDischarged_hasRank (k : OblId) : HasRank (oblDischarged (GF := GF) k) Rank.zero := by
-  unfold oblDischarged; infer_instance
 
-instance oblFuelVal_hasRank (k : OblId) (α : Fuel) :
-    HasRank (oblFuelVal (GF := GF) k α) Rank.zero := by
-  unfold oblFuelVal; infer_instance
 
-instance oblFuel_hasRank (k : OblId) (ℓ : Layer) (μ : Measure) :
-    HasRank (oblFuel (GF := GF) k ℓ μ) Rank.zero := by
-  unfold oblFuel; infer_instance
 
-instance oblShare_hasRank (k : OblId) : HasRank (oblShare (GF := GF) k) Rank.zero := by
-  unfold oblShare; infer_instance
 
-instance oblInv_persistent (N : Namespace) (k : OblId) (P R : IProp GF)
-    {r₁ r₂ : GF.I} [HasRank P r₁] [HasRank R r₂] : Persistent (oblInv N k P R) := by
-  unfold oblInv; infer_instance
 
-instance oblInv_hasRank (N : Namespace) (k : OblId) (P R : IProp GF)
-    {r₁ r₂ r t : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    [RankEq (Rank.succ r) t] : HasRank (oblInv (GF := GF) N k P R) t := by
-  unfold oblInv; infer_instance
-
-instance oblVariant_hasRank (k : OblId) (P R : IProp GF) {r₁ r₂ t : GF.I} [HasRank P r₁]
-    [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] : HasRank (oblVariant (GF := GF) k P R) t := by
-  unfold oblVariant; infer_instance
-
-instance witBoundVal_persistent [OWitGS GF] (k : OblId) (α : Fuel) :
-    Persistent (witBoundVal (GF := GF) k α) := by
+instance witBoundVal_persistent [OWitGS G] (k : OblId) (α : Fuel) :
+    Persistent (witBoundVal (PROP := PROP) k α) := by
   unfold witBoundVal; infer_instance
 
-instance witBoundVal_hasRank [OWitGS GF] (k : OblId) (α : Fuel) :
-    HasRank (witBoundVal (GF := GF) k α) Rank.zero := by
-  unfold witBoundVal; infer_instance
 
-instance witCred_hasRank [OWitGS GF] (k : OblId) (a : Fuel) :
-    HasRank (witCred (GF := GF) k a) Rank.zero := by
-  unfold witCred; infer_instance
 
-instance witLayer_persistent [OWitGS GF] (k : OblId) (ℓ : Layer) :
-    Persistent (witLayer (GF := GF) k ℓ) := by
+instance witLayer_persistent [OWitGS G] (k : OblId) (ℓ : Layer) :
+    Persistent (witLayer (PROP := PROP) k ℓ) := by
   unfold witLayer; infer_instance
 
-instance witLayer_hasRank [OWitGS GF] (k : OblId) (ℓ : Layer) :
-    HasRank (witLayer (GF := GF) k ℓ) Rank.zero := by
-  unfold witLayer; infer_instance
 
-instance collectFuels_hasRank (α : Fuel) (F : OblMap (Layer × Measure)) :
-    HasRank (collectFuels (GF := GF) α F) Rank.zero := by
-  unfold collectFuels; infer_instance
 
-instance witFuels_hasRank [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
-    (F : OblMap (Layer × Measure)) :
-    HasRank (witFuels (GF := GF) k ℓ α F) Rank.zero := by
-  unfold witFuels; infer_instance
 
 instance collectFuels_empty_persistent (α : Fuel) :
-    Persistent (collectFuels (GF := GF) α ∅) := by
+    Persistent (collectFuels (PROP := PROP) α ∅) := by
   unfold collectFuels
   rw [BigSepM.bigSepM_empty.to_eq]
   infer_instance
 
-instance witFuels_empty_persistent [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel) :
-    Persistent (witFuels (GF := GF) k ℓ α ∅) := by
+instance witFuels_empty_persistent [OWitGS G] (k : OblId) (ℓ : Layer) (α : Fuel) :
+    Persistent (witFuels (PROP := PROP) k ℓ α ∅) := by
   unfold witFuels; infer_instance
 
 /-- `oblAssigned k` is fractional. -/
-instance oblAssigned_fractional (k : OblId) : Fractional (oblAssigned (GF := GF) k) where
+instance oblAssigned_fractional (k : OblId) : Fractional (oblAssigned (PROP := PROP) k) where
   fractional p q := by
     unfold oblAssigned
     rw [Qp.half_add, ((OSat.assigned_fractional k).fractional p.half q.half).to_eq]
@@ -219,14 +174,14 @@ instance oblAssigned_fractional (k : OblId) : Fractional (oblAssigned (GF := GF)
       iexact He
 
 instance oblAssigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq : InOut} :
-    AsFractional (oblAssigned (GF := GF) k q) ioΦ (oblAssigned k) ioq q where
+    AsFractional (oblAssigned (PROP := PROP) k q) ioΦ (oblAssigned k) ioq q where
   as_fractional := .rfl
   as_fractional_fractional := oblAssigned_fractional k
 
 /-! ## Pure and ghost rules -/
 
 theorem oblAssigned_discharged_false (k : OblId) (q : Qp) :
-    oblAssigned (GF := GF) k q ⊢ oblDischarged k -∗ False := by
+    oblAssigned (PROP := PROP) k q ⊢ oblDischarged k -∗ False := by
   unfold oblAssigned oblDischarged
   iintro ⟨-, Ha⟩ ⟨-, Hd⟩
   iapply OSat.assigned_discharged_false k q.half $$ [$Ha $Hd]
@@ -234,7 +189,7 @@ theorem oblAssigned_discharged_false (k : OblId) (q : Qp) :
 theorem oblFuel_mono_gen (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure}
     (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
-    oblFuel (GF := GF) k ℓ₂ μ₂ ⊢ |==> oblFuel k ℓ₁ μ₁ := by
+    oblFuel (PROP := PROP) k ℓ₂ μ₂ ⊢ |==> oblFuel k ℓ₁ μ₁ := by
   unfold oblFuel oblFuelVal
   iintro ⟨#He, Hf⟩
   imod OSat.fuel_mono (modelFuel_mono hℓ h) $$ Hf with Hf
@@ -243,7 +198,7 @@ theorem oblFuel_mono_gen (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Meas
   iexact He
 
 theorem oblFuel_add (k : OblId) (ℓ : Layer) (μ₁ μ₂ : Measure) :
-    oblFuel (GF := GF) k ℓ (μ₁ + μ₂) ⊣⊢
+    oblFuel (PROP := PROP) k ℓ (μ₁ + μ₂) ⊣⊢
       oblFuel k ℓ μ₁ ∗ oblFuel k ℓ μ₂ := by
   unfold oblFuel oblFuelVal
   rw [modelFuel_add, (OSat.fuel_split k _ _).to_eq]
@@ -259,7 +214,7 @@ theorem oblFuel_add (k : OblId) (ℓ : Layer) (μ₁ μ₂ : Measure) :
     iexact He
 
 theorem oblFuel_extend (k : OblId) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
-    oblFuel (GF := GF) k ℓ₂ 1 ⊢ |==> oblFuel k ℓ₁ μ := by
+    oblFuel (PROP := PROP) k ℓ₂ 1 ⊢ |==> oblFuel k ℓ₁ μ := by
   unfold oblFuel oblFuelVal
   iintro ⟨#He, Hf⟩
   imod OSat.fuel_mono (modelFuel_le_extend h μ) $$ Hf with Hf
@@ -267,8 +222,8 @@ theorem oblFuel_extend (k : OblId) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂)
   iframe Hf
   iexact He
 
-theorem witCred_mono [OWitGS GF] (k : OblId) {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
-    witCred (GF := GF) k a₁ ⊢ |==> witCred k a₀ := by
+theorem witCred_mono [OWitGS G] (k : OblId) {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
+    witCred (PROP := PROP) k a₁ ⊢ |==> witCred k a₀ := by
   unfold witCred
   iintro ⟨#He, Hc⟩
   imod OWit.cred_mono h $$ Hc with Hc
@@ -276,8 +231,8 @@ theorem witCred_mono [OWitGS GF] (k : OblId) {a₀ a₁ : Fuel} (h : a₀ ≤ a�
   iframe Hc
   iexact He
 
-theorem witCred_split [OWitGS GF] (k : OblId) (a₀ a₁ : Fuel) :
-    witCred (GF := GF) k (a₀ +ₕ a₁) ⊣⊢ witCred k a₀ ∗ witCred k a₁ := by
+theorem witCred_split [OWitGS G] (k : OblId) (a₀ a₁ : Fuel) :
+    witCred (PROP := PROP) k (a₀ +ₕ a₁) ⊣⊢ witCred k a₀ ∗ witCred k a₁ := by
   unfold witCred
   rw [(OWit.cred_split k a₀ a₁).to_eq]
   constructor
@@ -291,8 +246,8 @@ theorem witCred_split [OWitGS GF] (k : OblId) (a₀ a₁ : Fuel) :
     iframe H₁ H₂
     iexact He
 
-theorem witLayer_bound [OWitGS GF] (k : OblId) (ℓ : Layer) :
-    witLayer (GF := GF) k ℓ ⊢ ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ) := by
+theorem witLayer_bound [OWitGS G] (k : OblId) (ℓ : Layer) :
+    witLayer (PROP := PROP) k ℓ ⊢ ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ) := by
   unfold witLayer
   iintro ⟨-, H⟩
   iexact H
@@ -303,7 +258,8 @@ theorem witLayer_bound [OWitGS GF] (k : OblId) (ℓ : Layer) :
 dropped. -/
 theorem collectFuels_insert {α : Fuel} (F : OblMap (Layer × Measure)) (g : OblId) {ℓ : Layer}
     (μ : Measure) (h : α ≤ Measure.rep ℓ ▽) :
-    collectFuels (GF := GF) α F ⊢ oblFuel g ℓ (μ * ▽) ==∗ collectFuels α (insert F g (ℓ, μ)) := by
+    collectFuels (PROP := PROP) α F ⊢ oblFuel g ℓ (μ * ▽) ==∗ collectFuels α (insert F g
+    (ℓ, μ)) := by
   unfold collectFuels oblFuel oblFuelVal
   iintro HF ⟨#He, Hf⟩
   have hle : modelFuel ℓ μ ×ⱼ α ≤ modelFuel ℓ (μ * ▽) := by
@@ -319,11 +275,11 @@ theorem collectFuels_insert {α : Fuel} (F : OblMap (Layer × Measure)) (g : Obl
 
 /-- Lowering the scale releases one copy of every collected fuel. -/
 theorem collectFuels_decr {α₀ α : Fuel} (F : OblMap (Layer × Measure)) (h : α₀ < α) :
-    collectFuels (GF := GF) α F ⊢
+    collectFuels (PROP := PROP) α F ⊢
       |==> (collectFuels α₀ F ∗ [∗map] g ↦ lm ∈ F, oblFuel g lm.1 lm.2) := by
   unfold collectFuels oblFuel
   have hpt : ∀ (s : OblId) (lm lm' : Layer × Measure), lm = lm' →
-      oblFuelVal (GF := GF) s (modelFuel lm.1 lm.2 ×ⱼ α) ⊢
+      oblFuelVal (PROP := PROP) s (modelFuel lm.1 lm.2 ×ⱼ α) ⊢
         |==> (oblFuelVal s (modelFuel lm'.1 lm'.2 ×ⱼ α₀) ∗
           oblFuelVal s (modelFuel lm.1 lm.2)) := by
     intro s lm lm' hlm
@@ -339,8 +295,8 @@ theorem collectFuels_decr {α₀ α : Fuel} (F : OblMap (Layer × Measure)) (h :
       iexact He'
   exact bigSepM_mapForall2_bupd (MapForall2.refl (fun _ _ => rfl) F) hpt
 
-theorem witFuels_init [OWitGS GF] (k : OblId) (ℓ : Layer) :
-    witLayer (GF := GF) k ℓ ⊢ ∃ α : Fuel, witFuels k ℓ α ∅ := by
+theorem witFuels_init [OWitGS G] (k : OblId) (ℓ : Layer) :
+    witLayer (PROP := PROP) k ℓ ⊢ ∃ α : Fuel, witFuels k ℓ α ∅ := by
   unfold witLayer witFuels collectFuels
   iintro ⟨⟨%μ, #Hb⟩, ⟨%μ', #Hβ⟩⟩
   iexists fairMeasureUb (Measure.rep ℓ μ)
@@ -356,9 +312,9 @@ theorem witFuels_init [OWitGS GF] (k : OblId) (ℓ : Layer) :
   · iexists μ'
     iexact Hβ
 
-theorem witFuels_layer [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
+theorem witFuels_layer [OWitGS G] (k : OblId) (ℓ : Layer) (α : Fuel)
     (F : OblMap (Layer × Measure)) :
-    witFuels (GF := GF) k ℓ α F ⊢ witLayer k ℓ := by
+    witFuels (PROP := PROP) k ℓ α F ⊢ witLayer k ℓ := by
   unfold witFuels witLayer witBoundVal
   iintro ⟨%μ, %hα, ⟨#He, #Hb⟩, -, ⟨%μ', #Hβ⟩⟩
   isplitl []
@@ -371,10 +327,10 @@ theorem witFuels_layer [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
 
 /-- Add the fuel of an obligation at a higher layer to the package; an earlier entry for `f` is
 dropped. -/
-theorem witFuels_add [OWitGS GF] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
+theorem witFuels_add [OWitGS G] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
     (F : OblMap (Layer × Measure))
     (f : OblId) (μ : Measure) (h : ℓ₁ < ℓ₂) :
-    witFuels (GF := GF) k ℓ₁ α F ⊢
+    witFuels (PROP := PROP) k ℓ₁ α F ⊢
       oblFuel f ℓ₂ (μ * ▽) ==∗ witFuels k ℓ₁ α (insert F f (ℓ₂, μ)) := by
   unfold witFuels
   iintro ⟨%μ', %hα, Hb, HF, Hβ⟩ Hf
@@ -389,9 +345,9 @@ theorem witFuels_add [OWitGS GF] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
 
 /-- Spending one credit strictly lowers the bound and releases one copy of every collected
 fuel. -/
-theorem witFuels_decr [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
+theorem witFuels_decr [OWitGS G] (k : OblId) (ℓ : Layer) (α : Fuel)
     (F : OblMap (Layer × Measure)) :
-    witFuels (GF := GF) k ℓ α F ⊢ witCred k 1 ==∗
+    witFuels (PROP := PROP) k ℓ α F ⊢ witCred k 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ witFuels k ℓ α₀ F ∗
         [∗map] f ↦ lm ∈ F, oblFuel f lm.1 lm.2 := by
   unfold witFuels witBoundVal witCred
@@ -416,33 +372,9 @@ theorem witFuels_decr [OWitGS GF] (k : OblId) (ℓ : Layer) (α : Fuel)
   iexists μ'
   iexact Hβ
 
-/-! ### Invariants over obligations -/
-
-theorem oblInv_alloc_assigned [InvGS GF] (E : CoPset) (N : Namespace)
-    (k : OblId) (P R : IProp GF) {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂]
-    [RankEq (Rank.max r₁ r₂) r] :
-    ⊢@{IProp GF} oblAssigned k (Qp.half 1) -∗ P ={E}=∗ oblInv N k P R := by
-  unfold oblAssigned oblInv
-  iintro ⟨#He, Ha⟩ HP
-  imod OSat.oinv_alloc_assigned E N k (Qp.half (Qp.half 1)) P R $$ [$Ha $HP] with H
-  imodintro
-  iframe H
-  iexact He
-
-theorem oblInv_alloc_discharged [InvGS GF] (E : CoPset) (N : Namespace)
-    (k : OblId) (P R : IProp GF) {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂]
-    [RankEq (Rank.max r₁ r₂) r] :
-    ⊢@{IProp GF} oblDischarged k -∗ R ={E}=∗ oblInv N k P R := by
-  unfold oblDischarged oblInv
-  iintro ⟨#He, #Hd⟩ HR
-  imod OSat.oinv_alloc_discharged E N k (Qp.half (Qp.half 1)) P R $$ [$Hd $HR] with H
-  imodintro
-  iframe H
-  iexact He
-
 /-- The user variant and the ghost variant agree given that `k` exists. -/
-theorem oblVariant_eq (k : OblId) (P R : IProp GF) :
-    OSat.elem k ∗ OSat.variant k (Qp.half (Qp.half 1)) P R ⊢@{IProp GF} oblVariant k P R := by
+theorem oblVariant_eq (k : OblId) (P R : PROP) :
+    OSat.elem k ∗ OSat.variant k (Qp.half (Qp.half 1)) P R ⊢@{PROP} oblVariant k P R := by
   unfold oblVariant oblAssigned oblDischarged
   iintro ⟨#He, H⟩
   icases (OSat.variant_unfold k _ P R).1 $$ H with (⟨Ha, HP⟩ | ⟨Hd, HR⟩)
@@ -453,8 +385,8 @@ theorem oblVariant_eq (k : OblId) (P R : IProp GF) :
     iframe Hd HR
     iexact He
 
-theorem oblVariant_eq' (k : OblId) (P R : IProp GF) :
-    oblVariant k P R ⊢@{IProp GF} OSat.variant k (Qp.half (Qp.half 1)) P R := by
+theorem oblVariant_eq' (k : OblId) (P R : PROP) :
+    oblVariant k P R ⊢@{PROP} OSat.variant k (Qp.half (Qp.half 1)) P R := by
   unfold oblVariant oblAssigned oblDischarged
   iintro (⟨⟨-, Ha⟩, HP⟩ | ⟨⟨-, Hd⟩, HR⟩)
   · iapply (OSat.variant_unfold k _ P R).2
@@ -464,11 +396,48 @@ theorem oblVariant_eq' (k : OblId) (P R : IProp GF) :
     iright
     iframe
 
-theorem oblInv_acc [InvGS GF] (E : CoPset) (N : Namespace) (k : OblId)
-    (P R : IProp GF)
-    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
+/-! ### Invariants over obligations -/
+
+end OPreds
+
+namespace OPreds
+
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] [DecGS PROP K]
+  [OSatGS G]
+
+/-- A user invariant over the obligation `k`: `k` exists, and `OSat.oinv` at a quarter. -/
+def oblInv (N : Namespace) (k : OblId) (P R : PROP) {c : K}
+    [Stored (OSat.variant k (Qp.half (Qp.half 1)) P R) c] : PROP :=
+  iprop(OSat.elem k ∗ OSat.oinv N k (Qp.half (Qp.half 1)) P R)
+
+instance oblInv_persistent (N : Namespace) (k : OblId) (P R : PROP) {c : K}
+    [Stored (OSat.variant k (Qp.half (Qp.half 1)) P R) c] : Persistent (oblInv N k P R) := by
+  unfold oblInv; infer_instance
+
+theorem oblInv_alloc_assigned (E : CoPset) (N : Namespace)
+    (k : OblId) (P R : PROP) {c : K} [Stored (OSat.variant k (Qp.half (Qp.half 1)) P R) c] :
+    ⊢@{PROP} oblAssigned k (Qp.half 1) -∗ P ={E}=∗ oblInv N k P R := by
+  unfold oblAssigned oblInv
+  iintro ⟨#He, Ha⟩ HP
+  imod OSat.oinv_alloc_assigned E N k (Qp.half (Qp.half 1)) P R $$ [$Ha $HP] with H
+  imodintro
+  iframe H
+  iexact He
+
+theorem oblInv_alloc_discharged (E : CoPset) (N : Namespace)
+    (k : OblId) (P R : PROP) {c : K} [Stored (OSat.variant k (Qp.half (Qp.half 1)) P R) c] :
+    ⊢@{PROP} oblDischarged k -∗ R ={E}=∗ oblInv N k P R := by
+  unfold oblDischarged oblInv
+  iintro ⟨#He, #Hd⟩ HR
+  imod OSat.oinv_alloc_discharged E N k (Qp.half (Qp.half 1)) P R $$ [$Hd $HR] with H
+  imodintro
+  iframe H
+  iexact He
+
+theorem oblInv_acc (E : CoPset) (N : Namespace) (k : OblId)
+    (P R : PROP) {c : K} [Stored (OSat.variant k (Qp.half (Qp.half 1)) P R) c]
     (hN : ↑N ⊆ E) :
-    oblInv N k P R ⊢@{IProp GF} |={E, E \ ↑N}=> oblVariant k P R ∗
+    oblInv N k P R ⊢@{PROP} |={E, E \ ↑N}=> oblVariant k P R ∗
       (oblVariant k P R ={E \ ↑N, E}=∗ True) := by
   unfold oblInv
   iintro ⟨#He, #I⟩
