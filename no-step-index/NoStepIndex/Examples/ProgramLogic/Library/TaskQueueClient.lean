@@ -478,9 +478,9 @@ end Main
 
 /-- The closed-world statement: from the empty heap, however the main thread, the worker and the
 tasks interleave, no thread of `main n` is ever stuck, and if the main thread returns, it returns
-`1` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat` with no application labels, at the level `2`,
-with the queue at rank `1` and the flag at rank `0`, both in the namespace of all the local
-names). -/
+`1` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat` with no names, at the
+level `2`, with the queue at rank `1` and the flag at rank `0`, both in the namespace of all the
+local names). -/
 theorem main_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=

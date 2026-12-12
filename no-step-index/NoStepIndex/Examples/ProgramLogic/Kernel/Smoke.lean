@@ -9,7 +9,7 @@ Two programs, each verified by parameterized coinduction (`pwp_pcoind`) with the
 `Examples/ProgramLogic/Kernel/Rules.lean` at the pair `(X ∨ pwp S d ∅ X, pwp S d ∅ X)` (`pwp_hstep`) for the
 loop and at `(pwp S d ∅ ⊥, pwp S d ∅ ⊥)` (`pwp_bot_hstep`) for the code before it, and each safe
 in the closed world (`pwp_adequacy`, from an explicit initial state, at the ranks `Nat` with no
-application labels):
+names):
 in every reachable configuration, no thread is stuck. This checks the instance of `Language`,
 the state interpretation and the initialisation of the heap (`exists_heap_init`).
 
@@ -237,7 +237,7 @@ end generic
 
 /-! ## The closed world -/
 
-/-- The base of the closed instance: the heap of cells, and no further ghost state. -/
+/-- The base of the closed instance: the heap of cells, and no further first-order ghost state. -/
 abbrev MBase : Type := HeapCam MCell Nat × Unit
 
 /-- The propositions of the closed instance, at the ranks `Nat`. -/

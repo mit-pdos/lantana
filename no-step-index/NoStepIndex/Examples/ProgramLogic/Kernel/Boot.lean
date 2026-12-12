@@ -30,10 +30,10 @@ has a weakest precondition against the empty interface at the empty hypothesis o
 own cells. `boot_wp_of` is the part after the invariants of rank `0`, for any boot specification
 (the lock kernel's, with its lock invariants, in `LockKernel.lean`).
 
-**The closed world**: no application labels, and the decoder with none to interpret (the
-library's `NoLabels` and `noLabelDec`, stratified by its instance `stratified_pEmpty`,
-`Model/Tower/Decoder.lean`). `safe_of_wp` is the step from an
-initialisation to safety: if the points-to assertions of the distinct cells of an initial state
+**The closed world**: no names, and the decoder with none to interpret (the library's
+`NoLabels` and `noLabelDec`, stratified by its instance `stratified_pEmpty`,
+`Model/Ghost/Labels.lean`). `safe_of_wp` is the step from an initialisation to safety: if the
+points-to assertions of the distinct cells of an initial state
 give `boot` a weakest precondition against the empty interface at the empty hypothesis, over any
 domain and at any decoder, then no thread of any configuration reachable from `boot` in that
 state is stuck (`exists_heap_init`, `pwp_adequacy`). -/

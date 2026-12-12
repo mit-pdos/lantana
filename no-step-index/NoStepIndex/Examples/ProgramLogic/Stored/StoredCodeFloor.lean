@@ -69,9 +69,10 @@ there is no rank condition on them, since the floor fits at `r` by construction.
   `1`, the level `2`).
 
 **The boundary.** The handle of an invariant whose body has rank `r` has the rank
-`Rank.succ r`. It does not fit at `r` (`not_fits_invP`, `Model/Tower/Invariants.lean`), and its floor
-at `r` is `False` (`floor_invP`: the truncation below `r` erases the tag of rank `r`); for the cell,
-`not_fits_isCell` and `floor_isCell`, and instance search finds no `FitsBelow r` for its handle.
+`Rank.succ r`. It does not fit at `r` (`not_fits_invP`, `Model/InvTower/Invariants.lean`), and its
+floor at `r` is `False` (`floor_invP`: the truncation below `r` erases the tag of rank `r`); for
+the cell, `not_fits_isCell` and `floor_isCell`, and instance search finds no `FitsBelow r` for its
+handle.
 So the specification of a closure whose body opens the cell, Landin's knot
 `l ← (λ a, (!l) a)`, cannot be introduced at the rank `r` of the cell: `imodintro` fails with the
 handle in the context, and a handle stored as its floor at `r` is `False`. That recursion goes
@@ -682,10 +683,10 @@ theorem mainA_spec [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
 
 end MainA
 
-/-- **Closed safety of part A.** From the empty heap, however the main thread and the forked
-caller interleave, no thread of `mainA ()` is ever stuck (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the
-ranks `Nat` with no application labels: the counters' invariants at rank `0`, the cell at rank
-`1`, the level `2`). -/
+/-- **Closed safety of part A.** From the empty heap, however the main thread and the forked caller
+interleave, no thread of `mainA ()` is ever stuck
+(`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat` with no names: the
+counters' invariants at rank `0`, the cell at rank `1`, the level `2`). -/
 theorem mainA_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainAV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
@@ -1003,9 +1004,8 @@ end Client
 
 /-- **Closed safety of part B.** From the empty heap, however the main thread and the receiver
 interleave, no thread of `mainB ()` is ever stuck, and if the main thread returns, it returns `()`
-(`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat` with no application labels: `y`'s invariant at
-rank `0`, the
-slot at rank `1`, the level `2`). -/
+(`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat` with no names: `y`'s
+invariant at rank `0`, the slot at rank `1`, the level `2`). -/
 theorem mainB_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainBV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=

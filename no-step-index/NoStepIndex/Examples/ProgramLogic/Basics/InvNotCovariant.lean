@@ -10,7 +10,7 @@ one cannot convert `Inv(P)` into `Inv(Q)` whenever `P ⊢ Q`. Here with native i
 `invP N P` of the tower (`NoStepIndex/Model/InvTower/Invariants.lean`), HeapLang (`HeapLang/HeapLang.lean`)
 and the heap model (`Model/Heap/HeapTower.lean`), for `P = (l ↦ 0)` (`holdsZero l`) and
 `Q = (l ↦ 0 ∨ l ↦ 1)` (`holdsZeroOrOne l`). Both bodies have rank zero, found by instance search;
-the domain `S`, the decoder `dec D` (any application labels `U`, any interpretation `D`) and the
+the domain `S`, the decoder `dec D` (any signature `U`, any interpretation `D`) and the
 namespaces are parameters.
 
 | Note 2, §4, "read and restore" | Here |
@@ -63,7 +63,7 @@ namespaces are parameters.
   `eq_of_tagAt_holds_point`, `invP_of_tagAt`, `invP_exists_tagAt`, `invP_holds_cell`,
   `eq_of_invP_holds_cell`, `not_invP_entails`, and for the heap `not_pointsTo_entails` (all
   added, in the library). Each is short once the inclusion order is turned into extension
-  (`OrdInc.ord_inc`, `World.cell_inc_iff`).
+  (`OrdInc.ord_inc`, `World.ord_iff`).
 * *A rewrite of an equation of propositions into an entailment* (`h ▸ .rfl` for `Q ⊢ P` from
   `P = Q`) needs the implicit arguments of the target lemma (`(I := I) (GF := GF) (l := l)`).
 * *Adequacy statements do not infer the logic's parameters* (as in
@@ -87,11 +87,12 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 
-/-- The base algebra: the heap, and no further ghost state. -/
+/-- The base algebra: the heap, and no further first-order ghost state. -/
 abbrev HeapBase : Type := HeapCam Loc (Option Val) × Unit
 
 /-- The propositions of the example: the tower at the rank type `I`, over the heap, with any
-application labels `U` (all invariants here are native). -/
+ghost state `GF`, which has invariants over any signature `U` (all invariants here are
+native). -/
 abbrev HProp (I : Type) [Rank I] (GF : Type → Type)
     [∀ X, UCMRA (GF X)] : Type := IProp I HeapBase GF
 

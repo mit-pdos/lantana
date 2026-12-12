@@ -20,8 +20,8 @@ and the propositions `OProp GF` in `Type 1`.
   around the atomic store and the atomic load, and the store allocates the invariant of rank `1`
   that the new content asks for.
 * **The closed world.** `counterProg_safe`: from the empty heap no thread is stuck, and the
-  result is a natural number (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, `NoStepIndex/HeapLang/Adequacy.lean`,
-  at the ranks `Ordinal.{0}` with no application labels). -/
+  result is a natural number (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`,
+  `NoStepIndex/HeapLang/Adequacy.lean`, at the ranks `Ordinal.{0}` with no names). -/
 
 noncomputable section
 
@@ -34,10 +34,11 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Ordinals Ordinals.Ordinal
 
-/-- The base algebra: the heap of HeapLang, with no further ghost state. It lives in `Type`. -/
+/-- The base algebra: the heap of HeapLang, with no further first-order ghost state. It lives in
+`Type`. -/
 abbrev OBase : Type := HeapCam Loc (Option Val) × Unit
 
-/-- The propositions of the heap model at the ordinal ranks, for labels `U` on `Type 1`. -/
+/-- The propositions of the heap model at the ordinal ranks, for ghost state `GF` on `Type 1`. -/
 abbrev OProp (GF : Type 1 → Type 1)
     [∀ X, UCMRA (GF X)] : Type 1 := IProp Ordinal.{0} OBase GF
 
@@ -143,8 +144,8 @@ end Spec
 
 /-- **The closed-world statement**, at the ordinal ranks over the HeapLang heap: from the empty
 heap, no thread of `counterProg` is ever stuck, and if the main thread returns, it returns a
-natural number (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the level `Rank.succ ω`, with no application
-labels and the namespaces of all the local names). -/
+natural number (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the level `Rank.succ ω`,
+with no names and the namespaces of all the local names). -/
 theorem counterProg_safe (es' : List Exp) (σ' : State)
     (hsteps : ([counterProg], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧

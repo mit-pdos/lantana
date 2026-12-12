@@ -11,8 +11,8 @@ Claims against a knowledge that is fixed afterwards (`Claims`,
 `NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`), on HeapLang.
 
 **Setting.** A shared cell `l` holds a *task*: a value `t` whose call `t #()` is safe. The cell is
-protected by the invariant `cellInv N r l = invU N r (.cell l)`, the application label `cell l`
-at a rank `r`, in a namespace `N`. The base algebra is the heap (`TBase`). The body of the
+protected by the invariant `cellInv N r l = invU N r (.cell l)`, of the name `cell l` at a rank
+`r`, in a namespace `N`. The base algebra is the heap (`TBase`). The body of the
 invariant holds, next to the cell, the proposition `isTask r t` for the value `t` it holds, and
 `isTask r t` is a weakest precondition for `t #()` over the cut at `Rank.succ r`: one that may
 open the invariants of rank `r`, this invariant included.
@@ -31,7 +31,7 @@ mixed variance (`pwp` is neither monotone nor antitone in the decoder,
   (`Claims.known`): the values whose call is valid at every global knowledge (`Claims.Global`: a
   knowledge that the validity generates). Since the claims are at the level `Rank.succ r`, every
   global knowledge fits at `Rank.succ r` (`Claims.AtLevel.fits_global`), and so does what is
-  known (`fits_isTask`): it is the body of a label of rank `r`, the floor leaves the decoder of
+  known (`fits_isTask`): it is the meaning of a name of rank `r`, the floor leaves the decoder of
   the development `taskDec r := dec (cellDec (isTask r))` (`cellDec_isTask`), and a task is a
   closed weakest precondition at that decoder, at the level `Rank.succ r` (`isTask_pwp`, from
   `Claims.known_pwp`, with no hypothesis).
@@ -95,8 +95,9 @@ interface is closed by hand. No step-index and no later modality appear anywhere
 * *Closure values are the definitions only up to unfolding.* After `hl_pures` the program's
   closure is the literal value `hl_val(λ _, (!#l) #())`, and `iexact`/`iapply` do not unfold
   `knotV`; `rw [← knotV_def]` folds it.
-* *Constant labels.* As in `SameInvariantWP`, `invU_alloc`, `invU_acc` and `invU_nspace` need the
-  label functor given (`(GF := Over TU RegF) (U := TU)`, with `(D := …)` or `(B := TBase)`), or `isDefEq` times out.
+* *A constant signature.* As in `SameInvariantWP`, `invU_alloc`, `invU_acc` and `invU_nspace`
+  need the world and the signature given (`(GF := Over TU RegF) (U := TU)`, with `(D := …)` or
+  `(B := TBase)`), or `isDefEq` times out.
 * *No `ProgramRank` instance for HeapLang in the tower.* The fields `state` and `fork` of
   `Claims.AtLevel` are `fits_heapInterp` and `fits_true` (the state interpretation unfolds by
   `rfl`).
@@ -116,19 +117,19 @@ open HeapLangNotation
 
 /-! ## The setting: cells holding claims of a knowledge -/
 
-/-- The application labels: one per cell. -/
+/-- The names: one per cell. -/
 inductive CellLabel where
   /-- The invariant of the cell `l`. -/
   | cell (l : Loc)
 
-/-- The base algebra: the heap, and no further ghost state. -/
+/-- The base algebra: the heap, and no further first-order ghost state. -/
 abbrev TBase : Type := HeapCam Loc (Option Val) × Unit
 
-/-- The application labels of every rank: the cells, whatever the native carrier. -/
+/-- The signature: the names of every rank are the cells, whatever the native carrier. -/
 abbrev TU : Type → Type := fun _ => CellLabel
 
 /-- The propositions of the example: the tower at the rank type `I`, over the heap, with the
-labels `CellLabel` at every rank. -/
+ghost state of invariants whose names are `CellLabel` at every rank. -/
 abbrev TProp (I : Type) [Rank I] : Type := IProp I TBase (Over TU RegF)
 
 variable {I : Type} [Rank I]
@@ -146,7 +147,7 @@ instance cellDec_stratified (G : Val → TProp I) : Stratified (cellDec G) where
     cases u with
     | cell l => exact Fits.exists fun _ => (fits_pointsTo _ _ _).sep fits_floor.intuitionistically
 
-/-- The invariant of the cell `l`: the label `cell l` at the rank `r`, in the namespace `N`. -/
+/-- The invariant of the cell `l`: the name `cell l` at the rank `r`, in the namespace `N`. -/
 abbrev cellInv (N : Name → Prop) (r : I) (l : Loc) : TProp I := invU N r (CellLabel.cell l)
 
 variable {N : Name → Prop} {r : I} {l : Loc} {t : Val}
@@ -203,8 +204,8 @@ def isTask (r : I) (t : Val) : TProp I := (tasks (Rank.succ r)).known (cut (Rank
 /-- The decoder of the development: the cells hold tasks. -/
 abbrev taskDec (r : I) : Label I TBase (Over TU RegF) TU → TProp I := dec (cellDec (isTask r))
 
-/-- A task of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the body of an
-application label. -/
+/-- A task of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the meaning of
+a name. -/
 theorem fits_isTask : Fits (Rank.succ r) (isTask r t) :=
   (tasks_atLevel (Rank.succ r)).fits_known t
 

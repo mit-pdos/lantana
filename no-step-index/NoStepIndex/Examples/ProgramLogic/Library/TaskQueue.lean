@@ -178,8 +178,9 @@ program that creates the queue and then uses it (`main`) is linked after the cre
 before the program runs, in which creation (`init`) is a call that returns a persistent token `tok γ
 q`, and the calls of a queue are given its token; one master invariant (an invariant family) holds
 the handles `isQueue` of all registered queues. A program that creates queues and uses them is
-then one proof, linked once (`Examples/ProgramLogic/Static/TaskQueueStaticClient.lean`). The ghost slot `RegCam
-Val` of `QBase` is the registry of those tokens; it is unused in this file. -/
+then one proof, linked once (`Examples/ProgramLogic/Static/TaskQueueStaticClient.lean`). The
+component `RegCam Val` of the base `QBase` is the registry of those tokens; it is unused in this
+file. -/
 
 noncomputable section
 

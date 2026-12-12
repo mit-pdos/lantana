@@ -1020,8 +1020,8 @@ end Link
 
 /-- **Client 3 is safe.** From the empty heap, however the main thread and the two forked threads
 interleave, no thread of `mainFork #()` is ever stuck, and if the main thread returns, it returns
-`#()` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)` at the ranks `Nat` with no application labels, at the level `1`,
-with the locks at rank `0`, in the namespace of all the local names). -/
+`#()` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)` at the ranks `Nat` with no names, at the
+level `1`, with the locks at rank `0`, in the namespace of all the local names). -/
 theorem mainFork_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainForkV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
