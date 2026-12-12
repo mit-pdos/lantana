@@ -78,9 +78,9 @@ packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, 
   machine of `Continuation.lean` on packets with heap fragments
   (`ExchangeMachine.withFootprint`: the instructions keep the footprint, and validity descends
   to the control state, `toyHeap_valid_iff`). `toy_relayPar_safe` and `toy_relayPar_slot_valid`
-  are the closed-world statements for it, at `I := Nat` with no application labels, with relay
-  loops started with `spin` and `done` around a slot holding `ret`: no thread gets stuck, and the
-  slot only ever holds the code of `ret`, `spin` or `done`.
+  are the closed-world statements for it, at `I := Nat` in the world of invariants with no names
+  (`Over NoLabels RegF`), with relay loops started with `spin` and `done` around a slot holding
+  `ret`: no thread gets stuck, and the slot only ever holds the code of `ret`, `spin` or `done`.
 
 | Note 3, §2.7, "Putting the WP in the invariant" | Here |
 |---|---|
@@ -103,7 +103,8 @@ packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, 
   every `h` as an instance argument (`[∀ h, HasRank (P.own h) a]`). With it, the rank `a` of the
   body is found with no annotation (the `RankEq` simplifications drop the rank-zero points-to
   assertions and pure facts). A closed-world theorem whose statement does not mention the
-  invariant needs `include hown` for that instance argument.
+  invariant needs `include hown` for that instance argument, and `include hinv` for the component
+  of invariants of the world (`[InvIn GF U]`), which its statement does not mention either.
 * *A packet model given by a `def` hides `own` from instance search.* With `def heapSlotModel`,
   `HasRank ((heapSlotModel …).own h) _` is not found, not even by an instance stated for exactly
   that projection (although `apply` of the same instance succeeds); with `abbrev` the projection
@@ -115,10 +116,14 @@ packets `K × Foot` whose compatibility is `disj` (`compat_iff`). What is used, 
   `((relayBody s).subst "f" (relayV s)).subst "x" (enc k)`, normalised by `hl_norm` at the start
   of the step proof.
 * *The closed world* needs the domain, the decoder and the postcondition written out at
-  `pwp_adequacy` and `pwp_invariance`, and a decoder for the application labels, unused here
-  (`fun _ _ => True` works for any label functor). At the concrete instance, the footprints of
-  the two initial packets had to be given (`(f₁ := [])`): unifying `toySlotModel.own ?f` with
-  `fragOwn []` fails while `?f` is unknown.
+  `pwp_adequacy` and `pwp_invariance`, and a decoder for the names, unused here
+  (`fun _ _ => True` works for any signature, which is then given: `(U := U)`). At the concrete
+  instance, the footprints of the two initial packets had to be given (`(f₁ := [])`): unifying
+  `toySlotModel.own ?f` with `fragOwn []` fails while `?f` is unknown. The rank of the
+  footprints is given there as a function (`(hown := fun _ => inferInstance)`): instance search
+  for the instance argument `∀ h, HasRank (P.own h) a` does not find the algebra of the ghost
+  state of invariants (`∀ X, UCMRA (Over NoLabels RegF X)`) under the binder of `h`, and finds
+  the rank of each `P.own h`.
 
 Opening the invariant around the exchange, closing it with the deposited packet, and keeping the
 resumed packet's contract as a pure fact after closing needed nothing beyond
@@ -240,7 +245,7 @@ end SlotModel
 /-- The base algebra: the heap of HeapLang, next to further ghost state `G`. -/
 abbrev SBase (G : Type) : Type := HeapCam Loc (Option Val) × G
 
-/-- The propositions: the tower at the rank type `I` over the heap, with labels `U`. -/
+/-- The propositions: the tower at the rank type `I` over the heap, with the ghost state `GF`. -/
 abbrev SProp (I G : Type) [Rank I] [UCMRA G] (GF : Type → Type)
     [∀ X, UCMRA (GF X)] : Type := IProp I (SBase G) GF
 
@@ -438,7 +443,7 @@ section Closed
 open SlotModel
 
 variable {I : Type} [Rank I] {G : Type} [UCMRA G] {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [hinv : InvIn GF U]
 variable {K Foot : Type} (P : SlotModel (SProp I G GF) K Foot) {a : I}
   [hown : ∀ h, HasRank (P.own h) a] {kb k₁ k₂ : K} {fb f₁ f₂ : Foot}
 
@@ -478,7 +483,7 @@ theorem relayPar_init (hb : P.machine.ReturningPeer (kb, fb))
   · iapply hf₂
   · ipureintro; exact valid_le_cwp_valid P.machine _ h₂
 
-include hown in
+include hown hinv in
 /-- **The closed world.** From the heap holding the slot `s` with the returning peer in it, two
 relay loops started with valid packets whose footprints are owned by nothing never get stuck,
 however the threads are interleaved (`pwp_adequacy`). The invariant is allocated from the
@@ -491,7 +496,8 @@ theorem relayPar_safe (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own f
   obtain ⟨b₀, hb₀, hinit⟩ := exists_heap_init_one (I := I) (G := G) (GF := GF)
     (heapOf_cellState_self s (P.enc kb))
   refine (pwp_adequacy (S := NSet.univ)
-    (d := dec (B := SBase G) (GF := GF) fun _ _ => iprop(True)) (b := b₀) (φ := fun _ => True)
+    (d := dec (B := SBase G) (GF := GF) (U := U) fun _ _ => iprop(True)) (b := b₀)
+    (φ := fun _ => True)
     hb₀ (hinit.trans ?_) es' σ' hsteps).1
   iintro ⟨HSI, Hs⟩
   imod slotInv_init P hb hfb s $$ Hs with #Hinv
@@ -500,7 +506,7 @@ theorem relayPar_safe (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own f
   · iexact HSI
   · iapply relayPar_init P hb h₁ hf₁ h₂ hf₂ s $$ Hinv
 
-include hown in
+include hown hinv in
 /-- **The closed world, read in the model.** In every state reached by the two relay loops, the
 slot holds the encoding of a control state `k` with a valid packet `(k, h₀)`: the invariant is
 reopened at the final state and its body compared with the heap (`pwp_invariance`). -/
@@ -512,7 +518,8 @@ theorem relayPar_slot_valid (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P
   obtain ⟨b₀, hb₀, hinit⟩ := exists_heap_init_one (I := I) (G := G) (GF := GF)
     (heapOf_cellState_self s (P.enc kb))
   refine pwp_invariance (S := NSet.univ)
-    (d := dec (B := SBase G) (GF := GF) fun _ _ => iprop(True)) (Φ := fun _ => iprop(True))
+    (d := dec (B := SBase G) (GF := GF) (U := U) fun _ _ => iprop(True))
+    (Φ := fun _ => iprop(True))
     (E := NSet.diff NSet.univ (nspace a fun _ => True)) hb₀ (hinit.trans ?_) hsteps
   iintro ⟨HSI, Hs⟩
   imod slotInv_init P hb hfb s $$ Hs with #Hinv
@@ -659,9 +666,9 @@ abbrev toySlotModel {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP]
     [HeapG PROP Loc (Option Val)] : SlotModel PROP Toy Fragment :=
   heapSlotModel toyEnc toyEnc_injective toyHeap fun _ _ => .rfl
 
-/-- The propositions of the concrete instance: ranks `Nat`, no further ghost state, no
-application labels. -/
-abbrev ToyProp : Type := SProp Nat Unit NoLabels
+/-- The propositions of the concrete instance: ranks `Nat`, no further ghost state in the base,
+and the ghost state of invariants with no names. -/
+abbrev ToyProp : Type := SProp Nat Unit (Over NoLabels RegF)
 
 /-- The closed world of the concrete instance: from the slot `s` holding `ret`, a relay loop
 started with `spin` and one started with `done` never get stuck. -/
@@ -669,9 +676,9 @@ theorem toy_relayPar_safe (s : Loc) {es' : List Exp} {σ' : State}
     (hsteps : ([relayPar s (toyEnc .spin) (toyEnc .done)], cellState s (toyEnc .ret)) -·->ₜₚ*
       (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
-  relayPar_safe (toySlotModel (PROP := ToyProp)) (f₁ := []) (f₂ := []) toyHeap_returning
-    fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inl rfl))) fragOwn_nil
-    (toyHeap_valid_iff.2 (.inr (.inr rfl))) fragOwn_nil s hsteps
+  relayPar_safe (toySlotModel (PROP := ToyProp)) (hown := fun _ => inferInstance)
+    (f₁ := []) (f₂ := []) toyHeap_returning fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inl rfl)))
+    fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inr rfl))) fragOwn_nil s hsteps
 
 /-- The closed world of the concrete instance, read in the model: in every reachable state the
 slot holds the code of `ret`, `spin` or `done`, never that of `park` or `bomb`. -/
@@ -680,8 +687,9 @@ theorem toy_relayPar_slot_valid (s : Loc) {es' : List Exp} {σ' : State}
       (es', σ')) :
     ∃ k, heapOf σ' s = some (some (toyEnc k)) ∧ (k = .ret ∨ k = .spin ∨ k = .done) := by
   obtain ⟨k, hk, _, hv⟩ := relayPar_slot_valid (toySlotModel (PROP := ToyProp))
-    (f₁ := []) (f₂ := []) toyHeap_returning fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inl rfl)))
-    fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inr rfl))) fragOwn_nil s hsteps
+    (hown := fun _ => inferInstance) (f₁ := []) (f₂ := []) toyHeap_returning fragOwn_nil
+    (toyHeap_valid_iff.2 (.inr (.inl rfl))) fragOwn_nil (toyHeap_valid_iff.2 (.inr (.inr rfl)))
+    fragOwn_nil s hsteps
   exact ⟨k, hk, toyHeap_valid_iff.1 hv⟩
 
 end ContinuationInvariant

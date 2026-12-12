@@ -4,9 +4,9 @@ import NoStepIndex.ProgramLogic.Level.WeakestPre
 /-! # Nested invariants and a weakest precondition inside an invariant
 
 The examples of `docs/ordinal-semantic-levels-for-higher-order-separation-logic.md` ("note 1"),
-§4 and §5, written in the proof mode with the user-facing layer of the tower
-(`NoStepIndex/Model/InvTower/Invariants.lean`, `NoStepIndex/Model/InvTower/Cut.lean`,
-`NoStepIndex/ProgramLogic/Level/WeakestPre.lean`).
+§4 and §5, written in the proof mode with the invariants of the tower, for any world that has
+them as a component (`[InvIn GF U]`; `NoStepIndex/Model/InvTower/Invariants.lean`,
+`NoStepIndex/Model/InvTower/Cut.lean`, `NoStepIndex/ProgramLogic/Level/WeakestPre.lean`).
 
 * **Nested invariants** (§4). Allocate `invP N P`, then `invP M (invP N P ∗ Q)`; open the outer
   invariant, take the inner handle out, open the inner one, use `P`, close both. The rank of
@@ -38,6 +38,10 @@ The examples of `docs/ordinal-semantic-levels-for-higher-order-separation-logic.
   the proof (`Rank.max (Rank.succ ω) 2`).
 * *Ranks are terms.* The rank found at `Nat` is a term such as `Nat.max (Rank.succ 2) 3`, equal
   to `3` by evaluation, so it is checked by `decide` or stated as `3` by unfolding.
+* *A body that names its component.* The flags own ghost state of the component of invariants,
+  so their signature `U` is found by instance search from the world. As the body of `invP`, whose
+  rank is searched for while the body is elaborated, `∃ n, flag n` is given its type
+  (`IProp Ordinal.{0} B GF`) so that the world is known first.
 * *Weakest preconditions need the rank of the program parameters.* Ranking
   `pwp (cut a) (dec D) ∅ ⊥ E e Φ` needs a `ProgramRank` instance (the state interpretation and the
   postcondition of forked threads fit at a common rank) and the mask in the cut at `a`
@@ -140,9 +144,10 @@ variable {B : Type v} {GF : Type (max 1 v) → Type (max 1 v)}
   [∀ X, UCMRA (GF X)] {U : Type (max 1 v) → Type (max 1 v)} [InvIn GF U] [UCMRA B]
   {D : (r : Ordinal.{0}) → U (Carrier B GF r) → IProp Ordinal.{0} B GF}
 
-/-- The flag of rank `n`: the enabled token of the name `0` at rank `n`. The flags have finite,
-unbounded ranks. -/
-abbrev flag (n : Nat) : IProp Ordinal.{0} B GF := Pred.ownM (World.cell (ofNat n) 0 Cell.en)
+/-- The flag of rank `n`: the enabled token of the name `0` at rank `n`, owned in the ghost state
+of invariants of rank `n`. The flags have finite, unbounded ranks. -/
+abbrev flag (n : Nat) : IProp Ordinal.{0} B GF :=
+  ownIn (F := Over U RegF) (ofNat n) (RegF.single 0 Cell.en)
 
 /-- `∃ n, flag n` has no common rank for instance search to find. -/
 example : True := by
@@ -158,7 +163,8 @@ scoped instance hasRank_exists_flag :
 /-- The ranks found: the inner handle has rank `Rank.succ ω`, and the outer body
 `invP N (∃ n, flag n) ∗ Q`, with `Q` of rank `2`, has rank `Rank.max (Rank.succ ω) 2`. -/
 example (N : Name → Prop) (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
-    HasRank (iprop(invP N (iprop(∃ n : Nat, flag n)) ∗ Q)) (Rank.max (Rank.succ ω) 2) :=
+    HasRank (iprop(invP N (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ∗ Q))
+      (Rank.max (Rank.succ ω) 2) :=
   inferInstance
 
 /-- `2 < ω < Rank.succ ω`. -/

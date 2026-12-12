@@ -101,6 +101,69 @@ instance FitsBelow.of_hasRank {r s : I} {P : IProp I B GF} [HasRank P r] [h : Ra
 
 end
 
+/-! ## Tests -/
+
+namespace RankLeTest
+
+/-! ### At `Nat` -/
+
+example : RankLe (1 : Nat) 3 := inferInstance
+example : RankLe (Rank.succ Rank.zero : Nat) 1 := inferInstance
+example : RankLe (Rank.succ (Rank.succ Rank.zero) : Nat) 5 := inferInstance
+example : RankLe (Nat.max (Rank.succ 2) 4 : Nat) 4 := inferInstance
+example : RankLe (Rank.max (Rank.succ 2) 4 : Nat) 4 := inferInstance
+
+example : True := by
+  fail_if_success have : RankLe (Nat.max (Rank.succ 2) 4 : Nat) 3 := inferInstance
+  fail_if_success have : RankLe (2 : Nat) 1 := inferInstance
+  trivial
+
+/-! ### At any rank type -/
+
+section
+variable {I : Type u} [Rank I] (r s : I)
+
+example : RankLe r (Rank.succ (Rank.succ r)) := inferInstance
+example : RankLe (Rank.max Rank.zero (Rank.succ r)) (Rank.succ r) := inferInstance
+example : RankLe (Rank.max r s) (Rank.succ (Rank.max r s)) := inferInstance
+example : RankLe r (Rank.max s r) := inferInstance
+example [RankLe r s] : RankLe (Rank.succ r) (Rank.succ (Rank.succ s)) := inferInstance
+
+/-- A hypothesis is used as it is: here the comparison of a rank `Rank.succ Rank.zero` (that of
+ghost state of rank `Rank.zero`) with an abstract rank `r` above zero. -/
+example [RankLe (Rank.succ Rank.zero) r] : RankLe (Rank.max Rank.zero (Rank.succ Rank.zero)) r :=
+  inferInstance
+
+example : True := by
+  fail_if_success have : RankLe (Rank.succ r) r := inferInstance
+  fail_if_success have : RankLe r s := inferInstance
+  trivial
+
+end
+
+/-! ### Fitting below a rank
+
+The ghost state of a rank is any element of `GF` at the carrier of that rank: ownership of it is
+`Pred.ownM (World.point r a)`, of rank `Rank.succ r`. -/
+
+section
+variable {B : Type} {GF : Type → Type} [UCMRA B] [∀ X, UCMRA (GF X)]
+
+example (b : B) (x : GF (Carrier B GF 2)) :
+    FitsBelow (5 : Nat) (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.point 2 x)) :
+      IProp Nat B GF) :=
+  inferInstance
+
+/-- Ghost state of rank `2` has rank `3`: its ownership does not fit below `2`. -/
+example : True := by
+  fail_if_success have : (∀ x : GF (Carrier B GF 2),
+      FitsBelow 2 (Pred.ownM (World.point 2 x) : IProp Nat B GF)) :=
+    fun _ => inferInstance
+  trivial
+
+end
+
+end RankLeTest
 
 end NoStepIndex
 

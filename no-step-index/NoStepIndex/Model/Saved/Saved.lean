@@ -15,7 +15,9 @@ invariant, no world satisfaction and no mask.
   equality of the propositions (`savedProp_agree`), and `P` is any proposition that can be
   stored at `r` (`savedProp_alloc`): one that fits at `r`, or the meaning of a name. A
   proposition whose rank instance search finds is stored at that rank
-  (`savedProp_alloc_native`).
+  (`savedProp_alloc_native`). A saved proposition of rank `r` fits above `r`
+  (`fits_savedProp`) and, when its proposition can be stored at `r`, not at `r`
+  (`not_fits_savedProp`).
 * `Examples/Model/Ghost/SavedSelf.lean` saves, in a cell of rank `r`, a proposition about that
   cell (`exists_savedProp_self`). The proposition does not fit at `r` (`not_fits_saved`), so it
   is held by a name. -/
@@ -130,6 +132,26 @@ theorem fits_savedProp (h : r < r') : Fits r' (savedProp D r γ P) :=
 instance HasRank.savedProp {t : I} [e : RankEq (Rank.succ r) t] :
     HasRank (savedProp D r γ P) t :=
   ⟨e.eq ▸ fits_savedProp (Rank.lt_succ r)⟩
+
+/-- A saved proposition of rank `r` does not fit at `r`, when its proposition can be stored at
+`r`: the world that owns its label and the unit world have the same projection below `r`. (A
+proposition that cannot be stored at `r` is saved by no name of rank `r`.) -/
+theorem not_fits_savedProp (h : Storable D r P) : ¬Fits r (savedProp D r γ P) := by
+  obtain ⟨c, hc⟩ := h
+  intro hF
+  let w : World I B GF :=
+    World.point r (GhostIn.inj (F := GNamed (Over U SavedF)) (GenMap.singleton γ (toAgree ⟨c⟩)))
+  have hw : ✓ w := World.point_valid_iff.2 (GhostIn.valid_inj_iff.2
+    (GenMap.singleton_valid_iff.2 Agree.toAgree_valid))
+  have e : proj r w = proj r (unit : World I B GF) := by
+    rw [World.proj_point_of_not_lt (Rank.lt_irrefl r), proj_unit]
+  have hP : (savedProp D r γ P).holds w :=
+    exists_holds.2 ⟨c, and_holds.2 ⟨pure_holds.2 ⟨hc, hw⟩, ownM_holds.2 ⟨hw, ord_refl _⟩⟩⟩
+  obtain ⟨c', hc'⟩ := exists_holds.1 (hF _ _ hw unit_valid e hP)
+  have h' := (World.ord_iff.1 (ownM_holds.1 (and_holds.1 hc').2).2).2 r
+  rw [World.point_snd_self, World.unit_snd, ← GhostIn.inj_unit (F := GNamed (Over U SavedF))]
+    at h'
+  exact GenMap.not_singleton_ord_unit γ _ (GhostIn.ord_of_inj_ord (GF := GF) h')
 
 end
 

@@ -11,9 +11,9 @@ quantifies over all propositions, is stored at rank `s` as its floor.
 
 **In the model** the floor is evaluation at the truncation of the world below `s`
 (`floor_holds_sect`): `floor s P` holds at a valid `w` exactly when `P` holds at
-`sect s (proj s w)`, the world with the base and the registries of rank below `s` of `w` and unit
-registries from `s` on. The truncation is a morphism below the identity, so the floor is an
-*interior operator* (a comonad that is idempotent: `floor_elim`, `floor_idem`, `floor_mono`;
+`sect s (proj s w)`, the world with the base and the ghost state of the ranks below `s` of `w`
+and unit ghost state from `s` on. The truncation is a morphism below the identity, so the floor
+is an *interior operator* (a comonad that is idempotent: `floor_elim`, `floor_idem`, `floor_mono`;
 `isInteriorOperator_floor`).
 
 **Laws.** The floor commutes, as an equivalence, with `∧`, `∨`, `∀`, `∃`, `∗`, `<pers>`,
@@ -25,8 +25,9 @@ commutes in one direction only: `floor s (P -∗ Q) ⊢ floor s P -∗ floor s Q
 `floor_imp`). The converse fails, and not only because the right-hand side need not fit: a wand
 tests all extensions of the world, the floor of a wand only those of the truncated world, and an
 extension of the truncated world may own a resource of rank `s` or more that the floor of the
-argument cannot see (`floor_wand_converse_fails`: for the enabled token of a cell of rank `s`,
-`floor s P -∗ floor s False` is `True` while `floor s (P -∗ False)` is `False`).
+argument cannot see (`floor_wand_converse_fails`: for ownership `P` of ghost state of rank `s`,
+valid and not below the unit, `floor s P -∗ floor s False` is `True` while `floor s (P -∗ False)`
+is `False`).
 
 **The class of stored propositions** (`floor_iff_exists`): `floor s Q` is
 `∃ P, ⌜Fits s P ∧ (P ⊢ Q)⌝ ∗ P`, a resource that fits at `s` with a closed entailment to `Q`.
@@ -80,7 +81,7 @@ theorem sect_proj_ord (s : I) (w : World I B GF) : sect s (proj s w) ≼ₒ w :=
   have h := glue_mono_ord (r := s) (ord_refl (proj s w)) (World.unit_ord w)
   rwa [glue_proj] at h
 
-/-- A world below a truncation is below its own truncation: its registries from `s` on are below
+/-- A world below a truncation is below its own truncation: its ghost state from `s` on is below
 the unit. -/
 theorem ord_sect_proj_of_ord_sect {a : World I B GF} {h : Hlt B GF s} (ha : a ≼ₒ sect s h) :
     a ≼ₒ sect s (proj s a) := by
@@ -183,7 +184,7 @@ theorem floor_sep_intro : iprop(floor s P ∗ floor s Q) ⊢ floor s iprop(P ∗
   floor_intro (fits_floor.sep fits_floor) (sep_mono floor_elim floor_elim)
 
 /-- Separating conjunction, the converse: a split of the truncated world is a split of the
-truncations of its pieces, the second one with the upper registries of the world glued on. -/
+truncations of its pieces, the second one with the upper ghost state of the world glued on. -/
 theorem floor_sep_elim : floor s iprop(P ∗ Q) ⊢ iprop(floor s P ∗ floor s Q) := fun w hw => by
   obtain ⟨hv, hPQ⟩ := floor_holds_sect.mp hw
   obtain ⟨-, x₁, x₂, hle, hP, hQ⟩ := Pred.sep_holds.mp hPQ
@@ -246,16 +247,17 @@ theorem floor_iff_exists :
     iapply floor_intro h.1 h.2
     iexact HP
 
-/-- The converse of `floor_wand` fails: for the enabled token `P` of a cell of rank `s`,
-`floor s P -∗ floor s False` holds everywhere (the floor of `P` holds nowhere), while
-`floor s (P -∗ False)` holds nowhere (the token extends every truncated world). -/
+/-- The converse of `floor_wand` fails: for ownership `P` of an element `a` of the ghost state of
+rank `s`, valid and not below the unit, `floor s P -∗ floor s False` holds everywhere (the floor
+of `P` holds nowhere), while `floor s (P -∗ False)` holds nowhere (`a` extends every truncated
+world). -/
 theorem floor_wand_converse_fails {a : GF (Carrier B GF s)} (ha : ✓ a) (hu : ¬a ≼ₒ unit) :
     ¬((iprop(floor s (Pred.ownM (World.point s a)) -∗ floor s iprop(False)) :
         IProp I B GF) ⊢ floor s iprop(Pred.ownM (World.point s a) -∗ False)) := by
   intro h
   have hc : ✓ (World.point s a : World I B GF) :=
     World.point_valid_iff.mpr ha
-  -- the floor of the token holds nowhere
+  -- the floor of the ownership of `a` holds nowhere
   have hnone : ∀ w : World I B GF,
       ¬(floor s (Pred.ownM (World.point s a) : IProp I B GF)).holds w := fun w hw => by
     obtain ⟨-, hown⟩ := floor_holds_sect.mp hw
@@ -373,6 +375,116 @@ instance fromAssumption_into_floor (p : Bool) (s : I) (P : IProp I B GF) [h : Fi
 
 end
 
+/-! ## Tests
+
+The ghost state of a rank is any element of `GF` at the carrier of that rank: ownership of it is
+`Pred.ownM (World.point r a)`, of rank `Rank.succ r`. -/
+
+namespace FloorTest
+
+variable {B : Type} {GF : Type → Type} [UCMRA B] [∀ X, UCMRA (GF X)]
+
+/-- Introduction with hypotheses of rank below `3` (the base, rank `0`; ghost state of rank `1`,
+rank `2`) and at `3` (ghost state of rank `2`); the hypothesis of rank `4` (ghost state of rank
+`3`) is framed out first. -/
+example (b : B) (x : GF (Carrier B GF 1)) (y : GF (Carrier B GF 2)) (z : GF (Carrier B GF 3)) :
+    (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.point 1 x) ∗
+        Pred.ownM (World.point 2 y) ∗ Pred.ownM (World.point 3 z)) : IProp Nat B GF) ⊢
+      floor 3 iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.point 1 x) ∗
+        Pred.ownM (World.point 2 y)) ∗ Pred.ownM (World.point 3 z) := by
+  iintro ⟨Hb, Hx, Hy, Hz⟩
+  isplitl [Hb Hx Hy]
+  · imodintro
+    isplitl [Hb]
+    · iexact Hb
+    isplitl [Hx]
+    · iexact Hx
+    · iexact Hy
+  · iexact Hz
+
+/-- A hypothesis of rank `4` in the context: the introduction at `3` fails, and succeeds once it
+is cleared. -/
+example (b : B) (z : GF (Carrier B GF 3)) :
+    (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.point 3 z)) : IProp Nat B GF) ⊢
+      floor 3 (Pred.ownM (World.base b)) := by
+  iintro ⟨Hb, Hz⟩
+  fail_if_success imodintro
+  iclear Hz
+  imodintro
+  iexact Hb
+
+/-- An intuitionistic hypothesis of rank `≤ s` stays across the introduction; a pure fact moved
+to the Lean context is used after it. -/
+example (b : B) (x : GF (Carrier B GF 1)) (φ : Prop) :
+    ⊢ (iprop(□ Pred.ownM (World.point 1 x) -∗ ⌜φ⌝ -∗ Pred.ownM (World.base b) -∗
+        floor 2 iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.point 1 x) ∗
+          Pred.ownM (World.point 1 x) ∗ ⌜φ⌝)) : IProp Nat B GF) := by
+  iintro #Hx %hφ Hb
+  imodintro
+  isplitl [Hb]
+  · iexact Hb
+  isplitl []
+  · iexact Hx
+  isplitl []
+  · iexact Hx
+  · ipureintro
+    exact hφ
+
+/-- At an abstract rank, with the comparison as a hypothesis: a hypothesis of the rank `t`
+fits below `s` when `t ≤ s` is known to instance search. -/
+example {I : Type} [Rank I] {s t : I} [RankLe t s] (p : Carrier B GF t) (b : B) :
+    (iprop(lift t p ∗ Pred.ownM (World.base b)) : IProp I B GF) ⊢
+      floor s iprop(lift t p ∗ Pred.ownM (World.base b)) := by
+  iintro ⟨Hp, Hb⟩
+  imodintro
+  isplitl [Hp]
+  · iexact Hp
+  · iexact Hb
+
+/-- A hypothesis `floor s P` is used as `P`: stripped by `imod`, closed by `iexact`, and
+destructed under the floor. -/
+example {I : Type} [Rank I] {s : I} (P Q : IProp I B GF) :
+    (floor s iprop(P ∗ Q) : IProp I B GF) ⊢ iprop(Q ∗ floor s P) := by
+  iintro H
+  icases H with ⟨HP, HQ⟩
+  imod HQ
+  isplitl [HQ]
+  · iexact HQ
+  · iexact HP
+
+/-- A floor of an existential is destructed under the floor, and a stored wand is applied. -/
+example {I : Type} [Rank I] {s : I} (Ψ : Nat → IProp I B GF) (R : IProp I B GF) :
+    (iprop(floor s iprop(∃ n, Ψ n) ∗ floor s iprop(∀ n, Ψ n -∗ R)) : IProp I B GF) ⊢ R := by
+  iintro ⟨H, Hw⟩
+  icases H with ⟨%n, HΨ⟩
+  iapply Hw
+  iexact HΨ
+
+/-- A hypothesis that fits proves its own floor by `iexact`, whatever else is in the context
+(here a hypothesis of rank `4`, above the floor's rank). -/
+example (x : GF (Carrier B GF 1)) (z : GF (Carrier B GF 3)) :
+    Pred.ownM (World.point (I := Nat) 1 x) ∗ Pred.ownM (World.point (I := Nat) 3 z) ⊢
+      floor 3 (Pred.ownM (World.point (I := Nat) 1 x)) := by
+  iintro ⟨Hx, -⟩
+  iexact Hx
+
+/-- A goal that is a floor of an existential, a `∗`, a `∨` and a pure fact is built under the
+floor, from a hypothesis that fits, with a hypothesis of rank `4` in the context (so that
+`imodintro` is not available). -/
+example (x : GF (Carrier B GF 1)) (z : GF (Carrier B GF 3)) :
+    Pred.ownM (World.point (I := Nat) 1 x) ∗ Pred.ownM (World.point (I := Nat) 3 z) ⊢
+      floor 3 iprop(∃ n : Nat, ⌜n = 1⌝ ∗ (iprop(False) ∨
+        Pred.ownM (World.point (I := Nat) 1 x))) ∗ floor 0 iprop(True) := by
+  iintro ⟨Hx, Hz⟩
+  isplitl [Hx]
+  · iexists 1
+    isplitr
+    · ipureintro; rfl
+    · iright
+      iexact Hx
+  · itrivial
+
+end FloorTest
 
 end NoStepIndex
 

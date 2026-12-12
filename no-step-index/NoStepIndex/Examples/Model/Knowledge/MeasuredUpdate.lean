@@ -18,8 +18,8 @@ claim can be stored and taken out but not run by a proof of a claim, is
 * *Ghost state.* The base algebra `Tokens` has a token at every index `k`: `pending`, exclusive,
   or `finished`, duplicable. Finishing a pending token is a frame-preserving update
   (`pend_finish`). `done n` owns the finished tokens up to `n`; it is persistent.
-* *Labels.* The application labels are the slots `⟨n⟩ : SlotLabel`, at every rank. The slot `n`
-  of rank `r` is the invariant `slotInv r n`, in a namespace of its own (`slotNames n`).
+* *Names.* The names of the signature are the slots `⟨n⟩ : SlotLabel`, at every rank. The slot
+  `n` of rank `r` is the invariant `slotInv r n`, in a namespace of its own (`slotNames n`).
 * *Claims.* The indices `n : Nat`, ordered by `<`.
 * *The decoder at a knowledge `G`* (`slotDec G`): the slot `n` holds either the claim `n` of `G`,
   floored at the successor of the rank of the label so that the decoder is stratified at every
@@ -331,16 +331,16 @@ end Masks
 
 /-! ## The setting: slots holding claims of a knowledge -/
 
-/-- The application labels: the slot `n`. -/
+/-- The names: the slot `n`. -/
 structure SlotLabel where
   /-- The index of the slot. -/
   idx : Nat
 
-/-- The application labels of every rank: the slots, whatever the native carrier. -/
+/-- The signature of names of every rank: the slots, whatever the native carrier. -/
 abbrev SlotU : Type → Type := fun _ => SlotLabel
 
 /-- The propositions of the example: the tower at the rank type `I`, over the tokens, with the
-labels `SlotLabel` at every rank. -/
+ghost state of invariants over the names `SlotLabel` at every rank. -/
 abbrev MProp (I : Type) [Rank I] : Type := IProp I Tokens (Over SlotU RegF)
 
 section Setting
@@ -372,7 +372,7 @@ theorem done_zero : fin (I := I) 0 ⊢ done 0 := by
 /-- The result of the claim `n` and the finished token `n + 1` are the result of the claim
 `n + 1`. -/
 theorem done_succ (n : Nat) : done (I := I) n ∗ fin (n + 1) ⊢ done (n + 1) := by
-  unfold done fin; rw [finUpto_succ, ← World.base_op]; exact (ownM_op _ _).2
+  unfold done fin; rw [finUpto_succ]; exact ownBase_op.2
 
 /-- The pending tokens up to `0` are the pending token `0`. -/
 theorem pendAll_zero : pendAll (I := I) 0 ⊢ pend 0 := by
@@ -380,7 +380,7 @@ theorem pendAll_zero : pendAll (I := I) 0 ⊢ pend 0 := by
 
 /-- The pending tokens up to `n + 1` split off the pending token `n + 1`. -/
 theorem pendAll_succ (n : Nat) : pendAll (I := I) (n + 1) ⊢ pendAll n ∗ pend (n + 1) := by
-  unfold pendAll pend; rw [pendUpto_succ, ← World.base_op]; exact (ownM_op _ _).1
+  unfold pendAll pend; rw [pendUpto_succ]; exact ownBase_op.1
 
 /-- The result of a claim fits at every rank: it owns only base resources. -/
 theorem fits_done (s : I) (n : Nat) : Fits s (done (I := I) n) :=
@@ -390,15 +390,16 @@ theorem fits_done (s : I) (n : Nat) : Fits s (done (I := I) n) :=
 the successor of the rank of the label (so the decoder is stratified at every knowledge; at the
 stored updates and rank `r` the floor is the identity, `slotDec_stored`), or its result. (An
 `abbrev`, so that the proof mode sees the disjunction.) -/
-abbrev slotDec (G : Nat → MProp I) : (r : I) → SlotU (Carrier Tokens (Over SlotU RegF) r) → MProp I :=
+abbrev slotDec (G : Nat → MProp I) :
+    (r : I) → SlotU (Carrier Tokens (Over SlotU RegF) r) → MProp I :=
   fun r u => iprop(floor (Rank.succ r) (G u.idx) ∨ done u.idx)
 
 /-- The decoder is stratified at every knowledge. -/
 instance slotDec_stratified (G : Nat → MProp I) : Stratified (slotDec G) :=
   ⟨fun _ _ => fits_floor.or (fits_done _ _)⟩
 
-/-- The slot `n`: the invariant of the application label `⟨n⟩` of rank `r`, in the namespace of
-the slot `n`. -/
+/-- The slot `n`: the invariant of the name `⟨n⟩` of rank `r`, in the namespace of the slot
+`n`. -/
 abbrev slotInv (r : I) (n : Nat) : MProp I :=
   invU (B := Tokens) (GF := Over SlotU RegF) (U := SlotU) (slotNames n) r (⟨n⟩ : SlotLabel)
 
@@ -490,9 +491,9 @@ theorem fits_update (r : I) (G : Nat → MProp I) : FitsAll (Rank.succ r) (updat
 theorem fits_stored (r : I) : FitsAll (Rank.succ r) (stored r) :=
   fits_known (fits_measured fun G _ => fits_update r G)
 
-/-- **A stored update is the meaning of an application label of rank `r`.** At the stored
-updates the floor of the decoder is the identity at rank `r`: the slot `n` of rank `r` holds the
-stored update `n` itself, or its result. -/
+/-- **A stored update is the meaning of a name of rank `r`.** At the stored updates the floor of
+the decoder is the identity at rank `r`: the slot `n` of rank `r` holds the stored update `n`
+itself, or its result. -/
 theorem slotDec_stored (r : I) (n : Nat) :
     slotDec (stored r) r (⟨n⟩ : SlotLabel) = iprop(stored r n ∨ done n) := by
   show iprop(floor (Rank.succ r) (stored r n) ∨ done n) = _
@@ -516,8 +517,9 @@ theorem run_slot (r : I) (n : Nat) :
 stored update `n` (`slotDec_stored`), at any mask. -/
 theorem alloc_slot (r : I) (n : Nat) {E : NSet (IName I)} :
     stored r n ⊢ fupd (cut (Rank.succ r)) (dec (slotDec (stored r))) E E (slotInv r n) := by
-  refine Entails.trans ?_ (invU_alloc (GF := Over SlotU RegF) (U := SlotU) (D := slotDec (stored r)) (E := E)
-    (⟨n⟩ : SlotLabel) (slotNames_infinite n) (nspace_subset_cut (Rank.lt_succ r)))
+  refine Entails.trans ?_ (invU_alloc (GF := Over SlotU RegF) (U := SlotU)
+    (D := slotDec (stored r)) (E := E) (⟨n⟩ : SlotLabel) (slotNames_infinite n)
+    (nspace_subset_cut (Rank.lt_succ r)))
   rw [slotDec_stored]
   exact or_intro_l
 
