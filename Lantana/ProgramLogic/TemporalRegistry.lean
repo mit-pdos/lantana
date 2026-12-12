@@ -87,75 +87,64 @@ end Entries
 
 /-- The ghost state of the registry that a world provides: a monotone list of entries. The
 language is an output parameter: a world carries one language. -/
-class RegGpreS (Expr State Event : outParam Type) (GF : WorldSig) where
-  [listG : MonoListG GF.G (Nat × RegEntry GF.I (EventCfg Expr State Event))]
+class RegGpreS (Expr State Event : outParam Type) (Lv : outParam (Type u)) (G : GSig) where
+  [listG : MonoListG G (Nat × RegEntry Lv (EventCfg Expr State Event))]
 
 attribute [reducible, instance] RegGpreS.listG
 
 /-- The ghost state of the registry: the world's ghost state, the ghost name of the list and that
 of its base. -/
-class RegGS (Expr State Event : outParam Type) (GF : WorldSig)
-    extends RegGpreS Expr State Event GF where
+class RegGS (Expr State Event : outParam Type) (Lv : outParam (Type u)) (G : GSig)
+    extends RegGpreS Expr State Event Lv G where
   /-- The ghost name of the registry list. -/
   regName : GName
   /-- The ghost name of the base of the registry: a prefix of the list, owned in fractions. -/
   regBaseName : GName
 
 section
-variable {Expr State Event : Type} {GF : WorldSig} [RegGS Expr State Event GF]
+variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} [GhostG PROP G]
+  [RegGS Expr State Event Lv G]
 
 open MonoList
 
 /-- The authoritative registry list. -/
-def regAuth (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) : IProp GF :=
-  iprop(⌜RegWf l⌝ ∗ (RegGS.regName (GF := GF) ↪●ML l))
+def regAuth (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) : PROP :=
+  iprop(⌜RegWf l⌝ ∗ (RegGS.regName (G := G) ↪●ML l))
 
 /-- A persistent snapshot: the registry list has the prefix `l`. -/
-def regLb (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) : IProp GF :=
-  iprop(⌜RegWf l⌝ ∗ (RegGS.regName (GF := GF) ↪◯ML l))
+def regLb (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) : PROP :=
+  iprop(⌜RegWf l⌝ ∗ (RegGS.regName (G := G) ↪◯ML l))
 
 /-- A persistent snapshot: the `j`-th entry of the registry is `e`, registered at
 position `p`. -/
-def regIdx (j p : Nat) (e : RegEntry GF.I (EventCfg Expr State Event)) : IProp GF :=
-  iprop(∃ l : List (Nat × RegEntry GF.I (EventCfg Expr State Event)),
-    ⌜l[j]? = some (p, e) ∧ RegWf l⌝ ∗ (RegGS.regName (GF := GF) ↪◯ML l))
+def regIdx (j p : Nat) (e : RegEntry Lv (EventCfg Expr State Event)) : PROP :=
+  iprop(∃ l : List (Nat × RegEntry Lv (EventCfg Expr State Event)),
+    ⌜l[j]? = some (p, e) ∧ RegWf l⌝ ∗ (RegGS.regName (G := G) ↪◯ML l))
 
-instance regLb_persistent (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) :
-    Persistent (regLb (GF := GF) l) := by
+instance regLb_persistent (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) :
+    Persistent (regLb (PROP := PROP) l) := by
   unfold regLb; infer_instance
 
-instance regIdx_persistent (j p : Nat) (e : RegEntry GF.I (EventCfg Expr State Event)) :
-    Persistent (regIdx (GF := GF) j p e) := by
+instance regIdx_persistent (j p : Nat) (e : RegEntry Lv (EventCfg Expr State Event)) :
+    Persistent (regIdx (PROP := PROP) j p e) := by
   unfold regIdx; infer_instance
 
-instance regAuth_hasRank (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) :
-    HasRank (regAuth (GF := GF) l) Rank.zero := by
-  unfold regAuth; infer_instance
-
-instance regLb_hasRank (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) :
-    HasRank (regLb (GF := GF) l) Rank.zero := by
-  unfold regLb; infer_instance
-
-instance regIdx_hasRank (j p : Nat) (e : RegEntry GF.I (EventCfg Expr State Event)) :
-    HasRank (regIdx (GF := GF) j p e) Rank.zero := by
-  unfold regIdx; infer_instance
-
-theorem regAuth_wf (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) :
-    regAuth (GF := GF) l ⊢ ⌜RegWf l⌝ := by
+theorem regAuth_wf (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) :
+    regAuth (PROP := PROP) l ⊢ ⌜RegWf l⌝ := by
   unfold regAuth
   iintro ⟨%hwf, -⟩
   ipureintro
   exact hwf
 
-theorem regLb_wf (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) :
-    regLb (GF := GF) l ⊢ ⌜RegWf l⌝ := by
+theorem regLb_wf (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) :
+    regLb (PROP := PROP) l ⊢ ⌜RegWf l⌝ := by
   unfold regLb
   iintro ⟨%hwf, -⟩
   ipureintro
   exact hwf
 
-theorem regAuth_lb (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) :
-    regAuth (GF := GF) l ⊢ regLb l := by
+theorem regAuth_lb (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) :
+    regAuth (PROP := PROP) l ⊢ regLb l := by
   unfold regAuth regLb
   iintro ⟨%hwf, H⟩
   isplitr
@@ -163,9 +152,9 @@ theorem regAuth_lb (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
     exact hwf
   · iapply lb_own_get $$ H
 
-theorem regLb_idx {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))} {j p : Nat}
-    {e : RegEntry GF.I (EventCfg Expr State Event)} (h : l[j]? = some (p, e)) :
-    regLb (GF := GF) l ⊢ regIdx j p e := by
+theorem regLb_idx {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))} {j p : Nat}
+    {e : RegEntry Lv (EventCfg Expr State Event)} (h : l[j]? = some (p, e)) :
+    regLb (PROP := PROP) l ⊢ regIdx j p e := by
   unfold regLb regIdx
   iintro ⟨%hwf, H⟩
   iexists l
@@ -173,17 +162,17 @@ theorem regLb_idx {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))} 
   ipureintro
   exact ⟨h, hwf⟩
 
-theorem regAuth_idx_lookup (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
-    (j p : Nat) (e : RegEntry GF.I (EventCfg Expr State Event)) :
-    regAuth (GF := GF) l ⊢ regIdx j p e -∗ ⌜l[j]? = some (p, e)⌝ := by
+theorem regAuth_idx_lookup (l : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
+    (j p : Nat) (e : RegEntry Lv (EventCfg Expr State Event)) :
+    regAuth (PROP := PROP) l ⊢ regIdx j p e -∗ ⌜l[j]? = some (p, e)⌝ := by
   unfold regAuth regIdx
   iintro ⟨-, Ha⟩ ⟨%l', %⟨hl', -⟩, Hl⟩
   icases auth_lb_own_valid _ _ _ _ $$ Ha Hl with %⟨-, hpre⟩
   ipureintro
   exact prefix_getElem? hpre hl'
 
-theorem regIdx_agree (j p p' : Nat) (e e' : RegEntry GF.I (EventCfg Expr State Event)) :
-    regIdx (GF := GF) j p e ⊢ regIdx j p' e' -∗ ⌜p = p' ∧ e = e'⌝ := by
+theorem regIdx_agree (j p p' : Nat) (e e' : RegEntry Lv (EventCfg Expr State Event)) :
+    regIdx (PROP := PROP) j p e ⊢ regIdx j p' e' -∗ ⌜p = p' ∧ e = e'⌝ := by
   unfold regIdx
   iintro ⟨%l, %⟨hl, -⟩, H⟩ ⟨%l', %⟨hl', -⟩, H'⟩
   icases lb_own_valid _ _ _ $$ H H' with %hpre
@@ -213,10 +202,10 @@ theorem regWf_prefix_mark {I : Type u} {C : Type} {l l' : List (Nat × RegEntry 
 
 /-- The marker argument: an entry is either in the prefix that ends with the marker of
 position `m`, or it was registered at a position at least `m`. -/
-theorem regIdx_lb_pos {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))} {m : Nat}
-    (j p : Nat) (e : RegEntry GF.I (EventCfg Expr State Event))
+theorem regIdx_lb_pos {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))} {m : Nat}
+    (j p : Nat) (e : RegEntry Lv (EventCfg Expr State Event))
     (hlast : l.getLast? = some (m, .mark)) :
-    regLb (GF := GF) l ⊢ regIdx j p e -∗ ⌜l[j]? = some (p, e) ∨ m ≤ p⌝ := by
+    regLb (PROP := PROP) l ⊢ regIdx j p e -∗ ⌜l[j]? = some (p, e) ∨ m ≤ p⌝ := by
   unfold regLb regIdx
   iintro ⟨-, Hl⟩ ⟨%l', %⟨hl', hwf'⟩, Hl'⟩
   icases lb_own_valid _ _ _ $$ Hl Hl' with %hpre
@@ -225,9 +214,9 @@ theorem regIdx_lb_pos {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event
   · exact regWf_prefix_mark hlast hpre hwf' hl'
   · exact .inl (prefix_getElem? hpre hl')
 
-theorem regAuth_append (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) (p : Nat)
-    (e : RegEntry GF.I (EventCfg Expr State Event)) (hle : ∀ pe ∈ l, pe.1 ≤ p) :
-    regAuth (GF := GF) l ⊢ |==> (regAuth (l ++ [(p, e)]) ∗ regIdx l.length p e) := by
+theorem regAuth_append (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) (p : Nat)
+    (e : RegEntry Lv (EventCfg Expr State Event)) (hle : ∀ pe ∈ l, pe.1 ≤ p) :
+    regAuth (PROP := PROP) l ⊢ |==> (regAuth (l ++ [(p, e)]) ∗ regIdx l.length p e) := by
   unfold regAuth regIdx
   iintro ⟨%hwf, Ha⟩
   have hwf' := regWf_append (e := e) hwf hle
@@ -248,17 +237,13 @@ A prefix of the list, owned in fractions at a ghost name of its own. -/
 
 /-- The fraction `q` of the base of the registry at the position `m`: a prefix of length `m` of
 the list. -/
-def regBase (q : Qp) (m : Nat) : IProp GF :=
-  iprop(∃ lb : List (Nat × RegEntry GF.I (EventCfg Expr State Event)),
-    ⌜lb.length = m⌝ ∗ regLb lb ∗ (RegGS.regBaseName (GF := GF) ↪●ML{DFrac.own q} lb))
-
-instance regBase_hasRank (q : Qp) (m : Nat) :
-    HasRank (regBase (GF := GF) (Expr := Expr) (State := State) (Event := Event) q m)
-      Rank.zero := by
-  unfold regBase; infer_instance
+def regBase (q : Qp) (m : Nat) : PROP :=
+  iprop(∃ lb : List (Nat × RegEntry Lv (EventCfg Expr State Event)),
+    ⌜lb.length = m⌝ ∗ regLb lb ∗ (RegGS.regBaseName (G := G) ↪●ML{DFrac.own q} lb))
 
 instance regBase_fractional (m : Nat) :
-    Fractional (fun q => regBase (GF := GF) (Expr := Expr) (State := State) (Event := Event) q m)
+    Fractional (fun q =>
+      regBase (PROP := PROP) (Expr := Expr) (State := State) (Event := Event) q m)
     where
   fractional p q := by
     unfold regBase
@@ -282,21 +267,22 @@ end
 
 /-- The ghost state of the registry at the names `γ` of the list and `γb` of its base, over the
 world's cameras. -/
-@[reducible] def RegGS.ofName {Expr State Event : Type} {GF : WorldSig}
-    [RegGpreS Expr State Event GF] (γ γb : GName) : RegGS Expr State Event GF where
+@[reducible] def RegGS.ofName {Expr State Event : Type} {Lv : Type _} {G : GSig}
+    [RegGpreS Expr State Event Lv G] (γ γb : GName) : RegGS Expr State Event Lv G where
   regName := γ
   regBaseName := γb
 
 /-- Allocating the registry with an empty list and the whole base at its start, at the names
 `γ` and `γb`. -/
-theorem regGS_alloc_names {Expr State Event : Type} {GF : WorldSig}
-    [RegGpreS Expr State Event GF] :
-    ⊢@{IProp GF} |==> ∃ γ γb : GName,
-      letI := RegGS.ofName (Expr := Expr) (State := State) (Event := Event) (GF := GF) γ γb;
+theorem regGS_alloc_names {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig}
+    [GhostG PROP G]
+    [RegGpreS Expr State Event Lv G] :
+    ⊢@{PROP} |==> ∃ γ γb : GName,
+      letI := RegGS.ofName (Expr := Expr) (State := State) (Event := Event) (G := G) γ γb;
       iprop(regAuth [] ∗ regBase 1 0) := by
-  imod MonoList.own_alloc ([] : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
+  imod MonoList.own_alloc ([] : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
     with ⟨%γ, Ha, Hl⟩
-  imod MonoList.own_alloc ([] : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
+  imod MonoList.own_alloc ([] : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
     with ⟨%γb, Hb, -⟩
   imodintro
   iexists γ, γb
@@ -311,10 +297,11 @@ theorem regGS_alloc_names {Expr State Event : Type} {GF : WorldSig}
   exact ⟨rfl, regWf_nil⟩
 
 /-- Allocating the registry with an empty list. -/
-theorem regGS_alloc {Expr State Event : Type} {GF : WorldSig}
-    [RegGpreS Expr State Event GF] :
-    ⊢@{IProp GF} |==> ∃ _ : RegGS Expr State Event GF, regAuth [] := by
-  imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (GF := GF)
+theorem regGS_alloc {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig}
+    [GhostG PROP G]
+    [RegGpreS Expr State Event Lv G] :
+    ⊢@{PROP} |==> ∃ _ : RegGS Expr State Event Lv G, regAuth [] := by
+  imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (PROP := PROP)
     with ⟨%γ, %γb, H, -⟩
   imodintro
   iexists RegGS.ofName γ γb
@@ -329,23 +316,23 @@ is a plain ghost update. -/
 /-- Each entry of `l` has a history event at its position and its interpretation `Hd` there. The
 registry's ghost state (unused here) determines the language, an output parameter, so that
 `regEntries Hd l` needs no language annotations. -/
-def regEntries {Expr State Event : Type} {GF : WorldSig} [RegGS Expr State Event GF]
-    [HistGS Expr State Event GF]
-    (Hd : Nat → RegEntry GF.I (EventCfg Expr State Event) → IProp GF)
-    (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) : IProp GF :=
+def regEntries {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} [GhostG PROP G]
+    [RegGS Expr State Event Lv G] [HistGS Expr State Event G]
+    (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP)
+    (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) : PROP :=
   iprop([∗list] pe ∈ l,
     (∃ st : HistEntry Expr State Event, histEvent pe.1 st) ∗ Hd pe.1 pe.2)
 
 section
-variable {Expr State Event : Type} {GF : WorldSig} [RegGS Expr State Event GF]
-  [HistGS Expr State Event GF]
+variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} [GhostG PROP G]
+  [RegGS Expr State Event Lv G] [HistGS Expr State Event G]
 
 /-- The registry state: the authoritative list and its entries. -/
-def regStateWith (Hd : Nat → RegEntry GF.I (EventCfg Expr State Event) → IProp GF) : IProp GF :=
+def regStateWith (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP) : PROP :=
   iprop(∃ l, regAuth l ∗ regEntries Hd l)
 
-theorem regStateWith_init (Hd : Nat → RegEntry GF.I (EventCfg Expr State Event) → IProp GF) :
-    regAuth (GF := GF) [] ⊢ regStateWith Hd := by
+theorem regStateWith_init (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP) :
+    regAuth (PROP := PROP) [] ⊢ regStateWith Hd := by
   unfold regStateWith regEntries
   iintro Ha
   iexists []
@@ -353,16 +340,17 @@ theorem regStateWith_init (Hd : Nat → RegEntry GF.I (EventCfg Expr State Event
   iapply BigSepL.bigSepL_nil.mpr
   iempintro
 
-variable [StateInterp Expr State Event GF]
+variable [StateInterp Expr State Event PROP]
 
 /-- The entries of the registry were registered at positions up to the current one. -/
-theorem regEntries_bound (Hd : Nat → RegEntry GF.I (EventCfg Expr State Event) → IProp GF)
-    (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
+theorem regEntries_bound (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP)
+    (l : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
-    regEntries Hd l ⊢ historyInterp (GF := GF) h n σ tp -∗ ⌜∀ pe ∈ l, pe.1 ≤ n⌝ := by
-  have key : ∀ (i : Nat) (pe : Nat × RegEntry GF.I (EventCfg Expr State Event)),
+    regEntries Hd l ⊢ historyInterp (PROP := PROP) h n σ tp -∗
+      ⌜∀ pe ∈ l, pe.1 ≤ n⌝ := by
+  have key : ∀ (i : Nat) (pe : Nat × RegEntry Lv (EventCfg Expr State Event)),
       l[i]? = some pe →
-      regEntries Hd l ∗ historyInterp (GF := GF) h n σ tp ⊢ ⌜pe.1 ≤ n⌝ := by
+      regEntries Hd l ∗ historyInterp (PROP := PROP) h n σ tp ⊢ ⌜pe.1 ≤ n⌝ := by
     intro i pe hi
     unfold regEntries
     iintro ⟨Hl, HI⟩
@@ -381,8 +369,8 @@ theorem regEntries_bound (Hd : Nat → RegEntry GF.I (EventCfg Expr State Event)
   · exact pure_intro fun h => absurd h hpe
 
 /-- Registering the entry `e` at the current position `n`, given its interpretation. -/
-theorem reg_register (Hd : Nat → RegEntry GF.I (EventCfg Expr State Event) → IProp GF)
-    (e : RegEntry GF.I (EventCfg Expr State Event))
+theorem reg_register (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP)
+    (e : RegEntry Lv (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     regStateWith Hd ⊢ (∀ st : HistEntry Expr State Event, histEvent n st -∗ Hd n e) -∗
       historyInterp h n σ tp ==∗

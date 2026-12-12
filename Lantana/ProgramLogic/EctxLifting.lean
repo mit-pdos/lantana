@@ -32,14 +32,15 @@ open Iris.ProgramLogic.EvContext (fill)
 
 section EctxLifting
 
-variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Λ : EctxLanguage Expr Ectx State Event Val] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G]
+variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
+  [LogicG PROP G Nm K] {Lv : Type _}
+variable [Λ : EctxLanguage Expr Ectx State Event Val] {Idx : Type} [DecGS PROP K]
+  [ModelGS Idx G]
   [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
-  [TemporalInterp Expr State Event GF]
-variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → IProp GF}
-  {r g : lwp.Hyp Expr Val GF}
+variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv PROP]
+  [TemporalInterp Expr State Event PROP]
+variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → PROP}
+  {r g : lwp.Hyp Expr Val PROP}
 
 /-- `lwp_bind` at an evaluation context. -/
 theorem lwp_bind_fill (K : Ectx) :
@@ -194,7 +195,7 @@ theorem lwp_lift_atomic_base_step_no_fork (he : toVal e₁ = none) (hkeep : Keep
   · iempintro
 
 /-- A pure deterministic base step that forks no thread and grants nothing. -/
-theorem lwp_lift_pure_det_base_step_no_fork [Inhabited State] {ς : ThreadId → Expr → IProp GF}
+theorem lwp_lift_pure_det_base_step_no_fork [Inhabited State] {ς : ThreadId → Expr → PROP}
     [PureExecSI ς i] (E' : CoPset) {e₂ : Expr} (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁)
     (hng : NeverGranted (Idx := Idx) i e₁) (hsafe : ∀ σ₁, BaseStep.Reducible (e₁, σ₁))
     (hdet : ∀ σ₁ es e₂' σ₂ efs, baseStep (e₁, σ₁) es (e₂', σ₂, efs) →

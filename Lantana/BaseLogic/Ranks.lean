@@ -16,6 +16,7 @@ public import Lantana.BaseLogic.Ranks.Ghost.Own
 public import Lantana.BaseLogic.Ranks.GhostMapP
 public import Lantana.BaseLogic.Ranks.IProp
 public import Lantana.BaseLogic.Ranks.InvHeap
+public import Lantana.BaseLogic.Ranks.Level
 public import Lantana.BaseLogic.Ranks.LockLevel
 public import Lantana.BaseLogic.Ranks.Logic
 public import Lantana.BaseLogic.Ranks.Mask.CoPset

@@ -27,8 +27,9 @@ open scoped Lantana.Measure Ordinals.Ordinal
 
 section Base
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] {n : Nat}
-  {P Q R : IProp GF}
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
+  [ModelGS Idx G] {n : Nat}
+  {P Q R : PROP}
 
 theorem mupdBase_wand : (P -∗ Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q :=
   (wand_mono_right (mupdBase_intro n Q)).trans (mupdBase_bind n P Q)
@@ -70,11 +71,12 @@ end Base
 
 section Modality
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
-  [TemporalInterp Expr State Event GF]
-variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : IProp GF}
+variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
+  [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
+  [ModelGS Idx G]
+  [TemporalGS Expr State Event Lv G] [StateInterp Expr State Event PROP]
+  [TemporalInterp Expr State Event PROP]
+variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : PROP}
 
 /-- `mupd_bind` with the wand applied. -/
 theorem mupd_bind' : (P -∗ |={E₂,E₃}=>m Q) ∗ (|={E₁,E₂}=>m P) ⊢ |={E₁,E₃}=>m Q :=
@@ -157,40 +159,31 @@ theorem mupd_of_stateInterp :
   ipureintro
   exact hh
 
-instance mupd_sep_homomorphism (E : CoPset) :
-    Algebra.MonoidHomomorphism (M₁ := IProp GF) BIBase.sep BIBase.sep BIBase.emp BIBase.emp
-      (flip Entails) (mupd (Expr := Expr) (State := State) E E) where
-  rel_refl := .rfl
-  rel_trans := flip .trans
-  op_proper := sep_mono
-  map_ne := ⟨by rintro _ _ _ h; exact (h : _ = _) ▸ rfl⟩
-  map_op := mupd_sep
-  map_unit := mupd_intro
-
 /-! ### Big separating conjunctions -/
 
-theorem bigSepL_mupd {A : Type _} (Φ : Nat → A → IProp GF) (E : CoPset) (l : List A) :
+theorem bigSepL_mupd {A : Type _} (Φ : Nat → A → PROP) (E : CoPset) (l : List A) :
     ([∗list] k ↦ x ∈ l, |={E}=>m Φ k x) ⊢ |={E}=>m ([∗list] k ↦ x ∈ l, Φ k x) :=
-  Algebra.BigOpL.bigOpL_hom (R := flip Entails)
-    (H := mupd_sep_homomorphism (Expr := Expr) (State := State) E) Φ l
+  match l with
+  | [] => mupd_intro
+  | _ :: l => (sep_mono_right (bigSepL_mupd (fun k => Φ (k + 1)) E l)).trans mupd_sep
 
 theorem bigSepM_mupd {K V : Type _} {M : Type _ → Type _} [LawfulFiniteMap M K]
-    (Φ : K → V → IProp GF) (E : CoPset) (m : M V) :
-    ([∗map] k ↦ x ∈ m, |={E}=>m Φ k x) ⊢ |={E}=>m ([∗map] k ↦ x ∈ m, Φ k x) :=
-  Algebra.BigOpM.bigOpM_hom (R := flip Entails)
-    (ι := mupd_sep_homomorphism (Expr := Expr) (State := State) E) Φ m
+    (Φ : K → V → PROP) (E : CoPset) (m : M V) :
+    ([∗map] k ↦ x ∈ m, |={E}=>m Φ k x) ⊢ |={E}=>m ([∗map] k ↦ x ∈ m, Φ k x) := by
+  simp only [bigSepM, Algebra.BigOpM.bigOpM_toList_eq]
+  exact bigSepL_mupd _ E _
 
-theorem bigSepS_mupd {A S : Type _} [LawfulFiniteSet S A] (Φ : A → IProp GF) (E : CoPset)
+theorem bigSepS_mupd {A S : Type _} [LawfulFiniteSet S A] (Φ : A → PROP) (E : CoPset)
     (X : S) :
-    ([∗set] x ∈ X, |={E}=>m Φ x) ⊢ |={E}=>m ([∗set] x ∈ X, Φ x) :=
-  Algebra.BigOpS.hom (R := flip Entails)
-    (mupd_sep_homomorphism (Expr := Expr) (State := State) E) Φ X
+    ([∗set] x ∈ X, |={E}=>m Φ x) ⊢ |={E}=>m ([∗set] x ∈ X, Φ x) := by
+  unfold bigSepS Algebra.bigOpS
+  exact bigSepL_mupd _ E _
 
-theorem bigSepMS_mupd {A MS : Type _} [LawfulFiniteMultiSet MS A] (Φ : A → IProp GF)
+theorem bigSepMS_mupd {A MS : Type _} [LawfulFiniteMultiSet MS A] (Φ : A → PROP)
     (E : CoPset) (X : MS) :
-    ([∗mset] x ∈ X, |={E}=>m Φ x) ⊢ |={E}=>m ([∗mset] x ∈ X, Φ x) :=
-  Algebra.BigOpMS.hom (R := flip Entails)
-    (mupd_sep_homomorphism (Expr := Expr) (State := State) E) Φ X
+    ([∗mset] x ∈ X, |={E}=>m Φ x) ⊢ |={E}=>m ([∗mset] x ∈ X, Φ x) := by
+  unfold bigSepMS Algebra.bigOpMS
+  exact bigSepL_mupd _ E _
 
 /-! ### Fancy updates around the model update -/
 
@@ -203,45 +196,45 @@ theorem mupd_fupd_acc : (|={E₁,E₂}=> |={E₂}=>m |={E₂,E₁}=> P) ⊢ |={E
 
 /-! ### Proof-mode instances -/
 
-instance elimModal_bupd_mupd (p : Bool) {io} (E₁ E₂ : CoPset) (P Q : IProp GF) :
+instance elimModal_bupd_mupd (p : Bool) {io} (E₁ E₂ : CoPset) (P Q : PROP) :
     ElimModal True p io false iprop(|==> P) P (|={E₁,E₂}=>m Q) (|={E₁,E₂}=>m Q) where
   elim_modal _ := (sep_mono_left (intuitionisticallyIf_elim.trans
     (fupd_of_bupd (E := E₁)))).trans <| fupd_wand_right.trans fupd_mupd_elim
 
-instance elimModal_fupd_mupd (p : Bool) {io} (E₁ E₂ E₃ : CoPset) (P Q : IProp GF) :
+instance elimModal_fupd_mupd (p : Bool) {io} (E₁ E₂ E₃ : CoPset) (P Q : PROP) :
     ElimModal True p io false iprop(|={E₁,E₂}=> P) P (|={E₁,E₃}=>m Q) (|={E₂,E₃}=>m Q) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     fupd_wand_right.trans <| (fupd_mupd E₁ E₂ _).trans mupd_trans
 
-instance elimModal_mupd (p : Bool) {io} (E₁ E₂ E₃ : CoPset) (P Q : IProp GF) :
+instance elimModal_mupd (p : Bool) {io} (E₁ E₂ E₃ : CoPset) (P Q : PROP) :
     ElimModal True p io false (|={E₁,E₂}=>m P) P (|={E₁,E₃}=>m Q) (|={E₂,E₃}=>m Q) where
   elim_modal _ := (sep_mono_left intuitionisticallyIf_elim).trans <|
     mupd_wand_right.trans mupd_trans
 
-instance addModal_fupd_mupd (E₁ E₂ : CoPset) (P Q : IProp GF) :
+instance addModal_fupd_mupd (E₁ E₂ : CoPset) (P Q : PROP) :
     AddModal iprop(|={E₁}=> P) P (|={E₁,E₂}=>m Q) where
   add_modal := (sep_mono_left (fupd_mupd E₁ E₁ P)).trans (sep_comm.1.trans mupd_bind')
 
-instance addModal_mupd (E₁ E₂ : CoPset) (P Q : IProp GF) :
+instance addModal_mupd (E₁ E₂ : CoPset) (P Q : PROP) :
     AddModal (|={E₁}=>m P) P (|={E₁,E₂}=>m Q) where
   add_modal := sep_comm.1.trans mupd_bind'
 
-instance fromAssumption_mupd (E : CoPset) (p : Bool) {ioP} (P Q : IProp GF)
+instance fromAssumption_mupd (E : CoPset) (p : Bool) {ioP} (P Q : PROP)
     [h : FromAssumption p ioP P iprop(|={E}=> Q)] : FromAssumption p ioP P (|={E}=>m Q) where
   from_assumption := h.from_assumption.trans (fupd_mupd E E Q)
 
-instance fromPure_mupd (E : CoPset) (a : Bool) {io} (P : IProp GF) (φ : Prop)
+instance fromPure_mupd (E : CoPset) (a : Bool) {io} (P : PROP) (φ : Prop)
     [h : FromPure a P io φ] : FromPure a (|={E}=>m P) io φ where
   from_pure := h.from_pure.trans mupd_intro
 
-instance intoWand_mupd (E : CoPset) (p q : Bool) {m} (R P Q : IProp GF)
+instance intoWand_mupd (E : CoPset) (p q : Bool) {m} (R P Q : PROP)
     [h : IntoWand false false R m P Q] :
     IntoWand p q (|={E}=>m R) m (|={E}=>m P) (|={E}=>m Q) where
   into_wand := intuitionisticallyIf_elim.trans <| wand_intro <|
     (sep_mono (mupd_mono h.into_wand) intuitionisticallyIf_elim).trans <|
       mupd_sep.trans (mupd_mono wand_elim_left)
 
-instance intoWand_mupd_persistent (E₁ E₂ : CoPset) (p q : Bool) {m} (R P Q : IProp GF)
+instance intoWand_mupd_persistent (E₁ E₂ : CoPset) (p q : Bool) {m} (R P Q : PROP)
     [h : IntoWand false q R m P Q] :
     IntoWand p q (|={E₁,E₂}=>m R) m P (|={E₁,E₂}=>m Q) where
   into_wand := intuitionisticallyIf_elim.trans <| wand_intro <|
@@ -251,29 +244,29 @@ instance intoWand_mupd_persistent (E₁ E₂ : CoPset) (p q : Bool) {m} (R P Q :
 -- The masks are not determined by the argument and result slots (as for `intoWand_fupd_args`).
 set_option synthInstance.checkSynthOrder false in
 instance (priority := low) intoWand_mupd_args (E₁ E₂ : CoPset) (p q : Bool) (s : WandMode.Side)
-    (R P Q : IProp GF) [h : IntoWand p false R (.matching s) P Q] :
+    (R P Q : PROP) [h : IntoWand p false R (.matching s) P Q] :
     IntoWand p q R (.matching s) (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m Q) where
   into_wand := wand_intro_left <|
     (sep_mono intuitionisticallyIf_elim h.into_wand).trans mupd_wand_right
 
-instance fromSep_mupd (E : CoPset) (P Q₁ Q₂ : IProp GF) [h : FromSep P Q₁ Q₂] :
+instance fromSep_mupd (E : CoPset) (P Q₁ Q₂ : PROP) [h : FromSep P Q₁ Q₂] :
     FromSep (|={E}=>m P) (|={E}=>m Q₁) (|={E}=>m Q₂) where
   from_sep := mupd_sep.trans (mupd_mono h.from_sep)
 
-instance fromOr_mupd (E₁ E₂ : CoPset) (P Q₁ Q₂ : IProp GF) [h : FromOr P Q₁ Q₂] :
+instance fromOr_mupd (E₁ E₂ : CoPset) (P Q₁ Q₂ : PROP) [h : FromOr P Q₁ Q₂] :
     FromOr (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m Q₁) (|={E₁,E₂}=>m Q₂) where
   from_or := or_elim (mupd_mono (or_intro_l.trans h.from_or))
     (mupd_mono (or_intro_r.trans h.from_or))
 
-instance fromExists_mupd (E₁ E₂ : CoPset) {α : Sort _} (P : IProp GF) (Φ : α → IProp GF)
+instance fromExists_mupd (E₁ E₂ : CoPset) {α : Sort _} (P : PROP) (Φ : α → PROP)
     [h : FromExists P Φ] : FromExists (|={E₁,E₂}=>m P) (fun a => |={E₁,E₂}=>m Φ a) where
   from_exists := exists_elim fun a => mupd_mono ((exists_intro a).trans h.from_exists)
 
-instance fromModal_mupd (E : CoPset) {io} (P : IProp GF) :
+instance fromModal_mupd (E : CoPset) {io} (P : PROP) :
     FromModal io modality_id True (|={E}=>m P) (|={E}=>m P) P where
   from_modal _ := mupd_intro
 
-instance (priority := low) fromModal_mupd_wrongMask (E₁ E₂ : CoPset) {io} (P : IProp GF) :
+instance (priority := low) fromModal_mupd_wrongMask (E₁ E₂ : CoPset) {io} (P : PROP) :
     FromModal io modality_id
       (PMError "Only non-mask-changing model updates can be introduced directly.
         Use `mupd_mask_mono` or a mask-changing fancy update to change the mask.")
@@ -281,7 +274,7 @@ instance (priority := low) fromModal_mupd_wrongMask (E₁ E₂ : CoPset) {io} (P
   from_modal h := by cases h
 
 @[ipm_backtrack]
-instance frame_mupd (p : Bool) (E₁ E₂ : CoPset) (R P Q : IProp GF) [h : Frame p R P Q] :
+instance frame_mupd (p : Bool) (E₁ E₂ : CoPset) (R P Q : PROP) [h : Frame p R P Q] :
     Frame p R (|={E₁,E₂}=>m P) (|={E₁,E₂}=>m Q) where
   frame := mupd_frame_left.trans (mupd_mono h.frame)
 
@@ -291,33 +284,30 @@ end Modality
 
 section Preds
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
+  [ModelGS Idx G]
 
 instance Obl.assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq} :
-    AsFractional (Obl.assigned (GF := GF) k q) ioΦ (Obl.assigned k) ioq q where
+    AsFractional (Obl.assigned (PROP := PROP) k q) ioΦ (Obl.assigned k) ioq q where
   as_fractional := .rfl
   as_fractional_fractional := Obl.assigned_fractional k
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 /-- The assignment of `k` splits in two halves. -/
 theorem Obl.assigned_halves (k : OblId) :
-    Obl.assigned (GF := GF) k 1 ⊣⊢ Obl.assigned k (Qp.half 1) ∗ Obl.assigned k (Qp.half 1) := by
-  have h := (Obl.assigned_fractional (GF := GF) k).fractional (Qp.half 1) (Qp.half 1)
+    Obl.assigned (PROP := PROP) k 1 ⊣⊢ Obl.assigned k (Qp.half 1) ∗ Obl.assigned k (Qp.half 1) := by
+  have h := (Obl.assigned_fractional (PROP := PROP) k).fractional (Qp.half 1) (Qp.half 1)
   rwa [Qp.half_add_half] at h
 
-instance Obl.variant_hasRank (k : OblId) (P R : IProp GF) {r₁ r₂ t : GF.I} [HasRank P r₁]
-    [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] : HasRank (Obl.variant k P R) t := by
-  unfold Obl.variant; infer_instance
-
-omit [InvGS GF] in
-theorem Obl.variant_unfold (k : OblId) (P R : IProp GF) :
+omit [DecGS PROP K] in
+theorem Obl.variant_unfold (k : OblId) (P R : PROP) :
     Obl.variant k P R ⊣⊢ (Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R) :=
   .rfl
 
-variable (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF) {r₁ r₂ r : GF.I}
-  [HasRank P r₁] [HasRank R r₂]
+variable (E : CoPset) (N : Namespace) (k : OblId) (P R : PROP) {c : K}
+  [Stored (Obl.content k P R) c]
 
-theorem Obl.inv_acc_assigned [RankEq (Rank.max r₁ r₂) r] (hN : ↑N ⊆ E) :
+theorem Obl.inv_acc_assigned (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> ∀ q, Obl.assigned k q -∗
       (Obl.assigned k q ∗ Obl.assigned k (Qp.half 1) ∗ P) ∗
       (Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
@@ -331,8 +321,7 @@ theorem Obl.inv_acc_assigned [RankEq (Rank.max r₁ r₂) r] (hN : ↑N ⊆ E) :
   · iexfalso
     iapply Obl.assigned_discharged_false k q $$ A D
 
-theorem Obl.inv_acc_discharged [RankEq (Rank.max r₁ r₂) r]
-    (hN : ↑N ⊆ E) :
+theorem Obl.inv_acc_discharged (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> Obl.discharged k -∗
       R ∗ (Obl.variant k P R ={E \ ↑N, E}=∗ True) := by
   iintro I
@@ -345,8 +334,7 @@ theorem Obl.inv_acc_discharged [RankEq (Rank.max r₁ r₂) r]
     iapply Obl.assigned_discharged_false k _ $$ A D
   · iexact HR
 
-theorem Obl.inv_acc_discharged_persistent [Persistent R] [RankEq (Rank.max r₁ r₂) r]
-    (hN : ↑N ⊆ E) :
+theorem Obl.inv_acc_discharged_persistent [Persistent R] (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ Obl.discharged k ={E}=∗ R := by
   iintro #I #D
   imod Obl.inv_acc_discharged E N k P R hN $$ I with H
@@ -364,19 +352,20 @@ end Preds
 
 section Parents
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
+  [ModelGS Idx G]
 
-instance Par.below_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.below (GF := GF) p ℓ) := by
+instance Par.below_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.below (PROP := PROP) p ℓ) := by
   cases p <;> unfold Par.below <;> infer_instance
 
-instance Par.le_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.le (GF := GF) p ℓ) := by
+instance Par.le_persistent (p : Parent) (ℓ : Layer) : Persistent (Par.le (PROP := PROP) p ℓ) := by
   cases p <;> unfold Par.le <;> infer_instance
 
-theorem Par.below_thread (i : ThreadId) (ℓ : Layer) : ⊢ Par.below (GF := GF) (.thread i) ℓ :=
+theorem Par.below_thread (i : ThreadId) (ℓ : Layer) : ⊢ Par.below (PROP := PROP) (.thread i) ℓ :=
   true_intro
 
 theorem Par.below_obl (q : OblId) {ℓq ℓ : Layer} (h : ℓq < ℓ) :
-    Wit.layer (GF := GF) q ℓq ⊢ Par.below (.obl q) ℓ := by
+    Wit.layer (PROP := PROP) q ℓq ⊢ Par.below (.obl q) ℓ := by
   simp only [Par.below]
   iintro W
   iexists ℓq
@@ -384,11 +373,11 @@ theorem Par.below_obl (q : OblId) {ℓq ℓ : Layer} (h : ℓq < ℓ) :
   ipureintro
   exact h
 
-theorem Par.le_thread (i : ThreadId) (ℓ : Layer) : ⊢ Par.le (GF := GF) (.thread i) ℓ :=
+theorem Par.le_thread (i : ThreadId) (ℓ : Layer) : ⊢ Par.le (PROP := PROP) (.thread i) ℓ :=
   true_intro
 
 theorem Par.le_obl (q : OblId) {ℓq ℓ : Layer} (h : ℓq ≤ ℓ) :
-    Wit.layer (GF := GF) q ℓq ⊢ Par.le (.obl q) ℓ := by
+    Wit.layer (PROP := PROP) q ℓq ⊢ Par.le (.obl q) ℓ := by
   simp only [Par.le]
   iintro W
   iexists ℓq
@@ -396,7 +385,7 @@ theorem Par.le_obl (q : OblId) {ℓq ℓ : Layer} (h : ℓq ≤ ℓ) :
   ipureintro
   exact h
 
-theorem Par.below_le (p : Parent) (ℓ : Layer) : Par.below (GF := GF) p ℓ ⊢ Par.le p ℓ := by
+theorem Par.below_le (p : Parent) (ℓ : Layer) : Par.below (PROP := PROP) p ℓ ⊢ Par.le p ℓ := by
   cases p with
   | thread i => exact .rfl
   | obl q =>
@@ -409,7 +398,7 @@ theorem Par.below_le (p : Parent) (ℓ : Layer) : Par.below (GF := GF) p ℓ ⊢
 
 /-- A discharged obligation is not among the children of `p`. -/
 theorem Par.kids_diff_discharged (p : Parent) (K : OblIds) (x : OblId) :
-    Par.kids (GF := GF) p K ⊢ Obl.discharged x -∗ Par.kids p (K \ {x}) := by
+    Par.kids (PROP := PROP) p K ⊢ Obl.discharged x -∗ Par.kids p (K \ {x}) := by
   iintro H #D
   icases Par.kids_discharged x p K $$ H D with %hx
   rw [LawfulSet.diff_subset_disj (LawfulSet.disjoint_singleton_right.2 hx)]
@@ -417,12 +406,12 @@ theorem Par.kids_diff_discharged (p : Parent) (K : OblIds) (x : OblId) :
 
 /-- A node with the same members. -/
 theorem Par.kids_congr {p : Parent} {A B : OblIds} (h : ∀ k, k ∈ A ↔ k ∈ B) :
-    Par.kids (GF := GF) p A ⊢ Par.kids p B := by
+    Par.kids (PROP := PROP) p A ⊢ Par.kids p B := by
   rw [Std.ExtTreeSet.ext_mem h]
 
 /-- A bill with the same members. -/
 theorem Th.carriers_congr {j : ThreadId} {A B : OblIds} (h : ∀ k, k ∈ A ↔ k ∈ B) :
-    Th.carriers (GF := GF) j A ⊢ Th.carriers j B := by
+    Th.carriers (PROP := PROP) j A ⊢ Th.carriers j B := by
   rw [Std.ExtTreeSet.ext_mem h]
 
 end Parents
@@ -431,213 +420,213 @@ end Parents
 
 section Fuel
 
-variable {GF : WorldSig}
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
 
 open BigSepL BigSepS Ordinals Ordinal LawfulSet
 
-private theorem bigSepL_bupd_of {A : Type _} {Φ Ψ : A → IProp GF} {l : List A}
+private theorem bigSepL_bupd_of {A : Type _} {Φ Ψ : A → PROP} {l : List A}
     (h : ∀ x, Φ x ⊢ |==> Ψ x) : ([∗list] x ∈ l, Φ x) ⊢ |==> [∗list] x ∈ l, Ψ x :=
   (bigSepL_mono_of_forall fun {_ x} => h x).trans (bigSepL_bupd _ _)
 
-private theorem bigSepS_bupd_of {Φ Ψ : OblId → IProp GF} {K : OblIds}
+private theorem bigSepS_bupd_of {Φ Ψ : OblId → PROP} {K : OblIds}
     (h : ∀ x, Φ x ⊢ |==> Ψ x) : ([∗set] x ∈ K, Φ x) ⊢ |==> [∗set] x ∈ K, Ψ x :=
   (bigSepS_mono_of_forall h).trans (bigSepS_bupd _ _)
 
-private theorem bigSepL_bupd_sep_of {A : Type _} {Φ Ψ₁ Ψ₂ : A → IProp GF} {l : List A}
+private theorem bigSepL_bupd_sep_of {A : Type _} {Φ Ψ₁ Ψ₂ : A → PROP} {l : List A}
     (h : ∀ x, Φ x ⊢ |==> (Ψ₁ x ∗ Ψ₂ x)) :
     ([∗list] x ∈ l, Φ x) ⊢ |==> (([∗list] x ∈ l, Ψ₁ x) ∗ [∗list] x ∈ l, Ψ₂ x) :=
   (bigSepL_bupd_of h).trans (BIUpdate.mono bigSepL_sep_eqv.1)
 
-private theorem bigSepS_bupd_sep_of {Φ Ψ₁ Ψ₂ : OblId → IProp GF} {K : OblIds}
+private theorem bigSepS_bupd_sep_of {Φ Ψ₁ Ψ₂ : OblId → PROP} {K : OblIds}
     (h : ∀ x, Φ x ⊢ |==> (Ψ₁ x ∗ Ψ₂ x)) :
     ([∗set] x ∈ K, Φ x) ⊢ |==> (([∗set] x ∈ K, Ψ₁ x) ∗ [∗set] x ∈ K, Ψ₂ x) :=
   (bigSepS_bupd_of h).trans (BIUpdate.mono bigSepS_sep.1)
 
-private theorem bigSepL_eqv_of {A : Type _} {Φ Ψ : A → IProp GF} {l : List A}
+private theorem bigSepL_eqv_of {A : Type _} {Φ Ψ : A → PROP} {l : List A}
     (h : ∀ x, Φ x ⊣⊢ Ψ x) : ([∗list] x ∈ l, Φ x) ⊣⊢ [∗list] x ∈ l, Ψ x :=
   ⟨bigSepL_mono_of_forall fun {_ x} => (h x).1, bigSepL_mono_of_forall fun {_ x} => (h x).2⟩
 
 /-! ### Fuel -/
 
-variable {Idx : Type} [ModelGS Idx GF.G]
+variable {Idx : Type} [ModelGS Idx G]
 
 theorem Obl.fuel_layer_eq (k : OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ = ℓ₂) :
-    Obl.fuel (GF := GF) k ℓ₁ μ ⊣⊢ Obl.fuel k ℓ₂ μ :=
+    Obl.fuel (PROP := PROP) k ℓ₁ μ ⊣⊢ Obl.fuel k ℓ₂ μ :=
   h ▸ .rfl
 
 theorem Obl.fuel_eq_of_rep_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₁) ⊣⊢ [∗list] k ∈ K, Obl.fuel k ℓ μ₂ :=
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₁) ⊣⊢ [∗list] k ∈ K, Obl.fuel k ℓ μ₂ :=
   bigSepL_eqv_of fun k => Obl.fuel_eq_of_rep k ℓ h
 
 theorem Obl.fuel_eq_of_rep_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₁) ⊣⊢ [∗set] k ∈ K, Obl.fuel k ℓ μ₂ :=
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₁) ⊣⊢ [∗set] k ∈ K, Obl.fuel k ℓ μ₂ :=
   bigSepS_eqv fun _ => Obl.fuel_eq_of_rep _ ℓ h
 
 theorem Obl.fuel_mono_gen_list (K : List OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ μ₂) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ₁ :=
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ μ₂) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ₁ :=
   bigSepL_bupd_of fun k => Obl.fuel_mono_gen k hℓ h
 
 theorem Obl.fuel_mono_gen_set (K : OblIds) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ μ₂) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ₁ :=
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ μ₂) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ₁ :=
   bigSepS_bupd_of fun k => Obl.fuel_mono_gen k hℓ h
 
 theorem Obl.fuel_mono (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
-    Obl.fuel (GF := GF) k ℓ μ₂ ⊢ |==> Obl.fuel k ℓ μ₁ :=
+    Obl.fuel (PROP := PROP) k ℓ μ₂ ⊢ |==> Obl.fuel k ℓ μ₁ :=
   Obl.fuel_mono_gen k Ordinal.le_rfl h
 
 theorem Obl.fuel_mono_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₂) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ μ₁ :=
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₂) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ μ₁ :=
   bigSepL_bupd_of fun k => Obl.fuel_mono k ℓ h
 
 theorem Obl.fuel_mono_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₂) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ μ₁ :=
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₂) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ μ₁ :=
   bigSepS_bupd_of fun k => Obl.fuel_mono k ℓ h
 
 theorem Obl.fuel_layer_mono (k : OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
-    Obl.fuel (GF := GF) k ℓ₂ μ ⊢ |==> Obl.fuel k ℓ₁ μ :=
+    Obl.fuel (PROP := PROP) k ℓ₂ μ ⊢ |==> Obl.fuel k ℓ₁ μ :=
   Obl.fuel_mono_gen k h (Measure.rep_layer_le h μ)
 
 theorem Obl.fuel_layer_mono_list (K : List OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ μ) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ :=
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ μ) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ :=
   bigSepL_bupd_of fun k => Obl.fuel_layer_mono k μ h
 
 theorem Obl.fuel_layer_mono_set (K : OblIds) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ μ) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ :=
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ μ) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ :=
   bigSepS_bupd_of fun k => Obl.fuel_layer_mono k μ h
 
 theorem Obl.fuel_mono_split (k : OblId) (ℓ : Layer) {μ₁ μ₂ μ₃ : Measure}
     (h : Measure.rep ℓ μ₁ +ₕ Measure.rep ℓ μ₂ ≤ Measure.rep ℓ μ₃) :
-    Obl.fuel (GF := GF) k ℓ μ₃ ⊢ |==> (Obl.fuel k ℓ μ₁ ∗ Obl.fuel k ℓ μ₂) :=
+    Obl.fuel (PROP := PROP) k ℓ μ₃ ⊢ |==> (Obl.fuel k ℓ μ₁ ∗ Obl.fuel k ℓ μ₂) :=
   (Obl.fuel_mono k ℓ (μ₁ := μ₁ + μ₂) (by rw [Measure.rep_add]; exact h)).trans
     (BIUpdate.mono (Obl.fuel_add k ℓ μ₁ μ₂).1)
 
 theorem Obl.fuel_mono_split_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ μ₃ : Measure}
     (h : Measure.rep ℓ μ₁ +ₕ Measure.rep ℓ μ₂ ≤ Measure.rep ℓ μ₃) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₃) ⊢
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₃) ⊢
       |==> (([∗list] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗list] k ∈ K, Obl.fuel k ℓ μ₂) :=
   bigSepL_bupd_sep_of fun k => Obl.fuel_mono_split k ℓ h
 
 theorem Obl.fuel_mono_split_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ μ₃ : Measure}
     (h : Measure.rep ℓ μ₁ +ₕ Measure.rep ℓ μ₂ ≤ Measure.rep ℓ μ₃) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₃) ⊢
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₃) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗set] k ∈ K, Obl.fuel k ℓ μ₂) :=
   bigSepS_bupd_sep_of fun k => Obl.fuel_mono_split k ℓ h
 
 theorem Obl.fuel_lt (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
-    Obl.fuel (GF := GF) k ℓ μ₂ ⊢ |==> (Obl.fuel k ℓ μ₁ ∗ Obl.fuel k ℓ 1) :=
+    Obl.fuel (PROP := PROP) k ℓ μ₂ ⊢ |==> (Obl.fuel k ℓ μ₁ ∗ Obl.fuel k ℓ 1) :=
   Obl.fuel_mono_split k ℓ (by rw [Measure.rep_ofNat]; exact nadd_one_le_of_lt h)
 
 theorem Obl.fuel_lt_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₂) ⊢
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₂) ⊢
       |==> (([∗list] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗list] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepL_bupd_sep_of fun k => Obl.fuel_lt k ℓ h
 
 theorem Obl.fuel_lt_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ μ₂) ⊢
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₂) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗set] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepS_bupd_sep_of fun k => Obl.fuel_lt k ℓ h
 
 theorem Obl.fuel_embed (k : OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     {a₁ a₂ : A} (h : r a₁ a₂) :
-    Obl.fuel (GF := GF) k ℓ ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuel k ℓ ⟪hwf, a₁⟫ ∗ Obl.fuel k ℓ 1) :=
+    Obl.fuel (PROP := PROP) k ℓ ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuel k ℓ ⟪hwf, a₁⟫ ∗ Obl.fuel k ℓ 1) :=
   Obl.fuel_lt k ℓ (Measure.rep_embed_lt ℓ hwf h)
 
 theorem Obl.fuel_embed_list (K : List OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) {a₁ a₂ : A} (h : r a₁ a₂) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ ⟪hwf, a₂⟫) ⊢
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ ⟪hwf, a₂⟫) ⊢
       |==> (([∗list] k ∈ K, Obl.fuel k ℓ ⟪hwf, a₁⟫) ∗ [∗list] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepL_bupd_sep_of fun k => Obl.fuel_embed k ℓ hwf h
 
 theorem Obl.fuel_embed_set (K : OblIds) (ℓ : Layer) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) {a₁ a₂ : A} (h : r a₁ a₂) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ ⟪hwf, a₂⟫) ⊢
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ ⟪hwf, a₂⟫) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ ⟪hwf, a₁⟫) ∗ [∗set] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepS_bupd_sep_of fun k => Obl.fuel_embed k ℓ hwf h
 
 theorem Obl.fuel_large (k : OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
-    (a : A) : Obl.fuel (GF := GF) k ℓ ℵ ⊢ |==> (Obl.fuel k ℓ ⟪hwf, a⟫ ∗ Obl.fuel k ℓ 1) :=
+    (a : A) : Obl.fuel (PROP := PROP) k ℓ ℵ ⊢ |==> (Obl.fuel k ℓ ⟪hwf, a⟫ ∗ Obl.fuel k ℓ 1) :=
   Obl.fuel_lt k ℓ (Measure.rep_large_lt ℓ hwf a)
 
 theorem Obl.fuel_large_list (K : List OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) (a : A) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ ℵ) ⊢
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ ℵ) ⊢
       |==> (([∗list] k ∈ K, Obl.fuel k ℓ ⟪hwf, a⟫) ∗ [∗list] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepL_bupd_sep_of fun k => Obl.fuel_large k ℓ hwf a
 
 theorem Obl.fuel_large_set (K : OblIds) (ℓ : Layer) {A : Type} {r : A → A → Prop}
     (hwf : WellFounded r) (a : A) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ ℵ) ⊢
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ ℵ) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ ⟪hwf, a⟫) ∗ [∗set] k ∈ K, Obl.fuel k ℓ 1) :=
   bigSepS_bupd_sep_of fun k => Obl.fuel_large k ℓ hwf a
 
 theorem Obl.fuel_add_list (K : List OblId) (ℓ : Layer) (μ₁ μ₂ : Measure) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ (μ₁ + μ₂)) ⊣⊢
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (μ₁ + μ₂)) ⊣⊢
       ([∗list] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗list] k ∈ K, Obl.fuel k ℓ μ₂ :=
   (bigSepL_eqv_of fun k => Obl.fuel_add k ℓ μ₁ μ₂).trans bigSepL_sep_eqv
 
 theorem Obl.fuel_add_set (K : OblIds) (ℓ : Layer) (μ₁ μ₂ : Measure) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ (μ₁ + μ₂)) ⊣⊢
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (μ₁ + μ₂)) ⊣⊢
       ([∗set] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗set] k ∈ K, Obl.fuel k ℓ μ₂ :=
   (bigSepS_eqv fun _ => Obl.fuel_add _ ℓ μ₁ μ₂).trans bigSepS_sep
 
 theorem Obl.fuel_mul (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
-    Obl.fuel (GF := GF) k ℓ (s * μ₂) ⊢ |==> (Obl.fuel k ℓ (s * μ₁) ∗ Obl.fuel k ℓ s) :=
+    Obl.fuel (PROP := PROP) k ℓ (s * μ₂) ⊢ |==> (Obl.fuel k ℓ (s * μ₁) ∗ Obl.fuel k ℓ s) :=
   Obl.fuel_mono_split k ℓ (by
     rw [Measure.rep_mul, Measure.rep_mul, nadd_comm, ← jmul_succ]
     exact jmul_le_jmul Ordinal.le_rfl (succ_le_of_lt h))
 
 theorem Obl.fuel_mul_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ (s * μ₂)) ⊢
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (s * μ₂)) ⊢
       |==> (([∗list] k ∈ K, Obl.fuel k ℓ (s * μ₁)) ∗ [∗list] k ∈ K, Obl.fuel k ℓ s) :=
   bigSepL_bupd_sep_of fun k => Obl.fuel_mul k ℓ s h
 
 theorem Obl.fuel_mul_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ (s * μ₂)) ⊢
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (s * μ₂)) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ (s * μ₁)) ∗ [∗set] k ∈ K, Obl.fuel k ℓ s) :=
   bigSepS_bupd_sep_of fun k => Obl.fuel_mul k ℓ s h
 
 theorem Obl.fuel_pow (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) (hs : 0 < Measure.rep ℓ s) :
-    Obl.fuel (GF := GF) k ℓ (s ^ μ₂) ⊢ |==> Obl.fuel k ℓ (s ^ μ₁ * s) :=
+    Obl.fuel (PROP := PROP) k ℓ (s ^ μ₂) ⊢ |==> Obl.fuel k ℓ (s ^ μ₁ * s) :=
   Obl.fuel_mono k ℓ (by
     rw [Measure.rep_mul, Measure.rep_pow, Measure.rep_pow, ← jpow_succ hs]
     exact jpow_le_jpow Ordinal.le_rfl (succ_le_of_lt h))
 
 theorem Obl.fuel_pow_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) (hs : 0 < Measure.rep ℓ s) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ (s ^ μ₂)) ⊢
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (s ^ μ₂)) ⊢
       |==> [∗list] k ∈ K, Obl.fuel k ℓ (s ^ μ₁ * s) :=
   bigSepL_bupd_of fun k => Obl.fuel_pow k ℓ s h hs
 
 theorem Obl.fuel_pow_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) (hs : 0 < Measure.rep ℓ s) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ (s ^ μ₂)) ⊢
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (s ^ μ₂)) ⊢
       |==> [∗set] k ∈ K, Obl.fuel k ℓ (s ^ μ₁ * s) :=
   bigSepS_bupd_of fun k => Obl.fuel_pow k ℓ s h hs
 
 theorem Obl.fuel_extend_list (K : List OblId) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
-    ([∗list] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ 1) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ :=
+    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ 1) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ :=
   bigSepL_bupd_of fun k => Obl.fuel_extend k h μ
 
 theorem Obl.fuel_extend_set (K : OblIds) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ₂ 1) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ :=
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ 1) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ :=
   bigSepS_bupd_of fun k => Obl.fuel_extend k h μ
 
 theorem Obl.fuel_add_nat (k : OblId) (ℓ : Layer) {m₁ m₂ n : Nat} (h : n = m₁ + m₂) :
-    Obl.fuel (GF := GF) k ℓ (n : Measure) ⊣⊢
+    Obl.fuel (PROP := PROP) k ℓ (n : Measure) ⊣⊢
       Obl.fuel k ℓ (m₁ : Measure) ∗ Obl.fuel k ℓ (m₂ : Measure) := by
   subst h
   refine (Obl.fuel_eq_of_rep k ℓ ?_).trans (Obl.fuel_add k ℓ _ _)
@@ -647,24 +636,24 @@ theorem Obl.fuel_add_nat (k : OblId) (ℓ : Layer) {m₁ m₂ n : Nat} (h : n = 
 /-! ### Witness credits -/
 
 theorem Wit.cred_mono_split (k : OblId) {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ ≤ a₂) :
-    Wit.cred (GF := GF) k a₂ ⊢ |==> (Wit.cred k a₀ ∗ Wit.cred k a₁) :=
+    Wit.cred (PROP := PROP) k a₂ ⊢ |==> (Wit.cred k a₀ ∗ Wit.cred k a₁) :=
   (Wit.cred_mono k h).trans (BIUpdate.mono (Wit.cred_split k a₀ a₁).1)
 
 theorem Wit.cred_lt (k : OblId) {a₀ a₁ : Fuel} (h : a₀ < a₁) :
-    Wit.cred (GF := GF) k a₁ ⊢ |==> (Wit.cred k a₀ ∗ Wit.cred k 1) :=
+    Wit.cred (PROP := PROP) k a₁ ⊢ |==> (Wit.cred k a₀ ∗ Wit.cred k 1) :=
   Wit.cred_mono_split k (nadd_one_le_of_lt h)
 
 /-! ### Fuels of sets of obligations -/
 
 theorem Obl.fuels_add_gen (K : OblIds) (m₁ m₂ : Measure) :
-    Obl.fuels (GF := GF) K (m₁ + m₂) ⊢ Obl.fuels K m₁ ∗ Obl.fuels K m₂ :=
+    Obl.fuels (PROP := PROP) K (m₁ + m₂) ⊢ Obl.fuels K m₁ ∗ Obl.fuels K m₂ :=
   (bigSepS_mono_of_forall fun k => exists_elim fun ℓ =>
     (Obl.fuel_add k ℓ m₁ m₂).1.trans (sep_mono (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ _) ℓ)
       (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ _) ℓ))).trans
     bigSepS_sep.1
 
 theorem Obl.fuels_add (n m : Nat) (K : OblIds) :
-    Obl.fuels (GF := GF) K ((n + m : Nat) : Measure) ⊢
+    Obl.fuels (PROP := PROP) K ((n + m : Nat) : Measure) ⊢
       Obl.fuels K (n : Measure) ∗ Obl.fuels K (m : Measure) :=
   (bigSepS_mono_of_forall fun k => exists_elim fun ℓ =>
     (Obl.fuel_add_nat k ℓ rfl).1.trans (sep_mono (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ _) ℓ)
@@ -672,16 +661,16 @@ theorem Obl.fuels_add (n m : Nat) (K : OblIds) :
     bigSepS_sep.1
 
 theorem Obl.fuels_add_nat (m₁ m₂ n : Nat) (K : OblIds) (h : n = m₁ + m₂) :
-    Obl.fuels (GF := GF) K (n : Measure) ⊢
+    Obl.fuels (PROP := PROP) K (n : Measure) ⊢
       Obl.fuels K (m₁ : Measure) ∗ Obl.fuels K (m₂ : Measure) :=
   h ▸ Obl.fuels_add m₁ m₂ K
 
 theorem Obl.fuels_init (K : OblIds) (m : Measure) (ℓ : Layer) :
-    ([∗set] k ∈ K, Obl.fuel (GF := GF) k ℓ m) ⊢ Obl.fuels K m :=
+    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ m) ⊢ Obl.fuels K m :=
   bigSepS_mono_of_forall fun k => exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ m) ℓ
 
 theorem Obl.fuels_insert (K : OblIds) (k : OblId) (ℓ : Layer) (n : Measure) :
-    Obl.fuel (GF := GF) k ℓ n ⊢ Obl.fuels K n -∗ Obl.fuels (K.insert k) n := by
+    Obl.fuel (PROP := PROP) k ℓ n ⊢ Obl.fuels K n -∗ Obl.fuels (K.insert k) n := by
   unfold Obl.fuels
   refine wand_intro ?_
   rw [insert_eq_singleton_union_extTreeSet]
@@ -690,38 +679,38 @@ theorem Obl.fuels_insert (K : OblIds) (k : OblId) (ℓ : Layer) (n : Measure) :
     (bigSepS_singleton (Φ := fun k => iprop(∃ ℓ, Obl.fuel k ℓ n))).2
 
 theorem Obl.fuels_union (K₁ K₂ : OblIds) (n : Measure) :
-    Obl.fuels (GF := GF) K₁ n ⊢ Obl.fuels K₂ n -∗ Obl.fuels (K₁ ∪ K₂) n :=
+    Obl.fuels (PROP := PROP) K₁ n ⊢ Obl.fuels K₂ n -∗ Obl.fuels (K₁ ∪ K₂) n :=
   wand_intro OblIds.bigSepS_union_2
 
 /-- The fuel of a bill with one more obligation, from the fuel of its singleton. -/
 theorem Obl.fuels_singleton_insert (k : OblId) (S : OblIds) (n : Measure) :
-    Obl.fuels (GF := GF) {k} n ⊢ Obl.fuels S n -∗ Obl.fuels (S.insert k) n := by
+    Obl.fuels (PROP := PROP) {k} n ⊢ Obl.fuels S n -∗ Obl.fuels (S.insert k) n := by
   rw [insert_eq_singleton_union_extTreeSet]
   exact Obl.fuels_union {k} S n
 
 theorem Obl.fuels_erase (k : OblId) (K : OblIds) (n : Measure) :
-    Obl.fuels (GF := GF) K n ⊢ Obl.fuels (K.erase k) n :=
+    Obl.fuels (PROP := PROP) K n ⊢ Obl.fuels (K.erase k) n :=
   bigSepS_subseteq fun _ hx => (Std.ExtTreeSet.mem_erase.mp hx).2
 
 theorem Obl.fuels_diff (K₂ K₁ : OblIds) (n : Measure) :
-    Obl.fuels (GF := GF) K₁ n ⊢ Obl.fuels (K₁ \ K₂) n :=
+    Obl.fuels (PROP := PROP) K₁ n ⊢ Obl.fuels (K₁ \ K₂) n :=
   bigSepS_subseteq diff_subset_left
 
 /-- The fuel of a set of obligations gives that of a subset. -/
 theorem Obl.fuels_subset {A B : OblIds} (n : Measure) (h : B ⊆ A) :
-    Obl.fuels (GF := GF) A n ⊢ Obl.fuels B n := by
+    Obl.fuels (PROP := PROP) A n ⊢ Obl.fuels B n := by
   unfold Obl.fuels
   exact BigSepS.bigSepS_subseteq h
 
 /-- A thread without children pays nothing. -/
-theorem Obl.fuels_empty (n : Measure) : ⊢ Obl.fuels (GF := GF) ∅ n := by
+theorem Obl.fuels_empty (n : Measure) : ⊢ Obl.fuels (PROP := PROP) ∅ n := by
   unfold Obl.fuels
   iapply BigSepS.bigSepS_empty.mpr
   iempintro
 
 /-- Fuel `μ` of `k`, at any layer, is the fuels of `{k}` at `μ`. -/
 theorem Obl.fuels_singleton (k : OblId) (ℓ : Layer) (μ : Measure) :
-    Obl.fuel (GF := GF) k ℓ μ ⊢ Obl.fuels {k} μ := by
+    Obl.fuel (PROP := PROP) k ℓ μ ⊢ Obl.fuels {k} μ := by
   iintro H
   iapply Obl.fuels_insert ∅ k ℓ μ $$ H
   iapply Obl.fuels_empty
@@ -729,7 +718,7 @@ theorem Obl.fuels_singleton (k : OblId) (ℓ : Layer) (μ : Measure) :
 /-- A step down the embedded order pays one unit of each obligation, at any layers. -/
 theorem Obl.fuels_embed (K : OblIds) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     {a₁ a₂ : A} (h : r a₁ a₂) :
-    Obl.fuels (GF := GF) K ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuels K ⟪hwf, a₁⟫ ∗ Obl.fuels K 1) := by
+    Obl.fuels (PROP := PROP) K ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuels K ⟪hwf, a₁⟫ ∗ Obl.fuels K 1) := by
   unfold Obl.fuels
   refine (bigSepS_mono_of_forall fun k => ?_).trans
     ((bigSepS_bupd _ _).trans (BIUpdate.mono bigSepS_sep.1))
@@ -745,7 +734,7 @@ theorem Obl.fuels_embed (K : OblIds) {A : Type} {r : A → A → Prop} (hwf : We
 /-- A large unit of each obligation gives the rank of any `a` and one unit, at any layers. -/
 theorem Obl.fuels_large (K : OblIds) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     (a : A) :
-    Obl.fuels (GF := GF) K ℵ ⊢ |==> (Obl.fuels K ⟪hwf, a⟫ ∗ Obl.fuels K 1) := by
+    Obl.fuels (PROP := PROP) K ℵ ⊢ |==> (Obl.fuels K ⟪hwf, a⟫ ∗ Obl.fuels K 1) := by
   unfold Obl.fuels
   refine (bigSepS_mono_of_forall fun k => ?_).trans
     ((bigSepS_bupd _ _).trans (BIUpdate.mono bigSepS_sep.1))
@@ -764,22 +753,23 @@ end Fuel
 
 section Witness
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
+  [ModelGS Idx G]
 
 open BigSepM BigSepS LawfulPartialMap LawfulFiniteMap
 
-omit [ModelGS Idx GF.G] in
+omit [ModelGS Idx G] in
 /-- The union of `Std.ExtTreeMap` is right-biased: `F ∪ G` takes the values of `G`. -/
 theorem OblMap.union_insert {V : Type _} (F G : OblMap V) (k : OblId) (v : V) :
     F ∪ G.insert k v = (F ∪ G).insert k v :=
   Std.ExtTreeMap.union_insert_right_eq_insert_union (p := ⟨k, v⟩)
 
-omit [ModelGS Idx GF.G] in
+omit [ModelGS Idx G] in
 theorem OblMap.union_empty {V : Type _} (F : OblMap V) : F ∪ ∅ = F :=
   Std.ExtTreeMap.ext_getElem? fun k => by
     rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty]; rfl
 
-omit [ModelGS Idx GF.G] in
+omit [ModelGS Idx G] in
 theorem OblMap.empty_union {V : Type _} (F : OblMap V) : ∅ ∪ F = F :=
   Std.ExtTreeMap.ext_getElem? fun k => by
     rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty, Option.or_none]
@@ -788,7 +778,7 @@ theorem OblMap.empty_union {V : Type _} (F : OblMap V) : ∅ ∪ F = F :=
 layer `l` above `ℓ`; the entries of `F` at an obligation of `G` are replaced, their fuel
 dropped. -/
 theorem Wit.fuels_add_map_gen (k : OblId) (ℓ : Layer) (α : Fuel) (F G : OblMap (Layer × Measure)) :
-    Wit.fuels (GF := GF) k ℓ α F ⊢
+    Wit.fuels (PROP := PROP) k ℓ α F ⊢
       ([∗map] g ↦ lm ∈ G, ⌜ℓ < lm.1⌝ ∗ Obl.fuel g lm.1 (lm.2 * ▽)) ==∗
         Wit.fuels k ℓ α (F ∪ G) := by
   induction G using LawfulFiniteMap.induction_on with
@@ -807,7 +797,7 @@ theorem Wit.fuels_add_map_gen (k : OblId) (ℓ : Layer) (α : Fuel) (F G : OblMa
 
 theorem Wit.fuels_add_map (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure))
     (G : OblIds) (l : Layer) (m : Measure) (hl : ℓ < l) :
-    Wit.fuels (GF := GF) k ℓ α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
+    Wit.fuels (PROP := PROP) k ℓ α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
       Wit.fuels k ℓ α (F ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))) := by
   iintro W Fs
   iapply Wit.fuels_add_map_gen k ℓ α F _ $$ W
@@ -821,7 +811,7 @@ theorem Wit.fuels_add_map (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Lay
   · iexact F
 
 theorem Wit.fuels_ind (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure))
-    (P : IProp GF) :
+    (P : PROP) :
     □ ((Wit.cred k 1 ==∗ ([∗map] f ↦ lm ∈ F, Obl.fuel f lm.1 lm.2) ∗ P) ==∗ P) ∗
       Wit.fuels k ℓ α F ⊢ |==> P := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
@@ -841,12 +831,12 @@ theorem Wit.fuels_ind (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer �
 
 /-- Witness-layer induction (WIT-IND): every credit of `k` can be exchanged for fuel `m` of each
 `g ∈ G` until `P` holds. -/
-theorem Wit.layer_ind (k : OblId) (ℓ : Layer) (G : OblIds) (l : Layer) (m : Measure) (P : IProp GF)
+theorem Wit.layer_ind (k : OblId) (ℓ : Layer) (G : OblIds) (l : Layer) (m : Measure) (P : PROP)
     (hl : ℓ < l) :
     □ ((Wit.cred k 1 ==∗ ([∗set] g ∈ G, Obl.fuel g l m) ∗ P) ==∗ P) ∗ Wit.layer k ℓ ∗
       ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ⊢ |==> P := by
   have hmap : ([∗map] f ↦ lm ∈ (∅ ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))),
-      Obl.fuel (GF := GF) f lm.1 lm.2) ⊣⊢ [∗set] g ∈ G, Obl.fuel g l m := by
+      Obl.fuel (PROP := PROP) f lm.1 lm.2) ⊣⊢ [∗set] g ∈ G, Obl.fuel g l m := by
     rw [OblMap.empty_union]
     exact bigSepM_ofSet _ G (l, m)
   iintro ⟨#IND, #Wl, FG⟩
@@ -871,7 +861,7 @@ theorem Wit.layer_ind (k : OblId) (ℓ : Layer) (G : OblIds) (l : Layer) (m : Me
 fuel `m * ▽` at any layer `l`; the entries of `F` at an obligation of `G` are replaced, their
 fuel dropped. -/
 theorem Fair.fuels_add_map_gen (k : FairWitId) (α : Fuel) (F G : OblMap (Layer × Measure)) :
-    Fair.fuels (GF := GF) k α F ⊢
+    Fair.fuels (PROP := PROP) k α F ⊢
       ([∗map] g ↦ lm ∈ G, Obl.fuel g lm.1 (lm.2 * ▽)) ==∗ Fair.fuels k α (F ∪ G) := by
   induction G using LawfulFiniteMap.induction_on with
   | hemp =>
@@ -889,14 +879,14 @@ theorem Fair.fuels_add_map_gen (k : FairWitId) (α : Fuel) (F G : OblMap (Layer 
 
 theorem Fair.fuels_add_map (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) (G : OblIds)
     (l : Layer) (m : Measure) :
-    Fair.fuels (GF := GF) k α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
+    Fair.fuels (PROP := PROP) k α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
       Fair.fuels k α (F ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))) := by
   iintro W Fs
   iapply Fair.fuels_add_map_gen k α F _ $$ W
   iapply (bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 (lm.2 * ▽)) G (l, m)).2 $$ Fs
 
 theorem Fair.fuels_ind (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure))
-    (P : IProp GF) :
+    (P : PROP) :
     □ ((Fair.cred k 1 ==∗ ([∗map] g ↦ lm ∈ F, Obl.fuel g lm.1 lm.2) ∗ P) ==∗ P) ∗
       Fair.fuels k α F ⊢ |==> P := by
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
@@ -914,13 +904,13 @@ theorem Fair.fuels_ind (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure
     · iexact Fs
     · iexact HP
 
-theorem Fair.witnesses_empty : ⊢ Fair.witnesses (GF := GF) ∅ := by
+theorem Fair.witnesses_empty : ⊢ Fair.witnesses (PROP := PROP) ∅ := by
   unfold Fair.witnesses
   iapply bigSepS_empty.mpr
   iempintro
 
 theorem Fair.witnesses_singleton (k : FairWitId) (f : Idx) (e : Nat) :
-    Fair.wit (GF := GF) k f e ⊢ Fair.witnesses {k} := by
+    Fair.wit (PROP := PROP) k f e ⊢ Fair.witnesses {k} := by
   unfold Fair.witnesses
   iintro #Hw
   iapply bigSepS_singleton.mpr
@@ -930,7 +920,7 @@ theorem Fair.witnesses_singleton (k : FairWitId) (f : Idx) (e : Nat) :
 /-- The outcome of the fairness witness `k ∈ Rf`, out of the outcomes that a step returns. -/
 theorem Fair.outcomes_delete {Rf : FairWitIds} {k : FairWitId} (hk : k ∈ Rf)
     (mv : Idx → CounterMove) (f : Idx) (e : Nat) :
-    Fair.wit (GF := GF) k f e ⊢ Fair.outcomes mv Rf -∗
+    Fair.wit (PROP := PROP) k f e ⊢ Fair.outcomes mv Rf -∗
       Fair.outcome k f e (mv f) ∗ Fair.outcomes mv (Rf \ {k}) := by
   unfold Fair.outcomes
   iintro #Hw HO
@@ -939,7 +929,7 @@ theorem Fair.outcomes_delete {Rf : FairWitIds} {k : FairWitId} (hk : k ∈ Rf)
   iframe Hk HO
 
 theorem Fair.outcomes_singleton (mv : Idx → CounterMove) (k : FairWitId) (f : Idx) (e : Nat) :
-    Fair.wit (GF := GF) k f e ⊢ Fair.outcomes mv {k} -∗ Fair.outcome k f e (mv f) := by
+    Fair.wit (PROP := PROP) k f e ⊢ Fair.outcomes mv {k} -∗ Fair.outcome k f e (mv f) := by
   iintro #Hw HO
   icases Fair.outcomes_delete (LawfulSet.mem_singleton.mpr rfl) mv f e $$ Hw HO with ⟨HO, -⟩
   iexact HO
@@ -948,7 +938,7 @@ theorem Fair.outcomes_singleton (mv : Idx → CounterMove) (k : FairWitId) (f : 
 the count of `f` a credit. -/
 theorem Fair.counts_outcome_drop {c : FunMap Idx Nat} {f : Idx} {e : Nat} (h : c f = some e)
     (k : FairWitId) :
-    Fair.counts (GF := GF) c ∗ Fair.outcome k f e .drop ⊢ Fair.counts c ∗ Fair.cred k 1 := by
+    Fair.counts (PROP := PROP) c ∗ Fair.outcome k f e .drop ⊢ Fair.counts c ∗ Fair.cred k 1 := by
   iintro ⟨Hc, Hcr | #Hg⟩
   · iframe Hc Hcr
   · iexfalso
@@ -956,7 +946,7 @@ theorem Fair.counts_outcome_drop {c : FunMap Idx Nat} {f : Idx} {e : Nat} (h : c
     iframe Hc Hg
 
 theorem Fair.count_outcome_drop (f : Idx) (e : Nat) (k : FairWitId) :
-    Fair.count (GF := GF) f e ∗ Fair.outcome k f e .drop ⊢ Fair.count f e ∗ Fair.cred k 1 := by
+    Fair.count (PROP := PROP) f e ∗ Fair.outcome k f e .drop ⊢ Fair.count f e ∗ Fair.cred k 1 := by
   iintro ⟨Hc, Hcr | #Hg⟩
   · iframe Hc Hcr
   · iexfalso
@@ -965,7 +955,7 @@ theorem Fair.count_outcome_drop (f : Idx) (e : Nat) (k : FairWitId) :
 
 /-- With at most one assumption, the constant family of counts is the count of any `f`. -/
 theorem Fair.counts_const [Subsingleton Idx] (f : Idx) (e : Nat) :
-    Fair.counts (GF := GF) (fun _ => some e) ⊣⊢ Fair.count f e := by
+    Fair.counts (PROP := PROP) (fun _ => some e) ⊣⊢ Fair.count f e := by
   classical
   refine (BiEntails.of_eq (congrArg Fair.counts (funext fun g => ?_))).trans
     (Fair.counts_singleton f e)
@@ -975,7 +965,7 @@ theorem Fair.counts_const [Subsingleton Idx] (f : Idx) (e : Nat) :
 theorem Fair.counts_singleton_grants [DecidableEq Idx] (mv : Idx → CounterMove) (f : Idx)
     (e : Nat) :
     Fair.counts (fun g => ((insert ∅ f e : FunMap Idx Nat) g).map (· + (mv g).grants))
-      ⊣⊢@{IProp GF} Fair.count f (e + (mv f).grants) := by
+      ⊣⊢@{PROP} Fair.count f (e + (mv f).grants) := by
   refine (BiEntails.of_eq (congrArg Fair.counts (funext fun g => ?_))).trans
     (Fair.counts_singleton f _)
   by_cases hg : f = g
@@ -998,15 +988,11 @@ theorem Fair.grantsOnly_singleton_iff [DecidableEq Idx] {mv : Idx → CounterMov
 open Classical in
 /-- The counts `c` of the assumptions in `S`: every `f` in `S` has been granted exactly `c f`
 times. -/
-def Fair.countsOn (S : Idx → Prop) (c : Idx → Nat) : IProp GF :=
+def Fair.countsOn (S : Idx → Prop) (c : Idx → Nat) : PROP :=
   Fair.counts fun f => if S f then some (c f) else none
 
-instance Fair.countsOn_hasRank (S : Idx → Prop) (c : Idx → Nat) :
-    HasRank (Fair.countsOn (GF := GF) S c) Rank.zero := by
-  unfold Fair.countsOn; infer_instance
-
 theorem Fair.countsOn_congr {S S' : Idx → Prop} {c c' : Idx → Nat} (hS : ∀ f, S f ↔ S' f)
-    (hc : ∀ f, S f → c f = c' f) : Fair.countsOn (GF := GF) S c ⊣⊢ Fair.countsOn S' c' := by
+    (hc : ∀ f, S f → c f = c' f) : Fair.countsOn (PROP := PROP) S c ⊣⊢ Fair.countsOn S' c' := by
   unfold Fair.countsOn
   refine BiEntails.of_eq (congrArg Fair.counts (funext fun f => ?_))
   by_cases h : S f
@@ -1015,14 +1001,14 @@ theorem Fair.countsOn_congr {S S' : Idx → Prop} {c c' : Idx → Nat} (hS : ∀
 
 /-- The counts of the whole family. -/
 theorem Fair.countsOn_true (c : Idx → Nat) :
-    Fair.countsOn (GF := GF) (fun _ => True) c ⊣⊢ Fair.counts fun f => some (c f) := by
+    Fair.countsOn (PROP := PROP) (fun _ => True) c ⊣⊢ Fair.counts fun f => some (c f) := by
   unfold Fair.countsOn
   exact BiEntails.of_eq (congrArg Fair.counts (funext fun _ => ite_eq_left trivial))
 
 /-- `Fair.countsOn` splits along a partition of its part. -/
 theorem Fair.countsOn_union {S S₁ S₂ : Idx → Prop} (c : Idx → Nat)
     (h : ∀ f, S f ↔ S₁ f ∨ S₂ f) (hd : ∀ f, S₁ f → ¬ S₂ f) :
-    Fair.countsOn (GF := GF) S c ⊣⊢ Fair.countsOn S₁ c ∗ Fair.countsOn S₂ c := by
+    Fair.countsOn (PROP := PROP) S c ⊣⊢ Fair.countsOn S₁ c ∗ Fair.countsOn S₂ c := by
   unfold Fair.countsOn
   refine (BiEntails.of_eq (congrArg Fair.counts (funext fun f => ?_))).trans
     (Fair.counts_union fun f => ?_)
@@ -1042,7 +1028,7 @@ theorem Fair.countsOn_union {S S₁ S₂ : Idx → Prop} (c : Idx → Nat)
 and those whose owner is at least `n + 1`: a thread that keeps the counts of the threads not yet
 forked hands the next one its share. -/
 theorem Fair.countsOn_le_owner (owner : Idx → ThreadId) (n : ThreadId) (c : Idx → Nat) :
-    Fair.countsOn (GF := GF) (fun f => n ≤ owner f) c ⊣⊢
+    Fair.countsOn (PROP := PROP) (fun f => n ≤ owner f) c ⊣⊢
       Fair.countsOn (fun f => owner f = n) c ∗ Fair.countsOn (fun f => n + 1 ≤ owner f) c :=
   Fair.countsOn_union c (fun f => (Nat.le_iff_lt_or_eq (m := owner f)).trans
       (or_comm.trans (or_congr eq_comm .rfl)))
@@ -1050,7 +1036,7 @@ theorem Fair.countsOn_le_owner (owner : Idx → ThreadId) (n : ThreadId) (c : Id
 
 /-- One count out of the counts of a part. -/
 theorem Fair.countsOn_take {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : S f) :
-    Fair.countsOn (GF := GF) S c ⊣⊢
+    Fair.countsOn (PROP := PROP) S c ⊣⊢
       Fair.count f (c f) ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c := by
   classical
   unfold Fair.countsOn
@@ -1068,20 +1054,20 @@ theorem Fair.countsOn_take {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : 
 /-- A count put back into the counts of a part, at a count `e` of its own. -/
 theorem Fair.countsOn_insert {S : Idx → Prop} {c c' : Idx → Nat} {f : Idx} {e : Nat} (hf : S f)
     (he : c' f = e) (hc : ∀ g, g ≠ f → c' g = c g) :
-    Fair.count f e ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c ⊢ Fair.countsOn (GF := GF) S c' := by
+    Fair.count f e ∗ Fair.countsOn (fun g => S g ∧ g ≠ f) c ⊢ Fair.countsOn (PROP := PROP) S c' := by
   subst he
   exact (sep_mono_right (Fair.countsOn_congr (fun _ => .rfl) fun g hg => (hc g hg.2).symm).1).trans
     (Fair.countsOn_take hf).2
 
 /-- The lower bound of an assumption, read off the counts of a part. -/
 theorem Fair.countsOn_granted {S : Idx → Prop} {c : Idx → Nat} {f : Idx} (hf : S f) :
-    Fair.countsOn (GF := GF) S c ⊢ Fair.granted f (c f) := by
+    Fair.countsOn (PROP := PROP) S c ⊢ Fair.granted f (c f) := by
   unfold Fair.countsOn
   exact Fair.counts_granted (ite_eq_left hf)
 
 /-- The counts of the empty part. -/
 theorem Fair.countsOn_false (c : Idx → Nat) :
-    ⊢@{IProp GF} |==> Fair.countsOn (fun _ => False) c := by
+    ⊢@{PROP} |==> Fair.countsOn (fun _ => False) c := by
   unfold Fair.countsOn
   exact Fair.counts_none.trans
     (BIUpdate.mono (Fair.counts_congr fun _ => (ite_eq_right not_false).symm))
@@ -1090,7 +1076,7 @@ theorem Fair.countsOn_false (c : Idx → Nat) :
 fairness witness allocated at its count a credit. -/
 theorem Fair.countsOn_outcome_drop {S : Idx → Prop} {c : Idx → Nat} {f : Idx} {e : Nat}
     (hf : S f) (he : c f = e) (k : FairWitId) :
-    Fair.countsOn (GF := GF) S c ∗ Fair.outcome k f e .drop ⊢
+    Fair.countsOn (PROP := PROP) S c ∗ Fair.outcome k f e .drop ⊢
       Fair.countsOn S c ∗ Fair.cred k 1 := by
   classical
   unfold Fair.countsOn
@@ -1100,15 +1086,11 @@ theorem Fair.countsOn_outcome_drop {S : Idx → Prop} {c : Idx → Nat} {f : Idx
 
 /-- Each fuel `(l, m)` of `F`, times the rank of `a`. -/
 def embedFuels {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
-    (F : OblMap (Layer × Measure)) : IProp GF :=
+    (F : OblMap (Layer × Measure)) : PROP :=
   iprop([∗map] f ↦ lm ∈ F, Obl.fuel f lm.1 (lm.2 * ⟪hwf, a⟫))
 
-instance embedFuels_hasRank {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
-    (F : OblMap (Layer × Measure)) : HasRank (embedFuels (GF := GF) hwf a F) Rank.zero := by
-  unfold embedFuels; infer_instance
-
 theorem embedFuels_init {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A) :
-    ⊢ embedFuels (GF := GF) hwf a ∅ := by
+    ⊢ embedFuels (PROP := PROP) hwf a ∅ := by
   unfold embedFuels
   exact bigSepM_empty.2
 
@@ -1116,7 +1098,7 @@ theorem embedFuels_init {A : Type} {r : A → A → Prop} (hwf : WellFounded r) 
 replaced, their fuel dropped. -/
 theorem embedFuels_add_map {A : Type} {r : A → A → Prop} (hwf : WellFounded r) (a : A)
     (F : OblMap (Layer × Measure)) (G : OblIds) (l : Layer) (m : Measure) :
-    embedFuels (GF := GF) hwf a F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ℵ)) ==∗
+    embedFuels (PROP := PROP) hwf a F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ℵ)) ==∗
       embedFuels hwf a (F ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))) := by
   unfold embedFuels
   induction G using FiniteSet.set_ind with
@@ -1142,7 +1124,7 @@ theorem embedFuels_add_map {A : Type} {r : A → A → Prop} (hwf : WellFounded 
 
 theorem embedFuels_decr {A : Type} {r : A → A → Prop} (hwf : WellFounded r) {a a' : A}
     (F : OblMap (Layer × Measure)) (h : r a' a) :
-    embedFuels (GF := GF) hwf a F ⊢
+    embedFuels (PROP := PROP) hwf a F ⊢
       |==> (embedFuels hwf a' F ∗ [∗map] f ↦ lm ∈ F, Obl.fuel f lm.1 lm.2) := by
   unfold embedFuels
   exact (bigSepM_mono_of_forall fun {f} {lm : Layer × Measure} => Obl.fuel_mul f lm.1 lm.2
@@ -1151,7 +1133,7 @@ theorem embedFuels_decr {A : Type} {r : A → A → Prop} (hwf : WellFounded r) 
 
 /-- The credits of `m + 1` steps give those of one step. -/
 theorem Wit.creds_of_nat (R : OblIds) (m : Nat) :
-    ([∗set] r ∈ R, Wit.cred (GF := GF) r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r) ⊢
+    ([∗set] r ∈ R, Wit.cred (PROP := PROP) r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r) ⊢
       Wit.creds R := by
   unfold Wit.creds
   refine BigSepS.bigSepS_mono fun _ => ?_
@@ -1164,14 +1146,14 @@ theorem Wit.creds_of_nat (R : OblIds) (m : Nat) :
     iexact H
 
 /-- No witnesses. -/
-theorem Wit.layers_empty : ⊢ Wit.layers (GF := GF) ∅ := by
+theorem Wit.layers_empty : ⊢ Wit.layers (PROP := PROP) ∅ := by
   unfold Wit.layers
   iapply BigSepS.bigSepS_empty.mpr
   iempintro
 
 /-- What a step that observes the witness `k` gives back: a credit of `k`, or its discharge. -/
 theorem Wit.creds_singleton (k : OblId) :
-    Wit.creds (GF := GF) {k} ⊢ Wit.cred k 1 ∨ Obl.discharged k := by
+    Wit.creds (PROP := PROP) {k} ⊢ Wit.cred k 1 ∨ Obl.discharged k := by
   unfold Wit.creds
   exact BigSepS.bigSepS_singleton.mp
 
@@ -1181,10 +1163,11 @@ end Witness
 
 section ModelUpdates
 
-variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
-  [TemporalInterp Expr State Event GF]
+variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
+  [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
+  [ModelGS Idx G]
+  [TemporalGS Expr State Event Lv G] [StateInterp Expr State Event PROP]
+  [TemporalInterp Expr State Event PROP]
 
 open BigSepS LawfulSet
 
@@ -1192,7 +1175,7 @@ open BigSepS LawfulSet
 
 /-- The bill of a parent becomes its children. -/
 theorem Par.bill_resync (E : CoPset) (p : Parent) (K B : OblIds) :
-    Par.kids (GF := GF) p K ⊢ Par.bill p B -∗ |={E}=>m Par.kids p K ∗ Par.bill p K := by
+    Par.kids (PROP := PROP) p K ⊢ Par.bill p B -∗ |={E}=>m Par.kids p K ∗ Par.bill p K := by
   cases p with
   | thread i =>
     iintro Hk Hb
@@ -1206,7 +1189,7 @@ theorem Par.bill_resync (E : CoPset) (p : Parent) (K B : OblIds) :
 
 /-- A discharged obligation leaves the bill of a parent. -/
 theorem Par.bill_erase_discharged (E : CoPset) (p : Parent) (B : OblIds) (k : OblId) :
-    Par.bill (GF := GF) p B ⊢ Obl.discharged k -∗ |={E}=>m Par.bill p (B.erase k) := by
+    Par.bill (PROP := PROP) p B ⊢ Obl.discharged k -∗ |={E}=>m Par.bill p (B.erase k) := by
   cases p with
   | thread i => exact Th.carriers_erase_discharged E i B k
   | obl q =>
@@ -1218,7 +1201,7 @@ theorem Par.bill_erase_discharged (E : CoPset) (p : Parent) (B : OblIds) (k : Ob
 
 /-- A fairness witness of `f`, allocated by the holder of the count `e` of `f`: at `e`. -/
 theorem Fair.wit_alloc_of_count (E : CoPset) (f : Idx) (e : Nat) :
-    Fair.count (GF := GF) f e ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e := by
+    Fair.count (PROP := PROP) f e ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e := by
   iintro Hc
   ihave #Hg := Fair.count_granted f e $$ Hc
   imod Fair.wit_alloc E f e $$ Hg with ⟨%k, %e', %he, #Hw⟩
@@ -1232,7 +1215,7 @@ theorem Fair.wit_alloc_of_count (E : CoPset) (f : Idx) (e : Nat) :
 `f`. -/
 theorem Fair.wit_alloc_of_counts (E : CoPset) {c : FunMap Idx Nat} {f : Idx} {e : Nat}
     (h : c f = some e) :
-    Fair.counts (GF := GF) c ⊢ |={E}=>m ∃ k, Fair.counts c ∗ Fair.wit k f e := by
+    Fair.counts (PROP := PROP) c ⊢ |={E}=>m ∃ k, Fair.counts c ∗ Fair.wit k f e := by
   iintro Hc
   ihave #Hg := Fair.counts_granted h $$ Hc
   imod Fair.wit_alloc E f e $$ Hg with ⟨%k, %e', %he, #Hw⟩
@@ -1246,17 +1229,16 @@ theorem Fair.wit_alloc_of_counts (E : CoPset) {c : FunMap Idx Nat} {f : Idx} {e 
 part: at its count. -/
 theorem Fair.wit_alloc_of_countsOn (E : CoPset) {S : Idx → Prop} {c : Idx → Nat} {f : Idx}
     (hf : S f) :
-    Fair.countsOn (GF := GF) S c ⊢ |={E}=>m ∃ k, Fair.countsOn S c ∗ Fair.wit k f (c f) := by
+    Fair.countsOn (PROP := PROP) S c ⊢ |={E}=>m ∃ k, Fair.countsOn S c ∗ Fair.wit k f (c f) := by
   classical
   unfold Fair.countsOn
   exact Fair.wit_alloc_of_counts E (ite_eq_left hf)
 
 theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
-    Par.le (GF := GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
+    Par.le (PROP := PROP) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.assigned k (Qp.half 1) ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
-        (∀ (E : CoPset) (N : Namespace) (P R : IProp GF) (r₁ r₂ r : GF.I) (_ : HasRank P r₁)
-          (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r),
+        (∀ (E : CoPset) (N : Namespace) (P R : PROP) c (_ : Stored (Obl.content k P R) c),
           P ={E}=∗ Obl.inv N k P R) := by
   iintro Hl C HB
   imod Obl.new E p K B ℓ μ $$ Hl C HB with ⟨%k, %hk, C, HB, Ck, A, F, W⟩
@@ -1267,13 +1249,13 @@ theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer
   isplitr
   · ipureintro
     exact hk
-  iintro %E' %N %P %R %r₁ %r₂ %r %_ %_ %_ HP
+  iintro %E' %N %P %R %c %_ HP
   iapply Obl.inv_alloc_assigned E' N k P R $$ A2 HP
 
 /-- Moving a set `X` of children of `p₁` below `p₂`, into the bill of `p₂`: one unit of fuel
 each, each at its own layer. -/
 theorem Obl.move_set_gen (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ X : OblIds) (hX : X ⊆ K₁) :
-    Par.kids (GF := GF) p₁ K₁ ⊢ Par.kids p₂ K₂ -∗ Par.bill p₂ B₂ -∗
+    Par.kids (PROP := PROP) p₁ K₁ ⊢ Par.kids p₂ K₂ -∗ Par.bill p₂ B₂ -∗
       ([∗set] k ∈ X, ∃ ℓ : Layer, Par.below p₂ ℓ ∗ Obl.fuel k ℓ 1) -∗
       |={E}=>m ⌜X ## K₂⌝ ∗ Par.kids p₁ (K₁ \ X) ∗ Par.kids p₂ (X ∪ K₂) ∗
         Par.bill p₂ (X ∪ B₂) := by
@@ -1286,7 +1268,7 @@ theorem Obl.move_set_gen (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ X : O
     ipureintro
     exact disjoint_empty_left
   | hadd x X hx ih =>
-    have hbig := bigSepS_insert (Φ := fun k => iprop(∃ ℓ : Layer, Par.below (GF := GF) p₂ ℓ ∗
+    have hbig := bigSepS_insert (Φ := fun k => iprop(∃ ℓ : Layer, Par.below (PROP := PROP) p₂ ℓ ∗
       Obl.fuel k ℓ 1)) hx
     rw [LawfulSet.insert_union] at hX hbig ⊢
     have hxK : x ∈ K₁ \ X :=
@@ -1316,7 +1298,7 @@ theorem Obl.move_set_gen (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ X : O
 each, at any layer. -/
 theorem Obl.move_thread_set (E : CoPset) (p₁ : Parent) (j : ThreadId) (K₁ K₂ B₂ X : OblIds)
     (hX : X ⊆ K₁) :
-    Par.kids (GF := GF) p₁ K₁ ⊢ thKids j K₂ -∗ thCarriers j B₂ -∗
+    Par.kids (PROP := PROP) p₁ K₁ ⊢ thKids j K₂ -∗ thCarriers j B₂ -∗
       ([∗set] k ∈ X, ∃ ℓ : Layer, Obl.fuel k ℓ 1) -∗
       |={E}=>m ⌜X ## K₂⌝ ∗ Par.kids p₁ (K₁ \ X) ∗ thKids j (X ∪ K₂) ∗ thCarriers j (X ∪ B₂) := by
   iintro P1 P2 HB Fs
@@ -1332,7 +1314,7 @@ theorem Obl.move_thread_set (E : CoPset) (p₁ : Parent) (j : ThreadId) (K₁ K�
 a layer above the witness layer `ℓq` of `q`. -/
 theorem Obl.move_obl_set (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ X : OblIds) (ℓq : Layer)
     (hX : X ⊆ K₁) :
-    Wit.layer (GF := GF) q ℓq ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗
+    Wit.layer (PROP := PROP) q ℓq ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗
       ([∗set] k ∈ X, ∃ ℓ : Layer, ⌜ℓq < ℓ⌝ ∗ Obl.fuel k ℓ 1) -∗
       |={E}=>m ⌜X ## K₂⌝ ∗ Par.kids p₁ (K₁ \ X) ∗ oblKids q (X ∪ K₂) := by
   iintro #W P1 P2 Fs
@@ -1353,7 +1335,7 @@ theorem Obl.move_obl_set (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ X :
 free. -/
 theorem Obl.move_up_set (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk X : OblIds)
     (hk : k ∈ K) (hX : X ⊆ Kk) :
-    Par.kids (GF := GF) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗
+    Par.kids (PROP := PROP) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗
       |={E}=>m ⌜X ## K⌝ ∗ Par.kids p (X ∪ K) ∗ Par.bill p (X ∪ B) ∗ oblKids k (Kk \ X) := by
   induction X using FiniteSet.set_ind with
   | hemp =>
@@ -1387,19 +1369,18 @@ theorem Obl.move_up_set (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk
     · exact hdis y ⟨hy, hy₂⟩
 
 theorem Obl.alloc_discharged (E : CoPset) (ℓ : Layer) :
-    ⊢ |={E}=>m ∃ k : OblId, Obl.discharged (GF := GF) k ∗ Wit.layer k ℓ ∗
-      (∀ (E : CoPset) (N : Namespace) (P R : IProp GF) (r₁ r₂ r : GF.I) (_ : HasRank P r₁)
-        (_ : HasRank R r₂) (_ : RankEq (Rank.max r₁ r₂) r),
+    ⊢ |={E}=>m ∃ k : OblId, Obl.discharged (PROP := PROP) k ∗ Wit.layer k ℓ ∗
+      (∀ (E : CoPset) (N : Namespace) (P R : PROP) c (_ : Stored (Obl.content k P R) c),
         R ={E}=∗ Obl.inv N k P R) := by
   imod Obl.new_discharged E ℓ with ⟨%k, #D, W⟩
   imodintro
   iexists k
   iframe D W
-  iintro %E' %N %P %R %r₁ %r₂ %r %_ %_ %_ HR
+  iintro %E' %N %P %R %c %_ HR
   iapply Obl.inv_alloc_discharged E' N k P R $$ D HR
 
 theorem Obl.check_witnesses (E : CoPset) (R : OblIds) :
-    ([∗set] r ∈ R, ∃ ℓ : Layer, Wit.layer (GF := GF) r ℓ) ⊢
+    ([∗set] r ∈ R, ∃ ℓ : Layer, Wit.layer (PROP := PROP) r ℓ) ⊢
       |={E}=>m [∗set] r ∈ R, (Wit.cred r 0 ∨ Obl.discharged r) :=
   (bigSepS_mono_of_forall fun r => exists_elim fun ℓ => Obl.check_witness E r ℓ).trans
     (bigSepS_mupd _ E R)
@@ -1410,7 +1391,7 @@ theorem Obl.check_witnesses (E : CoPset) (R : OblIds) :
 bill of `p`. -/
 theorem Obl.discharge_lift_kids (E : CoPset) (p : Parent) (K B : OblIds) (k : OblId) (Kk : OblIds)
     (hk : k ∈ K) :
-    Par.kids (GF := GF) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗ Obl.assigned k 1 -∗
+    Par.kids (PROP := PROP) p K ⊢ Par.bill p B -∗ oblKids k Kk -∗ Obl.assigned k 1 -∗
       |={E}=>m Par.kids p (Kk ∪ K.erase k) ∗ Par.bill p (Kk ∪ B.erase k) ∗ Obl.discharged k := by
   iintro P HB Ck A
   imod Obl.move_up_set E p K B k Kk Kk hk subset_refl $$ P HB Ck with ⟨%hdis, P, HB, Ck⟩
@@ -1430,9 +1411,8 @@ theorem Obl.discharge_lift_kids (E : CoPset) (p : Parent) (K B : OblIds) (k : Ob
 
 /-- Discharging `k` with the invariant `Obl.inv N k P R`: `P` is taken out, and once `R` is
 established, `k` (a childless child of `p`) is discharged. -/
-theorem Obl.discharge_inv (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp GF)
-    {r₁ r₂ r : GF.I} [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) r]
-    (hN : ↑N ⊆ E) :
+theorem Obl.discharge_inv (E : CoPset) (N : Namespace) (k : OblId) (P R : PROP)
+    {c : K} [Stored (Obl.content k P R) c] (hN : ↑N ⊆ E) :
     Obl.inv N k P R ⊢ |={E, E \ ↑N}=> ∀ q, Obl.assigned k q -∗
       (Obl.assigned k q ∗ Obl.assigned k (Qp.half 1) ∗ P) ∗
       (∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗
@@ -1459,14 +1439,14 @@ theorem Obl.discharge_inv (E : CoPset) (N : Namespace) (k : OblId) (P R : IProp 
 A forest: the roots `ps` with their children `K p`, and a set `S` closed under the children
 `kids k`, each obligation of `S` a child of a root or of an obligation of `S`. -/
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 private theorem Par.kids_erase_diff (p : Parent) (K : OblIds) (x : OblId) :
-    Par.kids (GF := GF) p (K.erase x) ⊢ Par.kids p (K \ {x}) := by
+    Par.kids (PROP := PROP) p (K.erase x) ⊢ Par.kids p (K \ {x}) := by
   rw [OblIds.erase_eq_diff]
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 private theorem bigSepL_kids_diff_discharged (ps : List Parent) (K : Parent → OblIds) (x : OblId) :
-    ([∗list] p ∈ ps, Par.kids (GF := GF) p (K p)) ⊢ Obl.discharged x -∗
+    ([∗list] p ∈ ps, Par.kids (PROP := PROP) p (K p)) ⊢ Obl.discharged x -∗
       [∗list] p ∈ ps, Par.kids p (K p \ {x}) := by
   iintro H #D
   iapply BigSepL.bigSepL_impl $$ H
@@ -1474,9 +1454,9 @@ private theorem bigSepL_kids_diff_discharged (ps : List Parent) (K : Parent → 
   iintro %_ %p %_ Hp
   iapply Par.kids_diff_discharged p (K p) x $$ Hp D
 
-omit [InvGS GF] in
+omit [DecGS PROP K] in
 private theorem bigSepS_kids_diff_discharged (T : OblIds) (kids : OblId → OblIds) (x : OblId) :
-    ([∗set] k ∈ T, (oblKids k (kids k) ∗ Obl.assigned k 1 : IProp GF)) ⊢ Obl.discharged x -∗
+    ([∗set] k ∈ T, (oblKids k (kids k) ∗ Obl.assigned k 1 : PROP)) ⊢ Obl.discharged x -∗
       [∗set] k ∈ T, oblKids k (kids k \ {x}) ∗ Obl.assigned k 1 := by
   iintro H #D
   iapply bigSepS_impl $$ H
@@ -1489,7 +1469,7 @@ private theorem bigSepS_kids_diff_discharged (T : OblIds) (kids : OblId → OblI
 `x`. -/
 private theorem Obl.discharge_leaf_roots (E : CoPset) (ps : List Parent) (K : Parent → OblIds)
     (x : OblId) (hx : ∃ p, p ∈ ps ∧ x ∈ K p) :
-    ([∗list] p ∈ ps, Par.kids (GF := GF) p (K p)) ⊢ oblKids x ∅ -∗ Obl.assigned x 1 -∗
+    ([∗list] p ∈ ps, Par.kids (PROP := PROP) p (K p)) ⊢ oblKids x ∅ -∗ Obl.assigned x 1 -∗
       |={E}=>m ([∗list] p ∈ ps, Par.kids p (K p \ {x})) ∗ Obl.discharged x := by
   induction ps with
   | nil =>
@@ -1524,7 +1504,7 @@ private theorem Obl.discharge_forest_of_rank (E : CoPset) (ps : List Parent) (r 
     ∀ (K : Parent → OblIds) (kids : OblId → OblIds), (∀ k, k ∈ S → kids k ⊆ S) →
       (∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k) →
       (∀ k, k ∈ S → ∀ x, x ∈ kids k → r k < r x) →
-      ([∗list] p ∈ ps, Par.kids (GF := GF) p (K p)) ⊢
+      ([∗list] p ∈ ps, Par.kids (PROP := PROP) p (K p)) ⊢
         ([∗set] k ∈ S, oblKids k (kids k) ∗ Obl.assigned k 1) -∗
           |={E}=>m ([∗list] p ∈ ps, Par.kids p (K p \ S)) ∗ [∗set] k ∈ S, Obl.discharged k := by
   induction S using WellFounded.induction (FiniteSet.set_wf (S := OblIds)) with
@@ -1560,7 +1540,7 @@ private theorem Obl.discharge_forest_of_rank (E : CoPset) (ps : List Parent) (r 
       simp only [mem_diff, mem_singleton]
       grind
     simp only [e] at ih
-    have hleaf : (oblKids x (kids x) : IProp GF) ⊢ oblKids x ∅ := by rw [hxk]
+    have hleaf : (oblKids x (kids x) : PROP) ⊢ oblKids x ∅ := by rw [hxk]
     iintro Hps HS
     icases (bigSepS_delete hxS).1 $$ HS with ⟨⟨Hx, Ax⟩, HS⟩
     ihave Hx := hleaf $$ Hx
@@ -1590,7 +1570,7 @@ private theorem Obl.discharge_forest_of_rank (E : CoPset) (ps : List Parent) (r 
 theorem Obl.discharge_forest (E : CoPset) (ps : List Parent) (K : Parent → OblIds) (S : OblIds)
     (kids : OblId → OblIds) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k) :
-    ([∗list] p ∈ ps, Par.kids (GF := GF) p (K p)) ⊢
+    ([∗list] p ∈ ps, Par.kids (PROP := PROP) p (K p)) ⊢
       ([∗set] k ∈ S, oblKids k (kids k) ∗ Obl.assigned k 1) -∗
         |={E}=>m ([∗list] p ∈ ps, Par.kids p (K p \ S)) ∗ [∗set] k ∈ S, Obl.discharged k := by
   iintro Hps HS
@@ -1604,7 +1584,7 @@ theorem Obl.discharge_forest (E : CoPset) (ps : List Parent) (K : Parent → Obl
 theorem Obl.discharge_forest_single (E : CoPset) (p : Parent) (K S : OblIds) (kids : OblId → OblIds)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → x ∈ K ∨ ∃ k, k ∈ S ∧ x ∈ kids k) :
-    Par.kids (GF := GF) p K ⊢ ([∗set] k ∈ S, oblKids k (kids k) ∗ Obl.assigned k 1) -∗
+    Par.kids (PROP := PROP) p K ⊢ ([∗set] k ∈ S, oblKids k (kids k) ∗ Obl.assigned k 1) -∗
       |={E}=>m Par.kids p (K \ S) ∗ [∗set] k ∈ S, Obl.discharged k := by
   iintro Hp HS
   imod Obl.discharge_forest E [p] (fun _ => K) S kids hclosed
@@ -1620,7 +1600,7 @@ theorem Obl.discharge_forest_single (E : CoPset) (p : Parent) (K S : OblIds) (ki
 theorem Obl.discharge_forest_all (E : CoPset) (ps : List Parent) (K : Parent → OblIds) (S : OblIds)
     (kids : OblId → OblIds) (hK : ∀ p, p ∈ ps → K p ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ p, p ∈ ps ∧ x ∈ K p) ∨ ∃ k, k ∈ S ∧ x ∈ kids k) :
-    ([∗list] p ∈ ps, Par.kids (GF := GF) p (K p)) ⊢
+    ([∗list] p ∈ ps, Par.kids (PROP := PROP) p (K p)) ⊢
       ([∗set] k ∈ S, oblKids k (kids k) ∗ Obl.assigned k 1) -∗
         |={E}=>m ([∗list] p ∈ ps, Par.kids p ∅) ∗ [∗set] k ∈ S, Obl.discharged k := by
   iintro Hps HS
@@ -1637,13 +1617,13 @@ theorem Obl.discharge_forest_threads (E : CoPset) (js : List ThreadId) (K : Thre
     (S : OblIds) (kids : OblId → OblIds) (hK : ∀ j, j ∈ js → K j ⊆ S)
     (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
     (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ K j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k) :
-    ([∗list] j ∈ js, (thKids j (K j) : IProp GF)) ⊢
+    ([∗list] j ∈ js, (thKids j (K j) : PROP)) ⊢
       ([∗set] k ∈ S, oblKids k (kids k) ∗ Obl.assigned k 1) -∗
         |={E}=>m ([∗list] j ∈ js, thKids j ∅) ∗ [∗set] k ∈ S, Obl.discharged k := by
   let K' : Parent → OblIds := fun p => match p with
     | .thread j => K j
     | .obl _ => ∅
-  have h := Obl.discharge_forest_all (GF := GF) (Expr := Expr) (State := State) E
+  have h := Obl.discharge_forest_all (PROP := PROP) (Expr := Expr) (State := State) E
     (js.map .thread) K' S kids
     (fun p hp => by
       obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hp
@@ -1660,11 +1640,12 @@ end ModelUpdates
 
 section Steps
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
+  [ModelGS Idx G]
 
 /-- A step of thread `i` that grants nothing. -/
 theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (P : IProp GF) (hmv : GrantsOnly (fun _ => False) mv) :
+    (i : ThreadId) (P : PROP) (hmv : GrantsOnly (fun _ => False) mv) :
     (|={∅}=> ∃ B : OblIds, thCarriers i B ∗ Obl.fuels B 1 ∗
         ∃ R : OblIds, Wit.layers R ∗ (thCarriers i B ∗ Wit.creds R ={∅}=∗ P)) ⊢
       mprog n tc crashed mv i P := by
@@ -1680,7 +1661,7 @@ theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → Coun
 /-- A step of thread `i` with the counts `c` of the assumptions it grants and the fairness
 witnesses `Rf`. -/
 theorem mprog_step_fair (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (P : IProp GF) :
+    (i : ThreadId) (P : PROP) :
     (|={∅}=> ∃ B : OblIds, thCarriers i B ∗ Obl.fuels B 1 ∗
         ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
           ⌜GrantsOnly (fun f => (c f).isSome) mv⌝ ∗ Wit.layers R ∗ Fair.counts c ∗
@@ -1701,7 +1682,7 @@ theorem mprog_step_fair (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx →
 /-- A step of a crashed thread `i` that grants nothing: it pays no fuel and its bill is
 emptied. -/
 theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    {i : ThreadId} (hcr : crashed i) (P : IProp GF) (hmv : GrantsOnly (fun _ => False) mv) :
+    {i : ThreadId} (hcr : crashed i) (P : PROP) (hmv : GrantsOnly (fun _ => False) mv) :
     (|={∅}=> ∃ B : OblIds, thCarriers i B ∗
         ∃ R : OblIds, Wit.layers R ∗ (thCarriers i ∅ ∗ Wit.creds R ={∅}=∗ P)) ⊢
       mprog n tc crashed mv i P := by
@@ -1716,7 +1697,7 @@ theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx 
 
 /-- A step of a crashed thread `i` with counts and fairness witnesses. -/
 theorem mprog_step_crashed_fair (n tc : Nat) (crashed : ThreadId → Prop)
-    (mv : Idx → CounterMove) {i : ThreadId} (hcr : crashed i) (P : IProp GF) :
+    (mv : Idx → CounterMove) {i : ThreadId} (hcr : crashed i) (P : PROP) :
     (|={∅}=> ∃ B : OblIds, thCarriers i B ∗
         ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
           ⌜GrantsOnly (fun f => (c f).isSome) mv⌝ ∗ Wit.layers R ∗ Fair.counts c ∗
@@ -1735,7 +1716,7 @@ theorem mprog_step_crashed_fair (n tc : Nat) (crashed : ThreadId → Prop)
   iframe T Cr C O
 
 /-- A step that keeps the crash map, under a fancy update (`step_fork`). -/
-theorem mphys_step (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : IProp GF) (hn : n₁ ≤ n₂)
+theorem mphys_step (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : PROP) (hn : n₁ ≤ n₂)
     (htc : tc₁ ≤ tc₂) (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
     (|={∅}=> ([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)
       ={∅}=∗ |=[n₂]=>m P) ⊢
@@ -1745,7 +1726,7 @@ theorem mphys_step (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (
 
 /-- A step that changes the crash map, under a fancy update (`step_physical`). -/
 theorem mphys_step_crash (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop)
-    (P : IProp GF) (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
+    (P : PROP) (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
     (|={∅}=> ([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)
       ={∅}=∗ |=[n₂]=>m Th.nodes tc₂ (fun j => ¬crashed₁ j ∧ crashed₂ j) ∗
         (Th.nodes tc₂ (fun j => crashed₁ j ∧ ¬crashed₂ j) -∗ P)) ⊢
@@ -1759,9 +1740,10 @@ end Steps
 
 section Nodes
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
+  [ModelGS Idx G]
 
-omit [ModelGS Idx GF.G] in
+omit [ModelGS Idx G] in
 private theorem mem_range_of_getElem? {tc k j : Nat} (h : (List.range tc)[k]? = some j) :
     k = j ∧ j < tc := by
   obtain ⟨hk, rfl⟩ := List.getElem?_eq_some_iff.mp h
@@ -1769,7 +1751,7 @@ private theorem mem_range_of_getElem? {tc k j : Nat} (h : (List.range tc)[k]? = 
 
 /-- No thread `< tc` satisfies `φ`: there is no node to hand. -/
 theorem Th.nodes_none (tc : Nat) {φ : ThreadId → Prop} (hφ : ∀ j, j < tc → ¬φ j) :
-    ⊢@{IProp GF} Th.nodes tc φ :=
+    ⊢@{PROP} Th.nodes tc φ :=
   BigSepL.bigSepL_intro fun _ j hj => by
     iintro - %h
     exact (hφ j (mem_range_of_getElem? hj).2 h).elim
@@ -1777,7 +1759,7 @@ theorem Th.nodes_none (tc : Nat) {φ : ThreadId → Prop} (hφ : ∀ j, j < tc �
 /-- Only thread `i` may satisfy `φ`: the nodes are the node of `i`. -/
 theorem Th.nodes_single (tc : Nat) {φ : ThreadId → Prop} {i : ThreadId}
     (hφ : ∀ j, j < tc → φ j → j = i) :
-    thActive i ∗ thKids i ∅ ⊢@{IProp GF} Th.nodes tc φ := by
+    thActive i ∗ thKids i ∅ ⊢@{PROP} Th.nodes tc φ := by
   by_cases hi : i < tc
   · refine Entails.trans ?_ (BigSepL.bigSepL_delete_cond
       (Φ := fun _ j => iprop(⌜φ j⌝ -∗ thActive j ∗ thKids j ∅)) (List.getElem?_range hi)).2
@@ -1795,7 +1777,7 @@ theorem Th.nodes_single (tc : Nat) {φ : ThreadId → Prop} {i : ThreadId}
 
 /-- Thread `i < tc` satisfies `φ`: its node is among the nodes. -/
 theorem Th.nodes_elim {tc : Nat} {φ : ThreadId → Prop} {i : ThreadId} (hi : i < tc) (hφ : φ i) :
-    Th.nodes tc φ ⊢@{IProp GF} thActive i ∗ thKids i ∅ := by
+    Th.nodes tc φ ⊢@{PROP} thActive i ∗ thKids i ∅ := by
   refine (BigSepL.bigSepL_lookup (List.getElem?_range hi)).trans ?_
   iintro H
   iapply H
@@ -1806,7 +1788,7 @@ theorem Th.nodes_elim {tc : Nat} {φ : ThreadId → Prop} {i : ThreadId} (hi : i
 the nodes of the threads of `js`. -/
 theorem Th.nodes_list (tc : Nat) {φ : ThreadId → Prop} {js : List ThreadId} (hjs : js.Nodup)
     (hφ : ∀ j, j ∈ js ↔ j < tc ∧ φ j) :
-    ([∗list] j ∈ js, (thActive j ∗ thKids j ∅ : IProp GF)) ⊣⊢ Th.nodes tc φ := by
+    ([∗list] j ∈ js, (thActive j ∗ thKids j ∅ : PROP)) ⊣⊢ Th.nodes tc φ := by
   classical
   let f : ThreadId → Option ThreadId := fun j => if φ j then some j else none
   have hperm : ((List.range tc).filterMap f).Perm js := by
@@ -1841,7 +1823,7 @@ theorem Th.nodes_list (tc : Nat) {φ : ThreadId → Prop} {js : List ThreadId} (
 
 /-- When the crash map does not change, no node goes in and none comes out. -/
 theorem Th.nodes_unchanged (tc : Nat) {crashed₁ crashed₂ : ThreadId → Prop}
-    (heq : crashed₂ = crashed₁) (P : IProp GF) :
+    (heq : crashed₂ = crashed₁) (P : PROP) :
     P ⊢ Th.nodes tc (fun j => ¬crashed₁ j ∧ crashed₂ j) ∗
       (Th.nodes tc (fun j => crashed₁ j ∧ ¬crashed₂ j) -∗ P) := by
   subst heq

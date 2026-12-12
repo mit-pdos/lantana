@@ -38,28 +38,32 @@ open Iris.ProgramLogic.PrimStep (primStep)
 open Iris.ProgramLogic.EvContext (fill)
 open scoped NoStepIndex.Lattice
 
+universe u
+
 /-- The ghost state of the program logic: the temporal layer, the state interpretation (which
 receives the events so far), and the postcondition of forked threads. -/
-class LantanaGS (Expr : Type) (State : Type) (Event Val : outParam Type) (GF : WorldSig)
-    [Language Expr State Event Val] [Crash Expr State Event Val]
-    extends TemporalGS Expr State Event GF, StateInterp Expr State Event GF where
+class LantanaGS (Expr : Type) (State : Type) (Event Val : outParam Type) (Lv : outParam (Type u))
+    (PROP : Type _) {G : outParam GSig} [GhostG PROP G] [Language Expr State Event Val]
+    [Crash Expr State Event Val]
+    extends TemporalGS Expr State Event Lv G, StateInterp Expr State Event PROP where
   /-- The postcondition of a forked thread. -/
-  forkPost : ThreadId → Val → IProp GF
+  forkPost : ThreadId → Val → PROP
 
 section Lwp
 
-variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
-variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
-  [TemporalInterp Expr State Event GF]
+variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
+  [LogicG PROP G Nm K] {Lv : Type _}
+variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
+  [ModelGS Idx G] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv PROP]
+  [TemporalInterp Expr State Event PROP]
 
 /-- One step of `lWP` for thread `i` running `fill K e₁`, in phases (`docs/program-logic.md`, §2),
 the progress round at the move of the step under the declared assumptions, the history extended by
 the entry of the step with its events `es`; `ν e₂ len efs` holds after a step to `e₂` that forks
 the threads `efs` from the id `len`. -/
 def lwp.step (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Expr)
-    (ν : Expr → Nat → List Expr → IProp GF) : IProp GF :=
+    (ν : Expr → Nat → List Expr → PROP) : PROP :=
   iprop(∀ (K : Ectx) (h : List (HistEntry Expr State Event)) (n : Nat) (σ₁ : State)
     (tp : ThreadPool Expr),
     ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -78,7 +82,7 @@ def lwp.step (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Expr)
             ν e₂ tp.length efs)))
 
 theorem lwp.step_mono {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr}
-    {ν₁ ν₂ : Expr → Nat → List Expr → IProp GF} :
+    {ν₁ ν₂ : Expr → Nat → List Expr → PROP} :
     (∀ e₂ len efs, ν₁ e₂ len efs -∗ ν₂ e₂ len efs) ⊢
       lwp.step s i E e₁ ν₁ -∗ lwp.step s i E e₁ ν₂ := by
   unfold lwp.step
@@ -104,14 +108,14 @@ theorem lwp.step_mono {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr}
   iapply Hν $$ H
 
 /-- The postcondition of a forked thread `j` with postcondition `Φ`: it has terminated. -/
-def lwp.liftTerm (j : ThreadId) (Φ : ThreadId → Val → IProp GF) : Val → IProp GF :=
+def lwp.liftTerm (j : ThreadId) (Φ : ThreadId → Val → PROP) : Val → PROP :=
   fun v => iprop(Th.done j ∗ Φ j v)
 
 /-- One unfolding of `lWP`: the postcondition of a value, or one step after which the thread and
 the forked threads continue. -/
 def lwp.pre (s : Stuckness)
-    (wp : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF)
-    (i : ThreadId) (E : CoPset) (e₁ : Expr) (Φ : Val → IProp GF) : IProp GF :=
+    (wp : ThreadId → CoPset → Expr → (Val → PROP) → PROP)
+    (i : ThreadId) (E : CoPset) (e₁ : Expr) (Φ : Val → PROP) : PROP :=
   match toVal e₁ with
   | some v => iprop(|={E}=>m Φ v)
   | none =>
@@ -120,7 +124,7 @@ def lwp.pre (s : Stuckness)
         [∗list] j ↦ ef ∈ efs, wp (len + j) ⊤ ef (lwp.liftTerm (len + j) L.forkPost))
 
 theorem lwp.pre_mono {s : Stuckness}
-    {X Y : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF} :
+    {X Y : ThreadId → CoPset → Expr → (Val → PROP) → PROP} :
     □ (∀ i E e Φ, X i E e Φ -∗ Y i E e Φ) ⊢
       ∀ i E e Φ, lwp.pre s X i E e Φ -∗ lwp.pre s Y i E e Φ := by
   iintro #H %i %E %e %Φ Hpre
@@ -137,14 +141,14 @@ theorem lwp.pre_mono {s : Stuckness}
       iapply H $$ Hef
 
 theorem lwp.pre_of_toVal_some {s : Stuckness}
-    {X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF} {i : ThreadId} {E : CoPset}
-    {e : Expr} {Φ : Val → IProp GF} {v : Val} (he : toVal e = some v) :
+    {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {i : ThreadId} {E : CoPset}
+    {e : Expr} {Φ : Val → PROP} {v : Val} (he : toVal e = some v) :
     lwp.pre s X i E e Φ = iprop(|={E}=>m Φ v) := by
   simp only [lwp.pre, he]
 
 theorem lwp.pre_of_toVal_none {s : Stuckness}
-    {X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF} {i : ThreadId} {E : CoPset}
-    {e : Expr} {Φ : Val → IProp GF} (he : toVal e = none) :
+    {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {i : ThreadId} {E : CoPset}
+    {e : Expr} {Φ : Val → PROP} (he : toVal e = none) :
     lwp.pre s X i E e Φ = lwp.step s i E e fun e₂ len efs =>
       iprop(X i E e₂ Φ ∗
         [∗list] j ↦ ef ∈ efs, X (len + j) ⊤ ef (lwp.liftTerm (len + j) L.forkPost)) := by
@@ -152,8 +156,8 @@ theorem lwp.pre_of_toVal_none {s : Stuckness}
 
 /-- A model update at the mask of `lwp.pre` is absorbed. -/
 theorem lwp.mupd_pre {s : Stuckness}
-    {X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF} {i : ThreadId} {E : CoPset}
-    {e : Expr} {Φ : Val → IProp GF} : (|={E}=>m lwp.pre s X i E e Φ) ⊢ lwp.pre s X i E e Φ := by
+    {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {i : ThreadId} {E : CoPset}
+    {e : Expr} {Φ : Val → PROP} : (|={E}=>m lwp.pre s X i E e Φ) ⊢ lwp.pre s X i E e Φ := by
   unfold lwp.pre
   iintro H
   cases toVal e with
@@ -171,8 +175,8 @@ theorem lwp.mupd_pre {s : Stuckness}
     iapply H $$ %K %h %n %σ₁ %tp %hK %hi Hσ
 
 theorem lwp.pre_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂)
-    {X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF} {i : ThreadId} {E : CoPset}
-    {e : Expr} {Φ : Val → IProp GF} : lwp.pre s₁ X i E e Φ ⊢ lwp.pre s₂ X i E e Φ := by
+    {X : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {i : ThreadId} {E : CoPset}
+    {e : Expr} {Φ : Val → PROP} : lwp.pre s₁ X i E e Φ ⊢ lwp.pre s₂ X i E e Φ := by
   unfold lwp.pre
   cases toVal e with
   | some v => exact .rfl
@@ -191,15 +195,15 @@ theorem lwp.pre_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂)
 namespace lwp.Internal
 
 /-- The arguments of `lWP`, uncurried. -/
-abbrev Args := ThreadId × CoPset × Expr × (Val → IProp GF)
+abbrev Args := ThreadId × CoPset × Expr × (Val → PROP)
 
 /-- `lwp.pre` on the uncurried arguments. -/
-abbrev pre' (s : Stuckness) (X : Args (Expr := Expr) (Val := Val) (GF := GF) → IProp GF) :
-    Args (Expr := Expr) (Val := Val) (GF := GF) → IProp GF
+abbrev pre' (s : Stuckness) (X : Args (Expr := Expr) (Val := Val) (PROP := PROP) → PROP) :
+    Args (Expr := Expr) (Val := Val) (PROP := PROP) → PROP
   | (i, E, e, Φ) => lwp.pre s (fun i E e Φ => X (i, E, e, Φ)) i E e Φ
 
 theorem pre'_mono (s : Stuckness) :
-    Lattice.Monotone (pre' (Expr := Expr) (Val := Val) (GF := GF) s) :=
+    Lattice.Monotone (pre' (Expr := Expr) (Val := Val) (PROP := PROP) s) :=
   fun X Y h => Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => by
     iintro HX
     iapply lwp.pre_mono $$ [] HX
@@ -207,7 +211,7 @@ theorem pre'_mono (s : Stuckness) :
     iapply (Lattice.pi_le_iff_entails.1 h (i, E, e, Φ)) $$ H
 
 theorem pre'_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂)
-    (X : Args (Expr := Expr) (Val := Val) (GF := GF) → IProp GF) : pre' s₁ X ≤ pre' s₂ X :=
+    (X : Args (Expr := Expr) (Val := Val) (PROP := PROP) → PROP) : pre' s₁ X ≤ pre' s₂ X :=
   fun ⟨_, _, _, _⟩ => lwp.pre_stuck_mono hs
 
 end lwp.Internal
@@ -217,30 +221,30 @@ namespace lwp
 open Internal
 
 /-- Coinduction hypotheses: families of propositions on the arguments of `lWP`. -/
-abbrev Hyp (Expr Val : Type) (GF : WorldSig) :=
-  Args (Expr := Expr) (Val := Val) (GF := GF) → IProp GF
+abbrev Hyp (Expr Val : Type) (PROP : Type _) :=
+  Args (Expr := Expr) (Val := Val) (PROP := PROP) → PROP
 
 /-! ### The closure -/
 
 /-- Bind: `W (i, E', e, Ψ)` for `E' ⊆ E`, every value of `Ψ` continuing in the context `K` at `E`,
 gives `(i, E, fill K e, Φ)`. -/
-def bindClo (W : Hyp Expr Val GF) : Hyp Expr Val GF
-  | (i, E, e', Φ) => iprop(∃ (K : Ectx) (E' : CoPset) (e : Expr) (Ψ : Val → IProp GF),
+def bindClo (W : Hyp Expr Val PROP) : Hyp Expr Val PROP
+  | (i, E, e', Φ) => iprop(∃ (K : Ectx) (E' : CoPset) (e : Expr) (Ψ : Val → PROP),
       ⌜Language.Context (fill (Expr := Expr) K) ∧ e' = fill K e ∧ E' ⊆ E⌝ ∗ W (i, E', e, Ψ) ∗
         ∀ v, Ψ v -∗ W (i, E, fill K ((v : Val) : Expr), Φ))
 
 /-- Weakening: `W (i, E', e, Ψ)` for `E' ⊆ E`, every value of `Ψ` updating into `Φ` at `E`, gives
 `(i, E, e, Φ)`. -/
-def weakenClo (W : Hyp Expr Val GF) : Hyp Expr Val GF
-  | (i, E, e, Φ) => iprop(∃ (E' : CoPset) (Ψ : Val → IProp GF), ⌜E' ⊆ E⌝ ∗ W (i, E', e, Ψ) ∗
+def weakenClo (W : Hyp Expr Val PROP) : Hyp Expr Val PROP
+  | (i, E, e, Φ) => iprop(∃ (E' : CoPset) (Ψ : Val → PROP), ⌜E' ⊆ E⌝ ∗ W (i, E', e, Ψ) ∗
       ∀ v, Ψ v ={E}=∗m Φ v)
 
 /-- A model update at the mask of the judgment. -/
-def mupdClo (W : Hyp Expr Val GF) : Hyp Expr Val GF
+def mupdClo (W : Hyp Expr Val PROP) : Hyp Expr Val PROP
   | (i, E, e, Φ) => iprop(|={E}=>m W (i, E, e, Φ))
 
 /-- Custody of the state interpretation (the premise of `lwp_stateInterp_mupd_gen`). -/
-def stateInterpClo (W : Hyp Expr Val GF) : Hyp Expr Val GF
+def stateInterpClo (W : Hyp Expr Val PROP) : Hyp Expr Val PROP
   | (i, E, e, Φ) => iprop(⌜toVal e = none⌝ ∗ ∃ E' : CoPset,
       ∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
         ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
@@ -248,31 +252,31 @@ def stateInterpClo (W : Hyp Expr Val GF) : Hyp Expr Val GF
           stateInterp σ es tp ∗ |={E',E}=>m W (i, E, e, Φ))
 
 /-- The closure of `lWP`. -/
-def clo (W : Hyp Expr Val GF) : Hyp Expr Val GF :=
+def clo (W : Hyp Expr Val PROP) : Hyp Expr Val PROP :=
   bindClo W ⊔ weakenClo W ⊔ mupdClo W ⊔ stateInterpClo W
 
 section closure
 
-variable {W : Hyp Expr Val GF} {i : ThreadId} {E E' : CoPset} {e : Expr} {Φ Ψ : Val → IProp GF}
+variable {W : Hyp Expr Val PROP} {i : ThreadId} {E E' : CoPset} {e : Expr} {Φ Ψ : Val → PROP}
 
-omit [InvGS GF] [Crash Expr State Event Val] L in
-theorem bindClo_monotone : Lattice.Monotone (bindClo (Expr := Expr) (Val := Val) (GF := GF)) :=
+omit [DecGS PROP K] [Crash Expr State Event Val] L in
+theorem bindClo_monotone : Lattice.Monotone (bindClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
   fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
     exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
       sep_mono_right <| sep_mono (h _) <| forall_mono fun _ => wand_mono_right (h _)
 
 omit [Fairness.Assumptions Idx Expr State] in
-theorem weakenClo_monotone : Lattice.Monotone (weakenClo (Expr := Expr) (Val := Val) (GF := GF)) :=
+theorem weakenClo_monotone : Lattice.Monotone (weakenClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
   fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
     exists_mono fun _ => exists_mono fun _ => sep_mono_right <| sep_mono_left (h _)
 
 omit [Fairness.Assumptions Idx Expr State] in
-theorem mupdClo_monotone : Lattice.Monotone (mupdClo (Expr := Expr) (Val := Val) (GF := GF)) :=
+theorem mupdClo_monotone : Lattice.Monotone (mupdClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
   fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => mupd_mono (h _)
 
 omit [Fairness.Assumptions Idx Expr State] in
 theorem stateInterpClo_monotone :
-    Lattice.Monotone (stateInterpClo (Expr := Expr) (Val := Val) (GF := GF)) :=
+    Lattice.Monotone (stateInterpClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
   fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
     sep_mono_right <| exists_mono fun _ => forall_mono fun _ => forall_mono fun _ =>
       forall_mono fun _ => forall_mono fun _ => forall_mono fun _ => imp_mono_right <|
@@ -280,7 +284,7 @@ theorem stateInterpClo_monotone :
           sep_mono_right <| mupd_mono (h _)
 
 omit [Fairness.Assumptions Idx Expr State] in
-theorem clo_monotone : Lattice.Monotone (clo (Expr := Expr) (Val := Val) (GF := GF)) :=
+theorem clo_monotone : Lattice.Monotone (clo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
   fun _ _ h => Lattice.sup_le_sup (Lattice.sup_le_sup (Lattice.sup_le_sup (bindClo_monotone h)
     (weakenClo_monotone h)) (mupdClo_monotone h)) (stateInterpClo_monotone h)
 
@@ -299,7 +303,7 @@ theorem mupdClo_le_clo : mupdClo W ≤ clo W :=
 omit [Fairness.Assumptions Idx Expr State] in
 theorem stateInterpClo_le_clo : stateInterpClo W ≤ clo W := Lattice.le_sup_right
 
-omit [InvGS GF] [Crash Expr State Event Val] L in
+omit [DecGS PROP K] [Crash Expr State Event Val] L in
 theorem bindClo_intro (K : Ectx) (hK : Language.Context (fill (Expr := Expr) K)) (hE : E' ⊆ E) :
     W (i, E', e, Ψ) ∗ (∀ v, Ψ v -∗ W (i, E, fill K ((v : Val) : Expr), Φ)) ⊢
       bindClo W (i, E, fill K e, Φ) := by
@@ -347,7 +351,7 @@ end closure
 
 section compatible
 
-variable {s : Stuckness} {W : Hyp Expr Val GF} {r g : Hyp Expr Val GF}
+variable {s : Stuckness} {W : Hyp Expr Val PROP} {r g : Hyp Expr Val PROP}
 
 theorem le_gupaco_apply (a : Args) : W a ⊢ Lattice.gupaco (pre' s) clo W a :=
   Lattice.pi_le_iff_entails.1 Lattice.gpaco_base a
@@ -361,12 +365,12 @@ theorem pre_le_pre_gupaco_apply (a : Args) :
   Lattice.pi_le_iff_entails.1 (pre'_mono s Lattice.gpaco_base) a
 
 /-- A part of the closure applied to the judgment is absorbed by it. -/
-theorem clo_gpaco_apply {part : Hyp Expr Val GF → Hyp Expr Val GF}
+theorem clo_gpaco_apply {part : Hyp Expr Val PROP → Hyp Expr Val PROP}
     (hpart : ∀ X, part X ≤ clo X) (a : Args) :
     part (Lattice.gpaco (pre' s) clo r g) a ⊢ Lattice.gpaco (pre' s) clo r g a :=
   Lattice.pi_le_iff_entails.1 (Lattice.le_trans (hpart _) (Lattice.clo_gpaco_le clo_monotone)) a
 
-theorem clo_gupaco_apply {part : Hyp Expr Val GF → Hyp Expr Val GF}
+theorem clo_gupaco_apply {part : Hyp Expr Val PROP → Hyp Expr Val PROP}
     (hpart : ∀ X, part X ≤ clo X) (a : Args) :
     part (Lattice.gupaco (pre' s) clo W) a ⊢ Lattice.gupaco (pre' s) clo W a :=
   clo_gpaco_apply hpart a
@@ -509,7 +513,7 @@ theorem stateInterpClo_pre (a : Args) :
 
 /-- The closure is weakly compatible with the step functional. -/
 theorem clo_wcompatible (s : Stuckness) :
-    Lattice.WCompatible (pre' s) (clo (Expr := Expr) (Val := Val) (GF := GF)) :=
+    Lattice.WCompatible (pre' s) (clo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
   Lattice.wcompatible_sup (clo₁ := fun W => bindClo W ⊔ weakenClo W ⊔ mupdClo W)
     (clo₂ := stateInterpClo)
     (fun _ _ h => Lattice.sup_le_sup (Lattice.sup_le_sup (bindClo_monotone h)
@@ -522,21 +526,21 @@ theorem clo_wcompatible (s : Stuckness) :
 end compatible
 
 /-- `lWP` with the coinduction hypotheses `r`, usable at once, and `g`, usable after a step. -/
-def gen (s : Stuckness) (r g : Hyp Expr Val GF) (i : ThreadId) (E : CoPset) (e : Expr)
-    (Φ : Val → IProp GF) : IProp GF :=
+def gen (s : Stuckness) (r g : Hyp Expr Val PROP) (i : ThreadId) (E : CoPset) (e : Expr)
+    (Φ : Val → PROP) : PROP :=
   Lattice.gpaco (pre' s) clo r g (i, E, e, Φ)
 
 end lwp
 
-instance instLwp : Lwp (IProp GF) Expr Val Stuckness ThreadId (lwp.Hyp Expr Val GF) where
+instance instLwp : Lwp (PROP) Expr Val Stuckness ThreadId (lwp.Hyp Expr Val PROP) where
   lwp r g s := lwp.gen s r g
   noHyp := ⊥
 
 /-! ## The defining equations and coinduction -/
 
 section Coind
-variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
-  {r g r' g' : lwp.Hyp Expr Val GF}
+variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → PROP}
+  {r g r' g' : lwp.Hyp Expr Val PROP}
 
 theorem lwp_unfold :
     lWP e @ s; i; E {{ Φ }} ⊣⊢ lwp.pre s (fun i E e Φ => lWP e @ s; i; E {{ Φ }}) i E e Φ :=
@@ -564,8 +568,8 @@ theorem lwp_hyp_mono (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a) :
 
 /-- Coinduction (`Lattice.gpaco_cofix`): the family `l` satisfies `lWP⟨r, g⟩` if it satisfies
 `lWP⟨r, g'⟩` at every `g'` above `g` and `l`. -/
-theorem lwp_cofix {l : lwp.Hyp Expr Val GF}
-    (h : ∀ g' : lwp.Hyp Expr Val GF, g ≤ g' → l ≤ g' →
+theorem lwp_cofix {l : lwp.Hyp Expr Val PROP}
+    (h : ∀ g' : lwp.Hyp Expr Val PROP, g ≤ g' → l ≤ g' →
       ∀ a, l a ⊢ lWP⟨r, g'⟩ a.2.2.1 @ s; a.1; a.2.1 {{ a.2.2.2 }}) :
     l (i, E, e, Φ) ⊢ lWP⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_cofix (lwp.Internal.pre'_mono s) lwp.clo_monotone
@@ -573,9 +577,9 @@ theorem lwp_cofix {l : lwp.Hyp Expr Val GF}
 
 /-- Coinduction for the configurations `(i x, E x, e x, Φ x)` under `I x`
 (`Lattice.gpaco_cofix_indexed`). -/
-theorem lwp_cofix_indexed {A : Type _} {I : A → IProp GF} {i : A → ThreadId} {E : A → CoPset}
-    {e : A → Expr} {Φ : A → Val → IProp GF}
-    (h : ∀ g' : lwp.Hyp Expr Val GF, g ≤ g' → (∀ x, I x ⊢ g' (i x, E x, e x, Φ x)) →
+theorem lwp_cofix_indexed {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset}
+    {e : A → Expr} {Φ : A → Val → PROP}
+    (h : ∀ g' : lwp.Hyp Expr Val PROP, g ≤ g' → (∀ x, I x ⊢ g' (i x, E x, e x, Φ x)) →
       ∀ x, I x ⊢ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }})
     (x : A) : I x ⊢ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} :=
   Lattice.gpaco_cofix_indexed (lwp.Internal.pre'_mono s) lwp.clo_monotone
@@ -583,13 +587,13 @@ theorem lwp_cofix_indexed {A : Type _} {I : A → IProp GF} {i : A → ThreadId}
 
 /-- Coinduction in the proof mode over a family with its threads and masks, with `g ≤ g'` as a
 fact (`lwp_cofix_indexed` at `□ P ∗ I x`). -/
-theorem lwp_coind_gen_le {A : Type _} {I : A → IProp GF} {s : Stuckness} {i : A → ThreadId}
-    {E : A → CoPset} {e : A → Expr} {Φ : A → Val → IProp GF} {r g : lwp.Hyp Expr Val GF} :
-    □ (∀ g' : lwp.Hyp Expr Val GF, ⌜g ≤ g'⌝ -∗
+theorem lwp_coind_gen_le {A : Type _} {I : A → PROP} {s : Stuckness} {i : A → ThreadId}
+    {E : A → CoPset} {e : A → Expr} {Φ : A → Val → PROP} {r g : lwp.Hyp Expr Val PROP} :
+    □ (∀ g' : lwp.Hyp Expr Val PROP, ⌜g ≤ g'⌝ -∗
         □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
         ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) ⊢
       ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} := by
-  suffices h : ∀ P : IProp GF, (P ⊢ ∀ g' : lwp.Hyp Expr Val GF, ⌜g ≤ g'⌝ -∗
+  suffices h : ∀ P : PROP, (P ⊢ ∀ g' : lwp.Hyp Expr Val PROP, ⌜g ≤ g'⌝ -∗
       □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
         ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) →
       □ P ⊢ ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} from h _ .rfl
@@ -613,9 +617,9 @@ theorem lwp_coind_gen_le {A : Type _} {I : A → IProp GF} {s : Stuckness} {i : 
 
 /-- Coinduction over a family with its threads and masks: the configurations of `I x` satisfy
 `lWP⟨r, g⟩` if they satisfy `lWP⟨r, g'⟩` at every `g' ≥ g` that holds of them. -/
-theorem lwp_coind_gen {A : Type _} {I : A → IProp GF} {i : A → ThreadId} {E : A → CoPset}
-    {e : A → Expr} {Φ : A → Val → IProp GF} :
-    □ (∀ g' : lwp.Hyp Expr Val GF, □ (∀ a, g a -∗ g' a) -∗
+theorem lwp_coind_gen {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset}
+    {e : A → Expr} {Φ : A → Val → PROP} :
+    □ (∀ g' : lwp.Hyp Expr Val PROP, □ (∀ a, g a -∗ g' a) -∗
         □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
         ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) ⊢
       ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} := by
@@ -628,8 +632,8 @@ theorem lwp_coind_gen {A : Type _} {I : A → IProp GF} {i : A → ThreadId} {E 
 
 /-- Coinduction: the configurations `(i, E, e x, Φ x)` for `I x` satisfy `lWP⟨r, g⟩` if they
 satisfy `lWP⟨r, g'⟩` at every `g' ≥ g` that holds of them. -/
-theorem lwp_coind {A : Type _} {I : A → IProp GF} {e : A → Expr} {Φ : A → Val → IProp GF} :
-    □ (∀ g' : lwp.Hyp Expr Val GF, □ (∀ a, g a -∗ g' a) -∗
+theorem lwp_coind {A : Type _} {I : A → PROP} {e : A → Expr} {Φ : A → Val → PROP} :
+    □ (∀ g' : lwp.Hyp Expr Val PROP, □ (∀ a, g a -∗ g' a) -∗
         □ (∀ x, I x -∗ g' (i, E, e x, Φ x)) -∗
         ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; i; E {{ Φ x }}) ⊢
       ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; i; E {{ Φ x }} := by
@@ -639,8 +643,8 @@ theorem lwp_coind {A : Type _} {I : A → IProp GF} {e : A → Expr} {Φ : A →
 
 /-- Coinduction with `g ≤ g'` as a fact, so that the judgments of the context at `g` can be
 restated at `g'` by `lwp_hyp_mono`. -/
-theorem lwp_coind_le {A : Type _} {I : A → IProp GF} {e : A → Expr} {Φ : A → Val → IProp GF} :
-    □ (∀ g' : lwp.Hyp Expr Val GF, ⌜g ≤ g'⌝ -∗
+theorem lwp_coind_le {A : Type _} {I : A → PROP} {e : A → Expr} {Φ : A → Val → PROP} :
+    □ (∀ g' : lwp.Hyp Expr Val PROP, ⌜g ≤ g'⌝ -∗
         □ (∀ x, I x -∗ g' (i, E, e x, Φ x)) -∗
         ∀ x, I x -∗ lWP⟨r, g'⟩ (e x) @ s; i; E {{ Φ x }}) ⊢
       ∀ x, I x -∗ lWP⟨r, g⟩ (e x) @ s; i; E {{ Φ x }} := by
@@ -650,7 +654,7 @@ theorem lwp_coind_le {A : Type _} {I : A → IProp GF} {e : A → Expr} {Φ : A 
 
 /-- Coinduction for the plain `lWP`: a family that steps into itself or into `lWP` is below
 `lWP`. -/
-theorem lwp_coind_plain (Ψ : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF)
+theorem lwp_coind_plain (Ψ : ThreadId → CoPset → Expr → (Val → PROP) → PROP)
     (h : ∀ i E e Φ, Ψ i E e Φ ⊢
       lwp.pre s (fun i E e Φ => iprop(Ψ i E e Φ ∨ lWP e @ s ; i ; E {{ Φ }})) i E e Φ) :
     Ψ i E e Φ ⊢ lWP e @ s; i; E {{ Φ }} := by
@@ -672,7 +676,7 @@ end Coind
 
 section Rules
 variable {s s₁ s₂ : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e : Expr}
-  {Φ Ψ : Val → IProp GF} {P : IProp GF} {r g : lwp.Hyp Expr Val GF}
+  {Φ Ψ : Val → PROP} {P : PROP} {r g : lwp.Hyp Expr Val PROP}
 
 theorem fupd_lwp : (|={E}=> lWP⟨r, g⟩ e @ s; i; E {{ Φ }}) ⊢ lWP⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   (fupd_mupd E E _).trans (lwp.clo_gpaco_apply (fun _ => lwp.mupdClo_le_clo) (i, E, e, Φ))
@@ -772,7 +776,7 @@ theorem lwp_value {v : Val} [Language.IntoVal e v] : Φ v ⊢ lWP⟨r, g⟩ e @ 
 /-- The value case of `lwp_atomic_mupd`. -/
 private theorem lwp_atomic_value {e₂ : Expr} {v₂ : Val} (he₂ : toVal e₂ = some v₂)
     {h : List (HistEntry Expr State Event)} {n : Nat} {σ : State} {tp : ThreadPool Expr}
-    {X : IProp GF} :
+    {X : PROP} :
     lWP e₂ @ s; i; E₂ {{ v, |={E₂,E₁}=>m Φ v }} ⊢ historyTInterp h n σ tp -∗ X -∗
       |={E₂,∅}=> |=[n]=>m |={∅,E₁}=>
         (historyTInterp h n σ tp ∗ (lWP e₂ @ s; i; E₁ {{ Φ }} ∗ X)) := by
@@ -941,21 +945,21 @@ theorem lwp_mask_mono (hE : E₁ ⊆ E₂) :
   iintro %v Hv
   iexact Hv
 
-theorem lwp_frame_left {R : IProp GF} :
+theorem lwp_frame_left {R : PROP} :
     R ∗ lWP⟨r, g⟩ e @ s; i; E {{ Φ }} ⊢ lWP⟨r, g⟩ e @ s; i; E {{ v, R ∗ Φ v }} := by
   iintro ⟨HR, H⟩
   iapply lwp_strong_mono (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ H
   iintro %v Hv
   iframe
 
-theorem lwp_frame_right {R : IProp GF} :
+theorem lwp_frame_right {R : PROP} :
     lWP⟨r, g⟩ e @ s; i; E {{ Φ }} ∗ R ⊢ lWP⟨r, g⟩ e @ s; i; E {{ v, Φ v ∗ R }} := by
   iintro ⟨H, HR⟩
   iapply lwp_strong_mono (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ H
   iintro %v Hv
   iframe
 
-theorem lwp_frame_step_left {R : IProp GF} (he : toVal e = none) (hE : E₂ ⊆ E₁) :
+theorem lwp_frame_step_left {R : PROP} (he : toVal e = none) (hE : E₂ ⊆ E₁) :
     (|={E₁,E₂}=> |={E₂,E₁}=> R) ∗ lWP⟨r, g⟩ e @ s; i; E₂ {{ Φ }} ⊢
       lWP⟨r, g⟩ e @ s; i; E₁ {{ v, R ∗ Φ v }} := by
   iintro ⟨HR, H⟩
@@ -969,7 +973,7 @@ theorem lwp_frame_step_left {R : IProp GF} (he : toVal e = none) (hE : E₂ ⊆ 
   imodintro
   iframe
 
-theorem lwp_frame_step_right {R : IProp GF} (he : toVal e = none) (hE : E₂ ⊆ E₁) :
+theorem lwp_frame_step_right {R : PROP} (he : toVal e = none) (hE : E₂ ⊆ E₁) :
     lWP⟨r, g⟩ e @ s; i; E₂ {{ Φ }} ∗ (|={E₁,E₂}=> |={E₂,E₁}=> R) ⊢
       lWP⟨r, g⟩ e @ s; i; E₁ {{ v, Φ v ∗ R }} := by
   iintro ⟨H, HR⟩
@@ -977,13 +981,13 @@ theorem lwp_frame_step_right {R : IProp GF} (he : toVal e = none) (hE : E₂ ⊆
   iapply lwp_frame_step_left he hE
   iframe
 
-theorem lwp_frame_step_left' {R : IProp GF} (he : toVal e = none) :
+theorem lwp_frame_step_left' {R : PROP} (he : toVal e = none) :
     R ∗ lWP⟨r, g⟩ e @ s; i; E {{ Φ }} ⊢ lWP⟨r, g⟩ e @ s; i; E {{ v, R ∗ Φ v }} := by
   iintro ⟨HR, H⟩
   iapply lwp_frame_step_left he Std.LawfulSet.subset_refl
   iframe
 
-theorem lwp_frame_step_right' {R : IProp GF} (he : toVal e = none) :
+theorem lwp_frame_step_right' {R : PROP} (he : toVal e = none) :
     lWP⟨r, g⟩ e @ s; i; E {{ Φ }} ∗ R ⊢ lWP⟨r, g⟩ e @ s; i; E {{ v, Φ v ∗ R }} := by
   iintro ⟨H, HR⟩
   iapply lwp_frame_step_right he Std.LawfulSet.subset_refl
@@ -1007,7 +1011,7 @@ theorem lwp_wand_right :
   iintro ⟨H, HΦ⟩
   iapply lwp_wand $$ H HΦ
 
-theorem lwp_frame_wand {R : IProp GF} :
+theorem lwp_frame_wand {R : PROP} :
     R ⊢ lWP⟨r, g⟩ e @ s; i; E {{ v, R -∗ Φ v }} -∗ lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro HR H
   iapply lwp_wand $$ H
@@ -1021,7 +1025,7 @@ end Rules
 section ProofMode
 
 variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e : Expr}
-  {Φ Ψ : Val → IProp GF} {P R : IProp GF} {r g : lwp.Hyp Expr Val GF}
+  {Φ Ψ : Val → PROP} {P R : PROP} {r g : lwp.Hyp Expr Val PROP}
 
 instance frameLwp {p : Bool} [H : ∀ v, FrameInstantiateExistDisabled p R (Φ v) (Ψ v)] :
     Frame p R (lWP⟨r, g⟩ e @ s; i; E {{ Φ }}) (lWP⟨r, g⟩ e @ s; i; E {{ Ψ }}) where
@@ -1082,8 +1086,8 @@ instance addModalMupdLwp : AddModal (|={E}=>m P) P (lWP⟨r, g⟩ e @ s; i; E {{
   add_modal := mupd_frame_right.trans <| (mupd_mono wand_elim_right).trans mupd_lwp
 
 /-- Opening an accessor around an atomic expression: the goal at the inner mask is plain. -/
-instance (priority := low) elimAcc_lwp_atomic {X : Type} (α β : X → IProp GF)
-    (γ : X → Option (IProp GF)) :
+instance (priority := low) elimAcc_lwp_atomic {X : Type} (α β : X → PROP)
+    (γ : X → Option (PROP)) :
     ElimAcc (Language.Atomic ↑s e) (fupd E₁ E₂) (fupd E₂ E₁) α β γ
       (lWP⟨r, g⟩ e @ s; i; E₁ {{ Φ }})
       (fun x => lWP e @ s; i; E₂ {{ v, |={E₂}=> β x ∗ (γ x -∗? Φ v) }}) where
@@ -1102,8 +1106,8 @@ instance (priority := low) elimAcc_lwp_atomic {X : Type} (α β : X → IProp GF
 
 /-- Opening a model-update accessor around an atomic expression: the goal at the inner mask is
 plain. -/
-instance (priority := low) elimAcc_lwp_atomic_mupd {X : Type} (α β : X → IProp GF)
-    (γ : X → Option (IProp GF)) :
+instance (priority := low) elimAcc_lwp_atomic_mupd {X : Type} (α β : X → PROP)
+    (γ : X → Option (PROP)) :
     ElimAcc (Language.Atomic ↑s e) (mupd (Expr := Expr) (State := State) E₁ E₂)
       (mupd (Expr := Expr) (State := State) E₂ E₁) α β γ
       (lWP⟨r, g⟩ e @ s; i; E₁ {{ Φ }})
@@ -1121,7 +1125,7 @@ instance (priority := low) elimAcc_lwp_atomic_mupd {X : Type} (α β : X → IPr
       | none => iexact HΦ
       | some P => iapply HΦ $$ Hclose
 
-instance elimAcc_lwp_nonatomic {X : Type} (α β : X → IProp GF) (γ : X → Option (IProp GF)) :
+instance elimAcc_lwp_nonatomic {X : Type} (α β : X → PROP) (γ : X → Option (PROP)) :
     ElimAcc True (fupd E E) (fupd E E) α β γ (lWP⟨r, g⟩ e @ s; i; E {{ Φ }})
       (fun x => lWP⟨r, g⟩ e @ s; i; E {{ v, |={E}=> β x ∗ (γ x -∗? Φ v) }}) where
   elim_acc := by
@@ -1138,8 +1142,8 @@ instance elimAcc_lwp_nonatomic {X : Type} (α β : X → IProp GF) (γ : X → O
       | none => iexact HΦ
       | some P => iapply HΦ $$ Hclose
 
-instance elimAcc_lwp_nonatomic_mupd {X : Type} (α β : X → IProp GF)
-    (γ : X → Option (IProp GF)) :
+instance elimAcc_lwp_nonatomic_mupd {X : Type} (α β : X → PROP)
+    (γ : X → Option (PROP)) :
     ElimAcc True (mupd (Expr := Expr) (State := State) E E)
       (mupd (Expr := Expr) (State := State) E E) α β γ (lWP⟨r, g⟩ e @ s; i; E {{ Φ }})
       (fun x => lWP⟨r, g⟩ e @ s; i; E {{ v, |={E}=>m β x ∗ (γ x -∗? Φ v) }}) where
@@ -1164,7 +1168,7 @@ instance fromAssumptionLwpPlain (p : Bool) :
 
 set_option synthInstance.checkSynthOrder false in
 /-- `iapply` of a plain specification (a wand into `lWP`) in a goal with hypotheses. -/
-instance (priority := low) intoWandLwpPlain (p q : Bool) (P P' : IProp GF)
+instance (priority := low) intoWandLwpPlain (p q : Bool) (P P' : PROP)
     [h : FromAssumption q .out P P'] :
     IntoWand p q iprop(P' -∗ lWP e @ s; i; E {{ Φ }}) (.matching .result) P
       (lWP⟨r, g⟩ e @ s; i; E {{ Φ }}) where
