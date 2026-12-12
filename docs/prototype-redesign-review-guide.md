@@ -13,14 +13,40 @@ over any ghost state `GF`, the core of the model is the base, the tower, ghost s
 (`Model/Ghost/`) and knowledge at a cut, and invariants and saved propositions are libraries of
 ghost state. Read `374ca94` for `HEAD` in the commands below. Of the files listed here one
 moved: `Model/Tower/Invariants.lean`
-(row 3) is `Model/InvTower/Invariants.lean`, with `nspace_union`. No file of the list was
-replaced, and every declaration that a row names exists under its name. The statements of the
+(row 3) is `Model/InvTower/Invariants.lean`, with `nspace_union`. The statements of the
 files of rows 7, 13, 14, 19, 20, 23, 24 and 25 and of `ProgramLogic/Level/Compose.lean` (row 18)
 are over `GF` (`IProp I B GF`, with `[InvIn GF U]` where invariants are used), and the root
 module, the layer check and the documents of rows 26 to 30 describe the redesigned package.
 The theory of that redesign is `docs/stratified-higher-order-ghost-state.md`, the files are
 listed with what each holds in `docs/ghost-state-redesign-plan.md`, and
-`docs/no-step-index-review-guide.md` is the guide to the package as it is.
+`docs/no-step-index-review-guide.md` is the guide to the package as it is. The package was then
+divided by its two foundations, stratification and knowledge, in the commits after `5aac042`:
+the layer check gives every directory a foundation (R6), and a module that uses both is in
+`Model/Combined/` or `ProgramLogic/Combined/`. Of the files listed here two moved, and four gave
+part of their content to another file. `Model/Knowledge/Tower.lean` (row 7) is
+`Model/Combined/Support.lean`, and `ProgramLogic/Knowledge/ClaimsTower.lean` (row 20) is
+`ProgramLogic/Combined/Claims.lean`. In `Model/Knowledge/Knowledge.lean` (row 4) what is known is
+the meet of the generated knowledges, `known V`, and robust knowledge over a class of admissible
+knowledges went to `Model/Knowledge/Robust.lean` as `knownAmong`; `knownAt u V` of row 5 is
+`known (cutAt u V)`. `fits_measured` went from `Model/Regimes/BIMeasure.lean` (row 13) to
+`Model/Combined/Support.lean`, so that file no longer imports the tower.
+`Model/Labels/Block.lean` (row 14) keeps the contract of a block (`Block`, `SubBlock`,
+`Block.Cut`); its solutions, `blockAt`, `blockLfp`, `blockGfp` and their theorems, went to
+`Model/Combined/Block.lean`, and the open blocks of `Model/Labels/Signature.lean` to
+`Model/Labels/OpenBlock.lean`. Of `ProgramLogic/Stored/Judgment.lean` (row 19), the stored
+judgment over a cut of the tower (`storedAt`, `storedAt_eq_pwpAt`, `fits_storedAt`,
+`storedAt_floor`) went to `ProgramLogic/Combined/Stored.lean`, and `pwpAt_floor` to
+`ProgramLogic/Level/Level.lean`. Of the files that the list does not name,
+`ProgramLogic/Knowledge/Licence.lean` is `ProgramLogic/Judgment/Licence.lean`,
+`ProgramLogic/Knowledge/LicenceTower.lean` is `ProgramLogic/Level/Licence.lean`,
+`Model/Contracts/DescentTower.lean` is `Model/Combined/Descent.lean`, and
+`Model/InvTower/Cell.lean` is `Model/Inv/Cell.lean`;
+`Examples/ProgramLogic/Knowledge/StoredTaskFlat.lean` was removed, and the examples of the two
+foundations are in `Examples/Model/Foundations/` and `Examples/ProgramLogic/Foundations/`. Some
+lattice declarations were renamed: `known_eq_gfp` of `Model/Regimes/Monotone.lean` (row 8) is
+`knownAmong_eq_gfp`, and `known_of_antitone` (row 10) is `knownAmong_of_antitone`, beside
+`known_generated_of_antitone` for what is known. Every other declaration that a row names exists
+under its name, in the file that the row names or in the file it went to.
 
 The work is the commits `f1673f4..HEAD` of the branch `agent/no-step-index-theory`. The package
 has 164 files. 137 of them were only moved: apart from comments and import lines their
