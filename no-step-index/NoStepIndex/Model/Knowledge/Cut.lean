@@ -2,7 +2,7 @@ import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Knowledge at a cut
 
-The one construction of the theory of self-reference (`docs/consistent-knowledge.md`, §1.4). For
+The one construction of the theory of self-reference (`docs/consistent-knowledge.md`, §1.3). For
 a validity `V` with no law and a knowledge `u`, the *cut*, `knownAt u V` is what is known
 (`known`, `NoStepIndex/Model/Knowledge/Knowledge.lean`) for the validity `cutAt u V` of the world
 closed at `u`: knowledge is read below `u`, and only what is below `u` is valid. It is below the

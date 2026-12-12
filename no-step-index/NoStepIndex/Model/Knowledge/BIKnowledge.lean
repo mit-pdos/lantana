@@ -43,7 +43,7 @@ class of admissible knowledges that is closed under `V` and under meets (`Lattic
 choice of the class, so the logic has no parameter for it.
 
 `knownAt u V` is what is known for `V` in the world closed at the cut `u` (`Lattice.knownAt`). Its
-rules are those of Theorem 4 of the note (§1.4): it is in the cut (`knownAt_le`); it is
+rules are those of Theorem 2 of the note (§1.3): it is in the cut (`knownAt_le`); it is
 consistent, so its claims unfold (`knownAt_elim`); a family inside the cut is known if each of its
 claims is valid at every global knowledge of the closed world that contains the family, read below
 the cut (`knownAt_coind`); a consistent knowledge is what is known in the world closed at itself
