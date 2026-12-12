@@ -141,8 +141,9 @@ import NoStepIndex.HeapLang.Scoped
 -- Examples: Basics
 import NoStepIndex.Examples.Model.Basics.NegativeFixpoint
 import NoStepIndex.Examples.Model.Basics.ProofMode
--- Examples: Foundations (exact storage, by rank alone)
+-- Examples: Foundations (exact storage, by rank alone; two claims, by knowledge alone)
 import NoStepIndex.Examples.Model.Foundations.Storage
+import NoStepIndex.Examples.Model.Foundations.TwoClaims
 -- Examples: Order
 import NoStepIndex.Examples.Model.Order.MixedFixpoint
 -- Examples: Knowledge (what is known, stored at its own rank, with no program)
@@ -175,9 +176,12 @@ import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
 import NoStepIndex.Examples.ProgramLogic.Basics.InvNotCovariant
 import NoStepIndex.Examples.ProgramLogic.Basics.Nested
 import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
--- Examples: Foundations (a callback that stores itself, by knowledge alone; on a flat world)
+-- Examples: Foundations (a callback that stores itself, by knowledge alone; on a flat world; in
+-- the tower, where both foundations meet; the decoder with no floor at the first rank)
 import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat
+import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
+import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
 -- Examples: Library
 import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
 import NoStepIndex.Examples.ProgramLogic.Library.Lock
