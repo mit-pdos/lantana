@@ -210,8 +210,9 @@ stores the weakest precondition itself, over the cut at its rank (`queueCalls r 
 at `cut r`); the queue of `Examples/ProgramLogic/Stored/TaskQueueFloor.lean` stores its floor (`queueCallsF r E₀
 q`: `floor r` at `E₀`). The rules of the clients (`queueCallsOf.pwp_put`, …) and the branch
 `runTask` of an implementation (`queueCallsOf.runTask_linked`) are proved once, here. -/
-def queueCallsOf (st : QProp I B GF → QProp I B GF) (hst : ∀ {P Q : QProp I B GF}, (P ⊢ Q) → st P ⊢ st Q)
-    (E₀ : NSet (IName I)) (q : Val) : CallSpec (QProp I B GF) (IName I) Exp Val where
+def queueCallsOf (st : QProp I B GF → QProp I B GF)
+    (hst : ∀ {P Q : QProp I B GF}, (P ⊢ Q) → st P ⊢ st Q) (E₀ : NSet (IName I)) (q : Val) :
+    CallSpec (QProp I B GF) (IName I) Exp Val where
   spec W E e Q := iprop(
     (∃ f a : Val, ⌜e = hl(v(&putV) v(&q) v((&f, &a)))⌝ ∗
       st (W (E₀, hl(v(&f) v(&a)), fun _ => iprop(True))) ∗ Q hl_val(#())) ∨
@@ -300,7 +301,8 @@ the weakest precondition of the task handed to `put` receives the proposition. S
 against the interface of the queue `q` carries over to a static interface of a family of queues,
 given the token of `q` (`CallSpec.gwp_of_instance`; `forever_spec_family`, … in
 `Examples/ProgramLogic/Static/TaskQueueStaticClient.lean`). -/
-instance persFrame_queueCalls {r : I} {q : Val} : (queueCalls (B := B) (GF := GF) r q).PersFrame := by
+instance persFrame_queueCalls {r : I} {q : Val} :
+    (queueCalls (B := B) (GF := GF) r q).PersFrame := by
   refine ⟨fun P _ W E e Q => ?_⟩
   rw [queueCalls_spec, queueCalls_spec]
   iintro ⟨#HP, (⟨%f, %a, %h, HW, HQ⟩ | H)⟩
@@ -318,7 +320,8 @@ instance persFrame_queueCalls {r : I} {q : Val} : (queueCalls (B := B) (GF := GF
 
 /-- The interfaces of two queues of rank `r`, and their union, preserve fitting at `r`. -/
 example {r : I} {q₁ q₂ : Val} :
-    (queueIface (B := B) (GF := GF) r q₁).FitsAt r ∧ (queueIface (B := B) (GF := GF) r q₁ ∪ queueIface r q₂).FitsAt r :=
+    (queueIface (B := B) (GF := GF) r q₁).FitsAt r ∧
+      (queueIface (B := B) (GF := GF) r q₁ ∪ queueIface r q₂).FitsAt r :=
   ⟨inferInstance, inferInstance⟩
 
 /-! ### The rules of the clients, for every storage map -/
@@ -707,8 +710,8 @@ the handle of the queue whose tasks are against that interface, is a judgment at
 above `r`, against every composable interface and at every hypothesis (a closed program at `∅`
 and `⊥`): `CallSpec.pwpAt_link` with `queue_implements`, in one step (the queue and its lock are
 one library). -/
-theorem queue_link (h : r < b) {J' : QIface I B GF} [J'.Composable] {X : Cfg I B GF → QProp I B GF} {e : Exp}
-    {Φ : Val → QProp I B GF} :
+theorem queue_link (h : r < b) {J' : QIface I B GF} [J'.Composable]
+    {X : Cfg I B GF → QProp I B GF} {e : Exp} {Φ : Val → QProp I B GF} :
     isQueue r N q (queueIface r q) ∗ pwpAt r (queueIface r q) ⊥ (cut r) e Φ ⊢
       pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link h queue_implements (union_cut_nspace_subset_cut h)
@@ -744,7 +747,8 @@ theorem task_run (h : r < b) {J' : QIface I B GF} [J'.Composable] {X : Cfg I B G
 
 /-- Running a task of the queue is safe at every level above `r`, from the handle alone, against
 every composable interface and at every hypothesis: the client rule `pwp_runTask`, linked. -/
-theorem runTask_spec (h : r < b) {J' : QIface I B GF} [J'.Composable] {X : Cfg I B GF → QProp I B GF} :
+theorem runTask_spec (h : r < b) {J' : QIface I B GF} [J'.Composable]
+    {X : Cfg I B GF → QProp I B GF} :
     isQueue (B := B) (GF := GF) r N q (queueIface r q) ⊢
       pwpAt b J' X (cut b) hl(v(&runTaskV) v(&q)) (fun _ => iprop(True)) := by
   iintro #Hq
@@ -758,7 +762,8 @@ theorem runTask_spec (h : r < b) {J' : QIface I B GF} [J'.Composable] {X : Cfg I
 /-- The worker runs the tasks of the queue for ever at every level above `r`, against every
 composable interface and at every hypothesis: it never returns (postcondition `False`) and is
 never stuck. The worker as a client (`pwp_worker`), linked. -/
-theorem worker_spec (h : r < b) {J' : QIface I B GF} [J'.Composable] {X : Cfg I B GF → QProp I B GF} :
+theorem worker_spec (h : r < b) {J' : QIface I B GF} [J'.Composable]
+    {X : Cfg I B GF → QProp I B GF} :
     isQueue (B := B) (GF := GF) r N q (queueIface r q) ⊢
       pwpAt b J' X (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
   iintro #Hq

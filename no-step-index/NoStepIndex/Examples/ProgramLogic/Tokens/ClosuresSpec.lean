@@ -379,7 +379,8 @@ class TableFits (r : I) (Pre : Val → Val → FProp I B GF) (Post : Val → Val
   /-- The postconditions fit at `r`. -/
   fits_post : ∀ x a v, Fits r (Post x a v)
 
-variable {r b : I} {γ : Nat} {Pre : Val → Val → FProp I B GF} {Post : Val → Val → Val → FProp I B GF}
+variable {r b : I} {γ : Nat} {Pre : Val → Val → FProp I B GF}
+  {Post : Val → Val → Val → FProp I B GF}
 
 omit [HeapIn Loc (Option Val) B] [TokenIn Val B] in
 /-- A table that fits at `r` fits at every rank above `r`. -/

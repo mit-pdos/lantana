@@ -639,9 +639,9 @@ theorem main_safeF (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainFV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 2) (GF := Over NoLabels RegF)
-    (main_specF (B := QBase) (r := 1) (N := fun _ => True) (Nx := fun _ => True) (Ny := fun _ => True)
-      (N₃ := fun _ => True) Nat.one_lt_two NSet.infinite_univ NSet.infinite_univ NSet.infinite_univ
-      NSet.infinite_univ n) es' σ' hsteps
+    (main_specF (B := QBase) (r := 1) (N := fun _ => True) (Nx := fun _ => True)
+      (Ny := fun _ => True) (N₃ := fun _ => True) Nat.one_lt_two NSet.infinite_univ
+      NSet.infinite_univ NSet.infinite_univ NSet.infinite_univ n) es' σ' hsteps
 
 /-! ## The boundary: the handle of the queue is not storable at its rank -/
 

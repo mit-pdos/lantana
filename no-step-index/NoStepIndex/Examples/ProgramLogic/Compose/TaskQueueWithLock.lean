@@ -215,8 +215,8 @@ theorem lockLib_implements {J J' : QIface I B GF} :
 `CallSpec.pwpAt_link_union`, with the handles of the queue and the lock and the names of both
 invariants, into a judgment at every level `b` above `r`, against every composable interface and
 at every hypothesis. -/
-theorem link5 (h : r < b) {J' : QIface I B GF} [J'.Composable] {X : Cfg I B GF → QProp I B GF} {e : Exp}
-    {Φ : Val → QProp I B GF} :
+theorem link5 (h : r < b) {J' : QIface I B GF} [J'.Composable] {X : Cfg I B GF → QProp I B GF}
+    {e : Exp} {Φ : Val → QProp I B GF} :
     iprop(isQueue r Nq q (qwIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
       pwpAt r (qwIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link_union h queue_implements lockLib_implements
@@ -287,8 +287,9 @@ end Main
 /-- The closed-world statement: from the empty heap, no thread of `main5 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
 returns an integer (`pwpAt_adequacy_noLabels` at the base `QBase`, in the world
-`Over NoLabels RegF`, at the ranks `Nat`, with no names, from `main5_spec` at the level `1`, the queue and the lock both at rank `0`,
-the queue in the even local names and the lock in the odd ones). -/
+`Over NoLabels RegF`, at the ranks `Nat`, with no names, from `main5_spec` at the level `1`, the
+queue and the lock both at rank `0`, the queue in the even local names and the lock in the odd
+ones). -/
 theorem main5_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main5V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=

@@ -56,8 +56,8 @@ expression that is not applied at once: there the creation rule (`decr_create`,
 token made.
 
 Everything is stated at any base `B` with a heap and a registry of values (`FProp I B GF`, the
-setting of `Examples/ProgramLogic/Tokens/ClosuresSpec.lean`), except `ranks` and `mainT_safe`, at
-the base `FBase` of `fn_adequacy`. -/
+setting of `Examples/ProgramLogic/Tokens/ClosuresSpec.lean`), except `mainT_safe`, at the base
+`FBase` of `fn_adequacy`. -/
 
 noncomputable section
 
@@ -68,7 +68,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
 open ToVal (ofVal)
 open HeapLangNotation
-open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_create TableFits fn_adequacy)
+open Closures (FProp Cfg FIface fnTok fnIface pwp_fn_create TableFits fn_adequacy)
 open TaskQueue (acquireV releaseV putV runTaskV initV waitV flagInv wait_spec)
 open Lock (isLock newLockV newLock_spec isLock_alloc counterRes gwp_acquire gwp_release)
 open TokenQueue (tqContent isTQ put_spec runTask_spec init_spec)
@@ -327,19 +327,19 @@ end Main
 
 /-! ## The ranks and the closed program -/
 
-/-- **The ranks**, at the base `FBase` and the ranks `Nat`: the preconditions, the content of the
+/-- **The ranks**, at the ranks `Nat`: the preconditions, the content of the
 queue's lock, the resource of the later lock `lk` and the body of the flag have rank `0`; the
 handles of the two locks rank `1`; the table fits at the level `1`. -/
 theorem ranks (γ : Nat) (N : Name → Prop) (x a q : Val) (c l : Loc) :
-    HasRank (tPre (I := Nat) (B := FBase) (GF := Over NoLabels RegF) x a) 0 ∧
-      HasRank (tqContent (I := Nat) (B := FBase) (GF := Over NoLabels RegF) γ tPre c) 0 ∧
-      HasRank (isTQ (I := Nat) (B := FBase) (GF := Over NoLabels RegF) (U := NoLabels) 0 N γ tPre
+    HasRank (tPre (I := Nat) (B := B) (GF := Over NoLabels RegF) x a) 0 ∧
+      HasRank (tqContent (I := Nat) (B := B) (GF := Over NoLabels RegF) γ tPre c) 0 ∧
+      HasRank (isTQ (I := Nat) (B := B) (GF := Over NoLabels RegF) (U := NoLabels) 0 N γ tPre
         q) 1 ∧
-      HasRank (counterRes (I := Nat) (B := FBase) (GF := Over NoLabels RegF) c) 0 ∧
-      HasRank (isLock (I := Nat) (B := FBase) (GF := Over NoLabels RegF) (U := NoLabels) 0 N
+      HasRank (counterRes (I := Nat) (B := B) (GF := Over NoLabels RegF) c) 0 ∧
+      HasRank (isLock (I := Nat) (B := B) (GF := Over NoLabels RegF) (U := NoLabels) 0 N
         hl_val(#l) (counterRes c)) 1 ∧
-      HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat FBase (Over NoLabels RegF)) 0 ∧
-      TableFits 1 (tPre (I := Nat) (B := FBase) (GF := Over NoLabels RegF)) tPost :=
+      HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat B (Over NoLabels RegF)) 0 ∧
+      TableFits 1 (tPre (I := Nat) (B := B) (GF := Over NoLabels RegF)) tPost :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance⟩
 

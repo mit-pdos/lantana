@@ -65,7 +65,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_call)
+open Closures (FProp Cfg FIface fnTok fnIface pwp_fn_call)
 open TaskQueue (putV takeV runTaskV workerV initV)
 
 variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B] [TokenIn Val B]

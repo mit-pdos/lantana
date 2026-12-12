@@ -64,9 +64,9 @@ queue, to the interface `queueIface r q₂ ∪ (queueIface r q₁ ∪ queueLibIf
   judgment at every level `b` above `Rank.succ r`, against every interface and at every hypothesis
   (`queueLib_closed`, then `pwpAt_mono`). `main2_safe`
   (`pwpAt_adequacy_tokAuth_noLabels (GF := Over NoLabels RegF)`, from the empty heap, at the base
-  `QBase`, at the ranks `Nat` with no names: the queues at rank `0`, the master invariant of the library at rank `1`, the
-  level `2`): no thread of any reachable configuration is stuck (the main thread, the two workers
-  and the tasks they run), and a value returned by the main thread is `#()`.
+  `QBase`, at the ranks `Nat` with no names: the queues at rank `0`, the master invariant of the
+  library at rank `1`, the level `2`): no thread of any reachable configuration is stuck (the main
+  thread, the two workers and the tasks they run), and a value returned by the main thread is `#()`.
 
 The propositions are `QProp I B GF` (`Examples/ProgramLogic/Library/TaskQueueCode.lean`) over any
 base `B` that has a heap and tokens (`TokenIn Val B`, for the static library). The closed-world

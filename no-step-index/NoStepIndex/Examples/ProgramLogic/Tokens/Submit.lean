@@ -41,7 +41,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Closures (FBase FProp Cfg FIface fnIface savedPre savedPost)
+open Closures (FProp Cfg FIface fnIface savedPre savedPost)
 open TaskQueue (putV initV waitV flagInv wait_spec)
 open TokenQueue (isTQ init_spec)
 open SavedFn (isFn isFn_create isFn_call savedPre_mono fn_adequacy_saved)
@@ -194,7 +194,8 @@ declares its own specification (`g_create`); `submit` wraps it (`Submit.spec`), 
 program gives the floor of `g`'s precondition from its cell. -/
 theorem mainSub_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (n : Int) :
-    ⊢ pwpAt r (fnIface (B := B) (GF := GF) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainSubV) #n)
+    ⊢ pwpAt r (fnIface (B := B) (GF := GF) r γ (savedPre r) (savedPost r)) ⊥ (cut r)
+        hl(v(&mainSubV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have hr0 : 0 < r := Nat.lt_trans h0 hr
   have hz : NSet.Subset (nspace 0 N) (cut r) := nspace_subset_cut hr0

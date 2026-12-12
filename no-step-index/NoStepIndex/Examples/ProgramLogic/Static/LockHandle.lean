@@ -48,9 +48,10 @@ base `B` that has a heap and tokens (`TokenIn Val B`). The closed-world statemen
   `pwp_newLock_at`, `pwp_acquire_at` and `pwp_release_at`; no entry of the table is named and the
   table is not unfolded: the proof is generic in the table, under `[∀ c, InTable Res (slotRes r γq
   c)]`. `maker` is by coinduction (`makerHyp_pwp`, `maker_spec`). `mainSlot_safe`: from the empty
-  heap, at the base `QBase`, no thread of any reachable configuration is stuck (`qlLib_closed` with the lock library at
-  the rank `1` of the queue, at the level `3`). No direct handle can do this: the resource has the
-  rank `r` of the code that uses the lock, and `isLock` needs a rank below the level.
+  heap, at the base `QBase`, no thread of any reachable configuration is stuck (`qlLib_closed` with
+  the lock library at the rank `1` of the queue, at the level `3`). No direct handle can do this:
+  the resource has the rank `r` of the code that uses the lock, and `isLock` needs a rank below the
+  level.
 * **Tables compose.** `bothTab r γq := Table.sum (Table.ofLoc counterRes) (slotTab r γq)`: both
   kinds of resource are entries by instance search, the sum has the rank `r` (the maximum of `0`
   and `r`, computed by `RankEq`) and the lock library over it preserves fitting at `r` (an
@@ -104,7 +105,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface acquireV releaseV putV initV noopV queueCalls_spec taskWp
+open TaskQueue (QProp Cfg QIface acquireV releaseV putV initV noopV queueCalls_spec taskWp
   noop_taskWp)
 open TaskQueueStatic (queueLib_spec queueLibIface pwp_init pwp_put_tok)
 open Lock (newLockV incrV lockCalls lockIface isLock newLock_spec isLock_alloc
@@ -342,7 +343,8 @@ theorem slotRes_elim {c : Loc} :
 
 /-- A task in the cell gives the resource of a slot. -/
 theorem slotRes_intro {c : Loc} {f a : Val} :
-    c ↦ hl_val((&f, &a)) ∗ taskWp r (queueLibIface r γq) f a ⊢ slotRes (B := B) (GF := GF) r γq c := by
+    c ↦ hl_val((&f, &a)) ∗ taskWp r (queueLibIface r γq) f a ⊢
+      slotRes (B := B) (GF := GF) r γq c := by
   rw [slotRes_eq]
   iintro ⟨Hc, Hwp⟩
   iexists f, a
@@ -512,10 +514,10 @@ abbrev slotTab [LabelGS I B GF U] (r : I) (γq : Nat) : Val → QProp I B GF :=
 /-- `mainSlot` is safe: from the empty heap, however the main thread, the workers of the queue and
 the tasks they run interleave, no thread of any reachable configuration is stuck
 (`pwpAt_adequacy_tokFree_noLabels` at the base `QBase`, in the world `Over NoLabels RegF` at the
-ranks `Nat`, with no names, at the level `3`: the queues and the locks at rank `1`, their master invariants at rank
-`2`; the registries `0` (queues) and `1` (locks) taken from the free registries of the initial
-base; both master invariants allocated and both libraries linked at once by `qlLib_closed`, with
-the lock library over the table of the slots at the rank of the queue). -/
+ranks `Nat`, with no names, at the level `3`: the queues and the locks at rank `1`, their master
+invariants at rank `2`; the registries `0` (queues) and `1` (locks) taken from the free registries
+of the initial base; both master invariants allocated and both libraries linked at once by
+`qlLib_closed`, with the lock library over the table of the slots at the rank of the queue). -/
 theorem mainSlot_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainSlotV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
@@ -554,7 +556,8 @@ example [LabelGS I B GF U] {r : I} {γq γl : Nat} {c : Loc} :
 /-- `mainSlot` with the lock library over the sum: the same proof (`mainSlot_spec`, generic in the
 table), at the sum. -/
 example [LabelGS I B GF U] {r : I} {γq γl : Nat} :
-    ⊢ pwpAt r (qlLibIface r γq γl (bothTab (B := B) (GF := GF) r γq)) ⊥ (cut r) hl(v(&mainSlotV) #())
+    ⊢ pwpAt r (qlLibIface r γq γl (bothTab (B := B) (GF := GF) r γq)) ⊥ (cut r)
+        hl(v(&mainSlotV) #())
       (fun _ => iprop(True)) :=
   mainSlot_spec
 

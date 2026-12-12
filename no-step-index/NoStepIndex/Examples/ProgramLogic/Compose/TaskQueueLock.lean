@@ -330,15 +330,15 @@ end Main
 /-- The closed-world statement: from the empty heap, no thread of `main3 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
 returns an integer (`pwpAt_adequacy_noLabels` at the base `QBase`, in the world
-`Over NoLabels RegF`, at the ranks `Nat`, with no names, from the sequentially linked `main3_spec_seq`, at the level `1`, the queue
-and the lock both at rank `0`, the queue in the even local names and the lock in the odd
-ones). -/
+`Over NoLabels RegF`, at the ranks `Nat`, with no names, from the sequentially linked
+`main3_spec_seq`, at the level `1`, the queue and the lock both at rank `0`, the queue in the even
+local names and the lock in the odd ones). -/
 theorem main3_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := result3) (GF := Over NoLabels RegF)
-    (main3_spec_seq (B := QBase) (r := 0) Nat.zero_lt_one NSet.infinite_even NSet.infinite_odd) es' σ'
-    hsteps
+    (main3_spec_seq (B := QBase) (r := 0) Nat.zero_lt_one NSet.infinite_even NSet.infinite_odd)
+    es' σ' hsteps
 
 /-! ## Larger worlds and other decoders -/
 
@@ -377,11 +377,11 @@ open LabelSumExamples (SavedLookupU SavedLookupGF SavedRefU savedLookupBlock sav
 open LookupExamples (LookupU)
 
 /-- The decoders assembled by a sum of libraries of names in `Examples/Model/Labels/LabelSum.lean`,
-at the base `QBase` of the closed development, in the world of invariants and saved propositions
-over their names, are stratified and solve the sum of the two open blocks. -/
+at the base `B`, in the world of invariants and saved propositions over their names, are
+stratified and solve the sum of the two open blocks. -/
 example {I : Type} [Rank I] :
-    Stratified (savedLookupGfp (I := I) (B := QBase) (GF := SavedLookupGF)) ∧
-    savedLookupBlock.IsFixedPoint (savedLookupGfp (I := I) (B := QBase) (GF := SavedLookupGF)) :=
+    Stratified (savedLookupGfp (I := I) (B := B) (GF := SavedLookupGF)) ∧
+    savedLookupBlock.IsFixedPoint (savedLookupGfp (I := I) (B := B) (GF := SavedLookupGF)) :=
   ⟨inferInstance, inferInstance⟩
 
 variable [LabelGS I B SavedLookupGF SavedLookupU]

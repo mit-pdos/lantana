@@ -70,8 +70,8 @@ own: what they own is in the table, at the level `r`.
   themselves (the storing queue of `Examples/ProgramLogic/Library/TaskQueue.lean`) has the rank of the judgments.
 
 Everything is stated at any base `B` with a heap and a registry of values (`FProp I B GF`, the
-setting of `Examples/ProgramLogic/Tokens/ClosuresSpec.lean`), except `ranks` and `mainO_safe`, at
-the base `FBase` of `fn_adequacy`.
+setting of `Examples/ProgramLogic/Tokens/ClosuresSpec.lean`), except `mainO_safe`, at the base
+`FBase` of `fn_adequacy`.
 -/
 
 noncomputable section
@@ -83,7 +83,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
 open ToVal (ofVal)
 open HeapLangNotation
-open Closures (FBase FProp Cfg FIface fnTokOnce fnTkt fnIface pwp_fn_create_once pwp_fn_call_once
+open Closures (FProp Cfg FIface fnTokOnce fnTkt fnIface pwp_fn_create_once pwp_fn_call_once
   TableFits truePre truePost fn_adequacy)
 open TaskQueue (putV takeV runTaskV workerV initV waitV flagInv wait_spec)
 
@@ -415,18 +415,18 @@ end Main
 
 /-! ## The ranks and the closed program -/
 
-/-- **The ranks**, at the base `FBase` and the ranks `Nat`: the queue's element, its content and its precondition have
+/-- **The ranks**, at the ranks `Nat`: the queue's element, its content and its precondition have
 rank `0`, its handle rank `1`; the judgment the task owns (the resource `R` of `mainO_spec`) fits
 at the level `1` of the table, which fits at `1`. -/
-theorem ranks [LabelGS Nat FBase (Over NoLabels RegF) NoLabels] (γ : Nat) (N : Name → Prop)
+theorem ranks [LabelGS Nat B (Over NoLabels RegF) NoLabels] (γ : Nat) (N : Name → Prop)
     (t q : Val) (x c l : Loc) :
-    HasRank (onceTask (I := Nat) (B := FBase) (GF := Over NoLabels RegF) γ truePre t) 0 ∧
-      HasRank (oqContent (I := Nat) (B := FBase) (GF := Over NoLabels RegF) γ truePre l) 0 ∧
-      HasRank (isOQ (I := Nat) (B := FBase) (GF := Over NoLabels RegF) (U := NoLabels) 0 N γ
+    HasRank (onceTask (I := Nat) (B := B) (GF := Over NoLabels RegF) γ truePre t) 0 ∧
+      HasRank (oqContent (I := Nat) (B := B) (GF := Over NoLabels RegF) γ truePre l) 0 ∧
+      HasRank (isOQ (I := Nat) (B := B) (GF := Over NoLabels RegF) (U := NoLabels) 0 N γ
         truePre q) 1 ∧
-      Fits 1 (pwpAt 1 (fnIface (B := FBase) (GF := Over NoLabels RegF) 1 γ truePre truePost) ⊥
+      Fits 1 (pwpAt 1 (fnIface (B := B) (GF := Over NoLabels RegF) 1 γ truePre truePost) ⊥
         (cut 1) hl(v(&(kV x c)) #()) (fun _ => iprop(True))) ∧
-      TableFits 1 (truePre (I := Nat) (B := FBase) (GF := Over NoLabels RegF)) truePost :=
+      TableFits 1 (truePre (I := Nat) (B := B) (GF := Over NoLabels RegF)) truePost :=
   ⟨inferInstance, inferInstance, inferInstance,
     fits_pwpAt (fun σ => fits_heapInterp 1 (heapOf σ)) (fun _ => fits_true 1)
       (NSet.Subset.refl _) (fun _ => fits_true 1), inferInstance⟩

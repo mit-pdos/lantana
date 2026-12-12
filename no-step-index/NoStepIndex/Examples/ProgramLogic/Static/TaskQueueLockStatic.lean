@@ -98,7 +98,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface queueIface taskWp)
+open TaskQueue (QProp Cfg QIface queueIface taskWp)
 open TaskQueueStatic (initCalls queueLib queueLibIface queueFam pwp_init pwp_put_tok
   pwp_runTask_tok queueLib_implements queueFam_alloc pwp_of_queue)
 open Lock (incrV lockIface counterRes fits_counterRes)
@@ -145,8 +145,8 @@ that of the lock `l` protecting `counterRes c` (`pwp_of_lock`, with the entry `c
 unfolded to `counterRes c`, which instance search does not do). -/
 theorem pwp_of_counterLock {γl : Nat} {S : NSet (IName I)} {d : Label I B GF U → QProp I B GF}
     {J : QIface I B GF} [Iface.Sub (lockLibIface γl counterTab) J] [J.PersFrame]
-    {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I B GF} {l : Val}
-    {c : Loc} :
+    {X : Cfg I B GF → QProp I B GF} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I B GF}
+    {l : Val} {c : Loc} :
     tok γl hl_val((&l, #c)) ∗ pwp S d (lockIface l (counterRes c) ∪ J) X E e Φ ⊢
       pwp S d J X E e Φ :=
   pwp_of_lock counterTab (x := hl_val(#c))
@@ -334,9 +334,9 @@ end Link
 main thread, the worker of the queue and the tasks it runs interleave, no thread of any reachable
 configuration is stuck, and if the main thread returns, it returns an integer (the statement of
 `TaskQueueLock.main3_safe`; `pwpAt_adequacy_tokFree_noLabels` at the base `QBase`, in the world
-`Over NoLabels RegF` at the ranks `Nat`, with no names, at the level `3`: the locks at rank `0` and their master
-invariant at rank `1`, the queues at rank `1` and their master invariant at rank `2`; the
-registries `0` (queues) and `1` (locks) taken from the free registries of the initial base; both
+`Over NoLabels RegF` at the ranks `Nat`, with no names, at the level `3`: the locks at rank `0` and
+their master invariant at rank `1`, the queues at rank `1` and their master invariant at rank `2`;
+the registries `0` (queues) and `1` (locks) taken from the free registries of the initial base; both
 master invariants allocated and both libraries linked at once by `qlLib_closed`). -/
 theorem main3S_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :

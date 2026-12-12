@@ -46,7 +46,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Closures (FBase FProp Cfg FIface fnIface savedPre savedPost TableFits)
+open Closures (FProp Cfg FIface fnIface savedPre savedPost TableFits)
 open TaskQueue (putV runTaskV flagInv wait_spec)
 open Lock (isLock newLock_spec isLock_alloc counterRes)
 open TokenQueue (tqContent isTQ put_spec runTask_spec init_spec)
@@ -218,7 +218,8 @@ at a bound `s₀` between the tasks' rank `0` and `r`. The closures declare thei
 specifications where they are created (`decr_create`, `helper_create`); no table is written. -/
 theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (n : Int) :
-    ⊢ pwpAt r (fnIface (B := B) (GF := GF) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainTV) #n)
+    ⊢ pwpAt r (fnIface (B := B) (GF := GF) r γ (savedPre r) (savedPost r)) ⊥ (cut r)
+        hl(v(&mainTV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have hr0 : 0 < r := Nat.lt_trans h0 hr
   have hz : NSet.Subset (nspace 0 N) (cut r) := nspace_subset_cut hr0
@@ -297,23 +298,23 @@ end Main
 
 /-! ## The ranks and the closed program -/
 
-/-- **The ranks**, at the base `FBase` and the ranks `Nat`, in the world `SavedGF` of invariants and saved predicates:
+/-- **The ranks**, at the ranks `Nat`, in the world `SavedGF` of invariants and saved predicates:
 the private state of `decr` has rank `0` and its `isFn` rank `1`, for any postcondition; the
 queue's bound is `1` (its preconditions and its content at `1`, its handle at `2`); the counter's
 lock and the flag as in `TokenQueueClient.ranks`; the table of saved predicates fits at the level
 `2`. -/
 theorem ranks (γ : Nat) (N : Name → Prop) (x a f q : Val) (c l : Loc)
-    (Ψ : Val → FProp Nat FBase SavedGF) :
-    HasRank (decrPre (B := FBase) (GF := SavedGF) a) 0 ∧
-      HasRank (isFn (B := FBase) (GF := SavedGF) 0 γ f decrPre Ψ) 1 ∧
-      HasRank (savedPre (B := FBase) (GF := SavedGF) 1 x a) 1 ∧
-      HasRank (tqContent (I := Nat) (B := FBase) (GF := SavedGF) γ (savedPre 1) c) 1 ∧
-      HasRank (isTQ (I := Nat) (B := FBase) (GF := SavedGF) (U := NoLabels) 1 N γ (savedPre 1)
+    (Ψ : Val → FProp Nat B SavedGF) :
+    HasRank (decrPre (B := B) (GF := SavedGF) a) 0 ∧
+      HasRank (isFn (B := B) (GF := SavedGF) 0 γ f decrPre Ψ) 1 ∧
+      HasRank (savedPre (B := B) (GF := SavedGF) 1 x a) 1 ∧
+      HasRank (tqContent (I := Nat) (B := B) (GF := SavedGF) γ (savedPre 1) c) 1 ∧
+      HasRank (isTQ (I := Nat) (B := B) (GF := SavedGF) (U := NoLabels) 1 N γ (savedPre 1)
         q) 2 ∧
-      HasRank (isLock (I := Nat) (B := FBase) (GF := SavedGF) (U := NoLabels) 0 N hl_val(#l)
+      HasRank (isLock (I := Nat) (B := B) (GF := SavedGF) (U := NoLabels) 0 N hl_val(#l)
         (counterRes c)) 1 ∧
-      HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat FBase SavedGF) 0 ∧
-      TableFits 2 (savedPre (B := FBase) (GF := SavedGF) 2) (savedPost 2) :=
+      HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat B SavedGF) 0 ∧
+      TableFits 2 (savedPre (B := B) (GF := SavedGF) 2) (savedPost 2) :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance⟩
 

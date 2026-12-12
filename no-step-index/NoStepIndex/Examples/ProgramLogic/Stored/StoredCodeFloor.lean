@@ -66,8 +66,8 @@ there is no rank condition on them, since the floor fits at `r` by construction.
   calls its content (`call_spec`). `mainA` creates a counter closure (the version with the
   invariant), puts it in a cell, forks a thread that calls the stored closure, replaces it by a
   second counter closure and calls the cell's content (`mainA_spec`); closed safety from the empty
-  heap (`mainA_safe`, at the base `QBase`, at the ranks `Nat`: the counters' invariants at rank `0`, the cell at rank
-  `1`, the level `2`).
+  heap (`mainA_safe`, at the base `QBase`, at the ranks `Nat`: the counters' invariants at rank `0`,
+  the cell at rank `1`, the level `2`).
 
 **The boundary.** The handle of an invariant whose body has rank `r` has the rank
 `Rank.succ r`. It does not fit at `r` (`not_fits_invP`, `Model/InvTower/Invariants.lean`), and its
@@ -692,8 +692,8 @@ theorem mainA_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainAV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwpAt_adequacy_noLabels (I := Nat) (b := 2) (φ := fun _ => True) (GF := Over NoLabels RegF)
-    (mainA_spec (B := QBase) (r := 1) (J := ∅) (N := fun _ => True) (Nc := fun _ => True) Nat.one_lt_two
-      NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps).1
+    (mainA_spec (B := QBase) (r := 1) (J := ∅) (N := fun _ => True) (Nc := fun _ => True)
+      Nat.one_lt_two NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps).1
 
 /-! ### The boundary -/
 
@@ -1011,8 +1011,8 @@ theorem mainB_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainBV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) :=
   pwpAt_adequacy_noLabels (I := Nat) (b := 2) (GF := Over NoLabels RegF)
-    (mainB_spec (B := QBase) (r := 1) (J := ∅) (Ny := fun _ => True) (Ns := fun _ => True) Nat.one_lt_two
-      NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
+    (mainB_spec (B := QBase) (r := 1) (J := ∅) (Ny := fun _ => True) (Ns := fun _ => True)
+      Nat.one_lt_two NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
 
 end StoredCodeFloor
 end NoStepIndex

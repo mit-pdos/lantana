@@ -47,8 +47,8 @@ rewriting (the example after `savedPre_intro`; `Examples/ProgramLogic/Tokens/Tok
   with the preconditions `savedPre s₀` needs: they are preconditions at every bound `r ≥ s₀`, they
   have the rank `s₀`, and `isFn` with the floor of `Φ a` gives a token with one, when `s < s₀`.
 * `fn_adequacy_saved`: adequacy at the base `FBase`, in the world `SavedGF` of invariants and
-  saved predicates over values, with no names (`Closures.fn_adequacy_of_invGS` at the interpretation `noLabelDec`); the
-  client is proved for every instance `LabelGS` of that world. -/
+  saved predicates over values, with no names (`Closures.fn_adequacy_of_invGS` at the interpretation
+  `noLabelDec`); the client is proved for every instance `LabelGS` of that world. -/
 
 noncomputable section
 
@@ -153,7 +153,8 @@ hypothesis, from `isFn` and the floor of `Φ a`, the application `fv a` returns 
 the floor of `Ψ (a, v)`. -/
 theorem isFn_call {S : NSet (IName Nat)} {d : Label Nat B GF U → FProp Nat B GF}
     {J : FIface Nat B GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat B GF → FProp Nat B GF} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat B GF} {fv a : Val}
+    {X : Cfg Nat B GF → FProp Nat B GF} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat B GF}
+    {fv a : Val}
     (hs : s < r) (hE : NSet.Subset (cut r) E) :
     iprop(isFn s γ fv Φ Ψ ∗ floor s (Φ a) ∗ (∀ v, floor s (Ψ hl_val((&a, &v))) -∗ Φ' v)) ⊢
       pwp S d J X E hl(v(&fv) v(&a)) Φ' := by
@@ -179,7 +180,8 @@ theorem savedPre_mono {s₀ : Nat} (h : s₀ ≤ r) {x a : Val} :
     sep_mono_left (pure_mono fun h' => ⟨Nat.lt_of_lt_of_le h'.1 h, h'.2⟩)
 
 /-- The preconditions of the table at the bound `s₀` have the rank `s₀` (`tableFits_saved`). -/
-instance hasRank_savedPre (s₀ : Nat) (x a : Val) : HasRank (savedPre (B := B) (GF := GF) s₀ x a) s₀ :=
+instance hasRank_savedPre (s₀ : Nat) (x a : Val) :
+    HasRank (savedPre (B := B) (GF := GF) s₀ x a) s₀ :=
   ⟨(tableFits_saved (B := B) (GF := GF) s₀).fits_pre x a⟩
 
 omit [HeapIn Loc (Option Val) B] in
@@ -232,10 +234,10 @@ abbrev SavedGF : Type → Type :=
   GProd (Over NoLabels RegF) (GNamed (Over NoLabels (SavedPredF Val)))
 
 /-- **Adequacy for the clients of the table of saved predicates.** At the base `FBase`, at the
-ranks `Nat`, in the world `SavedGF` of invariants and saved predicates with no names, a client at a level `r` against
-the interface of the table of saved predicates (registry `0`), proved for every instance
-`LabelGS` of that world, with a pure postcondition `φ`, run from the empty heap: no thread of any
-reachable configuration is stuck, and a value returned by the main thread satisfies `φ`
+ranks `Nat`, in the world `SavedGF` of invariants and saved predicates with no names, a client at a
+level `r` against the interface of the table of saved predicates (registry `0`), proved for every
+instance `LabelGS` of that world, with a pure postcondition `φ`, run from the empty heap: no thread
+of any reachable configuration is stuck, and a value returned by the main thread satisfies `φ`
 (`Closures.fn_adequacy_of_invGS` at the interpretation `noLabelDec`). -/
 theorem fn_adequacy_saved {r : Nat} {e : Exp} {φ : Val → Prop}
     (h : ∀ [LabelGS Nat FBase SavedGF NoLabels],

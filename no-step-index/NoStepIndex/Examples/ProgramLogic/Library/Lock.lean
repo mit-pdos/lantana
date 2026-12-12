@@ -171,8 +171,8 @@ theorem fits_pwp_lockIface [LabelGS I B GF U] {b : I} (hP : Fits b P) {E : NSet 
 section Client
 
 variable {S : NSet (IName I)} {d : Label I B GF U → QProp I B GF}
-  {J : Iface (QProp I B GF) (IName I) Exp Val} {X Y : Cfg I B GF → QProp I B GF} {E T : NSet (IName I)}
-  {R : QProp I B GF} {Φ : Val → QProp I B GF}
+  {J : Iface (QProp I B GF) (IName I) Exp Val} {X Y : Cfg I B GF → QProp I B GF}
+  {E T : NSet (IName I)} {R : QProp I B GF} {Φ : Val → QProp I B GF}
 
 /-- The rule of `acquire` for a callable lock (`CallSpec.Callable`: through an interface that
 contains the lock's, or by the handle of the lock, `Lock.callable`), over every domain, against
@@ -277,8 +277,9 @@ theorem lockInv_acc (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspac
 
 /-- Creating a lock, physically: `newLock #()` returns a fresh cell holding `#false`. Over every
 domain, against every interface, at every mask and every coinduction hypothesis. -/
-theorem newLock_spec {d : Label I B GF U → QProp I B GF} {J : Iface (QProp I B GF) (IName I) Exp Val}
-    {X : Cfg I B GF → QProp I B GF} {Φ : Val → QProp I B GF} :
+theorem newLock_spec {d : Label I B GF U → QProp I B GF}
+    {J : Iface (QProp I B GF) (IName I) Exp Val} {X : Cfg I B GF → QProp I B GF}
+    {Φ : Val → QProp I B GF} :
     iprop(∀ c : Loc, c ↦ hl_val(#false) -∗ Φ hl_val(#c)) ⊢
       pwp S d J X E hl(v(&newLockV) #()) Φ := by
   iintro HΦ

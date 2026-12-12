@@ -15,8 +15,9 @@ resource of a lock is an entry of a *table* fixed by the development,
 
 (every entry of one rank `r`, `[∀ x, HasRank (Res x) r]`), and an instance is the pair of the
 lock's value `l` and the entry `x`: its token is `tok γ (l, x)`, the pair as a value (the base `B`
-has a registry of values, `TokenIn Val B`, next to its heap). So a lock may protect any resource of the table, chosen at run
-time. The code of the lock does not change (`newLockV`, `acquireV`, `releaseV`).
+has a registry of values, `TokenIn Val B`, next to its heap). So a lock may protect any resource of
+the table, chosen at run time. The code of the lock does not change (`newLockV`, `acquireV`,
+`releaseV`).
 
 **The interface** (`lockLib γ Res`, over the registry `γ` of the token interface `TokenG`):
 
@@ -117,7 +118,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface acquireV releaseV)
+open TaskQueue (QProp Cfg QIface acquireV releaseV)
 open Lock
 
 variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B] [TokenIn Val B]
@@ -136,7 +137,8 @@ example (γ : Nat) (p : Val × Val) : HasRank (lockTok γ p : QProp I B GF) Rank
 
 /-- Creation as a call: `newLock #()` takes the resource `Res x` of an entry `x` of the table,
 chosen by the caller, and returns a lock `l` with the token of `(l, x)`. -/
-def newLockCalls (γ : Nat) (Res : Val → QProp I B GF) : CallSpec (QProp I B GF) (IName I) Exp Val where
+def newLockCalls (γ : Nat) (Res : Val → QProp I B GF) :
+    CallSpec (QProp I B GF) (IName I) Exp Val where
   spec _ _ e Q := iprop(⌜e = hl(v(&newLockV) #())⌝ ∗
     ∃ x, Res x ∗ ∀ l, tok γ hl_val((&l, &x)) -∗ Q l)
   mono _ _ _ _ _ _ := .rfl
@@ -174,7 +176,8 @@ instance firstOrder_newLockCalls : (newLockCalls γ Res).FirstOrder :=
 
 /-- The calls of every registered lock: the family, over the instances `(l, x)`, of the calls of
 the lock `l` protecting the entry `Res x`, each under the token of `(l, x)`. -/
-abbrev lockFamily (γ : Nat) (Res : Val → QProp I B GF) : CallSpec (QProp I B GF) (IName I) Exp Val :=
+abbrev lockFamily (γ : Nat) (Res : Val → QProp I B GF) :
+    CallSpec (QProp I B GF) (IName I) Exp Val :=
   CallSpec.family (lockTok γ) fun p => lockCalls p.1 (Res p.2)
 
 /-- The lock library over the table `Res`: creation, and the calls of every registered lock. -/

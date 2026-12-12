@@ -58,13 +58,13 @@ the queue's invariant, whose tasks are against the union at the new queue, is al
 
 **Item 4: adequacy** (`main4_safe`). At the base `QBase`, at the ranks `Nat`, with the small
 world at `r₀ = 1`, the queue and the lock at `r = 2` and the main program at the level `3`, so the
-weakening of item 2 goes from `cut 1` to `cut 2`. The program runs in the world `SavedLookupGF` of invariants and
-saved propositions, at the greatest decoder `savedLookupGfp`, the decoder of the development,
-assembled from two libraries of names in `Examples/Model/Labels/LabelSum.lean`, and `tick` is
-verified at its truncation below `1` (`truncDec`: the same interpretation at rank `0`, `False`
-from rank `1` on; the two differ at rank `1`, `truncDec_savedLookupGfp_ne`). From the empty
-heap, no thread of a reachable configuration is stuck (the main thread, the worker and the tasks
-it runs) and a value returned by the main thread is `#()`.
+weakening of item 2 goes from `cut 1` to `cut 2`. The program runs in the world `SavedLookupGF` of
+invariants and saved propositions, at the greatest decoder `savedLookupGfp`, the decoder of the
+development, assembled from two libraries of names in `Examples/Model/Labels/LabelSum.lean`, and
+`tick` is verified at its truncation below `1` (`truncDec`: the same interpretation at rank `0`,
+`False` from rank `1` on; the two differ at rank `1`, `truncDec_savedLookupGfp_ne`). From the empty
+heap, no thread of a reachable configuration is stuck (the main thread, the worker and the tasks it
+runs) and a value returned by the main thread is `#()`.
 
 ## What is not shown
 
@@ -302,16 +302,17 @@ theorem truncDec_agree {D : (r : I) → U (Carrier B GF r) → QProp I B GF} {b 
   simp only [truncDec, ht, ↓reduceIte]
   exact .rfl
 
+omit [HeapIn Loc (Option Val) B] in
 /-- The two decoders of `main4_safe` differ at the rank `1`: at the reference `ref γ` of rank `1`
 to a saved proposition, the greatest solution `savedLookupGfp` holds after an update that
 allocates `γ` (`savedRef_alloc`), and its truncation below `1` is `False`; a basic update to
 `False` is impossible (`Pred.bupd_soundness`). -/
 theorem truncDec_savedLookupGfp_ne :
-    ¬∀ u, truncDec (savedLookupGfp (I := Nat) (B := QBase) (GF := SavedLookupGF)) 1 1 u ⊣⊢
+    ¬∀ u, truncDec (savedLookupGfp (I := Nat) (B := B) (GF := SavedLookupGF)) 1 1 u ⊣⊢
       savedLookupGfp 1 u := by
   intro h
   refine Pred.bupd_soundness (φ := False) ((savedRef_alloc
-    (D := savedLookupGfp (I := Nat) (B := QBase) (GF := SavedLookupGF)) 1).trans
+    (D := savedLookupGfp (I := Nat) (B := B) (GF := SavedLookupGF)) 1).trans
     (BIUpdate.mono (exists_elim fun _ => (h _).2.trans ?_)))
   simp only [truncDec, Nat.lt_irrefl, ↓reduceIte]
   exact .rfl

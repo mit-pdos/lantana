@@ -62,7 +62,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QBase QProp Cfg QIface putV takeV workerV initV listVal listVal_nil listVal_cons)
+open TaskQueue (QProp Cfg QIface putV takeV workerV initV listVal listVal_nil listVal_cons)
 open Lock (lockCalls isLock gwp_acquire gwp_release)
 
 variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
@@ -89,8 +89,8 @@ abbrev takePost (T : Val → QProp I B GF) (v : Val) : QProp I B GF :=
 section Ops
 
 variable {S E M : NSet (IName I)} {d : Label I B GF U → QProp I B GF} {J : QIface I B GF}
-  {R : QProp I B GF} [Persistent R] {T : Val → QProp I B GF} {l c : Loc} {X Y : Cfg I B GF → QProp I B GF}
-  {Φ : Val → QProp I B GF}
+  {R : QProp I B GF} [Persistent R] {T : Val → QProp I B GF} {l c : Loc}
+  {X Y : Cfg I B GF → QProp I B GF} {Φ : Val → QProp I B GF}
 
 /-- **`put`** on a callable lock, over every domain, at every decoder, against every interface,
 at every mask that contains the lock's names `M` and at all hypotheses: from the lock's handle
@@ -276,8 +276,8 @@ end Handle
 section Init
 
 variable {r : I} {N : Name → Prop} {S E : NSet (IName I)}
-  {D : (r : I) → U (Carrier B GF r) → QProp I B GF} {J : QIface I B GF} {X : Cfg I B GF → QProp I B GF}
-  {Φ : Val → QProp I B GF}
+  {D : (r : I) → U (Carrier B GF r) → QProp I B GF} {J : QIface I B GF}
+  {X : Cfg I B GF → QProp I B GF} {Φ : Val → QProp I B GF}
 
 /-- **`init`** with the worker given from the handle, over every domain `S` that contains the
 names of the lock, at every mask, against every interface and at every coinduction hypothesis

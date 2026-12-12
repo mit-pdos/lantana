@@ -43,12 +43,12 @@ safe from the empty heap: two new ones, and the original `main` of
   queue's). No task is proved again, and the token is used once.
 * **The closed world**: `mainSpawn_safe`, `mainPing_safe` and `main_static_safe`
   (`pwpAt_adequacy_tokAuth_noLabels (GF := Over NoLabels RegF)`, from the empty heap, at the base
-  `QBase`, at the ranks `Nat` with no names; the queues at rank `1`, the master invariant at rank `2`, the program at the
-  level `3`; the flag of `main` at rank `0`). The free registries of the initial base give the
-  authority of the registry `0`, from which `queueLib_closed` allocates the master invariant and
-  links the library. No thread of any reachable configuration is stuck: the main thread, the workers
-  of all the queues created, and the tasks they run; and `main_static_safe` has the statement of
-  `main_safe`: if the main thread of `main n` returns, it returns `1`.
+  `QBase`, at the ranks `Nat` with no names; the queues at rank `1`, the master invariant at rank
+  `2`, the program at the level `3`; the flag of `main` at rank `0`). The free registries of the
+  initial base give the authority of the registry `0`, from which `queueLib_closed` allocates the
+  master invariant and links the library. No thread of any reachable configuration is stuck: the
+  main thread, the workers of all the queues created, and the tasks they run; and `main_static_safe`
+  has the statement of `main_safe`: if the main thread of `main n` returns, it returns `1`.
 
 The propositions are `QProp I B GF` (`Examples/ProgramLogic/Library/TaskQueueCode.lean`) over any
 base `B` that has a heap and tokens (`TokenIn Val B`). The closed-world statements fix the base
@@ -237,7 +237,8 @@ section Family
 omit [TokenIn Val B]
 
 variable [LabelGS I B GF U] {r : I} {tok : Val → QProp I B GF} [∀ q, Persistent (tok q)]
-  {J : QIface I B GF} [J.PersFrame] [Iface.Sub (CallSpec.family tok (queueCalls r)).iface J] {q : Val}
+  {J : QIface I B GF} [J.PersFrame] [Iface.Sub (CallSpec.family tok (queueCalls r)).iface J]
+  {q : Val}
 
 /-- `decr` against a static interface of a family of queues over a persistent token, from the
 token of its queue: `decr_spec_sub` at the interface `queueIface r q ∪ J`, then

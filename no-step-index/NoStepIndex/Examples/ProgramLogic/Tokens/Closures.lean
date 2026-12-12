@@ -253,8 +253,8 @@ instance hasRank_fnSlot [J.FitsAt r] [TableFits r Pre Post] (k : Val) :
 family (`invFam`) of the slots of all the registered keys, persistent and one-shot, in the
 namespace `M`, at the rank `r`. Persistent, of rank `Rank.succ r`. -/
 def fnFam (r : I) (M : Name → Prop) (γ : Nat) (Pre : Val → Val → FProp I B GF)
-    (Post : Val → Val → Val → FProp I B GF) (J : FIface I B GF) [J.FitsAt r] [TableFits r Pre Post] :
-    FProp I B GF :=
+    (Post : Val → Val → Val → FProp I B GF) (J : FIface I B GF) [J.FitsAt r]
+    [TableFits r Pre Post] : FProp I B GF :=
   invFam M γ (fnSlot r γ Pre Post J)
 
 variable {M : Name → Prop}
@@ -618,19 +618,20 @@ section Adequacy
 
 /-- **Adequacy for the clients of a table, with persistent and one-shot functions registered from
 the start.** At the base `FBase`, at the ranks `Nat`, in any world with invariants over names `U`,
-at the stratified interpretation of the instance `LabelGS`: under the tokens of a list `ks` of persistent keys and
-the tokens and tickets of a list `os` of distinct one-shot keys, the bodies of these keys
-(`fnBody_intro`, `fnBodyOnce_intro`) and a client at a level `r` against the interface of a table
-that fits at `r` (registry `0`), with a pure postcondition `φ`. Run from the empty heap, no thread of any reachable
-configuration is stuck, and a value returned by the main thread satisfies `φ`. The run starts
-from the authority of the empty heap and the free registries, from which the registry `0` is
-taken (`pwpAt_adequacy_tokAuth`); the keys are registered and the master invariant allocated at
-the level `r + 1` (`fn_link_alloc_once_of`). -/
+at the stratified interpretation of the instance `LabelGS`: under the tokens of a list `ks` of
+persistent keys and the tokens and tickets of a list `os` of distinct one-shot keys, the bodies of
+these keys (`fnBody_intro`, `fnBodyOnce_intro`) and a client at a level `r` against the interface of
+a table that fits at `r` (registry `0`), with a pure postcondition `φ`. Run from the empty heap, no
+thread of any reachable configuration is stuck, and a value returned by the main thread satisfies
+`φ`. The run starts from the authority of the empty heap and the free registries, from which the
+registry `0` is taken (`pwpAt_adequacy_tokAuth`); the keys are registered and the master invariant
+allocated at the level `r + 1` (`fn_link_alloc_once_of`). -/
 theorem fn_adequacy_once_init {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type}
     [InvIn GF U] [LabelGS Nat FBase GF U] {r : Nat} (Pre : Val → Val → FProp Nat FBase GF)
     (Post : Val → Val → Val → FProp Nat FBase GF) [TableFits r Pre Post]
     (ks os : List Val) (hos : os.Nodup) {e : Exp} {φ : Val → Prop}
-    (h : iprop(([∗list] k ∈ ks, (tok 0 k : FProp Nat FBase GF)) ∗ [∗list] o ∈ os, tok 0 o ∗ tkt 0 o) ⊢
+    (h : iprop(([∗list] k ∈ ks, (tok 0 k : FProp Nat FBase GF)) ∗
+        [∗list] o ∈ os, tok 0 o ∗ tkt 0 o) ⊢
       ([∗list] k ∈ ks, fnBody r 0 Pre Post (fnIface r 0 Pre Post) k) ∗
         ([∗list] o ∈ os, fnBodyOnce r 0 Pre Post (fnIface r 0 Pre Post) o) ∗
         pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
@@ -685,10 +686,11 @@ theorem fn_adequacy_of_invGS {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Typ
     (h.trans (emp_sep.2.trans (sep_mono_left BigSepL.bigSepL_nil.2)))) es' σ' hsteps
 
 /-- **Adequacy for the clients of a table.** At the base `FBase`, at the ranks `Nat`, in the world
-of invariants with no names (`Over NoLabels RegF`), a client at a level `r` against the interface of a table that
-fits at `r` (registry `0`), proved for every instance `LabelGS`, with a pure postcondition `φ`,
-run from the empty heap: no thread of any reachable configuration is stuck, and a value returned
-by the main thread satisfies `φ` (`fn_adequacy_of_invGS` at the interpretation `noLabelDec`). -/
+of invariants with no names (`Over NoLabels RegF`), a client at a level `r` against the interface of
+a table that fits at `r` (registry `0`), proved for every instance `LabelGS`, with a pure
+postcondition `φ`, run from the empty heap: no thread of any reachable configuration is stuck, and a
+value returned by the main thread satisfies `φ` (`fn_adequacy_of_invGS` at the interpretation
+`noLabelDec`). -/
 theorem fn_adequacy {r : Nat} (Pre : Val → Val → FProp Nat FBase (Over NoLabels RegF))
     (Post : Val → Val → Val → FProp Nat FBase (Over NoLabels RegF)) [TableFits r Pre Post] {e : Exp}
     {φ : Val → Prop}

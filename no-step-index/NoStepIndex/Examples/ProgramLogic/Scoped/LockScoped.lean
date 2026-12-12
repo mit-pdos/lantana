@@ -31,9 +31,10 @@ are created at run time and whatever they protect.
   `newLock` allocates the lock invariant and continues at the extended scope. Closed safety of the
   forking client and of the spawner follows by adequacy (`mainFork_safe`, `mainSpawn_safe`).
 
-The propositions of the tower are `QProp I B GF` (`Examples/ProgramLogic/Library/TaskQueueCode.lean`)
-over any base `B` that has a heap, and so are the scopes and the propositions of the logic of
-scopes (`Scope I B GF`, `SProp I B GF`). The closed-world statements fix the base `QBase`. -/
+The propositions of the tower are `QProp I B GF`
+(`Examples/ProgramLogic/Library/TaskQueueCode.lean`) over any base `B` that has a heap, and so are
+the scopes and the propositions of the logic of scopes (`Scope I B GF`, `SProp I B GF`). The
+closed-world statements fix the base `QBase`. -/
 
 noncomputable section
 
@@ -67,7 +68,8 @@ abbrev scopeLE (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
 abbrev scopeIndex (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
     [∀ X, UCMRA (GF X)] : BiIndex :=
   @BiIndex.mk (Scope I B GF) ⟨[]⟩ (scopeLE I B GF)
-    (@Std.IsPreorder.mk _ (scopeLE I B GF) (fun _ _ h => h) (fun _ _ _ h₁ h₂ x hx => h₂ x (h₁ x hx)))
+    (@Std.IsPreorder.mk _ (scopeLE I B GF) (fun _ _ h => h)
+      (fun _ _ _ h₁ h₂ x hx => h₂ x (h₁ x hx)))
 
 /-- The propositions of the logic of scopes: monotone predicates over scopes, valued in the
 propositions of the tower. -/
@@ -501,7 +503,8 @@ theorem mainFork_spec [Iface.Sub (lockScopedIface s) J] :
 
 /-- The coinduction hypothesis of the spawner: its call, at the mask `E`, with the
 postcondition `Φ`. -/
-abbrev spawnerHyp (E : NSet (IName I)) (Φ : Val → SProp I B GF) : SCfg I B GF → SProp I B GF := fun a =>
+abbrev spawnerHyp (E : NSet (IName I)) (Φ : Val → SProp I B GF) :
+    SCfg I B GF → SProp I B GF := fun a =>
   iprop(⌜a = (E, hl(v(&spawnerV) #()), Φ)⌝)
 
 /-- One round of the spawner: a lock created, a forked user of it, and the next round as the
@@ -687,8 +690,9 @@ theorem runSlot_spec [Iface.Sub (lockScopedIface s) J] {l : Val} {c : Loc} :
 /-- **The slot, end to end.** `mainSlot (f, a)` creates the slot and its lock in a function called
 under bind, and runs the slot in a forked thread and in the main thread. -/
 theorem mainSlot_spec [Iface.Sub (lockScopedIface s) J] {f a : Val} :
-    iprop(⎡taskWp s (∅ : QIface I B GF) f a⎤) ⊢ pwp (cut s) (liftDec (dec LabelGS.interp)) J X (cut s)
-      hl(v(&mainSlotV) v((&f, &a))) (fun _ => iprop(True)) := by
+    iprop(⎡taskWp s (∅ : QIface I B GF) f a⎤) ⊢
+      pwp (cut s) (liftDec (dec LabelGS.interp)) J X (cut s)
+        hl(v(&mainSlotV) v((&f, &a))) (fun _ => iprop(True)) := by
   iintro Hwp
   hl_rec
   hl_bind
@@ -740,8 +744,8 @@ theorem lockScopedIface_eq {W : SCfg I B GF → SProp I B GF} {E : NSet (IName I
 
 omit [HeapIn Loc (Option Val) B] [LabelGS I B GF U] in
 /-- A wand out of `knows l P`, at a scope, is used at a larger scope that knows `l`. -/
-theorem wand_knows_at {l : Val} {P : QProp I B GF} {Q : SProp I B GF} {σ σ' : (scopeIndex I B GF).car}
-    (hle : (scopeIndex I B GF).rel.le σ σ') (hm : (l, P) ∈ σ') :
+theorem wand_knows_at {l : Val} {P : QProp I B GF} {Q : SProp I B GF}
+    {σ σ' : (scopeIndex I B GF).car} (hle : (scopeIndex I B GF).rel.le σ σ') (hm : (l, P) ∈ σ') :
     (iprop(knows l P -∗ Q)).monPred_at σ ⊢ Q.monPred_at σ' := by
   refine (MonPred.monPred_at_wand (I := scopeIndex I B GF) σ _ _).1.trans ?_
   refine (forall_elim (PROP := QProp I B GF) σ').trans ?_
@@ -1046,7 +1050,8 @@ theorem mainSpawn_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainSpawnV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := fun _ => True) (GF := Over NoLabels RegF)
-    (mainSpawn_closed (B := QBase) (s := 0) (N := fun _ => True) NSet.infinite_univ Nat.zero_lt_one) es' σ'
+    (mainSpawn_closed (B := QBase) (s := 0) (N := fun _ => True) NSet.infinite_univ
+      Nat.zero_lt_one) es' σ'
     hsteps).1
 
 end LockScoped

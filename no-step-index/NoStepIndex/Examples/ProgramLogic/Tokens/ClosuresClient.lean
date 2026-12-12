@@ -262,7 +262,8 @@ abbrev counterPre : Val → Val → FProp I B GF := fun x _ => counterState x
 abbrev counterPost : Val → Val → Val → FProp I B GF := fun x _ _ => counterState x
 
 /-- The table of counters fits at every rank: it owns heap cells only. -/
-instance tableFits_counter (r : I) : TableFits r (counterPre (I := I) (B := B) (GF := GF)) counterPost :=
+instance tableFits_counter (r : I) :
+    TableFits r (counterPre (I := I) (B := B) (GF := GF)) counterPost :=
   ⟨fun _ _ => Fits.exists fun _ => (fits_pure _ _).sep (Fits.exists fun _ => fits_pointsTo _ _ _),
     fun _ _ _ => Fits.exists fun _ => (fits_pure _ _).sep
       (Fits.exists fun _ => fits_pointsTo _ _ _)⟩
@@ -313,7 +314,8 @@ theorem mkCounter_spec {S : NSet (IName I)} {d : Label I B GF U → FProp I B GF
 table of counters: it creates two counters (two entries chosen at run time) and calls them with
 their own cells as preconditions. -/
 theorem counters_spec :
-    ⊢ pwpAt r (fnIface (B := B) (GF := GF) r γ counterPre counterPost) ⊥ (cut r) hl(v(&countersV) #())
+    ⊢ pwpAt r (fnIface (B := B) (GF := GF) r γ counterPre counterPost) ⊥ (cut r)
+        hl(v(&countersV) #())
       (fun _ => iprop(True)) := by
   hl_rec
   hl_bind
