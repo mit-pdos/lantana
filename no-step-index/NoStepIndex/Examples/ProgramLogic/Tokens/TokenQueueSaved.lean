@@ -23,8 +23,9 @@ not know it.
 * The program `mainTV` of `Examples/ProgramLogic/Tokens/TokenQueueClient.lean`, unchanged, proved again with **no
   table written**: `decr_create` declares the precondition of `decr` where `decr` is created (a
   private cell, `decrPre`), `helper_create` that of `helper` (`True`), each as an `isFn`; neither
-  mentions the other. `mainS_spec` is one client of the table's interface, `mainS_safe` its closed
-  safety (`SavedFn.fn_adequacy_saved`, in the world `SavedFn.SavedGF` of invariants and saved
+  mentions the other. `mainS_spec` is one client of the table's interface, at any base with a
+  heap and a registry of values; `mainS_safe` is its closed safety (`SavedFn.fn_adequacy_saved`,
+  at the base `FBase`, in the world `SavedFn.SavedGF` of invariants and saved
   predicates), and `ranks` records the ranks: the private state of the tasks at `0`, their `isFn`
   at `1`; the queue's bound `s₀ = 1` (its lock's handle at `2`); the table at the level `2`; the
   program at the level `3`.
@@ -52,16 +53,17 @@ open TokenQueue (tqContent isTQ put_spec runTask_spec init_spec)
 open TokenQueueClient (decrE mainTV)
 open SavedFn (isFn isFn_create savedPre_intro savedPre_mono fn_adequacy_saved SavedGF)
 
-variable {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B] [TokenIn Val B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
   [GhostIn (GNamed (Over NoLabels (SavedPredF Val))) GF]
 
 /-! ## `put` of a function with its own specification -/
 
 section Queue
 
-variable {S E : NSet (IName Nat)} {D : (r : Nat) → U (Carrier FBase GF r) → FProp Nat FBase GF}
-  {s s₀ γ : Nat} {N : Name → Prop} {q : Val} {Φ Ψ : Val → FProp Nat FBase GF} {J : FIface Nat FBase GF}
-  {X Y : Cfg Nat FBase GF → FProp Nat FBase GF} {Φ' : Val → FProp Nat FBase GF}
+variable {S E : NSet (IName Nat)} {D : (r : Nat) → U (Carrier B GF r) → FProp Nat B GF}
+  {s s₀ γ : Nat} {N : Name → Prop} {q : Val} {Φ Ψ : Val → FProp Nat B GF} {J : FIface Nat B GF}
+  {X Y : Cfg Nat B GF → FProp Nat B GF} {Φ' : Val → FProp Nat B GF}
 
 /-- **`put` of a function with its own specification**: the handle of a queue of bound `s₀`,
 `isFn` of `f` at a rank `s` below `s₀` and the floor of its precondition `Φ a`, against every
@@ -91,13 +93,13 @@ end Queue
 
 section Closures
 
-variable [LabelGS Nat FBase GF U] {s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat FBase GF}
-  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat FBase GF → FProp Nat FBase GF}
-  {E : NSet (IName Nat)} {Φ : Val → FProp Nat FBase GF}
+variable [LabelGS Nat B GF U] {s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat B GF}
+  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat B GF → FProp Nat B GF}
+  {E : NSet (IName Nat)} {Φ : Val → FProp Nat B GF}
 
 /-- The precondition of `decr`, declared by `decr`: a private cell `p`, passed with a counter `n`
 as the argument `(#p, #n)`. -/
-abbrev decrPre : Val → FProp Nat FBase GF := fun a =>
+abbrev decrPre : Val → FProp Nat B GF := fun a =>
   iprop(∃ (p : Loc) (n m : Int), ⌜a = hl_val((#p, #n))⌝ ∗ p ↦ hl_val(#m))
 
 /-- **Creating `decr`** with its own specification (the precondition `decrPre`, the
@@ -208,7 +210,7 @@ end Closures
 
 section Main
 
-variable [LabelGS Nat FBase GF U] {s₀ r γ : Nat} {N : Name → Prop}
+variable [LabelGS Nat B GF U] {s₀ r γ : Nat} {N : Name → Prop}
 
 /-- **The main program of `Examples/ProgramLogic/Tokens/TokenQueueClient.lean`, unchanged, at the table of saved
 predicates**: at the level `r` of the table, against the table's interface alone, with the queue
@@ -216,7 +218,7 @@ at a bound `s₀` between the tasks' rank `0` and `r`. The closures declare thei
 specifications where they are created (`decr_create`, `helper_create`); no table is written. -/
 theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (n : Int) :
-    ⊢ pwpAt r (fnIface (GF := GF) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainTV) #n)
+    ⊢ pwpAt r (fnIface (B := B) (GF := GF) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainTV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have hr0 : 0 < r := Nat.lt_trans h0 hr
   have hz : NSet.Subset (nspace 0 N) (cut r) := nspace_subset_cut hr0
@@ -295,22 +297,23 @@ end Main
 
 /-! ## The ranks and the closed program -/
 
-/-- **The ranks**, at the ranks `Nat`, in the world `SavedGF` of invariants and saved predicates:
+/-- **The ranks**, at the base `FBase` and the ranks `Nat`, in the world `SavedGF` of invariants and saved predicates:
 the private state of `decr` has rank `0` and its `isFn` rank `1`, for any postcondition; the
 queue's bound is `1` (its preconditions and its content at `1`, its handle at `2`); the counter's
 lock and the flag as in `TokenQueueClient.ranks`; the table of saved predicates fits at the level
 `2`. -/
 theorem ranks (γ : Nat) (N : Name → Prop) (x a f q : Val) (c l : Loc)
     (Ψ : Val → FProp Nat FBase SavedGF) :
-    HasRank (decrPre (GF := SavedGF) a) 0 ∧
-      HasRank (isFn (GF := SavedGF) 0 γ f decrPre Ψ) 1 ∧
-      HasRank (savedPre (GF := SavedGF) 1 x a) 1 ∧
-      HasRank (tqContent (I := Nat) (GF := SavedGF) γ (savedPre 1) c) 1 ∧
-      HasRank (isTQ (I := Nat) (GF := SavedGF) (U := NoLabels) 1 N γ (savedPre 1) q) 2 ∧
+    HasRank (decrPre (B := FBase) (GF := SavedGF) a) 0 ∧
+      HasRank (isFn (B := FBase) (GF := SavedGF) 0 γ f decrPre Ψ) 1 ∧
+      HasRank (savedPre (B := FBase) (GF := SavedGF) 1 x a) 1 ∧
+      HasRank (tqContent (I := Nat) (B := FBase) (GF := SavedGF) γ (savedPre 1) c) 1 ∧
+      HasRank (isTQ (I := Nat) (B := FBase) (GF := SavedGF) (U := NoLabels) 1 N γ (savedPre 1)
+        q) 2 ∧
       HasRank (isLock (I := Nat) (B := FBase) (GF := SavedGF) (U := NoLabels) 0 N hl_val(#l)
         (counterRes c)) 1 ∧
       HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat FBase SavedGF) 0 ∧
-      TableFits 2 (savedPre (GF := SavedGF) 2) (savedPost 2) :=
+      TableFits 2 (savedPre (B := FBase) (GF := SavedGF) 2) (savedPost 2) :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance⟩
 

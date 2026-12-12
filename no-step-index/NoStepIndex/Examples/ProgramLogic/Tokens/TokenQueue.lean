@@ -51,7 +51,10 @@ at any decoder `dec D`:
   (`LockedQueue.not_fits_isQueue`).
 
 The interface occurs in a specification only where a token is called (`runTask_spec`,
-`worker_spec`, `init_spec`, which forks the worker): there it contains the table's. -/
+`worker_spec`, `init_spec`, which forks the worker): there it contains the table's.
+
+Everything holds at any base `B` with a heap and a registry of values (`FProp I B GF`, the setting
+of `Examples/ProgramLogic/Tokens/ClosuresSpec.lean`). -/
 
 noncomputable section
 
@@ -65,23 +68,23 @@ open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface pwp_fn_call)
 open TaskQueue (putV takeV runTaskV workerV initV)
 
-variable {I : Type} [Rank I] {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B] [TokenIn Val B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## The content of the queue: tokens -/
 
 section Defs
 
-variable (γ : Nat) (Pre : Val → Val → FProp I FBase GF)
+variable (γ : Nat) (Pre : Val → Val → FProp I B GF)
 
 /-- A task in the queue: a pair `(f, a)` where `f` is registered at an entry `x` of the table
 (`fnTok γ f x`, rank zero) and the precondition `Pre x a` of the call holds. -/
-abbrev taskTok (t : Val) : FProp I FBase GF :=
+abbrev taskTok (t : Val) : FProp I B GF :=
   iprop(∃ f a x : Val, ⌜t = hl_val((&f, &a))⌝ ∗ fnTok γ f x ∗ Pre x a)
 
 /-- The content of the queue while its lock is free: the cell `c` holds a list of tasks, each a
 token with its precondition (`LockedQueue.content` at the element predicate `taskTok γ Pre`). -/
-abbrev tqContent (c : Loc) : FProp I FBase GF :=
+abbrev tqContent (c : Loc) : FProp I B GF :=
   LockedQueue.content (taskTok γ Pre) c
 
 variable {γ Pre} {s : I}
@@ -96,12 +99,12 @@ end Defs
 /-- The queue `q` of tokens of the registry `γ` with the preconditions `Pre`: a lock `l` of rank
 `s` in the namespace `N` that protects the content in the cell `c` (`LockedQueue.isQueue` at the
 element predicate `taskTok γ Pre`). Persistent, of rank `Rank.succ s`. -/
-abbrev isTQ (s : I) (N : Name → Prop) (γ : Nat) (Pre : Val → Val → FProp I FBase GF)
-    [∀ x a, HasRank (Pre x a) s] (q : Val) : FProp I FBase GF :=
+abbrev isTQ (s : I) (N : Name → Prop) (γ : Nat) (Pre : Val → Val → FProp I B GF)
+    [∀ x a, HasRank (Pre x a) s] (q : Val) : FProp I B GF :=
   LockedQueue.isQueue s N q (taskTok γ Pre)
 
 /-- With preconditions of rank zero, the content has rank zero and the handle rank one. -/
-example {γ : Nat} {Pre : Val → Val → FProp I FBase GF} [∀ x a, HasRank (Pre x a) Rank.zero]
+example {γ : Nat} {Pre : Val → Val → FProp I B GF} [∀ x a, HasRank (Pre x a) Rank.zero]
     (N : Name → Prop) (c : Loc) (q : Val) :
     HasRank (tqContent γ Pre c) Rank.zero ∧
       HasRank (isTQ Rank.zero N γ Pre q) (Rank.succ Rank.zero) :=
@@ -110,7 +113,7 @@ example {γ : Nat} {Pre : Val → Val → FProp I FBase GF} [∀ x a, HasRank (P
 /-- **The boundary.** The handle of a queue of tokens (`q = (#l, #c)`, a nonempty namespace) does
 not fit at the rank `s` of its preconditions (`LockedQueue.not_fits_isQueue`): a precondition of
 a token stored in a queue of rank `s` cannot hold the handle of a queue of rank `s`. -/
-theorem not_fits_isTQ {s : I} {N : Name → Prop} {γ : Nat} {Pre : Val → Val → FProp I FBase GF}
+theorem not_fits_isTQ {s : I} {N : Name → Prop} {γ : Nat} {Pre : Val → Val → FProp I B GF}
     [∀ x a, HasRank (Pre x a) s] {l c : Loc} (hN : ∃ i, N i) :
     ¬Fits s (isTQ s N γ Pre hl_val((#l, #c))) :=
   LockedQueue.not_fits_isQueue hN
@@ -124,9 +127,9 @@ every pair of hypotheses. -/
 
 section Ops
 
-variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase GF r) → FProp I FBase GF} {s : I}
-  {N : Name → Prop} {γ : Nat} {Pre : Val → Val → FProp I FBase GF} [∀ x a, HasRank (Pre x a) s]
-  {q : Val} {J : FIface I FBase GF} {X Y : Cfg I FBase GF → FProp I FBase GF} {Φ : Val → FProp I FBase GF}
+variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier B GF r) → FProp I B GF} {s : I}
+  {N : Name → Prop} {γ : Nat} {Pre : Val → Val → FProp I B GF} [∀ x a, HasRank (Pre x a) s]
+  {q : Val} {J : FIface I B GF} {X Y : Cfg I B GF → FProp I B GF} {Φ : Val → FProp I B GF}
 
 /-- **`put`**, against every interface and at any hypotheses: the token of `f` at the entry `x`
 with the precondition `Pre x a` is a task `(f, a)` (`taskTok`), pushed by `LockedQueue.put_spec`
@@ -151,7 +154,7 @@ theorem put_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s
 variable (γ Pre) in
 /-- The postcondition of `take`: the queue was empty, or a task `t` comes out with its token and
 precondition (`LockedQueue.takePost` at `taskTok γ Pre`). -/
-abbrev takePost (v : Val) : FProp I FBase GF :=
+abbrev takePost (v : Val) : FProp I B GF :=
   LockedQueue.takePost (taskTok γ Pre) v
 
 /-- **`take`**, against every interface and at any hypotheses: acquire the queue's lock, pop the
@@ -174,10 +177,10 @@ coinduction. -/
 
 section Run
 
-variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase GF r) → FProp I FBase GF} {r s : I}
-  {N : Name → Prop} {γ : Nat} {Pre QPre : Val → Val → FProp I FBase GF} [∀ x a, HasRank (QPre x a) s]
-  {Post : Val → Val → Val → FProp I FBase GF} {J : FIface I FBase GF} [Iface.Sub (fnIface r γ Pre Post) J]
-  {q : Val} {X Y : Cfg I FBase GF → FProp I FBase GF} {Φ : Val → FProp I FBase GF}
+variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier B GF r) → FProp I B GF} {r s : I}
+  {N : Name → Prop} {γ : Nat} {Pre QPre : Val → Val → FProp I B GF} [∀ x a, HasRank (QPre x a) s]
+  {Post : Val → Val → Val → FProp I B GF} {J : FIface I B GF} [Iface.Sub (fnIface r γ Pre Post) J]
+  {q : Val} {X Y : Cfg I B GF → FProp I B GF} {Φ : Val → FProp I B GF}
 
 /-- **`runTask`**: take a token out (`take_spec`) and call it (`pwp_fn_call`, with the table's
 precondition from the queue's by `hPre`), at a mask that contains `cut r`. The result is `#()`
@@ -272,8 +275,8 @@ end Run
 precondition of the call that the storing queue of `Examples/ProgramLogic/Library/TaskQueue.lean` stores
 (`TaskQueue.taskWp`), against any interface that contains the table's, for every postcondition
 of the table: the rule of calls (`pwp_fn_call`). So the two kinds of queue can be mixed. -/
-theorem taskWp_of_tok [LabelGS I FBase GF U] {r : I} {γ : Nat} {Pre : Val → Val → FProp I FBase GF}
-    {Post : Val → Val → Val → FProp I FBase GF} {J : FIface I FBase GF} [Iface.Sub (fnIface r γ Pre Post) J]
+theorem taskWp_of_tok [LabelGS I B GF U] {r : I} {γ : Nat} {Pre : Val → Val → FProp I B GF}
+    {Post : Val → Val → Val → FProp I B GF} {J : FIface I B GF} [Iface.Sub (fnIface r γ Pre Post) J]
     {f a x : Val} :
     iprop(fnTok γ f x ∗ Pre x a) ⊢ TaskQueue.taskWp r J f a :=
   (sep_mono_right (sep_emp.2.trans (sep_mono_right (forall_intro fun _ =>

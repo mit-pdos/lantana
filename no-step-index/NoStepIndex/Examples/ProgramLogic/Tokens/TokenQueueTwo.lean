@@ -29,8 +29,9 @@ successor into `q1` (`ping_create`). The closure is created after both queues an
 handles. The table (`pPre`, `pPost`) has one entry: the argument is a pair of an integer and a
 boolean, the postcondition `True`.
 
-`mainTwo_spec` is one client of the table's interface, `mainTwo_safe` its closed safety by
-`Closures.fn_adequacy` (the locks of the two queues and the flag at rank `0`, the table at the
+`mainTwo_spec` is one client of the table's interface, at any base `B` with a heap and a registry
+of values (`FProp I B GF`); `mainTwo_safe` is its closed safety by `Closures.fn_adequacy`, at the
+base `FBase` (the locks of the two queues and the flag at rank `0`, the table at the
 level `1`, the program at the level `2`). The main program is stepped with `hl_pures_to_closure`,
 which stops before the closure expression of `ping`, where `ping_create` applies. -/
 
@@ -72,29 +73,29 @@ def mainTwoV : Val := hl_val(λ n,
   v(&putV) q1 (ping, (n, #true));
   v(&waitV) x)
 
-variable {I : Type} [Rank I] {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B] [TokenIn Val B]
+  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## The table -/
 
 /-- The precondition of the table: the argument is a pair of an integer and a boolean. -/
-abbrev pPre : Val → Val → FProp I FBase GF := fun _ a =>
+abbrev pPre : Val → Val → FProp I B GF := fun _ a =>
   iprop(⌜∃ (k : Int) (b : Bool), a = hl_val((#k, #b))⌝)
 
 /-- The postcondition of the table: `True`. -/
-abbrev pPost : Val → Val → Val → FProp I FBase GF := fun _ _ _ => iprop(True)
+abbrev pPost : Val → Val → Val → FProp I B GF := fun _ _ _ => iprop(True)
 
 /-- The table fits at every rank. -/
-instance tableFits_p (r : I) : TableFits r (pPre (I := I) (GF := GF)) pPost :=
+instance tableFits_p (r : I) : TableFits r (pPre (I := I) (B := B) (GF := GF)) pPost :=
   ⟨fun _ _ => fits_pure r _, fun _ _ _ => fits_true r⟩
 
 /-! ## The closure -/
 
 section Closure
 
-variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I FBase GF}
-  [Iface.Sub (fnIface r γ pPre pPost) J] {X : Cfg I FBase GF → FProp I FBase GF} {E : NSet (IName I)}
-  {Φ : Val → FProp I FBase GF}
+variable [LabelGS I B GF U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I B GF}
+  [Iface.Sub (fnIface r γ pPre pPost) J] {X : Cfg I B GF → FProp I B GF} {E : NSet (IName I)}
+  {Φ : Val → FProp I B GF}
 
 /-- **Creating `ping`**, a task that bounces between two queues: at `(k, true)` it puts its
 successor into `q2`, at `(k, false)` into `q1` (`put_spec`, which acquires the lock of that
@@ -154,13 +155,13 @@ end Closure
 
 section Main
 
-variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop}
+variable [LabelGS I B GF U] {r : I} {γ : Nat} {N : Name → Prop}
 
 /-- **The main program, one client of the table**: two queues from `init`, one after the other,
 each with its worker; then the flag; then `ping`, which captures both queues; `ping` is put into
 `q1`, and `wait` returns the flag once it is `1`. -/
 theorem mainTwo_spec (hr : Rank.zero < r) (hN : NSet.Infinite N) (n : Int) :
-    ⊢ pwpAt r (fnIface (GF := GF) r γ pPre pPost) ⊥ (cut r) hl(v(&mainTwoV) #n)
+    ⊢ pwpAt r (fnIface (B := B) (GF := GF) r γ pPre pPost) ⊥ (cut r) hl(v(&mainTwoV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have h0 : NSet.Subset (nspace Rank.zero N) (cut r) := nspace_subset_cut hr
   hl_rec
