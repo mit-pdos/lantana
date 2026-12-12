@@ -5,10 +5,10 @@ import NoStepIndex.ProgramLogic.Judgment.WeakestPre
 /-! # Weakest preconditions over a cut
 
 The weakest preconditions of `NoStepIndex/ProgramLogic/Judgment/WeakestPre.lean` over the cut at `b` (the
-names of rank below `b`, `NoStepIndex/Model/InvTower/Cut.lean`), at a decoder of the tower. This file
-builds on the model side of the cut (world satisfaction and masked updates over a cut fit at the
-cut, `fits_wsat`, `fits_fupd`; masks below a rank, `MaskBelow`; rank inference for masked updates,
-`HasRank.fupd`) and on the fixed-point lemmas of `NoStepIndex/Model/Tower/FitsFix.lean`:
+names of rank below `b`, `NoStepIndex/Model/InvTower/Cut.lean`), at a decoder of the tower. This
+file builds on the model side of the cut (world satisfaction and masked updates over a cut fit at
+the cut, `fits_wsat`, `fits_fupd`; masks below a rank, `MaskBelow`; rank inference for masked
+updates, `HasRank.fupd`) and on the fixed-point lemmas of `NoStepIndex/Model/Tower/FitsFix.lean`:
 
 * reuse over a larger cut and over the whole domain `NSet.univ` (`gwp_cut_mono`, `gwp_cut_univ`,
   `twp_cut_mono`, `twp_cut_univ`), from `gwp_mono_domain` and `twp_mono_domain`

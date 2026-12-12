@@ -21,12 +21,12 @@ makes a library parametric in the ambient `U` and `D`, in the style of "data typ
   and so is containment in a left-nested sum. (The usual arrangement of "à la carte" recurses on
   the right only; here both summands are searched, by backtracking. A signature that occurs twice
   in a sum is found at one of its occurrences.)
-* **Open blocks.** A `SubBlock I B GF U V` (`NoStepIndex/Model/Labels/Block.lean`) is a block for the
-  names of `V`, *open* in the ambient signature `U`: at each rank `r` its operator defines the
-  meaning of the names of `V` of rank `r` from a candidate interpretation of *all* the names of
-  `U` of rank `r`, monotonically and preserving fitting at `Rank.succ r`. So a library reads the
-  names of the other libraries (for instance, under an existential over all the names of rank
-  `r`) without knowing them.
+* **Open blocks.** A `SubBlock I B GF U V` (`NoStepIndex/Model/Labels/Block.lean`) is a block for
+  the names of `V`, *open* in the ambient signature `U`: at each rank `r` its operator defines the
+  meaning of the names of `V` of rank `r` from a candidate interpretation of *all* the names of `U`
+  of rank `r`, monotonically and preserving fitting at `Rank.succ r`. So a library reads the names
+  of the other libraries (for instance, under an existential over all the names of rank `r`) without
+  knowing them.
 * **Sums.** Open blocks for `V` and for `W` combine into an open block for `LabelSum V W`
   (`SubBlock.sum`), which reads each summand by its own block; the empty open block
   (`SubBlock.empty`) is the unit. An open block for all the names, `SubBlock I B GF U U`, is a block

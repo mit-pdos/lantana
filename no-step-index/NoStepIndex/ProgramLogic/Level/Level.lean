@@ -19,8 +19,8 @@ rank `b` or handed as a callback to a library of rank `b`. The rules that are sp
   by instance search): a judgment at a level is one at every higher level, against every larger
   interface, at every larger mask and at every hypothesis;
 * invariants of a rank below the level are allocated and opened at the level, with no condition
-  on the domain (`invP_alloc_level`, `invP_acc_level`, in `NoStepIndex/Model/InvTower/Invariants.lean`,
-  since they mention no program);
+  on the domain (`invP_alloc_level`, `invP_acc_level`, in
+  `NoStepIndex/Model/InvTower/Invariants.lean`, since they mention no program);
 * linking: the handles of a library whose invariants have rank `r` implement its calls for
   clients at the level `r` (`CallSpec.ImplementsAt`); a client at the level `r` linked with them
   is a judgment at every level above `r` (`CallSpec.pwpAt_link`; two libraries of rank `r` at

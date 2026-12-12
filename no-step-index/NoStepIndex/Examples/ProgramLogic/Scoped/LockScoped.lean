@@ -1029,8 +1029,8 @@ theorem mainFork_safe (es' : List Exp) (σ' : State)
     (mainFork_closed (s := 0) (N := fun _ => True) NSet.infinite_univ Nat.zero_lt_one) es' σ' hsteps
 
 /-- **Client 4 is safe.** From the empty heap, no thread of `mainSpawn #()` (which creates a lock
-at every round and forks a user of it) is ever stuck (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, as
-`mainFork_safe`). -/
+at every round and forks a user of it) is ever stuck
+(`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, as `mainFork_safe`). -/
 theorem mainSpawn_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainSpawnV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=

@@ -51,11 +51,11 @@ and its operations are proved once from a callable lock.
   of `main` (`clientE`) is verified at a small level `r₀` against `lockIface l P`
   (`client_spec`), lifted to the rank `r` of the lock (`pwpAt_mono`) and linked with the lock
   (`CallSpec.pwpAt_link`) into a closed program at every level `b` above `r`
-  (`client_linked`). `Lock.client_safe` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, from the empty heap, at the
-  ranks `Nat` with `r₀ = 0`, `r = 1` and the level `2`): no thread of a reachable configuration is
-  stuck, and a value returned by the main thread is `#()`. The rank `r` of the lock is chosen
-  above the rank found for the counter's resource, which is given at `r` by a local instance
-  (`main_spec`).
+  (`client_linked`). `Lock.client_safe` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, from
+  the empty heap, at the ranks `Nat` with `r₀ = 0`, `r = 1` and the level `2`): no thread of a
+  reachable configuration is stuck, and a value returned by the main thread is `#()`. The rank `r`
+  of the lock is chosen above the rank found for the counter's resource, which is given at `r` by a
+  local instance (`main_spec`).
 * Linking at the same level: a lock of rank `r < b` has its names in the cut at `b` already, and a
   client at the level `b` against the lock's interface is linked with it into a closed program at
   the level `b` itself (`link_same_world`, by `CallSpec.pwpAt_link_same_level`;

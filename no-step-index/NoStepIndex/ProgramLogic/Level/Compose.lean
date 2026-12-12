@@ -27,10 +27,10 @@ it has a rank found by rank inference (for families over tokens,
 ## Monotonicity in the tower
 
 The one monotonicity theorem (`pwp_weaken`) at the extensions of worlds of the tower
-(`NoStepIndex/Model/InvTower/WorldOrder.lean`), against any interface, to any larger interface, at any
-larger mask and at any hypothesis: from a cut to a larger cut (`pwp_weaken_cut`), also to the
-decoder of an interpretation that agrees on the names below the smaller cut
-(`pwp_weaken_cut_dec`; the equivalence over one cut is `gwp_congr_dec` with `decAgree_dec`).
+(`NoStepIndex/Model/InvTower/WorldOrder.lean`), against any interface, to any larger interface, at
+any larger mask and at any hypothesis: from a cut to a larger cut (`pwp_weaken_cut`), also to the
+decoder of an interpretation that agrees on the names below the smaller cut (`pwp_weaken_cut_dec`;
+the equivalence over one cut is `gwp_congr_dec` with `decAgree_dec`).
 
 ## The form clients use
 

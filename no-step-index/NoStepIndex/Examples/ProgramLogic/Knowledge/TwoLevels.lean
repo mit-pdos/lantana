@@ -100,7 +100,8 @@ knowledge; what such a proof reads from the low cell is a claim of `G`, run only
 * *Running continues at `True`.* The run lemmas end at the postcondition of the claims;
   `runBoth_isTask2` continues after the first run by `gwp_seq` and `gwp_wand`.
 * As in `StoredTask`: closure values are folded by `rw [← runBothV_def]` and
-  `rw [← StoredTask.knotV_def]`, and `invU_acc`, `invU_alloc` need `(GF := Over TU RegF) (U := TU)` and `(D := …)`. -/
+  `rw [← StoredTask.knotV_def]`, and `invU_acc`, `invU_alloc` need `(GF := Over TU RegF) (U := TU)`
+  and `(D := …)`. -/
 
 noncomputable section
 

@@ -58,10 +58,10 @@ handle of the queue is used.
   of `Examples/ProgramLogic/Library/TaskQueue.lean`, on a lock of `Examples/ProgramLogic/Library/Lock.lean`, is a kit
   (`queueKit`: `init_spec_of_worker` with tasks against the interface of the queue alone,
   `queue_link`). `main_spec`: `main n` returns `1`, the instance of `main_of_kit` at `queueKit`;
-  `main_safe` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, from the empty heap, at the ranks `Nat`, the flag at rank
-  0, the queue at rank 1, the program at the level 2): no thread of any reachable configuration is
-  stuck (the main thread, the worker, and the tasks it runs, `decr`'s successors included), and a
-  value returned by the main thread is `1`.
+  `main_safe` (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, from the empty heap, at the
+  ranks `Nat`, the flag at rank 0, the queue at rank 1, the program at the level 2): no thread of
+  any reachable configuration is stuck (the main thread, the worker, and the tasks it runs, `decr`'s
+  successors included), and a value returned by the main thread is `1`.
 
 Safety only (partial `pwp`): `wait` may spin for ever, and nothing says that the worker ever runs
 `decr`'s successors. -/

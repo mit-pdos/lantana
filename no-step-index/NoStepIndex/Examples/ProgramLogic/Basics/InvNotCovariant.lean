@@ -7,11 +7,11 @@ import NoStepIndex.ProgramLogic.Level.Adequacy
 
 The first paragraph of §4 of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"):
 one cannot convert `Inv(P)` into `Inv(Q)` whenever `P ⊢ Q`. Here with native invariants
-`invP N P` of the tower (`NoStepIndex/Model/InvTower/Invariants.lean`), HeapLang (`HeapLang/HeapLang.lean`)
-and the heap model (`Model/Heap/HeapTower.lean`), for `P = (l ↦ 0)` (`holdsZero l`) and
-`Q = (l ↦ 0 ∨ l ↦ 1)` (`holdsZeroOrOne l`). Both bodies have rank zero, found by instance search;
-the domain `S`, the decoder `dec D` (any signature `U`, any interpretation `D`) and the
-namespaces are parameters.
+`invP N P` of the tower (`NoStepIndex/Model/InvTower/Invariants.lean`), HeapLang
+(`HeapLang/HeapLang.lean`) and the heap model (`Model/Heap/HeapTower.lean`), for `P = (l ↦ 0)`
+(`holdsZero l`) and `Q = (l ↦ 0 ∨ l ↦ 1)` (`holdsZeroOrOne l`). Both bodies have rank zero, found by
+instance search; the domain `S`, the decoder `dec D` (any signature `U`, any interpretation `D`) and
+the namespaces are parameters.
 
 | Note 2, §4, "read and restore" | Here |
 |---|---|
