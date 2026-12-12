@@ -45,10 +45,10 @@ of the higher master invariant (`CallSpec.pwpAt_link_union_names`, `ProgramLogic
 lock library may be of a rank `rl ≤ r` (here the rank zero of its table). With the allocation of the
 two master invariants: `qlLib_closed`, from the authorities of the two empty registries.
 
-**The closed world** (`main3S_safe`, `pwpAt_adequacy_tokFree_noLabels (GF := Over NoLabels RegF)` at the ranks `Nat`, no
-application labels, the level `3`): from the empty heap, no thread of any reachable configuration of
-`main3 #()` is stuck (the main thread, the worker of the queue and the tasks it runs), and if the
-main thread returns, it returns an integer. The free registries of the initial base give the
+**The closed world** (`main3S_safe`, `pwpAt_adequacy_tokFree_noLabels` in the world
+`Over NoLabels RegF` at the ranks `Nat`, no names, the level `3`): from the empty heap, no thread
+of any reachable configuration of `main3 #()` is stuck (the main thread, the worker of the queue
+and the tasks it runs), and if the main thread returns, it returns an integer. The free registries of the initial base give the
 authorities of the registries `0` (queues) and `1` (locks), by two `tokFree_take`.
 
 ## What is shown
@@ -331,16 +331,16 @@ end Link
 /-- `main3` is safe, as a client of the two static libraries: from the empty heap, however the
 main thread, the worker of the queue and the tasks it runs interleave, no thread of any reachable
 configuration is stuck, and if the main thread returns, it returns an integer (the statement of
-`TaskQueueLock.main3_safe`; `pwpAt_adequacy_tokFree_noLabels (GF := Over NoLabels RegF)` at the ranks `Nat`, with no
-application labels, at the level `3`: the locks at rank `0` and their master invariant at rank
-`1`, the queues at rank `1` and their master invariant at rank `2`; the registries `0` (queues)
-and `1` (locks) taken from the free registries of the initial base; both master invariants
-allocated and both libraries linked at once by `qlLib_closed`). -/
+`TaskQueueLock.main3_safe`; `pwpAt_adequacy_tokFree_noLabels` in the world `Over NoLabels RegF`
+at the ranks `Nat`, with no names, at the level `3`: the locks at rank `0` and their master
+invariant at rank `1`, the queues at rank `1` and their master invariant at rank `2`; the
+registries `0` (queues) and `1` (locks) taken from the free registries of the initial base; both
+master invariants allocated and both libraries linked at once by `qlLib_closed`). -/
 theorem main3S_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
-  refine pwpAt_adequacy_tokFree_noLabels (I := Nat) (G := RegCam Val) (b := 3) (φ := result3) (GF := Over NoLabels RegF) ?_
-    es' σ' hsteps
+  refine pwpAt_adequacy_tokFree_noLabels (I := Nat) (G := RegCam Val) (b := 3) (φ := result3)
+    (GF := Over NoLabels RegF) ?_ es' σ' hsteps
   intro _
   iintro Hfree
   ihave ⟨Hfree, Hq⟩ := TokenG.tokFree_take (γ := 0) List.not_mem_nil $$ Hfree

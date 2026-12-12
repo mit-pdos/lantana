@@ -282,9 +282,9 @@ end Main
 
 /-- The closed-world statement: from the empty heap, no thread of `main5 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
-returns an integer (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat`, with no application labels,
-from `main5_spec` at the level `1`, the queue and the lock both at rank `0`, the queue in the even
-local names and the lock in the odd ones). -/
+returns an integer (`pwpAt_adequacy_noLabels` in the world `Over NoLabels RegF`, at the ranks
+`Nat`, with no names, from `main5_spec` at the level `1`, the queue and the lock both at rank `0`,
+the queue in the even local names and the lock in the odd ones). -/
 theorem main5_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main5V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=
