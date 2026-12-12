@@ -214,7 +214,7 @@ cut.
 
 *Read:* `Model/Tower/Rank.lean` (204 lines), `Model/Tower/World.lean` (625; the docstring and
 `World`, `proj`, `glue`, `sect`), `Model/Tower/Fits.lean` (408), `Model/Tower/HasRank.lean` (396),
-`Model/Tower/RankLe.lean` (165), `Model/Tower/Floor.lean` (487), `ProgramLogic/Stored/Judgment.lean` (188),
+`Model/Tower/RankLe.lean` (165), `Model/Tower/Floor.lean` (487), `ProgramLogic/Stored/Judgment.lean` (199),
 `Model/Tower/Invariants.lean` (435).
 
 *Statements:* `Fits`, `HasRank`, `RankLe`, `FitsBelow`; `floor`, `floor_intro`, `floor_elim`,

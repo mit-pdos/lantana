@@ -38,45 +38,45 @@ back, and may not run it. There is no step-index, no later and no step of a prog
   World satisfaction at `dec (slotDec r G)` is on both sides of the wand, so such an update is
   neither monotone nor antitone in its world (`NoStepIndex/Examples/Model/Labels/WorldUpdate.lean`).
   This is the mixed regime: no variance of `valid r` is used anywhere below.
-* `upd r := known (valid r)`: the stored updates of rank `r`.
+* `update r := known (valid r)`: the stored updates of rank `r`.
 
 **The three points of the note.**
 
 1. *It can be stored.* At a knowledge that fits at `b` the decoder is stratified
    (`stratified_slotDec`), so the validity fits at `b` (`fits_valid`, by `fits_fupd`), so what
-   is known fits at `b` (`fits_upd`, by `fits_known`). The decoder of `upd r` is stratified
-   (`stratified_upd`), so it is the decoder of a development (`updGS`), and its slot of rank `r`
-   holds the stored update (`dec_slot_upd`).
+   is known fits at `b` (`fits_update`, by `fits_known`). The decoder of `update r` is stratified
+   (`stratified_update`), so it is the decoder of a development (`updateGS`), and its slot of rank `r`
+   holds the stored update (`dec_slot_update`).
 2. *Whoever takes it out can run it.* `slot_run`: from the handle of a slot of `c`, the update of
-   `c`, in the world whose decoder is the one of `upd r`. The client opens the slot, takes the
+   `c`, in the world whose decoder is the one of `update r`. The client opens the slot, takes the
    claim, closes the slot, unfolds the claim by `known_elim` and runs it; the update opens the
    slot again. The same holds at any consistent knowledge (`slot_run_of`). `slot_run_copy` runs a
    `copy`, then the claim that it moved.
-3. *The condition is on the proof that puts it in.* `finish_upd`, by `known_intro` from
+3. *The condition is on the proof that puts it in.* `finish_update`, by `known_intro` from
    `finish_valid` at every global `G`: the update opens the slot that stores it, shoots the token
    that it finds there, and puts back the claim `G finish` that it finds there, without running
-   it. `copy_upd`: the update moves the claim `G c` of a slot into a new slot, without running
+   it. `copy_update`: the update moves the claim `G c` of a slot into a new slot, without running
    it.
 
 **The closed instance** (`main`, at `I := Nat` and `r := 0`). From `own pending`: allocate the
-slot of `finish` from a body proved from its own handle (`slotInv_alloc_self` with `finish_upd`;
+slot of `finish` from a body proved from its own handle (`slotInv_alloc_self` with `finish_update`;
 the update is stored at rank `0`, and its proof uses the handle of its invariant, which has rank
 `1`), then run the slot as a client:
 
-    own pending ⊢ fupd (cut 1) (dec (slotDec 0 (upd 0))) (cut 1) (cut 1) (own shot)
+    own pending ⊢ fupd (cut 1) (dec (slotDec 0 (update 0))) (cut 1) (cut 1) (own shot)
 
 A pure consequence of `own shot` is then true (`main_adequate`, by `fupd_soundness`).
 
 **At a cut** (the last section). The same at what is known in the world closed at any cut `u`
-that fits at `b`: it fits at `b` (`fits_updAt`, by `fits_knownAt`), and whoever takes it out runs
+that fits at `b`: it fits at `b` (`fits_updateAt`, by `fits_knownAt`), and whoever takes it out runs
 it (`slot_runAt`, by `knownAt_elim`).
 
 **What cannot be had.** An update stored at rank `r` whose own proof runs a stored update of
 rank `r` that it finds in an invariant: a claim `relay` whose update opens a slot of `finish` and
 runs what it finds there. The proof of a claim is given at every global knowledge `G`, and what
-it finds is `G finish`, which unfolds at `upd r` (`known_elim`) and not at `G`. The knowledge at
+it finds is `G finish`, which unfolds at `update r` (`known_elim`) and not at `G`. The knowledge at
 which every claim is `True` is global (the meet of nothing, `Lattice.generated_top`), so what is
-known is valid where a slot holds its token and nothing else (`upd_valid_true`): a stored claim
+known is valid where a slot holds its token and nothing else (`update_valid_true`): a stored claim
 gives the proof of a claim nothing to run. The update that runs itself is the first case. It is
 allowed by a measure, which is order theory and belongs to the model (the claims ordered by a
 well-founded relation, the validity `Lattice.measured`, closed by `Lattice.le_of_le_measured`;
@@ -183,7 +183,7 @@ def valid (r : I) (G : Claim → SProp I) (c : Claim) : SProp I :=
   fupd (cut (Rank.succ r)) (dec (slotDec r G)) (cut (Rank.succ r)) (cut (Rank.succ r)) (post r c)
 
 /-- **The stored updates of rank `r`**: what is known for the validity. -/
-def upd (r : I) : Claim → SProp I := known (valid r)
+def update (r : I) : Claim → SProp I := known (valid r)
 
 variable {r : I} {G : Claim → SProp I} {c : Claim} {N N' : Name → Prop}
 
@@ -232,21 +232,21 @@ theorem fits_valid (hG : FitsAll (Rank.succ r) G) : FitsAll (Rank.succ r) (valid
 
 /-- **What is known fits at `Rank.succ r`** (`fits_known`): a stored update of rank `r` is a
 proposition of the rank of the invariants that it opens. -/
-theorem fits_upd : FitsAll (Rank.succ r) (upd r : Claim → SProp I) :=
+theorem fits_update : FitsAll (Rank.succ r) (update r : Claim → SProp I) :=
   fits_known fun _ hG => fits_valid hG
 
 /-- The decoder of the stored updates is stratified. -/
-instance stratified_upd : Stratified (slotDec r (upd r : Claim → SProp I)) :=
-  stratified_slotDec fits_upd
+instance stratified_update : Stratified (slotDec r (update r : Claim → SProp I)) :=
+  stratified_slotDec fits_update
 
 /-- The decoder of the stored updates is the decoder of a development: an interpretation of the
-application labels that is stratified (`stratified_upd`). -/
-abbrev updGS (r : I) : InvGS I RCell SU := { interp := slotDec r (upd r) }
+application labels that is stratified (`stratified_update`). -/
+abbrev updateGS (r : I) : InvGS I RCell SU := { interp := slotDec r (update r) }
 
 /-- **A label of rank `r` holds a stored update of rank `r`**: in the world of the stored updates,
 the slot of `c` of rank `r` decodes to the token and the stored update of `c`. -/
-theorem dec_slot_upd :
-    dec (slotDec r (upd r)) ⟨r, .inr (SlotLabel.slot c)⟩ = iprop(tokState ∗ □ upd r c) :=
+theorem dec_slot_update :
+    dec (slotDec r (update r)) ⟨r, .inr (SlotLabel.slot c)⟩ = iprop(tokState ∗ □ update r c) :=
   slotDec_self
 
 /-! ## The token -/
@@ -323,15 +323,15 @@ theorem slot_run_of {K : Claim → SProp I} (hK : ∀ c, K c ⊢ valid r K c) :
 `r`, the handle of a slot of `c` gives the update of `c` (`known_elim`). There is no condition on
 the client. -/
 theorem slot_run :
-    slotInv N r c ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r (upd r)))
+    slotInv N r c ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r (update r)))
       (cut (Rank.succ r)) (cut (Rank.succ r)) (post r c) :=
   slot_run_of known_elim
 
 /-- The client runs a `copy`, takes the claim out of the new slot and runs it. -/
 theorem slot_run_copy :
-    slotInv N' r (.copy N c) ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r (upd r)))
+    slotInv N' r (.copy N c) ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r (update r)))
       (cut (Rank.succ r)) (cut (Rank.succ r)) (post r c) := by
-  have hcopy : slotInv N' r (.copy N c) ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r (upd r)))
+  have hcopy : slotInv N' r (.copy N c) ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r (update r)))
       (cut (Rank.succ r)) (cut (Rank.succ r)) (slotInv N r c) := slot_run
   iintro #Hinv
   imod hcopy $$ Hinv with #Hnew
@@ -358,7 +358,7 @@ theorem finish_valid : slotInv N r .finish ⊢ valid r G .finish := by
 
 /-- **`finish` is a stored update** (`known_intro`), from the handle of a slot of `finish`: the
 proof is parametric in the global knowledge. -/
-theorem finish_upd : slotInv N r .finish ⊢ upd r .finish :=
+theorem finish_update : slotInv N r .finish ⊢ update r .finish :=
   known_intro fun _ _ => finish_valid
 
 /-- **The update `copy N c` is valid at every knowledge.** It opens a slot of `c`, shoots its
@@ -380,28 +380,28 @@ theorem copy_valid (hN : NSet.Infinite N) : slotInv N' r c ⊢ valid r G (.copy 
   · iexact HG
 
 /-- **`copy N c` is a stored update** (`known_intro`), from the handle of a slot of `c`. -/
-theorem copy_upd (hN : NSet.Infinite N) : slotInv N' r c ⊢ upd r (.copy N c) :=
+theorem copy_update (hN : NSet.Infinite N) : slotInv N' r c ⊢ update r (.copy N c) :=
   known_intro fun _ _ => copy_valid hN
 
 /-! ## The closed instance -/
 
 /-- **The stored update, run.** At `I := Nat` and `r := 0`, from the pending token: allocate the
 slot of `finish` at rank `0`, whose body holds the stored update proved from the handle of that
-slot (`finish_upd`), then take the update out of the slot and run it (`slot_run`). The update
+slot (`finish_update`), then take the update out of the slot and run it (`slot_run`). The update
 opens the slot that stores it and shoots the token. -/
 theorem main :
     (own .pending : SProp Nat) ⊢
-      fupd (cut 1) (dec (slotDec 0 (upd 0))) (cut 1) (cut 1) (own .shot) := by
-  have h : (own .pending : SProp Nat) ⊢ fupd (cut (Rank.succ 0)) (dec (slotDec 0 (upd 0)))
+      fupd (cut 1) (dec (slotDec 0 (update 0))) (cut 1) (cut 1) (own .shot) := by
+  have h : (own .pending : SProp Nat) ⊢ fupd (cut (Rank.succ 0)) (dec (slotDec 0 (update 0)))
       (cut (Rank.succ 0)) (cut (Rank.succ 0)) (post 0 .finish) := by
     iintro Hp
-    imod slotInv_alloc_self (G := upd 0) (N := fun _ => True) (r := (0 : Nat)) (c := .finish)
+    imod slotInv_alloc_self (G := update 0) (N := fun _ => True) (r := (0 : Nat)) (c := .finish)
       NSet.infinite_univ $$ [Hp] with #Hinv
     · iintro #Hinv
       isplitl [Hp]
       · ileft; iexact Hp
       · imodintro
-        iapply finish_upd
+        iapply finish_update
         iexact Hinv
     iapply slot_run
     iexact Hinv
@@ -417,7 +417,7 @@ theorem main_adequate {φ : Prop} (h : (own .shot : SProp Nat) ⊢ ⌜φ⌝) : �
 /-- **A stored claim gives the proof of a claim nothing to run.** What is known is valid at the
 knowledge where every claim is `True` (`known_elim_true`): in the world where a slot holds its
 token and nothing else. -/
-theorem upd_valid_true : upd r c ⊢ valid r (fun _ => iprop(True)) c :=
+theorem update_valid_true : update r c ⊢ valid r (fun _ => iprop(True)) c :=
   known_elim_true c
 
 /-- At the knowledge where every claim is `True`, a slot of rank `r` holds its token and
@@ -430,7 +430,7 @@ theorem slotDec_true :
 
 /-- **What is known at a cut can be stored** (`fits_knownAt`): for a cut that fits at
 `Rank.succ r`, what is known in the world closed at it fits at `Rank.succ r`. -/
-theorem fits_updAt {u : Claim → SProp I} (hu : FitsAll (Rank.succ r) u) :
+theorem fits_updateAt {u : Claim → SProp I} (hu : FitsAll (Rank.succ r) u) :
     FitsAll (Rank.succ r) (knownAt u (valid r)) :=
   fits_knownAt hu fun _ hG => fits_valid hG
 

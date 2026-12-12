@@ -25,7 +25,7 @@ claim can be stored and taken out but not run by a proof of a claim, is
   floored at the successor of the rank of the label so that the decoder is stratified at every
   knowledge, or its result `done n`. A slot is a one-shot memo: a stored update, or what running
   it gave.
-* *The judgment* (`upd r G n`): the masked update over the cut at `b`, at the decoder of `G`, with
+* *The judgment* (`update r G n`): the masked update over the cut at `b`, at the decoder of `G`, with
   the mask of the slots below `n` (`slotMask r n`), that yields `done n`. It opens invariants of
   rank `r`, and world satisfaction at the decoder of `G` is both given to it and given back, so it
   is of mixed variance in `G` (`NoStepIndex/Examples/Model/Labels/WorldUpdate.lean`).
@@ -38,7 +38,7 @@ claim can be stored and taken out but not run by a proof of a claim, is
 | Statement | Here |
 |---|---|
 | open the slot `n`, run what it holds, at a knowledge whose claim `n` runs | `run_slot_of` |
-| the update of the claim `n`, at a knowledge whose claims below `n` run | `pre_upd` |
+| the update of the claim `n`, at a knowledge whose claims below `n` run | `pre_update` |
 | **1.** the claims are known for the measured validity | `pre_stored` |
 | the closing in the logic: a known claim entails its judgment | `known_measured_le` |
 | **2.** a stored update runs | `stored_run` |
@@ -55,7 +55,7 @@ claim can be stored and taken out but not run by a proof of a claim, is
    hypothesis that the claims of `G` below `n` entail their updates (`measured_intro`). The proof
    of the claim `n + 1` opens the slot `n` and finds there the claim `n` of `G`, the knowledge
    that it is proved against (or the result of an earlier run). It runs it by the hypothesis,
-   closes the slot with the result, and finishes its own token (`pre_upd`, `run_slot_of`). The
+   closes the slot with the result, and finishes its own token (`pre_update`, `run_slot_of`). The
    recursion is real: the claim `n` runs the claim `n - 1` stored in the slot `n - 1`, which runs
    the claim `n - 2`, down to `0`, and the tokens below `n` are finished by those runs.
 2. *The closing* (`stored_run`). Along a well-founded order a knowledge that is consistent for
@@ -450,12 +450,12 @@ abbrev slotInv (r : I) (n : Nat) : MProp I :=
 /-- **The judgment** of the claim `n` at the knowledge `G`: a masked update over the cut at the
 successor of `r`, at the decoder of `G`, with the mask of the slots below `n`, that yields the
 finished tokens up to `n`. -/
-def upd (r : I) (G : Nat → MProp I) (n : Nat) : MProp I :=
+def update (r : I) (G : Nat → MProp I) (n : Nat) : MProp I :=
   fupd (cut (Rank.succ r)) (dec (slotDec G)) (slotMask r n) (slotMask r n) (done n)
 
 /-- **The validity**: the measured validity of the judgment, along `<` on the indices
 (`Lattice.measured`). -/
-abbrev valid (r : I) : (Nat → MProp I) → Nat → MProp I := Lattice.measured (· < ·) (upd r)
+abbrev valid (r : I) : (Nat → MProp I) → Nat → MProp I := Lattice.measured (· < ·) (update r)
 
 /-- **The stored updates**: what is known for the measured validity. -/
 def stored (r : I) : Nat → MProp I := known (valid r)
@@ -466,7 +466,7 @@ def stored (r : I) : Nat → MProp I := known (valid r)
 slot holds the claim, the claim is run and the slot is closed with its result; if it holds the
 result, the result is kept. The mask of the claim `n + 1` contains the slot `n`, and with that
 slot removed it contains the mask of the claim `n`. -/
-theorem run_slot_of {r : I} {G : Nat → MProp I} {n : Nat} (hrun : G n ⊢ upd r G n) :
+theorem run_slot_of {r : I} {G : Nat → MProp I} {n : Nat} (hrun : G n ⊢ update r G n) :
     slotInv r n ⊢ fupd (cut (Rank.succ r)) (dec (slotDec G)) (slotMask r (n + 1))
       (slotMask r (n + 1)) (done n) := by
   iintro #Hs
@@ -474,7 +474,7 @@ theorem run_slot_of {r : I} {G : Nat → MProp I} {n : Nat} (hrun : G n ⊢ upd 
     (nspace_subset_cut (Rank.lt_succ r)) (nspace_subset_slotMask r n) $$ Hs with ⟨Hb, Hclose⟩
   icases Hb with (HG | #Hd)
   · ihave HT := (floor_elim.trans hrun) $$ HG
-    unfold upd
+    unfold update
     imod (fupd_mask_mono (slotMask_subset_diff r n)) $$ HT with #Hd
     imod Hclose $$ [] with _
     · iright
@@ -494,11 +494,11 @@ def pre (r : I) : Nat → MProp I
 finishes its token. The claim `n + 1` opens the slot `n`, finds there the claim `n` of the
 knowledge, runs it (`run_slot_of`, with the hypothesis on the claims below), and finishes its
 own token. -/
-theorem pre_upd {r : I} {G : Nat → MProp I} (n : Nat)
-    (hbelow : ∀ m, m < n → G m ⊢ upd r G m) : pre r n ⊢ upd r G n := by
+theorem pre_update {r : I} {G : Nat → MProp I} (n : Nat)
+    (hbelow : ∀ m, m < n → G m ⊢ update r G m) : pre r n ⊢ update r G n := by
   cases n with
   | zero =>
-    unfold pre upd
+    unfold pre update
     iintro Hp
     imod pend_finish 0 $$ Hp with Hf
     imodintro
@@ -508,7 +508,7 @@ theorem pre_upd {r : I} {G : Nat → MProp I} (n : Nat)
     unfold pre
     iintro ⟨Hp, #Hs⟩
     ihave Hrun := run_slot_of (hbelow n (Nat.lt_succ_self n)) $$ Hs
-    unfold upd
+    unfold update
     imod Hrun with #Hd
     imod pend_finish (n + 1) $$ Hp with Hf
     imodintro
@@ -522,18 +522,18 @@ knowledge `G` (`known_intro`), and the measured validity gives it the hypothesis
 of `G` below `n` run (`measured_intro`): the claim `n + 1` runs the claim `n` of `G` that it
 finds in the slot `n`. -/
 theorem pre_stored (r : I) (n : Nat) : pre r n ⊢ stored r n :=
-  known_intro fun _ _ => measured_intro fun hbelow => pre_upd n hbelow
+  known_intro fun _ _ => measured_intro fun hbelow => pre_update n hbelow
 
 /-! ## 3. The stored updates are stored at the rank they speak of -/
 
 /-- The judgment fits at the successor of `r`, at every knowledge: an update over the cut there,
 at a stratified decoder, with masks below it and a result that fits (`fits_fupd`). -/
-theorem fits_upd (r : I) (G : Nat → MProp I) : FitsAll (Rank.succ r) (upd r G) := fun n =>
+theorem fits_update (r : I) (G : Nat → MProp I) : FitsAll (Rank.succ r) (update r G) := fun n =>
   fits_fupd (slotMask_subset_cut r n) (slotMask_subset_cut r n) (fits_done _ n)
 
 /-- **The stored updates fit at the successor of `r`** (`fits_known`, `fits_measured`). -/
 theorem fits_stored (r : I) : FitsAll (Rank.succ r) (stored r) :=
-  fits_known (fits_measured fun G _ => fits_upd r G)
+  fits_known (fits_measured fun G _ => fits_update r G)
 
 /-- **A stored update is the meaning of an application label of rank `r`.** At the stored
 updates the floor of the decoder is the identity at rank `r`: the slot `n` of rank `r` holds the
@@ -547,7 +547,7 @@ theorem slotDec_stored (r : I) (n : Nat) :
 
 /-- **The closing.** A stored update entails its judgment at the stored updates themselves:
 induction on the indices (`known_measured_le`). -/
-theorem stored_run (r : I) (n : Nat) : stored r n ⊢ upd r (stored r) n :=
+theorem stored_run (r : I) (n : Nat) : stored r n ⊢ update r (stored r) n :=
   known_measured_le (lt := (· < ·)) Nat.lt_wfRel.wf n
 
 /-- **A client opens the slot `n` and runs what it holds**, in the world whose decoder is the one
