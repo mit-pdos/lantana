@@ -307,7 +307,8 @@ a merge of the theory's branch: take its version of every file under `no-step-in
 `scripts/no-step-index/modulize.py`, build, run `scripts/no-step-index/fix-style.py` on the
 build log, and repair by hand what `lake build --wfail NoStepIndex` still reports (four places
 at `ec61f34`). The package's own checks (`no-step-index/scripts/check-all.sh`) read the module
-form.
+form; the numbers of lines in the review guide follow it
+(`no-step-index/scripts/check-guide.py --fix`).
 
 ## 8. Plan and status
 
