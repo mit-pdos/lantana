@@ -1,5 +1,6 @@
 import NoStepIndex.Core.Program.Implements
 import NoStepIndex.Lib.Knowledge.BIKnowledge
+import NoStepIndex.Lib.Knowledge.Closing
 import NoStepIndex.Lib.Knowledge.Licence
 
 /-! # Claims: stored code as a knowledge that is fixed afterwards
@@ -215,7 +216,7 @@ theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
 The closing of a consistent knowledge is the closing theorem of the core
 (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `NoStepIndex/Core/Fixpoint/Simulation.lean`), in
 the form it has for a knowledge with a validity (`Lattice.Consistent.sound`,
-`NoStepIndex/Lib/Knowledge/Knowledge.lean`), at the step of the judgment
+`NoStepIndex/Lib/Knowledge/Closing.lean`), at the step of the judgment
 relative to a knowledge (`wpStep` against `A.iface J G`), the plain step (`wpStep` against `J`)
 and the closure of the judgment (`wpClo`). Its hypothesis is the *licence law*
 (`Consistent.wpStep_iface`): a run of a claim takes the step of the validity of the claim, so one

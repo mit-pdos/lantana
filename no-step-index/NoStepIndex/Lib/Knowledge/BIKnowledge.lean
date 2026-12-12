@@ -1,5 +1,5 @@
 import NoStepIndex.Core.Fixpoint.BIFix
-import NoStepIndex.Lib.Knowledge.Knowledge
+import NoStepIndex.Lib.Knowledge.Cut
 
 /-! # Consistent knowledge, in the logic
 
@@ -33,7 +33,7 @@ greatest fixed point of a monotone `V` (`known_eq_gfp`).
 What a proof of a claim knows of the knowledge `G` it is proved against is that it is generated:
 it contains what is known, and it has every property that `V` and meets preserve
 (`generated_mem`: induction on the generation). In the tower such a property is that the
-knowledge fits at a rank (`NoStepIndex/Lib/Knowledge/ClaimsTower.lean`). The generated class is the
+knowledge fits at a rank (`NoStepIndex/Lib/Knowledge/Tower.lean`). The generated class is the
 least class of admissible knowledges that is closed under `V` and meets, and its knowledge is the
 greatest (`le_known`): nothing is gained from another choice, so the logic has no parameter for
 it. -/
@@ -116,15 +116,54 @@ theorem known_exact (hV : ∀ G, Generated V G → ∀ c, V (known V) c ⊢ V G 
     known V c ⊣⊢ V (known V) c :=
   ⟨known_elim c, known_intro fun G hG => hV G hG c⟩
 
-/-- For a monotone validity, what is known is the greatest fixed point. -/
-theorem known_eq_gfp (hV : Mono V) : known V = gfp V := by
-  rw [known, Lattice.known_generated_eq_gfp hV, gfp_eq_lattice_gfp]
-
 /-- **Nothing is gained from another class of admissible knowledges.** What is known among a
 class that is closed under meets of families and under `V` is known. -/
 theorem le_known {adm : (C → PROP) → Prop}
     (hS : ∀ s : (C → PROP) → Prop, (∀ X, s X → adm X) → adm (Lattice.sInf s))
     (hV : ∀ G, adm G → adm (V G)) (c : C) : Lattice.known adm V c ⊢ known V c :=
   Lattice.known_le_known_generated hS hV c
+
+end NoStepIndex
+
+namespace NoStepIndex
+open Iris BI
+
+variable {PROP : Type _} [BI PROP] {C : Type _}
+
+/-- What is known for the validity `V` in the world closed at the cut `u`
+(`Lattice.knownAt` on the lattice of families of propositions). -/
+def knownAt (u : C → PROP) (V : (C → PROP) → C → PROP) : C → PROP := Lattice.knownAt u V
+
+variable {u : C → PROP} {V : (C → PROP) → C → PROP}
+
+/-- What is known in the world closed at `u` is in `u`. -/
+theorem knownAt_le (c : C) : knownAt u V c ⊢ u c :=
+  (Lattice.knownAt_le : Lattice.knownAt u V ≤ u) c
+
+/-- **Elimination.** What is known in a closed world is consistent for `V`: its claims are
+valid at it. -/
+theorem knownAt_elim (c : C) : knownAt u V c ⊢ V (knownAt u V) c :=
+  (Lattice.knownAt_consistent : Lattice.knownAt u V ≤ V (Lattice.knownAt u V)) c
+
+/-- **Coinduction.** A family `X` of claims inside the cut is known in the closed world if
+each of them is valid at every global knowledge of the closed world that contains `X`. -/
+theorem knownAt_coind {X : C → PROP} (hu : ∀ c, X c ⊢ u c)
+    (h : ∀ G, Generated (Lattice.cutAt u V) G → (∀ c, X c ⊢ G c) →
+      ∀ c, X c ⊢ V (fun c => iprop(G c ∧ u c)) c) (c : C) : X c ⊢ knownAt u V c :=
+  Lattice.le_knownAt (x := X) hu
+    (fun G hG hX => by rw [Lattice.pi_inf_eq]; exact h G hG hX) c
+
+/-- **Completeness.** A consistent knowledge is what is known in the world closed at it. -/
+theorem knownAt_self {X : C → PROP} (h : ∀ c, X c ⊢ V X c) : knownAt X V = X :=
+  Lattice.knownAt_self h
+
+/-- What is known is what is known in the open world. -/
+theorem knownAt_top : knownAt (⊤ : C → PROP) V = known V := Lattice.knownAt_top
+
+/-- **Exactness.** What is known in a closed world unfolds exactly as soon as its validity
+entails it. -/
+theorem knownAt_exact (h : ∀ c, V (knownAt u V) c ⊢ knownAt u V c) (c : C) :
+    knownAt u V c ⊣⊢ V (knownAt u V) c :=
+  ⟨knownAt_elim c, h c⟩
 
 end NoStepIndex

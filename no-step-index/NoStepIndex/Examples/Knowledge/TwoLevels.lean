@@ -1,4 +1,5 @@
 import NoStepIndex.Examples.Knowledge.StoredTask
+import NoStepIndex.Lib.Regimes.Strata
 
 /-! # Two levels of claims: the stratified knowledge
 

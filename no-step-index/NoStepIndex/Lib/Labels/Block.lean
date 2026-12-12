@@ -1,5 +1,7 @@
 import NoStepIndex.Core.Tower.Decoder
 import NoStepIndex.Core.Tower.FitsFix
+import NoStepIndex.Lib.Knowledge.Tower
+import NoStepIndex.Lib.Regimes.BIMonotone
 
 /-! # A positive recursive block of application labels at one rank
 
@@ -28,7 +30,7 @@ impredicative quantification (`NoStepIndex/Examples/Labels/Lookup.lean`).
 
 The block has a least and a greatest interpretation (`blockLfp`, `blockGfp`; note 2, §1, `μF`
 and `νF` on the complete lattice of families of propositions on the already built world). Both
-are `Stratified`, by `fits_lfp` and `fits_gfp` (`NoStepIndex/Core/Tower/FitsFix.lean`), so either is
+are `Stratified`, by `fits_knownAt` (`NoStepIndex/Lib/Knowledge/Tower.lean`), so either is
 a decoder for world satisfaction over a cut, used throughout allocation, opening and closing
 (note 2, §3, item 3). Both unfold exactly (`blockLfp_unfold`, `blockGfp_unfold`). The least
 admits induction (`blockLfp_ind`, `blockLfp_ind_strong`), the greatest coinduction
@@ -73,15 +75,6 @@ interpretations of the application labels of rank `r`, monotone (`Mono (op r)`, 
 preserving fitting at `Rank.succ r` (`fits`). -/
 abbrev Block := SubBlock I B U U
 
-/-- The least interpretation of a block: at each rank, the least fixed point of its operator. -/
-def blockLfp (F : Block I B U) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
-  lfp (F.op r) u
-
-/-- The greatest interpretation of a block: at each rank, the greatest fixed point of its
-operator. -/
-def blockGfp (F : Block I B U) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
-  gfp (F.op r) u
-
 /-- The interpretation `D` solves the block `H`: at every rank it unfolds by the operator. The
 block is an output of instance search, read off `D` (`blockLfp H`, `blockGfp H`, or a hypothesis
 `[H.IsFixedPoint D]`): this is how the libraries of a sum of open blocks find their laws at `D`
@@ -93,28 +86,102 @@ class SubBlock.IsFixedPoint (H : outParam (SubBlock I B U U))
 
 variable (F : Block I B U) {r : I}
 
+/-! ## The interpretation at a cut -/
+
+/-- A cut of a block: at every rank a candidate interpretation that the operator maps into
+itself and that fits at the successor of the rank. -/
+structure Block.Cut (F : Block I B U) where
+  /-- The cut of rank `r`. -/
+  cut : (r : I) → U (Carrier B U r) → IProp I B U
+  /-- The cut is closed under the operator. -/
+  closed : ∀ r u, F.op r (cut r) u ⊢ cut r u
+  /-- The cut fits. -/
+  fits : ∀ r u, Fits (Rank.succ r) (cut r u)
+
+/-- The interpretation of a block at a cut: at each rank, what is known for the operator in
+the world closed at the cut. -/
+def blockAt (c : F.Cut) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
+  knownAt (c.cut r) (F.op r) u
+
+/-- It is stratified, by the storage theorem of knowledge. -/
+instance stratified_blockAt (c : F.Cut) : Stratified (blockAt F c) :=
+  ⟨fun r u => fits_knownAt (c.fits r) (F.fits r) u⟩
+
+/-- It unfolds exactly, because the cut is closed. -/
+theorem blockAt_unfold (c : F.Cut) (r : I) (u : U (Carrier B U r)) :
+    blockAt F c r u ⊣⊢ F.op r (blockAt F c r) u :=
+  knownAt_unfold (F.mono r) (c.closed r) u
+
+/-- It solves the block. -/
+instance isFixedPoint_blockAt (c : F.Cut) : F.IsFixedPoint (blockAt F c) :=
+  ⟨blockAt_unfold F c⟩
+
+/-- It is inside the cut. -/
+theorem blockAt_le (c : F.Cut) (r : I) (u : U (Carrier B U r)) : blockAt F c r u ⊢ c.cut r u :=
+  knownAt_le u
+
+/-- Coinduction below the cut: it is the greatest solution inside the cut. -/
+theorem blockAt_coind (c : F.Cut) {X : U (Carrier B U r) → IProp I B U}
+    (h : ∀ u, X u ⊢ F.op r X u) (hc : ∀ u, X u ⊢ c.cut r u) (u : U (Carrier B U r)) :
+    X u ⊢ blockAt F c r u :=
+  knownAt_coind_mono (F.mono r) h hc u
+
+/-! ## The two extreme cuts -/
+
+/-- The open world. -/
+def Block.Cut.top : F.Cut where
+  cut _ := ⊤
+  closed r u :=
+    (Lattice.le_top _ : F.op r ⊤ ≤ (⊤ : U (Carrier B U r) → IProp I B U)) u
+  fits _ := FitsAll.sInf (s := fun _ => False) fun _ h => h.elim
+
+/-- The least closed cut, which is the least fixed point of the operator. -/
+def Block.Cut.least : F.Cut where
+  cut r := lfp (F.op r)
+  closed r u := lfp_fold (F.mono r) u
+  fits r u := fits_lfp (F.mono r) (F.fits r) u
+
+/-- The least interpretation of a block: its interpretation at the least closed cut. -/
+def blockLfp (F : Block I B U) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
+  blockAt F (Block.Cut.least F) r u
+
+/-- The greatest interpretation of a block: its interpretation in the open world. -/
+def blockGfp (F : Block I B U) (r : I) (u : U (Carrier B U r)) : IProp I B U :=
+  blockAt F (Block.Cut.top F) r u
+
+/-- The least interpretation is, at each rank, the least fixed point of the operator. -/
+theorem blockLfp_eq_lfp (r : I) : blockLfp F r = lfp (F.op r) :=
+  knownAt_lfp (F.mono r)
+
+/-- The greatest interpretation is, at each rank, the greatest fixed point of the operator. -/
+theorem blockGfp_eq_gfp (r : I) : blockGfp F r = gfp (F.op r) :=
+  knownAt_top_eq_gfp (F.mono r)
+
+/-- The greatest interpretation is, at each rank, what is known for the operator. -/
+theorem blockGfp_eq_known (r : I) : blockGfp F r = known (F.op r) :=
+  knownAt_top
+
 /-! ## Stratification -/
 
-/-- The least interpretation is stratified: the least fixed point of an operator that preserves
-fitting at `Rank.succ r` fits at `Rank.succ r`. -/
+/-- The least interpretation is stratified. -/
 instance stratified_blockLfp : Stratified (blockLfp F) :=
-  ⟨fun r u => fits_lfp (F.mono r) (F.fits r) u⟩
+  stratified_blockAt F (Block.Cut.least F)
 
 /-- The greatest interpretation is stratified. -/
 instance stratified_blockGfp : Stratified (blockGfp F) :=
-  ⟨fun r u => fits_gfp (F.mono r) (F.fits r) u⟩
+  stratified_blockAt F (Block.Cut.top F)
 
 /-! ## Unfolding -/
 
 /-- The least interpretation unfolds exactly. -/
 theorem blockLfp_unfold (r : I) (u : U (Carrier B U r)) :
     blockLfp F r u ⊣⊢ F.op r (blockLfp F r) u :=
-  lfp_unfold (F.mono r) u
+  blockAt_unfold F (Block.Cut.least F) r u
 
 /-- The greatest interpretation unfolds exactly. -/
 theorem blockGfp_unfold (r : I) (u : U (Carrier B U r)) :
     blockGfp F r u ⊣⊢ F.op r (blockGfp F r) u :=
-  gfp_unfold (F.mono r) u
+  blockAt_unfold F (Block.Cut.top F) r u
 
 /-- The least interpretation solves the block. -/
 instance isFixedPoint_blockLfp : F.IsFixedPoint (blockLfp F) := ⟨blockLfp_unfold F⟩
@@ -122,42 +189,42 @@ instance isFixedPoint_blockLfp : F.IsFixedPoint (blockLfp F) := ⟨blockLfp_unfo
 /-- The greatest interpretation solves the block. -/
 instance isFixedPoint_blockGfp : F.IsFixedPoint (blockGfp F) := ⟨blockGfp_unfold F⟩
 
-/-- The decoder of a solution reads an application label by unfolding the operator. -/
-theorem SubBlock.IsFixedPoint.dec_unfold {D : (r : I) → U (Carrier B U r) → IProp I B U}
-    [F.IsFixedPoint D] (u : U (Carrier B U r)) :
-    dec D ⟨r, .inr u⟩ ⊣⊢ F.op r (D r) u :=
-  IsFixedPoint.unfold r u
-
 /-! ## Induction and coinduction -/
 
 /-- Induction: the least interpretation of rank `r` is below every pre-fixed point of the
 operator of rank `r`. -/
 theorem blockLfp_ind {X : U (Carrier B U r) → IProp I B U} (h : ∀ u, F.op r X u ⊢ X u)
-    (u : U (Carrier B U r)) : blockLfp F r u ⊢ X u :=
-  lfp_ind h u
+    (u : U (Carrier B U r)) : blockLfp F r u ⊢ X u := by
+  rw [blockLfp_eq_lfp]; exact lfp_ind h u
 
 /-- Strong induction: the induction hypothesis comes with the least interpretation itself. -/
 theorem blockLfp_ind_strong {X : U (Carrier B U r) → IProp I B U}
     (h : ∀ u, F.op r (fun u => iprop(X u ∧ blockLfp F r u)) u ⊢ X u) (u : U (Carrier B U r)) :
-    blockLfp F r u ⊢ X u :=
-  lfp_ind_strong (F.mono r) h u
+    blockLfp F r u ⊢ X u := by
+  rw [blockLfp_eq_lfp] at h ⊢; exact lfp_ind_strong (F.mono r) h u
 
 /-- Coinduction: every post-fixed point of the operator of rank `r` is below the greatest
-interpretation of rank `r`. -/
+interpretation of rank `r`. It is coinduction below the cut of the open world. -/
 theorem blockGfp_coind {X : U (Carrier B U r) → IProp I B U} (h : ∀ u, X u ⊢ F.op r X u)
     (u : U (Carrier B U r)) : X u ⊢ blockGfp F r u :=
-  gfp_coind h u
+  blockAt_coind F (Block.Cut.top F) h (Lattice.le_top X) u
 
 /-- Strong coinduction: the candidate may fall back on the greatest interpretation itself. -/
 theorem blockGfp_coind_strong {X : U (Carrier B U r) → IProp I B U}
     (h : ∀ u, X u ⊢ F.op r (fun u => iprop(X u ∨ blockGfp F r u)) u) (u : U (Carrier B U r)) :
-    X u ⊢ blockGfp F r u :=
-  gfp_coind_strong (F.mono r) h u
+    X u ⊢ blockGfp F r u := by
+  rw [blockGfp_eq_gfp] at h ⊢; exact gfp_coind_strong (F.mono r) h u
 
 /-- The least interpretation is below the greatest. -/
 theorem blockLfp_le_blockGfp (r : I) (u : U (Carrier B U r)) :
     blockLfp F r u ⊢ blockGfp F r u :=
-  lfp_le_gfp (F.mono r) u
+  blockGfp_coind F (fun u => (blockLfp_unfold F r u).1) u
+
+/-- The decoder of a solution reads an application label by unfolding the operator. -/
+theorem SubBlock.IsFixedPoint.dec_unfold {D : (r : I) → U (Carrier B U r) → IProp I B U}
+    [F.IsFixedPoint D] (u : U (Carrier B U r)) :
+    dec D ⟨r, .inr u⟩ ⊣⊢ F.op r (D r) u :=
+  IsFixedPoint.unfold r u
 
 /-- Every solution is above the least interpretation. -/
 theorem blockLfp_le_of_isFixedPoint {D : (r : I) → U (Carrier B U r) → IProp I B U}
