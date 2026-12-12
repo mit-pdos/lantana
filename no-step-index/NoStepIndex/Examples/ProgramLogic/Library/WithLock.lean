@@ -95,7 +95,7 @@ mask `E`, takes the callback's weakest precondition from the family `W`, at a ma
 `P` to `P` and the pure property `Ψ` of the result, and returns a value that satisfies `Ψ`. The
 property of the result is pure, so that the specification preserves fitting
 (`withLockCalls_fitsAt`). -/
-def withLockCalls (l : Val) (P : QProp I GF) : CallSpec (QProp I GF) (IName I) Exp Val where
+def withLockCalls (l : Val) (P : QProp I QBase GF) : CallSpec (QProp I QBase GF) (IName I) Exp Val where
   spec W E e Q := iprop(∃ (f : Val) (M : NSet (IName I)) (Ψ : Val → Prop),
     ⌜e = hl(v(&withLockV) v(&l) v(&f)) ∧ NSet.Subset M E⌝ ∗
       (P -∗ W (M, hl(v(&f) #()), fun v => iprop(P ∗ ⌜Ψ v⌝))) ∗ ∀ v, ⌜Ψ v⌝ -∗ Q v)
@@ -123,11 +123,11 @@ def withLockCalls (l : Val) (P : QProp I GF) : CallSpec (QProp I GF) (IName I) E
     exact exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
       sep_mono_left (pure_mono fun h => ⟨h.1, h.2.trans hE⟩)
 
-variable {l : Val} {P : QProp I GF}
+variable {l : Val} {P : QProp I QBase GF}
 
 /-- The call specification of `withLock`, unfolded. -/
-theorem withLockCalls_spec {W : Cfg I GF → QProp I GF} {E : NSet (IName I)} {e : Exp}
-    {Q : Val → QProp I GF} :
+theorem withLockCalls_spec {W : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → QProp I QBase GF} :
     (withLockCalls l P).spec W E e Q = iprop(∃ (f : Val) (M : NSet (IName I))
       (Ψ : Val → Prop), ⌜e = hl(v(&withLockV) v(&l) v(&f)) ∧ NSet.Subset M E⌝ ∗
         (P -∗ W (M, hl(v(&f) #()), fun v => iprop(P ∗ ⌜Ψ v⌝))) ∗ ∀ v, ⌜Ψ v⌝ -∗ Q v) :=
@@ -163,16 +163,16 @@ instance persFrame_withLockCalls : (withLockCalls l P).PersFrame := by
 
 /-- The interface of `withLock` on the lock `l` protecting `P`: its calls, in any evaluation
 context. -/
-abbrev withLockIface (l : Val) (P : QProp I GF) : Iface (QProp I GF) (IName I) Exp Val :=
+abbrev withLockIface (l : Val) (P : QProp I QBase GF) : Iface (QProp I QBase GF) (IName I) Exp Val :=
   (withLockCalls l P).iface
 
 /-! ## The rule for clients -/
 
 section Client
 
-variable {S : NSet (IName I)} {d : Label I QBase GF U → QProp I GF}
-  {J : Iface (QProp I GF) (IName I) Exp Val} {X : Cfg I GF → QProp I GF} {E : NSet (IName I)}
-  {Φ : Val → QProp I GF}
+variable {S : NSet (IName I)} {d : Label I QBase GF U → QProp I QBase GF}
+  {J : Iface (QProp I QBase GF) (IName I) Exp Val} {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)}
+  {Φ : Val → QProp I QBase GF}
 
 /-- The rule of `withLock` for clients, against every interface that contains the interface of
 `withLock`, over every domain, at every mask and every coinduction hypothesis: the callback's
@@ -201,7 +201,7 @@ end Client
 
 section Impl
 
-variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase GF r) → QProp I GF} {r : I}
+variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase GF r) → QProp I QBase GF} {r : I}
   {N : Name → Prop} [HasRank P r]
 
 /-- The evaluation context of the implementation around the callback:
@@ -223,8 +223,8 @@ implementation: acquire (`Lock.gwp_acquire`, by `Lock.callable`), the callback u
 context `afterCb l` (`gwp_bind_wand`), reached by the pure step before it (`gwp_pure_reshape`),
 and release (`Lock.gwp_release`). -/
 theorem spec (hNS : NSet.Subset (nspace r N) S) {E : NSet (IName I)}
-    (hNE : NSet.Subset (nspace r N) E) {J : Iface (QProp I GF) (IName I) Exp Val}
-    {X Y : Cfg I GF → QProp I GF} {f : Val} {Ψ Φ : Val → QProp I GF} :
+    (hNE : NSet.Subset (nspace r N) E) {J : Iface (QProp I QBase GF) (IName I) Exp Val}
+    {X Y : Cfg I QBase GF → QProp I QBase GF} {f : Val} {Ψ Φ : Val → QProp I QBase GF} :
     iprop(isLock r N l P ∗
         (P -∗ gwp S (dec D) J Y Y E hl(v(&f) #()) (fun v => iprop(P ∗ Ψ v))) ∗
         (∀ v, Ψ v -∗ Φ v)) ⊢
@@ -264,7 +264,7 @@ those names: `WithLock.spec`, the callback raised from its mask to the mask of t
 (`gwp_mask_mono`). So a library proved from callable operations of `withLock` takes it by
 handle as well as by interface (`CallSpec.Callable.of_sub`). -/
 theorem callable (hNS : NSet.Subset (nspace r N) S)
-    {J : Iface (QProp I GF) (IName I) Exp Val} :
+    {J : Iface (QProp I QBase GF) (IName I) Exp Val} :
     (withLockCalls l P).Callable S (dec D) J (nspace r N) (isLock r N l P) := by
   intro X Y E e Φ hE
   rw [withLockCalls_spec]
@@ -287,7 +287,7 @@ its specification over `S ∪ T` at the mask `E` with the linked family as its h
 `WithLock.spec` at the linked family: the callback, raised from its mask `M ⊆ E` to `E`
 (`gwp_mask_mono`), is client code with the handles at a mask that contains `T`
 (`linked_intro`). -/
-theorem implements {J J' : Iface (QProp I GF) (IName I) Exp Val} :
+theorem implements {J J' : Iface (QProp I QBase GF) (IName I) Exp Val} :
     (withLockCalls l P).Implements S (dec D) J (nspace r N) (isLock r N l P) J' := by
   intro T R hR hT hRR E e Q hE
   have hRl : R ⊢ iprop(R ∗ isLock r N l P) := persistent_entails_left hRR
@@ -315,7 +315,7 @@ with the handle of the lock, satisfies its specification over the client domain 
 names at the mask `E`, against the empty residual interface, with the linked family as its
 hypothesis (`WithLock.implements`). This is the obligation per call of `CallSpec.pwp_link_call`
 (as `Lock.call` is for the lock). -/
-theorem call {E : NSet (IName I)} {e : Exp} {Q : Val → QProp I GF}
+theorem call {E : NSet (IName I)} {e : Exp} {Q : Val → QProp I QBase GF}
     (hE : NSet.Subset (nspace r N) E) :
     isLock r N l P ∗ (withLockCalls l P).spec
         (fun a => pwp S (dec D) (withLockIface l P) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
@@ -349,8 +349,8 @@ def mainV : Val := hl_val(λ _,
 
 section Counter
 
-variable {S : NSet (IName I)} {d : Label I QBase GF U → QProp I GF}
-  {J : Iface (QProp I GF) (IName I) Exp Val} {X : Cfg I GF → QProp I GF}
+variable {S : NSet (IName I)} {d : Label I QBase GF U → QProp I QBase GF}
+  {J : Iface (QProp I QBase GF) (IName I) Exp Val} {X : Cfg I QBase GF → QProp I QBase GF}
   {E : NSet (IName I)} {c : Loc}
 
 /-- The callback increments the counter and returns `#()`, against every interface, over
@@ -427,7 +427,7 @@ theorem client_linked [HasRank (counterRes (GF := GF) c) r] (hrb : r < b) :
 namespace `N`: allocate the counter and the lock cell, allocate the lock invariant, and run the
 client part, linked with the implementation of `withLock` (`client_linked`). -/
 theorem main_spec (hrb : r < b) (hN : NSet.Infinite N) :
-    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&mainV) #())
+    ⊢ pwpAt b (∅ : QIface I QBase GF) ⊥ (cut b) hl(v(&mainV) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   have hNS : NSet.Subset (nspace r N) (cut b) := nspace_subset_cut hrb
   hl_rec

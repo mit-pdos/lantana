@@ -87,16 +87,16 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 
 section Spawn
 
-variable [LabelGS I QBase GF U] {r : I} {γ : Nat} {J : QIface I GF}
+variable [LabelGS I QBase GF U] {r : I} {γ : Nat} {J : QIface I QBase GF}
 
 variable (r) in
 /-- The coinduction hypothesis of `spawn` at the argument `a`: its call. -/
-abbrev spawnHyp (a : Val) : Cfg I GF → QProp I GF := fun c =>
+abbrev spawnHyp (a : Val) : Cfg I QBase GF → QProp I QBase GF := fun c =>
   iprop(⌜c = (cut r, hl(v(&spawnV) v(&a)), fun _ => iprop(True))⌝)
 
 /-- One call of `spawn`: create a queue (the rule of `init` gives its token), and put `spawn` at
 the same argument into it, as the coinduction hypothesis. -/
-theorem spawnHyp_pwp [Iface.Sub (queueLibIface r γ) J] (a : Val) (c : Cfg I GF) :
+theorem spawnHyp_pwp [Iface.Sub (queueLibIface r γ) J] (a : Val) (c : Cfg I QBase GF) :
     spawnHyp r a c ⊢ pwpAt r J (spawnHyp r a) c.1 c.2.1 c.2.2 := by
   iintro %hc
   subst hc
@@ -145,18 +145,18 @@ end Spawn
 
 section Ping
 
-variable [LabelGS I QBase GF U] {r : I} {γ : Nat} {J : QIface I GF}
+variable [LabelGS I QBase GF U] {r : I} {γ : Nat} {J : QIface I QBase GF}
 
 variable (r γ) in
 /-- The coinduction hypothesis of `ping`: its call on a pair of registered queues, with their
 tokens. -/
-abbrev pingHyp : Cfg I GF → QProp I GF := fun c =>
+abbrev pingHyp : Cfg I QBase GF → QProp I QBase GF := fun c =>
   iprop(∃ x y : Val, ⌜c = (cut r, hl(v(&pingV) v((&x, &y))), fun _ => iprop(True))⌝ ∗
     tok γ x ∗ tok γ y)
 
 /-- One call of `ping` on `(x, y)`: put `ping` on `(y, x)` into `y`, with the token of `y`; the
 task put is the coinduction hypothesis, with both tokens. -/
-theorem pingHyp_pwp [Iface.Sub (queueLibIface r γ) J] (c : Cfg I GF) :
+theorem pingHyp_pwp [Iface.Sub (queueLibIface r γ) J] (c : Cfg I QBase GF) :
     pingHyp r γ c ⊢ pwpAt r J (pingHyp r γ) c.1 c.2.1 c.2.2 := by
   iintro ⟨%x, %y, %hc, #Hx, #Hy⟩
   subst hc
@@ -230,8 +230,8 @@ whence the forms of the library (`decr_spec_tok`, …). -/
 
 section Family
 
-variable [LabelGS I QBase GF U] {r : I} {tok : Val → QProp I GF} [∀ q, Persistent (tok q)]
-  {J : QIface I GF} [J.PersFrame] [Iface.Sub (CallSpec.family tok (queueCalls r)).iface J] {q : Val}
+variable [LabelGS I QBase GF U] {r : I} {tok : Val → QProp I QBase GF} [∀ q, Persistent (tok q)]
+  {J : QIface I QBase GF} [J.PersFrame] [Iface.Sub (CallSpec.family tok (queueCalls r)).iface J] {q : Val}
 
 /-- `decr` against a static interface of a family of queues over a persistent token, from the
 token of its queue: `decr_spec_sub` at the interface `queueIface r q ∪ J`, then
@@ -264,7 +264,7 @@ end Family
 
 section PerInstance
 
-variable [LabelGS I QBase GF U] {r : I} {γ : Nat} {J : QIface I GF} [J.PersFrame]
+variable [LabelGS I QBase GF U] {r : I} {γ : Nat} {J : QIface I QBase GF} [J.PersFrame]
   [Iface.Sub (queueLibIface r γ) J] {q : Val}
 
 /-- `decr` against the library, from the token of its queue (`decr_spec_family` at the tokens of

@@ -51,7 +51,7 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 /-- The call specification of `modify` on the lock `l` and the cell `c`: `modify l c f`, at a mask
 `E`, takes the weakest precondition of the client's `f #n` from the family `W`, at a mask `M ⊆ E`,
 for every integer `n`, with an integer result, and returns `#()`. -/
-def modCalls (l : Val) (c : Loc) : CallSpec (QProp I GF) (IName I) Exp Val where
+def modCalls (l : Val) (c : Loc) : CallSpec (QProp I QBase GF) (IName I) Exp Val where
   spec W E e Q := iprop(∃ (f : Val) (M : NSet (IName I)),
     ⌜e = hl(v(&modifyV) v(&l) #c v(&f)) ∧ NSet.Subset M E⌝ ∗
       (∀ n : Int, W (M, hl(v(&f) #n), fun v => iprop(⌜∃ m : Int, v = hl_val(#m)⌝))) ∗
@@ -81,8 +81,8 @@ def modCalls (l : Val) (c : Loc) : CallSpec (QProp I GF) (IName I) Exp Val where
 variable {l : Val} {c : Loc}
 
 /-- The call specification of `modify`, unfolded. -/
-theorem modCalls_spec {W : Cfg I GF → QProp I GF} {E : NSet (IName I)} {e : Exp}
-    {Q : Val → QProp I GF} :
+theorem modCalls_spec {W : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → QProp I QBase GF} :
     (modCalls l c).spec W E e Q = iprop(∃ (f : Val) (M : NSet (IName I)),
       ⌜e = hl(v(&modifyV) v(&l) #c v(&f)) ∧ NSet.Subset M E⌝ ∗
         (∀ n : Int, W (M, hl(v(&f) #n), fun v => iprop(⌜∃ m : Int, v = hl_val(#m)⌝))) ∗
@@ -113,15 +113,15 @@ instance persFrame_modCalls : (modCalls (I := I) (GF := GF) l c).PersFrame := by
   · iexact HQ
 
 /-- The interface of `modify` on the lock `l` and the cell `c`. -/
-abbrev modIface (l : Val) (c : Loc) : QIface I GF :=
+abbrev modIface (l : Val) (c : Loc) : QIface I QBase GF :=
   (modCalls l c).iface
 
 /-! ## The rule for clients -/
 
 section Client
 
-variable {S : NSet (IName I)} {d : Label I QBase GF U → QProp I GF} {J : QIface I GF}
-  {X : Cfg I GF → QProp I GF} {E : NSet (IName I)} {Φ : Val → QProp I GF}
+variable {S : NSet (IName I)} {d : Label I QBase GF U → QProp I QBase GF} {J : QIface I QBase GF}
+  {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} {Φ : Val → QProp I QBase GF}
 
 /-- The rule of `modify` for clients, against every interface that contains the interface of
 `modify`, over every domain, at every mask and every coinduction hypothesis: the client's
@@ -150,7 +150,7 @@ end Client
 
 section Impl
 
-variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase GF r) → QProp I GF} {r : I}
+variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase GF r) → QProp I QBase GF} {r : I}
   {N : Name → Prop} [HasRank (counterRes (GF := GF) c) r]
 
 /-- The evaluation context of the wrapper around the client's call: `c ← []`. -/
@@ -167,7 +167,7 @@ lock invariant, for clients over every domain `S`. `withLock` is called by the h
 (`WithLock.spec`) at the hypothesis of this proof, the linked family; its callback, the wrapper,
 reads the cell and runs the client's `f #n` under `storeCtx c` (`linked_intro_ctx`), raised from
 its mask `M ⊆ E` to `E` (`gwp_mask_mono`), then stores the result. -/
-theorem modify_implements {J J' : QIface I GF} :
+theorem modify_implements {J J' : QIface I QBase GF} :
     (modCalls l c).Implements S (dec D) J (nspace r N) (isLock r N l (counterRes c)) J' := by
   intro T R hR hT hRR E e Q hE
   have hRl : R ⊢ iprop(R ∗ isLock r N l (counterRes c)) := persistent_entails_left hRR
@@ -232,8 +232,8 @@ def mainV : Val := hl_val(λ _,
 
 section ClientSpec
 
-variable {S : NSet (IName I)} {d : Label I QBase GF U → QProp I GF} {J : QIface I GF}
-  {X : Cfg I GF → QProp I GF} {E : NSet (IName I)}
+variable {S : NSet (IName I)} {d : Label I QBase GF U → QProp I QBase GF} {J : QIface I QBase GF}
+  {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)}
 
 /-- The client part of the main program returns `#()`, against every interface that contains
 the interface of `modify`, over every domain, at every mask and every coinduction hypothesis. -/
@@ -276,7 +276,7 @@ variable [LabelGS I QBase GF U] {r b : I} {N : Name → Prop}
 of the lock, is a closed program at every level above `r`. Neither the lock nor `withLock` is
 linked separately. -/
 theorem modify_link [HasRank (counterRes (GF := GF) c) r] (hrb : r < b) {e : Exp}
-    {Φ : Val → QProp I GF} :
+    {Φ : Val → QProp I QBase GF} :
     iprop(isLock r N l (counterRes (GF := GF) c) ∗ pwpAt r (modIface l c) ⊥ (cut r) e Φ) ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ :=
   CallSpec.pwpAt_link hrb modify_implements (union_cut_nspace_subset_cut hrb)
@@ -284,7 +284,7 @@ theorem modify_link [HasRank (counterRes (GF := GF) c) r] (hrb : r < b) {e : Exp
 /-- The main program returns `#()`, at every level `b` above the rank `r` of the lock: allocate
 the cell and the lock, and run the client part, linked in one step (`modify_link`). -/
 theorem main_spec (hrb : r < b) (hN : NSet.Infinite N) :
-    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&mainV) #())
+    ⊢ pwpAt b (∅ : QIface I QBase GF) ⊥ (cut b) hl(v(&mainV) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   hl_rec
   hl_bind

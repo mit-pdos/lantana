@@ -90,17 +90,17 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 
 section Defs
 
-variable (γ : Nat) (Pre : Val → Val → FProp I GF)
+variable (γ : Nat) (Pre : Val → Val → FProp I FBase GF)
 
 /-- A one-shot task in the queue: a pair `(f, a)` where `f` is registered at a one-shot entry `x`
 with the ticket name `n` of the table (`fnTokOnce γ f x n` and the ticket `fnTkt γ f x n`, rank
 zero) and the precondition `Pre x a` of the call holds. -/
-abbrev onceTask (t : Val) : FProp I GF :=
+abbrev onceTask (t : Val) : FProp I FBase GF :=
   iprop(∃ f a x n : Val, ⌜t = hl_val((&f, &a))⌝ ∗ fnTokOnce γ f x n ∗ fnTkt γ f x n ∗ Pre x a)
 
 /-- The content of the queue while its lock is free: the cell `c` holds a list of one-shot tasks
 (`LockedQueue.content` at the element predicate `onceTask γ Pre`). -/
-abbrev oqContent (c : Loc) : FProp I GF :=
+abbrev oqContent (c : Loc) : FProp I FBase GF :=
   LockedQueue.content (onceTask γ Pre) c
 
 variable {γ Pre} {s : I}
@@ -115,12 +115,12 @@ end Defs
 /-- The queue `q` of one-shot tasks of the registry `γ` with the preconditions `Pre`: a lock of
 rank `s` in the namespace `N` that protects the content (`LockedQueue.isQueue` at the element
 predicate `onceTask γ Pre`). Persistent, of rank `Rank.succ s`. -/
-abbrev isOQ (s : I) (N : Name → Prop) (γ : Nat) (Pre : Val → Val → FProp I GF)
-    [∀ x a, HasRank (Pre x a) s] (q : Val) : FProp I GF :=
+abbrev isOQ (s : I) (N : Name → Prop) (γ : Nat) (Pre : Val → Val → FProp I FBase GF)
+    [∀ x a, HasRank (Pre x a) s] (q : Val) : FProp I FBase GF :=
   LockedQueue.isQueue s N q (onceTask γ Pre)
 
 /-- With preconditions of rank zero, the content has rank zero and the handle rank one. -/
-example {γ : Nat} {Pre : Val → Val → FProp I GF} [∀ x a, HasRank (Pre x a) Rank.zero]
+example {γ : Nat} {Pre : Val → Val → FProp I FBase GF} [∀ x a, HasRank (Pre x a) Rank.zero]
     (N : Name → Prop) (c : Loc) (q : Val) :
     HasRank (oqContent γ Pre c) Rank.zero ∧
       HasRank (isOQ Rank.zero N γ Pre q) (Rank.succ Rank.zero) :=
@@ -130,9 +130,9 @@ example {γ : Nat} {Pre : Val → Val → FProp I GF} [∀ x a, HasRank (Pre x a
 
 section Ops
 
-variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase GF r) → FProp I GF} {s : I}
-  {N : Name → Prop} {γ : Nat} {Pre : Val → Val → FProp I GF} [∀ x a, HasRank (Pre x a) s]
-  {q : Val} {J : FIface I GF} {X Y : Cfg I GF → FProp I GF} {Φ : Val → FProp I GF}
+variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase GF r) → FProp I FBase GF} {s : I}
+  {N : Name → Prop} {γ : Nat} {Pre : Val → Val → FProp I FBase GF} [∀ x a, HasRank (Pre x a) s]
+  {q : Val} {J : FIface I FBase GF} {X Y : Cfg I FBase GF → FProp I FBase GF} {Φ : Val → FProp I FBase GF}
 
 /-- **`put`**, against every interface and at any hypotheses: the token and the ticket of the
 one-shot entry `x` of `f` with the ticket name `n`, with the precondition `Pre x a`, are a task
@@ -159,7 +159,7 @@ theorem put_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s
 variable (γ Pre) in
 /-- The postcondition of `take`: the queue was empty, or a task `t` comes out with its token, its
 ticket and its precondition (`LockedQueue.takePost` at `onceTask γ Pre`). -/
-abbrev takePost (v : Val) : FProp I GF :=
+abbrev takePost (v : Val) : FProp I FBase GF :=
   LockedQueue.takePost (onceTask γ Pre) v
 
 /-- **`take`**, against every interface and at any hypotheses (`LockedQueue.take_spec` at
@@ -178,10 +178,10 @@ These call a one-shot entry, so the interface contains the table's. The queue's 
 
 section Run
 
-variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase GF r) → FProp I GF} {r s : I}
-  {N : Name → Prop} {γ : Nat} {Pre QPre : Val → Val → FProp I GF} [∀ x a, HasRank (QPre x a) s]
-  {Post : Val → Val → Val → FProp I GF} {J : FIface I GF} [Iface.Sub (fnIface r γ Pre Post) J]
-  {q : Val} {X Y : Cfg I GF → FProp I GF} {Φ : Val → FProp I GF}
+variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase GF r) → FProp I FBase GF} {r s : I}
+  {N : Name → Prop} {γ : Nat} {Pre QPre : Val → Val → FProp I FBase GF} [∀ x a, HasRank (QPre x a) s]
+  {Post : Val → Val → Val → FProp I FBase GF} {J : FIface I FBase GF} [Iface.Sub (fnIface r γ Pre Post) J]
+  {q : Val} {X Y : Cfg I FBase GF → FProp I FBase GF} {Φ : Val → FProp I FBase GF}
 
 /-- **`runTask`**: take a task out (`take_spec`) and call it once (`pwp_fn_call_once`, which
 gives the ticket back to the table and runs the stored judgment), at a mask that contains
@@ -272,10 +272,10 @@ end Run
 
 section Submit
 
-variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase GF r) → FProp I GF} {r s : I}
-  {N : Name → Prop} {γ : Nat} {Pre QPre : Val → Val → FProp I GF} [∀ x a, HasRank (QPre x a) s]
-  {Post : Val → Val → Val → FProp I GF} {J : FIface I GF} [Iface.Sub (fnIface r γ Pre Post) J]
-  {q : Val} {X : Cfg I GF → FProp I GF} {Φ : Val → FProp I GF}
+variable {S E : NSet (IName I)} {D : (r : I) → U (Carrier FBase GF r) → FProp I FBase GF} {r s : I}
+  {N : Name → Prop} {γ : Nat} {Pre QPre : Val → Val → FProp I FBase GF} [∀ x a, HasRank (QPre x a) s]
+  {Post : Val → Val → Val → FProp I FBase GF} {J : FIface I FBase GF} [Iface.Sub (fnIface r γ Pre Post) J]
+  {q : Val} {X : Cfg I FBase GF → FProp I FBase GF} {Φ : Val → FProp I FBase GF}
 
 /-- **Submitting a task that owns `R`**, for every resource `R`. The expression
 `put q (rec f y := body, a)` creates a one-shot entry of the table at the entry `x`
@@ -286,7 +286,7 @@ token and the ticket of the entry with the precondition `QPre x a` of the queue,
 level `r` whatever it owns (`Closures.fits_fnBodyOnce`); the queue's element has the rank `s` of
 `QPre`. When the worker takes the task, the judgment runs, once (`runTask_spec`). -/
 theorem submit_spec (hNS : NSet.Subset (nspace s N) S) (hNE : NSet.Subset (nspace s N) E)
-    {R : FProp I GF} {f y : Binder} {body : Exp} {x a : Val} :
+    {R : FProp I FBase GF} {f y : Binder} {body : Exp} {x a : Val} :
     iprop(isOQ s N γ QPre q ∗ R ∗
         (R -∗ ∀ a', Pre x a' -∗ pwp S (dec D) J ⊥ (cut r)
           ((body.subst f (Val.rec_ f y body)).subst y a') (Post x a')) ∗
@@ -332,7 +332,7 @@ def mainOV : Val := hl_val(λ _,
 
 section Main
 
-variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I GF}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I FBase GF}
 
 /-- **The stored judgment**: from the flag's invariant and the private cell `c ↦ #0`, the
 judgment of `k #()` at the level `r`. It owns `c`: it is not persistent. -/

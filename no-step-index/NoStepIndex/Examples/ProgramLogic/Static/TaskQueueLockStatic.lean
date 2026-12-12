@@ -113,7 +113,7 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 `counterRes c` of `Examples/ProgramLogic/Library/Lock.lean`, every other entry is `True` (`Table.ofLoc` of
 `Examples/ProgramLogic/Static/LockStatic.lean`, with its lemmas: the entry `Table.ofLoc_loc`, the fitting
 `Table.fits_ofLoc`, and the rank zero found by instance search, `Table.hasRank_ofLoc`). -/
-abbrev counterTab : Val → QProp I GF := LockStatic.Table.ofLoc counterRes
+abbrev counterTab : Val → QProp I QBase GF := LockStatic.Table.ofLoc counterRes
 
 /-- The table has rank zero, by instance search (`Table.hasRank_ofLoc`). -/
 example (x : Val) : HasRank (counterTab (I := I) (GF := GF) x) Rank.zero := inferInstance
@@ -128,7 +128,7 @@ instance lockLib_counterTab_fitsAt {γ : Nat} {b : I} :
 
 /-- The interface of the program: the queue library of rank `r` over the registry `γq` and the
 lock library over the table `Res` and the registry `γl`. -/
-abbrev qlLibIface (r : I) (γq γl : Nat) (Res : Val → QProp I GF) : QIface I GF :=
+abbrev qlLibIface (r : I) (γq γl : Nat) (Res : Val → QProp I QBase GF) : QIface I QBase GF :=
   queueLibIface r γq ∪ lockLibIface γl Res
 
 /-- The interface of the program is composable, frames persistent propositions and, over the table
@@ -141,9 +141,9 @@ example {r : I} {γq γl : Nat} : (qlLibIface (GF := GF) r γq γl counterTab).C
 /-- The bridge of the lock library at an entry `#c` of the table: the per-instance interface is
 that of the lock `l` protecting `counterRes c` (`pwp_of_lock`, with the entry `counterTab #c`
 unfolded to `counterRes c`, which instance search does not do). -/
-theorem pwp_of_counterLock {γl : Nat} {S : NSet (IName I)} {d : Label I QBase GF U → QProp I GF}
-    {J : QIface I GF} [Iface.Sub (lockLibIface γl counterTab) J] [J.PersFrame]
-    {X : Cfg I GF → QProp I GF} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I GF} {l : Val}
+theorem pwp_of_counterLock {γl : Nat} {S : NSet (IName I)} {d : Label I QBase GF U → QProp I QBase GF}
+    {J : QIface I QBase GF} [Iface.Sub (lockLibIface γl counterTab) J] [J.PersFrame]
+    {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I QBase GF} {l : Val}
     {c : Loc} :
     tok γl hl_val((&l, #c)) ∗ pwp S d (lockIface l (counterRes c) ∪ J) X E e Φ ⊢
       pwp S d J X E e Φ :=
@@ -159,7 +159,7 @@ variable [LabelGS I QBase GF U] {r : I} {γq γl : Nat}
 the lock library over the table and frames persistent propositions, from the token of `(l, #c)`:
 `incr_taskWp` of `Examples/ProgramLogic/Compose/TaskQueueLock.lean` at `lockIface l (counterRes c) ∪ J`, moved to
 `J` by the bridge of the lock library. -/
-theorem incr_taskWp_tok {J : QIface I GF} [J.PersFrame]
+theorem incr_taskWp_tok {J : QIface I QBase GF} [J.PersFrame]
     [Iface.Sub (lockLibIface γl counterTab) J] {l : Val} {c : Loc} :
     tok γl hl_val((&l, #c)) ⊢ taskWp r J incrV hl_val((&l, #c)) := by
   iintro #Htok
@@ -273,7 +273,7 @@ end Client
 section Link
 
 variable [LabelGS I QBase GF U] {rl r b : I} {γq γl : Nat} {Nq Mq Nl Ml : Name → Prop}
-  {Res : Val → QProp I GF} [∀ x, HasRank (Res x) rl] [(lockLib γl Res).FitsAt r]
+  {Res : Val → QProp I QBase GF} [∀ x, HasRank (Res x) rl] [(lockLib γl Res).FitsAt r]
 
 /-- **Linking the two libraries at once.** A client at the level `r` against the union of the
 interfaces of the queue library (rank `r`) and of the lock library over a table of rank `rl ≤ r`
@@ -284,7 +284,7 @@ higher master invariant. The two implementations are each stated for every ambie
 different handles, and are combined by `Implements.union` in `CallSpec.pwpAt_link_union_names`. -/
 theorem qlLib_link (hl : rl ≤ r) (hb : Rank.succ r < b)
     (hNq : NSet.Infinite Nq) (hNl : NSet.Infinite Nl)
-    {e : Exp} {Φ : Val → QProp I GF} :
+    {e : Exp} {Φ : Val → QProp I QBase GF} :
     iprop(queueFam r Nq Mq γq (qlLibIface r γq γl Res) ∗ lockFam rl Nl Ml γl Res) ∗
       pwpAt r (qlLibIface r γq γl Res) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ :=
   have hrb : r < b := Rank.lt_trans (Rank.lt_succ r) hb
@@ -307,7 +307,7 @@ master invariants (`queueFam_alloc`, with tasks against the union; `lockFam_allo
 theorem qlLib_closed (hl : rl ≤ r) (hb : Rank.succ r < b)
     (hNq : NSet.Infinite Nq) (hMq : NSet.Infinite Mq)
     (hNl : NSet.Infinite Nl) (hMl : NSet.Infinite Ml)
-    {e : Exp} {Φ : Val → QProp I GF} :
+    {e : Exp} {Φ : Val → QProp I QBase GF} :
     tokAuth γq [] ∗ tokAuth γl [] ∗ pwpAt r (qlLibIface r γq γl Res) ⊥ (cut r) e Φ ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ := by
   have hslb : Rank.succ rl < b :=

@@ -74,9 +74,9 @@ variable {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn G
 
 section Submit
 
-variable [LabelGS Nat FBase GF U] {s s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat GF}
-  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat GF → FProp Nat GF}
-  {E : NSet (IName Nat)} {Φ Ψ : Val → FProp Nat GF} {Φ' : Val → FProp Nat GF}
+variable [LabelGS Nat FBase GF U] {s s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat FBase GF}
+  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat FBase GF → FProp Nat FBase GF}
+  {E : NSet (IName Nat)} {Φ Ψ : Val → FProp Nat FBase GF} {Φ' : Val → FProp Nat FBase GF}
 
 /-- **Creating the wrapper** of `f` with the flag `d`: a function with the client's
 precondition `Φ` and the postcondition `True`. Its body passes the floor of `Φ b` to `f`
@@ -162,12 +162,12 @@ section Main
 variable [LabelGS Nat FBase GF U] {s₀ r γ : Nat} {N : Name → Prop}
 
 /-- The precondition of `g`, declared by `g`: its argument is a cell holding an integer. -/
-abbrev gPre : Val → FProp Nat GF := fun c =>
+abbrev gPre : Val → FProp Nat FBase GF := fun c =>
   iprop(∃ (l : Loc) (m : Int), ⌜c = hl_val(#l)⌝ ∗ l ↦ hl_val(#m))
 
 /-- **Creating `g`** with its own specification (`gPre`, `True`, at the rank `0`). -/
-theorem g_create {J : FIface Nat GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)} {Φ : Val → FProp Nat GF}
+theorem g_create {J : FIface Nat FBase GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
+    {X : Cfg Nat FBase GF → FProp Nat FBase GF} {E : NSet (IName Nat)} {Φ : Val → FProp Nat FBase GF}
     (hr0 : 0 < r) :
     iprop(∀ f, isFn 0 γ f gPre (fun _ => iprop(True)) -∗ Φ f) ⊢
       pwpAt r J X E hl(λ c, c ← !c + #1) Φ := by

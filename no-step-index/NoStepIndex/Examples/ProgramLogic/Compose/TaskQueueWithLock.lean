@@ -110,12 +110,12 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 
 /-- The library of the lock `l` that protects the counter `c`: its first-order calls and
 `withLock`, which share the lock invariant. -/
-abbrev lockLib (l : Val) (c : Loc) : CallSpec (QProp I GF) (IName I) Exp Val :=
+abbrev lockLib (l : Val) (c : Loc) : CallSpec (QProp I QBase GF) (IName I) Exp Val :=
   lockCalls l (counterRes c) ∪ withLockCalls l (counterRes c)
 
 /-- The interface of the program: the calls of the queue `q` of rank `r` and those of the library
 of the lock `l` that protects the counter `c`. -/
-abbrev qwIface (r : I) (q l : Val) (c : Loc) : QIface I GF :=
+abbrev qwIface (r : I) (q l : Val) (c : Loc) : QIface I QBase GF :=
   queueIface r q ∪ (lockLib l c).iface
 
 /-- The interface of the program preserves fitting at the rank `r` of the queue, for a counter
@@ -133,7 +133,7 @@ variable [LabelGS I QBase GF U] {r : I} {q l : Val} {c : Loc}
 /-- The task `lockedTask (l, incrCb c)` against every interface that contains the
 interface of `withLock`: the client rule `pwp_withLock` with the callback `pwp_incrCb` of
 `Examples/ProgramLogic/Library/WithLock.lean`, with no new proof about the callback. -/
-theorem lockedTask_taskWp {J : QIface I GF}
+theorem lockedTask_taskWp {J : QIface I QBase GF}
     [Iface.Sub (withLockIface l (counterRes c)) J] :
     ⊢ taskWp r J lockedTaskV hl_val((&l, &(incrCbV c))) := by
   hl_rec
@@ -202,7 +202,7 @@ variable [LabelGS I QBase GF U] {r b : I} {Nq Nl : Name → Prop} {q l : Val} {c
 and `withLock` (`WithLock.implements`), with the same handle and the same names
 (`CallSpec.Implements.union_shared`), for clients against every interface (here that of the
 program) and with every residual interface (here the empty one). -/
-theorem lockLib_implements {J J' : QIface I GF} :
+theorem lockLib_implements {J J' : QIface I QBase GF} :
     (lockLib (GF := GF) l c).ImplementsAt r J Nl (isLock r Nl l (counterRes c)) J' :=
   Lock.implements.union_shared WithLock.implements
 
@@ -211,8 +211,8 @@ theorem lockLib_implements {J J' : QIface I GF} :
 `CallSpec.pwpAt_link_union`, with the handles of the queue and the lock and the names of both
 invariants, into a judgment at every level `b` above `r`, against every composable interface and
 at every hypothesis. -/
-theorem link5 (h : r < b) {J' : QIface I GF} [J'.Composable] {X : Cfg I GF → QProp I GF} {e : Exp}
-    {Φ : Val → QProp I GF} :
+theorem link5 (h : r < b) {J' : QIface I QBase GF} [J'.Composable] {X : Cfg I QBase GF → QProp I QBase GF} {e : Exp}
+    {Φ : Val → QProp I QBase GF} :
     iprop(isQueue r Nq q (qwIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
       pwpAt r (qwIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link_union h queue_implements lockLib_implements
@@ -234,7 +234,7 @@ worker, a client (`pwp_worker`); the worker and the rest of the program (`client
 linked with the three implementations at once (`link5`). -/
 theorem main5_spec (hrb : r < b) (hNq : NSet.Infinite Nq)
     (hNl : NSet.Infinite Nl) :
-    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&main5V) #()) (fun v => iprop(⌜result3 v⌝)) := by
+    ⊢ pwpAt b (∅ : QIface I QBase GF) ⊥ (cut b) hl(v(&main5V) #()) (fun v => iprop(⌜result3 v⌝)) := by
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind

@@ -122,12 +122,12 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 
 section Flag
 
-variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase GF r) → QProp I GF}
-  {J : QIface I GF} {Nx : Name → Prop} {x : Loc}
+variable {S : NSet (IName I)} {D : (r : I) → U (Carrier QBase GF r) → QProp I QBase GF}
+  {J : QIface I QBase GF} {Nx : Name → Prop} {x : Loc}
 
 variable (Nx x) in
 /-- The invariant of the flag `x`, at rank zero. -/
-abbrev flagInv : QProp I GF := invP Nx (iprop(∃ v : Val, x ↦ v))
+abbrev flagInv : QProp I QBase GF := invP Nx (iprop(∃ v : Val, x ↦ v))
 
 /-- The comparison with `#1` is safe for every value. -/
 theorem compareSafe_one (v : Val) : v.compareSafe hl_val(#1) := by
@@ -136,12 +136,12 @@ theorem compareSafe_one (v : Val) : v.compareSafe hl_val(#1) := by
 
 variable (S Nx x) in
 /-- The coinduction hypothesis of `wait`: its call, with the handle of the flag. -/
-abbrev waitHyp : Cfg I GF → QProp I GF := fun a =>
+abbrev waitHyp : Cfg I QBase GF → QProp I QBase GF := fun a =>
   iprop(⌜a = (S, hl(v(&waitV) #x), fun v => iprop(⌜v = hl_val(#1)⌝))⌝ ∗ flagInv Nx x)
 
 /-- One round of `wait`, against every interface: load the flag; return it if it is `1`, call
 `wait` again otherwise. -/
-theorem waitHyp_pwp (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (a : Cfg I GF) :
+theorem waitHyp_pwp (hNxS : NSet.Subset (nspace Rank.zero Nx) S) (a : Cfg I QBase GF) :
     waitHyp S Nx x a ⊢ pwp S (dec D) J (waitHyp S Nx x) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hx⟩
   subst ha
@@ -187,7 +187,7 @@ variable [LabelGS I QBase GF U] {r : I} {Nx : Name → Prop} {q : Val} {x c : Lo
 variable (Nx x c) in
 /-- The resource of `decr`: its private counter, and the handle of the flag invariant (of rank
 zero). -/
-abbrev decrRes : QProp I GF := iprop((∃ m : Int, c ↦ hl_val(#m)) ∗ flagInv Nx x)
+abbrev decrRes : QProp I QBase GF := iprop((∃ m : Int, c ↦ hl_val(#m)) ∗ flagInv Nx x)
 
 /-- The body of `decr` with the argument `n` at a level `b`, for a task queue `q` with any
 storage map `st` whose stored tasks run at the mask `cut b` (`queueCallsOf`), under a
@@ -195,8 +195,8 @@ coinduction hypothesis `X`: set the flag (opening its invariant), or bump the co
 successor task `decr` at `n - 1` by the rule of `put`, given `st` of that task's weakest
 precondition (`hX`: in `X` or in `pwp`). The queue of this file is the identity at `cut r`
 (`decr_pwp`); the queue of `Examples/ProgramLogic/Stored/TaskQueueFloor.lean` stores floors (`decrHypF_pwp`). -/
-theorem queueCallsOf.decr_pwp {st : QProp I GF → QProp I GF}
-    {hst : ∀ {P Q : QProp I GF}, (P ⊢ Q) → st P ⊢ st Q} {b : I} {X : Cfg I GF → QProp I GF}
+theorem queueCallsOf.decr_pwp {st : QProp I QBase GF → QProp I QBase GF}
+    {hst : ∀ {P Q : QProp I QBase GF}, (P ⊢ Q) → st P ⊢ st Q} {b : I} {X : Cfg I QBase GF → QProp I QBase GF}
     (hb : Rank.zero < b) {n : Int}
     (hX : ¬n ≤ 0 → decrRes Nx x c ⊢
       st iprop(X (cut b, hl(v(&decrV) v(&(decrArg q x c (n - 1)))), fun _ => iprop(True)) ∨
@@ -243,7 +243,7 @@ theorem queueCallsOf.decr_pwp {st : QProp I GF → QProp I GF}
 (opening its invariant), or bump the counter and put the successor task `decr` at `n - 1` by
 the rule of `put`, given that task's weakest precondition (`hX`: in `X` or in `pwp`;
 `queueCallsOf.decr_pwp` at the identity). -/
-theorem decr_pwp {X : Cfg I GF → QProp I GF} (hr : Rank.zero < r) {n : Int}
+theorem decr_pwp {X : Cfg I QBase GF → QProp I QBase GF} (hr : Rank.zero < r) {n : Int}
     (hX : ¬n ≤ 0 → decrRes Nx x c ⊢
       iprop(X (cut r, hl(v(&decrV) v(&(decrArg q x c (n - 1)))), fun _ => iprop(True)) ∨
         pwpAt r (queueIface r q) X (cut r)
@@ -268,12 +268,12 @@ theorem decr_spec (hr : Rank.zero < r) (n : Int) :
 
 variable (r Nx q x c) in
 /-- The coinduction hypothesis of `decr`: its call at any argument `n`, with its resource. -/
-abbrev decrHyp : Cfg I GF → QProp I GF := fun a =>
+abbrev decrHyp : Cfg I QBase GF → QProp I QBase GF := fun a =>
   iprop(∃ n : Int, ⌜a = (cut r, hl(v(&decrV) v(&(decrArg q x c n))), fun _ => iprop(True))⌝ ∗
     decrRes Nx x c)
 
 /-- One call of `decr`: the successor task handed to `put` is the coinduction hypothesis. -/
-theorem decrHyp_pwp (hr : Rank.zero < r) (a : Cfg I GF) :
+theorem decrHyp_pwp (hr : Rank.zero < r) (a : Cfg I QBase GF) :
     decrHyp r Nx q x c a ⊢ pwpAt r (queueIface r q) (decrHyp r Nx q x c) a.1 a.2.1 a.2.2 := by
   iintro ⟨%n, %ha, H⟩
   subst ha
@@ -303,12 +303,12 @@ theorem decr_spec_coind (hr : Rank.zero < r) (n : Int) :
 
 variable (r q) in
 /-- The coinduction hypothesis of the self-putting task: its call. -/
-abbrev foreverHyp : Cfg I GF → QProp I GF := fun a =>
+abbrev foreverHyp : Cfg I QBase GF → QProp I QBase GF := fun a =>
   iprop(⌜a = (cut r, hl(v(&foreverV) v(&q)), fun _ => iprop(True))⌝)
 
 /-- One call of the self-putting task: the task handed to `put` is the coinduction
 hypothesis. -/
-theorem foreverHyp_pwp (a : Cfg I GF) :
+theorem foreverHyp_pwp (a : Cfg I QBase GF) :
     foreverHyp r q a ⊢ pwpAt r (queueIface r q) (foreverHyp r q) a.1 a.2.1 a.2.2 := by
   iintro %ha
   subst ha
@@ -354,7 +354,7 @@ specification against that interface. The composition layer gives it with no new
 specification against an interface is one against every interface that contains it, in the same
 world (`pwp_sub_iface`). -/
 
-variable {J : QIface I GF} [Iface.Sub (queueIface r q) J]
+variable {J : QIface I QBase GF} [Iface.Sub (queueIface r q) J]
 
 /-- `decr_spec` against every interface that contains the interface of the queue:
 `pwp_sub_iface` from the specification against the interface of the queue alone. -/
@@ -398,7 +398,7 @@ by the rule of `put`, `decr` is called directly, and `wait` returns the flag onc
 tasks in their `_sub` forms). The queue has a rank `r` above zero (`hr`), the flag rank zero. Both
 `main_of_kit` (linked by a kit) and `TaskQueueStatic.main_static_spec` (against the static
 library) end with it. -/
-theorem main_after_init {q : Val} {J : QIface I GF} [Iface.Sub (queueIface r q) J]
+theorem main_after_init {q : Val} {J : QIface I QBase GF} [Iface.Sub (queueIface r q) J]
     (hr : Rank.zero < r) (hNx : NSet.Infinite Nx) (n : Int) :
     ⊢ pwpAt r J ⊥ (cut r)
       hl(let q := v(&q);
@@ -451,7 +451,7 @@ is a client of the queue, verified against its interface at the level `r` (`main
 and linked by the kit. -/
 theorem main_of_kit (K : QueueKit I GF U r b) (hr : Rank.zero < r)
     (hNx : NSet.Infinite Nx) (n : Int) :
-    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&mainV) #n)
+    ⊢ pwpAt b (∅ : QIface I QBase GF) ⊥ (cut b) hl(v(&mainV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   hl_rec
   hl_bind
@@ -468,7 +468,7 @@ theorem main_of_kit (K : QueueKit I GF U r b) (hr : Rank.zero < r)
 `Examples/ProgramLogic/Library/TaskQueue.lean`: `main_of_kit` with `queueKit`. -/
 theorem main_spec (hr : Rank.zero < r) (hrb : r < b) (hN : NSet.Infinite N)
     (hNx : NSet.Infinite Nx) (n : Int) :
-    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&mainV) #n)
+    ⊢ pwpAt b (∅ : QIface I QBase GF) ⊥ (cut b) hl(v(&mainV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) :=
   main_of_kit (queueKit hrb hN) hr hNx n
 

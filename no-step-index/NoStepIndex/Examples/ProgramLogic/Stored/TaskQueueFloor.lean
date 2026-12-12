@@ -95,12 +95,12 @@ floor at `r` of the judgment of the task `f a` at the mask `E₀` (in the family
 `#()`; `runTask q`, at a mask that contains `E₀`, returns any value (`TaskQueue.queueCallsOf`
 with the floor at `r` as the storage map). -/
 abbrev queueCallsF (r : I) (E₀ : NSet (IName I)) (q : Val) :
-    CallSpec (QProp I GF) (IName I) Exp Val :=
+    CallSpec (QProp I QBase GF) (IName I) Exp Val :=
   queueCallsOf (floor r) floor_mono E₀ q
 
 /-- The call specification, unfolded. -/
-theorem queueCallsF_spec {r : I} {E₀ : NSet (IName I)} {q : Val} {W : Cfg I GF → QProp I GF}
-    {E : NSet (IName I)} {e : Exp} {Q : Val → QProp I GF} :
+theorem queueCallsF_spec {r : I} {E₀ : NSet (IName I)} {q : Val} {W : Cfg I QBase GF → QProp I QBase GF}
+    {E : NSet (IName I)} {e : Exp} {Q : Val → QProp I QBase GF} :
     (queueCallsF r E₀ q).spec W E e Q = iprop(
       (∃ f a : Val, ⌜e = hl(v(&putV) v(&q) v((&f, &a)))⌝ ∗
         floor r (W (E₀, hl(v(&f) v(&a)), fun _ => iprop(True))) ∗ Q hl_val(#())) ∨
@@ -108,7 +108,7 @@ theorem queueCallsF_spec {r : I} {E₀ : NSet (IName I)} {q : Val} {W : Cfg I GF
   rfl
 
 /-- The interface of the queue `q`. -/
-abbrev queueIfaceF (r : I) (E₀ : NSet (IName I)) (q : Val) : QIface I GF :=
+abbrev queueIfaceF (r : I) (E₀ : NSet (IName I)) (q : Val) : QIface I QBase GF :=
   (queueCallsF r E₀ q).iface
 
 /-! ## The rules of the calls for clients -/
@@ -116,22 +116,22 @@ abbrev queueIfaceF (r : I) (E₀ : NSet (IName I)) (q : Val) : QIface I GF :=
 section Client
 
 variable {r : I} {E₀ : NSet (IName I)} {q : Val} {S : NSet (IName I)}
-  {d : Label I QBase GF U → QProp I GF} {J : QIface I GF}
+  {d : Label I QBase GF U → QProp I QBase GF} {J : QIface I QBase GF}
 
 /-- The rule of `put`, over any domain, against an ambient interface that contains the interface
 of the queue, at any mask and coinduction hypothesis `X`: the task is handed over as the floor at
 `r` of its judgment at the mask `E₀`, which may be in `X` (`queueCallsOf.pwp_put` at the
 floor). -/
-theorem pwp_putF [Iface.Sub (queueIfaceF r E₀ q) J] {X : Cfg I GF → QProp I GF}
-    {E : NSet (IName I)} {f a : Val} {Φ : Val → QProp I GF} :
+theorem pwp_putF [Iface.Sub (queueIfaceF r E₀ q) J] {X : Cfg I QBase GF → QProp I QBase GF}
+    {E : NSet (IName I)} {f a : Val} {Φ : Val → QProp I QBase GF} :
     iprop(floor r iprop(X (E₀, hl(v(&f) v(&a)), fun _ => iprop(True)) ∨
         pwp S d J X E₀ hl(v(&f) v(&a)) (fun _ => iprop(True))) ∗ Φ hl_val(#())) ⊢
       pwp S d J X E hl(v(&putV) v(&q) v((&f, &a))) Φ :=
   queueCallsOf.pwp_put (st := floor r) (hst := floor_mono)
 
 /-- The rule of `runTask`, at a mask that contains `E₀` (`queueCallsOf.pwp_runTask`). -/
-theorem pwp_runTaskF [Iface.Sub (queueIfaceF r E₀ q) J] {X : Cfg I GF → QProp I GF}
-    {E : NSet (IName I)} {Φ : Val → QProp I GF} (hE : NSet.Subset E₀ E) :
+theorem pwp_runTaskF [Iface.Sub (queueIfaceF r E₀ q) J] {X : Cfg I QBase GF → QProp I QBase GF}
+    {E : NSet (IName I)} {Φ : Val → QProp I QBase GF} (hE : NSet.Subset E₀ E) :
     iprop(∀ v, Φ v) ⊢ pwp S d J X E hl(v(&runTaskV) v(&q)) Φ :=
   queueCallsOf.pwp_runTask (st := floor r) (hst := floor_mono) hE
 
@@ -152,34 +152,34 @@ variable [LabelGS I QBase GF U] (r b : I) (E₀ : NSet (IName I))
 
 /-- A stored task: the floor at the queue's rank `r` of the judgment of `f a` at the level `b`,
 at the mask `E₀`, against the ambient interface `J`. -/
-abbrev storedTask (J : QIface I GF) (f a : Val) : QProp I GF :=
+abbrev storedTask (J : QIface I QBase GF) (f a : Val) : QProp I QBase GF :=
   floor r (pwpAt b J ⊥ E₀ hl(v(&f) v(&a)) (fun _ => iprop(True)))
 
 /-- A queued task `t = (f, a)` with its stored judgment. -/
-abbrev taskResF (J : QIface I GF) (t : Val) : QProp I GF :=
+abbrev taskResF (J : QIface I QBase GF) (t : Val) : QProp I QBase GF :=
   iprop(∃ f a : Val, ⌜t = hl_val((&f, &a))⌝ ∗ storedTask r b E₀ J f a)
 
 /-- The content of the queue: the cell `c` holds a list of tasks, each with its stored judgment
 (`LockedQueue.content` at the element predicate `taskResF r b E₀ J`). It is the resource of the
 queue's lock. -/
-abbrev queueContentF (J : QIface I GF) (c : Loc) : QProp I GF :=
+abbrev queueContentF (J : QIface I QBase GF) (c : Loc) : QProp I QBase GF :=
   LockedQueue.content (taskResF r b E₀ J) c
 
 /-- The body of the lock invariant: the body of the invariant of the lock `l` of
 `Examples/ProgramLogic/Library/Lock.lean` over the content of the queue. -/
-abbrev queueBodyF (J : QIface I GF) (l c : Loc) : QProp I GF :=
+abbrev queueBodyF (J : QIface I QBase GF) (l c : Loc) : QProp I QBase GF :=
   lockBody l (queueContentF r b E₀ J c)
 
 /-- The rank of the body is `r`, found by instance search, for every interface. -/
-example (J : QIface I GF) (l c : Loc) : HasRank (queueBodyF r b E₀ J l c) r := inferInstance
+example (J : QIface I QBase GF) (l c : Loc) : HasRank (queueBodyF r b E₀ J l c) r := inferInstance
 
 /-- The handle of the queue `q`: a lock of `Examples/ProgramLogic/Library/Lock.lean` of rank `r` in the namespace
 `N` that protects the content of the queue (`LockedQueue.isQueue` at the element predicate
 `taskResF r b E₀ J`). Persistent, of rank `Rank.succ r`. -/
-abbrev isQueueF (N : Name → Prop) (q : Val) (J : QIface I GF) : QProp I GF :=
+abbrev isQueueF (N : Name → Prop) (q : Val) (J : QIface I QBase GF) : QProp I QBase GF :=
   LockedQueue.isQueue r N q (taskResF r b E₀ J)
 
-example (N : Name → Prop) (q : Val) (J : QIface I GF) :
+example (N : Name → Prop) (q : Val) (J : QIface I QBase GF) :
     HasRank (isQueueF r b E₀ N q J) (Rank.succ r) := inferInstance
 
 end Inv
@@ -193,8 +193,8 @@ over any domain `S` and at any mask `E` that contain the names of the lock invar
 section Ops
 
 variable {S E : NSet (IName I)} [LabelGS I QBase GF U] {r b : I} {E₀ : NSet (IName I)}
-  {N : Name → Prop} {J : QIface I GF} {q : Val} {D : (r : I) → U (Carrier QBase GF r) → QProp I GF}
-  {J' : QIface I GF} {X Y : Cfg I GF → QProp I GF} {Φ : Val → QProp I GF}
+  {N : Name → Prop} {J : QIface I QBase GF} {q : Val} {D : (r : I) → U (Carrier QBase GF r) → QProp I QBase GF}
+  {J' : QIface I QBase GF} {X Y : Cfg I QBase GF → QProp I QBase GF} {Φ : Val → QProp I QBase GF}
 
 /-- The ghost allocation of a queue from its raw resources, for any ambient interface
 (`LockedQueue.isQueue_alloc`). -/
@@ -225,7 +225,7 @@ theorem put_specF (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace 
 variable (r b E₀ J) in
 /-- The postcondition of `take`: the queue was empty, or a task comes out with its stored
 judgment (`LockedQueue.takePost` at `taskResF r b E₀ J`). -/
-abbrev takePostF (v : Val) : QProp I GF :=
+abbrev takePostF (v : Val) : QProp I QBase GF :=
   LockedQueue.takePost (taskResF r b E₀ J) v
 
 /-- `take`, against every interface and at all hypotheses: acquire, pop the first task if there
@@ -248,7 +248,7 @@ the names of the lock invariant: `put` is `put_specF`; `runTask` takes a task ou
 floor (`floor_elim`) and runs the stored judgment, at the mask `E₀`, raised to the mask of the call
 and handed back to the linking theorem in tail position (`queueCallsOf.runTask_linked`). No
 condition on `J`. -/
-theorem queue_implementsF {J J' : QIface I GF} :
+theorem queue_implementsF {J J' : QIface I QBase GF} :
     (queueCallsF r E₀ q).Implements (cut b) (dec LabelGS.interp) J (nspace r N)
       (isQueueF r b E₀ N q J) J' := by
   intro T R hR hT hRR E e Q hE
@@ -278,15 +278,15 @@ theorem queue_implementsF {J J' : QIface I GF} :
 /-- **Linking at one level.** A client at the level `b` against the interface of the queue, with
 the handle of the queue whose tasks are against that interface, is a judgment at the same level
 `b`, at the same mask, against any composable residual interface. -/
-theorem queue_linkF {J' : QIface I GF} [J'.Composable] (hrb : r < b) {E : NSet (IName I)}
-    (hE : NSet.Subset (nspace r N) E) {e : Exp} {Φ : Val → QProp I GF} :
+theorem queue_linkF {J' : QIface I QBase GF} [J'.Composable] (hrb : r < b) {E : NSet (IName I)}
+    (hE : NSet.Subset (nspace r N) E) {e : Exp} {Φ : Val → QProp I QBase GF} :
     isQueueF r b E₀ N q (queueIfaceF r E₀ q) ∗ pwpAt b (queueIfaceF r E₀ q) ⊥ E e Φ ⊢
       pwpAt b J' ⊥ E e Φ :=
   CallSpec.pwpAt_link_same_level hrb queue_implementsF hE
 
 /-- The worker, linked: it runs the tasks of the queue for ever at the level `b`, against every
 composable interface. -/
-theorem worker_specF (hrb : r < b) (hE₀ : NSet.Subset E₀ (cut b)) {J' : QIface I GF}
+theorem worker_specF (hrb : r < b) (hE₀ : NSet.Subset E₀ (cut b)) {J' : QIface I QBase GF}
     [J'.Composable] :
     isQueueF (GF := GF) r b E₀ N q (queueIfaceF r E₀ q) ⊢
       pwpAt b J' ⊥ (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(False)) := by
@@ -299,8 +299,8 @@ theorem worker_specF (hrb : r < b) (hE₀ : NSet.Subset E₀ (cut b)) {J' : QIfa
 /-- Creating a queue with its worker in a larger program, at the level `b`: as
 `TaskQueue.init_spec_of_worker`, with the handle of the floor queue
 (`LockedQueue.init_spec_of_worker` at `taskResF r b E₀ (J q)`). -/
-theorem init_spec_of_workerF {J : Val → QIface I GF} {J₀ : QIface I GF}
-    {X : Cfg I GF → QProp I GF} {E : NSet (IName I)} {Φ : Val → QProp I GF}
+theorem init_spec_of_workerF {J : Val → QIface I QBase GF} {J₀ : QIface I QBase GF}
+    {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} {Φ : Val → QProp I QBase GF}
     (h : r < b) (hN : NSet.Infinite N) :
     iprop(∀ q, isQueueF (GF := GF) r b E₀ N q (J q) -∗
         pwpAt b J₀ X (cut b) hl(v(&workerV) v(&q)) (fun _ => iprop(True)) ∗ Φ q) ⊢
@@ -361,7 +361,7 @@ def mainFV : Val := hl_val(λ n,
 
 /-- The ambient interface of the tasks of the queue `q` of rank `r` at the level `b`: the
 interface of the queue, whose stored tasks run at the mask `cut b`. -/
-abbrev taskIface (r b : I) (q : Val) : QIface I GF := queueIfaceF r (cut b) q
+abbrev taskIface (r b : I) (q : Val) : QIface I QBase GF := queueIfaceF r (cut b) q
 
 section Tasks
 
@@ -372,7 +372,7 @@ variable [LabelGS I QBase GF U] {r b : I} {q : Val} {Nx Ny : Name → Prop} {x y
 variable (b Nx q x c) in
 /-- The coinduction hypothesis of `decr`: a Lean-level family (its call at any argument, with its
 resource), so it survives the introduction of the floor. -/
-abbrev decrHypF : Cfg I GF → QProp I GF := fun a =>
+abbrev decrHypF : Cfg I QBase GF → QProp I QBase GF := fun a =>
   iprop(∃ n : Int, ⌜a = (cut b, hl(v(&decrV) v(&(decrArg q x c n))), fun _ => iprop(True))⌝ ∗
     decrRes Nx x c)
 
@@ -380,7 +380,7 @@ abbrev decrHypF : Cfg I GF → QProp I GF := fun a =>
 invariant at the level `b`), or bump the counter and put the successor, stored as a floor from
 the resource of `decr`, its counter (rank `0`) and the flag's handle (rank `1 ≤ r`); the stored
 judgment is the coinduction hypothesis. -/
-theorem decrHypF_pwp [RankLe (Rank.succ Rank.zero) r] (hrb : r < b) (a : Cfg I GF) :
+theorem decrHypF_pwp [RankLe (Rank.succ Rank.zero) r] (hrb : r < b) (a : Cfg I QBase GF) :
     decrHypF b q Nx x c a ⊢
       pwpAt b (taskIface r b q) (decrHypF b q Nx x c) a.1 a.2.1 a.2.2 := by
   have hzb : Rank.zero < b := Rank.lt_of_le_of_lt (Rank.zero_le r) hrb
@@ -414,7 +414,7 @@ theorem decr_specF [RankLe (Rank.succ Rank.zero) r] (hrb : r < b) (n : Int) :
 
 /-- One call of the self-putting task: the stored judgment, from the empty context, is the
 coinduction hypothesis `TaskQueue.foreverHyp b q`. -/
-theorem foreverHypF_pwp (a : Cfg I GF) :
+theorem foreverHypF_pwp (a : Cfg I QBase GF) :
     foreverHyp b q a ⊢ pwpAt b (taskIface r b q) (foreverHyp b q) a.1 a.2.1 a.2.2 := by
   iintro %ha
   subst ha
@@ -447,11 +447,11 @@ theorem helper_specF :
 
 variable (Ny y) in
 /-- The invariant of the counter `y`, of rank zero (its handle has rank `1`). -/
-abbrev counterInv : QProp I GF := invP Ny (iprop(∃ n : Int, y ↦ hl_val(#n)))
+abbrev counterInv : QProp I QBase GF := invP Ny (iprop(∃ n : Int, y ↦ hl_val(#n)))
 
 /-- `incr y` opens the counter's invariant twice (at the load and at the store), at the level
 `b`, against any interface. -/
-theorem incr_spec {J : QIface I GF} (hzb : Rank.zero < b) :
+theorem incr_spec {J : QIface I QBase GF} (hzb : Rank.zero < b) :
     counterInv Ny y ⊢ pwpAt b J ⊥ (cut b) hl(v(&incrV) #y) (fun _ => iprop(True)) := by
   iintro #Hy
   hl_rec
@@ -483,7 +483,7 @@ not allocate it, nor open it: its names `nspace r N₃` are not in the cut at `r
 variable (r b q y) in
 /-- The body of the one-shot invariant: the cell is `#false` and the judgment of `helper q` is
 stored, or the cell is `#true`. -/
-abbrev shotBody : QProp I GF :=
+abbrev shotBody : QProp I QBase GF :=
   iprop((y ↦ hl_val(#false) ∗ storedTask r b (cut b) (taskIface r b q) helperV q) ∨
     y ↦ hl_val(#true))
 
@@ -544,7 +544,7 @@ theorem main_specF [RankLe (Rank.succ Rank.zero) r] (hrb : r < b)
     (hN : NSet.Infinite N) (hNx : NSet.Infinite Nx)
     (hNy : NSet.Infinite Ny) (hN₃ : NSet.Infinite N₃)
     (n : Int) :
-    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&mainFV) #n)
+    ⊢ pwpAt b (∅ : QIface I QBase GF) ⊥ (cut b) hl(v(&mainFV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have hzb : Rank.zero < b := Rank.lt_of_le_of_lt (Rank.zero_le r) hrb
   hl_rec
@@ -642,7 +642,7 @@ theorem main_safeF (n : Int) (es' : List Exp) (σ' : State)
 section Boundary
 
 variable [LabelGS I QBase GF U] {r b : I} {E₀ : NSet (IName I)} {N : Name → Prop} {q : Val}
-  {J : QIface I GF}
+  {J : QIface I QBase GF}
 
 /-- **The boundary.** The handle of a queue (`q = (#l, #c)`, a nonempty namespace) does not fit at
 the rank `r` of the queue: `imodintro` for `floor r` fails with it in the context. A task reaches

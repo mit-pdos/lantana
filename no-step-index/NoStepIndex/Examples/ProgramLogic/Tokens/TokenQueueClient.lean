@@ -111,11 +111,11 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 
 /-- The preconditions of the table: trivial at the entry `#()`; elsewhere a private cell `p`,
 passed with a counter `n` as the argument `(#p, #n)`. -/
-abbrev tPre : Val → Val → FProp I GF := fun x a =>
+abbrev tPre : Val → Val → FProp I FBase GF := fun x a =>
   iprop(⌜x = hl_val(#())⌝ ∨ ∃ (p : Loc) (n m : Int), ⌜a = hl_val((#p, #n))⌝ ∗ p ↦ hl_val(#m))
 
 /-- The postconditions of the table: `True`. -/
-abbrev tPost : Val → Val → Val → FProp I GF := fun _ _ _ => iprop(True)
+abbrev tPost : Val → Val → Val → FProp I FBase GF := fun _ _ _ => iprop(True)
 
 /-- The preconditions have rank zero. -/
 instance hasRank_tPre (x a : Val) : HasRank (tPre (I := I) (GF := GF) x a) Rank.zero :=
@@ -129,9 +129,9 @@ instance tableFits_t (r : I) : TableFits r (tPre (I := I) (GF := GF)) tPost :=
 
 section Closures
 
-variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I GF}
-  [Iface.Sub (fnIface r γ tPre tPost) J] {X : Cfg I GF → FProp I GF} {E : NSet (IName I)}
-  {Φ : Val → FProp I GF}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I FBase GF}
+  [Iface.Sub (fnIface r γ tPre tPost) J] {X : Cfg I FBase GF → FProp I FBase GF} {E : NSet (IName I)}
+  {Φ : Val → FProp I FBase GF}
 
 /-- **Creating `decr`**, a task that puts itself into the queue it is stored in. The body, at
 every argument `(#p, #k)` with its private cell, sets the flag (`k ≤ 0`) or bumps its cell, bumps
@@ -333,7 +333,7 @@ theorem ranks (γ : Nat) (N : Name → Prop) (x a q : Val) (c l : Loc) :
       HasRank (counterRes (I := Nat) (GF := Over NoLabels RegF) c) 0 ∧
       HasRank (isLock (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) 0 N hl_val(#l)
         (counterRes c)) 1 ∧
-      HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat (Over NoLabels RegF)) 0 ∧
+      HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat FBase (Over NoLabels RegF)) 0 ∧
       TableFits 1 (tPre (I := Nat) (GF := Over NoLabels RegF)) tPost :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance⟩

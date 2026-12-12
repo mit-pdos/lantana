@@ -160,12 +160,12 @@ variable {I : Type} [Rank I] {GF : Type → Type}
   [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-- The token of a queue has the least rank: it is ownership of the base. -/
-example (γ : Nat) (q : Val) : HasRank (tok γ q : QProp I GF) Rank.zero := inferInstance
+example (γ : Nat) (q : Val) : HasRank (tok γ q : QProp I QBase GF) Rank.zero := inferInstance
 
 /-! ## The static call specification -/
 
 /-- Creation as a call: `init #()` returns a queue `q` with its token `tok γ q`. -/
-def initCalls (γ : Nat) : CallSpec (QProp I GF) (IName I) Exp Val where
+def initCalls (γ : Nat) : CallSpec (QProp I QBase GF) (IName I) Exp Val where
   spec _ _ e Q := iprop(⌜e = hl(v(&initV) #())⌝ ∗ ∀ q, tok γ q -∗ Q q)
   mono _ _ _ _ _ _ := .rfl
   wand := by
@@ -184,24 +184,24 @@ def initCalls (γ : Nat) : CallSpec (QProp I GF) (IName I) Exp Val where
   mask_mono _ _ _ _ _ _ := .rfl
 
 /-- The creation call, unfolded. -/
-theorem initCalls_spec {γ : Nat} {W : Cfg I GF → QProp I GF} {E : NSet (IName I)} {e : Exp}
-    {Q : Val → QProp I GF} :
+theorem initCalls_spec {γ : Nat} {W : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} {e : Exp}
+    {Q : Val → QProp I QBase GF} :
     (initCalls γ).spec W E e Q = iprop(⌜e = hl(v(&initV) #())⌝ ∗ ∀ q, tok γ q -∗ Q q) :=
   rfl
 
 /-- The queue library: creation, and the calls of every registered queue. -/
-def queueLib (r : I) (γ : Nat) : CallSpec (QProp I GF) (IName I) Exp Val :=
+def queueLib (r : I) (γ : Nat) : CallSpec (QProp I QBase GF) (IName I) Exp Val :=
   initCalls γ ∪ CallSpec.family (tok γ) (queueCalls r)
 
 /-- The queue library, unfolded: a creation call, or a call of a queue whose token is given. -/
-theorem queueLib_spec {r : I} {γ : Nat} {W : Cfg I GF → QProp I GF} {E : NSet (IName I)}
-    {e : Exp} {Q : Val → QProp I GF} :
+theorem queueLib_spec {r : I} {γ : Nat} {W : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)}
+    {e : Exp} {Q : Val → QProp I QBase GF} :
     (queueLib r γ).spec W E e Q =
       iprop((initCalls γ).spec W E e Q ∨ ∃ q, tok γ q ∗ (queueCalls r q).spec W E e Q) :=
   rfl
 
 /-- The interface of the queue library: its calls, in any evaluation context. -/
-abbrev queueLibIface (r : I) (γ : Nat) : QIface I GF := (queueLib r γ).iface
+abbrev queueLibIface (r : I) (γ : Nat) : QIface I QBase GF := (queueLib r γ).iface
 
 /-- The creation call preserves fitting at every rank: the token is ownership of the base. -/
 instance initCalls_fitsAt {γ : Nat} {b : I} : (initCalls (GF := GF) γ).FitsAt b :=
@@ -251,7 +251,7 @@ example {r : I} {γ : Nat} {q : Val} : (queueLibIface (GF := GF) r γ).PersFrame
 
 /-- An interface that contains the interface of the library contains the interface of the family
 of the queues' calls over the tokens of `γ`. -/
-theorem sub_family_of_sub_queueLib {r : I} {γ : Nat} {J : QIface I GF}
+theorem sub_family_of_sub_queueLib {r : I} {γ : Nat} {J : QIface I QBase GF}
     [Iface.Sub (queueLibIface r γ) J] :
     Iface.Sub (CallSpec.family (tok γ) (queueCalls (GF := GF) r)).iface J :=
   ⟨Iface.le_trans (CallSpec.iface_le_union_right (C₁ := initCalls γ))
@@ -261,14 +261,14 @@ theorem sub_family_of_sub_queueLib {r : I} {γ : Nat} {J : QIface I GF}
 
 section Client
 
-variable {r : I} {γ : Nat} {S : NSet (IName I)} {d : Label I QBase GF U → QProp I GF}
-  {J : QIface I GF} {X : Cfg I GF → QProp I GF} {E : NSet (IName I)}
+variable {r : I} {γ : Nat} {S : NSet (IName I)} {d : Label I QBase GF U → QProp I QBase GF}
+  {J : QIface I QBase GF} {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)}
 
 variable (r) in
 /-- The rule of `init` for the clients of the library, over any domain, against an ambient
 interface that contains the interface of the library, at any mask and any coinduction
 hypothesis: the call returns a queue `q` with its token. -/
-theorem pwp_init [Iface.Sub (queueLibIface r γ) J] {Φ : Val → QProp I GF} :
+theorem pwp_init [Iface.Sub (queueLibIface r γ) J] {Φ : Val → QProp I QBase GF} :
     iprop(∀ q, tok γ q -∗ Φ q) ⊢ pwp S d J X E hl(v(&initV) #()) Φ := by
   refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := queueLib r γ))
   rw [queueLib_spec, initCalls_spec]
@@ -282,7 +282,7 @@ variable (r) in
 /-- The rule of `put` for the clients of the library: the token of the queue, the task with its
 weakest precondition at the mask `cut r` (which may be in the coinduction hypothesis `X`), and
 the postcondition at `#()`. -/
-theorem pwp_put_tok [Iface.Sub (queueLibIface r γ) J] {q f a : Val} {Φ : Val → QProp I GF} :
+theorem pwp_put_tok [Iface.Sub (queueLibIface r γ) J] {q f a : Val} {Φ : Val → QProp I QBase GF} :
     tok γ q ∗ iprop(X (cut r, hl(v(&f) v(&a)), fun _ => iprop(True)) ∨
         pwp S d J X (cut r) hl(v(&f) v(&a)) (fun _ => iprop(True))) ∗ Φ hl_val(#()) ⊢
       pwp S d J X E hl(v(&putV) v(&q) v((&f, &a))) Φ := by
@@ -304,7 +304,7 @@ theorem pwp_put_tok [Iface.Sub (queueLibIface r γ) J] {q f a : Val} {Φ : Val �
 
 /-- The rule of `runTask` for the clients of the library, at a mask that contains `cut r`: the
 token of the queue. -/
-theorem pwp_runTask_tok [Iface.Sub (queueLibIface r γ) J] {q : Val} {Φ : Val → QProp I GF}
+theorem pwp_runTask_tok [Iface.Sub (queueLibIface r γ) J] {q : Val} {Φ : Val → QProp I QBase GF}
     (hE : NSet.Subset (cut r) E) :
     tok γ q ∗ iprop(∀ v, Φ v) ⊢ pwp S d J X E hl(v(&runTaskV) v(&q)) Φ := by
   refine Entails.trans ?_ (CallSpec.pwp_call_sub (C := queueLib r γ))
@@ -323,13 +323,13 @@ theorem pwp_runTask_tok [Iface.Sub (queueLibIface r γ) J] {q : Val} {Φ : Val �
 variable (γ) in
 /-- The coinduction hypothesis of the worker as a client of the library: its call at the mask
 `E`, with the token of its queue. -/
-abbrev workerTokHyp (q : Val) (E : NSet (IName I)) : Cfg I GF → QProp I GF := fun a =>
+abbrev workerTokHyp (q : Val) (E : NSet (IName I)) : Cfg I QBase GF → QProp I QBase GF := fun a =>
   iprop(⌜a = (E, hl(v(&workerV) v(&q)), fun _ => iprop(False))⌝ ∗ tok γ q)
 
 /-- One round of the worker as a client of the library: the call `runTask` with the token, then
 the call of the worker again, into the coinduction hypothesis. -/
 theorem workerTokHyp_pwp [Iface.Sub (queueLibIface r γ) J] {q : Val}
-    (hE : NSet.Subset (cut r) E) (a : Cfg I GF) :
+    (hE : NSet.Subset (cut r) E) (a : Cfg I QBase GF) :
     workerTokHyp γ q E a ⊢ pwp S d J (workerTokHyp γ q E) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Htok⟩
   subst ha
@@ -375,7 +375,7 @@ per-instance rules (`pwp_put`, `pwp_runTask`) and the client lemmas of
 `Examples/ProgramLogic/Library/TaskQueueClient.lean` (`forever_spec_sub`, …) are used after a creation, and the
 token is used once, here. -/
 theorem pwp_of_queue [J.PersFrame] [Iface.Sub (queueLibIface r γ) J] {q : Val} {e : Exp}
-    {Φ : Val → QProp I GF} :
+    {Φ : Val → QProp I QBase GF} :
     tok γ q ∗ pwp S d (queueIface r q ∪ J) X E e Φ ⊢ pwp S d J X E e Φ :=
   haveI := sub_family_of_sub_queueLib (r := r) (γ := γ) (J := J)
   CallSpec.gwp_of_instance
@@ -383,7 +383,7 @@ theorem pwp_of_queue [J.PersFrame] [Iface.Sub (queueLibIface r γ) J] {q : Val} 
 /-- The rule of `put` with the token follows from the per-instance rule `pwp_put` through the
 bridge, for an ambient interface that frames persistent propositions (`pwp_put_tok` asks for no
 framing: it is the call of the family, made directly). -/
-example [J.PersFrame] [Iface.Sub (queueLibIface r γ) J] {q f a : Val} {Φ : Val → QProp I GF} :
+example [J.PersFrame] [Iface.Sub (queueLibIface r γ) J] {q f a : Val} {Φ : Val → QProp I QBase GF} :
     tok γ q ∗ pwp S d J ⊥ (cut r) hl(v(&f) v(&a)) (fun _ => iprop(True)) ∗ Φ hl_val(#()) ⊢
       pwp S d J ⊥ E hl(v(&putV) v(&q) v((&f, &a))) Φ := by
   iintro ⟨#Htok, Hwp, HΦ⟩
@@ -407,12 +407,12 @@ variable [LabelGS I QBase GF U]
 /-- The handle of the library: one master invariant, in the namespace `M` at the rank
 `Rank.succ r`, that holds the handles `isQueue r N q J` of all registered queues (an invariant
 family over the tokens of the registry `γ`, `invFam`). -/
-abbrev queueFam (r : I) (N M : Name → Prop) (γ : Nat) (J : QIface I GF) [J.FitsAt r] :
-    QProp I GF :=
+abbrev queueFam (r : I) (N M : Name → Prop) (γ : Nat) (J : QIface I QBase GF) [J.FitsAt r] :
+    QProp I QBase GF :=
   invFam M γ (fun q => isQueue r N q J) (r := Rank.succ r)
 
 /-- The handle of the library is persistent, of rank `Rank.succ (Rank.succ r)`. -/
-example {r : I} {N M : Name → Prop} {γ : Nat} {J : QIface I GF} [J.FitsAt r] :
+example {r : I} {N M : Name → Prop} {γ : Nat} {J : QIface I QBase GF} [J.FitsAt r] :
     Persistent (queueFam r N M γ J) ∧ HasRank (queueFam r N M γ J) (Rank.succ (Rank.succ r)) :=
   ⟨inferInstance, inferInstance⟩
 
@@ -434,7 +434,7 @@ token), the fork of the worker, and the return of `q` with its token. The forked
 code: it is verified against `J` at the level `r` (`pwp_worker_tok`, from the token), handed to
 the linked family (`linked_intro`), and forked into the coinduction hypothesis
 (`pwp_fork_hyp_reshape`). The rest is closed code, against the empty interface (`gwp_of_empty`). -/
-theorem initCalls_implements {J J' : QIface I GF} [J.FitsAt r]
+theorem initCalls_implements {J J' : QIface I QBase GF} [J.FitsAt r]
     [Iface.Sub (queueLibIface r γ) J] (hN : NSet.Infinite N) :
     (initCalls γ).Implements (cut r) (dec LabelGS.interp) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (queueFam r N M γ J) J' := by
@@ -498,7 +498,7 @@ invariant (`nspace (Rank.succ r) M`): the union (`Implements.union_shared`) of c
 (`initCalls_implements`) and of the family of the queues' calls (`Implements.invFam`, from the
 per-instance `queue_implements` raised to the common names: a table of tokens whose handles
 implement their calls is a consistent knowledge). -/
-theorem queueLib_implements {J J' : QIface I GF} [J.FitsAt r]
+theorem queueLib_implements {J J' : QIface I QBase GF} [J.FitsAt r]
     [Iface.Sub (queueLibIface r γ) J] (hN : NSet.Infinite N) :
     (queueLib r γ).Implements (cut r) (dec LabelGS.interp) J
       (NSet.union (nspace r N) (nspace (Rank.succ r) M)) (queueFam r N M γ J) J' :=
@@ -517,7 +517,7 @@ variable [LabelGS I QBase GF U] {r b : I} {γ : Nat} {N M : Name → Prop}
 
 /-- Allocation of the master invariant, at a level `b` above its rank `Rank.succ r`: from the
 authority of the empty registry `γ`, for any ambient interface. -/
-theorem queueFam_alloc {J : QIface I GF} [J.FitsAt r] (hb : Rank.succ r < b)
+theorem queueFam_alloc {J : QIface I QBase GF} [J.FitsAt r] (hb : Rank.succ r < b)
     (hM : NSet.Infinite M) {E : NSet (IName I)} :
     tokAuth γ [] ⊢ fupd (cut b) (dec LabelGS.interp) E E (queueFam r N M γ J) :=
   invFam_alloc_level hb hM
@@ -527,7 +527,7 @@ with the master invariant whose queues store tasks against that interface, is a 
 every level `b` above the rank `Rank.succ r` of the master invariant (`CallSpec.pwpAt_link_names`
 with the names of the queues and of the master invariant). -/
 theorem queueLib_link (hb : Rank.succ r < b) (hN : NSet.Infinite N)
-    {e : Exp} {Φ : Val → QProp I GF} :
+    {e : Exp} {Φ : Val → QProp I QBase GF} :
     queueFam r N M γ (queueLibIface r γ) ∗ pwpAt r (queueLibIface r γ) ⊥ (cut r) e Φ ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ :=
   have hrb : r < b := Rank.lt_trans (Rank.lt_succ r) hb
@@ -541,7 +541,7 @@ theorem queueLib_link (hb : Rank.succ r < b) (hN : NSet.Infinite N)
 level `b` above `Rank.succ r`: allocate the master invariant (`queueFam_alloc`) and link
 (`queueLib_link`). -/
 theorem queueLib_closed (hb : Rank.succ r < b) (hN : NSet.Infinite N)
-    (hM : NSet.Infinite M) {e : Exp} {Φ : Val → QProp I GF} :
+    (hM : NSet.Infinite M) {e : Exp} {Φ : Val → QProp I QBase GF} :
     tokAuth γ [] ∗ pwpAt r (queueLibIface r γ) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ := by
   iintro ⟨Hauth, Hwp⟩
   iapply fupd_gwp

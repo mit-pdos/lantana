@@ -59,9 +59,9 @@ variable {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn G
 
 section Queue
 
-variable {S E : NSet (IName Nat)} {D : (r : Nat) → U (Carrier FBase GF r) → FProp Nat GF}
-  {s s₀ γ : Nat} {N : Name → Prop} {q : Val} {Φ Ψ : Val → FProp Nat GF} {J : FIface Nat GF}
-  {X Y : Cfg Nat GF → FProp Nat GF} {Φ' : Val → FProp Nat GF}
+variable {S E : NSet (IName Nat)} {D : (r : Nat) → U (Carrier FBase GF r) → FProp Nat FBase GF}
+  {s s₀ γ : Nat} {N : Name → Prop} {q : Val} {Φ Ψ : Val → FProp Nat FBase GF} {J : FIface Nat FBase GF}
+  {X Y : Cfg Nat FBase GF → FProp Nat FBase GF} {Φ' : Val → FProp Nat FBase GF}
 
 /-- **`put` of a function with its own specification**: the handle of a queue of bound `s₀`,
 `isFn` of `f` at a rank `s` below `s₀` and the floor of its precondition `Φ a`, against every
@@ -91,13 +91,13 @@ end Queue
 
 section Closures
 
-variable [LabelGS Nat FBase GF U] {s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat GF}
-  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat GF → FProp Nat GF}
-  {E : NSet (IName Nat)} {Φ : Val → FProp Nat GF}
+variable [LabelGS Nat FBase GF U] {s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat FBase GF}
+  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat FBase GF → FProp Nat FBase GF}
+  {E : NSet (IName Nat)} {Φ : Val → FProp Nat FBase GF}
 
 /-- The precondition of `decr`, declared by `decr`: a private cell `p`, passed with a counter `n`
 as the argument `(#p, #n)`. -/
-abbrev decrPre : Val → FProp Nat GF := fun a =>
+abbrev decrPre : Val → FProp Nat FBase GF := fun a =>
   iprop(∃ (p : Loc) (n m : Int), ⌜a = hl_val((#p, #n))⌝ ∗ p ↦ hl_val(#m))
 
 /-- **Creating `decr`** with its own specification (the precondition `decrPre`, the
@@ -301,7 +301,7 @@ queue's bound is `1` (its preconditions and its content at `1`, its handle at `2
 lock and the flag as in `TokenQueueClient.ranks`; the table of saved predicates fits at the level
 `2`. -/
 theorem ranks (γ : Nat) (N : Name → Prop) (x a f q : Val) (c l : Loc)
-    (Ψ : Val → FProp Nat SavedGF) :
+    (Ψ : Val → FProp Nat FBase SavedGF) :
     HasRank (decrPre (GF := SavedGF) a) 0 ∧
       HasRank (isFn (GF := SavedGF) 0 γ f decrPre Ψ) 1 ∧
       HasRank (savedPre (GF := SavedGF) 1 x a) 1 ∧
@@ -309,7 +309,7 @@ theorem ranks (γ : Nat) (N : Name → Prop) (x a f q : Val) (c l : Loc)
       HasRank (isTQ (I := Nat) (GF := SavedGF) (U := NoLabels) 1 N γ (savedPre 1) q) 2 ∧
       HasRank (isLock (I := Nat) (GF := SavedGF) (U := NoLabels) 0 N hl_val(#l)
         (counterRes c)) 1 ∧
-      HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat SavedGF) 0 ∧
+      HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat FBase SavedGF) 0 ∧
       TableFits 2 (savedPre (GF := SavedGF) 2) (savedPost 2) :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance⟩

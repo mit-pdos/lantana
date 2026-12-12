@@ -108,7 +108,7 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 
 section Tasks
 
-variable [LabelGS I QBase GF U] {r : I} {q₁ q₂ : Val} {J : QIface I GF}
+variable [LabelGS I QBase GF U] {r : I} {q₁ q₂ : Val} {J : QIface I QBase GF}
 
 /-- `pong` satisfies the specification of a task against every interface that
 contains the interface of the first queue: the call `runTask` of the first queue in non-tail
@@ -157,8 +157,8 @@ hypothesis: `CallSpec.pwpAt_link_union` with
 the handles of two such queues cannot both come from `init`, which allocates the invariant of the
 first queue, whose tasks are against an interface that mentions the second, before the second
 exists (`main2_spec` is against the static library instead). -/
-theorem queue_link_union (h : r < b) {J' : QIface I GF} [J'.Composable]
-    {X : Cfg I GF → QProp I GF} {e : Exp} {Φ : Val → QProp I GF} :
+theorem queue_link_union (h : r < b) {J' : QIface I QBase GF} [J'.Composable]
+    {X : Cfg I QBase GF → QProp I QBase GF} {e : Exp} {Φ : Val → QProp I QBase GF} :
     iprop(isQueue r N₁ q₁ (queueIface r q₁ ∪ queueIface r q₂) ∗
         isQueue r N₂ q₂ (queueIface r q₁ ∪ queueIface r q₂)) ∗
       pwpAt r (queueIface r q₁ ∪ queueIface r q₂) ⊥ (cut r) e Φ ⊢
@@ -222,7 +222,7 @@ above the rank `Rank.succ r` of the master invariant of the library, against eve
 at every hypothesis (`queueLib_closed`, which allocates the master invariant and links the
 library, then the rule for levels, `pwpAt_mono`). -/
 theorem main2_spec_cut (hb : Rank.succ r < b) (hN : NSet.Infinite N)
-    (hM : NSet.Infinite M) {J : QIface I GF} {X : Cfg I GF → QProp I GF} :
+    (hM : NSet.Infinite M) {J : QIface I QBase GF} {X : Cfg I QBase GF → QProp I QBase GF} :
     tokAuth γ [] ⊢
       pwpAt b J X (cut b) hl(v(&main2V) #()) (fun v => iprop(⌜v = hl_val(#())⌝)) :=
   (sep_emp.2.trans (sep_mono_right main2_spec)).trans

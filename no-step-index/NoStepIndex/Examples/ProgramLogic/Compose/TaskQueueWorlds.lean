@@ -117,7 +117,7 @@ variable {I : Type} [Rank I] {GF : Type → Type}
   [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-- The body of the invariant of the cell `s`: it holds some value. Its rank is `Rank.zero`. -/
-abbrev cellRes (s : Loc) : QProp I GF := iprop(∃ v : Val, s ↦ v)
+abbrev cellRes (s : Loc) : QProp I QBase GF := iprop(∃ v : Val, s ↦ v)
 
 /-- The invariant of the cell has rank zero: its names are in every cut above zero. -/
 example (s : Loc) : HasRank (cellRes (I := I) (GF := GF) s) Rank.zero := inferInstance
@@ -126,7 +126,7 @@ example (s : Loc) : HasRank (cellRes (I := I) (GF := GF) s) Rank.zero := inferIn
 
 section Tick
 
-variable {D₀ : (r : I) → U (Carrier QBase GF r) → QProp I GF} {r₀ : I} {N₀ : Name → Prop}
+variable {D₀ : (r : I) → U (Carrier QBase GF r) → QProp I QBase GF} {r₀ : I} {N₀ : Name → Prop}
   {l : Val} {c s : Loc}
 
 /-- **The task in a small world.** Over the cut at `r₀` above zero, at the decoder of the
@@ -162,7 +162,7 @@ moved by one application of `pwp_weaken_cut_dec`, which changes the domain (`cut
 mask (`cut r₀` to `cut r`) at once. -/
 theorem tick_taskWp [LabelGS I QBase GF U] {r : I} (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r)
     (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ LabelGS.interp t u)
-    {J : QIface I GF} [Iface.Sub (lockIface l (counterRes c)) J] :
+    {J : QIface I QBase GF} [Iface.Sub (lockIface l (counterRes c)) J] :
     invP N₀ (cellRes (GF := GF) s) ⊢ taskWp r J tickV (tickArg l c s) :=
   (tick_spec (D₀ := D₀) h₀).trans (pwp_weaken_cut_dec hr hD Iface.Sub.le (cut_mono hr))
 
@@ -172,7 +172,7 @@ end Tick
 
 section Client
 
-variable {D₀ : (r : I) → U (Carrier QBase GF r) → QProp I GF} [LabelGS I QBase GF U] {r₀ r : I}
+variable {D₀ : (r : I) → U (Carrier QBase GF r) → QProp I QBase GF} [LabelGS I QBase GF U] {r₀ r : I}
   {N₀ : Name → Prop} {q l : Val} {c s : Loc}
 
 /-- The client part of the main program, at the level `r` against the union of the interfaces of
@@ -212,7 +212,7 @@ end Client
 
 section Main
 
-variable {D₀ : (r : I) → U (Carrier QBase GF r) → QProp I GF} [LabelGS I QBase GF U] {r₀ r b : I}
+variable {D₀ : (r : I) → U (Carrier QBase GF r) → QProp I QBase GF} [LabelGS I QBase GF U] {r₀ r b : I}
   {N₀ Nq Nl : Name → Prop}
 
 /-- **The main program, linked simultaneously.** A closed judgment at every level `b` above the
@@ -225,7 +225,7 @@ with both implementations at once (`TaskQueueLock.link_union`). -/
 theorem main4_spec (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r) (hrb : r < b)
     (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ LabelGS.interp t u) (hN₀ : NSet.Infinite N₀)
     (hNq : NSet.Infinite Nq) (hNl : NSet.Infinite Nl) :
-    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&main4V) #())
+    ⊢ pwpAt b (∅ : QIface I QBase GF) ⊥ (cut b) hl(v(&main4V) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
@@ -287,13 +287,13 @@ open LabelSumExamples (SavedLookupU SavedLookupGF savedLookupGfp savedRef_alloc)
 
 omit [InvIn GF U] in
 /-- The interpretation `D` at the ranks below `b`, and `False` from `b` on. -/
-def truncDec (D : (r : I) → U (Carrier QBase GF r) → QProp I GF) (b : I) :
-    (r : I) → U (Carrier QBase GF r) → QProp I GF :=
+def truncDec (D : (r : I) → U (Carrier QBase GF r) → QProp I QBase GF) (b : I) :
+    (r : I) → U (Carrier QBase GF r) → QProp I QBase GF :=
   fun t u => open Classical in if t < b then D t u else iprop(False)
 
 omit [InvIn GF U] in
 /-- The truncation of `D` below `b` agrees with `D` at the ranks below `b`. -/
-theorem truncDec_agree {D : (r : I) → U (Carrier QBase GF r) → QProp I GF} {b : I} :
+theorem truncDec_agree {D : (r : I) → U (Carrier QBase GF r) → QProp I QBase GF} {b : I} :
     ∀ t, t < b → ∀ u, truncDec D b t u ⊣⊢ D t u := fun t ht u => by
   simp only [truncDec, ht, ↓reduceIte]
   exact .rfl

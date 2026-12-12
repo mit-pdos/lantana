@@ -52,7 +52,7 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 /-- A scope: the lock instances a thread knows about, each a value and the proposition it
 protects. -/
 abbrev Scope (I : Type) [Rank I] (GF : Type → Type)
-    [∀ X, UCMRA (GF X)] : Type := List (Val × QProp I GF)
+    [∀ X, UCMRA (GF X)] : Type := List (Val × QProp I QBase GF)
 
 /-- Inclusion of the members of scopes. (Not an instance: `Scope I GF` is a list.) -/
 abbrev scopeLE (I : Type) [Rank I] (GF : Type → Type)
@@ -68,7 +68,7 @@ abbrev scopeIndex (I : Type) [Rank I] (GF : Type → Type)
 /-- The propositions of the logic of scopes: monotone predicates over scopes, valued in the
 propositions of the tower. -/
 abbrev SProp (I : Type) [Rank I] (GF : Type → Type)
-    [∀ X, UCMRA (GF X)] : Type := MonPred (scopeIndex I GF) (QProp I GF)
+    [∀ X, UCMRA (GF X)] : Type := MonPred (scopeIndex I GF) (QProp I QBase GF)
 
 /-- A configuration of the lifted judgment. -/
 abbrev SCfg (I : Type) [Rank I] (GF : Type → Type)
@@ -81,7 +81,7 @@ abbrev SIface (I : Type) [Rank I] (GF : Type → Type)
   Iface (SProp I GF) (IName I) Exp Val
 
 /-- A scope is below a scope that extends it. -/
-theorem scope_le_cons (σ : Scope I GF) (x : Val × QProp I GF) :
+theorem scope_le_cons (σ : Scope I GF) (x : Val × QProp I QBase GF) :
     (scopeIndex I GF).rel.le σ (x :: σ) :=
   fun _ hy => List.mem_cons_of_mem _ hy
 
@@ -92,23 +92,23 @@ theorem scope_le_iff {σ σ' : Scope I GF} :
 /-! ## Knowing a lock -/
 
 /-- `knows l P`: the value `l` is a lock protecting `P` in the current scope. -/
-def knows (l : Val) (P : QProp I GF) : SProp I GF where
+def knows (l : Val) (P : QProp I QBase GF) : SProp I GF where
   monPred_at σ := iprop(⌜(l, P) ∈ σ⌝)
   monPred_mono h := pure_mono fun hm => h _ hm
 
 /-- `knows l P`, at a scope. -/
-theorem knows_at {l : Val} {P : QProp I GF} {σ : Scope I GF} :
+theorem knows_at {l : Val} {P : QProp I QBase GF} {σ : Scope I GF} :
     (knows l P).monPred_at σ = iprop(⌜(l, P) ∈ σ⌝) := rfl
 
 /-- `knows l P` is persistent. -/
-instance knows_persistent {l : Val} {P : QProp I GF} : Persistent (knows l P) :=
+instance knows_persistent {l : Val} {P : QProp I QBase GF} : Persistent (knows l P) :=
   @MonPred.monPred_persistent _ _ _ _ fun σ =>
-    inferInstanceAs (Persistent (iprop(⌜(l, P) ∈ σ⌝) : QProp I GF))
+    inferInstanceAs (Persistent (iprop(⌜(l, P) ∈ σ⌝) : QProp I QBase GF))
 
 /-- `knows l P` is not objective: it holds at the scope `[(l, P)]` and not at the empty scope (the
 logic of the tower is consistent). So it cannot be stored in an invariant or handed to a
 component whose specification holds at every scope. -/
-theorem not_objective_knows (l : Val) (P : QProp I GF) : ¬ Objective (knows l P) := by
+theorem not_objective_knows (l : Val) (P : QProp I QBase GF) : ¬ Objective (knows l P) := by
   intro h
   have h₁ := h.objective_at [(l, P)] []
   rw [knows_at, knows_at] at h₁
@@ -116,25 +116,25 @@ theorem not_objective_knows (l : Val) (P : QProp I GF) : ¬ Objective (knows l P
     (h₁.trans (pure_elim' fun hm => nomatch hm)))
 
 /-- An embedded proposition of the tower is objective. -/
-example (Q : QProp I GF) : Objective (iprop(⎡Q⎤) : SProp I GF) := inferInstance
+example (Q : QProp I QBase GF) : Objective (iprop(⎡Q⎤) : SProp I GF) := inferInstance
 
 /-! ## The locks of a scope, in the base logic -/
 
 variable (s : I) (N : Name → Prop) in
 /-- The lock `x.1` of rank `s` in the namespace `N` protecting `x.2`, which fits at `s`. -/
-def realOne (x : Val × QProp I GF) : QProp I GF :=
+def realOne (x : Val × QProp I QBase GF) : QProp I QBase GF :=
   iprop(∃ h : Fits s x.2, haveI : HasRank x.2 s := ⟨h⟩; isLock s N x.1 x.2)
 
 variable (s : I) (N : Name → Prop) in
 /-- The locks of the scope `σ`: every member is a lock of rank `s` in the namespace `N`
 protecting a proposition that fits at `s`. -/
-def real (σ : Scope I GF) : QProp I GF :=
+def real (σ : Scope I GF) : QProp I QBase GF :=
   [∗list] x ∈ σ, realOne s N x
 
 variable {s : I} {N : Name → Prop}
 
 /-- A lock of a scope is persistent. -/
-instance realOne_persistent {x : Val × QProp I GF} : Persistent (realOne s N x) := by
+instance realOne_persistent {x : Val × QProp I QBase GF} : Persistent (realOne s N x) := by
   unfold realOne; infer_instance
 
 /-- The locks of a scope are persistent. -/
@@ -147,12 +147,12 @@ theorem real_nil : ⊢ real (GF := GF) s N [] := by
   exact BigSepL.bigSepL_nil.2
 
 /-- The locks of a scope with one more member. -/
-theorem real_cons_iff {σ : Scope I GF} {x : Val × QProp I GF} :
+theorem real_cons_iff {σ : Scope I GF} {x : Val × QProp I QBase GF} :
     real s N (x :: σ) ⊣⊢ iprop(realOne s N x ∗ real s N σ) :=
   BigSepL.bigSepL_cons (Φ := fun _ y => realOne s N y)
 
 /-- The locks of a scope give the lock of each of its members. -/
-theorem real_lookup {σ : Scope I GF} {l : Val} {P : QProp I GF} (h : (l, P) ∈ σ) :
+theorem real_lookup {σ : Scope I GF} {l : Val} {P : QProp I QBase GF} (h : (l, P) ∈ σ) :
     real s N σ ⊢ ∃ hP : Fits s P, haveI : HasRank P s := ⟨hP⟩; isLock s N l P :=
   BigSepL.bigSepL_mem (Φ := realOne s N) h
 
@@ -174,7 +174,7 @@ theorem real_mono {σ σ' : Scope I GF} (h : (scopeIndex I GF).rel.le σ σ') :
       iexact H
 
 /-- A new lock extends the locks of a scope. -/
-theorem real_cons {σ : Scope I GF} {l : Val} {P : QProp I GF} (hP : Fits s P) :
+theorem real_cons {σ : Scope I GF} {l : Val} {P : QProp I QBase GF} (hP : Fits s P) :
     real s N σ ∗ (haveI : HasRank P s := ⟨hP⟩; isLock s N l P) ⊢ real s N ((l, P) :: σ) := by
   iintro ⟨Hσ, Hl⟩
   iapply real_cons_iff.2
@@ -194,10 +194,10 @@ postcondition quantifies over larger scopes); `acquire l`, from `knows l P`, ret
 weakest preconditions and does not depend on the mask. -/
 def lockScopedCalls : CallSpec (SProp I GF) (IName I) Exp Val where
   spec _ _ e Q := iprop(
-    (∃ P : QProp I GF, ⌜e = hl(v(&newLockV) #()) ∧ Fits s P⌝ ∗ ⎡P⎤ ∗ ∀ l, knows l P -∗ Q l) ∨
-    (∃ (l : Val) (P : QProp I GF), ⌜e = hl(v(&acquireV) v(&l))⌝ ∗ knows l P ∗
+    (∃ P : QProp I QBase GF, ⌜e = hl(v(&newLockV) #()) ∧ Fits s P⌝ ∗ ⎡P⎤ ∗ ∀ l, knows l P -∗ Q l) ∨
+    (∃ (l : Val) (P : QProp I QBase GF), ⌜e = hl(v(&acquireV) v(&l))⌝ ∗ knows l P ∗
       (⎡P⎤ -∗ Q hl_val(#()))) ∨
-    (∃ (l : Val) (P : QProp I GF), ⌜e = hl(v(&releaseV) v(&l))⌝ ∗ knows l P ∗ ⎡P⎤ ∗
+    (∃ (l : Val) (P : QProp I QBase GF), ⌜e = hl(v(&releaseV) v(&l))⌝ ∗ knows l P ∗ ⎡P⎤ ∗
       Q hl_val(#())))
   mono _ _ _ _ _ _ := .rfl
   wand := by
@@ -242,10 +242,10 @@ def lockScopedCalls : CallSpec (SProp I GF) (IName I) Exp Val where
 theorem lockScopedCalls_spec {W : SCfg I GF → SProp I GF} {E : NSet (IName I)} {e : Exp}
     {Q : Val → SProp I GF} :
     (lockScopedCalls s).spec W E e Q = iprop(
-      (∃ P : QProp I GF, ⌜e = hl(v(&newLockV) #()) ∧ Fits s P⌝ ∗ ⎡P⎤ ∗ ∀ l, knows l P -∗ Q l) ∨
-      (∃ (l : Val) (P : QProp I GF), ⌜e = hl(v(&acquireV) v(&l))⌝ ∗ knows l P ∗
+      (∃ P : QProp I QBase GF, ⌜e = hl(v(&newLockV) #()) ∧ Fits s P⌝ ∗ ⎡P⎤ ∗ ∀ l, knows l P -∗ Q l) ∨
+      (∃ (l : Val) (P : QProp I QBase GF), ⌜e = hl(v(&acquireV) v(&l))⌝ ∗ knows l P ∗
         (⎡P⎤ -∗ Q hl_val(#()))) ∨
-      (∃ (l : Val) (P : QProp I GF), ⌜e = hl(v(&releaseV) v(&l))⌝ ∗ knows l P ∗ ⎡P⎤ ∗
+      (∃ (l : Val) (P : QProp I QBase GF), ⌜e = hl(v(&releaseV) v(&l))⌝ ∗ knows l P ∗ ⎡P⎤ ∗
         Q hl_val(#()))) :=
   rfl
 
@@ -260,7 +260,7 @@ section Rules
 
 variable {S : NSet (IName I)} {d : Label I QBase GF U → SProp I GF} {J : SIface I GF}
   {X : SCfg I GF → SProp I GF} {E : NSet (IName I)} {Φ : Val → SProp I GF} {l : Val}
-  {P : QProp I GF}
+  {P : QProp I QBase GF}
 
 /-- **Creating a lock.** Against every interface that contains the scoped lock's, over every
 domain and decoder, at every mask and every coinduction hypothesis: `newLock #()` takes `⎡P⎤`, for
@@ -574,23 +574,23 @@ variable (s) in
 /-- The resource of a slot: the cell `c` holds a task `(f, a)` that is safe to run at the level
 `s` (a closed judgment of the level `s`, `taskWp s ∅ f a`). It has the rank `s` of the code that
 uses the lock, and it is in no table. -/
-def slotRes (c : Loc) : QProp I GF :=
-  iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp s (∅ : QIface I GF) f a)
+def slotRes (c : Loc) : QProp I QBase GF :=
+  iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp s (∅ : QIface I QBase GF) f a)
 
 /-- The resource of a slot fits at `s`: the rank of its unfolding, found by instance search (the
 task by `TaskQueue.hasRank_taskWp`). -/
 theorem fits_slotRes {c : Loc} : Fits s (slotRes (GF := GF) s c) :=
-  HasRank.fits (P := iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp s (∅ : QIface I GF) f a))
+  HasRank.fits (P := iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp s (∅ : QIface I QBase GF) f a))
 
 /-- The resource of a slot gives a task in the cell. -/
 theorem slotRes_elim {c : Loc} :
     slotRes (GF := GF) s c ⊢
-      iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp s (∅ : QIface I GF) f a) :=
+      iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp s (∅ : QIface I QBase GF) f a) :=
   .rfl
 
 /-- A task in the cell gives the resource of a slot. -/
 theorem slotRes_intro {c : Loc} {f a : Val} :
-    c ↦ hl_val((&f, &a)) ∗ taskWp s (∅ : QIface I GF) f a ⊢ slotRes (GF := GF) s c := by
+    c ↦ hl_val((&f, &a)) ∗ taskWp s (∅ : QIface I QBase GF) f a ⊢ slotRes (GF := GF) s c := by
   unfold slotRes
   iintro ⟨Hc, Hwp⟩
   iexists f, a
@@ -605,7 +605,7 @@ variable {S : NSet (IName I)} {d : Label I QBase GF U → SProp I GF} {J : SIfac
 judgment of the task embedded, returns `(l, c)` with `knows l (slotRes s c)`: a lock protecting
 a proposition that contains a judgment of the level `s`. -/
 theorem mkSlot_spec [Iface.Sub (lockScopedIface s) J] {f a : Val} :
-    iprop(⎡taskWp s (∅ : QIface I GF) f a⎤) ⊢
+    iprop(⎡taskWp s (∅ : QIface I QBase GF) f a⎤) ⊢
       pwp S d J ⊥ E hl(v(&mkSlotV) v((&f, &a))) (fun v => iprop(∃ (l : Val) (c : Loc),
         ⌜v = hl_val((&l, #c))⌝ ∗ knows l (slotRes s c))) := by
   iintro Hwp
@@ -659,7 +659,7 @@ theorem runSlot_spec [Iface.Sub (lockScopedIface s) J] {l : Val} {c : Loc} :
   iapply pwp_release_scoped (s := s) (P := slotRes s c)
   isplitr
   · iexact Hk
-  have hnoop : ⊢ (iprop(⎡taskWp s (∅ : QIface I GF) noopV hl_val(#())⎤) : SProp I GF) :=
+  have hnoop : ⊢ (iprop(⎡taskWp s (∅ : QIface I QBase GF) noopV hl_val(#())⎤) : SProp I GF) :=
     (embed_emp_valid _).2 noop_taskWp
   isplitl [Hc]
   · iapply embed_mono slotRes_intro
@@ -678,7 +678,7 @@ theorem runSlot_spec [Iface.Sub (lockScopedIface s) J] {l : Val} {c : Loc} :
 /-- **The slot, end to end.** `mainSlot (f, a)` creates the slot and its lock in a function called
 under bind, and runs the slot in a forked thread and in the main thread. -/
 theorem mainSlot_spec [Iface.Sub (lockScopedIface s) J] {f a : Val} :
-    iprop(⎡taskWp s (∅ : QIface I GF) f a⎤) ⊢ pwp (cut s) (liftDec (dec LabelGS.interp)) J X (cut s)
+    iprop(⎡taskWp s (∅ : QIface I QBase GF) f a⎤) ⊢ pwp (cut s) (liftDec (dec LabelGS.interp)) J X (cut s)
       hl(v(&mainSlotV) v((&f, &a))) (fun _ => iprop(True)) := by
   iintro Hwp
   hl_rec
@@ -721,28 +721,28 @@ theorem lockScopedIface_eq {W : SCfg I GF → SProp I GF} {E : NSet (IName I)} {
     {Φ : Val → SProp I GF} :
     (lockScopedIface s) W (E, e, Φ) = iprop(∃ (ctx : Exp → Exp) (e' : Exp),
       ⌜Context ctx ∧ e = ctx e'⌝ ∗
-      ((∃ P : QProp I GF, ⌜e' = hl(v(&newLockV) #()) ∧ Fits s P⌝ ∗ ⎡P⎤ ∗
+      ((∃ P : QProp I QBase GF, ⌜e' = hl(v(&newLockV) #()) ∧ Fits s P⌝ ∗ ⎡P⎤ ∗
           ∀ l, knows l P -∗ W (E, ctx (ofVal l), Φ)) ∨
-        (∃ (l : Val) (P : QProp I GF), ⌜e' = hl(v(&acquireV) v(&l))⌝ ∗ knows l P ∗
+        (∃ (l : Val) (P : QProp I QBase GF), ⌜e' = hl(v(&acquireV) v(&l))⌝ ∗ knows l P ∗
           (⎡P⎤ -∗ W (E, ctx (ofVal hl_val(#())), Φ))) ∨
-        (∃ (l : Val) (P : QProp I GF), ⌜e' = hl(v(&releaseV) v(&l))⌝ ∗ knows l P ∗ ⎡P⎤ ∗
+        (∃ (l : Val) (P : QProp I QBase GF), ⌜e' = hl(v(&releaseV) v(&l))⌝ ∗ knows l P ∗ ⎡P⎤ ∗
           W (E, ctx (ofVal hl_val(#())), Φ)))) :=
   rfl
 
 omit [LabelGS I QBase GF U] in
 /-- A wand out of `knows l P`, at a scope, is used at a larger scope that knows `l`. -/
-theorem wand_knows_at {l : Val} {P : QProp I GF} {Q : SProp I GF} {σ σ' : (scopeIndex I GF).car}
+theorem wand_knows_at {l : Val} {P : QProp I QBase GF} {Q : SProp I GF} {σ σ' : (scopeIndex I GF).car}
     (hle : (scopeIndex I GF).rel.le σ σ') (hm : (l, P) ∈ σ') :
     (iprop(knows l P -∗ Q)).monPred_at σ ⊢ Q.monPred_at σ' := by
   refine (MonPred.monPred_at_wand (I := scopeIndex I GF) σ _ _).1.trans ?_
-  refine (forall_elim (PROP := QProp I GF) σ').trans ?_
+  refine (forall_elim (PROP := QProp I QBase GF) σ').trans ?_
   refine (pure_imp_elim hle).trans ?_
   exact (sep_emp.2.trans (sep_mono_right (pure_intro hm))).trans wand_elim_left
 
 variable (s b N) in
 /-- The configurations of a client of the scoped lock, at the level `b`, at some scope whose locks
 exist, at a mask that contains the names of the locks. -/
-def scopedCfg (a : Cfg I GF) : QProp I GF :=
+def scopedCfg (a : Cfg I QBase GF) : QProp I QBase GF :=
   iprop(∃ σ : (scopeIndex I GF).car, ⌜NSet.Subset (nspace s N) a.1⌝ ∗ real s N σ ∗
     (pwp (cut b) (liftDec (dec LabelGS.interp)) (lockScopedIface s) ⊥ a.1 a.2.1
       (fun v => iprop(⎡a.2.2 v⎤))).monPred_at σ)
@@ -751,21 +751,21 @@ variable (s b N) in
 /-- The configurations of a client inside a call of the scoped lock: the code of the lock runs
 (a base judgment of the level `b`), and the client waits in the evaluation context `ctx`; the call
 returns, after a masked update, into a configuration of `scopedCfg`. -/
-def callCfg (a : Cfg I GF) : QProp I GF :=
-  iprop(∃ (ctx : Exp → Exp) (e₀ : Exp) (Ψ : Val → QProp I GF),
-    ⌜Context ctx ∧ a.2.1 = ctx e₀ ∧ toVal e₀ = none⌝ ∗ pwpAt b (∅ : QIface I GF) ⊥ a.1 e₀ Ψ ∗
+def callCfg (a : Cfg I QBase GF) : QProp I QBase GF :=
+  iprop(∃ (ctx : Exp → Exp) (e₀ : Exp) (Ψ : Val → QProp I QBase GF),
+    ⌜Context ctx ∧ a.2.1 = ctx e₀ ∧ toVal e₀ = none⌝ ∗ pwpAt b (∅ : QIface I QBase GF) ⊥ a.1 e₀ Ψ ∗
     ∀ v, Ψ v -∗ fupd (cut b) (dec LabelGS.interp) a.1 a.1
       (scopedCfg s b N (a.1, ctx (ofVal v), a.2.2)))
 
 variable (s b N) in
 /-- The continuations of the proof of linking: a configuration of either family, or a closed
 base judgment. -/
-abbrev linkCont (a : Cfg I GF) : QProp I GF :=
-  iprop((scopedCfg s b N a ∨ callCfg s b N a) ∨ pwpAt b (∅ : QIface I GF) ⊥ a.1 a.2.1 a.2.2)
+abbrev linkCont (a : Cfg I QBase GF) : QProp I QBase GF :=
+  iprop((scopedCfg s b N a ∨ callCfg s b N a) ∨ pwpAt b (∅ : QIface I QBase GF) ⊥ a.1 a.2.1 a.2.2)
 
 /-- A configuration of the client at a scope whose locks exist. -/
 theorem scopedCfg_intro {σ : (scopeIndex I GF).car} {E : NSet (IName I)} {e : Exp}
-    {Φ : Val → QProp I GF} (hE : NSet.Subset (nspace s N) E) :
+    {Φ : Val → QProp I QBase GF} (hE : NSet.Subset (nspace s N) E) :
     real s N σ ∗ (pwp (cut b) (liftDec (dec LabelGS.interp)) (lockScopedIface s) ⊥ E e
       (fun v => iprop(⎡Φ v⎤))).monPred_at σ ⊢ scopedCfg s b N (E, e, Φ) := by
   unfold scopedCfg
@@ -780,8 +780,8 @@ theorem scopedCfg_intro {σ : (scopeIndex I GF).car} {E : NSet (IName I)} {e : E
 /-- A call of the lock under an evaluation context, running in the base logic, returning into
 `scopedCfg`. -/
 theorem callCfg_intro {ctx : Exp → Exp} (hctx : Context ctx) {e₀ : Exp} (he : toVal e₀ = none)
-    {E : NSet (IName I)} {Φ Ψ : Val → QProp I GF} :
-    pwpAt b (∅ : QIface I GF) ⊥ E e₀ Ψ ∗
+    {E : NSet (IName I)} {Φ Ψ : Val → QProp I QBase GF} :
+    pwpAt b (∅ : QIface I QBase GF) ⊥ E e₀ Ψ ∗
       (∀ v, Ψ v -∗ fupd (cut b) (dec LabelGS.interp) E E (scopedCfg s b N (E, ctx (ofVal v), Φ))) ⊢
       callCfg s b N (E, ctx e₀, Φ) := by
   unfold callCfg
@@ -795,13 +795,13 @@ theorem callCfg_intro {ctx : Exp → Exp} (hctx : Context ctx) {e₀ : Exp} (he 
 
 /-- **The step of a call.** The code of the lock takes a step under the evaluation context of
 the client; when it returns, the client continues in `scopedCfg`. (Bind, by hand.) -/
-theorem callCfg_step (a : Cfg I GF) :
+theorem callCfg_step (a : Cfg I QBase GF) :
     callCfg s b N a ⊢
-      wpStep (cut b) (dec LabelGS.interp) (∅ : QIface I GF) (linkCont s b N) a := by
+      wpStep (cut b) (dec LabelGS.interp) (∅ : QIface I QBase GF) (linkCont s b N) a := by
   obtain ⟨E, e', Φ⟩ := a
-  have hunf : ∀ (e₀ : Exp) (Ψ : Val → QProp I GF), pwpAt b (∅ : QIface I GF) ⊥ E e₀ Ψ ⊢
+  have hunf : ∀ (e₀ : Exp) (Ψ : Val → QProp I QBase GF), pwpAt b (∅ : QIface I QBase GF) ⊥ E e₀ Ψ ⊢
       fupd (cut b) (dec LabelGS.interp) E E iprop(wpPre (cut b) (dec LabelGS.interp)
-        (fun a => pwpAt b (∅ : QIface I GF) ⊥ a.1 a.2.1 a.2.2) (E, e₀, Ψ) ∨ False) :=
+        (fun a => pwpAt b (∅ : QIface I QBase GF) ⊥ a.1 a.2.1 a.2.2) (E, e₀, Ψ) ∨ False) :=
     fun _ _ => pwp_unfold_bot.1
   rw [wpStep_eq, callCfg]
   iintro ⟨%ctx, %e₀, %Ψ, %h, Hwp, HK⟩
@@ -850,7 +850,7 @@ theorem callCfg_step (a : Cfg I GF) :
 
 omit [LabelGS I QBase GF U] in
 /-- `knows l P` at a scope: the scope contains `(l, P)`. -/
-theorem knows_at_elim {l : Val} {P : QProp I GF} {σ : (scopeIndex I GF).car} :
+theorem knows_at_elim {l : Val} {P : QProp I QBase GF} {σ : (scopeIndex I GF).car} :
     (knows l P).monPred_at σ ⊢ iprop(⌜(l, P) ∈ σ⌝) :=
   .rfl
 
@@ -865,14 +865,14 @@ step of the base judgment into `scopedCfg` (at the same scope: `real σ` is pers
 the reduct and to every forked thread); a call of the scoped lock runs the code of the lock
 (`callCfg`): `newLock` allocates the lock invariant from the resource, and returns at the scope
 extended by the new lock; `acquire` and `release` use the lock that the scope knows. -/
-theorem scopedCfg_step (hN : NSet.Infinite N) (hsb : s < b) (a : Cfg I GF) :
+theorem scopedCfg_step (hN : NSet.Infinite N) (hsb : s < b) (a : Cfg I QBase GF) :
     scopedCfg s b N a ⊢
-      wpStep (cut b) (dec LabelGS.interp) (∅ : QIface I GF) (linkCont s b N) a := by
+      wpStep (cut b) (dec LabelGS.interp) (∅ : QIface I QBase GF) (linkCont s b N) a := by
   obtain ⟨E, e, Φ⟩ := a
   have hS : NSet.Subset (nspace s N) (cut b) := nspace_subset_cut hsb
   have hcall : ∀ e', callCfg s b N (E, e', Φ) ⊢ fupd (cut b) (dec LabelGS.interp) E E
       iprop(wpPre (cut b) (dec LabelGS.interp) (linkCont s b N) (E, e', Φ) ∨
-        (∅ : QIface I GF) (linkCont s b N) (E, e', Φ)) :=
+        (∅ : QIface I QBase GF) (linkCont s b N) (E, e', Φ)) :=
     fun e' => callCfg_step (E, e', Φ)
   rw [wpStep_eq, scopedCfg]
   iintro ⟨%σ, %hE, #Hr, H⟩
@@ -885,10 +885,10 @@ theorem scopedCfg_step (hN : NSet.Infinite N) (hsb : s < b) (a : Cfg I GF) :
       (J := lockScopedIface s) (E := E) (e := e) (Φ := fun v => iprop(⎡Φ v⎤))).1 σ
     exact h₁.trans (monPred_at_fupd_liftDec (I := scopeIndex I GF) (S := cut b)
       (d := dec LabelGS.interp) σ).1
-  have hWE : ∀ e' (Φ' : Val → QProp I GF), real s N σ ∗
+  have hWE : ∀ e' (Φ' : Val → QProp I QBase GF), real s N σ ∗
       (liftedWp s b (E, e', fun v => iprop(⎡Φ' v⎤))).monPred_at σ ⊢ linkCont s b N (E, e', Φ') :=
     fun _ _ => (scopedCfg_intro hE).trans (or_intro_l.trans or_intro_l)
-  have hWS : ∀ e' (Φ' : Val → QProp I GF), real s N σ ∗
+  have hWS : ∀ e' (Φ' : Val → QProp I QBase GF), real s N σ ∗
       (liftedWp s b (cut b, e', fun v => iprop(⎡Φ' v⎤))).monPred_at σ ⊢
         linkCont s b N (cut b, e', Φ') :=
     fun _ _ => (scopedCfg_intro hS).trans (or_intro_l.trans or_intro_l)
@@ -982,9 +982,9 @@ level `b`. By coinduction in the base logic (`pwp_coind_bot_strong`), over `scop
 `callCfg`; no linking theorem is used. -/
 theorem pwp_scoped_link (hN : NSet.Infinite N) (hsb : s < b)
     {σ : (scopeIndex I GF).car} {E : NSet (IName I)} (hE : NSet.Subset (nspace s N) E) {e : Exp}
-    {Φ : Val → QProp I GF} :
+    {Φ : Val → QProp I QBase GF} :
     real s N σ ∗ (pwp (cut b) (liftDec (dec LabelGS.interp)) (lockScopedIface s) ⊥ E e
-      (fun v => iprop(⎡Φ v⎤))).monPred_at σ ⊢ pwpAt b (∅ : QIface I GF) ⊥ E e Φ := by
+      (fun v => iprop(⎡Φ v⎤))).monPred_at σ ⊢ pwpAt b (∅ : QIface I QBase GF) ⊥ E e Φ := by
   refine (scopedCfg_intro hE).trans ((or_intro_l (Q := callCfg s b N (E, e, Φ))).trans ?_)
   refine pwp_coind_bot_strong (X := fun a => iprop(scopedCfg s b N a ∨ callCfg s b N a)) ?_
   intro a
@@ -994,10 +994,10 @@ theorem pwp_scoped_link (hN : NSet.Infinite N) (hsb : s < b)
 lifted judgment at the empty scope (`mainFork_spec`, against the static interface of the scoped
 lock), linked (`pwp_scoped_link`), for locks of rank `s < b`. -/
 theorem mainFork_closed (hN : NSet.Infinite N) (hsb : s < b) :
-    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&mainForkV) #())
+    ⊢ pwpAt b (∅ : QIface I QBase GF) ⊥ (cut b) hl(v(&mainForkV) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   have h : ⊢ (pwp (cut b) (liftDec (dec LabelGS.interp)) (lockScopedIface s) ⊥ (cut b)
-      hl(v(&mainForkV) #()) (fun v => iprop(⎡(iprop(⌜v = hl_val(#())⌝) : QProp I GF)⎤)) :
+      hl(v(&mainForkV) #()) (fun v => iprop(⎡(iprop(⌜v = hl_val(#())⌝) : QProp I QBase GF)⎤)) :
         SProp I GF) :=
     mainFork_spec (s := s)
   exact (emp_sep.2.trans (sep_mono real_nil (entails_at.mp h []))).trans
@@ -1006,8 +1006,8 @@ theorem mainFork_closed (hN : NSet.Infinite N) (hsb : s < b) :
 /-- **Client 4, closed.** The spawner, which creates unboundedly many locks, as a closed program at
 the level `b`. -/
 theorem mainSpawn_closed (hN : NSet.Infinite N) (hsb : s < b)
-    {Φ : Val → QProp I GF} :
-    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&mainSpawnV) #()) Φ := by
+    {Φ : Val → QProp I QBase GF} :
+    ⊢ pwpAt b (∅ : QIface I QBase GF) ⊥ (cut b) hl(v(&mainSpawnV) #()) Φ := by
   have h : ⊢ (pwp (cut b) (liftDec (dec LabelGS.interp)) (lockScopedIface s) ⊥ (cut b)
       hl(v(&mainSpawnV) #()) (fun v => iprop(⎡Φ v⎤)) : SProp I GF) :=
     mainSpawn_spec (s := s)

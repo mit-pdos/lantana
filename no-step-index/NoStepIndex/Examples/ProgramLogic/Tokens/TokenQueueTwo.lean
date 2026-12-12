@@ -78,11 +78,11 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 /-! ## The table -/
 
 /-- The precondition of the table: the argument is a pair of an integer and a boolean. -/
-abbrev pPre : Val → Val → FProp I GF := fun _ a =>
+abbrev pPre : Val → Val → FProp I FBase GF := fun _ a =>
   iprop(⌜∃ (k : Int) (b : Bool), a = hl_val((#k, #b))⌝)
 
 /-- The postcondition of the table: `True`. -/
-abbrev pPost : Val → Val → Val → FProp I GF := fun _ _ _ => iprop(True)
+abbrev pPost : Val → Val → Val → FProp I FBase GF := fun _ _ _ => iprop(True)
 
 /-- The table fits at every rank. -/
 instance tableFits_p (r : I) : TableFits r (pPre (I := I) (GF := GF)) pPost :=
@@ -92,9 +92,9 @@ instance tableFits_p (r : I) : TableFits r (pPre (I := I) (GF := GF)) pPost :=
 
 section Closure
 
-variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I GF}
-  [Iface.Sub (fnIface r γ pPre pPost) J] {X : Cfg I GF → FProp I GF} {E : NSet (IName I)}
-  {Φ : Val → FProp I GF}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I FBase GF}
+  [Iface.Sub (fnIface r γ pPre pPost) J] {X : Cfg I FBase GF → FProp I FBase GF} {E : NSet (IName I)}
+  {Φ : Val → FProp I FBase GF}
 
 /-- **Creating `ping`**, a task that bounces between two queues: at `(k, true)` it puts its
 successor into `q2`, at `(k, false)` into `q1` (`put_spec`, which acquires the lock of that

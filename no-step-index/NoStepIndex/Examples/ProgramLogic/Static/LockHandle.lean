@@ -115,8 +115,8 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 
 section Direct
 
-variable [LabelGS I QBase GF U] {s b : I} {N : Name → Prop} {l : Val} {P : QProp I GF} [HasRank P s]
-  {J : QIface I GF} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I GF}
+variable [LabelGS I QBase GF U] {s b : I} {N : Name → Prop} {l : Val} {P : QProp I QBase GF} [HasRank P s]
+  {J : QIface I QBase GF} {E : NSet (IName I)} {e : Exp} {Φ : Val → QProp I QBase GF}
 
 /-- **The direct handle eliminates the per-instance interface.** Given the invariant handle of a
 lock of rank `s` below the level `b`, a judgment at `b` against the interface of the lock joined
@@ -160,8 +160,8 @@ def critV : Val :=
 
 section Crit
 
-variable {S : NSet (IName I)} {d : Label I QBase GF U → QProp I GF} {J : QIface I GF}
-  {X : Cfg I GF → QProp I GF} {E : NSet (IName I)} {l f : Val} {P : QProp I GF}
+variable {S : NSet (IName I)} {d : Label I QBase GF U → QProp I QBase GF} {J : QIface I QBase GF}
+  {X : Cfg I QBase GF → QProp I QBase GF} {E : NSet (IName I)} {l f : Val} {P : QProp I QBase GF}
 
 /-- **The client lemma, per instance.** Against every interface that contains the
 interface of the lock `l` protecting `P`, over every domain, at every mask and every hypothesis:
@@ -190,7 +190,7 @@ theorem crit_spec [Iface.Sub (lockIface l P) J] :
 /-- **(i) With a table handle.** The lock was created by the static library over a table, and the
 client holds the handle `isLockAt γ Res l P`: the bridge `pwp_of_lock_at` removes the
 per-instance interface, after which `crit_spec` applies as it is (at `lockIface l P ∪ J`). -/
-theorem crit_at {γ : Nat} {Res : Val → QProp I GF} [J.PersFrame]
+theorem crit_at {γ : Nat} {Res : Val → QProp I QBase GF} [J.PersFrame]
     [Iface.Sub (lockLibIface γ Res) J] :
     isLockAt γ Res l P ∗ (P -∗ pwp S d J ⊥ E hl(v(&f) #()) (fun _ => P)) ⊢
       pwp S d J X E hl(v(&critV) v((&l, &f))) (fun _ => iprop(True)) := by
@@ -227,8 +227,8 @@ theorem crit_isLock [HasRank P s] [J.Composable] [J.PersFrame] [J.KeepsNames (ns
 the interface of the one lock (`crit_spec` at `lockIface l P`) and linked with it
 (`CallSpec.pwpAt_link`, `Lock.implements`): a judgment at every level `b` above `s`, against
 every composable interface and at every hypothesis (a closed program at `∅` and `⊥`). -/
-theorem crit_linked [HasRank P s] (h : s < b) {J' : QIface I GF} [J'.Composable]
-    {X : Cfg I GF → QProp I GF} :
+theorem crit_linked [HasRank P s] (h : s < b) {J' : QIface I QBase GF} [J'.Composable]
+    {X : Cfg I QBase GF → QProp I QBase GF} :
     isLock s N l P ∗ (P -∗ pwpAt s (lockIface l P) ⊥ (cut s) hl(v(&f) #()) (fun _ => P)) ⊢
       pwpAt b J' X (cut b) hl(v(&critV) v((&l, &f))) (fun _ => iprop(True)) := by
   iintro ⟨#Hl, Hf⟩
@@ -247,8 +247,8 @@ def newCritV : Val := hl_val(λ f, let l := v(&newLockV) #(); v(&critV) (l, f))
 
 section NewCrit
 
-variable [LabelGS I QBase GF U] {s b : I} {N : Name → Prop} {J : QIface I GF} {f : Val}
-  {P : QProp I GF}
+variable [LabelGS I QBase GF U] {s b : I} {N : Name → Prop} {J : QIface I QBase GF} {f : Val}
+  {P : QProp I QBase GF}
 
 /-- Code at the level `b` creates, at run time, a lock protecting any `P` of a rank `s` below `b`
 (`newLock_spec`, then the invariant by `isLock_alloc`, at `b`) and uses it through its direct
@@ -315,7 +315,7 @@ variable [LabelGS I QBase GF U] {r : I} {γq γl : Nat}
 variable (r γq) in
 /-- The resource of a slot: the cell `c` holds a task, runnable at the level `r` against the
 interface of the queue library (a judgment of the level of the code that uses the lock). -/
-def slotRes (c : Loc) : QProp I GF :=
+def slotRes (c : Loc) : QProp I QBase GF :=
   iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp r (queueLibIface r γq) f a)
 
 /-- The resource of a slot, unfolded. -/
@@ -346,7 +346,7 @@ instance hasRank_slotRes {c : Loc} : HasRank (slotRes (GF := GF) r γq c) r :=
   inferInstanceAs
     (HasRank iprop(∃ f a : Val, c ↦ hl_val((&f, &a)) ∗ taskWp r (queueLibIface r γq) f a) r)
 
-variable {Res : Val → QProp I GF} {J : QIface I GF}
+variable {Res : Val → QProp I QBase GF} {J : QIface I QBase GF}
 
 /-- The task `swap` on `(l, (c, q))`, from the handle of the lock `l` protecting the slot `c` and
 the token of the queue `q`, against every interface that contains the interfaces of
@@ -395,7 +395,7 @@ theorem swap_spec [Iface.Sub (queueLibIface r γq) J]
 
 variable (r γq) in
 /-- The coinduction hypothesis of `maker` on the queue `q`: its call, with the token of `q`. -/
-abbrev makerHyp (q : Val) : Cfg I GF → QProp I GF := fun a =>
+abbrev makerHyp (q : Val) : Cfg I QBase GF → QProp I QBase GF := fun a =>
   iprop(⌜a = (cut r, hl(v(&makerV) v(&q)), fun _ => iprop(True))⌝ ∗ tok γq q)
 
 /-- One round of `maker`: allocate the cell, create the lock protecting the slot
@@ -404,7 +404,7 @@ two tasks `swap` (`swap_spec`, from the lock's handle and the queue's token), an
 again, as the coinduction hypothesis. -/
 theorem makerHyp_pwp [Iface.Sub (queueLibIface r γq) J]
     [Iface.Sub (lockLibIface γl Res) J] [∀ c, InTable Res (slotRes r γq c)] (q : Val)
-    (a : Cfg I GF) :
+    (a : Cfg I QBase GF) :
     makerHyp r γq q a ⊢ pwpAt r J (makerHyp r γq q) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hq⟩
   subst ha
@@ -496,7 +496,7 @@ end Slot
 
 /-- The table of the slots of the queue library of rank `r` over the registry `γq`: the entry at
 `#c` is the resource of the slot `c`. -/
-abbrev slotTab [LabelGS I QBase GF U] (r : I) (γq : Nat) : Val → QProp I GF :=
+abbrev slotTab [LabelGS I QBase GF U] (r : I) (γq : Nat) : Val → QProp I QBase GF :=
   Table.ofLoc (slotRes r γq)
 
 /-- `mainSlot` is safe: from the empty heap, however the main thread, the workers of the queue and
@@ -528,7 +528,7 @@ theorem mainSlot_safe (es' : List Exp) (σ' : State)
 
 /-- The table of the counters and of the slots: the counter resource of `c` at `injl #c`, the
 resource of the slot `c` at `injr #c`. -/
-abbrev bothTab [LabelGS I QBase GF U] (r : I) (γq : Nat) : Val → QProp I GF :=
+abbrev bothTab [LabelGS I QBase GF U] (r : I) (γq : Nat) : Val → QProp I QBase GF :=
   Table.sum (Table.ofLoc counterRes) (slotTab r γq)
 
 /-- Both kinds of resource are entries of the sum, found by instance search; the sum has the rank
@@ -564,7 +564,7 @@ def mainBothV : Val := hl_val(λ _,
 
 section Both
 
-variable [LabelGS I QBase GF U] {r : I} {γq γl : Nat} {Res : Val → QProp I GF}
+variable [LabelGS I QBase GF U] {r : I} {γq γl : Nat} {Res : Val → QProp I QBase GF}
 
 /-- **The client of both kinds of lock, one proof**, against the union of the interfaces of the
 two libraries over every table that has the counters and the slots among its entries: the lock of

@@ -13,7 +13,7 @@ carries its own specification:
                         savedPred noLabelDec s k₁ (fun b => floor s (Φ b)) ∗
                         savedPred noLabelDec s k₂ (fun b => floor s (Ψ b))
 
-for arbitrary predicates `Φ Ψ : Val → FProp Nat GF`: no rank is asked of them, since what is saved
+for arbitrary predicates `Φ Ψ : Val → FProp Nat FBase GF`: no rank is asked of them, since what is saved
 is their floor at `s`, which fits at `s` whatever they are (`Model/Tower/Floor.lean`). A saved
 predicate of rank `s` holds a floor at `s` as a proposition of lower rank (a native label), so
 the saved predicates of the table need no signature of names and are read by `noLabelDec`.
@@ -71,12 +71,12 @@ section Defs
 `Φ` and the postcondition `Ψ` (over the pairs `(a, v)`), stored as their floors at the rank `s`:
 the persistent triple `{floor s (Φ a)} f a {v. floor s (Ψ (a, v))}`, whose rank depends neither
 on the code of `f` nor on `Φ` and `Ψ`. -/
-def isFn (s γ : Nat) (f : Val) (Φ Ψ : Val → FProp Nat GF) : FProp Nat GF :=
+def isFn (s γ : Nat) (f : Val) (Φ Ψ : Val → FProp Nat FBase GF) : FProp Nat FBase GF :=
   iprop(∃ k₁ k₂ : GName, fnTok γ f (savedEntry (s, k₁) (s, k₂)) ∗
     savedPred noLabelDec s k₁ (fun b => floor s (Φ b)) ∗
       savedPred noLabelDec s k₂ (fun b => floor s (Ψ b)))
 
-variable {s γ : Nat} {f : Val} {Φ Ψ : Val → FProp Nat GF}
+variable {s γ : Nat} {f : Val} {Φ Ψ : Val → FProp Nat FBase GF}
 
 /-- `isFn`, unfolded. -/
 theorem isFn_eq : isFn s γ f Φ Ψ =
@@ -105,7 +105,7 @@ end Defs
 
 section Rules
 
-variable {s r γ : Nat} {Φ Ψ : Val → FProp Nat GF}
+variable {s r γ : Nat} {Φ Ψ : Val → FProp Nat FBase GF}
 
 /-- **Creation with its own specification**: at the level `r` above `s`, against an ambient
 interface that contains the table of saved predicates, at any mask and any coinduction
@@ -113,10 +113,10 @@ hypothesis, the closure expression `rec f y := body` is registered with `Φ` and
 body at every argument `a` from `isFn` of the function itself and the floor of `Φ a` to the floor
 of `Ψ (a, v)`, persistently. The two saved predicates of rank `s` are allocated by a basic
 update. -/
-theorem isFn_create [LabelGS Nat FBase GF U] {J : FIface Nat GF}
+theorem isFn_create [LabelGS Nat FBase GF U] {J : FIface Nat FBase GF}
     [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)}
-    {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat GF} (hs : s < r) :
+    {X : Cfg Nat FBase GF → FProp Nat FBase GF} {E : NSet (IName Nat)}
+    {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat FBase GF} (hs : s < r) :
     iprop((□ ∀ a, isFn s γ (Val.rec_ f y body) Φ Ψ -∗ floor s (Φ a) -∗
           pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a)
             (fun v => floor s (Ψ hl_val((&a, &v))))) ∗
@@ -146,9 +146,9 @@ theorem isFn_create [LabelGS Nat FBase GF U] {J : FIface Nat GF}
 contains the table of saved predicates, at a mask that contains `cut r` and any coinduction
 hypothesis, from `isFn` and the floor of `Φ a`, the application `fv a` returns a value `v` with
 the floor of `Ψ (a, v)`. -/
-theorem isFn_call {S : NSet (IName Nat)} {d : Label Nat FBase GF U → FProp Nat GF}
-    {J : FIface Nat GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat GF} {fv a : Val}
+theorem isFn_call {S : NSet (IName Nat)} {d : Label Nat FBase GF U → FProp Nat FBase GF}
+    {J : FIface Nat FBase GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
+    {X : Cfg Nat FBase GF → FProp Nat FBase GF} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat FBase GF} {fv a : Val}
     (hs : s < r) (hE : NSet.Subset (cut r) E) :
     iprop(isFn s γ fv Φ Ψ ∗ floor s (Φ a) ∗ (∀ v, floor s (Ψ hl_val((&a, &v))) -∗ Φ' v)) ⊢
       pwp S d J X E hl(v(&fv) v(&a)) Φ' := by
@@ -197,8 +197,8 @@ theorem savedPre_intro {s₀ : Nat} {f a : Val} (hs : s < s₀) :
 cell `l`, holding `0` before and `1` after: the precondition `floor 0 (l ↦ #0)` is given by
 `iexact` from the points-to, with a handle of rank `1` in the context, and the returned
 `floor 0 (l ↦ #1)` is loaded from as the points-to it is. -/
-example {S : NSet (IName Nat)} {d : Label Nat FBase GF U → FProp Nat GF} {J : FIface Nat GF}
-    [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat GF → FProp Nat GF}
+example {S : NSet (IName Nat)} {d : Label Nat FBase GF U → FProp Nat FBase GF} {J : FIface Nat FBase GF}
+    [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat FBase GF → FProp Nat FBase GF}
     {E : NSet (IName Nat)} (hr : 0 < r) (hE : NSet.Subset (cut r) E) {fv : Val} {l : Loc} :
     iprop(isFn 0 γ fv (fun _ => l ↦ hl_val(#0)) (fun _ => l ↦ hl_val(#1)) ∗ l ↦ hl_val(#0)) ⊢
       pwp S d J X E hl(v(&fv) #(); !#l) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by

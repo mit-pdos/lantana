@@ -99,7 +99,7 @@ variable [LabelGS I FBase GF U] {r : I} {γ : Nat}
 table: under its token, its body (the reduct of `loopV a` is `loopV a` again, a call through the
 token) and the program, which calls it through the token. -/
 theorem staticSpin_spec :
-    ([∗list] k ∈ [hl_val((&loopV, #()))], (tok γ k : FProp I GF)) ⊢
+    ([∗list] k ∈ [hl_val((&loopV, #()))], (tok γ k : FProp I FBase GF)) ⊢
       ([∗list] k ∈ [hl_val((&loopV, #()))],
           fnBody r γ truePre truePost (fnIface r γ truePre truePost) k) ∗
         pwpAt r (fnIface (GF := GF) r γ truePre truePost) ⊥ (cut r) hl(v(&staticSpinV) #())
@@ -147,7 +147,7 @@ variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop}
 variable (γ) in
 /-- The body of the invariant of the knot, first order: the cell `l` holds a function registered
 at the entry `#()`. -/
-abbrev knotBody (l : Loc) : FProp I GF := iprop(∃ f : Val, l ↦ f ∗ fnTok γ f hl_val(#()))
+abbrev knotBody (l : Loc) : FProp I FBase GF := iprop(∃ f : Val, l ↦ f ∗ fnTok γ f hl_val(#()))
 
 /-- The body of the invariant of the knot has rank zero (found by rank inference): its handle has
 the rank `Rank.succ Rank.zero`, and it is opened at every level `r ≥ 1`. -/
@@ -248,14 +248,14 @@ def countersV : Val := hl_val(λ _,
 
 /-- The state of the counter of the entry `x`: `x` is a location `c` that holds an integer (and
 `False` at an entry that is not a location). -/
-abbrev counterState (x : Val) : FProp I GF :=
+abbrev counterState (x : Val) : FProp I FBase GF :=
   iprop(∃ c : Loc, ⌜x = hl_val(#c)⌝ ∗ ∃ n : Int, c ↦ hl_val(#n))
 
 /-- The precondition of the table of counters: the counter's state. -/
-abbrev counterPre : Val → Val → FProp I GF := fun x _ => counterState x
+abbrev counterPre : Val → Val → FProp I FBase GF := fun x _ => counterState x
 
 /-- The postcondition of the table of counters: the counter's state. -/
-abbrev counterPost : Val → Val → Val → FProp I GF := fun x _ _ => counterState x
+abbrev counterPost : Val → Val → Val → FProp I FBase GF := fun x _ _ => counterState x
 
 /-- The table of counters fits at every rank: it owns heap cells only. -/
 instance tableFits_counter (r : I) : TableFits r (counterPre (I := I) (GF := GF)) counterPost :=
@@ -271,8 +271,8 @@ omit [LabelGS I FBase GF U] in
 /-- `mkCounter ()` returns a closure `f` registered at the entry `#c` of its own cell `c`, which
 holds `0`; the entry is known only at run time. Against any interface that contains
 the interface of the table of counters, over any domain, at any mask. -/
-theorem mkCounter_spec {S : NSet (IName I)} {d : Label I FBase GF U → FProp I GF} {J : FIface I GF}
-    [Iface.Sub (fnIface r γ counterPre counterPost) J] {X : Cfg I GF → FProp I GF}
+theorem mkCounter_spec {S : NSet (IName I)} {d : Label I FBase GF U → FProp I FBase GF} {J : FIface I FBase GF}
+    [Iface.Sub (fnIface r γ counterPre counterPost) J] {X : Cfg I FBase GF → FProp I FBase GF}
     {E : NSet (IName I)} :
     ⊢ pwp S d J X E hl(v(&mkCounterV) #())
       (fun f => iprop(∃ c : Loc, fnTok γ f hl_val(#c) ∗ c ↦ hl_val(#0))) := by

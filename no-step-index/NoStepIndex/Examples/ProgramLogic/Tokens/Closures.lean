@@ -119,13 +119,13 @@ variable {I : Type} [Rank I] {GF : Type → Type}
 
 section Master
 
-variable [LabelGS I FBase GF U] (r : I) (γ : Nat) (Pre : Val → Val → FProp I GF)
-  (Post : Val → Val → Val → FProp I GF) (J : FIface I GF)
+variable [LabelGS I FBase GF U] (r : I) (γ : Nat) (Pre : Val → Val → FProp I FBase GF)
+  (Post : Val → Val → Val → FProp I FBase GF) (J : FIface I FBase GF)
 
 /-- The body of the registry key `k` against the ambient interface `J`: `k` is a closure
 `fv = rec f y := body` with an entry `x`, and the body's judgment at the level `r`, at every
 argument `a`, at the reduct of `fv a`, from the token of `k` and `Pre x a`, persistently. -/
-def fnBody (k : Val) : FProp I GF :=
+def fnBody (k : Val) : FProp I FBase GF :=
   iprop(∃ (f y : Binder) (body : Exp) (x : Val), ⌜k = hl_val((&(Val.rec_ f y body), &x))⌝ ∗
     □ (∀ a, tok γ k -∗ Pre x a -∗
       pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a) (Post x a)))
@@ -183,7 +183,7 @@ variable (r γ Pre Post J) in
 `onceKey fv x t` of a closure `fv = rec f y := body`, and either the body's judgment at the level
 `r`, at every argument `a`, at the reduct of `fv a`, from `Pre x a` (the entry is armed: the
 judgment may own resources), or the ticket of `k` (the entry has been called). -/
-def fnBodyOnce (k : Val) : FProp I GF :=
+def fnBodyOnce (k : Val) : FProp I FBase GF :=
   iprop(∃ (f y : Binder) (body : Exp) (x t : Val), ⌜k = onceKey (Val.rec_ f y body) x t⌝ ∗
     ((∀ a, Pre x a -∗
         pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a) (Post x a)) ∨
@@ -235,7 +235,7 @@ variable (r γ Pre Post J) in
 /-- The slot of a registry key in the master invariant: the body of a persistent key
 (`fnBody`) or of a one-shot key (`fnBodyOnce`). The two kinds of keys are disjoint (pairs and
 `injl`, `onceKey_ne_pair`), so a slot is one or the other. -/
-abbrev fnSlot (k : Val) : FProp I GF :=
+abbrev fnSlot (k : Val) : FProp I FBase GF :=
   iprop(fnBody r γ Pre Post J k ∨ fnBodyOnce r γ Pre Post J k)
 
 /-- The slot of a registry key fits at the level `r`. -/
@@ -251,9 +251,9 @@ instance hasRank_fnSlot [J.FitsAt r] [TableFits r Pre Post] (k : Val) :
 /-- **The master invariant** of the table, against the ambient interface `J`: the invariant
 family (`invFam`) of the slots of all the registered keys, persistent and one-shot, in the
 namespace `M`, at the rank `r`. Persistent, of rank `Rank.succ r`. -/
-def fnFam (r : I) (M : Name → Prop) (γ : Nat) (Pre : Val → Val → FProp I GF)
-    (Post : Val → Val → Val → FProp I GF) (J : FIface I GF) [J.FitsAt r] [TableFits r Pre Post] :
-    FProp I GF :=
+def fnFam (r : I) (M : Name → Prop) (γ : Nat) (Pre : Val → Val → FProp I FBase GF)
+    (Post : Val → Val → Val → FProp I FBase GF) (J : FIface I FBase GF) [J.FitsAt r] [TableFits r Pre Post] :
+    FProp I FBase GF :=
   invFam M γ (fnSlot r γ Pre Post J)
 
 variable {M : Name → Prop}
@@ -279,8 +279,8 @@ end Master
 
 section Impl
 
-variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {Pre : Val → Val → FProp I GF}
-  {Post : Val → Val → Val → FProp I GF} {M : Name → Prop} {J J' : FIface I GF}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {Pre : Val → Val → FProp I FBase GF}
+  {Post : Val → Val → Val → FProp I FBase GF} {M : Name → Prop} {J J' : FIface I FBase GF}
 
 /-- **The β-step of a call, into the linked family**: the step of `fv a`, for the closure
 `fv = rec f y := body`, is taken for real (`pwp_pure_step_coind`), and the body's judgment for the
@@ -288,8 +288,8 @@ reduct, at the level `r`, raised to the mask of the call (`gwp_mask_mono`) and w
 postcondition of the call (`pwp_wand`), is handed to the linked family (`linked_intro`). The
 calls of persistent and of one-shot entries end with it (`fnCall_implements`,
 `fnCallOnce_implements`). -/
-theorem fn_beta_linked {T E : NSet (IName I)} {R : FProp I GF} {f y : Binder} {body : Exp}
-    {a : Val} {Ψ Q : Val → FProp I GF} (hrE : NSet.Subset (cut r) E) (hE : NSet.Subset T E) :
+theorem fn_beta_linked {T E : NSet (IName I)} {R : FProp I FBase GF} {f y : Binder} {body : Exp}
+    {a : Val} {Ψ Q : Val → FProp I FBase GF} (hrE : NSet.Subset (cut r) E) (hE : NSet.Subset T E) :
     iprop(R ∗ pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a) Ψ ∗
         (∀ v, Ψ v -∗ Q v)) ⊢
       pwp (NSet.union (cut r) T) (dec LabelGS.interp) J' (linked (cut r) (dec LabelGS.interp) J T R) E
@@ -509,9 +509,9 @@ end Impl
 
 section Link
 
-variable [LabelGS I FBase GF U] {r b : I} {γ : Nat} {Pre : Val → Val → FProp I GF}
-  {Post : Val → Val → Val → FProp I GF} {M : Name → Prop} {X : Cfg I GF → FProp I GF}
-  {e : Exp} {Φ : Val → FProp I GF}
+variable [LabelGS I FBase GF U] {r b : I} {γ : Nat} {Pre : Val → Val → FProp I FBase GF}
+  {Post : Val → Val → Val → FProp I FBase GF} {M : Name → Prop} {X : Cfg I FBase GF → FProp I FBase GF}
+  {e : Exp} {Φ : Val → FProp I FBase GF}
 
 /-- **Linking the table.** A client at the level `r` against the interface of the table, with
 the master invariant whose bodies are against that interface, is a closed program at every level
@@ -555,9 +555,9 @@ theorem fn_link_alloc_once_of [TableFits r Pre Post] (h : r < b)
             ([∗list] o ∈ os, fnBodyOnce r γ Pre Post (fnIface r γ Pre Post) o) ∗
             pwpAt r (fnIface r γ Pre Post) ⊥ (cut r) e Φ)) ⊢
       pwpAt b ∅ ⊥ (cut b) e Φ := by
-  have halloc₁ := TicketG.tokAuth_alloc_tkt_list (PROP := FProp I GF) (γ := γ) (hs := []) os hos
+  have halloc₁ := TicketG.tokAuth_alloc_tkt_list (PROP := FProp I FBase GF) (γ := γ) (hs := []) os hos
     (fun _ _ hm => nomatch hm)
-  have halloc₂ := TokenG.tokAuth_alloc_list (PROP := FProp I GF) (γ := γ) (hs := os ++ []) ks
+  have halloc₂ := TokenG.tokAuth_alloc_list (PROP := FProp I FBase GF) (γ := γ) (hs := os ++ []) ks
   rw [List.append_nil] at halloc₁ halloc₂
   iintro ⟨Hauth, H⟩
   imod halloc₁ $$ Hauth with ⟨Hauth, Hos⟩
@@ -625,10 +625,10 @@ from the authority of the empty heap and the free registries, from which the reg
 taken (`pwpAt_adequacy_tokAuth`); the keys are registered and the master invariant allocated at
 the level `r + 1` (`fn_link_alloc_once_of`). -/
 theorem fn_adequacy_once_init {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type}
-    [InvIn GF U] [LabelGS Nat FBase GF U] {r : Nat} (Pre : Val → Val → FProp Nat GF)
-    (Post : Val → Val → Val → FProp Nat GF) [TableFits r Pre Post]
+    [InvIn GF U] [LabelGS Nat FBase GF U] {r : Nat} (Pre : Val → Val → FProp Nat FBase GF)
+    (Post : Val → Val → Val → FProp Nat FBase GF) [TableFits r Pre Post]
     (ks os : List Val) (hos : os.Nodup) {e : Exp} {φ : Val → Prop}
-    (h : iprop(([∗list] k ∈ ks, (tok 0 k : FProp Nat GF)) ∗ [∗list] o ∈ os, tok 0 o ∗ tkt 0 o) ⊢
+    (h : iprop(([∗list] k ∈ ks, (tok 0 k : FProp Nat FBase GF)) ∗ [∗list] o ∈ os, tok 0 o ∗ tkt 0 o) ⊢
       ([∗list] k ∈ ks, fnBody r 0 Pre Post (fnIface r 0 Pre Post) k) ∗
         ([∗list] o ∈ os, fnBodyOnce r 0 Pre Post (fnIface r 0 Pre Post) o) ∗
         pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
@@ -652,10 +652,10 @@ of these keys (`fnBody_intro`) and a client at a level `r` against the interface
 fits at `r` (registry `0`), with a pure postcondition `φ`, run from the empty heap: no thread of
 any reachable configuration is stuck, and a value returned by the main thread satisfies `φ`. -/
 theorem fn_adequacy_init {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type}
-    [InvIn GF U] [LabelGS Nat FBase GF U] {r : Nat} (Pre : Val → Val → FProp Nat GF)
-    (Post : Val → Val → Val → FProp Nat GF) [TableFits r Pre Post]
+    [InvIn GF U] [LabelGS Nat FBase GF U] {r : Nat} (Pre : Val → Val → FProp Nat FBase GF)
+    (Post : Val → Val → Val → FProp Nat FBase GF) [TableFits r Pre Post]
     (ks : List Val) {e : Exp} {φ : Val → Prop}
-    (h : ([∗list] k ∈ ks, (tok 0 k : FProp Nat GF)) ⊢
+    (h : ([∗list] k ∈ ks, (tok 0 k : FProp Nat FBase GF)) ⊢
       ([∗list] k ∈ ks, fnBody r 0 Pre Post (fnIface r 0 Pre Post) k) ∗
         pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
     (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
@@ -673,8 +673,8 @@ theorem fn_adequacy_init {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type �
 /-- **Adequacy for the clients of a table, at the decoder of an instance**: `fn_adequacy_init`
 with no function registered from the start. -/
 theorem fn_adequacy_of_invGS {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type}
-    [InvIn GF U] [LabelGS Nat FBase GF U] {r : Nat} (Pre : Val → Val → FProp Nat GF)
-    (Post : Val → Val → Val → FProp Nat GF) [TableFits r Pre Post]
+    [InvIn GF U] [LabelGS Nat FBase GF U] {r : Nat} (Pre : Val → Val → FProp Nat FBase GF)
+    (Post : Val → Val → Val → FProp Nat FBase GF) [TableFits r Pre Post]
     {e : Exp} {φ : Val → Prop}
     (h : ⊢ pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
     (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
@@ -687,8 +687,8 @@ no names (`Over NoLabels RegF`), a client at a level `r` against the interface o
 fits at `r` (registry `0`), proved for every instance `LabelGS`, with a pure postcondition `φ`,
 run from the empty heap: no thread of any reachable configuration is stuck, and a value returned
 by the main thread satisfies `φ` (`fn_adequacy_of_invGS` at the interpretation `noLabelDec`). -/
-theorem fn_adequacy {r : Nat} (Pre : Val → Val → FProp Nat (Over NoLabels RegF))
-    (Post : Val → Val → Val → FProp Nat (Over NoLabels RegF)) [TableFits r Pre Post] {e : Exp}
+theorem fn_adequacy {r : Nat} (Pre : Val → Val → FProp Nat FBase (Over NoLabels RegF))
+    (Post : Val → Val → Val → FProp Nat FBase (Over NoLabels RegF)) [TableFits r Pre Post] {e : Exp}
     {φ : Val → Prop}
     (h : ∀ [LabelGS Nat FBase (Over NoLabels RegF) NoLabels],
       ⊢ pwpAt r (fnIface r 0 Pre Post) ⊥ (cut r) e (fun v => iprop(⌜φ v⌝)))
