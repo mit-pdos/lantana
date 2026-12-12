@@ -51,7 +51,8 @@ def mainTheorems : Array Name := #[
   -- invariants on a flat world (`Model/Inv/Flat.lean`)
   ``NoStepIndex.Flat.instRegistry,
   -- where the two foundations meet (`Model/Combined/`)
-  ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt,
+  ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
+  ``NoStepIndex.two_routes,
   -- the heap and tokens, components of the base (`Model/Heap/`, `Model/Tokens/`)
   ``NoStepIndex.instHeapG, ``NoStepIndex.instTokenG]
 

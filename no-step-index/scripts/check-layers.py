@@ -68,11 +68,8 @@
 #   ProgramLogic/Tokens          library   ranks       ProgramLogic/Judgment, Model/Tokens
 #   ProgramLogic/Scoped          library   common      ProgramLogic/Judgment, Model/Scoped,
 #                                                      Model/Inv
-#   ProgramLogic/Combined        library   combined    ProgramLogic/Judgment, ProgramLogic/Level,
-#                                                      ProgramLogic/Stored,
-#                                                      ProgramLogic/Knowledge, Model/Tower,
-#                                                      Model/Ghost, Model/InvTower,
-#                                                      Model/Combined
+#   ProgramLogic/Combined        library   combined    ProgramLogic/Level, ProgramLogic/Stored,
+#                                                      ProgramLogic/Knowledge, Model/Combined
 #   HeapLang                     instance  ranks       Model/Heap, Model/Tokens,
 #                                                      ProgramLogic/Judgment, ProgramLogic/Level,
 #                                                      ProgramLogic/Scoped
@@ -123,10 +120,8 @@ TABLE = {
     "ProgramLogic/Tokens": ("library", "ranks", {"ProgramLogic/Judgment", "Model/Tokens"}),
     "ProgramLogic/Scoped": ("library", "common", {"ProgramLogic/Judgment", "Model/Scoped",
                                                   "Model/Inv"}),
-    "ProgramLogic/Combined": ("library", "combined", {"ProgramLogic/Judgment",
-                                                      "ProgramLogic/Level", "ProgramLogic/Stored",
-                                                      "ProgramLogic/Knowledge", "Model/Tower",
-                                                      "Model/Ghost", "Model/InvTower",
+    "ProgramLogic/Combined": ("library", "combined", {"ProgramLogic/Level", "ProgramLogic/Stored",
+                                                      "ProgramLogic/Knowledge",
                                                       "Model/Combined"}),
     "HeapLang": ("instance", "ranks", {"Model/Heap", "Model/Tokens", "ProgramLogic/Judgment",
                                        "ProgramLogic/Level", "ProgramLogic/Scoped"}),
