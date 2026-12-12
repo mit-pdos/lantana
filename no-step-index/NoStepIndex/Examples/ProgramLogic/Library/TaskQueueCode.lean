@@ -26,7 +26,7 @@ The programs of the task queue of `Examples/ProgramLogic/Library/TaskQueue.lean`
 of a list of tasks is `listVal`.)
 
 **The setting** of the examples of the queue and of the lock: the base algebra `QBase` (the heap,
-and a registry of instances whose data are values), the propositions `QProp I U` of the tower at
+and a registry of instances whose data are values), the propositions `QProp I GF` of the tower at
 any rank type `I` and application labels `U`, the configurations `Cfg` of the weakest
 precondition, and the interfaces `QIface`.
 
@@ -102,29 +102,33 @@ abbrev QBase : Type := HeapCam Loc (Option Val) × RegCam Val
 
 /-- The propositions: the tower at the rank type `I` over the heap, with the application labels
 `U` (any: the invariants of the queue and of the lock are native). -/
-abbrev QProp (I : Type) [Rank I] (U : Type → Type) : Type := IProp I QBase U
+abbrev QProp (I : Type) [Rank I] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] : Type := IProp I QBase GF
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-- A configuration of the weakest precondition: a mask, an expression, a postcondition. -/
-abbrev Cfg (I : Type) [Rank I] (U : Type → Type) : Type :=
-  NSet (IName I) × Exp × (Val → QProp I U)
+abbrev Cfg (I : Type) [Rank I] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] : Type :=
+  NSet (IName I) × Exp × (Val → QProp I GF)
 
 /-- An interface of the programs of the examples: the operations of the components that a client
 uses without implementing them. -/
-abbrev QIface (I : Type) [Rank I] (U : Type → Type) : Type :=
-  Iface (QProp I U) (IName I) Exp Val
+abbrev QIface (I : Type) [Rank I] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] : Type :=
+  Iface (QProp I GF) (IName I) Exp Val
 
 /-! ## The specification of a task -/
 
 section Task
 
-variable [InvGS I QBase U] {r : I} {J : QIface I U}
+variable [LabelGS I QBase GF U] {r : I} {J : QIface I GF}
 
 variable (r) in
 /-- The specification of a task `(f, a)` against the ambient interface `J`: the judgment of `f a`
 at the level `r`, at the mask `cut r`, against `J`. -/
-abbrev taskWp (J : QIface I U) (f a : Val) : QProp I U :=
+abbrev taskWp (J : QIface I GF) (f a : Val) : QProp I GF :=
   pwpAt r J ⊥ (cut r) hl(v(&f) v(&a)) (fun _ => iprop(True))
 
 /-- The specification of a task against an ambient interface that preserves fitting at the rank

@@ -60,7 +60,7 @@ components exist, is `client3E q l c`; its interface is
   stratified or not, that agrees with the development's below `b`, it holds over the cut at `b`
   (`main3_spec_dec`, by `pwp_weaken_cut_dec`; a statement of the raw layer, since its decoder is
   not the development's).
-* **Decoders.** Everything above is generic in the decoder of the development (`InvGS`). At the
+* **Decoders.** Everything above is generic in the decoder of the development (`LabelGS`). At the
   decoders assembled from two label libraries by a sum in `Examples/Model/Labels/LabelSum.lean` (saved
   propositions and lookups, `savedLookupBlock`, generic in the base camera, here `QBase`), in
   one world, one update allocates a saved proposition and the lookup invariant of its name, an
@@ -129,22 +129,23 @@ abbrev client3E (q l : Val) (c : Loc) : Exp := hl(
 /-- The result of the main program: an integer, the value read from the counter. -/
 abbrev result3 (v : Val) : Prop := ∃ n : Int, v = hl_val(#n)
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-- The interface of the program: the calls of the queue `q` of rank `r` and those of the lock
 `l` that protects the counter `c`. -/
-abbrev qlIface (r : I) (q l : Val) (c : Loc) : QIface I U :=
+abbrev qlIface (r : I) (q l : Val) (c : Loc) : QIface I GF :=
   queueIface r q ∪ lockIface l (counterRes c)
 
 /-! ## The client, against the union of the two interfaces -/
 
 section Client
 
-variable [InvGS I QBase U] {r : I} {q l : Val} {c : Loc}
+variable [LabelGS I QBase GF U] {r : I} {q l : Val} {c : Loc}
 
 /-- The task `incr (l, c)` against every interface that contains the lock's: the
 rule `pwp_incr` of `Examples/ProgramLogic/Library/Lock.lean`, with no new proof about `incr`. -/
-theorem incr_taskWp {J : QIface I U} [Iface.Sub (lockIface l (counterRes c)) J] :
+theorem incr_taskWp {J : QIface I GF} [Iface.Sub (lockIface l (counterRes c)) J] :
     ⊢ taskWp r J incrV hl_val((&l, #c)) := by
   iapply pwp_incr
   itrivial
@@ -153,7 +154,7 @@ theorem incr_taskWp {J : QIface I U} [Iface.Sub (lockIface l (counterRes c)) J] 
 the queue and the lock: it puts two tasks `incr (l, c)` (`incr_taskWp`, at the union), runs two
 tasks of the queue and reads the counter under the lock, every call in non-tail position. -/
 theorem client3_spec :
-    ⊢ pwpAt r (qlIface (U := U) r q l c) ⊥ (cut r) (client3E q l c)
+    ⊢ pwpAt r (qlIface (GF := GF) r q l c) ⊥ (cut r) (client3E q l c)
       (fun v => iprop(⌜result3 v⌝)) := by
   hl_pures
   iapply pwp_seq
@@ -200,8 +201,8 @@ end Client
 
 section Link
 
-variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop} {q l : Val} {c : Loc}
-  [HasRank (counterRes (U := U) c) r]
+variable [LabelGS I QBase GF U] {r b : I} {Nq Nl : Name → Prop} {q l : Val} {c : Loc}
+  [HasRank (counterRes (GF := GF) c) r]
 
 /-- **Sequential linking.** First the queue, whose implementation is for clients against the
 union (`queue_implements`, its client interface rewritten by `CallSpec.Implements.congr_client`),
@@ -209,7 +210,7 @@ with the first-order lock passing through as the residual interface; then the lo
 `Lock.pass_link` of `Examples/ProgramLogic/Library/Lock.lean`. The domain `(cut r ∪ nspace r Nq) ∪ nspace r Nl`
 of the result is in the cut at every level `b` above `r` (`pwp_weaken`); the namespaces of the two
 invariants need not be disjoint. -/
-theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
+theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I GF} :
     iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
       pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ := by
   have hS : NSet.Subset (NSet.union (NSet.union (cut r) (nspace r Nq)) (nspace r Nl)) (cut b) :=
@@ -232,8 +233,8 @@ theorem link_seq (h : r < b) {e : Exp} {Φ : Val → QProp I U} :
 against the union (`queue_implements`, `Lock.implements`): `CallSpec.pwpAt_link_union`, into a
 judgment at every level `b` above `r`, against every composable interface and at every
 hypothesis. The namespaces of the two invariants need not be disjoint. -/
-theorem link_union (h : r < b) {J' : QIface I U} [J'.Composable] {X : Cfg I U → QProp I U} {e : Exp}
-    {Φ : Val → QProp I U} :
+theorem link_union (h : r < b) {J' : QIface I GF} [J'.Composable] {X : Cfg I GF → QProp I GF} {e : Exp}
+    {Φ : Val → QProp I GF} :
     iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes c)) ∗
       pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b J' X (cut b) e Φ :=
   CallSpec.pwpAt_link_union h queue_implements Lock.implements (union_cut_nspace_subset_cut h)
@@ -244,7 +245,7 @@ end Link
 
 section Main
 
-variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop}
+variable [LabelGS I QBase GF U] {r b : I} {Nq Nl : Name → Prop}
 
 /-- The main program at every level `b` above `r`, from any way `link` of linking clients (every
 expression, every postcondition), at the level `r`, with the handles of the queue and the lock,
@@ -255,11 +256,11 @@ interfaces at the new queue, and forks the worker, a client (`pwp_worker`), link
 the client (`client3_spec`), linked. -/
 theorem main3_of_link (hrb : r < b) (hNq : NSet.Infinite Nq)
     (hNl : NSet.Infinite Nl)
-    (link : ∀ (q l : Val) (c : Loc) [HasRank (counterRes (U := U) c) r] (e : Exp)
-      (Φ : Val → QProp I U),
-      iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes (U := U) c)) ∗
+    (link : ∀ (q l : Val) (c : Loc) [HasRank (counterRes (GF := GF) c) r] (e : Exp)
+      (Φ : Val → QProp I GF),
+      iprop(isQueue r Nq q (qlIface r q l c) ∗ isLock r Nl l (counterRes (GF := GF) c)) ∗
         pwpAt r (qlIface r q l c) ⊥ (cut r) e Φ ⊢ pwpAt b ∅ ⊥ (cut b) e Φ) :
-    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) := by
+    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) := by
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
   hl_bind
@@ -269,8 +270,8 @@ theorem main3_of_link (hrb : r < b) (hNq : NSet.Infinite Nq)
   hl_bind
   iapply newLock_spec
   iintro %lc Hl
-  haveI : HasRank (counterRes (U := U) c) r := ⟨fits_counterRes r c⟩
-  imod isLock_alloc (D := InvGS.interp) (r := r) (N := Nl) (P := counterRes c) (c := lc) hNl
+  haveI : HasRank (counterRes (GF := GF) c) r := ⟨fits_counterRes r c⟩
+  imod isLock_alloc (D := LabelGS.interp) (r := r) (N := Nl) (P := counterRes c) (c := lc) hNl
     hNlH $$ [Hl Hc] with #Hlock
   · isplitl [Hl]
     · iexact Hl
@@ -306,14 +307,14 @@ rank `r` of the queue and the lock: `main3_of_link` with `link_union` (for the w
 rest of the program). -/
 theorem main3_spec (hrb : r < b) (hNq : NSet.Infinite Nq)
     (hNl : NSet.Infinite Nl) :
-    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
+    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
   main3_of_link hrb hNq hNl fun _ _ _ _ _ _ => link_union hrb
 
 /-- **The main program, linked sequentially.** The same closed judgment, from the same client
 proofs: `main3_of_link` with `link_seq`. -/
 theorem main3_spec_seq (hrb : r < b) (hNq : NSet.Infinite Nq)
     (hNl : NSet.Infinite Nl) :
-    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
+    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
   main3_of_link hrb hNq hNl fun _ _ _ _ _ _ => link_seq hrb
 
 end Main
@@ -322,13 +323,13 @@ end Main
 
 /-- The closed-world statement: from the empty heap, no thread of `main3 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
-returns an integer (`pwpAt_adequacy_noLabels`, at the ranks `Nat`, with no application labels,
+returns an integer (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the ranks `Nat`, with no application labels,
 from the sequentially linked `main3_spec_seq`, at the level `1`, the queue and the lock both at
 rank `0`, the queue in the even local names and the lock in the odd ones). -/
 theorem main3_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) :=
-  pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := result3)
+  pwpAt_adequacy_noLabels (I := Nat) (b := 1) (φ := result3) (GF := Over NoLabels RegF)
     (main3_spec_seq (r := 0) Nat.zero_lt_one NSet.infinite_even NSet.infinite_odd) es' σ'
     hsteps
 
@@ -336,12 +337,12 @@ theorem main3_safe (es' : List Exp) (σ' : State)
 
 section Worlds
 
-variable [InvGS I QBase U] {r b : I} {Nq Nl : Name → Prop}
+variable [LabelGS I QBase GF U] {r b : I} {Nq Nl : Name → Prop}
 
 /-- The main program at every level above the rank of its two components, against every
 interface and at every hypothesis: `main3_spec`, moved by the rule for levels (`pwpAt_mono`). -/
 theorem main3_spec_cut (hrb : r < b) (hNq : NSet.Infinite Nq)
-    (hNl : NSet.Infinite Nl) {J : QIface I U} {X : Cfg I U → QProp I U} :
+    (hNl : NSet.Infinite Nl) {J : QIface I GF} {X : Cfg I GF → QProp I GF} :
     ⊢ pwpAt b J X (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
   (main3_spec hrb hNq hNl).trans (pwpAt_mono Rank.le_rfl (Iface.empty_le J) (NSet.Subset.refl _))
 
@@ -350,10 +351,10 @@ application labels from the rank `b` on: at the decoder of every interpretation 
 or not, that agrees with the development's on the labels of the ranks below `b`, it holds over
 the cut at `b`, against every interface and at every hypothesis (`pwp_weaken_cut_dec`). The
 statement is in the raw layer, since its decoder is not the development's. -/
-theorem main3_spec_dec {D' : (r : I) → U (Carrier QBase U r) → QProp I U} (hrb : r < b)
-    (hD : ∀ s, s < b → ∀ u, InvGS.interp s u ⊣⊢ D' s u)
+theorem main3_spec_dec {D' : (r : I) → U (Carrier QBase GF r) → QProp I GF} (hrb : r < b)
+    (hD : ∀ s, s < b → ∀ u, LabelGS.interp s u ⊣⊢ D' s u)
     (hNq : NSet.Infinite Nq) (hNl : NSet.Infinite Nl)
-    {J : QIface I U} {X : Cfg I U → QProp I U} :
+    {J : QIface I GF} {X : Cfg I GF → QProp I GF} :
     ⊢ pwp (cut b) (dec D') J X (cut b) hl(v(&main3V) #()) (fun v => iprop(⌜result3 v⌝)) :=
   (main3_spec hrb hNq hNl).trans
     (pwp_weaken_cut_dec Rank.le_rfl hD (Iface.empty_le J) (NSet.Subset.refl _))
@@ -373,8 +374,8 @@ example {I : Type} [Rank I] : Stratified (savedLookupGfp (I := I) (B := QBase)) 
     savedLookupBlock.IsFixedPoint (savedLookupGfp (I := I) (B := QBase)) :=
   ⟨inferInstance, inferInstance⟩
 
-variable [InvGS I QBase SavedLookupU]
-  [savedLookupBlock.IsFixedPoint (InvGS.interp (I := I) (B := QBase) (U := SavedLookupU))]
+variable [LabelGS I QBase (Over SavedLookupU RegF) SavedLookupU]
+  [savedLookupBlock.IsFixedPoint (LabelGS.interp (I := I) (B := QBase) (GF := Over SavedLookupU RegF) (U := SavedLookupU))]
   {r₀ r b : I} {N₀ N Nq Nl : Name → Prop} {P : QProp I SavedLookupU} [HasRank P r₀]
 
 /-- **One world, the program and two label libraries.** At a decoder of the development that
@@ -391,7 +392,7 @@ theorem main3_labels (hr : r₀ < r) (hrb : r < b) (hN₀ : NSet.Infinite N₀)
         invU N r₀ (LabelIn.inj (LookupU.lookup i)))) := by
   have hS : ∀ M : Name → Prop, NSet.Subset (nspace r₀ M) (cut b) := fun _ =>
     nspace_subset_cut (Rank.lt_trans hr hrb)
-  imod savedProp_lookup_alloc (D := InvGS.interp) (P := P) hN₀ hN (hS N₀) (hS N)
+  imod savedProp_lookup_alloc (D := LabelGS.interp) (P := P) hN₀ hN (hS N₀) (hS N)
     with ⟨%i, #Hs, #Hinv⟩
   iapply pwp_wand
   isplitl []
@@ -413,11 +414,11 @@ names and the lock in the odd ones). -/
 theorem main3_safe_labels (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main3V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → result3 v) := by
-  letI : InvGS Nat QBase SavedLookupU := ⟨savedLookupGfp⟩
+  letI : LabelGS Nat QBase (Over SavedLookupU RegF) SavedLookupU := ⟨savedLookupGfp⟩
   haveI : savedLookupBlock.IsFixedPoint
-      (InvGS.interp (I := Nat) (B := QBase) (U := SavedLookupU)) :=
+      (LabelGS.interp (I := Nat) (B := QBase) (GF := Over SavedLookupU RegF) (U := SavedLookupU)) :=
     inferInstanceAs (savedLookupBlock.IsFixedPoint (savedLookupGfp (I := Nat) (B := QBase)))
-  refine pwpAt_adequacy_heap (I := Nat) (G := RegCam Val) (U := SavedLookupU) (b := 2)
+  refine pwpAt_adequacy_heap (I := Nat) (G := RegCam Val) (GF := Over SavedLookupU RegF) (U := SavedLookupU) (b := 2)
     (φ := result3) ?_ es' σ' hsteps
   iapply pwp_wand
   isplitl []

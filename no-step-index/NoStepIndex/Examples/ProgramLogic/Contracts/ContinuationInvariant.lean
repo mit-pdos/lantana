@@ -1,7 +1,7 @@
 import NoStepIndex.Examples.Model.Contracts.Continuation
 import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.ProgramLogic.Level.Adequacy
 
 /-! # The continuation contract in the invariant it can open
@@ -241,15 +241,17 @@ end SlotModel
 abbrev SBase (G : Type) : Type := HeapCam Loc (Option Val) × G
 
 /-- The propositions: the tower at the rank type `I` over the heap, with labels `U`. -/
-abbrev SProp (I G : Type) [Rank I] [UCMRA G] (U : Type → Type) : Type := IProp I (SBase G) U
+abbrev SProp (I G : Type) [Rank I] [UCMRA G] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] : Type := IProp I (SBase G) GF
 
 section Tower
 
 open SlotModel
 
-variable {I : Type} [Rank I] {G : Type} [UCMRA G] {U : Type → Type}
-  {D : (r : I) → U (Carrier (SBase G) U r) → SProp I G U}
-variable {K Foot : Type} (P : SlotModel (SProp I G U) K Foot) {a : I}
+variable {I : Type} [Rank I] {G : Type} [UCMRA G] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+  {D : (r : I) → U (Carrier (SBase G) GF r) → SProp I G GF}
+variable {K Foot : Type} (P : SlotModel (SProp I G GF) K Foot) {a : I}
   [hown : ∀ h, HasRank (P.own h) a]
 
 /-- The slot body has the rank `a` of the footprints, found by instance search: the points-to
@@ -261,7 +263,7 @@ theorem fits_slotBody (s : Loc) : Fits a (P.slotBody s) := HasRank.fits
 
 variable (N : Name → Prop) in
 /-- The slot invariant: the body `B_s`, stored natively at the rank `a`, in the namespace `N`. -/
-abbrev slotInv (s : Loc) : SProp I G U := invP N (P.slotBody s) (r := a)
+abbrev slotInv (s : Loc) : SProp I G GF := invP N (P.slotBody s) (r := a)
 
 /-- The handle of the slot invariant has rank `Rank.succ a` (found by instance search). -/
 theorem hasRank_slotInv (N : Name → Prop) (s : Loc) : HasRank (slotInv P N s) (Rank.succ a) :=
@@ -282,7 +284,7 @@ state it leaves, `((k', h'), (k, h))`, is safe. Open the invariant, deposit (`C(
 exchange, close, resume (`W ⊆ C(W)`). The mask `E` is restored. -/
 theorem pwp_switch (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset (nspace a N) S)
     (hE : NSet.Subset (nspace a N) E) {s : Loc} {k : K} {h : Foot}
-    {Φ : Val → SProp I G U} :
+    {Φ : Val → SProp I G GF} :
     ⊢ slotInv P N s -∗ P.own h -∗ ⌜P.machine.cwp P.machine.valid (k, h)⌝ -∗
       (∀ k' h', ⌜P.machine.cwp P.machine.valid (k', h')⌝ -∗
         ⌜P.machine.Safe ((k', h'), (k, h))⌝ -∗ P.own h' -∗ Φ (P.enc k')) -∗
@@ -352,7 +354,7 @@ variable (P N E) in
 /-- The coinduction hypothesis of the relay loop: the body of the loop holding the encoding of
 a control state `k`, with the handle, the ownership of a footprint `h` and the contract of
 `(k, h)`. -/
-abbrev relayHyp (s : Loc) : NSet (IName I) × Exp × (Val → SProp I G U) → SProp I G U := fun c =>
+abbrev relayHyp (s : Loc) : NSet (IName I) × Exp × (Val → SProp I G GF) → SProp I G GF := fun c =>
   iprop(∃ k h, ⌜c = (E, ((relayBody s).subst (.named "f") (relayV s)).subst (.named "x")
     (P.enc k), fun _ => iprop(True))⌝ ∗ slotInv P N s ∗ P.own h ∗
     ⌜P.machine.cwp P.machine.valid (k, h)⌝)
@@ -360,7 +362,7 @@ abbrev relayHyp (s : Loc) : NSet (IName I) × Exp × (Val → SProp I G U) → S
 /-- One round of the relay loop: the switch deposits the packet held and resumes the one
 received, and the recursive call is the coinduction hypothesis again. -/
 theorem relayHyp_pwp (hb : P.machine.ReturningPeer (kb, fb)) (hS : NSet.Subset (nspace a N) S)
-    (hE : NSet.Subset (nspace a N) E) {s : Loc} (c : NSet (IName I) × Exp × (Val → SProp I G U)) :
+    (hE : NSet.Subset (nspace a N) E) {s : Loc} (c : NSet (IName I) × Exp × (Val → SProp I G GF)) :
     relayHyp P N E s c ⊢ pwp S (dec D) ∅ (relayHyp P N E s) c.1 c.2.1 c.2.2 := by
   iintro ⟨%k, %h, %hc, #Hinv, Hown, %hk⟩
   subst hc
@@ -435,14 +437,15 @@ section Closed
 
 open SlotModel
 
-variable {I : Type} [Rank I] {G : Type} [UCMRA G] {U : Type → Type}
-variable {K Foot : Type} (P : SlotModel (SProp I G U) K Foot) {a : I}
+variable {I : Type} [Rank I] {G : Type} [UCMRA G] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+variable {K Foot : Type} (P : SlotModel (SProp I G GF) K Foot) {a : I}
   [hown : ∀ h, HasRank (P.own h) a] {kb k₁ k₂ : K} {fb f₁ f₂ : Foot}
 
 /-- The initial resources of the closed world: from the slot holding the returning peer,
 allocate the slot invariant over the whole domain. -/
 theorem slotInv_init (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own fb) (s : Loc)
-    {D : (r : I) → U (Carrier (SBase G) U r) → SProp I G U} :
+    {D : (r : I) → U (Carrier (SBase G) GF r) → SProp I G GF} :
     s ↦ P.enc kb ⊢ fupd NSet.univ (dec D) NSet.univ NSet.univ
       (slotInv P (fun _ => True) s) := by
   iintro Hs
@@ -459,7 +462,7 @@ theorem slotInv_init (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own fb
 footprint is owned by nothing (e.g. empty). -/
 theorem relayPar_init (hb : P.machine.ReturningPeer (kb, fb))
     (h₁ : P.machine.valid (k₁, f₁)) (hf₁ : ⊢ P.own f₁) (h₂ : P.machine.valid (k₂, f₂))
-    (hf₂ : ⊢ P.own f₂) (s : Loc) {D : (r : I) → U (Carrier (SBase G) U r) → SProp I G U} :
+    (hf₂ : ⊢ P.own f₂) (s : Loc) {D : (r : I) → U (Carrier (SBase G) GF r) → SProp I G GF} :
     slotInv P (fun _ => True) s ⊢
       pwp NSet.univ (dec D) ∅ ⊥ NSet.univ (relayPar s (P.enc k₁) (P.enc k₂))
         (fun _ => iprop(True)) := by
@@ -485,10 +488,10 @@ theorem relayPar_safe (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P.own f
     (hf₂ : ⊢ P.own f₂) (s : Loc) {es' : List Exp} {σ' : State}
     (hsteps : ([relayPar s (P.enc k₁) (P.enc k₂)], cellState s (P.enc kb)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b₀, hb₀, hinit⟩ := exists_heap_init_one (I := I) (G := G) (U := U)
+  obtain ⟨b₀, hb₀, hinit⟩ := exists_heap_init_one (I := I) (G := G) (GF := GF)
     (heapOf_cellState_self s (P.enc kb))
   refine (pwp_adequacy (S := NSet.univ)
-    (d := dec (B := SBase G) (U := U) fun _ _ => iprop(True)) (b := b₀) (φ := fun _ => True)
+    (d := dec (B := SBase G) (GF := GF) fun _ _ => iprop(True)) (b := b₀) (φ := fun _ => True)
     hb₀ (hinit.trans ?_) es' σ' hsteps).1
   iintro ⟨HSI, Hs⟩
   imod slotInv_init P hb hfb s $$ Hs with #Hinv
@@ -506,10 +509,10 @@ theorem relayPar_slot_valid (hb : P.machine.ReturningPeer (kb, fb)) (hfb : ⊢ P
     (hf₂ : ⊢ P.own f₂) (s : Loc) {es' : List Exp} {σ' : State}
     (hsteps : ([relayPar s (P.enc k₁) (P.enc k₂)], cellState s (P.enc kb)) -·->ₜₚ* (es', σ')) :
     ∃ k, heapOf σ' s = some (some (P.enc k)) ∧ ∃ h₀, P.machine.valid (k, h₀) := by
-  obtain ⟨b₀, hb₀, hinit⟩ := exists_heap_init_one (I := I) (G := G) (U := U)
+  obtain ⟨b₀, hb₀, hinit⟩ := exists_heap_init_one (I := I) (G := G) (GF := GF)
     (heapOf_cellState_self s (P.enc kb))
   refine pwp_invariance (S := NSet.univ)
-    (d := dec (B := SBase G) (U := U) fun _ _ => iprop(True)) (Φ := fun _ => iprop(True))
+    (d := dec (B := SBase G) (GF := GF) fun _ _ => iprop(True)) (Φ := fun _ => iprop(True))
     (E := NSet.diff NSet.univ (nspace a fun _ => True)) hb₀ (hinit.trans ?_) hsteps
   iintro ⟨HSI, Hs⟩
   imod slotInv_init P hb hfb s $$ Hs with #Hinv
@@ -617,10 +620,11 @@ end HeapInstance
 /-- The footprints of the heap instance have rank zero, found by instance search through the
 reducible `heapSlotModel` and `fragOwn` (a big separating conjunction of points-to
 assertions). -/
-example {I : Type} [Rank I] {G : Type} [UCMRA G] {U : Type → Type} {K : Type} {enc : K → Val}
+example {I : Type} [Rank I] {G : Type} [UCMRA G] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {K : Type} {enc : K → Val}
     {henc : ∀ {k k' : K}, enc k = enc k' → k = k'} {M : ExchangeMachine (K × Fragment)}
     {hM : ∀ u v, M.compat u v ↔ FragDisj u.2 v.2} (h : Fragment) :
-    HasRank ((heapSlotModel (PROP := SProp I G U) enc henc M hM).own h) Rank.zero :=
+    HasRank ((heapSlotModel (PROP := SProp I G GF) enc henc M hM).own h) Rank.zero :=
   inferInstance
 
 /-! ## A concrete instance: the five-packet machine with heap fragments -/

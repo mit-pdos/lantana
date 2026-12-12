@@ -33,16 +33,17 @@ open Iris Iris.BI ORA Pred
 
 universe u v
 
-variable {I : Type u} [Rank I] {Loc Val H : Type v} {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {Loc Val H : Type v} {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)]
 
 /-- The diagonal proposition of a table: some key whose token does not entail its own entry is
 registered (in the registry `0`). -/
-def diagProp (Res : H → IProp I (HeapCam Loc Val × RegCam H) U) :
-    IProp I (HeapCam Loc Val × RegCam H) U :=
+def diagProp (Res : H → IProp I (HeapCam Loc Val × RegCam H) GF) :
+    IProp I (HeapCam Loc Val × RegCam H) GF :=
   iprop(∃ x, ⌜¬ (tok 0 x ⊢ Res x)⌝ ∗ tok 0 x)
 
 /-- The diagonal proposition has rank zero: it fits at every rank. -/
-instance hasRank_diagProp (Res : H → IProp I (HeapCam Loc Val × RegCam H) U) :
+instance hasRank_diagProp (Res : H → IProp I (HeapCam Loc Val × RegCam H) GF) :
     HasRank (diagProp Res) Rank.zero := by
   unfold diagProp
   infer_instance
@@ -51,9 +52,9 @@ instance hasRank_diagProp (Res : H → IProp I (HeapCam Loc Val × RegCam H) U) 
 key that satisfies `φ` is registered, then `x₀` satisfies `φ`. (Take the registry `0` with the
 authority of the one key `x₀`: a registered key is `x₀`. The basic update is sound.) -/
 theorem pure_of_tok_entails {φ : H → Prop} {x₀ : H}
-    (h : (tok 0 x₀ : IProp I (HeapCam Loc Val × RegCam H) U) ⊢ iprop(∃ x, ⌜φ x⌝ ∗ tok 0 x)) :
+    (h : (tok 0 x₀ : IProp I (HeapCam Loc Val × RegCam H) GF) ⊢ iprop(∃ x, ⌜φ x⌝ ∗ tok 0 x)) :
     φ x₀ := by
-  have key : (tokFree [] : IProp I (HeapCam Loc Val × RegCam H) U) ⊢ |==> ⌜φ x₀⌝ := by
+  have key : (tokFree [] : IProp I (HeapCam Loc Val × RegCam H) GF) ⊢ |==> ⌜φ x₀⌝ := by
     iintro Hfree
     icases TokenG.tokFree_take (γ := 0) (γs := []) (by simp) $$ Hfree with ⟨-, Hauth⟩
     imod TokenG.tokAuth_alloc x₀ $$ Hauth with ⟨Hauth, #Htok⟩
@@ -67,7 +68,7 @@ theorem pure_of_tok_entails {φ : H → Prop} {x₀ : H}
     obtain rfl : x = x₀ := by simpa using hm
     exact hx
   have hv : ✓ (World.base ((unit, RegCam.free []) : HeapCam Loc Val × RegCam H) :
-      World I (HeapCam Loc Val × RegCam H) U) :=
+      World I (HeapCam Loc Val × RegCam H) GF) :=
     World.base_valid_iff.2 ⟨unit_valid, RegCam.free_valid []⟩
   obtain ⟨_, hP⟩ := key _ ⟨hv, ord_refl _⟩
   obtain ⟨y, _, hy⟩ := hP unit (by rw [unit_right_id]; exact hv)
@@ -75,10 +76,10 @@ theorem pure_of_tok_entails {φ : H → Prop} {x₀ : H}
 
 /-- **No table is universal.** The diagonal proposition of a table is equivalent to none of its
 entries. -/
-theorem not_entry_diagProp (Res : H → IProp I (HeapCam Loc Val × RegCam H) U) (x₀ : H) :
+theorem not_entry_diagProp (Res : H → IProp I (HeapCam Loc Val × RegCam H) GF) (x₀ : H) :
     ¬ (Res x₀ ⊣⊢ diagProp Res) := by
   intro h
-  by_cases hA : (tok 0 x₀ : IProp I (HeapCam Loc Val × RegCam H) U) ⊢ Res x₀
+  by_cases hA : (tok 0 x₀ : IProp I (HeapCam Loc Val × RegCam H) GF) ⊢ Res x₀
   · exact pure_of_tok_entails (φ := fun x => ¬ (tok 0 x ⊢ Res x)) (hA.trans h.1) hA
   · refine hA (Entails.trans ?_ h.2)
     unfold diagProp
@@ -90,8 +91,8 @@ theorem not_entry_diagProp (Res : H → IProp I (HeapCam Loc Val × RegCam H) U)
 
 /-- No table contains every proposition, not even every proposition of rank zero: for every
 table there is a proposition of rank zero that is equivalent to none of its entries. -/
-theorem exists_not_entry (Res : H → IProp I (HeapCam Loc Val × RegCam H) U) :
-    ∃ P : IProp I (HeapCam Loc Val × RegCam H) U, HasRank P Rank.zero ∧ ∀ x, ¬ (Res x ⊣⊢ P) :=
+theorem exists_not_entry (Res : H → IProp I (HeapCam Loc Val × RegCam H) GF) :
+    ∃ P : IProp I (HeapCam Loc Val × RegCam H) GF, HasRank P Rank.zero ∧ ∀ x, ¬ (Res x ⊣⊢ P) :=
   ⟨diagProp Res, inferInstance, not_entry_diagProp Res⟩
 
 end NoStepIndex

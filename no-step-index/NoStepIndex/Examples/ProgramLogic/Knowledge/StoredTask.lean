@@ -1,6 +1,6 @@
 import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.ProgramLogic.Knowledge.ClaimsTower
 
@@ -96,7 +96,7 @@ interface is closed by hand. No step-index and no later modality appear anywhere
   closure is the literal value `hl_val(λ _, (!#l) #())`, and `iexact`/`iapply` do not unfold
   `knotV`; `rw [← knotV_def]` folds it.
 * *Constant labels.* As in `SameInvariantWP`, `invU_alloc`, `invU_acc` and `invU_nspace` need the
-  label functor given (`(U := TU)`, with `(D := …)` or `(B := TBase)`), or `isDefEq` times out.
+  label functor given (`(GF := Over TU RegF) (U := TU)`, with `(D := …)` or `(B := TBase)`), or `isDefEq` times out.
 * *No `ProgramRank` instance for HeapLang in the tower.* The fields `state` and `fork` of
   `Claims.AtLevel` are `fits_heapInterp` and `fits_true` (the state interpretation unfolds by
   `rfl`).
@@ -129,7 +129,7 @@ abbrev TU : Type → Type := fun _ => CellLabel
 
 /-- The propositions of the example: the tower at the rank type `I`, over the heap, with the
 labels `CellLabel` at every rank. -/
-abbrev TProp (I : Type) [Rank I] : Type := IProp I TBase TU
+abbrev TProp (I : Type) [Rank I] : Type := IProp I TBase (Over TU RegF)
 
 variable {I : Type} [Rank I]
 
@@ -137,7 +137,7 @@ variable {I : Type} [Rank I]
 claim of `t`, floored at the successor of the rank of the label (so the decoder is stratified for
 every `G`; at the rank where `G` fits the floor is the identity). (An `abbrev`, so that the proof
 mode sees the existential.) -/
-abbrev cellDec (G : Val → TProp I) : (r : I) → TU (Carrier TBase TU r) → TProp I
+abbrev cellDec (G : Val → TProp I) : (r : I) → TU (Carrier TBase (Over TU RegF) r) → TProp I
   | r, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ floor (Rank.succ r) (G t))
 
 /-- The decoder is stratified at every knowledge: the floor fits. -/
@@ -155,7 +155,7 @@ variable {N : Name → Prop} {r : I} {l : Loc} {t : Val}
 theorem cellInv_alloc {G : Val → TProp I} {S E : NSet (IName I)} (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellDec G r (.cell l) ⊢ fupd S (dec (cellDec G)) E E (cellInv N r l) :=
-  invU_alloc (U := TU) (D := cellDec G) (CellLabel.cell l) hN hNS
+  invU_alloc (GF := Over TU RegF) (U := TU) (D := cellDec G) (CellLabel.cell l) hN hNS
 
 /-- The accessor of the invariant of the cell `l`, at the decoder of a knowledge. -/
 theorem cellInv_acc {G : Val → TProp I} {S E : NSet (IName I)}
@@ -163,13 +163,13 @@ theorem cellInv_acc {G : Val → TProp I} {S E : NSet (IName I)}
     cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
       iprop(cellDec G r (.cell l) ∗
         (cellDec G r (.cell l) -∗ fupd S (dec (cellDec G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invU_acc (U := TU) (D := cellDec G) (CellLabel.cell l) hS hE
+  invU_acc (GF := Over TU RegF) (U := TU) (D := cellDec G) (CellLabel.cell l) hS hE
 
 /-- **The floor at `r` of the handle of a cell of rank `r` is `False`**: the handle cannot be
 stored at rank `r`, natively or as its floor (`floor_of_entails_exists_tag`). -/
 theorem floor_cellInv : floor r (cellInv N r l) ⊢ iprop(False) :=
   floor_of_entails_exists_tag <|
-    (invU_nspace (B := TBase) (U := TU) (N := N) (r := r) (CellLabel.cell l)).1.trans <| by
+    (invU_nspace (B := TBase) (GF := Over TU RegF) (U := TU) (N := N) (r := r) (CellLabel.cell l)).1.trans <| by
     iintro ⟨%i, -, #Ht⟩
     iexists (r, i), _
     isplit
@@ -181,7 +181,7 @@ theorem floor_cellInv : floor r (cellInv N r l) ⊢ iprop(False) :=
 /-- The claims of the level `b`: a claim is a value `t`; it is about the call `t #()` at the mask
 `cut b`, with the postcondition `True`. (An `abbrev`, so that the proof mode sees the
 projections.) -/
-abbrev tasks (b : I) : Claims (TProp I) (IName I) (Label I TBase TU) Exp Val Val where
+abbrev tasks (b : I) : Claims (TProp I) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val where
   dec G := dec (cellDec G)
   mask _ := cut b
   expr t := hl(v(&t) #())
@@ -201,7 +201,7 @@ the empty ambient interface. -/
 def isTask (r : I) (t : Val) : TProp I := (tasks (Rank.succ r)).known (cut (Rank.succ r)) ∅ t
 
 /-- The decoder of the development: the cells hold tasks. -/
-abbrev taskDec (r : I) : Label I TBase TU → TProp I := dec (cellDec (isTask r))
+abbrev taskDec (r : I) : Label I TBase (Over TU RegF) TU → TProp I := dec (cellDec (isTask r))
 
 /-- A task of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the body of an
 application label. -/

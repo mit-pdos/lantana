@@ -1,13 +1,13 @@
 import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.ProgramLogic.Level.Adequacy
 
 /-! # Invariants are not covariant in their body ("read and restore"), on the real logic
 
 The first paragraph of §4 of `docs/positive-recursion-and-wp-inside-invariants.md` ("note 2"):
 one cannot convert `Inv(P)` into `Inv(Q)` whenever `P ⊢ Q`. Here with native invariants
-`invP N P` of the tower (`NoStepIndex/Model/Tower/Invariants.lean`), HeapLang (`HeapLang/HeapLang.lean`)
+`invP N P` of the tower (`NoStepIndex/Model/InvTower/Invariants.lean`), HeapLang (`HeapLang/HeapLang.lean`)
 and the heap model (`Model/Heap/HeapTower.lean`), for `P = (l ↦ 0)` (`holdsZero l`) and
 `Q = (l ↦ 0 ∨ l ↦ 1)` (`holdsZeroOrOne l`). Both bodies have rank zero, found by instance search;
 the domain `S`, the decoder `dec D` (any application labels `U`, any interpretation `D`) and the
@@ -59,13 +59,13 @@ namespaces are parameters.
   precondition, and the first step of the execution names the expression `hl(#l ← #1; !#l)`.
 * *Model facts are not in the logic.* Refuting an entailment between handles needs a world that
   owns one tag and no other, so the model of the registry had to be read off:
-  `Cell.eq_of_tag_inc_tag`, `Cell.not_tag_inc_unit`, `tagAt_holds_cell`,
-  `eq_of_tagAt_holds_cell`, `invP_of_tagAt`, `invP_exists_tagAt`, `invP_holds_cell`,
+  `Cell.eq_of_tag_inc_tag`, `Cell.not_tag_inc_unit`, `tagAt_holds_point`,
+  `eq_of_tagAt_holds_point`, `invP_of_tagAt`, `invP_exists_tagAt`, `invP_holds_cell`,
   `eq_of_invP_holds_cell`, `not_invP_entails`, and for the heap `not_pointsTo_entails` (all
   added, in the library). Each is short once the inclusion order is turned into extension
   (`OrdInc.ord_inc`, `World.cell_inc_iff`).
 * *A rewrite of an equation of propositions into an entailment* (`h ▸ .rfl` for `Q ⊢ P` from
-  `P = Q`) needs the implicit arguments of the target lemma (`(I := I) (U := U) (l := l)`).
+  `P = Q`) needs the implicit arguments of the target lemma (`(I := I) (GF := GF) (l := l)`).
 * *Adequacy statements do not infer the logic's parameters* (as in
   `Examples/ProgramLogic/Labels/SameInvariantWP.lean`): `pwp_adequacy (S := S) (d := dec D) (φ := …)`.
 
@@ -92,48 +92,50 @@ abbrev HeapBase : Type := HeapCam Loc (Option Val) × Unit
 
 /-- The propositions of the example: the tower at the rank type `I`, over the heap, with any
 application labels `U` (all invariants here are native). -/
-abbrev HProp (I : Type) [Rank I] (U : Type → Type) : Type := IProp I HeapBase U
+abbrev HProp (I : Type) [Rank I] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] : Type := IProp I HeapBase GF
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-- The original body `P`: the cell `l` holds `0`. -/
-abbrev holdsZero (l : Loc) : HProp I U := iprop(l ↦# (0 : Int))
+abbrev holdsZero (l : Loc) : HProp I GF := iprop(l ↦# (0 : Int))
 
 /-- The weaker body `Q`: the cell `l` holds `0` or `1`. -/
-abbrev holdsZeroOrOne (l : Loc) : HProp I U := iprop(l ↦# (0 : Int) ∨ l ↦# (1 : Int))
+abbrev holdsZeroOrOne (l : Loc) : HProp I GF := iprop(l ↦# (0 : Int) ∨ l ↦# (1 : Int))
 
 variable {l : Loc}
 
 /-- The rank of `P`, found by instance search: zero (a heap atom). -/
-example : HasRank (holdsZero l : HProp I U) Rank.zero := inferInstance
+example : HasRank (holdsZero l : HProp I GF) Rank.zero := inferInstance
 
 /-- The rank of `Q`, found by instance search: zero (`Rank.max Rank.zero Rank.zero`, simplified
 by `RankEq`). -/
-example : HasRank (holdsZeroOrOne l : HProp I U) Rank.zero := inferInstance
+example : HasRank (holdsZeroOrOne l : HProp I GF) Rank.zero := inferInstance
 
 /-! ## 1. The model: exact agreement distinguishes the two bodies -/
 
 /-- `P ⊢ Q`. -/
-theorem holdsZero_entails : holdsZero l ⊢ (holdsZeroOrOne l : HProp I U) := or_intro_l
+theorem holdsZero_entails : holdsZero l ⊢ (holdsZeroOrOne l : HProp I GF) := or_intro_l
 
 /-- `Q ⊬ P`. -/
-theorem not_holdsZeroOrOne_entails : ¬((holdsZeroOrOne l : HProp I U) ⊢ holdsZero l) :=
+theorem not_holdsZeroOrOne_entails : ¬((holdsZeroOrOne l : HProp I GF) ⊢ holdsZero l) :=
   fun h => not_pointsTo_entails (by decide) (or_intro_r.trans h)
 
 /-- The two bodies are different propositions. -/
-theorem holdsZero_ne : (holdsZero l : HProp I U) ≠ holdsZeroOrOne l := fun h =>
-  not_holdsZeroOrOne_entails (I := I) (U := U) (l := l) (h ▸ .rfl)
+theorem holdsZero_ne : (holdsZero l : HProp I GF) ≠ holdsZeroOrOne l := fun h =>
+  not_holdsZeroOrOne_entails (I := I) (GF := GF) (l := l) (h ▸ .rfl)
 
 /-- Two handles for the two bodies on one name are contradictory: their tags agree exactly
 (`invP_agree_single`, from `tag_native_agree`), and the bodies differ. -/
 theorem invP_single_false {i : Name} :
-    invP (· = i) (holdsZero l) ∗ invP (· = i) (holdsZeroOrOne l) ⊢ (iprop(False) : HProp I U) :=
+    invP (· = i) (holdsZero l) ∗ invP (· = i) (holdsZeroOrOne l) ⊢ (iprop(False) : HProp I GF) :=
   invP_agree_single.trans (pure_mono holdsZero_ne)
 
 /-- The handle of `P` does not entail the handle of `Q`, in any namespace: the world owning
 exactly the tag of `P` at one name of `N` owns no tag of `Q` (`not_invP_entails`). -/
 theorem not_invP_entails_invP {N N' : Name → Prop} (hN : ∃ i, N i) :
-    ¬(invP N (holdsZero l) ⊢ (invP N' (holdsZeroOrOne l) : HProp I U)) :=
+    ¬(invP N (holdsZero l) ⊢ (invP N' (holdsZeroOrOne l) : HProp I GF)) :=
   not_invP_entails hN holdsZero_ne
 
 /-! ## 2. The operational argument: read and restore -/
@@ -141,7 +143,7 @@ theorem not_invP_entails_invP {N N' : Name → Prop} (hN : ∃ i, N i) :
 /-- The program: store `1` into the cell `l`, then load it. -/
 def prog (l : Loc) : Exp := hl(#l ← #1; !#l)
 
-variable {S E M : NSet (IName I)} {D : (r : I) → U (Carrier HeapBase U r) → HProp I U}
+variable {S E M : NSet (IName I)} {D : (r : I) → U (Carrier HeapBase GF r) → HProp I GF}
   {N N' : Name → Prop}
 
 /-- Under an accessor that opens the handle of `P` as `Q` and closes it with `Q` (at the full
@@ -200,7 +202,7 @@ theorem prog_result (acc : invP N (holdsZero l) ⊢ fupd S (dec D) S (NSet.diff 
     (hN : NSet.Infinite N) (hNS : NSet.Subset (nspace Rank.zero N) S)
     {v : Val} {es' : List Exp} {σ' : State}
     (hsteps : ([prog l], initState l) -·->ₜₚ* (ofVal v :: es', σ')) : v = hl_val(#0) := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (U := U)
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (GF := GF)
     (heapOf_cellState_self l hl_val(#0))
   refine (pwp_adequacy (S := S) (d := dec D) (φ := fun v => v = hl_val(#0)) hb (hinit.trans ?_)
     _ _ hsteps).2 v rfl
@@ -238,9 +240,9 @@ theorem not_inv_covariant (hN : NSet.Infinite N) (hES : NSet.Subset E S)
 /-- The rule of the note, for all bodies: whenever `P ⊢ Q`, the handle of `P` (of any rank)
 converts to a handle of `Q` (of any rank), at the domain `S`, the decoder `dec D` and the mask
 `E`, from the namespace `N` to the namespace `N'`. -/
-def InvCovariant (S E : NSet (IName I)) (D : (r : I) → U (Carrier HeapBase U r) → HProp I U)
+def InvCovariant (S E : NSet (IName I)) (D : (r : I) → U (Carrier HeapBase GF r) → HProp I GF)
     (N N' : Name → Prop) : Prop :=
-  ∀ (P Q : HProp I U) (r s : I) [HasRank P r] [HasRank Q s], (P ⊢ Q) →
+  ∀ (P Q : HProp I GF) (r s : I) [HasRank P r] [HasRank Q s], (P ⊢ Q) →
     invP N P ⊢ fupd S (dec D) E E (invP N' Q)
 
 /-- The rule of the note fails (at any location: here `default`). -/
@@ -251,7 +253,7 @@ theorem not_invCovariant (hN : NSet.Infinite N) (hES : NSet.Subset E S)
 
 /-! ## 3. What remains: weakening at the accessor -/
 
-variable {P Q : HProp I U} {r : I}
+variable {P Q : HProp I GF} {r : I}
 
 /-- The sound weakening: opening `invP N P` with `P ⊢ Q` yields `Q`; closing still asks for `P`,
 the body as it was. -/

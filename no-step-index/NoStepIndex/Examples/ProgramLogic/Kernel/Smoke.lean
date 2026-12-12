@@ -1,7 +1,7 @@
 import NoStepIndex.Examples.ProgramLogic.Kernel.Rules
 import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.ProgramLogic.Level.Adequacy
-import NoStepIndex.Model.Tower.Decoder
+import NoStepIndex.Model.Ghost.Labels
 
 /-! # Smoke tests of the machine
 
@@ -241,7 +241,7 @@ end generic
 abbrev MBase : Type := HeapCam MCell Nat × Unit
 
 /-- The propositions of the closed instance, at the ranks `Nat`. -/
-abbrev MProp : Type := IProp Nat MBase NoLabels
+abbrev MProp : Type := IProp Nat MBase (Over NoLabels RegF)
 
 /-- The initial state of the counter: every program counter, interrupt flag and `a0` is `0`, and
 no other cell is present. -/
@@ -263,10 +263,10 @@ def trapInit : MState
 reachable configuration is stuck. -/
 theorem count_safe (es' : List (MExpr countProg)) (σ' : MState)
     (hsteps : ([.boot], countInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := NoLabels) countInit
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (GF := Over NoLabels RegF) countInit
     (ls := [.pc 0, .ie 0, .reg 0 .a0, .pc 1, .ie 1, .reg 1 .a0]) (by decide) (by decide)
     unit_valid
-  refine (pwp_adequacy (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := MBase)))
+  refine (pwp_adequacy (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := MBase) (GF := Over NoLabels RegF)))
     (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩
@@ -297,9 +297,9 @@ theorem count_safe (es' : List (MExpr countProg)) (σ' : MState)
 timer traps are taken, no thread of any reachable configuration is stuck. -/
 theorem trap_safe (es' : List (MExpr trapProg)) (σ' : MState)
     (hsteps : ([.boot], trapInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (U := NoLabels) trapInit
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init (I := Nat) (G := Unit) (GF := Over NoLabels RegF) trapInit
     (ls := [.pc 0, .ie 0, .epc 0, .pc 1, .ie 1, .epc 1]) (by decide) (by decide) unit_valid
-  refine (pwp_adequacy (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := MBase)))
+  refine (pwp_adequacy (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := MBase) (GF := Over NoLabels RegF)))
     (φ := fun _ => True) hb ?_ es' σ' hsteps).1
   refine hinit.trans ?_
   iintro ⟨HSI, Hls, -⟩

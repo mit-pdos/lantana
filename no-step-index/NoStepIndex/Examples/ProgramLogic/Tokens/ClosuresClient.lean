@@ -39,7 +39,8 @@ open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
 open ToVal (ofVal)
 open HeapLangNotation
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## Recursion through the token -/
 
@@ -48,14 +49,14 @@ def spinV : Val := hl_val(λ _, (rec f x := f x) #())
 
 section Spin
 
-variable [InvGS I FBase U] {r : I} {γ : Nat}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat}
 
 /-- The recursive function `fv = rec f x := f x` is created at the entry `#()` of the constant
 table; the reduct of `fv a` is `fv a` again, which the body proves by the rule of calls, with the
 token of `fv` that the body is given (no later, no invariant, no induction). Then it is
 called. -/
 theorem spin_spec :
-    ⊢ pwpAt r (fnIface (U := U) r γ truePre truePost) ⊥ (cut r) hl(v(&spinV) #())
+    ⊢ pwpAt r (fnIface (GF := GF) r γ truePre truePost) ⊥ (cut r) hl(v(&spinV) #())
       (fun _ => iprop(True)) := by
   hl_rec
   hl_bind
@@ -92,16 +93,16 @@ def staticSpinV : Val := hl_val(λ _, v(&loopV) #())
 
 section StaticSpin
 
-variable [InvGS I FBase U] {r : I} {γ : Nat}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat}
 
 /-- The function value `loopV`, registered from the start at the entry `#()` of the constant
 table: under its token, its body (the reduct of `loopV a` is `loopV a` again, a call through the
 token) and the program, which calls it through the token. -/
 theorem staticSpin_spec :
-    ([∗list] k ∈ [hl_val((&loopV, #()))], (tok γ k : FProp I U)) ⊢
+    ([∗list] k ∈ [hl_val((&loopV, #()))], (tok γ k : FProp I GF)) ⊢
       ([∗list] k ∈ [hl_val((&loopV, #()))],
           fnBody r γ truePre truePost (fnIface r γ truePre truePost) k) ∗
-        pwpAt r (fnIface (U := U) r γ truePre truePost) ⊥ (cut r) hl(v(&staticSpinV) #())
+        pwpAt r (fnIface (GF := GF) r γ truePre truePost) ⊥ (cut r) hl(v(&staticSpinV) #())
           (fun _ => iprop(True)) := by
   iintro #Htoks
   ihave ⟨#Htok, -⟩ := BigSepL.bigSepL_cons.1 $$ Htoks
@@ -141,16 +142,16 @@ def knotV : Val := hl_val(λ _, let l := ref(λ x, x); l ← (λ x, (!l) x); (!l
 
 section Knot
 
-variable [InvGS I FBase U] {r : I} {γ : Nat} {N : Name → Prop}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop}
 
 variable (γ) in
 /-- The body of the invariant of the knot, first order: the cell `l` holds a function registered
 at the entry `#()`. -/
-abbrev knotBody (l : Loc) : FProp I U := iprop(∃ f : Val, l ↦ f ∗ fnTok γ f hl_val(#()))
+abbrev knotBody (l : Loc) : FProp I GF := iprop(∃ f : Val, l ↦ f ∗ fnTok γ f hl_val(#()))
 
 /-- The body of the invariant of the knot has rank zero (found by rank inference): its handle has
 the rank `Rank.succ Rank.zero`, and it is opened at every level `r ≥ 1`. -/
-example (l : Loc) : HasRank (knotBody (I := I) (U := U) γ l) Rank.zero := inferInstance
+example (l : Loc) : HasRank (knotBody (I := I) (GF := GF) γ l) Rank.zero := inferInstance
 
 /-- **Landin's knot, as one client** of the constant table at a level `r ≥ 1`. The two `λ` are
 created at the entry `#()`: the identity, and the function that loads `l` and calls what it
@@ -159,7 +160,7 @@ finds, by the rule of calls, with the token read from the invariant `knotBody` o
 with its token, into `l`, and the program then loads it and calls it. No later, no Löb
 induction, and no invariant above rank zero. -/
 theorem knot_spec (hr : Rank.zero < r) (hN : NSet.Infinite N) :
-    ⊢ pwpAt r (fnIface (U := U) r γ truePre truePost) ⊥ (cut r) hl(v(&knotV) #())
+    ⊢ pwpAt r (fnIface (GF := GF) r γ truePre truePost) ⊥ (cut r) hl(v(&knotV) #())
       (fun _ => iprop(True)) := by
   hl_rec
   hl_bind
@@ -247,31 +248,31 @@ def countersV : Val := hl_val(λ _,
 
 /-- The state of the counter of the entry `x`: `x` is a location `c` that holds an integer (and
 `False` at an entry that is not a location). -/
-abbrev counterState (x : Val) : FProp I U :=
+abbrev counterState (x : Val) : FProp I GF :=
   iprop(∃ c : Loc, ⌜x = hl_val(#c)⌝ ∗ ∃ n : Int, c ↦ hl_val(#n))
 
 /-- The precondition of the table of counters: the counter's state. -/
-abbrev counterPre : Val → Val → FProp I U := fun x _ => counterState x
+abbrev counterPre : Val → Val → FProp I GF := fun x _ => counterState x
 
 /-- The postcondition of the table of counters: the counter's state. -/
-abbrev counterPost : Val → Val → Val → FProp I U := fun x _ _ => counterState x
+abbrev counterPost : Val → Val → Val → FProp I GF := fun x _ _ => counterState x
 
 /-- The table of counters fits at every rank: it owns heap cells only. -/
-instance tableFits_counter (r : I) : TableFits r (counterPre (I := I) (U := U)) counterPost :=
+instance tableFits_counter (r : I) : TableFits r (counterPre (I := I) (GF := GF)) counterPost :=
   ⟨fun _ _ => Fits.exists fun _ => (fits_pure _ _).sep (Fits.exists fun _ => fits_pointsTo _ _ _),
     fun _ _ _ => Fits.exists fun _ => (fits_pure _ _).sep
       (Fits.exists fun _ => fits_pointsTo _ _ _)⟩
 
 section Counters
 
-variable [InvGS I FBase U] {r : I} {γ : Nat}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat}
 
-omit [InvGS I FBase U] in
+omit [LabelGS I FBase GF U] in
 /-- `mkCounter ()` returns a closure `f` registered at the entry `#c` of its own cell `c`, which
 holds `0`; the entry is known only at run time. Against any interface that contains
 the interface of the table of counters, over any domain, at any mask. -/
-theorem mkCounter_spec {S : NSet (IName I)} {d : Label I FBase U → FProp I U} {J : FIface I U}
-    [Iface.Sub (fnIface r γ counterPre counterPost) J] {X : Cfg I U → FProp I U}
+theorem mkCounter_spec {S : NSet (IName I)} {d : Label I FBase GF U → FProp I GF} {J : FIface I GF}
+    [Iface.Sub (fnIface r γ counterPre counterPost) J] {X : Cfg I GF → FProp I GF}
     {E : NSet (IName I)} :
     ⊢ pwp S d J X E hl(v(&mkCounterV) #())
       (fun f => iprop(∃ c : Loc, fnTok γ f hl_val(#c) ∗ c ↦ hl_val(#0))) := by
@@ -308,7 +309,7 @@ theorem mkCounter_spec {S : NSet (IName I)} {d : Label I FBase U → FProp I U} 
 table of counters: it creates two counters (two entries chosen at run time) and calls them with
 their own cells as preconditions. -/
 theorem counters_spec :
-    ⊢ pwpAt r (fnIface (U := U) r γ counterPre counterPost) ⊥ (cut r) hl(v(&countersV) #())
+    ⊢ pwpAt r (fnIface (GF := GF) r γ counterPre counterPost) ⊥ (cut r) hl(v(&countersV) #())
       (fun _ => iprop(True)) := by
   hl_rec
   hl_bind
@@ -395,8 +396,8 @@ start at the level `0`). -/
 theorem staticSpin_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&staticSpinV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
-  letI : InvGS Nat FBase NoLabels := ⟨noLabelDec⟩
-  (fn_adequacy_init (U := NoLabels) (r := 0) truePre truePost [hl_val((&loopV, #()))]
+  letI : LabelGS Nat FBase (Over NoLabels RegF) NoLabels := ⟨(noLabelDec (GF := Over NoLabels RegF))⟩
+  (fn_adequacy_init (GF := Over NoLabels RegF) (U := NoLabels) (r := 0) truePre truePost [hl_val((&loopV, #()))]
     (φ := fun _ => True) staticSpin_spec es' σ' hsteps).1
 
 end Closed

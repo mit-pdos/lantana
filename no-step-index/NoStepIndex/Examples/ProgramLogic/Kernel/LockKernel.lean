@@ -64,14 +64,15 @@ def bodyCode : List (Nat × Instr) :=
   [(51, .load .k0 .tp 1), (52, .load .a0 .k0 40), (53, .addi .a0 .a0 1),
     (54, .store .a0 .k0 40), (55, .jal aYield), (56, .j aBody)]
 
-variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp Nat U}
-  {P : Program} {Sw : Nat → Prop} {sw : Nat} {cs : List Nat} {Pay : Nat → Nat → KProp Nat U}
+variable {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {D : (r : Nat) → U (Carrier KBase GF r) → KProp Nat GF}
+  {P : Program} {Sw : Nat → Prop} {sw : Nat} {cs : List Nat} {Pay : Nat → Nat → KProp Nat GF}
   {Nlk : Name → Prop}
 
 /-- The loop head of the body as process `p`: on some hart `h`, at the body, with any return
 address, the resources of `p` running on `h` (`lockProcRun`, with its half of `curAddr h`), its
 return cell, its counter and its lock invariant. -/
-abbrev bodyHyp (Nlk : Name → Prop) (p : Nat) : KCfg Nat U P → KProp Nat U := fun a =>
+abbrev bodyHyp (Nlk : Name → Prop) (p : Nat) : KCfg Nat GF P → KProp Nat GF := fun a =>
   iprop(∃ h, ⌜a.1 = cut 1 ∧ a.2.1 = .run h⌝ ∗ MCell.pc h ↦ₘ aBody ∗
     (∃ r, MCell.reg h .ra ↦ₘ r) ∗ lockProcRun p h ∗ (∃ v, MCell.mem (retAddr p) ↦ₘ v) ∗
     (∃ v, MCell.mem (cntAddr p) ↦ₘ v) ∗ lockInv Nlk p)
@@ -81,7 +82,7 @@ first step is at `(⊥, bodyHyp)`, the others at `(bodyHyp, bodyHyp)` (`gwp_hste
 and the last concludes with the loop head (`gwp_base`). -/
 theorem bodyHyp_pwp (hP : Contains P bodyCode) (hy : Contains P (yieldCode sw))
     (hacq : Contains P acquireCode) (hSw : Sw sw) (hK : LockCtx cs Pay) {p : Nat} (hp : p < 2)
-    (a : KCfg Nat U P) :
+    (a : KCfg Nat GF P) :
     bodyHyp Nlk p a ⊢
       pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) (bodyHyp Nlk p) a.1 a.2.1 a.2.2 := by
   obtain ⟨E, e, Φ⟩ := a
@@ -138,7 +139,7 @@ counter and its lock invariant, the thread is safe against the store's interface
 `yield_spec` is used: nothing about the scheduler or the other process. -/
 theorem body_spec (hP : Contains P bodyCode) (hy : Contains P (yieldCode sw))
     (hacq : Contains P acquireCode) (hSw : Sw sw) (hK : LockCtx cs Pay) {p h r : Nat} (hp : p < 2)
-    {Φ : Empty → KProp Nat U} :
+    {Φ : Empty → KProp Nat GF} :
     iprop(MCell.pc h ↦ₘ aBody ∗ MCell.reg h .ra ↦ₘ r ∗ lockProcRun p h ∗
       (∃ v, MCell.mem (retAddr p) ↦ₘ v) ∗ (∃ v, MCell.mem (cntAddr p) ↦ₘ v) ∗ lockInv Nlk p) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
@@ -189,7 +190,7 @@ theorem forkret_resume (hF : Contains P forkretCode) (hB : Contains P bodyCode)
 /-- **The boot.** With the scheduler's resources of both harts and the two lock invariants,
 `boot` is safe against the store's interface: both harts run the scheduler (`sched_spec`). -/
 theorem boot_spec (hP : Contains P (schedCode sw)) (hacq : Contains P acquireCode) (hSw : Sw sw)
-    (hK : LockCtx cs Pay) {Φ : Empty → KProp Nat U} :
+    (hK : LockCtx cs Pay) {Φ : Empty → KProp Nat GF} :
     iprop(MCell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ MCell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗
       lockInv Nlk 0 ∗ lockInv Nlk 1) ⊢ kwp 1 D P Sw cs Pay (cut 1) .boot Φ := by
   iintro ⟨Hpc0, Hres0, Hpc1, Hres1, #H0, #H1⟩
@@ -218,18 +219,18 @@ structure LockCode (P : Program) (sw : Nat) : Prop where
 
 /-- The payloads of the kernel: `lockProcPay` at the processes' contexts and `lockSchedPay` at the
 schedulers'. -/
-def lockPay (c h : Nat) : KProp Nat U :=
+def lockPay (c h : Nat) : KProp Nat GF :=
   if c = ctxAddr 0 then lockProcPay 0 h else if c = ctxAddr 1 then lockProcPay 1 h
   else if c = sctxAddr 0 then lockSchedPay 0 h else lockSchedPay 1 h
 
 /-- The payloads of the kernel fit at `1`. -/
-instance payFits_lockPay : PayFits 1 (lockPay (U := U)) where
+instance payFits_lockPay : PayFits 1 (lockPay (GF := GF)) where
   fits c h := by
     unfold lockPay
     repeat' first | exact fits_lockProcPay _ _ _ | exact fits_lockSchedPay _ _ _ | split
 
 /-- The contexts and payloads of the kernel are those of the scheduler. -/
-theorem lockCtx_lock : LockCtx (U := U) coopCs lockPay where
+theorem lockCtx_lock : LockCtx (GF := GF) coopCs lockPay where
   pay_proc p h hp := by
     obtain rfl | rfl : p = 0 ∨ p = 1 := by omega
     · rfl
@@ -284,7 +285,7 @@ is a switch point of `Sw` with an implementation (`hlink`): `boot_wp_of` with th
 tokens), allocated from the kernel's cells, and in the processes' slots their initial records at
 `forkret`, from `forkret_resume`. Nothing here depends on the code at the switch points. -/
 theorem LockCode.wp [Stratified D] (hP : LockCode P sw) (hSw : Sw sw)
-    (hlink : SwtchLinked 1 D P Sw coopCs lockPay storeN) {Φ : Empty → KProp Nat U} :
+    (hlink : SwtchLinked 1 D P Sw coopCs lockPay storeN) {Φ : Empty → KProp Nat GF} :
     iprop([∗list] l ∈ lockCells, ∃ v, ⌜lockInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
         (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr P) Φ) := by
@@ -359,7 +360,7 @@ theorem LockCode.wp [Stratified D] (hP : LockCode P sw) (hSw : Sw sw)
 point of `Sw` with an implementation (`hlink`): from `lockInit`, however the two harts interleave,
 no thread of any reachable configuration is stuck (`LockCode.wp`, `safe_of_wp`). -/
 theorem LockCode.safe (hP : LockCode P sw) (hSw : Sw sw)
-    (hlink : SwtchLinked 1 noLabelDec P Sw coopCs lockPay storeN)
+    (hlink : SwtchLinked 1 (noLabelDec (GF := Over NoLabels RegF)) P Sw coopCs lockPay storeN)
     (es' : List (MExpr P)) (σ' : MState) (hsteps : ([.boot], lockInit) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   safe_of_wp (by decide) (fun _ _ => Option.some_ne_none _) (hP.wp hSw hlink) es' σ' hsteps

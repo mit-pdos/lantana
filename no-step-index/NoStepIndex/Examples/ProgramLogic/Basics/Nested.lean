@@ -1,11 +1,11 @@
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.ProgramLogic.Level.WeakestPre
 
 /-! # Nested invariants and a weakest precondition inside an invariant
 
 The examples of `docs/ordinal-semantic-levels-for-higher-order-separation-logic.md` ("note 1"),
 §4 and §5, written in the proof mode with the user-facing layer of the tower
-(`NoStepIndex/Model/Tower/Invariants.lean`, `NoStepIndex/Model/Tower/Cut.lean`,
+(`NoStepIndex/Model/InvTower/Invariants.lean`, `NoStepIndex/Model/InvTower/Cut.lean`,
 `NoStepIndex/ProgramLogic/Level/WeakestPre.lean`).
 
 * **Nested invariants** (§4). Allocate `invP N P`, then `invP M (invP N P ∗ Q)`; open the outer
@@ -60,19 +60,20 @@ universe v
 /-! ## Nested invariants at `I := Nat` -/
 
 section Nat
-variable {B : Type} {U : Type → Type} [UCMRA B]
-  {D : (r : Nat) → U (Carrier B U r) → IProp Nat B U}
+variable {B : Type} {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [UCMRA B]
+  {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF}
 
 /-- The rank found for the outer body `invP N P ∗ Q` is `Nat.max (Rank.succ 2) 3`, that is `3`:
 the inner handle has the rank `Rank.succ 2` of a handle of a body of rank `2`. -/
-example (N : Name → Prop) (P Q : IProp Nat B U) [HasRank P 2] [HasRank Q 3] :
+example (N : Name → Prop) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
     HasRank (iprop(invP N P ∗ Q)) 3 := inferInstance
 
 /-- Nested invariants: allocate `invP N P` and `invP M (invP N P ∗ Q)` over the cut at `5`, open
 the outer one, open the inner one, use `P`, close both. The two namespaces may overlap: the
 invariants have different ranks (`2` and `3`), so their names are disjoint. -/
 example (N M : Name → Prop) (hN : NSet.Infinite N)
-    (hM : NSet.Infinite M) (P Q R : IProp Nat B U) [HasRank P 2]
+    (hM : NSet.Infinite M) (P Q R : IProp Nat B GF) [HasRank P 2]
     [HasRank Q 3] :
     P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd (cut 5) (dec D) (cut 5) (cut 5) R := by
   iintro ⟨HP, HQ, Huse⟩
@@ -101,7 +102,7 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
 
 /-- The same over the whole domain `NSet.univ`, with the full mask. -/
 example (N M : Name → Prop) (hN : NSet.Infinite N)
-    (hM : NSet.Infinite M) (P Q R : IProp Nat B U) [HasRank P 2]
+    (hM : NSet.Infinite M) (P Q R : IProp Nat B GF) [HasRank P 2]
     [HasRank Q 3] :
     P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd NSet.univ (dec D) NSet.univ NSet.univ R := by
   iintro ⟨HP, HQ, Huse⟩
@@ -126,7 +127,7 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
 
 /-- The bound variable of a binder may occur in the namespace of a handle: the rank found,
 `Rank.succ 2`, does not depend on it. -/
-example (P : IProp Nat B U) [HasRank P 2] :
+example (P : IProp Nat B GF) [HasRank P 2] :
     HasRank (iprop(∀ i : Name, invP (· = i) P)) 3 := inferInstance
 
 end Nat
@@ -135,27 +136,28 @@ end Nat
 
 section Ordinal
 open Ordinals Ordinals.Ordinal
-variable {B : Type v} {U : Type (max 1 v) → Type (max 1 v)} [UCMRA B]
-  {D : (r : Ordinal.{0}) → U (Carrier B U r) → IProp Ordinal.{0} B U}
+variable {B : Type v} {GF : Type (max 1 v) → Type (max 1 v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max 1 v) → Type (max 1 v)} [InvIn GF U] [UCMRA B]
+  {D : (r : Ordinal.{0}) → U (Carrier B GF r) → IProp Ordinal.{0} B GF}
 
 /-- The flag of rank `n`: the enabled token of the name `0` at rank `n`. The flags have finite,
 unbounded ranks. -/
-abbrev flag (n : Nat) : IProp Ordinal.{0} B U := Pred.ownM (World.cell (ofNat n) 0 Cell.en)
+abbrev flag (n : Nat) : IProp Ordinal.{0} B GF := Pred.ownM (World.cell (ofNat n) 0 Cell.en)
 
 /-- `∃ n, flag n` has no common rank for instance search to find. -/
 example : True := by
-  fail_if_success have : ∃ r, HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B U) r :=
+  fail_if_success have : ∃ r, HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) r :=
     ⟨_, inferInstance⟩
   trivial
 
 /-- The one manual instance: every flag fits at the limit rank `ω`. -/
 scoped instance hasRank_exists_flag :
-    HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B U) ω :=
+    HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ω :=
   ⟨Fits.exists fun n => HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n))⟩
 
 /-- The ranks found: the inner handle has rank `Rank.succ ω`, and the outer body
 `invP N (∃ n, flag n) ∗ Q`, with `Q` of rank `2`, has rank `Rank.max (Rank.succ ω) 2`. -/
-example (N : Name → Prop) (Q : IProp Ordinal.{0} B U) [HasRank Q 2] :
+example (N : Name → Prop) (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     HasRank (iprop(invP N (iprop(∃ n : Nat, flag n)) ∗ Q)) (Rank.max (Rank.succ ω) 2) :=
   inferInstance
 
@@ -168,7 +170,7 @@ invariant has rank `ω`, the outer one rank `Rank.max (Rank.succ ω) 2`. The mas
 the names of rank in `[ω, Rank.succ (Rank.succ ω))`: the flags (enabled tokens of names of finite
 rank) are outside it, so the premise is consistent with the enabled tokens of the mask. -/
 example (N M : Name → Prop) (hN : NSet.Infinite N)
-    (hM : NSet.Infinite M) (Q R : IProp Ordinal.{0} B U) [HasRank Q 2] :
+    (hM : NSet.Infinite M) (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     (∃ n : Nat, flag n) ∗ Q ∗ ((∃ n : Nat, flag n) -∗ (∃ n : Nat, flag n) ∗ R) ⊢
       fupd (cut (Rank.succ (Rank.succ ω))) (dec D)
         (NSet.diff (cut (Rank.succ (Rank.succ ω))) (cut ω))
@@ -207,29 +209,30 @@ end Ordinal
 
 section WeakestPre
 open Iris.ProgramLogic
-variable {B : Type} {U : Type → Type} [UCMRA B]
-  {D : (r : Nat) → U (Carrier B U r) → IProp Nat B U} [Stratified D]
+variable {B : Type} {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [UCMRA B]
+  {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF} [Stratified D]
 variable {Expr State Obs Val : Type} [Language Expr State Obs Val]
-  [ProgramG (IProp Nat B U) State Val] [ProgramRank Nat B U State Val Rank.zero]
+  [ProgramG (IProp Nat B GF) State Val] [ProgramRank Nat B GF State Val Rank.zero]
 
 /-- An exclusive token of the base algebra. -/
-abbrev tok (t : B) : IProp Nat B U := Pred.ownM (World.base t)
+abbrev tok (t : B) : IProp Nat B GF := ownBase t
 
 /-- The token is exclusive. -/
-theorem tok_exclusive {t : B} (ht : ¬✓ (t • t)) : tok (U := U) t ∗ tok t ⊢ False :=
+theorem tok_exclusive {t : B} (ht : ¬✓ (t • t)) : tok (GF := GF) t ∗ tok t ⊢ False :=
   (Pred.ownM_op _ _).2.trans <| Pred.ownM_invalid _ <| by
     rwa [World.base_op, World.base_valid_iff]
 
 /-- The rank found for the body: `Nat.max 3 1`, that is `3` (the lower cut `3`, the rank `1` of
 the postcondition, the rank `0` of the program parameters and of the token). -/
-example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (t : B) :
+example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (t : B) :
     HasRank (iprop(pwp (cut 3) (dec D) ∅ ⊥ (cut 3) e Φ ∨ tok t)) 3 := inferInstance
 
 /-- A weakest precondition over the cut at `3`, stored in an invariant (one-shot, guarded by an
 exclusive token, with the rank found automatically), is used at the cut at `6`: give the token,
 open the invariant, take the weakest precondition out, close it, and reuse the weakest
 precondition over the cut at `6` with the mask `cut 6`. -/
-example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
+example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
     (t : B) (ht : ¬✓ (t • t)) :
     invP N (iprop(pwp (cut 3) (dec D) ∅ ⊥ (cut 3) e Φ ∨ tok t)) ∗ tok t ⊢
       pwp (cut 6) (dec D) ∅ ⊥ (cut 6) e Φ := by
@@ -252,7 +255,7 @@ example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : N
     · iexact Htok'
 
 /-- The same over the whole domain `NSet.univ`. -/
-example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
+example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
     (t : B) (ht : ¬✓ (t • t)) :
     invP N (iprop(pwp (cut 3) (dec D) ∅ ⊥ (cut 3) e Φ ∨ tok t)) ∗ tok t ⊢
       pwp NSet.univ (dec D) ∅ ⊥ NSet.univ e Φ := by
@@ -277,7 +280,7 @@ example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] (N : N
 
 /-- The rank found for a weakest precondition over the cut at `6` is `Nat.max 6 1`, that is `6`:
 an invariant storing it has its names at rank `6`. -/
-example (e : Expr) (Φ : Val → IProp Nat B U) [∀ v, HasRank (Φ v) 1] :
+example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] :
     HasRank (pwp (cut 6) (dec D) ∅ ⊥ (cut 6) e Φ) (Nat.max 6 1) := inferInstance
 
 /-- The boundary: an invariant storing a weakest precondition over the cut at `6` has its names
@@ -303,18 +306,19 @@ Note 1, §5: "a masked update defined entirely at `a` is already an example of s
 higher-order contract". -/
 
 section StoredUpdate
-variable {B : Type} {U : Type → Type} [UCMRA B]
-  {D : (r : Nat) → U (Carrier B U r) → IProp Nat B U} [Stratified D]
+variable {B : Type} {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [UCMRA B]
+  {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF} [Stratified D]
 
 /-- The rank found for a masked update over the cut at `3` with a postcondition of rank `1` is
 `Nat.max 3 1`, that is `3`; with a mask built from the cut by a difference. -/
-example (R : IProp Nat B U) [HasRank R 1] (N : Name → Prop) :
+example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) :
     HasRank (fupd (cut 3) (dec D) (cut 3) (NSet.diff (cut 3) (nspace 1 N)) R) 3 :=
   inferInstance
 
 /-- A masked update over the cut at `3`, stored in a one-shot invariant, is run at the cut at
 `6` with the mask `cut 6`. -/
-example (R : IProp Nat B U) [HasRank R 1] (N : Name → Prop) (t : B) (ht : ¬✓ (t • t)) :
+example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (t : B) (ht : ¬✓ (t • t)) :
     invP N (iprop(fupd (cut 3) (dec D) (cut 3) (cut 3) R ∨ tok t)) ∗ tok t ⊢
       fupd (cut 6) (dec D) (cut 6) (cut 6) R := by
   iintro ⟨#Hinv, Htok⟩

@@ -42,7 +42,7 @@ safe from the empty heap: two new ones, and the original `main` of
   `main_of_kit`, the same lemma (`main_after_init`, against every interface that contains the
   queue's). No task is proved again, and the token is used once.
 * **The closed world**: `mainSpawn_safe`, `mainPing_safe` and `main_static_safe`
-  (`pwpAt_adequacy_tokAuth_noLabels`, from the empty heap, at the ranks `Nat` with no application
+  (`pwpAt_adequacy_tokAuth_noLabels (GF := Over NoLabels RegF)`, from the empty heap, at the ranks `Nat` with no application
   labels; the queues at rank `1`, the master invariant at rank `2`, the program at the level `3`;
   the flag of `main` at rank `0`). The free registries of the initial base give the authority of
   the registry `0`, from which `queueLib_closed` allocates the master invariant and links the
@@ -81,22 +81,23 @@ def mainPingV : Val := hl_val(λ _,
   let q2 := v(&initV) #();
   v(&putV) q1 (v(&pingV), (q1, q2)))
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## A task that creates a queue each time it runs -/
 
 section Spawn
 
-variable [InvGS I QBase U] {r : I} {γ : Nat} {J : QIface I U}
+variable [LabelGS I QBase GF U] {r : I} {γ : Nat} {J : QIface I GF}
 
 variable (r) in
 /-- The coinduction hypothesis of `spawn` at the argument `a`: its call. -/
-abbrev spawnHyp (a : Val) : Cfg I U → QProp I U := fun c =>
+abbrev spawnHyp (a : Val) : Cfg I GF → QProp I GF := fun c =>
   iprop(⌜c = (cut r, hl(v(&spawnV) v(&a)), fun _ => iprop(True))⌝)
 
 /-- One call of `spawn`: create a queue (the rule of `init` gives its token), and put `spawn` at
 the same argument into it, as the coinduction hypothesis. -/
-theorem spawnHyp_pwp [Iface.Sub (queueLibIface r γ) J] (a : Val) (c : Cfg I U) :
+theorem spawnHyp_pwp [Iface.Sub (queueLibIface r γ) J] (a : Val) (c : Cfg I GF) :
     spawnHyp r a c ⊢ pwpAt r J (spawnHyp r a) c.1 c.2.1 c.2.2 := by
   iintro %hc
   subst hc
@@ -124,7 +125,7 @@ theorem spawn_spec [Iface.Sub (queueLibIface r γ) J] (a : Val) :
 /-- `mainSpawn`, one client proof against the interface of the library: create a queue and put
 `spawn` into it. -/
 theorem mainSpawn_spec :
-    ⊢ pwpAt r (queueLibIface (U := U) r γ) ⊥ (cut r) hl(v(&mainSpawnV) #())
+    ⊢ pwpAt r (queueLibIface (GF := GF) r γ) ⊥ (cut r) hl(v(&mainSpawnV) #())
       (fun _ => iprop(True)) := by
   hl_rec
   hl_bind
@@ -145,18 +146,18 @@ end Spawn
 
 section Ping
 
-variable [InvGS I QBase U] {r : I} {γ : Nat} {J : QIface I U}
+variable [LabelGS I QBase GF U] {r : I} {γ : Nat} {J : QIface I GF}
 
 variable (r γ) in
 /-- The coinduction hypothesis of `ping`: its call on a pair of registered queues, with their
 tokens. -/
-abbrev pingHyp : Cfg I U → QProp I U := fun c =>
+abbrev pingHyp : Cfg I GF → QProp I GF := fun c =>
   iprop(∃ x y : Val, ⌜c = (cut r, hl(v(&pingV) v((&x, &y))), fun _ => iprop(True))⌝ ∗
     tok γ x ∗ tok γ y)
 
 /-- One call of `ping` on `(x, y)`: put `ping` on `(y, x)` into `y`, with the token of `y`; the
 task put is the coinduction hypothesis, with both tokens. -/
-theorem pingHyp_pwp [Iface.Sub (queueLibIface r γ) J] (c : Cfg I U) :
+theorem pingHyp_pwp [Iface.Sub (queueLibIface r γ) J] (c : Cfg I GF) :
     pingHyp r γ c ⊢ pwpAt r J (pingHyp r γ) c.1 c.2.1 c.2.2 := by
   iintro ⟨%x, %y, %hc, #Hx, #Hy⟩
   subst hc
@@ -192,7 +193,7 @@ theorem ping_spec [Iface.Sub (queueLibIface r γ) J] {x y : Val} :
 /-- `mainPing`, one client proof against the interface of the library: create two queues, and
 put `ping` on them into the first. -/
 theorem mainPing_spec :
-    ⊢ pwpAt r (queueLibIface (U := U) r γ) ⊥ (cut r) hl(v(&mainPingV) #())
+    ⊢ pwpAt r (queueLibIface (GF := GF) r γ) ⊥ (cut r) hl(v(&mainPingV) #())
       (fun _ => iprop(True)) := by
   hl_rec
   hl_bind
@@ -230,8 +231,8 @@ whence the forms of the library (`decr_spec_tok`, …). -/
 
 section Family
 
-variable [InvGS I QBase U] {r : I} {tok : Val → QProp I U} [∀ q, Persistent (tok q)]
-  {J : QIface I U} [J.PersFrame] [Iface.Sub (CallSpec.family tok (queueCalls r)).iface J] {q : Val}
+variable [LabelGS I QBase GF U] {r : I} {tok : Val → QProp I GF} [∀ q, Persistent (tok q)]
+  {J : QIface I GF} [J.PersFrame] [Iface.Sub (CallSpec.family tok (queueCalls r)).iface J] {q : Val}
 
 /-- `decr` against a static interface of a family of queues over a persistent token, from the
 token of its queue: `decr_spec_sub` at the interface `queueIface r q ∪ J`, then
@@ -264,7 +265,7 @@ end Family
 
 section PerInstance
 
-variable [InvGS I QBase U] {r : I} {γ : Nat} {J : QIface I U} [J.PersFrame]
+variable [LabelGS I QBase GF U] {r : I} {γ : Nat} {J : QIface I GF} [J.PersFrame]
   [Iface.Sub (queueLibIface r γ) J] {q : Val}
 
 /-- `decr` against the library, from the token of its queue (`decr_spec_family` at the tokens of
@@ -295,7 +296,7 @@ end PerInstance
 
 section MainStatic
 
-variable [InvGS I QBase U] {r : I} {γ : Nat} {Nx : Name → Prop}
+variable [LabelGS I QBase GF U] {r : I} {γ : Nat} {Nx : Name → Prop}
 
 /-- **The original `main`, one client of the library.** The program `mainV` of
 `Examples/ProgramLogic/Library/TaskQueueClient.lean`, unchanged, returns `1`, as one client proof against the
@@ -305,7 +306,7 @@ interface `queueIface r q ∪ queueLibIface r γ`, where the rest is the client 
 (`main_after_init`, against every interface that contains the queue's). -/
 theorem main_static_spec (hr : Rank.zero < r) (hNx : NSet.Infinite Nx)
     (n : Int) :
-    ⊢ pwpAt r (queueLibIface (U := U) r γ) ⊥ (cut r) hl(v(&mainV) #n)
+    ⊢ pwpAt r (queueLibIface (GF := GF) r γ) ⊥ (cut r) hl(v(&mainV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   hl_rec
   hl_bind
@@ -322,14 +323,14 @@ end MainStatic
 
 /-- `mainSpawn` is safe: from the empty heap, however the main thread, the workers of the queues
 it creates and the tasks they run interleave, no thread of any reachable configuration is stuck
-(`pwpAt_adequacy_tokAuth_noLabels` at the ranks `Nat`, with no application labels, at the level
+(`pwpAt_adequacy_tokAuth_noLabels (GF := Over NoLabels RegF)` at the ranks `Nat`, with no application labels, at the level
 `3`: the queues at rank `1`, the master invariant at rank `2`, the registry `0` taken from the
 free registries of the initial base, the master invariant allocated and the library linked by
 `queueLib_closed`). -/
 theorem mainSpawn_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainSpawnV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  refine (pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 3)
+  refine (pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 3) (GF := Over NoLabels RegF)
     (φ := fun _ => True) ?_ es' σ' hsteps).1
   intro _
   iintro Hauth
@@ -344,7 +345,7 @@ theorem mainSpawn_safe (es' : List Exp) (σ' : State)
 theorem mainPing_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainPingV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
-  refine (pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 3)
+  refine (pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 3) (GF := Over NoLabels RegF)
     (φ := fun _ => True) ?_ es' σ' hsteps).1
   intro _
   iintro Hauth
@@ -362,7 +363,7 @@ level `3`). -/
 theorem main_static_safe (n : Int) (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&mainV) #n)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#1)) := by
-  refine pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 3)
+  refine pwpAt_adequacy_tokAuth_noLabels (I := Nat) (G := RegCam Val) (b := 3) (GF := Over NoLabels RegF)
     (φ := fun v => v = hl_val(#1)) ?_ es' σ' hsteps
   intro _
   iintro Hauth

@@ -66,16 +66,17 @@ def mainSubV : Val := hl_val(λ n,
   let d := v(&submitV) q g p;
   v(&waitV) d)
 
-variable {U : Type → Type} [LabelIn (SavedPredU Val) U]
+variable {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [LabelIn (SavedPredU Val) U]
 
 /-! ## The wrapper and `submit` -/
 
 section Submit
 
-variable [InvGS Nat FBase U] [SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := U))]
-  {s s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat U}
-  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat U → FProp Nat U}
-  {E : NSet (IName Nat)} {Φ Ψ : Val → FProp Nat U} {Φ' : Val → FProp Nat U}
+variable [LabelGS Nat FBase GF U] [SavedPredDec Val (LabelGS.interp (I := Nat) (B := FBase) (GF := GF))]
+  {s s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat GF}
+  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat GF → FProp Nat GF}
+  {E : NSet (IName Nat)} {Φ Ψ : Val → FProp Nat GF} {Φ' : Val → FProp Nat GF}
 
 /-- **Creating the wrapper** of `f` with the flag `d`: a function with the client's
 precondition `Φ` and the postcondition `True`. Its body passes the floor of `Φ b` to `f`
@@ -158,16 +159,16 @@ end Submit
 
 section Main
 
-variable [InvGS Nat FBase U] [SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := U))]
+variable [LabelGS Nat FBase GF U] [SavedPredDec Val (LabelGS.interp (I := Nat) (B := FBase) (GF := GF))]
   {s₀ r γ : Nat} {N : Name → Prop}
 
 /-- The precondition of `g`, declared by `g`: its argument is a cell holding an integer. -/
-abbrev gPre : Val → FProp Nat U := fun c =>
+abbrev gPre : Val → FProp Nat GF := fun c =>
   iprop(∃ (l : Loc) (m : Int), ⌜c = hl_val(#l)⌝ ∗ l ↦ hl_val(#m))
 
 /-- **Creating `g`** with its own specification (`gPre`, `True`, at the rank `0`). -/
-theorem g_create {J : FIface Nat U} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {Φ : Val → FProp Nat U} (hr0 : 0 < r)
+theorem g_create {J : FIface Nat GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
+    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)} {Φ : Val → FProp Nat GF} (hr0 : 0 < r)
     (hN : NSet.Infinite N) :
     iprop(∀ f, isFn 0 γ f gPre (fun _ => iprop(True)) -∗ Φ f) ⊢
       pwpAt r J X E hl(λ c, c ← !c + #1) Φ := by
@@ -192,7 +193,7 @@ declares its own specification (`g_create`); `submit` wraps it (`Submit.spec`), 
 program gives the floor of `g`'s precondition from its cell. -/
 theorem mainSub_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (n : Int) :
-    ⊢ pwpAt r (fnIface (U := U) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainSubV) #n)
+    ⊢ pwpAt r (fnIface (GF := GF) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainSubV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have hr0 : 0 < r := Nat.lt_trans h0 hr
   have hz : NSet.Subset (nspace 0 N) (cut r) := nspace_subset_cut hr0

@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Labels.Saved
+import NoStepIndex.Model.Saved.Saved
 import NoStepIndex.Examples.Model.Labels.Lookup
 
 /-! # Two libraries at one decoder
@@ -12,7 +12,7 @@ its labels and solve its open block, at one decoder:
   `[savedPropBlock.Solves D]` instance search derives `SavedDec D`, so
   `savedProp_alloc` and `savedProp_agree` apply.
 * **Lookups** (`NoStepIndex/Examples/Model/Labels/Lookup.lean`), an open block: the signature `LookupU`
-  with the operator `lookup i ↦ ∃ x : LabelAt B U r, tag (r, i) ⟨r, x⟩ ∗ decAt r X x` (and `both p
+  with the operator `lookup i ↦ ∃ x : LabelAt B GF U r, tag (r, i) ⟨r, x⟩ ∗ decAt r X x` (and `both p
   i` the parameter `p` next to it), which ranges over *all* the labels of rank `r` of the ambient
   signature, those of the other libraries included: a genuinely recursive open block
   (`LookupExamples.lookupBlock`). Its laws (`lookup_eq`, `lookup_intro`, `lookup_elim`,
@@ -58,17 +58,17 @@ variable {I : Type u} [Rank I] {B : Type u} [UCMRA B]
 abbrev SavedLookupU : Type u → Type u := LabelSum SavedPropU LookupU
 
 /-- The ambient open block: the sum of the open blocks of the two libraries. -/
-abbrev savedLookupBlock : SubBlock I B SavedLookupU SavedLookupU :=
+abbrev savedLookupBlock : SubBlock I B (Over SavedLookupU RegF) SavedLookupU SavedLookupU :=
   savedPropBlock.sum lookupBlock
 
 /-- The least decoder of the program. -/
-abbrev savedLookupLfp : (r : I) → SavedLookupU (Carrier B SavedLookupU r) →
-    IProp I B SavedLookupU :=
+abbrev savedLookupLfp : (r : I) → SavedLookupU (Carrier B (Over SavedLookupU RegF) r) →
+    IProp I B (Over SavedLookupU RegF) :=
   blockLfp savedLookupBlock
 
 /-- The greatest decoder of the program. -/
-abbrev savedLookupGfp : (r : I) → SavedLookupU (Carrier B SavedLookupU r) →
-    IProp I B SavedLookupU :=
+abbrev savedLookupGfp : (r : I) → SavedLookupU (Carrier B (Over SavedLookupU RegF) r) →
+    IProp I B (Over SavedLookupU RegF) :=
   blockGfp savedLookupBlock
 
 /-- Both decoders are stratified, and at both instance search finds the hypotheses of both
@@ -79,9 +79,9 @@ example : (Stratified (savedLookupLfp (I := I) (B := B)) ∧ SavedDec (savedLook
       (B := B)) ∧ (lookupBlock (I := I) (B := B)).Solves savedLookupGfp) :=
   ⟨⟨inferInstance, inferInstance, inferInstance⟩, ⟨inferInstance, inferInstance, inferInstance⟩⟩
 
-variable {D : (r : I) → SavedLookupU (Carrier B SavedLookupU r) → IProp I B SavedLookupU}
+variable {D : (r : I) → SavedLookupU (Carrier B (Over SavedLookupU RegF) r) → IProp I B (Over SavedLookupU RegF)}
   [savedLookupBlock.IsFixedPoint D] {S E : NSet (IName I)} {N N₀ : Name → Prop} {r : I}
-  {P Q : IProp I B SavedLookupU}
+  {P Q : IProp I B (Over SavedLookupU RegF)}
 
 /-- Saved propositions agree at the program's labels. -/
 example (k : IName I) [HasRank P r] [HasRank Q r] :
@@ -168,12 +168,12 @@ abbrev ThreeU (A : Type u) : Type u → Type u :=
   LabelSum SavedPropU (LabelSum (SavedPredU A) LookupU)
 
 /-- The ambient open block of the three libraries. -/
-abbrev threeBlock (A : Type u) : SubBlock I B (ThreeU A) (ThreeU A) :=
+abbrev threeBlock (A : Type u) : SubBlock I B (Over (ThreeU A) RegF) (ThreeU A) (ThreeU A) :=
   savedPropBlock.sum ((savedPredBlock A).sum lookupBlock)
 
 /-- Instance search finds the hypotheses of all three libraries, at the least and at the greatest
 decoder, and at any solution of the ambient block. -/
-example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU A))
+example (D : (r : I) → ThreeU A (Carrier B (Over (ThreeU A) RegF) r) → IProp I B (Over (ThreeU A) RegF))
     [(threeBlock A).IsFixedPoint D] :
     (SavedDec (blockGfp (threeBlock (I := I) (B := B) A)) ∧
       SavedPredDec A (blockGfp (threeBlock (I := I) (B := B) A)) ∧
@@ -190,9 +190,9 @@ example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU
 
 /-- In the sum of three, the libraries' laws apply at one decoder: allocate a saved predicate
 and a saved proposition, and close a lookup through the tag of the saved predicate. -/
-example (D : (r : I) → ThreeU A (Carrier B (ThreeU A) r) → IProp I B (ThreeU A))
+example (D : (r : I) → ThreeU A (Carrier B (Over (ThreeU A) RegF) r) → IProp I B (Over (ThreeU A) RegF))
     [(threeBlock A).IsFixedPoint D] {S E : NSet (IName I)} {N : Name → Prop} {r : I}
-    (Φ : A → IProp I B (ThreeU A)) [∀ a, HasRank (Φ a) r] (P : IProp I B (ThreeU A))
+    (Φ : A → IProp I B (Over (ThreeU A) RegF)) [∀ a, HasRank (Φ a) r] (P : IProp I B (Over (ThreeU A) RegF))
     [HasRank P r] (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
     ⊢ fupd S (dec D) E E iprop(∃ k k', savedPred k Φ ∗ savedProp k' P ∗

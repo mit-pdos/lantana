@@ -11,7 +11,7 @@ predicate, chosen when the closure is created. Through it a function carries its
                         savedPred k₁ (fun b => floor s (Φ b)) ∗
                         savedPred k₂ (fun b => floor s (Ψ b))
 
-for arbitrary predicates `Φ Ψ : Val → FProp Nat U`: no rank is asked of them, since what is saved
+for arbitrary predicates `Φ Ψ : Val → FProp Nat GF`: no rank is asked of them, since what is saved
 is their floor at `s`, which fits at `s` whatever they are (`Model/Tower/Floor.lean`). It is the
 persistent triple `{floor s (Φ a)} f a {v. floor s (Ψ (a, v))}`: persistent, of the rank `s + 1`
 whatever the code of `f` and whatever `Φ` and `Ψ` (`hasRank_isFn`). The table is fixed once
@@ -41,7 +41,7 @@ rewriting (the example after `savedPre_intro`; `Examples/ProgramLogic/Tokens/Tok
   have the rank `s₀`, and `isFn` with the floor of `Φ a` gives a token with one, when `s < s₀`.
 * `fn_adequacy_saved`: adequacy at the labels `SavedU Val` with the interpretation
   `SavedU.interp` (`Closures.fn_adequacy_of_invGS`); the client is proved for every instance
-  `InvGS` that decodes saved predicates trivially. -/
+  `LabelGS` that decodes saved predicates trivially. -/
 
 noncomputable section
 
@@ -55,7 +55,8 @@ open HeapLangNotation
 open Closures (FBase FProp Cfg FIface fnTok fnIface savedEntry savedPre savedPost tableFits_saved
   pwp_fn_call_saved pwpAt_fn_create_saved fn_adequacy_of_invGS)
 
-variable {U : Type → Type} [LabelIn (SavedPredU Val) U]
+variable {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [LabelIn (SavedPredU Val) U]
 
 /-! ## Functions with their own specification -/
 
@@ -65,11 +66,11 @@ section Defs
 `Φ` and the postcondition `Ψ` (over the pairs `(a, v)`), stored as their floors at the rank `s`:
 the persistent triple `{floor s (Φ a)} f a {v. floor s (Ψ (a, v))}`, whose rank depends neither
 on the code of `f` nor on `Φ` and `Ψ`. -/
-def isFn (s γ : Nat) (f : Val) (Φ Ψ : Val → FProp Nat U) : FProp Nat U :=
+def isFn (s γ : Nat) (f : Val) (Φ Ψ : Val → FProp Nat GF) : FProp Nat GF :=
   iprop(∃ k₁ k₂ : IName Nat, fnTok γ f (savedEntry k₁ k₂) ∗
     savedPred k₁ (fun b => floor s (Φ b)) ∗ savedPred k₂ (fun b => floor s (Ψ b)))
 
-variable {s γ : Nat} {f : Val} {Φ Ψ : Val → FProp Nat U}
+variable {s γ : Nat} {f : Val} {Φ Ψ : Val → FProp Nat GF}
 
 /-- `isFn`, unfolded. -/
 theorem isFn_eq : isFn s γ f Φ Ψ = iprop(∃ k₁ k₂ : IName Nat, fnTok γ f (savedEntry k₁ k₂) ∗
@@ -96,7 +97,7 @@ end Defs
 
 section Rules
 
-variable {s r γ : Nat} {Φ Ψ : Val → FProp Nat U}
+variable {s r γ : Nat} {Φ Ψ : Val → FProp Nat GF}
 
 /-- **Creation with its own specification**: at the level `r` above `s`, against an ambient
 interface that contains the table of saved predicates, at any mask and any coinduction
@@ -104,11 +105,11 @@ hypothesis, the closure expression `rec f y := body` is registered with `Φ` and
 body at every argument `a` from `isFn` of the function itself and the floor of `Φ a` to the floor
 of `Ψ (a, v)`, persistently. The two saved predicates are allocated in a namespace `N` of rank
 `s` with infinitely many names. -/
-theorem isFn_create [InvGS Nat FBase U]
-    [SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := U))] {J : FIface Nat U}
+theorem isFn_create [LabelGS Nat FBase GF U]
+    [SavedPredDec Val (LabelGS.interp (I := Nat) (B := FBase) (GF := GF))] {J : FIface Nat GF}
     [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {N : Name → Prop}
-    {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat U}
+    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)} {N : Name → Prop}
+    {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat GF}
     (hs : s < r) (hN : NSet.Infinite N) :
     iprop((□ ∀ a, isFn s γ (Val.rec_ f y body) Φ Ψ -∗ floor s (Φ a) -∗
           pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a)
@@ -139,9 +140,9 @@ theorem isFn_create [InvGS Nat FBase U]
 contains the table of saved predicates, at a mask that contains `cut r` and any coinduction
 hypothesis, from `isFn` and the floor of `Φ a`, the application `fv a` returns a value `v` with
 the floor of `Ψ (a, v)`. -/
-theorem isFn_call {S : NSet (IName Nat)} {d : Label Nat FBase U → FProp Nat U}
-    {J : FIface Nat U} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat U → FProp Nat U} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat U} {fv a : Val}
+theorem isFn_call {S : NSet (IName Nat)} {d : Label Nat FBase GF U → FProp Nat GF}
+    {J : FIface Nat GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
+    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat GF} {fv a : Val}
     (hs : s < r) (hE : NSet.Subset (cut r) E) :
     iprop(isFn s γ fv Φ Ψ ∗ floor s (Φ a) ∗ (∀ v, floor s (Ψ hl_val((&a, &v))) -∗ Φ' v)) ⊢
       pwp S d J X E hl(v(&fv) v(&a)) Φ' := by
@@ -160,14 +161,14 @@ theorem isFn_call {S : NSet (IName Nat)} {d : Label Nat FBase U → FProp Nat U}
 
 /-- The preconditions of the table at a bound `s₀` are preconditions at every bound `r ≥ s₀`. -/
 theorem savedPre_mono {s₀ : Nat} (h : s₀ ≤ r) {x a : Val} :
-    savedPre (U := U) s₀ x a ⊢ savedPre r x a := by
+    savedPre (GF := GF) s₀ x a ⊢ savedPre r x a := by
   unfold savedPre
   exact exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
     sep_mono_left (pure_mono fun h' => ⟨Nat.lt_of_lt_of_le h'.1 h, h'.2⟩)
 
 /-- The preconditions of the table at the bound `s₀` have the rank `s₀` (`tableFits_saved`). -/
-instance hasRank_savedPre (s₀ : Nat) (x a : Val) : HasRank (savedPre (U := U) s₀ x a) s₀ :=
-  ⟨(tableFits_saved (U := U) s₀).fits_pre x a⟩
+instance hasRank_savedPre (s₀ : Nat) (x a : Val) : HasRank (savedPre (GF := GF) s₀ x a) s₀ :=
+  ⟨(tableFits_saved (GF := GF) s₀).fits_pre x a⟩
 
 /-- A function with its own specification and the floor of its precondition `Φ a` give a token
 of the table with a precondition of the table at every bound `s₀` above `s`. -/
@@ -190,8 +191,8 @@ theorem savedPre_intro {s₀ : Nat} {f a : Val} (hs : s < s₀) :
 cell `l`, holding `0` before and `1` after: the precondition `floor 0 (l ↦ #0)` is given by
 `iexact` from the points-to, with a handle of rank `1` in the context, and the returned
 `floor 0 (l ↦ #1)` is loaded from as the points-to it is. -/
-example {S : NSet (IName Nat)} {d : Label Nat FBase U → FProp Nat U} {J : FIface Nat U}
-    [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat U → FProp Nat U}
+example {S : NSet (IName Nat)} {d : Label Nat FBase GF U → FProp Nat GF} {J : FIface Nat GF}
+    [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat GF → FProp Nat GF}
     {E : NSet (IName Nat)} (hr : 0 < r) (hE : NSet.Subset (cut r) E) {fv : Val} {l : Loc} :
     iprop(isFn 0 γ fv (fun _ => l ↦ hl_val(#0)) (fun _ => l ↦ hl_val(#1)) ∗ l ↦ hl_val(#0)) ⊢
       pwp S d J X E hl(v(&fv) #(); !#l) (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
@@ -213,19 +214,19 @@ end Rules
 
 /-- **Adequacy for the clients of the table of saved predicates.** At the ranks `Nat`, with the
 labels `SavedU Val` and their interpretation `SavedU.interp`, a client at a level `r` against the
-interface of the table of saved predicates (registry `0`), proved for every instance `InvGS` that
+interface of the table of saved predicates (registry `0`), proved for every instance `LabelGS` that
 decodes saved predicates trivially, with a pure postcondition `φ`, run from the empty heap: no
 thread of any reachable configuration is stuck, and a value returned by the main thread satisfies
 `φ` (`Closures.fn_adequacy_of_invGS` at the decoder `SavedU.interp`). -/
 theorem fn_adequacy_saved {r : Nat} {e : Exp} {φ : Val → Prop}
-    (h : ∀ [InvGS Nat FBase (SavedU Val)]
-      [SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := SavedU Val))],
+    (h : ∀ [LabelGS Nat FBase (Over (SavedU Val) RegF) (SavedU Val)]
+      [SavedPredDec Val (LabelGS.interp (I := Nat) (B := FBase) (U := SavedU Val))],
       ⊢ pwpAt r (fnIface r 0 (savedPre (U := SavedU Val) r) (savedPost r)) ⊥ (cut r) e
         (fun v => iprop(⌜φ v⌝)))
     (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
-  letI : InvGS Nat FBase (SavedU Val) := ⟨SavedU.interp⟩
-  haveI : SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := SavedU Val)) :=
+  letI : LabelGS Nat FBase (Over (SavedU Val) RegF) (SavedU Val) := ⟨SavedU.interp⟩
+  haveI : SavedPredDec Val (LabelGS.interp (I := Nat) (B := FBase) (U := SavedU Val)) :=
     SavedU.savedPredDec_interp
   fn_adequacy_of_invGS _ _ h es' σ' hsteps
 
