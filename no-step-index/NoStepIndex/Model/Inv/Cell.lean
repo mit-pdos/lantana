@@ -22,7 +22,11 @@ so it is a discrete unital resource algebra by instance search. The named elemen
 cell, and the allocation update `Cell.fresh ~~> Cell.tag c • Cell.dis` sets the label. Two
 inclusion laws (`eq_of_tag_inc_tag`, `not_tag_inc_unit`) read a label off a resource in the
 model; neither a label nor the enabled token is below the unit (`not_tag_ord_unit`,
-`not_en_ord_unit`). -/
+`not_en_ord_unit`).
+
+Both instances of the registry interface have a cell for every name: in the tower
+(`NoStepIndex/Model/InvTower/Registry.lean`), at every rank, over the labels of that rank; on the
+flat world (`NoStepIndex/Model/Inv/Flat.lean`), over a type of labels given beforehand. -/
 
 noncomputable section
 
