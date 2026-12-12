@@ -21,9 +21,8 @@ points `Sw` such that `yield` calls the switch at one of them.
 `yield`, both calling the switch at `sw`, `procA` and `procB`; process `0` runs `procA` and
 process `1` runs `procB`. The contexts, payloads and boot are those of
 `Examples/ProgramLogic/Kernel/Boot.lean` (`coopCs`, `coopPay`, `boot_spec`: both harts run the
-scheduler). `coopProg` is the one with the
-`swtch` instruction at `aSwtch` (`coopCode`); the one with the switch as a routine is in
-`Examples/ProgramLogic/Kernel/CoopRoutine.lean`.
+scheduler). `coopProg` is the one with the `swtch` instruction at `aSwtch` (`coopCode`); the one
+with the switch as a routine is in `Examples/ProgramLogic/Kernel/CoopRoutine.lean`.
 
 **The initialisation** (`CoopCode.wp`). The initial state `coopInit` has every cell, all `0`
 except `tp` of hart `h` (`sctxAddr h`) and the save cells of the processes (`procA`, `procB`).
