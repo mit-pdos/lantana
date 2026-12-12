@@ -53,7 +53,7 @@ unfold exactly (`blockLfp_unfold`, `blockGfp_unfold`). The least admits inductio
 `blockGfp_coind_strong`); induction and strong coinduction come from the order base, through the
 two equations. The least is below the greatest (`blockLfp_le_blockGfp`).
 
-**What it costs.** `blockLfp` and `blockGfp` are defined as knowledge at a cut, so they no longer
+**What it costs.** `blockLfp` and `blockGfp` are defined as knowledge at a cut, so they do not
 unfold to `lfp` and `gfp` by definition: they unfold to a quantifier over the knowledges that the
 operator generates in the closed world, and the definitions by `lfp` and `gfp` are the two
 equations. A client uses the laws of this file and does not unfold the definitions. What is
