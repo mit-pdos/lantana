@@ -6,11 +6,13 @@ module
 
 public import Lantana.BaseLogic.Ghost.Own
 public import NoStepIndex.Model.Tower.Floor
+public import NoStepIndex.Model.InvTower.Registry
 
 /-! # The propositions of Lantana
 
 A world signature `GF` fixes the rank order, the cameras of the first-order ghost state, the
-ghost state at the ranks and the application labels. `IProp GF` is the type of propositions of
+ghost state at the ranks with the registry of invariants among its components, and the
+application labels. `IProp GF` is the type of propositions of
 the tower of worlds at that signature (`no-step-index/README.md`), whose base is the ghost
 resource of the cameras `GF.G` and whose ghost state at each rank is `GF.F`; `ElemG GF A` places
 the camera `A` in the base, so that `iOwn γ a : IProp GF` owns `a : A` at the ghost name `γ`.
@@ -27,7 +29,7 @@ open Iris NoStepIndex
 universe u v
 
 /-- A world signature: the rank order, the cameras of the first-order ghost state, the ghost
-state at the ranks, the application labels. -/
+state at the ranks, the application labels, and the registry of invariants in the ghost state. -/
 structure WorldSig where
   /-- The rank order. -/
   I : Type u
@@ -39,8 +41,10 @@ structure WorldSig where
   [ucmra : ∀ X, UCMRA (F X)]
   /-- The application labels, over the raw predicates of a rank. -/
   U : Type u → Type u
+  /-- The registry of invariants, over the labels `U`, is a component of the ghost state. -/
+  [invIn : InvIn F U]
 
-attribute [instance] WorldSig.rank WorldSig.ucmra
+attribute [instance] WorldSig.rank WorldSig.ucmra WorldSig.invIn
 
 /-- The propositions at a world signature. -/
 abbrev IProp (GF : WorldSig.{u}) : Type u := NoStepIndex.IProp GF.I (Ghost.GRes GF.G) GF.F

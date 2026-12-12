@@ -6,7 +6,7 @@ module
 
 public import Lantana.BaseLogic.IProp
 public import Iris.BI
-public import NoStepIndex.Ghost.Lib.MonoList
+public import Lantana.BaseLogic.Ghost.Lib.MonoList
 public import Iris.ProofMode
 public import Lantana.ProgramLogic.Configuration
 public import Lantana.Prelude.List

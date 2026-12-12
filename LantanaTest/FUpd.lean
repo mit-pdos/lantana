@@ -28,7 +28,7 @@ noncomputable def TestGF : WorldSig.{0} where
   U := U₀
 
 noncomputable instance : CInvG TestGF where
-  inv := NoStepIndex.ElemG.ofEq 0 rfl
+  inv := ElemG.ofEq 0 rfl
 
 /-- The empty interpretation. -/
 noncomputable def interp₀ :

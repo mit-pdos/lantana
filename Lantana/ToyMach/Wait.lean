@@ -90,7 +90,7 @@ theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
 flag. -/
 theorem eq_one_of_prefix {l : List Nat} {t v : Nat} (hpre : l <+: [0, 1]) (hv : l[t]? = some v)
     (ht : 1 ≤ t) : v = 1 := by
-  have h := NoStepIndex.MonoList.prefix_getElem? hpre hv
+  have h := MonoList.prefix_getElem? hpre hv
   rcases t with _ | _ | t
   · exact absurd ht (Nat.lt_irrefl 0)
   · exact (Option.some.inj h).symm

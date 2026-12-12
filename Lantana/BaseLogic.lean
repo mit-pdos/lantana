@@ -4,7 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.BaseLogic.Ghost.Res
+public import Lantana.BaseLogic.Ghost.Own
+public import Lantana.BaseLogic.Ghost.Lib.GhostVar
+public import Lantana.BaseLogic.Ghost.Lib.GhostMap
+public import Lantana.BaseLogic.Ghost.Lib.MonoNat
+public import Lantana.BaseLogic.Ghost.Lib.MonoZ
+public import Lantana.BaseLogic.Ghost.Lib.MonoList
+public import Lantana.BaseLogic.Ghost.Lib.GenHeap
 public import Lantana.BaseLogic.IProp
+public import Lantana.BaseLogic.Mask.CoPset
+public import Lantana.BaseLogic.Mask.FUpd
+public import Lantana.BaseLogic.Mask.Invariants
 public import Lantana.BaseLogic.FUpd
 public import Lantana.BaseLogic.ClosedWorld
 public import Lantana.BaseLogic.Invariants

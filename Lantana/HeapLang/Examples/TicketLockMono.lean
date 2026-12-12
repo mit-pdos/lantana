@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import NoStepIndex.Ghost.Lib.MonoZ
+public import Lantana.BaseLogic.Ghost.Lib.MonoZ
 public import Lantana.HeapLang.Examples.TicketLock
 
 /-! # The ticket lock whose guarantee records that `next` never decreases

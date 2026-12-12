@@ -201,7 +201,7 @@ def FactsHold (σ : St) (tp : ThreadPool Exp) (l : List Fact) : Prop :=
 
 /-- The ghost state of the language: the temporal layer and the name of the facts. -/
 class GroupGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
-  [factsG : NoStepIndex.MonoListG GF.G Fact]
+  [factsG : Lantana.MonoListG GF.G Fact]
   /-- The name of the facts. -/
   factsName : GName
 

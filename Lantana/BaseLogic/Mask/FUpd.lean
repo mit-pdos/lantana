@@ -9,9 +9,9 @@ public import Lantana.BaseLogic.Mask.CoPset
 
 /-! # The fancy update of the tower, with `CoPset` masks
 
-`InvGS GF` is the invariant state of the world signature `GF`: the registry of invariants, a
-component of the ghost state at the ranks (`InvIn GF.F GF.U`), and a stratified interpretation of
-the application labels, which gives the decoder of the development (`InvGS.toLabelGS`). Its fancy
+`InvGS GF` is the invariant state of the world signature `GF`: a stratified interpretation of the
+application labels, over the registry of invariants of the world (`InvIn GF.F GF.U`); it gives
+the decoder of the development (`InvGS.toLabelGS`). Its fancy
 update `|={E₁,E₂}=> P` (Iris-Lean's `FUpd`) is `NoStepIndex.fupd` with world satisfaction over
 every name, at the names of the masks (`Mask.names`). The laws carry Iris-Lean's names in the
 namespace `Mask` (Iris-Lean's need `BIFUpdate`, which has no instance here: its law `except0`
@@ -24,17 +24,13 @@ open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
 
 universe u
 
-/-- The invariant state of a world signature: the registry of invariants in its ghost state, and
-a stratified interpretation of the application labels. -/
+/-- The invariant state of a world signature: a stratified interpretation of the application
+labels. -/
 class InvGS (GF : WorldSig.{u}) where
-  /-- The registry of invariants is a component of the ghost state at the ranks. -/
-  [invIn : InvIn GF.F GF.U]
   /-- The interpretation of the application labels. -/
   interp : (r : GF.I) → GF.U (Carrier (GRes GF.G) GF.F r) → IProp GF
   /-- The interpretation is stratified. -/
   [stratified : Stratified interp]
-
-attribute [instance_reducible, instance] InvGS.invIn
 
 attribute [instance] InvGS.stratified
 

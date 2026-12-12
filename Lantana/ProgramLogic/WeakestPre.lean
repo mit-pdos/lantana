@@ -11,7 +11,7 @@ Modified by the Lantana-Lean Contributors; the module documentation describes th
 -/
 module
 
-public import NoStepIndex.Fixpoint.GPaco
+public import Lantana.ProgramLogic.GPaco
 public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.ProgramLogic.Notation
@@ -19,12 +19,12 @@ public import Lantana.ProgramLogic.Notation
 /-! # The liveness weakest precondition `lWP`
 
 `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}` is generalized parameterized coinduction (`gpaco`,
-`NoStepIndex/Fixpoint/GPaco.lean`) over `lwp.pre`, whose step is `lwp.step`, up to the closure
-`lwp.clo` (bind, weakening, model updates, custody of the state interpretation): `r` is usable at
-once (`lwp_base`), `g` after a step (`lwp_step_intro`). Loops are proved by coinduction,
-`lwp_cofix` and `lwp_cofix_indexed`, whose hypotheses on the new `g'` are entailments; `lwp_coind`
-and its variants are their forms in the proof mode. The plain `lWP e @ s; i; E {{ Φ }}` is the
-greatest fixed point of `lwp.pre` (`lwp_unfold`). Then the structural and derived rules and the
+`NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`) over `lwp.pre`, whose step is `lwp.step`, up
+to the closure `lwp.clo` (bind, weakening, model updates, custody of the state interpretation):
+`r` is usable at once (`lwp_base`), `g` after a step (`lwp_step_intro`). Loops are proved by
+coinduction, `lwp_cofix` and `lwp_cofix_indexed`, whose hypotheses on the new `g'` are
+entailments; `lwp_coind` and its variants are their forms in the proof mode. The plain
+`lWP e @ s; i; E {{ Φ }}` is the greatest fixed point of `lwp.pre` (`lwp_unfold`). Then the structural and derived rules and the
 proof-mode instances; see `docs/program-logic.md`, §2.
 -/
 

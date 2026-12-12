@@ -9,8 +9,9 @@ public import Lantana.BaseLogic.Mask.FUpd
 /-! # Invariants in `CoPset` namespaces
 
 `Mask.inv N P`, for a namespace `N` and a body `P` of rank `r` (`HasRank P r`), is the tower's
-`invP` at the local names of `↑N`, in the registry of the ghost state (`InvIn GF.F GF.U`): a tag at a name of rank `r` in `↑N`, of rank `Rank.succ r`
-(`HasRank.inv`), and not of rank `r` (`not_fits_inv`; its floor at `r` is `False`, `floor_inv`).
+`invP` at the local names of `↑N`, in the registry of the world (`InvIn GF.F GF.U`): a tag at a
+name of rank `r` in `↑N`, of rank `Rank.succ r` (`HasRank.inv`), and not of rank `r`
+(`not_fits_inv`; its floor at `r` is `False`, `floor_inv`).
 Lantana's rules without the later (`inv_alloc`, `inv_alloc_open`, `inv_acc`, `inv_acc_strong`,
 `inv_open_fupd`), and `iinv` opens the handle (`IntoInv`, `IntoAcc`). -/
 
@@ -39,7 +40,7 @@ theorem Mask.fupd_acc_mask_subset {PROP : Type _} [BI PROP] [BIAffine PROP] [BIU
   iexact HY
 
 section
-variable {GF : WorldSig.{u}} [InvIn GF.F GF.U]
+variable {GF : WorldSig.{u}}
 
 namespace Mask
 

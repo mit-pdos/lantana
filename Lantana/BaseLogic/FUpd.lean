@@ -8,10 +8,10 @@ public import Lantana.BaseLogic.Mask.FUpd
 
 /-! # The fancy update
 
-The invariant state of the world signature `GF` is `InvGS GF` (`Lantana/BaseLogic/Mask/FUpd.lean`):
-the registry of invariants in the ghost state at the ranks and the interpretation of the
-application labels, which propositions may depend on, with world satisfaction over every name;
-its fancy update `|={E₁,E₂}=> P` has `CoPset` masks. The laws of `Lantana.Mask` under
+The invariant state of the world signature `GF` is `InvGS GF` (`Lantana/BaseLogic/Mask/FUpd.lean`),
+the interpretation of the application labels, which propositions may depend on, over the registry
+of invariants of the world, with world satisfaction over every name; its fancy update
+`|={E₁,E₂}=> P` has `CoPset` masks. The laws of `Lantana.Mask` under
 Iris-Lean's names, the pure facts under updates (`fupd_pure_keep`, …) and soundness
 (`fupd_soundness`, and from nothing `fupd_soundness_emp`). -/
 

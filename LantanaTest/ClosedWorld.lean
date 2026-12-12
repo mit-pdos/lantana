@@ -24,7 +24,7 @@ noncomputable def oneCamera : GSig.{1} := fun
 /-- The closed world of `oneCamera`, at the ranks `Ordinal.{0}`. -/
 noncomputable abbrev OneGF : WorldSig.{1} := WorldSig.closed oneCamera
 
-noncomputable instance : CInvG OneGF := ⟨NoStepIndex.ElemG.ofEqLift 0 rfl⟩
+noncomputable instance : CInvG OneGF := ⟨ElemG.ofEqLift 0 rfl⟩
 
 variable {N : Namespace}
 

@@ -160,7 +160,7 @@ theorem sentVar_alloc :
   imod ghost_var_alloc (G := GF.G) ([] : List Nat) with ⟨%γ, H⟩
   imodintro
   iexists γ
-  have h := ghost_var_split (I := GF.I) (U := GF.U) (G := GF.G) γ ([] : List Nat) (1 : Qp).half
+  have h := ghost_var_split (I := GF.I) (F := GF.F) (G := GF.G) γ ([] : List Nat) (1 : Qp).half
     (1 : Qp).half
   rw [Qp.half_add_half] at h
   unfold sentVar

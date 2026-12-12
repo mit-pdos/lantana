@@ -32,7 +32,8 @@ class GhostVarG (G : GSig.{u}) (A : Type w) where
 
 attribute [reducible, instance] GhostVarG.elemG
 
-variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} {A : Type w} [GhostVarG G A]
+variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} {A : Type w}
+  [GhostVarG G A]
 
 /-- Ownership of the fraction `dq` of the ghost variable `γ`, which holds `a`. -/
 def ghost_var (γ : GName) (dq : DFrac) (a : A) : IProp I (GRes G) F :=

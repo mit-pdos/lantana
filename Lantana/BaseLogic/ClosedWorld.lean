@@ -62,11 +62,8 @@ def interp : (r : (closed G).I) → (closed G).U (Carrier (GRes (closed G).G) (c
 
 instance : Stratified (interp (G := G)) := ⟨fun _ u => nomatch u⟩
 
-/-- The registry of invariants, and the interpretation of the application labels: there are
-none. -/
-instance invGS : InvGS (closed G) where
-  invIn := InvIn.refl
-  interp := interp
+/-- The interpretation of the application labels: there are none. -/
+instance invGS : InvGS (closed G) := ⟨interp⟩
 
 end WorldSig.closed
 

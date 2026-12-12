@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import NoStepIndex.Ghost.Lib.GhostVar
+public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 public import Lantana.ProgramLogic.Coind
 public import Lantana.HeapLang.Examples.Lib
 
@@ -89,7 +89,7 @@ variable {GF : WorldSig} [HandoffG GF]
 /-- A ghost variable is two halves. -/
 theorem ghostVar_halves (γ : GName) (a : OblId) :
     (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  have h := ghost_var_split (I := GF.I) (U := GF.U) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
+  have h := ghost_var_split (I := GF.I) (F := GF.F) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iintro H
   iapply h $$ H

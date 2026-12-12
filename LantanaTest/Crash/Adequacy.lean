@@ -153,7 +153,7 @@ omit [InvGS GF] [ModelGS Empty GF] in
 /-- The ghost variable of the state splits in two halves. -/
 theorem stVar_halves (b f : Bool) :
     stVar (GF := GF) 1 b f ⊢ stVar (Qp.half 1) b f ∗ stVar (Qp.half 1) b f := by
-  have h := ghost_var_split (I := GF.I) (U := GF.U) (G := GF.G) (CrashGS.varName GF) (b, f)
+  have h := ghost_var_split (I := GF.I) (F := GF.F) (G := GF.G) (CrashGS.varName GF) (b, f)
     (Qp.half 1) (Qp.half 1)
   rw [Qp.half_add_half] at h
   exact wand_entails h

@@ -5,8 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace.GuaranteeInfer
-public import NoStepIndex.Tower.Saved
-public import NoStepIndex.Ghost.Lib.GhostMap
+public import NoStepIndex.Model.Saved.Saved
+public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 
 /-! # Temporal formulas in ghost state
 
