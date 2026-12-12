@@ -394,7 +394,8 @@ state interpretation first cannot have. -/
 example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.work 1], ())) :
     safetyIris (Val := Unit) 0 (fun _ _ => True) τ := by
-  refine lwp_adequacy_safety_si_late (PROP := IProp GF) (Idx := Empty) () [.work 1] 0 (fun _ _ => True) τ
+  refine lwp_adequacy_safety_si_late (PROP := IProp GF) (Idx := Empty) () [.work 1] 0
+    (fun _ _ => True) τ
     hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit Nat.zero_lt_one ?_
   intro _ _
   rw [show List.range [Exp.work 1].length = [0] from rfl]
