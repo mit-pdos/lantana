@@ -12,13 +12,13 @@ public import NoStepIndex.Tower.Floor
 
 /-! # Temporal guarantees `P ⊨ₜ[s] G`: records, bundles and the one-step property
 
-The guarantee `P ⊨ₜ[s] G` (`guarAt`) at the rank `s`: whenever `P` holds, the rest of the
+The guarantee `P ⊨ₜ[s] G` (`guarAt`) at the level `s`: whenever `P` holds, the rest of the
 execution satisfies the trace property `G`, recorded at `s`; `P ⊨ₜ G` (`guar`) is the guarantee
 at the rank found for `P`. The certificates and bundles of the checks (`cert`, `bundle`), the
-one-step properties of a running system (`physStep`, and `sysStep` at a rank), the records of a
-fact after a step (`record`) and their floors (`recordAt`), the canonical properties
-`TrProp.canonAt` and `TrProp.canon` and the classes of state facts (`StateFact`,
-`StateEventsFact`). See `docs/trace-without-step-indexing.md`, §3–§4.
+one-step properties of a running system (`physStep`, and `sysStep` at a level), the records of
+a fact after a step (`record`, by well-founded recursion on the level, `record_unfold`), read
+off the registry below their level (`reads`), the canonical properties `TrProp.canonAt` and
+`TrProp.canon` and the classes of state facts (`StateFact`, `StateEventsFact`).
 -/
 
 @[expose] public noncomputable section
@@ -86,15 +86,16 @@ abbrev SysT (Expr State : Type) (GF : WorldSig) :=
 section Cert
 variable [MHistGS GF]
 
-/-- What the check at `n` at rank `s` certifies of an entry of rank below `s`: the property of
-an `always` entry; the left or the right property of an `until` entry, unless its obligation
-was discharged at a position before `n`. -/
+/-- What the check at `n` at level `s` certifies of an entry of level below `s`: the property
+of an `always` entry; the left or the right property of an `until` entry, unless its obligation
+was discharged at a position before `n`; nothing of a marker or a record. -/
 def cert (s : GF.I) (n : Nat) (τf : Nat → EventCfg Expr State Event) :
     RegEntry GF.I (EventCfg Expr State Event) → IProp GF
   | .mark => iprop(True)
   | .always s' _ G => iprop(⌜s' < s → G ⟨n, τf⟩⌝)
   | .until s' _ k G₁ G₂ => iprop(⌜s' < s → G₁ ⟨n, τf⟩ ∨ G₂ ⟨n, τf⟩⌝ ∨
       ∃ (n' i' : Nat) (Ω' : Obligations), ⌜n' < n⌝ ∗ eventObl i' (n', Ω') k .discharged)
+  | .record _ _ => iprop(True)
 
 instance cert_persistent (s : GF.I) (n : Nat) (τf : Nat → EventCfg Expr State Event)
     (e : RegEntry GF.I (EventCfg Expr State Event)) : Persistent (cert (GF := GF) s n τf e) := by
@@ -108,14 +109,15 @@ theorem cert_mono {s t : GF.I} {n : Nat} {τf : Nat → EventCfg Expr State Even
   | always s' N G => exact pure_mono fun hc hs => hc (Rank.lt_of_lt_of_le hs h)
   | «until» s' N k G₁ G₂ =>
     exact or_mono (pure_mono fun hc hs => hc (Rank.lt_of_lt_of_le hs h)) .rfl
+  | record s' G => exact .rfl
 
 end Cert
 
 section Bundle
 variable [MHistGS GF] [TemporalGS Expr State Event GF]
 
-/-- The bundle of the check at `n` at rank `s`: a registry prefix ending with the marker of `n`,
-and the certificates of its entries. -/
+/-- The bundle of the check at `n` at level `s`: a registry prefix ending with the marker of
+`n`, and the certificates of its entries. -/
 def bundle (s : GF.I) (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) (n : Nat)
     (τf : Nat → EventCfg Expr State Event) : IProp GF :=
   iprop(regLb l ∗ ⌜l.getLast? = some (n, .mark)⌝ ∗ [∗list] pe ∈ l, cert s n τf pe.2)
@@ -155,8 +157,8 @@ def physStep (Sys : SysT Expr State GF) : IProp GF :=
       modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
       Sys (n + 1) σ' tp')
 
-/-- The one-step property of `Sys` at rank `s`: the physical step, with the bundle of the check
-at `n` at rank `s`. -/
+/-- The one-step property of `Sys` at level `s`: the physical step, with the bundle of the check
+at `n` at level `s`. -/
 def sysStep (s : GF.I) (Sys : SysT Expr State GF) : IProp GF :=
   iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
       (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
@@ -173,25 +175,82 @@ def sysStep (s : GF.I) (Sys : SysT Expr State GF) : IProp GF :=
       modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
       Sys (n + 1) σ' tp')
 
-/-- A record of `G` at `n` at rank `s`: for any system with the one-step property at rank `s`,
-given the bundle of the check at `n` and the system at `n + 1` after the step from `n`, the
-fancy update of `G` at `n` on the run. -/
-def record (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) : IProp GF :=
+/-- `Sys` gives, by `R`, the records below `s` that are registered: at any position, a registry
+entry `.record s' G` at `p` with `s' < s` gives `R s' _ G p`. -/
+def readsWith (s : GF.I)
+    (R : ∀ s' : GF.I, s' < s → TrProp (EventCfg Expr State Event) → Nat → IProp GF)
+    (Sys : SysT Expr State GF) : IProp GF :=
+  iprop(□ ∀ (n : Nat) (σ : State) (tp : ThreadPool Expr) (j p : Nat) (s' : GF.I)
+      (hs : s' < s) (G : TrProp (EventCfg Expr State Event)),
+    regIdx j p (.record s' G) -∗ Sys n σ tp -∗ Sys n σ tp ∗ R s' hs G p)
+
+/-- The body of a record of `G` at `n` at level `s`, given the records `R` below `s`. -/
+def recordBody (s : GF.I)
+    (R : ∀ s' : GF.I, s' < s → TrProp (EventCfg Expr State Event) → Nat → IProp GF)
+    (G : TrProp (EventCfg Expr State Event)) (n : Nat) : IProp GF :=
   iprop(□ ∀ (Sys : SysT Expr State GF)
       (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
       (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω Ω' : Obligations)
       (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
       (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
       (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
-    sysStep s Sys -∗ ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
+    sysStep s Sys -∗ readsWith s R Sys -∗
+    ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
     bundle s l n τf -∗
     historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
     |={⊤}=> ⌜G ⟨n, τf⟩⌝)
 
+/-- A record of `G` at `n` at level `s` (`record_unfold`). -/
+def record : GF.I → TrProp (EventCfg Expr State Event) → Nat → IProp GF :=
+  WellFounded.fix (C := fun _ => TrProp (EventCfg Expr State Event) → Nat → IProp GF)
+    Rank.lt_wf recordBody
+
+/-- `reads s Sys`: the system gives the records below `s` that are registered. -/
+def reads (s : GF.I) (Sys : SysT Expr State GF) : IProp GF :=
+  readsWith s (fun s' _ => record s') Sys
+
+/-- A record of `G` at `n` at level `s`: for any system with the one-step property at `s` that
+gives the registered records below `s`, given the bundle of the check at `n` and the system at
+`n + 1` after the step from `n`, the fancy update of `G` at `n` on the run. -/
+theorem record_unfold (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
+    record s G n = iprop(□ ∀ (Sys : SysT Expr State GF)
+      (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event)))
+      (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω Ω' : Obligations)
+      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
+      (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
+      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
+    sysStep s Sys -∗ reads s Sys -∗
+    ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
+    bundle s l n τf -∗
+    historyInterp h (n + 1) σ tp ∗
+      modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
+    |={⊤}=> ⌜G ⟨n, τf⟩⌝) := by
+  unfold record
+  rw [WellFounded.fix_eq]
+  rfl
+
 instance record_persistent (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
     Persistent (record s G n) := by
-  unfold record; infer_instance
+  rw [record_unfold]; infer_instance
+
+instance reads_persistent (s : GF.I) (Sys : SysT Expr State GF) : Persistent (reads s Sys) := by
+  unfold reads readsWith; infer_instance
+
+/-- A record registered below `s`, read off the system. -/
+theorem reads_elim {s s' : GF.I} {Sys : SysT Expr State GF} {G : TrProp (EventCfg Expr State Event)}
+    {n j p : Nat} {σ : State} {tp : ThreadPool Expr} (hs : s' < s) :
+    reads s Sys ⊢ regIdx j p (.record s' G) -∗ Sys n σ tp -∗ Sys n σ tp ∗ record s' G p := by
+  unfold reads readsWith
+  iintro #H Hj HS
+  iapply H $$ %n %σ %tp %j %p %s' %hs %G Hj HS
+
+/-- A system that gives the records below `t` gives those below `s ≤ t`. -/
+theorem reads_mono {s t : GF.I} {Sys : SysT Expr State GF} (hst : s ≤ t) :
+    reads t Sys ⊢ reads s Sys := by
+  unfold reads readsWith
+  iintro #H !> %n %σ %tp %j %p %s' %hs %G Hj HS
+  iapply H $$ %n %σ %tp %j %p %s' %(Rank.lt_of_lt_of_le hs hst) %G Hj HS
 
 instance physStep_persistent (Sys : SysT Expr State GF) : Persistent (physStep Sys) := by
   unfold physStep; infer_instance
@@ -235,7 +294,7 @@ theorem sysStep_elim {s : GF.I} {Sys : SysT Expr State GF} {h : List (HistEntry 
   iintro ⟨#H, HS⟩
   iapply H $$ %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr HS
 
-/-- The one-step property at a rank gives it at every lower rank. -/
+/-- The one-step property at a level gives it at every lower level. -/
 theorem sysStep_mono {s t : GF.I} {Sys : SysT Expr State GF} (hst : s ≤ t) :
     sysStep t Sys ⊢ sysStep s Sys := by
   unfold sysStep
@@ -258,12 +317,13 @@ theorem record_intro (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Na
       (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
       (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
       (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
-    sysStep s Sys -∗ ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
+    sysStep s Sys -∗ reads s Sys -∗
+    ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
     bundle s l n τf -∗
     historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
-    |={⊤}=> ⌜G ⟨n, τf⟩⌝) ⊢ record s G n :=
-  .rfl
+    |={⊤}=> ⌜G ⟨n, τf⟩⌝) ⊢ record s G n := by
+  rw [record_unfold]
 
 theorem record_elim {s : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
     {Sys : SysT Expr State GF} {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))}
@@ -272,14 +332,15 @@ theorem record_elim {s : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {σ : State}
     {tp : ThreadPool Expr} (hr : FairRunAt τf sched γ δ h (n + 1) Ω' W FW)
     (hs : OblStep γ n Ω Ω') :
-    record s G n ∗ sysStep s Sys ∗ bundle s l n τf ∗ historyInterp h (n + 1) σ tp ∗
+    record s G n ∗ sysStep s Sys ∗ reads s Sys ∗ bundle s l n τf ∗
+      historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp ⊢
     |={⊤}=> ⌜G ⟨n, τf⟩⌝ := by
-  unfold record
-  iintro ⟨#H, #ST, #Hb, HS⟩
-  iapply H $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST %⟨hs, hr⟩ Hb HS
+  rw [record_unfold]
+  iintro ⟨#H, #ST, #RD, #Hb, HS⟩
+  iapply H $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST RD %⟨hs, hr⟩ Hb HS
 
-/-- A record eliminated against the one-step property and the bundle of a higher rank. -/
+/-- A record eliminated against the one-step property and the bundle of a higher level. -/
 theorem record_elim_le {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
     {Sys : SysT Expr State GF} {l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))}
     {h : List (HistEntry Expr State Event)} {g : List MEvent} {v : Nat} {Ω Ω' : Obligations}
@@ -287,14 +348,16 @@ theorem record_elim_le {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {n 
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} {σ : State}
     {tp : ThreadPool Expr} (hst : s ≤ t) (hr : FairRunAt τf sched γ δ h (n + 1) Ω' W FW)
     (hs : OblStep γ n Ω Ω') :
-    record s G n ∗ sysStep t Sys ∗ bundle t l n τf ∗ historyInterp h (n + 1) σ tp ∗
+    record s G n ∗ sysStep t Sys ∗ reads t Sys ∗ bundle t l n τf ∗
+      historyInterp h (n + 1) σ tp ∗
       modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp ⊢
     |={⊤}=> ⌜G ⟨n, τf⟩⌝ := by
-  iintro ⟨#H, #ST, #Hb, HS⟩
+  iintro ⟨#H, #ST, #RD, #Hb, HS⟩
   ihave #ST' := sysStep_mono hst $$ ST
+  ihave #RD' := reads_mono hst $$ RD
   ihave #Hb' := bundle_mono hst $$ Hb
   iapply record_elim hr hs
-  iframe H ST' Hb' HS
+  iframe H ST' RD' Hb' HS
 
 /-- A record read off a step of the system from `n`. -/
 theorem record_elim_step {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
@@ -303,97 +366,67 @@ theorem record_elim_step {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {
     {FW : FairWitMap (Idx × FairWitness)} {τf : Nat → EventCfg Expr State Event}
     {sched : Nat → ThreadId} {γ : Nat → ThreadId → Nat} {δ : Idx → Nat → Nat} (hst : s ≤ t)
     (hr : FairRunAt τf sched γ δ h n Ω W FW) :
-    record s G n ∗ sysStep t Sys ∗ historyInterp h n σ tp ∗
+    record s G n ∗ sysStep t Sys ∗ reads t Sys ∗ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ Sys n σ tp ⊢
     |={⊤}=> ⌜G ⟨n, τf⟩⌝ := by
-  iintro ⟨#H, #ST, HS⟩
+  iintro ⟨#H, #ST, #RD, HS⟩
   imod sysStep_elim hr $$ [ST HS] with
     ⟨%l, %σ', %tp', %es', %g', %v', %Ω', %W', %FW', %⟨hs, hr'⟩, #Hb, HS⟩
   · iframe ST HS
   iapply record_elim_le hst hr' hs
-  iframe H ST Hb HS
+  iframe H ST RD Hb HS
 
 /-- Records are monotone in the trace property. -/
 theorem record_mono {s : GF.I} {G G' : TrProp (EventCfg Expr State Event)} (hG : G ⊆ G')
     (n : Nat) : record s G n ⊢ record s G' n := by
-  unfold record
-  iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST %hr #Hb HS
-  ihave H' := H $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST %hr Hb HS
+  rw [record_unfold, record_unfold]
+  iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST #RD %hr #Hb HS
+  ihave H' := H $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST RD %hr Hb HS
   iapply fupd_mono (pure_mono (hG _)) $$ H'
 
-/-- Records are monotone in the rank: a higher rank assumes more of the system. -/
+/-- Records are monotone in the level: a higher level assumes more of the system. -/
 theorem record_mono_rank {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
     (hst : s ≤ t) : record s G n ⊢ record t G n := by
-  unfold record
-  iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST %hr #Hb HS
-  iapply H $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp [] %hr [] HS
+  rw [record_unfold, record_unfold]
+  iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST #RD %hr #Hb HS
+  iapply H $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp [] [] %hr [] HS
   · iapply sysStep_mono hst $$ ST
+  · iapply reads_mono hst $$ RD
   · iapply bundle_mono hst $$ Hb
 
 /-- The record of a meet of trace properties, from the records of its members. -/
 theorem record_forall {X : Sort _} {s : GF.I} (G : X → TrProp (EventCfg Expr State Event))
     (n : Nat) : iprop(∀ x, record s (G x) n) ⊢ record s (∀ₜ x, G x) n := by
-  unfold record
-  iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST %hr #Hb HS
+  simp only [record_unfold]
+  iintro #H !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST #RD %hr #Hb HS
   unfold TrProp.forall
   iapply fupd_pure_forall
   iintro %x
-  iapply H $$ %x %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST %hr Hb HS
+  iapply H $$ %x %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST RD %hr Hb HS
 
 theorem record_and {s : GF.I} (G₁ G₂ : TrProp (EventCfg Expr State Event)) (n : Nat) :
     iprop(record s G₁ n ∧ record s G₂ n) ⊢ record s (G₁ ∧ₜ G₂) n := by
-  unfold record
-  iintro ⟨#H₁, #H₂⟩ !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST %hr #Hb HS
+  simp only [record_unfold]
+  iintro ⟨#H₁, #H₂⟩ !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST #RD %hr #Hb HS
   imod fupd_pure_keep $$ [HS] with ⟨%h₁, HS⟩
   · isplitl []
     · iintro HS
-      iapply H₁ $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST %hr Hb HS
+      iapply H₁ $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST RD %hr Hb HS
     · iexact HS
-  imod H₂ $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST %hr Hb HS with %h₂
+  imod H₂ $$ %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp ST RD %hr Hb HS with %h₂
   imodintro
   ipureintro
   exact ⟨h₁, h₂⟩
 
-/-! ### The floor of a record -/
-
-/-- The record of `G` at `n` cut down to rank `s`, so that it can be stored there. -/
-def recordAt (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) : IProp GF :=
-  floor s (record s G n)
-
-instance recordAt_persistent (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
-    Persistent (recordAt s G n) := by
-  unfold recordAt; infer_instance
-
-instance recordAt_hasRank (s : GF.I) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
-    HasRank (recordAt s G n) s := by
-  unfold recordAt; infer_instance
-
-theorem recordAt_elim {s : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat} :
-    recordAt s G n ⊢ record s G n :=
-  floor_elim
-
-/-- A context that fits at `s` and gives the record gives its floor. -/
-theorem recordAt_intro {s : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
-    {Γ : IProp GF} (hΓ : Fits s Γ) (h : Γ ⊢ record s G n) : Γ ⊢ recordAt s G n :=
-  floor_intro hΓ h
-
-theorem recordAt_mono {s : GF.I} {G G' : TrProp (EventCfg Expr State Event)} (hG : G ⊆ G')
-    (n : Nat) : recordAt s G n ⊢ recordAt s G' n :=
-  floor_mono (record_mono hG n)
-
-theorem recordAt_mono_rank {s t : GF.I} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
-    (hst : s ≤ t) : recordAt s G n ⊢ recordAt t G n :=
-  recordAt_intro (fits_floor.mono hst) (floor_elim.trans (record_mono_rank hst))
-
-/-! ## Guarantees at a rank -/
+/-! ## Guarantees at a level -/
 
 /-- `P ⊨ₜ[s] G`: whenever `P` holds, the rest of the execution satisfies `G`; `P` comes with the
-history and the model at any view, and gives the record of `G` at the rank `s`. -/
+history and the model at any view, and gives the record of `G` at the level `s`. -/
 def guarAt (s : GF.I) (P : IProp GF) (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
   iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ recordAt s G n)
+    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record s G n)
 
 @[inherit_doc guarAt]
 scoped notation:25 P:26 " ⊨ₜ[" s "] " G:26 => guarAt s P G
@@ -406,7 +439,7 @@ theorem guarAt_intro (s : GF.I) (P : IProp GF) (G : TrProp (EventCfg Expr State 
     iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ recordAt s G n) ⊢
+    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record s G n) ⊢
       P ⊨ₜ[s] G :=
   .rfl
 
@@ -415,7 +448,7 @@ theorem guarAt_elim (s : GF.I) (P : IProp GF) (G : TrProp (EventCfg Expr State E
     (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
     (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
-      recordAt s G n :=
+      record s G n :=
   intuitionistically_elim.trans <| (forall_elim h).trans <| (forall_elim n).trans <|
     (forall_elim σ).trans <| (forall_elim tp).trans <| (forall_elim m).trans <|
     (forall_elim i).trans <| (forall_elim Ω).trans <| (forall_elim W).trans <|
@@ -427,21 +460,15 @@ theorem guarAt_elim_keep (s : GF.I) (P : IProp GF) (G : TrProp (EventCfg Expr St
     (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
     (P ⊨ₜ[s] G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
-      recordAt s G n ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P := by
+      record s G n ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P := by
   iintro #HG ⟨HI, HM, HP⟩
   ihave #R := guarAt_elim s P G h n σ tp m i Ω W FW tc crashed $$ HG [HI HM HP]
   · iframe HI HM HP
   iframe R HI HM HP
 
-/-- `P` enters the rank of its guarantee: the guarantee at `s` fits at `s` when `P` does. -/
-instance guarAt_hasRank [StateInterpRank Expr State Event GF] (s : GF.I) (P : IProp GF)
-    [hP : FitsBelow s P] (G : TrProp (EventCfg Expr State Event)) : HasRank (P ⊨ₜ[s] G) s := by
-  haveI : HasRank P s := ⟨hP.fits⟩
-  unfold guarAt; infer_instance
-
 /-! ## Guarantees at the rank found -/
 
-/-- `P ⊨ₜ G`: the guarantee at the rank `s` found for `P`. -/
+/-- `P ⊨ₜ G`: the guarantee at the level `s`, the rank found for `P`. -/
 @[reducible] def guar (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
   guarAt s P G
@@ -457,7 +484,7 @@ theorem guar_intro (P : IProp GF) {s : GF.I} [HasRank P s]
     iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
       (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
       (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop),
-    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ recordAt s G n) ⊢
+    historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗ record s G n) ⊢
       P ⊨ₜ G :=
   guarAt_intro s P G
 
@@ -466,7 +493,7 @@ theorem guar_elim (P : IProp GF) {s : GF.I} [HasRank P s] (G : TrProp (EventCfg 
     (m : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop) :
     (P ⊨ₜ G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
-      recordAt s G n :=
+      record s G n :=
   guarAt_elim s P G h n σ tp m i Ω W FW tc crashed
 
 theorem guar_elim_keep (P : IProp GF) {s : GF.I} [HasRank P s]
@@ -475,7 +502,7 @@ theorem guar_elim_keep (P : IProp GF) {s : GF.I} [HasRank P s]
     (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)) (tc : Nat)
     (crashed : ThreadId → Prop) :
     (P ⊨ₜ G) ⊢ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P -∗
-      recordAt s G n ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P :=
+      record s G n ∗ historyInterp h n σ tp ∗ modelInterp m i Ω W FW n tc crashed ∗ P :=
   guarAt_elim_keep s P G h n σ tp m i Ω W FW tc crashed
 
 end Records
