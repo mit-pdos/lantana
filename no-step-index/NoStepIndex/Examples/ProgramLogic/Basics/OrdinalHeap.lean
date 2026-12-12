@@ -5,7 +5,7 @@ import NoStepIndex.HeapLang.HeapLang
 
 The tower at the ranks `I := Ordinals.Ordinal.{0}` (in `Type 1`) over the HeapLang heap of
 `NoStepIndex/Model/Heap/HeapTower.lean` (in `Type`): the ranks and the base live in different universes,
-and the propositions `OProp U` in `Type 1`.
+and the propositions `OProp GF` in `Type 1`.
 
 * **A family of unbounded finite ranks.** `mark M n` is the handle of an invariant of the finite
   rank `ofNat n` (with the body `emp`, ranked at `ofNat n` by hand), so it has the rank
@@ -20,7 +20,7 @@ and the propositions `OProp U` in `Type 1`.
   around the atomic store and the atomic load, and the store allocates the invariant of rank `1`
   that the new content asks for.
 * **The closed world.** `counterProg_safe`: from the empty heap no thread is stuck, and the
-  result is a natural number (`pwpAt_adequacy_noLabels`, `NoStepIndex/HeapLang/Adequacy.lean`,
+  result is a natural number (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, `NoStepIndex/HeapLang/Adequacy.lean`,
   at the ranks `Ordinal.{0}` with no application labels). -/
 
 noncomputable section
@@ -38,42 +38,44 @@ open Ordinals Ordinals.Ordinal
 abbrev OBase : Type := HeapCam Loc (Option Val) × Unit
 
 /-- The propositions of the heap model at the ordinal ranks, for labels `U` on `Type 1`. -/
-abbrev OProp (U : Type 1 → Type 1) : Type 1 := IProp Ordinal.{0} OBase U
+abbrev OProp (GF : Type 1 → Type 1)
+    [∀ X, UCMRA (GF X)] : Type 1 := IProp Ordinal.{0} OBase GF
 
 section Spec
-variable {U : Type 1 → Type 1}
+variable {GF : Type 1 → Type 1}
+  [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U]
 
 /-- `emp` has every finite rank. -/
-theorem hasRank_emp_ofNat (n : Nat) : HasRank (iprop(emp) : OProp U) (ofNat n) :=
+theorem hasRank_emp_ofNat (n : Nat) : HasRank (iprop(emp) : OProp GF) (ofNat n) :=
   HasRank.mono (P := iprop(emp)) (Rank.zero_le _)
 
 /-- The mark of `n`: the handle of an invariant of the finite rank `ofNat n`, in the namespace
 `M`. -/
-def mark (M : Name → Prop) (n : Nat) : OProp U :=
-  haveI := hasRank_emp_ofNat (U := U) n
+def mark (M : Name → Prop) (n : Nat) : OProp GF :=
+  haveI := hasRank_emp_ofNat (GF := GF) n
   invP M iprop(emp) (r := ofNat n)
 
 /-- A mark is persistent. -/
-instance mark_persistent (M : Name → Prop) (n : Nat) : Persistent (mark (U := U) M n) := by
+instance mark_persistent (M : Name → Prop) (n : Nat) : Persistent (mark (GF := GF) M n) := by
   unfold mark; infer_instance
 
 /-- The mark of `n` has the finite rank `Rank.succ (ofNat n)`. -/
 instance hasRank_mark (M : Name → Prop) (n : Nat) :
-    HasRank (mark (U := U) M n) (Rank.succ (ofNat n)) := by
+    HasRank (mark (GF := GF) M n) (Rank.succ (ofNat n)) := by
   unfold mark; infer_instance
 
 /-- The counter body: the cell `l` holds a natural number `n`, and an invariant of rank `n` has
 been allocated. -/
-abbrev counterBody (M : Name → Prop) (l : Loc) : OProp U :=
+abbrev counterBody (M : Name → Prop) (l : Loc) : OProp GF :=
   iprop(∃ n : Nat, l ↦# (n : Int) ∗ mark M n)
 
 /-- The one manual instance: the counter body has the limit rank `ω`. -/
 instance hasRank_counterBody (M : Name → Prop) (l : Loc) :
-    HasRank (counterBody (U := U) M l) ω :=
+    HasRank (counterBody (GF := GF) M l) ω :=
   ⟨Fits.exists fun n => (fits_pointsTo ω l _).sep
     (HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n)))⟩
 
-variable [InvGS Ordinal.{0} OBase U]
+variable [LabelGS Ordinal.{0} OBase GF U]
 
 /-- Allocate a cell holding `0`, store `1` into it, load it back. -/
 def counterProg : Exp := hl(let x := ref(#0); x ← #1; !x)
@@ -88,8 +90,8 @@ private theorem ofNat_lt_succ_omega (n : Nat) : (ofNat n : Ordinal.{0}) < Rank.s
 /-- Allocation of the mark of `n` over the cut at `Rank.succ ω`, at any mask. -/
 theorem mark_alloc {M : Name → Prop} (hM : NSet.Infinite M) (n : Nat)
     {E : NSet (IName Ordinal.{0})} :
-    ⊢ fupd (cut (Rank.succ ω)) (dec InvGS.interp) E E (mark (U := U) M n) := by
-  haveI := hasRank_emp_ofNat (U := U) n
+    ⊢ fupd (cut (Rank.succ ω)) (dec LabelGS.interp) E E (mark (GF := GF) M n) := by
+  haveI := hasRank_emp_ofNat (GF := GF) n
   exact invP_alloc_level (P := iprop(emp)) (r := ofNat n) (ofNat_lt_succ_omega n) hM
 
 /-- **The counter, at the level `Rank.succ ω`.** The invariant of the counter has rank `ω`; it is
@@ -98,7 +100,7 @@ invariant of rank `1`. The result is a natural number. -/
 theorem counterProg_spec {N M : Name → Prop} (hN : NSet.Infinite N)
     (hM : NSet.Infinite M) :
     ⊢ (pwpAt (Rank.succ ω) ∅ ⊥ (cut (Rank.succ ω)) counterProg
-        (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : OProp U) := by
+        (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : OProp GF) := by
   have hNb : NSet.Subset (nspace ω N) (cut (Rank.succ ω)) := nspace_subset_cut omega_lt_succ
   unfold counterProg
   hl_bind
@@ -141,13 +143,13 @@ end Spec
 
 /-- **The closed-world statement**, at the ordinal ranks over the HeapLang heap: from the empty
 heap, no thread of `counterProg` is ever stuck, and if the main thread returns, it returns a
-natural number (`pwpAt_adequacy_noLabels`, at the level `Rank.succ ω`, with no application
+natural number (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the level `Rank.succ ω`, with no application
 labels and the namespaces of all the local names). -/
 theorem counterProg_safe (es' : List Exp) (σ' : State)
     (hsteps : ([counterProg], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwpAt_adequacy_noLabels (I := Ordinal.{0}) (G := Unit) (b := Rank.succ ω)
+  pwpAt_adequacy_noLabels (I := Ordinal.{0}) (G := Unit) (b := Rank.succ ω) (GF := Over NoLabels RegF)
     (counterProg_spec NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
 
 end OrdinalHeap

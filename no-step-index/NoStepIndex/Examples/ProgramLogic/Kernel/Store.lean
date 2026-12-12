@@ -1,6 +1,6 @@
 import NoStepIndex.Examples.ProgramLogic.Kernel.Rules
 import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.ProgramLogic.Level.WeakestPre
 
 /-! # A context store for the machine's context switch
@@ -98,49 +98,52 @@ abbrev KBase : Type := HeapCam MCell Nat × Unit
 
 /-- The propositions of the kernels: the tower at the ranks `I` over the heap of machine cells,
 with the application labels `U`. -/
-abbrev KProp (I : Type) [Rank I] (U : Type → Type) : Type := IProp I KBase U
+abbrev KProp (I : Type) [Rank I] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] : Type := IProp I KBase GF
 
 /-- A configuration of a weakest precondition of the machine running `P`: a mask, a thread, a
 postcondition. -/
-abbrev KCfg (I : Type) [Rank I] (U : Type → Type) (P : Program) : Type :=
-  NSet (IName I) × MExpr P × (Empty → KProp I U)
+abbrev KCfg (I : Type) [Rank I] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] (P : Program) : Type :=
+  NSet (IName I) × MExpr P × (Empty → KProp I GF)
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-- The postcondition used in the records. -/
-abbrev post0 : Empty → KProp I U := fun _ => iprop(True)
+abbrev post0 : Empty → KProp I GF := fun _ => iprop(True)
 
 /-- There are no values, so every postcondition is `post0`. -/
-theorem post_eq (Φ : Empty → KProp I U) : Φ = post0 := funext fun v => nomatch v
+theorem post_eq (Φ : Empty → KProp I GF) : Φ = post0 := funext fun v => nomatch v
 
 /-! ## Tokens -/
 
 /-- `tokA c`: the right to resume the context `c` (the ghost cell `2 c`). -/
-abbrev tokA (c : Nat) : KProp I U := MCell.ghost (2 * c) ↦ₘ 0
+abbrev tokA (c : Nat) : KProp I GF := MCell.ghost (2 * c) ↦ₘ 0
 
 /-- `tokB c`: the running code is the context `c` (the ghost cell `2 c + 1`). -/
-abbrev tokB (c : Nat) : KProp I U := MCell.ghost (2 * c + 1) ↦ₘ 0
+abbrev tokB (c : Nat) : KProp I GF := MCell.ghost (2 * c + 1) ↦ₘ 0
 
 /-- `tokA c` is exclusive. -/
-theorem tokA_exclusive (c : Nat) : tokA (I := I) (U := U) c ∗ tokA c ⊢ False :=
+theorem tokA_exclusive (c : Nat) : tokA (I := I) (GF := GF) c ∗ tokA c ⊢ False :=
   HeapG.pointsTo_exclusive
 
 /-- `tokB c` is exclusive. -/
-theorem tokB_exclusive (c : Nat) : tokB (I := I) (U := U) c ∗ tokB c ⊢ False :=
+theorem tokB_exclusive (c : Nat) : tokB (I := I) (GF := GF) c ∗ tokB c ⊢ False :=
   HeapG.pointsTo_exclusive
 
 /-! ## The interface -/
 
 section defs
 
-variable (b : I) (D : (r : I) → U (Carrier KBase U r) → KProp I U) (P : Program)
-  (Sw : Nat → Prop) (cs : List Nat) (Pay : Nat → Nat → KProp I U)
+variable (b : I) (D : (r : I) → U (Carrier KBase GF r) → KProp I GF) (P : Program)
+  (Sw : Nat → Prop) (cs : List Nat) (Pay : Nat → Nat → KProp I GF)
 
 /-- The continuation of the context `c`, resumed at the address `a`, in the family `W`: on any
 hart `h`, from the program counter and `ra` at `a`, the save cell of `c` (holding `a`), the token
 `tokB c` and the payload `Pay c h`, the configuration of hart `h` at the mask `cut b` is in
 `W`. -/
-abbrev resume (W : KCfg I U P → KProp I U) (c a : Nat) : KProp I U :=
+abbrev resume (W : KCfg I GF P → KProp I GF) (c a : Nat) : KProp I GF :=
   iprop(∀ h, MCell.pc h ↦ₘ a -∗ MCell.reg h .ra ↦ₘ a -∗ MCell.mem c ↦ₘ a -∗ tokB c -∗ Pay c h -∗
     W (cut b, .run h, post0))
 
@@ -151,7 +154,7 @@ and `tokA new`, a wand that builds the target's payload `Pay new h` from what it
 `tokA old`, and its own continuation, opaque, in `W` at the mask `cut b` (the mask of a parked
 continuation). What code is at a switch point is not said: that is the business of an
 implementation of the switch (`SwtchLinked`). -/
-def swtchSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
+def swtchSpec (W : KCfg I GF P → KProp I GF) (a : KCfg I GF P) : KProp I GF :=
   iprop(∃ h asw old new aret : Nat,
     ⌜a.2.1 = .run h ∧ NSet.Subset (cut b) a.1 ∧ Sw asw ∧ old ∈ cs ∧ new ∈ cs⌝ ∗
     MCell.pc h ↦ₘ asw ∗ MCell.ie h ↦ₘ 0 ∗ MCell.reg h .a0 ↦ₘ old ∗ MCell.reg h .t0 ↦ₘ new ∗
@@ -164,14 +167,14 @@ def swtchSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
 /-- The deposit operation: the continuation `resume W c ad` of a context `c`
 of `cs`, with its save cell holding `ad` and `tokB c`, is parked in exchange for `tokA c`, and an
 ordinary step follows. -/
-def depositSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
+def depositSpec (W : KCfg I GF P → KProp I GF) (a : KCfg I GF P) : KProp I GF :=
   iprop(∃ c ad : Nat, ⌜c ∈ cs⌝ ∗ MCell.mem c ↦ₘ ad ∗ tokB c ∗ resume b P Pay W c ad ∗
     (tokA c -∗ wpPre (cut b) (dec D) W a))
 
 /-- The withdrawal operation: for `tokA c`, the save cell of the parked context `c` of `cs` and
 `tokB c` are taken out of the store, its continuation is dropped, and an ordinary step follows.
 The family occurs only in that step: the continuation taken out is not handed to the caller. -/
-def withdrawSpec (W : KCfg I U P → KProp I U) (a : KCfg I U P) : KProp I U :=
+def withdrawSpec (W : KCfg I GF P → KProp I GF) (a : KCfg I GF P) : KProp I GF :=
   iprop(∃ c : Nat, ⌜c ∈ cs⌝ ∗ tokA c ∗
     ((∃ v, MCell.mem c ↦ₘ v) -∗ tokB c -∗ wpPre (cut b) (dec D) W a))
 
@@ -179,11 +182,11 @@ end defs
 
 section mono
 
-variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
-  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I U}
+variable {b : I} {D : (r : I) → U (Carrier KBase GF r) → KProp I GF} {P : Program}
+  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I GF}
 
 /-- The continuation of a context is monotone in the family. -/
-theorem resume_mono {X Y : KCfg I U P → KProp I U} (h : ∀ a, X a ⊢ Y a) {c a : Nat} :
+theorem resume_mono {X Y : KCfg I GF P → KProp I GF} (h : ∀ a, X a ⊢ Y a) {c a : Nat} :
     resume b P Pay X c a ⊢ resume b P Pay Y c a :=
   forall_mono fun _ => wand_mono_right <| wand_mono_right <| wand_mono_right <|
     wand_mono_right <| wand_mono_right (h _)
@@ -213,11 +216,11 @@ end mono
 
 section defs
 
-variable (b : I) (D : (r : I) → U (Carrier KBase U r) → KProp I U) (P : Program)
-  (Sw : Nat → Prop) (cs : List Nat) (Pay : Nat → Nat → KProp I U)
+variable (b : I) (D : (r : I) → U (Carrier KBase GF r) → KProp I GF) (P : Program)
+  (Sw : Nat → Prop) (cs : List Nat) (Pay : Nat → Nat → KProp I GF)
 
 /-- The interface of the store at the switch points `Sw`: a switch, a deposit or a withdrawal. -/
-def storeIface : Iface (KProp I U) (IName I) (MExpr P) Empty where
+def storeIface : Iface (KProp I GF) (IName I) (MExpr P) Empty where
   op W a :=
     iprop(swtchSpec b P Sw cs Pay W a ∨ depositSpec b D P cs Pay W a ∨ withdrawSpec b D P cs W a)
   mono := fun _ _ h a =>
@@ -225,19 +228,19 @@ def storeIface : Iface (KProp I U) (IName I) (MExpr P) Empty where
 
 /-- The weakest precondition of thread code: over the cut at `b`, with the store's interface, at
 the empty hypothesis. -/
-abbrev kwp (E : NSet (IName I)) (e : MExpr P) (Φ : Empty → KProp I U) : KProp I U :=
+abbrev kwp (E : NSet (IName I)) (e : MExpr P) (Φ : Empty → KProp I GF) : KProp I GF :=
   pwp (cut b) (dec D) (storeIface b D P Sw cs Pay) ⊥ E e Φ
 
 /-- The parked record of the context `c`: its save cell holds an address `a`, and its
 continuation resumed at `a` is in `kwp`. -/
-abbrev record (c : Nat) : KProp I U :=
+abbrev record (c : Nat) : KProp I GF :=
   iprop(∃ a, MCell.mem c ↦ₘ a ∗ resume b P Pay (fun x => kwp b D P Sw cs Pay x.1 x.2.1 x.2.2) c a)
 
 /-- The slot of the context `c` in the store: its record with `tokB c`, or `tokA c`. -/
-abbrev slot (c : Nat) : KProp I U := iprop((record b D P Sw cs Pay c ∗ tokB c) ∨ tokA c)
+abbrev slot (c : Nat) : KProp I GF := iprop((record b D P Sw cs Pay c ∗ tokB c) ∨ tokA c)
 
 /-- The body of the store: the slots of the contexts of `cs`. -/
-def store : KProp I U := iprop([∗list] c ∈ cs, slot b D P Sw cs Pay c)
+def store : KProp I GF := iprop([∗list] c ∈ cs, slot b D P Sw cs Pay c)
 
 end defs
 
@@ -245,8 +248,8 @@ end defs
 
 section composable
 
-variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
-  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I U}
+variable {b : I} {D : (r : I) → U (Carrier KBase GF r) → KProp I GF} {P : Program}
+  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I GF}
 
 /-- The interface of the store has no operation at a value, since the machine has no values. -/
 instance notValue_storeIface : (storeIface b D P Sw cs Pay).NotValue where
@@ -282,7 +285,7 @@ instance composable_storeIface : (storeIface b D P Sw cs Pay).Composable where
 /-- The specification of a kernel thread composes: `kwp` at the mask `E` holds over any domain
 `S'` that contains the cut at `b`, at any mask `E'` that contains `E`, against the store's
 interface (`gwp_mask_mono` and `pwp_mono_domain`). -/
-theorem kwp_mono_world {S' E E' : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I U}
+theorem kwp_mono_world {S' E E' : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I GF}
     (hS : NSet.Subset (cut b) S') (hE : NSet.Subset E E') :
     kwp b D P Sw cs Pay E e Φ ⊢ pwp S' (dec D) (storeIface b D P Sw cs Pay) ⊥ E' e Φ :=
   (gwp_mask_mono hE).trans (pwp_mono_domain hS)
@@ -293,17 +296,17 @@ end composable
 
 section props
 
-variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
-  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I U}
+variable {b : I} {D : (r : I) → U (Carrier KBase GF r) → KProp I GF} {P : Program}
+  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I GF}
 
 /-- The payloads fit at the rank `b` of the store. -/
-class PayFits (b : I) (Pay : Nat → Nat → KProp I U) : Prop where
+class PayFits (b : I) (Pay : Nat → Nat → KProp I GF) : Prop where
   /-- Every payload fits at `b`. -/
   fits : ∀ c h, Fits b (Pay c h)
 
 /-- The configurations at which fitting at `b` is preserved: a mask below `b` and a postcondition
 that fits at `b`. -/
-abbrev Adm (b : I) (a : KCfg I U P) : Prop := NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)
+abbrev Adm (b : I) (a : KCfg I GF P) : Prop := NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)
 
 /-- The payloads have the rank `b`, for rank inference. -/
 theorem PayFits.hasRank [PayFits b Pay] (c h : Nat) : HasRank (Pay c h) b :=
@@ -311,7 +314,7 @@ theorem PayFits.hasRank [PayFits b Pay] (c h : Nat) : HasRank (Pay c h) b :=
 
 /-- The continuation of a context fits at `b` if the family does at the mask `cut b`: by rank
 inference, with the payloads (`PayFits.hasRank`) and the family at `b` as local instances. -/
-theorem fits_resume [PayFits b Pay] {X : KCfg I U P → KProp I U}
+theorem fits_resume [PayFits b Pay] {X : KCfg I GF P → KProp I GF}
     (hX : ∀ a, Adm b a → Fits b (X a)) (c a : Nat) : Fits b (resume b P Pay X c a) := by
   have := PayFits.hasRank (b := b) (Pay := Pay)
   have : ∀ h, HasRank (X (cut b, .run h, post0)) b := fun h =>
@@ -320,8 +323,8 @@ theorem fits_resume [PayFits b Pay] {X : KCfg I U P → KProp I U}
 
 /-- The interface of the store preserves fitting at `b`: the hypothesis `hJ` of
 `fits_pwp_bot`. -/
-theorem fits_storeIface [Stratified D] [PayFits b Pay] (X : KCfg I U P → KProp I U)
-    (hX : ∀ a, Adm b a → Fits b (X a)) (a : KCfg I U P) (ha : Adm b a) :
+theorem fits_storeIface [Stratified D] [PayFits b Pay] (X : KCfg I GF P → KProp I GF)
+    (hX : ∀ a, Adm b a → Fits b (X a)) (a : KCfg I GF P) (ha : Adm b a) :
     Fits b (storeIface b D P Sw cs Pay X a) := by
   have hw : Fits b (wpPre (cut b) (dec D) X a) :=
     fits_wpPre fits_wsat (NSet.Subset.refl _) (fun σ => fits_heapInterp b σ)
@@ -342,7 +345,7 @@ theorem fits_storeIface [Stratified D] [PayFits b Pay] (X : KCfg I U P → KProp
 
 /-- `kwp` at a mask below `b` fits at `b`: it can be stored at rank `b`. -/
 theorem fits_kwp [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
+    {Φ : Empty → KProp I GF} (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
     Fits b (kwp b D P Sw cs Pay E e Φ) :=
   fits_pwp_bot (fun σ => fits_heapInterp b σ) (fun _ => fits_true b) fits_storeIface hE hΦ
 
@@ -367,8 +370,8 @@ end props
 
 section acc
 
-variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
-  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I U} {N : Name → Prop}
+variable {b : I} {D : (r : I) → U (Carrier KBase GF r) → KProp I GF} {P : Program}
+  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I GF} {N : Name → Prop}
 
 /-- Allocation of the store, from its slots, over a domain that contains its names. -/
 theorem store_alloc [Stratified D] [PayFits b Pay] (hN : NSet.Infinite N)
@@ -440,13 +443,13 @@ end acc
 
 section linking
 
-variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
-  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I U} {N : Name → Prop}
+variable {b : I} {D : (r : I) → U (Carrier KBase GF r) → KProp I GF} {P : Program}
+  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I GF} {N : Name → Prop}
 
 variable (b D P Sw cs Pay N) in
 /-- The linked family of the store: `linked` for the store's interface over `cut b`, the names
 `nspace b N` and the store's handle. -/
-abbrev storeLinked [Stratified D] [PayFits b Pay] : KCfg I U P → KProp I U :=
+abbrev storeLinked [Stratified D] [PayFits b Pay] : KCfg I GF P → KProp I GF :=
   linked (cut b) (dec D) (storeIface b D P Sw cs Pay) (nspace b N) (invP N (store b D P Sw cs Pay))
 
 variable (b D P Sw cs Pay N) in
@@ -458,7 +461,7 @@ deposit and the withdrawal are implemented for every `Sw` (`deposit_linked`, `wi
 The `swtch` instruction is one implementation (`swtch_linked`, at `IsSwtch P`), a routine of three
 instructions another (`routine_linked` in `Examples/ProgramLogic/Kernel/SwtchRoutine.lean`). -/
 def SwtchLinked [Stratified D] [PayFits b Pay] : Prop :=
-  ∀ {E : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I U}, NSet.Subset (nspace b N) E →
+  ∀ {E : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I GF}, NSet.Subset (nspace b N) E →
     invP N (store b D P Sw cs Pay) ∗
       swtchSpec b P Sw cs Pay (fun a => kwp b D P Sw cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
         pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P Sw cs Pay N) E e Φ
@@ -467,7 +470,7 @@ def SwtchLinked [Stratified D] [PayFits b Pay] : Prop :=
 and `tokB c`, the store is closed, and the ordinary step that follows is linked
 (`wpPre_linked`). -/
 theorem deposit_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
+    {Φ : Empty → KProp I GF} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P Sw cs Pay) ∗
       depositSpec b D P cs Pay (fun a => kwp b D P Sw cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
         pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P Sw cs Pay N) E e Φ := by
@@ -501,7 +504,7 @@ theorem deposit_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
 swapped for `tokA c`, the store is closed, the continuation is dropped, and the ordinary step
 that follows is linked (`wpPre_linked`). -/
 theorem withdraw_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
+    {Φ : Empty → KProp I GF} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P Sw cs Pay) ∗
       withdrawSpec b D P cs (fun a => kwp b D P Sw cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
         pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P Sw cs Pay N) E e Φ := by
@@ -532,7 +535,7 @@ theorem withdraw_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e :
 mask that contains the store's names, given an implementation of the switch (`hsw`): the
 hypothesis `hlink` of `pwp_link`. -/
 theorem storeIface_linked [Stratified D] [PayFits b Pay] (hsw : SwtchLinked b D P Sw cs Pay N)
-    {E : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
+    {E : NSet (IName I)} {e : MExpr P} {Φ : Empty → KProp I GF} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P Sw cs Pay) ∗
       storeIface b D P Sw cs Pay (fun a => kwp b D P Sw cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
         pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ (storeLinked b D P Sw cs Pay N) E e Φ :=
@@ -545,7 +548,7 @@ theorem storeIface_linked [Stratified D] [PayFits b Pay] (hsw : SwtchLinked b D 
 `cut b ∪ nspace b N` at the mask `cut b ∪ nspace b N`, for every thread
 (`pwp_link_mask_union`): `pwp_adequacy` applies to it. -/
 theorem store_wp [Stratified D] [PayFits b Pay] (hsw : SwtchLinked b D P Sw cs Pay N)
-    {e : MExpr P} {Φ : Empty → KProp I U} :
+    {e : MExpr P} {Φ : Empty → KProp I GF} :
     invP N (store b D P Sw cs Pay) ∗ kwp b D P Sw cs Pay (cut b) e Φ ⊢
       pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ ⊥ (NSet.union (cut b) (nspace b N)) e Φ :=
   pwp_link_mask_union fun _ _ _ hE => storeIface_linked hsw hE
@@ -556,8 +559,8 @@ end linking
 
 section instr
 
-variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
-  {cs : List Nat} {Pay : Nat → Nat → KProp I U} {N : Name → Prop}
+variable {b : I} {D : (r : I) → U (Carrier KBase GF r) → KProp I GF} {P : Program}
+  {cs : List Nat} {Pay : Nat → Nat → KProp I GF} {N : Name → Prop}
 
 /-- The switch points of a program whose switch is the `swtch` instruction: the addresses of
 `swtch`. -/
@@ -571,7 +574,7 @@ address, is deposited as the record of `old` with `tokB old` in exchange for `to
 (`slots_exchange`); the store is closed, the target's payload is built and its continuation, at
 `cut b`, is resumed at the mask `E` (`gwp_mask_mono`), which lands in the linked family. -/
 theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
+    {Φ : Empty → KProp I GF} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P (IsSwtch P) cs Pay) ∗
       swtchSpec b P (IsSwtch P) cs Pay
         (fun a => kwp b D P (IsSwtch P) cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
@@ -607,7 +610,7 @@ theorem swtch_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : ME
 
 /-- **Linking** with the switch as the `swtch` instruction: `store_wp` at `IsSwtch P`, with the
 implementation `swtch_linked`. -/
-theorem store_wp_swtch [Stratified D] [PayFits b Pay] {e : MExpr P} {Φ : Empty → KProp I U} :
+theorem store_wp_swtch [Stratified D] [PayFits b Pay] {e : MExpr P} {Φ : Empty → KProp I GF} :
     invP N (store b D P (IsSwtch P) cs Pay) ∗ kwp b D P (IsSwtch P) cs Pay (cut b) e Φ ⊢
       pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ ⊥ (NSet.union (cut b) (nspace b N)) e Φ :=
   store_wp swtch_linked
@@ -618,14 +621,14 @@ end instr
 
 section client
 
-variable {b : I} {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program}
-  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I U}
+variable {b : I} {D : (r : I) → U (Carrier KBase GF r) → KProp I GF} {P : Program}
+  {Sw : Nat → Prop} {cs : List Nat} {Pay : Nat → Nat → KProp I GF}
 
-variable {X : KCfg I U P → KProp I U}
+variable {X : KCfg I GF P → KProp I GF}
 
 /-- The pair `(X ∨ pwp X, pwp X)`: a switch whose continuation is in `X` or `pwp X` is in
 `pwp X`. -/
-theorem pwp_hsw (a : KCfg I U P) :
+theorem pwp_hsw (a : KCfg I GF P) :
     swtchSpec b P Sw cs Pay
         (fun a => iprop(X a ∨ pwp (cut b) (dec D) (storeIface b D P Sw cs Pay) X a.1 a.2.1 a.2.2))
         a ⊢
@@ -634,7 +637,7 @@ theorem pwp_hsw (a : KCfg I U P) :
 
 /-- The pair `(X ∨ pwp X, pwp X)`: a deposit whose continuation is in `X` or `pwp X` is in
 `pwp X`. -/
-theorem pwp_hdep (a : KCfg I U P) :
+theorem pwp_hdep (a : KCfg I GF P) :
     depositSpec b D P cs Pay
         (fun a => iprop(X a ∨ pwp (cut b) (dec D) (storeIface b D P Sw cs Pay) X a.1 a.2.1 a.2.2))
         a ⊢
@@ -643,7 +646,7 @@ theorem pwp_hdep (a : KCfg I U P) :
 
 /-- The pair `(X ∨ pwp X, pwp X)`: a withdrawal whose continuation is in `X` or `pwp X` is in
 `pwp X`. -/
-theorem pwp_hwd (a : KCfg I U P) :
+theorem pwp_hwd (a : KCfg I GF P) :
     withdrawSpec b D P cs
         (fun a => iprop(X a ∨ pwp (cut b) (dec D) (storeIface b D P Sw cs Pay) X a.1 a.2.1 a.2.2))
         a ⊢
@@ -653,13 +656,13 @@ theorem pwp_hwd (a : KCfg I U P) :
 /-- The pair `(gwp g g, gwp r g)`, at any hypotheses: a switch whose continuation is in the weakest
 precondition at the guarded hypothesis `g`, now usable at once, is in the weakest precondition at
 `(r, g)` (`iface_gwp`). At `r = g = ⊥` it is the switch at the pair `(kwp, kwp)`. -/
-theorem gwp_hsw {r g : KCfg I U P → KProp I U} (a : KCfg I U P) :
+theorem gwp_hsw {r g : KCfg I GF P → KProp I GF} (a : KCfg I GF P) :
     swtchSpec b P Sw cs Pay
         (fun a => gwp (cut b) (dec D) (storeIface b D P Sw cs Pay) g g a.1 a.2.1 a.2.2) a ⊢
       gwp (cut b) (dec D) (storeIface b D P Sw cs Pay) r g a.1 a.2.1 a.2.2 :=
   or_intro_l.trans (iface_gwp (J := storeIface b D P Sw cs Pay))
 
-variable {V W : KCfg I U P → KProp I U} {h asw old new r : Nat} {Φ : Empty → KProp I U}
+variable {V W : KCfg I GF P → KProp I GF} {h asw old new r : Nat} {Φ : Empty → KProp I GF}
 
 /-- The rule of the switch against the interface, for a pair `(V, W)` such that a switch whose
 continuation is in `V` is in `W` (`hsw`): hart `h` at a switch point `asw` (`Sw asw`), interrupts
@@ -688,7 +691,7 @@ continuation is in `V` is in `W` (`hdep`): the continuation of a context `c` of 
 resumed at `ad`, with its save cell holding `ad` and `tokB c`, is parked, and from `tokA c` the
 configuration takes a step whose continuation is in `V`. -/
 theorem step_deposit_iface (hdep : ∀ a, depositSpec b D P cs Pay V a ⊢ W a) {c ad : Nat}
-    (hc : c ∈ cs) {a : KCfg I U P} :
+    (hc : c ∈ cs) {a : KCfg I GF P} :
     iprop(MCell.mem c ↦ₘ ad ∗ tokB c ∗ resume b P Pay V c ad ∗
       (tokA c -∗ wpPre (cut b) (dec D) V a)) ⊢ W a := by
   refine Entails.trans ?_ (hdep _)
@@ -704,7 +707,7 @@ theorem step_deposit_iface (hdep : ∀ a, depositSpec b D P cs Pay V a ⊢ W a) 
 whose continuation is in `V` is in `W` (`hwd`): for `tokA c` of a context `c` of `cs`, from the
 save cell of `c` and `tokB c` the configuration takes a step whose continuation is in `V`. -/
 theorem step_withdraw_iface (hwd : ∀ a, withdrawSpec b D P cs V a ⊢ W a) {c : Nat}
-    (hc : c ∈ cs) {a : KCfg I U P} :
+    (hc : c ∈ cs) {a : KCfg I GF P} :
     iprop(tokA c ∗ ((∃ v, MCell.mem c ↦ₘ v) -∗ tokB c -∗ wpPre (cut b) (dec D) V a)) ⊢ W a := by
   refine Entails.trans ?_ (hwd _)
   unfold withdrawSpec

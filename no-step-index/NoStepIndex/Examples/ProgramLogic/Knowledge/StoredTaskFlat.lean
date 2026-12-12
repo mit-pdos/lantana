@@ -30,7 +30,7 @@ keeps both.
 ## What was awkward
 
 As in `StoredTask`: `invU_alloc` and `invU_acc` need the label functor and the decoder given
-(`(U := TU)`, `(D := …)`). -/
+(`(GF := Over TU RegF) (U := TU)`, `(D := …)`). -/
 
 noncomputable section
 
@@ -47,13 +47,13 @@ variable {I : Type} [Rank I]
 
 /-- The decoder at the knowledge `G`, with no floor: the cell `l` holds a value `t` together with
 the persistent claim `G t`. It is not stratified in general. -/
-abbrev cellDec (G : Val → TProp I) : (r : I) → TU (Carrier TBase TU r) → TProp I
+abbrev cellDec (G : Val → TProp I) : (r : I) → TU (Carrier TBase (Over TU RegF) r) → TProp I
   | _, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
 /-- The claims over the domain `S`: a claim is a value `t`; it is about the call `t #()` at the
 mask `S`, with the postcondition `True`. -/
 abbrev tasks (S : NSet (IName I)) :
-    Claims (TProp I) (IName I) (Label I TBase TU) Exp Val Val where
+    Claims (TProp I) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val where
   dec G := dec (cellDec G)
   mask _ := S
   expr t := hl(v(&t) #())
@@ -79,7 +79,7 @@ theorem gwp_run_cell_of {G : Val → TProp I} {J : Iface (TProp I) (IName I) Exp
     cellInv N r l ⊢ gwp S (dec (cellDec G)) J r' g' S hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #Hinv
   hl_bind
-  imod invU_acc (U := TU) (D := cellDec G) (CellLabel.cell l) hS hS $$ Hinv
+  imod invU_acc (GF := Over TU RegF) (U := TU) (D := cellDec G) (CellLabel.cell l) hS hS $$ Hinv
     with ⟨⟨%t, Hl, #Ht⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -123,7 +123,7 @@ theorem main_pwp (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S) :
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
-  imod invU_alloc (U := TU) (D := cellDec (isTask S)) (N := N) (r := r) (CellLabel.cell l) hN hS
+  imod invU_alloc (GF := Over TU RegF) (U := TU) (D := cellDec (isTask S)) (N := N) (r := r) (CellLabel.cell l) hN hS
     $$ [Hl] with #Hinv
   · iexists skipV
     isplitl [Hl]
@@ -132,7 +132,7 @@ theorem main_pwp (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S) :
       iapply skip_isTask
   hl_bind
   rw [← knotV_def]
-  imod invU_acc (U := TU) (D := cellDec (isTask S)) (N := N) (r := r) (CellLabel.cell l) hS hS
+  imod invU_acc (GF := Over TU RegF) (U := TU) (D := cellDec (isTask S)) (N := N) (r := r) (CellLabel.cell l) hS hS
     $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl

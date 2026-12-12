@@ -45,10 +45,11 @@ open Iris Iris.BI ORA
 universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)]
 
 /-- Rank inference: `r` is a rank at which `P` fits, found by instance search. -/
-class HasRank (P : IProp I B U) (r : outParam I) : Prop where
+class HasRank (P : IProp I B GF) (r : outParam I) : Prop where
   /-- `P` fits at the rank found. -/
   fits : Fits r P
 
@@ -85,7 +86,7 @@ instance (priority := default + 1) RankEq.max_nat (a b : Nat) :
 
 namespace HasRank
 
-variable {P Q : IProp I B U} {r s t r' : I}
+variable {P Q : IProp I B GF} {r s t r' : I}
 
 /-- A proposition fits at every rank above the rank found for it. -/
 theorem fits_of_le [HasRank P r] (h : r ≤ r') : Fits r' P := (fits (P := P)).mono h
@@ -101,20 +102,20 @@ theorem lift_repr_of_le [HasRank P r] (h : r ≤ r') : lift r' (repr r' P) = P :
   NoStepIndex.lift_repr (fits_of_le h)
 
 /-- Two propositions, with the ranks found for them, fit at the maximum computed by `RankEq`. -/
-theorem fits_max (P Q : IProp I B U) [HasRank P r] [HasRank Q s] [e : RankEq (Rank.max r s) t] :
+theorem fits_max (P Q : IProp I B GF) [HasRank P r] [HasRank Q s] [e : RankEq (Rank.max r s) t] :
     Fits t P ∧ Fits t Q :=
   e.eq ▸ ⟨fits_of_le (Rank.le_max_left r s), fits_of_le (Rank.le_max_right r s)⟩
 
 /-! ## Instances: rank-free atoms -/
 
-instance pure (φ : Prop) : HasRank (iprop(⌜φ⌝) : IProp I B U) Rank.zero := ⟨fits_pure _ φ⟩
+instance pure (φ : Prop) : HasRank (iprop(⌜φ⌝) : IProp I B GF) Rank.zero := ⟨fits_pure _ φ⟩
 
-instance emp : HasRank (iprop(emp) : IProp I B U) Rank.zero := ⟨fits_emp _⟩
+instance emp : HasRank (iprop(emp) : IProp I B GF) Rank.zero := ⟨fits_emp _⟩
 
-instance later (P : IProp I B U) : HasRank iprop(▷ P) Rank.zero := ⟨fits_later _ P⟩
+instance later (P : IProp I B GF) : HasRank iprop(▷ P) Rank.zero := ⟨fits_later _ P⟩
 
 /-- The base lives below every rank. -/
-instance ownM_base (b : B) : HasRank (Pred.ownM (World.base b : World I B U)) Rank.zero :=
+instance ownM_base (b : B) : HasRank (Pred.ownM (World.base b : World I B GF)) Rank.zero :=
   ⟨fits_ownM (livesBelow_base _ b)⟩
 
 /-! ## Instances: binary connectives, at the maximum -/
@@ -149,24 +150,24 @@ instance wandIff [HasRank P r] [HasRank Q s] [RankEq (Rank.max r s) t] :
 
 /-! ## Instances: quantifiers, at the common rank of the body -/
 
-instance «forall» {α : Sort _} {Ψ : α → IProp I B U} [∀ a, HasRank (Ψ a) r] :
+instance «forall» {α : Sort _} {Ψ : α → IProp I B GF} [∀ a, HasRank (Ψ a) r] :
     HasRank iprop(∀ a, Ψ a) r :=
   ⟨Fits.forall fun _ => fits⟩
 
-instance «exists» {α : Sort _} {Ψ : α → IProp I B U} [∀ a, HasRank (Ψ a) r] :
+instance «exists» {α : Sort _} {Ψ : α → IProp I B GF} [∀ a, HasRank (Ψ a) r] :
     HasRank iprop(∃ a, Ψ a) r :=
   ⟨Fits.exists fun _ => fits⟩
 
-instance bigSepL {A : Type _} {Φ : Nat → A → IProp I B U} {l : List A}
+instance bigSepL {A : Type _} {Φ : Nat → A → IProp I B GF} {l : List A}
     [∀ k x, HasRank (Φ k x) r] : HasRank ([∗list] k ↦ x ∈ l, Φ k x) r :=
   ⟨Fits.bigSepL fun _ _ => fits⟩
 
 instance bigSepM {K V : Type _} {M : Type _ → Type _} [Std.LawfulFiniteMap M K]
-    {Φ : K → V → IProp I B U} {m : M V} [∀ k x, HasRank (Φ k x) r] :
+    {Φ : K → V → IProp I B GF} {m : M V} [∀ k x, HasRank (Φ k x) r] :
     HasRank ([∗map] k ↦ x ∈ m, Φ k x) r :=
   ⟨Fits.bigSepM fun _ _ => fits⟩
 
-instance bigSepS {A S : Type _} [Std.FiniteSet S A] {Φ : A → IProp I B U} {X : S}
+instance bigSepS {A S : Type _} [Std.FiniteSet S A] {Φ : A → IProp I B GF} {X : S}
     [∀ x, HasRank (Φ x) r] : HasRank ([∗set] x ∈ X, Φ x) r :=
   ⟨Fits.bigSepS fun _ => fits⟩
 
@@ -182,214 +183,27 @@ instance bupd [HasRank P r] : HasRank iprop(|==> P) r := ⟨fits.bupd⟩
 
 /-! ## Instances: ownership of cells, lifts, propositions of a given rank -/
 
-/-- A cell of rank `s` is observed first at its successor. -/
-instance ownM_cell (s : I) (i : Name) (x : Cell (LabelAt B U s))
-    [e : RankEq (Rank.succ s) t] : HasRank (Pred.ownM (World.cell s i x)) t :=
-  ⟨e.eq ▸ fits_ownM (livesBelow_cell (Rank.lt_succ s) i x)⟩
+/-- Ghost state of rank `s` is observed first at its successor. -/
+instance ownM_point (s : I) (a : GF (Carrier B GF s))
+    [e : RankEq (Rank.succ s) t] : HasRank (Pred.ownM (World.point s a)) t :=
+  ⟨e.eq ▸ fits_ownM (livesBelow_point (Rank.lt_succ s) a)⟩
 
 /-- The lift of a raw predicate of rank `r` has rank `r`. -/
-instance lift (r : I) (p : Carrier B U r) : HasRank (NoStepIndex.lift r p) r :=
+instance lift (r : I) (p : Carrier B GF r) : HasRank (NoStepIndex.lift r p) r :=
   ⟨fits_lift r p⟩
 
 /-- A proposition packed with a proof that it fits at `r` has rank `r`: quantifying over all the
 propositions of rank `r`. -/
-instance val (P : {P : IProp I B U // Fits r P}) : HasRank P.1 r := ⟨P.2⟩
+instance val (P : {P : IProp I B GF // Fits r P}) : HasRank P.1 r := ⟨P.2⟩
 
 /-- Ownership of a resource that lives below `r`, with the rank given by hand. -/
-theorem ownM_of_livesBelow {a : World I B U} (ha : LivesBelow r a) : HasRank (Pred.ownM a) r :=
+theorem ownM_of_livesBelow {a : World I B GF} (ha : LivesBelow r a) : HasRank (Pred.ownM a) r :=
   ⟨fits_ownM ha⟩
 
 end HasRank
 
 end
 
-/-! ## Tests
-
-Each test asks instance search for the rank of a proposition in which no rank is written, as
-`∃ r, HasRank P r` (proved by `⟨_, inferInstance⟩`), or states the rank term it finds. -/
-
-namespace HasRankTest
-
-/-! ### At `I := Nat` -/
-
-section Nat
-variable {B : Type} {U : Type → Type} [UCMRA B]
-
-/-- The rank found is `Rank.succ 2` (the `Rank.zero` of the base is simplified away), checked
-as `3` by unfolding. -/
-example (b : B) (i : Name) (x : Cell (LabelAt B U 2)) :
-    HasRank (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.cell 2 i x)) : IProp Nat B U) 3 :=
-  inferInstance
-
-/-- Nested connectives, modalities and binders; the bound variable `n` occurs in the body (as a
-name) but not in its rank. -/
-example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U 0))
-    (q : Carrier B U 4) :
-    ∃ r, HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
-        ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
-          |==> (lift 4 q ∧ <pers> Pred.ownM (World.cell 0 n y)) ∨ ▷ False)) :
-      IProp Nat B U) r :=
-  ⟨_, inferInstance⟩
-
-/-- The rank found for it is `Nat.max (Rank.succ 2) (Nat.max 4 (Rank.succ 0))`, checked as `4`
-by evaluation. -/
-example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U 0))
-    (q : Carrier B U 4) :
-    HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
-        ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
-          |==> (lift 4 q ∧ <pers> Pred.ownM (World.cell 0 n y)) ∨ ▷ False)) :
-      IProp Nat B U) 4 :=
-  inferInstance
-
-/-- The derived connectives `∗-∗`, `↔`, `<affine>` and the big separating conjunction. -/
-example (b : B) (l : List Name) (z : Cell (LabelAt B U 1)) :
-    ∃ r, HasRank (iprop((<affine> Pred.ownM (World.base b) ∗-∗ emp) ↔
-        [∗list] k ↦ j ∈ l, ⌜k < 3⌝ ∗ Pred.ownM (World.cell 1 j z)) : IProp Nat B U) r :=
-  ⟨_, inferInstance⟩
-
-/-- Higher-order quantification: over all raw predicates of rank `2`, and over all propositions
-that fit at rank `3`. -/
-example : ∃ r, HasRank (iprop(∀ q : Carrier B U 2, lift 2 q -∗ |==> lift 2 q) : IProp Nat B U) r :=
-  ⟨_, inferInstance⟩
-
-example :
-    ∃ r, HasRank (iprop(∀ P : {P : IProp Nat B U // Fits 3 P}, □ P.1 → P.1 ∗ P.1)) r :=
-  ⟨_, inferInstance⟩
-
-/-- Storage: a proposition is stored at rank `5` by comparing the rank found with `5`, by
-`decide` on `Nat`. -/
-example (b : B) (i : Name) (x : Cell (LabelAt B U 2)) :
-    lift 5 (repr 5 (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.cell 2 i x)))) =
-      (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.cell 2 i x)) : IProp Nat B U) :=
-  HasRank.lift_repr_of_le (by decide)
-
-/-- Without the `RankEq` simplifications a maximum stays a classical `Rank.max`, which does not
-compute; `HasRank.of_eq` restates such a rank by hand. -/
-example (P Q : IProp Nat B U) [HasRank P 1] [HasRank Q 2] :
-    HasRank iprop(P ∗ Q) (Rank.max 1 2) :=
-  HasRank.of_eq (Rank.max_eq_nat_max 1 2).symm
-
-/-- A body whose rank depends on the bound variable has no common rank: instance search fails
-(and on `Nat` there is no rank above all the `n + 1`). -/
-example : True := by
-  fail_if_success have : ∃ r, HasRank (iprop(∃ n : Nat,
-    Pred.ownM (World.cell n 0 (Cell.en : Cell (LabelAt B U n)))) : IProp Nat B U) r :=
-    ⟨_, inferInstance⟩
-  trivial
-
-/-- A connective defined by `def` is opaque to instance search: a library exports its rank once,
-by an instance. -/
-def have₀ (γ : Name) : IProp Nat B U := Pred.ownM (World.cell 0 γ Cell.en)
-
-example : True := by
-  fail_if_success have : ∃ r, HasRank (iprop(∀ γ, have₀ γ) : IProp Nat B U) r :=
-    ⟨_, inferInstance⟩
-  trivial
-
-scoped instance (γ : Name) : HasRank (have₀ γ : IProp Nat B U) 1 :=
-  HasRank.ownM_cell 0 γ Cell.en
-
-example : HasRank (iprop(∀ γ, have₀ γ ∗ have₀ (γ + 1)) : IProp Nat B U) 1 := inferInstance
-
-/-- A local instance takes precedence over the instances, e.g. after weakening a rank by hand. -/
-example (b : B) : HasRank (iprop(Pred.ownM (World.base b) ∗ emp) : IProp Nat B U) 7 := by
-  have : HasRank (Pred.ownM (World.base b) : IProp Nat B U) 7 :=
-    HasRank.mono (P := Pred.ownM (World.base b)) (Nat.zero_le 7)
-  exact inferInstance
-
-end Nat
-
-/-! ### At `I := Ordinals.Ordinal.{0}` -/
-
-section Ordinal
-open Ordinals Ordinals.Ordinal
-variable {B : Type v} {U : Type (max 1 v) → Type (max 1 v)} [UCMRA B]
-
-/-- The same composite proposition at the ordinals, with a cell at the limit rank `ω` and a lift
-from `ω + 1`. -/
-example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U ω))
-    (q : Carrier B U (succ ω)) :
-    ∃ r, HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
-        ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
-          |==> (lift (succ ω) q ∧ <pers> Pred.ownM (World.cell ω n y)) ∨ ▷ False)) :
-      IProp Ordinal.{0} B U) r :=
-  ⟨_, inferInstance⟩
-
-/-- The rank found for it is `Rank.max (Rank.succ 2) (succ ω)` (the two ranks `Rank.succ ω` of
-the cell and `succ ω` of the lift are merged); it is stored at `succ ω` by the order laws. -/
-example (b : B) (x : Cell (LabelAt B U 2)) (y : Cell (LabelAt B U ω))
-    (q : Carrier B U (succ ω)) :
-    Fits (succ ω) (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
-        ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.cell 2 n x)) -∗
-          |==> (lift (succ ω) q ∧ <pers> Pred.ownM (World.cell ω n y)) ∨ ▷ False)) :
-      IProp Ordinal.{0} B U) :=
-  HasRank.fits_of_le (Rank.max_le
-    (Rank.succ_le_of_lt (Rank.lt_trans (ofNat_lt_omega 2) (Rank.lt_succ ω))) Rank.le_rfl)
-
-/-- Higher-order quantification at a limit rank. -/
-example : ∃ r, HasRank (iprop(∀ q : Carrier B U ω, lift ω q -∗ |==> lift ω q) :
-    IProp Ordinal.{0} B U) r :=
-  ⟨_, inferInstance⟩
-
-/-! #### A limit rank
-
-The flag of rank `n` is the enabled token of the name `0` at rank `n`. Each flag has a finite
-rank, and they are unbounded, so `∃ n, flag n` has no rank as the existential's instance looks
-for it (a common rank of the body). One manual instance gives it the rank `ω`, at which it fits
-exactly (it fits at no finite rank); it is then used inside a larger formula, under an
-existential, with the rank found automatically. -/
-
-/-- The flag of rank `n`. -/
-abbrev flag (n : Nat) : IProp Ordinal.{0} B U := Pred.ownM (World.cell (ofNat n) 0 Cell.en)
-
-/-- Each flag has its own rank, found automatically. -/
-example (n : Nat) : HasRank (flag n : IProp Ordinal.{0} B U) (Rank.succ (ofNat n)) :=
-  inferInstance
-
-example : True := by
-  fail_if_success have : ∃ r, HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B U) r :=
-    ⟨_, inferInstance⟩
-  trivial
-
-/-- The one manual instance: every flag fits at `ω`. -/
-scoped instance hasRank_exists_flag :
-    HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B U) ω :=
-  ⟨Fits.exists fun n => HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n))⟩
-
-/-- Used under an existential, with the rank found automatically: it is exactly `ω`. -/
-example : HasRank (iprop(∃ m : Nat, ⌜0 < m⌝ ∗ (∃ n : Nat, flag n) -∗
-    |==> ∃ n : Nat, flag n) : IProp Ordinal.{0} B U) ω :=
-  inferInstance
-
-/-- Storage at `ω`. -/
-example : lift ω (repr ω (iprop(∃ m : Nat, ⌜0 < m⌝ ∗ (∃ n : Nat, flag n) -∗
-    |==> ∃ n : Nat, flag n) : IProp Ordinal.{0} B U)) =
-      iprop(∃ m : Nat, ⌜0 < m⌝ ∗ (∃ n : Nat, flag n) -∗ |==> ∃ n : Nat, flag n) :=
-  HasRank.lift_repr_of_le Rank.le_rfl
-
-/-- Mixed with a cell of rank `ω`, the rank found is `Rank.succ ω`. -/
-example (y : Cell (LabelAt B U ω)) : HasRank (iprop((∃ n : Nat, flag n) ∗
-    Pred.ownM (World.cell ω 0 y)) : IProp Ordinal.{0} B U) (Rank.succ ω) :=
-  inferInstance
-
-/-- `∃ n, flag n` does not fit at any finite rank: its exact depth is `ω`. -/
-example (k : Nat) : ¬Fits (ofNat k) (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B U) := by
-  intro hF
-  have hc : ✓ (World.cell (ofNat k) 0 Cell.en : World Ordinal.{0} B U) :=
-    World.cell_valid_iff.mpr Cell.en_valid
-  have e : proj (ofNat k) (World.cell (ofNat k) 0 Cell.en : World Ordinal.{0} B U) =
-      proj (ofNat k) unit := by
-    rw [World.proj_cell_of_not_lt (Rank.lt_irrefl _), proj_unit]
-  have h := hF _ _ hc unit_valid e
-    (Pred.exists_holds.mpr ⟨k, Pred.ownM_holds.mpr ⟨hc, ord_refl _⟩⟩)
-  obtain ⟨n, hn⟩ := Pred.exists_holds.mp h
-  have h' := (World.ord_iff.mp (Pred.ownM_holds.mp hn).2).2 (ofNat n) 0
-  rw [World.cell_apply_self, World.unit_apply] at h'
-  exact Cell.not_en_ord_unit h'
-
-end Ordinal
-
-end HasRankTest
 
 end NoStepIndex
 

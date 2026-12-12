@@ -1,6 +1,6 @@
 import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.ProgramLogic.Level.Adequacy
 import NoStepIndex.Examples.Model.Labels.Calculations
 
@@ -81,8 +81,8 @@ the decoder, the handle and its two laws).
 * *Constant labels under the label functor.* With `U := fun _ => CellLabel`, a decoder typed
   `I → CellLabel → CProp I` is rejected by `Stratified`/`dec` (the higher-order pattern
   `?U (Carrier ?B ?U r) =?= CellLabel` is not solved): it is typed with the dependent form
-  `(r : I) → CellU (Carrier CellBase CellU r) → CProp I`. `invU_alloc`/`invU_acc` need
-  `(U := CellU) (D := cellDec J)` (without them, a timeout in `isDefEq`).
+  `(r : I) → CellU (Carrier CellBase (Over CellU RegF) r) → CProp I`. `invU_alloc`/`invU_acc` need
+  `(GF := Over CellU RegF) (U := CellU) (D := cellDec J)` (without them, a timeout in `isDefEq`).
 
 Opening, using and closing the invariant around an atomic step, retaining a pure contract out
 of an invariant body, and running a stored weakest precondition needed nothing beyond what
@@ -117,13 +117,13 @@ abbrev CellU : Type → Type := fun _ => CellLabel
 
 /-- The propositions of the example: the tower at the rank type `I`, over the heap, with the
 labels `CellLabel` at every rank. -/
-abbrev CProp (I : Type) [Rank I] : Type := IProp I CellBase CellU
+abbrev CProp (I : Type) [Rank I] : Type := IProp I CellBase (Over CellU RegF)
 
 variable {I : Type} [Rank I]
 
 /-- The candidate decoder of the candidate set `J`: the cell `l` holds a natural number of `J`.
 It does not depend on the rank. (An `abbrev`, so that the proof mode sees the existential.) -/
-abbrev cellDec (J : Nat → Prop) : (r : I) → CellU (Carrier CellBase CellU r) → CProp I
+abbrev cellDec (J : Nat → Prop) : (r : I) → CellU (Carrier CellBase (Over CellU RegF) r) → CProp I
   | _, .cell l => iprop(∃ x : Nat, l ↦# x ∗ ⌜J x⌝)
 
 /-- The invariant of the cell `l`: the label `cell l` at the rank `r`, in the namespace `N`. -/
@@ -141,14 +141,14 @@ variable {S E : NSet (IName I)} {N : Name → Prop} {r : I} {J : Nat → Prop} {
 theorem cellInv_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellDec J r (.cell l) ⊢ fupd S (dec (cellDec J)) E E (cellInv N r l) :=
-  invU_alloc (U := CellU) (D := cellDec J) (CellLabel.cell l) hN hNS
+  invU_alloc (GF := Over CellU RegF) (U := CellU) (D := cellDec J) (CellLabel.cell l) hN hNS
 
 /-- The accessor of the invariant of the cell `l`, at the candidate decoder. -/
 theorem cellInv_acc (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     cellInv N r l ⊢ fupd S (dec (cellDec J)) E (NSet.diff E (nspace r N))
       iprop(cellDec J r (.cell l) ∗
         (cellDec J r (.cell l) -∗ fupd S (dec (cellDec J)) (NSet.diff E (nspace r N)) E emp)) :=
-  invU_acc (U := CellU) (D := cellDec J) (CellLabel.cell l) hS hE
+  invU_acc (GF := Over CellU RegF) (U := CellU) (D := cellDec J) (CellLabel.cell l) hS hE
 
 end Labels
 
@@ -179,7 +179,7 @@ theorem cellInv_adequacy {e : Exp} {Φ : Val → CProp I} {x y : Nat} {es' : Lis
     (hsteps : ([e], initState l x) -·->ₜₚ* (es', σ'))
     (hy : heapOf σ' l = some (some hl_val(#y))) : J y := by
   have hσ : heapOf (initState l x) l = some (some hl_val(#x)) := heapOf_cellState_self _ _
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (U := CellU) hσ
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (GF := Over CellU RegF) hσ
   refine pwp_invariance (S := S) (d := dec (cellDec J)) (Φ := Φ) (E := NSet.diff S (nspace r N))
     hb (hinit.trans ?_) hsteps
   iintro ⟨HSI, Hl⟩

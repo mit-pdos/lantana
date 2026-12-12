@@ -114,7 +114,7 @@ variable {I : Type} [Rank I]
 /-- The decoder at the knowledge `G`: the cell `l` holds a value `t` together with a persistent
 claim `(t, 0)`, a task of measure `0`, floored at the successor of the rank of the label. (An
 `abbrev`, so that the proof mode sees the existential.) -/
-abbrev cellDecT (G : Val × Nat → TProp I) : (r : I) → TU (Carrier TBase TU r) → TProp I
+abbrev cellDecT (G : Val × Nat → TProp I) : (r : I) → TU (Carrier TBase (Over TU RegF) r) → TProp I
   | r, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ floor (Rank.succ r) (G (t, 0)))
 
 /-- The decoder is stratified at every knowledge: the floor fits. -/
@@ -129,7 +129,7 @@ variable {N : Name → Prop} {r : I} {l : Loc} {t : Val} {n : Nat}
 theorem cellInv_alloc {G : Val × Nat → TProp I} {S E : NSet (IName I)} (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellDecT G r (.cell l) ⊢ fupd S (dec (cellDecT G)) E E (cellInv N r l) :=
-  invU_alloc (U := TU) (D := cellDecT G) (CellLabel.cell l) hN hNS
+  invU_alloc (GF := Over TU RegF) (U := TU) (D := cellDecT G) (CellLabel.cell l) hN hNS
 
 /-- The accessor of the invariant of the cell `l`, at the decoder of a knowledge. -/
 theorem cellInv_acc {G : Val × Nat → TProp I} {S E : NSet (IName I)}
@@ -137,14 +137,14 @@ theorem cellInv_acc {G : Val × Nat → TProp I} {S E : NSet (IName I)}
     cellInv N r l ⊢ fupd S (dec (cellDecT G)) E (NSet.diff E (nspace r N))
       iprop(cellDecT G r (.cell l) ∗
         (cellDecT G r (.cell l) -∗ fupd S (dec (cellDecT G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invU_acc (U := TU) (D := cellDecT G) (CellLabel.cell l) hS hE
+  invU_acc (GF := Over TU RegF) (U := TU) (D := cellDecT G) (CellLabel.cell l) hS hE
 
 /-! ## Tasks of total correctness -/
 
 /-- The claims of the level `b`: a claim is a value `t` with a measure; it is about the call
 `t #()` at the mask `cut b`, with the postcondition `True`. (An `abbrev`, so that the proof mode
 sees the projections.) -/
-abbrev tasksT (b : I) : Claims (TProp I) (IName I) (Label I TBase TU) Exp Val (Val × Nat) where
+abbrev tasksT (b : I) : Claims (TProp I) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val (Val × Nat) where
   dec G := dec (cellDecT G)
   mask _ := cut b
   expr c := hl(v(&c.1) #())
@@ -171,7 +171,7 @@ def isTaskT (r : I) (n : Nat) (t : Val) : TProp I := taskKnow r (t, n)
 theorem taskKnow_eq : taskKnow r = fun c => isTaskT r c.2 c.1 := rfl
 
 /-- The decoder of the development: the cells hold tasks of measure `0`. -/
-abbrev taskDecT (r : I) : Label I TBase TU → TProp I := dec (cellDecT (taskKnow r))
+abbrev taskDecT (r : I) : Label I TBase (Over TU RegF) TU → TProp I := dec (cellDecT (taskKnow r))
 
 /-- A task of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the body of an
 application label. -/

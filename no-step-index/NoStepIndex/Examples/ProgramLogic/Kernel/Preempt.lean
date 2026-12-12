@@ -124,13 +124,14 @@ structure HasHandler (P : Program) (Sw : Nat → Prop) (sw : Nat) : Prop where
   /-- The address that `yield` jumps to is a switch point. -/
   swtch : Sw sw
 
-variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp Nat U}
-  {P : Program} {Sw : Nat → Prop} {sw : Nat} {cs : List Nat} {Pay : Nat → Nat → KProp Nat U}
+variable {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {D : (r : Nat) → U (Carrier KBase GF r) → KProp Nat GF}
+  {P : Program} {Sw : Nat → Prop} {sw : Nat} {cs : List Nat} {Pay : Nat → Nat → KProp Nat GF}
 
 /-! ## The resources of a preempted process -/
 
 /-- The trap frame of process `p`, at any values. -/
-abbrev trapFrame (p : Nat) : KProp Nat U :=
+abbrev trapFrame (p : Nat) : KProp Nat GF :=
   iprop((∃ v, MCell.mem (tfRA p) ↦ₘ v) ∗ (∃ v, MCell.mem (tfA0 p) ↦ₘ v) ∗
     (∃ v, MCell.mem (tfT0 p) ↦ₘ v) ∗ ∃ v, MCell.mem (tfEpc p) ↦ₘ v)
 
@@ -138,7 +139,7 @@ abbrev trapFrame (p : Nat) : KProp Nat U :=
 register `k0`, the thread pointer, the cell `curAddr h` naming `p`, the trap frame of `p`, the save
 cell of `p`'s context, `tokB` of it (`p` is running), and `tokA` of the scheduler's context of `h`
 (the right to switch back to it). The process's code touches none of them. -/
-abbrev kernelSide (p h : Nat) : KProp Nat U :=
+abbrev kernelSide (p h : Nat) : KProp Nat GF :=
   iprop(⌜h < 2⌝ ∗ (∃ v, MCell.reg h .k0 ↦ₘ v) ∗ MCell.reg h .tp ↦ₘ sctxAddr h ∗
     MCell.mem (curAddr h) ↦ₘ p ∗ trapFrame p ∗ (∃ v, MCell.mem (ctxAddr p) ↦ₘ v) ∗
     tokB (ctxAddr p) ∗ tokA (sctxAddr h))
@@ -186,13 +187,13 @@ end UserRegs
 /-- The resources of process `p` running with interrupts on, on hart `h`, at the address `a`, with
 the registers `ρ`: the program counter, the interrupt flag at `1`, `epc` (which a trap writes) at
 any value, the three registers of the process, and the kernel side. -/
-abbrev userRun (p h a : Nat) (ρ : UserRegs) : KProp Nat U :=
+abbrev userRun (p h a : Nat) (ρ : UserRegs) : KProp Nat GF :=
   iprop(MCell.pc h ↦ₘ a ∗ MCell.ie h ↦ₘ 1 ∗ (∃ e, MCell.epc h ↦ₘ e) ∗ MCell.reg h .ra ↦ₘ ρ.ra ∗
     MCell.reg h .a0 ↦ₘ ρ.a0 ∗ MCell.reg h .t0 ↦ₘ ρ.t0 ∗ kernelSide p h)
 
 /-! ## The handler's contract -/
 
-variable {V W : KCfg Nat U P → KProp Nat U}
+variable {V W : KCfg Nat GF P → KProp Nat GF}
 
 /-- **The handler's contract**, for any pair `(V, W)` of the client rules (`hstep`, `hsw`, and
 `hWV` to chain the steps). Hart `h` at `aTvec` with interrupts off and `epc` at `a`, as a timer
@@ -204,7 +205,7 @@ they stay in the continuation. -/
 theorem handler_spec (hH : HasHandler P Sw sw) (hK : KernelCtx cs Pay)
     (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a)
     (hsw : ∀ a, swtchSpec 1 P Sw cs Pay V a ⊢ W a) (hWV : ∀ a, W a ⊢ V a)
-    {p h a : Nat} {ρ : UserRegs} (hp : p < 2) {Φ : Empty → KProp Nat U} :
+    {p h a : Nat} {ρ : UserRegs} (hp : p < 2) {Φ : Empty → KProp Nat GF} :
     iprop(MCell.pc h ↦ₘ aTvec ∗ MCell.ie h ↦ₘ 0 ∗ MCell.epc h ↦ₘ a ∗ MCell.reg h .ra ↦ₘ ρ.ra ∗
       MCell.reg h .a0 ↦ₘ ρ.a0 ∗ MCell.reg h .t0 ↦ₘ ρ.t0 ∗ kernelSide p h ∗
       ∀ h', userRun p h' a ρ -∗ V (cut 1, .run h', Φ)) ⊢ W (cut 1, .run h, Φ) := by
@@ -344,7 +345,7 @@ theorem step_instr_user_trap (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a) 
     (hexec : ∀ σ : MState, σ (.pc h) = some a → σ (.ie h) = some 1 →
       (∀ s ∈ uSlots h ρ wr ++ rest, σ s.1 = some s.2.1) →
         i.exec h a σ = some ((onSlots h a a' none (uSlots h ρ wr ++ rest)).filterMap Slot.write))
-    {E : NSet (IName Nat)} {Φ : Empty → KProp Nat U} :
+    {E : NSet (IName Nat)} {Φ : Empty → KProp Nat GF} :
     iprop(MCell.pc h ↦ₘ a ∗ MCell.ie h ↦ₘ 1 ∗ (∃ e, MCell.epc h ↦ₘ e) ∗ MCell.reg h .ra ↦ₘ ρ.ra ∗
       MCell.reg h .a0 ↦ₘ ρ.a0 ∗ MCell.reg h .t0 ↦ₘ ρ.t0 ∗ cells (rest.map Slot.pre) ∗
       ((MCell.pc h ↦ₘ a' -∗ MCell.ie h ↦ₘ 1 -∗ (∃ e, MCell.epc h ↦ₘ e) -∗
@@ -378,8 +379,8 @@ theorem step_instr_user_trap (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a) 
 /-- The family of the generic interruptible step: on some hart, process `p` at `a` with the
 registers `ρ`, and `Q` (the instruction's cells and the continuation, which do not depend on the
 hart). -/
-abbrev userAt (p a : Nat) (ρ : UserRegs) (Q : KProp Nat U) (Φ : Empty → KProp Nat U) :
-    KCfg Nat U P → KProp Nat U := fun c =>
+abbrev userAt (p a : Nat) (ρ : UserRegs) (Q : KProp Nat GF) (Φ : Empty → KProp Nat GF) :
+    KCfg Nat GF P → KProp Nat GF := fun c =>
   iprop(∃ h, ⌜c.1 = cut 1 ∧ c.2.1 = .run h ∧ c.2.2 = Φ⌝ ∗ userRun p h a ρ ∗ Q)
 
 /-- **The generic interruptible step.** Process `p` at the instruction `i` (address `a`), with
@@ -400,7 +401,7 @@ theorem step_user (hH : HasHandler P Sw sw) (hK : KernelCtx cs Pay) {p : Nat} (h
     (hexec : ∀ (h : Nat) (σ : MState), σ (.pc h) = some a → σ (.ie h) = some 1 →
       (∀ s ∈ uSlots h ρ wr ++ rest, σ s.1 = some s.2.1) →
         i.exec h a σ = some ((onSlots h a a' none (uSlots h ρ wr ++ rest)).filterMap Slot.write))
-    {X : KCfg Nat U P → KProp Nat U} {h : Nat} {Φ : Empty → KProp Nat U} :
+    {X : KCfg Nat GF P → KProp Nat GF} {h : Nat} {Φ : Empty → KProp Nat GF} :
     iprop(userRun p h a ρ ∗ cellsK (rest.map Slot.pre) iprop(∀ h',
       userRun p h' a' (ρ.update wr) -∗ cellsW (rest.map Slot.post) iprop(X (cut 1, .run h', Φ) ∨
         pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) X (cut 1) (.run h') Φ))) ⊢
@@ -471,7 +472,7 @@ any of the process's (`UserReg`), equal or not. -/
 section user
 
 variable (hH : HasHandler P Sw sw) (hK : KernelCtx cs Pay) {p : Nat} (hp : p < 2) {h a : Nat}
-  {ρ : UserRegs} {X : KCfg Nat U P → KProp Nat U} {Φ : Empty → KProp Nat U}
+  {ρ : UserRegs} {X : KCfg Nat GF P → KProp Nat GF} {Φ : Empty → KProp Nat GF}
 include hH hK hp
 
 /-- `li rd n`, interruptible. -/
@@ -543,7 +544,7 @@ end user
 from the payload of its context), the return address `r` in `ra` and its trap frame, interrupts
 are enabled and the process runs (`userRun`), with `r` in `ra`. -/
 theorem step_ei_start (hstep : ∀ a, wpPre (cut 1) (dec D) V a ⊢ W a) {p h a r : Nat}
-    (hi : P.instr a = some .ei) {Φ : Empty → KProp Nat U} :
+    (hi : P.instr a = some .ei) {Φ : Empty → KProp Nat GF} :
     iprop(MCell.pc h ↦ₘ a ∗ MCell.reg h .ra ↦ₘ r ∗ procRun p h ∗ trapFrame p ∗
       ∀ v₂ v₃, userRun p h (a + 1) ⟨r, v₂, v₃⟩ -∗ V (cut 1, .run h, Φ)) ⊢
       W (cut 1, .run h, Φ) := by
@@ -592,13 +593,13 @@ def procBCode : List (Nat × Instr) :=
 
 /-- The loop head of `procA` as process `p`: on some hart, at the loop, with `t0` at `0`, and the
 counter. -/
-abbrev procAHyp (p : Nat) : KCfg Nat U P → KProp Nat U := fun c =>
+abbrev procAHyp (p : Nat) : KCfg Nat GF P → KProp Nat GF := fun c =>
   iprop(∃ h r v n, ⌜c.1 = cut 1 ∧ c.2.1 = .run h⌝ ∗ userRun p h aLoopA ⟨r, v, 0⟩ ∗
     MCell.mem cntA ↦ₘ n)
 
 /-- One round of `procA`, by the interruptible rules alone. -/
 theorem procAHyp_pwp (hH : HasHandler P Sw sw) (hP : Contains P procACode) (hK : KernelCtx cs Pay)
-    {p : Nat} (hp : p < 2) (c : KCfg Nat U P) :
+    {p : Nat} (hp : p < 2) (c : KCfg Nat GF P) :
     procAHyp p c ⊢
       pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) (procAHyp p) c.1 c.2.1 c.2.2 := by
   obtain ⟨E, e, Φ⟩ := c
@@ -634,7 +635,7 @@ resources of `p` resumed on `h`, its trap frame and its counter. After `ei` it r
 interrupts on, by the interruptible rules: nothing about the handler, the scheduler or the other
 process. The loop is by `pwp_pcoind`, the prefix by `pwp_idem`. -/
 theorem procA_spec (hH : HasHandler P Sw sw) (hP : Contains P procACode) (hK : KernelCtx cs Pay)
-    {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
+    {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat GF} :
     iprop(MCell.pc h ↦ₘ aEntryA ∗ MCell.reg h .ra ↦ₘ r ∗ procRun p h ∗ trapFrame p ∗
       (∃ n, MCell.mem cntA ↦ₘ n)) ⊢ kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
   have i41 : P.instr 41 = some .ei := hP.get (by simp [procACode])
@@ -659,13 +660,13 @@ theorem procA_spec (hH : HasHandler P Sw sw) (hP : Contains P procACode) (hK : K
 
 /-- The loop head of `procB` as process `p`: on some hart, at the loop, with `t0` at `0`, and the
 two private cells. -/
-abbrev procBHyp (p : Nat) : KCfg Nat U P → KProp Nat U := fun c =>
+abbrev procBHyp (p : Nat) : KCfg Nat GF P → KProp Nat GF := fun c =>
   iprop(∃ h r v n m, ⌜c.1 = cut 1 ∧ c.2.1 = .run h⌝ ∗ userRun p h aLoopB ⟨r, v, 0⟩ ∗
     MCell.mem cntB ↦ₘ n ∗ MCell.mem auxB ↦ₘ m)
 
 /-- One round of `procB`, by the interruptible rules alone. -/
 theorem procBHyp_pwp (hH : HasHandler P Sw sw) (hP : Contains P procBCode) (hK : KernelCtx cs Pay)
-    {p : Nat} (hp : p < 2) (c : KCfg Nat U P) :
+    {p : Nat} (hp : p < 2) (c : KCfg Nat GF P) :
     procBHyp p c ⊢
       pwp (cut 1) (dec D) (storeIface 1 D P Sw cs Pay) (procBHyp p) c.1 c.2.1 c.2.2 := by
   obtain ⟨E, e, Φ⟩ := c
@@ -710,7 +711,7 @@ theorem procBHyp_pwp (hH : HasHandler P Sw sw) (hP : Contains P procBCode) (hK :
 /-- **`procB`** as process `p`, from its first-run entry on hart `h` with interrupts off: the
 resources of `p` resumed on `h`, its trap frame and its two private cells; as `procA_spec`. -/
 theorem procB_spec (hH : HasHandler P Sw sw) (hP : Contains P procBCode) (hK : KernelCtx cs Pay)
-    {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat U} :
+    {p h r : Nat} (hp : p < 2) {Φ : Empty → KProp Nat GF} :
     iprop(MCell.pc h ↦ₘ aEntryB ∗ MCell.reg h .ra ↦ₘ r ∗ procRun p h ∗ trapFrame p ∗
       (∃ n, MCell.mem cntB ↦ₘ n) ∗ (∃ m, MCell.mem auxB ↦ₘ m)) ⊢
       kwp 1 D P Sw cs Pay (cut 1) (.run h) Φ := by
@@ -764,7 +765,8 @@ open Iris BI Iris.ProofMode Registry BigSepL ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Preempt
 
-variable {U : Type → Type} {D : (r : Nat) → U (Carrier KBase U r) → KProp Nat U}
+variable {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {D : (r : Nat) → U (Carrier KBase GF r) → KProp Nat GF}
 
 /-- The code of the preemptive kernel: the scheduler, the switch as the `swtch` instruction (at
 `aSwtch`), `yield`, the trap handler, `procA` and `procB`. -/
@@ -831,7 +833,7 @@ abbrev preemptCells : List MCell :=
 /-- **The initialisation**: `boot_wp`, with both processes runnable, and in the processes' slots
 their initial records at their first-run entries, from `procA_resume` and `procB_resume`, which
 keep the trap frames and the private cells. -/
-theorem preempt_wp [Stratified D] {Φ : Empty → KProp Nat U} :
+theorem preempt_wp [Stratified D] {Φ : Empty → KProp Nat GF} :
     iprop([∗list] l ∈ preemptCells, ∃ v, ⌜preemptInit l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd coopDom (dec D) coopDom coopDom
         (pwp coopDom (dec D) ∅ ⊥ coopDom (.boot : MExpr preemptProg) Φ) := by
@@ -880,7 +882,7 @@ whenever the timer traps are taken, no thread of any reachable configuration is 
 theorem preempt_safe (es' : List (MExpr preemptProg)) (σ' : MState)
     (hsteps : ([.boot], preemptInit) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') :=
   safe_of_wp (ls := preemptCells) (by decide) (fun _ _ => Option.some_ne_none _)
-    (preempt_wp (D := noLabelDec)) es' σ' hsteps
+    (preempt_wp (D := noLabelDec (GF := Over NoLabels RegF))) es' σ' hsteps
 
 end NoStepIndex.Kernel
 

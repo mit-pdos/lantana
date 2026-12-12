@@ -104,33 +104,34 @@ def mainTV : Val := hl_val(λ n,
   v(&putV) q (decr, (p, n));
   v(&waitV) x)
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## The table -/
 
 /-- The preconditions of the table: trivial at the entry `#()`; elsewhere a private cell `p`,
 passed with a counter `n` as the argument `(#p, #n)`. -/
-abbrev tPre : Val → Val → FProp I U := fun x a =>
+abbrev tPre : Val → Val → FProp I GF := fun x a =>
   iprop(⌜x = hl_val(#())⌝ ∨ ∃ (p : Loc) (n m : Int), ⌜a = hl_val((#p, #n))⌝ ∗ p ↦ hl_val(#m))
 
 /-- The postconditions of the table: `True`. -/
-abbrev tPost : Val → Val → Val → FProp I U := fun _ _ _ => iprop(True)
+abbrev tPost : Val → Val → Val → FProp I GF := fun _ _ _ => iprop(True)
 
 /-- The preconditions have rank zero. -/
-instance hasRank_tPre (x a : Val) : HasRank (tPre (I := I) (U := U) x a) Rank.zero :=
+instance hasRank_tPre (x a : Val) : HasRank (tPre (I := I) (GF := GF) x a) Rank.zero :=
   inferInstance
 
 /-- The table fits at every rank. -/
-instance tableFits_t (r : I) : TableFits r (tPre (I := I) (U := U)) tPost :=
+instance tableFits_t (r : I) : TableFits r (tPre (I := I) (GF := GF)) tPost :=
   ⟨fun _ _ => HasRank.fits_of_le (Rank.zero_le r), fun _ _ _ => fits_true r⟩
 
 /-! ## The closures -/
 
 section Closures
 
-variable [InvGS I FBase U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I U}
-  [Iface.Sub (fnIface r γ tPre tPost) J] {X : Cfg I U → FProp I U} {E : NSet (IName I)}
-  {Φ : Val → FProp I U}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I GF}
+  [Iface.Sub (fnIface r γ tPre tPost) J] {X : Cfg I GF → FProp I GF} {E : NSet (IName I)}
+  {Φ : Val → FProp I GF}
 
 /-- **Creating `decr`**, a task that puts itself into the queue it is stored in. The body, at
 every argument `(#p, #k)` with its private cell, sets the flag (`k ≤ 0`) or bumps its cell, bumps
@@ -235,7 +236,7 @@ end Closures
 
 section Main
 
-variable [InvGS I FBase U] {r : I} {γ : Nat} {N : Name → Prop}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop}
 
 /-- **The main program, one client of the table**: at the level `r` of the table, against the
 table's interface alone. The queue and its worker are created first (`init_spec`), then the flag,
@@ -243,7 +244,7 @@ then the lock `lk` and its cell; the closures are created after all of them and 
 handles (`decr_create`, `helper_create`); both are put into the queue (`put_spec`), and `wait`
 returns the flag once it is `1`. -/
 theorem mainT_spec (hr : Rank.zero < r) (hN : NSet.Infinite N) (n : Int) :
-    ⊢ pwpAt r (fnIface (U := U) r γ tPre tPost) ⊥ (cut r) hl(v(&mainTV) #n)
+    ⊢ pwpAt r (fnIface (GF := GF) r γ tPre tPost) ⊥ (cut r) hl(v(&mainTV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have h0 : NSet.Subset (nspace Rank.zero N) (cut r) := nspace_subset_cut hr
   hl_rec
@@ -266,7 +267,7 @@ theorem mainT_spec (hr : Rank.zero < r) (hN : NSet.Infinite N) (n : Int) :
   hl_bind
   iapply gwp_alloc
   iintro %c Hc
-  imod isLock_alloc (D := InvGS.interp) (r := Rank.zero) (N := N) (P := counterRes c) (c := lc) hN
+  imod isLock_alloc (D := LabelGS.interp) (r := Rank.zero) (N := N) (P := counterRes c) (c := lc) hN
     h0 $$ [Hlc Hc] with #Hlk
   · isplitl [Hlc]
     · iexact Hlc
@@ -326,13 +327,13 @@ end Main
 resource of the later lock `lk` and the body of the flag have rank `0`; the handles of the two
 locks rank `1`; the table fits at the level `1`. -/
 theorem ranks (γ : Nat) (N : Name → Prop) (x a q : Val) (c l : Loc) :
-    HasRank (tPre (I := Nat) (U := NoLabels) x a) 0 ∧
-      HasRank (tqContent (I := Nat) (U := NoLabels) γ tPre c) 0 ∧
-      HasRank (isTQ (I := Nat) (U := NoLabels) 0 N γ tPre q) 1 ∧
-      HasRank (counterRes (I := Nat) (U := NoLabels) c) 0 ∧
-      HasRank (isLock (I := Nat) (U := NoLabels) 0 N hl_val(#l) (counterRes c)) 1 ∧
+    HasRank (tPre (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) x a) 0 ∧
+      HasRank (tqContent (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) γ tPre c) 0 ∧
+      HasRank (isTQ (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) 0 N γ tPre q) 1 ∧
+      HasRank (counterRes (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) c) 0 ∧
+      HasRank (isLock (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels) 0 N hl_val(#l) (counterRes c)) 1 ∧
       HasRank (iprop(∃ v : Val, l ↦ v) : FProp Nat NoLabels) 0 ∧
-      TableFits 1 (tPre (I := Nat) (U := NoLabels)) tPost :=
+      TableFits 1 (tPre (I := Nat) (GF := Over NoLabels RegF) (U := NoLabels)) tPost :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance⟩
 

@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.Regimes.BIMeasure
 
 /-! # A stored view shift with a measure
@@ -341,22 +341,22 @@ abbrev SlotU : Type → Type := fun _ => SlotLabel
 
 /-- The propositions of the example: the tower at the rank type `I`, over the tokens, with the
 labels `SlotLabel` at every rank. -/
-abbrev MProp (I : Type) [Rank I] : Type := IProp I Tokens SlotU
+abbrev MProp (I : Type) [Rank I] : Type := IProp I Tokens (Over SlotU RegF)
 
 section Setting
 variable {I : Type} [Rank I]
 
 /-- The pending token `k`. -/
-def pend (k : Nat) : MProp I := ownM (World.base (single k .pending))
+def pend (k : Nat) : MProp I := ownBase (single k .pending)
 
 /-- The finished token `k`. -/
-def fin (k : Nat) : MProp I := ownM (World.base (single k .finished))
+def fin (k : Nat) : MProp I := ownBase (single k .finished)
 
 /-- The result of the claim `n`: the finished tokens up to `n`. -/
-def done (n : Nat) : MProp I := ownM (World.base (finUpto n))
+def done (n : Nat) : MProp I := ownBase (finUpto n)
 
 /-- The pending tokens up to `n`: the resources of the client. -/
-def pendAll (n : Nat) : MProp I := ownM (World.base (pendUpto n))
+def pendAll (n : Nat) : MProp I := ownBase (pendUpto n)
 
 /-- The result of a claim is persistent: finished tokens are duplicable. -/
 instance done_persistent (n : Nat) : Persistent (done (I := I) n) := ownM_persistent _
@@ -390,7 +390,7 @@ theorem fits_done (s : I) (n : Nat) : Fits s (done (I := I) n) :=
 the successor of the rank of the label (so the decoder is stratified at every knowledge; at the
 stored updates and rank `r` the floor is the identity, `slotDec_stored`), or its result. (An
 `abbrev`, so that the proof mode sees the disjunction.) -/
-abbrev slotDec (G : Nat → MProp I) : (r : I) → SlotU (Carrier Tokens SlotU r) → MProp I :=
+abbrev slotDec (G : Nat → MProp I) : (r : I) → SlotU (Carrier Tokens (Over SlotU RegF) r) → MProp I :=
   fun r u => iprop(floor (Rank.succ r) (G u.idx) ∨ done u.idx)
 
 /-- The decoder is stratified at every knowledge. -/
@@ -400,7 +400,7 @@ instance slotDec_stratified (G : Nat → MProp I) : Stratified (slotDec G) :=
 /-- The slot `n`: the invariant of the application label `⟨n⟩` of rank `r`, in the namespace of
 the slot `n`. -/
 abbrev slotInv (r : I) (n : Nat) : MProp I :=
-  invU (B := Tokens) (U := SlotU) (slotNames n) r (⟨n⟩ : SlotLabel)
+  invU (B := Tokens) (GF := Over SlotU RegF) (U := SlotU) (slotNames n) r (⟨n⟩ : SlotLabel)
 
 /-- **The judgment** of the claim `n` at the knowledge `G`: a masked update over the cut at the
 successor of `r`, at the decoder of `G`, with the mask of the slots below `n`, that yields the
@@ -425,7 +425,7 @@ theorem run_slot_of {r : I} {G : Nat → MProp I} {n : Nat} (hrun : G n ⊢ upda
     slotInv r n ⊢ fupd (cut (Rank.succ r)) (dec (slotDec G)) (slotMask r (n + 1))
       (slotMask r (n + 1)) (done n) := by
   iintro #Hs
-  imod invU_acc (U := SlotU) (D := slotDec G) (⟨n⟩ : SlotLabel)
+  imod invU_acc (GF := Over SlotU RegF) (U := SlotU) (D := slotDec G) (⟨n⟩ : SlotLabel)
     (nspace_subset_cut (Rank.lt_succ r)) (nspace_subset_slotMask r n) $$ Hs with ⟨Hb, Hclose⟩
   icases Hb with (HG | #Hd)
   · ihave HT := (floor_elim.trans hrun) $$ HG
@@ -516,7 +516,7 @@ theorem run_slot (r : I) (n : Nat) :
 stored update `n` (`slotDec_stored`), at any mask. -/
 theorem alloc_slot (r : I) (n : Nat) {E : NSet (IName I)} :
     stored r n ⊢ fupd (cut (Rank.succ r)) (dec (slotDec (stored r))) E E (slotInv r n) := by
-  refine Entails.trans ?_ (invU_alloc (U := SlotU) (D := slotDec (stored r)) (E := E)
+  refine Entails.trans ?_ (invU_alloc (GF := Over SlotU RegF) (U := SlotU) (D := slotDec (stored r)) (E := E)
     (⟨n⟩ : SlotLabel) (slotNames_infinite n) (nspace_subset_cut (Rank.lt_succ r)))
   rw [slotDec_stored]
   exact or_intro_l

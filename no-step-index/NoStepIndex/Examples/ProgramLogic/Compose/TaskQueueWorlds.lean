@@ -6,7 +6,7 @@ The one monotonicity theorem of the layer (`pwp_weaken`; in the tower `pwp_weake
 applied to an *open* specification, against a non-empty interface, whose domain really grows.
 The test is of the raw layer under the levels of `ProgramLogic/Level/Level.lean`: the small world has a
 decoder of its own, which is not the decoder of the development, and the larger world is a level of
-the development (`InvGS`).
+the development (`LabelGS`).
 
 **The component.** A task `tick` on `((l, c), s)`: increment the counter `c` under the lock `l`
 by the lock library's `incr` (calls of the lock's interface), then write into a cell `s`
@@ -113,19 +113,20 @@ abbrev client4E (q l : Val) (c s : Loc) : Exp := hl(
   v(&runTaskV) v(&q);
   #())
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-- The body of the invariant of the cell `s`: it holds some value. Its rank is `Rank.zero`. -/
-abbrev cellRes (s : Loc) : QProp I U := iprop(∃ v : Val, s ↦ v)
+abbrev cellRes (s : Loc) : QProp I GF := iprop(∃ v : Val, s ↦ v)
 
 /-- The invariant of the cell has rank zero: its names are in every cut above zero. -/
-example (s : Loc) : HasRank (cellRes (I := I) (U := U) s) Rank.zero := inferInstance
+example (s : Loc) : HasRank (cellRes (I := I) (GF := GF) s) Rank.zero := inferInstance
 
 /-! ## Item 1: the task, in a small world -/
 
 section Tick
 
-variable {D₀ : (r : I) → U (Carrier QBase U r) → QProp I U} {r₀ : I} {N₀ : Name → Prop}
+variable {D₀ : (r : I) → U (Carrier QBase GF r) → QProp I GF} {r₀ : I} {N₀ : Name → Prop}
   {l : Val} {c s : Loc}
 
 /-- **The task in a small world.** Over the cut at `r₀` above zero, at the decoder of the
@@ -133,7 +134,7 @@ interpretation `D₀`, against the interface of the lock alone, at the mask `cut
 `pwp_incr`, then the store into `s` with the invariant of the cell opened around it (its names,
 of rank zero, are in the cut and in the mask). -/
 theorem tick_spec (h₀ : Rank.zero < r₀) :
-    invP N₀ (cellRes (U := U) s) ⊢
+    invP N₀ (cellRes (GF := GF) s) ⊢
       pwp (cut r₀) (dec D₀) (lockIface l (counterRes c)) ⊥ (cut r₀)
         hl(v(&tickV) v(&(tickArg l c s))) (fun _ => iprop(True)) := by
   iintro #Hs
@@ -159,10 +160,10 @@ contains the lock's: the specification of a task of a queue of rank `r`. It is `
 moved by one application of `pwp_weaken_cut_dec`, which changes the domain (`cut r₀` to
 `cut r`), the decoder (`dec D₀` to the development's), the interface (the lock's to `J`) and the
 mask (`cut r₀` to `cut r`) at once. -/
-theorem tick_taskWp [InvGS I QBase U] {r : I} (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r)
-    (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ InvGS.interp t u)
-    {J : QIface I U} [Iface.Sub (lockIface l (counterRes c)) J] :
-    invP N₀ (cellRes (U := U) s) ⊢ taskWp r J tickV (tickArg l c s) :=
+theorem tick_taskWp [LabelGS I QBase GF U] {r : I} (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r)
+    (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ LabelGS.interp t u)
+    {J : QIface I GF} [Iface.Sub (lockIface l (counterRes c)) J] :
+    invP N₀ (cellRes (GF := GF) s) ⊢ taskWp r J tickV (tickArg l c s) :=
   (tick_spec (D₀ := D₀) h₀).trans (pwp_weaken_cut_dec hr hD Iface.Sub.le (cut_mono hr))
 
 end Tick
@@ -171,7 +172,7 @@ end Tick
 
 section Client
 
-variable {D₀ : (r : I) → U (Carrier QBase U r) → QProp I U} [InvGS I QBase U] {r₀ r : I}
+variable {D₀ : (r : I) → U (Carrier QBase GF r) → QProp I GF} [LabelGS I QBase GF U] {r₀ r : I}
   {N₀ : Name → Prop} {q l : Val} {c s : Loc}
 
 /-- The client part of the main program, at the level `r` against the union of the interfaces of
@@ -179,8 +180,8 @@ the queue and the lock: it puts the task `tick ((l, c), s)` (`tick_taskWp` at th
 calls `tick ((l, c), s)` directly in non-tail position (`tick_taskWp` at the client's own mask,
 under the bind rule) and runs a task of the queue. -/
 theorem client4_spec (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r)
-    (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ InvGS.interp t u) :
-    invP N₀ (cellRes (U := U) s) ⊢
+    (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ LabelGS.interp t u) :
+    invP N₀ (cellRes (GF := GF) s) ⊢
       pwpAt r (qlIface r q l c) ⊥ (cut r) (client4E q l c s)
         (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro #Hs
@@ -211,7 +212,7 @@ end Client
 
 section Main
 
-variable {D₀ : (r : I) → U (Carrier QBase U r) → QProp I U} [InvGS I QBase U] {r₀ r b : I}
+variable {D₀ : (r : I) → U (Carrier QBase GF r) → QProp I GF} [LabelGS I QBase GF U] {r₀ r b : I}
   {N₀ Nq Nl : Name → Prop}
 
 /-- **The main program, linked simultaneously.** A closed judgment at every level `b` above the
@@ -222,9 +223,9 @@ tasks are against the union of the two interfaces at the new queue, and forks th
 client (`pwp_worker`); the worker and the rest of the program (`client4_spec`) are each linked
 with both implementations at once (`TaskQueueLock.link_union`). -/
 theorem main4_spec (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r) (hrb : r < b)
-    (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ InvGS.interp t u) (hN₀ : NSet.Infinite N₀)
+    (hD : ∀ t, t < r₀ → ∀ u, D₀ t u ⊣⊢ LabelGS.interp t u) (hN₀ : NSet.Infinite N₀)
     (hNq : NSet.Infinite Nq) (hNl : NSet.Infinite Nl) :
-    ⊢ pwpAt b (∅ : QIface I U) ⊥ (cut b) hl(v(&main4V) #())
+    ⊢ pwpAt b (∅ : QIface I GF) ⊥ (cut b) hl(v(&main4V) #())
       (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   have hNlH : NSet.Subset (nspace r Nl) (cut b) := nspace_subset_cut hrb
   hl_rec
@@ -239,12 +240,12 @@ theorem main4_spec (h₀ : Rank.zero < r₀) (hr : r₀ ≤ r) (hrb : r < b)
   hl_bind
   iapply newLock_spec
   iintro %lc Hl
-  haveI : HasRank (counterRes (U := U) c) r := ⟨fits_counterRes r c⟩
-  imod invP_alloc_level (P := cellRes (U := U) s)
+  haveI : HasRank (counterRes (GF := GF) c) r := ⟨fits_counterRes r c⟩
+  imod invP_alloc_level (P := cellRes (GF := GF) s)
     (Rank.lt_trans (Rank.lt_of_lt_of_le h₀ hr) hrb) hN₀ $$ [Hs] with #Hinv
   · iexists _
     iexact Hs
-  imod isLock_alloc (D := InvGS.interp) (r := r) (N := Nl) (P := counterRes c) (c := lc) hNl
+  imod isLock_alloc (D := LabelGS.interp) (r := r) (N := Nl) (P := counterRes c) (c := lc) hNl
     hNlH $$ [Hl Hc] with #Hlock
   · isplitl [Hl]
     · iexact Hl
@@ -285,12 +286,12 @@ section Closed
 open LabelSumExamples (SavedLookupU savedLookupGfp)
 
 /-- The interpretation `D` at the ranks below `b`, and `False` from `b` on. -/
-def truncDec (D : (r : I) → U (Carrier QBase U r) → QProp I U) (b : I) :
-    (r : I) → U (Carrier QBase U r) → QProp I U :=
+def truncDec (D : (r : I) → U (Carrier QBase GF r) → QProp I GF) (b : I) :
+    (r : I) → U (Carrier QBase GF r) → QProp I GF :=
   fun t u => open Classical in if t < b then D t u else iprop(False)
 
 /-- The truncation of `D` below `b` agrees with `D` at the ranks below `b`. -/
-theorem truncDec_agree {D : (r : I) → U (Carrier QBase U r) → QProp I U} {b : I} :
+theorem truncDec_agree {D : (r : I) → U (Carrier QBase GF r) → QProp I GF} {b : I} :
     ∀ t, t < b → ∀ u, truncDec D b t u ⊣⊢ D t u := fun t ht u => by
   simp only [truncDec, ht, ↓reduceIte]
   exact .rfl
@@ -317,8 +318,8 @@ and the lock in the odd ones). -/
 theorem main4_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main4V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  letI : InvGS Nat QBase SavedLookupU := ⟨savedLookupGfp⟩
-  refine pwpAt_adequacy_heap (I := Nat) (G := RegCam Val) (U := SavedLookupU) (b := 3)
+  letI : LabelGS Nat QBase (Over SavedLookupU RegF) SavedLookupU := ⟨savedLookupGfp⟩
+  refine pwpAt_adequacy_heap (I := Nat) (G := RegCam Val) (GF := Over SavedLookupU RegF) (U := SavedLookupU) (b := 3)
     (φ := fun v => v = hl_val(#())) ?_ es' σ' hsteps
   iapply main4_spec (r₀ := 1) (r := 2) (N₀ := fun _ => True)
     (D₀ := truncDec (savedLookupGfp (I := Nat) (B := QBase)) 1) Nat.zero_lt_one

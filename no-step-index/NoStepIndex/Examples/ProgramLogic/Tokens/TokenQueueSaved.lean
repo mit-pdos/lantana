@@ -51,15 +51,16 @@ open TokenQueue (tqContent isTQ put_spec runTask_spec init_spec)
 open TokenQueueClient (decrE mainTV)
 open SavedFn (isFn isFn_create savedPre_intro savedPre_mono fn_adequacy_saved)
 
-variable {U : Type → Type} [LabelIn (SavedPredU Val) U]
+variable {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [LabelIn (SavedPredU Val) U]
 
 /-! ## `put` of a function with its own specification -/
 
 section Queue
 
-variable {S E : NSet (IName Nat)} {D : (r : Nat) → U (Carrier FBase U r) → FProp Nat U}
-  {s s₀ γ : Nat} {N : Name → Prop} {q : Val} {Φ Ψ : Val → FProp Nat U} {J : FIface Nat U}
-  {X Y : Cfg Nat U → FProp Nat U} {Φ' : Val → FProp Nat U}
+variable {S E : NSet (IName Nat)} {D : (r : Nat) → U (Carrier FBase GF r) → FProp Nat GF}
+  {s s₀ γ : Nat} {N : Name → Prop} {q : Val} {Φ Ψ : Val → FProp Nat GF} {J : FIface Nat GF}
+  {X Y : Cfg Nat GF → FProp Nat GF} {Φ' : Val → FProp Nat GF}
 
 /-- **`put` of a function with its own specification**: the handle of a queue of bound `s₀`,
 `isFn` of `f` at a rank `s` below `s₀` and the floor of its precondition `Φ a`, against every
@@ -89,14 +90,14 @@ end Queue
 
 section Closures
 
-variable [InvGS Nat FBase U] [SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := U))]
-  {s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat U}
-  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat U → FProp Nat U}
-  {E : NSet (IName Nat)} {Φ : Val → FProp Nat U}
+variable [LabelGS Nat FBase GF U] [SavedPredDec Val (LabelGS.interp (I := Nat) (B := FBase) (GF := GF))]
+  {s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat GF}
+  [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat GF → FProp Nat GF}
+  {E : NSet (IName Nat)} {Φ : Val → FProp Nat GF}
 
 /-- The precondition of `decr`, declared by `decr`: a private cell `p`, passed with a counter `n`
 as the argument `(#p, #n)`. -/
-abbrev decrPre : Val → FProp Nat U := fun a =>
+abbrev decrPre : Val → FProp Nat GF := fun a =>
   iprop(∃ (p : Loc) (n m : Int), ⌜a = hl_val((#p, #n))⌝ ∗ p ↦ hl_val(#m))
 
 /-- **Creating `decr`** with its own specification (the precondition `decrPre`, the
@@ -209,7 +210,7 @@ end Closures
 
 section Main
 
-variable [InvGS Nat FBase U] [SavedPredDec Val (InvGS.interp (I := Nat) (B := FBase) (U := U))]
+variable [LabelGS Nat FBase GF U] [SavedPredDec Val (LabelGS.interp (I := Nat) (B := FBase) (GF := GF))]
   {s₀ r γ : Nat} {N : Name → Prop}
 
 /-- **The main program of `Examples/ProgramLogic/Tokens/TokenQueueClient.lean`, unchanged, at the table of saved
@@ -218,7 +219,7 @@ at a bound `s₀` between the tasks' rank `0` and `r`. The closures declare thei
 specifications where they are created (`decr_create`, `helper_create`); no table is written. -/
 theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
     (n : Int) :
-    ⊢ pwpAt r (fnIface (U := U) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainTV) #n)
+    ⊢ pwpAt r (fnIface (GF := GF) r γ (savedPre r) (savedPost r)) ⊥ (cut r) hl(v(&mainTV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have hr0 : 0 < r := Nat.lt_trans h0 hr
   have hz : NSet.Subset (nspace 0 N) (cut r) := nspace_subset_cut hr0
@@ -243,7 +244,7 @@ theorem mainS_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
   hl_bind
   iapply gwp_alloc
   iintro %c Hc
-  imod isLock_alloc (D := InvGS.interp) (r := 0) (N := N) (P := counterRes c) (c := lc) hN
+  imod isLock_alloc (D := LabelGS.interp) (r := 0) (N := N) (P := counterRes c) (c := lc) hN
     hz $$ [Hlc Hc] with #Hlk
   · isplitl [Hlc]
     · iexact Hlc

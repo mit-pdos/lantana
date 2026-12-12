@@ -100,7 +100,7 @@ knowledge; what such a proof reads from the low cell is a claim of `G`, run only
 * *Running continues at `True`.* The run lemmas end at the postcondition of the claims;
   `runBoth_isTask2` continues after the first run by `gwp_seq` and `gwp_wand`.
 * As in `StoredTask`: closure values are folded by `rw [← runBothV_def]` and
-  `rw [← StoredTask.knotV_def]`, and `invU_acc`, `invU_alloc` need `(U := TU)` and `(D := …)`. -/
+  `rw [← StoredTask.knotV_def]`, and `invU_acc`, `invU_alloc` need `(GF := Over TU RegF) (U := TU)` and `(D := …)`. -/
 
 noncomputable section
 
@@ -121,7 +121,7 @@ open Classical in
 /-- The decoder of level 2, at the level-1 knowledge `K₁` and a level-2 knowledge `G₂`: the cells
 of the ranks up to `r` are read by `K₁`, the cells of the ranks above `r` by `G₂`
 (`StoredTask.cellDec` at the knowledge of the rank of the label). -/
-def cellDec2 (r : I) (K₁ G₂ : Val → TProp I) (s : I) : TU (Carrier TBase TU s) → TProp I :=
+def cellDec2 (r : I) (K₁ G₂ : Val → TProp I) (s : I) : TU (Carrier TBase (Over TU RegF) s) → TProp I :=
   cellDec (if s ≤ r then K₁ else G₂) s
 
 /-- The decoder of level 2 is stratified at every pair of knowledges: the floor fits. -/
@@ -148,7 +148,7 @@ theorem cellDec2_of_lt (h : r < s) : cellDec2 r K₁ G₂ s = cellDec G₂ s := 
 a level-2 knowledge `G₂` is the decoder of level 2 with `K₁` as a constant. (An `abbrev`, so that
 the proof mode sees the projections.) -/
 abbrev tasksOver (r : I) (K₁ : Val → TProp I) :
-    Claims (TProp I) (IName I) (Label I TBase TU) Exp Val Val where
+    Claims (TProp I) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val where
   dec G₂ := dec (cellDec2 r K₁ G₂)
   mask _ := cut (Rank.succ (Rank.succ r))
   expr t := hl(v(&t) #())
@@ -166,7 +166,7 @@ theorem tasksOver_atLevel (r : I) (K₁ : Val → TProp I) :
 
 /-- The claims of level 2 of the development: over the level-1 knowledge `isTask r`, closed
 first. -/
-abbrev tasks2 (r : I) : Claims (TProp I) (IName I) (Label I TBase TU) Exp Val Val :=
+abbrev tasks2 (r : I) : Claims (TProp I) (IName I) (Label I TBase (Over TU RegF) TU) Exp Val Val :=
   tasksOver r (isTask r)
 
 /-- `t` is a task of level 2 above the rank `r`: a claim that is known over the cut at
@@ -187,7 +187,7 @@ theorem isTask_tri_consistent :
 
 /-- The decoder of the development at level 2: the low cells hold tasks of level 1, the high
 cells tasks of level 2. -/
-abbrev taskDec2 (r : I) : Label I TBase TU → TProp I := dec (cellDec2 r (isTask r) (isTask2 r))
+abbrev taskDec2 (r : I) : Label I TBase (Over TU RegF) TU → TProp I := dec (cellDec2 r (isTask r) (isTask2 r))
 
 variable {N N₁ N₂ : Name → Prop} {l l₁ l₂ : Loc} {t : Val}
 
@@ -264,7 +264,7 @@ theorem cellInv_acc_low {S E : NSet (IName I)} (hS : NSet.Subset (nspace r N) S)
     cellInv N r l ⊢ fupd S (dec (cellDec2 r (isTask r) G₂)) E (NSet.diff E (nspace r N))
       iprop((∃ t, l ↦ t ∗ □ isTask r t) ∗ ((∃ t, l ↦ t ∗ □ isTask r t) -∗
         fupd S (dec (cellDec2 r (isTask r) G₂)) (NSet.diff E (nspace r N)) E emp)) :=
-  (invU_acc (U := TU) (D := cellDec2 r (isTask r) G₂) (CellLabel.cell l) hS hE).trans <|
+  (invU_acc (GF := Over TU RegF) (U := TU) (D := cellDec2 r (isTask r) G₂) (CellLabel.cell l) hS hE).trans <|
     fupd_mono (sep_mono cellDec2_isTask.1 (wand_mono_left cellDec2_isTask.2))
 
 /-- The accessor of the high cell at the decoder of level 2, at every level-2 knowledge `G₂`: its
@@ -275,7 +275,7 @@ theorem cellInv_acc_high {S E : NSet (IName I)} (hS : NSet.Subset (nspace (Rank.
       fupd S (dec (cellDec2 r K₁ G₂)) E (NSet.diff E (nspace (Rank.succ r) N))
         iprop(cellDec G₂ (Rank.succ r) (.cell l) ∗ (cellDec G₂ (Rank.succ r) (.cell l) -∗
           fupd S (dec (cellDec2 r K₁ G₂)) (NSet.diff E (nspace (Rank.succ r) N)) E emp)) := by
-  have h := invU_acc (U := TU) (D := cellDec2 r K₁ G₂) (CellLabel.cell l) hS hE
+  have h := invU_acc (GF := Over TU RegF) (U := TU) (D := cellDec2 r K₁ G₂) (CellLabel.cell l) hS hE
   rwa [cellDec2_of_lt (Rank.lt_succ r)] at h
 
 /-- **Running the content of the low cell in a level-2 proof**, at every level-2 knowledge,
@@ -398,7 +398,7 @@ theorem cellInv_alloc_low {w : Val} {E : NSet (IName I)} (hN : NSet.Infinite N) 
     iprop(l ↦ w ∗ □ isTask r w) ⊢
       fupd (cut (Rank.succ (Rank.succ r))) (dec (cellDec2 r (isTask r) G₂)) E E (cellInv N r l) :=
   (exists_intro (Ψ := fun t => iprop(l ↦ t ∗ □ isTask r t)) w).trans <|
-    cellDec2_isTask.2.trans <| invU_alloc (U := TU) (D := cellDec2 r (isTask r) G₂)
+    cellDec2_isTask.2.trans <| invU_alloc (GF := Over TU RegF) (U := TU) (D := cellDec2 r (isTask r) G₂)
       (CellLabel.cell l) hN (nspace_subset_cut (Rank.lt_succ_succ r))
 
 /-- Allocation of the invariant of the high cell holding a task of level 2, at the decoder of the
@@ -407,7 +407,7 @@ theorem cellInv_alloc_high {w : Val} {E : NSet (IName I)} (hN : NSet.Infinite N)
     iprop(l ↦ w ∗ □ isTask2 r w) ⊢
       fupd (cut (Rank.succ (Rank.succ r))) (taskDec2 r) E E (cellInv N (Rank.succ r) l) :=
   (exists_intro (Ψ := fun t => iprop(l ↦ t ∗ □ isTask2 r t)) w).trans <|
-    cellDec2_isTask2.2.trans <| invU_alloc (U := TU) (D := cellDec2 r (isTask r) (isTask2 r))
+    cellDec2_isTask2.2.trans <| invU_alloc (GF := Over TU RegF) (U := TU) (D := cellDec2 r (isTask r) (isTask2 r))
       (CellLabel.cell l) hN (nspace_subset_cut (Rank.lt_succ _))
 
 /-! ## Three tasks of level 2 -/

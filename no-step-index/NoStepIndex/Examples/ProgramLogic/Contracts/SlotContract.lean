@@ -1,6 +1,6 @@
 import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.Model.Contracts.Antitone
 
@@ -241,13 +241,15 @@ abbrev SlotBase : Type := HeapCam Loc (Option Val) × Unit
 
 /-- The propositions: the tower at the rank type `I` over the heap, with the application labels
 `U` (any: the invariants of this file are native). -/
-abbrev SProp (I : Type) [Rank I] (U : Type → Type) : Type := IProp I SlotBase U
+abbrev SProp (I : Type) [Rank I] (GF : Type → Type)
+    [∀ X, UCMRA (GF X)] : Type := IProp I SlotBase GF
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 section Defs
 
-variable (S : NSet (IName I)) (D : (r : I) → U (Carrier SlotBase U r) → SProp I U)
+variable (S : NSet (IName I)) (D : (r : I) → U (Carrier SlotBase GF r) → SProp I GF)
   (N : Name → Prop) (s : Loc)
 
 /-- The contract `R(p, v)`: the packet `p` runs safely with `v` parked and the slot `s` owned. The
@@ -260,11 +262,11 @@ The candidate occurs only in the quantifier over peers. -/
 def Ctx (X : Pkt → Prop) : Pkt → Prop := passes (Runs S D s) X
 
 /-- The body of the slot invariant for the candidate `J`: the slot holds a member of `J`. -/
-abbrev slotBody (J : Pkt → Prop) : SProp I U := iprop(∃ q : Pkt, s ↦ q.code ∗ ⌜J q⌝)
+abbrev slotBody (J : Pkt → Prop) : SProp I GF := iprop(∃ q : Pkt, s ↦ q.code ∗ ⌜J q⌝)
 
 /-- The slot invariant for the candidate `J`: native storage of `slotBody s J`, at the rank found
 for it (zero), in the namespace `N`. -/
-abbrev slotInv (J : Pkt → Prop) : SProp I U := invP N (slotBody s J)
+abbrev slotInv (J : Pkt → Prop) : SProp I GF := invP N (slotBody s J)
 
 /-- The contract under the invariant: from the handle of the slot invariant for `J` (and nothing
 else), the packet `p` runs safely. -/
@@ -273,13 +275,13 @@ def Rel (J : Pkt → Prop) (p : Pkt) : Prop :=
 
 end Defs
 
-variable {S : NSet (IName I)} {D : (r : I) → U (Carrier SlotBase U r) → SProp I U}
+variable {S : NSet (IName I)} {D : (r : I) → U (Carrier SlotBase GF r) → SProp I GF}
   {N : Name → Prop} {s : Loc}
 
 /-- Allocation of the slot invariant from its body. -/
 theorem slotInv_alloc (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {E : NSet (IName I)} {J : Pkt → Prop} :
-    slotBody (I := I) (U := U) s J ⊢ fupd S (dec D) E E (slotInv N s J) :=
+    slotBody (I := I) (GF := GF) s J ⊢ fupd S (dec D) E E (slotInv N s J) :=
   invP_alloc (D := D) hN hNS
 
 /-- The accessor of the slot invariant: opening yields the body, with no later. -/
@@ -298,7 +300,7 @@ theorem antitone_ctx : Antitone (Ctx S D s) := Lattice.antitone_passes _
 variable (S s) in
 /-- The coinduction hypothesis of composition: a member at its entry, a member parked, the slot
 owned. -/
-abbrev composeHyp : NSet (IName I) × Exp × (Val → SProp I U) → SProp I U := fun a =>
+abbrev composeHyp : NSet (IName I) × Exp × (Val → SProp I GF) → SProp I GF := fun a =>
   iprop(∃ p v : Pkt, ⌜Good p ∧ Good v⌝ ∗ ⌜a = (S, p.enter s, fun _ => iprop(True))⌝ ∗
     s ↦ v.code)
 
@@ -320,7 +322,7 @@ theorem composeHyp_xchg {w v : Pkt} (hw : Good w) (hv : Good v) :
   · iexact Hs
 
 /-- The hypothesis of composition is reached again after a step, or the packet terminates. -/
-theorem composeHyp_pwp (a : NSet (IName I) × Exp × (Val → SProp I U)) :
+theorem composeHyp_pwp (a : NSet (IName I) × Exp × (Val → SProp I GF)) :
     composeHyp S s a ⊢ pwp S (dec D) ∅ (composeHyp S s) a.1 a.2.1 a.2.2 := by
   iintro ⟨%p, %v, %hpv, %ha, Hs⟩
   subst ha
@@ -361,10 +363,10 @@ theorem good_le_ctx_good : Good ≤ Ctx S D s Good := fun _ hp _ hv => runs_of_g
 
 /-- Adequacy from the slot alone: if `e` has a weakest precondition from the slot holding `w`,
 then no thread reachable from `e`, in the heap whose one cell `s` holds `w`, is stuck. -/
-theorem notStuck_of_pwp_pointsTo {e : Exp} {w : Val} {Φ : Val → SProp I U}
+theorem notStuck_of_pwp_pointsTo {e : Exp} {w : Val} {Φ : Val → SProp I GF}
     (he : ⊢ s ↦ w -∗ pwp S (dec D) ∅ ⊥ S e Φ) {es' : List Exp} {σ' : State}
     (hsteps : ([e], cellState s w) -·->ₜₚ* (es', σ')) : ∀ e' ∈ es', NotStuck (e', σ') := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (U := U)
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (GF := GF)
     (heapOf_cellState_self s w)
   refine pwp_progress (S := S) (d := dec D) (Φ := Φ) hb (hinit.trans ?_) hsteps
   iintro ⟨HSI, Hs⟩
@@ -438,7 +440,7 @@ theorem eq_good_of_eq_ctx {X : Pkt → Prop} (hret : X .ret) (hX : X = Ctx S D s
 
 /-- The spinner runs for ever, from any resources, at any mask: it takes a pure step to itself
 (`gwp_of_pure_step_self`). -/
-theorem pwp_spin {E : NSet (IName I)} {Φ : Val → SProp I U} :
+theorem pwp_spin {E : NSet (IName I)} {Φ : Val → SProp I GF} :
     ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&spinCode) #s) Φ :=
   gwp_of_pure_step_self (Pkt.code_step .spin s)
 
@@ -469,7 +471,7 @@ theorem not_ctx_spin_le_good : ¬Ctx S D s (· = .spin) ≤ Good := fun h =>
 variable (S N s) in
 /-- The coinduction hypothesis of composition under the invariant: a member at its entry, with the
 handle of the slot invariant for `Good`. -/
-abbrev relHyp : NSet (IName I) × Exp × (Val → SProp I U) → SProp I U := fun a =>
+abbrev relHyp : NSet (IName I) × Exp × (Val → SProp I GF) → SProp I GF := fun a =>
   iprop(∃ p : Pkt, ⌜Good p⌝ ∗ ⌜a = (S, p.enter s, fun _ => iprop(True))⌝ ∗ slotInv N s Good)
 
 /-- One exchange under the invariant: open it, deposit the member `w`, close it with `w`, and the
@@ -499,7 +501,7 @@ theorem relHyp_xchg (hNS : NSet.Subset (nspace Rank.zero N) S) {w : Pkt} (hw : G
 /-- The hypothesis under the invariant is reached again after a step, or the packet
 terminates. -/
 theorem relHyp_pwp (hNS : NSet.Subset (nspace Rank.zero N) S)
-    (a : NSet (IName I) × Exp × (Val → SProp I U)) :
+    (a : NSet (IName I) × Exp × (Val → SProp I GF)) :
     relHyp S N s a ⊢ pwp S (dec D) ∅ (relHyp S N s) a.1 a.2.1 a.2.2 := by
   iintro ⟨%p, %hp, %ha, #Hinv⟩
   subst ha
@@ -571,7 +573,7 @@ weakest precondition under that very invariant, with no later. -/
 theorem slotBody_good_unfold (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) :
     slotBody s Good ⊣⊢ (iprop(∃ q : Pkt, s ↦ q.code ∗ ⌜⊢ slotInv N s Good -∗
-      pwp S (dec D) ∅ ⊥ S hl(v(&q.code) #s) (fun _ => iprop(True))⌝) : SProp I U) := by
+      pwp S (dec D) ∅ ⊥ S hl(v(&q.code) #s) (fun _ => iprop(True))⌝) : SProp I GF) := by
   have h : ∀ q, Good q ↔ Rel S D N s Good q := fun q => by rw [rel_good_eq_good hN hNS]
   exact ⟨exists_mono fun q => sep_mono_right (pure_mono (h q).1),
     exists_mono fun q => sep_mono_right (pure_mono (h q).2)⟩
@@ -643,11 +645,11 @@ holds the code of a member of `J`. (Allocate the invariant, run, reopen it at th
 compare its content with the heap.) -/
 theorem slotInv_adequacy (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {J : Pkt → Prop} {e : Exp}
-    {Φ : Val → SProp I U} {x : Pkt} {w : Val} {es' : List Exp} {σ' : State}
+    {Φ : Val → SProp I GF} {x : Pkt} {w : Val} {es' : List Exp} {σ' : State}
     (he : ⊢ slotInv N s J -∗ pwp S (dec D) ∅ ⊥ S e Φ) (hx : J x)
     (hsteps : ([e], cellState s x.code) -·->ₜₚ* (es', σ'))
     (hw : heapOf σ' s = some (some w)) : ∃ q, J q ∧ q.code = w := by
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (U := U)
+  obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := Unit) (GF := GF)
     (heapOf_cellState_self s x.code)
   refine pwp_invariance (S := S) (d := dec D) (Φ := Φ) (E := NSet.diff S (nspace Rank.zero N))
     hb (hinit.trans ?_) hsteps
@@ -711,7 +713,7 @@ exchanging the code of `p` returns the code of some `q` with the same contract. 
 `Rel Good ≤ Good`, resumption `Good ≤ Rel Good`. -/
 theorem pwp_switch (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {E : NSet (IName I)}
-    (hNE : NSet.Subset (nspace Rank.zero N) E) {p : Pkt} {Φ : Val → SProp I U} :
+    (hNE : NSet.Subset (nspace Rank.zero N) E) {p : Pkt} {Φ : Val → SProp I GF} :
     ⊢ slotInv N s Good -∗ ⌜Rel S D N s Good p⌝ -∗
       (∀ q : Pkt, ⌜Rel S D N s Good q⌝ -∗ Φ q.code) -∗
         pwp S (dec D) ∅ ⊥ E hl(xchg(#s, v(&p.code))) Φ := by
@@ -733,7 +735,7 @@ theorem pwp_switch (hN : NSet.Infinite N)
 /-- The switch, with the contextual contract as the caller's opaque contract. -/
 theorem pwp_switch_ctx (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace Rank.zero N) S) {E : NSet (IName I)}
-    (hNE : NSet.Subset (nspace Rank.zero N) E) {p : Pkt} {Φ : Val → SProp I U} :
+    (hNE : NSet.Subset (nspace Rank.zero N) E) {p : Pkt} {Φ : Val → SProp I GF} :
     ⊢ slotInv N s Good -∗ ⌜Ctx S D s Good p⌝ -∗
       (∀ q : Pkt, ⌜Ctx S D s Good q⌝ -∗ Φ q.code) -∗
         pwp S (dec D) ∅ ⊥ E hl(xchg(#s, v(&p.code))) Φ := by
@@ -786,7 +788,7 @@ application labels, over the whole domain, in the namespace of all the local nam
 theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
-  (pwp_adequacy_heap (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := SlotBase)))
+  (pwp_adequacy_heap (S := NSet.univ) (d := dec (noLabelDec (I := Nat) (B := SlotBase) (GF := Over NoLabels RegF)))
     (φ := fun _ => True) (client_pwp (N := fun _ => True) NSet.infinite_univ nspace_subset_univ)
     es' σ' hsteps).1
 
@@ -817,7 +819,7 @@ theorem not_pwp_nonTail_relay_zero :
 
 /-- The returning peer with itself parked runs for ever, for any postcondition and mask
 (parameterized coinduction). -/
-theorem pwp_ret_ret {E : NSet (IName I)} {Φ : Val → SProp I U} :
+theorem pwp_ret_ret {E : NSet (IName I)} {Φ : Val → SProp I GF} :
     s ↦ retCode ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&retCode) #s) Φ := by
   have hX : ∀ a, iprop(⌜a = (E, Pkt.ret.enter s, Φ)⌝ ∗ s ↦ retCode) ⊢
       pwp S (dec D) ∅ (fun a => iprop(⌜a = (E, Pkt.ret.enter s, Φ)⌝ ∗ s ↦ retCode))

@@ -61,9 +61,10 @@ theorem RoutineAt.of_contains {P : Program} {asw : Nat} (h : Contains P (routine
 
 /-! ## Linking -/
 
-variable {I : Type} [Rank I] {U : Type → Type} {b : I}
-  {D : (r : I) → U (Carrier KBase U r) → KProp I U} {P : Program} {cs : List Nat}
-  {Pay : Nat → Nat → KProp I U} {N : Name → Prop}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {b : I}
+  {D : (r : I) → U (Carrier KBase GF r) → KProp I GF} {P : Program} {cs : List Nat}
+  {Pay : Nat → Nat → KProp I GF} {N : Name → Prop}
 
 /-- **The switch is implemented by the routine.** At the entry of the routine, its three steps at
 the pair `(linked ∨ pwp, pwp)`: the `store` saves the return address in the caller's save cell;
@@ -74,7 +75,7 @@ tokens are exchanged (`slots_exchange`: the target's record and `tokB new` come 
 target's payload is built and its continuation, at `cut b`, is resumed at the caller's mask `E`
 (`gwp_mask_mono`), which lands in the linked family. -/
 theorem routine_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : MExpr P}
-    {Φ : Empty → KProp I U} (hE : NSet.Subset (nspace b N) E) :
+    {Φ : Empty → KProp I GF} (hE : NSet.Subset (nspace b N) E) :
     invP N (store b D P (RoutineAt P) cs Pay) ∗
       swtchSpec b P (RoutineAt P) cs Pay
         (fun a => kwp b D P (RoutineAt P) cs Pay a.1 a.2.1 a.2.2) (E, e, Φ) ⊢
@@ -123,7 +124,7 @@ theorem routine_linked [Stratified D] [PayFits b Pay] {E : NSet (IName I)} {e : 
 
 /-- **Linking** with the switch as the routine: `store_wp` at `RoutineAt P`, with the
 implementation `routine_linked`. -/
-theorem store_wp_routine [Stratified D] [PayFits b Pay] {e : MExpr P} {Φ : Empty → KProp I U} :
+theorem store_wp_routine [Stratified D] [PayFits b Pay] {e : MExpr P} {Φ : Empty → KProp I GF} :
     invP N (store b D P (RoutineAt P) cs Pay) ∗ kwp b D P (RoutineAt P) cs Pay (cut b) e Φ ⊢
       pwp (NSet.union (cut b) (nspace b N)) (dec D) ∅ ⊥ (NSet.union (cut b) (nspace b N)) e Φ :=
   store_wp routine_linked

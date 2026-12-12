@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Tower.Invariants
+import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.HeapLang.HeapLang
@@ -50,7 +50,7 @@ open HeapLangNotation
 /-! ## The label functor and its interpretation -/
 
 /-- The application labels of node invariants, carrying data of type `X` (at rank `r`, the raw
-predicates `Carrier B NodeLabel r` of rank `r`): the node at the location `l` whose payloads
+predicates `Carrier B (Over NodeLabel RegF) r` of rank `r`): the node at the location `l` whose payloads
 satisfy `φ`. -/
 inductive NodeLabel (X : Type) : Type where
   /-- The node at `l`, with the payload predicate `φ`. -/
@@ -60,7 +60,7 @@ inductive NodeLabel (X : Type) : Type where
 abbrev NBase (G : Type) : Type := HeapCam Loc (Option Val) × G
 
 /-- The propositions of the heap model with node labels. -/
-abbrev NProp (I G : Type) [Rank I] [UCMRA G] : Type := IProp I (NBase G) NodeLabel
+abbrev NProp (I G : Type) [Rank I] [UCMRA G] : Type := IProp I (NBase G) (Over NodeLabel RegF)
 
 /-- The empty successor `NONE`. -/
 abbrev noneV : Val := hl_val(none())
@@ -76,14 +76,14 @@ for a node `l'` with the same payload predicate, of which it holds the invariant
 invariant of the same rank `r`). It is not recursive: the successor's invariant is a handle
 (a registry tag), not an interpretation. -/
 def NodeLabel.interp (N : Name → Prop) (r : I) :
-    NodeLabel (Carrier (NBase G) NodeLabel r) → NProp I G
+    NodeLabel (Carrier (NBase G) (Over NodeLabel RegF) r) → NProp I G
   | .node l φ => iprop(∃ v nxt : Val, l ↦ hl_val((&v, &nxt)) ∗ lift r (φ v) ∗
       (⌜nxt = noneV⌝ ∨ ∃ l' : Loc, ⌜nxt = someV l'⌝ ∗ invU N r (.node l' φ)))
 
 /-- The interpretation of a node label of rank `r` has rank `Rank.succ r`, found by instance
 search: the successor's handle is an invariant of rank `r`, observed first at `Rank.succ r`. -/
 instance NodeLabel.hasRank_interp (N : Name → Prop) (r : I)
-    (u : NodeLabel (Carrier (NBase G) NodeLabel r)) :
+    (u : NodeLabel (Carrier (NBase G) (Over NodeLabel RegF) r)) :
     HasRank (NodeLabel.interp N r u : NProp I G) (Rank.succ r) := by
   cases u with
   | node l φ => unfold NodeLabel.interp; exact inferInstance
@@ -188,7 +188,7 @@ variable {N : Name → Prop} {r : I} {Φ : Val → NProp I G} [hΦ : ∀ v, HasR
 
 variable (N) in
 /-- The decoder of the node labels in the namespace `N`. -/
-abbrev nodeDec : Label I (NBase G) NodeLabel → NProp I G := dec (NodeLabel.interp N)
+abbrev nodeDec : Label I (NBase G) (Over NodeLabel RegF) NodeLabel → NProp I G := dec (NodeLabel.interp N)
 
 /-- Load a node: the payload `v`, through a client-supplied view `Q v` of `Φ v` (the node keeps
 `Φ v`), and the successor `nxt` with its persistent handle. -/
@@ -513,7 +513,8 @@ predicate `φ`, of rank `r`, not the body. -/
 section Native
 
 /-- The handle of a native invariant has the successor of the rank of its body. -/
-example {B : Type} [UCMRA B] {U : Type → Type} {N : Name → Prop} {P : IProp I B U} {r : I}
+example {B : Type} [UCMRA B] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {N : Name → Prop} {P : IProp I B GF} {r : I}
     [HasRank P r] : HasRank (invP N P (r := r)) (Rank.succ r) := inferInstance
 
 /-- No rank assignment `ρ` to the nodes of a successor function `next` makes the rank of every

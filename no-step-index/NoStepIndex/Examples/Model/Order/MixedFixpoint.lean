@@ -178,13 +178,14 @@ open Iris Iris.BI
 universe u v
 
 section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)} {r : I}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {r : I}
   {A : Type _}
 
 /-- The mixed fixed point (inductive in the step operator `Fs`, coinductive in the operator `Cn`
 of named points) fits at `r` at every good index, if both operators preserve fitting at `r` on
 the good indices. -/
-theorem fits_mixedFix_of {Fs Cn : (A → IProp I B U) → (A → IProp I B U)} (G : A → Prop)
+theorem fits_mixedFix_of {Fs Cn : (A → IProp I B GF) → (A → IProp I B GF)} (G : A → Prop)
     (hFm : Mono Fs) (hCm : Mono Cn)
     (hF : ∀ X, (∀ a, G a → Fits r (X a)) → ∀ a, G a → Fits r (Fs X a))
     (hC : ∀ X, (∀ a, G a → Fits r (X a)) → ∀ a, G a → Fits r (Cn X a)) {a : A}

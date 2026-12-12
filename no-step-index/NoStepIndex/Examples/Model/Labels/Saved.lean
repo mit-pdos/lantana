@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Labels.Saved
+import NoStepIndex.Model.Saved.Saved
 import NoStepIndex.Model.Heap.HeapTower
 
 /-! # Saved propositions: examples
@@ -51,7 +51,7 @@ variable {B A : Type} [UCMRA B]
 /-- Allocate a saved proposition for `P`, of rank `2`, over the cut at `3`: any saved
 proposition at the same name is `P` itself. -/
 example (N : Name → Prop) (hN : NSet.Infinite N)
-    (P Q : IProp Nat B (SavedU A)) [HasRank P 2] [HasRank Q 2] :
+    (P Q : IProp Nat B (Over (SavedU A) RegF)) [HasRank P 2] [HasRank Q 2] :
     ⊢ fupd (cut 3) (dec SavedU.interp) (cut 3) (cut 3)
       iprop(∃ k, savedProp k P ∗ (savedProp k Q -∗ ⌜P = Q⌝)) := by
   imod savedProp_alloc (D := SavedU.interp) (P := P) hN (nspace_subset_cut (by decide))
@@ -68,14 +68,14 @@ example (N : Name → Prop) (hN : NSet.Infinite N)
 
 /-- Agreement does not need the two contents to be found at the same rank: the tags force both
 ranks to be the rank of the name. -/
-example (k : IName Nat) (P Q : IProp Nat B (SavedU A)) [HasRank P 2] [HasRank Q 5] :
+example (k : IName Nat) (P Q : IProp Nat B (Over (SavedU A) RegF)) [HasRank P 2] [HasRank Q 5] :
     savedProp k P ∗ savedProp k Q ⊢ ⌜P = Q⌝ :=
   savedProp_agree
 
 /-- Saved predicates: allocate one for `Φ`, whose values have rank `2`; any saved predicate at the
 same name is `Φ` itself. -/
 example (N : Name → Prop) (hN : NSet.Infinite N)
-    (Φ Ψ : A → IProp Nat B (SavedU A)) [∀ a, HasRank (Φ a) 2] [∀ a, HasRank (Ψ a) 2] :
+    (Φ Ψ : A → IProp Nat B (Over (SavedU A) RegF)) [∀ a, HasRank (Φ a) 2] [∀ a, HasRank (Ψ a) 2] :
     ⊢ fupd NSet.univ (dec SavedU.interp) NSet.univ NSet.univ
       iprop(∃ k, savedPred k Φ ∗ (savedPred k Ψ -∗ ⌜Φ = Ψ⌝)) := by
   imod savedPred_alloc (D := SavedU.interp) (Φ := Φ) hN nspace_subset_univ with ⟨%k, %hk, #H⟩
@@ -100,7 +100,7 @@ it was allocated at an even name of rank `2`. -/
 section Closed
 
 /-- A raw predicate of rank `2` that holds everywhere, lifted. -/
-abbrev top₂ : IProp Nat Unit (SavedU Unit) := lift 2 (ofPred fun _ => True)
+abbrev top₂ : IProp Nat Unit (Over (SavedU Unit) RegF) := lift 2 (ofPred fun _ => True)
 
 /-- Allocate a saved proposition for `top₂` in the namespace of the even names of rank `2`: the
 name allocated is an even name of rank `2`. -/
@@ -123,13 +123,13 @@ variable {B A : Type} [UCMRA B]
 /-- The handle of a saved proposition of rank `2` has rank `Rank.succ 2`, and a saved proposition
 saving that handle has rank `Rank.succ (Rank.succ 2)`, that is `4`; both found by instance
 search. -/
-example (k k' : IName Nat) (P : IProp Nat B (SavedU A)) [HasRank P 2] :
+example (k k' : IName Nat) (P : IProp Nat B (Over (SavedU A) RegF)) [HasRank P 2] :
     HasRank (savedProp k' (savedProp k P)) 4 := inferInstance
 
 /-- Allocate a saved proposition for `P` (rank `2`, at a name of rank `2`), then one for its
 handle (rank `3`, at a name of rank `3`), over the cut at `4`. -/
 example (N M : Name → Prop) (hN : NSet.Infinite N)
-    (hM : NSet.Infinite M) (P : IProp Nat B (SavedU A)) [HasRank P 2] :
+    (hM : NSet.Infinite M) (P : IProp Nat B (Over (SavedU A) RegF)) [HasRank P 2] :
     ⊢ fupd (cut 4) (dec SavedU.interp) (cut 4) (cut 4)
       iprop(∃ k k', savedProp k P ∗ savedProp k' (savedProp k P)) := by
   imod savedProp_alloc (D := SavedU.interp) (P := P) hN (nspace_subset_cut (by decide))
@@ -144,7 +144,7 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
 
 /-- Two saved handles at one outer name agree on the inner handles, and with the inner handle of
 the first, the second gives back `P` exactly. -/
-example (k k' : IName Nat) (P Q : IProp Nat B (SavedU A)) [HasRank P 2] [HasRank Q 2] :
+example (k k' : IName Nat) (P Q : IProp Nat B (Over (SavedU A) RegF)) [HasRank P 2] [HasRank Q 2] :
     savedProp k' (savedProp k P) ∗ savedProp k' (savedProp k Q) ∗ savedProp k P ⊢ ⌜P = Q⌝ := by
   iintro ⟨H₁, H₂, #H⟩
   ihave %e := savedProp_agree $$ [H₁ H₂]
@@ -182,14 +182,14 @@ namespace ExclPtr
 /-- The propositions of the heap model with an exclusive pointer to a name as further ghost
 state, and the saved labels. -/
 abbrev MProp (I Loc Val A : Type u) [Rank I] : Type u :=
-  IProp I (HeapCam Loc Val × Option (Excl (DiscreteO (IName I)))) (SavedU A)
+  IProp I (HeapCam Loc Val × Option (Excl (DiscreteO (IName I)))) (Over (SavedU A) RegF)
 
 /-- The exclusive pointer holds the name `k`. -/
-def ptr (k : IName I) : MProp I Loc Val A := ownG (some (Excl.excl ⟨k⟩))
+def ptr (k : IName I) : MProp I Loc Val A := ownBaseIn (some (Excl.excl ⟨k⟩))
 
 /-- The pointer has the least rank. -/
 instance hasRank_ptr (k : IName I) : HasRank (ptr k : MProp I Loc Val A) Rank.zero :=
-  HasRank.ownG _
+  HasRank.ownBaseIn _
 
 /-- The pointer can be moved. -/
 theorem ptr_update (k k' : IName I) : (ptr k : MProp I Loc Val A) ⊢ |==> ptr k' :=
@@ -232,24 +232,24 @@ namespace AuthPtr
 /-- The propositions of the heap model with one location of a ghost heap of names as further
 ghost state, and the saved labels. -/
 abbrev MProp (I Loc Val A : Type u) [Rank I] : Type u :=
-  IProp I (HeapCam Loc Val × HeapCam PUnit.{u + 1} (IName I)) (SavedU A)
+  IProp I (HeapCam Loc Val × HeapCam PUnit.{u + 1} (IName I)) (Over (SavedU A) RegF)
 
 /-- The authority of the pointer: it holds the name `k`. -/
-def ptrAuth (k : IName I) : MProp I Loc Val A := ownG (HeapCam.auth fun _ => some k)
+def ptrAuth (k : IName I) : MProp I Loc Val A := ownBaseIn (HeapCam.auth fun _ => some k)
 
 /-- The exclusive fragment of the pointer: it holds the name `k`. -/
-def ptrFrag (k : IName I) : MProp I Loc Val A := ownG (HeapCam.frag PUnit.unit k)
+def ptrFrag (k : IName I) : MProp I Loc Val A := ownBaseIn (HeapCam.frag PUnit.unit k)
 
 /-- The authority has the least rank. -/
 instance hasRank_ptrAuth (k : IName I) : HasRank (ptrAuth k : MProp I Loc Val A) Rank.zero :=
-  HasRank.ownG _
+  HasRank.ownBaseIn _
 
 /-- The fragment has the least rank. -/
 instance hasRank_ptrFrag (k : IName I) : HasRank (ptrFrag k : MProp I Loc Val A) Rank.zero :=
-  HasRank.ownG _
+  HasRank.ownBaseIn _
 
 /-- The unallocated pointer is owned by the authority of the empty ghost heap. -/
-abbrev ptrNone : MProp I Loc Val A := ownG (HeapCam.auth fun _ => none)
+abbrev ptrNone : MProp I Loc Val A := ownBaseIn (HeapCam.auth fun _ => none)
 
 /-- Allocation of the pointer, at any name. -/
 theorem ptr_alloc (k : IName I) : (ptrNone : MProp I Loc Val A) ⊢ |==> (ptrAuth k ∗ ptrFrag k) :=

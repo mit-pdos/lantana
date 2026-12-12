@@ -72,28 +72,29 @@ def mainTwoV : Val := hl_val(λ n,
   v(&putV) q1 (ping, (n, #true));
   v(&waitV) x)
 
-variable {I : Type} [Rank I] {U : Type → Type}
+variable {I : Type} [Rank I] {GF : Type → Type}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
 
 /-! ## The table -/
 
 /-- The precondition of the table: the argument is a pair of an integer and a boolean. -/
-abbrev pPre : Val → Val → FProp I U := fun _ a =>
+abbrev pPre : Val → Val → FProp I GF := fun _ a =>
   iprop(⌜∃ (k : Int) (b : Bool), a = hl_val((#k, #b))⌝)
 
 /-- The postcondition of the table: `True`. -/
-abbrev pPost : Val → Val → Val → FProp I U := fun _ _ _ => iprop(True)
+abbrev pPost : Val → Val → Val → FProp I GF := fun _ _ _ => iprop(True)
 
 /-- The table fits at every rank. -/
-instance tableFits_p (r : I) : TableFits r (pPre (I := I) (U := U)) pPost :=
+instance tableFits_p (r : I) : TableFits r (pPre (I := I) (GF := GF)) pPost :=
   ⟨fun _ _ => fits_pure r _, fun _ _ _ => fits_true r⟩
 
 /-! ## The closure -/
 
 section Closure
 
-variable [InvGS I FBase U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I U}
-  [Iface.Sub (fnIface r γ pPre pPost) J] {X : Cfg I U → FProp I U} {E : NSet (IName I)}
-  {Φ : Val → FProp I U}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop} {J : FIface I GF}
+  [Iface.Sub (fnIface r γ pPre pPost) J] {X : Cfg I GF → FProp I GF} {E : NSet (IName I)}
+  {Φ : Val → FProp I GF}
 
 /-- **Creating `ping`**, a task that bounces between two queues: at `(k, true)` it puts its
 successor into `q2`, at `(k, false)` into `q1` (`put_spec`, which acquires the lock of that
@@ -153,13 +154,13 @@ end Closure
 
 section Main
 
-variable [InvGS I FBase U] {r : I} {γ : Nat} {N : Name → Prop}
+variable [LabelGS I FBase GF U] {r : I} {γ : Nat} {N : Name → Prop}
 
 /-- **The main program, one client of the table**: two queues from `init`, one after the other,
 each with its worker; then the flag; then `ping`, which captures both queues; `ping` is put into
 `q1`, and `wait` returns the flag once it is `1`. -/
 theorem mainTwo_spec (hr : Rank.zero < r) (hN : NSet.Infinite N) (n : Int) :
-    ⊢ pwpAt r (fnIface (U := U) r γ pPre pPost) ⊥ (cut r) hl(v(&mainTwoV) #n)
+    ⊢ pwpAt r (fnIface (GF := GF) r γ pPre pPost) ⊥ (cut r) hl(v(&mainTwoV) #n)
       (fun v => iprop(⌜v = hl_val(#1)⌝)) := by
   have h0 : NSet.Subset (nspace Rank.zero N) (cut r) := nspace_subset_cut hr
   hl_rec

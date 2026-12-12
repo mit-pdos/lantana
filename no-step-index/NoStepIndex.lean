@@ -6,16 +6,6 @@ import NoStepIndex.Model.Order.BIFix
 import NoStepIndex.Model.Logic.Pred
 import NoStepIndex.Model.Logic.Instance
 import NoStepIndex.Model.Logic.Own
--- The resource algebra of the registries
-import NoStepIndex.Model.Algebra.Cell
--- World satisfaction, the masked update and invariants over an abstract registry
-import NoStepIndex.Model.Inv.Registry
-import NoStepIndex.Model.Inv.NSet
-import NoStepIndex.Model.Inv.WSat
-import NoStepIndex.Model.Inv.FUpd
-import NoStepIndex.Model.Inv.Invariants
-import NoStepIndex.Model.Inv.Plain
-import NoStepIndex.Model.Inv.WorldOrder
 -- The stratified model: the tower of worlds
 import NoStepIndex.Model.Tower.Rank
 import NoStepIndex.Model.Tower.World
@@ -25,11 +15,13 @@ import NoStepIndex.Model.Tower.HasRank
 import NoStepIndex.Model.Tower.RankLe
 import NoStepIndex.Model.Tower.Floor
 import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.Model.Tower.Registry
-import NoStepIndex.Model.Tower.Decoder
-import NoStepIndex.Model.Tower.Cut
-import NoStepIndex.Model.Tower.Invariants
-import NoStepIndex.Model.Tower.WorldOrder
+-- Ghost state: ownership, components, names, labels and decoders
+import NoStepIndex.Model.Ghost.Own
+import NoStepIndex.Model.Ghost.In
+import NoStepIndex.Model.Ghost.Names
+import NoStepIndex.Model.Ghost.Named
+import NoStepIndex.Model.Ghost.Base
+import NoStepIndex.Model.Ghost.Labels
 -- Knowledge: consistent knowledge, knowledge at a cut, in the logic and stored in the tower
 import NoStepIndex.Model.Knowledge.Knowledge
 import NoStepIndex.Model.Knowledge.Cut
@@ -44,10 +36,26 @@ import NoStepIndex.Model.Regimes.Antitone
 import NoStepIndex.Model.Regimes.Strata
 import NoStepIndex.Model.Regimes.Measure
 import NoStepIndex.Model.Regimes.BIMeasure
--- Labels: recursive blocks, label signatures, saved propositions
+-- Labels: recursive blocks, label signatures
 import NoStepIndex.Model.Labels.Block
 import NoStepIndex.Model.Labels.Signature
-import NoStepIndex.Model.Labels.Saved
+-- Saved propositions and predicates: ghost state of their own
+import NoStepIndex.Model.Saved.Saved
+-- World satisfaction, the masked update and invariants over an abstract registry
+import NoStepIndex.Model.Inv.Registry
+import NoStepIndex.Model.Inv.NSet
+import NoStepIndex.Model.Inv.WSat
+import NoStepIndex.Model.Inv.FUpd
+import NoStepIndex.Model.Inv.Invariants
+import NoStepIndex.Model.Inv.Plain
+import NoStepIndex.Model.Inv.WorldOrder
+-- Invariants in the tower: the cell, the registry as ghost state, the cut, invariants, the order
+-- of worlds
+import NoStepIndex.Model.InvTower.Cell
+import NoStepIndex.Model.InvTower.Registry
+import NoStepIndex.Model.InvTower.Cut
+import NoStepIndex.Model.InvTower.Invariants
+import NoStepIndex.Model.InvTower.WorldOrder
 -- Contracts: anchored fixed points of relational tests, descent
 import NoStepIndex.Model.Contracts.Antitone
 import NoStepIndex.Model.Contracts.Reflection
@@ -127,6 +135,8 @@ import NoStepIndex.Examples.Model.Order.MixedFixpoint
 -- Examples: Knowledge (what is known, stored at its own rank, with no program)
 import NoStepIndex.Examples.Model.Knowledge.StoredUpdate
 import NoStepIndex.Examples.Model.Knowledge.MeasuredUpdate
+-- Examples: Ghost
+import NoStepIndex.Examples.Model.Ghost.SavedSelf
 -- Examples: Labels
 import NoStepIndex.Examples.Model.Labels.Saved
 import NoStepIndex.Examples.Model.Labels.Calculations
