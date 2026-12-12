@@ -12,6 +12,11 @@ names chosen by the client, which may carry propositions of lower rank as parame
 * A *decoder* gives every label a proposition. `dec D` reads a native label as the lift of its
   predicate, which is fixed by the tower, and a name `u` of rank `r` as `D r u`, for an
   interpretation `D` supplied after the tower is built.
+* `Storable D r P`: some label of rank `r` decodes to `P`. What a rank can store is exactly what
+  fits at it, a proposition about the world below it, and the meanings of its names
+  (`storable_iff`): a proposition that fits at `r` is stored natively, as itself
+  (`storable_of_fits`), and a name adds its meaning (`storable_name`) and nothing else. With no
+  names it is exactly what fits at `r` (`native_exact`).
 * `Stratified D`: the interpretation of a name of rank `r` fits at `Rank.succ r`. It may speak
   of the ghost state of rank `r`, the cell that holds the name included. Then every decoded
   label fits at the successor of its rank (`fits_dec`).
@@ -89,6 +94,14 @@ theorem storable_of_fits (hP : Fits r P) : Storable D r P := ⟨_, dec_native hP
 /-- The meaning of a name of rank `r` can be stored at `r`. -/
 theorem storable_name (u : U (Carrier B GF r)) : Storable D r (D r u) := ⟨.inr u, rfl⟩
 
+/-- **What a rank can store**: exactly the propositions that fit at `r` and the meanings of the
+names of rank `r`, whatever the interpretation `D`. -/
+theorem storable_iff : Storable D r P ↔ Fits r P ∨ ∃ u, D r u = P := by
+  refine ⟨?_, fun h => h.elim storable_of_fits fun ⟨u, hu⟩ => hu ▸ storable_name u⟩
+  rintro ⟨p | u, rfl⟩
+  · exact .inl (fits_lift r p)
+  · exact .inr ⟨u, rfl⟩
+
 /-- What can be stored at `r` fits at the successor of `r`. -/
 theorem Storable.fits [Stratified D] (h : Storable D r P) : Fits (Rank.succ r) P := by
   obtain ⟨c, rfl⟩ := h
@@ -148,6 +161,12 @@ def noLabelDec {I : Type u} [Rank I] {B : Type v} [UCMRA B]
     {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] :
     (r : I) → NoLabels (Carrier B GF r) → IProp I B GF :=
   fun _ u => nomatch u
+
+/-- With no names, what a rank can store is exactly what fits at it. -/
+theorem native_exact {I : Type u} [Rank I] {B : Type v} [UCMRA B]
+    {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {P : IProp I B GF} :
+    Storable noLabelDec r P ↔ Fits r P :=
+  storable_iff.trans (or_iff_left fun ⟨u, _⟩ => nomatch u)
 
 /-! ## The decoder of a development -/
 

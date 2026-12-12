@@ -41,7 +41,8 @@ import NoStepIndex.Model.Labels.Block
 import NoStepIndex.Model.Labels.Signature
 -- Saved propositions and predicates: ghost state of their own
 import NoStepIndex.Model.Saved.Saved
--- World satisfaction, the masked update and invariants over an abstract registry
+-- World satisfaction, the masked update and invariants over an abstract registry; the cell of a
+-- name, and the registry on a flat world
 import NoStepIndex.Model.Inv.Registry
 import NoStepIndex.Model.Inv.NSet
 import NoStepIndex.Model.Inv.WSat
@@ -49,9 +50,9 @@ import NoStepIndex.Model.Inv.FUpd
 import NoStepIndex.Model.Inv.Invariants
 import NoStepIndex.Model.Inv.Plain
 import NoStepIndex.Model.Inv.WorldOrder
--- Invariants in the tower: the cell, the registry as ghost state, the cut, invariants, the order
--- of worlds
-import NoStepIndex.Model.InvTower.Cell
+import NoStepIndex.Model.Inv.Cell
+import NoStepIndex.Model.Inv.Flat
+-- Invariants in the tower: the registry as ghost state, the cut, invariants, the order of worlds
 import NoStepIndex.Model.InvTower.Registry
 import NoStepIndex.Model.InvTower.Cut
 import NoStepIndex.Model.InvTower.Invariants
@@ -130,6 +131,8 @@ import NoStepIndex.HeapLang.Scoped
 -- Examples: Basics
 import NoStepIndex.Examples.Model.Basics.NegativeFixpoint
 import NoStepIndex.Examples.Model.Basics.ProofMode
+-- Examples: Foundations (exact storage, by rank alone)
+import NoStepIndex.Examples.Model.Foundations.Storage
 -- Examples: Order
 import NoStepIndex.Examples.Model.Order.MixedFixpoint
 -- Examples: Knowledge (what is known, stored at its own rank, with no program)
@@ -162,6 +165,9 @@ import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
 import NoStepIndex.Examples.ProgramLogic.Basics.InvNotCovariant
 import NoStepIndex.Examples.ProgramLogic.Basics.Nested
 import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
+-- Examples: Foundations (a callback that stores itself, by knowledge alone; on a flat world)
+import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat
 -- Examples: Library
 import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
 import NoStepIndex.Examples.ProgramLogic.Library.Lock
@@ -177,7 +183,6 @@ import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueWithLock
 import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueWorlds
 -- Examples: Knowledge
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
-import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTaskFlat
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTaskTotal
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels

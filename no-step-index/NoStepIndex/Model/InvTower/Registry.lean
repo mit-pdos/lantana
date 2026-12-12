@@ -1,4 +1,4 @@
-import NoStepIndex.Model.InvTower.Cell
+import NoStepIndex.Model.Inv.Cell
 import NoStepIndex.Model.Inv.Invariants
 import NoStepIndex.Model.Inv.Plain
 import NoStepIndex.Model.Ghost.In
@@ -11,7 +11,7 @@ registry. This file gives its instance in the tower, for any world that has the 
 invariants as a component.
 
 `RegF K` is that ghost state for a type `K` of labels: a cell for every name
-(`NoStepIndex/Model/InvTower/Cell.lean`). The world has it over labels: `[InvIn GF U]`, which
+(`NoStepIndex/Model/Inv/Cell.lean`). The world has it over labels: `[InvIn GF U]`, which
 extends `GhostIn (Over U RegF) GF`. The names are `IName I = I × Name`, the labels
 `Label I B GF U`.
 Every atom of the registry is ownership of that ghost state:
