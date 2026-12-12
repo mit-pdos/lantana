@@ -57,7 +57,7 @@ theorem guar_alwaysI_events : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ 
 
 /-- The state interpretation and `True` determine the events so far. -/
 instance stateEventsFact_true :
-    StateEventsFact (GF := GF) iprop(True)
+    StateEventsFact (PROP := IProp GF) iprop(True)
       fun n es (_ : ThreadPool Exp) => es = eventsUpTo n where
   stateEvents_fact n es tp := by
     rw [stateInterp_eq]

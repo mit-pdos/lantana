@@ -163,7 +163,7 @@ instance : ModelGpreS Empty CrashGF.G := {}
 
 instance : RegGpreS Exp St Empty CrashGF.I CrashGF.G := {}
 
-instance : TemporalGpreS Empty Exp St Empty CrashGF := {}
+instance : TemporalGpreS Empty Exp St Empty CrashGF.I CrashGF.G := {}
 
 instance : GhostVarG CrashGF.G (Bool × Bool) where
   elemG := ElemG.ofEqLift 14 rfl
@@ -232,7 +232,7 @@ end
 
 /-! ## Checks -/
 
-example : TemporalGpreS Empty Exp St Empty CrashGF := inferInstance
+example : TemporalGpreS Empty Exp St Empty CrashGF.I CrashGF.G := inferInstance
 
 example (e : Exp) (σ : St) : Crash.crashed e σ → toVal e = none :=
   Crash.crashed_not_val

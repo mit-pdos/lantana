@@ -56,6 +56,29 @@ def regEntryInterp : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP
       Obl.inv N k P (untilDischarged s k G₂) ∗ (P ⊨ₜ[s] G₁))
   | p, .record s G => record s G p
 
+/-- The interpretation of an `always` entry, from the invariant of a content and its guarantee. -/
+theorem regEntryInterp_always_intro (p : Nat) (s : Lv) (N : Namespace) (P : PROP) {c : K}
+    [Stored P c] (G : TrProp (EventCfg Expr State Event)) :
+    inv N P ∗ (P ⊨ₜ[s] G) ⊢ regEntryInterp (Expr := Expr) (State := State) p (.always s N G) := by
+  unfold regEntryInterp
+  iintro ⟨HI, HG⟩
+  iexists c
+  rw [Stored.dec_eq (P := P)]
+  unfold Mask.inv
+  iframe HI HG
+
+/-- The interpretation of an `until` entry, from the obligation invariant of a content and the
+guarantee of the content. -/
+theorem regEntryInterp_until_intro (p : Nat) (s : Lv) (N : Namespace) (k : OblId) (P : PROP)
+    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
+    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
+    Obl.inv N k P (untilDischarged s k G₂) ∗ (P ⊨ₜ[s] G₁) ⊢
+      regEntryInterp (Expr := Expr) (State := State) p (.until s N k G₁ G₂) := by
+  unfold regEntryInterp
+  iintro ⟨HI, HG⟩
+  iexists P, c, inferInstance
+  iframe HI HG
+
 /-- The registry state, whose entries are interpreted by `regEntryInterp`. -/
 def regState : PROP := regStateWith (regEntryInterp (Expr := Expr) (State := State))
 

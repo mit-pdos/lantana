@@ -153,7 +153,7 @@ instance : ModelGpreS Empty EventsGF.G := {}
 
 instance : RegGpreS Exp St Nat EventsGF.I EventsGF.G := {}
 
-instance : TemporalGpreS Empty Exp St Nat EventsGF := {}
+instance : TemporalGpreS Empty Exp St Nat EventsGF.I EventsGF.G := {}
 
 end World
 
@@ -184,7 +184,7 @@ end
 
 /-! ## Checks -/
 
-example : TemporalGpreS Empty Exp St Nat EventsGF := inferInstance
+example : TemporalGpreS Empty Exp St Nat EventsGF.I EventsGF.G := inferInstance
 
 example : stepEvents 2 = [] := rfl
 

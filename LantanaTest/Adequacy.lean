@@ -43,7 +43,7 @@ variable {Idx Expr State Event Val Ectx : Type} [Language Expr State Event Val]
 /-- The world signature of the test cameras. -/
 local notation "W" => modelSig Idx Expr State Event
 
-noncomputable instance : TemporalGpreS Idx Expr State Event W := {}
+noncomputable instance : TemporalGpreS Idx Expr State Event (W).I (W).G := {}
 
 variable (σ : State) (tp : ThreadPool Expr) (τ : Trace (EventCfg Expr State Event))
   (hbeh : isBehavior τ) (hfair : fairScheduling τ)

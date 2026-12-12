@@ -45,7 +45,7 @@ example (N : Namespace) (s : GF.I) :
 
 /-- An existential over a proposition is ghost. -/
 example (s : GF.I) (φ ψ : Prop) :
-    TrProp.inferredAt (Expr := Expr) (State := State) (GF := GF) s iprop(∃ _ : φ, ⌜ψ⌝) = ⌜ψ⌝ₜ :=
+    TrProp.inferredAt (Expr := Expr) (State := State) (PROP := IProp GF) s iprop(∃ _ : φ, ⌜ψ⌝) = ⌜ψ⌝ₜ :=
   rfl
 
 /-- Checking mode: an existential is trace-visible against an existential target over the
@@ -63,7 +63,7 @@ example (N : Namespace) :
 /-- A big separating conjunction over a list: the guarded family of the elements'
 guarantees. -/
 example (s : GF.I) (l : List Nat) (f : Nat → Prop) :
-    TrProp.inferredAt (Expr := Expr) (State := State) (GF := GF) s iprop([∗list] x ∈ l, ⌜f x⌝) =
+    TrProp.inferredAt (Expr := Expr) (State := State) (PROP := IProp GF) s iprop([∗list] x ∈ l, ⌜f x⌝) =
       ∀ₜ (k : Nat), ∀ₜ (x : Nat), (⌜l[k]? = some x⌝ₜ →ₜ ⌜f x⌝ₜ) :=
   rfl
 

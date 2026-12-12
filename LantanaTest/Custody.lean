@@ -5,8 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Lifting
-public import Lantana.Trace.TemporalFormulaRules
-public import Lantana.Trace.Adequacy.Safety
+public import Lantana.Trace.Ranks.TemporalFormulaRules
+public import Lantana.Trace.Ranks.Adequacy.Safety
 
 /-! Tests for the custody of the state interpretation (`lwp_stateInterp_mupd`,
 `lwp_stateInterp_mupd_gen`, `mupd_of_stateInterp`) with the base forms of the forest operations
@@ -386,7 +386,7 @@ end Finally
 /-! ## Adequacy with the ledger -/
 
 section Adequacy
-variable {GF : WorldSig} [InvGS GF] [TemporalGpreS Empty Exp St Unit GF]
+variable {GF : WorldSig} [InvGS GF] [TemporalGpreS Empty Exp St Unit GF.I GF.G]
 
 /-- From the pool `[work 1]`, no thread is ever stuck, by `lwp_adequacy_safety_si_late`: the
 ledger at the start is made of the bill that adequacy hands out, which the forms that ask for the

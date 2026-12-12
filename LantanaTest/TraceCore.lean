@@ -34,33 +34,28 @@ variable (N : Namespace) (k : OblId) (P Q : IProp GF)
   (G G₁ G₂ : TrProp (EventCfg Expr State Event))
 
 /-- The obligation invariant of `untilIGuarPers` at level `s`, with a guarantee of `P` at `s`,
-makes the interpretation of the `.until` entry at `⟨P, HasRank.fits⟩`. -/
+makes the interpretation of the `.until` entry at `P` and its label. -/
 example {s r : GF.I} [HasRank P r] (n : Nat) :
     untilIGuarPers s N k P G₁ G₂ ∗ (P ⊨ₜ[s] G₁) ⊢
       regEntryInterp (Expr := Expr) (State := State) n (.until s N k G₁ G₂) := by
-  unfold untilIGuarPers regEntryInterp
+  unfold untilIGuarPers
   iintro ⟨⟨%j, %j', %p, %st, %v, %Ω, %fu, %o, -, -, -, #HI, -⟩, #HG₁⟩
-  iexists r, ⟨P, HasRank.fits⟩
-  isplitl []
-  · iexact HI
-  · iexact HG₁
+  iapply regEntryInterp_until_intro
+  iframe HI HG₁
 
 /-- The invariant of `alwaysIGuar`, with the guarantee of `P`, makes the interpretation of the
-`.always` entry at `⟨P, HasRank.fits⟩`. -/
+`.always` entry at the label of `P`. -/
 example {s : GF.I} [HasRank P s] (n : Nat) :
     alwaysIGuar N P G ∗ (P ⊨ₜ G) ⊢
       regEntryInterp (Expr := Expr) (State := State) n (.always s N G) := by
   rw [alwaysIGuar_unfold]
-  unfold regEntryInterp
   iintro ⟨⟨%j, %j', %p, %st, -, -, -, #HI⟩, #HG⟩
-  iexists s, ⟨P, HasRank.fits⟩
-  isplitl []
-  · iexact HI
-  · iexact HG
+  iapply regEntryInterp_always_intro
+  iframe HI HG
 
 /-- A `.record` entry at position `n` reads the record of its formula at `n`. -/
 example {s : GF.I} (n : Nat) :
-    regEntryInterp (Expr := Expr) (State := State) (GF := GF) n (.record s G) =
+    regEntryInterp (Expr := Expr) (State := State) (PROP := IProp GF) n (.record s G) =
       record (Val := Val) (Idx := Idx) s G n :=
   rfl
 
