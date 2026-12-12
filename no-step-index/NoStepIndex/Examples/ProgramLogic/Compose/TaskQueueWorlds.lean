@@ -54,11 +54,11 @@ the queue's invariant, whose tasks are against the union at the new queue, is al
 
 **Item 4: adequacy** (`main4_safe`). At the ranks `Nat`, with the small world at `r₀ = 1`, the
 queue and the lock at `r = 2` and the main program at the level `3`, so the weakening of item 2
-goes from `cut 1` to `cut 2`. The program runs at the greatest decoder `savedLookupGfp`, the
-decoder of the development, assembled from two label libraries in
-`Examples/Model/Labels/LabelSum.lean`, and `tick` is verified at its truncation below `1` (`truncDec`: the
-same interpretation at rank `0`, `False` from rank `1` on; the two differ at rank `1`,
-`truncDec_savedLookupGfp_ne`). From the empty heap, no thread of a reachable configuration is
+goes from `cut 1` to `cut 2`. The program runs in the world `SavedLookupGF` of invariants and
+saved propositions, at the greatest decoder `savedLookupGfp`, the decoder of the development,
+assembled from two libraries of names in `Examples/Model/Labels/LabelSum.lean`, and `tick` is
+verified at its truncation below `1` (`truncDec`: the same interpretation at rank `0`, `False`
+from rank `1` on; the two differ at rank `1`, `truncDec_savedLookupGfp_ne`). From the empty heap, no thread of a reachable configuration is
 stuck (the main thread, the worker and the tasks it runs) and a value returned by the main thread
 is `#()`.
 
@@ -283,47 +283,53 @@ end Main
 
 section Closed
 
-open LabelSumExamples (SavedLookupU savedLookupGfp)
+open LabelSumExamples (SavedLookupU SavedLookupGF savedLookupGfp savedRef_alloc)
 
+omit [InvIn GF U] in
 /-- The interpretation `D` at the ranks below `b`, and `False` from `b` on. -/
 def truncDec (D : (r : I) → U (Carrier QBase GF r) → QProp I GF) (b : I) :
     (r : I) → U (Carrier QBase GF r) → QProp I GF :=
   fun t u => open Classical in if t < b then D t u else iprop(False)
 
+omit [InvIn GF U] in
 /-- The truncation of `D` below `b` agrees with `D` at the ranks below `b`. -/
 theorem truncDec_agree {D : (r : I) → U (Carrier QBase GF r) → QProp I GF} {b : I} :
     ∀ t, t < b → ∀ u, truncDec D b t u ⊣⊢ D t u := fun t ht u => by
   simp only [truncDec, ht, ↓reduceIte]
   exact .rfl
 
-/-- The two decoders of `main4_safe` differ at the rank `1`: at a saved label of rank `1`, the
-greatest solution `savedLookupGfp` holds trivially (`SavedDec`) and its truncation below `1` is
-`False` (`Pred.consistency`). -/
+/-- The two decoders of `main4_safe` differ at the rank `1`: at the reference `ref γ` of rank `1`
+to a saved proposition, the greatest solution `savedLookupGfp` holds after an update that
+allocates `γ` (`savedRef_alloc`), and its truncation below `1` is `False`; a basic update to
+`False` is impossible (`Pred.bupd_soundness`). -/
 theorem truncDec_savedLookupGfp_ne :
-    ¬∀ u, truncDec (savedLookupGfp (I := Nat) (B := QBase)) 1 1 u ⊣⊢ savedLookupGfp 1 u := by
+    ¬∀ u, truncDec (savedLookupGfp (I := Nat) (B := QBase) (GF := SavedLookupGF)) 1 1 u ⊣⊢
+      savedLookupGfp 1 u := by
   intro h
-  refine Pred.consistency ((SavedDec.dec_saved (D := savedLookupGfp (I := Nat) (B := QBase)) 1
-    (repr 1 iprop(True))).trans ((h _).2.trans ?_))
+  refine Pred.bupd_soundness (φ := False) ((savedRef_alloc
+    (D := savedLookupGfp (I := Nat) (B := QBase) (GF := SavedLookupGF)) 1).trans
+    (BIUpdate.mono (exists_elim fun _ => (h _).2.trans ?_)))
   simp only [truncDec, Nat.lt_irrefl, ↓reduceIte]
   exact .rfl
 
 /-- The closed-world statement: from the empty heap, no thread of `main4 #()` is ever stuck (the
 main thread, the worker of the queue and the tasks it runs), and if the main thread returns, it
-returns `#()` (`pwpAt_adequacy_heap`, at the ranks `Nat`, at the
-greatest solution `savedLookupGfp` of the sum of the open blocks of `Examples/Model/Labels/LabelSum.lean`
-as the decoder of the development, from `main4_spec` at the level `3`: the invariant of the cell at
-rank `0` in all the local names, the task verified over the cut at `1` at the truncation of
-`savedLookupGfp` below `1`, the queue and the lock at rank `2`, the queue in the even local names
-and the lock in the odd ones). -/
+returns `#()` (`pwpAt_adequacy_heap` in the world `SavedLookupGF` of invariants and saved
+propositions, at the ranks `Nat`, at the greatest solution `savedLookupGfp` of the sum of the
+open blocks of `Examples/Model/Labels/LabelSum.lean` as the decoder of the development, from
+`main4_spec` at the level `3`: the invariant of the cell at rank `0` in all the local names, the
+task verified over the cut at `1` at the truncation of `savedLookupGfp` below `1`, the queue and
+the lock at rank `2`, the queue in the even local names and the lock in the odd ones). -/
 theorem main4_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&main4V) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#())) := by
-  letI : LabelGS Nat QBase (Over SavedLookupU RegF) SavedLookupU := ⟨savedLookupGfp⟩
-  refine pwpAt_adequacy_heap (I := Nat) (G := RegCam Val) (GF := Over SavedLookupU RegF) (U := SavedLookupU) (b := 3)
-    (φ := fun v => v = hl_val(#())) ?_ es' σ' hsteps
+  letI : LabelGS Nat QBase SavedLookupGF SavedLookupU := ⟨savedLookupGfp⟩
+  refine pwpAt_adequacy_heap (I := Nat) (G := RegCam Val) (GF := SavedLookupGF)
+    (U := SavedLookupU) (b := 3) (φ := fun v => v = hl_val(#())) ?_ es' σ' hsteps
   iapply main4_spec (r₀ := 1) (r := 2) (N₀ := fun _ => True)
-    (D₀ := truncDec (savedLookupGfp (I := Nat) (B := QBase)) 1) Nat.zero_lt_one
-    (by decide) (by decide) truncDec_agree NSet.infinite_univ NSet.infinite_even NSet.infinite_odd
+    (D₀ := truncDec (savedLookupGfp (I := Nat) (B := QBase) (GF := SavedLookupGF)) 1)
+    Nat.zero_lt_one (by decide) (by decide) truncDec_agree NSet.infinite_univ NSet.infinite_even
+    NSet.infinite_odd
 
 end Closed
 
