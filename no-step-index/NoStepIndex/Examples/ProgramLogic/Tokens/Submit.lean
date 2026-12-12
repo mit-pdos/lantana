@@ -26,9 +26,10 @@ which the wrapper drops (returning it needs a one-shot channel).
 * `mainSub`: a closed program that creates the queue, a client function `g` with its own
   specification (`g_create`), submits `g` on a private cell and waits for the flag
   (`mainSub_spec`, `mainSub_safe` by `SavedFn.fn_adequacy_saved`, in the world
-  `SavedFn.SavedGF` of invariants and saved predicates, with the ranks of `TokenQueueSaved`). The call of `submit`, of three arguments, is bound by `let`; the
-  evaluation context of the `let` is given to `pwp_bind_reshape` (`Reshape.appR`), since the
-  first redex that instance search finds is the β-step of `submit q`. -/
+  `SavedFn.SavedGF` of invariants and saved predicates, with the ranks of `TokenQueueSaved`). The
+  call of `submit`, of three arguments, is bound by `let`; the evaluation context of the `let` is
+  given to `pwp_bind_reshape` (`Reshape.appR`), since the first redex that instance search finds
+  is the β-step of `submit q`. -/
 
 noncomputable section
 

@@ -14,10 +14,12 @@ carries its own specification:
                         savedPred noLabelDec s k₂ (fun b => floor s (Ψ b))
 
 for arbitrary predicates `Φ Ψ : Val → FProp Nat GF`: no rank is asked of them, since what is saved
-is their floor at `s`, which fits at `s` whatever they are (`Model/Tower/Floor.lean`); a saved
-predicate of rank `s` holds it as a proposition of lower rank, so it needs no name and is read
-by `noLabelDec`. It is the persistent triple `{floor s (Φ a)} f a {v. floor s (Ψ (a, v))}`: persistent, of the rank `s + 1`
-whatever the code of `f` and whatever `Φ` and `Ψ` (`hasRank_isFn`). The table is fixed once
+is their floor at `s`, which fits at `s` whatever they are (`Model/Tower/Floor.lean`). A saved
+predicate of rank `s` holds a floor at `s` as a proposition of lower rank (a native label), so
+the saved predicates of the table need no signature of names and are read by `noLabelDec`.
+`isFn s γ f Φ Ψ` is the persistent triple `{floor s (Φ a)} f a {v. floor s (Ψ (a, v))}`:
+persistent, of the rank `s + 1` whatever the code of `f` and whatever `Φ` and `Ψ`
+(`hasRank_isFn`). The table is fixed once
 (`fnIface r γ (savedPre r) (savedPost r)`); no rule below names another function's
 specification. The floors are on both sides of the body's judgment as well: a body that is
 given only `Φ a` could not pass it on to a function whose precondition is the floor of `Φ a`

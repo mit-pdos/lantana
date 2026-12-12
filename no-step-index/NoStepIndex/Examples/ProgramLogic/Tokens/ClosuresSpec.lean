@@ -609,9 +609,10 @@ pair of such names of one rank `s`, encoded as a value (`encodeName`, injective)
 predicate named by the first holds the precondition, the one named by the second the
 postcondition (over the pairs `(a, v)`), each the floor (`Model/Tower/Floor.lean`) at `s` of an
 arbitrary predicate, with `s` below the level `r` of the table. A floor at `s` fits at `s`, so a
-saved predicate holds it as a proposition of lower rank: the saved predicates of the table need
-no names, and they are read by `noLabelDec`. So the entries of this one static table are
-arbitrary specifications, stored at a rank below `r`, allocated at run time by a basic update. -/
+saved predicate of rank `s` holds it as a proposition of lower rank (a native label): the saved
+predicates of the table need no signature of names, and they are read by `noLabelDec`. So the
+entries of this one static table are arbitrary specifications, stored at a rank below `r`,
+allocated at run time by a basic update. -/
 
 section SavedTable
 
