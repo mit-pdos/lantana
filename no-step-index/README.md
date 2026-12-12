@@ -127,7 +127,7 @@ foundations* below).
 | `ProgramLogic/Knowledge/` | library | knowledge | `ProgramLogic/Coinduction/`, `ProgramLogic/Judgment/`, `Model/Knowledge/`, `Model/Regimes/` |
 | `ProgramLogic/Tokens/` | library | ranks | `ProgramLogic/Judgment/`, `Model/Tokens/` |
 | `ProgramLogic/Scoped/` | library | common | `ProgramLogic/Judgment/`, `Model/Scoped/`, `Model/Inv/` |
-| `ProgramLogic/Combined/` | library | combined | `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `ProgramLogic/Stored/`, `ProgramLogic/Knowledge/`, `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/`, `Model/Combined/` |
+| `ProgramLogic/Combined/` | library | combined | `ProgramLogic/Level/`, `ProgramLogic/Stored/`, `ProgramLogic/Knowledge/`, `Model/Combined/` |
 | `HeapLang/` | instance | ranks | `Model/Heap/`, `Model/Tokens/`, `ProgramLogic/Judgment/`, `ProgramLogic/Level/`, `ProgramLogic/Scoped/` |
 
 The core of the model imports no library: `Model/Tower/` and `Model/Ghost/` reach neither
@@ -2162,15 +2162,16 @@ without a docstring, and five more); it reports the five definitions whose insta
 `SavedExamples.AuthPtr.mpropAuth`, `SavedExamples.AuthPtr.mprop` in
 `Examples/Model/Ghost/Saved.lean`).
 `lake env lean scripts/Axioms.lean` prints the axioms: none is declared, and the 90 closed
-theorems and the 13 main theorems of the model (ghost state, saved propositions, invariants as
-an instance of ghost state, the heap and tokens as components of the base) depend on `propext`,
-`Classical.choice` and `Quot.sound` only.
+theorems and the 27 main theorems of the model (ghost state and what a rank stores, what is
+known and its characterization by robust knowledge, saved propositions, invariants as an
+instance of ghost state in the tower and on a flat world, where the two foundations meet, the
+heap and tokens as components of the base) depend on `propext`, `Classical.choice` and
+`Quot.sound` only.
 `python3 scripts/check-guide.py` checks that the review guide lists every file once, with its
 number of lines. The
 repository's naming lint (`scripts/naming/lint.py`, over a dump of this package's
-declarations) reports 76 names. One is a family of propositions with the name of a type,
-`Foundations.Callback.Layout.Body`; the others are named by the conventions of "How to read
-this": the lower-case sets, relations and tests of the lattice theory, the orders of claims and
+declarations) reports 76 names, all named by the conventions of "How to read this": the
+lower-case sets, relations and tests of the lattice theory, the orders of claims and
 the set of names `MeasuredUpdate.slotNames`, the pairs of theorems that are two routes to one
 statement, the two statements that what is known is generated (`Lattice.generated_known`,
 `Claims.global_known`, beside the lemmas `Generated.known_le` and `Claims.Global.known_valid`

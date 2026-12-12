@@ -116,7 +116,7 @@ From `no-step-index/`:
 | citations | `python3 scripts/check-citations.py` | the names cited in comments that match no declaration: 89, all intended (names of other developments in comparison tables). On the README, the theory note and this guide: none |
 | this guide | `python3 scripts/check-guide.py` | every file is listed here once, with its number of lines |
 | lint | `lake env lean scripts/LintAll.lean` | Batteries' linters: five intended findings, each a definition that takes an instance `HasRank P r` only to fix a rank (`invP`, `NodeInvariants.isNode`, and three definitions of `Examples/Model/Ghost/Saved.lean`) |
-| axioms | `lake env lean scripts/Axioms.lean` | no axiom is declared; the 90 closed theorems and the 13 main theorems of the model that the script lists (ghost state, saved propositions, invariants as ghost state, the heap and tokens as components of the base) depend on `propext`, `Classical.choice`, `Quot.sound` |
+| axioms | `lake env lean scripts/Axioms.lean` | no axiom is declared; the 90 closed theorems and the 27 main theorems of the model that the script lists (ghost state and what a rank stores, what is known and its characterization by robust knowledge, saved propositions, invariants as ghost state in the tower and on a flat world, where the two foundations meet, the heap and tokens as components of the base) depend on `propext`, `Classical.choice`, `Quot.sound` |
 
 What is trusted beyond Lean: Iris-Lean at the revision that Lantana pins, for the resource
 algebras, the `BI` interface, the proof mode and the definition of a language with its

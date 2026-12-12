@@ -45,8 +45,11 @@ judgment over a cut of the tower (`storedAt`, `storedAt_eq_pwpAt`, `fits_storedA
 foundations are in `Examples/Model/Foundations/` and `Examples/ProgramLogic/Foundations/`. Some
 lattice declarations were renamed: `known_eq_gfp` of `Model/Regimes/Monotone.lean` (row 8) is
 `knownAmong_eq_gfp`, and `known_of_antitone` (row 10) is `knownAmong_of_antitone`, beside
-`known_generated_of_antitone` for what is known. Every other declaration that a row names exists
-under its name, in the file that the row names or in the file it went to.
+`known_generated_of_antitone` for what is known. In `docs/consistent-knowledge.md` (row 28) what
+is known comes first (§1.2, Theorem 1), knowledge at a cut is §1.3 and Theorem 2, and robust
+knowledge is §1.4 and Theorem 3; the rule R6 of the layer check (row 27) came with the division.
+Every other declaration that a row names exists under its name, in the file that the row names
+or in the file it went to.
 
 The work is the commits `f1673f4..HEAD` of the branch `agent/no-step-index-theory`. The package
 has 164 files. 137 of them were only moved: apart from comments and import lines their
