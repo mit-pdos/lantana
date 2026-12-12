@@ -4,9 +4,9 @@ import NoStepIndex.ProgramLogic.Knowledge.Claims
 /-! # A callback that stores itself, against an interface
 
 One proof of a callback that stores itself in a cell and runs the previous occupant, by
-consistent knowledge alone: no rank, no fitting, no model of the registry. The logic is any
-separation logic `PROP` with a registry of invariants (`Registry PROP Nm K`) and a heap
-(`HeapG PROP Loc (Option Val)`).
+consistent knowledge alone: no rank, no fitting, no model of the registry
+(`docs/consistent-knowledge.md`, §2.3). The logic is any separation logic `PROP` with a registry
+of invariants (`Registry PROP Nm K`) and a heap (`HeapG PROP Loc (Option Val)`).
 
 **The interface.** A `Layout` gives a domain of names, for world satisfaction and the masks; a
 namespace, for the invariants of the cells; the label `code l` of the invariant of the cell `l`;

@@ -3,7 +3,8 @@ import NoStepIndex.Model.Knowledge.Knowledge
 /-! # Two claims, by knowledge alone
 
 Consistent knowledge on its own, with no rank, no logic and no program: the lattice of the sets of
-claims `Bool → Prop`, and a validity with no law (`NoStepIndex/Model/Knowledge/Knowledge.lean`).
+claims `Bool → Prop`, and a validity with no law (`NoStepIndex/Model/Knowledge/Knowledge.lean`;
+`docs/consistent-knowledge.md`, §1.2).
 There are two claims. The first (`false`) is valid at every knowledge; the second (`true`) is
 valid at a knowledge exactly when the knowledge omits it (`valid`). The second claim refers to
 itself negatively, so no knowledge is the set of the claims valid at it. What is known, the meet
