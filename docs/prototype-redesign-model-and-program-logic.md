@@ -9,7 +9,9 @@ theory: one core, knowledge at a cut, and the other techniques as libraries deri
 **Status.** A proposal, with the owner's decisions of 2026-12-11 recorded below. That branch
 belongs to another lane and nothing on it was changed. The proposal describes the package at
 commit `f1673f4`, and paths are relative to `no-step-index/NoStepIndex/`. §10 says what was
-checked and how.
+checked and how. The redesign was carried out on that branch afterwards, by its own lane, in
+the commits `f1673f4..a847521`, and this document was not changed to follow it. §12 is a
+further step, raised on 2026-12-12. It is not carried out.
 
 **Decided by the owner.**
 
@@ -688,6 +690,129 @@ present paths, because that is what it was compiled against: `Model/Knowledge/` 
 4. **The port.** Nothing changes for it now. If consistent knowledge is ported later, the same
    division applies: knowledge at a cut to `Lantana/BaseLogic/`, the licence and claims to
    `Lantana/ProgramLogic/`.
+
+## 12. A further step: higher-order ghost state, with invariants as an application
+
+**Raised by the owner on 2026-12-12.** In Iris an invariant is a library built from
+higher-order ghost state. The prototype should be structured in the same way: the theory
+presents general results about higher-order ghost state, and invariants are one application.
+This section answers whether that is possible. It is. The section says where the package
+stands, what the general form is, what was checked and what it costs. It is not part of the
+redesign of §9, and it is not yet a plan file by file. Paths are those of the redesigned
+package, at commit `a847521`.
+
+### 12.1 Where the package stands
+
+The logic is already built as in Iris. World satisfaction, the masked update and the handle of
+an invariant are defined in the logic, over an interface of ghost state, `Registry`
+(`Model/Inv/Registry.lean`). The interface has two instances, the tower and its lift to the
+monotone predicates of `Model/Scoped/`. In the tower every atom of the interface is ownership
+of a resource (`Pred.ownM`).
+
+The model is not. The world of the tower is fixed in `Model/Tower/World.lean`:
+
+    World = B × ((r : I) → Name → Cell (LabelAt r))
+
+`Cell` is the resource of one invariant name: a label that is set once, an enabled token and
+a disabled token. So the only higher-order ghost state that a world has is the registry of
+invariants. Three things follow.
+
+- `Model/Tower/` imports `Model/Inv/`, from its file of vocabulary on (`IProp.lean`).
+- Saved propositions are built from invariants. A saved proposition is a registered invariant
+  name whose label carries the proposition and whose body is `emp`
+  (`Model/Labels/Saved.lean`). So `savedProp_alloc` is a masked update over a domain of world
+  satisfaction, and the library has a hypothesis on the decoder (`SavedDec`). In Iris the two
+  are built from the same ghost state, an agreement on a proposition, and neither from the
+  other.
+- The discipline of ranks is stated for cells and for handles of invariants
+  (`livesBelow_cell`, `not_fits_ownM_cell`, `floor_invP`, `not_fits_invP`), though it is a
+  property of ghost state.
+
+### 12.2 The general form
+
+    H r       = B × ((s : I) → s < r → G (Carrier s))        the world below r
+    Carrier r = H r → Prop                                    predicates on it
+    World     = B × ((r : I) → G (Carrier r))
+
+`G` is a constructor of resource algebras, chosen by the client. At each rank the world holds
+`G` at the propositions of lower rank. `G` needs no law. In Iris the constructor must be a
+locally contractive functor, because the type of propositions is the solution of an equation.
+Here no equation is solved: the recursion is on the rank, and `G` is only applied. The present
+world is the case `G X = Name → Cell (X ⊕ U X)`.
+
+The theory then presents four results about higher-order ghost state. Each exists today in a
+special form.
+
+| General result | Today |
+|---|---|
+| Ownership at a rank, `ownAt r a` for `a : G (Carrier r)`, with the rules of ghost state: composition, validity, frame-preserving update | the atoms of `Registry` |
+| The discipline of ranks: ownership at rank `s` fits at every rank above `s` and not at `s`. Higher-order ghost state is predicative | `fits_ownM` with `livesBelow_cell`; `not_fits_ownM_cell`, `not_fits_invP` |
+| A proposition that fits at `r` is an element of the carrier of rank `r`, and it is read back as itself (`repr`, `lift`, `lift_repr`). What is stored is exact, and agreement is equality | `dec_native`, `invP_acc`, `savedProp_agree` |
+| Names. A proposition that speaks of its own rank cannot be stored, so the state stores a name. A decoder gives the name a meaning afterwards, by an equation, and knowledge at a cut solves the equation (§7) | `dec`, `Stratified`, and the application labels `U` in the type of the world |
+
+Where Iris pays a later for higher-order ghost state, this theory pays a rank, in the third
+row, or a name, in the fourth.
+
+The applications are then libraries.
+
+- **Saved propositions** are ownership of an agreement on an element of the carrier. They
+  need no decoder and no world satisfaction.
+- **Invariants.** `Model/Inv/` stays as it is. Its model in the tower is ownership at the
+  constructor of the registry. Only one component of a cell is higher-order, the label. The
+  two tokens are first-order.
+- The labels leave the definition of the world: `LabelAt` and `U` become part of the
+  constructor that the registry chooses.
+
+### 12.3 What stays with invariants
+
+The program logic. The weakest precondition is defined with the masked update, so
+`ProgramLogic/Judgment/` imports `Model/Inv/`, and a judgment keeps its parameter, a world
+`(S, d)`. Iris is the same: its program logic is built on its library of invariants. So
+`Model/Inv/` becomes a library of the model, and it is the one library that the core of the
+program logic is built on. Rule R5 gets this exception. Making the judgment parametric in an
+abstract update instead is not proposed.
+
+What the digest says about updates that are stored (its §7) is about the masked update, and
+it stays where it is.
+
+### 12.4 What was checked
+
+One scratch file of 216 lines, compiled against the package at `a847521` with no error, no
+`sorry` and no axiom.
+
+- The recursion of §12.2, for any `G`. The world is a unital resource algebra by instance
+  search, and a discrete one when `B` and `G` are.
+- The present carriers, worlds below a rank and worlds are the case of the registry, by `rfl`.
+- `ownAt`, with composition, validity and update.
+- The tag and the disabled token of an invariant name are `ownAt`.
+
+Not checked: the discipline of ranks over a general `G`. `Fits`, `floor`, `lift`, `repr` and
+the inference of ranks are stated today for any resource that lives below a rank
+(`fits_ownM`), and their files do not mention the registry, so they are expected to carry
+over. Also not checked: saved propositions built on `ownAt`, allocation of names, and every
+file downstream.
+
+### 12.5 The cost, in two stages
+
+1. **The model presents ghost state.** `World.lean` is stated for `G`, and so are the lemmas
+   about a cell in `Fits.lean`, `Floor.lean` and `HasRank.lean`. `IProp I B U` stays, as the
+   case of the registry, so the statements downstream do not change. Their proofs were not
+   recompiled. The five files of `Model/Tower/` that are about the registry (`Registry.lean`,
+   `Decoder.lean`, `Cut.lean`, `Invariants.lean`, `WorldOrder.lean`) and the names and cuts of
+   `IProp.lean` go to the library of invariants. The other eight files stop importing
+   `Model/Inv/`. `Model/Knowledge/Tower.lean` imports only those, so the core theory of
+   self-reference no longer stands on invariants. This stage is narrow.
+2. **A world with several kinds of ghost state.** A class says that a constructor is part of
+   the constructor of the world, as `RegCamIn` and `LabelIn` do today for the base and for
+   labels. Statements about invariants are then made in any world that contains the registry,
+   and saved propositions are rebuilt on `ownAt`. This stage is wide and mechanical: it
+   changes the type of propositions in the statements of the tower's libraries. Two things
+   are designed in it. Allocation of a name needs an authority over the free names, as `pend`
+   and `tokFree` are today. And the label of a cell and the cell of `RegCam` are two copies
+   of one algebra, a map of values that are set once, which is then given once.
+
+Open for the owner: whether to do the first stage alone or both, and whether labels and
+decoders are a library of their own or part of the library of invariants.
 
 ## Appendix: the new Lean
 
