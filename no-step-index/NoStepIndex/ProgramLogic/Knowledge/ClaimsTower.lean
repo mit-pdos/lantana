@@ -9,7 +9,7 @@ How claims about code meet the stratified model (`docs/consistent-knowledge.md`,
 contributes one fact, storage: for a validity `V` that fits at a rank `b` at the knowledges that
 fit at `b`, what is known fits at `b` (`fits_known`, by induction on the generation; at a cut
 that fits, `fits_knownAt`; both in `NoStepIndex/Model/Knowledge/Tower.lean`). A proposition that
-fits at `b = Rank.succ r` is the body of an application label of rank `r` (`Stratified`,
+fits at `b = Rank.succ r` can be the meaning of a name of rank `r` (`Stratified`,
 `NoStepIndex/Model/Ghost/Labels.lean`): what is known at a level is stored one rank below it.
 This file shows that the validity of claims is such a validity.
 

@@ -6,8 +6,8 @@ import NoStepIndex.ProgramLogic.Level.Adequacy
 A specification of the development has two coordinates: a *level* `b : I` and an *interface*
 `J`. The judgment `pwpAt b J X E e Φ` is the weakest precondition over the names of rank below
 `b` (the cut `cut b`), against `J`, at the decoder of the development. That decoder is fixed once,
-by the instance `LabelGS I B GF U` (`NoStepIndex/Model/InvTower/Invariants.lean`): a stratified
-interpretation of the application labels. Like Iris's `Σ`, it is chosen at adequacy, and no rule of
+by the instance `LabelGS I B GF U` (`NoStepIndex/Model/Ghost/Labels.lean`): a stratified
+interpretation of the names. Like Iris's `Σ`, it is chosen at adequacy, and no rule of
 a program proof changes it. This file builds on the composition rules in the tower
 (`NoStepIndex/ProgramLogic/Level/Compose.lean`) and on adequacy (`NoStepIndex/ProgramLogic/Level/Adequacy.lean`).
 
@@ -43,7 +43,7 @@ The generic `pwp S d J X` of `ProgramLogic/Judgment/Judgment.lean` is the raw la
 domains that are not cuts (the domain `cut r ∪ T` of an implementation; the closed specifications
 of library code, stated over every domain that contains the names of their invariants) and the
 metatheory of decoders: the order on worlds (`Model/Inv/WorldOrder.lean`,
-`Model/Tower/WorldOrder.lean`) and the moves of a specification between two interpretations
+`Model/InvTower/WorldOrder.lean`) and the moves of a specification between two interpretations
 (`pwp_weaken_cut_dec`, `ProgramLogic/Level/Compose.lean`). -/
 
 noncomputable section

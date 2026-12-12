@@ -6,7 +6,7 @@ import NoStepIndex.ProgramLogic.Judgment.Compose
 
 The composition rules of `NoStepIndex/ProgramLogic/Judgment/Compose.lean` instantiated in the tower, where
 the three parameters of `pwp S d J X E e Φ` are a domain built from cuts (`cut b`, the names of rank
-below `b`), the decoder `dec D` of an interpretation `D` of the application labels, and an
+below `b`), the decoder `dec D` of an interpretation `D` of the names, and an
 interface.
 
 ## Interfaces that preserve fitting
@@ -29,7 +29,7 @@ it has a rank found by rank inference (for families over tokens,
 The one monotonicity theorem (`pwp_weaken`) at the extensions of worlds of the tower
 (`NoStepIndex/Model/InvTower/WorldOrder.lean`), against any interface, to any larger interface, at any
 larger mask and at any hypothesis: from a cut to a larger cut (`pwp_weaken_cut`), also to the
-decoder of an interpretation that agrees on the application labels below the smaller cut
+decoder of an interpretation that agrees on the names below the smaller cut
 (`pwp_weaken_cut_dec`; the equivalence over one cut is `gwp_congr_dec` with `decAgree_dec`).
 
 ## The form clients use
@@ -130,8 +130,8 @@ theorem pwp_weaken_cut (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp (cut b) d J ⊥ E e Φ ⊢ pwp (cut b') d J' X E' e Φ :=
   pwp_weaken (subWorld_cut h) hJ hE
 
-/-- `pwp_weaken_cut` with the decoder of an interpretation that agrees on the application labels
-of the ranks below the smaller cut. -/
+/-- `pwp_weaken_cut` with the decoder of an interpretation that agrees on the names of the ranks
+below the smaller cut. -/
 theorem pwp_weaken_cut_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ u, D r u ⊣⊢ D' r u)
     (hJ : J ≤ J') (hE : NSet.Subset E E') :
     pwp (cut b) (dec D) J ⊥ E e Φ ⊢ pwp (cut b') (dec D') J' X E' e Φ :=
