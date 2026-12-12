@@ -22,6 +22,8 @@ checked and how.
 5. Knowledge at a cut, `knownAt`, is added to the package.
 6. The core theory of self-reference is redesigned on it. It is the one unifying theory, and
    the other techniques are libraries derived from it (§7).
+7. `blockLfp` and `blockGfp` are redefined at a cut, and their present definitions become
+   theorems. The cost is accepted for the cleaner theory (§7.4, §7.8).
 
 ## 1. Summary
 
@@ -33,9 +35,11 @@ checked and how.
    divided as the theory is.
 3. The rule: the model imports nothing of the program logic or of a language, the theory
    imports nothing of HeapLang, and a core directory imports no library (§4).
-4. The core theory of self-reference is `Model/Knowledge/`, four files. It has one
-   construction, `knownAt u V`, what is known for a validity `V` in the world closed at a cut
-   `u`, and seven rules (§7.1). It contains what holds for every validity and nothing else.
+4. The core theory of self-reference is knowledge at a cut, `Model/Knowledge/`, four files. It
+   has one construction, `knownAt u V`, what is known for a validity `V` in the world closed
+   at a cut `u`, and seven rules (§7.1). It contains what holds for every validity and nothing
+   else. It is built on the order base and the tower, which are core too, and together they
+   give every law of self-reference that a library uses (§7.7).
 5. The techniques that were separate are libraries that import it. `Model/Regimes/` says what
    knowledge at a cut is for a monotone, an antitone, a stratified and a measured validity.
    A block of labels is interpreted at a cut, and its least and greatest interpretations are
@@ -354,10 +358,13 @@ The core is `Model/Knowledge/`, four files.
 `Lattice.guard` stays in the core so that `fits_guard` stays with the other storage lemmas. It
 is a statement about any element of a lattice.
 
-`Model/Order/` is below the core and is not derived from it. `Lattice.known` is defined as a
-greatest fixed point, of the robust form of the validity, which is monotone whatever the
-validity is (`Lattice.robust_monotone`). So the core is built on the theorem of Knaster and
-Tarski, and the libraries use `lfp` and `gfp` from the same place.
+**It is built on the rest of the core.** `Model/Order/` and `Model/Tower/` are core
+directories too (§5.3), and these four files are the part of the core that is about
+self-reference. They use each of the other two once. `Lattice.known` is defined as a greatest
+fixed point, of the robust form of the validity, which is monotone whatever the validity is
+(`Lattice.robust_monotone`): that is the theorem of Knaster and Tarski, from the order base.
+`fits_known` is proved from the fact that the propositions that fit are closed under meets:
+that is the tower. §7.7 says what each part gives.
 
 ### 7.3 The regimes of a validity: `Model/Regimes/`
 
@@ -457,11 +464,39 @@ So an anchored fixed point is knowledge at the cut of what passes its tests, and
 the library is the antitone regime at that cut. The proof of `Lattice.anchored_iff_knownAt`
 uses the three conditions of `Lattice.Anchored` and block 6, and no other theorem of the file.
 
-`Lattice.Anchored` stays a structure of three conditions, and its theorems stay as they are.
-It is stated on a partial order, where the core does not apply, and the three conditions are
-what a client proves. On a complete lattice the characterization above is its definition in
-the core's terms. `Contracts/Knowledge.lean` dissolves: `Lattice.Anchored.consistent` and
-`Lattice.Anchored.known_le` go to `Antitone.lean`.
+**What it is for.** A contract of this kind is defined by mutual testing: a member is what
+runs safely against every member. That is `d = C d` for an antitone `C`, and such an equation
+has no canonical solution. It may have none, and it may have several: in
+`Examples/Contracts/Switch/Hart.lean` the pair of every process and no scheduler is a second,
+vacuous solution. Theorem 1 takes a candidate `d`, described in any way, and a set of tests
+`t`, and from three inequalities concludes that `d` is the solution: `d = C d = C t`, and it
+is the only fixed point above `t`. A client gets three things. Any two members run safely
+together, which is consistency. Membership is decided by the tests alone: in
+`Examples/Contracts/Continuation.lean` a packet is valid exactly when it is safe against one
+returning peer. And the vacuous solutions are excluded.
+
+**It is not a second theory.** Theorem 1 constructs nothing. It takes no meet and no join and
+uses no fixed-point theorem, which is why it holds on any partial order. It is a criterion
+that recognizes a given candidate. The core is the construction, and on a complete lattice
+the criterion says that the candidate is the value of the construction at the cut `C t`.
+Everything that Theorem 1 concludes is then a fact of block 6 about that cut. The present
+package says that the general construction is of no use here. That is about the open world,
+where knowledge is only `C ⊤`. The cut is what was missing, and it is in the core now.
+
+**So it is not promoted to the core.** It assumes a variance, so it fails the test of §7.2.
+And promoting it would give the core two notions of a solution again, which is what the
+redesign removes.
+
+`Lattice.Anchored` stays a structure of three conditions on a partial order, and its theorems
+stay as they are. The three conditions are what a client proves, and the partial order is
+used. Stating Theorem 1 on complete lattices only, with its proofs through block 6, was
+tried. The library compiles with one line of `Descent.lean` changed, and
+`Examples/Contracts/RelationalTests.lean` does not: it uses Theorem 1 on a chain of three
+elements, to show its limit (`chainRev_limit`), and on an arbitrary partial order
+(`Anchored.cross_self`). In the logic a knowledge is a family of propositions, which is a
+complete lattice, so there `Lattice.anchored_iff_knownAt` is the definition of an anchored
+fixed point in the core's terms. `Contracts/Knowledge.lean` dissolves:
+`Lattice.Anchored.consistent` and `Lattice.Anchored.known_le` go to `Antitone.lean`.
 
 The library's own content is everything that chooses the tests and transports them: crossing,
 passing and preimages in `Antitone.lean`, descent in `Descent.lean` and `DescentTower.lean`,
@@ -487,20 +522,36 @@ in the core of the program logic, which does not import the regimes, and these a
 about them. Claims do not change either. `Claims.known` is `known` at the validity of the
 claims, and the total form is `known` at a measured validity.
 
-### 7.7 What the core does not give
+### 7.7 What each part of the core gives, and what is left
 
-- **The order base.** `lfp`, `gfp` and their laws are below the core (§7.2).
-- **Induction.** The principle of a least fixed point comes from the order base. The core
-  says that the least fixed point is knowledge at a cut, and what it gives there is
-  consistency, storage and coinduction below the cut.
-- **That the least cut fits.** `fits_lfp` is a theorem of the tower, used once in block 9.
-- **The choice of a cut, and the proof that it is closed or anchored.** That is the content of
-  each exact technique, and it stays in its library.
-- **The tower.** Recursion on the rank builds the lattice of propositions, so it cannot be
-  defined by a theory on that lattice. `Lattice.knownStrat` relates the two by a theorem.
+§7.2 is about `Model/Knowledge/`. The core of the model is larger (§5.3), and three parts of
+it matter for self-reference. Together they give every law of self-reference that a library
+uses.
+
+| Part of the core | What it gives |
+|---|---|
+| The order base, `Model/Order/` | complete lattices, and the greatest and the least fixed point of a monotone operator, with coinduction and induction. `Lattice.known` is defined with it |
+| Knowledge at a cut, `Model/Knowledge/` | a consistent knowledge for any validity and any cut, its introduction and its elimination, the criterion of exactness, and storage |
+| The tower, `Model/Tower/` | the propositions themselves, by recursion on the rank; that fixed points fit (`fits_gfp`, `fits_lfp`); that a meet of propositions that fit does, from which storage of knowledge is proved |
+
+The three are layers and not three theories. Knowledge is defined with the order base and
+stored by the tower, so it cannot contain them. In the other direction, the fixed points of
+the order base are instances of knowledge: the greatest is knowledge in the open world, the
+least is knowledge at the least closed cut, and induction is the statement that the least
+fixed point is inside every closed cut (`Lattice.lfp_le_knownAt` with `Lattice.knownAt_le`).
+Recursion on the rank is the one construction that knowledge does not cover, because it
+builds the lattice on which knowledge is defined. `Lattice.knownStrat_eq_of_const` relates the
+two.
+
+Three things are left, and none of them is a law of self-reference that a library proves on
+its own.
+
+- **Choices.** Which cut, with the proof that it is closed or that tests anchor it, and which
+  measure. A theory cannot supply them. They are what a library or a client brings.
 - **The guard.** A proof of a claim cannot run a claim that it finds stored, except below a
-  measure. The step of a program is what allows more, and that is the closing theorem of the
-  program logic.
+  measure. A step of a program allows more, and that is the closing theorem. It is core too,
+  in the program logic (`ProgramLogic/Coinduction/`). It is outside the model by design: the
+  model has no step.
 - **What is not self-reference.** Names at run time and ghost state: saved propositions,
   tokens, the heap, scopes.
 
@@ -516,14 +567,14 @@ antitone validity what is known is only `V ⊤`.
   `lfp` and `gfp` by definition. They unfold to a quantifier over generated knowledges, and
   the old definitions are the theorems `blockLfp_eq_lfp` and `blockGfp_eq_gfp`. No client
   unfolds them: `Signature.lean`, `Saved.lean` and the two examples that use them compile
-  unchanged. What is gained is §7.4.
+  unchanged. What is gained is §7.4. The owner accepted this cost.
 - **For contracts the objection is answered by the cut.** It is about the open world. At the
   cut of what passes the tests, knowledge is the anchored fixed point. The structure is not
   redefined, so there is no cost.
 - **A lighter variant exists.** Keep `blockLfp` and `blockGfp` as `lfp` and `gfp`, add
   `blockAt`, and state the two equations in the other direction. It was compiled too. It
-  leaves the block defined beside the theory, which is the fourth defect of §2, so it is not
-  proposed.
+  leaves the block defined beside the theory, which is the fourth defect of §2, and it is
+  not taken.
 
 ### 7.9 The techniques, before and after
 
@@ -594,12 +645,16 @@ present paths, because that is what it was compiled against: `Model/Knowledge/` 
   step 1 that it needs to the sources of `f1673f4`, on the present paths. It takes every
   declaration that moves from the snapshot by its name, unchanged, and the new Lean from the
   eleven blocks. It writes 16 files, 8 new and 8 changed. They were compiled with `lean`, in a
-  scratch directory, together with 9 unchanged files that depend on them:
+  scratch directory, together with 16 unchanged files that depend on them:
   `Lib/Labels/Signature.lean`, `Lib/Labels/Saved.lean`, `Examples/Labels/Lookup.lean`,
   `Examples/Labels/LabelSum.lean`, `Lib/Contracts/Descent.lean`,
   `Lib/Contracts/DescentTower.lean`, `Lib/Contracts/Reflection.lean`,
-  `Lib/Knowledge/Licence.lean` and `Lib/Knowledge/LicenceTower.lean`. All 25 compile with no
-  error and no warning. No block contains `sorry` or an axiom.
+  `Lib/Knowledge/Licence.lean`, `Lib/Knowledge/LicenceTower.lean`, and the seven examples of
+  contracts that import no language (`Continuation`, `PositiveCone`, `RelationalTests` and the
+  four files of `Examples/Contracts/Switch/`). All 32 compile with no error and no warning. No
+  block contains `sorry` or an axiom.
+- **Tried in Lean and not taken.** Theorem 1 of the contracts stated on complete lattices only
+  and proved through block 6 (§7.5). The lighter variant for blocks (§7.8).
 - **Checked: the appendix is what was compiled.** The blocks were extracted from this document
   as printed and compared with the blocks that the script used.
 - **Checked by a script on the import graph**, which is the graph of `f1673f4` with the 16
@@ -613,8 +668,8 @@ present paths, because that is what it was compiled against: `Model/Knowledge/` 
   is textual, so a use through a notation or an instance could be missed; building the package
   settles it.
 - **Not done.** The package was not built, and no file of that branch was edited. Of the 152
-  files, 65 were compiled at some point, all of them files of the library and two examples of
-  labels. The other examples and the files of HeapLang were not compiled at all. The
+  files, 72 were compiled at some point: files of the library, two examples of labels and
+  seven of contracts. The other examples and the files of HeapLang were not compiled at all. The
   import of `Examples/Knowledge/TwoLevels.lean` was not tried. The divisions of
   `Lib/Scoped/Instance.lean` and `Examples/Compose/MixedFixpoint.lean`, the move of the
   directories, the module docstrings and the two examples are not written.
