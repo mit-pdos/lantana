@@ -21,7 +21,7 @@ See `docs/toymach.md`, §7. -/
 namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
-open NoStepIndex (HasRank Rank ghost_var_agree)
+open NoStepIndex (HasRank Rank)
 open scoped Lantana.Measure Lantana.TrProp NoStepIndex.Lattice
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
