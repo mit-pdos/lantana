@@ -13,12 +13,13 @@ public import Lantana.BaseLogic.Mask.Invariants
 A family of claims (`lwp.Claims`) over any model of the common interface and any language: one
 claim, the loop `loop` (a pure step to itself), run by a thread from its token `ς i loop` and
 its empty set of carriers. The claim is stored in an invariant under the label `code`, which the
-decoder at a knowledge `G` reads as `□ G ()` (`hdec`). Each round of the loop takes its step,
-opens the invariant, reads the claim at `G`, closes the invariant and runs the claim under the
-licence (`loop_valid`). So the knowledge that holds the handle of the invariant is consistent
-(`loop_consistent`), the claim is known from the handle (`loop_known`), and a thread that
-allocates the invariant with what is known runs the loop by the plain judgment (`loop_lwp`).
-No rank is mentioned. -/
+decoder at a knowledge `G` reads as a persistent `content G` that holds the claim of `G`
+(`hdec`, `hcontent`). Each round of the loop takes its step, opens the invariant, reads the claim
+at `G`, closes the invariant and runs the claim under the licence (`loop_valid`). So the
+knowledge that holds the handle of the invariant is consistent (`loop_consistent`), the claim is
+known from the handle (`loop_known`), and a thread that allocates the invariant with the claim
+of a consistent knowledge runs the loop by the plain judgment (`loop_lwp_of`), with what is known
+when the content holds every claim (`loop_lwp`). No rank is mentioned. -/
 
 @[expose] public noncomputable section
 
@@ -46,7 +47,8 @@ abbrev loopClaims (dec : (Unit → PROP) → DecGS PROP K) (ς : ThreadId → Ex
   post _ _ _ _ := iprop(True)
 
 variable [Inhabited State] (dec : (Unit → PROP) → DecGS PROP K) (code : K)
-  (hdec : ∀ G, (dec G).dec code = iprop(□ G ()))
+  (content : (Unit → PROP) → PROP) [∀ G, Persistent (content G)]
+  (hdec : ∀ G, (dec G).dec code = content G) (hcontent : ∀ G, content G ⊢ G ())
   (ς : ThreadId → Expr → PROP) [∀ i, PureExecSI (Ectx := Ectx) ς i]
   (loop : Expr) [Language.PureExec True 1 loop loop] (hloop : toVal loop = none)
   (hkeep : ∀ i (e e' : Expr), Language.PurePrimStep e e' → KeepsCrashed (Ectx := Ectx) i e)
@@ -54,15 +56,15 @@ variable [Inhabited State] (dec : (Unit → PROP) → DecGS PROP K) (code : K)
     NeverGranted (Ectx := Ectx) (Idx := Idx) i e)
   (N : Namespace) {s : Stuckness}
 
-include hdec hkeep hng in
+include hdec hcontent hkeep hng in
 /-- **The claim is valid at every knowledge**, from the handle of the invariant: after its step,
 a round opens the invariant, reads the claim at the knowledge, closes the invariant and runs the
 claim under the licence. -/
 theorem loop_valid (G : Unit → PROP) :
     Mask.invL N code ⊢ (loopClaims dec ς loop hloop).valid s ∅ G () := by
   letI D := dec G
-  haveI hS : Stored iprop(□ G ()) code := ⟨hdec G⟩
-  rw [show Mask.invL N code = Mask.inv N iprop(□ G ()) from rfl]
+  haveI hS : Stored (content G) code := ⟨hdec G⟩
+  rw [show Mask.invL N code = Mask.inv N (content G) from rfl]
   unfold lwp.Claims.valid
   iintro #Hinv %i ⟨Hς, Hc⟩
   iapply lwp_pure_step_simple (ς := ς) (φ := True) (e₂ := loop) 1 (by omega) ∅ ∅ trivial
@@ -77,15 +79,14 @@ theorem loop_valid (G : Unit → PROP) :
   · iapply Wit.layers_empty
   iintro Hς Hc -
   iapply fupd_mupd
-  imod Mask.inv_acc CoPset.subseteq_top $$ Hinv with ⟨HG, Hclose⟩
-  icases HG with #HG
+  imod Mask.inv_acc CoPset.subseteq_top $$ Hinv with ⟨#HC, Hclose⟩
   imod Hclose $$ [] with -
-  · imodintro
-    iexact HG
+  · iexact HC
   imodintro
+  ihave HG := hcontent G $$ HC
   iapply (loopClaims dec ς loop hloop).lwp_run (G := G) (c := ()) Std.LawfulSet.subset_refl
-    $$ [Hς Hc]
-  · isplitr
+    $$ [HG Hς Hc]
+  · isplitl [HG]
     · iexact HG
     isplitl [Hς]
     · iexact Hς
@@ -93,42 +94,53 @@ theorem loop_valid (G : Unit → PROP) :
   · iintro %v Hv
     iexact Hv
 
-include hdec hkeep hng in
+include hdec hcontent hkeep hng in
 /-- **A knowledge that is consistent**: the one that holds the handle of the invariant. -/
 theorem loop_consistent :
     (loopClaims dec ς loop hloop).Consistent s ∅ fun _ => Mask.invL N code :=
-  fun _ => loop_valid dec code hdec ς loop hloop hkeep hng N _
+  fun _ => loop_valid dec code content hdec hcontent ς loop hloop hkeep hng N _
 
-include hdec hkeep hng in
+include hdec hcontent hkeep hng in
 /-- **The claim is known** from the handle of the invariant. -/
 theorem loop_known :
     Mask.invL N code ⊢ (loopClaims dec ς loop hloop).known s ∅ () :=
-  lwp.Claims.known_intro fun G _ => loop_valid dec code hdec ς loop hloop hkeep hng N G
+  lwp.Claims.known_intro fun G _ =>
+    loop_valid dec code content hdec hcontent ς loop hloop hkeep hng N G
 
-include hdec hkeep hng N in
-/-- **The claim is run.** At the decoder at what is known, a thread allocates the invariant with
-the claim that is known, which it knows from the handle, and runs the loop by the plain
-judgment. -/
-theorem loop_lwp (i : ThreadId) :
-    letI := dec ((loopClaims dec ς loop hloop).known s ∅)
+omit [Inhabited State] [∀ G, Persistent (content G)] [∀ i, PureExecSI (Ectx := Ectx) ς i]
+  [Language.PureExec True 1 loop loop] in
+include hdec in
+/-- **The claim is run** at a consistent knowledge `G` whose claim is known from the handle and
+is stored by the content of the invariant at `G`: a thread allocates the invariant, closes it
+with the claim, and runs the loop by the plain judgment, at the decoder at `G`. -/
+theorem loop_lwp_of (G : Unit → PROP) (hG : (loopClaims dec ς loop hloop).Consistent s ∅ G)
+    (hknow : Mask.invL N code ⊢ G ()) (hstore : □ G () ⊢ content G) (i : ThreadId) :
+    letI := dec G
     ς i loop ∗ thCarriers i ∅ ⊢ lWP loop @ s; i; ⊤ {{ (fun _ => iprop(True)) }} := by
-  letI D := dec ((loopClaims dec ς loop hloop).known s ∅)
-  haveI hS : Stored iprop(□ (loopClaims dec ς loop hloop).known s ∅ ()) code := ⟨hdec _⟩
+  letI D := dec G
+  haveI hS : Stored (content G) code := ⟨hdec G⟩
   iintro H
   iapply fupd_lwp
-  imod Mask.inv_alloc_open N ⊤ iprop(□ (loopClaims dec ς loop hloop).known s ∅ ())
-    CoPset.subseteq_top with ⟨#Hinv, Hclose⟩
-  ihave #HK := (intuitionistically_mono
-    (P := Mask.inv N iprop(□ (loopClaims dec ς loop hloop).known s ∅ ()))
-    (loop_known (s := s) dec code hdec ς loop hloop hkeep hng N)) $$ Hinv
+  imod Mask.inv_alloc_open N ⊤ (content G) CoPset.subseteq_top with ⟨#Hinv, Hclose⟩
+  ihave #HK := (intuitionistically_mono (P := Mask.inv N (content G)) hknow) $$ Hinv
   imod Hclose $$ [] with -
-  · imodintro
+  · iapply hstore
+    imodintro
     iexact HK
   imodintro
   iapply (BIBase.BiEntails.of_eq lwpI_empty).1
-  iapply lwp.Claims.known_lwp (A := loopClaims dec ς loop hloop) () i
+  iapply hG.client () i
   isplitr
   · iexact HK
   · iexact H
+
+include hdec hcontent hkeep hng N in
+/-- **The claim that is known is run**, when the content of the invariant at every knowledge
+holds the claim. -/
+theorem loop_lwp (hstore : ∀ G, □ G () ⊢ content G) (i : ThreadId) :
+    letI := dec ((loopClaims dec ς loop hloop).known s ∅)
+    ς i loop ∗ thCarriers i ∅ ⊢ lWP loop @ s; i; ⊤ {{ (fun _ => iprop(True)) }} :=
+  loop_lwp_of dec code content hdec ς loop hloop N _ lwp.Claims.known_consistent
+    (loop_known dec code content hdec hcontent ς loop hloop hkeep hng N) (hstore _) i
 
 end LantanaTest.Foundations.Claims

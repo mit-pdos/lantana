@@ -23,3 +23,5 @@ public import Lantana.ProgramLogic.Lifting
 public import Lantana.ProgramLogic.EctxLifting
 public import Lantana.ProgramLogic.OwnedActions
 public import Lantana.ProgramLogic.Ranks
+public import Lantana.ProgramLogic.Knowledge.Claims
+public import Lantana.ProgramLogic.Combined.Claims

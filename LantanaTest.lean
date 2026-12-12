@@ -18,6 +18,7 @@ public import LantanaTest.Custody
 public import LantanaTest.Events
 public import LantanaTest.Fairness
 public import LantanaTest.FairRules
+public import LantanaTest.Foundations
 public import LantanaTest.FUpd
 public import LantanaTest.Guarantee
 public import LantanaTest.GuaranteeInfer
