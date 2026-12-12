@@ -48,8 +48,8 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 abbrev cntAddr (p : Nat) : Nat := p + 40
 
 variable {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {D : (r : Nat) → U (Carrier KBase GF r) → KProp Nat GF}
-  {P : Program} {Sw : Nat → Prop} {sw : Nat} {cs : List Nat} {Pay : Nat → Nat → KProp Nat GF}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {D : (r : Nat) → U (Carrier KBase GF r) → KProp Nat KBase GF}
+  {P : Program} {Sw : Nat → Prop} {sw : Nat} {cs : List Nat} {Pay : Nat → Nat → KProp Nat KBase GF}
 
 /-! ## The contexts and payloads -/
 
@@ -58,7 +58,7 @@ abbrev coopCs : List Nat := [sctxAddr 0, sctxAddr 1, ctxAddr 0, ctxAddr 1]
 
 /-- The payloads of the kernels on the scheduler of `Sched.lean`: `procPay` at the processes'
 contexts and `schedPay` at the schedulers'. -/
-def coopPay (c h : Nat) : KProp Nat GF :=
+def coopPay (c h : Nat) : KProp Nat KBase GF :=
   if c = ctxAddr 0 then procPay 0 h else if c = ctxAddr 1 then procPay 1 h
   else if c = sctxAddr 0 then schedPay 0 h else schedPay 1 h
 
@@ -92,7 +92,7 @@ theorem kernelCtx_coop : KernelCtx (GF := GF) coopCs coopPay where
 /-- **The boot.** With the scheduler's resources of both harts and the two state invariants,
 `boot` is safe against the store's interface: both harts run the scheduler (`sched_spec`). -/
 theorem boot_spec (hP : Contains P (schedCode sw)) (hSw : Sw sw) (hK : KernelCtx cs Pay)
-    {Nst : Name → Prop} {Φ : Empty → KProp Nat GF} :
+    {Nst : Name → Prop} {Φ : Empty → KProp Nat KBase GF} :
     iprop(MCell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ MCell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗
       stInv Nst 0 ∗ stInv Nst 1) ⊢ kwp 1 D P Sw cs Pay (cut 1) .boot Φ := by
   iintro ⟨Hpc0, Hres0, Hpc1, Hres1, #H0, #H1⟩
@@ -135,8 +135,8 @@ contexts, the store is allocated (rank `1`, the schedulers' slots holding `tokA`
 `schedRes_intro`), hence a weakest precondition against the empty interface at the empty
 hypothesis over `coopDom` (`store_wp`). -/
 theorem boot_wp_of [Stratified D] [PayFits 1 Pay] (hlink : SwtchLinked 1 D P Sw coopCs Pay storeN)
-    {σ : MState} (hσ : ∀ l ∈ schedCells, σ l = some (schedVal l)) {R : KProp Nat GF}
-    {Φ : Empty → KProp Nat GF}
+    {σ : MState} (hσ : ∀ l ∈ schedCells, σ l = some (schedVal l)) {R : KProp Nat KBase GF}
+    {Φ : Empty → KProp Nat KBase GF}
     (hboot : iprop(MCell.pc 0 ↦ₘ aSched ∗ schedRes 0 ∗ MCell.pc 1 ↦ₘ aSched ∗ schedRes 1 ∗ R) ⊢
       kwp 1 D P Sw coopCs Pay (cut 1) .boot Φ) :
     iprop(([∗list] l ∈ schedCells, ∃ v, ⌜σ l = some v⌝ ∗ l ↦ₘ v) ∗
@@ -195,7 +195,7 @@ and the process slots, built from the kernel's own cells: the initial records of
 which may hold a state invariant (`Fork.lean`), or `tokA` of a context that is not yet in use. -/
 theorem boot_wp [Stratified D] [PayFits 1 Pay] (hP : Contains P (schedCode sw)) (hSw : Sw sw)
     (hK : KernelCtx coopCs Pay) (hlink : SwtchLinked 1 D P Sw coopCs Pay storeN) {σ : MState}
-    (hσ : ∀ l ∈ schedCells, σ l = some (schedVal l)) {Φ : Empty → KProp Nat GF} :
+    (hσ : ∀ l ∈ schedCells, σ l = some (schedVal l)) {Φ : Empty → KProp Nat KBase GF} :
     iprop(([∗list] l ∈ schedCells, ∃ v, ⌜σ l = some v⌝ ∗ l ↦ₘ v) ∗ stBody 0 ∗ stBody 1 ∗
       (stInv stateN 0 -∗ stInv stateN 1 -∗
         slot 1 D P Sw coopCs Pay (ctxAddr 0) ∗ slot 1 D P Sw coopCs Pay (ctxAddr 1))) ⊢
@@ -224,7 +224,7 @@ and at any decoder `d`: if the points-to assertions of the distinct cells `ls`, 
 `([.boot], σ)` is stuck (`exists_heap_init`, `pwp_adequacy`). -/
 theorem safe_of_wp {I : Type} [Rank I] {GF : Type → Type}
   [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] {S : NSet (IName I)}
-    {d : Label I KBase GF U → KProp I GF} {σ : MState} {ls : List MCell} (hnd : ls.Nodup)
+    {d : Label I KBase GF U → KProp I KBase GF} {σ : MState} {ls : List MCell} (hnd : ls.Nodup)
     (hls : ∀ l ∈ ls, σ l ≠ none)
     (hwp : iprop([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ l ↦ₘ v) ⊢
       fupd S d S S (pwp S d ∅ ⊥ S (.boot : MExpr P) fun _ => iprop(⌜True⌝)))
