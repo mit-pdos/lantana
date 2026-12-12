@@ -15,7 +15,9 @@ implements the interface, linking and adequacy are in `Examples/ProgramLogic/Tok
 this file and which the clients import.
 
 **The setting.** The base algebra `FBase` is the heap and a registry of values for the tokens of
-functions; `FProp I GF` is the tower over it, at the rank type `I` with the application labels `U`.
+functions; `FProp I GF` is the tower over it, at the rank type `I` with the ghost state `GF`. The
+statements hold in every world that has invariants over a signature of names `U`
+(`[InvIn GF U]`).
 
 **The interface of a table.** A development fixes a table: two families indexed by first-order
 data (an entry `x : Val`), `Pre x a` (precondition at the argument `a`) and `Post x a v`
@@ -52,12 +54,13 @@ key of a persistent entry; its ticket name `t` is chosen fresh at creation
 zero.
 
 **Two tables.** The constant table `truePre`, `truePost` (`True` everywhere, `tableFits_true`).
-The table of saved predicates (`Model/Labels/Saved.lean`, at the ranks `Nat`): an entry is a pair of
-names encoded as a value (`encodeName`, injective), naming a saved precondition and a saved
-postcondition, each the floor at a rank below `r` of an arbitrary predicate (`savedPre`,
-`savedPost`, `tableFits_saved`). This one static table carries arbitrary specifications, stored
-at a rank below `r`, chosen at run time; `Examples/ProgramLogic/Tokens/SavedFn.lean` packs an entry as a
-persistent triple.
+The table of saved predicates (`Model/Saved/Saved.lean`, at the ranks `Nat`, in a world that also
+has saved predicates over values): a saved predicate is ghost state of its own, named by a rank
+and a ghost name; an entry is a pair of such names encoded as a value (`encodeName`, injective),
+naming a saved precondition and a saved postcondition, each the floor at a rank below `r` of an
+arbitrary predicate (`savedPre`, `savedPost`, `tableFits_saved`). This one static table carries
+arbitrary specifications, stored at a rank below `r`, chosen at run time;
+`Examples/ProgramLogic/Tokens/SavedFn.lean` packs an entry as a persistent triple.
 
 ## What is shown
 
@@ -67,8 +70,8 @@ persistent triple.
   empty hypothesis, at any coinduction hypothesis) and `pwp_fn_create_hyp` (the body's
   configuration may be in the coinduction hypothesis), the call `pwp_fn_call`; for one-shot
   entries `pwp_fn_create_once`, `pwp_fn_create_once_hyp` and `pwp_fn_call_once`.
-* The table of saved predicates: creation in the form "allocate the two saved predicates, then
-  create the closure at their entry" (`pwpAt_fn_create_saved`) and the call
+* The table of saved predicates: creation in the form "allocate the two saved predicates by a
+  basic update, then create the closure at their entry" (`pwpAt_fn_create_saved`) and the call
   (`pwp_fn_call_saved`).
 * The client rules do not determine the table from the expression: its parameters are given
   explicitly (`pwp_fn_create (r := r) (γ := γ) (Pre := …) (Post := …)`). -/
@@ -89,7 +92,7 @@ open HeapLangNotation
 abbrev FBase : Type := HeapCam Loc (Option Val) × RegCam Val
 
 /-- The propositions: the tower at the rank type `I` over the heap and the registry, with the
-application labels `U`. -/
+ghost state `GF`. -/
 abbrev FProp (I : Type) [Rank I] (GF : Type → Type)
     [∀ X, UCMRA (GF X)] : Type := IProp I FBase GF
 
@@ -599,20 +602,25 @@ instance tableFits_true (r : I) : TableFits r (truePre (I := I) (GF := GF)) true
 
 /-! ## A table of saved predicates: specifications chosen at run time
 
-At the ranks `Nat`, with application labels that save predicates over values
-(`[LabelIn (SavedPredU Val) U]`, `NoStepIndex/Model/Labels/Saved.lean`). An entry is a pair of names
-`(k₁, k₂)`, encoded as a value (`encodeName`, injective); the name `k₁` saves the precondition,
-`k₂` the postcondition (over the pairs `(a, v)`), each the floor (`Model/Tower/Floor.lean`) at a rank
-`s` below the level `r` of the table of an arbitrary predicate. So the entries of this one static
-table are arbitrary specifications, stored at a rank below `r`, allocated at run time. -/
+At the ranks `Nat`, in a world whose ghost state has saved predicates over values
+(`[GhostIn (GNamed (Over NoLabels (SavedPredF Val))) GF]`, `NoStepIndex/Model/Saved/Saved.lean`).
+A saved predicate is ghost state of its own, named by a rank and a ghost name. An entry is a
+pair of such names of one rank `s`, encoded as a value (`encodeName`, injective); the saved
+predicate named by the first holds the precondition, the one named by the second the
+postcondition (over the pairs `(a, v)`), each the floor (`Model/Tower/Floor.lean`) at `s` of an
+arbitrary predicate, with `s` below the level `r` of the table. A floor at `s` fits at `s`, so a
+saved predicate holds it as a proposition of lower rank: the saved predicates of the table need
+no names, and they are read by `noLabelDec`. So the entries of this one static table are
+arbitrary specifications, stored at a rank below `r`, allocated at run time by a basic update. -/
 
 section SavedTable
 
-variable {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [LabelIn (SavedPredU Val) U]
+variable [GhostIn (GNamed (Over NoLabels (SavedPredF Val))) GF]
 
-/-- An injective encoding of the names of invariants at the ranks `Nat` as values. -/
-def encodeName (k : IName Nat) : Val := hl_val((&(Val.lit (.int k.1)), &(Val.lit (.int k.2))))
+/-- An injective encoding of the names of saved predicates, a rank and a ghost name, as
+values. -/
+def encodeName (k : Nat × GName) : Val :=
+  hl_val((&(Val.lit (.int k.1)), &(Val.lit (.int k.2))))
 
 /-- The encoding of names is injective. -/
 theorem encodeName_injective : Function.Injective encodeName := by
@@ -621,29 +629,32 @@ theorem encodeName_injective : Function.Injective encodeName := by
   exact Prod.ext h.1 h.2
 
 /-- The entry of the pair of names `(k₁, k₂)`. -/
-abbrev savedEntry (k₁ k₂ : IName Nat) : Val := hl_val((&(encodeName k₁), &(encodeName k₂)))
+abbrev savedEntry (k₁ k₂ : Nat × GName) : Val := hl_val((&(encodeName k₁), &(encodeName k₂)))
 
 /-- Two entries are equal only for equal names. -/
-theorem savedEntry_inj {k₁ k₂ k₁' k₂' : IName Nat} (h : savedEntry k₁ k₂ = savedEntry k₁' k₂') :
-    k₁ = k₁' ∧ k₂ = k₂' := by
+theorem savedEntry_inj {k₁ k₂ k₁' k₂' : Nat × GName}
+    (h : savedEntry k₁ k₂ = savedEntry k₁' k₂') : k₁ = k₁' ∧ k₂ = k₂' := by
   simp only [savedEntry, Val.pair.injEq] at h
   exact ⟨encodeName_injective h.1, encodeName_injective h.2⟩
 
-/-- The precondition of the table of saved predicates: the entry `x = (k₁, k₂)` names, at `k₁`,
-the floor at a rank `s` below `r` of a predicate `Φ`, and the floor of `Φ a` holds. -/
+/-- The precondition of the table of saved predicates: the entry `x` names, by the rank `s` below
+`r` and the ghost name `k₁`, the saved floor at `s` of a predicate `Φ`, and the floor of `Φ a`
+holds. -/
 def savedPre (r : Nat) (x a : Val) : FProp Nat GF :=
-  iprop(∃ (s : Nat) (k₁ k₂ : IName Nat) (Φ : Val → FProp Nat GF),
-    ⌜s < r ∧ x = savedEntry k₁ k₂⌝ ∗ savedPred k₁ (fun b => floor s (Φ b)) ∗ floor s (Φ a))
+  iprop(∃ (s : Nat) (k₁ k₂ : GName) (Φ : Val → FProp Nat GF),
+    ⌜s < r ∧ x = savedEntry (s, k₁) (s, k₂)⌝ ∗
+      savedPred noLabelDec s k₁ (fun b => floor s (Φ b)) ∗ floor s (Φ a))
 
-/-- The postcondition of the table of saved predicates: the entry `x = (k₁, k₂)` names, at `k₂`,
-the floor at a rank `s` below `r` of a predicate `Ψ`, and the floor of `Ψ (a, v)` holds. -/
+/-- The postcondition of the table of saved predicates: the entry `x` names, by the rank `s`
+below `r` and the ghost name `k₂`, the saved floor at `s` of a predicate `Ψ`, and the floor of
+`Ψ (a, v)` holds. -/
 def savedPost (r : Nat) (x a v : Val) : FProp Nat GF :=
-  iprop(∃ (s : Nat) (k₁ k₂ : IName Nat) (Ψ : Val → FProp Nat GF),
-    ⌜s < r ∧ x = savedEntry k₁ k₂⌝ ∗ savedPred k₂ (fun b => floor s (Ψ b)) ∗
-      floor s (Ψ hl_val((&a, &v))))
+  iprop(∃ (s : Nat) (k₁ k₂ : GName) (Ψ : Val → FProp Nat GF),
+    ⌜s < r ∧ x = savedEntry (s, k₁) (s, k₂)⌝ ∗
+      savedPred noLabelDec s k₂ (fun b => floor s (Ψ b)) ∗ floor s (Ψ hl_val((&a, &v))))
 
-/-- **The table of saved predicates fits at its level `r`**: a saved predicate whose values are
-floors at `s < r` has rank `s + 1 ≤ r`, a floor at `s` rank `s`. -/
+/-- **The table of saved predicates fits at its level `r`**: a saved predicate of rank `s < r`
+has rank `s + 1 ≤ r`, a floor at `s` rank `s`. -/
 instance tableFits_saved (r : Nat) : TableFits r (savedPre (GF := GF) r) (savedPost r) :=
   ⟨fun _ _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ => Fits.exists fun _ =>
       fits_pure_sep fun h => (HasRank.fits_of_le (Rank.succ_le_of_lt h.1)).sep
@@ -656,14 +667,16 @@ variable {r s : Nat} {γ : Nat} {Φ Ψ : Val → FProp Nat GF}
 
 /-- **The call, with saved predicates**: against an ambient interface that contains the
 interface of the table, at a mask that contains `cut r`, the application `fv a`, from the token of
-`fv` at the entry `(k₁, k₂)`, the saved floors at a rank `s` below `r` of `Φ` at `k₁` and of `Ψ`
-at `k₂`, and the floor of `Φ a`, returns a value `v` with the floor of `Ψ (a, v)`. -/
+`fv` at the entry of the names `(s, k₁)` and `(s, k₂)`, the saved floors at a rank `s` below `r`
+of `Φ` at `k₁` and of `Ψ` at `k₂`, and the floor of `Φ a`, returns a value `v` with the floor of
+`Ψ (a, v)`. -/
 theorem pwp_fn_call_saved {S : NSet (IName Nat)} {d : Label Nat FBase GF U → FProp Nat GF}
     {J : FIface Nat GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
     {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)} {Φ' : Val → FProp Nat GF}
-    {k₁ k₂ : IName Nat} {fv a : Val} (hs : s < r) (hE : NSet.Subset (cut r) E) :
-    iprop(fnTok γ fv (savedEntry k₁ k₂) ∗ savedPred k₁ (fun b => floor s (Φ b)) ∗
-        savedPred k₂ (fun b => floor s (Ψ b)) ∗ floor s (Φ a) ∗
+    {k₁ k₂ : GName} {fv a : Val} (hs : s < r) (hE : NSet.Subset (cut r) E) :
+    iprop(fnTok γ fv (savedEntry (s, k₁) (s, k₂)) ∗
+        savedPred noLabelDec s k₁ (fun b => floor s (Φ b)) ∗
+        savedPred noLabelDec s k₂ (fun b => floor s (Ψ b)) ∗ floor s (Φ a) ∗
         (∀ v, floor s (Ψ hl_val((&a, &v))) -∗ Φ' v)) ⊢
       pwp S d J X E hl(v(&fv) v(&a)) Φ' := by
   iintro ⟨#Htok, #H1, #H2, HP, HΦ'⟩
@@ -681,54 +694,57 @@ theorem pwp_fn_call_saved {S : NSet (IName Nat)} {d : Label Nat FBase GF U → F
   · iintro %v HQ
     rw [savedPost]
     icases HQ with ⟨%s', %k₁', %k₂', %Ψ', %h, #H2', HQ⟩
-    obtain ⟨rfl, rfl⟩ := savedEntry_inj h.2
+    obtain ⟨he₁, he₂⟩ := savedEntry_inj h.2
+    cases he₁
+    cases he₂
     ihave %he := savedPred_agree $$ [H2 H2']
     · isplitl
       · iexact H2
       · iexact H2'
-    have he' : floor s (Ψ hl_val((&a, &v))) = floor s' (Ψ' hl_val((&a, &v))) := congrFun he _
+    have he' : floor s (Ψ hl_val((&a, &v))) = floor s (Ψ' hl_val((&a, &v))) := congrFun he _
     iapply HΦ'
     rw [he']
     iexact HQ
 
 /-- **Creation with a specification chosen at run time**: at the level `r`, against an ambient
 interface that contains the interface of the table, at any mask, allocate two saved
-predicates of a rank `s` below `r` (`savedPred_alloc`, in a namespace `N` of rank `s` with
-infinitely many names): the floor at `s` of `Φ`, the precondition, at a name `k₁`, and that of
-`Ψ`, the postcondition, at a name `k₂`; then create the closure `rec f y := body` at the entry
-`(k₁, k₂)`. The client gives the body from the floor of `Φ a` to that of `Ψ (a, v)`,
+predicates of a rank `s` below `r` by a basic update (`savedPred_alloc`): the floor at `s` of
+`Φ`, the precondition, at a ghost name `k₁`, and that of `Ψ`, the postcondition, at a ghost name
+`k₂`; then create the closure `rec f y := body` at the entry of the names `(s, k₁)` and
+`(s, k₂)`. The client gives the body from the floor of `Φ a` to that of `Ψ (a, v)`,
 persistently, and continues with the token and the two saved predicates. -/
-theorem pwpAt_fn_create_saved [LabelGS Nat FBase GF U]
-    [SavedPredDec Val (LabelGS.interp (I := Nat) (B := FBase) (GF := GF))] {J : FIface Nat GF}
+theorem pwpAt_fn_create_saved [LabelGS Nat FBase GF U] {J : FIface Nat GF}
     [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)} {N : Name → Prop}
-    {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat GF}
-    (hs : s < r) (hN : NSet.Infinite N) :
-    iprop(∀ k₁ k₂, savedPred k₁ (fun b => floor s (Φ b)) -∗
-        savedPred k₂ (fun b => floor s (Ψ b)) -∗
-        (□ (∀ a, fnTok γ (Val.rec_ f y body) (savedEntry k₁ k₂) -∗ floor s (Φ a) -∗
+    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)}
+    {f y : Binder} {body : Exp} {Φ' : Val → FProp Nat GF} (hs : s < r) :
+    iprop(∀ (k₁ k₂ : GName), savedPred noLabelDec s k₁ (fun b => floor s (Φ b)) -∗
+        savedPred noLabelDec s k₂ (fun b => floor s (Ψ b)) -∗
+        (□ (∀ a, fnTok γ (Val.rec_ f y body) (savedEntry (s, k₁) (s, k₂)) -∗ floor s (Φ a) -∗
             pwpAt r J ⊥ (cut r) ((body.subst f (Val.rec_ f y body)).subst y a)
               (fun v => floor s (Ψ hl_val((&a, &v)))))) ∗
-          (fnTok γ (Val.rec_ f y body) (savedEntry k₁ k₂) -∗ Φ' (Val.rec_ f y body))) ⊢
+          (fnTok γ (Val.rec_ f y body) (savedEntry (s, k₁) (s, k₂)) -∗
+            Φ' (Val.rec_ f y body))) ⊢
       pwpAt r J X E (Exp.rec_ f y body) Φ' := by
   iintro H
-  imod savedPred_alloc (D := LabelGS.interp) (E := E) (Φ := fun b => floor s (Φ b)) hN
-    (nspace_subset_cut hs) with ⟨%k₁, -, #H1⟩
-  imod savedPred_alloc (D := LabelGS.interp) (E := E) (Φ := fun b => floor s (Ψ b)) hN
-    (nspace_subset_cut hs) with ⟨%k₂, -, #H2⟩
+  imod savedPred_alloc (D := noLabelDec) (r := s) (Φ := fun b => floor s (Φ b))
+    (fun _ => storable_of_fits fits_floor) with ⟨%k₁, #H1⟩
+  imod savedPred_alloc (D := noLabelDec) (r := s) (Φ := fun b => floor s (Ψ b))
+    (fun _ => storable_of_fits fits_floor) with ⟨%k₂, #H2⟩
   ihave ⟨#Hbody, HΦ'⟩ := H $$ %k₁ %k₂ H1 H2
   iapply pwp_fn_create (r := r) (γ := γ) (Pre := savedPre r) (Post := savedPost r)
-    (x := savedEntry k₁ k₂)
+    (x := savedEntry (s, k₁) (s, k₂))
   isplitr [HΦ']
   · iintro !> %a #Htok HP
     rw [savedPre]
     icases HP with ⟨%s', %k₁', %k₂', %Φ'', %h, #H1', HP⟩
-    obtain ⟨rfl, rfl⟩ := savedEntry_inj h.2
+    obtain ⟨he₁, he₂⟩ := savedEntry_inj h.2
+    cases he₁
+    cases he₂
     ihave %he := savedPred_agree $$ [H1 H1']
     · isplitl
       · iexact H1
       · iexact H1'
-    have he' : floor s (Φ a) = floor s' (Φ'' a) := congrFun he _
+    have he' : floor s (Φ a) = floor s (Φ'' a) := congrFun he _
     iapply pwp_wand
     isplitl [HP]
     · iapply Hbody $$ Htok
