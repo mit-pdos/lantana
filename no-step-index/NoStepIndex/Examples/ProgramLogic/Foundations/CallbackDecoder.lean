@@ -45,11 +45,11 @@ variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The decoder with no floor at the knowledge `G`: the name `l` of any rank is the body of the
 cell `l` at `G`. -/
-abbrev plainDec (G : Val → Logic B) (s : Nat) (l : Names (Carrier B Components s)) : Logic B :=
-  Layout.Body G l
+abbrev plainDec (G : Val → Logic B) (s : Nat) (l : CellU (Carrier B CellGF s)) : Logic B :=
+  Layout.body G l
 
 /-- The simple layout: the layout of rank `0`, with the decoder with no floor. -/
-abbrev simple : Layout (Logic B) (IName Nat) (Label Nat B Components Names) :=
+abbrev simple : Layout (Logic B) (IName Nat) (Label Nat B CellGF CellU) :=
   { cells 0 with decode := fun G => dec (plainDec G) }
 
 /-- **At a knowledge that fits at `Rank.succ 0`, the two decoders are equal**: it fits at

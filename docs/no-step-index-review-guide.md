@@ -367,7 +367,7 @@ No program.
 |---|---|---|
 | `Instance.lean` | 178 | The ghost state at the monotone predicates over a preorder of scopes (`MonPred I PROP`): the registry and the heap lift by embedding every atom (`registryMonPred`, `heapGMonPred`), the decoder is `liftDec d`, and world satisfaction, the handle of an invariant and the masked update are the embedded ones, computed pointwise (`wsat_liftDec`, `inv_liftDec`, `monPred_at_fupd_liftDec`). |
 
-### `Model/Combined/` (3 files, 609 lines)
+### `Model/Combined/` (3 files, 662 lines)
 
 Library: where the two foundations meet. Every module here uses both stratification and
 knowledge (R6). Check that each file uses of knowledge only what `Model/Knowledge/` and the
@@ -375,7 +375,7 @@ regimes state, and of the tower only fitting and its closure under meets and fix
 
 | File | Lines | What it holds |
 |---|---|---|
-| `Support.lean` | 109 | **Storage of knowledge.** The knowledges that fit at a rank (`FitsAll`) are closed under meets (`FitsAll.sInf`, `FitsAll.inf`), so for a validity that preserves fitting every generated knowledge fits (`fits_generated`, by `generated_mem`), and so do what is known (`fits_known`) and what is known at a cut that fits (`fits_knownAt`): it can be stored at the rank that it speaks of, and at `Rank.succ r` it can be the meaning of a name of rank `r`. A change of validity that is invisible at the knowledges that fit changes nothing that is known (`same_on_support`); the body at what is known is the meaning of a name and is stored natively one rank up (`two_routes`). `fits_guard`, `fits_measured`. |
+| `Support.lean` | 162 | **Storage of knowledge.** The knowledges that fit at a rank (`FitsAll`) are closed under meets (`FitsAll.sInf`, `FitsAll.inf`), so for a validity that preserves fitting every generated knowledge fits (`fits_generated`, by `generated_mem`), and so do what is known (`fits_known`) and what is known at a cut that fits (`fits_knownAt`): it can be stored at the rank that it speaks of, and at `Rank.succ r` it can be the meaning of a name of rank `r`. A change of validity that is invisible at the knowledges that fit changes nothing that is known (`same_on_support`); the body at what is known is the meaning of a name and is stored natively one rank up (`two_routes`). `fits_guard`, `fits_measured`. |
 | `Block.lean` | 243 | The solutions of a block of labels (`Model/Labels/Block.lean`) at a cut: `blockAt` is what is known for the operator in the world closed at the cut. It is stratified (`stratified_blockAt`, by `fits_knownAt`), solves the block (`blockAt_unfold`, `isFixedPoint_blockAt`) and is the greatest solution inside the cut (`blockAt_le`, `blockAt_coind`). The least and the greatest interpretations (`blockLfp`, `blockGfp`) are the two extreme cuts (`Block.Cut.least`, `Block.Cut.top`); that they are `lfp` and `gfp` of the operator, and that the greatest is `known`, are theorems (`blockLfp_eq_lfp`, `blockGfp_eq_gfp`, `blockGfp_eq_known`). Induction and strong coinduction come through these (`blockLfp_ind`, `blockGfp_coind_strong`); both solve every summand of a sum (`SubBlock.solves_blockLfp_blockGfp_sum`). |
 | `Descent.lean` | 257 | The tower is an instance of the descent of note 3 (`Model/Contracts/Descent.lean`): fitting is constancy on the fibres of the projection (`Fits.iff_fibreConst`), and an anchored fixed point whose tests fit at `r` fits at `r` and is the lift of a lower denotation (`Lattice.Anchored.fits`, `Lattice.Anchored.eq_lift_repr`, `gfp_eq_liftPred`). |
 
@@ -557,14 +557,14 @@ The logic alone, and a limit of self-reference.
 | `ProofMode.lean` | 90 | The proof mode of Iris-Lean at `Pred M`. |
 | `NegativeFixpoint.lean` | 61 | No proposition is a wand from itself (`no_negative_fixpoint`): why a task cannot simply receive its own queue. |
 
-### `Examples/Model/Foundations/` (1 file, 54 lines)
+### `Examples/Model/Foundations/` (2 files, 103 lines)
 
 Each foundation of the model by itself, with no program.
 
 | File | Lines | What it holds |
 |---|---|---|
 | `Storage.lean` | 54 | Stratification alone: no name, no invariant, no knowledge. With no names a rank stores exactly what fits at it (`native_exact`). The receipt of a save under a ghost name of rank `r` is not stored at `r` and is stored at `Rank.succ r` (`Foundations.Storage.receipt_rank`); a proposition is saved, then the receipt of that save one rank up (`Foundations.Storage.save_twice`). |
-| `TwoClaims.lean` | 0 | Knowledge alone, on a lattice: no rank and no logic. Two claims, one valid always and one valid exactly when the knowledge omits it. The equation has no exact solution (`TwoClaims.no_solution`), and what is known is the first claim and not the second (`TwoClaims.first_known`, `TwoClaims.second_not_known`). |
+| `TwoClaims.lean` | 49 | Knowledge alone, on a lattice: no rank and no logic. Two claims, one valid always and one valid exactly when the knowledge omits it. The equation has no exact solution (`TwoClaims.no_solution`), and what is known is the first claim and not the second (`TwoClaims.first_known`, `TwoClaims.second_not_known`). |
 
 ### `Examples/Model/Order/` (1 file, 202 lines)
 
@@ -642,7 +642,7 @@ Invariants, nesting and ranks, with programs.
 | `HeapLangBasic.lean` | 210 | Small HeapLang programs: the rules and the tactics in use. |
 | `InvNotCovariant.lean` | 285 | An invariant of `P` is not an invariant of a weaker `Q`: a program that reads and restores tells them apart (`not_invCovariant`). |
 
-### `Examples/ProgramLogic/Foundations/` (2 files, 322 lines)
+### `Examples/ProgramLogic/Foundations/` (4 files, 630 lines)
 
 One proof of a callback that stores itself, by knowledge, closed with no rank and on the tower;
 then what the ranks add. Read in this order.
@@ -651,8 +651,8 @@ then what the ranks add. Read in this order.
 |---|---|---|
 | `Callback.lean` | 222 | Knowledge alone, against an interface. In any logic with a registry of invariants and a heap, a `Layout` gives names, labels and a decoder, and `Layout.Realizes` asks that the decoder give the label of a cell its body at the global knowledges. From it alone: `exchange l`, which puts itself in the cell and runs the previous occupant, is a task (`Realizes.exchange_task`, by `Claims.known_fix_pure_step`), and a program that allocates a cell and runs it has a closed judgment (`Realizes.demo_closed`). No rank, no fitting, no model of the registry. |
 | `CallbackFlat.lean` | 100 | Knowledge alone, closed. On the flat world of `Model/Inv/Flat.lean` over the heap (`flatHeap`) the label of a cell is its location and the decoder is the body, so the layout realizes the interface by `rfl` (`CallbackFlat.realizes`); a closed judgment over all names is safe at any decoder (`CallbackFlat.flat_safety`), and the program is safe from the empty heap (`CallbackFlat.demo_safe`). |
-| `CallbackTower.lean` | 0 | Both foundations. The same proof closed at a level of the tower: the decoder takes the floor of the body at the rank of each cell, and every global knowledge fits, so the floors disappear and the layout realizes the interface (`CallbackTower.realizes`, `CallbackTower.demo_safe`). A client keeps a private proposition next to a task in a native invariant one rank up (`CallbackTower.outer_alloc`, `CallbackTower.outer_run`); the body at what is known is stored by a name and natively (`CallbackTower.both_routes`, `CallbackTower.save_both`). |
-| `CallbackDecoder.lean` | 0 | Both foundations. At rank `0` the validity with the floors and the validity with none agree at the knowledges that fit, so the decoder with no floor selects the same tasks (`CallbackDecoder.same_tasks`, by `same_on_support`), and it is stratified (`CallbackDecoder.simple_stratified`). |
+| `CallbackTower.lean` | 219 | Both foundations. The same proof closed at a level of the tower: the decoder takes the floor of the body at the rank of each cell, and every global knowledge fits, so the floors disappear and the layout realizes the interface (`CallbackTower.realizes`, `CallbackTower.demo_safe`). A client keeps a private proposition next to a task in a native invariant one rank up (`CallbackTower.outer_alloc`, `CallbackTower.outer_run`); the body at what is known is stored by a name and natively (`CallbackTower.both_routes`, `CallbackTower.save_both`). |
+| `CallbackDecoder.lean` | 89 | Both foundations. At rank `0` the validity with the floors and the validity with none agree at the knowledges that fit, so the decoder with no floor selects the same tasks (`CallbackDecoder.same_tasks`, by `same_on_support`), and it is stratified (`CallbackDecoder.simple_stratified`). |
 
 ### `Examples/ProgramLogic/Library/` (7 files, 3408 lines)
 

@@ -10,9 +10,9 @@ ranks at all: the flat world of `NoStepIndex/Model/Inv/Flat.lean` over the heap,
 the locations. Nothing here mentions a rank, a fitting or a floor.
 
 The label of the invariant of the cell `l` is `l` itself, and the decoder at a knowledge `G` is
-the body of the cell, `Body G` (`cells`). So the equation that the interface asks of the decoder
+the body of the cell, `body G` (`cells`). So the equation that the interface asks of the decoder
 holds by definition, at every knowledge (`realizes`). The decoder at what is known,
-`Body cells.task`, mentions the tasks, and the tasks are what is known of the validity of the
+`body cells.task`, mentions the tasks, and the tasks are what is known of the validity of the
 claims (`Claims.known`), which takes the decoder as a function of the knowledge: no equation
 between propositions is solved. The closed judgment that the interface proves is safety from the
 empty heap (`flat_safety`), at any decoder.
@@ -77,7 +77,7 @@ abbrev cells : Layout Logic Nat Loc where
   domain := NSet.univ
   ns := NSet.univ
   code := id
-  decode G := Layout.Body G
+  decode G := Layout.body G
 
 /-- **The layout realizes the interface**: the equation of the decoder is its definition. -/
 theorem realizes : cells.Realizes where

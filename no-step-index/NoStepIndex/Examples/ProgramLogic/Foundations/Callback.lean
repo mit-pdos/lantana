@@ -13,11 +13,11 @@ namespace, for the invariants of the cells; the label `code l` of the invariant 
 and the decoder `decode G` at a knowledge `G : Val → PROP`. A claim (`tasks`) is a value `t`,
 about the call `t #()` over the domain, with the postcondition `True`. A *task* is a claim that is
 known (`Claims.known`), the *handle* of the cell `l` is the invariant of its label, and the body
-of the cell at the knowledge `G` is `Body G l = ∃ t, l ↦ t ∗ □ G t`.
+of the cell at the knowledge `G` is `body G l = ∃ t, l ↦ t ∗ □ G t`.
 
 `Layout.Realizes` asks that the namespace be in the domain, that it have names outside any finite
 list that admit the label of any cell, and that the decoder at the label of a cell be its body,
-`decode G (code l) = Body G l`, at the global knowledges (`Claims.Global`): the knowledges that
+`decode G (code l) = body G l`, at the global knowledges (`Claims.Global`): the knowledges that
 validation generates, against which a claim is proved. It asks nothing at any other knowledge and
 says nothing of how the equation holds. A layout whose decoder is the body itself realizes it by
 `rfl` (`NoStepIndex/Examples/ProgramLogic/Foundations/CallbackFlat.lean`).
@@ -102,7 +102,7 @@ abbrev closed (e : Exp) : PROP :=
 
 /-- The body of the cell `l` at the knowledge `G`: it holds a value `t` and the persistent claim
 `G t`. -/
-abbrev Body (G : Val → PROP) (l : Loc) : PROP := iprop(∃ t : Val, l ↦ t ∗ □ G t)
+abbrev body (G : Val → PROP) (l : Loc) : PROP := iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
 /-- The layout realizes the interface: room for the invariants of the cells, and the decoder at
 the label of a cell is its body at every global knowledge. Nothing is asked at any other
@@ -115,7 +115,7 @@ structure Realizes : Prop where
   fresh : ∀ l xs, ∃ k, k ∉ (xs : List Nm) ∧ L.domain k ∧ L.ns k ∧
     Registry.admits (PROP := PROP) k (L.code l)
   /-- At every global knowledge the decoder at the label of a cell is its body. -/
-  read : ∀ G, L.tasks.Global L.domain ∅ G → ∀ l, L.decode G (L.code l) = Body G l
+  read : ∀ G, L.tasks.Global L.domain ∅ G → ∀ l, L.decode G (L.code l) = body G l
 
 variable {L} {l : Loc} {t : Val} (h : Realizes L)
 
@@ -129,13 +129,13 @@ include h
 closes it. -/
 theorem access {G : Val → PROP} (hG : L.tasks.Global L.domain ∅ G) :
     L.handle l ⊢ fupd L.domain (L.decode G) L.domain (NSet.diff L.domain L.ns)
-      iprop(Body G l ∗
-        (Body G l -∗ fupd L.domain (L.decode G) (NSet.diff L.domain L.ns) L.domain emp)) :=
+      iprop(body G l ∗
+        (body G l -∗ fupd L.domain (L.decode G) (NSet.diff L.domain L.ns) L.domain emp)) :=
   h.read G hG l ▸ inv_acc (c := L.code l) (d := L.decode G) h.subset h.subset
 
 /-- Allocate the handle of the cell from its body at what is known. -/
 theorem allocate :
-    Body L.task l ⊢ fupd L.domain (L.decode L.task) L.domain L.domain (L.handle l) :=
+    body L.task l ⊢ fupd L.domain (L.decode L.task) L.domain L.domain (L.handle l) :=
   h.read _ Claims.global_known l ▸ inv_alloc (d := L.decode L.task) (c := L.code l) (h.fresh l)
 
 /-- Run the occupant of the cell, whatever it is: it holds a task. -/

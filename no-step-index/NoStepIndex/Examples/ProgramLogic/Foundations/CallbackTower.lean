@@ -64,22 +64,22 @@ open HeapLangNotation
 abbrev Base : Type := HeapCam Loc (Option Val) × Unit
 
 /-- The signature: the names of every rank are the locations, whatever the native carrier. -/
-abbrev Names : Type → Type := fun _ => Loc
+abbrev CellU : Type → Type := fun _ => Loc
 
-/-- The ghost state: invariants whose names are `Names`, and saved propositions over the same
+/-- The ghost state: invariants whose names are `CellU`, and saved propositions over the same
 names. -/
-abbrev Components : Type → Type := GProd (Over Names RegF) (GNamed (Over Names SavedF))
+abbrev CellGF : Type → Type := GProd (Over CellU RegF) (GNamed (Over CellU SavedF))
 
 /-- The propositions: the tower at the ranks `Nat`, over the base `B`, with the ghost state
-`Components`. -/
-abbrev Logic (B : Type) [UCMRA B] : Type := IProp Nat B Components
+`CellGF`. -/
+abbrev Logic (B : Type) [UCMRA B] : Type := IProp Nat B CellGF
 
 variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The decoder at the knowledge `G`: the name `l` of rank `s` is the body of the cell `l` at `G`
 floored at `Rank.succ s`. -/
-abbrev cellDec (G : Val → Logic B) (s : Nat) (l : Names (Carrier B Components s)) : Logic B :=
-  Layout.Body (fun t => floor (Rank.succ s) (G t)) l
+abbrev cellDec (G : Val → Logic B) (s : Nat) (l : CellU (Carrier B CellGF s)) : Logic B :=
+  Layout.body (fun t => floor (Rank.succ s) (G t)) l
 
 /-- The decoder is stratified at every knowledge: the floor fits. -/
 instance cellDec_stratified (G : Val → Logic B) : Stratified (cellDec G) where
@@ -90,7 +90,7 @@ variable (r : Nat)
 /-- The layout of rank `r`: the domain is the cut at `Rank.succ r`, the namespace the names of
 rank `r`, the label of the cell `l` the name `l` of rank `r`, and the decoder at `G` is
 `cellDec G`. -/
-abbrev cells : Layout (Logic B) (IName Nat) (Label Nat B Components Names) where
+abbrev cells : Layout (Logic B) (IName Nat) (Label Nat B CellGF CellU) where
   domain := cut (Rank.succ r)
   ns := nspace r NSet.univ
   code l := ⟨r, .inr l⟩
@@ -108,16 +108,16 @@ theorem level : (cells (B := B) r).tasks.AtLevel (Rank.succ r) where
 /-- **At a knowledge that fits, the floor disappears**: the decoder at the name `l` of rank `r`
 is the body of the cell. -/
 theorem read_supported (G : Val → Logic B) (hG : FitsAll (Rank.succ r) G) (l : Loc) :
-    cellDec G r l = Layout.Body G l := by
+    cellDec G r l = Layout.body G l := by
   have e : (fun t => floor (Rank.succ r) (G t)) = G := funext fun t => floor_of_fits (hG t)
-  change Layout.Body (fun t => floor (Rank.succ r) (G t)) l = Layout.Body G l
+  change Layout.body (fun t => floor (Rank.succ r) (G t)) l = Layout.body G l
   rw [e]
 
 /-- **The layout realizes the interface**: every global knowledge fits at `Rank.succ r`, where
 the floor disappears. -/
 theorem realizes : (cells (B := B) r).Realizes where
   subset := nspace_subset_cut (Rank.lt_succ r)
-  fresh l := nspace_fresh (B := B) (GF := Components) (U := Names) NSet.infinite_univ
+  fresh l := nspace_fresh (B := B) (GF := CellGF) (U := CellU) NSet.infinite_univ
     (nspace_subset_cut (Rank.lt_succ r)) (.inr l)
   read G hG := read_supported r G ((level r).fits_global hG)
 
@@ -134,16 +134,16 @@ theorem demo_safe (es : List Exp) (σ : State)
 /-! ## What the tower adds -/
 
 /-- The decoder of the development: the cells hold tasks. -/
-abbrev taskDec : (s : Nat) → Names (Carrier B Components s) → Logic B :=
+abbrev taskDec : (s : Nat) → CellU (Carrier B CellGF s) → Logic B :=
   cellDec (cells r).task
 
 /-- **Two routes.** The body of the cell `l` at what is known is the meaning of the name `l` of
 rank `r`, and it fits at `Rank.succ r`, where it is stored natively (`two_routes`). -/
 theorem both_routes (l : Loc) :
-    Storable (taskDec (B := B) r) r (Layout.Body (cells r).task l) ∧
-      Fits (Rank.succ r) (Layout.Body (cells (B := B) r).task l) :=
+    Storable (taskDec (B := B) r) r (Layout.body (cells r).task l) ∧
+      Fits (Rank.succ r) (Layout.body (cells (B := B) r).task l) :=
   two_routes (V := (cells r).tasks.valid (cells r).domain ∅) (r := r) cellDec l
-    (fun G => Layout.Body G l) (fun _ h => (level r).fits_valid (J := ∅) h)
+    (fun G => Layout.body G l) (fun _ h => (level r).fits_valid (J := ∅) h)
     (fun G h => read_supported r G h l)
     fun _ h => Fits.exists fun t => (fits_pointsTo _ _ _).sep (h t).intuitionistically
 
@@ -159,7 +159,7 @@ theorem higher (P : Logic B) (hP : Fits (Rank.succ r) P) (t : Val) :
 /-- **Save both**: the body of the cell `l` at what is known, by its name at rank `r`, and the
 package of a private proposition `P` and the task `t`, natively at `Rank.succ r`. -/
 theorem save_both (l : Loc) (t : Val) (P : Logic B) (hP : Fits (Rank.succ r) P) :
-    ⊢ |==> ∃ γ γ', savedProp (taskDec r) r γ (Layout.Body (cells r).task l) ∗
+    ⊢ |==> ∃ γ γ', savedProp (taskDec r) r γ (Layout.body (cells r).task l) ∗
       savedProp (taskDec r) (Rank.succ r) γ' (package r P t) := by
   imod savedProp_alloc (both_routes r l).1 with ⟨%γ, H⟩
   imod savedProp_alloc (D := taskDec r) (storable_of_fits (higher r P hP t)) with ⟨%γ', H'⟩
