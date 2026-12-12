@@ -1,6 +1,7 @@
 import NoStepIndex.Core.Level.WeakestPre
 import NoStepIndex.Lib.Knowledge.Claims
 import NoStepIndex.Lib.Knowledge.ClaimsTotal
+import NoStepIndex.Lib.Knowledge.Tower
 
 /-! # Knowledge at a level of the tower
 
@@ -42,40 +43,6 @@ open Iris Iris.BI ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v
-
-section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
-variable {C : Type _} {b : I}
-
-/-! ## The knowledges that fit -/
-
-/-- The knowledge `G` fits at `b`. -/
-def FitsAll (b : I) (G : C → IProp I B U) : Prop := ∀ c, Fits b (G c)
-
-/-- The knowledges that fit at `b` are closed under the meets of the lattice of families. -/
-theorem FitsAll.sInf {s : (C → IProp I B U) → Prop} (h : ∀ X, s X → FitsAll b X) :
-    FitsAll b (Lattice.sInf s) := fun c =>
-  fits_sInf_apply (G := fun _ => True) (fun X hX c _ => h X hX c) c trivial
-
-variable {V : (C → IProp I B U) → C → IProp I B U}
-
-/-- **A global knowledge of a level fits at it.** For a validity that fits at `b` at the
-knowledges that fit at `b`, every knowledge that it generates fits at `b`. -/
-theorem fits_generated (hV : ∀ G, FitsAll b G → FitsAll b (V G)) {G : C → IProp I B U}
-    (h : Generated V G) : FitsAll b G :=
-  generated_mem (fun _ h => FitsAll.sInf h) hV h
-
-/-- **What is known at a level fits at it.** -/
-theorem fits_known (hV : ∀ G, FitsAll b G → FitsAll b (V G)) : FitsAll b (known V) :=
-  fits_generated hV generated_known
-
-/-- A proposition under a hypothesis of the meta-logic (`Lattice.guard`) fits if it fits when the
-hypothesis holds. -/
-theorem fits_guard {φ : Prop} {P : IProp I B U} (h : φ → Fits b P) :
-    Fits b (Lattice.guard φ P) :=
-  Fits.sForall fun _ hp => hp.2 ▸ h hp.1
-
-end
 
 section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}

@@ -33,7 +33,7 @@ greatest fixed point of a monotone `V` (`known_eq_gfp`).
 What a proof of a claim knows of the knowledge `G` it is proved against is that it is generated:
 it contains what is known, and it has every property that `V` and meets preserve
 (`generated_mem`: induction on the generation). In the tower such a property is that the
-knowledge fits at a rank (`NoStepIndex/Lib/Knowledge/ClaimsTower.lean`). The generated class is the
+knowledge fits at a rank (`NoStepIndex/Lib/Knowledge/Tower.lean`). The generated class is the
 least class of admissible knowledges that is closed under `V` and meets, and its knowledge is the
 greatest (`le_known`): nothing is gained from another choice, so the logic has no parameter for
 it. -/

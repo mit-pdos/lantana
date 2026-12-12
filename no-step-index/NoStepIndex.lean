@@ -68,9 +68,12 @@ import NoStepIndex.Lang.HeapLang
 import NoStepIndex.Lang.HeapAdequacy
 
 -- The libraries: techniques derived from the core
--- Knowledge: consistent knowledge, the licence of a knowledge, claims
+-- Knowledge: consistent knowledge, in the logic and stored in the tower, the closing theorem, the
+-- licence of a knowledge, claims
 import NoStepIndex.Lib.Knowledge.Knowledge
 import NoStepIndex.Lib.Knowledge.BIKnowledge
+import NoStepIndex.Lib.Knowledge.Tower
+import NoStepIndex.Lib.Knowledge.Closing
 import NoStepIndex.Lib.Knowledge.Licence
 import NoStepIndex.Lib.Knowledge.LicenceTower
 import NoStepIndex.Lib.Knowledge.Claims
