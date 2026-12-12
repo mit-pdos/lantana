@@ -1,16 +1,15 @@
 # Review guide: a separation logic without step-indexing
 
-This guide is for a reviewer of the package `no-step-index/` (lake library `NoStepIndex`,
-branch `agent/no-step-index-theory`). After two short sections on what is claimed and how to
-check it, it lists every file bottom-up with a brief on each: the model, the program logic,
-HeapLang, then
-the examples. The design is explained in `no-step-index/README.md`. The theory of higher-order
-ghost state (the world over any ghost state, ownership at a rank, names read by a decoder) is
+This guide is for a reviewer of the package `no-step-index/` (lake library `NoStepIndex`, branch
+`agent/no-step-index-theory`). After two short sections on what is claimed and how to check it, it
+lists every file bottom-up with a brief on each: the model, the program logic, HeapLang, then the
+examples. The design is explained in `no-step-index/README.md`. The theory of higher-order ghost
+state (the world over any ghost state, ownership at a rank, names read by a decoder) is
 `docs/stratified-higher-order-ghost-state.md`, and the theory of self-reference (consistent
 knowledge, knowledge at a cut) is `docs/consistent-knowledge.md`. A shorter guide,
-`docs/prototype-redesign-review-guide.md`, lists only the 27 files that the redesign into two
-parts created or changed; `docs/ghost-state-redesign-plan.md` lists the files of the redesign
-on general ghost state, with what each holds.
+`docs/prototype-redesign-review-guide.md`, lists only the 27 files that the redesign into two parts
+created or changed; `docs/ghost-state-redesign-plan.md` lists the files of the redesign on general
+ghost state, with what each holds.
 Paths below are relative to `no-step-index/NoStepIndex/`.
 
 ## 1. What is claimed
