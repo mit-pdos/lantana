@@ -6,6 +6,7 @@ module
 
 public import Lantana.HeapLang.Examples.Task
 public import Lantana.Budget.HeapLang.ProofMode
+public import Lantana.Budget.Core.Ranks
 
 /-! # Stored tasks, with units
 
@@ -23,7 +24,7 @@ open Iris Iris.BI NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open scoped Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 
 section Stored
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [FairChoices Idx]
 
 /-- The judgment of a task `f a` of the depth `d` that discharges `K`, in the family `X`: with the

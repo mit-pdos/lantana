@@ -6,6 +6,7 @@ module
 
 public import Lantana.HeapLang.Examples.TicketLock2
 public import Lantana.Budget.HeapLang.ProofMode
+public import Lantana.Budget.Core.Ranks
 
 /-! # A starvation-free ticket lock, with units
 
@@ -36,7 +37,7 @@ abbrev spinDepth : Depth := Depth.above []
 abbrev acquireDepth : Depth := Depth.above [spinDepth]
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLock2G GF] [FairChoices Idx]
 
 theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)

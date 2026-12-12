@@ -6,6 +6,7 @@ module
 
 public import Lantana.HeapLang.ProofMode
 public import Lantana.HeapLang.TemporalLaws
+public import Lantana.HeapLang.Ranks
 public import Lantana.Trace
 
 /-! # Lemmas shared by the examples
@@ -49,7 +50,7 @@ abbrev IntMap (V : Type _) := Std.ExtTreeMap Int V compare
 /-! ## Halves of a points-to -/
 
 section PointsTo
-variable {GF : WorldSig} [HeapStateGS GF]
+variable {GF : WorldSig} [HeapStateGS GF.G]
 
 /-- A points-to is two halves. -/
 theorem pointsTo_halves (l : Loc) (v : Option Val) :
@@ -81,14 +82,14 @@ end GhostMap
 /-! ## Terminating on a `finallyI` -/
 
 section Terminate
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [FairChoices Idx]
 
 /-- Discharging a `finallyI` on the thread's final value: the thread then has no children and
 terminates with its running handle. -/
 theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : OblId)
     (N : Namespace) (hN : ↑N ⊆ E) :
-    threadExpr (GF := GF) i [] (.val v) ⊢ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
+    threadExpr (PROP := IProp GF) i [] (.val v) ⊢ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
       finallyI (Expr := Exp) (State := State) N k 1 (threadExpr i [] (.val v)) -∗
       |={E}=>m threadExpr i [] (.val v) ∗ Th.done i := by
   iintro HT Ha HG Hk HF
@@ -120,7 +121,7 @@ section Alloc
 variable {GF : WorldSig} [HeapStateGpreS GF]
 
 /-- The ghost state of HeapLang from its names. -/
-abbrev _root_.Lantana.HeapLang.HeapStateGS.ofNames (γh γm γt : GName) : HeapStateGS GF where
+abbrev _root_.Lantana.HeapLang.HeapStateGS.ofNames (γh γm γt : GName) : HeapStateGS GF.G where
   genHeap := ⟨γh, γm⟩
   threadMap := inferInstance
   threadMapName := γt
@@ -129,7 +130,7 @@ abbrev _root_.Lantana.HeapLang.HeapStateGS.ofNames (γh γm γt : GName) : HeapS
 interpretation, a points-to and a meta token for each location of `σ`, and a token for each
 thread of `tp`. -/
 theorem heapState_init (σ : State) (tp : ThreadPool Exp) :
-    ⊢@{IProp GF} |==> ∃ _ : HeapStateGS GF, HeapLang.stateInterp σ tp ∗
+    ⊢@{IProp GF} |==> ∃ _ : HeapStateGS GF.G, HeapLang.stateInterp σ tp ∗
       bigSepM (M := HeapF) (fun l v => l ↦ v) σ.heap ∗
       bigSepM (M := HeapF) (fun l _ => metaToken l ⊤) σ.heap ∗
       ([∗list] j ↦ e ∈ tp, threadExpr j [] e) := by

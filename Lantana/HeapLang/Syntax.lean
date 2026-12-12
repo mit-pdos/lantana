@@ -12,7 +12,6 @@ module
 
 public import Iris.Std.Infinite
 public import Lantana.ProgramLogic.Language
-public import Lantana.ProgramLogic.Ranks
 
 /-! # HeapLang: syntax
 

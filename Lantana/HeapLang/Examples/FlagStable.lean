@@ -35,7 +35,8 @@ def valueN : Namespace := flagN.@"value"
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+  [FairChoices Idx]
 
 /-- The flag is `0` until it is `1` forever (half of the until on `k`), or `k` is discharged
 and the flag is `1` forever. -/
@@ -151,7 +152,7 @@ The statements of `Flag`'s, for the stable flag. Initialization allocates the in
 flag; setting allocates the invariant of the set flag. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [FairChoices Idx]
 
 theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Parent)

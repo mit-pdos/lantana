@@ -283,7 +283,8 @@ end Ghost
 /-! ## The invariants -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+  [TicketLockG GF]
   [FairChoices Idx]
 
 /-- The fractions of `curr`: a quarter in the lock invariant, three quarters with the holder. -/
@@ -402,14 +403,14 @@ def lockToken (γ : TicketLockName) (κu : OblId) : IProp GF :=
   iprop(∃ c : Int, (γ.γk ↪VAR{.own (1 : Qp).half} c) ∗
     (γ.γt ↪◯PMAP[c + 1]{.discard} (none : TicketInfo)) ∗ (γ.γo ↪◯MAP[c + 1]{.discard} some κu))
 
-omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G] in
 theorem lockToken_unfold (γ : TicketLockName) (κu : OblId) :
     lockToken (GF := GF) γ κu = iprop(∃ c : Int, (γ.γk ↪VAR{.own (1 : Qp).half} c) ∗
       (γ.γt ↪◯PMAP[c + 1]{.discard} (none : TicketInfo)) ∗
       (γ.γo ↪◯MAP[c + 1]{.discard} some κu)) := by
   unfold lockToken; rfl
 
-omit [ModelGS Idx GF.G] [HeapGS GF] in
+omit [ModelGS Idx GF.G] [HeapGS GF.I GF.G] in
 instance lockToken_hasRank (γ : TicketLockName) (κu : OblId) :
     HasRank (lockToken (GF := GF) γ κu) Rank.zero := by
   rw [lockToken_unfold]; infer_instance
@@ -431,7 +432,7 @@ theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp G
 
 /-! ### The tickets when the lock changes -/
 
-omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF.I GF.G] [FairChoices Idx] in
 /-- A new ticket taken: the bound `n` grows. -/
 theorem ticketSt_mono_n (γt γo γc : GName) {c n n' : Int} (t : Int) (h : n ≤ n') :
     ticketSt (GF := GF) γt γo γc c n t ⊢ ticketSt γt γo γc c n' t := by
@@ -449,7 +450,7 @@ theorem ticketSt_mono_n (γt γo γc : GName) {c n n' : Int} (t : Int) (h : n �
     ipureintro
     omega
 
-omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF.I GF.G] [FairChoices Idx] in
 /-- The ticket `c + 1` is served (its unlock obligation `κu` is discharged): every ticket but
 `c + 2` keeps its state for `c + 1`. -/
 theorem ticketSt_release (γt γo γc : GName) {c n : Int} (κu : OblId) (t : Int) (hc : 0 ≤ c)
@@ -477,7 +478,7 @@ theorem ticketSt_release (γt γo γc : GName) {c n : Int} (κu : OblId) (t : In
     ipureintro
     omega
 
-omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF.I GF.G] [FairChoices Idx] in
 /-- A ticket waiting with its half of the ticket map is not served: `c + 1 ≤ t`. -/
 theorem ticketSt_waiting (γt γo γc : GName) (c n t : Int) (x : OblId × Layer × Measure) :
     ticketSt (GF := GF) γt γo γc c n t ⊢
@@ -509,7 +510,7 @@ theorem ticketSt_waiting (γt γo γc : GName) (c n t : Int) (x : OblId × Layer
     ipureintro
     exact h
 
-omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF.I GF.G] [FairChoices Idx] in
 /-- A ticket with a recorded unlock obligation is served, or the next one: `t ≤ c + 1`. -/
 theorem ticketSt_obl (γt γo γc : GName) (c n t : Int) (κ : OblId) :
     ticketSt (GF := GF) γt γo γc c n t ⊢ (γo ↪◯MAP[t]{.discard} some κ) -∗
@@ -550,7 +551,7 @@ theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : G
     ipureintro
     omega
 
-omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF.I GF.G] [FairChoices Idx] in
 /-- A new ticket `n + 1` in the map. -/
 theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : TMap TicketInfo)
     (v : TicketInfo) (h : get? tickets (n + 1) = none) :
@@ -582,7 +583,7 @@ theorem dom_insert_same {V : Type _} {m : TMap V} {n k : Int}
   rw [LawfulPartialMap.get?_insert_isSome, h t]
   omega
 
-omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF.I GF.G] [FairChoices Idx] in
 /-- The states of the tickets do not depend on the values of the ticket map. -/
 theorem tickets_update (γt γo γc : GName) {c n : Int} {tickets : TMap TicketInfo} {k : Int}
     {x : TicketInfo} (hk : get? tickets k = some x) (v : TicketInfo) :
@@ -601,7 +602,7 @@ the fuel: a function that terminates without witness induction has layer `0` and
 `∃ μ` in front of its spec. -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF]
   [FairChoices Idx]
 
@@ -1063,7 +1064,7 @@ end Specs
 /-! ## Acquire -/
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF]
   [FairChoices Idx]
 
@@ -1189,14 +1190,14 @@ obligation): `50` per credit of the holder's unlock obligation. -/
 abbrev witMap (G : OblIds) (ℓ : Layer) : OblMap (Layer × Measure) :=
   ∅ ∪ (FiniteMap.ofSet (ℓ.succ, (50 : Measure)) G : OblMap (Layer × Measure))
 
-omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF.I GF.G] [TicketLockG GF] [FairChoices Idx] in
 theorem bigSepM_embedMap (G : OblIds) (ℓ : Layer) :
     ([∗map] f ↦ lm ∈ embedMap G ℓ, Obl.fuel (PROP := IProp GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ (50 + 50 * ▽) := by
   rw [embedMap, OblMap.empty_union]
   exact BigSepM.bigSepM_ofSet _ G _
 
-omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF.I GF.G] [TicketLockG GF] [FairChoices Idx] in
 theorem bigSepM_witMap (G : OblIds) (ℓ : Layer) :
     ([∗map] f ↦ lm ∈ witMap G ℓ, Obl.fuel (PROP := IProp GF) f lm.1 lm.2) ⊣⊢
       [∗set] g ∈ G, Obl.fuel g ℓ.succ 50 := by
@@ -1782,7 +1783,8 @@ def aliveFairLockTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
   fairLockTrSpec tl ∧ₜ
     ∃ₜ (next : Loc) (curr : Loc), ⌜tl = vLock next curr⌝ₜ ∧ₜ □ₜ lockInvAliveTrSpec next curr
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+  [TicketLockG GF]
   [FairChoices Idx]
 
 omit [TicketLockG GF] in

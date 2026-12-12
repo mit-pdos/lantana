@@ -12,6 +12,7 @@ public import Lantana.HeapLang.PrimitiveLaws
 public import Lantana.HeapLang.Fairness
 public import Lantana.HeapLang.TemporalLaws
 public import Lantana.HeapLang.ProofMode
+public import Lantana.HeapLang.Ranks
 
 /-! # HeapLang
 

@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.Core
+public import Lantana.Budget.Core.Ranks
 public import Lantana.ToyMach.RulesAt
 
 /-! # ToyMach with units: the rules
@@ -53,7 +54,7 @@ theorem hartLarge_le_instr : hartLarge ≤ instr.measure := fun ℓ => by
 omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
   [TemporalInterp Expr State Event (IProp GF)] in
 /-- A paid instruction is a hart's large unit of each obligation of the bill. -/
-theorem paid_instr : Budget.paid (GF := GF) B L instr ⊢ |==> Obl.fuels B hartLarge :=
+theorem paid_instr : Budget.paid (PROP := IProp GF) B L instr ⊢ |==> Obl.fuels B hartLarge :=
   (Budget.fund_mono hartLarge_le_instr).trans (BIUpdate.mono (Budget.fund_fuels _))
 
 /-! ## The rank of a label -/

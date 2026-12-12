@@ -31,7 +31,8 @@ attribute [local instance high] rankEq_max_one_succ
 /-! ## The invariants -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockMonoG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+  [TicketLockMonoG GF]
   [FairChoices Idx]
 
 /-- The alive branch of the lock invariant: `TicketLock.Budgeted.lockInvAlive` with half of
@@ -104,7 +105,7 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockMonoG GF] [FairChoices Idx]
 
 theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds) (E : CoPset)
@@ -552,7 +553,7 @@ The pieces of `TicketLock.Budgeted` that do not open the lock invariant are reus
 `TicketLock.Budgeted` with the mono cell. -/
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockMonoG GF] [FairChoices Idx]
 open Lantana.HeapLang.Examples.TicketLock (lockTokenInv layerLb ticketSt ticketSt_obl
   ticketSt_waiting ownAlive_full_false tickets_update tickets_insert dom_insert_same dom_insert_succ
@@ -1107,7 +1108,8 @@ end Acquire
 The guarantees of `Lantana.HeapLang.Examples.TicketLockMono`, for the invariants of this file. -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockMonoG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+  [TicketLockMonoG GF]
   [FairChoices Idx]
 
 theorem guar_lockInvAlive (γt γo γc γm : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}

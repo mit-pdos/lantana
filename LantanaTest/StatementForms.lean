@@ -125,7 +125,7 @@ example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
-  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplit

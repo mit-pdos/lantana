@@ -6,6 +6,7 @@ module
 
 public import Lantana.HeapLang.Examples.ExtendedInt
 public import Lantana.Budget.HeapLang.ProofMode
+public import Lantana.Budget.Core.Ranks
 
 /-! # Integers extended with `±∞`, with units
 
@@ -24,7 +25,7 @@ open Lantana.HeapLang.Examples.ExtendedInt.ExtInt
 abbrev ltDepth : Depth := Depth.above []
 
 section Proof
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [FairChoices Idx]
 
 /-- `lt` returns whether `LtRel` holds. -/

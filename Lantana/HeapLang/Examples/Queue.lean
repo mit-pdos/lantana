@@ -137,7 +137,7 @@ theorem rankEq_max_one_succ_succ {I : Type _} [Rank I] (s : I) :
 attribute [local instance high] rankEq_max_one_succ_succ
 
 section Defs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF]
   [FairChoices Idx]
   [QueueG GF]
@@ -257,7 +257,7 @@ def dequeueRes (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
       else iprop(thKids i (G.insert g) ∗ thCarriers i (G.insert g)))
   | _ => iprop(False)
 
-omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF.I GF.G] [TicketLockG GF] [FairChoices Idx] in
 /-- The result of `dequeue` is `none` or `some v`. -/
 theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
     (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) (x : Val) :
@@ -269,7 +269,7 @@ theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G
   | .injL (.lit .poison) | .injL (.lit (.loc _)) | .injL (.rec_ _ _ _) | .injL (.pair _ _)
   | .injL (.injL _) | .injL (.injR _) => exact false_elim
 
-omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF] [QueueG GF] in
+omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G] [TicketLockG GF] [QueueG GF] in
 /-- A big separating conjunction over a list of sets gives one over their union. -/
 theorem bigSepL_bigSepS_unionList (L : List OblIds) (P : OblId → IProp GF) :
     ([∗list] B ∈ L, [∗set] b ∈ B, P b) ⊢ [∗set] b ∈ unionList L, P b := by
@@ -286,7 +286,7 @@ theorem bigSepL_bigSepS_unionList (L : List OblIds) (P : OblId → IProp GF) :
     ihave HL := ih $$ HL
     iapply BigSepS.bigSepS_union_elim $$ HB HL
 
-omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF.I GF.G] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
 /-- The fuel of the elements behind the head, which move up one position: one unit each pays
 for their move to a new inbox. -/
 theorem queueFuels_shift (L : List OblIds) (ℓ : Layer) :
@@ -337,7 +337,7 @@ end Defs
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
   [TicketLockG GF]
   [FairChoices Idx]
   [QueueG GF]
@@ -1110,7 +1110,8 @@ def queueTrSpec (ql : Val) : TrProp (EventCfg Exp State Empty) :=
   ∃ₜ (lhptr : Loc) (ltptr : Loc) (tl : Val), ⌜ql = vQueue lhptr ltptr tl⌝ₜ ∧ₜ
     aliveFairLockTrSpec tl
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF] [TicketLockG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+  [TicketLockG GF]
   [QueueG GF] [FairChoices Idx]
 
 theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)
