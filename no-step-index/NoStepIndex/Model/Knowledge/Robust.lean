@@ -2,9 +2,9 @@ import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Robust knowledge
 
-The order-theoretic content of `docs/consistent-knowledge.md`, §1.2 and §1.3, over an arbitrary
-class of admissible knowledges: a complete lattice `L` of knowledges, an operator `V : L → L` with
-no law, and a set `A` of *admissible* knowledges. It characterizes what is known (`known`,
+The order-theoretic content of `docs/consistent-knowledge.md`, §1.4, over an arbitrary class of
+admissible knowledges: a complete lattice `L` of knowledges, an operator `V : L → L` with no law,
+and a set `A` of *admissible* knowledges. It characterizes what is known (`known`,
 `NoStepIndex/Model/Knowledge/Knowledge.lean`) as the greatest robust knowledge for the generated
 class.
 

@@ -2,12 +2,12 @@ import NoStepIndex.Model.Order.Lattice
 
 /-! # Consistent knowledge
 
-The order-theoretic content of `docs/consistent-knowledge.md`, §1.1 and §1.3: how a specification
+The order-theoretic content of `docs/consistent-knowledge.md`, §1.1 and §1.2: how a specification
 that refers to itself is given a meaning when the reference is not monotone. Nothing here
 mentions a logic or a program, and nothing assumes a law of the validity. With knowledge at a
 cut (`NoStepIndex/Model/Knowledge/Cut.lean`) it is the part of the core that is about
 self-reference. The theory of robust knowledge over an arbitrary class of admissible knowledges
-(§1.2), which characterizes what is known here, is in `NoStepIndex/Model/Knowledge/Robust.lean`;
+(§1.4), which characterizes what is known here, is in `NoStepIndex/Model/Knowledge/Robust.lean`;
 what holds only for a monotone, an antitone, a stratified or a measured validity is in the
 libraries of `NoStepIndex/Model/Regimes/`.
 

@@ -12,7 +12,7 @@ fitting at `Rank.succ r` (`Block`, `SubBlock.mono`, `SubBlock.fits`), and what i
 interpretation to solve it (`SubBlock.IsFixedPoint`). This file gives its solutions.
 
 **The interpretation at a cut.** A block is interpreted at a cut, as knowledge is
-(`docs/consistent-knowledge.md`, §1.4 and §2.4). A cut (`Block.Cut`) gives at every rank a
+(`docs/consistent-knowledge.md`, §1.3 and §2.4). A cut (`Block.Cut`) gives at every rank a
 candidate interpretation that the operator maps into itself (`Block.Cut.closed`) and that fits
 at the successor of the rank (`Block.Cut.fits`). The interpretation at the cut (`blockAt`) is,
 at each rank, what is known for the operator in the world closed at the cut (`knownAt`,

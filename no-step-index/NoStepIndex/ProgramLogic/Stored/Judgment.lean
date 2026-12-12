@@ -18,7 +18,7 @@ which is the judgment at the empty hypotheses (`stored_eq_pwp`, `stored_pwp`). S
 proved twice: a stored judgment is used and established as a judgment is, and the statements
 below are about `pwp` wherever that reads better.
 
-In terms of knowledge at a cut (`docs/consistent-knowledge.md`, §1.4 and §2.2), the stored
+In terms of knowledge at a cut (`docs/consistent-knowledge.md`, §1.3 and §2.2), the stored
 judgment is what is known for the step in the open world (`stored_eq_knownAt`), and the total
 judgment, a least fixed point of its step (`twp`,
 `NoStepIndex/ProgramLogic/Judgment/Total/Judgment.lean`), is what is known for its step at the
