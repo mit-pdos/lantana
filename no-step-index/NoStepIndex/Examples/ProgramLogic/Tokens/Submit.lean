@@ -25,10 +25,11 @@ which the wrapper drops (returning it needs a one-shot channel).
   its invariant.
 * `mainSub`: a closed program that creates the queue, a client function `g` with its own
   specification (`g_create`), submits `g` on a private cell and waits for the flag
-  (`mainSub_spec`, `mainSub_safe` by `SavedFn.fn_adequacy_saved`, with the ranks of
-  `TokenQueueSaved`). The call of `submit`, of three arguments, is bound by `let`; the
-  evaluation context of the `let` is given to `pwp_bind_reshape` (`Reshape.appR`), since the
-  first redex that instance search finds is the β-step of `submit q`. -/
+  (`mainSub_spec`, `mainSub_safe` by `SavedFn.fn_adequacy_saved`, in the world
+  `SavedFn.SavedGF` of invariants and saved predicates, with the ranks of `TokenQueueSaved`). The
+  call of `submit`, of three arguments, is bound by `let`; the evaluation context of the `let` is
+  given to `pwp_bind_reshape` (`Reshape.appR`), since the first redex that instance search finds
+  is the β-step of `submit q`. -/
 
 noncomputable section
 
@@ -66,29 +67,28 @@ def mainSubV : Val := hl_val(λ n,
   let d := v(&submitV) q g p;
   v(&waitV) d)
 
-variable {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [LabelIn (SavedPredU Val) U]
+variable {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+  [GhostIn (GNamed (Over NoLabels (SavedPredF Val))) GF]
 
 /-! ## The wrapper and `submit` -/
 
 section Submit
 
-variable [LabelGS Nat FBase GF U] [SavedPredDec Val (LabelGS.interp (I := Nat) (B := FBase) (GF := GF))]
-  {s s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat GF}
+variable [LabelGS Nat FBase GF U] {s s₀ r γ : Nat} {N : Name → Prop} {J : FIface Nat GF}
   [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J] {X : Cfg Nat GF → FProp Nat GF}
   {E : NSet (IName Nat)} {Φ Ψ : Val → FProp Nat GF} {Φ' : Val → FProp Nat GF}
 
 /-- **Creating the wrapper** of `f` with the flag `d`: a function with the client's
 precondition `Φ` and the postcondition `True`. Its body passes the floor of `Φ b` to `f`
 (`isFn_call`), drops the client's postcondition, and sets the flag. -/
-theorem wrap_create (hs : s < r) (hN : NSet.Infinite N) {fv : Val} {d : Loc} :
+theorem wrap_create (hs : s < r) {fv : Val} {d : Loc} :
     iprop(isFn s γ fv Φ Ψ ∗ flagInv N d ∗
         (∀ w, isFn s γ w Φ (fun _ => iprop(True)) -∗ Φ' w)) ⊢
       pwpAt r J X E (wrapE fv hl_val(#d)) Φ' := by
   have hr0 : 0 < r := Nat.lt_of_le_of_lt (Nat.zero_le _) hs
   have hz : NSet.Subset (nspace 0 N) (cut r) := nspace_subset_cut hr0
   iintro ⟨#Hf, #Hd, HΦ'⟩
-  iapply isFn_create (γ := γ) (Φ := Φ) (Ψ := fun _ => iprop(True)) (N := N) hs hN
+  iapply isFn_create (γ := γ) (Φ := Φ) (Ψ := fun _ => iprop(True)) hs
   isplitr [HΦ']
   · iintro !> %b #Hw HP
     hl_norm
@@ -135,7 +135,7 @@ theorem spec (hs : s < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
   hl_pures_to_closure
   iapply pwp_seq
   hl_bind
-  iapply wrap_create (γ := γ) (Φ := Φ) (Ψ := Ψ) (N := N) hsr hN
+  iapply wrap_create (γ := γ) (Φ := Φ) (Ψ := Ψ) (N := N) hsr
   isplitr
   · iexact Hf
   isplitr
@@ -159,8 +159,7 @@ end Submit
 
 section Main
 
-variable [LabelGS Nat FBase GF U] [SavedPredDec Val (LabelGS.interp (I := Nat) (B := FBase) (GF := GF))]
-  {s₀ r γ : Nat} {N : Name → Prop}
+variable [LabelGS Nat FBase GF U] {s₀ r γ : Nat} {N : Name → Prop}
 
 /-- The precondition of `g`, declared by `g`: its argument is a cell holding an integer. -/
 abbrev gPre : Val → FProp Nat GF := fun c =>
@@ -168,12 +167,12 @@ abbrev gPre : Val → FProp Nat GF := fun c =>
 
 /-- **Creating `g`** with its own specification (`gPre`, `True`, at the rank `0`). -/
 theorem g_create {J : FIface Nat GF} [Iface.Sub (fnIface r γ (savedPre r) (savedPost r)) J]
-    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)} {Φ : Val → FProp Nat GF} (hr0 : 0 < r)
-    (hN : NSet.Infinite N) :
+    {X : Cfg Nat GF → FProp Nat GF} {E : NSet (IName Nat)} {Φ : Val → FProp Nat GF}
+    (hr0 : 0 < r) :
     iprop(∀ f, isFn 0 γ f gPre (fun _ => iprop(True)) -∗ Φ f) ⊢
       pwpAt r J X E hl(λ c, c ← !c + #1) Φ := by
   iintro HΦ
-  iapply isFn_create (γ := γ) (Φ := gPre) (Ψ := fun _ => iprop(True)) (N := N) hr0 hN
+  iapply isFn_create (γ := γ) (Φ := gPre) (Ψ := fun _ => iprop(True)) hr0
   isplitr [HΦ]
   · iintro !> %c #Hg ⟨%l, %m, %hc, Hl⟩
     subst hc
@@ -209,7 +208,7 @@ theorem mainSub_spec (h0 : 0 < s₀) (hr : s₀ < r) (hN : NSet.Infinite N)
   iintro %p Hp
   hl_pures_to_closure
   hl_bind
-  iapply g_create (γ := γ) hr0 hN
+  iapply g_create (γ := γ) hr0
   iintro %g #Hg
   hl_pures_to_closure
   iapply pwp_bind_reshape (h := Reshape.appR (h := Reshape.base))

@@ -396,9 +396,10 @@ start at the level `0`). -/
 theorem staticSpin_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&staticSpinV) #())], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
-  letI : LabelGS Nat FBase (Over NoLabels RegF) NoLabels := ⟨(noLabelDec (GF := Over NoLabels RegF))⟩
-  (fn_adequacy_init (GF := Over NoLabels RegF) (U := NoLabels) (r := 0) truePre truePost [hl_val((&loopV, #()))]
-    (φ := fun _ => True) staticSpin_spec es' σ' hsteps).1
+  letI : LabelGS Nat FBase (Over NoLabels RegF) NoLabels :=
+    ⟨noLabelDec (GF := Over NoLabels RegF)⟩
+  (fn_adequacy_init (GF := Over NoLabels RegF) (U := NoLabels) (r := 0) truePre truePost
+    [hl_val((&loopV, #()))] (φ := fun _ => True) staticSpin_spec es' σ' hsteps).1
 
 end Closed
 
