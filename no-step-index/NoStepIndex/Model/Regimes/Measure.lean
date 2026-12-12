@@ -2,12 +2,16 @@ import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Knowledge for a measured validity
 
-A well-founded order on the claims replaces the closing of a judgment that is a least fixed
-point. The *measured* validity of a judgment `T` (`measured`) holds of a claim when its judgment
-holds under the hypothesis that the claims below it entail theirs. A knowledge that is
-consistent for it entails the judgment (`le_of_le_measured`: induction on the order, no law of
-`T`), and so does what is known for it at any cut (`knownAt_measured_le`). The claims of total
-correctness use it (`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
+A well-founded order on the claims is the closing that the model has: it lets a proof of a
+claim use the claims below it of the knowledge that it is proved against, with no step
+(`docs/consistent-knowledge.md`, §1.7, Theorem 7). The *measured* validity of a judgment `T`
+(`measured`) holds of a claim when its judgment holds under the hypothesis that the claims below
+it entail theirs. A knowledge that is consistent for it entails the judgment
+(`le_of_le_measured`: induction on the order, no law of `T`), and so does what is known for it
+at any cut (`knownAt_measured_le`). In the model, a stored update whose proof runs a stored
+update below it uses it (`NoStepIndex/Examples/Model/Knowledge/MeasuredUpdate.lean`). In the
+program logic it replaces the guard for a judgment that is a least fixed point: the claims of
+total correctness use it (`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
 
 namespace NoStepIndex
 namespace Lattice

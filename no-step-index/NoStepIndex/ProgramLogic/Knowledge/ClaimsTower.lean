@@ -5,16 +5,17 @@ import NoStepIndex.Model.Knowledge.Tower
 
 /-! # Knowledge at a level of the tower
 
-How consistent knowledge (`docs/consistent-knowledge.md`) meets the stratified model. The model
-contributes one fact. The knowledges that fit at a rank `b` (`FitsAll b`) are closed under the
-meets of the lattice of families (`FitsAll.sInf`); so, for a validity `V` that fits at `b` at
-the knowledges that fit at `b`, every global knowledge fits at `b` (`fits_generated`: induction
-on the generation), and what is known is one of them (`fits_known`). A proposition that fits at
-`b = Rank.succ r` is the body of an application label of rank `r` (`Stratified`,
+How claims about code meet the stratified model (`docs/consistent-knowledge.md`, §2.3). The model
+contributes one fact, storage: for a validity `V` that fits at a rank `b` at the knowledges that
+fit at `b`, what is known fits at `b` (`fits_known`, by induction on the generation; at a cut
+that fits, `fits_knownAt`; both in `NoStepIndex/Model/Knowledge/Tower.lean`). A proposition that
+fits at `b = Rank.succ r` is the body of an application label of rank `r` (`Stratified`,
 `NoStepIndex/Model/Tower/Decoder.lean`): what is known at a level is stored one rank below it.
+This file shows that the validity of claims is such a validity.
 
 The tower orders the levels and each level closes its own knowledge; a level uses the knowledge
-of the levels below it as it is, with no quantification (`Lattice.knownStrat`).
+of the levels below it as it is, with no quantification (`Lattice.knownStrat`,
+`NoStepIndex/Model/Regimes/Strata.lean`).
 
 For claims about code (`Claims`, `NoStepIndex/ProgramLogic/Knowledge/Claims.lean`): a family of claims is *at
 the level `b`* (`Claims.AtLevel`) when, at every knowledge that fits at `b`, world satisfaction

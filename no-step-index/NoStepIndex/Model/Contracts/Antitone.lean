@@ -3,8 +3,8 @@ import NoStepIndex.Model.Regimes.Antitone
 
 /-! # Exact fixed points of antitone maps
 
-The core of `docs/fixed-points-of-relational-tests.md` ("note 3"): the interface the rest of the
-development of that note builds on.
+The order theory of `docs/fixed-points-of-relational-tests.md` ("note 3"): the interface the rest
+of the development of that note builds on.
 
 * Theorem 1 (§1.1). On a partial order with an antitone `C`, the hypotheses `Anchored C t d`
   (admissibility `t ≤ d`, internal compatibility `d ≤ C d`, sufficiency `C t ≤ d`) give
@@ -26,7 +26,21 @@ development of that note builds on.
   `preservesSSup_preimage`), `F (preimage π X) = preimage π (F₀ X)` for every `X` gives
   `gfp F = preimage π (gfp F₀)` and `lfp F = preimage π (lfp F₀)` (`gfp_preimage`,
   `lfp_preimage`: the map form of Knaster–Tarski, `gfp_eq_map` and `lfp_eq_map` of
-  `NoStepIndex/Model/Order/Lattice.lean`). -/
+  `NoStepIndex/Model/Order/Lattice.lean`).
+* Theorem 1 as knowledge at a cut (`docs/consistent-knowledge.md`, §1.5). On a complete lattice,
+  for an antitone `C`, `Anchored C t d` holds exactly when `t ≤ d`, what passes the tests is
+  consistent, and `d` is what is known in the world closed at what passes the tests
+  (`anchored_iff_knownAt`, from the antitone regime of `NoStepIndex/Model/Regimes/Antitone.lean`);
+  so an anchored fixed point is that knowledge (`Anchored.eq_knownAt`), and it is also what is
+  known in the world closed at itself (`Anchored.knownAt_eq`). Starting with tests that pass
+  themselves, with what passes them consistent, the knowledge at their cut is anchored by them
+  (`anchored_knownAt_tests`). An anchored fixed point
+  is a consistent knowledge (`Anchored.consistent`) and contains what is known in the open world
+  (`Anchored.known_le`), which for an antitone validity is only what is valid at every knowledge.
+  `Anchored` stays a structure of three conditions on a partial order: they are what a client
+  proves, and Theorem 1 is used on partial orders that are not given as complete lattices (the
+  three-element chain of `NoStepIndex/Examples/Model/Contracts/RelationalTests.lean`,
+  `chainRev_limit`). The characterization is a theorem and redefines nothing. -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -237,15 +251,15 @@ section
 variable {L : Type _} [CompleteLattice L] {A : L → Prop} {V : L → L}
 
 /-- **An anchored knowledge is consistent.** The internal compatibility of an anchored fixed
-point (`NoStepIndex/Model/Contracts/Antitone.lean`, note 3) is consistency: the exact solutions of an
-antitone validity above a set of tests are consistent knowledges obtained without the robust
-quantifier. -/
+point (note 3) is consistency: the exact solution of an antitone validity above a set of tests is
+a consistent knowledge. With the cut it is a knowledge at a cut (`anchored_iff_knownAt`). -/
 theorem Anchored.consistent {t d : L} (h : Anchored V t d) : Consistent V d := h.compatible
 
-/-- **An anchored knowledge contains what is known.** For an antitone validity what is known
-is below `V ⊤`, what is valid at every knowledge, and an anchored knowledge contains everything
-that passes its tests. So the robust construction is of no use for negative self-reference,
-and an anchored fixed point is not robust in general: it is consistent because it is exact. -/
+/-- **An anchored knowledge contains what is known in the open world.** For an antitone
+validity what is known in the open world is below `V ⊤`, what is valid at every knowledge, and an
+anchored knowledge contains everything that passes its tests. In the open world the construction
+gives no more than that; at the cut of what passes the tests it gives the anchored fixed point
+itself (`anchored_iff_knownAt`). -/
 theorem Anchored.known_le {t d : L} (hV : Antitone V) (hA : A ⊤) (h : Anchored V t d) :
     known A V ≤ d :=
   le_trans (robust_known ⊤ hA (le_top _)) (le_trans (hV (le_top t)) h.sufficient)

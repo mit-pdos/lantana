@@ -4,10 +4,10 @@ import NoStepIndex.Model.Tokens.RegCam
 
 /-! # A stored update: a knowledge that is no judgment, stored at the rank it speaks of
 
-The example of the digest of the prototype, §7 ("The example without a program: a fancy update
-stored at its own rank"), and the first of the two examples that test the model alone. It
-mentions no program: its imports reach the logic, the invariants, the tower and consistent
-knowledge, and no language, no judgment and no claims about code.
+The example of `docs/consistent-knowledge.md`, §2.1 ("What the model gives without a step"), and
+the first of the two examples that test the model alone. It mentions no program: its imports
+reach the logic, the invariants, the tower and consistent knowledge, and no language, no
+judgment and no claims about code.
 
 **What is shown.** The model gives impredicativity by itself. A masked update over the world of
 rank `r`, which opens the invariants of rank `r`, is what is known for its validity
@@ -40,7 +40,7 @@ back, and may not run it. There is no step-index, no later and no step of a prog
   This is the mixed regime: no variance of `valid r` is used anywhere below.
 * `upd r := known (valid r)`: the stored updates of rank `r`.
 
-**The three points of the digest.**
+**The three points of the note.**
 
 1. *It can be stored.* At a knowledge that fits at `b` the decoder is stratified
    (`stratified_slotDec`), so the validity fits at `b` (`fits_valid`, by `fits_fupd`), so what

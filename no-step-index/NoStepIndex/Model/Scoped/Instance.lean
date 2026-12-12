@@ -3,7 +3,7 @@ import NoStepIndex.Model.Inv.Invariants
 
 /-! # Ghost state over monotone predicates
 
-The ghost state of the program logic, lifted to the logic of *monotone predicates*
+The ghost state of the registry and of the heap, lifted to the logic of *monotone predicates*
 `MonPred I PROP` over a preorder `I` of indices (Iris-Lean's `Iris/BI/MonPred.lean`): a
 proposition is a family `P i` of base propositions, monotone in the index; the wand quantifies over
 larger indices, `(P -∗ Q) i = ∀ j ≥ i, P j -∗ Q j`, and `⎡P⎤` embeds a base proposition as the

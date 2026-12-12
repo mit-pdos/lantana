@@ -8,7 +8,7 @@ A test of the model alone: no program is mentioned, and no module imported here 
 It shows the closing that the model has, a *measure*: a claim of what is known whose proof
 *runs* a stored claim of the same knowledge that it finds in an invariant of the rank where the
 claims are stored, because that claim is below it in a well-founded order
-(`docs/consistent-knowledge.md`; the measured validity is `Lattice.measured`,
+(`docs/consistent-knowledge.md`, §1.7 and §2.1; the measured validity is `Lattice.measured`,
 `NoStepIndex/Model/Regimes/Measure.lean`). The companion example with no measure, where such a
 claim can be stored and taken out but not run by a proof of a claim, is
 `NoStepIndex/Examples/Model/Knowledge/StoredUpdate.lean`.
