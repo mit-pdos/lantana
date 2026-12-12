@@ -53,6 +53,7 @@ every label. -/
 instance instLogicG : LogicG (FlatProp (GRes G) K) G Nat K where
   toGhostG := instGhostG
   toBUpdPure := inferInstance
+  toBIPersistentlyForall := inferInstance
   toRegistry := instRegistry
   localName i := Pos.ofNat i
   localName_fresh _ N l :=

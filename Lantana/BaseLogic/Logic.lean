@@ -14,7 +14,8 @@ public import Iris.ProofMode
 `PROP` is the type of propositions. `GhostG PROP G`: an affine separation logic with a basic
 update and ownership `ownG` of the ghost resource of the cameras `G`. `MaskG PROP Nm K`: a
 registry of invariants whose names have a local name, a positive, and admit every label at fresh
-names of every namespace. `LogicG PROP G Nm K`: both, with pure facts under the basic update.
+names of every namespace. `LogicG PROP G Nm K`: both, with pure facts under the basic update
+and the persistence modality commuting with universal quantification (`BIPersistentlyForall`).
 `DecGS PROP K`: the decoder of a development, which reads the labels; `Stored P c`: it reads the
 label `c` as `P`. `SoundG PROP`: a pure fact proved under a masked update from the ownership of a
 valid ghost resource is true. -/
@@ -53,10 +54,10 @@ class MaskG (PROP : Type _) [BI PROP] [BIUpdate PROP] (Nm : outParam (Type _))
   localName_fresh (c : K) (N : Namespace) (l : List Nm) :
     ∃ k, k ∉ l ∧ localName k ∈ (↑N : CoPset) ∧ Registry.admits (PROP := PROP) k c
 
-/-- The logic of Lantana: ghost state, a registry of invariants, and pure facts under the basic
-update. -/
+/-- The logic of Lantana: ghost state, a registry of invariants, pure facts under the basic
+update, and the persistence modality commuting with universal quantification. -/
 class LogicG (PROP : Type _) (G : outParam GSig) (Nm K : outParam (Type _)) extends
-    GhostG PROP G, BUpdPure PROP, MaskG PROP Nm K
+    GhostG PROP G, BUpdPure PROP, MaskG PROP Nm K, BIPersistentlyForall PROP
 
 /-- The decoder of a development: the proposition that a label is read as. -/
 class DecGS (PROP : Type _) (K : outParam (Type _)) where

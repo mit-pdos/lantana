@@ -74,7 +74,7 @@ theorem guarAt_gfp_coind {H : TrProp (EventCfg Expr State Event)} (hH : H ⊆ F 
 
 /-- A proposition that guarantees the body at its own canonical property at a level guarantees
 the greatest fixpoint there. -/
-theorem guarAt_gfp_canon [BIPersistentlyForall PROP]
+theorem guarAt_gfp_canon
     (hP : ⊢ P ⊨ₜ[s] F (TrProp.canonAt s P)) : ⊢ P ⊨ₜ[s] TrProp.gfp F :=
   (guarAt_canon s P).trans (guarAt_weaken (TrProp.gfp_coind (TrProp.canonAt_le hP)))
 

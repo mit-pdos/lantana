@@ -45,6 +45,7 @@ instance instLogicG : LogicG (NoStepIndex.IProp I (GRes G) F) G (IName I) (Label
     where
   toGhostG := instGhostG
   toBUpdPure := inferInstance
+  toBIPersistentlyForall := inferInstance
   toRegistry := instRegistry
   localName k := Pos.ofNat k.2
   localName_fresh c N l := by
