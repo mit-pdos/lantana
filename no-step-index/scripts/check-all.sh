@@ -8,9 +8,10 @@
 #
 #   1. the build: no error, no warning, no `sorry`
 #   2. the layering: the rules R1 to R6 and the table of the layers (scripts/check-layers.py)
-#   3. the declarations cited in comments, in README.md, in the theory note and in the review
-#      guide exist (scripts/check-citations.py); the findings in comments are the intended ones
-#      (comparison tables cite the names of other libraries on purpose)
+#   3. the declarations cited in comments, in README.md, in the theory note, in the explanation
+#      of the two foundations and in the review guide exist (scripts/check-citations.py); the
+#      findings in comments are the intended ones (comparison tables cite the names of other
+#      libraries on purpose)
 #   4. the review guide lists every file once, with its number of lines (scripts/check-guide.py)
 #   5. Batteries' linters (scripts/LintAll.lean): five intended findings, listed there
 #   6. the axioms (scripts/Axioms.lean): none declared; the closed theorems and the main theorems
@@ -35,9 +36,9 @@ names=$(mktemp)
 lake env lean --run scripts/AllNames.lean > "$names"
 echo "in the comments of the package (intended findings):"
 python3 scripts/check-citations.py --names "$names" 2>&1 >/dev/null | tail -1
-echo "in README.md, the theory note and the review guide:"
+echo "in README.md, the theory note, the two foundations and the review guide:"
 python3 scripts/check-citations.py --names "$names" README.md ../docs/consistent-knowledge.md \
-  ../docs/no-step-index-review-guide.md || fail=1
+  ../docs/two-foundations.md ../docs/no-step-index-review-guide.md || fail=1
 rm -f "$names"
 
 step "4. review guide"

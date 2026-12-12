@@ -44,8 +44,10 @@ self-reference. *Consistent knowledge* says what a proposition means that refers
 both is in `Model/Combined/` or `ProgramLogic/Combined/` (*The two foundations*, under *How to
 read this*).
 
-A reviewer should start from `docs/no-step-index-review-guide.md`: the files bottom-up, with a
-brief on each, and what to check in what order. The division in two parts and the theory at a
+A reader should start from `docs/two-foundations.md`: the two foundations and how they combine,
+what to expect from the code, and which files matter. A reviewer then follows
+`docs/no-step-index-review-guide.md`: how to check the package, and the files bottom-up, with a
+brief on each. The division in two parts and the theory at a
 cut are the plan of `docs/prototype-redesign-model-and-program-logic.md`, which follows the view
 of `docs/core-theory-and-consistent-knowledge-digest.md`; both describe the package as it was
 before. `docs/prototype-redesign-review-guide.md` lists the 27 files that the plan created or
