@@ -97,7 +97,6 @@ import NoStepIndex.Lib.Contracts.Antitone
 import NoStepIndex.Lib.Contracts.Reflection
 import NoStepIndex.Lib.Contracts.Descent
 import NoStepIndex.Lib.Contracts.DescentTower
-import NoStepIndex.Lib.Contracts.Knowledge
 -- Tokens: ghost names for the instances of a knowledge that grows at run time
 import NoStepIndex.Lib.Tokens.RegCam
 import NoStepIndex.Lib.Tokens.Tokens

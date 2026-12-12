@@ -8,7 +8,9 @@ validity `V` is antitone: negative self-reference. The robust form is constant
 knowledge, `V ⊤` (`known_of_antitone`, `known_generated_of_antitone`). At a cut `u` it is what
 passes the cut, within the cut (`knownAt_of_antitone`). At the cut of what passes a set of tests
 it is what passes the tests when that is consistent (`knownAt_tests`), and an exact solution
-when the tests pass themselves (`knownAt_tests_eq_apply`). -/
+when the tests pass themselves (`knownAt_tests_eq_apply`). An anchored fixed point of
+`NoStepIndex/Lib/Contracts/Antitone.lean` is what is known at the cut of what passes its tests
+(`Lattice.anchored_iff_knownAt`). -/
 
 namespace NoStepIndex
 namespace Lattice

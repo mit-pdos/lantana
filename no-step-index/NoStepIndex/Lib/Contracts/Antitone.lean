@@ -1,4 +1,5 @@
 import NoStepIndex.Core.Fixpoint.Lattice
+import NoStepIndex.Lib.Regimes.Antitone
 
 /-! # Exact fixed points of antitone maps
 
@@ -225,6 +226,70 @@ theorem lfp_preimage (hF : Monotone F) (hF₀ : Monotone F₀)
   lfp_eq_map (preservesSSup_preimage π) hF hF₀ h
 
 end Preimage
+
+end Lattice
+end NoStepIndex
+
+namespace NoStepIndex
+namespace Lattice
+
+section
+variable {L : Type _} [CompleteLattice L] {A : L → Prop} {V : L → L}
+
+/-- **An anchored knowledge is consistent.** The internal compatibility of an anchored fixed
+point (`NoStepIndex/Lib/Contracts/Antitone.lean`, note 3) is consistency: the exact solutions of an
+antitone validity above a set of tests are consistent knowledges obtained without the robust
+quantifier. -/
+theorem Anchored.consistent {t d : L} (h : Anchored V t d) : Consistent V d := h.compatible
+
+/-- **An anchored knowledge contains what is known.** For an antitone validity what is known
+is below `V ⊤`, what is valid at every knowledge, and an anchored knowledge contains everything
+that passes its tests. So the robust construction is of no use for negative self-reference,
+and an anchored fixed point is not robust in general: it is consistent because it is exact. -/
+theorem Anchored.known_le {t d : L} (hV : Antitone V) (hA : A ⊤) (h : Anchored V t d) :
+    known A V ≤ d :=
+  le_trans (robust_known ⊤ hA (le_top _)) (le_trans (hV (le_top t)) h.sufficient)
+
+end
+
+end Lattice
+end NoStepIndex
+
+namespace NoStepIndex
+namespace Lattice
+
+variable {L : Type _} [CompleteLattice L] {C : L → L} {t d : L}
+
+/-- **Theorem 1 as knowledge at a cut.** For an antitone `C`, `d` is anchored by the tests `t`
+exactly when it contains the tests, what passes the tests is consistent, and `d` is what is
+known in the world closed at what passes the tests. The proof uses the three hypotheses of
+`Anchored` and the antitone regime of knowledge, and no other theorem about `Anchored`. -/
+theorem anchored_iff_knownAt (hC : Antitone C) :
+    Anchored C t d ↔ t ≤ d ∧ Consistent C (C t) ∧ d = knownAt (C t) C := by
+  constructor
+  · intro h
+    have e : d = C t :=
+      le_antisymm (Consistent.le_apply_of_antitone hC h.compatible h.admissible) h.sufficient
+    have hc : Consistent C (C t) := e ▸ h.compatible
+    exact ⟨h.admissible, hc, by rw [knownAt_tests hC hc]; exact e⟩
+  · rintro ⟨ht, hc, e⟩
+    rw [knownAt_tests hC hc] at e
+    subst e
+    exact ⟨ht, hc, le_refl _⟩
+
+/-- An anchored fixed point is what is known at the cut of what passes its tests. -/
+theorem Anchored.eq_knownAt (hC : Antitone C) (h : Anchored C t d) : d = knownAt (C t) C :=
+  ((anchored_iff_knownAt hC).1 h).2.2
+
+/-- It is also what is known in the world closed at itself. -/
+theorem Anchored.knownAt_eq (h : Anchored C t d) : knownAt d C = d :=
+  knownAt_self h.compatible
+
+/-- Starting with the tests: tests that pass themselves, with what passes them consistent,
+have an anchored fixed point, and it is what is known at the cut of what passes them. -/
+theorem anchored_knownAt_tests (hC : Antitone C) (ht : t ≤ C t) (hc : Consistent C (C t)) :
+    Anchored C t (knownAt (C t) C) :=
+  (anchored_iff_knownAt hC).2 ⟨by rw [knownAt_tests hC hc]; exact ht, hc, rfl⟩
 
 end Lattice
 end NoStepIndex

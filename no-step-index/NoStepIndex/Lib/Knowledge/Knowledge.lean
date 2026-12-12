@@ -40,7 +40,7 @@ A complete lattice `L` of *knowledges*, an operator `V : L → L` with no law (`
   every knowledge (`known_of_antitone`): for negative self-reference alone the tool is the
   anchored fixed point of `NoStepIndex/Lib/Contracts/Antitone.lean`, which is a consistent knowledge
   (`Anchored.consistent`: its internal compatibility) that is exact and contains what is known
-  (`Anchored.known_le`; both in `NoStepIndex/Lib/Contracts/Knowledge.lean`). For an
+  (`Anchored.known_le`; both in `NoStepIndex/Lib/Contracts/Antitone.lean`). For an
   operator of mixed
   variance `fun x => W x x`, `known` contains the greatest fixed point of the polarized
   approximation `fun x => W x ⊤` (`gfp_le_known_of_mixed`), strictly in general
