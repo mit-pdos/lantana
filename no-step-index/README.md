@@ -258,34 +258,41 @@ orders of claims (`taskLt`) and a set of names (`slotNames`).
 
 ### The theory in two parts
 
-A logic with invariants and stored code has to answer, without a step index, the two questions
-that the later answers in Iris. Neither is a question about programs, and both are answered in
-the model.
+A logic whose ghost state holds propositions (invariants, saved propositions, stored code) has
+to answer, without a step index, the two questions that the later answers in Iris. Neither is a
+question about programs, and both are answered in the model.
 
-1. *Where does a proposition live that is stored in the state?* **Stratification.** A label of
-   rank `r` denotes a proposition about the world below `r`, so the meaning of what is stored
-   is defined by recursion on the rank and is exact: no equation is solved (`Model/Tower/`: the
-   world, `Fits`, the floor, cuts, invariants). Stratification gives no meaning to a
-   proposition that refers to itself at its own rank.
+1. *Where does a proposition live that is stored in the state?* **Stratification.** Ghost
+   state of rank `r` holds propositions about the world below `r`, so the meaning of what is
+   stored is defined by recursion on the rank and is exact: no equation is solved
+   (`Model/Tower/`: the world, `Fits`, the floor; `Model/Ghost/`: ownership at a rank,
+   components, names). Stratification gives no meaning to a proposition that refers to itself
+   at its own rank: ghost state holds such a proposition by a name, which a decoder given after
+   the world is built reads (`Model/Ghost/Labels.lean`).
 2. *What does a proposition mean that refers to itself at its own rank?* **Knowledge at a
    cut.** For any validity, with no law, and any cut there is a consistent knowledge inside the
    cut. Whoever holds a claim of it may unfold the claim, a proof of a claim is parametric in
    it, and it is stored at the rank that it speaks of (`Model/Knowledge/`). The exact solutions
-   are what it is for a validity with a variance, a stratification or a measure.
+   are what it is for a validity with a variance, a stratification or a measure. It gives a
+   name its meaning when that meaning is recursive.
 
-The program logic is a judgment built on the model. The table lists the parts and their main
-statements.
+Invariants, saved propositions, tokens and the heap are libraries of ghost state in the model.
+Invariants are one of them, the one that the program logic is built on. The program logic is a
+judgment built on the model. The table lists the parts and their main statements.
 
 | | Chapter | Main statements | Where |
 |---|---|---|---|
-| I | Propositions, invariants over a registry and a decoder | `inv_alloc`, `inv_acc` | `Model/Logic/`, `Model/Inv/` |
-| I | Stratified storage | `Fits`, `floor_intro`, `floor_elim`, `invP_alloc`, `invP_acc`; the limit `not_fits_invP` | `Model/Tower/` |
-| I | Self-reference at one rank: names and a decoder | `dec`, `Stratified` | `Model/Tower/Decoder.lean` |
+| I | Propositions: the logic of a resource algebra | `Pred`, `ownM`, `bupd_soundness` | `Model/Logic/` |
+| I | Stratified storage | `Fits`, `HasRank`, `Fits.iff_exists_lift`, `floor_intro`, `floor_elim` | `Model/Tower/` |
+| I | Higher-order ghost state: ownership at a rank, components, names; the base alike | `ownAt`, `not_fits_ownAt`, `GhostIn`, `own_alloc`; `BaseIn`, `ownBaseNamed_alloc` | `Model/Ghost/` |
+| I | Labels and decoders: a proposition of the same rank, held by a name | `dec`, `Stratified`, `Storable`, `dec_native` | `Model/Ghost/Labels.lean` |
 | I | Knowledge at a cut, the one theory of self-reference | `Lattice.Robust.sSup`, `Lattice.known`, `Lattice.knownAt`; `knownAt_elim`, `knownAt_coind`, `knownAt_self`, `knownAt_exact` | `Model/Knowledge/` |
 | I | What is known at a cut can be stored at its own rank | `fits_knownAt`, `fits_known` | `Model/Knowledge/Tower.lean` |
 | I | Library: the regimes of a validity | `knownAt_unfold`, `knownAt_top_eq_gfp`, `knownAt_lfp`; `Lattice.knownAt_of_antitone`; `Lattice.knownStratAt_consistent`; `Lattice.le_of_le_measured` | `Model/Regimes/` |
 | I | Libraries: blocks of labels, contracts | `blockAt`, `blockAt_unfold`, `blockLfp_ind`; `Lattice.anchored_iff_knownAt` | `Model/Labels/`, `Model/Contracts/` |
-| I | Names at run time | `savedProp_agree`; `invFam_acc`, `invFam_register` | `Model/Labels/Saved.lean`, `Model/Tokens/` |
+| I | Library: saved propositions | `savedProp_alloc`, `savedProp_agree`, `savedPred_agree` | `Model/Saved/` |
+| I | Library: invariants over a registry and a decoder, and their instance in the tower | `inv_alloc`, `inv_acc`; `instRegistry`, `invP_alloc`, `invP_acc`; the limit `not_fits_invP` | `Model/Inv/`, `Model/InvTower/` |
+| I | Libraries of the base, and names at run time | `instHeapG`, `instTokenG`; `invFam_acc`, `invFam_register` | `Model/Heap/`, `Model/Tokens/` |
 | II | The judgment; it is a knowledge | `gwp`, `gwp_cofix`; `stored_eq_pwp`, `stored_eq_knownAt`, `twp_eq_knownAt` | `ProgramLogic/Judgment/`, `ProgramLogic/Stored/` |
 | II | Interfaces, the closing theorem, linking | `Lattice.gpaco_bot_sim`, `pwp_link`; `CallSpec.Implements.family` | `ProgramLogic/Coinduction/`, `ProgramLogic/Judgment/`, `ProgramLogic/Knowledge/Licence.lean` |
 | II | The judgment in the model | `pwpAt`, `fits_storedAt`, `pwpAt_adequacy` | `ProgramLogic/Level/`, `ProgramLogic/Stored/` |
@@ -316,12 +323,13 @@ measure.
 #### The core and the libraries
 
 In each part some directories are the *core* and the others are *libraries*; `HeapLang/` is the
-*instance*. A core directory imports only core directories, and a library imports the core and
-the libraries above it in the table of the layers (R5).
+*instance*. A core directory of the model imports only core directories of the model, a core
+directory of the program logic imports core directories and the library of invariants, and a
+library imports the core and the libraries above it in the table of the layers (R5).
 
 | Part | Core | Libraries |
 |---|---|---|
-| I, the model | `Model/Order/`, `Model/Logic/`, `Model/Algebra/`, `Model/Inv/`, `Model/Tower/`, `Model/Knowledge/` | of self-reference: `Model/Regimes/`, `Model/Labels/`, `Model/Contracts/`; of names at run time: `Model/Heap/`, `Model/Tokens/`, `Model/Scoped/` |
+| I, the model | `Model/Order/`, `Model/Logic/`, `Model/Tower/`, `Model/Ghost/`, `Model/Knowledge/` | of self-reference: `Model/Regimes/`, `Model/Labels/`, `Model/Contracts/`; of ghost state: `Model/Saved/`, `Model/Inv/`, `Model/InvTower/`; of the base and of names at run time: `Model/Heap/`, `Model/Tokens/`, `Model/Scoped/` |
 | II, the program logic | `ProgramLogic/Coinduction/`, `ProgramLogic/Judgment/`, `ProgramLogic/Level/` | `ProgramLogic/Stored/`, `ProgramLogic/Knowledge/`, `ProgramLogic/Tokens/`, `ProgramLogic/Scoped/` |
 
 The core is all of these core directories. `Model/Knowledge/`, four files, is the part of it
@@ -344,6 +352,20 @@ is inside every closed cut (`Lattice.lfp_le_knownAt` with `Lattice.knownAt_le`).
 the rank is the one construction that knowledge does not cover, because it builds the lattice
 on which knowledge is defined; `Lattice.knownStrat_eq_of_const` relates the two.
 
+The rest of the core of the model is not about self-reference, and every library of ghost state
+uses it: the ghost state of the tower (`Model/Ghost/`), with ownership at a rank and its rank,
+components and names, in the ghost state of the ranks and in the base; and labels and decoders
+(`Model/Ghost/Labels.lean`), the general technique by which ghost state of a rank holds a
+proposition about its own rank, by a name. Knowledge at a cut gives such a name its meaning, and
+it is stated for any family of propositions: `Model/Knowledge/` does not import `Model/Ghost/`.
+
+Invariants are a library of the model and an application of higher-order ghost state: the
+library over an interface of ghost state (`Model/Inv/`) and its instance in the tower
+(`Model/InvTower/`). They are the one library that the core of the program logic is built on.
+The judgment is defined with the masked update, so `ProgramLogic/Judgment/` imports `Model/Inv/`,
+and the judgment in the model, `ProgramLogic/Level/`, imports `Model/InvTower/` (R5). Iris is
+the same: its program logic is built on its library of invariants.
+
 Three things are left, and none of them is a law of self-reference that a library proves on its
 own.
 
@@ -353,23 +375,25 @@ own.
   measure. A step of a program allows more, and that is the closing theorem, core in the
   program logic (`ProgramLogic/Coinduction/`). It is outside the model by design: the model has
   no step.
-* *What is not self-reference.* Names at run time and ghost state: saved propositions, tokens,
-  the heap, scopes.
+* *What is not self-reference.* Ghost state, and the libraries that name things with it: saved
+  propositions, tokens, the heap, scopes.
 
 The libraries differ in how a consistent knowledge is obtained.
 
 | Library | The knowledge | How it is obtained | Regime |
 |---|---|---|---|
 | `Model/Regimes/` | any | what is known at a cut, for a validity with a variance, a stratification or a measure | monotone: exact at a closed cut; antitone: what passes the cut; stratified: rank by rank; measured: it entails the judgment |
-| `Model/Labels/` | the interpretation of the labels of one rank | **defined as** what is known for the operator of the block at a closed cut that fits (`blockAt`); the least and the greatest interpretations are the two extreme cuts | monotone, so exact (`blockAt_unfold`; `blockLfp_eq_lfp`, `blockGfp_eq_gfp`) |
+| `Model/Labels/` | the interpretation of the names of one rank | **defined as** what is known for the operator of the block at a closed cut that fits (`blockAt`); the least and the greatest interpretations are the two extreme cuts | monotone, so exact (`blockAt_unfold`; `blockLfp_eq_lfp`, `blockGfp_eq_gfp`) |
 | `Model/Contracts/` | a set of contracts that are also the tests | an anchored fixed point, recognized by three inequalities; it is what is known at the cut of what passes the tests (`Lattice.anchored_iff_knownAt`) | antitone, exact above the tests |
 | `ProgramLogic/Stored/` | the configurations of the judgment | **defined as** `known` of the step of the program (`stored`), what is known in the open world (`stored_eq_knownAt`); the total judgment is what is known at the least closed cut (`twp_eq_knownAt`) | monotone, so exact: it is the judgment (`stored_eq_pwp`), and it fits at its cut because the judgment does (`fits_storedAt`, by `fits_pwp_iface`) |
 | `ProgramLogic/Knowledge/` | any family; for claims about code, a family of propositions that stands where a judgment would | *statically, as what is known*, for the judgment against the licence of the knowledge; it exists for any validity | mixed: one inclusion only (`known_elim`, `Claims.known_consistent`), closed by the guard (`Claims.Consistent.pwp_close`) or, for `twp`, by a measure (`Claims.tknown_twp`) |
 | `Model/Tokens/`, `ProgramLogic/Tokens/` | the tokens handed out so far | *at run time, inside the logic*: first-order ghost state names the instances, one invariant holds what each token promises, and registration extends it | no fixed point. A table whose handles implement their calls implements its licence (`CallSpec.Implements.invFam`, `ProgramLogic/Tokens/Table.lean`), and linking removes it |
 | `Model/Scoped/`, `ProgramLogic/Scoped/` | the instances of a scope | *at run time, outside the logic*: propositions are monotone in the scope, and the interpretation in the base logic keeps a real instance for each member | none: a second model of the judgment |
 
-`Model/Heap/` is not in the table. The heap is the ghost state of the physical state, stated over
-any types of locations and values, and the instance uses it.
+`Model/Heap/` and `Model/Saved/` are not in the table. The heap is the ghost state of the
+physical state, a component of the base stated over any types of locations and values, and the
+instance uses it. A saved proposition obtains no knowledge: it holds a label, which the decoder
+that it is stated at reads.
 
 Three remarks on the table.
 
@@ -415,7 +439,7 @@ the model, the others the program logic.
 | Device | The knowledge | Validity | Variance | A consistent knowledge by | Closing |
 |---|---|---|---|---|---|
 | native storage, the floor | none: the rank | | lower ranks only | recursion on the rank, exact | none |
-| a recursive block of labels (`SubBlock`) | the interpretation of the labels of one rank | the operator of the block | monotone | what is known at a closed cut, exact; the least and the greatest interpretations are the extreme cuts (`blockAt`, `blockGfp_eq_known`) | none: adequacy holds at every decoder |
+| a recursive block of labels (`SubBlock`) | the interpretation of the names of one rank | the operator of the block | monotone | what is known at a closed cut, exact; the least and the greatest interpretations are the extreme cuts (`blockAt`, `blockGfp_eq_known`) | none: adequacy holds at every decoder |
 | contracts (note 3) | a set of contracts, which are also the tests | passing every test | antitone | what is known at the cut of what passes the tests, exact (`Lattice.anchored_iff_knownAt`) | none |
 | invariants | the registry, which grows at run time | world satisfaction | (dynamic) | allocation | adequacy, from the empty registry |
 | a stored update (`Examples/Model/Knowledge/`) | a family `C → PROP` | a masked update over the decoder at the knowledge | mixed | what is known: the inclusion only (`known_elim`) | none outside the proofs of claims; inside them, a measure (`Lattice.le_of_le_measured`) |
@@ -439,9 +463,9 @@ the claim has one closing more, the guard.
 *Where:* `Model/Logic/`.
 
 `Pred M` is the type of upward-closed predicates on the valid elements
-of a discrete unital resource algebra `M`. It is a `BI` with a basic update and ownership, so
-the Iris proof mode applies. The later modality of the `BI` interface is interpreted as `True`
-and is used nowhere.
+of a unital resource algebra `M`, for its validity and its order without an index. It is a `BI`
+with a basic update and ownership, so the Iris proof mode applies. The later modality of the
+`BI` interface is interpreted as `True` and is used nowhere.
 
 #### The tower
 
