@@ -50,9 +50,7 @@ theorem le_of_lt (h : a < b) : a ≤ b := le_iff_lt_or_eq.mpr (.inl h)
 
 theorem le_of_eq (h : a = b) : a ≤ b := le_iff_lt_or_eq.mpr (.inr h)
 
-theorem le_refl (a : L) : a ≤ a := le_of_eq rfl
-
-theorem le_rfl : a ≤ a := le_refl a
+theorem le_rfl : a ≤ a := le_of_eq rfl
 
 theorem lt_or_eq_of_le (h : a ≤ b) : a < b ∨ a = b := le_iff_lt_or_eq.mp h
 
@@ -112,11 +110,11 @@ theorem max_of_le (h : b ≤ a) : Level.max a b = a := max_of_not_lt (not_lt_of_
 theorem le_max_left (a b : L) : a ≤ Level.max a b := by
   by_cases h : a < b
   · rw [max_of_lt h]; exact le_of_lt h
-  · rw [max_of_not_lt h]; exact le_refl a
+  · rw [max_of_not_lt h]; exact le_rfl
 
 theorem le_max_right (a b : L) : b ≤ Level.max a b := by
   by_cases h : a < b
-  · rw [max_of_lt h]; exact le_refl b
+  · rw [max_of_lt h]; exact le_rfl
   · rw [max_of_not_lt h]; exact not_lt.mp h
 
 /-- The maximum is one of its arguments. -/

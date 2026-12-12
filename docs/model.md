@@ -110,8 +110,9 @@ cell (`oblAssigned_shares`).  Hence:
   empty children predicate of `k` and the user's whole assignment `oblAssigned k 1`
   (`obl_discharge_mupd`, `Obl.discharge_leaf`).  This is the only round that discharges, and the
   only forest operation built on `Obligations.StayOrStep` rather than `Obligations.NoDischarge`;
-- an obligation invariant `Obl.inv N k P R`, an invariant and so stated for `P` and `R` with
-  ranks (`HasRank`; `docs/program-logic.md`, §2.2), keeps half of the user's assignment while
+- an obligation invariant `Obl.inv N k P R`, an invariant and so stated for a content the logic
+  stores (`Stored (Obl.content k P R) c`; in the tower, from the ranks of `P` and `R`,
+  `docs/program-logic.md`, §2.2), keeps half of the user's assignment while
   `k` is live (`Obl.variant`), so a discharge under the invariant opens it to get the other half
   (`Obl.inv_acc_assigned`, `Obl.discharge_inv`).
 
