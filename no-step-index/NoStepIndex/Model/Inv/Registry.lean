@@ -16,7 +16,9 @@ World satisfaction is taken over a *domain* `S` of names. In the ordinal tower a
 lower cut is reused over a higher one
 (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4).
 
-The model of this interface is `NoStepIndex/Model/InvTower/Registry.lean`. -/
+The interface has two models: the registry in the tower of ranks
+(`NoStepIndex/Model/InvTower/Registry.lean`) and the registry on a flat world, with no ranks
+(`NoStepIndex/Model/Inv/Flat.lean`). -/
 
 namespace NoStepIndex
 open Iris BI
