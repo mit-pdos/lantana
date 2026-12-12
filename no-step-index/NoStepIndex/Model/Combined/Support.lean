@@ -1,4 +1,5 @@
 import NoStepIndex.Model.Tower.FitsFix
+import NoStepIndex.Model.Ghost.Labels
 import NoStepIndex.Model.Knowledge.BIKnowledge
 import NoStepIndex.Model.Regimes.Measure
 
@@ -19,7 +20,19 @@ world closed at the cut fits at `b` (`fits_knownAt`). A proposition under a hypo
 meta-logic fits if it fits when the hypothesis holds (`fits_guard`). So the measured validity of
 a judgment (`Lattice.measured`, `NoStepIndex/Model/Regimes/Measure.lean`) preserves fitting where
 the judgment does (`fits_measured`), and what is known for it is stored at the rank that it
-speaks of. -/
+speaks of.
+
+Two consequences of storage:
+
+* `same_on_support`: if `V` preserves fitting at `b` and agrees with `W` at the knowledges that
+  fit at `b`, then `V` and `W` know the same, since what is known depends on the validity only at
+  the knowledges that it generates (`Lattice.same_known`) and those of `V` fit at `b`. A change of
+  validity that is invisible at the supported knowledges does not change what is known.
+* `two_routes`: let the interpretation `D G` of the names depend on the knowledge `G`, and let a
+  name `code` of rank `r` mean a body `F G` at the knowledges `G` that fit at `Rank.succ r`, a
+  body that fits there. If `V` preserves fitting at `Rank.succ r`, the body at what is known is
+  stored in two ways: as the meaning of the name `code`, at rank `r` (`storable_iff`), and
+  natively, one rank up, since it fits at `Rank.succ r`. -/
 
 noncomputable section
 
@@ -105,5 +118,45 @@ theorem fits_measured {T : (C → IProp I B GF) → C → IProp I B GF}
   fits_guard fun _ => hT G hG c
 
 end MeasuredFits
+
+end NoStepIndex
+
+/-! ## A change of validity, and the two routes of storage -/
+
+namespace NoStepIndex
+
+section Routes
+open Iris Iris.BI
+
+universe u v
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)]
+  {C : Type _} {r b : I} {V W : (C → IProp I B GF) → C → IProp I B GF}
+
+/-- **A change of validity that is invisible at the supported knowledges** does not change what
+is known. If `V` preserves fitting at `b` and agrees with `W` at the knowledges that fit at `b`,
+then `V` and `W` know the same: every knowledge that `V` generates fits at `b`
+(`fits_generated`), and what is known depends on the validity only at the knowledges that it
+generates (`Lattice.same_known`). -/
+theorem same_on_support (hV : ∀ G, FitsAll b G → FitsAll b (V G))
+    (hW : ∀ G, FitsAll b G → V G = W G) : known V = known W :=
+  Lattice.same_known fun _ hG => hW _ (fits_generated hV hG)
+
+/-- **The two routes of storage.** Let the interpretation `D G` of the names depend on the
+knowledge `G`, let `V` preserve fitting at `Rank.succ r`, and at the knowledges that fit there let
+the name `code` of rank `r` mean the body `F G`, which fits there too. Then the body at what is
+known is the meaning of the name `code` at the interpretation of what is known, so it is stored at
+rank `r` (`storable_iff`), and it fits at `Rank.succ r`, so it is stored natively one rank up. -/
+theorem two_routes {U : Type (max u v) → Type (max u v)}
+    (D : (C → IProp I B GF) → (s : I) → U (Carrier B GF s) → IProp I B GF)
+    (code : U (Carrier B GF r)) (F : (C → IProp I B GF) → IProp I B GF)
+    (hV : ∀ G, FitsAll (Rank.succ r) G → FitsAll (Rank.succ r) (V G))
+    (hD : ∀ G, FitsAll (Rank.succ r) G → D G r code = F G)
+    (hF : ∀ G, FitsAll (Rank.succ r) G → Fits (Rank.succ r) (F G)) :
+    Storable (D (known V)) r (F (known V)) ∧ Fits (Rank.succ r) (F (known V)) :=
+  have h := fits_known hV
+  ⟨storable_iff.mpr (.inr ⟨code, hD _ h⟩), hF _ h⟩
+
+end Routes
 
 end NoStepIndex
