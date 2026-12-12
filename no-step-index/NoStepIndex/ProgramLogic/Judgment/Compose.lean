@@ -124,7 +124,8 @@ context (`withLock`) are linked together in this way in `Examples/ProgramLogic/C
 * The decoder cannot vary monotonically, since it occurs on both sides of every masked update.
   The rule for it is agreement on the labels that the names of the domain admit (`DecAgree`,
   `gwp_congr_dec`); libraries with names of their own compose by being parametric in the
-  ambient signature (`NoStepIndex/Model/Labels/Signature.lean`).
+  ambient signature (`NoStepIndex/Model/Labels/Signature.lean`,
+  `NoStepIndex/Model/Labels/OpenBlock.lean`).
 * An implementation is stated for one client domain `S`. A client over a smaller domain is first
   weakened to `S` (`pwp_weaken`).
 * Libraries that take callbacks and store them at the same rank are linked simultaneously
@@ -133,7 +134,7 @@ context (`withLock`) are linked together in this way in `Examples/ProgramLogic/C
   (`CallSpec.pwp_link_residual_names_le`).
 * A library with many instances is given a static interface, one that mentions no run-time
   handle, by a family over tokens, the licence of a knowledge, which is derived from these rules
-  (`NoStepIndex/ProgramLogic/Knowledge/Licence.lean`).
+  (`NoStepIndex/ProgramLogic/Judgment/Licence.lean`).
 * The total weakest precondition `twp` has no interface.
 
 ## Files

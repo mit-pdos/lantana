@@ -1,5 +1,5 @@
 import NoStepIndex.Model.Regimes.Measure
-import NoStepIndex.Model.Knowledge.Tower
+import NoStepIndex.Model.Knowledge.BIKnowledge
 
 /-! # Knowledge for a measured validity, in the logic
 
@@ -11,9 +11,9 @@ judgment whenever the claims of the knowledge below it entail theirs (`measured_
 well-founded order a claim that is known for the measured validity entails its judgment at what
 is known (`known_measured_le`: `Lattice.le_of_le_measured` at the consistency of what is known).
 In the tower the measured validity preserves fitting where the judgment does (`fits_measured`,
-by `fits_guard`), so what is known for it is stored at the rank that it speaks of
-(`fits_known`, `NoStepIndex/Model/Knowledge/Tower.lean`). A stored update whose proof runs a
-stored update below it uses the three (`NoStepIndex/Examples/Model/Knowledge/MeasuredUpdate.lean`). -/
+`NoStepIndex/Model/Combined/Support.lean`), so what is known for it is stored at the rank that it
+speaks of. A stored update whose proof runs a stored update below it uses the three
+(`NoStepIndex/Examples/Model/Knowledge/MeasuredUpdate.lean`). -/
 
 namespace NoStepIndex
 
@@ -41,24 +41,5 @@ theorem known_measured_le (hwf : WellFounded lt) (c : C) :
     (fun c => known_elim c) c
 
 end Measured
-
-/-! ## Storage in the tower -/
-
-section MeasuredFits
-open Iris Iris.BI
-
-universe u v
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)]
-  {C : Type _} {lt : C → C → Prop} {b : I}
-
-/-- **The measured validity preserves fitting** where the judgment does: the hypothesis on the
-claims below is a fact of the meta-logic (`fits_guard`). -/
-theorem fits_measured {T : (C → IProp I B GF) → C → IProp I B GF}
-    (hT : ∀ G, FitsAll b G → FitsAll b (T G)) (G : C → IProp I B GF) (hG : FitsAll b G) :
-    FitsAll b (Lattice.measured lt T G) := fun c =>
-  fits_guard fun _ => hT G hG c
-
-end MeasuredFits
 
 end NoStepIndex

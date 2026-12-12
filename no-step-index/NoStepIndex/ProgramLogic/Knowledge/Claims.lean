@@ -1,7 +1,7 @@
 import NoStepIndex.ProgramLogic.Judgment.Implements
 import NoStepIndex.Model.Knowledge.BIKnowledge
 import NoStepIndex.ProgramLogic.Coinduction.Closing
-import NoStepIndex.ProgramLogic.Knowledge.Licence
+import NoStepIndex.ProgramLogic.Judgment.Licence
 
 /-! # Claims: stored code as a knowledge that is fixed afterwards
 
@@ -24,11 +24,11 @@ systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
   (`A.runSpec G`, the "external call" of the paper): from `G c`, the expression of `c` returns
   values that satisfy its postcondition (`Claims.gwp_run`). The holder knows nothing else of
   `G c`. The licence is the family over the knowledge of the specifications of single runs
-  (`A.runSpec G = CallSpec.family G (A.runOne G)`, `NoStepIndex/ProgramLogic/Knowledge/Licence.lean`):
-  `G c` is the token of the claim `c`, and the construction is the one that a table of ghost
-  tokens uses for the instances of a library. The judgment relative to `G` is the judgment
-  against `A.iface J G`, the licence joined with an ambient interface `J` of operations that are
-  linked later.
+  (`A.runSpec G = CallSpec.family G (A.runOne G)`,
+  `NoStepIndex/ProgramLogic/Judgment/Licence.lean`): `G c` is the token of the claim `c`, and the
+  construction is the one that a table of ghost tokens uses for the instances of a library. The
+  judgment relative to `G` is the judgment against `A.iface J G`, the licence joined with an
+  ambient interface `J` of operations that are linked later.
 * **Validity.** The claim `c` is *valid at* `G` (`A.valid S J G c`) when its expression takes a
   step of the program into the judgment relative to `G`. The step is the guard: without it every
   claim would be valid by running itself (`Claims.pwp_of_claim`). A pure step gives it
@@ -117,8 +117,8 @@ def runOne (G : C → PROP) (c : C) : CallSpec PROP Nm Expr Val where
 
 /-- The call specification "run a claim" at the knowledge `G`, the *licence* of `G`: the family
 over the knowledge `G` of the specifications of single runs (`CallSpec.family`,
-`NoStepIndex/ProgramLogic/Knowledge/Licence.lean`). The expression of a claim `c`, which is not a value,
-at a mask that contains the mask of `c`, from `G c`, returns values that satisfy the
+`NoStepIndex/ProgramLogic/Judgment/Licence.lean`). The expression of a claim `c`, which is not a
+value, at a mask that contains the mask of `c`, from `G c`, returns values that satisfy the
 postcondition of `c`. -/
 def runSpec (G : C → PROP) : CallSpec PROP Nm Expr Val :=
   CallSpec.family G (A.runOne G)

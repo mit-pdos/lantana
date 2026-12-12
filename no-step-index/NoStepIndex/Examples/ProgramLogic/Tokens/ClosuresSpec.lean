@@ -4,7 +4,7 @@ import NoStepIndex.ProgramLogic.Level.Level
 import NoStepIndex.Model.Tokens.TokensTower
 import NoStepIndex.Model.Saved.Saved
 import NoStepIndex.Model.Tower.Floor
-import NoStepIndex.ProgramLogic.Knowledge.LicenceTower
+import NoStepIndex.ProgramLogic.Level.Licence
 
 /-! # Closures: the specification of a table of functions
 

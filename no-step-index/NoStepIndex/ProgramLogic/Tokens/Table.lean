@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Knowledge.Licence
+import NoStepIndex.ProgramLogic.Judgment.Licence
 import NoStepIndex.Model.Tokens.InvFam
 
 /-! # A table of tokens is a consistent knowledge
@@ -11,8 +11,8 @@ fixed before the program runs, and a token is allocated for an instance chosen a
 
 What the two have in common is the licence and its closing. The licence of the tokens is the
 family over them of the calls of each instance (`CallSpec.family (tok γ) C`,
-`NoStepIndex/ProgramLogic/Knowledge/Licence.lean`). The knowledge is *consistent* when what each token
-promises is kept: here, when an invariant family holds a persistent handle `P h` for every
+`NoStepIndex/ProgramLogic/Judgment/Licence.lean`). The knowledge is *consistent* when what each
+token promises is kept: here, when an invariant family holds a persistent handle `P h` for every
 registered `h`, and the handle of `h` implements the calls of `h`. Then the invariant family
 implements the licence (`CallSpec.Implements.invFam`), and linking removes it
 (`CallSpec.pwpAt_link_names`, `NoStepIndex/ProgramLogic/Level/Level.lean`). Compare

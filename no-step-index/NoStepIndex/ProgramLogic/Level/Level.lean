@@ -13,7 +13,9 @@ a program proof changes it. This file builds on the composition rules in the tow
 
 A level is where a specification can be kept: a judgment at the level `b`, against an interface
 that preserves fitting at `b`, fits at `b` (`fits_pwpAt`), so it can be stored in an invariant of
-rank `b` or handed as a callback to a library of rank `b`. The rules that are specific to levels:
+rank `b` or handed as a callback to a library of rank `b`. It is then the floor at `b`
+(`NoStepIndex/Model/Tower/Floor.lean`) of the judgment at every higher level, against every larger
+interface, at every larger mask (`pwpAt_floor`). The rules that are specific to levels:
 
 * one monotonicity rule (`pwpAt_mono`; `pwpAt_sub`, with the containment of the interfaces found
   by instance search): a judgment at a level is one at every higher level, against every larger
@@ -28,9 +30,9 @@ rank `b` or handed as a callback to a library of rank `b`. The rules that are sp
   rank of its invariants is linked at `b` itself (`CallSpec.pwpAt_link_same_level`). The general
   form (`CallSpec.pwpAt_link_names`) takes any names `T` below a level `b ≥ r`: the names of
   several invariants, of different ranks, such as a library and the registry that holds the
-  handles of its instances (`NoStepIndex/ProgramLogic/Knowledge/Licence.lean`); `CallSpec.pwpAt_link` is
-  its case `T = nspace r N`, `r < b`. Two libraries at once, with any names below `b`:
-  `CallSpec.pwpAt_link_union_names`;
+  handles of its instances (`NoStepIndex/ProgramLogic/Judgment/Licence.lean`);
+  `CallSpec.pwpAt_link` is its case `T = nspace r N`, `r < b`. Two libraries at once, with any
+  names below `b`: `CallSpec.pwpAt_link_union_names`;
 * adequacy: a closed judgment at any level gives safety (`pwpAt_adequacy`), also when it is
   established from the initial resources under a masked update, which may allocate ghost state
   and invariants first (`pwpAt_adequacy_init`).
@@ -208,6 +210,33 @@ theorem pwpAt_adequacy {x : B} (hx : ✓ x) {σ : State} {φ : Val → Prop}
       (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by
   have h' : iprop(emp) ⊢ (pwpAt b ∅ ⊥ (cut b) e fun v => iprop(⌜φ v⌝) : IProp I B GF) := h
   exact pwpAt_adequacy_init hx ((hσ.trans (sep_emp.2.trans (sep_mono_right h'))).trans fupd_intro)
+
+end
+
+/-! ## Storage as a floor -/
+
+section
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+  [LabelGS I B GF U]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B GF) State Val]
+
+variable {J J' : Iface (IProp I B GF) (IName I) Expr Val} {r b : I}
+  {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B GF}
+
+/-- **A judgment at a level is a floor at every larger world.** Under the conditions of
+`fits_pwpAt` (the judgment at the level `r` fits at `r`) and of `pwpAt_mono` (it moves to a
+higher level, a larger interface and a larger mask), the judgment at the level `r` is the floor at
+`r` of the judgment at every level `b ≥ r`, against every interface `J' ≥ J`, at every mask
+`E' ⊇ E`. -/
+theorem pwpAt_floor [J.FitsAt (State := State) (Obs := Obs) r]
+    (hσ : ∀ σ : State, Fits r (stateInterp (PROP := IProp I B GF) σ))
+    (hfork : ∀ v : Val, Fits r (forkPost (PROP := IProp I B GF) v))
+    (hE : NSet.Subset E (cut r)) (hΦ : ∀ v, Fits r (Φ v))
+    (hrb : r ≤ b) (hJ : J ≤ J') (hEE' : NSet.Subset E E') :
+    pwpAt r J ⊥ E e Φ ⊢ floor r (pwpAt b J' ⊥ E' e Φ) :=
+  floor_intro (fits_pwp_iface hσ hfork hE hΦ) (pwpAt_mono hrb hJ hEE')
 
 end
 

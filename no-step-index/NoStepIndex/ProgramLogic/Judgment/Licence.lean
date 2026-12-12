@@ -53,7 +53,7 @@ knowledge whose licence is the family, over that knowledge, of the specification
 (`Claims.runSpec`, `NoStepIndex/ProgramLogic/Knowledge/Claims.lean`); a consistent knowledge implements its
 own licence with no handle (`Claims.Consistent.impl`).
 
-Fitting in the tower is in `NoStepIndex/ProgramLogic/Knowledge/LicenceTower.lean`. -/
+Fitting in the tower is in `NoStepIndex/ProgramLogic/Level/Licence.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL

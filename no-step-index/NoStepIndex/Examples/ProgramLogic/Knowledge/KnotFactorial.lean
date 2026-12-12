@@ -5,7 +5,7 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 Claims with an argument and a functional postcondition (`Claims`,
 `NoStepIndex/ProgramLogic/Knowledge/Claims.lean`; of total correctness,
 `NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`; at a level of the tower,
-`NoStepIndex/ProgramLogic/Knowledge/ClaimsTower.lean`), on HeapLang: the classic test of
+`NoStepIndex/ProgramLogic/Combined/Claims.lean`), on HeapLang: the classic test of
 reasoning about recursion through the store.
 
 **Setting.** As in `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean` (whose names
