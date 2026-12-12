@@ -25,11 +25,13 @@ import NoStepIndex.Model.Tower.HasRank
 import NoStepIndex.Model.Tower.RankLe
 import NoStepIndex.Model.Tower.Floor
 import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.Model.Tower.Registry
-import NoStepIndex.Model.Tower.Decoder
-import NoStepIndex.Model.Tower.Cut
-import NoStepIndex.Model.Tower.Invariants
-import NoStepIndex.Model.Tower.WorldOrder
+-- Ghost state: ownership, components, names, labels and decoders
+import NoStepIndex.Model.Ghost.Own
+import NoStepIndex.Model.Ghost.In
+import NoStepIndex.Model.Ghost.Names
+import NoStepIndex.Model.Ghost.Named
+import NoStepIndex.Model.Ghost.Base
+import NoStepIndex.Model.Ghost.Labels
 -- Knowledge: consistent knowledge, knowledge at a cut, in the logic and stored in the tower
 import NoStepIndex.Model.Knowledge.Knowledge
 import NoStepIndex.Model.Knowledge.Cut

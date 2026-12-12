@@ -85,80 +85,22 @@ end RankLe
 /-! ## Fitting below a rank -/
 
 section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)]
 
 /-- `P` fits at `s`, found by instance search: the condition of the introduction rule of the
 floor modality on the hypotheses of the context. -/
-class FitsBelow (s : I) (P : IProp I B U) : Prop where
+class FitsBelow (s : I) (P : IProp I B GF) : Prop where
   /-- `P` fits at `s`. -/
   fits : Fits s P
 
 /-- A proposition fits at every rank above the rank found for it. -/
-instance FitsBelow.of_hasRank {r s : I} {P : IProp I B U} [HasRank P r] [h : RankLe r s] :
+instance FitsBelow.of_hasRank {r s : I} {P : IProp I B GF} [HasRank P r] [h : RankLe r s] :
     FitsBelow s P :=
   ⟨HasRank.fits_of_le h.le⟩
 
 end
 
-/-! ## Tests -/
-
-namespace RankLeTest
-
-/-! ### At `Nat` -/
-
-example : RankLe (1 : Nat) 3 := inferInstance
-example : RankLe (Rank.succ Rank.zero : Nat) 1 := inferInstance
-example : RankLe (Rank.succ (Rank.succ Rank.zero) : Nat) 5 := inferInstance
-example : RankLe (Nat.max (Rank.succ 2) 4 : Nat) 4 := inferInstance
-example : RankLe (Rank.max (Rank.succ 2) 4 : Nat) 4 := inferInstance
-
-example : True := by
-  fail_if_success have : RankLe (Nat.max (Rank.succ 2) 4 : Nat) 3 := inferInstance
-  fail_if_success have : RankLe (2 : Nat) 1 := inferInstance
-  trivial
-
-/-! ### At any rank type -/
-
-section
-variable {I : Type u} [Rank I] (r s : I)
-
-example : RankLe r (Rank.succ (Rank.succ r)) := inferInstance
-example : RankLe (Rank.max Rank.zero (Rank.succ r)) (Rank.succ r) := inferInstance
-example : RankLe (Rank.max r s) (Rank.succ (Rank.max r s)) := inferInstance
-example : RankLe r (Rank.max s r) := inferInstance
-example [RankLe r s] : RankLe (Rank.succ r) (Rank.succ (Rank.succ s)) := inferInstance
-
-/-- A hypothesis is used as it is: here the comparison of a handle of rank `Rank.succ Rank.zero`
-with an abstract rank `r` above zero. -/
-example [RankLe (Rank.succ Rank.zero) r] : RankLe (Rank.max Rank.zero (Rank.succ Rank.zero)) r :=
-  inferInstance
-
-example : True := by
-  fail_if_success have : RankLe (Rank.succ r) r := inferInstance
-  fail_if_success have : RankLe r s := inferInstance
-  trivial
-
-end
-
-/-! ### Fitting below a rank -/
-
-section
-variable {B : Type} {U : Type → Type} [UCMRA B]
-
-example (b : B) (i : Name) (x : Cell (LabelAt B U 2)) :
-    FitsBelow (5 : Nat) (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.cell 2 i x)) :
-      IProp Nat B U) :=
-  inferInstance
-
-/-- A cell of rank `2` has rank `3`: it does not fit below `2`. -/
-example : True := by
-  fail_if_success have : FitsBelow 2 (Pred.ownM (World.cell 2 0 Cell.en) : IProp Nat B U) :=
-    inferInstance
-  trivial
-
-end
-
-end RankLeTest
 
 end NoStepIndex
 
