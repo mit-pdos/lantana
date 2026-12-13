@@ -133,7 +133,7 @@ namespace Lantana.WorldSig.closedWith
 
 universe u v
 
-variable {G : Ghost.GSig.{max (u + 1) (v + 1)}} {N : Type v}
+variable {G : Ghost.GSig.{max u v + 1}} {N : Type v}
 
 instance temporalGpreS {Idx Expr State Event : Type}
     [h : Lantana.TemporalGpreS_gen Idx Expr State Event Ordinals.Ordinal.{max u v} G] :

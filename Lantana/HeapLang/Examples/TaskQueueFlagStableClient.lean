@@ -219,7 +219,7 @@ instance flagAndQueue_hasRank :
     HasRank (flagAndQueue (GF := GF))
       (Rank.succ (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero))))) := by
   unfold flagAndQueue
-  exact HasRank.of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.le_succ _)))
+  exact inferInstance
 
 /-- On a thread with no fair choice, `main` returns `1` and keeps its commitment to create a flag
 and a task queue. -/
@@ -397,8 +397,7 @@ instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
     HasRank (mainRes (GF := GF) i μ)
       (Rank.succ (Rank.succ (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero)))))) := by
   unfold mainRes
-  exact HasRank.of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.succ_le_iff.mpr
-    (Rank.lt_succ_iff.mpr (Rank.zero_le _)))))
+  exact inferInstance
 
 /-- From the main thread's token, its running handle, and its empty node and bill: its
 commitments, and its `lWP` from them. -/

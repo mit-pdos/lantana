@@ -39,7 +39,7 @@ namespace Lantana.WorldSig.closedWith
 
 universe u v
 
-instance toyGpreS {G : Ghost.GSig.{max (u + 1) (v + 1)}} {N : Type v} [h : ToyMach.ToyGpreS_gen G] :
+instance toyGpreS {G : Ghost.GSig.{max u v + 1}} {N : Type v} [h : ToyMach.ToyGpreS_gen G] :
     ToyMach.ToyGpreS_gen (closedWith.{u, v} G N).G := h
 
 end Lantana.WorldSig.closedWith

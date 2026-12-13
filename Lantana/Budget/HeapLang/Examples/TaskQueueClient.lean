@@ -237,7 +237,7 @@ instance flagAndQueue_hasRank :
     HasRank (flagAndQueue (GF := GF))
       (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero)))) := by
   unfold flagAndQueue
-  exact HasRank.of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.le_succ _)))
+  exact inferInstance
 
 /-- The main thread, for a thread with no fair choice and with funds at a layer `L` above the
 flag's, while the container of the flag's obligation pays its part of the bill at `ℓf`. -/
@@ -393,8 +393,7 @@ instance mainRes_hasRank (i : ThreadId) :
     HasRank (mainRes (GF := GF) i)
       (Rank.succ (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero))))) := by
   unfold mainRes
-  exact HasRank.of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.succ_le_iff.mpr
-    (Rank.lt_succ_iff.mpr (Rank.zero_le _)))))
+  exact inferInstance
 
 /-- From the main thread's token, its running handle, and its empty node and bill: its
 commitments, and its `lWP` from them. -/

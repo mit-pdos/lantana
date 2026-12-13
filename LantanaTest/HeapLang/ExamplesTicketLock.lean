@@ -38,7 +38,7 @@ def tlG : GSig.{1} := fun
   | _ => ⟨ULift.{1} Unit⟩
 
 /-- A world with the cameras of the ticket lock. -/
-abbrev TLGF : WorldSig.{1} := WorldSig.closed tlG
+abbrev TLGF : WorldSig.{0} := WorldSig.closed tlG
 
 instance : TicketLockG TLGF where
   ticketG := ⟨(ElemG.ofEq 0 rfl : ElemG TLGF (HeapView Int (Agree (DiscreteO TicketInfo)) TMap))⟩

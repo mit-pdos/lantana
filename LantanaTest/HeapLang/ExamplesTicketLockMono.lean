@@ -35,7 +35,7 @@ def tlmG : GSig.{1} := fun
   | _ => ⟨ULift.{1} Unit⟩
 
 /-- A world with the cameras of the ticket lock with a monotone `next`. -/
-abbrev TLMGF : WorldSig.{1} := WorldSig.closed tlmG
+abbrev TLMGF : WorldSig.{0} := WorldSig.closed tlmG
 
 instance : TicketLockMonoG TLMGF where
   ticketG := ⟨(ElemG.ofEq 0 rfl : ElemG TLMGF (HeapView Int (Agree (DiscreteO TicketInfo)) TMap))⟩

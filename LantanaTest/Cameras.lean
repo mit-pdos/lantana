@@ -48,7 +48,7 @@ def modelG (Idx Expr State Event : Type) : GSig.{2} := fun
   | _ => ⟨ULift.{2} Unit⟩
 
 /-- The closed world of the cameras. -/
-abbrev modelSig (Idx Expr State Event : Type) : WorldSig.{2} :=
+abbrev modelSig (Idx Expr State Event : Type) : WorldSig.{1} :=
   WorldSig.closed (modelG Idx Expr State Event)
 
 variable {Idx Expr State Event : Type}

@@ -23,7 +23,7 @@ noncomputable def oneCamera : GSig.{1} := fun
   | _ => ⟨ULift.{1} Unit⟩
 
 /-- The closed world of `oneCamera`, at the ranks `Ordinal.{0}`. -/
-noncomputable abbrev OneGF : WorldSig.{1} := WorldSig.closed oneCamera
+noncomputable abbrev OneGF : WorldSig.{0} := WorldSig.closed oneCamera
 
 noncomputable instance : CInvG OneGF := ⟨ElemG.ofEqLift 0 rfl⟩
 
@@ -105,7 +105,7 @@ example (φ : Prop) (hφ : φ) : φ := by
 /-! ## A closed world with names -/
 
 /-- The closed world of `oneCamera` with the naturals as names at every rank. -/
-noncomputable abbrev NatGF : WorldSig.{1} := WorldSig.closedWith oneCamera Nat
+noncomputable abbrev NatGF : WorldSig.{0} := WorldSig.closedWith oneCamera Nat
 
 example : (Rank.succ 2 : NatGF.I) < 4 ∧ (Rank.max 3 (Rank.succ 2) : NatGF.I) = 3 := by
   rank_decide
