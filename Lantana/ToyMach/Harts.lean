@@ -15,6 +15,8 @@ registry: `primary_spec` and `secondary_spec`, with the invariant on the flag th
 primary's store (`primary_store`), the secondary's wait on the primary's promise
 (`spin_wait_flagStored`) and the reserves that pay the boundaries of their instructions
 (`primaryReserve`, `secondaryReserve`).
+The contents of the invariants and of the registry are stored under labels given with their
+`Stored` instances; the ranks are in `Lantana.ToyMach.Ranks.Harts`.
 See `docs/toymach.md`, §8. -/
 
 @[expose] public noncomputable section
@@ -28,22 +30,17 @@ open scoped Lantana.Measure Lantana.TrProp
 
 section Quarter
 
-variable {GF : WorldSig} [ToyGS GF]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS GS]
 
 /-- A quarter of the authority over the stores of an era. -/
-def storesQuarter (γs : EraNames) (l : List Nat) : IProp GF :=
+def storesQuarter (γs : EraNames) (l : List Nat) : PROP :=
   MonoList.auth_own γs.stores (.own (1 : Qp).half.half) l
-
-instance storesQuarter_hasRank (γs : EraNames) (l : List Nat) :
-    HasRank (storesQuarter (GF := GF) γs l) Rank.zero := by
-  unfold storesQuarter
-  infer_instance
 
 /-- Half of the authority over the stores is two quarters. -/
 theorem storesHalf_quarters (γs : EraNames) (l : List Nat) :
-    storesHalf γs l ⊣⊢@{IProp GF} storesQuarter γs l ∗ storesQuarter γs l := by
+    storesHalf γs l ⊣⊢@{PROP} storesQuarter γs l ∗ storesQuarter γs l := by
   unfold storesHalf storesQuarter
-  have h := Fractional.fractional (PROP := IProp GF)
+  have h := Fractional.fractional (PROP := PROP)
     (Φ := fun q : Qp => MonoList.auth_own γs.stores (.own q) l) (1 : Qp).half.half
     (1 : Qp).half.half
   rw [Qp.half_add_half] at h
@@ -51,7 +48,7 @@ theorem storesHalf_quarters (γs : EraNames) (l : List Nat) :
 
 /-- A quarter and a half of the stores agree. -/
 theorem storesQuarter_agree (γs : EraNames) (l₁ l₂ : List Nat) :
-    storesQuarter (GF := GF) γs l₁ ⊢ storesHalf γs l₂ -∗ ⌜l₁ = l₂⌝ := by
+    storesQuarter (PROP := PROP) γs l₁ ⊢ storesHalf γs l₂ -∗ ⌜l₁ = l₂⌝ := by
   unfold storesQuarter storesHalf
   iintro H₁ H₂
   ihave %h := MonoList.auth_own_agree _ _ _ _ _ $$ H₁ H₂
@@ -60,7 +57,7 @@ theorem storesQuarter_agree (γs : EraNames) (l₁ l₂ : List Nat) :
 
 /-- A snapshot of the stores is a prefix of a quarter of them. -/
 theorem storesQuarter_snap_prefix (γs : EraNames) (l l' : List Nat) :
-    storesQuarter (GF := GF) γs l ⊢ storesSnap γs l' -∗ ⌜l' <+: l⌝ := by
+    storesQuarter (PROP := PROP) γs l ⊢ storesSnap γs l' -∗ ⌜l' <+: l⌝ := by
   unfold storesQuarter storesSnap
   iintro H #Hs
   ihave %h := MonoList.auth_lb_own_valid _ _ _ _ $$ H Hs
@@ -69,9 +66,9 @@ theorem storesQuarter_snap_prefix (γs : EraNames) (l l' : List Nat) :
 
 end Quarter
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
-  [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val (IProp GF)}
+variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
+  [ToyGS GS] [EraLabels PROP] {rh gh : lwp.Hyp Expr Val PROP}
 
 /-! ## The invariant on the flag -/
 
@@ -81,30 +78,28 @@ def storeN : Namespace := toyN.@"store"
 /-- The content of era `g`'s invariant on the flag: a quarter of the stores at `[0]` and the
 record of the primary's promise `k`, before the primary's store; half of the stores at `[0, 1]`,
 after it. -/
-def storeContent (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId) : IProp GF :=
+def storeContent (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId) : PROP :=
   iprop((storesQuarter γs [0] ∗
       CrashRegistry.own γr k Promise.flagStored (.thread (3 * g + 1))) ∨
     storesHalf γs [0, 1])
 
-instance storeContent_hasRank (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId) :
-    HasRank (storeContent (GF := GF) g γs γr k) Rank.zero := by
-  unfold storeContent
-  infer_instance
-
-/-- The invariant on the flag of era `g`, with the layer of the primary's promise `k`. -/
-def storeInv (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId) : IProp GF :=
+/-- The invariant on the flag of era `g`, its content stored under the label `cf`, with the
+layer of the primary's promise `k`. -/
+def storeInv (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId) {cf : K}
+    [Stored (storeContent (PROP := PROP) g γs γr k) cf] : PROP :=
   iprop(inv (storeN.@g) (storeContent g γs γr k) ∗ Wit.layer k 0)
 
-instance storeInv_persistent (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId) :
-    Persistent (storeInv (GF := GF) g γs γr k) := by
+instance storeInv_persistent (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId)
+    {cf : K} [Stored (storeContent (PROP := PROP) g γs γr k) cf] :
+    Persistent (storeInv (PROP := PROP) g γs γr k) := by
   unfold storeInv
   infer_instance
 
-omit [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] in
+omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] [EraLabels PROP] in
 /-- The invariant on the flag bounds the stores by `[0, 1]` once they begin with it. -/
 theorem storeContent_snap_prefix (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId)
     (l : List Nat) :
-    storeContent g γs γr k ⊢@{IProp GF} storesSnap γs [0, 1] -∗ storesSnap γs l -∗
+    storeContent g γs γr k ⊢@{PROP} storesSnap γs [0, 1] -∗ storesSnap γs l -∗
       ⌜l <+: [0, 1]⌝ := by
   unfold storeContent
   iintro (⟨Hq, -⟩ | Hs) #Hsn #Hsl
@@ -114,7 +109,7 @@ theorem storeContent_snap_prefix (g : Nat) (γs : EraNames) (γr : CrashRegistry
 
 /-- The invariant on the flag is apart from the era's registry. -/
 theorem storeN_subset_diff_regN (g : Nat) :
-    (↑(storeN.@g) : CoPset) ⊆ ⊤ \ ↑(eraSpec (GF := GF) g).regN := by
+    (↑(storeN.@g) : CoPset) ⊆ ⊤ \ ↑(eraSpec (PROP := PROP) g).regN := by
   intro p hp
   refine LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
   exact ndot_ne_disjoint toyN (by decide : "store" ≠ "era_reg") p
@@ -127,22 +122,23 @@ theorem storeN_subset_diff_regN (g : Nat) :
 resource `R` that guarantees the promise's goal (`hR`) and keeps the registry's link when the
 promise goes (`hlink`); it goes on at the empty bill. -/
 theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
-    {c : Idx → Nat} {γr : CrashRegistry.Names} {k : OblId} {t : Promise} {R : IProp GF}
-    [HasRank R Rank.zero] {m : Prog} (hR : ⊢ R ⊨ₜ (eraSpec (GF := GF) g).goal t)
+    {c : Idx → Nat} {γr : CrashRegistry.Names} {ce : K}
+    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {k : OblId} {t : Promise}
+    {R : PROP} {m : Prog} (hR : ⊢ R ⊨ₜ[Level.zero] (eraSpec (PROP := PROP) g).goal t)
     (hlink : ∀ tags : OblMap Promise, get? tags k = some t →
       R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} R -∗
+    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} R -∗
       CrashRegistry.kids γr (.thread i) {k} -∗ CrashRegistry.own γr k t (.thread i) -∗
       CrashRegistry.kids γr (.obl k) ∅ -∗ (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) -∗
       wpHartAt γs g h i c ∅ m rh gh -∗ wpHartAt γs g h i c {k} m rh gh := by
-  have hN : (↑(eraSpec (GF := GF) g).N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+  have hN : (↑(eraSpec (PROP := PROP) g).N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hr HR Hk Hown Hkk ⟨%P, %Q, #U⟩ Hwp
   iapply wpHartAt_bill
   iintro Hb
   imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ Hr with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, HL⟩ | #HD)
   · icases CrashRegistry.get?_of_own $$ Ho Hown with ⟨%ht, Ho, Hown⟩
-    imod CrashRegistry.promise_discharge_drop ((eraSpec g).oblN_ndot_subset_diff hN k) Rank.le_rfl
+    imod CrashRegistry.promise_discharge_drop_at ((eraSpec g).oblN_ndot_subset_diff hN k)
       $$ Ho Hown Hkk Hk U [] HR with ⟨Ho, -, HR, #Hd⟩
     · iapply hR
     imod Hclose $$ [Ho HL HR] with -
@@ -167,11 +163,12 @@ theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId
 /-- **A hart at its halt discharges its promise**, as `wpHartAt_discharge`, and halts at the
 empty bill. -/
 theorem wpHartAt_halt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
-    {c : Idx → Nat} {γr : CrashRegistry.Names} {k : OblId} {t : Promise} {R : IProp GF}
-    [HasRank R Rank.zero] (hR : ⊢ R ⊨ₜ (eraSpec (GF := GF) g).goal t)
+    {c : Idx → Nat} {γr : CrashRegistry.Names} {ce : K}
+    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {k : OblId} {t : Promise}
+    {R : PROP} (hR : ⊢ R ⊨ₜ[Level.zero] (eraSpec (PROP := PROP) g).goal t)
     (hlink : ∀ tags : OblMap Promise, get? tags k = some t →
       R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} R -∗
+    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} R -∗
       CrashRegistry.kids γr (.thread i) {k} -∗ CrashRegistry.own γr k t (.thread i) -∗
       CrashRegistry.kids γr (.obl k) ∅ -∗ (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) -∗
       wpHartAt γs g h i c {k} .halt rh gh := by
@@ -188,7 +185,7 @@ def primaryReserve : Measure := lapMeasure 3
 /-- What the primary holds of its promise `k` in era `g`'s registry `γr` while the invariant on
 the flag holds the promise's record: the records of its children, `{k}`, and of the promise's
 children, none; the persistent part of the promise; and a reserve `μ` of its fuel. -/
-def primaryPromise (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (μ : Measure) : IProp GF :=
+def primaryPromise (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (μ : Measure) : PROP :=
   iprop(CrashRegistry.kids γr (.thread (3 * g + 1)) {k} ∗ CrashRegistry.kids γr (.obl k) ∅ ∗
     (∃ P Q, CrashRegistry.promisePers (eraSpec g) k Promise.flagStored P Q) ∗ Obl.fuel k 0 μ)
 
@@ -196,8 +193,8 @@ def primaryPromise (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (μ : Measu
 machine and the primary's promise `k`: the primary keeps a quarter of the stores and the rest of
 its promise. -/
 theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId)
-    (μ : Measure) {E : CoPset} :
-    storesHalf γs [0] ⊢@{IProp GF} eraPromise γr g (3 * g + 1) k .flagStored μ ={E}=∗
+    (μ : Measure) {E : CoPset} {cf : K} [Stored (storeContent (PROP := PROP) g γs γr k) cf] :
+    storesHalf γs [0] ⊢@{PROP} eraPromise γr g (3 * g + 1) k .flagStored μ ={E}=∗
       storeInv g γs γr k ∗ storesQuarter γs [0] ∗ primaryPromise γr g k μ := by
   iintro Hl Hp
   iunfold eraPromise at Hp
@@ -217,12 +214,13 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   · iunfold primaryPromise
     iframe Hk Hkk HP Hf
 
+omit [EraLabels PROP] in
 /-- The primary's store at the bill `{k}` of its promise, through the invariant on the flag: it
 leaves the stores at `[0, 1]` and gives a snapshot of them; a blocked store is the same goal
 again, by coinduction. -/
 theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k : OblId}
-    {i : ThreadId} {c : Idx → Nat} :
-    storesQuarter γs [0] ⊢@{IProp GF} inv (storeN.@g) (storeContent g γs γr k) -∗
+    {i : ThreadId} {c : Idx → Nat} {cf : K} [Stored (storeContent (PROP := PROP) g γs γr k) cf] :
+    storesQuarter γs [0] ⊢@{PROP} inv (storeN.@g) (storeContent g γs γr k) -∗
       (storesSnap γs [0, 1] -∗
         CrashRegistry.own γr k Promise.flagStored (.thread (3 * g + 1)) -∗
         wpHartAt γs g .primary i c {k} (.jump .stop) gh gh) -∗
@@ -276,8 +274,10 @@ theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k 
 and `2`, stores the flag, discharges its promise in front of its last jump and halts at the
 empty bill; its reserve pays the boundaries of its instructions. -/
 theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
-    (k : OblId) :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k -∗ sendInv g γs γ -∗
+    (k : OblId) {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
+    [Stored (storeContent (PROP := PROP) g γs γr k) cf] {cs : K}
+    [Stored (sendContent (PROP := PROP) γs γ) cs] :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} storeInv g γs γr k -∗ sendInv g γs γ -∗
       sentVar γ [] -∗ storesQuarter γs [0] -∗ primaryPromise γr g k primaryReserve -∗
       wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg rh gh := by
   have hN := sendN_subset g
@@ -345,7 +345,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   iapply wpHartAt_isEra
   iintro #Hera
   iapply wpHartAt_discharge (R := iprop(eraName g γs ∗ storesSnap γs [0, 1]))
-    (guar_storesSnap_flagStored g γs)
+    (guarAt_storesSnap_flagStored g γs)
     (fun _ ht => wand_intro (sep_elim_right.trans (eraSpec_link_delete_flagStored ht)))
     $$ Hr [] Hk Hown Hkk HP
   · iunfold isEra at Hera
@@ -367,11 +367,12 @@ def secondaryReserve : Measure :=
 /-- Once the primary's promise `k` is discharged, the stores of its era hold the flag, or the era
 is over. -/
 theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names}
-    {k : OblId} :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} inv (storeN.@g) (storeContent g γs γr k) -∗
+    {k : OblId} {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
+    [Stored (storeContent (PROP := PROP) g γs γr k) cf] :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} inv (storeN.@g) (storeContent g γs γr k) -∗
       Obl.discharged k -∗ |={⊤}=> storesSnap γs [0, 1] ∨ eraOver g := by
-  have hN : (↑(eraSpec (GF := GF) g).N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-  have hS := storeN_subset_diff_regN (GF := GF) g
+  have hN : (↑(eraSpec (PROP := PROP) g).N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+  have hS := storeN_subset_diff_regN (PROP := PROP) g
   iintro #Hr #HI #Hd
   imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ Hr with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, HL⟩ | #HD)
@@ -404,9 +405,12 @@ theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry
 promise: each lap's load observes `k₁` as an obligation witness, by induction on the budget `α`;
 once `k₁` is discharged the secondary waits for the flag to be visible (`spin_wait_inv`). -/
 theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names}
-    {k₁ k₂ : OblId} {i : ThreadId} (α : Fuel) :
+    {k₁ k₂ : OblId} {i : ThreadId} {ce : K}
+    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
+    [Stored (storeContent (PROP := PROP) g γs γr k₁) cf] {cr : K}
+    [Stored (resvContent (PROP := PROP) g γs) cr] (α : Fuel) :
     ∀ c : Idx → Nat,
-      CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
+      CrashRegistry.registry (eraSpec g) γr ⊢@{PROP}
         inv (storeN.@g) (storeContent g γs γr k₁) -∗ Wit.layer k₁ 0 -∗ resvAlways g γs -∗
         Wit.fuels k₁ 0 α (lapPackage {k₂} 1 3) -∗ Obl.fuels {k₂} hartLarge -∗
         lapFuels {k₂} 3 -∗ Obl.fuel k₂ 1 (lapMeasure 3 * ▽) -∗
@@ -474,8 +478,11 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
 /-- **The secondary** at its thread `3 * g + 2`, with its promise `k₂` in its bill: it waits on
 the primary's promise `k₁` and on the visibility of the flag (`spin_wait_flagStored`), leaves its
 loop, and at its halt records that it has halted, which discharges its promise. -/
-theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId) :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k₁ -∗
+theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId)
+    {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
+    [Stored (storeContent (PROP := PROP) g γs γr k₁) cf] {cr : K}
+    [Stored (resvContent (PROP := PROP) g γs) cr] :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} storeInv g γs γr k₁ -∗
       resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
       wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh := by
   iintro #Hr #HI #Hres Hp
@@ -508,7 +515,7 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   iapply wpHartAt_halted
   iintro #Hh
   iapply wpHartAt_halt_discharge (R := hartHalted (3 * g + 2) g .secondary)
-    (guar_hartHalted_secHalts g)
+    (guarAt_hartHalted_secHalts g)
     (fun _ ht => eraSpec_link_delete_secHalts ht)
     $$ Hr Hh Hk Hown Hkk HP
 

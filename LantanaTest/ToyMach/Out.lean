@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.RulesAt
 public import Lantana.ToyMach.EraRegistry
+public import Lantana.ToyMach.Ranks.EraRegistry
 
 /-! Tests for the bytes an era has emitted as a monotone list: the half other than the state
 interpretation's splits into quarters for an invariant and a third holder, which agree, join and,
@@ -24,7 +25,7 @@ open scoped Lantana.TrProp
 section Out
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
 
 variable {γs : EraNames} {g : Nat}
 

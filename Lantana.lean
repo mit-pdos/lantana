@@ -22,3 +22,4 @@ public import Lantana.Budget.HeapLang
 public import Lantana.Budget.HeapLang.Examples
 public import Lantana.ToyMach
 public import Lantana.Budget.ToyMach
+public import Lantana.Budget.ToyMach.Ranks

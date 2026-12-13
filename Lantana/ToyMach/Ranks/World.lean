@@ -6,15 +6,13 @@ module
 
 public import Lantana.Trace.Ranks.Adequacy.Safety
 public import Lantana.BaseLogic.Ranks.ClosedWorld
-public import Lantana.ToyMach.BaseLemmas
-public import Lantana.ToyMach.Spec
+public import Lantana.ToyMach.Init
 public import Lantana.ToyMach.SpecNoStuck
 
 /-! # ToyMach: the closed world and adequacy
 
-The closed world `ToyGF` of the toy's cameras (`toyG`, `ToyGpreS`), the allocation of the toy's
-ghost state (`toyGS_alloc`) and the state interpretation at the initial configuration
-(`stateInterp_init`).  `toy_adequacy` turns a proof of the power thread's weakest precondition
+The closed world `ToyGF` of the toy's cameras (`toyG`, `ToyGpreS`), a world of the tower.
+`toy_adequacy` turns a proof of the power thread's weakest precondition
 into the trace reading of its guarantee and the fact that no thread is ever stuck, on every fair
 behavior on which the declared assumptions hold; `toy_adequacy_of_strongFair` asks for strong
 fairness instead. Their forms `…_at` take a resource of any rank with its guarantee at an explicit
@@ -29,18 +27,6 @@ open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
 open Lantana.Model
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open scoped Lantana.TrProp
-
-/-! ## The events -/
-
-/-- Well-formed events parse as eras, the last one open exactly when the bytes of an open era are
-given. -/
-theorem eras_of_eraBytes {es : List Event} {g : Nat} {o : Option (List Nat)}
-    (h : EraBytes es g o) : Eras es g o.isSome := by
-  induction h with
-  | nil => exact .nil
-  | powerOn _ ih => exact .powerOn ih
-  | byteOut b _ _ ih => exact .byteOut b ih
-  | powerOff _ ih => exact .powerOff ih
 
 /-! ## The closed world -/
 
@@ -116,7 +102,7 @@ instance : RegGpreS Expr State Event ToyGF.I ToyGF.G := {}
 instance : TemporalGpreS Idx Expr State Event ToyGF.I ToyGF.G := {}
 
 /-- The toy's cameras (slots 19–30). -/
-instance : ToyGpreS ToyGF where
+instance : ToyGpreS ToyGF.G where
   powerG := { elemG := ElemG.ofEqLift 19 rfl }
   eventsG := { elemG := ElemG.ofEqLift 20 rfl }
   erasG := ⟨ElemG.ofEqLift 21 rfl⟩
@@ -131,113 +117,6 @@ instance : ToyGpreS ToyGF where
       recordG := ⟨ElemG.ofEqLift 29 rfl⟩
       logG := ⟨ElemG.ofEqLift 30 rfl⟩ }
 
-/-! ## Allocating the toy's ghost state -/
-
-section Alloc
-
-variable {GF : WorldSig} [ToyGpreS GF]
-
-/-- The toy's ghost state from its global names. -/
-abbrev ToyGS.ofNames (γp γg γe γn γb γh : GName) : ToyGS GF where
-  toToyGpreS := inferInstance
-  powerName := γp
-  genName := γg
-  eventsName := γe
-  erasName := γn
-  billsName := γb
-  haltedName := γh
-
-/-- The toy's global ghost state, from nothing: both halves of the power mirror at generation `0`
-with the power off, the generation at `0`, both halves of the events at `[]`, no era names, no
-records of bills and no records of halted harts. -/
-theorem toyGS_alloc :
-    ⊢@{IProp GF} |==> ∃ _ : ToyGS GF, powerVar 0 false ∗ powerVar 0 false ∗ genAuth 0 ∗
-      eventsVar [] ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] := by
-  letI : MonoNatG GF.G := ⟨ToyGpreS.genG, 0⟩
-  imod ghostVar_halves_alloc (GF := GF) ((0, false) : Nat × Bool) with ⟨%γp, Hp, Hp'⟩
-  imod ghostVar_halves_alloc (GF := GF) ([] : List Event) with ⟨%γe, He, He'⟩
-  imod MonoList.own_alloc (G := GF.G) ([] : List EraNames) with ⟨%γn, Hn, -⟩
-  imod MonoNat.own_alloc (G := GF.G) ⟨0⟩ with ⟨%γg, Hg, -⟩
-  imod ghost_map_alloc_empty (G := GF.G) (K := ThreadId) (V := BillRecord) (H := ThreadMap)
-    with ⟨%γb, Hb⟩
-  imod MonoList.own_alloc (G := GF.G) ([] : List (ThreadId × Nat × HartId)) with ⟨%γh, Hh, -⟩
-  imodintro
-  letI : ToyGS GF := ToyGS.ofNames γp γg γe γn γb γh
-  iexists inferInstance
-  have hg : MonoNat.auth_own (G := GF.G) (PROP := IProp GF) γg (.own 1) ⟨0⟩ =
-    genAuth (GF := GF) 0 := rfl
-  rw [← hg]
-  unfold powerVar eventsVar erasAuth billsAuth haltedAuth
-  iframe Hp Hp' Hg He He' Hn Hb Hh
-
-end Alloc
-
-/-! ## The start -/
-
-section Start
-
-variable {GF : WorldSig} [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
-
-/-- The pure facts of the state interpretation hold at the initial configuration. -/
-theorem StateOk.init : StateOk initState [] initPool :=
-  ⟨Shape.init MState.reset, MState.viewOk_reset, .nil⟩
-
-open Iris.Std in
-/-- The state interpretation at the initial configuration, from the halves of the mirrors that
-it holds, no era names, no records, the power thread's empty bill and the counts of all
-assumptions. -/
-theorem stateInterp_init :
-    powerVar 0 false ∗ genAuth 0 ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] ∗
-      thCarriers 0 ∅ ∗ Fair.counts (fun _ : Idx => some 0) ⊢@{IProp GF}
-      |==> stateInterp initState [] initPool := by
-  rw [stateInterp_eq]
-  iintro ⟨Hp, Hg, He, Hn, Ha, Hh, HB, Hc⟩
-  imod billIs_alloc ∅ 0 ∅ (get?_empty 0) $$ Ha with ⟨Ha, Hb, Hb'⟩
-  imodintro
-  isplitr
-  · ipureintro
-    exact StateOk.init
-  isplitl [Hp Hg He Hn]
-  · unfold stateMirrors initState
-    iframe Hp Hg He
-    iexists []
-    iframe Hn
-    isplitr
-    · ipureintro
-      rfl
-    · rw [curMirror_of_pow_eq_false rfl]
-      iempintro
-  isplitr [Hh]
-  · unfold ledger
-    rw [show initPool = [Expr.power] from rfl, List.length_singleton]
-    icases (Fair.countsOn_true (PROP := IProp GF) (fun _ : Idx => 0)).2 $$ Hc with Hc
-    icases (Fair.countsOn_union (PROP := IProp GF) (S := fun _ => True)
-      (S₁ := fun f : Idx => f.owner = 0)
-      (S₂ := fun f : Idx => 1 ≤ f.owner) (fun _ => 0)
-      (fun f => show True ↔ f.owner = 0 ∨ 1 ≤ f.owner from
-        ⟨fun _ => Nat.eq_zero_or_pos _, fun _ => trivial⟩)
-      (fun f (h₁ : f.owner = 0) (h₂ : 1 ≤ f.owner) => by
-        rw [h₁] at h₂
-        exact Nat.not_succ_le_zero 0 h₂)).1 $$ Hc with ⟨-, Hc⟩
-    iframe Hc
-    isplitl [Ha]
-    · iexists _
-      iframe Ha
-      ipureintro
-      intro j hj
-      rw [get?_insert_ne (show 0 ≠ j by omega), get?_empty]
-    iapply BigSepL.bigSepL_singleton.mpr
-    iexists ∅
-    rw [ledgerEntry_power]
-    iframe Hb HB Hb'
-  · unfold haltedMirror
-    iexists []
-    iframe Hh
-    ipureintro
-    exact nofun
-
-end Start
-
 /-! ## Adequacy -/
 
 /-- **Adequacy for the toy.**  If the initial resources give a resource `P` of any rank that
@@ -249,7 +128,7 @@ theorem toy_adequacy_at (G : TrProp (EventCfg Expr State Event))
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF],
+    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF.G],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
           (P -∗ |={⊤}=>m wpPower 0)) :
@@ -258,7 +137,7 @@ theorem toy_adequacy_at (G : TrProp (EventCfg Expr State Event))
     initState initPool G R hGR τ hbeh hfair hhold hpos hinit (List.cons_ne_nil _ _)
     fun {_ _} => ?_
   iintro HT Hcnt
-  imod toyGS_alloc (GF := ToyGF) with ⟨%HG, Hp, Hp', Hg, He, He', Hn, Ha, Hh⟩
+  imod toyGS_alloc (PROP := IProp ToyGF) with ⟨%HG, Hp, Hp', Hg, He, He', Hn, Ha, Hh⟩
   rw [show List.range initPool.length = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨-, HB⟩
   imod stateInterp_init $$ [Hp Hg He Hn Ha Hh HB Hcnt] with Hs
@@ -288,7 +167,7 @@ theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF],
+    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF.G],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
           (P.1 -∗ |={⊤}=>m wpPower 0)) :
@@ -308,7 +187,7 @@ theorem toy_adequacy_of_strongFair_at (G : TrProp (EventCfg Expr State Event))
     (hp : ∀ i, (Idx.action (.progress i)).strongFair (τ.map EventCfg.cfg))
     (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF],
+    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF.G],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
           (P -∗ |={⊤}=>m wpPower 0)) :
@@ -325,7 +204,7 @@ theorem toy_adequacy_of_strongFair (G : TrProp (EventCfg Expr State Event))
     (hp : ∀ i, (Idx.action (.progress i)).strongFair (τ.map EventCfg.cfg))
     (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF],
+    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF.G],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
           (P.1 -∗ |={⊤}=>m wpPower 0)) :

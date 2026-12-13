@@ -4,30 +4,40 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.ToyMach.Programs
 public import Lantana.ToyMach.Liveness
+public import Lantana.ToyMach.Programs
+public import Lantana.ToyMach.Ranks.World
+public import Lantana.ToyMach.Ranks.Harts
+public import Lantana.ToyMach.Ranks.Invariants
 
-/-! # ToyMach with units: the toy's theorem
+/-! # ToyMach: the toy's theorem
 
-The toy's theorem (`toy_theorem`), its form under strong fairness (`toy_theorem_of_strongFair`)
-and its corollary (`toy_corollary`), with the statements of `Lantana.ToyMach.Liveness`, from the
-start of the proofs with units (`toy_start`).
-See `docs/budget.md`, §10. -/
+`toy_theorem` has the five items from one application of adequacy at the closed world `ToyGF`
+to the start (`toy_start`), whose contents are stored at their ranks in the tower;
+`toy_theorem_of_strongFair` asks for strong fairness, and `toy_corollary` is the plain form where
+the power eventually stays on.
+See `docs/toymach.md`, §4 and §10. -/
 
 @[expose] public noncomputable section
 
-namespace Lantana.ToyMach.Budgeted
+namespace Lantana.ToyMach
 
 open Iris
 open scoped Lantana.TrProp
 
-/-- **The toy's theorem**, as `ToyMach.toy_theorem`, from the proofs with units. -/
+/-! ## The theorem -/
+
+/-- **The toy's theorem.**  On every behavior from the initial configuration that is fairly
+scheduled and on which the declared assumptions hold: no thread is ever stuck; the events so far
+are always well formed; while the power is on, the primary never holds the reservation; whenever
+the power is on in generation `g`, eventually the secondary of `g` has halted or the power is off;
+and every byte sent is eventually emitted or the power is off. -/
 theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ := by
-  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy (□ₜ toySpec)
+  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy_at (□ₜ toySpec)
     (eventsWellFormed ∧ₜ resvSafe ∧ₜ secHaltsOrOver ∧ₜ devPopsLive)
     (TrProp.and_intro always_toySpec_external_subset_eventsWellFormed
       (TrProp.and_intro always_toySpec_external_subset_resvSafe
@@ -36,8 +46,8 @@ theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior 
     τ hbeh hfair hhold hpos hinit toy_start
   exact ⟨h₃, h₁, h₂, secHaltsLive_of_secHaltsOrOver hbeh h₄, bytesLive_of_devPopsLive hbeh h₅⟩
 
-/-- **The toy's theorem under strong fairness**, as `ToyMach.toy_theorem_of_strongFair`, from the
-proofs with units. -/
+/-- **The toy's theorem under strong fairness**: on every fairly scheduled behavior from the
+initial configuration on which every action of the three families is strongly fair. -/
 theorem toy_theorem_of_strongFair (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ)
     (hv : ∀ i t, (Idx.action (.visible i t)).strongFair (τ.map EventCfg.cfg))
@@ -47,7 +57,10 @@ theorem toy_theorem_of_strongFair (τ : Trace (EventCfg Expr State Event)) (hbeh
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ :=
   toy_theorem τ hbeh hfair (hold_of_strongFair hv hp ha) hpos hinit
 
-/-- **The toy's corollary**, as `ToyMach.toy_corollary`, from the proofs with units. -/
+/-- **The toy's corollary.**  On every behavior as in the toy's theorem on which the power
+eventually stays on, from some position on: whenever the power is on in generation `g`,
+eventually the secondary of `g` has halted; and whenever era `g` is live and has sent more than
+`n` bytes, eventually it has emitted more than `n` bytes; for every `g` and `n`. -/
 theorem toy_corollary (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
@@ -60,4 +73,4 @@ theorem toy_corollary (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavio
   have ⟨_, _, _, h₄, h₅⟩ := toy_theorem τ hbeh hfair hhold hpos hinit
   eventually_plain_of_live h₄ h₅ hon
 
-end Lantana.ToyMach.Budgeted
+end Lantana.ToyMach

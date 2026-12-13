@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.Core
-public import Lantana.Budget.Core.Ranks
 public import Lantana.ToyMach.RulesAt
 
 /-! # ToyMach with units: the rules
@@ -26,9 +25,9 @@ namespace Lantana.ToyMach.Budgeted
 open Iris Iris.BI Iris.ProofMode Ordinals
 open scoped Lantana.Measure Ordinals.Ordinal
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
-  [TemporalInterp Expr State Event (IProp GF)] {rh gh : lwp.Hyp Expr Val (IProp GF)}
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _}
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
+  [ToyGS GS] [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
   {L : Layer} {d : Depth}
@@ -51,10 +50,10 @@ theorem hartLarge_le_instr : hartLarge ≤ instr.measure := fun ℓ => by
   rw [Ordinal.nadd_comm (1 : Fuel)]
   exact Ordinal.le_rfl
 
-omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
-  [TemporalInterp Expr State Event (IProp GF)] in
+omit [DecGS PROP K] [TemporalGS Expr State Event Lv GS] [ToyGS GS]
+  [TemporalInterp Expr State Event PROP] in
 /-- A paid instruction is a hart's large unit of each obligation of the bill. -/
-theorem paid_instr : Budget.paid (PROP := IProp GF) B L instr ⊢ |==> Obl.fuels B hartLarge :=
+theorem paid_instr : Budget.paid (PROP := PROP) B L instr ⊢ |==> Obl.fuels B hartLarge :=
   (Budget.fund_mono hartLarge_le_instr).trans (BIUpdate.mono (Budget.fund_fuels _))
 
 /-! ## The rank of a label -/
@@ -84,7 +83,7 @@ macro "rank_lt" : tactic =>
 /-- **A boundary**, paid: `jump l` takes one paid instruction, and the hart continues with the
 code at `l`. -/
 theorem wpHartAt_jump_paid {l : Label} :
-    Budget.paid B L instr ⊢@{IProp GF} wpHartAt γs g h i c B (code l) gh gh -∗
+    Budget.paid B L instr ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
       wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HP K
   iapply wpHartAt_fupd
@@ -95,7 +94,7 @@ theorem wpHartAt_jump_paid {l : Label} :
 /-- **A boundary**, from the gas of a block: `jump l` takes one instruction from the gas, which
 stays the gas of the code at `l`. -/
 theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < μ) :
-    Budget.gas B L d μ ⊢@{IProp GF}
+    Budget.gas B L d μ ⊢@{PROP}
       (Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
       wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HG K
@@ -120,7 +119,7 @@ macro "gas_jump " colGt h:ident : tactic =>
 with a paid `.large`: the device takes its pop arm, with one more grant of `arm i`; or it stays
 at its loop head, and the witness gets a credit. -/
 theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
-    Fair.wit kw (.arm i) e ⊢@{IProp GF} Budget.paid B L .large -∗
+    Fair.wit kw (.arm i) e ⊢@{PROP} Budget.paid B L .large -∗
       (|={⊤,∅}=> ((|={∅,⊤}=> wpDevAt γs g i (addGrant (.arm i) c) B .pop gh gh) ∧
         (Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top gh gh))) -∗
       wpDevAt γs g i c B .top rh gh := by
@@ -139,7 +138,7 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
 /-- **The device's pop arm**, with a paid `.large` and the queue, the era's bytes and the events
 supplied under an update that may open invariants; the step keeps the counts. -/
 theorem wpDevAt_pop_acc :
-    Budget.paid B L .large ⊢@{IProp GF}
+    Budget.paid B L .large ⊢@{PROP}
       (|={⊤,∅}=> ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
         (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) ={∅,⊤}=∗
@@ -153,7 +152,7 @@ theorem wpDevAt_pop_acc :
 the step the caller, given the half of the record of the bill, proves the loop head at a bill of
 its choice in a model update. -/
 theorem wpDevAt_pop_acc_mupd :
-    Budget.paid B L .large ⊢@{IProp GF}
+    Budget.paid B L .large ⊢@{PROP}
       (|={⊤,∅}=> eraOver g ∨ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
         (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ billIs i B -∗
@@ -170,7 +169,7 @@ seed, for the one who gets it, and the cost `κ` paid at its own layer, for the 
 it. -/
 theorem bill_obl_new_paid {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer)
     (κ : Budget.Cost) :
-    billIs j B ⊢@{IProp GF} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
+    billIs j B ⊢@{PROP} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
       thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗
       Budget.seed {k} ℓ ∗ Budget.paid {k} ℓ κ := by
   iintro Hb Hk
