@@ -27,14 +27,14 @@ open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
 variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
-  [ToyGS GS] {rh gh : lwp.Hyp Expr Val PROP}
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [ToyGS_gen GS] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 /-! ## Namespaces -/
 
 /-- The global invariant on the events is apart from the invariant on what was sent and from the
 era's registry. -/
-theorem eventsN_subset_diff_sendN_regN [EraLabels PROP] (g : Nat) :
+theorem eventsN_subset_diff_sendN_regN [EraLabels_gen PROP] (g : Nat) :
     (↑eventsN : CoPset) ⊆ (⊤ \ ↑(sendN.@g)) \ ↑(eraSpec (PROP := PROP) g).regN := by
   intro p hp
   refine LawfulSet.mem_diff.mpr ⟨LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩,
@@ -46,7 +46,7 @@ theorem eventsN_subset_diff_sendN_regN [EraLabels PROP] (g : Nat) :
 
 section Round
 
-variable [TemporalInterp Expr State Event PROP]
+variable [TemporalInterp_gen Expr State Event PROP]
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
@@ -57,8 +57,8 @@ attempt of the loop head and then the pop, and the fuel of the witness's package
 for each credit. -/
 def deviceReserve : Measure := ℵ + ℵ * ▽
 
-omit [DecGS PROP K] [TemporalGS Expr State Event Lv GS] [ToyGS GS]
-  [TemporalInterp Expr State Event PROP] in
+omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
+  [TemporalInterp_gen Expr State Event PROP] in
 /-- The reserve of the device's promise is a large unit and the fuel of a package. -/
 theorem fuel_deviceReserve (k : OblId) (ℓ : Layer) :
     Obl.fuel (PROP := PROP) k ℓ deviceReserve ⊢ Obl.fuel k ℓ ℵ ∗ Obl.fuel k ℓ (ℵ * ▽) :=
@@ -95,7 +95,7 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
 
 end Round
 
-variable [EraLabels PROP] {cr : Nat → EraNames → K}
+variable [EraLabels_gen PROP] {cr : Nat → EraNames → K}
   [∀ g γs, Stored (resvContent (PROP := PROP) g γs) (cr g γs)] {ce : Nat → CrashRegistry.Names → K}
   [∀ g γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce g γr)] {ct : K}
   [Stored (toyContent (PROP := PROP)) ct]

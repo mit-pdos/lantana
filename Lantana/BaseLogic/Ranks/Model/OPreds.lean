@@ -29,7 +29,7 @@ variable {GF : WorldSig}
 
 section Defs
 
-variable [OSatGS GF.G] [OForestGS GF.G]
+variable [OSatGS_gen GF.G] [OForestGS_gen GF.G]
 
 instance parSelf_hasRank (p : Parent) : HasRank (parSelf (PROP := IProp GF) p) Rank.zero := by
   cases p <;> unfold parSelf <;> infer_instance

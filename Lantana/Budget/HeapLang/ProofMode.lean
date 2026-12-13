@@ -27,10 +27,10 @@ open scoped Lantana.Measure
 section Rules
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  {Idx : Type} [DecGS PROP K] [ModelGS Idx GS] [HeapGS Lv GS]
-  [TemporalInterp Exp State Empty PROP] [FairChoices Idx]
+  {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
+  [TemporalInterp_gen Exp State Empty PROP] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {r g : lwp.Hyp Exp Val PROP}
+  {r g : lwp.Hyp_gen Exp Val PROP}
 
 /-- One pure step of the redex of `e` that observes no witness, paid by the gas of the bill `G`,
 which stays the gas of the smaller size `μ'`. -/

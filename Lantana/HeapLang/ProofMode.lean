@@ -237,10 +237,10 @@ end InCtx
 section Tactic
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  {Idx : Type} [DecGS PROP K] [ModelGS Idx GS] [HeapGS Lv GS]
-  [TemporalInterp Exp State Empty PROP] [FairChoices Idx]
+  {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
+  [TemporalInterp_gen Exp State Empty PROP] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {r g : lwp.Hyp Exp Val PROP}
+  {r g : lwp.Hyp_gen Exp Val PROP}
 
 /-- The `n` pure steps of the redex of `e`, paid with `n` of the `n + m` units of fuel of the
 bill `G`. -/
@@ -282,7 +282,7 @@ section Steps
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
 
 /-- The precondition of a step without witnesses. -/
-theorem stepPre_nil {Idx : Type} [ModelGS Idx GS] (i : ThreadId) (G : OblIds) :
+theorem stepPre_nil {Idx : Type} [ModelGS_gen Idx GS] (i : ThreadId) (G : OblIds) :
     thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ stepPre (PROP := PROP) i G ∅ := by
   iintro HG HF
   simp only [stepPre]
@@ -290,7 +290,7 @@ theorem stepPre_nil {Idx : Type} [ModelGS Idx GS] (i : ThreadId) (G : OblIds) :
   iapply Wit.layers_empty
 
 /-- The precondition of a step that observes the witness `k` (of layer `ℓ`). -/
-theorem stepPre_wit {Idx : Type} [ModelGS Idx GS] (i : ThreadId) (G : OblIds) (k : OblId)
+theorem stepPre_wit {Idx : Type} [ModelGS_gen Idx GS] (i : ThreadId) (G : OblIds) (k : OblId)
     (ℓ : Layer) :
     thCarriers i G ⊢ Obl.fuels G ((1 : Nat) : Measure) -∗ Wit.layer k ℓ -∗
       stepPre (PROP := PROP) i G {k} := by
@@ -302,11 +302,11 @@ theorem stepPre_wit {Idx : Type} [ModelGS Idx GS] (i : ThreadId) (G : OblIds) (k
   iexists ℓ
   iexact Hk
 
-variable {Idx : Type} [DecGS PROP K] [ModelGS Idx GS] [HeapGS Lv GS]
-  [TemporalInterp Exp State Empty PROP]
+variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
+  [TemporalInterp_gen Exp State Empty PROP]
   [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {r g : lwp.Hyp Exp Val PROP}
+  {r g : lwp.Hyp_gen Exp Val PROP}
 
 /-- One pure step of the redex of `e` that observes no witness, paid with one of the `m + 1`
 units of fuel of the bill `G`. -/

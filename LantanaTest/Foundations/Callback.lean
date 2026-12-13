@@ -55,7 +55,7 @@ abbrev Call.expr (c : Call) : Exp :=
 def cost (n : Int) : Nat := 5 * n.toNat + 3
 
 variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] {Lv : Type _}
-  [Level Lv] {Idx : Type} [FairChoices Idx] [ModelGS Idx GS] [HeapGS Lv GS]
+  [Level Lv] {Idx : Type} [FairChoices Idx] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
 
 /-- The cell `l` at the knowledge `G`: it holds a task, each call of which is held by `G`. -/
 def cell (G : Call → PROP) (l : Loc) : PROP :=

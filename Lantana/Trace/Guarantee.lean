@@ -84,7 +84,7 @@ abbrev SysT (Expr State : Type) (PROP : Type _) :=
   Nat → State → ThreadPool Expr → PROP
 
 section Cert
-variable [MHistGS GS]
+variable [MHistGS_gen GS]
 
 /-- What the check at `n` at level `s` certifies of an entry of level below `s`: the property
 of an `always` entry; the left or the right property of an `until` entry, unless its obligation
@@ -114,7 +114,7 @@ theorem cert_mono {s t : Lv} {n : Nat} {τf : Nat → EventCfg Expr State Event}
 end Cert
 
 section Bundle
-variable [MHistGS GS] [TemporalGS Expr State Event Lv GS]
+variable [MHistGS_gen GS] [TemporalGS_gen Expr State Event Lv GS]
 
 /-- The bundle of the check at `n` at level `s`: a registry prefix ending with the marker of
 `n`, and the certificates of its entries. -/
@@ -136,9 +136,9 @@ theorem bundle_mono {s t : Lv} {l : List (Nat × RegEntry Lv (EventCfg Expr Stat
 end Bundle
 
 section Records
-variable {Idx : Type} [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
+variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
   [Language Expr State Event Val] [Crash Expr State Event Val]
-  [StateInterp Expr State Event PROP]
+  [StateInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
 /-- The physical step of `Sys`: from the system at `n` on a fair run, the system at `n + 1`, the
@@ -479,9 +479,9 @@ end Records
 /-! ## The canonical trace property -/
 
 section Canon
-variable {Idx : Type} [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
+variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
   [Language Expr State Event Val] [Crash Expr State Event Val]
-  [StateInterp Expr State Event PROP]
+  [StateInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
 /-- The canonical trace property guaranteed by `Q` at `s`: the meet of all trace properties
@@ -495,14 +495,14 @@ end Canon
 
 /-- `StateFact P φ`: the state interpretation, after any events, and `P` determine the state
 predicate `φ` (the rule is `guar_stateFact`). -/
-class StateFact [StateInterp Expr State Event PROP] (P : PROP)
+class StateFact [StateInterp_gen Expr State Event PROP] (P : PROP)
     (φ : outParam (State → ThreadPool Expr → Prop)) : Prop where
   state_fact : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
     stateInterp σ es tp ∗ P ⊢ ⌜φ σ tp⌝
 
 /-- `StateEventsFact P φ`: the state interpretation and `P` determine the predicate `φ` of the
 state, the events so far and the thread pool (the rule is `guar_stateEventsFact`). -/
-class StateEventsFact [StateInterp Expr State Event PROP] (P : PROP)
+class StateEventsFact [StateInterp_gen Expr State Event PROP] (P : PROP)
     (φ : outParam (State → List Event → ThreadPool Expr → Prop)) : Prop where
   stateEvents_fact : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
     stateInterp σ es tp ∗ P ⊢ ⌜φ σ es tp⌝

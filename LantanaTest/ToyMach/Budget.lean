@@ -54,10 +54,10 @@ error: rank_lt: the rank of the label is not below the rank of the gas:
 a wait or a unit has to pay for this boundary
 GF : WorldSig
 inst✝⁴ : InvGS GF
-inst✝³ : World.ModelGS Idx GF
-inst✝² : World.TemporalGS Expr State Event GF
-inst✝¹ : World.ToyGS GF
-inst✝ : World.TemporalInterp Expr State Event GF
+inst✝³ : ModelGS Idx GF
+inst✝² : TemporalGS Expr State Event GF
+inst✝¹ : ToyGS GF
+inst✝ : TemporalInterp Expr State Event GF
 γs : EraNames
 g : Nat
 h : HartId

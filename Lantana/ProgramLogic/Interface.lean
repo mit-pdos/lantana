@@ -9,8 +9,8 @@ public import NoStepIndex.ProgramLogic.Coinduction.Simulation
 
 /-! # `lWP` against an interface
 
-An interface `J : lwp.Iface Expr Val PROP` is a monotone operator on the families of `lWP`;
-interfaces form a lattice (`∅`, `∪`, `≤`, and `lwp.Iface.Sub` by instance search). The judgment
+An interface `J : lwp.Iface_gen Expr Val PROP` is a monotone operator on the families of `lWP`;
+interfaces form a lattice (`∅`, `∪`, `≤`, and `lwp.Iface_gen.Sub` by instance search). The judgment
 `lwpI s J r g = gpaco (preI s J) lwp.clo r g` steps by a step of the program or an operation of
 `J`, up to the closure of `lWP`; `lwp.client s J = lwpI s J ⊥ ⊥` is client code against `J`.
 Its rules are those of `lWP` that use only the base, a step and the closure, with coinduction
@@ -42,52 +42,52 @@ open scoped NoStepIndex.Lattice
 /-- An interface: a monotone operator on the families of `lWP`. `J.op X (i, E, e, Φ)`: thread `i`
 at the mask `E` running `e` with the postcondition `Φ` is at an operation of `J` whose
 precondition holds and whose continuations are in `X`. -/
-structure lwp.Iface (Expr Val : Type) (PROP : Type _) [BI PROP] where
+structure lwp.Iface_gen (Expr Val : Type) (PROP : Type _) [BI PROP] where
   /-- The operations. -/
-  op : lwp.Hyp Expr Val PROP → lwp.Hyp Expr Val PROP
+  op : lwp.Hyp_gen Expr Val PROP → lwp.Hyp_gen Expr Val PROP
   /-- Monotone in the continuations. -/
   mono : Lattice.Monotone op
 
-namespace lwp.Iface
+namespace lwp.Iface_gen
 
 variable {Expr Val : Type} {PROP : Type _} [BI PROP]
-  {J J' J₁ J₂ J₃ J₁' J₂' : lwp.Iface Expr Val PROP}
+  {J J' J₁ J₂ J₃ J₁' J₂' : lwp.Iface_gen Expr Val PROP}
 
 /-- The empty interface: no operation. -/
-instance : EmptyCollection (lwp.Iface Expr Val PROP) :=
+instance : EmptyCollection (lwp.Iface_gen Expr Val PROP) :=
   ⟨⟨fun _ => ⊥, fun _ _ _ => Lattice.le_refl _⟩⟩
 
 /-- The union of two interfaces. -/
-instance : Union (lwp.Iface Expr Val PROP) :=
+instance : Union (lwp.Iface_gen Expr Val PROP) :=
   ⟨fun J₁ J₂ => ⟨fun X => J₁.op X ⊔ J₂.op X,
     fun _ _ h => Lattice.sup_le_sup (J₁.mono h) (J₂.mono h)⟩⟩
 
 /-- `J ≤ J'`: every operation of `J` is one of `J'`. -/
-instance : LE (lwp.Iface Expr Val PROP) := ⟨fun J J' => ∀ X, J.op X ≤ J'.op X⟩
+instance : LE (lwp.Iface_gen Expr Val PROP) := ⟨fun J J' => ∀ X, J.op X ≤ J'.op X⟩
 
-@[simp] theorem op_mk (op : lwp.Hyp Expr Val PROP → lwp.Hyp Expr Val PROP)
-    (h : Lattice.Monotone op) : (⟨op, h⟩ : lwp.Iface Expr Val PROP).op = op := rfl
+@[simp] theorem op_mk (op : lwp.Hyp_gen Expr Val PROP → lwp.Hyp_gen Expr Val PROP)
+    (h : Lattice.Monotone op) : (⟨op, h⟩ : lwp.Iface_gen Expr Val PROP).op = op := rfl
 
-theorem empty_op (X : lwp.Hyp Expr Val PROP) : (∅ : lwp.Iface Expr Val PROP).op X = ⊥ := rfl
+theorem empty_op (X : lwp.Hyp_gen Expr Val PROP) : (∅ : lwp.Iface_gen Expr Val PROP).op X = ⊥ := rfl
 
-theorem union_op (J₁ J₂ : lwp.Iface Expr Val PROP) (X : lwp.Hyp Expr Val PROP) :
+theorem union_op (J₁ J₂ : lwp.Iface_gen Expr Val PROP) (X : lwp.Hyp_gen Expr Val PROP) :
     (J₁ ∪ J₂).op X = J₁.op X ⊔ J₂.op X := rfl
 
-theorem le_refl (J : lwp.Iface Expr Val PROP) : J ≤ J :=
+theorem le_refl (J : lwp.Iface_gen Expr Val PROP) : J ≤ J :=
   fun _ => Lattice.le_refl _
 
 theorem le_trans (h₁ : J₁ ≤ J₂) (h₂ : J₂ ≤ J₃) : J₁ ≤ J₃ :=
   fun X => Lattice.le_trans (h₁ X) (h₂ X)
 
-instance : Trans (α := lwp.Iface Expr Val PROP) (· ≤ ·) (· ≤ ·) (· ≤ ·) := ⟨le_trans⟩
+instance : Trans (α := lwp.Iface_gen Expr Val PROP) (· ≤ ·) (· ≤ ·) (· ≤ ·) := ⟨le_trans⟩
 
-theorem empty_le (J : lwp.Iface Expr Val PROP) : (∅ : lwp.Iface Expr Val PROP) ≤ J :=
+theorem empty_le (J : lwp.Iface_gen Expr Val PROP) : (∅ : lwp.Iface_gen Expr Val PROP) ≤ J :=
   fun _ => Lattice.bot_le _
 
-theorem le_union_left (J₁ J₂ : lwp.Iface Expr Val PROP) : J₁ ≤ J₁ ∪ J₂ :=
+theorem le_union_left (J₁ J₂ : lwp.Iface_gen Expr Val PROP) : J₁ ≤ J₁ ∪ J₂ :=
   fun _ => Lattice.le_sup_left
 
-theorem le_union_right (J₁ J₂ : lwp.Iface Expr Val PROP) : J₂ ≤ J₁ ∪ J₂ :=
+theorem le_union_right (J₁ J₂ : lwp.Iface_gen Expr Val PROP) : J₂ ≤ J₁ ∪ J₂ :=
   fun _ => Lattice.le_sup_right
 
 theorem union_le (h₁ : J₁ ≤ J) (h₂ : J₂ ≤ J) : J₁ ∪ J₂ ≤ J :=
@@ -98,13 +98,13 @@ theorem union_mono (h₁ : J₁ ≤ J₁') (h₂ : J₂ ≤ J₂') : J₁ ∪ J�
 
 /-- `J` is contained in `J'`, found by instance search in a tree of unions: reflexivity, either
 side of a union, a union of contained interfaces, and the empty interface. -/
-class Sub (J J' : lwp.Iface Expr Val PROP) : Prop where
+class Sub (J J' : lwp.Iface_gen Expr Val PROP) : Prop where
   /-- The containment. -/
   le : J ≤ J'
 
 namespace Sub
 
-instance refl (J : lwp.Iface Expr Val PROP) : Sub J J := ⟨le_refl J⟩
+instance refl (J : lwp.Iface_gen Expr Val PROP) : Sub J J := ⟨le_refl J⟩
 
 instance left [h : Sub J J₁] : Sub J (J₁ ∪ J₂) := ⟨le_trans h.le (le_union_left _ _)⟩
 
@@ -112,42 +112,44 @@ instance right [h : Sub J J₂] : Sub J (J₁ ∪ J₂) := ⟨le_trans h.le (le_
 
 instance union [h₁ : Sub J₁ J] [h₂ : Sub J₂ J] : Sub (J₁ ∪ J₂) J := ⟨union_le h₁.le h₂.le⟩
 
-instance (priority := low) ofEmpty (J : lwp.Iface Expr Val PROP) : Sub ∅ J := ⟨empty_le J⟩
+instance (priority := low) ofEmpty (J : lwp.Iface_gen Expr Val PROP) : Sub ∅ J := ⟨empty_le J⟩
 
 end Sub
 
-end lwp.Iface
+end lwp.Iface_gen
 
 section Lwp
 
 variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv PROP]
-  [TemporalInterp Expr State Event PROP]
+  [ModelGS_gen Idx G] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv PROP]
+  [TemporalInterp_gen Expr State Event PROP]
 
 namespace lwp.Internal
 
 /-- The step against the interface `J`: a step of the program or an operation of `J`. -/
-def preI (s : Stuckness) (J : lwp.Iface Expr Val PROP) (X : lwp.Hyp Expr Val PROP) :
-    lwp.Hyp Expr Val PROP :=
+def preI (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) (X : lwp.Hyp_gen Expr Val PROP) :
+    lwp.Hyp_gen Expr Val PROP :=
   pre' s X ⊔ J.op X
 
-theorem preI_mono (s : Stuckness) (J : lwp.Iface Expr Val PROP) :
+theorem preI_mono (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) :
     Lattice.Monotone (preI (Expr := Expr) s J) :=
   fun _ _ h => Lattice.sup_le_sup (pre'_mono s h) (J.mono h)
 
-theorem pre'_le_preI (s : Stuckness) (J : lwp.Iface Expr Val PROP) (X : lwp.Hyp Expr Val PROP) :
+theorem pre'_le_preI (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP)
+    (X : lwp.Hyp_gen Expr Val PROP) :
     pre' s X ≤ preI s J X :=
   Lattice.le_sup_left
 
-theorem op_le_preI (s : Stuckness) (J : lwp.Iface Expr Val PROP) (X : lwp.Hyp Expr Val PROP) :
+theorem op_le_preI (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP)
+    (X : lwp.Hyp_gen Expr Val PROP) :
     J.op X ≤ preI s J X :=
   Lattice.le_sup_right
 
 theorem preI_empty (s : Stuckness) :
-    preI (Expr := Expr) s (∅ : lwp.Iface Expr Val PROP) = pre' s :=
+    preI (Expr := Expr) s (∅ : lwp.Iface_gen Expr Val PROP) = pre' s :=
   funext fun _ => Lattice.sup_eq_left (Lattice.bot_le _)
 
 end lwp.Internal
@@ -156,23 +158,24 @@ open lwp.Internal
 
 /-- `lWP` against the interface `J`, with the hypotheses `r` (at once) and `g` (after a step),
 as a family on the arguments `(i, E, e, Φ)`. -/
-def lwpI (s : Stuckness) (J : lwp.Iface Expr Val PROP) (r g : lwp.Hyp Expr Val PROP) :
-    lwp.Hyp Expr Val PROP :=
+def lwpI (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) (r g : lwp.Hyp_gen Expr Val PROP) :
+    lwp.Hyp_gen Expr Val PROP :=
   Lattice.gpaco (preI s J) lwp.clo r g
 
 /-- Client code against `J`. -/
-abbrev lwp.client (s : Stuckness) (J : lwp.Iface Expr Val PROP) : lwp.Hyp Expr Val PROP :=
+abbrev lwp.client (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) : lwp.Hyp_gen Expr Val PROP :=
   lwpI s J ⊥ ⊥
 
 /-! ## The judgment against an interface -/
 
 section Basic
 
-variable {s s₁ s₂ : Stuckness} {J J' : lwp.Iface Expr Val PROP} {r g r' g' : lwp.Hyp Expr Val PROP}
+variable {s s₁ s₂ : Stuckness} {J J' : lwp.Iface_gen Expr Val PROP}
+  {r g r' g' : lwp.Hyp_gen Expr Val PROP}
   {i : ThreadId} {E E₁ E₂ : CoPset} {e : Expr} {Φ Ψ : Val → PROP} {P : PROP}
 
 theorem lwpI_empty :
-    lwpI s (∅ : lwp.Iface Expr Val PROP) r g (i, E, e, Φ) = lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
+    lwpI s (∅ : lwp.Iface_gen Expr Val PROP) r g (i, E, e, Φ) = lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   unfold lwpI
   rw [preI_empty]
   rfl
@@ -212,13 +215,13 @@ theorem lwpI_op_apply : J.op (lwpI s J g g) (i, E, e, Φ) ⊢ lwpI s J r g (i, E
   Lattice.pi_le_iff_entails.1 lwpI_op (i, E, e, Φ)
 
 /-- An operation of an interface `J₀` contained in `J`, by instance search
-(`lwp.Iface.Sub`). -/
-theorem lwpI_op_of_sub (J₀ : lwp.Iface Expr Val PROP) [h : J₀.Sub J] :
+(`lwp.Iface_gen.Sub`). -/
+theorem lwpI_op_of_sub (J₀ : lwp.Iface_gen Expr Val PROP) [h : J₀.Sub J] :
     J₀.op (lwpI s J g g) (i, E, e, Φ) ⊢ lwpI s J r g (i, E, e, Φ) :=
   (Lattice.pi_le_iff_entails.1 (h.le _) (i, E, e, Φ)).trans lwpI_op_apply
 
 /-- A part of the closure of `lWP` applied to the judgment is absorbed by it. -/
-theorem lwpI_clo_apply {part : lwp.Hyp Expr Val PROP → lwp.Hyp Expr Val PROP}
+theorem lwpI_clo_apply {part : lwp.Hyp_gen Expr Val PROP → lwp.Hyp_gen Expr Val PROP}
     (hpart : ∀ X, part X ≤ lwp.clo X) (a : lwp.Internal.Args) :
     part (lwpI s J r g) a ⊢ lwpI s J r g a :=
   Lattice.pi_le_iff_entails.1 (Lattice.le_trans (hpart _) lwpI_clo) a
@@ -431,8 +434,8 @@ theorem lwpI_value' {v : Val} : Φ v ⊢ lwpI s J r g (i, E, (v : Expr), Φ) :=
 
 /-- Coinduction (`Lattice.gpaco_cofix`): the family `l` satisfies `lwpI s J r g` if it satisfies
 `lwpI s J r g'` at every `g'` above `g` and `l`. -/
-theorem lwpI_cofix {l : lwp.Hyp Expr Val PROP}
-    (h : ∀ g' : lwp.Hyp Expr Val PROP, g ≤ g' → l ≤ g' → ∀ a, l a ⊢ lwpI s J r g' a) :
+theorem lwpI_cofix {l : lwp.Hyp_gen Expr Val PROP}
+    (h : ∀ g' : lwp.Hyp_gen Expr Val PROP, g ≤ g' → l ≤ g' → ∀ a, l a ⊢ lwpI s J r g' a) :
     l (i, E, e, Φ) ⊢ lwpI s J r g (i, E, e, Φ) :=
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_cofix (preI_mono s J) lwp.clo_monotone
     fun g' hg hl => Lattice.pi_le_iff_entails.2 (h g' hg hl)) (i, E, e, Φ)
@@ -441,7 +444,7 @@ theorem lwpI_cofix {l : lwp.Hyp Expr Val PROP}
 (`Lattice.gpaco_cofix_indexed`). -/
 theorem lwpI_cofix_indexed {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset}
     {e : A → Expr} {Φ : A → Val → PROP}
-    (h : ∀ g' : lwp.Hyp Expr Val PROP, g ≤ g' → (∀ x, I x ⊢ g' (i x, E x, e x, Φ x)) →
+    (h : ∀ g' : lwp.Hyp_gen Expr Val PROP, g ≤ g' → (∀ x, I x ⊢ g' (i x, E x, e x, Φ x)) →
       ∀ x, I x ⊢ lwpI s J r g' (i x, E x, e x, Φ x))
     (x : A) : I x ⊢ lwpI s J r g (i x, E x, e x, Φ x) :=
   Lattice.gpaco_cofix_indexed (preI_mono s J) lwp.clo_monotone
@@ -451,11 +454,11 @@ theorem lwpI_cofix_indexed {A : Type _} {I : A → PROP} {i : A → ThreadId} {E
 fact (`lwpI_cofix_indexed` at `□ P ∗ I x`). -/
 theorem lwpI_coind_gen_le {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset}
     {e : A → Expr} {Φ : A → Val → PROP} :
-    □ (∀ g' : lwp.Hyp Expr Val PROP, ⌜g ≤ g'⌝ -∗
+    □ (∀ g' : lwp.Hyp_gen Expr Val PROP, ⌜g ≤ g'⌝ -∗
         □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
         ∀ x, I x -∗ lwpI s J r g' (i x, E x, e x, Φ x)) ⊢
       ∀ x, I x -∗ lwpI s J r g (i x, E x, e x, Φ x) := by
-  suffices h : ∀ P : PROP, (P ⊢ ∀ g' : lwp.Hyp Expr Val PROP, ⌜g ≤ g'⌝ -∗
+  suffices h : ∀ P : PROP, (P ⊢ ∀ g' : lwp.Hyp_gen Expr Val PROP, ⌜g ≤ g'⌝ -∗
       □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
         ∀ x, I x -∗ lwpI s J r g' (i x, E x, e x, Φ x)) →
       □ P ⊢ ∀ x, I x -∗ lwpI s J r g (i x, E x, e x, Φ x) from h _ .rfl
@@ -479,7 +482,7 @@ theorem lwpI_coind_gen_le {A : Type _} {I : A → PROP} {i : A → ThreadId} {E 
 
 /-- Coinduction over a family at a fixed thread and mask (`lwp_coind_le`). -/
 theorem lwpI_coind_le {A : Type _} {I : A → PROP} {e : A → Expr} {Φ : A → Val → PROP} :
-    □ (∀ g' : lwp.Hyp Expr Val PROP, ⌜g ≤ g'⌝ -∗
+    □ (∀ g' : lwp.Hyp_gen Expr Val PROP, ⌜g ≤ g'⌝ -∗
         □ (∀ x, I x -∗ g' (i, E, e x, Φ x)) -∗
         ∀ x, I x -∗ lwpI s J r g' (i, E, e x, Φ x)) ⊢
       ∀ x, I x -∗ lwpI s J r g (i, E, e x, Φ x) :=
@@ -526,15 +529,15 @@ theorem lwp.pre_sep_persistent [Persistent R] {i : ThreadId} {E : CoPset} {e : E
       · iexact Hefs
 
 /-- `R ∗ ·` on families. -/
-abbrev lwp.sepHyp (R : PROP) (X : lwp.Hyp Expr Val PROP) : lwp.Hyp Expr Val PROP :=
+abbrev lwp.sepHyp (R : PROP) (X : lwp.Hyp_gen Expr Val PROP) : lwp.Hyp_gen Expr Val PROP :=
   fun a => iprop(R ∗ X a)
 
 /-- `R -∗ ·` on families, the right adjoint of `lwp.sepHyp R`. -/
-private abbrev lwp.wandHyp (R : PROP) (Y : lwp.Hyp Expr Val PROP) : lwp.Hyp Expr Val PROP :=
+private abbrev lwp.wandHyp (R : PROP) (Y : lwp.Hyp_gen Expr Val PROP) : lwp.Hyp_gen Expr Val PROP :=
   fun a => iprop(R -∗ Y a)
 
 omit [DecGS PROP K] in
-private theorem lwp.sepHyp_le_iff (X Y : lwp.Hyp Expr Val PROP) :
+private theorem lwp.sepHyp_le_iff (X Y : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R X ≤ Y ↔ X ≤ lwp.wandHyp R Y := by
   rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
   exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩
@@ -543,7 +546,7 @@ omit [Fairness.Assumptions Idx Expr State] [DecGS PROP K]
   [Crash Expr State Event Val] L in
 /-- `R ∗ ·` commutes with bind (`R` persistent: it goes to the expression and to the
 continuation). -/
-theorem lwp.bindClo_sepHyp [Persistent R] (W : lwp.Hyp Expr Val PROP) :
+theorem lwp.bindClo_sepHyp [Persistent R] (W : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (lwp.bindClo W) ≤ lwp.bindClo (lwp.sepHyp R W) :=
   Lattice.pi_le_iff_entails.2 fun ⟨i, E, e', Φ⟩ => by
   dsimp only [lwp.bindClo, lwp.sepHyp]
@@ -562,7 +565,7 @@ theorem lwp.bindClo_sepHyp [Persistent R] (W : lwp.Hyp Expr Val PROP) :
     · iapply HK $$ HΨ
 
 omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.weakenClo_sepHyp (W : lwp.Hyp Expr Val PROP) :
+theorem lwp.weakenClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (lwp.weakenClo W) ≤ lwp.weakenClo (lwp.sepHyp R W) :=
   Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => by
   dsimp only [lwp.weakenClo, lwp.sepHyp]
@@ -578,14 +581,14 @@ theorem lwp.weakenClo_sepHyp (W : lwp.Hyp Expr Val PROP) :
   · iexact HK
 
 omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.mupdClo_sepHyp (W : lwp.Hyp Expr Val PROP) :
+theorem lwp.mupdClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (lwp.mupdClo W) ≤ lwp.mupdClo (lwp.sepHyp R W) :=
   Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => mupd_frame_left
 
 omit [Fairness.Assumptions Idx Expr State] in
 /-- `R ∗ ·` commutes with the custody of the state interpretation: `R` is carried into the
 premise and framed through its updates. -/
-theorem lwp.stateInterpClo_sepHyp (W : lwp.Hyp Expr Val PROP) :
+theorem lwp.stateInterpClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (lwp.stateInterpClo W) ≤ lwp.stateInterpClo (lwp.sepHyp R W) :=
   Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => by
   dsimp only [lwp.stateInterpClo, lwp.sepHyp]
@@ -608,7 +611,7 @@ theorem lwp.stateInterpClo_sepHyp (W : lwp.Hyp Expr Val PROP) :
 
 omit [Fairness.Assumptions Idx Expr State] in
 /-- `R ∗ ·` maps the closure of `lWP` into itself. -/
-theorem lwp.clo_sepHyp [Persistent R] (W : lwp.Hyp Expr Val PROP) :
+theorem lwp.clo_sepHyp [Persistent R] (W : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (lwp.clo W) ≤ lwp.clo (lwp.sepHyp R W) :=
   Lattice.galois_sup_le (lwp.sepHyp_le_iff (R := R))
     (Lattice.galois_sup_le (lwp.sepHyp_le_iff (R := R))
@@ -619,7 +622,7 @@ theorem lwp.clo_sepHyp [Persistent R] (W : lwp.Hyp Expr Val PROP) :
     (Lattice.le_trans (lwp.stateInterpClo_sepHyp W) lwp.stateInterpClo_le_clo)
 
 /-- The step part of linking on families. -/
-theorem lwp.Internal.pre'_sepHyp [Persistent R] (X : lwp.Hyp Expr Val PROP) :
+theorem lwp.Internal.pre'_sepHyp [Persistent R] (X : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (pre' s X) ≤ pre' s (lwp.sepHyp R X) := fun ⟨_, _, _, _⟩ =>
   lwp.pre_sep_persistent
 
@@ -627,7 +630,7 @@ theorem lwp.Internal.pre'_sepHyp [Persistent R] (X : lwp.Hyp Expr Val PROP) :
 `J'`, provided every operation of `J` with `R` is implemented against `J'` by a judgment whose
 guarded hypothesis is client code with `R` (after at least one step, the implementation may
 continue as client code, in tail position or under its own evaluation context). -/
-theorem lwpI_link {J J' : lwp.Iface Expr Val PROP} [Persistent R]
+theorem lwpI_link {J J' : lwp.Iface_gen Expr Val PROP} [Persistent R]
     (hlink : ∀ a, R ∗ J.op (lwp.client s J) a ⊢
       lwpI s J' ⊥ (lwp.sepHyp R (lwp.client s J)) a) :
     ∀ a, R ∗ lwp.client s J a ⊢ lwp.client s J' a := by
@@ -642,7 +645,7 @@ theorem lwpI_link {J J' : lwp.Iface Expr Val PROP} [Persistent R]
   exact Lattice.pi_le_iff_entails.1 key
 
 /-- The linking obligation of a union of interfaces, from those of its two parts. -/
-theorem lwpI_link_union {J J₁ J₂ J' : lwp.Iface Expr Val PROP}
+theorem lwpI_link_union {J J₁ J₂ J' : lwp.Iface_gen Expr Val PROP}
     (h₁ : ∀ a, R ∗ J₁.op (lwp.client s J) a ⊢ lwpI s J' ⊥ (lwp.sepHyp R (lwp.client s J)) a)
     (h₂ : ∀ a, R ∗ J₂.op (lwp.client s J) a ⊢ lwpI s J' ⊥ (lwp.sepHyp R (lwp.client s J)) a) :
     ∀ a, R ∗ (J₁ ∪ J₂).op (lwp.client s J) a ⊢
@@ -651,7 +654,7 @@ theorem lwpI_link_union {J J₁ J₂ J' : lwp.Iface Expr Val PROP}
     or_elim (h₁ a) (h₂ a)
 
 /-- Linking against the empty residual interface: a plain `lWP`. -/
-theorem lwpI_link_closed {J : lwp.Iface Expr Val PROP} [Persistent R]
+theorem lwpI_link_closed {J : lwp.Iface_gen Expr Val PROP} [Persistent R]
     (hlink : ∀ a, R ∗ J.op (lwp.client s J) a ⊢
       lwpI s ∅ ⊥ (lwp.sepHyp R (lwp.client s J)) a)
     {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → PROP} :
@@ -662,7 +665,7 @@ theorem lwpI_link_closed {J : lwp.Iface Expr Val PROP} [Persistent R]
 of a non-value `e` and a continuation from its postcondition into the guarded hypothesis give
 `lwpI` at any hypotheses: one step of the plain judgment (`lwp_unfold`), then bind in the empty
 context, the continuation being usable after the step. -/
-theorem lwpI_of_lwp_guarded {J : lwp.Iface Expr Val PROP} {r g : lwp.Hyp Expr Val PROP}
+theorem lwpI_of_lwp_guarded {J : lwp.Iface_gen Expr Val PROP} {r g : lwp.Hyp_gen Expr Val PROP}
     {i : ThreadId} {E : CoPset} {e : Expr} {Φ Q : Val → PROP} (he : toVal e = none) :
     lWP e @ s; i; E {{ Q }} ∗ (∀ w, Q w -∗ g (i, E, (w : Expr), Φ)) ⊢
       lwpI s J r g (i, E, e, Φ) := by
@@ -692,7 +695,8 @@ theorem lwpI_of_lwp_guarded {J : lwp.Iface Expr Val PROP} {r g : lwp.Hyp Expr Va
 at `lWP⟨G, G⟩` where `G` contains client code with `R` (after a step of `lwp_lwpI_gen_apply`, or
 any `G` above it after `lwp_coind`), client code `e` against `J`, at any postcondition `Ψ`, runs
 under an evaluation context `K` of the implementation, which continues afterwards. -/
-theorem lwp_run_client {J : lwp.Iface Expr Val PROP} {G : lwp.Hyp Expr Val PROP} [Persistent R]
+theorem lwp_run_client {J : lwp.Iface_gen Expr Val PROP} {G : lwp.Hyp_gen Expr Val PROP}
+    [Persistent R]
     (hG : lwp.sepHyp R (lwp.client s J) ≤ G) (K : Ectx) [Language.Context (fill (Expr := Expr) K)]
     {i : ThreadId} {E : CoPset} {e : Expr} {Ψ Φ : Val → PROP} :
     R ∗ lwp.client s J (i, E, e, Ψ) ∗
@@ -708,7 +712,8 @@ theorem lwp_run_client {J : lwp.Iface Expr Val PROP} {G : lwp.Hyp Expr Val PROP}
 
 /-- `lwp_run_client` in the empty context: the implementation continues after the client code
 returns. -/
-theorem lwp_run_client_tail {J : lwp.Iface Expr Val PROP} {G : lwp.Hyp Expr Val PROP} [Persistent R]
+theorem lwp_run_client_tail {J : lwp.Iface_gen Expr Val PROP} {G : lwp.Hyp_gen Expr Val PROP}
+    [Persistent R]
     (hG : lwp.sepHyp R (lwp.client s J) ≤ G)
     {i : ThreadId} {E : CoPset} {e : Expr} {Ψ Φ : Val → PROP} :
     R ∗ lwp.client s J (i, E, e, Ψ) ∗

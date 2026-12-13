@@ -25,7 +25,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open scoped Lantana.Measure Ordinals.Ordinal
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  {Idx : Type} [ModelGS Idx GS]
+  {Idx : Type} [ModelGS_gen Idx GS]
 
 /-- The measure `μ` for each obligation of `G`, in fuel of the layer `L`. -/
 def fund (G : OblIds) (L : Layer) (μ : Measure) : PROP :=
@@ -308,8 +308,8 @@ theorem seed_union (A B : OblIds) (ℓ : Layer) :
 /-! ## New obligations -/
 
 section New
-variable {Expr State Event : Type} [DecGS PROP K] [TemporalGS Expr State Event Lv GS]
-  [StateInterp Expr State Event PROP] [TemporalInterp Expr State Event PROP]
+variable {Expr State Event : Type} [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS]
+  [StateInterp_gen Expr State Event PROP] [TemporalInterp_gen Expr State Event PROP]
 
 /-- A new obligation of the layer `ℓ`: it carries a seed, for the one who gets it, and the cost
 `κ` paid at its own layer, for the one who creates it. -/

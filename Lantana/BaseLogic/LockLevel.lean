@@ -29,13 +29,13 @@ abbrev LayerLe : Layer → Layer → Prop := (· ≤ ·)
 abbrev LockLevelR : Type 1 := AuthMra LayerLe
 
 /-- The camera of the lock levels is in the ghost signature `G`. -/
-class LockLevelG (G : GSig) where
+class LockLevelG_gen (G : GSig) where
   elem : Ghost.ElemG G LockLevelR
 
-attribute [reducible, instance] LockLevelG.elem
+attribute [reducible, instance] LockLevelG_gen.elem
 
 section LockLevel
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [LockLevelG G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [LockLevelG_gen G]
 
 /-- The fraction `dq` of the authority of the level `γ`, at `ℓ`. -/
 def lockLevel (γ : GName) (dq : DFrac) (ℓ : Layer) : PROP :=

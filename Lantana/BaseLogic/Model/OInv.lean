@@ -26,7 +26,7 @@ namespace OSat
 
 section Variant
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
 
 /-- The content of an obligation invariant. -/
 def variant (k : OblId) (q : Qp) (P R : PROP) : PROP :=
@@ -38,7 +38,7 @@ theorem variant_unfold (k : OblId) (q : Qp) (P R : PROP) :
 end Variant
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] [DecGS PROP K]
-  [OSatGS G]
+  [OSatGS_gen G]
 
 /-- The invariant over the state of obligation `k`. -/
 def oinv (N : Namespace) (k : OblId) (q : Qp) (P R : PROP) {c : K}

@@ -13,8 +13,8 @@ public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 
 A crash registry is one "always" formula per group of threads that one step can crash together.
 A group's `Readings` read its promises, its link and its dead state as trace properties, and its
-`Spec … s` adds the namespace, the layers, the labels of its promises' contents, and the link and
-the dead state with their guarantees at the level `s` of its promises.  The records are `own`,
+`Spec_gen … s` adds the namespace, the layers, the labels of its promises' contents, and the link
+and the dead state with their guarantees at the level `s` of its promises.  The records are `own`,
 `kids` and `members`, with the bookkeeping `Wf`; `promisePers` is what the registry keeps of a
 promise.  `alloc` and `register` start a group, `registry_acc` opens it, and `guarAt_content`
 is its guarantee.  The ranks are in `Lantana.Trace.Ranks.CrashRegistry.Basic`.  See
@@ -38,12 +38,13 @@ structure CrashRegistry.Member where
 /-- The cameras of crash registries with tags `Tag`: the members, the records of the promises
 (their tags and parents) and the log of the registered promises with their tags. The children's
 records use the model's camera of children maps. -/
-class CrashRegistryG (GS : GSig) (Tag : Type) where
-  [memberG : GhostVarG GS (List CrashRegistry.Member)]
-  [recordG : GhostMapG GS OblId (Tag × Parent) OblMap]
-  [logG : MonoListG GS (OblId × Tag)]
+class CrashRegistryG_gen (GS : GSig) (Tag : Type) where
+  [memberG : GhostVarG_gen GS (List CrashRegistry.Member)]
+  [recordG : GhostMapG_gen GS OblId (Tag × Parent) OblMap]
+  [logG : MonoListG_gen GS (OblId × Tag)]
 
-attribute [reducible, instance] CrashRegistryG.memberG CrashRegistryG.recordG CrashRegistryG.logG
+attribute [reducible, instance] CrashRegistryG_gen.memberG CrashRegistryG_gen.recordG
+  CrashRegistryG_gen.logG
 
 namespace CrashRegistry
 
@@ -77,16 +78,16 @@ end Readings
 
 variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
   {Nm K : Type _} [LogicG PROP GS Nm K] [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS Idx GS]
-  [TemporalGS Expr State Event Lv GS]
-  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS]
+  [TemporalGS_gen Expr State Event Lv GS]
+  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
 
 variable (Expr State Event PROP) in
 /-- What a group whose promises are at the level `s` fixes: its readings, its namespace, the
 layer of a promise with each tag, the labels under which its promises' contents are stored, the
 link between the registered tags and the state, and the dead state, each with the guarantee of
 its reading at `s`. -/
-structure Spec (Tag : Type) (s : Lv) extends Readings Expr State Event Tag where
+structure Spec_gen (Tag : Type) (s : Lv) extends Readings Expr State Event Tag where
   /-- The namespace of the group: the registry's invariant and the promises' are below it. -/
   N : Namespace
   /-- The layer of a promise with tag `t`. -/
@@ -101,26 +102,26 @@ structure Spec (Tag : Type) (s : Lv) extends Readings Expr State Event Tag where
   guar_dead : ⊢ dead ⊨ₜ[s] deadSpec
   [dead_persistent : Persistent dead]
 
-attribute [instance] Spec.dead_persistent
+attribute [instance] Spec_gen.dead_persistent
 
 variable {Tag : Type} {s : Lv}
 
 /-- The namespace of the registry's invariant. -/
-abbrev Spec.regN (S : Spec Expr State Event PROP Tag s) : Namespace := S.N.@"reg"
+abbrev Spec_gen.regN (S : Spec_gen Expr State Event PROP Tag s) : Namespace := S.N.@"reg"
 
 /-- The namespace below which the promises' invariants lie, `S.oblN.@k` for promise `k`. -/
-abbrev Spec.oblN (S : Spec Expr State Event PROP Tag s) : Namespace := S.N.@"obl"
+abbrev Spec_gen.oblN (S : Spec_gen Expr State Event PROP Tag s) : Namespace := S.N.@"obl"
 
-theorem Spec.regN_subset (S : Spec Expr State Event PROP Tag s) {E : CoPset}
+theorem Spec_gen.regN_subset (S : Spec_gen Expr State Event PROP Tag s) {E : CoPset}
     (hN : ↑S.N ⊆ E) : ↑S.regN ⊆ E :=
   nclose_subseteq' _ hN
 
-theorem Spec.oblN_subset_diff (S : Spec Expr State Event PROP Tag s) {E : CoPset}
+theorem Spec_gen.oblN_subset_diff (S : Spec_gen Expr State Event PROP Tag s) {E : CoPset}
     (hN : ↑S.N ⊆ E) : ↑S.oblN ⊆ E \ ↑S.regN := fun p hp =>
   LawfulSet.mem_diff.2 ⟨nclose_subseteq' _ hN p hp,
     fun hr => ndot_ne_disjoint S.N (by decide : "obl" ≠ "reg") p ⟨hp, hr⟩⟩
 
-theorem Spec.oblN_ndot_subset_diff (S : Spec Expr State Event PROP Tag s) {E : CoPset}
+theorem Spec_gen.oblN_ndot_subset_diff (S : Spec_gen Expr State Event PROP Tag s) {E : CoPset}
     (hN : ↑S.N ⊆ E) (k : OblId) : ↑(S.oblN.@k) ⊆ E \ ↑S.regN := fun p hp =>
   S.oblN_subset_diff hN p (nclose_subseteq _ k p hp)
 
@@ -138,7 +139,7 @@ structure Names where
   logName : GName
 
 section Records
-variable [GhostVarG GS (List Member)]
+variable [GhostVarG_gen GS (List Member)]
 
 /-- Half of the record of the members, the threads whose nodes the registry holds. The registry
 holds the other half: the holder of this one knows the members exactly, and with it a member is
@@ -193,7 +194,7 @@ def kidsAuth (γ : Names) (C : ParentMap OblIds) : PROP :=
 
 
 
-variable [CrashRegistryG GS Tag]
+variable [CrashRegistryG_gen GS Tag]
 
 /-- The record of promise `k`: its tag `t` and its parent `p` (exclusive). -/
 def own (γ : Names) (k : OblId) (t : Tag) (p : Parent) : PROP :=
@@ -213,17 +214,19 @@ def logAuth (γ : Names) (l : List (OblId × Tag)) : PROP :=
 /-- The persistent part of promise `k` with tag `t`, left formula `P` and right formula `Q`: its
 until at level `s`, read with the tag's readings, in the namespace `S.oblN.@k`, whose content is
 stored under a label of the group. The right formula is not kept. -/
-def promisePers (S : Spec Expr State Event PROP Tag s) (k : OblId) (t : Tag) (P _Q : PROP) : PROP :=
+def promisePers (S : Spec_gen Expr State Event PROP Tag s) (k : OblId) (t : Tag)
+    (P _Q : PROP) : PROP :=
   iprop(∃ (c : K) (_ : Stored (Obl.content k P (untilDischarged s k (S.goal t))) c)
     (_ : S.labels c), untilIGuarPers s (S.oblN.@k) k P (S.left t) (S.goal t))
 
-instance promisePers_persistent (S : Spec Expr State Event PROP Tag s) (k : OblId) (t : Tag)
+instance promisePers_persistent (S : Spec_gen Expr State Event PROP Tag s) (k : OblId) (t : Tag)
     (P Q : PROP) : Persistent (promisePers S k t P Q) := by
   unfold promisePers; infer_instance
 
-omit [CrashRegistryG GS Tag] in
+omit [CrashRegistryG_gen GS Tag] in
 /-- The persistent part of a promise, from its until and the label of its content. -/
-theorem promisePers_intro (S : Spec Expr State Event PROP Tag s) (k : OblId) (t : Tag) (P Q : PROP)
+theorem promisePers_intro (S : Spec_gen Expr State Event PROP Tag s) (k : OblId) (t : Tag)
+    (P Q : PROP)
     {c : K} [Stored (Obl.content k P (untilDischarged s k (S.goal t))) c] (hc : S.labels c) :
     untilIGuarPers s (S.oblN.@k) k P (S.left t) (S.goal t) ⊢ promisePers S k t P Q := by
   unfold promisePers
@@ -750,7 +753,7 @@ def nodeHandle : Parent → PROP
 /-- The first-order part of a live registry at the tags `tags`, for the log `l`: half of the
 record of the members, the authoritative records, the nodes and, for each registered promise, the
 registry's half of its assignment and its layer. -/
-def core (S : Spec Expr State Event PROP Tag s) (γ : Names) (tags : OblMap Tag)
+def core (S : Spec_gen Expr State Event PROP Tag s) (γ : Names) (tags : OblMap Tag)
     (l : List (OblId × Tag)) : PROP :=
   iprop(∃ (js : List ThreadId) (R : OblMap (Tag × Parent)) (C : ParentMap OblIds),
     ⌜Wf js R C l ∧ tagsOf R = tags⌝ ∗ members γ js ∗ recordAuth γ R ∗ kidsAuth γ C ∗
@@ -759,32 +762,33 @@ def core (S : Spec Expr State Event PROP Tag s) (γ : Names) (tags : OblMap Tag)
 
 /-- The registry of a live group at the registered tags `tags`: the log, the first-order part,
 and the persistent part of every promise of the log. -/
-def live (S : Spec Expr State Event PROP Tag s) (γ : Names) (tags : OblMap Tag) : PROP :=
+def live (S : Spec_gen Expr State Event PROP Tag s) (γ : Names) (tags : OblMap Tag) : PROP :=
   iprop(∃ l, logAuth γ l ∗ core S γ tags l ∗
     [∗list] x ∈ l, ∃ P Q : PROP, promisePers S x.1 x.2 P Q)
 
 /-- The content of the registry's invariant: the live registry with the link at its tags, or the
 dead state. -/
-def content (S : Spec Expr State Event PROP Tag s) (γ : Names) : PROP :=
+def content (S : Spec_gen Expr State Event PROP Tag s) (γ : Names) : PROP :=
   iprop((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead)
 
 /-- The reading of the content: the reading of the group's readings. -/
-def spec (S : Spec Expr State Event PROP Tag s) : TrProp (EventCfg Expr State Event) :=
+def spec (S : Spec_gen Expr State Event PROP Tag s) : TrProp (EventCfg Expr State Event) :=
   S.toReadings.spec
 
 /-- The registry: its content, stored under the label `c`, in an "always" formula at the level
 above the promises', read as `spec S`. -/
-def registry (S : Spec Expr State Event PROP Tag s) (γ : Names) {c : K} [Stored (content S γ) c] :
+def registry (S : Spec_gen Expr State Event PROP Tag s) (γ : Names) {c : K}
+    [Stored (content S γ) c] :
     PROP :=
   alwaysIGuarAt (Level.succ s) S.regN (content S γ) (spec S)
 
-instance registry_persistent (S : Spec Expr State Event PROP Tag s) (γ : Names) {c : K}
+instance registry_persistent (S : Spec_gen Expr State Event PROP Tag s) (γ : Names) {c : K}
     [Stored (content S γ) c] : Persistent (registry S γ) := by
   unfold registry; infer_instance
 
 /-! ## The nodes in the shape of the forest rule -/
 
-omit [DecGS PROP K] [CrashRegistryG GS Tag] in
+omit [DecGS PROP K] [CrashRegistryG_gen GS Tag] in
 /-- The nodes as the forest rule takes them: the thread nodes as a list, with their handles, and
 the children of the registered promises. -/
 theorem nodes_split {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : ParentMap OblIds}
@@ -840,7 +844,7 @@ theorem nodes_split {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : Paren
 /-! ## Opening and closing -/
 
 section Opening
-variable {S : Spec Expr State Event PROP Tag s} {γ : Names} {E : CoPset} {c : K}
+variable {S : Spec_gen Expr State Event PROP Tag s} {γ : Names} {E : CoPset} {c : K}
   [Stored (content S γ) c]
 
 /-- The registry opened: the live registry with the link at its tags, or the dead state; the
@@ -857,7 +861,7 @@ end Opening
 /-! ## The guarantee -/
 
 section Guarantee
-variable {S : Spec Expr State Event PROP Tag s} {γ : Names}
+variable {S : Spec_gen Expr State Event PROP Tag s} {γ : Names}
 
 /-- The live registry gives, for each registered tag, the whole until of the promise with its
 content under a label, with a right formula that guarantees anything. -/
@@ -921,10 +925,10 @@ end Guarantee
 /-! ## Starting a group -/
 
 section Start
-variable {S : Spec Expr State Event PROP Tag s} {γ : Names} {E : CoPset}
+variable {S : Spec_gen Expr State Event PROP Tag s} {γ : Names} {E : CoPset}
 
-omit [DecGS PROP K] [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP]
-  [CrashRegistryG GS Tag] in
+omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP]
+  [CrashRegistryG_gen GS Tag] in
 /-- The nodes of distinct threads: their list has no duplicate. -/
 theorem nodup_of_nodes (js : List ThreadId) :
     ([∗list] j ∈ js, thActive j ∗ thKids j ∅) ⊢@{PROP} ⌜js.Nodup⌝ := by
@@ -941,8 +945,8 @@ theorem nodup_of_nodes (js : List ThreadId) :
       ipureintro
       exact List.nodup_cons.2 ⟨hj, hjs⟩
 
-omit [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP]
-    [CrashRegistryG GS Tag] in
+omit [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP]
+    [CrashRegistryG_gen GS Tag] in
 /-- A big separating conjunction over the first members' children's records. -/
 theorem bigSepM_initKids {PROP : Type _} [BI PROP] {js : List ThreadId} (hjs : js.Nodup)
     (Φ : Parent → OblIds → PROP) :
@@ -1012,7 +1016,7 @@ end Start
 /-! ## Two operations without bookkeeping -/
 
 section Operations
-variable {S : Spec Expr State Event PROP Tag s} {γ : Names} {tags : OblMap Tag}
+variable {S : Spec_gen Expr State Event PROP Tag s} {γ : Names} {tags : OblMap Tag}
 
 /-- The layer of a registered promise, from its tag. -/
 theorem layer_lookup {k : OblId} {t : Tag} (hk : get? tags k = some t) :

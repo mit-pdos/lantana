@@ -23,7 +23,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open scoped Lantana.Measure Ordinals.Ordinal
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  {Idx : Type} [ModelGS Idx GS]
+  {Idx : Type} [ModelGS_gen Idx GS]
 
 /-- A unit of the depth `d` for each step of code of a size below `μ`. -/
 def gas (G : OblIds) (L : Layer) (d : Depth) (μ : Measure) : PROP :=
@@ -196,8 +196,8 @@ theorem gas_fair_ind (kw : FairWitId) (α : Fuel) (Q : PROP) {d : Depth} :
 
 /-- A new obligation of the layer `ℓ`, with one unit of fuel and its own gas of the depth `d`, at
 its own layer. -/
-theorem new_gas {Expr State Event : Type} [DecGS PROP K] [TemporalGS Expr State Event Lv GS]
-    [StateInterp Expr State Event PROP] [TemporalInterp Expr State Event PROP]
+theorem new_gas {Expr State Event : Type} [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS]
+    [StateInterp_gen Expr State Event PROP] [TemporalInterp_gen Expr State Event PROP]
     (E : CoPset)
     (p : Parent) (K B : OblIds) (ℓ : Layer) (d : Depth) :
     Par.le (PROP := PROP) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗

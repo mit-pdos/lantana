@@ -29,7 +29,7 @@ model history (`Model.ModelHistory`), the obligations with `osat` (`Model.OSat`)
 with `owit` (`Model.OWit`), invariants over obligation states (`Model.OInv`), the user predicates
 on obligations and witnesses (`Model.OPredsBase`), and the forest with the thread statuses,
 `oforest` (`Model.OForest`), and the model interpretation with the model update `mupd` and the
-rounds `mprog`/`mphys` of a physical step (`Model.MUpd`; `ModelGS` itself is `Lantana.ModelGS`),
+rounds `mprog`/`mphys` of a physical step (`Model.MUpd`; `ModelGS_gen` itself is `Lantana.ModelGS_gen`),
 the children predicates with the forest operations as model updates (`Model.OPreds`), and the
 fairness witnesses with `ofair` (`Model.OFair`).
 Everything else lives in the namespace `Lantana.Model`.

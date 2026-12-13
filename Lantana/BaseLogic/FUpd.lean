@@ -11,7 +11,7 @@ public import Lantana.BaseLogic.Mask.FUpd
 The fancy update `|={E₁,E₂}=> P` at the decoder `DecGS PROP K` of a development
 (`Lantana/BaseLogic/Mask/FUpd.lean`), with world satisfaction over every name and `CoPset`
 masks. The laws of `Lantana.Mask` under Iris-Lean's names, the pure facts under updates
-(`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing `fupd_soundness_emp`),
+(`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing `fupd_soundness_emp_gen`),
 also with the decoder chosen after a basic update (`fupd_soundness_emp_dec_late`). -/
 
 @[expose] public noncomputable section
@@ -72,7 +72,7 @@ theorem fupd_soundness_emp_dec_late (PROP : Type _) {G : GSig} {Nm K : Type _}
 
 /-- Soundness from nothing, as for a closed program: a pure fact proved under a fancy update
 from the full mask is true. -/
-theorem fupd_soundness_emp (PROP : Type _) {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
+theorem fupd_soundness_emp_gen (PROP : Type _) {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
     [DecGS PROP K] [SoundG PROP] {φ : Prop} (h : ⊢@{PROP} |={⊤}=> ⌜φ⌝) : φ := by
   refine fupd_soundness_emp_dec_late PROP ?_
   iintro

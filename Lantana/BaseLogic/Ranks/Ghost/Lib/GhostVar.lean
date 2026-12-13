@@ -18,7 +18,7 @@ open Iris Iris.BI Iris.Std DFrac DFracAgree ProofMode NoStepIndex Ghost
 
 universe u w
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} {A : Type w}
-  [GhostVarG G A]
+  [GhostVarG_gen G A]
 
 /-- A ghost variable has the least rank. -/
 instance HasRank.ghost_var (γ : GName) (dq : DFrac) (a : A) :

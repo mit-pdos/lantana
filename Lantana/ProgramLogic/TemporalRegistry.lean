@@ -87,15 +87,15 @@ end Entries
 
 /-- The ghost state of the registry that a world provides: a monotone list of entries. The
 language is an output parameter: a world carries one language. -/
-class RegGpreS (Expr State Event : outParam Type) (Lv : outParam (Type u)) (G : GSig) where
-  [listG : MonoListG G (Nat × RegEntry Lv (EventCfg Expr State Event))]
+class RegGpreS_gen (Expr State Event : outParam Type) (Lv : outParam (Type u)) (G : GSig) where
+  [listG : MonoListG_gen G (Nat × RegEntry Lv (EventCfg Expr State Event))]
 
-attribute [reducible, instance] RegGpreS.listG
+attribute [reducible, instance] RegGpreS_gen.listG
 
 /-- The ghost state of the registry: the world's ghost state, the ghost name of the list and that
 of its base. -/
-class RegGS (Expr State Event : outParam Type) (Lv : outParam (Type u)) (G : GSig)
-    extends RegGpreS Expr State Event Lv G where
+class RegGS_gen (Expr State Event : outParam Type) (Lv : outParam (Type u)) (G : GSig)
+    extends toRegGpreS : RegGpreS_gen Expr State Event Lv G where
   /-- The ghost name of the registry list. -/
   regName : GName
   /-- The ghost name of the base of the registry: a prefix of the list, owned in fractions. -/
@@ -103,23 +103,23 @@ class RegGS (Expr State Event : outParam Type) (Lv : outParam (Type u)) (G : GSi
 
 section
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} [GhostG PROP G]
-  [RegGS Expr State Event Lv G]
+  [RegGS_gen Expr State Event Lv G]
 
 open MonoList
 
 /-- The authoritative registry list. -/
 def regAuth (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) : PROP :=
-  iprop(⌜RegWf l⌝ ∗ (RegGS.regName (G := G) ↪●ML l))
+  iprop(⌜RegWf l⌝ ∗ (RegGS_gen.regName (G := G) ↪●ML l))
 
 /-- A persistent snapshot: the registry list has the prefix `l`. -/
 def regLb (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) : PROP :=
-  iprop(⌜RegWf l⌝ ∗ (RegGS.regName (G := G) ↪◯ML l))
+  iprop(⌜RegWf l⌝ ∗ (RegGS_gen.regName (G := G) ↪◯ML l))
 
 /-- A persistent snapshot: the `j`-th entry of the registry is `e`, registered at
 position `p`. -/
 def regIdx (j p : Nat) (e : RegEntry Lv (EventCfg Expr State Event)) : PROP :=
   iprop(∃ l : List (Nat × RegEntry Lv (EventCfg Expr State Event)),
-    ⌜l[j]? = some (p, e) ∧ RegWf l⌝ ∗ (RegGS.regName (G := G) ↪◯ML l))
+    ⌜l[j]? = some (p, e) ∧ RegWf l⌝ ∗ (RegGS_gen.regName (G := G) ↪◯ML l))
 
 instance regLb_persistent (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) :
     Persistent (regLb (PROP := PROP) l) := by
@@ -239,7 +239,7 @@ A prefix of the list, owned in fractions at a ghost name of its own. -/
 the list. -/
 def regBase (q : Qp) (m : Nat) : PROP :=
   iprop(∃ lb : List (Nat × RegEntry Lv (EventCfg Expr State Event)),
-    ⌜lb.length = m⌝ ∗ regLb lb ∗ (RegGS.regBaseName (G := G) ↪●ML{DFrac.own q} lb))
+    ⌜lb.length = m⌝ ∗ regLb lb ∗ (RegGS_gen.regBaseName (G := G) ↪●ML{DFrac.own q} lb))
 
 instance regBase_fractional (m : Nat) :
     Fractional (fun q =>
@@ -267,8 +267,8 @@ end
 
 /-- The ghost state of the registry at the names `γ` of the list and `γb` of its base, over the
 world's cameras. -/
-@[reducible] def RegGS.ofName {Expr State Event : Type} {Lv : Type _} {G : GSig}
-    [RegGpreS Expr State Event Lv G] (γ γb : GName) : RegGS Expr State Event Lv G where
+@[reducible] def RegGS_gen.ofName {Expr State Event : Type} {Lv : Type _} {G : GSig}
+    [RegGpreS_gen Expr State Event Lv G] (γ γb : GName) : RegGS_gen Expr State Event Lv G where
   regName := γ
   regBaseName := γb
 
@@ -276,9 +276,9 @@ world's cameras. -/
 `γ` and `γb`. -/
 theorem regGS_alloc_names {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig}
     [GhostG PROP G]
-    [RegGpreS Expr State Event Lv G] :
+    [RegGpreS_gen Expr State Event Lv G] :
     ⊢@{PROP} |==> ∃ γ γb : GName,
-      letI := RegGS.ofName (Expr := Expr) (State := State) (Event := Event) (G := G) γ γb;
+      letI := RegGS_gen.ofName (Expr := Expr) (State := State) (Event := Event) (G := G) γ γb;
       iprop(regAuth [] ∗ regBase 1 0) := by
   imod MonoList.own_alloc ([] : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
     with ⟨%γ, Ha, Hl⟩
@@ -299,12 +299,12 @@ theorem regGS_alloc_names {Expr State Event : Type} {Lv : Type _} {PROP : Type _
 /-- Allocating the registry with an empty list. -/
 theorem regGS_alloc {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig}
     [GhostG PROP G]
-    [RegGpreS Expr State Event Lv G] :
-    ⊢@{PROP} |==> ∃ _ : RegGS Expr State Event Lv G, regAuth [] := by
+    [RegGpreS_gen Expr State Event Lv G] :
+    ⊢@{PROP} |==> ∃ _ : RegGS_gen Expr State Event Lv G, regAuth [] := by
   imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (PROP := PROP)
     with ⟨%γ, %γb, H, -⟩
   imodintro
-  iexists RegGS.ofName γ γb
+  iexists RegGS_gen.ofName γ γb
   iexact H
 
 /-! ## The registry state
@@ -317,7 +317,7 @@ is a plain ghost update. -/
 registry's ghost state (unused here) determines the language, an output parameter, so that
 `regEntries Hd l` needs no language annotations. -/
 def regEntries {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} [GhostG PROP G]
-    [RegGS Expr State Event Lv G] [HistGS Expr State Event G]
+    [RegGS_gen Expr State Event Lv G] [HistGS_gen Expr State Event G]
     (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP)
     (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) : PROP :=
   iprop([∗list] pe ∈ l,
@@ -325,7 +325,7 @@ def regEntries {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig
 
 section
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} [GhostG PROP G]
-  [RegGS Expr State Event Lv G] [HistGS Expr State Event G]
+  [RegGS_gen Expr State Event Lv G] [HistGS_gen Expr State Event G]
 
 /-- The registry state: the authoritative list and its entries. -/
 def regStateWith (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP) : PROP :=
@@ -340,7 +340,7 @@ theorem regStateWith_init (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) 
   iapply BigSepL.bigSepL_nil.mpr
   iempintro
 
-variable [StateInterp Expr State Event PROP]
+variable [StateInterp_gen Expr State Event PROP]
 
 /-- The entries of the registry were registered at positions up to the current one. -/
 theorem regEntries_bound (Hd : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP)

@@ -75,7 +75,7 @@ theorem Qp.half_add (p q : Qp) : (p + q).half = p.half + q.half :=
 
 namespace OPreds
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
 
 /-! ## Definitions -/
 
@@ -98,14 +98,14 @@ def oblFuel (k : OblId) (ℓ : Layer) (μ : Measure) : PROP :=
 def oblShare (k : OblId) : PROP :=
   iprop(OSat.elem k ∗ OSat.assigned k (Qp.half (Qp.half 1)))
 
-def witBoundVal [OWitGS G] (k : OblId) (α : Fuel) : PROP :=
+def witBoundVal [OWitGS_gen G] (k : OblId) (α : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OWit.bound k α)
 
-def witCred [OWitGS G] (k : OblId) (a : Fuel) : PROP :=
+def witCred [OWitGS_gen G] (k : OblId) (a : Fuel) : PROP :=
   iprop(OSat.elem k ∗ OWit.cred k a)
 
 /-- The witness of `k` is at layer `ℓ`: its bound and its fuel bound are measures at `ℓ`. -/
-def witLayer [OWitGS G] (k : OblId) (ℓ : Layer) : PROP :=
+def witLayer [OWitGS_gen G] (k : OblId) (ℓ : Layer) : PROP :=
   iprop((∃ μ : Measure, witBoundVal k (fairMeasureUb (Measure.rep ℓ μ))) ∗
     ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ))
 
@@ -114,7 +114,7 @@ def collectFuels (α : Fuel) (F : OblMap (Layer × Measure)) : PROP :=
   iprop([∗map] s ↦ lm ∈ F, oblFuelVal s (modelFuel lm.1 lm.2 ×ⱼ α))
 
 /-- The witness-induction package. -/
-def witFuels [OWitGS G] (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) :
+def witFuels [OWitGS_gen G] (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Layer × Measure)) :
     PROP :=
   iprop(∃ μ : Measure, ⌜α ≤ fairMeasureUb (Measure.rep ℓ μ)⌝ ∗ witBoundVal k α ∗
     collectFuels α F ∗ ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ))
@@ -134,13 +134,13 @@ instance oblDischarged_persistent (k : OblId) : Persistent (oblDischarged (PROP 
 
 
 
-instance witBoundVal_persistent [OWitGS G] (k : OblId) (α : Fuel) :
+instance witBoundVal_persistent [OWitGS_gen G] (k : OblId) (α : Fuel) :
     Persistent (witBoundVal (PROP := PROP) k α) := by
   unfold witBoundVal; infer_instance
 
 
 
-instance witLayer_persistent [OWitGS G] (k : OblId) (ℓ : Layer) :
+instance witLayer_persistent [OWitGS_gen G] (k : OblId) (ℓ : Layer) :
     Persistent (witLayer (PROP := PROP) k ℓ) := by
   unfold witLayer; infer_instance
 
@@ -153,7 +153,7 @@ instance collectFuels_empty_persistent (α : Fuel) :
   rw [BigSepM.bigSepM_empty.to_eq]
   infer_instance
 
-instance witFuels_empty_persistent [OWitGS G] (k : OblId) (ℓ : Layer) (α : Fuel) :
+instance witFuels_empty_persistent [OWitGS_gen G] (k : OblId) (ℓ : Layer) (α : Fuel) :
     Persistent (witFuels (PROP := PROP) k ℓ α ∅) := by
   unfold witFuels; infer_instance
 
@@ -222,7 +222,7 @@ theorem oblFuel_extend (k : OblId) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂)
   iframe Hf
   iexact He
 
-theorem witCred_mono [OWitGS G] (k : OblId) {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
+theorem witCred_mono [OWitGS_gen G] (k : OblId) {a₀ a₁ : Fuel} (h : a₀ ≤ a₁) :
     witCred (PROP := PROP) k a₁ ⊢ |==> witCred k a₀ := by
   unfold witCred
   iintro ⟨#He, Hc⟩
@@ -231,7 +231,7 @@ theorem witCred_mono [OWitGS G] (k : OblId) {a₀ a₁ : Fuel} (h : a₀ ≤ a�
   iframe Hc
   iexact He
 
-theorem witCred_split [OWitGS G] (k : OblId) (a₀ a₁ : Fuel) :
+theorem witCred_split [OWitGS_gen G] (k : OblId) (a₀ a₁ : Fuel) :
     witCred (PROP := PROP) k (a₀ +ₕ a₁) ⊣⊢ witCred k a₀ ∗ witCred k a₁ := by
   unfold witCred
   rw [(OWit.cred_split k a₀ a₁).to_eq]
@@ -246,7 +246,7 @@ theorem witCred_split [OWitGS G] (k : OblId) (a₀ a₁ : Fuel) :
     iframe H₁ H₂
     iexact He
 
-theorem witLayer_bound [OWitGS G] (k : OblId) (ℓ : Layer) :
+theorem witLayer_bound [OWitGS_gen G] (k : OblId) (ℓ : Layer) :
     witLayer (PROP := PROP) k ℓ ⊢ ∃ μ : Measure, OSat.bound k (Measure.rep ℓ μ) := by
   unfold witLayer
   iintro ⟨-, H⟩
@@ -295,7 +295,7 @@ theorem collectFuels_decr {α₀ α : Fuel} (F : OblMap (Layer × Measure)) (h :
       iexact He'
   exact bigSepM_mapForall2_bupd (MapForall2.refl (fun _ _ => rfl) F) hpt
 
-theorem witFuels_init [OWitGS G] (k : OblId) (ℓ : Layer) :
+theorem witFuels_init [OWitGS_gen G] (k : OblId) (ℓ : Layer) :
     witLayer (PROP := PROP) k ℓ ⊢ ∃ α : Fuel, witFuels k ℓ α ∅ := by
   unfold witLayer witFuels collectFuels
   iintro ⟨⟨%μ, #Hb⟩, ⟨%μ', #Hβ⟩⟩
@@ -312,7 +312,7 @@ theorem witFuels_init [OWitGS G] (k : OblId) (ℓ : Layer) :
   · iexists μ'
     iexact Hβ
 
-theorem witFuels_layer [OWitGS G] (k : OblId) (ℓ : Layer) (α : Fuel)
+theorem witFuels_layer [OWitGS_gen G] (k : OblId) (ℓ : Layer) (α : Fuel)
     (F : OblMap (Layer × Measure)) :
     witFuels (PROP := PROP) k ℓ α F ⊢ witLayer k ℓ := by
   unfold witFuels witLayer witBoundVal
@@ -327,7 +327,7 @@ theorem witFuels_layer [OWitGS G] (k : OblId) (ℓ : Layer) (α : Fuel)
 
 /-- Add the fuel of an obligation at a higher layer to the package; an earlier entry for `f` is
 dropped. -/
-theorem witFuels_add [OWitGS G] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
+theorem witFuels_add [OWitGS_gen G] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
     (F : OblMap (Layer × Measure))
     (f : OblId) (μ : Measure) (h : ℓ₁ < ℓ₂) :
     witFuels (PROP := PROP) k ℓ₁ α F ⊢
@@ -345,7 +345,7 @@ theorem witFuels_add [OWitGS G] (k : OblId) {ℓ₁ ℓ₂ : Layer} (α : Fuel)
 
 /-- Spending one credit strictly lowers the bound and releases one copy of every collected
 fuel. -/
-theorem witFuels_decr [OWitGS G] (k : OblId) (ℓ : Layer) (α : Fuel)
+theorem witFuels_decr [OWitGS_gen G] (k : OblId) (ℓ : Layer) (α : Fuel)
     (F : OblMap (Layer × Measure)) :
     witFuels (PROP := PROP) k ℓ α F ⊢ witCred k 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ witFuels k ℓ α₀ F ∗
@@ -403,7 +403,7 @@ end OPreds
 namespace OPreds
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] [DecGS PROP K]
-  [OSatGS G]
+  [OSatGS_gen G]
 
 /-- A user invariant over the obligation `k`: `k` exists, and `OSat.oinv` at a quarter. -/
 def oblInv (N : Namespace) (k : OblId) (P R : PROP) {c : K}

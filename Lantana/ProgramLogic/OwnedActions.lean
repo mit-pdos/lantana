@@ -109,12 +109,12 @@ open Fairness.OwnedActions (owner action)
 variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
 variable [Crash Expr State Event Val] [Fairness.OwnedActions Idx Expr State]
-  [L : LantanaGS Expr State Event Val Lv PROP] [TemporalInterp Expr State Event PROP]
+  [L : LantanaGS_gen Expr State Event Val Lv PROP] [TemporalInterp_gen Expr State Event PROP]
 
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr} {Φ : Val → PROP}
-  {r g : lwp.Hyp Expr Val PROP}
+  {r g : lwp.Hyp_gen Expr Val PROP}
 
 omit [DecGS PROP K] [Crash Expr State Event Val]
   [Fairness.OwnedActions Idx Expr State] in
@@ -131,7 +131,7 @@ private theorem counts_map_grants (S : Idx → Prop) (c : Idx → Nat) (mv : Idx
   · rw [ite_eq_right h, ite_eq_right h]
     rfl
 
-omit [DecGS PROP K] L [TemporalInterp Expr State Event PROP] in
+omit [DecGS PROP K] L [TemporalInterp_gen Expr State Event PROP] in
 /-- The counts of a part that contains every assumption thread `i` owns that is enabled at
 `(tp, σ₁)`, handed in with the layers, the witnesses and the continuation to a step of `i` from
 there, in the form of the general lifting lemmas. -/

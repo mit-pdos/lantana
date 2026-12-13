@@ -71,8 +71,8 @@ section Run
 
 variable {Ectx : Type} [EvContext Expr Ectx]
 variable [Crash Expr State Event Val] {Lv : Type _} {PROP : Type _} {GS : GSig}
-  {Nm K : Type _} [LogicG PROP GS Nm K] {Idx : Type} [DecGS PROP K] [ModelGS Idx GS]
-  [L : LantanaGS Expr State Event Val Lv PROP] [TemporalInterp Expr State Event PROP]
+  {Nm K : Type _} [LogicG PROP GS Nm K] {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS]
+  [L : LantanaGS_gen Expr State Event Val Lv PROP] [TemporalInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## The running threads -/
@@ -93,12 +93,12 @@ the forked threads get `forkPost`. -/
 def postFork (Ψ fp : ThreadId → Val → PROP) (len : Nat) : ThreadId → Val → PROP :=
   fun j => if j < len then Ψ j else fp j
 
-omit [DecGS PROP K] [ModelGS Idx GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] in
 theorem postFork_lt {Ψ fp : ThreadId → Val → PROP} {len j : Nat} (h : j < len) :
     postFork Ψ fp len j = Ψ j := by
   simp [postFork, h]
 
-omit [DecGS PROP K] [ModelGS Idx GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] in
 theorem postFork_ge {Ψ fp : ThreadId → Val → PROP} {len j : Nat} (h : len ≤ j) :
     postFork Ψ fp len j = fp j := by
   simp [postFork, Nat.not_lt.mpr h]
@@ -263,7 +263,7 @@ theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → P
   iintro H %h %n %σ %tp %hi
   iapply H $$ %h %n %σ %tp %(Language.Context.fillEmpty (Ectx := Ectx)) %hi
 
-omit [DecGS PROP K] L [TemporalInterp Expr State Event PROP]
+omit [DecGS PROP K] L [TemporalInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State] in
 /-- `modelInterp_obligationsThreadActive`, keeping the model. -/
 theorem obligationsThreadActive_keep {tp : ThreadPool Expr} {σ : State} {ρ : Cfg Expr State}

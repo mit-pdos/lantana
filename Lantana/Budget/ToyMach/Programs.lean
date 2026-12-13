@@ -25,8 +25,8 @@ open Iris Iris.BI Iris.ProofMode
 open scoped Lantana.TrProp
 
 variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
-  [ToyGS GS] [EraLabels PROP] {rh gh : lwp.Hyp Expr Val PROP}
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [ToyGS_gen GS] [EraLabels_gen PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
   {cr : Nat → EraNames → K} [∀ g γs, Stored (resvContent (PROP := PROP) g γs) (cr g γs)]
   {ce : Nat → CrashRegistry.Names → K}
   [∀ g γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce g γr)] {ct : K}

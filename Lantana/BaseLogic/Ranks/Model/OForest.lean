@@ -21,7 +21,7 @@ open Ordinals Ordinal
 
 namespace OForest
 
-variable {GF : WorldSig} [OForestGS GF.G]
+variable {GF : WorldSig} [OForestGS_gen GF.G]
 
 instance kids_hasRank (p : Parent) (K : OblIds) :
     HasRank (kids (PROP := IProp GF) p K) Rank.zero := by
@@ -58,7 +58,7 @@ end OForest
 
 namespace OForest
 
-variable {GF : WorldSig} [OForestGS GF.G]
+variable {GF : WorldSig} [OForestGS_gen GF.G]
 
 instance threadInv_hasRank (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) :
     HasRank (threadInv (PROP := IProp GF) Ω Par i) Rank.zero := by
@@ -75,7 +75,7 @@ end OForest
 
 section Nodes
 
-variable {GF : WorldSig} [OSatGS GF.G]
+variable {GF : WorldSig} [OSatGS_gen GF.G]
 
 instance OForest.oblPiece_hasRank (Ω : Obligations) (x : OblId) (p : Parent) :
     HasRank (OForest.oblPiece (PROP := IProp GF) Ω x p) Rank.zero := by
@@ -98,7 +98,7 @@ end Nodes
 
 section Oforest
 
-variable {GF : WorldSig} [OSatGS GF.G] [OForestGS GF.G] {crashed : ThreadId → Prop}
+variable {GF : WorldSig} [OSatGS_gen GF.G] [OForestGS_gen GF.G] {crashed : ThreadId → Prop}
 
 instance oforest_hasRank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) :
     HasRank (oforest (PROP := IProp GF) Ω tc crashed) Rank.zero := by

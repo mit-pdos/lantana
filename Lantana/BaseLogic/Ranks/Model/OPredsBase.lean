@@ -27,7 +27,7 @@ open scoped Lantana.Measure
 
 namespace OPreds
 
-variable {GF : WorldSig} [OSatGS GF.G]
+variable {GF : WorldSig} [OSatGS_gen GF.G]
 
 instance oblAssigned_hasRank (k : OblId) (q : Qp) :
     HasRank (oblAssigned (PROP := IProp GF) k q) Rank.zero := by
@@ -53,15 +53,15 @@ instance oblVariant_hasRank (k : OblId) (P R : IProp GF) {r₁ r₂ t : GF.I} [H
     HasRank (oblVariant (PROP := IProp GF) k P R) t := by
   unfold oblVariant; infer_instance
 
-instance witBoundVal_hasRank [OWitGS GF.G] (k : OblId) (α : Fuel) :
+instance witBoundVal_hasRank [OWitGS_gen GF.G] (k : OblId) (α : Fuel) :
     HasRank (witBoundVal (PROP := IProp GF) k α) Rank.zero := by
   unfold witBoundVal; infer_instance
 
-instance witCred_hasRank [OWitGS GF.G] (k : OblId) (a : Fuel) :
+instance witCred_hasRank [OWitGS_gen GF.G] (k : OblId) (a : Fuel) :
     HasRank (witCred (PROP := IProp GF) k a) Rank.zero := by
   unfold witCred; infer_instance
 
-instance witLayer_hasRank [OWitGS GF.G] (k : OblId) (ℓ : Layer) :
+instance witLayer_hasRank [OWitGS_gen GF.G] (k : OblId) (ℓ : Layer) :
     HasRank (witLayer (PROP := IProp GF) k ℓ) Rank.zero := by
   unfold witLayer; infer_instance
 
@@ -69,7 +69,7 @@ instance collectFuels_hasRank (α : Fuel) (F : OblMap (Layer × Measure)) :
     HasRank (collectFuels (PROP := IProp GF) α F) Rank.zero := by
   unfold collectFuels; infer_instance
 
-instance witFuels_hasRank [OWitGS GF.G] (k : OblId) (ℓ : Layer) (α : Fuel)
+instance witFuels_hasRank [OWitGS_gen GF.G] (k : OblId) (ℓ : Layer) (α : Fuel)
     (F : OblMap (Layer × Measure)) :
     HasRank (witFuels (PROP := IProp GF) k ℓ α F) Rank.zero := by
   unfold witFuels; infer_instance

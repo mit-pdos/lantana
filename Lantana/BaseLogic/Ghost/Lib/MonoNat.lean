@@ -11,7 +11,7 @@ public import Iris.BI.Lib.Fractional
 /-! # Monotone natural numbers
 
 The authority `γ ↪●MN{dq} n` over a natural number that only grows, and the persistent lower
-bounds `γ ↪◯MN n`, through `iOwn` at the camera `MonoNat` of a `MonoNatG G` signature. Names
+bounds `γ ↪◯MN n`, through `iOwn` at the camera `MonoNat` of a `MonoNatG_gen G` signature. Names
 and statements are those of Iris-Lean's `Iris/BI/Lib/MonoNat.lean`, over `PROP`.
 -/
 
@@ -23,16 +23,16 @@ open Iris Auth BI MonoNat NoStepIndex Ghost
 universe u
 
 /-- The camera of monotone natural numbers is in the signature `G`. -/
-class MonoNatG (G : GSig.{u}) where
+class MonoNatG_gen (G : GSig.{u}) where
   elem : ElemG G MonoNat
   name : GName
 
-attribute [reducible, instance] MonoNatG.elem
+attribute [reducible, instance] MonoNatG_gen.elem
 
 namespace MonoNat
 
-variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] [MonoNatG G]
-open MonoNatG
+variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] [MonoNatG_gen G]
+open MonoNatG_gen
 
 /-- The fraction `dq` of the authority of `γ`, at `n`. -/
 def auth_own (γ : GName) (dq : DFrac) (n : MaxNat) : PROP :=

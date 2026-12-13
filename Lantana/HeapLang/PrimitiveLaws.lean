@@ -11,7 +11,7 @@ public import Lantana.ProgramLogic.EctxLifting
 
 /-! # The program logic of HeapLang: ghost state, assertions, primitive laws
 
-The ghost state `HeapGS` (the temporal layer, the heap and the thread-expression map), the token
+The ghost state `HeapGS_gen` (the temporal layer, the heap and the thread-expression map), the token
 `threadExpr i C e` of a thread's expression, the state interpretation `stateInterp`, and the
 primitive laws of `lWP⟨r, g⟩` `lwp_pure_step`, `lwp_fork`, `lwp_alloc`,
 `lwp_load`, …, which take and give back the resources of a step (`stepPre`, `stepPost`), under
@@ -30,17 +30,17 @@ open Iris.ProgramLogic.PrimStep (primStep)
 /-! ## Ghost state -/
 
 /-- The heap-specific ghost state: the heap and the thread-expression map. -/
-class HeapStateGS (G : GSig) where
-  [genHeap : genHeapGS Loc (Option Val) G HeapF]
-  [threadMap : GhostMapG G ThreadId Exp ThreadMap]
+class HeapStateGS_gen (G : GSig) where
+  [genHeap : genHeapGS_gen Loc (Option Val) G HeapF]
+  [threadMap : GhostMapG_gen G ThreadId Exp ThreadMap]
   /-- The ghost name of the thread-expression map. -/
   threadMapName : GName
 
-attribute [reducible, instance] HeapStateGS.genHeap HeapStateGS.threadMap
+attribute [reducible, instance] HeapStateGS_gen.genHeap HeapStateGS_gen.threadMap
 
 /-- The ghost state of HeapLang: the temporal layer and the heap state. -/
-class HeapGS (Lv : outParam (Type _)) (G : GSig) extends TemporalGS Exp State Empty Lv G,
-    HeapStateGS G
+class HeapGS_gen (Lv : outParam (Type _)) (G : GSig)
+    extends toTemporalGS : TemporalGS_gen Exp State Empty Lv G, toHeapStateGS : HeapStateGS_gen G
 
 /-- The thread pool as a finite map from thread ids: thread `j` is the `j`-th expression. -/
 def ThreadPool.toMap (tp : ThreadPool Exp) : ThreadMap Exp :=
@@ -82,18 +82,18 @@ theorem get?_toMap_length (tp : ThreadPool Exp) :
 end ThreadPool
 
 section
-variable {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS GS]
+variable {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS_gen GS]
 
 /-- Exact ownership of thread `i`'s expression: `e` in the context `C`. -/
 def threadExpr (i : ThreadId) (C : List ECtxItem) (e : Exp) : PROP :=
-  HeapStateGS.threadMapName (G := GS) ↪◯MAP[i]{DFrac.own 1} fill C e
+  HeapStateGS_gen.threadMapName (G := GS) ↪◯MAP[i]{DFrac.own 1} fill C e
 
 /-- Thread `i` has exited with the value `v`. -/
 scoped notation:20 "exits " v:max " @ " i:max => threadExpr i [] (Exp.val v)
 
 /-- The authoritative thread-expression map of the pool `tp`. -/
 abbrev threadMapAuth (tp : ThreadPool Exp) : PROP :=
-  HeapStateGS.threadMapName (G := GS) ↪●MAP{DFrac.own 1} ThreadPool.toMap tp
+  HeapStateGS_gen.threadMapName (G := GS) ↪●MAP{DFrac.own 1} ThreadPool.toMap tp
 
 /-- The state interpretation: the heap and the thread-expression map hold the state and the
 pool. -/
@@ -195,23 +195,23 @@ end
 
 /-- The state interpretation class of HeapLang: it ignores the events, of which there are
 none. -/
-instance instStateInterp {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS GS] :
-    StateInterp Exp State Empty PROP :=
+instance instStateInterp {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS_gen GS] :
+    StateInterp_gen Exp State Empty PROP :=
   ⟨fun σ _ tp => stateInterp σ tp⟩
 
 /-- HeapLang's instance of the program logic: forked threads have the postcondition `True`. -/
 instance instLantanaGS {Lv : Type _} {PROP : Type _} {GS : GSig} [GhostG PROP GS]
-    [HeapGS Lv GS] : LantanaGS Exp State Empty Val Lv PROP where
+    [HeapGS_gen Lv GS] : LantanaGS_gen Exp State Empty Val Lv PROP where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
 section
-variable {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS GS]
+variable {PROP : Type _} {GS : GSig} [GhostG PROP GS] [HeapStateGS_gen GS]
 
 /-- The state interpretation of the program logic is HeapLang's. -/
 theorem stateInterp_unfold (σ : State) (es : List Empty) (tp : ThreadPool Exp) :
-    StateInterp.stateInterp (Expr := Exp) (PROP := PROP) σ es tp ⊣⊢
+    StateInterp_gen.stateInterp (Expr := Exp) (PROP := PROP) σ es tp ⊣⊢
       genHeapInterp σ.heap ∗ threadMapAuth tp :=
   .rfl
 
@@ -219,7 +219,7 @@ end
 
 /-- A pure step of thread `i` updates its token and the pool together. -/
 instance threadExpr_pureExecSI {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _}
-    [LogicG PROP GS Nm K] [HeapGS Lv GS] (C : List ECtxItem) (i : ThreadId) :
+    [LogicG PROP GS Nm K] [HeapGS_gen Lv GS] (C : List ECtxItem) (i : ThreadId) :
     PureExecSI (PROP := PROP) (fun i e => threadExpr i C e) i where
   pureExecSI {K e₁ e₂ σ es es' tp} _ hi hstep := by
     iintro ⟨Hf, Hσ⟩
@@ -250,10 +250,10 @@ open Ordinals Ordinal
 open Lantana.Fairness.FairnessAssumption (CounterMove)
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  {Idx : Type} [DecGS PROP K] [ModelGS Idx GS] [HeapGS Lv GS]
-  [TemporalInterp Exp State Empty PROP] [FairChoices Idx]
+  {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
+  [TemporalInterp_gen Exp State Empty PROP] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
-  {r g : lwp.Hyp Exp Val PROP}
+  {r g : lwp.Hyp_gen Exp Val PROP}
 
 /-- What a step takes: the bill of the thread with one unit of fuel for each of its obligations,
 and witnesses. -/

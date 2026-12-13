@@ -33,7 +33,7 @@ variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
 
 section Defs
 
-variable [OSatGS G] [OForestGS G]
+variable [OSatGS_gen G] [OForestGS_gen G]
 
 /-- What the children predicate of `p` holds of `p` itself: nothing for a thread, the children
 share of an obligation. -/
@@ -68,7 +68,7 @@ end Defs
 
 section Layers
 
-variable [OSatGS G] [OWitGS G]
+variable [OSatGS_gen G] [OWitGS_gen G]
 
 /-- A new obligation at layer `ℓ` may be created below `p` (the interface's `Par.le`). -/
 @[reducible] def parLe : Parent → Layer → PROP
@@ -86,7 +86,7 @@ end Layers
 
 section Shares
 
-variable [OSatGS G]
+variable [OSatGS_gen G]
 
 /-- The fraction scheme: the user's full assignment and the two children shares. -/
 theorem oblAssigned_shares (k : OblId) :
@@ -129,7 +129,7 @@ end Shares
 
 section Facts
 
-variable [OSatGS G] [OForestGS G]
+variable [OSatGS_gen G] [OForestGS_gen G]
 
 theorem oblKids_discharged_false (k : OblId) (K : OblIds) :
     parKids (PROP := PROP) (.obl k) K ⊢ oblDischarged k -∗ False := by
@@ -148,7 +148,7 @@ theorem parKids_discharged (k : OblId) (p : Parent) (K : OblIds) :
   · ipureintro
     exact hk
 
-omit [OSatGS G] in
+omit [OSatGS_gen G] in
 theorem thActive_done_false (i : ThreadId) : thActive (PROP := PROP) i ⊢ thDone i -∗ False := by
   unfold thActive thDone
   iintro He Hd
@@ -160,16 +160,16 @@ end Facts
 
 section Helpers
 
-variable [OSatGS G]
+variable [OSatGS_gen G]
 
-theorem witLayer_elem [OWitGS G] (k : OblId) (ℓ : Layer) :
+theorem witLayer_elem [OWitGS_gen G] (k : OblId) (ℓ : Layer) :
     witLayer (PROP := PROP) k ℓ ⊢ OSat.elem k := by
   unfold witLayer witBoundVal
   iintro ⟨⟨%μ, He, -⟩, -⟩
   iexact He
 
 /-- The witnesses of `R` are obligations of the model. -/
-theorem osat_elems [OWitGS G] (Ω : Obligations) (R : OblIds) :
+theorem osat_elems [OWitGS_gen G] (Ω : Obligations) (R : OblIds) :
     osat Ω ∗ ([∗set] r ∈ R, ∃ ℓ, witLayer (PROP := PROP) r ℓ) ⊢
       ⌜∀ r, r ∈ R → (get? Ω r).isSome⌝ := by
   refine (BI.forall_intro fun r => ?_).trans BI.pure_forall.2
@@ -198,7 +198,7 @@ end Helpers
 
 section Rounds
 
-variable {Idx : Type} [DecGS PROP K] [ModelGS Idx G]
+variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx G]
 
 /-- A round that may change the obligations without discharge, keeping their domain, on the
 forest at any view. -/
@@ -253,7 +253,7 @@ end Rounds
 
 section Operations
 
-variable {Idx : Type} [DecGS PROP K] [ModelGS Idx G]
+variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx G]
 
 /-- A running thread without children terminates. -/
 theorem thread_terminate_mupd (n : Nat) (i : ThreadId) :
@@ -876,7 +876,7 @@ end Operations
 
 section Physical
 
-variable {Idx : Type} [DecGS PROP K] [ModelGS Idx G]
+variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx G]
 
 /-- A step of thread `i` at the moves `mv`, paid by one unit of fuel of each obligation of its
 bill and by the counts `c` of the assumptions it grants: each witness of `R` gets one credit or is

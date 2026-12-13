@@ -19,7 +19,7 @@ namespace Lantana.Model
 
 open Iris Iris.BI NoStepIndex
 
-variable {GF : WorldSig} [OSatGS GF.G]
+variable {GF : WorldSig} [OSatGS_gen GF.G]
 
 namespace OSat
 

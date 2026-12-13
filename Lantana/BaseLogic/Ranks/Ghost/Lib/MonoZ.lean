@@ -20,7 +20,8 @@ open Iris BI NoStepIndex Ghost
 universe u
 namespace MonoZ
 
-variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} [MonoZG G]
+variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}}
+  [MonoZG_gen G]
 
 variable {γ : GName}
 /-- The authority has the least rank. -/

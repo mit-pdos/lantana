@@ -176,7 +176,7 @@ instance instLantanaGS [TemporalGS Exp St Unit GF] : LantanaGS Exp St Unit Unit 
   forkPost _ _ := iprop(True)
 
 theorem forkPost_eq [TemporalGS Exp St Unit GF] (j : ThreadId) (v : Unit) :
-    (LantanaGS.forkPost Exp St j v : IProp GF) = iprop(True) :=
+    (instLantanaGS.forkPost j v : IProp GF) = iprop(True) :=
   rfl
 
 theorem stateInterp_eq (σ : St) (es : List Unit) (tp : ThreadPool Exp) :

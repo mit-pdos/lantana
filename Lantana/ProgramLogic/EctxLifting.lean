@@ -35,12 +35,12 @@ section EctxLifting
 variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Lv : Type _}
 variable [Λ : EctxLanguage Expr Ectx State Event Val] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
   [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv PROP]
-  [TemporalInterp Expr State Event PROP]
+variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv PROP]
+  [TemporalInterp_gen Expr State Event PROP]
 variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → PROP}
-  {r g : lwp.Hyp Expr Val PROP}
+  {r g : lwp.Hyp_gen Expr Val PROP}
 
 /-- `lwp_bind` at an evaluation context. -/
 theorem lwp_bind_fill (K : Ectx) :

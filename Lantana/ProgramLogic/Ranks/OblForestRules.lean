@@ -21,7 +21,7 @@ namespace Lantana
 open Iris Iris.BI NoStepIndex
 open scoped Lantana.Measure Ordinals.Ordinal
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
+variable {GF : WorldSig} {Idx : Type} [ModelGS_gen Idx GF.G]
 
 instance Obl.variant_hasRank (k : OblId) (P R : IProp GF) {r₁ r₂ t : GF.I} [HasRank P r₁]
     [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] : HasRank (Obl.variant k P R) t := by
@@ -37,8 +37,8 @@ instance embedFuels_hasRank {A : Type} {r : A → A → Prop} (hwf : WellFounded
 
 /-- The model update at a mask maps `∗` and `emp` of the tower into themselves. -/
 instance mupd_sep_homomorphism {Expr State Event : Type} [InvGS GF]
-    [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
-    [TemporalInterp Expr State Event (IProp GF)] (E : CoPset) :
+    [TemporalGS_gen Expr State Event GF.I GF.G] [StateInterp_gen Expr State Event (IProp GF)]
+    [TemporalInterp_gen Expr State Event (IProp GF)] (E : CoPset) :
     Algebra.MonoidHomomorphism (M₁ := IProp GF) BIBase.sep BIBase.sep BIBase.emp BIBase.emp
       (flip Entails) (mupd (Expr := Expr) (State := State) E E) where
   rel_refl := .rfl

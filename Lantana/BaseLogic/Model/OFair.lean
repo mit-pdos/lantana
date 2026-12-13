@@ -33,13 +33,13 @@ open scoped Lantana.Measure
 
 /-- The ghost state of fairness witnesses that a world provides: the cameras of `OWit` for the
 credits, a map of records and the counts of the assumptions. -/
-class OFairGpreS (Idx : outParam Type) (G : GSig) where
-  witG : OWitGpreS G
-  recordG : GhostMapG G FairWitId (Idx × Nat) FairWitMap
+class OFairGpreS_gen (Idx : outParam Type) (G : GSig) where
+  witG : OWitGpreS_gen G
+  recordG : GhostMapG_gen G FairWitId (Idx × Nat) FairWitMap
   countsG : Ghost.ElemG G (Idx → MonoNat)
 
 /-- The ghost state of fairness witnesses: the names of its two maps and of the counts. -/
-class OFairGS (Idx : outParam Type) (G : GSig) extends OFairGpreS Idx G where
+class OFairGS_gen (Idx : outParam Type) (G : GSig) extends toOFairGpreS : OFairGpreS_gen Idx G where
   /-- The ghost name of the map of credit names. -/
   credName : GName
   /-- The ghost name of the map of records: the assumption and the count at the allocation. -/
@@ -48,33 +48,34 @@ class OFairGS (Idx : outParam Type) (G : GSig) extends OFairGpreS Idx G where
   countsName : GName
 
 /-- The ghost state of `OWit` that holds the credits of fairness witnesses. -/
-@[reducible] def OFairGS.witGS {Idx : Type} {G : GSig} [OFairGS Idx G] : OWitGS G where
-  toOWitGpreS := OFairGpreS.witG (Idx := Idx)
-  namesName := OFairGS.credName (Idx := Idx) (G := G)
+@[reducible] def OFairGS_gen.witGS {Idx : Type} {G : GSig} [OFairGS_gen Idx G] : OWitGS_gen G where
+  toOWitGpreS := OFairGpreS_gen.witG (Idx := Idx)
+  namesName := OFairGS_gen.credName (Idx := Idx) (G := G)
 
-attribute [reducible] OFairGpreS.witG OFairGpreS.recordG OFairGpreS.countsG
-attribute [local instance] OFairGpreS.witG OFairGpreS.recordG OFairGpreS.countsG OFairGS.witGS
+attribute [reducible] OFairGpreS_gen.witG OFairGpreS_gen.recordG OFairGpreS_gen.countsG
+attribute [local instance] OFairGpreS_gen.witG OFairGpreS_gen.recordG OFairGpreS_gen.countsG
+  OFairGS_gen.witGS
 
 namespace OFair
 
-variable {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OFairGS Idx G]
+variable {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OFairGS_gen Idx G]
 
 open Classical in
 /-- The assumption `f` has been granted at least `e` times (persistent). -/
 def granted (f : Idx) (e : Nat) : PROP :=
-  iOwn (A := Idx → MonoNat) (OFairGS.countsName (Idx := Idx) (G := G))
+  iOwn (A := Idx → MonoNat) (OFairGS_gen.countsName (Idx := Idx) (G := G))
     (discreteFunSingleton f (◯MN ⟨e⟩))
 
 /-- The user's half of the counts of the family `c`: every `f` with `c f = some e` has been
 granted exactly `e` times. -/
 def counts (c : FunMap Idx Nat) : PROP :=
-  iOwn (A := Idx → MonoNat) (OFairGS.countsName (Idx := Idx) (G := G))
+  iOwn (A := Idx → MonoNat) (OFairGS_gen.countsName (Idx := Idx) (G := G))
     fun f => (c f).elim UORA.unit fun e => ●MN{DFrac.own (Qp.half 1)} ⟨e⟩
 
 open Classical in
 /-- The user's half of the count of `f` alone: `f` has been granted exactly `e` times. -/
 def count (f : Idx) (e : Nat) : PROP :=
-  iOwn (A := Idx → MonoNat) (OFairGS.countsName (Idx := Idx) (G := G))
+  iOwn (A := Idx → MonoNat) (OFairGS_gen.countsName (Idx := Idx) (G := G))
     (discreteFunSingleton f (●MN{DFrac.own (Qp.half 1)} ⟨e⟩))
 
 /-- The credits of the fairness witness `k` are below `a` (persistent). -/
@@ -84,7 +85,7 @@ def bound (k : FairWitId) (a : Fuel) : PROP :=
 /-- `k` is a fairness witness of the assumption `f`, allocated after `e` grants, with a natural
 bound (persistent). -/
 def wit (k : FairWitId) (f : Idx) (e : Nat) : PROP :=
-  iprop((OFairGS.recordName (Idx := Idx) (G := G) ↪◯MAP[k]{DFrac.discard} (f, e)) ∗
+  iprop((OFairGS_gen.recordName (Idx := Idx) (G := G) ↪◯MAP[k]{DFrac.discard} (f, e)) ∗
     granted f e ∗ ∃ b : Nat, bound k b)
 
 /-- `a` credits of the fairness witness `k`. -/
@@ -93,12 +94,12 @@ def cred (k : FairWitId) (a : Fuel) : PROP :=
 
 /-- The model's half of the counts: every `f` has been granted exactly `E f` times. -/
 def countsAuth (E : Idx → Nat) : PROP :=
-  iOwn (A := Idx → MonoNat) (OFairGS.countsName (Idx := Idx) (G := G))
+  iOwn (A := Idx → MonoNat) (OFairGS_gen.countsName (Idx := Idx) (G := G))
     fun f => ●MN{DFrac.own (Qp.half 1)} ⟨E f⟩
 
 /-- The authoritative map of records. -/
 def recordAuth (Rs : FairWitMap (Idx × Nat)) : PROP :=
-  OFairGS.recordName (Idx := Idx) (G := G) ↪●MAP Rs
+  OFairGS_gen.recordName (Idx := Idx) (G := G) ↪●MAP Rs
 
 /-- The content of the invariant for one witness of `f`, at the counts `E`. -/
 @[reducible] def witInv (E : Idx → Nat) (k : FairWitId) (f : Idx) : FairWitness → PROP
@@ -379,7 +380,7 @@ end OFair
 
 section Ofair
 
-variable {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OFairGS Idx G]
+variable {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OFairGS_gen Idx G]
 
 /-- The invariant of the ghost state of fairness witnesses: the credit names and the records are
 those of witnesses of `FW`, and the model's half of the counts `E` is related to every witness
@@ -646,16 +647,16 @@ structure OFairNames where
   counts : GName
 
 /-- The ghost state of fairness witnesses at the names `γ`, over the world's cameras. -/
-@[reducible] def OFairGS.ofNames {Idx : Type} {G : GSig} [OFairGpreS Idx G]
-    (γ : OFairNames) : OFairGS Idx G where
+@[reducible] def OFairGS_gen.ofNames {Idx : Type} {G : GSig} [OFairGpreS_gen Idx G]
+    (γ : OFairNames) : OFairGS_gen Idx G where
   credName := γ.cred
   recordName := γ.record
   countsName := γ.counts
 
 /-- `ofair_alloc` at ghost names `γ`. -/
 theorem ofair_alloc_names {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G]
-    [OFairGpreS Idx G] :
-    ⊢@{PROP} |==> ∃ γ : OFairNames, letI := OFairGS.ofNames (Idx := Idx) (G := G) γ;
+    [OFairGpreS_gen Idx G] :
+    ⊢@{PROP} |==> ∃ γ : OFairNames, letI := OFairGS_gen.ofNames (Idx := Idx) (G := G) γ;
       iprop(ofair (∅ : FairWitMap (Idx × FairWitness)) ∗ OFair.counts fun _ => some 0) := by
   have hsplit : (fun _ => ●MN ⟨0⟩ : Idx → MonoNat) =
       (fun _ => ●MN{DFrac.own (Qp.half 1)} ⟨0⟩) •
@@ -689,19 +690,19 @@ theorem ofair_alloc_names {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G
 
 /-- Allocation of the ghost state of fairness witnesses, with no witness and the counts of all
 assumptions at `0`. -/
-theorem ofair_alloc {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OFairGpreS Idx G] :
-    ⊢@{PROP} |==> ∃ _ : OFairGS Idx G,
+theorem ofair_alloc {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OFairGpreS_gen Idx G] :
+    ⊢@{PROP} |==> ∃ _ : OFairGS_gen Idx G,
       ofair (∅ : FairWitMap (Idx × FairWitness)) ∗ OFair.counts fun _ => some 0 := by
   imod ofair_alloc_names (Idx := Idx) (PROP := PROP) with ⟨%γ, H⟩
   imodintro
-  iexists OFairGS.ofNames γ
+  iexists OFairGS_gen.ofNames γ
   iexact H
 
 /-! ## The induction package -/
 
 namespace OFair
 
-variable {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G] [OFairGS Idx G]
+variable {Idx : Type} {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OFairGS_gen Idx G]
 
 /-- The induction package of a fairness witness: its bound `α`, below `ω`, and the fuels of `F`
 scaled by `α`. -/

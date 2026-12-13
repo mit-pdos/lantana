@@ -92,14 +92,14 @@ open Iris.ProgramLogic (Language EvContext)
 variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Lv : Type _}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [LantanaGS Expr State Event Val Lv PROP]
-  [TemporalInterp Expr State Event PROP]
+  [ModelGS_gen Idx G] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] [LantanaGS_gen Expr State Event Val Lv PROP]
+  [TemporalInterp_gen Expr State Event PROP]
 
 /-- `P` holds at `⟨r, g⟩` if it holds at `⟨r, g'⟩` for every `g' ≥ g` at which it holds at
 `⟨g', g'⟩`. -/
-theorem tac_lwp_coind {P : PROP} {r g : lwp.Hyp Expr Val PROP}
-    {Q : lwp.Hyp Expr Val PROP → lwp.Hyp Expr Val PROP → PROP} {F : Type w} {I : F → PROP}
+theorem tac_lwp_coind {P : PROP} {r g : lwp.Hyp_gen Expr Val PROP}
+    {Q : lwp.Hyp_gen Expr Val PROP → lwp.Hyp_gen Expr Val PROP → PROP} {F : Type w} {I : F → PROP}
     {s : Stuckness} {i : ThreadId} {E : CoPset} {e : F → Expr} {Φ : F → Val → PROP}
     [h : IntoLwpCoind P r g Q F I s i E e Φ] :
     □ (∀ g', ⌜g ≤ g'⌝ -∗ □ Q g' g' -∗ Q r g') ⊢ P := by

@@ -24,8 +24,8 @@ open Iris Iris.BI Iris.ProofMode
 open scoped Lantana.Measure
 
 variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
-  [ToyGS GS] [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [ToyGS_gen GS] [TemporalInterp_gen Expr State Event PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer}
   {cr : K} [Stored (resvContent (PROP := PROP) g γs) cr]

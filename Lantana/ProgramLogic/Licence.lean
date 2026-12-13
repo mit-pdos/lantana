@@ -9,12 +9,12 @@ public import Lantana.ProgramLogic.Call
 /-! # Licences: families of operations gated by tokens
 
 For first-order instances `h : H` with tokens `tok h`, the family of interfaces
-(`lwp.Iface.family`) and the family of call specifications (`lwp.CallSpec.family`) license the
-operations of the instance `h` to the holder of `tok h`; the interface of the family of call
-specifications is the family of their interfaces (`lwp.CallSpec.iface_family`). A call of an
-instance with its token is a call of the family (`lwp_call_family`), and implementations of the
-instances with a lookup of their handles from the token implement the family
-(`lwp.CallSpec.Implements.family`). Running a licensed operation after a step uses that
+(`lwp.Iface_gen.family`) and the family of call specifications (`lwp.CallSpec_gen.family`)
+license the operations of the instance `h` to the holder of `tok h`; the interface of the family
+of call specifications is the family of their interfaces (`lwp.CallSpec_gen.iface_family`). A
+call of an instance with its token is a call of the family (`lwp_call_family`), and
+implementations of the instances with a lookup of their handles from the token implement the
+family (`lwp.CallSpec_gen.Implements.family`). Running a licensed operation after a step uses that
 `lWP⟨⊥, g⟩` is one step into `lWP⟨g, g⟩` (`lwp_bot_unfold`) and that a step may be taken at a
 smaller mask (`lwp.step_mask_mono`). -/
 
@@ -31,15 +31,16 @@ universe v w
 
 /-! ## Families of interfaces -/
 
-namespace lwp.Iface
+namespace lwp.Iface_gen
 
 variable {Expr Val : Type} {PROP : Type _} [BI PROP] {H : Type _} {tok : H → PROP}
-  {J : H → lwp.Iface Expr Val PROP} {J' : lwp.Iface Expr Val PROP}
-  {X : lwp.Hyp Expr Val PROP} {a : lwp.Internal.Args (Expr := Expr) (Val := Val) (PROP := PROP)}
+  {J : H → lwp.Iface_gen Expr Val PROP} {J' : lwp.Iface_gen Expr Val PROP}
+  {X : lwp.Hyp_gen Expr Val PROP} {a : lwp.Internal.Args (Expr := Expr) (Val := Val) (PROP := PROP)}
 
 /-- The family of the interfaces `J h` over the tokens `tok`: an operation of `J h` for an
 instance `h` whose token is given. -/
-def family (tok : H → PROP) (J : H → lwp.Iface Expr Val PROP) : lwp.Iface Expr Val PROP where
+def family (tok : H → PROP) (J : H → lwp.Iface_gen Expr Val PROP) :
+    lwp.Iface_gen Expr Val PROP where
   op X a := iprop(∃ h, tok h ∗ (J h).op X a)
   mono _ _ hX := Lattice.pi_le_iff_entails.2 fun a =>
     exists_mono fun h => sep_mono_right (Lattice.pi_le_iff_entails.1 ((J h).mono hX) a)
@@ -55,19 +56,19 @@ theorem family_intro {h : H} : tok h ∗ (J h).op X a ⊢ (family tok J).op X a 
 theorem family_le (hle : ∀ h X a, tok h ∗ (J h).op X a ⊢ J'.op X a) : family tok J ≤ J' :=
   fun X => Lattice.pi_le_iff_entails.2 fun a => exists_elim fun h => hle h X a
 
-end lwp.Iface
+end lwp.Iface_gen
 
 /-! ## Families of call specifications -/
 
-namespace lwp.CallSpec
+namespace lwp.CallSpec_gen
 
 variable {Expr Val : Type} {PROP : Type _} [BI PROP] [ToVal Expr Val] {H : Type w}
   {tok : H → PROP}
 
 /-- The family of the call specifications `C h` over the tokens `tok`: a call of the instance
 `h`, with the arguments of `C h`, from the token of `h` and the precondition of `C h`. -/
-def family (tok : H → PROP) (C : H → lwp.CallSpec.{v} Expr Val PROP) :
-    lwp.CallSpec.{max w v} Expr Val PROP where
+def family (tok : H → PROP) (C : H → lwp.CallSpec_gen.{v} Expr Val PROP) :
+    lwp.CallSpec_gen.{max w v} Expr Val PROP where
   Arg := (h : H) × (C h).Arg
   call a := (C a.1).call a.2
   call_not_value a := (C a.1).call_not_value a.2
@@ -76,7 +77,7 @@ def family (tok : H → PROP) (C : H → lwp.CallSpec.{v} Expr Val PROP) :
   post a := (C a.1).post a.2
   pre_mono _ _ hX a i := sep_mono_right ((C a.1).pre_mono hX a.2 i)
 
-variable {C : H → lwp.CallSpec.{v} Expr Val PROP} {X : lwp.Hyp Expr Val PROP}
+variable {C : H → lwp.CallSpec_gen.{v} Expr Val PROP} {X : lwp.Hyp_gen Expr Val PROP}
 
 /-- A call of the family is a call of its instance. -/
 @[simp] theorem family_call (a : (family tok C).Arg) : (family tok C).call a = (C a.1).call a.2 :=
@@ -97,9 +98,9 @@ instance. -/
 
 /-- The interface of the family of call specifications is the family of their interfaces. -/
 theorem iface_family {a : lwp.Internal.Args (Expr := Expr) (Val := Val) (PROP := PROP)} :
-    (family tok C).iface.op X a ⊣⊢ (lwp.Iface.family tok fun h => (C h).iface).op X a := by
+    (family tok C).iface.op X a ⊣⊢ (lwp.Iface_gen.family tok fun h => (C h).iface).op X a := by
   obtain ⟨i, E, e, Φ⟩ := a
-  rw [iface_op, lwp.Iface.family_op]
+  rw [iface_op, lwp.Iface_gen.family_op]
   simp only [family_call, family_mask, family_pre, family_post]
   constructor
   · iintro ⟨%a, Hp, ⟨Htok, Hpre⟩, HK⟩
@@ -126,42 +127,42 @@ theorem iface_family {a : lwp.Internal.Args (Expr := Expr) (Val := Val) (PROP :=
     · iexact HK
 
 /-- The interface of the family is contained in the family of the interfaces. -/
-theorem iface_family_le : (family tok C).iface ≤ lwp.Iface.family tok fun h => (C h).iface :=
+theorem iface_family_le : (family tok C).iface ≤ lwp.Iface_gen.family tok fun h => (C h).iface :=
   fun _ => Lattice.pi_le_iff_entails.2 fun _ => iface_family.1
 
 /-- The family of the interfaces is contained in the interface of the family. -/
-theorem family_iface_le : lwp.Iface.family tok (fun h => (C h).iface) ≤ (family tok C).iface :=
+theorem family_iface_le : lwp.Iface_gen.family tok (fun h => (C h).iface) ≤ (family tok C).iface :=
   fun _ => Lattice.pi_le_iff_entails.2 fun _ => iface_family.2
 
-end lwp.CallSpec
+end lwp.CallSpec_gen
 
 section Lwp
 
 variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv PROP]
-  [TemporalInterp Expr State Event PROP]
-variable {s : Stuckness} {J : lwp.Iface Expr Val PROP} {r g : lwp.Hyp Expr Val PROP}
+  [ModelGS_gen Idx G] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv PROP]
+  [TemporalInterp_gen Expr State Event PROP]
+variable {s : Stuckness} {J : lwp.Iface_gen Expr Val PROP} {r g : lwp.Hyp_gen Expr Val PROP}
   {R : PROP} {i : ThreadId} {E E' : CoPset} {e : Expr} {Φ : Val → PROP}
-  {H : Type w} {tok : H → PROP} {C : H → lwp.CallSpec.{v} Expr Val PROP}
+  {H : Type w} {tok : H → PROP} {C : H → lwp.CallSpec_gen.{v} Expr Val PROP}
 
 /-- **The call of an instance of a family**, with its token, at an interface that contains the
 family (`lwp_call` at the family). -/
-theorem lwp_call_family [(lwp.CallSpec.family tok C).iface.Sub J] (h : H) (a : (C h).Arg)
+theorem lwp_call_family [(lwp.CallSpec_gen.family tok C).iface.Sub J] (h : H) (a : (C h).Arg)
     (hE : (C h).mask a E) :
     tok h ∗ (C h).pre (lwpI s J g g) a i ⊢ (∀ v, (C h).post a i v -∗ Φ v) -∗
       lWP⟨lwpI s J r g, lwpI s J r g⟩ ((C h).call a) @ s; i; E {{ Φ }} :=
-  lwp_call (lwp.CallSpec.family tok C) ⟨h, a⟩ hE
+  lwp_call (lwp.CallSpec_gen.family tok C) ⟨h, a⟩ hE
 
 /-- **The implementation of a family.** Implementations of the instances with the handles `Rh h`
 implement the family with the handles `R`, if `R` and the token of an instance give the handle
 of the instance at the mask of a call. -/
-theorem lwp.CallSpec.Implements.family {Rh : H → PROP} {X : lwp.Hyp Expr Val PROP}
+theorem lwp.CallSpec_gen.Implements.family {Rh : H → PROP} {X : lwp.Hyp_gen Expr Val PROP}
     (himpl : ∀ h, (C h).Implements s (Rh h) X)
     (hlook : ∀ h a E, (C h).mask a E → R ∗ tok h ⊢ |={E}=> Rh h) :
-    (lwp.CallSpec.family tok C).Implements s R X := by
+    (lwp.CallSpec_gen.family tok C).Implements s R X := by
   rintro ⟨h, a⟩ i E hE
   change R ∗ iprop(tok h ∗ (C h).pre X a i) ⊢
     lWP ((C h).call a) @ s; i; E {{ v, (C h).post a i v }}

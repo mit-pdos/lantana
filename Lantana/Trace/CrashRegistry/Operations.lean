@@ -31,9 +31,9 @@ namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
   {Nm Lab : Type _} [LogicG PROP GS Nm Lab] [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP Lab] [ModelGS Idx GS]
-  [TemporalGS Expr State Event Lv GS]
-  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP Lab] [ModelGS_gen Idx GS]
+  [TemporalGS_gen Expr State Event Lv GS]
+  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : Lv}
 
 omit [DecGS PROP Lab] in
@@ -58,7 +58,7 @@ private theorem Wf.mem_of_get? {js : List ThreadId} {M : OblMap (Tag × Parent)}
   obtain ⟨K', hK', hkK'⟩ := hwf.mem_of_parent k t p hk
   exact Option.some.inj (hK'.symm.trans hp) ▸ hkK'
 
-variable [CrashRegistryG GS Tag] {S : Spec Expr State Event PROP Tag s} {γ : Names}
+variable [CrashRegistryG_gen GS Tag] {S : Spec_gen Expr State Event PROP Tag s} {γ : Names}
   {tags : OblMap Tag} {E : CoPset} {k : OblId} {t : Tag} {p p₁ p₂ : Parent}
   {K K₁ K₂ : OblIds} {P Q R : PROP} {js : List ThreadId}
   {j : ThreadId}

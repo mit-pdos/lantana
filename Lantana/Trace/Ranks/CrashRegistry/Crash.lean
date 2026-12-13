@@ -25,11 +25,11 @@ open scoped Lantana.TrProp
 namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G]
-  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS_gen Idx GF.G]
+  [TemporalGS_gen Expr State Event GF.I GF.G]
+  [StateInterp_gen Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : GF.I}
-variable {S : Spec Expr State Event (IProp GF) Tag s} {γ : Names} {E : CoPset}
+variable {S : Spec_gen Expr State Event (IProp GF) Tag s} {γ : Names} {E : CoPset}
   {tags : OblMap Tag} {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : ParentMap OblIds}
   {l : List (OblId × Tag)}
 
@@ -44,9 +44,9 @@ theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : 
         [∗map] k ↦ _x ∈ R, Obl.discharged k :=
   crash_at hwf hE fun t => (hX t).trans (guarAt_mono_rank hr)
 
-variable [CrashRegistryG GF.G Tag]
+variable [CrashRegistryG_gen GF.G Tag]
 
-omit [CrashRegistryG GF.G Tag] in
+omit [CrashRegistryG_gen GF.G Tag] in
 /-- The whole tail of a crashing step, at the empty mask: the registry is closed dead, the
 machine's closing returns `P` (its state interpretation), the forest is discharged with the
 killer's fact `X` of rank at most `s`, and the members' nodes are handed in. -/
@@ -59,7 +59,7 @@ theorem crash_close_si {X P W Q : IProp GF} {r : GF.I} [HasRank X r] {E₁ E' : 
       |={∅}=> P ∗ |={∅}=>m (Th.nodes tc φ ∗ (W -∗ |={∅, E'}=>m Q)) :=
   crash_close_si_at hE₁ (fun t => (hX t).trans (guarAt_mono_rank hr)) hφ
 
-omit [CrashRegistryG GF.G Tag] in
+omit [CrashRegistryG_gen GF.G Tag] in
 /-- The model update of the tail of a crashing step, at the empty mask: with the killer's fact
 `X` of rank at most `s` and the dead state, the forest is discharged and the members' nodes are
 handed in; the continuation gets `X` back, the discharged promises and what the step gives after

@@ -30,9 +30,9 @@ open Iris.ProgramLogic (PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [DecGS PROP K] [ModelGS Idx GS]
-  [TemporalGS Expr State Event Lv GS] [ToyGS GS]
-  [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
+  [DecGS PROP K] [ModelGS_gen Idx GS]
+  [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
+  [TemporalInterp_gen Expr State Event PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
@@ -790,8 +790,8 @@ of each obligation of `B`, at the layer `ℓ`. -/
 def lapPackage (B : OblIds) (ℓ : Layer) (n : Nat) : OblMap (Layer × Measure) :=
   FiniteMap.ofSet (ℓ, lapMeasure n) B
 
-omit [DecGS PROP K] [TemporalGS Expr State Event Lv GS] [ToyGS GS]
-  [TemporalInterp Expr State Event PROP]
+omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
+  [TemporalInterp_gen Expr State Event PROP]
 
 theorem lapFuels_succ (B : OblIds) (n : Nat) :
     lapFuels (PROP := PROP) B (n + 1) ⊣⊢ Obl.fuels B hartLarge ∗ lapFuels B n := .rfl

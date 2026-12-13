@@ -33,15 +33,15 @@ open Iris Iris.BI Iris.MonoList NoStepIndex
 
 universe v
 
-class MonoListPG (G : GSig) (α : Type v) where
+class MonoListPG_gen (G : GSig) (α : Type v) where
   elem : Ghost.ElemG G (MonoList (DiscreteO α))
 
-attribute [reducible, instance] MonoListPG.elem
+attribute [reducible, instance] MonoListPG_gen.elem
 
 
 namespace MonoListP
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] {α : Type v} [MonoListPG G α]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] {α : Type v} [MonoListPG_gen G α]
 
 /-! ## Helper functions -/
 
@@ -67,11 +67,11 @@ theorem prefix_getElem? {l1 l2 : List α} {i : Nat} {a : α} (h : l1 <+: l2)
 /-! ## Definitions -/
 
 def authOwn (γ : GName) (dq : DFrac) (l : List α) : PROP :=
-  iOwn (E := MonoListPG.elem) γ (auth dq (l.map DiscreteO.mk))
+  iOwn (E := MonoListPG_gen.elem) γ (auth dq (l.map DiscreteO.mk))
 
 
 def lbOwn (γ : GName) (l : List α) : PROP :=
-  iOwn (E := MonoListPG.elem) γ (lb (l.map DiscreteO.mk))
+  iOwn (E := MonoListPG_gen.elem) γ (lb (l.map DiscreteO.mk))
 
 
 scoped notation γ " ↪●MLP{" dq "} " l => authOwn γ dq l

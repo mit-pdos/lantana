@@ -23,11 +23,12 @@ open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 
 open scoped Lantana.Measure
 
-attribute [local instance] OFairGpreS.witG OFairGpreS.recordG OFairGpreS.countsG OFairGS.witGS
+attribute [local instance] OFairGpreS_gen.witG OFairGpreS_gen.recordG OFairGpreS_gen.countsG
+  OFairGS_gen.witGS
 
 namespace OFair
 
-variable {Idx : Type} {GF : WorldSig} [OFairGS Idx GF.G]
+variable {Idx : Type} {GF : WorldSig} [OFairGS_gen Idx GF.G]
 
 instance granted_hasRank (f : Idx) (e : Nat) :
     HasRank (granted (PROP := IProp GF) f e) Rank.zero := by
@@ -71,7 +72,7 @@ end OFair
 
 section Ofair
 
-variable {Idx : Type} {GF : WorldSig} [OFairGS Idx GF.G]
+variable {Idx : Type} {GF : WorldSig} [OFairGS_gen Idx GF.G]
 
 instance ofair_hasRank (FW : FairWitMap (Idx × FairWitness)) :
     HasRank (ofair (PROP := IProp GF) FW) Rank.zero := by
@@ -81,7 +82,7 @@ end Ofair
 
 namespace OFair
 
-variable {Idx : Type} {GF : WorldSig} [OSatGS GF.G] [OFairGS Idx GF.G]
+variable {Idx : Type} {GF : WorldSig} [OSatGS_gen GF.G] [OFairGS_gen Idx GF.G]
 
 instance fuels_hasRank (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) :
     HasRank (fuels (PROP := IProp GF) k α F) Rank.zero := by

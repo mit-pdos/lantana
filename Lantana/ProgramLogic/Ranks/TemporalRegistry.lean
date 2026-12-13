@@ -18,7 +18,7 @@ namespace Lantana
 
 open Iris NoStepIndex
 
-variable {Expr State Event : Type} {GF : WorldSig} [RegGS Expr State Event GF.I GF.G]
+variable {Expr State Event : Type} {GF : WorldSig} [RegGS_gen Expr State Event GF.I GF.G]
 
 instance regAuth_hasRank (l : List (Nat × RegEntry GF.I (EventCfg Expr State Event))) :
     HasRank (regAuth (PROP := IProp GF) l) Rank.zero := by

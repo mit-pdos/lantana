@@ -18,7 +18,7 @@ Vafeiadis, POPL 2012; `docs/consistent-knowledge.md`).
 
 * **The licence of a knowledge.** Running the claim `c` from `G c` is an operation of the
   interface `(A.runSpec G).iface`, the family over the tokens `G` of the specifications of single
-  runs (`lwp.CallSpec.family`, `Lantana/ProgramLogic/Licence.lean`); a run is paid by the runner
+  runs (`lwp.CallSpec_gen.family`, `Lantana/ProgramLogic/Licence.lean`); a run is paid by the runner
   with the precondition of the claim (`lwp.Claims.lwp_run`). The judgment relative to `G` is
   client code against `A.iface J G`, the licence joined with an ambient interface `J`.
 * **Validity.** The claim `c` is valid at `G` (`lwp.Claims.valid`) when its expression, from the
@@ -79,7 +79,7 @@ variable {Expr Val : Type} {PROP : Type _} [BI PROP] [ToVal Expr Val] {K C : Typ
 /-- The specification of one run of the claim `c` at the knowledge `G`: its expression, at a
 mask that contains the mask of `c`, from the precondition of `c`, returns values that satisfy
 its postcondition. It does not ask for `G c`: the licence adds it, as the token of `c`. -/
-def runOne (G : C → PROP) (c : C) : lwp.CallSpec.{0} Expr Val PROP where
+def runOne (G : C → PROP) (c : C) : lwp.CallSpec_gen.{0} Expr Val PROP where
   Arg := Unit
   call _ := A.expr c
   call_not_value _ := A.expr_not_value c
@@ -89,15 +89,15 @@ def runOne (G : C → PROP) (c : C) : lwp.CallSpec.{0} Expr Val PROP where
 
 /-- The licence of the knowledge `G`, "run a claim": the family over the tokens `G` of the
 specifications of single runs. -/
-abbrev runSpec (G : C → PROP) : lwp.CallSpec Expr Val PROP :=
-  lwp.CallSpec.family G (A.runOne G)
+abbrev runSpec (G : C → PROP) : lwp.CallSpec_gen Expr Val PROP :=
+  lwp.CallSpec_gen.family G (A.runOne G)
 
 /-- The interface of the judgment relative to the knowledge `G`: the licence of `G` joined with
 the ambient interface `J`. -/
-abbrev iface (J : lwp.Iface Expr Val PROP) (G : C → PROP) : lwp.Iface Expr Val PROP :=
+abbrev iface (J : lwp.Iface_gen Expr Val PROP) (G : C → PROP) : lwp.Iface_gen Expr Val PROP :=
   (A.runSpec G).iface ∪ J
 
-variable {A} {G : C → PROP} {X : lwp.Hyp Expr Val PROP} {i : ThreadId} {E : CoPset} {e : Expr}
+variable {A} {G : C → PROP} {X : lwp.Hyp_gen Expr Val PROP} {i : ThreadId} {E : CoPset} {e : Expr}
   {Φ : Val → PROP}
 
 /-- A run of a claim, unfolded: a call of the licence from the token `G c` of some claim `c` is
@@ -106,9 +106,9 @@ theorem runSpec_op :
     (A.runSpec G).iface.op X (i, E, e, Φ) ⊣⊢
       iprop(∃ c, ⌜e = A.expr c ∧ A.mask c ⊆ E⌝ ∗ G c ∗ A.pre G c i ∗
         ∀ v, A.post G c i v -∗ X (i, E, ((v : Val) : Expr), Φ)) := by
-  rw [lwp.CallSpec.iface_op]
-  simp only [lwp.CallSpec.family_call, lwp.CallSpec.family_mask, lwp.CallSpec.family_pre,
-    lwp.CallSpec.family_post, runOne]
+  rw [lwp.CallSpec_gen.iface_op]
+  simp only [lwp.CallSpec_gen.family_call, lwp.CallSpec_gen.family_mask,
+    lwp.CallSpec_gen.family_pre, lwp.CallSpec_gen.family_post, runOne]
   constructor
   · iintro ⟨%a, Hp, ⟨HG, Hpre⟩, HK⟩
     iexists a.1
@@ -136,8 +136,8 @@ section Lwp
 variable {Expr State Event Val Ectx : Type} {PROP : Type _} {GS : GSig} {Nm K : Type _}
   [LogicG PROP GS Nm K] {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
-  [ModelGS Idx GS] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv PROP]
+  [ModelGS_gen Idx GS] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv PROP]
   [TemporalInterpDec Expr State Event PROP K]
 variable {C : Type _} (A : lwp.Claims Expr Val PROP K C)
 
@@ -146,17 +146,17 @@ variable {C : Type _} (A : lwp.Claims Expr Val PROP K C)
 /-- The claim `c` is valid at the knowledge `G`, for the stuckness `s` and against the ambient
 interface `J`: from its precondition, its expression takes a step of the program into client
 code against the interface `A.iface J G`, at the decoder at `G`. -/
-def valid (s : Stuckness) (J : lwp.Iface Expr Val PROP) (G : C → PROP) (c : C) : PROP :=
+def valid (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) (G : C → PROP) (c : C) : PROP :=
   letI := A.dec G
   iprop(∀ i, A.pre G c i -∗
     lWP⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})
 
 /-- The knowledge `G` is consistent: each of its claims is valid at it. -/
-def Consistent (s : Stuckness) (J : lwp.Iface Expr Val PROP) (G : C → PROP) : Prop :=
+def Consistent (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) (G : C → PROP) : Prop :=
   ∀ c, G c ⊢ A.valid s J G c
 
-variable {A} {s : Stuckness} {J J' : lwp.Iface Expr Val PROP} {G : C → PROP} {c : C}
-  {r g : lwp.Hyp Expr Val PROP} {i : ThreadId} {E : CoPset} {Φ : Val → PROP}
+variable {A} {s : Stuckness} {J J' : lwp.Iface_gen Expr Val PROP} {G : C → PROP} {c : C}
+  {r g : lwp.Hyp_gen Expr Val PROP} {i : ThreadId} {E : CoPset} {Φ : Val → PROP}
 
 /-- A valid claim, from its precondition, takes a step into client code against the interface
 of its knowledge. -/
@@ -253,7 +253,7 @@ steps into a family; its hypothesis is the licence law
 theorem Consistent.lwp_close (hG : A.Consistent s J G) :
     letI := A.dec G
     lwp.client s (A.iface J G) ≤ lwp.client s J :=
-  (Lattice.Consistent.sound (L := C → PROP) (P := lwp.Hyp Expr Val PROP) (x := G)
+  (Lattice.Consistent.sound (L := C → PROP) (P := lwp.Hyp_gen Expr Val PROP) (x := G)
     (St := fun G' => letI := A.dec G'; preI s (A.iface J G'))
     (St₀ := fun G' => letI := A.dec G'; preI s J)
     (clo := fun G' => letI := A.dec G'; lwp.clo)
@@ -295,7 +295,7 @@ theorem Consistent.lwp_run (hG : A.Consistent s J G) [J.Sub J'] (hE : A.mask c �
   · iapply Lattice.pi_le_iff_entails.1 (lwpI_hyp_mono (s := s) (J := J')
       (Lattice.bot_le r) (Lattice.bot_le g)) _
     iapply Lattice.pi_le_iff_entails.1 (lwpI_mono_iface (s := s) (r := ⊥) (g := ⊥)
-      (lwp.Iface.Sub.le (J := J) (J' := J'))) _
+      (lwp.Iface_gen.Sub.le (J := J) (J' := J'))) _
     iapply hG.client c i $$ H
   · iintro %v Hv
     imodintro
@@ -304,7 +304,7 @@ theorem Consistent.lwp_run (hG : A.Consistent s J G) [J.Sub J'] (hE : A.mask c �
 /-- **Consistency is an implementation.** A consistent knowledge against the empty interface
 implements its own licence, with no handle: a run of a claim takes the step of its validity,
 and its plain judgment is client code against the empty interface. -/
-theorem Consistent.implements (hG : A.Consistent s ∅ G) {X : lwp.Hyp Expr Val PROP} :
+theorem Consistent.implements (hG : A.Consistent s ∅ G) {X : lwp.Hyp_gen Expr Val PROP} :
     letI := A.dec G
     (A.runSpec G).Implements s iprop(emp) X := by
   letI := A.dec G
@@ -321,13 +321,13 @@ theorem Consistent.implements (hG : A.Consistent s ∅ G) {X : lwp.Hyp Expr Val 
 variable (A) in
 /-- The *global knowledges*: the knowledges that the validity of the claims generates
 (`Lattice.Generated`). A claim is proved against an arbitrary one. -/
-abbrev Global (s : Stuckness) (J : lwp.Iface Expr Val PROP) (G : C → PROP) : Prop :=
+abbrev Global (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) (G : C → PROP) : Prop :=
   Lattice.Generated (A.valid s J) G
 
 variable (A) in
 /-- What is known: the greatest knowledge whose claims are valid at every global knowledge
 above it. -/
-def known (s : Stuckness) (J : lwp.Iface Expr Val PROP) : C → PROP :=
+def known (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) : C → PROP :=
   NoStepIndex.known (A.valid s J)
 
 /-- A global knowledge contains what is known. -/

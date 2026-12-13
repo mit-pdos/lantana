@@ -36,15 +36,16 @@ inductive ThreadStatus where
 abbrev ParentMap (V : Type _) := Std.ExtTreeMap Parent V compare
 
 /-- The ghost state of the forest that a world provides: the children, status and bill maps. -/
-class OForestGpreS (G : GSig) where
-  [kidsG : GhostMapG G Parent OblIds ParentMap]
-  [statusG : GhostMapG G ThreadId ThreadStatus ThreadMap]
-  [billG : GhostMapG G ThreadId OblIds ThreadMap]
+class OForestGpreS_gen (G : GSig) where
+  [kidsG : GhostMapG_gen G Parent OblIds ParentMap]
+  [statusG : GhostMapG_gen G ThreadId ThreadStatus ThreadMap]
+  [billG : GhostMapG_gen G ThreadId OblIds ThreadMap]
 
-attribute [reducible, instance] OForestGpreS.kidsG OForestGpreS.statusG OForestGpreS.billG
+attribute [reducible, instance] OForestGpreS_gen.kidsG OForestGpreS_gen.statusG
+  OForestGpreS_gen.billG
 
 /-- The ghost state of the forest: the names of its three ghost maps. -/
-class OForestGS (G : GSig) extends OForestGpreS G where
+class OForestGS_gen (G : GSig) extends toOForestGpreS : OForestGpreS_gen G where
   /-- The ghost name of the children map. -/
   kidsName : GName
   /-- The ghost name of the status map. -/
@@ -56,35 +57,35 @@ class OForestGS (G : GSig) extends OForestGpreS G where
 
 namespace OForest
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OForestGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OForestGS_gen G]
 
 /-- The children of `p` are `K` (exclusive). -/
 def kids (p : Parent) (K : OblIds) : PROP :=
-  OForestGS.kidsName (G := G) ↪◯MAP[p] K
+  OForestGS_gen.kidsName (G := G) ↪◯MAP[p] K
 
 /-- The authoritative children map. -/
 def kidsAuth (M : ParentMap OblIds) : PROP :=
-  OForestGS.kidsName (G := G) ↪●MAP M
+  OForestGS_gen.kidsName (G := G) ↪●MAP M
 
 /-- A fraction `q` of the running status of thread `i`. -/
 def exec (i : ThreadId) (q : Qp) : PROP :=
-  OForestGS.statusName (G := G) ↪◯MAP[i]{DFrac.own q} ThreadStatus.running
+  OForestGS_gen.statusName (G := G) ↪◯MAP[i]{DFrac.own q} ThreadStatus.running
 
 /-- Thread `i` has terminated (persistent). -/
 def done (i : ThreadId) : PROP :=
-  OForestGS.statusName (G := G) ↪◯MAP[i]{DFrac.discard} ThreadStatus.done
+  OForestGS_gen.statusName (G := G) ↪◯MAP[i]{DFrac.discard} ThreadStatus.done
 
 /-- The authoritative status map. -/
 def statusAuth (T : ThreadMap ThreadStatus) : PROP :=
-  OForestGS.statusName (G := G) ↪●MAP T
+  OForestGS_gen.statusName (G := G) ↪●MAP T
 
 /-- The bill of thread `i` is `B`, an upper bound of its children (exclusive). -/
 def bill (i : ThreadId) (B : OblIds) : PROP :=
-  OForestGS.billName (G := G) ↪◯MAP[i] B
+  OForestGS_gen.billName (G := G) ↪◯MAP[i] B
 
 /-- The authoritative bill map. -/
 def billAuth (C : ThreadMap OblIds) : PROP :=
-  OForestGS.billName (G := G) ↪●MAP C
+  OForestGS_gen.billName (G := G) ↪●MAP C
 
 /-- The bill of a parent: the bill of a thread, nothing for an obligation. -/
 @[reducible] def parBill : Parent → OblIds → PROP
@@ -594,7 +595,7 @@ theorem Forest.empty_diff (S : OblIds) : (∅ : OblIds) \ S = ∅ :=
 
 namespace OForest
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OForestGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OForestGS_gen G]
 
 /-- The entry of thread `i` in the invariant: half of its running status, or its terminated
 status with its empty children fragment and no node. -/
@@ -729,7 +730,7 @@ end OForest
 
 section Nodes
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
 
 /-- The piece of fuel that a node `x` below an obligation `c` stores: strictly above the fuel of
 `c`. -/
@@ -1116,7 +1117,7 @@ end Nodes
 
 section Oforest
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G] [OForestGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OForestGS_gen G]
   {crashed : ThreadId → Prop}
 
 /-- The forest invariant of the obligations `Ω` at the view `tc`, `crashed`: the thread count
@@ -1459,7 +1460,7 @@ theorem oforest_bill_crashed (Ω : Obligations) (tc : Nat) {i : ThreadId} (hcr :
 
 /-! ### Bills -/
 
-omit [OSatGS G] in
+omit [OSatGS_gen G] in
 /-- The node `k` gets the parent `p`, whose bill gets `k`. -/
 theorem OForest.billAuth_insert_kid {tc : Nat} {Par : OblMap Parent} {C : ThreadMap OblIds}
     (hC : BillMap tc Par C) (k : OblId) (p : Parent) (B : OblIds) :
@@ -2001,16 +2002,16 @@ structure OForestNames where
   bill : GName
 
 /-- The ghost state of the forest at the names `γ`, over the world's cameras. -/
-@[reducible] def OForestGS.ofNames {G : GSig} [OForestGpreS G]
-    (γ : OForestNames) : OForestGS G where
+@[reducible] def OForestGS_gen.ofNames {G : GSig} [OForestGpreS_gen G]
+    (γ : OForestNames) : OForestGS_gen G where
   kidsName := γ.kids
   statusName := γ.status
   billName := γ.bill
 
 /-- `oforest_alloc` at ghost names `γ`. -/
-theorem oforest_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G] [OForestGpreS G]
-    (crashed : ThreadId → Prop) :
-    ⊢@{PROP} |==> ∃ γ : OForestNames, letI := OForestGS.ofNames (G := G) γ;
+theorem oforest_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
+    [OForestGpreS_gen G] (crashed : ThreadId → Prop) :
+    ⊢@{PROP} |==> ∃ γ : OForestNames, letI := OForestGS_gen.ofNames (G := G) γ;
       oforest ∅ 0 crashed := by
   imod ghost_map_alloc_empty (G := G) (K := Parent) (V := OblIds) (H := ParentMap)
     with ⟨%γk, HK⟩
@@ -2037,12 +2038,12 @@ theorem oforest_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G
     iempintro
 
 /-- Allocation of the forest, with no thread and no obligation, at any crash map. -/
-theorem oforest_alloc {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G] [OForestGpreS G]
+theorem oforest_alloc {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OForestGpreS_gen G]
     (crashed : ThreadId → Prop) :
-    ⊢@{PROP} |==> ∃ _ : OForestGS G, oforest ∅ 0 crashed := by
+    ⊢@{PROP} |==> ∃ _ : OForestGS_gen G, oforest ∅ 0 crashed := by
   imod oforest_alloc_names (PROP := PROP) crashed with ⟨%γ, H⟩
   imodintro
-  iexists OForestGS.ofNames γ
+  iexists OForestGS_gen.ofNames γ
   iexact H
 
 end Lantana.Model

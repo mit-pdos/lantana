@@ -39,10 +39,10 @@ theorem eras_of_eraBytes {es : List Event} {g : Nat} {o : Option (List Nat)}
 
 section Alloc
 
-variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGpreS GS]
+variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGpreS_gen GS]
 
 /-- The toy's ghost state from its global names. -/
-abbrev ToyGS.ofNames (γp γg γe γn γb γh : GName) : ToyGS GS where
+abbrev ToyGS_gen.ofNames (γp γg γe γn γb γh : GName) : ToyGS_gen GS where
   toToyGpreS := inferInstance
   powerName := γp
   genName := γg
@@ -55,9 +55,9 @@ abbrev ToyGS.ofNames (γp γg γe γn γb γh : GName) : ToyGS GS where
 with the power off, the generation at `0`, both halves of the events at `[]`, no era names, no
 records of bills and no records of halted harts. -/
 theorem toyGS_alloc :
-    ⊢@{PROP} |==> ∃ _ : ToyGS GS, powerVar 0 false ∗ powerVar 0 false ∗ genAuth 0 ∗
+    ⊢@{PROP} |==> ∃ _ : ToyGS_gen GS, powerVar 0 false ∗ powerVar 0 false ∗ genAuth 0 ∗
       eventsVar [] ∗ eventsVar [] ∗ erasAuth [] ∗ billsAuth ∅ ∗ haltedAuth [] := by
-  letI : MonoNatG GS := ⟨ToyGpreS.genG, 0⟩
+  letI : MonoNatG_gen GS := ⟨ToyGpreS_gen.genG, 0⟩
   imod ghostVar_halves_alloc (PROP := PROP) ((0, false) : Nat × Bool) with ⟨%γp, Hp, Hp'⟩
   imod ghostVar_halves_alloc (PROP := PROP) ([] : List Event) with ⟨%γe, He, He'⟩
   imod MonoList.own_alloc (G := GS) ([] : List EraNames) with ⟨%γn, Hn, -⟩
@@ -66,7 +66,7 @@ theorem toyGS_alloc :
     with ⟨%γb, Hb⟩
   imod MonoList.own_alloc (G := GS) ([] : List (ThreadId × Nat × HartId)) with ⟨%γh, Hh, -⟩
   imodintro
-  letI : ToyGS GS := ToyGS.ofNames γp γg γe γn γb γh
+  letI : ToyGS_gen GS := ToyGS_gen.ofNames γp γg γe γn γb γh
   iexists inferInstance
   have hg : MonoNat.auth_own (G := GS) (PROP := PROP) γg (.own 1) ⟨0⟩ =
     genAuth (PROP := PROP) 0 := rfl
@@ -81,7 +81,7 @@ end Alloc
 section Start
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] [ToyGS GS]
+  [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
 
 /-- The pure facts of the state interpretation hold at the initial configuration. -/
 theorem StateOk.init : StateOk initState [] initPool :=

@@ -13,7 +13,7 @@ public import Iris.Std.Infinite
 
 `ghost_var γ dq a` (notation `γ ↪VAR{dq} a`, and `γ ↪VAR a` for the full fraction) owns the
 fraction `dq` of a ghost variable holding `a`, through `iOwn` at the camera `GhostVarR A` of a
-`GhostVarG G A` signature. Names and statements are those of Iris-Lean's
+`GhostVarG_gen G A` signature. Names and statements are those of Iris-Lean's
 `Iris/Instances/Lib/GhostVar.lean`, over `PROP`. -/
 
 @[expose] public noncomputable section
@@ -27,13 +27,13 @@ universe u w
 abbrev GhostVarR (A : Type w) : Type w := DFracAgreeR (DiscreteO A)
 
 /-- The camera of ghost variables of type `A` is in the signature `G`. -/
-class GhostVarG (G : GSig.{u}) (A : Type w) where
+class GhostVarG_gen (G : GSig.{u}) (A : Type w) where
   [elemG : ElemG G (GhostVarR A)]
 
-attribute [reducible, instance] GhostVarG.elemG
+attribute [reducible, instance] GhostVarG_gen.elemG
 
 variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] {A : Type w}
-  [GhostVarG G A]
+  [GhostVarG_gen G A]
 
 /-- Ownership of the fraction `dq` of the ghost variable `γ`, which holds `a`. -/
 def ghost_var (γ : GName) (dq : DFrac) (a : A) : PROP :=

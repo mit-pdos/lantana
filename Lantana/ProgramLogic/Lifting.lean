@@ -44,9 +44,9 @@ section Lifting
 variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv PROP]
-  [TemporalInterp Expr State Event PROP]
+  [ModelGS_gen Idx G] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv PROP]
+  [TemporalInterp_gen Expr State Event PROP]
 
 /-- A pure step of thread `i` from `fill K e₁` to `fill K e₂` that emits the events `es'` updates
 the token `ς i e₁` and the state interpretation together. -/
@@ -58,7 +58,7 @@ class PureExecSI (ς : ThreadId → Expr → PROP) (i : ThreadId) : Prop where
         |==> (ς i e₂ ∗ stateInterp σ (es ++ es') (tp.set i (fill K e₂)))
 
 variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → PROP}
-  {r g : lwp.Hyp Expr Val PROP}
+  {r g : lwp.Hyp_gen Expr Val PROP}
 
 /-- The safety condition of the pure lifting lemmas. -/
 def _root_.Iris.Stuckness.PureSafe : Stuckness → Expr → State → Prop
@@ -86,7 +86,7 @@ theorem _root_.Iris.Stuckness.pureSafe_of_pureStep [Inhabited State] {s : Stuckn
   · exact Language.reducible_of_reducibleNoObs (h.safe σ)
   · exact Language.toVal_none_of_reducible (Language.reducible_of_reducibleNoObs (h.safe default))
 
-omit [DecGS PROP K] [ModelGS Idx G] in
+omit [DecGS PROP K] [ModelGS_gen Idx G] in
 /-- The forked threads `tc, …, tc + n - 1`, indexed from `0`. -/
 theorem bigSepL_range'_sub {Ψ : Nat → PROP} (tc n : Nat) :
     ([∗list] j ∈ List.range' tc (tc + n - tc), Ψ j) ⊣⊢ [∗list] j ∈ List.range n, Ψ (tc + j) := by
@@ -1033,7 +1033,7 @@ theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → PROP} [PureE
       iprop(ς i e₂ -∗ |={E}=>m lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }})
       ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   -- After the first step the hypotheses are `⟨g, g⟩`: the induction carries `r' = g` at `0`.
-  suffices h : ∀ (k : Nat) (a : Expr) (r' : lwp.Hyp Expr Val PROP),
+  suffices h : ∀ (k : Nat) (a : Expr) (r' : lwp.Hyp_gen Expr Val PROP),
       Relation.Iterate Language.PurePrimStep k a e₂ → (k = 0 → r' = g) →
       ς i a ∗ Nat.repeat (fun P => iprop(|={E,E'}=>
         ∃ G, thCarriers i G ∗ Obl.fuels G 1 ∗ ∃ R, Wit.layers R ∗

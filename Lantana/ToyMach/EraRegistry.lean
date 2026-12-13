@@ -13,7 +13,7 @@ Each era is a group of the crash registry (`eraSpec g`), at the least level: its
 are the members and the power thread is the killer.  Its promises (`Promise`) are that the flag
 is stored, that the secondary halts and that the device pops, each "or the era is over"; the
 lemmas `guarAt_…` give their goals.  The contents of the promises are stored under labels that
-the development fixes (`EraLabels`).  A thread holds `eraPromise` of its promise.  The power-on
+the development fixes (`EraLabels_gen`).  A thread holds `eraPromise` of its promise.  The power-on
 starts the registry of its era and forks the threads with their promises (`eraRegistry_start`,
 `wpPower_on_era`).  The ranks are in `Lantana.ToyMach.Ranks.EraRegistry`.
 See `docs/toymach.md`, §7. -/
@@ -55,8 +55,8 @@ def eraReadings (g : Nat) : CrashRegistry.Readings Expr State Event Promise wher
   deadSpec := TrProp.state fun σ _ => g < σ.gen
 
 variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
-  [ToyGS GS] {rh gh : lwp.Hyp Expr Val PROP}
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [ToyGS_gen GS] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 omit [DecGS PROP K] in
 /-- The generation is past an era that is over. -/
@@ -70,7 +70,7 @@ theorem stateInterp_eraOver {g : Nat} {σ : State} {es : List Event} {tp : Threa
 
 /-! ## The link -/
 
-omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] in
 /-- Half of the bytes emitted in an era is two quarters. -/
 theorem outVar_quarters (γs : EraNames) (bs : List Nat) :
     outVar γs bs ⊣⊢@{PROP}
@@ -133,9 +133,9 @@ abbrev eraPromiseContent (g : Nat) (t : Promise) (k : OblId) : PROP :=
 
 /-- The labels under which a development stores the contents of the eras' promises: the labels
 of the eras' groups, among which a label for the content of each promise. -/
-class EraLabels (PROP : Type _) {Lv : outParam (Type _)} [Level Lv] {GS : outParam GSig}
-    {Nm K : outParam (Type _)} [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS]
-    [TemporalGS Expr State Event Lv GS] where
+class EraLabels_gen (PROP : Type _) {Lv : outParam (Type _)} [Level Lv] {GS : outParam GSig}
+    {Nm K : outParam (Type _)} [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS]
+    [TemporalGS_gen Expr State Event Lv GS] where
   /-- The labels of the eras' groups. -/
   labels : K → Prop
   /-- The label of the content of the promise `k` of era `g` with tag `t`. -/
@@ -143,20 +143,20 @@ class EraLabels (PROP : Type _) {Lv : outParam (Type _)} [Level Lv] {GS : outPar
   stored : ∀ g t k, Stored (eraPromiseContent (PROP := PROP) g t k) (label g t k)
   label_mem : ∀ g t k, labels (label g t k)
 
-variable [EraLabels PROP]
+variable [EraLabels_gen PROP]
 
 /-- The group of era `g`, at the least level: tags `Promise`, with the readings `eraReadings g`,
 the device's at the layer `0` with the primary's, the secondary's at `1`; the labels of
-`EraLabels`; the link, its secondary's part and its device's part; the dead state, the era is
+`EraLabels_gen`; the link, its secondary's part and its device's part; the dead state, the era is
 over. -/
-def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event PROP Promise (Level.zero : Lv) where
+def eraSpec (g : Nat) : CrashRegistry.Spec_gen Expr State Event PROP Promise (Level.zero : Lv) where
   toReadings := eraReadings g
   N := eraRegN.@g
   layer t := match t with
     | .flagStored => 0
     | .secHalts => 1
     | .devPops _ => 0
-  labels := EraLabels.labels (PROP := PROP)
+  labels := EraLabels_gen.labels (PROP := PROP)
   link tags := iprop(secLink g tags ∗ devLink g tags)
   guar_link tags := by
     dsimp only [eraReadings]
@@ -169,9 +169,9 @@ def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event PROP Promise (Level.
     dsimp only [eraReadings]
     exact guarAt_state _ _ fun _ _ _ => stateInterp_eraOver
 
-/-- The labels of an era's group are those of `EraLabels`. -/
+/-- The labels of an era's group are those of `EraLabels_gen`. -/
 theorem eraSpec_labels (g : Nat) :
-    (eraSpec (PROP := PROP) g).labels = EraLabels.labels (PROP := PROP) :=
+    (eraSpec (PROP := PROP) g).labels = EraLabels_gen.labels (PROP := PROP) :=
   rfl
 
 /-- The link of an era's group is its secondary's part and its device's part. -/
@@ -199,7 +199,7 @@ theorem guarAt_eraSpec_left (g : Nat) (t : Promise) (P : PROP) {s : Lv} :
     ⊢ P ⊨ₜ[s] (eraSpec (PROP := PROP) g).left t :=
   guarAt_true
 
-omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] in
 /-- The secondary's part of the link holds without a promise that is not the secondary's. -/
 theorem secLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = some t) (ht : t ≠ .secHalts) :
@@ -213,7 +213,7 @@ theorem secLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
     exact ht (Option.some.inj hk')
   exact ⟨k', (get?_delete_ne hne).trans hk'⟩
 
-omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] in
 /-- The secondary's part of the link holds with a new promise. -/
 theorem secLink_insert {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = none) :
@@ -227,7 +227,7 @@ theorem secLink_insert {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
     cases hk'
   exact ⟨k', (get?_insert_ne hne).trans hk'⟩
 
-omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] in
 /-- The device's part of the link holds without a promise that is not the device's. -/
 theorem devLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promise}
     (hk : get? tags k = some t) (ht : ∀ m, t ≠ .devPops m) :
@@ -243,7 +243,7 @@ theorem devLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
     exact ht _ (Option.some.inj hk')
   exact ⟨k', (get?_delete_ne hne).trans hk'⟩
 
-omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] in
 /-- The device's part of the link, from the era's names, a quarter of the bytes the era has
 emitted and a registered promise `devPops` of their count. -/
 theorem devLink_intro {g : Nat} {tags : OblMap Promise} {γs : EraNames} {bs : List Nat}
@@ -344,7 +344,7 @@ theorem guarAt_storesSnap_flagStored (g : Nat) (γs : EraNames) {s : Lv} :
     ipureintro
     exact .inr (lt_gen_of_not_live h hl)
 
-omit [EraLabels PROP] in
+omit [EraLabels_gen PROP] in
 /-- A snapshot of the bytes an era has emitted guarantees, at any level, that, while the era is
 live, they begin with the snapshot, or that the era is over. -/
 theorem guarAt_outSnap (g : Nat) (γs : EraNames) (bs : List Nat) {s : Lv} :
@@ -431,9 +431,9 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
   iintro Ho Hk Hb
   haveI : ∀ k, Stored (Obl.content k (iprop(True) : PROP)
       (untilDischarged (Level.zero : Lv) k ((eraSpec (PROP := PROP) g).goal t)))
-      (EraLabels.label (PROP := PROP) g t k) := EraLabels.stored g t
+      (EraLabels_gen.label (PROP := PROP) g t k) := EraLabels_gen.stored g t
   icases CrashRegistry.promise_create_true_at (E := E) t (eraOver g)
-    (c := EraLabels.label (PROP := PROP) g t) (EraLabels.label_mem g t)
+    (c := EraLabels_gen.label (PROP := PROP) g t) (EraLabels_gen.label_mem g t)
     (guarAt_eraSpec_left g t _) $$ Ho Hk with ⟨Kp, Hcr⟩
   imod bill_obl_new (E := E) ((eraSpec g).layer t) μ $$ Hb Kp
     with ⟨%k, -, Hb, Kp, Kk, Oa, #W, Hf⟩
@@ -583,7 +583,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure)
   imodintro
   iframe Hw
   iapply BigSepL.bigSepL_cons.mpr
-  have hbot : ∀ a, (⊥ : lwp.Hyp Expr Val PROP) a ⊢ gh a := fun a =>
+  have hbot : ∀ a, (⊥ : lwp.Hyp_gen Expr Val PROP) a ⊢ gh a := fun a =>
     (NoStepIndex.Lattice.pi_bot_apply a).1.trans false_elim
   isplitl [Hw₁ Hc₁ Hb₁]
   · iapply wpHartAt_lwp $$ Hera Hc₁ Hb₁

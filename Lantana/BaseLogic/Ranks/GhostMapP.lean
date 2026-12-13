@@ -28,7 +28,7 @@ section lemmas
 
 variable {GF : WorldSig} {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
 
-variable [GhostMapPG GF.G K V H]
+variable [GhostMapPG_gen GF.G K V H]
 
 open LawfulPartialMap
 

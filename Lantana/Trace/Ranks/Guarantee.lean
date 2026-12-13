@@ -26,9 +26,9 @@ open scoped Lantana.TrProp
 variable {Expr State Event Val : Type} {GF : WorldSig}
 
 section Records
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
+variable {Idx : Type} [InvGS GF] [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G]
   [Language Expr State Event Val] [Crash Expr State Event Val]
-  [StateInterp Expr State Event (IProp GF)]
+  [StateInterp_gen Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
 
 /-- `P ⊨ₜ G`: the guarantee at the level `s`, the rank found for `P`. -/
@@ -71,9 +71,9 @@ theorem guar_elim_keep (P : IProp GF) {s : GF.I} [HasRank P s]
 end Records
 
 section Canon
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
+variable {Idx : Type} [InvGS GF] [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G]
   [Language Expr State Event Val] [Crash Expr State Event Val]
-  [StateInterp Expr State Event (IProp GF)]
+  [StateInterp_gen Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
 
 /-- The canonical trace property guaranteed by `Q`, at the rank found for `Q`. -/

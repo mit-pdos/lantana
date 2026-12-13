@@ -27,25 +27,25 @@ namespace Lantana
 open Iris Iris.Std HeapView PartialMap Iris.Algebra ORA BI Iris.ProofMode NoStepIndex
 
 /-- The camera of a ghost map from `K` to `V`, in any universe. -/
-class GhostMapPG (G : GSig) (K V : Type _) (H : outParam <| Type _ → Type _)
+class GhostMapPG_gen (G : GSig) (K V : Type _) (H : outParam <| Type _ → Type _)
     [LawfulFiniteMap H K] where
   elem : Ghost.ElemG G (HeapView K (Agree (DiscreteO V)) H)
 
-attribute [reducible, instance] GhostMapPG.elem
+attribute [reducible, instance] GhostMapPG_gen.elem
 
 section definitions
 
 variable {PROP : Type _} {G : GSig} [GhostG PROP G] {K V : Type _} {H : Type _ → Type _}
   [LawfulFiniteMap H K]
-variable [GhostMapPG G K V H]
+variable [GhostMapPG_gen G K V H]
 
 /-- The authoritative map. -/
 def ghostMapPAuth (γ : GName) (dq : DFrac) (m : H V) : PROP :=
-  iOwn (E := GhostMapPG.elem) γ (Auth dq (Std.PartialMap.map (fun x ↦ toAgree ⟨x⟩) m))
+  iOwn (E := GhostMapPG_gen.elem) γ (Auth dq (Std.PartialMap.map (fun x ↦ toAgree ⟨x⟩) m))
 
 /-- The element `v` at the key `k`. -/
 def ghostMapPElem (γ : GName) (dq : DFrac) (k : K) (v : V) : PROP :=
-  iOwn (E := GhostMapPG.elem) γ (Frag k dq (toAgree ⟨v⟩))
+  iOwn (E := GhostMapPG_gen.elem) γ (Frag k dq (toAgree ⟨v⟩))
 
 end definitions
 
@@ -62,7 +62,7 @@ section lemmas
 
 variable {PROP : Type _} {G : GSig} [GhostG PROP G] {K V : Type _} {H : Type _ → Type _}
   [LawfulFiniteMap H K]
-variable [GhostMapPG G K V H]
+variable [GhostMapPG_gen G K V H]
 
 open LawfulPartialMap
 
@@ -132,7 +132,7 @@ theorem ghostMapPElem_persist (γ : GName) (k : K) (dq : DFrac) (v : V) :
 theorem ghostMapP_alloc [DecidableEq K] (m : H V) :
     ⊢@{PROP} |==> ∃ γ, (γ ↪●PMAP m) ∗ [∗map] k ↦ v ∈ m, γ ↪◯PMAP[k] v := by
   unfold ghostMapPElem ghostMapPAuth
-  imod iOwn_alloc_strong (E := GhostMapPG.elem)
+  imod iOwn_alloc_strong (E := GhostMapPG_gen.elem)
     (Auth (DFrac.own 1) (V := Agree (DiscreteO V)) (∅ : H _)) (fun _ => True)
     (fun N => ⟨N, Nat.le_refl N, trivial⟩) with ⟨%γ, -, G⟩
   · simpa only [auth_valid_iff] using DFrac.valid_own_one

@@ -15,7 +15,7 @@ The callback of `LantanaTest/Foundations/Callback.lean` at the flat model of the
 (`Lantana/BaseLogic/Flat.lean`), which has no rank, over the cameras `exG Empty` of the examples
 (`Lantana/HeapLang/Examples/Cameras.lean`): the labels are the cells, read by the decoder at a
 knowledge as their content (`flatDec`). The closed theorem (`safety`, by
-`lwp_adequacy_safety_dec_late`) allocates the state's ghost names, then chooses the decoder at
+`lwp_adequacy_safety_dec_late_gen`) allocates the state's ghost names, then chooses the decoder at
 what is known, at which the program runs: in every fair behavior from the program alone, no
 thread is ever stuck, and the program, once it has returned, has returned `()`. -/
 
@@ -32,7 +32,7 @@ labels. -/
 abbrev FProp : Type _ := FlatProp (GRes (exG Empty)) Loc
 
 /-- The decoder at a knowledge reads a label as its cell. -/
-abbrev flatDec [HeapGS Ordinals.Ordinal.{1} (exG Empty)] (G : Call → FProp) : DecGS FProp Loc :=
+abbrev flatDec [HeapGS_gen Ordinals.Ordinal.{1} (exG Empty)] (G : Call → FProp) : DecGS FProp Loc :=
   ⟨fun l => cell G l⟩
 
 /-- The empty heap. -/
@@ -43,11 +43,11 @@ stuck, and the main thread, once it has returned, has returned `()`. -/
 theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
     safetyIris 0 (fun _ v => v = .lit .unit) τ := by
-  refine lwp_adequacy_safety_dec_late (PROP := FProp) (Lv := Ordinals.Ordinal.{1}) σ0 [main k] 0
+  refine lwp_adequacy_safety_dec_late_gen (PROP := FProp) (Lv := Ordinals.Ordinal.{1}) σ0 [main k] 0
     _ τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by simp) ?_
   intro _ _
   imod heapState_init (PROP := FProp) σ0 [main k] with ⟨%hs, Hσ, -, -, HT⟩
-  letI : HeapGS Ordinals.Ordinal.{1} (exG Empty) := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS_gen Ordinals.Ordinal.{1} (exG Empty) := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   letI : DecGS FProp Loc := flatDec ((tasks flatDec).known .NotStuck ∅)
   imodintro
   iexists inferInstance

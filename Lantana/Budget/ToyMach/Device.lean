@@ -24,8 +24,8 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open scoped Lantana.Measure
 
 variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
-  [ToyGS GS] {rh gh : lwp.Hyp Expr Val PROP}
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [ToyGS_gen GS] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 /-- The depth of the device's wait at its loop head: it calls nothing. -/
 abbrev topDepth : Depth := Depth.above []
@@ -35,7 +35,7 @@ abbrev deviceDepth : Depth := Depth.above [topDepth]
 
 section Rules
 
-variable [TemporalInterp Expr State Event PROP]
+variable [TemporalInterp_gen Expr State Event PROP]
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer}
 
@@ -49,7 +49,7 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.arm i) = e)
   iapply wpDevAt_fupd
   imod Budget.pay (.wait .large) trivial $$ HU with HP
   imod Budget.paid_fair_ind kw α
-    iprop(∀ rh' : lwp.Hyp Expr Val PROP, (∀ c', wpDevAt γs g i c' B .pop gh gh) -∗
+    iprop(∀ rh' : lwp.Hyp_gen Expr Val PROP, (∀ c', wpDevAt γs g i c' B .pop gh gh) -∗
       wpDevAt γs g i c B .top rh' gh) $$ HP Hfu [] with HQ
   · imodintro
     iintro IH
@@ -72,7 +72,7 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.arm i) = e)
 
 end Rules
 
-variable [EraLabels PROP] {cr : Nat → EraNames → K}
+variable [EraLabels_gen PROP] {cr : Nat → EraNames → K}
   [∀ g γs, Stored (resvContent (PROP := PROP) g γs) (cr g γs)] {ce : Nat → CrashRegistry.Names → K}
   [∀ g γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce g γr)] {ct : K}
   [Stored (toyContent (PROP := PROP)) ct]

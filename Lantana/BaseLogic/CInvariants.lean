@@ -27,7 +27,7 @@ and its `inv`: the same declarations and statements without the later, in namesp
 `own_one_l`). The invariant takes the label `c` under which its content `P ∨ own γ 1` is stored
 (`Stored`); an allocation that chooses the body after the token takes the label as a premise in
 the logic (`∀ Q c (_ : Stored iprop(Q ∨ own γ 1) c), …`). `inv` records its body exactly, so
-there is no `cinv_iff`. The camera class `CInvG` is repeated, since Lantana does not import
+there is no `cinv_iff`. The camera class `CInvG_gen` is repeated, since Lantana does not import
 Iris-Lean's invariants.
 -/
 
@@ -40,10 +40,10 @@ open Iris Iris.BI Iris.ProofMode Iris.Std LawfulSet
 universe u
 
 /-- `G` contains the tokens of cancelable invariants. -/
-class CInvG (G : GSig.{u}) where
+class CInvG_gen (G : GSig.{u}) where
   inv : Ghost.ElemG G Qp
 
-attribute [reducible, instance] CInvG.inv
+attribute [reducible, instance] CInvG_gen.inv
 
 namespace CancelableInvariant
 
@@ -51,7 +51,7 @@ namespace CancelableInvariant
 
 section Own
 
-variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] [W : CInvG G]
+variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] [W : CInvG_gen G]
 
 /-- The fraction `p` of the token `γ`. -/
 def own (γ : GName) (p : Qp) : PROP := iOwn (E := W.inv) γ p
@@ -92,7 +92,7 @@ end Own
 section CInv
 
 variable {PROP : Type _} {G : GSig.{u}} {Nm K : Type _} [LogicG PROP G Nm K] [DecGS PROP K]
-  [W : CInvG G]
+  [W : CInvG_gen G]
 
 /-- The cancelable invariant `P` in the namespace `N`, with token `γ`, its content stored under
 the label `c`. -/
@@ -107,7 +107,7 @@ instance instPersistentCinv (N : Namespace) (γ : GName) (P : PROP) {c : K}
 end CInv
 
 variable {PROP : Type _} {G : GSig.{u}} {Nm K : Type _} [LogicG PROP G Nm K] [DecGS PROP K]
-  [W : CInvG G]
+  [W : CInvG_gen G]
 
 theorem alloc_strong (P : GName → Prop) (HP : PredInfinite P) (E : CoPset) (N : Namespace) :
     ⊢@{PROP} |={E}=> ∃ γ, ⌜P γ⌝ ∗ own γ (1 : Qp) ∗

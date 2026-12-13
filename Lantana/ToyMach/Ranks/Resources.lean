@@ -29,7 +29,7 @@ open Iris.ProgramLogic.PrimStep (primStep)
 
 section Mirrors
 
-variable {GF : WorldSig} [ToyGS GF.G]
+variable {GF : WorldSig} [ToyGS_gen GF.G]
 
 instance outSnap_hasRank (γs : EraNames) (bs : List Nat) :
     HasRank (outSnap (PROP := IProp GF) γs bs) Rank.zero := by
@@ -113,7 +113,7 @@ end Mirrors
 
 section Bills
 
-variable {GF : WorldSig} [ToyGS GF.G]
+variable {GF : WorldSig} [ToyGS_gen GF.G]
 
 instance billIs_hasRank (j : ThreadId) (B : OblIds) :
     HasRank (billIs (PROP := IProp GF) j B) Rank.zero := by
@@ -129,7 +129,7 @@ end Bills
 
 section Halted
 
-variable {GF : WorldSig} [ToyGS GF.G]
+variable {GF : WorldSig} [ToyGS_gen GF.G]
 
 instance hartHalted_hasRank (j : ThreadId) (g : Nat) (h : HartId) :
     HasRank (hartHalted (PROP := IProp GF) j g h) Rank.zero := by
@@ -145,7 +145,7 @@ end Halted
 
 section HartFair
 
-variable {GF : WorldSig} [ModelGS Idx GF.G]
+variable {GF : WorldSig} [ModelGS_gen Idx GF.G]
 
 instance hartWit_hasRank (j : ThreadId) (e : Nat) (B : OblIds) :
     HasRank (hartWit (PROP := IProp GF) j e B) Rank.zero := by
@@ -161,7 +161,7 @@ end HartFair
 
 section LedgerEntry
 
-variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF.G]
+variable {GF : WorldSig} [ModelGS_gen Idx GF.G] [ToyGS_gen GF.G]
 
 instance ledgerEntry_hasRank (j : ThreadId) (e : Expr) (B : OblIds) :
     HasRank (ledgerEntry (PROP := IProp GF) j e B) Rank.zero := by
@@ -171,7 +171,7 @@ end LedgerEntry
 
 section Ledger
 
-variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF.G]
+variable {GF : WorldSig} [ModelGS_gen Idx GF.G] [ToyGS_gen GF.G]
 
 instance ledger_hasRank (tp : ThreadPool Expr) :
     HasRank (ledger (PROP := IProp GF) tp) Rank.zero := by
@@ -182,7 +182,7 @@ end Ledger
 
 section Interp
 
-variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF.G]
+variable {GF : WorldSig} [ModelGS_gen Idx GF.G] [ToyGS_gen GF.G]
 
 instance isEra_hasRank (g : Nat) (γs : EraNames) :
     HasRank (isEra (PROP := IProp GF) g γs) Rank.zero := by
@@ -191,8 +191,8 @@ instance isEra_hasRank (g : Nat) (γs : EraNames) :
 
 open scoped Lantana.TrProp in
 /-- A record of a halted hart guarantees that the pool runs it at `halt`. -/
-theorem guar_hartHalted [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] {j : ThreadId} {g : Nat}
-    {h : HartId} :
+theorem guar_hartHalted [InvGS GF] [TemporalGS_gen Expr State Event GF.I GF.G] {j : ThreadId}
+    {g : Nat} {h : HartId} :
     ⊢@{IProp GF} hartHalted j g h ⊨ₜ
       TrProp.state fun _ tp => tp[j]? = some (Expr.hart g h .halt) :=
   guarAt_hartHalted

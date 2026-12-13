@@ -22,7 +22,7 @@ open scoped Lantana.MonoListP
 
 namespace MHist
 
-variable {GF : WorldSig} [MHistGS GF.G]
+variable {GF : WorldSig} [MHistGS_gen GF.G]
 
 open MonoListP
 
@@ -37,7 +37,7 @@ end MHist
 
 section Interp
 
-variable {GF : WorldSig} [MHistGS GF.G]
+variable {GF : WorldSig} [MHistGS_gen GF.G]
 
 instance modelHistoryInterp_hasRank (h : List MEvent) (i n : Nat) (Ω : Obligations) :
     HasRank (modelHistoryInterp (PROP := IProp GF) h i n Ω) Rank.zero := by

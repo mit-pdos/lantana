@@ -9,7 +9,7 @@ public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 /-! # Monotone non-negative integers
 
 The authority `γ ↪●MZ{dq} n` over a non-negative integer that only grows, and the persistent
-lower bounds `γ ↪◯MZ n`, over the monotone natural numbers of a `MonoZG G` signature. Names and
+lower bounds `γ ↪◯MZ n`, over the monotone natural numbers of a `MonoZG_gen G` signature. Names and
 statements are those of Iris-Lean's `Iris/BI/Lib/MonoZ.lean`, over `PROP`. -/
 
 @[expose] public noncomputable section
@@ -20,14 +20,14 @@ open Iris BI NoStepIndex Ghost
 universe u
 
 /-- The camera of monotone integers is in the signature `G`. -/
-class MonoZG (G : GSig.{u}) where
-  natG : MonoNatG G
+class MonoZG_gen (G : GSig.{u}) where
+  natG : MonoNatG_gen G
 
-attribute [reducible, instance] MonoZG.natG
+attribute [reducible, instance] MonoZG_gen.natG
 
 namespace MonoZ
 
-variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] [MonoZG G]
+variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] [MonoZG_gen G]
 
 /-- The fraction `dq` of the authority of `γ`, at `n`. -/
 def auth_own (γ : GName) (dq : DFrac) (n : Int) : PROP := iprop%

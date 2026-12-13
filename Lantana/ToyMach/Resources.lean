@@ -18,7 +18,7 @@ public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 
 /-! # ToyMach: the ghost state and the state interpretation
 
-The ghost state (`ToyGpreS`, `ToyGS`): the mirrors of the state with the names of each era
+The ghost state (`ToyGpreS_gen`, `ToyGS_gen`): the mirrors of the state with the names of each era
 (`EraNames`, `isEra`, `eraMirror`), the records of the threads' bills (`billIs`) and the records of
 the halted harts (`hartHalted`); their ranks are in `Lantana.ToyMach.Ranks.Resources`.  The state
 interpretation (`instStateInterp`) holds the pure facts (`StateOk`), a half of each mirror
@@ -121,23 +121,24 @@ inductive Promise where
   | devPops (m : Nat)
 
 /-- The cameras of the toy's ghost state. -/
-class ToyGpreS (GS : GSig) where
-  [powerG : GhostVarG GS (Nat × Bool)]
-  [eventsG : GhostVarG GS (List Event)]
-  [erasG : MonoListG GS EraNames]
-  [storesG : MonoListG GS Nat]
-  [resvG : GhostVarG GS (Option HartId)]
-  [queueG : GhostVarG GS (List Nat)]
+class ToyGpreS_gen (GS : GSig) where
+  [powerG : GhostVarG_gen GS (Nat × Bool)]
+  [eventsG : GhostVarG_gen GS (List Event)]
+  [erasG : MonoListG_gen GS EraNames]
+  [storesG : MonoListG_gen GS Nat]
+  [resvG : GhostVarG_gen GS (Option HartId)]
+  [queueG : GhostVarG_gen GS (List Nat)]
   genG : Ghost.ElemG GS MonoNat
-  [billsG : GhostMapG GS ThreadId BillRecord ThreadMap]
-  [haltedG : MonoListG GS (ThreadId × Nat × HartId)]
-  [registryG : CrashRegistryG GS Promise]
+  [billsG : GhostMapG_gen GS ThreadId BillRecord ThreadMap]
+  [haltedG : MonoListG_gen GS (ThreadId × Nat × HartId)]
+  [registryG : CrashRegistryG_gen GS Promise]
 
-attribute [reducible, instance] ToyGpreS.powerG ToyGpreS.eventsG ToyGpreS.erasG ToyGpreS.storesG
-  ToyGpreS.resvG ToyGpreS.queueG ToyGpreS.billsG ToyGpreS.haltedG ToyGpreS.registryG
+attribute [reducible, instance] ToyGpreS_gen.powerG ToyGpreS_gen.eventsG ToyGpreS_gen.erasG
+  ToyGpreS_gen.storesG ToyGpreS_gen.resvG ToyGpreS_gen.queueG ToyGpreS_gen.billsG
+  ToyGpreS_gen.haltedG ToyGpreS_gen.registryG
 
 /-- The toy's ghost state with its global names. -/
-class ToyGS (GS : GSig) extends ToyGpreS GS where
+class ToyGS_gen (GS : GSig) extends toToyGpreS : ToyGpreS_gen GS where
   /-- The name of the generation and the power bit. -/
   powerName : GName
   /-- The name of the lower bound on the generation. -/
@@ -152,32 +153,33 @@ class ToyGS (GS : GSig) extends ToyGpreS GS where
   haltedName : GName
 
 /-- The lower bound on the generation, as the model's monotone counter at its name. -/
-@[reducible] instance ToyGS.monoNatG {GS : GSig} [ToyGS GS] : MonoNatG GS :=
-  ⟨ToyGpreS.genG, ToyGS.genName GS⟩
+@[reducible] instance ToyGS_gen.monoNatG {GS : GSig} [ToyGS_gen GS] : MonoNatG_gen GS :=
+  ⟨ToyGpreS_gen.genG, ToyGS_gen.genName GS⟩
 
 section Mirrors
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ToyGS_gen GS]
 
 /-- Half of the generation and the power bit. -/
 def powerVar (g : Nat) (p : Bool) : PROP :=
-  ToyGS.powerName GS ↪VAR{.own (1 : Qp).half} (g, p)
+  ToyGS_gen.powerName GS ↪VAR{.own (1 : Qp).half} (g, p)
 
 /-- The generation, authoritative for its lower bounds. -/
-def genAuth (g : Nat) : PROP := MonoNat.auth_own (ToyGS.genName GS) (.own 1) ⟨g⟩
+def genAuth (g : Nat) : PROP := MonoNat.auth_own (ToyGS_gen.genName GS) (.own 1) ⟨g⟩
 
 /-- Era `g` is over: the generation is past `g`. -/
-def eraOver (g : Nat) : PROP := MonoNat.lb_own (ToyGS.genName GS) ⟨g + 1⟩
+def eraOver (g : Nat) : PROP := MonoNat.lb_own (ToyGS_gen.genName GS) ⟨g + 1⟩
 
 /-- Half of the events so far. -/
 def eventsVar (es : List Event) : PROP :=
-  ToyGS.eventsName GS ↪VAR{.own (1 : Qp).half} es
+  ToyGS_gen.eventsName GS ↪VAR{.own (1 : Qp).half} es
 
 /-- The names of the eras so far, authoritative. -/
-def erasAuth (l : List EraNames) : PROP := MonoList.auth_own (ToyGS.erasName GS) (.own 1) l
+def erasAuth (l : List EraNames) : PROP := MonoList.auth_own (ToyGS_gen.erasName GS) (.own 1) l
 
 /-- The names of era `g` are `γs` (persistent). -/
-def eraName (g : Nat) (γs : EraNames) : PROP := MonoList.idx_own (ToyGS.erasName GS) g γs
+def eraName (g : Nat) (γs : EraNames) : PROP := MonoList.idx_own (ToyGS_gen.erasName GS) g γs
 
 /-- Half of the authority over the stores of an era. -/
 def storesHalf (γs : EraNames) (l : List Nat) : PROP :=
@@ -263,9 +265,9 @@ instance outSnap_persistent (γs : EraNames) (bs : List Nat) :
 
 /-! ### Halves -/
 
-omit [ToyGS GS] in
+omit [ToyGS_gen GS] in
 /-- Two halves of a ghost variable agree, and update together. -/
-private theorem ghostVar_halves_update {A : Type} [GhostVarG GS A] (γ : GName) (a₁ a₂ b : A) :
+private theorem ghostVar_halves_update {A : Type} [GhostVarG_gen GS A] (γ : GName) (a₁ a₂ b : A) :
     (γ ↪VAR{.own (1 : Qp).half} a₁) ⊢@{PROP} (γ ↪VAR{.own (1 : Qp).half} a₂) ==∗
       ⌜a₁ = a₂⌝ ∗ (γ ↪VAR{.own (1 : Qp).half} b) ∗ (γ ↪VAR{.own (1 : Qp).half} b) := by
   iintro H₁ H₂
@@ -276,9 +278,9 @@ private theorem ghostVar_halves_update {A : Type} [GhostVarG GS A] (γ : GName) 
   ipureintro
   exact h
 
-omit [ToyGS GS] in
+omit [ToyGS_gen GS] in
 /-- A new ghost variable, in halves. -/
-theorem ghostVar_halves_alloc {A : Type} [GhostVarG GS A] (a : A) :
+theorem ghostVar_halves_alloc {A : Type} [GhostVarG_gen GS A] (a : A) :
     ⊢@{PROP} |==> ∃ γ, (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
   imod ghost_var_alloc (G := GS) a with ⟨%γ, H⟩
   imodintro
@@ -628,26 +630,27 @@ end Mirrors
 
 section Bills
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ToyGS_gen GS]
 
 /-- Half of the record of thread `j`'s bill: its obligations are `B`.  The ledger holds one half
 and the thread's weakest precondition the other. -/
 def billIs (j : ThreadId) (B : OblIds) : PROP :=
-  ghost_map_elem (ToyGS.billsName GS) (.own (1 : Qp).half) j (⟨B⟩ : BillRecord)
+  ghost_map_elem (ToyGS_gen.billsName GS) (.own (1 : Qp).half) j (⟨B⟩ : BillRecord)
 
 /-- The records of the threads' bills, authoritative. -/
 def billsAuth (M : ThreadMap BillRecord) : PROP :=
-  ghost_map_auth (ToyGS.billsName GS) (.own 1) M
+  ghost_map_auth (ToyGS_gen.billsName GS) (.own 1) M
 
 
 
 /-- The whole record of a thread's bill is two halves. -/
 private theorem billIs_halves (j : ThreadId) (B : OblIds) :
-    ghost_map_elem (ToyGS.billsName GS) (.own 1) j (⟨B⟩ : BillRecord) ⊣⊢@{PROP}
+    ghost_map_elem (ToyGS_gen.billsName GS) (.own 1) j (⟨B⟩ : BillRecord) ⊣⊢@{PROP}
       billIs j B ∗ billIs j B := by
   unfold billIs
   have h := Fractional.fractional (PROP := PROP)
-    (Φ := fun q : Qp => ghost_map_elem (ToyGS.billsName GS) (.own q) j (⟨B⟩ : BillRecord))
+    (Φ := fun q : Qp => ghost_map_elem (ToyGS_gen.billsName GS) (.own q) j (⟨B⟩ : BillRecord))
     (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   exact h
@@ -656,7 +659,7 @@ theorem billIs_agree (j : ThreadId) (B₁ B₂ : OblIds) :
     billIs (PROP := PROP) j B₁ ⊢ billIs j B₂ -∗ ⌜B₁ = B₂⌝ := by
   unfold billIs
   iintro H₁ H₂
-  ihave %h := ghost_map_elem_agree (ToyGS.billsName GS) j _ _ (⟨B₁⟩ : BillRecord) ⟨B₂⟩ $$
+  ihave %h := ghost_map_elem_agree (ToyGS_gen.billsName GS) j _ _ (⟨B₁⟩ : BillRecord) ⟨B₂⟩ $$
     [H₁ H₂]
   · iframe H₁ H₂
   ipureintro
@@ -696,7 +699,7 @@ private theorem billIs_three (j : ThreadId) (B₁ B₂ : OblIds) :
   ihave H := (billIs_halves j B₁).2 $$ [H₁ H₂]
   · iframe H₁ H₂
   unfold billIs
-  ihave %h := ghost_map_elem_ne (ToyGS.billsName GS) j j _ _ _ $$ H H₃
+  ihave %h := ghost_map_elem_ne (ToyGS_gen.billsName GS) j j _ _ _ $$ H H₃
   exact absurd rfl h
 
 end Bills
@@ -705,16 +708,17 @@ end Bills
 
 section Halted
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ToyGS_gen GS]
 
 /-- The records of the halted harts, authoritative: triples of a thread id, a generation and a
 hart id. -/
 def haltedAuth (l : List (ThreadId × Nat × HartId)) : PROP :=
-  MonoList.auth_own (ToyGS.haltedName GS) (.own 1) l
+  MonoList.auth_own (ToyGS_gen.haltedName GS) (.own 1) l
 
 /-- Thread `j` runs hart `h` of generation `g` and has halted (persistent). -/
 def hartHalted (j : ThreadId) (g : Nat) (h : HartId) : PROP :=
-  iprop(∃ n, MonoList.idx_own (ToyGS.haltedName GS) n (j, g, h))
+  iprop(∃ n, MonoList.idx_own (ToyGS_gen.haltedName GS) n (j, g, h))
 
 instance hartHalted_persistent (j : ThreadId) (g : Nat) (h : HartId) :
     Persistent (hartHalted (PROP := PROP) j g h) := by
@@ -806,7 +810,7 @@ See `docs/toymach.md`, §6. -/
 section HartFair
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [ModelGS Idx GS]
+  [ModelGS_gen Idx GS]
 
 /-- The assumptions whose counts a thread's weakest precondition holds: those the thread owns,
 but its own progress assumption `progress i`, whose count a hart's entry in the ledger holds. -/
@@ -1132,7 +1136,7 @@ end HartFair
 section LedgerEntry
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [ModelGS Idx GS] [ToyGS GS]
+  [ModelGS_gen Idx GS] [ToyGS_gen GS]
 
 /-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, fuel of each
 of its obligations at the rank of the program, scaled by `hartUnit` for a hart, and a hart's
@@ -1277,7 +1281,7 @@ end LedgerEntry
 section Ledger
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [ModelGS Idx GS] [ToyGS GS]
+  [ModelGS_gen Idx GS] [ToyGS_gen GS]
 
 /-- The assumptions whose counts the weakest precondition of thread `j`, running `e`, holds:
 `ThOwns j` for a hart, whose entry holds the count of `progress j`, and all those `j` owns
@@ -1475,7 +1479,7 @@ end Ledger
 section Interp
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [ModelGS Idx GS] [ToyGS GS]
+  [ModelGS_gen Idx GS] [ToyGS_gen GS]
 
 /-- The certificate of era `g`: its names are `γs`. -/
 def isEra (g : Nat) (γs : EraNames) : PROP := eraName g γs
@@ -1487,12 +1491,12 @@ instance isEra_persistent (g : Nat) (γs : EraNames) : Persistent (isEra (PROP :
 
 /-- The state interpretation: the pure facts, the mirrors, the ledger and the mirror of the halted
 harts. -/
-instance instStateInterp : StateInterp Expr State Event PROP :=
+instance instStateInterp : StateInterp_gen Expr State Event PROP :=
   ⟨fun σ es tp => iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp ∗ haltedMirror tp)⟩
 
 /-- The program logic of the toy: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Expr State Event Lv GS] :
-    LantanaGS Expr State Event Val Lv PROP where
+instance instLantanaGS [TemporalGS_gen Expr State Event Lv GS] :
+    LantanaGS_gen Expr State Event Val Lv PROP where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
@@ -1513,7 +1517,7 @@ theorem hartHalted_lookup {σ : State} {es : List Event} {tp : ThreadPool Expr} 
 
 open scoped Lantana.TrProp in
 /-- A record of a halted hart guarantees, at any level, that the pool runs it at `halt`. -/
-theorem guarAt_hartHalted [Level Lv] [DecGS PROP K] [TemporalGS Expr State Event Lv GS] {s : Lv}
+theorem guarAt_hartHalted [Level Lv] [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] {s : Lv}
     {j : ThreadId} {g : Nat} {h : HartId} :
     ⊢@{PROP} hartHalted j g h ⊨ₜ[s]
       TrProp.state fun _ tp => tp[j]? = some (Expr.hart g h .halt) :=

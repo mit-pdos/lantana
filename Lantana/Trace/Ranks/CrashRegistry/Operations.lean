@@ -26,12 +26,12 @@ open scoped Lantana.TrProp
 namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G]
-  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS_gen Idx GF.G]
+  [TemporalGS_gen Expr State Event GF.I GF.G]
+  [StateInterp_gen Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : GF.I}
 
-variable [CrashRegistryG GF.G Tag] {S : Spec Expr State Event (IProp GF) Tag s} [S.Ranked]
+variable [CrashRegistryG_gen GF.G Tag] {S : Spec_gen Expr State Event (IProp GF) Tag s} [S.Ranked]
   {γ : Names} {tags : OblMap Tag} {E : CoPset} {k : OblId} {t : Tag} {p : Parent} {K : OblIds}
   {P Q R : IProp GF} {r : GF.I}
 
@@ -48,7 +48,7 @@ theorem promise_create (t : Tag) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [H
         |={E}=>m ⌜get? tags k = none⌝ ∗ live S γ (insert tags k t) ∗ kids γ p (K.insert k) ∗
           own γ k t p ∗ kids γ (.obl k) ∅ ∗ promisePers S k t P Q := by
   iintro Ho Hk
-  icases promise_create_at (E := E) t P Q (fun _ => Spec.Ranked.labels_native hr) $$ Ho Hk
+  icases promise_create_at (E := E) t P Q (fun _ => Spec_gen.Ranked.labels_native hr) $$ Ho Hk
     with ⟨Kp, Hcr⟩
   iframe Kp
   iintro %k Kp Kk Oa #W #HG₁ #HG₂ HP

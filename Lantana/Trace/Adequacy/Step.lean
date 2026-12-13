@@ -271,7 +271,7 @@ open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic (toVal)
 
 variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] {Idx : Type}
-  [ModelGS Idx GS]
+  [ModelGS_gen Idx GS]
 
 /-- The `Th.done` token of a finished thread `j` running `e` (`True` for a running one). -/
 noncomputable def doneToken (j : ThreadId) (e : Expr) : PROP :=

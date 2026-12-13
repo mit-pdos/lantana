@@ -148,6 +148,12 @@ Instance names follow the instance of Iris-Lean they correspond to:
     `[InvGS GF] [ModelGS Idx GF]`.
 - **Ghost-state classes:** `…G` for a bundle of `inG`s (`MonoListPG`, `HandoffG`), `…GS` with
   its ghost names (`InvHeapGS`), and `…GpreS` before allocation (`InvHeapGpreS`).
+- **General forms.** A declaration that a user reads at a world `GF` has one name per reading,
+  as Iris-Lean's `InvGS_gen` and `InvGS`: the general form over the interface is `X_gen`, and
+  `X`, in the same namespace, is its form at a world (`ModelGS_gen Idx G` and `ModelGS Idx GF`,
+  `lwp.CallSpec_gen` and `lwp.CallSpec`, `lwp_adequacy_safety_gen` and `lwp_adequacy_safety`).
+  The members of the general form are in its namespace (`ModelGS_gen.ofNames`); the lint checks
+  a name `X_gen` as `X`.
 - **Namespace constants** are `fooN`, from their label (Iris-Lean's `ticketLockN`):
   `ticketLockN := nroot.@"ticket_lock"`, `invN`, `eventuallyN`, `returnN`.
 - **Specification lemmas.** In the examples, the lemmas `gMain … ⊆ rMain …` are

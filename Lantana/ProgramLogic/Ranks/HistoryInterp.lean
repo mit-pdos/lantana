@@ -18,7 +18,7 @@ namespace Lantana
 
 open Iris NoStepIndex
 
-variable {Expr State Event : Type} {GF : WorldSig} [HistGS Expr State Event GF.G]
+variable {Expr State Event : Type} {GF : WorldSig} [HistGS_gen Expr State Event GF.G]
 
 instance histAuth_hasRank (h : List (HistEntry Expr State Event)) :
     HasRank (histAuth (PROP := IProp GF) h) Rank.zero := by

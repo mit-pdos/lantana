@@ -18,7 +18,7 @@ namespace Lantana.ToyMach
 
 open Iris NoStepIndex
 
-variable {GF : WorldSig} [ToyGS GF.G]
+variable {GF : WorldSig} [ToyGS_gen GF.G]
 
 instance storesQuarter_hasRank (γs : EraNames) (l : List Nat) :
     HasRank (storesQuarter (PROP := IProp GF) γs l) Rank.zero := by
