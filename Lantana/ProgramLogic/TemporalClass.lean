@@ -11,7 +11,8 @@ public import Lantana.BaseLogic.Model.MUpd
 
 `TemporalGS` bundles the ghost state of the obligation model, of the history and of the temporal
 registry; `TemporalInterp` is the interpretation of the temporal layer, a parameter the program
-logic threads without knowing its content (the trace layer fixes it to the registry state).
+logic threads without knowing its content (the trace layer fixes it to the registry state), and
+`TemporalInterpDec` an interpretation at every decoder.
 
 The ghost state of the model, `ModelGS`, is in `Lantana.BaseLogic.Model.MUpd`; the ghost state
 of the registry, `RegGS`, is in `Lantana.ProgramLogic.TemporalRegistry`.
@@ -58,6 +59,24 @@ class TemporalInterp (Expr State Event : outParam Type) (PROP : Type _) {G : out
     [TemporalGS Expr State Event Lv G] [StateInterp Expr State Event PROP] where
   /-- The interpretation. -/
   interp : PROP
+
+/-- An interpretation of the temporal layer at every decoder `DecGS PROP K`; at the decoder in
+scope it is the interpretation (`TemporalInterpDec.toTemporalInterp`). A development whose
+decoder depends on a knowledge takes the interpretation at the decoder of each knowledge. -/
+class TemporalInterpDec (Expr State Event : outParam Type) (PROP : Type _)
+    (K : outParam (Type _)) {G : outParam GSig} {Lv : outParam (Type u)} {Idx : Type}
+    [GhostG PROP G] [ModelGS Idx G] [TemporalGS Expr State Event Lv G]
+    [StateInterp Expr State Event PROP] where
+  /-- The interpretation at a decoder. -/
+  interpAt : DecGS PROP K → TemporalInterp Expr State Event PROP
+
+/-- The interpretation at the decoder in scope. -/
+instance (priority := low) TemporalInterpDec.toTemporalInterp {Expr State Event : Type}
+    {PROP : Type _} {K : Type _} {G : GSig} {Lv : Type u} [GhostG PROP G] {Idx : Type}
+    [ModelGS Idx G] [TemporalGS Expr State Event Lv G] [StateInterp Expr State Event PROP]
+    [T : TemporalInterpDec Expr State Event PROP K] [D : DecGS PROP K] :
+    TemporalInterp Expr State Event PROP :=
+  T.interpAt D
 
 /-- The interpretation of the temporal layer, with the language explicit. -/
 abbrev temporalInterp (Expr State Event : Type) {PROP : Type _} {G : GSig} {Lv : Type u}

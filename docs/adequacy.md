@@ -466,6 +466,23 @@ premise is
 The others are their corollaries.  ToyMach's `toy_adequacy` (`docs/toymach.md`) applies
 `lwp_adequacy_temporal_notStuck_si_late_at`.
 
+Each of the theorems of `Lantana/Trace/Adequacy/`, and the tower's
+`lwp_adequacy_temporal(_si_late)`, has a form that chooses the decoder late, with `_dec_late` in
+its name (`lwp_adequacy_temporal_at_dec_late`, `lwp_adequacy_safety_dec_late`, …).  It takes no
+decoder; after the ghost names of the model and of the temporal layer, its premise makes basic
+updates (the language's ghost names, for instance), then chooses the decoder, and continues with
+the fancy update at it:
+
+    ⊢ |==> ∃ D : DecGS PROP K, (letI := D; |={⊤}=> ∃ SI …, …)
+
+(in the tower `∃ I : InvGS GF`).  Nothing in the models forces the decoder first: a basic update
+does not touch the registry of invariants, and the initial world satisfies world satisfaction at
+every decoder, so soundness holds with the decoder chosen after a basic update
+(`SoundG.fupd_soundness_dec_late`, `fupd_soundness_emp_dec_late`).  The forms at an ambient
+decoder are their corollaries.  A development whose decoder is defined from what is known about
+its code (the claims of `Lantana/ProgramLogic/Knowledge/Claims.lean`), which mentions the ghost
+names, chooses the decoder there (`LantanaTest/Foundations/CallbackFlat.lean`).
+
 The proof of Theorem 1:
 
 1. The behavior carries no thread label.  The proof chooses a schedule of it and fairness
@@ -480,8 +497,9 @@ The proof of Theorem 1:
    gives `P`, its guarantee at a level `s` and the `lWP`s; `P` gives the record of `G` at `n` at
    the level `s`, which is eliminated after the first step, against the bundle of the check at
    `n`, `sysStep_lwp s` and the registered records that the system gives.
-5. The derivation ends in a fancy update of the pure fact `G ⟨0, τf⟩`, which soundness
-   (`fupd_soundness_emp`, from `SoundG PROP`) turns into the fact; `G ⊆ R` gives `R`.
+5. The derivation ends in a fancy update of the pure fact `G ⟨0, τf⟩` at the decoder that the
+   premise chose, which soundness (`fupd_soundness_emp_dec_late`, from `SoundG PROP`) turns into
+   the fact; `G ⊆ R` gives `R`.
 
 ### 5.2 Allocation
 

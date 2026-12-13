@@ -9,12 +9,13 @@ public import Lantana.Trace.GuaranteeRules
 /-! # Temporal formulas: the registry, `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar`
 
 The registry state and its whole base as the interpretation of the temporal layer
-(`regStateFull`, `regTemporalInterp`), whose entries hold the invariants, the guarantees and the
-records at their levels (`regEntryInterp`): the content of a registered formula is a label read
-by the decoder. Registering an entry (`TemporalRegister`); the temporal formulas as propositions,
-first-order handles of registry entries, at an explicit level and with explicit trace properties
-(`alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar`); `mupd_read`, a model update that reads the
-model. The forms at the rank of the content are in `Lantana.Trace.Ranks.TemporalFormula`.
+(`regStateFull`, `regTemporalInterp`; at every decoder, `regTemporalInterpDec`), whose entries
+hold the invariants, the guarantees and the records at their levels (`regEntryInterp`): the
+content of a registered formula is a label read by the decoder. Registering an entry
+(`TemporalRegister`); the temporal formulas as propositions, first-order handles of registry
+entries, at an explicit level and with explicit trace properties (`alwaysIGuarAt`, `untilIGuar`,
+`untilIDoneGuar`); `mupd_read`, a model update that reads the model. The forms at the rank of
+the content are in `Lantana.Trace.Ranks.TemporalFormula`.
 -/
 @[expose] public noncomputable section
 
@@ -89,6 +90,11 @@ def regStateFull : PROP :=
 
 /-- The temporal layer is interpreted by the registry state and the whole of its base. -/
 instance regTemporalInterp : TemporalInterp Expr State Event PROP := ⟨regStateFull⟩
+
+omit [DecGS PROP K] in
+/-- The registry state and its base interpret the temporal layer at every decoder. -/
+instance regTemporalInterpDec : TemporalInterpDec Expr State Event PROP K :=
+  ⟨fun _ => regTemporalInterp⟩
 
 theorem temporalInterp_reg :
     temporalInterp Expr State Event (PROP := PROP) = regStateFull (Expr := Expr)

@@ -48,7 +48,7 @@ variable {Expr State Event Val Ectx : Type} {GS : GSig.{u}} {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
   [ModelGS Idx GS] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv (Logic GS)]
-  [TemporalInterp Expr State Event (Logic GS)]
+  [TemporalInterpDec Expr State Event (Logic GS) Unit]
 variable [Inhabited State] (ς : ThreadId → Expr → Logic GS) [∀ i, PureExecSI (Ectx := Ectx) ς i]
   (loop : Expr) [Language.PureExec True 1 loop loop] (hloop : toVal loop = none)
   (hkeep : ∀ i (e e' : Expr), Language.PurePrimStep e e' → KeepsCrashed (Ectx := Ectx) i e)

@@ -99,7 +99,10 @@ indexed by the levels `Lv`), a state interpretation `stateInterp σ es tp` of th
 events so far and the pool, and the postcondition `forkPost` of forked threads (`True` for
 HeapLang).  The interpretation of the temporal layer is a parameter, `TemporalInterp`, that the
 program logic threads without reading it; the trace layer fixes it to the registry state
-(`docs/adequacy.md`, §1).  The program logic keeps a ghost history
+(`docs/adequacy.md`, §1), which depends on the decoder.  The claims of
+`Lantana/ProgramLogic/Knowledge/Claims.lean` take it at every decoder (`TemporalInterpDec`; the
+registry's is `regTemporalInterpDec`), so that a claim is checked at the interpretation of the
+decoder of its knowledge.  The program logic keeps a ghost history
 with one entry per position, the state, the pool and the events of the step into it; the state
 interpretation receives the events of the history (`histEvents`), so a proof learns the events
 so far from it and never keeps a list of its own.
