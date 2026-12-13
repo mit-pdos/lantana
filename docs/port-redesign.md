@@ -76,7 +76,8 @@ along which evidence is certified. It restricts no resource.
 * *Evidence is registered.* A record is kept in the registry state, as the interpretation of an
   entry `.record ℓ G` registered at the position of the record. The handle of a registered formula
   and the body of an obligation invariant hold the index of that entry (`regIdx`), which is
-  first-order. The registry state is part of the state interpretation; it is never the body of
+  first-order. The registry state is part of the interpretation of the temporal layer
+  (`TemporalInterp`, threaded beside the state interpretation); it is never the body of
   an invariant, so no record and no guarantee needs a rank.
 * *A record is relative to the records below it.* A record at level `ℓ` is about a system that
   gives the records registered at the levels below `ℓ` (`reads ℓ Sys`). The record judgment at
@@ -235,8 +236,10 @@ The surface that the rest of Lantana uses keeps its names: `IProp GF`, `IPropAt 
 ## 5. The trace layer (R4)
 
 Definitions, in the order of the files (`Lantana/ProgramLogic/TemporalRegistry.lean`,
-`Lantana/Trace/Guarantee.lean`, `Lantana/Trace/TemporalFormula.lean`). `s`, `t` are levels; `r`
-is a rank.
+`Lantana/Trace/Guarantee.lean`, `Lantana/Trace/TemporalFormula.lean`), over the interface of
+§3.1. `s`, `t` are levels of an order `Lv` with `Level Lv` (`Lantana/Prelude/Level.lean`: a
+well-founded linear order with a least element and successors); `c` is a label of the registry
+of invariants, read by the decoder.
 
     RegEntry      .mark | .always s N G | .until s N k G₁ G₂ | .record s G
     cert s n τf   the certificate of an entry at the check at n; nothing for .record
@@ -249,12 +252,13 @@ is a rank.
     P ⊨ₜ[s] G     □ ∀ …, historyInterp h n σ tp ∗ modelInterp … ∗ P -∗ record s G n
 
 `reads s Sys` says that the system gives the records registered below `s`. The running system
-has it (`reads_sysOf`, from `sysOf_record`) because its registry state holds the interpretation
-of every entry (`regEntryInterp`):
+has it (`reads_sysOf`, from `sysOf_record`) because the interpretation of the temporal layer
+(`TemporalInterp`, beside the state interpretation) holds the interpretation of every entry
+(`regEntryInterp`):
 
-    .always s N G       ∃ r (P : IPropAt GF r), inv N P ∗ (P ⊨ₜ[s] G)
-    .until s N k G₁ G₂  ∃ r (P : IPropAt GF r), Obl.inv N k P (untilDischarged s k G₂) ∗
-                          (P ⊨ₜ[s] G₁)
+    .always s N G       ∃ c, invL N c ∗ (dec c ⊨ₜ[s] G)
+    .until s N k G₁ G₂  ∃ P c (_ : Stored (Obl.content k P (untilDischarged s k G₂)) c),
+                          Obl.inv N k P (untilDischarged s k G₂) ∗ (P ⊨ₜ[s] G₁)
     .record s G  at p   record s G p
 
     untilDischarged s k G₂ := ∃ n' i' j Ω', eventObl i' (n', Ω') k .discharged ∗
@@ -263,20 +267,25 @@ of every entry (`regEntryInterp`):
 A registered formula is first-order apart from the handle of its invariant; the guarantee of
 the right formula of an until is a pure fact:
 
-    alwaysIGuar N P G := ∃ j j' p st, regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗
-                           histEvent p st ∗ inv N P                    (s the rank of P)
-    untilIGuar s N k q P Q G₁ G₂ := Obl.assigned k q.half ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝ ∗
-                                      untilIGuarPers s N k P G₁ G₂
+    alwaysIGuarAt s N P G [Stored P c] :=
+      ∃ j j' p st, regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗ histEvent p st ∗
+        inv N P
+    untilIGuar s N k q P Q G₁ G₂ [Stored (Obl.content k P (untilDischarged s k G₂)) c] :=
+      Obl.assigned k q.half ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝ ∗ untilIGuarPers s N k P G₁ G₂
 
 Where a stored record was read (at the position of the registration, at the discharge in the
 run and in the check), the record is given by the system from the index. The allocation of a
 formula registers the record of its content with the entry; a discharge registers the record of
 the right formula. The proofs of the loops keep their structure.
 
-With R7 the definitions above are stated over the interface of §3.1 with a level order of their
-own: the content of a registered formula is a label `c` of the registry, read by the decoder
-(`invL N c ∗ (dec c ⊨ₜ[s] G)`), and the forms with a content `P` and its rank as the level are
-the instances of `Lantana/Trace/Ranks/`.
+On the tower (`Lantana/Trace/Ranks/`) the level of a formula may be the rank of its content,
+found by instance: `alwaysIGuar N P G` is `alwaysIGuarAt s N P G` at the rank `s` of `P` with
+its native label, `P ⊨ₜ G` is the guarantee at the successor of the rank of `P`, and the rules
+of these short forms are instances of the common ones. On the side of knowledge
+(`Lantana/Trace/Knowledge/Record.lean`) the records are the stratified knowledge of their body
+(`record_eq_knownStrat`). The crash registry (`Lantana/Trace/CrashRegistry/`) is stated the
+same way: its specification names the labels it admits for the promises (`Spec.labels`), and on
+the tower a specification whose labels are those of rank at most its level is `Spec.Ranked`.
 
 ## 6. Claims for `lWP` (R5)
 
