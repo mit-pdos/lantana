@@ -15,7 +15,7 @@ public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.Spec
 public import Lantana.ToyMach.SpecNoStuck
-public import Lantana.ToyMach.World
+public import Lantana.ToyMach.Init
 public import Lantana.ToyMach.Invariants
 public import Lantana.ToyMach.Programs
 public import Lantana.ToyMach.Safety
@@ -29,11 +29,13 @@ public import Lantana.ToyMach.Runs
 public import Lantana.ToyMach.SpecBytes
 public import Lantana.ToyMach.BytesLive
 public import Lantana.ToyMach.Liveness
+public import Lantana.ToyMach.Ranks
 
 /-! # ToyMach
 
 A toy machine with a power thread, harts and a device, whose threads crash together at a power
 cut: the language with its declared fairness assumptions, the program logic over a state
 interpretation that holds every thread's bill, and the theorem on the runs of two harts and a
-device (`toy_theorem`).
+device (`toy_theorem`).  They are stated over the common interface; `Ranks` has the ranks of the
+assertions in the tower, the closed world and the toy's theorem.
 See `docs/toymach.md`, which names the file of each part. -/
