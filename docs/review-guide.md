@@ -828,8 +828,9 @@ above, so that each group can be reviewed with its layer. About half of the test
 whole library; the others import the module they test, or the earlier files of their own test.
 
 In the development the tests outside `LantanaTest/Foundations/` are written as a user writes, at
-one world with the classes at a world (`docs/port-redesign.md`, §7; `scripts/check-surface.py`),
-and so are the two tests of the foundations on the tower, `ClaimsTower` and `CallbackTower`.
+one world with the classes at a world and with no named type of propositions
+(`docs/port-redesign.md`, §7; `scripts/check-surface.py`), and so are the two tests of the
+foundations on the tower, `ClaimsTower` and `CallbackTower`.
 The tests of `LantanaTest/Foundations/` are each of one foundation, which
 `scripts/check-foundations.py` checks: a route by ranks alone, routes by knowledge alone over any
 model and at the flat model, and their meeting on the tower.
@@ -851,6 +852,7 @@ closed theorems of `LantanaTest/Foundations/`.
 | `LantanaTest/Basic.lean` | +1 −10 |  |  | Smoke test. The test of the Rocq attribute is removed, with its declaration `testDecl`. |
 | `LantanaTest/Cameras.lean` |  |  |  | The closed world of the tests: `modelG Idx Expr State Event` holds the cameras of the obligation model, the lock levels, the tokens of cancelable invariants and the registry and history of a language, and `modelSig` is its closed world (`WorldSig.closed`), with the ghost-state classes at it. |
 | `LantanaTest/ClosedWorld.lean` |  |  |  | Closed worlds with no instance or rank written: numerals in binders, comparisons of ranks by `rank_decide`, invariants nested three deep, soundness; at a closed world with names (`NatGF`, `WorldSig.closedWith oneCamera Nat`), its ranks by `rank_decide`, a rank by instance and its names by coercion; and the interpretation at the closed world of `Cameras.lean`. |
+| `LantanaTest/Ranks.lean` |  |  |  | The ranks of a world at a world that is a variable (`Lantana/BaseLogic/Ranks/OrdinalRank.lean`): the two spellings of a rank, `0`, `r + 1` and `max a b` or the operations of the rank order; ranks of propositions and comparisons found by instance search in either spelling; comparisons decided by `rank_decide`. |
 | `LantanaTest/Algebra.lean` | +8 −8 |  |  | Follows the renames of the cameras' lemmas. |
 | `LantanaTest/Measure.lean` |  |  |  | The measure notation and `Measure.rep`. |
 | `3bb28fd:LantanaTest/Credits.lean` | +8 −8 |  |  | Not in the development, which has no later credits. |
@@ -884,7 +886,7 @@ closed theorems of `LantanaTest/Foundations/`.
 | `LantanaTest/LiftingShapes.lean` | new +553 | +14 −0 | +10 −8 | The lifting lemmas with the bill after the step and in the shape of Iris's `wp_lift_step`. `agent/fuel-study` adds the axiom checks of two `_mupd` forms. |
 | `LantanaTest/Custody.lean` | new +562 |  | +9 −19 | The custody of the state interpretation: a ledger that holds the bill of every thread, with `lwp_stateInterp_mupd`, `lwp_stateInterp_mupd_gen` and `mupd_of_stateInterp`. A child gets a `finallyI` while an invariant is open, and `lwp_adequacy_safety_si_late` gives safety from the ledger. Axiom checks cover the `_si_late` adequacy theorems and the `_mupdBase` base forms. |
 | `LantanaTest/Coind.lean` |  |  |  | `lWP` with coinduction hypotheses over an arbitrary language: a plain goal stays plain through the rules and the lifting lemmas (`guard_lwp`, `guard_lwp_plain`), and loops by `lwp_coind`, `lwp_step_intro` and `lwp_base`. |
-| `LantanaTest/Interface.lean` |  |  |  | `lWP` against an interface over an arbitrary language: `lwp.Iface.Sub` in a tree of unions, the call of an operation of a part of the interface (`lwpI_op_of_sub`), and linking (`lwpI_link_union`, `lwpI_link_closed`). |
+| `LantanaTest/Interface.lean` |  |  |  | `lWP` against an interface over an arbitrary language: `lwp.Iface_gen.Sub` in a tree of unions, the call of an operation of a part of the interface (`lwpI_op_of_sub`), and linking (`lwpI_link_union`, `lwpI_link_closed`). |
 
 ### Trace, adequacy and the crash registry
 
@@ -982,9 +984,9 @@ The foundation of each test is the one that `scripts/check-foundations.py --list
 | `LantanaTest/Foundations/ClaimsFlat.lean` |  |  |  | Knowledge. The claims of `Claims.lean` at the flat model, which has no rank: the decoder reads the one label as `□ G ()` by definition (`flatDec`), the knowledge that holds the handle is consistent (`flat_consistent`), and a thread runs the loop at the decoder at what is known (`flat_loop_lwp`). |
 | `LantanaTest/Foundations/ClaimsTower.lean` |  |  |  | Combined. The claims of `Claims.lean` as the claims of a world at the rank `Rank.succ r` of any world (`loopWorld`, whose body of every name at a knowledge is the claim of the knowledge): the claim is stored under a name of rank `r`, whose content at a knowledge is its body under a floor (`lwp.WorldClaims.dec_label`); the claim is known at the rank from the handle (`tower_knownAt`), and a thread runs the loop at the invariant state at what is known (`tower_loop_lwp`). On the user's side of `scripts/check-surface.py`. |
 | `LantanaTest/Foundations/Storage.lean` |  |  |  | Ranks. Higher-order storage by stratification alone: a handle stored in an invariant (`inv_inv_alloc`, `inv_inv_acc`) and as a saved proposition (`saved_inv_alloc`, `saved_inv_acc`), every rank found by instance search; and a closed theorem about a program, the liveness and safety of the client of the task queue (`queue_liveness_safety`), which stores its tasks as floors at a rank. |
-| `LantanaTest/Foundations/Callback.lean` |  |  |  | Knowledge. A reentrant callback over any model of the interface: the task of a cell exchanges itself for what the cell holds and runs it; the calls of tasks are claims (`tasks`), known from the handle of the cell by coinduction (`task_known`), and the program runs at the decoder at a consistent knowledge (`main_lwp_of`, `main_lwp`). No rank is mentioned. |
-| `LantanaTest/Foundations/CallbackFlat.lean` |  |  |  | Knowledge. The callback at the flat model over the cameras `exG Empty` of the examples, with the closed theorem `safety` (by `lwp_adequacy_safety_dec_late`): the decoder is chosen at what is known after the state's ghost names are allocated; no thread is ever stuck, and the program, once returned, has returned `()`. |
-| `LantanaTest/Foundations/CallbackTower.lean` |  |  |  | Combined. The callback at the closed world whose names are the cells, `cbW := WorldSig.closedWith (exG Empty) Loc`: a cell is stored under the least rank (`lab`), the calls of tasks are the claims of the world at its successor (`cbClaims`), and the invariant state of the world is one instance, the decoder at what is known (`invGS`). The calls are known from the handle of a cell (`task_knownAt`), the program runs there (`main_lwp`), a cell is stored under its name (`cell_inv_alloc`), and the same world stores invariants natively (`handle_inv_alloc`). The closed theorem `safety`, by the form at a world `lwp_adequacy_safety_dec_late (GF := cbW)`. On the user's side of `scripts/check-surface.py`. |
+| `LantanaTest/Foundations/Callback.lean` |  |  |  | Knowledge. A reentrant callback over any model of the interface: the task of a cell exchanges itself for what the cell holds and runs it; the calls of tasks are claims (`tasks`), known from the handle of the cell by coinduction (`task_known`), and the program runs at the decoder at a consistent knowledge, with a bill paid with its fuel (`main_lwp_bill_of`, `main_lwp_of`, `main_lwp`). The program terminates: the main thread commits to return `()` on an obligation of its bill, an until whose content is stored under a label (`returnRes`), which guarantees that the thread returns `()` (`returnsUnit`, `guarAt_returnRes`), and discharges it at its return (`main_live_of`, `main_live`). No rank is mentioned. |
+| `LantanaTest/Foundations/CallbackFlat.lean` |  |  |  | Knowledge. The callback at the flat model over the cameras `exG Empty` of the examples: the labels are the cells and the obligations, which the decoder at a knowledge reads as the cell and as the content of the main thread's commitment to return (`flatDec`). The closed theorems allocate the state's ghost names, then choose the decoder at what is known. On every fair behavior from the program: the main thread returns `()` (`liveness`, by `lwp_adequacy_temporal_at_dec_late`); no thread is ever stuck, and the program, once returned, has returned `()` (`safety`, by `lwp_adequacy_safety_dec_late_gen`); both at once (`liveness_safety`). |
+| `LantanaTest/Foundations/CallbackTower.lean` |  |  |  | Combined. The callback at the closed world whose names are the cells, `cbW := WorldSig.closedWith (exG Empty) Loc`: a cell is stored under the least rank (`lab`), the calls of tasks are the claims of the world at its successor (`cbClaims`), and the invariant state of the world is one instance, the decoder at what is known (`invGS`). The calls are known from the handle of a cell (`task_knownAt`), the program runs there (`main_lwp`), a cell is stored under its name (`cell_inv_alloc`), and the same world stores invariants natively (`handle_inv_alloc`), the main thread's commitment to return among them (`main_live`). The closed theorems: the main thread returns `()` (`liveness`, by the form with a resource of a rank `lwp_adequacy_temporal_dec_late (GF := cbW)`), the program is safe (`safety`, by the form at a world `lwp_adequacy_safety_dec_late (GF := cbW)`), and both at once (`liveness_safety`). On the user's side of `scripts/check-surface.py`. |
 | `LantanaTest/Foundations.lean` |  |  |  | Aggregator of the tests of the foundations. |
 
 ### The root of the tests
@@ -1017,12 +1019,12 @@ their `README.md`.
 | `effc218:scripts/RocqTable.lean` | deleted −622 |  |  | It generated the table of `effc218:docs/rocq-correspondence.md` from the Rocq annotations. |
 | `effc218:scripts/rocq-table.sh` | deleted −48 |  |  | The driver of `RocqTable.lean`. |
 | `scripts/naming/Dump.lean` | new +99 |  |  | Prints one row for each declaration of the given modules: name, kind, module and flags. It is the input of the lint. |
-| `scripts/naming/lint.py` | new +253 | +8 −3 |  | The lint of `docs/naming.md` over a dump. `agent/fuel-study`: a name in a namespace `Budgeted` is compared without that component, so that a port may restate the theorem of its original. |
+| `scripts/naming/lint.py` | new +253 | +8 −3 |  | The lint of `docs/naming.md` over a dump. A name `X_gen`, the general form of a declaration `X` at a world, is checked as `X`, in every component (`docs/naming.md`, §2). `agent/fuel-study`: a name in a namespace `Budgeted` is compared without that component, so that a port may restate the theorem of its original. |
 | `scripts/naming/lint.sh` | new +19 |  |  | Dumps the declarations of `Lantana` and of every test module, then runs `lint.py`. It takes more than three minutes. |
 | `scripts/naming/captures.py` | new +143 |  |  | Finds the usages that a rename would capture, from the `.ilean` data of the tree before the rename. |
 | `scripts/naming/rename.py` | new +518 |  |  | Renames declarations across the library from a table of old and new names, driven by the `.ilean` reference data of the build. |
 | `scripts/check-foundations.py` |  |  |  | Checks that the two foundations are separate, with the markers of `no-step-index/`: a module uses stratification if its imports reach `NoStepIndex.Model.Tower.Rank`, knowledge if they reach `NoStepIndex.Model.Knowledge.Knowledge`. The foundation of a module of `Lantana/` is read off its path (`Ranks/`, `Knowledge/`, `Combined/`, otherwise common); the tests of `LantanaTest/Foundations/` are checked against the foundation listed for each (`FOUNDATIONS`). `--list` prints the foundation of every module, and `--strict` makes a module of a part listed in `PENDING`, which is empty, a violation. |
-| `scripts/check-surface.py` |  |  |  | Checks that the user's side (the examples of HeapLang and of the budget, the tests outside `LantanaTest/Foundations/`, and the tests of `LantanaTest/Foundations/` in its list `FOUNDATIONS_USER`, the two tower tests) states and proves at one world: it reports a projection of a world, a named index of the interface in a statement, one other than `(PROP := IProp …)` in a proof, and a name of the interface. The files that define a world or cameras are listed in it and not read. |
+| `scripts/check-surface.py` |  |  |  | Checks that the user's side (the examples of HeapLang and of the budget, ToyMach's verified system under `Lantana/ToyMach/Ranks/` and `Lantana/Budget/ToyMach/Ranks/` but its forms at a world, the tests outside `LantanaTest/Foundations/`, and the tests of `LantanaTest/Foundations/` in its list `FOUNDATIONS_USER`, the two tower tests) states and proves at one world: it reports a projection of a world, a named index of the interface (`PROP`, a ghost signature, the names, the labels, the levels) in a statement or in a proof, and a name of the interface, among them a general form `X_gen` of a declaration at a world (outside `#print`). The files that define a world or cameras are listed in it (`WORLDS`) and not read. It prints `check-surface: ok (156 files, 6 world files not read)`. |
 | `scripts/check-doc-paths.py` |  |  |  | Lists the cited paths of the given documents that do not exist: a backquoted span ending in `.lean`, `.md`, `.py` or `.sh` with a `/`, resolved from the root, from `no-step-index/` and from `no-step-index/NoStepIndex/`, or in the tree of a commit (`REV:path`). |
 | `scripts/no-step-index/{modulize,fix-style}.py` |  |  |  | `modulize.py` makes the files of `no-step-index/` Lean modules in place, and `fix-style.py` makes them pass the root package's linters, after a merge of the branch on which that library is developed (`docs/port-redesign.md`, §8). |
 | `scripts/separate/*.py` |  |  |  | The mechanical parts of the separation of the two foundations, each run on the files it is given: restating a module over the common interface (`to_common.py`, `trace_common.py`, `lang_common.py`, `toy_common.py`), splitting the declarations about ranks into a companion under `Ranks/` (`split_ranks.py`, `to_ranks.py`, `companion_imports.py`), adapting the modules above (`to_downstream.py`, `pl_downstream.py`, `pl_reindex.py`, `lang_downstream.py`), restating the user's files at one world (`at_world.py`, `ascribe.py`, `fix_named.py`), and tidying and wrapping (`tidy.py`, `wrap_*.py`). |
@@ -1139,7 +1141,7 @@ this list does not repeat.
   `wpPower_on_era` and `wpPower_cut_era` share the power thread's step.
 - The budgeted ToyMach repeats proofs of the original (`docs/budget-questions.md`, question 27).
 - Four adequacy theorems of `Lantana/Trace/Adequacy/Safety.lean` and
-  `Lantana/Trace/Adequacy/Temporal.lean` (`lwp_adequacy_safety_dec_late`,
+  `Lantana/Trace/Adequacy/Temporal.lean` (`lwp_adequacy_safety_dec_late_gen`,
   `lwp_adequacy_temporal_at_dec_late`, `lwp_adequacy_temporal_safety_at_dec_late`,
   `lwp_adequacy_temporal_notStuck_at_dec_late`) turn their premise into the premise of their form
   `_si_late` by the same lines.
@@ -1155,14 +1157,15 @@ this list does not repeat.
   (`Lantana/Trace/Adequacy/Safety.lean`), the nodes of a group
   (`Lantana/Trace/CrashRegistry/Basic.lean`), and the six facts of a run in the one-step property
   (`Lantana/Trace/Guarantee.lean`).
-- 60 files of `Lantana/` open `@[expose] public section`, without `noncomputable`, and 198 open
+- 60 files of `Lantana/` open `@[expose] public section`, without `noncomputable`, and 197 open
   `@[expose] public noncomputable section`.
 - The credits of fairness witnesses are stored in the cameras of `OWit`, under keys typed `OblId`
   (`Lantana/BaseLogic/Model/OFair.lean:91`).
 - General lemmas sit in examples: `Flag.ndot_subset_diff`, with copies in other examples, and the
   lemmas `guar_sep_drop*`, which belong with `Lantana/Trace/GuaranteeRules.lean`.
 - `Lantana/ToyMach/SpecBytes.lean` has 32 lines and could join `Spec.lean`. Lemmas on the mirrors
-  are in `Invariants.lean` and `EraRegistry.lean` as well as in `Resources.lean`.
+  are in `Lantana/ToyMach/Ranks/Invariants.lean` and `Lantana/ToyMach/Ranks/EraRegistry.lean` as
+  well as in `Lantana/ToyMach/Resources.lean`.
 
 ### Comments and documents
 
@@ -1173,7 +1176,7 @@ this list does not repeat.
   examples.
 - No document describes `Lantana/Prelude/`, `Lantana/Algebra/` or the Iris-level part of
   `Lantana/BaseLogic/`.
-- Of the 98 test files, 74 have no `# Title` header and 78 have no pointer to a document.
+- Of the 99 test files, 75 have no `# Title` header and 79 have no pointer to a document.
 
 ## 22. What the cleanup renamed, moved or deleted
 
@@ -1288,8 +1291,9 @@ plain: `Lantana`, `Lantana.HeapLang.Examples`, `Lantana.ToyMach` or `LantanaTest
 
 ### Moved
 
-Paths are those of the tree at `84d98d7` (From) and at `3bb28fd` (To). A moved declaration keeps its
-name unless the last column gives another.
+Paths are those of the tree at `84d98d7` (From) and at `3bb28fd` (To); a path that the development
+does not have is cited in the tree of its commit. A moved declaration keeps its name unless the
+last column gives another.
 
 | Declaration | From | To |
 |---|---|---|
@@ -1303,9 +1307,9 @@ name unless the last column gives another.
 | the private `mupd_mono_of` | `Lantana/BaseLogic/Model/OPreds.lean` | `Lantana/BaseLogic/Model/MUpd.lean`, as `Model.mupd_mono` |
 | `ToyMach.crashed_iff_mem_getElem?`, its `Decidable` instance, `ToyMach.crashed_set_eq` | `Lantana/ToyMach/Crash.lean` | `Lantana/ProgramLogic/Configuration.lean`, as `Cfg.crashed_iff_mem_getElem?` and `Cfg.crashed_set_eq`, for any language with a `Crash` instance |
 | `Budget.fuels_insert` | `Lantana/Budget/Core/Fund.lean` | `Lantana/ProgramLogic/OblForestRules.lean`, as `Obl.fuels_singleton_insert` |
-| `ToyMach.eraSpec_dead` | `Lantana/ToyMach/EraCut.lean` | `Lantana/ToyMach/EraRegistry.lean` |
-| `ToyMach.eraSpec_layer_flagStored`, `eraSpec_layer_secHalts`, `eraSpec_link_delete_flagStored` | `Lantana/ToyMach/Harts.lean` | `Lantana/ToyMach/EraRegistry.lean` |
-| `ToyMach.eraMirror_reset` | `Lantana/ToyMach/Programs.lean` | `Lantana/ToyMach/Resources.lean` |
+| `ToyMach.eraSpec_dead` | `84d98d7:Lantana/ToyMach/EraCut.lean` | `3bb28fd:Lantana/ToyMach/EraRegistry.lean` |
+| `ToyMach.eraSpec_layer_flagStored`, `eraSpec_layer_secHalts`, `eraSpec_link_delete_flagStored` | `84d98d7:Lantana/ToyMach/Harts.lean` | `3bb28fd:Lantana/ToyMach/EraRegistry.lean` |
+| `ToyMach.eraMirror_reset` | `84d98d7:Lantana/ToyMach/Programs.lean` | `Lantana/ToyMach/Resources.lean` |
 | `Lantana.Nat.exists_min`, `Lantana.Nat.minWitness` and its two lemmas | `Lantana/Prelude/Nat.lean`, in the namespace `Lantana` | the same file, as `Nat.exists_min` and `Nat.minWitness` |
 
 ### Deleted
@@ -1331,8 +1335,8 @@ The other changes of substance:
 - `Cfg.crashed_set_eq` is stated for any language, and the tests' lemmas of that name follow from
   it. The `Decidable` instance of `Cfg.Crashed` asks that `Crash.crashed` is decidable.
 - The proof of `bigSepM_restrict` no longer uses a lemma of the model; its statement is the same.
-- `Lantana/ToyMach/Safety.lean` imports `Invariants` and no longer `Programs`.
-  `Lantana/Prelude/FunMap.lean`, `Lantana/BaseLogic/BigOp.lean` and
+- `Lantana/ToyMach/Safety.lean` imports `Invariants` and no longer `Programs` (in the development
+  it imports `Readings`). `Lantana/Prelude/FunMap.lean`, `Lantana/BaseLogic/BigOp.lean` and
   `3bb28fd:Lantana/BaseLogic/LaterPersistent.lean` import `Lantana.Init`, as every other module
   does.
 - The 101 axiom checks of the tests that were bare `#print axioms` are under `#guard_msgs`, and the
