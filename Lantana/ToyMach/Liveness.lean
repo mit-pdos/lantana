@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Safety
 public import Lantana.ToyMach.BytesLive
+public import Lantana.Trace.CrashRegistry.Traces
 
 /-! # ToyMach: items 4 and 5
 
