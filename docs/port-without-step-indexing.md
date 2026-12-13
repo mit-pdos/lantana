@@ -929,7 +929,7 @@ Every file under `Lantana/` is imported by the root, and `lake test` builds ever
 |---|---|---|
 | `Lantana`, `LantanaTest` and their root files | 299 | +27879/−19024 |
 | `no-step-index` | 206 | +49922/−7620 |
-| `scripts` | 25 | +1513/−393 |
+| `scripts` | 25 | +1522/−393 |
 
 The commands for the first table, at the port (at `e26bde2`, the same through `git ls-tree` and
 `git grep`):
