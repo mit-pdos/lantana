@@ -6,22 +6,23 @@ temporal logic, thread systems, and the attempt–grant theory of fairness.  Lan
 an instance (`Lantana/ProgramLogic/Configuration.lean`): its runs are traces of positions,
 `Trace (EventCfg Expr State Event)`, each a configuration with the events of the step into it,
 and its language-specific atoms read the state and the events so far
-(`Lantana/Trace/StateAtom.lean`).  The
-layering is `Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace`.
+(`Lantana/Trace/StateAtom.lean`).  The layering is
+`Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace`, above the package
+`NoStepIndex` (`scripts/check-imports.sh`).
 
 | module | what it defines |
 |---|---|
-| `Temporal/Trace.lean` | `Trace C`, `AProp C`, `TrProp C`, the atoms, the connectives and their notations, entailment `⊆`, the fixpoints |
-| `Temporal/TracePropRules.lean` | the rules of entailment, duality, infinitely often, `Absolute` |
-| `Temporal/LeadsTo.lean` | leads-to `⇝ₜ`, its rules, the form with an exception |
-| `Temporal/ThreadSystem.lean` | the class `ThreadSystem C`, behaviors, schedules |
-| `Temporal/Fairness/MissHit.lean` | the engine: counters on positions (not an interface) |
-| `Temporal/Fairness/AttemptGrant.lean` | the core: attempt–grant fairness over trace properties and its counter |
-| `Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, the step-local pair a language instance declares, and its counter's moves |
-| `Temporal/Fairness/Action.lean` | `Action`, strong and weak fairness, the recipes `strong` and `weak` |
-| `Temporal/Fairness/OwnView.lean` | the recipe `own`: a thread's view of an action, its soundness and completeness |
-| `Temporal/Fairness/Scheduling.lean` | fair scheduling as an action; `fairScheduling`; the counters under a schedule |
-| `Temporal/Fairness/FairLabel.lean` | fair labelling: a fair behavior has a fair schedule, with counters |
+| `Lantana/Temporal/Trace.lean` | `Trace C`, `AProp C`, `TrProp C`, the atoms, the connectives and their notations, entailment `⊆`, the fixpoints |
+| `Lantana/Temporal/TracePropRules.lean` | the rules of entailment, duality, infinitely often, `Absolute` |
+| `Lantana/Temporal/LeadsTo.lean` | leads-to `⇝ₜ`, its rules, the form with an exception |
+| `Lantana/Temporal/ThreadSystem.lean` | the class `ThreadSystem C`, behaviors, schedules |
+| `Lantana/Temporal/Fairness/MissHit.lean` | the engine: counters on positions (not an interface) |
+| `Lantana/Temporal/Fairness/AttemptGrant.lean` | the core: attempt–grant fairness over trace properties and its counter |
+| `Lantana/Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, the step-local pair a language instance declares, and its counter's moves |
+| `Lantana/Temporal/Fairness/Action.lean` | `Action`, strong and weak fairness, the recipes `strong` and `weak` |
+| `Lantana/Temporal/Fairness/OwnView.lean` | the recipe `own`: a thread's view of an action, its soundness and completeness |
+| `Lantana/Temporal/Fairness/Scheduling.lean` | fair scheduling as an action; `fairScheduling`; the counters under a schedule |
+| `Lantana/Temporal/Fairness/FairLabel.lean` | fair labelling: a fair behavior has a fair schedule, with counters |
 
 ## 1. Traces and trace properties
 
@@ -35,10 +36,11 @@ positions.  `AProp C := C → Prop` are the atomic propositions, predicates on o
 
 Three atoms read the trace: `TrProp.atomic P` (the atomic proposition `P` at the current
 configuration), `TrProp.step R` (the relation `R` between the current configuration and the next
-one), and `TrProp.atPos f` (a fact about the current position).  The connectives are `⌜p⌝ₜ`,
-`∧ₜ`, `∨ₜ`, `→ₜ`, `¬ₜ`, `∀ₜ`, `∃ₜ`, `□ₜ` (always), `◇ₜ` (eventually), `○ₜ` (next) and `Uₜ`
-(strong until), scoped in `Lantana.TrProp`.  The subscript keeps them apart from Iris's `□`
-(persistently), which Lantana's propositions use, and from Lean's own connectives.  Entailment `R ⊆ S` is validity of `R →ₜ S`.
+one), and `TrProp.atPos f` (a fact about the current position).  The connectives are `⌜p⌝ₜ`, `∧ₜ`,
+`∨ₜ`, `→ₜ`, `¬ₜ`, `∀ₜ`, `∃ₜ`, `□ₜ` (always), `◇ₜ` (eventually), `○ₜ` (next) and `Uₜ` (strong until),
+scoped in `Lantana.TrProp`.  The subscript keeps them apart from Iris's `□` (persistently), which
+Lantana's propositions use, and from Lean's own connectives.  Entailment `R ⊆ S` is validity of
+`R →ₜ S`.
 
 `Lantana.Temporal.TracePropRules` has the rules of entailment for every connective, coinduction
 for `□ₜ` and induction for `Uₜ`, the classical dualities, the position-level readings
@@ -49,7 +51,7 @@ property along the run of `τ` as a predicate on positions; it is how the fairne
 its engine.
 
 `P ⇝ₜ Q` (leads to, `TrProp.leadsTo`) is `□ₜ (P →ₜ ◇ₜ Q)`: wherever the trigger `P` holds from
-the current position on, the goal `Q` holds then or later.  `Temporal/LeadsTo.lean` has its
+the current position on, the goal `Q` holds then or later.  `Lantana/Temporal/LeadsTo.lean` has its
 reading at positions (`leadsTo_iff`) and its rules: reflexivity, transitivity, weakening on both
 sides, a disjunction of triggers, and what it gives with `◇ₜ P` and with `□ₜ ◇ₜ P`.  It is
 absolute when its trigger is.  The form with an exception is leads-to at a disjunction,
@@ -102,13 +104,13 @@ fairness credits.
 
 ### 3.2 The engine and the core
 
-`MissHit` (`Fairness/MissHit.lean`) proves the equivalence by arithmetic on positions, for two
-position predicates: the counter is the number of misses before the next hit
+`MissHit` (`Lantana/Temporal/Fairness/MissHit.lean`) proves the equivalence by arithmetic on
+positions, for two position predicates: the counter is the number of misses before the next hit
 (`MissHit.fair_iff_counter`).  It is not part of the theory's interface.
 
-`AttemptGrant` (`Fairness/AttemptGrant.lean`) is the core, over two trace properties `attempt`
-and `grant`: `hit`, `miss`, `fair attempt grant`, `isCounter attempt grant δ`, and
-`certain attempt grant` (every attempt is granted).  Its theorems are stated once, for every
+`AttemptGrant` (`Lantana/Temporal/Fairness/AttemptGrant.lean`) is the core, over two trace
+properties `attempt` and `grant`: `hit`, `miss`, `fair attempt grant`, `isCounter attempt grant δ`,
+and `certain attempt grant` (every attempt is granted).  Its theorems are stated once, for every
 instance below: the meaning (`fair_iff_attempt`), the counter (`fair_iff_counter`) and its three
 rules (`counter_reset`, `counter_drop`, `counter_stay`), what the counter bounds
 (`counter_bounds_misses`), restriction to fewer attempts (`fair_mono`, `fair_mono_of_subset`) and a
@@ -154,15 +156,15 @@ are assumptions by a recipe: `a.strong := ⟨fun c _ => a.enabled c, a.grant⟩`
 between any two positions where it is true, `a.convex`) the two coincide
 (`strongFair_iff_weakFair_of_convex`).
 
-The third recipe is a thread's *own view* of an action, `a.own i := ⟨fun c c' => step i c c' ∧
-a.enabled c, a.grant⟩`: the attempts are the thread's own steps from a configuration where the
-action is enabled (`Fairness/OwnView.lean`).  Its counter moves only at the thread's own steps
-(`own_counterMove_stay_of_other`), which makes it the cheap path for the program logic.  The view is
-sound when every grant is one of the thread's transitions (`a.OwnGrant i`;
-`own_holds_of_strongFair : a.strongFair ⊆ (a.own i).holds`), and it loses nothing when the
-thread is scheduled infinitely often and the enabling condition persists (`a.persists i`, which
-follows from stability under the other threads' steps, `a.Stable i`; `strongFair_of_own_holds`,
-`strongFair_iff_own_holds`).
+The third recipe is a thread's *own view* of an action,
+`a.own i := ⟨fun c c' => step i c c' ∧ a.enabled c, a.grant⟩`: the attempts are the thread's own
+steps from a configuration where the action is enabled (`Lantana/Temporal/Fairness/OwnView.lean`).
+Its counter moves only at the thread's own steps (`own_counterMove_stay_of_other`), which makes it
+the cheap path for the program logic.  The view is sound when every grant is one of the thread's
+transitions (`a.OwnGrant i`; `own_holds_of_strongFair : a.strongFair ⊆ (a.own i).holds`), and it
+loses nothing when the thread is scheduled infinitely often and the enabling condition persists
+(`a.persists i`, which follows from stability under the other threads' steps, `a.Stable i`;
+`strongFair_of_own_holds`, `strongFair_iff_own_holds`).
 
 ### 3.5 Fair scheduling
 
@@ -183,14 +185,14 @@ one of the strong form, read under a schedule.
 
 ### 3.6 The schedule and the counters adequacy uses
 
-Adequacy needs one owner per step and a decreasing measure for every waiting thread.  Fair
-labelling (`Fairness/FairLabel.lean`, `exists_fair_schedule`) shows that a behavior on which
+Adequacy needs one owner per step and a decreasing measure for every waiting thread.  Fair labelling
+(`Lantana/Temporal/Fairness/FairLabel.lean`, `exists_fair_schedule`) shows that a behavior on which
 every thread is fairly scheduled has a schedule that names every thread active infinitely often
-infinitely often while active, by a diagonal construction.  Under such a schedule the
-*fairness counters* exist: `schedCounters sched γ` says that at every position each thread is
-inactive, or active and either named by the schedule or with a strictly decreasing counter
-`γ n i`, and `exists_fair_schedule_schedCounters` produces both the schedule and the counters from
-`isBehavior τ` and `fairScheduling τ`.  The adequacy proofs thread `schedule sched ⟨0, τf⟩` and
+infinitely often while active, by a diagonal construction.  Under such a schedule the *fairness
+counters* exist: `schedCounters sched γ` says that at every position each thread is inactive, or
+active and either named by the schedule or with a strictly decreasing counter `γ n i`, and
+`exists_fair_schedule_schedCounters` produces both the schedule and the counters from `isBehavior τ`
+and `fairScheduling τ`.  The adequacy proofs thread `schedule sched ⟨0, τf⟩` and
 `schedCounters sched γ ⟨0, τf⟩` along the run and bound the fair-scheduler witnesses by
 `fairMeasure (γ n)`.
 

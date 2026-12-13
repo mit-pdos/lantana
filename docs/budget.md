@@ -14,24 +14,27 @@ questions for the owner are in `docs/budget-questions.md`. The study that led he
 ## 1. What changes in a specification
 
 The original specification of `Flag.wait` quantifies a measure in front and asks fuel of that
-measure at the layer above the flag's (`Lantana/HeapLang/Examples/Flag.lean:375`).
+measure at the layer above the flag's (`wait_spec`, `Lantana/HeapLang/Examples/Flag.lean`).
 
-```lean
-theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
-    (ℓ : Layer) (C : List ECtxItem),
-    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
-          ([∗set] g ∈ G, Obl.fuel g ℓ.succ μ) ∗ isFlag l k ℓ }}} …
-```
+    theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
+        (ℓ : Layer) (C : List ECtxItem),
+        ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
+              ([∗set] g ∈ G, Obl.fuel g ℓ.succ μ) ∗ isFlag l k ℓ }}}
+            hl(v(&wait) #l) @ i
+          l{{{ RET v1; threadExpr i C hl(#1) ∗ thCarriers i G ∗
+            Obl.discharged k }}}
 
 The budgeted specification has no measure. It takes the layer `L` of the caller's funds and asks
-one unit of the depth of `wait` (`Lantana/Budget/HeapLang/Examples/Flag.lean:204`).
+one unit of the depth of `wait` (`Flag.Budgeted.wait_spec`,
+`Lantana/Budget/HeapLang/Examples/Flag.lean`).
 
-```lean
-theorem wait_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
-    (ℓ : Layer) (h : ℓ < L) (C : List ECtxItem) :
-    ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
-          Budget.unit G L waitDepth ∗ isFlag l k ℓ }}} …
-```
+    theorem wait_spec (L : Layer) (i : ThreadId) (l : Loc) (G : OblIds) (k : OblId)
+        (ℓ : Layer) (h : ℓ < L) (C : List ECtxItem) :
+        ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&wait) #l) ∗ thCarriers i G ∗
+              Budget.unit G L waitDepth ∗ isFlag l k ℓ }}}
+            hl(v(&wait) #l) @ i
+          l{{{ RET v1; threadExpr i C hl(#1) ∗ thCarriers i G ∗
+            Obl.discharged k }}}
 
 Three terms appear. The bill `G` is the set of obligations that the thread carries
 (`thCarriers i G`); each of them pays for every step. The layer `L` is the fuel layer of the
@@ -63,13 +66,13 @@ main thread's funds at `3`, and names the layer of the main thread's obligations
 `mainLayer := 4`.
 
 The tactics `layer_lt` and `layer_le` (`Lantana/Budget/Core/Layer.lean`) prove the comparisons of
-layers that the rules ask. Two layers that are written with numerals, `succ` and abbreviations
-are compared as numbers, and a numeral is below `ω`. Under a successor the tactics go down, as in
-`ℓ < ℓ.succ.succ`. They also go through the hypotheses on the larger layer, as in `ℓh < L`
-from `h₁ : ℓh < ℓf` and `h₂ : ℓf < L`. A comparison of two numbers that does not hold is
-refused with the numbers: "layer_lt: the layer 6 is not below the layer 2". `layer_lt` also refuses a
-layer that is not known yet, so a rule that is applied before its layer is fixed takes the layer
-as an argument, as in `spin_wait_flagStored (L := 1) (by layer_lt)`.
+layers that the rules ask. Two layers that are written with numerals, `succ` and abbreviations are
+compared as numbers, and a numeral is below `ω`. Under a successor the tactics go down, as in
+`ℓ < ℓ.succ.succ`. They also go through the hypotheses on the larger layer, as in `ℓh < L` from
+`h₁ : ℓh < ℓf` and `h₂ : ℓf < L`. A comparison of two numbers that does not hold is refused with the
+numbers: "layer_lt: the layer 6 is not below the layer 2". `layer_lt` also refuses a layer that is
+not known yet, so a rule that is applied before its layer is fixed takes the layer as an argument,
+as in `spin_wait_flagStored (L := 1) (by layer_lt)`.
 
 The parts of one bill may have funds at different layers (§7). A thread whose funds are at `L`
 and that takes an obligation at `ℓ < L` funds that obligation below `ℓ` and keeps the rest of
@@ -80,12 +83,10 @@ its funds at `L`.
 A depth is a measure: `abbrev Depth := Measure` (`Lantana/Budget/Core/Depth.lean`). Each function
 names its depth with the list of the depths it calls.
 
-```lean
-def Depth.sum (ds : List Depth) : Depth := ds.foldr (· + ·) 0
-def Depth.inner (ds : List Depth) : Depth := sum ds + 1    -- the depth of the gas of the body
-def Depth.above (ds : List Depth) : Depth := inner ds + 1  -- the depth of the function
-def Depth.unit (d : Depth) : Measure := unitBase ^ (d + 1) -- unitBase := (▽ + ℵ) ^ ℵ
-```
+    def Depth.sum (ds : List Depth) : Depth := ds.foldr (· + ·) 0
+    def Depth.inner (ds : List Depth) : Depth := sum ds + 1    -- the depth of the gas of the body
+    def Depth.above (ds : List Depth) : Depth := inner ds + 1  -- the depth of the function
+    def Depth.unit (d : Depth) : Measure := unitBase ^ (d + 1) -- unitBase := (▽ + ℵ) ^ ℵ
 
 A function that calls nothing has the depth `Depth.above []`. A function that calls `set` and
 `wait` has the depth `Depth.above [setDepth, waitDepth]`. The tactics `depth_lt` and `depth_le`
@@ -99,43 +100,39 @@ number.
 
 `Budget.Cost` is a small syntax of costs (`Lantana/Budget/Core/Cost.lean`).
 
-```lean
-inductive Cost where
-  | steps (n : Nat) | large | call (d : Depth) | loop (pass : Cost) | wait (pass : Cost)
-  | seq (a b : Cost)
-def Cost.gas (d : Depth) : Cost := .loop (.call d)
-```
+    inductive Cost where
+      | steps (n : Nat) | large | call (d : Depth) | loop (pass : Cost) | wait (pass : Cost)
+      | seq (a b : Cost)
+    def Cost.gas (d : Depth) : Cost := .loop (.call d)
 
 `Cost.measure` is the measure that pays a cost, and `Cost.Below d κ` says that every call in `κ`
 is of a depth below `d`. One theorem carries all the ordinal arithmetic of the framework.
 
-```lean
-theorem Cost.measure_le_unit (κ : Cost) (h : κ.Below d) : κ.measure ≤ d.unit
-```
+    theorem Cost.measure_le_unit (κ : Cost) (h : κ.Below d) : κ.measure ≤ d.unit
 
 Proved: the unit of a depth pays every cost whose calls are of lower depths. No port compares
 two measures.
 
 ## 5. Funds, units, paid costs and seeds
 
-Four assertions are defined in `Lantana/Budget/Core/Fund.lean`. Each is fuel for every obligation
-of a bill `G`.
+Four assertions are defined in `Lantana/Budget/Core/Fund.lean`, over the interface of the logic
+(`[LogicG PROP GS Nm K] [ModelGS Idx GS]`). Each is fuel for every obligation of a bill `G`.
 
-```lean
-def fund (G : OblIds) (L : Layer) (μ : Measure) : IProp GF := iprop([∗set] g ∈ G, Obl.fuel g L μ)
-def unit (G : OblIds) (L : Layer) (d : Depth) : IProp GF := fund G L d.unit
-def paid (G : OblIds) (L : Layer) (κ : Cost) : IProp GF := fund G L κ.measure
-def seed (G : OblIds) (ℓ : Layer) : IProp GF := iprop([∗set] g ∈ G, Obl.fuel g ℓ 1)
-```
+    def fund (G : OblIds) (L : Layer) (μ : Measure) : PROP :=
+      iprop([∗set] g ∈ G, Obl.fuel g L μ)
+    def unit (G : OblIds) (L : Layer) (d : Depth) : PROP := fund G L d.unit
+    def paid (G : OblIds) (L : Layer) (κ : Cost) : PROP := fund G L κ.measure
+    def seed (G : OblIds) (ℓ : Layer) : PROP :=
+      iprop([∗set] g ∈ G, Obl.fuel g ℓ 1)
 
 `unit` is what a specification asks. `paid` is what a proof holds after it has declared a cost.
 `seed` is what new obligations carry. `fund` is the common form, and a proof uses it directly
 only for a shape that the other three do not cover.
 
-The four are ghost state with no invariant inside, so they are at rank zero, found by instance
-search (`fund_hasRank`, `unit_hasRank`, `paid_hasRank`, `seed_hasRank`): an invariant or a
-resource that holds them is at the rank of the rest of its content
-(`LantanaTest/Budget.lean`).
+The four are ghost state with no invariant inside, so in the tower they are at rank zero, found
+by instance search (`fund_hasRank`, `unit_hasRank`, `paid_hasRank`, `seed_hasRank`,
+`Lantana/Budget/Core/Ranks/Fund.lean`): an invariant or a resource that holds them is at the rank
+of the rest of its content (`LantanaTest/Budget.lean`).
 
 The proof mode does not unfold `unit`, `paid` or `gas` to `fund`. A conversion is a lemma:
 `paid_call`, `paid_seq`, `paid_gas`, `seed_singleton`, `seed_pair`, `fund_singleton`,
@@ -179,13 +176,14 @@ depth.
 
 The gas and the clock are defined in `Lantana/Budget/Core/Gas.lean`.
 
-```lean
-def gas (G : OblIds) (L : Layer) (d : Depth) (μ : Measure) : IProp GF := fund G L (d.unit * μ)
-def clock (G : OblIds) (L : Layer) (κ : Cost) (hwf : WellFounded r) (a : A) : IProp GF :=
-  fund G L (κ.measure * ⟪hwf, a⟫)
-```
+    def gas (G : OblIds) (L : Layer) (d : Depth) (μ : Measure) : PROP :=
+      fund G L (d.unit * μ)
+    def clock (G : OblIds) (L : Layer) (κ : Cost) {A : Type} {r : A → A → Prop}
+        (hwf : WellFounded r) (a : A) : PROP :=
+      fund G L (κ.measure * ⟪hwf, a⟫)
 
-Both are at rank zero, as the funds are (`gas_hasRank`, `clock_hasRank`).
+In the tower both are at rank zero, as the funds are (`gas_hasRank`, `clock_hasRank`,
+`Lantana/Budget/Core/Ranks/Gas.lean`).
 
 `gas G L d μ` holds one unit of the depth `d` for each step of code of a size below `μ`. A proof
 holds one gas hypothesis in place of a fuel hypothesis that it splits by hand. A function enters
@@ -218,10 +216,8 @@ An obligation that joins the bill brings its own gas. `gas_part (h : L' < ℓ) k
 `Obl.fuel k ℓ 1` into `gas {k} L' d μ` at any layer `L'` below `ℓ`, with the depth and the size
 of the gas of the bill, which it leaves as it is.
 
-```lean
-theorem gas_part (h : L' < ℓ) (k : OblId) :
-    Obl.fuel k ℓ 1 ⊢ gas G L d μ ==∗ (gas G L d μ ∗ gas {k} L' d μ)
-```
+    theorem gas_part {ℓ L' : Layer} (h : L' < ℓ) (k : OblId) {d : Depth} {μ : Measure} :
+        Obl.fuel (PROP := PROP) k ℓ 1 ⊢ gas G L d μ ==∗ (gas G L d μ ∗ gas {k} L' d μ)
 
 `gas_part_unit h k d'` also gives `unit {k} L' d'` of any depth `d'`, for the thread that `k`
 moves to. `gas_adopt h k d μ` makes the gas of one such obligation with no other gas at hand.
@@ -286,11 +282,12 @@ The three reference ports are `Flag`, `FlagClient` and `FlagFork` under
 
 ### Where the port goes and what it reuses
 
-The port of `Lantana/HeapLang/Examples/Foo.lean` is `Lantana/Budget/HeapLang/Examples/Foo.lean`,
-in the namespace `Lantana.HeapLang.Examples.Foo.Budgeted`. It imports the original module and the
-ports of the modules that the original imports. It reuses every declaration that has no fuel:
-programs, invariants, ghost state, trace properties, guarantees, the initial pool and state. It
-restates and proves again each declaration that names a measure, under the same name.
+The port of an example `Foo` of `Lantana/HeapLang/Examples/` is the module of the same name under
+`Lantana/Budget/HeapLang/Examples/`, in the namespace `Lantana.HeapLang.Examples.Foo.Budgeted`. It
+imports the original module and the ports of the modules that the original imports. It reuses every
+declaration that has no fuel: programs, invariants, ghost state, trace properties, guarantees, the
+initial pool and state. It restates and proves again each declaration that names a measure, under
+the same name.
 
 A resource definition that holds fuel, such as `clientRes`, is defined again in the port with a
 seed or a unit in place of the fuel. Its guarantee is stated at its rank, so it gets a rank
@@ -301,9 +298,7 @@ since a seed and a unit are at rank zero (§5).
 
 Each function gets a depth constant, an `abbrev` next to the specifications.
 
-```lean
-abbrev writerDepth : Depth := Depth.above [Flag.Budgeted.setDepth]
-```
+    abbrev writerDepth : Depth := Depth.above [Flag.Budgeted.setDepth]
 
 Two specifications of one function share its depth constant: `FlagStable.Budgeted` states its
 specifications of `set`, `init` and `wait` with the depths of `Flag.Budgeted`.
@@ -345,9 +340,7 @@ An obligation `k` that joins the bill comes with `Obl.fuel k ℓ 1`. `Budget.gas
 into the gas of `{k}` at a layer below `ℓ`, and the tactics pay the bill `G.insert k` with the
 two gases. The gas of `G` does not change, so the thread waits as before once `k` has left.
 
-```lean
-imod Budget.gas_part (L' := 0) h₀ k $$ Hf HGas with ⟨HGas, HGk⟩
-```
+    imod Budget.gas_part (L' := 0) h₀ k $$ Hf HGas with ⟨HGas, HGk⟩
 
 An obligation that leaves needs no rule while the bill reads `S.erase k` or `S \ K`. Once
 `Th.carriers_congr` has rewritten the bill to the set `S'` that is left, the gas of `S'` pays
@@ -360,12 +353,10 @@ the rest. `FlagFork.main_spec` shows all three.
 creates the obligation pays for it at the obligation's own layer. `Budget.new_paid` stands for
 `Obl.new` and names a cost in place of a measure.
 
-```lean
-theorem new_paid (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (κ : Cost) :
-    Par.le p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
-      |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
-        oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ 1 ∗ paid {k} ℓ κ ∗ Wit.layer k ℓ
-```
+    theorem new_paid (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer) (κ : Cost) :
+        Par.le (PROP := PROP) p ℓ ⊢ Par.kids p K -∗ Par.bill p B -∗
+          |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
+            oblKids k ∅ ∗ Obl.assigned k 1 ∗ Obl.fuel k ℓ 1 ∗ paid {k} ℓ κ ∗ Wit.layer k ℓ
 
 The new obligation carries the cost `κ`, paid at `ℓ`, for the code that creates it, and a seed
 for the one who gets it. `Budget.new_gas` is the form for the cost `.gas d`: it gives
@@ -498,28 +489,32 @@ falls back to a measure in a specification.
 ## 9. Where things live and what is ported
 
 `Lantana/Budget/Core/` is generic in the language. It imports the layers up to `Trace` and no
-language; `scripts/check-imports.sh` checks this as the layer `Budget.Core`.
+language; `scripts/check-imports.sh` checks this as the layer `Budget.Core`. Its definitions and
+rules are stated over the interface of the logic; the rank instances are under
+`Lantana/Budget/Core/Ranks/`, which `Lantana/Budget/Core.lean` does not import and the root
+`Lantana.lean` does (`docs/port-without-step-indexing.md`, §9).
 `Lantana/Budget/HeapLang/` belongs to HeapLang: the size, the tactics and the examples.
 `Lantana/Budget/ToyMach/` belongs to ToyMach: the machine's rules with paid costs and the toy's
 four threads (§10).
 
 | Module | Content |
 | --- | --- |
-| `Core/Measure.lean` | the order on measures |
-| `Core/Layer.lean` | `layer_lt`, `layer_le` |
-| `Core/Depth.lean` | depths, their units, `depth_lt`, `depth_le` |
-| `Core/Cost.lean` | costs and `Cost.measure_le_unit` |
-| `Core/Fund.lean` | `fund`, `unit`, `paid`, `seed` and their rules |
-| `Core/Gas.lean` | `gas`, `clock`, the entry rules, the wait, the gas of a part |
-| `HeapLang/Size.lean` | `Exp.size` |
-| `HeapLang/ProofMode.lean` | `tac_gas_step`, `gas_step`, `gas_pures`, `gas_fuel`, `gas_unit` |
-| `HeapLang/Examples/` | the ported examples |
-| `ToyMach/Rules.lean` | `instr`, `rank`, `rank_lt`, the boundary with `gas_jump`, the device's rules, `bill_obl_new_paid` |
-| `ToyMach/EraRegistry.lean` | a promise with a unit, and the power-on |
-| `ToyMach/Wait.lean` | the secondary's wait for the flag and its way out of the loop |
-| `ToyMach/Harts.lean` | the primary and the secondary |
-| `ToyMach/Device.lean` | the device |
-| `ToyMach/Programs.lean`, `ToyMach/Liveness.lean` | the power thread, the start and the toy's theorem |
+| `Lantana/Budget/Core/Measure.lean` | the order on measures |
+| `Lantana/Budget/Core/Layer.lean` | `layer_lt`, `layer_le` |
+| `Lantana/Budget/Core/Depth.lean` | depths, their units, `depth_lt`, `depth_le` |
+| `Lantana/Budget/Core/Cost.lean` | costs and `Cost.measure_le_unit` |
+| `Lantana/Budget/Core/Fund.lean` | `fund`, `unit`, `paid`, `seed` and their rules |
+| `Lantana/Budget/Core/Gas.lean` | `gas`, `clock`, the entry rules, the wait, the gas of a part |
+| `Lantana/Budget/Core/Ranks/Fund.lean`, `Lantana/Budget/Core/Ranks/Gas.lean` | in the tower, the rank-zero instances of the funds, the gas and the clock |
+| `Lantana/Budget/HeapLang/Size.lean` | `Exp.size` |
+| `Lantana/Budget/HeapLang/ProofMode.lean` | `tac_gas_step`, `gas_step`, `gas_pures`, `gas_fuel`, `gas_unit` |
+| `Lantana/Budget/HeapLang/Examples/` | the ported examples |
+| `Lantana/Budget/ToyMach/Rules.lean` | `instr`, `rank`, `rank_lt`, the boundary with `gas_jump`, the device's rules, `bill_obl_new_paid` |
+| `Lantana/Budget/ToyMach/EraRegistry.lean` | a promise with a unit, and the power-on |
+| `Lantana/Budget/ToyMach/Wait.lean` | the secondary's wait for the flag and its way out of the loop |
+| `Lantana/Budget/ToyMach/Harts.lean` | the primary and the secondary |
+| `Lantana/Budget/ToyMach/Device.lean` | the device |
+| `Lantana/Budget/ToyMach/Programs.lean`, `Lantana/Budget/ToyMach/Liveness.lean` | the power thread, the start and the toy's theorem |
 
 The examples that name a measure are ported, and `Lantana/Budget/HeapLang/Examples.lean`
 imports them. The libraries are `Flag`, `FlagStable`, `Handoff`, `ExtendedInt`, `Nondet`,

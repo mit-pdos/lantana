@@ -1,33 +1,40 @@
 # The trace layer without step-indexing
 
 *The design of records, guarantees and registered temporal formulas in the logic of
-`no-step-index/`, as piloted on an abstract running system in `NoStepIndex/Pilot/` (in the tree
-of commit `7ac9ebc^`) and `NoStepIndex/Inv/Plain.lean`, with an instance of its ghost state. Every statement cited by a
-Lean name is proved there.*
+`no-step-index/`, as piloted on an abstract running system, with an instance of its ghost state, in
+the package's pilot.  The pilot is not in the tree; it is in the tree of commit `7ac9ebc^`, in the
+directory `no-step-index/NoStepIndex/Pilot/`
+(`7ac9ebc^:no-step-index/NoStepIndex/Pilot/{Trace,Record,Always,OneStep,Until}.lean`,
+`7ac9ebc^:no-step-index/NoStepIndex/Pilot/{Adequacy,Instance}.lean`).  §2–§7 describe the pilot, and
+every statement they cite by a Lean name is proved there.  §1 is in
+`NoStepIndex/Model/Inv/Plain.lean`; §8 says how Lantana's trace layer differs from the pilot.*
 
-Lantana's trace layer follows this design over its runs with events: the records, their floors
-and the guarantees in `Lantana/Trace/Guarantee.lean` (`record`, `recordAt`, `sysStep`, `guar`,
-`record_elim_le`, `record_elim_step`, `recordAt_elim`, `guar_elim_keep`) and their rules in
-`Lantana/Trace/GuaranteeRules.lean` (`guar_mono`, `guar_weaken`, `guar_sep`, `guar_canon`), the
-registry's entries in `Lantana/ProgramLogic/TemporalRegistry.lean` (`RegEntry`, `regIdx`), the
-formulas in `Lantana/Trace/TemporalFormula.lean` (`untilContent`), and the one-step property and
-the loops in `Lantana/Trace/TemporalFormulaRun.lean` (`reg_check`, `sysStep_sysOf`,
-`bundle_always_cert`, `always_record`, `until_record`, `always_run`, `until_run`).  Trace
-properties are pure (`TrProp C := Trace C → Prop`), records are not fixed points, records and
-the one-step property are related by a well-founded induction on the ranks of the registered
-entries, and `until` is read off one run by a well-founded induction on the measure of its
-obligation.
+Lantana's trace layer (`docs/adequacy.md`) keeps from this design the pure trace properties
+(`TrProp C := Trace C → Prop`), the records taken after the step, the bundles of pure
+certificates, the one-step property by a well-founded induction on the index of the registered
+entries, and the reading of `until` off one run by a well-founded induction on the measure of its
+obligation.  It differs in where the evidence is kept (§8): the index of records and guarantees is
+a level, and a record is registered in the registry state rather than stored as a floor in a
+guarantee or in an invariant.  The records, the one-step property and the guarantees are in
+`Lantana/Trace/Guarantee.lean` (`record`, `recordBody`, `reads`, `sysStep`, `guarAt`,
+`record_elim_le`, `record_elim_step`, `guarAt_elim_keep`), their rules in
+`Lantana/Trace/GuaranteeRules.lean` (`guarAt_mono`, `guarAt_weaken`, `guarAt_sep`,
+`guarAt_canon`), the registry's entries in `Lantana/ProgramLogic/TemporalRegistry.lean`
+(`RegEntry`, `regIdx`), the formulas in `Lantana/Trace/TemporalFormula.lean` (`regEntryInterp`,
+`untilDischarged`), and the one-step property and the loops in
+`Lantana/Trace/TemporalFormulaRun.lean` (`reg_check`, `sysStep_sysOf`, `bundle_always_cert`,
+`always_record`, `until_record`, `always_run`, `until_run`).
 
 ## 1. Pure facts under updates
 
-Every proposition of `Pred M` is evaluated at a valid element, so a basic update of a pure fact
-is the fact (`bupd_pure`, from the class `BUpdPure`). For a masked update with the same mask on
-both sides, the world satisfaction and the mask are held before and after, so a pure conclusion
-can be read while the resources are kept: `fupd_pure_keep : (R -∗ |={E}=> ⌜φ⌝) ∗ R ⊢ |={E}=>
-⌜φ⌝ ∗ R`. This is a *hypothetical run*: the resources are used to compute a fact and come back.
-Hypothetical runs combine pointwise (`fupd_pure_forall`, and `fupd_pure_forall_keep` with a
-context). Independent hypothetical runs give facts about the same run `τf`, never ghost state:
-the ghost states they reach need not agree.
+Every proposition of `Pred M` is evaluated at a valid element, so a basic update of a pure fact is
+the fact (`bupd_pure`, from the class `BUpdPure`, `NoStepIndex/Model/Inv/Plain.lean`). For a masked
+update with the same mask on both sides, the world satisfaction and the mask are held before and
+after, so a pure conclusion can be read while the resources are kept:
+`fupd_pure_keep : (R -∗ |={E}=> ⌜φ⌝) ∗ R ⊢ |={E}=> ⌜φ⌝ ∗ R`. This is a *hypothetical run*: the
+resources are used to compute a fact and come back. Hypothetical runs combine pointwise
+(`fupd_pure_forall`, and `fupd_pure_forall_keep` with a context). Independent hypothetical runs give
+facts about the same run `τf`, never ghost state: the ghost states they reach need not agree.
 
 ## 2. Traces, obligations and the trace interface
 
@@ -84,16 +91,16 @@ record is eliminated by stepping first (`record_elim_step`). It is monotone in `
 (`record_and`, `record_forall`, by §1), and a history bound gives one (`histLb_record`).
 
 A record fits at no rank: it quantifies over all systems and runs an update over the world
-satisfaction of every rank. A guarantee must fit at the rank of its content, since formulas
-that hold guarantees are stored in invariants; so the stored form is the floor of the record.
-`floor s P := lift s (repr s P)` (`Tower/Floor.lean`) is an interior operator: it fits at `s`
-(`fits_floor`), entails `P` (`floor_elim`), is monotone, persistent when `P` is, and it is the
-largest proposition that fits at `s` below `P`: `floor_intro : Fits s Γ → (Γ ⊢ P) → Γ ⊢ floor s
-P`. `recordAt s G n := floor s (record s G n)` has rank `s`. The contexts in which a floored
-record is introduced are all persistent and fit at `s`: `histLb h` (a state fact), the
-persistent parts of the formulas (an entry, its invariant, the record of the registration and
-a snapshot of rank zero), a conjunction of floored records (`guar_sep`) and a meet of them
-(`guar_canon`).
+satisfaction of every rank. A guarantee must fit at the rank of its content, since formulas that
+hold guarantees are stored in invariants; so the stored form is the floor of the record.
+`floor s P := lift s (repr s P)` (`NoStepIndex/Model/Tower/Floor.lean`) is an interior operator: it
+fits at `s` (`fits_floor`), entails `P` (`floor_elim`), is monotone, persistent when `P` is, and it
+is the largest proposition that fits at `s` below `P`:
+`floor_intro : Fits s Γ → (Γ ⊢ P) → Γ ⊢ floor s P`. `recordAt s G n := floor s (record s G n)` has
+rank `s`. The contexts in which a floored record is introduced are all persistent and fit at `s`:
+`histLb h` (a state fact), the persistent parts of the formulas (an entry, its invariant, the record
+of the registration and a snapshot of rank zero), a conjunction of floored records (`guar_sep`) and
+a meet of them (`guar_canon`).
 
 ## 4. Guarantees and `alwaysI`
 
@@ -156,13 +163,13 @@ entailment, used in any context because `sysStep` is persistent. A record of ran
 `sysStep s`, hence the certificates of the entries of rank below `s`; a formula at rank
 `succ s` assumes `sysStep (succ s)`, which certifies its own entry of rank `s`.
 
-Adequacy (`Pilot/Adequacy.lean`) evaluates one update by `fupd_soundness`: from `hist [τf 0]`,
-`oblAuth 0 Ω`, `Q` with `⊢ Q ⊨ₜ G` and the system at `0` given `Q`, `G ⟨0, τf⟩` holds for every
-run (`guar_adequacy`). From the ghost state of the start of a run (`hist [τf 0]`, `oblAuth 0
-Obls.empty`, `regAuth []`, the premise `hstart`, `start_upd`): registering a state fact gives `∀
-n, φ (τf n)` (`alwaysI_adequacy`); the nested formula gives `∀ n k, G ⟨n + k, τf⟩`
-(`alwaysI_nest_adequacy`); registering `untilI` for a system that steps gives `until G₁ G₂ ⟨0,
-τf⟩` (`untilI_adequacy`, §6).
+Adequacy (`7ac9ebc^:no-step-index/NoStepIndex/Pilot/Adequacy.lean`) evaluates one update by
+`fupd_soundness`: from `hist [τf 0]`, `oblAuth 0 Ω`, `Q` with `⊢ Q ⊨ₜ G` and the system at `0` given
+`Q`, `G ⟨0, τf⟩` holds for every run (`guar_adequacy`). From the ghost state of the start of a run
+(`hist [τf 0]`, `oblAuth 0 Obls.empty`, `regAuth []`, the premise `hstart`, `start_upd`):
+registering a state fact gives `∀ n, φ (τf n)` (`alwaysI_adequacy`); the nested formula gives
+`∀ n k, G ⟨n + k, τf⟩` (`alwaysI_nest_adequacy`); registering `untilI` for a system that steps gives
+`until G₁ G₂ ⟨0, τf⟩` (`untilI_adequacy`, §6).
 
 ## 6. `until`
 
@@ -217,10 +224,11 @@ formula nested in the content gives `until (always G) G₂` (`countdown_nest_ade
 
 ## 7. An instance of the interface
 
-`Pilot/Instance.lean` gives `TraceG` an instance on the base `GRes (TraceSig I C W)`, with no
-application labels (`NoLabel`), at the name `0` of four indices: the history, the registry and
-the model history as append-only lists (`MonoList (DiscreteO _)`, wrapped as `mlAuth`, `mlLb`),
-and the token cells of the obligations as an exclusive heap (`HeapCam (Nat × Bool) Bool`).
+`7ac9ebc^:no-step-index/NoStepIndex/Pilot/Instance.lean` gives `TraceG` an instance on the base
+`GRes (TraceSig I C W)`, with no application labels (`NoLabel`), at the name `0` of four indices:
+the history, the registry and the model history as append-only lists (`MonoList (DiscreteO _)`,
+wrapped as `mlAuth`, `mlLb`), and the token cells of the obligations as an exclusive heap
+(`HeapCam (Nat × Bool) Bool`).
 
 - The model history is a list of model states with their positions; its authority
   (`modelAuth n Ω`) holds that the list ends at `(n, Ω)`, that every state of it is below `(n,
@@ -240,27 +248,57 @@ start), `countdown_adequacy_closed` and `countdown_nest_adequacy_closed` (premis
 resources at the start). The remaining class parameters are the rank order, the runs and the
 order of the measures.
 
-## 8. Open points
+## 8. Lantana's trace layer: levels and registered evidence
+
+Lantana keeps the shape of §3–§6 and changes where the evidence lives
+(`docs/port-redesign.md`, R4).
+
+- *A level, not a rank.*  The index of `cert`, `bundle`, `sysStep`, `record` and `⊨ₜ[s]` is a
+  level `s` of a level order `Lv` (`Level`, `Lantana/Prelude/Level.lean`): a well-founded linear
+  order with a least element and successors, which restricts no resource.  The rules at one level
+  have no side condition.  In the tower the levels are the ranks (`Level.ofRank`), and `P ⊨ₜ G`
+  is the guarantee at the rank found for `P` (`Lantana/Trace/Ranks/Guarantee.lean`).
+- *Records are registered.*  A record is the interpretation of a registry entry `.record s G`
+  registered at its position (`regEntryInterp`), and a formula and an obligation invariant hold
+  the index of that entry: `alwaysIGuarAt s N P G` holds `regIdx j' p (.record s G)` where the
+  pilot's `alwaysI` held the floor of the record at `p`, and `untilDischarged s k G₂` holds
+  `regIdx j n' (.record s G₂)` where the pilot's `untilBody` held the floor of the record of `G₂`
+  at the discharge.  The registry state is never the body of an invariant, so no record and no
+  guarantee is stored as a floor, and a guarantee needs no rank.
+- *A record reads the records below it.*  A record at `s` is about a system that gives the
+  records registered below `s` (`reads s Sys`), so records are defined by well-founded recursion
+  on the level (`recordBody`, `record_eq`, `record_unfold`).  The running system `sysOf Rest` gives
+  the registered records (`reads_sysOf`), and the check takes the record of an entry from the
+  registry (`regIdx_record_elim_sysOf`).  The records are the stratified knowledge of their body
+  (`record_eq_knownStrat`, `Lantana/Trace/Knowledge/Record.lean`).
+- *Contents are labels.*  The registry state interprets an always entry by the invariant of a
+  label and the guarantee of what the decoder reads it as, and an until entry by the obligation
+  invariant of a content stored under a label, with the guarantee of its left side.
+- *The guarantees of the formulas are valid.*  `guarAt_alwaysIGuarAt` proves
+  `⊢ alwaysIGuarAt s N P G ⊨ₜ[t] □ₜ G` for `s < t` with no hypothesis on `P`, since the guarantee
+  of the content is in the registry state.
+
+## 9. Open points
 
 - **Lantana's obligation model** provides, for the interface of §2, the model state at every
-  position and the pure fact `OblStep` of each step (`Lantana/Trace/Adequacy/Step.lean`). Its
+  position and the pure fact `OblStep` of each step (`Lantana/Trace/Adequacy/Step.lean`).  Its
   `drop` asks every obligation undischarged before a step to be discharged by it or to have a
   smaller measure after it; the measure is `fairMeasure` at the counters of the scheduler, which
   are a parameter of `OblStep` beside the model states.
-- **Ghost names are fixed** in the instance, and the start of a run is the initial resource
-  `traceStart c` rather than an allocation inside the logic; an interface parameterised by
-  allocated names would need the statements of the user to quantify over them.
+- **Ghost names are fixed** in the pilot's instance, and the start of a run is the initial
+  resource `traceStart c`.  Lantana allocates the names inside the derivation, and the premises
+  of its adequacy theorems quantify over the instances (`docs/adequacy.md`, §5.2).
 - **A formula registered inside the invariant of another and discharged through it** (an
   `alwaysI` whose content is `untilI … ∨ (dischargedAt k n' ∗ …)`, as Lantana's examples nest
-  them) is not piloted; it needs a guarantee of a disjunction, which Lantana has (`guar_or`,
+  them) is not piloted; it needs a guarantee of a disjunction, which Lantana has (`guarAt_or`,
   and the test `LantanaTest/TraceRules.lean`).
 - **Formulas that contain themselves** fit at no rank as fixed points of `alwaysI`: the body of an
   invariant is stored strictly below the rank at which its handle fits, so such a formula would
-  fit strictly below every rank at which it fits, which `Rank.lt_wf` excludes. What it would need
-  is a reference to its own entry or to its successor through rank-zero registry data instead of
-  the formula: the body of the link holds `Q` and a `regIdx` of the next link (or the obligation
-  to register it), so every link has the rank `succ q` of `Q`'s handle. The readings `G ∧ ν X. □
-  (G ∧ X)` and `G ∧ ν X. ◇ (G ∧ X)` are then greatest fixed points in `Prop`, proved by a
-  coinduction on positions over the chain of entries, each certified by `sysStep` at the common
-  rank. An entry kind for links (`.nest`, `.renew`) and the matching certificate would be added to
-  `RegEntry` and `Cert`.
+  fit strictly below every rank at which it fits, which `Rank.lt_wf` excludes.  Lantana has none
+  (`docs/port-without-step-indexing.md`, §6).  What one would need is a reference to its own
+  entry or to its successor through registry data instead of the formula: the body of the link
+  holds `Q` and a `regIdx` of the next link (or the obligation to register it), so every link has
+  the rank `succ q` of `Q`'s handle.  The readings `G ∧ ν X. □ (G ∧ X)` and `G ∧ ν X. ◇ (G ∧ X)`
+  are then greatest fixed points in `Prop`, proved by a coinduction on positions over the chain
+  of entries, each certified by `sysStep` at the common level.  An entry kind for links (`.nest`,
+  `.renew`) and the matching certificate would be added to `RegEntry` and `cert`.
