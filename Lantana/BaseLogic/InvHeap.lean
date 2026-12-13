@@ -118,7 +118,8 @@ def invHeapInv {c : K} [Stored (invHeapInvP (PROP := PROP) (L := L) (V := V) (H 
   inv invHeapN invHeapInvP
 
 def invPointsToOwn (l : L) (v : V) (I : V → Prop) : PROP :=
-  iOwn (E := InvHeapGpreS_gen.invHeap (L := L)) invHeapName (◯ {[l := (some (.excl ⟨v⟩), toAgree ⟨I⟩)]})
+  iOwn (E := InvHeapGpreS_gen.invHeap (L := L)) invHeapName
+    (◯ {[l := (some (.excl ⟨v⟩), toAgree ⟨I⟩)]})
 
 def invPointsTo (l : L) (I : V → Prop) : PROP :=
   iOwn (E := InvHeapGpreS_gen.invHeap (L := L)) invHeapName (◯ {[l := (none, toAgree ⟨I⟩)]})
@@ -273,7 +274,8 @@ end lemmas
 
 theorem invHeap_init (L V : Type _) {PROP : Type _} {G : GSig.{u}} {Nm K : Type _}
     [LogicG PROP G Nm K] {H : Type _ → Type _} [LawfulFiniteMap H L] [DecidableEq L]
-    [DecGS PROP K] [genHeapGS_gen L V G H] [InvHeapGpreS_gen L V G H] {c : InvHeapGS_gen L V G H → K}
+    [DecGS PROP K] [genHeapGS_gen L V G H] [InvHeapGpreS_gen L V G H]
+    {c : InvHeapGS_gen L V G H → K}
     [∀ _ : InvHeapGS_gen L V G H, Stored (invHeapInvP (PROP := PROP) (L := L) (V := V)) (c ‹_›)]
     (E : CoPset) :
     ⊢ |==> ∃ _ : InvHeapGS_gen L V G H, |={E}=> invHeapInv (PROP := PROP) (L := L) (V := V) := by

@@ -115,7 +115,8 @@ which the declared fairness assumptions hold no thread is ever stuck, and `j`, o
 satisfies `Φ j`. -/
 theorem lwp_adequacy_safety_si_late_dec_late [Crash Expr State Event Val] {Lv : Type _}
     [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [SoundG PROP]
-    {Idx : Type} [TemporalGpreS_gen Idx Expr State Event Lv GS] [Fairness.Assumptions Idx Expr State]
+    {Idx : Type} [TemporalGpreS_gen Idx Expr State Event Lv GS]
+    [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
@@ -198,7 +199,8 @@ no thread is ever stuck, and `j`, once terminated, satisfies `Φ j`. -/
 theorem lwp_adequacy_safety_si_late_gen [Crash Expr State Event Val] {Lv : Type _} [Level Lv]
     {PROP : Type _} {GS : GSig} {Nm K : Type _}
     [LogicG PROP GS Nm K] [DecGS PROP K] [SoundG PROP]
-    {Idx : Type} [TemporalGpreS_gen Idx Expr State Event Lv GS] [Fairness.Assumptions Idx Expr State]
+    {Idx : Type} [TemporalGpreS_gen Idx Expr State Event Lv GS]
+    [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
@@ -229,7 +231,8 @@ on which the declared fairness assumptions hold no thread is ever stuck, and `j`
 terminated, satisfies `Φ j`. -/
 theorem lwp_adequacy_safety_dec_late_gen [Crash Expr State Event Val] {Lv : Type _} [Level Lv]
     {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [SoundG PROP]
-    {Idx : Type} [TemporalGpreS_gen Idx Expr State Event Lv GS] [Fairness.Assumptions Idx Expr State]
+    {Idx : Type} [TemporalGpreS_gen Idx Expr State Event Lv GS]
+    [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
@@ -269,10 +272,11 @@ theorem lwp_adequacy_safety_dec_late_gen [Crash Expr State Event Val] {Lv : Type
 implies `Φ j`, as in `lwp_adequacy_temporal`, then on every fair behavior from the initial
 configuration on which the declared fairness assumptions hold no thread is ever stuck, and `j`,
 once terminated, satisfies `Φ j`. -/
-theorem lwp_adequacy_safety_gen [Crash Expr State Event Val] {Lv : Type _} [Level Lv] {PROP : Type _}
-    {GS : GSig} {Nm K : Type _}
+theorem lwp_adequacy_safety_gen [Crash Expr State Event Val] {Lv : Type _} [Level Lv]
+    {PROP : Type _} {GS : GSig} {Nm K : Type _}
     [LogicG PROP GS Nm K] [DecGS PROP K] [SoundG PROP]
-    {Idx : Type} [TemporalGpreS_gen Idx Expr State Event Lv GS] [Fairness.Assumptions Idx Expr State]
+    {Idx : Type} [TemporalGpreS_gen Idx Expr State Event Lv GS]
+    [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)

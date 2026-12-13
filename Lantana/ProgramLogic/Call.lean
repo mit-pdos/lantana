@@ -82,7 +82,8 @@ variable {s : Stuckness} {J J' : lwp.Iface_gen Expr Val PROP} {r g : lwp.Hyp_gen
 at the judgment `lWP⟨X, X⟩` where clients are proved, `X = lwpI s J r g` (client code:
 `r = g = ⊥`): the caller gives the arguments `a`, a mask of `C`, and the precondition with its
 callbacks at `lwpI s J g g`. -/
-theorem lwp_call (C : lwp.CallSpec_gen Expr Val PROP) [C.iface.Sub J] (a : C.Arg) (hE : C.mask a E) :
+theorem lwp_call (C : lwp.CallSpec_gen Expr Val PROP) [C.iface.Sub J] (a : C.Arg)
+    (hE : C.mask a E) :
     C.pre (lwpI s J g g) a i ⊢ (∀ v, C.post a i v -∗ Φ v) -∗
       lWP⟨lwpI s J r g, lwpI s J r g⟩ (C.call a) @ s; i; E {{ Φ }} := by
   iintro Hpre HΦ

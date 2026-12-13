@@ -107,8 +107,8 @@ theorem runSpec_op :
       iprop(∃ c, ⌜e = A.expr c ∧ A.mask c ⊆ E⌝ ∗ G c ∗ A.pre G c i ∗
         ∀ v, A.post G c i v -∗ X (i, E, ((v : Val) : Expr), Φ)) := by
   rw [lwp.CallSpec_gen.iface_op]
-  simp only [lwp.CallSpec_gen.family_call, lwp.CallSpec_gen.family_mask, lwp.CallSpec_gen.family_pre,
-    lwp.CallSpec_gen.family_post, runOne]
+  simp only [lwp.CallSpec_gen.family_call, lwp.CallSpec_gen.family_mask,
+    lwp.CallSpec_gen.family_pre, lwp.CallSpec_gen.family_post, runOne]
   constructor
   · iintro ⟨%a, Hp, ⟨HG, Hpre⟩, HK⟩
     iexists a.1

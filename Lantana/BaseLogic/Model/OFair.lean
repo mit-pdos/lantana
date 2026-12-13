@@ -53,7 +53,8 @@ class OFairGS_gen (Idx : outParam Type) (G : GSig) extends toOFairGpreS : OFairG
   namesName := OFairGS_gen.credName (Idx := Idx) (G := G)
 
 attribute [reducible] OFairGpreS_gen.witG OFairGpreS_gen.recordG OFairGpreS_gen.countsG
-attribute [local instance] OFairGpreS_gen.witG OFairGpreS_gen.recordG OFairGpreS_gen.countsG OFairGS_gen.witGS
+attribute [local instance] OFairGpreS_gen.witG OFairGpreS_gen.recordG OFairGpreS_gen.countsG
+  OFairGS_gen.witGS
 
 namespace OFair
 

@@ -168,7 +168,8 @@ instance elemG {A : Type _} [ORA A] [h : Ghost.ElemG G A] :
     Ghost.ElemG (closedWith.{u, v} G N).G A := h
 
 instance ghostMapG {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
-    [h : Lantana.GhostMapG_gen G K V H] : Lantana.GhostMapG_gen (closedWith.{u, v} G N).G K V H := h
+    [h : Lantana.GhostMapG_gen G K V H] :
+    Lantana.GhostMapG_gen (closedWith.{u, v} G N).G K V H := h
 
 instance ghostVarG {A : Type _} [h : Lantana.GhostVarG_gen G A] :
     Lantana.GhostVarG_gen (closedWith.{u, v} G N).G A := h
@@ -181,12 +182,15 @@ instance monoNatG [h : Lantana.MonoNatG_gen G] : Lantana.MonoNatG_gen (closedWit
 instance monoZG [h : Lantana.MonoZG_gen G] : Lantana.MonoZG_gen (closedWith.{u, v} G N).G := h
 
 instance genHeapPreS {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
-    [h : Lantana.genHeapPreS_gen L V G H] : Lantana.genHeapPreS_gen L V (closedWith.{u, v} G N).G H := h
+    [h : Lantana.genHeapPreS_gen L V G H] :
+    Lantana.genHeapPreS_gen L V (closedWith.{u, v} G N).G H := h
 
 instance ghostMapPG {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
-    [h : Lantana.GhostMapPG_gen G K V H] : Lantana.GhostMapPG_gen (closedWith.{u, v} G N).G K V H := h
+    [h : Lantana.GhostMapPG_gen G K V H] :
+    Lantana.GhostMapPG_gen (closedWith.{u, v} G N).G K V H := h
 
-instance lockLevelG [h : Lantana.LockLevelG_gen G] : Lantana.LockLevelG_gen (closedWith.{u, v} G N).G := h
+instance lockLevelG [h : Lantana.LockLevelG_gen G] :
+    Lantana.LockLevelG_gen (closedWith.{u, v} G N).G := h
 
 instance monoListPG {α : Type _} [h : Lantana.MonoListPG_gen G α] :
     Lantana.MonoListPG_gen (closedWith.{u, v} G N).G α := h
@@ -194,7 +198,8 @@ instance monoListPG {α : Type _} [h : Lantana.MonoListPG_gen G α] :
 instance cInvG [h : Lantana.CInvG_gen G] : Lantana.CInvG_gen (closedWith.{u, v} G N).G := h
 
 instance invHeapGpreS {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
-    [h : Lantana.InvHeapGpreS_gen L V G H] : Lantana.InvHeapGpreS_gen L V (closedWith.{u, v} G N).G H := h
+    [h : Lantana.InvHeapGpreS_gen L V G H] :
+    Lantana.InvHeapGpreS_gen L V (closedWith.{u, v} G N).G H := h
 
 instance modelGpreS {Idx : Type} [h : Lantana.ModelGpreS_gen Idx G] :
     Lantana.ModelGpreS_gen Idx (closedWith.{u, v} G N).G := h
@@ -203,7 +208,8 @@ instance oSatGpreS [h : Model.OSatGpreS_gen G] : Model.OSatGpreS_gen (closedWith
 
 instance oWitGpreS [h : Model.OWitGpreS_gen G] : Model.OWitGpreS_gen (closedWith.{u, v} G N).G := h
 
-instance oForestGpreS [h : Model.OForestGpreS_gen G] : Model.OForestGpreS_gen (closedWith.{u, v} G N).G := h
+instance oForestGpreS [h : Model.OForestGpreS_gen G] :
+    Model.OForestGpreS_gen (closedWith.{u, v} G N).G := h
 
 instance oFairGpreS {Idx : Type} [h : Model.OFairGpreS_gen Idx G] :
     Model.OFairGpreS_gen Idx (closedWith.{u, v} G N).G := h

@@ -39,7 +39,8 @@ class TemporalGpreS_gen (Idx : outParam Type) (Expr State Event : Type) (Lv : ou
   [histG : MonoListG_gen GS (HistEntry Expr State Event)]
   [regG : RegGpreS_gen Expr State Event Lv GS]
 
-attribute [reducible, instance] TemporalGpreS_gen.modelG TemporalGpreS_gen.histG TemporalGpreS_gen.regG
+attribute [reducible, instance] TemporalGpreS_gen.modelG TemporalGpreS_gen.histG
+  TemporalGpreS_gen.regG
 
 section Lwp
 

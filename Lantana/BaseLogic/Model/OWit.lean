@@ -503,7 +503,8 @@ end Owit
   namesName := γ
 
 /-- Allocation of the ghost state of witnesses, with no witness, at the name `γ`. -/
-theorem owit_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OWitGpreS_gen G] :
+theorem owit_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
+    [OWitGpreS_gen G] :
     ⊢@{PROP} |==> ∃ γ : GName, letI := OWitGS_gen.ofName (G := G) γ; owit ∅ := by
   imod ghost_map_alloc_empty (G := G) (K := OblId) (V := GName) with ⟨%γ, HN⟩
   imodintro

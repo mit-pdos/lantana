@@ -42,9 +42,9 @@ universe u
 
 /-- The ghost state of the program logic: the temporal layer, the state interpretation (which
 receives the events so far), and the postcondition of forked threads. -/
-class LantanaGS_gen (Expr : Type) (State : Type) (Event Val : outParam Type) (Lv : outParam (Type u))
-    (PROP : Type _) {G : outParam GSig} [GhostG PROP G] [Language Expr State Event Val]
-    [Crash Expr State Event Val]
+class LantanaGS_gen (Expr : Type) (State : Type) (Event Val : outParam Type)
+    (Lv : outParam (Type u)) (PROP : Type _) {G : outParam GSig} [GhostG PROP G]
+    [Language Expr State Event Val] [Crash Expr State Event Val]
     extends toTemporalGS : TemporalGS_gen Expr State Event Lv G,
       toStateInterp : StateInterp_gen Expr State Event PROP where
   /-- The postcondition of a forked thread. -/

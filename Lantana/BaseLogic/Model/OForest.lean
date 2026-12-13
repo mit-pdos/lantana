@@ -41,7 +41,8 @@ class OForestGpreS_gen (G : GSig) where
   [statusG : GhostMapG_gen G ThreadId ThreadStatus ThreadMap]
   [billG : GhostMapG_gen G ThreadId OblIds ThreadMap]
 
-attribute [reducible, instance] OForestGpreS_gen.kidsG OForestGpreS_gen.statusG OForestGpreS_gen.billG
+attribute [reducible, instance] OForestGpreS_gen.kidsG OForestGpreS_gen.statusG
+  OForestGpreS_gen.billG
 
 /-- The ghost state of the forest: the names of its three ghost maps. -/
 class OForestGS_gen (G : GSig) extends toOForestGpreS : OForestGpreS_gen G where
@@ -2008,8 +2009,8 @@ structure OForestNames where
   billName := γ.bill
 
 /-- `oforest_alloc` at ghost names `γ`. -/
-theorem oforest_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OForestGpreS_gen G]
-    (crashed : ThreadId → Prop) :
+theorem oforest_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
+    [OForestGpreS_gen G] (crashed : ThreadId → Prop) :
     ⊢@{PROP} |==> ∃ γ : OForestNames, letI := OForestGS_gen.ofNames (G := G) γ;
       oforest ∅ 0 crashed := by
   imod ghost_map_alloc_empty (G := G) (K := Parent) (V := OblIds) (H := ParentMap)

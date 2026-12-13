@@ -38,7 +38,8 @@ section Crash
 variable {S : Spec_gen Expr State Event PROP Tag s} {γ : Names} {E : CoPset} {tags : OblMap Tag}
   {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : ParentMap OblIds} {l : List (OblId × Tag)}
 
-omit [DecGS PROP Lab] [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP] in
+omit [DecGS PROP Lab] [TemporalGS_gen Expr State Event Lv GS]
+  [StateInterp_gen Expr State Event PROP] in
 /-- A big separating conjunction over the registered promises is one over the registered tags. -/
 theorem bigSepM_tagsOf (Φ : OblId → PROP) :
     ([∗map] k ↦ _x ∈ R, Φ k) ⊣⊢ [∗map] k ↦ _t ∈ tagsOf R, Φ k := by
@@ -134,8 +135,8 @@ theorem crash_at {X : PROP} (hwf : Wf js R C l) (hE : ↑S.oblN ⊆ E)
   iapply (BigSepM.bigSepM_dom (S := OblIds)
     (Φ := fun k => Obl.discharged (PROP := PROP) k)).2 $$ HD
 
-omit [DecGS PROP Lab] [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP]
-  [CrashRegistryG_gen GS Tag] in
+omit [DecGS PROP Lab] [TemporalGS_gen Expr State Event Lv GS]
+  [StateInterp_gen Expr State Event PROP] [CrashRegistryG_gen GS Tag] in
 /-- The hand-in: the members' emptied nodes cover the threads the step crashes. -/
 theorem crash_nodes {tc : Nat} {φ : ThreadId → Prop} (hwf : Wf js R C l)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) :

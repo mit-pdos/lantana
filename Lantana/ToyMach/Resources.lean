@@ -133,8 +133,9 @@ class ToyGpreS_gen (GS : GSig) where
   [haltedG : MonoListG_gen GS (ThreadId × Nat × HartId)]
   [registryG : CrashRegistryG_gen GS Promise]
 
-attribute [reducible, instance] ToyGpreS_gen.powerG ToyGpreS_gen.eventsG ToyGpreS_gen.erasG ToyGpreS_gen.storesG
-  ToyGpreS_gen.resvG ToyGpreS_gen.queueG ToyGpreS_gen.billsG ToyGpreS_gen.haltedG ToyGpreS_gen.registryG
+attribute [reducible, instance] ToyGpreS_gen.powerG ToyGpreS_gen.eventsG ToyGpreS_gen.erasG
+  ToyGpreS_gen.storesG ToyGpreS_gen.resvG ToyGpreS_gen.queueG ToyGpreS_gen.billsG
+  ToyGpreS_gen.haltedG ToyGpreS_gen.registryG
 
 /-- The toy's ghost state with its global names. -/
 class ToyGS_gen (GS : GSig) extends toToyGpreS : ToyGpreS_gen GS where
@@ -157,7 +158,8 @@ class ToyGS_gen (GS : GSig) extends toToyGpreS : ToyGpreS_gen GS where
 
 section Mirrors
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS_gen GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ToyGS_gen GS]
 
 /-- Half of the generation and the power bit. -/
 def powerVar (g : Nat) (p : Bool) : PROP :=
@@ -628,7 +630,8 @@ end Mirrors
 
 section Bills
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS_gen GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ToyGS_gen GS]
 
 /-- Half of the record of thread `j`'s bill: its obligations are `B`.  The ledger holds one half
 and the thread's weakest precondition the other. -/
@@ -705,7 +708,8 @@ end Bills
 
 section Halted
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS_gen GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ToyGS_gen GS]
 
 /-- The records of the halted harts, authoritative: triples of a thread id, a generation and a
 hart id. -/

@@ -191,8 +191,8 @@ instance isEra_hasRank (g : Nat) (γs : EraNames) :
 
 open scoped Lantana.TrProp in
 /-- A record of a halted hart guarantees that the pool runs it at `halt`. -/
-theorem guar_hartHalted [InvGS GF] [TemporalGS_gen Expr State Event GF.I GF.G] {j : ThreadId} {g : Nat}
-    {h : HartId} :
+theorem guar_hartHalted [InvGS GF] [TemporalGS_gen Expr State Event GF.I GF.G] {j : ThreadId}
+    {g : Nat} {h : HartId} :
     ⊢@{IProp GF} hartHalted j g h ⊨ₜ
       TrProp.state fun _ tp => tp[j]? = some (Expr.hart g h .halt) :=
   guarAt_hartHalted

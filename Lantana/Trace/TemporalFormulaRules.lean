@@ -41,7 +41,8 @@ variable {E : CoPset} {N : Namespace} {k : OblId} {q : Qp} {P Q : PROP}
 section
 variable [TemporalInterp_gen Expr State Event PROP]
 
-omit [Level Lv] [TemporalInterp_gen Expr State Event PROP] [StateInterp_gen Expr State Event PROP] in
+omit [Level Lv] [TemporalInterp_gen Expr State Event PROP]
+  [StateInterp_gen Expr State Event PROP] in
 theorem alwaysIGuarAt_acc {s : Lv} {c : K} [Stored P c]
     {G : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     alwaysIGuarAt s N P G ⊢ |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) :=
@@ -680,7 +681,8 @@ theorem untilIGuar_join {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)
   ipureintro
   exact hQ
 
-omit [Level Lv] [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
+omit [Level Lv] [TemporalInterp_gen Expr State Event PROP]
+  [TemporalRegister_gen Expr State Event PROP]
   [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- Opening the invariant of an until from its persistent part and a share of the assignment,
 which is given back: the invariant is pending, with its half of the assignment and the left
@@ -699,7 +701,8 @@ theorem untilIGuarPers_acc_assigned {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr 
   iintro V
   iapply Hclose $$ V
 
-omit [Level Lv] [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
+omit [Level Lv] [TemporalInterp_gen Expr State Event PROP]
+  [TemporalRegister_gen Expr State Event PROP]
   [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- Reading the left formula of an until from its persistent part and a share, which is given
 back at once, with the closing. -/

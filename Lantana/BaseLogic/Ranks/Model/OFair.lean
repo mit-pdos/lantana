@@ -23,7 +23,8 @@ open Fairness.FairnessAssumption (CounterMove GrantsOnly)
 
 open scoped Lantana.Measure
 
-attribute [local instance] OFairGpreS_gen.witG OFairGpreS_gen.recordG OFairGpreS_gen.countsG OFairGS_gen.witGS
+attribute [local instance] OFairGpreS_gen.witG OFairGpreS_gen.recordG OFairGpreS_gen.countsG
+  OFairGS_gen.witGS
 
 namespace OFair
 

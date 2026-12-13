@@ -234,8 +234,8 @@ theorem historyInterp_init_names {Expr State Event : Type} {PROP : Type _} {G : 
 /-- Allocating the history with its first entry, whose events `es` are given (the state
 interpretation is given). -/
 theorem historyInterp_init {Expr State Event : Type} {PROP : Type _} {G : GSig} [GhostG PROP G]
-    [MonoListG_gen G (HistEntry Expr State Event)] [StateInterp_gen Expr State Event PROP] (σ : State)
-    (tp : ThreadPool Expr) (es : List Event) :
+    [MonoListG_gen G (HistEntry Expr State Event)] [StateInterp_gen Expr State Event PROP]
+    (σ : State) (tp : ThreadPool Expr) (es : List Event) :
     ⊢@{PROP} |==> ∃ _ : HistGS_gen Expr State Event G,
       stateInterp σ [] tp ==∗ historyInterp [(σ, tp, es)] 0 σ tp := by
   imod historyInterp_init_names (PROP := PROP) σ tp es with ⟨%γ, H⟩

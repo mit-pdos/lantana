@@ -138,11 +138,13 @@ theorem preI_mono (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) :
     Lattice.Monotone (preI (Expr := Expr) s J) :=
   fun _ _ h => Lattice.sup_le_sup (pre'_mono s h) (J.mono h)
 
-theorem pre'_le_preI (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) (X : lwp.Hyp_gen Expr Val PROP) :
+theorem pre'_le_preI (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP)
+    (X : lwp.Hyp_gen Expr Val PROP) :
     pre' s X ≤ preI s J X :=
   Lattice.le_sup_left
 
-theorem op_le_preI (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) (X : lwp.Hyp_gen Expr Val PROP) :
+theorem op_le_preI (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP)
+    (X : lwp.Hyp_gen Expr Val PROP) :
     J.op X ≤ preI s J X :=
   Lattice.le_sup_right
 
@@ -168,7 +170,8 @@ abbrev lwp.client (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) : lwp.Hyp_ge
 
 section Basic
 
-variable {s s₁ s₂ : Stuckness} {J J' : lwp.Iface_gen Expr Val PROP} {r g r' g' : lwp.Hyp_gen Expr Val PROP}
+variable {s s₁ s₂ : Stuckness} {J J' : lwp.Iface_gen Expr Val PROP}
+  {r g r' g' : lwp.Hyp_gen Expr Val PROP}
   {i : ThreadId} {E E₁ E₂ : CoPset} {e : Expr} {Φ Ψ : Val → PROP} {P : PROP}
 
 theorem lwpI_empty :
@@ -692,7 +695,8 @@ theorem lwpI_of_lwp_guarded {J : lwp.Iface_gen Expr Val PROP} {r g : lwp.Hyp_gen
 at `lWP⟨G, G⟩` where `G` contains client code with `R` (after a step of `lwp_lwpI_gen_apply`, or
 any `G` above it after `lwp_coind`), client code `e` against `J`, at any postcondition `Ψ`, runs
 under an evaluation context `K` of the implementation, which continues afterwards. -/
-theorem lwp_run_client {J : lwp.Iface_gen Expr Val PROP} {G : lwp.Hyp_gen Expr Val PROP} [Persistent R]
+theorem lwp_run_client {J : lwp.Iface_gen Expr Val PROP} {G : lwp.Hyp_gen Expr Val PROP}
+    [Persistent R]
     (hG : lwp.sepHyp R (lwp.client s J) ≤ G) (K : Ectx) [Language.Context (fill (Expr := Expr) K)]
     {i : ThreadId} {E : CoPset} {e : Expr} {Ψ Φ : Val → PROP} :
     R ∗ lwp.client s J (i, E, e, Ψ) ∗
@@ -708,7 +712,8 @@ theorem lwp_run_client {J : lwp.Iface_gen Expr Val PROP} {G : lwp.Hyp_gen Expr V
 
 /-- `lwp_run_client` in the empty context: the implementation continues after the client code
 returns. -/
-theorem lwp_run_client_tail {J : lwp.Iface_gen Expr Val PROP} {G : lwp.Hyp_gen Expr Val PROP} [Persistent R]
+theorem lwp_run_client_tail {J : lwp.Iface_gen Expr Val PROP} {G : lwp.Hyp_gen Expr Val PROP}
+    [Persistent R]
     (hG : lwp.sepHyp R (lwp.client s J) ≤ G)
     {i : ThreadId} {E : CoPset} {e : Expr} {Ψ Φ : Val → PROP} :
     R ∗ lwp.client s J (i, E, e, Ψ) ∗

@@ -39,7 +39,8 @@ variable {Expr Val : Type} {PROP : Type _} [BI PROP] {H : Type _} {tok : H → P
 
 /-- The family of the interfaces `J h` over the tokens `tok`: an operation of `J h` for an
 instance `h` whose token is given. -/
-def family (tok : H → PROP) (J : H → lwp.Iface_gen Expr Val PROP) : lwp.Iface_gen Expr Val PROP where
+def family (tok : H → PROP) (J : H → lwp.Iface_gen Expr Val PROP) :
+    lwp.Iface_gen Expr Val PROP where
   op X a := iprop(∃ h, tok h ∗ (J h).op X a)
   mono _ _ hX := Lattice.pi_le_iff_entails.2 fun a =>
     exists_mono fun h => sep_mono_right (Lattice.pi_le_iff_entails.1 ((J h).mono hX) a)

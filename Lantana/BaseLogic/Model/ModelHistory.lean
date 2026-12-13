@@ -306,8 +306,8 @@ theorem modelHistoryInterp_init_names {PROP : Type _} {G : GSig} [GhostG PROP G]
   exact ⟨⟨rfl, rfl⟩, ModelHistoryWf.singleton _⟩
 
 /-- Allocating the model history with its first event. -/
-theorem modelHistoryInterp_init {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGpreS_gen G] (n : Nat)
-    (Ω : Obligations) :
+theorem modelHistoryInterp_init {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGpreS_gen G]
+    (n : Nat) (Ω : Obligations) :
     ⊢@{PROP} |==> ∃ _ : MHistGS_gen G, modelHistoryInterp [(n, Ω)] 0 n Ω := by
   imod modelHistoryInterp_init_names (PROP := PROP) n Ω with ⟨%γ, H⟩
   imodintro

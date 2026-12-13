@@ -43,7 +43,8 @@ class CrashRegistryG_gen (GS : GSig) (Tag : Type) where
   [recordG : GhostMapG_gen GS OblId (Tag × Parent) OblMap]
   [logG : MonoListG_gen GS (OblId × Tag)]
 
-attribute [reducible, instance] CrashRegistryG_gen.memberG CrashRegistryG_gen.recordG CrashRegistryG_gen.logG
+attribute [reducible, instance] CrashRegistryG_gen.memberG CrashRegistryG_gen.recordG
+  CrashRegistryG_gen.logG
 
 namespace CrashRegistry
 
@@ -213,7 +214,8 @@ def logAuth (γ : Names) (l : List (OblId × Tag)) : PROP :=
 /-- The persistent part of promise `k` with tag `t`, left formula `P` and right formula `Q`: its
 until at level `s`, read with the tag's readings, in the namespace `S.oblN.@k`, whose content is
 stored under a label of the group. The right formula is not kept. -/
-def promisePers (S : Spec_gen Expr State Event PROP Tag s) (k : OblId) (t : Tag) (P _Q : PROP) : PROP :=
+def promisePers (S : Spec_gen Expr State Event PROP Tag s) (k : OblId) (t : Tag)
+    (P _Q : PROP) : PROP :=
   iprop(∃ (c : K) (_ : Stored (Obl.content k P (untilDischarged s k (S.goal t))) c)
     (_ : S.labels c), untilIGuarPers s (S.oblN.@k) k P (S.left t) (S.goal t))
 
@@ -223,7 +225,8 @@ instance promisePers_persistent (S : Spec_gen Expr State Event PROP Tag s) (k : 
 
 omit [CrashRegistryG_gen GS Tag] in
 /-- The persistent part of a promise, from its until and the label of its content. -/
-theorem promisePers_intro (S : Spec_gen Expr State Event PROP Tag s) (k : OblId) (t : Tag) (P Q : PROP)
+theorem promisePers_intro (S : Spec_gen Expr State Event PROP Tag s) (k : OblId) (t : Tag)
+    (P Q : PROP)
     {c : K} [Stored (Obl.content k P (untilDischarged s k (S.goal t))) c] (hc : S.labels c) :
     untilIGuarPers s (S.oblN.@k) k P (S.left t) (S.goal t) ⊢ promisePers S k t P Q := by
   unfold promisePers
@@ -774,7 +777,8 @@ def spec (S : Spec_gen Expr State Event PROP Tag s) : TrProp (EventCfg Expr Stat
 
 /-- The registry: its content, stored under the label `c`, in an "always" formula at the level
 above the promises', read as `spec S`. -/
-def registry (S : Spec_gen Expr State Event PROP Tag s) (γ : Names) {c : K} [Stored (content S γ) c] :
+def registry (S : Spec_gen Expr State Event PROP Tag s) (γ : Names) {c : K}
+    [Stored (content S γ) c] :
     PROP :=
   alwaysIGuarAt (Level.succ s) S.regN (content S γ) (spec S)
 

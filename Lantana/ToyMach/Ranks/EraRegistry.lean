@@ -22,7 +22,8 @@ namespace Lantana.ToyMach
 
 open Iris NoStepIndex
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G]
+variable {GF : WorldSig} [InvGS GF] [ModelGS_gen Idx GF.G]
+  [TemporalGS_gen Expr State Event GF.I GF.G]
   [ToyGS_gen GF.G]
 
 instance secLink_hasRank (g : Nat) (tags : OblMap Promise) :

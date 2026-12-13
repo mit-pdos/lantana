@@ -73,7 +73,8 @@ class TemporalInterpDec (Expr State Event : outParam Type) (PROP : Type _)
 /-- The interpretation at the decoder in scope. -/
 instance (priority := low) TemporalInterpDec.toTemporalInterp {Expr State Event : Type}
     {PROP : Type _} {K : Type _} {G : GSig} {Lv : Type u} [GhostG PROP G] {Idx : Type}
-    [ModelGS_gen Idx G] [TemporalGS_gen Expr State Event Lv G] [StateInterp_gen Expr State Event PROP]
+    [ModelGS_gen Idx G] [TemporalGS_gen Expr State Event Lv G]
+    [StateInterp_gen Expr State Event PROP]
     [T : TemporalInterpDec Expr State Event PROP K] [D : DecGS PROP K] :
     TemporalInterp_gen Expr State Event PROP :=
   T.interpAt D

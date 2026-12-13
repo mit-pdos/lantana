@@ -75,7 +75,8 @@ theorem lwp_adequacy_temporal_si_late_dec_late {Expr State Event Val Ectx : Type
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ==∗
         ∃ I : InvGS GF, letI := I; iprop(|={⊤}=>
-          ∃ (SI : StateInterp_gen Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
+          ∃ (SI : StateInterp_gen Expr State Event (IProp GF))
+            (forkPost : ThreadId → Val → IProp GF)
             (Ψ : ThreadId → Val → IProp GF),
             let _ : LantanaGS_gen Expr State Event Val GF.I (IProp GF) :=
               { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }

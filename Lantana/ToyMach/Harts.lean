@@ -30,7 +30,8 @@ open scoped Lantana.Measure Lantana.TrProp
 
 section Quarter
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS_gen GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ToyGS_gen GS]
 
 /-- A quarter of the authority over the stores of an era. -/
 def storesQuarter (γs : EraNames) (l : List Nat) : PROP :=
@@ -95,7 +96,8 @@ instance storeInv_persistent (g : Nat) (γs : EraNames) (γr : CrashRegistry.Nam
   unfold storeInv
   infer_instance
 
-omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] [EraLabels_gen PROP] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [EraLabels_gen PROP] in
 /-- The invariant on the flag bounds the stores by `[0, 1]` once they begin with it. -/
 theorem storeContent_snap_prefix (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId)
     (l : List Nat) :
