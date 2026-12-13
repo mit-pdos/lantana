@@ -13,7 +13,7 @@ public import Lantana.BaseLogic.Mask.Invariants
 `P` is stored under (`Stored P c`); `invL N c` is the handle of the label. The rules are
 Iris-Lean's without the later (`inv_alloc`, `inv_alloc_open`, `inv_acc`, `inv_acc_strong`,
 `inv_open_fupd`); `iinv` opens a handle. The handle records its label exactly, so there is no
-`inv_iff` (`NoStepIndex/Examples/InvNotCovariant.lean`). -/
+`inv_iff` (`NoStepIndex/Examples/ProgramLogic/Basics/InvNotCovariant.lean`). -/
 
 public section
 

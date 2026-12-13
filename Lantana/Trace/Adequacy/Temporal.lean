@@ -88,7 +88,7 @@ theorem physStep_lwp :
   iexists Ψ'
   iexact HT
 
-/-- **The one-step property of `lWP`** at every rank, from its physical step. -/
+/-- **The one-step property of `lWP`** at every level, from its physical step. -/
 theorem sysStep_lwp (s : Lv) :
     ⊢ sysStep s
       (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val) (Ectx := Ectx)
