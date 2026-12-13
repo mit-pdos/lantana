@@ -20,7 +20,8 @@ the script reports, with file and line:
   (b) in a statement (binders and type of a declaration, fields of a class or structure,
       `variable`), a named argument `PROP`, `GS`, `Lv`, `Nm`, `G` at a ghost signature or `K` at
       a label type;
-  (c) in a proof, such a named argument other than `(PROP := IProp …)`;
+  (c) in a proof, such a named argument: a proof finds the propositions from its goal, and a
+      statement that nothing else fixes is ascribed at `IProp GF`;
   (d) a name of the interface: `LogicG`, `GhostG`, `MaskG`, `DecGS`, `SoundG`, `Stored`,
       `GRes`, `Label` (applied), `Level`; and a general form `X_gen` of a declaration `X` at a
       world (`ModelGS_gen`, `lwp.CallSpec_gen.family`, `lwp_adequacy_safety_gen`), read off the
@@ -28,10 +29,9 @@ the script reports, with file and line:
 
 User names are not caught: `(K := Int)` is the key type of a ghost map, `(G := gClient)` a
 formula.  The files in WORLDS define a world or cameras over a ghost signature and are not read.
-The script prints `check-surface: ok` and the number of `(PROP := IProp …)` left in proofs.
+The script prints `check-surface: ok` and the number of files read.
 
-Usage: scripts/check-surface.py [--list]
-  --list prints every `(PROP := IProp …)` left in a proof.
+Usage: scripts/check-surface.py
 """
 
 import pathlib
@@ -186,7 +186,7 @@ def check(path, rel, gen):
     raw = path.read_text(encoding="utf-8")
     text = strip_comments(raw)
     mode = modes(text)
-    found, left = [], []
+    found = []
 
     def report(pos, rule, msg):
         found.append((line_of(text, pos), rule, msg))
@@ -204,8 +204,6 @@ def check(path, rel, gen):
         where = mode[m.start()] if m.start() < len(mode) else "o"
         if where == "s":
             report(m.start(), "b", f"named index `{m.group(0)}` in a statement")
-        elif name == "PROP" and value.strip().startswith("IProp"):
-            left.append((line_of(text, m.start()), m.group(0)))
         else:
             report(m.start(), "c", f"named index `{m.group(0)}`")
     for m in NAMES.finditer(text):
@@ -216,7 +214,7 @@ def check(path, rel, gen):
     for m in gen.finditer(text) if gen else ():
         if not PRINT.match(text, text.rfind("\n", 0, m.start()) + 1):
             report(m.start(), "d", f"general form `{m.group(0)}` (a name of the interface)")
-    return found, left
+    return found
 
 
 def user_files():
@@ -232,8 +230,7 @@ def user_files():
 
 
 def main():
-    listing = "--list" in sys.argv[1:]
-    bad, left_all, n = [], [], 0
+    bad, n = [], 0
     forms = general_forms()
     gen = re.compile(r"(?<![\w'])(?:\w+\.)*(?:" + "|".join(sorted(map(re.escape, forms))) +
                      r")(?![\w'])(?:\.\w+)*") if forms else None
@@ -241,9 +238,8 @@ def main():
         if rel in WORLDS:
             continue
         n += 1
-        found, left = check(f, rel, gen)
+        found = check(f, rel, gen)
         bad += [(rel, *x) for x in found]
-        left_all += [(rel, *x) for x in left]
     for rel in WORLDS:
         if not (ROOT / rel).is_file():
             bad.append((rel, 0, "-", "listed in WORLDS but missing"))
@@ -257,14 +253,10 @@ def main():
         bad.append(("-", 0, "-", "no general form `X_gen` found in the modules of AT_WORLD"))
     for rel, line, rule, msg in sorted(bad):
         print(f"{rel}:{line}: ({rule}) {msg}")
-    if listing:
-        for rel, line, arg in left_all:
-            print(f"{rel}:{line}: {arg}")
     if bad:
         print(f"check-surface: {len(bad)} violation(s) in {n} files")
         return 1
-    print(f"check-surface: ok ({n} files, {len(WORLDS)} world files not read; "
-          f"{len(left_all)} `(PROP := IProp …)` in proofs)")
+    print(f"check-surface: ok ({n} files, {len(WORLDS)} world files not read)")
     return 0
 
 
