@@ -235,7 +235,7 @@ knowledge side is stated there.
 | `ProgramLogic/Knowledge` (knowledge) | `Lantana/ProgramLogic/Knowledge/`: claims |
 | `ProgramLogic/Combined` (combined) | `Lantana/ProgramLogic/Combined/`: claims at a rank |
 | (the prototype has no trace layer) | `Lantana/Trace/`: levels, records, the registry of formulas over labels; `Trace/Ranks/`: the forms with a stored content, saved guarantees; `Trace/Knowledge/`: the records as a stratified knowledge |
-| `HeapLang` (the rules common, adequacy of ranks) | `Lantana/HeapLang/`, `Lantana/ToyMach/`, `Lantana/Budget/`: the rules; their `Ranks/`: the ranks of their assertions, their worlds |
+| `HeapLang` (the rules common, adequacy of ranks) | `Lantana/HeapLang/`, `Lantana/ToyMach/`, `Lantana/Budget/`: the rules; their `Ranks/`: the ranks of their assertions, their worlds, and ToyMach's verified system at one world |
 | `Examples/*/Foundations` | `LantanaTest/Foundations/`: a route by ranks alone, a route by knowledge alone to a closed theorem at the flat model, and their meeting |
 
 The examples (`Lantana/*/Examples/`, `LantanaTest/`) may use both foundations; the tests of
@@ -411,22 +411,54 @@ and Coq's instance search fills `Σ` from the section's `heapGS Σ`; here the li
 once for both models, and Lean's instance search does not assign a metavariable from a local
 instance. No user file names `PROP` (§7.4).
 
-### 7.2 Entry points and worlds
+### 7.2 Entry points, ranks and worlds
 
-The adequacy theorems have forms at a world that take the world as a named argument
-(`lwp_adequacy_safety (GF := W)`, under the common name: a call names the world or the
-propositions, so one reading elaborates), like their forms with a resource of a rank
-(`Lantana/Trace/Ranks/Adequacy/`); soundness at a world takes the world
-(`fupd_soundness_emp W`).
+The adequacy theorems are named as the classes are. Over the interface the safety theorems are
+`lwp_adequacy_safety_gen` and its variants; at a world the plain names take the world as a
+named argument (`lwp_adequacy_safety (GF := W)`, `lwp_adequacy_safety_dec_late`, in
+`Lantana/Trace/Ranks/AtWorld.lean`), beside the temporal theorems with a resource of a rank
+(`lwp_adequacy_temporal (GF := W)`, `Lantana/Trace/Ranks/Adequacy/Temporal.lean`). Soundness at
+a world takes the world (`fupd_soundness_emp W`).
+
+**The ranks of a world are the ordinals.** A world has no rank order of its own:
+
+    structure WorldSig where
+      G : Ghost.GSig                   the cameras of the first-order ghost state
+      F : Type _ → Type _              the ghost state at each rank, with [ucmra]
+      U : Type _ → Type _              the application labels
+      [invIn : InvIn F U]              the registry of invariants over U is in F
+
+    abbrev WorldSig.I (GF : WorldSig.{u}) := Ordinals.Ordinal.{u}
+
+`GF.I` is the type a user writes for a rank (`r : GF.I`); it ties the universe of the ranks to
+the world (the cameras are one universe above), so a user's file has no universe annotation
+but the one of its closed world. The package is general in the rank order; the port chooses.
+At every world a rank is written with numerals, `+` and `max`, or with the operations of the
+rank order, which are the same (`Rank.zero_eq_zero`, `Rank.succ_eq_add_one`,
+`Rank.max_eq_max`); instance search ranks a proposition and compares ranks in either spelling
+(`RankValue`, `RankOffset`, the instances of `RankEq` and `RankLe`), and `rank_decide` decides
+a comparison of finite ranks or of ranks above a common one (`r < r + 1`). All of it is in
+`Lantana/BaseLogic/Ranks/OrdinalRank.lean`, stated at the ordinals. The levels of the temporal
+layer on the tower are these ranks: the order of levels of a rank order and the one of the
+ordinals are one instance (checked in `Lantana/BaseLogic/Ranks/Level.lean`).
 
 A closed world is built from what depends on the program proof
 (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`): `WorldSig.closedWith G N` takes the cameras `G`
-and the type `N` of the names of the stored claims, the same names at every rank, and fixes
-the ranks (ordinals, with numerals, `+`, `max` and `rank_decide`) and the registry;
-`WorldSig.closed G` is the case of no name, with the empty interpretation as its invariant
-state. A camera of `G` is found at the world by instance. The words of a world for its names
-are `GF.NameAt r`, `GF.Labels` and `GF.label r u` (`Lantana/BaseLogic/Ranks/Names.lean`); at a
-closed world a name is written as the element of `N` it is.
+and the type `N` of the names of the stored claims, the same names at every rank, and gives
+the registry over them; `WorldSig.closed G` is the case of no name, with the empty
+interpretation as its invariant state. A camera of `G` is found at the world by instance. The
+words of a world for its names are `GF.NameAt r`, `GF.Labels` and `GF.label r u`
+(`Lantana/BaseLogic/Ranks/Names.lean`); at a closed world a name is written as the element of
+`N` it is.
+
+**A system verified in the library is written at one world.** A language and its rules are
+over the interface (HeapLang's, ToyMach's: they are common, and read at any model). A
+development that verifies programs is a user's: the examples of HeapLang, and ToyMach's system
+(its programs, harts, device, registry of eras, invariants, closed world and theorems, in
+`Lantana/ToyMach/Ranks/` and `Lantana/Budget/ToyMach/Ranks/`), over
+`{GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [ToyGS GF]` at `IProp GF`, with its contents
+stored natively by rank. Being under `Ranks/`, the system is checked to use stratification
+alone.
 
 ### 7.3 The knowledge of a world
 
@@ -456,10 +488,11 @@ generates and at what is known (`Global.dec_label`, `dec_label_known`, and the i
 (`known_intro`, `known_coind`), and the run rules (`known_lwp`, `known_lwp_run`). A development
 at a closed world installs the invariant state as one instance, and its statements are then
 at `IProp GF` with the ambient `[InvGS GF]`; it is closed by
-`lwp_adequacy_safety_dec_late (GF := W)` (`Lantana/Trace/Ranks/AtWorld.lean`). The tower
-callback is written this way (`LantanaTest/Foundations/CallbackTower.lean`):
+`lwp_adequacy_safety_dec_late (GF := W)` (`Lantana/Trace/Ranks/AtWorld.lean`) for safety and by
+`lwp_adequacy_temporal_dec_late (GF := W)` for liveness. The tower callback is written this
+way (`LantanaTest/Foundations/CallbackTower.lean`), with both closings (`safety`, `liveness`):
 
-    abbrev cbW : WorldSig.{2} := WorldSig.closedWith (exG Empty) Loc
+    abbrev cbW : WorldSig.{1} := WorldSig.closedWith (exG Empty) Loc
     def cbClaims : lwp.WorldClaims Exp Val cbW Call (Rank.succ Rank.zero) where
       body G _ l := cell G l
       claims := tasks
@@ -470,12 +503,12 @@ What is left to the client is the bodies, their fit, and the validity of the cla
 
 ### 7.4 The check
 
-`scripts/check-surface.py` reads the files a user would write (the examples, the tests outside
-`LantanaTest/Foundations/`, and the two tower tests there that are clients of the knowledge of
-a world, listed in it) and reports a projection of a world to its cameras, a rank type used as
-an index, a named index in a statement, a named index other than `(PROP := IProp …)` in a
-proof, and a name of the interface. The files that define a world and its cameras are listed
-in it with the reason.
+`scripts/check-surface.py` reads the files a user would write: the examples, ToyMach's system,
+the tests outside `LantanaTest/Foundations/`, and the two tower tests there that are clients of
+the knowledge of a world, listed in it. It reports a projection of a world to its cameras, a
+rank type used as an index, a named index of the interface in a statement or in a proof (the
+propositions included), a name of the interface, and a general form `X_gen`. The files that
+define a world and its cameras are listed in it with the reason.
 
 ## 8. The package inside the port
 
@@ -509,32 +542,31 @@ form; the numbers of lines in the review guide follow it
 | U2b | the knowledge of a world on the tower; closed worlds with names (R8, §7.2, §7.3) | done (`8285127`) |
 | C2 | documents (crash registry, ToyMach, the tests of the foundations, the decoder chosen late, the user's interface, the knowledge of a world, the review guide); the gate with `scripts/check-foundations.py --strict` and `scripts/check-surface.py` | done (`8d4b13d`) |
 | U3 | one reading per class name: the plain name is the form at a world, the general declaration is `X_gen` | done (`700e6cc`) |
-| U4 | the ranks of a world are the ordinals: `WorldSig` without a rank order, the numerals and `rank_decide` at every world | in progress |
-| U5 | ToyMach's system at one world, read by the surface check | in progress |
+| U4 | the ranks of a world are the ordinals: `WorldSig` without a rank order, the numerals and `rank_decide` at every world | done (`3c189f9`) |
+| U5 | ToyMach's system at one world, read by the surface check | done (`18f0089`) |
 | U6 | the reentrant callback terminates: liveness by knowledge, at both models | done (`d4b2df0`) |
-| C3 | documents for U3 to U6; the surface check forbids `PROP` on the user's side | planned |
+| C3 | documents for U3 to U6; the surface check forbids `PROP` on the user's side (`90ea1a9`) | in progress |
 
 ### Open points
 
 * *Claims at a rank are a floor of the validity* (§6). A judgment over the names below a cut,
   as in the prototype, would need regions of names in the fancy update of the port and a
   temporal registry whose content fits at the cut.
-* *The closed theorems of the callback are safety.* Termination of the main thread would need
-  an obligation on it, discharged at the return, and a `finallyI` stored at a label.
-* *Two readings of a class name* (§7.1). The forms at a world keep the names of the common
-  classes by export, so the text of a user file is the one before the separation. The price:
-  Lean prints `World.ModelGS Idx GF` in goals, a placeholder for the world is an ambiguity, a
-  wrong argument reports one error per reading, and the naming lint has an exception for the
-  namespace `Lantana.World`. The alternative that needs no second reading is dot notation on
-  the world (`[GF.HeapGS]`), a new spelling in every user file.
-* *The propositions named in proofs.* `scripts/check-surface.py` counts the
-  `(PROP := IProp GF)` left in the proofs of user files, where a lemma of the library is
-  applied before its type is known; they stand where the files had `(GF := GF)` before the
-  separation. A form at a world for a definition or a lemma would stand in the user's goals
-  and is not given.
-* *ToyMach is stated over the interface*: its rules, its invariants (with labels for the
-  stored contents) and the proofs of its programs are common; its closed world, the ranks and
-  the theorems are under `Lantana/ToyMach/Ranks/`. Only its tests are user files at a world.
+* *A form at a world is an abbreviation* (§7.1). Its members are those of the general
+  declaration: a projection is reached from an instance, a qualified name is the general one
+  (`HeapGS_gen.toHeapStateGS`), and a class of a user that extends a class of the library
+  names the parent to keep the plain name of the projection. A member that users call by its
+  qualified name gets a form at a world (`ModelGS.ofNames` has one).
+* *Ascriptions.* A statement of a user that only connectives of the library make up is
+  ascribed at `IProp GF` (§7.1). A default that would find the world from the instances in
+  context, as Coq's instance search does for `Σ`, is not given: Lean assigns no metavariable
+  from a local instance, and a default instance would guess.
+* *The levels of the interface are a parameter* (`{Lv} [Level Lv]`), although every model that
+  is used takes the ordinals. The metatheory keeps the order of temporal evidence abstract;
+  the user never sees it.
 * *The interpretation of the temporal layer at every decoder* (`TemporalInterpDec`) is a class
   of the common program logic beside `TemporalInterp`; a development that does not use claims
   never names it.
+* *The task queue is verified by ranks and interfaces, not by claims* (R5, R6). A version whose
+  tasks hold the handle of their queue as a claim would be a second test of knowledge on a
+  larger program; the callback is the one that exists, with liveness and safety at both models.
