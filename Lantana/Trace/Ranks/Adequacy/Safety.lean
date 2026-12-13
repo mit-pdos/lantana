@@ -14,6 +14,8 @@ from one premise, and `lwp_adequacy_temporal_notStuck` the temporal property and
 ever stuck; each has a form `…_si_late` that asks for the state interpretation after it hands the
 initial resources. Their premises are cases of those of the forms `…_at` of
 `Lantana.Trace.Adequacy.Safety` (`premise_of_premiseAt`). See `docs/adequacy.md`, §5.5.
+`World.lwp_adequacy_safety_dec_late` is `lwp_adequacy_safety_dec_late` at a world, called with
+`(GF := W)`: it chooses the invariant state of the world after basic updates.
 -/
 @[expose] public noncomputable section
 
@@ -180,5 +182,42 @@ theorem lwp_adequacy_temporal_notStuck [Crash Expr State Event Val] {GF : WorldS
   iexists SI, fp, Ψ
   iframe Hs
   iapply Hwp $$ Hk Hcnt
+
+namespace World
+
+/-- `lwp_adequacy_safety_dec_late` at the world `GF`: if the initial resources give, by basic
+updates, an invariant state of `GF`, and at it a state interpretation and `lWP`s for the initial
+threads whose postcondition for `j` implies `Φ j`, then on every fair behavior from the initial
+configuration on which the declared assumptions hold no thread is ever stuck, and `j`, once it
+has returned, satisfies `Φ j`. -/
+theorem lwp_adequacy_safety_dec_late [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type}
+    [TemporalGpreS Idx Expr State Event GF.I GF.G] [Fairness.Assumptions Idx Expr State]
+    (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
+    (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
+    (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+    (hinit : (τ.seq 0).cfg = (tp, σ)) (hj : j < tp.length)
+    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G],
+      ⊢@{IProp GF} |==> ∃ I : InvGS GF, letI := I; iprop(|={⊤}=>
+        ∃ (SI : StateInterp Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
+          (Ψ : ThreadId → Val → IProp GF),
+          let _ : LantanaGS Expr State Event Val GF.I (IProp GF) :=
+            { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
+          iprop(⌜∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ ∧ stateInterp σ [] tp ∗
+            (([∗list] j ∈ List.range tp.length,
+                (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
+              Fair.counts (fun (_ : Idx) => some 0) -∗
+              |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})))) :
+    safetyIris j Φ τ := by
+  refine Lantana.lwp_adequacy_safety_dec_late (Ectx := Ectx) (PROP := IProp GF) σ tp j Φ τ hbeh
+    hfair hhold hpos hinit hj fun {_ _} => ?_
+  ihave H := hwp
+  imod H with ⟨%I, H⟩
+  imodintro
+  iexists @InvGS.toDecGS GF I
+  iexact H
+
+end World
+
+export World (lwp_adequacy_safety_dec_late)
 
 end Lantana
