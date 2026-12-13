@@ -10,6 +10,7 @@ public import Lantana.ToyMach.Ranks.Invariants
 public import Lantana.ToyMach.Ranks.Harts
 public import Lantana.ToyMach.Ranks.World
 public import Lantana.ToyMach.Ranks.Liveness
+public import Lantana.ToyMach.Ranks.AtWorld
 
 /-! # ToyMach in the tower
 

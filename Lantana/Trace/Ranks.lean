@@ -16,6 +16,7 @@ public import Lantana.Trace.Ranks.GuaranteeSaved
 public import Lantana.Trace.Ranks.Adequacy.Temporal
 public import Lantana.Trace.Ranks.Adequacy.Safety
 public import Lantana.Trace.Ranks.CrashRegistry
+public import Lantana.Trace.Ranks.AtWorld
 
 /-! # The trace layer at the ranks of the tower
 

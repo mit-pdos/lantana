@@ -32,6 +32,7 @@ public import Lantana.BaseLogic.Ranks.Model.OPredsBase
 public import Lantana.BaseLogic.Ranks.Model.OSat
 public import Lantana.BaseLogic.Ranks.Model.OWit
 public import Lantana.BaseLogic.Ranks.MonoListP
+public import Lantana.BaseLogic.Ranks.AtWorld
 
 /-! # The base logic in the tower
 

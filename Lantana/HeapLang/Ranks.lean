@@ -6,6 +6,7 @@ module
 
 public import Lantana.ProgramLogic.Ranks
 public import Lantana.HeapLang.Ranks.PrimitiveLaws
+public import Lantana.HeapLang.Ranks.AtWorld
 
 /-! # HeapLang in the tower
 

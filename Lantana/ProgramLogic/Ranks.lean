@@ -9,6 +9,7 @@ public import Lantana.ProgramLogic.Ranks.HistoryInterp
 public import Lantana.ProgramLogic.Ranks.TemporalRegistry
 public import Lantana.ProgramLogic.Ranks.OblForest
 public import Lantana.ProgramLogic.Ranks.OblForestRules
+public import Lantana.ProgramLogic.Ranks.AtWorld
 
 /-! # The program logic in the tower
 
