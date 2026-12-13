@@ -9,9 +9,11 @@ public import Lantana.Trace.CrashRegistry.Basic
 /-! # The crash registry: the members' operations
 
 The operations on a live registry `live S γ tags`, between `registry_acc` and its closing:
-a promise is made (`promise_create`, `promise_create_true`), discharged (`promise_discharge`,
-`promise_discharge_drop`, `promise_discharge_mupd`), read (`promise_acc`) and moved
-(`promise_move`), and a member is added (`member_add`) or ends (`member_end`).  The records
+a promise is made (`promise_create_at`, `promise_create_true_at`), discharged
+(`promise_discharge_at`, `promise_discharge_drop_at`, `promise_discharge_mupd_at`), read
+(`promise_acc`) and moved (`promise_move`), and a member is added (`member_add`) or ends
+(`member_end`).  Guarantees are at the level `s` of the promises; the forms at the ranks of
+the formulas are in `Lantana.Trace.Ranks.CrashRegistry.Operations`.  The records
 give a promise's tag, a member's membership and a promise's place among its parent's children
 (`get?_of_own`, `mem_of_kids_thread`, `mem_kids_of_own`).
 See `docs/crash-registry.md`, §6. -/
@@ -27,16 +29,17 @@ open scoped Lantana.TrProp
 
 namespace CrashRegistry
 
-variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G]
-  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
-variable {Tag : Type} {s : GF.I}
+variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
+  {Nm Lab : Type _} [LogicG PROP GS Nm Lab] [Language Expr State Event Val]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP Lab] [ModelGS Idx GS]
+  [TemporalGS Expr State Event Lv GS]
+  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
+variable {Tag : Type} {s : Lv}
 
-omit [InvGS GF] in
+omit [DecGS PROP Lab] in
 /-- A map of nodes has no entry at a node whose children predicate is at hand. -/
 private theorem get?_eq_none_of_nodes {C : ParentMap OblIds} {p : Parent} {K : OblIds} :
-    ([∗map] p ↦ K ∈ C, Par.kids p K ∗ nodeHandle p) ⊢@{IProp GF} Par.kids p K -∗
+    ([∗map] p ↦ K ∈ C, Par.kids p K ∗ nodeHandle p) ⊢@{PROP} Par.kids p K -∗
       ⌜get? C p = none⌝ := by
   iintro HN Kp
   cases h : get? C p with
@@ -55,9 +58,9 @@ private theorem Wf.mem_of_get? {js : List ThreadId} {M : OblMap (Tag × Parent)}
   obtain ⟨K', hK', hkK'⟩ := hwf.mem_of_parent k t p hk
   exact Option.some.inj (hK'.symm.trans hp) ▸ hkK'
 
-variable [CrashRegistryG GF Tag] {S : Spec Expr State Event Tag s} {γ : Names}
+variable [CrashRegistryG GS Tag] {S : Spec Expr State Event PROP Tag s} {γ : Names}
   {tags : OblMap Tag} {E : CoPset} {k : OblId} {t : Tag} {p p₁ p₂ : Parent}
-  {K K₁ K₂ : OblIds} {P Q : IPropAt GF s} {R : IProp GF} {r : GF.I} {js : List ThreadId}
+  {K K₁ K₂ : OblIds} {P Q R : PROP} {js : List ThreadId}
   {j : ThreadId}
 
 /-! ## What the records show -/
@@ -112,14 +115,19 @@ theorem own_discharged_false :
 
 /-! ## The promises -/
 
-/-- `promise_create` for formulas of rank `s`. -/
-private theorem promise_create_val (t : Tag) (P Q : IPropAt GF s) :
+/-- A promise with tag `t` and the formulas `P`, `Q`, whose content for the obligation `k` is
+stored under the label `c k` of the group, made below the node `p` by its children's record: the
+model's children predicate of `p` out, for `Obl.new`, and back with the new obligation `k`, which
+becomes the promise and was not registered before. -/
+theorem promise_create_at (t : Tag) (P Q : PROP) {c : OblId → Lab}
+    [∀ k, Stored (Obl.content k P (untilDischarged s k (S.goal t))) (c k)]
+    (hc : ∀ k, S.labels (c k)) :
     live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
       ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k (S.layer t) -∗ (P.1 ⊨ₜ S.left t) -∗ (Q.1 ⊨ₜ S.goal t) -∗ P.1 -∗
+        Wit.layer k (S.layer t) -∗ (P ⊨ₜ[s] S.left t) -∗ (Q ⊨ₜ[s] S.goal t) -∗ P -∗
         |={E}=>m ⌜get? tags k = none⌝ ∗ live S γ (insert tags k t) ∗ kids γ p (K.insert k) ∗
           own γ k t p ∗ kids γ (.obl k) ∅ ∗ promisePers S k t P Q := by
-  unfold live core promisePers
+  unfold live core
   iintro ⟨%l, Hl, ⟨%js, %M, %C, %⟨hwf, htags⟩, Hm, HR, HC, HN, HA⟩, HB⟩ Hk
   subst htags
   unfold kids kidsAuth
@@ -145,6 +153,7 @@ private theorem promise_create_val (t : Tag) (P Q : IPropAt GF s) :
     rw [get?_insert_ne hpk]
     exact hk
   imod untilIGuarPers_init (N := S.oblN.@k) (G₂ := S.goal t) $$ Oa HG₁ HP with ⟨Oa, #U⟩
+  ihave #U := promisePers_intro S k t P Q (hc k) $$ U
   unfold own recordAuth logAuth
   imod ghost_map_insert k (t, p) hMk $$ HR with ⟨HR, Ho⟩
   imod ghost_map_update (K.insert k) $$ HC Hk with ⟨HC, Hk⟩
@@ -180,39 +189,18 @@ private theorem promise_create_val (t : Tag) (P Q : IPropAt GF s) :
       iexact U
   · iexact U
 
-/-- A promise with tag `t` and the formulas `P`, `Q` of ranks at most `s` made below the node `p`
-by its children's record: the model's children predicate of `p` out, for `Obl.new`, and back with
-the new obligation `k`, which becomes the promise and was not registered before. -/
-theorem promise_create (t : Tag) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [HasRank Q r']
-    (hr : r ≤ s) (hr' : r' ≤ s) :
-    live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
-      ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k (S.layer t) -∗ (P ⊨ₜ S.left t) -∗ (Q ⊨ₜ S.goal t) -∗ P -∗
-        |={E}=>m ⌜get? tags k = none⌝ ∗ live S γ (insert tags k t) ∗ kids γ p (K.insert k) ∗
-          own γ k t p ∗ kids γ (.obl k) ∅ ∗
-          promisePers S k t ⟨P, HasRank.fits_of_le hr⟩ ⟨Q, HasRank.fits_of_le hr'⟩ := by
-  iintro Ho Hk
-  icases promise_create_val (E := E) t ⟨P, HasRank.fits_of_le hr⟩ ⟨Q, HasRank.fits_of_le hr'⟩
-    $$ Ho Hk with ⟨Kp, Hcr⟩
-  iframe Kp
-  iintro %k Kp Kk Oa #W #HG₁ #HG₂ HP
-  iapply Hcr $$ %k Kp Kk Oa W [] [] HP
-  · iapply guarAt_mono_rank hr $$ HG₁
-  · iapply guarAt_mono_rank hr' $$ HG₂
-
 /-- A promise with tag `t`, the left formula `True` and the right formula `Q`, for a tag whose
-left reading `True` guarantees: `promise_create` without the left formula and its guarantee. -/
-theorem promise_create_true (t : Tag) (Q : IProp GF) {r' : GF.I} [HasRank Q r'] (hr' : r' ≤ s)
-    (hleft : ⊢@{IProp GF} iprop(True) ⊨ₜ S.left t) :
+left reading `True` guarantees: `promise_create_at` without the left formula and its guarantee. -/
+theorem promise_create_true_at (t : Tag) (Q : PROP) {c : OblId → Lab}
+    [∀ k, Stored (Obl.content k (iprop(True) : PROP) (untilDischarged s k (S.goal t))) (c k)]
+    (hc : ∀ k, S.labels (c k)) (hleft : ⊢@{PROP} iprop(True) ⊨ₜ[s] S.left t) :
     live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
       ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k (S.layer t) -∗ (Q ⊨ₜ S.goal t) -∗
+        Wit.layer k (S.layer t) -∗ (Q ⊨ₜ[s] S.goal t) -∗
         |={E}=>m ⌜get? tags k = none⌝ ∗ live S γ (insert tags k t) ∗ kids γ p (K.insert k) ∗
-          own γ k t p ∗ kids γ (.obl k) ∅ ∗
-          promisePers S k t ⟨iprop(True), HasRank.fits_of_le (Rank.zero_le s)⟩
-            ⟨Q, HasRank.fits_of_le hr'⟩ := by
+          own γ k t p ∗ kids γ (.obl k) ∅ ∗ promisePers S k t iprop(True) Q := by
   iintro Ho Hk
-  icases promise_create (E := E) t iprop(True) Q (Rank.zero_le s) hr' $$ Ho Hk with ⟨Kp, Hcr⟩
+  icases promise_create_at (E := E) t iprop(True) Q hc $$ Ho Hk with ⟨Kp, Hcr⟩
   iframe Kp
   iintro %k Kp Kk Oa #W HG
   iapply Hcr $$ %k Kp Kk Oa W [] HG []
@@ -264,33 +252,34 @@ private theorem leaf_acc :
   iapply HN
   iframe Kp Hh
 
-/-- The discharge of a leaf promise with a resource `R` of rank at most `s` that guarantees its
-goal's reading, at once: its records go, `R` is given back, and its left formula is dropped. -/
-theorem promise_discharge_drop [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r ≤ s) :
+/-- The discharge of a leaf promise with a resource `R` that guarantees its goal's reading at the
+level of the promises, at once: its records go, `R` is given back, and its left formula is
+dropped. -/
+theorem promise_discharge_drop_at (hN : ↑(S.oblN.@k) ⊆ E) :
     live S γ tags ⊢ own γ k t p -∗ kids γ (.obl k) ∅ -∗ kids γ p K -∗
-      promisePers S k t P Q -∗ (R ⊨ₜ S.goal t) -∗ R -∗
+      promisePers S k t P Q -∗ (R ⊨ₜ[s] S.goal t) -∗ R -∗
       |={E}=>m live S γ (delete tags k) ∗ kids γ p (K.erase k) ∗ R ∗ Obl.discharged k := by
   iintro Ho Hown Hkk Hk #U #HG HX
   imod leaf_acc $$ Ho Hown Hkk Hk with ⟨%hkK, Oa, Kp, Kk, Hclose⟩
-  ihave #HG := guarAt_mono_rank hR $$ HG
   unfold promisePers
+  icases U with ⟨%c, %hc, %-, #U⟩
   imod untilIGuarPers_discharge_drop p K hN hkK $$ U Oa Kp Kk HG HX with ⟨HX, Kp, #D⟩
   icases Hclose $$ Kp with ⟨Ho, Hk⟩
   imodintro
   iframe Ho Hk HX D
 
 /-- The discharge of a leaf promise in the shape of a step: its left formula, and then, with a
-resource `R` of rank at most `s` that guarantees its goal's reading, its records go and `R` is
-given back. -/
-theorem promise_discharge [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r ≤ s) :
+resource `R` that guarantees its goal's reading at the level of the promises, its records go and
+`R` is given back. -/
+theorem promise_discharge_at (hN : ↑(S.oblN.@k) ⊆ E) :
     live S γ tags ⊢ own γ k t p -∗ kids γ (.obl k) ∅ -∗ kids γ p K -∗
-      promisePers S k t P Q -∗ (R ⊨ₜ S.goal t) -∗
-      |={E, E \ ↑(S.oblN.@k)}=> (P.1 ∗ (R -∗ ∀ E' : CoPset, |={E'}=>m |={E \ ↑(S.oblN.@k), E}=>
+      promisePers S k t P Q -∗ (R ⊨ₜ[s] S.goal t) -∗
+      |={E, E \ ↑(S.oblN.@k)}=> (P ∗ (R -∗ ∀ E' : CoPset, |={E'}=>m |={E \ ↑(S.oblN.@k), E}=>
         (live S γ (delete tags k) ∗ kids γ p (K.erase k) ∗ R ∗ Obl.discharged k))) := by
   iintro Ho Hown Hkk Hk #U #HG
   imod leaf_acc $$ Ho Hown Hkk Hk with ⟨%hkK, Oa, Kp, Kk, Hclose⟩
-  ihave #HG := guarAt_mono_rank hR $$ HG
   unfold promisePers
+  icases U with ⟨%c, %hc, %-, #U⟩
   imod untilIGuarPers_discharge hN $$ U Oa HG with H
   imodintro
   icases H with ⟨HP, Hdis⟩
@@ -303,15 +292,15 @@ theorem promise_discharge [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r ≤ 
   imodintro
   iframe Ho Hk HX D
 
-/-- The discharge of a leaf promise in the shape of a step, `promise_discharge` with its closing
-one model update from the opened mask back to `E`. -/
-theorem promise_discharge_mupd [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r ≤ s) :
+/-- The discharge of a leaf promise in the shape of a step, `promise_discharge_at` with its
+closing one model update from the opened mask back to `E`. -/
+theorem promise_discharge_mupd_at (hN : ↑(S.oblN.@k) ⊆ E) :
     live S γ tags ⊢ own γ k t p -∗ kids γ (.obl k) ∅ -∗ kids γ p K -∗
-      promisePers S k t P Q -∗ (R ⊨ₜ S.goal t) -∗
-      |={E, E \ ↑(S.oblN.@k)}=> (P.1 ∗ (R -∗ |={E \ ↑(S.oblN.@k), E}=>m
+      promisePers S k t P Q -∗ (R ⊨ₜ[s] S.goal t) -∗
+      |={E, E \ ↑(S.oblN.@k)}=> (P ∗ (R -∗ |={E \ ↑(S.oblN.@k), E}=>m
         (live S γ (delete tags k) ∗ kids γ p (K.erase k) ∗ R ∗ Obl.discharged k))) := by
   iintro Ho Hown Hkk Hk #U #HG
-  imod promise_discharge hN hR $$ Ho Hown Hkk Hk U HG with H
+  imod promise_discharge_at hN $$ Ho Hown Hkk Hk U HG with H
   imodintro
   icases H with ⟨HP, Hdis⟩
   iframe HP
@@ -323,9 +312,10 @@ theorem promise_discharge_mupd [HasRank R r] (hN : ↑(S.oblN.@k) ⊆ E) (hR : r
 theorem promise_acc (hN : ↑(S.oblN.@k) ⊆ E) :
     live S γ tags ⊢ own γ k t p -∗ promisePers S k t P Q -∗
       |={E, E \ ↑(S.oblN.@k)}=> live S γ tags ∗ own γ k t p ∗
-        (P.1 ∗ (P.1 ={E \ ↑(S.oblN.@k), E}=∗ True)) := by
+        (P ∗ (P ={E \ ↑(S.oblN.@k), E}=∗ True)) := by
   unfold live core promisePers
   iintro ⟨%l, Hl, ⟨%js, %M, %C, %hwf, Hm, HR, HC, HN, HA⟩, HB⟩ Ho #U
+  icases U with ⟨%c, %hc, %-, #U⟩
   unfold own recordAuth
   icases ghost_map_lookup $$ HR Ho with %hk
   icases (BigSepM.bigSepM_lookup_acc (Φ := fun k x => iprop(Obl.assigned k (Qp.half 1) ∗

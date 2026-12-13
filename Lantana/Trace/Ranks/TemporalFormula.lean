@@ -167,6 +167,18 @@ instance untilIGuarPers_hasRank (s : GF.I) (N : Namespace) (k : OblId) (P : IPro
   obtain ⟨rfl⟩ := e
   unfold untilIGuarPers; infer_instance
 
+omit [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State] in
+/-- The persistent part, its content stored under any label, fits at the rank above the
+label's. -/
+theorem untilIGuarPers_fits (s : GF.I) (N : Namespace) (k : OblId) (P : IProp GF)
+    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : Label GF.I (GRes GF.G) GF.F GF.U}
+    [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
+    Fits (Rank.succ c.1) (untilIGuarPers s N k P G₁ G₂) := by
+  have : HasRank (Obl.inv N k P (untilDischarged s k G₂)) (Rank.succ c.1) :=
+    ⟨Obl.fits_inv N k P _⟩
+  unfold untilIGuarPers
+  exact HasRank.fits
+
 /-- The formula has the rank of the handle of its obligation invariant. -/
 instance untilIGuar_hasRank (s : GF.I) (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
     {r t : GF.I} [HasRank P r] [RankEq (Rank.succ r) t]

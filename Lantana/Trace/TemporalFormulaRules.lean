@@ -12,7 +12,8 @@ Access (with the instances for `iinv`), registration, allocation, discharge and 
 discharge of untils with their invariants open, one or a forest
 (`untilIGuar_discharge_opened_forest`); the rules on an until taken apart into its share of the
 assignment and its persistent part (`untilIGuar_split`, `untilIGuarPers_acc`,
-`untilIGuarPers_discharge_drop`, `untilIGuarPers_discharge_forest_threads`). Allocation and
+`untilIGuarPers_discharge_drop`, `untilIGuarPers_discharge_forest_threads`, and
+`untilIGuarPers_discharge_forest_threads_exists` with a label of each content). Allocation and
 discharge register the records they make. The rules of the forms at the rank of the content are
 in `Lantana.Trace.Ranks.TemporalFormulaRules`.
 -/
@@ -760,8 +761,81 @@ theorem untilIGuarPers_discharge {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr Sta
   imodintro
   iframe HR Kp D
 
-omit [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP] in
-include Val in
+omit [Level Lv] [Language Expr State Event Val] [Crash Expr State Event Val]
+  [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
+  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
+/-- Opening the invariants of a finite set of untils, whose namespaces are pairwise disjoint and
+outside `E'`, from their persistent parts, each with a label of its content, and the users'
+halves: the whole assignments, the left formulas dropped, and one closing for all. -/
+theorem untilIGuarPers_acc_assigned_set_exists {S : OblIds} {E' : CoPset}
+    {N : OblId → Namespace} {P : OblId → PROP} {s : Lv}
+    {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)} (hE' : E' ⊆ E)
+    (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
+    (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
+    ([∗set] k ∈ S, Obl.assigned k (Qp.half 1) ∗
+      ∃ (c : K) (_ : Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) c),
+        untilIGuarPers s (N k) k (P k) (G₁ k) (G₂ k)) ⊢ |={E, E'}=>
+      ([∗set] k ∈ S, Obl.assigned k 1) ∗
+      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged s k (G₂ k))) ={E', E}=∗ True) := by
+  open BigSepS LawfulSet in
+  induction S using FiniteSet.set_ind generalizing E with
+  | hemp =>
+    iintro -
+    iapply fupd_mask_intro hE'
+    iintro Hclose
+    isplitr
+    · iapply bigSepS_empty.2
+      iempintro
+    · iintro -
+      imod Hclose with -
+      imodintro
+      itrivial
+  | hadd x T hx ih =>
+    have hNx' := hN x (mem_insert.2 (.inl rfl))
+    have hNx : ↑(N x) ⊆ E := fun p hp => (mem_diff.1 (hNx' p hp)).1
+    have hE'x : E' ⊆ E \ ↑(N x) := fun p hp =>
+      mem_diff.2 ⟨hE' p hp, fun hpN => (mem_diff.1 (hNx' p hpN)).2 hp⟩
+    have hNT : ∀ k, k ∈ T → ↑(N k) ⊆ (E \ ↑(N x)) \ E' := fun k hk p hp => by
+      have hkx : k ≠ x := fun h => hx (h ▸ hk)
+      have hp' := mem_diff.1 (hN k (mem_insert_of_mem hk) p hp)
+      exact mem_diff.2 ⟨mem_diff.2 ⟨hp'.1, fun hpN =>
+        hdisj k x (mem_insert_of_mem hk) (mem_insert.2 (.inl rfl)) hkx p ⟨hp, hpN⟩⟩, hp'.2⟩
+    have hdisjT : ∀ k k', k ∈ T → k' ∈ T → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k') :=
+      fun k k' hk hk' => hdisj k k' (mem_insert_of_mem hk) (mem_insert_of_mem hk')
+    iintro Us
+    icases (bigSepS_insert hx).1 $$ Us with ⟨⟨Oa, %c, %hc, #U⟩, Us⟩
+    imod untilIGuarPers_acc_assigned hNx $$ U Oa with ⟨⟨Oa₂, -⟩, Oa, Hclose⟩
+    imod ih hE'x hNT hdisjT $$ Us with ⟨H, ACCs⟩
+    imodintro
+    isplitl [Oa Oa₂ H]
+    · iapply (bigSepS_insert hx).2
+      iframe H
+      iapply (Obl.assigned_halves x).2
+      iframe Oa Oa₂
+    · iintro Vs
+      icases (bigSepS_insert hx).1 $$ Vs with ⟨V, Vs⟩
+      imod ACCs $$ Vs with -
+      iapply Hclose $$ V
+
+omit [Level Lv] [Language Expr State Event Val] [Crash Expr State Event Val]
+  [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
+  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
+/-- `untilIGuarPers_acc_assigned_set_exists` for namespaces `N₀.@k` below `N₀`. -/
+theorem untilIGuarPers_acc_assigned_set_ndot_exists {S : OblIds} {N₀ : Namespace}
+    {P : OblId → PROP} {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
+    (hN : ↑N₀ ⊆ E) :
+    ([∗set] k ∈ S, Obl.assigned k (Qp.half 1) ∗
+      ∃ (c : K) (_ : Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) c),
+        untilIGuarPers s (N₀.@k) k (P k) (G₁ k) (G₂ k)) ⊢ |={E, E \ ↑N₀}=>
+      ([∗set] k ∈ S, Obl.assigned k 1) ∗
+      (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged s k (G₂ k)))
+        ={E \ ↑N₀, E}=∗ True) :=
+  have ⟨hE', hNk, hdisj⟩ := ndot_masks hN
+  untilIGuarPers_acc_assigned_set_exists hE' (fun k _ => hNk k) fun k k' _ _ => hdisj k k'
+
+omit [Level Lv] [Language Expr State Event Val] [Crash Expr State Event Val]
+  [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
+  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- Opening the invariants of a finite set of untils whose namespaces `N₀.@k` lie below `N₀`,
 from their persistent parts and the users' halves: the whole assignments, the left formulas
 dropped, and one closing for all. -/
@@ -775,20 +849,49 @@ theorem untilIGuarPers_acc_assigned_set_ndot {S : OblIds} {N₀ : Namespace}
       (([∗set] k ∈ S, Obl.variant k (P k) (untilDischarged s k (G₂ k)))
         ={E \ ↑N₀, E}=∗ True) := by
   iintro Us
-  ihave Us : [∗set] k ∈ S, untilIGuar s (N₀.@k) k 1 (P k) iprop(False) (G₁ k) (G₂ k) $$ [Us]
-  · iapply BigSepS.bigSepS_mono_of_forall ?_ $$ Us
-    intro k
-    iintro ⟨Oa, U⟩
-    iapply untilIGuar_join guarAt_false $$ Oa U
-  imod untilIGuar_acc_assigned_set_ndot hN $$ Us with ⟨H, Hclose⟩
-  ihave H := BigSepS.bigSepS_mono_of_forall
-    (fun _ => sep_elim_left.trans sep_elim_left) $$ H
+  iapply untilIGuarPers_acc_assigned_set_ndot_exists (P := P) (G₁ := G₁) (G₂ := G₂) hN
+  iapply BigSepS.bigSepS_mono_of_forall ?_ $$ Us
+  intro k
+  iintro ⟨Oa, #U⟩
+  iframe Oa
+  iexists c k, inferInstance
+  iexact U
+
+/-- The discharge of a forest of untils below the threads `js`, whose namespaces `N₀.@k` lie
+below `N₀`, from their persistent parts, each with a label of its content, the users' halves and
+the children, in one model update: one resource `X`, given back, guarantees every right reading at
+the untils' level; the left formulas are dropped and the threads end without children. -/
+theorem untilIGuarPers_discharge_forest_threads_exists {S : OblIds} {N₀ : Namespace}
+    {P : OblId → PROP} {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
+    (hN : ↑N₀ ⊆ E) (js : List ThreadId) (Kj : ThreadId → OblIds) (kids : OblId → OblIds)
+    (hK : ∀ j, j ∈ js → Kj j ⊆ S) (hclosed : ∀ k, k ∈ S → kids k ⊆ S)
+    (hcovered : ∀ x, x ∈ S → (∃ j, j ∈ js ∧ x ∈ Kj j) ∨ ∃ k, k ∈ S ∧ x ∈ kids k)
+    {X : PROP} :
+    ([∗list] j ∈ js, thKids j (Kj j)) ⊢
+      ([∗set] k ∈ S, (X ⊨ₜ[s] G₂ k) ∗ Obl.assigned k (Qp.half 1) ∗ oblKids k (kids k) ∗
+        ∃ (c : K) (_ : Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) c),
+          untilIGuarPers s (N₀.@k) k (P k) (G₁ k) (G₂ k)) -∗ X -∗
+      |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗ [∗set] k ∈ S, Obl.discharged k := by
+  iintro Hjs HS HX
+  icases BigSepS.bigSepS_sep.1 $$ HS with ⟨#HG, HS⟩
+  icases (BigSepS.bigSepS_mono_of_forall fun _ => sep_assoc.2.trans
+    (sep_mono_left sep_comm.1 |>.trans sep_assoc.1)).trans BigSepS.bigSepS_sep.1 $$ HS
+    with ⟨HK, HU⟩
+  imod untilIGuarPers_acc_assigned_set_ndot_exists hN $$ HU with ⟨HA, Hclose⟩
+  imod Obl.discharge_forest_threads (E \ ↑N₀) js Kj S kids hK hclosed hcovered $$ Hjs [HK HA]
+    with ⟨Hjs, #HD⟩
+  · iapply BigSepS.bigSepS_sep.2
+    iframe HK HA
+  imod untilIGuar_record_discharged_set (P := P) (Q := fun _ => X) (E \ ↑N₀) $$ [] HX
+    with ⟨HX, HV⟩
+  · iapply BigSepS.bigSepS_sep.2
+    iframe HG
+    iapply BigSepS.bigSepS_sep.2
+    iframe HD
+    iapply OblIds.bigSepS_wand_intro fun _ _ => .rfl
+  imod Hclose $$ HV with -
   imodintro
-  iframe H
-  iintro V
-  imod Hclose $$ V with -
-  imodintro
-  itrivial
+  iframe HX Hjs HD
 
 /-- The discharge of a forest of untils below the threads `js`, whose namespaces `N₀.@k` lie
 below `N₀`, from their persistent parts, the users' halves and the children, in one model
@@ -806,25 +909,14 @@ theorem untilIGuarPers_discharge_forest_threads {S : OblIds} {N₀ : Namespace}
         untilIGuarPers s (N₀.@k) k (P k) (G₁ k) (G₂ k)) -∗ X -∗
       |={E}=>m X ∗ ([∗list] j ∈ js, thKids j ∅) ∗ [∗set] k ∈ S, Obl.discharged k := by
   iintro Hjs HS HX
-  icases BigSepS.bigSepS_sep.1 $$ HS with ⟨#HG, HS⟩
-  icases (BigSepS.bigSepS_mono_of_forall fun _ => sep_assoc.2.trans
-    (sep_mono_left sep_comm.1 |>.trans sep_assoc.1)).trans BigSepS.bigSepS_sep.1 $$ HS
-    with ⟨HK, HU⟩
-  imod untilIGuarPers_acc_assigned_set_ndot hN $$ HU with ⟨HA, Hclose⟩
-  imod Obl.discharge_forest_threads (E \ ↑N₀) js K S kids hK hclosed hcovered $$ Hjs [HK HA]
-    with ⟨Hjs, #HD⟩
-  · iapply BigSepS.bigSepS_sep.2
-    iframe HK HA
-  imod untilIGuar_record_discharged_set (P := P) (Q := fun _ => X) (E \ ↑N₀) $$ [] HX
-    with ⟨HX, HV⟩
-  · iapply BigSepS.bigSepS_sep.2
-    iframe HG
-    iapply BigSepS.bigSepS_sep.2
-    iframe HD
-    iapply OblIds.bigSepS_wand_intro fun _ _ => .rfl
-  imod Hclose $$ HV with -
-  imodintro
-  iframe HX Hjs HD
+  iapply untilIGuarPers_discharge_forest_threads_exists (P := P) (s := s) (G₁ := G₁) (G₂ := G₂)
+    hN js K kids hK hclosed hcovered $$ Hjs [HS] HX
+  iapply BigSepS.bigSepS_mono_of_forall ?_ $$ HS
+  intro k
+  iintro ⟨#HG, Oa, Kk, #U⟩
+  iframe HG Oa Kk
+  iexists c k, inferInstance
+  iexact U
 
 end
 

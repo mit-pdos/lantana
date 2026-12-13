@@ -14,7 +14,7 @@ A body `P` of rank `r` (`HasRank P r`) is stored under the label of its own repr
 (`Stored.native`, by `dec_native`), so `inv N P` needs no other premise. That handle is the
 tower's `invP` at the local names of `↑N` (`inv_eq_invP`): it has rank `Rank.succ r`
 (`HasRank.inv`), its floor at `r` is `False` (`floor_inv`) and it does not fit at `r`
-(`not_fits_inv`). -/
+(`not_fits_inv`).  The handle of any label of rank `r` fits at `Rank.succ r` (`fits_invL`). -/
 
 @[expose] public noncomputable section
 
@@ -56,6 +56,13 @@ theorem invL_eq_nspace (N : Namespace) (c : Label GF.I (GRes GF.G) GF.F GF.U) :
     · ipureintro; exact hk.2
     · iexact Ht
 
+omit G in
+/-- The handle of a label of rank `r` fits at `Rank.succ r`. -/
+theorem fits_invL (N : Namespace) (c : Label GF.I (GRes GF.G) GF.F GF.U) :
+    Fits (Rank.succ c.1) (invL (PROP := IProp GF) N c) := by
+  rw [invL_eq_nspace]
+  exact fits_inv (nspace_subset_cut (Rank.lt_succ _))
+
 /-- The handle of a body stored natively is the tower's `invP` at the local names of `↑N`. -/
 theorem inv_eq_invP [HasRank P r] : inv N P = invP (localNames ↑N) P :=
   invL_eq_nspace N _
@@ -75,7 +82,7 @@ instance HasRank.inv {N : Namespace} {P : IProp GF} {r t : GF.I} [HasRank P r]
     [RankEq (Rank.succ r) t] : HasRank (Mask.inv N P) t := by
   rw [Mask.inv_eq_invP]; infer_instance
 
-export Mask (floor_inv not_fits_inv)
+export Mask (floor_inv not_fits_inv fits_invL)
 
 end Lantana
 
