@@ -237,10 +237,10 @@ The examples (`Lantana/*/Examples/`, `LantanaTest/`) may use both foundations; t
 
 `scripts/check-foundations.py` reads the foundation of a module of `Lantana/` off its path and
 compares it with what the module reaches. It also asks that a directory `Ranks/` has a module
-that uses ranks and a directory `Knowledge/` one that uses knowledge. While the separation is
-being carried out, the parts not separated yet are listed in the script (`PENDING`) and counted
-in its output; with `--strict`, which is the form of the gate once the list is empty, a module
-of such a part is a violation.
+that uses ranks and a directory `Knowledge/` one that uses knowledge. A part of the library
+that is not separated would be listed in the script (`PENDING`) and counted in its output; the
+list is empty, and the gate runs the script with `--strict`, under which a module of such a
+part is a violation.
 
 ## 4. The base logic on the package (R1 to R3)
 

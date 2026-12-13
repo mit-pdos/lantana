@@ -6,7 +6,7 @@ module
 
 public import LantanaTest.Cameras
 
-/-! Tests for closed worlds (`Lantana/BaseLogic/ClosedWorld.lean`), with `Iris` and `Lantana`
+/-! Tests for closed worlds (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`), with `Iris` and `Lantana`
 open and no instance or rank written: at a closed world of one camera, numerals in binders,
 comparisons of ranks by `rank_decide`, invariants nested three deep, soundness; at the closed
 world of `LantanaTest.Cameras`, the interpretation in context, and the model allocated with a
