@@ -196,8 +196,9 @@ prototype's `Registry`, `HeapG` and `ProgramG`. `PROP` is the type of propositio
                          opening it gives dec c
     Stored P c           the label c is read as P: dec c = P
     inv N P              invL N c, for Stored P c: allocation from P, opening gives P
-    SoundG PROP          at any decoder, a pure fact proved under a masked update from the
-                         ownership of a valid ghost resource is true
+    SoundG PROP          a pure fact proved, from the ownership of a valid ghost resource,
+                         under a basic update that gives a decoder and then a masked update at
+                         it, is true (so at any decoder chosen first)
 
 The interface is `Lantana/BaseLogic/Logic.lean`. `iOwn γ a`, the ghost libraries, the fancy
 update with its proof-mode instances (`Lantana/BaseLogic/Mask/FUpd.lean`), the rules of

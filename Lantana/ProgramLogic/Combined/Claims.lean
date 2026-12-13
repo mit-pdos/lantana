@@ -23,10 +23,13 @@ validity at the rank `b` is the floor of their validity (`lwp.Claims.validAt`). 
 the rank preserves the support of the claims at every knowledge (`lwp.Claims.fits_validAt`), so
 what is known at the rank fits at `b` (`lwp.Claims.fits_knownAt`, by `fits_known`), and it is
 consistent for the validity itself (`lwp.Claims.knownAt_consistent`), so every rule of the
-claims runs it. A family of claims whose decoder floors bodies that fit at `b` at a knowledge
-that fits at `b` (`lwp.Claims.AtLevel`) reads a name of rank `r` with `b ≤ Rank.succ r` at what
-is known by its body: the floors disappear there (`lwp.Claims.AtLevel.dec_knownAt`), and at every
-knowledge that fits at `b` (`lwp.Claims.AtLevel.dec_of_fits`). -/
+claims runs it; a claim is made known at the rank by `lwp.Claims.knownAt_intro` or
+`lwp.Claims.knownAt_coind`, against a knowledge that fits at the rank
+(`lwp.Claims.fits_generated_validAt`). A family of claims whose decoder floors bodies that fit
+at `b` at a knowledge that fits at `b` (`lwp.Claims.AtLevel`) reads a name of rank `r` with
+`b ≤ Rank.succ r` at what is known by its body: the floors disappear there
+(`lwp.Claims.AtLevel.dec_knownAt`), and at every knowledge that fits at `b`
+(`lwp.Claims.AtLevel.dec_of_fits`). -/
 
 @[expose] public noncomputable section
 
@@ -72,7 +75,7 @@ variable {Expr State Event Val Ectx : Type} {GF : WorldSig.{u}} {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
   [ModelGS Idx GF.G] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv (IProp GF)]
-  [TemporalInterp Expr State Event (IProp GF)]
+  [TemporalInterpDec Expr State Event (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U)]
 variable {C : Type _} (A : lwp.Claims Expr Val (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U) C)
 
 /-- The validity at the rank `b`: the floor at `b` of the validity. -/
@@ -94,6 +97,10 @@ theorem fits_validAt : FitsAll b (A.validAt b s J G) := fun _ => fits_floor
 theorem fits_knownAt : FitsAll b (A.knownAt b s J) :=
   fits_known fun _ _ => fits_validAt
 
+/-- A knowledge that the validity at a rank generates fits at it. -/
+theorem fits_generated_validAt (hG : Lattice.Generated (A.validAt b s J) G) : FitsAll b G :=
+  fits_generated (fun _ _ => fits_validAt) hG
+
 /-- What is known at a rank is consistent for the validity: its claims run by the rules of
 `Lantana/ProgramLogic/Knowledge/Claims.lean`. -/
 theorem knownAt_consistent : A.Consistent s J (A.knownAt b s J) := fun c =>
@@ -105,6 +112,14 @@ theorem knownAt_intro {P : IProp GF} (hP : Fits b P)
     (h : ∀ G, Lattice.Generated (A.validAt b s J) G → P ⊢ A.valid s J G c) :
     P ⊢ A.knownAt b s J c :=
   NoStepIndex.known_intro fun G hG => floor_intro hP (h G hG)
+
+/-- **Coinduction at a rank.** A family `X` that fits at `b` is known at `b` if each of its
+claims is valid at every knowledge that the validity at `b` generates and that contains `X`. -/
+theorem knownAt_coind {X : C → IProp GF} (hX : FitsAll b X)
+    (h : ∀ G, Lattice.Generated (A.validAt b s J) G → (∀ c, X c ⊢ G c) →
+      ∀ c, X c ⊢ A.valid s J G c) (c : C) :
+    X c ⊢ A.knownAt b s J c :=
+  NoStepIndex.known_coind (fun G hG hXG c => floor_intro (hX c) (h G hG hXG c)) c
 
 variable (A) in
 /-- The family of claims `A` is at the rank `b`: its decoder at every knowledge is the floored

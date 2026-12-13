@@ -55,7 +55,7 @@ variable {Expr State Event Val Ectx : Type} {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
   [ModelGS Idx GF.G] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv (IProp GF)]
-  [TemporalInterp Expr State Event (IProp GF)]
+  [TemporalInterpDec Expr State Event (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U)]
 variable [Inhabited State] (r : GF.I) (u₀ : GF.U (Carrier (GRes GF.G) GF.F r))
   (ς : ThreadId → Expr → IProp GF) [∀ i, PureExecSI (Ectx := Ectx) ς i]
   (loop : Expr) [Language.PureExec True 1 loop loop] (hloop : toVal loop = none)

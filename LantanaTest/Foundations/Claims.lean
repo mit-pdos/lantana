@@ -33,7 +33,7 @@ variable {Expr State Event Val Ectx : Type} {PROP : Type _} {GS : GSig} {Nm K : 
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
   [ModelGS Idx GS] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv PROP]
-  [TemporalInterp Expr State Event PROP]
+  [TemporalInterpDec Expr State Event PROP K]
 
 /-- The family of one claim: the loop `loop`, at the full mask, run by the thread `i` from the
 token `ς i loop` and its empty set of carriers, with no postcondition. -/

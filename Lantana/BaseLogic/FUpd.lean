@@ -11,7 +11,8 @@ public import Lantana.BaseLogic.Mask.FUpd
 The fancy update `|={E₁,E₂}=> P` at the decoder `DecGS PROP K` of a development
 (`Lantana/BaseLogic/Mask/FUpd.lean`), with world satisfaction over every name and `CoPset`
 masks. The laws of `Lantana.Mask` under Iris-Lean's names, the pure facts under updates
-(`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing `fupd_soundness_emp`). -/
+(`fupd_pure_keep`, …) and soundness (`fupd_soundness`, and from nothing `fupd_soundness_emp`),
+also with the decoder chosen after a basic update (`fupd_soundness_emp_dec_late`). -/
 
 @[expose] public noncomputable section
 
@@ -26,7 +27,7 @@ export Mask (fupd_eq fupd_of_bupd fupd_intro fupd_mono fupd_trans
   fupd_mask_intro_discard fupd_elim fupd_frame_right fupd_frame_left fupd_wand_left
   fupd_wand_right fupd_sep fupd_mask_weaken fupd_idem fupd_or fupd_and fupd_exist fupd_forall
   fupd_mask_mono fupd_mask_frame fupd_trans_frame bigSepL_fupd bigSepM_fupd bigSepS_fupd
-  fupd_soundness fupd_soundness_mask)
+  fupd_soundness fupd_soundness_mask fupd_soundness_dec_late fupd_soundness_mask_dec_late)
 
 section FUpd
 
@@ -62,11 +63,22 @@ theorem fupd_pure_forall_keep {α : Sort _} {φ : α → Prop} :
 
 end FUpd
 
+/-- Soundness from nothing, with the decoder chosen late: a pure fact proved under a basic
+update that gives a decoder and then a fancy update at it from the full mask is true. -/
+theorem fupd_soundness_emp_dec_late (PROP : Type _) {G : GSig} {Nm K : Type _}
+    [LogicG PROP G Nm K] [SoundG PROP] {φ : Prop}
+    (h : ⊢@{PROP} |==> ∃ D : DecGS PROP K, letI := D; iprop(|={⊤}=> ⌜φ⌝)) : φ :=
+  fupd_soundness_dec_late UCMRA.unit_valid (BI.Affine.affine.trans h)
+
 /-- Soundness from nothing, as for a closed program: a pure fact proved under a fancy update
 from the full mask is true. -/
 theorem fupd_soundness_emp (PROP : Type _) {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
-    [DecGS PROP K] [SoundG PROP] {φ : Prop} (h : ⊢@{PROP} |={⊤}=> ⌜φ⌝) : φ :=
-  fupd_soundness UCMRA.unit_valid (BI.Affine.affine.trans h)
+    [DecGS PROP K] [SoundG PROP] {φ : Prop} (h : ⊢@{PROP} |={⊤}=> ⌜φ⌝) : φ := by
+  refine fupd_soundness_emp_dec_late PROP ?_
+  iintro
+  imodintro
+  iexists inferInstance
+  iapply h
 
 export NoStepIndex (bupd_pure)
 
