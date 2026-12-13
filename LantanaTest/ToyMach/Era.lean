@@ -53,8 +53,8 @@ example (t : Promise) : ⊢@{IProp GF} (eraSpec g).dead ⊨ₜ (eraSpec (PROP :=
 promise and keeps the link when the promise goes. -/
 example (γs : EraNames) (c : Idx → Nat) (B : OblIds) (tags : OblMap Promise) (k : OblId)
     (hk : get? tags k = some .secHalts) :
-    (∀ (s : GF.I) (R : IPropAt GF s), (R.1 ⊨ₜ (eraSpec (PROP := IProp GF) g).goal .secHalts) -∗ R.1 -∗
-      ((eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) -∗
+    (∀ (s : GF.I) (R : IPropAt GF s), (R.1 ⊨ₜ (eraSpec (PROP := IProp GF) g).goal .secHalts) -∗
+      R.1 -∗ ((eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) -∗
       wpHartAt γs g .secondary (3 * g + 2) c B .halt) ⊢@{IProp GF}
       wpHartAt γs g .secondary (3 * g + 2) c B .halt := by
   iintro K

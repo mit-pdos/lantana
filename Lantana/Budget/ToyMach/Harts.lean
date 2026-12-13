@@ -160,7 +160,8 @@ abbrev secondaryDepth : Depth := Depth.above [flagWaitDepth, exitDepth]
 pass of which has the gas of a lap, and then the wait for the flag to be visible
 (`spin_wait_inv`). -/
 theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k₁ : OblId}
-    {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer} {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce]
+    {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer} {ce : K}
+    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce]
     {cf : K} [Stored (storeContent (PROP := PROP) g γs γr k₁) cf] {cr : K}
     [Stored (resvContent (PROP := PROP) g γs) cr] (hL : 0 < L) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{PROP}

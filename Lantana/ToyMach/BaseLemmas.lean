@@ -33,7 +33,8 @@ open Iris.ProgramLogic.PrimStep (primStep)
 
 theorem fill_eq (K : Unit) (e : Expr) : EvContext.fill K e = e := rfl
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [DecGS PROP K] [ModelGS Idx GS]
   [TemporalGS Expr State Event Lv GS] [ToyGS GS]
   [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
 

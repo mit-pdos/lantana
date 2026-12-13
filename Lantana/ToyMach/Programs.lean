@@ -146,7 +146,7 @@ theorem power_spec (i : ThreadId) (g : Nat) :
 /-! ## The start -/
 
 include cr ce ct cs cf in
-/-- **The start**: the premise of `toy_adequacy` for the global formula's reading, always.  The
+/-- **The start**: the premise of `toy_adequacy_at` for the global formula's reading, always.  The
 global formula is allocated from the events, none yet, and the power thread runs from its half
 of the power mirror. -/
 theorem toy_start :

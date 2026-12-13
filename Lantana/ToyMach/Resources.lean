@@ -19,12 +19,12 @@ public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 /-! # ToyMach: the ghost state and the state interpretation
 
 The ghost state (`ToyGpreS`, `ToyGS`): the mirrors of the state with the names of each era
-(`EraNames`, `isEra`, `eraMirror`), the records of the threads' bills (`billIs`) and the records
-of the halted harts (`hartHalted`), all of rank zero.  The state interpretation
-(`instStateInterp`, of rank zero) holds the pure facts (`StateOk`), a
-half of each mirror (`stateMirrors`), the halted harts (`haltedMirror`) and the ledger
-(`ledger`), which has for every thread its bill and the fuel that pays its steps (`ledgerEntry`,
-`hartFair`, `hartRank_step`, `ledgerEntry_dev_step`, `ledgerEntry_insert`, `ledgerEntry_erase`).
+(`EraNames`, `isEra`, `eraMirror`), the records of the threads' bills (`billIs`) and the records of
+the halted harts (`hartHalted`); their ranks are in `Lantana.ToyMach.Ranks.Resources`.  The state
+interpretation (`instStateInterp`) holds the pure facts (`StateOk`), a half of each mirror
+(`stateMirrors`), the halted harts (`haltedMirror`) and the ledger (`ledger`), which has for every
+thread its bill and the fuel that pays its steps (`ledgerEntry`, `hartFair`, `hartRank_step`,
+`ledgerEntry_dev_step`, `ledgerEntry_insert`, `ledgerEntry_erase`).
 See `docs/toymach.md`, §3.1 and §6. -/
 
 @[expose] public noncomputable section
@@ -231,7 +231,8 @@ instance eraOver_persistent (g : Nat) : Persistent (eraOver (PROP := PROP) g) :=
   unfold eraOver
   infer_instance
 
-instance eraName_persistent (g : Nat) (γs : EraNames) : Persistent (eraName (PROP := PROP) g γs) := by
+instance eraName_persistent (g : Nat) (γs : EraNames) :
+    Persistent (eraName (PROP := PROP) g γs) := by
   unfold eraName
   infer_instance
 
@@ -314,7 +315,8 @@ theorem resvVar_update (γs : EraNames) (r₁ r₂ r : Option HartId) :
   iapply ghostVar_halves_update $$ H₁ H₂
 
 theorem queueVar_update (γs : EraNames) (q₁ q₂ q : List Nat) :
-    queueVar (PROP := PROP) γs q₁ ⊢ queueVar γs q₂ ==∗ ⌜q₁ = q₂⌝ ∗ queueVar γs q ∗ queueVar γs q := by
+    queueVar (PROP := PROP) γs q₁ ⊢
+      queueVar γs q₂ ==∗ ⌜q₁ = q₂⌝ ∗ queueVar γs q ∗ queueVar γs q := by
   unfold queueVar
   iintro H₁ H₂
   iapply ghostVar_halves_update $$ H₁ H₂
@@ -803,7 +805,8 @@ See `docs/toymach.md`, §6. -/
 
 section HartFair
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ModelGS Idx GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ModelGS Idx GS]
 
 /-- The assumptions whose counts a thread's weakest precondition holds: those the thread owns,
 but its own progress assumption `progress i`, whose count a hart's entry in the ledger holds. -/
@@ -842,7 +845,8 @@ def hartFresh (j : ThreadId) (B : OblIds) : PROP :=
 
 
 /-- The fairness part with a witness at the count is the fairness part. -/
-theorem hartFresh_fair (j : ThreadId) (B : OblIds) : hartFresh (PROP := PROP) j B ⊢ hartFair j B := by
+theorem hartFresh_fair (j : ThreadId) (B : OblIds) :
+    hartFresh (PROP := PROP) j B ⊢ hartFair j B := by
   unfold hartFresh hartFair
   iintro ⟨%e, Hc, Hr, Hw⟩
   iexists e
@@ -1127,7 +1131,8 @@ end HartFair
 
 section LedgerEntry
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ModelGS Idx GS] [ToyGS GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ModelGS Idx GS] [ToyGS GS]
 
 /-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, fuel of each
 of its obligations at the rank of the program, scaled by `hartUnit` for a hart, and a hart's
@@ -1271,7 +1276,8 @@ end LedgerEntry
 
 section Ledger
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ModelGS Idx GS] [ToyGS GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ModelGS Idx GS] [ToyGS GS]
 
 /-- The assumptions whose counts the weakest precondition of thread `j`, running `e`, holds:
 `ThOwns j` for a hart, whose entry holds the count of `progress j`, and all those `j` owns
@@ -1468,7 +1474,8 @@ end Ledger
 
 section Interp
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ModelGS Idx GS] [ToyGS GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [ModelGS Idx GS] [ToyGS GS]
 
 /-- The certificate of era `g`: its names are `γs`. -/
 def isEra (g : Nat) (γs : EraNames) : PROP := eraName g γs

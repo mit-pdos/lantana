@@ -249,7 +249,8 @@ theorem guarAt_resvContent (g : Nat) (γs : EraNames) {s : Lv} :
     ⊢@{PROP} resvContent g γs ⊨ₜ[s] resvSpec g :=
   guarAt_state _ _ (resvContent_fact g γs)
 
-variable [EraLabels PROP] {cr : Nat → EraNames → K} [∀ g γs, Stored (resvContent (PROP := PROP) g γs) (cr g γs)]
+variable [EraLabels PROP] {cr : Nat → EraNames → K}
+  [∀ g γs, Stored (resvContent (PROP := PROP) g γs) (cr g γs)]
   {ce : Nat → CrashRegistry.Names → K}
   [∀ g γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce g γr)]
 

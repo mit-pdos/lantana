@@ -50,7 +50,8 @@ instance eraOver_hasRank (g : Nat) : HasRank (eraOver (PROP := IProp GF) g) Rank
   unfold eraOver
   infer_instance
 
-instance powerVar_hasRank (g : Nat) (p : Bool) : HasRank (powerVar (PROP := IProp GF) g p) Rank.zero := by
+instance powerVar_hasRank (g : Nat) (p : Bool) :
+    HasRank (powerVar (PROP := IProp GF) g p) Rank.zero := by
   unfold powerVar
   infer_instance
 
@@ -58,11 +59,13 @@ instance genAuth_hasRank (g : Nat) : HasRank (genAuth (PROP := IProp GF) g) Rank
   unfold genAuth
   infer_instance
 
-instance eventsVar_hasRank (es : List Event) : HasRank (eventsVar (PROP := IProp GF) es) Rank.zero := by
+instance eventsVar_hasRank (es : List Event) :
+    HasRank (eventsVar (PROP := IProp GF) es) Rank.zero := by
   unfold eventsVar
   infer_instance
 
-instance erasAuth_hasRank (l : List EraNames) : HasRank (erasAuth (PROP := IProp GF) l) Rank.zero := by
+instance erasAuth_hasRank (l : List EraNames) :
+    HasRank (erasAuth (PROP := IProp GF) l) Rank.zero := by
   unfold erasAuth
   infer_instance
 
@@ -170,7 +173,8 @@ section Ledger
 
 variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF.G]
 
-instance ledger_hasRank (tp : ThreadPool Expr) : HasRank (ledger (PROP := IProp GF) tp) Rank.zero := by
+instance ledger_hasRank (tp : ThreadPool Expr) :
+    HasRank (ledger (PROP := IProp GF) tp) Rank.zero := by
   unfold ledger
   infer_instance
 

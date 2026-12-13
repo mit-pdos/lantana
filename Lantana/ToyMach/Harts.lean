@@ -122,7 +122,8 @@ theorem storeN_subset_diff_regN (g : Nat) :
 resource `R` that guarantees the promise's goal (`hR`) and keeps the registry's link when the
 promise goes (`hlink`); it goes on at the empty bill. -/
 theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
-    {c : Idx → Nat} {γr : CrashRegistry.Names} {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {k : OblId} {t : Promise}
+    {c : Idx → Nat} {γr : CrashRegistry.Names} {ce : K}
+    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {k : OblId} {t : Promise}
     {R : PROP} {m : Prog} (hR : ⊢ R ⊨ₜ[Level.zero] (eraSpec (PROP := PROP) g).goal t)
     (hlink : ∀ tags : OblMap Promise, get? tags k = some t →
       R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
@@ -162,7 +163,8 @@ theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId
 /-- **A hart at its halt discharges its promise**, as `wpHartAt_discharge`, and halts at the
 empty bill. -/
 theorem wpHartAt_halt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
-    {c : Idx → Nat} {γr : CrashRegistry.Names} {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {k : OblId} {t : Promise}
+    {c : Idx → Nat} {γr : CrashRegistry.Names} {ce : K}
+    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {k : OblId} {t : Promise}
     {R : PROP} (hR : ⊢ R ⊨ₜ[Level.zero] (eraSpec (PROP := PROP) g).goal t)
     (hlink : ∀ tags : OblMap Promise, get? tags k = some t →
       R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
@@ -403,7 +405,8 @@ theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry
 promise: each lap's load observes `k₁` as an obligation witness, by induction on the budget `α`;
 once `k₁` is discharged the secondary waits for the flag to be visible (`spin_wait_inv`). -/
 theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names}
-    {k₁ k₂ : OblId} {i : ThreadId} {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
+    {k₁ k₂ : OblId} {i : ThreadId} {ce : K}
+    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
     [Stored (storeContent (PROP := PROP) g γs γr k₁) cf] {cr : K}
     [Stored (resvContent (PROP := PROP) g γs) cr] (α : Fuel) :
     ∀ c : Idx → Nat,

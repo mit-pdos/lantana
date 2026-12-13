@@ -170,7 +170,8 @@ def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event PROP Promise (Level.
     exact guarAt_state _ _ fun _ _ _ => stateInterp_eraOver
 
 /-- The labels of an era's group are those of `EraLabels`. -/
-theorem eraSpec_labels (g : Nat) : (eraSpec (PROP := PROP) g).labels = EraLabels.labels (PROP := PROP) :=
+theorem eraSpec_labels (g : Nat) :
+    (eraSpec (PROP := PROP) g).labels = EraLabels.labels (PROP := PROP) :=
   rfl
 
 /-- The link of an era's group is its secondary's part and its device's part. -/
@@ -311,7 +312,8 @@ theorem guarAt_eraOver_goal (g : Nat) (t : Promise) {s : Lv} :
     ipureintro
     exact .inr h
 
-/-- The record of the halted secondary guarantees, at any level, the goal of the secondary's promise. -/
+/-- The record of the halted secondary guarantees, at any level, the goal of the secondary's
+promise. -/
 theorem guarAt_hartHalted_secHalts (g : Nat) {s : Lv} :
     ⊢@{PROP} hartHalted (3 * g + 2) g .secondary ⊨ₜ[s]
       (eraSpec (PROP := PROP) g).goal .secHalts := by
@@ -322,8 +324,8 @@ theorem guarAt_hartHalted_secHalts (g : Nat) {s : Lv} :
   ipureintro
   exact .inl h
 
-/-- A snapshot of an era's stores that holds the flag guarantees, at any level, the goal of the flag's
-promise. -/
+/-- A snapshot of an era's stores that holds the flag guarantees, at any level, the goal of the
+flag's promise. -/
 theorem guarAt_storesSnap_flagStored (g : Nat) (γs : EraNames) {s : Lv} :
     ⊢@{PROP} iprop(eraName g γs ∗ storesSnap γs [0, 1]) ⊨ₜ[s]
       (eraSpec (PROP := PROP) g).goal .flagStored := by
@@ -360,8 +362,8 @@ theorem guarAt_outSnap (g : Nat) (γs : EraNames) (bs : List Nat) {s : Lv} :
     ipureintro
     exact .inr (lt_gen_of_not_live h hl)
 
-/-- A snapshot of more than `m` bytes an era has emitted guarantees, at any level, the goal of the device's
-promise `devPops m`. -/
+/-- A snapshot of more than `m` bytes an era has emitted guarantees, at any level, the goal of the
+device's promise `devPops m`. -/
 theorem guarAt_outSnap_devPops {g m : Nat} {γs : EraNames} {bs : List Nat} {s : Lv}
     (hm : m < bs.length) :
     ⊢@{PROP} iprop(eraName g γs ∗ outSnap γs bs) ⊨ₜ[s]
@@ -379,8 +381,8 @@ theorem guarAt_outSnap_devPops {g m : Nat} {γs : EraNames} {bs : List Nat} {s :
     ipureintro
     exact .inr (lt_gen_of_not_live h hl)
 
-/-- Half of an era's queue at the empty queue guarantees, at any level, the goal of the device's promise
-`devPops m`. -/
+/-- Half of an era's queue at the empty queue guarantees, at any level, the goal of the device's
+promise `devPops m`. -/
 theorem guarAt_queueVar_devPops {g m : Nat} {γs : EraNames} {s : Lv} :
     ⊢@{PROP} iprop(eraName g γs ∗ queueVar γs []) ⊨ₜ[s]
       (eraSpec (PROP := PROP) g).goal (.devPops m) := by
@@ -548,7 +550,8 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure)
   imod Hm $$ He with ⟨%γs, #Hn, Hμ, Ho, Hp, Hm⟩
   have hlen := hS.shape.length_of_pow_eq_false hp
   icases forks_split tp.length (powerFork σ.gen).length $$ Hforks with ⟨Hnodes, HGs⟩
-  have hla := ledger_append (PROP := PROP) (tp.set i Expr.power) (powerFork σ.gen) (by simp [powerFork])
+  have hla := ledger_append (PROP := PROP) (tp.set i Expr.power) (powerFork σ.gen)
+    (by simp [powerFork])
   rw [List.length_set] at hla
   imod hla $$ [Hl HG HGs] with ⟨Hl, Hcs⟩
   · iframe HGs

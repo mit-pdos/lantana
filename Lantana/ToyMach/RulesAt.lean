@@ -29,7 +29,8 @@ open scoped Lantana.Measure
 open Iris.ProgramLogic (PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+  [DecGS PROP K] [ModelGS Idx GS]
   [TemporalGS Expr State Event Lv GS] [ToyGS GS]
   [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
 
