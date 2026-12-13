@@ -65,20 +65,18 @@ The code has one instruction at each label, and after each instruction a `jump` 
 label.  That jump is the *boundary* of the instruction: it is where the proof pays for the next
 one (§6).  Both programs start with a jump, so every instruction starts at a boundary.
 
-```lean
-def code : Label → Prog
-  | .send1 => .send 1 (.jump .send2)
-  | .send2 => .send 2 (.jump .storeFlag)
-  | .storeFlag => .store 1 (.jump .stop)
-  | .stop => .halt
-  | .spin => .reserve (.jump .spinLoad)
-  | .spinLoad => .load fun v => .jump (if v = 1 then .spinExit else .spinAgain)
-  | .spinExit => .release (.jump .stop)
-  | .spinAgain => .release (.jump .spin)
+    def code : Label → Prog
+      | .send1 => .send 1 (.jump .send2)
+      | .send2 => .send 2 (.jump .storeFlag)
+      | .storeFlag => .store 1 (.jump .stop)
+      | .stop => .halt
+      | .spin => .reserve (.jump .spinLoad)
+      | .spinLoad => .load fun v => .jump (if v = 1 then .spinExit else .spinAgain)
+      | .spinExit => .release (.jump .stop)
+      | .spinAgain => .release (.jump .spin)
 
-def primaryProg : Prog := .jump .send1
-def secondaryProg : Prog := .jump .spin
-```
+    def primaryProg : Prog := .jump .send1
+    def secondaryProg : Prog := .jump .spin
 
 A load branches on the value it read, because the machine has no register to keep it in.
 
@@ -178,19 +176,17 @@ certificate, the counts of the assumptions the thread owns but its progress assu
 count is in the ledger (§6), and the thread's half of the record of its bill
 (`ThOwns` in `Lantana/ToyMach/Resources.lean`, the rest in `Lantana/ToyMach/BaseLemmas.lean`):
 
-```lean
-abbrev ThOwns (i : ThreadId) : Idx → Prop := fun f => f.owner = i ∧ f ≠ .progress i
+    abbrev ThOwns (i : ThreadId) : Idx → Prop := fun f => f.owner = i ∧ f ≠ .progress i
 
-def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
-    (m : Prog) (rh : lwp.Hyp Expr Val PROP := ⊥)
-    (gh : lwp.Hyp Expr Val PROP := ⊥) : PROP :=
-  iprop(isEra g γs -∗ Fair.countsOn (ThOwns i) c -∗ billIs i B -∗
-    lWP⟨rh, gh⟩ (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
+    def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
+        (m : Prog) (rh : lwp.Hyp Expr Val PROP := ⊥)
+        (gh : lwp.Hyp Expr Val PROP := ⊥) : PROP :=
+      iprop(isEra g γs -∗ Fair.countsOn (ThOwns i) c -∗ billIs i B -∗
+        lWP⟨rh, gh⟩ (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
-def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) (rh : lwp.Hyp Expr Val PROP := ⊥)
-    (gh : lwp.Hyp Expr Val PROP := ⊥) : PROP :=
-  iprop(∀ i c, wpHartAt γs g h i c ∅ m rh gh)
-```
+    def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) (rh : lwp.Hyp Expr Val PROP := ⊥)
+        (gh : lwp.Hyp Expr Val PROP := ⊥) : PROP :=
+      iprop(∀ i c, wpHartAt γs g h i c ∅ m rh gh)
 
 `wpHartAt` is the form at one thread id, exact counts and a bill `B`, for a proof that waits
 on a fairness assumption (§5) or owes obligations (§6).  `wpHart` is uniform in the thread and
@@ -211,13 +207,11 @@ lemma for each other form change the hypotheses.
 preconditions, the states `x` that satisfy `I x` (on `lwp_coind_gen_le`,
 `Lantana/ProgramLogic/Coind.lean`):
 
-```lean
-theorem wpHart_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {h : HartId}
-    {m : A → Prog} :
-    □ (∀ gh' : lwp.Hyp Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
-        □ (∀ x, I x -∗ wpHart γs g h (m x) gh' gh') -∗ ∀ x, I x -∗ wpHart γs g h (m x) rh gh') ⊢
-      ∀ x, I x -∗ wpHart γs g h (m x) rh gh
-```
+    theorem wpHart_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {h : HartId}
+        {m : A → Prog} :
+        □ (∀ gh' : lwp.Hyp Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
+            □ (∀ x, I x -∗ wpHart γs g h (m x) gh' gh') -∗ ∀ x, I x -∗ wpHart γs g h (m x) rh gh') ⊢
+          ∀ x, I x -∗ wpHart γs g h (m x) rh gh
 
 The body proves the family at `⟨rh, gh'⟩` with the family at `⟨gh', gh'⟩` as a hypothesis, so
 it may use the family only after a step.  `gh ≤ gh'` lets it raise the hypotheses of what it
@@ -230,12 +224,10 @@ the power thread (§4.2) are proved by coinduction.
 The weakest preconditions and the lemmas are stated over the common interface, at the
 decoder of the development and with the toy's ghost state at a ghost signature `GS`:
 
-```lean
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [DecGS PROP K] [ModelGS Idx GS]
-  [TemporalGS Expr State Event Lv GS] [ToyGS GS]
-  [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
-```
+    variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+      [DecGS PROP K] [ModelGS Idx GS]
+      [TemporalGS Expr State Event Lv GS] [ToyGS GS]
+      [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
 
 An update may open every invariant whose name is in its mask.  At a world `GF` of the tower,
 the toy's classes have forms at the world (`ToyGpreS GF`, `ToyGS GF`, `EraLabels GF`,
@@ -282,22 +274,18 @@ names a bill, a piece of a thread's node or a count.
 A rule comes in two forms.  The owned form takes the half of the mirror that the step changes
 and a continuation:
 
-```lean
-theorem wpHart_send {b : Nat} {k : Prog} {q : List Nat} :
-    queueVar γs q ⊢@{PROP} (queueVar γs (q ++ [b]) -∗ wpHart γs g h k gh gh) -∗
-      wpHart γs g h (.send b k) rh gh
-```
+    theorem wpHart_send {b : Nat} {k : Prog} {q : List Nat} :
+        queueVar γs q ⊢@{PROP} (queueVar γs (q ++ [b]) -∗ wpHart γs g h k gh gh) -∗
+          wpHart γs g h (.send b k) rh gh
 
 The machine has no values, so there is no atomicity rule to open an invariant around an `lWP`.
 The `_acc` form does it instead: the caller supplies the half under an update that opens its
 invariants, and gives the continuation under the update that closes them.
 
-```lean
-theorem wpHart_send_acc {b : Nat} {k : Prog} :
-    (|={⊤,∅}=> ∃ q, queueVar γs q ∗
-      (queueVar γs (q ++ [b]) ={∅,⊤}=∗ wpHart γs g h k gh gh))
-      ⊢@{PROP} wpHart γs g h (.send b k) rh gh
-```
+    theorem wpHart_send_acc {b : Nat} {k : Prog} :
+        (|={⊤,∅}=> ∃ q, queueVar γs q ∗
+          (queueVar γs (q ++ [b]) ={∅,⊤}=∗ wpHart γs g h k gh gh))
+          ⊢@{PROP} wpHart γs g h (.send b k) rh gh
 
 | instruction | rules | fragment |
 |---|---|---|
@@ -316,13 +304,11 @@ that is a behavior, is fairly scheduled and on which the declared assumptions ho
 (`toy_theorem`, `Lantana/ToyMach/Ranks/Liveness.lean`; `toy_theorem_of_strongFair` asks for
 strong fairness of the three families instead):
 
-```lean
-theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
-    (hfair : fairScheduling τ)
-    (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
-    (hinit : (τ.seq 0).cfg = (initPool, initState)) :
-    noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ
-```
+    theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
+        (hfair : fairScheduling τ)
+        (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
+        (hinit : (τ.seq 0).cfg = (initPool, initState)) :
+        noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ
 
 | item | property | statement | Lean |
 |---|---|---|---|
@@ -348,12 +334,11 @@ that `lwp_adequacy_temporal_notStuck_si_late_at` hands over) to one proof of the
 ghost state in `ToyGF`, for a resource that guarantees a trace property `G` at some level, and
 for the power thread's weakest precondition from that resource:
 
-```lean
-    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF.G],
-      ⊢ powerVar 0 false -∗ eventsVar [] -∗
-        |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
-          (P -∗ |={⊤}=>m wpPower 0))
-```
+        (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G]
+            [ToyGS ToyGF.G],
+          ⊢ powerVar 0 false -∗ eventsVar [] -∗
+            |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
+              (P -∗ |={⊤}=>m wpPower 0))
 
 `toy_adequacy` takes the resource with its rank instead (`P : IPropAt ToyGF s` with
 `P.1 ⊨ₜ G`, the guarantee at the rank of `P`), and is a corollary of `toy_adequacy_at`.
@@ -405,10 +390,8 @@ above its group's, `Level.succ Level.zero` (§7).  The global content `toyConten
 so it guarantees its reading at the second level above the least, where it reads their
 records, and `toyAlways` is at that level:
 
-```lean
-def toyAlways {c : K} [Stored (toyContent (PROP := PROP)) c] : PROP :=
-  alwaysIGuarAt (Level.succ (Level.succ Level.zero) : Lv) eventsN toyContent toySpec
-```
+    def toyAlways {c : K} [Stored (toyContent (PROP := PROP)) c] : PROP :=
+      alwaysIGuarAt (Level.succ (Level.succ Level.zero) : Lv) eventsN toyContent toySpec
 
 In the tower (`Lantana/ToyMach/Ranks/Invariants.lean`, `Lantana/ToyMach/Ranks/Harts.lean`)
 each of these formulas has a rank, found by instance search (`HasRank`), and its content is
@@ -421,12 +404,10 @@ and `storeContent`, are at `Rank.zero`, so `sendInv` and `resvAlways` are at
 
 The reservation's fact is read from the invariant's content and the state interpretation:
 
-```lean
-theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Event)
-    (tp : ThreadPool Expr) :
-    stateInterp σ es tp ∗ resvContent g γs ⊢@{PROP}
-      ⌜σ.Live g → σ.m.resv ≠ some .primary⌝
-```
+    theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Event)
+        (tp : ThreadPool Expr) :
+        stateInterp σ es tp ∗ resvContent g γs ⊢@{PROP}
+          ⌜σ.Live g → σ.m.resv ≠ some .primary⌝
 
 Its guarantee is the rule for a state fact, at any level (`guarAt_resvContent`, by
 `guarAt_state`; `docs/adequacy.md`, §2.1); `guar_resvContent` is its form in the tower, at the
@@ -437,13 +418,11 @@ era without knowing whether its era is still the current one.  They sit in the g
 while the era is open (`toyContent`), and the global guarantee reads their records
 (`guarAt_toyContent`, at `Level.succ (Level.succ Level.zero)`; `guar_toyContent` in the tower):
 
-```lean
-def toySpec : TrProp (EventCfg Expr State Event) :=
-  TrProp.stateEvents (fun _ es _ => EventsWellFormed es) ∧ₜ
-    (TrProp.state (fun σ _ => σ.pow = false) ∨ₜ
-      ∃ₜ g : Nat, TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ
-        □ₜ (eraReadings g).spec)
-```
+    def toySpec : TrProp (EventCfg Expr State Event) :=
+      TrProp.stateEvents (fun _ es _ => EventsWellFormed es) ∧ₜ
+        (TrProp.state (fun σ _ => σ.pow = false) ∨ₜ
+          ∃ₜ g : Nat, TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ
+            □ₜ (eraReadings g).spec)
 
 At every position the events so far are well formed, and the power is off or, at the current
 generation `g`, the reservation's fact of era `g` and the reading of era `g`'s group hold from
@@ -483,12 +462,10 @@ The start (`toy_start`) is the premise of `toy_adequacy_at` for `G := □ₜ toy
 allocates the global formula in the model update that adequacy offers, and gives it as the
 resource, with the power thread's weakest precondition:
 
-```lean
-theorem toy_start :
-    ⊢@{PROP} powerVar 0 false -∗ eventsVar [] -∗
-      |={⊤}=>m ∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] □ₜ toySpec) ∗ P ∗
-        (P -∗ |={⊤}=>m wpPower 0)
-```
+    theorem toy_start :
+        ⊢@{PROP} powerVar 0 false -∗ eventsVar [] -∗
+          |={⊤}=>m ∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] □ₜ toySpec) ∗ P ∗
+            (P -∗ |={⊤}=>m wpPower 0)
 
 The resource is `toyAlways`, at the level `Level.succ (Level.succ Level.zero)` (§4.1).  An
 "always" formula guarantees its reading always at any level above its own
@@ -533,12 +510,10 @@ The wait (`Lantana/ToyMach/Wait.lean`).  With the stores of the era frozen at `[
 invariant, whose content is stored under a label (`[Stored (storesHalf γs [0, 1]) ch]`), and the
 reservation in the era's formula, the secondary's loop is proved with a witness of `visible i 1`:
 
-```lean
-theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {kw : FairWitId}
-    {e : Nat} (he : c (.visible i 1) = e) :
-    inv N (storesHalf γs [0, 1]) ⊢@{PROP} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
-      Fair.fuels kw α F -∗ wpHartAt γs g .secondary i c ∅ (code .spin) rh gh
-```
+    theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {kw : FairWitId}
+        {e : Nat} (he : c (.visible i 1) = e) :
+        inv N (storesHalf γs [0, 1]) ⊢@{PROP} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
+          Fair.fuels kw α F -∗ wpHartAt γs g .secondary i c ∅ (code .spin) rh gh
 
 The proof is an induction on the witness's budget `α`, not a coinduction.  A stale load
 returns the credit, which lowers the budget (`Fair.fuels_decr`); a fresh load reads 1 and the
@@ -579,21 +554,17 @@ what `j` runs:
 The large unit of a hart has a name, so that the rules do not depend on its measure.  It is
 the rank of any program, scaled by `hartUnit`, and a `hartUnit`.
 
-```lean
-abbrev hartUnit : Measure := 1 + 1 * ▽
-abbrev hartLarge : Measure := hartUnit * ℵ + hartUnit
-```
+    abbrev hartUnit : Measure := 1 + 1 * ▽
+    abbrev hartLarge : Measure := hartUnit * ℵ + hartUnit
 
 **The fairness part of a hart's entry.**  A blocked store keeps the program, so the rank pays
 nothing for it.  It is an attempt of `progress j` that the machine refuses, so a fairness
 witness of `progress j` at its count gets a credit for it.  The entry holds that witness, with
 the count it needs (`Lantana/ToyMach/Resources.lean`):
 
-```lean
-def hartFair (j : ThreadId) (B : OblIds) : PROP :=
-  iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗
-    (hartWit j e B ∨ Obl.fuels B (1 * ▽)))
-```
+    def hartFair (j : ThreadId) (B : OblIds) : PROP :=
+      iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗
+        (hartWit j e B ∨ Obl.fuels B (1 * ▽)))
 
 The count `e` of `progress j`, a reserve of one unit of each obligation, which pays a blocked
 store before its credit arrives, and either a witness of `progress j` at `e` whose package
@@ -627,16 +598,14 @@ holds.  The base lemma asks for it once the step is known (`wpHartAt_lift_gen`,
 **The fuel of a lap.**  A *lap* is one pass of a loop, and its fuel is one large unit of each
 obligation for each of its instructions (`Lantana/ToyMach/RulesAt.lean`).
 
-```lean
-def lapFuels (B : OblIds) : Nat → PROP
-  | 0 => iprop(emp)
-  | n + 1 => iprop(Obl.fuels B hartLarge ∗ lapFuels B n)
-def lapMeasure : Nat → Measure
-  | 0 => 0
-  | n + 1 => lapMeasure n + hartLarge
-def lapPackage (B : OblIds) (ℓ : Layer) (n : Nat) : OblMap (Layer × Measure) :=
-  FiniteMap.ofSet (ℓ, lapMeasure n) B
-```
+    def lapFuels (B : OblIds) : Nat → PROP
+      | 0 => iprop(emp)
+      | n + 1 => iprop(Obl.fuels B hartLarge ∗ lapFuels B n)
+    def lapMeasure : Nat → Measure
+      | 0 => 0
+      | n + 1 => lapMeasure n + hartLarge
+    def lapPackage (B : OblIds) (ℓ : Layer) (n : Nat) : OblMap (Layer × Measure) :=
+      FiniteMap.ofSet (ℓ, lapMeasure n) B
 
 `lapFuels B n` is what a proof holds for `n` instructions, and `lapMeasure n` is its measure.
 `lapPackage B ℓ n` is the package of a witness that pays a lap of `n` instructions at each
@@ -652,14 +621,12 @@ credit.
 therefore holds a reserve, and a witness refills it at each credit.  The wait of a secondary
 that owes one obligation `k`:
 
-```lean
-theorem spin_wait_obl (N : Namespace) (α : Fuel) {kw : FairWitId} {e : Nat} {k : OblId}
-    {ℓ : Layer} (he : c (.visible i 1) = e) :
-    inv N (storesHalf γs [0, 1]) ⊢@{PROP} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
-      Fair.fuels kw α (lapPackage {k} ℓ 3) -∗ Obl.fuels {k} hartLarge -∗
-      (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit) gh gh) -∗
-      wpHartAt γs g .secondary i c {k} (code .spin) rh gh
-```
+    theorem spin_wait_obl (N : Namespace) (α : Fuel) {kw : FairWitId} {e : Nat} {k : OblId}
+        {ℓ : Layer} (he : c (.visible i 1) = e) :
+        inv N (storesHalf γs [0, 1]) ⊢@{PROP} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
+          Fair.fuels kw α (lapPackage {k} ℓ 3) -∗ Obl.fuels {k} hartLarge -∗
+          (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit) gh gh) -∗
+          wpHartAt γs g .secondary i c {k} (code .spin) rh gh
 
 A lap of the secondary has three instructions: the reserve, the load and the release.  The wait
 holds the large unit of the boundary in front of its load.  A stale load's credit pays the three
@@ -671,17 +638,15 @@ the two boundaries from the exit to the halt (`spin_exit`).
 **Changing a bill.**  The ledger's operations are model updates for whoever holds the
 thread's half of the record, at any mask:
 
-```lean
-theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (μ : Measure) :
-    billIs j B ⊢@{PROP} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
-      thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗ Obl.fuel k ℓ μ
-theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPset} :
-    billIs j B ⊢@{PROP} Obl.discharged k -∗ |={E}=>m billIs j (B.erase k)
-theorem wpHartAt_bill {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
-    {B : OblIds} {m : Prog} :
-    (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpHartAt γs g h i c B' m rh gh) ⊢@{PROP}
-      wpHartAt γs g h i c B m rh gh
-```
+    theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (μ : Measure) :
+        billIs j B ⊢@{PROP} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
+          thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗ Obl.fuel k ℓ μ
+    theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPset} :
+        billIs j B ⊢@{PROP} Obl.discharged k -∗ |={E}=>m billIs j (B.erase k)
+    theorem wpHartAt_bill {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
+        {B : OblIds} {m : Prog} :
+        (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpHartAt γs g h i c B' m rh gh) ⊢@{PROP}
+          wpHartAt γs g h i c B m rh gh
 
 `bill_obl_new` makes an obligation under thread `j`: it joins the bill, the entry receives its
 fuel, and the caller gets a reserve `μ` of its choice.  A model update has custody of the state
@@ -713,9 +678,7 @@ ghost state, and `eraSpec g` is built on them.
 
 The group is at the least level:
 
-```lean
-def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event PROP Promise (Level.zero : Lv)
-```
+    def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event PROP Promise (Level.zero : Lv)
 
 The formulas of its promises (`True` and `eraOver g`) guarantee their readings at that level,
 and so do its link and its dead state.  The content of the promise `k` of era `g` with tag `t`
@@ -723,15 +686,13 @@ is `eraPromiseContent g t k`, `True` until the goal of `t` at the least level or
 of `k`.  The labels of the group, and the label under which each such
 content is stored, are those of the development's instance of `EraLabels PROP`:
 
-```lean
-class EraLabels (PROP : Type _) {Lv : outParam (Type _)} [Level Lv] {GS : outParam GSig}
-    {Nm K : outParam (Type _)} [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS]
-    [TemporalGS Expr State Event Lv GS] where
-  labels : K → Prop
-  label : Nat → Promise → OblId → K
-  stored : ∀ g t k, Stored (eraPromiseContent (PROP := PROP) g t k) (label g t k)
-  label_mem : ∀ g t k, labels (label g t k)
-```
+    class EraLabels (PROP : Type _) {Lv : outParam (Type _)} [Level Lv] {GS : outParam GSig}
+        {Nm K : outParam (Type _)} [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS]
+        [TemporalGS Expr State Event Lv GS] where
+      labels : K → Prop
+      label : Nat → Promise → OblId → K
+      stored : ∀ g t k, Stored (eraPromiseContent (PROP := PROP) g t k) (label g t k)
+      label_mem : ∀ g t k, labels (label g t k)
 
 The registry of era `g` is an "always" formula at `Level.succ Level.zero`, its content stored
 under a label `ce γr` that the caller gives with its `Stored` instance.  In the tower
@@ -780,17 +741,15 @@ must hold from the moment the registry is registered.
 
 **The cut** (`wpPower_cut_era`).
 
-```lean
-theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E : CoPset)
-    (hE : ↑(eraSpec (PROP := PROP) g).N ⊆ E) {ce : K}
-    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP}
-      CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗ powerVar g true -∗
-      (∀ es, ⌜Eras es g true⌝ -∗ eventsVar es ={⊤, E}=∗
-        |={E, ⊤}=> eventsVar (es ++ [.powerOff]) ∗
-          (powerVar (g + 1) false -∗ eraOver g -∗ wpPower i gh gh)) -∗
-      wpPower i rh gh
-```
+    theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E : CoPset)
+        (hE : ↑(eraSpec (PROP := PROP) g).N ⊆ E) {ce : K}
+        [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] :
+        CrashRegistry.registry (eraSpec g) γr ⊢@{PROP}
+          CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗ powerVar g true -∗
+          (∀ es, ⌜Eras es g true⌝ -∗ eventsVar es ={⊤, E}=∗
+            |={E, ⊤}=> eventsVar (es ++ [.powerOff]) ∗
+              (powerVar (g + 1) false -∗ eraOver g -∗ wpPower i gh gh)) -∗
+          wpPower i rh gh
 
 What the power thread does, in order:
 
@@ -827,22 +786,21 @@ Each hart starts with a bill of one obligation, its promise, and is proved at th
 (`Lantana/ToyMach/Harts.lean`): it pays its steps, discharges the promise, and halts at the
 empty bill.
 
-```lean
-theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
-    (k : OblId) {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
-    [Stored (storeContent (PROP := PROP) g γs γr k) cf] {cs : K}
-    [Stored (sendContent (PROP := PROP) γs γ) cs] :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} storeInv g γs γr k -∗ sendInv g γs γ -∗
-      sentVar γ [] -∗ storesQuarter γs [0] -∗ primaryPromise γr g k primaryReserve -∗
-      wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg rh gh
-theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId)
-    {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
-    [Stored (storeContent (PROP := PROP) g γs γr k₁) cf] {cr : K}
-    [Stored (resvContent (PROP := PROP) g γs) cr] :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} storeInv g γs γr k₁ -∗
-      resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
-      wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh
-```
+    theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
+        (k : OblId) {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce]
+        {cf : K}
+        [Stored (storeContent (PROP := PROP) g γs γr k) cf] {cs : K}
+        [Stored (sendContent (PROP := PROP) γs γ) cs] :
+        CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} storeInv g γs γr k -∗ sendInv g γs γ -∗
+          sentVar γ [] -∗ storesQuarter γs [0] -∗ primaryPromise γr g k primaryReserve -∗
+          wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg rh gh
+    theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId)
+        {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
+        [Stored (storeContent (PROP := PROP) g γs γr k₁) cf] {cr : K}
+        [Stored (resvContent (PROP := PROP) g γs) cr] :
+        CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} storeInv g γs γr k₁ -∗
+          resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
+          wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh
 
 Each takes the labels of the contents it holds, with their `Stored` instances: the content of
 the era's registry, of the invariant on the flag, and of the invariant on what was sent or of
@@ -884,35 +842,32 @@ nothing.
 
 **A discharge in front of an instruction** is packaged once for both harts:
 
-```lean
-theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
-    {c : Idx → Nat} {γr : CrashRegistry.Names} {ce : K}
-    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {k : OblId} {t : Promise}
-    {R : PROP} {m : Prog} (hR : ⊢ R ⊨ₜ[Level.zero] (eraSpec (PROP := PROP) g).goal t)
-    (hlink : ∀ tags : OblMap Promise, get? tags k = some t →
-      R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} R -∗
-      CrashRegistry.kids γr (.thread i) {k} -∗ CrashRegistry.own γr k t (.thread i) -∗
-      CrashRegistry.kids γr (.obl k) ∅ -∗ (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) -∗
-      wpHartAt γs g h i c ∅ m rh gh -∗ wpHartAt γs g h i c {k} m rh gh
-```
+    theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
+        {c : Idx → Nat} {γr : CrashRegistry.Names} {ce : K}
+        [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {k : OblId} {t : Promise}
+        {R : PROP} {m : Prog} (hR : ⊢ R ⊨ₜ[Level.zero] (eraSpec (PROP := PROP) g).goal t)
+        (hlink : ∀ tags : OblMap Promise, get? tags k = some t →
+          R ⊢ (eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) :
+        CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} R -∗
+          CrashRegistry.kids γr (.thread i) {k} -∗ CrashRegistry.own γr k t (.thread i) -∗
+          CrashRegistry.kids γr (.obl k) ∅ -∗
+          (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) -∗
+          wpHartAt γs g h i c ∅ m rh gh -∗ wpHartAt γs g h i c {k} m rh gh
 
 The resource `R` guarantees the goal at the least level, the level of the group (§7).  The
 lemma opens the registry, discharges with `CrashRegistry.promise_discharge_drop_at`, closes the
 registry with the link at the remaining tags, drops the promise from the bill
-(`bill_erase_discharged`), and goes on at the empty bill.  If the registry is dead, the era is over and the hart loops for
-ever (`wpHartAt_of_eraOver`).  `wpHartAt_halt_discharge` is the case of a hart at its halt.
+(`bill_erase_discharged`), and goes on at the empty bill.  If the registry is dead, the era is
+over and the hart loops for ever (`wpHartAt_of_eraOver`).  `wpHartAt_halt_discharge` is the case of a hart at its halt.
 
 The primary discharges as soon as its goal holds, in front of its last jump.  The secondary's
 goal is that it is at its halt, so it pays the two boundaries of its exit first.
 
 **The reserves.**  Each reserve counts instructions.
 
-```lean
-def primaryReserve : Measure := lapMeasure 3
-def secondaryReserve : Measure :=
-  lapMeasure 2 + lapMeasure 3 * ▽ + (lapMeasure 3 + lapMeasure 3 * ▽) + lapMeasure 2
-```
+    def primaryReserve : Measure := lapMeasure 3
+    def secondaryReserve : Measure :=
+      lapMeasure 2 + lapMeasure 3 * ▽ + (lapMeasure 3 + lapMeasure 3 * ▽) + lapMeasure 2
 
 | part | what it pays |
 |---|---|
@@ -936,13 +891,11 @@ No thread makes an obligation under another thread during the run.  The alternat
 obligation per queued byte made by the sender under the device, would need the device's bill
 record between the device's steps, which the device's weakest precondition holds.
 
-```lean
-theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
-    (k : OblId) {cs : K} [Stored (sendContent (PROP := PROP) γs γ) cs] :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} sendInv g γs γ -∗ toyAlways -∗
-      eraPromise γr g (3 * g + 3) k (.devPops 0) deviceReserve -∗
-      wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top rh gh
-```
+    theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
+        (k : OblId) {cs : K} [Stored (sendContent (PROP := PROP) γs γ) cs] :
+        CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} sendInv g γs γ -∗ toyAlways -∗
+          eraPromise γr g (3 * g + 3) k (.devPops 0) deviceReserve -∗
+          wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top rh gh
 
 Beside the label of the content on what was sent, it takes those of the global formula: the
 label `ct` of `toyContent` and the families `cr`, `ce` of the contents of every era's
@@ -955,14 +908,12 @@ unit back from the package.  The step to the pop arm lands below the loop head, 
 pays it and the large unit comes back, for the pop (`dev_top_wit`, an induction on the
 witness's budget):
 
-```lean
-theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
-    ∀ c : Idx → Nat, c (.arm i) = e →
-      (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop gh gh) ⊢@{PROP}
-        Fair.wit kw (.arm i) e -∗
-        Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (0, ℵ)) -∗ Obl.fuels {k} ℵ -∗
-        wpDevAt γs g i c {k} .top rh gh
-```
+    theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
+        ∀ c : Idx → Nat, c (.arm i) = e →
+          (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop gh gh) ⊢@{PROP}
+            Fair.wit kw (.arm i) e -∗
+            Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (0, ℵ)) -∗ Obl.fuels {k} ℵ -∗
+            wpDevAt γs g i c {k} .top rh gh
 
 At the pop arm, with the invariant on what was sent, the registry and the global formula open
 around the step:

@@ -557,26 +557,22 @@ A hart's instruction ends at a `jump`, its boundary, and the caller pays the bou
 large unit `hartLarge` of each obligation of the bill (`docs/toymach.md`, §6). The port writes
 that payment as a cost (`Lantana/Budget/ToyMach/Rules.lean:39`).
 
-```lean
-def instr : Budget.Cost := .seq (.loop (.wait (.steps 1))) (.wait (.steps 1))
-theorem instr_below (d : Depth) : instr.Below d
-theorem paid_instr : Budget.paid (PROP := PROP) B L instr ⊢ |==> Obl.fuels B hartLarge
-```
+    def instr : Budget.Cost := .seq (.loop (.wait (.steps 1))) (.wait (.steps 1))
+    theorem instr_below (d : Depth) : instr.Below d
+    theorem paid_instr : Budget.paid (PROP := PROP) B L instr ⊢ |==> Obl.fuels B hartLarge
 
 Proved: `hartLarge ≤ instr.measure` (`hartLarge_le_instr`); the two measures differ in the order
 of one sum. `instr` has no call, so a unit of any depth pays it, and so does the gas of any
 block. The boundary has two forms (`Lantana/Budget/ToyMach/Rules.lean:85`,
 `:96`).
 
-```lean
-theorem wpHartAt_jump_paid {l : Label} :
-    Budget.paid B L instr ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
-      wpHartAt γs g h i c B (.jump l) rh gh
-theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < μ) :
-    Budget.gas B L d μ ⊢@{PROP}
-      (Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
-      wpHartAt γs g h i c B (.jump l) rh gh
-```
+    theorem wpHartAt_jump_paid {l : Label} :
+        Budget.paid B L instr ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
+          wpHartAt γs g h i c B (.jump l) rh gh
+    theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < μ) :
+        Budget.gas B L d μ ⊢@{PROP}
+          (Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
+          wpHartAt γs g h i c B (.jump l) rh gh
 
 Both conclude at the coinduction hypotheses `⟨rh, gh⟩` and ask for the code at `l` at
 `⟨gh, gh⟩`, as ToyMach's own rules do (`docs/toymach.md`, §3.2), so that a loop of a hart may
@@ -591,17 +587,15 @@ A step of the device that does not land below costs `ℵ`. The device's three ru
 The rank of a label counts the boundaries from its code to the end of its block
 (`Lantana/Budget/ToyMach/Rules.lean:63`).
 
-```lean
-def rank : Label → Nat
-  | .send1 => 3
-  | .send2 => 2
-  | .storeFlag => 1
-  | .stop => 0
-  | .spinAgain => 4
-  | .spin => 3
-  | .spinLoad => 2
-  | .spinExit => 1
-```
+    def rank : Label → Nat
+      | .send1 => 3
+      | .send2 => 2
+      | .storeFlag => 1
+      | .stop => 0
+      | .spinAgain => 4
+      | .spin => 3
+      | .spinLoad => 2
+      | .spinExit => 1
 
 A jump inside a block lowers the rank, so the gas of the block pays it. `rank_lt` proves the
 comparison that `wpHartAt_jump_gas` asks. The tactic `gas_jump HG` applies the rule to the gas
@@ -634,10 +628,8 @@ the hart at the exit, at any counts. So a caller pays the unit of the callee and
 what the code after the callee needs. `secondary_spec` pays one instruction and two calls from
 the unit of its promise (`Lantana/Budget/ToyMach/Harts.lean:229`).
 
-```lean
-imod Budget.pay (.seq instr (.seq (.call flagWaitDepth) (.call exitDepth)))
-  ⟨instr_below _, by depth_lt, by depth_lt⟩ $$ HU with HU
-```
+    imod Budget.pay (.seq instr (.seq (.call flagWaitDepth) (.call exitDepth)))
+      ⟨instr_below _, by depth_lt, by depth_lt⟩ $$ HU with HU
 
 ### A wait in a block
 
@@ -650,13 +642,11 @@ three boundaries of a lap in the order of their ranks: `spinAgain`, `spin`, `spi
 statement `Q` of the wait is the hart at `code .spinLoad`
 (`Lantana/Budget/ToyMach/Wait.lean:59`).
 
-```lean
-imod Budget.enter_wait_gas $$ HU with ⟨HG, HW⟩
-imod Budget.gas_fair_ind kw α
-  iprop(∀ c' : Idx → Nat, ⌜c' (.visible i 1) = e⌝ -∗
-    (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit) gh gh) -∗
-    wpHartAt γs g .secondary i c' B (code .spinLoad) gh gh) $$ HW Hfu [] with HQ
-```
+    imod Budget.enter_wait_gas $$ HU with ⟨HG, HW⟩
+    imod Budget.gas_fair_ind kw α
+      iprop(∀ c' : Idx → Nat, ⌜c' (.visible i 1) = e⌝ -∗
+        (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit) gh gh) -∗
+        wpHartAt γs g .secondary i c' B (code .spinLoad) gh gh) $$ HW Hfu [] with HQ
 
 The step of the induction is persistent, so what a pass changes or uses up is an argument of
 `Q`. A load changes the thread's counts: `Q` quantifies them and keeps the equation on the
@@ -699,14 +689,12 @@ in `power_spec`, a coinduction by `wpPower_coind`, `Lantana/Budget/ToyMach/Progr
 
 The statement of the secondary changes in one word.
 
-```lean
--- Lantana/ToyMach/Harts.lean
-eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
-  wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh
--- Lantana/Budget/ToyMach/Harts.lean
-eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryDepth -∗
-  wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh
-```
+    -- Lantana/ToyMach/Harts.lean
+    eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
+      wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh
+    -- Lantana/Budget/ToyMach/Harts.lean
+    eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryDepth -∗
+      wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh
 
 `secondaryReserve` is `lapMeasure 2 + lapMeasure 3 * ▽ + (lapMeasure 3 + lapMeasure 3 * ▽) +
 lapMeasure 2`, a count of the boundaries of each part of the proof. `secondaryDepth` is
@@ -746,12 +734,10 @@ the level of its guarantee, and it hands over no fuel. `Budgeted.toy_theorem` ap
 `toy_adequacy_at` to it at the closed world `ToyGF`, where the stored contents have their native
 labels.
 
-```lean
-theorem toy_start :
-    ⊢@{PROP} powerVar 0 false -∗ eventsVar [] -∗
-      |={⊤}=>m ∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] □ₜ toySpec) ∗ P ∗
-        (P -∗ |={⊤}=>m wpPower 0)
-```
+    theorem toy_start :
+        ⊢@{PROP} powerVar 0 false -∗ eventsVar [] -∗
+          |={⊤}=>m ∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] □ₜ toySpec) ∗ P ∗
+            (P -∗ |={⊤}=>m wpPower 0)
 
 Proved: the port has no `sorry` and no axiom. `LantanaTest/ToyMach/Budget.lean` checks the axioms
 of every theorem of the port but `instr_below`, `hartLarge_le_instr` and `eraPromise_iff`, the
