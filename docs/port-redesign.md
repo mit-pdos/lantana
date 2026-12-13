@@ -381,7 +381,9 @@ What is known in a development is defined from the validity of its claims, a jud
 instances that hold the ghost names; with the decoder fixed first it would have to range over
 every set of instances. So soundness is stated with the decoder chosen after a basic update
 (`SoundG`), and each adequacy theorem has a form whose premise allocates, chooses the decoder
-and continues at it (suffix `_dec_late`); the forms at an ambient decoder are instances.
+and continues at it (suffix `_dec_late`); the forms at an ambient decoder are instances. For
+the same reason the claims take the interpretation of the temporal layer at the decoder of
+each knowledge (`TemporalInterpDec`): the registry's interpretation reads the decoder.
 
 On the tower, a development declares the claims of its world once, at its instances: the
 names, the body of each name as a function of a knowledge, the claims, the rank, and the proof
@@ -424,7 +426,7 @@ form; the numbers of lines in the review guide follow it
 | B1 | claims for `lWP` on the side of knowledge; claims at a rank in `Combined/` (R5) | done (`a93f1e0`) |
 | B2 | the tests of the foundations, each to a closed theorem: by ranks, by knowledge at the flat model, combined on the tower (a reentrant callback) | done (`5af1234`) |
 | C1 | the documents of the port in line with the sources (model, program logic, adequacy, trace layer, temporal logic, fairness, budget core) | done (`3bb4050`) |
-| U2a | soundness and adequacy with the decoder chosen after the ghost names are allocated; the callback tests at fixed instances (R8, §7.3) | in progress |
+| U2a | soundness and adequacy with the decoder chosen after the ghost names are allocated; the claims with the temporal interpretation at the decoder of the knowledge; the callback tests at fixed instances (R8, §7.3) | done (`f8af4ee`) |
 | U1 | the classes at a world, the entry points at a world; the examples and the tests restated; the surface check (R8, §7.1, §7.2, §7.4) | in progress |
-| U2b | the knowledge of a world on the tower; closed worlds with names (R8, §7.2, §7.3) | planned |
+| U2b | the knowledge of a world on the tower; closed worlds with names (R8, §7.2, §7.3) | in progress |
 | C2 | documents (crash registry, ToyMach, the tests of the foundations, the user's interface, the review guide); the gate with `scripts/check-foundations.py --strict` | planned |
