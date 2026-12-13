@@ -11,15 +11,15 @@ paper or in the Rocq development.
 
 | module | what it defines |
 |---|---|
-| `Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, its counter, `CounterMove` and `GrantsOnly` (`docs/temporal.md`, §3.3) |
-| `ProgramLogic/Fairness.lean` | the declaration `Fairness.Assumptions`, `hold`, the move of a step, `Ungranted`, `NeverGranted` |
-| `ProgramLogic/OwnedActions.lean` | a declaration as data for actions owned by threads, `Fairness.OwnedActions`, and the lifting lemmas that take a thread's counts |
-| `HeapLang/Fairness.lean` | HeapLang's declarations, `FairChoices`, the moves of a `chooseNat` step, and the steps that grant nothing |
-| `BaseLogic/FairWitness.lean` | the pure model: `FairWitness`, `FairWitnesses.Move`, `FairWitnesses.Extends`, `FairInvLb` |
-| `BaseLogic/Model/OFair.lean` | the ghost state: the counts, the witnesses, the invariant `ofair`, the induction package |
-| `BaseLogic/Model/MUpd.lean`, `Model/OPreds.lean` | the rounds that allocate and move fairness witnesses |
-| `ProgramLogic/OblForest.lean`, `OblForestRules.lean` | the sealed interface `Fair.*`, the step rule `step_progress`, and the derived rules |
-| `HeapLang/Examples/Coin.lean` | a thread that waits for a fair coin, end to end |
+| `Lantana/Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, its counter, `CounterMove` and `GrantsOnly` (`docs/temporal.md`, §3.3) |
+| `Lantana/ProgramLogic/Fairness.lean` | the declaration `Fairness.Assumptions`, `hold`, the move of a step, `Ungranted`, `NeverGranted` |
+| `Lantana/ProgramLogic/OwnedActions.lean` | a declaration as data for actions owned by threads, `Fairness.OwnedActions`, and the lifting lemmas that take a thread's counts |
+| `Lantana/HeapLang/Fairness.lean` | HeapLang's declarations, `FairChoices`, the moves of a `chooseNat` step, and the steps that grant nothing |
+| `Lantana/BaseLogic/FairWitness.lean` | the pure model: `FairWitness`, `FairWitnesses.Move`, `FairWitnesses.Extends`, `FairInvLb` |
+| `Lantana/BaseLogic/Model/OFair.lean` | the ghost state: the counts, the witnesses, the invariant `ofair`, the induction package |
+| `Lantana/BaseLogic/Model/MUpd.lean`, `Lantana/BaseLogic/Model/OPreds.lean` | the rounds that allocate and move fairness witnesses |
+| `Lantana/ProgramLogic/OblForest.lean`, `Lantana/ProgramLogic/OblForestRules.lean` | the sealed interface `Fair.*`, the step rule `step_progress`, and the derived rules |
+| `Lantana/HeapLang/Examples/Coin.lean` | a thread that waits for a fair coin, end to end |
 
 ## 1. Declared assumptions
 
@@ -32,11 +32,10 @@ or `stay`.
 
 A language instance declares a family of assumptions, indexed by a type `Idx`:
 
-```lean
-class Fairness.Assumptions (Idx : Type) (Expr State : Type) where
-  get : Idx → Fairness.FairnessAssumption (Cfg Expr State)
-  stutter_ungranted : ∀ f c, ¬ ((get f).attempt c c ∧ (get f).grant c c)
-```
+    class Fairness.Assumptions (Idx : Type) (Expr State : Type) where
+      get : Idx → Fairness.FairnessAssumption (Cfg Expr State)
+      stutter_ungranted : ∀ (f : Idx) (c : Cfg Expr State),
+        ¬ ((get f).attempt c c ∧ (get f).grant c c)
 
 `Fairness.Assumptions.hold` says that every declared assumption holds, `exists_counters` gives
 their counters, and `move c c' : Idx → CounterMove` is the move of every assumption at the step
@@ -44,22 +43,21 @@ from `c` to `c'`.  A language that assumes nothing declares the family at `Idx :
 which everything below is trivial (`hold_empty`, `NeverGranted.of_empty`): programs that wait
 for nothing are verified as before.
 
-The index type is a parameter of the model's ghost state, `ModelGS Idx GF` (an `outParam`, so
-statements do not mention it), since the model records which assumption a witness is for.
+The index type is a parameter of the model's ghost state, `ModelGS Idx G` over the ghost signature
+`G` (an `outParam`, so statements do not mention it), since the model records which assumption a
+witness is for.
 
 The law `stutter_ungranted` and the side condition of §4 come from one requirement, the limit
 of this design (§7): **a granted attempt is a step that some thread's proof takes.**
 
 A HeapLang program declares its assumptions as data, its *fair choices*:
 
-```lean
-structure FairChoice where
-  thread : ThreadId
-  granted : Nat → Prop
+    structure FairChoice where
+      thread : ThreadId
+      granted : Nat → Prop
 
-class FairChoices (Idx : Type) where
-  choice : Idx → FairChoice
-```
+    class FairChoices (Idx : Type) where
+      choice : Idx → FairChoice
 
 The attempts of a fair choice are the `chooseNat` steps of `thread`, granted when the result
 satisfies `granted`.  Its action `FairChoice.action` is enabled where the thread is at a
@@ -81,16 +79,15 @@ threads.
 **Actions owned by threads.**  A machine's assumptions are of another kind: each is an action
 that one thread grants by its own step, such as a hart whose load reads a store or a device
 that takes an arm.  Such a language declares its actions as data, each with its owner
-(`ProgramLogic/OwnedActions.lean`):
+(`Lantana/ProgramLogic/OwnedActions.lean`):
 
-```lean
-class Fairness.OwnedActions (Idx : Type) (Expr State : outParam Type) … where
-  owner  : Idx → ThreadId
-  action : Idx → Fairness.Action (Cfg Expr State)
-  ownGrant : ∀ f, (action f).OwnGrant (owner f)
-  grant_changes : ∀ f c c', (action f).enabled c → (action f).grant c c' →
-    c.1[owner f]? ≠ c'.1[owner f]?
-```
+    class Fairness.OwnedActions (Idx : Type) (Expr State : outParam Type) {Event Val : outParam Type}
+        [Language Expr State Event Val] [Crash Expr State Event Val] where
+      owner : Idx → ThreadId
+      action : Idx → Fairness.Action (Cfg Expr State)
+      ownGrant : ∀ f, (action f).OwnGrant (owner f)
+      grant_changes : ∀ f (c c' : Cfg Expr State), (action f).enabled c → (action f).grant c c' →
+        c.1[owner f]? ≠ c'.1[owner f]?
 
 The declared assumptions are the owners' views, `get f := (action f).own (owner f)`
 (`docs/temporal.md`, §3.4).  The two laws are what a machine can prove of its actions: every
@@ -100,12 +97,10 @@ hold where every action is strongly fair (`hold_of_strongFair`; the converse,
 `hold_iff_strongFair`, needs the owners to step infinitely often and the enabling conditions to
 persist).  Another thread's step leaves the owner's entry in place, so:
 
-```lean
-theorem grantsOnly_move (tp : ThreadPool Expr) (σ₁ σ₂ : State) (j : ThreadId) (e₂ : Expr)
-    (efs : List Expr) :
-    GrantsOnly (fun f : Idx => owner f = j ∧ (action f).enabled (tp, σ₁))
-      (Fairness.Assumptions.move (tp, σ₁) (tp.set j e₂ ++ efs, σ₂))
-```
+    theorem grantsOnly_move (tp : ThreadPool Expr) (σ₁ σ₂ : State) (j : ThreadId) (e₂ : Expr)
+        (efs : List Expr) :
+        GrantsOnly (fun f : Idx => owner f = j ∧ (action f).enabled (tp, σ₁))
+          (Fairness.Assumptions.move (tp, σ₁) (tp.set j e₂ ++ efs, σ₂))
 
 A step of thread `j` grants only assumptions that `j` owns and that are enabled before the
 step.  This is the fact every step owes (§4), proved once for every step of every thread.
@@ -115,14 +110,12 @@ step.  This is the fact every step owes (§4), proved once for every step of eve
 An obligation is discharged once.  An assumption is granted again and again, so a fact about
 "the grant" must say which one.  The logic counts the grants of each assumption:
 
-```lean
-Fair.count f e                    -- exclusive: f has been granted exactly e times
-Fair.counts (c : FunMap Idx Nat)  -- the counts of a family: Fair.count f e for each c f = some e
-Fair.granted f e                  -- persistent: f has been granted at least e times
-Fair.wit k f e                    -- persistent: k is a witness of f, allocated after e grants
-Fair.cred k a                     -- credits of the witness k
-Fair.fuels k α F                  -- the induction package of k
-```
+    Fair.count f e                    -- exclusive: f has been granted exactly e times
+    Fair.counts (c : FunMap Idx Nat)  -- the counts of a family: Fair.count f e for each c f = some e
+    Fair.granted f e                  -- persistent: f has been granted at least e times
+    Fair.wit k f e                    -- persistent: k is a witness of f, allocated after e grants
+    Fair.cred k a                     -- credits of the witness k
+    Fair.fuels k α F                  -- the induction package of k
 
 A user holds single counts.  The bundle `Fair.counts c` is for the places that handle many
 counts at once: the initial counts (`Fair.counts fun _ => some 0`), a step that may grant several
@@ -188,10 +181,8 @@ a bundle at `c f = some e` (`counts_granted`, `counts_granted_le`, `counts_grant
 
 Allocation is a model update, for everybody:
 
-```lean
-theorem Fair.wit_alloc (E : CoPset) (f : Idx) (e' : Nat) :
-  Fair.granted f e' ⊢ |={E}=>m ∃ k e, ⌜e' ≤ e⌝ ∗ Fair.wit k f e
-```
+    theorem Fair.wit_alloc (E : CoPset) (f : Idx) (e' : Nat) :
+        Fair.granted (PROP := PROP) f e' ⊢ |={E}=>m ∃ k e, ⌜e' ≤ e⌝ ∗ Fair.wit k f e
 
 A thread that holds `Fair.count f e'` gets a witness at exactly `e'`
 (`Fair.wit_alloc_of_count`, by `wit_count_le`; `Fair.wit_alloc_of_counts` for a bundle).
@@ -214,11 +205,11 @@ drops at a `drop`, does not grow at a `stay`, and the witness becomes `granted` 
 `FairInvLb δ FW`, every waiting witness is above the counter, is what adequacy keeps
 (`FairInvLb.exists_extends`, `FairInvLb.exists_move`).
 
-The ids of fairness witnesses are `FairWitId`s, with sets `FairWitIds` and maps
-`FairWitMap` (`Prelude/Ids.lean`).  They are not obligation ids, though both are natural
-numbers: the sets and maps of ids of every kind are the generic `NatSet` and `NatMap`
-(`Prelude/NatMap.lean`), which carry the pointwise relations and the fresh key that the model
-of obligations and the model of fairness witnesses share.  One map of the interface is keyed
+The ids of fairness witnesses are `FairWitId`s, with sets `FairWitIds` and maps `FairWitMap`
+(`Lantana/Prelude/Ids.lean`).  They are not obligation ids, though both are natural numbers: the
+sets and maps of ids of every kind are the generic `NatSet` and `NatMap`
+(`Lantana/Prelude/NatMap.lean`), which carry the pointwise relations and the fresh key that the
+model of obligations and the model of fairness witnesses share.  One map of the interface is keyed
 by obligations: the `F` of `Fair.fuels k α F`, the fuel collected for each obligation.
 
 The counts are ghost state only: a function from `Idx` to the monotone counter, half in the
@@ -240,13 +231,13 @@ moved witnesses.
 `lwp.step` passes the move of the actual step, `Fairness.Assumptions.move c c'`, to the
 progress round, so `lWP` depends on the declaration.  The step rule of the interface:
 
-```lean
-theorem step_progress … (hc : GrantsOnly (fun f => (c f).isSome) mv) :
-  thCarriers i B ⊢ Obl.fuels B 1 -∗ Wit.layers R -∗ Fair.counts c -∗ Fair.witnesses Rf -∗
-    (thCarriers i B -∗ Wit.creds R -∗
-      Fair.counts (fun f => (c f).map (· + (mv f).grants)) -∗ Fair.outcomes mv Rf ={∅}=∗ P) -∗
-    mprog n tc crashed mv i P
-```
+    theorem step_progress (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
+        (i : ThreadId) (B R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat) (P : PROP)
+        (hc : GrantsOnly (fun f => (c f).isSome) mv) :
+        thCarriers i B ⊢ Obl.fuels B 1 -∗ Wit.layers R -∗ Fair.counts c -∗ Fair.witnesses Rf -∗
+          (thCarriers i B -∗ Wit.creds R -∗
+            Fair.counts (fun f => (c f).map (· + (mv f).grants)) -∗ Fair.outcomes mv Rf ={∅}=∗ P) -∗
+          mprog n tc crashed mv i P
 
 The thread hands in the counts of the assumptions its step may grant: `GrantsOnly S mv` says
 that every assumption the moves `mv` grant is in `S`.  It names fairness witnesses with
@@ -356,23 +347,23 @@ credit pays the next lap through `Fair.fuels_decr`.  After the grant the next wa
 a new witness at the new count.
 
 `Lantana/HeapLang/Examples/Coin.lean` is this case.  The program declares one fair choice
-(`coinChoices`), thread `0`'s `chooseNat`, granted when it returns `0`; `coin` is its action.
-A flip is `lwp_chooseNat_fair`: with `Fair.count () e` and a witness at `e`, the result is `0`
-and the count is `e + 1`, or the count is `e` and the witness has a credit.  `waitZero` flips
-until `0`; `waitZero_spec` takes the count `e` and returns `e + 1`, by `Fair.fuels_ind` with four
-units of fuel per lap for each obligation of the thread's bill.  The writer of the flag's client
-(`HeapLang/Examples/FlagClient.lean`) waits twice before it sets the flag, and `Coin.adequacy`
-concludes the client's property on every behavior that is fairly scheduled and on which the coin
-is strongly fair (`coin.strongFair`).
+(`coinChoices`), thread `0`'s `chooseNat`, granted when it returns `0`; `coin` is its action. A flip
+is `lwp_chooseNat_fair`: with `Fair.count () e` and a witness at `e`, the result is `0` and the
+count is `e + 1`, or the count is `e` and the witness has a credit.  `waitZero` flips until `0`;
+`waitZero_spec` takes the count `e` and returns `e + 1`, by `Fair.fuels_ind` with four units of fuel
+per lap for each obligation of the thread's bill.  The writer of the flag's client
+(`Lantana/HeapLang/Examples/FlagClient.lean`) waits twice before it sets the flag, and
+`Coin.adequacy` concludes the client's property on every behavior that is fairly scheduled and on
+which the coin is strongly fair (`coin.strongFair`).
 
-**A grant that is another thread's step.**  The count sits in an ordinary invariant of the
-user, `inv N (∃ e, Fair.count f e ∗ R e)`, as the assignment of an obligation sits in an
-`untilI`; `R e` has a rank that does not depend on `e`, since an invariant holds a proposition
-of a rank (`docs/program-logic.md`, §2.2).  A thread that takes a possibly granting step opens it, hands in the count, and
-restores `R` at the count that comes back; a waiter that learns `Fair.granted f (e + 1)` opens
-it and reads `R` at a count above `e`.  `R` is the user's: persistent knowledge
-(`R e := ⌜e = 0⌝ ∨ Q` for "once granted, `Q` for ever") or resources handed over at a grant.
-The library does not fix a form.
+**A grant that is another thread's step.**  The count sits in an ordinary invariant of the user,
+`inv N (∃ e, Fair.count f e ∗ R e)`, as the assignment of an obligation sits in an `untilI`, with
+its content stored under a label.  In the tower `R e` has a rank that does not depend on `e`, so
+that the content has a rank and is stored under its own representative (`docs/program-logic.md`,
+§2.2).  A thread that takes a possibly granting step opens it, hands in the count, and restores `R`
+at the count that comes back; a waiter that learns `Fair.granted f (e + 1)` opens it and reads `R`
+at a count above `e`.  `R` is the user's: persistent knowledge (`R e := ⌜e = 0⌝ ∨ Q` for "once
+granted, `Q` for ever") or resources handed over at a grant. The library does not fix a form.
 
 ## 7. Limits
 
