@@ -8,7 +8,8 @@ step, and the interface.  §8 is the ghost state of obligations and witnesses, b
 `docs/activity.md` describes crashed threads from the user's side.
 
 The model is stated over the logic's interface: a proposition type `PROP` with
-`[LogicG PROP G Nm K]`, the cameras of the model in the ghost signature `G` (`ModelGS Idx G`).
+`[LogicG PROP G Nm K]`, the cameras of the model in the ghost signature `G`
+(`ModelGS_gen Idx G`; at a world, `ModelGS Idx GF`, `Lantana/BaseLogic/Ranks/AtWorld.lean`).
 In the tower its predicates own ghost state in the base and have the least rank; those rank
 instances are in the modules under `Ranks/` with the same relative paths.
 
@@ -263,7 +264,7 @@ and the bank is `Bank Fuel`.  A ghost map holds agreed values, not such cameras
 for them (`OblNames`, allocated with the obligation), and a persistent ghost map from `OblId` to
 `OblNames` records the names (`OSat.names`).  The cameras are in the ghost signature `G` by the
 fields `boundG : ElemG G (Agree (DiscreteO Fuel))` and `bankG : ElemG G (Bank Fuel)` of
-`OSatGpreS G`.
+`OSatGpreS_gen G`.
 
 The authoritative maps of `osat` are existentially quantified and related to `Ω` pointwise
 (`OSatWf`).
