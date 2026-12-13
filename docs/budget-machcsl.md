@@ -7,7 +7,8 @@ budget. The port itself is described in `docs/budget.md`, §10.
 MachCSL on Lantana is the overlay `toy/` of the xv6 tree, read at its commit `e7b53f7cf`. A path
 that starts with `toy/` is in that tree; nothing there uses the budget yet. Every other path is
 in this repository. In the tables a bare file name such as `Rules.lean` is under
-`Lantana/Budget/ToyMach/`.
+`Lantana/Budget/ToyMach/`, so that the toy's theorem with units is in
+`Lantana/Budget/ToyMach/Ranks/Liveness.lean`.
 
 ## 1. The rules
 
@@ -18,22 +19,22 @@ Each row is a rule or a wrapper of the port. The third column names what it woul
 | `instr`, `paid_instr` (`Rules.lean:39`, `:56`) | the cost of one instruction of a hart; paid, it is a large unit of each obligation of the bill | the payment `Obl.fuels B hartLarge`, with `hartLarge` (`toy/MachCSL/Ledger.lean:292`) |
 | `wpHartAt_jump_paid` (`Rules.lean:85`) | a boundary takes `Budget.paid B L instr` | the boundary `wpLoopIn_restart_any` and the schema `wpLoopIn_m_base` (`toy/MachCSL/WpAt.lean:88`, `:126`) |
 | `rank`, `rank_lt`, `wpHartAt_jump_gas`, `gas_jump` (`Rules.lean:63`, `:74`, `:96`, `:110`) | a boundary takes one instruction from the gas of its block, and the rank of the label says that the gas suffices | `lapFuels B n`, `lapMeasure n` and `lapFuels_of_set`, the boundaries of `n` instructions counted by hand (`toy/MachCSL/WpAt.lean:606`, `:611`, `:621`) |
-| `Budget.enter_wait_gas` (`Lantana/Budget/Core/Gas.lean:174`) | a unit gives the gas of the code in front of a wait, and the wait | `bundle n`, the first lap and the package of a lap per credit (`toy/MachToy/PrimaryWait.lean:36`) |
-| `Budget.gas_wait_ind`, as `spin_wait_flagStored` applies it (`Harts.lean:160`) | each credit of a promise's witness gives the gas of a lap | `lapPackage`, `lapPackage_fill`, `lapPackage_refill` (`toy/MachCSL/WpAt.lean:617`, `:659`, `:639`) and the induction on the witness's budget in `flagP_phase1` and `wait_inner` (`toy/MachToy/SecondaryPromise.lean:224`, `toy/MachToy/PrimaryWait.lean:65`) |
-| `Budget.gas_fair_ind`, as `spin_wait_inv` applies it (`Wait.lean:58`) | the same for a fairness witness | the induction in `flagP_wait_phase2`, on `flagP_spin_wait` and `flagP_lap_wait` (`toy/MachToy/SecondaryPromise.lean:407`, `:300`, `:356`) |
-| `spin_exit` (`Wait.lean:38`) | the way out of the loop takes a unit of its own depth | the fuel of `secondary_exit` (`toy/MachToy/SecondaryPromise.lean:162`) |
+| `Budget.enter_wait_gas` (`Lantana/Budget/Core/Gas.lean:167`) | a unit gives the gas of the code in front of a wait, and the wait | `bundle n`, the first lap and the package of a lap per credit (`toy/MachToy/PrimaryWait.lean:36`) |
+| `Budget.gas_wait_ind`, as `spin_wait_flagStored` applies it (`Harts.lean:162`) | each credit of a promise's witness gives the gas of a lap | `lapPackage`, `lapPackage_fill`, `lapPackage_refill` (`toy/MachCSL/WpAt.lean:617`, `:659`, `:639`) and the induction on the witness's budget in `flagP_phase1` and `wait_inner` (`toy/MachToy/SecondaryPromise.lean:224`, `toy/MachToy/PrimaryWait.lean:65`) |
+| `Budget.gas_fair_ind`, as `spin_wait_inv` applies it (`Wait.lean:59`) | the same for a fairness witness | the induction in `flagP_wait_phase2`, on `flagP_spin_wait` and `flagP_lap_wait` (`toy/MachToy/SecondaryPromise.lean:407`, `:300`, `:356`) |
+| `spin_exit` (`Wait.lean:39`) | the way out of the loop takes a unit of its own depth | the fuel of `secondary_exit` (`toy/MachToy/SecondaryPromise.lean:162`) |
 | `Budgeted.eraPromise γr g j k t d` (`EraRegistry.lean:32`) | what a thread holds of its promise, with `Budget.unit {k} ℓ d` at the promise's layer | `secPromise k₂ x μ` and `primPromises` with `Obl.fuel k ℓ μ` (`toy/MachToy/SecondaryPromise.lean:108`, `toy/MachToy/PrimaryPromise.lean:72`) |
-| `Budgeted.eraPromise_create t d` (`EraRegistry.lean:53`) | a promise is made with a unit of any depth | `leaves_new` with `secReserve`, on `promise_new_under t μ` (`toy/MachToy/BootPromise.lean:77`, `toy/MachCSL/WpAtPromise.lean:47`) |
+| `Budgeted.eraPromise_create t d` (`EraRegistry.lean:51`) | a promise is made with a unit of any depth | `leaves_new` with `secReserve`, on `promise_new_under t μ` (`toy/MachToy/BootPromise.lean:77`, `toy/MachCSL/WpAtPromise.lean:47`) |
 | `bill_obl_new_paid ℓ κ` (`Rules.lean:170`) | a new obligation carries a seed and a cost paid at its own layer | `bill_obl_new ℓ μ` (`toy/MachCSL/Bills.lean:125`) |
-| `Budgeted.eraRegistry_start`, `Budgeted.wpPower_on_era` (`EraRegistry.lean:84`, `:108`) | the power-on hands each thread its promise with a unit of the thread's depth | the boot hook `toyBootHookP` with `primary_boot` and `secondary_at` (`toy/MachToy/BootHookPromise.lean:221`, `:187`, `:166`) |
-| `primaryDepth`, `secondaryDepth` (`Harts.lean:34`, `:154`) | a depth constant for each hart, in place of a reserve | `stReserve`, `secReserve` (`toy/MachToy/PrimaryPromise.lean:54`, `toy/MachToy/SecondaryPromise.lean:449`) |
-| `primary_spec`, `secondary_spec` (`Harts.lean:72`, `:224`) | a hart under its promise, from the fork | the statements of `primary_promise` and `secondary_promise`, in the fuel that they ask (`toy/MachToy/PrimaryPromise.lean:86`, `toy/MachToy/SecondaryPromise.lean:460`) |
+| `Budgeted.eraRegistry_start`, `Budgeted.wpPower_on_era` (`EraRegistry.lean:86`, `:113`) | the power-on hands each thread its promise with a unit of the thread's depth | the boot hook `toyBootHookP` with `primary_boot` and `secondary_at` (`toy/MachToy/BootHookPromise.lean:221`, `:187`, `:166`) |
+| `primaryDepth`, `secondaryDepth` (`Harts.lean:34`, `:156`) | a depth constant for each hart, in place of a reserve | `stReserve`, `secReserve` (`toy/MachToy/PrimaryPromise.lean:54`, `toy/MachToy/SecondaryPromise.lean:449`) |
+| `primary_spec`, `secondary_spec` (`Harts.lean:72`, `:229`) | a hart under its promise, from the fork | the statements of `primary_promise` and `secondary_promise`, in the fuel that they ask (`toy/MachToy/PrimaryPromise.lean:86`, `toy/MachToy/SecondaryPromise.lean:460`) |
 | `Budgeted.wpDevAt_top_wit_acc`, `wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd` (`Rules.lean:121`, `:140`, `:154`) | a step of the device that does not land below takes `Budget.paid B L .large` | the payment `Obl.fuels B ℵ` of `ledgerEntry_dev_large` and `ledgerEntry_dev_step` (`toy/MachCSL/Ledger.lean:748`, `:762`) |
-| `power_spec`, `toy_start`, `toy_theorem`, `toy_theorem_of_strongFair`, `toy_corollary` (`Programs.lean:35`, `:140`, `Liveness.lean:25`, `:41`, `:51`) | the power thread, the start and the theorem again, from the threads with units | nothing: `toyTheorem_of_bootHook` takes the boot hook as a hypothesis, so `toy_theorem_closed` follows again from a hook with units (`toy/MachToy/Theorem.lean:193`, `toy/MachToy/TheoremClosed.lean:32`) |
-| `dev_top_wit`, `dev_loop`, `dev_spec_era`, `deviceDepth` (`Device.lean:45`, `:81`, `:221`, `:35`) | the device's wait at its loop head, and its standing promise renewed with a unit at each pop | none today: a device of MachCSL holds no promise (`docs/budget-questions.md`, question 21) |
+| `power_spec`, `toy_start`, `toy_theorem`, `toy_theorem_of_strongFair`, `toy_corollary` (`Programs.lean:43`, `:149`, `Ranks/Liveness.lean:29`, `:45`, `:55`) | the power thread, the start and the theorem again, from the threads with units | nothing: `toyTheorem_of_bootHook` takes the boot hook as a hypothesis, so `toy_theorem_closed` follows again from a hook with units (`toy/MachToy/Theorem.lean:193`, `toy/MachToy/TheoremClosed.lean:32`) |
+| `dev_top_wit`, `dev_loop`, `dev_spec_era`, `deviceDepth` (`Device.lean:45`, `:84`, `:224`, `:34`) | the device's wait at its loop head, and its standing promise renewed with a unit at each pop | none today: a device of MachCSL holds no promise (`docs/budget-questions.md`, question 21) |
 
 ToyMach's own files have MachCSL's fuel of a lap as well: `lapFuels`, `lapMeasure` and
-`lapPackage` with their lemmas (`Lantana/ToyMach/RulesAt.lean:778`). They have no
+`lapPackage` with their lemmas (`Lantana/ToyMach/RulesAt.lean:779`). They have no
 budgeted form, because the port does not need them. The proofs that count by hand use them.
 
 ## 2. What the port shows for MachCSL
@@ -41,7 +42,7 @@ budgeted form, because the port does not need them. The proofs that count by han
 **One definition carries the cost of an instruction.** Proved: `instr` is written with the core's
 constructors, a unit of any depth pays it (`instr_below`), and it is at least `hartLarge`
 (`hartLarge_le_instr`, `Lantana/Budget/ToyMach/Rules.lean:45`). ToyMach's
-`hartLarge` has MachCSL's definition (`Lantana/ToyMach/Resources.lean:893`,
+`hartLarge` has MachCSL's definition (`Lantana/ToyMach/Resources.lean:821`,
 `toy/MachCSL/Ledger.lean:292`), so the same three declarations serve MachCSL. No rule
 of the core changed for it.
 

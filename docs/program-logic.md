@@ -5,9 +5,10 @@ thread pool, in which every step pays for the obligations of the thread.  This n
 the configurations, their steps and the runs with their events, one step of `lWP`, its
 coinduction hypotheses and its evaluation contexts, the propositions and invariants it is stated
 over and their ranks in the tower, the floor for specifications stored in invariants, the
-judgment against an interface, the lifting lemmas, HeapLang's laws, and the tactics that take
-HeapLang's steps.  What a step does to the obligation model (the rounds, the nodes of crashed
-threads) is described in `docs/model.md`, §4–§5.
+judgment against an interface, claims for code that holds the handle of its store, the lifting
+lemmas, HeapLang's laws, and the tactics that take HeapLang's steps.  What a step does to the
+obligation model (the rounds, the nodes of crashed threads) is described in `docs/model.md`,
+§4–§5.
 
 | module | contents |
 |---|---|
@@ -20,6 +21,8 @@ threads) is described in `docs/model.md`, §4–§5.
 | `Lantana/BaseLogic/Logic.lean`, `Lantana/BaseLogic/FUpd.lean`, `Lantana/BaseLogic/Invariants.lean` | the interface of the logic, the fancy update, invariants (§2.2) |
 | `Lantana/BaseLogic/Ranks/IProp.lean`, `Lantana/BaseLogic/Ranks/Mask/FUpd.lean`, `Lantana/BaseLogic/Ranks/Mask/Invariants.lean` | the tower: propositions, their ranks and the floor, the decoder, invariants at a rank (§2.2, §2.3) |
 | `Lantana/ProgramLogic/Interface.lean`, `Lantana/ProgramLogic/Call.lean` | the judgment against an interface, specifications of operations, linking (§2.4) |
+| `Lantana/ProgramLogic/Licence.lean`, `Lantana/ProgramLogic/Knowledge/Claims.lean` | families of specifications; claims at a knowledge, what is known (§2.5) |
+| `Lantana/ProgramLogic/Combined/Claims.lean` | the claims at a rank of the tower (§2.5) |
 | `Lantana/ProgramLogic/Lifting.lean`, `Lantana/ProgramLogic/EctxLifting.lean`, `Lantana/ProgramLogic/OwnedActions.lean` | the lifting lemmas (§3) |
 | `Lantana/HeapLang/Instances.lean` | HeapLang as a language, its class instances (§4) |
 | `Lantana/HeapLang/PrimitiveLaws.lean` | HeapLang's ghost state, the token, the primitive laws (§4) |
@@ -99,10 +102,9 @@ indexed by the levels `Lv`), a state interpretation `stateInterp σ es tp` of th
 events so far and the pool, and the postcondition `forkPost` of forked threads (`True` for
 HeapLang).  The interpretation of the temporal layer is a parameter, `TemporalInterp`, that the
 program logic threads without reading it; the trace layer fixes it to the registry state
-(`docs/adequacy.md`, §1), which depends on the decoder.  The claims of
-`Lantana/ProgramLogic/Knowledge/Claims.lean` take it at every decoder (`TemporalInterpDec`; the
-registry's is `regTemporalInterpDec`), so that a claim is checked at the interpretation of the
-decoder of its knowledge.  The program logic keeps a ghost history
+(`docs/adequacy.md`, §1), which depends on the decoder.  The claims take it at every decoder
+(`TemporalInterpDec`, §2.5), so that a claim is checked at the interpretation of the decoder of
+its knowledge.  The program logic keeps a ghost history
 with one entry per position, the state, the pool and the events of the step into it; the state
 interpretation receives the events of the history (`histEvents`), so a proof learns the events
 so far from it and never keeps a list of its own.
@@ -340,8 +342,7 @@ specification needs no special form to be stored: the task of `HandoffClient` is
 `Flag.set_spec`, and that of `HandoffFlagStableClient` from `FlagStable.set_spec`, which
 registers a temporal formula.  A task cannot hold the handle of the invariant that stores it:
 the handle has rank `Rank.succ rt` and does not fit at `rt` (`not_fits_inv`).  A judgment that
-holds the handle of its store is a claim, whose meaning a knowledge fixes
-(`Lantana/ProgramLogic/Knowledge/Claims.lean`, `docs/port-without-step-indexing.md`, §9).
+holds the handle of its store is a claim, whose meaning a knowledge fixes (§2.5).
 
 So a task that puts its successor into the queue it is taken from cannot hold the queue's
 handle.  The task queue stores a task as the floor at `r` of its judgment in a family `X`
@@ -373,7 +374,8 @@ An operation is given by its specification `C : lwp.CallSpec Expr Val PROP`
 postcondition `C.post a i v`.  `C.iface` is the interface with the one operation, and a call at any
 interface that contains it is a rule of the judgment where clients are proved:
 
-    theorem lwp_call (C : lwp.CallSpec Expr Val PROP) [C.iface.Sub J] (a : C.Arg) (hE : C.mask a E) :
+    theorem lwp_call (C : lwp.CallSpec Expr Val PROP) [C.iface.Sub J] (a : C.Arg)
+        (hE : C.mask a E) :
         C.pre (lwpI s J g g) a i ⊢ (∀ v, C.post a i v -∗ Φ v) -∗
           lWP⟨lwpI s J r g, lwpI s J r g⟩ (C.call a) @ s; i; E {{ Φ }}
 
@@ -399,6 +401,80 @@ link.  A task that puts its successor calls `putTask` by `lwp_call`, and the ree
 `TaskQueueClient` is client code at every argument by `lwpI_cofix_indexed` (`decrReentrant_taskQ`).
 The ticket lock is an interface too (`Lantana/HeapLang/Examples/TicketLock2Iface.lean`), with a
 client and a contended client proved against it and linked.
+
+### 2.5 Claims: code that holds the handle of its store
+
+A judgment kept in an invariant that it may open mentions the decoder on both sides of every
+masked update, and no floor holds it (§2.3).  Such code is a *claim*
+(`Lantana/ProgramLogic/Knowledge/Claims.lean`, after the claims of the package,
+`docs/consistent-knowledge.md`).  A family of claims `A : lwp.Claims Expr Val PROP K C` gives, for
+each claim `c : C`, its expression `A.expr c` (not a value) and its mask `A.mask c`, and, at a
+*knowledge* `G : C → PROP`, the family of what the holders of the claims hold, the decoder
+`A.dec G : DecGS PROP K`, the precondition `A.pre G c i` that the runner gives and the
+postcondition `A.post G c i`.
+
+    def valid (s : Stuckness) (J : lwp.Iface Expr Val PROP) (G : C → PROP) (c : C) : PROP :=
+      letI := A.dec G
+      iprop(∀ i, A.pre G c i -∗
+        lWP⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})
+
+A claim is valid at `G` when, from its precondition, its expression takes a step of the program
+(the hypothesis `⊥` before the step is the guard) into client code against `A.iface J G`: the
+ambient interface `J` joined with the *licence* of `G`, whose operations run a claim `c` from
+the token `G c` (`A.runSpec G`, a family of specifications, `Lantana/ProgramLogic/Licence.lean`).
+A knowledge is consistent when each of its claims is valid at it
+(`A.Consistent s J G := ∀ c, G c ⊢ A.valid s J G c`).  Over a consistent knowledge the closing
+theorem of the package, `Lattice.Consistent.sound`, removes the licence
+(`Consistent.lwp_close : lwp.client s (A.iface J G) ≤ lwp.client s J`), so a claim runs as client
+code against the ambient interface alone (`Consistent.client`, `Consistent.lwp_run`), and a
+consistent knowledge implements its licence (`Consistent.implements`).
+
+What is known, `A.known s J := NoStepIndex.known (A.valid s J)`, is consistent
+(`known_consistent`), and a claim that is known runs at the decoder at what is known:
+
+    theorem known_lwp (c : C) (i : ThreadId) :
+        letI := A.dec (A.known s J)
+        A.known s J c ∗ A.pre (A.known s J) c i ⊢
+          lwp.client s J (i, A.mask c, A.expr c, A.post (A.known s J) c i)
+
+A claim is made known by `known_intro`, `known_coind` or `known_fix`: its validity is proved at
+every global knowledge (`A.Global s J G`, a knowledge that validity generates), each of which
+contains what is known.
+
+The interpretation of the temporal layer reads the decoder (§2).  The claims modules take it at
+every decoder, `[TemporalInterpDec Expr State Event PROP K]`
+(`Lantana/ProgramLogic/TemporalClass.lean`), whose instance at the decoder in scope is
+`TemporalInterpDec.toTemporalInterp`; so the validity at `G` runs the judgment at `A.dec G` with
+the interpretation there.  The registry's is `regTemporalInterpDec`
+(`Lantana/Trace/TemporalFormula.lean`).
+
+This part uses no rank.  The decoder of a program that uses claims is defined from what is
+known, which mentions the program's ghost names, so adequacy chooses it after their allocation
+(the forms `_dec_late`, `docs/adequacy.md`, §5.1).  At the flat model this gives a closed
+theorem with no rank (`LantanaTest/Foundations/CallbackFlat.lean`).
+
+**On the tower** (`Lantana/ProgramLogic/Combined/Claims.lean`).  The validity of a claim fits at
+no rank, since `lWP` may open the invariants of every rank.  The claims at a rank `b` are kept
+as a floor:
+
+    def validAt (b : GF.I) (s : Stuckness) (J : lwp.Iface Expr Val (IProp GF)) (G : C → IProp GF)
+        (c : C) : IProp GF :=
+      floor b (A.valid s J G c)
+    def knownAt (b : GF.I) (s : Stuckness) (J : lwp.Iface Expr Val (IProp GF)) : C → IProp GF :=
+      NoStepIndex.known (A.validAt b s J)
+
+Validation at `b` preserves the support of the claims (`fits_validAt`), so what is known at `b`
+fits at `b` (`fits_knownAt`), and it is consistent for the validity itself
+(`knownAt_consistent`), so the rules above run it.  A claim is made known at `b` by
+`knownAt_intro` or `knownAt_coind`, from a proposition or a family that fits at `b`.  The
+decoder that reads a name of rank `r` as the floor at `Rank.succ r` of its body (`floorInterp`,
+the invariant state `floorInvGS body G`) is stratified at every knowledge, and the body of a
+name of rank `r` may hold the handle of an invariant of rank `r`.  A family whose decoder is
+this one and whose bodies fit at `b` at a knowledge that fits at `b` (`A.AtLevel b`) reads a
+name of rank `r` with `b ≤ Rank.succ r` by its body: the floors disappear at what is known at
+`b` (`AtLevel.dec_knownAt`) and at every knowledge that fits at `b` (`AtLevel.dec_of_fits`).
+`LantanaTest/Foundations/CallbackTower.lean` closes the same program as the flat test on the
+tower, with the cells under the least rank and the calls at its successor.
 
 ## 3. The lifting lemmas
 

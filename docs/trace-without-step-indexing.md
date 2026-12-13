@@ -287,7 +287,8 @@ Lantana keeps the shape of §3–§6 and changes where the evidence lives
   are a parameter of `OblStep` beside the model states.
 - **Ghost names are fixed** in the pilot's instance, and the start of a run is the initial
   resource `traceStart c`.  Lantana allocates the names inside the derivation, and the premises
-  of its adequacy theorems quantify over the instances (`docs/adequacy.md`, §5.2).
+  of its adequacy theorems quantify over the instances (`docs/adequacy.md`, §5.2); their forms
+  `_dec_late` choose the decoder after the names are allocated (`docs/adequacy.md`, §5.1).
 - **A formula registered inside the invariant of another and discharged through it** (an
   `alwaysI` whose content is `untilI … ∨ (dischargedAt k n' ∗ …)`, as Lantana's examples nest
   them) is not piloted; it needs a guarantee of a disjunction, which Lantana has (`guarAt_or`,
