@@ -23,7 +23,7 @@ open Ordinals Ordinal
 
 namespace OSat
 
-variable {GF : WorldSig} [OSatGS GF.G]
+variable {GF : WorldSig} [OSatGS_gen GF.G]
 
 instance boundOwn_hasRank (γ : GName) (β : Fuel) :
     HasRank (boundOwn (PROP := IProp GF) γ β) Rank.zero := by
@@ -74,7 +74,7 @@ end OSat
 
 section Osat
 
-variable {GF : WorldSig} [OSatGS GF.G]
+variable {GF : WorldSig} [OSatGS_gen GF.G]
 
 instance osat_hasRank (Ω : Obligations) : HasRank (osat (PROP := IProp GF) Ω) Rank.zero := by
   unfold osat; infer_instance

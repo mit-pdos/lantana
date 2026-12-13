@@ -26,8 +26,8 @@ open Iris Iris.BI Iris.ProofMode Ordinals
 open scoped Lantana.Measure Ordinals.Ordinal
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
-  [ToyGS GS] [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [ToyGS_gen GS] [TemporalInterp_gen Expr State Event PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
   {L : Layer} {d : Depth}
@@ -50,8 +50,8 @@ theorem hartLarge_le_instr : hartLarge ≤ instr.measure := fun ℓ => by
   rw [Ordinal.nadd_comm (1 : Fuel)]
   exact Ordinal.le_rfl
 
-omit [DecGS PROP K] [TemporalGS Expr State Event Lv GS] [ToyGS GS]
-  [TemporalInterp Expr State Event PROP] in
+omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
+  [TemporalInterp_gen Expr State Event PROP] in
 /-- A paid instruction is a hart's large unit of each obligation of the bill. -/
 theorem paid_instr : Budget.paid (PROP := PROP) B L instr ⊢ |==> Obl.fuels B hartLarge :=
   (Budget.fund_mono hartLarge_le_instr).trans (BIUpdate.mono (Budget.fund_fuels _))

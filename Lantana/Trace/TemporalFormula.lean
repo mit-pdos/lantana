@@ -28,9 +28,9 @@ open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
   {Nm K : Type _} [LogicG PROP GS Nm K] [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS Idx GS]
-  [TemporalGS Expr State Event Lv GS]
-  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS]
+  [TemporalGS_gen Expr State Event Lv GS]
+  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
 
 /-! ## The registry and the registered structures -/
 
@@ -89,7 +89,7 @@ def regStateFull : PROP :=
     ∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m)
 
 /-- The temporal layer is interpreted by the registry state and the whole of its base. -/
-instance regTemporalInterp : TemporalInterp Expr State Event PROP := ⟨regStateFull⟩
+instance regTemporalInterp : TemporalInterp_gen Expr State Event PROP := ⟨regStateFull⟩
 
 omit [DecGS PROP K] in
 /-- The registry state and its base interpret the temporal layer at every decoder. -/
@@ -114,11 +114,11 @@ instance regEntries_persistent (l : List (Nat × RegEntry Lv (EventCfg Expr Stat
 
 /-- The temporal layer registers every entry; the registry state does
 (`regTemporalInterp_register`). -/
-class TemporalRegister (Expr State Event : outParam Type) (PROP : Type _) {Lv : Type _}
+class TemporalRegister_gen (Expr State Event : outParam Type) (PROP : Type _) {Lv : Type _}
     [Level Lv] {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] {Val Idx : Type}
-    [Language Expr State Event Val] [Crash Expr State Event Val] [DecGS PROP K] [ModelGS Idx GS]
-    [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP]
-    [Fairness.Assumptions Idx Expr State] [TemporalInterp Expr State Event PROP] :
+    [Language Expr State Event Val] [Crash Expr State Event Val] [DecGS PROP K] [ModelGS_gen Idx GS]
+    [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP]
+    [Fairness.Assumptions Idx Expr State] [TemporalInterp_gen Expr State Event PROP] :
     Prop where
   /-- Registering the entry `e` at the current position `n`, given its interpretation. -/
   register : ∀ (e : RegEntry Lv (EventCfg Expr State Event))
@@ -130,17 +130,17 @@ class TemporalRegister (Expr State Event : outParam Type) (PROP : Type _) {Lv : 
         historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx (G := GS) j n e
 
 /-- `TemporalRegister.register` with the layer found by instance search. -/
-theorem temporalInterp_register [TemporalInterp Expr State Event PROP]
-    [TemporalRegister Expr State Event PROP] (e : RegEntry Lv (EventCfg Expr State Event))
+theorem temporalInterp_register [TemporalInterp_gen Expr State Event PROP]
+    [TemporalRegister_gen Expr State Event PROP] (e : RegEntry Lv (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     temporalInterp Expr State Event (PROP := PROP) ⊢
       (∀ st : HistEntry Expr State Event, histEvent n st -∗
         regEntryInterp (Expr := Expr) (State := State) n e) -∗
       historyInterp h n σ tp ==∗
       historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e :=
-  TemporalRegister.register e h n σ tp
+  TemporalRegister_gen.register e h n σ tp
 
-instance regTemporalInterp_register : TemporalRegister Expr State Event PROP where
+instance regTemporalInterp_register : TemporalRegister_gen Expr State Event PROP where
   register e h n σ tp := by
     rw [temporalInterp_reg]
     unfold regStateFull regState
@@ -160,7 +160,7 @@ def alwaysIGuarAt (s : Lv) (N : Namespace) (P : PROP) {c : K} [Stored P c]
   iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
     regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ∗ histEvent p st ∗ inv N P)
 
-omit [Level Lv] [StateInterp Expr State Event PROP] in
+omit [Level Lv] [StateInterp_gen Expr State Event PROP] in
 theorem alwaysIGuarAt_unfold (s : Lv) (N : Namespace) (P : PROP) {c : K} [Stored P c]
     (G : TrProp (EventCfg Expr State Event)) :
     alwaysIGuarAt s N P G = iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
@@ -214,7 +214,7 @@ section Read
 variable {E : CoPset} {P : PROP}
 
 section
-variable [TemporalInterp Expr State Event PROP]
+variable [TemporalInterp_gen Expr State Event PROP]
 
 omit [Level Lv] [Fairness.Assumptions Idx Expr State] in
 /-- A model update with fancy updates before and after reading the model, at any view, which it
@@ -317,7 +317,7 @@ instance alwaysIGuarAt_persistent (s : Lv) (N : Namespace) (P : PROP) {c : K} [S
     (G : TrProp (EventCfg Expr State Event)) : Persistent (alwaysIGuarAt s N P G) := by
   rw [alwaysIGuarAt_unfold]; infer_instance
 
-omit [Level Lv] [StateInterp Expr State Event PROP] in
+omit [Level Lv] [StateInterp_gen Expr State Event PROP] in
 theorem alwaysIGuarAt_inv (s : Lv) (N : Namespace) (P : PROP) {c : K} [Stored P c]
     (G : TrProp (EventCfg Expr State Event)) : alwaysIGuarAt s N P G ⊢ inv N P := by
   rw [alwaysIGuarAt_unfold]
@@ -342,7 +342,7 @@ instance untilIDoneGuar_persistent (s : Lv) (k : OblId) (Q : PROP)
     Persistent (untilIDoneGuar s k Q G₂) := by
   rw [untilIDoneGuar_unfold]; infer_instance
 
-omit [Level Lv] [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
+omit [Level Lv] [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 theorem untilIGuarPers_inv (s : Lv) (N : Namespace) (k : OblId) (P : PROP)
     (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] :

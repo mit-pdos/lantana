@@ -23,7 +23,7 @@ section lemmas
 
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}}
 
-variable {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K] [GhostMapG G K V H]
+variable {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K] [GhostMapG_gen G K V H]
 open LawfulPartialMap
 
 /-- A ghost map has the least rank. -/

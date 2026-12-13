@@ -28,7 +28,7 @@ universe v
 
 namespace MonoListP
 
-variable {GF : WorldSig} {α : Type v} [MonoListPG GF.G α]
+variable {GF : WorldSig} {α : Type v} [MonoListPG_gen GF.G α]
 
 /-- The authority has the least rank. -/
 instance authOwn_hasRank (γ : GName) (dq : DFrac) (l : List α) :

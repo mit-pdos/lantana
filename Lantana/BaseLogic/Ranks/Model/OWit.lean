@@ -21,7 +21,7 @@ open Ordinals Ordinal
 
 namespace OWit
 
-variable {GF : WorldSig} [OWitGS GF.G]
+variable {GF : WorldSig} [OWitGS_gen GF.G]
 
 instance names_hasRank (k : OblId) (γ : GName) :
     HasRank (names (PROP := IProp GF) k γ) Rank.zero := by
@@ -42,7 +42,7 @@ instance bound_hasRank (k : OblId) (ℵ : Fuel) :
 instance cred_hasRank (k : OblId) (a : Fuel) : HasRank (cred (PROP := IProp GF) k a) Rank.zero := by
   unfold cred; infer_instance
 
-instance witInv_hasRank [OSatGS GF.G] (k : OblId) (w : Witness) :
+instance witInv_hasRank [OSatGS_gen GF.G] (k : OblId) (w : Witness) :
     HasRank (witInv (PROP := IProp GF) k w) Rank.zero := by
   cases w <;> infer_instance
 
@@ -50,7 +50,7 @@ end OWit
 
 section Owit
 
-variable {GF : WorldSig} [OSatGS GF.G] [OWitGS GF.G]
+variable {GF : WorldSig} [OSatGS_gen GF.G] [OWitGS_gen GF.G]
 
 instance owit_hasRank (W : Witnesses) : HasRank (owit (PROP := IProp GF) W) Rank.zero := by
   unfold owit; infer_instance

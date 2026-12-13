@@ -29,16 +29,16 @@ namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
   {Nm Lab : Type _} [LogicG PROP GS Nm Lab] [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP Lab] [ModelGS Idx GS]
-  [TemporalGS Expr State Event Lv GS]
-  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP Lab] [ModelGS_gen Idx GS]
+  [TemporalGS_gen Expr State Event Lv GS]
+  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : Lv}
 
 section Crash
-variable {S : Spec Expr State Event PROP Tag s} {γ : Names} {E : CoPset} {tags : OblMap Tag}
+variable {S : Spec_gen Expr State Event PROP Tag s} {γ : Names} {E : CoPset} {tags : OblMap Tag}
   {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : ParentMap OblIds} {l : List (OblId × Tag)}
 
-omit [DecGS PROP Lab] [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP] in
+omit [DecGS PROP Lab] [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP] in
 /-- A big separating conjunction over the registered promises is one over the registered tags. -/
 theorem bigSepM_tagsOf (Φ : OblId → PROP) :
     ([∗map] k ↦ _x ∈ R, Φ k) ⊣⊢ [∗map] k ↦ _t ∈ tagsOf R, Φ k := by
@@ -49,7 +49,7 @@ theorem bigSepM_tagsOf (Φ : OblId → PROP) :
   rw [h]
   exact (BigSepM.bigSepM_dom (S := OblIds)).symm
 
-variable [CrashRegistryG GS Tag]
+variable [CrashRegistryG_gen GS Tag]
 
 /-- Before the crashing step: the nodes of the members, the registry's halves of the promises'
 assignments with their children, and the promises' persistent parts. -/
@@ -80,7 +80,7 @@ theorem crash_acc :
   iapply BigSepL.bigSepL_mem (Φ := fun x : OblId × Tag => iprop(∃ P Q, promisePers S x.1 x.2 P Q))
     (hwf.mem_log k x.1 x.2 hx) $$ HB
 
-omit [CrashRegistryG GS Tag] in
+omit [CrashRegistryG_gen GS Tag] in
 /-- After the crashing step, in one model update: the forest is discharged with the killer's
 fact `X`, which guarantees every goal at the level of the promises and is given back; the left
 sides of the promises are dropped. -/
@@ -134,8 +134,8 @@ theorem crash_at {X : PROP} (hwf : Wf js R C l) (hE : ↑S.oblN ⊆ E)
   iapply (BigSepM.bigSepM_dom (S := OblIds)
     (Φ := fun k => Obl.discharged (PROP := PROP) k)).2 $$ HD
 
-omit [DecGS PROP Lab] [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP]
-  [CrashRegistryG GS Tag] in
+omit [DecGS PROP Lab] [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP]
+  [CrashRegistryG_gen GS Tag] in
 /-- The hand-in: the members' emptied nodes cover the threads the step crashes. -/
 theorem crash_nodes {tc : Nat} {φ : ThreadId → Prop} (hwf : Wf js R C l)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) :
@@ -201,7 +201,7 @@ theorem crash_open {c : Lab} [Stored (content S γ) c] (hN : ↑S.N ⊆ E) :
     iright
     iexact HD
 
-omit [CrashRegistryG GS Tag] in
+omit [CrashRegistryG_gen GS Tag] in
 /-- The whole tail of a crashing step, at the empty mask: the registry is closed dead, the
 machine's closing returns `P` (its state interpretation), the forest is discharged with the
 killer's fact `X`, which guarantees every goal at the level of the promises, and the members'
@@ -239,7 +239,7 @@ theorem crash_close_si_at {X P W Q : PROP} {E₁ E' : CoPset} {tc : Nat}
   iapply Hk $$ HX [] HW
   iapply (bigSepM_tagsOf (R := R) (fun k => Obl.discharged (PROP := PROP) k)).1 $$ HDs
 
-omit [CrashRegistryG GS Tag] in
+omit [CrashRegistryG_gen GS Tag] in
 /-- The model update of the tail of a crashing step, at the empty mask: with the killer's fact
 `X`, which guarantees every goal at the level of the promises, and the dead state, the forest is
 discharged and the members' nodes are handed in; the continuation gets `X` back, the discharged

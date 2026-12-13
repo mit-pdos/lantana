@@ -174,7 +174,7 @@ end World
 
 /-- The ghost state of the language: the temporal layer and the name of the ghost variable that
 holds the state and whether the worker has finished. -/
-class CrashGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
+class CrashGS (GF : WorldSig) extends toTemporalGS : TemporalGS Exp St Empty GF where
   [varG : GhostVarG GF (Bool × Bool)]
   /-- The name of the ghost variable. -/
   varName : GName

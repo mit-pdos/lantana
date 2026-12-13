@@ -73,21 +73,21 @@ namespace lwp.Claims
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig.{u}} {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
-  [ModelGS Idx GF.G] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv (IProp GF)]
+  [ModelGS_gen Idx GF.G] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv (IProp GF)]
   [TemporalInterpDec Expr State Event (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U)]
 variable {C : Type _} (A : lwp.Claims Expr Val (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U) C)
 
 /-- The validity at the rank `b`: the floor at `b` of the validity. -/
-def validAt (b : GF.I) (s : Stuckness) (J : lwp.Iface Expr Val (IProp GF)) (G : C → IProp GF)
+def validAt (b : GF.I) (s : Stuckness) (J : lwp.Iface_gen Expr Val (IProp GF)) (G : C → IProp GF)
     (c : C) : IProp GF :=
   floor b (A.valid s J G c)
 
 /-- What is known at the rank `b`: what is known of the validity at `b`. -/
-def knownAt (b : GF.I) (s : Stuckness) (J : lwp.Iface Expr Val (IProp GF)) : C → IProp GF :=
+def knownAt (b : GF.I) (s : Stuckness) (J : lwp.Iface_gen Expr Val (IProp GF)) : C → IProp GF :=
   NoStepIndex.known (A.validAt b s J)
 
-variable {A} {b : GF.I} {s : Stuckness} {J : lwp.Iface Expr Val (IProp GF)} {G : C → IProp GF}
+variable {A} {b : GF.I} {s : Stuckness} {J : lwp.Iface_gen Expr Val (IProp GF)} {G : C → IProp GF}
   {c : C}
 
 /-- **Validation at a rank preserves the support of the claims**, at every knowledge. -/

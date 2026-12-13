@@ -20,14 +20,14 @@ open Iris BI NoStepIndex Ghost
 universe u
 
 /-- The camera of monotone integers is in the signature `G`. -/
-class MonoZG (G : GSig.{u}) where
-  natG : MonoNatG G
+class MonoZG_gen (G : GSig.{u}) where
+  natG : MonoNatG_gen G
 
-attribute [reducible, instance] MonoZG.natG
+attribute [reducible, instance] MonoZG_gen.natG
 
 namespace MonoZ
 
-variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] [MonoZG G]
+variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] [MonoZG_gen G]
 
 /-- The fraction `dq` of the authority of `γ`, at `n`. -/
 def auth_own (γ : GName) (dq : DFrac) (n : Int) : PROP := iprop%

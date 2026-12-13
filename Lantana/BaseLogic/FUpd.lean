@@ -72,7 +72,7 @@ theorem fupd_soundness_emp_dec_late (PROP : Type _) {G : GSig} {Nm K : Type _}
 
 /-- Soundness from nothing, as for a closed program: a pure fact proved under a fancy update
 from the full mask is true. -/
-theorem fupd_soundness_emp (PROP : Type _) {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
+theorem fupd_soundness_emp_gen (PROP : Type _) {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
     [DecGS PROP K] [SoundG PROP] {φ : Prop} (h : ⊢@{PROP} |={⊤}=> ⌜φ⌝) : φ := by
   refine fupd_soundness_emp_dec_late PROP ?_
   iintro

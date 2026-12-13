@@ -32,21 +32,21 @@ abbrev MetaResMap (x : Sort _) : Sort _ := Std.ExtTreeMap Pos x compare
 abbrev MetaUR : Sort _ := ReservationMap (Agree (DiscreteO Pos)) MetaResMap
 
 /-- The cameras of a generalized heap are in the signature `G`. -/
-class genHeapPreS (L V : Type _) (G : GSig.{u}) (H : outParam <| Type _ → Type _)
+class genHeapPreS_gen (L V : Type _) (G : GSig.{u}) (H : outParam <| Type _ → Type _)
     [Std.LawfulFiniteMap H L] where
-  heap : GhostMapG G L V H
-  metaInfo : GhostMapG G L GName H
+  heap : GhostMapG_gen G L V H
+  metaInfo : GhostMapG_gen G L GName H
   metaData : ElemG G MetaUR
 
-attribute [reducible, instance] genHeapPreS.heap
-attribute [reducible, instance] genHeapPreS.metaInfo
-attribute [reducible, instance] genHeapPreS.metaData
+attribute [reducible, instance] genHeapPreS_gen.heap
+attribute [reducible, instance] genHeapPreS_gen.metaInfo
+attribute [reducible, instance] genHeapPreS_gen.metaData
 
 /-- A generalized heap: its cameras and the ghost names of its two maps. -/
-class genHeapGS
+class genHeapGS_gen
     (L V : outParam <| Type _) (G : outParam <| GSig.{u})
     (H : outParam <| Type _ → Type _) [Std.LawfulFiniteMap H L]
-    extends genHeapPreS L V G H where
+    extends togenHeapPreS : genHeapPreS_gen L V G H where
   heapName : GName
   metaName : GName
 
@@ -55,9 +55,9 @@ section definitions
 variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G]
   {L V : Type _}
 variable {H : outParam <| Type _ → Type _} [Std.LawfulFiniteMap H L]
-variable [GH : genHeapGS L V G H]
+variable [GH : genHeapGS_gen L V G H]
 
-open Std.FiniteMap Std.PartialMap genHeapGS
+open Std.FiniteMap Std.PartialMap genHeapGS_gen
 
 /-- The state interpretation: the value map `σ`, and a map of ghost names for the meta data
 whose domain is in that of `σ`. -/
@@ -73,13 +73,13 @@ notation:50 l:50 " ↦ " v:50 => pointsTo l (DFrac.own 1) v
 /-- No meta data has been associated with the namespaces of `E` at `l`. -/
 def metaToken (l : L) (E : CoPset) : PROP := iprop%
   ∃ γm, (metaName ↪◯MAP[l]{.discard} γm) ∗
-    iOwn (E := genHeapPreS.metaData (L := L) (V := V)) γm (ReservationMap.mkToken E)
+    iOwn (E := genHeapPreS_gen.metaData (L := L) (V := V)) γm (ReservationMap.mkToken E)
 
 /-- The meta data `x` has been associated with the namespace `N` at `l`. -/
 def metaInfo {A : Type _} [Pos.Countable A] (l : L) (N : Namespace) (x : A) :
     PROP := iprop%
   ∃ γm, (metaName ↪◯MAP[l]{.discard} γm) ∗
-    iOwn (E := genHeapPreS.metaData (L := L) (V := V)) γm
+    iOwn (E := genHeapPreS_gen.metaData (L := L) (V := V)) γm
       (.singleton (CoPset.pick (↑N)) (toAgree ⟨Pos.Countable.encode x⟩))
 
 end definitions
@@ -88,9 +88,9 @@ section lemmas
 
 variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G]
 variable {L V : Type _} {H : outParam <| Type _ → Type _} [Std.LawfulFiniteMap H L]
-variable [genHeapGS L V G H]
+variable [genHeapGS_gen L V G H]
 
-open genHeapGS Std.PartialMap Std.FiniteMap
+open genHeapGS_gen Std.PartialMap Std.FiniteMap
 
 /-! ### General properties of `pointsTo` -/
 
@@ -332,7 +332,7 @@ theorem genHeap_alloc [DecidableEq L] {σ : H V} {l : L} {v : V} (Hσl : get? σ
     · rfl
     · exact absurd (Hdom l (by simp [dom, h])) (by simp [dom, Hσl])
   imod ghost_map_insert l v Hσl $$ Hσ with ⟨Hσ, Hl⟩
-  imod (iOwn_alloc (E := genHeapPreS.metaData L V)
+  imod (iOwn_alloc (E := genHeapPreS_gen.metaData L V)
     (ReservationMap.mkToken ⊤) ReservationMap.valid_token) with ⟨%γm, Hγm⟩
   imod ghost_map_insert_persist l γm Hml $$ Hm with ⟨Hm, Hlm⟩
   imodintro
@@ -412,16 +412,16 @@ variable {L V : Type _} {H : Type _ → Type _} [Std.LawfulFiniteMap H L]
 open Std.PartialMap Std.FiniteMap
 
 /-- A generalized heap from its cameras and an initial heap, with the ghost names explicit. -/
-theorem genHeap_init_names [DecidableEq L] [genHeapPreS L V G H] (σ : H V) :
+theorem genHeap_init_names [DecidableEq L] [genHeapPreS_gen L V G H] (σ : H V) :
     ⊢@{PROP} |==> ∃ γh γm : GName,
-      genHeapInterp (GH := (⟨γh, γm⟩ : genHeapGS L V G H)) σ ∗
+      genHeapInterp (GH := (⟨γh, γm⟩ : genHeapGS_gen L V G H)) σ ∗
       ([∗map] l ↦ v ∈ σ,
-        pointsTo (GH := (⟨γh, γm⟩ : genHeapGS L V G H)) l (.own 1) v) ∗
+        pointsTo (GH := (⟨γh, γm⟩ : genHeapGS_gen L V G H)) l (.own 1) v) ∗
       ([∗map] l ↦ _v ∈ σ,
-        metaToken (GH := (⟨γh, γm⟩ : genHeapGS L V G H)) l ⊤) := by
+        metaToken (GH := (⟨γh, γm⟩ : genHeapGS_gen L V G H)) l ⊤) := by
   imod (ghost_map_alloc_empty (K := L) (V := V)) with ⟨%γh, Hh⟩
   imod (ghost_map_alloc_empty (K := L) (V := GName)) with ⟨%γm, Hm⟩
-  letI GH : genHeapGS L V G H := ⟨γh, γm⟩
+  letI GH : genHeapGS_gen L V G H := ⟨γh, γm⟩
   ihave Hinterp0 : genHeapInterp (GH := GH) ∅ $$ [Hh Hm]
   · unfold genHeapInterp
     iexists (∅ : H GName)
@@ -438,14 +438,14 @@ theorem genHeap_init_names [DecidableEq L] [genHeapPreS L V G H] (σ : H V) :
   iapply genHeapInterp_eqv (equiv_iff_eq.mpr LawfulPartialMap.union_empty_right) $$ Hinterp
 
 /-- A generalized heap from its cameras and an initial heap. -/
-theorem genHeap_init [DecidableEq L] [genHeapPreS L V G H] (σ : H V) :
-    ⊢@{PROP} |==> ∃ GH : genHeapGS L V G H,
+theorem genHeap_init [DecidableEq L] [genHeapPreS_gen L V G H] (σ : H V) :
+    ⊢@{PROP} |==> ∃ GH : genHeapGS_gen L V G H,
       genHeapInterp (GH := GH) σ ∗
       ([∗map] l ↦ v ∈ σ, pointsTo (GH := GH) l (.own 1) v) ∗
       ([∗map] l ↦ _v ∈ σ, metaToken (GH := GH) l ⊤) := by
   imod genHeap_init_names σ with ⟨%γh, %γm, H⟩
   imodintro
-  iexists (⟨γh, γm⟩ : genHeapGS L V G H)
+  iexists (⟨γh, γm⟩ : genHeapGS_gen L V G H)
   iexact H
 
 end init

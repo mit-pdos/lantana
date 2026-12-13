@@ -21,8 +21,8 @@ namespace Lantana.ToyMach
 
 open Iris NoStepIndex
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
-  [ToyGS GF.G]
+variable {GF : WorldSig} [InvGS GF] [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G]
+  [ToyGS_gen GF.G]
 
 instance sentVar_hasRank (γ : GName) (bs : List Nat) :
     HasRank (sentVar (PROP := IProp GF) γ bs) Rank.zero := by

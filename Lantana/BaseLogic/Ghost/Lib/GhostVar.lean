@@ -27,13 +27,13 @@ universe u w
 abbrev GhostVarR (A : Type w) : Type w := DFracAgreeR (DiscreteO A)
 
 /-- The camera of ghost variables of type `A` is in the signature `G`. -/
-class GhostVarG (G : GSig.{u}) (A : Type w) where
+class GhostVarG_gen (G : GSig.{u}) (A : Type w) where
   [elemG : ElemG G (GhostVarR A)]
 
-attribute [reducible, instance] GhostVarG.elemG
+attribute [reducible, instance] GhostVarG_gen.elemG
 
 variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] {A : Type w}
-  [GhostVarG G A]
+  [GhostVarG_gen G A]
 
 /-- Ownership of the fraction `dq` of the ghost variable `γ`, which holds `a`. -/
 def ghost_var (γ : GName) (dq : DFrac) (a : A) : PROP :=

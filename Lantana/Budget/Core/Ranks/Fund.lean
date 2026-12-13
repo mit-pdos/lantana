@@ -18,7 +18,7 @@ namespace Lantana.Budget
 
 open Iris NoStepIndex
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
+variable {GF : WorldSig} {Idx : Type} [ModelGS_gen Idx GF.G]
 
 instance fund_hasRank (G : OblIds) (L : Layer) (μ : Measure) :
     HasRank (fund (PROP := IProp GF) G L μ) Rank.zero := by

@@ -18,7 +18,7 @@ namespace Lantana.HeapLang
 
 open Iris NoStepIndex
 
-variable {GF : WorldSig} [HeapStateGS GF.G]
+variable {GF : WorldSig} [HeapStateGS_gen GF.G]
 
 instance threadExpr_hasRank (i : ThreadId) (C : List ECtxItem) (e : Exp) :
     HasRank (threadExpr (PROP := IProp GF) i C e) Rank.zero := by

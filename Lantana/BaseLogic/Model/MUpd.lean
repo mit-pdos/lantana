@@ -32,27 +32,27 @@ open Fairness.FairnessAssumption (CounterMove)
 
 /-- The ghost state of the model that a world provides, with fairness assumptions indexed by
 `Idx`. -/
-class ModelGpreS (Idx : outParam Type) (G : GSig) where
-  [osatG : OSatGpreS G]
-  [owitG : OWitGpreS G]
-  [oforestG : OForestGpreS G]
-  [mhistG : MHistGpreS G]
-  [ofairG : OFairGpreS Idx G]
+class ModelGpreS_gen (Idx : outParam Type) (G : GSig) where
+  [osatG : OSatGpreS_gen G]
+  [owitG : OWitGpreS_gen G]
+  [oforestG : OForestGpreS_gen G]
+  [mhistG : MHistGpreS_gen G]
+  [ofairG : OFairGpreS_gen Idx G]
 
-attribute [reducible, instance] ModelGpreS.osatG ModelGpreS.owitG ModelGpreS.oforestG
-  ModelGpreS.mhistG ModelGpreS.ofairG
+attribute [reducible, instance] ModelGpreS_gen.osatG ModelGpreS_gen.owitG ModelGpreS_gen.oforestG
+  ModelGpreS_gen.mhistG ModelGpreS_gen.ofairG
 
 /-- The ghost state of the model: obligations, witnesses, the forest, the model history and the
 fairness witnesses of assumptions indexed by `Idx`. -/
-class ModelGS (Idx : outParam Type) (G : GSig) where
-  [toOSatGS : OSatGS G]
-  [toOWitGS : OWitGS G]
-  [toOForestGS : OForestGS G]
-  [toMHistGS : MHistGS G]
-  [toOFairGS : OFairGS Idx G]
+class ModelGS_gen (Idx : outParam Type) (G : GSig) where
+  [toOSatGS : OSatGS_gen G]
+  [toOWitGS : OWitGS_gen G]
+  [toOForestGS : OForestGS_gen G]
+  [toMHistGS : MHistGS_gen G]
+  [toOFairGS : OFairGS_gen Idx G]
 
-attribute [reducible, instance] ModelGS.toOSatGS ModelGS.toOWitGS ModelGS.toOForestGS
-  ModelGS.toMHistGS ModelGS.toOFairGS
+attribute [reducible, instance] ModelGS_gen.toOSatGS ModelGS_gen.toOWitGS ModelGS_gen.toOForestGS
+  ModelGS_gen.toMHistGS ModelGS_gen.toOFairGS
 
 namespace Model
 
@@ -60,7 +60,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 
 section ModelInterp
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] {Idx : Type} [ModelGS Idx G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] {Idx : Type} [ModelGS_gen Idx G]
 
 /-- The model interpretation: the history of `i + 1` events ending at `(n, Ω)`, the obligations
 `Ω`, the forest at the view `tc`, `crashed`, the witnesses `W` with their invariant, and the
@@ -112,7 +112,7 @@ end ModelInterp
 section MUpd
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
-  [DecGS PROP K] [ModelGS Idx G]
+  [DecGS PROP K] [ModelGS_gen Idx G]
 
 /-- The body of the model update: `P` now, or one round and then the update again; a round may
 add the fairness witnesses `new`, at fresh ids. -/
@@ -384,24 +384,24 @@ structure _root_.Lantana.ModelNames where
   ofair : OFairNames
 
 /-- The ghost state of the model at the names `γ`, over the world's cameras. -/
-@[reducible] def _root_.Lantana.ModelGS.ofNames {G : GSig} {Idx : Type} [ModelGpreS Idx G]
-    (γ : ModelNames) : ModelGS Idx G where
-  toOSatGS := OSatGS.ofNames γ.osat
-  toOWitGS := OWitGS.ofName γ.owit
-  toOForestGS := OForestGS.ofNames γ.oforest
-  toMHistGS := MHistGS.ofName γ.mhist
-  toOFairGS := OFairGS.ofNames γ.ofair
+@[reducible] def _root_.Lantana.ModelGS_gen.ofNames {G : GSig} {Idx : Type} [ModelGpreS_gen Idx G]
+    (γ : ModelNames) : ModelGS_gen Idx G where
+  toOSatGS := OSatGS_gen.ofNames γ.osat
+  toOWitGS := OWitGS_gen.ofName γ.owit
+  toOForestGS := OForestGS_gen.ofNames γ.oforest
+  toMHistGS := MHistGS_gen.ofName γ.mhist
+  toOFairGS := OFairGS_gen.ofNames γ.ofair
 
 /-- Allocation of the model at fresh ghost names `γ`, with the counts of all fairness
 assumptions at `0`, at any crash map. -/
 theorem modelInterp_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] {Idx : Type}
-    [ModelGpreS Idx G] (n : Nat) (crashed : ThreadId → Prop) :
-    ⊢@{PROP} |==> ∃ γ : ModelNames, letI := ModelGS.ofNames (G := G) γ
+    [ModelGpreS_gen Idx G] (n : Nat) (crashed : ThreadId → Prop) :
+    ⊢@{PROP} |==> ∃ γ : ModelNames, letI := ModelGS_gen.ofNames (G := G) γ
       iprop(modelInterp [(n, ∅)] 0 ∅ ∅ ∅ n 0 crashed ∗ OFair.counts fun _ => some 0) := by
   imod modelHistoryInterp_init_names (PROP := PROP) n ∅ with ⟨%γh, HH⟩
   imod osat_alloc_names (PROP := PROP) with ⟨%γs, Hs⟩
-  imod @owit_alloc_names PROP G _ (OSatGS.ofNames γs) _ with ⟨%γw, Hwit⟩
-  imod @oforest_alloc_names PROP G _ (OSatGS.ofNames γs) _ crashed with ⟨%γf, Hf⟩
+  imod @owit_alloc_names PROP G _ (OSatGS_gen.ofNames γs) _ with ⟨%γw, Hwit⟩
+  imod @oforest_alloc_names PROP G _ (OSatGS_gen.ofNames γs) _ crashed with ⟨%γf, Hf⟩
   imod ofair_alloc_names (Idx := Idx) (PROP := PROP) with ⟨%γa, Hfw, Hcounts⟩
   imodintro
   iexists ⟨γs, γw, γf, γh, γa⟩
@@ -416,7 +416,7 @@ theorem modelInterp_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] {Idx 
 section Physical
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
-  [DecGS PROP K] [ModelGS Idx G]
+  [DecGS PROP K] [ModelGS_gen Idx G]
 
 /-- The progress round of the scheduled thread `i`, at the moves `mv` of the assumptions: every
 obligation of `i` and every assigned witness progress strictly, and every fairness witness

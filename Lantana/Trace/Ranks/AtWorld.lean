@@ -12,14 +12,15 @@ public import Lantana.ProgramLogic.Ranks.AtWorld
 
 The classes of the trace layer at a world `GF` (`TemporalGpreS Idx Expr State Event GF`,
 `CrashRegistryG GF Tag`, `TemporalRegister Expr State Event GF`) and the specification of a
-crash group (`CrashRegistry.Spec Expr State Event GF Tag s`), each exported beside the common one;
-their cameras are found at a closed world. The safety adequacy theorems at a world,
-`lwp_adequacy_safety`, `lwp_adequacy_safety_si_late` and `lwp_adequacy_safety_dec_late`, are
-called with `(GF := W)`. -/
+crash group (`CrashRegistry.Spec Expr State Event GF Tag s`), each the form at a world of the
+general one (`TemporalGpreS_gen`, `CrashRegistry.Spec_gen`, …); their cameras are found at a
+closed world. The safety adequacy theorems at a world, `lwp_adequacy_safety`,
+`lwp_adequacy_safety_si_late` and `lwp_adequacy_safety_dec_late`, are called with `(GF := W)`;
+the general ones are `lwp_adequacy_safety_gen`, …. -/
 
 @[expose] public noncomputable section
 
-namespace Lantana.World
+namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Iris.ProgramLogic (Language EvContext)
@@ -30,10 +31,10 @@ universe u
 
 /-- The cameras of the model, the registry and the history, before allocation, at a world. -/
 abbrev TemporalGpreS (Idx : Type) (Expr State Event : Type) (GF : WorldSig.{u}) :=
-  Lantana.TemporalGpreS Idx Expr State Event GF.I GF.G
+  TemporalGpreS_gen Idx Expr State Event GF.I GF.G
 
 /-- The cameras of a crash registry with tags `Tag`, at a world. -/
-abbrev CrashRegistryG (GF : WorldSig.{u}) (Tag : Type) := Lantana.CrashRegistryG GF.G Tag
+abbrev CrashRegistryG (GF : WorldSig.{u}) (Tag : Type) := CrashRegistryG_gen GF.G Tag
 
 /-- The registry of temporal formulas is kept by the interpretation, at a world. -/
 abbrev TemporalRegister (Expr State Event : Type) (GF : WorldSig.{u}) {Val Idx : Type}
@@ -41,7 +42,7 @@ abbrev TemporalRegister (Expr State Event : Type) (GF : WorldSig.{u}) {Val Idx :
     [DecGS (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U)] [ModelGS Idx GF]
     [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
     [Fairness.Assumptions Idx Expr State] [TemporalInterp Expr State Event GF] : Prop :=
-  Lantana.TemporalRegister Expr State Event (IProp GF)
+  TemporalRegister_gen Expr State Event (IProp GF)
 
 /-- What a crash group fixes, at a world. -/
 abbrev CrashRegistry.Spec (Expr State Event : Type) {Val : Type} (GF : WorldSig.{u})
@@ -49,13 +50,13 @@ abbrev CrashRegistry.Spec (Expr State Event : Type) {Val : Type} (GF : WorldSig.
     [DecGS (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U)] [ModelGS Idx GF]
     [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
     [Fairness.Assumptions Idx Expr State] (Tag : Type) (s : GF.I) :=
-  Lantana.CrashRegistry.Spec Expr State Event (IProp GF) Tag s
+  CrashRegistry.Spec_gen Expr State Event (IProp GF) Tag s
 
 /-! ## Safety at a world -/
 
 variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvContext Expr Ectx]
 
-/-- `Lantana.lwp_adequacy_safety_si_late` at a world. -/
+/-- `lwp_adequacy_safety_si_late_gen` at a world. -/
 theorem lwp_adequacy_safety_si_late [Crash Expr State Event Val] {GF : WorldSig} [InvGS GF]
     {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
@@ -73,10 +74,10 @@ theorem lwp_adequacy_safety_si_late [Crash Expr State Event Val] {GF : WorldSig}
           iprop(⌜∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ ∧ stateInterp σ [] tp ∗
             |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})) →
     safetyIris j Φ τ :=
-  Lantana.lwp_adequacy_safety_si_late (Ectx := Ectx) (PROP := IProp GF) σ tp j Φ τ hbeh hfair
-    hhold hpos hinit hj
+  lwp_adequacy_safety_si_late_gen (Ectx := Ectx) (PROP := IProp GF) σ tp j Φ τ hbeh hfair hhold
+    hpos hinit hj
 
-/-- `Lantana.lwp_adequacy_safety` at a world. -/
+/-- `lwp_adequacy_safety_gen` at a world. -/
 theorem lwp_adequacy_safety [Crash Expr State Event Val] {GF : WorldSig} [InvGS GF]
     {Idx : Type} [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (j : ThreadId) (Φ : ThreadId → Val → Prop)
@@ -95,10 +96,10 @@ theorem lwp_adequacy_safety [Crash Expr State Event Val] {GF : WorldSig} [InvGS 
               Fair.counts (fun (_ : Idx) => some 0) -∗
               |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }}))) :
     safetyIris j Φ τ :=
-  Lantana.lwp_adequacy_safety (Ectx := Ectx) (PROP := IProp GF) σ tp j Φ τ hbeh hfair hhold hpos
+  lwp_adequacy_safety_gen (Ectx := Ectx) (PROP := IProp GF) σ tp j Φ τ hbeh hfair hhold hpos
     hinit hj hwp
 
-/-- `Lantana.lwp_adequacy_safety_dec_late` at a world: the invariant state of the world is
+/-- `lwp_adequacy_safety_dec_late_gen` at a world: the invariant state of the world is
 chosen after basic updates. -/
 theorem lwp_adequacy_safety_dec_late [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type}
     [TemporalGpreS Idx Expr State Event GF] [Fairness.Assumptions Idx Expr State]
@@ -118,7 +119,7 @@ theorem lwp_adequacy_safety_dec_late [Crash Expr State Event Val] {GF : WorldSig
               Fair.counts (fun (_ : Idx) => some 0) -∗
               |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})))) :
     safetyIris j Φ τ := by
-  refine Lantana.lwp_adequacy_safety_dec_late (Ectx := Ectx) (PROP := IProp GF) σ tp j Φ τ hbeh
+  refine lwp_adequacy_safety_dec_late_gen (Ectx := Ectx) (PROP := IProp GF) σ tp j Φ τ hbeh
     hfair hhold hpos hinit hj fun {_ _} => ?_
   ihave H := hwp
   imod H with ⟨%I, H⟩
@@ -126,20 +127,7 @@ theorem lwp_adequacy_safety_dec_late [Crash Expr State Event Val] {GF : WorldSig
   iexists @InvGS.toDecGS GF I
   iexact H
 
-end Lantana.World
-
-namespace Lantana
-
-export Lantana.World (TemporalGpreS CrashRegistryG TemporalRegister lwp_adequacy_safety
-  lwp_adequacy_safety_si_late lwp_adequacy_safety_dec_late)
-
 end Lantana
-
-namespace Lantana.CrashRegistry
-
-export Lantana.World.CrashRegistry (Spec)
-
-end Lantana.CrashRegistry
 
 namespace Lantana.WorldSig.closedWith
 
@@ -148,11 +136,11 @@ universe u v
 variable {G : Ghost.GSig.{max (u + 1) (v + 1)}} {N : Type v}
 
 instance temporalGpreS {Idx Expr State Event : Type}
-    [h : Lantana.TemporalGpreS Idx Expr State Event Ordinals.Ordinal.{max u v} G] :
-    Lantana.TemporalGpreS Idx Expr State Event (closedWith.{u, v} G N).I
+    [h : Lantana.TemporalGpreS_gen Idx Expr State Event Ordinals.Ordinal.{max u v} G] :
+    TemporalGpreS_gen Idx Expr State Event (closedWith.{u, v} G N).I
       (closedWith.{u, v} G N).G := h
 
-instance crashRegistryG {Tag : Type} [h : Lantana.CrashRegistryG G Tag] :
-    Lantana.CrashRegistryG (closedWith.{u, v} G N).G Tag := h
+instance crashRegistryG {Tag : Type} [h : Lantana.CrashRegistryG_gen G Tag] :
+    Lantana.CrashRegistryG_gen (closedWith.{u, v} G N).G Tag := h
 
 end Lantana.WorldSig.closedWith

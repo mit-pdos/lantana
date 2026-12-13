@@ -65,44 +65,44 @@ def toyG : GSig.{2} := fun
 /-- The world of the toy: the closed world of the toy's cameras. -/
 abbrev ToyGF : WorldSig.{2} := WorldSig.closed toyG
 
-instance : GhostMapG ToyGF.G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
-instance : GhostMapG ToyGF.G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
+instance : GhostMapG_gen ToyGF.G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
+instance : GhostMapG_gen ToyGF.G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
 instance : ElemG ToyGF (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
 instance : ElemG ToyGF (Bank Fuel) := ElemG.ofEq 3 rfl
-instance : GhostMapG ToyGF.G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
+instance : GhostMapG_gen ToyGF.G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
 instance : ElemG ToyGF (BCred Fuel) := ElemG.ofEq 5 rfl
-instance : GhostMapG ToyGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
-instance : GhostMapG ToyGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
-instance : GhostMapG ToyGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG ToyGF.G MEvent := ⟨ElemG.ofEq 9 rfl⟩
-instance : GhostMapG ToyGF.G FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
+instance : GhostMapG_gen ToyGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
+instance : GhostMapG_gen ToyGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
+instance : GhostMapG_gen ToyGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
+instance : MonoListPG_gen ToyGF.G MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : GhostMapG_gen ToyGF.G FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : ElemG ToyGF (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
-instance : MonoListG ToyGF.G (Nat × RegEntry ToyGF.I (EventCfg Expr State Event)) :=
+instance : MonoListG_gen ToyGF.G (Nat × RegEntry ToyGF.I (EventCfg Expr State Event)) :=
   ⟨ElemG.ofEq 12 rfl⟩
-instance : MonoListG ToyGF.G (HistEntry Expr State Event) := ⟨ElemG.ofEqLift 13 rfl⟩
+instance : MonoListG_gen ToyGF.G (HistEntry Expr State Event) := ⟨ElemG.ofEqLift 13 rfl⟩
 
-instance : OSatGpreS ToyGF.G where
+instance : OSatGpreS_gen ToyGF.G where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS ToyGF.G where
+instance : OWitGpreS_gen ToyGF.G where
   credG := inferInstance
 
-instance : OForestGpreS ToyGF.G := {}
+instance : OForestGpreS_gen ToyGF.G := {}
 
-instance : OFairGpreS Idx ToyGF.G where
+instance : OFairGpreS_gen Idx ToyGF.G where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Idx ToyGF.G := {}
+instance : ModelGpreS_gen Idx ToyGF.G := {}
 
-instance : RegGpreS Expr State Event ToyGF.I ToyGF.G := {}
+instance : RegGpreS_gen Expr State Event ToyGF.I ToyGF.G := {}
 
-instance : TemporalGpreS Idx Expr State Event ToyGF.I ToyGF.G := {}
+instance : TemporalGpreS_gen Idx Expr State Event ToyGF.I ToyGF.G := {}
 
 /-- The toy's cameras (slots 19–30). -/
-instance : ToyGpreS ToyGF.G where
+instance : ToyGpreS_gen ToyGF.G where
   powerG := { elemG := ElemG.ofEqLift 19 rfl }
   eventsG := { elemG := ElemG.ofEqLift 20 rfl }
   erasG := ⟨ElemG.ofEqLift 21 rfl⟩
@@ -128,7 +128,7 @@ theorem toy_adequacy_at (G : TrProp (EventCfg Expr State Event))
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF.G],
+    (hwp : ∀ [ModelGS_gen Idx ToyGF.G] [TemporalGS_gen Expr State Event ToyGF.I ToyGF.G] [ToyGS_gen ToyGF.G],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
           (P -∗ |={⊤}=>m wpPower 0)) :
@@ -167,7 +167,7 @@ theorem toy_adequacy (G : TrProp (EventCfg Expr State Event))
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF.G],
+    (hwp : ∀ [ModelGS_gen Idx ToyGF.G] [TemporalGS_gen Expr State Event ToyGF.I ToyGF.G] [ToyGS_gen ToyGF.G],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
           (P.1 -∗ |={⊤}=>m wpPower 0)) :
@@ -187,7 +187,7 @@ theorem toy_adequacy_of_strongFair_at (G : TrProp (EventCfg Expr State Event))
     (hp : ∀ i, (Idx.action (.progress i)).strongFair (τ.map EventCfg.cfg))
     (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF.G],
+    (hwp : ∀ [ModelGS_gen Idx ToyGF.G] [TemporalGS_gen Expr State Event ToyGF.I ToyGF.G] [ToyGS_gen ToyGF.G],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
           (P -∗ |={⊤}=>m wpPower 0)) :
@@ -204,7 +204,7 @@ theorem toy_adequacy_of_strongFair (G : TrProp (EventCfg Expr State Event))
     (hp : ∀ i, (Idx.action (.progress i)).strongFair (τ.map EventCfg.cfg))
     (ha : ∀ i, (Idx.action (.arm i)).strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF.G],
+    (hwp : ∀ [ModelGS_gen Idx ToyGF.G] [TemporalGS_gen Expr State Event ToyGF.I ToyGF.G] [ToyGS_gen ToyGF.G],
       ⊢ powerVar 0 false -∗ eventsVar [] -∗
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
           (P.1 -∗ |={⊤}=>m wpPower 0)) :

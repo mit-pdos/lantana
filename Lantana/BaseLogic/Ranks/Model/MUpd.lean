@@ -30,7 +30,7 @@ open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 
 section ModelInterp
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
+variable {GF : WorldSig} {Idx : Type} [ModelGS_gen Idx GF.G]
 
 instance modelInterp_hasRank (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :

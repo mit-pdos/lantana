@@ -24,24 +24,24 @@ open Iris Iris.Std HeapView PartialMap Iris.Algebra ORA BI ProofMode NoStepIndex
 universe u
 
 /-- The camera of ghost maps from `K` to `V` is in the signature `G`. -/
-class GhostMapG (G : GSig.{u}) (K V : Type _) (H : outParam <| Type _ → Type _)
+class GhostMapG_gen (G : GSig.{u}) (K V : Type _) (H : outParam <| Type _ → Type _)
     [LawfulFiniteMap H K] where
   elem : ElemG G (HeapView K (Agree (DiscreteO V)) H)
 
-attribute [reducible, instance] GhostMapG.elem
+attribute [reducible, instance] GhostMapG_gen.elem
 
 section definitions
 
 variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G]
-variable {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K] [GhostMapG G K V H]
+variable {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K] [GhostMapG_gen G K V H]
 
 /-- The fraction `dq` of the authoritative map `m` of the ghost map `γ`. -/
 def ghost_map_auth (γ : GName) (dq : DFrac) (m : H V) : PROP :=
-  iOwn (E := GhostMapG.elem) γ (Auth dq (Std.PartialMap.map (fun x ↦ toAgree ⟨x⟩) m))
+  iOwn (E := GhostMapG_gen.elem) γ (Auth dq (Std.PartialMap.map (fun x ↦ toAgree ⟨x⟩) m))
 
 /-- The fraction `dq` of the element `v` at the key `k` of the ghost map `γ`. -/
 def ghost_map_elem (γ : GName) (dq : DFrac) (k : K) (v : V) : PROP :=
-  iOwn (E := GhostMapG.elem) γ (Frag k dq (toAgree ⟨v⟩))
+  iOwn (E := GhostMapG_gen.elem) γ (Frag k dq (toAgree ⟨v⟩))
 
 end definitions
 
@@ -53,7 +53,7 @@ notation γ " ↪◯MAP[" k "] " v => ghost_map_elem γ (DFrac.own 1) k v
 section lemmas
 
 variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G]
-variable {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K] [GhostMapG G K V H]
+variable {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K] [GhostMapG_gen G K V H]
 
 open LawfulPartialMap
 
@@ -80,7 +80,7 @@ instance (γ : GName) (k : K) (v : V) (q : Qp) {ioΦ ioq : InOut} :
 
 theorem ghost_map_elems_unseal [DecidableEq K] (γ : GName) (m : H V) (dq : DFrac) :
     ([∗map] k ↦ v ∈ m, γ ↪◯MAP[k]{dq} v : PROP) ==∗
-    iOwn (E := GhostMapG.elem) γ ([^ op map] k ↦ v ∈ m,
+    iOwn (E := GhostMapG_gen.elem) γ ([^ op map] k ↦ v ∈ m,
       Frag k dq (toAgree (⟨v⟩: DiscreteO V))) := by
   iintro H
   by_cases h : m = ∅
@@ -181,7 +181,7 @@ theorem ghost_map_alloc_strong [DecidableEq K] (P : GName → Prop) (m : H V) :
     ⊢@{PROP} |==> ∃ γ, ⌜P γ⌝ ∗ (γ ↪●MAP m) ∗ [∗map] k ↦ v ∈ m, γ ↪◯MAP[k] v := by
   unfold ghost_map_elem ghost_map_auth
   iintro %Hinf
-  imod iOwn_alloc_strong (E := GhostMapG.elem)
+  imod iOwn_alloc_strong (E := GhostMapG_gen.elem)
     (Auth (DFrac.own 1) (V := Agree (DiscreteO V)) (∅ : H _)) P Hinf with ⟨%γ, %HP, G⟩
   · simpa only [auth_valid_iff] using DFrac.valid_own_one
   · iexists γ; iframe %HP
@@ -375,7 +375,7 @@ theorem ghost_map_insert_big [DecidableEq K] {γ : GName} {m : H V} (m' : H V)
       exact auth_ord_of_map_eq _ (map_equiv ((union_equiv h rfl).trans union_empty_left))
     · iapply (BigSepM.bigSepM_eqv_empty h).mpr; itrivial
   · rw [←(bigOpM_iOwn γ _ _ h).to_eq, ←iOwn_op.to_eq]
-    imod iOwn_update (E := GhostMapG.elem) (update_big_alloc _
+    imod iOwn_update (E := GhostMapG_gen.elem) (update_big_alloc _
         (Std.PartialMap.map (fun x ↦ toAgree ⟨x⟩) m') (DFrac.own 1)
         (disjoint_map Hdisj) DFrac.valid_own_one
         (all_map fun _ _ => Agree.toAgree_valid)) $$ H with H

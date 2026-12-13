@@ -30,8 +30,8 @@ open scoped Lantana.TrProp
 variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
   {Nm K : Type _} [LogicG PROP GS Nm K]
 variable [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
-  [StateInterp Expr State Event PROP]
+  [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [StateInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## Records of valid facts -/

@@ -24,15 +24,15 @@ open Iris BI MonoList NoStepIndex Ghost
 universe u
 
 /-- The camera of append-only lists of `α` is in the signature `G`. -/
-class MonoListG (G : GSig.{u}) (α : Type _) where
+class MonoListG_gen (G : GSig.{u}) (α : Type _) where
   elem : ElemG G (MonoList (DiscreteO α))
 
-attribute [reducible, instance] MonoListG.elem
+attribute [reducible, instance] MonoListG_gen.elem
 
 namespace MonoList
 
 variable {PROP : Type _} {G : GSig.{u}} [GhostG PROP G] {α : Type _}
-  [MonoListG G α]
+  [MonoListG_gen G α]
 
 /-! ## Helper functions -/
 
@@ -59,11 +59,11 @@ theorem prefix_getElem? {l1 l2 : List α} {i : Nat} {a : α} (h : l1 <+: l2)
 
 /-- The fraction `dq` of the authority of `γ`, at `l`. -/
 def auth_own (γ : GName) (dq : DFrac) (l : List α) : PROP :=
-  iOwn (E := MonoListG.elem) γ (auth dq (l.map DiscreteO.mk))
+  iOwn (E := MonoListG_gen.elem) γ (auth dq (l.map DiscreteO.mk))
 
 /-- The list of `γ` extends `l`. -/
 def lb_own (γ : GName) (l : List α) : PROP :=
-  iOwn (E := MonoListG.elem) γ (lb (l.map DiscreteO.mk))
+  iOwn (E := MonoListG_gen.elem) γ (lb (l.map DiscreteO.mk))
 
 notation γ " ↪●ML{" dq "} " l => auth_own γ dq l
 notation γ " ↪●ML " l => auth_own γ (DFrac.own 1) l

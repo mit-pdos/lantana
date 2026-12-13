@@ -24,8 +24,8 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex
 section Alloc
 
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] {Idx : Type} [ModelGpreS Idx GS]
-  [RegGpreS Expr State Event Lv GS] [MonoListG GS (HistEntry Expr State Event)]
+  [LogicG PROP GS Nm K] {Idx : Type} [ModelGpreS_gen Idx GS]
+  [RegGpreS_gen Expr State Event Lv GS] [MonoListG_gen GS (HistEntry Expr State Event)]
 
 /-- The ghost state of adequacy for the initial configuration `(tp, σ)` whose crashed threads
 are `crashed`, at names `γ`: the model at step `0`, the pieces of the initial threads, the counts
@@ -34,20 +34,20 @@ state interpretation, and the empty registry with the whole of its base. -/
 theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (es : List Event)
     (crashed : ThreadId → Prop) :
     ⊢@{PROP} |==> ∃ γ : ModelNames × TemporalNames,
-      letI := ModelGS.ofNames (G := GS) γ.1
-      letI := TemporalGS.ofNames (Expr := Expr) (State := State) (Event := Event) (G := GS) γ.2
+      letI := ModelGS_gen.ofNames (G := GS) γ.1
+      letI := TemporalGS_gen.ofNames (Expr := Expr) (State := State) (Event := Event) (G := GS) γ.2
       iprop(Model.modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 tp.length crashed ∗
         ([∗list] j ∈ List.range tp.length,
           (⌜¬crashed j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ∗
         Fair.counts (fun (_ : Idx) => some 0) ∗
-        (∀ _ : StateInterp Expr State Event PROP,
+        (∀ _ : StateInterp_gen Expr State Event PROP,
           stateInterp σ [] tp ==∗ historyInterp [(σ, tp, es)] 0 σ tp) ∗
         regAuth [] ∗ regBase 1 0) := by
   imod Model.modelInterp_alloc_names (PROP := PROP) 0 crashed with ⟨%γm, HM, Hcnt⟩
   imod historyInterp_init_names (PROP := PROP) σ tp es with ⟨%γh, HH⟩
   imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (PROP := PROP)
     with ⟨%γr, %γb, HR, HB⟩
-  letI := ModelGS.ofNames (G := GS) γm
+  letI := ModelGS_gen.ofNames (G := GS) γm
   have hk := Th.alloc_threads (PROP := PROP) ∅ 0 tp.length crashed
   rw [Nat.zero_add, ← List.range_eq_range'] at hk
   unfold Model.modelInterp

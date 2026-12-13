@@ -22,8 +22,8 @@ namespace Lantana.ToyMach
 
 open Iris NoStepIndex
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
-  [ToyGS GF.G]
+variable {GF : WorldSig} [InvGS GF] [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G]
+  [ToyGS_gen GF.G]
 
 instance secLink_hasRank (g : Nat) (tags : OblMap Promise) :
     HasRank (secLink (PROP := IProp GF) g tags) Rank.zero := by
@@ -37,7 +37,7 @@ instance devLink_hasRank (g : Nat) (tags : OblMap Promise) :
 
 /-- The labels of the eras' groups in the tower: those of the least rank; the content of a
 promise, of the least rank, is stored under its native label. -/
-instance eraLabels : EraLabels (IProp GF) where
+instance eraLabels : EraLabels_gen (IProp GF) where
   labels c := c.1 ≤ Rank.zero
   label g t k := ⟨Rank.zero, .inl (repr Rank.zero (eraPromiseContent (PROP := IProp GF) g t k))⟩
   stored _ _ _ := Stored.native

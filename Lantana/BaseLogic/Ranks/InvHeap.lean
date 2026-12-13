@@ -30,13 +30,13 @@ open Agree Auth BigSepM Excl Heap NoStepIndex
 
 universe u
 
-open InvHeapGS
+open InvHeapGS_gen
 
 section definitions
 
 variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
 
-variable [InvGS GF] [genHeapGS L V GF.G H] [InvHeapGS L V GF.G H]
+variable [InvGS GF] [genHeapGS_gen L V GF.G H] [InvHeapGS_gen L V GF.G H]
 
 omit [InvGS GF] in
 instance instHasRankInvHeapInvP :
@@ -49,7 +49,7 @@ section lemmas
 
 variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
 
-variable [InvGS GF] [InvHeapGS L V GF.G H]
+variable [InvGS GF] [InvHeapGS_gen L V GF.G H]
 
 instance instHasRankInvPointsTo (l : L) (I : V → Prop) : HasRank (l ↦_I □ :
     IProp GF) Rank.zero := by
@@ -61,12 +61,12 @@ instance instHasRankInvPointsToOwn (l : L) (I : V → Prop) v : HasRank (l ↦_I
   unfold invPointsToOwn
   infer_instance
 
-instance instHasRankInvHeapInv [genHeapGS L V GF.G H] :
+instance instHasRankInvHeapInv [genHeapGS_gen L V GF.G H] :
     HasRank (invHeapInv (PROP := IProp GF) (L := L) (V := V)) (Rank.succ Rank.zero) := by
   unfold invHeapInv
   infer_instance
 
-variable [genHeapGS L V GF.G H]
+variable [genHeapGS_gen L V GF.G H]
 
 variable [DecidableEq L]
 

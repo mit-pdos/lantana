@@ -30,8 +30,8 @@ section Lwp
 
 variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvContext Expr Ectx]
   [Crash Expr State Event Val] {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G]
-  [L : LantanaGS Expr State Event Val GF.I (IProp GF)] [Fairness.Assumptions Idx Expr State]
+  [ModelGS_gen Idx GF.G]
+  [L : LantanaGS_gen Expr State Event Val GF.I (IProp GF)] [Fairness.Assumptions Idx Expr State]
 
 /-- A resource that fits at the rank of its guarantee is a case of a resource of any rank. -/
 theorem premise_of_premiseAt (G : TrProp (EventCfg Expr State Event)) (R : IProp GF → IProp GF) :
@@ -64,20 +64,20 @@ assumptions hold satisfies `R`. -/
 theorem lwp_adequacy_temporal_si_late_dec_late {Expr State Event Val Ectx : Type}
     [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
     {GF : WorldSig} {Idx : Type}
-    [TemporalGpreS Idx Expr State Event GF.I GF.G] [Fairness.Assumptions Idx Expr State]
+    [TemporalGpreS_gen Idx Expr State Event GF.I GF.G] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (G : TrProp (EventCfg Expr State Event))
     (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) :
-    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G],
+    (∀ [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ==∗
         ∃ I : InvGS GF, letI := I; iprop(|={⊤}=>
-          ∃ (SI : StateInterp Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
+          ∃ (SI : StateInterp_gen Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
             (Ψ : ThreadId → Val → IProp GF),
-            let _ : LantanaGS Expr State Event Val GF.I (IProp GF) :=
+            let _ : LantanaGS_gen Expr State Event Val GF.I (IProp GF) :=
               { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
             iprop(stateInterp σ [] tp ∗
               |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
@@ -93,7 +93,7 @@ theorem lwp_adequacy_temporal_si_late_dec_late {Expr State Event Val Ectx : Type
   imodintro
   iexists @InvGS.toDecGS GF I
   imod H with ⟨%SI, %fp, %Ψ, H⟩
-  letI : LantanaGS Expr State Event Val GF.I (IProp GF) :=
+  letI : LantanaGS_gen Expr State Event Val GF.I (IProp GF) :=
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fp }
   icases H with ⟨Hs, Hwp⟩
   imodintro
@@ -108,19 +108,19 @@ initial configuration on which the declared assumptions hold satisfies `R`. -/
 theorem lwp_adequacy_temporal_si_late {Expr State Event Val Ectx : Type}
     [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
     {GF : WorldSig} [InvGS GF] {Idx : Type}
-    [TemporalGpreS Idx Expr State Event GF.I GF.G] [Fairness.Assumptions Idx Expr State]
+    [TemporalGpreS_gen Idx Expr State Event GF.I GF.G] [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (G : TrProp (EventCfg Expr State Event))
     (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ)) :
-    (∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G],
+    (∀ [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G],
       ⊢@{IProp GF} ([∗list] j ∈ List.range tp.length,
           (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) -∗
         Fair.counts (fun (_ : Idx) => some 0) ={⊤}=∗
-        ∃ (SI : StateInterp Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
+        ∃ (SI : StateInterp_gen Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
-          let _ : LantanaGS Expr State Event Val GF.I (IProp GF) :=
+          let _ : LantanaGS_gen Expr State Event Val GF.I (IProp GF) :=
             { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
           iprop(stateInterp σ [] tp ∗
             |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
@@ -139,18 +139,18 @@ that guarantees `G` and `lWP`s for the initial threads, every fair behavior from
 configuration on which the declared assumptions hold satisfies `R`. -/
 theorem lwp_adequacy_temporal_dec_late {Expr State Event Val Ectx : Type}
     [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-    {GF : WorldSig} {Idx : Type} [TemporalGpreS Idx Expr State Event GF.I GF.G]
+    {GF : WorldSig} {Idx : Type} [TemporalGpreS_gen Idx Expr State Event GF.I GF.G]
     [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (G : TrProp (EventCfg Expr State Event))
     (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ))
-    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G],
+    (hwp : ∀ [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G],
       ⊢@{IProp GF} |==> ∃ I : InvGS GF, letI := I; iprop(|={⊤}=>
-        ∃ (SI : StateInterp Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
+        ∃ (SI : StateInterp_gen Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
-          let _ : LantanaGS Expr State Event Val GF.I (IProp GF) :=
+          let _ : LantanaGS_gen Expr State Event Val GF.I (IProp GF) :=
             { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
           iprop(stateInterp σ [] tp ∗
             (([∗list] j ∈ List.range tp.length,
@@ -167,7 +167,7 @@ theorem lwp_adequacy_temporal_dec_late {Expr State Event Val Ectx : Type}
   imodintro
   iexists I
   imod H with ⟨%SI, %fp, %Ψ, H⟩
-  letI : LantanaGS Expr State Event Val GF.I (IProp GF) :=
+  letI : LantanaGS_gen Expr State Event Val GF.I (IProp GF) :=
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fp }
   icases H with ⟨Hs, Hwp⟩
   imodintro
@@ -180,18 +180,18 @@ threads, every fair behavior from the initial configuration on which the declare
 satisfies `R`. -/
 theorem lwp_adequacy_temporal {Expr State Event Val Ectx : Type} [Language Expr State Event Val]
     [EvContext Expr Ectx] [Crash Expr State Event Val] {GF : WorldSig} [InvGS GF]
-    {Idx : Type} [TemporalGpreS Idx Expr State Event GF.I GF.G]
+    {Idx : Type} [TemporalGpreS_gen Idx Expr State Event GF.I GF.G]
     [Fairness.Assumptions Idx Expr State]
     (σ : State) (tp : ThreadPool Expr) (G : TrProp (EventCfg Expr State Event))
     (R : TrProp (EventCfg Expr State Event)) (hGR : G ⊆ R)
     (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp, σ))
-    (hwp : ∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G],
+    (hwp : ∀ [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G],
       ⊢@{IProp GF} |={⊤}=>
-        ∃ (SI : StateInterp Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
+        ∃ (SI : StateInterp_gen Expr State Event (IProp GF)) (forkPost : ThreadId → Val → IProp GF)
           (Ψ : ThreadId → Val → IProp GF),
-          let _ : LantanaGS Expr State Event Val GF.I (IProp GF) :=
+          let _ : LantanaGS_gen Expr State Event Val GF.I (IProp GF) :=
             { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := forkPost }
           iprop(stateInterp σ [] tp ∗
             (([∗list] j ∈ List.range tp.length,

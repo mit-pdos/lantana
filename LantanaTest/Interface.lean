@@ -117,11 +117,11 @@ info: 'Lantana.lwp_call' depends on axioms: [propext, Classical.choice, Quot.sou
 #print axioms lwp_call
 
 /--
-info: 'Lantana.lwp.CallSpec.Implements.link' depends on axioms:
+info: 'Lantana.lwp.CallSpec_gen.Implements.link' depends on axioms:
   [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lwp.CallSpec.Implements.link
+#print axioms lwp.CallSpec_gen.Implements.link
 
 /--
 info: 'Lantana.lwpI_cofix_indexed' depends on axioms: [propext, Classical.choice, Quot.sound]

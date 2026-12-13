@@ -29,8 +29,8 @@ open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
   {Nm K : Type _} [LogicG PROP GS Nm K] [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS Idx GS]
-  [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS]
+  [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
 section Rules
@@ -39,9 +39,9 @@ variable {E : CoPset} {N : Namespace} {k : OblId} {q : Qp} {P Q : PROP}
 /-! ## Always -/
 
 section
-variable [TemporalInterp Expr State Event PROP]
+variable [TemporalInterp_gen Expr State Event PROP]
 
-omit [Level Lv] [TemporalInterp Expr State Event PROP] [StateInterp Expr State Event PROP] in
+omit [Level Lv] [TemporalInterp_gen Expr State Event PROP] [StateInterp_gen Expr State Event PROP] in
 theorem alwaysIGuarAt_acc {s : Lv} {c : K} [Stored P c]
     {G : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     alwaysIGuarAt s N P G ⊢ |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) :=
@@ -78,7 +78,7 @@ At a temporal layer that registers entries (`TemporalRegister`), such as the reg
 (`regTemporalInterp_register`). -/
 
 section Register
-variable [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
+variable [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
 
 /-- Registering an existing invariant, with the guarantee of its content. -/
 theorem alwaysIGuarAt_register {s : Lv} {c : K} [Stored P c]
@@ -154,11 +154,11 @@ end Register
 /-! ## Until -/
 
 section
-variable [TemporalInterp Expr State Event PROP]
+variable [TemporalInterp_gen Expr State Event PROP]
 
 /-! ### Fractions -/
 
-omit [TemporalInterp Expr State Event PROP] in
+omit [TemporalInterp_gen Expr State Event PROP] in
 theorem untilIGuar_frac_split {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] {q₁ q₂ : Qp} (h : q = q₁ + q₂) :
     untilIGuar s N k q P Q G₁ G₂ ⊢
@@ -166,7 +166,7 @@ theorem untilIGuar_frac_split {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State 
   subst h
   exact ((untilIGuar_fractional s N k P Q G₁ G₂).fractional q₁ q₂).mp
 
-omit [TemporalInterp Expr State Event PROP] in
+omit [TemporalInterp_gen Expr State Event PROP] in
 theorem untilIGuar_frac_add {s s' : Lv} {G₁ G₂ G₁' G₂' : TrProp (EventCfg Expr State Event)}
     {c : K} [Stored (Obl.content k P (untilDischarged s k G₂)) c] {q₁ q₂ : Qp} {P' Q' : PROP}
     {c' : K} [Stored (Obl.content k P' (untilDischarged s' k G₂')) c'] (h : q = q₁ + q₂) :
@@ -185,7 +185,7 @@ end
 /-! ### Allocation -/
 
 section Register
-variable [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
+variable [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
 
 /-- The persistent part of an until on the obligation `k`, held in full, at the level `s`,
 registered with the guarantee of its left formula; half of the assignment is kept. -/
@@ -266,9 +266,9 @@ end Register
 /-! ### Done untils -/
 
 section
-variable [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
+variable [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
 
-omit [TemporalRegister Expr State Event PROP] in
+omit [TemporalRegister_gen Expr State Event PROP] in
 /-- A done until from a fresh obligation: `k`, a childless child of `p`, is discharged at once
 with `Q` at hand. -/
 theorem untilIDoneGuar_init {s : Lv} {G₂ : TrProp (EventCfg Expr State Event)}
@@ -283,7 +283,7 @@ theorem untilIDoneGuar_init {s : Lv} {G₂ : TrProp (EventCfg Expr State Event)}
   ipureintro
   exact hQ
 
-omit [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP] in
+omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
 theorem untilIDoneGuar_elim {s : Lv} {G₂ : TrProp (EventCfg Expr State Event)} :
     untilIDoneGuar s k Q G₂ ⊢ Q ∗ Obl.discharged k := by
   rw [untilIDoneGuar_unfold]
@@ -292,7 +292,7 @@ theorem untilIDoneGuar_elim {s : Lv} {G₂ : TrProp (EventCfg Expr State Event)}
 
 /-! ### Discharge -/
 
-omit [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP] in
+omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
 /-- Opening the invariant of an until held in full: its content with the whole assignment of
 `k`; after the closing, the half of the assignment kept rebuilds the until. -/
 theorem untilIGuar_acc_assigned {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
@@ -417,7 +417,7 @@ section Sets
 open BigSepS LawfulSet
 variable {S : OblIds} {E' : CoPset} {N : OblId → Namespace} {P Q : OblId → PROP}
 
-omit [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP] in
+omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
 /-- Opening the invariants of a finite set of untils held in full, whose namespaces are pairwise
 disjoint and outside `E'`, with one closing for all. -/
 theorem untilIGuar_acc_assigned_set {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
@@ -481,7 +481,7 @@ theorem ndot_masks {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
     fun h => (mem_diff.1 h).2 (nclose_subseteq N₀ k p hp)⟩,
     fun _ _ hkk' => ndot_ne_disjoint N₀ hkk'⟩
 
-omit [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP] in
+omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
 /-- The opening of a set of untils whose namespaces `N₀.@k` lie below `N₀`. -/
 theorem untilIGuar_acc_assigned_set_ndot {s : Lv} {G₁ G₂ : OblId → TrProp
     (EventCfg Expr State Event)}
@@ -611,7 +611,7 @@ end Sets
 
 /-! ### Access -/
 
-omit [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP] in
+omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
 theorem untilIGuar_discharged_false {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
     untilIGuar s N k q P Q G₁ G₂ ⊢ Obl.discharged k -∗ False := by
@@ -619,7 +619,7 @@ theorem untilIGuar_discharged_false {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr 
   iintro ⟨Oa, -⟩ D
   iapply Obl.assigned_discharged_false k _ $$ Oa D
 
-omit [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP] in
+omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
 theorem untilIGuar_acc {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hN : ↑N ⊆ E) :
     untilIGuar s N k q P Q G₁ G₂ ⊢
@@ -660,7 +660,7 @@ theorem untilIGuar_discharge_mupd {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr St
 
 See `docs/adequacy.md`, §4.4. -/
 
-omit [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP] in
+omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
 theorem untilIGuar_split {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
     untilIGuar s N k q P Q G₁ G₂ ⊢ Obl.assigned k q.half ∗ untilIGuarPers s N k P G₁ G₂ := by
@@ -668,7 +668,7 @@ theorem untilIGuar_split {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event
   iintro ⟨Oa, -, U⟩
   iframe Oa U
 
-omit [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP] in
+omit [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP] in
 /-- A share and the persistent part give the until, with the validity of the guarantee of the
 right formula. -/
 theorem untilIGuar_join {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
@@ -680,8 +680,8 @@ theorem untilIGuar_join {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)
   ipureintro
   exact hQ
 
-omit [Level Lv] [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
-  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
+omit [Level Lv] [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
+  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- Opening the invariant of an until from its persistent part and a share of the assignment,
 which is given back: the invariant is pending, with its half of the assignment and the left
 formula. -/
@@ -699,8 +699,8 @@ theorem untilIGuarPers_acc_assigned {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr 
   iintro V
   iapply Hclose $$ V
 
-omit [Level Lv] [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
-  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
+omit [Level Lv] [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
+  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- Reading the left formula of an until from its persistent part and a share, which is given
 back at once, with the closing. -/
 theorem untilIGuarPers_acc {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
@@ -762,8 +762,8 @@ theorem untilIGuarPers_discharge {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr Sta
   iframe HR Kp D
 
 omit [Level Lv] [Language Expr State Event Val] [Crash Expr State Event Val]
-  [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
-  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
+  [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
+  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- Opening the invariants of a finite set of untils, whose namespaces are pairwise disjoint and
 outside `E'`, from their persistent parts, each with a label of its content, and the users'
 halves: the whole assignments, the left formulas dropped, and one closing for all. -/
@@ -818,8 +818,8 @@ theorem untilIGuarPers_acc_assigned_set_exists {S : OblIds} {E' : CoPset}
       iapply Hclose $$ V
 
 omit [Level Lv] [Language Expr State Event Val] [Crash Expr State Event Val]
-  [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
-  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
+  [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
+  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- `untilIGuarPers_acc_assigned_set_exists` for namespaces `N₀.@k` below `N₀`. -/
 theorem untilIGuarPers_acc_assigned_set_ndot_exists {S : OblIds} {N₀ : Namespace}
     {P : OblId → PROP} {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
@@ -834,8 +834,8 @@ theorem untilIGuarPers_acc_assigned_set_ndot_exists {S : OblIds} {N₀ : Namespa
   untilIGuarPers_acc_assigned_set_exists hE' (fun k _ => hNk k) fun k k' _ _ => hdisj k k'
 
 omit [Level Lv] [Language Expr State Event Val] [Crash Expr State Event Val]
-  [TemporalInterp Expr State Event PROP] [TemporalRegister Expr State Event PROP]
-  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
+  [TemporalInterp_gen Expr State Event PROP] [TemporalRegister_gen Expr State Event PROP]
+  [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- Opening the invariants of a finite set of untils whose namespaces `N₀.@k` lie below `N₀`,
 from their persistent parts and the users' halves: the whole assignments, the left formulas
 dropped, and one closing for all. -/

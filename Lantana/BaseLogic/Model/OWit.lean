@@ -30,28 +30,28 @@ open Ordinals Ordinal
 
 /-- The ghost state of witnesses that a world provides: the name map and the per-obligation
 credit camera (in `Type 2`). -/
-class OWitGpreS (G : GSig) where
-  [namesG : GhostMapG G OblId GName OblMap]
+class OWitGpreS_gen (G : GSig) where
+  [namesG : GhostMapG_gen G OblId GName OblMap]
   credG : Ghost.ElemG G (BCred Fuel)
 
-attribute [reducible, instance] OWitGpreS.namesG OWitGpreS.credG
+attribute [reducible, instance] OWitGpreS_gen.namesG OWitGpreS_gen.credG
 
 /-- The ghost state of witnesses: the name of the name map. -/
-class OWitGS (G : GSig) extends OWitGpreS G where
+class OWitGS_gen (G : GSig) extends toOWitGpreS : OWitGpreS_gen G where
   /-- The ghost name of the map of per-obligation credit names. -/
   namesName : GName
 
 namespace OWit
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OWitGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OWitGS_gen G]
 
 /-- The ghost name of the credit camera of obligation `k` is `γ` (persistent). -/
 def names (k : OblId) (γ : GName) : PROP :=
-  OWitGS.namesName (G := G) ↪◯MAP[k]{DFrac.discard} γ
+  OWitGS_gen.namesName (G := G) ↪◯MAP[k]{DFrac.discard} γ
 
 /-- The authoritative map of credit names. -/
 def namesAuth (Ns : OblMap GName) : PROP :=
-  OWitGS.namesName (G := G) ↪●MAP Ns
+  OWitGS_gen.namesName (G := G) ↪●MAP Ns
 
 /-- Ownership of the credit camera at the name `γ`. -/
 def credOwn (γ : GName) (x : BCred Fuel) : PROP :=
@@ -271,17 +271,17 @@ theorem cred_spend {k : OblId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
   exact Ordinal.lt_nadd_of_pos_right a₂ h
 
 /-- The content of the invariant for one witness. -/
-@[reducible] def witInv [OSatGS G] (k : OblId) : Witness → PROP
+@[reducible] def witInv [OSatGS_gen G] (k : OblId) : Witness → PROP
   | .assigned b => iprop(∃ α, ⌜b ≤ α⌝ ∗ cred k α)
   | .discharged => OSat.discharged k
 
 /-- A positive credit of an assigned witness (what a progress round yields). -/
-@[reducible] def witCredit [OSatGS G] (k : OblId) : Witness → PROP
+@[reducible] def witCredit [OSatGS_gen G] (k : OblId) : Witness → PROP
   | .assigned _ => iprop(∃ c, ⌜0 < c⌝ ∗ cred k c)
   | .discharged => OSat.discharged k
 
 /-- Zero credits of an assigned witness. -/
-@[reducible] def witCreditZero [OSatGS G] (k : OblId) : Witness → PROP
+@[reducible] def witCreditZero [OSatGS_gen G] (k : OblId) : Witness → PROP
   | .assigned _ => cred k 0
   | .discharged => OSat.discharged k
 
@@ -292,7 +292,7 @@ end OWit
 
 section Owit
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G] [OWitGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OWitGS_gen G]
 
 /-- The invariant of the ghost state of witnesses: the name map has the domain of `W`, every
 assigned witness has credits above its bound, and every discharged witness is a discharged
@@ -498,13 +498,13 @@ theorem owit_get_credit_zero (W : Witnesses) :
 end Owit
 
 /-- The ghost state of witnesses at the name `γ` of the name map, over the world's cameras. -/
-@[reducible] def OWitGS.ofName {G : GSig} [OWitGpreS G] (γ : GName) :
-    OWitGS G where
+@[reducible] def OWitGS_gen.ofName {G : GSig} [OWitGpreS_gen G] (γ : GName) :
+    OWitGS_gen G where
   namesName := γ
 
 /-- Allocation of the ghost state of witnesses, with no witness, at the name `γ`. -/
-theorem owit_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G] [OWitGpreS G] :
-    ⊢@{PROP} |==> ∃ γ : GName, letI := OWitGS.ofName (G := G) γ; owit ∅ := by
+theorem owit_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OWitGpreS_gen G] :
+    ⊢@{PROP} |==> ∃ γ : GName, letI := OWitGS_gen.ofName (G := G) γ; owit ∅ := by
   imod ghost_map_alloc_empty (G := G) (K := OblId) (V := GName) with ⟨%γ, HN⟩
   imodintro
   iexists γ
@@ -519,11 +519,11 @@ theorem owit_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G] [
     iempintro
 
 /-- Allocation of the ghost state of witnesses, with no witness. -/
-theorem owit_alloc {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G] [OWitGpreS G] :
-    ⊢@{PROP} |==> ∃ _ : OWitGS G, owit ∅ := by
+theorem owit_alloc {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OWitGpreS_gen G] :
+    ⊢@{PROP} |==> ∃ _ : OWitGS_gen G, owit ∅ := by
   imod owit_alloc_names (PROP := PROP) with ⟨%γ, H⟩
   imodintro
-  iexists OWitGS.ofName γ
+  iexists OWitGS_gen.ofName γ
   iexact H
 
 end Lantana.Model

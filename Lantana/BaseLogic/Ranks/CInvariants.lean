@@ -22,7 +22,7 @@ universe u
 
 namespace CancelableInvariant
 
-variable {GF : WorldSig.{u}} [W : CInvG GF.G]
+variable {GF : WorldSig.{u}} [W : CInvG_gen GF.G]
 
 instance instHasRankOwn (γ : GName) (p : Qp) :
     HasRank (own (PROP := IProp GF) γ p) Rank.zero := by

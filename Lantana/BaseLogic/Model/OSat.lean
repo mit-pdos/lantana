@@ -56,17 +56,17 @@ structure OblNames where
 
 /-- The ghost state of obligations that a world provides: the state map, the name map, and the
 per-obligation cameras of the bound and of the bank (in `Type 2`). -/
-class OSatGpreS (G : GSig) where
-  [stateG : GhostMapG G OblId Bool OblMap]
-  [namesG : GhostMapG G OblId OblNames OblMap]
+class OSatGpreS_gen (G : GSig) where
+  [stateG : GhostMapG_gen G OblId Bool OblMap]
+  [namesG : GhostMapG_gen G OblId OblNames OblMap]
   boundG : Ghost.ElemG G (Agree (DiscreteO Fuel))
   bankG : Ghost.ElemG G (Bank Fuel)
 
-attribute [reducible, instance] OSatGpreS.stateG OSatGpreS.namesG OSatGpreS.boundG
-  OSatGpreS.bankG
+attribute [reducible, instance] OSatGpreS_gen.stateG OSatGpreS_gen.namesG OSatGpreS_gen.boundG
+  OSatGpreS_gen.bankG
 
 /-- The ghost state of obligations: the names of the state map and of the name map. -/
-class OSatGS (G : GSig) extends OSatGpreS G where
+class OSatGS_gen (G : GSig) extends toOSatGpreS : OSatGpreS_gen G where
   /-- The ghost name of the state map. -/
   stateName : GName
   /-- The ghost name of the map of per-obligation names. -/
@@ -76,11 +76,11 @@ class OSatGS (G : GSig) extends OSatGpreS G where
 
 namespace OSat
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
 
 /-- The ghost names of the cameras of obligation `k` are `ns` (persistent). -/
 def names (k : OblId) (ns : OblNames) : PROP :=
-  OSatGS.namesName (G := G) ↪◯MAP[k]{DFrac.discard} ns
+  OSatGS_gen.namesName (G := G) ↪◯MAP[k]{DFrac.discard} ns
 
 /-- Obligation `k` exists. -/
 def elem (k : OblId) : PROP :=
@@ -133,11 +133,11 @@ def bound (k : OblId) (β : Fuel) : PROP :=
 
 /-- A fraction `q` of the assigned state of obligation `k`. -/
 def assigned (k : OblId) (q : Qp) : PROP :=
-  OSatGS.stateName (G := G) ↪◯MAP[k]{DFrac.own q} false
+  OSatGS_gen.stateName (G := G) ↪◯MAP[k]{DFrac.own q} false
 
 /-- Obligation `k` is discharged (persistent). -/
 def discharged (k : OblId) : PROP :=
-  OSatGS.stateName (G := G) ↪◯MAP[k]{DFrac.discard} true
+  OSatGS_gen.stateName (G := G) ↪◯MAP[k]{DFrac.discard} true
 
 /-- Fuel (cash) `a` of obligation `k`. -/
 def fuel (k : OblId) (a : Fuel) : PROP :=
@@ -150,11 +150,11 @@ def supply (k : OblId) (a : Fuel) (q : Qp) : PROP :=
 
 /-- The authoritative state map. -/
 def stateAuth (S : OblMap Bool) : PROP :=
-  OSatGS.stateName (G := G) ↪●MAP S
+  OSatGS_gen.stateName (G := G) ↪●MAP S
 
 /-- The authoritative map of names. -/
 def namesAuth (Ns : OblMap OblNames) : PROP :=
-  OSatGS.namesName (G := G) ↪●MAP Ns
+  OSatGS_gen.namesName (G := G) ↪●MAP Ns
 
 /-! ### Instances -/
 
@@ -695,7 +695,7 @@ end Obligations
 
 section Osat
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G]
 
 /-- The invariant of the ghost state of obligations: the authoritative state map records the
 statuses of `Ω`, the authoritative name map has the domain of `Ω`, and every obligation
@@ -1020,14 +1020,14 @@ structure OSatNames where
   names : GName
 
 /-- The ghost state of obligations at the names `γ`, over the world's cameras. -/
-@[reducible] def OSatGS.ofNames {G : GSig} [OSatGpreS G] (γ : OSatNames) :
-    OSatGS G where
+@[reducible] def OSatGS_gen.ofNames {G : GSig} [OSatGpreS_gen G] (γ : OSatNames) :
+    OSatGS_gen G where
   stateName := γ.state
   namesName := γ.names
 
 /-- Allocation of the ghost state of obligations, with no obligation, at names `γ`. -/
-theorem osat_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGpreS G] :
-    ⊢@{PROP} |==> ∃ γ : OSatNames, letI := OSatGS.ofNames (G := G) γ; osat ∅ := by
+theorem osat_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGpreS_gen G] :
+    ⊢@{PROP} |==> ∃ γ : OSatNames, letI := OSatGS_gen.ofNames (G := G) γ; osat ∅ := by
   imod ghost_map_alloc_empty (G := G) (K := OblId) (V := Bool) with ⟨%γs, HS⟩
   imod ghost_map_alloc_empty (G := G) (K := OblId) (V := OblNames) with ⟨%γn, HN⟩
   imodintro
@@ -1042,11 +1042,11 @@ theorem osat_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGpreS G
     iempintro
 
 /-- Allocation of the ghost state of obligations, with no obligation. -/
-theorem osat_alloc {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGpreS G] :
-    ⊢@{PROP} |==> ∃ _ : OSatGS G, osat ∅ := by
+theorem osat_alloc {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGpreS_gen G] :
+    ⊢@{PROP} |==> ∃ _ : OSatGS_gen G, osat ∅ := by
   imod osat_alloc_names (PROP := PROP) with ⟨%γ, H⟩
   imodintro
-  iexists OSatGS.ofNames γ
+  iexists OSatGS_gen.ofNames γ
   iexact H
 
 end Lantana.Model

@@ -21,7 +21,7 @@ universe u
 namespace MonoList
 
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} {α : Type _}
-  [MonoListG G α]
+  [MonoListG_gen G α]
 
 /-- The authority has the least rank. -/
 instance auth_own_hasRank (γ : GName) (dq : DFrac) (l : List α) :

@@ -36,7 +36,7 @@ open scoped Lantana.Measure Ordinals.Ordinal
 section Predicates
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
 
 /-! ## The predicates
 
@@ -166,7 +166,7 @@ end Predicates
 section Updates
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
 
 /-- The base model update `|=[n]=>m P` at position `n`: rounds that may change the obligations
 and the witnesses and add fairness witnesses. -/
@@ -207,14 +207,14 @@ scoped macro_rules
 section
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
 
 /-- The fancy model update `|={E₁,∅}=> |=[n]=>m |={∅,E₂}=> P` at position `n`. -/
 def mupdFancy (E₁ E₂ : CoPset) (n : Nat) (P : PROP) : PROP :=
   iprop(|={E₁,∅}=> |=[n]=>m |={∅,E₂}=> P)
 
-variable [TemporalGS Expr State Event Lv G] [StateInterp Expr State Event PROP]
-  [TemporalInterp Expr State Event PROP]
+variable [TemporalGS_gen Expr State Event Lv G] [StateInterp_gen Expr State Event PROP]
+  [TemporalInterp_gen Expr State Event PROP]
 
 /-- The model update `|={E₁,E₂}=>m P` of the interface: a fancy update that may also change
 the model, keeping the history and temporal interpretations. -/
@@ -251,7 +251,7 @@ scoped notation:max "thCarriers " i:max B:max => Th.carriers i B
 section Rules
 
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
-  [LogicG PROP G Nm K] {Idx : Type} [ModelGS Idx G]
+  [LogicG PROP G Nm K] {Idx : Type} [ModelGS_gen Idx G]
 
 /-- The bill of a parent: the bill of a thread, nothing for an obligation. -/
 abbrev Par.bill : Parent → OblIds → PROP
@@ -394,9 +394,9 @@ end Base
 /-! ## The model update: the three core rules (the rest is derived) -/
 
 section ModelUpdate
-variable [DecGS PROP K] [TemporalGS Expr State Event Lv G]
-  [StateInterp Expr State Event PROP]
-  [TemporalInterp Expr State Event PROP]
+variable [DecGS PROP K] [TemporalGS_gen Expr State Event Lv G]
+  [StateInterp_gen Expr State Event PROP]
+  [TemporalInterp_gen Expr State Event PROP]
 
 theorem fupd_mupd (E₁ E₂ : CoPset) (P : PROP) :
     (|={E₁,E₂}=> P) ⊢ mupd (Expr := Expr) (State := State) E₁ E₂ P := by
@@ -674,9 +674,9 @@ position `n` (`…_mupdBase`), which runs where only the state interpretation is
 (`lwp_stateInterp_mupd`), and as a model update derived from it. -/
 
 section ForestOperations
-variable [DecGS PROP K] [TemporalGS Expr State Event Lv G]
-  [StateInterp Expr State Event PROP]
-  [TemporalInterp Expr State Event PROP]
+variable [DecGS PROP K] [TemporalGS_gen Expr State Event Lv G]
+  [StateInterp_gen Expr State Event PROP]
+  [TemporalInterp_gen Expr State Event PROP]
 
 /-- `Th.terminate` as a base model update. -/
 theorem Th.terminate_mupdBase (n : Nat) (i : ThreadId) :
@@ -1083,8 +1083,8 @@ theorem mphys_modelInterp_run (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed�
   rw [mphys_unfold]
   exact Model.mphys_run n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ γ hγ δ P
 
-variable [TemporalGS Expr State Event Lv G] [StateInterp Expr State Event PROP]
-  [TemporalInterp Expr State Event PROP]
+variable [TemporalGS_gen Expr State Event Lv G] [StateInterp_gen Expr State Event PROP]
+  [TemporalInterp_gen Expr State Event PROP]
 
 /-- Running a model update against the model at any view, which it keeps. -/
 theorem mupd_modelInterp_run (γ : ThreadId → Fuel → Fuel) (hγ : Model.OWitInvLbMonoFair γ)
@@ -1125,7 +1125,7 @@ section AdequacyRunStep
 open Iris.Std LawfulPartialMap
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
 
 /-- A terminated thread owns no obligation of the model. -/
 theorem Th.done_modelInterp_not_owner (i : ThreadId) (h : List Model.MEvent) (a : Nat)

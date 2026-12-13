@@ -119,8 +119,8 @@ theorem EraBytes.pop {q sent : List Nat} (h : EraBytes es g (some bs)) (hq : bs 
 end Events
 
 variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
-  [ToyGS GS]
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [ToyGS_gen GS]
 
 /-! ## The other halves -/
 
@@ -142,7 +142,7 @@ theorem resvN_subset (g : Nat) : (↑(resvN.@g) : CoPset) ⊆ ⊤ := fun _ _ => 
 /-- Half of what the primary of an era has sent, at the name `γ`. -/
 def sentVar (γ : GName) (bs : List Nat) : PROP := γ ↪VAR{.own (1 : Qp).half} bs
 
-omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] in
 /-- Two halves of what the primary has sent agree, and update together. -/
 theorem sentVar_update (γ : GName) (bs₁ bs₂ bs : List Nat) :
     sentVar (PROP := PROP) γ bs₁ ⊢ sentVar γ bs₂ ==∗ ⌜bs₁ = bs₂⌝ ∗ sentVar γ bs ∗ sentVar γ bs := by
@@ -155,7 +155,7 @@ theorem sentVar_update (γ : GName) (bs₁ bs₂ bs : List Nat) :
   ipureintro
   exact h
 
-omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] in
 /-- A new ghost variable for what the primary of an era has sent, in halves. -/
 theorem sentVar_alloc :
     ⊢@{PROP} |==> ∃ γ, sentVar γ [] ∗ sentVar γ [] := by
@@ -185,14 +185,14 @@ instance sendInv_persistent (g : Nat) (γs : EraNames) (γ : GName) {c : K}
   unfold sendInv
   infer_instance
 
-omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] in
 theorem eventsVar_agree (es₁ es₂ : List Event) :
     eventsVar (PROP := PROP) es₁ ⊢ eventsVar es₂ -∗ ⌜es₁ = es₂⌝ := by
   unfold eventsVar
   iintro H₁ H₂
   iapply ghost_var_agree _ _ _ _ _ $$ H₁ H₂
 
-omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] in
 theorem resvVar_agree (γs : EraNames) (r₁ r₂ : Option HartId) :
     resvVar (PROP := PROP) γs r₁ ⊢ resvVar γs r₂ -∗ ⌜r₁ = r₂⌝ := by
   unfold resvVar
@@ -249,7 +249,7 @@ theorem guarAt_resvContent (g : Nat) (γs : EraNames) {s : Lv} :
     ⊢@{PROP} resvContent g γs ⊨ₜ[s] resvSpec g :=
   guarAt_state _ _ (resvContent_fact g γs)
 
-variable [EraLabels PROP] {cr : Nat → EraNames → K}
+variable [EraLabels_gen PROP] {cr : Nat → EraNames → K}
   [∀ g γs, Stored (resvContent (PROP := PROP) g γs) (cr g γs)]
   {ce : Nat → CrashRegistry.Names → K}
   [∀ g γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce g γr)]

@@ -20,9 +20,9 @@ open Iris Auth BI MonoNat NoStepIndex Ghost
 universe u
 namespace MonoNat
 
-variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} [MonoNatG G]
+variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}} [MonoNatG_gen G]
 
-open MonoNatG
+open MonoNatG_gen
 
 variable {γ : GName}
 

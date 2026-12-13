@@ -436,9 +436,6 @@ info: 'Lantana.lwp_adequacy_temporal_si_late' depends on axioms:
 /--
 info: 'Lantana.lwp_adequacy_safety_si_late' depends on axioms:
   [propext, Classical.choice, Quot.sound]
----
-info: 'Lantana.World.lwp_adequacy_safety_si_late' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms lwp_adequacy_safety_si_late

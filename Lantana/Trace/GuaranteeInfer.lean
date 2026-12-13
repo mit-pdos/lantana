@@ -29,8 +29,8 @@ universe u
 
 variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
   {Nm K : Type _} [LogicG PROP GS Nm K] [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS Idx GS]
-  [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS]
+  [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## The classes -/

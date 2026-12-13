@@ -23,7 +23,7 @@ open Iris Iris.BI NoStepIndex
 open Fairness.FairnessAssumption (CounterMove)
 open scoped Lantana.Measure
 
-variable {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G]
+variable {GF : WorldSig} {Idx : Type} [ModelGS_gen Idx GF.G]
 
 instance Par.kids_hasRank (p : Parent) (K : OblIds) :
     HasRank (Par.kids (PROP := IProp GF) p K) Rank.zero := by

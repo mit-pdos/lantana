@@ -23,8 +23,8 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open scoped Lantana.Measure
 
 variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
-  [ToyGS GS] [EraLabels PROP] {rh gh : lwp.Hyp Expr Val PROP}
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [ToyGS_gen GS] [EraLabels_gen PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 /-- What a thread of era `g` at thread id `j` holds of its promise `k` with tag `t` in the era's
 registry `γr`: the registry's records of the promise, its layer, and a unit of the depth `d` at
@@ -58,9 +58,9 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
   iintro Ho Hk Hb
   haveI : ∀ k, Stored (Obl.content k (iprop(True) : PROP)
       (untilDischarged (Level.zero : Lv) k ((eraSpec (PROP := PROP) g).goal t)))
-      (EraLabels.label (PROP := PROP) g t k) := EraLabels.stored g t
+      (EraLabels_gen.label (PROP := PROP) g t k) := EraLabels_gen.stored g t
   icases CrashRegistry.promise_create_true_at (E := E) t (eraOver g)
-    (c := EraLabels.label (PROP := PROP) g t) (EraLabels.label_mem g t)
+    (c := EraLabels_gen.label (PROP := PROP) g t) (EraLabels_gen.label_mem g t)
     (guarAt_eraSpec_left g t _) $$ Ho Hk with ⟨Kp, Hcr⟩
   imod bill_obl_new_paid (E := E) ((eraSpec g).layer t) (.call d) $$ Hb Kp
     with ⟨%k, -, Hb, Kp, Kk, Oa, #W, -, HU⟩

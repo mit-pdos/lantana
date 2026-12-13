@@ -89,22 +89,22 @@ theorem append_one {h : List MEvent} (wf : ModelHistoryWf h) {e : MEvent}
 end ModelHistoryWf
 
 /-- The ghost state of the model history: a monotone list of events. -/
-class MHistGS (G : GSig) where
-  [elemG : MonoListPG G MEvent]
+class MHistGS_gen (G : GSig) where
+  [elemG : MonoListPG_gen G MEvent]
   /-- The ghost name of the model history. -/
   name : GName
 
-attribute [reducible, instance] MHistGS.elemG
+attribute [reducible, instance] MHistGS_gen.elemG
 
 /-- The pre-allocation class of the model history. -/
-abbrev MHistGpreS (G : GSig) := MonoListPG G MEvent
+abbrev MHistGpreS_gen (G : GSig) := MonoListPG_gen G MEvent
 
 namespace MHist
 
 /-- The ghost name of the model history, with the world explicit. -/
-abbrev name (G : GSig) [MHistGS G] : GName := MHistGS.name (G := G)
+abbrev name (G : GSig) [MHistGS_gen G] : GName := MHistGS_gen.name (G := G)
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGS_gen G]
 
 open MonoListP
 
@@ -187,7 +187,7 @@ end MHist
 
 section Interp
 
-variable {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGS G]
+variable {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGS_gen G]
 
 /-- The model history interpretation: `h` has `i + 1` events ending with `(n, Ω)`. -/
 def modelHistoryInterp (h : List MEvent) (i n : Nat) (Ω : Obligations) : PROP :=
@@ -285,15 +285,15 @@ theorem eventObl_compare {i j : Nat} (e₁ e₂ : MEvent) (k : OblId) (o₁ o₂
 end Interp
 
 /-- The ghost state of the model history at the name `γ`, over the world's camera. -/
-@[reducible] def MHistGS.ofName {G : GSig} [MHistGpreS G] (γ : GName) :
-    MHistGS G where
+@[reducible] def MHistGS_gen.ofName {G : GSig} [MHistGpreS_gen G] (γ : GName) :
+    MHistGS_gen G where
   name := γ
 
 /-- Allocating the model history with its first event, at the name `γ`. -/
-theorem modelHistoryInterp_init_names {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGpreS G]
+theorem modelHistoryInterp_init_names {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGpreS_gen G]
     (n : Nat)
     (Ω : Obligations) :
-    ⊢@{PROP} |==> ∃ γ : GName, letI := MHistGS.ofName (G := G) γ;
+    ⊢@{PROP} |==> ∃ γ : GName, letI := MHistGS_gen.ofName (G := G) γ;
       modelHistoryInterp [(n, Ω)] 0 n Ω := by
   iintro
   imod MonoListP.own_alloc [(n, Ω)] with ⟨%γ, Ha, -⟩
@@ -306,12 +306,12 @@ theorem modelHistoryInterp_init_names {PROP : Type _} {G : GSig} [GhostG PROP G]
   exact ⟨⟨rfl, rfl⟩, ModelHistoryWf.singleton _⟩
 
 /-- Allocating the model history with its first event. -/
-theorem modelHistoryInterp_init {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGpreS G] (n : Nat)
+theorem modelHistoryInterp_init {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGpreS_gen G] (n : Nat)
     (Ω : Obligations) :
-    ⊢@{PROP} |==> ∃ _ : MHistGS G, modelHistoryInterp [(n, Ω)] 0 n Ω := by
+    ⊢@{PROP} |==> ∃ _ : MHistGS_gen G, modelHistoryInterp [(n, Ω)] 0 n Ω := by
   imod modelHistoryInterp_init_names (PROP := PROP) n Ω with ⟨%γ, H⟩
   imodintro
-  iexists MHistGS.ofName γ
+  iexists MHistGS_gen.ofName γ
   iexact H
 
 end Lantana.Model

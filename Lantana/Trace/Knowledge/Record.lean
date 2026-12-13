@@ -23,9 +23,9 @@ open Iris.ProgramLogic (Language)
 
 variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
   {Nm K : Type _} [LogicG PROP GS Nm K]
-variable {Idx : Type} [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
+variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
   [Language Expr State Event Val] [Crash Expr State Event Val]
-  [StateInterp Expr State Event PROP]
+  [StateInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
 /-- The records at a level are the stratified knowledge of `recordBody`, every candidate valid. -/

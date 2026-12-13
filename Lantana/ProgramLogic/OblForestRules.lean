@@ -28,7 +28,7 @@ open scoped Lantana.Measure Ordinals.Ordinal
 section Base
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G] {n : Nat}
+  [ModelGS_gen Idx G] {n : Nat}
   {P Q R : PROP}
 
 theorem mupdBase_wand : (P -∗ Q) ⊢ (|=[n]=>m P) -∗ |=[n]=>m Q :=
@@ -73,9 +73,9 @@ section Modality
 
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G]
-  [TemporalGS Expr State Event Lv G] [StateInterp Expr State Event PROP]
-  [TemporalInterp Expr State Event PROP]
+  [ModelGS_gen Idx G]
+  [TemporalGS_gen Expr State Event Lv G] [StateInterp_gen Expr State Event PROP]
+  [TemporalInterp_gen Expr State Event PROP]
 variable {E E₁ E₂ E₃ E₄ : CoPset} {P Q R : PROP}
 
 /-- `mupd_bind` with the wand applied. -/
@@ -285,7 +285,7 @@ end Modality
 section Preds
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
 
 instance Obl.assigned_asFractional (k : OblId) (q : Qp) {ioΦ ioq} :
     AsFractional (Obl.assigned (PROP := PROP) k q) ioΦ (Obl.assigned k) ioq q where
@@ -353,7 +353,7 @@ end Preds
 section Parents
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
 
 instance Par.below_persistent (p : Parent) (ℓ : Layer) :
     Persistent (Par.below (PROP := PROP) p ℓ) := by
@@ -449,7 +449,7 @@ private theorem bigSepL_eqv_of {A : Type _} {Φ Ψ : A → PROP} {l : List A}
 
 /-! ### Fuel -/
 
-variable {Idx : Type} [ModelGS Idx G]
+variable {Idx : Type} [ModelGS_gen Idx G]
 
 theorem Obl.fuel_layer_eq (k : OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ = ℓ₂) :
     Obl.fuel (PROP := PROP) k ℓ₁ μ ⊣⊢ Obl.fuel k ℓ₂ μ :=
@@ -755,22 +755,22 @@ end Fuel
 section Witness
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
 
 open BigSepM BigSepS LawfulPartialMap LawfulFiniteMap
 
-omit [ModelGS Idx G] in
+omit [ModelGS_gen Idx G] in
 /-- The union of `Std.ExtTreeMap` is right-biased: `F ∪ G` takes the values of `G`. -/
 theorem OblMap.union_insert {V : Type _} (F G : OblMap V) (k : OblId) (v : V) :
     F ∪ G.insert k v = (F ∪ G).insert k v :=
   Std.ExtTreeMap.union_insert_right_eq_insert_union (p := ⟨k, v⟩)
 
-omit [ModelGS Idx G] in
+omit [ModelGS_gen Idx G] in
 theorem OblMap.union_empty {V : Type _} (F : OblMap V) : F ∪ ∅ = F :=
   Std.ExtTreeMap.ext_getElem? fun k => by
     rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty]; rfl
 
-omit [ModelGS Idx G] in
+omit [ModelGS_gen Idx G] in
 theorem OblMap.empty_union {V : Type _} (F : OblMap V) : ∅ ∪ F = F :=
   Std.ExtTreeMap.ext_getElem? fun k => by
     rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty, Option.or_none]
@@ -1167,9 +1167,9 @@ section ModelUpdates
 
 variable {Expr State Event : Type} {Lv : Type _} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G]
-  [TemporalGS Expr State Event Lv G] [StateInterp Expr State Event PROP]
-  [TemporalInterp Expr State Event PROP]
+  [ModelGS_gen Idx G]
+  [TemporalGS_gen Expr State Event Lv G] [StateInterp_gen Expr State Event PROP]
+  [TemporalInterp_gen Expr State Event PROP]
 
 open BigSepS LawfulSet
 
@@ -1643,7 +1643,7 @@ end ModelUpdates
 section Steps
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
 
 /-- A step of thread `i` that grants nothing. -/
 theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
@@ -1743,9 +1743,9 @@ end Steps
 section Nodes
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type}
-  [ModelGS Idx G]
+  [ModelGS_gen Idx G]
 
-omit [ModelGS Idx G] in
+omit [ModelGS_gen Idx G] in
 private theorem mem_range_of_getElem? {tc k j : Nat} (h : (List.range tc)[k]? = some j) :
     k = j ∧ j < tc := by
   obtain ⟨hk, rfl⟩ := List.getElem?_eq_some_iff.mp h

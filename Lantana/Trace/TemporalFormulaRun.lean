@@ -28,8 +28,8 @@ open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
   {Nm K : Type _} [LogicG PROP GS Nm K] [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS Idx GS]
-  [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS]
+  [TemporalGS_gen Expr State Event Lv GS] [StateInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
 omit [DecGS PROP K] in
@@ -343,7 +343,7 @@ end Certification
 
 section Loops
 
-omit [DecGS PROP K] [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
+omit [DecGS PROP K] [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- The bundle of the check at `n` at a rank above `s` certifies an `always` entry of rank `s`
 registered before `n`. -/
 theorem bundle_always_cert {s t : Lv} {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))}
@@ -458,7 +458,7 @@ end Always
 
 /-! ### The until loop -/
 
-omit [DecGS PROP K] [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
+omit [DecGS PROP K] [StateInterp_gen Expr State Event PROP] [Fairness.Assumptions Idx Expr State] in
 /-- The bundle of the check at `n` at a rank above `s` certifies the left or the right property
 of an `until` entry of rank `s` registered before `n`, whose obligation is assigned at `n`. -/
 theorem bundle_until_cert {s t : Lv} {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))}

@@ -30,7 +30,7 @@ open scoped Lantana.Measure Lantana.TrProp
 
 section Quarter
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS GS]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS_gen GS]
 
 /-- A quarter of the authority over the stores of an era. -/
 def storesQuarter (γs : EraNames) (l : List Nat) : PROP :=
@@ -67,8 +67,8 @@ theorem storesQuarter_snap_prefix (γs : EraNames) (l l' : List Nat) :
 end Quarter
 
 variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS]
-  [ToyGS GS] [EraLabels PROP] {rh gh : lwp.Hyp Expr Val PROP}
+  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
+  [ToyGS_gen GS] [EraLabels_gen PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 /-! ## The invariant on the flag -/
 
@@ -95,7 +95,7 @@ instance storeInv_persistent (g : Nat) (γs : EraNames) (γr : CrashRegistry.Nam
   unfold storeInv
   infer_instance
 
-omit [DecGS PROP K] [ModelGS Idx GS] [TemporalGS Expr State Event Lv GS] [EraLabels PROP] in
+omit [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS] [EraLabels_gen PROP] in
 /-- The invariant on the flag bounds the stores by `[0, 1]` once they begin with it. -/
 theorem storeContent_snap_prefix (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId)
     (l : List Nat) :
@@ -214,7 +214,7 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   · iunfold primaryPromise
     iframe Hk Hkk HP Hf
 
-omit [EraLabels PROP] in
+omit [EraLabels_gen PROP] in
 /-- The primary's store at the bill `{k}` of its promise, through the invariant on the flag: it
 leaves the stores at `[0, 1]` and gives a snapshot of them; a blocked store is the same goal
 again, by coinduction. -/

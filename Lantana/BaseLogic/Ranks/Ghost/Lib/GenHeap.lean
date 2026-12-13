@@ -24,9 +24,9 @@ section lemmas
 variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)] {G : GSig.{u}}
 
 variable {L V : Type _} {H : outParam <| Type _ → Type _} [Std.LawfulFiniteMap H L]
-variable [genHeapGS L V G H]
+variable [genHeapGS_gen L V G H]
 
-open genHeapGS Std.PartialMap Std.FiniteMap
+open genHeapGS_gen Std.PartialMap Std.FiniteMap
 
 variable {l : L} {dq dq₁ dq₂ : DFrac} {v v₁ v₂ : V} {q : Qp} {ioΦ ioq : InOut}
 

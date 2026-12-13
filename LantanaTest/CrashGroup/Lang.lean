@@ -199,7 +199,7 @@ def FactsHold (σ : St) (tp : ThreadPool Exp) (l : List Fact) : Prop :=
   (Fact.dead ∈ l ↔ σ = false) ∧ ∀ j, Fact.ret j ∈ l → tp[j]? = some .ret
 
 /-- The ghost state of the language: the temporal layer and the name of the facts. -/
-class GroupGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
+class GroupGS (GF : WorldSig) extends toTemporalGS : TemporalGS Exp St Empty GF where
   [factsG : MonoListG GF Fact]
   /-- The name of the facts. -/
   factsName : GName

@@ -22,9 +22,9 @@ namespace Lantana.HeapLang
 open Iris Iris.BI Iris.ProofMode Lantana
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  {Idx : Type} [ModelGS Idx GS] [HeapGS Lv GS]
+  {Idx : Type} [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
 
-omit [ModelGS Idx GS] in
+omit [ModelGS_gen Idx GS] in
 theorem freed_stateInterp (σ : State) (tp : ThreadPool Exp) (l : Loc) (dq : DFrac) :
     stateInterp (PROP := PROP) σ tp ∗ l ↦{dq} (none : Option Val) ⊢ ⌜FreedSat l σ tp⌝ := by
   unfold stateInterp

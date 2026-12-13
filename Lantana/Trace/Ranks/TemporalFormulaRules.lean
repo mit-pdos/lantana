@@ -25,8 +25,8 @@ open Iris.Std LawfulPartialMap
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS_gen Idx GF.G]
+  [TemporalGS_gen Expr State Event GF.I GF.G] [StateInterp_gen Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
 
 section Rules
@@ -35,22 +35,22 @@ variable {E : CoPset} {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF}
 /-! ## Always -/
 
 section
-variable [TemporalInterp Expr State Event (IProp GF)]
+variable [TemporalInterp_gen Expr State Event (IProp GF)]
 
-omit [TemporalInterp Expr State Event (IProp GF)] [StateInterp Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [StateInterp_gen Expr State Event (IProp GF)] in
 theorem alwaysIGuar_acc {s : GF.I} [HasRank P s]
     {G : TrProp (EventCfg Expr State Event)} (hN : ↑N ⊆ E) :
     alwaysIGuar N P G ⊢ |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) :=
   alwaysIGuarAt_acc hN
 
-omit [TemporalInterp Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] in
 theorem alwaysIAs_acc {s r : GF.I} [HasRank P s] {V : IProp GF}
     [HasRank V r] (hN : ↑N ⊆ E) :
     alwaysIAs (Expr := Expr) (State := State) N P V ⊢
       |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) := by
   rw [alwaysIAs_eq]; exact alwaysIGuar_acc hN
 
-omit [TemporalInterp Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] in
 theorem alwaysI_acc {s : GF.I} [HasRank P s] (hN : ↑N ⊆ E) :
     alwaysI (Expr := Expr) (State := State) N P ⊢
       |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) := by
@@ -103,8 +103,8 @@ At a temporal layer that registers entries (`TemporalRegister`), such as the reg
 (`regTemporalInterp_register`). -/
 
 section Register
-variable [TemporalInterp Expr State Event (IProp GF)]
-  [TemporalRegister Expr State Event (IProp GF)]
+variable [TemporalInterp_gen Expr State Event (IProp GF)]
+  [TemporalRegister_gen Expr State Event (IProp GF)]
 
 /-- Registering an existing invariant, with the guarantee of its content. -/
 theorem alwaysIGuar_register {s : GF.I} [HasRank P s]
@@ -139,11 +139,11 @@ end Register
 /-! ## Until -/
 
 section
-variable [TemporalInterp Expr State Event (IProp GF)]
+variable [TemporalInterp_gen Expr State Event (IProp GF)]
 
 /-! ### Fractions -/
 
-omit [TemporalInterp Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] in
 theorem untilI_frac_split {r r' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ : Qp}
     (h : q = q₁ + q₂) :
     untilI (Expr := Expr) (State := State) N k q P Q ⊢
@@ -151,7 +151,7 @@ theorem untilI_frac_split {r r' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ 
         untilI (Expr := Expr) (State := State) N k q₂ P Q := by
   simp only [untilI_eq]; exact untilIGuar_frac_split h
 
-omit [TemporalInterp Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] in
 theorem untilI_frac_add {r r' r₁ r₁' : GF.I} [HasRank P r] [HasRank Q r'] {q₁ q₂ : Qp}
     {P' Q' : IProp GF} [HasRank P' r₁] [HasRank Q' r₁'] (h : q = q₁ + q₂) :
     untilI (Expr := Expr) (State := State) N k q₁ P Q ⊢
@@ -164,8 +164,8 @@ end
 /-! ### Allocation -/
 
 section Register
-variable [TemporalInterp Expr State Event (IProp GF)]
-  [TemporalRegister Expr State Event (IProp GF)]
+variable [TemporalInterp_gen Expr State Event (IProp GF)]
+  [TemporalRegister_gen Expr State Event (IProp GF)]
 
 theorem untilI_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
     [RankEq (Rank.max r r') m] :
@@ -202,24 +202,24 @@ end Register
 /-! ### Done untils -/
 
 section
-variable [TemporalInterp Expr State Event (IProp GF)]
-  [TemporalRegister Expr State Event (IProp GF)]
+variable [TemporalInterp_gen Expr State Event (IProp GF)]
+  [TemporalRegister_gen Expr State Event (IProp GF)]
 
-omit [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilIDone_init {r' : GF.I} [HasRank Q r'] (p : Parent) (K : OblIds) (hk : k ∈ K) :
     Obl.assigned k 1 ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
       |={E}=>m untilIDone (Expr := Expr) (State := State) k Q ∗ Par.kids p (K.erase k) := by
   rw [untilIDone_eq]
   exact untilIDoneGuar_init p K hk (guar_canon Q)
 
-omit [TemporalInterp Expr State Event (IProp GF)] [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilIDone_elim {r' : GF.I} [HasRank Q r'] :
     untilIDone (Expr := Expr) (State := State) k Q ⊢ Q ∗ Obl.discharged k := by
   rw [untilIDone_eq]; exact untilIDoneGuar_elim
 
 /-! ### Discharge -/
 
-omit [TemporalInterp Expr State Event (IProp GF)] [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilI_acc_assigned {r r' m : GF.I} [HasRank P r] [HasRank Q r']
     [e : RankEq (Rank.max r r') m] (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) N k 1 P Q ⊢ |={E, E \ ↑N}=> (Obl.assigned k 1 ∗ P) ∗
@@ -248,7 +248,7 @@ theorem untilI_discharge_opened {r' s : GF.I} [HasRank Q r'] (E : CoPset) (p : P
   (emp_sep.2.trans (sep_mono_left (guarAt_canon_of_le Q hs))).trans
     (wand_elim (untilIGuar_discharge_opened E p K hk))
 
-omit [TemporalInterp Expr State Event (IProp GF)] [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem finallyI_acc_assigned {r' : GF.I} [HasRank Q r'] (hN : ↑N ⊆ E) :
     finallyI (Expr := Expr) (State := State) N k 1 Q ⊢ |={E, E \ ↑N}=> Obl.assigned k 1 ∗
       (Obl.variant k iprop(True)
@@ -310,7 +310,7 @@ section Sets
 open BigSepS LawfulSet
 variable {S : OblIds} {E' : CoPset} {N : OblId → Namespace} {P Q : OblId → IProp GF}
 
-omit [TemporalInterp Expr State Event (IProp GF)] [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilI_acc_assigned_set {r r' m : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r']
     [e : RankEq (Rank.max r r') m] (hE' : E' ⊆ E)
     (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
@@ -329,7 +329,7 @@ theorem untilI_acc_assigned_set {r r' m : GF.I} [∀ k, HasRank (P k) r] [∀ k,
   iframe ACC
   iapply bigSepS_mono_of_forall (fun _ => sep_elim_left) $$ H
 
-omit [TemporalInterp Expr State Event (IProp GF)] [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilI_acc_assigned_set_ndot {r r' m : GF.I} [∀ k, HasRank (P k) r]
     [∀ k, HasRank (Q k) r'] [RankEq (Rank.max r r') m] {N₀ : Namespace}
     (hN : ↑N₀ ⊆ E) :
@@ -351,7 +351,7 @@ theorem untilI_record_discharged_set {r' s : GF.I} [∀ k, HasRank (Q k) r'] (E 
     emp_sep.2.trans (sep_mono_left (guarAt_canon_of_le (Q k) hs))).trans
     (untilIGuar_record_discharged_set E)
 
-omit [TemporalInterp Expr State Event (IProp GF)] [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem finallyI_acc_assigned_set {r' : GF.I} [∀ k, HasRank (Q k) r']
     (hE' : E' ⊆ E) (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
     (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
@@ -369,7 +369,7 @@ theorem finallyI_acc_assigned_set {r' : GF.I} [∀ k, HasRank (Q k) r']
   imodintro
   iframe ACC H
 
-omit [TemporalInterp Expr State Event (IProp GF)] [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem finallyI_acc_assigned_set_ndot {r' : GF.I} [∀ k, HasRank (Q k) r']
     {N₀ : Namespace} (hN : ↑N₀ ⊆ E) :
     ([∗set] k ∈ S, finallyI (Expr := Expr) (State := State) (N₀.@k) k 1 (Q k)) ⊢
@@ -389,7 +389,7 @@ theorem finallyI_record_discharged_set {r' s : GF.I} [∀ k, HasRank (Q k) r'] (
         (untilDischarged s k (TrProp.canon (Expr := Expr) (State := State) (Q k))) :=
   untilI_record_discharged_set E hs
 
-omit [TemporalInterp Expr State Event (IProp GF)] [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [TemporalRegister_gen Expr State Event (IProp GF)] in
 /-- The guarantees of the canonical readings, for the set `S`. -/
 private theorem bigSepS_guar_canon {r' s : GF.I} [∀ k, HasRank (Q k) r'] (hs : r' ≤ s)
     (Φ : OblId → IProp GF) :
@@ -482,12 +482,12 @@ end Sets
 
 /-! ### Access -/
 
-omit [TemporalInterp Expr State Event (IProp GF)] [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilI_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r'] :
     untilI (Expr := Expr) (State := State) N k q P Q ⊢ Obl.discharged k -∗ False := by
   rw [untilI_eq]; exact untilIGuar_discharged_false
 
-omit [TemporalInterp Expr State Event (IProp GF)] [TemporalRegister Expr State Event (IProp GF)] in
+omit [TemporalInterp_gen Expr State Event (IProp GF)] [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilI_acc {r r' m : GF.I} [HasRank P r] [HasRank Q r']
     [RankEq (Rank.max r r') m] (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) N k q P Q ⊢

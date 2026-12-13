@@ -45,29 +45,29 @@ theorem histEvents_append_singleton {Expr State Event : Type}
   | cons _ t => simp [histEvents]
 
 /-- The ghost state of the history: a monotone list of history entries. -/
-class HistGS (Expr State Event : Type) (G : GSig) where
-  [elemG : MonoListG G (HistEntry Expr State Event)]
+class HistGS_gen (Expr State Event : Type) (G : GSig) where
+  [elemG : MonoListG_gen G (HistEntry Expr State Event)]
   /-- The ghost name of the history. -/
   name : GName
 
-attribute [reducible, instance] HistGS.elemG
+attribute [reducible, instance] HistGS_gen.elemG
 
 /-- The ghost name of the history, with the language and the world explicit. -/
 abbrev histName (Expr State Event : Type) (G : GSig)
-    [HistGS Expr State Event G] : GName :=
-  HistGS.name (Expr := Expr) (State := State) (Event := Event) (G := G)
+    [HistGS_gen Expr State Event G] : GName :=
+  HistGS_gen.name (Expr := Expr) (State := State) (Event := Event) (G := G)
 
 /-- The state interpretation of a language: a predicate on the state, the events so far and the
 thread pool, held between steps. -/
-class StateInterp (Expr State : Type) (Event : outParam Type) (PROP : Type _) where
+class StateInterp_gen (Expr State : Type) (Event : outParam Type) (PROP : Type _) where
   /-- The interpretation of the state `σ` after the events `es`, with thread pool `tp`. -/
   stateInterp : State → List Event → ThreadPool Expr → PROP
 
-export StateInterp (stateInterp)
+export StateInterp_gen (stateInterp)
 
 section
 variable {Expr State Event : Type} {PROP : Type _} {G : GSig} [GhostG PROP G]
-  [HistGS Expr State Event G]
+  [HistGS_gen Expr State Event G]
 
 open MonoList
 
@@ -128,7 +128,7 @@ theorem histAuth_lb_prefix (h h' : List (HistEntry Expr State Event)) :
   ipureintro
   exact hpre
 
-variable [StateInterp Expr State Event PROP]
+variable [StateInterp_gen Expr State Event PROP]
 
 /-- The history interpretation: the history `h` has `n + 1` entries ending with the current
 configuration, with the authoritative history and the state interpretation after the events of
@@ -205,19 +205,19 @@ theorem historyInterp_histLb_prefix (h h' : List (HistEntry Expr State Event)) (
 end
 
 /-- The ghost state of the history at the name `γ`, over the world's camera. -/
-@[reducible] def HistGS.ofName {Expr State Event : Type} {G : GSig}
-    [MonoListG G (HistEntry Expr State Event)] (γ : GName) : HistGS Expr State Event G where
+@[reducible] def HistGS_gen.ofName {Expr State Event : Type} {G : GSig}
+    [MonoListG_gen G (HistEntry Expr State Event)] (γ : GName) : HistGS_gen Expr State Event G where
   name := γ
 
 /-- Allocating the history with its first entry, whose events `es` are given, at the name `γ`,
 for every state interpretation (chosen after the allocation). -/
 theorem historyInterp_init_names {Expr State Event : Type} {PROP : Type _} {G : GSig}
     [GhostG PROP G]
-    [MonoListG G (HistEntry Expr State Event)] (σ : State) (tp : ThreadPool Expr)
+    [MonoListG_gen G (HistEntry Expr State Event)] (σ : State) (tp : ThreadPool Expr)
     (es : List Event) :
     ⊢@{PROP} |==> ∃ γ : GName,
-      letI := HistGS.ofName (Expr := Expr) (State := State) (Event := Event) (G := G) γ
-      iprop(∀ _ : StateInterp Expr State Event PROP,
+      letI := HistGS_gen.ofName (Expr := Expr) (State := State) (Event := Event) (G := G) γ
+      iprop(∀ _ : StateInterp_gen Expr State Event PROP,
         stateInterp σ [] tp ==∗ historyInterp [(σ, tp, es)] 0 σ tp) := by
   iintro
   imod MonoList.own_alloc [(σ, tp, es)] with ⟨%γ, Ha, -⟩
@@ -234,13 +234,13 @@ theorem historyInterp_init_names {Expr State Event : Type} {PROP : Type _} {G : 
 /-- Allocating the history with its first entry, whose events `es` are given (the state
 interpretation is given). -/
 theorem historyInterp_init {Expr State Event : Type} {PROP : Type _} {G : GSig} [GhostG PROP G]
-    [MonoListG G (HistEntry Expr State Event)] [StateInterp Expr State Event PROP] (σ : State)
+    [MonoListG_gen G (HistEntry Expr State Event)] [StateInterp_gen Expr State Event PROP] (σ : State)
     (tp : ThreadPool Expr) (es : List Event) :
-    ⊢@{PROP} |==> ∃ _ : HistGS Expr State Event G,
+    ⊢@{PROP} |==> ∃ _ : HistGS_gen Expr State Event G,
       stateInterp σ [] tp ==∗ historyInterp [(σ, tp, es)] 0 σ tp := by
   imod historyInterp_init_names (PROP := PROP) σ tp es with ⟨%γ, H⟩
   imodintro
-  iexists HistGS.ofName γ
+  iexists HistGS_gen.ofName γ
   iapply H
 
 end Lantana

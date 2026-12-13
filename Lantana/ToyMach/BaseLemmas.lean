@@ -34,9 +34,9 @@ open Iris.ProgramLogic.PrimStep (primStep)
 theorem fill_eq (K : Unit) (e : Expr) : EvContext.fill K e = e := rfl
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [DecGS PROP K] [ModelGS Idx GS]
-  [TemporalGS Expr State Event Lv GS] [ToyGS GS]
-  [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
+  [DecGS PROP K] [ModelGS_gen Idx GS]
+  [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
+  [TemporalInterp_gen Expr State Event PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
 
 /-! ## The weakest preconditions -/
 
@@ -44,33 +44,33 @@ variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP 
 progress assumption `progress i`, whose count its entry in the ledger holds (`ThOwns i`), and half
 of the record of its bill `B`. -/
 def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
-    (m : Prog) (rh : lwp.Hyp Expr Val PROP := ⊥)
-    (gh : lwp.Hyp Expr Val PROP := ⊥) : PROP :=
+    (m : Prog) (rh : lwp.Hyp_gen Expr Val PROP := ⊥)
+    (gh : lwp.Hyp_gen Expr Val PROP := ⊥) : PROP :=
   iprop(isEra g γs -∗ Fair.countsOn (ThOwns i) c -∗ billIs i B -∗
     lWP⟨rh, gh⟩ (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 /-- The weakest precondition of hart `h` of era `g`, with the rest `m` of its program, at every
 thread id and every counts, at the empty bill. -/
-def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) (rh : lwp.Hyp Expr Val PROP := ⊥)
-    (gh : lwp.Hyp Expr Val PROP := ⊥) : PROP :=
+def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) (rh : lwp.Hyp_gen Expr Val PROP := ⊥)
+    (gh : lwp.Hyp_gen Expr Val PROP := ⊥) : PROP :=
   iprop(∀ i c, wpHartAt γs g h i c ∅ m rh gh)
 
 /-- The device of era `g` at `d` and at thread `i`, holding the counts `c` of the assumptions `i`
 owns and half of the record of its bill `B`. -/
 def wpDevAt (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → Nat) (B : OblIds) (d : DevProg)
-    (rh : lwp.Hyp Expr Val PROP := ⊥) (gh : lwp.Hyp Expr Val PROP := ⊥) : PROP :=
+    (rh : lwp.Hyp_gen Expr Val PROP := ⊥) (gh : lwp.Hyp_gen Expr Val PROP := ⊥) : PROP :=
   iprop(isEra g γs -∗ Fair.countsOn (fun f : Idx => f.owner = i) c -∗ billIs i B -∗
     lWP⟨rh, gh⟩ (Expr.dev g d) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 /-- The weakest precondition of the device of era `g` at `d`, at every thread id and every
 counts, at the empty bill. -/
-def wpDev (γs : EraNames) (g : Nat) (d : DevProg) (rh : lwp.Hyp Expr Val PROP := ⊥)
-    (gh : lwp.Hyp Expr Val PROP := ⊥) : PROP :=
+def wpDev (γs : EraNames) (g : Nat) (d : DevProg) (rh : lwp.Hyp_gen Expr Val PROP := ⊥)
+    (gh : lwp.Hyp_gen Expr Val PROP := ⊥) : PROP :=
   iprop(∀ i c, wpDevAt γs g i c ∅ d rh gh)
 
 /-- The weakest precondition of the power thread. -/
-def wpPower (i : ThreadId) (rh : lwp.Hyp Expr Val PROP := ⊥)
-    (gh : lwp.Hyp Expr Val PROP := ⊥) :
+def wpPower (i : ThreadId) (rh : lwp.Hyp_gen Expr Val PROP := ⊥)
+    (gh : lwp.Hyp_gen Expr Val PROP := ⊥) :
     PROP :=
   iprop(lWP⟨rh, gh⟩ Expr.power @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
@@ -123,7 +123,7 @@ theorem wpDevAt_lwp {γs : EraNames} {g : Nat} {d : DevProg} {j : ThreadId} {c :
   iapply Hw $$ Hera Hc Hb
 
 section HypMono
-variable {rh' gh' : lwp.Hyp Expr Val PROP} (hr : ∀ a, rh a ⊢ rh' a) (hg : ∀ a, gh a ⊢ gh' a)
+variable {rh' gh' : lwp.Hyp_gen Expr Val PROP} (hr : ∀ a, rh a ⊢ rh' a) (hg : ∀ a, gh a ⊢ gh' a)
 include hr hg
 
 theorem wpHartAt_hyp_mono {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat}
@@ -173,7 +173,7 @@ those of `I x` hold at `⟨rh, gh⟩` if they hold at `⟨rh, gh'⟩` for every 
 which they hold at `⟨gh', gh'⟩`. -/
 theorem wpHart_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {h : HartId}
     {m : A → Prog} :
-    □ (∀ gh' : lwp.Hyp Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
+    □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
         □ (∀ x, I x -∗ wpHart γs g h (m x) gh' gh') -∗ ∀ x, I x -∗ wpHart γs g h (m x) rh gh') ⊢
       ∀ x, I x -∗ wpHart γs g h (m x) rh gh := by
   have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck)
@@ -210,7 +210,7 @@ theorem wpHart_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {h
 /-- `wpHart_coind` for the device. -/
 theorem wpDev_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat}
     {d : A → DevProg} :
-    □ (∀ gh' : lwp.Hyp Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
+    □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
         □ (∀ x, I x -∗ wpDev γs g (d x) gh' gh') -∗ ∀ x, I x -∗ wpDev γs g (d x) rh gh') ⊢
       ∀ x, I x -∗ wpDev γs g (d x) rh gh := by
   have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck)
@@ -248,7 +248,7 @@ theorem wpDev_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat}
 and bills. -/
 theorem wpHartAt_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {h : HartId}
     {i : ThreadId} {c : A → Idx → Nat} {B : A → OblIds} {m : A → Prog} :
-    □ (∀ gh' : lwp.Hyp Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
+    □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
         □ (∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) gh' gh') -∗
         ∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) rh gh') ⊢
       ∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) rh gh := by
@@ -279,7 +279,7 @@ theorem wpHartAt_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} 
 /-- `wpHartAt_coind` for the device. -/
 theorem wpDevAt_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {i : ThreadId}
     {c : A → Idx → Nat} {B : A → OblIds} {d : A → DevProg} :
-    □ (∀ gh' : lwp.Hyp Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
+    □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
         □ (∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) gh' gh') -∗
         ∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) rh gh') ⊢
       ∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) rh gh := by
@@ -310,7 +310,7 @@ theorem wpDevAt_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {
 
 /-- Coinduction over a family of the power thread's weakest preconditions at one thread. -/
 theorem wpPower_coind {A : Type _} {I : A → PROP} {i : ThreadId} :
-    □ (∀ gh' : lwp.Hyp Expr Val PROP, ⌜gh ≤ gh'⌝ -∗ □ (∀ x, I x -∗ wpPower i gh' gh') -∗
+    □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗ □ (∀ x, I x -∗ wpPower i gh' gh') -∗
         ∀ x, I x -∗ wpPower i rh gh') ⊢
       ∀ x, I x -∗ wpPower i rh gh := by
   have key := lwp_coind_gen_le (r := rh) (g := gh) (s := .NotStuck) (I := I)
@@ -1089,8 +1089,8 @@ theorem power_not_enabled {tp : ThreadPool Expr} {σ : State} {i : ThreadId}
   fun hen => not_attempts_of_crashed (e₁ := .power) (σ₁ := σ) trivial f
     ((attempts_iff hi).2 ⟨hf, hen⟩)
 
-omit [DecGS PROP K] [TemporalGS Expr State Event Lv GS] [ToyGS GS]
-  [TemporalInterp Expr State Event PROP] in
+omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
+  [TemporalInterp_gen Expr State Event PROP] in
 /-- The pieces of the threads that a step forks: their nodes and their empty bills. -/
 theorem forks_split (tc n : Nat) :
     ([∗list] j ∈ List.range n, thActive (tc + j) ∗ thKids (tc + j) ∅ ∗ thCarriers (tc + j) ∅)

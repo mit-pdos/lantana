@@ -20,7 +20,7 @@ open Iris Iris.BI Iris.ProofMode Lantana.AuthMra NoStepIndex
 
 section LockLevel
 
-variable {GF : WorldSig} [LockLevelG GF.G]
+variable {GF : WorldSig} [LockLevelG_gen GF.G]
 
 /-- The authority has the least rank. -/
 instance HasRank.lockLevel (γ : GName) (dq : DFrac) (ℓ : Layer) :

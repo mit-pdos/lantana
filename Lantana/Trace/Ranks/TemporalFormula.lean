@@ -25,9 +25,9 @@ open Lantana.Model
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G]
-  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS_gen Idx GF.G]
+  [TemporalGS_gen Expr State Event GF.I GF.G]
+  [StateInterp_gen Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
 
 instance untilDischarged_hasRank (s : GF.I) (k : OblId)
     (G₂ : TrProp (EventCfg Expr State Event)) :
@@ -43,7 +43,7 @@ def alwaysIGuar (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
   alwaysIGuarAt s N P G
 
-omit [StateInterp Expr State Event (IProp GF)] in
+omit [StateInterp_gen Expr State Event (IProp GF)] in
 theorem alwaysIGuar_unfold (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) :
     alwaysIGuar N P G = iprop(∃ (j j' p : Nat) (st : HistEntry Expr State Event),
@@ -137,7 +137,7 @@ instance alwaysI_hasRank (N : Namespace) (P : IProp GF) {s t : GF.I} [HasRank P 
     HasRank (alwaysI (Expr := Expr) (State := State) N P) t := by
   rw [alwaysI_eq]; infer_instance
 
-omit [StateInterp Expr State Event (IProp GF)] in
+omit [StateInterp_gen Expr State Event (IProp GF)] in
 theorem alwaysIGuar_inv (N : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) : alwaysIGuar N P G ⊢ inv N P :=
   alwaysIGuarAt_inv s N P G
@@ -167,7 +167,7 @@ instance untilIGuarPers_hasRank (s : GF.I) (N : Namespace) (k : OblId) (P : IPro
   obtain ⟨rfl⟩ := e
   unfold untilIGuarPers; infer_instance
 
-omit [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State] in
+omit [StateInterp_gen Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State] in
 /-- The persistent part, its content stored under any label, fits at the rank above the
 label's. -/
 theorem untilIGuarPers_fits (s : GF.I) (N : Namespace) (k : OblId) (P : IProp GF)

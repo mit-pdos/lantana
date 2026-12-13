@@ -30,8 +30,8 @@ open Iris.Std LawfulPartialMap
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS_gen Idx GF.G]
+  [TemporalGS_gen Expr State Event GF.I GF.G] [StateInterp_gen Expr State Event (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## Saved guarantees -/
@@ -123,7 +123,7 @@ end Saved
 abbrev RequestMap (V : Type _) := Std.ExtTreeMap Nat V compare
 
 section RequestMap
-variable [GhostIn (GNamed (Over GF.U SavedF)) GF.F] [GhostMapG GF.G Nat GName RequestMap]
+variable [GhostIn (GNamed (Over GF.U SavedF)) GF.F] [GhostMapG_gen GF.G Nat GName RequestMap]
 
 /-- The invariant of a ghost map of requests: each registered request `r` has a formula of rank
 `s`, which holds and guarantees `G r`. -/
