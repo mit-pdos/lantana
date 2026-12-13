@@ -6,13 +6,10 @@ module
 
 public import LantanaTest.Foundations.Callback
 public import Lantana.ProgramLogic.Combined.WorldClaims
-public import Lantana.BaseLogic.Ranks.ClosedWorldWith
-public import Lantana.BaseLogic.Ranks.Logic
-public import Lantana.BaseLogic.Ranks.Level
-public import Lantana.BaseLogic.Ranks.Mask.Invariants
-public import Lantana.BaseLogic.Ranks.Ghost.Lib.GenHeap
-public import Lantana.HeapLang.Examples.Cameras
-public import Lantana.Trace.Ranks.Adequacy.Safety
+public import Lantana.BaseLogic.Ranks
+public import Lantana.HeapLang.Ranks
+public import Lantana.Trace.Ranks
+public import Lantana.HeapLang.Examples.World
 
 /-! # The reentrant callback at a rank of the tower
 
@@ -21,8 +18,8 @@ of the examples whose names are the cells. A cell is stored under the least rank
 calls are the claims of the world at its successor (`cbClaims`): the body of a cell is the cell,
 which fits where the knowledge fits. The calls of the task of a cell are known from the handle of
 the cell (`task_knownAt`), and the program runs at the invariant state of the world, the decoder
-at what is known (`main_lwp`); beside the cells, the world stores invariants natively
-(`handle_inv_alloc`). The closed theorem (`safety`) allocates the state's ghost names, then
+at what is known (`main_lwp`), where a cell is stored under its name (`cell_inv_alloc`); beside
+the cells, the world stores invariants natively (`handle_inv_alloc`). The closed theorem (`safety`) allocates the state's ghost names, then
 chooses that invariant state; it is the safety of the program. -/
 
 @[expose] public noncomputable section
@@ -33,15 +30,10 @@ open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang Lantana.HeapLang.Examp
 open LantanaTest.Foundations.Callback
 
 /-- The world: the cameras of the examples, with the cells as names at every rank. -/
-abbrev cbW : WorldSig.{2} := WorldSig.closedWith (exG Empty) (ULift.{2} Loc)
-
-instance : TemporalGpreS Empty Exp State Empty cbW.I cbW.G :=
-  inferInstanceAs (TemporalGpreS Empty Exp State Empty Ordinals.Ordinal.{1} (exG Empty))
-
-instance : HeapStateGpreS cbW.G := inferInstanceAs (HeapStateGpreS (exG Empty))
+abbrev cbW : WorldSig.{2} := WorldSig.closedWith (exG Empty) Loc
 
 /-- The cell `l` is stored under the least rank. -/
-abbrev lab (l : Loc) : cbW.Labels := cbW.label Rank.zero ⟨l⟩
+abbrev lab (l : Loc) : cbW.Labels := cbW.label Rank.zero l
 
 /-- The handle of a cell fits at the successor of the least rank. -/
 theorem fits_handle (N : Namespace) (c : Call) :
@@ -49,9 +41,9 @@ theorem fits_handle (N : Namespace) (c : Call) :
   Fits.exists fun _ => (HasRank.fits_of_le (Rank.zero_le _)).sep HasRank.fits
 
 section Here
-variable [ModelGS Empty cbW.G] [HeapGS cbW.I cbW.G] {s : Stuckness}
+variable [ModelGS Empty cbW] [HeapGS cbW] {s : Stuckness}
 
-omit [ModelGS Empty cbW.G] in
+omit [ModelGS Empty cbW] in
 /-- A cell at a knowledge that fits at a rank fits there. -/
 theorem fits_cell {b : cbW.I} {G : Call → IProp cbW} (hG : FitsAll b G) (l : Loc) :
     Fits b (cell G l) := by
@@ -62,9 +54,9 @@ theorem fits_cell {b : cbW.I} {G : Call → IProp cbW} (hG : FitsAll b G) (l : L
 /-- The claims of the world: the calls of tasks, at the successor of the least rank. The body of a
 cell is the cell. -/
 def cbClaims : lwp.WorldClaims Exp Val cbW Call (Rank.succ Rank.zero) where
-  body G _ u := cell G u.down
+  body G _ l := cell G l
   claims := tasks
-  fits_body _ hG _ u := fits_cell hG u.down
+  fits_body _ hG _ l := fits_cell hG l
 
 /-- The invariant state of the world: the decoder at what is known. -/
 instance invGS : InvGS cbW := cbClaims.invGS .NotStuck ∅
@@ -90,6 +82,14 @@ theorem handle_inv_alloc (N N' : Namespace) (l : Loc) (E : CoPset) :
   iintro #H
   iapply Lantana.inv_alloc N' E _ $$ H
 
+/-- **Stored under its name.** At the invariant state of the world, the cell `l` at what is
+known is stored under the name `l`. -/
+theorem cell_inv_alloc (N : Namespace) (l : Loc) (E : CoPset) :
+    cbClaims.body (cbClaims.known .NotStuck ∅) Rank.zero l ⊢
+      |={E}=> Lantana.inv N (cbClaims.body (cbClaims.known .NotStuck ∅) Rank.zero l) := by
+  iintro H
+  iapply Lantana.inv_alloc N E _ $$ H
+
 end Here
 
 /-- The empty heap. -/
@@ -103,8 +103,8 @@ theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehav
   refine lwp_adequacy_safety_dec_late (GF := cbW) σ0 [main k] 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by simp) ?_
   intro _ _
-  imod heapState_init (PROP := IProp cbW) σ0 [main k] with ⟨%hs, Hσ, -, -, HT⟩
-  letI : HeapGS cbW.I cbW.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  imod heapState_init σ0 [main k] with ⟨%hs, Hσ, -, -, HT⟩
+  letI : HeapGS cbW := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists inferInstance
   imodintro

@@ -6,7 +6,6 @@ module
 
 public import Lantana.BaseLogic.Ranks.CInvariants
 public import Lantana.BaseLogic.Ranks.ClosedWorld
-public import Lantana.BaseLogic.Ranks.ClosedWorldWith
 public import Lantana.BaseLogic.Ranks.Ghost.Lib.GenHeap
 public import Lantana.BaseLogic.Ranks.Ghost.Lib.GhostMap
 public import Lantana.BaseLogic.Ranks.Ghost.Lib.GhostVar
@@ -42,4 +41,4 @@ The tower of worlds as a model of the logic of `Lantana.BaseLogic.Logic` (`Lanta
 its world signatures and propositions (`WorldSig`, `IProp`), the invariant decoder (`InvGS`), the
 native storage of a body of a rank (`Stored.native`), the ranks of the assertions of the base
 logic (`HasRank` instances), the names and labels of a world (`Names`), closed worlds
-(`ClosedWorld`, `ClosedWorldWith`), and the classes of the base logic at a world (`AtWorld`). -/
+(`ClosedWorld`), and the classes of the base logic at a world (`AtWorld`). -/

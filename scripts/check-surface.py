@@ -9,8 +9,9 @@ world GF : WorldSig, with the classes at a world (`HeapGS GF`, `ModelGS Idx GF`,
 entry points at a world (`lwp_adequacy_safety (GF := W)`).  See docs/port-redesign.md, R8 and §7.
 
 The user's side is Lantana/HeapLang/Examples/, Lantana/Budget/HeapLang/Examples/ and LantanaTest/
-except LantanaTest/Foundations/ (tests about the interface itself).  In its files the script
-reports, with file and line:
+except LantanaTest/Foundations/ (tests about the interface itself), and the files of
+LantanaTest/Foundations/ in FOUNDATIONS_USER.  In its files the script reports, with file and
+line:
 
   (a) a projection `.G` of a world, or `.I` anywhere but the type of a rank: the type of a
       binder or an ascription (`(s : GF.I)`), or the ranks of the registry's entries
@@ -37,6 +38,15 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 USER = ("Lantana/HeapLang/Examples", "Lantana/Budget/HeapLang/Examples", "LantanaTest")
 NOT_USER = ("LantanaTest/Foundations",)
+
+# Files of LantanaTest/Foundations/ that are on the user's side, with the reason.
+FOUNDATIONS_USER = {
+    "LantanaTest/Foundations/ClaimsTower.lean":
+        "the client of the knowledge of a world: the claims of the loop at a rank of the tower",
+    "LantanaTest/Foundations/CallbackTower.lean":
+        "the client of the knowledge of a world: the reentrant callback at a closed world with "
+        "names, and its safety",
+}
 
 # Files that define a world or cameras over a ghost signature, with the reason.
 WORLDS = {
@@ -188,7 +198,8 @@ def user_files():
         files = sorted(base.rglob("*.lean"))
         for f in files:
             rel = f.relative_to(ROOT).as_posix()
-            if any(rel == n + ".lean" or rel.startswith(n + "/") for n in NOT_USER):
+            if rel not in FOUNDATIONS_USER and any(
+                    rel == n + ".lean" or rel.startswith(n + "/") for n in NOT_USER):
                 continue
             yield f, rel
 
@@ -206,6 +217,9 @@ def main():
     for rel in WORLDS:
         if not (ROOT / rel).is_file():
             bad.append((rel, 0, "-", "listed in WORLDS but missing"))
+    for rel in FOUNDATIONS_USER:
+        if not (ROOT / rel).is_file():
+            bad.append((rel, 0, "-", "listed in FOUNDATIONS_USER but missing"))
     for rel, line, rule, msg in sorted(bad):
         print(f"{rel}:{line}: ({rule}) {msg}")
     if listing:

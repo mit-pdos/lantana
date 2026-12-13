@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Combined.Claims
+public import Lantana.ProgramLogic.Ranks.AtWorld
 public import Lantana.BaseLogic.Ranks.Names
 
 /-! # The claims of a world
@@ -69,10 +70,10 @@ end Decoder
 
 section Known
 
-variable {Expr State Event Val Ectx : Type} {GF : WorldSig.{u}} {Lv : Type _}
+variable {Expr State Event Val Ectx : Type} {GF : WorldSig.{u}}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
-  [ModelGS Idx GF.G] [Fairness.Assumptions Idx Expr State]
-variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val Lv (IProp GF)]
+  [ModelGS Idx GF] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
   [TemporalInterpDec Expr State Event (IProp GF) GF.Labels]
 variable {C : Type _} {b : GF.I} (W : lwp.WorldClaims Expr Val GF C b)
 
@@ -83,18 +84,18 @@ def atLevel : W.family.AtLevel b where
   fits_body := W.fits_body
 
 /-- What is known at the rank `b`. -/
-abbrev known (s : Stuckness) (J : lwp.Iface Expr Val (IProp GF)) : C → IProp GF :=
+abbrev known (s : Stuckness) (J : lwp.Iface Expr Val GF) : C → IProp GF :=
   W.family.knownAt b s J
 
 /-- The invariant state at what is known: the decoder of the world there. -/
-abbrev invGS (s : Stuckness) (J : lwp.Iface Expr Val (IProp GF)) : InvGS GF :=
+abbrev invGS (s : Stuckness) (J : lwp.Iface Expr Val GF) : InvGS GF :=
   floorInvGS W.body (W.known s J)
 
 /-- The global knowledges at the rank `b`: those that the validity at `b` generates. -/
-abbrev Global (s : Stuckness) (J : lwp.Iface Expr Val (IProp GF)) (G : C → IProp GF) : Prop :=
+abbrev Global (s : Stuckness) (J : lwp.Iface Expr Val GF) (G : C → IProp GF) : Prop :=
   Lattice.Generated (W.family.validAt b s J) G
 
-variable {W} {s : Stuckness} {J J' : lwp.Iface Expr Val (IProp GF)} {G : C → IProp GF}
+variable {W} {s : Stuckness} {J J' : lwp.Iface Expr Val GF} {G : C → IProp GF}
   {c : C} {r : GF.I} {u : GF.NameAt r}
 
 /-- **What is known fits at the rank `b`.** -/
@@ -142,7 +143,7 @@ theorem known_coind {X : C → IProp GF} (hX : FitsAll b X)
     X c ⊢ W.known s J c :=
   lwp.Claims.knownAt_coind hX h c
 
-variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp GF} {g h : lwp.Hyp Expr Val (IProp GF)}
+variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp GF} {g h : lwp.Hyp Expr Val GF}
 
 /-- **Use.** At the invariant state at what is known, a claim that is known, from its
 precondition, is client code against the ambient interface. -/
