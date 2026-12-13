@@ -357,7 +357,7 @@ theorem lwp_pure_step (n : Nat) (e₁ e₂ : Exp) (φ : Prop) (Φ : Val → PROP
 
 /-- Fork: the children `K ⊆ G` move to the new thread with one unit of fuel each and become its
 children and its bill; the parent keeps `G \ K` as its children and its bill. -/
-theorem lwp_fork [BIPersistentlyForall PROP] (K : OblIds) (P : PROP) (e : Exp) (hK : K ⊆ G) :
+theorem lwp_fork (K : OblIds) (P : PROP) (e : Exp) (hK : K ⊆ G) :
     (∀ j : ThreadId,
         l⟨g, g⟩{{{ threadExpr j [] e ∗ thActive j ∗ thKids j K ∗ thCarriers j K ∗ P }}}
           e @ s; j; ⊤

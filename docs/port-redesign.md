@@ -323,8 +323,9 @@ form; the numbers of lines in the review guide follow it
 | S1 | the interface of §3.1; the base logic and the model of obligations over it; the tower and the flat model as its models (R7) | done (`22738bb`) |
 | S2 | the program logic of `lWP` over the interface, with the order of levels (`Lantana/Prelude/Level.lean`); the ranks of its assertions under `Ranks/` | done (`758d5e0`) |
 | S3 | the trace layer over the interface, with levels of their own; the forms with a stored content under `Ranks/`; the records as a stratified knowledge (`Lantana/Trace/Knowledge/Record.lean`) | done (`7c03edb`), except the crash registry |
-| S3b | the crash registry over the interface; `BIPersistentlyForall` in the interface | planned |
-| S4 | the rules of the languages and of the budget framework over the interface | planned |
+| S3b | `BIPersistentlyForall` in the interface (done, `917573d`); the crash registry over the interface | in progress |
+| S4 | the rules of HeapLang, the budget core and the budget for HeapLang over the interface; their ranks under `Ranks/` | done (`0ba87d2`) |
+| S4b | the rules of ToyMach and its budget over the interface | planned |
 | B1 | claims for `lWP` on the side of knowledge; claims at a rank in `Combined/` (R5) | done (`a93f1e0`) |
 | B2 | the tests of the foundations: by ranks, by knowledge at the flat model, the reentrant queue client | planned |
 | C | documents, the gate with `scripts/check-foundations.py --strict` | planned |
