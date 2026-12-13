@@ -192,7 +192,7 @@ Each operation is a lemma on `live S γ tags`, used between `registry_acc` and i
 creation and the discharges take their guarantees at the level `s` of the promises.  The
 creation takes a label for the content of each obligation it may make, among the group's:
 
-    {c : OblId → K} [∀ k, Stored (Obl.content k P (untilDischarged s k (S.goal t))) (c k)]
+    {c : OblId → Lab} [∀ k, Stored (Obl.content k P (untilDischarged s k (S.goal t))) (c k)]
     (hc : ∀ k, S.labels (c k))
 
 On the tower, for a ranked group, the forms without the suffix `_at`
