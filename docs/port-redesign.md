@@ -280,8 +280,8 @@ the right formula. The proofs of the loops keep their structure.
 
 On the tower (`Lantana/Trace/Ranks/`) the level of a formula may be the rank of its content,
 found by instance: `alwaysIGuar N P G` is `alwaysIGuarAt s N P G` at the rank `s` of `P` with
-its native label, `P ⊨ₜ G` is the guarantee at the successor of the rank of `P`, and the rules
-of these short forms are instances of the common ones. On the side of knowledge
+its native label, `P ⊨ₜ G` is `P ⊨ₜ[s] G` at the rank `s` of `P`, and the rules of these short
+forms are instances of the common ones. On the side of knowledge
 (`Lantana/Trace/Knowledge/Record.lean`) the records are the stratified knowledge of their body
 (`record_eq_knownStrat`). The crash registry (`Lantana/Trace/CrashRegistry/`) is stated the
 same way: its specification names the labels it admits for the promises (`Spec.labels`), and on
