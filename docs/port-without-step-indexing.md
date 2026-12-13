@@ -127,8 +127,8 @@ which restricts no resource. The ranks of a tower are levels (`Level.ofRank`,
 **The ranks of a world.** The ranks of every world are the ordinals, `Ordinals.Ordinal.{u}` at
 `WorldSig.{u}`, which live in `Type (u + 1)` with the cameras, the ghost state and the labels.
 The fuel camera lives in `Type 2`, so the closed worlds of the examples (`ExGF`, `ToyGF`) are
-`WorldSig.{1}`, at the ranks `Ordinal.{1}`. At every world, a world that is a variable among
-them, a rank is written with numerals, `+` and `max` or with the operations of `Rank`
+`WorldSig.{1}`, at the ranks `Ordinal.{1}`. At every world, a world that is a variable
+included, a rank is written with numerals, `+` and `max` or with the operations of `Rank`
 (`Rank.succ r` is `r + 1`, `Rank.succ_eq_add_one`); `RankValue a n` says that a rank is the
 numeral `n`, `rank_decide` decides `≤`, `<` and `=` between finite ranks and between ranks above
 a common one, and in guarantee inference `RankLe.offset` compares them
