@@ -40,7 +40,7 @@ theorem gEvents_external_subset : gEvents ⊆ rEvents :=
 def eventsN : Namespace := nroot.@"events"
 
 section Guarantee
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Nat GF.I GF.G]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Nat GF]
 
 /-- `True` guarantees the atom: the state interpretation alone determines the events so far. -/
 theorem guar_true_stateEvents :
@@ -57,7 +57,7 @@ theorem guar_alwaysI_events : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ 
 
 /-- The state interpretation and `True` determine the events so far. -/
 instance stateEventsFact_true :
-    StateEventsFact (PROP := IProp GF) iprop(True)
+    StateEventsFact (iprop(True) : IProp GF)
       fun n es (_ : ThreadPool Exp) => es = eventsUpTo n where
   stateEvents_fact n es tp := by
     rw [stateInterp_eq]

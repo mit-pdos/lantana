@@ -160,28 +160,27 @@ theorem keepsCrashed_spawn (i : ThreadId) : KeepsCrashed (Ectx := Unit) i Exp.sp
 /-! ## The ledger -/
 
 section Ledger
-variable {GF : WorldSig} [ModelGS Empty GF.G]
+variable {GF : WorldSig} [ModelGS Empty GF]
 
 /-- The ledger of a pool: the bill of every thread, empty. -/
 def ledger (tp : ThreadPool Exp) : IProp GF := iprop([∗list] j ↦ _e ∈ tp, thCarriers j ∅)
 
 /-- The state interpretation: the ledger, and no more events than threads. -/
-instance instStateInterp : StateInterp Exp St Unit (IProp GF) :=
+instance instStateInterp : StateInterp Exp St Unit GF :=
   ⟨fun _ es tp => iprop(⌜es.length ≤ tp.length⌝ ∗ ledger tp)⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Exp St Unit GF.I GF.G] :
-    LantanaGS Exp St Unit Unit GF.I (IProp GF) where
+instance instLantanaGS [TemporalGS Exp St Unit GF] : LantanaGS Exp St Unit Unit GF where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
-theorem forkPost_eq [TemporalGS Exp St Unit GF.I GF.G] (j : ThreadId) (v : Unit) :
-    LantanaGS.forkPost (PROP := IProp GF) Exp St j v = iprop(True) :=
+theorem forkPost_eq [TemporalGS Exp St Unit GF] (j : ThreadId) (v : Unit) :
+    (LantanaGS.forkPost Exp St j v : IProp GF) = iprop(True) :=
   rfl
 
 theorem stateInterp_eq (σ : St) (es : List Unit) (tp : ThreadPool Exp) :
-    stateInterp (PROP := IProp GF) σ es tp = iprop(⌜es.length ≤ tp.length⌝ ∗ ledger tp) :=
+    (stateInterp σ es tp : IProp GF) = iprop(⌜es.length ≤ tp.length⌝ ∗ ledger tp) :=
   rfl
 
 /-- The bill of a thread of the pool comes out of the ledger, and goes back after a step of the
@@ -202,8 +201,8 @@ end Ledger
 /-! ## The steps -/
 
 section Steps
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF.I GF.G]
-  [TemporalInterp Exp St Unit (IProp GF)] {i : ThreadId} {E : CoPset}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+  [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset}
 
 /-- A step of the reviver, which may recover the worker, by `lwp_lift_step_gen_si_late`: its
 bill comes out of the ledger before the step and goes back after; it hands in no node and drops
@@ -448,7 +447,7 @@ end Steps
 /-! ## A model update across the mask -/
 
 section Always
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF.I GF.G]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   {i : ThreadId}
   {E : CoPset}
 

@@ -21,12 +21,12 @@ abbrev Entry := RegEntry TestGF.I (EventCfg Exp State Empty)
 
 /-! Allocation. -/
 
-example : ⊢@{IProp TestGF} |==> ∃ _ : RegGS Exp State Empty TestGF.I TestGF.G, regAuth [] :=
+example : ⊢@{IProp TestGF} |==> ∃ _ : RegGS Exp State Empty TestGF, regAuth [] :=
   regGS_alloc
 
 /-- Allocate the registry and register two entries; the second is at index `1`. -/
 example (φ : TrProp (EventCfg Exp State Empty)) :
-    ⊢@{IProp TestGF} |==> ∃ _ : RegGS Exp State Empty TestGF.I TestGF.G,
+    ⊢@{IProp TestGF} |==> ∃ _ : RegGS Exp State Empty TestGF,
       regAuth [(0, .mark), (3, .always 0 nroot φ)] ∗ regIdx 1 3 (.always 0 nroot φ) := by
   imod regGS_alloc with ⟨%G, Ha⟩
   imod @regAuth_append _ _ _ _ _ _ _ G [] 0 .mark (by simp) $$ Ha with ⟨Ha, -⟩
@@ -41,7 +41,7 @@ example (φ : TrProp (EventCfg Exp State Empty)) :
 /-! The language of the registry is an output parameter: no annotations. -/
 
 section
-variable [RegGS Exp State Empty TestGF.I TestGF.G]
+variable [RegGS Exp State Empty TestGF]
 
 example (l : List (Nat × Entry)) (j p : Nat) (e : Entry) :
     regAuth l ⊢@{IProp TestGF} regIdx j p e -∗ ⌜l[j]? = some (p, e)⌝ :=
@@ -77,8 +77,8 @@ end
 /-! Registration in the registry state, given the history. -/
 
 section
-variable [RegGS Exp State Empty TestGF.I TestGF.G] [HistGS Exp State Empty TestGF.G]
-  [StateInterp Exp State Empty (IProp TestGF)]
+variable [RegGS Exp State Empty TestGF] [HistGS Exp State Empty TestGF]
+  [StateInterp Exp State Empty TestGF]
 
 example (Hd : Nat → Entry → IProp TestGF) (e : Entry) (h : List (HistEntry Exp State Empty))
     (n : Nat) (σ : State) (tp : ThreadPool Exp) (he : ⊢ Hd n e) :

@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Wait
 public import Lantana.ToyMach.Ranks.Invariants
+public import Lantana.ToyMach.Ranks.AtWorld
 
 /-! Tests for the rules at exact counts and the wait on a fairness witness: the counts after a
 load; a load with a witness of the oldest store, which is always granted; the primary's store,
@@ -29,9 +30,9 @@ example (i : ThreadId) :
 
 section Rules
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
-  [TemporalInterp Expr State Event (IProp GF)]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalInterp Expr State Event GF]
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
 

@@ -80,7 +80,7 @@ theorem HangsBelow.covered {k : OblId} {S : OblIds} {kids : OblId → OblIds}
 /-! ## The shared invariant -/
 
 section Inv
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [CrashGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 
 /-- The worker's obligations while it runs: its node holding `k`, and for each obligation of `S`
 its finally and its children. -/
@@ -144,7 +144,7 @@ end
 /-! ## The killer -/
 
 section Killer
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [CrashGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 
 omit [InvGS GF] [CrashGS GF] in
 /-- Half of the assignment of `j` closes its invariant as it was. -/

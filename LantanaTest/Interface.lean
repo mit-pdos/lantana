@@ -24,16 +24,16 @@ open scoped NoStepIndex.Lattice
 
 section Lattice
 
-variable {Expr Val : Type} {GF : WorldSig} {J₁ J₂ J₃ : lwp.Iface Expr Val (IProp GF)}
+variable {Expr Val : Type} {GF : WorldSig} {J₁ J₂ J₃ : lwp.Iface Expr Val GF}
 
 /-- Instance search in a tree of unions: a leaf, a union of leaves in another order, and the
 empty interface. -/
 example : J₂.Sub (J₁ ∪ (J₂ ∪ J₃)) ∧ (J₃ ∪ J₁).Sub ((J₁ ∪ J₂) ∪ J₃) ∧
-    (∅ : lwp.Iface Expr Val (IProp GF)).Sub J₁ :=
+    (∅ : lwp.Iface Expr Val GF).Sub J₁ :=
   ⟨inferInstance, inferInstance, inferInstance⟩
 
 /-- Instance search through the interface of an operation in a union. -/
-example [ToVal Expr Val] {C₁ C₂ : lwp.CallSpec Expr Val (IProp GF)} :
+example [ToVal Expr Val] {C₁ C₂ : lwp.CallSpec Expr Val GF} :
     C₂.iface.Sub (J₁ ∪ (C₁.iface ∪ C₂.iface)) :=
   inferInstance
 
@@ -41,7 +41,7 @@ example [ToVal Expr Val] {C₁ C₂ : lwp.CallSpec Expr Val (IProp GF)} :
 occurs in the precondition), so the operation proves `pre_mono` itself. -/
 noncomputable example [ToVal Expr Val] (call : Expr → Expr)
     (hcall : ∀ f, toVal (call f) = none) :
-    lwp.CallSpec Expr Val (IProp GF) where
+    lwp.CallSpec Expr Val GF where
   Arg := Expr × (Val → IProp GF)
   call a := call a.1
   call_not_value a := hcall a.1
@@ -51,9 +51,8 @@ noncomputable example [ToVal Expr Val] (call : Expr → Expr)
   pre_mono _ _ h a i := NoStepIndex.Lattice.pi_le_iff_entails.1 h (i, ⊤, a.1, a.2)
 
 /-- The operation of an interface given by a literal. -/
-example (op : lwp.Hyp Expr Val (IProp GF) → lwp.Hyp Expr Val (IProp GF))
-    (h : NoStepIndex.Lattice.Monotone op)
-    (X : lwp.Hyp Expr Val (IProp GF)) : (⟨op, h⟩ : lwp.Iface Expr Val (IProp GF)).op X = op X := by
+example (op : lwp.Hyp Expr Val GF → lwp.Hyp Expr Val GF) (h : NoStepIndex.Lattice.Monotone op)
+    (X : lwp.Hyp Expr Val GF) : (⟨op, h⟩ : lwp.Iface Expr Val GF).op X = op X := by
   simp
 
 end Lattice
@@ -62,10 +61,10 @@ section Lwp
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF.I (IProp GF)]
-  [TemporalInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
+  [TemporalInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
-  {J₁ J₂ J₃ : lwp.Iface Expr Val (IProp GF)}
+  {J₁ J₂ J₃ : lwp.Iface Expr Val GF}
 
 /-- A client calls an operation of the middle part of a union of three interfaces. -/
 example :

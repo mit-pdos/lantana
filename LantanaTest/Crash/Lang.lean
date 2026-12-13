@@ -129,43 +129,43 @@ def crashG : GSig.{2} := fun
 /-- The world: the closed world of `crashG`. -/
 abbrev CrashGF : WorldSig.{2} := WorldSig.closed crashG
 
-instance : GhostMapG CrashGF.G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
-instance : GhostMapG CrashGF.G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
+instance : GhostMapG CrashGF OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
+instance : GhostMapG CrashGF OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
 instance : ElemG CrashGF (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
 instance : ElemG CrashGF (Bank Fuel) := ElemG.ofEq 3 rfl
-instance : GhostMapG CrashGF.G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
+instance : GhostMapG CrashGF OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
 instance : ElemG CrashGF (BCred Fuel) := ElemG.ofEq 5 rfl
-instance : GhostMapG CrashGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
-instance : GhostMapG CrashGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
-instance : GhostMapG CrashGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG CrashGF.G MEvent := ⟨ElemG.ofEq 9 rfl⟩
-instance : GhostMapG CrashGF.G FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
+instance : GhostMapG CrashGF Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
+instance : GhostMapG CrashGF ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
+instance : GhostMapG CrashGF ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
+instance : MonoListPG CrashGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : GhostMapG CrashGF FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : ElemG CrashGF (Empty → MonoNat) := ElemG.ofEqLift 11 rfl
-instance : MonoListG CrashGF.G (Nat × RegEntry CrashGF.I (EventCfg Exp St Empty)) :=
+instance : MonoListG CrashGF (Nat × RegEntry CrashGF.I (EventCfg Exp St Empty)) :=
   ⟨ElemG.ofEq 12 rfl⟩
-instance : MonoListG CrashGF.G (HistEntry Exp St Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
+instance : MonoListG CrashGF (HistEntry Exp St Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
 
-instance : OSatGpreS CrashGF.G where
+instance : OSatGpreS CrashGF where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS CrashGF.G where
+instance : OWitGpreS CrashGF where
   credG := inferInstance
 
-instance : OForestGpreS CrashGF.G := {}
+instance : OForestGpreS CrashGF := {}
 
-instance : OFairGpreS Empty CrashGF.G where
+instance : OFairGpreS Empty CrashGF where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Empty CrashGF.G := {}
+instance : ModelGpreS Empty CrashGF := {}
 
-instance : RegGpreS Exp St Empty CrashGF.I CrashGF.G := {}
+instance : RegGpreS Exp St Empty CrashGF := {}
 
-instance : TemporalGpreS Empty Exp St Empty CrashGF.I CrashGF.G := {}
+instance : TemporalGpreS Empty Exp St Empty CrashGF := {}
 
-instance : GhostVarG CrashGF.G (Bool × Bool) where
+instance : GhostVarG CrashGF (Bool × Bool) where
   elemG := ElemG.ofEqLift 14 rfl
 
 end World
@@ -174,8 +174,8 @@ end World
 
 /-- The ghost state of the language: the temporal layer and the name of the ghost variable that
 holds the state and whether the worker has finished. -/
-class CrashGS (GF : WorldSig) extends TemporalGS Exp St Empty GF.I GF.G where
-  [varG : Lantana.GhostVarG GF.G (Bool × Bool)]
+class CrashGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
+  [varG : GhostVarG GF (Bool × Bool)]
   /-- The name of the ghost variable. -/
   varName : GName
 
@@ -196,16 +196,16 @@ instance crashInterp_hasRank (σ : St) (tp : ThreadPool Exp) :
   unfold crashInterp; infer_instance
 
 /-- The language emits no event: the state interpretation ignores the events so far. -/
-instance instStateInterp : StateInterp Exp St Empty (IProp GF) := ⟨fun σ _ tp => crashInterp σ tp⟩
+instance instStateInterp : StateInterp Exp St Empty GF := ⟨fun σ _ tp => crashInterp σ tp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS : LantanaGS Exp St Empty Unit GF.I (IProp GF) where
+instance instLantanaGS : LantanaGS Exp St Empty Unit GF where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (σ : St) (es : List Empty) (tp : ThreadPool Exp) :
-    stateInterp (PROP := IProp GF) σ es tp = iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp)) :=
+    (stateInterp σ es tp : IProp GF) = iprop(⌜Shape tp⌝ ∗ stVar (Qp.half 1) σ (fin tp)) :=
   rfl
 
 /-- The worker has finished or is crashed: a fraction of the ghost variable that says so. -/
@@ -232,7 +232,7 @@ end
 
 /-! ## Checks -/
 
-example : TemporalGpreS Empty Exp St Empty CrashGF.I CrashGF.G := inferInstance
+example : TemporalGpreS Empty Exp St Empty CrashGF := inferInstance
 
 example (e : Exp) (σ : St) : Crash.crashed e σ → toVal e = none :=
   Crash.crashed_not_val

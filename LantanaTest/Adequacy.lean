@@ -25,8 +25,11 @@ open scoped Lantana.TrProp
 
 /--
 info: 'Lantana.lwp_adequacy_safety' depends on axioms: [propext, Classical.choice, Quot.sound]
+---
+info: 'Lantana.World.lwp_adequacy_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms lwp_adequacy_safety
 
 /--
@@ -43,7 +46,7 @@ variable {Idx Expr State Event Val Ectx : Type} [Language Expr State Event Val]
 /-- The world signature of the test cameras. -/
 local notation "W" => modelSig Idx Expr State Event
 
-noncomputable instance : TemporalGpreS Idx Expr State Event (W).I (W).G := {}
+noncomputable instance : TemporalGpreS Idx Expr State Event W := {}
 
 variable (σ : State) (tp : ThreadPool Expr) (τ : Trace (EventCfg Expr State Event))
   (hbeh : isBehavior τ) (hfair : fairScheduling τ)
@@ -71,8 +74,8 @@ example (N : Namespace) (hinit : (τ.seq 0).cfg = ([], σ)) :
   imod inv_alloc N ⊤ iprop(True) $$ [] with #HI
   · itrivial
   imodintro
-  letI SI : StateInterp Expr State Event (IProp W) := ⟨fun _ _ _ => iprop(True)⟩
-  letI : LantanaGS Expr State Event Val (W).I (IProp W) :=
+  letI SI : StateInterp Expr State Event W := ⟨fun _ _ _ => iprop(True)⟩
+  letI : LantanaGS Expr State Event Val W :=
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fun _ _ => iprop(True) }
   iexists SI, fun _ _ => iprop(True), fun _ _ => iprop(True)
   isplitr

@@ -44,7 +44,7 @@ theorem bigSepS_pair {PROP : Type _} [BI PROP] {Φ : OblId → PROP} {a b : OblI
 /-! ## Halves of a points-to -/
 
 section PointsTo
-variable {GF : WorldSig} [HeapStateGS GF.G]
+variable {GF : WorldSig} [HeapStateGS GF]
 
 /-- A points-to is two halves. -/
 theorem pointsTo_halves (l : Loc) (v : Option Val) :
@@ -60,7 +60,7 @@ end PointsTo
 
 section GhostMap
 variable {GF : WorldSig} {K V : Type _} {H : Type _ → Type _}
-  [Iris.Std.LawfulFiniteMap H K] [GhostMapG GF.G K V H]
+  [Iris.Std.LawfulFiniteMap H K] [GhostMapG GF K V H]
 
 /-- A ghost map element is two halves. -/
 theorem ghostMapElem_halves (γ : GName) (k : K) (v : V) :
@@ -76,14 +76,14 @@ end GhostMap
 /-! ## Terminating on a `finallyI` -/
 
 section Terminate
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- Discharging a `finallyI` on the thread's final value: the thread then has no children and
 terminates with its running handle. -/
 theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : OblId)
     (N : Namespace) (hN : ↑N ⊆ E) :
-    threadExpr (PROP := IProp GF) i [] (.val v) ⊢ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
+    (threadExpr i [] (.val v) : IProp GF) ⊢ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
       finallyI (Expr := Exp) (State := State) N k 1 (threadExpr i [] (.val v)) -∗
       |={E}=>m threadExpr i [] (.val v) ∗ Th.done i := by
   iintro HT Ha HG Hk HF

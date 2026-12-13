@@ -179,7 +179,7 @@ end Link
 /-! ## The group -/
 
 section Group
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [GroupGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
 
 /-- A record that thread `i` has returned guarantees the goal of its tags. -/
 theorem guar_retRec (i : ThreadId) :
@@ -200,7 +200,7 @@ theorem guar_deadRec (i : ThreadId) :
     exact .inr h
 
 /-- The group of the two workers. -/
-def groupS : Spec Exp St Empty (IProp GF) Tag Rank.zero where
+def groupS : Spec Exp St Empty GF Tag Rank.zero where
   toReadings := groupReadings
   N := registryN
   layer _ := 0
@@ -260,7 +260,7 @@ theorem guar_groupS_left (t : Tag) (P : IProp GF) {r : GF.I} [HasRank P r] :
 
 /-! ## The membership -/
 
-variable [CrashRegistryG GF.G Tag]
+variable [CrashRegistryG GF Tag]
 
 /-- The membership invariant: the outer half of the record of the members, every worker a member
 or returned; or the dead state, once the group has crashed. -/
@@ -270,7 +270,7 @@ def memInv (γ : Names) : IProp GF :=
 instance memInv_hasRank (γ : Names) : HasRank (memInv (GF := GF) γ) Rank.zero := by
   unfold memInv; infer_instance
 
-omit [InvGS GF] [ModelGS Empty GF.G] in
+omit [InvGS GF] [ModelGS Empty GF] in
 /-- The membership invariant once the group has crashed. -/
 theorem memInv_dead (γ : Names) : deadRec ⊢@{IProp GF} memInv γ := by
   unfold memInv

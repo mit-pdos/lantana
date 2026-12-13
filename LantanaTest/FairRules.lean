@@ -22,7 +22,7 @@ open scoped Lantana.Measure
 
 section Counts
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [DecidableEq Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [DecidableEq Idx]
 
 /-- The count of `f` out of the initial counts, and back. -/
 example (f : Idx) :
@@ -48,13 +48,13 @@ end Counts
 section Alloc
 
 variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G]
-variable [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
-  [TemporalInterp Expr State Event (IProp GF)]
+  [ModelGS Idx GF]
+variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalInterp Expr State Event GF]
 
 /-- A thread that holds the count `e` of `f` allocates a witness of `f`: at exactly `e`. -/
 example (E : CoPset) (f : Idx) (e : Nat) :
-    Fair.count (PROP := IProp GF) f e ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e :=
+    (Fair.count f e : IProp GF) ⊢ |={E}=>m ∃ k, Fair.count f e ∗ Fair.wit k f e :=
   Fair.wit_alloc_of_count E f e
 
 /-- Without the count, a witness of `f` at some count, and its package. -/
@@ -71,11 +71,11 @@ end Alloc
 
 section Package
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
 
 /-- The handle of a witness gives its package as often as needed. -/
 example (k : FairWitId) (f : Idx) (e : Nat) :
-    Fair.wit (PROP := IProp GF) k f e ⊢ (∃ α, Fair.fuels k α ∅) ∗ ∃ α, Fair.fuels k α ∅ := by
+    (Fair.wit k f e : IProp GF) ⊢ (∃ α, Fair.fuels k α ∅) ∗ ∃ α, Fair.fuels k α ∅ := by
   iintro #Hw
   isplitl
   · iapply Fair.fuels_init k f e $$ Hw
@@ -85,7 +85,7 @@ end Package
 
 section Steps
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
 
 /-- The progress round of thread `i` run against the model from `(h, a, Ω₁, W₁)`: for the
 witnesses that the environment chooses, the model at fairness witnesses above `δ₂`, and `Q`. -/
