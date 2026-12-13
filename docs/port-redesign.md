@@ -336,5 +336,5 @@ form; the numbers of lines in the review guide follow it
 | S4 | the rules of HeapLang, the budget core and the budget for HeapLang over the interface; their ranks under `Ranks/` | done (`0ba87d2`) |
 | S4b | the rules of ToyMach and its budget over the interface | planned |
 | B1 | claims for `lWP` on the side of knowledge; claims at a rank in `Combined/` (R5) | done (`a93f1e0`) |
-| B2 | the tests of the foundations: by ranks, by knowledge at the flat model, the reentrant queue client | planned |
+| B2 | the tests of the foundations, each to a closed theorem: by ranks, by knowledge at the flat model, combined on the tower (a reentrant callback) | done (`5af1234`) |
 | C | documents, the gate with `scripts/check-foundations.py --strict` | planned |
