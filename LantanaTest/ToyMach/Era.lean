@@ -4,9 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.EraCut
-public import Lantana.ToyMach.Ranks.Invariants
-public import Lantana.ToyMach.Ranks.AtWorld
+public import Lantana.ToyMach.Ranks.EraCut
 
 /-! Tests for the crash registry of an era: the guarantees of the era's group, of its link, of
 its dead state and, by an era that is over, of the goal of each promise; a secondary at `halt`
@@ -77,7 +75,7 @@ example (γs : EraNames) :
     eraName g γs ⊢@{IProp GF} storesHalf γs [0, 1] -∗
       storesHalf γs [0, 1] ∗
         ∃ (s : GF.I) (R : IPropAt GF s),
-          (R.1 ⊨ₜ (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).goal .flagStored) ∗
+          (R.1 ⊨ₜ (eraSpec (GF := GF) g).goal .flagStored) ∗
             R.1 := by
   iintro #Hn Hs
   ihave #Hsn := storesHalf_snap $$ Hs

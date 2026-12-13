@@ -4,11 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.ToyMach.Programs
+public import Lantana.Budget.ToyMach.Ranks.Programs
 public import Lantana.ToyMach.Liveness
 public import Lantana.ToyMach.Ranks.World
-public import Lantana.ToyMach.Ranks.Harts
-public import Lantana.ToyMach.Ranks.Invariants
 
 /-! # ToyMach with units: the toy's theorem
 
@@ -31,7 +29,7 @@ theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior 
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ := by
-  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy_at (□ₜ toySpec)
+  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy (□ₜ toySpec)
     (eventsWellFormed ∧ₜ resvSafe ∧ₜ secHaltsOrOver ∧ₜ devPopsLive)
     (TrProp.and_intro always_toySpec_external_subset_eventsWellFormed
       (TrProp.and_intro always_toySpec_external_subset_resvSafe

@@ -4,9 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.ToyMach
 public import Lantana.Budget.ToyMach.Ranks
-public import Lantana.ToyMach.Ranks.AtWorld
 
 /-! Tests of ToyMach with units: a block of boundaries paid from the gas of a unit, the boundary
 that the gas refuses, the boundary at the empty bill, an obligation made with a unit under any
@@ -215,7 +213,7 @@ example (i : ThreadId) (d₁ d₂ : Depth) :
   isplitl [Hw₂ Hp₂]
   · iapply Hw₂ $$ Hp₂
   isplitl [Hp₃]
-  · iapply Budgeted.dev_spec_era (PROP := IProp GF) $$ R Hs Ht Hp₃
+  · iapply Budgeted.dev_spec_era $$ R Hs Ht Hp₃
   · iapply Hw $$ Hp Hm
 
 end Device

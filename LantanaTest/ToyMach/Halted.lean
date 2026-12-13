@@ -4,9 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Wait
-public import Lantana.ToyMach.Ranks.Invariants
-public import Lantana.ToyMach.Ranks.AtWorld
+public import Lantana.ToyMach.Ranks.Wait
 
 /-! Tests for the mirror of a halted hart: a hart that sends a byte and halts records that it has
 halted and hands the record on; the power thread reads a record back against the state

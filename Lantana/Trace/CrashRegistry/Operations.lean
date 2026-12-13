@@ -9,7 +9,7 @@ public import Lantana.Trace.CrashRegistry.Basic
 /-! # The crash registry: the members' operations
 
 The operations on a live registry `live S γ tags`, between `registry_acc` and its closing:
-a promise is made (`promise_create_at`, `promise_create_true_at`), discharged
+a promise is made (`promise_create_at`), discharged
 (`promise_discharge_at`, `promise_discharge_drop_at`, `promise_discharge_mupd_at`), read
 (`promise_acc`) and moved (`promise_move`), and a member is added (`member_add`) or ends
 (`member_end`).  Guarantees are at the level `s` of the promises; the forms at the ranks of
@@ -188,24 +188,6 @@ theorem promise_create_at (t : Tag) (P Q : PROP) {c : OblId → Lab}
       iexists P, Q
       iexact U
   · iexact U
-
-/-- A promise with tag `t`, the left formula `True` and the right formula `Q`, for a tag whose
-left reading `True` guarantees: `promise_create_at` without the left formula and its guarantee. -/
-theorem promise_create_true_at (t : Tag) (Q : PROP) {c : OblId → Lab}
-    [∀ k, Stored (Obl.content k (iprop(True) : PROP) (untilDischarged s k (S.goal t))) (c k)]
-    (hc : ∀ k, S.labels (c k)) (hleft : ⊢@{PROP} iprop(True) ⊨ₜ[s] S.left t) :
-    live S γ tags ⊢ kids γ p K -∗ Par.kids p K ∗
-      ∀ k, Par.kids p (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
-        Wit.layer k (S.layer t) -∗ (Q ⊨ₜ[s] S.goal t) -∗
-        |={E}=>m ⌜get? tags k = none⌝ ∗ live S γ (insert tags k t) ∗ kids γ p (K.insert k) ∗
-          own γ k t p ∗ kids γ (.obl k) ∅ ∗ promisePers S k t iprop(True) Q := by
-  iintro Ho Hk
-  icases promise_create_at (E := E) t iprop(True) Q hc $$ Ho Hk with ⟨Kp, Hcr⟩
-  iframe Kp
-  iintro %k Kp Kk Oa #W HG
-  iapply Hcr $$ %k Kp Kk Oa W [] HG []
-  · iapply hleft
-  · itrivial
 
 /-- A leaf promise taken out by its records: the registry's half of its assignment and the
 model's children predicates of the promise and of its parent out, and the registry without the

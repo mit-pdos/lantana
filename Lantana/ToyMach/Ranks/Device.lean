@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.EraCut
-public import Lantana.ToyMach.Wait
+public import Lantana.ToyMach.Ranks.EraCut
+public import Lantana.ToyMach.Ranks.Wait
 
 /-! # ToyMach: the device with its standing promise
 
@@ -13,8 +13,7 @@ The device owes one promise at all times of its era, `devPops m`: the era emits 
 `m` bytes it had emitted when the promise was made, or its queue is empty.  Each round of its
 loop (`dev_loop`) reaches the pop arm on a fairness witness of `arm i` (`dev_top_wit`), paid
 from the promise's reserve (`deviceReserve`), and at the pop discharges the promise and makes
-the next one.  `dev_spec_era` is the device from the fork.  The contents of the invariants and of
-the registries are stored under labels given with their `Stored` instances.
+the next one.  `dev_spec_era` is the device from the fork.
 See `docs/toymach.md`, §9. -/
 
 @[expose] public noncomputable section
@@ -22,20 +21,20 @@ See `docs/toymach.md`, §9. -/
 namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
+open NoStepIndex (Rank)
 open scoped Lantana.Measure Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
-  [ToyGS_gen GS] {rh gh : lwp.Hyp_gen Expr Val PROP}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [ToyGS GF] {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## Namespaces -/
 
 /-- The global invariant on the events is apart from the invariant on what was sent and from the
 era's registry. -/
-theorem eventsN_subset_diff_sendN_regN [EraLabels_gen PROP] (g : Nat) :
-    (↑eventsN : CoPset) ⊆ (⊤ \ ↑(sendN.@g)) \ ↑(eraSpec (PROP := PROP) g).regN := by
+theorem eventsN_subset_diff_sendN_regN (g : Nat) :
+    (↑eventsN : CoPset) ⊆ (⊤ \ ↑(sendN.@g)) \ ↑(eraSpec (GF := GF) g).regN := by
   intro p hp
   refine LawfulSet.mem_diff.mpr ⟨LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩,
     fun h' => ?_⟩
@@ -46,7 +45,7 @@ theorem eventsN_subset_diff_sendN_regN [EraLabels_gen PROP] (g : Nat) :
 
 section Round
 
-variable [TemporalInterp_gen Expr State Event PROP]
+variable [TemporalInterp Expr State Event GF]
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
@@ -57,20 +56,19 @@ attempt of the loop head and then the pop, and the fuel of the witness's package
 for each credit. -/
 def deviceReserve : Measure := ℵ + ℵ * ▽
 
-omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
-  [TemporalInterp_gen Expr State Event PROP] in
+omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
+  [TemporalInterp Expr State Event GF] in
 /-- The reserve of the device's promise is a large unit and the fuel of a package. -/
 theorem fuel_deviceReserve (k : OblId) (ℓ : Layer) :
-    Obl.fuel (PROP := PROP) k ℓ deviceReserve ⊢ Obl.fuel k ℓ ℵ ∗ Obl.fuel k ℓ (ℵ * ▽) :=
+    (Obl.fuel k ℓ deviceReserve : IProp GF) ⊢ Obl.fuel k ℓ ℵ ∗ Obl.fuel k ℓ (ℵ * ▽) :=
   (Obl.fuel_add k ℓ ℵ (ℵ * ▽)).1
 
-omit [Level Lv] in
 /-- The device that owes `k`, at its loop head with a fairness witness `kw` of `arm i` at its
 count `e` whose package carries a large unit of `k`, and a large unit of `k` that pays the
 attempt, reaches its pop arm with the large unit back. -/
 theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
     ∀ c : Idx → Nat, c (.arm i) = e →
-      (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop gh gh) ⊢@{PROP}
+      (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop gh gh) ⊢@{IProp GF}
         Fair.wit kw (.arm i) e -∗
         Fair.fuels kw α ((∅ : OblMap (Layer × Measure)).insert k (0, ℵ)) -∗ Obl.fuels {k} ℵ -∗
         wpDevAt γs g i c {k} .top rh gh := by
@@ -95,25 +93,20 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
 
 end Round
 
-variable [EraLabels_gen PROP] {cr : Nat → EraNames → K}
-  [∀ g γs, Stored (resvContent (PROP := PROP) g γs) (cr g γs)] {ce : Nat → CrashRegistry.Names → K}
-  [∀ g γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce g γr)] {ct : K}
-  [Stored (toyContent (PROP := PROP)) ct]
-
 /-- **The device's loop** at thread `i` of era `g`, with its promise `k`, `devPops m`, in its
 bill: each round reaches the pop arm on a fairness witness of `arm i`, and there the device
 discharges `k`, makes `devPops` of the new count and closes the registry with the link at that
 count; by coinduction over the rounds. -/
 theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
-    (i : ThreadId) {cs : K} [Stored (sendContent (PROP := PROP) γs γ) cs] :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} sendInv g γs γ -∗ toyAlways -∗
+    (i : ThreadId) :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗
       eraName g γs -∗
       ∀ c m bs₀ k, outSnap γs bs₀ -∗ ⌜m ≤ bs₀.length⌝ -∗
         eraPromise γr g i k (.devPops m) deviceReserve -∗ wpDevAt γs g i c {k} .top rh gh := by
-  have hN : (↑(eraSpec (PROP := PROP) g).N : CoPset) ⊆ ⊤ \ ↑(sendN.@g) :=
+  have hN : (↑(eraSpec (GF := GF) g).N : CoPset) ⊆ ⊤ \ ↑(sendN.@g) :=
     eraRegN_subset_diff_sendN g g
   have hS : (↑(sendN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-  have hE := eventsN_subset_diff_sendN_regN (PROP := PROP) g
+  have hE := eventsN_subset_diff_sendN_regN (GF := GF) g
   iintro #Hr #Hs #Ht #Hn
   iunfold sendInv at Hs
   iunfold toyAlways at Ht
@@ -192,25 +185,25 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
     ipureintro
     exact EraBytes.pop ho hsent hpre
   icases CrashRegistry.get?_of_own $$ Ho Hown with ⟨%ht, Ho, Hown⟩
-  have hobl := (eraSpec (PROP := PROP) g).oblN_ndot_subset_diff hN k
-  ihave Hdis : |={(⊤ \ ↑(sendN.@g)) \ ↑(eraSpec (PROP := PROP) g).regN}=>m
+  have hobl := (eraSpec (GF := GF) g).oblN_ndot_subset_diff hN k
+  ihave Hdis : |={(⊤ \ ↑(sendN.@g)) \ ↑(eraSpec (GF := GF) g).regN}=>m
       (CrashRegistry.live (eraSpec g) γr (delete tags k) ∗
         CrashRegistry.kids γr (.thread i) (({k} : OblIds).erase k) ∗ queueVar γs q.tail ∗
         Obl.discharged k) $$ [Ho Hown Hkk Hk Hq]
   · rcases q with _ | ⟨b, q₀⟩
     · simp only [List.tail_nil]
-      imod CrashRegistry.promise_discharge_drop_at hobl
+      imod CrashRegistry.promise_discharge_drop hobl Rank.le_rfl
         (R := iprop(eraName g γs ∗ queueVar γs [])) $$ Ho Hown Hkk Hk HP [] [Hq]
         with ⟨Ho, Hk, ⟨-, Hq⟩, #Hd⟩
-      · iapply guarAt_queueVar_devPops
+      · iapply guar_queueVar_devPops
       · iframe Hn Hq
       imodintro
       iframe Ho Hk Hq Hd
-    · imod CrashRegistry.promise_discharge_drop_at hobl
+    · imod CrashRegistry.promise_discharge_drop hobl Rank.le_rfl
         (R := iprop(eraName g γs ∗ outSnap γs (bsx ++ (b :: q₀).take 1))) $$
         Ho Hown Hkk Hk HP [] []
         with ⟨Ho, Hk, -, #Hd⟩
-      · iapply guarAt_outSnap_devPops
+      · iapply guar_outSnap_devPops
         simp only [List.take_succ_cons, List.take_zero, List.length_append,
           List.length_singleton]
         exact Nat.lt_succ_of_le (Nat.le_trans hm hpre₀.length_le)
@@ -247,16 +240,15 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
 promise `k`, `devPops 0`, in its bill: it runs its loop from a snapshot of no byte
 (`dev_loop`). -/
 theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
-    (k : OblId) {cs : K} [Stored (sendContent (PROP := PROP) γs γ) cs] :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} sendInv g γs γ -∗ toyAlways -∗
+    (k : OblId) :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} sendInv g γs γ -∗ toyAlways -∗
       eraPromise γr g (3 * g + 3) k (.devPops 0) deviceReserve -∗
       wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top rh gh := by
   iintro #Hr #Hs #Ht Hp
   iapply wpDevAt_isEra
   iintro #Hera
   iapply wpDevAt_fupd
-  imod MonoList.lb_own_nil (G := GS) (PROP := PROP) (α := Nat) γs.out
-    with #Hsn
+  imod MonoList.lb_own_nil (α := Nat) γs.out with #Hsn
   imodintro
   iunfold isEra at Hera
   iapply dev_loop g γs γ γr (3 * g + 3) $$ Hr Hs Ht Hera %(fun _ => 0) %0 %([] : List Nat) %k

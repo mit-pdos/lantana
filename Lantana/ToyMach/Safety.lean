@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Invariants
+public import Lantana.ToyMach.Readings
 
 /-! # ToyMach: the safety half of the theorem
 
@@ -13,7 +13,7 @@ so far are always well formed (`always_toySpec_external_subset_eventsWellFormed`
 the power is on, the primary never holds the reservation
 (`always_toySpec_external_subset_resvSafe`: at each position the power is off, or the
 generation is `g` and the reservation's fact of era `g` holds from there on, in particular
-there).  The toy's theorem is in `Lantana.ToyMach.Liveness`.
+there).  The toy's theorem is in `Lantana.ToyMach.Ranks.Liveness`.
 See `docs/toymach.md`, §4.1. -/
 
 @[expose] public noncomputable section
