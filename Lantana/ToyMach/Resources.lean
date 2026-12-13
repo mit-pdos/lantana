@@ -10,13 +10,12 @@ public import Lantana.ToyMach.Spec
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.BaseLogic.Invariants
 public import Lantana.Trace.GuaranteeRules
-public import Lantana.Trace.Ranks.CrashRegistry.Basic
+public import Lantana.Trace.CrashRegistry.Basic
 public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 public import Lantana.BaseLogic.Ghost.Lib.MonoList
 public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 
-public import Lantana.BaseLogic.Ranks
 /-! # ToyMach: the ghost state and the state interpretation
 
 The ghost state (`ToyGpreS`, `ToyGS`): the mirrors of the state with the names of each era
@@ -122,23 +121,23 @@ inductive Promise where
   | devPops (m : Nat)
 
 /-- The cameras of the toy's ghost state. -/
-class ToyGpreS (GF : WorldSig) where
-  [powerG : GhostVarG GF.G (Nat × Bool)]
-  [eventsG : GhostVarG GF.G (List Event)]
-  [erasG : MonoListG GF.G EraNames]
-  [storesG : MonoListG GF.G Nat]
-  [resvG : GhostVarG GF.G (Option HartId)]
-  [queueG : GhostVarG GF.G (List Nat)]
-  genG : ElemG GF MonoNat
-  [billsG : GhostMapG GF.G ThreadId BillRecord ThreadMap]
-  [haltedG : MonoListG GF.G (ThreadId × Nat × HartId)]
-  [registryG : CrashRegistryG GF.G Promise]
+class ToyGpreS (GS : GSig) where
+  [powerG : GhostVarG GS (Nat × Bool)]
+  [eventsG : GhostVarG GS (List Event)]
+  [erasG : MonoListG GS EraNames]
+  [storesG : MonoListG GS Nat]
+  [resvG : GhostVarG GS (Option HartId)]
+  [queueG : GhostVarG GS (List Nat)]
+  genG : Ghost.ElemG GS MonoNat
+  [billsG : GhostMapG GS ThreadId BillRecord ThreadMap]
+  [haltedG : MonoListG GS (ThreadId × Nat × HartId)]
+  [registryG : CrashRegistryG GS Promise]
 
 attribute [reducible, instance] ToyGpreS.powerG ToyGpreS.eventsG ToyGpreS.erasG ToyGpreS.storesG
   ToyGpreS.resvG ToyGpreS.queueG ToyGpreS.billsG ToyGpreS.haltedG ToyGpreS.registryG
 
 /-- The toy's ghost state with its global names. -/
-class ToyGS (GF : WorldSig) extends ToyGpreS GF where
+class ToyGS (GS : GSig) extends ToyGpreS GS where
   /-- The name of the generation and the power bit. -/
   powerName : GName
   /-- The name of the lower bound on the generation. -/
@@ -153,70 +152,70 @@ class ToyGS (GF : WorldSig) extends ToyGpreS GF where
   haltedName : GName
 
 /-- The lower bound on the generation, as the model's monotone counter at its name. -/
-@[reducible] instance ToyGS.monoNatG {GF : WorldSig} [ToyGS GF] : MonoNatG GF.G :=
-  ⟨ToyGpreS.genG, ToyGS.genName GF⟩
+@[reducible] instance ToyGS.monoNatG {GS : GSig} [ToyGS GS] : MonoNatG GS :=
+  ⟨ToyGpreS.genG, ToyGS.genName GS⟩
 
 section Mirrors
 
-variable {GF : WorldSig} [ToyGS GF]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS GS]
 
 /-- Half of the generation and the power bit. -/
-def powerVar (g : Nat) (p : Bool) : IProp GF :=
-  ToyGS.powerName GF ↪VAR{.own (1 : Qp).half} (g, p)
+def powerVar (g : Nat) (p : Bool) : PROP :=
+  ToyGS.powerName GS ↪VAR{.own (1 : Qp).half} (g, p)
 
 /-- The generation, authoritative for its lower bounds. -/
-def genAuth (g : Nat) : IProp GF := MonoNat.auth_own (ToyGS.genName GF) (.own 1) ⟨g⟩
+def genAuth (g : Nat) : PROP := MonoNat.auth_own (ToyGS.genName GS) (.own 1) ⟨g⟩
 
 /-- Era `g` is over: the generation is past `g`. -/
-def eraOver (g : Nat) : IProp GF := MonoNat.lb_own (ToyGS.genName GF) ⟨g + 1⟩
+def eraOver (g : Nat) : PROP := MonoNat.lb_own (ToyGS.genName GS) ⟨g + 1⟩
 
 /-- Half of the events so far. -/
-def eventsVar (es : List Event) : IProp GF :=
-  ToyGS.eventsName GF ↪VAR{.own (1 : Qp).half} es
+def eventsVar (es : List Event) : PROP :=
+  ToyGS.eventsName GS ↪VAR{.own (1 : Qp).half} es
 
 /-- The names of the eras so far, authoritative. -/
-def erasAuth (l : List EraNames) : IProp GF := MonoList.auth_own (ToyGS.erasName GF) (.own 1) l
+def erasAuth (l : List EraNames) : PROP := MonoList.auth_own (ToyGS.erasName GS) (.own 1) l
 
 /-- The names of era `g` are `γs` (persistent). -/
-def eraName (g : Nat) (γs : EraNames) : IProp GF := MonoList.idx_own (ToyGS.erasName GF) g γs
+def eraName (g : Nat) (γs : EraNames) : PROP := MonoList.idx_own (ToyGS.erasName GS) g γs
 
 /-- Half of the authority over the stores of an era. -/
-def storesHalf (γs : EraNames) (l : List Nat) : IProp GF :=
+def storesHalf (γs : EraNames) (l : List Nat) : PROP :=
   MonoList.auth_own γs.stores (.own (1 : Qp).half) l
 
 /-- A snapshot of the stores of an era: they begin with `l` (persistent). -/
-def storesSnap (γs : EraNames) (l : List Nat) : IProp GF := MonoList.lb_own γs.stores l
+def storesSnap (γs : EraNames) (l : List Nat) : PROP := MonoList.lb_own γs.stores l
 
 /-- Half of the reservation of an era. -/
-def resvVar (γs : EraNames) (r : Option HartId) : IProp GF := γs.resv ↪VAR{.own (1 : Qp).half} r
+def resvVar (γs : EraNames) (r : Option HartId) : PROP := γs.resv ↪VAR{.own (1 : Qp).half} r
 
 /-- Half of the queue of an era. -/
-def queueVar (γs : EraNames) (q : List Nat) : IProp GF := γs.queue ↪VAR{.own (1 : Qp).half} q
+def queueVar (γs : EraNames) (q : List Nat) : PROP := γs.queue ↪VAR{.own (1 : Qp).half} q
 
 /-- A share `q` of the authority over the bytes emitted in an era. -/
-def outShare (γs : EraNames) (q : Qp) (bs : List Nat) : IProp GF :=
+def outShare (γs : EraNames) (q : Qp) (bs : List Nat) : PROP :=
   MonoList.auth_own γs.out (.own q) bs
 
 /-- Half of the authority over the bytes emitted in an era. -/
-def outVar (γs : EraNames) (bs : List Nat) : IProp GF := outShare γs (1 : Qp).half bs
+def outVar (γs : EraNames) (bs : List Nat) : PROP := outShare γs (1 : Qp).half bs
 
 /-- A snapshot of the bytes emitted in an era: they begin with `bs` (persistent). -/
-def outSnap (γs : EraNames) (bs : List Nat) : IProp GF := MonoList.lb_own γs.out bs
+def outSnap (γs : EraNames) (bs : List Nat) : PROP := MonoList.lb_own γs.out bs
 
 /-- The mirrors of an era at the machine `μ`: half of each of its stores, reservation and
 queue. -/
-def eraMirror (γs : EraNames) (μ : MState) : IProp GF :=
+def eraMirror (γs : EraNames) (μ : MState) : PROP :=
   iprop(storesHalf γs μ.stores ∗ resvVar γs μ.resv ∗ queueVar γs μ.queue)
 
 /-- The mirrors of an era at a reset machine. -/
 theorem eraMirror_reset (γs : EraNames) :
-    eraMirror (GF := GF) γs MState.reset =
+    eraMirror (PROP := PROP) γs MState.reset =
       iprop(storesHalf γs [0] ∗ resvVar γs none ∗ queueVar γs []) :=
   rfl
 
 /-- The mirrors of the current era, while the power is on: those of the machine, and half of
 the bytes the era has emitted, which are those emitted since the last power event. -/
-def curMirror (l : List EraNames) (σ : State) (es : List Event) : IProp GF :=
+def curMirror (l : List EraNames) (σ : State) (es : List Event) : PROP :=
   match σ.pow, l[σ.gen]? with
   | true, some γs => iprop(eraMirror γs σ.m ∗ outVar γs (openBytes es))
   | _, _ => iprop(emp)
@@ -224,104 +223,49 @@ def curMirror (l : List EraNames) (σ : State) (es : List Event) : IProp GF :=
 /-- The mirrors of the state interpretation: half of the generation and the power bit, the
 generation, half of the events so far, the names of the eras so far, and the mirrors of the
 current era. -/
-def stateMirrors (σ : State) (es : List Event) : IProp GF :=
+def stateMirrors (σ : State) (es : List Event) : PROP :=
   iprop(powerVar σ.gen σ.pow ∗ genAuth σ.gen ∗ eventsVar es ∗
     ∃ l : List EraNames, erasAuth l ∗ ⌜l.length = σ.eras⌝ ∗ curMirror l σ es)
 
-instance eraOver_persistent (g : Nat) : Persistent (eraOver (GF := GF) g) := by
+instance eraOver_persistent (g : Nat) : Persistent (eraOver (PROP := PROP) g) := by
   unfold eraOver
   infer_instance
 
-instance eraName_persistent (g : Nat) (γs : EraNames) : Persistent (eraName (GF := GF) g γs) := by
+instance eraName_persistent (g : Nat) (γs : EraNames) : Persistent (eraName (PROP := PROP) g γs) := by
   unfold eraName
   infer_instance
 
 instance storesSnap_persistent (γs : EraNames) (l : List Nat) :
-    Persistent (storesSnap (GF := GF) γs l) := by
+    Persistent (storesSnap (PROP := PROP) γs l) := by
   unfold storesSnap
   infer_instance
 
 instance outSnap_persistent (γs : EraNames) (bs : List Nat) :
-    Persistent (outSnap (GF := GF) γs bs) := by
+    Persistent (outSnap (PROP := PROP) γs bs) := by
   unfold outSnap
   infer_instance
 
-instance outSnap_hasRank (γs : EraNames) (bs : List Nat) :
-    HasRank (outSnap (GF := GF) γs bs) Rank.zero := by
-  unfold outSnap
-  infer_instance
 
-instance outShare_hasRank (γs : EraNames) (q : Qp) (bs : List Nat) :
-    HasRank (outShare (GF := GF) γs q bs) Rank.zero := by
-  unfold outShare
-  infer_instance
 
-instance outVar_hasRank (γs : EraNames) (bs : List Nat) :
-    HasRank (outVar (GF := GF) γs bs) Rank.zero := by
-  unfold outVar
-  infer_instance
 
-instance eraOver_hasRank (g : Nat) : HasRank (eraOver (GF := GF) g) Rank.zero := by
-  unfold eraOver
-  infer_instance
 
-instance powerVar_hasRank (g : Nat) (p : Bool) : HasRank (powerVar (GF := GF) g p) Rank.zero := by
-  unfold powerVar
-  infer_instance
 
-instance genAuth_hasRank (g : Nat) : HasRank (genAuth (GF := GF) g) Rank.zero := by
-  unfold genAuth
-  infer_instance
 
-instance eventsVar_hasRank (es : List Event) : HasRank (eventsVar (GF := GF) es) Rank.zero := by
-  unfold eventsVar
-  infer_instance
 
-instance erasAuth_hasRank (l : List EraNames) : HasRank (erasAuth (GF := GF) l) Rank.zero := by
-  unfold erasAuth
-  infer_instance
 
-instance eraName_hasRank (g : Nat) (γs : EraNames) :
-    HasRank (eraName (GF := GF) g γs) Rank.zero := by
-  unfold eraName
-  infer_instance
 
-instance storesSnap_hasRank (γs : EraNames) (l : List Nat) :
-    HasRank (storesSnap (GF := GF) γs l) Rank.zero := by
-  unfold storesSnap
-  infer_instance
 
-instance resvVar_hasRank (γs : EraNames) (r : Option HartId) :
-    HasRank (resvVar (GF := GF) γs r) Rank.zero := by
-  unfold resvVar
-  infer_instance
 
-instance queueVar_hasRank (γs : EraNames) (q : List Nat) :
-    HasRank (queueVar (GF := GF) γs q) Rank.zero := by
-  unfold queueVar
-  infer_instance
 
-instance eraMirror_hasRank (γs : EraNames) (μ : MState) :
-    HasRank (eraMirror (GF := GF) γs μ) Rank.zero := by
-  unfold eraMirror storesHalf
-  infer_instance
 
-instance curMirror_hasRank (l : List EraNames) (σ : State) (es : List Event) :
-    HasRank (curMirror (GF := GF) l σ es) Rank.zero := by
-  unfold curMirror
-  split <;> infer_instance
 
-instance stateMirrors_hasRank (σ : State) (es : List Event) :
-    HasRank (stateMirrors (GF := GF) σ es) Rank.zero := by
-  unfold stateMirrors
-  infer_instance
 
 /-! ### Halves -/
 
-omit [ToyGS GF] in
+omit [ToyGS GS] in
 /-- Two halves of a ghost variable agree, and update together. -/
-private theorem ghostVar_halves_update {A : Type} [GhostVarG GF.G A] (γ : GName) (a₁ a₂ b : A) :
-    (γ ↪VAR{.own (1 : Qp).half} a₁) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a₂) ==∗
+private theorem ghostVar_halves_update {A : Type} [GhostVarG GS A] (γ : GName) (a₁ a₂ b : A) :
+    (γ ↪VAR{.own (1 : Qp).half} a₁) ⊢@{PROP} (γ ↪VAR{.own (1 : Qp).half} a₂) ==∗
       ⌜a₁ = a₂⌝ ∗ (γ ↪VAR{.own (1 : Qp).half} b) ∗ (γ ↪VAR{.own (1 : Qp).half} b) := by
   iintro H₁ H₂
   ihave %h := ghost_var_agree _ _ _ _ _ $$ H₁ H₂
@@ -331,19 +275,19 @@ private theorem ghostVar_halves_update {A : Type} [GhostVarG GF.G A] (γ : GName
   ipureintro
   exact h
 
-omit [ToyGS GF] in
+omit [ToyGS GS] in
 /-- A new ghost variable, in halves. -/
-theorem ghostVar_halves_alloc {A : Type} [GhostVarG GF.G A] (a : A) :
-    ⊢@{IProp GF} |==> ∃ γ, (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  imod ghost_var_alloc (G := GF.G) a with ⟨%γ, H⟩
+theorem ghostVar_halves_alloc {A : Type} [GhostVarG GS A] (a : A) :
+    ⊢@{PROP} |==> ∃ γ, (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
+  imod ghost_var_alloc (G := GS) a with ⟨%γ, H⟩
   imodintro
   iexists γ
-  have h := ghost_var_split (PROP := IProp GF) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
+  have h := ghost_var_split (PROP := PROP) (G := GS) γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iapply h $$ H
 
 theorem powerVar_agree (g₁ g₂ : Nat) (p₁ p₂ : Bool) :
-    powerVar (GF := GF) g₁ p₁ ⊢ powerVar g₂ p₂ -∗ ⌜g₁ = g₂ ∧ p₁ = p₂⌝ := by
+    powerVar (PROP := PROP) g₁ p₁ ⊢ powerVar g₂ p₂ -∗ ⌜g₁ = g₂ ∧ p₁ = p₂⌝ := by
   unfold powerVar
   iintro H₁ H₂
   ihave %h := ghost_var_agree _ _ _ _ _ $$ H₁ H₂
@@ -351,41 +295,41 @@ theorem powerVar_agree (g₁ g₂ : Nat) (p₁ p₂ : Bool) :
   exact Prod.mk.inj h
 
 theorem powerVar_update (g₁ g₂ g : Nat) (p₁ p₂ p : Bool) :
-    powerVar (GF := GF) g₁ p₁ ⊢ powerVar g₂ p₂ ==∗ powerVar g p ∗ powerVar g p := by
+    powerVar (PROP := PROP) g₁ p₁ ⊢ powerVar g₂ p₂ ==∗ powerVar g p ∗ powerVar g p := by
   unfold powerVar
   iintro H₁ H₂
   imod ghostVar_halves_update _ _ _ (g, p) $$ H₁ H₂ with ⟨-, H₁, H₂⟩
   iframe H₁ H₂
 
 theorem eventsVar_update (es₁ es₂ es : List Event) :
-    eventsVar (GF := GF) es₁ ⊢ eventsVar es₂ ==∗ ⌜es₁ = es₂⌝ ∗ eventsVar es ∗ eventsVar es := by
+    eventsVar (PROP := PROP) es₁ ⊢ eventsVar es₂ ==∗ ⌜es₁ = es₂⌝ ∗ eventsVar es ∗ eventsVar es := by
   unfold eventsVar
   iintro H₁ H₂
   iapply ghostVar_halves_update $$ H₁ H₂
 
 theorem resvVar_update (γs : EraNames) (r₁ r₂ r : Option HartId) :
-    resvVar (GF := GF) γs r₁ ⊢ resvVar γs r₂ ==∗ ⌜r₁ = r₂⌝ ∗ resvVar γs r ∗ resvVar γs r := by
+    resvVar (PROP := PROP) γs r₁ ⊢ resvVar γs r₂ ==∗ ⌜r₁ = r₂⌝ ∗ resvVar γs r ∗ resvVar γs r := by
   unfold resvVar
   iintro H₁ H₂
   iapply ghostVar_halves_update $$ H₁ H₂
 
 theorem queueVar_update (γs : EraNames) (q₁ q₂ q : List Nat) :
-    queueVar (GF := GF) γs q₁ ⊢ queueVar γs q₂ ==∗ ⌜q₁ = q₂⌝ ∗ queueVar γs q ∗ queueVar γs q := by
+    queueVar (PROP := PROP) γs q₁ ⊢ queueVar γs q₂ ==∗ ⌜q₁ = q₂⌝ ∗ queueVar γs q ∗ queueVar γs q := by
   unfold queueVar
   iintro H₁ H₂
   iapply ghostVar_halves_update $$ H₁ H₂
 
 /-- The whole authority over the stores of an era is two halves. -/
 private theorem storesHalf_halves (γs : EraNames) (l : List Nat) :
-    MonoList.auth_own γs.stores (.own 1) l ⊣⊢@{IProp GF} storesHalf γs l ∗ storesHalf γs l := by
+    MonoList.auth_own γs.stores (.own 1) l ⊣⊢@{PROP} storesHalf γs l ∗ storesHalf γs l := by
   unfold storesHalf
-  have h := Fractional.fractional (PROP := IProp GF)
+  have h := Fractional.fractional (PROP := PROP)
     (Φ := fun q : Qp => MonoList.auth_own γs.stores (.own q) l) (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   exact h
 
 theorem storesHalf_agree (γs : EraNames) (l₁ l₂ : List Nat) :
-    storesHalf (GF := GF) γs l₁ ⊢ storesHalf γs l₂ -∗ ⌜l₁ = l₂⌝ := by
+    storesHalf (PROP := PROP) γs l₁ ⊢ storesHalf γs l₂ -∗ ⌜l₁ = l₂⌝ := by
   unfold storesHalf
   iintro H₁ H₂
   ihave %h := MonoList.auth_own_agree _ _ _ _ _ $$ H₁ H₂
@@ -394,7 +338,7 @@ theorem storesHalf_agree (γs : EraNames) (l₁ l₂ : List Nat) :
 
 /-- Two halves of the stores agree, and an append updates them together. -/
 theorem storesHalf_update (γs : EraNames) (l₁ l₂ l : List Nat) :
-    storesHalf (GF := GF) γs l₁ ⊢ storesHalf γs l₂ ==∗
+    storesHalf (PROP := PROP) γs l₁ ⊢ storesHalf γs l₂ ==∗
       ⌜l₁ = l₂⌝ ∗ storesHalf γs (l₁ ++ l) ∗ storesHalf γs (l₁ ++ l) := by
   iintro H₁ H₂
   ihave %h := storesHalf_agree _ _ _ $$ H₁ H₂
@@ -410,42 +354,38 @@ theorem storesHalf_update (γs : EraNames) (l₁ l₂ l : List Nat) :
 
 /-- A snapshot of the stores, from half of their authority. -/
 theorem storesHalf_snap (γs : EraNames) (l : List Nat) :
-    storesHalf (GF := GF) γs l ⊢ storesSnap γs l := by
+    storesHalf (PROP := PROP) γs l ⊢ storesSnap γs l := by
   unfold storesHalf storesSnap
   iintro H
   iapply MonoList.lb_own_get $$ H
 
 /-- A snapshot of the stores is a prefix of the stores. -/
 theorem storesHalf_snap_prefix (γs : EraNames) (l l' : List Nat) :
-    storesHalf (GF := GF) γs l ⊢ storesSnap γs l' -∗ ⌜l' <+: l⌝ := by
+    storesHalf (PROP := PROP) γs l ⊢ storesSnap γs l' -∗ ⌜l' <+: l⌝ := by
   unfold storesHalf storesSnap
   iintro H #Hs
   ihave %h := MonoList.auth_lb_own_valid _ _ _ _ $$ H Hs
   ipureintro
   exact h.2
 
-instance storesHalf_hasRank (γs : EraNames) (l : List Nat) :
-    HasRank (storesHalf (GF := GF) γs l) Rank.zero := by
-  unfold storesHalf
-  infer_instance
 
 /-! ### The bytes emitted in an era -/
 
 /-- Half of the authority over the bytes emitted in an era is the share `1/2`. -/
 theorem outVar_eq_outShare (γs : EraNames) (bs : List Nat) :
-    outVar (GF := GF) γs bs = outShare γs (1 : Qp).half bs :=
+    outVar (PROP := PROP) γs bs = outShare γs (1 : Qp).half bs :=
   rfl
 
 /-- Shares of the bytes emitted in an era split and join. -/
 theorem outShare_add (γs : EraNames) (q₁ q₂ : Qp) (bs : List Nat) :
-    outShare (GF := GF) γs (q₁ + q₂) bs ⊣⊢ outShare γs q₁ bs ∗ outShare γs q₂ bs := by
+    outShare (PROP := PROP) γs (q₁ + q₂) bs ⊣⊢ outShare γs q₁ bs ∗ outShare γs q₂ bs := by
   unfold outShare
-  exact Fractional.fractional (PROP := IProp GF)
+  exact Fractional.fractional (PROP := PROP)
     (Φ := fun q : Qp => MonoList.auth_own γs.out (.own q) bs) q₁ q₂
 
 /-- Two shares of the bytes emitted in an era agree. -/
 theorem outShare_agree (γs : EraNames) (q₁ q₂ : Qp) (bs₁ bs₂ : List Nat) :
-    outShare (GF := GF) γs q₁ bs₁ ⊢ outShare γs q₂ bs₂ -∗ ⌜bs₁ = bs₂⌝ := by
+    outShare (PROP := PROP) γs q₁ bs₁ ⊢ outShare γs q₂ bs₂ -∗ ⌜bs₁ = bs₂⌝ := by
   unfold outShare
   iintro H₁ H₂
   ihave %h := MonoList.auth_own_agree _ _ _ _ _ $$ H₁ H₂
@@ -455,9 +395,9 @@ theorem outShare_agree (γs : EraNames) (q₁ q₂ : Qp) (bs₁ bs₂ : List Nat
 /-- Two shares of the bytes emitted in an era that add up to the whole agree, and an append
 updates them together. -/
 theorem outShare_update (γs : EraNames) {q₁ q₂ : Qp} (hq : q₁ + q₂ = 1) (bs₁ bs₂ l : List Nat) :
-    outShare (GF := GF) γs q₁ bs₁ ⊢ outShare γs q₂ bs₂ ==∗
+    outShare (PROP := PROP) γs q₁ bs₁ ⊢ outShare γs q₂ bs₂ ==∗
       ⌜bs₁ = bs₂⌝ ∗ outShare γs q₁ (bs₁ ++ l) ∗ outShare γs q₂ (bs₁ ++ l) := by
-  have hw : ∀ bs, MonoList.auth_own γs.out (.own 1) bs ⊣⊢@{IProp GF}
+  have hw : ∀ bs, MonoList.auth_own γs.out (.own 1) bs ⊣⊢@{PROP}
       outShare γs q₁ bs ∗ outShare γs q₂ bs := fun bs => by
     rw [← hq]
     exact outShare_add γs q₁ q₂ bs
@@ -475,27 +415,27 @@ theorem outShare_update (γs : EraNames) {q₁ q₂ : Qp} (hq : q₁ + q₂ = 1)
 
 /-- The whole authority over the bytes emitted in an era is two halves. -/
 private theorem outVar_halves (γs : EraNames) (bs : List Nat) :
-    MonoList.auth_own γs.out (.own 1) bs ⊣⊢@{IProp GF} outVar γs bs ∗ outVar γs bs := by
-  have h := outShare_add (GF := GF) γs (1 : Qp).half (1 : Qp).half bs
+    MonoList.auth_own γs.out (.own 1) bs ⊣⊢@{PROP} outVar γs bs ∗ outVar γs bs := by
+  have h := outShare_add (PROP := PROP) γs (1 : Qp).half (1 : Qp).half bs
   rw [Qp.half_add_half] at h
   exact h
 
 /-- Two halves of the bytes emitted in an era agree, and an append updates them together. -/
 theorem outVar_update (γs : EraNames) (bs₁ bs₂ l : List Nat) :
-    outVar (GF := GF) γs bs₁ ⊢ outVar γs bs₂ ==∗
+    outVar (PROP := PROP) γs bs₁ ⊢ outVar γs bs₂ ==∗
       ⌜bs₁ = bs₂⌝ ∗ outVar γs (bs₁ ++ l) ∗ outVar γs (bs₁ ++ l) :=
   outShare_update γs (Qp.half_add_half 1) bs₁ bs₂ l
 
 /-- A snapshot of the bytes emitted in an era, from a share of their authority. -/
 theorem outShare_snap (γs : EraNames) (q : Qp) (bs : List Nat) :
-    outShare (GF := GF) γs q bs ⊢ outSnap γs bs := by
+    outShare (PROP := PROP) γs q bs ⊢ outSnap γs bs := by
   unfold outShare outSnap
   iintro H
   iapply MonoList.lb_own_get $$ H
 
 /-- A snapshot of the bytes emitted in an era is a prefix of a share of their authority. -/
 theorem outShare_snap_prefix (γs : EraNames) (q : Qp) (bs bs' : List Nat) :
-    outShare (GF := GF) γs q bs ⊢ outSnap γs bs' -∗ ⌜bs' <+: bs⌝ := by
+    outShare (PROP := PROP) γs q bs ⊢ outSnap γs bs' -∗ ⌜bs' <+: bs⌝ := by
   unfold outShare outSnap
   iintro H #Hs
   ihave %h := MonoList.auth_lb_own_valid _ _ _ _ $$ H Hs
@@ -503,22 +443,22 @@ theorem outShare_snap_prefix (γs : EraNames) (q : Qp) (bs bs' : List Nat) :
   exact h.2
 
 /-- A snapshot of the bytes emitted in an era, from half of their authority. -/
-theorem outVar_snap (γs : EraNames) (bs : List Nat) : outVar (GF := GF) γs bs ⊢ outSnap γs bs :=
+theorem outVar_snap (γs : EraNames) (bs : List Nat) : outVar (PROP := PROP) γs bs ⊢ outSnap γs bs :=
   outShare_snap γs _ bs
 
 /-- A snapshot of the bytes emitted in an era is a prefix of the half of their authority. -/
 theorem outVar_snap_prefix (γs : EraNames) (bs bs' : List Nat) :
-    outVar (GF := GF) γs bs ⊢ outSnap γs bs' -∗ ⌜bs' <+: bs⌝ :=
+    outVar (PROP := PROP) γs bs ⊢ outSnap γs bs' -∗ ⌜bs' <+: bs⌝ :=
   outShare_snap_prefix γs _ bs bs'
 
 /-- New names for an era, with its mirrors at a reset machine and no byte emitted, in halves. -/
 theorem eraMirror_alloc :
-    ⊢@{IProp GF} |==> ∃ γs, (eraMirror γs MState.reset ∗ outVar γs []) ∗
+    ⊢@{PROP} |==> ∃ γs, (eraMirror γs MState.reset ∗ outVar γs []) ∗
       (eraMirror γs MState.reset ∗ outVar γs []) := by
-  imod MonoList.own_alloc (G := GF.G) [0] with ⟨%γ₁, H₁, -⟩
-  imod ghostVar_halves_alloc (GF := GF) (none : Option HartId) with ⟨%γ₂, Hr₁, Hr₂⟩
-  imod ghostVar_halves_alloc (GF := GF) ([] : List Nat) with ⟨%γ₃, Hq₁, Hq₂⟩
-  imod MonoList.own_alloc (G := GF.G) ([] : List Nat) with ⟨%γ₄, Ho, -⟩
+  imod MonoList.own_alloc (G := GS) [0] with ⟨%γ₁, H₁, -⟩
+  imod ghostVar_halves_alloc (PROP := PROP) (none : Option HartId) with ⟨%γ₂, Hr₁, Hr₂⟩
+  imod ghostVar_halves_alloc (PROP := PROP) ([] : List Nat) with ⟨%γ₃, Hq₁, Hq₂⟩
+  imod MonoList.own_alloc (G := GS) ([] : List Nat) with ⟨%γ₄, Ho, -⟩
   imodintro
   iexists ⟨γ₁, γ₂, γ₃, γ₄⟩
   icases (storesHalf_halves ⟨γ₁, γ₂, γ₃, γ₄⟩ [0]).1 $$ H₁ with ⟨Hs₁, Hs₂⟩
@@ -528,17 +468,17 @@ theorem eraMirror_alloc :
 
 theorem curMirror_of_live {l : List EraNames} {γs : EraNames} (hp : σ.pow = true)
     (hl : l[σ.gen]? = some γs) :
-    curMirror (GF := GF) l σ es = iprop(eraMirror γs σ.m ∗ outVar γs (openBytes es)) := by
+    curMirror (PROP := PROP) l σ es = iprop(eraMirror γs σ.m ∗ outVar γs (openBytes es)) := by
   simp only [curMirror, hp, hl]
 
 theorem curMirror_of_pow_eq_false {l : List EraNames} (hp : σ.pow = false) :
-    curMirror (GF := GF) l σ es = iprop(emp) := by
+    curMirror (PROP := PROP) l σ es = iprop(emp) := by
   simp only [curMirror, hp]
 
 /-- While era `g` is live, its mirrors, half of the events so far and half of the bytes it has
 emitted come out of the mirrors of the state, and go back at any machine and events. -/
 theorem stateMirrors_live {g : Nat} {γs : EraNames} (hl : σ.Live g) :
-    eraName g γs ⊢ stateMirrors (GF := GF) σ es -∗
+    eraName g γs ⊢ stateMirrors (PROP := PROP) σ es -∗
       eraMirror γs σ.m ∗ eventsVar es ∗ outVar γs (openBytes es) ∗
         ∀ μ' es', eraMirror γs μ' -∗ eventsVar es' -∗ outVar γs (openBytes es') -∗
           stateMirrors { σ with m := μ' } es' := by
@@ -564,7 +504,7 @@ theorem stateMirrors_live {g : Nat} {γs : EraNames} (hl : σ.Live g) :
 
 /-- An era with names has been powered on. -/
 theorem stateMirrors_eraName {g : Nat} {γs : EraNames} :
-    eraName g γs ⊢ stateMirrors (GF := GF) σ es -∗ ⌜g < σ.eras⌝ := by
+    eraName g γs ⊢ stateMirrors (PROP := PROP) σ es -∗ ⌜g < σ.eras⌝ := by
   unfold stateMirrors erasAuth eraName
   iintro #Hn ⟨-, -, -, %l, Hl, %hlen, -⟩
   ihave %hγ := MonoList.auth_idx_lookup _ _ _ _ _ $$ Hl Hn
@@ -574,14 +514,14 @@ theorem stateMirrors_eraName {g : Nat} {γs : EraNames} :
 
 /-- Two records of the names of an era agree. -/
 theorem eraName_agree (g : Nat) (γs γs' : EraNames) :
-    eraName (GF := GF) g γs ⊢ eraName g γs' -∗ ⌜γs = γs'⌝ := by
+    eraName (PROP := PROP) g γs ⊢ eraName g γs' -∗ ⌜γs = γs'⌝ := by
   unfold eraName
   iintro #H₁ #H₂
   iapply MonoList.idx_agree _ _ _ _ $$ H₁ H₂
 
 /-- `eraOver g` shows that the generation is past `g`. -/
 theorem stateMirrors_eraOver {g : Nat} :
-    stateMirrors (GF := GF) σ es ⊢ eraOver g -∗ ⌜g < σ.gen⌝ ∗ stateMirrors σ es := by
+    stateMirrors (PROP := PROP) σ es ⊢ eraOver g -∗ ⌜g < σ.gen⌝ ∗ stateMirrors σ es := by
   unfold stateMirrors eraOver genAuth
   iintro ⟨Hp, Hg, He, Hl⟩ #Ho
   ihave %h := MonoNat.auth_lb_own_valid _ _ _ _ $$ Hg Ho
@@ -590,7 +530,7 @@ theorem stateMirrors_eraOver {g : Nat} :
   exact h.2
 
 /-- The generation bounds the eras that are over. -/
-theorem genAuth_eraOver {n g : Nat} : genAuth (GF := GF) n ⊢ eraOver g -∗ ⌜g < n⌝ := by
+theorem genAuth_eraOver {n g : Nat} : genAuth (PROP := PROP) n ⊢ eraOver g -∗ ⌜g < n⌝ := by
   unfold genAuth eraOver
   iintro Hg #Ho
   ihave %h := MonoNat.auth_lb_own_valid _ _ _ _ $$ Hg Ho
@@ -599,7 +539,7 @@ theorem genAuth_eraOver {n g : Nat} : genAuth (GF := GF) n ⊢ eraOver g -∗ �
 
 /-- The generation advances, which ends the era. -/
 theorem genAuth_update (g : Nat) :
-    genAuth (GF := GF) g ⊢ |==> (genAuth (g + 1) ∗ eraOver g) := by
+    genAuth (PROP := PROP) g ⊢ |==> (genAuth (g + 1) ∗ eraOver g) := by
   unfold genAuth eraOver
   iintro Hg
   iapply MonoNat.own_update _ _ ⟨g + 1⟩ (Nat.le_succ g) $$ Hg
@@ -608,7 +548,7 @@ theorem genAuth_update (g : Nat) :
 of the cut and the generation advanced, the power goes off and the mirrors of the era are
 dropped. -/
 theorem stateMirrors_cut {g : Nat} :
-    powerVar g true ⊢ stateMirrors (GF := GF) σ es -∗
+    powerVar g true ⊢ stateMirrors (PROP := PROP) σ es -∗
       ⌜σ.gen = g ∧ σ.pow = true⌝ ∗ eventsVar es ∗ genAuth g ∗
         ∀ es', eventsVar es' -∗ genAuth (g + 1) ==∗ powerVar (g + 1) false ∗
           stateMirrors { σ with gen := σ.gen + 1, pow := false } es' := by
@@ -636,7 +576,7 @@ theorem stateMirrors_cut {g : Nat} :
 events of the power-on, the power comes on, and era `g` gets new names, with its mirrors at a
 reset machine and no byte emitted, half of them for the caller. -/
 theorem stateMirrors_powerOn {g : Nat} :
-    powerVar g false ⊢ stateMirrors (GF := GF) σ es -∗
+    powerVar g false ⊢ stateMirrors (PROP := PROP) σ es -∗
       ⌜σ.gen = g ∧ σ.pow = false⌝ ∗ eventsVar es ∗
         (eventsVar (es ++ [.powerOn]) ==∗ ∃ γs, eraName g γs ∗ eraMirror γs MState.reset ∗
           outVar γs [] ∗ powerVar g true ∗
@@ -673,7 +613,7 @@ theorem stateMirrors_powerOn {g : Nat} :
 
 /-- Every era before the generation is over. -/
 theorem stateMirrors_eraOver_of_lt {g : Nat} (hg : g < σ.gen) :
-    stateMirrors (GF := GF) σ es ⊢ stateMirrors σ es ∗ eraOver g := by
+    stateMirrors (PROP := PROP) σ es ⊢ stateMirrors σ es ∗ eraOver g := by
   unfold stateMirrors eraOver genAuth
   iintro ⟨Hp, Hg, He, Hl⟩
   ihave #Ho := MonoNat.lb_own_get _ _ _ $$ Hg
@@ -686,43 +626,35 @@ end Mirrors
 
 section Bills
 
-variable {GF : WorldSig} [ToyGS GF]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS GS]
 
 /-- Half of the record of thread `j`'s bill: its obligations are `B`.  The ledger holds one half
 and the thread's weakest precondition the other. -/
-def billIs (j : ThreadId) (B : OblIds) : IProp GF :=
-  ghost_map_elem (ToyGS.billsName GF) (.own (1 : Qp).half) j (⟨B⟩ : BillRecord)
+def billIs (j : ThreadId) (B : OblIds) : PROP :=
+  ghost_map_elem (ToyGS.billsName GS) (.own (1 : Qp).half) j (⟨B⟩ : BillRecord)
 
 /-- The records of the threads' bills, authoritative. -/
-def billsAuth (M : ThreadMap BillRecord) : IProp GF :=
-  ghost_map_auth (ToyGS.billsName GF) (.own 1) M
+def billsAuth (M : ThreadMap BillRecord) : PROP :=
+  ghost_map_auth (ToyGS.billsName GS) (.own 1) M
 
-instance billIs_hasRank (j : ThreadId) (B : OblIds) :
-    HasRank (billIs (GF := GF) j B) Rank.zero := by
-  unfold billIs
-  infer_instance
 
-instance billsAuth_hasRank (M : ThreadMap BillRecord) :
-    HasRank (billsAuth (GF := GF) M) Rank.zero := by
-  unfold billsAuth
-  infer_instance
 
 /-- The whole record of a thread's bill is two halves. -/
 private theorem billIs_halves (j : ThreadId) (B : OblIds) :
-    ghost_map_elem (ToyGS.billsName GF) (.own 1) j (⟨B⟩ : BillRecord) ⊣⊢@{IProp GF}
+    ghost_map_elem (ToyGS.billsName GS) (.own 1) j (⟨B⟩ : BillRecord) ⊣⊢@{PROP}
       billIs j B ∗ billIs j B := by
   unfold billIs
-  have h := Fractional.fractional (PROP := IProp GF)
-    (Φ := fun q : Qp => ghost_map_elem (ToyGS.billsName GF) (.own q) j (⟨B⟩ : BillRecord))
+  have h := Fractional.fractional (PROP := PROP)
+    (Φ := fun q : Qp => ghost_map_elem (ToyGS.billsName GS) (.own q) j (⟨B⟩ : BillRecord))
     (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   exact h
 
 theorem billIs_agree (j : ThreadId) (B₁ B₂ : OblIds) :
-    billIs (GF := GF) j B₁ ⊢ billIs j B₂ -∗ ⌜B₁ = B₂⌝ := by
+    billIs (PROP := PROP) j B₁ ⊢ billIs j B₂ -∗ ⌜B₁ = B₂⌝ := by
   unfold billIs
   iintro H₁ H₂
-  ihave %h := ghost_map_elem_agree (ToyGS.billsName GF) j _ _ (⟨B₁⟩ : BillRecord) ⟨B₂⟩ $$
+  ihave %h := ghost_map_elem_agree (ToyGS.billsName GS) j _ _ (⟨B₁⟩ : BillRecord) ⟨B₂⟩ $$
     [H₁ H₂]
   · iframe H₁ H₂
   ipureintro
@@ -730,7 +662,7 @@ theorem billIs_agree (j : ThreadId) (B₁ B₂ : OblIds) :
 
 /-- The two halves of a thread's record, with the authority, update together. -/
 theorem billIs_update (M : ThreadMap BillRecord) (j : ThreadId) (B₁ B₂ B : OblIds) :
-    billsAuth (GF := GF) M ⊢ billIs j B₁ -∗ billIs j B₂ ==∗
+    billsAuth (PROP := PROP) M ⊢ billIs j B₁ -∗ billIs j B₂ ==∗
       billsAuth (Iris.Std.PartialMap.insert M j ⟨B⟩) ∗ billIs j B ∗ billIs j B := by
   iintro Ha H₁ H₂
   ihave %h := billIs_agree _ _ _ $$ H₁ H₂
@@ -746,7 +678,7 @@ theorem billIs_update (M : ThreadMap BillRecord) (j : ThreadId) (B₁ B₂ B : O
 /-- A new record, in halves, for a thread that has none. -/
 theorem billIs_alloc (M : ThreadMap BillRecord) (j : ThreadId) (B : OblIds)
     (h : Iris.Std.PartialMap.get? M j = none) :
-    billsAuth (GF := GF) M ⊢ |==>
+    billsAuth (PROP := PROP) M ⊢ |==>
       (billsAuth (Iris.Std.PartialMap.insert M j ⟨B⟩) ∗ billIs j B ∗ billIs j B) := by
   iintro Ha
   unfold billsAuth
@@ -757,12 +689,12 @@ theorem billIs_alloc (M : ThreadMap BillRecord) (j : ThreadId) (B : OblIds)
 
 /-- No thread holds a half of a record beside its whole. -/
 private theorem billIs_three (j : ThreadId) (B₁ B₂ : OblIds) :
-    billIs (GF := GF) j B₁ ⊢ billIs j B₁ -∗ billIs j B₂ -∗ False := by
+    billIs (PROP := PROP) j B₁ ⊢ billIs j B₁ -∗ billIs j B₂ -∗ False := by
   iintro H₁ H₂ H₃
   ihave H := (billIs_halves j B₁).2 $$ [H₁ H₂]
   · iframe H₁ H₂
   unfold billIs
-  ihave %h := ghost_map_elem_ne (ToyGS.billsName GF) j j _ _ _ $$ H H₃
+  ihave %h := ghost_map_elem_ne (ToyGS.billsName GS) j j _ _ _ $$ H H₃
   exact absurd rfl h
 
 end Bills
@@ -771,26 +703,22 @@ end Bills
 
 section Halted
 
-variable {GF : WorldSig} [ToyGS GF]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ToyGS GS]
 
 /-- The records of the halted harts, authoritative: triples of a thread id, a generation and a
 hart id. -/
-def haltedAuth (l : List (ThreadId × Nat × HartId)) : IProp GF :=
-  MonoList.auth_own (ToyGS.haltedName GF) (.own 1) l
+def haltedAuth (l : List (ThreadId × Nat × HartId)) : PROP :=
+  MonoList.auth_own (ToyGS.haltedName GS) (.own 1) l
 
 /-- Thread `j` runs hart `h` of generation `g` and has halted (persistent). -/
-def hartHalted (j : ThreadId) (g : Nat) (h : HartId) : IProp GF :=
-  iprop(∃ n, MonoList.idx_own (ToyGS.haltedName GF) n (j, g, h))
+def hartHalted (j : ThreadId) (g : Nat) (h : HartId) : PROP :=
+  iprop(∃ n, MonoList.idx_own (ToyGS.haltedName GS) n (j, g, h))
 
 instance hartHalted_persistent (j : ThreadId) (g : Nat) (h : HartId) :
-    Persistent (hartHalted (GF := GF) j g h) := by
+    Persistent (hartHalted (PROP := PROP) j g h) := by
   unfold hartHalted
   infer_instance
 
-instance hartHalted_hasRank (j : ThreadId) (g : Nat) (h : HartId) :
-    HasRank (hartHalted (GF := GF) j g h) Rank.zero := by
-  unfold hartHalted
-  infer_instance
 
 /-- Every record `(j, g, h)` holds in the pool: position `j` runs hart `h` of generation `g` at
 `halt`. -/
@@ -816,19 +744,15 @@ theorem HaltedIn.step {tp : ThreadPool Expr} {l : List (ThreadId × Nat × HartI
     exact hj
 
 /-- The mirror of the halted harts in the pool: the records, each of which holds in the pool. -/
-def haltedMirror (tp : ThreadPool Expr) : IProp GF :=
+def haltedMirror (tp : ThreadPool Expr) : PROP :=
   iprop(∃ l, haltedAuth l ∗ ⌜HaltedIn tp l⌝)
 
-instance haltedMirror_hasRank (tp : ThreadPool Expr) :
-    HasRank (haltedMirror (GF := GF) tp) Rank.zero := by
-  unfold haltedMirror haltedAuth
-  infer_instance
 
 /-- Every step keeps the mirror of the halted harts. -/
 theorem haltedMirror_step {tp : ThreadPool Expr} {i : ThreadId} {σ σ₂ : State}
     {es' : List Event} {e e₂ : Expr} {efs : List Expr} (hi : tp[i]? = some e)
     (hs : primStep (e, σ) es' (e₂, σ₂, efs)) :
-    haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i e₂ ++ efs) := by
+    haltedMirror (PROP := PROP) tp ⊢ haltedMirror (tp.set i e₂ ++ efs) := by
   unfold haltedMirror
   iintro ⟨%l, Hl, %hl⟩
   iexists l
@@ -839,7 +763,7 @@ theorem haltedMirror_step {tp : ThreadPool Expr} {i : ThreadId} {σ σ₂ : Stat
 /-- A hart at `halt` at position `i` of the pool records that it has halted. -/
 theorem haltedMirror_record {tp : ThreadPool Expr} {i : ThreadId} {g : Nat} {h : HartId}
     (hi : tp[i]? = some (Expr.hart g h .halt)) :
-    haltedMirror (GF := GF) tp ⊢ |==> (haltedMirror tp ∗ hartHalted i g h) := by
+    haltedMirror (PROP := PROP) tp ⊢ |==> (haltedMirror tp ∗ hartHalted i g h) := by
   unfold haltedMirror haltedAuth hartHalted
   iintro ⟨%l, Hl, %hl⟩
   imod MonoList.auth_own_update_app _ [(i, g, h)] $$ Hl with ⟨Hl, Hlb⟩
@@ -859,7 +783,7 @@ theorem haltedMirror_record {tp : ThreadPool Expr} {i : ThreadId} {g : Nat} {h :
 
 /-- A record of a halted hart holds in the pool. -/
 theorem haltedMirror_lookup {tp : ThreadPool Expr} {j : ThreadId} {g : Nat} {h : HartId} :
-    haltedMirror (GF := GF) tp ⊢ hartHalted j g h -∗ ⌜tp[j]? = some (Expr.hart g h .halt)⌝ := by
+    haltedMirror (PROP := PROP) tp ⊢ hartHalted j g h -∗ ⌜tp[j]? = some (Expr.hart g h .halt)⌝ := by
   unfold haltedMirror haltedAuth hartHalted
   iintro ⟨%l, Hl, %hl⟩ ⟨%n, Hn⟩
   ihave %hn := MonoList.auth_idx_lookup _ _ _ _ _ $$ Hl Hn
@@ -879,7 +803,7 @@ See `docs/toymach.md`, §6. -/
 
 section HartFair
 
-variable {GF : WorldSig} [ModelGS Idx GF.G]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ModelGS Idx GS]
 
 /-- The assumptions whose counts a thread's weakest precondition holds: those the thread owns,
 but its own progress assumption `progress i`, whose count a hart's entry in the ledger holds. -/
@@ -900,33 +824,25 @@ def Covers (P : OblMap (Layer × Measure)) (B : OblIds) : Prop :=
 
 /-- A fairness witness of `progress j` at the count `e`, with a package that releases one unit of
 each obligation of `B` per credit. -/
-def hartWit (j : ThreadId) (e : Nat) (B : OblIds) : IProp GF :=
+def hartWit (j : ThreadId) (e : Nat) (B : OblIds) : PROP :=
   iprop(∃ (kw : FairWitId) (α : Fuel) (P : OblMap (Layer × Measure)),
     Fair.wit kw (.progress j) e ∗ Fair.fuels kw α P ∗ ⌜Covers P B⌝)
 
 /-- The fairness part of hart `j`'s entry at the bill `B`: the count `e` of `progress j`, a reserve
 of one unit of each obligation of `B`, and a witness of `progress j` at `e` with its package, or
 the fuel of the next package. -/
-def hartFair (j : ThreadId) (B : OblIds) : IProp GF :=
+def hartFair (j : ThreadId) (B : OblIds) : PROP :=
   iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗
     (hartWit j e B ∨ Obl.fuels B (1 * ▽)))
 
 /-- The fairness part with a witness at the count, as it is in front of a step. -/
-def hartFresh (j : ThreadId) (B : OblIds) : IProp GF :=
+def hartFresh (j : ThreadId) (B : OblIds) : PROP :=
   iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗ hartWit j e B)
 
-instance hartWit_hasRank (j : ThreadId) (e : Nat) (B : OblIds) :
-    HasRank (hartWit (GF := GF) j e B) Rank.zero := by
-  unfold hartWit
-  infer_instance
 
-instance hartFair_hasRank (j : ThreadId) (B : OblIds) :
-    HasRank (hartFair (GF := GF) j B) Rank.zero := by
-  unfold hartFair
-  infer_instance
 
 /-- The fairness part with a witness at the count is the fairness part. -/
-theorem hartFresh_fair (j : ThreadId) (B : OblIds) : hartFresh (GF := GF) j B ⊢ hartFair j B := by
+theorem hartFresh_fair (j : ThreadId) (B : OblIds) : hartFresh (PROP := PROP) j B ⊢ hartFair j B := by
   unfold hartFresh hartFair
   iintro ⟨%e, Hc, Hr, Hw⟩
   iexists e
@@ -954,7 +870,7 @@ theorem covers_subset {P : OblMap (Layer × Measure)} {B B' : OblIds} (h : Cover
 
 /-- The fuel of the next package fills a witness's package. -/
 theorem hartPackage_fill (kw : FairWitId) (α : Fuel) (B : OblIds) :
-    ∀ P : OblMap (Layer × Measure), Fair.fuels (PROP := IProp GF) kw α P ⊢ Obl.fuels B (1 * ▽) ==∗
+    ∀ P : OblMap (Layer × Measure), Fair.fuels (PROP := PROP) kw α P ⊢ Obl.fuels B (1 * ▽) ==∗
       ∃ P', Fair.fuels kw α P' ∗ ⌜Covers P' B⌝ := by
   induction B using Iris.Std.FiniteSet.set_ind with
   | hemp =>
@@ -983,7 +899,7 @@ open Iris.Std in
 /-- A package that covers `B` releases a unit of each obligation of `B`. -/
 theorem hartPackage_release (B : OblIds) :
     ∀ P : OblMap (Layer × Measure), Covers P B →
-      ([∗map] g ↦ lm ∈ P, Obl.fuel (PROP := IProp GF) g lm.1 lm.2) ⊢ Obl.fuels B 1 := by
+      ([∗map] g ↦ lm ∈ P, Obl.fuel (PROP := PROP) g lm.1 lm.2) ⊢ Obl.fuels B 1 := by
   induction B using FiniteSet.set_ind with
   | hemp =>
     intro P _
@@ -1012,7 +928,7 @@ theorem hartPackage_release (B : OblIds) :
 refills the reserve; the witness's bound goes down. -/
 theorem hartPackage_refill (kw : FairWitId) (α : Fuel) (P : OblMap (Layer × Measure))
     (B : OblIds) (hP : Covers P B) :
-    Fair.fuels (PROP := IProp GF) kw α P ⊢ Fair.cred kw 1 ==∗ ∃ α₀ : Fuel, Fair.fuels kw α₀ P ∗
+    Fair.fuels (PROP := PROP) kw α P ⊢ Fair.cred kw 1 ==∗ ∃ α₀ : Fuel, Fair.fuels kw α₀ P ∗
       Obl.fuels B 1 := by
   iintro HF Hc
   imod Fair.fuels_decr kw α P $$ HF Hc with ⟨%α₀, -, HF, HP⟩
@@ -1023,8 +939,8 @@ theorem hartPackage_refill (kw : FairWitId) (α : Fuel) (P : OblMap (Layer × Me
 
 /-- **The refresh**, a base model update in front of a hart's step: the fairness part gets a
 witness of `progress j` at its count, whose package the fuel of the next package fills. -/
-theorem hartFair_refresh [InvGS GF] (n : Nat) (j : ThreadId) (B : OblIds) :
-    hartFair (GF := GF) j B ⊢ |=[n]=>m |==> hartFresh j B := by
+theorem hartFair_refresh [DecGS PROP K] (n : Nat) (j : ThreadId) (B : OblIds) :
+    hartFair (PROP := PROP) j B ⊢ |=[n]=>m |==> hartFresh j B := by
   unfold hartFair hartFresh
   iintro ⟨%e, Hc, Hr, (Hw | Hf)⟩
   · iapply mupdBase_intro
@@ -1050,7 +966,7 @@ theorem hartFair_refresh [InvGS GF] (n : Nat) (j : ThreadId) (B : OblIds) :
 /-- A hart's step down its program frees, of each obligation of its bill, a unit that pays the
 step and the fuel of the next package. -/
 theorem hartRank_below (B : OblIds) {m m' : Prog} (hb : Prog.Below m' m) :
-    Obl.fuels (PROP := IProp GF) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
+    Obl.fuels (PROP := PROP) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
       |==> (Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽)) := by
   unfold Obl.fuels
@@ -1082,7 +998,7 @@ theorem rep_large_le_rep_hartUnit_mul_large (ℓ : Layer) :
 /-- A hart's step to any program is paid by `hartLarge` of each obligation of its bill: the rank
 of the new program, a unit that pays the step, and the fuel of the next package. -/
 theorem hartRank_large (B : OblIds) (m' : Prog) :
-    Obl.fuels (PROP := IProp GF) B hartLarge ⊢
+    Obl.fuels (PROP := PROP) B hartLarge ⊢
       |==> (Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽)) := by
   unfold Obl.fuels
@@ -1110,7 +1026,7 @@ theorem hartRank_large (B : OblIds) (m' : Prog) :
 `hartLarge` of each obligation of the bill does.  Either way the step frees a unit of each
 obligation, which pays it, and the fuel of the next package. -/
 theorem hartRank_step {B : OblIds} {m m' : Prog} :
-    Obl.fuels (PROP := IProp GF) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
+    Obl.fuels (PROP := PROP) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
       (⌜Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ==∗
       Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽) := by
@@ -1122,7 +1038,7 @@ theorem hartRank_step {B : OblIds} {m m' : Prog} :
 /-- A new obligation's `hartUnit` joins the fairness part: a unit to the reserve, and the fuel of
 one unit per credit to the package, or to the fuel of the next one. -/
 theorem hartFair_insert (j : ThreadId) (B : OblIds) (k : OblId) (ℓ : Layer) :
-    hartFair (GF := GF) j B ⊢ Obl.fuel k ℓ hartUnit ==∗ hartFair j (B.insert k) := by
+    hartFair (PROP := PROP) j B ⊢ Obl.fuel k ℓ hartUnit ==∗ hartFair j (B.insert k) := by
   unfold hartFair hartWit
   iintro ⟨%e, Hc, Hr, Hw⟩ Hk
   icases (Obl.fuel_add k ℓ 1 (1 * ▽)).1 $$ Hk with ⟨H₁, H₂⟩
@@ -1145,7 +1061,7 @@ theorem hartFair_insert (j : ThreadId) (B : OblIds) (k : OblId) (ℓ : Layer) :
 
 /-- An obligation leaves the fairness part. -/
 theorem hartFair_erase (j : ThreadId) (B : OblIds) (k : OblId) :
-    hartFair (GF := GF) j B ⊢ hartFair j (B.erase k) := by
+    hartFair (PROP := PROP) j B ⊢ hartFair j (B.erase k) := by
   unfold hartFair hartWit
   iintro ⟨%e, Hc, Hr, Hw⟩
   iexists e
@@ -1163,7 +1079,7 @@ theorem hartFair_erase (j : ThreadId) (B : OblIds) (k : OblId) :
 
 /-- The fairness part at the empty bill, from the count. -/
 theorem hartFair_empty (j : ThreadId) (e : Nat) :
-    Fair.count (PROP := IProp GF) (.progress j) e ⊢ hartFair j ∅ := by
+    Fair.count (PROP := PROP) (.progress j) e ⊢ hartFair j ∅ := by
   unfold hartFair
   iintro Hc
   iexists e
@@ -1176,7 +1092,7 @@ theorem hartFair_empty (j : ThreadId) (e : Nat) :
 /-- A hart's step hands in the counts of every assumption it owns: those of its weakest
 precondition, and the count of `progress i` from its entry. -/
 theorem countsOn_merge_hart (i : ThreadId) (c : Idx → Nat) (e : Nat) :
-    Fair.count (PROP := IProp GF) (.progress i) e ∗ Fair.countsOn (ThOwns i) c ⊢
+    Fair.count (PROP := PROP) (.progress i) e ∗ Fair.countsOn (ThOwns i) c ⊢
       Fair.countsOn (fun f : Idx => f.owner = i)
         (fun f => if f = .progress i then e else c f) :=
   Fair.countsOn_insert (S := fun f : Idx => f.owner = i) rfl (by simp)
@@ -1184,7 +1100,7 @@ theorem countsOn_merge_hart (i : ThreadId) (c : Idx → Nat) (e : Nat) :
 
 /-- After the step, the counts come back apart, with the grants `d` of the step added. -/
 theorem countsOn_split_hart (i : ThreadId) (c d : Idx → Nat) (e : Nat) :
-    Fair.countsOn (PROP := IProp GF) (fun f : Idx => f.owner = i)
+    Fair.countsOn (PROP := PROP) (fun f : Idx => f.owner = i)
         (fun f => (if f = .progress i then e else c f) + d f) ⊢
       Fair.count (.progress i) (e + d (.progress i)) ∗
         Fair.countsOn (ThOwns i) (fun f => c f + d f) := by
@@ -1195,13 +1111,13 @@ theorem countsOn_split_hart (i : ThreadId) (c d : Idx → Nat) (e : Nat) :
 
 /-- A step that grants `progress i` nothing leaves its count. -/
 theorem count_grants_zero {i : ThreadId} {e : Nat} {d : Idx → Nat} (h : d (.progress i) = 0) :
-    Fair.count (PROP := IProp GF) (.progress i) (e + d (.progress i)) ⊢
+    Fair.count (PROP := PROP) (.progress i) (e + d (.progress i)) ⊢
       Fair.count (.progress i) e := by
   rw [h, Nat.add_zero]
 
 /-- The count out of the fairness part. -/
 theorem hartFair_count (j : ThreadId) (B : OblIds) :
-    hartFair (GF := GF) j B ⊢ ∃ e, Fair.count (.progress j) e := by
+    hartFair (PROP := PROP) j B ⊢ ∃ e, Fair.count (.progress j) e := by
   unfold hartFair
   iintro ⟨%e, Hc, -, -⟩
   iexists e
@@ -1211,38 +1127,35 @@ end HartFair
 
 section LedgerEntry
 
-variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ModelGS Idx GS] [ToyGS GS]
 
 /-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, fuel of each
 of its obligations at the rank of the program, scaled by `hartUnit` for a hart, and a hart's
 fairness part `hartFair`; the power thread's entry holds the other half of its record. -/
-def ledgerEntry (j : ThreadId) (e : Expr) (B : OblIds) : IProp GF :=
+def ledgerEntry (j : ThreadId) (e : Expr) (B : OblIds) : PROP :=
   match e with
   | .power => iprop(thCarriers j ∅ ∗ billIs j B)
   | .hart _ _ m => iprop(thCarriers j B ∗ Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ∗
       hartFair j B)
   | .dev _ d => iprop(thCarriers j B ∗ Obl.fuels B ⟪DevProg.wellFounded_below, d⟫)
 
-instance ledgerEntry_hasRank (j : ThreadId) (e : Expr) (B : OblIds) :
-    HasRank (ledgerEntry (GF := GF) j e B) Rank.zero := by
-  cases e <;> (unfold ledgerEntry; infer_instance)
 
 theorem ledgerEntry_power (j : ThreadId) (B : OblIds) :
-    ledgerEntry (GF := GF) j .power B = iprop(thCarriers j ∅ ∗ billIs j B) := rfl
+    ledgerEntry (PROP := PROP) j .power B = iprop(thCarriers j ∅ ∗ billIs j B) := rfl
 
 theorem ledgerEntry_hart (j : ThreadId) (g : Nat) (h : HartId) (m : Prog) (B : OblIds) :
-    ledgerEntry (GF := GF) j (.hart g h m) B =
+    ledgerEntry (PROP := PROP) j (.hart g h m) B =
       iprop(thCarriers j B ∗ Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ∗
         hartFair j B) := rfl
 
 theorem ledgerEntry_dev (j : ThreadId) (g : Nat) (d : DevProg) (B : OblIds) :
-    ledgerEntry (GF := GF) j (.dev g d) B =
+    ledgerEntry (PROP := PROP) j (.dev g d) B =
       iprop(thCarriers j B ∗ Obl.fuels B ⟪DevProg.wellFounded_below, d⟫) := rfl
 
 /-- An entry other than the power thread's at the empty bill is the empty bill and, for a hart,
 the count of `progress j`. -/
 theorem ledgerEntry_empty (j : ThreadId) (e : Expr) (he : e ≠ .power) (n : Nat) :
-    thCarriers j ∅ ∗ Fair.count (.progress j) n ⊢@{IProp GF} ledgerEntry j e ∅ := by
+    thCarriers j ∅ ∗ Fair.count (.progress j) n ⊢@{PROP} ledgerEntry j e ∅ := by
   cases e with
   | power => exact absurd rfl he
   | hart g h m =>
@@ -1260,7 +1173,7 @@ theorem ledgerEntry_empty (j : ThreadId) (e : Expr) (he : e ≠ .power) (n : Nat
 
 /-- The device's entry at the empty bill is the empty bill. -/
 theorem ledgerEntry_dev_empty (j : ThreadId) (g : Nat) (d : DevProg) :
-    thCarriers j ∅ ⊢@{IProp GF} ledgerEntry j (.dev g d) ∅ := by
+    thCarriers j ∅ ⊢@{PROP} ledgerEntry j (.dev g d) ∅ := by
   rw [ledgerEntry_dev]
   iintro H
   iframe H
@@ -1268,7 +1181,7 @@ theorem ledgerEntry_dev_empty (j : ThreadId) (g : Nat) (d : DevProg) :
 
 /-- A hart's entry gives its bill and the count of `progress j`. -/
 theorem ledgerEntry_hart_count (j : ThreadId) (g : Nat) (h : HartId) (m : Prog) (B : OblIds) :
-    ledgerEntry (GF := GF) j (.hart g h m) B ⊢
+    ledgerEntry (PROP := PROP) j (.hart g h m) B ⊢
       thCarriers j B ∗ ∃ n, Fair.count (.progress j) n := by
   rw [ledgerEntry_hart]
   iintro ⟨HB, -, Hf⟩
@@ -1279,7 +1192,7 @@ theorem ledgerEntry_hart_count (j : ThreadId) (g : Nat) (h : HartId) (m : Prog) 
 new obligation `k` and `hartLarge` of `k`, which gives the fuel of `k` at the rank of the thread's
 program and, for a hart, its fairness part's share. -/
 theorem ledgerEntry_insert {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .power) :
-    ledgerEntry (GF := GF) j e B ⊢ thCarriers j B ∗
+    ledgerEntry (PROP := PROP) j e B ⊢ thCarriers j B ∗
       ∀ k ℓ, thCarriers j (B.insert k) -∗ Obl.fuel k ℓ hartLarge ==∗
         ledgerEntry j e (B.insert k) := by
   cases e with
@@ -1314,7 +1227,7 @@ theorem ledgerEntry_insert {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .p
 /-- The bill of a thread other than the power thread comes out of its entry, and goes back without
 the obligation `k`. -/
 theorem ledgerEntry_erase {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .power) (k : OblId) :
-    ledgerEntry (GF := GF) j e B ⊢ thCarriers j B ∗
+    ledgerEntry (PROP := PROP) j e B ⊢ thCarriers j B ∗
       (thCarriers j (B.erase k) -∗ ledgerEntry j e (B.erase k)) := by
   cases e with
   | power => exact absurd rfl he
@@ -1338,7 +1251,7 @@ theorem ledgerEntry_erase {j : ThreadId} {e : Expr} {B : OblIds} (he : e ≠ .po
 /-- A device's step from `d` to `d'` is paid by the entry when `d'` is below `d`, and otherwise
 by a large unit of each obligation of the bill. -/
 theorem ledgerEntry_dev_step {j : ThreadId} {g : Nat} {d d' : DevProg} {B : OblIds} :
-    ledgerEntry (GF := GF) j (.dev g d) B ⊢ (⌜DevProg.Below d' d⌝ ∨ Obl.fuels B ℵ) ==∗
+    ledgerEntry (PROP := PROP) j (.dev g d) B ⊢ (⌜DevProg.Below d' d⌝ ∨ Obl.fuels B ℵ) ==∗
       thCarriers j B ∗ Obl.fuels B 1 ∗ (thCarriers j B -∗ ledgerEntry j (.dev g d') B) := by
   rw [ledgerEntry_dev, ledgerEntry_dev]
   iintro ⟨HB, HF⟩ Hp
@@ -1358,7 +1271,7 @@ end LedgerEntry
 
 section Ledger
 
-variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ModelGS Idx GS] [ToyGS GS]
 
 /-- The assumptions whose counts the weakest precondition of thread `j`, running `e`, holds:
 `ThOwns j` for a hart, whose entry holds the count of `progress j`, and all those `j` owns
@@ -1371,15 +1284,12 @@ open Iris.Std in
 /-- The ledger of a pool: the records of the bills, none yet for the threads not yet forked; for
 every thread, half of the record of its bill and its entry at that bill; and the counts of the
 threads not yet forked. -/
-def ledger (tp : ThreadPool Expr) : IProp GF :=
+def ledger (tp : ThreadPool Expr) : PROP :=
   iprop((∃ M : ThreadMap BillRecord, billsAuth M ∗
       ⌜∀ j, tp.length ≤ j → PartialMap.get? M j = none⌝) ∗
     ([∗list] j ↦ e ∈ tp, ∃ B, billIs j B ∗ ledgerEntry j e B) ∗
     Fair.countsOn (fun f : Idx => tp.length ≤ f.owner) fun _ => 0)
 
-instance ledger_hasRank (tp : ThreadPool Expr) : HasRank (ledger (GF := GF) tp) Rank.zero := by
-  unfold ledger
-  infer_instance
 
 /-! ### The ledger -/
 
@@ -1387,7 +1297,7 @@ open Iris.Std in
 /-- A thread whose half of the record of its bill is at hand runs in the pool, and is not the power
 thread. -/
 theorem ledger_lookup {tp : ThreadPool Expr} {j : ThreadId} {B : OblIds} :
-    ledger (GF := GF) tp ⊢ billIs j B -∗ ⌜∃ e, tp[j]? = some e ∧ e ≠ .power⌝ := by
+    ledger (PROP := PROP) tp ⊢ billIs j B -∗ ⌜∃ e, tp[j]? = some e ∧ e ≠ .power⌝ := by
   unfold ledger billsAuth
   iintro ⟨⟨%M, Ha, %hM⟩, Hl, -⟩ Hb
   ihave %hj := ghost_map_lookup $$ Ha [Hb]
@@ -1418,7 +1328,7 @@ comes out of the ledger; it goes back after a step of the thread that forks noth
 and the thread gets the half of the record at that bill. -/
 theorem ledger_acc {tp : ThreadPool Expr} {i : ThreadId} {e : Expr} {B : OblIds}
     (hi : tp[i]? = some e) :
-    ledger (GF := GF) tp ⊢ billIs i B -∗ ledgerEntry i e B ∗
+    ledger (PROP := PROP) tp ⊢ billIs i B -∗ ledgerEntry i e B ∗
       ∀ e' B', ledgerEntry i e' B' ==∗ ledger (tp.set i e') ∗ billIs i B' := by
   have hlt : i < tp.length := (List.getElem?_eq_some_iff.1 hi).1
   unfold ledger
@@ -1446,7 +1356,7 @@ theorem ledger_acc {tp : ThreadPool Expr} {i : ThreadId} {e : Expr} {B : OblIds}
 
 /-- The power thread's empty bill comes out of the ledger, and goes back after its step. -/
 theorem ledger_acc_power {tp : ThreadPool Expr} {i : ThreadId} (hi : tp[i]? = some .power) :
-    ledger (GF := GF) tp ⊢ thCarriers i ∅ ∗ (thCarriers i ∅ -∗ ledger (tp.set i .power)) := by
+    ledger (PROP := PROP) tp ⊢ thCarriers i ∅ ∗ (thCarriers i ∅ -∗ ledger (tp.set i .power)) := by
   unfold ledger
   iintro ⟨HM, Hl, Hc⟩
   icases (BigSepL.bigSepL_lookup_acc hi).mp $$ Hl with ⟨⟨%B₀, Hb₀, He⟩, Hl⟩
@@ -1464,7 +1374,7 @@ theorem ledger_acc_power {tp : ThreadPool Expr} {i : ThreadId} (hi : tp[i]? = so
 /-- A forked thread's entry at the empty bill, from its empty bill and its counts at zero: a
 hart's entry takes the count of `progress j`, and the thread keeps the counts of `WpOwns j e`. -/
 theorem ledgerEntry_fork (j : ThreadId) (e : Expr) (he : e ≠ .power) :
-    thCarriers j ∅ ∗ Fair.countsOn (fun f : Idx => f.owner = j) (fun _ => 0) ⊢@{IProp GF}
+    thCarriers j ∅ ∗ Fair.countsOn (fun f : Idx => f.owner = j) (fun _ => 0) ⊢@{PROP}
       ledgerEntry j e ∅ ∗ Fair.countsOn (WpOwns j e) (fun _ => 0) := by
   cases e with
   | power => exact absurd rfl he
@@ -1488,7 +1398,7 @@ Its counts, at zero, come out of the counts of the threads not yet forked: a har
 the count of its `progress`, and the thread, not the power thread, gets the counts of
 `WpOwns tp.length e` and the other half of the record. -/
 theorem ledger_snoc (tp : ThreadPool Expr) (e : Expr) (he : e ≠ .power) :
-    ledger (GF := GF) tp ∗ thCarriers tp.length ∅ ⊢ |==>
+    ledger (PROP := PROP) tp ∗ thCarriers tp.length ∅ ⊢ |==>
       (ledger (tp ++ [e]) ∗ Fair.countsOn (WpOwns tp.length e) (fun _ => 0) ∗
         billIs tp.length ∅) := by
   unfold ledger
@@ -1517,7 +1427,7 @@ empty bill.  Their counts, at zero, come out of the counts of the threads not ye
 forked thread, none of them the power thread, gets the counts of `WpOwns` (a hart's entry holds
 the count of its `progress`) and the other half of its record. -/
 theorem ledger_append (tp efs : ThreadPool Expr) (he : ∀ e ∈ efs, e ≠ .power) :
-    ledger (GF := GF) tp ∗ ([∗list] j ∈ List.range efs.length, thCarriers (tp.length + j) ∅) ⊢
+    ledger (PROP := PROP) tp ∗ ([∗list] j ∈ List.range efs.length, thCarriers (tp.length + j) ∅) ⊢
       |==> (ledger (tp ++ efs) ∗ [∗list] j ↦ e ∈ efs,
         Fair.countsOn (WpOwns (tp.length + j) e) (fun _ => 0) ∗ billIs (tp.length + j) ∅) := by
   induction efs generalizing tp with
@@ -1558,53 +1468,49 @@ end Ledger
 
 section Interp
 
-variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF]
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [ModelGS Idx GS] [ToyGS GS]
 
 /-- The certificate of era `g`: its names are `γs`. -/
-def isEra (g : Nat) (γs : EraNames) : IProp GF := eraName g γs
+def isEra (g : Nat) (γs : EraNames) : PROP := eraName g γs
 
-instance isEra_persistent (g : Nat) (γs : EraNames) : Persistent (isEra (GF := GF) g γs) := by
+instance isEra_persistent (g : Nat) (γs : EraNames) : Persistent (isEra (PROP := PROP) g γs) := by
   unfold isEra
   infer_instance
 
-instance isEra_hasRank (g : Nat) (γs : EraNames) : HasRank (isEra (GF := GF) g γs) Rank.zero := by
-  unfold isEra
-  infer_instance
 
 /-- The state interpretation: the pure facts, the mirrors, the ledger and the mirror of the halted
 harts. -/
-instance instStateInterp : StateInterp Expr State Event (IProp GF) :=
+instance instStateInterp : StateInterp Expr State Event PROP :=
   ⟨fun σ es tp => iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp ∗ haltedMirror tp)⟩
 
 /-- The program logic of the toy: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Expr State Event GF.I GF.G] :
-    LantanaGS Expr State Event Val GF.I (IProp GF) where
+instance instLantanaGS [TemporalGS Expr State Event Lv GS] :
+    LantanaGS Expr State Event Val Lv PROP where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
-theorem stateInterp_eq [TemporalGS Expr State Event GF.I GF.G] (σ : State) (es : List Event)
-    (tp : ThreadPool Expr) :
-    stateInterp (PROP := IProp GF) σ es tp =
+theorem stateInterp_eq (σ : State) (es : List Event) (tp : ThreadPool Expr) :
+    stateInterp (PROP := PROP) σ es tp =
       iprop(⌜StateOk σ es tp⌝ ∗ stateMirrors σ es ∗ ledger tp ∗ haltedMirror tp) :=
   rfl
 
 /-- A record of a halted hart holds in the pool of the state interpretation. -/
-theorem hartHalted_lookup [TemporalGS Expr State Event GF.I GF.G] {σ : State} {es : List Event}
-    {tp : ThreadPool Expr} {j : ThreadId} {g : Nat} {h : HartId} :
-    stateInterp (PROP := IProp GF) σ es tp ⊢ hartHalted j g h -∗
+theorem hartHalted_lookup {σ : State} {es : List Event} {tp : ThreadPool Expr} {j : ThreadId}
+    {g : Nat} {h : HartId} :
+    stateInterp (PROP := PROP) σ es tp ⊢ hartHalted j g h -∗
       ⌜tp[j]? = some (Expr.hart g h .halt)⌝ := by
   rw [stateInterp_eq]
   iintro ⟨-, -, -, Hh⟩ #Hj
   iapply haltedMirror_lookup $$ Hh Hj
 
 open scoped Lantana.TrProp in
-/-- A record of a halted hart guarantees that the pool runs it at `halt`. -/
-theorem guar_hartHalted [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] {j : ThreadId} {g : Nat}
-    {h : HartId} :
-    ⊢@{IProp GF} hartHalted j g h ⊨ₜ
+/-- A record of a halted hart guarantees, at any level, that the pool runs it at `halt`. -/
+theorem guarAt_hartHalted [Level Lv] [DecGS PROP K] [TemporalGS Expr State Event Lv GS] {s : Lv}
+    {j : ThreadId} {g : Nat} {h : HartId} :
+    ⊢@{PROP} hartHalted j g h ⊨ₜ[s]
       TrProp.state fun _ tp => tp[j]? = some (Expr.hart g h .halt) :=
-  guar_state _ _ fun _ _ _ => by
+  guarAt_state _ _ fun _ _ _ => by
     iintro ⟨Hs, #Hj⟩
     iapply hartHalted_lookup $$ Hs Hj
 

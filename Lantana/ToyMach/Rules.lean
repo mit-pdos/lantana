@@ -21,9 +21,9 @@ namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
-  [TemporalInterp Expr State Event (IProp GF)] {rh gh : lwp.Hyp Expr Val (IProp GF)}
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS]
+  [TemporalGS Expr State Event Lv GS] [ToyGS GS]
+  [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
 
 variable {γs : EraNames} {g : Nat} {h : HartId}
 
@@ -33,7 +33,7 @@ variable {γs : EraNames} {g : Nat} {h : HartId}
 theorem wpHart_send_acc {b : Nat} {k : Prog} :
     (|={⊤,∅}=> ∃ q, queueVar γs q ∗
       (queueVar γs (q ++ [b]) ={∅,⊤}=∗ wpHart γs g h k gh gh))
-      ⊢@{IProp GF} wpHart γs g h (.send b k) rh gh := by
+      ⊢@{PROP} wpHart γs g h (.send b k) rh gh := by
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
@@ -52,7 +52,7 @@ theorem wpHart_send_acc {b : Nat} {k : Prog} :
 
 /-- `send b`: the byte joins the queue. -/
 theorem wpHart_send {b : Nat} {k : Prog} {q : List Nat} :
-    queueVar γs q ⊢@{IProp GF} (queueVar γs (q ++ [b]) -∗ wpHart γs g h k gh gh) -∗
+    queueVar γs q ⊢@{PROP} (queueVar γs (q ++ [b]) -∗ wpHart γs g h k gh gh) -∗
       wpHart γs g h (.send b k) rh gh := by
   iintro Hq K
   iapply wpHart_send_acc
@@ -72,7 +72,7 @@ theorem wpHart_store_acc {v : Nat} {k : Prog} :
     (|={⊤,∅}=> ∃ l, storesHalf γs l ∗
       ((storesHalf γs (l ++ [v]) ={∅,⊤}=∗ wpHart γs g h k gh gh) ∧
         (storesHalf γs l ={∅,⊤}=∗ wpHart γs g h (.store v k) gh gh)))
-      ⊢@{IProp GF} wpHart γs g h (.store v k) rh gh := by
+      ⊢@{PROP} wpHart γs g h (.store v k) rh gh := by
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
@@ -98,7 +98,7 @@ theorem wpHart_store_acc {v : Nat} {k : Prog} :
 /-- `store v`: the value joins the stores; while the other hart holds the reservation, the store
 retries in place. -/
 theorem wpHart_store {v : Nat} {k : Prog} {l : List Nat} :
-    storesHalf γs l ⊢@{IProp GF} (storesHalf γs (l ++ [v]) -∗ wpHart γs g h k gh gh) -∗
+    storesHalf γs l ⊢@{PROP} (storesHalf γs (l ++ [v]) -∗ wpHart γs g h k gh gh) -∗
       wpHart γs g h (.store v k) rh gh := by
   iintro Hl K
   iapply (wpHart_coind (rh := rh) (gh := gh) (m := fun _ : Unit => .store v k)
@@ -128,7 +128,7 @@ theorem wpHart_store {v : Nat} {k : Prog} {l : List Nat} :
 theorem wpHart_load_acc {k : Nat → Prog} :
     (|={⊤,∅}=> ∀ (l : List Nat) (t v : Nat), ⌜l[t]? = some v⌝ -∗ storesSnap γs l
       ={∅,⊤}=∗ wpHart γs g h (k v) gh gh)
-      ⊢@{IProp GF} wpHart γs g h (.load k) rh gh := by
+      ⊢@{PROP} wpHart γs g h (.load k) rh gh := by
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
@@ -149,7 +149,7 @@ that holds it. -/
 theorem wpHart_load {k : Nat → Prog} :
     (∀ (l : List Nat) (t v : Nat), ⌜l[t]? = some v⌝ -∗ storesSnap γs l -∗
         wpHart γs g h (k v) gh gh)
-      ⊢@{IProp GF} wpHart γs g h (.load k) rh gh := by
+      ⊢@{PROP} wpHart γs g h (.load k) rh gh := by
   iintro K
   iapply wpHart_load_acc
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -162,7 +162,7 @@ theorem wpHart_load {k : Nat → Prog} :
 theorem wpHart_reserve_acc {k : Prog} :
     (|={⊤,∅}=> ∃ r, resvVar γs r ∗
       (resvVar γs (some h) ={∅,⊤}=∗ wpHart γs g h k gh gh))
-      ⊢@{IProp GF} wpHart γs g h (.reserve k) rh gh := by
+      ⊢@{PROP} wpHart γs g h (.reserve k) rh gh := by
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
@@ -180,7 +180,7 @@ theorem wpHart_reserve_acc {k : Prog} :
 
 /-- `reserve`: the hart takes the reservation. -/
 theorem wpHart_reserve {k : Prog} {r : Option HartId} :
-    resvVar γs r ⊢@{IProp GF} (resvVar γs (some h) -∗ wpHart γs g h k gh gh) -∗
+    resvVar γs r ⊢@{PROP} (resvVar γs (some h) -∗ wpHart γs g h k gh gh) -∗
       wpHart γs g h (.reserve k) rh gh := by
   iintro Hr K
   iapply wpHart_reserve_acc
@@ -197,7 +197,7 @@ theorem wpHart_reserve {k : Prog} {r : Option HartId} :
 theorem wpHart_release_acc {k : Prog} :
     (|={⊤,∅}=> ∃ r, resvVar γs r ∗
       (resvVar γs none ={∅,⊤}=∗ wpHart γs g h k gh gh))
-      ⊢@{IProp GF} wpHart γs g h (.release k) rh gh := by
+      ⊢@{PROP} wpHart γs g h (.release k) rh gh := by
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
@@ -215,7 +215,7 @@ theorem wpHart_release_acc {k : Prog} :
 
 /-- `release`: the hart gives the reservation back. -/
 theorem wpHart_release {k : Prog} {r : Option HartId} :
-    resvVar γs r ⊢@{IProp GF} (resvVar γs none -∗ wpHart γs g h k gh gh) -∗
+    resvVar γs r ⊢@{PROP} (resvVar γs none -∗ wpHart γs g h k gh gh) -∗
       wpHart γs g h (.release k) rh gh := by
   iintro Hr K
   iapply wpHart_release_acc
@@ -230,7 +230,7 @@ theorem wpHart_release {k : Prog} {r : Option HartId} :
 
 /-- `jump l`: the hart continues with the code at `l`. -/
 theorem wpHart_jump {l : Label} :
-    wpHart γs g h (code l) gh gh ⊢@{IProp GF} wpHart γs g h (.jump l) rh gh := by
+    wpHart γs g h (code l) gh gh ⊢@{PROP} wpHart γs g h (.jump l) rh gh := by
   iintro K
   iapply wpHart_lift
   iintro %μ Hμ
@@ -242,7 +242,7 @@ theorem wpHart_jump {l : Label} :
   iframe Hμ K
 
 /-- `halt`: the hart loops in place for ever. -/
-theorem wpHart_halt : ⊢@{IProp GF} wpHart γs g h .halt rh gh := by
+theorem wpHart_halt : ⊢@{PROP} wpHart γs g h .halt rh gh := by
   iapply (wpHart_coind (rh := rh) (gh := gh) (m := fun _ : Unit => .halt)
     (I := fun _ => iprop(emp))) $$ [] %() []
   · iintro !> %gh' %_ #IH %_ -
@@ -269,7 +269,7 @@ def popEvents : List Nat → List Event
 may open invariants. -/
 theorem wpDev_top_acc :
     (|={⊤,∅}=> ∀ d, ⌜d = .top ∨ d = .pop⌝ ={∅,⊤}=∗ wpDev γs g d gh gh)
-      ⊢@{IProp GF} wpDev γs g .top rh gh := by
+      ⊢@{PROP} wpDev γs g .top rh gh := by
   iintro H
   iapply wpDev_lift
   iintro %μ %es %_ ⟨Hμ, He, Ho⟩
@@ -284,7 +284,7 @@ theorem wpDev_top_acc :
 
 /-- At its loop head the device stays or takes its pop arm. -/
 theorem wpDev_top :
-    (∀ d, ⌜d = .top ∨ d = .pop⌝ -∗ wpDev γs g d gh gh) ⊢@{IProp GF} wpDev γs g .top rh gh := by
+    (∀ d, ⌜d = .top ∨ d = .pop⌝ -∗ wpDev γs g d gh gh) ⊢@{PROP} wpDev γs g .top rh gh := by
   iintro K
   iapply wpDev_top_acc
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
@@ -301,7 +301,7 @@ theorem wpDev_pop_acc :
       (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
         outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) ={∅,⊤}=∗
           wpDev γs g .top gh gh))
-      ⊢@{IProp GF} wpDev γs g .pop rh gh := by
+      ⊢@{PROP} wpDev γs g .pop rh gh := by
   iintro H
   iapply wpDev_lift
   iintro %μ %es₀ %heras ⟨Hμ, He', Hb'⟩
@@ -340,7 +340,7 @@ the era's bytes and the events so far.  The continuation learns that the events 
 eras with era `g` open, and that the era's bytes are those emitted since the last power
 event. -/
 theorem wpDev_pop {q bs : List Nat} {es : List Event} :
-    queueVar γs q ⊢@{IProp GF} outVar γs bs -∗ eventsVar es -∗
+    queueVar γs q ⊢@{PROP} outVar γs bs -∗ eventsVar es -∗
       (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
         outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ wpDev γs g .top gh gh) -∗
       wpDev γs g .pop rh gh := by

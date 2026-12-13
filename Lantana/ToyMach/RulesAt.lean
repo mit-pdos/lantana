@@ -29,9 +29,9 @@ open scoped Lantana.Measure
 open Iris.ProgramLogic (PrimStep)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
-  [TemporalInterp Expr State Event (IProp GF)] {rh gh : lwp.Hyp Expr Val (IProp GF)}
+variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS Idx GS]
+  [TemporalGS Expr State Event Lv GS] [ToyGS GS]
+  [TemporalInterp Expr State Event PROP] {rh gh : lwp.Hyp Expr Val PROP}
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
@@ -40,7 +40,7 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 /-- A fairness witness of an assumption `f` whose count the hart's weakest precondition holds,
 allocated at its count. -/
 theorem wpHartAt_wit_alloc {m : Prog} {f : Idx} (hf : ThOwns i f) :
-    (∀ k, Fair.wit k f (c f) -∗ wpHartAt γs g h i c B m rh gh) ⊢@{IProp GF}
+    (∀ k, Fair.wit k f (c f) -∗ wpHartAt γs g h i c B m rh gh) ⊢@{PROP}
       wpHartAt γs g h i c B m rh gh := by
   iintro H
   iunfold wpHartAt
@@ -56,7 +56,7 @@ theorem wpHartAt_wit_alloc {m : Prog} {f : Idx} (hf : ThOwns i f) :
 /-- A fairness witness of an assumption `f` that the device's thread `i` owns, allocated at its
 count. -/
 theorem wpDevAt_wit_alloc {d : DevProg} {f : Idx} (hf : f.owner = i) :
-    (∀ k, Fair.wit k f (c f) -∗ wpDevAt γs g i c B d rh gh) ⊢@{IProp GF}
+    (∀ k, Fair.wit k f (c f) -∗ wpDevAt γs g i c B d rh gh) ⊢@{PROP}
       wpDevAt γs g i c B d rh gh := by
   iintro H
   iunfold wpDevAt
@@ -71,7 +71,7 @@ theorem wpDevAt_wit_alloc {d : DevProg} {f : Idx} (hf : f.owner = i) :
 
 /-- The era's certificate, for the weakest precondition of its hart. -/
 theorem wpHartAt_isEra {m : Prog} :
-    (isEra g γs -∗ wpHartAt γs g h i c B m rh gh) ⊢@{IProp GF}
+    (isEra g γs -∗ wpHartAt γs g h i c B m rh gh) ⊢@{PROP}
       wpHartAt γs g h i c B m rh gh := by
   iintro H
   iunfold wpHartAt
@@ -82,7 +82,7 @@ theorem wpHartAt_isEra {m : Prog} :
 
 /-- The era's certificate, for the weakest precondition of its device. -/
 theorem wpDevAt_isEra {d : DevProg} :
-    (isEra g γs -∗ wpDevAt γs g i c B d rh gh) ⊢@{IProp GF}
+    (isEra g γs -∗ wpDevAt γs g i c B d rh gh) ⊢@{PROP}
       wpDevAt γs g i c B d rh gh := by
   iintro H
   iunfold wpDevAt
@@ -92,7 +92,7 @@ theorem wpDevAt_isEra {d : DevProg} :
   iapply Hwp $$ Hera Hc Hb
 
 theorem wpHartAt_fupd {m : Prog} :
-    (|={⊤}=> wpHartAt γs g h i c B m rh gh) ⊢@{IProp GF}
+    (|={⊤}=> wpHartAt γs g h i c B m rh gh) ⊢@{PROP}
       wpHartAt γs g h i c B m rh gh := by
   iintro H
   iunfold wpHartAt
@@ -104,7 +104,7 @@ theorem wpHartAt_fupd {m : Prog} :
   iapply H $$ Hera Hc Hb
 
 theorem wpDevAt_fupd {d : DevProg} :
-    (|={⊤}=> wpDevAt γs g i c B d rh gh) ⊢@{IProp GF}
+    (|={⊤}=> wpDevAt γs g i c B d rh gh) ⊢@{PROP}
       wpDevAt γs g i c B d rh gh := by
   iintro H
   iunfold wpDevAt
@@ -116,7 +116,7 @@ theorem wpDevAt_fupd {d : DevProg} :
   iapply H $$ Hera Hc Hb
 
 theorem wpHartAt_mupd {m : Prog} :
-    (|={⊤}=>m wpHartAt γs g h i c B m rh gh) ⊢@{IProp GF}
+    (|={⊤}=>m wpHartAt γs g h i c B m rh gh) ⊢@{PROP}
       wpHartAt γs g h i c B m rh gh := by
   iintro H
   iunfold wpHartAt
@@ -128,7 +128,7 @@ theorem wpHartAt_mupd {m : Prog} :
   iapply H $$ Hera Hc Hb
 
 theorem wpDevAt_mupd {d : DevProg} :
-    (|={⊤}=>m wpDevAt γs g i c B d rh gh) ⊢@{IProp GF}
+    (|={⊤}=>m wpDevAt γs g i c B d rh gh) ⊢@{PROP}
       wpDevAt γs g i c B d rh gh := by
   iintro H
   iunfold wpDevAt
@@ -145,7 +145,7 @@ theorem wpDevAt_mupd {d : DevProg} :
 the shape of `wpHart_lift`: the step keeps the counts; it is paid by the ledger if every step of
 `m` lands below `m`, and otherwise by a large unit of each obligation of `B`. -/
 theorem wpHartAt_lift {m : Prog} (hl : ∀ k, m ≠ .load k) (hs : ∀ v k, m ≠ .store v k) :
-    (⌜∀ μ m' μ', HartStep h m μ m' μ' → Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ⊢@{IProp GF}
+    (⌜∀ μ m' μ', HartStep h m μ m' μ' → Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ⊢@{PROP}
       (∀ μ, eraMirror γs μ ={⊤,∅}=∗
         ∀ m' μ', ⌜HartStep h m μ m' μ'⌝ ={∅,⊤}=∗
           eraMirror γs μ' ∗ wpHartAt γs g h i c B m' gh gh) -∗
@@ -186,7 +186,7 @@ invariants; the ledger pays. -/
 theorem wpHartAt_send_acc {b : Nat} {k : Prog} :
     (|={⊤,∅}=> ∃ q, queueVar γs q ∗
       (queueVar γs (q ++ [b]) ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh))
-      ⊢@{IProp GF} wpHartAt γs g h i c B (.send b k) rh gh := by
+      ⊢@{PROP} wpHartAt γs g h i c B (.send b k) rh gh := by
   iintro H
   iapply wpHartAt_lift (m := .send b k) (fun _ => nofun) (fun _ _ => nofun) $$ []
   · ileft
@@ -214,7 +214,7 @@ may open invariants; the ledger pays. -/
 theorem wpHartAt_reserve_acc {k : Prog} :
     (|={⊤,∅}=> ∃ r, resvVar γs r ∗
       (resvVar γs (some h) ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh))
-      ⊢@{IProp GF} wpHartAt γs g h i c B (.reserve k) rh gh := by
+      ⊢@{PROP} wpHartAt γs g h i c B (.reserve k) rh gh := by
   iintro H
   iapply wpHartAt_lift (m := .reserve k) (fun _ => nofun) (fun _ _ => nofun) $$ []
   · ileft
@@ -241,7 +241,7 @@ may open invariants; the ledger pays. -/
 theorem wpHartAt_release_acc {k : Prog} :
     (|={⊤,∅}=> ∃ r, resvVar γs r ∗
       (resvVar γs none ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh))
-      ⊢@{IProp GF} wpHartAt γs g h i c B (.release k) rh gh := by
+      ⊢@{PROP} wpHartAt γs g h i c B (.release k) rh gh := by
   iintro H
   iapply wpHartAt_lift (m := .release k) (fun _ => nofun) (fun _ _ => nofun) $$ []
   · ileft
@@ -266,7 +266,7 @@ theorem wpHartAt_release_acc {k : Prog} :
 /-- `jump l` at exact counts and the bill `B`: the hart continues with the code at `l`, paid by a
 large unit of each obligation of `B`, which also refills the ledger at the rank of that code. -/
 theorem wpHartAt_jump {l : Label} :
-    Obl.fuels B hartLarge ⊢@{IProp GF} wpHartAt γs g h i c B (code l) gh gh -∗
+    Obl.fuels B hartLarge ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
       wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro Hf K
   iapply wpHartAt_lift (m := .jump l) (fun _ => nofun) (fun _ _ => nofun) $$ [Hf]
@@ -281,7 +281,7 @@ theorem wpHartAt_jump {l : Label} :
   iframe Hμ K
 
 /-- `halt` at exact counts: a halted hart, with the empty bill, loops in place for ever. -/
-theorem wpHartAt_halt : ⊢@{IProp GF} wpHartAt γs g h i c ∅ .halt rh gh :=
+theorem wpHartAt_halt : ⊢@{PROP} wpHartAt γs g h i c ∅ .halt rh gh :=
   wpHart_halt.trans (wpHartAt_of_wpHart i c)
 
 /-! ## Steps that attempt an assumption -/
@@ -291,7 +291,7 @@ theorem wpHartAt_halt : ⊢@{IProp GF} wpHartAt γs g h i c ∅ .halt rh gh :=
 older store and the witness gets a credit; the counts after it are `loadCounts i t' c`. -/
 theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {kw : FairWitId}
     (he : c (.visible i t) = e) (ht : t < l₀.length) :
-    storesSnap γs l₀ ⊢@{IProp GF} Fair.wit kw (.visible i t) e -∗
+    storesSnap γs l₀ ⊢@{PROP} Fair.wit kw (.visible i t) e -∗
       (|={⊤,∅}=> ∀ (l : List Nat) (t' v : Nat), ⌜l[t']? = some v⌝ -∗ storesSnap γs l -∗
         (⌜t ≤ t'⌝ ∨ ⌜t' < t⌝ ∗ Fair.cred kw 1) ={∅,⊤}=∗
           wpHartAt γs g h i (loadCounts i t' c) B (k v) gh gh) -∗
@@ -338,7 +338,7 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
     iunfold eraMirror
     iframe Hs Hr Hq Hc Hwp
   · have hlt : t' < t := Nat.lt_of_not_le htt
-    have hO := Fair.outcomes_singleton (PROP := IProp GF) mv kw (.visible i t) e
+    have hO := Fair.outcomes_singleton (PROP := PROP) mv kw (.visible i t) e
     rw [hmoves.visible_eq_drop t hn hlt] at hO
     ihave HO := hO $$ Hw HO
     icases Fair.countsOn_outcome_drop (S := ThOwns i) (f := .visible i t) ⟨rfl, nofun⟩
@@ -358,7 +358,7 @@ open invariants: the hart reads the value `v` of some store `t'` and gets a snap
 stores that holds it, and each witness of `R` gets a credit or is discharged.  The counts after
 the load are `loadCounts i t' c`.  The ledger pays. -/
 theorem wpHartAt_load_obl_acc {k : Nat → Prog} {R : OblIds} :
-    Wit.layers R ⊢@{IProp GF}
+    Wit.layers R ⊢@{PROP}
       (|={⊤,∅}=> ∀ (l : List Nat) (t' v : Nat), ⌜l[t']? = some v⌝ -∗ storesSnap γs l -∗
         Wit.creds R ={∅,⊤}=∗ wpHartAt γs g h i (loadCounts i t' c) B (k v) gh gh) -∗
       wpHartAt γs g h i c B (.load k) rh gh := by
@@ -403,7 +403,7 @@ the reservation, it is blocked and stays at the store.  The ledger pays either s
 theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
     (|={⊤,∅}=> ∃ l, storesHalf γs l ∗
       ((storesHalf γs (l ++ [v]) ={∅,⊤}=∗ wpHartAt γs g h i c B k gh gh) ∧
-        (storesHalf γs l ={∅,⊤}=∗ wpHartAt γs g h i c B (.store v k) gh gh))) ⊢@{IProp GF}
+        (storesHalf γs l ={∅,⊤}=∗ wpHartAt γs g h i c B (.store v k) gh gh))) ⊢@{PROP}
       wpHartAt γs g h i c B (.store v k) rh gh := by
   iintro H
   iapply wpHartAt_lift_gen
@@ -459,7 +459,7 @@ with a large unit of each obligation of the bill `B` as its payment: the device 
 arm and the payment comes back, or it stays, spends the payment, and the witness gets a
 credit. -/
 theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
-    Fair.wit kw (.arm i) e ⊢@{IProp GF} Obl.fuels B ℵ -∗
+    Fair.wit kw (.arm i) e ⊢@{PROP} Obl.fuels B ℵ -∗
       (|={⊤,∅}=> ((Obl.fuels B ℵ ={∅,⊤}=∗ wpDevAt γs g i (addGrant (.arm i) c) B .pop gh gh) ∧
         (Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top gh gh))) -∗
       wpDevAt γs g i c B .top rh gh := by
@@ -493,7 +493,7 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     have hm := hmoves mv hmv
     have hp : ¬ (Expr.dev g .top = Expr.dev g .pop) := nofun
     rw [hm.counts_eq_of_not hp c]
-    have hO := Fair.outcomes_singleton (PROP := IProp GF) mv kw (.arm i) e
+    have hO := Fair.outcomes_singleton (PROP := PROP) mv kw (.arm i) e
     rw [hm.arm_eq_drop hp] at hO
     ihave HO := hO $$ Hw HO
     icases Fair.countsOn_outcome_drop (S := fun f : Idx => f.owner = i) (f := .arm i) rfl he
@@ -526,7 +526,7 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
 obligation of `B`, with the queue, the era's bytes and the events supplied under an update that
 may open invariants, as `wpDev_pop_acc`; the step keeps the counts. -/
 theorem wpDevAt_pop_acc :
-    Obl.fuels B ℵ ⊢@{IProp GF}
+    Obl.fuels B ℵ ⊢@{PROP}
       (|={⊤,∅}=> ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
         (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) ={∅,⊤}=∗
@@ -584,7 +584,7 @@ theorem wpDevAt_pop_acc :
 obligation of the bill `B`: after the step the caller, given the half of the record of the bill,
 proves the loop head at a bill of its choice in a model update. -/
 theorem wpDevAt_pop_acc_mupd :
-    Obl.fuels B ℵ ⊢@{IProp GF}
+    Obl.fuels B ℵ ⊢@{PROP}
       (|={⊤,∅}=> eraOver g ∨ ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
         (⌜Eras es g true ∧ bs = openBytes es⌝ -∗ queueVar γs q.tail -∗
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ billIs i B -∗
@@ -649,8 +649,8 @@ theorem wpDevAt_pop_acc_mupd :
     ihave HG : ledgerEntry i (Expr.dev g .top) B $$ [Hent HG]
     · iapply Hent $$ HG
     imod Hl $$ %(Expr.dev g .top) %B HG with ⟨Hl, Hb₀⟩
-    have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i (Expr.dev g .top)) := by
-      simpa using haltedMirror_step (GF := GF) hi hstep'
+    have hH : haltedMirror (PROP := PROP) tp ⊢ haltedMirror (tp.set i (Expr.dev g .top)) := by
+      simpa using haltedMirror_step (PROP := PROP) hi hstep'
     have hok := hS.step hi hstep'
     have hc := keepsCrashed_dev i g .pop K tp _ _ _ _ _ hK hi hstep'
     simp only [fill_eq, List.append_nil] at hok hc ⊢
@@ -743,8 +743,8 @@ theorem wpDevAt_pop_acc_mupd :
     iintro HG - Hc - -
     imod Hl $$ %(Expr.dev g .pop) %∅ [HG] with ⟨Hl, Hb⟩
     · iapply ledgerEntry_dev_empty i g .pop $$ HG
-    have hH : haltedMirror (GF := GF) tp ⊢ haltedMirror (tp.set i (Expr.dev g .pop)) := by
-      simpa using haltedMirror_step (GF := GF) hi hstep'
+    have hH : haltedMirror (PROP := PROP) tp ⊢ haltedMirror (tp.set i (Expr.dev g .pop)) := by
+      simpa using haltedMirror_step (PROP := PROP) hi hstep'
     have hok := hS.step hi hstep'
     have hc := keepsCrashed_dev i g .pop K tp _ _ _ _ _ hK hi hstep'
     simp only [fill_eq, List.append_nil] at hok hc ⊢
@@ -775,7 +775,7 @@ section Lap
 open Iris.Std
 
 /-- `n` large units of each obligation of `B`: the boundaries of `n` instructions. -/
-def lapFuels (B : OblIds) : Nat → IProp GF
+def lapFuels (B : OblIds) : Nat → PROP
   | 0 => iprop(emp)
   | n + 1 => iprop(Obl.fuels B hartLarge ∗ lapFuels B n)
 
@@ -789,14 +789,14 @@ of each obligation of `B`, at the layer `ℓ`. -/
 def lapPackage (B : OblIds) (ℓ : Layer) (n : Nat) : OblMap (Layer × Measure) :=
   FiniteMap.ofSet (ℓ, lapMeasure n) B
 
-omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
-  [TemporalInterp Expr State Event (IProp GF)]
+omit [DecGS PROP K] [TemporalGS Expr State Event Lv GS] [ToyGS GS]
+  [TemporalInterp Expr State Event PROP]
 
 theorem lapFuels_succ (B : OblIds) (n : Nat) :
-    lapFuels (GF := GF) B (n + 1) ⊣⊢ Obl.fuels B hartLarge ∗ lapFuels B n := .rfl
+    lapFuels (PROP := PROP) B (n + 1) ⊣⊢ Obl.fuels B hartLarge ∗ lapFuels B n := .rfl
 
 /-- The empty bill has the fuel of every lap. -/
-theorem lapFuels_empty : ∀ n : Nat, ⊢ lapFuels (GF := GF) ∅ n
+theorem lapFuels_empty : ∀ n : Nat, ⊢ lapFuels (PROP := PROP) ∅ n
   | 0 => by
     unfold lapFuels
     iempintro
@@ -808,7 +808,7 @@ theorem lapFuels_empty : ∀ n : Nat, ⊢ lapFuels (GF := GF) ∅ n
 
 /-- The fuel `lapMeasure n` of each obligation of `B` is `n` large units of each. -/
 theorem lapFuels_of_set (B : OblIds) (ℓ : Layer) :
-    ∀ n : Nat, ([∗set] f ∈ B, Obl.fuel (PROP := IProp GF) f ℓ (lapMeasure n)) ⊢ lapFuels B n
+    ∀ n : Nat, ([∗set] f ∈ B, Obl.fuel (PROP := PROP) f ℓ (lapMeasure n)) ⊢ lapFuels B n
   | 0 => by
     iintro -
     unfold lapFuels
@@ -824,20 +824,20 @@ theorem lapFuels_of_set (B : OblIds) (ℓ : Layer) :
 
 /-- The fuel `lapMeasure n` of one obligation is `n` large units of it. -/
 theorem lapFuels_singleton (k : OblId) (ℓ : Layer) (n : Nat) :
-    Obl.fuel (PROP := IProp GF) k ℓ (lapMeasure n) ⊢ lapFuels {k} n :=
+    Obl.fuel (PROP := PROP) k ℓ (lapMeasure n) ⊢ lapFuels {k} n :=
   (BigSepS.bigSepS_singleton (Φ := fun f => Obl.fuel f ℓ (lapMeasure n))).2.trans
     (lapFuels_of_set {k} ℓ n)
 
 /-- The package of a lap holds the fuel of the lap. -/
 theorem lapPackage_fuels (B : OblIds) (ℓ : Layer) (n : Nat) :
-    ([∗map] f ↦ lm ∈ lapPackage B ℓ n, Obl.fuel (PROP := IProp GF) f lm.1 lm.2) ⊢ lapFuels B n :=
+    ([∗map] f ↦ lm ∈ lapPackage B ℓ n, Obl.fuel (PROP := PROP) f lm.1 lm.2) ⊢ lapFuels B n :=
   (BigSepM.bigSepM_ofSet _ B (ℓ, lapMeasure n)).1.trans (lapFuels_of_set B ℓ n)
 
 /-- **A credit pays a lap**: a credit of the obligation witness `k`, with the package of a lap of
 `n` instructions, pays out `n` large units of each obligation of `B` and lowers the witness's
 budget. -/
 theorem lapPackage_refill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
-    Wit.fuels k ℓw α (lapPackage B ℓ n) ⊢@{IProp GF} Wit.cred k 1 ==∗
+    Wit.fuels k ℓw α (lapPackage B ℓ n) ⊢@{PROP} Wit.cred k 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Wit.fuels k ℓw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
   iintro Hfu Hcr
   imod Wit.fuels_decr k ℓw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
@@ -851,7 +851,7 @@ theorem lapPackage_refill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (�
 
 /-- A credit of the fairness witness `kw` pays a lap, as `lapPackage_refill`. -/
 theorem lapPackage_fair_refill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
-    Fair.fuels kw α (lapPackage B ℓ n) ⊢@{IProp GF} Fair.cred kw 1 ==∗
+    Fair.fuels kw α (lapPackage B ℓ n) ⊢@{PROP} Fair.cred kw 1 ==∗
       ∃ α₀ : Fuel, ⌜α₀ < α⌝ ∗ Fair.fuels kw α₀ (lapPackage B ℓ n) ∗ lapFuels B n := by
   iintro Hfu Hcr
   imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
@@ -866,18 +866,18 @@ theorem lapPackage_fair_refill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : 
 /-- Filling the package of a lap from the obligations' fuel, at a layer above the witness's. -/
 theorem lapPackage_fill (k : OblId) (ℓw : Layer) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat)
     (hl : ℓw < ℓ) :
-    Wit.fuels k ℓw α ∅ ⊢@{IProp GF} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
+    Wit.fuels k ℓw α ∅ ⊢@{PROP} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
       Wit.fuels k ℓw α (lapPackage B ℓ n) := by
-  have h := Wit.fuels_add_map (PROP := IProp GF) k ℓw α ∅ B ℓ (lapMeasure n) hl
+  have h := Wit.fuels_add_map (PROP := PROP) k ℓw α ∅ B ℓ (lapMeasure n) hl
   rw [OblMap.empty_union] at h
   exact h
 
 /-- Filling the package of a lap of a fairness witness from the obligations' fuel, at any
 layer. -/
 theorem lapPackage_fair_fill (kw : FairWitId) (α : Fuel) (B : OblIds) (ℓ : Layer) (n : Nat) :
-    Fair.fuels kw α ∅ ⊢@{IProp GF} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
+    Fair.fuels kw α ∅ ⊢@{PROP} ([∗set] f ∈ B, Obl.fuel f ℓ (lapMeasure n * ▽)) ==∗
       Fair.fuels kw α (lapPackage B ℓ n) := by
-  have h := Fair.fuels_add_map (PROP := IProp GF) kw α ∅ B ℓ (lapMeasure n)
+  have h := Fair.fuels_add_map (PROP := PROP) kw α ∅ B ℓ (lapMeasure n)
   rw [OblMap.empty_union] at h
   exact h
 
