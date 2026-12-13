@@ -9,8 +9,7 @@ public import Lantana
 /-! Tests for the ranks of a world (`Lantana/BaseLogic/Ranks/OrdinalRank.lean`), at a world that
 is a variable: its ranks are the ordinals, written `0`, `r + 1` and `max a b` or with the
 operations of the rank order; instance search ranks a proposition and compares ranks in either
-spelling, `rank_decide` decides comparisons, and the levels of the ranks are those of the
-ordinals. -/
+spelling, and `rank_decide` decides comparisons. -/
 
 namespace LantanaTest.Ranks
 
@@ -67,13 +66,5 @@ example : r < r + 1 ∧ Rank.succ r ≤ r + 2 ∧ r + 1 ≠ r ∧ Rank.succ (r +
 
 example (P : IProp GF) [HasRank P (r + 1)] : Fits (r + 3) (inv N P) :=
   HasRank.fits_of_le (by rank_decide)
-
-/-! ## The levels of the ranks
-
-The ranks of a tower order its levels (`Level.ofRank`); at a world they are the ordinals, whose
-levels are `Ordinal.instLevel`: the two are one instance, up to the unfolding of instances. -/
-
-example : (Level.ofRank : Level GF.I) = Ordinal.instLevel := by
-  with_reducible_and_instances rfl
 
 end LantanaTest.Ranks

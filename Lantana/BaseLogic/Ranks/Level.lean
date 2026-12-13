@@ -5,14 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Prelude.Level
+public import Lantana.Prelude.OrdinalLevel
 public import NoStepIndex.Model.Tower.Rank
 
 /-! # Ranks as levels
 
 The ranks of a tower are levels (`Level.ofRank`): the order of levels is the order of the ranks,
 with the same least element and successors, so the maximum of levels is the maximum of ranks
-(`Level.max_eq_rank_max`). At a world, whose ranks are the ordinals, `Level.ofRank` is the
-instance `Ordinal.instLevel` up to the unfolding of instances. -/
+(`Level.max_eq_rank_max`). At the ordinals, the ranks of a world, `Level.ofRank` is the instance
+`Ordinal.instLevel` up to the unfolding of instances. -/
 
 @[expose] public noncomputable section
 
@@ -36,6 +37,10 @@ instance Level.ofRank {I : Type u} [Rank I] : Level I where
 
 theorem Level.max_eq_rank_max {I : Type u} [Rank I] (a b : I) :
     Level.max a b = Rank.max a b := rfl
+
+/-- At the ordinals, the ranks of a world, the two orders of levels are one instance. -/
+example : (Level.ofRank : Level Ordinals.Ordinal.{u}) = Ordinal.instLevel := by
+  with_reducible_and_instances rfl
 
 end Lantana
 
