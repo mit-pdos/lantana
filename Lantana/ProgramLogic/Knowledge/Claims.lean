@@ -32,7 +32,9 @@ Vafeiadis, POPL 2012; `docs/consistent-knowledge.md`).
 * **What is known** (`lwp.Claims.known`) is consistent (`lwp.Claims.known_consistent`), so its
   claims run with no licence (`lwp.Claims.known_lwp`, `lwp.Claims.known_lwp_run`); a claim is
   made known by `lwp.Claims.known_intro`, `lwp.Claims.known_coind` or `lwp.Claims.known_fix`,
-  against an arbitrary global knowledge. -/
+  against an arbitrary global knowledge. What is known for a larger validity is consistent for
+  a family whose validity it entails (`lwp.Claims.consistent_known_of`); a claim whose
+  precondition is false is valid (`lwp.Claims.valid_of_pre_false`). -/
 
 @[expose] public noncomputable section
 
@@ -164,6 +166,14 @@ theorem valid_elim (i : ThreadId) :
   letI := A.dec G
   forall_elim (Ψ := fun i => iprop(A.pre G c i -∗
     lWP⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})) i
+
+/-- A claim whose precondition is false is valid. -/
+theorem valid_of_pre_false {P : PROP} (h : ∀ i, A.pre G c i ⊢ False) : P ⊢ A.valid s J G c := by
+  letI := A.dec G
+  unfold valid
+  iintro - %i Hpre
+  iexfalso
+  iapply h i $$ Hpre
 
 variable (A) in
 /-- **Running a claim** under the licence, at an interface that contains the licence of `G`
@@ -361,6 +371,13 @@ theorem known_fix {P : PROP} (h : ∀ G, A.Global s J G → (P ⊢ G c) → P �
 
 /-- **What is known is consistent.** -/
 theorem known_consistent : A.Consistent s J (A.known s J) := fun c => known_elim c
+
+/-- **A family inside a larger knowledge.** What is known for a validity `V` is consistent for the
+family `A` when `V` at it entails the validity of `A`. -/
+theorem consistent_known_of {V : (C → PROP) → C → PROP}
+    (h : ∀ c, V (NoStepIndex.known V) c ⊢ A.valid s J (NoStepIndex.known V) c) :
+    A.Consistent s J (NoStepIndex.known V) :=
+  fun c => (known_elim c).trans (h c)
 
 /-- **Use.** A claim that is known, from its precondition, is client code against the ambient
 interface, at the decoder at what is known. -/
