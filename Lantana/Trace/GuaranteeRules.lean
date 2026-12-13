@@ -15,7 +15,8 @@ antecedent), the atoms of the state and the events (`StateEventsFact`, `StateFac
 separating conjunctions, and the canonical property `TrProp.canonAt` with its completeness. The
 rules of a family of guarantees use that the persistence modality of the logic commutes with
 universal quantification (`BIPersistentlyForall`, part of `LogicG`). Guarantees are inferred
-from the shape of `P` in `Lantana.Trace.GuaranteeInfer`. See `docs/trace-without-step-indexing.md`, §3–§4.
+from the shape of `P` in `Lantana.Trace.GuaranteeInfer`. See
+`docs/trace-without-step-indexing.md`, §3–§4.
 -/
 @[expose] public noncomputable section
 

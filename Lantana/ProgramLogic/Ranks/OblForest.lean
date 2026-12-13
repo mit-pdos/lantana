@@ -12,7 +12,8 @@ public import Lantana.ProgramLogic.Ranks.TemporalRegistry
 In the tower, the predicates of the interface (`Par.kids`, `Th.*`, `Obl.assigned`,
 `Obl.discharged`, `Obl.fuel`, `Wit.*`, `Fair.*`) have the least rank, and the invariant
 `Obl.inv N k P R` has the rank above the larger of the ranks of `P` and `R`
-(`Obl.inv_hasRank`). -/
+(`Obl.inv_hasRank`); stored under any label, it fits at the rank above the label's
+(`Obl.fits_inv`). -/
 
 @[expose] public noncomputable section
 
@@ -59,6 +60,14 @@ instance Obl.inv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
     [RankEq (Rank.succ r) t] : HasRank (Obl.inv N k P R) t := by
   obtain ⟨rfl⟩ := e
   unfold Obl.inv; infer_instance
+
+/-- The invariant of an obligation whose content is stored under a label of rank `r` fits at
+`Rank.succ r`. -/
+theorem Obl.fits_inv [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
+    {c : Label GF.I (GRes GF.G) GF.F GF.U} [Stored (Obl.content k P R) c] :
+    Fits (Rank.succ c.1) (Obl.inv N k P R) := by
+  unfold Obl.inv Model.OPreds.oblInv Model.OSat.oinv Mask.inv
+  exact Fits.sep (HasRank.fits_of_le (Rank.zero_le _)) (fits_invL N c)
 
 instance Wit.layer_hasRank (k : OblId) (ℓ : Layer) :
     HasRank (Wit.layer (PROP := IProp GF) k ℓ) Rank.zero := by

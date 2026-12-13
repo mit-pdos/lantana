@@ -33,21 +33,24 @@ Its *readings*, `Readings Expr State Event Tag`, are trace properties and mentio
 | `linkSpec tags` | the reading of the link at the registered tags |
 | `deadSpec` | the reading of the dead state |
 
-Its `Spec Expr State Event Tag s` extends the readings with the resources, for promises whose
-formulas fit at the rank `s`:
+Its `Spec Expr State Event PROP Tag s` extends the readings with the resources, for promises at
+the level `s`:
 
 | field | what it is |
 |---|---|
 | `N` | the namespace of the group: the registry's invariant is at `S.regN = N.@"reg"`, the invariant of promise `k` at `S.oblN.@k`, with `S.oblN = N.@"obl"` |
 | `layer t` | the layer of a promise with tag `t` |
-| `link tags`, `link_hasRank`, `guar_link` | a resource of rank zero that ties the registered tags to the state, and the proof that it guarantees `linkSpec tags` |
-| `dead`, `dead_hasRank`, `guar_dead` | what is left once the group has crashed (persistent, of rank zero), and the proof that it guarantees `deadSpec` |
+| `labels c` | the labels under which the contents of the group's promises are stored |
+| `link tags`, `guar_link` | a resource that ties the registered tags to the state, and the proof that it guarantees `linkSpec tags` at the level `s` |
+| `dead`, `guar_dead` | what is left once the group has crashed (persistent), and the proof that it guarantees `deadSpec` at the level `s` |
 
-The registry stores the formulas of its promises under an existential (§3), so they range over
-the propositions of one rank, `s`: the registry is stored in an invariant and must have a rank,
-which an existential over propositions of every rank would not have.  The link and the dead
-state have rank zero, so that the registry's content has the rank `Rank.succ s` of the live
-registry (§3).  ToyMach's eras take `s = Rank.zero`.
+The registry stores the formulas of its promises under an existential (§3), each with the label
+of its content among the group's `labels`.  On the tower the registry is stored in an invariant
+and must have a rank, which an existential over the labels of every rank would not have: a
+group is ranked (`Spec.Ranked`, `Lantana.Trace.Ranks.CrashRegistry.Basic`) when its labels are
+those of rank at most `s` and its link and dead state have rank zero, so that the registry's
+content has the rank `Rank.succ s` of the live registry (§3) and is stored natively.  ToyMach's
+eras take `s = Rank.zero`.
 
 The readings are separate because they are needed where no ghost state exists: the adequacy
 theorem asks for the formula a run satisfies, and for what follows from it on traces, before
@@ -73,7 +76,7 @@ members, and the killer for the last one.
 |---|---|---|
 | `own γ k t p` | promise `k` has tag `t` and parent `p` | the member that may discharge or move `k` |
 | `kids γ p K` | the children of node `p` are `K` | for a thread node, the member thread; for a promise, the member that may make promises below it or discharge it |
-| `promisePers S k t P Q` | the persistent part of the until of `k` (`docs/adequacy.md`, §4.4), with the formulas `P Q : IPropAt GF s` and the readings of `t` | the member that made `k`; it is persistent |
+| `promisePers S k t P Q` | the persistent part of the until of `k` (`docs/adequacy.md`, §4.4), with the formulas `P Q` and the readings of `t`, its content stored under a label of the group | the member that made `k`; it is persistent |
 | `members γ js` | half of the record of the members: the threads with a node are exactly those of `js` | whoever may change the membership or crash the group |
 
 The record `kids γ p K` is not the model's predicate `Par.kids p K`.  The registry holds the
@@ -85,20 +88,25 @@ and ending one both take the outer half.  Its holder therefore knows which threa
 node, which the crash needs (§5).  A group with fixed members leaves the half with the killer.
 A group whose members come and go keeps it in an invariant of its own.
 
-The cameras are those of the class `CrashRegistryG GF Tag`.  The children's records use the
+The cameras are those of the class `CrashRegistryG GS Tag`.  The children's records use the
 model's camera of children maps.  The record of the members is over a type `Member` of its
 own, so that it cannot clash with a client's ghost variable over lists of numbers.
 
 ## 3. What the registry holds, and opening it
 
 ```lean
-def live (S : Spec Expr State Event Tag s) (γ : Names) (tags : OblMap Tag) : IProp GF :=
+def promisePers (S : Spec Expr State Event PROP Tag s) (k : OblId) (t : Tag) (P _Q : PROP) :
+    PROP :=
+  iprop(∃ (c : K) (_ : Stored (Obl.content k P (untilDischarged s k (S.goal t))) c)
+    (_ : S.labels c), untilIGuarPers s (S.oblN.@k) k P (S.left t) (S.goal t))
+def live (S : Spec Expr State Event PROP Tag s) (γ : Names) (tags : OblMap Tag) : PROP :=
   iprop(∃ l, logAuth γ l ∗ core S γ tags l ∗
-    [∗list] x ∈ l, ∃ P Q : IPropAt GF s, promisePers S x.1 x.2 P Q)
-def content (S : Spec Expr State Event Tag s) (γ : Names) : IProp GF :=
+    [∗list] x ∈ l, ∃ P Q : PROP, promisePers S x.1 x.2 P Q)
+def content (S : Spec Expr State Event PROP Tag s) (γ : Names) : PROP :=
   iprop((∃ tags, live S γ tags ∗ S.link tags) ∨ S.dead)
-def registry (S : Spec Expr State Event Tag s) (γ : Names) : IProp GF :=
-  alwaysIGuar S.regN (content S γ) (spec S)
+def registry (S : Spec Expr State Event PROP Tag s) (γ : Names) {c : K}
+    [Stored (content S γ) c] : PROP :=
+  alwaysIGuarAt (Level.succ s) S.regN (content S γ) (spec S)
 ```
 
 While the group is live, `live S γ tags` holds, for the registered tags `tags`:
@@ -158,11 +166,14 @@ def Readings.spec (G : Readings Expr State Event Tag) : TrProp (EventCfg Expr St
   (∃ₜ tags : OblMap Tag, G.linkSpec tags ∧ₜ
      ∀ₜ (k : OblId) (t : Tag), ⌜get? tags k = some t⌝ₜ →ₜ (G.left t Uₜ G.goal t)) ∨ₜ G.deadSpec
 
-def spec (S : Spec Expr State Event Tag s) : TrProp (EventCfg Expr State Event) :=
+def spec (S : Spec Expr State Event PROP Tag s) : TrProp (EventCfg Expr State Event) :=
   S.toReadings.spec
 
-theorem guar_content : ⊢ content S γ ⊨ₜ spec S
+theorem guarAt_content : ⊢ content S γ ⊨ₜ[Level.succ s] spec S
 ```
+
+On the tower, for a ranked group, `guar_content : ⊢ content S γ ⊨ₜ spec S` is its form at the
+rank of the content.
 
 At every position of the run, either the group is dead, or there are tags such that the link's
 reading holds and every registered promise's until holds with the readings of its tag.  With
@@ -172,7 +183,10 @@ is one above its content's.
 ## 6. The members' operations
 
 Each operation is a lemma on `live S γ tags`, used between `registry_acc` and its closing
-(`Lantana/Trace/CrashRegistry/Operations.lean`; the last two rows are in `Basic.lean`).
+(`Lantana/Trace/CrashRegistry/Operations.lean`; the last two rows are in `Basic.lean`).  The
+creation and the discharges are stated there with the guarantees at the level `s` and the labels
+of the contents (`promise_create_at`, `promise_discharge_at`, …); the forms below, with
+formulas and resources of ranks at most `s`, are in `Lantana/Trace/Ranks/CrashRegistry/`.
 
 | operation | takes | gives |
 |---|---|---|
@@ -227,7 +241,9 @@ resource; a member may discharge with another.
 ## 7. The crash
 
 The killer holds `registry S γ` and `members γ js`.  Its crashing step empties the registry
-(`Lantana/Trace/CrashRegistry/Crash.lean`).  Three lemmas say what happens:
+(`Lantana/Trace/CrashRegistry/Crash.lean`, with `crash_at`, `crash_close_si_at` and
+`crash_close_at` for a fact that guarantees the goals at the level `s`; the forms below are in
+`Lantana/Trace/Ranks/CrashRegistry/Crash.lean`).  Three lemmas say what happens:
 
 | lemma | what it does |
 |---|---|

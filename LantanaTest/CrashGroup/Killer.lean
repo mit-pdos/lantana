@@ -72,7 +72,7 @@ theorem kill_crashes {tp : ThreadPool Exp} {σ : St} {js : List ThreadId} (hS : 
   · exact h₁.resolve_right fun h => by rw [hn] at h; cases h
   · exact h₂.resolve_right fun h => by rw [hn] at h; cases h
 
-variable [CrashRegistryG GF Tag]
+variable [CrashRegistryG GF.G Tag]
 
 /-- The killer kills or gives up. -/
 theorem killer_spec (γ : Names) :

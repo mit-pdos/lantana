@@ -200,10 +200,11 @@ theorem guar_deadRec (i : ThreadId) :
     exact .inr h
 
 /-- The group of the two workers. -/
-def groupS : Spec Exp St Empty (GF := GF) Tag Rank.zero where
+def groupS : Spec Exp St Empty (IProp GF) Tag Rank.zero where
   toReadings := groupReadings
   N := registryN
   layer _ := 0
+  labels c := c.1 ≤ Rank.zero
   link tags := iprop(linkOf 1 tags ∗ linkOf 2 tags)
   guar_link tags := guar_state (fun _ tp => Linked tags tp) _ fun σ _ tp => by
     unfold linkOf
@@ -231,6 +232,11 @@ def groupS : Spec Exp St Empty (GF := GF) Tag Rank.zero where
     iintro ⟨Hs, Hd⟩
     iapply deadRec_state σ tp $$ Hs Hd
 
+instance groupS_ranked : (groupS (GF := GF)).Ranked where
+  labels_iff _ := .rfl
+  link_hasRank _ := by unfold groupS; infer_instance
+  dead_hasRank := by unfold groupS; infer_instance
+
 /-- The link of the group. -/
 theorem groupS_link (tags : OblMap Tag) :
     (groupS (GF := GF)).link tags ⊣⊢ linkOf 1 tags ∗ linkOf 2 tags := .rfl
@@ -254,7 +260,7 @@ theorem guar_groupS_left (t : Tag) (P : IProp GF) {r : GF.I} [HasRank P r] :
 
 /-! ## The membership -/
 
-variable [CrashRegistryG GF Tag]
+variable [CrashRegistryG GF.G Tag]
 
 /-- The membership invariant: the outer half of the record of the members, every worker a member
 or returned; or the dead state, once the group has crashed. -/

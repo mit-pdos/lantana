@@ -10,7 +10,7 @@ public import Lantana.ToyMach.Spec
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.BaseLogic.Invariants
 public import Lantana.Trace.GuaranteeRules
-public import Lantana.Trace.CrashRegistry.Basic
+public import Lantana.Trace.Ranks.CrashRegistry.Basic
 public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 public import Lantana.BaseLogic.Ghost.Lib.MonoList
@@ -132,7 +132,7 @@ class ToyGpreS (GF : WorldSig) where
   genG : ElemG GF MonoNat
   [billsG : GhostMapG GF.G ThreadId BillRecord ThreadMap]
   [haltedG : MonoListG GF.G (ThreadId × Nat × HartId)]
-  [registryG : CrashRegistryG GF Promise]
+  [registryG : CrashRegistryG GF.G Promise]
 
 attribute [reducible, instance] ToyGpreS.powerG ToyGpreS.eventsG ToyGpreS.erasG ToyGpreS.storesG
   ToyGpreS.resvG ToyGpreS.queueG ToyGpreS.billsG ToyGpreS.haltedG ToyGpreS.registryG

@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic
-public import Lantana.Trace.CrashRegistry
+public import Lantana.Trace.Ranks.CrashRegistry
 
 /-! Tests for the crash of a crash registry: a group whose goals are guaranteed by a fact `X`,
 crashed by `crash_acc`, `crash` and `crash_nodes` in order; `crash_open` composed with
@@ -35,19 +35,20 @@ fact `X` and whose dead state is a fact `D`: tags `Bool`, trivial left sides, la
 `True`. -/
 noncomputable def factSpec (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I} [HasRank X r]
     [Persistent D] [HasRank D Rank.zero] (G : TrProp (EventCfg Expr State Event))
-    (_hX : ⊢ X ⊨ₜ G) : Spec Expr State Event Bool s where
+    (_hX : ⊢ X ⊨ₜ G) : Spec Expr State Event (IProp GF) Bool s where
   N := N
   left _ := ⌜True⌝ₜ
   goal _ := G
   layer _ := 0
+  labels c := c.1 ≤ s
   link _ := iprop(True)
   linkSpec _ := ⌜True⌝ₜ
-  guar_link _ := guar_true
+  guar_link _ := guarAt_true
   dead := D
   deadSpec := ⌜True⌝ₜ
-  guar_dead := guar_true
+  guar_dead := guarAt_true
 
-variable [CrashRegistryG GF Bool]
+variable [CrashRegistryG GF.G Bool]
 
 /-- The crash in its three parts: what it takes from the live registry, the forest discharged
 with `X`, of rank at most `s`, and the emptied nodes handed in. -/
@@ -76,20 +77,21 @@ example (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I} [HasRank X r] (hr
 /-- A group whose link says that, where the state satisfies `p`, a promise tagged `true` is
 registered, and whose goals say that the state satisfies `q`; the dead state is `False`. -/
 noncomputable def stateSpec (N : Namespace) (s : GF.I) (p q : State → Prop) :
-    Spec Expr State Event Bool s where
+    Spec Expr State Event (IProp GF) Bool s where
   N := N
   left _ := ⌜True⌝ₜ
   goal _ := TrProp.state fun σ _ => q σ
   layer _ := 0
+  labels c := c.1 ≤ s
   link tags := iprop(⌜∀ σ, p σ → ∃ k, get? tags k = some true⌝)
   linkSpec tags := TrProp.state fun σ _ => p σ → ∃ k, get? tags k = some true
-  guar_link tags := guar_state _ _ fun σ _ _ => by
+  guar_link tags := guarAt_state _ _ fun σ _ _ => by
     iintro ⟨-, %h⟩
     ipureintro
     exact h σ
   dead := iprop(False)
   deadSpec := ⌜False⌝ₜ
-  guar_dead := guar_false
+  guar_dead := guarAt_false
 
 /-- Across the groups of a run, one at a time: where the state satisfies `p`, it satisfies `q`
 then or later, or the escape `D` holds. -/
@@ -114,16 +116,17 @@ variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
 variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF.I (IProp GF)]
   [Fairness.Assumptions Idx Expr State]
-  [CrashRegistryG GF Bool]
+  [CrashRegistryG GF.G Bool]
 
 /-- A crashing step: before it, the registry is opened and the mask comes down to empty, the dead
 case refuted by the killer's state `K`; the step gives the killer its fact `X`, of rank at most
 the group's `n`, and the dead state; after the step, the tail of
 `lwp_lift_step_gen_si_late_owned`, where `P` stands for the state interpretation, is the crash,
 the hand-in of the nodes and the continuation. -/
-example {n : GF.I} (S : Spec Expr State Event Bool n) (γ : Names) (js : List ThreadId)
-    (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n) (E : CoPset) (hN : ↑S.N ⊆ E)
-    (hK : K ∗ S.dead ⊢ False) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat) (φ φ' : ThreadId → Prop)
+example {n : GF.I} (S : Spec Expr State Event (IProp GF) Bool n) [S.Ranked] (γ : Names)
+    (js : List ThreadId) (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n) (E : CoPset)
+    (hN : ↑S.N ⊆ E) (hK : K ∗ S.dead ⊢ False) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat)
+    (φ φ' : ThreadId → Prop)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) (s : Stuckness) (i : ThreadId) (e : Expr)
     (Φ : Val → IProp GF) :
     registry S γ ∗ members γ js ∗ K ∗ P ∗
@@ -148,9 +151,10 @@ update takes the mask from `E₁` to `E` and keeps its closing, then the registr
 mask comes down to empty, the dead case refuted by the killer's state `K`; after the step, the
 whole tail of `lwp_lift_step_gen_si_late_owned`, where the state interpretation `P` is what the
 machine's closing returns. -/
-example {n : GF.I} (S : Spec Expr State Event Bool n) (γ : Names) (js : List ThreadId)
-    (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n) (E E₁ : CoPset) (hN : ↑S.N ⊆ E)
-    (hE₁ : ↑S.oblN ⊆ E₁) (hK : K ∗ S.dead ⊢ False) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat)
+example {n : GF.I} (S : Spec Expr State Event (IProp GF) Bool n) [S.Ranked] (γ : Names)
+    (js : List ThreadId) (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n)
+    (E E₁ : CoPset) (hN : ↑S.N ⊆ E) (hE₁ : ↑S.oblN ⊆ E₁) (hK : K ∗ S.dead ⊢ False)
+    (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat)
     (φ φ' : ThreadId → Prop) (hφ : ∀ j, j < tc → φ j → j ∈ js) (s : Stuckness) (i : ThreadId)
     (e : Expr) (Φ : Val → IProp GF) :
     registry S γ ∗ members γ js ∗ K ∗

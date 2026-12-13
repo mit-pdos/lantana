@@ -15,10 +15,11 @@ public import Lantana.Trace.Ranks.GuaranteeRec
 public import Lantana.Trace.Ranks.GuaranteeSaved
 public import Lantana.Trace.Ranks.Adequacy.Temporal
 public import Lantana.Trace.Ranks.Adequacy.Safety
+public import Lantana.Trace.Ranks.CrashRegistry
 
 /-! # The trace layer at the ranks of the tower
 
 The forms of the trace layer at the rank of their content: the short guarantee `P ⊨ₜ G`, the
 temporal formulas `alwaysI`, `untilI`, `finallyI` and `untilIDone` with their rules, ranks and
-guarantees, the inference instances that compare ranks, saved guarantees, and the adequacy
-theorems with a resource of a rank. -/
+guarantees, the inference instances that compare ranks, saved guarantees, the adequacy theorems
+with a resource of a rank, and the crash registry of a ranked group. -/

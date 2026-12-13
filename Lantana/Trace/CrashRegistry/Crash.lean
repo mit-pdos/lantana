@@ -9,10 +9,11 @@ public import Lantana.Trace.CrashRegistry.Basic
 /-! # The crash registry: the crash of a group
 
 The killer holds `members γ js` and empties the registry in its crashing step: `crash_acc`
-takes the members' nodes and the promises out of the live registry, `crash` discharges the
+takes the members' nodes and the promises out of the live registry, `crash_at` discharges the
 whole forest with the killer's fact, and `crash_nodes` hands the emptied nodes in.  Around a
 step lifted with `lwp_lift_step_gen_si_late_owned`, `crash_open` runs before the step and
-`crash_close_si` or `crash_close` in its tail.
+`crash_close_si_at` or `crash_close_at` in its tail.  The forms at the rank of the killer's fact
+are in `Lantana.Trace.Ranks.CrashRegistry.Crash`.
 See `docs/crash-registry.md`, §7. -/
 
 @[expose] public noncomputable section
@@ -26,19 +27,20 @@ open scoped Lantana.TrProp
 
 namespace CrashRegistry
 
-variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G]
-  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
-variable {Tag : Type} {s : GF.I}
+variable {Expr State Event Val : Type} {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig}
+  {Nm Lab : Type _} [LogicG PROP GS Nm Lab] [Language Expr State Event Val]
+variable [Crash Expr State Event Val] {Idx : Type} [DecGS PROP Lab] [ModelGS Idx GS]
+  [TemporalGS Expr State Event Lv GS]
+  [StateInterp Expr State Event PROP] [Fairness.Assumptions Idx Expr State]
+variable {Tag : Type} {s : Lv}
 
 section Crash
-variable {S : Spec Expr State Event Tag s} {γ : Names} {E : CoPset} {tags : OblMap Tag}
+variable {S : Spec Expr State Event PROP Tag s} {γ : Names} {E : CoPset} {tags : OblMap Tag}
   {js : List ThreadId} {R : OblMap (Tag × Parent)} {C : ParentMap OblIds} {l : List (OblId × Tag)}
 
-omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)] in
+omit [DecGS PROP Lab] [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP] in
 /-- A big separating conjunction over the registered promises is one over the registered tags. -/
-theorem bigSepM_tagsOf (Φ : OblId → IProp GF) :
+theorem bigSepM_tagsOf (Φ : OblId → PROP) :
     ([∗map] k ↦ _x ∈ R, Φ k) ⊣⊢ [∗map] k ↦ _t ∈ tagsOf R, Φ k := by
   have h : (FiniteMap.dom_set R : OblIds) = FiniteMap.dom_set (tagsOf R) :=
     Std.ExtTreeSet.ext_mem fun {k} => by
@@ -47,7 +49,7 @@ theorem bigSepM_tagsOf (Φ : OblId → IProp GF) :
   rw [h]
   exact (BigSepM.bigSepM_dom (S := OblIds)).symm
 
-variable [CrashRegistryG GF Tag]
+variable [CrashRegistryG GS Tag]
 
 /-- Before the crashing step: the nodes of the members, the registry's halves of the promises'
 assignments with their children, and the promises' persistent parts. -/
@@ -69,8 +71,8 @@ theorem crash_acc :
     exact ⟨hwf, htags⟩
   isplitl [HR HK]
   · iapply (BiEntails.of_eq (BigSepM.bigSepM_sep_eq (m := R)
-      (Φ := fun k _ => Obl.assigned (PROP := IProp GF) k (Qp.half 1))
-      (Ψ := fun k _ => Par.kids (PROP := IProp GF) (.obl k) (kidsOf C (.obl k))))).2
+      (Φ := fun k _ => Obl.assigned (PROP := PROP) k (Qp.half 1))
+      (Ψ := fun k _ => Par.kids (PROP := PROP) (.obl k) (kidsOf C (.obl k))))).2
     iframe HK
     iapply BigSepM.bigSepM_mono_of_forall (fun {_ _} => sep_elim_left) $$ HR
   iapply BigSepM.bigSepM_forall_elim
@@ -78,29 +80,27 @@ theorem crash_acc :
   iapply BigSepL.bigSepL_mem (Φ := fun x : OblId × Tag => iprop(∃ P Q, promisePers S x.1 x.2 P Q))
     (hwf.mem_log k x.1 x.2 hx) $$ HB
 
-omit [CrashRegistryG GF Tag] in
+omit [CrashRegistryG GS Tag] in
 /-- After the crashing step, in one model update: the forest is discharged with the killer's
-fact `X` of rank at most `s`, which is given back; the left sides of the promises are dropped. -/
-theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : ↑S.oblN ⊆ E)
-    (hr : r ≤ s) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) :
+fact `X`, which guarantees every goal at the level of the promises and is given back; the left
+sides of the promises are dropped. -/
+theorem crash_at {X : PROP} (hwf : Wf js R C l) (hE : ↑S.oblN ⊆ E)
+    (hX : ∀ t, ⊢ X ⊨ₜ[s] S.goal t) :
     ([∗list] j ∈ nodeThreads C, thKids j (kidsOf C (.thread j))) ⊢
       ([∗map] k ↦ _x ∈ R, Obl.assigned k (Qp.half 1) ∗ oblKids k (kidsOf C (.obl k))) -∗
       ([∗map] k ↦ x ∈ R, ∃ P Q, promisePers S k x.1 P Q) -∗ X -∗
       |={E}=>m X ∗ ([∗list] j ∈ nodeThreads C, thKids j ∅) ∗
         [∗map] k ↦ _x ∈ R, Obl.discharged k := by
   iintro Hjs HA HB HX
-  ihave HB : [∗map] k ↦ x ∈ R, ∃ PQ : IPropAt GF s × IPropAt GF s,
-      promisePers S k x.1 PQ.1 PQ.2 $$ [HB]
+  ihave HB : [∗map] k ↦ x ∈ R, ∃ PQ : PROP × PROP, promisePers S k x.1 PQ.1 PQ.2 $$ [HB]
   · iapply BigSepM.bigSepM_mono_of_forall ?_ $$ HB
     intro k x
     iintro ⟨%P, %Q, #H⟩
     iexists (P, Q)
     iexact H
-  have hT : Fits s iprop(True : IProp GF) := HasRank.fits_of_le (Rank.zero_le s)
-  icases bigSepM_skolem ((⟨iprop(True), hT⟩, ⟨iprop(True), hT⟩) : IPropAt GF s × IPropAt GF s)
-    R _ $$ HB with ⟨%f, HB⟩
-  imod untilIGuarPers_discharge_forest_threads (N₀ := S.oblN) (S := promises R)
-    (P := fun k => (f k).1.1) (s := s)
+  icases bigSepM_skolem ((iprop(True), iprop(True)) : PROP × PROP) R _ $$ HB with ⟨%f, HB⟩
+  imod untilIGuarPers_discharge_forest_threads_exists (N₀ := S.oblN) (S := promises R)
+    (P := fun k => (f k).1) (s := s)
     (G₁ := fun k => (get? R k).elim ⌜True⌝ₜ fun x => S.left x.1)
     (G₂ := fun k => (get? R k).elim ⌜True⌝ₜ fun x => S.goal x.1) hE (nodeThreads C)
     (fun j => kidsOf C (.thread j)) (fun k => kidsOf C (.obl k)) hwf.thread_kids_subset
@@ -109,33 +109,37 @@ theorem crash {X : IProp GF} {r : GF.I} [HasRank X r] (hwf : Wf js R C l) (hE : 
     iapply (BigSepM.bigSepM_dom (S := OblIds) (Φ := fun k =>
       iprop((X ⊨ₜ[s] (get? R k).elim ⌜True⌝ₜ fun x => S.goal x.1) ∗
         Obl.assigned k (Qp.half 1) ∗ oblKids k (kidsOf C (.obl k)) ∗
-        untilIGuarPers s (S.oblN.@k) k (f k).1.1
-          ((get? R k).elim ⌜True⌝ₜ fun x => S.left x.1)
-          ((get? R k).elim ⌜True⌝ₜ fun x => S.goal x.1)))).1
+        ∃ (c : Lab) (_ : Stored (Obl.content k (f k).1
+            (untilDischarged s k ((get? R k).elim ⌜True⌝ₜ fun x => S.goal x.1))) c),
+          untilIGuarPers s (S.oblN.@k) k (f k).1
+            ((get? R k).elim ⌜True⌝ₜ fun x => S.left x.1)
+            ((get? R k).elim ⌜True⌝ₜ fun x => S.goal x.1)))).1
     ihave HAB := (BiEntails.of_eq (BigSepM.bigSepM_sep_eq (m := R)
-      (Φ := fun k _ => iprop(Obl.assigned (PROP := IProp GF) k (Qp.half 1) ∗
-        Par.kids (PROP := IProp GF) (.obl k) (kidsOf C (.obl k))))
+      (Φ := fun k _ => iprop(Obl.assigned (PROP := PROP) k (Qp.half 1) ∗
+        Par.kids (PROP := PROP) (.obl k) (kidsOf C (.obl k))))
       (Ψ := fun k x => promisePers S k x.1 (f k).1 (f k).2))).2 $$ [HA HB]
     · iframe HA HB
     iapply BigSepM.bigSepM_mono ?_ $$ HAB
     intro k x hx
     simp only [hx, Option.elim, promisePers]
-    iintro ⟨⟨Oa, Kk⟩, #U⟩
-    iframe Oa Kk U
-    iapply guarAt_mono_rank hr
-    iapply hX x.1
+    iintro ⟨⟨Oa, Kk⟩, %c, %hc, %-, #U⟩
+    iframe Oa Kk
+    isplitr
+    · iapply hX x.1
+    iexists c, (by rw [hx]; exact hc)
+    iexact U
   imodintro
   iframe HX Hjs
   unfold promises
   iapply (BigSepM.bigSepM_dom (S := OblIds)
-    (Φ := fun k => Obl.discharged (PROP := IProp GF) k)).2 $$ HD
+    (Φ := fun k => Obl.discharged (PROP := PROP) k)).2 $$ HD
 
-omit [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
-  [CrashRegistryG GF Tag] in
+omit [DecGS PROP Lab] [TemporalGS Expr State Event Lv GS] [StateInterp Expr State Event PROP]
+  [CrashRegistryG GS Tag] in
 /-- The hand-in: the members' emptied nodes cover the threads the step crashes. -/
 theorem crash_nodes {tc : Nat} {φ : ThreadId → Prop} (hwf : Wf js R C l)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) :
-    ([∗list] j ∈ nodeThreads C, thActive j ∗ thKids j ∅) ⊢@{IProp GF} Th.nodes tc φ := by
+    ([∗list] j ∈ nodeThreads C, thActive j ∗ thKids j ∅) ⊢@{PROP} Th.nodes tc φ := by
   let p : ThreadId → Bool := fun j => decide (j < tc)
   have hmem : ∀ j, j ∈ (nodeThreads C).filter p ↔ j < tc ∧ j ∈ nodeThreads C := fun j => by
     simp only [p, List.mem_filter, decide_eq_true_eq]
@@ -157,7 +161,7 @@ variable (S) in
 /-- What the crash of a live group takes after the crashing step, the registry having been
 opened from the mask `E`: the bookkeeping, the members' nodes, the promises' halves and
 persistent parts, and the two closings. -/
-def crashing (E : CoPset) (js : List ThreadId) (tags : OblMap Tag) : IProp GF :=
+def crashing (E : CoPset) (js : List ThreadId) (tags : OblMap Tag) : PROP :=
   iprop(∃ (R : OblMap (Tag × Parent)) (C : ParentMap OblIds) (l : List (OblId × Tag)),
     ⌜Wf js R C l ∧ tagsOf R = tags⌝ ∗
     ([∗list] j ∈ nodeThreads C, thActive j ∗ thKids j (kidsOf C (.thread j))) ∗
@@ -168,7 +172,7 @@ def crashing (E : CoPset) (js : List ThreadId) (tags : OblMap Tag) : IProp GF :=
 /-- Before the crashing step: the registry opened and the mask brought down to empty; either the
 group is dead, with the closing of the mask, or the link at the registered tags is handed out
 with what the crash takes after the step. -/
-theorem crash_open (hN : ↑S.N ⊆ E) :
+theorem crash_open {c : Lab} [Stored (content S γ) c] (hN : ↑S.N ⊆ E) :
     registry S γ ⊢ members γ js -∗ |={E, ∅}=>
       (S.dead ∗ |={∅, E}=> True) ∨ ∃ tags, S.link tags ∗ crashing S E js tags := by
   iintro #Hr Hm
@@ -197,12 +201,13 @@ theorem crash_open (hN : ↑S.N ⊆ E) :
     iright
     iexact HD
 
-omit [CrashRegistryG GF Tag] in
+omit [CrashRegistryG GS Tag] in
 /-- The whole tail of a crashing step, at the empty mask: the registry is closed dead, the
 machine's closing returns `P` (its state interpretation), the forest is discharged with the
-killer's fact `X` of rank at most `s`, and the members' nodes are handed in. -/
-theorem crash_close_si {X P W Q : IProp GF} {r : GF.I} [HasRank X r] {E₁ E' : CoPset} {tc : Nat}
-    {φ : ThreadId → Prop} (hE₁ : ↑S.oblN ⊆ E₁) (hr : r ≤ s) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t)
+killer's fact `X`, which guarantees every goal at the level of the promises, and the members'
+nodes are handed in. -/
+theorem crash_close_si_at {X P W Q : PROP} {E₁ E' : CoPset} {tc : Nat}
+    {φ : ThreadId → Prop} (hE₁ : ↑S.oblN ⊆ E₁) (hX : ∀ t, ⊢ X ⊨ₜ[s] S.goal t)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) :
     crashing S E js tags ⊢ X -∗ S.dead -∗
       (|={E, E₁}=> P ∗
@@ -221,7 +226,7 @@ theorem crash_close_si {X P W Q : IProp GF} {r : GF.I} [HasRank X r] {E₁ E' : 
   iapply mupd_fupd_acc_gen (E₂ := E₁) (E₃ := E₁)
   imod Hcl₁ with -
   imodintro
-  imod crash hwf hE₁ hr hX $$ Hth HA HB HX with ⟨HX, Hth, #HDs⟩
+  imod crash_at hwf hE₁ hX $$ Hth HA HB HX with ⟨HX, Hth, #HDs⟩
   iapply Lantana.mupd_intro
   iapply fupd_mask_intro LawfulSet.empty_subset
   iintro Hcl₂
@@ -232,21 +237,22 @@ theorem crash_close_si {X P W Q : IProp GF} {r : GF.I} [HasRank X r] {E₁ E' : 
   iintro HW
   imod Hcl₂ with -
   iapply Hk $$ HX [] HW
-  iapply (bigSepM_tagsOf (R := R) (fun k => Obl.discharged (PROP := IProp GF) k)).1 $$ HDs
+  iapply (bigSepM_tagsOf (R := R) (fun k => Obl.discharged (PROP := PROP) k)).1 $$ HDs
 
-omit [CrashRegistryG GF Tag] in
+omit [CrashRegistryG GS Tag] in
 /-- The model update of the tail of a crashing step, at the empty mask: with the killer's fact
-`X` of rank at most `s` and the dead state, the forest is discharged and the members' nodes are
-handed in; the continuation gets `X` back, the discharged promises and what the step gives after
-the hand-in, at the mask `E` with the registry closed dead. -/
-theorem crash_close {X W Q : IProp GF} {r : GF.I} [HasRank X r] {E' : CoPset} {tc : Nat}
-    {φ : ThreadId → Prop} (hN : ↑S.N ⊆ E) (hr : r ≤ s) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t)
+`X`, which guarantees every goal at the level of the promises, and the dead state, the forest is
+discharged and the members' nodes are handed in; the continuation gets `X` back, the discharged
+promises and what the step gives after the hand-in, at the mask `E` with the registry closed
+dead. -/
+theorem crash_close_at {X W Q : PROP} {E' : CoPset} {tc : Nat}
+    {φ : ThreadId → Prop} (hN : ↑S.N ⊆ E) (hX : ∀ t, ⊢ X ⊨ₜ[s] S.goal t)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) :
     crashing S E js tags ⊢ X -∗ S.dead -∗
       (X -∗ ([∗map] k ↦ _t ∈ tags, Obl.discharged k) -∗ W -∗ |={E, E'}=>m Q) -∗
       |={∅}=>m (Th.nodes tc φ ∗ (W -∗ |={∅, E'}=>m Q)) := by
   iintro Hc HX HD Hk
-  imod crash_close_si (P := iprop(emp)) (nclose_subseteq' _ hN) hr hX hφ $$ Hc HX HD [Hk]
+  imod crash_close_si_at (P := iprop(emp)) (nclose_subseteq' _ hN) hX hφ $$ Hc HX HD [Hk]
     with ⟨-, H⟩
   · iframe Hk
   iexact H
