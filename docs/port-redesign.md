@@ -444,11 +444,12 @@ What is left to the client is the bodies, their fit, and the validity of the cla
 
 ### 7.4 The check
 
-`scripts/check-surface.py` reads the files a user would write (the examples and the tests
-outside `LantanaTest/Foundations/`) and reports a projection of a world to its cameras, a rank
-type used as an index, a named index in a statement, a named index other than
-`(PROP := IProp …)` in a proof, and a name of the interface. The files that define a world and
-its cameras are listed in it with the reason.
+`scripts/check-surface.py` reads the files a user would write (the examples, the tests outside
+`LantanaTest/Foundations/`, and the two tower tests there that are clients of the knowledge of
+a world, listed in it) and reports a projection of a world to its cameras, a rank type used as
+an index, a named index in a statement, a named index other than `(PROP := IProp …)` in a
+proof, and a name of the interface. The files that define a world and its cameras are listed
+in it with the reason.
 
 ## 8. The package inside the port
 
@@ -480,7 +481,7 @@ form; the numbers of lines in the review guide follow it
 | U2a | soundness and adequacy with the decoder chosen after the ghost names are allocated; the claims with the temporal interpretation at the decoder of the knowledge; the callback tests at fixed instances (R8, §7.3) | done (`f8af4ee`) |
 | U1 | the classes at a world, the entry points at a world; the examples and the tests restated; `scripts/check-surface.py` (R8, §7.1, §7.2, §7.4) | done (`3c979d3`) |
 | U2b | the knowledge of a world on the tower; closed worlds with names (R8, §7.2, §7.3) | done (`8285127`) |
-| C2 | documents (crash registry, ToyMach, the tests of the foundations, the user's interface, the review guide); the gate with `scripts/check-foundations.py --strict` | planned |
+| C2 | documents (crash registry, ToyMach, the tests of the foundations, the decoder chosen late, the user's interface, the knowledge of a world, the review guide); the gate with `scripts/check-foundations.py --strict` and `scripts/check-surface.py` | done (`8d4b13d`) |
 
 ### Open points
 
