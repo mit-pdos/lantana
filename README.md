@@ -2,9 +2,15 @@
 
 A Lean 4 reimplementation of *Lantana*, a concurrent separation logic for liveness
 ("Decoupling Liveness Obligations from Threads in the Lantana Concurrent Separation Logic",
-POPL 2027), in a separation logic without step-indexing: its propositions are predicates on a
-tower of resource worlds indexed by ranks, and there is no later modality (the library
-`NoStepIndex` in `no-step-index/`, see [`no-step-index/README.md`](no-step-index/README.md)).
+POPL 2027), in a separation logic without step-indexing and without a later modality. The
+logic is stated over an interface (`Lantana/BaseLogic/Logic.lean`): a type `PROP` of
+propositions with ghost state, a registry of invariants whose contents are labels read by the
+decoder of a development, and soundness of the fancy update. It has two models, both from the
+package `NoStepIndex` in `no-step-index/`
+(see [`no-step-index/README.md`](no-step-index/README.md)): the tower of resource worlds indexed
+by ranks, which stores propositions at their ranks, and a flat world with no rank. Like the
+package, Lantana keeps two foundations apart, stratification by ranks and consistent knowledge
+([`docs/port-without-step-indexing.md`](docs/port-without-step-indexing.md), §9).
 [`docs/paper-correspondence.md`](docs/paper-correspondence.md) gives the Lean name of each item of
 the paper.
 
@@ -30,8 +36,10 @@ scripts/check-imports.sh  # layering: NoStepIndex < Init < Prelude < Temporal < 
                           #   < BaseLogic < ProgramLogic < Trace < Budget.Core, then the languages
                           #   HeapLang and ToyMach; no module imports a later layer or the other
                           #   language
+scripts/check-foundations.py  # the two foundations: Ranks/, Knowledge/, Combined/, the rest
 scripts/naming/lint.sh    # naming conventions (docs/naming.md), after lake build and lake test
-scripts/profile.py        # build-time profile per layer, module and declaration (docs/performance.md)
+scripts/profile.py        # build-time profile per layer, module, declaration (docs/performance.md)
+scripts/check-doc-paths.py DOC.md …  # the paths that the documents cite exist
 ```
 
 ## The logic
@@ -45,46 +53,48 @@ discharged. Lean names are in the namespace `Lantana`, and files in `Lantana/`.
 
 | Concept | Lean | File |
 |---|---|---|
-| Propositions on a tower of resource worlds indexed by ranks, with no later modality; invariants at a rank, whose handle is one rank above; the floor of a proposition at a rank, which is how code is stored in an invariant; the fancy update | `IProp GF`, `HasRank P r`, `IPropAt GF r`, `inv N P`, `floor s P`, `\|={E₁,E₂}=> P` | `BaseLogic/IProp.lean`, `BaseLogic/FUpd.lean`, `BaseLogic/Invariants.lean`, `no-step-index/` |
-| Thread-local weakest precondition, a greatest fixpoint; loops are proved by coinduction, with coinduction hypotheses usable after a step; one step is a model update, the physical step with its progress update, and a model update | `lWP e @ s; i; E {{ Φ }}` (`Lwp.lwp`), with coinduction hypotheses `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, coinduction `lwp_cofix` and the tactic `lwp_coind`, texan triples `l{{{ P }}} e @ i; E l{{{ v, RET v; Q }}}`, one step `lwp.step` | `ProgramLogic/WeakestPre.lean`, `ProgramLogic/Coind.lean`, `ProgramLogic/Notation.lean` |
-| The judgment against an interface, whose steps may be operations given by their specifications; client code, the call of an operation, and linking with an implementation | `lwpI s J r g`, `lwp.client s J`, `lwpI_link`; `lwp.CallSpec`, `lwp_call`, `lwp.CallSpec.Implements.link` | `ProgramLogic/Interface.lean`, `ProgramLogic/Call.lean` |
-| The obligation predicates and their rules, as a sealed interface that the program logic uses | obligations `Obl.*`, witnesses `Wit.*`, threads `Th.*`, the children `Par.kids p K` of a parent `p` (`thKids i K`, `oblKids k K`), the bill `thCarriers i B` that a step of thread `i` pays for, its running handle `thActive i` | `ProgramLogic/OblForest.lean`, `ProgramLogic/OblForestRules.lean` |
-| The model update, which changes obligations and witnesses | `\|={E₁,E₂}=>m P` (`mupd`) | `ProgramLogic/OblForest.lean` |
-| The model of the interface | `Model.OPreds`, over the obligation model (`ModelGS`) | `BaseLogic/Model/OPreds.lean` |
-| Declared fairness assumptions, and fairness witnesses with which a thread waits for a grant of its environment | `Fairness.Assumptions`, `Fair.count f e`, `Fair.granted f e`, `Fair.wit k f e`, `Fair.wit_alloc`, `step_progress`; in HeapLang `FairChoices`, `lwp_chooseNat_fair` | `ProgramLogic/Fairness.lean`, `ProgramLogic/OblForest.lean`, `BaseLogic/Model/OFair.lean`, `HeapLang/Fairness.lean` |
-| Trace properties, with LTL on traces; the attempt–grant theory of fairness over them, and fair scheduling as the strong fairness of each thread's scheduling action | `TrProp`, `□ₜ` `◇ₜ` `○ₜ` `Uₜ`, entailment `R ⊆ S`; `Fairness.Action.strongFair`, `Fairness.Sched.strongFair`, `fairScheduling` | `Temporal/Trace.lean`, `Temporal/TracePropRules.lean`, `Temporal/Fairness/` (fair scheduling in `Fairness/Scheduling.lean`) |
-| Guarantees: whenever `P` holds, the rest of the execution satisfies the trace property `G` | `P ⊨ₜ[s] G` (`guarAt s P G`, at the rank `s`) and `P ⊨ₜ G` (`guar P G`, at the rank of `P`), inferred by `GuarOfAt` and checked by `IntoGuarAt` | `Trace/Guarantee.lean`, `Trace/GuaranteeRules.lean`, `Trace/GuaranteeInfer.lean` |
-| Temporal formulas, which are propositions with guarantees | `alwaysI N P`, `untilI N k q P Q`, `finallyI N k q Q` | `Trace/TemporalFormula.lean`, `Trace/TemporalFormulaRules.lean` |
-| Adequacy | `lwp_adequacy_temporal`, `lwp_adequacy_safety` | `Trace/Adequacy/Temporal.lean`, `Trace/Adequacy/Safety.lean` |
-| HeapLang: the language, its `lWP` laws, and points-to and thread termination as trace atoms | `HeapLang.lwp_load`, `HeapLang.lwp_store`, `HeapLang.lwp_fork`, …; `l ↦ some v`, `exits v @ i` | `HeapLang/PrimitiveLaws.lean`, `HeapLang/TemporalLaws.lean` |
+| The logic as an interface, with no later modality: propositions with ghost state and a basic update, a registry of invariants with `CoPset` masks, the decoder of a development, which reads the labels of the registry, and the soundness of the fancy update; the fancy update; invariants, whose content is stored under a label | `PROP`, `LogicG PROP G Nm K`, `DecGS PROP K`, `Stored P c`, `SoundG PROP`, `\|={E₁,E₂}=> P`, `inv N P`, `invL N c` | `Lantana/BaseLogic/Logic.lean`, `Lantana/BaseLogic/FUpd.lean`, `Lantana/BaseLogic/Invariants.lean` |
+| The tower of resource worlds indexed by ranks, a model of the interface: propositions of a world signature, the decoder of its application labels, the ranks of propositions, invariants whose content is stored at its rank (the handle is one rank above), and the floor of a proposition at a rank, which is how code is stored in an invariant | `IProp GF`, `WorldSig`, `InvGS GF`, `HasRank P r`, `IPropAt GF r`, `Stored.native`, `floor s P` | `Lantana/BaseLogic/Ranks/IProp.lean`, `Lantana/BaseLogic/Ranks/Logic.lean`, `Lantana/BaseLogic/Ranks/Mask/FUpd.lean`, `Lantana/BaseLogic/Ranks/Mask/Invariants.lean`, `no-step-index/` |
+| Thread-local weakest precondition, a greatest fixpoint; loops are proved by coinduction, with coinduction hypotheses usable after a step; one step is a model update, the physical step with its progress update, and a model update | `lWP e @ s; i; E {{ Φ }}` (`Lwp.lwp`), with coinduction hypotheses `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, coinduction `lwp_cofix` and the tactic `lwp_coind`, texan triples `l{{{ P }}} e @ i; E l{{{ v, RET v; Q }}}`, one step `lwp.step` | `Lantana/ProgramLogic/WeakestPre.lean`, `Lantana/ProgramLogic/Coind.lean`, `Lantana/ProgramLogic/Notation.lean` |
+| The judgment against an interface, whose steps may be operations given by their specifications; client code, the call of an operation, and linking with an implementation | `lwpI s J r g`, `lwp.client s J`, `lwpI_link`; `lwp.CallSpec`, `lwp_call`, `lwp.CallSpec.Implements.link` | `Lantana/ProgramLogic/Interface.lean`, `Lantana/ProgramLogic/Call.lean` |
+| Claims about code: a judgment kept in an invariant that may use that invariant, as the knowledge of a family of claims; at a rank, the claims stored below a floor | `lwp.Claims`, `lwp.Claims.valid`, `lwp.Claims.known`, `lwp.Claims.known_lwp`; `lwp.Claims.validAt`, `lwp.Claims.knownAt` | `Lantana/ProgramLogic/Knowledge/Claims.lean`, `Lantana/ProgramLogic/Combined/Claims.lean` |
+| The obligation predicates and their rules, as a sealed interface that the program logic uses | obligations `Obl.*`, witnesses `Wit.*`, threads `Th.*`, the children `Par.kids p K` of a parent `p` (`thKids i K`, `oblKids k K`), the bill `thCarriers i B` that a step of thread `i` pays for, its running handle `thActive i` | `Lantana/ProgramLogic/OblForest.lean`, `Lantana/ProgramLogic/OblForestRules.lean` |
+| The model update, which changes obligations and witnesses | `\|={E₁,E₂}=>m P` (`mupd`) | `Lantana/ProgramLogic/OblForest.lean` |
+| The model of the interface | `Model.OPreds`, over the obligation model (`ModelGS`) | `Lantana/BaseLogic/Model/OPreds.lean` |
+| Declared fairness assumptions, and fairness witnesses with which a thread waits for a grant of its environment | `Fairness.Assumptions`, `Fair.count f e`, `Fair.granted f e`, `Fair.wit k f e`, `Fair.wit_alloc`, `step_progress`; in HeapLang `FairChoices`, `lwp_chooseNat_fair` | `Lantana/ProgramLogic/Fairness.lean`, `Lantana/ProgramLogic/OblForest.lean`, `Lantana/BaseLogic/Model/OFair.lean`, `Lantana/HeapLang/Fairness.lean` |
+| Trace properties, with LTL on traces; the attempt–grant theory of fairness over them, and fair scheduling as the strong fairness of each thread's scheduling action | `TrProp`, `□ₜ` `◇ₜ` `○ₜ` `Uₜ`, entailment `R ⊆ S`; `Fairness.Action.strongFair`, `Fairness.Sched.strongFair`, `fairScheduling` | `Lantana/Temporal/Trace.lean`, `Lantana/Temporal/TracePropRules.lean`, `Lantana/Temporal/Fairness/` (fair scheduling in `Lantana/Temporal/Fairness/Scheduling.lean`) |
+| Guarantees: whenever `P` holds, the rest of the execution satisfies the trace property `G`; the evidence is ordered by levels (`Level`), which restrict no resource | `P ⊨ₜ[s] G` (`guarAt s P G`, at the level `s`), inferred by `GuarOfAt` and checked by `IntoGuarAt`; in the tower `P ⊨ₜ G` (`guar P G`, at the rank of `P`) | `Lantana/Prelude/Level.lean`, `Lantana/Trace/Guarantee.lean`, `Lantana/Trace/GuaranteeRules.lean`, `Lantana/Trace/GuaranteeInfer.lean`, `Lantana/Trace/Ranks/Guarantee.lean` |
+| Temporal formulas, which are propositions with guarantees: at an explicit level, and in the tower at the rank of their content | `alwaysIGuarAt s N P G`, `untilIGuar s N k q P Q G₁ G₂`; `alwaysI N P`, `untilI N k q P Q`, `finallyI N k q Q` | `Lantana/Trace/TemporalFormula.lean`, `Lantana/Trace/TemporalFormulaRules.lean`, `Lantana/Trace/Ranks/TemporalFormula.lean`, `Lantana/Trace/Ranks/TemporalFormulaRules.lean` |
+| Adequacy, in any model of the interface and in the tower | `lwp_adequacy_temporal_at`, `lwp_adequacy_safety`; `lwp_adequacy_temporal` | `Lantana/Trace/Adequacy/Temporal.lean`, `Lantana/Trace/Adequacy/Safety.lean`, `Lantana/Trace/Ranks/Adequacy/Temporal.lean` |
+| HeapLang: the language, its `lWP` laws, and points-to and thread termination as trace atoms | `HeapLang.lwp_load`, `HeapLang.lwp_store`, `HeapLang.lwp_fork`, …; `l ↦ some v`, `exits v @ i` | `Lantana/HeapLang/PrimitiveLaws.lean`, `Lantana/HeapLang/TemporalLaws.lean` |
 
 The two adequacy theorems:
 
-- `lwp_adequacy_temporal`: if the initial threads have `lWP`s and a resource `P` of some rank
-  guarantees a trace property `G` (`P ⊨ₜ G`), then every behavior with fair scheduling from the
-  initial configuration (a run records, at each position, the configuration and the events of
-  the step into it; `fairScheduling`: the strong fairness of each thread's scheduling action,
-  enabled where the thread is active and granted at its step; traces carry no scheduled-thread
-  label, the adequacy proof chooses the schedule) and on which the declared fairness assumptions
-  hold satisfies `G`.  A thread is active when it is in the pool, not
-  finished and not crashed; a language declares its crashed threads (`Crash`, see
-  `docs/activity.md`), and HeapLang has none.  A language instance declares its fairness
-  assumptions (`Fairness.Assumptions`, see `docs/fairness.md`); with none declared, the
-  hypothesis is trivial. `lwp_adequacy_temporal_at` takes the guarantee at an explicit rank,
-  `P ⊨ₜ[s] G`.
+- `lwp_adequacy_temporal_at`: in any model of the interface with `SoundG PROP`, if the initial
+  threads have `lWP`s and a resource `P` guarantees a trace property `G` at some level `s`
+  (`P ⊨ₜ[s] G`), then every behavior with fair scheduling from the initial configuration (a run
+  records, at each position, the configuration and the events of the step into it;
+  `fairScheduling`: the strong fairness of each thread's scheduling action, enabled where the
+  thread is active and granted at its step; traces carry no scheduled-thread label, the adequacy
+  proof chooses the schedule) and on which the declared fairness assumptions hold satisfies `G`.
+  A thread is active when it is in the pool, not finished and not crashed; a language declares
+  its crashed threads (`Crash`, see `docs/activity.md`), and HeapLang has none.  A language
+  instance declares its fairness assumptions (`Fairness.Assumptions`, see `docs/fairness.md`);
+  with none declared, the hypothesis is trivial. In the tower, `lwp_adequacy_temporal` takes a
+  resource of some rank with the guarantee at its rank, `P ⊨ₜ G`.
 - `lwp_adequacy_safety`: on such behaviors no thread is ever stuck and a terminated initial
   thread satisfies its postcondition.
 
 ## Proving a liveness property
 
-`HeapLang/Examples/FlagFork.lean` follows these steps for the program `main` of the paper's §2,
-which forks a thread that sets a flag and waits for the flag.
+`Lantana/HeapLang/Examples/FlagFork.lean` follows these steps for the program `main` of the
+paper's §2, which forks a thread that sets a flag and waits for the flag.
 
 1. Specify each module with texan `lWP` triples. Their pre- and postconditions hold the
    thread-expression token `threadExpr i C e`, the bill `thCarriers i G` of the thread and fuel
    `Obl.fuel g ℓ μ` for each obligation `g` of the bill; a spec that creates or discharges a
    child of the thread also holds its children `thKids i G` (`init_spec`, `set_spec` and
-   `wait_spec` in `HeapLang/Examples/Flag.lean`).
+   `wait_spec` in `Lantana/HeapLang/Examples/Flag.lean`).
 2. In the proofs, create obligations (`Obl.new`) and temporal formulas (`alwaysI_alloc`,
    `untilI_alloc`) inside model updates `|={E}=>m`, and discharge an until once its right
    formula holds (`untilI_discharge`, `finallyI_discharge`).
@@ -96,19 +106,27 @@ which forks a thread that sets a flag and waits for the flag.
 
 ## Layout
 
+The library has the two foundations of the package as separate parts. A module under a directory
+`Ranks/` uses the tower and its ranks, one under `Knowledge/` uses consistent knowledge, one under
+`Combined/` uses both, and every other module of a layer is *common*: it is stated over the
+interface and uses neither. The examples may use both. `scripts/check-foundations.py` checks the
+separation; the crash registry, ToyMach and the budget for ToyMach are still stated over the tower
+and are listed in it as not separated yet. `docs/port-without-step-indexing.md`, §9, describes the
+four parts.
+
 | Directory | Contents |
 |---|---|
-| `Lantana/Prelude` | thread and obligation ids, `Parent`; layers and fuel (ordinals) |
-| `Lantana/Temporal` | traces of a configuration type, trace properties with LTL and their rules, thread systems (`ThreadSystem.lean`) and their behaviors, the attempt–grant theory of fairness (`Fairness/`; `Fairness.FairnessAssumption` is the notion a language instance declares), fair scheduling as the strong fairness of each thread's scheduling action with the fairness counters (`Fairness/Scheduling.lean`) and the fair-labelling theorem (`Fairness/FairLabel.lean`); see `docs/temporal.md`; language-independent, Iris-free |
+| `Lantana/Prelude` | thread and obligation ids, `Parent`; layers and fuel (ordinals); levels (`Level.lean`), the order along which temporal evidence is certified |
+| `Lantana/Temporal` | traces of a configuration type, trace properties with LTL and their rules, thread systems (`ThreadSystem.lean`) and their behaviors, the attempt–grant theory of fairness (`Fairness/`; `Fairness.FairnessAssumption` is the notion a language instance declares), fair scheduling as the strong fairness of each thread's scheduling action with the fairness counters (`Lantana/Temporal/Fairness/Scheduling.lean`) and the fair-labelling theorem (`Lantana/Temporal/Fairness/FairLabel.lean`); see `docs/temporal.md`; language-independent, Iris-free |
 | `Lantana/Algebra` | measures `Measure.rep`, ordered commutative monoids, the bank and bounded-credit cameras, `AuthMra` |
-| `no-step-index/` | the library `NoStepIndex`: the logic without step-indexing, the tower of resource worlds indexed by ranks, the floor of a proposition at a rank, invariants at ranks, the fancy update with `CoPset` masks, and the coinduction used by `lWP`; see `no-step-index/README.md` |
-| `Lantana/BaseLogic` | the propositions `IProp GF` over the tower of `NoStepIndex`, their ranks and their floors (`IProp.lean`), the fancy update (`FUpd.lean`), invariants at a rank and cancelable invariants (`CInvariants.lean`), closed worlds, whose ranks are ordinals (`ClosedWorld.lean`), ghost maps in any universe (`GhostMapP.lean`), lock levels (`LockLevel.lean`); the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates) |
-| `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps with the events they emit, runs (`EventCfg`, `Trace.events`), the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history and the state interpretation, which receives the events so far, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a greatest fixpoint with coinduction hypotheses) with its rules, the tactic `lwp_coind` and the lifting lemmas, the judgment against an interface (`Interface.lean`) and the specifications of operations (`Call.lean`) |
-| `Lantana/Trace` | the atoms of trace properties, which read the state and the events so far (`StateAtom.lean`), guarantees `⊨ₜ` at a rank, their rules and their inference (`GuaranteeInfer.lean`), the temporal formulas `alwaysI`/`untilI`/`finallyI` and the registry, the crash registry for threads that crash together (`CrashRegistry/`), the adequacy theorems |
-| `Lantana/Budget/Core` | budgets, generic in the language: specifications that ask one unit `Budget.unit G L d` of a depth at a layer in place of a measure; depths, costs, funds and seeds, gas and clocks; see `docs/budget.md` |
+| `no-step-index/` | the package `NoStepIndex`, a library of the same Lake package: the model without step-indexing (the logic, the tower of resource worlds over any ghost state at ranks, fitting and floors, labels and decoders, the registry of invariants, saved propositions, lattices, consistent knowledge and its regimes, their combination), a program logic over it with parameterized coinduction, HeapLang and examples; see `no-step-index/README.md` |
+| `Lantana/BaseLogic` | the interface of the logic (`Logic.lean`: `GhostG`, `MaskG`, `LogicG`, `DecGS`, `Stored`, `SoundG`) and, over it, ownership of first-order ghost state and the ghost libraries (`Ghost/`), `CoPset` masks and the fancy update (`Mask/`, `FUpd.lean`), invariants whose content is a label (`Invariants.lean`), cancelable invariants (`CInvariants.lean`), ghost maps in any universe (`GhostMapP.lean`), lock levels (`LockLevel.lean`), the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates); the flat model (`Flat.lean`); in `Ranks/`, the tower as a model (`WorldSig`, `IProp GF`, `InvGS GF`, native storage `Stored.native`), the ranks of the assertions, ranks as levels, and closed worlds, whose ranks are ordinals (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`) |
+| `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps with the events they emit, runs (`EventCfg`, `Trace.events`), the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history and the state interpretation, which receives the events so far, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a greatest fixpoint with coinduction hypotheses) with its rules, the tactic `lwp_coind` and the lifting lemmas, the judgment against an interface (`Interface.lean`), the specifications of operations (`Call.lean`) and families of them (`Licence.lean`); in `Ranks/`, the ranks of the assertions; claims about code in `Lantana/ProgramLogic/Knowledge/Claims.lean`, and claims at a rank in `Lantana/ProgramLogic/Combined/Claims.lean` |
+| `Lantana/Trace` | the atoms of trace properties, which read the state and the events so far (`StateAtom.lean`), records and guarantees `⊨ₜ[s]` at a level, their rules and their inference (`GuaranteeInfer.lean`), the registry of temporal formulas, whose contents are labels, and the formulas at an explicit level, the adequacy theorems; in `Ranks/`, the forms at the rank of a content (`⊨ₜ`, `alwaysI`/`untilI`/`finallyI`), saved guarantees and adequacy for a resource of a rank; in `Lantana/Trace/Knowledge/Record.lean`, the records as a stratified knowledge; the crash registry for threads that crash together (`CrashRegistry/`) |
+| `Lantana/Budget/Core` | budgets, generic in the language: specifications that ask one unit `Budget.unit G L d` of a depth at a layer in place of a measure; depths, costs, funds and seeds, gas and clocks; in `Ranks/`, their ranks; see `docs/budget.md` |
 | `Lantana/Budget/HeapLang` | budgets for HeapLang: the size of code, the tactics `gas_step`, `gas_pures`, `gas_fuel` and `gas_unit`, and the case studies under budgets (`Examples/`, in the namespaces `Lantana.HeapLang.Examples.<File>.Budgeted`) |
 | `Lantana/Budget/ToyMach` | budgets for ToyMach: the cost of an instruction, the rank of a label and the tactic `gas_jump`, promises that carry a unit, and the toy's four threads and its theorem under budgets (in the namespace `Lantana.ToyMach.Budgeted`); see `docs/budget.md`, §10 |
-| `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (forked from Iris-Lean's), its laws, temporal laws and tactics (`lwp_pure`, `lwp_step`, `lwp_pures`, `lwp_bind`) |
+| `Lantana/HeapLang` | HeapLang with labels and `chooseNat` (forked from Iris-Lean's), its laws, temporal laws and tactics (`lwp_pure`, `lwp_step`, `lwp_pures`, `lwp_bind`); in `Ranks/`, the ranks of its assertions |
 | `Lantana/HeapLang/Examples` | HeapLang's case studies (below), a closed world `ExGF` for end-to-end theorems |
 | `Lantana/ToyMach` | a toy machine with a power thread, two harts and a device per era, whose threads crash together at a power cut and emit events: the language and its fairness assumptions, a state interpretation with a ledger of the threads' bills and their fuel, the base lemmas, the rules for single instructions, each era as a group of the crash registry with the power-on and the power cut on it, and its end-to-end theorem with three safety items and two liveness items (`toy_theorem`, `toy_corollary`); see `docs/toymach.md` |
 
@@ -169,12 +187,15 @@ All documents live in `docs/`:
   and records, the rules that discharge untils (one, a set, a forest), the structure of the
   adequacy proof, and the crash test.
 - [`docs/port-without-step-indexing.md`](docs/port-without-step-indexing.md): the port from the
-  step-indexed development: the model as a user meets it, the decisions, the changes layer by
-  layer, how proofs and the statements of the examples changed, what was not carried over, and
-  the open decisions.
+  step-indexed development: the logic and its models as a user meets them, the decisions, the
+  changes layer by layer, how proofs and the statements of the examples changed, what was not
+  carried over, the open decisions, and the two foundations in the port.
+- [`docs/port-redesign.md`](docs/port-redesign.md): the design and the plan of the redesign of
+  the port on the package: the interface, the four parts and their map to the package, the
+  levels of the trace layer, claims about code, and the status of each phase.
 - [`docs/trace-without-step-indexing.md`](docs/trace-without-step-indexing.md): the design of
-  records, guarantees and registered temporal formulas over ranks, which the trace layer
-  follows.
+  records, guarantees and registered temporal formulas, with levels and registered evidence,
+  which the trace layer follows.
 - [`docs/crash-registry.md`](docs/crash-registry.md): the crash registry, a library for threads
   that one step crashes together: what a group fixes, the records, opening and starting a
   registry, the members' operations, the crash on a step, its guarantee, and the response
@@ -209,10 +230,10 @@ parts; the Lean counterparts come from them through it:
 
 - HeapLang from Iris's HeapLang, here through a fork of Iris-Lean's;
 - the lifting lemmas and the `lWP` notations from Iris, here after Iris-Lean's (whose language
-  interface Lantana uses directly), and `ProgramLogic/WeakestPre.lean` follows the structure of
-  Iris's weakest precondition;
-- fancy updates, invariants and invariant locations from Transfinite Iris, here over the tower
-  of resource worlds of `NoStepIndex`;
+  interface Lantana uses directly), and `Lantana/ProgramLogic/WeakestPre.lean` follows the
+  structure of Iris's weakest precondition;
+- fancy updates, invariants and invariant locations from Transfinite Iris, here over the
+  registry of invariants and the world satisfaction of `NoStepIndex`;
 - ordered commutative monoids and the bank and bounded-credit cameras from the Lilo and FOS
   developments.
 
@@ -222,7 +243,7 @@ The files adapted from or based on Iris-Lean say so in their headers (see *Licen
 
 Lantana-Lean is licensed under the Apache License 2.0 ([`LICENSE`](LICENSE)); [`NOTICE`](NOTICE)
 gives the attributions. It reimplements the Rocq development of Lantana (3-clause BSD license),
-whose notice `NOTICE` reproduces. Thirteen files are adapted from or based on files of Iris-Lean
+whose notice `NOTICE` reproduces. Sixteen files are adapted from or based on files of Iris-Lean
 (Apache 2.0): the header of each names the Iris-Lean file, reproduces its copyright notice and
 authors, and says that the file was modified. To list them:
 
