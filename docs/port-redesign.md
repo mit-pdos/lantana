@@ -318,8 +318,9 @@ its native label, `P ⊨ₜ G` is `P ⊨ₜ[s] G` at the rank `s` of `P`, and th
 forms are instances of the common ones. On the side of knowledge
 (`Lantana/Trace/Knowledge/Record.lean`) the records are the stratified knowledge of their body
 (`record_eq_knownStrat`). The crash registry (`Lantana/Trace/CrashRegistry/`) is stated the
-same way: its specification names the labels it admits for the promises (`Spec.labels`), and on
-the tower a specification whose labels are those of rank at most its level is `Spec.Ranked`.
+same way: its specification names the labels it admits for the promises (`Spec_gen.labels`),
+and on the tower a specification whose labels are those of rank at most its level is
+`Spec_gen.Ranked`.
 
 ## 6. Claims for `lWP` (R5)
 
@@ -386,7 +387,9 @@ The forms at a world are in the modules `AtWorld.lean` of the directories `Ranks
 (`Lantana/BaseLogic/Ranks/AtWorld.lean`, `Lantana/ProgramLogic/Ranks/AtWorld.lean`,
 `Lantana/Trace/Ranks/AtWorld.lean`, `Lantana/HeapLang/Ranks/AtWorld.lean`,
 `Lantana/ToyMach/Ranks/AtWorld.lean`), imported by the aggregator of the rank side of each
-layer. The rule of names is in `docs/naming.md`, and the naming lint checks `C_gen` as `C`.
+layer; the cameras of HeapLang's state before allocation have theirs with the examples' world
+(`HeapStateGpreS`, `Lantana/HeapLang/Examples/World.lean`). The rule of names is in
+`docs/naming.md`, and the naming lint checks `C_gen` as `C`.
 
 Two things follow from the form at a world being an abbreviation. A projection of a class is
 reached from an instance (`H.toHeapStateGS`), not under the plain name
@@ -545,7 +548,7 @@ form; the numbers of lines in the review guide follow it
 | U4 | the ranks of a world are the ordinals: `WorldSig` without a rank order, the numerals and `rank_decide` at every world | done (`3c189f9`) |
 | U5 | ToyMach's system at one world, read by the surface check | done (`18f0089`) |
 | U6 | the reentrant callback terminates: liveness by knowledge, at both models | done (`d4b2df0`) |
-| C3 | documents for U3 to U6; the surface check forbids `PROP` on the user's side (`90ea1a9`) | in progress |
+| C3 | documents for U3 to U6; the surface check forbids `PROP` on the user's side (`90ea1a9`) | done (`6a52458`) |
 
 ### Open points
 
