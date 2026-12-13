@@ -7,10 +7,11 @@ on a fork of the first prototype. The prototype has since been redesigned twice 
 `no-step-index/README.md`): its model is a tower of worlds over any ghost state, and it has a
 second foundation, consistent knowledge, for a claim whose judgment mentions the claim. This
 redesign puts the port on that package, uses the second foundation where the port needs it, and
-keeps the two foundations separate in the port in the way the prototype does (R7, §3).
+keeps the two foundations separate in the port in the way the prototype does (R7, §3). A user
+of the port states and proves at one world (R8, §7).
 
-Status of each part is in §8. The names of the parts that are done are checked against the
-sources; the names of a part that §8 lists as planned are the planned ones.
+Status of each part is in §9. The names of the parts that are done are checked against the
+sources; the names of a part that §9 lists as planned are the planned ones.
 
 ## 1. What was studied
 
@@ -67,7 +68,7 @@ argument of the rules: the interpretation of the labels, stratified.
 **R3. The package is imported as Lean modules.** Lantana's files are modules, and a module
 cannot import a plain file. `scripts/no-step-index/modulize.py` puts the package in module form
 and `scripts/no-step-index/fix-style.py` makes it pass the root package's linters; both are
-rerun after a merge of the theory's branch (§7).
+rerun after a merge of the theory's branch (§8).
 
 **R4. Temporal evidence is ordered by a level; nothing temporal is stored.** In the trace
 layer the index of `cert`, `bundle`, `sysStep`, `record` and `⊨ₜ[ℓ]` is a *level*: the order
@@ -151,6 +152,29 @@ A module of the common part reaches neither marker, a module under `Ranks/` does
 knowledge, a module under `Knowledge/` does not reach ranks, and a module that reaches both is
 under `Combined/`. §3 gives the interface and the map.
 
+**R8. A user states and proves at one world.** The interface of R7 has five indices (the
+propositions, the ghost signature, the names and the labels of the registry, the levels). They
+are the right indices for the metatheory and they are not what a user writes. The user's
+parameter is one world `GF : WorldSig` of the tower, which carries both foundations (ranks
+natively, knowledge through a decoder with floors):
+
+* the propositions are `IProp GF`;
+* every class of the library has a form at a world, under its own name (`HeapGS GF`,
+  `ModelGS Idx GF`, `LantanaGS Expr State Event Val GF`, `GhostMapG GF K V H`), which is the
+  common class at the indices of the world, and the entry points (the adequacy theorems) have
+  forms at a world, so that no statement of a user mentions `PROP`, a ghost signature, the
+  names, the labels or the levels;
+* a closed world is built from what depends on the program proof, its cameras and the names of
+  its stored claims; the rank order and the registry are fixed by the constructor;
+* a development that uses claims declares them once, and the library gives the decoder at
+  every knowledge, the decoder at what is known as the invariant state of the world, and the
+  rules at it.
+
+The common interface and the flat model stay what they are: the metatheory, and the evidence
+that each foundation stands alone. One fact of the metatheory is added, because the knowledge
+of a development is about judgments at its ghost names: the decoder is chosen after the ghost
+names are allocated. §7 gives the forms.
+
 ## 3. The two foundations in the port (R7)
 
 ### 3.1 The common interface
@@ -186,9 +210,10 @@ Two models. *The tower* (`Lantana/BaseLogic/Ranks/`): `WorldSig`, `IProp GF`, an
 a stratified interpretation of the application labels, which gives the decoder. Storage is
 native: a `P` with `HasRank P r` is stored under the label of its own representation
 (`Stored.native : Stored P ⟨r, .inl (repr r P)⟩`, by `dec_native`), found by instance, so
-`inv N P` reads as before on this side, and it is the tower's `invP` (`inv_eq_invP`). *The flat model* (`Lantana/BaseLogic/Flat.lean`): the package's
-`Flat.FlatProp (GRes G) K`, a ghost resource and one registry, with any decoder. It has no
-rank; the closed theorem of the knowledge side is stated there.
+`inv N P` reads as before on this side, and it is the tower's `invP` (`inv_eq_invP`). *The flat
+model* (`Lantana/BaseLogic/Flat.lean`): the package's `Flat.FlatProp (GRes G) K`, a ghost
+resource and one registry, with any decoder. It has no rank; the closed theorem of the
+knowledge side is stated there.
 
 ### 3.2 The map
 
@@ -311,7 +336,67 @@ stratified at every knowledge and the claim may hold handles of that rank; valid
 the support of the claims, so what is known fits where its label says, and the floors
 disappear at the knowledge (`fits_known` of the prototype's `Claims.AtLevel`).
 
-## 7. The package inside the port
+## 7. The user's interface (R8)
+
+### 7.1 The classes at a world
+
+For a class `C` of the library that has an index among a ghost signature, a level type and a
+proposition type, `Lantana.World.C` is the abbreviation that takes the world in their place:
+
+    World.HeapGS GF                        := HeapLang.HeapGS GF.I GF.G
+    World.ModelGS Idx GF                   := ModelGS Idx GF.G
+    World.GhostMapG GF K V H               := GhostMapG GF.G K V H
+    World.TemporalGS Expr State Event GF   := TemporalGS Expr State Event GF.I GF.G
+    World.LantanaGS Expr State Event Val GF := LantanaGS Expr State Event Val GF.I (IProp GF)
+
+It is exported beside `C`, in the namespace of `C`, so the name `C` has two readings wherever
+the tower is imported, and Lean takes the one that elaborates: the form at a world when the
+argument is a world, the common class when it is a ghost signature or a type. A user writes
+
+    variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+      [TemporalInterp Exp State Empty GF]
+
+and the rules of the library, which are stated over the common classes, apply: the
+abbreviations unfold to them. A qualified name (`HeapGS.toHeapStateGS`) is a name of the common
+class. The two readings are told apart by the type of an argument, so the argument must be
+given: with a placeholder for the world both readings elaborate and Lean reports an ambiguity.
+The common part does not import the tower and sees one reading.
+
+Only names of classes are shared this way. A definition or a lemma of the library applied by a
+user elaborates at `IProp GF` by itself; where its proposition type is not determined, the
+user ascribes it (`(threadExpr i C e : IProp GF)`).
+
+### 7.2 Entry points and worlds
+
+The adequacy theorems have forms at a world that take the world as a named argument
+(`(GF := W)`), like their forms with a resource of a rank (`Lantana/Trace/Ranks/Adequacy/`).
+`WorldSig.closed G` is the closed world of the cameras `G` with no name; the closed world with
+names for stored claims takes the type of the names beside the cameras.
+
+### 7.3 The knowledge of a world
+
+The adequacy theorems take the decoder as an instance, fixed before a ghost name is allocated.
+What is known in a development is defined from the validity of its claims, a judgment at the
+instances that hold the ghost names; with the decoder fixed first it would have to range over
+every set of instances. So soundness is stated with the decoder chosen after a basic update
+(`SoundG`), and each adequacy theorem has a form whose premise allocates, chooses the decoder
+and continues at it (suffix `_dec_late`); the forms at an ambient decoder are instances.
+
+On the tower, a development declares the claims of its world once, at its instances: the
+names, the body of each name as a function of a knowledge, the claims, the rank, and the proof
+that the bodies fit there at a knowledge that fits. The library gives from it the decoder at
+every knowledge (the bodies under a floor), the family at the rank (`AtLevel`), what is known,
+the invariant state `InvGS GF` at what is known, the content of a name at a knowledge and at
+what is known (where the floor is gone), and the rules that introduce and run a claim that is
+known.
+
+### 7.4 The check
+
+A script of the gate (`check-surface.py`, beside the other checks) reads the files a user would
+write (the examples and the tests outside `LantanaTest/Foundations/`) and reports a statement
+that mentions an index of the interface.
+
+## 8. The package inside the port
 
 The package is developed on `agent/no-step-index-theory` as plain files under its own
 `lakefile.toml`. On the port's branch it is a library of the root package, in module form. After
@@ -322,7 +407,7 @@ at `ec61f34`). The package's own checks (`no-step-index/scripts/check-all.sh`) r
 form; the numbers of lines in the review guide follow it
 (`no-step-index/scripts/check-guide.py --fix`).
 
-## 8. Plan and status
+## 9. Plan and status
 
 | phase | content | status |
 |---|---|---|
@@ -334,7 +419,11 @@ form; the numbers of lines in the review guide follow it
 | S3 | the trace layer over the interface, with levels of their own; the forms with a stored content under `Ranks/`; the records as a stratified knowledge (`Lantana/Trace/Knowledge/Record.lean`) | done (`7c03edb`) |
 | S3b | `BIPersistentlyForall` in the interface (`917573d`); the crash registry over the interface | done (`8a6ac33`) |
 | S4 | the rules of HeapLang, the budget core and the budget for HeapLang over the interface; their ranks under `Ranks/` | done (`0ba87d2`) |
-| S4b | the rules of ToyMach and its budget over the interface | planned |
+| S4b | the rules of ToyMach and its budget over the interface | in progress |
 | B1 | claims for `lWP` on the side of knowledge; claims at a rank in `Combined/` (R5) | done (`a93f1e0`) |
 | B2 | the tests of the foundations, each to a closed theorem: by ranks, by knowledge at the flat model, combined on the tower (a reentrant callback) | done (`5af1234`) |
-| C | documents, the gate with `scripts/check-foundations.py --strict` | planned |
+| C1 | the documents of the port in line with the sources (model, program logic, adequacy, trace layer, temporal logic, fairness, budget core) | done (`3bb4050`) |
+| U2a | soundness and adequacy with the decoder chosen after the ghost names are allocated; the callback tests at fixed instances (R8, §7.3) | in progress |
+| U1 | the classes at a world, the entry points at a world; the examples, the programs of ToyMach and the tests restated; the surface check (R8, §7.1, §7.2, §7.4) | planned |
+| U2b | the knowledge of a world on the tower; closed worlds with names (R8, §7.2, §7.3) | planned |
+| C2 | documents (crash registry, ToyMach, the tests of the foundations, the user's interface, the review guide); the gate with `scripts/check-foundations.py --strict` | planned |
