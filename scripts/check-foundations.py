@@ -65,6 +65,7 @@ FOUNDATIONS = {
     "LantanaTest.Foundations.Claims": "knowledge",
     "LantanaTest.Foundations.ClaimsFlat": "knowledge",
     "LantanaTest.Foundations.ClaimsTower": "combined",
+    "LantanaTest.Foundations.Storage": "ranks",
 }
 
 
