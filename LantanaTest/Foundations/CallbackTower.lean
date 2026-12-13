@@ -72,14 +72,14 @@ instance invGS : InvGS cbW := cbClaims.invGS .NotStuck ∅
 /-- **A call of the task of a cell is known** from the handle of the cell. -/
 theorem task_knownAt (N : Namespace) (c : Call) : handle lab N c ⊢ cbClaims.known s ∅ c :=
   cbClaims.known_coind (fits_handle N) (fun _ hG hX c =>
-    task_valid _ lab N _ (fun _ => hG.dec_label (Rank.le_refl _)) hX c) c
+    task_valid cbClaims.dec lab N _ (fun _ => hG.dec_label (Rank.le_refl _)) hX c) c
 
 /-- **The program runs** at the invariant state of the world. -/
 theorem main_lwp (N : Namespace) (k : Int) (i : ThreadId) :
     threadExpr (PROP := IProp cbW) i [] (main k) ∗ thCarriers i ∅ ⊢
       lWP (main k) @ i; ⊤ {{ v, ⌜v = .lit .unit⌝ ∗ threadExpr i [] (.val v) ∗
         thCarriers i ∅ }} :=
-  main_lwp_of _ lab N _ lwp.WorldClaims.known_consistent
+  main_lwp_of cbClaims.dec lab N _ lwp.WorldClaims.known_consistent
     (fun _ => lwp.WorldClaims.dec_label_known (Rank.le_refl _)) (task_knownAt N) k i
 
 /-- **Stored natively, beside the cells.** At the invariant state of the world, an invariant
