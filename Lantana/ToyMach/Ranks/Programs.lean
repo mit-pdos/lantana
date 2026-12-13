@@ -4,17 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Harts
-public import Lantana.ToyMach.Device
+public import Lantana.ToyMach.Ranks.Harts
+public import Lantana.ToyMach.Ranks.Device
 
 /-! # ToyMach: the power thread and the start
 
 The power thread (`power_spec`), on the power-on and the cut of the eras' crash registries
 (`wpPower_on_era`, `wpPower_cut_era`), which runs the two harts and the device with their
-promises (`primary_spec`, `secondary_spec`, `Lantana.ToyMach.Harts`; `dev_spec_era`,
-`Lantana.ToyMach.Device`); and the start (`toy_start`), the premise of `toy_adequacy_at` for the
-global formula's reading, always.  The contents of the invariants, of the formulas and of the
-registries are stored under labels given with their `Stored` instances, for every era.
+promises (`primary_spec`, `secondary_spec`, `Lantana.ToyMach.Ranks.Harts`; `dev_spec_era`,
+`Lantana.ToyMach.Ranks.Device`); and the start (`toy_start`), the premise of `toy_adequacy` for
+the global formula's reading, always.
 See `docs/toymach.md`, §4.2. -/
 
 @[expose] public noncomputable section
@@ -22,28 +21,21 @@ See `docs/toymach.md`, §4.2. -/
 namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode
+open NoStepIndex (HasRank Rank)
 open scoped Lantana.TrProp
 
-variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
-  [ToyGS_gen GS] [EraLabels_gen PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
-  {cr : Nat → EraNames → K} [∀ g γs, Stored (resvContent (PROP := PROP) g γs) (cr g γs)]
-  {ce : Nat → CrashRegistry.Names → K}
-  [∀ g γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce g γr)] {ct : K}
-  [Stored (toyContent (PROP := PROP)) ct]
-  {cs : EraNames → GName → K} [∀ γs γ, Stored (sendContent (PROP := PROP) γs γ) (cs γs γ)]
-  {cf : Nat → EraNames → CrashRegistry.Names → OblId → K}
-  [∀ g γs γr k, Stored (storeContent (PROP := PROP) g γs γr k) (cf g γs γr k)]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## The power thread -/
 
-include cs cf in
 /-- **The power thread** alternates power-on and cut: at the power-on it allocates the era's
 invariants and formulas, closes the global formula in the open case, and gives the two harts and
 the device their weakest preconditions with their promises; at the cut it closes the global
 formula in the closed case; by coinduction over the eras. -/
 theorem power_spec (i : ThreadId) (g : Nat) :
-    toyAlways ⊢@{PROP} powerVar g false -∗ wpPower i rh gh := by
+    toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i rh gh := by
   have hN := eventsN_subset
   iintro #Ht Hp
   iunfold toyAlways at Ht
@@ -84,9 +76,9 @@ theorem power_spec (i : ThreadId) (g : Nat) :
   ihave #Hn : eraName g γs $$ [Hera]
   · iunfold isEra at Hera
     iexact Hera
-  imod alwaysIGuarAt_alloc (E := ∅) (s := Level.zero) (N := resvN.@g) (P := resvContent g γs)
-    (G := resvSpec g) $$ [] [Hv] with #Hr
-  · iapply guarAt_resvContent
+  imod alwaysIGuar_alloc (E := ∅) (N := resvN.@g) (P := resvContent g γs) (G := resvSpec g)
+    $$ [] [Hv] with #Hr
+  · iapply guar_resvContent
   · iunfold resvContent
     iframe Hn
     iexists _
@@ -145,21 +137,20 @@ theorem power_spec (i : ThreadId) (g : Nat) :
 
 /-! ## The start -/
 
-include cr ce ct cs cf in
-/-- **The start**: the premise of `toy_adequacy_at` for the global formula's reading, always.  The
+/-- **The start**: the premise of `toy_adequacy` for the global formula's reading, always.  The
 global formula is allocated from the events, none yet, and the power thread runs from its half
 of the power mirror. -/
 theorem toy_start :
-    ⊢@{PROP} powerVar 0 false -∗ eventsVar [] -∗
-      |={⊤}=>m ∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] □ₜ toySpec) ∗ P ∗
-        (P -∗ |={⊤}=>m wpPower 0) := by
-  have hG : ⊢@{PROP} toyAlways ⊨ₜ[Level.succ (Level.succ (Level.succ Level.zero))] □ₜ toySpec := by
+    ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
+      |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
+        (P.1 -∗ |={⊤}=>m wpPower 0) := by
+  have hG : ⊢@{IProp GF} toyAlways ⊨ₜ □ₜ toySpec := by
     unfold toyAlways
-    exact guarAt_alwaysIGuarAt (Level.lt_succ _)
+    exact guar_alwaysIGuar (Rank.lt_succ _)
   iintro Hp He
-  imod alwaysIGuarAt_alloc (E := ⊤) (N := eventsN) (P := toyContent) (G := toySpec) $$ [] [He]
+  imod alwaysIGuar_alloc (E := ⊤) (N := eventsN) (P := toyContent) (G := toySpec) $$ [] [He]
     with #Ht
-  · iapply guarAt_toyContent
+  · iapply guar_toyContent
   · iunfold toyContent
     iexists [], 0
     iframe He
@@ -167,7 +158,7 @@ theorem toy_start :
     ipureintro
     exact .nil
   imodintro
-  iexists _, toyAlways
+  iexists _, ⟨toyAlways, HasRank.fits⟩
   isplitr
   · iapply hG
   isplitr

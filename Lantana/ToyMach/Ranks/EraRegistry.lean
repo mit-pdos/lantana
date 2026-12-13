@@ -482,8 +482,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
   iintro %es' %e₂ %σ₂ %efs %hstep
   have hstep' := hstep
   obtain ⟨rfl, rfl, rfl, rfl⟩ := (primStep_power_iff_of_pow_eq_false hp).1 hstep
-  have hc : ⊢@{IProp GF} _ := Fair.countsOn_false (fun _ : Idx => 0)
-  imod hc with Hc
+  imod Fair.countsOn_false (fun _ : Idx => 0) with Hc
   imodintro
   iexists ∅, ∅
   iframe HG

@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.EraRegistry
-public import Lantana.ToyMach.Invariants
+public import Lantana.ToyMach.Ranks.Invariants
 
 /-! # ToyMach: the power cut on the crash registry of an era
 
@@ -21,6 +20,7 @@ See `docs/toymach.md`, §7. -/
 namespace Lantana.ToyMach
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
+open NoStepIndex (Rank)
 open scoped Lantana.Measure Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
@@ -50,21 +50,19 @@ theorem eraRegN_subset_diff_resvN (g g' : Nat) :
   exact ndot_ne_disjoint toyN (by decide : "era_reg" ≠ "resv") p
     ⟨nclose_subseteq eraRegN g p hp, nclose_subseteq resvN g' p h'⟩
 
-variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
-  [ToyGS_gen GS] [EraLabels_gen PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## The cut -/
 
 /-- **The power thread at a cut, with the era's registry**: the caller takes the mask from `⊤`
 to `E`, which keeps the registry's namespace, and gets the power mirror at the next generation,
 off, with the fact that era `g` is over; in the cut's step the registry discharges the promises
-of the era's threads with that fact and hands in their nodes; the content of the registry is
-stored under the label `ce`. -/
+of the era's threads with that fact and hands in their nodes. -/
 theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E : CoPset)
-    (hE : ↑(eraSpec (PROP := PROP) g).N ⊆ E) {ce : K}
-    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP}
+    (hE : ↑(eraSpec (GF := GF) g).N ⊆ E) :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
       CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗ powerVar g true -∗
       (∀ es, ⌜Eras es g true⌝ -∗ eventsVar es ={⊤, E}=∗
         |={E, ⊤}=> eventsVar (es ++ [.powerOff]) ∗
@@ -92,7 +90,7 @@ theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E 
   iintro %es' %e₂ %σ₂ %efs %hstep
   have hstep' := hstep
   obtain ⟨rfl, rfl, rfl, rfl⟩ := (primStep_power_iff_of_pow_eq_true hp).1 hstep
-  imod Fair.countsOn_false (PROP := PROP) (fun _ : Idx => 0) with Hc₀
+  imod Fair.countsOn_false (fun _ : Idx => 0) with Hc₀
   imodintro
   iexists ∅, ∅
   iframe HG
@@ -113,7 +111,7 @@ theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E 
   · iapply Fair.witnesses_empty
   iintro HG - - - -
   imod genAuth_update $$ Hg with ⟨Hg, #Ho⟩
-  ihave #HD : (eraSpec (PROP := PROP) σ.gen).dead $$ [Ho]
+  ihave #HD : (eraSpec (GF := GF) σ.gen).dead $$ [Ho]
   · rw [eraSpec_dead]
     iexact Ho
   have hcut := Shape.crashed_cut_eq hi hp hstep' hS.shape
@@ -124,14 +122,14 @@ theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E 
     intro j _ ⟨h₁, h₂⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     omega
-  iapply CrashRegistry.crash_close_si_at (E₁ := ⊤) (fun _ _ => CoPset.mem_full)
-    (fun t => guarAt_eraOver_goal σ.gen t) hφ $$ Hc Ho HD
+  iapply CrashRegistry.crash_close_si (E₁ := ⊤) (fun _ _ => CoPset.mem_full) Rank.le_rfl
+    (guar_eraOver_goal σ.gen) hφ $$ Hc Ho HD
   imod H with ⟨He, Hk⟩
   imod Hm $$ %_ He Hg with ⟨Hp, Hm⟩
   imodintro
   rw [stateInterp_eq]
-  have hH : haltedMirror (PROP := PROP) tp ⊢ haltedMirror (tp.set i .power) := by
-    simpa using haltedMirror_step (PROP := PROP) hi hstep'
+  have hH : (haltedMirror tp : IProp GF) ⊢ haltedMirror (tp.set i .power) := by
+    simpa using haltedMirror_step hi hstep'
   isplitl [Hm Hl HG Hh]
   · isplitr
     · ipureintro
