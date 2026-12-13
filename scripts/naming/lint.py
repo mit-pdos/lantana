@@ -8,7 +8,8 @@
 Checks the Lantana and LantanaTest declarations of the dumps (Iris-Lean's are skipped) and
 prints one line per violation; exit code 1 if there is any.  `scripts/naming/lint.sh` makes the
 dumps and runs it.  Accepted exceptions are listed in ALLOW and SAME_OK below, each with its
-reason.
+reason.  A name `X_gen` is the general form of `X` (Iris-Lean's `InvGS_gen`) and is checked as
+`X`, in every component (`lwp.CallSpec_gen.family` as `lwp.CallSpec.family`).
 """
 import re, sys
 
@@ -20,19 +21,13 @@ ALLOW = {
     'order': {'le', 'lt'},
     # The ghost libraries and the update laws of `Lantana/BaseLogic/{Ghost,Mask}/` restate
     # Iris-Lean's declarations of these names (`Iris/Instances/Lib/GhostVar.lean`,
-    # `Iris/BI/Lib/MonoNat.lean`, `Iris/BI/Updates.lean`, ...), and keep them (docs/naming.md, §3),
-    # as do the forms at a world of the classes among them.
+    # `Iris/BI/Lib/MonoNat.lean`, `Iris/BI/Updates.lean`, ...), and keep them (docs/naming.md, §3).
     'iris': {'Lantana.ghost_var', 'Lantana.ghost_map_auth', 'Lantana.ghost_map_elem',
              'Lantana.MonoNat.auth_own', 'Lantana.MonoNat.lb_own', 'Lantana.MonoZ.auth_own',
              'Lantana.MonoZ.lb_own', 'Lantana.MonoList.auth_own', 'Lantana.MonoList.lb_own',
              'Lantana.MonoList.idx_own', 'Lantana.genHeapPreS', 'Lantana.genHeapGS',
-             'Lantana.World.genHeapPreS', 'Lantana.World.genHeapGS',
              'Lantana.Ghost.iOwn_valid_l', 'Lantana.Ghost.iOwn_valid_r', 'Lantana.Mask.fupd_exist',
              'Lantana.Mask.fupd_mask_intro_subseteq', 'Lantana.Mask.fupd_mask_subseteq'},
-    # The forms at a world (docs/port-redesign.md, R8) keep the names of the common classes and
-    # structures they stand for, in copies of their namespaces under `Lantana.World`
-    # (`Lantana.World.lwp.Hyp` for `Lantana.lwp.Hyp`), and are exported beside them.
-    'world': 'Lantana.World',
 }
 # Words that the convention replaces in the names of theorems and instances, and as the name
 # of a definition (docs/naming.md, §1): word -> replacement.
@@ -61,6 +56,12 @@ def clean(n):
     return re.sub(r'^_private\.[^0]*\.0\.', '', n)
 
 
+def plain(n):
+    """The name `n` is checked as: `X_gen` as `X`, in every component."""
+    return '.'.join(c[:-len('_gen')] if c.endswith('_gen') and len(c) > len('_gen') else c
+                    for c in n.split('.'))
+
+
 def noise(n, k):
     last = n.split('.')[-1]
     if re.search(r"[^\w'?!ℓ₀-₉]", last):
@@ -81,24 +82,29 @@ decls = {}
 for r in rows:
     n, k, m = clean(r[0]), r[1], r[2]
     if m.split('.')[0] in ('Lantana', 'LantanaTest') and not noise(n, k):
-        decls[n] = dict(k=k, m=m, rs=r[5], ln=r[6], priv=r[3], h=r[7] if len(r) > 7 else '')
+        decls[n] = dict(k=k, m=m, rs=r[5], ln=r[6], priv=r[3], h=r[7] if len(r) > 7 else '',
+                        cn=plain(n))
+# The kinds of the declarations checked under each name (`ModelGS` and `ModelGS_gen`).
+KINDS = {}
+for n, d in decls.items():
+    KINDS.setdefault(d['cn'], set()).add(d['k'])
 # lowerCamelCase spellings of every declaration name (a theorem may be named after one)
 SPELL = set()
 for r in rows:
-    last = clean(r[0]).split('.')[-1]
+    last = plain(clean(r[0])).split('.')[-1]
     SPELL.add(last[:1].lower() + last[1:])
 # The definitions `Foo.bar` of an assertion family, by their flat spelling `fooBar`.
 FLAT = {}
-for n, d in decls.items():
-    parts = n.split('.')
+for d in decls.values():
+    parts = d['cn'].split('.')
     if d['k'] in DEFS and len(parts) >= 2 and up(parts[-2][0]) and parts[-1][:1].islower():
         flat = parts[-2][:1].lower() + parts[-2][1:] + parts[-1][:1].upper() + parts[-1][1:]
         FLAT.setdefault(flat, '.'.join(parts[-2:]))
-DEF_NAMES = {n for n, d in decls.items() if d['k'] in DEFS}
+DEF_NAMES = {d['cn'] for d in decls.values() if d['k'] in DEFS}
 # The words of the library with their casing: its namespaces and types (`OWit`, `TrProp`).
 WORDS = {}
-for n, d in decls.items():
-    parts = n.split('.')
+for d in decls.values():
+    parts = d['cn'].split('.')
     for c in parts[:-1] + (parts[-1:] if d['k'] in TYPES else []):
         if len(c) >= 4 and up(c[0]):
             WORDS.setdefault(c.lower(), set()).add(c)
@@ -111,8 +117,8 @@ def camel(c):
 
 # Two words that the namespaces, types and constructors write apart (`BinOp`, `PointsTo`).
 APART = {}
-for n, d in decls.items():
-    parts = n.split('.')
+for d in decls.values():
+    parts = d['cn'].split('.')
     for c in parts[:-1] + (parts[-1:] if d['k'] in TYPES or d['k'] == 'ctor' else []):
         ws = camel(c)
         for a, b in zip(ws, ws[1:]):
@@ -120,15 +126,15 @@ for n, d in decls.items():
                 APART.setdefault((a + b).lower(), a + b)
 # The first words of the members of each namespace (`Lantana.Obl`: discharge, fuel, ...).
 FAMILY = {}
-for n in decls:
-    parts = n.split('.')
+for d in decls.values():
+    parts = d['cn'].split('.')
     FAMILY.setdefault('.'.join(parts[:-1]), set()).add(parts[-1].split('_')[0])
 
 bad = []
 
 
 def flag(n, d, msg):
-    if n in ALLOW['iris']:
+    if d['cn'] in ALLOW['iris']:
         return
     bad.append(f"{d['m'].replace('.', '/')}.lean:{d['ln']}: {n}: {msg}")
 
@@ -161,13 +167,13 @@ def check_words(n, d, parts, last):
     # `Crash.crash_adequacy`: the namespace repeated, unless it is a class (a field named after it)
     owner = parts[-2] if len(parts) > 1 else ''
     if (d['k'] == 'theorem' and head == owner[:1].lower() + owner[1:]
-            and decls.get('.'.join(parts[:-1]), {}).get('k') not in TYPES):
+            and not KINDS.get('.'.join(parts[:-1]), set()) & set(TYPES)):
         flag(n, d, f'repeats its namespace `{owner}` (write `{rest}`)')
 
 
 for n, d in sorted(decls.items()):
     k, rs = d['k'], d['rs']
-    parts = n.split('.')
+    parts = d['cn'].split('.')
     last = parts[-1].rstrip("'")
     if '__' in last:
         flag(n, d, 'double underscore')
@@ -226,11 +232,10 @@ for n, d in sorted(decls.items()):
 
 # A namespace that mirrors one of an enclosing namespace (`HeapLang.Obl` beside `Obl`): inside
 # the enclosing namespace, the copy shadows the original (docs/naming.md, §1).
-NSPACES = {'.'.join(n.split('.')[:i]) for n in decls for i in range(1, len(n.split('.')))}
+NSPACES = {'.'.join(d['cn'].split('.')[:i]) for d in decls.values()
+           for i in range(1, len(d['cn'].split('.')))}
 for n, d in sorted(decls.items()):
-    p = n.split('.')[:-1]
-    if '.'.join(p[:2]) == ALLOW['world']:
-        continue
+    p = d['cn'].split('.')[:-1]
     for j in range(1, len(p) - 1):
         orig = '.'.join(p[:j] + [p[-1]])
         if orig in NSPACES:

@@ -9,8 +9,8 @@ public import NoStepIndex.ProgramLogic.Coinduction.Simulation
 
 /-! # `lWP` against an interface
 
-An interface `J : lwp.Iface Expr Val PROP` is a monotone operator on the families of `lWP`;
-interfaces form a lattice (`∅`, `∪`, `≤`, and `lwp.Iface.Sub` by instance search). The judgment
+An interface `J : lwp.Iface_gen Expr Val PROP` is a monotone operator on the families of `lWP`;
+interfaces form a lattice (`∅`, `∪`, `≤`, and `lwp.Iface_gen.Sub` by instance search). The judgment
 `lwpI s J r g = gpaco (preI s J) lwp.clo r g` steps by a step of the program or an operation of
 `J`, up to the closure of `lWP`; `lwp.client s J = lwpI s J ⊥ ⊥` is client code against `J`.
 Its rules are those of `lWP` that use only the base, a step and the closure, with coinduction
@@ -215,7 +215,7 @@ theorem lwpI_op_apply : J.op (lwpI s J g g) (i, E, e, Φ) ⊢ lwpI s J r g (i, E
   Lattice.pi_le_iff_entails.1 lwpI_op (i, E, e, Φ)
 
 /-- An operation of an interface `J₀` contained in `J`, by instance search
-(`lwp.Iface.Sub`). -/
+(`lwp.Iface_gen.Sub`). -/
 theorem lwpI_op_of_sub (J₀ : lwp.Iface_gen Expr Val PROP) [h : J₀.Sub J] :
     J₀.op (lwpI s J g g) (i, E, e, Φ) ⊢ lwpI s J r g (i, E, e, Φ) :=
   (Lattice.pi_le_iff_entails.1 (h.le _) (i, E, e, Φ)).trans lwpI_op_apply

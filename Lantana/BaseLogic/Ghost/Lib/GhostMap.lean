@@ -11,7 +11,7 @@ public import Iris.BI.Lib.Fractional
 /-! # Ghost maps
 
 The authoritative map `γ ↪●MAP{dq} m` and its elements `γ ↪◯MAP[k]{dq} v`, through `iOwn` at
-the camera `HeapView K (Agree (DiscreteO V)) H` of a `GhostMapG G K V H` signature. Names and
+the camera `HeapView K (Agree (DiscreteO V)) H` of a `GhostMapG_gen G K V H` signature. Names and
 statements are those of Iris-Lean's `Iris/Instances/Lib/GhostMap.lean`, over
 `PROP`; validity is pure (`ghost_map_elem_valid`, `ghost_map_elem_valid_2`). -/
 

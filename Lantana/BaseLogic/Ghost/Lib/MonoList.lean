@@ -12,7 +12,7 @@ public import Iris.BI.Lib.Fractional
 
 The authority `γ ↪●ML{dq} l` over a list that only grows, the persistent prefixes `γ ↪◯ML l`
 and the persistent entries `γ ↪◯ML[i] a`, through `iOwn` at the camera
-`MonoList (DiscreteO α)` of a `MonoListG G α` signature. Names and statements are those of
+`MonoList (DiscreteO α)` of a `MonoListG_gen G α` signature. Names and statements are those of
 Iris-Lean's `Iris/BI/Lib/MonoList.lean`, over `PROP`. -/
 
 @[expose] public noncomputable section

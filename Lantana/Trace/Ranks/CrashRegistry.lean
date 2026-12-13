@@ -11,5 +11,5 @@ public import Lantana.Trace.Ranks.CrashRegistry.Crash
 
 /-! # The crash registry at the ranks of the tower
 
-A ranked group (`Spec.Ranked`), the ranks of the registry's assertions, and the operations and
+A ranked group (`Spec_gen.Ranked`), the ranks of the registry's assertions, and the operations and
 the crash with formulas, resources and facts of ranks at most the promises' rank. -/

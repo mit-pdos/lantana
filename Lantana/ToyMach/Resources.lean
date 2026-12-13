@@ -18,7 +18,7 @@ public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 
 /-! # ToyMach: the ghost state and the state interpretation
 
-The ghost state (`ToyGpreS`, `ToyGS`): the mirrors of the state with the names of each era
+The ghost state (`ToyGpreS_gen`, `ToyGS_gen`): the mirrors of the state with the names of each era
 (`EraNames`, `isEra`, `eraMirror`), the records of the threads' bills (`billIs`) and the records of
 the halted harts (`hartHalted`); their ranks are in `Lantana.ToyMach.Ranks.Resources`.  The state
 interpretation (`instStateInterp`) holds the pure facts (`StateOk`), a half of each mirror

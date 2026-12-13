@@ -21,7 +21,9 @@ line:
       a label type;
   (c) in a proof, such a named argument other than `(PROP := IProp …)`;
   (d) a name of the interface: `LogicG`, `GhostG`, `MaskG`, `DecGS`, `SoundG`, `Stored`,
-      `GRes`, `Label` (applied), `Level`.
+      `GRes`, `Label` (applied), `Level`; and a general form `X_gen` of a declaration `X` at a
+      world (`ModelGS_gen`, `lwp.CallSpec_gen.family`, `lwp_adequacy_safety_gen`), read off the
+      modules in AT_WORLD, outside a `#print` command (which audits a theorem of the library).
 
 User names are not caught: `(K := Int)` is the key type of a ghost map, `(G := gClient)` a
 formula.  The files in WORLDS define a world or cameras over a ghost signature and are not read.
@@ -47,6 +49,11 @@ FOUNDATIONS_USER = {
         "the client of the knowledge of a world: the reentrant callback at a closed world with "
         "names, and its safety",
 }
+
+# The modules that define the declarations at a world from their general forms `X_gen`.
+AT_WORLD = ("Lantana/BaseLogic/Ranks/AtWorld.lean", "Lantana/ProgramLogic/Ranks/AtWorld.lean",
+            "Lantana/Trace/Ranks/AtWorld.lean", "Lantana/HeapLang/Ranks/AtWorld.lean",
+            "Lantana/ToyMach/Ranks/AtWorld.lean", "Lantana/HeapLang/Examples/World.lean")
 
 # Files that define a world or cameras over a ghost signature, with the reason.
 WORLDS = {
@@ -81,6 +88,18 @@ PROJ_I = re.compile(r"(?<![\w.'])(?:[A-Za-z_][\w']*|\([^()]*\))\.I\b")
 NAMES = re.compile(r"(?<![\w'])(?:\w+\.)*(LogicG|GhostG|MaskG|DecGS|SoundG|Stored|GRes|Level)"
                    r"(?![\w'])")
 LABEL = re.compile(r"(?<![\w'.])(?:\w+\.)*Label(?![\w'.])\s+(?![\s),:=])")
+PRINT = re.compile(r"[ \t]*#print\b")
+
+
+def general_forms():
+    """The general forms `X_gen` that the modules of AT_WORLD give at a world."""
+    names = set()
+    for rel in AT_WORLD:
+        path = ROOT / rel
+        if path.is_file():
+            names |= set(re.findall(r"(?<![\w'])(\w+_gen)(?![\w'])",
+                                    strip_comments(path.read_text(encoding="utf-8"))))
+    return names
 
 
 def strip_comments(text):
@@ -158,7 +177,7 @@ def line_of(text, pos):
     return text.count("\n", 0, pos) + 1
 
 
-def check(path, rel):
+def check(path, rel, gen):
     raw = path.read_text(encoding="utf-8")
     text = strip_comments(raw)
     mode = modes(text)
@@ -189,6 +208,9 @@ def check(path, rel):
             report(m.start(), "d", f"name of the interface `{m.group(0)}`")
     for m in LABEL.finditer(text):
         report(m.start(), "d", "the label type `Label`")
+    for m in gen.finditer(text) if gen else ():
+        if not PRINT.match(text, text.rfind("\n", 0, m.start()) + 1):
+            report(m.start(), "d", f"general form `{m.group(0)}` (a name of the interface)")
     return found, left
 
 
@@ -207,11 +229,14 @@ def user_files():
 def main():
     listing = "--list" in sys.argv[1:]
     bad, left_all, n = [], [], 0
+    forms = general_forms()
+    gen = re.compile(r"(?<![\w'])(?:\w+\.)*(?:" + "|".join(sorted(map(re.escape, forms))) +
+                     r")(?![\w'])(?:\.\w+)*") if forms else None
     for f, rel in user_files():
         if rel in WORLDS:
             continue
         n += 1
-        found, left = check(f, rel)
+        found, left = check(f, rel, gen)
         bad += [(rel, *x) for x in found]
         left_all += [(rel, *x) for x in left]
     for rel in WORLDS:
@@ -220,6 +245,11 @@ def main():
     for rel in FOUNDATIONS_USER:
         if not (ROOT / rel).is_file():
             bad.append((rel, 0, "-", "listed in FOUNDATIONS_USER but missing"))
+    for rel in AT_WORLD:
+        if not (ROOT / rel).is_file():
+            bad.append((rel, 0, "-", "listed in AT_WORLD but missing"))
+    if not forms:
+        bad.append(("-", 0, "-", "no general form `X_gen` found in the modules of AT_WORLD"))
     for rel, line, rule, msg in sorted(bad):
         print(f"{rel}:{line}: ({rule}) {msg}")
     if listing:

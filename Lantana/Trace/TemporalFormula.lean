@@ -12,7 +12,7 @@ The registry state and its whole base as the interpretation of the temporal laye
 (`regStateFull`, `regTemporalInterp`; at every decoder, `regTemporalInterpDec`), whose entries
 hold the invariants, the guarantees and the records at their levels (`regEntryInterp`): the
 content of a registered formula is a label read by the decoder. Registering an entry
-(`TemporalRegister`); the temporal formulas as propositions, first-order handles of registry
+(`TemporalRegister_gen`); the temporal formulas as propositions, first-order handles of registry
 entries, at an explicit level and with explicit trace properties (`alwaysIGuarAt`, `untilIGuar`,
 `untilIDoneGuar`); `mupd_read`, a model update that reads the model. The forms at the rank of
 the content are in `Lantana.Trace.Ranks.TemporalFormula`.
@@ -129,7 +129,7 @@ class TemporalRegister_gen (Expr State Event : outParam Type) (PROP : Type _) {L
         historyInterp h n σ tp ==∗
         historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx (G := GS) j n e
 
-/-- `TemporalRegister.register` with the layer found by instance search. -/
+/-- `TemporalRegister_gen.register` with the layer found by instance search. -/
 theorem temporalInterp_register [TemporalInterp_gen Expr State Event PROP]
     [TemporalRegister_gen Expr State Event PROP] (e : RegEntry Lv (EventCfg Expr State Event))
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :

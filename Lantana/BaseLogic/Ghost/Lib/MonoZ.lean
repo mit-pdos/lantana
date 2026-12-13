@@ -9,7 +9,7 @@ public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 /-! # Monotone non-negative integers
 
 The authority `γ ↪●MZ{dq} n` over a non-negative integer that only grows, and the persistent
-lower bounds `γ ↪◯MZ n`, over the monotone natural numbers of a `MonoZG G` signature. Names and
+lower bounds `γ ↪◯MZ n`, over the monotone natural numbers of a `MonoZG_gen G` signature. Names and
 statements are those of Iris-Lean's `Iris/BI/Lib/MonoZ.lean`, over `PROP`. -/
 
 @[expose] public noncomputable section

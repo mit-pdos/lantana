@@ -100,7 +100,7 @@ end
 
 /-! ### Registration and allocation
 
-At a temporal layer that registers entries (`TemporalRegister`), such as the registry state
+At a temporal layer that registers entries (`TemporalRegister_gen`), such as the registry state
 (`regTemporalInterp_register`). -/
 
 section Register

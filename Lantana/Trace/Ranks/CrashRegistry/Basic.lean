@@ -11,7 +11,7 @@ public import Lantana.BaseLogic.Ranks
 
 /-! # The crash registry at the ranks of the tower
 
-A group whose promises fit at the rank `s` is ranked (`Spec.Ranked`): its labels are those of
+A group whose promises fit at the rank `s` is ranked (`Spec_gen.Ranked`): its labels are those of
 rank at most `s`, and its link and dead state have the least rank.  The records and the
 first-order part have the least rank, the persistent part of a promise, the live registry and
 the content the rank above `s` (`promisePers_hasRank`, `content_hasRank`), and the registry, its

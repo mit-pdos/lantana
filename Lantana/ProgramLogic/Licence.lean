@@ -9,12 +9,12 @@ public import Lantana.ProgramLogic.Call
 /-! # Licences: families of operations gated by tokens
 
 For first-order instances `h : H` with tokens `tok h`, the family of interfaces
-(`lwp.Iface.family`) and the family of call specifications (`lwp.CallSpec.family`) license the
-operations of the instance `h` to the holder of `tok h`; the interface of the family of call
-specifications is the family of their interfaces (`lwp.CallSpec.iface_family`). A call of an
-instance with its token is a call of the family (`lwp_call_family`), and implementations of the
-instances with a lookup of their handles from the token implement the family
-(`lwp.CallSpec.Implements.family`). Running a licensed operation after a step uses that
+(`lwp.Iface_gen.family`) and the family of call specifications (`lwp.CallSpec_gen.family`)
+license the operations of the instance `h` to the holder of `tok h`; the interface of the family
+of call specifications is the family of their interfaces (`lwp.CallSpec_gen.iface_family`). A
+call of an instance with its token is a call of the family (`lwp_call_family`), and
+implementations of the instances with a lookup of their handles from the token implement the
+family (`lwp.CallSpec_gen.Implements.family`). Running a licensed operation after a step uses that
 `lWP⟨⊥, g⟩` is one step into `lWP⟨g, g⟩` (`lwp_bot_unfold`) and that a step may be taken at a
 smaller mask (`lwp.step_mask_mono`). -/
 

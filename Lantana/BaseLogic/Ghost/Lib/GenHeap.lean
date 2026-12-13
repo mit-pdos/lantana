@@ -13,8 +13,8 @@ public import Iris.Std.Namespaces
 
 The points-to connective `l ↦{dq} v`, the state interpretation `genHeapInterp σ`, and the meta
 data of locations (`metaToken l E`, `metaInfo l N x`), over two ghost maps and a reservation map
-per location of a `genHeapGS L V G H` signature. Names and statements are those of Iris-Lean's
-`Iris/BI/Lib/GenHeap.lean`, over `PROP`; the instance of `genHeapGS` is named `GH`
+per location of a `genHeapGS_gen L V G H` signature. Names and statements are those of Iris-Lean's
+`Iris/BI/Lib/GenHeap.lean`, over `PROP`; the instance of `genHeapGS_gen` is named `GH`
 (`G` is the ghost signature). -/
 
 @[expose] public noncomputable section

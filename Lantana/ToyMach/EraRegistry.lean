@@ -13,7 +13,7 @@ Each era is a group of the crash registry (`eraSpec g`), at the least level: its
 are the members and the power thread is the killer.  Its promises (`Promise`) are that the flag
 is stored, that the secondary halts and that the device pops, each "or the era is over"; the
 lemmas `guarAt_…` give their goals.  The contents of the promises are stored under labels that
-the development fixes (`EraLabels`).  A thread holds `eraPromise` of its promise.  The power-on
+the development fixes (`EraLabels_gen`).  A thread holds `eraPromise` of its promise.  The power-on
 starts the registry of its era and forks the threads with their promises (`eraRegistry_start`,
 `wpPower_on_era`).  The ranks are in `Lantana.ToyMach.Ranks.EraRegistry`.
 See `docs/toymach.md`, §7. -/
@@ -147,7 +147,7 @@ variable [EraLabels_gen PROP]
 
 /-- The group of era `g`, at the least level: tags `Promise`, with the readings `eraReadings g`,
 the device's at the layer `0` with the primary's, the secondary's at `1`; the labels of
-`EraLabels`; the link, its secondary's part and its device's part; the dead state, the era is
+`EraLabels_gen`; the link, its secondary's part and its device's part; the dead state, the era is
 over. -/
 def eraSpec (g : Nat) : CrashRegistry.Spec_gen Expr State Event PROP Promise (Level.zero : Lv) where
   toReadings := eraReadings g
@@ -169,7 +169,7 @@ def eraSpec (g : Nat) : CrashRegistry.Spec_gen Expr State Event PROP Promise (Le
     dsimp only [eraReadings]
     exact guarAt_state _ _ fun _ _ _ => stateInterp_eraOver
 
-/-- The labels of an era's group are those of `EraLabels`. -/
+/-- The labels of an era's group are those of `EraLabels_gen`. -/
 theorem eraSpec_labels (g : Nat) :
     (eraSpec (PROP := PROP) g).labels = EraLabels_gen.labels (PROP := PROP) :=
   rfl

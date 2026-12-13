@@ -14,7 +14,7 @@ public import Lantana.BaseLogic.Model.OFair
 
 /-! # The model interpretation and the model update
 
-The ghost state `ModelGS Idx` of the model, with fairness assumptions indexed by `Idx`, its
+The ghost state `ModelGS_gen Idx` of the model, with fairness assumptions indexed by `Idx`, its
 interpretation `modelInterp h i Ω W FW n tc crashed`, the model update `mupd n P`, a least fixpoint
 of rounds that may add fairness witnesses, with its elimination `mupd_run`, and the
 two rounds of a physical step: `mprog`, which moves the fairness witnesses, with its run

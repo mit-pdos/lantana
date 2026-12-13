@@ -21,7 +21,7 @@ public import Lantana.BaseLogic.Ghost.Lib.GenHeap
 Heap locations whose values satisfy an invariant, over Lantana's invariants. This file is
 Iris-Lean's `Iris.BI.Lib.InvHeap` re-instantiated over Lantana's logic and `Lantana.inv`: the
 same declarations and statements without the later, in namespace `Lantana`, with the class names
-of `docs/naming.md` §2 (`InvHeapGpreS`, `InvHeapGS`). The invariant `invHeapInv` takes the label
+of `docs/naming.md` §2 (`InvHeapGpreS_gen`, `InvHeapGS_gen`). The invariant `invHeapInv` takes the label
 under which its body `invHeapInvP` is stored.
 -/
 

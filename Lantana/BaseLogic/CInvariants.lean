@@ -27,7 +27,7 @@ and its `inv`: the same declarations and statements without the later, in namesp
 `own_one_l`). The invariant takes the label `c` under which its content `P ∨ own γ 1` is stored
 (`Stored`); an allocation that chooses the body after the token takes the label as a premise in
 the logic (`∀ Q c (_ : Stored iprop(Q ∨ own γ 1) c), …`). `inv` records its body exactly, so
-there is no `cinv_iff`. The camera class `CInvG` is repeated, since Lantana does not import
+there is no `cinv_iff`. The camera class `CInvG_gen` is repeated, since Lantana does not import
 Iris-Lean's invariants.
 -/
 

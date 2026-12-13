@@ -9,7 +9,7 @@ public import Lantana.Trace.Adequacy.Temporal
 
 /-! # Adequacy: safety
 
-`lwp_adequacy_safety`: on every fair behavior on which the declared fairness assumptions hold,
+`lwp_adequacy_safety_gen`: on every fair behavior on which the declared fairness assumptions hold,
 no thread of the pool is ever stuck, and a terminated initial thread `j` satisfies its
 postcondition; the running threads are safe at every later position by an induction on the
 number of steps over `run_step` (`threadsRun_safety`). `lwp_adequacy_temporal_safety_at` gives

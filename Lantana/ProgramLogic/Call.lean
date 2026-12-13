@@ -8,14 +8,14 @@ public import Lantana.ProgramLogic.Interface
 
 /-! # Specifications of operations
 
-`lwp.CallSpec Expr Val PROP` is the specification of one operation as data: the type `Arg` of the
-arguments a caller chooses, the call `call a` (not a value), the masks at which it is called, a
-precondition `pre X a i` in which the family `X` stands for client code (callbacks; monotone in
-`X`, for free when `X` does not occur), and a postcondition `post a i v`. `C.iface` is the
+`lwp.CallSpec_gen Expr Val PROP` is the specification of one operation as data: the type `Arg`
+of the arguments a caller chooses, the call `call a` (not a value), the masks at which it is
+called, a precondition `pre X a i` in which the family `X` stands for client code (callbacks;
+monotone in `X`, for free when `X` does not occur), and a postcondition `post a i v`. `C.iface` is the
 interface with this one operation. `lwp_call` is the rule of a call at any interface that
-contains `C.iface` (`lwp.Iface.Sub`), at the judgment where clients are proved.
+contains `C.iface` (`lwp.Iface_gen.Sub`), at the judgment where clients are proved.
 `C.Implements s R X` says that under `R` the plain judgment proves the triple of `C` at the
-family `X`; `lwp.CallSpec.Implements.link` turns it into the obligation of `lwpI_link` for
+family `X`; `lwp.CallSpec_gen.Implements.link` turns it into the obligation of `lwpI_link` for
 `C.iface` (unions by `lwpI_link_union`). -/
 
 @[expose] public noncomputable section

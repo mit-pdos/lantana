@@ -18,7 +18,7 @@ Vafeiadis, POPL 2012; `docs/consistent-knowledge.md`).
 
 * **The licence of a knowledge.** Running the claim `c` from `G c` is an operation of the
   interface `(A.runSpec G).iface`, the family over the tokens `G` of the specifications of single
-  runs (`lwp.CallSpec.family`, `Lantana/ProgramLogic/Licence.lean`); a run is paid by the runner
+  runs (`lwp.CallSpec_gen.family`, `Lantana/ProgramLogic/Licence.lean`); a run is paid by the runner
   with the precondition of the claim (`lwp.Claims.lwp_run`). The judgment relative to `G` is
   client code against `A.iface J G`, the licence joined with an ambient interface `J`.
 * **Validity.** The claim `c` is valid at `G` (`lwp.Claims.valid`) when its expression, from the

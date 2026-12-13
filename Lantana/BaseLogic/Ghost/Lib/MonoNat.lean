@@ -11,7 +11,7 @@ public import Iris.BI.Lib.Fractional
 /-! # Monotone natural numbers
 
 The authority `γ ↪●MN{dq} n` over a natural number that only grows, and the persistent lower
-bounds `γ ↪◯MN n`, through `iOwn` at the camera `MonoNat` of a `MonoNatG G` signature. Names
+bounds `γ ↪◯MN n`, through `iOwn` at the camera `MonoNat` of a `MonoNatG_gen G` signature. Names
 and statements are those of Iris-Lean's `Iris/BI/Lib/MonoNat.lean`, over `PROP`.
 -/
 

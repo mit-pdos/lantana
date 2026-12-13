@@ -9,13 +9,13 @@ public import Lantana.BaseLogic.Model.MUpd
 
 /-! # The ghost state of the temporal layer
 
-`TemporalGS` bundles the ghost state of the obligation model, of the history and of the temporal
-registry; `TemporalInterp` is the interpretation of the temporal layer, a parameter the program
+`TemporalGS_gen` bundles the ghost state of the obligation model, of the history and of the temporal
+registry; `TemporalInterp_gen` is the interpretation of the temporal layer, a parameter the program
 logic threads without knowing its content (the trace layer fixes it to the registry state), and
 `TemporalInterpDec` an interpretation at every decoder.
 
-The ghost state of the model, `ModelGS`, is in `Lantana.BaseLogic.Model.MUpd`; the ghost state
-of the registry, `RegGS`, is in `Lantana.ProgramLogic.TemporalRegistry`.
+The ghost state of the model, `ModelGS_gen`, is in `Lantana.BaseLogic.Model.MUpd`; the ghost state
+of the registry, `RegGS_gen`, is in `Lantana.ProgramLogic.TemporalRegistry`.
 See `docs/adequacy.md`, §1.
 -/
 
@@ -30,7 +30,7 @@ universe u
 /-- The language-dependent ghost state of the temporal layer: the history and the registry, whose
 entries are indexed by the levels `Lv`. The language and the levels are output parameters: the
 ghost signature `G` carries one language, so that formulas such as `alwaysI N P` need no
-language annotations. The ghost state of the obligation model (`ModelGS Idx G`) is independent
+language annotations. The ghost state of the obligation model (`ModelGS_gen Idx G`) is independent
 of the language and stays a separate instance argument. -/
 class TemporalGS_gen (Expr State Event : outParam Type) (Lv : outParam (Type u)) (G : GSig)
     extends toHistGS : HistGS_gen Expr State Event G, toRegGS : RegGS_gen Expr State Event Lv G

@@ -13,7 +13,7 @@ public import Lantana.BaseLogic.Forest
 
 /-! # Ghost state of obligations
 
-The ghost state of the obligations (`OSatGS`) and the invariant `osat Ω` that ties the
+The ghost state of the obligations (`OSatGS_gen`) and the invariant `osat Ω` that ties the
 obligation map `Ω` to it. Each obligation `k` has a persistent bound `OSat.bound k β`, a state
 (`OSat.assigned k q` or the persistent `OSat.discharged k`) and a bank of fuel: the debt
 `OSat.supply k α 1`, held by `osat`, and the cash `OSat.fuel k a`. `OSatWf` relates the

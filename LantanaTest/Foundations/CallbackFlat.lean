@@ -15,7 +15,7 @@ The callback of `LantanaTest/Foundations/Callback.lean` at the flat model of the
 (`Lantana/BaseLogic/Flat.lean`), which has no rank, over the cameras `exG Empty` of the examples
 (`Lantana/HeapLang/Examples/Cameras.lean`): the labels are the cells, read by the decoder at a
 knowledge as their content (`flatDec`). The closed theorem (`safety`, by
-`lwp_adequacy_safety_dec_late`) allocates the state's ghost names, then chooses the decoder at
+`lwp_adequacy_safety_dec_late_gen`) allocates the state's ghost names, then chooses the decoder at
 what is known, at which the program runs: in every fair behavior from the program alone, no
 thread is ever stuck, and the program, once it has returned, has returned `()`. -/
 

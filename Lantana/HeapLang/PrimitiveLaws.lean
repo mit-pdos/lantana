@@ -11,7 +11,7 @@ public import Lantana.ProgramLogic.EctxLifting
 
 /-! # The program logic of HeapLang: ghost state, assertions, primitive laws
 
-The ghost state `HeapGS` (the temporal layer, the heap and the thread-expression map), the token
+The ghost state `HeapGS_gen` (the temporal layer, the heap and the thread-expression map), the token
 `threadExpr i C e` of a thread's expression, the state interpretation `stateInterp`, and the
 primitive laws of `lWP⟨r, g⟩` `lwp_pure_step`, `lwp_fork`, `lwp_alloc`,
 `lwp_load`, …, which take and give back the resources of a step (`stepPre`, `stepPost`), under
