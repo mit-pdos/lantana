@@ -92,8 +92,8 @@ instance cntLb_hasRank (γ : GName) (n : Nat) : HasRank (cntLb (GF := GF) γ n) 
 /-- The authority is two halves. -/
 theorem cntAuth_halves (γ : GName) (n : Nat) :
     cntAuth (GF := GF) γ n 1 ⊣⊢ cntAuth γ n (1 : Qp).half ∗ cntAuth γ n (1 : Qp).half := by
-  have h := (inferInstance : Fractional (PROP := IProp GF)
-    (fun q : Qp => MonoNat.auth_own γ (.own q) (⟨n⟩ : MaxNat))).fractional
+  have h := (inferInstance : Fractional
+    (fun q : Qp => (MonoNat.auth_own γ (.own q) (⟨n⟩ : MaxNat) : IProp GF))).fractional
     (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   exact h
@@ -130,7 +130,7 @@ theorem cntAuth_update (γ : GName) {n m : Nat} (h : n ≤ m) :
 theorem cntAuth_alloc (n : Nat) :
     ⊢@{IProp GF} |==> ∃ γ : GName, cntAuth γ n 1 ∗ cntLb γ n := by
   unfold cntAuth cntLb
-  iapply MonoNat.own_alloc (PROP := IProp GF) ⟨n⟩
+  iapply MonoNat.own_alloc ⟨n⟩
 
 end Counters
 
@@ -333,7 +333,7 @@ theorem px_init (E : CoPset) (j : ThreadId) :
         cntAuth cj n (1 : Qp).half ∗ cntLb cj n ∗ mapElem rm n ck := by
   iintro HG HB
   imod cntAuth_alloc (GF := GF) 0 with ⟨%cj, Caj, #Clj⟩
-  imod ghost_map_alloc_empty (PROP := IProp GF) (K := Nat) (V := OblId) (H := IdxMap) with ⟨%rm, GM⟩
+  imod ghost_map_alloc_empty (K := Nat) (V := OblId) (H := IdxMap) with ⟨%rm, GM⟩
   imod untilI_alloc (E := E) (.thread j) ∅ ∅ 0 10 $$ [] HG HB with
     ⟨%ck, -, HG, HB, Kck, Gf, #Wl, A⟩
   · iapply Par.le_thread

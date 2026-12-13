@@ -185,16 +185,16 @@ theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
   lwp_expr_simp
   gas_step
   imod Obl.new_discharged E ℓ with ⟨%κu, #Dk, -⟩
-  imod ghostMapP_alloc (PROP := IProp GF) (K := Int) (V := TicketInfo) (H := TMap)
+  imod ghostMapP_alloc (K := Int) (V := TicketInfo) (H := TMap)
     ({[0 := none]} : TMap TicketInfo) with ⟨%γt, Ht, Hte⟩
   ihave Hte := BigSepM.bigSepM_singleton.mp $$ Hte
   imod ghostMapPElem_persist $$ Hte with #Hte
-  imod ghost_map_alloc (PROP := IProp GF) (K := Int) (V := Option OblId) (H := TMap)
+  imod ghost_map_alloc (K := Int) (V := Option OblId) (H := TMap)
     ({[0 := some κu]} : TMap (Option OblId)) with ⟨%γo, Ho, Hoe⟩
   ihave Hoe := BigSepM.bigSepM_singleton.mp $$ Hoe
   imod ghost_map_elem_persist $$ Hoe with #Hoe
-  imod ghost_var_alloc (PROP := IProp GF) () with ⟨%γa, Ha⟩
-  imod ghost_var_alloc (PROP := IProp GF) (0 : Int) with ⟨%γk, Hk⟩
+  imod ghost_var_alloc () with ⟨%γa, Ha⟩
+  imod ghost_var_alloc (0 : Int) with ⟨%γk, Hk⟩
   imod iOwn_alloc (E := TicketLockG.configG) (●AM[(· ≤ ·)] ℓ) AuthMra.auth_valid with ⟨%γc, Hc⟩
   icases (pointsTo_quarters curr _).mp $$ Hcurr with ⟨Hcurr, Hcurr34⟩
   iapply lwp_value'

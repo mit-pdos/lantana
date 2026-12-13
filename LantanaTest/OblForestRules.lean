@@ -105,7 +105,7 @@ example (E : CoPset) (i : ThreadId) (K G : OblIds) (ℓ : Layer) (μ : Measure) 
       thCarriers i (G.insert k) ∗ Obl.assigned k (Qp.half 1) ∗
       (Wit.cred k 0 ∨ Obl.discharged k) := by
   iintro ⟨T, HG⟩
-  ihave B := Par.le_thread (PROP := IProp GF) i ℓ
+  ihave B := Par.le_thread i ℓ
   imod Obl.alloc_assigned E (.thread i) K G ℓ μ $$ B T HG with ⟨%k, %_, T, HG, -, A, -, #W, -⟩
   imod Obl.check_witness E k ℓ $$ W with C
   imodintro

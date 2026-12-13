@@ -58,14 +58,14 @@ example (N : Namespace) (s : GF.I) (γ : Names) (tags : OblMap Bool) (j : Thread
         promisePers (smallS N s) k₁ true P₁ Q₁ ∗ promisePers (smallS N s) k₂ false P₂ Q₂ := by
   iintro ⟨Ho, Hk, HB, HP₁, HP₂⟩
   icases promise_create (E := E) true P₁ Q₁ hr hr $$ Ho Hk with ⟨Kp, Hcr⟩
-  ihave #Hle := Par.le_thread (PROP := IProp GF) j ((smallS N s).layer true)
+  ihave #Hle := Par.le_thread j ((smallS N s).layer true)
   imod Obl.new (Expr := Expr) (State := State) E (.thread j) K B _ 1 $$ Hle Kp HB
     with ⟨%k₁, -, Kp, HB, Kk, Oa, -, #W₁⟩
   imod Hcr $$ %k₁ Kp Kk Oa W₁ [] [] HP₁ with ⟨%-, Ho, Hk, Ho₁, Hk₁, #U₁⟩
   · iapply guar_smallSpec_left
   · iapply guar_smallSpec_goal
   icases promise_create (E := E) false P₂ Q₂ hr hr $$ Ho Hk₁ with ⟨Kp, Hcr⟩
-  ihave #Hle := Par.le_obl (PROP := IProp GF) k₁ (ℓq := (smallS N s).layer true)
+  ihave #Hle := Par.le_obl k₁ (ℓq := (smallS N s).layer true)
     (ℓ := (smallS N s).layer false) (Ordinals.Ordinal.le_refl _) $$ W₁
   imod Obl.new (Expr := Expr) (State := State) E (.obl k₁) ∅ ∅ _ 1 $$ Hle Kp []
     with ⟨%k₂, -, Kp, -, Kk, Oa, -, #W₂⟩
@@ -89,7 +89,7 @@ example (N : Namespace) (s : GF.I) (γ : Names) (tags : OblMap Bool) (j : Thread
   iintro ⟨Ho, Hk, HB⟩
   icases promise_create_true (E := E) true Q hr (guar_smallSpec_left N s true _) $$ Ho Hk
     with ⟨Kp, Hcr⟩
-  ihave #Hle := Par.le_thread (PROP := IProp GF) j ((smallS N s).layer true)
+  ihave #Hle := Par.le_thread j ((smallS N s).layer true)
   imod Obl.new (Expr := Expr) (State := State) E (.thread j) K B _ 1 $$ Hle Kp HB
     with ⟨%k, -, Kp, HB, Kk, Oa, -, #W⟩
   imod Hcr $$ %k Kp Kk Oa W [] with ⟨%hk, Ho, Hk, Hown, Hkk, #U⟩
@@ -174,7 +174,7 @@ example {s : GF.I} (S : Spec Expr State Event GF Bool s)
   iintro ⟨Ho, Hown, Hownq, Hk₁, Hk₂, F⟩
   icases get?_of_own $$ Ho Hownq with ⟨%hq, Ho, Hownq⟩
   icases layer_lookup hq $$ Ho with ⟨Ho, #Wq⟩
-  ihave #Hb := Par.below_obl (PROP := IProp GF) q hlt $$ Wq
+  ihave #Hb := Par.below_obl q hlt $$ Wq
   icases promise_move $$ Ho Hown Hk₁ Hk₂ with ⟨%hk, Kp₁, Kp₂, Hclose⟩
   imod Obl.move (Expr := Expr) (State := State) E (.thread j) (.obl q) K₁ K₂ ∅ k _ hk
     $$ Hb Kp₁ Kp₂ [] F with ⟨-, Kp₁, Kp₂, -⟩
@@ -235,7 +235,7 @@ example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (
   icases H with (⟨%tags, Ho, -⟩ | #HD)
   · icases promise_create (E := E \ ↑(smallS N s).regN) true P Q hr hr' $$ Ho Hk
       with ⟨Kp, Hcr⟩
-    ihave #Hle := Par.le_thread (PROP := IProp GF) j ((smallS N s).layer true)
+    ihave #Hle := Par.le_thread j ((smallS N s).layer true)
     imod Obl.new (Expr := Expr) (State := State) _ (.thread j) K B _ 1 $$ Hle Kp HB
       with ⟨%k, -, Kp, HB, Kk, Oa, -, #W⟩
     imod Hcr $$ %k Kp Kk Oa W [] [] HP with ⟨%-, Ho, Hk, Hown, Hkk, #U⟩

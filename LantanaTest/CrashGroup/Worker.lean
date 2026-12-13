@@ -338,7 +338,7 @@ theorem worker_spec (γ : Names) (kd : OblId) (L : IProp GF) [HasRank L Rank.zer
     icases layer_lookup hkd $$ Ho with ⟨Ho, #Wd⟩
     icases promise_create (E := ⊤ \ ↑(groupS (GF := GF)).regN) (Tag.mid i) L (retRec i)
       Rank.le_rfl Rank.le_rfl $$ Ho Hkd with ⟨Kp, Hcr⟩
-    ihave #Hle := Par.le_obl (PROP := IProp GF) kd (ℓq := (groupS (GF := GF)).layer (.done i))
+    ihave #Hle := Par.le_obl kd (ℓq := (groupS (GF := GF)).layer (.done i))
       (ℓ := (groupS (GF := GF)).layer (.mid i)) (Ordinals.Ordinal.le_refl _) $$ Wd
     imod Obl.new (Expr := Exp) (State := St) _ (.obl kd) ∅ ∅ _ 1 $$ Hle Kp []
       with ⟨%km, -, Kp, -, Kk, Oa, -, #Wm⟩

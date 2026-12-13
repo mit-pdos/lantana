@@ -133,7 +133,7 @@ theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (d : Depth) (g
       |={E}=>m ∃ γ : HandoffName, isHandoff rt b γ ℓ d ∗
         (γ.γd ↪VAR{.own (1 : Qp).half} g) := by
   iintro Hb Kg #Wg
-  imod ghost_var_alloc (PROP := IProp GF) g with ⟨%γ, Gv⟩
+  imod ghost_var_alloc g with ⟨%γ, Gv⟩
   icases ghostVar_halves γ g $$ Gv with ⟨Gv, Gv0⟩
   imod alwaysI_alloc (E := E) (N := alwaysN) (P := handoffInv rt b γ ℓ d) $$ [Hb Kg Gv]
     with #HA

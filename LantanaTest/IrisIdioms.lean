@@ -192,7 +192,7 @@ example (P : IProp TestGF) [Persistent P] {r : TestGF.I} [HasRank P r]
 example (γ : GName) (q1 q2 : Qp) :
     (CancelableInvariant.own γ (q1 + q2) : IProp TestGF) ⊣⊢
       CancelableInvariant.own γ q1 ∗ CancelableInvariant.own γ q2 :=
-  (CancelableInvariant.instFractionalOwn (PROP := IProp TestGF) γ).fractional q1 q2
+  (CancelableInvariant.instFractionalOwn γ).fractional q1 q2
 
 end CancelableInvariants
 

@@ -227,9 +227,9 @@ theorem init_spec (L : Layer) (φ : Val → Val → OblIds → IProp GF) {s : GF
   gas_step
   gas_step
   lwp_expr_simp
-  imod ghost_var_alloc (PROP := IProp GF) ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
+  imod ghost_var_alloc ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
   icases TicketLock.ghostVar_halves γq _ $$ Q with ⟨Q, Q0⟩
-  imod ghost_var_alloc (PROP := IProp GF) (0 : OblId) with ⟨%γd, Gd⟩
+  imod ghost_var_alloc (0 : OblId) with ⟨%γd, Gd⟩
   imod Hmk $$ %⊤ %(queueLock (φ (vQueue lhptr ltptr tl)) γq lhptr ltptr) %_ %inferInstance
     [Hlh Hlt Hnode Q0] with #IFL
   · unfold queueLock qgQueue

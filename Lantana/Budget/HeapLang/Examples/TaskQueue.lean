@@ -374,14 +374,14 @@ theorem worker_spec (X : lwp.Hyp Exp Val GF) (b : Bool) (i : ThreadId) (G : OblI
     icases HW with %hG
     subst hG
     lwp_coind as IH
-    ihave HB := Budget.unit_empty (PROP := IProp GF) 2 workerDepth
+    ihave HB := Budget.unit_empty 2 workerDepth
     imod Budget.enter $$ HB with HGas
     unfold worker
     gas_step
     lwp_expr_simp
     lwp_bind hl(v(&runTask) v(&ql)) HT
     gas_unit HB : runTaskDepth
-    ihave Ht := Budget.unit_empty (PROP := IProp GF) ℓ d
+    ihave Ht := Budget.unit_empty ℓ d
     iapply runTask_spec r X 2 (by layer_lt) (.steps 0) false 0 i ∅ γ ℓ d ql _ hrun
       $$ [HT HK HG HB Ht]
     · simp only [Bool.false_eq_true, ↓reduceIte]

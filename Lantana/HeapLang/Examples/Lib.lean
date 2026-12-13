@@ -49,7 +49,7 @@ variable {GF : WorldSig} [HeapStateGS GF]
 /-- A points-to is two halves. -/
 theorem pointsTo_halves (l : Loc) (v : Option Val) :
     l ↦ v ⊣⊢@{IProp GF} l ↦{.own (1 : Qp).half} v ∗ l ↦{.own (1 : Qp).half} v := by
-  have h := (inferInstance : Fractional (PROP := IProp GF) (l ↦{.own ·} v)).fractional
+  have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : IProp GF)).fractional
     (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   exact h
@@ -66,7 +66,7 @@ variable {GF : WorldSig} {K V : Type _} {H : Type _ → Type _}
 theorem ghostMapElem_halves (γ : GName) (k : K) (v : V) :
     (γ ↪◯MAP[k] v) ⊣⊢@{IProp GF} (γ ↪◯MAP[k]{.own (1 : Qp).half} v) ∗
       (γ ↪◯MAP[k]{.own (1 : Qp).half} v) := by
-  have h := (inferInstance : Fractional (PROP := IProp GF) (γ ↪◯MAP[k]{.own ·} v)).fractional
+  have h := (inferInstance : Fractional fun q => (γ ↪◯MAP[k]{.own q} v : IProp GF)).fractional
     (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   exact h

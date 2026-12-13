@@ -181,7 +181,7 @@ theorem step (m : Nat) :
   rcases primStep_iff.mp hstep with _ | _
   simp only [cost]
   icases Obl.fuels_succ G (m + 1) $$ HF with ⟨HF, HF1⟩
-  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (Idx := Empty) with Hc
   imodintro
   iexists G, G
   iframe HG
@@ -240,7 +240,7 @@ theorem finish : Φ () ⊢ lWP (Exp.work 0) @ i; E {{ Φ }} := by
   rcases primStep_iff.mp hstep with _ | _
   simp only [cost]
   icases Obl.fuels_succ G 0 $$ HF with ⟨HF, HF1⟩
-  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (Idx := Empty) with Hc
   imodintro
   iexists G, G
   iframe HG

@@ -136,7 +136,7 @@ example (φ : Prop) (hφ : φ) : φ := by
   imod inv_alloc N ⊤ iprop(⌜φ⌝) $$ [] with #Hinv
   · ipureintro
     exact hφ
-  imod modelInterp_alloc_names (PROP := IProp TestGF) (Idx := Empty) 0 (fun _ => False)
+  imod modelInterp_alloc_names (Idx := Empty) 0 (fun _ => False)
     with ⟨%γ, HM, -⟩
   letI : ModelGS Empty TestGF := ModelGS.ofNames γ
   have hU : inv N iprop(⌜φ⌝) ⊢@{IProp TestGF} mupdFancy ⊤ ⊤ 0 iprop(⌜φ⌝) := by

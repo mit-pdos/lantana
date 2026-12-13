@@ -143,7 +143,7 @@ theorem lwp_step (he : toVal e₁ = none) :
   iapply lwp_lift_step_gen_si he
   iintro %K %σ₁ %es %tp %_ %hi Hs
   imod H $$ %σ₁ %es %tp %hi Hs with ⟨%hred, %G, %G', HG, HF, H⟩
-  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (Idx := Empty) with Hc
   imodintro
   isplitr
   · ipureintro

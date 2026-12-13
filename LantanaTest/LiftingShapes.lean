@@ -220,7 +220,7 @@ example : ⊢@{IProp GF} lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
     exact ⟨[], .ret, true, [], .revive σ₁⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   rcases primStep_iff.mp hstep with _ | _ | _ | _ | _ | b | _
-  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (Idx := Empty) with Hc
   imodintro
   iexists ∅, ∅
   iframe HG
@@ -284,7 +284,7 @@ example (n : Nat) :
   have hkeep := keepsCrashed_work i n K tp σ₁ es' e₂ σ₂ efs hK hi hstep
   obtain ⟨rfl, rfl, he₂⟩ : es' = [] ∧ efs = [] ∧ ((∃ m, e₂ = .work m) ∨ e₂ = .ret) := by
     cases primStep_iff.mp hstep <;> simp
-  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (Idx := Empty) with Hc
   imodintro
   iexists ∅, ∅
   iframe HG
@@ -399,7 +399,7 @@ example (N : Namespace) (P : IProp GF) [Persistent P] {t : GF.I} [HasRank P t]
     exact ⟨[], .ret, true, [], .revive σ₁⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   rcases primStep_iff.mp hstep with _ | _ | _ | _ | _ | b | _
-  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (Idx := Empty) with Hc
   imodintro
   iexists ∅, ∅
   iframe HG
@@ -472,7 +472,7 @@ example (N M : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     exact ⟨[], .ret, true, [], .revive σ₁⟩
   iintro %es' %e₂ %σ₂ %efs %hstep
   rcases primStep_iff.mp hstep with _ | _ | _ | _ | _ | b | _
-  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (Idx := Empty) with Hc
   imodintro
   iexists ∅, ∅
   iframe HG

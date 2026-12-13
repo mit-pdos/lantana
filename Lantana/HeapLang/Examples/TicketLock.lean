@@ -200,7 +200,7 @@ omit [TicketLockG GF] in
 /-- A ghost variable is two halves. -/
 theorem ghostVar_halves (γ : GName) (a : A) :
     (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  have h := ghost_var_split (PROP := IProp GF) γ a (1 : Qp).half (1 : Qp).half
+  have h : ⊢@{IProp GF} _ := ghost_var_split γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iintro H
   iapply h $$ H
@@ -610,7 +610,7 @@ omit [InvGS GF] [ModelGS Idx GF] [TicketLockG GF] in
 /-- A points-to is a quarter and three quarters. -/
 theorem pointsTo_quarters (l : Loc) (v : Option Val) :
     l ↦ v ⊣⊢@{IProp GF} l ↦{.own q14} v ∗ l ↦{.own q34} v := by
-  have h := (inferInstance : Fractional (PROP := IProp GF) (l ↦{.own ·} v)).fractional
+  have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : IProp GF)).fractional
     q14 q34
   rw [Qp.quarter_add_threeQuarters] at h
   exact h
@@ -648,16 +648,16 @@ theorem init_spec : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblI
   lwp_expr_simp
   lwp_step HT HG HF
   imod Obl.new_discharged E ℓ with ⟨%κu, #Dk, -⟩
-  imod ghostMapP_alloc (PROP := IProp GF) (K := Int) (V := TicketInfo) (H := TMap)
+  imod ghostMapP_alloc (K := Int) (V := TicketInfo) (H := TMap)
     ({[0 := none]} : TMap TicketInfo) with ⟨%γt, Ht, Hte⟩
   ihave Hte := BigSepM.bigSepM_singleton.mp $$ Hte
   imod ghostMapPElem_persist $$ Hte with #Hte
-  imod ghost_map_alloc (PROP := IProp GF) (K := Int) (V := Option OblId) (H := TMap)
+  imod ghost_map_alloc (K := Int) (V := Option OblId) (H := TMap)
     ({[0 := some κu]} : TMap (Option OblId)) with ⟨%γo, Ho, Hoe⟩
   ihave Hoe := BigSepM.bigSepM_singleton.mp $$ Hoe
   imod ghost_map_elem_persist $$ Hoe with #Hoe
-  imod ghost_var_alloc (PROP := IProp GF) () with ⟨%γa, Ha⟩
-  imod ghost_var_alloc (PROP := IProp GF) (0 : Int) with ⟨%γk, Hk⟩
+  imod ghost_var_alloc () with ⟨%γa, Ha⟩
+  imod ghost_var_alloc (0 : Int) with ⟨%γk, Hk⟩
   imod iOwn_alloc (E := TicketLockG.configG) (●AM[(· ≤ ·)] ℓ) AuthMra.auth_valid with ⟨%γc, Hc⟩
   icases (pointsTo_quarters curr _).mp $$ Hcurr with ⟨Hcurr, Hcurr34⟩
   iapply lwp_value'

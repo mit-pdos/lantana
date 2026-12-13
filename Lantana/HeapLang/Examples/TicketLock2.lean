@@ -373,14 +373,14 @@ theorem init_spec : ∃ m : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblId
   lwp_step HT HG HF
   -- The ghost state: ticket `0`, served, with a discharged obligation.
   imod Obl.new_discharged ⊤ (tkLayer ℓ 0) with ⟨%κ, #Dκ, #Wκ⟩
-  imod ghost_map_alloc_empty (PROP := IProp GF) (K := Int) (V := OblId) (H := IntMap)
+  imod ghost_map_alloc_empty (K := Int) (V := OblId) (H := IntMap)
     with ⟨%γt, GMt⟩
   imod ghost_map_insert_persist 0 κ (Iris.Std.LawfulPartialMap.get?_empty _) $$ GMt
     with ⟨GMt, #Mt⟩
-  imod ghost_map_alloc_empty (PROP := IProp GF) (K := Int) (V := Bool) (H := IntMap) with ⟨%γa, GMa⟩
+  imod ghost_map_alloc_empty (K := Int) (V := Bool) (H := IntMap) with ⟨%γa, GMa⟩
   imod ghost_map_insert_persist 0 true (Iris.Std.LawfulPartialMap.get?_empty _) $$ GMa
     with ⟨GMa, #Ma⟩
-  imod lockLevel_alloc (PROP := IProp GF) ℓ with ⟨%γc, CF⟩
+  imod lockLevel_alloc ℓ with ⟨%γc, CF⟩
   ihave #CFl := lockLevelLb_of_lockLevel γc _ ℓ $$ CF
   icases (pointsTo_halves curr _).mp $$ Hcurr with ⟨Hc1, Hc2⟩
   iapply lwp_value'
@@ -755,11 +755,11 @@ theorem acquire_spec : ∃ m : Measure, ∀ (μ : Measure) (i : ThreadId) (G : O
     (tkLayer_lt_tkLayer hℓ0 (by omega) (by omega)) $$ WF HFw with WF
   have hF : ([∗map] f ↦ lm ∈ ((∅ : OblMap (Layer × Measure)) ∪
       (Iris.Std.FiniteMap.ofSet (tkLayer ℓ (n + 1), (50 : Measure)) (G.insert κu) :
-        OblMap (Layer × Measure))), Obl.fuel (PROP := IProp GF) f lm.1 lm.2) ⊢
+        OblMap (Layer × Measure))), Obl.fuel f lm.1 lm.2) ⊢@{IProp GF}
       Obl.fuels (G.insert κu) 4 := by
     rw [OblMap.empty_union]
     refine (BigSepM.bigSepM_ofSet
-      (fun f (lm : Layer × Measure) => Obl.fuel (PROP := IProp GF) f lm.1 lm.2) (G.insert κu)
+      (fun f (lm : Layer × Measure) => Obl.fuel f lm.1 lm.2) (G.insert κu)
       _).1.trans ?_
     refine (Obl.fuels_init _ 50 _).trans ?_
     exact (Obl.fuels_add 4 46 _).trans sep_elim_left

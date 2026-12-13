@@ -90,7 +90,7 @@ variable {GF : WorldSig} [HandoffG GF]
 /-- A ghost variable is two halves. -/
 theorem ghostVar_halves (γ : GName) (a : OblId) :
     (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  have h := ghost_var_split (PROP := IProp GF) γ a (1 : Qp).half (1 : Qp).half
+  have h : ⊢@{IProp GF} _ := ghost_var_split γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iintro H
   iapply h $$ H
@@ -228,7 +228,7 @@ theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (g : OblId) :
       |={E}=>m ∃ γ : HandoffName, isHandoff rt b γ ℓ ∗
         (γ.γd ↪VAR{.own (1 : Qp).half} g) := by
   iintro Hb Kg #Wg
-  imod ghost_var_alloc (PROP := IProp GF) g with ⟨%γ, Gv⟩
+  imod ghost_var_alloc g with ⟨%γ, Gv⟩
   icases ghostVar_halves γ g $$ Gv with ⟨Gv, Gv0⟩
   imod alwaysI_alloc (E := E) (N := alwaysN) (P := handoffInv rt b γ ℓ) $$ [Hb Kg Gv] with #HA
   · unfold handoffInv

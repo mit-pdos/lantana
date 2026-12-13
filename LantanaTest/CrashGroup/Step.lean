@@ -215,7 +215,7 @@ theorem lwp_step (he : toVal e₁ = none) :
     | nil => rfl
     | cons x _ => exact x.elim
   imod H $$ %e₂ %σ₂ %hst with ⟨%G, %G', HG, HF, H⟩
-  imod Fair.counts_none (PROP := IProp GF) (Idx := Empty) with Hc
+  imod Fair.counts_none (Idx := Empty) with Hc
   imodintro
   iexists G, G'
   iframe HG HF

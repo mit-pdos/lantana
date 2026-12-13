@@ -178,7 +178,7 @@ theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBeha
       (fun _ ht _ h => by subst ht; exact h)
       (fun τ ⟨hd, _⟩ => TrProp.eventually_intro τ (Or.inr hd)) τ ⟨TrProp.always_elim τ h, hr⟩
   intro _ _
-  imod Lantana.MonoList.own_alloc (PROP := IProp GroupGF) ([] : List Fact) with ⟨%γf, Hf, -⟩
+  imod Lantana.MonoList.own_alloc ([] : List Fact) with ⟨%γf, Hf, -⟩
   letI : GroupGS GroupGF := { toTemporalGS := ‹_›, factsName := γf }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))

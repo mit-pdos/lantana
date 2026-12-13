@@ -543,7 +543,7 @@ theorem lwp_skip_ungranted (G : OblIds) (Ψ : Nat → IProp GF) :
   iintro %es' %e₂ %σ₂ %efs %hstep
   obtain ⟨hs, rfl⟩ := hstep
   cases hs
-  imod Fair.counts_none (PROP := IProp GF) (Idx := Choice) with Hc
+  imod Fair.counts_none (Idx := Choice) with Hc
   imodintro
   iexists G, G
   iframe HG

@@ -153,7 +153,7 @@ omit [InvGS GF] [ModelGS Empty GF] in
 /-- The ghost variable of the state splits in two halves. -/
 theorem stVar_halves (b f : Bool) :
     stVar (GF := GF) 1 b f ⊢ stVar (Qp.half 1) b f ∗ stVar (Qp.half 1) b f := by
-  have h := ghost_var_split (PROP := IProp GF) (CrashGS.varName GF) (b, f)
+  have h : ⊢@{IProp GF} _ := ghost_var_split (CrashGS.varName GF) (b, f)
     (Qp.half 1) (Qp.half 1)
   rw [Qp.half_add_half] at h
   exact wand_entails h
@@ -296,7 +296,7 @@ theorem adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavi
     gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
     hpos hinit ?_
   intro _ _
-  imod ghost_var_alloc (PROP := IProp CrashGF) (true, false) with ⟨%γ, Hγ⟩
+  imod ghost_var_alloc (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
@@ -317,7 +317,7 @@ theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : i
     gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
     hpos hinit ?_
   intro _ _
-  imod ghost_var_alloc (PROP := IProp CrashGF) (true, false) with ⟨%γ, Hγ⟩
+  imod ghost_var_alloc (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))

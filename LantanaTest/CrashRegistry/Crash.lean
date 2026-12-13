@@ -71,7 +71,7 @@ example (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I} [HasRank X r] (hr
   · iapply crash_nodes hwf hφ
     iapply BigSepL.bigSepL_sep_eqv.2
     iframe Ha Hk
-  · iapply (bigSepM_tagsOf (fun k => Obl.discharged (PROP := IProp GF) k)).1 $$ HD
+  · iapply (bigSepM_tagsOf (fun k => Obl.discharged k)).1 $$ HD
 
 /-! ## The response property of a group -/
 

@@ -399,9 +399,9 @@ theorem init_spec : ∃ μ : Measure, ∀ (φ : Val → Val → OblIds → IProp
   lwp_step HT HG HF
   lwp_step HT HG HF
   lwp_expr_simp
-  imod ghost_var_alloc (PROP := IProp GF) ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
+  imod ghost_var_alloc ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
   icases TicketLock.ghostVar_halves γq _ $$ Q with ⟨Q, Q0⟩
-  imod ghost_var_alloc (PROP := IProp GF) (0 : OblId) with ⟨%γd, Gd⟩
+  imod ghost_var_alloc (0 : OblId) with ⟨%γd, Gd⟩
   imod Hmk $$ %⊤ %(queueLock (φ (vQueue lhptr ltptr tl)) γq lhptr ltptr) %_ %inferInstance
     [Hlh Hlt Hnode Q0] with #IFL
   · unfold queueLock qgQueue

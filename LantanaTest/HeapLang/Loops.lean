@@ -245,7 +245,7 @@ theorem spin_spec (N : Namespace) (i : ThreadId) (l : Loc) (C : List ECtxItem)
       lWP hl(v(&spin) #l) @ i {{ Φ }} := by
   iintro #Hinv HT HG
   lwp_coind as IH
-  ihave HF : Obl.fuels (PROP := IProp GF) ∅ 4 $$ []
+  ihave HF : Obl.fuels ∅ 4 $$ []
   · iapply Obl.fuels_empty
   unfold spin
   lwp_step
@@ -276,7 +276,7 @@ theorem spin_spec_by_lemma (N : Namespace) (i : ThreadId) (l : Loc)
     (I := fun (_ : Unit) => iprop(threadExpr i C hl(v(&spin) #l) ∗ thCarriers i ∅)))
     $$ [] %() [HT HG]
   · iintro !> %g - #CIH %_ ⟨HT, HG⟩
-    ihave HF : Obl.fuels (PROP := IProp GF) ∅ 4 $$ []
+    ihave HF : Obl.fuels ∅ 4 $$ []
     · iapply Obl.fuels_empty
     unfold spin
     lwp_step

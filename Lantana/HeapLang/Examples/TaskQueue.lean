@@ -379,7 +379,7 @@ theorem worker_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (b : Bool) 
     subst hG
     lwp_coind as IH
     unfold worker
-    ihave HF := Obl.fuels_empty (PROP := IProp GF) ((1 : Nat) : Measure)
+    ihave HF := Obl.fuels_empty ((1 : Nat) : Measure)
     lwp_step HT HG HF
     lwp_expr_simp
     lwp_bind hl(v(&runTask) v(&ql)) HT
@@ -395,7 +395,7 @@ theorem worker_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (b : Bool) 
     iintro %rv ⟨HT, HK, HG⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
     lwp_expr_simp
-    ihave HF := Obl.fuels_empty (PROP := IProp GF) ((2 : Nat) : Measure)
+    ihave HF := Obl.fuels_empty ((2 : Nat) : Measure)
     lwp_step HT HG HF
     lwp_step HT HG HF
     lwp_expr_simp

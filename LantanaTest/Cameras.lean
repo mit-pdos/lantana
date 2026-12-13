@@ -106,10 +106,10 @@ example (n : Nat) (crashed : ThreadId → Prop) :
       (∃ _ : OWitGS W, owit ∅) ∗
       (∃ _ : OForestGS W, oforest ∅ 0 crashed) ∗
       ∃ _ : MHistGS W, modelHistoryInterp [(n, ∅)] 0 n ∅ := by
-  imod osat_alloc (PROP := IProp W) with ⟨%hO, Ho⟩
-  imod owit_alloc (PROP := IProp W) with ⟨%hW, Hw⟩
-  imod oforest_alloc (PROP := IProp W) crashed with ⟨%hF, Hf⟩
-  imod modelHistoryInterp_init (PROP := IProp W) n ∅ with ⟨%hH, Hh⟩
+  imod osat_alloc with ⟨%hO, Ho⟩
+  imod owit_alloc with ⟨%hW, Hw⟩
+  imod oforest_alloc crashed with ⟨%hF, Hf⟩
+  imod modelHistoryInterp_init n ∅ with ⟨%hH, Hh⟩
   imodintro
   iexists hO
   iframe Ho

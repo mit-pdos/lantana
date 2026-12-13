@@ -60,7 +60,7 @@ theorem worker_specX (L : Layer) (h : 1 +ₕ ω ≤ L) (j : ThreadId) (tl : Val)
   iintro %Φ !> ⟨HT, HA, HK, HG, #CF, #Hfl⟩ HΦ
   unfold worker
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
-  have hB : ⊢ Budget.unit (PROP := IProp GF) ∅ L acquireDepth := Budget.fund_empty _ _
+  have hB : ⊢@{IProp GF} Budget.unit ∅ L acquireDepth := Budget.fund_empty _ _
   ihave HB := hB
   iapply acquire_specX L j ∅ tl γ .discard 1 h iprop(True) _ $$ [HT HK HG HB]
   · iframe HT HK HG HB CF Hfl

@@ -72,14 +72,14 @@ theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
   lwp_expr_simp
   gas_step
   imod Obl.new_discharged ⊤ (tkLayer ℓ 0) with ⟨%κ, #Dκ, #Wκ⟩
-  imod ghost_map_alloc_empty (PROP := IProp GF) (K := Int) (V := OblId) (H := IntMap)
+  imod ghost_map_alloc_empty (K := Int) (V := OblId) (H := IntMap)
     with ⟨%γt, GMt⟩
   imod ghost_map_insert_persist 0 κ (Iris.Std.LawfulPartialMap.get?_empty _) $$ GMt
     with ⟨GMt, #Mt⟩
-  imod ghost_map_alloc_empty (PROP := IProp GF) (K := Int) (V := Bool) (H := IntMap) with ⟨%γa, GMa⟩
+  imod ghost_map_alloc_empty (K := Int) (V := Bool) (H := IntMap) with ⟨%γa, GMa⟩
   imod ghost_map_insert_persist 0 true (Iris.Std.LawfulPartialMap.get?_empty _) $$ GMa
     with ⟨GMa, #Ma⟩
-  imod lockLevel_alloc (PROP := IProp GF) ℓ with ⟨%γc, CF⟩
+  imod lockLevel_alloc ℓ with ⟨%γc, CF⟩
   ihave #CFl := lockLevelLb_of_lockLevel γc _ ℓ $$ CF
   icases (pointsTo_halves curr _).mp $$ Hcurr with ⟨Hc1, Hc2⟩
   iapply lwp_value'

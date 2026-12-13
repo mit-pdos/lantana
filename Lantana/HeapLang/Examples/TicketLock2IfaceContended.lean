@@ -79,13 +79,13 @@ theorem worker_specX (μi μa μr : Measure) (j : ThreadId) (tl : Val) (γ : Tic
   ihave HT := (threadExpr_fill j [] _ _).mpr $$ HT
   lwp_expr_simp
   icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκu, Fκur⟩
-  ihave HF0 := Obl.fuels_empty (PROP := IProp GF) _
+  ihave HF0 := Obl.fuels_empty _
   ihave HF2 := Obl.fuels_insert ∅ κu ℓ _ $$ Fκu HF0
   lwp_step HT HG HF2
   lwp_step HT HG HF2
   lwp_expr_simp
   iapply lwp_mupd
-  ihave HF0 := Obl.fuels_empty (PROP := IProp GF) _
+  ihave HF0 := Obl.fuels_empty _
   ihave HFr := Obl.fuels_insert ∅ κu ℓ _ $$ Fκur HF0
   iapply release_specX μi μa μr j ((∅ : OblIds).insert κu) tl γ iprop(True) κu _
     $$ [HT HK HG HFr Kκu Htok]
