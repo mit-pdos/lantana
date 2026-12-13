@@ -118,9 +118,11 @@ closing by `Lattice.Consistent.sound`, and what is known (`known`). This part us
 is stated over the common judgment, and it reaches a closed theorem at the flat model. Where
 the claims meet the tower (`Lantana/ProgramLogic/Combined/Claims.lean`), a claim that is known
 is the meaning of a label; stored below a floor at the successor rank it may hold the handle of
-the invariant that stores it, and validation preserves the support of the claims. The
-reentrant client of the task queue is the test: a task holds the handle of its queue and puts
-its successor by the queue's own rule.
+the invariant that stores it, and validation preserves the support of the claims. The test is
+a reentrant callback (`LantanaTest/Foundations/Callback.lean`): a cell holds a task that
+exchanges itself for what the cell holds and runs it. The task queue of the examples does not
+need a claim: its reentrant client is client code against the queue's `putTask` (R6), stored as
+a floor, and it stays as it was, with its liveness and safety theorems.
 
 **R6. What stays.** Interfaces and linking (`lwpI`, `lwp.CallSpec`, `lwpI_link*`) stay: they
 are the composition of libraries, and consistency of a knowledge is an implementation of its
@@ -158,14 +160,20 @@ are the right indices for the metatheory and they are not what a user writes. Th
 parameter is one world `GF : WorldSig` of the tower, which carries both foundations (ranks
 natively, knowledge through a decoder with floors):
 
-* the propositions are `IProp GF`;
-* every class of the library has a form at a world, under its own name (`HeapGS GF`,
+* the propositions are `IProp GF`, and a user never names the parameter `PROP` of a rule: a
+  proof finds it from its goal, and a statement that nothing else fixes is ascribed at
+  `IProp GF`;
+* the name of a class of the library has one reading, its form at a world (`HeapGS GF`,
   `ModelGS Idx GF`, `LantanaGS Expr State Event Val GF`, `GhostMapG GF K V H`), which is the
-  common class at the indices of the world, and the entry points (the adequacy theorems) have
-  forms at a world, so that no statement of a user mentions `PROP`, a ghost signature, the
-  names, the labels or the levels;
+  general class at the indices of the world; the general class over the interface is
+  `HeapGS_gen`, and the entry points (the adequacy theorems) are named the same way, so that
+  no statement of a user mentions `PROP`, a ghost signature, the names, the labels or the
+  levels;
+* the ranks of a world are the ordinals: a world has no rank order of its own;
 * a closed world is built from what depends on the program proof, its cameras and the names of
-  its stored claims; the rank order and the registry are fixed by the constructor;
+  its stored claims; the registry is fixed by the constructor;
+* a development of the library that verifies a system (ToyMach's) is written at one world, as
+  an example is; a language and its rules are over the interface;
 * a development that uses claims declares them once, and the library gives the decoder at
   every knowledge, the decoder at what is known as the invariant state of the world, and the
   rules at it.
@@ -482,6 +490,11 @@ form; the numbers of lines in the review guide follow it
 | U1 | the classes at a world, the entry points at a world; the examples and the tests restated; `scripts/check-surface.py` (R8, §7.1, §7.2, §7.4) | done (`3c979d3`) |
 | U2b | the knowledge of a world on the tower; closed worlds with names (R8, §7.2, §7.3) | done (`8285127`) |
 | C2 | documents (crash registry, ToyMach, the tests of the foundations, the decoder chosen late, the user's interface, the knowledge of a world, the review guide); the gate with `scripts/check-foundations.py --strict` and `scripts/check-surface.py` | done (`8d4b13d`) |
+| U3 | one reading per class name: the plain name is the form at a world, the general declaration is `X_gen` | in progress |
+| U4 | the ranks of a world are the ordinals: `WorldSig` without a rank order, the numerals and `rank_decide` at every world | planned |
+| U5 | ToyMach's system at one world, read by the surface check | planned |
+| U6 | the reentrant callback terminates: liveness by knowledge, at both models | planned |
+| C3 | documents for U3 to U6; the surface check forbids `PROP` on the user's side | planned |
 
 ### Open points
 
