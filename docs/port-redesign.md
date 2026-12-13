@@ -564,6 +564,11 @@ form; the numbers of lines in the review guide follow it
   ascribed at `IProp GF` (§7.1). A default that would find the world from the instances in
   context, as Coq's instance search does for `Σ`, is not given: Lean assigns no metavariable
   from a local instance, and a default instance would guess.
+* *The adequacy theorems with a guarantee at a level have no form at a world*
+  (`lwp_adequacy_temporal_notStuck_si_late_at` and its family, for a resource of no rank). The
+  one place that applies one on the tower, ToyMach's adequacy
+  (`toy_adequacy_at`, `Lantana/ToyMach/Ranks/World.lean`, a file that defines a world), names
+  the propositions; the system's theorems use the form with a resource of a rank.
 * *The levels of the interface are a parameter* (`{Lv} [Level Lv]`), although every model that
   is used takes the ordinals. The metatheory keeps the order of temporal evidence abstract;
   the user never sees it.
