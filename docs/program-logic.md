@@ -23,6 +23,7 @@ obligation model (the rounds, the nodes of crashed threads) is described in `doc
 | `Lantana/ProgramLogic/Interface.lean`, `Lantana/ProgramLogic/Call.lean` | the judgment against an interface, specifications of operations, linking (§2.4) |
 | `Lantana/ProgramLogic/Licence.lean`, `Lantana/ProgramLogic/Knowledge/Claims.lean` | families of specifications; claims at a knowledge, what is known (§2.5) |
 | `Lantana/ProgramLogic/Combined/Claims.lean` | the claims at a rank of the tower (§2.5) |
+| `Lantana/ProgramLogic/Combined/WorldClaims.lean` | the claims of a world, declared once (§2.5) |
 | `Lantana/ProgramLogic/Lifting.lean`, `Lantana/ProgramLogic/EctxLifting.lean`, `Lantana/ProgramLogic/OwnedActions.lean` | the lifting lemmas (§3) |
 | `Lantana/HeapLang/Instances.lean` | HeapLang as a language, its class instances (§4) |
 | `Lantana/HeapLang/PrimitiveLaws.lean` | HeapLang's ghost state, the token, the primitive laws (§4) |
@@ -473,8 +474,46 @@ name of rank `r` may hold the handle of an invariant of rank `r`.  A family whos
 this one and whose bodies fit at `b` at a knowledge that fits at `b` (`A.AtLevel b`) reads a
 name of rank `r` with `b ≤ Rank.succ r` by its body: the floors disappear at what is known at
 `b` (`AtLevel.dec_knownAt`) and at every knowledge that fits at `b` (`AtLevel.dec_of_fits`).
+
+**The claims of a world** (`Lantana/ProgramLogic/Combined/WorldClaims.lean`).  A development on
+the tower declares once the claims that its world `GF` stores, at a rank `b`:
+
+    structure lwp.WorldClaims (Expr Val : Type) [ToVal Expr Val] (GF : WorldSig.{u}) (C : Type _)
+        (b : GF.I) where
+      body : (C → IProp GF) → (r : GF.I) → GF.NameAt r → IProp GF
+      claims : ((C → IProp GF) → DecGS (IProp GF) GF.Labels) →
+        lwp.Claims Expr Val (IProp GF) GF.Labels C
+      fits_body : ∀ G, FitsAll b G → ∀ r u, Fits b (body G r u)
+
+The fields are the body of a name of rank `r` at a knowledge, the claims at every decoder of a
+knowledge, and the fit of the bodies at `b` at a knowledge that fits at `b`.  `GF.NameAt r`,
+`GF.Labels` and `GF.label r u` are the names of rank `r`, the labels and the label of a name of
+the world (`Lantana/BaseLogic/Ranks/Names.lean`).  From them the library derives, each by the
+claims at a rank above:
+
+- the decoder at a knowledge, `dec G` (the bodies floored at `Rank.succ r`, by `floorInvGS`),
+  which reads the label of a name by definition (`dec_label`);
+- the family `family` and the proof `atLevel` that it is at `b`;
+- what is known at `b`, `known s J`, which fits at `b` (`fits_known`) and is consistent
+  (`known_consistent`);
+- the invariant state at what is known, `invGS s J : InvGS GF`;
+- the global knowledges `Global s J G`, which fit at `b` (`Global.fits`);
+- the content of a name of rank `r` with `b ≤ Rank.succ r`, its body, at a global knowledge
+  (`Global.dec_label`) and at what is known (`dec_label_known`), and the instance `body_stored`
+  that the body is stored under the label of the name there (given `RankLe b (Rank.succ r)`);
+- introduction and coinduction (`known_intro`, `known_coind`) and the run rules (`known_lwp`,
+  `known_lwp_run`).
+
+Its binders are the classes at a world (`[LantanaGS Expr State Event Val GF]`), so the levels
+are the ranks of the world.  Claims at a rank are a floor of the validity, which runs over every
+name of the world: the decoder of the world is the one at what is known, and a development takes
+it as the invariant state of its world, at a closed world by one instance and for a world given
+as a variable by `letI := W.invGS s ∅`.  `LantanaTest/Foundations/ClaimsTower.lean` states the
+claims of the loop as the claims of a world (`loopWorld`).
 `LantanaTest/Foundations/CallbackTower.lean` closes the same program as the flat test on the
-tower, with the cells under the least rank and the calls at its successor.
+tower, at the closed world whose names are the cells (`WorldSig.closedWith (exG Empty) Loc`),
+with the cells under the least rank and the calls at its successor (`cbClaims`); the README's
+section on writing a development at one world quotes it.
 
 ## 3. The lifting lemmas
 
