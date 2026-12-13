@@ -60,10 +60,10 @@ variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
 to `E`, which keeps the registry's namespace, and gets the power mirror at the next generation,
 off, with the fact that era `g` is over; in the cut's step the registry discharges the promises
 of the era's threads with that fact and hands in their nodes; the content of the registry is
-stored under the label `c`. -/
+stored under the label `ce`. -/
 theorem wpPower_cut_era (i : ThreadId) (g : Nat) (γr : CrashRegistry.Names) (E : CoPset)
-    (hE : ↑(eraSpec (PROP := PROP) g).N ⊆ E) {c : K}
-    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) c] :
+    (hE : ↑(eraSpec (PROP := PROP) g).N ⊆ E) {ce : K}
+    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] :
     CrashRegistry.registry (eraSpec g) γr ⊢@{PROP}
       CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗ powerVar g true -∗
       (∀ es, ⌜Eras es g true⌝ -∗ eventsVar es ={⊤, E}=∗

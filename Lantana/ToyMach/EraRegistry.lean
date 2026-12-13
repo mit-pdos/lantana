@@ -452,10 +452,10 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
 /-- **The start of an era's registry**, in a model update: from the nodes of the era's three
 threads and the records of their empty bills, the registry of their group, with a promise under
 each thread, in its bill and with a reserve `μ₁`, `μ₂`, `μ₃` of its fuel; the content of the
-registry is stored under the label `cr γr`. -/
+registry is stored under the label `ce γr`. -/
 theorem eraRegistry_start (g : Nat) (γs : EraNames) (μ₁ μ₂ μ₃ : Measure) {E : CoPset}
-    {cr : CrashRegistry.Names → K}
-    [∀ γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (cr γr)] :
+    {ce : CrashRegistry.Names → K}
+    [∀ γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce γr)] :
     ([∗list] j ∈ [3 * g + 1, 3 * g + 2, 3 * g + 3], thActive j ∗ thKids j ∅) ⊢@{PROP}
       billIs (3 * g + 1) ∅ -∗ billIs (3 * g + 2) ∅ -∗ billIs (3 * g + 3) ∅ -∗ eraName g γs -∗
       outShare γs (1 : Qp).half.half [] -∗
@@ -488,10 +488,10 @@ theorem eraRegistry_start (g : Nat) (γs : EraNames) (μ₁ μ₂ μ₃ : Measur
 /-- **The power thread at a power-on, with the era's registry**: in the model update after the
 step the registry of era `g` is started (`eraRegistry_start`), and the caller gives the weakest
 preconditions of the three forked threads, at their thread ids and with their promises in their
-bills, and of the power thread; the content of the registry is stored under the label `cr γr`. -/
+bills, and of the power thread; the content of the registry is stored under the label `ce γr`. -/
 theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure)
-    {cr : CrashRegistry.Names → K}
-    [∀ γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (cr γr)] :
+    {ce : CrashRegistry.Names → K}
+    [∀ γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce γr)] :
     powerVar g false ⊢@{PROP}
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
         |={∅}=> eventsVar (es ++ [.powerOn]) ∗
