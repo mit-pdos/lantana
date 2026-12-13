@@ -475,8 +475,10 @@ safety theorems of the common part, which take `PROP`, have forms at a world und
 names (`Lantana/Trace/Ranks/AtWorld.lean`): `lwp_adequacy_safety` and
 `lwp_adequacy_safety_si_late` with `{GF : WorldSig} [InvGS GF]`,
 `[TemporalGpreS Idx Expr State Event GF]` and a premise over
-`∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF]`.  Both readings of the name are in scope
-where the tower is imported, so a call names the world, as the examples do with
+`∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF]`, and `lwp_adequacy_safety_dec_late`
+without `[InvGS GF]`, whose premise chooses the invariant state of the world after basic updates
+(`⊢ |==> ∃ I : InvGS GF, …`, below).  Both readings of the name are in scope where the tower is
+imported, so a call names the world, as the examples do with
 `lwp_adequacy_safety (GF := ExGF)`, and one reading elaborates.  Soundness at a world is
 `fupd_soundness_emp GF` (`Lantana/BaseLogic/Ranks/AtWorld.lean`).
 
@@ -495,9 +497,11 @@ every decoder, so soundness holds with the decoder chosen after a basic update
 (`SoundG.fupd_soundness_dec_late`, `fupd_soundness_emp_dec_late`).  The forms at an ambient
 decoder are their corollaries.  A development whose decoder is defined from what is known about
 its code (the claims of `Lantana/ProgramLogic/Knowledge/Claims.lean`), which mentions the ghost
-names, chooses the decoder there: the closed theorems of `LantanaTest/Foundations/CallbackFlat.lean`
-and `LantanaTest/Foundations/CallbackTower.lean` apply `lwp_adequacy_safety_dec_late`, allocate
-the heap's ghost names, and then choose the decoder at what is known.
+names, chooses the decoder there: the closed theorems of
+`LantanaTest/Foundations/CallbackFlat.lean` and `LantanaTest/Foundations/CallbackTower.lean`
+apply `lwp_adequacy_safety_dec_late` (at the tower, its form at a world with `(GF := cbW)`),
+allocate the heap's ghost names, and then choose the decoder at what is known (at the tower, the
+invariant state of the claims of the world, `docs/program-logic.md`, §2.5).
 
 The proof of Theorem 1:
 
