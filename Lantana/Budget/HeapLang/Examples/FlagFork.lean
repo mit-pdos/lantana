@@ -157,7 +157,7 @@ def mainRes (i : ThreadId) : IProp GF :=
 
 instance mainRes_hasRank (i : ThreadId) :
     HasRank (mainRes (GF := GF) i) (Rank.succ (Rank.succ (Rank.succ Rank.zero))) := by
-  unfold mainRes; exact HasRank.of_eq (Rank.max_of_lt (Rank.lt_succ_iff.mpr (Rank.le_succ _)))
+  unfold mainRes; exact inferInstance
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty
 bill: its commitments, and its `lWP` from them. -/

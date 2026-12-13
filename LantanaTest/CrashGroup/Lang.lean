@@ -139,7 +139,7 @@ def groupG : GSig.{2} := fun
   | _ => ⟨ULift.{2} Unit⟩
 
 /-- The world: the closed world of `groupG`. -/
-abbrev GroupGF : WorldSig.{2} := WorldSig.closed groupG
+abbrev GroupGF : WorldSig.{1} := WorldSig.closed groupG
 
 instance : GhostMapG GroupGF OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
 instance : GhostMapG GroupGF OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩

@@ -36,8 +36,7 @@ universe u
 
 /-- The world of the cameras `C` at the ranks `Ordinals.Ordinal`, whose ghost state at the ranks
 is the registry of invariants and saved propositions, with no application labels. -/
-noncomputable def savedSig (C : GSig.{u + 1}) : WorldSig.{u + 1} where
-  I := Ordinals.Ordinal.{u}
+noncomputable def savedSig (C : GSig.{u + 1}) : WorldSig.{u} where
   G := C
   F := GProd (Over NoLabels RegF) (GNamed (Over NoLabels SavedF))
   U := NoLabels

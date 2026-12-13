@@ -6,8 +6,8 @@ module
 
 public import Lantana
 
-/-! Tests for Lantana's fancy update and invariants: a closed world `TestGF` (ranks `Nat`, the
-tokens of cancelable invariants, the registry of invariants at the ranks, no application labels)
+/-! Tests for Lantana's fancy update and invariants: a closed world `TestGF` (the tokens of
+cancelable invariants, the registry of invariants at the ranks, no application labels)
 at the empty interpretation `testInvGS`;
 then any world: `iinv` under `|={⊤}=>`, and an invariant inside an invariant; last, the names of
 the laws inside `namespace Lantana`. -/
@@ -17,21 +17,20 @@ namespace LantanaTest.FUpd
 open Iris Iris.BI Iris.ProofMode Lantana
 
 /-- No application labels. -/
-abbrev U₀ : Type → Type := fun _ => PEmpty
+abbrev U₀ : Type 1 → Type 1 := fun _ => PEmpty
 
-/-- Ranks `Nat`, the tokens of cancelable invariants at index `0`, the registry of invariants at
-the ranks, no application labels. A `def`: instances stated over a generic `GF` are not found at
-a reducible signature. -/
+/-- The tokens of cancelable invariants at index `0`, lifted to `Type 1`, the registry of
+invariants at the ranks, no application labels. A `def`: instances stated over a generic `GF` are
+not found at a reducible signature. -/
 noncomputable def TestGF : WorldSig.{0} where
-  I := Nat
   G := fun
-    | 0 => ⟨Qp⟩
-    | _ => ⟨Unit⟩
+    | 0 => ⟨ULift.{1} Qp⟩
+    | _ => ⟨ULift.{1} Unit⟩
   F := NoStepIndex.Over U₀ NoStepIndex.RegF
   U := U₀
 
 noncomputable instance : CInvG TestGF where
-  inv := ElemG.ofEq 0 rfl
+  inv := ElemG.ofEqLift 0 rfl
 
 /-- The empty interpretation. -/
 noncomputable def interp₀ :

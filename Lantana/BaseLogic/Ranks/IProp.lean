@@ -7,14 +7,16 @@ module
 public import Lantana.BaseLogic.Ranks.Ghost.Own
 public import NoStepIndex.Model.Tower.Floor
 public import NoStepIndex.Model.InvTower.Registry
+public import Lantana.BaseLogic.Ranks.OrdinalRank
 
 /-! # The propositions of Lantana
 
-A world signature `GF` fixes the rank order, the cameras of the first-order ghost state, the
-ghost state at the ranks with the registry of invariants among its components, and the
-application labels. `IProp GF` is the type of propositions of the tower of worlds at that
-signature (`no-step-index/README.md`), whose base is the ghost resource of the cameras `GF.G`
-and whose ghost state at each rank is `GF.F`; `ElemG GF A` places
+A world signature `GF` fixes the cameras of the first-order ghost state, the ghost state at the
+ranks with the registry of invariants among its components, and the application labels; its
+ranks `GF.I` are the ordinals, one universe below the cameras
+(`Lantana/BaseLogic/Ranks/OrdinalRank.lean`). `IProp GF` is the type of propositions of the
+tower of worlds at that signature (`no-step-index/README.md`), whose base is the ghost resource
+of the cameras `GF.G` and whose ghost state at each rank is `GF.F`; `ElemG GF A` places
 the camera `A` in the base, so that `iOwn γ a : IProp GF` owns `a : A` at the ghost name `γ`.
 `IPropAt GF r` are the propositions that fit at the rank `r`. The ranks (`Rank`, `HasRank`,
 `Fits`, `RankEq`, `RankLe`, `FitsBelow`) and the floor of a proposition at a rank (`floor`, its
@@ -28,26 +30,28 @@ open Iris NoStepIndex
 
 universe u v
 
-/-- A world signature: the rank order, the cameras of the first-order ghost state, the ghost
-state at the ranks, the application labels, and the registry of invariants in the ghost state. -/
+/-- A world signature: the cameras of the first-order ghost state, the ghost state at the ranks,
+the application labels, and the registry of invariants in the ghost state. Its ranks are the
+ordinals `Ordinals.Ordinal.{u}` (`WorldSig.I`), and the rest is one universe above them. -/
 structure WorldSig where
-  /-- The rank order. -/
-  I : Type u
-  [rank : Rank I]
   /-- The cameras of the first-order ghost state, in the base of the tower. -/
-  G : Ghost.GSig.{u}
+  G : Ghost.GSig.{u + 1}
   /-- The ghost state at each rank, over the propositions of lower rank. -/
-  F : Type u → Type u
+  F : Type (u + 1) → Type (u + 1)
   [ucmra : ∀ X, UCMRA (F X)]
   /-- The application labels, over the raw predicates of a rank. -/
-  U : Type u → Type u
+  U : Type (u + 1) → Type (u + 1)
   /-- The registry of invariants, over the labels `U`, is a component of the ghost state. -/
   [invIn : InvIn F U]
 
-attribute [instance] WorldSig.rank WorldSig.ucmra WorldSig.invIn
+attribute [instance] WorldSig.ucmra WorldSig.invIn
+
+/-- The ranks of a world: the ordinals. -/
+abbrev WorldSig.I (_GF : WorldSig.{u}) : Type (u + 1) := Ordinals.Ordinal.{u}
 
 /-- The propositions at a world signature. -/
-abbrev IProp (GF : WorldSig.{u}) : Type u := NoStepIndex.IProp GF.I (Ghost.GRes GF.G) GF.F
+abbrev IProp (GF : WorldSig.{u}) : Type (u + 1) :=
+  NoStepIndex.IProp GF.I (Ghost.GRes GF.G) GF.F
 
 /-- The camera `A` is in the first-order ghost state of `GF`. -/
 abbrev ElemG (GF : WorldSig.{u}) (A : Type v) [ORA A] :=
@@ -55,7 +59,7 @@ abbrev ElemG (GF : WorldSig.{u}) (A : Type v) [ORA A] :=
 
 /-- The propositions that fit at the rank `r`. The world comes first, so that a numeral `r` is
 elaborated at its rank order. -/
-abbrev IPropAt (GF : WorldSig.{u}) (r : GF.I) : Type u := {P : IProp GF // Fits r P}
+abbrev IPropAt (GF : WorldSig.{u}) (r : GF.I) : Type (u + 1) := {P : IProp GF // Fits r P}
 
 /-! ## The vocabulary of ranks and of the floor -/
 

@@ -127,7 +127,7 @@ def crashG : GSig.{2} := fun
   | _ => ⟨ULift.{2} Unit⟩
 
 /-- The world: the closed world of `crashG`. -/
-abbrev CrashGF : WorldSig.{2} := WorldSig.closed crashG
+abbrev CrashGF : WorldSig.{1} := WorldSig.closed crashG
 
 instance : GhostMapG CrashGF OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
 instance : GhostMapG CrashGF OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩

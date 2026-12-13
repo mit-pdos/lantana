@@ -64,7 +64,7 @@ def toyG : GSig.{2} := fun
   | _ => ⟨ULift.{2} Unit⟩
 
 /-- The world of the toy: the closed world of the toy's cameras. -/
-abbrev ToyGF : WorldSig.{2} := WorldSig.closed toyG
+abbrev ToyGF : WorldSig.{1} := WorldSig.closed toyG
 
 instance : GhostMapG_gen ToyGF.G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
 instance : GhostMapG_gen ToyGF.G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩

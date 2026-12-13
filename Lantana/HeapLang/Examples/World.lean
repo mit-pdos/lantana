@@ -54,10 +54,10 @@ open Iris Iris.BI Iris.Std NoStepIndex
 open Lantana Lantana.Model Lantana.HeapLang
 
 /-- The world of the examples, with fairness assumptions indexed by `Idx`. -/
-abbrev ExFairGF (Idx : Type) : WorldSig.{2} := WorldSig.closed (exG Idx)
+abbrev ExFairGF (Idx : Type) : WorldSig.{1} := WorldSig.closed (exG Idx)
 
 /-- The world of the examples with no fairness assumption. -/
-abbrev ExGF : WorldSig.{2} := ExFairGF Empty
+abbrev ExGF : WorldSig.{1} := ExFairGF Empty
 
 variable {Idx : Type}
 

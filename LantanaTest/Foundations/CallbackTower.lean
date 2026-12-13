@@ -32,7 +32,7 @@ open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang Lantana.HeapLang.Examp
 open LantanaTest.Foundations.Callback
 
 /-- The world: the cameras of the examples, with the cells as names at every rank. -/
-abbrev cbW : WorldSig.{2} := WorldSig.closedWith (exG Empty) Loc
+abbrev cbW : WorldSig.{1} := WorldSig.closedWith (exG Empty) Loc
 
 /-- The cell `l` is stored under the least rank. -/
 abbrev lab (l : Loc) : cbW.Labels := cbW.label Rank.zero l

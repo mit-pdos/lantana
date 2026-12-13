@@ -151,7 +151,7 @@ local notation "W" => modelSig Idx Expr State Event
 variable {N N' : Namespace} {k : OblId} {q : Qp} {A A' B R : IProp (modelSig Idx Expr State Event)}
   {φ φ' ψ : State → ThreadPool Expr → Prop} {G G₁ G₂ : TrProp (EventCfg Expr State Event)}
 
-/-- Comparisons of closed ranks, by evaluation (`RankLe.closed`). -/
+/-- Comparisons of closed ranks, by evaluation (`RankLe.offset`). -/
 example : RankLe (Rank.succ (Rank.max (2 : (W).I) 1)) (max 3 (Rank.succ 0)) := inferInstance
 
 example : RankLe (Rank.zero : (W).I) (Rank.max 0 0) ∧ RankLe (1 + 1 : (W).I) 2 :=

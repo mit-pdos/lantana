@@ -162,7 +162,7 @@ open Iris Iris.Std Lantana.Model
 
 universe u v
 
-variable {G : Ghost.GSig.{max (u + 1) (v + 1)}} {N : Type v}
+variable {G : Ghost.GSig.{max u v + 1}} {N : Type v}
 
 instance elemG {A : Type _} [ORA A] [h : Ghost.ElemG G A] :
     Ghost.ElemG (closedWith.{u, v} G N).G A := h

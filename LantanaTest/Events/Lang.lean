@@ -117,7 +117,7 @@ def eventsG : GSig.{2} := fun
   | _ => ⟨ULift.{2} Unit⟩
 
 /-- The world: the closed world of `eventsG`. -/
-abbrev EventsGF : WorldSig.{2} := WorldSig.closed eventsG
+abbrev EventsGF : WorldSig.{1} := WorldSig.closed eventsG
 
 instance : GhostMapG EventsGF OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
 instance : GhostMapG EventsGF OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩

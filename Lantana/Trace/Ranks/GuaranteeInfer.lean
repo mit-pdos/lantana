@@ -10,8 +10,8 @@ public import Lantana.Trace.Ranks.TemporalFormulaRun
 /-! # Inferring guarantees: the temporal formulas
 
 The instances of `GuarOfAt` and `IntoGuarAt` for the temporal formulas compare a rank, that of
-their content with the level `s` (`RankLe`), which closed worlds decide by evaluation
-(`RankLe.closed`, `Lantana.BaseLogic.ClosedWorld`); an instance at a rank holds above it
+their content with the level `s` (`RankLe`), which a world decides by evaluation
+(`RankLe.offset`, `Lantana.BaseLogic.Ranks.OrdinalRank`); an instance at a rank holds above it
 (`GuarOfAt.mono_rank`). Examples close the file. -/
 @[expose] public noncomputable section
 
