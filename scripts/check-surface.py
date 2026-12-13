@@ -47,7 +47,7 @@ FOUNDATIONS_USER = {
         "the client of the knowledge of a world: the claims of the loop at a rank of the tower",
     "LantanaTest/Foundations/CallbackTower.lean":
         "the client of the knowledge of a world: the reentrant callback at a closed world with "
-        "names, and its safety",
+        "names, its liveness and its safety",
 }
 
 # The modules that define the declarations at a world from their general forms `X_gen`.

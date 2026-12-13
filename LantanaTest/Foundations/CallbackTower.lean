@@ -19,8 +19,10 @@ calls are the claims of the world at its successor (`cbClaims`): the body of a c
 which fits where the knowledge fits. The calls of the task of a cell are known from the handle of
 the cell (`task_knownAt`), and the program runs at the invariant state of the world, the decoder
 at what is known (`main_lwp`), where a cell is stored under its name (`cell_inv_alloc`); beside
-the cells, the world stores invariants natively (`handle_inv_alloc`). The closed theorem (`safety`) allocates the state's ghost names, then
-chooses that invariant state; it is the safety of the program. -/
+the cells, the world stores invariants natively (`handle_inv_alloc`), the main thread's
+commitment to return among them (`main_live`). The closed theorems allocate the state's ghost
+names, then choose that invariant state: the main thread returns `()` (`liveness`), and the
+program is safe (`safety`); both at once (`liveness_safety`). -/
 
 @[expose] public noncomputable section
 
@@ -73,6 +75,16 @@ theorem main_lwp (N : Namespace) (k : Int) (i : ThreadId) :
         thCarriers i ∅ }} :=
   main_lwp_of cbClaims.dec lab N _ lwp.WorldClaims.known_consistent
     (fun _ => lwp.WorldClaims.dec_label_known (Rank.le_refl _)) (task_knownAt N) k i
+
+/-- **The program terminates** at the invariant state of the world, the main thread's commitment
+to return stored natively. -/
+theorem main_live (N : Namespace) (k : Int) (i : ThreadId) :
+    (threadExpr i [] (main k) : IProp cbW) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
+      |={⊤}=>m ∃ o, returnRes i o ∗ (returnRes i o -∗ |={⊤}=>m
+        lWP (main k) @ i; ⊤ {{ lwp.liftTerm i fun _ v => iprop(⌜v = .lit .unit⌝) }}) :=
+  main_live_of cbClaims.dec lab N _ lwp.WorldClaims.known_consistent
+    (fun _ => lwp.WorldClaims.dec_label_known (Rank.le_refl _)) (task_knownAt N) k i _
+    (fun _ => inferInstance)
 
 /-- **Stored natively, beside the cells.** At the invariant state of the world, an invariant
 stored natively (`Stored.native`, by its rank) holds the handle of a cell. -/
@@ -139,5 +151,59 @@ info: 'LantanaTest.Foundations.CallbackTower.safety' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms safety
+
+/-- **Liveness of the callback at a rank of the tower.** In every fair behavior from the program
+alone, the main thread returns `()`. -/
+theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
+    returnsUnit 0 τ := by
+  refine lwp_adequacy_temporal_dec_late (GF := cbW) σ0 [main k] (returnsUnit 0) _ (fun _ h => h)
+    τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
+  intro _ _
+  imod heapState_init σ0 [main k] with ⟨%hs, Hσ, -, -, HT⟩
+  letI : HeapGS cbW := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  imodintro
+  iexists inferInstance
+  imodintro
+  iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ v => iprop(⌜v = .lit .unit⌝))
+  isplitl [Hσ]
+  · iexact Hσ
+  iintro HG -
+  ihave HG := init_threads σ0 [main k] $$ HG
+  rw [show List.range [main k].length = [0] from rfl]
+  icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HK, HB⟩
+  ihave HT := BigSepL.bigSepL_singleton.mp $$ HT
+  imod main_live (nroot.@"cell") k 0 $$ HT HA HK HB with ⟨%o, HP, Hwp⟩
+  imodintro
+  iexists _, ⟨returnRes 0 o, HasRank.fits⟩
+  iframe HP
+  isplitr
+  · iapply guarAt_returnRes 0 o (Rank.lt_succ _)
+  iintro HP
+  imod Hwp $$ HP with Hwp
+  imodintro
+  iapply BigSepL.bigSepL_singleton.mpr
+  iexact Hwp
+
+/--
+info: 'LantanaTest.Foundations.CallbackTower.liveness' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms liveness
+
+/-- **Liveness and safety of the callback at a rank of the tower**, over the same fair
+behaviors. -/
+theorem liveness_safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
+    returnsUnit 0 τ ∧ safetyIris 0 (fun _ v => v = .lit .unit) τ :=
+  ⟨liveness k τ hbeh hfair hpos hinit, safety k τ hbeh hfair hpos hinit⟩
+
+/--
+info: 'LantanaTest.Foundations.CallbackTower.liveness_safety' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms liveness_safety
 
 end LantanaTest.Foundations.CallbackTower
