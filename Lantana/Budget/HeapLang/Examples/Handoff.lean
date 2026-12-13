@@ -33,7 +33,7 @@ abbrev receiveDepth (d : Depth) : Depth := Depth.above [d]
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- A task `f a` that discharges the obligations `K`, children of some parent `p`: it runs with
@@ -133,7 +133,7 @@ theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (d : Depth) (g
       |={E}=>m ∃ γ : HandoffName, isHandoff rt b γ ℓ d ∗
         (γ.γd ↪VAR{.own (1 : Qp).half} g) := by
   iintro Hb Kg #Wg
-  imod ghost_var_alloc (G := GF.G) g with ⟨%γ, Gv⟩
+  imod ghost_var_alloc (PROP := IProp GF) g with ⟨%γ, Gv⟩
   icases ghostVar_halves γ g $$ Gv with ⟨Gv, Gv0⟩
   imod alwaysI_alloc (E := E) (N := alwaysN) (P := handoffInv rt b γ ℓ d) $$ [Hb Kg Gv]
     with #HA
@@ -153,7 +153,7 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a container below the

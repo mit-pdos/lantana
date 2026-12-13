@@ -17,9 +17,9 @@ open scoped Lantana.Measure
 section
 
 variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G]
-variable [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
-  [TemporalInterp Expr State Event (IProp GF)]
+  [ModelGS Idx GF]
+variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalInterp Expr State Event GF]
 variable {E E₁ E₂ : CoPset} {P Q R : IProp GF}
 
 /-! Eliminating basic, fancy and model updates into a model update (`ElimModal`). -/
@@ -95,9 +95,9 @@ end
 section
 
 variable {Expr State Event : Type} {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G]
-variable [TemporalGS Expr State Event GF.I GF.G] [StateInterp Expr State Event (IProp GF)]
-  [TemporalInterp Expr State Event (IProp GF)]
+  [ModelGS Idx GF]
+variable [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [TemporalInterp Expr State Event GF]
 
 /-- Allocating an obligation below a thread and into its bill, and checking its witness. -/
 example (E : CoPset) (i : ThreadId) (K G : OblIds) (ℓ : Layer) (μ : Measure) :

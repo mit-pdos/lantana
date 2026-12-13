@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace.Ranks.CrashRegistry
+public import Lantana.Trace.Ranks.AtWorld
 
 /-! Tests for the crash registry's foundation: a small group, its promises' formulas of any rank
 `s`, allocated, registered, opened and closed; its guarantee; the layer lookup; a member's bill
@@ -22,13 +23,13 @@ open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
-  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
+  [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-- A small group whose promises' formulas have rank at most `s`: tags `Bool`, trivial readings,
 layer `0`, the link and the dead state `True`. -/
 noncomputable def smallSpec (N : Namespace) (s : GF.I) :
-    Spec Expr State Event (IProp GF) Bool s where
+    Spec Expr State Event GF Bool s where
   N := N
   left _ := ⌜True⌝ₜ
   goal _ := ⌜True⌝ₜ
@@ -47,7 +48,7 @@ instance (N : Namespace) (s : GF.I) :
   link_hasRank _ := by unfold smallSpec; infer_instance
   dead_hasRank := by unfold smallSpec; infer_instance
 
-variable [CrashRegistryG GF.G Bool]
+variable [CrashRegistryG GF Bool]
 
 /-- A group allocated and registered, its registry opened and closed again. -/
 example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (js : List ThreadId) :
@@ -85,7 +86,7 @@ example (N : Namespace) (s : GF.I) (γ : Names) (tags : OblMap Bool) (k : OblId)
   layer_lookup hk
 
 /-- A member's bill resynchronised with the children that the registry lends by the record. -/
-example {s : GF.I} (S : Spec Expr State Event (IProp GF) Bool s) (γ : Names) (tags : OblMap Bool)
+example {s : GF.I} (S : Spec Expr State Event GF Bool s) (γ : Names) (tags : OblMap Bool)
     (j : ThreadId) (K B : OblIds) (E : CoPset) :
     live S γ tags ∗ kids γ (.thread j) K ∗ thCarriers j B ⊢@{IProp GF}
       |={E}=>m live S γ tags ∗ kids γ (.thread j) K ∗ thCarriers j K := by

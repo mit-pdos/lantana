@@ -38,7 +38,7 @@ abbrev mainDepth : Depth :=
 /-! ## The task -/
 
 section Task
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The task `set x` at layer `0`, stored as the floor at `taskRank` of its judgment, which is
@@ -76,7 +76,7 @@ end Task
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx]
 
 /-- The main thread, with funds of the layer `L`, the handoff at a layer `ℓh` and the flag at a
@@ -281,7 +281,7 @@ instance mainRes_hasRank (i : ThreadId) :
 /-- From the main thread's token, its running handle, and its empty node and bill: its
 commitments, and its `lWP` from them. -/
 theorem main_pre (i : ThreadId) :
-    threadExpr (PROP := IProp GF) i [] hl(v(&main) #())
+    (threadExpr i [] hl(v(&main) #()) : IProp GF)
       ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m mainRes i ∗
         (mainRes i -∗ |={⊤}=>m lWP hl(v(&main) #()) @ i; ⊤ {{ lwp.liftTerm i mainPost }}) := by
@@ -339,7 +339,7 @@ end Spec
 /-! ## The guarantee -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx]
 
 theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
@@ -366,7 +366,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
-  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
@@ -393,11 +393,11 @@ stuck, and once the main thread has returned, its value is `1`. -/
 theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ := by
-  refine lwp_adequacy_safety (PROP := IProp ExGF) σ0 tp0 0 _ τ hbeh hfair
+  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
-  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplit

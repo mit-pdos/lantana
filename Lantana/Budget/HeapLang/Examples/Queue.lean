@@ -34,9 +34,8 @@ abbrev lockLayer : Layer := 1
 attribute [local instance high] rankEq_max_one_succ_succ
 
 section Defs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [TicketLockG GF]
-  [FairChoices Idx] [QueueG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
 /-- The invariant: the inbox `g` (at layer `ℓ`) has the obligations of the queued elements as
 children, and the obligations of the `n`-th element have paid `n + 1` moves at layer `ℓ.succ`. -/
@@ -95,7 +94,7 @@ def dequeueRes (κ : Budget.Cost) (b : Bool) (wg : OblId) (i : ThreadId) (G : Ob
       else iprop(thKids i (G.insert g) ∗ thCarriers i (G.insert g)))
   | _ => iprop(False)
 
-omit [InvGS GF] [HeapGS GF.I GF.G] [TicketLockG GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
 /-- The result of `dequeue` is `none` or `some v`. -/
 theorem dequeueRes_cases (κ : Budget.Cost) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
     (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) (x : Val) :
@@ -107,11 +106,11 @@ theorem dequeueRes_cases (κ : Budget.Cost) (b : Bool) (wg : OblId) (i : ThreadI
   | .injL (.lit .poison) | .injL (.lit (.loc _)) | .injL (.rec_ _ _ _) | .injL (.pair _ _)
   | .injL (.injL _) | .injL (.injR _) => exact false_elim
 
-omit [InvGS GF] [HeapGS GF.I GF.G] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
+omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
 /-- The paid moves of the elements behind the head, which move up one position: one move each
 is left for their move to a new inbox. -/
 theorem queueFuels_shift (L : List OblIds) (ℓ : Layer) :
-    ([∗list] n ↦ B ∈ L, Budget.paid (PROP := IProp GF) B ℓ (.steps (n + 1 + 1))) ⊢
+    ([∗list] n ↦ B ∈ L, (Budget.paid B ℓ (.steps (n + 1 + 1)) : IProp GF)) ⊢
       ([∗list] n ↦ B ∈ L, Budget.paid B ℓ (.steps (n + 1))) ∗
       ([∗list] B ∈ L, Budget.seed B ℓ) :=
   (BigSepL.bigSepL_mono_of_forall fun {n _} =>
@@ -171,7 +170,7 @@ abbrev dequeueCost : Budget.Cost :=
   .gas (Depth.inner [TicketLock.Budgeted.acquireDepth, TicketLock.Budgeted.releaseDepth])
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
 /-- Creating a queue whose element predicate `φ ql` may depend on the queue `ql`. -/
@@ -228,9 +227,9 @@ theorem init_spec (L : Layer) (φ : Val → Val → OblIds → IProp GF) {s : GF
   gas_step
   gas_step
   lwp_expr_simp
-  imod ghost_var_alloc (G := GF.G) ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
+  imod ghost_var_alloc (PROP := IProp GF) ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
   icases TicketLock.ghostVar_halves γq _ $$ Q with ⟨Q, Q0⟩
-  imod ghost_var_alloc (G := GF.G) (0 : OblId) with ⟨%γd, Gd⟩
+  imod ghost_var_alloc (PROP := IProp GF) (0 : OblId) with ⟨%γd, Gd⟩
   imod Hmk $$ %⊤ %(queueLock (φ (vQueue lhptr ltptr tl)) γq lhptr ltptr) %_ %inferInstance
     [Hlh Hlt Hnode Q0] with #IFL
   · unfold queueLock qgQueue
@@ -855,7 +854,7 @@ end Specs
 The queue guarantees what its lock does, as in `Lantana.HeapLang.Examples.Queue`. -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF]
   [QueueG GF] [FairChoices Idx]
 

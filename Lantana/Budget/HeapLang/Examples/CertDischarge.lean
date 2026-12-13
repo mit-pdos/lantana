@@ -26,7 +26,7 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 abbrev mainDepth : Depth := Depth.above []
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The main proof: `kq` is discharged in the pre-step modality of the second store, `kf` after
@@ -119,7 +119,7 @@ instance mainRes_hasRank (x y : Loc) (i : ThreadId) :
 children and empty bill: the commitments, and the `lWP` of the thread from them. The obligation
 `kf` is allocated first, as the right formula of `kq` mentions it. -/
 theorem main_pre (i : ThreadId) (x y : Loc) :
-    threadExpr (PROP := IProp GF) i [] hl(v(&main) #x #y) ⊢ x ↦ some v0 -∗ y ↦ some v7 -∗
+    (threadExpr i [] hl(v(&main) #x #y) : IProp GF) ⊢ x ↦ some v0 -∗ y ↦ some v7 -∗
       thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m mainRes x y i ∗
         (mainRes x y i -∗
@@ -180,7 +180,7 @@ end Spec
 /-! ## The guarantee -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 theorem guar_mainRes (x y : Loc) (i : ThreadId) :
@@ -204,7 +204,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
-  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
@@ -232,11 +232,11 @@ stuck, and once the main thread has returned, its value is `()`. -/
 theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = hl_val(#())) τ := by
-  refine lwp_adequacy_safety (PROP := IProp ExGF) σ0 tp0 0 _ τ hbeh hfair
+  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
-  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplit

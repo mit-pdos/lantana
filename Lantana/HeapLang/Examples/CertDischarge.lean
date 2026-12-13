@@ -53,8 +53,7 @@ def alwaysN : Namespace := nroot.@"cert_discharge_always"
 /-! ## The specification -/
 
 section Spec
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 /-- The right formula of the first commitment: the state at the discharge, a trace-visible
 invariant allocated in the same pre-step modality, and the second commitment. -/
@@ -173,7 +172,7 @@ abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = hl_va
 children and empty bill: the commitments, and the `lWP` of the thread from them. The obligation
 `kf` is allocated first, as the right formula of `kq` mentions it. -/
 theorem main_pre (i : ThreadId) (x y : Loc) :
-    threadExpr (PROP := IProp GF) i [] hl(v(&main) #x #y) ⊢ x ↦ some v0 -∗ y ↦ some v7 -∗
+    (threadExpr i [] hl(v(&main) #x #y) : IProp GF) ⊢ x ↦ some v0 -∗ y ↦ some v7 -∗
       thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ μ : Measure, mainRes x y i μ ∗
         (mainRes x y i μ -∗
@@ -250,8 +249,7 @@ def gMain (x y : Loc) : TrProp (EventCfg Exp State Empty) :=
 theorem gMain_external_subset (x y : Loc) : gMain x y ⊆ rMain x y :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
 
 theorem guar_mainRes (x y : Loc) (i : ThreadId) (μ : Measure) :
     ⊢@{IProp GF} mainRes x y i μ ⊨ₜ gMain x y := by
@@ -276,7 +274,7 @@ abbrev σ0 : State :=
   ⟨Iris.Std.insert (Iris.Std.insert (∅ : HeapF (Option Val)) y0 (some v7)) x0 (some v0)⟩
 
 /-- The points-tos of the initial heap. -/
-theorem heap0_pointsTo {GF : WorldSig} [HeapStateGS GF.G] :
+theorem heap0_pointsTo {GF : WorldSig} [HeapStateGS GF] :
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ⊢@{IProp GF}
       x0 ↦ some v0 ∗ y0 ↦ some v7 := by
   refine (BigSepM.bigSepM_insert ?_).mp.trans (sep_mono_right ?_)
@@ -295,7 +293,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
-  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplitl [Hσ]
@@ -323,11 +321,11 @@ stuck, and once the main thread has returned, its value is `()`. -/
 theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = hl_val(#())) τ := by
-  refine lwp_adequacy_safety (PROP := IProp ExGF) σ0 tp0 0 _ τ hbeh hfair
+  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 0 _ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by decide) ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hh, -, HT⟩
-  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), mainPost
   isplit

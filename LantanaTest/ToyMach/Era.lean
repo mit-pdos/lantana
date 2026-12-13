@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.EraCut
 public import Lantana.ToyMach.Ranks.Invariants
+public import Lantana.ToyMach.Ranks.AtWorld
 
 /-! Tests for the crash registry of an era: the guarantees of the era's group, of its link, of
 its dead state and, by an era that is over, of the goal of each promise; a secondary at `halt`
@@ -29,8 +30,8 @@ def eraEventsN : Namespace := nroot.@"toyEraTest"
 
 section Era
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
 
@@ -38,22 +39,28 @@ variable {g : Nat}
 
 /-- The link guarantees its reading. -/
 example (tags : OblMap Promise) :
-    ⊢@{IProp GF} (eraSpec g).link tags ⊨ₜ (eraSpec (PROP := IProp GF) g).linkSpec tags :=
+    ⊢@{IProp GF} (eraSpec g).link tags ⊨ₜ
+      (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).linkSpec tags :=
   (eraSpec g).guar_link tags
 
 /-- The dead state guarantees its reading. -/
-example : ⊢@{IProp GF} (eraSpec g).dead ⊨ₜ (eraSpec (PROP := IProp GF) g).deadSpec :=
+example :
+    ⊢@{IProp GF} (eraSpec g).dead ⊨ₜ
+      (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).deadSpec :=
   (eraSpec g).guar_dead
 
 /-- The dead state, the era over, guarantees the goal of each promise. -/
-example (t : Promise) : ⊢@{IProp GF} (eraSpec g).dead ⊨ₜ (eraSpec (PROP := IProp GF) g).goal t :=
+example (t : Promise) :
+    ⊢@{IProp GF} (eraSpec g).dead ⊨ₜ
+      (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).goal t :=
   guar_eraOver_goal g t
 
 /-- The secondary at `halt` records that it has halted: the record guarantees the goal of its
 promise and keeps the link when the promise goes. -/
 example (γs : EraNames) (c : Idx → Nat) (B : OblIds) (tags : OblMap Promise) (k : OblId)
     (hk : get? tags k = some .secHalts) :
-    (∀ (s : GF.I) (R : IPropAt GF s), (R.1 ⊨ₜ (eraSpec (PROP := IProp GF) g).goal .secHalts) -∗
+    (∀ (s : GF.I) (R : IPropAt GF s),
+      (R.1 ⊨ₜ (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).goal .secHalts) -∗
       R.1 -∗ ((eraSpec g).link tags -∗ (eraSpec g).link (delete tags k)) -∗
       wpHartAt γs g .secondary (3 * g + 2) c B .halt) ⊢@{IProp GF}
       wpHartAt γs g .secondary (3 * g + 2) c B .halt := by
@@ -70,7 +77,8 @@ example (γs : EraNames) :
     eraName g γs ⊢@{IProp GF} storesHalf γs [0, 1] -∗
       storesHalf γs [0, 1] ∗
         ∃ (s : GF.I) (R : IPropAt GF s),
-          (R.1 ⊨ₜ (eraSpec (PROP := IProp GF) g).goal .flagStored) ∗ R.1 := by
+          (R.1 ⊨ₜ (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).goal .flagStored) ∗
+            R.1 := by
   iintro #Hn Hs
   ihave #Hsn := storesHalf_snap $$ Hs
   iframe Hs
@@ -134,7 +142,8 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
     (μ : Measure) (E : CoPset) (hN : ↑(eraRegN.@g) ⊆ E) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} eraPromise γr g j k t μ -∗
       |={E}=> eraPromise γr g j k t μ ∗
-        (Wit.layer k ((eraSpec (PROP := IProp GF) g).layer t) ∨ eraOver g) := by
+        (Wit.layer k ((eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).layer t) ∨
+          eraOver g) := by
   iintro #R Hp
   imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ R with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, HL⟩ | #HD)

@@ -34,11 +34,12 @@ public import Lantana.BaseLogic.Ranks.Model.OSat
 public import Lantana.BaseLogic.Ranks.Model.OWit
 public import Lantana.BaseLogic.Ranks.MonoListP
 public import Lantana.BaseLogic.Ranks.Names
+public import Lantana.BaseLogic.Ranks.AtWorld
 
 /-! # The base logic in the tower
 
 The tower of worlds as a model of the logic of `Lantana.BaseLogic.Logic` (`Lantana.Tower`), with
 its world signatures and propositions (`WorldSig`, `IProp`), the invariant decoder (`InvGS`), the
 native storage of a body of a rank (`Stored.native`), the ranks of the assertions of the base
-logic (`HasRank` instances), the names and labels of a world (`Names`), and closed worlds
-(`ClosedWorld`, `ClosedWorldWith`). -/
+logic (`HasRank` instances), the names and labels of a world (`Names`), closed worlds
+(`ClosedWorld`, `ClosedWorldWith`), and the classes of the base logic at a world (`AtWorld`). -/

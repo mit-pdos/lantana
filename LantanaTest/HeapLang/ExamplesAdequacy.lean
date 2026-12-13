@@ -53,7 +53,7 @@ example (m : Nat) :
   rfl
 
 /-- The non-strict move is refuted (a hypothesis of the theorem, not an axiom). -/
-example : ¬ ∀ [ModelGS Empty ExGF.G] [HeapGS ExGF.I ExGF.G],
+example : ¬ ∀ [ModelGS Empty ExGF] [HeapGS ExGF],
     NonstrictMove.OblMoveNonstrict ExGF :=
   NonstrictMove.absurd
 

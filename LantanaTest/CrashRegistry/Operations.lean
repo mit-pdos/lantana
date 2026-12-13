@@ -22,9 +22,9 @@ open Lantana.Model
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G]
-  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-- The small group of `Basic` at the namespace `N` and the rank `s`, its implicit arguments
 fixed. -/
@@ -41,7 +41,7 @@ theorem guar_smallSpec_goal (N : Namespace) (s : GF.I) (b : Bool) (Q : IProp GF)
     [HasRank Q r] : ⊢ Q ⊨ₜ (smallS N s).goal b :=
   guar_true
 
-variable [CrashRegistryG GF.G Bool]
+variable [CrashRegistryG GF Bool]
 
 /-- A promise made below a member thread with `Obl.new` between the two halves of the creation,
 the thread's bill gaining it, and a second promise nested below the first by the first's
@@ -164,7 +164,7 @@ example (N : Namespace) (s : GF.I) (E : CoPset) (γ : Names) (tags : OblMap Bool
 
 /-- The move of a promise from a member thread to a promise of a lower layer, with `Obl.move`
 between the two halves: the target's layer is looked up by its tag, which its record shows. -/
-example {s : GF.I} (S : Spec Expr State Event (IProp GF) Bool s)
+example {s : GF.I} (S : Spec Expr State Event GF Bool s)
     (hlt : S.layer false < S.layer true) (γ : Names) (tags : OblMap Bool) (k q : OblId)
     (j : ThreadId) (p : Parent) (K₁ K₂ : OblIds) (E : CoPset) :
     live S γ tags ∗ own γ k true (.thread j) ∗ own γ q false p ∗ kids γ (.thread j) K₁ ∗

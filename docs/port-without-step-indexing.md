@@ -4,8 +4,9 @@ This document describes the port of Lantana from Iris-Lean's step-indexed model 
 without step-indexing, on the package `NoStepIndex` (`no-step-index/`). "Before" is the
 step-indexed Lantana at commit `e26bde2`, "now" the port. It covers the logic and its models as
 a Lantana user meets them (§1), the decisions (§2), the changes layer by layer (§3), the shape
-of proofs (§4), the statements of the examples (§5), what was not carried over (§6), the
-decisions left to the owner (§7), some numbers (§8) and the two foundations in the port (§9).
+of proofs at one world (§4), the statements of the examples (§5), what was not carried over
+(§6), the decisions left to the owner (§7), some numbers (§8) and the two foundations in the
+port, with their tests (§9).
 Library paths `NoStepIndex/…` are relative to `no-step-index/`. The design of the port on the
 package, the map of its parts to the package's and the status of each part are in
 `docs/port-redesign.md`.
@@ -25,8 +26,9 @@ no model is stated over it. `PROP` is the type of propositions:
                          the persistence modality commuting with ∀ (BIPersistentlyForall)
     DecGS PROP K         the decoder of a development, dec : K → PROP
     Stored P c           the decoder reads the label c as P: dec c = P
-    SoundG PROP          at any decoder, a pure fact proved under a masked update over every
-                         name from the ownership of a valid ghost resource is true
+    SoundG PROP          a pure fact proved, from the ownership of a valid ghost resource,
+                         under a basic update that gives a decoder and then a masked update
+                         over every name at it, is true (so at any decoder chosen first)
 
 The proof mode applies. The later of the `BI` interface is used nowhere; in both models it is
 `True`. Ghost-state classes are indexed by the ghost signature `G : GSig`, and `iOwn γ a` is
@@ -45,7 +47,8 @@ give `True ⊢ |={E₁,E₂}=> P`. Only `FUpd` is instantiated, for the notation
 (`Lantana/BaseLogic/FUpd.lean`). Pure facts are read under updates while the resources stay:
 `bupd_pure` (`|==> ⌜φ⌝ ⊢ ⌜φ⌝`), `fupd_pure_keep` (`(R -∗ |={E}=> ⌜φ⌝) ∗ R ⊢ |={E}=> ⌜φ⌝ ∗ R`),
 `fupd_pure_forall`, and the soundness `fupd_soundness_emp` (from `⊢ |={⊤}=> ⌜φ⌝`, `φ`, given
-`SoundG PROP`).
+`SoundG PROP`), with its form `fupd_soundness_emp_dec_late` whose premise chooses the decoder
+after a basic update.
 
 **Invariants.** The content of an invariant is a label. `invL N c` is the handle of an invariant
 of the namespace `N` with the label `c`, and `inv N P` is `invL N c` for the label that `P` is
@@ -128,11 +131,7 @@ ghost state at the ranks, no application labels (`NoLabels`) and the empty inter
 camera lives in `Type 2`, so the closed worlds of the examples (`ExGF`, `ToyGF`) are
 `WorldSig.{2}`, at the ranks `Ordinal.{1}`. Finite ranks are compared by `rank_decide`, by
 `WorldSig.closed.RankValue` and, in guarantee inference, by `RankLe.closed` (all in
-`Lantana/BaseLogic/Ranks/ClosedWorld.lean`). `WorldSig.closedWith G N`
-(`Lantana/BaseLogic/Ranks/ClosedWorldWith.lean`) is the closed world with the names `N` at every
-rank, for the claims of a development; its interpretation is the development's. A world's words
-for its labels are `GF.NameAt r`, `GF.Labels` and `GF.label r u`
-(`Lantana/BaseLogic/Ranks/Names.lean`).
+`Lantana/BaseLogic/Ranks/ClosedWorld.lean`).
 
 The package is described in `no-step-index/README.md`. The trace layer's design is in
 `docs/trace-without-step-indexing.md`.
@@ -147,7 +146,7 @@ The package is described in `no-step-index/README.md`. The trace layer's design 
 | `inv_iff`, `inv_alter`, `inv_split`, … | none (`not_inv_covariant`) |
 | a specification stored in an invariant | its floor at the rank of the invariant; a claim if it mentions the invariant (§9) |
 | `∃ P : IProp GF` where `P` is kept in an invariant | `∃ (P : PROP) (c : K) (_ : Stored P c)`; in the tower `∃ (s : GF.I) (P : IPropAt GF s)` |
-| `ModelGS` holds the invariant state | `[DecGS PROP K] [ModelGS Idx G]`; in the tower `[InvGS GF] [ModelGS Idx GF.G]` |
+| `ModelGS` holds the invariant state | `[DecGS PROP K] [ModelGS Idx G]`; at a world `[InvGS GF] [ModelGS Idx GF]` |
 | `lWP`, a least fixpoint; loops by `iloeb` | `lWP⟨r, g⟩` (gpaco), `lWP` its gfp; `lwp_cofix`, `lwp_coind` |
 | specifications of a library | also an interface: `lwpI s J r g`, `lwp.CallSpec` |
 | `mupd` by `bi_least_fixpoint` | `mupd` by `lfp` |
@@ -248,13 +247,24 @@ only at the temporal formulas, and the adequacy theorems have forms that take th
 **D14 Temporal evidence is registered.** A record is kept in the registry state, as the
 interpretation of an entry `.record s G` registered at the position of the record; the handle of
 a registered formula and the body of an obligation invariant hold the index of that entry
-(`regIdx`), which is first-order. The registry state is part of the state interpretation and is
-never the body of an invariant, so no record and no guarantee needs a rank, and a level is not a
-rank (`docs/port-redesign.md`, R4).
+(`regIdx`), which is first-order. The registry state is part of the interpretation of the
+temporal layer, threaded beside the state interpretation, and is never the body of an
+invariant, so no record and no guarantee needs a rank, and a level is not a rank
+(`docs/port-redesign.md`, R4).
 
 **D15 Two foundations, kept apart.** The port carries the package's two foundations,
 stratification and consistent knowledge, as separate parts with the package's markers and rule,
 checked by `scripts/check-foundations.py` (§9).
+
+**D16 A user states and proves at one world.** The interface has five indices; a development
+writes one world `GF : WorldSig` of the tower instead, with the classes and the entry points at
+a world under the names of the common ones (§4; `docs/port-redesign.md`, R8 and §7). Cost: the
+type of propositions named in proofs where a lemma is applied before it is known (Q35).
+
+**D17 The decoder is chosen after the ghost names.** Soundness (`SoundG`) and each adequacy
+theorem have forms whose premise allocates by basic updates and then chooses the decoder
+(`_dec_late`), so that a decoder defined from what is known about code, which mentions the ghost
+names, can be chosen (§9; `docs/adequacy.md`, §5.1).
 
 ## 3. Layer by layer
 
@@ -369,16 +379,21 @@ These are the changed lines of the step rule `lwp_pure_step`
 - `GuaranteeRec.lean`: guarantees of fixpoints of trace properties (`guarAt_gfp_coind`,
   `guarAt_gfp_canon`, `guarAt_lfp_rank`, `guarAt_lfp_fold`, and in the tower `guar_gfp_coind`,
   `guar_gfp_canon`, `guar_lfp_rank`, `guar_lfp_fold`; before: `guar_nu_*`, `guar_mu_*`).
-- `CrashRegistry/`: `Spec Expr State Event Tag s` reads at rank `s`. `promisePers S k t P Q`
-  takes `P Q : IPropAt GF s` and has rank `Rank.succ s`. `opened`, `later_content_elim` and
-  `later_content_intro` are gone.
+- `CrashRegistry/`: `Spec Expr State Event PROP Tag s` takes the level `s` of its promises and
+  the labels of their contents (`labels`); `promisePers S k t P Q` takes `P Q : PROP` and keeps
+  the content under a label of the group. In `Lantana/Trace/Ranks/CrashRegistry/`, a ranked
+  group (`Spec.Ranked`: its labels are those of rank at most `s`) has `promisePers` of rank
+  `Rank.succ s`, and the rules take formulas of ranks at most `s` (`docs/crash-registry.md`).
+  `opened`, `later_content_elim` and `later_content_intro` are gone.
 - `Adequacy/`: `lwp_adequacy_temporal_at` and its siblings (`lwp_adequacy_safety`,
   `lwp_adequacy_temporal_safety_at`, `lwp_adequacy_temporal_notStuck_at`), at a level order and
   any model of the interface with `SoundG PROP`; in `Lantana/Trace/Ranks/Adequacy/`, the forms
   for a resource of a rank (`lwp_adequacy_temporal`, shown below, `lwp_adequacy_temporal_safety`,
-  `lwp_adequacy_temporal_notStuck`). `threadsRun_safety` is proved by induction on steps. The
-  satisfiability lemmas `iPropSat.*` and `safetyIrisTrI*` are gone; the proof ends with
-  `fupd_soundness_emp`.
+  `lwp_adequacy_temporal_notStuck`). Each has a form whose premise chooses the decoder after
+  the ghost names are allocated (`_dec_late`, `docs/adequacy.md`, §5.1), and the safety theorems
+  have forms at a world (`Lantana/Trace/Ranks/AtWorld.lean`). `threadsRun_safety` is proved by
+  induction on steps. The satisfiability lemmas `iPropSat.*` and `safetyIrisTrI*` are gone; the
+  proof ends with `fupd_soundness_emp_dec_late`.
 
 New: `GuaranteeInfer.lean`, inference at one level, in place of `trSpecOf` and `trOf`: the
 classes `GuarOfAt s P G` (inference) and `IntoGuarAt s P G` (checking). The instances for the
@@ -491,16 +506,18 @@ are stated over `PROP`, and `Lantana/Budget/Core/Ranks/Fund.lean` and
 - In `ProofMode.lean`, `lwp_step` loses its `with H : c` clause.
 - `TemporalLaws.lean` gives the heap assertions as state facts over `PROP`.
 - The budget tactics (`gas_step`, `gas_pures`, `gas_fuel`, `gas_unit`) follow the same changes.
-- The examples are stated in the tower, at `IProp GF` with `[InvGS GF] [ModelGS Idx GF.G]
-  [HeapGS GF.I GF.G]`; they are in §5.
+- The examples are stated at one world, at `IProp GF` with `[InvGS GF] [ModelGS Idx GF]
+  [HeapGS GF]` (§4); their statements are in §5.
 
 **ToyMach, Budget.ToyMach.** `Lang`, `Prog`, `Step`, `Shape`, `Spec`, `SpecBytes`, `Runs` and
-`BytesLive` are unchanged. The weakest preconditions take the coinduction hypotheses last:
-`wpHartAt γs g h i c B m (rh gh : lwp.Hyp Expr Val GF := ⊥)`, and likewise `wpHart`, `wpDevAt`,
+`BytesLive` are unchanged. The rest is stated over the interface, with labels for what it
+stores. The weakest preconditions take the coinduction hypotheses last:
+`wpHartAt γs g h i c B m (rh gh : lwp.Hyp Expr Val PROP := ⊥)`, and likewise `wpHart`, `wpDevAt`,
 `wpDev` and `wpPower`. Loops use `wpHart_coind`, `wpDev_coind`, `wpHartAt_coind`,
-`wpDevAt_coind` and `wpPower_coind`, built on `lwp_coind_gen_le`. `ToyGF` is
-`WorldSig.closed toyG`. `docs/toymach.md` describes the ported development. Budget.ToyMach
-follows ToyMach file by file.
+`wpDevAt_coind` and `wpPower_coind`, built on `lwp_coind_gen_le`. The ranks, the closed world
+`ToyGF := WorldSig.closed toyG` and the theorems are in `Lantana/ToyMach/Ranks/`.
+`docs/toymach.md` describes the ported development. Budget.ToyMach follows ToyMach file by
+file.
 
 **Tests.**
 - New: `Cameras`, `ClosedWorld`, `Coind`, `Interface`, `TraceCore`, `TraceRules`, `TraceRun`,
@@ -515,6 +532,39 @@ follows ToyMach file by file.
   unchanged end-to-end statements (§5).
 
 ## 4. What a proof looks like now
+
+**One world.** The library is stated over the interface (§9); a development is stated and
+proved at one world `GF : WorldSig` of the tower (`docs/port-redesign.md`, §7, and the README,
+"Writing a development at one world"). Each class of the library that a user names has a form at
+a world under the same name, exported beside the common class from the modules `AtWorld.lean`
+of the directories `Ranks/` (`HeapGS GF := HeapLang.HeapGS GF.I GF.G`,
+`ModelGS Idx GF := ModelGS Idx GF.G`), so a section of `Lantana/HeapLang/Examples/Handoff.lean`
+reads
+
+    variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+      [HandoffG GF] [FairChoices Idx] (rt : GF.I)
+
+with the example's cameras a class at a world:
+
+    class HandoffG (GF : WorldSig) where
+      [ghostVar : GhostVarG GF OblId]
+
+The closing theorems are at the closed world of a set of cameras, `WorldSig.closed G`; the
+examples' is `ExFairGF Idx := WorldSig.closed (exG Idx)` (`Lantana/HeapLang/Examples/World.lean`,
+with the cameras `exG` in `Lantana/HeapLang/Examples/Cameras.lean`), and a closing theorem names
+it when it applies adequacy, as `Coin.adequacy` does:
+
+    refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 gClient rClient
+
+The safety theorems and soundness have forms at a world under the common names
+(`lwp_adequacy_safety (GF := ExGF)`, `fupd_soundness_emp GF`). Where the arguments do not
+determine the type of propositions, a statement ascribes it,
+`(threadExpr 0 [] hl(v(&writer) #()) : IProp GF)` (`Coin.pre`), and a proof names it,
+`imod ghost_var_alloc (PROP := IProp GF) g` (`Handoff.isHandoff_initialize`). Since the name
+of a class has two readings where the tower is imported, a placeholder for the world is an
+ambiguity, a wrong argument reports one error per reading, and a fully qualified
+`Lantana.GhostVarG GF A` finds only the common class. `scripts/check-surface.py` checks the
+files a user writes.
 
 **Ranks.** In the tower, a predicate that is stored, put in a temporal formula or guaranteed at
 its rank gets a rank instance, usually found by unfolding its definition
@@ -663,8 +713,9 @@ client proved against it and linked (`Lantana/HeapLang/Examples/TicketLock2Iface
 - A maximum that search does not simplify: `HasRank.of_eq`, as above.
 - A guarantee inferred for a large proposition can exceed the default size of an answer of
   instance search (128 nodes; a `finallyI` leaf costs about 40). The proof then infers a named
-  part first, as a local instance (`have : IntoGuarAt s flagAndQueue G := inferInstance` in
-  `TaskQueueClient.guar_mainRes`), and the final search uses it as a leaf.
+  part first, as a local instance (`have : IntoGuarAt s (flagAndQueue (GF := GF)) G :=
+  inferInstance` in `TaskQueueClient.guar_mainRes`, with the rank and the formula written out),
+  and the final search uses it as a leaf.
 - When a hypothesis is specialised, its instance arguments are passed by hand as
   `%_ %inferInstance` (§7).
 
@@ -743,14 +794,22 @@ What a user of the specifications notices, and why:
    - `Queue.isQueue` takes `[∀ v B, HasRank (φ v B) s]` and has rank `Rank.succ (Rank.succ s)`,
      and the element predicate of `Queue.init_spec` may depend on the queue:
      `φ : Val → Val → OblIds → IProp GF`, with `isQueueInit ql γ (φ ql)` in the postcondition.
-5. Section headers read `[InvGS GF] [ModelGS Idx GF.G] …` in the tower and
-   `[LogicG PROP G Nm K] [DecGS PROP K] [ModelGS Idx G] …` over the interface (D10).
+5. Section headers read `[InvGS GF] [ModelGS Idx GF] [HeapGS GF] …` at one world, with the
+   classes at a world (§4), and `[LogicG PROP G Nm K] [DecGS PROP K] [ModelGS Idx G] …` over
+   the interface (D10).  A statement whose arguments do not determine the type of propositions
+   ascribes it: `PureExecSI (fun i e => (threadExpr i C e : IProp GF)) i`
+   (`LantanaTest/HeapLang/Laws.lean`).
 6. Specifications are `TrProp`: `.external ⊆` becomes `⊆`, and `□ₛ` becomes `□ₜ`.
-7. ToyMach:
-   - The weakest preconditions take `(rh gh : lwp.Hyp Expr Val GF := ⊥)`.
-   - `wpHartAt_discharge` and `wpHartAt_halt_discharge` ask for `[HasRank R Rank.zero]`.
-   - `toy_start` concludes `∃ (s : GF.I) (P : IPropAt GF s)`.
-   - `toy_adequacy` loses `(c : Fuel)` and `£ₒ c`, and takes `G : TrProp …` with `hGR : G ⊆ R`.
+7. ToyMach is stated over the interface (`docs/toymach.md`):
+   - The weakest preconditions take `(rh gh : lwp.Hyp Expr Val PROP := ⊥)`.
+   - `wpHartAt_discharge` and `wpHartAt_halt_discharge` take the label of the era's registry,
+     `[Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce]`, and the guarantee
+     `hR : ⊢ R ⊨ₜ[Level.zero] (eraSpec (PROP := PROP) g).goal t` of the discharging resource.
+   - `toy_start` concludes `∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] □ₜ toySpec) ∗ P ∗ …`.
+   - `toy_adequacy_at` (`Lantana/ToyMach/Ranks/World.lean`) loses `(c : Fuel)` and `£ₒ c`, and
+     takes `G : TrProp …` with `hGR : G ⊆ R`.
+   - A test that applies `dev_spec_era` names the propositions, `(PROP := IProp GF)`: the
+     instance of the registry's label cannot be found before they are known.
 8. In `CrashGroup`, worker 1's promise `mid 1` holds `True` where it held a later credit `£ₙ 1`,
    and the workers' resources `L` ask for `[HasRank L Rank.zero]`.
 
@@ -854,10 +913,21 @@ recommendation.
   ordinals: it removes one field and shifts the universes of the worlds, no statement gets
   simpler, and generic theorems lose their polymorphism in the ranks. Default: the field is
   kept.
-- Q32. Floors in the registries. The temporal registry's entries hold labels read by the decoder
-  (`regEntryInterp`, §3). The crash registry's promises (`promisePers`) keep propositions with a
-  rank (`IPropAt GF s`). They could keep the floor at `s` of any proposition, which needs no pair
-  `⟨P, HasRank.fits⟩` and no instance argument. Default: propositions with a rank.
+
+**The user's interface.**
+- Q35. What one world still costs a user (§4). The forms at a world share the names of the
+  common classes, so:
+  - proofs name the type of propositions where a lemma is applied before it is known: 84
+    `(PROP := IProp …)` in the files a user writes (`scripts/check-surface.py`);
+  - an explicit application lists every index of the common lemma
+    (`@regAuth_append _ _ _ _ _ _ _ G`, `LantanaTest/Registry.lean`);
+  - `#print axioms lwp_adequacy_safety` prints both readings (`LantanaTest/Adequacy.lean`,
+    `LantanaTest/Custody.lean` guard both);
+  - the naming lint skips its rule against a namespace that mirrors another under
+    `Lantana.World` (an export cannot rename, so `Lantana.World.lwp.Hyp` ends in `Hyp`), and
+    allows `Lantana.World.genHeapPreS` and `Lantana.World.genHeapGS` (`scripts/naming/lint.py`).
+
+  Default: the forms at a world under the common names.
 
 **Boundaries.**
 - Q10. `UntilChain` is deleted, and `GuaranteeSaved` is stated over the package's saved
@@ -915,9 +985,9 @@ Measured at the head of the port against `e26bde2`, from the repository root.
 
 | | `e26bde2` | port |
 |---|---|---|
-| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 360, 96480 |
+| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 383, 99140 |
 | Lean files, lines in `no-step-index/NoStepIndex/` | 54, 19552 | 182, 58862 |
-| `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 202 |
+| `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 219 |
 | `%inferInstance` | 0 | 208 |
 | `iloeb` | 44 | 0 |
 | `lwp_coind as` | 0 | 24 |
@@ -931,9 +1001,9 @@ Every file under `Lantana/` is imported by the root, and `lake test` builds ever
 
 | Paths | Files | Lines |
 |---|---|---|
-| `Lantana`, `LantanaTest` and their root files | 299 | +27879/−19024 |
+| `Lantana`, `LantanaTest` and their root files | 325 | +31177/−19661 |
 | `no-step-index` | 206 | +49922/−7620 |
-| `scripts` | 25 | +1522/−393 |
+| `scripts` | 29 | +2031/−393 |
 
 The commands for the first table, at the port (at `e26bde2`, the same through `git ls-tree` and
 `git grep`):
@@ -950,8 +1020,10 @@ The commands for the first table, at the port (at `e26bde2`, the same through `g
       Lantana Lantana.lean LantanaTest no-step-index/NoStepIndex | wc -l
 
 The pattern for `admit` is that of `scripts/audit.sh`: the tactic, not the English word in a
-comment. `lake build --wfail`, `lake test`, `scripts/audit.sh`, `scripts/check-imports.sh`,
-`scripts/check-foundations.py` and `scripts/naming/lint.sh` pass at the head of the port.
+comment. The gate of the README (`lake build --wfail Lantana NoStepIndex LantanaTest`,
+`scripts/audit.sh`, `scripts/check-imports.sh`, `scripts/check-foundations.py --strict`,
+`scripts/check-surface.py`, `lake test`, `scripts/naming/lint.sh`) passes at the head of the
+port.
 
 ## 9. The two foundations in the port
 
@@ -966,12 +1038,13 @@ The four parts are:
 - *common*, every module of a layer outside the directories below: the interface of §1 and what
   is stated over it, the first-order ghost state, the fancy update, invariants as labels read by
   the decoder, the model of obligations, `lWP` with its interfaces, linking and adequacy from
-  `SoundG`, the trace layer with its levels, the rules of HeapLang and the budget core; the flat
-  model;
+  `SoundG`, the trace layer with its levels and the crash registry, the rules of HeapLang and of
+  ToyMach, the budget core and the budgets of the two languages; the flat model;
 - *ranks*, the directories `Ranks/`: the tower as a model of the interface, native storage, the
   ranks of the assertions of each layer, floors and the judgments stored below them, closed
   worlds, the forms of the trace layer at the rank of a content, saved guarantees, adequacy for
-  a resource of a rank;
+  a resource of a rank, the crash registry of a ranked group, the closed world of ToyMach and
+  its theorem, and the classes and entry points at a world (`AtWorld.lean`);
 - *knowledge*, the directories `Knowledge/`: the claims about `lWP`
   (`Lantana/ProgramLogic/Knowledge/Claims.lean`: `lwp.Claims`, `lwp.Claims.valid`,
   `lwp.Claims.known`, `lwp.Claims.known_lwp`, closing by `Lattice.Consistent.sound`), and the
@@ -979,31 +1052,54 @@ The four parts are:
 - *combined*, the directories `Combined/`: the claims at a rank of the tower
   (`Lantana/ProgramLogic/Combined/Claims.lean`: the decoder `floorInvGS body G`, which floors a
   stored claim at the successor of the rank of its label; `lwp.Claims.validAt`,
-  `lwp.Claims.knownAt`, `lwp.Claims.fits_knownAt`), and the claims of a world, declared once
-  by a development (`Lantana/ProgramLogic/Combined/WorldClaims.lean`: `lwp.WorldClaims`, with
-  its decoder, what is known and the invariant state there, `lwp.WorldClaims.invGS`).
+  `lwp.Claims.knownAt`, `lwp.Claims.fits_knownAt`).
 
 The interface is `Lantana/BaseLogic/Logic.lean` (§1). The tower and the flat model are its
 models; the flat model has no rank, so a statement of the knowledge side holds there with no
 stratification at all.
 
 The aggregator of a layer (`Lantana/BaseLogic.lean`, `Lantana/ProgramLogic.lean`,
-`Lantana/Trace.lean`, `Lantana/HeapLang.lean`) imports the aggregator of its `Ranks/`, so a common
-module imports the modules it needs, not the aggregator of its layer.
-`Lantana/Budget/Core.lean` is common, and the root imports `Lantana.Budget.Core.Ranks`. The
-modules of knowledge and the combined module are imported by the root `Lantana.lean` only: the
-layers above `Trace` import `Lantana.Trace` and must not reach knowledge. The examples
-(`Lantana/*/Examples/`, `LantanaTest/`) may use both foundations.
+`Lantana/Trace.lean`, `Lantana/HeapLang.lean`, `Lantana/ToyMach.lean`) imports the aggregator of
+its `Ranks/`, so a common module imports the modules it needs, not the aggregator of its layer.
+`Lantana/Budget/Core.lean` and `Lantana/Budget/ToyMach.lean` are common, and the root imports
+`Lantana.Budget.Core.Ranks` and `Lantana.Budget.ToyMach.Ranks`. The modules of knowledge and the
+combined module are imported by the root `Lantana.lean` only: the layers above `Trace` import
+`Lantana.Trace` and must not reach knowledge. The examples (`Lantana/*/Examples/`,
+`LantanaTest/`) may use both foundations.
 
 `scripts/check-foundations.py` reads the foundation of a module of `Lantana/` off its path and
 compares it with what the module reaches; a directory `Ranks/` has a module that uses
 stratification, and a directory `Knowledge/` one that uses knowledge. The aggregators and the
 examples are not checked by path; the tests listed in its `FOUNDATIONS` are checked against the
-foundation listed for each. Its `PENDING` lists the parts not separated yet, which are stated
-over the tower wherever they are and never use knowledge: the crash registry
-(`Lantana.Trace.CrashRegistry`), ToyMach and the budget for ToyMach. The script counts their
-modules, and with `--strict` a pending module is a violation. `--list` prints the foundation
-that every module uses.
+foundation listed for each. Every part of the library is separated (its list `PENDING` of parts
+that are not is empty), and the gate runs it with `--strict`, under which a pending module would
+be a violation. `--list` prints the foundation that every module uses.
+
+**The tests of the foundations** (`LantanaTest/Foundations/`), each at the foundation that the
+script checks:
+
+| test | foundation | what it shows |
+|---|---|---|
+| `Storage` | ranks | higher-order storage by ranks alone: the handle of an invariant stored in an invariant and in a saved proposition, every rank found by instance search; and a closed theorem about a program, `queue_liveness_safety`, the liveness and safety of the client of the task queue, whose tasks are floors |
+| `Claims` | knowledge | a claim over any model of the interface: a loop stored in an invariant that it opens at each round; the knowledge that holds the handle is consistent, the claim is known from the handle, and a thread runs the loop by the plain judgment |
+| `ClaimsFlat` | knowledge | the same at the flat model (`Lantana/BaseLogic/Flat.lean`), where the decoder at a knowledge reads the label by definition: no hypothesis about the propositions or the decoder remains |
+| `ClaimsTower` | combined | the same at a rank of the tower: the decoder floors the content at the successor of its rank, and the claim is known at that rank |
+| `Callback` | knowledge | a reentrant callback over any model of the interface: a cell holds a task that exchanges itself for what the cell holds and runs it; the calls are claims, known from the handle of the cell by coinduction, and the program runs at the decoder at what is known |
+| `CallbackFlat` | knowledge | the callback at the flat model, with a closed theorem: `safety`, the Iris-style safety of the program on every fair behavior |
+| `CallbackTower` | combined | the callback in a tower world whose application labels are the cells, with the same closed theorem `safety`; beside the cells the same world stores invariants natively |
+
+The two closed theorems of the callback apply `lwp_adequacy_safety_dec_late`: the decoder of the
+program is defined from what is known, a judgment at the instances that hold the heap's ghost
+names, so adequacy allocates the names first and the premise chooses the decoder after them
+(`docs/adequacy.md`, §5.1). Soundness is stated that way (`SoundG`, with the decoder chosen after
+a basic update), and the claims take the interpretation of the temporal layer at the decoder of
+each knowledge (`TemporalInterpDec`, `docs/program-logic.md`, §2.5).
+
+**The user's interface.** The interface has five indices, and a user writes none of them: a
+development is stated and proved at one world `GF : WorldSig` of the tower, which carries both
+foundations, with the classes and the entry points at a world (§4; `docs/port-redesign.md`, §7).
+The common part does not import the tower and sees only the common classes.
+`scripts/check-surface.py` checks the user's side.
 
 The tables of the map between the package and the port, and what each part holds, are in
 `docs/port-redesign.md`, §3.

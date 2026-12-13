@@ -43,7 +43,7 @@ theorem gCrash_external_subset : gCrash ⊆ finishedOrCrashed :=
         simpa using h) τ h
 
 section Init
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [CrashGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 
 theorem guar_finallyI (k : OblId) :
     ⊢@{IProp GF} finallyI (oblN.@k) k 1 doneOrCrashed ⊨ₜ gCrash := by
@@ -149,11 +149,11 @@ theorem worker_obligations_alloc (N m : Nat) :
   iapply BigSepS.bigSepS_singleton.mpr
   iexact Fk
 
-omit [InvGS GF] [ModelGS Empty GF.G] in
+omit [InvGS GF] [ModelGS Empty GF] in
 /-- The ghost variable of the state splits in two halves. -/
 theorem stVar_halves (b f : Bool) :
     stVar (GF := GF) 1 b f ⊢ stVar (Qp.half 1) b f ∗ stVar (Qp.half 1) b f := by
-  have h := ghost_var_split (PROP := IProp GF) (G := GF.G) (CrashGS.varName GF) (b, f)
+  have h := ghost_var_split (PROP := IProp GF) (CrashGS.varName GF) (b, f)
     (Qp.half 1) (Qp.half 1)
   rw [Qp.half_add_half] at h
   exact wand_entails h
@@ -169,7 +169,7 @@ theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
 /-- The pool without the reviver: the worker and the killer. -/
 abbrev tpKill (N : Nat) : ThreadPool Exp := [.work N, .kill]
 
-omit [InvGS GF] [ModelGS Empty GF.G] in
+omit [InvGS GF] [ModelGS Empty GF] in
 /-- The state interpretation of an initial configuration: the worker, then threads that are not
 workers. -/
 theorem crashInterp_init (N : Nat) (rest : List Exp)
@@ -296,7 +296,7 @@ theorem adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBehavi
     gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
     hpos hinit ?_
   intro _ _
-  imod ghost_var_alloc (G := CrashGF.G) (true, false) with ⟨%γ, Hγ⟩
+  imod ghost_var_alloc (PROP := IProp CrashGF) (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))
@@ -317,7 +317,7 @@ theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : i
     gCrash_external_subset τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg))
     hpos hinit ?_
   intro _ _
-  imod ghost_var_alloc (G := CrashGF.G) (true, false) with ⟨%γ, Hγ⟩
+  imod ghost_var_alloc (PROP := IProp CrashGF) (true, false) with ⟨%γ, Hγ⟩
   letI : CrashGS CrashGF := { toTemporalGS := ‹_›, varName := γ }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))

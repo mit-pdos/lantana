@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Ranks.World
 public import Lantana.Trace.Ranks.GuaranteeRules
+public import Lantana.ToyMach.Ranks.AtWorld
 
 /-! Tests for the toy's trace properties and closed world: the parsing of concrete events into
 eras, the instances of the world, the form of `toy_adequacy` at the trivial specification, and
@@ -69,9 +70,9 @@ example {es : List Event} {g g' : Nat} {o o' : Option (List Nat)} (h : EraBytes 
 
 /-! ## The world -/
 
-example : TemporalGpreS Idx Expr State Event ToyGF.I ToyGF.G := inferInstance
+example : TemporalGpreS Idx Expr State Event ToyGF := inferInstance
 
-example : ToyGpreS ToyGF.G := inferInstance
+example : ToyGpreS ToyGF := inferInstance
 
 example : StateOk initState [] initPool := StateOk.init
 
@@ -83,7 +84,7 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))
-    (hwp : ∀ [ModelGS Idx ToyGF.G] [TemporalGS Expr State Event ToyGF.I ToyGF.G] [ToyGS ToyGF.G],
+    (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
         ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ |={⊤}=>m wpPower 0) :
     noStuck τ := by
   refine (toy_adequacy ⌜True⌝ₜ (fun _ => True) (fun _ _ => trivial) τ hbeh hfair hhold hpos

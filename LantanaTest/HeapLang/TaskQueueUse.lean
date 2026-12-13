@@ -23,13 +23,13 @@ open scoped Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 /-- The rank of the queue's tasks: that of `isFlag`. -/
 abbrev taskRank (GF : WorldSig) : GF.I := Rank.succ (Rank.succ Rank.zero)
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock.TicketLockG GF] [FairChoices Idx] [Queue.QueueG GF]
 
 omit [TicketLock.TicketLockG GF] [Queue.QueueG GF] in
 /-- The task `set x` at layer `0`, in a family that contains the plain judgment: with the flag's
 token, the flag's obligation `k` without children and the flag, it discharges `k`. -/
-theorem taskAt_set : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val (IProp GF)), lwpFamily ≤ X →
+theorem taskAt_set : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF), lwpFamily ≤ X →
     ∀ (x : Loc) (k : OblId) (ℓf : Layer),
     flagTk x k ∗ oblKids k ∅ ∗ isFlag x k ℓf ⊢ taskAt X 0 μ Flag.set hl_val(#x) {k} := by
   obtain ⟨μfs, hfs⟩ := Flag.set_spec (GF := GF)
@@ -51,7 +51,7 @@ theorem taskAt_set : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val (IProp GF)), lwp
 
 /-- Putting the task `set x`, which discharges the flag's obligation `k`, into a task queue at a
 layer `ℓ > 0` whose family contains the plain judgment. -/
-theorem putTask_set : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val (IProp GF)), lwpFamily ≤ X →
+theorem putTask_set : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF), lwpFamily ≤ X →
     ∀ (i : ThreadId) (G : OblIds) (p : Parent) (K : OblIds) (x : Loc) (k : OblId) (ℓf ℓ : Layer)
     (γ : Queue.QueueName) (ql : Val) (C : List ECtxItem), 0 < ℓ →
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&TaskQueue.putTask) v(&ql) v(&Flag.set) #x) ∗

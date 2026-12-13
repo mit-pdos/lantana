@@ -21,8 +21,8 @@ open Iris.ProgramLogic (EctxLanguage fill)
 
 section Plain
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
 /-! ## A plain goal stays plain -/
@@ -105,7 +105,7 @@ example (K : OblIds) (P : IProp GF) (e : Exp) (hK : K ⊆ G) (Φ : Val → IProp
 
 /-! ## At hypotheses a step makes the guarded hypothesis current -/
 
-variable {r g : lwp.Hyp Exp Val (IProp GF)}
+variable {r g : lwp.Hyp Exp Val GF}
 
 example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(λ x, !x + #1) #l) ∗ thCarriers i G ∗ Obl.fuels G 2 ∗ l ↦ some v ∗
@@ -154,16 +154,16 @@ end Plain
 
 section Loops
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The non-strict move of the example `NonstrictMove` (unsound there; assumed here). -/
-class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-    [HeapGS GF.I GF.G]
+class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+    [HeapGS GF]
     [FairChoices Idx] : Prop where
   move_le (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ : OblIds) (k : OblId) (ℓ ℓq : Layer) :
     k ∈ K₁ → ℓq ≤ ℓ →
-    Wit.layer (PROP := IProp GF) q ℓq ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗ Obl.fuel k ℓ 1 -∗
+    (Wit.layer q ℓq : IProp GF) ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗ Obl.fuel k ℓ 1 -∗
       |={E}=>m ⌜k ∉ K₂⌝ ∗ Par.kids p₁ (K₁.erase k) ∗ oblKids q (K₂.insert k)
 
 /-- `rec loop _ := loop ()`. -/

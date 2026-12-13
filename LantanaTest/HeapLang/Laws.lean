@@ -18,17 +18,17 @@ open Iris.ProgramLogic (EctxLanguage fill)
 
 section
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
 /-! The token and the state interpretation. -/
 
-example (C : List ECtxItem) : PureExecSI (PROP := IProp GF) (fun i e => threadExpr i C e) i :=
+example (C : List ECtxItem) : PureExecSI (fun i e => (threadExpr i C e : IProp GF)) i :=
   inferInstance
 
 example (σ : State) (tp : ThreadPool Exp) (e : Exp) :
-    HeapLang.stateInterp (PROP := IProp GF) σ tp ∗ threadExpr i C e ⊢
+    (HeapLang.stateInterp σ tp : IProp GF) ∗ threadExpr i C e ⊢
       ⌜tp[i]? = some (fill C e)⌝ := by
   iintro ⟨Hσ, HT⟩
   iapply threadExpr_read $$ Hσ HT
@@ -193,9 +193,9 @@ example (tp : ThreadPool Exp) (i : ThreadId) (K C : List ECtxItem) (σ : State) 
     (hK : tp[i]? = some (fill K .chooseNat)) (hC : tp[i]? = some (fill C .chooseNat)) : C = K :=
   ctx_eq_of_primStep (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ)) hC hK
 
-example {GF : WorldSig} [HeapStateGS GF.G] (tp : ThreadPool Exp) (i : ThreadId)
+example {GF : WorldSig} [HeapStateGS GF] (tp : ThreadPool Exp) (i : ThreadId)
     (K C : List ECtxItem) (σ : State) (n : Nat) (hK : tp[i]? = some (fill K .chooseNat)) :
-    threadMapAuth (PROP := IProp GF) tp ∗ threadExpr i C .chooseNat ⊢ ⌜C = K⌝ :=
+    (threadMapAuth tp : IProp GF) ∗ threadExpr i C .chooseNat ⊢ ⌜C = K⌝ :=
   threadExpr_ctx tp i C K _ hK (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ))
 
 /-! The step tactics that find their hypotheses: `lwp_step`, `lwp_pure`, `lwp_bind e'` and
@@ -204,8 +204,8 @@ catch. -/
 
 section AutoStep
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [TemporalInterp Exp State Empty (IProp GF)] [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G : OblIds}
 
 example (Φ : Val → IProp GF) :

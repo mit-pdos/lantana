@@ -18,14 +18,14 @@ open Ordinals Ordinal Lantana Lantana.Model
 noncomputable abbrev TestGF : WorldSig := Cameras.modelSig Empty Empty Empty Empty
 
 section
-variable [OSatGS TestGF.G]
+variable [OSatGS TestGF]
 
-example : ⊢@{IProp TestGF} |==> ∃ _ : OWitGS TestGF.G, owit ∅ :=
+example : ⊢@{IProp TestGF} |==> ∃ _ : OWitGS TestGF, owit ∅ :=
   owit_alloc
 
 /-- Allocate the witnesses and one assigned witness at id `0` with bound `1`; its bound is
 persistent and its credits are below the bound. -/
-example : ⊢@{IProp TestGF} |==> ∃ _ : OWitGS TestGF.G,
+example : ⊢@{IProp TestGF} |==> ∃ _ : OWitGS TestGF,
     owit (insert ∅ 0 (.assigned (1 : Ordinal.{1}))) ∗ OWit.bound 0 (1 : Ordinal.{1}) := by
   imod owit_alloc with ⟨%G, Hw⟩
   imod @owit_alloc_witness_assigned _ _ _ _ G ∅ 0 (get?_empty 0) (1 : Ordinal.{1}) $$ Hw
@@ -35,7 +35,7 @@ example : ⊢@{IProp TestGF} |==> ∃ _ : OWitGS TestGF.G,
   iframe Hw
   iexact Hb
 
-example [OWitGS TestGF.G] (k : OblId) (a b : Ordinal.{1}) :
+example [OWitGS TestGF] (k : OblId) (a b : Ordinal.{1}) :
     OWit.bound k a ∗ OWit.cred k b ⊢@{IProp TestGF} ⌜b ≤ a⌝ :=
   OWit.compare k a b
 

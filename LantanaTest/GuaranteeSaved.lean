@@ -58,9 +58,8 @@ noncomputable instance : GhostIn (GNamed (Over (savedSig C).U SavedF)) (savedSig
   @GhostIn.right _ _ _ _ _ _ GhostIn.refl
 
 variable {Expr State Event Val : Type} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx (savedSig C).G]
-  [TemporalGS Expr State Event (savedSig C).I (savedSig C).G]
-  [StateInterp Expr State Event (IProp (savedSig C))]
+  [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx (savedSig C)]
+  [TemporalGS Expr State Event (savedSig C)] [StateInterp Expr State Event (savedSig C)]
   [Fairness.Assumptions Idx Expr State]
 
 /-- A saved guarantee is allocated at the world with saved propositions. -/
@@ -70,7 +69,7 @@ example (E : CoPset) (P : IProp (savedSig C)) {s : (savedSig C).I} [HasRank P s]
   savedGuar_alloc E P G hG
 
 /-- So is a ghost map of requests, as a registered invariant. -/
-example [GhostMapG (savedSig C).G Nat GName RequestMap] (E : CoPset)
+example [GhostMapG (savedSig C) Nat GName RequestMap] (E : CoPset)
     (N : Namespace) (s : (savedSig C).I) (G : Nat → TrProp (EventCfg Expr State Event)) :
     ⊢ |={E}=>m ∃ γm, alwaysI (Expr := Expr) (State := State) N (requestMapInv s γm G) :=
   requestMap_alloc E N s G

@@ -186,7 +186,7 @@ theorem ungranted_skip {tp : ThreadPool Exp} (hi : tp[0]? = some .skip) (σ₁ �
 
 section Counts
 
-variable {GF : WorldSig} [ModelGS Choice GF.G]
+variable {GF : WorldSig} [ModelGS Choice GF]
 
 /-- The initial counts split by owner: the picker's, the tosser's, and those of the threads not
 yet forked, which own nothing. -/
@@ -240,15 +240,15 @@ end Counts
 
 section Lifting
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Choice GF.G]
-  [TemporalGS Exp Unit Empty GF.I GF.G]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Choice GF]
+  [TemporalGS Exp Unit Empty GF]
 
 /-- The program logic of the language: a state interpretation that says nothing. -/
-noncomputable instance : LantanaGS Exp Unit Empty Nat GF.I (IProp GF) where
+noncomputable instance : LantanaGS Exp Unit Empty Nat GF where
   toStateInterp := ⟨fun _ _ _ => iprop(True)⟩
   forkPost _ _ := iprop(True)
 
-variable [TemporalInterp Exp Unit Empty (IProp GF)]
+variable [TemporalInterp Exp Unit Empty GF]
 variable {s : Stuckness} {E : CoPset}
 
 /-- The picker's counts handed in to its pick come back with the count of the result

@@ -43,7 +43,7 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The no-fuel rule: one pure step that pays no fuel, yet yields a witness credit for each
 obligation of `R` that is not discharged. -/
-class LwpNoLc (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+class LwpNoLc (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
     [FairChoices Idx] : Prop where
   lwp_pure_step_no_lc (s : Stuckness) (i : ThreadId) (E E' : CoPset) (e₁ e₂ : Exp) (φ : Prop)
     (Φ : Val → IProp GF) : PureExec φ 1 e₁ e₂ → φ →
@@ -63,8 +63,8 @@ abbrev IdxMap : Type → Type := OblMap
 
 /-- The cameras of the paradox: mono-nat counters and a ghost map from indices to obligations. -/
 class ParadoxG (GF : WorldSig) where
-  [cntG : MonoNatG GF.G]
-  [mapG : GhostMapG GF.G Nat OblId IdxMap]
+  [cntG : MonoNatG GF]
+  [mapG : GhostMapG GF Nat OblId IdxMap]
 
 attribute [reducible, instance] ParadoxG.cntG ParadoxG.mapG
 
@@ -130,7 +130,7 @@ theorem cntAuth_update (γ : GName) {n m : Nat} (h : n ≤ m) :
 theorem cntAuth_alloc (n : Nat) :
     ⊢@{IProp GF} |==> ∃ γ : GName, cntAuth γ n 1 ∗ cntLb γ n := by
   unfold cntAuth cntLb
-  iapply MonoNat.own_alloc (G := GF.G) ⟨n⟩
+  iapply MonoNat.own_alloc (PROP := IProp GF) ⟨n⟩
 
 end Counters
 
@@ -149,7 +149,7 @@ theorem untilN_subset : (↑untilN : CoPset) ⊆ ⊤ \ ↑invN := by
   exact ndot_ne_disjoint nroot (by decide) p ⟨hp, h'⟩
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G] [ParadoxG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
   [FairChoices Idx]
 
 /-- The index `a` is registered with the obligation `k`. -/
@@ -178,7 +178,7 @@ instance pxEntry_hasRank (rm cj : GName) (a : Nat) (k : OblId) :
     HasRank (pxEntry (GF := GF) rm cj a k) (Rank.succ Rank.zero) := by
   unfold pxEntry; infer_instance
 
-omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 /-- `nextQ` unfolded (for `icases`, which does not unfold definitions). -/
 theorem nextQ_iff (rm cj : GName) (a : Nat) :
     nextQ (GF := GF) rm cj a ⊣⊢ cntLb cj (a + 1) ∗ ∃ k' : OblId, mapElem rm (a + 1) k' := by
@@ -229,7 +229,7 @@ end Invariant
 /-! ## The two loops -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [ParadoxG GF]
   [FairChoices Idx]
 
@@ -333,7 +333,7 @@ theorem px_init (E : CoPset) (j : ThreadId) :
         cntAuth cj n (1 : Qp).half ∗ cntLb cj n ∗ mapElem rm n ck := by
   iintro HG HB
   imod cntAuth_alloc (GF := GF) 0 with ⟨%cj, Caj, #Clj⟩
-  imod ghost_map_alloc_empty (G := GF.G) (K := Nat) (V := OblId) (H := IdxMap) with ⟨%rm, GM⟩
+  imod ghost_map_alloc_empty (PROP := IProp GF) (K := Nat) (V := OblId) (H := IdxMap) with ⟨%rm, GM⟩
   imod untilI_alloc (E := E) (.thread j) ∅ ∅ 0 10 $$ [] HG HB with
     ⟨%ck, -, HG, HB, Kck, Gf, #Wl, A⟩
   · iapply Par.le_thread
@@ -406,7 +406,7 @@ def gMain : TrProp (EventCfg Exp State Empty) :=
 theorem gMain_external_subset : gMain ⊆ rMain :=
   fun _ ⟨h₁, h₂, _⟩ => ⟨h₁, h₂⟩
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G] [ParadoxG GF]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [ParadoxG GF]
   [FairChoices Idx]
 
 theorem guar_mainRes : ⊢@{IProp GF} mainRes ⊨ₜ gMain := by

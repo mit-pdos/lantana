@@ -6,6 +6,7 @@ module
 
 public import Lantana.ProgramLogic
 public import Lantana.Trace.Ranks.CrashRegistry
+public import Lantana.Trace.Ranks.AtWorld
 
 /-! Tests for the crash of a crash registry: a group whose goals are guaranteed by a fact `X`,
 crashed by `crash_acc`, `crash` and `crash_nodes` in order; `crash_open` composed with
@@ -27,15 +28,15 @@ section Crash
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
-  [StateInterp Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
+  [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-- A group whose promises' formulas have rank at most `s`, whose goals are the reading `G` of a
 fact `X` and whose dead state is a fact `D`: tags `Bool`, trivial left sides, layer `0`, the link
 `True`. -/
 noncomputable def factSpec (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I} [HasRank X r]
     [Persistent D] [HasRank D Rank.zero] (G : TrProp (EventCfg Expr State Event))
-    (_hX : ⊢ X ⊨ₜ G) : Spec Expr State Event (IProp GF) Bool s where
+    (_hX : ⊢ X ⊨ₜ G) : Spec Expr State Event GF Bool s where
   N := N
   left _ := ⌜True⌝ₜ
   goal _ := G
@@ -48,7 +49,7 @@ noncomputable def factSpec (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I
   deadSpec := ⌜True⌝ₜ
   guar_dead := guarAt_true
 
-variable [CrashRegistryG GF.G Bool]
+variable [CrashRegistryG GF Bool]
 
 /-- The crash in its three parts: what it takes from the live registry, the forest discharged
 with `X`, of rank at most `s`, and the emptied nodes handed in. -/
@@ -77,7 +78,7 @@ example (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I} [HasRank X r] (hr
 /-- A group whose link says that, where the state satisfies `p`, a promise tagged `true` is
 registered, and whose goals say that the state satisfies `q`; the dead state is `False`. -/
 noncomputable def stateSpec (N : Namespace) (s : GF.I) (p q : State → Prop) :
-    Spec Expr State Event (IProp GF) Bool s where
+    Spec Expr State Event GF Bool s where
   N := N
   left _ := ⌜True⌝ₜ
   goal _ := TrProp.state fun σ _ => q σ
@@ -114,16 +115,16 @@ section Step
 
 variable {Expr State Event Val Ectx : Type} {GF : WorldSig}
 variable [Language Expr State Event Val] [EvContext Expr Ectx] [Crash Expr State Event Val]
-variable {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [LantanaGS Expr State Event Val GF.I (IProp GF)]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Val GF]
   [Fairness.Assumptions Idx Expr State]
-  [CrashRegistryG GF.G Bool]
+  [CrashRegistryG GF Bool]
 
 /-- A crashing step: before it, the registry is opened and the mask comes down to empty, the dead
 case refuted by the killer's state `K`; the step gives the killer its fact `X`, of rank at most
 the group's `n`, and the dead state; after the step, the tail of
 `lwp_lift_step_gen_si_late_owned`, where `P` stands for the state interpretation, is the crash,
 the hand-in of the nodes and the continuation. -/
-example {n : GF.I} (S : Spec Expr State Event (IProp GF) Bool n) [S.Ranked] (γ : Names)
+example {n : GF.I} (S : Spec Expr State Event GF Bool n) [S.Ranked] (γ : Names)
     (js : List ThreadId) (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n) (E : CoPset)
     (hN : ↑S.N ⊆ E) (hK : K ∗ S.dead ⊢ False) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat)
     (φ φ' : ThreadId → Prop)
@@ -151,7 +152,7 @@ update takes the mask from `E₁` to `E` and keeps its closing, then the registr
 mask comes down to empty, the dead case refuted by the killer's state `K`; after the step, the
 whole tail of `lwp_lift_step_gen_si_late_owned`, where the state interpretation `P` is what the
 machine's closing returns. -/
-example {n : GF.I} (S : Spec Expr State Event (IProp GF) Bool n) [S.Ranked] (γ : Names)
+example {n : GF.I} (S : Spec Expr State Event GF Bool n) [S.Ranked] (γ : Names)
     (js : List ThreadId) (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n)
     (E E₁ : CoPset) (hN : ↑S.N ⊆ E) (hE₁ : ↑S.oblN ⊆ E₁) (hK : K ∗ S.dead ⊢ False)
     (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat)

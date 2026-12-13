@@ -237,10 +237,10 @@ The examples (`Lantana/*/Examples/`, `LantanaTest/`) may use both foundations; t
 
 `scripts/check-foundations.py` reads the foundation of a module of `Lantana/` off its path and
 compares it with what the module reaches. It also asks that a directory `Ranks/` has a module
-that uses ranks and a directory `Knowledge/` one that uses knowledge. While the separation is
-being carried out, the parts not separated yet are listed in the script (`PENDING`) and counted
-in its output; with `--strict`, which is the form of the gate once the list is empty, a module
-of such a part is a violation.
+that uses ranks and a directory `Knowledge/` one that uses knowledge. A part of the library
+that is not separated would be listed in the script (`PENDING`) and counted in its output; the
+list is empty, and the gate runs the script with `--strict`, under which a module of such a
+part is a violation.
 
 ## 4. The base logic on the package (R1 to R3)
 
@@ -363,16 +363,28 @@ class. The two readings are told apart by the type of an argument, so the argume
 given: with a placeholder for the world both readings elaborate and Lean reports an ambiguity.
 The common part does not import the tower and sees one reading.
 
-Only names of classes are shared this way. A definition or a lemma of the library applied by a
-user elaborates at `IProp GF` by itself; where its proposition type is not determined, the
-user ascribes it (`(threadExpr i C e : IProp GF)`).
+The forms at a world are in the modules `AtWorld.lean` of the directories `Ranks/`
+(`Lantana/BaseLogic/Ranks/AtWorld.lean`, `Lantana/ProgramLogic/Ranks/AtWorld.lean`,
+`Lantana/Trace/Ranks/AtWorld.lean`, `Lantana/HeapLang/Ranks/AtWorld.lean`,
+`Lantana/ToyMach/Ranks/AtWorld.lean`), imported by the aggregator of the rank side of each
+layer. The structures a user applies have forms at a world in the same way (`lwp.Hyp`,
+`lwp.Iface`, `lwp.CallSpec`, `CrashRegistry.Spec`).
+
+Only these names are shared. A definition or a lemma of the library applied by a user
+elaborates at `IProp GF` by itself. Where its proposition type is not determined, a statement
+ascribes it (`(threadExpr i C e : IProp GF)`), and a proof that applies a lemma before its type
+is known names the propositions (`(PROP := IProp GF)`): the one index a user names, and it is
+the user's own.
 
 ### 7.2 Entry points and worlds
 
 The adequacy theorems have forms at a world that take the world as a named argument
-(`(GF := W)`), like their forms with a resource of a rank (`Lantana/Trace/Ranks/Adequacy/`).
-`WorldSig.closed G` is the closed world of the cameras `G` with no name; the closed world with
-names for stored claims takes the type of the names beside the cameras.
+(`lwp_adequacy_safety (GF := W)`, under the common name: a call names the world or the
+propositions, so one reading elaborates), like their forms with a resource of a rank
+(`Lantana/Trace/Ranks/Adequacy/`); soundness at a world takes the world
+(`fupd_soundness_emp W`). `WorldSig.closed G` is the closed world of the cameras `G` with no
+name, and a camera of `G` is found at it by instance; the closed world with names for stored
+claims takes the type of the names beside the cameras.
 
 ### 7.3 The knowledge of a world
 
@@ -395,9 +407,11 @@ known.
 
 ### 7.4 The check
 
-A script of the gate (`check-surface.py`, beside the other checks) reads the files a user would
-write (the examples and the tests outside `LantanaTest/Foundations/`) and reports a statement
-that mentions an index of the interface.
+`scripts/check-surface.py` reads the files a user would write (the examples and the tests
+outside `LantanaTest/Foundations/`) and reports a projection of a world to its cameras, a rank
+type used as an index, a named index in a statement, a named index other than
+`(PROP := IProp …)` in a proof, and a name of the interface. The files that define a world and
+its cameras are listed in it with the reason.
 
 ## 8. The package inside the port
 
@@ -427,6 +441,6 @@ form; the numbers of lines in the review guide follow it
 | B2 | the tests of the foundations, each to a closed theorem: by ranks, by knowledge at the flat model, combined on the tower (a reentrant callback) | done (`5af1234`) |
 | C1 | the documents of the port in line with the sources (model, program logic, adequacy, trace layer, temporal logic, fairness, budget core) | done (`3bb4050`) |
 | U2a | soundness and adequacy with the decoder chosen after the ghost names are allocated; the claims with the temporal interpretation at the decoder of the knowledge; the callback tests at fixed instances (R8, §7.3) | done (`f8af4ee`) |
-| U1 | the classes at a world, the entry points at a world; the examples and the tests restated; the surface check (R8, §7.1, §7.2, §7.4) | in progress |
+| U1 | the classes at a world, the entry points at a world; the examples and the tests restated; `scripts/check-surface.py` (R8, §7.1, §7.2, §7.4) | done (`3c979d3`) |
 | U2b | the knowledge of a world on the tower; closed worlds with names (R8, §7.2, §7.3) | in progress |
 | C2 | documents (crash registry, ToyMach, the tests of the foundations, the user's interface, the review guide); the gate with `scripts/check-foundations.py --strict` | planned |

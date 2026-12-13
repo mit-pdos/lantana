@@ -34,10 +34,10 @@ def eventuallyReturnedOrDead : TrProp (EventCfg Exp St Empty) :=
   fun τ => ∀ i, i = 1 ∨ i = 2 → (◇ₜ TrProp.state (ReturnedOrDead i)) τ
 
 section Init
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [GroupGS GF]
-  [CrashRegistryG GF.G Tag]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
+  [CrashRegistryG GF Tag]
 
-omit [InvGS GF] [GroupGS GF] [CrashRegistryG GF.G Tag] in
+omit [InvGS GF] [GroupGS GF] [CrashRegistryG GF Tag] in
 /-- A terminated thread with the postcondition `True`. -/
 theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
     Th.done j ⊢@{IProp GF} lwp.liftTerm j (fun _ _ => iprop(True)) v := by
@@ -45,7 +45,7 @@ theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
   unfold lwp.liftTerm
   iframe Hd
 
-omit [InvGS GF] [ModelGS Empty GF.G] [CrashRegistryG GF.G Tag] in
+omit [InvGS GF] [ModelGS Empty GF] [CrashRegistryG GF Tag] in
 /-- The state interpretation of the initial configuration. -/
 theorem groupInterp_init (a b : Nat) :
     factsAuth (GF := GF) [] ⊢ groupInterp true (groupPool a b) := by
@@ -178,7 +178,7 @@ theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBeha
       (fun _ ht _ h => by subst ht; exact h)
       (fun τ ⟨hd, _⟩ => TrProp.eventually_intro τ (Or.inr hd)) τ ⟨TrProp.always_elim τ h, hr⟩
   intro _ _
-  imod Lantana.MonoList.own_alloc (G := GroupGF.G) ([] : List Fact) with ⟨%γf, Hf, -⟩
+  imod Lantana.MonoList.own_alloc (PROP := IProp GroupGF) ([] : List Fact) with ⟨%γf, Hf, -⟩
   letI : GroupGS GroupGF := { toTemporalGS := ‹_›, factsName := γf }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ _ => iprop(True))

@@ -7,8 +7,8 @@ module
 public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 public import Lantana.HeapLang.Examples.Lib
 public import Lantana.BaseLogic.LockLevel
-
 public import Lantana.BaseLogic.Ranks
+
 /-! # A starvation-free ticket lock
 
 Each ticket comes with an unlock obligation, allocated by its acquiring thread, so that every
@@ -79,9 +79,9 @@ abbrev spin (curr : Loc) (my : Int) : Val :=
 /-- The cameras of the lock: the obligations and the acknowledgements of
 the tickets, and the level of the lock. -/
 class TicketLock2G (GF : WorldSig) where
-  [ticketG : GhostMapG GF.G Int OblId IntMap]
-  [ackG : GhostMapG GF.G Int Bool IntMap]
-  [levelG : LockLevelG GF.G]
+  [ticketG : GhostMapG GF Int OblId IntMap]
+  [ackG : GhostMapG GF Int Bool IntMap]
+  [levelG : LockLevelG GF]
 
 attribute [reducible, instance] TicketLock2G.ticketG TicketLock2G.ackG TicketLock2G.levelG
 
@@ -137,9 +137,8 @@ abbrev half : DFrac := .own (1 : Qp).half
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [TicketLock2G GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock2G GF] [FairChoices Idx]
 
 /-- The ticket `t`, whose obligation is `κ`: its registration, the witness of `κ` at the layer
 `ℓ + t` for a level `ℓ` the lock has had; and `κ` is discharged if `t` has been served, or `t`
@@ -219,12 +218,12 @@ instance isFairLock_persistent (tl : Val) (γ : TicketLockName) (R : IProp GF) {
     [HasRank R r] : Persistent (isFairLock tl γ R) := by
   unfold isFairLock; infer_instance
 
-omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 theorem lock_reconfig (γ : TicketLockName) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ ≤ ℓ₂) :
     ownFairLockLevel (GF := GF) γ ℓ₁ (.own 1) ⊢ |==> ownFairLockLevel γ ℓ₂ (.own 1) :=
   lockLevel_update γ.γc h
 
-omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 theorem lock_config_persist (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) :
     ownFairLockLevel (GF := GF) γ ℓ dq ⊢ |==> ownFairLockLevel γ ℓ .discard :=
   lockLevel_persist γ.γc dq ℓ
@@ -240,7 +239,7 @@ theorem ticketEntry_iff (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I}
           finallyI eventuallyN κ (1 : Qp).half iprop(curr ↦{half} some (vInt t) ∗ R))) := by
   unfold ticketEntry; exact .rfl
 
-omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 /-- `ackEntry` unfolded. -/
 theorem ackEntry_iff (γa : GName) (c n t : Int) :
     ackEntry (GF := GF) γa c n t ⊣⊢
@@ -267,7 +266,7 @@ theorem ticketEntry_take (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I
       omega
     · iexact H2
 
-omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 /-- An acknowledgement stays when more tickets are taken. -/
 theorem ackEntry_take (γa : GName) {c n n' t : Int} (h : n ≤ n') :
     ackEntry (GF := GF) γa c n t ⊢ ackEntry γa c n' t := by
@@ -308,7 +307,7 @@ theorem ticketEntry_serve (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.
       omega
     · iexact H2
 
-omit [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G] in
+omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 /-- When the next ticket `c + 1` has been acknowledged and is served, the acknowledgements of
 the tickets other than `c + 1 + 1` stay. -/
 theorem ackEntry_serve (γa : GName) {c n t : Int} (hc : 0 ≤ c) (ht : t ≠ c + 1 + 1) :
@@ -338,7 +337,7 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
 theorem init_spec : ∃ m : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblIds)
@@ -374,10 +373,11 @@ theorem init_spec : ∃ m : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblId
   lwp_step HT HG HF
   -- The ghost state: ticket `0`, served, with a discharged obligation.
   imod Obl.new_discharged ⊤ (tkLayer ℓ 0) with ⟨%κ, #Dκ, #Wκ⟩
-  imod ghost_map_alloc_empty (G := GF.G) (K := Int) (V := OblId) (H := IntMap) with ⟨%γt, GMt⟩
+  imod ghost_map_alloc_empty (PROP := IProp GF) (K := Int) (V := OblId) (H := IntMap)
+    with ⟨%γt, GMt⟩
   imod ghost_map_insert_persist 0 κ (Iris.Std.LawfulPartialMap.get?_empty _) $$ GMt
     with ⟨GMt, #Mt⟩
-  imod ghost_map_alloc_empty (G := GF.G) (K := Int) (V := Bool) (H := IntMap) with ⟨%γa, GMa⟩
+  imod ghost_map_alloc_empty (PROP := IProp GF) (K := Int) (V := Bool) (H := IntMap) with ⟨%γa, GMa⟩
   imod ghost_map_insert_persist 0 true (Iris.Std.LawfulPartialMap.get?_empty _) $$ GMa
     with ⟨GMa, #Ma⟩
   imod lockLevel_alloc (PROP := IProp GF) ℓ with ⟨%γc, CF⟩
@@ -457,7 +457,7 @@ iteration. When `my` is served, the thread acknowledges its ticket `my + 1` and 
 theorem acquire_spin (i : ThreadId) (C : List ECtxItem) (G : OblIds) (next curr : Loc)
     (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] (my : Int) (κp κu : OblId)
     (ℓw : Layer) (F : OblMap (Layer × Measure))
-    (hF : ([∗map] f ↦ lm ∈ F, Obl.fuel (PROP := IProp GF) f lm.1 lm.2) ⊢ Obl.fuels G 4)
+    (hF : ([∗map] f ↦ lm ∈ F, (Obl.fuel f lm.1 lm.2 : IProp GF)) ⊢ Obl.fuels G 4)
     (Φ : Val → IProp GF) (α : Fuel) :
     alwaysI invN (lockInv γ.γt γ.γa γ.γc next curr R) ⊢
       (γ.γt ↪◯MAP[my]{.discard} κp) -∗ Wit.layer κp ℓw -∗
@@ -978,9 +978,8 @@ def lockTokenTrSpec (tl : Val) : TrProp (EventCfg Exp State Empty) :=
     (TrProp.state (PointsToSat curr half (vInt u)) ∧ₜ ⌜True⌝ₜ ∧ₜ
       ◇ₜ (TrProp.state (PointsToSat curr half (vInt (u + 1))) ∧ₜ ⌜True⌝ₜ))
 
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [TicketLock2G GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock2G GF] [FairChoices Idx]
 
 instance guarOfAt_ticketEntry (γt γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I}
     [HasRank R r] (c n t : Int) (κ : OblId) {s : GF.I} [RankLe (Rank.succ r) s] :
@@ -1083,9 +1082,8 @@ end Traces
 /-! ## Starvation freedom as a guarantee -/
 
 section CastGuarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [TicketLock2G GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLock2G GF] [FairChoices Idx]
 
 /-- The lock's guarantee, weakened to its trace property. -/
 theorem isFairLock_starvationFree (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
