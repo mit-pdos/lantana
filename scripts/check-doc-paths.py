@@ -6,7 +6,9 @@
 A cited path is a backquoted span that ends in .lean, .md, .py or .sh and contains a '/'.  It
 may name several files, with braces (`Trace/Adequacy/{Step,Alloc}.lean`) or a glob
 (`Ghost/Lib/*.lean`).  A path exists if it resolves from the repository root, from
-no-step-index/ or from no-step-index/NoStepIndex/; for a glob, if it matches a file there.
+no-step-index/ or from no-step-index/NoStepIndex/; for a glob, if it matches a file there.  A
+path in the tree of a commit, `REV:path` (`7ac9ebc^:no-step-index/NoStepIndex/Pilot/Until.lean`),
+exists if git finds it there, from the repository root.
 
 Usage: scripts/check-doc-paths.py DOC.md [DOC.md ...]
 Prints `doc:line: path` for every cited path that does not exist, and exits with 1 if any.
@@ -14,11 +16,13 @@ Prints `doc:line: path` for every cited path that does not exist, and exits with
 
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASES = (ROOT, ROOT / "no-step-index", ROOT / "no-step-index" / "NoStepIndex")
 SPAN = re.compile(r"`([^`\n]+)`")
+AT_REV = re.compile(r"^([0-9a-f]{7,40}[\^~0-9]*):(.+)$")
 EXTENSIONS = (".lean", ".md", ".py", ".sh")
 
 
@@ -34,6 +38,11 @@ def expand(path):
 
 
 def exists(path):
+    m = AT_REV.match(path)
+    if m:
+        rev, rel = m.groups()
+        return subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{rev}:{rel}"],
+                              capture_output=True).returncode == 0
     path = path.removeprefix("./")
     for base in BASES:
         if any(c in path for c in "*?["):
