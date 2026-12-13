@@ -138,7 +138,7 @@ theorem toy_adequacy_at (G : TrProp (EventCfg Expr State Event))
     initState initPool G R hGR τ hbeh hfair hhold hpos hinit (List.cons_ne_nil _ _)
     fun {_ _} => ?_
   iintro HT Hcnt
-  imod toyGS_alloc (PROP := IProp ToyGF) with ⟨%HG, Hp, Hp', Hg, He, He', Hn, Ha, Hh⟩
+  imod toyGS_alloc with ⟨%HG, Hp, Hp', Hg, He, He', Hn, Ha, Hh⟩
   rw [show List.range initPool.length = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HT with ⟨-, HB⟩
   imod stateInterp_init $$ [Hp Hg He Hn Ha Hh HB Hcnt] with Hs
