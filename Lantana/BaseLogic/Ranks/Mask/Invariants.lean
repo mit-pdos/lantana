@@ -14,7 +14,8 @@ A body `P` of rank `r` (`HasRank P r`) is stored under the label of its own repr
 (`Stored.native`, by `dec_native`), so `inv N P` needs no other premise. That handle is the
 tower's `invP` at the local names of `↑N` (`inv_eq_invP`): it has rank `Rank.succ r`
 (`HasRank.inv`), its floor at `r` is `False` (`floor_inv`) and it does not fit at `r`
-(`not_fits_inv`).  The handle of any label of rank `r` fits at `Rank.succ r` (`fits_invL`). -/
+(`not_fits_inv`).  The handle of any label of rank `r` fits at `Rank.succ r` (`fits_invL`), and
+has that rank by instance (`HasRank.invL`). -/
 
 @[expose] public noncomputable section
 
@@ -81,6 +82,12 @@ end Mask
 instance HasRank.inv {N : Namespace} {P : IProp GF} {r t : GF.I} [HasRank P r]
     [RankEq (Rank.succ r) t] : HasRank (Mask.inv N P) t := by
   rw [Mask.inv_eq_invP]; infer_instance
+
+omit G in
+/-- The handle of a label of rank `r` has rank `Rank.succ r`. -/
+instance HasRank.invL {N : Namespace} {c : Label GF.I (GRes GF.G) GF.F GF.U} {t : GF.I}
+    [h : RankEq (Rank.succ c.1) t] : HasRank (Mask.invL (PROP := IProp GF) N c) t :=
+  ⟨h.eq ▸ Mask.fits_invL N c⟩
 
 export Mask (floor_inv not_fits_inv fits_invL)
 
