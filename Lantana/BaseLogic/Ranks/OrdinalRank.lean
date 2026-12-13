@@ -12,10 +12,10 @@ public import Ordinals.Ordinal.Arith
 The ranks of every world are the ordinals, with their numerals, `+` and `max`; the operations of
 the rank order are these (`Rank.zero_eq_zero`, `Rank.succ_eq_add_one`, `Rank.max_eq_max`).
 `RankValue a n`, the number of a finite rank, and `RankOffset a b n`, a rank `b` followed by `n`
-successors, are found by instance search: they compute a maximum of numerals (`rankEq_max`),
-compare ranks (`RankLe.offset`) and decide comparisons (`rank_decide`). The instances of
-`RankEq` and `RankLe` read `0`, `a + 1` and `max a b` as `Rank.zero`, `Rank.succ a` and
-`Rank.max a b`. -/
+successors, are found by instance search: they compute a maximum of numerals
+(`RankEq.max_numeral`), compare ranks (`RankLe.offset`) and decide comparisons (`rank_decide`).
+The instances of `RankEq` and `RankLe` read `0`, `a + 1` and `max a b` as `Rank.zero`,
+`Rank.succ a` and `Rank.max a b`. -/
 
 @[expose] public noncomputable section
 
@@ -112,7 +112,7 @@ theorem RankValue.eq_iff {a b : Ordinal.{u}} [h : RankValue a n] [h' : RankValue
   exact Ordinal.ofNat_inj
 
 /-- Instance search computes a maximum of finite ranks as a numeral. -/
-instance (priority := default + 1) rankEq_max (a b : Ordinal.{u}) [RankValue a n]
+instance (priority := default + 1) RankEq.max_numeral (a b : Ordinal.{u}) [RankValue a n]
     [RankValue b m] : RankEq (Rank.max a b) (OfNat.ofNat (n + (m - n))) :=
   ⟨(RankValue.rankMax a b).eq⟩
 
