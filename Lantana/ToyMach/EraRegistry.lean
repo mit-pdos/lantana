@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.BaseLemmas
-public import Lantana.Trace.CrashRegistry
+public import Lantana.Trace.Ranks.CrashRegistry
 
 /-! # ToyMach: the crash registry of an era
 
@@ -138,13 +138,14 @@ theorem devLink_fact {g : Nat} {tags : OblMap Promise} {σ : State} {es : List E
 /-- The group of era `g`: tags `Promise`, with the readings `eraReadings g`, the device's at the
 layer `0` with the primary's, the secondary's at `1`; the link, its secondary's part and its
 device's part; the dead state, the era is over. -/
-def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event (GF := GF) Promise Rank.zero where
+def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event (IProp GF) Promise Rank.zero where
   toReadings := eraReadings g
   N := eraRegN.@g
   layer t := match t with
     | .flagStored => 0
     | .secHalts => 1
     | .devPops _ => 0
+  labels c := c.1 ≤ Rank.zero
   link tags := iprop(secLink g tags ∗ devLink g tags)
   guar_link tags := by
     dsimp only [eraReadings]
@@ -156,6 +157,11 @@ def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event (GF := GF) Promise R
   guar_dead := by
     dsimp only [eraReadings]
     exact guar_state _ _ fun _ _ _ => stateInterp_eraOver
+
+instance eraSpec_ranked (g : Nat) : (eraSpec (GF := GF) g).Ranked where
+  labels_iff _ := .rfl
+  link_hasRank _ := by unfold eraSpec; infer_instance
+  dead_hasRank := by unfold eraSpec; infer_instance
 
 /-- The link of an era's group is its secondary's part and its device's part. -/
 theorem eraSpec_link_eq (g : Nat) (tags : OblMap Promise) :

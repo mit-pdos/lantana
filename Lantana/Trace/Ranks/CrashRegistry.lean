@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.Trace.CrashRegistry
 public import Lantana.Trace.Ranks.CrashRegistry.Basic
 public import Lantana.Trace.Ranks.CrashRegistry.Operations
 public import Lantana.Trace.Ranks.CrashRegistry.Crash
