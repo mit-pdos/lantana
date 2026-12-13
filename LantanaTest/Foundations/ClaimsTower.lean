@@ -51,12 +51,6 @@ theorem towerDec_read (r : GF.I) (u₀ : GF.U (Carrier (GRes GF.G) GF.F r)) (G :
     (towerDec G).dec ⟨r, .inr u₀⟩ = towerContent r G :=
   rfl
 
-/-- The handle of an invariant whose label has the rank `r` fits at `Rank.succ r`. -/
-theorem fits_invL (N : Namespace) (c : Label GF.I (GRes GF.G) GF.F GF.U) :
-    Fits (Rank.succ c.1) (Mask.invL (PROP := IProp GF) N c) := by
-  rw [Mask.invL_eq_nspace]
-  exact fits_inv (nspace_subset_cut (Rank.lt_succ c.1))
-
 variable {Expr State Event Val Ectx : Type} {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
   [ModelGS Idx GF.G] [Fairness.Assumptions Idx Expr State]

@@ -8,21 +8,19 @@ public import Lantana.HeapLang.ProofMode
 public import Lantana.HeapLang.TemporalLaws
 public import Lantana.HeapLang.Ranks
 public import Lantana.Trace
+public import Lantana.HeapLang.Examples.Cameras
 
 /-! # Lemmas shared by the examples
 
 * `bigSepS_pair`: a big separating conjunction over two obligations.
 * `pointsTo_halves`: a points-to is two halves.
-* `IntMap`: finite maps from integers (the tickets of the ticket locks).
 * `ghostMapElem_halves`: a ghost map element is two halves.
 * `threadExpr_terminate_finally`: a thread that has returned the value `v` discharges a
   `finallyI` on its own obligation with its final expression `exits v @ i`, and terminates with
   its running handle.
-* `HeapStateGpreS` and `heapState_init`: the cameras of HeapLang's ghost state before
-  allocation (the heap and the thread-expression map), and the allocation of the ghost state
-  for an initial state and thread pool. The instance `HeapStateGS` is then built from the names.
-* `init_threads`: the pieces of the initial threads that the adequacy theorems hand, each with its
-  running handle, empty children and empty bill, no thread of HeapLang being crashed.
+
+The cameras of the examples, the allocation of HeapLang's ghost state (`heapState_init`) and the
+pieces of the initial threads (`init_threads`) are in `Lantana/HeapLang/Examples/Cameras.lean`.
 -/
 
 @[expose] public noncomputable section
@@ -42,10 +40,6 @@ theorem bigSepS_pair {PROP : Type _} [BI PROP] {Φ : OblId → PROP} {a b : OblI
     (sep_congr BigSepS.bigSepS_singleton BigSepS.bigSepS_singleton)
   rw [Iris.Std.LawfulSet.mem_singleton] at ha hb
   exact ha.symm.trans hb
-
-/-! ## Finite maps from integers -/
-
-abbrev IntMap (V : Type _) := Std.ExtTreeMap Int V compare
 
 /-! ## Halves of a points-to -/
 
@@ -106,61 +100,5 @@ theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : 
   iexact Hd
 
 end Terminate
-
-/-! ## Allocating HeapLang's ghost state -/
-
-/-- The cameras of HeapLang's ghost state, before allocation: the heap (with its meta data)
-and the thread-expression map. -/
-class HeapStateGpreS (GF : WorldSig) where
-  [genHeapPre : genHeapPreS Loc (Option Val) GF.G HeapF]
-  [threadMapPre : GhostMapG GF.G ThreadId Exp ThreadMap]
-
-attribute [reducible, instance] HeapStateGpreS.genHeapPre HeapStateGpreS.threadMapPre
-
-section Alloc
-variable {GF : WorldSig} [HeapStateGpreS GF]
-
-/-- The ghost state of HeapLang from its names. -/
-abbrev _root_.Lantana.HeapLang.HeapStateGS.ofNames (γh γm γt : GName) : HeapStateGS GF.G where
-  genHeap := ⟨γh, γm⟩
-  threadMap := inferInstance
-  threadMapName := γt
-
-/-- Allocation of HeapLang's ghost state for the state `σ` and the pool `tp`: the state
-interpretation, a points-to and a meta token for each location of `σ`, and a token for each
-thread of `tp`. -/
-theorem heapState_init (σ : State) (tp : ThreadPool Exp) :
-    ⊢@{IProp GF} |==> ∃ _ : HeapStateGS GF.G, HeapLang.stateInterp σ tp ∗
-      bigSepM (M := HeapF) (fun l v => l ↦ v) σ.heap ∗
-      bigSepM (M := HeapF) (fun l _ => metaToken l ⊤) σ.heap ∗
-      ([∗list] j ↦ e ∈ tp, threadExpr j [] e) := by
-  imod genHeap_init_names (L := Loc) (V := Option Val) (G := GF.G) (H := HeapF) σ.heap with
-    ⟨%γh, %γm, Hh, Hpts, Hmeta⟩
-  imod ghost_map_alloc (G := GF.G) (K := ThreadId) (V := Exp) (H := ThreadMap)
-    (ThreadPool.toMap tp) with ⟨%γt, Ha, Hfr⟩
-  imodintro
-  iexists Lantana.HeapLang.HeapStateGS.ofNames γh γm γt
-  isplitl [Hh Ha]
-  · unfold HeapLang.stateInterp
-    iframe
-  iframe Hpts Hmeta
-  unfold ThreadPool.toMap
-  ihave Hfr := (BigSepM.bigSepM_map_seq (PROP := IProp GF) (M' := ThreadMap) (start := 0)
-    (l := tp)).mp $$ Hfr
-  unfold threadExpr
-  simp only [Nat.zero_add, ProgramLogic.EctxItemLanguage.fill_nil]
-  iexact Hfr
-
-end Alloc
-
-/-- The pieces of the initial threads that the adequacy theorems hand, for HeapLang: no thread
-is crashed (`init_threads_of_not_crashed`), so every thread gets its running handle, its empty
-children and its empty bill. -/
-theorem init_threads {GF : WorldSig} {Idx : Type} [ModelGS Idx GF.G] (σ : State)
-    (tp : ThreadPool Exp) :
-    ([∗list] j ∈ List.range tp.length,
-        (⌜¬Cfg.Crashed (tp, σ) j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ⊢@{IProp GF}
-      [∗list] j ∈ List.range tp.length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅ :=
-  init_threads_of_not_crashed fun _ ⟨e, _, hc⟩ => not_crashed e σ hc
 
 end Lantana.HeapLang.Examples
