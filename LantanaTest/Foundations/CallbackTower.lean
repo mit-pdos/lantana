@@ -45,7 +45,7 @@ abbrev lab (l : Loc) : cbW.Labels := cbW.label Rank.zero ⟨l⟩
 
 /-- The handle of a cell fits at the successor of the least rank. -/
 theorem fits_handle (N : Namespace) (c : Call) :
-    Fits (Rank.succ Rank.zero) (handle (PROP := IProp cbW) lab N c) :=
+    Fits (Rank.succ Rank.zero) (handle lab N c : IProp cbW) :=
   Fits.exists fun _ => (HasRank.fits_of_le (Rank.zero_le _)).sep HasRank.fits
 
 section Here
@@ -76,7 +76,7 @@ theorem task_knownAt (N : Namespace) (c : Call) : handle lab N c ⊢ cbClaims.kn
 
 /-- **The program runs** at the invariant state of the world. -/
 theorem main_lwp (N : Namespace) (k : Int) (i : ThreadId) :
-    threadExpr (PROP := IProp cbW) i [] (main k) ∗ thCarriers i ∅ ⊢
+    (threadExpr i [] (main k) : IProp cbW) ∗ thCarriers i ∅ ⊢
       lWP (main k) @ i; ⊤ {{ v, ⌜v = .lit .unit⌝ ∗ threadExpr i [] (.val v) ∗
         thCarriers i ∅ }} :=
   main_lwp_of cbClaims.dec lab N _ lwp.WorldClaims.known_consistent
@@ -85,7 +85,8 @@ theorem main_lwp (N : Namespace) (k : Int) (i : ThreadId) :
 /-- **Stored natively, beside the cells.** At the invariant state of the world, an invariant
 stored natively (`Stored.native`, by its rank) holds the handle of a cell. -/
 theorem handle_inv_alloc (N N' : Namespace) (l : Loc) (E : CoPset) :
-    Mask.invL N (lab l) ⊢ |={E}=> Lantana.inv N' (Mask.invL (PROP := IProp cbW) N (lab l)) := by
+    (Mask.invL N (lab l) : IProp cbW) ⊢
+      |={E}=> Lantana.inv N' (Mask.invL N (lab l) : IProp cbW) := by
   iintro #H
   iapply Lantana.inv_alloc N' E _ $$ H
 

@@ -24,7 +24,6 @@ namespace Lantana
 
 open Iris Iris.BI NoStepIndex
 open Iris.ProgramLogic (ToVal Language EvContext)
-open lwp.Internal
 
 universe u
 
@@ -34,7 +33,7 @@ knowledge that fits at `b`. -/
 structure lwp.WorldClaims (Expr Val : Type) [ToVal Expr Val] (GF : WorldSig.{u}) (C : Type _)
     (b : GF.I) where
   /-- The body of a name at a knowledge. -/
-  body : (C → IProp GF) → (r : GF.I) → GF.Name r → IProp GF
+  body : (C → IProp GF) → (r : GF.I) → GF.NameAt r → IProp GF
   /-- The claims, at every decoder of a knowledge. -/
   claims : ((C → IProp GF) → DecGS (IProp GF) GF.Labels) →
     lwp.Claims Expr Val (IProp GF) GF.Labels C
@@ -60,7 +59,7 @@ abbrev family : lwp.Claims Expr Val (IProp GF) GF.Labels C :=
 
 /-- The decoder at a knowledge reads the label of a name as its body, floored at the successor
 of the rank of the name. -/
-theorem dec_label (G : C → IProp GF) (r : GF.I) (u : GF.Name r) :
+theorem dec_label (G : C → IProp GF) (r : GF.I) (u : GF.NameAt r) :
     (W.dec G).dec (GF.label r u) = floor (Rank.succ r) (W.body G r u) :=
   rfl
 
@@ -96,7 +95,7 @@ abbrev Global (s : Stuckness) (J : lwp.Iface Expr Val (IProp GF)) (G : C → IPr
   Lattice.Generated (W.family.validAt b s J) G
 
 variable {W} {s : Stuckness} {J J' : lwp.Iface Expr Val (IProp GF)} {G : C → IProp GF}
-  {c : C} {r : GF.I} {u : GF.Name r}
+  {c : C} {r : GF.I} {u : GF.NameAt r}
 
 /-- **What is known fits at the rank `b`.** -/
 theorem fits_known : FitsAll b (W.known s J) :=

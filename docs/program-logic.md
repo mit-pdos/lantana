@@ -341,7 +341,11 @@ specification needs no special form to be stored: the task of `HandoffClient` is
 registers a temporal formula.  A task cannot hold the handle of the invariant that stores it:
 the handle has rank `Rank.succ rt` and does not fit at `rt` (`not_fits_inv`).  A judgment that
 holds the handle of its store is a claim, whose meaning a knowledge fixes
-(`Lantana/ProgramLogic/Knowledge/Claims.lean`, `docs/port-without-step-indexing.md`, §9).
+(`Lantana/ProgramLogic/Knowledge/Claims.lean`, `docs/port-without-step-indexing.md`, §9).  On
+the tower a development declares such claims once, as the claims of its world at a rank
+(`lwp.WorldClaims`, `Lantana/ProgramLogic/Combined/WorldClaims.lean`): the library gives the
+decoder at every knowledge and the invariant state at what is known (`lwp.WorldClaims.invGS`),
+which the development installs as its `InvGS GF`.
 
 So a task that puts its successor into the queue it is taken from cannot hold the queue's
 handle.  The task queue stores a task as the floor at `r` of its judgment in a family `X`

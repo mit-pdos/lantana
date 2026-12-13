@@ -9,10 +9,10 @@ public import Lantana.BaseLogic.Ranks.Names
 /-! # Closed worlds with names
 
 `WorldSig.closedWith G N`, the world signature of the cameras `G` at the ranks
-`Ordinals.Ordinal` with the names `N` at every rank (`(closedWith G N).Name r` is `N`) and the
-registry of invariants over its labels as its ghost state at the ranks, with numerals, `+` and
-`max` at its ranks; `WorldSig.closedWith.RankValue`, the number of a finite rank found by instance
-search, which computes a maximum of numerals (`rankEq_max`) and compares finite ranks
+`Ordinals.Ordinal` with the names `N` at every rank (`(closedWith G N).NameAt r` is `N`) and
+the registry of invariants over its labels as its ghost state at the ranks, with numerals, `+`
+and `max` at its ranks; `WorldSig.closedWith.RankValue`, the number of a finite rank found by
+instance search, which computes a maximum of numerals (`rankEq_max`) and compares finite ranks
 (`RankLe.closedWith`). The interpretation of the names is the development's (`InvGS`). -/
 
 @[expose] public noncomputable section

@@ -128,7 +128,11 @@ ghost state at the ranks, no application labels (`NoLabels`) and the empty inter
 camera lives in `Type 2`, so the closed worlds of the examples (`ExGF`, `ToyGF`) are
 `WorldSig.{2}`, at the ranks `Ordinal.{1}`. Finite ranks are compared by `rank_decide`, by
 `WorldSig.closed.RankValue` and, in guarantee inference, by `RankLe.closed` (all in
-`Lantana/BaseLogic/Ranks/ClosedWorld.lean`).
+`Lantana/BaseLogic/Ranks/ClosedWorld.lean`). `WorldSig.closedWith G N`
+(`Lantana/BaseLogic/Ranks/ClosedWorldWith.lean`) is the closed world with the names `N` at every
+rank, for the claims of a development; its interpretation is the development's. A world's words
+for its labels are `GF.NameAt r`, `GF.Labels` and `GF.label r u`
+(`Lantana/BaseLogic/Ranks/Names.lean`).
 
 The package is described in `no-step-index/README.md`. The trace layer's design is in
 `docs/trace-without-step-indexing.md`.
@@ -975,7 +979,9 @@ The four parts are:
 - *combined*, the directories `Combined/`: the claims at a rank of the tower
   (`Lantana/ProgramLogic/Combined/Claims.lean`: the decoder `floorInvGS body G`, which floors a
   stored claim at the successor of the rank of its label; `lwp.Claims.validAt`,
-  `lwp.Claims.knownAt`, `lwp.Claims.fits_knownAt`).
+  `lwp.Claims.knownAt`, `lwp.Claims.fits_knownAt`), and the claims of a world, declared once
+  by a development (`Lantana/ProgramLogic/Combined/WorldClaims.lean`: `lwp.WorldClaims`, with
+  its decoder, what is known and the invariant state there, `lwp.WorldClaims.invGS`).
 
 The interface is `Lantana/BaseLogic/Logic.lean` (§1). The tower and the flat model are its
 models; the flat model has no rank, so a statement of the knowledge side holds there with no
