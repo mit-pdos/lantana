@@ -13,29 +13,25 @@ public import Lantana.ToyMach.Fairness
 public import Lantana.ToyMach.Resources
 public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.Rules
+public import Lantana.ToyMach.RulesAt
 public import Lantana.ToyMach.Spec
 public import Lantana.ToyMach.SpecNoStuck
-public import Lantana.ToyMach.Init
-public import Lantana.ToyMach.Invariants
-public import Lantana.ToyMach.Programs
-public import Lantana.ToyMach.Safety
-public import Lantana.ToyMach.RulesAt
-public import Lantana.ToyMach.Wait
-public import Lantana.ToyMach.EraRegistry
-public import Lantana.ToyMach.EraCut
-public import Lantana.ToyMach.Harts
-public import Lantana.ToyMach.Device
-public import Lantana.ToyMach.Runs
 public import Lantana.ToyMach.SpecBytes
+public import Lantana.ToyMach.Runs
 public import Lantana.ToyMach.BytesLive
+public import Lantana.ToyMach.Readings
+public import Lantana.ToyMach.Safety
 public import Lantana.ToyMach.Liveness
+public import Lantana.ToyMach.Init
 public import Lantana.ToyMach.Ranks
 
 /-! # ToyMach
 
 A toy machine with a power thread, harts and a device, whose threads crash together at a power
 cut: the language with its declared fairness assumptions, the program logic over a state
-interpretation that holds every thread's bill, and the theorem on the runs of two harts and a
-device (`toy_theorem`).  They are stated over the common interface; `Ranks` has the ranks of the
-assertions in the tower, the closed world and the toy's theorem.
+interpretation that holds every thread's bill, the readings of the system's formulas on traces,
+and the steps on traces from them to the toy's theorem, stated over the common interface.  The
+verified system is a development at one world of the tower, in `Ranks`: the two harts, the
+device and the power thread with their invariants and the eras' crash registries, the closed
+world `ToyGF` and the toy's theorem (`toy_theorem`).
 See `docs/toymach.md`, which names the file of each part. -/

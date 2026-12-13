@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.ToyMach.Rules
-public import Lantana.ToyMach.EraRegistry
+public import Lantana.ToyMach.Ranks.EraRegistry
 
 /-! # ToyMach with units: a thread's promise
 
@@ -20,27 +20,28 @@ See `docs/budget.md`, §10. -/
 namespace Lantana.ToyMach.Budgeted
 
 open Iris Iris.BI Iris.ProofMode Iris.Std
+open NoStepIndex (Rank)
 open scoped Lantana.Measure
 
-variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
-  [ToyGS_gen GS] [EraLabels_gen PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val GF}
 
 /-- What a thread of era `g` at thread id `j` holds of its promise `k` with tag `t` in the era's
 registry `γr`: the registry's records of the promise, its layer, and a unit of the depth `d` at
 that layer. -/
 def eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId) (t : Promise)
-    (d : Depth) : PROP :=
+    (d : Depth) : IProp GF :=
   iprop(CrashRegistry.kids γr (.thread j) {k} ∗ CrashRegistry.own γr k t (.thread j) ∗
     CrashRegistry.kids γr (.obl k) ∅ ∗
     (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) ∗
-    Wit.layer k ((eraSpec (PROP := PROP) g).layer t) ∗
-    Budget.unit {k} ((eraSpec (PROP := PROP) g).layer t) d)
+    Wit.layer k ((eraSpec (GF := GF) g).layer t) ∗
+    Budget.unit {k} ((eraSpec (GF := GF) g).layer t) d)
 
 /-- The promise with a unit of the depth `d` is the promise whose reserve is that unit. -/
 theorem eraPromise_iff (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId)
     (t : Promise) (d : Depth) :
-    eraPromise (PROP := PROP) γr g j k t d ⊣⊢ ToyMach.eraPromise γr g j k t d.unit := by
+    eraPromise (GF := GF) γr g j k t d ⊣⊢ ToyMach.eraPromise γr g j k t d.unit := by
   unfold eraPromise ToyMach.eraPromise
   exact sep_congr_right (sep_congr_right (sep_congr_right (sep_congr_right
     (sep_congr_right (Budget.unit_singleton k d)))))
@@ -50,22 +51,18 @@ children: the obligation, not registered before, joins the thread's bill, with a
 depth `d`. -/
 theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g : Nat}
     {j : ThreadId} {E : CoPset} (t : Promise) (d : Depth) :
-    CrashRegistry.live (eraSpec g) γr tags ⊢@{PROP}
+    CrashRegistry.live (eraSpec g) γr tags ⊢@{IProp GF}
       CrashRegistry.kids γr (.thread j) ∅ -∗ billIs j ∅ -∗
       |={E}=>m ∃ k, ⌜get? tags k = none⌝ ∗
         CrashRegistry.live (eraSpec g) γr (insert tags k t) ∗ eraPromise γr g j k t d ∗
         billIs j {k} := by
   iintro Ho Hk Hb
-  haveI : ∀ k, Stored (Obl.content k (iprop(True) : PROP)
-      (untilDischarged (Level.zero : Lv) k ((eraSpec (PROP := PROP) g).goal t)))
-      (EraLabels_gen.label (PROP := PROP) g t k) := EraLabels_gen.stored g t
-  icases CrashRegistry.promise_create_true_at (E := E) t (eraOver g)
-    (c := EraLabels_gen.label (PROP := PROP) g t) (EraLabels_gen.label_mem g t)
-    (guarAt_eraSpec_left g t _) $$ Ho Hk with ⟨Kp, Hcr⟩
+  icases CrashRegistry.promise_create_true (E := E) t (eraOver g) Rank.le_rfl
+    (guar_eraSpec_left g t _) $$ Ho Hk with ⟨Kp, Hcr⟩
   imod bill_obl_new_paid (E := E) ((eraSpec g).layer t) (.call d) $$ Hb Kp
     with ⟨%k, -, Hb, Kp, Kk, Oa, #W, -, HU⟩
   imod Hcr $$ %k Kp Kk Oa W [] with ⟨%hk, Ho, Hk, Hown, Hkk, #U⟩
-  · iapply guarAt_eraOver_goal
+  · iapply guar_eraOver_goal
   imodintro
   iexists k
   rw [show (∅ : OblIds).insert k = {k} from rfl]
@@ -82,11 +79,9 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
 
 /-- **The start of an era's registry**, in a model update: as `ToyMach.eraRegistry_start`, with a
 unit of the depths `d₁`, `d₂`, `d₃` in the promises of the primary, the secondary and the
-device; the content of the registry is stored under the label `ce γr`. -/
-theorem eraRegistry_start (g : Nat) (γs : EraNames) (d₁ d₂ d₃ : Depth) {E : CoPset}
-    {ce : CrashRegistry.Names → K}
-    [∀ γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce γr)] :
-    ([∗list] j ∈ [3 * g + 1, 3 * g + 2, 3 * g + 3], thActive j ∗ thKids j ∅) ⊢@{PROP}
+device. -/
+theorem eraRegistry_start (g : Nat) (γs : EraNames) (d₁ d₂ d₃ : Depth) {E : CoPset} :
+    ([∗list] j ∈ [3 * g + 1, 3 * g + 2, 3 * g + 3], thActive j ∗ thKids j ∅) ⊢@{IProp GF}
       billIs (3 * g + 1) ∅ -∗ billIs (3 * g + 2) ∅ -∗ billIs (3 * g + 3) ∅ -∗ eraName g γs -∗
       outShare γs (1 : Qp).half.half [] -∗
       |={E}=>m ∃ γr k₁ k₂ k₃, CrashRegistry.registry (eraSpec g) γr ∗
@@ -108,11 +103,9 @@ theorem eraRegistry_start (g : Nat) (γs : EraNames) (d₁ d₂ d₃ : Depth) {E
   · iapply (eraPromise_iff γr g _ k₃ _ d₃).2 $$ Hp₃
 
 /-- **The power thread at a power-on, with the era's registry**: as `ToyMach.wpPower_on_era`,
-with a unit of the depths `d₁`, `d₂`, `d₃` in the promises of the three forked threads; the
-content of the registry is stored under the label `ce γr`. -/
-theorem wpPower_on_era (i : ThreadId) (g : Nat) (d₁ d₂ d₃ : Depth) {ce : CrashRegistry.Names → K}
-    [∀ γr, Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) (ce γr)] :
-    powerVar g false ⊢@{PROP}
+with a unit of the depths `d₁`, `d₂`, `d₃` in the promises of the three forked threads. -/
+theorem wpPower_on_era (i : ThreadId) (g : Nat) (d₁ d₂ d₃ : Depth) :
+    powerVar g false ⊢@{IProp GF}
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
         |={∅}=> eventsVar (es ++ [.powerOn]) ∗
           ∀ γs γr k₁ k₂ k₃, isEra g γs -∗ eraMirror γs MState.reset -∗

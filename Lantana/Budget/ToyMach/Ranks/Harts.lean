@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.ToyMach.Wait
-public import Lantana.Budget.ToyMach.EraRegistry
-public import Lantana.ToyMach.Harts
+public import Lantana.Budget.ToyMach.Ranks.Wait
+public import Lantana.Budget.ToyMach.Ranks.EraRegistry
+public import Lantana.ToyMach.Ranks.Harts
 
 /-! # ToyMach with units: the two harts with their promises
 
-The harts of `Lantana.ToyMach.Harts` with a unit in each promise in place of a reserve.  The
-unit of the primary's promise is the gas of its three boundaries (`primary_spec`).  The
+The harts of `Lantana.ToyMach.Ranks.Harts` with a unit in each promise in place of a reserve.
+The unit of the primary's promise is the gas of its three boundaries (`primary_spec`).  The
 secondary waits on the primary's promise with an obligation witness (`spin_wait_flagStored`),
 then for the flag to become visible (`spin_wait_inv`), and leaves its loop (`secondary_spec`);
 the unit of its promise pays the boundary of its entry, the two waits and its way out.
@@ -24,9 +24,9 @@ namespace Lantana.ToyMach.Budgeted
 open Iris Iris.BI Iris.ProofMode Iris.Std
 open scoped Lantana.Measure
 
-variable {Lv : Type _} [Level Lv] {PROP : Type _} {GS : GSig} {Nm K : Type _}
-  [LogicG PROP GS Nm K] [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr State Event Lv GS]
-  [ToyGS_gen GS] [EraLabels_gen PROP] {rh gh : lwp.Hyp_gen Expr Val PROP}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
+  {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## The primary -/
 
@@ -36,7 +36,7 @@ abbrev primaryDepth : Depth := Depth.above []
 /-- What the primary holds of its promise `k` in era `g`'s registry `γr` while the invariant on
 the flag holds the promise's record: the records of its children, `{k}`, and of the promise's
 children, none; the persistent part of the promise; and a unit of the depth `d`. -/
-def primaryPromise (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (d : Depth) : PROP :=
+def primaryPromise (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (d : Depth) : IProp GF :=
   iprop(CrashRegistry.kids γr (.thread (3 * g + 1)) {k} ∗ CrashRegistry.kids γr (.obl k) ∅ ∗
     (∃ P Q, CrashRegistry.promisePers (eraSpec g) k Promise.flagStored P Q) ∗
     Budget.unit {k} 0 d)
@@ -45,8 +45,8 @@ def primaryPromise (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (d : Depth)
 machine and the primary's promise `k`: the primary keeps a quarter of the stores and the rest of
 its promise, with its unit. -/
 theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId)
-    (d : Depth) {E : CoPset} {cf : K} [Stored (storeContent (PROP := PROP) g γs γr k) cf] :
-    storesHalf γs [0] ⊢@{PROP} eraPromise γr g (3 * g + 1) k .flagStored d ={E}=∗
+    (d : Depth) {E : CoPset} :
+    storesHalf γs [0] ⊢@{IProp GF} eraPromise γr g (3 * g + 1) k .flagStored d ={E}=∗
       storeInv g γs γr k ∗ storesQuarter γs [0] ∗ primaryPromise γr g k d := by
   iintro Hl Hp
   iunfold eraPromise at Hp
@@ -70,10 +70,8 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
 `ToyMach.primary_spec`: the unit of its promise pays the boundaries of its three
 instructions. -/
 theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Names)
-    (k : OblId) {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
-    [Stored (storeContent (PROP := PROP) g γs γr k) cf] {cs : K}
-    [Stored (sendContent (PROP := PROP) γs γ) cs] :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} storeInv g γs γr k -∗ sendInv g γs γ -∗
+    (k : OblId) :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k -∗ sendInv g γs γ -∗
       sentVar γ [] -∗ storesQuarter γs [0] -∗ primaryPromise γr g k primaryDepth -∗
       wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg rh gh := by
   have hN := sendN_subset g
@@ -136,7 +134,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   iapply wpHartAt_isEra
   iintro #Hera
   iapply wpHartAt_discharge (R := iprop(eraName g γs ∗ storesSnap γs [0, 1]))
-    (guarAt_storesSnap_flagStored g γs)
+    (guar_storesSnap_flagStored g γs)
     (fun _ ht => wand_intro (sep_elim_right.trans (eraSpec_link_delete_flagStored ht)))
     $$ Hr [] Hk Hown Hkk HP
   · iunfold isEra at Hera
@@ -160,11 +158,8 @@ abbrev secondaryDepth : Depth := Depth.above [flagWaitDepth, exitDepth]
 pass of which has the gas of a lap, and then the wait for the flag to be visible
 (`spin_wait_inv`). -/
 theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k₁ : OblId}
-    {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer} {ce : K}
-    [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce]
-    {cf : K} [Stored (storeContent (PROP := PROP) g γs γr k₁) cf] {cr : K}
-    [Stored (resvContent (PROP := PROP) g γs) cr] (hL : 0 < L) :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP}
+    {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer} (hL : 0 < L) :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
       inv (storeN.@g) (storeContent g γs γr k₁) -∗ Wit.layer k₁ 0 -∗ resvAlways g γs -∗
       Budget.unit B L flagWaitDepth -∗
       (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
@@ -226,11 +221,8 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
 /-- **The secondary** at its thread `3 * g + 2`, with its promise `k₂` in its bill: the unit of
 its promise pays the boundary of its entry, its wait on the primary's promise `k₁`
 (`spin_wait_flagStored`) and its way out of the loop (`spin_exit`). -/
-theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId)
-    {ce : K} [Stored (CrashRegistry.content (eraSpec (PROP := PROP) g) γr) ce] {cf : K}
-    [Stored (storeContent (PROP := PROP) g γs γr k₁) cf] {cr : K}
-    [Stored (resvContent (PROP := PROP) g γs) cr] :
-    CrashRegistry.registry (eraSpec g) γr ⊢@{PROP} storeInv g γs γr k₁ -∗
+theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k₁ k₂ : OblId) :
+    CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k₁ -∗
       resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryDepth -∗
       wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh := by
   iintro #Hr #HI #Hres Hp
@@ -255,7 +247,7 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   iapply wpHartAt_halted
   iintro #Hh
   iapply wpHartAt_halt_discharge (R := hartHalted (3 * g + 2) g .secondary)
-    (guarAt_hartHalted_secHalts g)
+    (guar_hartHalted_secHalts g)
     (fun _ ht => eraSpec_link_delete_secHalts ht)
     $$ Hr Hh Hk Hown Hkk HP
 

@@ -4,8 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.Budget.ToyMach.Ranks.EraRegistry
+public import Lantana.Budget.ToyMach.Ranks.Wait
+public import Lantana.Budget.ToyMach.Ranks.Harts
+public import Lantana.Budget.ToyMach.Ranks.Device
+public import Lantana.Budget.ToyMach.Ranks.Programs
 public import Lantana.Budget.ToyMach.Ranks.Liveness
 
-/-! # ToyMach with units in the tower
+/-! # ToyMach with units at one world
 
-The toy's theorem from the proofs with units, at the closed world `ToyGF` (`toy_theorem`). -/
+The verified system with units, a development at one world: the eras' promises with a unit
+(`eraPromise`), the waits, the two harts, the device and the power thread with the start
+(`toy_start`), and the toy's theorem from them at the closed world `ToyGF` (`toy_theorem`). -/

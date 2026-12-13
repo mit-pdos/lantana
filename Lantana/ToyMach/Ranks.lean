@@ -4,16 +4,21 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Lantana.ToyMach.Ranks.AtWorld
 public import Lantana.ToyMach.Ranks.Resources
 public import Lantana.ToyMach.Ranks.EraRegistry
 public import Lantana.ToyMach.Ranks.Invariants
+public import Lantana.ToyMach.Ranks.EraCut
+public import Lantana.ToyMach.Ranks.Wait
 public import Lantana.ToyMach.Ranks.Harts
+public import Lantana.ToyMach.Ranks.Device
+public import Lantana.ToyMach.Ranks.Programs
 public import Lantana.ToyMach.Ranks.World
 public import Lantana.ToyMach.Ranks.Liveness
-public import Lantana.ToyMach.Ranks.AtWorld
 
-/-! # ToyMach in the tower
+/-! # ToyMach at one world
 
-The ranks of ToyMach's assertions in the tower of worlds (`HasRank` instances) and the labels of
-the eras' promises (`eraLabels`); the closed world `ToyGF` with adequacy at it, the toy's
-theorem (`toy_theorem`), and ToyMach's classes at a world (`AtWorld`). -/
+ToyMach's classes at a world (`AtWorld`) and the ranks of its ghost state; the verified system,
+a development at one world: the eras' crash registries, the invariants, the cut, the wait, the
+two harts, the device and the power thread with the start (`toy_start`); the closed world
+`ToyGF` with adequacy at it, and the toy's theorem (`toy_theorem`). -/
