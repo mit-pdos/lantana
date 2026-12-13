@@ -13,7 +13,8 @@ public import NoStepIndex.Model.Inv.Flat
 the cameras `G` and one registry of invariants with labels `K`), is a model of the logic:
 ownership of the ghost state is ownership of the base (`Flat.instGhostG`), a name `i` of the
 registry has the local name `Pos.ofNat i` and admits every label (`Flat.instLogicG`), and masked
-updates are sound at any decoder (`Flat.instSoundG`). It has no rank. -/
+updates are sound at a decoder chosen after a basic update (`Flat.instSoundG`). It has no
+rank. -/
 
 @[expose] public noncomputable section
 
@@ -60,9 +61,11 @@ instance instLogicG : LogicG (FlatProp (GRes G) K) G Nat K where
     let ⟨i, hi, hN⟩ := Mask.localNames_fresh N l
     ⟨i, hi, hN, trivial⟩
 
-/-- Masked updates of the flat world are sound, at any decoder. -/
+/-- Masked updates of the flat world are sound, at a decoder chosen after a basic update: the
+initial world holds the pending cells and the enabled tokens beside the ghost resource. -/
 instance instSoundG : SoundG (FlatProp (GRes G) K) where
-  fupd_soundness hb h := NoStepIndex.Flat.fupd_soundness_mask hb h
+  fupd_soundness_dec_late hb h :=
+    fupd_soundness_dec_late_of_holds ⟨_, NoStepIndex.Flat.initW_holds hb⟩ h
 
 end Flat
 

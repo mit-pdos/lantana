@@ -13,7 +13,8 @@ update `|={E₁,E₂}=> P` (Iris-Lean's `FUpd`, `DecGS.fupd`) is `NoStepIndex.fu
 satisfaction over every name at the decoder, at the names of the masks (`Mask.names`). The laws
 carry Iris-Lean's names in the namespace `Mask` (Iris-Lean's need `BIFUpdate`, whose law
 `except0` fails without a later), with the proof-mode instances; then soundness, from
-`SoundG PROP`. -/
+`SoundG PROP`, at the decoder of the development and at a decoder chosen after a basic update
+(`Mask.fupd_soundness_dec_late`). -/
 
 @[expose] public noncomputable section
 
@@ -296,6 +297,32 @@ valid ghost resource, is true. -/
 theorem fupd_soundness {b : GRes G} (hb : ✓ b) {φ : Prop}
     (h : (GhostG.ownG b : PROP) ⊢ |={⊤}=> ⌜φ⌝) : φ :=
   fupd_soundness_mask hb h
+
+end Mask
+
+namespace Mask
+
+variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] [SoundG PROP]
+
+/-- Soundness with the decoder chosen late: a pure fact proved, from ownership of a valid ghost
+resource, under a basic update that gives a decoder and then a fancy update at it from the full
+mask to any mask, is true. -/
+theorem fupd_soundness_mask_dec_late {b : GRes G} (hb : ✓ b) {φ : Prop} {E : CoPset}
+    (h : (GhostG.ownG b : PROP) ⊢
+      |==> ∃ D : DecGS PROP K, letI := D; iprop(|={⊤,E}=> ⌜φ⌝)) : φ := by
+  refine SoundG.fupd_soundness_dec_late (E := names PROP E) hb (h.trans (BIUpdate.mono ?_))
+  refine exists_elim fun D => ?_
+  rw [@fupd_eq PROP G Nm K _ D, names_top]
+  exact exists_intro (Ψ := fun d => NoStepIndex.fupd NSet.univ d NSet.univ (names PROP E)
+    iprop(⌜φ⌝)) D.dec
+
+/-- Soundness with the decoder chosen late: a pure fact proved, from ownership of a valid ghost
+resource, under a basic update that gives a decoder and then a fancy update at it from the full
+mask, is true. -/
+theorem fupd_soundness_dec_late {b : GRes G} (hb : ✓ b) {φ : Prop}
+    (h : (GhostG.ownG b : PROP) ⊢
+      |==> ∃ D : DecGS PROP K, letI := D; iprop(|={⊤}=> ⌜φ⌝)) : φ :=
+  fupd_soundness_mask_dec_late hb h
 
 end Mask
 
