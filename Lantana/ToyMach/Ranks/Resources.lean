@@ -6,12 +6,14 @@ module
 
 public import Lantana.ToyMach.Resources
 public import Lantana.ProgramLogic.Ranks
+public import Lantana.Trace.Ranks.Guarantee
 
 /-! # The ranks of ToyMach's ghost state
 
 In the tower, the mirrors of the state, the records of the bills and of the halted harts, the
 hart's fuel (`hartFair`), the ledger and the certificate of an era own ghost state in the base:
-they have the least rank. -/
+they have the least rank.  `guar_hartHalted` is the guarantee of a record of a halted hart at
+that rank. -/
 
 @[expose] public noncomputable section
 
@@ -178,9 +180,18 @@ section Interp
 
 variable {GF : WorldSig} [ModelGS Idx GF.G] [ToyGS GF.G]
 
-instance isEra_hasRank (g : Nat) (γs : EraNames) : HasRank (isEra (PROP := IProp GF) g γs) Rank.zero := by
+instance isEra_hasRank (g : Nat) (γs : EraNames) :
+    HasRank (isEra (PROP := IProp GF) g γs) Rank.zero := by
   unfold isEra
   infer_instance
+
+open scoped Lantana.TrProp in
+/-- A record of a halted hart guarantees that the pool runs it at `halt`. -/
+theorem guar_hartHalted [InvGS GF] [TemporalGS Expr State Event GF.I GF.G] {j : ThreadId} {g : Nat}
+    {h : HartId} :
+    ⊢@{IProp GF} hartHalted j g h ⊨ₜ
+      TrProp.state fun _ tp => tp[j]? = some (Expr.hart g h .halt) :=
+  guarAt_hartHalted
 
 end Interp
 

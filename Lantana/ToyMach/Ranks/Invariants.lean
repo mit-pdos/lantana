@@ -12,7 +12,8 @@ public import Lantana.ToyMach.Ranks.EraRegistry
 In the tower, the contents on what was sent and on the reservation have the least rank, so their
 invariant and their "always" formula, stored natively, have the rank above it
 (`sendInv_hasRank`, `resvAlways_hasRank`); the global content has the second rank above the least
-and the global formula the third (`toyContent_hasRank`, `toyAlways_hasRank`). -/
+and the global formula the third (`toyContent_hasRank`, `toyAlways_hasRank`).  The contents
+guarantee their readings at their ranks (`guar_resvContent`, `guar_toyContent`). -/
 
 @[expose] public noncomputable section
 
@@ -48,6 +49,12 @@ instance resvAlways_hasRank (g : Nat) (γs : EraNames) :
   unfold resvAlways
   infer_instance
 
+open scoped Lantana.TrProp in
+/-- The reservation's content guarantees its reading, a state fact. -/
+theorem guar_resvContent (g : Nat) (γs : EraNames) :
+    ⊢@{IProp GF} resvContent g γs ⊨ₜ resvSpec g :=
+  guarAt_resvContent g γs
+
 instance toyContent_hasRank :
     HasRank (toyContent (PROP := IProp GF)) (Rank.succ (Rank.succ Rank.zero)) := by
   unfold toyContent
@@ -57,5 +64,10 @@ instance toyAlways_hasRank :
     HasRank (toyAlways (PROP := IProp GF)) (Rank.succ (Rank.succ (Rank.succ Rank.zero))) := by
   unfold toyAlways
   infer_instance
+
+open scoped Lantana.TrProp in
+/-- The global content guarantees its reading. -/
+theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec :=
+  guarAt_toyContent
 
 end Lantana.ToyMach

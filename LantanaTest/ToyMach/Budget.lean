@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.ToyMach
+public import Lantana.Budget.ToyMach.Ranks
 
 /-! Tests of ToyMach with units: a block of boundaries paid from the gas of a unit, the boundary
 that the gas refuses, the boundary at the empty bill, an obligation made with a unit under any
@@ -23,7 +24,7 @@ open scoped Lantana.Measure
 section Rules
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
   [TemporalInterp Expr State Event (IProp GF)]
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
@@ -54,7 +55,7 @@ GF : WorldSig
 inst✝⁴ : InvGS GF
 inst✝³ : ModelGS Idx GF.G
 inst✝² : TemporalGS Expr State Event GF.I GF.G
-inst✝¹ : ToyGS GF
+inst✝¹ : ToyGS GF.G
 inst✝ : TemporalInterp Expr State Event (Lantana.IProp GF)
 γs : EraNames
 g : Nat
@@ -162,7 +163,7 @@ theorem budgetEventsN_subset : (↑budgetEventsN : CoPset) ⊆ ⊤ := fun _ _ =>
 section Device
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
 
 variable {g : Nat}
 
@@ -213,7 +214,7 @@ example (i : ThreadId) (d₁ d₂ : Depth) :
   isplitl [Hw₂ Hp₂]
   · iapply Hw₂ $$ Hp₂
   isplitl [Hp₃]
-  · iapply Budgeted.dev_spec_era $$ R Hs Ht Hp₃
+  · iapply Budgeted.dev_spec_era (PROP := IProp GF) $$ R Hs Ht Hp₃
   · iapply Hw $$ Hp Hm
 
 end Device
@@ -223,7 +224,7 @@ end Device
 section Harts
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
 
 variable {g : Nat}
 
@@ -278,7 +279,7 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
     (d : Depth) (E : CoPset) (hN : ↑(eraRegN.@g) ⊆ E) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} Budgeted.eraPromise γr g j k t d -∗
       |={E}=> Budgeted.eraPromise γr g j k t d ∗
-        (Wit.layer k ((eraSpec (GF := GF) g).layer t) ∨ eraOver g) := by
+        (Wit.layer k ((eraSpec (PROP := IProp GF) g).layer t) ∨ eraOver g) := by
   iintro #R Hp
   imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ R with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, HL⟩ | #HD)
@@ -310,7 +311,7 @@ end Harts
 section Power
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
 
 /-- The power thread's loop on the eras' registries, by coinduction: the power-on with units of
 any depths in the three promises, then the cut; the forked threads' weakest preconditions are

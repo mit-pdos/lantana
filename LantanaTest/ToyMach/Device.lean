@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Device
+public import Lantana.ToyMach.Ranks.Invariants
 
 /-! Tests for the device's standing promise: the reading of the device's part of the link; a
 snapshot taken after a pop that emits, which guarantees the goal of the promise made at the count
@@ -29,7 +30,7 @@ theorem devEventsN_subset : (↑devEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPse
 section Device
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
 
 variable {g : Nat}
 
@@ -48,7 +49,7 @@ example (γs : EraNames) (bs : List Nat) (b : Nat) :
     eraName g γs ⊢@{IProp GF} outShare γs (1 : Qp).half.half (bs ++ [b]) -∗
       outShare γs (1 : Qp).half.half (bs ++ [b]) ∗
         ∃ (s : GF.I) (R : IPropAt GF s),
-          (R.1 ⊨ₜ (eraSpec (GF := GF) g).goal (.devPops bs.length)) ∗ R.1 := by
+          (R.1 ⊨ₜ (eraSpec (PROP := IProp GF) g).goal (.devPops bs.length)) ∗ R.1 := by
   iintro #Hn Ho
   ihave #Hs := outShare_snap _ _ _ $$ Ho
   iframe Ho
@@ -63,7 +64,7 @@ example (γs : EraNames) (bs : List Nat) (b : Nat) :
 promise of the device. -/
 example (γs : EraNames) (m : Nat) :
     ⊢@{IProp GF} iprop(eraName g γs ∗ queueVar γs []) ⊨ₜ
-      (eraSpec (GF := GF) g).goal (.devPops m) :=
+      (eraSpec (PROP := IProp GF) g).goal (.devPops m) :=
   guar_queueVar_devPops
 
 /-! ## The device from the power-on -/
@@ -116,7 +117,7 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   isplitl [Hw₂ Hp₂]
   · iapply Hw₂ $$ Hp₂
   isplitl [Hp₃]
-  · iapply dev_spec_era $$ R Hs Ht Hp₃
+  · iapply dev_spec_era (PROP := IProp GF) $$ R Hs Ht Hp₃
   · iapply Hw $$ Hp Hm
 
 end Device

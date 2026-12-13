@@ -5,6 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Harts
+public import Lantana.ToyMach.Ranks.Harts
+public import Lantana.ToyMach.Ranks.Invariants
 
 /-! Tests for the two harts with their promises: the power-on on the registry, after which the
 invariant on the flag is allocated from what the power-on hands out, the proofs' half of the
@@ -26,7 +28,7 @@ theorem hartsEventsN_subset : (↑hartsEventsN : CoPset) ⊆ ⊤ := fun _ _ => C
 section Harts
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
 
 variable {g : Nat}
 

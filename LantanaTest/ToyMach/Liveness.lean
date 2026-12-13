@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Liveness
+public import Lantana.ToyMach.Ranks.Liveness
 
 /-! Tests for items 4 and 5 and the toy's theorem: the logic's sides of items 4 and 5 read at a
 position from an assumed global reading; the theorem under strong fairness, read item by item at

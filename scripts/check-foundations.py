@@ -53,10 +53,7 @@ LAYERS = ("Init", "Prelude", "Temporal", "Algebra", "BaseLogic", "ProgramLogic",
           "Budget", "HeapLang", "ToyMach")
 
 # Parts of the library not separated yet (module prefixes).  Empty when the port is separated.
-PENDING = (
-    "Lantana.Budget.ToyMach",
-    "Lantana.ToyMach",
-)
+PENDING = ()
 
 # Tests with a foundation of their own: the two routes and their meeting, as in the prototype's
 # Examples/*/Foundations/.

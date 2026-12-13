@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Wait
+public import Lantana.ToyMach.Ranks.Invariants
 
 /-! Tests for the bill and its fuel: a hart that owes an obligation and runs three instructions
 that move on, paid by the ledger; the secondary that owes an obligation, whose first boundaries
@@ -27,7 +28,7 @@ open scoped Lantana.Measure
 section Bill
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF]
+  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
   [TemporalInterp Expr State Event (IProp GF)]
 
 variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId}
@@ -156,7 +157,7 @@ example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) :
 
 /-- The fuel of a lap of two instructions is two large units of each obligation. -/
 example {B : OblIds} :
-    lapFuels (GF := GF) B 2 ⊢ Obl.fuels B hartLarge ∗ Obl.fuels B hartLarge := by
+    lapFuels (PROP := IProp GF) B 2 ⊢ Obl.fuels B hartLarge ∗ Obl.fuels B hartLarge := by
   iintro H
   icases (lapFuels_succ B 1).1 $$ H with ⟨H₁, H⟩
   icases (lapFuels_succ B 0).1 $$ H with ⟨H₂, -⟩

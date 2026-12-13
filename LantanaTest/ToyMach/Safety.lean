@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Liveness
+public import Lantana.ToyMach.Ranks.Liveness
 
 /-! Tests for the safety half of the toy's theorem: the theorem on the behaviors where every
 action is strongly fair, its safety items read at a position, and the axioms of the power
