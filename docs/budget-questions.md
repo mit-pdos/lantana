@@ -43,7 +43,7 @@ Proved: a boundary inside a block is paid by a gas that is ranked by the label (
 `wpHartAt_jump_gas`: `Lantana/Budget/ToyMach/Rules.lean:63`,
 `:96`). The jump back of the spin loop
 raises the rank, and `rank_lt` refuses it. A pass of a wait pays it, since each pass starts with
-the gas at `ℵ` (`spin_wait_inv`, `Lantana/Budget/ToyMach/Wait.lean:58`). No rule
+the gas at `ℵ` (`spin_wait_inv`, `Lantana/Budget/ToyMach/Ranks/Wait.lean:57`). No rule
 lowers a depth, and no loop got a clock.
 
 Still open: a counting loop, and a call that returns. ToyMach's code has neither. Question 24 is
@@ -253,7 +253,7 @@ every thread of MachCSL holds the counts of `thOwns` (`toy/MachCSL/Ledger.lean:2
 ### 18. Do ToyMach's promises keep their layers?
 
 `eraSpec` puts the primary's and the device's promises at the layer `0` and the secondary's at
-`1` (`Lantana/ToyMach/EraRegistry.lean:140-146`). No layer lies below `0`, and the secondary
+`1` (`Lantana/ToyMach/Ranks/EraRegistry.lean:120-126`). No layer lies below `0`, and the secondary
 waits for a promise at `0` while it carries its own at `1`. So no thread's funds can sit below
 its promise.
 
@@ -265,9 +265,9 @@ The plan funds each thread at the layer of its own promise, which is the form of
 alternative moves the layers up in `eraSpec`.
 
 The port did as planned. Proved: `Budgeted.eraPromise` holds `Budget.unit {k} ℓ d` at the
-promise's own layer `ℓ` (`Lantana/Budget/ToyMach/EraRegistry.lean:32`). The
+promise's own layer `ℓ` (`Lantana/Budget/ToyMach/Ranks/EraRegistry.lean:32`). The
 secondary's funds are at the layer `1`, and it waits on the primary's promise at the layer `0`
-(`spin_wait_flagStored (hL : 0 < L)`, `Lantana/Budget/ToyMach/Harts.lean:160`).
+(`spin_wait_flagStored (hL : 0 < L)`, `Lantana/Budget/ToyMach/Ranks/Harts.lean:159`).
 No layer of `eraSpec` moved.
 
 Judgment: keep the layers. MachCSL can then take the port's answer as it is, and moving the
@@ -337,7 +337,7 @@ The port took over none of the three. It shows the first one as a gap: MachCSL's
 in a counting loop on two promises, and nothing of ToyMach tries that under the budget
 (`docs/budget-machcsl.md`, §2). The device differs the other way: ToyMach's device renews a
 standing promise with a unit at each pop (`dev_loop`,
-`Lantana/Budget/ToyMach/Device.lean:81`), and a device of MachCSL holds no promise.
+`Lantana/Budget/ToyMach/Ranks/Device.lean:78`), and a device of MachCSL holds no promise.
 
 Judgment: take the first one next. It gives ToyMach a hart whose bill has two layers and that
 waits inside a loop, which is the case of the toy kernel with the largest reserve (`sReserve`,
@@ -355,7 +355,7 @@ because that step lands below and the entry pays it (`wpDevAt_top_wit_acc`,
 its fuel, so what comes back is not `Budget.paid B L .large` again.
 
 In the meantime the device pays the pop with a second `.large` of the same unit: one round costs
-`.seq (.call topDepth) .large` (`Lantana/Budget/ToyMach/Device.lean:81`). No depth and
+`.seq (.call topDepth) .large` (`Lantana/Budget/ToyMach/Ranks/Device.lean:104`). No depth and
 no statement changes.
 
 The alternative states the original rule with fuel at a layer, so that the payment comes back
@@ -370,7 +370,7 @@ the store with a witness, is gone since the ledger pays a blocked store.
 unfolded, and a lemma that is stated at `code .spin` needs it folded. `gas_jump` unfolds `code`
 in the goal and in the hypotheses, as the originals do with `simp only [code]`. A jump to a
 lemma at a label applies `wpHartAt_jump_gas` by hand; one proof does
-(`Lantana/Budget/ToyMach/Harts.lean:160`).
+(`Lantana/Budget/ToyMach/Ranks/Harts.lean:193`).
 
 The alternatives are a reducible `code`, or a second form of the tactic that keeps the code
 folded.
@@ -384,7 +384,7 @@ from memory, and the schema takes the fetch as a premise (`wpLoopIn_m_base`,
 `Budget.gas_call (h : μ' < μ)` leaves a gas of the size `μ'`. A block of ToyMach passes the code
 after it as a hypothesis, so its last call leaves no code, and the proof writes the size `0`:
 `Budget.gas_call (μ' := ((0 : Nat) : Measure)) (d' := spinDepth) (by rank_lt) …`
-(`Lantana/Budget/ToyMach/Harts.lean:160`). HeapLang's `gas_unit` computes
+(`Lantana/Budget/ToyMach/Ranks/Harts.lean:204`). HeapLang's `gas_unit` computes
 the size from the code. This is the one measure that a proof of the port writes.
 
 The alternative is a rule `gas G L d μ ⊢ |==> unit G L' d'` for a gas of a size above `0`.
@@ -403,7 +403,8 @@ Inside the namespace `Budgeted` the inner name wins, so the port itself is not a
 that opens both namespaces, as a test does, writes `Budgeted.` in front.
 
 The alternatives are a structure `Depth` with a coercion to `Measure`, which changes
-`Core/Depth.lean` and the tactics `depth_lt` and `depth_le`, or other names for the wrappers.
+`Lantana/Budget/Core/Depth.lean` and the tactics `depth_lt` and `depth_le`, or other names for
+the wrappers.
 
 Judgment: keep the abbreviation. The wrong pick needs both namespaces open and an explicit
 `ToyMach.` in front, and it fails at the first rule that asks a unit.
@@ -413,8 +414,8 @@ Judgment: keep the abbreviation. The wrong pick needs both namespaces open and a
 ToyMach's rules ask raw fuel: `wpHartAt_jump` asks `Obl.fuels B hartLarge`, and the device's
 rules ask `Obl.fuels B ℵ` (`Lantana/ToyMach/RulesAt.lean:268`). The port has a
 second rule for each, which asks a paid cost: five for the steps and four for the promises
-(`Lantana/Budget/ToyMach/Rules.lean`, `EraRegistry.lean`). In HeapLang the tactics hide the step
-rules, so the question did not come up there.
+(`Lantana/Budget/ToyMach/Rules.lean`, `Lantana/Budget/ToyMach/Ranks/EraRegistry.lean`). In
+HeapLang the tactics hide the step rules, so the question did not come up there.
 
 On MachCSL one schema at a bill serves every instruction (`wpLoopIn_m_base`,
 `toy/MachCSL/WpAt.lean:126`). A second rule for it repeats its whole statement.
@@ -427,15 +428,15 @@ wrappers until question 11 says whether the originals retire.
 
 Three proofs of the port are copies. `Budgeted.power_spec` is the original's proof with depths
 for the three reserves and the budgeted specifications of the threads
-(`Lantana/Budget/ToyMach/Programs.lean:35`); `toy_start` and `toy_theorem` copy
+(`Lantana/Budget/ToyMach/Ranks/Programs.lean:34`); `toy_start` and `toy_theorem` copy
 theirs. The original statements fix the reserves `primaryReserve`, `secondaryReserve` and
 `deviceReserve`, so they cannot be applied.
 
 Four more proofs are the originals' but for a few lines. `dev_loop` and `dev_spec_era`
-(`Lantana/Budget/ToyMach/Device.lean:81`, `:221`) differ in three lines: the rule of the pop,
+(`Lantana/Budget/ToyMach/Ranks/Device.lean:78`, `:218`) differ in three lines: the rule of the pop,
 the creation of the promise and the depth. `storeInv_alloc`
-(`Lantana/Budget/ToyMach/Harts.lean:47`) differs in names only. The first lines of
-`spin_wait_gen` (`Lantana/Budget/ToyMach/Wait.lean:111`) are the original's. An original that
+(`Lantana/Budget/ToyMach/Ranks/Harts.lean:46`) differs in names only. The first lines of
+`spin_wait_gen` (`Lantana/Budget/ToyMach/Ranks/Wait.lean:110`) are the original's. An original that
 is general in the one thing that differs would remove each of them.
 
 One copy is avoided: the corollary's proof is now a lemma on items 4 and 5,

@@ -256,8 +256,9 @@ Lantana keeps the shape of §3–§6 and changes where the evidence lives
 - *A level, not a rank.*  The index of `cert`, `bundle`, `sysStep`, `record` and `⊨ₜ[s]` is a
   level `s` of a level order `Lv` (`Level`, `Lantana/Prelude/Level.lean`): a well-founded linear
   order with a least element and successors, which restricts no resource.  The rules at one level
-  have no side condition.  In the tower the levels are the ranks (`Level.ofRank`), and `P ⊨ₜ G`
-  is the guarantee at the rank found for `P` (`Lantana/Trace/Ranks/Guarantee.lean`).
+  have no side condition.  In the tower the levels are the ranks of the world, the ordinals
+  (`Level.ofRank`), and `P ⊨ₜ G` is the guarantee at the rank found for `P`
+  (`Lantana/Trace/Ranks/Guarantee.lean`).
 - *Records are registered.*  A record is the interpretation of a registry entry `.record s G`
   registered at its position (`regEntryInterp`), and a formula and an obligation invariant hold
   the index of that entry: `alwaysIGuarAt s N P G` holds `regIdx j' p (.record s G)` where the

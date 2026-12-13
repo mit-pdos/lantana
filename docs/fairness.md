@@ -43,9 +43,9 @@ from `c` to `c'`.  A language that assumes nothing declares the family at `Idx :
 which everything below is trivial (`hold_empty`, `NeverGranted.of_empty`): programs that wait
 for nothing are verified as before.
 
-The index type is a parameter of the model's ghost state, `ModelGS Idx G` over the ghost signature
-`G` (an `outParam`, so statements do not mention it), since the model records which assumption a
-witness is for.
+The index type is a parameter of the model's ghost state, `ModelGS_gen Idx G` over the ghost
+signature `G` (at a world, `ModelGS Idx GF`; an `outParam`, so statements do not mention it),
+since the model records which assumption a witness is for.
 
 The law `stutter_ungranted` and the side condition of §4 come from one requirement, the limit
 of this design (§7): **a granted attempt is a step that some thread's proof takes.**
