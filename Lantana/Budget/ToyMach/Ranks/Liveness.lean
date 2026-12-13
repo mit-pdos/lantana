@@ -6,12 +6,16 @@ module
 
 public import Lantana.Budget.ToyMach.Programs
 public import Lantana.ToyMach.Liveness
+public import Lantana.ToyMach.Ranks.World
+public import Lantana.ToyMach.Ranks.Harts
+public import Lantana.ToyMach.Ranks.Invariants
 
 /-! # ToyMach with units: the toy's theorem
 
 The toy's theorem (`toy_theorem`), its form under strong fairness (`toy_theorem_of_strongFair`)
 and its corollary (`toy_corollary`), with the statements of `Lantana.ToyMach.Liveness`, from the
-start of the proofs with units (`toy_start`).
+start of the proofs with units (`toy_start`) at the closed world `ToyGF`, whose contents are
+stored at their ranks in the tower.
 See `docs/budget.md`, §10. -/
 
 @[expose] public noncomputable section
@@ -27,7 +31,7 @@ theorem toy_theorem (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior 
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState)) :
     noStuck τ ∧ eventsWellFormed τ ∧ resvSafe τ ∧ secHaltsLive τ ∧ bytesLive τ := by
-  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy (□ₜ toySpec)
+  obtain ⟨⟨h₁, h₂, h₄, h₅⟩, h₃⟩ := toy_adequacy_at (□ₜ toySpec)
     (eventsWellFormed ∧ₜ resvSafe ∧ₜ secHaltsOrOver ∧ₜ devPopsLive)
     (TrProp.and_intro always_toySpec_external_subset_eventsWellFormed
       (TrProp.and_intro always_toySpec_external_subset_resvSafe
