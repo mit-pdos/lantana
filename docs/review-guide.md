@@ -52,6 +52,11 @@ git log --oneline effc218..3bb28fd -- <path>     # its commits
   (`effc218:Lantana/Std.lean`), or where the ranges end (`3bb28fd:Lantana/Trace/TrSpec.lean`). A
   file that the development has under another path than the ranges is listed under the
   development's path, and its remark names the path of the ranges.
+- In the development a class, a structure or an entry point of the library over the interface is
+  named `X_gen`, and `X`, in the same namespace, is its form at a world, in a module `AtWorld.lean`
+  of a directory `Ranks/` (`docs/naming.md`, §2). The ranges have no forms at a world: where a
+  remark reports what a range did to `X` (`ModelGS Idx`, `InvHeapGS`), the development's
+  declaration is `X_gen`.
 - A row whose three range cells are empty is a file that no range changed. Such files with one
   remark share a row, with the alternatives of the path in braces.
 - The columns `machine`, `fuel-study` and `cleanup` say what each range did to the file: `new +n`
@@ -200,15 +205,18 @@ decreasing order of what a mistake would cost.
      rank of the tower `Lantana/ProgramLogic/Combined/Claims.lean`, and the claims of a world,
      declared once, `Lantana/ProgramLogic/Combined/WorldClaims.lean`.
    - The new rules of `Lantana/Trace/TemporalFormulaRules.lean`, and `Lantana/Trace/CrashRegistry/`.
-   - The classes at a world, with which the examples and the tests are stated: the five modules
-     `AtWorld.lean` of the directories `Ranks/` (`docs/port-redesign.md`, §7).
+   - The forms at a world, with which the examples, the tests and ToyMach's verified system are
+     stated: the five modules `AtWorld.lean` of the directories `Ranks/`, where each `X` is the
+     general `X_gen` at the indices of a world (`docs/port-redesign.md`, §7), and the ranks of a
+     world, the ordinals, in `Lantana/BaseLogic/Ranks/OrdinalRank.lean`.
    - `Lantana/ToyMach/Rules.lean` and `RulesAt.lean`, with the definitions `wpHartAt`, `wpDevAt` and
      `wpPower` of `BaseLemmas.lean` that they are stated in.
    - `Lantana/Budget/Core/Fund.lean` and `Gas.lean`, and `Lantana/Budget/ToyMach/Rules.lean`.
 3. **The model behind the interface.** `Lantana/BaseLogic/Model/OForest.lean`, `OFair.lean`,
    `MUpd.lean` and `OPreds.lean` hold most of the model's new code. The end-to-end theorems mention
-   the model only through the class `ModelGS` in the hypothesis of the adequacy theorems, so a
-   definition there cannot change what a proved theorem says; read them for maintainability. The
+   the model only through the class `ModelGS_gen` (at a world `ModelGS`) in the hypothesis of the
+   adequacy theorems, so a definition there cannot change what a proved theorem says; read them
+   for maintainability. The
    same holds of the models of the logic, the tower of `no-step-index/NoStepIndex/Model/Tower/` and
    the flat model of `no-step-index/NoStepIndex/Model/Inv/Flat.lean`, and of world satisfaction
    (`no-step-index/NoStepIndex/Model/Inv/`), which the adequacy theorems reach through the
@@ -235,7 +243,7 @@ The development adds the levels of the trace layer (`Level.lean`, `OrdinalLevel.
 | `Lantana/Prelude/NatMap.lean` | new +218 |  | +52 −17 | `NatMap` and `NatSet`, the carriers of the maps and sets of ids. The pointwise relations moved here from `Lantana/BaseLogic/Obligation.lean`, generalised from `OidMap` and renamed `MapForall2`, `CondRel` and `RelPreservesCond`. `NatMap.fresh`, a key not in a map, replaces `freshOid` and `Obls.fresh`. Cleanup: the four lemmas on `MapForall2` that had stayed in `Lantana/BaseLogic/Model/MapBigOp.lean` moved here. |
 | `Lantana/Prelude/Ids.lean` | +59 −14 |  | +41 −0 | `Oid`, `Oids`, `OidMap` are renamed `OblId`, `OblIds`, `OblMap`. New: `ThreadMap`, the ids of fairness witnesses (`FairWitId`, `FairWitIds`, `FairWitMap`) and lemmas on sets and maps of obligations. Cleanup: `OblIds.exists_max_rank` and `OblIds.exists_leaf` moved here from `Lantana/ProgramLogic/OblForestRules.lean`, and `OblIds.insert_empty` is new. |
 | `Lantana/Prelude/Level.lean` |  |  |  | The order along which the trace layer certifies its evidence, `Level`: a well-founded strict linear order with a least element `Level.zero` and successors `Level.succ`, and a classical binary maximum `Level.max`. A level restricts no resource; the ranks of a tower are one order of levels (`Lantana/BaseLogic/Ranks/Level.lean`). |
-| `Lantana/Prelude/OrdinalLevel.lean` |  |  |  | The ordinals of every universe as levels (`Ordinal.instLevel`), with no rank, for a development over a model without ranks. Only `Lantana/HeapLang/Examples/Cameras.lean` imports it. |
+| `Lantana/Prelude/OrdinalLevel.lean` |  |  |  | The ordinals of every universe as levels (`Ordinal.instLevel`), with no rank, for a development over a model without ranks. `Lantana/HeapLang/Examples/Cameras.lean` imports it, and `Lantana/BaseLogic/Ranks/Level.lean`, which checks that at the ordinals it is the order of the ranks. |
 | `Lantana/Prelude.lean` | +4 −0 |  |  | Aggregator. In the ranges: imports the four new modules. It also imports `Level`, and not `OrdinalLevel`. |
 
 ## 6. `Temporal`
@@ -315,16 +323,18 @@ The flat model (`Flat.lean`): a ghost resource and one registry of invariants, w
 no rank.
 
 The tower (`Ranks/`): the tower of worlds as a model of the interface, its world signatures and
-propositions `IProp GF` with the vocabulary of ranks and of the floor, the invariant state
+propositions `IProp GF` with the vocabulary of ranks and of the floor, the ranks of every world
+(the ordinals, with numerals and the comparisons by instance search), the invariant state
 `InvGS GF`, the native storage of a body of a rank, closed worlds, the ranks of the assertions of
-the first two parts, and the classes of the layer at a world.
+the first two parts, and the forms of the layer's classes at a world.
 
 Judgment: read `Lantana/BaseLogic/Logic.lean`, and `Lantana/BaseLogic/Model/OForest.lean`,
 `OFair.lean`, `MUpd.lean` and `OPreds.lean` in full, and skim the rest. Program proofs see the
 model only through the interface of section 9.
 
-Tests: `LantanaTest/Cameras.lean`, `ClosedWorld.lean`, `FUpd.lean`, `IrisIdioms.lean`,
-`Model.lean`, `OSat.lean`, `OWit.lean`, `OForest.lean`, `OFair.lean`, `OPreds.lean`.
+Tests: `LantanaTest/Cameras.lean`, `ClosedWorld.lean`, `Ranks.lean`, `FUpd.lean`,
+`IrisIdioms.lean`, `Model.lean`, `OSat.lean`, `OWit.lean`, `OForest.lean`, `OFair.lean`,
+`OPreds.lean`.
 
 | File | `machine` | `fuel-study` | `cleanup` | Remark |
 |---|---|---|---|---|
@@ -339,7 +349,7 @@ Tests: `LantanaTest/Cameras.lean`, `ClosedWorld.lean`, `FUpd.lean`, `IrisIdioms.
 | `3bb28fd:Lantana/BaseLogic/LaterPersistent.lean` | new +81 |  | +4 −3 | Not in the development, which has no later. In the ranges: two cases in which a later commutes with `∗` or `∃`, for the crash registry. |
 | `3bb28fd:Lantana/BaseLogic/RUpd.lean` | +30 −90 |  |  | Not in the development: the fancy update is the package's `NoStepIndex.fupd` (`Lantana/BaseLogic/Mask/FUpd.lean`). In the ranges: renames to Iris-Lean's suffixes. |
 | `3bb28fd:Lantana/BaseLogic/LaterCredits.lean` | +77 −122 |  | +1 −1 | Not in the development, which has no later credits. In the ranges: renames, and Iris-Lean's credits over Lantana's update. |
-| `Lantana/BaseLogic/FUpd.lean` | +51 −98 |  | +2 −2 | The fancy update `\|={E₁,E₂}=> P` of `Lantana/BaseLogic/Mask/FUpd.lean` under Iris-Lean's names, the pure facts under updates (`fupd_pure_keep`), and soundness (`fupd_soundness`, `fupd_soundness_emp`), also with the decoder chosen after a basic update (`fupd_soundness_emp_dec_late`). In the ranges, where it was the fancy update of the tower at `InvGS GF`: renames, and Iris-Lean's credit classes in place of three lemmas on credits. |
+| `Lantana/BaseLogic/FUpd.lean` | +51 −98 |  | +2 −2 | The fancy update `\|={E₁,E₂}=> P` of `Lantana/BaseLogic/Mask/FUpd.lean` under Iris-Lean's names, the pure facts under updates (`fupd_pure_keep`), and soundness (`fupd_soundness`, `fupd_soundness_emp_gen`, whose form at a world is `fupd_soundness_emp` of `Lantana/BaseLogic/Ranks/AtWorld.lean`), also with the decoder chosen after a basic update (`fupd_soundness_emp_dec_late`). In the ranges, where it was the fancy update of the tower at `InvGS GF`: renames, and Iris-Lean's credit classes in place of three lemmas on credits. |
 | `Lantana/BaseLogic/GhostMapP.lean` | moved +47 −47 |  | +0 −2 | Moved from `Lantana/Examples/`. Ghost maps over `PROP` at a camera of `G`, with keys and values in any universe. `ghostMapP_auth` and `ghostMapP_elem` are renamed `ghostMapPAuth` and `ghostMapPElem`, with their lemmas. |
 | `Lantana/BaseLogic/LockLevel.lean` | moved +10 −12 |  | +1 −1 | Moved from `Lantana/Examples/`. The ghost state of the levels of the ticket locks. Two renames: `lockLevelLb_of_lockLevel`, `lockLevel_lockLevelLb_valid`. |
 | `Lantana/BaseLogic/MonoListP.lean` | +63 −63 |  |  | Renames: `MonoListGP` to `MonoListPG`, and `auth_own`, `lb_own`, `idx_own` with their lemmas to `authOwn`, `lbOwn`, `idxOwn`. Two lemmas keep the old words, as in Iris-Lean: `idx_agree` and `auth_idx_lookup`. |
@@ -360,26 +370,27 @@ Tests: `LantanaTest/Cameras.lean`, `ClosedWorld.lean`, `FUpd.lean`, `IrisIdioms.
 | `Lantana/BaseLogic/FairWitness.lean` | new +162 |  | +21 −3 | The pure part of fairness witnesses. A witness waits with a natural bound above the counter of its assumption, or is granted. `Move` is a step, `Extends` a round that adds witnesses, and `FairInvLb` the lower bound that adequacy keeps. Cleanup: `FairWitnesses.Extends.delete` moved here from `Lantana/BaseLogic/Model/OFair.lean`. |
 | `Lantana/BaseLogic/Model/OPredsBase.lean` | +121 −128 |  | +2 −1 | The predicates of obligations and witnesses that do not involve the forest (`oblAssigned`, `oblFuel`, `witCred`, `witFuels`). Two new lemmas, `collectFuels_insert` and `collectFuels_decr`, are factored out of the proofs of `witFuels_add` and `witFuels_decr` so that `OFair.lean` can use them; the other changed lines follow renames. |
 | `Lantana/BaseLogic/Model/OFair.lean` | new +803 |  | +9 −20 | The ghost state of fairness witnesses. The grants of every assumption are counted: `counts` and `count` are the user's half of the exact counts, `granted` a lower bound. A witness records the count at its allocation and its bound. The invariant is `ofair FW`. Check: the credits of fairness witnesses live in the cameras of `OWit`, under a name map of their own whose keys are typed `OblId`. Read in full, with `docs/fairness.md`. Cleanup: its private `extends_delete` moved to `FairWitness.lean` as `FairWitnesses.Extends.delete`. |
-| `Lantana/BaseLogic/Model/MUpd.lean` | +365 −258 |  | +11 −3 | `ModelGS Idx` indexes the fairness assumptions, and `modelInterp` takes the fairness witnesses and the crash map. `mupd n` no longer fixes the thread count, and a round may add fairness witnesses. `mprog` moves the counters of the assumptions, and `mphys` ends with a model update and the crash round `mcrash`. New: `mprog_run`, `mphys_run`. Cleanup: `Model.mupd_mono` is public. Read in full. |
+| `Lantana/BaseLogic/Model/MUpd.lean` | +365 −258 |  | +11 −3 | `ModelGS_gen Idx` indexes the fairness assumptions, and `modelInterp` takes the fairness witnesses and the crash map. `mupd n` no longer fixes the thread count, and a round may add fairness witnesses. `mprog` moves the counters of the assumptions, and `mphys` ends with a model update and the crash round `mcrash`. New: `mprog_run`, `mphys_run`. Cleanup: `Model.mupd_mono` is public. Read in full. |
 | `Lantana/BaseLogic/Model/OPreds.lean` | +533 −303 |  | +16 −73 | The forest operations as model updates, behind the rules of section 9. New: `thActive`, the updates of the bill (`bill_kids_subset_mupd`, `bill_resync_mupd`, `bill_erase_discharged_mupd`), the rank of a forest (`kids_rank_mupd`), the allocation of a fairness witness (`fair_alloc_mupd`), and the rounds of a step with crashes and forks. `mprog_step_kids` takes the thread's bill instead of its children, and the cleanup names it `mprog_step_bill`. Read in full. |
 | `Lantana/BaseLogic/Model.lean` | +8 −5 |  |  | Aggregator of the obligation model, with the overview of its modules. |
 | `Lantana/BaseLogic/Flat.lean` |  |  |  | The flat model of the logic: `NoStepIndex.Flat.FlatProp (GRes G) K`, a ghost resource of the cameras `G` and one registry of invariants with labels `K`, at any decoder. A name of the registry admits every label (`Flat.instLogicG`), and masked updates are sound at a decoder chosen after a basic update. It has no rank. |
 | `Lantana/BaseLogic/Ranks/Logic.lean` |  |  |  | The tower of worlds as a model of the logic: the propositions `NoStepIndex.IProp I (GRes G) F`, with ownership of the base (`Tower.instGhostG`) and the registry of invariants of the tower, whose name `(r, i)` has the local name `i` (`Tower.instLogicG`); masked updates are sound at a decoder chosen after a basic update. |
 | `Lantana/BaseLogic/Ranks/Ghost/Own.lean` |  |  |  | `iOwn γ a` fits at every rank (`fits_iOwn`) and has the least rank (`iOwn_hasRank`). |
-| `Lantana/BaseLogic/Ranks/IProp.lean` |  |  |  | `WorldSig`, a world signature: the rank order, the cameras of the first-order ghost state, the ghost state at the ranks with the registry of invariants among its components, and the application labels. `IProp GF` is the type of propositions of its tower, `IPropAt GF r` those that fit at `r`, and the vocabulary of ranks and of the floor is the package's (`HasRank`, `Fits`, `RankLe`, `floor`). |
-| `Lantana/BaseLogic/Ranks/Level.lean` |  |  |  | The ranks of a tower as levels (`Level.ofRank`), with the same least element and successors. |
+| `Lantana/BaseLogic/Ranks/OrdinalRank.lean` |  |  |  | The ranks of a world, the ordinals, with their numerals, `+` and `max`, which are the operations of the rank order (`Rank.zero_eq_zero`, `Rank.succ_eq_add_one`, `Rank.max_eq_max`), so that `Rank.succ r` and `r + 1` are two spellings of one rank. By instance search: the number of a finite rank (`RankValue`), a rank above another (`RankOffset`), the maximum of numerals (`RankEq.max_numeral`), comparisons (`RankLe.offset`), and the instances of `RankEq` and `RankLe` at `0`, `a + 1` and `max a b`; the tactic `rank_decide` decides comparisons. All of it holds at every world, a variable one included. |
+| `Lantana/BaseLogic/Ranks/IProp.lean` |  |  |  | `WorldSig`, a world signature: the cameras of the first-order ghost state, the ghost state at the ranks with the registry of invariants among its components, and the application labels. It has no rank order: the ranks of every world are the ordinals (`WorldSig.I`, `Ordinals.Ordinal.{u}` for `GF : WorldSig.{u}`). `IProp GF` is the type of propositions of its tower, `IPropAt GF r` those that fit at `r`, and the vocabulary of ranks and of the floor is the package's (`HasRank`, `Fits`, `RankLe`, `floor`). |
+| `Lantana/BaseLogic/Ranks/Level.lean` |  |  |  | The ranks of a tower as levels (`Level.ofRank`), with the same least element and successors, so that the maximum of levels is that of ranks (`Level.max_eq_rank_max`). At the ordinals, the ranks of a world, `Level.ofRank` and the levels `Ordinal.instLevel` of `Lantana/Prelude/OrdinalLevel.lean` are one instance up to the unfolding of instances, which an `example` checks. |
 | `Lantana/BaseLogic/Ranks/Mask/CoPset.lean` |  |  |  | The names of a mask in the tower are its local names at every rank (`Mask.names_tower`). |
 | `Lantana/BaseLogic/Ranks/Mask/FUpd.lean` |  |  |  | `InvGS GF`, the invariant state of a world signature: a stratified interpretation of the application labels, which gives the decoder (`InvGS.toDecGS`), so that the fancy update of `IProp GF` is that of `Lantana/BaseLogic/Mask/FUpd.lean`. |
 | `Lantana/BaseLogic/Ranks/Mask/Invariants.lean` |  |  |  | Native storage: a body `P` of rank `r` is stored under the label of its own representative (`Stored.native`), so `inv N P` needs no other premise. That handle is the tower's `invP` (`inv_eq_invP`), of rank `Rank.succ r` (`HasRank.inv`), and its floor at `r` is `False` (`floor_inv`). The handle of a label of rank `r` fits at `Rank.succ r` (`fits_invL`) and has that rank by instance (`HasRank.invL`). |
 | `Lantana/BaseLogic/Ranks/Names.lean` |  |  |  | The names and labels of a world: `GF.NameAt r`, the names of rank `r` (the application labels over the propositions that fit at `r`); `GF.Labels`, the labels of the world (a rank, and at it a native label or a name); `GF.label r u`, the label of the name `u` of rank `r`. |
-| `Lantana/BaseLogic/Ranks/ClosedWorld.lean` |  |  |  | `WorldSig.closedWith G N`, the closed world of the cameras `G` with the names `N` at every rank: ranks `Ordinals.Ordinal`, the registry of invariants over the labels of the names as its ghost state at the ranks, and the names written as elements of `N` by coercion (`name`, `ofName`). It is a `def`, so that the instances stated over a world signature are found at it. `WorldSig.closed G` is `closedWith G PEmpty`, the closed world with no names, with the empty interpretation `WorldSig.closed.invGS`. At the ranks of every closed world: numerals, `+` and `max`, the number of a finite rank by instance search (`WorldSig.closedWith.RankValue`, `rankEq_max`), and comparisons by evaluation (`RankLe.closed`, `rank_decide`). |
+| `Lantana/BaseLogic/Ranks/ClosedWorld.lean` |  |  |  | `WorldSig.closedWith G N`, the closed world of the cameras `G` with the names `N` at every rank: the registry of invariants over the labels of the names as its ghost state at the ranks, and the names written as elements of `N` by coercion (`name`, `ofName`); its ranks are the ordinals, as at every world. It is a `def`, so that the instances stated over a world signature are found at it. `WorldSig.closed G` is `closedWith G PEmpty`, the closed world with no names, with the empty interpretation `WorldSig.closed.invGS`. |
 | `Lantana/BaseLogic/Ranks/Ghost/Lib/{GhostVar,GhostMap,MonoNat,MonoZ,MonoList,GenHeap}.lean` |  |  |  | The assertions of the ghost-state libraries own ghost state in the base: they have the least rank. |
 | `Lantana/BaseLogic/Ranks/{GhostMapP,LockLevel,MonoListP}.lean` |  |  |  | The same for the ghost state in any universe and the lock levels. |
 | `Lantana/BaseLogic/Ranks/CInvariants.lean` |  |  |  | A token of a cancelable invariant has the least rank, and the cancelable invariant of a body of rank `r` the next rank. |
 | `Lantana/BaseLogic/Ranks/InvHeap.lean` |  |  |  | The body and the assertions of invariant locations have the least rank, and the invariant the next one. |
 | `Lantana/BaseLogic/Ranks/Model/{OSat,OWit,ModelHistory,OForest,OFair,MUpd,OPreds}.lean` |  |  |  | The assertions and the interpretations of the model own ghost state in the base: they have the least rank. |
 | `Lantana/BaseLogic/Ranks/Model/{OInv,OPredsBase}.lean` |  |  |  | The content of an obligation invariant has the larger of the ranks of its two parts, and the invariant the next rank (`oinv_hasRank`, `oblInv_hasRank`); the other predicates of `Lantana/BaseLogic/Model/OPredsBase.lean` have the least rank. |
-| `Lantana/BaseLogic/Ranks/AtWorld.lean` |  |  |  | The classes of the layer at a world: for a class `C` over a ghost signature, `Lantana.World.C` takes a world `GF` in its place (`ModelGS Idx GF`, `GhostVarG GF A`, `GhostMapG GF K V H`, …) and is exported beside `C`. Also soundness at a world (`fupd_soundness_emp GF`) and the fancy update at the invariant state of a world (`InvGS.fupd`). See `docs/port-redesign.md`, §7.1. An instance of a class at a ghost signature `G` is one at every closed world of `G` (`WorldSig.closedWith G N`). |
+| `Lantana/BaseLogic/Ranks/AtWorld.lean` |  |  |  | The classes of the layer at a world: for a class `C_gen` over a ghost signature, `C`, in the same namespace, is its form at a world `GF`, an abbreviation (`ModelGS Idx GF := ModelGS_gen Idx GF.G`, `GhostVarG GF A`, `GhostMapG GF K V H`, …), and `ModelGS.ofNames γ` the model's ghost state at names. Also soundness at a world (`fupd_soundness_emp GF`, the form of `fupd_soundness_emp_gen`) and the fancy update at the invariant state of a world (`InvGS.fupd`). See `docs/port-redesign.md`, §7.1, and `docs/naming.md`, §2. An instance of a class at a ghost signature `G` is one at every closed world of `G` (`WorldSig.closedWith G N`). |
 | `Lantana/BaseLogic/Ranks.lean` |  |  |  | Aggregator of the tower side of the layer. |
 | `Lantana/BaseLogic.lean` | +5 −0 |  |  | Aggregator of the layer, with `Ranks`. In the ranges: imports the five new or moved modules. |
 
