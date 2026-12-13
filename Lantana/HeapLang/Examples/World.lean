@@ -41,13 +41,16 @@ abbrev HeapStateGpreS (GF : WorldSig.{u}) := HeapLang.Examples.HeapStateGpreS GF
 
 end Lantana.World
 
-namespace Lantana.WorldSig.closed
+namespace Lantana.WorldSig.closedWith
+
+universe v
 
 /-- The cameras of HeapLang's ghost state at a closed world are those of its cameras. -/
-instance heapStateGpreS {G : Ghost.GSig.{u + 1}} [h : HeapLang.Examples.HeapStateGpreS G] :
-    HeapLang.Examples.HeapStateGpreS (WorldSig.closed G).G := h
+instance heapStateGpreS {G : Ghost.GSig.{max (u + 1) (v + 1)}} {N : Type v}
+    [h : HeapLang.Examples.HeapStateGpreS G] :
+    HeapLang.Examples.HeapStateGpreS (WorldSig.closedWith.{u, v} G N).G := h
 
-end Lantana.WorldSig.closed
+end Lantana.WorldSig.closedWith
 
 namespace Lantana.HeapLang.Examples
 

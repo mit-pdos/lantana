@@ -78,14 +78,14 @@ export Lantana.World.lwp (Hyp Iface CallSpec)
 
 end Lantana.lwp
 
-namespace Lantana.WorldSig.closed
+namespace Lantana.WorldSig.closedWith
 
-universe u
+universe u v
 
-variable {G : Ghost.GSig.{u + 1}}
+variable {G : Ghost.GSig.{max (u + 1) (v + 1)}} {N : Type v}
 
 instance regGpreS {Expr State Event : Type}
-    [h : Lantana.RegGpreS Expr State Event Ordinals.Ordinal.{u} G] :
-    Lantana.RegGpreS Expr State Event (closed G).I (closed G).G := h
+    [h : Lantana.RegGpreS Expr State Event Ordinals.Ordinal.{max u v} G] :
+    Lantana.RegGpreS Expr State Event (closedWith.{u, v} G N).I (closedWith.{u, v} G N).G := h
 
-end Lantana.WorldSig.closed
+end Lantana.WorldSig.closedWith

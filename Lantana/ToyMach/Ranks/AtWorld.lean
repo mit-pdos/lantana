@@ -40,11 +40,11 @@ export Lantana.World (ToyGpreS ToyGS EraLabels)
 
 end Lantana.ToyMach
 
-namespace Lantana.WorldSig.closed
+namespace Lantana.WorldSig.closedWith
 
-universe u
+universe u v
 
-instance toyGpreS {G : Ghost.GSig.{u + 1}} [h : ToyMach.ToyGpreS G] :
-    ToyMach.ToyGpreS (closed G).G := h
+instance toyGpreS {G : Ghost.GSig.{max (u + 1) (v + 1)}} {N : Type v} [h : ToyMach.ToyGpreS G] :
+    ToyMach.ToyGpreS (closedWith.{u, v} G N).G := h
 
-end Lantana.WorldSig.closed
+end Lantana.WorldSig.closedWith

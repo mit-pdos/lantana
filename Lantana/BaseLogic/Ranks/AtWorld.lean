@@ -26,8 +26,8 @@ For a class `C` of the base logic over a ghost signature, `Lantana.World.C` take
 its place (`ModelGS Idx GF := Lantana.ModelGS Idx GF.G`, `GhostVarG GF A`, `GhostMapG GF K V H`,
 …) and is exported beside `C`, so that `C` reads at a world or at a ghost signature by the type
 of its argument; `fupd_soundness_emp GF` is soundness at a world and `InvGS.fupd` the fancy
-update at its invariant state. At a closed world `WorldSig.closed G` the cameras of `G` are
-found: an instance at `G` is an instance at `(WorldSig.closed G).G`. -/
+update at its invariant state. At a closed world (`WorldSig.closedWith G N`, `WorldSig.closed G`)
+the cameras of `G` are found: an instance at `G` is one at `(WorldSig.closedWith G N).G`. -/
 
 @[expose] public section
 
@@ -162,57 +162,58 @@ end Lantana.Model
 
 /-! ## The cameras of a closed world
 
-Each instance of a class at a ghost signature `G` is one at the closed world of `G`. -/
+Each instance of a class at a ghost signature `G` is one at every closed world of `G`. -/
 
-namespace Lantana.WorldSig.closed
+namespace Lantana.WorldSig.closedWith
 
 open Iris Iris.Std Lantana.Model
 
-universe u
+universe u v
 
-variable {G : Ghost.GSig.{u + 1}}
+variable {G : Ghost.GSig.{max (u + 1) (v + 1)}} {N : Type v}
 
-instance elemG {A : Type _} [ORA A] [h : Ghost.ElemG G A] : Ghost.ElemG (closed G).G A := h
+instance elemG {A : Type _} [ORA A] [h : Ghost.ElemG G A] :
+    Ghost.ElemG (closedWith.{u, v} G N).G A := h
 
 instance ghostMapG {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
-    [h : Lantana.GhostMapG G K V H] : Lantana.GhostMapG (closed G).G K V H := h
+    [h : Lantana.GhostMapG G K V H] : Lantana.GhostMapG (closedWith.{u, v} G N).G K V H := h
 
 instance ghostVarG {A : Type _} [h : Lantana.GhostVarG G A] :
-    Lantana.GhostVarG (closed G).G A := h
+    Lantana.GhostVarG (closedWith.{u, v} G N).G A := h
 
 instance monoListG {α : Type _} [h : Lantana.MonoListG G α] :
-    Lantana.MonoListG (closed G).G α := h
+    Lantana.MonoListG (closedWith.{u, v} G N).G α := h
 
-instance monoNatG [h : Lantana.MonoNatG G] : Lantana.MonoNatG (closed G).G := h
+instance monoNatG [h : Lantana.MonoNatG G] : Lantana.MonoNatG (closedWith.{u, v} G N).G := h
 
-instance monoZG [h : Lantana.MonoZG G] : Lantana.MonoZG (closed G).G := h
+instance monoZG [h : Lantana.MonoZG G] : Lantana.MonoZG (closedWith.{u, v} G N).G := h
 
 instance genHeapPreS {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
-    [h : Lantana.genHeapPreS L V G H] : Lantana.genHeapPreS L V (closed G).G H := h
+    [h : Lantana.genHeapPreS L V G H] : Lantana.genHeapPreS L V (closedWith.{u, v} G N).G H := h
 
 instance ghostMapPG {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
-    [h : Lantana.GhostMapPG G K V H] : Lantana.GhostMapPG (closed G).G K V H := h
+    [h : Lantana.GhostMapPG G K V H] : Lantana.GhostMapPG (closedWith.{u, v} G N).G K V H := h
 
-instance lockLevelG [h : Lantana.LockLevelG G] : Lantana.LockLevelG (closed G).G := h
+instance lockLevelG [h : Lantana.LockLevelG G] : Lantana.LockLevelG (closedWith.{u, v} G N).G := h
 
 instance monoListPG {α : Type _} [h : Lantana.MonoListPG G α] :
-    Lantana.MonoListPG (closed G).G α := h
+    Lantana.MonoListPG (closedWith.{u, v} G N).G α := h
 
-instance cInvG [h : Lantana.CInvG G] : Lantana.CInvG (closed G).G := h
+instance cInvG [h : Lantana.CInvG G] : Lantana.CInvG (closedWith.{u, v} G N).G := h
 
 instance invHeapGpreS {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
-    [h : Lantana.InvHeapGpreS L V G H] : Lantana.InvHeapGpreS L V (closed G).G H := h
+    [h : Lantana.InvHeapGpreS L V G H] : Lantana.InvHeapGpreS L V (closedWith.{u, v} G N).G H := h
 
 instance modelGpreS {Idx : Type} [h : Lantana.ModelGpreS Idx G] :
-    Lantana.ModelGpreS Idx (closed G).G := h
+    Lantana.ModelGpreS Idx (closedWith.{u, v} G N).G := h
 
-instance oSatGpreS [h : Model.OSatGpreS G] : Model.OSatGpreS (closed G).G := h
+instance oSatGpreS [h : Model.OSatGpreS G] : Model.OSatGpreS (closedWith.{u, v} G N).G := h
 
-instance oWitGpreS [h : Model.OWitGpreS G] : Model.OWitGpreS (closed G).G := h
+instance oWitGpreS [h : Model.OWitGpreS G] : Model.OWitGpreS (closedWith.{u, v} G N).G := h
 
-instance oForestGpreS [h : Model.OForestGpreS G] : Model.OForestGpreS (closed G).G := h
+instance oForestGpreS [h : Model.OForestGpreS G] : Model.OForestGpreS (closedWith.{u, v} G N).G := h
 
 instance oFairGpreS {Idx : Type} [h : Model.OFairGpreS Idx G] :
-    Model.OFairGpreS Idx (closed G).G := h
+    Model.OFairGpreS Idx (closedWith.{u, v} G N).G := h
 
-end Lantana.WorldSig.closed
+end Lantana.WorldSig.closedWith
