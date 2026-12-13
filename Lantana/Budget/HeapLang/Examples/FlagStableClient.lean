@@ -29,7 +29,7 @@ open Lantana.HeapLang.Examples.FlagClient.Budgeted (writerDepth readerDepth flag
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- The writer sets the flag, discharging its obligation `k`, and returns. -/
@@ -135,7 +135,7 @@ instance clientRes_hasRank :
 /-- From the threads' tokens, the flag's location and the threads' running handles, empty sets
 of children and empty bills: the flag, the commitments, and the `lWP`s from them. -/
 theorem flagClient_pre :
-    threadExpr (PROP := IProp GF) 0 [] hl(v(&writer) #()) ⊢ threadExpr 1 [] hl(v(&reader) #()) -∗
+    (threadExpr 0 [] hl(v(&writer) #()) : IProp GF) ⊢ threadExpr 1 [] hl(v(&reader) #()) -∗
       xLoc ↦ some v0 -∗ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗ thActive 1 -∗
       thKids 1 ∅ -∗ thCarriers 1 ∅ -∗
       |={⊤}=>m clientRes ∗
@@ -228,7 +228,7 @@ end Specs
 /-! ## The guarantee -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- Inferred: the names are ghost existentials, the flag's predicates are unfolded. -/
@@ -244,16 +244,16 @@ section Adequacy
 
 /-- The initial resources of the threads, and their `lWP`s (the common part of the adequacy
 proofs). -/
-theorem flagClient_init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF.G]
-    [TemporalGS Exp State Empty ExGF.I ExGF.G] [FairChoices Idx] (hs : HeapStateGS ExGF.G) :
-    letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+theorem flagClient_init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF]
+    [TemporalGS Exp State Empty ExGF] [FairChoices Idx] (hs : HeapStateGS ExGF) :
+    letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     bigSepM (M := HeapF) (fun l v => l ↦ v) σ0.heap ∗
       ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢
       ([∗list] j ∈ List.range tp0.length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅) -∗
       |={⊤}=>m clientRes ∗
         (clientRes -∗
           |={⊤}=>m [∗list] j ↦ e ∈ tp0, lWP e @ j; ⊤ {{ lwp.liftTerm j clientPost }}) := by
-  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   iintro ⟨Hl, HT⟩ HG
   rw [show List.range (List.length tp0) = [0, 1] from rfl]
   icases BigSepL.bigSepL_cons.mp $$ HG with ⟨⟨HA0, HG0, HB0⟩, HG⟩
@@ -282,7 +282,7 @@ theorem flagClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBe
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
-  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), clientPost
   isplitl [Hσ]
@@ -308,11 +308,11 @@ theorem flagClient_safety_of (j : ThreadId) (hj : j < tp0.length) (Φ : ThreadId
     (hΦ : ∀ v, ClientVal j v → Φ j v) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris j Φ τ := by
-  refine lwp_adequacy_safety (PROP := IProp ExGF) σ0 tp0 j Φ τ hbeh hfair
+  refine lwp_adequacy_safety (GF := ExGF) σ0 tp0 j Φ τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit hj ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
-  letI : HeapGS ExGF.I ExGF.G := { toTemporalGS := ‹_›, toHeapStateGS := hs }
+  letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), clientPost
   isplit

@@ -24,9 +24,9 @@ open scoped Lantana.TrProp
 section Open
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G]
-  [StateInterp Expr State Event (IProp GF)]
+  [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
 /-- An existential over `Fuel : Type 2` whose body depends on the witness is trace-visible. -/
@@ -45,8 +45,8 @@ example (N : Namespace) (s : GF.I) :
 
 /-- An existential over a proposition is ghost. -/
 example (s : GF.I) (φ ψ : Prop) :
-    TrProp.inferredAt (Expr := Expr) (State := State)
-      (PROP := IProp GF) s iprop(∃ _ : φ, ⌜ψ⌝) = ⌜ψ⌝ₜ :=
+    TrProp.inferredAt (Expr := Expr) (State := State) s (iprop(∃ _ : φ, ⌜ψ⌝) : IProp GF) =
+      ⌜ψ⌝ₜ :=
   rfl
 
 /-- Checking mode: an existential is trace-visible against an existential target over the
@@ -64,8 +64,8 @@ example (N : Namespace) :
 /-- A big separating conjunction over a list: the guarded family of the elements'
 guarantees. -/
 example (s : GF.I) (l : List Nat) (f : Nat → Prop) :
-    TrProp.inferredAt (Expr := Expr) (State := State)
-      (PROP := IProp GF) s iprop([∗list] x ∈ l, ⌜f x⌝) =
+    TrProp.inferredAt (Expr := Expr) (State := State) s
+      (iprop([∗list] x ∈ l, ⌜f x⌝) : IProp GF) =
       ∀ₜ (k : Nat), ∀ₜ (x : Nat), (⌜l[k]? = some x⌝ₜ →ₜ ⌜f x⌝ₜ) :=
   rfl
 
@@ -141,9 +141,9 @@ section Closed
 open Cameras
 
 variable {Idx Expr State Event Val : Type} [Language Expr State Event Val]
-  [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event).G]
-  [TemporalGS Expr State Event (modelSig Idx Expr State Event).I (modelSig Idx Expr State Event).G]
-  [StateInterp Expr State Event (IProp (modelSig Idx Expr State Event))]
+  [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event)]
+  [TemporalGS Expr State Event (modelSig Idx Expr State Event)]
+  [StateInterp Expr State Event (modelSig Idx Expr State Event)]
   [Fairness.Assumptions Idx Expr State]
 
 local notation "W" => modelSig Idx Expr State Event
@@ -237,9 +237,9 @@ section MonoRank
 open Cameras
 
 variable {Idx Expr State Event Val : Type} [Language Expr State Event Val]
-  [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event).G]
-  [TemporalGS Expr State Event (modelSig Idx Expr State Event).I (modelSig Idx Expr State Event).G]
-  [StateInterp Expr State Event (IProp (modelSig Idx Expr State Event))]
+  [Crash Expr State Event Val] [ModelGS Idx (modelSig Idx Expr State Event)]
+  [TemporalGS Expr State Event (modelSig Idx Expr State Event)]
+  [StateInterp Expr State Event (modelSig Idx Expr State Event)]
   [Fairness.Assumptions Idx Expr State]
 
 local notation "W" => modelSig Idx Expr State Event

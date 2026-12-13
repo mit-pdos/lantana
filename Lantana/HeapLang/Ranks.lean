@@ -11,4 +11,5 @@ public import Lantana.HeapLang.Ranks.AtWorld
 /-! # HeapLang in the tower
 
 The ranks of HeapLang's assertions in the tower of worlds (`HasRank` instances): the token of a
-thread's expression and the state interpretation. -/
+thread's expression and the state interpretation; and HeapLang's classes at a world
+(`AtWorld`). -/

@@ -7,6 +7,7 @@ module
 public import Lantana.ProgramLogic.Lifting
 public import Lantana.Trace.Ranks.TemporalFormulaRules
 public import Lantana.Trace.Ranks.Adequacy.Safety
+public import Lantana.Trace.Ranks.AtWorld
 
 /-! Tests for the custody of the state interpretation (`lwp_stateInterp_mupd`,
 `lwp_stateInterp_mupd_gen`, `mupd_of_stateInterp`) with the base forms of the forest operations
@@ -89,7 +90,7 @@ def cost : Exp → Nat
 /-! ## The ledger -/
 
 section Ledger
-variable {GF : WorldSig} [ModelGS Empty GF.G]
+variable {GF : WorldSig} [ModelGS Empty GF]
 
 /-- The entry of thread `j` running `e`: its bill `B`, with the fuel of `B` that `e` needs. -/
 abbrev entry (j : ThreadId) (e : Exp) : IProp GF :=
@@ -99,17 +100,16 @@ abbrev entry (j : ThreadId) (e : Exp) : IProp GF :=
 def ledger (tp : ThreadPool Exp) : IProp GF := iprop([∗list] j ↦ e ∈ tp, entry j e)
 
 /-- The state interpretation: the ledger. -/
-instance instStateInterp : StateInterp Exp St Unit (IProp GF) := ⟨fun _ _ tp => ledger tp⟩
+instance instStateInterp : StateInterp Exp St Unit GF := ⟨fun _ _ tp => ledger tp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Exp St Unit GF.I GF.G] :
-    LantanaGS Exp St Unit Unit GF.I (IProp GF) where
+instance instLantanaGS [TemporalGS Exp St Unit GF] : LantanaGS Exp St Unit Unit GF where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (σ : St) (es : List Unit) (tp : ThreadPool Exp) :
-    stateInterp (PROP := IProp GF) σ es tp = ledger tp :=
+    (stateInterp σ es tp : IProp GF) = ledger tp :=
   rfl
 
 /-- The entry of a thread of the pool comes out of the ledger, and goes back for any program. -/
@@ -132,8 +132,8 @@ end Ledger
 /-! ## Custody and the step -/
 
 section Steps
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF.I GF.G]
-  [TemporalInterp Exp St Unit (IProp GF)] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
+  [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- A thread running `work m` creates an obligation below itself by `lwp_stateInterp_mupd`: its
 bill comes out of the ledger, `Obl.new_mupdBase` adds the new obligation with the fuel that the
@@ -308,7 +308,7 @@ end Steps
 /-! ## Custody with an invariant open -/
 
 section Finally
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [TemporalGS Exp St Unit GF.I GF.G]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- The namespace of the invariant of a thread's children. -/
@@ -386,7 +386,7 @@ end Finally
 /-! ## Adequacy with the ledger -/
 
 section Adequacy
-variable {GF : WorldSig} [InvGS GF] [TemporalGpreS Empty Exp St Unit GF.I GF.G]
+variable {GF : WorldSig} [InvGS GF] [TemporalGpreS Empty Exp St Unit GF]
 
 /-- From the pool `[work 1]`, no thread is ever stuck, by `lwp_adequacy_safety_si_late`: the
 ledger at the start is made of the bill that adequacy hands out, which the forms that ask for the
@@ -394,8 +394,7 @@ state interpretation first cannot have. -/
 example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.work 1], ())) :
     safetyIris (Val := Unit) 0 (fun _ _ => True) τ := by
-  refine lwp_adequacy_safety_si_late (PROP := IProp GF) (Idx := Empty) () [.work 1] 0
-    (fun _ _ => True) τ
+  refine lwp_adequacy_safety_si_late (GF := GF) (Idx := Empty) () [.work 1] 0 (fun _ _ => True) τ
     hbeh hfair (Fairness.Assumptions.hold_empty _) hpos hinit Nat.zero_lt_one ?_
   intro _ _
   rw [show List.range [Exp.work 1].length = [0] from rfl]
@@ -436,6 +435,9 @@ info: 'Lantana.lwp_adequacy_temporal_si_late' depends on axioms:
 
 /--
 info: 'Lantana.lwp_adequacy_safety_si_late' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+---
+info: 'Lantana.World.lwp_adequacy_safety_si_late' depends on axioms:
   [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in

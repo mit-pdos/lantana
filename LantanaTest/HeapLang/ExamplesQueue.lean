@@ -61,8 +61,7 @@ noncomputable example (Idx : Type) : Queue.QueueG (ExFairGF Idx) := inferInstanc
 
 section Ranks
 variable {GF : WorldSig} {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G] [HeapGS GF.I GF.G] [TicketLock.TicketLockG GF] [FairChoices Idx]
-  [Queue.QueueG GF]
+  [ModelGS Idx GF] [HeapGS GF] [TicketLock.TicketLockG GF] [FairChoices Idx] [Queue.QueueG GF]
 
 /-- A queue whose elements' resources have rank `s` has rank `s + 2`, at a variable `s`. -/
 example (ql : Val) (γ : Queue.QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF) {s : GF.I}
@@ -80,7 +79,7 @@ example (ql : Val) (γ : Queue.QueueName) (ℓ : Layer) (P : Val → Val → Obl
   inferInstance
 
 /-- A task queue of tasks of rank `rt` has rank `rt + 2`, whatever their family. -/
-example (rt : GF.I) (X : lwp.Hyp Exp Val (IProp GF)) (ql : Val) (γ : Queue.QueueName)
+example (rt : GF.I) (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : Queue.QueueName)
     (ℓ : Layer) :
     HasRank (TaskQueue.isTaskQueueOf rt X ql γ ℓ) (Rank.succ (Rank.succ rt)) :=
   inferInstance

@@ -15,5 +15,5 @@ public import Lantana.ToyMach.Ranks.AtWorld
 /-! # ToyMach in the tower
 
 The ranks of ToyMach's assertions in the tower of worlds (`HasRank` instances) and the labels of
-the eras' promises (`eraLabels`); the closed world `ToyGF` with adequacy at it, and the toy's
-theorem (`toy_theorem`). -/
+the eras' promises (`eraLabels`); the closed world `ToyGF` with adequacy at it, the toy's
+theorem (`toy_theorem`), and ToyMach's classes at a world (`AtWorld`). -/

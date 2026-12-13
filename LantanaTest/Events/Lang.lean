@@ -119,41 +119,41 @@ def eventsG : GSig.{2} := fun
 /-- The world: the closed world of `eventsG`. -/
 abbrev EventsGF : WorldSig.{2} := WorldSig.closed eventsG
 
-instance : GhostMapG EventsGF.G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
-instance : GhostMapG EventsGF.G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
+instance : GhostMapG EventsGF OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
+instance : GhostMapG EventsGF OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
 instance : ElemG EventsGF (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
 instance : ElemG EventsGF (Bank Fuel) := ElemG.ofEq 3 rfl
-instance : GhostMapG EventsGF.G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
+instance : GhostMapG EventsGF OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
 instance : ElemG EventsGF (BCred Fuel) := ElemG.ofEq 5 rfl
-instance : GhostMapG EventsGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
-instance : GhostMapG EventsGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
-instance : GhostMapG EventsGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG EventsGF.G MEvent := ⟨ElemG.ofEq 9 rfl⟩
-instance : GhostMapG EventsGF.G FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
+instance : GhostMapG EventsGF Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
+instance : GhostMapG EventsGF ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
+instance : GhostMapG EventsGF ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
+instance : MonoListPG EventsGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : GhostMapG EventsGF FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : ElemG EventsGF (Empty → MonoNat) := ElemG.ofEqLift 11 rfl
-instance : MonoListG EventsGF.G (Nat × RegEntry EventsGF.I (EventCfg Exp St Nat)) :=
+instance : MonoListG EventsGF (Nat × RegEntry EventsGF.I (EventCfg Exp St Nat)) :=
   ⟨ElemG.ofEq 12 rfl⟩
-instance : MonoListG EventsGF.G (HistEntry Exp St Nat) := ⟨ElemG.ofEqLift 13 rfl⟩
+instance : MonoListG EventsGF (HistEntry Exp St Nat) := ⟨ElemG.ofEqLift 13 rfl⟩
 
-instance : OSatGpreS EventsGF.G where
+instance : OSatGpreS EventsGF where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS EventsGF.G where
+instance : OWitGpreS EventsGF where
   credG := inferInstance
 
-instance : OForestGpreS EventsGF.G := {}
+instance : OForestGpreS EventsGF := {}
 
-instance : OFairGpreS Empty EventsGF.G where
+instance : OFairGpreS Empty EventsGF where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Empty EventsGF.G := {}
+instance : ModelGpreS Empty EventsGF := {}
 
-instance : RegGpreS Exp St Nat EventsGF.I EventsGF.G := {}
+instance : RegGpreS Exp St Nat EventsGF := {}
 
-instance : TemporalGpreS Empty Exp St Nat EventsGF.I EventsGF.G := {}
+instance : TemporalGpreS Empty Exp St Nat EventsGF := {}
 
 end World
 
@@ -167,24 +167,23 @@ the state `n`. -/
 def countInterp (n : St) (es : List Nat) (_tp : ThreadPool Exp) : IProp GF :=
   iprop(⌜es = eventsUpTo n⌝)
 
-instance instStateInterp : StateInterp Exp St Nat (IProp GF) := ⟨countInterp⟩
+instance instStateInterp : StateInterp Exp St Nat GF := ⟨countInterp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS [TemporalGS Exp St Nat GF.I GF.G] :
-    LantanaGS Exp St Nat Empty GF.I (IProp GF) where
+instance instLantanaGS [TemporalGS Exp St Nat GF] : LantanaGS Exp St Nat Empty GF where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (n : St) (es : List Nat) (tp : ThreadPool Exp) :
-    stateInterp (PROP := IProp GF) n es tp = iprop(⌜es = eventsUpTo n⌝) :=
+    (stateInterp n es tp : IProp GF) = iprop(⌜es = eventsUpTo n⌝) :=
   rfl
 
 end
 
 /-! ## Checks -/
 
-example : TemporalGpreS Empty Exp St Nat EventsGF.I EventsGF.G := inferInstance
+example : TemporalGpreS Empty Exp St Nat EventsGF := inferInstance
 
 example : stepEvents 2 = [] := rfl
 

@@ -32,13 +32,13 @@ open Lantana.HeapLang.Examples.TicketLock2 (init acquire release TicketLock2G Ti
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Iface
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
 /-! ## The operations -/
 
 /-- `init #()` at the measure `m`; the caller chooses the level `ℓ` of the new lock. -/
-abbrev initSpec (m : Measure) : lwp.CallSpec Exp Val (IProp GF) where
+abbrev initSpec (m : Measure) : lwp.CallSpec Exp Val GF where
   Arg := Layer × OblIds × List ECtxItem
   call _ := hl(v(&init) #())
   mask _ E := E = ⊤
@@ -52,7 +52,7 @@ abbrev initSpec (m : Measure) : lwp.CallSpec Exp Val (IProp GF) where
 /-- `acquire tl` at the measure `m`: the thread's obligations `G` with fuel at the layer
 `ℓ + aleph`, above the tickets of the lock of the level `ℓ`; afterwards the unlock obligation
 `κu`, with fuel of the measure `μ` the caller chooses. -/
-abbrev acquireSpec (m : Measure) : lwp.CallSpec Exp Val (IProp GF) where
+abbrev acquireSpec (m : Measure) : lwp.CallSpec Exp Val GF where
   Arg := Measure × OblIds × Val × TicketLockName × DFrac × Layer ×
     ((R : IProp GF) × (r : GF.I) ×' HasRank R r) × List ECtxItem
   call := fun (_, _, tl, _) => hl(v(&acquire) v(&tl))
@@ -67,7 +67,7 @@ abbrev acquireSpec (m : Measure) : lwp.CallSpec Exp Val (IProp GF) where
 
 /-- `release tl` at the measure `m`: the unlock obligation `κu` among the thread's obligations,
 the lock token and `R`; afterwards `κu` is gone. -/
-abbrev releaseSpec (m : Measure) : lwp.CallSpec Exp Val (IProp GF) where
+abbrev releaseSpec (m : Measure) : lwp.CallSpec Exp Val GF where
   Arg := OblIds × Val × TicketLockName × ((R : IProp GF) × (r : GF.I) ×' HasRank R r) × OblId ×
     List ECtxItem
   call := fun (_, tl, _) => hl(v(&release) v(&tl))
@@ -79,11 +79,11 @@ abbrev releaseSpec (m : Measure) : lwp.CallSpec Exp Val (IProp GF) where
     thKids i (G.erase κu) ∗ thCarriers i (G.erase κu))
 
 /-- **The interface of the lock**, at the measures `μi`, `μa`, `μr` of its three functions. -/
-abbrev lockIface (μi μa μr : Measure) : lwp.Iface Exp Val (IProp GF) :=
+abbrev lockIface (μi μa μr : Measure) : lwp.Iface Exp Val GF :=
   (initSpec μi).iface ∪ (acquireSpec μa).iface ∪ (releaseSpec μr).iface
 
 /-- Client code against the lock. -/
-abbrev lockX (μi μa μr : Measure) : lwp.Hyp Exp Val (IProp GF) :=
+abbrev lockX (μi μa μr : Measure) : lwp.Hyp Exp Val GF :=
   lwp.client .NotStuck (lockIface μi μa μr)
 
 /-! ## The lock's triples against the interface -/
@@ -140,7 +140,7 @@ theorem release_specX (μi μa μr : Measure) (i : ThreadId) (G : OblIds) (tl : 
 
 /-- The lock implements its three operations at the measures `μi`, `μa`, `μr`. -/
 def LockSpec (μi μa μr : Measure) : Prop :=
-  ∀ X : lwp.Hyp Exp Val (IProp GF), (initSpec μi).Implements .NotStuck iprop(emp) X ∧
+  ∀ X : lwp.Hyp Exp Val GF, (initSpec μi).Implements .NotStuck iprop(emp) X ∧
     (acquireSpec μa).Implements .NotStuck iprop(emp) X ∧
     (releaseSpec μr).Implements .NotStuck iprop(emp) X
 

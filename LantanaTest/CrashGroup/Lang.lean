@@ -141,46 +141,46 @@ def groupG : GSig.{2} := fun
 /-- The world: the closed world of `groupG`. -/
 abbrev GroupGF : WorldSig.{2} := WorldSig.closed groupG
 
-instance : GhostMapG GroupGF.G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
-instance : GhostMapG GroupGF.G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
+instance : GhostMapG GroupGF OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
+instance : GhostMapG GroupGF OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
 instance : ElemG GroupGF (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
 instance : ElemG GroupGF (Bank Fuel) := ElemG.ofEq 3 rfl
-instance : GhostMapG GroupGF.G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
+instance : GhostMapG GroupGF OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
 instance : ElemG GroupGF (BCred Fuel) := ElemG.ofEq 5 rfl
-instance : GhostMapG GroupGF.G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
-instance : GhostMapG GroupGF.G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
-instance : GhostMapG GroupGF.G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG GroupGF.G MEvent := ⟨ElemG.ofEq 9 rfl⟩
-instance : GhostMapG GroupGF.G FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
+instance : GhostMapG GroupGF Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
+instance : GhostMapG GroupGF ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
+instance : GhostMapG GroupGF ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
+instance : MonoListPG GroupGF MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : GhostMapG GroupGF FairWitId (Empty × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : ElemG GroupGF (Empty → MonoNat) := ElemG.ofEqLift 11 rfl
-instance : MonoListG GroupGF.G (Nat × RegEntry GroupGF.I (EventCfg Exp St Empty)) :=
+instance : MonoListG GroupGF (Nat × RegEntry GroupGF.I (EventCfg Exp St Empty)) :=
   ⟨ElemG.ofEq 12 rfl⟩
-instance : MonoListG GroupGF.G (HistEntry Exp St Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
+instance : MonoListG GroupGF (HistEntry Exp St Empty) := ⟨ElemG.ofEqLift 13 rfl⟩
 
-instance : OSatGpreS GroupGF.G where
+instance : OSatGpreS GroupGF where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS GroupGF.G where
+instance : OWitGpreS GroupGF where
   credG := inferInstance
 
-instance : OForestGpreS GroupGF.G := {}
+instance : OForestGpreS GroupGF := {}
 
-instance : OFairGpreS Empty GroupGF.G where
+instance : OFairGpreS Empty GroupGF where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Empty GroupGF.G := {}
+instance : ModelGpreS Empty GroupGF := {}
 
-instance : RegGpreS Exp St Empty GroupGF.I GroupGF.G := {}
+instance : RegGpreS Exp St Empty GroupGF := {}
 
-instance : TemporalGpreS Empty Exp St Empty GroupGF.I GroupGF.G := {}
+instance : TemporalGpreS Empty Exp St Empty GroupGF := {}
 
-instance : MonoListG GroupGF.G Fact := ⟨ElemG.ofEqLift 14 rfl⟩
+instance : MonoListG GroupGF Fact := ⟨ElemG.ofEqLift 14 rfl⟩
 
 /-- The cameras of the crash registry with the tags `Tag`. -/
-instance : CrashRegistryG GroupGF.G Tag where
+instance : CrashRegistryG GroupGF Tag where
   memberG := { elemG := ElemG.ofEqLift 15 rfl }
   recordG := ⟨ElemG.ofEqLift 16 rfl⟩
   logG := ⟨ElemG.ofEqLift 17 rfl⟩
@@ -199,8 +199,8 @@ def FactsHold (σ : St) (tp : ThreadPool Exp) (l : List Fact) : Prop :=
   (Fact.dead ∈ l ↔ σ = false) ∧ ∀ j, Fact.ret j ∈ l → tp[j]? = some .ret
 
 /-- The ghost state of the language: the temporal layer and the name of the facts. -/
-class GroupGS (GF : WorldSig) extends TemporalGS Exp St Empty GF.I GF.G where
-  [factsG : Lantana.MonoListG GF.G Fact]
+class GroupGS (GF : WorldSig) extends TemporalGS Exp St Empty GF where
+  [factsG : MonoListG GF Fact]
   /-- The name of the facts. -/
   factsName : GName
 
@@ -239,16 +239,16 @@ instance groupInterp_hasRank (σ : St) (tp : ThreadPool Exp) :
   unfold groupInterp; infer_instance
 
 /-- The language emits no event: the state interpretation ignores the events so far. -/
-instance instStateInterp : StateInterp Exp St Empty (IProp GF) := ⟨fun σ _ tp => groupInterp σ tp⟩
+instance instStateInterp : StateInterp Exp St Empty GF := ⟨fun σ _ tp => groupInterp σ tp⟩
 
 /-- The program logic of the language: forked threads have the postcondition `True`. -/
-instance instLantanaGS : LantanaGS Exp St Empty Unit GF.I (IProp GF) where
+instance instLantanaGS : LantanaGS Exp St Empty Unit GF where
   toTemporalGS := inferInstance
   toStateInterp := instStateInterp
   forkPost _ _ := iprop(True)
 
 theorem stateInterp_eq (σ : St) (es : List Empty) (tp : ThreadPool Exp) :
-    stateInterp (PROP := IProp GF) σ es tp = groupInterp σ tp :=
+    (stateInterp σ es tp : IProp GF) = groupInterp σ tp :=
   rfl
 
 /-- A recorded fact is in the list of the facts. -/
@@ -316,9 +316,9 @@ end
 
 /-! ## Checks -/
 
-example : TemporalGpreS Empty Exp St Empty GroupGF.I GroupGF.G := inferInstance
+example : TemporalGpreS Empty Exp St Empty GroupGF := inferInstance
 
-example : CrashRegistryG GroupGF.G Tag := inferInstance
+example : CrashRegistryG GroupGF Tag := inferInstance
 
 /-- A crashed worker steps (to itself), so it is not stuck. -/
 example (n : Nat) : PrimStep.Reducible (Exp.work n, false) :=

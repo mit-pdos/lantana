@@ -73,7 +73,7 @@ def alwaysN : Namespace := handoffN.@"always"
 
 /-- The camera of the handoff: a ghost variable holding the receiver's current inbox. -/
 class HandoffG (GF : WorldSig) where
-  [ghostVar : GhostVarG GF.G OblId]
+  [ghostVar : GhostVarG GF OblId]
 
 attribute [reducible, instance] HandoffG.ghostVar
 
@@ -90,7 +90,7 @@ variable {GF : WorldSig} [HandoffG GF]
 /-- A ghost variable is two halves. -/
 theorem ghostVar_halves (γ : GName) (a : OblId) :
     (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  have h := ghost_var_split (PROP := IProp GF) (G := GF.G) γ a (1 : Qp).half (1 : Qp).half
+  have h := ghost_var_split (PROP := IProp GF) γ a (1 : Qp).half (1 : Qp).half
   rw [Qp.half_add_half] at h
   iintro H
   iapply h $$ H
@@ -120,7 +120,7 @@ end GhostVar
 /-! ## The invariant -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- A task `f a` that discharges `K`, run with the node and bill `G` of its thread, which it gives
@@ -228,7 +228,7 @@ theorem isHandoff_initialize (E : CoPset) (b : Loc) (ℓ : Layer) (g : OblId) :
       |={E}=>m ∃ γ : HandoffName, isHandoff rt b γ ℓ ∗
         (γ.γd ↪VAR{.own (1 : Qp).half} g) := by
   iintro Hb Kg #Wg
-  imod ghost_var_alloc (G := GF.G) g with ⟨%γ, Gv⟩
+  imod ghost_var_alloc (PROP := IProp GF) g with ⟨%γ, Gv⟩
   icases ghostVar_halves γ g $$ Gv with ⟨Gv, Gv0⟩
   imod alwaysI_alloc (E := E) (N := alwaysN) (P := handoffInv rt b γ ℓ) $$ [Hb Kg Gv] with #HA
   · unfold handoffInv
@@ -247,7 +247,7 @@ end Invariant
 /-! ## Specifications -/
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
 /-- Sending a task: its obligations `K` move from their parent `p` into a new container below

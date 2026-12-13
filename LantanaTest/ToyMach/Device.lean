@@ -6,6 +6,7 @@ module
 
 public import Lantana.ToyMach.Device
 public import Lantana.ToyMach.Ranks.Invariants
+public import Lantana.ToyMach.Ranks.AtWorld
 
 /-! Tests for the device's standing promise: the reading of the device's part of the link; a
 snapshot taken after a pop that emits, which guarantees the goal of the promise made at the count
@@ -29,8 +30,8 @@ theorem devEventsN_subset : (↑devEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPse
 
 section Device
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF.G]
-  [TemporalGS Expr State Event GF.I GF.G] [ToyGS GF.G]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [ToyGS GF]
 
 variable {g : Nat}
 
@@ -49,7 +50,8 @@ example (γs : EraNames) (bs : List Nat) (b : Nat) :
     eraName g γs ⊢@{IProp GF} outShare γs (1 : Qp).half.half (bs ++ [b]) -∗
       outShare γs (1 : Qp).half.half (bs ++ [b]) ∗
         ∃ (s : GF.I) (R : IPropAt GF s),
-          (R.1 ⊨ₜ (eraSpec (PROP := IProp GF) g).goal (.devPops bs.length)) ∗ R.1 := by
+          (R.1 ⊨ₜ (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).goal
+            (.devPops bs.length)) ∗ R.1 := by
   iintro #Hn Ho
   ihave #Hs := outShare_snap _ _ _ $$ Ho
   iframe Ho
@@ -64,7 +66,7 @@ example (γs : EraNames) (bs : List Nat) (b : Nat) :
 promise of the device. -/
 example (γs : EraNames) (m : Nat) :
     ⊢@{IProp GF} iprop(eraName g γs ∗ queueVar γs []) ⊨ₜ
-      (eraSpec (PROP := IProp GF) g).goal (.devPops m) :=
+      (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).goal (.devPops m) :=
   guar_queueVar_devPops
 
 /-! ## The device from the power-on -/

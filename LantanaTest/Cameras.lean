@@ -56,44 +56,44 @@ variable {Idx Expr State Event : Type}
 /-- The world signature, abbreviated in the instances. -/
 local notation "W" => modelSig Idx Expr State Event
 
-instance : GhostMapG (W).G OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
-instance : GhostMapG (W).G OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
-instance : Lantana.Ghost.ElemG (W).G (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
-instance : Lantana.Ghost.ElemG (W).G (Bank Fuel) := ElemG.ofEq 3 rfl
-instance : GhostMapG (W).G OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
-instance : Lantana.Ghost.ElemG (W).G (BCred Fuel) := ElemG.ofEq 5 rfl
-instance : GhostMapG (W).G Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
-instance : GhostMapG (W).G ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
-instance : GhostMapG (W).G ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG (W).G MEvent := ⟨ElemG.ofEq 9 rfl⟩
-instance : GhostMapG (W).G FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
-instance : Lantana.Ghost.ElemG (W).G (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
-instance : LockLevelG (W).G := ⟨ElemG.ofEqLift 12 rfl⟩
-instance : CInvG (W).G := ⟨ElemG.ofEqLift 13 rfl⟩
-instance : MonoListG (W).G (Nat × RegEntry (W).I (EventCfg Expr State Event)) := ⟨ElemG.ofEq 14 rfl⟩
-instance : MonoListG (W).G (HistEntry Expr State Event) := ⟨ElemG.ofEqLift 15 rfl⟩
+instance : GhostMapG W OblId Bool OblMap := ⟨ElemG.ofEqLift 0 rfl⟩
+instance : GhostMapG W OblId OblNames OblMap := ⟨ElemG.ofEqLift 1 rfl⟩
+instance : ElemG W (Agree (DiscreteO Fuel)) := ElemG.ofEq 2 rfl
+instance : ElemG W (Bank Fuel) := ElemG.ofEq 3 rfl
+instance : GhostMapG W OblId GName OblMap := ⟨ElemG.ofEqLift 4 rfl⟩
+instance : ElemG W (BCred Fuel) := ElemG.ofEq 5 rfl
+instance : GhostMapG W Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
+instance : GhostMapG W ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
+instance : GhostMapG W ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
+instance : MonoListPG W MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : GhostMapG W FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
+instance : ElemG W (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
+instance : LockLevelG W := ⟨ElemG.ofEqLift 12 rfl⟩
+instance : CInvG W := ⟨ElemG.ofEqLift 13 rfl⟩
+instance : MonoListG W (Nat × RegEntry (W).I (EventCfg Expr State Event)) := ⟨ElemG.ofEq 14 rfl⟩
+instance : MonoListG W (HistEntry Expr State Event) := ⟨ElemG.ofEqLift 15 rfl⟩
 
 /-! ## The ghost-state classes of the model and of the registry, from the instances above -/
 
-instance : OSatGpreS (W).G where
+instance : OSatGpreS W where
   boundG := inferInstance
   bankG := inferInstance
 
-instance : OWitGpreS (W).G where
+instance : OWitGpreS W where
   credG := inferInstance
 
-instance : MHistGpreS (W).G := inferInstance
+instance : MHistGpreS W := inferInstance
 
-instance : OForestGpreS (W).G := {}
+instance : OForestGpreS W := {}
 
-instance : OFairGpreS Idx (W).G where
+instance : OFairGpreS Idx W where
   witG := inferInstance
   recordG := inferInstance
   countsG := inferInstance
 
-instance : ModelGpreS Idx (W).G := {}
+instance : ModelGpreS Idx W := {}
 
-instance : RegGpreS Expr State Event (W).I (W).G := {}
+instance : RegGpreS Expr State Event W := {}
 
 /-! ## The interpretation is the closed world's -/
 
@@ -102,10 +102,10 @@ example : InvGS W := inferInstance
 /-- The obligations, the witnesses, the forest and the model history are allocated from nothing
 at the closed world. -/
 example (n : Nat) (crashed : ThreadId → Prop) :
-    ⊢@{IProp W} |==> ∃ _ : OSatGS (W).G, osat ∅ ∗
-      (∃ _ : OWitGS (W).G, owit ∅) ∗
-      (∃ _ : OForestGS (W).G, oforest ∅ 0 crashed) ∗
-      ∃ _ : MHistGS (W).G, modelHistoryInterp [(n, ∅)] 0 n ∅ := by
+    ⊢@{IProp W} |==> ∃ _ : OSatGS W, osat ∅ ∗
+      (∃ _ : OWitGS W, owit ∅) ∗
+      (∃ _ : OForestGS W, oforest ∅ 0 crashed) ∗
+      ∃ _ : MHistGS W, modelHistoryInterp [(n, ∅)] 0 n ∅ := by
   imod osat_alloc (PROP := IProp W) with ⟨%hO, Ho⟩
   imod owit_alloc (PROP := IProp W) with ⟨%hW, Hw⟩
   imod oforest_alloc (PROP := IProp W) crashed with ⟨%hF, Hf⟩

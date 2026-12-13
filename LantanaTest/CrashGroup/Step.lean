@@ -171,15 +171,15 @@ end
 /-! ## The step rule -/
 
 section Lifting
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [GroupGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit → IProp GF}
-  {r g : lwp.Hyp Exp Unit (IProp GF)}
+  {r g : lwp.Hyp Exp Unit GF}
 
 /-- What a step of thread `i` from `e₁` proves at the state `σ₁`, the events `es` and the pool
 `tp`: the premise of `lwp_lift_step_gen_si_late` for this language, after the state
 interpretation, the thread continuing at `⟨g, g⟩`. -/
 def stepBody (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Exp) (Φ : Unit → IProp GF)
-    (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp) (g : lwp.Hyp Exp Unit (IProp GF) := ⊥) :
+    (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp) (g : lwp.Hyp Exp Unit GF := ⊥) :
     IProp GF :=
   iprop(|={E,∅}=> ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
     ∀ (e₂ : Exp) (σ₂ : St), ⌜Step e₁ σ₁ e₂ σ₂⌝ ={∅}=∗

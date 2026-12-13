@@ -10,6 +10,7 @@ public import Lantana.BaseLogic.Ghost.Lib.MonoList
 public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 public import Lantana.BaseLogic.Ghost.Lib.MonoZ
 public import Lantana.BaseLogic.CInvariants
+public import Lantana.BaseLogic.FUpd
 public import Lantana.BaseLogic.GhostMapP
 public import Lantana.BaseLogic.InvHeap
 public import Lantana.BaseLogic.LockLevel
@@ -24,8 +25,9 @@ public import Lantana.BaseLogic.Ranks.ClosedWorld
 For a class `C` of the base logic over a ghost signature, `Lantana.World.C` takes a world `GF` in
 its place (`ModelGS Idx GF := Lantana.ModelGS Idx GF.G`, `GhostVarG GF A`, `GhostMapG GF K V H`,
 …) and is exported beside `C`, so that `C` reads at a world or at a ghost signature by the type
-of its argument. At a closed world `WorldSig.closed G` the cameras of `G` are found: an instance
-at `G` is an instance at `(WorldSig.closed G).G`. -/
+of its argument; `fupd_soundness_emp GF` is soundness at a world and `InvGS.fupd` the fancy
+update at its invariant state. At a closed world `WorldSig.closed G` the cameras of `G` are
+found: an instance at `G` is an instance at `(WorldSig.closed G).G`. -/
 
 @[expose] public section
 
@@ -126,9 +128,25 @@ abbrev MHistGpreS (GF : WorldSig.{u}) := Model.MHistGpreS GF.G
 /-- The ghost state of the model history, at a world. -/
 abbrev MHistGS (GF : WorldSig.{u}) := Model.MHistGS GF.G
 
+/-! ## Soundness at a world -/
+
+/-- `Lantana.fupd_soundness_emp` at a world. -/
+theorem fupd_soundness_emp (GF : WorldSig.{u}) [InvGS GF] {φ : Prop}
+    (h : ⊢@{IProp GF} |={⊤}=> ⌜φ⌝) : φ :=
+  Lantana.fupd_soundness_emp (IProp GF) h
+
 end Lantana.World
 
 namespace Lantana
+
+open Iris.Std
+
+/-- The fancy update at the invariant state of a world. -/
+noncomputable abbrev InvGS.fupd {GF : WorldSig} [G : InvGS GF] (E₁ E₂ : CoPset) (P : IProp GF) :
+    IProp GF :=
+  DecGS.fupd E₁ E₂ P
+
+export Lantana.World (fupd_soundness_emp)
 
 export Lantana.World (GhostMapG GhostVarG MonoListG MonoNatG MonoZG genHeapPreS genHeapGS
   GhostMapPG LockLevelG MonoListPG CInvG InvHeapGpreS InvHeapGS ModelGpreS ModelGS)
@@ -142,7 +160,9 @@ export Lantana.World (OSatGpreS OSatGS OWitGpreS OWitGS OForestGpreS OForestGS O
 
 end Lantana.Model
 
-/-! ## The cameras of a closed world -/
+/-! ## The cameras of a closed world
+
+Each instance of a class at a ghost signature `G` is one at the closed world of `G`. -/
 
 namespace Lantana.WorldSig.closed
 

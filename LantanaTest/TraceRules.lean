@@ -21,8 +21,8 @@ open Lantana.Model
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [InvGS GF]
-  [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]
-  [StateInterp Expr State Event (IProp GF)]
+  [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
 section Flag
@@ -47,7 +47,7 @@ always is opened, the halves are joined, `k` is discharged with `B` and the alwa
 with the discharge. -/
 example (E : CoPset) (p : Parent) (K C : OblIds) (ℓ : Layer) (μ : Measure) (hN : ↑N ⊆ E)
     (hN' : ↑N' ⊆ E \ ↑N) :
-    Par.le (PROP := IProp GF) p ℓ ⊢ Par.kids p K -∗ Par.bill p C -∗ A -∗ B -∗
+    (Par.le p ℓ : IProp GF) ⊢ Par.kids p K -∗ Par.bill p C -∗ A -∗ B -∗
       |={E}=>m ∃ k, Par.kids p ((K.insert k).erase k) ∗ Obl.discharged k ∗
         alwaysI (Expr := Expr) (State := State) N
           (flagBody (Expr := Expr) (State := State) N' A B k) := by

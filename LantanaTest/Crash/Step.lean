@@ -119,9 +119,9 @@ theorem not_crashed_of_fin {tp : ThreadPool Exp} (hS : Shape tp) (hf : fin tp = 
 /-! ## The step rule -/
 
 section Lifting
-variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [CrashGS GF]
+variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit → IProp GF}
-  {r g : lwp.Hyp Exp Unit (IProp GF)}
+  {r g : lwp.Hyp Exp Unit GF}
 
 /-- `lwp_lift_step_gen_si` for this language, which has no context, no fork, no witness and no
 declared fairness assumption; the thread continues at `⟨g, g⟩`. -/

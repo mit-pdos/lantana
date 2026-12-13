@@ -24,7 +24,7 @@ open Lantana.HeapLang.Examples.Flag.Budgeted (initDepth setDepth waitDepth)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 theorem init_spec (L : Layer) (i : ThreadId) (G : OblIds) (p : Parent)

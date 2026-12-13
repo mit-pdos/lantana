@@ -23,4 +23,5 @@ public import Lantana.Trace.Ranks.AtWorld
 The forms of the trace layer at the rank of their content: the short guarantee `P ⊨ₜ G`, the
 temporal formulas `alwaysI`, `untilI`, `finallyI` and `untilIDone` with their rules, ranks and
 guarantees, the inference instances that compare ranks, saved guarantees, the adequacy theorems
-with a resource of a rank, and the crash registry of a ranked group. -/
+with a resource of a rank, and the crash registry of a ranked group; and the classes of the
+trace layer and its adequacy theorems at a world (`AtWorld`). -/

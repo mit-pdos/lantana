@@ -28,9 +28,8 @@ open scoped Iris.Std.PartialMap
 /-! ## The invariants -/
 
 section Invariant
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [TicketLockG GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF] [FairChoices Idx]
 
 /-- The next owner, not yet aware of its turn: its container `g` holds the unlock obligation `κ`
 that the releasing thread allocated, with one unit of fuel, and the lock's resources. -/
@@ -151,7 +150,7 @@ abbrev deleteDepth : Depth := Depth.above []
 abbrev acquireDepth : Depth := Depth.above []
 
 section Specs
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx]
 
 theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
@@ -190,12 +189,12 @@ theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     ({[0 := none]} : TMap TicketInfo) with ⟨%γt, Ht, Hte⟩
   ihave Hte := BigSepM.bigSepM_singleton.mp $$ Hte
   imod ghostMapPElem_persist $$ Hte with #Hte
-  imod ghost_map_alloc (G := GF.G) (K := Int) (V := Option OblId) (H := TMap)
+  imod ghost_map_alloc (PROP := IProp GF) (K := Int) (V := Option OblId) (H := TMap)
     ({[0 := some κu]} : TMap (Option OblId)) with ⟨%γo, Ho, Hoe⟩
   ihave Hoe := BigSepM.bigSepM_singleton.mp $$ Hoe
   imod ghost_map_elem_persist $$ Hoe with #Hoe
-  imod ghost_var_alloc (G := GF.G) () with ⟨%γa, Ha⟩
-  imod ghost_var_alloc (G := GF.G) (0 : Int) with ⟨%γk, Hk⟩
+  imod ghost_var_alloc (PROP := IProp GF) () with ⟨%γa, Ha⟩
+  imod ghost_var_alloc (PROP := IProp GF) (0 : Int) with ⟨%γk, Hk⟩
   imod iOwn_alloc (E := TicketLockG.configG) (●AM[(· ≤ ·)] ℓ) AuthMra.auth_valid with ⟨%γc, Hc⟩
   icases (pointsTo_quarters curr _).mp $$ Hcurr with ⟨Hcurr, Hcurr34⟩
   iapply lwp_value'
@@ -573,7 +572,7 @@ the first pass, and a wait for each holder ahead. -/
 abbrev acquireCost : Budget.Cost := .seq passCost (.seq passCost (.loop (.wait passCost)))
 
 section Acquire
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx]
 
 /-- The end of `acquire`, once the loop has returned: the unlock obligation `κu` moves up from the
@@ -1206,9 +1205,8 @@ end Acquire
 The guarantees of `Lantana.HeapLang.Examples.TicketLock`, for the invariants of this file. -/
 
 section Guarantee
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
-  [TicketLockG GF]
-  [FairChoices Idx]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
+  [TicketLockG GF] [FairChoices Idx]
 
 theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     (c n : Int) : ⊢@{IProp GF} holderSt γt γo γc curr R c n ⊨ₜ holderTrSpec curr c n := by

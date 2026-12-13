@@ -38,7 +38,7 @@ def spin : Val := hl_val(rec spin x := spin x)
 def twice : Val := hl_val(λ f, f #(); f #())
 
 section Gas
-variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF.G] [HeapGS GF.I GF.G]
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /- The second step into `spin` leaves as much code as there was: the gas does not pay for it. -/
@@ -167,8 +167,7 @@ example (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem) (Φ : Val �
 
 /- At coinduction hypotheses a step by one gas and a step by the gases of an insertion leave the
 judgment at `⟨g, g⟩`. -/
-example (r g : lwp.Hyp Exp Val (IProp GF)) (L : Layer) (i : ThreadId) (G : OblIds)
-    (C : List ECtxItem)
+example (r g : lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G : OblIds) (C : List ECtxItem)
     (Φ : Val → IProp GF) (d : Depth) (stop : False) :
     threadExpr i C hl(v(λ x, if x = #1 then #4 else x + #1) #2) ⊢ thCarriers i G -∗
       Budget.gas G L d ℵ -∗
@@ -180,7 +179,7 @@ example (r g : lwp.Hyp Exp Val (IProp GF)) (L : Layer) (i : ThreadId) (G : OblId
   guard_lwp_hyps g
   exact stop.elim
 
-example (r g : lwp.Hyp Exp Val (IProp GF)) (L : Layer) (i : ThreadId) (G : OblIds) (k : OblId)
+example (r g : lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G : OblIds) (k : OblId)
     (C : List ECtxItem) (Φ : Val → IProp GF) (d : Depth) (stop : False) :
     threadExpr i C hl(v(λ x, x + #1) #2) ⊢ thCarriers i (G.insert k) -∗
       Budget.gas G L d ℵ -∗ Budget.gas {k} L d ℵ -∗
@@ -201,7 +200,7 @@ example (G : OblIds) (L : Layer) (μ : Measure) (d : Depth) (κ : Budget.Cost) :
 
 example (N : Namespace) (E : CoPset) (G : OblIds) (L : Layer) (d : Depth)
     (κ : Budget.Cost) (a : Nat) :
-    Budget.gas (PROP := IProp GF) G L d ℵ ∗ Budget.clock G L κ Nat.lt_wfRel.wf a ∗ Budget.seed G L ⊢
+    (Budget.gas G L d ℵ : IProp GF) ∗ Budget.clock G L κ Nat.lt_wfRel.wf a ∗ Budget.seed G L ⊢
       |={E}=> inv N iprop(Budget.gas G L d ℵ ∗ Budget.clock G L κ Nat.lt_wfRel.wf a ∗
         Budget.seed G L) := by
   iintro H

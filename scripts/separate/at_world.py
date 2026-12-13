@@ -68,6 +68,11 @@ for c, n in PROP_ONLY.items():
 # The cameras of a world: `Lantana.Ghost.ElemG W.G A` is `ElemG W A`.
 RULES.append((re.compile(r"(?<![\w.])(?:Lantana\.)?Ghost\.ElemG\s+" + W + r"\.G\b"),
               lambda m: "ElemG " + m.group("w")))
+# A ghost signature named in a proof: the propositions determine it.
+RULES.append((re.compile(r"\(PROP := IProp\s+" + W + r"\)\s+\(G := " + wref() + r"\.G\)"),
+              lambda m: "(PROP := IProp " + m.group("w") + ")"))
+RULES.append((re.compile(r"(?P<head>(?<![\w.])(?![\w.]*ofNames\b)[\w.]+\s+)\(G := " + W + r"\.G\)"),
+              lambda m: m.group("head") + "(PROP := IProp " + m.group("w") + ")"))
 # The safety adequacy theorems at a world.
 RULES.append((re.compile(r"\b(?P<head>lwp_adequacy_safety(?:_si_late)?)\s+\(PROP := IProp\s+"
                          + W + r"\)"),

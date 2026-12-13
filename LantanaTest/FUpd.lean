@@ -30,7 +30,7 @@ noncomputable def TestGF : WorldSig.{0} where
   F := NoStepIndex.Over U₀ NoStepIndex.RegF
   U := U₀
 
-noncomputable instance : CInvG TestGF.G where
+noncomputable instance : CInvG TestGF where
   inv := ElemG.ofEq 0 rfl
 
 /-- The empty interpretation. -/
@@ -45,7 +45,7 @@ noncomputable instance testInvGS : InvGS TestGF := ⟨interp₀⟩
 
 /-! The fancy update of `IProp TestGF` is the tower's. -/
 
-example (P : IProp TestGF) : iprop(|={⊤}=> P) = DecGS.fupd (PROP := IProp TestGF) ⊤ ⊤ P := rfl
+example (P : IProp TestGF) : iprop(|={⊤}=> P) = InvGS.fupd (GF := TestGF) ⊤ ⊤ P := rfl
 
 section Invariants
 
