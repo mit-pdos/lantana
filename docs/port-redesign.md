@@ -358,40 +358,58 @@ This is left open (§9).
 
 ### 7.1 The classes at a world
 
-For a class `C` of the library that has an index among a ghost signature, a level type and a
-proposition type, `Lantana.World.C` is the abbreviation that takes the world in their place:
+A class of the library that has an index among a ghost signature, a level type and a
+proposition type has two declarations, named as Iris-Lean names a general class and its usual
+form (`InvGS_gen`, `InvGS`): the general class over the interface is `C_gen`, and `C`, in the
+same namespace, is its form at a world, an abbreviation:
 
-    World.HeapGS GF                        := HeapLang.HeapGS GF.I GF.G
-    World.ModelGS Idx GF                   := ModelGS Idx GF.G
-    World.GhostMapG GF K V H               := GhostMapG GF.G K V H
-    World.TemporalGS Expr State Event GF   := TemporalGS Expr State Event GF.I GF.G
-    World.LantanaGS Expr State Event Val GF := LantanaGS Expr State Event Val GF.I (IProp GF)
+    HeapGS GF                         := HeapGS_gen GF.I GF.G
+    ModelGS Idx GF                    := ModelGS_gen Idx GF.G
+    GhostMapG GF K V H                := GhostMapG_gen GF.G K V H
+    TemporalGS Expr State Event GF    := TemporalGS_gen Expr State Event GF.I GF.G
+    LantanaGS Expr State Event Val GF := LantanaGS_gen Expr State Event Val GF.I (IProp GF)
 
-It is exported beside `C`, in the namespace of `C`, so the name `C` has two readings wherever
-the tower is imported, and Lean takes the one that elaborates: the form at a world when the
-argument is a world, the common class when it is a ghost signature or a type. A user writes
+So the name `C` has one reading. A user writes
 
     variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
       [TemporalInterp Exp State Empty GF]
 
-and the rules of the library, which are stated over the common classes, apply: the
-abbreviations unfold to them. A qualified name (`HeapGS.toHeapStateGS`) is a name of the common
-class. The two readings are told apart by the type of an argument, so the argument must be
-given: with a placeholder for the world both readings elaborate and Lean reports an ambiguity.
-The common part does not import the tower and sees one reading.
+a goal prints these binders as they are written, and the rules of the library, which are
+stated over the general classes, apply: the abbreviations unfold to them. The metatheory names
+the general form. The structures a user applies are named the same way (`lwp.Hyp`,
+`lwp.Iface`, `lwp.CallSpec`, `CrashRegistry.Spec`, with `lwp.Hyp_gen` and the others over a
+proposition type), and so are the entry points (§7.2). The members of a general declaration
+are in its namespace (`ModelGS_gen.ofNames`, `lwp.CallSpec_gen.Implements.link`); one that
+users call has a form at a world (`ModelGS.ofNames`).
 
 The forms at a world are in the modules `AtWorld.lean` of the directories `Ranks/`
 (`Lantana/BaseLogic/Ranks/AtWorld.lean`, `Lantana/ProgramLogic/Ranks/AtWorld.lean`,
 `Lantana/Trace/Ranks/AtWorld.lean`, `Lantana/HeapLang/Ranks/AtWorld.lean`,
 `Lantana/ToyMach/Ranks/AtWorld.lean`), imported by the aggregator of the rank side of each
-layer. The structures a user applies have forms at a world in the same way (`lwp.Hyp`,
-`lwp.Iface`, `lwp.CallSpec`, `CrashRegistry.Spec`).
+layer. The rule of names is in `docs/naming.md`, and the naming lint checks `C_gen` as `C`.
 
-Only these names are shared. A definition or a lemma of the library applied by a user
-elaborates at `IProp GF` by itself. Where its proposition type is not determined, a statement
-ascribes it (`(threadExpr i C e : IProp GF)`), and a proof that applies a lemma before its type
-is known names the propositions (`(PROP := IProp GF)`): the one index a user names, and it is
-the user's own.
+Two things follow from the form at a world being an abbreviation. A projection of a class is
+reached from an instance (`H.toHeapStateGS`), not under the plain name
+(`HeapGS_gen.toHeapStateGS` is the declaration). And Lean names the projection to a parent
+after the general class, so a class of a user that extends a class of the library names the
+parent, as the library's own classes do:
+
+    class CrashGS (GF : WorldSig) extends toTemporalGS : TemporalGS Exp St Empty GF where
+
+**The propositions are never named.** A definition or a lemma of the library applied by a
+user elaborates at `IProp GF` by itself: its parameter `PROP` is found by unification, in a
+statement from a definition of the user and in a proof from the goal (the proof mode
+elaborates a lemma before it knows the goal and unifies afterwards). Where nothing fixes the
+type, the user ascribes it, as `⊢@{iPropI Σ}` in Iris:
+
+    theorem pointsTo_halves (l : Loc) (v : Option Val) :
+        l ↦ v ⊣⊢@{IProp GF} l ↦{.own (1 : Qp).half} v ∗ l ↦{.own (1 : Qp).half} v
+    have h : ⊢@{IProp GF} _ := ghost_var_split γ a (1 : Qp).half (1 : Qp).half
+
+Iris needs fewer ascriptions, because its libraries above the BI layer are stated at `iProp Σ`
+and Coq's instance search fills `Σ` from the section's `heapGS Σ`; here the library is stated
+once for both models, and Lean's instance search does not assign a metavariable from a local
+instance. No user file names `PROP` (§7.4).
 
 ### 7.2 Entry points and worlds
 
@@ -490,10 +508,10 @@ form; the numbers of lines in the review guide follow it
 | U1 | the classes at a world, the entry points at a world; the examples and the tests restated; `scripts/check-surface.py` (R8, §7.1, §7.2, §7.4) | done (`3c979d3`) |
 | U2b | the knowledge of a world on the tower; closed worlds with names (R8, §7.2, §7.3) | done (`8285127`) |
 | C2 | documents (crash registry, ToyMach, the tests of the foundations, the decoder chosen late, the user's interface, the knowledge of a world, the review guide); the gate with `scripts/check-foundations.py --strict` and `scripts/check-surface.py` | done (`8d4b13d`) |
-| U3 | one reading per class name: the plain name is the form at a world, the general declaration is `X_gen` | in progress |
-| U4 | the ranks of a world are the ordinals: `WorldSig` without a rank order, the numerals and `rank_decide` at every world | planned |
-| U5 | ToyMach's system at one world, read by the surface check | planned |
-| U6 | the reentrant callback terminates: liveness by knowledge, at both models | planned |
+| U3 | one reading per class name: the plain name is the form at a world, the general declaration is `X_gen` | done (`700e6cc`) |
+| U4 | the ranks of a world are the ordinals: `WorldSig` without a rank order, the numerals and `rank_decide` at every world | in progress |
+| U5 | ToyMach's system at one world, read by the surface check | in progress |
+| U6 | the reentrant callback terminates: liveness by knowledge, at both models | done (`d4b2df0`) |
 | C3 | documents for U3 to U6; the surface check forbids `PROP` on the user's side | planned |
 
 ### Open points
