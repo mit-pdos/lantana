@@ -27,7 +27,7 @@ example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : 
 /-- The world of the examples at the index type `Unit`. -/
 noncomputable example : TemporalGpreS Unit Exp State Empty (ExFairGF Unit).I (ExFairGF Unit).G :=
     inferInstance
-noncomputable example : HeapStateGpreS (ExFairGF Unit) := inferInstance
+noncomputable example : HeapStateGpreS (ExFairGF Unit).G := inferInstance
 
 /-! The rule of a fair choice, the specification of `waitZero` and the end-to-end statement
 depend only on the standard axioms. -/

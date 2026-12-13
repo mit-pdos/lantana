@@ -48,7 +48,7 @@ example : Nondet.nondet = hl_val(λ _,
 /-- The closed world of the examples has the ghost state of the temporal layer and of HeapLang
 before allocation, and the handoff's camera. -/
 noncomputable example : TemporalGpreS Empty Exp State Empty ExGF.I ExGF.G := inferInstance
-noncomputable example : HeapStateGpreS ExGF := inferInstance
+noncomputable example : HeapStateGpreS ExGF.G := inferInstance
 noncomputable example : Handoff.HandoffG ExGF := inferInstance
 
 /-- `exits v @ i` is the final expression of thread `i` (the notation parses identifiers). -/
