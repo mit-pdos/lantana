@@ -858,7 +858,8 @@ The resource `R` guarantees the goal at the least level, the level of the group 
 lemma opens the registry, discharges with `CrashRegistry.promise_discharge_drop_at`, closes the
 registry with the link at the remaining tags, drops the promise from the bill
 (`bill_erase_discharged`), and goes on at the empty bill.  If the registry is dead, the era is
-over and the hart loops for ever (`wpHartAt_of_eraOver`).  `wpHartAt_halt_discharge` is the case of a hart at its halt.
+over and the hart loops for ever (`wpHartAt_of_eraOver`).  `wpHartAt_halt_discharge` is the
+case of a hart at its halt.
 
 The primary discharges as soon as its goal holds, in front of its last jump.  The secondary's
 goal is that it is at its halt, so it pays the two boundaries of its exit first.
