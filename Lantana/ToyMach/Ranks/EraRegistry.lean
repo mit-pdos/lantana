@@ -33,8 +33,7 @@ open Iris.ProgramLogic.PrimStep (primStep)
 def eraRegN : Namespace := toyN.@"era_reg"
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
-  [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val GF}
+  [ToyGS GF] {rh gh : lwp.Hyp Expr Val GF}
 
 omit [InvGS GF] [TemporalGS Expr State Event GF] in
 /-- The generation is past an era that is over. -/

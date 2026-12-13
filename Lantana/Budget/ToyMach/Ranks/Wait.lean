@@ -10,10 +10,10 @@ public import Lantana.ToyMach.Ranks.Wait
 /-! # ToyMach with units: the secondary's wait for the flag
 
 The waits of `Lantana.ToyMach.Ranks.Wait` with `Budget.unit` in place of packages and large
-units: `spin_exit` is the way from the exit of the loop to the halt.  With the stores frozen at `[0, 1]`
-the loop reaches its exit (`spin_wait_inv`, `spin_wait_gen`): a unit pays the boundary in front of
-the first load and a wait on a fairness witness of `visible i 1`, whose passes run from a load to
-the next.  `spin_wait` is the wait at the empty bill.
+units: `spin_exit` is the way from the exit of the loop to the halt.  With the stores frozen at
+`[0, 1]` the loop reaches its exit (`spin_wait_inv`, `spin_wait_gen`): a unit pays the boundary
+in front of the first load and a wait on a fairness witness of `visible i 1`, whose passes run
+from a load to the next.  `spin_wait` is the wait at the empty bill.
 See `docs/budget.md`, §10. -/
 
 @[expose] public noncomputable section
@@ -24,9 +24,8 @@ open Iris Iris.BI Iris.ProofMode
 open NoStepIndex (HasRank)
 open scoped Lantana.Measure
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [ToyGS GF] [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF}
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds} {L : Layer}
 

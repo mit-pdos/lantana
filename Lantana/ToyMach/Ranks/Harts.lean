@@ -69,8 +69,7 @@ theorem storesQuarter_snap_prefix (γs : EraNames) (l l' : List Nat) :
 end Quarter
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
-  [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val GF}
+  [ToyGS GF] {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## The invariant on the flag -/
 

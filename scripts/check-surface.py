@@ -8,10 +8,11 @@ signature, the names and the labels of the registry, the levels); a user states 
 world GF : WorldSig, with the classes at a world (`HeapGS GF`, `ModelGS Idx GF`, …) and the
 entry points at a world (`lwp_adequacy_safety (GF := W)`).  See docs/port-redesign.md, R8 and §7.
 
-The user's side is Lantana/HeapLang/Examples/, Lantana/Budget/HeapLang/Examples/ and LantanaTest/
-except LantanaTest/Foundations/ (tests about the interface itself), and the files of
-LantanaTest/Foundations/ in FOUNDATIONS_USER.  In its files the script reports, with file and
-line:
+The user's side is Lantana/HeapLang/Examples/, Lantana/Budget/HeapLang/Examples/, the verified
+system of ToyMach (Lantana/ToyMach/Ranks/ but its forms at a world, AtWorld.lean, and
+Lantana/Budget/ToyMach/Ranks/) and LantanaTest/ except LantanaTest/Foundations/ (tests about the
+interface itself), and the files of LantanaTest/Foundations/ in FOUNDATIONS_USER.  In its files
+the script reports, with file and line:
 
   (a) a projection `.G` of a world, or `.I` anywhere but the type of a rank: the type of a
       binder or an ascription (`(s : GF.I)`), or the ranks of the registry's entries
@@ -38,8 +39,9 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-USER = ("Lantana/HeapLang/Examples", "Lantana/Budget/HeapLang/Examples", "LantanaTest")
-NOT_USER = ("LantanaTest/Foundations",)
+USER = ("Lantana/HeapLang/Examples", "Lantana/Budget/HeapLang/Examples", "Lantana/ToyMach/Ranks",
+        "Lantana/Budget/ToyMach/Ranks", "LantanaTest")
+NOT_USER = ("LantanaTest/Foundations", "Lantana/ToyMach/Ranks/AtWorld")
 
 # Files of LantanaTest/Foundations/ that are on the user's side, with the reason.
 FOUNDATIONS_USER = {
@@ -63,6 +65,9 @@ WORLDS = {
     "Lantana/HeapLang/Examples/World.lean":
         "the closed world `ExFairGF` of the examples: the class `HeapStateGpreS` of `exG` at a "
         "world and the classes of the examples at the closed world",
+    "Lantana/ToyMach/Ranks/World.lean":
+        "the closed world `ToyGF` of the toy's cameras `toyG`, their instances at it, and adequacy "
+        "at it",
     "LantanaTest/Cameras.lean":
         "the cameras `modelG` of the test world and their instances at the closed world",
     "LantanaTest/FUpd.lean":

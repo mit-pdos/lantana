@@ -26,9 +26,8 @@ open scoped Lantana.Measure Lantana.TrProp
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
-  [TemporalGS Expr State Event GF] [ToyGS GF]
-  {rh gh : lwp.Hyp Expr Val GF}
+variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [ToyGS GF] {rh gh : lwp.Hyp Expr Val GF}
 
 /-! ## Namespaces -/
 

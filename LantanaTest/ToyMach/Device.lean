@@ -4,9 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Device
-public import Lantana.ToyMach.Ranks.Invariants
-public import Lantana.ToyMach.Ranks.AtWorld
+public import Lantana.ToyMach.Ranks.Device
 
 /-! Tests for the device's standing promise: the reading of the device's part of the link; a
 snapshot taken after a pop that emits, which guarantees the goal of the promise made at the count
@@ -119,7 +117,7 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   isplitl [Hw₂ Hp₂]
   · iapply Hw₂ $$ Hp₂
   isplitl [Hp₃]
-  · iapply dev_spec_era (PROP := IProp GF) $$ R Hs Ht Hp₃
+  · iapply dev_spec_era $$ R Hs Ht Hp₃
   · iapply Hw $$ Hp Hm
 
 end Device
