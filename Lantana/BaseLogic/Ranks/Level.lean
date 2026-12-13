@@ -11,7 +11,8 @@ public import NoStepIndex.Model.Tower.Rank
 
 The ranks of a tower are levels (`Level.ofRank`): the order of levels is the order of the ranks,
 with the same least element and successors, so the maximum of levels is the maximum of ranks
-(`Level.max_eq_rank_max`). -/
+(`Level.max_eq_rank_max`). At a world, whose ranks are the ordinals, `Level.ofRank` is the
+instance `Ordinal.instLevel` up to the unfolding of instances. -/
 
 @[expose] public noncomputable section
 

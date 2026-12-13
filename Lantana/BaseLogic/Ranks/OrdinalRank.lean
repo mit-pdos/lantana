@@ -170,11 +170,15 @@ instance (priority := high) max_zero_right_ordinal (a : Ordinal.{u}) :
 
 instance (priority := high) max_add_one_left (a : Ordinal.{u}) :
     RankEq (Rank.max (a + 1) a) (a + 1) :=
-  ⟨by rw [← Rank.succ_eq_add_one]; exact NoStepIndex.Rank.max_of_le (NoStepIndex.Rank.le_succ a)⟩
+  ⟨by
+    rw [← Rank.succ_eq_add_one]
+    exact NoStepIndex.Rank.max_of_le (NoStepIndex.Rank.le_succ a)⟩
 
 instance (priority := high) max_add_one_right (a : Ordinal.{u}) :
     RankEq (Rank.max a (a + 1)) (a + 1) :=
-  ⟨by rw [← Rank.succ_eq_add_one]; exact NoStepIndex.Rank.max_of_lt (NoStepIndex.Rank.lt_succ a)⟩
+  ⟨by
+    rw [← Rank.succ_eq_add_one]
+    exact NoStepIndex.Rank.max_of_lt (NoStepIndex.Rank.lt_succ a)⟩
 
 end RankEq
 
