@@ -6,8 +6,10 @@ module
 
 public import Lantana.ProgramLogic.Knowledge.Claims
 public import Lantana.HeapLang.ProofMode
+public import Lantana.HeapLang.TemporalLaws
 public import Lantana.BaseLogic.Mask.Invariants
-public import Lantana.Trace.TemporalFormula
+public import Lantana.Trace.TemporalFormulaRules
+public import Lantana.Trace.TemporalFormulaRun
 
 /-! # A reentrant callback, by knowledge alone
 
@@ -19,14 +21,20 @@ with the fuel of their argument (`cost`). A cell is stored under a label `lab l`
 at a knowledge `G` reads as `cell G l`: the cell holds a task each call of which `G` holds. A call
 of the task of a cell is valid at a knowledge that holds the calls from the handles of the cells
 (`task_valid`), so the calls are known from the handle of the cell by coinduction
-(`task_known`), and the program runs at the decoder at a consistent knowledge (`main_lwp_of`),
-what is known included (`main_lwp`). No rank is mentioned. -/
+(`task_known`), and the program runs at the decoder at a consistent knowledge, with a bill paid
+with its fuel (`main_lwp_bill_of`, `main_lwp_of`), what is known included (`main_lwp`).
+
+The program terminates: the main thread commits to return `()` on an obligation in its bill, an
+until whose content is stored under a label `retLab o` (`returnRes`), which guarantees that the
+thread returns `()` (`returnsUnit`, `guarAt_returnRes`), and discharges it at its return
+(`main_live_of`, `main_live`). No rank is mentioned. -/
 
 @[expose] public noncomputable section
 
 namespace LantanaTest.Foundations.Callback
 
 open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang NoStepIndex
+open scoped Lantana.TrProp
 
 /-- The task of the cell `l`: at an argument `n > 0` it puts itself in the cell and runs what the
 cell held at `n - 1`. -/
@@ -150,37 +158,46 @@ include hdec in
 theorem task_known (c : Call) : handle lab N c ⊢ (tasks dec).known s ∅ c :=
   lwp.Claims.known_coind (fun G _ hX c => task_valid dec lab N G (hdec G) hX c) c
 
-/-- **The program runs** at the decoder at a knowledge `G` that is consistent for the calls,
-reads the cells and holds the calls of their tasks: it returns `()`. -/
-theorem main_lwp_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
+/-- The fuel of the program at the argument `n`: the call of the task and the program's own
+steps. -/
+def mainCost (n : Int) : Nat := cost n + 8
+
+/-- **The program runs** with the bill `B`, paid with the fuel of the program, at the decoder at
+a knowledge `G` that is consistent for the calls, reads the cells and holds the calls of their
+tasks: it returns `()` with the bill. -/
+theorem main_lwp_bill_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
     (hdecG : ∀ l, (dec G).dec (lab l) = cell G l) (hknow : ∀ c, handle lab N c ⊢ G c) (k : Int)
-    (i : ThreadId) :
+    (i : ThreadId) (B : OblIds) :
     letI := dec G
-    threadExpr (PROP := PROP) i [] (main k) ∗ thCarriers i ∅ ⊢
+    threadExpr (PROP := PROP) i [] (main k) ∗ thCarriers i B ∗
+        Obl.fuels B ((mainCost k : Nat) : Measure) ⊢
       lWP (main k) @ s; i; ⊤ {{ v, ⌜v = .lit .unit⌝ ∗ threadExpr i [] (.val v) ∗
-        thCarriers i ∅ }} := by
+        thCarriers i B }} := by
   letI := dec G
-  iintro ⟨HT, HB⟩
+  iintro ⟨HT, HB, HF⟩
+  icases Obl.fuels_add_nat 5 (cost k + 3) _ B (by unfold mainCost; omega) $$ HF with ⟨HF, HR⟩
+  ihave HR := Obl.fuels_add_nat 1 (cost k + 2) _ B (by omega) $$ HR
   unfold main
   lwp_expr_simp
   lwp_bind hl(ref(#()))
-  iapply lwp_alloc (C := _ ++ []) (G := ∅) (R := ∅) $$ [HT HB]
+  icases HR with ⟨H1, HR⟩
+  iapply lwp_alloc (C := _ ++ []) (G := B) (R := ∅) $$ [HT HB H1]
   · iframe HT
-    iapply stepPre_nil $$ HB
-    iapply Obl.fuels_empty
+    iapply stepPre_nil $$ HB H1
   iintro %l ⟨HT, ⟨HB, -⟩, Hl, -⟩
+  ihave HR := Obl.fuels_add_nat 1 (cost k + 1) _ B (by omega) $$ HR
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
-  ihave HF := Obl.fuels_empty (PROP := PROP) ((20 : Nat) : Measure)
   lwp_step HT HB HF
   lwp_pures
   lwp_bind hl(#(.loc l) ←
     v(rec f n := if n ≤ #0 then #() else (xchg(#(.loc l), f)) (n - #1)))
-  iapply lwp_store (C := _ ++ []) (G := ∅) (R := ∅) $$ [HT HB Hl]
+  icases HR with ⟨H1, HR⟩
+  iapply lwp_store (C := _ ++ []) (G := B) (R := ∅) $$ [HT HB Hl H1]
   · iframe HT Hl
-    iapply stepPre_nil $$ HB
-    iapply Obl.fuels_empty
+    iapply stepPre_nil $$ HB H1
   iintro ⟨HT, ⟨HB, -⟩, Hl⟩
+  ihave HR := Obl.fuels_add_nat 1 (cost k) _ B (by omega) $$ HR
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   lwp_pures
@@ -211,10 +228,10 @@ theorem main_lwp_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
   imod Hacc with ⟨Hc, Hclose⟩
   unfold cell
   icases Hc with ⟨%t, Hl, #Ht⟩
-  iapply lwp_load (C := _ ++ []) (G := ∅) (R := ∅) $$ [HT HB Hl]
+  icases HR with ⟨H1, HC⟩
+  iapply lwp_load (C := _ ++ []) (G := B) (R := ∅) $$ [HT HB Hl H1]
   · iframe HT Hl
-    iapply stepPre_nil $$ HB
-    iapply Obl.fuels_empty
+    iapply stepPre_nil $$ HB H1
   iintro ⟨HT, ⟨HB, -⟩, Hl⟩
   imod Hclose $$ [Hl] with -
   · iexists t
@@ -224,10 +241,24 @@ theorem main_lwp_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   iapply (BIBase.BiEntails.of_eq lwpI_empty).1
-  iapply hG.client ⟨t, k, [], ∅⟩ i
+  iapply hG.client ⟨t, k, [], B⟩ i
   isplitl []
   · iapply Ht
   dsimp only
+  iframe
+
+/-- **The program runs** at the decoder at a knowledge `G` that is consistent for the calls,
+reads the cells and holds the calls of their tasks: it returns `()`. -/
+theorem main_lwp_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
+    (hdecG : ∀ l, (dec G).dec (lab l) = cell G l) (hknow : ∀ c, handle lab N c ⊢ G c) (k : Int)
+    (i : ThreadId) :
+    letI := dec G
+    threadExpr (PROP := PROP) i [] (main k) ∗ thCarriers i ∅ ⊢
+      lWP (main k) @ s; i; ⊤ {{ v, ⌜v = .lit .unit⌝ ∗ threadExpr i [] (.val v) ∗
+        thCarriers i ∅ }} := by
+  letI := dec G
+  iintro ⟨HT, HB⟩
+  iapply main_lwp_bill_of dec lab N G hG hdecG hknow k i ∅
   iframe
   iapply Obl.fuels_empty
 
@@ -239,5 +270,97 @@ theorem main_lwp (k : Int) (i : ThreadId) :
       lWP (main k) @ s; i; ⊤ {{ v, ⌜v = .lit .unit⌝ ∗ threadExpr i [] (.val v) ∗
         thCarriers i ∅ }} :=
   main_lwp_of dec lab N _ lwp.Claims.known_consistent (hdec _) (task_known dec lab hdec N) k i
+
+/-! ## Termination -/
+
+/-- The thread `i` has returned `()`. -/
+abbrev exitedUnit (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
+  TrProp.state (ThreadExprSat i [] (.val (.lit .unit)))
+
+/-- The thread `i` returns `()`: it eventually has returned `()`. -/
+def returnsUnit (i : ThreadId) : TrProp (EventCfg Exp State Empty) := ◇ₜ exitedUnit i
+
+/-- The namespace of the commitment to return. -/
+def returnN : Namespace := nroot.@"return"
+
+/-- The content of the commitment of the thread `i` on the obligation `o`: `True` until `o` is
+discharged, then the record of the return of `i`, at the least level. -/
+abbrev returnContent (i : ThreadId) (o : OblId) : PROP :=
+  Obl.content o iprop(True) (untilDischarged (Level.zero : Lv) o (exitedUnit i))
+
+/-- The commitment of the thread `i` to return `()` on the obligation `o`, its content stored
+under the label `c`: `True` until the thread has returned `()`, at the least level. -/
+abbrev returnRes [DecGS PROP K] (i : ThreadId) (o : OblId) {c : K}
+    [Stored (returnContent (PROP := PROP) (Lv := Lv) i o) c] : PROP :=
+  untilIGuar (Level.zero : Lv) returnN o 1 iprop(True) (threadExpr i [] (.val (.lit .unit)))
+    ⌜True⌝ₜ (exitedUnit i)
+
+/-- **The commitment guarantees the return**, at every level above the least. -/
+theorem guarAt_returnRes [DecGS PROP K] (i : ThreadId) (o : OblId) {c : K}
+    [Stored (returnContent (PROP := PROP) (Lv := Lv) i o) c] {t : Lv} (ht : Level.zero < t) :
+    ⊢ returnRes (PROP := PROP) (Lv := Lv) i o ⊨ₜ[t] returnsUnit i :=
+  (guarAt_untilIGuar ht).trans (guarAt_weaken fun _ h => h)
+
+/-- **The program terminates** at the decoder at a knowledge `G` that is consistent for the
+calls, reads the cells, holds the calls of their tasks and reads the label `retLab o` as the
+content of the commitment on `o`: from the pieces of the thread `i`, an obligation `o` of `i`
+gets the commitment of `i` to return `()`, and from it the program returns `()` and
+terminates. -/
+theorem main_live_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
+    (hdecG : ∀ l, (dec G).dec (lab l) = cell G l) (hknow : ∀ c, handle lab N c ⊢ G c) (k : Int)
+    (i : ThreadId) (retLab : OblId → K)
+    (hret : ∀ o, Stored (D := dec G) (returnContent (PROP := PROP) (Lv := Lv) i o) (retLab o)) :
+    letI := dec G
+    threadExpr (PROP := PROP) i [] (main k) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
+      |={⊤}=>m ∃ o, returnRes i o ∗ (returnRes i o -∗ |={⊤}=>m
+        lWP (main k) @ s; i; ⊤ {{ lwp.liftTerm i fun _ v => iprop(⌜v = .lit .unit⌝) }}) := by
+  letI := dec G
+  iintro HT HA HK HB
+  imod untilIGuar_alloc (E := ⊤) (.thread i) ∅ ∅ 0 ((mainCost k : Nat) : Measure) $$ [] HK HB
+    with ⟨%o, -, HK, HB, Ho, Fo, -, Ao⟩
+  · iapply Par.le_thread
+  imod Ao $$ %⊤ %returnN %(Level.zero : Lv) %iprop(True) %(threadExpr i [] (.val (.lit .unit)))
+    %⌜True⌝ₜ %(exitedUnit i) %(retLab o) %(hret o) [] [] [] with U
+  · ipureintro
+    exact guarAt_stateFact _ _
+  · iapply guarAt_true
+  · ipureintro
+    trivial
+  imodintro
+  iexists o
+  iframe U
+  iintro U
+  imodintro
+  iapply lwp_strong_mono_mupd (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ [HT HB Fo]
+  · iapply main_lwp_bill_of dec lab N G hG hdecG hknow k i
+    iframe HT HB
+    iapply Obl.fuels_insert ∅ o 0 _ $$ Fo
+    iapply Obl.fuels_empty
+  iintro %v ⟨%hv, HT, -⟩
+  subst hv
+  imod untilIGuar_discharge_mupd (.thread i) _ (fun _ _ => CoPset.mem_full)
+    Std.ExtTreeSet.mem_insert_self $$ HK Ho U HT with ⟨-, -, HK, -⟩
+  imod Th.terminate ⊤ i $$ HA [HK] with #Hd
+  · iapply Par.kids_congr _ $$ HK
+    intro z
+    simp
+  imodintro
+  unfold lwp.liftTerm
+  iframe Hd
+  ipureintro
+  rfl
+
+include hdec N in
+/-- **The program terminates** at the decoder at what is known, which reads the label `retLab o`
+as the content of the commitment on `o`. -/
+theorem main_live (k : Int) (i : ThreadId) (retLab : OblId → K)
+    (hret : ∀ o, Stored (D := dec ((tasks dec).known s ∅))
+      (returnContent (PROP := PROP) (Lv := Lv) i o) (retLab o)) :
+    letI := dec ((tasks dec).known s ∅)
+    threadExpr (PROP := PROP) i [] (main k) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
+      |={⊤}=>m ∃ o, returnRes i o ∗ (returnRes i o -∗ |={⊤}=>m
+        lWP (main k) @ s; i; ⊤ {{ lwp.liftTerm i fun _ v => iprop(⌜v = .lit .unit⌝) }}) :=
+  main_live_of dec lab N _ lwp.Claims.known_consistent (hdec _) (task_known dec lab hdec N) k i
+    retLab hret
 
 end LantanaTest.Foundations.Callback
