@@ -68,7 +68,7 @@ discharged. Lean names are in the namespace `Lantana`, and files in `Lantana/`.
 | The tower of resource worlds indexed by ranks, a model of the interface: propositions of a world signature, the decoder of its application labels, the ranks of propositions, invariants whose content is stored at its rank (the handle is one rank above), and the floor of a proposition at a rank, which is how code is stored in an invariant | `IProp GF`, `WorldSig`, `InvGS GF`, `HasRank P r`, `IPropAt GF r`, `Stored.native`, `floor s P` | `Lantana/BaseLogic/Ranks/IProp.lean`, `Lantana/BaseLogic/Ranks/Logic.lean`, `Lantana/BaseLogic/Ranks/Mask/FUpd.lean`, `Lantana/BaseLogic/Ranks/Mask/Invariants.lean`, `no-step-index/` |
 | Thread-local weakest precondition, a greatest fixpoint; loops are proved by coinduction, with coinduction hypotheses usable after a step; one step is a model update, the physical step with its progress update, and a model update | `lWP e @ s; i; E {{ Φ }}` (`Lwp.lwp`), with coinduction hypotheses `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, coinduction `lwp_cofix` and the tactic `lwp_coind`, texan triples `l{{{ P }}} e @ i; E l{{{ v, RET v; Q }}}`, one step `lwp.step` | `Lantana/ProgramLogic/WeakestPre.lean`, `Lantana/ProgramLogic/Coind.lean`, `Lantana/ProgramLogic/Notation.lean` |
 | The judgment against an interface, whose steps may be operations given by their specifications; client code, the call of an operation, and linking with an implementation | `lwpI s J r g`, `lwp.client s J`, `lwpI_link`; `lwp.CallSpec`, `lwp_call`, `lwp.CallSpec.Implements.link` | `Lantana/ProgramLogic/Interface.lean`, `Lantana/ProgramLogic/Call.lean` |
-| Claims about code: a judgment kept in an invariant that may use that invariant, as the knowledge of a family of claims; at a rank, the claims stored below a floor | `lwp.Claims`, `lwp.Claims.valid`, `lwp.Claims.known`, `lwp.Claims.known_lwp`; `lwp.Claims.validAt`, `lwp.Claims.knownAt` | `Lantana/ProgramLogic/Knowledge/Claims.lean`, `Lantana/ProgramLogic/Combined/Claims.lean` |
+| Claims about code: a judgment kept in an invariant that may use that invariant, as the knowledge of a family of claims; at a rank, the claims stored below a floor; the claims of a world, declared once | `lwp.Claims`, `lwp.Claims.valid`, `lwp.Claims.known`, `lwp.Claims.known_lwp`; `lwp.Claims.validAt`, `lwp.Claims.knownAt`; `lwp.WorldClaims` | `Lantana/ProgramLogic/Knowledge/Claims.lean`, `Lantana/ProgramLogic/Combined/Claims.lean`, `Lantana/ProgramLogic/Combined/WorldClaims.lean` |
 | The obligation predicates and their rules, as a sealed interface that the program logic uses | obligations `Obl.*`, witnesses `Wit.*`, threads `Th.*`, the children `Par.kids p K` of a parent `p` (`thKids i K`, `oblKids k K`), the bill `thCarriers i B` that a step of thread `i` pays for, its running handle `thActive i` | `Lantana/ProgramLogic/OblForest.lean`, `Lantana/ProgramLogic/OblForestRules.lean` |
 | The model update, which changes obligations and witnesses | `\|={E₁,E₂}=>m P` (`mupd`) | `Lantana/ProgramLogic/OblForest.lean` |
 | The model of the interface | `Model.OPreds`, over the obligation model (`ModelGS`) | `Lantana/BaseLogic/Model/OPreds.lean` |
@@ -141,7 +141,9 @@ whose fields are classes at a world (`Handoff.lean`):
 
 The closing theorems are at a closed world, `WorldSig.closed G` for cameras `G : GSig` numbered
 by slots (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`): its ranks are ordinals, it has no
-application labels, and an instance at `G` is an instance at the closed world. The examples'
+application labels, and an instance at `G` is an instance at the closed world. It is the case
+with no names of `WorldSig.closedWith G N`, the closed world with the names `N` at every rank,
+which a development that stores claims uses (below). The examples'
 cameras are `exG Idx` (`Lantana/HeapLang/Examples/Cameras.lean`), and their world is
 
     abbrev ExFairGF (Idx : Type) : WorldSig.{2} := WorldSig.closed (exG Idx)
@@ -173,8 +175,31 @@ signature, and Lean takes the one that elaborates. So a user can meet three erro
 - a name written fully qualified, `Lantana.GhostVarG GF A`, finds only the common class, which
   takes a ghost signature: write it unqualified.
 
-`scripts/check-surface.py` reads the files a user writes (the examples, and the tests outside
-`LantanaTest/Foundations/`) and reports a projection of a world, a named index other than
+A development whose stored code holds the handle of its store (claims,
+`docs/program-logic.md`, §2.5) declares the claims of its world once, at a closed world whose
+names are what it stores, and installs the decoder at what is known as the invariant state of
+the world. The reentrant callback of `LantanaTest/Foundations/CallbackTower.lean` stores cells:
+
+    abbrev cbW : WorldSig.{2} := WorldSig.closedWith (exG Empty) Loc
+
+    def cbClaims : lwp.WorldClaims Exp Val cbW Call (Rank.succ Rank.zero) where
+      body G _ l := cell G l
+      claims := tasks
+      fits_body _ hG _ l := fits_cell hG l
+
+    instance invGS : InvGS cbW := cbClaims.invGS .NotStuck ∅
+
+The client gives the world, the body of each name and its fit, and the proofs of validity; the
+library gives the decoder, what is known and the rules (`lwp.WorldClaims`,
+`Lantana/ProgramLogic/Combined/WorldClaims.lean`). The closing theorem chooses the invariant
+state after the ghost names are allocated, by the form at a world of the adequacy theorem:
+
+    refine lwp_adequacy_safety_dec_late (GF := cbW) σ0 [main k] 0 _ τ hbeh hfair
+      (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by simp) ?_
+
+`scripts/check-surface.py` reads the files a user writes (the examples, the tests outside
+`LantanaTest/Foundations/`, and the two tests of the foundations written as a user writes,
+`ClaimsTower` and `CallbackTower`) and reports a projection of a world, a named index other than
 `(PROP := IProp …)` in a proof, any named index in a statement, and a name of the interface.
 
 ## Layout
@@ -194,8 +219,8 @@ the four parts.
 | `Lantana/Temporal` | traces of a configuration type, trace properties with LTL and their rules, thread systems (`ThreadSystem.lean`) and their behaviors, the attempt–grant theory of fairness (`Fairness/`; `Fairness.FairnessAssumption` is the notion a language instance declares), fair scheduling as the strong fairness of each thread's scheduling action with the fairness counters (`Lantana/Temporal/Fairness/Scheduling.lean`) and the fair-labelling theorem (`Lantana/Temporal/Fairness/FairLabel.lean`); see `docs/temporal.md`; language-independent, Iris-free |
 | `Lantana/Algebra` | measures `Measure.rep`, ordered commutative monoids, the bank and bounded-credit cameras, `AuthMra` |
 | `no-step-index/` | the package `NoStepIndex`, a library of the same Lake package: the model without step-indexing (the logic, the tower of resource worlds over any ghost state at ranks, fitting and floors, labels and decoders, the registry of invariants, saved propositions, lattices, consistent knowledge and its regimes, their combination), a program logic over it with parameterized coinduction, HeapLang and examples; see `no-step-index/README.md` |
-| `Lantana/BaseLogic` | the interface of the logic (`Logic.lean`: `GhostG`, `MaskG`, `LogicG`, `DecGS`, `Stored`, `SoundG`) and, over it, ownership of first-order ghost state and the ghost libraries (`Ghost/`), `CoPset` masks and the fancy update (`Mask/`, `FUpd.lean`), invariants whose content is a label (`Invariants.lean`), cancelable invariants (`CInvariants.lean`), ghost maps in any universe (`GhostMapP.lean`), lock levels (`LockLevel.lean`), the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates); the flat model (`Flat.lean`); in `Ranks/`, the tower as a model (`WorldSig`, `IProp GF`, `InvGS GF`, native storage `Stored.native`), the ranks of the assertions, ranks as levels, closed worlds, whose ranks are ordinals (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`), and the classes of the base logic and soundness at a world (`Lantana/BaseLogic/Ranks/AtWorld.lean`) |
-| `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps with the events they emit, runs (`EventCfg`, `Trace.events`), the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history and the state interpretation, which receives the events so far, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a greatest fixpoint with coinduction hypotheses) with its rules, the tactic `lwp_coind` and the lifting lemmas, the judgment against an interface (`Interface.lean`), the specifications of operations (`Call.lean`) and families of them (`Licence.lean`), the interpretation of the temporal layer at every decoder (`TemporalInterpDec`, `TemporalClass.lean`); in `Ranks/`, the ranks of the assertions and the classes at a world (`AtWorld.lean`); claims about code in `Lantana/ProgramLogic/Knowledge/Claims.lean`, and claims at a rank in `Lantana/ProgramLogic/Combined/Claims.lean` |
+| `Lantana/BaseLogic` | the interface of the logic (`Logic.lean`: `GhostG`, `MaskG`, `LogicG`, `DecGS`, `Stored`, `SoundG`) and, over it, ownership of first-order ghost state and the ghost libraries (`Ghost/`), `CoPset` masks and the fancy update (`Mask/`, `FUpd.lean`), invariants whose content is a label (`Invariants.lean`), cancelable invariants (`CInvariants.lean`), ghost maps in any universe (`GhostMapP.lean`), lock levels (`LockLevel.lean`), the obligation model (`Model/`: `osat`, `owit`, `oforest`, the model history, `modelInterp`, the model update `mupd` as a least fixpoint, `mprog`/`mphys`, the user predicates); the flat model (`Flat.lean`); in `Ranks/`, the tower as a model (`WorldSig`, `IProp GF`, `InvGS GF`, native storage `Stored.native`), the ranks of the assertions, ranks as levels, the names and labels of a world (`Lantana/BaseLogic/Ranks/Names.lean`), closed worlds with and without names, whose ranks are ordinals (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`), and the classes of the base logic and soundness at a world (`Lantana/BaseLogic/Ranks/AtWorld.lean`) |
+| `Lantana/ProgramLogic` | languages with thread pools, configurations and thread steps with the events they emit, runs (`EventCfg`, `Trace.events`), the crashed threads a language declares (`Crash`), Lantana's language as a thread system (`ThreadSystem`) and fair scheduling of Lantana's threads (`Configuration.lean`), the history and the state interpretation, which receives the events so far, the temporal registry, the sealed obligation-forest interface (`OblForest.lean`) and its derived rules, `lWP` (a greatest fixpoint with coinduction hypotheses) with its rules, the tactic `lwp_coind` and the lifting lemmas, the judgment against an interface (`Interface.lean`), the specifications of operations (`Call.lean`) and families of them (`Licence.lean`), the interpretation of the temporal layer at every decoder (`TemporalInterpDec`, `TemporalClass.lean`); in `Ranks/`, the ranks of the assertions and the classes at a world (`AtWorld.lean`); claims about code in `Lantana/ProgramLogic/Knowledge/Claims.lean`, claims at a rank in `Lantana/ProgramLogic/Combined/Claims.lean`, and the claims of a world in `Lantana/ProgramLogic/Combined/WorldClaims.lean` |
 | `Lantana/Trace` | the atoms of trace properties, which read the state and the events so far (`StateAtom.lean`), records and guarantees `⊨ₜ[s]` at a level, their rules and their inference (`GuaranteeInfer.lean`), the registry of temporal formulas, whose contents are labels, and the formulas at an explicit level, the adequacy theorems, each with a form that chooses the decoder after the ghost names are allocated (`_dec_late`), the crash registry for threads that crash together (`CrashRegistry/`); in `Ranks/`, the forms at the rank of a content (`⊨ₜ`, `alwaysI`/`untilI`/`finallyI`), saved guarantees, adequacy for a resource of a rank, the crash registry of a ranked group (`Ranks/CrashRegistry/`), and the classes and the safety theorems at a world (`AtWorld.lean`); in `Lantana/Trace/Knowledge/Record.lean`, the records as a stratified knowledge |
 | `Lantana/Budget/Core` | budgets, generic in the language: specifications that ask one unit `Budget.unit G L d` of a depth at a layer in place of a measure; depths, costs, funds and seeds, gas and clocks; in `Ranks/`, their ranks; see `docs/budget.md` |
 | `Lantana/Budget/HeapLang` | budgets for HeapLang: the size of code, the tactics `gas_step`, `gas_pures`, `gas_fuel` and `gas_unit`, and the case studies under budgets (`Examples/`, in the namespaces `Lantana.HeapLang.Examples.<File>.Budgeted`) |

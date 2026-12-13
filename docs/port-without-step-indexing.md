@@ -124,14 +124,18 @@ decoder (`Flat.instGhostG`, `Flat.instLogicG`, `Flat.instSoundG`). It has no ran
 which restricts no resource. The ranks of a tower are levels (`Level.ofRank`,
 `Lantana/BaseLogic/Ranks/Level.lean`).
 
-**Closed worlds.** `WorldSig.closed G` (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`) has the
-ranks `Ordinals.Ordinal`, one universe below the cameras, the registry of invariants as its
-ghost state at the ranks, no application labels (`NoLabels`) and the empty interpretation
+**Closed worlds.** `WorldSig.closedWith G N` (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`) is
+the world of the cameras `G` with the names `N` at every rank: the ranks `Ordinals.Ordinal`, one
+universe below the cameras, the registry of invariants over the labels of the names as its ghost
+state at the ranks, and the application labels `ULift N`, written as elements of `N` by
+coercion. The names, the labels and the label of a name of any world are `GF.NameAt r`,
+`GF.Labels` and `GF.label r u` (`Lantana/BaseLogic/Ranks/Names.lean`). `WorldSig.closed G` is
+`WorldSig.closedWith G PEmpty`, the closed world with no names, with the empty interpretation
 `WorldSig.closed.invGS`. The tower has one universe for ranks, base and labels, and the fuel
 camera lives in `Type 2`, so the closed worlds of the examples (`ExGF`, `ToyGF`) are
 `WorldSig.{2}`, at the ranks `Ordinal.{1}`. Finite ranks are compared by `rank_decide`, by
-`WorldSig.closed.RankValue` and, in guarantee inference, by `RankLe.closed` (all in
-`Lantana/BaseLogic/Ranks/ClosedWorld.lean`).
+`WorldSig.closedWith.RankValue` and, in guarantee inference, by `RankLe.closed` (all in
+`Lantana/BaseLogic/Ranks/ClosedWorld.lean`), at every closed world.
 
 The package is described in `no-step-index/README.md`. The trace layer's design is in
 `docs/trace-without-step-indexing.md`.
@@ -549,7 +553,8 @@ with the example's cameras a class at a world:
     class HandoffG (GF : WorldSig) where
       [ghostVar : GhostVarG GF OblId]
 
-The closing theorems are at the closed world of a set of cameras, `WorldSig.closed G`; the
+The closing theorems are at the closed world of a set of cameras, `WorldSig.closed G`, or of
+cameras and names, `WorldSig.closedWith G N` (a development with claims, below); the
 examples' is `ExFairGF Idx := WorldSig.closed (exG Idx)` (`Lantana/HeapLang/Examples/World.lean`,
 with the cameras `exG` in `Lantana/HeapLang/Examples/Cameras.lean`), and a closing theorem names
 it when it applies adequacy, as `Coin.adequacy` does:
@@ -585,7 +590,7 @@ for instance search. The number of a finite rank built from numerals, `Rank.zero
 `+`, `max` and `Rank.max` is computed by instance search
 (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`):
 
-    class RankValue (a : (closed G).I) (n : outParam Nat) : Prop where
+    class RankValue (a : (closedWith.{u, v} G N).I) (n : outParam Nat) : Prop where
       eq : a = Ordinals.Ordinal.ofNat n
 
 `rankEq_max` turns a maximum of finite ranks into a numeral, `rank_decide` decides `≤`, `<` and
@@ -667,6 +672,39 @@ and runs the judgment with `lwp_plain` and `lwp_wand`. The task of `HandoffFlagS
 other code. A task cannot hold the handle of the invariant that stores it: the handle has rank
 `Rank.succ rt` and does not fit at `rt` (`not_fits_inv`). Code that holds the handle of its
 store is a claim (§9).
+
+**Claims at a world.** A development whose stored code holds the handle of its store declares
+the claims of its world once (`lwp.WorldClaims`, `docs/program-logic.md`, §2.5) and states and
+proves at that world. The reentrant callback on the tower
+(`LantanaTest/Foundations/CallbackTower.lean`) takes the closed world whose names are the cells,
+stores a cell under the least rank, declares the calls of tasks as the claims of the world at
+its successor, and installs the decoder at what is known as the one invariant state of the
+world:
+
+    abbrev cbW : WorldSig.{2} := WorldSig.closedWith (exG Empty) Loc
+
+    abbrev lab (l : Loc) : cbW.Labels := cbW.label Rank.zero l
+
+    def cbClaims : lwp.WorldClaims Exp Val cbW Call (Rank.succ Rank.zero) where
+      body G _ l := cell G l
+      claims := tasks
+      fits_body _ hG _ l := fits_cell hG l
+
+    instance invGS : InvGS cbW := cbClaims.invGS .NotStuck ∅
+
+What is left to the client is the world, the bodies and their fit, and the proofs of validity:
+the calls are known from the handle of a cell by `cbClaims.known_coind` (`task_knownAt`), and
+the program runs at the invariant state of the world (`main_lwp`). The closing theorem applies
+the form at a world whose premise chooses the invariant state after basic updates
+(`Lantana/Trace/Ranks/AtWorld.lean`):
+
+    refine lwp_adequacy_safety_dec_late (GF := cbW) σ0 [main k] 0 _ τ hbeh hfair
+      (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by simp) ?_
+
+and its proof allocates the heap's ghost names (`imod heapState_init σ0 [main k]`), then gives
+the instance by `iexists inferInstance`. For a world given as a variable, a statement takes the
+invariant state of its claims `W` by `letI := W.invGS s ∅` (`tower_loop_lwp`,
+`LantanaTest/Foundations/ClaimsTower.lean`).
 
 **A library as an interface.** An interface `J : lwp.Iface Expr Val PROP` is a monotone operator
 on the families of judgments `lwp.Hyp Expr Val PROP` (functions of `(i, E, e, Φ)`). The judgment
@@ -935,10 +973,10 @@ recommendation.
 - Q24. `GuaranteeSaved` needs a world whose ghost state at the ranks holds saved propositions, and
   the closed worlds hold only the registry of invariants. Nothing in the common parts of
   `Lantana/BaseLogic/` or `Lantana/Trace/` assumes a closed world, but the rank arithmetic
-  (numerals, `max`, `RankValue`, `rank_decide`) is stated only for `WorldSig.closed G`. The option
-  is a closed world with saved propositions in `Lantana/BaseLogic/Ranks/ClosedWorld.lean`, with
-  `closed G` its case without them. Recommended: add it when an example stores saved
-  propositions.
+  (numerals, `max`, `RankValue`, `rank_decide`) is stated only for the closed worlds
+  `WorldSig.closedWith G N`. The option is a closed world with saved propositions in
+  `Lantana/BaseLogic/Ranks/ClosedWorld.lean`, with `closedWith G N` its case without them.
+  Recommended: add it when an example stores saved propositions.
 - Q22. `Paradox.lean` (§6) has four options:
   - (a) leave it partial;
   - (b) replace it by the one-thread refutation of the step law without fuel;
@@ -985,7 +1023,7 @@ Measured at the head of the port against `e26bde2`, from the repository root.
 
 | | `e26bde2` | port |
 |---|---|---|
-| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 383, 99140 |
+| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 385, 99376 |
 | Lean files, lines in `no-step-index/NoStepIndex/` | 54, 19552 | 182, 58862 |
 | `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 219 |
 | `%inferInstance` | 0 | 208 |
@@ -1001,9 +1039,9 @@ Every file under `Lantana/` is imported by the root, and `lake test` builds ever
 
 | Paths | Files | Lines |
 |---|---|---|
-| `Lantana`, `LantanaTest` and their root files | 325 | +31177/−19661 |
+| `Lantana`, `LantanaTest` and their root files | 327 | +31413/−19660 |
 | `no-step-index` | 206 | +49922/−7620 |
-| `scripts` | 29 | +2031/−393 |
+| `scripts` | 29 | +2045/−393 |
 
 The commands for the first table, at the port (at `e26bde2`, the same through `git ls-tree` and
 `git grep`):
@@ -1041,10 +1079,11 @@ The four parts are:
   `SoundG`, the trace layer with its levels and the crash registry, the rules of HeapLang and of
   ToyMach, the budget core and the budgets of the two languages; the flat model;
 - *ranks*, the directories `Ranks/`: the tower as a model of the interface, native storage, the
-  ranks of the assertions of each layer, floors and the judgments stored below them, closed
-  worlds, the forms of the trace layer at the rank of a content, saved guarantees, adequacy for
-  a resource of a rank, the crash registry of a ranked group, the closed world of ToyMach and
-  its theorem, and the classes and entry points at a world (`AtWorld.lean`);
+  ranks of the assertions of each layer, floors and the judgments stored below them, the names
+  and labels of a world, closed worlds with and without names, the forms of the trace layer at
+  the rank of a content, saved guarantees, adequacy for a resource of a rank, the crash registry
+  of a ranked group, the closed world of ToyMach and its theorem, and the classes and entry
+  points at a world (`AtWorld.lean`);
 - *knowledge*, the directories `Knowledge/`: the claims about `lWP`
   (`Lantana/ProgramLogic/Knowledge/Claims.lean`: `lwp.Claims`, `lwp.Claims.valid`,
   `lwp.Claims.known`, `lwp.Claims.known_lwp`, closing by `Lattice.Consistent.sound`), and the
@@ -1052,7 +1091,9 @@ The four parts are:
 - *combined*, the directories `Combined/`: the claims at a rank of the tower
   (`Lantana/ProgramLogic/Combined/Claims.lean`: the decoder `floorInvGS body G`, which floors a
   stored claim at the successor of the rank of its label; `lwp.Claims.validAt`,
-  `lwp.Claims.knownAt`, `lwp.Claims.fits_knownAt`).
+  `lwp.Claims.knownAt`, `lwp.Claims.fits_knownAt`), and the claims of a world, declared once
+  (`Lantana/ProgramLogic/Combined/WorldClaims.lean`: `lwp.WorldClaims`, from which the library
+  derives the decoder, what is known and the invariant state of the world there).
 
 The interface is `Lantana/BaseLogic/Logic.lean` (§1). The tower and the flat model are its
 models; the flat model has no rank, so a statement of the knowledge side holds there with no
@@ -1083,10 +1124,10 @@ script checks:
 | `Storage` | ranks | higher-order storage by ranks alone: the handle of an invariant stored in an invariant and in a saved proposition, every rank found by instance search; and a closed theorem about a program, `queue_liveness_safety`, the liveness and safety of the client of the task queue, whose tasks are floors |
 | `Claims` | knowledge | a claim over any model of the interface: a loop stored in an invariant that it opens at each round; the knowledge that holds the handle is consistent, the claim is known from the handle, and a thread runs the loop by the plain judgment |
 | `ClaimsFlat` | knowledge | the same at the flat model (`Lantana/BaseLogic/Flat.lean`), where the decoder at a knowledge reads the label by definition: no hypothesis about the propositions or the decoder remains |
-| `ClaimsTower` | combined | the same at a rank of the tower: the decoder floors the content at the successor of its rank, and the claim is known at that rank |
+| `ClaimsTower` | combined | the same at a rank of the tower, as the claims of a world (`loopWorld`) at any world: the decoder floors the content at the successor of its rank, the claim is known at that rank, and a thread runs the loop at the invariant state at what is known |
 | `Callback` | knowledge | a reentrant callback over any model of the interface: a cell holds a task that exchanges itself for what the cell holds and runs it; the calls are claims, known from the handle of the cell by coinduction, and the program runs at the decoder at what is known |
 | `CallbackFlat` | knowledge | the callback at the flat model, with a closed theorem: `safety`, the Iris-style safety of the program on every fair behavior |
-| `CallbackTower` | combined | the callback in a tower world whose application labels are the cells, with the same closed theorem `safety`; beside the cells the same world stores invariants natively |
+| `CallbackTower` | combined | the callback at the closed world whose names are the cells (`WorldSig.closedWith (exG Empty) Loc`), its calls the claims of the world (`cbClaims`) and its invariant state the decoder at what is known, with the same closed theorem `safety` by the form at a world `lwp_adequacy_safety_dec_late (GF := cbW)`; beside the cells the same world stores invariants natively |
 
 The two closed theorems of the callback apply `lwp_adequacy_safety_dec_late`: the decoder of the
 program is defined from what is known, a judgment at the instances that hold the heap's ghost
@@ -1098,8 +1139,11 @@ each knowledge (`TemporalInterpDec`, `docs/program-logic.md`, §2.5).
 **The user's interface.** The interface has five indices, and a user writes none of them: a
 development is stated and proved at one world `GF : WorldSig` of the tower, which carries both
 foundations, with the classes and the entry points at a world (§4; `docs/port-redesign.md`, §7).
-The common part does not import the tower and sees only the common classes.
-`scripts/check-surface.py` checks the user's side.
+A development with claims declares them as the claims of its world and installs the decoder at
+what is known as the invariant state of the world (§4, "Claims at a world"). The common part
+does not import the tower and sees only the common classes. `scripts/check-surface.py` checks the
+user's side, which includes the two tower tests `ClaimsTower` and `CallbackTower`
+(`FOUNDATIONS_USER`).
 
 The tables of the map between the package and the port, and what each part holds, are in
 `docs/port-redesign.md`, §3.
