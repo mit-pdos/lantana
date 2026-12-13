@@ -20,13 +20,19 @@ ALLOW = {
     'order': {'le', 'lt'},
     # The ghost libraries and the update laws of `Lantana/BaseLogic/{Ghost,Mask}/` restate
     # Iris-Lean's declarations of these names (`Iris/Instances/Lib/GhostVar.lean`,
-    # `Iris/BI/Lib/MonoNat.lean`, `Iris/BI/Updates.lean`, ...), and keep them (docs/naming.md, §3).
+    # `Iris/BI/Lib/MonoNat.lean`, `Iris/BI/Updates.lean`, ...), and keep them (docs/naming.md, §3),
+    # as do the forms at a world of the classes among them.
     'iris': {'Lantana.ghost_var', 'Lantana.ghost_map_auth', 'Lantana.ghost_map_elem',
              'Lantana.MonoNat.auth_own', 'Lantana.MonoNat.lb_own', 'Lantana.MonoZ.auth_own',
              'Lantana.MonoZ.lb_own', 'Lantana.MonoList.auth_own', 'Lantana.MonoList.lb_own',
              'Lantana.MonoList.idx_own', 'Lantana.genHeapPreS', 'Lantana.genHeapGS',
+             'Lantana.World.genHeapPreS', 'Lantana.World.genHeapGS',
              'Lantana.Ghost.iOwn_valid_l', 'Lantana.Ghost.iOwn_valid_r', 'Lantana.Mask.fupd_exist',
              'Lantana.Mask.fupd_mask_intro_subseteq', 'Lantana.Mask.fupd_mask_subseteq'},
+    # The forms at a world (docs/port-redesign.md, R8) keep the names of the common classes and
+    # structures they stand for, in copies of their namespaces under `Lantana.World`
+    # (`Lantana.World.lwp.Hyp` for `Lantana.lwp.Hyp`), and are exported beside them.
+    'world': 'Lantana.World',
 }
 # Words that the convention replaces in the names of theorems and instances, and as the name
 # of a definition (docs/naming.md, §1): word -> replacement.
@@ -223,6 +229,8 @@ for n, d in sorted(decls.items()):
 NSPACES = {'.'.join(n.split('.')[:i]) for n in decls for i in range(1, len(n.split('.')))}
 for n, d in sorted(decls.items()):
     p = n.split('.')[:-1]
+    if '.'.join(p[:2]) == ALLOW['world']:
+        continue
     for j in range(1, len(p) - 1):
         orig = '.'.join(p[:j] + [p[-1]])
         if orig in NSPACES:
