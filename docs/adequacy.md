@@ -463,8 +463,22 @@ premise is
 
     pieces -∗ Fair.counts (fun _ => some 0) ={⊤}=∗ ∃ SI …, stateInterp σ [] tp ∗ |={⊤}=>m …
 
-The others are their corollaries.  ToyMach's `toy_adequacy` (`docs/toymach.md`) applies
+The others are their corollaries.  ToyMach's `toy_adequacy_at`
+(`Lantana/ToyMach/Ranks/World.lean`, `docs/toymach.md`) applies
 `lwp_adequacy_temporal_notStuck_si_late_at`.
+
+The tower's theorems take the world `GF` and the instances at its first-order ghost signature
+(`[TemporalGpreS Idx Expr State Event GF.I GF.G]`, a premise over
+`∀ [ModelGS Idx GF.G] [TemporalGS Expr State Event GF.I GF.G]`); the classes at a world
+(`docs/port-redesign.md`, §7.1) are abbreviations of these, so a user's instances apply.  The
+safety theorems of the common part, which take `PROP`, have forms at a world under the same
+names (`Lantana/Trace/Ranks/AtWorld.lean`): `lwp_adequacy_safety` and
+`lwp_adequacy_safety_si_late` with `{GF : WorldSig} [InvGS GF]`,
+`[TemporalGpreS Idx Expr State Event GF]` and a premise over
+`∀ [ModelGS Idx GF] [TemporalGS Expr State Event GF]`.  Both readings of the name are in scope
+where the tower is imported, so a call names the world, as the examples do with
+`lwp_adequacy_safety (GF := ExGF)`, and one reading elaborates.  Soundness at a world is
+`fupd_soundness_emp GF` (`Lantana/BaseLogic/Ranks/AtWorld.lean`).
 
 Each of the theorems of `Lantana/Trace/Adequacy/`, and the tower's
 `lwp_adequacy_temporal(_si_late)`, has a form that chooses the decoder late, with `_dec_late` in
@@ -481,7 +495,9 @@ every decoder, so soundness holds with the decoder chosen after a basic update
 (`SoundG.fupd_soundness_dec_late`, `fupd_soundness_emp_dec_late`).  The forms at an ambient
 decoder are their corollaries.  A development whose decoder is defined from what is known about
 its code (the claims of `Lantana/ProgramLogic/Knowledge/Claims.lean`), which mentions the ghost
-names, chooses the decoder there (`LantanaTest/Foundations/CallbackFlat.lean`).
+names, chooses the decoder there: the closed theorems of `LantanaTest/Foundations/CallbackFlat.lean`
+and `LantanaTest/Foundations/CallbackTower.lean` apply `lwp_adequacy_safety_dec_late`, allocate
+the heap's ghost names, and then choose the decoder at what is known.
 
 The proof of Theorem 1:
 
@@ -663,9 +679,10 @@ with the crash registry:
 2. The group's link says, as a resource with a guarantee: where `T` holds, a promise with
    that goal is registered.  The thread that discharges re-establishes the link with a
    persistent fact that makes `T` false from then on, or with the new promise.
-3. The registry is an "always" formula; its record is kept where the top-level formula of
-   the proof can read it.  Its reading says, at every position: the group is dead, or the
-   link's reading holds and every registered promise's until holds.
+3. The registry is an "always" formula: it guarantees `□ₜ spec S`
+   (`docs/crash-registry.md`, §5), and the proof puts it in the resource that guarantees the
+   top-level formula.  Its reading says, at every position: the group is dead, or the link's
+   reading holds and every registered promise's until holds.
 4. On traces, `eventually_of_spec` turns that into "where `T` holds, eventually `B`" for one
    group at one position, and `leadsTo_of_groups` into "`T` leads to `B`" along a run on
    which groups succeed one another.
