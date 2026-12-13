@@ -68,6 +68,7 @@ FOUNDATIONS = {
     "LantanaTest.Foundations.Storage": "ranks",
     "LantanaTest.Foundations.Callback": "knowledge",
     "LantanaTest.Foundations.CallbackFlat": "knowledge",
+    "LantanaTest.Foundations.CallbackTower": "combined",
 }
 
 

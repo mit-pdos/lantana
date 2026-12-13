@@ -25,7 +25,8 @@ what is known at the rank fits at `b` (`lwp.Claims.fits_knownAt`, by `fits_known
 consistent for the validity itself (`lwp.Claims.knownAt_consistent`), so every rule of the
 claims runs it. A family of claims whose decoder floors bodies that fit at `b` at a knowledge
 that fits at `b` (`lwp.Claims.AtLevel`) reads a name of rank `r` with `b ≤ Rank.succ r` at what
-is known by its body: the floors disappear there (`lwp.Claims.AtLevel.dec_knownAt`). -/
+is known by its body: the floors disappear there (`lwp.Claims.AtLevel.dec_knownAt`), and at every
+knowledge that fits at `b` (`lwp.Claims.AtLevel.dec_of_fits`). -/
 
 @[expose] public noncomputable section
 
@@ -116,6 +117,15 @@ structure AtLevel (b : GF.I) where
   dec_eq : ∀ G, A.dec G = (floorInvGS body G).toDecGS
   /-- At a knowledge that fits at `b`, the bodies fit at `b`. -/
   fits_body : ∀ G, FitsAll b G → ∀ r u, Fits b (body G r u)
+
+omit [Crash Expr State Event Val] in
+/-- **The floors disappear at a knowledge that fits.** At a knowledge that fits at the rank `b`,
+a family of claims at `b` reads a name of rank `r` with `b ≤ Rank.succ r` by its body. -/
+theorem AtLevel.dec_of_fits (hA : A.AtLevel b) (hG : FitsAll b G) {r : GF.I}
+    {u : GF.U (Carrier (GRes GF.G) GF.F r)} (hr : b ≤ Rank.succ r) :
+    (A.dec G).dec ⟨r, .inr u⟩ = hA.body G r u := by
+  rw [hA.dec_eq]
+  exact floorInterp_of_fits hA.body ((hA.fits_body _ hG r u).mono hr)
 
 /-- **The floors disappear at what is known.** At what is known at the rank `b`, a family of
 claims at `b` reads a name of rank `r` with `b ≤ Rank.succ r` by its body. -/
