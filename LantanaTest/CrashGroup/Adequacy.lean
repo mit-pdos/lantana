@@ -35,9 +35,9 @@ def eventuallyReturnedOrDead : TrProp (EventCfg Exp St Empty) :=
 
 section Init
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF.G] [GroupGS GF]
-  [CrashRegistryG GF Tag]
+  [CrashRegistryG GF.G Tag]
 
-omit [InvGS GF] [GroupGS GF] [CrashRegistryG GF Tag] in
+omit [InvGS GF] [GroupGS GF] [CrashRegistryG GF.G Tag] in
 /-- A terminated thread with the postcondition `True`. -/
 theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
     Th.done j ⊢@{IProp GF} lwp.liftTerm j (fun _ _ => iprop(True)) v := by
@@ -45,7 +45,7 @@ theorem liftTerm_of_done (j : ThreadId) (v : Unit) :
   unfold lwp.liftTerm
   iframe Hd
 
-omit [InvGS GF] [ModelGS Empty GF.G] [CrashRegistryG GF Tag] in
+omit [InvGS GF] [ModelGS Empty GF.G] [CrashRegistryG GF.G Tag] in
 /-- The state interpretation of the initial configuration. -/
 theorem groupInterp_init (a b : Nat) :
     factsAuth (GF := GF) [] ⊢ groupInterp true (groupPool a b) := by

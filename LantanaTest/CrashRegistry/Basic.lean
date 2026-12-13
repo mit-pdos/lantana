@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.CrashRegistry
+public import Lantana.Trace.Ranks.CrashRegistry
 
 /-! Tests for the crash registry's foundation: a small group, its promises' formulas of any rank
 `s`, allocated, registered, opened and closed; its guarantee; the layer lookup; a member's bill
@@ -27,19 +27,27 @@ variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Even
 
 /-- A small group whose promises' formulas have rank at most `s`: tags `Bool`, trivial readings,
 layer `0`, the link and the dead state `True`. -/
-noncomputable def smallSpec (N : Namespace) (s : GF.I) : Spec Expr State Event Bool s where
+noncomputable def smallSpec (N : Namespace) (s : GF.I) :
+    Spec Expr State Event (IProp GF) Bool s where
   N := N
   left _ := ⌜True⌝ₜ
   goal _ := ⌜True⌝ₜ
   layer _ := 0
+  labels c := c.1 ≤ s
   link _ := iprop(True)
   linkSpec _ := ⌜True⌝ₜ
-  guar_link _ := guar_true
+  guar_link _ := guarAt_true
   dead := iprop(True)
   deadSpec := ⌜True⌝ₜ
-  guar_dead := guar_true
+  guar_dead := guarAt_true
 
-variable [CrashRegistryG GF Bool]
+instance (N : Namespace) (s : GF.I) :
+    (smallSpec (Expr := Expr) (State := State) (Event := Event) N s).Ranked where
+  labels_iff _ := .rfl
+  link_hasRank _ := by unfold smallSpec; infer_instance
+  dead_hasRank := by unfold smallSpec; infer_instance
+
+variable [CrashRegistryG GF.G Bool]
 
 /-- A group allocated and registered, its registry opened and closed again. -/
 example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (js : List ThreadId) :
@@ -77,7 +85,7 @@ example (N : Namespace) (s : GF.I) (γ : Names) (tags : OblMap Bool) (k : OblId)
   layer_lookup hk
 
 /-- A member's bill resynchronised with the children that the registry lends by the record. -/
-example {s : GF.I} (S : Spec Expr State Event Bool s) (γ : Names) (tags : OblMap Bool)
+example {s : GF.I} (S : Spec Expr State Event (IProp GF) Bool s) (γ : Names) (tags : OblMap Bool)
     (j : ThreadId) (K B : OblIds) (E : CoPset) :
     live S γ tags ∗ kids γ (.thread j) K ∗ thCarriers j B ⊢@{IProp GF}
       |={E}=>m live S γ tags ∗ kids γ (.thread j) K ∗ thCarriers j K := by

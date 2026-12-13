@@ -127,14 +127,14 @@ theorem work_step {m : Nat} {G : OblIds} {es : List Empty} {tp : ThreadPool Exp}
 
 /-! ## The worker -/
 
-variable [CrashRegistryG GF Tag]
+variable [CrashRegistryG GF.G Tag]
 
 /-- The last step of a worker whose promise `mid i` is pending: it records that it has returned,
 discharges both promises, ends its membership and terminates. -/
 theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Rank.zero] :
     registry (groupS (GF := GF)) γ ⊢ inv membersN (memInv γ) -∗
-      promisePers groupS kd (.done i) ⟨iprop(True), HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
-      promisePers groupS km (.mid i) ⟨L, HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
+      promisePers groupS kd (.done i) iprop(True) (retRec i) -∗
+      promisePers groupS km (.mid i) L (retRec i) -∗
       own γ kd (Tag.done i) (.thread i) -∗ kids γ (.thread i) {kd} -∗
       own γ km (Tag.mid i) (.obl kd) -∗ kids γ (.obl kd) {km} -∗ kids γ (.obl km) ∅ -∗
       thCarriers i {kd} -∗ Obl.fuels {kd} 1 -∗
@@ -235,8 +235,8 @@ theorem finish_step (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Rank.
 /-- A worker whose promise `mid i` is pending works until its last step. -/
 theorem worker_pending (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Rank.zero] :
     registry (groupS (GF := GF)) γ ⊢ inv membersN (memInv γ) -∗
-      promisePers groupS kd (.done i) ⟨iprop(True), HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
-      promisePers groupS km (.mid i) ⟨L, HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
+      promisePers groupS kd (.done i) iprop(True) (retRec i) -∗
+      promisePers groupS km (.mid i) L (retRec i) -∗
       ∀ n : Nat, own γ kd (Tag.done i) (.thread i) -∗ kids γ (.thread i) {kd} -∗
         own γ km (Tag.mid i) (.obl kd) -∗ kids γ (.obl kd) {km} -∗ kids γ (.obl km) ∅ -∗
         thCarriers i {kd} -∗ Obl.fuels {kd} ((n + 1 : Nat) : Measure) -∗
@@ -274,8 +274,8 @@ step of work. -/
 theorem worker_read (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Rank.zero]
     (n : Nat) :
     registry (groupS (GF := GF)) γ ⊢ inv membersN (memInv γ) -∗
-      promisePers groupS kd (.done i) ⟨iprop(True), HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
-      promisePers groupS km (.mid i) ⟨L, HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
+      promisePers groupS kd (.done i) iprop(True) (retRec i) -∗
+      promisePers groupS km (.mid i) L (retRec i) -∗
       own γ kd (Tag.done i) (.thread i) -∗ kids γ (.thread i) {kd} -∗
       own γ km (Tag.mid i) (.obl kd) -∗ kids γ (.obl kd) {km} -∗ kids γ (.obl km) ∅ -∗
       thCarriers i {kd} -∗ Obl.fuels {kd} ((n + 1 : Nat) : Measure) -∗
@@ -325,7 +325,7 @@ opens the registry, and makes the promise `mid i` with the left side `L`, or fin
 dead and loops. -/
 theorem worker_spec (γ : Names) (kd : OblId) (L : IProp GF) [HasRank L Rank.zero] (n : Nat) :
     registry (groupS (GF := GF)) γ ⊢ inv membersN (memInv γ) -∗
-      promisePers groupS kd (.done i) ⟨iprop(True), HasRank.fits⟩ ⟨retRec i, HasRank.fits⟩ -∗
+      promisePers groupS kd (.done i) iprop(True) (retRec i) -∗
       own γ kd (Tag.done i) (.thread i) -∗ kids γ (.thread i) {kd} -∗ kids γ (.obl kd) ∅ -∗
       thCarriers i {kd} -∗ Obl.fuels {kd} ((n + 1 : Nat) : Measure) -∗ L -∗
       lWP (Exp.work n) @ i; ⊤ {{ fun _ => Th.done i }} := by

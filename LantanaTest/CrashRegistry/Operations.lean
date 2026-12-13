@@ -41,7 +41,7 @@ theorem guar_smallSpec_goal (N : Namespace) (s : GF.I) (b : Bool) (Q : IProp GF)
     [HasRank Q r] : ⊢ Q ⊨ₜ (smallS N s).goal b :=
   guar_true
 
-variable [CrashRegistryG GF Bool]
+variable [CrashRegistryG GF.G Bool]
 
 /-- A promise made below a member thread with `Obl.new` between the two halves of the creation,
 the thread's bill gaining it, and a second promise nested below the first by the first's
@@ -55,10 +55,7 @@ example (N : Namespace) (s : GF.I) (γ : Names) (tags : OblMap Bool) (j : Thread
         kids γ (.thread j) (K.insert k₁) ∗ thCarriers j (B.insert k₁) ∗
         own γ k₁ true (.thread j) ∗ kids γ (.obl k₁) ((∅ : OblIds).insert k₂) ∗
         own γ k₂ false (.obl k₁) ∗ kids γ (.obl k₂) ∅ ∗
-        promisePers (smallS N s) k₁ true ⟨P₁, HasRank.fits_of_le hr⟩
-          ⟨Q₁, HasRank.fits_of_le hr⟩ ∗
-        promisePers (smallS N s) k₂ false ⟨P₂, HasRank.fits_of_le hr⟩
-          ⟨Q₂, HasRank.fits_of_le hr⟩ := by
+        promisePers (smallS N s) k₁ true P₁ Q₁ ∗ promisePers (smallS N s) k₂ false P₂ Q₂ := by
   iintro ⟨Ho, Hk, HB, HP₁, HP₂⟩
   icases promise_create (E := E) true P₁ Q₁ hr hr $$ Ho Hk with ⟨Kp, Hcr⟩
   ihave #Hle := Par.le_thread (PROP := IProp GF) j ((smallS N s).layer true)
@@ -88,8 +85,7 @@ example (N : Namespace) (s : GF.I) (γ : Names) (tags : OblMap Bool) (j : Thread
       |={E}=>m ∃ k, ⌜get? tags k = none⌝ ∗ live (smallS N s) γ (insert tags k true) ∗
         kids γ (.thread j) (K.insert k) ∗ thCarriers j (B.insert k) ∗ own γ k true (.thread j) ∗
         kids γ (.obl k) ∅ ∗
-        promisePers (smallS N s) k true ⟨iprop(True), HasRank.fits_of_le (Rank.zero_le s)⟩
-          ⟨Q, HasRank.fits_of_le hr⟩ := by
+        promisePers (smallS N s) k true iprop(True) Q := by
   iintro ⟨Ho, Hk, HB⟩
   icases promise_create_true (E := E) true Q hr (guar_smallSpec_left N s true _) $$ Ho Hk
     with ⟨Kp, Hcr⟩
@@ -107,7 +103,7 @@ with the promise's own right formula as the discharging resource. -/
 example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (tags : OblMap Bool)
     (k : OblId) (p : Parent) (K : OblIds) (P Q : IPropAt GF s) :
     live (smallS N s) γ tags ∗
-      own γ k true p ∗ kids γ (.obl k) ∅ ∗ kids γ p K ∗ promisePers (smallS N s) k true P Q ∗
+      own γ k true p ∗ kids γ (.obl k) ∅ ∗ kids γ p K ∗ promisePers (smallS N s) k true P.1 Q.1 ∗
       Q.1 ⊢ |={E \ ↑(smallS N s).regN}=>m
         live (smallS N s) γ (delete tags k) ∗ kids γ p (K.erase k) ∗ Q.1 ∗
           Obl.discharged k := by
@@ -122,7 +118,7 @@ example (N : Namespace) (s : GF.I) (E : CoPset) (γ : Names) (tags : OblMap Bool
     (p : Parent) (K : OblIds) (P Q : IPropAt GF s)
     (hN : ↑((smallS N s).oblN.@k) ⊆ E) :
     live (smallS N s) γ tags ∗
-      own γ k true p ∗ kids γ (.obl k) ∅ ∗ kids γ p K ∗ promisePers (smallS N s) k true P Q ∗
+      own γ k true p ∗ kids γ (.obl k) ∅ ∗ kids γ p K ∗ promisePers (smallS N s) k true P.1 Q.1 ∗
       Q.1 ⊢ |={E}=>m P.1 ∗ live (smallS N s) γ (delete tags k) ∗ kids γ p (K.erase k) ∗
         Q.1 ∗ Obl.discharged k := by
   iintro ⟨Ho, Hown, Hkk, Hk, #U, HQ⟩
@@ -139,7 +135,7 @@ example (N : Namespace) (s : GF.I) (E : CoPset) (γ : Names) (tags : OblMap Bool
     (p : Parent) (K : OblIds) (P Q : IPropAt GF s)
     (hN : ↑((smallS N s).oblN.@k) ⊆ E) :
     live (smallS N s) γ tags ∗
-      own γ k true p ∗ kids γ (.obl k) ∅ ∗ kids γ p K ∗ promisePers (smallS N s) k true P Q ∗
+      own γ k true p ∗ kids γ (.obl k) ∅ ∗ kids γ p K ∗ promisePers (smallS N s) k true P.1 Q.1 ∗
       Q.1 ⊢ |={E}=>m P.1 ∗ live (smallS N s) γ (delete tags k) ∗ kids γ p (K.erase k) ∗
         Q.1 ∗ Obl.discharged k := by
   iintro ⟨Ho, Hown, Hkk, Hk, #U, HQ⟩
@@ -156,7 +152,7 @@ example (N : Namespace) (s : GF.I) (E : CoPset) (γ : Names) (tags : OblMap Bool
     (p : Parent) (P Q : IPropAt GF s) [Persistent P.1]
     (hN : ↑((smallS N s).oblN.@k) ⊆ E) :
     live (smallS N s) γ tags ∗
-      own γ k true p ∗ promisePers (smallS N s) k true P Q ⊢
+      own γ k true p ∗ promisePers (smallS N s) k true P.1 Q.1 ⊢
       |={E}=>m live (smallS N s) γ tags ∗ own γ k true p ∗ P.1 := by
   iintro ⟨Ho, Hown, #U⟩
   imod promise_acc hN $$ Ho Hown U with ⟨Ho, Hown, H⟩
@@ -168,9 +164,9 @@ example (N : Namespace) (s : GF.I) (E : CoPset) (γ : Names) (tags : OblMap Bool
 
 /-- The move of a promise from a member thread to a promise of a lower layer, with `Obl.move`
 between the two halves: the target's layer is looked up by its tag, which its record shows. -/
-example {s : GF.I} (S : Spec Expr State Event Bool s) (hlt : S.layer false < S.layer true)
-    (γ : Names) (tags : OblMap Bool) (k q : OblId) (j : ThreadId) (p : Parent) (K₁ K₂ : OblIds)
-    (E : CoPset) :
+example {s : GF.I} (S : Spec Expr State Event (IProp GF) Bool s)
+    (hlt : S.layer false < S.layer true) (γ : Names) (tags : OblMap Bool) (k q : OblId)
+    (j : ThreadId) (p : Parent) (K₁ K₂ : OblIds) (E : CoPset) :
     live S γ tags ∗ own γ k true (.thread j) ∗ own γ q false p ∗ kids γ (.thread j) K₁ ∗
       kids γ (.obl q) K₂ ∗ Obl.fuel k (S.layer true) 1 ⊢@{IProp GF}
       |={E}=>m live S γ tags ∗ own γ k true (.obl q) ∗ own γ q false p ∗
@@ -232,8 +228,7 @@ example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (
       kids γ (.thread j) K ∗ thCarriers j B ∗ P ⊢
       |={E}=>m (∃ k, kids γ (.thread j) (K.insert k) ∗ thCarriers j (B.insert k) ∗
         own γ k true (.thread j) ∗ kids γ (.obl k) ∅ ∗
-        promisePers (smallS N s) k true ⟨P, HasRank.fits_of_le hr⟩
-          ⟨Q, HasRank.fits_of_le hr'⟩) ∨
+        promisePers (smallS N s) k true P Q) ∨
         (smallS N s).dead := by
   iintro ⟨#Hr, Hk, HB, HP⟩
   imod registry_acc ((smallS N s).regN_subset hN) $$ Hr with ⟨H, Hclose⟩

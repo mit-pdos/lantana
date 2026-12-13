@@ -180,7 +180,7 @@ instance : TemporalGpreS Empty Exp St Empty GroupGF.I GroupGF.G := {}
 instance : MonoListG GroupGF.G Fact := ⟨ElemG.ofEqLift 14 rfl⟩
 
 /-- The cameras of the crash registry with the tags `Tag`. -/
-instance : CrashRegistryG GroupGF Tag where
+instance : CrashRegistryG GroupGF.G Tag where
   memberG := { elemG := ElemG.ofEqLift 15 rfl }
   recordG := ⟨ElemG.ofEqLift 16 rfl⟩
   logG := ⟨ElemG.ofEqLift 17 rfl⟩
@@ -318,7 +318,7 @@ end
 
 example : TemporalGpreS Empty Exp St Empty GroupGF.I GroupGF.G := inferInstance
 
-example : CrashRegistryG GroupGF Tag := inferInstance
+example : CrashRegistryG GroupGF.G Tag := inferInstance
 
 /-- A crashed worker steps (to itself), so it is not stuck. -/
 example (n : Nat) : PrimStep.Reducible (Exp.work n, false) :=
