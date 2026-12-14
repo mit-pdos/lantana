@@ -12,12 +12,13 @@ with the coinduction hypothesis as the rule for running the queue (`poll`); `Cal
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules.Mailbox
+namespace Modules.MailboxRun
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
+open Modules.Contracts Modules.Mailbox
 
 /-- A coinduction hypothesis of the weakest precondition of the mailbox. -/
 abbrev Hyp := NSet (IName Nat) × Exp × (Val → Logic) → Logic
@@ -118,5 +119,5 @@ theorem call : Call closedWp isTask where
     rcases hj with ⟨rfl,rfl⟩
     iapply invoke ⊥ poll.poll j $$ Hj
 
-end Modules.Mailbox
+end Modules.MailboxRun
 end NoStepIndex

@@ -27,12 +27,13 @@ The proof uses adequacy of the tower, so the module uses ranks; it uses no knowl
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules.Mailbox
+namespace Modules.MailboxLimit
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
+open Modules.Contracts Modules.Mailbox Modules.MailboxRun
 
 /-- The callback that does nothing. -/
 def skip : Val := hl_val(λ _, #())
@@ -82,5 +83,5 @@ theorem no_registration : ¬ Registration isQueue isTask put run := by
   hl_value
   itrivial
 
-end Modules.Mailbox
+end Modules.MailboxLimit
 end NoStepIndex

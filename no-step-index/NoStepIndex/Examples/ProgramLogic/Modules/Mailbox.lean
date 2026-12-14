@@ -51,6 +51,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
+open Modules.Contracts
 
 /-- Create a queue: allocate an empty mailbox. -/
 def init : Val := hl_val(λ _, let l := ref(injl(#())); l)

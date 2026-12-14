@@ -49,6 +49,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
+open Modules.Contracts
 open QueueLibrary.Code (putV runTaskV initV listVal)
 open QueueLibrary.TaskQueue (Layout element)
 open QueueLibrary.Lock (lockBody)
@@ -56,12 +57,8 @@ open QueueLibrary.LockedQueue (content)
 
 /-! ## The tasks and the invariant -/
 
-/-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
-abbrev task (f a : Val) : C :=
-  Encoded.claim (L := level) full hl(v(&f) v(&a)) (fun _ => Encoded.fact True)
-
 /-- The tasks at the knowledge `G`: `isTask G f a` is the claim of `G` that `f a` is a task. -/
-abbrev isTask (G : Know) : Task Logic := fun f a => G (task f a)
+abbrev isTask (G : Know) : Contracts.Task Logic := fun f a => G (task f a)
 
 /-- The body of the lock invariant of the queue `(#l, #c)` at the knowledge `G`: the lock of `l`
 over the list in `c`, whose elements are tasks with their claims of `G`. -/

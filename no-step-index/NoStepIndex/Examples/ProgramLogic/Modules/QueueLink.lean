@@ -37,13 +37,15 @@ registration cannot admit (`docs/two-foundations.md`, §5, "The limits"):
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules.Queue
+namespace Modules.QueueLink
 open Formula Formula.World
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
+open Modules.Contracts Modules.Application Modules.Facade Modules.Providers Modules.Queue
+open Modules.QueueRegistration
 open QueueLibrary.Code (putV runTaskV initV)
 open Foundations.Callback (exchange)
 
@@ -71,7 +73,7 @@ theorem scheduleExchange (q : Val) (x : Loc) (Φ : Val → Logic) :
   (sep_mono_right (sep_mono_left (Formula.Factorial.exchange_known x))).trans
     (send.send q (exchange x) hl_val(#()) Φ)
 
-end Modules.Queue
+end Modules.QueueLink
 end NoStepIndex
 
 end

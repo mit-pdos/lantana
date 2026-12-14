@@ -46,11 +46,11 @@ a known claim, and is put into the queue by `Send` (`Examples/ProgramLogic/Modul
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
+open Modules.Contracts
 
 universe u
 
@@ -59,33 +59,37 @@ variable {PROP : Type u} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
 /-- **The registration of a callback.** A callback `f` on `a` that steps purely to `e` is a task
 from `D` when `e` is safe from `D` at every instance of the program logic at which the queue's
 operations hold, the tasks embed, and `D` admits the callback again. -/
-structure Registration (H : Handle PROP) (T : Task PROP) (put run : Val) : Prop where
+structure Modules.Registration (H : Handle PROP) (T : Contracts.Task PROP) (put run : Val) :
+    Prop where
   /-- The rule: the step `beta`, and the body at every instance, give `D ⊢ T f a`. -/
   register (D : PROP) (f a : Val) (e : Exp) (beta : hl(v(&f) v(&a)) -ᵖ-> e)
     (body : ∀ {Nm K : Type u} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
-      (J : Iface PROP Nm Exp Val) (U : Task PROP),
+      (J : Iface PROP Nm Exp Val) (U : Contracts.Task PROP),
       Send (plainWp S d J) H U put → Poll (plainWp S d J) H run →
       Call (plainWp S d J) U → (∀ g b, T g b ⊢ U g b) →
       (D ⊢ U f a) → D ⊢ plainWp S d J e (fun _ => iprop(True))) :
     D ⊢ T f a
 
+namespace Modules.Registration
+
 /-- **The registration of an indexed family of callbacks.** The callbacks `f i` on `a i`, which
 step purely to `e i`, are tasks from `D i` when every body `e i` is safe from `D i` at every
 instance at which the queue's operations hold, the tasks embed, and every `D j` admits the
 callback `f j` on `a j`. -/
-structure GroupRegistration (H : Handle PROP) (T : Task PROP) (put run : Val) : Prop where
+structure GroupRegistration (H : Handle PROP) (T : Contracts.Task PROP) (put run : Val) :
+    Prop where
   /-- The rule: the steps `beta`, and the bodies at every instance, give `D i ⊢ T (f i) (a i)`
   for every `i`. -/
   register (I : Type) (D : I → PROP) (f a : I → Val) (e : I → Exp)
     (beta : ∀ i, hl(v(&(f i)) v(&(a i))) -ᵖ-> e i)
     (body : ∀ {Nm K : Type u} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
-      (J : Iface PROP Nm Exp Val) (U : Task PROP),
+      (J : Iface PROP Nm Exp Val) (U : Contracts.Task PROP),
       Send (plainWp S d J) H U put → Poll (plainWp S d J) H run →
       Call (plainWp S d J) U → (∀ g b, T g b ⊢ U g b) →
       (∀ i, D i ⊢ U (f i) (a i)) → ∀ i, D i ⊢ plainWp S d J (e i) (fun _ => iprop(True)))
     (i : I) : D i ⊢ T (f i) (a i)
 
-variable {H : Handle PROP} {T : Task PROP} {put run : Val}
+variable {H : Handle PROP} {T : Contracts.Task PROP} {put run : Val}
 
 /-- **The single rule is a family of one member.** -/
 theorem GroupRegistration.registration (r : GroupRegistration H T put run) :
@@ -96,5 +100,5 @@ theorem GroupRegistration.registration (r : GroupRegistration H T put run) :
         body S d J U send poll call embed (self ()))
       ()
 
-end Modules
+end Modules.Registration
 end NoStepIndex

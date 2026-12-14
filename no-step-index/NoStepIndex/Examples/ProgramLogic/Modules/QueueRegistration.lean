@@ -18,13 +18,14 @@ validity (`Claims.valid_of_pure_step`). -/
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules.Queue
+namespace Modules.QueueRegistration
 open Formula Formula.World
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open QueueLibrary.Code (putV runTaskV)
+open Modules.Queue Modules.Registration
 
 /-- **The indexed registration rule of the queue by knowledge**, by coinduction on the family of
 the claims of the callbacks, each from its resource: at every global knowledge that contains the
@@ -55,7 +56,7 @@ theorem groupRegistration :
 theorem registration : Registration isQueue (isTask Formula.World.known) putV runTaskV :=
   groupRegistration.registration
 
-end Modules.Queue
+end Modules.QueueRegistration
 end NoStepIndex
 
 end
