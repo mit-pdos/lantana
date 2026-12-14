@@ -1,0 +1,145 @@
+import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.ProgramLogic.Knowledge.Positions
+import NoStepIndex.HeapLang.Tactics
+
+/-! # A wrapper of a callback, with its claims in every position
+
+The rules of a claim in a positive, negative or mixed position
+(`NoStepIndex/ProgramLogic/Knowledge/Positions.lean`) at work at the HeapLang world of the formula
+language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`). The rules are those of the
+generic file, at the claims of the level; nothing is restated.
+
+**The wrapper.** `indirect x` loads a callback from the cell `x` and calls it. The claim
+`task f Q` is about the call `f #()` at the full mask, with the postcondition formula `Q`, and the
+claim of the wrapper `wrapper x Q` is the same about `indirect x`. From the cell `x ↦ f`, the
+wrapper is a task whenever `f` is. This is proved twice.
+
+* **Through claims** (`wrapper_known`): a wand from the known claim of `f` to the known claim of
+  the wrapper, a mixed position, introduced by `Claims.mixed_intro`. At every global knowledge
+  `G`, the input is a claim of `G`, and after the β-step of the wrapper and the load it runs by
+  the licence of `G` (`Claims.pwp_of_claim`). The postcondition `Q` is any formula: it may contain
+  call leaves, read at `G`.
+* **Through weakest preconditions at what is known** (`wrapper_wp`): a wand between the plain
+  weakest preconditions at what is known (`W c`, the weakest precondition at what is known of the
+  expression of `c` with its postcondition read at what is known, `W_eq`). This is an ordinary
+  proof, with no knowledge.
+
+The two meet when the output is used. The input of the ordinary wand is in a negative position:
+it takes the known claim for free (`Claims.negative_intro`, `wrapper_run_plain`). The output of
+the wand between claims runs (`Claims.mixed_elim`, `wrapper_run_known`). The converse, from the
+ordinary wand to the wand between claims (`Claims.mixed_intro_plain`), needs a bridge from the
+plain weakest precondition of the wrapper at what is known to its known claim, which a formula
+whose call leaves are read at the knowledge does not give in general: that is why the claim is
+proved through claims.
+
+**In a formula.** A wand between two claims is a formula: two call leaves under a wand
+(`wandCode`). The wand of the wrapper, as a code, is deposited into an invariant from the cell
+alone (`deposit`, `Encoded.inv_alloc`). The cell itself is a native leaf (`pt x f`): read back at
+what is known, it is the cell, and it gives the wrapper in either form (`withdraw_native`).
+`NoStepIndex/Examples/ProgramLogic/Formula/Slot.lean` withdraws both from an invariant, once.
+
+| Statement | Here |
+|---|---|
+| the plain weakest precondition at what is known | `W`, `W_eq` |
+| the code of a wand between two claims | `wandCode` |
+| the claims of a callback and of its wrapper | `task`, `indirect`, `wrapper` |
+| the wrapper, through claims (mixed position) | `wrapper_known` |
+| the wrapper, through weakest preconditions at what is known | `wrapper_wp` |
+| the input of the ordinary wand takes the known claim (negative position) | `wrapper_run_plain` |
+| the output of the wand between claims runs | `wrapper_run_known` |
+| deposit the wand between claims into an invariant | `deposit` |
+| the native cell, read at what is known, gives either wand | `withdraw_native` | -/
+
+noncomputable section
+
+namespace NoStepIndex
+namespace FormulaWorld
+namespace Positions
+open Formula
+open Iris Iris.BI Iris.ProofMode ORA
+open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris.HeapLang (Loc Exp Val State)
+open HeapLangNotation
+
+/-- The plain weakest precondition at what is known of the claim `c` (`Claims.plain`): the
+weakest precondition of its expression at its mask, over the decoder at what is known, against
+the empty interface, with its postcondition read at what is known. -/
+abbrev W (c : C) : Logic := claims.plain domain K c
+
+/-- The plain weakest precondition at what is known is the weakest precondition at what is known
+(`Level.wp`) of the claim, with its postcondition read at what is known. -/
+theorem W_eq (c : C) : W c = wp c.mask c.expr (fun v => L.eval K (c.post v)) := rfl
+
+/-- **The code of a wand between two claims**: two call leaves under a wand. -/
+def wandCode (a b : C) : Encoded L (fun G => iprop(G a -∗ G b)) :=
+  (Encoded.call a).wand (Encoded.call b)
+
+/-- The claim of a callback: the call `f #()` at the full mask, with the postcondition `Q`. -/
+abbrev task (f : Val) (Q : Val → F) : C := ⟨full, hl(v(&f) #()), Q⟩
+
+/-- The wrapper: load a callback from the cell `x`, and call it. -/
+def indirect (x : Loc) : Val := hl_val(λ _, (!#x) #())
+
+/-- The claim of the wrapper of the cell `x`, with the postcondition `Q`. -/
+abbrev wrapper (x : Loc) (Q : Val → F) : C := task (indirect x) Q
+
+variable (x : Loc) (f : Val) (Q : Val → F)
+
+/-- **The wrapper, through claims.** From the cell, a wand from the known claim of `f` to the
+known claim of the wrapper (`Claims.mixed_intro`): at every global knowledge, after the β-step
+and the load, the claim of `f` of the knowledge runs by its licence. -/
+theorem wrapper_known : x ↦ f ⊢ K (task f Q) -∗ K (wrapper x Q) := by
+  refine Claims.mixed_intro (A := claims) (S := domain) (J := ∅) fun G hG => ?_
+  refine Entails.trans ?_ (Claims.valid_of_pure_step (A := claims) (S := domain) (J := ∅)
+    (G := G) (c := wrapper x Q) (e' := hl((!#x) #()))
+    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
+  iintro ⟨Hx, Hf⟩
+  hl_bind
+  iapply gwp_load $$ Hx
+  iintro -
+  iapply Claims.pwp_of_claim (A := claims) (S := domain) (J := ∅) (G := G) (c := task f Q) rfl
+  iexact Hf
+
+/-- **The wrapper, through weakest preconditions at what is known.** From the cell, a wand
+between the plain weakest preconditions at what is known: an ordinary proof. -/
+theorem wrapper_wp : x ↦ f ⊢ W (task f Q) -∗ W (wrapper x Q) := by
+  iintro Hx Hf
+  iapply gwp_pure_step (e₁ := hl(v(&(indirect x)) #())) (e₂ := hl((!#x) #()))
+    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
+  hl_bind
+  iapply gwp_load $$ Hx
+  iintro -
+  iexact Hf
+
+/-- **The input of the ordinary wand takes the known claim**, a negative position
+(`Claims.negative_intro`): from the cell, the known claim of `f` gives the plain weakest
+precondition of the wrapper at what is known. -/
+theorem wrapper_run_plain : x ↦ f ⊢ K (task f Q) -∗ W (wrapper x Q) :=
+  (wrapper_wp x f Q).trans (Claims.negative_intro (A := claims) _)
+
+/-- **The output of the wand between claims runs** (`Claims.mixed_elim`): the same statement,
+from the proof through claims. -/
+theorem wrapper_run_known : x ↦ f ⊢ K (task f Q) -∗ W (wrapper x Q) :=
+  (wrapper_known x f Q).trans (Claims.mixed_elim (A := claims) .rfl)
+
+/-- **Deposit the wand between claims into an invariant**, from the cell: the code of the wand,
+read at what is known (`Encoded.inv_alloc`). -/
+theorem deposit {E : NSet (IName Nat)} :
+    x ↦ f ⊢ fupd domain (claims.dec K) E E
+      ((wandCode (task f Q) (wrapper x Q)).handle NSet.univ) :=
+  (wrapper_known x f Q).trans
+    ((wandCode (task f Q) (wrapper x Q)).inv_alloc L.global_known NSet.infinite_univ)
+
+/-- **The native cell, read at what is known, gives either wand**: a native leaf reads as itself
+(`Encoded.read_known`), and the cell gives the wand between claims and the ordinary one. -/
+theorem withdraw_native :
+    L.eval K (pt x f).form ⊢
+      iprop((K (task f Q) -∗ K (wrapper x Q)) ∧ (W (task f Q) -∗ W (wrapper x Q))) := by
+  rw [(pt x f).read_known]
+  exact and_intro (wrapper_known x f Q) (wrapper_wp x f Q)
+
+end Positions
+end FormulaWorld
+end NoStepIndex
+
+end

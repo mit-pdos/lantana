@@ -162,6 +162,8 @@ FOUNDATIONS = {
     # Libraries verified apart.  The contracts, the registration rule, the facade, the clients,
     # the bodies of the callbacks, the providers and the relay pair import only the contracts and
     # the tactics of HeapLang: neither foundation.  The mailbox, a second backend, uses ranks.
+    # The queue by knowledge, on the formula world, with its registration rule and its links,
+    # uses both: the only modules of Modules/ where knowledge appears.
     "NoStepIndex.Examples.ProgramLogic.Modules.Contracts": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Registration": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Facade": "common",
@@ -178,6 +180,9 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.Modules.Queue": "combined",
+    "NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration": "combined",
+    "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",
 }
 VARIANCE = re.compile(r"[({⦃][^(){}\[\]⦃⦄:]*:\s*(?:Monotone|Antitone|Mono)\b"
                       r"|\[\s*(?:[^(){}\[\]⦃⦄:]*:\s*)?(?:Monotone|Antitone|Mono)\b")
