@@ -50,7 +50,6 @@
 #   Model/Tower                  core      ranks       Model/Order, Model/Logic
 #   Model/Ghost                  core      ranks       Model/Tower
 #   Model/Knowledge              core      knowledge   Model/Order
-#   Model/Saved                  library   ranks       Model/Ghost
 #   Model/Inv                    library   common      Model/Logic
 #   Model/InvTower               library   ranks       Model/Inv, Model/Tower, Model/Ghost
 #   Model/Heap                   library   ranks       Model/Tower, Model/Ghost
@@ -93,7 +92,6 @@ TABLE = {
     "Model/Tower": ("core", "ranks", {"Model/Order", "Model/Logic"}),
     "Model/Ghost": ("core", "ranks", {"Model/Tower"}),
     "Model/Knowledge": ("core", "knowledge", {"Model/Order"}),
-    "Model/Saved": ("library", "ranks", {"Model/Ghost"}),
     "Model/Inv": ("library", "common", {"Model/Logic"}),
     "Model/InvTower": ("library", "ranks", {"Model/Inv", "Model/Tower", "Model/Ghost"}),
     "Model/Heap": ("library", "ranks", {"Model/Tower", "Model/Ghost"}),

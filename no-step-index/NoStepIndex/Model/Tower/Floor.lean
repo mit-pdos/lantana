@@ -1,33 +1,20 @@
 import Iris.ProofMode
-import NoStepIndex.Model.Tower.RankLe
+import NoStepIndex.Model.Tower.HasRank
 
 /-! # The floor of a proposition at a rank
 
 `floor s P := lift s (repr s P)` is the greatest proposition below `P` that fits at `s`
-(`docs/two-foundations.md`, §2): it fits at `s` (`HasRank.floor`), entails `P` (`floor_elim`),
-and is entailed by every context that fits at `s` and entails `P` (`floor_intro`). A proposition
-that fits at no rank, such as one that quantifies over all propositions, is stored at rank `s` as
-its floor.
+(`docs/two-foundations.md` §2): it fits at `s` (`HasRank.floor`), entails `P` (`floor_elim`),
+and is entailed by every context that fits at `s` and entails `P` (`floor_intro`). In the model
+it is evaluation at the truncation of the world below `s` (`floor_holds_sect`), and it is the
+identity on exactly what fits (`Fits.iff_floor_eq`). It commutes, as an equivalence, with `∧`,
+`∨`, `∃` and `∗` (`floor_and`, `floor_or`, `floor_exists`, `floor_sep`).
 
-**In the model** the floor is evaluation at the truncation of the world below `s`
-(`floor_holds_sect`): `floor s P` holds at a valid `w` exactly when `P` holds at
-`sect s (proj s w)`, the world with the base and the ghost state of the ranks below `s` of `w`
-and unit ghost state from `s` on. The floor is the identity on exactly what fits
-(`floor_of_fits`, `Fits.iff_floor_eq`).
-
-**Laws.** The floor commutes, as an equivalence, with `∧`, `∨`, `∃` and `∗` (`floor_and`,
-`floor_or`, `floor_exists`, `floor_sep`).
-
-**Proof mode.** `floor s` is a modality (`modalityFloor`) whose action on both contexts is
-`.forall (FitsBelow s)`: `imodintro` on a goal `floor s Q` leaves the goal `Q` when every
-hypothesis, spatial or intuitionistic, has a rank `≤ s` found by instance search (`HasRank` and
-`RankLe`, `Model/Tower/RankLe.lean`), and fails otherwise; the user clears the others first. A
-hypothesis `floor s P` is used as `P` (`imod H`, `iexact H`, `iapply H`), and it is destructed
-under the floor (`icases H with ⟨H₁, H₂⟩` on a floor of `∗`, `∃`, `∨`). A goal `floor s P` is
-built under the floor whatever the context (`iexists`, `isplitl`, `isplit`, `ileft`, `iright`,
-`ipureintro`, `itrivial` on a floor of `∃`, `∗`, `∧`, `∨` or a pure proposition: the laws
-above), and a hypothesis that fits below `s` closes it by `iexact`. So a floor of a proposition
-built from hypotheses that fit is proved as the proposition is, with no `imodintro`. -/
+In the proof mode `floor s` is a modality (`modalityFloor`): `imodintro` on a goal `floor s Q`
+leaves the goal `Q` when every hypothesis fits below `s` (`FitsBelow s`, found by instance search
+from `HasRank` and `RankLe`). A hypothesis `floor s P` is used as `P` and destructed under the
+floor, and a goal `floor s P` is built under the floor whatever the context. The tests are in
+`Examples/Model/Ranks/FloorProofMode.lean`. -/
 
 noncomputable section
 
@@ -62,22 +49,6 @@ theorem floor_holds_sect {w : World I B GF} :
 theorem fits_floor : Fits s (floor s P) := fits_lift s _
 
 instance HasRank.floor : HasRank (floor s P) s := ⟨fits_floor⟩
-
-theorem sect_proj_ord (s : I) (w : World I B GF) : sect s (proj s w) ≼ₒ w := by
-  have h := glue_mono_ord (r := s) (ord_refl (proj s w)) (World.unit_ord w)
-  rwa [glue_proj] at h
-
-/-- A world below a truncation is below its own truncation: its ghost state from `s` on is below
-the unit. -/
-theorem ord_sect_proj_of_ord_sect {a : World I B GF} {h : Hlt B GF s} (ha : a ≼ₒ sect s h) :
-    a ≼ₒ sect s (proj s a) := by
-  refine World.ord_iff.mpr ⟨ord_refl _, fun t => ?_⟩
-  by_cases ht : t < s
-  · rw [sect_eq_glue, glue_snd_of_lt _ _ ht]
-    exact ord_refl _
-  · have h' := (World.ord_iff.mp ha).2 t
-    rw [sect_eq_glue, glue_snd_of_not_lt _ _ ht] at h' ⊢
-    exact h'
 
 theorem floor_elim : floor s P ⊢ P := fun w hw => by
   obtain ⟨hv, hP⟩ := floor_holds_sect.mp hw
@@ -166,11 +137,16 @@ theorem floor_sep : floor s iprop(P ∗ Q) ⊣⊢ iprop(floor s P ∗ floor s Q)
 
 /-! ## The modality -/
 
-/-- `□?p P` fits where `P` fits. -/
-theorem Fits.intuitionisticallyIf {p : Bool} (h : Fits s P) : Fits s iprop(□?p P) := by
-  cases p
-  · exact h
-  · exact h.intuitionistically
+/-- `P` fits at `s`, found by instance search: the condition of the introduction rule of the
+floor modality on the hypotheses of the context. -/
+class FitsBelow (s : I) (P : IProp I B GF) : Prop where
+  /-- `P` fits at `s`. -/
+  fits : Fits s P
+
+/-- A proposition fits at every rank above the rank found for it. -/
+instance FitsBelow.of_hasRank {r s : I} {P : IProp I B GF} [HasRank P r] [h : RankLe r s] :
+    FitsBelow s P :=
+  ⟨HasRank.fits_of_le h.le⟩
 
 /-- **The floor modality** of the proof mode: introduced on a context whose hypotheses all fit
 below `s`, found by instance search (`FitsBelow`), on both the spatial and the intuitionistic
@@ -264,117 +240,6 @@ instance fromAssumption_into_floor (p : Bool) (s : I) (P : IProp I B GF) [h : Fi
   from_assumption := intuitionisticallyIf_elim.trans floor_of_fitsBelow
 
 end
-
-/-! ## Tests
-
-The ghost state of a rank is any element of `GF` at the carrier of that rank: ownership of it is
-`Pred.ownM (World.point r a)`, of rank `Rank.succ r`. -/
-
-namespace FloorTest
-
-variable {B : Type} {GF : Type → Type} [UCMRA B] [∀ X, UCMRA (GF X)]
-
-/-- Introduction with hypotheses of rank below `3` (the base, rank `0`; ghost state of rank `1`,
-rank `2`) and at `3` (ghost state of rank `2`); the hypothesis of rank `4` (ghost state of rank
-`3`) is framed out first. -/
-example (b : B) (x : GF (Carrier B GF 1)) (y : GF (Carrier B GF 2)) (z : GF (Carrier B GF 3)) :
-    (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.point 1 x) ∗
-        Pred.ownM (World.point 2 y) ∗ Pred.ownM (World.point 3 z)) : IProp Nat B GF) ⊢
-      floor 3 iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.point 1 x) ∗
-        Pred.ownM (World.point 2 y)) ∗ Pred.ownM (World.point 3 z) := by
-  iintro ⟨Hb, Hx, Hy, Hz⟩
-  isplitl [Hb Hx Hy]
-  · imodintro
-    isplitl [Hb]
-    · iexact Hb
-    isplitl [Hx]
-    · iexact Hx
-    · iexact Hy
-  · iexact Hz
-
-/-- A hypothesis of rank `4` in the context: the introduction at `3` fails, and succeeds once it
-is cleared. -/
-example (b : B) (z : GF (Carrier B GF 3)) :
-    (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.point 3 z)) : IProp Nat B GF) ⊢
-      floor 3 (Pred.ownM (World.base b)) := by
-  iintro ⟨Hb, Hz⟩
-  fail_if_success imodintro
-  iclear Hz
-  imodintro
-  iexact Hb
-
-/-- An intuitionistic hypothesis of rank `≤ s` stays across the introduction; a pure fact moved
-to the Lean context is used after it. -/
-example (b : B) (x : GF (Carrier B GF 1)) (φ : Prop) :
-    ⊢ (iprop(□ Pred.ownM (World.point 1 x) -∗ ⌜φ⌝ -∗ Pred.ownM (World.base b) -∗
-        floor 2 iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.point 1 x) ∗
-          Pred.ownM (World.point 1 x) ∗ ⌜φ⌝)) : IProp Nat B GF) := by
-  iintro #Hx %hφ Hb
-  imodintro
-  isplitl [Hb]
-  · iexact Hb
-  isplitl []
-  · iexact Hx
-  isplitl []
-  · iexact Hx
-  · ipureintro
-    exact hφ
-
-/-- At an abstract rank, with the comparison as a hypothesis: a hypothesis of the rank `t`
-fits below `s` when `t ≤ s` is known to instance search. -/
-example {I : Type} [Rank I] {s t : I} [RankLe t s] (p : Carrier B GF t) (b : B) :
-    (iprop(lift t p ∗ Pred.ownM (World.base b)) : IProp I B GF) ⊢
-      floor s iprop(lift t p ∗ Pred.ownM (World.base b)) := by
-  iintro ⟨Hp, Hb⟩
-  imodintro
-  isplitl [Hp]
-  · iexact Hp
-  · iexact Hb
-
-/-- A hypothesis `floor s P` is used as `P`: stripped by `imod`, closed by `iexact`, and
-destructed under the floor. -/
-example {I : Type} [Rank I] {s : I} (P Q : IProp I B GF) :
-    (floor s iprop(P ∗ Q) : IProp I B GF) ⊢ iprop(Q ∗ floor s P) := by
-  iintro H
-  icases H with ⟨HP, HQ⟩
-  imod HQ
-  isplitl [HQ]
-  · iexact HQ
-  · iexact HP
-
-/-- A floor of an existential is destructed under the floor, and a stored wand is applied. -/
-example {I : Type} [Rank I] {s : I} (Ψ : Nat → IProp I B GF) (R : IProp I B GF) :
-    (iprop(floor s iprop(∃ n, Ψ n) ∗ floor s iprop(∀ n, Ψ n -∗ R)) : IProp I B GF) ⊢ R := by
-  iintro ⟨H, Hw⟩
-  icases H with ⟨%n, HΨ⟩
-  iapply Hw
-  iexact HΨ
-
-/-- A hypothesis that fits proves its own floor by `iexact`, whatever else is in the context
-(here a hypothesis of rank `4`, above the floor's rank). -/
-example (x : GF (Carrier B GF 1)) (z : GF (Carrier B GF 3)) :
-    Pred.ownM (World.point (I := Nat) 1 x) ∗ Pred.ownM (World.point (I := Nat) 3 z) ⊢
-      floor 3 (Pred.ownM (World.point (I := Nat) 1 x)) := by
-  iintro ⟨Hx, -⟩
-  iexact Hx
-
-/-- A goal that is a floor of an existential, a `∗`, a `∨` and a pure fact is built under the
-floor, from a hypothesis that fits, with a hypothesis of rank `4` in the context (so that
-`imodintro` is not available). -/
-example (x : GF (Carrier B GF 1)) (z : GF (Carrier B GF 3)) :
-    Pred.ownM (World.point (I := Nat) 1 x) ∗ Pred.ownM (World.point (I := Nat) 3 z) ⊢
-      floor 3 iprop(∃ n : Nat, ⌜n = 1⌝ ∗ (iprop(False) ∨
-        Pred.ownM (World.point (I := Nat) 1 x))) ∗ floor 0 iprop(True) := by
-  iintro ⟨Hx, Hz⟩
-  isplitl [Hx]
-  · iexists 1
-    isplitr
-    · ipureintro; rfl
-    · iright
-      iexact Hx
-  · itrivial
-
-end FloorTest
 
 end NoStepIndex
 

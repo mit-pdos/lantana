@@ -1,6 +1,6 @@
 import Iris.Algebra.Excl
 import Iris.ProofMode
-import NoStepIndex.Model.Ghost.Base
+import NoStepIndex.Model.Ghost.Named
 import NoStepIndex.Model.Ghost.Labels
 
 /-! # First-order ghost state with names

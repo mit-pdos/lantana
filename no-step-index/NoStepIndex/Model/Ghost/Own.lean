@@ -11,9 +11,9 @@ their laws, for any `GF`.
   `r` (`fits_ownAt`) and not at `r` itself (`not_fits_ownAt`): higher-order ghost state is
   predicative.
 
-Updates are stated for the validity without an index: `UpdV x P` says that every frame that is
-valid with `x` is valid with some `y` in `P`. A frame-preserving update of Iris-Lean is one
-(`UpdV.of_update`), and `UpdV` needs no discreteness (`bupd_ownM_updV`). -/
+Updates are stated with `UpdV` (`Model/Logic/Own.lean`): an update of an element is an update of
+its point (`World.point_updV`, `World.base_updV`) and a basic update of its ownership
+(`ownAt_updV`, `ownBase_updV`). -/
 
 noncomputable section
 
@@ -21,25 +21,6 @@ namespace NoStepIndex
 open Iris Iris.BI ORA Pred
 
 universe u v
-
-/-! ## Updates for the validity without an index -/
-
-section UpdV
-variable {M : Type _} [UORA M]
-
-/-- Every frame that is valid with `x` is valid with some `y` in `P`. -/
-def UpdV (x : M) (P : M → Prop) : Prop := ∀ z, ✓ (x • z) → ∃ y, P y ∧ ✓ (y • z)
-
-/-- A frame-preserving update is one. -/
-theorem UpdV.of_update {x y : M} (h : x ~~> y) : UpdV x (· = y) :=
-  fun z hz => ⟨y, rfl, valid_iff_validN.mpr fun n => Update.total.mp h n z hz.validN⟩
-
-/-- An update is a basic update of ownership. -/
-theorem bupd_ownM_updV {x : M} {P : M → Prop} (h : UpdV x P) :
-    ownM x ⊢ |==> ∃ y, ⌜P y⌝ ∧ ownM y :=
-  bupd_ownM_updateP_of_valid h
-
-end UpdV
 
 section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
@@ -98,6 +79,15 @@ end World
 
 /-! ## Ownership -/
 
+/-- A basic update to an image of `f` is a basic update to an element that `f` maps there. -/
+theorem bupd_exists_image {α β : Type _} {f : α → β} {Φ : β → IProp I B GF} {P : α → Prop}
+    {Q : IProp I B GF} (h : Q ⊢ |==> ∃ y, ⌜∃ a, y = f a ∧ P a⌝ ∧ Φ y) :
+    Q ⊢ |==> ∃ a, ⌜P a⌝ ∧ Φ (f a) := by
+  refine h.trans (BIUpdate.mono ?_)
+  refine exists_elim fun y => pure_elim_left fun ⟨a, e, hP⟩ => ?_
+  subst e
+  exact exists_intro_trans a (and_intro (pure_intro hP) .rfl)
+
 /-- Ownership of the base `b`. -/
 def ownBase (b : B) : IProp I B GF := ownM (World.base b)
 
@@ -116,11 +106,8 @@ theorem ownBase_valid : (ownBase b : IProp I B GF) ⊢ ⌜✓ b⌝ :=
 
 /-- An update of the base. -/
 theorem ownBase_updV {P : B → Prop} (h : UpdV b P) :
-    (ownBase b : IProp I B GF) ⊢ |==> ∃ b', ⌜P b'⌝ ∧ ownBase b' := by
-  refine (bupd_ownM_updV (World.base_updV h)).trans (BIUpdate.mono ?_)
-  refine exists_elim fun w => pure_elim_left fun ⟨b', e, hP⟩ => ?_
-  subst e
-  exact exists_intro_trans b' (and_intro (pure_intro hP) .rfl)
+    (ownBase b : IProp I B GF) ⊢ |==> ∃ b', ⌜P b'⌝ ∧ ownBase b' :=
+  bupd_exists_image (f := World.base) (bupd_ownM_updV (World.base_updV h))
 
 instance ownBase_persistent [CoreId b] : Persistent (ownBase b : IProp I B GF) :=
   inferInstanceAs (Persistent (ownM (World.base b)))
@@ -141,11 +128,8 @@ theorem ownAt_valid : ownAt r a ⊢ ⌜✓ a⌝ :=
 
 /-- An update of the ghost state of one rank. -/
 theorem ownAt_updV {P : GF (Carrier B GF r) → Prop} (h : UpdV a P) :
-    ownAt r a ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownAt r a' := by
-  refine (bupd_ownM_updV (World.point_updV h)).trans (BIUpdate.mono ?_)
-  refine exists_elim fun w => pure_elim_left fun ⟨a', e, hP⟩ => ?_
-  subst e
-  exact exists_intro_trans a' (and_intro (pure_intro hP) .rfl)
+    ownAt r a ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownAt r a' :=
+  bupd_exists_image (f := World.point r) (bupd_ownM_updV (World.point_updV h))
 
 instance ownAt_persistent [CoreId a] : Persistent (ownAt r a) :=
   inferInstanceAs (Persistent (ownM (World.point r a)))

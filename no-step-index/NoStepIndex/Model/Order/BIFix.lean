@@ -14,7 +14,7 @@ result included; no later modality and no Löb rule is involved. They are the fi
 lattice of families (`lfp_eq_lattice_lfp`, `gfp_eq_lattice_gfp`, for every operator), and their
 laws are those of `Model/Order/Lattice.lean` read pointwise: both unfold exactly
 (`lfp_unfold`, `gfp_unfold`), with induction, coinduction and their strong forms. The weakest
-preconditions (`ProgramLogic/Judgment/`) and the recursive decoders (`Examples/`) are instances. -/
+preconditions (`ProgramLogic/Judgment/`) are instances. -/
 
 namespace NoStepIndex
 open Iris BI

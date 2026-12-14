@@ -1,21 +1,28 @@
-import NoStepIndex.Model.Logic.Instance
+import NoStepIndex.Model.Logic.BI
 
-/-! # Ownership, frame-preserving updates and soundness
+/-! # Ownership, updates and soundness
 
 The laws of `Pred.ownM` (the index-free analogues of those of `UPred.ownM` in
-`Iris/Instances/UPred/Instance.lean`), the basic update of frame-preserving updates
-(`bupd_ownM_update`, `bupd_ownM_updateP_of_valid`), and soundness (`pure_soundness`,
-`bupd_soundness`, `consistency`).
+`Iris/Instances/UPred/Instance.lean`), the basic update of ownership, and soundness
+(`pure_soundness`, `bupd_soundness`, `consistency`).
 
-The basic update of `Pred M` quantifies over frames with the non-indexed validity `✓`. A
-deterministic update `x ~~> y` (`Iris/Algebra/Updates.lean`) preserves `✓` at every index, hence
-`✓` itself, so `bupd_ownM_update` holds for every algebra. A non-deterministic update is stated
-with `✓` (`bupd_ownM_updateP_of_valid`), for any algebra. -/
+Updates are stated for the validity without an index, as the basic update of `Pred M` is:
+`UpdV x P` says that every frame that is valid with `x` is valid with some `y` in `P`. An update
+is a basic update of ownership for any algebra, with no discreteness (`bupd_ownM_updV`). A
+frame-preserving update `x ~~> y` of Iris-Lean (`Iris/Algebra/Updates.lean`) preserves `✓` at
+every index, hence `✓` itself, so it is one (`UpdV.of_update`, `bupd_ownM_update`). -/
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
 
 variable {M : Type _} [UORA M]
+
+/-- Every frame that is valid with `x` is valid with some `y` in `P`. -/
+def UpdV (x : M) (P : M → Prop) : Prop := ∀ z, ✓ (x • z) → ∃ y, P y ∧ ✓ (y • z)
+
+/-- A frame-preserving update is one. -/
+theorem UpdV.of_update {x y : M} (h : x ~~> y) : UpdV x (· = y) :=
+  fun z hz => ⟨y, rfl, valid_iff_validN.mpr fun n => Update.total.mp h n z hz.validN⟩
 
 namespace Pred
 
@@ -50,17 +57,16 @@ instance ownM_persistent (a : M) [CoreId a] : Persistent (ownM a) where
     have h' := persistently_ownM_core a x h
     rwa [core_eqv_self] at h'
 
-/-! ## Frame-preserving updates -/
+/-! ## Updates -/
 
-/-- A non-deterministic frame-preserving update, phrased with the non-indexed validity, is a
-basic update of ownership. -/
-theorem bupd_ownM_updateP_of_valid {x : M} {Φ : M → Prop}
-    (hup : ∀ z, ✓ (x • z) → ∃ y, Φ y ∧ ✓ (y • z)) : ownM x ⊢ |==> ∃ y, ⌜Φ y⌝ ∧ ownM y := by
+/-- An update is a basic update of ownership. -/
+theorem bupd_ownM_updV {x : M} {P : M → Prop} (h : UpdV x P) :
+    ownM x ⊢ |==> ∃ y, ⌜P y⌝ ∧ ownM y := by
   intro w ⟨hw, hxw⟩
   refine ⟨hw, fun f hf => ?_⟩
-  obtain ⟨y, hΦ, hy⟩ := hup f (valid_of_ord (op_mono_left_ord f hxw) hf)
+  obtain ⟨y, hP, hy⟩ := h f (valid_of_ord (op_mono_left_ord f hxw) hf)
   have hy' : ✓ y := valid_op_left hy
-  exact ⟨y, hy, exists_holds.2 ⟨y, ⟨hΦ, hy'⟩, hy', ord_refl y⟩⟩
+  exact ⟨y, hy, exists_holds.2 ⟨y, ⟨hP, hy'⟩, hy', ord_refl y⟩⟩
 
 /-- A frame-preserving update is a basic update of ownership. -/
 theorem bupd_ownM_update {x y : M} (hup : x ~~> y) : ownM x ⊢ |==> ownM y := by

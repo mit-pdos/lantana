@@ -4,7 +4,7 @@ import NoStepIndex.Model.Order.Lattice
 import NoStepIndex.Model.Order.BIFix
 -- The logic of upward-closed predicates on a resource algebra
 import NoStepIndex.Model.Logic.Pred
-import NoStepIndex.Model.Logic.Instance
+import NoStepIndex.Model.Logic.BI
 import NoStepIndex.Model.Logic.Own
 -- The stratified model: the tower of worlds
 import NoStepIndex.Model.Tower.Rank
@@ -12,16 +12,15 @@ import NoStepIndex.Model.Tower.World
 import NoStepIndex.Model.Tower.IProp
 import NoStepIndex.Model.Tower.Fits
 import NoStepIndex.Model.Tower.HasRank
-import NoStepIndex.Model.Tower.RankLe
 import NoStepIndex.Model.Tower.Floor
 import NoStepIndex.Model.Tower.FitsFix
 -- Ghost state: ownership, components, names, labels and decoders
 import NoStepIndex.Model.Ghost.Own
 import NoStepIndex.Model.Ghost.In
-import NoStepIndex.Model.Ghost.Names
-import NoStepIndex.Model.Ghost.Named
 import NoStepIndex.Model.Ghost.Base
+import NoStepIndex.Model.Ghost.Named
 import NoStepIndex.Model.Ghost.Labels
+import NoStepIndex.Model.Ghost.Saved
 -- Knowledge: what is known, robust knowledge, knowledge at a cut, in the logic, for a monotone
 -- and a measured validity
 import NoStepIndex.Model.Knowledge.Knowledge
@@ -32,8 +31,6 @@ import NoStepIndex.Model.Knowledge.Monotone
 import NoStepIndex.Model.Knowledge.Measure
 
 -- The model, its libraries
--- Saved propositions and predicates: ghost state of their own
-import NoStepIndex.Model.Saved.Saved
 -- World satisfaction, the masked update and invariants over an abstract registry; the cell of a
 -- name, and the registry on a flat world
 import NoStepIndex.Model.Inv.Registry
@@ -128,6 +125,8 @@ import NoStepIndex.Examples.Model.Ghost.SavedSelf
 import NoStepIndex.Examples.Model.Ghost.OneShot
 -- Examples: Labels
 import NoStepIndex.Examples.Model.Labels.WorldUpdate
+import NoStepIndex.Examples.Model.Ranks.RankInference
+import NoStepIndex.Examples.Model.Ranks.FloorProofMode
 
 -- The examples of the program logic
 -- Examples: Basics

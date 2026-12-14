@@ -1,6 +1,6 @@
 import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Saved.Saved
+import NoStepIndex.Model.Ghost.Saved
 import NoStepIndex.ProgramLogic.Combined.Claims
 import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 

@@ -93,10 +93,6 @@ theorem lift_repr (hP : Fits r P) : lift r (repr r P) = P := by
     rw [toPred_repr]
     exact hP _ _ hw (sect_valid (proj_valid hw)) (proj_sect_proj r w).symm hPw
 
-/-- Two fitting propositions with the same representative are equal. -/
-theorem repr_inj (hP : Fits r P) (hQ : Fits r Q) (e : repr r P = repr r Q) : P = Q := by
-  rw [← lift_repr hP, ← lift_repr hQ, e]
-
 /-- The exact storage test: the propositions that fit at `r` are the lifts of the raw predicates
 of rank `r`. -/
 theorem Fits.iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=
@@ -222,6 +218,12 @@ theorem Fits.affinely (hP : Fits r P) : Fits r iprop(<affine> P) := fun w w' hw 
 /-- The intuitionistic modality. -/
 theorem Fits.intuitionistically (hP : Fits r P) : Fits r iprop(□ P) :=
   hP.persistently.affinely
+
+/-- `□?p P` fits where `P` fits. -/
+theorem Fits.intuitionisticallyIf {p : Bool} (h : Fits r P) : Fits r iprop(□?p P) := by
+  cases p
+  · exact h
+  · exact h.intuitionistically
 
 /-- The later modality is `True`, so it fits everywhere. -/
 theorem fits_later (r : I) (P : IProp I B GF) : Fits r iprop(▷ P) :=

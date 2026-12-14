@@ -5,12 +5,13 @@ import NoStepIndex.Model.Ghost.Labels
 
 /-! # Saved propositions
 
-A saved proposition is ghost state: an agreement on a label, under a ghost name. It needs no
-invariant, no world satisfaction and no mask.
+A saved proposition is ghost state (`docs/two-foundations.md` §2): an agreement on a label, under
+a ghost name. It needs no invariant, no world satisfaction and no mask.
 
 * `saved r γ c`: the ghost name `γ` of rank `r` holds the label `c`. It is persistent, two labels
   of one ghost name are equal (`saved_agree`), and a fresh ghost name is allocated for any label,
-  which may depend on the ghost name (`saved_alloc`, `saved_alloc_dep`).
+  which may depend on the ghost name (`saved_alloc`, `saved_alloc_dep`). It fits above `r`
+  (`fits_saved`) and not at `r` (`not_fits_saved`).
 * `savedProp D r γ P`: the ghost name `γ` holds a label that the decoder reads as `P`. Agreement
   is equality of the propositions (`savedProp_agree`), and `P` is any proposition that can be
   stored at `r` (`savedProp_alloc`): one that fits at `r`, or the meaning of a name. A
@@ -21,10 +22,7 @@ invariant, no world satisfaction and no mask.
 * `savedPred D r γ Φ`: saved predicates. The ghost name `γ` holds a family of labels that the
   decoder reads as the family `Φ` of propositions (`savedFam`); agreement is equality
   (`savedPred_agree`), and a fresh ghost name is allocated for any family that can be stored at
-  `r` (`savedPred_alloc`).
-* `Examples/Model/Ghost/SavedSelf.lean` saves, under a ghost name of rank `r`, a proposition about
-  the ghost state of that ghost name (`exists_savedProp_self`). The proposition does not fit at
-  `r` (`not_fits_saved`), so it is held by a name. -/
+  `r` (`savedPred_alloc`). -/
 
 noncomputable section
 

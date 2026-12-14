@@ -14,7 +14,7 @@ of dependent validity proofs.
 This file defines the connectives, the basic update and ownership, the `BIBase` and `BUpd`
 instances, and one characterization lemma per connective (`Pred.pure_holds`,
 `Pred.sep_holds`, ...). Later files reason in the model only through these lemmas. The laws of
-the logic are in `Model/Logic/Instance.lean` and `Model/Logic/Own.lean`.
+the logic are in `Model/Logic/BI.lean` and `Model/Logic/Own.lean`.
 
 The later modality is interpreted as `True` (as in `Iris/Instances/Classical/Instance.lean`). In
 a logic without step-indices, `▷ P := P` would make the law `later_false_impl_sExists` of the
@@ -133,11 +133,9 @@ protected def bupd (P : Pred M) : Pred M where
   holds_valid h := h.1
   mono h hxy hy := ⟨hy, fun f hf => h.2 f (valid_of_ord (op_mono_left_ord f hxy) hf)⟩
 
-end Pred
-
 /-! ## The instances of the interfaces -/
 
-instance {M : Type _} [UORA M] : BIBase (Pred M) where
+instance : BIBase (Pred M) where
   Entails := Pred.Entails
   emp := Pred.emp
   pure := Pred.pure
@@ -151,13 +149,9 @@ instance {M : Type _} [UORA M] : BIBase (Pred M) where
   persistently := Pred.persistently
   later := Pred.later
 
-instance {M : Type _} [UORA M] : BUpd (Pred M) := ⟨Pred.bupd⟩
+instance : BUpd (Pred M) := ⟨Pred.bupd⟩
 
 /-! ## Characterization of the connectives -/
-
-namespace Pred
-
-variable {M : Type _} [UORA M]
 
 /-- Entailment in the model. -/
 theorem entails_iff {P Q : Pred M} : (P ⊢ Q) ↔ ∀ x, P.holds x → Q.holds x := .rfl
