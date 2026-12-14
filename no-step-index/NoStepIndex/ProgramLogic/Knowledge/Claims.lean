@@ -1,6 +1,6 @@
 import NoStepIndex.ProgramLogic.Judgment.Call
 import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.ProgramLogic.Coinduction.Closing
+import NoStepIndex.ProgramLogic.Coinduction.Simulation
 
 /-! # Claims: stored code as a knowledge that is fixed afterwards
 
@@ -33,9 +33,9 @@ knowledge (`docs/consistent-knowledge.md`, §2.2; `Model/Knowledge/Knowledge.lea
   it. Over a consistent knowledge, one step of the relative judgment is a plain judgment that
   may use the relative judgment after a step (the *licence law*,
   `Claims.Consistent.wpStep_iface`): a run of a claim takes the step of its validity. The
-  closing theorem for a consistent knowledge (`Lattice.Consistent.sound`) then removes the licence
-  (`Claims.Consistent.pwp_close`), against any ambient interface: a claim of a consistent
-  knowledge is a weakest precondition against the ambient interface alone
+  closing theorem of the coinduction (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`) then removes
+  the licence (`Claims.Consistent.pwp_close`), against any ambient interface: a claim of a
+  consistent knowledge is a weakest precondition against the ambient interface alone
   (`Claims.Consistent.pwp`).
 * **What is known.** `A.known S J` is what is known for this validity (`known`). A claim is
   established by a proof that is parametric in the *global knowledge* (`A.Global S J G`: a
@@ -194,16 +194,9 @@ theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
 
 /-! ## Closing
 
-The closing of a consistent knowledge is the closing theorem of the program logic
-(`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `ProgramLogic/Coinduction/Simulation.lean`), in
-the form it has for a knowledge with a validity (`Lattice.Consistent.sound`,
-`ProgramLogic/Coinduction/Closing.lean`), at the step of the judgment
-relative to a knowledge (`wpStep` against `A.iface J G`), the plain step (`wpStep` against `J`)
-and the closure of the judgment (`wpClo`). Its hypothesis is the *licence law*
-(`Consistent.wpStep_iface`): a run of a claim takes the step of the validity of the claim, so one
-step of the relative judgment is a plain judgment that may use the relative judgment after a
-step. The conclusion is that the relative judgment is a plain one (`Consistent.pwp_close`), with
-no law of the ambient interface but its monotonicity. -/
+A consistent knowledge closes its own licence (`docs/consistent-knowledge.md`, §1.6, Theorem 6):
+the licence law (`Consistent.wpStep_iface`) is the hypothesis of the closing theorem of the
+coinduction (`Consistent.pwp_close`). -/
 
 /-- **The licence law.** Over a consistent knowledge, one step of the judgment relative to the
 knowledge, into that judgment, is a plain judgment (against the ambient interface alone) under
@@ -212,7 +205,8 @@ operation of the ambient interface, into the relative judgment, are plain steps 
 (`wpPre_gwp`, `iface_gwp`; of the ambient interface only `J.mono` is used). A run of a claim `c`
 in an evaluation context takes the step of the validity of `c` (`hG c`) in the context
 (`wpPre_bind`): the reduct is in the relative judgment, so in `g`, and so is the continuation,
-which is bound to it after the step (`gwp_bind_wand` at the hypotheses `(g, g)`). -/
+which is bound to it after the step (`gwp_bind_wand` at the hypotheses `(g, g)`). This is the
+hypothesis of the closing (`Consistent.pwp_close`). -/
 theorem Consistent.wpStep_iface (hG : A.Consistent S J G)
     {g : NSet Nm × Expr × (Val → PROP) → PROP}
     (hg : ∀ a, pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2 ⊢ g a)
@@ -246,30 +240,23 @@ theorem Consistent.wpStep_iface (hG : A.Consistent S J G)
     iapply HK
     iexact Hv
 
-/-- **A consistent knowledge closes its own licence.** Over a consistent knowledge, a weakest
-precondition against the interface of the knowledge is one against the ambient interface alone.
-This is the closing theorem `Lattice.Consistent.sound` at the step of the relative judgment, the
-plain step and the closure of the judgment, with the validity of a claim at `G'` as a masked
-update and a step of the program into a family (`A.valid S J G'` at the relative judgment of
-`G'`); its hypothesis is the licence law (`Claims.Consistent.wpStep_iface`). No law of the
-ambient interface is needed. -/
+/-- **A consistent knowledge closes its own licence** (`docs/consistent-knowledge.md`, §1.6,
+Theorem 6). Over a consistent knowledge, a weakest precondition against the interface of the
+knowledge is one against the ambient interface alone: the closing theorem of the coinduction
+(`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, simulation at the identity) at the step of the
+relative judgment, the plain step and the closure of the judgment, whose hypothesis is the licence
+law (`Consistent.wpStep_iface`). This is what a step of the program adds to consistent knowledge,
+the guard; the model, which has no step, closes a knowledge only by a measure
+(`Lattice.le_of_le_measured`). No law of the ambient interface is needed. -/
 theorem Consistent.pwp_close (hG : A.Consistent S J G) {E : NSet Nm} {e : Expr}
     {Φ : Val → PROP} :
     pwp S (A.dec G) (A.iface J G) ⊥ E e Φ ⊢ pwp S (A.dec G) J ⊥ E e Φ := by
-  have h := (Lattice.Consistent.sound (x := G)
-    (St := fun G' => wpStep S (A.dec G') (A.iface J G')) (St₀ := fun G' => wpStep S (A.dec G') J)
-    (clo := fun G' => wpClo S (A.dec G'))
-    (val := fun G' w c => fupd S (A.dec G') (A.mask c) (A.mask c)
-      (wpPre S (A.dec G') w (A.mask c, A.expr c, A.post G' c)))
-    wpStep_monotone wpStep_monotone wpClo_monotone (fun _ _ h _ => fupd_mono (wpPre_mono h _))
-    (fun _ g hg => by
+  have h := Lattice.gpaco_bot_le_gpaco_bot_of_apply_le (F := wpStep S (A.dec G) (A.iface J G))
+    (F₀ := wpStep S (A.dec G) J) (clo := wpClo S (A.dec G))
+    wpStep_monotone wpStep_monotone wpClo_monotone fun g hg => by
       rw [← pwp_bot_eq_gpaco] at hg ⊢
       rw [← noHyp_eq_bot]
-      exact hG.wpStep_iface hg)
-    (by
-      dsimp only [Lattice.Consistent]
-      rw [← pwp_bot_eq_gpaco]
-      exact hG)).1
+      exact hG.wpStep_iface hg
   rw [← pwp_bot_eq_gpaco, ← pwp_bot_eq_gpaco] at h
   exact h (E, e, Φ)
 

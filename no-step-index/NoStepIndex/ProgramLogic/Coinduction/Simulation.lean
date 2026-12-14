@@ -114,7 +114,7 @@ step, and both judgments are taken up to a closure `clo` (`gpaco`,
 `ProgramLogic/Coinduction/GPaco.lean`). If one step of `F` from the judgment of `F` is a judgment
 of `F₀` under every guarded hypothesis that contains the judgment of `F`, then the judgment of `F`
 is a judgment of `F₀`. It is simulation at the identity (`gpaco_bot_sim`), and it closes a
-consistent knowledge (`Lattice.Consistent.sound`, `ProgramLogic/Coinduction/Closing.lean`). -/
+consistent knowledge (`Claims.Consistent.pwp_close`). -/
 theorem gpaco_bot_le_gpaco_bot_of_apply_le {F F₀ clo : P → P} (hF : Monotone F)
     (hF₀ : Monotone F₀) (hclo : Monotone clo)
     (h : ∀ g, gpaco F clo ⊥ ⊥ ≤ g → F (gpaco F clo ⊥ ⊥) ≤ gpaco F₀ clo ⊥ g) :
