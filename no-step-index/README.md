@@ -39,7 +39,7 @@ knowledge (the *licence*): the step is the guard, and with it the proof of a cla
 claims of its own knowledge. At a consistent knowledge the licence is removed by one application
 of the closing theorem of the coinduction (`Claims.Consistent.pwp_close`, by
 `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`), so a known claim is a weakest precondition against
-the ambient interface alone (`Claims.known_pwp`).
+the empty call specification, which has no call (`Claims.known_pwp`).
 
 **The formula language**, one layer above, writes the contracts of a rank as formulas of an open
 language: libraries contribute *fragments*, a world chooses them, and a *level* gives each an
@@ -84,8 +84,8 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   monotone case and a measure.
 - `Model/Combined/`: what is known, stored at the rank it speaks of.
 - `ProgramLogic/Coinduction/`: coinduction up to a closure, the closing theorem, simulation.
-- `ProgramLogic/Judgment/`: the judgment over any language, interfaces and calls, larger worlds,
-  adequacy, the total one.
+- `ProgramLogic/Judgment/`: the judgment over any language against a call specification, the rule
+  of a call, larger worlds, adequacy, the total one.
 - `ProgramLogic/Ranks/`: the judgment over the names below a rank, and where it fits.
 - `ProgramLogic/Knowledge/`: claims, their positions, replacement; total claims.
 - `ProgramLogic/Combined/`: claims in the tower.
@@ -223,9 +223,11 @@ What a user meets, each with its shortest example.
    (`invAt_acc`); `invP` (a native label) and `invU` (a name) are its cases.
    `imod invP_acc … with ⟨HP, Hclose⟩` opens an invariant, and the masked update is in the proof
    mode (`Model/Inv/FUpd.lean`). `Examples/ProgramLogic/Basics/Nested.lean`.
-8. **Call specifications.** A `CallSpec` states the precondition of a call once, with four
-   one-line obligations, as an interface (`CallSpec.iface`); `Iface.Composable` and
-   `Iface.NotValue` are found by instance search. `Claims.runOne`.
+8. **Call specifications.** The judgment is relative to a `CallSpec`, which states the
+   precondition and the postcondition of a call once, with four one-line obligations. Every rule
+   of the judgment holds against any call specification, with no hypothesis on it, and a call is
+   a step (`CallSpec.gwp_call_le`); a judgment stored at a rank asks that its specification
+   preserve fitting (`CallSpec.FitsAt`, an instance for `∅`). `Claims.runOne`.
 9. **The rules of the judgment.** `elimModal_fupd_gwp` opens an invariant around an atomic step;
    `gwp_cofix`, `gwp_cofix_indexed`, `pwp_pcoind` prove a loop or a server in one step.
    `Modules.MailboxRun.poll` (`Examples/ProgramLogic/Modules/MailboxRun.lean`).

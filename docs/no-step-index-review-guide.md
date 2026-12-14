@@ -12,7 +12,7 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
   `scripts/check-layers.py` checks (R6): *common* (neither), *ranks*, *knowledge* or *combined*.
   Each module of the two `Foundations/` directories and of `Examples/ProgramLogic/Modules/` has
   its own, in its row or in the introduction of its directory.
-- **The mark ★.** The 22 files marked ★ (4,788 lines) carry the design: the definitions and
+- **The mark ★.** The 22 files marked ★ (4,770 lines) carry the design: the definitions and
   rules of each foundation, the judgment and the coinduction that closes it, claims and their
   closing, where the foundations meet,
   the core of the formula language (`Formula.lean`, `Code.lean`), adequacy from the empty heap
@@ -26,8 +26,8 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
 
 ## How to check
 
-From `no-step-index/`, `scripts/check-all.sh` builds the package (121 files, 22,311 lines: 72
-files of the theory, 13,864 lines, and 49 examples, 8,447 lines) and runs the checks below; it
+From `no-step-index/`, `scripts/check-all.sh` builds the package (120 files, 22,043 lines: 71
+files of the theory, 13,598 lines, and 49 examples, 8,445 lines) and runs the checks below; it
 ends with `all checks passed`.
 
 | Step | What it establishes |
@@ -40,13 +40,13 @@ ends with `all checks passed`.
 | `scripts/Axioms.lean` | no axiom is declared, and the 19 closed theorems (a name that contains `safe`, `adequacy` or `soundness`) and the 48 main theorems (`mainTheorems`, the list of the README) use only `propext`, `Classical.choice` and `Quot.sound` |
 | `scripts/naming-lint.sh` | the names follow the conventions, but for the findings of `scripts/naming-allow.txt`, each with its reason |
 
-### The root (1 file, 92 lines)
+### The root (1 file, 91 lines)
 
 `NoStepIndex.lean`, beside the directory, imports `Theory.lean` and the examples.
 
 | File | Lines | What it declares |
 |---|---|---|
-| `Theory.lean` | 92 | Imports every module of the theory (`Model/`, `ProgramLogic/`, `HeapLang/`) in the order of `docs/two-foundations.md`: the base, stratification, consistent knowledge, the combination, the formula language, the instance. |
+| `Theory.lean` | 91 | Imports every module of the theory (`Model/`, `ProgramLogic/`, `HeapLang/`) in the order of `docs/two-foundations.md`: the base, stratification, consistent knowledge, the combination, the formula language, the instance. |
 
 ## 1. The model
 
@@ -164,8 +164,9 @@ induction").
 
 ## 2. The program logic
 
-`ProgramLogic/`, general in the object language, is one weakest precondition against
-interfaces and its adequacy, claims about stored code with their guard, and the formula language.
+`ProgramLogic/`, general in the object language, is one weakest precondition against a call
+specification and its adequacy, claims about stored code with their guard, and the formula
+language.
 
 ### `ProgramLogic/Coinduction/` (1 file, 284 lines)
 
@@ -175,50 +176,50 @@ interfaces and its adequacy, claims about stored code with their guard, and the 
 |---|---|---|
 | `GPaco.lean` | 284 | ★ The parameterized greatest fixed point (`Lattice.pgfp`) and `Lattice.gpaco F clo r g`: coinduction with a hypothesis `r` usable at once and `g` usable after a step, up to a closure (`Lattice.gpaco_base`, `Lattice.gpaco_step`, `Lattice.clo_gpaco_le`, `Lattice.gpaco_cofix`); for a weakly compatible closure, at the empty hypotheses the greatest fixed point (`Lattice.WCompatible`, `Lattice.gpaco_bot`); simulation at the identity (`Lattice.gpaco_le_gpaco`) and, for a closure that need not be compatible, the closing theorem (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`). |
 
-### `ProgramLogic/Judgment/` (10 files, 2662 lines)
+### `ProgramLogic/Judgment/` (9 files, 2431 lines)
 
-*common.* The weakest precondition, over an abstract registry and any decoder, and its adequacy.
+*common.* The weakest precondition, over an abstract registry and any decoder, against any call
+specification, and its adequacy.
 
 | File | Lines | What it declares |
 |---|---|---|
-| `Core.lean` | 412 | The parameters of a program logic (`ProgramG`) and the step functional `wpPre S d`, Iris's with the laters dropped: monotonicity (`wpPre_monotone`), a step under an evaluation context with a frame, at a larger mask and in a larger world (`wpPre_bind`), of which the monotonicity in the world is a case (`wpPre_mono_world`), pure steps (`wpPre_pure_step`), the laws of a fixed point and of a pre-fixed point (`wpPre_fp_step_inv`, `wpPre_fp_lift_atomic_step`). |
-| `Iface.lean` | 209 | `Iface`: the operations a program uses and does not implement; the empty interface, unions, their order, and the classes the rules ask for (`Iface.Composable`: an operation under any context, with any frame and at any larger mask; `Iface.NotValue`). |
-| `CallSpec.lean` | 157 | `CallSpec`: an interface as the specification of calls, with four laws as fields; its interface (`CallSpec.iface`, `CallSpec.composable_iface`) and the family over tokens, the form of the licence of a knowledge (`CallSpec.family`). |
-| `Closure.lean` | 406 | One step against an interface (`wpStep`) and the closure under bind, weakening and a masked update (`wpClo`), weakly compatible with the step against a composable interface (`wpClo_wcompatible`). |
-| `Judgment.lean` | 498 | ★ The judgment `gwp S d J r g E e Φ` and `pwp`, at the empty hypothesis; from five laws of `gpaco`, the rules against every interface: bind, consequence, updates (`gwp_bind`, `gwp_wand`, `fupd_gwp`) and coinduction (`gwp_cofix`, `gwp_cofix_indexed`, `pwp_pcoind`); against a composable interface the greatest fixed point (`pwp_eq_gfp`, `pwp_unfold`), against the empty one a fixed point of the step alone (`pwp_empty_fp`), which gives the rule of atomic expressions (`gwp_atomic`). |
+| `Core.lean` | 422 | The parameters of a program logic (`ProgramG`) and the step functional `wpPre S d`, Iris's with the laters dropped: monotonicity (`wpPre_monotone`), a step under an evaluation context with a frame, at a larger mask and in a larger world (`wpPre_bind`), of which the monotonicity in the world is a case (`wpPre_mono_world`), the empty evaluation context and the composition of two (`context_id`, `context_comp`), pure steps (`wpPre_pure_step`), the laws of a fixed point and of a pre-fixed point (`wpPre_fp_step_inv`, `wpPre_fp_lift_atomic_step`). |
+| `CallSpec.lean` | 193 | `CallSpec`: the operations a program uses and does not implement, as the specification of calls, with four laws as fields (`CallSpec.mono`, `CallSpec.wand`, `CallSpec.not_value`, `CallSpec.mask_mono`); the empty one, with no call, and the order (`CallSpec.empty_le`, `CallSpec.le_refl`); a call in an evaluation context (`CallSpec.call`), none at a value (`CallSpec.call_not_value`), and a call under a context, at a larger mask, with a frame, what the closure asks of a call (`CallSpec.call_bind`); the family over tokens, the form of the licence of a knowledge (`CallSpec.family`). |
+| `Closure.lean` | 341 | One step against a call specification `J`, a step of the program or a call of `J` (`wpStep`), and the closure under bind, weakening and a masked update (`wpClo`), which does not depend on `J`, weakly compatible with the step at every `J` (`wpClo_wcompatible`): bind and weakening move under a step of the program (`wpPre_bind`) and under a call (`CallSpec.call_bind`). |
+| `Judgment.lean` | 496 | ★ The judgment `gwp S d J r g E e Φ` against a call specification `J`, and `pwp`, at the empty hypothesis; from five laws of `gpaco`, the rules against every call specification: a call (`call_gwp`), bind, consequence, updates (`gwp_bind`, `gwp_wand`, `fupd_gwp`) and coinduction (`gwp_cofix`, `gwp_cofix_indexed`, `pwp_pcoind`); at every call specification the greatest fixed point (`pwp_eq_gfp`, `pwp_unfold`), against the empty one a fixed point of the step alone (`pwp_empty_fp`), which gives the rule of atomic expressions (`gwp_atomic`). |
 | `World.lean` | 120 | Monotonicity in the domain, the decoder, the interface, the hypotheses and the mask at once (`gwp_mono_world`), by simulation at the identity (`Lattice.gpaco_le_gpaco`); the move to a larger world (`pwp_weaken`); `pwp` as `gpaco` (`pwp_bot_eq_gpaco`), the form in which a consistent knowledge closes its licence. |
-| `Call.lean` | 42 | The rule of a call, against every interface that contains that of the call specification, at all hypotheses (`CallSpec.gwp_call_le`). |
+| `Call.lean` | 41 | The rule of a call of a call specification `C`, against every call specification that contains `C`, at all hypotheses (`CallSpec.gwp_call_le`). |
 | `Adequacy.lean` | 300 | Adequacy, for any language: inside the logic, the weakest preconditions of a thread pool (`wptp`) are preserved by steps (`wptp_steps`) and give progress and the postconditions (`wptp_progress_steps`, `wptp_postconditions`); in any `Pred M` with a registry, from a premise that is initial (`Initial`), no thread of a reachable thread pool is stuck and a value of the main thread satisfies the postcondition (`pwp_adequacy`, `pwp_strong_adequacy`, `pwp_progress`). |
 | `Total/Judgment.lean` | 216 | `twp`, the least fixed point of the step: induction (`twp_ind`), bind and consequence (`twp_bind`, `twp_wand`); a total judgment is one against every interface (`twp_gwp`). |
 | `Total/Adequacy.lean` | 302 | Termination: the total weakest precondition of a thread pool (`twptp`, `twptp_ind`), closed under concatenation (`twptp_app`), from that of a thread (`twp_twptp`), gives strong normalization (`twptp_total`); in any `Pred M` with a registry, from an initial premise, a total judgment terminates (`twp_total`). |
 
-### `ProgramLogic/Ranks/` (1 file, 273 lines)
+### `ProgramLogic/Ranks/` (1 file, 257 lines)
 
 *ranks.* The judgment in the tower.
 
 | File | Lines | What it declares |
 |---|---|---|
-| `WeakestPre.lean` | 273 | Reuse below a larger rank (`gwp_below_mono`, `pwp_weaken_below`); a configuration below `b`, whose mask lies below `b` and whose postcondition fits at `b` (`ConfBelow`), and a family that fits at `b` at those (`FitsConf`); a judgment over the names below `b` fits at `b` (`fits_twp_of`, `fits_pwp_of`), for `pwp` against a composable interface that preserves fitting (`Iface.FitsAt`); rank inference for judgments (`ProgramRank`, `HasRank.pwp_iface`, `HasRank.twp`). |
+| `WeakestPre.lean` | 257 | Reuse below a larger rank (`gwp_below_mono`, `pwp_weaken_below`); a configuration below `b`, whose mask lies below `b` and whose postcondition fits at `b` (`ConfBelow`), and a family that fits at `b` at those (`FitsConf`); a call specification that preserves fitting at `b` (`CallSpec.FitsAt`; the empty one, `CallSpec.FitsAt.empty`), whose calls preserve the families that fit (`fits_call`); a judgment over the names below `b` fits at `b` (`fits_twp_of`, `fits_pwp_of`), for `pwp` against a call specification that preserves fitting; rank inference for judgments (`ProgramRank`, `HasRank.pwp_iface`, `HasRank.twp`). |
 
-### `ProgramLogic/Knowledge/` (4 files, 967 lines)
+### `ProgramLogic/Knowledge/` (4 files, 954 lines)
 
 *knowledge.* Claims about stored code (`docs/consistent-knowledge.md`, "Claims"), positions and
 replacement (`docs/two-foundations.md`, "Positions and replacement").
 
 | File | Lines | What it declares |
 |---|---|---|
-| `Claims.lean` | 364 | ★ A family of claims (`Claims`); the licence of a knowledge (`Claims.runSpec`, `Claims.gwp_run`); validity, a step into the judgment relative to the knowledge (`Claims.valid`); closing, from the licence law by the closing theorem of `gpaco` (`Claims.Consistent.wpStep_iface`, `Claims.Consistent.pwp_close`); what is known (`Claims.known`), proved at every global knowledge (`Claims.known_intro`, `Claims.known_fix`), is a plain judgment (`Claims.known_pwp`). |
+| `Claims.lean` | 352 | ★ A family of claims (`Claims`); the licence of a knowledge, a call specification (`Claims.runSpec`, `Claims.gwp_run`); validity, a step into the judgment relative to the knowledge, against its licence (`Claims.valid`); closing, from the licence law by the closing theorem of `gpaco`: over a consistent knowledge the judgment against the licence is one against the empty specification (`Claims.Consistent.wpStep_iface`, `Claims.Consistent.pwp_close`); what is known (`Claims.known`), proved at every global knowledge (`Claims.known_intro`, `Claims.known_fix`), is a plain judgment (`Claims.known_pwp`). |
 | `ClaimsTotal.lean` | 123 | Claims of total correctness, with a well-founded order in place of the guard (`Claims.RunsBelow`, `Claims.tvalid`, `Claims.tknown`): a known claim is a total weakest precondition (`Claims.tknown_twp`). |
-| `Positions.lean` | 149 | The rules of a claim in a positive, negative or mixed position, at any family of claims, in two tables: the plain weakest precondition (`Claims.plain`), which is valid (`Claims.valid_of_plain`); a known claim from it at every global knowledge, or over a smaller world (`Claims.known_of_plain`, `Claims.known_of_subWorld`), or when it is stable (`Claims.stable_call`); `Claims.negative_elim`, `Claims.mixed_intro`, `Claims.mixed_elim`. |
+| `Positions.lean` | 148 | The rules of a claim in a positive, negative or mixed position, at any family of claims, in two tables: the plain weakest precondition (`Claims.plain`), which is valid (`Claims.valid_of_plain`); a known claim from it at every global knowledge, or over a smaller world (`Claims.known_of_plain`, `Claims.known_of_subWorld`), or when it is stable (`Claims.stable_call`); `Claims.negative_elim`, `Claims.mixed_intro`, `Claims.mixed_elim`. |
 | `Replacement.lean` | 331 | Which knowledge may replace another in a predicate of the knowledge, with no syntax: a polarity (`Polarity`, `Polarity.flip`, `Polarity.Rel`), the predicates that move along it, one rule per connective (`Moves`, `Moves.wand`, `Moves.bigSepL`, `Moves.comp`); at a family of claims, withdraw and deposit with bridges (`Claims.withdraw`, `Claims.deposit`; under a persistent context, `Claims.rel_withdraw`, `Claims.rel_deposit`), and with none for one sign (`Claims.positive`, `Claims.negative`, `Claims.Global.positive`, `Claims.Global.negative`). |
 
-### `ProgramLogic/Combined/` (1 file, 129 lines)
+### `ProgramLogic/Combined/` (1 file, 125 lines)
 
 *combined.* Where claims meet the tower.
 
 | File | Lines | What it declares |
 |---|---|---|
-| `AtLevel.lean` | 129 | ★ Claims at a level `b` of the tower (`Claims.AtLevel`): their validity fits at `b` at a knowledge that fits (`Claims.AtLevel.fits_valid`), so do the global knowledges and what is known (`Claims.AtLevel.fits_global`, `Claims.AtLevel.fits_known`): a claim is stored at the rank that it opens. The same for total claims (`Claims.AtLevel.fits_tknown`). |
+| `AtLevel.lean` | 125 | ★ Claims at a level `b` of the tower (`Claims.AtLevel`): their validity fits at `b` at a knowledge that fits (`Claims.AtLevel.fits_valid`), so do the global knowledges and what is known (`Claims.AtLevel.fits_global`, `Claims.AtLevel.fits_known`): a claim is stored at the rank that it opens. The same for total claims (`Claims.AtLevel.fits_tknown`). |
 
 ### `ProgramLogic/Formula/` (6 files, 1335 lines)
 
@@ -238,7 +239,7 @@ above: a language for the contracts of a rank"), carried by the local reduction 
 
 ## 3. HeapLang
 
-### `HeapLang/` (8 files, 1338 lines)
+### `HeapLang/` (8 files, 1337 lines)
 
 *ranks*; seven modules use neither foundation. The instance, Iris-Lean's HeapLang; the theory
 imports none of it.
@@ -251,7 +252,7 @@ imports none of it.
 | `Total.lean` | 124 | The same laws for `twp` (`twp_load`, …, `twp_bind_reshape`, `twp_rec_reshape`, `twp_seq`). |
 | `Tactics.lean` | 213 | The tactics for `pwp`, `gwp` and `twp` goals (`hl_pure`, `hl_pures`, `hl_rec`, `hl_bind`, `hl_value`), the normalisation `hl_norm` and its lemmas (`HeapLangSimp`), sequencing (`gwp_seq`, `pwp_seq`). |
 | `Exec.lean` | 25 | A state whose heap has one cell (`cellState`, `heapOf_cellState_self`), the initial state of two limits of the formula language. |
-| `HeapLang.lean` | 56 | Declares nothing: it imports the judgment and the six files above, and its docstring says how to step through a program. |
+| `HeapLang.lean` | 55 | Declares nothing: it imports the judgment and the six files above, and its docstring says how to step through a program. |
 | `Adequacy.lean` | 87 | ★ Adequacy of a program from the empty heap (`pwp_adequacy_heap`, `twp_total_heap`: `pwp_adequacy` and `twp_total` at the initial world of the tower, `initW_holds`); the program parameters have rank zero (`heapLangProgramRank`). |
 
 ## 4. The examples
@@ -318,13 +319,13 @@ One callback that stores itself, proved once against an interface and closed on 
 | `CallbackTower.lean` | 219 | ★ *combined.* The same proof on the tower, with a decoder made stratified by a floor (`Foundations.CallbackTower.level`, `Foundations.CallbackTower.demo_safe`); the body of a cell stored by a name and natively (`Foundations.CallbackTower.both_routes`); a private proposition next to a task one rank up (`Foundations.CallbackTower.outer_run`). |
 | `CallbackDecoder.lean` | 88 | ★ *combined.* At rank `0` a decoder with no floor knows the same tasks (`Foundations.CallbackDecoder.same_tasks`, by `same_on_support`) and realizes the layout by `rfl` (`Foundations.CallbackDecoder.plain_realizes`). |
 
-### `Examples/ProgramLogic/Knowledge/` (3 files, 1046 lines)
+### `Examples/ProgramLogic/Knowledge/` (3 files, 1044 lines)
 
 Claims about stored code on HeapLang, with no formula language.
 
 | File | Lines | What it declares |
 |---|---|---|
-| `StoredTask.lean` | 471 | A task stored in the invariant it opens, at a level of the tower (`Knowledge.StoredTask.tasks_atLevel`; `Knowledge.StoredTask.fits_isTask`, by `Claims.AtLevel.fits_known`): Landin's knot and a task that stores itself (`Knowledge.StoredTask.knot_isTask`, `Knowledge.StoredTask.storeSelf_isTask`); closed: `Knowledge.StoredTask.main_safe`, `Knowledge.StoredTask.mainPar_safe`. |
+| `StoredTask.lean` | 469 | A task stored in the invariant it opens, at a level of the tower (`Knowledge.StoredTask.tasks_atLevel`; `Knowledge.StoredTask.fits_isTask`, by `Claims.AtLevel.fits_known`): Landin's knot and a task that stores itself (`Knowledge.StoredTask.knot_isTask`, `Knowledge.StoredTask.storeSelf_isTask`); closed: `Knowledge.StoredTask.main_safe`, `Knowledge.StoredTask.mainPar_safe`. |
 | `KnotFactorial.lean` | 520 | Claims with an argument and a result: the knot computes the factorial, by the guard and with no induction on the argument (`Knowledge.KnotFactorial.fact_isFact`, `Knowledge.KnotFactorial.main_result`), and terminates, by total claims ordered by the argument (`Knowledge.KnotFactorial.fact_isFactT`, `Knowledge.KnotFactorial.main_total`). |
 | `Replacement.lean` | 55 | The rules of one claim as cases of replacement, in three `example`s: a negative position deposited with no bridge (`Claims.negative`), a wand between two claims deposited with a bridge at its output (`Claims.deposit`), `Claims.mixed_elim` from `Claims.positive` and `Moves.elim`. |
 

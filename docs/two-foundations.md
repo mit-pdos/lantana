@@ -310,23 +310,25 @@ proof may call the claims of the knowledge that it is proved against.
 
 For claims about code (`ProgramLogic/Knowledge/Claims.lean`) the validity of a claim is "one
 step of the program, then a judgment that may call the claims of `G`" (`Claims.valid`). The
-judgment relative to `G` is taken against the *licence* of `G`, an operation that runs a claim
-of `G`, joined with an ambient interface (`Claims.iface`). Over a consistent knowledge a run of a
-claim takes the step of its validity, so one step of the relative judgment is a judgment against
-the ambient interface alone that may use the relative judgment after a step: this is the
-licence law (`Claims.Consistent.wpStep_iface`). The licence law is the hypothesis of the closing
-theorem of the coinduction, and the closing is its application.
+judgment is taken against a call specification, which specifies the operations that a program
+uses without implementing them, and the judgment relative to `G` is the one against the
+*licence* of `G`, the call specification "run a claim of `G`" (`Claims.runSpec`). Over a
+consistent knowledge a run of a claim takes the step of its validity, so one step of the
+relative judgment is a judgment against the empty specification, which has no call, that may use
+the relative judgment after a step: this is the licence law (`Claims.Consistent.wpStep_iface`).
+The licence law is the hypothesis of the closing theorem of the coinduction, and the closing is
+its application.
 
 > If one step of a judgment, from that judgment, is a second judgment under every guarded
 > hypothesis that contains the first, then the first judgment entails the second
 > (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `ProgramLogic/Coinduction/GPaco.lean`). So over
-> a consistent knowledge the relative judgment is a judgment against the ambient interface alone
+> a consistent knowledge the relative judgment is a judgment against the empty specification
 > (`Claims.Consistent.pwp_close`).
 
 What is known is consistent, so a known claim is a weakest precondition at what is known against
-the ambient interface alone (`Claims.known_pwp`). The step plays the part that the later plays
-in Iris, but it is paid only where a proof runs stored code of its own knowledge, not at every
-opening of an invariant.
+the empty specification (`Claims.known_pwp`), and so against every call specification
+(`gwp_of_empty`). The step plays the part that the later plays in Iris, but it is paid only
+where a proof runs stored code of its own knowledge, not at every opening of an invariant.
 
 ### What it gives alone
 
@@ -695,7 +697,7 @@ A claim returned by a claim is replaced by a second move, after the run
 
 ## 6. What to expect from the code
 
-**Size.** 121 files and about 22,300 lines of Lean 4, with no `sorry` and no axiom beyond
+**Size.** 120 files and about 22,000 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
 `no-step-index/`, builds the package and checks this; it also checks the layering, the
 declarations cited in the documents, and the axioms of the 19 closed theorems and the 48 main
@@ -704,7 +706,7 @@ theorems.
 | Part | Files | Lines | What it is |
 |---|---|---|---|
 | `Model/` | 40 | 6,800 | the logic, the tower, ghost state, knowledge, and the libraries on them. It has no notion of a program. |
-| `ProgramLogic/` | 23 | 5,700 | the weakest precondition, interfaces, the guard, claims, their positions and replacement, and the formula language above the combination. It is general in the language. |
+| `ProgramLogic/` | 22 | 5,400 | the weakest precondition against a call specification, the guard, claims, their positions and replacement, and the formula language above the combination. It is general in the language. |
 | `HeapLang/` | 8 | 1,300 | the instance. |
 | `Examples/` | 49 | 8,400 | tests, more than a third of the code. |
 
@@ -720,7 +722,7 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `ProgramLogic/Formula/` |
 
-Of the 71 modules of the theory, 34 use neither foundation, 19 ranks alone, 10 knowledge alone,
+Of the 70 modules of the theory, 33 use neither foundation, 19 ranks alone, 10 knowledge alone,
 and only 8 both, six of them the formula language. Two consequences are worth noticing. The
 weakest precondition and its adequacy (`ProgramLogic/Judgment/`) use neither. They are written
 against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two models, the
@@ -743,10 +745,10 @@ In reading order:
 | `Model/InvTower/Invariants.lean` | 235 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
 | `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 229 | the first whole; then `known_intro`, `known_fix` |
 | `Model/Combined/Support.lean` | 128 | whole |
-| `ProgramLogic/Judgment/Judgment.lean` | 498 | `gwp`, `gwp_cofix` |
+| `ProgramLogic/Judgment/Judgment.lean` | 496 | `gwp`, `gwp_cofix` |
 | `ProgramLogic/Coinduction/GPaco.lean` | 284 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
-| `ProgramLogic/Knowledge/Claims.lean` | 364 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
-| `ProgramLogic/Combined/AtLevel.lean` | 129 | `Claims.AtLevel.fits_known` |
+| `ProgramLogic/Knowledge/Claims.lean` | 352 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
+| `ProgramLogic/Combined/AtLevel.lean` | 125 | `Claims.AtLevel.fits_known` |
 | `ProgramLogic/Formula/Formula.lean`, `Code.lean` | 587 | the layer above (§5): `Level.eval`, `Level.reduce`, `Level.read_call`, `Level.fits_eval`, `Level.run`; `Encoded` |
 | `HeapLang/Adequacy.lean` | 87 | `pwp_adequacy_heap`: what a closed theorem says |
 | the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 1,173 | each foundation alone, then the two together |
@@ -764,11 +766,11 @@ files.
   fits.
 - `Model/Inv/`, `Model/InvTower/`: the registry, world satisfaction, masked updates, the names
   below a rank (`below`), and the flat world (`Model/Inv/Flat.lean`). `Model/Heap/`: the heap.
-- `ProgramLogic/Judgment/` beyond the judgment itself: the step functional, interfaces, call
-  specifications and the rule of a call, monotonicity in the world, adequacy at any world with a
-  registry, and the total judgment. `ProgramLogic/Ranks/`: the judgment over the names below a
-  rank, and its rank. `ProgramLogic/Knowledge/ClaimsTotal.lean`: claims of total correctness,
-  closed by a measure.
+- `ProgramLogic/Judgment/` beyond the judgment itself: the step functional, call specifications
+  and the rule of a call, monotonicity in the world, adequacy at any world with a registry, and
+  the total judgment. `ProgramLogic/Ranks/`: the judgment over the names below a rank, and its
+  rank. `ProgramLogic/Knowledge/ClaimsTotal.lean`: claims of total correctness, closed by a
+  measure.
 - `HeapLang/`: the heap laws, evaluation contexts by instance search, the tactics, and adequacy
   from the empty heap.
 
@@ -829,9 +831,9 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | known claim | `K c`, a claim of what is known; it gives the plain weakest precondition of `c` at what is known |
 | cut | a knowledge `u` at which the world of knowledge is closed; `knownAt u V` is what is known there |
 | guard | a step of a program, after which a proof may call the claims of its own knowledge; over a consistent knowledge the judgment that may call them is one that does not (`Claims.Consistent.pwp_close`) |
-| interface | the specification of the operations that a program uses without implementing them (`Iface`); a weakest precondition is taken against an interface |
-| call specification | the specification of the operations of a component as calls: a call at a mask, its precondition and the values it returns (`CallSpec`); its interface takes the calls in every evaluation context (`CallSpec.iface`) |
-| licence | the call specification "run a claim" at a knowledge `G`: from `G c`, the expression of `c` returns values that satisfy its postcondition (`Claims.runSpec`); the judgment relative to `G` is against the licence joined with an ambient interface (`Claims.iface`) |
+| call specification | the specification of the operations of a component as calls: a call at a mask, its precondition and the values it returns, with four laws (`CallSpec`); a step of the weakest precondition is a step of the program or a call of its specification in an evaluation context (`CallSpec.call`) |
+| interface | the operations that a program uses without implementing them; the interface of the weakest precondition is a call specification, and a closed program is against the empty one, which has no call |
+| licence | the call specification "run a claim" at a knowledge `G`: from `G c`, the expression of `c` returns values that satisfy its postcondition (`Claims.runSpec`); the judgment relative to `G` is against the licence |
 | plain weakest precondition | the weakest precondition of a claim at a knowledge, against the empty interface: it runs no claim (`Claims.plain`) |
 | weakest precondition at what is known | at a level, the weakest precondition over its domain at the decoder of what is known, against the empty interface (`Level.wp`) |
 | fragment | a type of operations of the formula language, with the positions of the children of each (`Fragment`) |
