@@ -1,29 +1,62 @@
 import NoStepIndex.ProgramLogic.Judgment.Closure
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
 
 /-! # The weakest precondition
 
-`gwp S d J r g E e Φ`, generalized parameterized coinduction (`Lattice.gpaco`) of one step
-`wpStep S d J` up to the closure `wpClo S d` (`NoStepIndex/ProgramLogic/Judgment/Closure.lean`), with the
-hypotheses `r`, usable at once, and `g`, usable after a step; `pwp S d J X = gwp S d J ⊥ X`, and
-a plain specification is at the empty hypothesis `⊥` (`noHyp`). This file gives:
+`gwp S d J r g E e Φ` is the weakest precondition over the invariant domain `S` at the decoder
+`d`, against the interface `J`, with the coinduction hypotheses `r`, usable at once, and `g`,
+usable after a step, at the mask `E`, of the expression `e` with the postcondition `Φ`. It is
+generalized parameterized coinduction (`Lattice.gpaco`, `ProgramLogic/Coinduction/GPaco.lean`)
+of one step `wpStep S d J` up to the closure `wpClo S d` (`ProgramLogic/Judgment/Closure.lean`),
+with no step index and no later. `pwp S d J X = gwp S d J ⊥ X`, and a plain specification is at
+the empty hypothesis `⊥` (`noHyp`): `pwp S d J ⊥ E e Φ`. Every rule is stated for `gwp` and
+applies to `pwp`; a `pwp_*` rule with a `gwp_*` counterpart is the form that differs at `r = ⊥`.
 
-* the rules at all hypotheses: the hypotheses and the steps (`gwp_base`, `gwp_step`, `wpPre_gwp`,
-  `iface_gwp`, `gwp_lift_step`, `gwp_lift_atomic_step`, `gwp_pure_step`), the closure (bind
-  `gwp_bind`, consequence and framing `gwp_strong_mono`, `gwp_wand`, `gwp_frame_left`, masked
-  updates `fupd_gwp`, the mask `gwp_mask_mono`), the growth of the interface (`gwp_mono_iface`),
-  and proof-mode instances;
-* coinduction (`gwp_cofix`, `gwp_cofix_indexed`, `gwp_coind`, `gwp_coind_step`, `gwp_acc`; for
-  `pwp`, `pwp_coind`, `pwp_coind_bot`, `pwp_acc`, `pwp_pcoind`) and the rules of `pwp`;
-* against a composable interface, the greatest fixed point (`pwp_eq_gfp`), the unfolding
-  (`pwp_unfold`, `pwp_unfold_bot`), the inversion at a value (`pwp_value_inv`, which also needs
-  `Iface.NotValue`) and bind with a guarded continuation (`gwp_bind_guarded`);
-* against the empty interface at the empty hypothesis, a fixed point of the step functional of
-  the program alone (`pwp_empty_fp`), so the laws of `NoStepIndex/ProgramLogic/Judgment/Core.lean` hold of it
-  (adequacy, and the rule of atomic expressions `gwp_atomic`); and a total weakest precondition
-  is one against every interface at all hypotheses (`twp_gwp`).
+**Interfaces.** An interface (`Iface`) specifies the operations that a program uses without
+implementing them (for the clients of a task queue, `put`): `J W a` says that the configuration
+`a` is at an operation whose precondition holds and whose continuations are in the family `W`.
+The empty interface `∅` has none: a program verified against it is closed. A step
+`wpStep S d J` is, after a masked update, a step of the program (`wpPre S d`,
+`ProgramLogic/Judgment/Core.lean`) or an operation of the interface. Since the continuations are
+the weakest precondition itself, a specification may hand a weakest precondition over to the
+component (a task for a queue), which may use the same operation again; over a cut it still fits
+at the rank of the cut (`fits_pwp_bot`, `ProgramLogic/Level/WeakestPre.lean`), so it can be
+stored in an invariant that the implementation of the operation opens.
 
-Simulation and monotonicity in the world are in `NoStepIndex/ProgramLogic/Judgment/World.lean`. -/
+**The closure and composable interfaces.** Bind (`gwp_bind`, `gwp_bind_wand`), consequence
+(`gwp_strong_mono`, `gwp_wand`), masked updates (`fupd_gwp`) and the growth of the mask
+(`gwp_mask_mono`) hold against every interface and at all hypotheses: they are the closure
+(`bindClo`, `weakenClo`, `fupdClo`). Against a composable interface (`Iface.Composable`: an
+operation may be used under any evaluation context and with any frame, and at any larger mask,
+`Iface.MaskMono`) the closure is weakly compatible with the step (`wpClo_wcompatible`), so at the
+empty hypotheses the weakest precondition is the greatest fixed point of the step (`pwp_eq_gfp`),
+it unfolds (`pwp_unfold`, `pwp_unfold_bot`), a value has its postcondition (`pwp_value_inv`, with
+`Iface.NotValue`), and bind holds with a continuation that uses the guarded hypothesis
+(`gwp_bind_guarded`). The empty interface, unions of composable interfaces and the interface of a
+call specification (`CallSpec.iface`; the rule of a call is `CallSpec.gwp_call_le`) are
+composable.
+
+**Coinduction.** `gwp_base` uses the hypothesis `r`; a step (`gwp_step`, `wpPre_gwp`,
+`iface_gwp`, `gwp_lift_step`, `gwp_pure_step`) makes `g` usable. `gwp_cofix` adds a candidate to
+`g` while proving it, with a Lean-level hypothesis that survives any modality
+(`gwp_cofix_indexed` for an indexed family); `gwp_acc` adds a loop head to `g` inside a proof,
+and `gwp_coind_step` is coinduction on the step. For `pwp`: `pwp_pcoind`, `pwp_coind_bot`, and
+`pwp_acc`, `pwp_coind` at `r = ⊥`. This is the role of Löb induction: after a step `g` is usable
+at once and bind is a closure at all hypotheses, so a recursive call is closed by the hypothesis
+under an evaluation context too, once the body has taken its first step (`gwp_bind`; in
+HeapLang, `gwp_rec_reshape`, `gwp_bind_reshape`).
+
+**Simulation** (`ProgramLogic/Judgment/World.lean`). For a left adjoint into any complete lattice
+that maps the closure into the closure of the target, the image of a weakest precondition is
+below the target when the image of one step is (`gwp_sim`). Its corollaries are joint
+monotonicity in the domain, the decoder, the interface and the hypotheses (`gwp_mono_world`,
+`pwp_mono_world`, `pwp_mono_domain`) and the move to every larger world (`pwp_weaken`).
+
+**The closed weakest precondition.** Against the empty interface at the empty hypothesis,
+`pwp S d ∅ ⊥` is a fixed point of the step functional of the program alone (`pwp_empty_fp`), so
+the laws `wpPre_fp_*` of `ProgramLogic/Judgment/Core.lean` hold of it: adequacy is proved from
+them (`ProgramLogic/Judgment/Adequacy.lean`), and so is the rule of atomic expressions
+(`gwp_atomic`). A total weakest precondition is one against every interface at all hypotheses
+(`twp_gwp`, `ProgramLogic/Judgment/Total/Judgment.lean`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -573,22 +606,6 @@ theorem pwp_idem :
 
 end coind
 
-section closed
-
-variable {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr}
-  {Φ : Val → PROP}
-
-omit [BIAffine PROP] in
-/-- Total correctness gives the weakest precondition against any interface, at any hypotheses:
-the total weakest precondition is closed under one step of the program (`twp_unfold`), so it is
-below `pwp` at the empty hypothesis (`pwp_coind_bot`). -/
-theorem twp_gwp : twp S d E e Φ ⊢ gwp S d J r g E e Φ :=
-  (pwp_coind_bot (X := fun a => twp S d a.1 a.2.1 a.2.2) fun ⟨_, _, _⟩ =>
-    twp_unfold.1.trans wpPre_wpStep).trans
-    (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)
-
-end closed
-
 /-! ## The weakest precondition with a coinduction hypothesis
 
 `pwp S d J X` is `gwp S d J ⊥ X`, so every rule of `gwp` applies to it at `r = ⊥`. The rules
@@ -728,8 +745,7 @@ theorem wpStep_intro {W : NSet Nm × Expr × (Val → PROP) → PROP} :
 /-- Bind with a continuation that uses the guarded hypothesis at once, for a composable
 interface: the expression `e`, which is not a value, satisfies `gwp` with no hypothesis usable
 at once, and every value it returns continues under the context with the guarded hypothesis
-usable at once (the return is reached by a step). This is how the implementation of a call is
-linked under the evaluation context of its caller (`CallSpec.pwp_link_call`). -/
+usable at once (the return is reached by a step). -/
 theorem gwp_bind_guarded {r : NSet Nm × Expr × (Val → PROP) → PROP} (ctx : Expr → Expr)
     [hctx : Context ctx] (he : toVal e = none) :
     gwp S d J ⊥ g E e Ψ ∗ (∀ v, Ψ v -∗ gwp S d J g g E (ctx (ofVal v)) Φ) ⊢
