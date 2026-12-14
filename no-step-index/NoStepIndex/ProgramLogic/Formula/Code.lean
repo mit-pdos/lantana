@@ -4,16 +4,17 @@ import NoStepIndex.ProgramLogic.Formula.Formula
 
 A *code* of a proposition `P G`, parametric in the knowledge `G`, at a level `L`
 (`Encoded L P`) is a formula with the proof that it reads as `P G` at every global knowledge `G`
-(`NoStepIndex/ProgramLogic/Formula/Formula.lean`). There is one constructor per connective and per
-leaf, each stated on the proposition it means, so a contract is written once, as that
-proposition, and its formula and its reading come with it. The user of a code works with `P`; the
-formula is seen only by the library.
+(`NoStepIndex/ProgramLogic/Formula/Formula.lean`); at what is known in particular
+(`Encoded.read_known`). The structure is named `Encoded` because `Code` names the binder codes of
+the formulas. There is one constructor per connective and per leaf, each stated on the
+proposition it means, so a contract is written once, as that proposition, and its formula and its
+reading come with it. The user of a code works with `P`; the formula is seen only by the library.
 
-* A native leaf codes any proposition that fits at the rank `r` (`Encoded.native`); a fact, the
+* A native leaf codes any proposition that fits at the rank `r` (`Encoded.native`). A fact, the
   separating conjunction, the wand, the disjunction, the persistence modality and the two
-  quantifiers over the elements of a binder code code themselves (`Encoded.fact`, `Encoded.sep`,
-  `Encoded.wand`, `Encoded.disj`, `Encoded.box`, `Encoded.all`, `Encoded.ex`); finite separating
-  conjunctions are derived (`Encoded.bigSep`).
+  quantifiers over the elements of a binder code are coded by themselves (`Encoded.fact`,
+  `Encoded.sep`, `Encoded.wand`, `Encoded.disj`, `Encoded.box`, `Encoded.all`, `Encoded.ex`);
+  finite separating conjunctions are derived (`Encoded.bigSep`).
 * A ghost leaf codes its meaning at the level, about the formula of a code (`Encoded.ghost`); the
   meaning does not depend on the knowledge.
 * A call leaf codes the claim at the knowledge (`Encoded.call`), when the program parameters fit
@@ -30,7 +31,7 @@ it (`Encoded.cell`).
 
 | Statement | Here |
 |---|---|
-| a code: a formula with its reading at every global knowledge | `Encoded` |
+| a code: a formula with its reading at every global knowledge | `Encoded`, `Encoded.read_known` |
 | a native leaf, a fact | `Encoded.native`, `Encoded.fact` |
 | the connectives | `Encoded.sep`, `Encoded.wand`, `Encoded.disj`, `Encoded.box` |
 | the quantifiers over the elements of a binder code | `Encoded.all`, `Encoded.ex` |

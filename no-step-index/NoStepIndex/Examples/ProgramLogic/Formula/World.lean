@@ -12,9 +12,10 @@ contract of the examples is a code at this level.
 
 **The program parameters.** HeapLang's state interpretation is the heap interpretation and its
 forked threads have the postcondition `True`; both live in the base, so they fit at the least
-rank (`programRank`, at any ranks and any ghost state). This is the instance that the claims of
-a level ask for (`Level.atLevel`); at the rank `0` its comparison `RankLe Rank.zero (Rank.succ 0)`
-is found by instance search.
+rank (`heapLangProgramRank`, at any ranks and any ghost state). This is the instance that the
+claims of a level ask for (`Level.atLevel`); at the rank `0` its comparison
+`RankLe Rank.zero (Rank.succ 0)` is found by instance search. The package has no such instance
+in `NoStepIndex/HeapLang/` (`NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`).
 
 **The binder codes** (`Ty`): the naturals, the values, the carrier of the rank (a proposition of
 rank `0` stored natively), the unit, lists and functions; `Ty.El X t` decodes them at the
@@ -34,7 +35,7 @@ codes that mention HeapLang; every other code of the examples is built from the 
 
 | Statement | Here |
 |---|---|
-| HeapLang's program parameters fit at the least rank | `programRank` |
+| HeapLang's program parameters fit at the least rank | `heapLangProgramRank` |
 | the binder codes and their decoding | `Ty`, `Ty.El` |
 | the world, its level and its claims | `Base`, `U`, `GF`, `Logic`, `F`, `C`, `L`, `claims` |
 | what is known, and the weakest precondition at what is known | `K`, `wp` |
@@ -52,8 +53,9 @@ universe u
 
 /-- **HeapLang's program parameters fit at the least rank**: the state interpretation is the heap
 interpretation, which lives in the base, and the postcondition of forked threads is `True`. -/
-instance programRank {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-    {GF : Type u → Type u} [∀ X, UCMRA (GF X)] : ProgramRank I B GF State Val Rank.zero where
+instance heapLangProgramRank {I : Type u} [Rank I] {B : Type} [UCMRA B]
+    [HeapIn Loc (Option Val) B] {GF : Type u → Type u} [∀ X, UCMRA (GF X)] :
+    ProgramRank I B GF State Val Rank.zero where
   fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
   fits_forkPost _ := fits_true _
 
