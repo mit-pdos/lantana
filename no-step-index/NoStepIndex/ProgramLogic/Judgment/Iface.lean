@@ -80,14 +80,11 @@ instance maskMono_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.MaskMo
   ⟨fun W hW E E' e Φ hE =>
     or_mono (h₁.mask_mono W hW E E' e Φ hE) (h₂.mask_mono W hW E E' e Φ hE)⟩
 
-end Iface
-
 /-! ## The lattice of interfaces -/
 
-namespace Iface
+section lattice
 
-variable {PROP : Type _} [BI PROP] {Nm Expr Val : Type _}
-  {J J₁ J₂ J₃ : Iface PROP Nm Expr Val}
+variable {J J₁ J₂ J₃ : Iface PROP Nm Expr Val}
 
 /-- The order on interfaces is reflexive. -/
 theorem le_refl (J : Iface PROP Nm Expr Val) : J ≤ J :=
@@ -116,6 +113,8 @@ theorem le_union_right : J₂ ≤ J₁ ∪ J₂ :=
 /-- The union of two interfaces is their least upper bound. -/
 theorem union_le (h₁ : J₁ ≤ J) (h₂ : J₂ ≤ J) : J₁ ∪ J₂ ≤ J :=
   fun W a => or_elim (h₁ W a) (h₂ W a)
+
+end lattice
 
 end Iface
 

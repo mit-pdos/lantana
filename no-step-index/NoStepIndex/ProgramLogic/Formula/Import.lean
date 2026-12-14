@@ -149,16 +149,9 @@ theorem import_wp (E : Mask) (e : Expr) (Q : Val → IProp I B GF) :
 
 end Level.Above
 
-end
-
 /-! ## The level above a level -/
 
 section Above
-variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)} [∀ X, UCMRA (GF X)]
-  [InvIn GF (Form Mask Expr Val S)]
-  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {r r' : I}
 
 open Classical in
 /-- **The level above a level.** Above the level `L` of the rank `r`, at the rank `r' > r`, made
@@ -211,6 +204,8 @@ theorem Level.above_mask_eq {E : Mask} (hE : L.mask E = L.domain) :
     · exact Or.inr ⟨hk, hb⟩
 
 end Above
+
+end
 
 end Formula
 end NoStepIndex

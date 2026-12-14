@@ -124,17 +124,12 @@ theorem inv_alloc_self {G : Know} (h : L.Global G) (hN : NSet.Infinite N) :
 
 end Encoded
 
-end
-
 /-! ## The fragment of the handles -/
 
 /-- **The fragment of the handles**: an operation is a namespace, with one child. -/
 abbrev handles : Fragment.{x} := ⟨ULift.{x} (Name → Prop), fun _ _ => PUnit⟩
 
 section Handles
-variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)] {r : I}
 
 /-- **The algebra of the handles** at the rank `r`: the node of the namespace `N` is the handle
 of the invariant of the formula of its child in `N`. It observes the formula of the child and
@@ -175,6 +170,8 @@ theorem Encoded.eval_inv (p : Encoded L) (N : Name → Prop)
   L.reduce handlesAlgebra G ⟨N⟩ fun _ => p.form
 
 end Handles
+
+end
 
 /-! ## The ground level -/
 
