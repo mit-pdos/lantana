@@ -2,19 +2,22 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # The facade of the jobs
 
-A library that combines the queue's `Send` with the three providers (`Pump`, `Counter`,
-`Adapter`) into the facade `Jobs`, the two ordinary weakest preconditions that a client uses to
-schedule a counter and a pump. It is written by whoever packages the jobs for clients, and it
-sees only the contracts: no weakest precondition (`W` is abstract), no decoder, no queue, no
+A library that combines the queue's `Send`
+(`NoStepIndex/Examples/ProgramLogic/Modules/Contracts.lean`) with the three providers (`Pump`,
+`Counter`, `Adapter`) into the facade `Jobs`, the two ordinary weakest preconditions that a client
+uses to schedule a counter and a pump. It is written by whoever packages the jobs for clients, and
+it sees only the contracts: no weakest precondition (`W` is abstract), no decoder, no queue, no
 callback body. The proof is a composition of entailments, with no rule of the program logic.
 
 | Statement | Here |
 |---|---|
 | `Send`, `Pump`, `Counter` and `Adapter` give `Jobs` | `packageJobs` |
 
-The same theorem packages the jobs of the queue by knowledge (`QueueLink.lean`), those of the
-mailbox (`MailboxLink.lean`), and those that a registered callback uses inside the proof of its
-own body (`BatchProvider.lean`). -/
+The same theorem packages the jobs of the queue by knowledge
+(`NoStepIndex/Examples/ProgramLogic/Modules/QueueLink.lean`), those of the mailbox
+(`NoStepIndex/Examples/ProgramLogic/Modules/MailboxLink.lean`), and those that a registered callback
+uses inside the proof of its own body
+(`NoStepIndex/Examples/ProgramLogic/Modules/BatchProvider.lean`). -/
 
 noncomputable section
 

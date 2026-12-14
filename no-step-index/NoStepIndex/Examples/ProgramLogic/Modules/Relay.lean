@@ -11,10 +11,12 @@ names the other: each finds its partner in the packet.
 
 Each body is proved assuming that its partner is a task: `left` from `owns H q x ⊢ T g packet`,
 `right` from `owns H q x ⊢ T f packet`, where `owns H q x` is the queue handle and the cell. Each
-hands the cell to its partner; neither assumes the weakest precondition of the other. The two
-proofs see only the contracts (`Poll` and `Send`), at the plain weakest precondition of any
-registry, domain, decoder and interface, and any task predicate `T`. Neither can be registered
-before the other; `RelayPair.lean` registers them together.
+hands the cell to its partner; neither assumes the weakest precondition of the other. The two proofs
+see only the contracts (`Poll` and `Send`,
+`NoStepIndex/Examples/ProgramLogic/Modules/Contracts.lean`), at the plain weakest precondition of
+any registry, domain, decoder and interface, and any task predicate `T`. Neither can be registered
+before the other; `NoStepIndex/Examples/ProgramLogic/Modules/RelayPair.lean` registers them
+together.
 
 | Statement | Here |
 |---|---|

@@ -2,11 +2,12 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # The body of a callback that is a client of the jobs
 
-The proof of the callback `batch put run`, by its author: on a queue `q`, it allocates a counter
-and the cell of a pump, and schedules both through the facade `Jobs`. It is a client of the jobs,
-like the application of `Application.lean`, and it will itself be registered
-(`BatchProvider.lean`). It sees only `Jobs`, at the plain weakest precondition of any registry,
-domain, decoder and interface: no task predicate occurs in its statements.
+The proof of the callback `batch put run`, by its author: on a queue `q`, it allocates a counter and
+the cell of a pump, and schedules both through the facade `Jobs`. It is a client of the jobs, like
+the application of `NoStepIndex/Examples/ProgramLogic/Modules/Application.lean`, and it will itself
+be registered (`NoStepIndex/Examples/ProgramLogic/Modules/BatchProvider.lean`). It sees only `Jobs`
+(`NoStepIndex/Examples/ProgramLogic/Modules/Contracts.lean`), at the plain weakest precondition of
+any registry, domain, decoder and interface: no task predicate occurs in its statements.
 
 | Statement | Here |
 |---|---|

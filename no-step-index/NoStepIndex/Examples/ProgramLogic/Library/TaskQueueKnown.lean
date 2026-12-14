@@ -3,12 +3,13 @@ import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # A task queue whose tasks are known claims
 
-The task queue of `Examples/ProgramLogic/Library/TaskQueueCode.lean` (`putV`, `takeV`,
-`runTaskV`, `workerV`, `initV`, on the spin lock of `Examples/ProgramLogic/Library/Lock.lean`)
-for any family of claims `A` (`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`): an element of
-the queue is a task `(f, a)` with a claim of the knowledge about the call `f a`, and a task is put
-into the queue with its claim. This is the first task queue of the prototype whose tasks are
-known claims, and in it **a task can own the handle of its own queue**.
+The task queue of `NoStepIndex/Examples/ProgramLogic/Library/TaskQueueCode.lean` (`putV`, `takeV`,
+`runTaskV`, `workerV`, `initV`, on the spin lock of
+`NoStepIndex/Examples/ProgramLogic/Library/Lock.lean`) for any family of claims `A`
+(`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`): an element of the queue is a task `(f, a)` with
+a claim of the knowledge about the call `f a`, and a task is put into the queue with its claim. This
+is the first task queue of the prototype whose tasks are known claims, and in it **a task can own
+the handle of its own queue**.
 
 **The layout.** The queue is generic in the claims and in its invariant. A *layout*
 (`Layout A S r u l c key`) of the queue `(#l, #c)` says that the claim `key f a` is about the
@@ -25,17 +26,18 @@ a lock (`LockedQueue.gwp_put`, `LockedQueue.gwp_take`), with the lock callable b
 (`Lock.Access.callable`) and no second proof of the lock.
 
 **The tasks own the handle.** The body of the lock invariant holds claims of the knowledge, not
-propositions of the rank `r`. So the claim of a task can be proved from the handle of its queue,
-and the task, put into that queue, carries the handle: `forever` puts itself back into its queue,
+propositions of the rank `r`. So the claim of a task can be proved from the handle of its queue, and
+the task, put into that queue, carries the handle: `forever` puts itself back into its queue,
 `counter` puts itself back with the handle and a private cell, `helper` and `helper2` run other
 tasks of their queue (the tasks `forever`, `helper` and `helper2` are those of
-`Examples/ProgramLogic/Library/TaskQueueClient.lean`). In the queues of
-`Examples/ProgramLogic/Library/TaskQueue.lean` and
-`Examples/ProgramLogic/Stored/TaskQueueFloor.lean` an element is a judgment, or its floor, at
-the rank of the queue, which the handle does not fit (`LockedQueue.not_fits_isQueue`): a task
-reaches its own queue through the interface of the queue, linked afterwards. In the queue of
-`Examples/ProgramLogic/Tokens/TokenQueue.lean` an element is a token of a table of closures: a
-task may hold the handle of its queue, and its judgment is in the master invariant of the table.
+`NoStepIndex/Examples/ProgramLogic/Library/TaskQueueClient.lean`). In the queues of
+`NoStepIndex/Examples/ProgramLogic/Library/TaskQueue.lean` and
+`NoStepIndex/Examples/ProgramLogic/Stored/TaskQueueFloor.lean` an element is a judgment, or its
+floor, at the rank of the queue, which the handle does not fit (`LockedQueue.not_fits_isQueue`): a
+task reaches its own queue through the interface of the queue, linked afterwards. In the queue of
+`NoStepIndex/Examples/ProgramLogic/Tokens/TokenQueue.lean` an element is a token of a table of
+closures: a task may hold the handle of its queue, and its judgment is in the master invariant of
+the table.
 
 **At a global knowledge, and at what is known.** At a global knowledge `G`, a task is put with
 its claim of `G` (`Layout.submitG`), against every interface and at all hypotheses, and run by
@@ -62,11 +64,11 @@ global knowledge after the β-step of its call (`Claims.known_fix_pure_step`,
 | `main_spec` | a main program with `counter` and `helper2` is a closed program |
 | `main_safe` | it is safe from the empty heap |
 
-The setting is that of `Examples/ProgramLogic/Library/TaskQueueCode.lean`: the propositions
-`QProp I B GF` over any base `B` that has a heap, with the family of claims over the labels
-`Label I B GF U`; the closed-world statement fixes a base that is the heap and any other
-component. Safety only (partial `pwp`): the worker may run for ever, and nothing says that it
-runs a task. -/
+The setting is that of `NoStepIndex/Examples/ProgramLogic/Library/TaskQueueCode.lean`: the
+propositions `QProp I B GF` over any base `B` that has a heap, with the family of claims over the
+labels `Label I B GF U`; the closed-world statement fixes a base that is the heap and any other
+component. Safety only (partial `pwp`): the worker may run for ever, and nothing says that it runs a
+task. -/
 
 noncomputable section
 

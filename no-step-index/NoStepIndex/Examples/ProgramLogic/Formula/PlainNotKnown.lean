@@ -2,7 +2,7 @@ import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.ProgramLogic.Knowledge.Positions
 import NoStepIndex.HeapLang.Exec
 
-/-! # The weakest precondition at what is known is not a known claim
+/-! # The plain weakest precondition at what is known is not a known claim
 
 A known claim gives the plain weakest precondition at what is known (`Claims.known_pwp`); the
 converse fails, at the HeapLang world of the formula language

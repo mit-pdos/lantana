@@ -6,8 +6,9 @@ import NoStepIndex.Model.Heap.HeapTower
 
 The formula language (`NoStepIndex/ProgramLogic/Formula/`) at one world, shared by the examples
 of `NoStepIndex/Examples/ProgramLogic/Formula/` and those that build on them: the ranks `Nat`,
-HeapLang, the level of the invariants of the rank `0` (`Level.inv 0`), and the base of the heap
-with no further first-order ghost state. Every name of every rank is a formula, and every
+HeapLang, the level of the invariants of the rank `0` (`Level.inv 0`,
+`NoStepIndex/ProgramLogic/Formula/Invariants.lean`), and the base of the heap with no further
+first-order ghost state. Every name of every rank is a formula, and every
 contract of the examples is a code at this level.
 
 **The program parameters.** HeapLang's state interpretation and the postcondition of its forked

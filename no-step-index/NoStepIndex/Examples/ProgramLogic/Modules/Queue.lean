@@ -4,12 +4,14 @@ import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueKnown
 
 /-! # The queue by knowledge
 
-The implementation of the contracts of a queue (`Contracts.lean`) by the task queue whose tasks
-are known claims (`TaskQueueKnown`, `Examples/ProgramLogic/Library/TaskQueueKnown.lean`), at the
-HeapLang world of the formula language (`Examples/ProgramLogic/Formula/World.lean`). The
-implementation of the queue discharges here what the clients and the providers assumed. This
-module, the registration rule of `QueueRegistration.lean` and the links of `QueueLink.lean` are
-the only places of the modular development where knowledge and the formula language appear.
+The implementation of the contracts of a queue
+(`NoStepIndex/Examples/ProgramLogic/Modules/Contracts.lean`) by the task queue whose tasks are known
+claims (`TaskQueueKnown`, `NoStepIndex/Examples/ProgramLogic/Library/TaskQueueKnown.lean`), at the
+HeapLang world of the formula language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`). The
+implementation of the queue discharges here what the clients and the providers assumed. This module,
+the registration rule of `NoStepIndex/Examples/ProgramLogic/Modules/QueueRegistration.lean` and the
+links of `NoStepIndex/Examples/ProgramLogic/Modules/QueueLink.lean` are the only places of the
+modular development where knowledge and the formula language appear.
 
 **The tasks are claims.** The claim of a task (`task f a`) is about the call `f a`, at the full
 mask, with the postcondition `True`; it is the claim of a family of codes (`Encoded.claim`). At a

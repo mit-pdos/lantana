@@ -46,8 +46,9 @@ For a level `L` at the rank `r` and a knowledge `G`:
   `Claims.plain`, `NoStepIndex/ProgramLogic/Knowledge/Positions.lean`), so the rules of the
   positions of a claim apply to the claims of a level as they are.
 * A level at a higher rank that reads the names below `Rank.succ r` as the decoder of what is
-  known at `L` extends the world of `L`, at every knowledge (`Level.subWorld`): the world of a
-  lower level is imported as it is.
+  known at `L` extends the world of `L`, at every knowledge (`Level.subWorld`, from
+  `subWorld_cut_dec`, `NoStepIndex/Model/InvTower/WorldOrder.lean`): the world of a lower level
+  is imported as it is (`NoStepIndex/ProgramLogic/Formula/Import.lean`).
 
 | Statement | Here |
 |---|---|
