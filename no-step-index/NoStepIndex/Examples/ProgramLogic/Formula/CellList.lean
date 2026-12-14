@@ -1,30 +1,29 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.ProgramLogic.Formula.Replacement
 
-/-! # A list of cells: a structurally recursive code
+/-! # A list of cells: a finite separating conjunction of codes
 
-A code defined by recursion on a list, at the HeapLang world of the formula language
-(`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`). A cell `l` of the claims `c` holds a
-value `f` next to the persistent claim `c f` about it (`cell`, a code made from the library, as
-`makeCell`); the code of a list of cells (`cells c ls`) is the empty resource for the empty list,
-and a cell next to the rest for a cons. One definition gives the formula, the meaning and the
-correspondence between them (`NoStepIndex/ProgramLogic/Formula/Code.lean`):
+The code of a list of cells at the HeapLang world of the formula language
+(`Examples/ProgramLogic/Formula/World.lean`), and how it moves (`docs/two-foundations.md` §5,
+"Positions and replacement"). The code `cells c ls` is the finite separating conjunction
+(`Encoded.bigSep`, `ProgramLogic/Formula/Logic.lean`) of the cells of the world (`makeCell`) at
+the locations of the list, each holding a value `f` next to the persistent claim `c f`:
 
-* the two equations of the meaning hold by computation (`cells_nil`, `cells_cons`): the empty
-  list means `emp`, and a cons the cell next to the rest;
+* the empty list means `emp`, and a cons the cell next to the rest, by computation (`cells_nil`,
+  `cells_cons`);
 * the reading of the formula at a global knowledge is the meaning, a projection of the code
   (`cells_read`).
 
 Every claim of the list is in a positive position: the code moves along the polarity with every
-claim positive (`moves_cells`, by induction on the list, from the rules of
-`NoStepIndex/ProgramLogic/Formula/Replacement.lean`). So it is withdrawn from what is known with
-no bridge (`withdraw_cells`, `Level.positive`): every claim of the list becomes its plain weakest
+claim positive (`moves_cells`, by `Encoded.moves_bigSep` and the rules of the constructors of a
+cell, `ProgramLogic/Formula/Replacement.lean`). So it is withdrawn from what is known with no
+bridge (`withdraw_cells`, `Level.positive`): every claim of the list becomes its plain weakest
 precondition at what is known. And it is monotone from what is known to every global knowledge
 (`cells_global`, `Claims.Global.positive`).
 
 | Statement | Here |
 |---|---|
-| a cell of the claims `c`, the code of a list of cells | `cell`, `cells` |
+| the code of a list of cells | `cells` |
 | its two equations, by computation | `cells_nil`, `cells_cons` |
 | its reading at a global knowledge | `cells_read` |
 | the polarity with every claim positive; the code moves along it | `allPositive`, `moves_cells` |
@@ -44,16 +43,10 @@ open HeapLangNotation
 
 variable (c : Val → C)
 
-/-- **A cell of the claims `c`**: the cell `l` holds a value `f`, next to the persistent claim
-`c f`. -/
-def cell (l : Loc) : Encoded level :=
-  Encoded.existsData fun f : Val => (pt l f).sep (Encoded.call (c f)).box
-
-/-- **The code of a list of cells**, by recursion on the list: the empty resource, or a cell next
-to the rest. -/
-def cells : List Loc → Encoded level
-  | [] => Encoded.native iprop(emp) (fits_emp 0)
-  | l :: ls => (cell c l).sep (cells ls)
+/-- **The code of a list of cells**: the finite separating conjunction of the cells `l` of the
+world, each holding a value `f` next to the persistent claim `c f`. -/
+def cells (ls : List Loc) : Encoded level :=
+  Encoded.bigSep (fun l => makeCell l Unit fun f _ => c f) ls
 
 /-- The empty list of cells means `emp`, by computation. -/
 theorem cells_nil (G : Know) : (cells c []).pred G = iprop(emp) :=
@@ -61,7 +54,8 @@ theorem cells_nil (G : Know) : (cells c []).pred G = iprop(emp) :=
 
 /-- A cons means the cell next to the rest, by computation. -/
 theorem cells_cons (G : Know) (l : Loc) (ls : List Loc) :
-    (cells c (l :: ls)).pred G = iprop((∃ f : Val, l ↦ f ∗ □ G (c f)) ∗ (cells c ls).pred G) :=
+    (cells c (l :: ls)).pred G =
+      iprop((∃ f : Val, l ↦ f ∗ □ (∀ _ : Unit, G (c f))) ∗ (cells c ls).pred G) :=
   rfl
 
 /-- **The reading of a list of cells** at a global knowledge is its meaning: a projection of the
@@ -73,15 +67,12 @@ theorem cells_read (G : Know) (hG : Global G) (ls : List Loc) :
 /-- The polarity with every claim positive and none negative. -/
 def allPositive : Polarity C := ⟨fun _ => True, fun _ => False⟩
 
-/-- **A list of cells moves along the polarity with every claim positive**, by induction on the
-list: a native leaf, and a cell next to the rest. -/
-theorem moves_cells (ls : List Loc) : Moves allPositive (cells c ls).pred := by
-  induction ls with
-  | nil => exact Encoded.moves_native _ _
-  | cons l ls ih =>
-    exact Encoded.moves_sep (Encoded.moves_existsData fun _ =>
-      Encoded.moves_sep (Encoded.moves_native _ _) (Encoded.moves_box (Encoded.moves_call trivial)))
-      ih
+/-- **A list of cells moves along the polarity with every claim positive**: every cell does, a
+native leaf next to a call leaf under the persistence modality. -/
+theorem moves_cells (ls : List Loc) : Moves allPositive (cells c ls).pred :=
+  Encoded.moves_bigSep fun _ _ => Encoded.moves_stated <| Encoded.moves_existsData fun _ =>
+    Encoded.moves_sep (Encoded.moves_native _ _)
+      (Encoded.moves_box (Encoded.moves_forallData fun _ => Encoded.moves_call trivial))
 
 /-- **A list of cells is withdrawn from what is known with no bridge**: at what is known, it gives
 itself at the plain weakest preconditions at what is known (`Level.positive`). -/
