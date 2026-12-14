@@ -75,7 +75,7 @@ universe u v l x
 
 /-! ## The conjunction, a fragment of a third party -/
 
-namespace Link
+namespace FormulaLink
 open Formula
 
 /-- **The fragment of the conjunction**: one operation, with two children. -/
@@ -104,10 +104,10 @@ attribute [instance] Conjunction.installed
 
 end Conjunction
 
-end Link
+end FormulaLink
 
 namespace Formula.Encoded
-open Link
+open FormulaLink
 
 variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
@@ -139,7 +139,7 @@ end Formula.Encoded
 
 /-! ## The second assembly -/
 
-namespace Link
+namespace FormulaLink
 open Formula
 
 /-- **The type constructors of the assembly**: one unary constructor, `Option`, on any code. -/
@@ -220,9 +220,9 @@ instance instConjunctionLevel : Conjunction level :=
 /-! ## The client, and the codes of the assembly -/
 
 /-- **The client at this assembly**: the program is safe from the empty heap
-(`Client.exchange_safe`, at the level and its full mask). -/
-theorem safety : Client.Safe :=
-  Client.exchange_safe level (MaskAt.full 0) rfl
+(`FormulaClient.exchange_safe`, at the level and its full mask). -/
+theorem safety : FormulaClient.Safe :=
+  FormulaClient.exchange_safe level (MaskAt.full 0) rfl
 
 /-- The meaning of an existential quantifier over `List (Option Raw)`: the type constructor of the
 assembly inside a built-in one, around the carrier. -/
@@ -256,7 +256,7 @@ theorem read_handleAndClaim (p : Encoded level) (N : Name → Prop)
     level.eval G (handleAndClaim p N c φ).form = iprop(p.handle N ∧ (G c ∗ ⌜φ⌝)) :=
   (handleAndClaim p N c φ).read G hG
 
-end Link
+end FormulaLink
 end NoStepIndex
 
 end

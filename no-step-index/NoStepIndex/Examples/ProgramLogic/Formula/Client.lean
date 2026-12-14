@@ -56,7 +56,7 @@ assembly with a fragment and a type constructor of a third party
 noncomputable section
 
 namespace NoStepIndex
-namespace Client
+namespace FormulaClient
 open Formula
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
@@ -224,7 +224,7 @@ theorem exchange_safe {S : Signature.{1}} {T : TyOps.{0}} {Mask : Type 1} {B : T
   exact (pwp_adequacy_heap (S := L.domain) (d := L.claims.dec L.known) (φ := fun _ => True) h
     es σ hsteps).1
 
-end Client
+end FormulaClient
 end NoStepIndex
 
 end

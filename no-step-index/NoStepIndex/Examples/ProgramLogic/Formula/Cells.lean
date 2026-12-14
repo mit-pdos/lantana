@@ -24,15 +24,15 @@ it; the cell of the factorial `factCell l` holds a value with its claims at ever
 invariant of a cell is the handle of its code in the namespace of all the local names
 (`Encoded.handle`); the meaning of the cell is stated (`makeCell`), so the proof mode sees it
 where the cell is opened. The claim of a task and the cell of tasks are, by computation, those of
-the client at the level of the world (`Client.unitCall`, `Client.taskCell`).
+the client at the level of the world (`FormulaClient.unitCall`, `FormulaClient.taskCell`).
 
 **The proofs.** The theorems of the callback are those of the client at the level of the world,
 one line each: `exchange l` is a known task from the handle of its cell, by coinduction for one
-claim (`exchange_known`, `Client.exchange_known`), and the program that allocates a cell,
+claim (`exchange_known`, `FormulaClient.exchange_known`), and the program that allocates a cell,
 exchanges once and runs the occupant is safe from the empty heap (`exchange_safe`,
-`Client.exchange_safe`). The factorial is a known claim at every argument from the handle of its
-cell (`factorial_known`): the recursive call is a claim of the global knowledge, run through the
-licence, whose postcondition is read back by its code and seen as its meaning
+`FormulaClient.exchange_safe`). The factorial is a known claim at every argument from the handle
+of its cell (`factorial_known`): the recursive call is a claim of the global knowledge, run
+through the licence, whose postcondition is read back by its code and seen as its meaning
 (`Encoded.fact_pred`). The cell of the factorial is allocated from a body that uses its own handle
 (`install_fact`, by `Encoded.inv_alloc_self`); the caller of the cell never sees the code in it
 (`call_fact`).
@@ -80,10 +80,10 @@ abbrev factCall (f : Val) (n : Nat) : C :=
 abbrev factCell (l : Loc) : Encoded level := makeCell l Nat factCall
 
 /-- **`exchange l` is a known task**, from the handle of its cell: the client at the level of the
-world (`Client.exchange_known`). -/
+world (`FormulaClient.exchange_known`). -/
 theorem exchange_known (l : Loc) :
     (taskCell l).handle NSet.univ ⊢ known (unitCall (exchange l) ()) :=
-  Client.exchange_known level full rfl l
+  FormulaClient.exchange_known level full rfl l
 
 /-- **The factorial through the cell is known at every argument**, from the handle of the cell:
 the recursive call is a claim of the global knowledge, run through the licence. -/
@@ -132,10 +132,10 @@ theorem factorial_known (l : Loc) (n : Nat) :
     ipureintro
     rw [factorial_succ, Int.natCast_mul]
 
-/-- `exchange l` runs, as a weakest precondition at what is known (`Client.exchange_run`). -/
+/-- `exchange l` runs, as a weakest precondition at what is known (`FormulaClient.exchange_run`). -/
 theorem exchange_run (l : Loc) :
     (taskCell l).handle NSet.univ ⊢ wp full hl(v(&(exchange l)) #()) (fun _ => iprop(True)) :=
-  Client.exchange_run level full rfl l
+  FormulaClient.exchange_run level full rfl l
 
 /-- The factorial runs, as a weakest precondition at what is known. -/
 theorem factorial_run (l : Loc) (n : Nat) :
@@ -207,26 +207,26 @@ theorem factorial_result (es : List Exp) (σ : State)
   pwp_adequacy_heap (S := domain) (d := claims.dec known) (φ := fun v => v = hl_val(#120))
     factorial_main es σ hsteps
 
-/-- `λ _, #()` is a known task (`Client.skip_known`). -/
+/-- `λ _, #()` is a known task (`FormulaClient.skip_known`). -/
 theorem skip_known : ⊢ known (unitCall skipV ()) :=
-  Client.skip_known level full
+  FormulaClient.skip_known level full
 
-/-- **Run the occupant of the cell of tasks** (`Client.run_cell`). -/
+/-- **Run the occupant of the cell of tasks** (`FormulaClient.run_cell`). -/
 theorem run_cell (l : Loc) :
     (taskCell l).handle NSet.univ ⊢ wp full hl((!#l) #()) (fun _ => iprop(True)) :=
-  Client.run_cell level full rfl l
+  FormulaClient.run_cell level full rfl l
 
 /-- **Allocate a cell, exchange once, run the occupant**, as a weakest precondition at what is
-known (`Client.demo_closed`). -/
+known (`FormulaClient.demo_closed`). -/
 theorem demo_closed : ⊢ wp full Foundations.Callback.demo (fun _ => iprop(True)) :=
-  Client.demo_closed level full rfl
+  FormulaClient.demo_closed level full rfl
 
 /-- **The program is safe** from the empty heap: no thread ever gets stuck
-(`Client.exchange_safe`). -/
+(`FormulaClient.exchange_safe`). -/
 theorem exchange_safe (es : List Exp) (σ : State)
     (hsteps : ([Foundations.Callback.demo], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ e ∈ es, NotStuck (e, σ) :=
-  Client.exchange_safe level full rfl es σ hsteps
+  FormulaClient.exchange_safe level full rfl es σ hsteps
 
 end Cells
 end FormulaWorld

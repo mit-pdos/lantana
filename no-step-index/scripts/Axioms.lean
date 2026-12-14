@@ -18,11 +18,12 @@ by their full names, which the pattern does not find (`fupd_soundness` is in bot
 ghost state and what a rank stores, what is known and its characterization by robust knowledge,
 saved propositions, invariants as an instance of ghost state in the tower and on a flat world,
 where the two foundations meet, and the heap and tokens as components of the base. Of the program
-logic: the rules of a claim in a position, and the formula language above the combination (the
-reading of a formula, a call leaf at a global knowledge, a known claim runs, codes, the variance
-traversal, the level above). And its limits, which are examples: the plain weakest precondition at
-what is known does not give the known claim, and there is no import within one rank. A name of
-that list that is not a constant is an error of this file.
+logic: the rules of a claim in a position and the replacement of the knowledge in a predicate,
+and the formula language above the combination (the reading of a formula, the local reduction
+law, a call leaf at a global knowledge, a known claim runs, codes, replacement for codes, the
+level above). And its limits, which are examples: the plain weakest precondition at what is known
+does not give the known claim, there is no import within one rank, and two formulas that read
+alike have distinct tags. A name of that list that is not a constant is an error of this file.
 -/
 
 /-- The constant `n` is declared in a module of the package. -/
@@ -62,14 +63,20 @@ def mainTheorems : Array Name := #[
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
   ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subWorld,
   ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,
+  -- the replacement of the knowledge in a predicate (`ProgramLogic/Knowledge/Replacement.lean`)
+  ``NoStepIndex.Moves.wand, ``NoStepIndex.Moves.comp, ``NoStepIndex.Claims.withdraw,
+  ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Global.positive,
   -- the formula language above the combination (`ProgramLogic/Formula/`)
-  ``NoStepIndex.Formula.Level.fits_eval, ``NoStepIndex.Formula.Level.read_call,
-  ``NoStepIndex.Formula.Level.run, ``NoStepIndex.Formula.Level.subWorld,
-  ``NoStepIndex.Formula.Encoded.execute, ``NoStepIndex.Formula.Strategy.sound,
-  ``NoStepIndex.Formula.Level.eval_mono, ``NoStepIndex.Formula.Level.Above.import_plain,
+  ``NoStepIndex.Formula.Level.fits_eval, ``NoStepIndex.Formula.Level.reduce,
+  ``NoStepIndex.Formula.Level.read_call, ``NoStepIndex.Formula.Level.run,
+  ``NoStepIndex.Formula.Level.subWorld, ``NoStepIndex.Formula.Encoded.execute,
+  ``NoStepIndex.Formula.Encoded.inv_acc, ``NoStepIndex.Formula.Encoded.moves_inv,
+  ``NoStepIndex.Formula.Encoded.move_read, ``NoStepIndex.Formula.Level.withdraw,
+  ``NoStepIndex.Formula.Level.deposit, ``NoStepIndex.Formula.Level.Above.import_plain,
   -- its limits (`Examples/ProgramLogic/Formula/`): the plain weakest precondition at what is
   -- known does not give the known claim, nor the rules of the negative and mixed positions; no
-  -- import within one rank
+  -- import within one rank; two formulas that read alike have distinct tags
+  ``NoStepIndex.FormulaWorld.NoRewriteUnderHandle.equal_reading_distinct_tags,
   ``NoStepIndex.FormulaWorld.PlainNotKnown.not_known_of_plain,
   ``NoStepIndex.FormulaWorld.PlainNotKnown.not_negative_elim_plain,
   ``NoStepIndex.FormulaWorld.PlainNotKnown.not_mixed_intro_plain,
