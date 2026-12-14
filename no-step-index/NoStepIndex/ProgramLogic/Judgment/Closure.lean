@@ -57,7 +57,7 @@ omit [BIAffine PROP] in
 /-- `wpStep` is monotone. -/
 theorem wpStep_monotone : Lattice.Monotone (wpStep (Expr := Expr) S d J) := by
   rintro X Y h ⟨E, e, Φ⟩
-  exact fupd_mono (or_mono (wpPre_mono h _) (J.mono h _))
+  exact fupd_mono (or_mono (wpPre_monotone h _) (J.mono h _))
 
 omit [BIAffine PROP] in
 /-- A step of the program is one step of the weakest precondition. -/
@@ -109,7 +109,7 @@ variable {W : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : 
 
 omit [BIAffine PROP] [BIUpdate PROP] [ProgramG PROP State Val] in
 /-- Bind is monotone. -/
-theorem bindClo_mono :
+theorem bindClo_monotone :
     Lattice.Monotone (bindClo (PROP := PROP) (Nm := Nm) (Expr := Expr) (Val := Val)) := by
   rintro W W' h ⟨E, e', Φ⟩
   exact exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
@@ -117,20 +117,21 @@ theorem bindClo_mono :
 
 omit [BIAffine PROP] [ProgramG PROP State Val] in
 /-- Weakening is monotone. -/
-theorem weakenClo_mono : Lattice.Monotone (weakenClo (Expr := Expr) (Val := Val) S d) := by
+theorem weakenClo_monotone : Lattice.Monotone (weakenClo (Expr := Expr) (Val := Val) S d) := by
   rintro W W' h ⟨E, e, Φ⟩
   exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (sep_mono_left (h _))
 
 omit [BIAffine PROP] [ProgramG PROP State Val] in
 /-- A masked update in front is monotone. -/
-theorem fupdClo_mono : Lattice.Monotone (fupdClo (Expr := Expr) (Val := Val) S d) := by
+theorem fupdClo_monotone : Lattice.Monotone (fupdClo (Expr := Expr) (Val := Val) S d) := by
   rintro W W' h ⟨E, e, Φ⟩
   exact fupd_mono (h _)
 
 omit [BIAffine PROP] [ProgramG PROP State Val] in
 /-- The closure is monotone. -/
 theorem wpClo_monotone : Lattice.Monotone (wpClo (Expr := Expr) (Val := Val) S d) :=
-  fun _ _ h a => or_mono (bindClo_mono h a) (or_mono (weakenClo_mono h a) (fupdClo_mono h a))
+  fun _ _ h a =>
+    or_mono (bindClo_monotone h a) (or_mono (weakenClo_monotone h a) (fupdClo_monotone h a))
 
 omit [BIAffine PROP] [BIUpdate PROP] [ProgramG PROP State Val] in
 /-- An instance of bind. -/
@@ -271,7 +272,7 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
       icases wpStep_elim $$ HK with HK
       imod HK
       imodintro
-      iapply or_mono (wpPre_mono (fun a => le_gupaco_apply a) _)
+      iapply or_mono (wpPre_monotone (fun a => le_gupaco_apply a) _)
         (J.mono (fun a => le_gupaco_apply a) _)
       iexact HK
     | none =>

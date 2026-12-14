@@ -220,7 +220,8 @@ theorem Consistent.wpStep_iface (hG : A.Consistent S J G)
       pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2 ⊢ gwp S (A.dec G) J g g a.1 a.2.1 a.2.2 :=
     fun _ => (hg _).trans gwp_base
   refine wpStep_elim.trans ((fupd_mono ?_).trans fupd_gwp)
-  refine or_elim ((wpPre_mono hP _).trans wpPre_gwp) (or_elim ?_ ((J.mono hP _).trans iface_gwp))
+  refine or_elim ((wpPre_monotone hP _).trans wpPre_gwp)
+    (or_elim ?_ ((J.mono hP _).trans iface_gwp))
   simp only [CallSpec.iface_eq, runSpec_spec]
   iintro ⟨%ctx, %e', %h, %c, HG, %hc, HK⟩
   obtain ⟨hctx, rfl⟩ := h

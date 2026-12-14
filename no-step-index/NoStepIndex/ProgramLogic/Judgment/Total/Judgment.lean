@@ -39,7 +39,7 @@ omit [BIAffine PROP] in
 /-- `twp` is a fixed point of the step functional. -/
 theorem twp_unfold (a : NSet Nm × Expr × (Val → PROP)) :
     twp S d a.1 a.2.1 a.2.2 ⊣⊢ wpPre S d (fun a => twp S d a.1 a.2.1 a.2.2) a :=
-  .of_eq (congrFun (Lattice.lfp_unfold wpPre_mono) a)
+  .of_eq (congrFun (Lattice.lfp_unfold wpPre_monotone) a)
 
 omit [BIAffine PROP] in
 /-- Induction: `twp` is below every pre-fixed point of the step functional. -/
@@ -52,7 +52,7 @@ omit [BIAffine PROP] in
 theorem twp_ind_strong {X : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ a, wpPre S d (fun a => iprop(X a ∧ twp S d a.1 a.2.1 a.2.2)) a ⊢ X a) :
     twp S d E e Φ ⊢ X (E, e, Φ) :=
-  Lattice.lfp_ind_strong (x := X) wpPre_mono (by rw [Lattice.pi_inf_eq]; exact h) _
+  Lattice.lfp_ind_strong (x := X) wpPre_monotone (by rw [Lattice.pi_inf_eq]; exact h) _
 
 omit [BIAffine PROP] in
 /-- Unfolding `twp` at a value. -/

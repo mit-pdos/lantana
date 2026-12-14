@@ -10,7 +10,7 @@ precondition `twp` (`ProgramLogic/Judgment/Total/Judgment.lean`). It contains th
 `wpPre S d` over a domain `S` of invariant names at a decoder `d`: the step functional of Iris's
 weakest precondition with every later modality dropped. With it:
 
-* its monotonicity in the family (`wpPre_mono`), in the world (`wpPre_mono_world`) and in the
+* its monotonicity in the family (`wpPre_monotone`), in the world (`wpPre_mono_world`) and in the
   world and the postcondition at once (`wpPre_mono_world_post`), and the absorption of a masked
   update (`fupd_wpPre`);
 * one pure step into any family (`wpPre_lift_pure_det_step`, and `wpPre_pure_step` for a step
@@ -90,7 +90,7 @@ theorem wpPre_of_toVal_none (h : toVal e = none) :
 
 omit [BIAffine PROP] in
 /-- The step functional is monotone. -/
-theorem wpPre_mono : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
+theorem wpPre_monotone : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
   intro X Y hXY ⟨E, e, Φ⟩
   show wpPre S d X (E, e, Φ) ⊢ wpPre S d Y (E, e, Φ)
   cases h : toVal e with
