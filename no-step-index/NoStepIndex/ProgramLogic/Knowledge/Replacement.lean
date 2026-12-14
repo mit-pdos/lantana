@@ -58,13 +58,13 @@ that gives the bridges, `P` is applied to the relation: `hP (Claims.rel_withdraw
 | `Claims.Global.positive` | `P (A.known S J) ⊢ P G` at a global knowledge `G`, no negative claim |
 | `Claims.Global.negative` | `P G ⊢ P (A.known S J)` at a global knowledge `G`, no positive claim |
 
-The rules of `Positions.lean` are the cases of one claim and of a wand between two (the examples
-at the end of this file): `Claims.known_pwp` is `Claims.positive` at `fun G => G c`;
-`Claims.negative_intro` is `Claims.negative` at `fun G => G c -∗ X`; `Claims.negative_elim` is
-`Moves.elim` from what is known to the constant knowledge `fun _ => D`;
-`Claims.mixed_intro_plain` is `Claims.deposit` at `fun G => G a -∗ G b`;
-and `Claims.mixed_elim` is `Claims.positive` at its output, then `Claims.negative_elim` at its
-input (two moves, since `a` and `b` may be one claim, in both positions).
+The rules of `Positions.lean` are the cases of one claim and of a wand between two
+(`Examples/ProgramLogic/Knowledge/Replacement.lean`): `Claims.known_pwp` is `Claims.positive` at
+`fun G => G c`; `Claims.negative_intro` is `Claims.negative` at `fun G => G c -∗ X`;
+`Claims.negative_elim` is `Moves.elim` from what is known to the constant knowledge
+`fun _ => D`; `Claims.mixed_intro_plain` is `Claims.deposit` at `fun G => G a -∗ G b`; and
+`Claims.mixed_elim` is `Claims.positive` at its output, then `Claims.negative_elim` at its input
+(two moves, since `a` and `b` may be one claim, in both positions).
 
 **Separate judgments.** Interpretation, replacement and the right to establish a claim are
 separate. `Moves s P` says how `P` changes with the knowledge: moving a predicate does not prove
@@ -318,34 +318,6 @@ at what is known. -/
 theorem Global.negative (hG : A.Global S J G) (hP : Moves s P) (h : ∀ c, ¬ s.pos c) :
     P G ⊢ P (A.known S J) :=
   hP.elim (fun c hc => (h c hc).elim) fun c _ => hG.le c
-
-/-! ## The rules of one claim, as cases -/
-
-/-- `Claims.negative_intro` is `Claims.negative` at one claim in a negative position. -/
-example {c : C} (X : PROP) :
-    (A.plain S (A.known S ∅) c -∗ X) ⊢ (A.known S ∅ c -∗ X) :=
-  negative (s := ⟨fun _ => False, (· = c)⟩) (P := fun G => iprop(G c -∗ X))
-    (Moves.wand (Moves.claim rfl) (Moves.const X)) fun _ h => h
-
-/-- `Claims.mixed_intro_plain` is `Claims.deposit` at a wand between two claims: its input `a`
-is negative and needs no bridge, its output `b` is positive and needs one. -/
-example {a b : C} (h : A.plain S (A.known S ∅) b ⊢ A.known S ∅ b) :
-    (A.plain S (A.known S ∅) a -∗ A.plain S (A.known S ∅) b) ⊢
-      (A.known S ∅ a -∗ A.known S ∅ b) :=
-  deposit (s := ⟨(· = b), (· = a)⟩) (P := fun G => iprop(G a -∗ G b))
-    (Moves.wand (Moves.claim rfl) (Moves.claim rfl)) fun _ hc => hc ▸ h
-
-/-- `Claims.mixed_elim` is two moves: its output `b` is withdrawn with its input fixed
-(`Claims.positive`, no bridge), then its input `a` is replaced by anything that gives the known
-claim (`Claims.negative_elim`, as `Moves.elim` from what is known to the constant knowledge
-`fun _ => D`). Two moves, since `a` and `b` may be one claim, in both positions. -/
-example {a b : C} {D : PROP} (h : D ⊢ A.known S ∅ a) :
-    (A.known S ∅ a -∗ A.known S ∅ b) ⊢ (D -∗ A.plain S (A.known S ∅) b) :=
-  (positive (s := ⟨(· = b), fun _ => False⟩) (P := fun G => iprop(A.known S ∅ a -∗ G b))
-      (Moves.wand (Moves.const _) (Moves.claim rfl)) fun _ h => h).trans <|
-    Moves.elim (s := ⟨fun _ => False, (· = a)⟩) (G' := fun _ => D)
-      (P := fun G => iprop(G a -∗ A.plain S (A.known S ∅) b))
-      (Moves.wand (Moves.claim rfl) (Moves.const _)) (fun _ h => h.elim) fun _ hc => hc ▸ h
 
 end Claims
 

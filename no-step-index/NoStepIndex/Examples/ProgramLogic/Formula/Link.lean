@@ -115,9 +115,7 @@ variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signatur
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   {L : Level Mask Expr Val S B GF r} [Conjunction L]
 
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+open Formula.Notation
 
 /-- **The conjunction** of two codes: the node of the conjunction over them. -/
 def and (p q : Encoded L) : Encoded L :=

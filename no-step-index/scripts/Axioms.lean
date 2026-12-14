@@ -71,7 +71,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Level.read_call, ``NoStepIndex.Formula.Level.run,
   ``NoStepIndex.Formula.Level.subWorld, ``NoStepIndex.Formula.Encoded.execute,
   ``NoStepIndex.Formula.Encoded.inv_acc, ``NoStepIndex.Formula.Encoded.moves_inv,
-  ``NoStepIndex.Formula.Encoded.move_read, ``NoStepIndex.Formula.Level.withdraw,
+  ``NoStepIndex.Formula.Encoded.moves_read, ``NoStepIndex.Formula.Level.withdraw,
   ``NoStepIndex.Formula.Level.deposit, ``NoStepIndex.Formula.Level.Above.import_plain,
   -- its limits (`Examples/ProgramLogic/Formula/`): the plain weakest precondition at what is
   -- known does not give the known claim, nor the rules of the negative and mixed positions; no

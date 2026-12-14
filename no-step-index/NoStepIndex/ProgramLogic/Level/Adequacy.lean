@@ -29,7 +29,7 @@ ownership of a valid base. Composing the two, for any language, any state interp
 Progress ends at the empty mask (`wptp_progress_steps`), so the extraction of a pure fact needs
 `fupd_soundness` for an update that ends at an arbitrary mask: `fupd_soundness_mask`
 (`Model/InvTower/Registry.lean`), from its form for any logic `Pred M` with a registry,
-`fupd_soundness_of_holds` (`Model/Inv/Plain.lean`).
+`fupd_soundness_of_holds` (`Model/Inv/Soundness.lean`).
 
 Termination goes through the total weakest precondition of a thread pool, `twptp`, which is
 generic over the logic and is defined, with its laws, in
@@ -42,15 +42,13 @@ open ToVal (ofVal)
 
 universe u v
 
-/-! ## Adequacy of the weakest precondition -/
-
-section Adequacy
-
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B GF) State Val]
 variable {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
+
+/-! ## Adequacy of the weakest precondition -/
 
 /-- The weakest precondition of one thread is the weakest preconditions of the singleton thread
 pool. -/
@@ -133,8 +131,6 @@ theorem pwp_adequacy {b : B} (hb : ✓ b) {e : Expr} {σ : State} {φ : Val → 
   ipureintro
   exact hφ
 
-end Adequacy
-
 /-! ## Total correctness: termination
 
 The total weakest precondition (`twp`, a least fixed point) forbids infinite executions. The
@@ -146,15 +142,7 @@ invariant under permutation (`twptp_perm`) and closed under concatenation (`twpt
 follows from the total weakest precondition of a thread (`twp_twptp`), and it gives strong
 normalization of the thread pool from any state, under a masked update (`twptp_total`). The pure
 fact is extracted for all the successors of a configuration at once by `fupd_pure_forall`, a law
-of masked updates in any logic with a registry (`Model/Inv/Plain.lean`). -/
-
-section Termination
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
-variable {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
+of masked updates in any logic with a registry (`Model/Inv/Soundness.lean`). -/
 
 /-- The total weakest precondition of a thread pool makes it strongly normalizing from any state
 allowed by the state interpretation, under a masked update. -/
@@ -187,7 +175,5 @@ theorem twp_total {b : B} (hb : ✓ b) {e : Expr} {σ : State} {Φ : Val → IPr
   ihave Ht := twp_twptp $$ Htwp
   ihave H := twptp_total [e] $$ Ht
   iapply H $$ %σ HSI
-
-end Termination
 
 end NoStepIndex

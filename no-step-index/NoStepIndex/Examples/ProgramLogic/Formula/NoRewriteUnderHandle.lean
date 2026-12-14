@@ -63,17 +63,7 @@ variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signatur
   [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)] {r : I}
   {Code : Type (max u v l)} {El : Type (max u v l) → Code → Type (max u v l)}
 
-set_option hygiene false in
-/-- The formulas of the rank `r`. -/
-local notation "Fm" => Form Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The claims of the rank `r`. -/
-local notation "Cl" => Claim Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+open Formula.Notation
 
 /-! ## Equal readings, distinct tags -/
 

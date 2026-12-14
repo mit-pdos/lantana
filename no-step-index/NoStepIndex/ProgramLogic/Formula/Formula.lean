@@ -20,6 +20,9 @@ foundations (`docs/two-foundations.md`, §4). The language is open: its operatio
 * A fragment is *in* a signature (`FragmentIn F S`) when it is the fragment at one of its slots;
   then a node of the fragment is formed without naming the slot (`Form.put`), and it is not a
   native leaf (`Form.native_ne_put`).
+* `Fm`, `Cl` and `Know` are the formulas, the claims and the knowledges of the rank `r`, and
+  `PredK` the propositions parametric in a knowledge: one set of notations for a section whose
+  variables have the names of this file, opened by `open Formula.Notation`.
 
 The pattern of a fragment, of its membership in a signature and of the local reduction law below
 follows CRIS (`CRIS/CRIS/Lib/SAT.lean`: `SAT.t` for a fragment, `GAT.inG` for `FragmentIn`,
@@ -51,13 +54,13 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
   `Claims.AtLevel.fits_global`, `ProgramLogic/Combined/Claims.lean`), so at a global
   knowledge the floor of a call leaf disappears (`Level.read_call`): the call leaf reads as the
   claim itself. This is where the two foundations meet in the language.
-* A known claim runs (`Level.run`): it gives the weakest precondition at what is known
-  (`Level.wp`: over the cut at `Rank.succ r`, at the decoder of what is known, with no
-  interface), with the postcondition read at what is known (`Claims.known_pwp`). At the mask,
-  the expression and the postcondition of a claim, the weakest precondition at what is known is
-  the plain weakest precondition of the claim at what is known (`Level.plain_eq_wp`, by `rfl`;
-  `Claims.plain`, `ProgramLogic/Knowledge/Positions.lean`), so the rules of the
-  positions of a claim apply to the claims of a level as they are.
+* The plain weakest precondition at what is known of a claim (`Level.plainWp`) is the weakest
+  precondition at what is known (`Level.wp`: over the cut at `Rank.succ r`, at the decoder of
+  what is known, with no interface) of its expression, at its mask, with its postcondition read
+  at what is known. It is `Claims.plain` at the claims of the level (`Level.plain_eq_wp`, by
+  `rfl`; `ProgramLogic/Knowledge/Positions.lean`), so the rules of the positions of a claim apply
+  to the claims of a level as they are. A known claim runs: it gives its plain weakest
+  precondition at what is known (`Level.run`, from `Claims.known_pwp`).
 * A level at a higher rank that reads the names below `Rank.succ r` as the decoder of what is
   known at `L` extends the world of `L`, at every knowledge (`Level.subWorld`, from
   `subWorld_cut_dec`, `Model/InvTower/WorldOrder.lean`): the world of a lower level
@@ -69,6 +72,7 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 | the formulas and the claims | `Form`, `Claim` |
 | a fragment in a signature, and its nodes | `FragmentIn`, `Form.put` |
 | a native leaf is not a node | `Form.native_ne_put` |
+| the notations of the formulas, claims and knowledges | `Fm`, `Cl`, `Know`, `PredK` |
 | the meaning of a fragment at a rank | `Algebra` |
 | a level: the algebras, the masks and the other ranks | `Level` |
 | the reading of a formula, which fits at `Rank.succ r` | `Level.eval`, `Level.fits_eval` |
@@ -78,8 +82,9 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 | a global knowledge, what is known | `Level.Global`, `Level.known`, `Level.global_known` |
 | every global knowledge fits at `Rank.succ r` | `Level.fits_global` |
 | at a global knowledge, a call leaf reads as the claim | `Level.read_call` |
-| a known claim runs: the weakest precondition at what is known | `Level.wp`, `Level.run` |
-| at a claim, it is the plain weakest precondition at what is known | `Level.plain_eq_wp` |
+| the weakest precondition at what is known, the plain one | `Level.wp`, `Level.plainWp` |
+| the plain one is `Claims.plain` at the claims of the level | `Level.plain_eq_wp` |
+| a known claim runs | `Level.run` |
 | a level above extends the world of a level below | `Level.subWorld` |
 
 **Universes.** The ranks are in `Type u`, the masks of a level too; the language is in `Type l`;
@@ -167,6 +172,33 @@ theorem Form.native_ne_put {Mask : Type m} {Expr Val : Type l} {S : Signature.{x
   subst hi
   exact nofun
 
+/-! ## Notation
+
+The formulas, the claims and the knowledges of the rank `r`, and the propositions parametric in a
+knowledge, in a section whose variables have the names of the section `Level` below. A section
+opens them with `open Formula.Notation`. -/
+
+namespace Notation
+
+set_option hygiene false in
+/-- The formulas of the rank `r`. -/
+scoped notation "Fm" => Form Mask Expr Val S (Carrier B GF r)
+
+set_option hygiene false in
+/-- The claims of the rank `r`. -/
+scoped notation "Cl" => Claim Mask Expr Val S (Carrier B GF r)
+
+set_option hygiene false in
+/-- The knowledges of the rank `r`. -/
+scoped notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+
+set_option hygiene false in
+/-- The propositions parametric in a knowledge of the rank `r`. -/
+scoped notation "PredK" =>
+  (Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) → IProp I B GF
+
+end Notation
+
 /-! ## A level -/
 
 section Level
@@ -206,17 +238,7 @@ variable {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   [∀ X, UCMRA (GF X)]
 variable {r : I} (L : Level Mask Expr Val S B GF r)
 
-set_option hygiene false in
-/-- The formulas of the rank `r`. -/
-local notation "Fm" => Form Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The claims of the rank `r`. -/
-local notation "Cl" => Claim Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+open Formula.Notation
 
 /-! ### Reading a formula -/
 
@@ -309,24 +331,24 @@ def Level.known : Know := L.claims.known L.domain ∅
 theorem Level.global_known : L.Global L.known := Claims.global_known
 
 /-- The weakest precondition at what is known: over the domain of the level, at the decoder of
-what is known, with no interface, at the mask read from the code `E`. At the mask, the expression
-and the postcondition of a claim, read at what is known, it is the plain weakest precondition of
-the claim at what is known (`Claims.plain`, `Level.plain_eq_wp`). -/
+what is known, with no interface, at the mask read from the code `E`. -/
 abbrev Level.wp (E : Mask) (e : Expr) (Q : Val → IProp I B GF) : IProp I B GF :=
   pwp L.domain (L.claims.dec L.known) ∅ ⊥ (L.mask E) e Q
 
+/-- **The plain weakest precondition at what is known** of a claim of the level: the weakest
+precondition at what is known of its expression, at its mask, with its postcondition read at
+what is known. -/
+abbrev Level.plainWp (c : Cl) : IProp I B GF :=
+  L.wp c.mask c.expr (fun v => L.eval L.known (c.post v))
+
 /-- **The plain weakest precondition of a claim at what is known** (`Claims.plain`,
-`ProgramLogic/Knowledge/Positions.lean`) is the weakest precondition at what is known
-of its expression, at its mask, with its postcondition read at what is known. -/
-theorem Level.plain_eq_wp (c : Cl) :
-    L.claims.plain L.domain L.known c = L.wp c.mask c.expr (fun v => L.eval L.known (c.post v)) :=
+`ProgramLogic/Knowledge/Positions.lean`) at the claims of the level is `Level.plainWp`. -/
+theorem Level.plain_eq_wp (c : Cl) : L.claims.plain L.domain L.known c = L.plainWp c :=
   rfl
 
-/-- **A known claim runs**: it gives the weakest precondition at what is known of its expression,
-with its postcondition read at what is known, that is its plain weakest precondition at what is
-known (`Level.plain_eq_wp`). This is `Claims.known_pwp` at the claims of the level. -/
-theorem Level.run (c : Cl) :
-    L.known c ⊢ L.wp c.mask c.expr (fun v => L.eval L.known (c.post v)) :=
+/-- **A known claim runs**: it gives its plain weakest precondition at what is known. This is
+`Claims.known_pwp` at the claims of the level. -/
+theorem Level.run (c : Cl) : L.known c ⊢ L.plainWp c :=
   Claims.known_pwp (A := L.claims) (S := L.domain) (J := ∅) (c := c)
 
 /-- **The claims are at the level `Rank.succ r`** when the program parameters fit at a rank `s`

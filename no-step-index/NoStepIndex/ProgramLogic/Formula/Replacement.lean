@@ -29,12 +29,13 @@ without naming a predicate.
 
 **The reading.** At a global knowledge the formula of a code reads as its meaning
 (`Encoded.read`). So when the meaning of a code moves along `s`, its reading moves between two
-global knowledges related along `s` (`Encoded.move_read`).
+global knowledges related along `s` (`Encoded.moves_read`).
 
 **Withdraw and deposit at a level.** The plain weakest precondition at what is known of a claim
-of a level (`Level.plainWp`) is the weakest precondition at what is known of its expression, at
-its mask, with its postcondition read at what is known (`Level.plain_eq_wp`); at the claim of a
-family of codes, the postcondition is their meanings at what is known (`Encoded.plainWp_claim`).
+of a level (`Level.plainWp`, `ProgramLogic/Formula/Formula.lean`) is the weakest precondition at
+what is known of its expression, at its mask, with its postcondition read at what is known; at
+the claim of a family of codes, the postcondition is their meanings at what is known
+(`Encoded.plainWp_claim`).
 `Claims.withdraw` and `Claims.deposit` at the claims of the level are stated on the meaning of a
 code that moves along `s`:
 
@@ -67,9 +68,8 @@ second move after the run (`Examples/ProgramLogic/Formula/Decorator.lean`).
 | the quantifiers over a type of data | `Encoded.moves_forallData`, `moves_existsData` |
 | finite separating conjunctions | `Encoded.moves_bigSep` |
 | a code with its meaning stated | `Encoded.moves_stated` |
-| the reading moves between global knowledges | `Encoded.move_read` |
-| the plain weakest precondition at what is known | `Level.plainWp` |
-| the same, at the claim of a family of codes | `Encoded.plainWp_claim` |
+| the reading moves between global knowledges | `Encoded.moves_read` |
+| the plain weakest precondition at the claim of a family of codes | `Encoded.plainWp_claim` |
 | withdraw and deposit the meaning of a code | `Level.withdraw`, `Level.deposit` |
 | the same under a persistent context, as relations | `Level.rel_withdraw`, `Level.rel_deposit` |
 | the same, with no bridge | `Level.positive`, `Level.negative` | -/
@@ -90,13 +90,7 @@ variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signatur
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   {r : I}
 
-set_option hygiene false in
-/-- The claims of the rank `r`. -/
-local notation "Cl" => Claim Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+open Formula.Notation
 
 /-! ## Leaves, and the handle of a code -/
 
@@ -113,14 +107,14 @@ theorem moves_call {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ
   Moves.claim hc
 
 /-- **A code with its meaning stated** moves where the code does. -/
-theorem moves_stated {p : Encoded L} {P : Know → IProp I B GF} {h : p.pred = P}
+theorem moves_stated {p : Encoded L} {P : PredK} {h : p.pred = P}
     (hp : Moves s p.pred) : Moves s (p.stated P h).pred :=
   h ▸ hp
 
 /-- **The reading moves between global knowledges.** When the meaning of a code moves along `s`,
 its reading at a global knowledge `G` gives its reading at a global knowledge `G'` related to `G`
 along `s` under the context `□ Q`: at a global knowledge the reading is the meaning. -/
-theorem move_read {p : Encoded L} (hp : Moves s p.pred) {Q : IProp I B GF} {G G' : Know}
+theorem moves_read {p : Encoded L} (hp : Moves s p.pred) {Q : IProp I B GF} {G G' : Know}
     (hG : L.Global G) (hG' : L.Global G') (h : s.Rel Q G G') :
     iprop(□ Q ∗ L.eval G p.form) ⊢ L.eval G' p.form := by
   rw [p.read G hG, p.read G' hG']
@@ -193,12 +187,6 @@ end Logic
 
 section Level
 variable (L : Level Mask Expr Val S B GF r) {s : Polarity Cl}
-
-/-- **The plain weakest precondition at what is known** of each claim of the level: the weakest
-precondition at what is known of its expression, at its mask, with its postcondition read at
-what is known. It is `Claims.plain` at the claims of the level (`Level.plain_eq_wp`). -/
-abbrev Level.plainWp (c : Cl) : IProp I B GF :=
-  L.wp c.mask c.expr (fun v => L.eval L.known (c.post v))
 
 /-- **At the claim of a family of codes**, the plain weakest precondition at what is known has
 the meanings of the codes at what is known as its postcondition. -/

@@ -5,9 +5,9 @@ import NoStepIndex.HeapLang.Tactics
 /-! # A wrapper of a callback, with its claims in every position
 
 The rules of a claim in a positive, negative or mixed position
-(`NoStepIndex/ProgramLogic/Knowledge/Positions.lean`) at work at the HeapLang world of the formula
-language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`). The rules are those of the
-generic file, at the claims of the level; nothing is restated.
+(`ProgramLogic/Knowledge/Positions.lean`) at work at the HeapLang world of the formula language
+(`Examples/ProgramLogic/Formula/World.lean`). The rules are those of the generic file, at the
+claims of the level; nothing is restated.
 
 **The wrapper.** `indirect x` loads a callback from the cell `x` and calls it. The claim
 `task f Q` is about the call `f #()` at the full mask, with the postcondition the family of codes
@@ -24,7 +24,7 @@ proved twice.
   weakest preconditions at what is known (`plain c`, the weakest precondition at what is known of
   the expression of `c` with its postcondition read at what is known, `Level.plain_eq_wp`). This
   is a proof in the program logic alone, which uses no rule of knowledge. The family `plain` is
-  the one of `NoStepIndex/ProgramLogic/Formula/Replacement.lean` (`Level.plainWp`).
+  `Level.plainWp` (`ProgramLogic/Formula/Formula.lean`).
 
 The two meet when the output is used. The input of the wand between plain weakest preconditions
 is in a negative position: it takes the known claim for free (`Claims.negative_intro`,
@@ -35,8 +35,8 @@ plain weakest preconditions to the wand between claims (`Claims.mixed_intro_plai
 bridge from the plain weakest precondition of the wrapper at what is known to its known claim
 (`Claims.stable_call`). At this world there is none in general: the decoder and the
 postcondition read their call leaves at the knowledge, and a global knowledge may hold more than
-what is known (`NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean` refutes the bridge
-for a load). So the wand between claims is proved through claims.
+what is known (`Examples/ProgramLogic/Formula/PlainNotKnown.lean` refutes the bridge for a
+load). So the wand between claims is proved through claims.
 
 **In a formula.** A wand between two claims is a code: two call leaves under a wand
 (`wandCode`), its meaning stated. The wand of the wrapper, as a code, is deposited into an
@@ -53,7 +53,8 @@ invariant from the cell alone (`deposit`, `Encoded.inv_alloc`). The cell itself 
 | the wrapper, through weakest preconditions at what is known | `wrapper_wp` |
 | the wand between the `plain` takes the known claim (negative position) | `wrapper_run_plain` |
 | the output of the wand between claims runs | `wrapper_run_known` |
-| a call that opens no invariant gives a known claim, and the output runs from it | `isolated`, `known_of_isolated`, `wrapper_run_isolated` |
+| a call that opens no invariant gives a known claim | `isolated`, `known_of_isolated` |
+| the output of the wand between claims runs from it | `wrapper_run_isolated` |
 | deposit the wand between claims into an invariant | `deposit` |
 | the native cell, read at what is known, gives either wand | `withdraw_native` | -/
 

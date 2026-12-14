@@ -61,13 +61,7 @@ variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signatur
   [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)]
   {r : I}
 
-set_option hygiene false in
-/-- The formulas of the rank `r`. -/
-local notation "Fm" => Form Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+open Formula.Notation
 
 variable {N : Name → Prop} {E : NSet (IName I)}
 
@@ -130,17 +124,12 @@ theorem inv_alloc_self {G : Know} (h : L.Global G) (hN : NSet.Infinite N) :
 
 end Encoded
 
-end
-
 /-! ## The fragment of the handles -/
 
 /-- **The fragment of the handles**: an operation is a namespace, with one child. -/
 abbrev handles : Fragment.{x} := ⟨ULift.{x} (Name → Prop), fun _ _ => PUnit⟩
 
 section Handles
-variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)] {r : I}
 
 /-- **The algebra of the handles** at the rank `r`: the node of the namespace `N` is the handle
 of the invariant of the formula of its child in `N`. It observes the formula of the child and
@@ -181,6 +170,8 @@ theorem Encoded.eval_inv (p : Encoded L) (N : Name → Prop)
   L.reduce handlesAlgebra G ⟨N⟩ fun _ => p.form
 
 end Handles
+
+end
 
 /-! ## The ground level -/
 

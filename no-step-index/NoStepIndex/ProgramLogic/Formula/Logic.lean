@@ -127,9 +127,7 @@ variable {El} {L : Level Mask Expr Val S B GF r} [InvIn GF (Form Mask Expr Val S
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   [Connectives L El]
 
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+open Formula.Notation
 
 namespace Encoded
 

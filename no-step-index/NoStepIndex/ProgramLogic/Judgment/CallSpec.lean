@@ -19,12 +19,6 @@ open Iris BI Iris.ProofMode Registry BigSepL
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
-section
-
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
-
 /-! ## Call specifications -/
 
 /-- A *call specification*: the specification of the operations of a component in the usual
@@ -47,6 +41,12 @@ structure CallSpec (PROP : Type _) [BI PROP] (Nm Expr Val : Type _)
   mask_mono : ∀ W E E' e Q, NSet.Subset E E' → spec W E e Q ⊢ spec W E' e Q
 
 namespace CallSpec
+
+section
+
+variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+  [Registry PROP Nm K]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
 omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The postcondition of a call may be weakened. -/
@@ -128,13 +128,9 @@ theorem iface_intro {W : NSet Nm × Expr × (Val → PROP) → PROP} :
   · ipureintro; exact ⟨instContext_id, rfl⟩
   · iexact H
 
-end CallSpec
-
 end
 
 /-! ## Families of call specifications over tokens -/
-
-namespace CallSpec
 
 section family
 
