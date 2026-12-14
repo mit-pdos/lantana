@@ -7,8 +7,9 @@ ordinary specification: a weakest precondition, or an entailment between proposi
 abstract weakest precondition `W`, an abstract queue handle `H` and an abstract task predicate
 `T`, all chosen by the implementation. Nothing here names a model, a rank, an invariant or a
 knowledge: the module imports only the tactics of HeapLang, which reach neither foundation. A
-module of this directory that imports only this one (a client, the body of a callback, a
-provider) uses neither foundation either, and rule R6 of `scripts/check-layers.py` checks it.
+module of this directory that reaches no other module of the package (a client, the body of a
+callback, a provider) uses neither foundation either, and rule R6 of `scripts/check-layers.py`
+checks it.
 
 A contract is a structure of `Prop`. A module that needs one takes it as a hypothesis, so the
 hypotheses of a theorem are what the module requires of the others, and a link is the
