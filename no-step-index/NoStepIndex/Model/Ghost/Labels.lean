@@ -102,45 +102,6 @@ theorem storable_iff : Storable D r P ↔ Fits r P ∨ ∃ u, D r u = P := by
   · exact .inl (fits_lift r p)
   · exact .inr ⟨u, rfl⟩
 
-/-- What can be stored at `r` fits at the successor of `r`. -/
-theorem Storable.fits [Stratified D] (h : Storable D r P) : Fits (Rank.succ r) P := by
-  obtain ⟨c, rfl⟩ := h
-  exact fits_dec ⟨r, c⟩
-
-/-! ## Decoding at one rank, relative to a candidate interpretation -/
-
-/-- The decoding of a label of rank `r`, with the names of rank `r` read by the candidate
-interpretation `X`. -/
-def decAt (r : I) (X : U (Carrier B GF r) → IProp I B GF) : LabelAt B GF U r → IProp I B GF
-  | .inl p => lift r p
-  | .inr u => X u
-
-@[simp] theorem decAt_inl (X : U (Carrier B GF r) → IProp I B GF) (p : Carrier B GF r) :
-    decAt r X (.inl p) = lift r p := rfl
-
-@[simp] theorem decAt_inr (X : U (Carrier B GF r) → IProp I B GF) (u : U (Carrier B GF r)) :
-    decAt r X (.inr u) = X u := rfl
-
-/-- The decoder at a label of rank `r` is the decoding relative to the interpretation of rank
-`r`. -/
-theorem dec_eq_decAt (x : LabelAt B GF U r) : dec D ⟨r, x⟩ = decAt r (D r) x := by
-  cases x <;> rfl
-
-/-- The decoding is monotone in the candidate. -/
-theorem decAt_mono {X Y : U (Carrier B GF r) → IProp I B GF} (h : ∀ u, X u ⊢ Y u)
-    (x : LabelAt B GF U r) : decAt r X x ⊢ decAt r Y x := by
-  cases x with
-  | inl p => exact .rfl
-  | inr u => exact h u
-
-/-- The decoding fits at the successor of the rank if the candidate does. -/
-theorem fits_decAt {X : U (Carrier B GF r) → IProp I B GF}
-    (h : ∀ u, Fits (Rank.succ r) (X u)) (x : LabelAt B GF U r) :
-    Fits (Rank.succ r) (decAt r X x) := by
-  cases x with
-  | inl p => exact (fits_lift r p).mono (Rank.le_succ r)
-  | inr u => exact h u
-
 end
 
 /-! ## No names -/

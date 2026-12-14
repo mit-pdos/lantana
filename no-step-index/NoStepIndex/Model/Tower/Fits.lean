@@ -4,22 +4,21 @@ import NoStepIndex.Model.Tower.IProp
 
 `Fits r P` says that the proposition `P` only observes the world below the rank `r`: it is
 constant on the fibres of the projection `proj r`. It is the exact condition for storing `P` in
-ghost state of rank `r` (note 1, §2): the representative `repr r P`, a raw predicate on the world
-below `r`, is computed from `P` alone, and lifting it back (`lift`) gives `P` again
-(`lift_repr`). The storage test `Fits.iff_exists_lift` says that the propositions fitting at `r`
-are exactly the lifts of raw predicates of rank `r`.
+ghost state of rank `r` (`docs/two-foundations.md`, §2): the representative `repr r P`, a raw
+predicate on the world below `r`, is computed from `P` alone, and lifting it back (`lift`) gives
+`P` again (`lift_repr`). The storage test `Fits.iff_exists_lift` says that the propositions
+fitting at `r` are exactly the lifts of raw predicates of rank `r`.
 
 `Fits r` is closed under every connective of the logic (`Fits.sep`, `Fits.wand`, `Fits.bupd`,
-...), stated on the BI notation. The cases `∗`, `-∗`, `→` and `|==>` are the lifting laws of
-note 1, §2: a lower split absorbs the upper tail in one of its pieces (`glue`), and a lower frame
-or extension is tested in the whole world with a unit tail (`sect`). Ownership of a resource that
-lives below `r` fits at `r` (`fits_ownM`); ownership of ghost state of rank `r` does not
-(`not_fits_ownM_point`). A proposition that holds nowhere fits everywhere
-(`fits_of_forall_not_holds`), so a pure guard need only fit under its hypothesis (`fits_pure_sep`,
-`fits_pure_and`).
+...), stated on the BI notation. In the cases `∗`, `-∗`, `→` and `|==>` a lower split absorbs
+the upper tail in one of its pieces (`glue`), and a lower frame or extension is tested in the
+whole world with a unit tail (`sect`). Ownership of a resource that lives below `r` fits at `r`
+(`fits_ownM`); ownership of ghost state of rank `r` does not (`not_fits_ownM_point`). A
+proposition that holds nowhere fits everywhere (`fits_of_forall_not_holds`), so a pure guard
+need only fit under its hypothesis (`fits_pure_sep`, `fits_pure_and`).
 
-The model is accessed only through the characterization lemmas of `NoStepIndex/Model/Logic/Pred.lean`
-and the algebraic laws of `proj`, `sect` and `glue` (`NoStepIndex/Model/Tower/World.lean`). -/
+The model is accessed only through the characterization lemmas of `Model/Logic/Pred.lean` and
+the algebraic laws of `proj`, `sect` and `glue` (`Model/Tower/World.lean`). -/
 
 noncomputable section
 
@@ -64,8 +63,8 @@ theorem Fits.holds_iff (hP : Fits r P) (hw : ✓ w) (hw' : ✓ w') (e : proj r w
     P.holds w ↔ P.holds w' :=
   ⟨hP w w' hw hw' e, hP w' w hw' hw e.symm⟩
 
-/-- The second form of the test (note 1, §2): `P` is its restriction to the world below `r`,
-pulled back. -/
+/-- The second form of the test: `P` is its restriction to the world below `r`, pulled
+back. -/
 theorem Fits.iff_holds_sect_proj :
     Fits r P ↔ ∀ w, ✓ w → (P.holds w ↔ P.holds (sect r (proj r w))) := by
   refine ⟨fun hP w hw => hP.holds_iff hw (sect_valid (proj_valid hw)) (proj_sect_proj r w).symm,
@@ -107,21 +106,7 @@ theorem Fits.iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=
 theorem Fits.mono (hr : r ≤ r') (hP : Fits r P) : Fits r' P :=
   fun w w' hw hw' e => hP w w' hw hw' (proj_eq_of_le hr e)
 
-/-- A lift from `r` is also a lift from any `r' ≥ r`: that of its representative at `r'`. -/
-theorem lift_repr_lift (hr : r ≤ r') (p : Carrier B GF r) :
-    lift r' (repr r' (lift r p)) = lift r p :=
-  lift_repr ((fits_lift r p).mono hr)
-
-/-- A lift from `r` is also a lift from any `r' ≥ r`. -/
-theorem exists_lift_eq_lift (hr : r ≤ r') (p : Carrier B GF r) :
-    ∃ p' : Carrier B GF r', lift r' p' = lift r p :=
-  ⟨_, lift_repr_lift hr p⟩
-
 /-! ## Closure under the connectives -/
-
-/-- A proposition that holds exactly at the valid worlds fits everywhere. -/
-theorem fits_of_holds_iff_valid (h : ∀ w, P.holds w ↔ ✓ w) (r : I) : Fits r P :=
-  fun _ w' _ hw' _ _ => (h w').mpr hw'
 
 /-- A pure proposition fits everywhere. -/
 theorem fits_pure (r : I) (φ : Prop) : Fits r (iprop(⌜φ⌝) : IProp I B GF) :=
@@ -316,14 +301,6 @@ theorem fits_pure_and (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ ∧ P) := by
   · exact fits_of_forall_not_holds
       (fun _ hw => hφ (Pred.pure_holds.mp (Pred.and_holds.mp hw).1).1) r
 
-/-- A pure guard: `⌜φ⌝ → P` fits if `P` fits under the hypothesis `φ`. -/
-theorem fits_pure_imp (h : φ → Fits r P) : Fits r iprop(⌜φ⌝ → P) := by
-  by_cases hφ : φ
-  · exact (fits_pure r φ).imp (h hφ)
-  · exact fits_of_holds_iff_valid (fun w =>
-      ⟨fun hw => (Pred.imp_holds.mp hw).1,
-       fun hw => Pred.imp_holds.mpr ⟨hw, fun _ _ hy => (hφ (Pred.pure_holds.mp hy).1).elim⟩⟩) r
-
 end Guards
 
 /-! ## Ownership -/
@@ -339,22 +316,6 @@ theorem livesBelow_iff {a : World I B GF} : LivesBelow r a ↔ ∀ s, ¬s < r �
     by_cases hs : s < r
     · rw [glue_snd_of_lt _ _ hs, proj_snd]
     · rw [glue_snd_of_not_lt _ _ hs, World.unit_snd, h s hs]
-
-/-- The unit lives below every rank. -/
-theorem livesBelow_unit (r : I) : LivesBelow r (unit : World I B GF) :=
-  livesBelow_iff.mpr fun s _ => World.unit_snd s
-
-/-- A composition of resources that live below `r` lives below `r`. -/
-theorem livesBelow_op {a b : World I B GF} (ha : LivesBelow r a) (hb : LivesBelow r b) :
-    LivesBelow r (a • b) :=
-  livesBelow_iff.mpr fun s hs => by
-    rw [World.op_snd, livesBelow_iff.mp ha s hs, livesBelow_iff.mp hb s hs, unit_left_id]
-
-/-- Living below a rank is preserved by raising the rank. -/
-theorem LivesBelow.mono {a : World I B GF} (hr : r ≤ r') (ha : LivesBelow r a) :
-    LivesBelow r' a :=
-  livesBelow_iff.mpr fun s hs =>
-    livesBelow_iff.mp ha s fun hs' => hs (Rank.lt_of_lt_of_le hs' hr)
 
 /-- The base lives below every rank. -/
 theorem livesBelow_base (r : I) (b : B) : LivesBelow r (World.base b : World I B GF) :=
@@ -392,16 +353,6 @@ theorem not_fits_ownM_point {a : GF (Carrier B GF r)} (ha : ✓ a) (hu : ¬a ≼
   have h' := (World.ord_iff.mp (Pred.ownM_holds.mp h).2).2 r
   rw [World.point_snd_self, World.unit_snd] at h'
   exact hu h'
-
-/-- The positive expression `emp -∗ Have` of note 2, §1, with `Have` the ownership of ghost
-state of rank `r`, does not fit at `r`: it observes the very coordinate that the projection
-below `r` forgets. -/
-theorem not_fits_emp_wand_ownM_point {a : GF (Carrier B GF r)} (ha : ✓ a) (hu : ¬a ≼ₒ unit) :
-    ¬Fits r (iprop(emp -∗ Pred.ownM (World.point r a)) : IProp I B GF) := by
-  have e : (iprop(emp -∗ Pred.ownM (World.point r a)) : IProp I B GF) =
-      Pred.ownM (World.point r a) := BI.equiv_iff.mpr emp_wand
-  rw [e]
-  exact not_fits_ownM_point ha hu
 
 end
 

@@ -4,15 +4,13 @@ import NoStepIndex.Model.Logic.Instance
 
 The laws of `Pred.ownM` (the index-free analogues of those of `UPred.ownM` in
 `Iris/Instances/UPred/Instance.lean`), the basic update of frame-preserving updates
-(`bupd_ownM_update`, `bupd_ownM_updateP`), and soundness (`pure_soundness`, `bupd_soundness`,
-`consistency`).
+(`bupd_ownM_update`, `bupd_ownM_updateP_of_valid`), and soundness (`pure_soundness`,
+`bupd_soundness`, `consistency`).
 
 The basic update of `Pred M` quantifies over frames with the non-indexed validity `✓`. A
 deterministic update `x ~~> y` (`Iris/Algebra/Updates.lean`) preserves `✓` at every index, hence
-`✓` itself, so `bupd_ownM_update` holds for every algebra. A non-deterministic update `x ~~>: Φ`
-may choose a different result at each index; `bupd_ownM_updateP` therefore assumes a discrete
-algebra (`[ORA.Discrete M]`), and `bupd_ownM_updateP_of_valid` states the law for any algebra
-with the update phrased with `✓`. -/
+`✓` itself, so `bupd_ownM_update` holds for every algebra. A non-deterministic update is stated
+with `✓` (`bupd_ownM_updateP_of_valid`), for any algebra. -/
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
@@ -39,29 +37,12 @@ theorem ownM_valid (a : M) : ownM a ⊢ ⌜✓ a⌝ := fun _ ⟨hx, h⟩ => ⟨v
 theorem ownM_invalid (a : M) (h : ¬ ✓ a) : ownM a ⊢ False :=
   fun x hx => ⟨h ((ownM_valid a x hx).1), hx.1⟩
 
-/-- Ownership is antitone in the order. -/
-theorem ownM_ord_mono {a b : M} (h : b ≼ₒ a) : ownM a ⊢ ownM b :=
-  fun _ ⟨hx, ha⟩ => ⟨hx, ord_trans h ha⟩
-
-/-- Ownership is antitone in the extension inclusion, for affine algebras. -/
-theorem ownM_mono [IncOrd M] {a b : M} (h : b ≼ a) : ownM a ⊢ ownM b :=
-  ownM_ord_mono (IncOrd.inc_ord h)
-
 /-- Ownership of the unit is `emp`. -/
 theorem ownM_unit_emp : ownM unit ⊣⊢@{Pred M} emp := .rfl
-
-/-- In an affine algebra the unit is always owned, persistently. -/
-theorem ownM_unit [IncOrd M] (P : Pred M) : P ⊢ □ ownM (unit : M) :=
-  fun _ h => ⟨⟨P.holds_valid h, IncOrd.inc_ord inc_unit⟩, P.holds_valid h,
-    emp_holds_core (P.holds_valid h)⟩
 
 /-- The core of an owned resource is owned persistently. -/
 theorem persistently_ownM_core (a : M) : ownM a ⊢ <pers> ownM (core a) :=
   fun _ ⟨hx, h⟩ => ⟨hx, valid_core hx, core_mono_ord h⟩
-
-/-- The core of an owned resource is owned intuitionistically, in an affine algebra. -/
-theorem intuitionistically_ownM_core [IncOrd M] (a : M) : ownM a ⊢ □ ownM (core a) :=
-  fun x h => ⟨⟨h.1, IncOrd.inc_ord inc_unit⟩, persistently_ownM_core a x h⟩
 
 /-- Ownership of a resource that is its own core is persistent. -/
 instance ownM_persistent (a : M) [CoreId a] : Persistent (ownM a) where
@@ -80,12 +61,6 @@ theorem bupd_ownM_updateP_of_valid {x : M} {Φ : M → Prop}
   obtain ⟨y, hΦ, hy⟩ := hup f (valid_of_ord (op_mono_left_ord f hxw) hf)
   have hy' : ✓ y := valid_op_left hy
   exact ⟨y, hy, exists_holds.2 ⟨y, ⟨hΦ, hy'⟩, hy', ord_refl y⟩⟩
-
-/-- A non-deterministic frame-preserving update is a basic update of ownership, for a discrete
-algebra. -/
-theorem bupd_ownM_updateP [ORA.Discrete M] (x : M) (Φ : M → Prop) :
-    (x ~~>: Φ) → ownM x ⊢ |==> ∃ y, ⌜Φ y⌝ ∧ ownM y :=
-  fun hup => bupd_ownM_updateP_of_valid (UpdateP.discrete_total.mp hup)
 
 /-- A frame-preserving update is a basic update of ownership. -/
 theorem bupd_ownM_update {x y : M} (hup : x ~~> y) : ownM x ⊢ |==> ownM y := by

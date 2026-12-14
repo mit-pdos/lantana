@@ -30,7 +30,6 @@ noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred
-open ORA (core pcore unit)
 
 universe w u v
 

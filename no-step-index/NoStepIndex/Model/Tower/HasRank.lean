@@ -198,10 +198,6 @@ instance lift (r : I) (p : Carrier B GF r) : HasRank (NoStepIndex.lift r p) r :=
 propositions of rank `r`. -/
 instance val (P : {P : IProp I B GF // Fits r P}) : HasRank P.1 r := ⟨P.2⟩
 
-/-- Ownership of a resource that lives below `r`, with the rank given by hand. -/
-theorem ownM_of_livesBelow {a : World I B GF} (ha : LivesBelow r a) : HasRank (Pred.ownM a) r :=
-  ⟨fits_ownM ha⟩
-
 end HasRank
 
 end

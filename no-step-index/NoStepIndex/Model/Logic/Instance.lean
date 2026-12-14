@@ -4,11 +4,11 @@ import NoStepIndex.Model.Logic.Pred
 
 The `BI` instance of `Pred M`, the index-free analogue of `instBIUPred`
 (`Iris/Instances/UPred/Instance.lean`), together with `BIAffine` (for affine algebras,
-`[IncOrd M]`, as for `UPred`), `BIPersistentlyForall`, `BIPersistentlyExist`, `BILoeb` and the
-basic update `BIUpdate`.
+`[IncOrd M]`, as for `UPred`), `BIPersistentlyForall`, `BIPersistentlyExist` and the basic
+update `BIUpdate`.
 
 The OFE structure is discrete (`COFE.ofDiscrete`), so every non-expansiveness law is a
-congruence. The later modality is `True` (see `NoStepIndex/Model/Logic/Pred.lean`), so its laws are
+congruence. The later modality is `True` (see `Model/Logic/Pred.lean`), so its laws are
 trivial. -/
 
 namespace NoStepIndex
@@ -131,10 +131,6 @@ instance : BIPersistentlyForall (Pred M) where
 instance : BIPersistentlyExist (Pred M) where
   persistently_sExists_1 _ _ := fun ⟨hx, p, hp, hpx⟩ =>
     ⟨_, ⟨p, rfl⟩, ⟨hp, hx⟩, hx, hpx⟩
-
-/-- Löb induction holds trivially, as `▷ P` is `True`. -/
-instance : BILoeb (Pred M) where
-  loeb_weak h := h
 
 /-! ## The basic update -/
 

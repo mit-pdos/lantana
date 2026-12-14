@@ -14,14 +14,13 @@ its libraries.
 name, in the component of finite maps from names to `A`, and a fresh name is allocated for any
 valid element (`ownBaseNamed_alloc`).
 
-This is the first-order half of `NoStepIndex/Model/Ghost/In.lean` and
-`NoStepIndex/Model/Ghost/Named.lean`, with the same rules and no rank. -/
+This is the first-order half of `Model/Ghost/In.lean` and `Model/Ghost/Named.lean`, with the
+same rules and no rank. -/
 
 noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred
-open ORA (core pcore unit)
 
 universe w u v
 
@@ -119,11 +118,6 @@ theorem ownBaseIn_updV_eq (h : UpdV a (· = a')) :
 
 theorem ownBaseIn_update (h : a ~~> a') : (ownBaseIn a : IProp I B GF) ⊢ |==> ownBaseIn a' :=
   ownBaseIn_updV_eq (UpdV.of_update h)
-
-/-- A non-deterministic update of a discrete component. -/
-theorem ownBaseIn_updateP [ORA.Discrete A] {P : A → Prop} (h : a ~~>: P) :
-    (ownBaseIn a : IProp I B GF) ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownBaseIn a' :=
-  ownBaseIn_updV (UpdV.of_updateP h)
 
 instance ownBaseIn_persistent [CoreId a] : Persistent (ownBaseIn a : IProp I B GF) :=
   haveI := BaseIn.coreId_inj (B := B) a

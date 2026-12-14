@@ -61,9 +61,6 @@ instance (priority := low) le_max_right {a b c : I} [h : RankLe a c] :
     RankLe a (Rank.max b c) :=
   ⟨Rank.le_trans h.le (Rank.le_max_right b c)⟩
 
-/-- A strict comparison gives a successor on the left. -/
-theorem of_lt {a b : I} (h : a < b) : RankLe (Rank.succ a) b := ⟨Rank.succ_le_of_lt h⟩
-
 end RankLe
 
 end

@@ -4,7 +4,7 @@ import NoStepIndex.Model.Order.BIFix
 /-! # Fixed points stay at their rank
 
 The least and greatest fixed points of a monotone operator on families of propositions
-(`NoStepIndex/Model/Order/BIFix.lean`) quantify over *all* candidate families, so the closure of
+(`Model/Order/BIFix.lean`) quantify over *all* candidate families, so the closure of
 `Fits` under quantifiers (`Fits.forall`, `Fits.exists`) does not apply to them directly. They
 still fit at a rank `r` whenever the operator preserves fitting at `r` (`fits_lfp`, `fits_gfp`).
 
@@ -33,16 +33,6 @@ variable {r : I}
 
 /-! ## A complete sublattice -/
 
-/-- `Fits r` is closed under the meets of the lattice of propositions. -/
-theorem fits_sInf {s : IProp I B GF → Prop} (h : ∀ P, s P → Fits r P) :
-    Fits r (Lattice.sInf s) :=
-  Fits.sForall h
-
-/-- `Fits r` is closed under the joins of the lattice of propositions. -/
-theorem fits_sSup {s : IProp I B GF → Prop} (h : ∀ P, s P → Fits r P) :
-    Fits r (Lattice.sSup s) :=
-  Fits.sExists h
-
 /-- Families that fit at every good index are closed under the meets of the lattice of
 families. -/
 theorem fits_sInf_apply {A : Type _} {G : A → Prop} {s : (A → IProp I B GF) → Prop}
@@ -56,18 +46,6 @@ theorem fits_sSup_apply {A : Type _} {G : A → Prop} {s : (A → IProp I B GF) 
     (h : ∀ X, s X → ∀ a, G a → Fits r (X a)) (a : A) (ha : G a) :
     Fits r (Lattice.sSup s a) :=
   Fits.sExists fun _ ⟨X, hX, e⟩ => e ▸ h X hX a ha
-
-/-- The lattice greatest fixed point of a monotone operator that preserves `Fits r` fits at `r`
-(the closure form). -/
-theorem fits_lattice_gfp {F : IProp I B GF → IProp I B GF} (hF : Lattice.Monotone F)
-    (hFS : ∀ P, Fits r P → Fits r (F P)) : Fits r (Lattice.gfp F) :=
-  Lattice.gfp_mem_of_sInf_closed hF (fun _ => fits_sInf) hFS
-
-/-- The lattice least fixed point of a monotone operator that preserves `Fits r` fits at `r`
-(the closure form). -/
-theorem fits_lattice_lfp {F : IProp I B GF → IProp I B GF} (hF : Lattice.Monotone F)
-    (hFS : ∀ P, Fits r P → Fits r (F P)) : Fits r (Lattice.lfp F) :=
-  Lattice.lfp_mem_of_sSup_closed hF (fun _ => fits_sSup) hFS
 
 /-! ## Fixed points -/
 

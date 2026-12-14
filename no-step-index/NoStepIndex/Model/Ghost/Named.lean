@@ -6,13 +6,12 @@ import NoStepIndex.Model.Ghost.In
 `GNamed F` is the constructor of finite maps from ghost names to elements of `F` (Iris-Lean's
 `GenMap`). `own r γ a` owns the element `a` of `F` under the name `γ`, at rank `r`. A fresh name
 is allocated for any valid element (`own_alloc`, from `GenMap.alloc_updV` of
-`NoStepIndex/Model/Ghost/Names.lean`). -/
+`Model/Ghost/Names.lean`). -/
 
 noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred
-open ORA (core pcore unit)
 
 universe w u v
 

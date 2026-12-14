@@ -9,14 +9,13 @@ the order, updates and the elements that are their own core. A constructor is a 
 itself (`GhostIn.refl`) and of a product that has it on either side (`GhostIn.left`,
 `GhostIn.right`), so a world for several libraries is the product of their constructors.
 
-`ownIn r a` owns an element `a` of the component `F` of the ghost state of rank `r`, and
-`ownGhostIn f` a family at all ranks at once. Their laws are those of `ownAt` and `ownGhost`. -/
+`ownIn r a` owns an element `a` of the component `F` of the ghost state of rank `r`, with the
+laws of `ownAt`, and `ownGhostIn f` a family at all ranks at once. -/
 
 noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Pred
-open ORA (core pcore unit)
 
 universe w u v
 

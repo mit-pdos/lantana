@@ -5,8 +5,8 @@ import NoStepIndex.Model.Ghost.Own
 
 Ghost state with names is a finite map from names to elements of an algebra (Iris-Lean's
 `GenMap`). This file has what both kinds of named ghost state need of finite maps, the first-order
-kind in the base (`NoStepIndex/Model/Ghost/Base.lean`) and the higher-order kind at a rank
-(`NoStepIndex/Model/Ghost/Named.lean`): a singleton is valid exactly when its element is
+kind in the base (`Model/Ghost/Base.lean`) and the higher-order kind at a rank
+(`Model/Ghost/Named.lean`): a singleton is valid exactly when its element is
 (`GenMap.singleton_valid_iff`), it is its own core when its element is
 (`GenMap.singleton_coreId`), it is not below the unit (`GenMap.not_singleton_ord_unit`), an update
 of its element is an update of it (`GenMap.singleton_updV`), and the unit updates to a singleton
@@ -17,7 +17,6 @@ noncomputable section
 
 namespace NoStepIndex
 open Iris ORA
-open ORA (core pcore unit)
 
 /-- Ghost names. -/
 abbrev GName := Nat
