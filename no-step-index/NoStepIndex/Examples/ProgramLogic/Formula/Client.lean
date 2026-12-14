@@ -37,9 +37,9 @@ knowledge is read by its code (`Encoded.read`, in `skip_known`).
 
 **The closed theorem.** `Safe` says that, from the empty heap, no thread of a reachable
 configuration of `demo` is stuck: it mentions no syntax, knowledge or world. It holds at every
-such level (`exchange_safe`), so at the world of the examples (`Cells.exchange_safe`,
+such level (`exchange_safe`), so at the world of the examples (`Factorial.exchange_safe`,
 `Examples/ProgramLogic/Formula/Factorial.lean`) and at a second assembly with a fragment and a
-type constructor of a third party (`FormulaLink.safety`, `Examples/ProgramLogic/Formula/Link.lean`).
+type constructor of a third party (`Link.safety`, `Examples/ProgramLogic/Formula/Link.lean`).
 
 | Statement | Here |
 |---|---|
@@ -57,8 +57,7 @@ type constructor of a third party (`FormulaLink.safety`, `Examples/ProgramLogic/
 noncomputable section
 
 namespace NoStepIndex
-namespace FormulaClient
-open Formula
+namespace Formula.Client
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -225,7 +224,7 @@ theorem exchange_safe {S : Signature.{1}} {T : TyOps.{0}} {Mask : Type 1} {B : T
   exact (pwp_adequacy_heap (S := L.domain) (d := L.claims.dec L.known) (φ := fun _ => True) h
     es σ hsteps).1
 
-end FormulaClient
+end Formula.Client
 end NoStepIndex
 
 end

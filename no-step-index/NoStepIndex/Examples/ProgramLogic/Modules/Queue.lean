@@ -5,7 +5,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 /-! # The queue by knowledge
 
 The implementation of the contracts of a queue (`Examples/ProgramLogic/Modules/Contracts.lean`)
-by the task queue whose tasks are known claims (`TaskQueueKnown`,
+by the task queue whose tasks are known claims (`QueueLibrary.TaskQueue`,
 `Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`), at the HeapLang world of the formula
 language (`Examples/ProgramLogic/Formula/World.lean`; `docs/two-foundations.md`, §5). The
 implementation of the queue discharges here what the clients and the providers assumed. With its
@@ -13,55 +13,52 @@ registration rule (`Examples/ProgramLogic/Modules/QueueRegistration.lean`) and i
 (`Examples/ProgramLogic/Modules/QueueLink.lean`), it is where the formula language appears in the
 modules verified apart.
 
-**The tasks are claims.** The claim of a task (`task f a`) is about the call `f a`, at the full
-mask, with the postcondition `True`; it is the claim of a family of codes (`Encoded.claim`). At a
-knowledge `G`, a task is a claim of `G`: `isTask G f a = G (task f a)`. The tasks of the contracts
-are those of what is known, `isTask FormulaWorld.known`.
+**The tasks are claims.** The claim of a task (`task f a`, of the world) is about the call `f a`, at
+the full mask, with the postcondition `True`; it is the claim of a family of codes
+(`Encoded.claim`). At a knowledge `G`, a task is a claim of `G`: `isTask G f a = G (task f a)`. The
+tasks of the contracts are those of what is known, `isTask Formula.World.known`.
 
 **The invariant is a code.** The body of the lock invariant of the queue `(#l, #c)` at `G`
 (`body l c G`) is the lock of `l` over the list in `c`, whose elements are tasks with their claims
-of `G` (`TaskQueueKnown.element`). It is written once, as that proposition, by the constructors of
-codes: an element is two values of data, a fact and a call leaf (`elementCode`), the content a
-list of values, a native points-to of the list and the finite separating conjunction of its
-elements (`contentCode`), and the body the lock held or free, two native points-to of the flag,
-the content next to the free one (`bodyCode`). Each code has its meaning stated as the
-proposition of the layout (`Encoded.stated`): by computation, but for the finite separating
-conjunction, whose meaning is the iterated one by `Encoded.bigSep_pred`. Its formula is a name of
-rank `0`, and at every global knowledge the name reads as the body: that is the layout of the
-queue (`layout`). The handle of a queue `q` is the invariant of that name, for the two cells of
-`q` (`isQueue`). No proof below sees the formula.
+of `G` (`QueueLibrary.TaskQueue.element`). It is written once, as that proposition, by the
+constructors of codes: an element is two values of data, a fact and a call leaf (`elementCode`), the
+content a list of values, a native points-to of the list and the finite separating conjunction of
+its elements (`contentCode`), and the body the lock held or free, two native points-to of the flag,
+the content next to the free one (`bodyCode`). Each code has its meaning stated as the proposition
+of the layout (`Encoded.stated`): by computation, but for the finite separating conjunction, whose
+meaning is the iterated one by `Encoded.bigSep_pred`. Its formula is a name of rank `0`, and at
+every global knowledge the name reads as the body: that is the layout of the queue (`layout`). The
+handle of a queue `q` is the invariant of that name, for the two cells of `q` (`isQueue`). No proof
+below sees the formula.
 
 **The contracts.** At every global knowledge `G` and against every interface, `put` sends a task
 of `G` (`sendAt`), and `run` runs the queue given that the tasks of `G` run (`pollAt`); against
 the interface of `G`, a task of `G` runs by the licence of `G` (`callAt`). These are what the
 registration rule uses. At what is known, against the empty interface (`closedWp`, the weakest
 precondition at what is known at the full mask), they give the contracts of the queue with the
-tasks `isTask FormulaWorld.known` (`send`, `poll`, `call`), and `init` creates a queue
+tasks `isTask Formula.World.known` (`send`, `poll`, `call`), and `init` creates a queue
 (`start`). -/
 
 noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Queue
-open Formula FormulaWorld
+open Formula Formula.World
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
-open TaskQueue (putV runTaskV initV listVal)
-open TaskQueueKnown (Layout element)
-open Lock (lockBody)
-open LockedQueue (content)
+open Modules.Contracts
+open QueueLibrary.Code (putV runTaskV initV listVal)
+open QueueLibrary.TaskQueue (Layout element)
+open QueueLibrary.Lock (lockBody)
+open QueueLibrary.LockedQueue (content)
 
 /-! ## The tasks and the invariant -/
 
-/-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
-abbrev task (f a : Val) : C :=
-  Encoded.claim (L := level) full hl(v(&f) v(&a)) (fun _ => Encoded.fact True)
-
 /-- The tasks at the knowledge `G`: `isTask G f a` is the claim of `G` that `f a` is a task. -/
-abbrev isTask (G : Know) : Task Logic := fun f a => G (task f a)
+abbrev isTask (G : Know) : Contracts.Task Logic := fun f a => G (task f a)
 
 /-- The body of the lock invariant of the queue `(#l, #c)` at the knowledge `G`: the lock of `l`
 over the list in `c`, whose elements are tasks with their claims of `G`. -/
@@ -70,7 +67,7 @@ abbrev body (l c : Loc) (G : Know) : Logic :=
 
 /-- The code of an element of the queue: two values `f` and `a`, the fact that the element is the
 pair of them, and the call leaf of the task `task f a`. Its meaning is stated: the element of the
-layout (`TaskQueueKnown.element`). -/
+layout (`QueueLibrary.TaskQueue.element`). -/
 abbrev elementCode (t : Val) : Encoded level :=
   (Encoded.existsData fun f : Val => Encoded.existsData fun a : Val =>
     (Encoded.fact (t = hl_val((&f, &a)))).sep (Encoded.call (task f a))).stated
@@ -78,8 +75,8 @@ abbrev elementCode (t : Val) : Encoded level :=
 
 /-- The code of the content of the queue: a list in the cell `c`, a native points-to, and the
 separating conjunction of the codes of its elements. Its meaning is stated: the content of the
-layout (`LockedQueue.content`), equal to the computed one by the meaning of a finite separating
-conjunction (`Encoded.bigSep_pred`). -/
+layout (`QueueLibrary.LockedQueue.content`), equal to the computed one by the meaning of a finite
+separating conjunction (`Encoded.bigSep_pred`). -/
 abbrev contentCode (c : Loc) : Encoded level :=
   (Encoded.existsData fun ts : List Val =>
     (pt c (listVal ts)).sep (Encoded.bigSep elementCode ts)).stated
@@ -109,7 +106,7 @@ abbrev isQueue (q : Val) : Logic :=
 
 /-- The program logic of the queue: the weakest precondition at what is known, at the full mask
 (`wp full`), against the empty interface. -/
-abbrev closedWp : Wp Logic := plainWp domain (claims.dec FormulaWorld.known) ∅
+abbrev closedWp : Wp Logic := plainWp domain (claims.dec Formula.World.known) ∅
 
 /-! ## The operations at every global knowledge -/
 
@@ -156,12 +153,13 @@ end Global
 /-! ## The contracts at what is known -/
 
 /-- **Creating a queue** at what is known: `init` allocates the two cells and the handle, forks
-the worker, and returns the queue (`TaskQueueKnown.init`, at the layout of every pair of
+the worker, and returns the queue (`QueueLibrary.TaskQueue.init`, at the layout of every pair of
 cells). -/
 theorem start : Start closedWp isQueue initV where
   start Φ := by
-    refine Entails.trans ?_ (TaskQueueKnown.init (mk := fun l c => (bodyCode l c).form) layout
-      (sub _) NSet.infinite_univ (Φ := Φ))
+    refine Entails.trans ?_
+      (QueueLibrary.TaskQueue.init (mk := fun l c => (bodyCode l c).form) layout
+        (sub _) NSet.infinite_univ (Φ := Φ))
     iintro HΦ %l %c #Hq
     iapply HΦ
     imodintro
@@ -172,11 +170,12 @@ theorem start : Start closedWp isQueue initV where
 
 /-- **A task runs** at what is known: a known claim gives the weakest precondition at what is
 known (`Encoded.execute`). -/
-theorem call : Call closedWp (isTask FormulaWorld.known) where
+theorem call : Call closedWp (isTask Formula.World.known) where
   call f a := Encoded.execute (L := level) full hl(v(&f) v(&a)) (fun _ => Encoded.fact True)
 
 /-- **Putting a task** at what is known: `sendAt` at what is known, a global knowledge. -/
-theorem send : Send closedWp isQueue (isTask FormulaWorld.known) putV := sendAt level.global_known ∅
+theorem send : Send closedWp isQueue (isTask Formula.World.known) putV :=
+  sendAt level.global_known ∅
 
 /-- **Running a queue** at what is known: `pollAt` at what is known, where the tasks run by
 `call`. -/

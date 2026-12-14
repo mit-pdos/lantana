@@ -45,7 +45,7 @@ uses to admit it. -/
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules
+namespace Modules.Contracts
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -151,5 +151,5 @@ abbrev plainWp {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option
     (J : Iface PROP Nm Exp Val) : Wp PROP :=
   fun e Φ => pwp S d J ⊥ S e Φ
 
-end Modules
+end Modules.Contracts
 end NoStepIndex

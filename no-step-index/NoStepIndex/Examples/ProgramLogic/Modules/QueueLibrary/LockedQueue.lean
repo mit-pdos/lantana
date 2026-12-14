@@ -18,14 +18,14 @@ that contains its names, and at all hypotheses. -/
 noncomputable section
 
 namespace NoStepIndex
-namespace LockedQueue
+namespace QueueLibrary.LockedQueue
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QProp Cfg QIface putV takeV listVal listVal_nil listVal_cons)
-open Lock (gwp_acquire gwp_release)
+open QueueLibrary.Code (QProp Cfg QIface putV takeV listVal listVal_nil listVal_cons)
+open QueueLibrary.Lock (gwp_acquire gwp_release)
 
 universe u
 
@@ -152,7 +152,7 @@ theorem gwp_take (hL : Lock.Access S d M l (content T c) R) (hE : NSet.Subset M 
 
 end Ops
 
-end LockedQueue
+end QueueLibrary.LockedQueue
 end NoStepIndex
 
 end

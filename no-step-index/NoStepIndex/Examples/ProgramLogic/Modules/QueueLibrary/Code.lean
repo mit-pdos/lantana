@@ -27,7 +27,7 @@ weakest precondition, and the interfaces `QIface`. -/
 noncomputable section
 
 namespace NoStepIndex
-namespace TaskQueue
+namespace QueueLibrary.Code
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
@@ -98,7 +98,7 @@ abbrev QIface (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u
     [∀ X, UCMRA (GF X)] : Type u :=
   Iface (QProp I B GF) (IName I) Exp Val
 
-end TaskQueue
+end QueueLibrary.Code
 end NoStepIndex
 
 end

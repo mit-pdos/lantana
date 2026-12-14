@@ -46,9 +46,7 @@ say that every handle distinguishes every two names.
 noncomputable section
 
 namespace NoStepIndex
-namespace FormulaWorld
-namespace NoRewriteUnderHandle
-open Formula
+namespace Formula.NoRewriteUnderHandle
 open Iris Iris.BI ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
@@ -139,8 +137,7 @@ theorem eval_inv_wandCode (c : Cl) (N : Name → Prop) (G G' : Know) :
 
 end AnyLevel
 
-end NoRewriteUnderHandle
-end FormulaWorld
+end Formula.NoRewriteUnderHandle
 end NoStepIndex
 
 end

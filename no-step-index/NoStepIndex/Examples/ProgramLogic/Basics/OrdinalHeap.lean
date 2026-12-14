@@ -27,7 +27,7 @@ the propositions `OProp GF` in `Type 1` (`docs/two-foundations.md` §2).
 noncomputable section
 
 namespace NoStepIndex
-namespace OrdinalHeap
+namespace Basics.OrdinalHeap
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
@@ -154,7 +154,7 @@ theorem counterProg_safe (es' : List Exp) (σ' : State)
   pwp_adequacy_heap (I := Ordinal.{0}) (G := Unit) (GF := Over NoNames RegF)
     (counterProg_spec (D := noNamesDec) NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
 
-end OrdinalHeap
+end Basics.OrdinalHeap
 end NoStepIndex
 
 end

@@ -27,7 +27,7 @@ tower, for any world that has them as a component (`[InvIn GF U]`;
 noncomputable section
 
 namespace NoStepIndex
-namespace NestedExamples
+namespace Basics.Nested
 open Iris Iris.BI Iris.ProofMode ORA
 
 universe v
@@ -255,7 +255,7 @@ example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (t : B) (ht : ¬�
 
 end StoredUpdate
 
-end NestedExamples
+end Basics.Nested
 end NoStepIndex
 
 end

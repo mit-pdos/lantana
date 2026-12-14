@@ -52,7 +52,7 @@ noncomputable section
 
 namespace NoStepIndex
 namespace Foundations.CallbackTower
-open Callback
+open Foundations.Callback
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)

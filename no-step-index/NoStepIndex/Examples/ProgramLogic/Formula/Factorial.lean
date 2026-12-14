@@ -42,16 +42,15 @@ a cell, exchanges once and runs the occupant is safe from the empty heap (`excha
 noncomputable section
 
 namespace NoStepIndex
-namespace FormulaWorld
-namespace Cells
-open Formula
+namespace Formula.Factorial
+open Formula.World
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 open Foundations.Callback (exchange)
-open KnotFactorial (factorial factorial_succ factV)
+open Knowledge.KnotFactorial (factorial factorial_succ factV)
 
 /-- The claim of the factorial: the call `f #n` returns `#(factorial n)`. -/
 abbrev factCall (f : Val) (n : Nat) : C :=
@@ -67,7 +66,7 @@ abbrev taskCell (l : Loc) : Encoded level := makeCell l Unit fun f _ => task f h
 /-- **The factorial through the cell is known at every argument**, from the handle of the cell:
 the recursive call is a claim of the global knowledge, run through the licence. -/
 theorem factorial_known (l : Loc) (n : Nat) :
-    (factCell l).handle NSet.univ ⊢ known (factCall (factV l) n) := by
+    (factCell l).handle NSet.univ ⊢ World.known (factCall (factV l) n) := by
   refine claims.known_intro_pure_step (S := domain) (J := ∅) (c := factCall (factV l) n)
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
   change (factCell l).handle NSet.univ ⊢
@@ -114,7 +113,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
 /-- **Allocate the cell of the factorial**, at what is known, from a body that uses its handle. -/
 theorem install_fact (l : Loc) :
     l ↦ factV l ⊢
-      fupd domain (claims.dec known) domain domain ((factCell l).handle NSet.univ) := by
+      fupd domain (claims.dec World.known) domain domain ((factCell l).handle NSet.univ) := by
   iintro Hl
   iapply (factCell l).inv_alloc_self level.global_known NSet.infinite_univ
   iintro #H
@@ -130,7 +129,7 @@ theorem install_fact (l : Loc) :
 theorem call_fact (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ wp full hl((!#l) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := by
-  show _ ⊢ pwp domain (claims.dec known) ∅ ⊥ domain _ _
+  show _ ⊢ pwp domain (claims.dec World.known) ∅ ⊥ domain _ _
   iintro #Hinv
   hl_bind
   imod (factCell l).inv_acc level.global_known (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
@@ -142,7 +141,7 @@ theorem call_fact (l : Loc) (n : Nat) :
     · iexact Hl
     · iexact Hf
   imodintro
-  have exec : known (factCall f n) ⊢ wp full hl(v(&f) #(n))
+  have exec : World.known (factCall f n) ⊢ wp full hl(v(&f) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := Encoded.execute _ _ _
   iapply exec
   iapply Hf $$ %n
@@ -150,15 +149,15 @@ theorem call_fact (l : Loc) (n : Nat) :
 /-- **The knot computes the factorial**: allocate a cell, store the factorial through the cell
 into it, allocate its invariant and call its content at `#5`. -/
 theorem factorial_main :
-    ⊢ wp full KnotFactorial.main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
-  show ⊢ pwp domain (claims.dec known) ∅ ⊥ domain KnotFactorial.main _
-  unfold KnotFactorial.main
+    ⊢ wp full Knowledge.KnotFactorial.main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
+  show ⊢ pwp domain (claims.dec World.known) ∅ ⊥ domain Knowledge.KnotFactorial.main _
+  unfold Knowledge.KnotFactorial.main
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
   hl_bind
-  rw [← KnotFactorial.factV_def]
+  rw [← Knowledge.KnotFactorial.factV_def]
   iapply gwp_store $$ Hl
   iintro Hl
   hl_pures
@@ -170,26 +169,25 @@ theorem factorial_main :
 
 /-- **From the empty heap, no thread gets stuck, and the main thread returns `#120`.** -/
 theorem factorial_result (es : List Exp) (σ : State)
-    (hsteps : ([KnotFactorial.main], (default : State)) -·->ₜₚ* (es, σ)) :
+    (hsteps : ([Knowledge.KnotFactorial.main], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ e ∈ es, NotStuck (e, σ)) ∧ ∀ v, es.head? = some (ofVal v) → v = hl_val(#120) :=
-  pwp_adequacy_heap (S := domain) (d := claims.dec known) (φ := fun v => v = hl_val(#120))
+  pwp_adequacy_heap (S := domain) (d := claims.dec World.known) (φ := fun v => v = hl_val(#120))
     factorial_main es σ hsteps
 
 /-- **`exchange l` is a known task**, from the handle of its cell: the client at the level of the
-world (`FormulaClient.exchange_known`). -/
+world (`Client.exchange_known`). -/
 theorem exchange_known (l : Loc) :
-    (taskCell l).handle NSet.univ ⊢ known (task (exchange l) hl_val(#())) :=
-  FormulaClient.exchange_known level full rfl l
+    (taskCell l).handle NSet.univ ⊢ World.known (task (exchange l) hl_val(#())) :=
+  Client.exchange_known level full rfl l
 
 /-- **The program is safe** from the empty heap: no thread ever gets stuck
-(`FormulaClient.exchange_safe`, at the level of the world). -/
+(`Client.exchange_safe`, at the level of the world). -/
 theorem exchange_safe (es : List Exp) (σ : State)
     (hsteps : ([Foundations.Callback.demo], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ e ∈ es, NotStuck (e, σ) :=
-  FormulaClient.exchange_safe level full rfl es σ hsteps
+  Client.exchange_safe level full rfl es σ hsteps
 
-end Cells
-end FormulaWorld
+end Formula.Factorial
 end NoStepIndex
 
 end

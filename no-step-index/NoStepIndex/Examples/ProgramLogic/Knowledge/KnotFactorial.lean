@@ -91,13 +91,13 @@ task `StoredTask.skipV`). No step-index and no later modality appear anywhere.
 noncomputable section
 
 namespace NoStepIndex
-namespace KnotFactorial
+namespace Knowledge.KnotFactorial
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open StoredTask (CellLabel TBase TU TProp cellInv)
+open Knowledge.StoredTask (CellLabel TBase TU TProp cellInv)
 
 /-! ## The factorial -/
 
@@ -514,7 +514,7 @@ theorem main_total : Relation.StronglyNormalizing ErasedStep ([main], (default :
   twp_total_heap (S := below (Rank.succ (0 : Nat))) (d := factDecT (I := Nat) (B := TBase) 0)
     (main_twp (N := fun _ => True) NSet.infinite_univ)
 
-end KnotFactorial
+end Knowledge.KnotFactorial
 end NoStepIndex
 
 end

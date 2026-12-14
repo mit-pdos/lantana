@@ -36,7 +36,7 @@ noncomputable section
 
 namespace NoStepIndex
 namespace Foundations.CallbackDecoder
-open Callback CallbackTower
+open Foundations.Callback Foundations.CallbackTower
 open Iris Iris.BI
 open Iris.HeapLang (Loc Val)
 

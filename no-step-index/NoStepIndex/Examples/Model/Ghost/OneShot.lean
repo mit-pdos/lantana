@@ -24,17 +24,17 @@ open Iris
 
 /-- The one-shot cell, the library's `Option (Csum (Excl Unit) Unit)`. It is a definition with
 its own instances, so that instance terms stay small. -/
-def OneShot : Type := Option (Csum (Excl Unit) Unit)
+def Ghost.OneShot : Type := Option (Csum (Excl Unit) Unit)
+
+namespace Ghost.OneShot
 
 /-- `OneShot` is a unital resource algebra, with unit `empty`. -/
-instance OneShot.instUCMRA : UCMRA OneShot :=
+instance instUCMRA : UCMRA OneShot :=
   inferInstanceAs (UCMRA (Option (Csum (Excl Unit) Unit)))
 
 /-- The order of `OneShot` is the extension order. -/
-instance OneShot.instIsInc : IsInc OneShot :=
+instance instIsInc : IsInc OneShot :=
   inferInstanceAs (IsInc (Option (Csum (Excl Unit) Unit)))
-
-namespace OneShot
 
 /-- The unit: no token. -/
 def empty : OneShot := none
@@ -78,7 +78,7 @@ theorem eq_shot_of_ord (h : shot ≼ₒ y) (hy : ✓ y) : y = shot := by
   · rfl
   all_goals first | rfl | exact hy.elim
 
-end OneShot
+end Ghost.OneShot
 
 end NoStepIndex
 

@@ -15,11 +15,12 @@ the program: the theorem is one of safety. -/
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules
+namespace Modules.Application
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
+open Modules.Contracts
 
 /-- The application, over the operations `init`, `put` and `run` of a queue: create a queue,
 allocate the counter `y` and the cell `x` of the pump, schedule the counter and the pump behind
@@ -75,5 +76,5 @@ theorem application_wp (start : Start (plainWp S d J) H init)
   hl_value
   ipureintro; rfl
 
-end Modules
+end Modules.Application
 end NoStepIndex

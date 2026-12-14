@@ -19,15 +19,16 @@ provider uses one hypothesis of the rule:
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules
+namespace Modules.Providers
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
+open Modules.Contracts
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
   {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP}
-  {J : Iface PROP Nm Exp Val} {H : Handle PROP} {T : Task PROP} {put run : Val}
+  {J : Iface PROP Nm Exp Val} {H : Handle PROP} {T : Contracts.Task PROP} {put run : Val}
 
 /-! ## The pump -/
 
@@ -146,5 +147,5 @@ theorem registerAdapter (r : Registration H T put run) : Adapter T where
     intro Nm K reg S d J U send poll call embed self
     exact (sep_mono_right (embed f a)).trans (throughBody_wp call x f a)
 
-end Modules
+end Modules.Providers
 end NoStepIndex

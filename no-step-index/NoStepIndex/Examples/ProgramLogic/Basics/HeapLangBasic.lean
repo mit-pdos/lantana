@@ -17,7 +17,7 @@ decoder `d` and the heap interface: no model is needed. The partial weakest prec
    opened around atomic steps; the value the main thread reads is one of the two written. -/
 
 namespace NoStepIndex
-namespace HeapLangBasic
+namespace Basics.HeapLangBasic
 open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit Binder)
@@ -203,5 +203,5 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
     · exact Or.inl rfl
     · exact Or.inr rfl
 
-end HeapLangBasic
+end Basics.HeapLangBasic
 end NoStepIndex

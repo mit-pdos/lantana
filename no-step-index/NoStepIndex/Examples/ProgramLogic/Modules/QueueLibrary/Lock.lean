@@ -20,13 +20,13 @@ knowledges of a family of claims. Safety only (partial `pwp`): `acquire` may spi
 noncomputable section
 
 namespace NoStepIndex
-namespace Lock
+namespace QueueLibrary.Lock
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QProp Cfg QIface acquireV releaseV)
+open QueueLibrary.Code (QProp Cfg QIface acquireV releaseV)
 
 universe u
 
@@ -215,7 +215,7 @@ theorem lockInvU_alloc (he : d ⟨r, .inr u⟩ = lockBody c P) (hN : NSet.Infini
 
 end Name
 
-end Lock
+end QueueLibrary.Lock
 end NoStepIndex
 
 end

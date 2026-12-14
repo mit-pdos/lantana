@@ -29,7 +29,7 @@ known at its level, as a closed result of a lower world imported by the level ab
 | Statement | Here |
 |---|---|
 | the world of the library: base, propositions, domain | `Base`, `Logic`, `Meaning`, `domain` |
-| the reader, its call, the answer | `reader`, `readCall`, `answer` |
+| the reader, its call, the answer | `reader`, `readCall`, `Answer` |
 | the private invariant | `body`, `cellInv` |
 | allocate the invariant | `cellInv_alloc` |
 | **the call of the reader returns `#42`, at every decoder** | `read` | -/
@@ -37,7 +37,7 @@ known at its level, as a closed result of a lower world imported by the level ab
 noncomputable section
 
 namespace NoStepIndex
-namespace PrivateReader
+namespace Formula.PrivateReader
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -66,7 +66,7 @@ def reader (x : Loc) : Val := hl_val(λ _, !#x)
 abbrev readCall (x : Loc) : Exp := hl(v(&(reader x)) #())
 
 /-- The answer: the value is `#42`. -/
-def answer (v : Val) : Prop := v = hl_val(#42)
+def Answer (v : Val) : Prop := v = hl_val(#42)
 
 section
 variable {I : Type u} [Rank I]
@@ -93,7 +93,7 @@ theorem cellInv_alloc :
 close. -/
 theorem read :
     cellInv T x ⊢
-      pwp (domain I) (dec D) ∅ ⊥ (domain I) (readCall x) (fun v => iprop(⌜answer v⌝)) := by
+      pwp (domain I) (dec D) ∅ ⊥ (domain I) (readCall x) (fun v => iprop(⌜Answer v⌝)) := by
   unfold readCall
   iintro #H
   hl_rec
@@ -108,7 +108,7 @@ theorem read :
 
 end
 
-end PrivateReader
+end Formula.PrivateReader
 end NoStepIndex
 
 end

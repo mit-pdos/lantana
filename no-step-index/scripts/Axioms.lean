@@ -76,12 +76,12 @@ def mainTheorems : Array Name := #[
   -- its limits (`Examples/ProgramLogic/Formula/`): the plain weakest precondition at what is
   -- known does not give the known claim, nor the rules of the negative and mixed positions; no
   -- import within one rank; two formulas that read alike have distinct tags
-  ``NoStepIndex.FormulaWorld.NoRewriteUnderHandle.equal_reading_distinct_tags,
-  ``NoStepIndex.FormulaWorld.PlainNotKnown.not_known_of_plain,
-  ``NoStepIndex.FormulaWorld.PlainNotKnown.not_negative_elim_plain,
-  ``NoStepIndex.FormulaWorld.PlainNotKnown.not_mixed_intro_plain,
-  ``NoStepIndex.FormulaWorld.PlainNotKnownCall.not_known_of_plain_call,
-  ``NoStepIndex.FormulaWorld.NoSameRankImport.not_subWorld_top]
+  ``NoStepIndex.Formula.NoRewriteUnderHandle.equal_reading_distinct_tags,
+  ``NoStepIndex.Formula.PlainNotKnown.not_known_of_plain,
+  ``NoStepIndex.Formula.PlainNotKnown.not_negative_elim_plain,
+  ``NoStepIndex.Formula.PlainNotKnown.not_mixed_intro_plain,
+  ``NoStepIndex.Formula.PlainNotKnownCall.not_known_of_plain_call,
+  ``NoStepIndex.Formula.NoSameRankImport.not_subWorld_top]
 
 run_cmd do
   let env ← getEnv

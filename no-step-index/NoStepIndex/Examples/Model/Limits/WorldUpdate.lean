@@ -23,12 +23,13 @@ are invalid. Shooting `p` to `d` is frame preserving (`ownM_pending_shot`). With
 As `P ⊢ P ∨ K ⊢ True`, `W ↦ U_W(K)` is neither monotone nor antitone for entailment. -/
 
 namespace NoStepIndex
-namespace WorldUpdate
+namespace Limits.WorldUpdate
 open Iris Iris.BI ORA Pred
 
 noncomputable section
 
-open OneShot
+open Ghost (OneShot)
+open Ghost.OneShot
 
 /-! ## The world-relative update -/
 
@@ -121,5 +122,5 @@ theorem not_antitone_worldUpd :
 
 end
 
-end WorldUpdate
+end Limits.WorldUpdate
 end NoStepIndex

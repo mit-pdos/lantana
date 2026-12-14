@@ -40,7 +40,7 @@ instances of the three fragments. The base is the heap, and the ghost state is t
 whose names are the formulas of this signature. At this level:
 
 * the client's closed theorem holds by instantiation (`safety`), as it holds at the world of the
-  examples (`FormulaWorld.Cells.exchange_safe`, `Examples/ProgramLogic/Formula/Factorial.lean`):
+  examples (`Factorial.exchange_safe`, `Examples/ProgramLogic/Formula/Factorial.lean`):
   the same statement at two assemblies, which is what linking is;
 * a quantifier over `List (Option Raw)` and over `Option (Raw → Raw)`, the type constructor of
   the assembly inside and outside the built-in ones, and over the types of data themselves
@@ -75,8 +75,7 @@ universe u v l x
 
 /-! ## The conjunction, a fragment of a third party -/
 
-namespace FormulaLink
-open Formula
+namespace Formula.Link
 
 /-- **The fragment of the conjunction**: one operation, with two children. -/
 abbrev conjunction : Fragment.{x} := ⟨PUnit, fun _ _ => Side⟩
@@ -104,10 +103,10 @@ attribute [instance] Conjunction.installed
 
 end Conjunction
 
-end FormulaLink
+end Formula.Link
 
 namespace Formula.Encoded
-open FormulaLink
+open Formula.Link
 
 variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
@@ -137,8 +136,7 @@ end Formula.Encoded
 
 /-! ## The second assembly -/
 
-namespace FormulaLink
-open Formula
+namespace Formula.Link
 
 /-- **The type constructors of the assembly**: one unary constructor, `Option`, on any code. -/
 def optionOps : TyOps.{0} where
@@ -218,9 +216,9 @@ instance instConjunctionLevel : Conjunction level :=
 /-! ## The client, and the codes of the assembly -/
 
 /-- **The client at this assembly**: the program is safe from the empty heap
-(`FormulaClient.exchange_safe`, at the level and its full mask). -/
-theorem safety : FormulaClient.Safe :=
-  FormulaClient.exchange_safe level (MaskAt.full 0) rfl
+(`Client.exchange_safe`, at the level and its full mask). -/
+theorem safety : Client.Safe :=
+  Client.exchange_safe level (MaskAt.full 0) rfl
 
 /-- The meaning of an existential quantifier over `List (Option Raw)`: the type constructor of the
 assembly inside a built-in one, around the carrier. -/
@@ -254,7 +252,7 @@ theorem read_handleAndClaim (p : Encoded level) (N : Name → Prop)
     level.eval G (handleAndClaim p N c φ).form = iprop(p.handle N ∧ (G c ∗ ⌜φ⌝)) :=
   (handleAndClaim p N c φ).read G hG
 
-end FormulaLink
+end Formula.Link
 end NoStepIndex
 
 end

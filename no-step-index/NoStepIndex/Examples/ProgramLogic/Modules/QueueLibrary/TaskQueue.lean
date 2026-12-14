@@ -26,15 +26,15 @@ Safety only (partial `pwp`). -/
 noncomputable section
 
 namespace NoStepIndex
-namespace TaskQueueKnown
+namespace QueueLibrary.TaskQueue
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QProp Cfg QIface putV takeV runTaskV workerV initV listVal)
-open Lock (lockBody)
-open LockedQueue (content takePost)
+open QueueLibrary.Code (QProp Cfg QIface putV takeV runTaskV workerV initV listVal)
+open QueueLibrary.Lock (lockBody)
+open QueueLibrary.LockedQueue (content takePost)
 
 universe u w
 
@@ -227,7 +227,7 @@ theorem init (layouts : ∀ l c, Layout A S r (mk l c) l c key)
   imod h.alloc (E := S) hNS hN $$ [Hl Hc] with #Hq
   · isplitl [Hl]
     · iexact Hl
-    · rw [TaskQueue.listVal_nil]
+    · rw [Code.listVal_nil]
       iexact Hc
   iapply pwp_fork_hyp_reshape $$ []
   · iright
@@ -236,7 +236,7 @@ theorem init (layouts : ∀ l c, Layout A S r (mk l c) l c key)
   hl_value
   iapply H $$ Hq
 
-end TaskQueueKnown
+end QueueLibrary.TaskQueue
 end NoStepIndex
 
 end

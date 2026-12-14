@@ -23,7 +23,7 @@ registration cannot admit (`docs/two-foundations.md`, §5, "The limits"):
   so the body of a registered callback cannot open an invariant of its own. Such a callback is
   proved against the global knowledge directly, as a known claim, and put into the queue by
   `Send`: `exchange x`, which stores itself in the cell `x`, is a known task from the handle of
-  its cell (`FormulaWorld.Cells.exchange_known`, at the same world,
+  its cell (`Formula.Factorial.exchange_known`, at the same world,
   `Examples/ProgramLogic/Formula/Factorial.lean`: the callback proved once at an abstract
   signature, `Examples/ProgramLogic/Formula/Client.lean`, at the level of the world), and it is
   put into a queue from that handle (`scheduleExchange`).
@@ -37,14 +37,16 @@ registration cannot admit (`docs/two-foundations.md`, §5, "The limits"):
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules.Queue
-open Formula FormulaWorld
+namespace Modules.QueueLink
+open Formula Formula.World
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (putV runTaskV initV)
+open Modules.Contracts Modules.Application Modules.Facade Modules.Providers Modules.Queue
+open Modules.QueueRegistration
+open QueueLibrary.Code (putV runTaskV initV)
 open Foundations.Callback (exchange)
 
 /-- **The facade of the jobs on the queue**: `packageJobs`, at the queue's `send` and at the
@@ -59,19 +61,19 @@ theorem application_safe (es : List Exp) (σ : State)
     (steps : ([application initV putV runTaskV], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ e ∈ es, NotStuck (e, σ)) ∧
       (∀ v, es.head? = some (ofVal v) → v = hl_val(#37)) :=
-  pwp_adequacy_heap (S := domain) (d := claims.dec FormulaWorld.known)
+  pwp_adequacy_heap (S := domain) (d := claims.dec Formula.World.known)
     (φ := fun v => v = hl_val(#37)) (application_wp start jobs poll) es σ steps
 
 /-- **Put the callback that stores itself in a cell into a queue**, from the handle of its cell:
 `exchange x` is a known task, proved against the global knowledge directly
-(`FormulaWorld.Cells.exchange_known`), and `send` takes it. -/
+(`Formula.Factorial.exchange_known`), and `send` takes it. -/
 theorem scheduleExchange (q : Val) (x : Loc) (Φ : Val → Logic) :
-    iprop(□ isQueue q ∗ (Cells.taskCell x).handle NSet.univ ∗ Φ hl_val(#())) ⊢
+    iprop(□ isQueue q ∗ (Formula.Factorial.taskCell x).handle NSet.univ ∗ Φ hl_val(#())) ⊢
       closedWp hl(v(&putV) v(&q) v((&(exchange x), #()))) Φ :=
-  (sep_mono_right (sep_mono_left (Cells.exchange_known x))).trans
+  (sep_mono_right (sep_mono_left (Formula.Factorial.exchange_known x))).trans
     (send.send q (exchange x) hl_val(#()) Φ)
 
-end Modules.Queue
+end Modules.QueueLink
 end NoStepIndex
 
 end

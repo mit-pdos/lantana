@@ -55,8 +55,7 @@ open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
 
-namespace FormulaWorld
-open Formula
+namespace Formula.World
 
 /-- The base: the heap, and no further first-order ghost state. -/
 abbrev Base : Type := HeapCam Loc (Option Val) × Unit
@@ -151,7 +150,7 @@ abbrev makeCell (l : Loc) (A : Type) (c : Val → A → C) : Encoded level :=
     (pt l f).sep (Encoded.forallData fun a : A => Encoded.call (c f a)).box).stated
     fun G => iprop(∃ f : Val, l ↦ f ∗ □ (∀ a : A, G (c f a)))
 
-end FormulaWorld
+end Formula.World
 end NoStepIndex
 
 end

@@ -16,12 +16,13 @@ registration is assumed: the mailbox gives its jobs directly. -/
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules.Mailbox
+namespace Modules.MailboxLink
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
+open Modules.Application Modules.Facade Modules.Mailbox Modules.MailboxRun
 
 /-- **The application on the mailbox is safe** from the empty heap: no thread gets stuck, and a
 value of the main thread is `#37`. -/
@@ -32,5 +33,5 @@ theorem application_safe (es : List Exp) (σ : State)
   pwp_adequacy_heap (S := domain) (d := dec slotDec) (φ := fun v => v = hl_val(#37))
     (application_wp start (packageJobs send pump counter adapter) poll) es σ steps
 
-end Modules.Mailbox
+end Modules.MailboxLink
 end NoStepIndex

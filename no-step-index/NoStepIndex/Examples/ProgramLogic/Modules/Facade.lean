@@ -14,14 +14,15 @@ theorem packages the jobs of the queue by knowledge
 noncomputable section
 
 namespace NoStepIndex
-namespace Modules
+namespace Modules.Facade
 open Iris Iris.BI Iris.ProofMode
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
+open Modules.Contracts
 
 variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
-  {W : Wp PROP} {H : Handle PROP} {T : Task PROP} {put run : Val}
+  {W : Wp PROP} {H : Handle PROP} {T : Contracts.Task PROP} {put run : Val}
 
 /-- **The facade from the providers.** Scheduling the counter puts the task that `Counter` makes
 from the cell; scheduling the pump puts the task that `Adapter` makes from the cell and the task
@@ -53,5 +54,5 @@ theorem packageJobs (send : Send W H T put) (pump : Pump H T run)
         iexact Hq
     · iexact HΦ
 
-end Modules
+end Modules.Facade
 end NoStepIndex
