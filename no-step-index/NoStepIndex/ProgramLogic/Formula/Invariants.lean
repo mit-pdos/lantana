@@ -38,7 +38,7 @@ higher rank in the same way.
 | the handle of the invariant of a code | `Encoded.handle` |
 | open it, at a global knowledge | `Encoded.inv_acc` |
 | allocate it | `Encoded.inv_alloc`, `Encoded.inv_alloc_self` |
-| the fragment of the handles, its algebra, installed at a level | `handles`, `handle`, `Handles` |
+| the fragment of the handles, its algebra, installed at a level | `handles`, `handlesAlgebra`, `Handles` |
 | the code of the handle of a code | `Encoded.inv`, `Encoded.inv_pred` |
 | the masks below `Rank.succ r`, the full mask | `MaskAt`, `MaskAt.full` |
 | the level made from the algebras of a signature at the rank `r` | `Level.ground` | -/
@@ -142,16 +142,16 @@ variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signatur
 /-- **The algebra of the handles** at the rank `r`: the node of the namespace `N` is the handle
 of the invariant of the formula of its child in `N`. It observes the formula of the child and
 ignores its meaning. -/
-def handle : Algebra Mask Expr Val S B GF r handles.{max u v l} where
+def handlesAlgebra : Algebra Mask Expr Val S B GF r handles.{max u v l} where
   run N kids _ := invU N.down r (kids ⟨⟩)
   fits _ _ _ _ := HasRank.fits
 
 /-- **The handles are installed at the level `L`**: the fragment `handles` is in the signature,
-and `handle` is its algebra at `L`. -/
+and `handlesAlgebra` is its algebra at `L`. -/
 class Handles (L : Level Mask Expr Val S B GF r) extends FragmentIn handles.{max u v l} S where
   /-- The algebra of the handles is installed at the level. -/
-  installed : AlgebraIn L (handle (Mask := Mask) (Expr := Expr) (Val := Val) (B := B) (GF := GF)
-    (r := r) (S := S))
+  installed : AlgebraIn L (handlesAlgebra (Mask := Mask) (Expr := Expr) (Val := Val) (B := B)
+    (GF := GF) (r := r) (S := S))
 
 attribute [instance] Handles.installed
 
@@ -161,7 +161,7 @@ variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B
 /-- **The code of the handle** of the invariant of the code `p` in the namespace `N`: the node of
 `N` over `p`. Its meaning is the handle, at every knowledge. -/
 def Encoded.inv (p : Encoded L) (N : Name → Prop) : Encoded L :=
-  Encoded.node Formula.handle ⟨N⟩ fun _ => p
+  Encoded.node handlesAlgebra ⟨N⟩ fun _ => p
 
 /-- The meaning of the code of a handle. -/
 @[simp] theorem Encoded.inv_pred (p : Encoded L) (N : Name → Prop)

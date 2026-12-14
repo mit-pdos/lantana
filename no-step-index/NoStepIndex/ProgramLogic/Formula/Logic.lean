@@ -8,10 +8,10 @@ their elements `El X t` at a carrier `X`. Its operations (`Connective`) are a pu
 separating conjunction, the wand, the disjunction, the persistence modality, and the two
 quantifiers over the elements of a binder code; the positions of a quantifier over `t` are the
 elements `El X t`, so a code may decode to the carrier itself and a formula may quantify over the
-propositions of the rank stored natively. The fragment is `logic El`, and its algebra `bi` reads
-each connective as itself, from the meanings of the children. The connectives are installed at a
-level (`Connectives L El`) when the fragment is in its signature and `bi` is its algebra there;
-the binder codes are found from the level.
+propositions of the rank stored natively. The fragment is `logic El`, and its algebra
+`logicAlgebra` reads each connective as itself, from the meanings of the children. The
+connectives are installed at a level (`Connectives L El`) when the fragment is in its signature
+and `logicAlgebra` is its algebra there; the binder codes are found from the level.
 
 At a level where the connectives are installed, each connective is a constructor of codes
 (`NoStepIndex/ProgramLogic/Formula/Code.lean`), a node whose meaning is the connective of the
@@ -25,7 +25,7 @@ it (`Encoded.cell`).
 | Statement | Here |
 |---|---|
 | the connectives and their positions | `Connective`, `Connective.Pos`, `Side` |
-| the fragment of the connectives, its algebra | `logic`, `bi` |
+| the fragment of the connectives, its algebra | `logic`, `logicAlgebra` |
 | the connectives installed at a level | `Connectives` |
 | a fact | `Encoded.fact` |
 | the connectives | `Encoded.sep`, `Encoded.wand`, `Encoded.disj`, `Encoded.box` |
@@ -95,7 +95,7 @@ variable {Code : Type (max u v l)} (El : Type (max u v l) → Code → Type (max
 
 /-- **The algebra of the connectives** at the rank `r`: each connective is itself, on the
 meanings of the children; the formulas of the children are not used. -/
-def bi : Algebra Mask Expr Val S B GF r (logic.{max u v l} El) where
+def logicAlgebra : Algebra Mask Expr Val S B GF r (logic.{max u v l} El) where
   run o _ vs := match o with
     | .fact φ => iprop(⌜φ⌝)
     | .sep => iprop(vs .left ∗ vs .right)
@@ -115,14 +115,14 @@ def bi : Algebra Mask Expr Val S B GF r (logic.{max u v l} El) where
     | «exists» t => exact Fits.exists h
 
 /-- **The connectives are installed at the level `L`**, over the binder codes whose elements are
-given by `El`: the fragment `logic El` is in the signature, and `bi` is its algebra at `L`. The
-binder codes are found from the level. -/
+given by `El`: the fragment `logic El` is in the signature, and `logicAlgebra` is its algebra at
+`L`. The binder codes are found from the level. -/
 class Connectives (L : Level Mask Expr Val S B GF r) {Code : outParam (Type (max u v l))}
     (El : outParam (Type (max u v l) → Code → Type (max u v l)))
     extends FragmentIn (logic.{max u v l} El) S where
   /-- The algebra of the connectives is installed at the level. -/
-  installed : AlgebraIn L (bi (Mask := Mask) (Expr := Expr) (Val := Val) (B := B) (GF := GF)
-    (r := r) (S := S) El)
+  installed : AlgebraIn L (logicAlgebra (Mask := Mask) (Expr := Expr) (Val := Val) (B := B)
+    (GF := GF) (r := r) (S := S) El)
 
 attribute [instance] Connectives.installed
 
@@ -140,31 +140,31 @@ namespace Encoded
 
 /-- A pure fact. -/
 def fact (φ : Prop) : Encoded L :=
-  node (bi El) (.fact φ) nofun
+  node (logicAlgebra El) (.fact φ) nofun
 
 /-- The separating conjunction. -/
 def sep (p q : Encoded L) : Encoded L :=
-  node (bi El) .sep fun | .left => p | .right => q
+  node (logicAlgebra El) .sep fun | .left => p | .right => q
 
 /-- The magic wand. -/
 def wand (p q : Encoded L) : Encoded L :=
-  node (bi El) .wand fun | .left => p | .right => q
+  node (logicAlgebra El) .wand fun | .left => p | .right => q
 
 /-- The disjunction. -/
 def disj (p q : Encoded L) : Encoded L :=
-  node (bi El) .disj fun | .left => p | .right => q
+  node (logicAlgebra El) .disj fun | .left => p | .right => q
 
 /-- The persistence modality. -/
 def box (p : Encoded L) : Encoded L :=
-  node (bi El) .box fun _ => p
+  node (logicAlgebra El) .box fun _ => p
 
 /-- The universal quantifier over the elements of the binder code `t`. -/
 def «forall» (t : Code) (p : El (Carrier B GF r) t → Encoded L) : Encoded L :=
-  node (bi El) (.«forall» t) p
+  node (logicAlgebra El) (.«forall» t) p
 
 /-- The existential quantifier over the elements of the binder code `t`. -/
 def «exists» (t : Code) (p : El (Carrier B GF r) t → Encoded L) : Encoded L :=
-  node (bi El) (.«exists» t) p
+  node (logicAlgebra El) (.«exists» t) p
 
 /-- The meaning of a fact. -/
 @[simp] theorem fact_pred (φ : Prop) (G : Know) : (fact (L := L) φ).pred G = iprop(⌜φ⌝) :=

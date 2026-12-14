@@ -109,8 +109,8 @@ instance instFragmentInLogic : FragmentIn (logic El) sig := ⟨true, rfl⟩
 
 /-- The algebras of the rank `0`: the handles and the connectives. -/
 def algebras : (i : Bool) → Algebra Mask Exp Val sig Base GF (0 : Ordinal.{0}) (sig.part i)
-  | false => handle
-  | true => bi El
+  | false => handlesAlgebra
+  | true => logicAlgebra El
 
 /-- The level: the ground level of the rank `0`, made from the algebras. -/
 abbrev level : Level Mask Exp Val sig Base GF (0 : Ordinal.{0}) := Level.ground algebras
