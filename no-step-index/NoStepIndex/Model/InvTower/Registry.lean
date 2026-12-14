@@ -1,6 +1,7 @@
 import NoStepIndex.Model.Inv.Slots
 import NoStepIndex.Model.Inv.Invariants
 import NoStepIndex.Model.Inv.Soundness
+import NoStepIndex.Model.Ghost.Base
 import NoStepIndex.Model.Ghost.In
 import NoStepIndex.Model.Ghost.Labels
 

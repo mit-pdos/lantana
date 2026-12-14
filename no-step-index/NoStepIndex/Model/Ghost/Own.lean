@@ -11,13 +11,15 @@ either side (`Component.left`, `Component.right`), and a component of a componen
 
 `ownOf c a` owns the element `a` of a component `c` of the world: it owns the image of `a`. Its
 laws are proved once, for every component (`ownOf_op`, `ownOf_valid`, `ownOf_updV`,
-`ownOf_update`, `ownOf_unit`, `ownOf_persistent`), and every ownership of the tower is a case:
-the world `B × ((r : I) → GF (Carrier B GF r))` has the base as a component (`Component.base`)
-and the ghost state of every rank `r` (`Component.point r`). `ownBase b` owns the base `b` and
-fits at every rank; the components of a library are in `Model/Ghost/In.lean` (at a rank),
-`Model/Ghost/Base.lean` (in the base) and `Model/Ghost/Named.lean` (under a name). The unit
-world owns only what is below the unit (`ord_unit_of_ownOf_holds`): this is what the limits of
-fitting use. -/
+`ownOf_update`, `ownOf_unit`, `ownOf_persistent`). The image of an element owns it and the unit
+owns only what is below the unit (`ownOf_holds_inj`, `ord_unit_of_ownOf_holds`): this is what
+the limits of fitting use.
+
+The world of the tower, `B × ((r : I) → GF (Carrier B GF r))`, has two components: the base
+(`Component.base`) and the ghost state of every rank `r` (`Component.point r`). Every ownership of
+the tower is `ownOf` at one of them, through the component of a library: in the base
+(`Model/Ghost/Base.lean`), at a rank (`Model/Ghost/In.lean`), and under a name
+(`Model/Ghost/Named.lean`). -/
 
 noncomputable section
 
@@ -97,56 +99,6 @@ instance right [Component A B₂] : Component A (B₁ × B₂) where
 
 end Component
 
-/-! ## The components of the world -/
-
-section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)]
-
-namespace Component
-
-/-- The base is a component of the world. -/
-@[instance_reducible] def base : Component B (World I B GF) where
-  inj := World.base
-  inj_op b b' := (World.base_op b b').symm
-  inj_unit := World.base_unit
-  valid_inj_iff := World.base_valid_iff
-  ord_of_inj_ord h := h.1
-  inj_updV h := fun z hz =>
-    let ⟨b', hP, hb'⟩ := h z.1 hz.1
-    ⟨World.base b', ⟨b', rfl, hP⟩, hb', fun s => hz.2 s⟩
-  coreId_inj _ _ := ⟨by rw [World.pcore_eq, World.base_core, core_eqv_self]⟩
-
-/-- The ghost state of rank `r` is a component of the world. -/
-@[instance_reducible] def point (r : I) : Component (GF (Carrier B GF r)) (World I B GF) where
-  inj := World.point r
-  inj_op a a' := (World.point_op r a a').symm
-  inj_unit := World.point_unit r
-  valid_inj_iff := World.point_valid_iff
-  ord_of_inj_ord {a b} h := by
-    have h' := h.2 r
-    rwa [World.point_snd_self, World.point_snd_self] at h'
-  inj_updV {a P} h := fun z hz => by
-    have hzr : ✓ (a • z.2 r) := by
-      have h' : ✓ ((World.point r a).2 r • z.2 r) := hz.2 r
-      rwa [World.point_snd_self] at h'
-    obtain ⟨a', hP, ha'⟩ := h (z.2 r) hzr
-    refine ⟨World.point r a', ⟨a', rfl, hP⟩, hz.1, fun s => ?_⟩
-    by_cases hs : s = r
-    · subst hs
-      show ✓ ((World.point s a').2 s • z.2 s)
-      rw [World.point_snd_self]
-      exact ha'
-    · show ✓ ((World.point r a').2 s • z.2 s)
-      rw [World.point_snd_of_ne hs]
-      have h' : ✓ ((World.point r a).2 s • z.2 s) := hz.2 s
-      rwa [World.point_snd_of_ne hs] at h'
-  coreId_inj a _ := ⟨by rw [World.pcore_eq, World.point_core, core_eqv_self]⟩
-
-end Component
-
-end
-
 /-! ## Ownership in a component -/
 
 section
@@ -203,22 +155,46 @@ theorem ord_unit_of_ownOf_holds (h : (ownOf c a).holds unit) : a ≼ₒ unit :=
 
 end
 
-/-! ## Ownership of the base -/
+/-! ## The components of the world -/
 
 section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
-/-- Ownership of the base `b`. -/
-abbrev ownBase (b : B) : IProp I B GF := ownOf Component.base b
+namespace Component
 
-/-- The base fits at every rank. -/
-theorem fits_ownBase (r : I) (b : B) : Fits r (ownBase b : IProp I B GF) :=
-  fits_ownM (livesBelow_base r b)
+/-- The base is a component of the world. -/
+@[instance_reducible] def base : Component B (World I B GF) where
+  inj := World.base
+  inj_op b b' := (World.base_op b b').symm
+  inj_unit := World.base_unit
+  valid_inj_iff := World.base_valid_iff
+  ord_of_inj_ord h := h.1
+  inj_updV h := fun z hz =>
+    let ⟨b', hP, hb'⟩ := h z.1 hz.1
+    ⟨World.base b', ⟨b', rfl, hP⟩, hb', fun s => hz.2 s⟩
+  coreId_inj _ _ := ⟨by rw [World.pcore_eq, World.base_core, core_eqv_self]⟩
 
-/-- The base is observed at the least rank. -/
-instance HasRank.ownBase (b : B) : HasRank (ownBase b : IProp I B GF) Rank.zero :=
-  HasRank.ownM_base b
+/-- The ghost state of rank `r` is a component of the world. -/
+@[instance_reducible] def point (r : I) : Component (GF (Carrier B GF r)) (World I B GF) where
+  inj := World.point r
+  inj_op a a' := (World.point_op r a a').symm
+  inj_unit := World.point_unit r
+  valid_inj_iff := World.point_valid_iff
+  ord_of_inj_ord {a b} h := by
+    have h' := h.2 r
+    rwa [World.point_snd_self, World.point_snd_self] at h'
+  inj_updV h := fun z hz => by
+    obtain ⟨a', hP, ha'⟩ :=
+      h (z.2 r) (by simpa only [World.op_snd, World.point_snd_self] using hz.2 r)
+    refine ⟨World.point r a', ⟨a', rfl, hP⟩, hz.1, fun s => ?_⟩
+    by_cases hs : s = r
+    · subst hs
+      simpa only [World.op_snd, World.point_snd_self] using ha'
+    · simpa only [World.op_snd, World.point_snd_of_ne hs] using hz.2 s
+  coreId_inj a _ := ⟨by rw [World.pcore_eq, World.point_core, core_eqv_self]⟩
+
+end Component
 
 end
 

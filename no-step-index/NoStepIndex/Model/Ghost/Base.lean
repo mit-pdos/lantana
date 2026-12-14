@@ -1,12 +1,13 @@
 import NoStepIndex.Model.Ghost.Own
 
-/-! # First-order ghost state: components of the base
+/-! # First-order ghost state: the base
 
 The base `B` of the world is first-order state: it holds no proposition, and owning it fits at
-every rank, the least included. A library does not choose the base. It asks that its algebra
-`A` be a component of it (`Component A B`, `Model/Ghost/Own.lean`), so the base of a development
-is the product of the algebras of its libraries. `ownBaseIn a` owns an element of a component,
-with the laws of `ownOf`. Names in the base are in `Model/Ghost/Named.lean`. -/
+every rank, the least included. `ownBase b` owns the base `b`. A library does not choose the
+base. It asks that its algebra `A` be a component of it (`Component A B`,
+`Model/Ghost/Own.lean`), so the base of a development is the product of the algebras of its
+libraries. `ownBaseIn a` owns an element of a component. Both have the laws of `ownOf`. Names in
+the base are in `Model/Ghost/Named.lean`. -/
 
 noncomputable section
 
@@ -17,7 +18,20 @@ universe w u v
 
 section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {A : Type w} [UCMRA A] [Component A B]
+  [∀ X, UCMRA (GF X)]
+
+/-- Ownership of the base `b`. -/
+abbrev ownBase (b : B) : IProp I B GF := ownOf Component.base b
+
+/-- The base fits at every rank. -/
+theorem fits_ownBase (r : I) (b : B) : Fits r (ownBase b : IProp I B GF) :=
+  fits_ownM (livesBelow_base r b)
+
+/-- The base is observed at the least rank. -/
+instance HasRank.ownBase (b : B) : HasRank (ownBase b : IProp I B GF) Rank.zero :=
+  HasRank.ownM_base b
+
+variable {A : Type w} [UCMRA A] [Component A B]
 
 /-- Ownership of the element `a` of the component `A` of the base. -/
 abbrev ownBaseIn (a : A) : IProp I B GF := ownOf (Component.base.comp inferInstance) a
