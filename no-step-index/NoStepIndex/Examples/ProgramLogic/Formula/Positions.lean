@@ -12,7 +12,7 @@ generic file, at the claims of the level; nothing is restated.
 **The wrapper.** `indirect x` loads a callback from the cell `x` and calls it. The claim
 `task f Q` is about the call `f #()` at the full mask, with the postcondition formula `Q`, and the
 claim of the wrapper `wrapper x Q` is the same about `indirect x`. From the cell `x ↦ f`, the
-wrapper is a task whenever `f` is. This is proved twice.
+wrapper satisfies its claim whenever `f` satisfies its own. This is proved twice.
 
 * **Through claims** (`wrapper_known`): a wand from the known claim of `f` to the known claim of
   the wrapper, a mixed position, introduced by `Claims.mixed_intro`. At every global knowledge
@@ -22,15 +22,16 @@ wrapper is a task whenever `f` is. This is proved twice.
 * **Through weakest preconditions at what is known** (`wrapper_wp`): a wand between the plain
   weakest preconditions at what is known (`W c`, the weakest precondition at what is known of the
   expression of `c` with its postcondition read at what is known, `W_eq`). This is an ordinary
-  proof, with no knowledge.
+  proof of the program logic, which uses no rule of knowledge.
 
 The two meet when the output is used. The input of the ordinary wand is in a negative position:
 it takes the known claim for free (`Claims.negative_intro`, `wrapper_run_plain`). The output of
 the wand between claims runs (`Claims.mixed_elim`, `wrapper_run_known`). The converse, from the
 ordinary wand to the wand between claims (`Claims.mixed_intro_plain`), needs a bridge from the
-plain weakest precondition of the wrapper at what is known to its known claim, which a formula
-whose call leaves are read at the knowledge does not give in general: that is why the claim is
-proved through claims.
+plain weakest precondition of the wrapper at what is known to its known claim
+(`Claims.stable_call`). At this world there is none in general: the decoder and the postcondition
+read their call leaves at the knowledge, and a global knowledge may hold more than what is known.
+So the wand between claims is proved through claims.
 
 **In a formula.** A wand between two claims is a formula: two call leaves under a wand
 (`wandCode`). The wand of the wrapper, as a code, is deposited into an invariant from the cell

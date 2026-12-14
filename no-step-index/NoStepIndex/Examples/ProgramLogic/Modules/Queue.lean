@@ -1,7 +1,6 @@
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueKnown
-import NoStepIndex.HeapLang.Adequacy
 
 /-! # The queue by knowledge
 
@@ -21,10 +20,11 @@ those of what is known, `T K`.
 (`body l c G`) is the lock of `l` over the list in `c`, whose elements are tasks with their claims
 of `G` (`TaskQueueKnown.element`). It is written once, as that proposition, by the constructors of
 codes: an element is two values and a call leaf (`elementCode`), the content a native points-to
-and a finite separating conjunction (`contentCode`), the body a disjunction of native leaves
-around it (`bodyCode`). Its formula is a name of rank `0`, and at every global knowledge the name
-reads as the body: that is the layout of the queue (`layout`). The handle of a queue `q` is the
-invariant of that name, for the two cells of `q` (`H`).
+of the list and the finite separating conjunction of its elements (`contentCode`), and the body
+the lock held or free, two native points-to of the flag, the content next to the free one
+(`bodyCode`). Its formula is a name of rank `0`, and at every global knowledge the name reads as
+the body: that is the layout of the queue (`layout`). The handle of a queue `q` is the invariant
+of that name, for the two cells of `q` (`H`). No proof below sees the formula.
 
 **The contracts.** At every global knowledge `G` and against every interface, `put` sends a task
 of `G` (`sendAt`), and `run` runs the queue given that the tasks of `G` run (`pollAt`); against

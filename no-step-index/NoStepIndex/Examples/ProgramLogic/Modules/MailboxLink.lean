@@ -5,10 +5,11 @@ import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 /-! # The application on the mailbox
 
 The link of the application of `Application.lean` with the mailbox of `Mailbox.lean`. This is the
-only module that imports both. The proofs are the same as on the queue by knowledge: the facade
-is `packageJobs` of `Facade.lean`, at the mailbox's `send` and its three providers, and the
-application is `application_wp`, at the mailbox's `start`, that facade and `poll`. Neither
-registration nor the indexed rule is assumed: the mailbox gives its jobs directly.
+only module that imports both. The proofs are the same as on the queue by knowledge
+(`QueueLink.lean`): the facade is `packageJobs` of `Facade.lean`, at the mailbox's `send` and its
+three providers, and the application is `application_wp`, at the mailbox's `start`, that facade
+and `poll`. Neither registration nor the indexed rule is assumed: the mailbox gives its jobs
+directly.
 
 | Statement | Here |
 |---|---|
