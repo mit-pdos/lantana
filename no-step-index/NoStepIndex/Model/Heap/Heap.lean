@@ -15,8 +15,8 @@ The points-to assertion is fractional: `pointsToFrac l q v` owns the fraction `q
 positive rationals) of the location `l`, which holds `v`, and `pointsTo l v` is the whole of it,
 the fraction `1`. Any fraction reads the location (`HeapG.pointsToFrac_lookup`); fractions of one
 location agree on its content (`HeapG.pointsToFrac_agree`), split and combine
-(`HeapG.pointsToFrac_add`) and are at most `1` (`HeapG.pointsToFrac_valid`); only the whole points-to
-assertion writes the location (`HeapG.heap_update`) and is obtained by allocation
+(`HeapG.pointsToFrac_add`) and are at most `1` (`HeapG.pointsToFrac_valid`); only the whole
+points-to assertion writes the location (`HeapG.heap_update`) and is obtained by allocation
 (`HeapG.heap_alloc`). Derived laws: lookup and exclusivity of the whole points-to assertion
 (`HeapG.pointsTo_lookup`, `HeapG.pointsTo_exclusive`, and `HeapG.pointsTo_exclusive_frac` against
 any fraction), separately held points-to assertions are at different locations
