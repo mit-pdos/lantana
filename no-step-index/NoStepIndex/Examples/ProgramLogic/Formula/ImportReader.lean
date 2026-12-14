@@ -55,9 +55,9 @@ what is known is not a known claim of the same level in general
 noncomputable section
 
 namespace NoStepIndex
-namespace FormulaWorld
-namespace ImportReader
-open Formula PrivateReader
+namespace Formula.ImportReader
+open Formula.World
+open Formula.PrivateReader (reader Answer body cellInv)
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -66,15 +66,15 @@ open HeapLangNotation
 open Ordinals
 
 /-- The postcondition "the value is `#42`". -/
-abbrev ok (v : Val) : Logic := iprop(⌜answer v⌝)
+abbrev ok (v : Val) : Logic := iprop(⌜Answer v⌝)
 
 /-- **The claim of the reader**: the call `f #()` at the full mask returns `#42`. -/
 abbrev readClaim (f : Val) : C :=
-  Encoded.claim (L := level) full hl(v(&f) #()) fun v => Encoded.fact (answer v)
+  Encoded.claim (L := level) full hl(v(&f) #()) fun v => Encoded.fact (Answer v)
 
 /-- **The reader is known at the level of the world** from the private invariant: the library's
 theorem at the decoder of every global knowledge (`Claims.known_of_plain`). -/
-theorem known_of_cellInv (x : Loc) : cellInv U x ⊢ known (readClaim (reader x)) :=
+theorem known_of_cellInv (x : Loc) : cellInv U x ⊢ World.known (readClaim (reader x)) :=
   claims.known_of_plain fun G _ => PrivateReader.read (level.interp G) x
 
 /-! ## The level above -/
@@ -173,7 +173,7 @@ and move the update up (`Level.Above.subWorld`). -/
 theorem cellInv_alloc_above (x : Loc) :
     body U x ⊢
       fupd level1.domain (level1.claims.dec known1) level1.domain level1.domain (cellInv U x) :=
-  (PrivateReader.cellInv_alloc (level.interp known) x).trans
+  (PrivateReader.cellInv_alloc (level.interp World.known) x).trans
     ((above.subWorld known1).fupd_mask (above.subWorld known1).subset)
 
 /-! ## The program -/
@@ -198,7 +198,7 @@ theorem main_wp : ⊢ wp1 main ok := by
   imod cellInv_alloc_above x $$ [Hx] with #H
   · iexact Hx
   have provider : cellInv U x ⊢ level.wp full hl(v(&hl_val(λ _, !#x)) #()) ok :=
-    PrivateReader.read (level.interp known) x
+    PrivateReader.read (level.interp World.known) x
   imod save y hl_val(λ _, !#x) $$ [Hy] with #Hsaved
   · isplitl [Hy]
     · iexact Hy
@@ -211,12 +211,11 @@ theorem main_wp : ⊢ wp1 main ok := by
 /-- **From the empty heap, no thread gets stuck, and the main thread returns `#42`.** -/
 theorem main_result (es : List Exp) (σ : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es, σ)) :
-    (∀ t ∈ es, NotStuck (t, σ)) ∧ ∀ v, es.head? = some (ofVal v) → answer v :=
-  pwp_adequacy_heap (S := level1.domain) (d := level1.claims.dec known1) (φ := answer) main_wp
+    (∀ t ∈ es, NotStuck (t, σ)) ∧ ∀ v, es.head? = some (ofVal v) → Answer v :=
+  pwp_adequacy_heap (S := level1.domain) (d := level1.claims.dec known1) (φ := Answer) main_wp
     es σ hsteps
 
-end ImportReader
-end FormulaWorld
+end Formula.ImportReader
 end NoStepIndex
 
 end

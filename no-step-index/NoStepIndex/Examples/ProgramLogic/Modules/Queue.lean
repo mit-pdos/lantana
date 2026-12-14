@@ -16,7 +16,7 @@ modules verified apart.
 **The tasks are claims.** The claim of a task (`task f a`) is about the call `f a`, at the full
 mask, with the postcondition `True`; it is the claim of a family of codes (`Encoded.claim`). At a
 knowledge `G`, a task is a claim of `G`: `isTask G f a = G (task f a)`. The tasks of the contracts
-are those of what is known, `isTask FormulaWorld.known`.
+are those of what is known, `isTask Formula.World.known`.
 
 **The invariant is a code.** The body of the lock invariant of the queue `(#l, #c)` at `G`
 (`body l c G`) is the lock of `l` over the list in `c`, whose elements are tasks with their claims
@@ -36,14 +36,14 @@ of `G` (`sendAt`), and `run` runs the queue given that the tasks of `G` run (`po
 the interface of `G`, a task of `G` runs by the licence of `G` (`callAt`). These are what the
 registration rule uses. At what is known, against the empty interface (`closedWp`, the weakest
 precondition at what is known at the full mask), they give the contracts of the queue with the
-tasks `isTask FormulaWorld.known` (`send`, `poll`, `call`), and `init` creates a queue
+tasks `isTask Formula.World.known` (`send`, `poll`, `call`), and `init` creates a queue
 (`start`). -/
 
 noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Queue
-open Formula FormulaWorld
+open Formula Formula.World
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -109,7 +109,7 @@ abbrev isQueue (q : Val) : Logic :=
 
 /-- The program logic of the queue: the weakest precondition at what is known, at the full mask
 (`wp full`), against the empty interface. -/
-abbrev closedWp : Wp Logic := plainWp domain (claims.dec FormulaWorld.known) ∅
+abbrev closedWp : Wp Logic := plainWp domain (claims.dec Formula.World.known) ∅
 
 /-! ## The operations at every global knowledge -/
 
@@ -172,11 +172,12 @@ theorem start : Start closedWp isQueue initV where
 
 /-- **A task runs** at what is known: a known claim gives the weakest precondition at what is
 known (`Encoded.execute`). -/
-theorem call : Call closedWp (isTask FormulaWorld.known) where
+theorem call : Call closedWp (isTask Formula.World.known) where
   call f a := Encoded.execute (L := level) full hl(v(&f) v(&a)) (fun _ => Encoded.fact True)
 
 /-- **Putting a task** at what is known: `sendAt` at what is known, a global knowledge. -/
-theorem send : Send closedWp isQueue (isTask FormulaWorld.known) putV := sendAt level.global_known ∅
+theorem send : Send closedWp isQueue (isTask Formula.World.known) putV :=
+  sendAt level.global_known ∅
 
 /-- **Running a queue** at what is known: `pollAt` at what is known, where the tasks run by
 `call`. -/

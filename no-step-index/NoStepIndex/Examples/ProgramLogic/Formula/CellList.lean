@@ -33,9 +33,8 @@ precondition at what is known. And it is monotone from what is known to every gl
 noncomputable section
 
 namespace NoStepIndex
-namespace FormulaWorld
-namespace CellList
-open Formula
+namespace Formula.CellList
+open Formula.World
 open Iris Iris.BI ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Val)
@@ -77,17 +76,16 @@ theorem moves_cells (ls : List Loc) : Moves allPositive (cells c ls).pred :=
 /-- **A list of cells is withdrawn from what is known with no bridge**: at what is known, it gives
 itself at the plain weakest preconditions at what is known (`Level.positive`). -/
 theorem withdraw_cells (ls : List Loc) :
-    (cells c ls).pred known ⊢ (cells c ls).pred level.plainWp :=
+    (cells c ls).pred World.known ⊢ (cells c ls).pred level.plainWp :=
   level.positive (cells c ls) (moves_cells c ls) fun _ h => h
 
 /-- **A list of cells is monotone from what is known to every global knowledge**
 (`Claims.Global.positive`). -/
 theorem cells_global {G : Know} (hG : Global G) (ls : List Loc) :
-    (cells c ls).pred known ⊢ (cells c ls).pred G :=
+    (cells c ls).pred World.known ⊢ (cells c ls).pred G :=
   Claims.Global.positive hG (moves_cells c ls) fun _ h => h
 
-end CellList
-end FormulaWorld
+end Formula.CellList
 end NoStepIndex
 
 end

@@ -63,9 +63,8 @@ meanings of the postcondition at what is known (`plainWp_input`, `plainWp_decora
 noncomputable section
 
 namespace NoStepIndex
-namespace FormulaWorld
-namespace Decorator
-open Formula
+namespace Formula.Decorator
+open Formula.World
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Exp Val)
@@ -126,7 +125,8 @@ abbrev inputWp (f : Val) : Logic := wp full hl(v(&f) #()) (fun _ => iprop(⌜Tru
 
 /-- The weakest precondition at what is known of the call `m f`, which returns a function `g`
 with the known claim `returned g`. -/
-abbrev decoratedWp (m f : Val) : Logic := wp full hl(v(&m) v(&f)) (fun g => known (returned g))
+abbrev decoratedWp (m f : Val) : Logic :=
+  wp full hl(v(&m) v(&f)) (fun g => World.known (returned g))
 
 /-- The weakest precondition at what is known of the call `g #()`, returning `#42`. -/
 abbrev returnedWp (g : Val) : Logic :=
@@ -152,8 +152,8 @@ theorem contract_plainWp (m : Val) : contract m level.plainWp = contractWp m := 
 
 /-- **Withdraw the contract with a bridge for its input** (`Level.withdraw`): the contract at
 what is known gives it at the plain weakest preconditions at what is known. -/
-theorem withdraw_wp (m : Val) (bridge : ∀ f, inputWp f ⊢ known (input f)) :
-    contract m known ⊢ contractWp m := by
+theorem withdraw_wp (m : Val) (bridge : ∀ f, inputWp f ⊢ World.known (input f)) :
+    contract m World.known ⊢ contractWp m := by
   rw [← contract_plainWp]
   refine level.withdraw (contractCode m) (moves_contract m) fun _ ⟨f, hf⟩ => ?_
   subst hf
@@ -163,8 +163,8 @@ theorem withdraw_wp (m : Val) (bridge : ∀ f, inputWp f ⊢ known (input f)) :
 /-- **Deposit the contract with a bridge for its output** (`Level.deposit`): the contract at the
 plain weakest preconditions at what is known gives it at what is known. The returned call needs
 no bridge: it is a known claim on both sides. -/
-theorem deposit_wp (m : Val) (output : ∀ f, decoratedWp m f ⊢ known (decorated m f)) :
-    contractWp m ⊢ contract m known := by
+theorem deposit_wp (m : Val) (output : ∀ f, decoratedWp m f ⊢ World.known (decorated m f)) :
+    contractWp m ⊢ contract m World.known := by
   rw [← contract_plainWp]
   refine level.deposit (contractCode m) (moves_contract m) fun _ ⟨f, hf⟩ => ?_
   subst hf
@@ -177,18 +177,18 @@ open Classical in
 /-- The family that withdraws the positive claims of the contract only: an output is its plain
 weakest precondition at what is known, any other claim is what is known of it. -/
 def outputsWp (m : Val) (c : C) : Logic :=
-  if (polarity m).pos c then level.plainWp c else known c
+  if (polarity m).pos c then level.plainWp c else World.known c
 
 /-- **The contract with its input known**: the input stays a known claim, the output is its
 weakest precondition at what is known, which returns a known claim. -/
 abbrev contractKnownInput (m : Val) : Logic :=
-  iprop(□ ∀ f : Val, known (input f) -∗ decoratedWp m f)
+  iprop(□ ∀ f : Val, World.known (input f) -∗ decoratedWp m f)
 
 /-- **Withdraw the contract with its input known**, with no bridge: only the positive claims are
 replaced (`Moves.elim` at `outputsWp m`). An output gives its plain weakest precondition at what
 is known (`Level.run`); an input is kept, since it is not an output (`input_ne_decorated`). -/
-theorem withdraw_known_input (m : Val) : contract m known ⊢ contractKnownInput m := by
-  have hin : ∀ f, outputsWp m (input f) = known (input f) := fun f =>
+theorem withdraw_known_input (m : Val) : contract m World.known ⊢ contractKnownInput m := by
+  have hin : ∀ f, outputsWp m (input f) = World.known (input f) := fun f =>
     ite_eq_right fun ⟨g, h⟩ => input_ne_decorated m f g h
   have hout : ∀ f, outputsWp m (decorated m f) = decoratedWp m f := fun f =>
     (ite_eq_left ⟨f, rfl⟩).trans (plainWp_decorated m f)
@@ -204,12 +204,12 @@ theorem withdraw_known_input (m : Val) : contract m known ⊢ contractKnownInput
 /-- **The contract with its input known and the returned call run**: the second step, after the
 output returns, runs the returned function to `#42`. -/
 abbrev contractRun (m : Val) : Logic :=
-  iprop(□ ∀ f : Val, known (input f) -∗ wp full hl(v(&m) v(&f)) returnedWp)
+  iprop(□ ∀ f : Val, World.known (input f) -∗ wp full hl(v(&m) v(&f)) returnedWp)
 
 /-- **Run the returned call, a second step after the move**: the returned claim is known in the
 postcondition, and a known claim runs (`Encoded.execute`) under the monotonicity of the weakest
 precondition. -/
-theorem withdraw_run (m : Val) : contract m known ⊢ contractRun m :=
+theorem withdraw_run (m : Val) : contract m World.known ⊢ contractRun m :=
   (withdraw_known_input m).trans <| intuitionistically_mono <| forall_mono fun _ =>
     wand_mono_right <| pwp_mono fun g => Encoded.execute (L := level) full hl(v(&g) #())
       fun v => Encoded.fact (v = hl_val(#42))
@@ -224,7 +224,7 @@ abbrev wrapped (f : Val) : Val := hl_val(λ _, v(&f) #(); #42)
 
 /-- **The returned function is known** from the known claim of the input: it runs the input,
 through the licence of the knowledge, and returns `#42`. -/
-theorem returned_known (f : Val) : known (input f) ⊢ known (returned (wrapped f)) := by
+theorem returned_known (f : Val) : World.known (input f) ⊢ World.known (returned (wrapped f)) := by
   refine claims.known_intro_pure_step (S := domain) (J := ∅) (c := returned (wrapped f))
     (e' := hl(v(&f) #(); #42)) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun G hG => ?_
@@ -233,7 +233,7 @@ theorem returned_known (f : Val) : known (input f) ⊢ known (returned (wrapped 
   iapply pwp_wand (Φ := claims.post G (input f))
   isplitl [Hf]
   · iapply Claims.pwp_of_claim (A := claims) (S := domain) (J := ∅) (G := G) (c := input f) rfl
-    have hi : known (input f) ⊢ G (input f) := Claims.Global.le (A := claims) hG (input f)
+    have hi : World.known (input f) ⊢ G (input f) := Claims.Global.le (A := claims) hG (input f)
     iapply hi
     iexact Hf
   iintro %v -
@@ -245,14 +245,14 @@ theorem returned_known (f : Val) : known (input f) ⊢ known (returned (wrapped 
 
 /-- **The call of `decorate` is known** from the known claim of the input: it returns the
 closure, whose call leaf reads at a global knowledge as its claim (`Encoded.read`). -/
-theorem decorated_known (f : Val) : known (input f) ⊢ known (decorated decorate f) := by
+theorem decorated_known (f : Val) : World.known (input f) ⊢ World.known (decorated decorate f) := by
   refine claims.known_intro_pure_step (S := domain) (J := ∅) (c := decorated decorate f)
     (e' := hl(λ _, v(&f) #(); #42)) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun G hG => ?_
   iintro H
   hl_pures
   hl_value
-  have h : known (input f) ⊢
+  have h : World.known (input f) ⊢
       level.eval G (Encoded.call (L := level) (returned (wrapped f))).form := by
     rw [(Encoded.call (L := level) (returned (wrapped f))).read G hG]
     exact (returned_known f).trans (Claims.Global.le (A := claims) hG _)
@@ -260,7 +260,7 @@ theorem decorated_known (f : Val) : known (input f) ⊢ known (decorated decorat
   iexact H
 
 /-- **`decorate` satisfies the contract**, at what is known. -/
-theorem contract_decorate : ⊢ contract decorate known := by
+theorem contract_decorate : ⊢ contract decorate World.known := by
   imodintro
   iintro %f Hf
   iapply decorated_known f
@@ -269,7 +269,7 @@ theorem contract_decorate : ⊢ contract decorate known := by
 /-- **A client with a provider of its input**: from anything that gives the known claim of the
 input, `decorate` runs on it, as a weakest precondition at what is known, the returned function
 included. Only the local proof of the provider is needed: no bridge. -/
-theorem client (f : Val) (R : Logic) (provider : R ⊢ known (input f)) :
+theorem client (f : Val) (R : Logic) (provider : R ⊢ World.known (input f)) :
     R ⊢ wp full hl(v(&decorate) v(&f)) returnedWp := by
   have api : ⊢ contractRun decorate := contract_decorate.trans (withdraw_run _)
   iintro HR
@@ -278,8 +278,7 @@ theorem client (f : Val) (R : Logic) (provider : R ⊢ known (input f)) :
   iapply provider
   iexact HR
 
-end Decorator
-end FormulaWorld
+end Formula.Decorator
 end NoStepIndex
 
 end

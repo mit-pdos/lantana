@@ -61,9 +61,8 @@ invariant from the cell alone (`deposit`, `Encoded.inv_alloc`). The cell itself 
 noncomputable section
 
 namespace NoStepIndex
-namespace FormulaWorld
-namespace Positions
-open Formula
+namespace Formula.Positions
+open Formula.World
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -74,7 +73,7 @@ open Ordinals
 weakest precondition of its expression at its mask, over the decoder at what is known, against
 the empty interface, with its postcondition read at what is known. It is the weakest
 precondition at what is known of the claim, `Level.plainWp` (`Level.plain_eq_wp`). -/
-abbrev plain (c : C) : Logic := claims.plain domain known c
+abbrev plain (c : C) : Logic := claims.plain domain World.known c
 
 /-- **The code of a wand between two claims**: two call leaves under a wand. The meaning is
 stated. -/
@@ -97,14 +96,14 @@ abbrev success : Val → Encoded level := fun _ => Encoded.fact True
 /-- A call of `f` that opens no invariant: the plain weakest precondition of `f #()` over the
 empty domain, at the empty mask, with the postcondition `True`. -/
 abbrev isolated (f : Val) : Logic :=
-  pwp NSet.empty (claims.dec known) ∅ ⊥ NSet.empty hl(v(&f) #()) (fun _ => iprop(⌜True⌝))
+  pwp NSet.empty (claims.dec World.known) ∅ ⊥ NSet.empty hl(v(&f) #()) (fun _ => iprop(⌜True⌝))
 
 variable (x : Loc) (f : Val) (Q : Val → Encoded level)
 
 /-- **The wrapper, through claims.** From the cell, a wand from the known claim of `f` to the
 known claim of the wrapper (`Claims.mixed_intro`): at every global knowledge, after the β-step
 and the load, the claim of `f` of the knowledge runs by its licence. -/
-theorem wrapper_known : x ↦ f ⊢ known (task f Q) -∗ known (wrapper x Q) := by
+theorem wrapper_known : x ↦ f ⊢ World.known (task f Q) -∗ World.known (wrapper x Q) := by
   refine Claims.mixed_intro (A := claims) (S := domain) (J := ∅) fun G hG => ?_
   refine Entails.trans ?_ (Claims.valid_of_pure_step (A := claims) (S := domain) (J := ∅)
     (G := G) (c := wrapper x Q) (e' := hl((!#x) #()))
@@ -130,18 +129,18 @@ theorem wrapper_wp : x ↦ f ⊢ plain (task f Q) -∗ plain (wrapper x Q) := by
 /-- **The input of the wand between plain weakest preconditions takes the known claim**, a
 negative position (`Claims.negative_intro`): from the cell, the known claim of `f` gives the plain
 weakest precondition of the wrapper at what is known. -/
-theorem wrapper_run_plain : x ↦ f ⊢ known (task f Q) -∗ plain (wrapper x Q) :=
+theorem wrapper_run_plain : x ↦ f ⊢ World.known (task f Q) -∗ plain (wrapper x Q) :=
   (wrapper_wp x f Q).trans (Claims.negative_intro (A := claims) _)
 
 /-- **The output of the wand between claims runs** (`Claims.mixed_elim`). It is the statement of
 `wrapper_run_plain`, from the proof through claims: the two routes, by a negative and by a mixed
 position, meet at the output. -/
-theorem wrapper_run_known : x ↦ f ⊢ known (task f Q) -∗ plain (wrapper x Q) :=
+theorem wrapper_run_known : x ↦ f ⊢ World.known (task f Q) -∗ plain (wrapper x Q) :=
   (wrapper_known x f Q).trans (Claims.mixed_elim (A := claims) .rfl)
 
 /-- **A call that opens no invariant gives a known claim**: every global world extends the empty
 one (`Claims.known_of_subWorld`). -/
-theorem known_of_isolated : isolated f ⊢ known (task f success) :=
+theorem known_of_isolated : isolated f ⊢ World.known (task f success) :=
   Claims.known_of_subWorld claims (c := task f success) (S₀ := NSet.empty) (E := NSet.empty)
     (fun _ _ => SubWorld.of_subset_decAgree (NSet.empty_subset _) fun _ _ hk _ => hk.elim)
     (NSet.empty_subset _) (fun _ _ _ => .rfl)
@@ -149,14 +148,14 @@ theorem known_of_isolated : isolated f ⊢ known (task f success) :=
 /-- **The output of the wand between claims runs from a call that opens no invariant**
 (`Claims.mixed_elim`, `known_of_isolated`). -/
 theorem wrapper_run_isolated :
-    (known (task f success) -∗ known (wrapper x success)) ⊢
+    (World.known (task f success) -∗ World.known (wrapper x success)) ⊢
       isolated f -∗ plain (wrapper x success) :=
   Claims.mixed_elim (A := claims) (known_of_isolated f)
 
 /-- **Deposit the wand between claims into an invariant**, from the cell: the code of the wand,
 read at what is known (`Encoded.inv_alloc`). -/
 theorem deposit {E : NSet (IName Ordinal.{0})} :
-    x ↦ f ⊢ fupd domain (claims.dec known) E E
+    x ↦ f ⊢ fupd domain (claims.dec World.known) E E
       ((wandCode (task f Q) (wrapper x Q)).handle NSet.univ) :=
   (wrapper_known x f Q).trans
     ((wandCode (task f Q) (wrapper x Q)).inv_alloc level.global_known NSet.infinite_univ)
@@ -165,14 +164,13 @@ theorem deposit {E : NSet (IName Ordinal.{0})} :
 (`Encoded.read_known`), and the cell gives the wand between claims and the one between plain
 weakest preconditions. -/
 theorem withdraw_native :
-    level.eval known (pt x f).form ⊢
-      iprop((known (task f Q) -∗ known (wrapper x Q)) ∧
+    level.eval World.known (pt x f).form ⊢
+      iprop((World.known (task f Q) -∗ World.known (wrapper x Q)) ∧
         (plain (task f Q) -∗ plain (wrapper x Q))) := by
   rw [(pt x f).read_known]
   exact and_intro (wrapper_known x f Q) (wrapper_wp x f Q)
 
-end Positions
-end FormulaWorld
+end Formula.Positions
 end NoStepIndex
 
 end

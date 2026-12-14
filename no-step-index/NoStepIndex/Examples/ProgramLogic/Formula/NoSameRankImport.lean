@@ -45,9 +45,8 @@ knowledge.
 noncomputable section
 
 namespace NoStepIndex
-namespace FormulaWorld
-namespace NoSameRankImport
-open Formula PlainNotKnown
+namespace Formula.NoSameRankImport
+open Formula.World Formula.PlainNotKnown
 open Iris Iris.BI Iris.ProofMode ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -81,30 +80,32 @@ theorem dec_boxCode {G : Know} (hG : Global G) :
 of the rank `0`: at the label of the call leaf of `falseClaim`, one reads the known claim, the
 other `True`, and the known claim cannot hold. -/
 theorem not_decAgree_top (T : NSet (IName Ordinal.{0})) {n : Name} (hn : T (0, n)) :
-    ¬DecAgree T (claims.dec known) (claims.dec top) := by
+    ¬DecAgree T (claims.dec World.known) (claims.dec top) := by
   intro h
   have a := h (0, n) ⟨0, .inr (Encoded.call (L := level) falseClaim).form⟩ hn rfl
-  change level.interp known 0 _ ⊣⊢ level.interp top 0 _ at a
-  rw [level.interp_self, level.interp_self, (Encoded.call falseClaim).read known level.global_known,
+  change level.interp World.known 0 _ ⊣⊢ level.interp top 0 _ at a
+  rw [level.interp_self, level.interp_self,
+    (Encoded.call falseClaim).read World.known level.global_known,
     (Encoded.call falseClaim).read top global_top] at a
-  exact not_pwp_false (d := claims.dec known) (true_intro.trans <| a.2.trans (level.run falseClaim))
+  exact not_pwp_false (d := claims.dec World.known)
+    (true_intro.trans <| a.2.trans (level.run falseClaim))
 
 /-- **The world at `top` does not extend the world at what is known.** At `top` the invariant of
 `boxCode` is allocated from nothing; the extension would open it with the reading at what is
 known, the known claim of `falseClaim`, which runs to a weakest precondition with the
 postcondition `False`. -/
-theorem not_subWorld_top : ¬SubWorld domain (claims.dec known) domain (claims.dec top) := by
+theorem not_subWorld_top : ¬SubWorld domain (claims.dec World.known) domain (claims.dec top) := by
   intro ext
   have alloc : iprop(□ top falseClaim) ⊢
       fupd domain (claims.dec top) domain domain (boxCode.handle NSet.univ) :=
     boxCode.inv_alloc global_top NSet.infinite_univ
   have acc : boxCode.handle NSet.univ ⊢
       fupd domain (claims.dec top) domain (NSet.diff domain (nspace 0 NSet.univ))
-        iprop(□ known falseClaim ∗ (□ known falseClaim -∗
+        iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
           fupd domain (claims.dec top) (NSet.diff domain (nspace 0 NSet.univ)) domain emp)) :=
     dec_boxCode level.global_known ▸
       ext.inv_acc (c := ⟨0, .inr boxCode.form⟩) (sub NSet.univ) (sub NSet.univ)
-  have use : known falseClaim ⊢ pwp domain (claims.dec top) ∅ ⊥ domain hl(#())
+  have use : World.known falseClaim ⊢ pwp domain (claims.dec top) ∅ ⊥ domain hl(#())
       (fun _ => iprop(⌜False⌝)) :=
     (level.run falseClaim).trans (pwp_weaken ext (Iface.le_refl _) (NSet.Subset.refl _))
   apply not_pwp_false (d := claims.dec top)
@@ -119,8 +120,7 @@ theorem not_subWorld_top : ¬SubWorld domain (claims.dec known) domain (claims.d
   imodintro
   iexact HK
 
-end NoSameRankImport
-end FormulaWorld
+end Formula.NoSameRankImport
 end NoStepIndex
 
 end

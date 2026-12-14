@@ -19,7 +19,7 @@ noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Queue
-open Formula FormulaWorld
+open Formula Formula.World
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -30,7 +30,7 @@ open TaskQueue (putV runTaskV)
 the claims of the callbacks, each from its resource: at every global knowledge that contains the
 family, the body of each callback is safe at the instance of the knowledge. -/
 theorem groupRegistration :
-    GroupRegistration isQueue (isTask FormulaWorld.known) putV runTaskV where
+    GroupRegistration isQueue (isTask Formula.World.known) putV runTaskV where
   register I D f a e beta body i := by
     let X : Know := fun c => iprop(∃ j : I, ⌜c = task (f j) (a j)⌝ ∗ D j)
     have mem (j : I) : D j ⊢ X (task (f j) (a j)) := by
@@ -52,7 +52,7 @@ theorem groupRegistration :
     iexact HD
 
 /-- **The registration rule of the queue by knowledge**: the indexed rule at one member. -/
-theorem registration : Registration isQueue (isTask FormulaWorld.known) putV runTaskV :=
+theorem registration : Registration isQueue (isTask Formula.World.known) putV runTaskV :=
   groupRegistration.registration
 
 end Modules.Queue
