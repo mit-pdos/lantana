@@ -90,7 +90,7 @@ interface is closed by hand. No step-index and no later modality appear anywhere
 noncomputable section
 
 namespace NoStepIndex
-namespace StoredTask
+namespace Knowledge.StoredTask
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -473,7 +473,7 @@ theorem mainPar_safe (es' : List Exp) (σ' : State)
     (d := taskDec (I := Nat) (B := TBase) 0)
     (φ := fun _ => True) (mainPar_pwp (N := fun _ => True) NSet.infinite_univ) es' σ' hsteps).1
 
-end StoredTask
+end Knowledge.StoredTask
 end NoStepIndex
 
 end

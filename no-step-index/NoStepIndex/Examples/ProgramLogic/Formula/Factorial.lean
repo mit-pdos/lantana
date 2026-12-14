@@ -51,7 +51,7 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 open Foundations.Callback (exchange)
-open KnotFactorial (factorial factorial_succ factV)
+open Knowledge.KnotFactorial (factorial factorial_succ factV)
 
 /-- The claim of the factorial: the call `f #n` returns `#(factorial n)`. -/
 abbrev factCall (f : Val) (n : Nat) : C :=
@@ -150,15 +150,15 @@ theorem call_fact (l : Loc) (n : Nat) :
 /-- **The knot computes the factorial**: allocate a cell, store the factorial through the cell
 into it, allocate its invariant and call its content at `#5`. -/
 theorem factorial_main :
-    ⊢ wp full KnotFactorial.main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
-  show ⊢ pwp domain (claims.dec known) ∅ ⊥ domain KnotFactorial.main _
-  unfold KnotFactorial.main
+    ⊢ wp full Knowledge.KnotFactorial.main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
+  show ⊢ pwp domain (claims.dec known) ∅ ⊥ domain Knowledge.KnotFactorial.main _
+  unfold Knowledge.KnotFactorial.main
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
   hl_bind
-  rw [← KnotFactorial.factV_def]
+  rw [← Knowledge.KnotFactorial.factV_def]
   iapply gwp_store $$ Hl
   iintro Hl
   hl_pures
@@ -170,7 +170,7 @@ theorem factorial_main :
 
 /-- **From the empty heap, no thread gets stuck, and the main thread returns `#120`.** -/
 theorem factorial_result (es : List Exp) (σ : State)
-    (hsteps : ([KnotFactorial.main], (default : State)) -·->ₜₚ* (es, σ)) :
+    (hsteps : ([Knowledge.KnotFactorial.main], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ e ∈ es, NotStuck (e, σ)) ∧ ∀ v, es.head? = some (ofVal v) → v = hl_val(#120) :=
   pwp_adequacy_heap (S := domain) (d := claims.dec known) (φ := fun v => v = hl_val(#120))
     factorial_main es σ hsteps
