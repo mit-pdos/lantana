@@ -1,6 +1,6 @@
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueKnown
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 
 /-! # The queue by knowledge
 

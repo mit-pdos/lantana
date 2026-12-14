@@ -4,8 +4,10 @@ import NoStepIndex.Model.InvTower.Registry
 
 /-! # The code of the task queue, and its setting
 
-The programs of the task queue and of its spin lock (HeapLang; the queue is `q = (lock, cell)`,
-the cell holds a functional list, LIFO), and the list value `listVal` of a list of tasks:
+The programs of the task queue under the queue by knowledge
+(`Examples/ProgramLogic/Modules/Queue.lean`) and of its spin lock (HeapLang; the queue is
+`q = (lock, cell)`, the cell holds a functional list, LIFO), and the list value `listVal` of a list
+of tasks:
 
     acquire  := rec loop l := if xchg(l, #true) then loop l else #()
     release  := λ l, l ← #false

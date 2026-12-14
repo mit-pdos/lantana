@@ -1,10 +1,10 @@
-import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
 import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # A task queue whose tasks are known claims
 
-The task queue of `Examples/ProgramLogic/Library/TaskQueueCode.lean`, on the lock of
-`Examples/ProgramLogic/Library/Lock.lean`, for any family of claims `A`
+The task queue of `Examples/ProgramLogic/Modules/QueueLibrary/Code.lean`, on the lock of
+`Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`, for any family of claims `A`
 (`ProgramLogic/Knowledge/Claims.lean`): an element is a task `(f, a)` with a claim of the
 knowledge about the call `f a`, so a task can own the handle of its own queue. A *layout*
 (`Layout A S r u l c key`) of the queue `(#l, #c)` says that the claim `key f a` is about `f a`,
@@ -16,10 +16,12 @@ reads the name `u` of rank `r` as the body of the lock invariant over the conten
 
 The handle of the queue is `invU N r u`, an accessor of the lock at each such decoder
 (`Lock.Access.of_invU`), so `put` and `take` are those of the queue on a lock (`put_spec`,
-`take_spec`). At a global knowledge a task is put with its claim (`Layout.submitG`) and run by any
-rule that runs the claims (`Layout.runG`); at what is known the worker runs the queue for ever
-(`Layout.worker`), and `init` creates a queue. `Examples/ProgramLogic/Modules/Queue.lean` is an
-instance (`docs/two-foundations.md`, §5). Safety only (partial `pwp`). -/
+`take_spec`), and it is allocated from the two cells (`queue_alloc`). At a global knowledge a task
+is put with its claim (`Layout.submitG`) and run by any rule that runs the claims
+(`Layout.runG`); at what is known a known claim runs (`Layout.run`, by `Claims.known_pwp`), the
+worker runs the queue for ever (`Layout.worker`), and `init` creates a queue (`init`).
+`Examples/ProgramLogic/Modules/Queue.lean` is an instance (`docs/two-foundations.md`, §5).
+Safety only (partial `pwp`). -/
 
 noncomputable section
 

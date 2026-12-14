@@ -140,11 +140,6 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
--- Examples: Library
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
-import NoStepIndex.Examples.ProgramLogic.Library.Lock
-import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueKnown
 -- Examples: Knowledge
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
@@ -171,14 +166,15 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 import NoStepIndex.Examples.ProgramLogic.Modules.Facade
 import NoStepIndex.Examples.ProgramLogic.Modules.Application
-import NoStepIndex.Examples.ProgramLogic.Modules.PumpBody
-import NoStepIndex.Examples.ProgramLogic.Modules.CounterBody
-import NoStepIndex.Examples.ProgramLogic.Modules.AdapterBody
 import NoStepIndex.Examples.ProgramLogic.Modules.Providers
 import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink
