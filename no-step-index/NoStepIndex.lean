@@ -147,6 +147,7 @@ import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueKnown
 -- Examples: Knowledge
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
+import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
 -- Examples: Formula (contracts written as formulas: the world, a client at an abstract
 -- signature, cells; the positions of a claim, a decorator moved along a polarity, a list of
 -- cells; the client linked at a second assembly; the limits of the weakest precondition at what
