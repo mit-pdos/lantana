@@ -1,36 +1,22 @@
 import Iris.ProofMode
-import NoStepIndex.Model.Order.Lattice
 import NoStepIndex.Model.Tower.RankLe
 
 /-! # The floor of a proposition at a rank
 
-`floor s P := lift s (repr s P)` is the greatest proposition below `P` that fits at `s`: it fits
-at `s` (`HasRank.floor`), entails `P` (`floor_elim`), and is entailed by every context that fits
-at `s` and entails `P` (`floor_intro`). A proposition that fits at no rank, such as one that
-quantifies over all propositions, is stored at rank `s` as its floor.
+`floor s P := lift s (repr s P)` is the greatest proposition below `P` that fits at `s`
+(`docs/two-foundations.md`, §2): it fits at `s` (`HasRank.floor`), entails `P` (`floor_elim`),
+and is entailed by every context that fits at `s` and entails `P` (`floor_intro`). A proposition
+that fits at no rank, such as one that quantifies over all propositions, is stored at rank `s` as
+its floor.
 
 **In the model** the floor is evaluation at the truncation of the world below `s`
 (`floor_holds_sect`): `floor s P` holds at a valid `w` exactly when `P` holds at
 `sect s (proj s w)`, the world with the base and the ghost state of the ranks below `s` of `w`
-and unit ghost state from `s` on. The truncation is a morphism below the identity, so the floor
-is an *interior operator* (a comonad that is idempotent: `floor_elim`, `floor_idem`, `floor_mono`;
-`isInteriorOperator_floor`).
+and unit ghost state from `s` on. The floor is the identity on exactly what fits
+(`floor_of_fits`, `Fits.iff_floor_eq`).
 
-**Laws.** The floor commutes, as an equivalence, with `∧`, `∨`, `∀`, `∃`, `∗`, `<pers>`,
-`<affine>` and `□` (`floor_and`, `floor_or`, `floor_forall`, `floor_exists`, `floor_sep`,
-`floor_persistently`, `floor_affinely`, `floor_intuitionistically`), and is the identity on
-exactly what fits (`floor_of_fits`, `Fits.iff_floor_eq`; `floor_emp`, `floor_pure`, `floor_true`,
-`floor_idem`). With `→` and `-∗` it
-commutes in one direction only: `floor s (P -∗ Q) ⊢ floor s P -∗ floor s Q` (`floor_wand`,
-`floor_imp`). The converse fails, and not only because the right-hand side need not fit: a wand
-tests all extensions of the world, the floor of a wand only those of the truncated world, and an
-extension of the truncated world may own a resource of rank `s` or more that the floor of the
-argument cannot see (`floor_wand_converse_fails`: for ownership `P` of ghost state of rank `s`,
-valid and not below the unit, `floor s P -∗ floor s False` is `True` while `floor s (P -∗ False)`
-is `False`).
-
-**The class of stored propositions** (`floor_iff_exists`): `floor s Q` is
-`∃ P, ⌜Fits s P ∧ (P ⊢ Q)⌝ ∗ P`, a resource that fits at `s` with a closed entailment to `Q`.
+**Laws.** The floor commutes, as an equivalence, with `∧`, `∨`, `∃` and `∗` (`floor_and`,
+`floor_or`, `floor_exists`, `floor_sep`).
 
 **Proof mode.** `floor s` is a modality (`modalityFloor`) whose action on both contexts is
 `.forall (FitsBelow s)`: `imodintro` on a goal `floor s Q` leaves the goal `Q` when every
@@ -130,27 +116,6 @@ instance floor_persistent [Persistent P] : Persistent (floor s P) where
 
 /-! ## Laws -/
 
-/-- Idempotence (an equality: the floor fits). -/
-theorem floor_idem : floor s (floor s P) = floor s P := floor_of_fits fits_floor
-
-/-- The floor at `s` is an interior operator for entailment: monotone (`floor_mono`),
-deflationary (`floor_elim`) and idempotent (`floor_idem`). Its fixed points are the propositions
-that fit at `s` (`Fits.iff_floor_eq`). -/
-theorem isInteriorOperator_floor (s : I) :
-    Lattice.IsInteriorOperator (floor s : IProp I B GF → IProp I B GF) :=
-  ⟨fun _ _ h => floor_mono h, fun _ => floor_elim, fun _ => floor_idem⟩
-
-/-- What fits is its own floor: `emp`. -/
-theorem floor_emp : floor s (iprop(emp) : IProp I B GF) = iprop(emp) := floor_of_fits (fits_emp s)
-
-/-- What fits is its own floor: pure propositions. -/
-theorem floor_pure (φ : Prop) : floor s (iprop(⌜φ⌝) : IProp I B GF) = iprop(⌜φ⌝) :=
-  floor_of_fits (fits_pure s φ)
-
-/-- What fits is its own floor: `True`. -/
-theorem floor_true : floor s (iprop(True) : IProp I B GF) = iprop(True) :=
-  floor_of_fits (fits_true s)
-
 /-- Conjunction (an equivalence). -/
 theorem floor_and : floor s iprop(P ∧ Q) ⊣⊢ iprop(floor s P ∧ floor s Q) :=
   Pred.bientails_iff.mpr fun w => by
@@ -163,14 +128,6 @@ theorem floor_or : floor s iprop(P ∨ Q) ⊣⊢ iprop(floor s P ∨ floor s Q) 
     simp only [floor_holds_sect, Pred.or_holds]
     exact ⟨fun ⟨hv, h⟩ => h.imp (⟨hv, ·⟩) (⟨hv, ·⟩),
       fun h => h.elim (fun ⟨hv, hP⟩ => ⟨hv, .inl hP⟩) (fun ⟨hv, hQ⟩ => ⟨hv, .inr hQ⟩)⟩
-
-/-- Universal quantification (an equivalence). -/
-theorem floor_forall {α : Sort _} {Ψ : α → IProp I B GF} :
-    floor s iprop(∀ a, Ψ a) ⊣⊢ iprop(∀ a, floor s (Ψ a)) :=
-  Pred.bientails_iff.mpr fun w => by
-    simp only [floor_holds_sect, Pred.forall_holds]
-    exact ⟨fun ⟨hv, _, h⟩ => ⟨hv, fun a => ⟨hv, h a⟩⟩,
-      fun ⟨hv, h⟩ => ⟨hv, sect_valid (proj_valid hv), fun a => (h a).2⟩⟩
 
 /-- Existential quantification (an equivalence). -/
 theorem floor_exists {α : Sort _} {Ψ : α → IProp I B GF} :
@@ -207,74 +164,6 @@ theorem floor_sep_elim : floor s iprop(P ∗ Q) ⊢ iprop(floor s P ∗ floor s 
 theorem floor_sep : floor s iprop(P ∗ Q) ⊣⊢ iprop(floor s P ∗ floor s Q) :=
   ⟨floor_sep_elim, floor_sep_intro⟩
 
-/-- The persistence modality (an equivalence): the truncation commutes with the core. -/
-theorem floor_persistently : floor s iprop(<pers> P) ⊣⊢ iprop(<pers> floor s P) :=
-  Pred.bientails_iff.mpr fun w => by
-    rw [floor_holds_sect, Pred.persistently_holds, Pred.persistently_holds, floor_holds_sect,
-      proj_core, sect_core]
-    exact ⟨fun ⟨hv, _, h⟩ => ⟨hv, valid_core hv, h⟩,
-      fun ⟨hv, _, h⟩ => ⟨hv, sect_valid (proj_valid hv), h⟩⟩
-
-/-- The affinity modality (an equivalence; the logic is affine). -/
-theorem floor_affinely : floor s iprop(<affine> P) ⊣⊢ iprop(<affine> floor s P) :=
-  (floor_congr (affine_affinely P)).trans (affine_affinely _).symm
-
-/-- The intuitionistic modality (an equivalence; in an affine logic it is `<pers>`). -/
-theorem floor_intuitionistically : floor s iprop(□ P) ⊣⊢ iprop(□ floor s P) :=
-  (floor_congr intuitionistically_iff_persistently).trans
-    (floor_persistently.trans intuitionistically_iff_persistently.symm)
-
-/-- Separating implication: one direction only (`floor_wand_converse_fails`). -/
-theorem floor_wand : floor s iprop(P -∗ Q) ⊢ iprop(floor s P -∗ floor s Q) :=
-  wand_intro (floor_sep_intro.trans (floor_mono wand_elim_left))
-
-/-- Implication: one direction only, as for the wand. -/
-theorem floor_imp : floor s iprop(P → Q) ⊢ iprop(floor s P → floor s Q) :=
-  imp_intro (floor_and.2.trans (floor_mono imp_elim_left))
-
-/-- **The class of stored propositions.** The floor of `Q` is a resource that fits at `s`
-together with a closed entailment to `Q`. -/
-theorem floor_iff_exists :
-    floor s Q ⊣⊢ iprop(∃ P : IProp I B GF, ⌜Fits s P ∧ (P ⊢ Q)⌝ ∗ P) := by
-  constructor
-  · iintro H
-    iexists floor s Q
-    isplitr
-    · ipureintro
-      exact ⟨fits_floor, floor_elim⟩
-    · iexact H
-  · iintro ⟨%P, %h, HP⟩
-    iapply floor_intro h.1 h.2
-    iexact HP
-
-/-- The converse of `floor_wand` fails: for ownership `P` of an element `a` of the ghost state of
-rank `s`, valid and not below the unit, `floor s P -∗ floor s False` holds everywhere (the floor
-of `P` holds nowhere), while `floor s (P -∗ False)` holds nowhere (`a` extends every truncated
-world). -/
-theorem floor_wand_converse_fails {a : GF (Carrier B GF s)} (ha : ✓ a) (hu : ¬a ≼ₒ unit) :
-    ¬((iprop(floor s (Pred.ownM (World.point s a)) -∗ floor s iprop(False)) :
-        IProp I B GF) ⊢ floor s iprop(Pred.ownM (World.point s a) -∗ False)) := by
-  intro h
-  have hc : ✓ (World.point s a : World I B GF) :=
-    World.point_valid_iff.mpr ha
-  -- the floor of the ownership of `a` holds nowhere
-  have hnone : ∀ w : World I B GF,
-      ¬(floor s (Pred.ownM (World.point s a) : IProp I B GF)).holds w := fun w hw => by
-    obtain ⟨-, hown⟩ := floor_holds_sect.mp hw
-    have h' := (World.ord_iff.mp (Pred.ownM_holds.mp hown).2).2 s
-    rw [World.point_snd_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl s),
-      World.unit_snd] at h'
-    exact hu h'
-  have hwand : (iprop(floor s (Pred.ownM (World.point s a)) -∗ floor s iprop(False)) :
-      IProp I B GF).holds unit :=
-    Pred.wand_holds.mpr ⟨unit_valid, fun y _ hy => absurd hy (hnone y)⟩
-  obtain ⟨-, hw⟩ := floor_holds_sect.mp (h _ hwand)
-  obtain ⟨-, hw⟩ := Pred.wand_holds.mp hw
-  have hv : ✓ (sect s (proj s (unit : World I B GF)) • World.point s a) := by
-    rw [proj_unit, sect_unit, unit_left_id]
-    exact hc
-  exact Pred.false_holds (hw _ hv (Pred.ownM_holds.mpr ⟨hc, ord_refl _⟩))
-
 /-! ## The modality -/
 
 /-- `□?p P` fits where `P` fits. -/
@@ -304,6 +193,7 @@ instance elimModal_floor (p : Bool) (io : InOut) (s : I) (P Q : IProp I B GF) :
     ElimModal True p io p (floor s P) P Q Q where
   elim_modal _ := (sep_mono_left (intuitionisticallyIf_mono floor_elim)).trans wand_elim_right
 
+-- The rank `s` occurs only in the semi-out-parameter `floor s P`, which the proof mode supplies.
 set_option synthInstance.checkSynthOrder false in
 /-- A hypothesis `floor s P` closes what `P` closes (`iexact`, `iassumption`). -/
 instance fromAssumption_floor (p : Bool) (s : I) (P Q : IProp I B GF)

@@ -42,8 +42,6 @@ theorem lt_irrefl (a : I) : ¬a < a := fun h =>
 
 theorem ne_of_lt (h : a < b) : a ≠ b := fun e => lt_irrefl a (e ▸ h)
 
-theorem lt_asymm (h : a < b) : ¬b < a := fun h' => lt_irrefl a (lt_trans h h')
-
 theorem le_of_lt (h : a < b) : a ≤ b := le_iff_lt_or_eq.mpr (.inl h)
 
 theorem le_of_eq (h : a = b) : a ≤ b := le_iff_lt_or_eq.mpr (.inr h)
@@ -63,12 +61,7 @@ theorem lt_of_le_of_lt (h₁ : a ≤ b) (h₂ : b < c) : a < c :=
 theorem le_trans (h₁ : a ≤ b) (h₂ : b ≤ c) : a ≤ c :=
   (lt_or_eq_of_le h₁).elim (fun h => le_of_lt (lt_of_lt_of_le h h₂)) (· ▸ h₂)
 
-theorem le_antisymm (h₁ : a ≤ b) (h₂ : b ≤ a) : a = b :=
-  (lt_or_eq_of_le h₁).elim (fun h => absurd (lt_of_lt_of_le h h₂) (lt_irrefl a)) id
-
 theorem not_lt_of_le (h : a ≤ b) : ¬b < a := fun h' => lt_irrefl a (lt_of_le_of_lt h h')
-
-theorem not_le_of_lt (h : a < b) : ¬b ≤ a := fun h' => not_lt_of_le h' h
 
 theorem le_or_lt (a b : I) : a ≤ b ∨ b < a :=
   (lt_trichotomy a b).elim (fun h => .inl (le_of_lt h)) fun h =>
@@ -76,16 +69,9 @@ theorem le_or_lt (a b : I) : a ≤ b ∨ b < a :=
 
 theorem lt_or_le (a b : I) : a < b ∨ b ≤ a := (le_or_lt b a).symm
 
-theorem le_total (a b : I) : a ≤ b ∨ b ≤ a := (le_or_lt a b).imp_right le_of_lt
-
 theorem not_lt : ¬a < b ↔ b ≤ a := ⟨fun h => (lt_or_le a b).resolve_left h, not_lt_of_le⟩
 
-theorem not_le : ¬a ≤ b ↔ b < a := ⟨fun h => (le_or_lt a b).resolve_left h, not_le_of_lt⟩
-
 theorem le_succ (a : I) : a ≤ succ a := le_of_lt (lt_succ a)
-
-/-- A rank is below the successor of its successor. -/
-theorem lt_succ_succ (a : I) : a < succ (succ a) := lt_trans (lt_succ a) (lt_succ (succ a))
 
 theorem lt_succ_iff : a < succ b ↔ a ≤ b :=
   ⟨fun h => not_lt.mp fun h' => lt_irrefl a (lt_of_lt_of_le h (succ_le_of_lt h')),
@@ -93,8 +79,6 @@ theorem lt_succ_iff : a < succ b ↔ a ≤ b :=
 
 theorem succ_le_iff : succ a ≤ b ↔ a < b :=
   ⟨fun h => lt_of_lt_of_le (lt_succ a) h, succ_le_of_lt⟩
-
-theorem succ_lt_succ_iff : succ a < succ b ↔ a < b := lt_succ_iff.trans succ_le_iff
 
 theorem succ_le_succ_iff : succ a ≤ succ b ↔ a ≤ b := succ_le_iff.trans lt_succ_iff
 
@@ -132,21 +116,6 @@ theorem max_lt (ha : a < c) (hb : b < c) : Rank.max a b < c := by
 theorem max_le (ha : a ≤ c) (hb : b ≤ c) : Rank.max a b ≤ c := by
   rcases max_eq_or a b with e | e <;> rw [e] <;> assumption
 
-theorem max_lt_iff : Rank.max a b < c ↔ a < c ∧ b < c :=
-  ⟨fun h => ⟨lt_of_le_of_lt (le_max_left a b) h, lt_of_le_of_lt (le_max_right a b) h⟩,
-    fun h => max_lt h.1 h.2⟩
-
-theorem max_le_iff : Rank.max a b ≤ c ↔ a ≤ c ∧ b ≤ c :=
-  ⟨fun h => ⟨le_trans (le_max_left a b) h, le_trans (le_max_right a b) h⟩,
-    fun h => max_le h.1 h.2⟩
-
-theorem lt_max_iff : c < Rank.max a b ↔ c < a ∨ c < b := by
-  refine ⟨fun h => ?_, fun h => h.elim (lt_of_lt_of_le · (le_max_left a b))
-    (lt_of_lt_of_le · (le_max_right a b))⟩
-  rcases max_eq_or a b with e | e <;> rw [e] at h
-  · exact .inl h
-  · exact .inr h
-
 /-- The least rank is neutral on the left of a maximum. -/
 theorem max_zero_left (a : I) : Rank.max Rank.zero a = a := by
   rcases lt_or_eq_of_le (zero_le a) with h | h
@@ -158,12 +127,6 @@ theorem max_zero_right (a : I) : Rank.max a Rank.zero = a := max_of_le (zero_le 
 
 /-- The maximum is idempotent. -/
 theorem max_self (a : I) : Rank.max a a = a := max_of_le le_rfl
-
-/-- The successor commutes with the maximum. -/
-theorem max_succ_succ (a b : I) : Rank.max (succ a) (succ b) = succ (Rank.max a b) := by
-  by_cases h : a < b
-  · rw [max_of_lt h, max_of_lt (succ_lt_succ_iff.mpr h)]
-  · rw [max_of_not_lt h, max_of_not_lt (fun h' => h (succ_lt_succ_iff.mp h'))]
 
 end Rank
 
