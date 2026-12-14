@@ -42,8 +42,8 @@ initial resource (`known_inhabited`).
 precondition at what is known (`plain c`). The negative position: `(K c -∗ P) ⊢ (W c -∗ P)` for
 every `P` would give `W c ⊢ K c` at `P = K c` (`not_negative_elim_plain`). The mixed position: a
 wand between plain weakest preconditions does not give one between known claims, even when its
-input is a known claim for free (`not_mixed_intro_plain`, with the known no-op `skipClaim`, the
-claim of a task of the world).
+input is a known claim for free (`not_known_wand_of_plain_wand`, with the known no-op
+`skipClaim`, the claim of a task of the world).
 
 **The theory.** What is known is consistent, `known V ≤ V (known V)`, and a fixed point only in
 the regimes (`docs/two-foundations.md`, §3 and §5). The plain weakest precondition at what is
@@ -75,7 +75,7 @@ In the table, "the plain one" is the plain weakest precondition.
 | **the plain one at what is known does not give the known claim** | `not_known_of_plain` |
 | the cell gives the known claim; it is inhabited | `known_of_cell`, `known_inhabited` |
 | no negative elimination by the plain weakest precondition | `not_negative_elim_plain` |
-| no mixed introduction from plain weakest preconditions | `not_mixed_intro_plain` | -/
+| a wand between plain ones gives none between known claims | `not_known_wand_of_plain_wand` | -/
 
 noncomputable section
 
@@ -241,10 +241,11 @@ theorem skip_known : ⊢ World.known skipClaim :=
     (fun _ _ => (pure_intro True.intro).trans
       (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(⌜True⌝))))
 
-/-- **No mixed introduction from plain weakest preconditions**: a wand between plain weakest
-preconditions at what is known does not give one between known claims, even when its input is
-known for free. At what is known the invariant gives such a wand from the no-op to the load. -/
-theorem not_mixed_intro_plain :
+/-- **A wand between plain weakest preconditions does not give one between known claims**, even
+when its input is known for free: a deposit of the wand needs a bridge at its output
+(`Claims.deposit`), and a mixed introduction the validity of its output (`Claims.mixed_intro`). At
+what is known the invariant gives such a wand from the no-op to the load. -/
+theorem not_known_wand_of_plain_wand :
     ¬((plain skipClaim -∗ plain (loadClaim x)) ⊢
       (World.known skipClaim -∗ World.known (loadClaim x))) := by
   intro h

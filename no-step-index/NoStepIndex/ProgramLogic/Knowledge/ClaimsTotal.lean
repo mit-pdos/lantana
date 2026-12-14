@@ -111,13 +111,6 @@ theorem tknown_twp (hwf : WellFounded lt) (c : C) :
   TConsistent.twp hwf (Lattice.known_consistent (V := A.tvalid lt S)) c
 
 omit [BIAffine PROP] in
-/-- **Elimination at a global knowledge.** A known claim is a total weakest precondition at
-every global knowledge at which the claims below it are runnable. -/
-theorem TGlobal.tknown_twp (hG : A.TGlobal lt S G) (h : A.RunsBelow lt S G c) :
-    A.tknown lt S c ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c) :=
-  (hG.known_le_apply c).trans (tvalid_elim h)
-
-omit [BIAffine PROP] in
 /-- **Introduction.** A claim is known if, at every global knowledge at which the claims below
 it are runnable, its expression satisfies the total weakest precondition. -/
 theorem tknown_intro {P : PROP}

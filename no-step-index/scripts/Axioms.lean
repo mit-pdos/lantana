@@ -65,7 +65,7 @@ def mainTheorems : Array Name := #[
   -- its limits (`Examples/ProgramLogic/Formula/`)
   ``NoStepIndex.Formula.PlainNotKnown.not_known_of_plain,
   ``NoStepIndex.Formula.PlainNotKnown.not_negative_elim_plain,
-  ``NoStepIndex.Formula.PlainNotKnown.not_mixed_intro_plain,
+  ``NoStepIndex.Formula.PlainNotKnown.not_known_wand_of_plain_wand,
   ``NoStepIndex.Formula.PlainNotKnownCall.not_known_of_plain_call,
   ``NoStepIndex.Formula.NoSameRankImport.not_subWorld_top,
   ``NoStepIndex.Formula.NoRewriteUnderHandle.equal_reading_distinct_tags]

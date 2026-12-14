@@ -44,20 +44,15 @@ weakest precondition (`Claims.known_pwp`): it runs. The converse, `W c ⊢ K c`,
 holds when the world and the postcondition of `c` are stable (`Claims.stable_call`) and fails in
 general (`Examples/ProgramLogic/Formula/PlainNotKnown.lean`). So every positive claim
 may be withdrawn from what is known for free and every negative one deposited for free; the other
-direction needs a bridge. For any predicate `P` that moves along `s` (under a persistent context
-that gives the bridges, `P` is applied to the relation: `hP (Claims.rel_withdraw h)` is
-`□ Q ∗ P K ⊢ P W`):
+direction needs a bridge. For any predicate `P` that moves along `s`:
 
 | Rule | Statement |
 |---|---|
 | `Claims.withdraw` | `P K ⊢ P W`, given a bridge at every negative claim |
 | `Claims.deposit` | `P W ⊢ P K`, given a bridge at every positive claim |
-| `Claims.rel_withdraw` | `s.Rel Q K W`, given a bridge under `□ Q` at every negative claim |
-| `Claims.rel_deposit` | `s.Rel Q W K`, given a bridge under `□ Q` at every positive claim |
 | `Claims.positive` | `P K ⊢ P W`, with no negative claim |
 | `Claims.negative` | `P W ⊢ P K`, with no positive claim |
 | `Claims.Global.positive` | `P (A.known S J) ⊢ P G` at a global knowledge `G`, no negative claim |
-| `Claims.Global.negative` | `P G ⊢ P (A.known S J)` at a global knowledge `G`, no positive claim |
 
 The rules of `Positions.lean` that move a claim are cases of one claim and of a wand between two
 (`Examples/ProgramLogic/Knowledge/Replacement.lean`): `Claims.known_pwp` is `Claims.positive` at
@@ -264,24 +259,6 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 variable {C : Type _} {A : Claims PROP Nm K Expr Val C} {S : NSet Nm}
   {J : Iface PROP Nm Expr Val} {G : C → PROP} {s : Polarity C} {P : (C → PROP) → PROP}
 
-/-- **The relation of a withdrawal.** What is known and the plain weakest preconditions at what
-is known are related along `s`, under a context `□ Q` that gives a bridge at every negative
-claim. The positive claims need none: a known claim runs (`known_pwp`). A predicate `P` that
-moves along `s`, applied to it, gives `□ Q ∗ P K ⊢ P W`. -/
-theorem rel_withdraw {Q : PROP}
-    (h : ∀ c, s.neg c → □ Q ∗ A.plain S (A.known S ∅) c ⊢ A.known S ∅ c) :
-    s.Rel Q (A.known S ∅) (A.plain S (A.known S ∅)) :=
-  ⟨fun _ _ => sep_elim_right.trans known_pwp, h⟩
-
-/-- **The relation of a deposit.** The plain weakest preconditions at what is known and what is
-known are related along `s`, under a context `□ Q` that gives a bridge at every positive claim.
-The negative claims need none: a known claim runs (`known_pwp`). A predicate `P` that moves
-along `s`, applied to it, gives `□ Q ∗ P W ⊢ P K`. -/
-theorem rel_deposit {Q : PROP}
-    (h : ∀ c, s.pos c → □ Q ∗ A.plain S (A.known S ∅) c ⊢ A.known S ∅ c) :
-    s.Rel Q (A.plain S (A.known S ∅)) (A.known S ∅) :=
-  ⟨h, fun _ _ => sep_elim_right.trans known_pwp⟩
-
 /-- **Withdraw.** A predicate that moves along `s`, at what is known, gives itself at the plain
 weakest preconditions at what is known, given a bridge at every negative claim. The positive
 claims need none: a known claim runs (`known_pwp`). -/
@@ -318,13 +295,6 @@ every global knowledge, which contains what is known (`Lattice.Generated.known_l
 theorem Global.positive (hG : A.Global S J G) (hP : Moves s P) (h : ∀ c, ¬ s.neg c) :
     P (A.known S J) ⊢ P G :=
   hP.elim (fun c _ => hG.known_le c) fun c hc => (h c hc).elim
-
-/-- **A negative predicate is antitone from what is known to every global knowledge**: a
-predicate that moves along a polarity with no positive claim, at a global knowledge, gives itself
-at what is known. -/
-theorem Global.negative (hG : A.Global S J G) (hP : Moves s P) (h : ∀ c, ¬ s.pos c) :
-    P G ⊢ P (A.known S J) :=
-  hP.elim (fun c hc => (h c hc).elim) fun c _ => hG.known_le c
 
 end Claims
 
