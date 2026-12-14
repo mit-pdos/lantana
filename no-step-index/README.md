@@ -356,9 +356,12 @@ same statement in different files are two routes to it, kept on purpose: `main_s
 `main_static_safe` (the queue linked per instance, and as a static library); `main3_safe`,
 `main3_safe_labels` and `main3S_safe`; `decr_spec` and `decr_spec_coind` (induction and
 coinduction); `mainT_safe` and `mainS_safe` (a table written out, and the table of saved
-predicates). Sets, relations and tests of the lattice theory are definitions into `Prop`
-with lower-case names (`passes`, `preimage`, `goodProc`), as Mathlib names sets; so are the
-orders of claims (`taskLt`) and a set of names (`slotNames`).
+predicates); `FormulaWorld.Cells.exchange_safe` and `Foundations.CallbackFlat.demo_safe`, and
+`FormulaWorld.Cells.factorial_result` and `KnotFactorial.main_result` (on codes in one world,
+and on a decoder of their own). So are `wrapper_run_plain` and `wrapper_run_known`, in one file
+(by negative introduction, and by mixed elimination). Sets, relations and tests of the lattice
+theory are definitions into `Prop` with lower-case names (`passes`, `preimage`, `goodProc`), as
+Mathlib names sets; so are the orders of claims (`taskLt`) and a set of names (`slotNames`).
 
 ## Design
 
@@ -1830,7 +1833,11 @@ of rank zero is equivalent to none of its entries). Ghost state of a rank refers
 propositions of lower ranks, which is what the tower has in place of the later, so a handle that
 carries `P` sits one rank above `P`. In none of the three forms can the resource of an instance
 contain code that uses that instance: with a table or at a link the definition would be circular,
-and code inside a resource of rank `s` is at a level that does not open a lock of rank `s`.
+and code inside a resource of rank `s` is at a level that does not open a lock of rank `s`. A
+claim of a knowledge can: the lock of the queue of
+`Examples/ProgramLogic/Library/TaskQueueKnown.lean` protects claims of tasks that take that lock,
+through a name that the decoder reads at every global knowledge (*A claim of a knowledge that is
+fixed afterwards*).
 
 #### Instances known in a scope
 
@@ -2379,10 +2386,17 @@ combination, and the refutations that bound it.
 `python3 scripts/check-guide.py` checks that the review guide lists every file once, with its
 number of lines. The
 repository's naming lint (`scripts/naming/lint.py`, over a dump of this package's
-declarations) reports 76 names, all named by the conventions of "How to read this": the
+declarations) reports 104 names. 82 are named by the conventions of "How to read this": the
 lower-case sets, relations and tests of the lattice theory, the orders of claims and
 the set of names `MeasuredUpdate.slotNames`, the pairs of theorems that are two routes to one
 statement, the two statements that what is known is generated (`Lattice.generated_known`,
 `Claims.global_known`, beside the lemmas `Generated.known_le` and `Claims.Global.known_valid`
 about a generated knowledge), and `Claims.Consistent.impl`, whose last word is the definition
-`CallSpec.Impl`.
+`CallSpec.Impl`. The other 22 are of the formula language and its examples: the one-letter
+definitions of the examples, which instantiate the parameters of the contracts (`Modules.Queue.T`,
+the tasks; `Modules.Mailbox.H`, the handle) or name the level and the knowledge of the world
+(`FormulaWorld.L`, `FormulaWorld.K`), and the theorems named after them; the codes
+`Formula.Encoded.all` and `Formula.Encoded.ex`, named as the formulas that they build
+(`Formula.Form.all`, `Formula.Form.ex`); `PrivateReader.answer`, a predicate on values; and
+`Claims.known_of_subworld` and `Claims.negative_elim_subworld`, which write `subworld` where
+`Formula.Level.subWorld` writes `subWorld`.

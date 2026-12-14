@@ -44,10 +44,13 @@ It takes about a minute and ends with `all checks passed`. It runs six checks.
 | `scripts/LintAll.lean` | Batteries' linters: five findings, all intended (an instance argument that only fixes a rank) |
 | `scripts/Axioms.lean` | no axiom is declared, and the 95 closed theorems and 44 main theorems (of the model, of the rules of positions and of the formula language, and the refutations that bound it) depend only on `propext`, `Classical.choice` and `Quot.sound` |
 
-The layering check prints, for each directory, its row of the table and the foundations that its
-modules use, then the listed directories. The lines for the formula language are:
+The layering check prints, for each directory, its row of the table and what it imports; then
+the foundations that its modules use; then the listed directories. The lines for the formula
+language, and the listed directories, are:
 
     ProgramLogic/Formula:       library  combined    5 modules  <- Model/InvTower, ProgramLogic/Combined, ProgramLogic/Knowledge
+    ...
+    ProgramLogic/Formula:       5 combined
     ...
     the listed directories, each module with its own foundation (R6):
     Examples/Model/Foundations:        1 ranks, 1 knowledge
