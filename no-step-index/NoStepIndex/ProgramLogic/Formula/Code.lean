@@ -25,7 +25,8 @@ formula is seen only by the library.
   of a code in the form its users destructure; the proof mode sees it.
 
 The meaning of each constructor is stated for `simp` (`Encoded.native_pred`,
-`Encoded.call_pred`, `Encoded.node_pred`, `Encoded.stated_pred`), by `rfl`.
+`Encoded.call_pred`, `Encoded.node_pred`), by `rfl`; that of a stated code is the stated one by
+reduction (`Encoded.stated_pred`).
 * A claim whose postcondition is a family of codes (`Encoded.claim`) runs with the postcondition
   that the codes mean at what is known (`Encoded.execute`): a known claim gives the weakest
   precondition at what is known (`Level.run`), and the codes read their postconditions.
@@ -140,8 +141,9 @@ abbrev stated (p : Encoded L) (P : PredK) (h : p.pred = P := by rfl) : Encoded L
   pred := P
   read G hG := h ▸ p.read G hG
 
-/-- The meaning of a code with its meaning stated. -/
-@[simp] theorem stated_pred (p : Encoded L) (P : PredK) (h : p.pred = P) :
+/-- The meaning of a code with its meaning stated. It is not a `simp` lemma: `stated` is
+reducible, so its left-hand side is the meaning itself, which `simp` would match everywhere. -/
+theorem stated_pred (p : Encoded L) (P : PredK) (h : p.pred = P) :
     (p.stated P h).pred = P :=
   rfl
 
