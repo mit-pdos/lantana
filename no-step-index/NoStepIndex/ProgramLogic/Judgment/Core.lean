@@ -1,5 +1,5 @@
 import NoStepIndex.Model.Inv.FUpd
-import NoStepIndex.Model.Order.BIFix
+import NoStepIndex.Model.Order.Lattice
 import Iris.ProgramLogic.Language
 
 /-! # The step functional
@@ -24,7 +24,7 @@ weakest precondition with every later modality dropped. With it:
   `wpPre_fp_pure_step`), which hold of `twp` and of `gwp`.
 
 Iris's guarded recursion and Löb induction are replaced by the Knaster–Tarski principles of
-`Model/Order/BIFix.lean`: induction for `twp`, coinduction for `gwp`.
+`Model/Order/Lattice.lean`: induction for `twp`, coinduction for `gwp`.
 Masks are relative to the domain: forked threads run at the mask `S`, the whole domain.
 
 The languages are Iris-Lean's (`Iris.ProgramLogic.Language`), with its evaluation contexts
@@ -90,8 +90,9 @@ theorem wpPre_of_toVal_none (h : toVal e = none) :
 
 omit [BIAffine PROP] in
 /-- The step functional is monotone. -/
-theorem wpPre_mono : Mono (wpPre (Expr := Expr) S d) := by
+theorem wpPre_mono : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
   intro X Y hXY ⟨E, e, Φ⟩
+  show wpPre S d X (E, e, Φ) ⊢ wpPre S d Y (E, e, Φ)
   cases h : toVal e with
   | some v => rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
   | none =>

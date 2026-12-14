@@ -2,7 +2,6 @@
 -- algebra, invariants over an abstract registry, the algebra of the heap, coinduction up to a
 -- closure, the judgment
 import NoStepIndex.Model.Order.Lattice
-import NoStepIndex.Model.Order.BIFix
 import NoStepIndex.Model.Logic.Pred
 import NoStepIndex.Model.Logic.BI
 import NoStepIndex.Model.Logic.Own

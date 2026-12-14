@@ -19,11 +19,7 @@ model and the program logic use.
   is the greatest monotone operator below `S` (`env_monotone`, `env_le`, `le_env_of_monotone`),
   and its greatest fixed point need not be a fixed point of `S` (`exists_gfp_env_ne`).
 * On families of propositions the lattice operations are pointwise (`pi_bot_eq`, `pi_top_eq`,
-  `pi_sup_eq`, `pi_inf_eq` give `False`, `True`, `∨` and `∧`).
-
-`Model/Order/BIFix.lean` states the fixed points of operators on families `A → PROP` directly in
-the logic, as quantifiers; they are the lattice fixed points of this file (`gfp_eq_lattice_gfp`,
-`lfp_eq_lattice_lfp`), and their laws are derived from the ones here. -/
+  `pi_sup_eq`, `pi_inf_eq` give `False`, `True`, `∨` and `∧`). -/
 
 namespace NoStepIndex
 namespace Lattice

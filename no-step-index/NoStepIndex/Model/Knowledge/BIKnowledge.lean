@@ -1,4 +1,3 @@
-import NoStepIndex.Model.Order.BIFix
 import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Consistent knowledge, in the logic

@@ -149,9 +149,10 @@ theorem fits_pwp_of [J.Composable] (hw : Fits b (wsat S d)) (hS : NSet.Subset S 
     (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
       ∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a))
     (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (pwp S d J ⊥ E e Φ) := by
-  have h : pwp S d J ⊥ E e Φ = gfp (wpStep S d J) (E, e, Φ) := congrFun pwp_eq_gfp (E, e, Φ)
+  have h : pwp S d J ⊥ E e Φ = Lattice.gfp (wpStep S d J) (E, e, Φ) :=
+    congrFun pwp_eq_gfp (E, e, Φ)
   rw [h]
-  exact fits_gfp_of (fun a => NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) wpStep_mono
+  exact fits_gfp_of (fun a => NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) wpStep_monotone
     (fun W hW => fits_wpStep hw hS hσ hfork hJ W hW) (a := (E, e, Φ)) ⟨hE, hΦ⟩
 
 /-- A weakest precondition at the empty hypothesis over the names below `b`, against a composable

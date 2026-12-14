@@ -195,7 +195,7 @@ theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
 /-! ## Closing
 
 The closing of a consistent knowledge is the closing theorem of the program logic
-(`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `ProgramLogic/Coinduction/Simulation.lean`), in
+(`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `ProgramLogic/Coinduction/GPaco.lean`), in
 the form it has for a knowledge with a validity (`Lattice.Consistent.sound`,
 `ProgramLogic/Coinduction/Closing.lean`), at the step of the judgment
 relative to a knowledge (`wpStep` against `A.iface J G`), the plain step (`wpStep` against `J`)

@@ -79,7 +79,7 @@ def twptpPre (X : List Expr → PROP) (t : List Expr) : PROP :=
 
 omit [BIAffine PROP] in
 /-- The step functional of `twptp` is monotone. -/
-theorem twptpPre_mono : Mono (twptpPre (Expr := Expr) S d) := fun _ _ h _ =>
+theorem twptpPre_mono : Lattice.Monotone (twptpPre (Expr := Expr) S d) := fun _ _ h _ =>
   forall_mono fun _ => forall_mono fun _ => forall_mono fun t₂ => forall_mono fun _ =>
     wand_mono_right <| wand_mono_right <| fupd_mono <| sep_mono_right (h t₂)
 
@@ -105,25 +105,26 @@ theorem twptpPre_elim {X : List Expr → PROP} {t t₂ : List Expr} {σ₁ σ₂
 
 variable (S d) in
 /-- The total weakest precondition of a thread pool: the least fixed point of `twptpPre`. -/
-def twptp (t : List Expr) : PROP := lfp (twptpPre S d) t
+def twptp (t : List Expr) : PROP := Lattice.lfp (twptpPre S d) t
 
 omit [BIAffine PROP] in
 /-- `twptp` is a fixed point of its step functional. -/
 theorem twptp_unfold {t : List Expr} : twptp S d t ⊣⊢ twptpPre S d (twptp S d) t :=
-  lfp_unfold twptpPre_mono t
+  .of_eq (congrFun (Lattice.lfp_unfold twptpPre_mono) t)
 
 omit [BIAffine PROP] in
 /-- Induction: `twptp` is below every pre-fixed point of its step functional. -/
 theorem twptp_ind {X : List Expr → PROP} (h : ∀ t, twptpPre S d X t ⊢ X t) (t : List Expr) :
     twptp S d t ⊢ X t :=
-  lfp_ind h t
+  Lattice.pi_le_iff_entails.1 (Lattice.lfp_ind (F := twptpPre S d) h) t
 
 omit [BIAffine PROP] in
 /-- Strong induction: the induction hypothesis comes together with `twptp` itself. -/
 theorem twptp_ind_strong {X : List Expr → PROP}
     (h : ∀ t, twptpPre S d (fun t => iprop(X t ∧ twptp S d t)) t ⊢ X t) (t : List Expr) :
     twptp S d t ⊢ X t :=
-  lfp_ind_strong twptpPre_mono h t
+  Lattice.pi_le_iff_entails.1
+    (Lattice.lfp_ind_strong (x := X) twptpPre_mono (by rw [Lattice.pi_inf_eq]; exact h)) t
 
 /-- `twptp` is invariant under permutation of the thread pool. -/
 theorem twptp_perm {t₁ t₁' : List Expr} (hp : t₁.Perm t₁') : twptp S d t₁ ⊢ twptp S d t₁' := by
@@ -173,7 +174,7 @@ private theorem twptp_app_inner (r₂ : List Expr) :
     icases IH₁ with ⟨IH₁, -⟩
     iapply IH₁
     iapply twptp_unfold.2
-    iapply twptpPre_mono (fun _ => and_elim_r) r₂
+    iapply Lattice.pi_le_iff_entails.1 (twptpPre_mono fun _ => and_elim_r) r₂
     iexact Hr₂
   · iintro ⟨⟨Hr₂, Hr₁⟩, HSI⟩
     imod twptpPre_elim hs₂ $$ [Hr₂ HSI] with ⟨HSI, IH₂⟩

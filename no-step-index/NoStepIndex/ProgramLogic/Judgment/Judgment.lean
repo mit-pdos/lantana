@@ -396,17 +396,11 @@ variable [J.Composable] {X r g : NSet Nm × Expr × (Val → PROP) → PROP} {E 
   {e : Expr} {v : Val} {Φ : Val → PROP}
 
 /-- At the empty hypotheses, against a composable interface, the weakest precondition is the
-greatest fixed point of the step, in the lattice of families. -/
-theorem pwp_eq_lattice_gfp :
-    (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) = Lattice.gfp (wpStep S d J) := by
+greatest fixed point of the step. -/
+theorem pwp_eq_gfp : (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) = Lattice.gfp (wpStep S d J) := by
   show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
   rw [noHyp_eq_bot]
   exact Lattice.gpaco_bot wpStep_monotone wpClo_wcompatible
-
-/-- At the empty hypotheses, against a composable interface, the weakest precondition is the
-greatest fixed point of the step. -/
-theorem pwp_eq_gfp : (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) = gfp (wpStep S d J) :=
-  pwp_eq_lattice_gfp.trans (gfp_eq_lattice_gfp _).symm
 
 /-- With no hypothesis usable at once, against a composable interface, `pwp` unfolds to one
 step: a masked update, then a step of the program or an operation of the interface, continuing
