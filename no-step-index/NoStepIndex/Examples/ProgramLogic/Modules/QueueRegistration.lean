@@ -8,12 +8,12 @@ knowledge of `Examples/ProgramLogic/Modules/Queue.lean` (`docs/two-foundations.m
 discharges here what the authors of callbacks assumed. The indexed rule is proved once
 (`groupRegistration`), and the single rule is its family of one member (`registration`).
 
-The proof is the coinduction of what is known (`Claims.known_coind`) on the claims of the
+The proof is the coinduction of what is known (`Lattice.known_coind`) on the claims of the
 callbacks, each from its resource. At a global knowledge `G` that contains them, the body of each
 callback is given the instance of `G`: its decoder and its interface, the tasks `isTask G`, the
 operations of the queue there (`sendAt`, `pollAt`, `callAt`), the tasks of what is known embedded
-(`Claims.Global.le`), and the hypothesis of coinduction. The β-step of the call is the guard of
-validity (`Claims.valid_of_pure_step`). -/
+(`Lattice.Generated.known_le`), and the hypothesis of coinduction. The β-step of the call is the
+guard of validity (`Claims.valid_of_pure_step`). -/
 
 noncomputable section
 
@@ -40,12 +40,13 @@ theorem groupRegistration :
       isplitl []
       · ipureintro; rfl
       · iexact HD
-    refine (mem i).trans (Claims.known_coind (A := claims) (S := domain) (J := ∅) (X := X)
+    refine (mem i).trans (Lattice.known_coind (V := claims.valid domain ∅) (x := X)
       (fun G hG hX c => ?_) _)
     have each := body domain (claims.dec G) (claims.iface ∅ G) (isTask G)
       (sendAt hG _) (pollAt hG _ (callAt G)) (callAt G)
-      (fun g b => Claims.Global.le (A := claims) hG (task g b))
+      (fun g b => hG.known_le (task g b))
       (fun j => (mem j).trans (hX _))
+    show X c ⊢ _
     iintro ⟨%j, %hc, HD⟩
     subst hc
     iapply (each j).trans (Claims.valid_of_pure_step (A := claims) (S := domain) (J := ∅)

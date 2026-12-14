@@ -37,13 +37,14 @@ knowledge (`docs/consistent-knowledge.md`, §2.2; `Model/Knowledge/Knowledge.lea
   the licence (`Claims.Consistent.pwp_close`), against any ambient interface: a claim of a
   consistent knowledge is a weakest precondition against the ambient interface alone
   (`Claims.Consistent.pwp`).
-* **What is known.** `A.known S J` is what is known for this validity (`known`). A claim is
-  established by a proof that is parametric in the *global knowledge* (`A.Global S J G`: a
-  knowledge that the validity generates; `Claims.known_intro`, `Claims.known_coind`). Such a
-  proof knows of `G` that it contains what is known (`Claims.Global.le`) and whatever validity
-  and meets preserve (induction on `Lattice.Generated`). What is known is consistent with no
-  hypothesis (`Claims.known_consistent`), so its claims are weakest preconditions
-  (`Claims.known_pwp`).
+* **What is known.** `A.known S J` is what is known for this validity (`Lattice.known`), and the
+  *global knowledges* (`A.Global S J G`) are the knowledges that it generates
+  (`Lattice.Generated`), with the rules of `Model/Knowledge/Knowledge.lean`. A claim is
+  established by a proof that is parametric in the global knowledge (`Claims.known_intro`,
+  `Claims.known_fix`; for a family, `Lattice.known_coind`). Such a proof knows of `G` that it
+  contains what is known (`Lattice.Generated.known_le`) and whatever validity and meets preserve
+  (`Lattice.Generated.mem`). What is known is consistent with no hypothesis
+  (`Lattice.known_consistent`), so its claims are weakest preconditions (`Claims.known_pwp`).
 * **Larger worlds.** A claim that is known runs in every larger world, with no licence
   (`Claims.known_gwp_weaken`), and is known for another family of claims over a larger world
   whose postcondition is weaker (`Claims.known_le_known`).
@@ -277,30 +278,15 @@ abbrev Global (S : NSet Nm) (J : Iface PROP Nm Expr Val) (G : C → PROP) : Prop
 variable (A) in
 /-- What is known over `S` against `J`: the greatest knowledge whose claims are valid at every
 global knowledge above it. -/
-def known (S : NSet Nm) (J : Iface PROP Nm Expr Val) : C → PROP := NoStepIndex.known (A.valid S J)
-
-/-- A global knowledge contains what is known. -/
-theorem Global.le (hG : A.Global S J G) (c : C) : A.known S J c ⊢ G c :=
-  known_le_of_generated hG c
-
-/-- **Elimination.** A claim that is known is valid at every global knowledge. -/
-theorem Global.known_valid (hG : A.Global S J G) (c : C) : A.known S J c ⊢ A.valid S J G c :=
-  known_elim_of_generated hG c
+def known (S : NSet Nm) (J : Iface PROP Nm Expr Val) : C → PROP := Lattice.known (A.valid S J)
 
 /-- What is known is a global knowledge: the least one. -/
-theorem global_known : A.Global S J (A.known S J) := generated_known
+theorem global_known : A.Global S J (A.known S J) := Lattice.generated_known
 
 /-- **Introduction.** A claim that is valid at every global knowledge is known. -/
 theorem known_intro {P : PROP} (h : ∀ G, A.Global S J G → P ⊢ A.valid S J G c) :
     P ⊢ A.known S J c :=
   NoStepIndex.known_intro h
-
-/-- **Coinduction.** A family `X` of claims is known if each of them is valid at every global
-knowledge that contains `X`. -/
-theorem known_coind {X : C → PROP}
-    (h : ∀ G, A.Global S J G → (∀ c, X c ⊢ G c) → ∀ c, X c ⊢ A.valid S J G c) (c : C) :
-    X c ⊢ A.known S J c :=
-  NoStepIndex.known_coind h c
 
 /-- Coinduction for one claim: a proposition entails a claim if it entails its validity at every
 global knowledge of which it entails that claim. -/
@@ -324,15 +310,13 @@ theorem known_fix_pure_step [Inhabited State] {P : PROP} {e' : Expr} (hstep : A.
       P ⊢ pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) e' (A.post G c)) : P ⊢ A.known S J c :=
   known_fix fun G hG hP => (h G hG hP).trans (valid_of_pure_step hstep)
 
-/-- **What is known is consistent.** -/
-theorem known_consistent : A.Consistent S J (A.known S J) := fun c => known_elim c
-
 /-- **Use.** A claim that is known is a weakest precondition for its expression against the
-ambient interface, over the decoder at what is known. -/
+ambient interface, over the decoder at what is known, which is consistent
+(`Lattice.known_consistent`). -/
 theorem known_pwp :
     A.known S J c ⊢ pwp S (A.dec (A.known S J)) J ⊥ (A.mask c) (A.expr c)
       (A.post (A.known S J) c) :=
-  known_consistent.pwp c
+  Consistent.pwp (Lattice.known_consistent (V := A.valid S J)) c
 
 /-- **A claim that is known runs in every larger world**: over a domain and at a decoder that
 extend those at what is known (`SubWorld`), at all hypotheses, against any interface that
@@ -350,10 +334,10 @@ theorem known_gwp_weaken {S' : NSet Nm} {d' : K → PROP}
 other family `A'` has the claim `c'` about the same expression at a larger mask, and at each of
 its global knowledges `G'` its world extends the world at what is known for `A`, its interface
 contains the ambient interface of `A`, and its postcondition is weaker. The validity of `c` at
-what is known for `A` (`known_consistent`) is moved to the validity of `c'` at `G'`: the step to
-the larger world (`wpPre_mono_world_post`), and the judgment after the step, whose licence is
-closed first (`Consistent.pwp_close`), to the larger world (`pwp_weaken`). A level of the tower
-takes the claims of a lower level in this way. -/
+what is known for `A` (`Lattice.known_consistent`) is moved to the validity of `c'` at `G'`: the
+step to the larger world (`wpPre_mono_world_post`), and the judgment after the step, whose licence
+is closed first (`Consistent.pwp_close`), to the larger world (`pwp_weaken`). A level of the
+tower takes the claims of a lower level in this way. -/
 theorem known_le_known {C' : Type _}
     {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Nm} {J' : Iface PROP Nm Expr Val} {c' : C'}
     (he : A'.expr c' = A.expr c) (hE : NSet.Subset (A.mask c) (A'.mask c'))
@@ -361,12 +345,13 @@ theorem known_le_known {C' : Type _}
     (hJ : ∀ G', A'.Global S' J' G' → J ≤ A'.iface J' G')
     (hpost : ∀ G', A'.Global S' J' G' → ∀ v, A.post (A.known S J) c v ⊢ A'.post G' c' v) :
     A.known S J c ⊢ A'.known S' J' c' := by
-  refine known_intro fun G' hG' => (known_consistent c).trans ?_
+  have hK : A.Consistent S J (A.known S J) := Lattice.known_consistent (V := A.valid S J)
+  refine known_intro fun G' hG' => (hK c).trans ?_
   have hW : ∀ (E₁ E₂ : NSet Nm) (e : Expr) (Φ₁ Φ₂ : Val → PROP), NSet.Subset E₁ E₂ →
       (∀ v, Φ₁ v ⊢ Φ₂ v) →
       pwp S (A.dec (A.known S J)) (A.iface J (A.known S J)) ⊥ E₁ e Φ₁ ⊢
         pwp S' (A'.dec G') (A'.iface J' G') ⊥ E₂ e Φ₂ := fun _ _ _ _ _ h hΦ =>
-    known_consistent.pwp_close.trans <| (gwp_mono hΦ).trans (pwp_weaken (hw G' hG') (hJ G' hG') h)
+    hK.pwp_close.trans <| (gwp_mono hΦ).trans (pwp_weaken (hw G' hG') (hJ G' hG') h)
   unfold valid
   rw [he]
   refine fupd_wpPre.trans (Entails.trans ?_ fupd_intro)

@@ -233,7 +233,7 @@ theorem returned_known (f : Val) : World.known (input f) ⊢ World.known (return
   iapply pwp_wand (Φ := claims.post G (input f))
   isplitl [Hf]
   · iapply Claims.pwp_of_claim (A := claims) (S := domain) (J := ∅) (G := G) (c := input f) rfl
-    have hi : World.known (input f) ⊢ G (input f) := Claims.Global.le (A := claims) hG (input f)
+    have hi : World.known (input f) ⊢ G (input f) := hG.known_le (input f)
     iapply hi
     iexact Hf
   iintro %v -
@@ -255,7 +255,7 @@ theorem decorated_known (f : Val) : World.known (input f) ⊢ World.known (decor
   have h : World.known (input f) ⊢
       level.eval G (Encoded.call (L := level) (returned (wrapped f))).form := by
     rw [(Encoded.call (L := level) (returned (wrapped f))).read G]
-    exact (returned_known f).trans (Claims.Global.le (A := claims) hG _)
+    exact (returned_known f).trans (hG.known_le _)
   iapply h
   iexact H
 

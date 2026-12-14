@@ -11,7 +11,7 @@ tower and consistent knowledge, and no language, no judgment and no claims about
 
 **What is shown.** The model gives impredicativity by itself. A masked update over the world of
 rank `r`, which opens the invariants of rank `r`, is what is known for its validity
-(`known`, `Model/Knowledge/BIKnowledge.lean`). It is stored in an invariant of rank
+(`Lattice.known`, `Model/Knowledge/Knowledge.lean`). It is stored in an invariant of rank
 `r`, and it opens that invariant when it runs. Whoever takes it out of the invariant, outside the
 proofs of claims, runs it. The proof of a claim may hold a stored claim, move it and put it
 back, and may not run it. There is no step-index, no later and no step of a program.
@@ -38,7 +38,7 @@ back, and may not run it. There is no step-index, no later and no step of a prog
   World satisfaction at `dec (slotDec r G)` is on both sides of the wand, so such an update is
   neither monotone nor antitone in its world (`Examples/Model/Limits/WorldUpdate.lean`). This
   is the mixed regime: no variance of `valid r` is used anywhere below.
-* `update r := known (valid r)`: the stored updates of rank `r`.
+* `update r := Lattice.known (valid r)`: the stored updates of rank `r`.
 
 **Three points.**
 
@@ -48,9 +48,9 @@ back, and may not run it. There is no step-index, no later and no step of a prog
    (`stratified_update`), and its slot of rank `r` holds the stored update (`dec_slot_update`).
 2. *Whoever takes it out can run it.* `slot_run`: from the handle of a slot of `c`, the update of
    `c`, in the world whose decoder is the one of `update r`. The client opens the slot, takes the
-   claim, closes the slot, unfolds the claim by `known_elim` and runs it; the update opens the
-   slot again. The same holds at any consistent knowledge (`slot_run_of`). `slot_run_copy` runs a
-   `copy`, then the claim that it moved.
+   claim, closes the slot, unfolds the claim by `Lattice.known_consistent` and runs it; the
+   update opens the slot again. The same holds at any consistent knowledge (`slot_run_of`).
+   `slot_run_copy` runs a `copy`, then the claim that it moved.
 3. *The condition is on the proof that puts it in.* `finish_update`, by `known_intro` from
    `finish_valid` at every global `G`: the update opens the slot that stores it, shoots the token
    that it finds there, and puts back the claim `G finish` that it finds there, without running
@@ -68,20 +68,20 @@ A pure consequence of `own shot` is then true (`main_adequate`, by `fupd_soundne
 
 **At a cut** (the last section). The same at what is known in the world closed at any cut `u`
 that fits at `b`: it fits at `b` (`fits_updateAt`, by `fits_knownAt`), and whoever takes it out runs
-it (`slot_runAt`, by `knownAt_elim`).
+it (`slot_runAt`, by `Lattice.knownAt_consistent`).
 
 **What cannot be had.** An update stored at rank `r` whose own proof runs a stored update of
 rank `r` that it finds in an invariant: a claim `relay` whose update opens a slot of `finish` and
 runs what it finds there. The proof of a claim is given at every global knowledge `G`, and what
-it finds is `G finish`, which unfolds at `update r` (`known_elim`) and not at `G`. The knowledge at
-which every claim is `True` is global: it is the meet of nothing (`Lattice.generated_top`,
-`Lattice.pi_top_eq`). So what is known is valid at it (`known_elim_true`,
-`Model/Knowledge/BIKnowledge.lean`), where a slot holds its token and nothing else
-(`update_valid_true`, `slotDec_true`): a stored claim gives the proof of a claim nothing to run.
-The update that runs itself is the first case. It is allowed by a measure, which is order theory
-and belongs to the model (the claims ordered by a well-founded relation, the validity
-`Lattice.measured`, closed by `Lattice.le_of_le_measured`), or by a step of a program, the guard
-that the program logic adds (`ProgramLogic/Knowledge/Claims.lean`;
+it finds is `G finish`, which unfolds at `update r` (`Lattice.known_consistent`) and not at `G`.
+The knowledge at which every claim is `True` is global: it is the meet of nothing
+(`Lattice.generated_top`, `Lattice.pi_top_eq`). So what is known is valid at it
+(`known_elim_true`, `Model/Knowledge/BIKnowledge.lean`), where a slot holds its token and
+nothing else (`update_valid_true`, `slotDec_true`): a stored claim gives the proof of a claim
+nothing to run. The update that runs itself is the first case. It is allowed by a measure, which
+is order theory and belongs to the model (the claims ordered by a well-founded relation, the
+validity `Lattice.measured`, closed by `Lattice.le_of_le_measured`), or by a step of a program,
+the guard that the program logic adds (`ProgramLogic/Knowledge/Claims.lean`;
 `docs/consistent-knowledge.md` §1.6). Without either it has to be refused: an update has no step,
 and a stored update that runs itself is a circular proof with nothing between the assumption and
 its use (`Examples/Model/Limits/NegativeFixpoint.lean`). No negative theorem is proved here. -/
@@ -145,7 +145,7 @@ def valid (r : I) (G : Claim → SProp I) (c : Claim) : SProp I :=
     (post r c)
 
 /-- **The stored updates of rank `r`**: what is known for the validity. -/
-def update (r : I) : Claim → SProp I := known (valid r)
+def update (r : I) : Claim → SProp I := Lattice.known (valid r)
 
 variable {r : I} {G : Claim → SProp I} {c : Claim} {N N' : Name → Prop}
 
@@ -279,12 +279,12 @@ theorem slot_run_of {K : Claim → SProp I} (hK : ∀ c, K c ⊢ valid r K c) :
   iexact HK
 
 /-- **Whoever takes a stored update out runs it.** In the world of the stored updates of rank
-`r`, the handle of a slot of `c` gives the update of `c` (`known_elim`). There is no condition on
-the client. -/
+`r`, the handle of a slot of `c` gives the update of `c` (`Lattice.known_consistent`). There is
+no condition on the client. -/
 theorem slot_run :
     slotInv N r c ⊢ fupd (below (Rank.succ r)) (dec (slotDec r (update r)))
       (below (Rank.succ r)) (below (Rank.succ r)) (post r c) :=
-  slot_run_of known_elim
+  slot_run_of (Lattice.known_consistent (V := valid r))
 
 /-- The client runs a `copy`, takes the claim out of the fresh slot and runs it. -/
 theorem slot_run_copy :
@@ -390,14 +390,14 @@ theorem slotDec_true :
 /-- **What is known at a cut can be stored** (`fits_knownAt`): for a cut that fits at
 `Rank.succ r`, what is known in the world closed at it fits at `Rank.succ r`. -/
 theorem fits_updateAt {u : Claim → SProp I} (hu : FitsAll (Rank.succ r) u) :
-    FitsAll (Rank.succ r) (knownAt u (valid r)) :=
+    FitsAll (Rank.succ r) (Lattice.knownAt u (valid r)) :=
   fits_knownAt hu fun _ hG => fits_valid hG
 
-/-- **Whoever takes it out runs it, at a cut** (`knownAt_elim`). -/
+/-- **Whoever takes it out runs it, at a cut** (`Lattice.knownAt_consistent`). -/
 theorem slot_runAt {u : Claim → SProp I} :
-    slotInv N r c ⊢ fupd (below (Rank.succ r)) (dec (slotDec r (knownAt u (valid r))))
+    slotInv N r c ⊢ fupd (below (Rank.succ r)) (dec (slotDec r (Lattice.knownAt u (valid r))))
       (below (Rank.succ r)) (below (Rank.succ r)) (post r c) :=
-  slot_run_of knownAt_elim
+  slot_run_of (Lattice.knownAt_consistent (V := valid r))
 
 end Foundations.StoredUpdate
 end NoStepIndex

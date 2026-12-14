@@ -2,16 +2,19 @@ import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Knowledge at a cut
 
-The one construction of the theory of self-reference (`docs/consistent-knowledge.md`, §1.3). For
+What is known when the world is closed at a knowledge (`docs/consistent-knowledge.md`, §1.3). For
 a validity `V` with no law and a knowledge `u`, the *cut*, `knownAt u V` is what is known
 (`known`, `Model/Knowledge/Knowledge.lean`) for the validity `cutAt u V` of the world
-closed at `u`: knowledge is read below `u`, and only what is below `u` is valid. It is below the
-cut (`knownAt_le`) and consistent for `V` itself (`knownAt_consistent`); a knowledge below the cut
-is known there if it is valid at every generated knowledge of the closed world that contains it,
-read below the cut (`le_knownAt`, by `known_coind`); every consistent knowledge is what is known
-in the world closed at itself (`knownAt_self`, `consistent_iff_exists_knownAt`); the open world
-is `known V` (`knownAt_top`); and what is known at a cut solves `x = V x` as soon as its validity
-is below it (`knownAt_eq_apply`). -/
+closed at `u`: knowledge is read below `u`, and only what is below `u` is valid.
+
+The cut accounts for every consistent knowledge. What is known at a cut is below the cut
+(`knownAt_le`) and consistent for `V` itself (`knownAt_consistent`), and every consistent
+knowledge is what is known in the world closed at itself (`knownAt_self`): the consistent
+knowledges are exactly the values of `knownAt · V` (`consistent_iff_exists_knownAt`), and the
+open world is `known V` (`knownAt_top`). A knowledge below the cut is known there if it is valid
+at every generated knowledge of the closed world that contains it, read below the cut
+(`le_knownAt`, by `known_coind`); and what is known at a cut solves `x = V x` as soon as its
+validity is below it (`knownAt_eq_apply`). -/
 
 namespace NoStepIndex
 namespace Lattice

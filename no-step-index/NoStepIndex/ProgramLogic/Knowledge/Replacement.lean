@@ -307,17 +307,17 @@ theorem negative (hP : Moves s P) (h : ∀ c, ¬ s.pos c) :
 
 /-- **A positive predicate is monotone from what is known to every global knowledge**: a
 predicate that moves along a polarity with no negative claim, at what is known, gives itself at
-every global knowledge, which contains what is known (`Global.le`). -/
+every global knowledge, which contains what is known (`Lattice.Generated.known_le`). -/
 theorem Global.positive (hG : A.Global S J G) (hP : Moves s P) (h : ∀ c, ¬ s.neg c) :
     P (A.known S J) ⊢ P G :=
-  hP.elim (fun c _ => hG.le c) fun c hc => (h c hc).elim
+  hP.elim (fun c _ => hG.known_le c) fun c hc => (h c hc).elim
 
 /-- **A negative predicate is antitone from what is known to every global knowledge**: a
 predicate that moves along a polarity with no positive claim, at a global knowledge, gives itself
 at what is known. -/
 theorem Global.negative (hG : A.Global S J G) (hP : Moves s P) (h : ∀ c, ¬ s.pos c) :
     P G ⊢ P (A.known S J) :=
-  hP.elim (fun c hc => (h c hc).elim) fun c _ => hG.le c
+  hP.elim (fun c hc => (h c hc).elim) fun c _ => hG.known_le c
 
 end Claims
 
