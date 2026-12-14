@@ -41,13 +41,16 @@ code that moves along `s`:
 
 | Rule | Statement | Bridges |
 |---|---|---|
-| `Level.withdraw` | `□ Q ∗ p.pred L.known ⊢ p.pred L.plainWp` | at the negative claims |
-| `Level.deposit` | `□ Q ∗ p.pred L.plainWp ⊢ p.pred L.known` | at the positive claims |
+| `Level.withdraw` | `p.pred L.known ⊢ p.pred L.plainWp` | at the negative claims |
+| `Level.deposit` | `p.pred L.plainWp ⊢ p.pred L.known` | at the positive claims |
 | `Level.positive` | `p.pred L.known ⊢ p.pred L.plainWp` | none: no negative claim |
 | `Level.negative` | `p.pred L.plainWp ⊢ p.pred L.known` | none: no positive claim |
 
-A *bridge* at a claim `c` is `□ Q ∗ L.plainWp c ⊢ L.known c`. The converse needs nothing: a
-known claim runs (`Level.run`).
+A *bridge* at a claim `c` is `L.plainWp c ⊢ L.known c`. The converse needs nothing: a known
+claim runs (`Level.run`). Where the bridges hold under a persistent context `□ Q`, what is known
+and the plain weakest preconditions are related along `s` under it (`Level.rel_withdraw`,
+`Level.rel_deposit`), and the meaning of a code that moves along `s` is applied to the relation:
+`hp (L.rel_withdraw bridge)` is `□ Q ∗ p.pred L.known ⊢ p.pred L.plainWp`.
 
 **Postconditions.** Replacement does not walk into the postcondition of a call leaf: the claim
 is replaced as a whole, and its postcondition is read at what is known when the claim runs
@@ -69,6 +72,7 @@ second move after the run (`NoStepIndex/Examples/ProgramLogic/Formula/Decorator.
 | the plain weakest precondition at what is known | `Level.plainWp` |
 | the same, at the claim of a family of codes | `Encoded.plainWp_claim` |
 | withdraw and deposit the meaning of a code | `Level.withdraw`, `Level.deposit` |
+| the same under a persistent context, as relations | `Level.rel_withdraw`, `Level.rel_deposit` |
 | the same, with no bridge | `Level.positive`, `Level.negative` | -/
 
 noncomputable section
@@ -223,20 +227,37 @@ theorem Encoded.plainWp_claim {L : Level Mask Expr Val S B GF r} (E : Mask) (e :
     L.plainWp (Encoded.claim E e p) = L.wp E e (fun v => (p v).pred L.known) :=
   congrArg (L.wp E e) (funext fun v => (p v).read_known)
 
-/-- **Withdraw.** The meaning of a code that moves along `s`, at what is known, gives itself at
-the plain weakest preconditions at what is known, under a context `□ Q` that gives a bridge at
-every negative claim (`Claims.withdraw`). -/
-theorem Level.withdraw (p : Encoded L) (hp : Moves s p.pred) {Q : IProp I B GF}
+/-- **The relation of a withdrawal** at a level: what is known and the plain weakest
+preconditions at what is known are related along `s`, under a context `□ Q` that gives a bridge
+at every negative claim (`Claims.rel_withdraw`). The meaning of a code that moves along `s`,
+applied to it, gives `□ Q ∗ p.pred L.known ⊢ p.pred L.plainWp`. -/
+theorem Level.rel_withdraw {Q : IProp I B GF}
     (bridge : ∀ c, s.neg c → iprop(□ Q ∗ L.plainWp c) ⊢ L.known c) :
-    iprop(□ Q ∗ p.pred L.known) ⊢ p.pred L.plainWp :=
+    s.Rel Q L.known L.plainWp :=
+  Claims.rel_withdraw (A := L.claims) (S := L.domain) bridge
+
+/-- **The relation of a deposit** at a level: the plain weakest preconditions at what is known
+and what is known are related along `s`, under a context `□ Q` that gives a bridge at every
+positive claim (`Claims.rel_deposit`). -/
+theorem Level.rel_deposit {Q : IProp I B GF}
+    (bridge : ∀ c, s.pos c → iprop(□ Q ∗ L.plainWp c) ⊢ L.known c) :
+    s.Rel Q L.plainWp L.known :=
+  Claims.rel_deposit (A := L.claims) (S := L.domain) bridge
+
+/-- **Withdraw.** The meaning of a code that moves along `s`, at what is known, gives itself at
+the plain weakest preconditions at what is known, given a bridge at every negative claim
+(`Claims.withdraw`). -/
+theorem Level.withdraw (p : Encoded L) (hp : Moves s p.pred)
+    (bridge : ∀ c, s.neg c → L.plainWp c ⊢ L.known c) :
+    p.pred L.known ⊢ p.pred L.plainWp :=
   Claims.withdraw (A := L.claims) (S := L.domain) hp bridge
 
 /-- **Deposit.** The meaning of a code that moves along `s`, at the plain weakest preconditions
-at what is known, gives itself at what is known, under a context `□ Q` that gives a bridge at
-every positive claim (`Claims.deposit`). -/
-theorem Level.deposit (p : Encoded L) (hp : Moves s p.pred) {Q : IProp I B GF}
-    (bridge : ∀ c, s.pos c → iprop(□ Q ∗ L.plainWp c) ⊢ L.known c) :
-    iprop(□ Q ∗ p.pred L.plainWp) ⊢ p.pred L.known :=
+at what is known, gives itself at what is known, given a bridge at every positive claim
+(`Claims.deposit`). -/
+theorem Level.deposit (p : Encoded L) (hp : Moves s p.pred)
+    (bridge : ∀ c, s.pos c → L.plainWp c ⊢ L.known c) :
+    p.pred L.plainWp ⊢ p.pred L.known :=
   Claims.deposit (A := L.claims) (S := L.domain) hp bridge
 
 /-- **A code with no negative claim is withdrawn with no bridge**: its meaning at what is known

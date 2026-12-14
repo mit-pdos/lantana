@@ -155,11 +155,10 @@ what is known gives it at the plain weakest preconditions at what is known. -/
 theorem withdraw_wp (m : Val) (bridge : ∀ f, inputWp f ⊢ known (input f)) :
     contract m known ⊢ contractWp m := by
   rw [← contract_plainWp]
-  refine emp_sep.2.trans <| (sep_mono_left intuitionistically_emp.2).trans <|
-    level.withdraw (contractCode m) (moves_contract m) fun _ ⟨f, hf⟩ => ?_
+  refine level.withdraw (contractCode m) (moves_contract m) fun _ ⟨f, hf⟩ => ?_
   subst hf
   rw [plainWp_input]
-  exact sep_elim_right.trans (bridge f)
+  exact bridge f
 
 /-- **Deposit the contract with a bridge for its output** (`Level.deposit`): the contract at the
 plain weakest preconditions at what is known gives it at what is known. The returned call needs
@@ -167,11 +166,10 @@ no bridge: it is a known claim on both sides. -/
 theorem deposit_wp (m : Val) (output : ∀ f, decoratedWp m f ⊢ known (decorated m f)) :
     contractWp m ⊢ contract m known := by
   rw [← contract_plainWp]
-  refine emp_sep.2.trans <| (sep_mono_left intuitionistically_emp.2).trans <|
-    level.deposit (contractCode m) (moves_contract m) fun _ ⟨f, hf⟩ => ?_
+  refine level.deposit (contractCode m) (moves_contract m) fun _ ⟨f, hf⟩ => ?_
   subst hf
   rw [plainWp_decorated]
-  exact sep_elim_right.trans (output f)
+  exact output f
 
 /-! ## Withdraw with the input known -/
 
