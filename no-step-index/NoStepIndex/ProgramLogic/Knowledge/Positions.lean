@@ -84,7 +84,7 @@ preconditions (`pwp_empty_fp`), each of which is one against the interface of th
 theorem valid_of_plain : A.plain S G c ⊢ A.valid S ∅ G c := by
   refine (pwp_empty_fp (S := S) (d := A.dec G) (A.mask c, A.expr c, A.post G c)).1.trans ?_
   refine Entails.trans ?_ fupd_intro
-  exact wpPre_mono (fun _ => gwp_of_empty) _
+  exact wpPre_monotone (fun _ => gwp_of_empty) _
 
 /-- **Introduction by a plain weakest precondition.** A claim whose plain weakest precondition
 holds at every global knowledge is known (`known_intro`, `valid_of_plain`). -/

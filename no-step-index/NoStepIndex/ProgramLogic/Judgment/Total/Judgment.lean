@@ -38,21 +38,20 @@ omit [BIAffine PROP] in
 /-- `twp` is a fixed point of the step functional. -/
 theorem twp_unfold (a : NSet Nm × Expr × (Val → PROP)) :
     twp S d a.1 a.2.1 a.2.2 ⊣⊢ wpPre S d (fun a => twp S d a.1 a.2.1 a.2.2) a :=
-  .of_eq (congrFun (Lattice.lfp_unfold wpPre_mono) a)
+  .of_eq (congrFun (Lattice.lfp_unfold wpPre_monotone) a)
 
 omit [BIAffine PROP] in
 /-- Induction: `twp` is below every pre-fixed point of the step functional. -/
 theorem twp_ind {X : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ a, wpPre S d X a ⊢ X a) : twp S d E e Φ ⊢ X (E, e, Φ) :=
-  Lattice.pi_le_iff_entails.1 (Lattice.lfp_ind (F := wpPre S d) h) _
+  Lattice.lfp_ind (F := wpPre S d) h _
 
 omit [BIAffine PROP] in
 /-- Strong induction: the induction hypothesis comes together with `twp` itself. -/
 theorem twp_ind_strong {X : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ a, wpPre S d (fun a => iprop(X a ∧ twp S d a.1 a.2.1 a.2.2)) a ⊢ X a) :
     twp S d E e Φ ⊢ X (E, e, Φ) :=
-  Lattice.pi_le_iff_entails.1
-    (Lattice.lfp_ind_strong (x := X) wpPre_mono (by rw [Lattice.pi_inf_eq]; exact h)) _
+  Lattice.lfp_ind_strong (x := X) wpPre_monotone (by rw [Lattice.pi_inf_eq]; exact h) _
 
 omit [BIAffine PROP] in
 /-- Unfolding `twp` at a value. -/
@@ -137,8 +136,7 @@ theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
     | none =>
       refine forall_intro fun E₂ => forall_intro fun Ψ => forall_intro fun hE => wand_intro <|
         Entails.trans ?_ (twp_unfold (E₂, e, Ψ)).2
-      refine wpPre_bind id h hE (fun _ => ?_) fun _ _ => and_elim_r
-      dsimp only [id]
+      refine wpPre_bind (fun e => e) (fun _ _ _ => .rfl) h hE (fun _ => ?_) fun _ _ => and_elim_r
       iintro ⟨⟨H, -⟩, HΦ⟩
       iapply H $$ %E₂ %Ψ %hE HΦ
   iintro ⟨H, HΦ⟩
@@ -187,7 +185,8 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
       iexact H
     | none =>
       refine forall_intro fun Φ => wand_intro <| Entails.trans ?_ (twp_unfold (E, ctx e, Φ)).2
-      refine wpPre_bind ctx h (NSet.Subset.refl E) (fun _ => ?_) fun _ _ => and_elim_r
+      refine wpPre_bind ctx (fun _ _ _ => .rfl) h (NSet.Subset.refl E) (fun _ => ?_)
+        fun _ _ => and_elim_r
       iintro ⟨⟨H, -⟩, HK⟩
       iapply H $$ %Φ HK
   iintro H

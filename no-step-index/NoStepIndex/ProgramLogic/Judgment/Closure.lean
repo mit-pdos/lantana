@@ -57,7 +57,7 @@ omit [BIAffine PROP] in
 /-- `wpStep` is monotone. -/
 theorem wpStep_monotone : Lattice.Monotone (wpStep (Expr := Expr) S d J) := by
   rintro X Y h ⟨E, e, Φ⟩
-  exact fupd_mono (or_mono (wpPre_mono h _) (J.mono h _))
+  exact fupd_mono (or_mono (wpPre_monotone h _) (J.mono h _))
 
 omit [BIAffine PROP] in
 /-- A step of the program is one step of the weakest precondition. -/
@@ -109,7 +109,7 @@ variable {W : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : 
 
 omit [BIAffine PROP] [BIUpdate PROP] [ProgramG PROP State Val] in
 /-- Bind is monotone. -/
-theorem bindClo_mono :
+theorem bindClo_monotone :
     Lattice.Monotone (bindClo (PROP := PROP) (Nm := Nm) (Expr := Expr) (Val := Val)) := by
   rintro W W' h ⟨E, e', Φ⟩
   exact exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
@@ -117,20 +117,21 @@ theorem bindClo_mono :
 
 omit [BIAffine PROP] [ProgramG PROP State Val] in
 /-- Weakening is monotone. -/
-theorem weakenClo_mono : Lattice.Monotone (weakenClo (Expr := Expr) (Val := Val) S d) := by
+theorem weakenClo_monotone : Lattice.Monotone (weakenClo (Expr := Expr) (Val := Val) S d) := by
   rintro W W' h ⟨E, e, Φ⟩
   exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (sep_mono_left (h _))
 
 omit [BIAffine PROP] [ProgramG PROP State Val] in
 /-- A masked update in front is monotone. -/
-theorem fupdClo_mono : Lattice.Monotone (fupdClo (Expr := Expr) (Val := Val) S d) := by
+theorem fupdClo_monotone : Lattice.Monotone (fupdClo (Expr := Expr) (Val := Val) S d) := by
   rintro W W' h ⟨E, e, Φ⟩
   exact fupd_mono (h _)
 
 omit [BIAffine PROP] [ProgramG PROP State Val] in
 /-- The closure is monotone. -/
 theorem wpClo_monotone : Lattice.Monotone (wpClo (Expr := Expr) (Val := Val) S d) :=
-  fun _ _ h a => or_mono (bindClo_mono h a) (or_mono (weakenClo_mono h a) (fupdClo_mono h a))
+  fun _ _ h a =>
+    or_mono (bindClo_monotone h a) (or_mono (weakenClo_monotone h a) (fupdClo_monotone h a))
 
 omit [BIAffine PROP] [BIUpdate PROP] [ProgramG PROP State Val] in
 /-- An instance of bind. -/
@@ -197,21 +198,20 @@ omit [BIAffine PROP] in
 /-- A family is below its closure `gupaco`. -/
 theorem le_gupaco_apply (a : NSet Nm × Expr × (Val → PROP)) :
     W a ⊢ Lattice.gupaco (wpStep S d J) (wpClo S d) W a :=
-  Lattice.pi_le_iff_entails.1 Lattice.gpaco_base a
+  Lattice.gpaco_base (r := W) a
 
 omit [BIAffine PROP] in
 /-- A step into a family is in its closure `gupaco`. -/
 theorem wpStep_le_gupaco_apply (a : NSet Nm × Expr × (Val → PROP)) :
     wpStep S d J W a ⊢ Lattice.gupaco (wpStep S d J) (wpClo S d) W a :=
-  Lattice.pi_le_iff_entails.1
-    (Lattice.le_trans (wpStep_monotone Lattice.gpaco_base) (Lattice.gpaco_step wpStep_monotone)) a
+  Lattice.le_trans (wpStep_monotone Lattice.gpaco_base) (Lattice.gpaco_step wpStep_monotone) a
 
 omit [BIAffine PROP] in
 /-- `gupaco` is closed under the closure. -/
 theorem wpClo_gupaco_apply (a : NSet Nm × Expr × (Val → PROP)) :
     wpClo S d (Lattice.gupaco (wpStep S d J) (wpClo S d) W) a ⊢
       Lattice.gupaco (wpStep S d J) (wpClo S d) W a :=
-  Lattice.pi_le_iff_entails.1 (Lattice.clo_gpaco_le wpClo_monotone) a
+  Lattice.clo_gpaco_le wpClo_monotone a
 
 end gupaco
 
@@ -219,7 +219,7 @@ end gupaco
 
 For a composable interface, the closure commutes with one step up to `gupaco`: bind and weakening
 move under the step of the program (by the evaluation context and the mask of the step) and under
-an operation (by `Iface.Composable.ctx_frame`, and for weakening `Iface.MaskMono.mask_mono` on
+an operation (by `Iface.Composable.ctx_frame`, and for weakening `Iface.Composable.mask_mono` on
 the upward closure in the mask). -/
 
 section compatible
@@ -272,13 +272,14 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
       icases wpStep_elim $$ HK with HK
       imod HK
       imodintro
-      iapply or_mono (wpPre_mono (fun a => le_gupaco_apply a) _)
+      iapply or_mono (wpPre_monotone (fun a => le_gupaco_apply a) _)
         (J.mono (fun a => le_gupaco_apply a) _)
       iexact HK
     | none =>
       imodintro
       ileft
-      iapply wpPre_bind ctx h (NSet.Subset.refl E) hB fun _ _ => le_gupaco_apply _
+      iapply wpPre_bind ctx (fun _ _ _ => .rfl) h (NSet.Subset.refl E) hB fun _ _ =>
+        le_gupaco_apply _
       isplitl [H]
       · iexact H
       · iexact HK
@@ -294,7 +295,7 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
       subst ha
       iapply hB
       iexact H
-    iapply Lattice.pi_le_iff_entails.1 (J.mono hV) _
+    iapply J.mono hV _
     iapply iface_ctx_frame (J := J) ctx (W := W) (Ψ := Ψ)
       (F := iprop(∀ v, Ψ v -∗ wpStep S d J W (E, ctx (ofVal v), Φ)))
     isplitl [HJ]
@@ -325,9 +326,9 @@ theorem weakenClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
     | none =>
       imodintro
       ileft
-      iapply (show _ ⊢ wpPre S d _ (E, e, Φ) from wpPre_bind id h hE (fun _ =>
+      iapply wpPre_bind (fun e => e) (fun _ _ _ => .rfl) h hE (fun _ =>
         (sep_mono_left (le_gupaco_apply _)).trans <| (weakenClo_intro hE).trans <|
-          (weakenClo_wpClo _).trans (wpClo_gupaco_apply _)) fun _ _ => le_gupaco_apply _)
+          (weakenClo_wpClo _).trans (wpClo_gupaco_apply _)) fun _ _ => le_gupaco_apply _
       isplitl [H]
       · iexact H
       · iexact HK
@@ -384,10 +385,10 @@ theorem weakenClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
         · ipureintro; exact NSet.Subset.refl _
         iapply le_gupaco_apply
         iexact H
-    iapply Lattice.pi_le_iff_entails.1 (J.mono hG) _
+    iapply J.mono hG _
     iapply iface_mask_mono (J := J) (W := fun a => iprop(∃ E₂, ⌜NSet.Subset E₂ a.1⌝ ∗
       Lattice.gupaco (wpStep S d J) (wpClo S d) W (E₂, a.2.1, a.2.2))) hU hE
-    iapply Lattice.pi_le_iff_entails.1 (J.mono hV) _
+    iapply J.mono hV _
     iapply iface_post_frame (J := J) (W := W) (Ψ := Ψ) (Φ := Φ)
       (F := iprop(∀ v, Ψ v -∗ fupd S d E' E' (Φ v)))
     isplitl [HJ]

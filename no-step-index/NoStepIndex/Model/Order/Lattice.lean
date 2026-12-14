@@ -1,4 +1,5 @@
 import Iris.BI
+import Iris.ProofMode.Classes
 
 /-! # Complete lattices and their fixed points
 
@@ -17,7 +18,8 @@ model and the program logic use.
   preserves (`gfp_mem_of_sInf_closed`, dually `lfp_mem_of_sSup_closed`).
 * On families of propositions the order is pointwise entailment (`pi_le_iff_entails`) and the
   lattice operations are pointwise (`pi_bot_eq`, `pi_top_eq`, `pi_inf_eq` give `False`, `True`
-  and `∧`). -/
+  and `∧`). The proof mode reads the order of a separation logic as entailment
+  (`asEmpValid_le`). -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -269,6 +271,12 @@ variable {A PROP : Type _} [BI PROP]
 
 /-- The order on families of propositions is pointwise entailment. -/
 theorem pi_le_iff_entails {f g : A → PROP} : f ≤ g ↔ ∀ a, f a ⊢ g a := .rfl
+
+/-- The proof mode reads the order of a separation logic as entailment: `iapply` and `ihave` take
+a proof of `P ≤ Q` as one of `P ⊢ Q`. -/
+instance asEmpValid_le d io ioP (P Q : PROP) :
+    ProofMode.AsEmpValid0 d (P ≤ Q) io PROP inferInstance ioP iprop(P -∗ Q) where
+  as_emp_valid_0 := ⟨fun _ => entails_wand, fun _ => wand_entails⟩
 
 /-- The least family of propositions is the constant `False`. -/
 theorem pi_bot_eq : (⊥ : A → PROP) = fun _ => iprop(False) :=

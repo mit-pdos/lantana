@@ -10,11 +10,11 @@ at the configurations of the family `W`. This file gives:
 * the empty interface `∅` and unions `∪`;
 * the lattice of interfaces (`J ≤ J'`, `Iface.le_refl`, `Iface.le_trans`, `Iface.empty_le`,
   `Iface.le_union_left`, `Iface.le_union_right`, `Iface.union_le`);
-* the classes of interfaces that the rules ask for, each closed under `∅` and `∪`: monotonicity
-  in the mask (`Iface.MaskMono`), no operation at a value (`Iface.NotValue`, for the inversion at
-  a value only), and composability (`Iface.Composable`: an operation under any evaluation context
-  and with any frame, and monotonicity in the mask), with the composition of evaluation contexts
-  (`context_comp`).
+* the two classes of interfaces that the rules ask for, each closed under `∅` and `∪`:
+  composability (`Iface.Composable`: an operation under any evaluation context, with any frame
+  and at any larger mask), which the closure asks for, and no operation at a value
+  (`Iface.NotValue`), which only the inversion at a value asks for; with the composition of
+  evaluation contexts (`context_comp`).
 
 The interface of a call specification is in `ProgramLogic/Judgment/CallSpec.lean`; the weakest
 precondition against an interface in `ProgramLogic/Judgment/Judgment.lean`. -/
@@ -58,27 +58,6 @@ instance : Union (Iface PROP Nm Expr Val) :=
 /-- The order on interfaces: `J ≤ J'` when every operation of `J` is one of `J'`, for every
 family of continuations. -/
 instance : LE (Iface PROP Nm Expr Val) := ⟨fun J J' => ∀ W a, J W a ⊢ J' W a⟩
-
-/-- An interface is *monotone in the mask* when an operation at a mask is one at every larger
-mask, for a family of continuations that is monotone in the mask. The empty interface and unions
-are monotone in the mask, and so is every composable interface (`Iface.Composable` extends this
-class). -/
-class MaskMono (J : Iface PROP Nm Expr Val) : Prop where
-  /-- An operation at a mask is one at every larger mask, for a family of continuations that is
-  monotone in the mask. -/
-  mask_mono : ∀ (W : NSet Nm × Expr × (Val → PROP) → PROP),
-    (∀ E E' e Φ, NSet.Subset E E' → W (E, e, Φ) ⊢ W (E', e, Φ)) →
-    ∀ E E' e Φ, NSet.Subset E E' → J W (E, e, Φ) ⊢ J W (E', e, Φ)
-
-/-- The empty interface is monotone in the mask: it has no operation. -/
-instance maskMono_empty : (∅ : Iface PROP Nm Expr Val).MaskMono :=
-  ⟨fun _ _ _ _ _ _ _ => .rfl⟩
-
-/-- The union of two interfaces that are monotone in the mask is monotone in the mask. -/
-instance maskMono_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.MaskMono] [h₂ : J₂.MaskMono] :
-    (J₁ ∪ J₂).MaskMono :=
-  ⟨fun W hW E E' e Φ hE =>
-    or_mono (h₁.mask_mono W hW E E' e Φ hE) (h₂.mask_mono W hW E E' e Φ hE)⟩
 
 /-! ## The lattice of interfaces -/
 
@@ -161,50 +140,50 @@ instance Iface.notValue_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.
 /-- A *composable* interface: an operation may be used under any evaluation context `ctx` and
 with any frame `F` (the continuations of the operation that are continuations of the calling
 thread, at the mask and with the postcondition of the caller, may instead run under `ctx`, with
-another postcondition, and carry `F`); and it is monotone in the mask (`Iface.MaskMono`). These
-two make the closure of the weakest precondition weakly compatible with its step
-(`wpClo_wcompatible`), and they are all it asks; the inversion at a value asks in addition for no
-operation at a value (`Iface.NotValue`, `pwp_value_inv`). The empty interface is composable, so
-is the union of two composable interfaces, and so is the interface of a call specification
-(`CallSpec.iface`). -/
-class Iface.Composable (J : Iface PROP Nm Expr Val) : Prop extends J.MaskMono where
+another postcondition, and carry `F`), and at any larger mask. These two make the closure of the
+weakest precondition weakly compatible with its step (`wpClo_wcompatible`), and they are all it
+asks; the inversion at a value asks in addition for no operation at a value (`Iface.NotValue`,
+`pwp_value_inv`). The empty interface is composable, so is the union of two composable
+interfaces, and so is the interface of a call specification (`CallSpec.iface`). -/
+class Iface.Composable (J : Iface PROP Nm Expr Val) : Prop where
   /-- An operation under an evaluation context, with a frame. -/
   ctx_frame : ∀ (ctx : Expr → Expr) [Context ctx] (F : PROP)
     (W : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Ψ Φ : Val → PROP),
     J W (E, e, Ψ) ∗ F ⊢
       J (fun a => iprop((∃ e', ⌜a = (E, ctx e', Φ)⌝ ∗ W (E, e', Ψ) ∗ F) ∨ W a)) (E, ctx e, Φ)
+  /-- An operation at a mask is one at every larger mask, for a family of continuations that is
+  monotone in the mask. -/
+  mask_mono : ∀ (W : NSet Nm × Expr × (Val → PROP) → PROP),
+    (∀ E E' e Φ, NSet.Subset E E' → W (E, e, Φ) ⊢ W (E', e, Φ)) →
+    ∀ E E' e Φ, NSet.Subset E E' → J W (E, e, Φ) ⊢ J W (E', e, Φ)
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The empty interface is composable. -/
 instance Iface.composable_empty : (∅ : Iface PROP Nm Expr Val).Composable where
-  toMaskMono := Iface.maskMono_empty
   ctx_frame _ _ _ _ _ _ _ _ := wand_elim false_elim
+  mask_mono _ _ _ _ _ _ _ := .rfl
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The union of two composable interfaces is composable. -/
 instance Iface.composable_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.Composable]
     [h₂ : J₂.Composable] : (J₁ ∪ J₂).Composable where
-  toMaskMono := Iface.maskMono_union
   ctx_frame ctx _ F W E e Ψ Φ := sep_or_right.1.trans
     (or_mono (h₁.ctx_frame ctx F W E e Ψ Φ) (h₂.ctx_frame ctx F W E e Ψ Φ))
-
-section maskMono
-
-variable [J.MaskMono] {E E' : NSet Nm} {e : Expr} {Φ : Val → PROP}
-
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- An operation of an interface that is monotone in the mask, at a mask, is one at any larger
-mask, for a family of continuations that is monotone in the mask. -/
-theorem iface_mask_mono {W : NSet Nm × Expr × (Val → PROP) → PROP}
-    (hW : ∀ E E' e Φ, NSet.Subset E E' → W (E, e, Φ) ⊢ W (E', e, Φ))
-    (hE : NSet.Subset E E') : J W (E, e, Φ) ⊢ J W (E', e, Φ) :=
-  Iface.MaskMono.mask_mono W hW E E' e Φ hE
-
-end maskMono
+  mask_mono W hW E E' e Φ hE :=
+    or_mono (h₁.mask_mono W hW E E' e Φ hE) (h₂.mask_mono W hW E E' e Φ hE)
 
 section composable
 
-variable [J.Composable] {E : NSet Nm} {e : Expr} {v : Val} {Φ Ψ : Val → PROP}
+variable [J.Composable] {E E' : NSet Nm} {e : Expr} {v : Val} {Φ Ψ : Val → PROP}
+
+omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+include State Obs in
+/-- An operation of a composable interface, at a mask, is one at any larger mask, for a family of
+continuations that is monotone in the mask. -/
+theorem iface_mask_mono {W : NSet Nm × Expr × (Val → PROP) → PROP}
+    (hW : ∀ E E' e Φ, NSet.Subset E E' → W (E, e, Φ) ⊢ W (E', e, Φ))
+    (hE : NSet.Subset E E') : J W (E, e, Φ) ⊢ J W (E', e, Φ) :=
+  Iface.Composable.mask_mono State Obs W hW E E' e Φ hE
 
 omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- An operation of a composable interface under an evaluation context, with a frame. -/
