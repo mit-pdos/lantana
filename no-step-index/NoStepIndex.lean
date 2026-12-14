@@ -116,6 +116,7 @@ import NoStepIndex.ProgramLogic.Stored.Judgment
 import NoStepIndex.ProgramLogic.Knowledge.Claims
 import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
 import NoStepIndex.ProgramLogic.Knowledge.Positions
+import NoStepIndex.ProgramLogic.Knowledge.Replacement
 -- Tokens: a table of tokens is a consistent knowledge
 import NoStepIndex.ProgramLogic.Tokens.Table
 -- Scopes: the judgment over monotone predicates
