@@ -102,7 +102,7 @@ In `ProgramLogic/Knowledge/`, generic over `Claims`:
 | Rule | Statement |
 |---|---|
 | `known_of_plain` | a weakest precondition with the empty interface, at every global knowledge, gives a known claim |
-| `known_of_subworld` | so does a weakest precondition over a smaller world that every global world extends |
+| `known_of_subWorld` | so does a weakest precondition over a smaller world that every global world extends |
 | `stable_call`, `fixed_call` | when decoder and postcondition are stable, the weakest precondition at what is known and the known claim are equivalent |
 | positive | a known claim is introduced by checking validity at every global knowledge (`known_intro`) |
 | negative | a hypothesis that takes a weakest precondition takes a known claim; one that takes a known claim takes anything that entails one |
@@ -182,3 +182,45 @@ merges it and runs the gate.
 `scripts/check-all.sh` passes: the build with no warning and no `sorry`, the layering with the
 new rows, the citations, the guide, the lint with its five intended findings, and the axioms
 (`propext`, `Classical.choice`, `Quot.sound` only).
+
+## 7. As carried out
+
+The plan is carried out on `agent/no-step-index-theory`, and `scripts/check-all.sh` passes. The
+result is 37 files and about 6,000 lines: `ProgramLogic/Formula/` (5 files),
+`ProgramLogic/Knowledge/Positions.lean`, `Examples/ProgramLogic/Library/TaskQueueKnown.lean`,
+`Examples/ProgramLogic/Formula/` (11 files) and `Examples/ProgramLogic/Modules/` (19 files);
+`Examples/ProgramLogic/Library/Lock.lean` is generalized over an accessor of the lock
+(`Lock.Access`), with its statements kept. Where the result differs from the sections above:
+
+- **Codes** are `Encoded L P` (`Formula/Code.lean`), the one structure of §2.2.
+- **Invariants.** The rules to open and allocate the invariant of a formula hold at every level,
+  not only at `Level.inv r`, and are stated once (`Level.inv_acc`, `Level.inv_alloc`,
+  `Level.inv_alloc_self`, and the same on codes): the level above needs them. `Level.inv r` is
+  the choice of ghost leaves that puts the handles into the syntax.
+- **The level above** is its own file, `Formula/Import.lean` (`Level.Above`, `Level.invAbove`).
+- **Rules on claims** also have the rule of consequence at known claims
+  (`Claims.known_consequence`), and `Level.plain_eq_wp` states that the plain weakest
+  precondition of a claim of a level is the weakest precondition at what is known.
+- **HeapLang.** The instance that its program parameters fit at the least rank
+  (`heapLangProgramRank`) is in `HeapLang/Adequacy.lean`.
+- **Files of the evidence under the prototype's names.**
+
+  | Evidence | Prototype |
+  |---|---|
+  | `CallbackCells` | `Examples/ProgramLogic/Formula/Cells.lean` |
+  | examples of `Polarity`; of `Variance` | `Formula/Positions.lean`; `Formula/Decorator.lean` |
+  | `Opaque`, `OpaqueCall`, `NoShadow` | `Formula/PlainNotKnown.lean`, `PlainNotKnownCall.lean`, `NoSameRankImport.lean` |
+  | `PrivateRead`; `WorldLink` (example part) and `WorldClient` | `Formula/PrivateReader.lean`; `Formula/ImportReader.lean` |
+  | `Family` | the indexed rule of `Modules/Registration.lean` (`GroupRegistration`) |
+  | `Alternate*` | `Modules/Mailbox.lean`, `MailboxRun.lean`, `MailboxLink.lean`, `MailboxLimit.lean` |
+  | `QueueBody`, `QueueInstance`; `FamilyInstance`; the links | `Modules/Queue.lean`; `QueueRegistration.lean`; `QueueLink.lean` |
+
+- **Gate.** R6 lists `Examples/ProgramLogic/Modules/` module by module: 12 use neither
+  foundation (the contracts, registration, the facade, the client, the bodies, the providers,
+  the relay pair), 4 use ranks (the mailbox), 3 use both (the queue on the formula world).
+
+**Left open**, as results or as separate decisions: whether the plain weakest precondition at
+what is known gives the known claim for an application of a value with the postcondition `True`
+(the refutations cover a load and an application with a native postcondition); a registration
+rule for a body that opens an invariant of its own; formulas for the claims of total
+correctness; rebasing the older examples on the formula language.
