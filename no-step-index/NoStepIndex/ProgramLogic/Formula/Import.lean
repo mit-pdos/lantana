@@ -23,11 +23,8 @@ of `L` become known claims of `L'`.
   (`Level.plainWp`) gives the known claim of `L'` (`Level.Above.import_plain`, by
   `Claims.known_of_subWorld`, `ProgramLogic/Knowledge/Positions.lean`): it is a
   weakest precondition over a smaller world that every global world of `L'` extends. So does a
-  known claim of `L`, which runs (`Level.Above.import_known`). Conversely, the imported claim runs
-  at `L'` with the postcondition of `c` at what is known below (`Level.Above.run`), and a
-  proposition of `L'` that takes the imported claim takes the plain weakest precondition below
-  (`Level.Above.negative_elim`). A weakest precondition at what is known at `L` is one at what is
-  known at `L'` (`Level.Above.import_wp`).
+  known claim of `L`, which runs (`Level.run`). Conversely, the imported claim runs at `L'` with
+  the postcondition of `c` at what is known below (`Level.Above.run`).
 * **The level above a level** (`Level.above L H hr`). At the rank `r' > r`, it is made from the
   algebras `H` of the signature at `r'`; the names below `Rank.succ r` are read by the decoder of
   what is known at `L`, which is stratified when the program parameters fit below
@@ -51,10 +48,7 @@ So the level above is at a higher rank.
 | the worlds above extend the world of what is known below | `Level.Above.subWorld` |
 | the lower claim above, and its postcondition | `Level.promote`, `Level.Above.post_eq` |
 | import a plain weakest precondition | `Level.Above.import_plain` |
-| import a known claim | `Level.Above.import_known` |
 | the imported claim runs | `Level.Above.run` |
-| a negative position above takes the plain one below | `Level.Above.negative_elim` |
-| a weakest precondition at what is known below is one above | `Level.Above.import_wp` |
 | the level above a level, made from algebras | `Level.above`, `Level.above_above` |
 | a whole mask below is a whole mask above | `Level.above_mask_eq` | -/
 
@@ -127,13 +121,6 @@ theorem import_plain {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.su
   Claims.known_of_subWorld (c := L.promote r' c) L'.claims (fun G _ => h.subWorld G)
     (h.mask c.mask) fun G _ v => (BIBase.BiEntails.of_eq (h.post_eq G c v)).2
 
-/-- **Import a known claim**: a known claim below runs (`Level.run`), and its weakest
-precondition is imported (`import_plain`). -/
-theorem import_known {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
-    (c : Claim Mask Expr Val S (Carrier B GF r)) :
-    L.known c ⊢ L'.known (L.promote r' c) :=
-  (L.run c).trans (h.import_plain c)
-
 /-- **The imported claim runs** at the level above, with the postcondition of the claim below at
 what is known below. -/
 theorem run {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
@@ -143,18 +130,6 @@ theorem run {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
       fun v => L.eval L.known (c.post v) := funext (h.post_eq _ c)
   rw [← e]
   exact L'.run _
-
-/-- **Elimination in a negative position, from below.** A proposition of the level above that
-takes the imported claim takes the plain weakest precondition below (`Claims.negative_elim`). -/
-theorem negative_elim {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
-    (c : Claim Mask Expr Val S (Carrier B GF r)) (P : IProp I B GF) :
-    (L'.known (L.promote r' c) -∗ P) ⊢ (L.plainWp c -∗ P) :=
-  Claims.negative_elim P (h.import_plain c)
-
-/-- **A weakest precondition at what is known below is one above**, at the same mask code. -/
-theorem import_wp (E : Mask) (e : Expr) (Q : Val → IProp I B GF) :
-    L.wp E e Q ⊢ L'.wp E e Q :=
-  pwp_weaken (h.subWorld L'.known) (Iface.le_refl _) (h.mask E)
 
 end Level.Above
 

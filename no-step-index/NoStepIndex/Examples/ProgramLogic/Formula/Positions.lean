@@ -22,18 +22,18 @@ proved twice.
   may contain call leaves, read at `G`.
 * **Through weakest preconditions at what is known** (`wrapper_wp`): a wand between the plain
   weakest preconditions at what is known (`plain c`, the weakest precondition at what is known of
-  the expression of `c` with its postcondition read at what is known, `Level.plain_eq_wp`). This
-  is a proof in the program logic alone, which uses no rule of knowledge. The family `plain` is
-  `Level.plainWp` (`ProgramLogic/Formula/Formula.lean`).
+  the expression of `c` with its postcondition read at what is known). This is a proof in the
+  program logic alone, which uses no rule of knowledge. The family `plain` is `Level.plainWp`
+  (`ProgramLogic/Formula/Formula.lean`), by `rfl`.
 
 The two meet when the output is used. The input of the wand between plain weakest preconditions
-is in a negative position: it takes the known claim for free (`Claims.negative_intro`,
-`wrapper_run_plain`). The output of the wand between claims runs (`Claims.mixed_elim`,
+is in a negative position: it takes the known claim for free, since a known claim runs
+(`Level.run`, `wrapper_run_plain`). The output of the wand between claims runs (`Claims.mixed_elim`,
 `wrapper_run_known`), also from a call of `f` that opens no invariant, which gives the known
 claim of `f` (`known_of_isolated`, `wrapper_run_isolated`). The converse, from the wand between
-plain weakest preconditions to the wand between claims (`Claims.mixed_intro_plain`), needs a
-bridge from the plain weakest precondition of the wrapper at what is known to its known claim
-(`Claims.stable_call`). At this world there is none in general: the decoder and the
+plain weakest preconditions to the wand between claims, is a deposit with a bridge at its output
+(`Claims.deposit`): from the plain weakest precondition of the wrapper at what is known to its
+known claim (`Claims.stable_call`). At this world there is none in general: the decoder and the
 postcondition read their call leaves at the knowledge, and a global knowledge may hold more than
 what is known (`Examples/ProgramLogic/Formula/PlainNotKnown.lean` refutes the bridge for a
 load). So the wand between claims is proved through claims.
@@ -72,7 +72,7 @@ open Ordinals
 /-- The plain weakest precondition at what is known of the claim `c` (`Claims.plain`): the
 weakest precondition of its expression at its mask, over the decoder at what is known, against
 the empty interface, with its postcondition read at what is known. It is the weakest
-precondition at what is known of the claim, `Level.plainWp` (`Level.plain_eq_wp`). -/
+precondition at what is known of the claim, `Level.plainWp`, by `rfl`. -/
 abbrev plain (c : C) : Logic := claims.plain domain World.known c
 
 /-- **The code of a wand between two claims**: two call leaves under a wand. The meaning is
@@ -127,10 +127,10 @@ theorem wrapper_wp : x ↦ f ⊢ plain (task f Q) -∗ plain (wrapper x Q) := by
   iexact Hf
 
 /-- **The input of the wand between plain weakest preconditions takes the known claim**, a
-negative position (`Claims.negative_intro`): from the cell, the known claim of `f` gives the plain
-weakest precondition of the wrapper at what is known. -/
+negative position: a known claim runs (`Level.run`). From the cell, the known claim of `f` gives
+the plain weakest precondition of the wrapper at what is known. -/
 theorem wrapper_run_plain : x ↦ f ⊢ World.known (task f Q) -∗ plain (wrapper x Q) :=
-  (wrapper_wp x f Q).trans (Claims.negative_intro (A := claims) _)
+  (wrapper_wp x f Q).trans (wand_mono_left (level.run _))
 
 /-- **The output of the wand between claims runs** (`Claims.mixed_elim`). It is the statement of
 `wrapper_run_plain`, from the proof through claims: the two routes, by a negative and by a mixed

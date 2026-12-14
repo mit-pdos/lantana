@@ -2,14 +2,16 @@ import NoStepIndex.ProgramLogic.Knowledge.Replacement
 
 /-! # The rules of one claim, as cases of replacement
 
-The rules of one claim by its position (`ProgramLogic/Knowledge/Positions.lean`) are cases of the
-rules of replacement (`ProgramLogic/Knowledge/Replacement.lean`), at every family of claims: at a
-predicate of the knowledge with one claim, or with a wand between two (`docs/two-foundations.md`
-§5, "Positions and replacement"; `docs/consistent-knowledge.md` §2.6).
+The rules of one claim by its position are cases of the rules of replacement
+(`ProgramLogic/Knowledge/Replacement.lean`), at every family of claims: at a predicate of the
+knowledge with one claim, or with a wand between two (`docs/two-foundations.md` §5, "Positions
+and replacement"; `docs/consistent-knowledge.md` §2.6).
 
-* `Claims.negative_intro` is `Claims.negative` at one claim in a negative position.
-* `Claims.mixed_intro_plain` is `Claims.deposit` at a wand between two claims.
-* `Claims.mixed_elim` is `Claims.positive` at its output, then `Moves.elim` at its input. -/
+* A proposition that takes the known claim is deposited from one that takes the plain weakest
+  precondition with no bridge: `Claims.negative` at one claim in a negative position.
+* A wand between two claims is deposited with a bridge at its output: `Claims.deposit`.
+* `Claims.mixed_elim` (`ProgramLogic/Knowledge/Positions.lean`) is `Claims.positive` at its
+  output, then `Moves.elim` at its input. -/
 
 namespace NoStepIndex
 namespace Knowledge.Replacement
@@ -21,14 +23,16 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 variable {C : Type _} {A : Claims PROP Nm K Expr Val C} {S : NSet Nm}
 
-/-- `Claims.negative_intro` is `Claims.negative` at one claim in a negative position. -/
+/-- **A negative position is deposited with no bridge**: `Claims.negative` at one claim in a
+negative position. -/
 example {c : C} (X : PROP) :
     (A.plain S (A.known S ∅) c -∗ X) ⊢ (A.known S ∅ c -∗ X) :=
   Claims.negative (s := ⟨fun _ => False, (· = c)⟩) (P := fun G => iprop(G c -∗ X))
     (Moves.wand (Moves.claim rfl) (Moves.const X)) fun _ h => h
 
-/-- `Claims.mixed_intro_plain` is `Claims.deposit` at a wand between two claims: its input `a`
-is negative and needs no bridge, its output `b` is positive and needs one. -/
+/-- **A wand between two claims is deposited with a bridge at its output**: `Claims.deposit` at
+the wand; its input `a` is negative and needs no bridge, its output `b` is positive and needs
+one. -/
 example {a b : C} (h : A.plain S (A.known S ∅) b ⊢ A.known S ∅ b) :
     (A.plain S (A.known S ∅) a -∗ A.plain S (A.known S ∅) b) ⊢
       (A.known S ∅ a -∗ A.known S ∅ b) :=

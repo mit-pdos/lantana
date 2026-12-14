@@ -58,13 +58,13 @@ that gives the bridges, `P` is applied to the relation: `hP (Claims.rel_withdraw
 | `Claims.Global.positive` | `P (A.known S J) ⊢ P G` at a global knowledge `G`, no negative claim |
 | `Claims.Global.negative` | `P G ⊢ P (A.known S J)` at a global knowledge `G`, no positive claim |
 
-The rules of `Positions.lean` are the cases of one claim and of a wand between two
+The rules of `Positions.lean` that move a claim are cases of one claim and of a wand between two
 (`Examples/ProgramLogic/Knowledge/Replacement.lean`): `Claims.known_pwp` is `Claims.positive` at
-`fun G => G c`; `Claims.negative_intro` is `Claims.negative` at `fun G => G c -∗ X`;
-`Claims.negative_elim` is `Moves.elim` from what is known to the constant knowledge
-`fun _ => D`; `Claims.mixed_intro_plain` is `Claims.deposit` at `fun G => G a -∗ G b`; and
-`Claims.mixed_elim` is `Claims.positive` at its output, then `Claims.negative_elim` at its input
-(two moves, since `a` and `b` may be one claim, in both positions).
+`fun G => G c`; `Claims.negative_elim` is `Moves.elim` from what is known to the constant
+knowledge `fun _ => D`; and `Claims.mixed_elim` is `Claims.positive` at its output, then
+`Claims.negative_elim` at its input (two moves, since `a` and `b` may be one claim, in both
+positions). At a wand, `fun G => G c -∗ X` is deposited with no bridge (`Claims.negative`), and
+`fun G => G a -∗ G b` with a bridge at `b` (`Claims.deposit`).
 
 **Separate judgments.** Interpretation, replacement and the right to establish a claim are
 separate. `Moves s P` says how `P` changes with the knowledge: moving a predicate does not prove
@@ -97,9 +97,6 @@ variable {C : Type _}
 /-- The polarity on the left of a wand: the positive claims of `s` are negative there, and the
 negative ones positive. -/
 def flip (s : Polarity C) : Polarity C := ⟨s.neg, s.pos⟩
-
-/-- Flipping twice is the identity. -/
-@[simp] theorem flip_flip (s : Polarity C) : s.flip.flip = s := rfl
 
 variable {PROP : Type _} [BI PROP]
 

@@ -57,9 +57,9 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 * The plain weakest precondition at what is known of a claim (`Level.plainWp`) is the weakest
   precondition at what is known (`Level.wp`: over the names below `Rank.succ r`, at the decoder of
   what is known, with no interface) of its expression, at its mask, with its postcondition read
-  at what is known. It is `Claims.plain` at the claims of the level (`Level.plain_eq_wp`, by
-  `rfl`; `ProgramLogic/Knowledge/Positions.lean`), so the rules of the positions of a claim apply
-  to the claims of a level as they are. A known claim runs: it gives its plain weakest
+  at what is known. It is `Claims.plain` at the claims of the level, by `rfl`
+  (`ProgramLogic/Knowledge/Positions.lean`), so the rules of the positions of a claim apply to
+  the claims of a level as they are. A known claim runs: it gives its plain weakest
   precondition at what is known (`Level.run`, from `Claims.known_pwp`).
 * A level at a higher rank that reads the names below `Rank.succ r` as the decoder of what is
   known at `L` extends the world of `L`, at every knowledge (`Level.subWorld`, from
@@ -84,7 +84,6 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 | a global knowledge fits at `Rank.succ r` | `Level.fits_global` |
 | what is known fits at `Rank.succ r` | `Level.fits_known` |
 | the weakest precondition at what is known, the plain one | `Level.wp`, `Level.plainWp` |
-| the plain one is `Claims.plain` at the claims of the level | `Level.plain_eq_wp` |
 | a known claim runs | `Level.run` |
 | a level above extends the world of a level below | `Level.subWorld` |
 
@@ -346,11 +345,6 @@ precondition at what is known of its expression, at its mask, with its postcondi
 what is known. -/
 abbrev Level.plainWp (c : Cl) : IProp I B GF :=
   L.wp c.mask c.expr (fun v => L.eval L.known (c.post v))
-
-/-- **The plain weakest precondition of a claim at what is known** (`Claims.plain`,
-`ProgramLogic/Knowledge/Positions.lean`) at the claims of the level is `Level.plainWp`. -/
-theorem Level.plain_eq_wp (c : Cl) : L.claims.plain L.domain L.known c = L.plainWp c :=
-  rfl
 
 /-- **A known claim runs**: it gives its plain weakest precondition at what is known. This is
 `Claims.known_pwp` at the claims of the level. -/
