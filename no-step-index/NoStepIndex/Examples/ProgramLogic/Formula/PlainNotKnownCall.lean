@@ -2,12 +2,12 @@ import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 
 /-! # The plain weakest precondition at what is known is not a known claim: an application
 
-The second witness of `NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean`, at an
-application of a value. The witness there is a load, which is stuck on the empty heap; an
-application `(λ _, #()) #()` takes a pure step on every heap, so a first step cannot be refused.
-The postcondition is what refuses it here: the claim of the call (`callClaim x`) is about
-`(λ _, #()) #()` at the full mask, with the native postcondition `x ↦ #0`. A known claim of it is
-the cell (`callClaim_known`).
+The second witness of `Examples/ProgramLogic/Formula/PlainNotKnown.lean`, at an application of
+a value (`docs/two-foundations.md` §5, "The limits"). The witness there is a load, which is stuck
+on the empty heap; an application `(λ _, #()) #()` takes a pure step on every heap, so a first
+step cannot be refused. The postcondition is what refuses it here: the claim of the call
+(`callClaim x`) is about `(λ _, #()) #()` at the full mask, with the native postcondition
+`x ↦ #0`. A known claim of it is the cell (`callClaim_known`).
 
 * **The ticket.** The invariant of the code `ticket x y` holds the claim of the cell `x`
   (`PlainNotKnown.cellClaim x`) at the knowledge, or the cell `y`. Its handle next to the cell
@@ -26,7 +26,7 @@ the cell (`callClaim_known`).
 
 As in the first witness, the global knowledge that separates the two is `top`, and the fact is
 the one of `docs/two-foundations.md`: what is known is below its validity, and a fixed point only
-in the regimes (`NoStepIndex/Examples/Model/Foundations/TwoClaims.lean` at the level of lattices).
+in the regimes (`Examples/Model/Foundations/TwoClaims.lean` at the level of lattices).
 
 **What stays open.** The load has the postcondition `True` and is not a value; this application
 is a value applied to a value and has a native postcondition. Whether the plain weakest

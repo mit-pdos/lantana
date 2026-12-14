@@ -1,11 +1,11 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.ProgramLogic.Knowledge.Positions
 import NoStepIndex.HeapLang.Tactics
 
 /-! # A wrapper of a callback, with its claims in every position
 
 The rules of a claim in a positive, negative or mixed position
-(`ProgramLogic/Knowledge/Positions.lean`) at work at the HeapLang world of the formula language
+(`ProgramLogic/Knowledge/Positions.lean`, `docs/two-foundations.md` §5, "Positions and
+replacement") at work at the HeapLang world of the formula language
 (`Examples/ProgramLogic/Formula/World.lean`). The rules are those of the generic file, at the
 claims of the level; nothing is restated.
 
@@ -133,8 +133,9 @@ weakest precondition of the wrapper at what is known. -/
 theorem wrapper_run_plain : x ↦ f ⊢ known (task f Q) -∗ plain (wrapper x Q) :=
   (wrapper_wp x f Q).trans (Claims.negative_intro (A := claims) _)
 
-/-- **The output of the wand between claims runs** (`Claims.mixed_elim`): the same statement,
-from the proof through claims. -/
+/-- **The output of the wand between claims runs** (`Claims.mixed_elim`). It is the statement of
+`wrapper_run_plain`, from the proof through claims: the two routes, by a negative and by a mixed
+position, meet at the output. -/
 theorem wrapper_run_known : x ↦ f ⊢ known (task f Q) -∗ plain (wrapper x Q) :=
   (wrapper_known x f Q).trans (Claims.mixed_elim (A := claims) .rfl)
 

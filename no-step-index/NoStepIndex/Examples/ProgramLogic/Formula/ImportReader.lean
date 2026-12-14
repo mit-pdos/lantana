@@ -1,15 +1,15 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
 import NoStepIndex.ProgramLogic.Formula.Import
-import NoStepIndex.HeapLang.Adequacy
 
 /-! # Importing a library with a private invariant into the level above
 
-The library of `NoStepIndex/Examples/ProgramLogic/Formula/PrivateReader.lean` keeps the cell `x`,
-which holds `#42`, in a private invariant of the least rank, and proves that its reader returns
-`#42`, at every decoder. It is stated at any ranks; a client at the HeapLang world of the formula
-language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`) takes it at the ordinals, where
-its private invariant is of the rank `0`, and uses that theorem in two ways.
+The library of `Examples/ProgramLogic/Formula/PrivateReader.lean` keeps the cell `x`, which holds
+`#42`, in a private invariant of the least rank, and proves that its reader returns `#42`, at
+every decoder. It is stated at any ranks; a client at the HeapLang world of the formula language
+(`Examples/ProgramLogic/Formula/World.lean`) takes it at the ordinals, where its private
+invariant is of the rank `0`, and uses that theorem in two ways (`docs/two-foundations.md` §5,
+"The level above").
 
 * **At every global knowledge** (`known_of_cellInv`). The claim of the reader `readClaim f` (the
   call `f #()` at the full mask returns `#42`) is known at the level of the world (`level`) from
@@ -18,35 +18,32 @@ its private invariant is of the rank `0`, and uses that theorem in two ways.
 * **Once, at what is known, imported by the level above.** The level above (`level1`) is the level
   of the rank `1` above `level`, made from the algebras of the same two fragments there
   (`algebras1`; `Level.above`, one line; `above` says it is above `level`;
-  `NoStepIndex/ProgramLogic/Formula/Import.lean`), with the same `eval`: there is no second
-  evaluation function, and the handles and the connectives are installed there too
-  (`instHandlesLevel1`, `instConnectivesLevel1`). A plain weakest precondition at what is known
-  at `level` is a known claim of `level1` (`Level.Above.import_plain`): the library's theorem is
-  used once, at the decoder of what is known below. The client stores a value `f` in the cell
-  `y`, kept by an invariant of the rank `1` next to the imported claim of `f` (`savedCode`,
-  `saved`): the cell is saved from `y ↦ f` and a persistent plain weakest precondition at what is
-  known below (`save`), and its content is loaded and called at the level above, by the imported
-  claim, which runs (`call_saved`, by `Level.Above.run`). The private invariant is allocated in
-  the lower world and moved up (`cellInv_alloc_above`, by `Level.Above.subWorld`).
+  `ProgramLogic/Formula/Import.lean`), with the same `eval`: there is no second evaluation
+  function, and the connectives are installed there too (`instConnectivesLevel1`). A plain
+  weakest precondition at what is known at `level` is a known claim of `level1`
+  (`Level.Above.import_plain`): the library's theorem is used once, at the decoder of what is
+  known below. The client stores a value `f` in the cell `y`, kept by an invariant of the rank `1`
+  next to the imported claim of `f` (`savedCode`, `saved`): the cell is saved from `y ↦ f` and a
+  persistent plain weakest precondition at what is known below (`save`), and its content is
+  loaded and called at the level above, by the imported claim, which runs (`call_saved`, by
+  `Level.Above.run`). The private invariant is allocated in the lower world and moved up
+  (`cellInv_alloc_above`, by `Level.Above.subWorld`).
 
 The program `let x := ref #42; let y := ref (λ _, !x); (!y) #()` runs at what is known at the
 level above and returns `#42` (`main_wp`); from the empty heap no thread gets stuck and the main
 thread returns `#42` (`main_result`). The answer comes from the privately protected cell.
 
-**Comparison with `NoStepIndex/Examples/ProgramLogic/Knowledge/TwoLevels.lean`.** There the
-level above imports *known claims* of the level below (`Claims.known_le_known`), and a task of the
-level below runs above with no licence. Here a *plain weakest precondition* of the world at what
-is known below is imported (`Claims.known_of_subWorld`): a closed result of the lower world,
-proved with no claim of the lower level, and specialized at its final decoder. Within one rank
-this import is impossible (`NoStepIndex/Examples/ProgramLogic/Formula/NoSameRankImport.lean`), and
-the plain weakest precondition at what is known is not a known claim of the same level in general
-(`NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean`); one rank up, it is.
+**One rank up.** What is imported is a closed result of the lower world, proved with no claim of
+the lower level and specialized at its final decoder. Within one rank this import is impossible
+(`Examples/ProgramLogic/Formula/NoSameRankImport.lean`), and the plain weakest precondition at
+what is known is not a known claim of the same level in general
+(`Examples/ProgramLogic/Formula/PlainNotKnown.lean`).
 
 | Statement | Here |
 |---|---|
 | the claim of the reader; known at every global knowledge | `readClaim`, `known_of_cellInv` |
 | the algebras of the rank `1`, the level above | `algebras1`, `level1`, `above` |
-| the fragments installed at the level above | `instHandlesLevel1`, `instConnectivesLevel1` |
+| the connectives installed at the level above | `instConnectivesLevel1` |
 | its claims, what is known there | `C1`, `known1` |
 | the full mask above is the domain above; the weakest precondition there | `full_above`, `wp1` |
 | the saved cell: its code and its invariant | `savedCode`, `saved` |
@@ -91,9 +88,6 @@ def algebras1 :
 /-- **The level above**: the level of the rank `1` above `level`, made from `algebras1`. -/
 abbrev level1 : Level Mask Exp Val sig Base GF (Rank.succ (0 : Ordinal.{0})) :=
   level.above algebras1 (Rank.lt_succ 0)
-
-/-- The handles are installed at the level above. -/
-instance instHandlesLevel1 : Handles level1 := { instFragmentInHandles with installed := ⟨rfl⟩ }
 
 /-- The connectives are installed at the level above, over the binder codes `Ty TyOps.none`. -/
 instance instConnectivesLevel1 : Connectives level1 El :=
