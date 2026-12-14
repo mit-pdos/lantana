@@ -127,11 +127,12 @@ import NoStepIndex.ProgramLogic.Combined.Stored
 import NoStepIndex.ProgramLogic.Combined.Claims
 
 -- The program logic, above the combination: one formula language for the contracts of a rank
--- (lane A adds the modules of ProgramLogic/Formula/ below this line)
+-- (formulas and levels, codes, invariants as ghost leaves, variance, the level above)
 import NoStepIndex.ProgramLogic.Formula.Formula
 import NoStepIndex.ProgramLogic.Formula.Code
 import NoStepIndex.ProgramLogic.Formula.Invariants
 import NoStepIndex.ProgramLogic.Formula.Variance
+import NoStepIndex.ProgramLogic.Formula.Import
 
 -- The instance: HeapLang, its adequacy, with tokens and over monotone predicates
 import NoStepIndex.HeapLang.Basic
@@ -209,14 +210,19 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTaskTotal
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels
--- Examples: Formula (contracts written as formulas)
--- (lane A adds the modules of Examples/ProgramLogic/Formula/ below this line)
+-- Examples: Formula (contracts written as formulas: the world, cells, nested claims, positions,
+-- variance, the limits of the weakest precondition at what is known, the import of a lower world)
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Cells
 import NoStepIndex.Examples.ProgramLogic.Formula.Nested
 import NoStepIndex.Examples.ProgramLogic.Formula.Positions
 import NoStepIndex.Examples.ProgramLogic.Formula.Slot
 import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownCall
+import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
+import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
+import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
 -- Examples: Stored
 import NoStepIndex.Examples.ProgramLogic.Stored.StoredCodeFloor
 import NoStepIndex.Examples.ProgramLogic.Stored.TaskQueueFloor
@@ -261,7 +267,6 @@ import NoStepIndex.Examples.ProgramLogic.Kernel.LockKernel
 import NoStepIndex.Examples.ProgramLogic.Kernel.Preempt
 import NoStepIndex.Examples.ProgramLogic.Kernel.Smoke
 -- Examples: Modules (libraries verified apart: contracts, clients, providers, backends, links)
--- (lane C adds the modules of Examples/ProgramLogic/Modules/ below this line)
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 import NoStepIndex.Examples.ProgramLogic.Modules.Facade
