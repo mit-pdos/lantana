@@ -2,22 +2,15 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # An application of the queue
 
-The ordinary client: a program that creates a queue, allocates two private cells, schedules a
-counter and a pump through the facade, runs the queue, and returns `#37`. It is written by a user of
-the queue who writes no callback of its own, and it sees only `Start`, `Jobs` and `Poll`
-(`NoStepIndex/Examples/ProgramLogic/Modules/Contracts.lean`), at the plain weakest precondition of
-any registry, domain, decoder and interface: no task predicate, no knowledge, no rank. The proof
-uses the ordinary rules of the program logic, and the implementation of the queue is chosen after it
-is checked.
-
-| Statement | Here |
-|---|---|
-| the application returns `#37`, from `Start`, `Jobs` and `Poll` | `application_wp` |
-
-Two implementations link this same proof: the queue by knowledge
-(`NoStepIndex/Examples/ProgramLogic/Modules/QueueLink.lean`), and the mailbox
-(`NoStepIndex/Examples/ProgramLogic/Modules/MailboxLink.lean`). The `#37` is a literal of the
-program: the theorem is one of safety. -/
+The ordinary client (`docs/two-foundations.md`, §5, "What a user gets"): a program that creates a
+queue, allocates two private cells, schedules a counter and a pump through the facade, runs the
+queue, and returns `#37` (`application_wp`). It sees only `Start`, `Jobs` and `Poll`
+(`Examples/ProgramLogic/Modules/Contracts.lean`), at the plain weakest precondition of any
+registry, domain, decoder and interface: no task predicate, no knowledge, no rank. The proof uses
+the ordinary rules of the program logic, and the implementation of the queue is chosen after it is
+checked: the queue by knowledge (`Examples/ProgramLogic/Modules/QueueLink.lean`) and the mailbox
+(`Examples/ProgramLogic/Modules/MailboxLink.lean`) link this same proof. The `#37` is a literal of
+the program: the theorem is one of safety. -/
 
 noncomputable section
 

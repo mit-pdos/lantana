@@ -4,18 +4,14 @@ import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 
 /-! # The application on the mailbox
 
-The link of the application of `NoStepIndex/Examples/ProgramLogic/Modules/Application.lean` with the
-mailbox of `NoStepIndex/Examples/ProgramLogic/Modules/Mailbox.lean` (its operations `Poll` and
-`Call` in `NoStepIndex/Examples/ProgramLogic/Modules/MailboxRun.lean`). This is the only module that
-imports both the application and the mailbox. The proofs are the same as on the queue by knowledge
-(`NoStepIndex/Examples/ProgramLogic/Modules/QueueLink.lean`): the facade is `packageJobs` of
-`NoStepIndex/Examples/ProgramLogic/Modules/Facade.lean`, at the mailbox's `send` and its three
-providers, and the application is `application_wp`, at the mailbox's `start`, that facade and
-`poll`. Neither registration nor the indexed rule is assumed: the mailbox gives its jobs directly.
-
-| Statement | Here |
-|---|---|
-| the application on the mailbox is safe, and returns `#37` | `application_safe` | -/
+The link of the application of `Examples/ProgramLogic/Modules/Application.lean` with the mailbox
+of `Examples/ProgramLogic/Modules/Mailbox.lean` (its operations `Poll` and `Call` in
+`Examples/ProgramLogic/Modules/MailboxRun.lean`): the application is safe from the empty heap and
+returns `#37` (`application_safe`). The proofs are those linked on the queue by knowledge
+(`Examples/ProgramLogic/Modules/QueueLink.lean`): the facade is `packageJobs` of
+`Examples/ProgramLogic/Modules/Facade.lean`, at the mailbox's `send` and its three providers, and
+the application is `application_wp`, at the mailbox's `start`, that facade and `poll`. No
+registration is assumed: the mailbox gives its jobs directly. -/
 
 noncomputable section
 

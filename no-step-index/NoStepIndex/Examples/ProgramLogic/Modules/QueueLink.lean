@@ -6,20 +6,18 @@ import NoStepIndex.Examples.ProgramLogic.Formula.Cells
 
 /-! # The application on the queue by knowledge
 
-The links of the modules verified apart with the queue by knowledge of
-`NoStepIndex/Examples/ProgramLogic/Modules/Queue.lean` and its registration rule
-(`NoStepIndex/Examples/ProgramLogic/Modules/QueueRegistration.lean`): the clients and the
-providers, proved against the contracts alone, meet the implementation here. The proofs are the
-same as on the mailbox (`NoStepIndex/Examples/ProgramLogic/Modules/MailboxLink.lean`): the facade is
-`packageJobs` of `NoStepIndex/Examples/ProgramLogic/Modules/Facade.lean`, here at the queue's `send`
-and at the three providers made by its registration rule
-(`NoStepIndex/Examples/ProgramLogic/Modules/Providers.lean`), and the application is
-`application_wp` (`NoStepIndex/Examples/ProgramLogic/Modules/Application.lean`), at the queue's
-`start`, that facade and `poll`. It is safe from the empty heap, with the same result
-(`application_safe`).
+The links of the modules verified apart with the queue by knowledge
+(`Examples/ProgramLogic/Modules/Queue.lean`) and its registration rule
+(`Examples/ProgramLogic/Modules/QueueRegistration.lean`): the client and the providers, proved
+against the contracts alone, meet the implementation here. The proofs are those linked on the
+mailbox (`Examples/ProgramLogic/Modules/MailboxLink.lean`): the facade is `packageJobs`, at the
+queue's `send` and at the three providers made by its registration rule (`jobs`), and the
+application is `application_wp`, at the queue's `start`, that facade and `poll`. It is safe from
+the empty heap, with the same result (`application_safe`).
 
-The queue by knowledge admits more than the mailbox, which admits no registration
-(`NoStepIndex/Examples/ProgramLogic/Modules/MailboxLimit.lean`):
+Beyond registration, which the mailbox does not admit
+(`Examples/ProgramLogic/Modules/MailboxLimit.lean`), the queue by knowledge takes a callback that
+registration cannot admit (`docs/two-foundations.md`, §5, "The limits"):
 
 * **A callback that opens an invariant of its own.** Registration quantifies over every decoder,
   so the body of a registered callback cannot open an invariant of its own. Such a callback is
