@@ -44,7 +44,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (putV runTaskV initV)
+open QueueLibrary.Code (putV runTaskV initV)
 open Foundations.Callback (exchange)
 
 /-- **The facade of the jobs on the queue**: `packageJobs`, at the queue's `send` and at the

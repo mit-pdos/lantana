@@ -24,7 +24,7 @@ open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
-open TaskQueue (putV runTaskV)
+open QueueLibrary.Code (putV runTaskV)
 
 /-- **The indexed registration rule of the queue by knowledge**, by coinduction on the family of
 the claims of the callbacks, each from its resource: at every global knowledge that contains the
