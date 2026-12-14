@@ -174,7 +174,7 @@ abbrev Level.above (L : Level Mask Expr Val S B GF r)
   algebra := H
   mask E := NSet.union (L.mask E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r)))
   mask_subset E k hk := hk.elim
-    (fun hk => below_mono (Rank.succ_le_succ_iff.2 (Rank.le_of_lt hr)) k (L.mask_subset E k hk))
+    (fun hk => below_mono (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) k (L.mask_subset E k hk))
     (fun hk => hk.1)
   rest s u := if s < Rank.succ r then L.interp L.known s u else iprop(False)
   fits_rest s u := by
@@ -206,7 +206,7 @@ theorem Level.above_mask_eq {E : Mask} (hE : L.mask E = L.domain) :
   apply propext
   constructor
   · intro hk
-    exact hk.elim (fun hk => below_mono (Rank.succ_le_succ_iff.2 (Rank.le_of_lt hr)) k hk)
+    exact hk.elim (fun hk => below_mono (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) k hk)
       (fun hk => hk.1)
   · intro hk
     by_cases hb : below (Rank.succ r) k

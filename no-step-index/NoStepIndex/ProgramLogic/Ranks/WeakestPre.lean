@@ -262,11 +262,11 @@ variable {J : Iface (IProp I B GF) (IName I) Expr Val}
 interface that preserves fitting at the rank found, as a fitting statement: the maximum of `a`,
 the rank of the program parameters and the rank of the postcondition. -/
 theorem fits_pwp_iface_max [Stratified D] [ProgramRank I B GF State Val s]
-    [∀ v, HasRank (Φ v) r] [MaskBelow E a] [J.FitsAt (Rank.max a (Rank.max s r))] :
-    Fits (Rank.max a (Rank.max s r)) (NoStepIndex.pwp (below a) (dec D) J ⊥ E e Φ) := by
-  have ha := Rank.le_max_left a (Rank.max s r)
-  have hs := Rank.le_trans (Rank.le_max_left s r) (Rank.le_max_right a (Rank.max s r))
-  have hr := Rank.le_trans (Rank.le_max_right s r) (Rank.le_max_right a (Rank.max s r))
+    [∀ v, HasRank (Φ v) r] [MaskBelow E a] [J.FitsAt (max a (max s r))] :
+    Fits (max a (max s r)) (NoStepIndex.pwp (below a) (dec D) J ⊥ E e Φ) := by
+  have ha : a ≤ max a (max s r) := Std.left_le_max
+  have hs : s ≤ max a (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
+  have hr : r ≤ max a (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
   exact fits_pwp_of (fits_wsat_of (below_mono ha)) (below_mono ha)
     (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
     (fun v => (ProgramRank.fits_forkPost v).mono hs) (Iface.FitsAt.fits State Obs)
@@ -277,8 +277,8 @@ against an interface that preserves fitting at the rank found (the empty interfa
 `Iface.FitsAt.empty`), has the rank of the maximum of `a`, the rank of the program parameters and
 the rank of the postcondition. -/
 instance pwp_iface [Stratified D] [ProgramRank I B GF State Val s]
-    [∀ v, HasRank (Φ v) r] [MaskBelow E a] [e₁ : RankEq (Rank.max s r) t']
-    [e₂ : RankEq (Rank.max a t') t] [J.FitsAt t] :
+    [∀ v, HasRank (Φ v) r] [MaskBelow E a] [e₁ : RankEq (max s r) t']
+    [e₂ : RankEq (max a t') t] [J.FitsAt t] :
     HasRank (NoStepIndex.pwp (below a) (dec D) J ⊥ E e Φ) t := by
   obtain ⟨h₁⟩ := e₁
   obtain ⟨h₂⟩ := e₂
@@ -287,10 +287,10 @@ instance pwp_iface [Stratified D] [ProgramRank I B GF State Val s]
 
 /-- The rank of a total weakest precondition over the names below `a`, as a fitting statement. -/
 theorem fits_twp_max [Stratified D] [ProgramRank I B GF State Val s] [∀ v, HasRank (Φ v) r]
-    [MaskBelow E a] : Fits (Rank.max a (Rank.max s r)) (twp (below a) (dec D) E e Φ) := by
-  have ha := Rank.le_max_left a (Rank.max s r)
-  have hs := Rank.le_trans (Rank.le_max_left s r) (Rank.le_max_right a (Rank.max s r))
-  have hr := Rank.le_trans (Rank.le_max_right s r) (Rank.le_max_right a (Rank.max s r))
+    [MaskBelow E a] : Fits (max a (max s r)) (twp (below a) (dec D) E e Φ) := by
+  have ha : a ≤ max a (max s r) := Std.left_le_max
+  have hs : s ≤ max a (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
+  have hr : r ≤ max a (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
   exact fits_twp_of (fits_wsat_of (below_mono ha)) (below_mono ha)
     (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
     (fun v => (ProgramRank.fits_forkPost v).mono hs) (MaskBelow.mono ha)
@@ -299,7 +299,7 @@ theorem fits_twp_max [Stratified D] [ProgramRank I B GF State Val s] [∀ v, Has
 /-- A total weakest precondition over the names below `a` with a mask below `a` has the rank of the
 maximum of `a`, the rank of the program parameters and the rank of the postcondition. -/
 instance twp [Stratified D] [ProgramRank I B GF State Val s] [∀ v, HasRank (Φ v) r]
-    [MaskBelow E a] [e₁ : RankEq (Rank.max s r) t'] [e₂ : RankEq (Rank.max a t') t] :
+    [MaskBelow E a] [e₁ : RankEq (max s r) t'] [e₂ : RankEq (max a t') t] :
     HasRank (NoStepIndex.twp (below a) (dec D) E e Φ) t :=
   ⟨e₂.eq ▸ e₁.eq ▸ fits_twp_max⟩
 

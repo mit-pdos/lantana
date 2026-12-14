@@ -139,16 +139,14 @@ instance HasRank.savedProp {t : I} [e : RankEq (Rank.succ r) t] :
 proposition that cannot be stored at `r` is saved by no name of rank `r`.) -/
 theorem not_fits_savedProp (h : Storable D r P) : ¬Fits r (savedProp D r γ P) := by
   obtain ⟨c, hc⟩ := h
-  intro hF
-  let w : World I B GF :=
-    World.point r (GhostIn.inj (F := GNamed (Over U SavedF)) (GenMap.singleton γ (toAgree ⟨c⟩)))
-  have hw : ✓ w := World.point_valid_iff.2 (GhostIn.valid_inj_iff.2
-    (GenMap.singleton_valid_iff.2 Agree.toAgree_valid))
-  have e : proj r w = proj r (unit : World I B GF) := by
-    rw [World.proj_point_of_not_lt (Rank.lt_irrefl r), proj_unit]
-  have hP : (savedProp D r γ P).holds w :=
-    exists_holds.2 ⟨c, and_holds.2 ⟨pure_holds.2 ⟨hc, hw⟩, ownM_holds.2 ⟨hw, ord_refl _⟩⟩⟩
-  obtain ⟨c', hc'⟩ := exists_holds.1 (hF _ _ hw unit_valid e hP)
+  have hw : ✓ (World.point r (GhostIn.inj (F := GNamed (Over U SavedF))
+      (GenMap.singleton γ (toAgree ⟨c⟩))) : World I B GF) :=
+    World.point_valid_iff.2 (GhostIn.valid_inj_iff.2
+      (GenMap.singleton_valid_iff.2 Agree.toAgree_valid))
+  refine not_fits_of_point
+    (exists_holds.2 ⟨c, and_holds.2 ⟨pure_holds.2 ⟨hc, hw⟩, ownM_holds.2 ⟨hw, ord_refl _⟩⟩⟩)
+    fun hu => ?_
+  obtain ⟨c', hc'⟩ := exists_holds.1 hu
   have h' := (World.ord_iff.1 (ownM_holds.1 (and_holds.1 hc').2).2).2 r
   rw [World.point_snd_self, World.unit_snd, ← GhostIn.inj_unit (F := GNamed (Over U SavedF))]
     at h'

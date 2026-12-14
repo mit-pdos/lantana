@@ -50,7 +50,7 @@ variable {I : Type u} [Rank I]
 def below (b : I) : NSet (IName I) := fun k => k.1 < b
 
 theorem below_mono {a b : I} (h : a ≤ b) : NSet.Subset (below a) (below b) :=
-  fun _ hk => Rank.lt_of_lt_of_le hk h
+  fun _ hk => Std.lt_of_lt_of_le hk h
 
 end
 

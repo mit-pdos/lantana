@@ -32,10 +32,6 @@ NoStepIndex.Name: namespace constant `N…` (write `fooN`)
 # it stands for: a conversion, named `toX`.
 NoStepIndex.toPred: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
 
-# Mathlib's pair: `le_rfl` takes its element implicitly.
-NoStepIndex.Rank.le_refl: same statement as Rank.le_rfl (keep one name)
-NoStepIndex.Rank.le_rfl: same statement as Rank.le_refl (keep one name)
-
 # One statement by the two routes of the table of positions, a negative position and a mixed one.
 NoStepIndex.Formula.Positions.wrapper_run_plain: same statement as Formula.Positions.wrapper_run_known (keep one name)
 NoStepIndex.Formula.Positions.wrapper_run_known: same statement as Formula.Positions.wrapper_run_plain (keep one name)

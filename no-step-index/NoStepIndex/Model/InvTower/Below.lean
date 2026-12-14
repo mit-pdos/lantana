@@ -82,7 +82,7 @@ theorem floor_of_entails_exists_tag {r : I} {P : IProp I B GF}
   change s = k.1 at e
   subst e
   have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1
-  rw [World.point_snd_self, sect_eq_glue, glue_snd_of_not_lt _ _ (Rank.lt_irrefl k.1)] at h
+  rw [World.point_snd_self, sect_eq_glue, glue_snd_of_not_lt _ _ Std.lt_irrefl] at h
   have h' : Slots.single k.2 (Cell.tag x) ≼ₒ unit :=
     GhostIn.ord_of_inj_ord (F := Over U RegF) (GF := GF) (by rw [GhostIn.inj_unit]; exact h)
   have h'' := h' k.2
@@ -182,10 +182,10 @@ variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {a r t : I}
 /-- A masked update over the names below `a` with masks below `a` has the rank of the maximum of
 `a` and the rank of its postcondition. -/
 instance fupd [Stratified D] [HasRank P r] [MaskBelow E₁ a] [MaskBelow E₂ a]
-    [e : RankEq (Rank.max a r) t] : HasRank (NoStepIndex.fupd (below a) (dec D) E₁ E₂ P) t :=
-  ⟨e.eq ▸ fits_fupd_of (fits_wsat_of (below_mono (Rank.le_max_left a r)))
-    (MaskBelow.mono (Rank.le_max_left a r)) (MaskBelow.mono (Rank.le_max_left a r))
-    (fits_of_le (Rank.le_max_right a r))⟩
+    [e : RankEq (max a r) t] : HasRank (NoStepIndex.fupd (below a) (dec D) E₁ E₂ P) t :=
+  ⟨e.eq ▸ fits_fupd_of (fits_wsat_of (below_mono Std.left_le_max))
+    (MaskBelow.mono Std.left_le_max) (MaskBelow.mono Std.left_le_max)
+    (fits_of_le Std.right_le_max)⟩
 
 end HasRank
 

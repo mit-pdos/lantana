@@ -122,7 +122,7 @@ theorem proj_eq_proj_iff :
 /-- Projections are coherent: agreeing below `r'` implies agreeing below any `r ≤ r'`. -/
 theorem proj_eq_of_le (hr : r ≤ r') (e : proj r' w = proj r' w') : proj r w = proj r w' := by
   rw [proj_eq_proj_iff] at e ⊢
-  exact ⟨e.1, fun s hs => e.2 s (Rank.lt_of_lt_of_le hs hr)⟩
+  exact ⟨e.1, fun s hs => e.2 s (Std.lt_of_lt_of_le hs hr)⟩
 
 /-- Gluing a world with its own projection gives it back. -/
 theorem glue_proj (r : I) (w : World I B GF) : glue r (proj r w) w = w := by
@@ -287,18 +287,6 @@ theorem sect_mono_ord (hh : h₁ ≼ₒ h₂) : sect r h₁ ≼ₒ sect r h₂ :
 theorem sect_proj_ord (s : I) (w : World I B GF) : sect s (proj s w) ≼ₒ w := by
   have h := glue_mono_ord (r := s) (ORA.ord_refl (proj s w)) (World.unit_ord w)
   rwa [glue_proj] at h
-
-/-- A world below a truncation is below its own truncation: its ghost state from `s` on is below
-the unit. -/
-theorem ord_sect_proj_of_ord_sect {s : I} {a : World I B GF} {h : Hlt B GF s}
-    (ha : a ≼ₒ sect s h) : a ≼ₒ sect s (proj s a) := by
-  refine World.ord_iff.mpr ⟨ORA.ord_refl _, fun t => ?_⟩
-  by_cases ht : t < s
-  · rw [sect_eq_glue, glue_snd_of_lt _ _ ht]
-    exact ORA.ord_refl _
-  · have h' := (World.ord_iff.mp ha).2 t
-    rw [sect_eq_glue, glue_snd_of_not_lt _ _ ht] at h' ⊢
-    exact h'
 
 /-! ## Point elements -/
 

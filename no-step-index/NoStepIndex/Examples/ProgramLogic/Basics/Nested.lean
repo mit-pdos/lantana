@@ -103,18 +103,18 @@ scoped instance hasRank_exists_flag :
   ⟨Fits.exists fun n => HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n))⟩
 
 /-- The ranks found: the inner handle has rank `Rank.succ ω`, and the outer body
-`invP N (∃ n, flag n) ∗ Q`, with `Q` of rank `2`, has rank `Rank.max (Rank.succ ω) 2`. -/
+`invP N (∃ n, flag n) ∗ Q`, with `Q` of rank `2`, has rank `max (Rank.succ ω) 2`. -/
 example (N : Name → Prop) (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     HasRank (iprop(invP N (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ∗ Q))
-      (Rank.max (Rank.succ ω) 2) :=
+      (max (Rank.succ ω) 2) :=
   inferInstance
 
 /-- `2 < ω < Rank.succ ω`. -/
 private theorem two_lt_succ_omega : (2 : Ordinal.{0}) < Rank.succ ω :=
-  Rank.lt_trans (ofNat_lt_omega 2) (Rank.lt_succ ω)
+  Std.lt_trans (ofNat_lt_omega 2) (Rank.lt_succ ω)
 
 /-- Nested invariants across a limit rank, over the names below `Rank.succ (Rank.succ ω)`: the inner
-invariant has rank `ω`, the outer one rank `Rank.max (Rank.succ ω) 2`. The mask is the set of
+invariant has rank `ω`, the outer one rank `max (Rank.succ ω) 2`. The mask is the set of
 the names of rank in `[ω, Rank.succ (Rank.succ ω))`: the flags (enabled tokens of names of finite
 rank) are outside it, so the premise is consistent with the enabled tokens of the mask. -/
 example (N M : Name → Prop) (hN : NSet.Infinite N)
@@ -123,13 +123,15 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
       fupd (below (Rank.succ (Rank.succ ω))) (dec D)
         (NSet.diff (below (Rank.succ (Rank.succ ω))) (below ω))
         (NSet.diff (below (Rank.succ (Rank.succ ω))) (below ω)) R := by
-  have hω : ω < Rank.succ (Rank.succ ω) := Rank.lt_trans (Rank.lt_succ ω) (Rank.lt_succ _)
-  have hωt : ω ≤ Rank.max (Rank.succ ω) 2 :=
-    Rank.le_trans (Rank.le_succ ω) (Rank.le_max_left _ _)
-  have ht : Rank.max (Rank.succ ω) 2 < Rank.succ (Rank.succ ω) :=
-    Rank.max_lt (Rank.lt_succ _) (Rank.lt_trans two_lt_succ_omega (Rank.lt_succ _))
-  have hne : ω ≠ Rank.max (Rank.succ ω) 2 :=
-    Rank.ne_of_lt (Rank.lt_of_lt_of_le (Rank.lt_succ ω) (Rank.le_max_left _ _))
+  have hω : (ω : Ordinal.{0}) < Rank.succ (Rank.succ ω) :=
+    Std.lt_trans (Rank.lt_succ ω) (Rank.lt_succ _)
+  have hωt : (ω : Ordinal.{0}) ≤ max (Rank.succ ω) 2 :=
+    Std.le_trans (Rank.le_succ ω) Std.left_le_max
+  have ht : max (Rank.succ (ω : Ordinal.{0})) 2 < Rank.succ (Rank.succ ω) :=
+    Std.lt_of_le_of_lt (Std.max_le_iff.2 ⟨Std.le_refl _, Std.le_of_lt two_lt_succ_omega⟩)
+      (Rank.lt_succ _)
+  have hne : (ω : Ordinal.{0}) ≠ max (Rank.succ ω) 2 :=
+    Std.ne_of_lt (Std.lt_of_lt_of_le (Rank.lt_succ ω) Std.left_le_max)
   iintro ⟨HP, HQ, Huse⟩
   imod invP_alloc (D := D) hN (nspace_subset_below hω) $$ HP with #Hi
   imod invP_alloc (D := D) (P := iprop(invP N (iprop(∃ n : Nat, flag n)) ∗ Q)) hM
@@ -138,7 +140,7 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
   imod invP_acc (D := D) (nspace_subset_below ht) (nspace_subset_diff_below hωt ht) $$ Ho
     with ⟨⟨#Hi', HQ⟩, Hclose⟩
   imod invP_acc (D := D) (nspace_subset_below hω) (NSet.subset_diff_of_disjoint
-      (nspace_subset_diff_below Rank.le_rfl hω) (nspace_disjoint_of_ne hne)) $$ Hi'
+      (nspace_subset_diff_below (Std.le_refl _) hω) (nspace_disjoint_of_ne hne)) $$ Hi'
     with ⟨HP, Hclose'⟩
   icases Huse $$ HP with ⟨HP, HR⟩
   imod Hclose' $$ HP
@@ -216,8 +218,8 @@ example (N : Name → Prop) (hN : ∃ i, N i) :
 with `b` as its first argument (`HasRank.pwp_iface`), hence at least `b`, and the names of an
 invariant storing it are never below `b`. -/
 example {I : Type} [Rank I] {b r : I} {N : Name → Prop} (hN : ∃ i, N i) :
-    ¬NSet.Subset (nspace (Rank.max b r) N) (below b) :=
-  nspace_not_subset_below hN (Rank.le_max_left b r)
+    ¬NSet.Subset (nspace (max b r) N) (below b) :=
+  nspace_not_subset_below hN Std.left_le_max
 
 end WeakestPre
 

@@ -387,9 +387,9 @@ theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val S B GF r') (hr : r < r
     (hrest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp L.known s u)
     (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF) :
     SubWorld L.domain (L.claims.dec L.known) L'.domain (L'.claims.dec G) := by
-  refine subWorld_below_dec (Rank.succ_le_succ_iff.2 (Rank.le_of_lt hr)) ?_
+  refine subWorld_below_dec (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) ?_
   intro s hs u
-  have hne : s ≠ r' := Rank.ne_of_lt (Rank.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) hr)
+  have hne : s ≠ r' := Std.ne_of_lt (Std.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) hr)
   rw [L'.interp_of_ne G hne]
   exact (hrest s hs u).symm
 

@@ -24,10 +24,10 @@ The invariant library (`Model/Inv/Invariants.lean`) instantiated in the tower at
 * `invU_alloc_dep`: a fresh name `(r, i)` registered with a name `u i` of the signature that
   mentions the local name `i` itself, the body being established after the tag is known.
 * Handles and floors: the handle of an invariant whose body has the rank `r` owns a tag of a name
-  of rank `r` (`invP_entails_exists_tag`), so its floor at `r` is `False` (`floor_invP`) and it
-  does not fit at `r` (`not_fits_invP`). This is the restriction that keeps storage well
-  founded: the proof of a proposition stored at `r` cannot assume the handle of the invariant that
-  stores it.
+  of rank `r` (`invP_entails_exists_tag`), so its floor at `r` is `False` (`floor_invP`); it holds
+  at the point world of its tag and not at the unit world, so it does not fit at `r`
+  (`not_fits_invP`). This is the restriction that keeps storage well founded: the proof of a
+  proposition stored at `r` cannot assume the handle of the invariant that stores it.
 * Over `below b`, at any decoder `dec D`, invariants of a rank below `b` are allocated and
   opened with no condition on the domain (`invP_alloc_level`, `invP_acc_level`). -/
 
@@ -64,12 +64,12 @@ theorem nspace_subset_below (h : r < b) : NSet.Subset (nspace r N) (below b) :=
 theorem nspace_subset_diff_below (h₁ : a ≤ r) (h₂ : r < b) :
     NSet.Subset (nspace r N) (NSet.diff (below b) (below a)) :=
   fun k hk => ⟨nspace_subset_below h₂ k hk,
-    fun h => Rank.not_lt_of_le h₁ (hk.1 ▸ show k.1 < a from h)⟩
+    fun h => Std.not_lt_of_ge h₁ (hk.1 ▸ show k.1 < a from h)⟩
 
 /-- The names of a nonempty namespace of rank `r` are not all below `b` when `b ≤ r`. -/
 theorem nspace_not_subset_below (hN : ∃ i, N i) (h : b ≤ r) :
     ¬NSet.Subset (nspace r N) (below b) :=
-  fun hS => let ⟨i, hi⟩ := hN; Rank.not_lt_of_le h (hS (r, i) ⟨rfl, hi⟩)
+  fun hS => let ⟨i, hi⟩ := hN; Std.not_lt_of_ge h (hS (r, i) ⟨rfl, hi⟩)
 
 /-- The namespace of rank `r` is in `below b` with the namespace of another rank removed. -/
 theorem nspace_subset_below_diff (h : r < b) (hrs : r ≠ s) :
@@ -290,14 +290,25 @@ as its floor at the rank of its body is possible and useless. -/
 theorem floor_invP [HasRank P r] : floor r (invP N P) ⊢ iprop(False) :=
   floor_of_entails_exists_tag invP_entails_exists_tag
 
+/-- The unit world owns no label. -/
+theorem tagAt_not_holds_unit {i : Name} {x : LabelAt B GF U r} :
+    ¬(tagAt r i x).holds (unit : World I B GF) := fun h => by
+  have h₁ := (World.ord_iff.mp h.2).2 r
+  rw [World.point_snd_self, World.unit_snd, ← GhostIn.inj_unit (F := Over U RegF)] at h₁
+  have h₂ := GhostIn.ord_of_inj_ord (F := Over U RegF) (GF := GF) h₁ i
+  rw [Slots.single_self] at h₂
+  exact Cell.not_tag_ord_unit x h₂
+
 /-- **The handle of an invariant of rank `r` does not fit at `r`** (for a nonempty namespace): it
-would be its own floor (`Fits.iff_floor_eq`), which is `False` (`floor_invP`), while it holds at
-the point world of its tag. -/
-theorem not_fits_invP [HasRank P r] (hN : ∃ i, N i) : ¬Fits r (invP N P) := fun hF => by
+holds at the point world of its tag (`invP_holds_cell`) and not at the unit world, which owns no
+label (`tagAt_not_holds_unit`). -/
+theorem not_fits_invP [HasRank P r] (hN : ∃ i, N i) : ¬Fits r (invP N P) := by
   obtain ⟨i, hi⟩ := hN
-  have h := floor_invP (N := N) (P := P)
-  rw [Fits.iff_floor_eq.1 hF] at h
-  exact Pred.false_holds (h _ (invP_holds_cell hi))
+  refine not_fits_of_point (invP_holds_cell hi) fun hu => ?_
+  have hE : invP N P ⊢ ∃ j, tagAt r j (.inl (repr r P)) :=
+    invP_nspace.1.trans (exists_mono fun _ => sep_elim_right.trans tag_mk.1)
+  obtain ⟨j, hj⟩ := Pred.exists_holds.mp (hE _ hu)
+  exact tagAt_not_holds_unit hj
 
 end
 

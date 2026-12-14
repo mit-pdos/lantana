@@ -87,7 +87,7 @@ private theorem omega_lt_succ : (ω : Ordinal.{0}) < Rank.succ ω := Rank.lt_suc
 
 /-- A finite rank is below `Rank.succ ω`. -/
 private theorem ofNat_lt_succ_omega (n : Nat) : (ofNat n : Ordinal.{0}) < Rank.succ ω :=
-  Rank.lt_trans (ofNat_lt_omega n) omega_lt_succ
+  Std.lt_trans (ofNat_lt_omega n) omega_lt_succ
 
 /-- Allocation of the mark of `n` over the names below `Rank.succ ω`, at any mask. -/
 theorem mark_alloc {M : Name → Prop} (hM : NSet.Infinite M) (n : Nat)

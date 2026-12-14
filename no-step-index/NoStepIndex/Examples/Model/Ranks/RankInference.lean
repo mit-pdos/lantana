@@ -78,11 +78,11 @@ example (b : B) (x : GF (Carrier B GF 2)) :
       (iprop(Pred.ownM (World.base b) ∗ Pred.ownM (World.point 2 x)) : IProp Nat B GF) :=
   HasRank.lift_repr_of_le (by decide)
 
-/-- Without the `RankEq` simplifications a maximum stays a classical `Rank.max`, which does not
-compute; `HasRank.of_eq` restates such a rank by hand. -/
+/-- `HasRank.of_eq` restates a rank found by an equal one; on `Nat` the maximum of ranks is the
+maximum of numbers, so `max 1 2 = 2` by `rfl`. -/
 example (P Q : IProp Nat B GF) [HasRank P 1] [HasRank Q 2] :
-    HasRank iprop(P ∗ Q) (Rank.max 1 2) :=
-  HasRank.of_eq (Rank.max_eq_nat_max 1 2).symm
+    HasRank iprop(P ∗ Q) (max 1 2) :=
+  HasRank.of_eq (r := 2) rfl
 
 /-- A body whose rank depends on the bound variable has no common rank: instance search fails
 (and on `Nat` there is no rank above all the `n + 1`). -/
@@ -134,7 +134,7 @@ example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF 
       IProp Ordinal.{0} B GF) r :=
   ⟨_, inferInstance⟩
 
-/-- The rank found for it is `Rank.max (Rank.succ 2) (succ ω)` (the two ranks `Rank.succ ω` of
+/-- The rank found for it is `max (Rank.succ 2) (succ ω)` (the two ranks `Rank.succ ω` of
 the ghost state and `succ ω` of the lift are merged); it is stored at `succ ω` by the order
 laws. -/
 example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF ω))
@@ -143,8 +143,8 @@ example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF 
         ((Pred.ownM (World.base b) ∗ □ Pred.ownM (World.point 2 (x n))) -∗
           |==> (lift (succ ω) q ∧ <pers> Pred.ownM (World.point ω (y n))) ∨ ▷ False)) :
       IProp Ordinal.{0} B GF) :=
-  HasRank.fits_of_le (Rank.max_le
-    (Rank.succ_le_of_lt (Rank.lt_trans (ofNat_lt_omega 2) (Rank.lt_succ ω))) Rank.le_rfl)
+  HasRank.fits_of_le (Std.max_le_iff.2
+    ⟨Rank.succ_le_of_lt (Std.lt_trans (ofNat_lt_omega 2) (Rank.lt_succ ω)), Std.le_refl _⟩)
 
 /-- Higher-order quantification at a limit rank. -/
 example : ∃ r, HasRank (iprop(∀ q : Carrier B GF ω, lift ω q -∗ |==> lift ω q) :
@@ -191,7 +191,7 @@ example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) :
     lift ω (repr ω (iprop(∃ m : Nat, ⌜0 < m⌝ ∗ (∃ n : Nat, flag e n) -∗
       |==> ∃ n : Nat, flag e n) : IProp Ordinal.{0} B GF)) =
         iprop(∃ m : Nat, ⌜0 < m⌝ ∗ (∃ n : Nat, flag e n) -∗ |==> ∃ n : Nat, flag e n) :=
-  HasRank.lift_repr_of_le Rank.le_rfl
+  HasRank.lift_repr_of_le (Std.le_refl _)
 
 /-- Mixed with ghost state of rank `ω`, the rank found is `Rank.succ ω`. -/
 example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (y : GF (Carrier B GF ω)) :
@@ -208,7 +208,7 @@ example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (he : ∀ r, ✓ e r)
   have hc : ✓ (World.point (ofNat k) (e (ofNat k)) : World Ordinal.{0} B GF) :=
     World.point_valid_iff.mpr (he _)
   have h := hF _ _ hc unit_valid
-    (by rw [World.proj_point_of_not_lt (Rank.lt_irrefl _), proj_unit])
+    (by rw [World.proj_point_of_not_lt Std.lt_irrefl, proj_unit])
     (Pred.exists_holds.mpr ⟨k, Pred.ownM_holds.mpr ⟨hc, ord_refl _⟩⟩)
   obtain ⟨n, hn⟩ := Pred.exists_holds.mp h
   have h' := (World.ord_iff.mp (Pred.ownM_holds.mp hn).2).2 (ofNat n)
@@ -223,7 +223,7 @@ example : RankLe (1 : Nat) 3 := inferInstance
 example : RankLe (Rank.succ Rank.zero : Nat) 1 := inferInstance
 example : RankLe (Rank.succ (Rank.succ Rank.zero) : Nat) 5 := inferInstance
 example : RankLe (Nat.max (Rank.succ 2) 4 : Nat) 4 := inferInstance
-example : RankLe (Rank.max (Rank.succ 2) 4 : Nat) 4 := inferInstance
+example : RankLe (max (Rank.succ 2) 4 : Nat) 4 := inferInstance
 
 example : True := by
   fail_if_success have : RankLe (Nat.max (Rank.succ 2) 4 : Nat) 3 := inferInstance
@@ -236,14 +236,14 @@ section
 variable {I : Type u} [Rank I] (r s : I)
 
 example : RankLe r (Rank.succ (Rank.succ r)) := inferInstance
-example : RankLe (Rank.max Rank.zero (Rank.succ r)) (Rank.succ r) := inferInstance
-example : RankLe (Rank.max r s) (Rank.succ (Rank.max r s)) := inferInstance
-example : RankLe r (Rank.max s r) := inferInstance
+example : RankLe (max Rank.zero (Rank.succ r)) (Rank.succ r) := inferInstance
+example : RankLe (max r s) (Rank.succ (max r s)) := inferInstance
+example : RankLe r (max s r) := inferInstance
 example [RankLe r s] : RankLe (Rank.succ r) (Rank.succ (Rank.succ s)) := inferInstance
 
 /-- A hypothesis is used as it is: here the comparison of a rank `Rank.succ Rank.zero` (that of
 ghost state of rank `Rank.zero`) with an abstract rank `r` above zero. -/
-example [RankLe (Rank.succ Rank.zero) r] : RankLe (Rank.max Rank.zero (Rank.succ Rank.zero)) r :=
+example [RankLe (Rank.succ Rank.zero) r] : RankLe (max Rank.zero (Rank.succ Rank.zero)) r :=
   inferInstance
 
 example : True := by

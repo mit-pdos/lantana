@@ -13,9 +13,11 @@ fitting at `r` are exactly the lifts of raw predicates of rank `r`.
 ...), stated on the BI notation. In the cases `∗`, `-∗`, `→` and `|==>` a lower split absorbs
 the upper tail in one of its pieces (`glue`), and a lower frame or extension is tested in the
 whole world with a unit tail (`sect`). Ownership of a resource that lives below `r` fits at `r`
-(`fits_ownM`); ownership of ghost state of rank `r` does not (`not_fits_ownM_point`). A
-proposition that holds nowhere fits everywhere (`fits_of_forall_not_holds`), so a pure guard
-need only fit under its hypothesis (`fits_pure_sep`, `fits_pure_and`).
+(`fits_ownM`). What holds at a point world of rank `r` and not at the unit world does not fit at
+`r` (`not_fits_of_point`), so neither does ownership of ghost state of rank `r`
+(`not_fits_ownM_point`). A proposition that holds nowhere fits everywhere
+(`fits_of_forall_not_holds`), so a pure guard need only fit under its hypothesis
+(`fits_pure_sep`, `fits_pure_and`).
 
 The model is accessed only through the characterization lemmas of `Model/Logic/Pred.lean` and
 the algebraic laws of `proj`, `sect` and `glue` (`Model/Tower/World.lean`). -/
@@ -342,19 +344,21 @@ theorem fits_ownM {a : World I B GF} (ha : LivesBelow r a) : Fits r (Pred.ownM a
 
 /-! ## Something that does not fit -/
 
-/-- Ownership of ghost state of rank `r` that is not below the unit does not fit at `r`: the
-point and the unit world have the same projection below `r`, and only the point owns it.
+/-- A proposition that holds at a point world of rank `r` and not at the unit world does not fit
+at `r`: the two worlds have the same projection below `r`. -/
+theorem not_fits_of_point {a : GF (Carrier B GF r)} (h : P.holds (World.point r a))
+    (hu : ¬P.holds unit) : ¬Fits r P := fun hF =>
+  hu (hF _ _ (P.holds_valid h) unit_valid
+    (by rw [World.proj_point_of_not_lt Std.lt_irrefl, proj_unit]) h)
+
+/-- Ownership of ghost state of rank `r` that is not below the unit does not fit at `r`.
 Higher-order ghost state is predicative. -/
 theorem not_fits_ownM_point {a : GF (Carrier B GF r)} (ha : ✓ a) (hu : ¬a ≼ₒ unit) :
-    ¬Fits r (Pred.ownM (World.point r a)) := by
-  intro hF
-  have hc : ✓ World.point r a := World.point_valid_iff.mpr ha
-  have e : proj r (World.point r a) = proj r (unit : World I B GF) := by
-    rw [World.proj_point_of_not_lt (Rank.lt_irrefl r), proj_unit]
-  have h := hF _ _ hc unit_valid e (Pred.ownM_holds.mpr ⟨hc, ord_refl _⟩)
-  have h' := (World.ord_iff.mp (Pred.ownM_holds.mp h).2).2 r
-  rw [World.point_snd_self, World.unit_snd] at h'
-  exact hu h'
+    ¬Fits r (Pred.ownM (World.point r a)) :=
+  not_fits_of_point (Pred.ownM_holds.mpr ⟨World.point_valid_iff.mpr ha, ord_refl _⟩) fun h => by
+    have h' := (World.ord_iff.mp (Pred.ownM_holds.mp h).2).2 r
+    rw [World.point_snd_self, World.unit_snd] at h'
+    exact hu h'
 
 end
 
