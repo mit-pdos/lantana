@@ -47,6 +47,22 @@ that contain the names of the invariant; each call of `lockCalls l P` is then a 
 `Examples/ProgramLogic/Library/TaskQueue.lean` is built on this library: its content is the resource of a lock,
 and its operations are proved once from a callable lock.
 
+**Accessors.** The proofs of `acquire` and `release` open the lock invariant and nothing else,
+so they are proved once, for every *accessor* of the lock (`Lock.Access S d T c P R`: at every
+mask that contains the names `T`, the persistent handle `R` opens the body of the lock invariant
+over the cell `c`, over the domain `S` at the decoder `d`, and the body closes it):
+`Access.acquire_spec`, `Access.release_spec`, `Access.call`, `Access.callable`. The statements
+above are their instances at the invariant of the lock (`Access.of_invP`). Another instance is
+the invariant of a name `u` of the signature, at a decoder that reads `u` as the body of the
+lock invariant (`Access.of_invU`, allocated by `lockInvU_alloc`): the task queue of
+`Examples/ProgramLogic/Library/TaskQueueKnown.lean` uses it at the decoders of the global
+knowledges of a family of claims, with no second proof of the lock.
+
+| Accessor | Handle | Decoder | Names |
+|---|---|---|---|
+| `Access.of_invP` | `invP N (lockBody c P)` | `dec D`, any `D` | `nspace r N` |
+| `Access.of_invU` | `invU N r u` | any `d` with `d ⟨r, .inr u⟩ = lockBody c P` | `nspace r N` |
+
 **The tests.**
 
 * A client `incr` (acquire; read the counter cell, write it plus one; release), verified against
@@ -249,10 +265,143 @@ abbrev isLock (r : I) (N : Name → Prop) (l : Val) (P : QProp I B GF) [HasRank 
 
 end Inv
 
+/-! ## Opening the lock invariant: accessors
+
+The proofs of `acquire` and `release` use the lock invariant only through an *accessor*
+(`Lock.Access`): a persistent handle `R` that opens the body of the lock invariant over a cell
+`c`, at every mask that contains the names `T`, and closes it. They are proved once, for every
+accessor, over its domain `S` and at its decoder `d`, against the empty interface
+(`Access.acquire_spec`, `Access.release_spec`, `Access.call`, `Access.callable`). -/
+
+section Accessor
+
+/-- An *accessor* of the lock over the cell `c` protecting `P`, over the domain `S` at the decoder
+`d`, with the names `T` and the handle `R`: at every mask `E` that contains `T`, `R` opens the body
+of the lock invariant over `c` (`lockBody c P`, unfolded), and the body closes it. -/
+structure Access (S : NSet (IName I)) (d : Label I B GF U → QProp I B GF) (T : NSet (IName I))
+    (c : Loc) (P R : QProp I B GF) : Prop where
+  /-- Opening the lock invariant at a mask that contains the names `T`, and closing it. -/
+  acc : ∀ {E : NSet (IName I)}, NSet.Subset T E → R ⊢ fupd S d E (NSet.diff E T)
+    iprop((c ↦ hl_val(#true) ∨ (c ↦ hl_val(#false) ∗ P)) ∗
+      ((c ↦ hl_val(#true) ∨ (c ↦ hl_val(#false) ∗ P)) -∗ fupd S d (NSet.diff E T) E emp))
+
+/-- The coinduction hypothesis of `acquire` on the cell `c`: its call at the mask `E`, with the
+handle `R` of the lock. -/
+abbrev acquireHyp (E : NSet (IName I)) (R : QProp I B GF) (c : Loc) (P : QProp I B GF) :
+    Cfg I B GF → QProp I B GF := fun a =>
+  iprop(⌜a = (E, hl(v(&acquireV) #c), fun v => iprop(⌜v = hl_val(#())⌝ ∗ P))⌝ ∗ R)
+
+namespace Access
+
+variable {S E T : NSet (IName I)} {d : Label I B GF U → QProp I B GF} {c : Loc}
+  {R : QProp I B GF} [Persistent R]
+
+/-- One round of `acquire` by an accessor, at a mask `E` that contains its names: exchange
+`#true` into the lock; with `#true` out, call `acquire` again (the hypothesis, after the step of
+the `if`); with `#false` out, `P` is taken. -/
+theorem acquireHyp_pwp (h : Access S d T c P R) (hE : NSet.Subset T E) (a : Cfg I B GF) :
+    acquireHyp E R c P a ⊢ pwp S d ∅ (acquireHyp E R c P) a.1 a.2.1 a.2.2 := by
+  iintro ⟨%ha, #HR⟩
+  subst ha
+  hl_rec
+  hl_bind
+  imod h.acc hE $$ HR with ⟨(Hc | ⟨Hc, HP⟩), Hclose⟩
+  · iapply gwp_xchg $$ Hc
+    iintro Hc
+    imod Hclose $$ [Hc]
+    · ileft; iexact Hc
+    imodintro
+    iapply pwp_pure_reshape_coind trivial
+    isplitr
+    · ipureintro; rfl
+    · iexact HR
+  · iapply gwp_xchg $$ Hc
+    iintro Hc
+    imod Hclose $$ [Hc]
+    · ileft; iexact Hc
+    imodintro
+    hl_pures
+    hl_value
+    isplitr
+    · ipureintro; rfl
+    · iexact HP
+
+/-- `acquire` by an accessor, at every mask that contains its names: it spins until the lock is
+free and then returns `#()` with `P` (parameterized coinduction, at its call). -/
+theorem acquire_spec (h : Access S d T c P R) (hE : NSet.Subset T E) :
+    R ⊢ pwp S d ∅ ⊥ E hl(v(&acquireV) #c) (fun v => iprop(⌜v = hl_val(#())⌝ ∗ P)) := by
+  iintro #HR
+  iapply pwp_pcoind (h.acquireHyp_pwp hE)
+  isplitr
+  · ipureintro; rfl
+  · iexact HR
+
+/-- `release` by an accessor, at every mask that contains its names: it puts `P` back and frees
+the lock. -/
+theorem release_spec (h : Access S d T c P R) (hE : NSet.Subset T E) :
+    R ⊢ P -∗ pwp S d ∅ ⊥ E hl(v(&releaseV) #c) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
+  iintro #HR HP
+  hl_rec
+  imod h.acc hE $$ HR with ⟨(Hc | ⟨Hc, -⟩), Hclose⟩
+  · iapply gwp_store $$ Hc
+    iintro Hc
+    imod Hclose $$ [Hc HP]
+    · iright
+      isplitl [Hc]
+      · iexact Hc
+      · iexact HP
+    imodintro
+    ipureintro; rfl
+  · iapply gwp_store $$ Hc
+    iintro Hc
+    imod Hclose $$ [Hc HP]
+    · iright
+      isplitl [Hc]
+      · iexact Hc
+      · iexact HP
+    imodintro
+    ipureintro; rfl
+
+/-- Every call of the lock `#c`, at any mask, by an accessor, is a closed program over the domain
+of the accessor and at every mask `E` that contains its names: `acquire_spec` or
+`release_spec`. -/
+theorem call (h : Access S d T c P R) (hE : NSet.Subset T E)
+    {W : Cfg I B GF → QProp I B GF} {E₀ : NSet (IName I)} {e : Exp} {Q : Val → QProp I B GF} :
+    R ∗ (lockCalls hl_val(#c) P).spec W E₀ e Q ⊢ pwp S d ∅ ⊥ E e Q := by
+  rw [lockCalls_spec]
+  iintro ⟨#HR, (⟨%he, HQ⟩ | ⟨%he, HP, HQ⟩)⟩
+  · subst he
+    iapply pwp_wand
+    isplitl []
+    · iapply h.acquire_spec hE $$ HR
+    · iintro %v ⟨%hv, HP⟩
+      subst hv
+      iapply HQ $$ HP
+  · subst he
+    iapply pwp_wand
+    isplitl [HP]
+    · iapply h.release_spec hE $$ HR HP
+    · iintro %v %hv
+      subst hv
+      iexact HQ
+
+/-- **The lock, by an accessor.** The calls of the lock `#c` are callable over the domain of the
+accessor, against every interface, at the masks that contain its names, from its handle
+(`Access.call`, by `CallSpec.Callable.of_closed`): code that holds the handle calls the lock with
+no interface and no link (`gwp_acquire`, `gwp_release`). -/
+theorem callable (h : Access S d T c P R) {J : Iface (QProp I B GF) (IName I) Exp Val} :
+    (lockCalls hl_val(#c) P).Callable S d J T R :=
+  CallSpec.Callable.of_closed fun _ _ _ _ hE => h.call hE
+
+end Access
+
+end Accessor
+
 /-! ## The implementation
 
 Over any domain `S` and at any mask `E` that contain the names of the lock invariant, against
-the empty interface. -/
+the empty interface: the lock invariant is an accessor (`Access.of_invP`), and the calls of the
+lock are those of the accessor. -/
 
 section Impl
 
@@ -274,6 +423,12 @@ theorem lockInv_acc (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspac
         ((c ↦ hl_val(#true) ∨ (c ↦ hl_val(#false) ∗ P)) -∗
           fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
   invP_acc (D := D) (P := lockBody c P) hNS hNE
+
+/-- The lock invariant over the cell `c`, with its native body, is an accessor of the lock over
+every domain that contains its names (`lockInv_acc`). -/
+theorem Access.of_invP (hNS : NSet.Subset (nspace r N) S) :
+    Access S (dec D) (nspace r N) c P (invP N (lockBody c P)) :=
+  ⟨fun hNE => lockInv_acc hNS hNE⟩
 
 /-- Creating a lock, physically: `newLock #()` returns a fresh cell holding `#false`. Over every
 domain, against every interface, at every mask and every coinduction hypothesis. -/
@@ -304,104 +459,35 @@ theorem isLock_alloc (hN : NSet.Infinite N)
   · ipureintro; rfl
   · iexact Hinv
 
-/-- The coinduction hypothesis of `acquire`: its call at the mask `E`, with the handle of the lock
-invariant. -/
-abbrev acquireHyp (E : NSet (IName I)) (r : I) (N : Name → Prop) (c : Loc) (P : QProp I B GF)
-    [HasRank P r] : Cfg I B GF → QProp I B GF := fun a =>
-  iprop(⌜a = (E, hl(v(&acquireV) #c), fun v => iprop(⌜v = hl_val(#())⌝ ∗ P))⌝ ∗
-    invP N (lockBody c P))
-
-/-- One round of `acquire`: exchange `#true` into the lock; with `#true` out, call `acquire`
-again (the hypothesis, after the step of the `if`); with `#false` out, `P` is taken. -/
-theorem acquireHyp_pwp (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
-    (a : Cfg I B GF) :
-    acquireHyp E r N c P a ⊢ pwp S (dec D) ∅ (acquireHyp E r N c P) a.1 a.2.1 a.2.2 := by
-  iintro ⟨%ha, #Hinv⟩
-  subst ha
-  hl_rec
-  hl_bind
-  imod lockInv_acc hNS hNE $$ Hinv with ⟨(Hc | ⟨Hc, HP⟩), Hclose⟩
-  · iapply gwp_xchg $$ Hc
-    iintro Hc
-    imod Hclose $$ [Hc]
-    · ileft; iexact Hc
-    imodintro
-    iapply pwp_pure_reshape_coind trivial
-    isplitr
-    · ipureintro; rfl
-    · iexact Hinv
-  · iapply gwp_xchg $$ Hc
-    iintro Hc
-    imod Hclose $$ [Hc]
-    · ileft; iexact Hc
-    imodintro
-    hl_pures
-    hl_value
-    isplitr
-    · ipureintro; rfl
-    · iexact HP
-
-/-- `acquire` spins until the lock is free and then returns `#()` with `P` (parameterized
-coinduction, at its call). -/
+/-- `acquire` spins until the lock is free and then returns `#()` with `P` (`Access.acquire_spec`,
+by the lock invariant, `Access.of_invP`). -/
 theorem acquire_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
     isLock r N l P ⊢ pwp S (dec D) ∅ ⊥ E hl(v(&acquireV) v(&l))
       (fun v => iprop(⌜v = hl_val(#())⌝ ∗ P)) := by
   iintro ⟨%c, %hl, #Hinv⟩
   subst hl
-  iapply pwp_pcoind (acquireHyp_pwp (P := P) (c := c) hNS hNE)
-  isplitr
-  · ipureintro; rfl
-  · iexact Hinv
+  iapply (Access.of_invP (D := D) (r := r) (N := N) hNS).acquire_spec hNE $$ Hinv
 
-/-- `release` puts `P` back and frees the lock. -/
+/-- `release` puts `P` back and frees the lock (`Access.release_spec`, by the lock invariant). -/
 theorem release_spec (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
     isLock r N l P ⊢ P -∗
       pwp S (dec D) ∅ ⊥ E hl(v(&releaseV) v(&l)) (fun v => iprop(⌜v = hl_val(#())⌝)) := by
   iintro ⟨%c, %hl, #Hinv⟩ HP
   subst hl
-  hl_rec
-  imod lockInv_acc hNS hNE $$ Hinv with ⟨(Hc | ⟨Hc, -⟩), Hclose⟩
-  · iapply gwp_store $$ Hc
-    iintro Hc
-    imod Hclose $$ [Hc HP]
-    · iright
-      isplitl [Hc]
-      · iexact Hc
-      · iexact HP
-    imodintro
-    ipureintro; rfl
-  · iapply gwp_store $$ Hc
-    iintro Hc
-    imod Hclose $$ [Hc HP]
-    · iright
-      isplitl [Hc]
-      · iexact Hc
-      · iexact HP
-    imodintro
-    ipureintro; rfl
+  iapply (Access.of_invP (D := D) (r := r) (N := N) hNS).release_spec hNE $$ Hinv HP
 
 /-- Every call of the lock, at any mask, with the handle of the lock, is a closed program over
-every domain `S` and at every mask `E` that contain the names of the lock invariant:
-`acquire_spec` or `release_spec`. -/
+every domain `S` and at every mask `E` that contain the names of the lock invariant (`Access.call`,
+by the lock invariant). -/
 theorem call (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E)
     {W : Cfg I B GF → QProp I B GF} {E₀ : NSet (IName I)} {e : Exp} {Q : Val → QProp I B GF} :
     isLock r N l P ∗ (lockCalls l P).spec W E₀ e Q ⊢ pwp S (dec D) ∅ ⊥ E e Q := by
-  rw [lockCalls_spec]
-  iintro ⟨#Hl, (⟨%h, HQ⟩ | ⟨%h, HP, HQ⟩)⟩
-  · subst h
-    iapply pwp_wand
-    isplitl []
-    · iapply acquire_spec hNS hNE $$ Hl
-    · iintro %v ⟨%hv, HP⟩
-      subst hv
-      iapply HQ $$ HP
-  · subst h
-    iapply pwp_wand
-    isplitl [HP]
-    · iapply release_spec hNS hNE $$ Hl HP
-    · iintro %v %hv
-      subst hv
-      iexact HQ
+  iintro ⟨⟨%c, %hl, #Hinv⟩, H⟩
+  subst hl
+  iapply (Access.of_invP (D := D) (r := r) (N := N) (c := c) (P := P) hNS).call hNE
+  isplitl []
+  · iexact Hinv
+  · iexact H
 
 /-- **The implementation.** The handle of the lock implements its calls, with the names of the
 lock invariant, for clients over every domain `S` against every interface `J`, against every
@@ -420,6 +506,49 @@ theorem callable {J : Iface (QProp I B GF) (IName I) Exp Val}
   CallSpec.Callable.of_closed fun _ _ _ _ hE => call hNS hE
 
 end Impl
+
+/-! ## A lock in the invariant of a name
+
+The lock invariant may also be the invariant of a name `u` of the signature, at any decoder `d`
+that reads `u` as the body of the lock invariant (`d ⟨r, .inr u⟩ = lockBody c P`): its handle
+`invU N r u` is then an accessor (`Access.of_invU`), so the lock is callable by it
+(`Access.callable`), and it is allocated from the free cell and `P` (`lockInvU_alloc`). The
+decoder need not be that of a development: the task queue of
+`Examples/ProgramLogic/Library/TaskQueueKnown.lean` uses the decoders at the global knowledges
+of a family of claims, at each of which the body of its lock invariant reads the claims of that
+knowledge. -/
+
+section Name
+
+variable {S E : NSet (IName I)} {d : Label I B GF U → QProp I B GF} {r : I} {N : Name → Prop}
+  {u : U (Carrier B GF r)} {c : Loc}
+
+/-- The invariant of the name `u`, at a decoder that reads `u` as the body of the lock invariant
+over `c`, is an accessor of the lock over every domain that contains its names (`inv_acc`). -/
+theorem Access.of_invU (he : d ⟨r, .inr u⟩ = lockBody c P)
+    (hNS : NSet.Subset (nspace r N) S) : Access S d (nspace r N) c P (invU N r u) := by
+  refine ⟨fun {E} hNE => ?_⟩
+  have h := inv_acc (d := d) (E := E) (c := ⟨r, .inr u⟩) hNS hNE
+  rw [he] at h
+  exact h
+
+/-- Allocation of the invariant of the name `u`, at a decoder that reads `u` as the body of the
+lock invariant over `c`: the free cell `c` and the resource `P` give its handle, over every domain
+that contains its names. -/
+theorem lockInvU_alloc (he : d ⟨r, .inr u⟩ = lockBody c P) (hN : NSet.Infinite N)
+    (hNS : NSet.Subset (nspace r N) S) :
+    iprop(c ↦ hl_val(#false) ∗ P) ⊢ fupd S d E E (invU N r u) := by
+  have h := inv_alloc (d := d) (E := E) (c := ⟨r, .inr u⟩) (nspace_fresh hN hNS _)
+  rw [he] at h
+  unfold lockBody at h
+  refine .trans ?_ h
+  iintro ⟨Hc, HP⟩
+  iright
+  isplitl [Hc]
+  · iexact Hc
+  · iexact HP
+
+end Name
 
 /-! ## A client: a counter protected by the lock -/
 
