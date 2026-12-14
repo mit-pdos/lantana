@@ -20,11 +20,10 @@ NoStepIndex.Foundations.TwoClaims.valid: Prop-valued definition in lowerCamelCas
 # An order relation, named as `Nat.lt`.
 NoStepIndex.Knowledge.KnotFactorial.factLt: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
 
-# `Generated V (known V)` and `A.Global S J (A.known S J)`, named predicate first as Mathlib's
-# `isClosed_closure`; the families `Generated.known_*` and `Global.known_*` take a hypothesis
-# `Generated V y` or `A.Global S J G` by dot notation, and these theorems take none.
+# `Generated V (known V)`, named predicate first as Mathlib's `isClosed_closure`; the family
+# `Generated.known_*` takes a hypothesis `Generated V y` by dot notation, and this theorem takes
+# none.
 NoStepIndex.Lattice.generated_known: beside the family `Generated.known…` (write `Generated.known`)
-NoStepIndex.Claims.global_known: beside the family `Global.known…` (write `Global.known`)
 
 # A type, the names local to a rank (`Nat`), not a namespace constant.
 NoStepIndex.Name: namespace constant `N…` (write `fooN`)

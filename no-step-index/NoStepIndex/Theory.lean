@@ -53,14 +53,13 @@ import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 import NoStepIndex.ProgramLogic.Ranks.Adequacy
 -- Consistent knowledge: what is known, at a cut, its characterization, in the logic, the
--- monotone case and a measure; the closing theorem; claims, their positions, replacement
+-- monotone case and a measure; claims and their closing, their positions, replacement
 import NoStepIndex.Model.Knowledge.Knowledge
 import NoStepIndex.Model.Knowledge.Robust
 import NoStepIndex.Model.Knowledge.Cut
 import NoStepIndex.Model.Knowledge.BIKnowledge
 import NoStepIndex.Model.Knowledge.Monotone
 import NoStepIndex.Model.Knowledge.Measure
-import NoStepIndex.ProgramLogic.Coinduction.Closing
 import NoStepIndex.ProgramLogic.Knowledge.Claims
 import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
 import NoStepIndex.ProgramLogic.Knowledge.Positions

@@ -153,7 +153,7 @@ theorem known_pays_top : World.known (callClaim x) ⊢
   have hp : claims.post top (callClaim x) = fun _ => iprop(x ↦ hl_val(#0)) :=
     funext (callClaim_post x top)
   have hv : World.known (callClaim x) ⊢ firstMove iprop(x ↦ hl_val(#0)) := by
-    refine (Claims.Global.known_valid (A := claims) global_top (callClaim x)).trans ?_
+    refine (global_top.known_le_apply (callClaim x)).trans ?_
     unfold Claims.valid
     rw [hp]
     exact fupd_wpPre

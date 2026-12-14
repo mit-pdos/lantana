@@ -123,7 +123,7 @@ theorem Claims.AtLevel.fits_tglobal (hA : A.AtLevel b) (hG : A.TGlobal lt (below
 /-- What is known of total correctness of claims at the level `b`, over the names below `b`, fits at
 `b`. -/
 theorem Claims.AtLevel.fits_tknown (hA : A.AtLevel b) : FitsAll b (A.tknown lt (below b)) :=
-  hA.fits_tglobal Claims.tglobal_tknown
+  hA.fits_tglobal Lattice.generated_known
 
 end
 

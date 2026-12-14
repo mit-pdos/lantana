@@ -63,7 +63,7 @@ runs), and a mixed position is eliminated in the same way on its right. The othe
 need a bridge from a plain weakest precondition to a known claim: on the input of a negative
 position the provider of the input gives it (`D ⊢ K c`), and on the output of a mixed position
 `mixed_intro` avoids it by proving the validity of `b` directly, with `G a` as a claim of the
-global knowledge `G` (`Claims.Global.le`). -/
+global knowledge `G` (`Lattice.Generated.known_le`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -136,11 +136,12 @@ theorem fixed_call
 
 /-- **Consequence.** A known claim gives the known claim `c'` about the same expression at the
 same mask whose postcondition is weaker at every global knowledge: the validity of `c` at each
-global knowledge (`Global.known_valid`) gives the validity of `c'` there (`known_intro`). -/
+global knowledge (`Lattice.Generated.known_le_apply`) gives the validity of `c'` there
+(`known_intro`). -/
 theorem known_consequence {c' : C} (he : A.expr c' = A.expr c) (hE : A.mask c' = A.mask c)
     (hq : ∀ G, A.Global S J G → ∀ v, A.post G c v ⊢ A.post G c' v) :
     A.known S J c ⊢ A.known S J c' := by
-  refine known_intro fun G hG => (Global.known_valid hG c).trans ?_
+  refine known_intro fun G hG => (hG.known_le_apply c).trans ?_
   unfold valid
   rw [he, hE]
   exact fupd_mono (wpPre_mono_world_post (fun _ _ _ => .rfl) (NSet.Subset.refl _) (hq G hG)
@@ -175,12 +176,12 @@ theorem negative_elim_subWorld (P : PROP) {S₀ E : NSet Nm} {d : K → PROP} {�
 
 /-- **Introduction in a mixed position.** `F` gives a wand from the known claim `a` to the known
 claim `b` if, at every global knowledge `G`, `F` with `G a` gives the validity of `b` at `G`:
-the input is a claim of `G` (`Global.le`), and `b` is introduced as a known claim
+the input is a claim of `G` (`Lattice.Generated.known_le`), and `b` is introduced as a known claim
 (`known_intro`). No plain weakest precondition of `b` is needed. -/
 theorem mixed_intro {a b : C} {F : PROP}
     (h : ∀ G, A.Global S J G → F ∗ G a ⊢ A.valid S J G b) :
     F ⊢ A.known S J a -∗ A.known S J b :=
-  wand_intro <| known_intro fun G hG => (sep_mono_right (hG.le a)).trans (h G hG)
+  wand_intro <| known_intro fun G hG => (sep_mono_right (hG.known_le a)).trans (h G hG)
 
 /-- **Introduction in a mixed position, from plain weakest preconditions.** A wand between plain
 weakest preconditions at what is known gives one between the known claims, given a bridge on its

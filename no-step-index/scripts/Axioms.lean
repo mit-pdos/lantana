@@ -47,7 +47,6 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Lattice.known_consistent, ``NoStepIndex.Lattice.known_coind,
   ``NoStepIndex.Lattice.same_known, ``NoStepIndex.Lattice.knownAt_consistent,
   ``NoStepIndex.Lattice.knownAmong_generated, ``NoStepIndex.Lattice.knownAmong_le_known,
-  ``NoStepIndex.known_elim, ``NoStepIndex.known_coind,
   -- where the two foundations meet (`Model/Combined/Support.lean`)
   ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
   ``NoStepIndex.two_routes,

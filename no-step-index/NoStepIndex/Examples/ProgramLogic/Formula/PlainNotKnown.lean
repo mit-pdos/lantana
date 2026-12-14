@@ -180,7 +180,7 @@ where the invariant is free; on the empty heap the load is stuck. -/
 theorem not_known_of_cellInv : ¬(cellInv x ⊢ World.known (loadClaim x)) := by
   intro h
   have hv : cellInv x ⊢ claims.valid domain ∅ top (loadClaim x) :=
-    h.trans (Claims.Global.known_valid (A := claims) global_top (loadClaim x))
+    h.trans (global_top.known_le_apply (loadClaim x))
   have none : toVal (claims.expr (loadClaim x)) = Option.none := rfl
   unfold Claims.valid at hv
   rw [wpPre_of_toVal_none none] at hv
