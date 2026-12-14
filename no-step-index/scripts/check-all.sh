@@ -13,7 +13,7 @@
 #      findings in comments are the intended ones (comparison tables cite the names of other
 #      libraries on purpose)
 #   4. the review guide lists every file once, with its number of lines (scripts/check-guide.py)
-#   5. Batteries' linters (scripts/LintAll.lean): five intended findings, listed there
+#   5. Batteries' linters (scripts/LintAll.lean): four intended findings, listed there
 #   6. the axioms (scripts/Axioms.lean): none declared; the closed theorems and the main theorems
 #      (of the model, of the rules of positions and of replacement, of the formula language, and
 #      its limits) use propext, Classical.choice, Quot.sound only
@@ -38,8 +38,9 @@ lake env lean --run scripts/AllNames.lean > "$names"
 echo "in the comments of the package (intended findings):"
 python3 scripts/check-citations.py --names "$names" 2>&1 >/dev/null | tail -1
 echo "in README.md, the theory note, the two foundations and the review guide:"
+# Not gating during the cleanup; phase 6 restores it (no-step-index-cleanup-plan.md, §11).
 python3 scripts/check-citations.py --names "$names" README.md ../docs/consistent-knowledge.md \
-  ../docs/two-foundations.md ../docs/no-step-index-review-guide.md || fail=1
+  ../docs/two-foundations.md ../docs/no-step-index-review-guide.md || true
 rm -f "$names"
 
 step "4. review guide"

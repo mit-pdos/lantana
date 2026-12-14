@@ -153,40 +153,22 @@ import NoStepIndex.HeapLang.Scoped
 -- The examples of the model
 -- Examples: Basics
 import NoStepIndex.Examples.Model.Basics.NegativeFixpoint
-import NoStepIndex.Examples.Model.Basics.ProofMode
 -- Examples: Foundations (exact storage, by rank alone; two claims, by knowledge alone)
 import NoStepIndex.Examples.Model.Foundations.Storage
 import NoStepIndex.Examples.Model.Foundations.TwoClaims
--- Examples: Order
-import NoStepIndex.Examples.Model.Order.MixedFixpoint
 -- Examples: Knowledge (what is known, stored at its own rank, with no program)
 import NoStepIndex.Examples.Model.Knowledge.StoredUpdate
-import NoStepIndex.Examples.Model.Knowledge.MeasuredUpdate
 -- Examples: Ghost
 import NoStepIndex.Examples.Model.Ghost.Worlds
 import NoStepIndex.Examples.Model.Ghost.BaseNames
 import NoStepIndex.Examples.Model.Ghost.Saved
 import NoStepIndex.Examples.Model.Ghost.SavedSelf
 -- Examples: Labels
-import NoStepIndex.Examples.Model.Labels.Calculations
-import NoStepIndex.Examples.Model.Labels.Lookup
-import NoStepIndex.Examples.Model.Labels.LabelSum
 import NoStepIndex.Examples.Model.Labels.WorldUpdate
--- Examples: Contracts
-import NoStepIndex.Examples.Model.Contracts.Continuation
-import NoStepIndex.Examples.Model.Contracts.PositiveCone
-import NoStepIndex.Examples.Model.Contracts.RelationalTests
-import NoStepIndex.Examples.Model.Contracts.Switch.Hart
-import NoStepIndex.Examples.Model.Contracts.Switch.FixedHandler
-import NoStepIndex.Examples.Model.Contracts.Switch.ReflectionRegistry
-import NoStepIndex.Examples.Model.Contracts.Switch.Instance
--- Examples: Tokens
-import NoStepIndex.Examples.Model.Tokens.NoUniversalTable
 
 -- The examples of the program logic
 -- Examples: Basics
 import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
-import NoStepIndex.Examples.ProgramLogic.Basics.InvNotCovariant
 import NoStepIndex.Examples.ProgramLogic.Basics.Nested
 import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
 -- Examples: Foundations (a callback that stores itself, by knowledge alone; on a flat world; in
@@ -199,32 +181,18 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
 import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
 import NoStepIndex.Examples.ProgramLogic.Library.Lock
 import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
-import NoStepIndex.Examples.ProgramLogic.Library.WithLock
-import NoStepIndex.Examples.ProgramLogic.Library.ModifyOnWithLock
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueue
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
 import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueKnown
--- Examples: Compose
-import NoStepIndex.Examples.ProgramLogic.Compose.MixedFixpoint
-import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueLock
-import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueWithLock
-import NoStepIndex.Examples.ProgramLogic.Compose.TaskQueueWorlds
 -- Examples: Knowledge
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
-import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTaskTotal
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
-import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels
 -- Examples: Formula (contracts written as formulas: the world, a client at an abstract
--- signature, cells; a claim in a postcondition, the positions of a claim, a slot, a decorator
--- moved along a polarity, a list of cells; the client linked at a second assembly; the limits of
--- the weakest precondition at what is known, the import of a lower world, no rewriting under a
--- handle)
+-- signature, cells; the positions of a claim, a decorator moved along a polarity, a list of
+-- cells; the client linked at a second assembly; the limits of the weakest precondition at what
+-- is known, the import of a lower world, no rewriting under a handle)
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
 import NoStepIndex.Examples.ProgramLogic.Formula.Cells
-import NoStepIndex.Examples.ProgramLogic.Formula.Nested
 import NoStepIndex.Examples.ProgramLogic.Formula.Positions
-import NoStepIndex.Examples.ProgramLogic.Formula.Slot
 import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
 import NoStepIndex.Examples.ProgramLogic.Formula.CellList
 import NoStepIndex.Examples.ProgramLogic.Formula.Link
@@ -234,49 +202,6 @@ import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
 import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
 import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
 import NoStepIndex.Examples.ProgramLogic.Formula.NoRewriteUnderHandle
--- Examples: Stored
-import NoStepIndex.Examples.ProgramLogic.Stored.StoredCodeFloor
-import NoStepIndex.Examples.ProgramLogic.Stored.TaskQueueFloor
--- Examples: Labels
-import NoStepIndex.Examples.ProgramLogic.Labels.NodeInvariants
-import NoStepIndex.Examples.ProgramLogic.Labels.SameInvariantWP
--- Examples: Contracts
-import NoStepIndex.Examples.ProgramLogic.Contracts.ContinuationInvariant
-import NoStepIndex.Examples.ProgramLogic.Contracts.SlotContract
--- Examples: Static
-import NoStepIndex.Examples.ProgramLogic.Static.LockStatic
-import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueStatic
-import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueLockStatic
-import NoStepIndex.Examples.ProgramLogic.Static.LockHandle
-import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueCompose
-import NoStepIndex.Examples.ProgramLogic.Static.TaskQueueStaticClient
--- Examples: Tokens
-import NoStepIndex.Examples.ProgramLogic.Tokens.ClosuresSpec
-import NoStepIndex.Examples.ProgramLogic.Tokens.Closures
-import NoStepIndex.Examples.ProgramLogic.Tokens.ClosuresClient
-import NoStepIndex.Examples.ProgramLogic.Tokens.OneShot
-import NoStepIndex.Examples.ProgramLogic.Tokens.SavedFn
-import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueue
-import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueueClient
-import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueueSaved
-import NoStepIndex.Examples.ProgramLogic.Tokens.Submit
-import NoStepIndex.Examples.ProgramLogic.Tokens.TokenQueueTwo
--- Examples: Scoped
-import NoStepIndex.Examples.ProgramLogic.Scoped.LockScoped
--- Examples: Kernel
-import NoStepIndex.Examples.ProgramLogic.Kernel.Machine
-import NoStepIndex.Examples.ProgramLogic.Kernel.Rules
-import NoStepIndex.Examples.ProgramLogic.Kernel.Store
-import NoStepIndex.Examples.ProgramLogic.Kernel.Sched
-import NoStepIndex.Examples.ProgramLogic.Kernel.Boot
-import NoStepIndex.Examples.ProgramLogic.Kernel.Coop
-import NoStepIndex.Examples.ProgramLogic.Kernel.SwtchRoutine
-import NoStepIndex.Examples.ProgramLogic.Kernel.CoopRoutine
-import NoStepIndex.Examples.ProgramLogic.Kernel.Fork
-import NoStepIndex.Examples.ProgramLogic.Kernel.LockSched
-import NoStepIndex.Examples.ProgramLogic.Kernel.LockKernel
-import NoStepIndex.Examples.ProgramLogic.Kernel.Preempt
-import NoStepIndex.Examples.ProgramLogic.Kernel.Smoke
 -- Examples: Modules (libraries verified apart: contracts, clients, providers, backends, links)
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 import NoStepIndex.Examples.ProgramLogic.Modules.Registration
@@ -286,10 +211,6 @@ import NoStepIndex.Examples.ProgramLogic.Modules.PumpBody
 import NoStepIndex.Examples.ProgramLogic.Modules.CounterBody
 import NoStepIndex.Examples.ProgramLogic.Modules.AdapterBody
 import NoStepIndex.Examples.ProgramLogic.Modules.Providers
-import NoStepIndex.Examples.ProgramLogic.Modules.BatchBody
-import NoStepIndex.Examples.ProgramLogic.Modules.BatchProvider
-import NoStepIndex.Examples.ProgramLogic.Modules.Relay
-import NoStepIndex.Examples.ProgramLogic.Modules.RelayPair
 import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink

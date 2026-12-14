@@ -29,20 +29,20 @@ proved twice.
 The two meet when the output is used. The input of the wand between plain weakest preconditions
 is in a negative position: it takes the known claim for free (`Claims.negative_intro`,
 `wrapper_run_plain`). The output of the wand between claims runs (`Claims.mixed_elim`,
-`wrapper_run_known`). The converse, from the wand between plain weakest preconditions to the
-wand between claims (`Claims.mixed_intro_plain`), needs a bridge from the plain weakest
-precondition of the wrapper at what is known to its known claim (`Claims.stable_call`). At this
-world there is none in general: the decoder and the postcondition read their call leaves at the
-knowledge, and a global knowledge may hold more than what is known
-(`NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean` refutes the bridge for a load).
-So the wand between claims is proved through claims.
+`wrapper_run_known`), also from a call of `f` that opens no invariant, which gives the known
+claim of `f` (`known_of_isolated`, `wrapper_run_isolated`). The converse, from the wand between
+plain weakest preconditions to the wand between claims (`Claims.mixed_intro_plain`), needs a
+bridge from the plain weakest precondition of the wrapper at what is known to its known claim
+(`Claims.stable_call`). At this world there is none in general: the decoder and the
+postcondition read their call leaves at the knowledge, and a global knowledge may hold more than
+what is known (`NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean` refutes the bridge
+for a load). So the wand between claims is proved through claims.
 
 **In a formula.** A wand between two claims is a code: two call leaves under a wand
 (`wandCode`), its meaning stated. The wand of the wrapper, as a code, is deposited into an
 invariant from the cell alone (`deposit`, `Encoded.inv_alloc`). The cell itself is a native leaf
 (`pt x f`): read back at what is known, it is the cell, and it gives the wrapper in either form
 (`withdraw_native`).
-`NoStepIndex/Examples/ProgramLogic/Formula/Slot.lean` withdraws both from an invariant, once.
 
 | Statement | Here |
 |---|---|
@@ -53,6 +53,7 @@ invariant from the cell alone (`deposit`, `Encoded.inv_alloc`). The cell itself 
 | the wrapper, through weakest preconditions at what is known | `wrapper_wp` |
 | the wand between the `plain` takes the known claim (negative position) | `wrapper_run_plain` |
 | the output of the wand between claims runs | `wrapper_run_known` |
+| a call that opens no invariant gives a known claim, and the output runs from it | `isolated`, `known_of_isolated`, `wrapper_run_isolated` |
 | deposit the wand between claims into an invariant | `deposit` |
 | the native cell, read at what is known, gives either wand | `withdraw_native` | -/
 
@@ -88,6 +89,14 @@ def indirect (x : Loc) : Val := hl_val(λ _, (!#x) #())
 
 /-- The claim of the wrapper of the cell `x`, with the postcondition `Q`. -/
 abbrev wrapper (x : Loc) (Q : Val → Encoded level) : C := task (indirect x) Q
+
+/-- The postcondition `True`, as a family of codes. -/
+abbrev success : Val → Encoded level := fun _ => Encoded.fact True
+
+/-- A call of `f` that opens no invariant: the plain weakest precondition of `f #()` over the
+empty domain, at the empty mask, with the postcondition `True`. -/
+abbrev isolated (f : Val) : Logic :=
+  pwp NSet.empty (claims.dec known) ∅ ⊥ NSet.empty hl(v(&f) #()) (fun _ => iprop(⌜True⌝))
 
 variable (x : Loc) (f : Val) (Q : Val → Encoded level)
 
@@ -127,6 +136,20 @@ theorem wrapper_run_plain : x ↦ f ⊢ known (task f Q) -∗ plain (wrapper x Q
 from the proof through claims. -/
 theorem wrapper_run_known : x ↦ f ⊢ known (task f Q) -∗ plain (wrapper x Q) :=
   (wrapper_known x f Q).trans (Claims.mixed_elim (A := claims) .rfl)
+
+/-- **A call that opens no invariant gives a known claim**: every global world extends the empty
+one (`Claims.known_of_subWorld`). -/
+theorem known_of_isolated : isolated f ⊢ known (task f success) :=
+  Claims.known_of_subWorld claims (c := task f success) (S₀ := NSet.empty) (E := NSet.empty)
+    (fun _ _ => SubWorld.of_subset_decAgree (NSet.empty_subset _) fun _ _ hk _ => hk.elim)
+    (NSet.empty_subset _) (fun _ _ _ => .rfl)
+
+/-- **The output of the wand between claims runs from a call that opens no invariant**
+(`Claims.mixed_elim`, `known_of_isolated`). -/
+theorem wrapper_run_isolated :
+    (known (task f success) -∗ known (wrapper x success)) ⊢
+      isolated f -∗ plain (wrapper x success) :=
+  Claims.mixed_elim (A := claims) (known_of_isolated f)
 
 /-- **Deposit the wand between claims into an invariant**, from the cell: the code of the wand,
 read at what is known (`Encoded.inv_alloc`). -/

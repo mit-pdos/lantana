@@ -162,8 +162,8 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower": "combined",
     "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder": "combined",
     # Libraries verified apart.  The contracts, the registration rule, the facade, the clients,
-    # the bodies of the callbacks, the providers and the relay pair import only the contracts and
-    # the tactics of HeapLang: neither foundation.  The mailbox, a second backend, uses ranks.
+    # the bodies of the callbacks and the providers import only the contracts and the tactics of
+    # HeapLang: neither foundation.  The mailbox, a second backend, uses ranks.
     # The queue by knowledge, on the formula world, with its registration rule and its links,
     # uses both: the only modules of Modules/ where knowledge appears.
     "NoStepIndex.Examples.ProgramLogic.Modules.Contracts": "common",
@@ -174,10 +174,6 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.CounterBody": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.AdapterBody": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Providers": "common",
-    "NoStepIndex.Examples.ProgramLogic.Modules.BatchBody": "common",
-    "NoStepIndex.Examples.ProgramLogic.Modules.BatchProvider": "common",
-    "NoStepIndex.Examples.ProgramLogic.Modules.Relay": "common",
-    "NoStepIndex.Examples.ProgramLogic.Modules.RelayPair": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Mailbox": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun": "ranks",
     "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink": "ranks",
