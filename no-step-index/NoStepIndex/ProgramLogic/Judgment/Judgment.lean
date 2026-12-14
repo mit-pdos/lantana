@@ -51,8 +51,8 @@ with `Iface.NotValue`). Against the empty interface at the empty
 hypothesis it is a fixed point of the step functional of the program alone (`pwp_empty_fp`), so
 the laws `wpPre_fp_*` hold of it: adequacy is proved from them
 (`ProgramLogic/Judgment/Adequacy.lean`), and so is the rule of atomic expressions (`gwp_atomic`).
-The empty interface, unions of composable interfaces and the interface of a call specification
-(`CallSpec.iface`; the rule of a call is `CallSpec.gwp_call_le`) are composable.
+The empty interface and the interface of a call specification (`CallSpec.iface`; the rule of a
+call is `CallSpec.gwp_call_le`) are composable.
 
 **`pwp`.** Its own rules: a coinduction hypothesis becomes usable at once (`gwp_of_pwp`), a
 weakest precondition at the empty hypothesis is one at every hypothesis (`pwp_of_bot`, with

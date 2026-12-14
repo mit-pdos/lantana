@@ -26,16 +26,16 @@ variable {C : Type _} {A : Claims PROP Nm K Expr Val C} {S : NSet Nm}
 /-- **A negative position is deposited with no bridge**: `Claims.negative` at one claim in a
 negative position. -/
 example {c : C} (X : PROP) :
-    (A.plain S (A.known S ∅) c -∗ X) ⊢ (A.known S ∅ c -∗ X) :=
+    (A.plain S (A.known S) c -∗ X) ⊢ (A.known S c -∗ X) :=
   Claims.negative (s := ⟨fun _ => False, (· = c)⟩) (P := fun G => iprop(G c -∗ X))
     (Moves.wand (Moves.claim rfl) (Moves.const X)) fun _ h => h
 
 /-- **A wand between two claims is deposited with a bridge at its output**: `Claims.deposit` at
 the wand; its input `a` is negative and needs no bridge, its output `b` is positive and needs
 one. -/
-example {a b : C} (h : A.plain S (A.known S ∅) b ⊢ A.known S ∅ b) :
-    (A.plain S (A.known S ∅) a -∗ A.plain S (A.known S ∅) b) ⊢
-      (A.known S ∅ a -∗ A.known S ∅ b) :=
+example {a b : C} (h : A.plain S (A.known S) b ⊢ A.known S b) :
+    (A.plain S (A.known S) a -∗ A.plain S (A.known S) b) ⊢
+      (A.known S a -∗ A.known S b) :=
   Claims.deposit (s := ⟨(· = b), (· = a)⟩) (P := fun G => iprop(G a -∗ G b))
     (Moves.wand (Moves.claim rfl) (Moves.claim rfl)) fun _ hc => hc ▸ h
 
@@ -43,12 +43,12 @@ example {a b : C} (h : A.plain S (A.known S ∅) b ⊢ A.known S ∅ b) :
 (`Claims.positive`, no bridge), then its input `a` is replaced by anything that gives the known
 claim (`Claims.negative_elim`, as `Moves.elim` from what is known to the constant knowledge
 `fun _ => D`). Two moves, since `a` and `b` may be one claim, in both positions. -/
-example {a b : C} {D : PROP} (h : D ⊢ A.known S ∅ a) :
-    (A.known S ∅ a -∗ A.known S ∅ b) ⊢ (D -∗ A.plain S (A.known S ∅) b) :=
-  (Claims.positive (s := ⟨(· = b), fun _ => False⟩) (P := fun G => iprop(A.known S ∅ a -∗ G b))
+example {a b : C} {D : PROP} (h : D ⊢ A.known S a) :
+    (A.known S a -∗ A.known S b) ⊢ (D -∗ A.plain S (A.known S) b) :=
+  (Claims.positive (s := ⟨(· = b), fun _ => False⟩) (P := fun G => iprop(A.known S a -∗ G b))
       (Moves.wand (Moves.const _) (Moves.claim rfl)) fun _ h => h).trans <|
     Moves.elim (s := ⟨fun _ => False, (· = a)⟩) (G' := fun _ => D)
-      (P := fun G => iprop(G a -∗ A.plain S (A.known S ∅) b))
+      (P := fun G => iprop(G a -∗ A.plain S (A.known S) b))
       (Moves.wand (Moves.claim rfl) (Moves.const _)) (fun _ h => h.elim) fun _ hc => hc ▸ h
 
 end Knowledge.Replacement

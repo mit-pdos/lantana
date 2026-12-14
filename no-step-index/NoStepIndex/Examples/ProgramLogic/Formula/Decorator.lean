@@ -226,14 +226,14 @@ abbrev wrapped (f : Val) : Val := hl_val(λ _, v(&f) #(); #42)
 /-- **The returned function is known** from the known claim of the input: it runs the input,
 through the licence of the knowledge, and returns `#42`. -/
 theorem returned_known (f : Val) : World.known (input f) ⊢ World.known (returned (wrapped f)) := by
-  refine claims.known_intro_pure_step (S := domain) (J := ∅) (c := returned (wrapped f))
+  refine claims.known_intro_pure_step (S := domain) (c := returned (wrapped f))
     (e' := hl(v(&f) #(); #42)) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun G hG => ?_
   iintro Hf
   hl_bind
   iapply pwp_wand (Φ := claims.post G (input f))
   isplitl [Hf]
-  · iapply Claims.pwp_of_claim (A := claims) (S := domain) (J := ∅) (G := G) (c := input f) rfl
+  · iapply Claims.pwp_of_claim (A := claims) (S := domain) (G := G) (c := input f) rfl
     have hi : World.known (input f) ⊢ G (input f) := hG.known_le (input f)
     iapply hi
     iexact Hf
@@ -247,7 +247,7 @@ theorem returned_known (f : Val) : World.known (input f) ⊢ World.known (return
 /-- **The call of `decorate` is known** from the known claim of the input: it returns the
 closure, whose call leaf reads at a global knowledge as its claim (`Encoded.read`). -/
 theorem decorated_known (f : Val) : World.known (input f) ⊢ World.known (decorated decorate f) := by
-  refine claims.known_intro_pure_step (S := domain) (J := ∅) (c := decorated decorate f)
+  refine claims.known_intro_pure_step (S := domain) (c := decorated decorate f)
     (e' := hl(λ _, v(&f) #(); #42)) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun G hG => ?_
   iintro H

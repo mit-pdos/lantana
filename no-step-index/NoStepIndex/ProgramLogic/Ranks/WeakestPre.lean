@@ -28,8 +28,8 @@ side (world satisfaction and masked updates over the names below `b` fit at `b`,
   `pwp` is the greatest fixed point of its step (`pwp_eq_gfp`); at another hypothesis it is not
   (its closure quantifies over intermediate postconditions, which need not fit). The class
   `Iface.FitsAt J b` says that `J` is composable and preserves fitting at `b`; it holds of the
-  empty interface and of unions (`Iface.FitsAt.empty`, `Iface.FitsAt.union`). The interface of a
-  call specification preserves fitting when the specification does (`fits_callSpec_iface`);
+  empty interface (`Iface.FitsAt.empty`). The interface of a call specification preserves fitting
+  when the specification does (`fits_callSpec_iface`);
 * rank inference (`HasRank`, `Model/Tower/HasRank.lean`) for weakest preconditions over
   `below a`: the rank found is the maximum of `a`, of the rank of the program parameters
   (`ProgramRank`) and of the rank of the postcondition, provided the mask is below `a`
@@ -196,18 +196,10 @@ class Iface.FitsAt (J : Iface (IProp I B GF) (IName I) Expr Val) (b : I) : Prop
   fits : ∀ X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF,
     FitsConf b X → FitsConf b (J X)
 
-variable {J₁ J₂ : Iface (IProp I B GF) (IName I) Expr Val}
-
 /-- The empty interface preserves fitting at every rank. -/
 instance Iface.FitsAt.empty (b : I) :
     (∅ : Iface (IProp I B GF) (IName I) Expr Val).FitsAt (State := State) (Obs := Obs) b where
   fits _ _ _ _ := fits_false b
-
-/-- The union of two interfaces that preserve fitting at `b` preserves fitting at `b`. -/
-instance Iface.FitsAt.union [h₁ : J₁.FitsAt (State := State) (Obs := Obs) b]
-    [h₂ : J₂.FitsAt (State := State) (Obs := Obs) b] :
-    (J₁ ∪ J₂).FitsAt (State := State) (Obs := Obs) b where
-  fits X hX a ha := (h₁.fits X hX a ha).or (h₂.fits X hX a ha)
 
 end fitsAt
 

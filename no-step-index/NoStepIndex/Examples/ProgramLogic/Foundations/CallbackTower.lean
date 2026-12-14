@@ -142,8 +142,8 @@ rank `r`, and it fits at `Rank.succ r`, where it is stored natively (`two_routes
 theorem both_routes (l : Loc) :
     Storable (taskDec (B := B) r) r (Layout.body (cells r).task l) ∧
       Fits (Rank.succ r) (Layout.body (cells (B := B) r).task l) :=
-  two_routes (V := (cells r).tasks.valid (cells r).domain ∅) (r := r) cellDec l
-    (fun G => Layout.body G l) (fun _ h => (level r).fits_valid (J := ∅) h)
+  two_routes (V := (cells r).tasks.valid (cells r).domain) (r := r) cellDec l
+    (fun G => Layout.body G l) (fun _ h => (level r).fits_valid h)
     (fun G h => read_supported r G h l)
     fun _ h => Fits.exists fun t => (fits_pointsTo _ _ _).sep (h t).intuitionistically
 
@@ -154,7 +154,7 @@ abbrev package (P : Logic B) (t : Val) : Logic B := iprop(P ∗ □ (cells r).ta
 of `P` and the task `t` fits at `Rank.succ r`. -/
 theorem higher (P : Logic B) (hP : Fits (Rank.succ r) P) (t : Val) :
     Fits (Rank.succ r) (package r P t) :=
-  hP.sep (((level r).fits_known (J := ∅) t).intuitionistically)
+  hP.sep (((level r).fits_known t).intuitionistically)
 
 /-- **Save both**: the body of the cell `l` at what is known, by its name at rank `r`, and the
 package of a private proposition `P` and the task `t`, natively at `Rank.succ r`. -/

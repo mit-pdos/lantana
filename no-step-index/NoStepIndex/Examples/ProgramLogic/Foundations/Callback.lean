@@ -89,8 +89,8 @@ abbrev tasks : Claims PROP Nm K Exp Val Val where
   expr t := hl(v(&t) #())
   post _ _ _ := iprop(True)
 
-/-- A task: a claim that is known over the domain, against the empty ambient interface. -/
-abbrev task : Val → PROP := L.tasks.known L.domain ∅
+/-- A task: a claim that is known over the domain. -/
+abbrev task : Val → PROP := L.tasks.known L.domain
 
 /-- The handle of the cell `l`: the invariant of its label, in the namespace. -/
 abbrev handle (l : Loc) : PROP := inv L.ns (L.code l)
@@ -115,7 +115,7 @@ structure Realizes : Prop where
   fresh : ∀ l xs, ∃ k, k ∉ (xs : List Nm) ∧ L.domain k ∧ L.ns k ∧
     Registry.admits (PROP := PROP) k (L.code l)
   /-- At every global knowledge the decoder at the label of a cell is its body. -/
-  read : ∀ G, L.tasks.Global L.domain ∅ G → ∀ l, L.decode G (L.code l) = body G l
+  read : ∀ G, L.tasks.Global L.domain G → ∀ l, L.decode G (L.code l) = body G l
 
 variable {L} {l : Loc} {t : Val} (h : Realizes L)
 
@@ -127,7 +127,7 @@ include h
 
 /-- Open the handle of the cell at a global knowledge `G`: its body at `G`, and the update that
 closes it. -/
-theorem access {G : Val → PROP} (hG : L.tasks.Global L.domain ∅ G) :
+theorem access {G : Val → PROP} (hG : L.tasks.Global L.domain G) :
     L.handle l ⊢ fupd L.domain (L.decode G) L.domain (NSet.diff L.domain L.ns)
       iprop(body G l ∗
         (body G l -∗ fupd L.domain (L.decode G) (NSet.diff L.domain L.ns) L.domain emp)) :=
@@ -174,7 +174,7 @@ theorem exchange_task : L.handle l ⊢ L.task (exchange l) := by
       iapply hself
       iexact H
   imodintro
-  iapply L.tasks.gwp_run_post (G := G) (c := v) Iface.le_union_left (NSet.Subset.refl _) rfl
+  iapply L.tasks.gwp_run_post (G := G) (c := v) (Iface.le_refl _) (NSet.Subset.refl _) rfl
   iexact Hv
 
 /-- The callback is a closed judgment of its call, from the handle of its cell. -/

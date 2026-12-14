@@ -40,16 +40,16 @@ theorem groupRegistration :
       isplitl []
       · ipureintro; rfl
       · iexact HD
-    refine (mem i).trans (Lattice.known_coind (V := claims.valid domain ∅) (x := X)
+    refine (mem i).trans (Lattice.known_coind (V := claims.valid domain) (x := X)
       (fun G hG hX c => ?_) _)
-    have each := body domain (claims.dec G) (claims.iface ∅ G) (isTask G)
+    have each := body domain (claims.dec G) (claims.runSpec G).iface (isTask G)
       (sendAt hG _) (pollAt hG _ (callAt G)) (callAt G)
       (fun g b => hG.known_le (task g b))
       (fun j => (mem j).trans (hX _))
     show X c ⊢ _
     iintro ⟨%j, %hc, HD⟩
     subst hc
-    iapply (each j).trans (Claims.valid_of_pure_step (A := claims) (S := domain) (J := ∅)
+    iapply (each j).trans (Claims.valid_of_pure_step (A := claims) (S := domain)
       (G := G) (c := task (f j) (a j)) (beta j))
     iexact HD
 

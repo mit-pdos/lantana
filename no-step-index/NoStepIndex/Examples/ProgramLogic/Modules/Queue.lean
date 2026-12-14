@@ -139,9 +139,10 @@ theorem pollAt (hG : Global G) (J : Iface Logic (IName Ordinal.{0}) Exp Val)
 
 /-- **A task of a knowledge `G` runs** against the interface of `G`, by its licence
 (`Claims.pwp_of_claim`). -/
-theorem callAt (G : Know) : Call (plainWp domain (claims.dec G) (claims.iface ∅ G)) (isTask G) where
+theorem callAt (G : Know) :
+    Call (plainWp domain (claims.dec G) (claims.runSpec G).iface) (isTask G) where
   call f a :=
-    Claims.pwp_of_claim (A := claims) (S := domain) (J := ∅) (G := G) (c := task f a) rfl
+    Claims.pwp_of_claim (A := claims) (S := domain) (G := G) (c := task f a) rfl
 
 end Global
 

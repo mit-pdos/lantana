@@ -97,7 +97,7 @@ abbrev top : Know := fun _ => iprop(True)
 
 /-- **The top knowledge is global**: it is the meet of nothing (`Lattice.generated_top`). -/
 theorem global_top : Global top :=
-  show Generated (claims.valid domain ∅) (fun _ => iprop(True)) from
+  show Generated (claims.valid domain) (fun _ => iprop(True)) from
     Lattice.pi_top_eq (PROP := Logic) (A := C) ▸ Lattice.generated_top
 
 /-- The mask without the invariants of the rank `0` in the namespace of every local name. -/
@@ -181,7 +181,7 @@ theorem load_stuck : ¬Reducible (hl(!#x), (default : State)) := by
 where the invariant is free; on the empty heap the load is stuck. -/
 theorem not_known_of_cellInv : ¬(cellInv x ⊢ World.known (loadClaim x)) := by
   intro h
-  have hv : cellInv x ⊢ claims.valid domain ∅ top (loadClaim x) :=
+  have hv : cellInv x ⊢ claims.valid domain top (loadClaim x) :=
     h.trans (global_top.known_le_apply (loadClaim x))
   have none : toVal (claims.expr (loadClaim x)) = Option.none := rfl
   unfold Claims.valid at hv
@@ -236,7 +236,7 @@ abbrev skipClaim : C := task hl_val(λ _, #()) hl_val(#())
 
 /-- The no-op is known. -/
 theorem skip_known : ⊢ World.known skipClaim :=
-  claims.known_intro_pure_step (S := domain) (J := ∅) (c := skipClaim) (e' := hl(#()))
+  claims.known_intro_pure_step (S := domain) (c := skipClaim) (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     (fun _ _ => (pure_intro True.intro).trans
       (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(⌜True⌝))))

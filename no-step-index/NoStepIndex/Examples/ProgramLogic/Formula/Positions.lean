@@ -104,15 +104,15 @@ variable (x : Loc) (f : Val) (Q : Val → Encoded level)
 known claim of the wrapper (`Claims.mixed_intro`): at every global knowledge, after the β-step
 and the load, the claim of `f` of the knowledge runs by its licence. -/
 theorem wrapper_known : x ↦ f ⊢ World.known (task f Q) -∗ World.known (wrapper x Q) := by
-  refine Claims.mixed_intro (A := claims) (S := domain) (J := ∅) fun G hG => ?_
-  refine Entails.trans ?_ (Claims.valid_of_pure_step (A := claims) (S := domain) (J := ∅)
+  refine Claims.mixed_intro (A := claims) (S := domain) fun G hG => ?_
+  refine Entails.trans ?_ (Claims.valid_of_pure_step (A := claims) (S := domain)
     (G := G) (c := wrapper x Q) (e' := hl((!#x) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
   iintro ⟨Hx, Hf⟩
   hl_bind
   iapply gwp_load $$ Hx
   iintro -
-  iapply Claims.pwp_of_claim (A := claims) (S := domain) (J := ∅) (G := G) (c := task f Q) rfl
+  iapply Claims.pwp_of_claim (A := claims) (S := domain) (G := G) (c := task f Q) rfl
   iexact Hf
 
 /-- **The wrapper, through weakest preconditions at what is known.** From the cell, a wand

@@ -30,9 +30,9 @@ it is not solved. Instead:
   `Rank.succ r` it is the identity;
 * a claim is a value `t`, about the call `t #()` at the mask `below b`, with the postcondition
   `True` (`tasks b`, a family of claims at the level `b`: `tasks_atLevel`);
-* `isTask r` is what is known over the names below `Rank.succ r`, against the empty ambient
-  interface (`Claims.known`): the values whose call is valid at every global knowledge
-  (`Claims.Global`: a knowledge that the validity generates). Since the claims are at the level
+* `isTask r` is what is known over the names below `Rank.succ r` (`Claims.known`): the values
+  whose call is valid at every global knowledge (`Claims.Global`: a knowledge that the validity
+  generates). Since the claims are at the level
   `Rank.succ r`, every global knowledge fits at `Rank.succ r` (`Claims.AtLevel.fits_global`), and
   so does what is known (`fits_isTask`, by `Claims.AtLevel.fits_known`): it is the meaning of a
   name of rank `r`, the floor leaves the decoder of the development
@@ -43,8 +43,8 @@ it is not solved. Instead:
 A proof that a value is a task is parametric in the global knowledge `G`
 (`Claims.known_intro_pure_step`; for a task that uses itself, `Claims.known_fix_pure_step`):
 after one pure step of the call, it is a weakest precondition over the decoder `cellDec G`
-against the interface of `G`, "run a claim" at `G` (`Claims.iface`, the ambient interface being
-empty), and all it knows of a claim `G t'` read from the cell is that it can be run
+against the interface of the licence of `G`, "run a claim" at `G` (`Claims.runSpec`), and all it
+knows of a claim `G t'` read from the cell is that it can be run
 (`gwp_run_cell`). The development itself runs what the cell holds as a task (`run_cell_pwp`): no
 interface is closed by hand. No step-index and no later modality appear anywhere.
 
@@ -175,9 +175,8 @@ theorem tasks_atLevel (b : I) : (tasks (B := B) b).AtLevel b where
   state σ := fits_heapInterp b (heapOf σ)
   fork _ := fits_true b
 
-/-- `t` is a task of the rank `r`: a claim that is known over the names below `Rank.succ r`, against
-the empty ambient interface. -/
-def isTask (r : I) (t : Val) : TProp I B := (tasks (Rank.succ r)).known (below (Rank.succ r)) ∅ t
+/-- `t` is a task of the rank `r`: a claim that is known over the names below `Rank.succ r`. -/
+def isTask (r : I) (t : Val) : TProp I B := (tasks (Rank.succ r)).known (below (Rank.succ r)) t
 
 /-- The decoder of the development: the cells hold tasks. -/
 abbrev taskDec (r : I) : Label I B (Over TU RegF) TU → TProp I B := dec (cellDec (isTask r))
@@ -301,7 +300,7 @@ the cell (`gwp_run_cell`), whatever it is. -/
 theorem knot_isTask : cellInv N r l ⊢ isTask (B := B) r (knotV l) :=
   (tasks (Rank.succ r)).known_intro_pure_step (e' := hl((!#l) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
-    fun _ _ => gwp_run_cell Iface.le_union_left
+    fun _ _ => gwp_run_cell (Iface.le_refl _)
 
 /-- **The self-storing task is a task**, from the handle of the cell, by coinduction for one claim
 (`Claims.known_fix_pure_step`): after the β-step it stores itself into the cell, and the claim

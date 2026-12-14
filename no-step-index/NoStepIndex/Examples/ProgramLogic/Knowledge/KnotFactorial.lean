@@ -31,7 +31,7 @@ recursion goes through the store: this is Landin's knot.
   `Rank.succ r` it is the identity (`cellDec_factKnow`).
 
 **Partial correctness: the guard.** `isFact r f n` is the claim `(f, n)` of what is known over
-the names below `Rank.succ r` against the empty ambient interface (`factKnow r`, `Claims.known`).
+the names below `Rank.succ r` (`factKnow r`, `Claims.known`).
 `fact_isFact` proves `isFact r (factV l) n` for every `n` from the handle, by
 `Claims.known_intro_pure_step`: against an arbitrary global knowledge `G`, after the β-step, the
 case `n = 0` returns `#1`; otherwise the proof reads the cell (`gwp_load_cell`) and finds a value
@@ -181,9 +181,9 @@ theorem factClaims_atLevel (b : I) : (factClaims (B := B) b).AtLevel b where
   fork _ := fits_true b
 
 /-- The knowledge of the development: what is known at the level `Rank.succ r`, over the names below
-`Rank.succ r`, against the empty ambient interface. -/
+`Rank.succ r`. -/
 def factKnow (r : I) : Val × Nat → TProp I B :=
-  (factClaims (Rank.succ r)).known (below (Rank.succ r)) ∅
+  (factClaims (Rank.succ r)).known (below (Rank.succ r))
 
 /-- `f` computes the factorial at `n`, at the rank `r`: the claim `(f, n)` of the knowledge of the
 development. -/
@@ -249,7 +249,7 @@ theorem fact_isFact : cellInv N r l ⊢ isFact (B := B) r (factV l) n := by
     · iexact Hinv
     iintro %f' #Hf'
     hl_bind
-    iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) Iface.le_union_left
+    iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) (Iface.le_refl _)
       (NSet.Subset.refl _) rfl
     isplitl []
     · iapply floor_elim
@@ -277,7 +277,7 @@ theorem knot_isFact : cellInv N r l ⊢ isFact (B := B) r (knotV l) n := by
   isplitl []
   · iexact Hinv
   iintro %f' #Hf'
-  iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) Iface.le_union_left
+  iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) (Iface.le_refl _)
     (NSet.Subset.refl _) rfl
   iapply floor_elim
   iapply Hf'

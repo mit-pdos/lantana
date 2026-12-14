@@ -68,7 +68,7 @@ theorem plain_realizes : (simple (B := B)).Realizes where
 /-- **The two layouts know the same tasks**: their validities agree at the knowledges that fit at
 `Rank.succ 0`, and the first preserves fitting there (`same_on_support`). -/
 theorem same_tasks : (cells (B := B) 0).task = simple.task := by
-  refine same_on_support (b := Rank.succ (0 : Nat)) (fun _ h => (level 0).fits_valid (J := ∅) h)
+  refine same_on_support (b := Rank.succ (0 : Nat)) (fun _ h => (level 0).fits_valid h)
     fun G h => ?_
   have e : (cells 0).tasks.dec G = (simple (B := B)).tasks.dec G := congrArg dec (same_decoder G h)
   funext c
@@ -79,7 +79,7 @@ theorem same_tasks : (cells (B := B) 0).task = simple.task := by
 /-- **The decoder with no floor is stratified at the tasks**: the tasks fit at `Rank.succ 0`, and
 there it is the decoder of the tower (`same_tasks`, `same_decoder`). -/
 theorem simple_stratified : Stratified (plainDec (B := B) simple.task) := by
-  rw [← same_tasks, ← same_decoder _ ((level 0).fits_known (J := ∅))]
+  rw [← same_tasks, ← same_decoder _ (level 0).fits_known]
   infer_instance
 
 end Foundations.CallbackDecoder

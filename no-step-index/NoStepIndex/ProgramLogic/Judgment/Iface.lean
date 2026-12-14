@@ -7,14 +7,13 @@ implementing them: `J W a` says that the configuration `a` (a mask, an expressio
 postcondition) is at an operation, that its precondition holds, and that the program continues
 at the configurations of the family `W`. This file gives:
 
-* the empty interface `∅` and unions `∪`;
-* the lattice of interfaces (`J ≤ J'`, `Iface.le_refl`, `Iface.le_trans`, `Iface.empty_le`,
-  `Iface.le_union_left`, `Iface.le_union_right`, `Iface.union_le`);
-* the two classes of interfaces that the rules ask for, each closed under `∅` and `∪`:
-  composability (`Iface.Composable`: an operation under any evaluation context, with any frame
-  and at any larger mask), which the closure asks for, and no operation at a value
-  (`Iface.NotValue`), which only the inversion at a value asks for; with the composition of
-  evaluation contexts (`context_comp`).
+* the empty interface `∅`;
+* the order on interfaces (`J ≤ J'`, `Iface.le_refl`, `Iface.le_trans`, `Iface.empty_le`);
+* the two classes of interfaces that the rules ask for, each holding of `∅`: composability
+  (`Iface.Composable`: an operation under any evaluation context, with any frame and at any
+  larger mask), which the closure asks for, and no operation at a value (`Iface.NotValue`),
+  which only the inversion at a value asks for; with the composition of evaluation contexts
+  (`context_comp`).
 
 The interface of a call specification is in `ProgramLogic/Judgment/CallSpec.lean`; the weakest
 precondition against an interface in `ProgramLogic/Judgment/Judgment.lean`. -/
@@ -50,20 +49,15 @@ instance : CoeFun (Iface PROP Nm Expr Val)
 instance : EmptyCollection (Iface PROP Nm Expr Val) :=
   ⟨⟨fun _ _ => iprop(False), fun _ _ _ _ => .rfl⟩⟩
 
-/-- The union of two interfaces: the operations of both. -/
-instance : Union (Iface PROP Nm Expr Val) :=
-  ⟨fun J₁ J₂ => ⟨fun W a => iprop(J₁ W a ∨ J₂ W a),
-    fun _ _ h a => or_mono (J₁.mono h a) (J₂.mono h a)⟩⟩
-
 /-- The order on interfaces: `J ≤ J'` when every operation of `J` is one of `J'`, for every
 family of continuations. -/
 instance : LE (Iface PROP Nm Expr Val) := ⟨fun J J' => ∀ W a, J W a ⊢ J' W a⟩
 
-/-! ## The lattice of interfaces -/
+/-! ## The order on interfaces -/
 
-section lattice
+section order
 
-variable {J J₁ J₂ J₃ : Iface PROP Nm Expr Val}
+variable {J₁ J₂ J₃ : Iface PROP Nm Expr Val}
 
 /-- The order on interfaces is reflexive. -/
 theorem le_refl (J : Iface PROP Nm Expr Val) : J ≤ J :=
@@ -81,19 +75,7 @@ instance : Trans (α := Iface PROP Nm Expr Val) (· ≤ ·) (· ≤ ·) (· ≤ 
 theorem empty_le (J : Iface PROP Nm Expr Val) : ∅ ≤ J :=
   fun _ _ => false_elim
 
-/-- An interface is contained in its union with another, on the left. -/
-theorem le_union_left : J₁ ≤ J₁ ∪ J₂ :=
-  fun _ _ => or_intro_l
-
-/-- An interface is contained in its union with another, on the right. -/
-theorem le_union_right : J₂ ≤ J₁ ∪ J₂ :=
-  fun _ _ => or_intro_r
-
-/-- The union of two interfaces is their least upper bound. -/
-theorem union_le (h₁ : J₁ ≤ J) (h₂ : J₂ ≤ J) : J₁ ∪ J₂ ≤ J :=
-  fun W a => or_elim (h₁ W a) (h₂ W a)
-
-end lattice
+end order
 
 end Iface
 
@@ -119,8 +101,8 @@ theorem context_comp {K₁ K₂ : Expr → Expr} (h₁ : Context K₁) (h₂ : C
 
 /-- An interface with *no operation at a value*. It gives the inversion of the weakest
 precondition at a value (`pwp_value_inv`), and nothing else asks for it. The empty interface has
-none, nor has the union of two such interfaces (`Iface.notValue_empty`, `Iface.notValue_union`)
-or the interface of a call specification (`CallSpec.notValue_iface`). -/
+none (`Iface.notValue_empty`), nor has the interface of a call specification
+(`CallSpec.notValue_iface`). -/
 class Iface.NotValue (J : Iface PROP Nm Expr Val) : Prop where
   /-- No operation at a value. -/
   not_value : ∀ (W : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (v : Val)
@@ -131,20 +113,14 @@ omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 instance Iface.notValue_empty : (∅ : Iface PROP Nm Expr Val).NotValue where
   not_value _ _ _ _ := .rfl
 
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The union of two interfaces with no operation at a value has none. -/
-instance Iface.notValue_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.NotValue]
-    [h₂ : J₂.NotValue] : (J₁ ∪ J₂).NotValue where
-  not_value W E v Φ := or_elim (h₁.not_value W E v Φ) (h₂.not_value W E v Φ)
-
 /-- A *composable* interface: an operation may be used under any evaluation context `ctx` and
 with any frame `F` (the continuations of the operation that are continuations of the calling
 thread, at the mask and with the postcondition of the caller, may instead run under `ctx`, with
 another postcondition, and carry `F`), and at any larger mask. These two make the closure of the
 weakest precondition weakly compatible with its step (`wpClo_wcompatible`), and they are all it
 asks; the inversion at a value asks in addition for no operation at a value (`Iface.NotValue`,
-`pwp_value_inv`). The empty interface is composable, so is the union of two composable
-interfaces, and so is the interface of a call specification (`CallSpec.iface`). -/
+`pwp_value_inv`). The empty interface is composable, and so is the interface of a call
+specification (`CallSpec.iface`). -/
 class Iface.Composable (J : Iface PROP Nm Expr Val) : Prop where
   /-- An operation under an evaluation context, with a frame. -/
   ctx_frame : ∀ (ctx : Expr → Expr) [Context ctx] (F : PROP)
@@ -162,15 +138,6 @@ omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 instance Iface.composable_empty : (∅ : Iface PROP Nm Expr Val).Composable where
   ctx_frame _ _ _ _ _ _ _ _ := wand_elim false_elim
   mask_mono _ _ _ _ _ _ _ := .rfl
-
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The union of two composable interfaces is composable. -/
-instance Iface.composable_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.Composable]
-    [h₂ : J₂.Composable] : (J₁ ∪ J₂).Composable where
-  ctx_frame ctx _ F W E e Ψ Φ := sep_or_right.1.trans
-    (or_mono (h₁.ctx_frame ctx F W E e Ψ Φ) (h₂.ctx_frame ctx F W E e Ψ Φ))
-  mask_mono W hW E E' e Φ hE :=
-    or_mono (h₁.mask_mono W hW E E' e Φ hE) (h₂.mask_mono W hW E E' e Φ hE)
 
 section composable
 
