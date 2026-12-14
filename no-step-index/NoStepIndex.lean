@@ -76,8 +76,8 @@ import NoStepIndex.ProgramLogic.Judgment.Call
 import NoStepIndex.ProgramLogic.Judgment.Adequacy
 import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
 -- The judgment in the tower: weakest preconditions over the names below a rank, adequacy
-import NoStepIndex.ProgramLogic.Level.WeakestPre
-import NoStepIndex.ProgramLogic.Level.Adequacy
+import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+import NoStepIndex.ProgramLogic.Ranks.Adequacy
 
 -- The program logic, its libraries
 -- Knowledge, for programs: claims

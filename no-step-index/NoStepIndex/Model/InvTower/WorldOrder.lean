@@ -18,7 +18,7 @@ decoders `dec D` (`Model/Ghost/Labels.lean`).
   larger rank with an interpretation that agrees below the smaller one (`subWorld_below_dec`).
 
 These extensions weaken a judgment over the names below a rank to the names below a larger rank
-(`ProgramLogic/Level/WeakestPre.lean`) and change the interpretation of the names above a rank
+(`ProgramLogic/Ranks/WeakestPre.lean`) and change the interpretation of the names above a rank
 (`ProgramLogic/Formula/Formula.lean`). -/
 
 noncomputable section

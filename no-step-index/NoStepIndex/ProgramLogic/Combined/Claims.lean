@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Level.WeakestPre
+import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 import NoStepIndex.ProgramLogic.Knowledge.Claims
 import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
 import NoStepIndex.Model.Combined.Support

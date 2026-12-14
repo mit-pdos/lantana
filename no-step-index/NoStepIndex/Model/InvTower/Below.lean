@@ -25,7 +25,7 @@ provided the masks are below `a` (`MaskBelow`, found by instance search for the 
 `below a` by difference and union; `HasRank.fupd`).
 
 The same for weakest preconditions over the names below a rank is in
-`ProgramLogic/Level/WeakestPre.lean`. -/
+`ProgramLogic/Ranks/WeakestPre.lean`. -/
 
 noncomputable section
 

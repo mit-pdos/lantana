@@ -10,7 +10,7 @@ the laws of a fixed point at a value and at a step (`twp_unfold`, `twp_of_toVal_
 `twp_atomic`, with proof-mode instances), bind (`twp_bind`) and consequence (`twp_strong_mono`,
 `twp_mono`, `twp_wand`). A total weakest precondition is one against every interface at all
 hypotheses (`twp_gwp`); its adequacy is in `ProgramLogic/Judgment/Total/Adequacy.lean` and
-`ProgramLogic/Level/Adequacy.lean`. -/
+`ProgramLogic/Ranks/Adequacy.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
