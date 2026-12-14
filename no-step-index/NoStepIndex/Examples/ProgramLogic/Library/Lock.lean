@@ -99,13 +99,15 @@ open ToVal (ofVal)
 open HeapLangNotation
 open TaskQueue (QBase QProp Cfg QIface acquireV releaseV)
 
+universe u
+
 /-! ## Programs -/
 
 /-- Allocate a lock: a fresh cell holding `#false` (free). -/
 def newLockV : Val := hl_val(λ _, ref(#false))
 
-variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
 
 /-! ## The call specification of the lock -/
 

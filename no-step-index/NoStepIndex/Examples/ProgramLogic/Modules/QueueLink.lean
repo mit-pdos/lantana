@@ -35,8 +35,9 @@ The queue by knowledge admits more than the mailbox, which admits no registratio
   proved against the global knowledge directly, as a known claim, and put into the queue by
   `Send`: `exchange x`, which stores itself in the cell `x`, is a known task from the handle of
   its cell (`FormulaWorld.Cells.exchange_known`, at the same world,
-  `NoStepIndex/Examples/ProgramLogic/Formula/Cells.lean`), and it is put into a queue from that
-  handle (`scheduleExchange`).
+  `NoStepIndex/Examples/ProgramLogic/Formula/Cells.lean`: the callback proved once at an abstract
+  signature, `NoStepIndex/Examples/ProgramLogic/Formula/Client.lean`, at the level of the world),
+  and it is put into a queue from that handle (`scheduleExchange`).
 
 | Statement | Here |
 |---|---|

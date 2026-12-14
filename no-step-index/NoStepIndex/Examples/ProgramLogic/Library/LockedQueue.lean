@@ -65,8 +65,10 @@ open HeapLangNotation
 open TaskQueue (QProp Cfg QIface putV takeV workerV initV listVal listVal_nil listVal_cons)
 open Lock (lockCalls isLock gwp_acquire gwp_release)
 
-variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+universe u
+
+variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
 
 /-! ## The content -/
 
