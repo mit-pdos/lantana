@@ -24,18 +24,27 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
 
 ## How to check
 
-From `no-step-index/`, `scripts/check-all.sh` builds the package (127 files, 24,217 lines: 77
-files of the theory, 15,582 lines, and 50 examples, 8,635 lines) and runs the checks below; it
+From `no-step-index/`, `scripts/check-all.sh` builds the package (128 files, 24,311 lines: 78
+files of the theory, 15,676 lines, and 50 examples, 8,635 lines) and runs the checks below; it
 ends with `all checks passed`.
 
 | Step | What it establishes |
 |---|---|
 | `lake build` | everything compiles, with no warning and no `sorry` |
-| `scripts/check-layers.py` | the layering, and the foundation of each directory and of each listed module (R6) |
-| `scripts/check-citations.py` | the declarations cited in the comments, in the README, in the two documents and in this guide exist |
+| `scripts/check-layers.py` | the layering, the foundation of each directory and of each listed module (R6), and the two root files (R7) |
+| `scripts/check-citations.py` | the declarations and the paths cited in the comments, in the README, in the two documents and in this guide exist |
 | `scripts/check-guide.py` | this guide lists every file once, with its length (`--fix` rewrites the numbers) |
 | `scripts/LintAll.lean` | Batteries' linters: three findings, all intended, an instance argument `HasRank P r` that only fixes a rank (`invP`, `Ghost.Saved.AuthPtr.mpropAuth`, `Ghost.Saved.AuthPtr.mprop`) |
-| `scripts/Axioms.lean` | no axiom is declared, and the 20 closed theorems (a name that contains `safe`, `adequacy` or `soundness`) and the 53 main theorems (`mainTheorems`) use only `propext`, `Classical.choice` and `Quot.sound` |
+| `scripts/Axioms.lean` | no axiom is declared, and the 20 closed theorems (a name that contains `safe`, `adequacy` or `soundness`) and the 53 main theorems (`mainTheorems`, the list of the README) use only `propext`, `Classical.choice` and `Quot.sound` |
+| `scripts/naming-lint.sh` | the names follow the conventions, but for the findings of `scripts/naming-allow.txt`, each with its reason |
+
+### The root (1 file, 98 lines)
+
+`NoStepIndex.lean`, beside the directory, imports `Theory.lean` and the examples.
+
+| File | Lines | What it declares |
+|---|---|---|
+| `Theory.lean` | 98 | Imports every module of the theory (`Model/`, `ProgramLogic/`, `HeapLang/`) in the order of `docs/two-foundations.md`: the base, stratification, consistent knowledge, the combination, the formula language, the instance. |
 
 ## 1. The model
 
@@ -61,7 +70,7 @@ the tower, with no notion of a program.
 | `BI.lean` | 160 | `Pred M` is a separation logic (`Pred.instBI`, with the basic update `Pred.instBIUpdate`), so the proof mode of Iris-Lean applies. |
 | `Own.lean` | 104 | Updates for the validity without an index (`UpdV`, `UpdV.of_update`), the laws of ownership and its basic update (`Pred.bupd_ownM_updV`), soundness (`Pred.pure_soundness`, `Pred.bupd_soundness`, `Pred.consistency`). |
 
-### `Model/Inv/` (10 files, 1569 lines)
+### `Model/Inv/` (10 files, 1565 lines)
 
 *common.* Invariants over an abstract registry, with no rank. Its two models are the tower
 (`Model/InvTower/`) and a flat world (`Flat.lean`).
@@ -69,7 +78,7 @@ the tower, with no notion of a program.
 | File | Lines | What it declares |
 |---|---|---|
 | `Registry.lean` | 87 | Sets of names (`NSet`) and the interface `Registry PROP Nm K` that invariants are written against: the atoms `tag`, `ownE`, `ownD`, `pend` and eleven laws. A label is raw data, read by a decoder that is a parameter of world satisfaction. |
-| `NSet.lean` | 112 | The laws of union, difference, disjointness and inclusion of sets of names (`NSet.diff_union_of_subset`, …), and infinite sets, the freshness hypothesis of allocation (`NSet.Infinite`, `NSet.infinite_univ`, `NSet.infinite_even`). |
+| `NSet.lean` | 108 | The laws of union, difference, disjointness and inclusion of sets of names (`NSet.diff_union_of_subset`, …), and infinite sets, the freshness hypothesis of allocation (`NSet.Infinite`, `NSet.infinite_univ`, `NSet.infinite_even`). |
 | `Cell.lean` | 107 | `Cell K`, the resource of one invariant name: a one-shot label, a disabled and an enabled token (`Cell.fresh`, `Cell.tag`, `Cell.dis`, `Cell.en`), with the laws the registry needs (`Cell.tag_agree`, `Cell.fresh_update_tag`). |
 | `Slots.lean` | 178 | `Slots K`, a cell for every name, shared by both models: one cell (`Slots.single`), the enabled tokens (`Slots.enF`), the unregistered cells (`Slots.pendF`), with the laws the registry asks of them. |
 | `WSat.lean` | 274 | World satisfaction `wsat S d` over a domain `S` at a decoder `d` (`wsatEntry`: closed with its body, or open): opening and closing (`ownI_open`, `ownI_close`), allocation with a label that depends on the name (`ownI_alloc_dep`), the split of a domain (`wsat_union`), locality of the decoder (`DecAgree`, `wsat_congr_on`). |

@@ -74,10 +74,6 @@ theorem disjoint_empty (S : NSet Nm) : Disjoint S empty :=
 theorem empty_subset (S : NSet Nm) : Subset empty S :=
   fun _ h => h.elim
 
-/-- Every set is included in the whole domain. -/
-theorem subset_univ (S : NSet Nm) : Subset S univ :=
-  fun _ _ => trivial
-
 /-! ## Infinite sets -/
 
 /-- The set `N` has a member outside every finite list. This is the freshness hypothesis of
