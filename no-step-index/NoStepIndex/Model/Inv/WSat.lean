@@ -12,8 +12,8 @@ The laws: opening and closing (`ownI_open`, `ownI_close`), allocation with a lab
 depend on the fresh name (`ownI_alloc_dep`), the splitting of a domain into disjoint parts
 (`wsat_union`), and the locality of the decoder: world satisfaction over `S` reads the decoder
 only at the labels admitted by the names of `S`, so decoders that agree there (`DecAgree`) give
-equivalent world satisfaction (`wsat_congr_on`). Two lemmas on big separating conjunctions, which
-hold in any BI, are stated here too (`bigSepL_filter_split`, `bigSepL_and_elim_right`). -/
+equivalent world satisfaction (`wsat_congr_on`). A lemma on big separating conjunctions, which
+holds in any BI, is stated here too (`bigSepL_filter_split`). -/
 
 namespace NoStepIndex
 open Iris BI BigSepL
@@ -196,18 +196,6 @@ theorem bigSepL_filter_split {A : Type _} (Φ : A → PROP) (p : A → Bool) (l 
     ([∗list] x ∈ l, Φ x) ⊣⊢
       ([∗list] x ∈ l.filter p, Φ x) ∗ [∗list] x ∈ l.filter (fun x => !p x), Φ x :=
   (bigSepL_perm (List.filter_append_perm p l).symm).trans bigSepL_append
-
-section bigSepL
-
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K]
-
-variable {A : Type _} {l : List A} {X Y : A → PROP}
-
-/-- Eliminating a conjunction under a big separating conjunction. -/
-theorem bigSepL_and_elim_right : ([∗list] x ∈ l, iprop(X x ∧ Y x)) ⊢ [∗list] x ∈ l, Y x :=
-  BigSepL.bigSepL_mono fun _ => and_elim_r
-
-end bigSepL
 
 /-- World satisfaction over a disjoint union of domains splits into world satisfaction over
 each. -/

@@ -107,10 +107,6 @@ open Classical in
 theorem pendF_apply (S A : NSet Nat) (i : Nat) :
     (pendF S A : Slots K) i = if S i ∧ ¬ A i then Cell.fresh else unit := rfl
 
-/-- No enabled token is the unit. -/
-theorem enF_empty : (enF NSet.empty : Slots K) = unit :=
-  funext fun _ => ite_eq_right id
-
 /-- The enabled tokens of a disjoint union compose. -/
 theorem enF_union (h : NSet.Disjoint E₁ E₂) :
     (enF (NSet.union E₁ E₂) : Slots K) = enF E₁ • enF E₂ := by

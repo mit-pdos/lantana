@@ -6,8 +6,8 @@ import NoStepIndex.ProgramLogic.Judgment.Judgment
 (`ProgramLogic/Judgment/Core.lean`) in the lattice of families (`Lattice.lfp`): the weakest
 precondition for total correctness, proved by Knaster–Tarski induction (`twp_ind`,
 `twp_ind_strong`) where Iris uses Löb induction. Its rules:
-the laws of a fixed point at a value and at a step (`twp_unfold`, `twp_of_toVal_some`,
-`twp_of_toVal_none`, `twp_value`), masked updates and atomic expressions (`fupd_twp`,
+the laws of a fixed point at a value (`twp_unfold`, `twp_of_toVal_some`,
+`twp_value`), masked updates and atomic expressions (`fupd_twp`,
 `twp_atomic`, with proof-mode instances), bind (`twp_bind`) and consequence (`twp_strong_mono`,
 `twp_mono`, `twp_wand`). A total weakest precondition is one against every interface at all
 hypotheses (`twp_gwp`); its adequacy is in `ProgramLogic/Judgment/Total/Adequacy.lean` and
@@ -59,15 +59,6 @@ omit [BIAffine PROP] in
 /-- Unfolding `twp` at a value. -/
 theorem twp_of_toVal_some (h : toVal e = some v) : twp S d E e Φ ⊣⊢ fupd S d E E (Φ v) :=
   wpPre_fp_of_toVal_some twp_unfold h
-
-omit [BIAffine PROP] in
-/-- Unfolding `twp` at a non-value. -/
-theorem twp_of_toVal_none (h : toVal e = none) :
-    twp S d E e Φ ⊣⊢ iprop(∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
-      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ twp S d E e₂ Φ ∗
-          [∗list] ef ∈ efs, twp S d S ef forkPost))) :=
-  wpPre_fp_of_toVal_none twp_unfold h
 
 omit [BIAffine PROP] in
 /-- A value: `twp` is the masked update into the postcondition. -/

@@ -45,8 +45,8 @@ example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF 
       IProp Nat B GF) r :=
   ⟨_, inferInstance⟩
 
-/-- The rank found for it is `Nat.max (Rank.succ 2) (Nat.max 4 (Rank.succ 0))`, checked as `4`
-by evaluation. -/
+/-- The rank found for it is `max (Rank.succ 2) (max 4 (Rank.succ 0))`, checked as `4` by
+evaluation. -/
 example (b : B) (x : Nat → GF (Carrier B GF 2)) (y : Nat → GF (Carrier B GF 0))
     (q : Carrier B GF 4) :
     HasRank (iprop(∀ n : Nat, ⌜n < 5⌝ → ∃ c : Bool, ⌜c = true⌝ ∗
@@ -204,12 +204,8 @@ the unit: its exact depth is `ω`. -/
 example (e : (r : Ordinal.{0}) → GF (Carrier B GF r)) (he : ∀ r, ✓ e r)
     (hu : ∀ r, ¬e r ≼ₒ unit) (k : Nat) :
     ¬Fits (ofNat k) (iprop(∃ n : Nat, flag e n) : IProp Ordinal.{0} B GF) := by
-  intro hF
-  have hc : ✓ (World.point (ofNat k) (e (ofNat k)) : World Ordinal.{0} B GF) :=
-    World.point_valid_iff.mpr (he _)
-  have h := hF _ _ hc unit_valid
-    (by rw [World.proj_point_of_not_lt Std.lt_irrefl, proj_unit])
-    (Pred.exists_holds.mpr ⟨k, Pred.ownM_holds.mpr ⟨hc, ord_refl _⟩⟩)
+  refine not_fits_of_point (Pred.exists_holds.mpr
+    ⟨k, Pred.ownM_holds.mpr ⟨World.point_valid_iff.mpr (he _), ord_refl _⟩⟩) fun h => ?_
   obtain ⟨n, hn⟩ := Pred.exists_holds.mp h
   have h' := (World.ord_iff.mp (Pred.ownM_holds.mp hn).2).2 (ofNat n)
   rw [World.point_snd_self, World.unit_snd] at h'
@@ -222,11 +218,10 @@ end Ordinal
 example : RankLe (1 : Nat) 3 := inferInstance
 example : RankLe (Rank.succ Rank.zero : Nat) 1 := inferInstance
 example : RankLe (Rank.succ (Rank.succ Rank.zero) : Nat) 5 := inferInstance
-example : RankLe (Nat.max (Rank.succ 2) 4 : Nat) 4 := inferInstance
 example : RankLe (max (Rank.succ 2) 4 : Nat) 4 := inferInstance
 
 example : True := by
-  fail_if_success have : RankLe (Nat.max (Rank.succ 2) 4 : Nat) 3 := inferInstance
+  fail_if_success have : RankLe (max (Rank.succ 2) 4 : Nat) 3 := inferInstance
   fail_if_success have : RankLe (2 : Nat) 1 := inferInstance
   trivial
 

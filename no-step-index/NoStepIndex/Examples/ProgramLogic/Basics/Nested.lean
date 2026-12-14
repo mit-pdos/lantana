@@ -39,8 +39,9 @@ variable {B : Type} {GF : Type → Type}
   [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [UCMRA B]
   {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF}
 
-/-- The rank found for the outer body `invP N P ∗ Q` is `Nat.max (Rank.succ 2) 3`, that is `3`:
-the inner handle has the rank `Rank.succ 2` of a handle of a body of rank `2`. -/
+/-- The rank found for the outer body `invP N P ∗ Q` is `Rank.succ 2`, that is `3`: the inner
+handle has the rank `Rank.succ 2` of a handle of a body of rank `2`, and the maximum of two equal
+ranks is simplified. -/
 example (N : Name → Prop) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
     HasRank (iprop(invP N P ∗ Q)) 3 := inferInstance
 
@@ -169,7 +170,7 @@ theorem tok_exclusive {t : B} (ht : ¬✓ (t • t)) : tok (GF := GF) t ∗ tok 
   (Pred.ownM_op _ _).2.trans <| Pred.ownM_invalid _ <| by
     rwa [World.base_op, World.base_valid_iff]
 
-/-- The rank found for the body: `Nat.max 3 1`, that is `3` (the lower rank `3`, the rank `1` of
+/-- The rank found for the body: `max 3 1`, that is `3` (the lower rank `3`, the rank `1` of
 the postcondition, the rank `0` of the program parameters and of the token). -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (t : B) :
     HasRank (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok t)) 3 := inferInstance
@@ -200,18 +201,18 @@ example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : 
 
 /-! ### The predicativity boundary -/
 
-/-- The rank found for a weakest precondition over the names below `6` is `Nat.max 6 1`, that is
+/-- The rank found for a weakest precondition over the names below `6` is `max 6 1`, that is
 `6`: an invariant storing it has its names at rank `6`. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] :
-    HasRank (pwp (below 6) (dec D) ∅ ⊥ (below 6) e Φ) (Nat.max 6 1) := inferInstance
+    HasRank (pwp (below 6) (dec D) ∅ ⊥ (below 6) e Φ) (max 6 1) := inferInstance
 
 /-- The boundary: an invariant storing a weakest precondition over the names below `6` has its
-names at the rank found, `Nat.max 6 1`, outside the names below `6`. So the accessor `invP_acc`
+names at the rank found, `max 6 1`, outside the names below `6`. So the accessor `invP_acc`
 over the domain `below 6`, the one a weakest precondition over the names below `6` runs in, does
 not apply to it: its side condition is false. (The invariant is opened over the names below a
 higher rank, as above.) -/
 example (N : Name → Prop) (hN : ∃ i, N i) :
-    ¬NSet.Subset (nspace (Nat.max 6 1) N : NSet (IName Nat)) (below 6) :=
+    ¬NSet.Subset (nspace (max 6 1) N : NSet (IName Nat)) (below 6) :=
   nspace_not_subset_below hN (by decide)
 
 /-- In general the rank found for a weakest precondition over the names below `b` is a maximum
@@ -231,7 +232,7 @@ variable {B : Type} {GF : Type → Type}
   {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF} [Stratified D]
 
 /-- The rank found for a masked update over the names below `3` with a postcondition of rank `1`
-is `Nat.max 3 1`, that is `3`; with a mask built from `below 3` by a difference. -/
+is `max 3 1`, that is `3`; with a mask built from `below 3` by a difference. -/
 example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) :
     HasRank (fupd (below 3) (dec D) (below 3) (NSet.diff (below 3) (nspace 1 N)) R) 3 :=
   inferInstance
