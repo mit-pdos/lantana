@@ -216,7 +216,8 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels
 -- Examples: Formula (contracts written as formulas: the world, cells; a claim in a
 -- postcondition, the positions of a claim, a slot, a decorator moved along a policy, a list of
--- cells; a library with a private invariant)
+-- cells; the limits of the weakest precondition at what is known, the import of a lower world,
+-- no rewriting under a handle)
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Cells
 import NoStepIndex.Examples.ProgramLogic.Formula.Nested
@@ -224,7 +225,12 @@ import NoStepIndex.Examples.ProgramLogic.Formula.Positions
 import NoStepIndex.Examples.ProgramLogic.Formula.Slot
 import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
 import NoStepIndex.Examples.ProgramLogic.Formula.CellList
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownCall
+import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
 import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
+import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
+import NoStepIndex.Examples.ProgramLogic.Formula.NoRewriteUnderHandle
 -- Examples: Stored
 import NoStepIndex.Examples.ProgramLogic.Stored.StoredCodeFloor
 import NoStepIndex.Examples.ProgramLogic.Stored.TaskQueueFloor
@@ -287,10 +293,6 @@ import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
 
 -- detached until ported (phase 2 of docs/syntax/cris-syntax-plan.md):
--- import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
--- import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownCall
--- import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
--- import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
 -- import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 -- import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
 -- import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink

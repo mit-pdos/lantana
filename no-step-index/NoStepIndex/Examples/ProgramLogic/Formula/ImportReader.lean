@@ -6,26 +6,28 @@ import NoStepIndex.HeapLang.Adequacy
 /-! # Importing a library with a private invariant into the level above
 
 The library of `NoStepIndex/Examples/ProgramLogic/Formula/PrivateReader.lean` keeps the cell `x`,
-which holds `#42`, in a private invariant of the rank `0`, and proves that its reader returns
-`#42`, at every decoder. A client at the HeapLang world of the formula language
-(`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`) uses that theorem in two ways.
+which holds `#42`, in a private invariant of the least rank, and proves that its reader returns
+`#42`, at every decoder. It is stated at any ranks; a client at the HeapLang world of the formula
+language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`) takes it at the ordinals, where
+its private invariant is of the rank `0`, and uses that theorem in two ways.
 
 * **At every global knowledge** (`known_of_cellInv`). The claim of the reader `readClaim f` (the
   call `f #()` at the full mask returns `#42`) is known at the level of the world (`level`) from
   the private invariant: the library's theorem at the decoder of each global knowledge is the
   plain weakest precondition there (`Claims.known_of_plain`).
 * **Once, at what is known, imported by the level above.** The level above (`level1`) is the level
-  of the invariants of the rank `1` above `level` (`Level.invAbove`, one line; `above` says it is
-  above `level`; `NoStepIndex/ProgramLogic/Formula/Import.lean`), with the same `eval`: there is no
-  second evaluation function. A plain weakest precondition at what is known at `level` is a known
-  claim of `level1` (`Level.Above.import_plain`): the library's theorem is used once, at the
-  decoder of what is known below. The client stores a
-  value `f` in the cell `y`, kept by an invariant of the rank `1` next to the imported claim of
-  `f` (`savedCode`, `saved`): the cell is saved from `y ↦ f` and a persistent plain weakest
-  precondition at what is known below (`save`), and its content is loaded and called at the level
-  above, by the imported claim, which runs (`call_saved`, by `Level.Above.run`). The private
-  invariant is allocated in the lower world and moved up (`cellInv_alloc_above`, by
-  `Level.Above.subWorld`).
+  of the rank `1` above `level`, made from the algebras of the same two fragments there
+  (`algebras1`; `Level.above`, one line; `above` says it is above `level`;
+  `NoStepIndex/ProgramLogic/Formula/Import.lean`), with the same `eval`: there is no second
+  evaluation function, and the handles and the connectives are installed there too
+  (`instHandlesLevel1`, `instConnectivesLevel1`). A plain weakest precondition at what is known
+  at `level` is a known claim of `level1` (`Level.Above.import_plain`): the library's theorem is
+  used once, at the decoder of what is known below. The client stores a value `f` in the cell
+  `y`, kept by an invariant of the rank `1` next to the imported claim of `f` (`savedCode`,
+  `saved`): the cell is saved from `y ↦ f` and a persistent plain weakest precondition at what is
+  known below (`save`), and its content is loaded and called at the level above, by the imported
+  claim, which runs (`call_saved`, by `Level.Above.run`). The private invariant is allocated in
+  the lower world and moved up (`cellInv_alloc_above`, by `Level.Above.subWorld`).
 
 The program `let x := ref #42; let y := ref (λ _, !x); (!y) #()` runs at what is known at the
 level above and returns `#42` (`main_wp`); from the empty heap no thread gets stuck and the main
@@ -43,7 +45,9 @@ the plain weakest precondition at what is known is not a known claim of the same
 | Statement | Here |
 |---|---|
 | the claim of the reader; known at every global knowledge | `readClaim`, `known_of_cellInv` |
-| the level above, its claims, what is known there | `level1`, `above`, `C1`, `known1` |
+| the algebras of the rank `1`, the level above | `algebras1`, `level1`, `above` |
+| the fragments installed at the level above | `instHandlesLevel1`, `instConnectivesLevel1` |
+| its claims, what is known there | `C1`, `known1` |
 | the full mask above is the domain above; the weakest precondition there | `full_above`, `wp1` |
 | the saved cell: its code and its invariant | `savedCode`, `saved` |
 | save a value with a plain weakest precondition below | `save` |
@@ -62,6 +66,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
+open Ordinals
 
 /-- The postcondition "the value is `#42`". -/
 abbrev ok (v : Val) : Logic := iprop(⌜answer v⌝)
@@ -77,22 +82,35 @@ theorem known_of_cellInv (x : Loc) : cellInv U x ⊢ known (readClaim (reader x)
 
 /-! ## The level above -/
 
-/-- **The level above**: the invariants of the rank `1` above `level`. -/
-abbrev level1 : Level Mask Exp Val (Name → Prop) Ty Ty.El Base GF (1 : Nat) :=
-  level.invAbove 1 Nat.zero_lt_one
+/-- The algebras of the rank `1`: the handles and the connectives. -/
+def algebras1 :
+    (i : Bool) → Algebra Mask Exp Val sig Base GF (Rank.succ (0 : Ordinal.{0})) (sig.part i)
+  | false => handlesAlgebra
+  | true => logicAlgebra El
+
+/-- **The level above**: the level of the rank `1` above `level`, made from `algebras1`. -/
+abbrev level1 : Level Mask Exp Val sig Base GF (Rank.succ (0 : Ordinal.{0})) :=
+  level.above algebras1 (Rank.lt_succ 0)
+
+/-- The handles are installed at the level above. -/
+instance instHandlesLevel1 : Handles level1 := { instFragmentInHandles with installed := ⟨rfl⟩ }
+
+/-- The connectives are installed at the level above, over the binder codes `Ty TyOps.none`. -/
+instance instConnectivesLevel1 : Connectives level1 El :=
+  { instFragmentInLogic with installed := ⟨rfl⟩ }
 
 /-- The level `level1` is above `level`. -/
-theorem above : level.Above level1 := level.invAbove_above 1 Nat.zero_lt_one
+theorem above : level.Above level1 := level.above_above _ _
 
 /-- The claims of the rank `1`. -/
-abbrev C1 : Type := Claim Mask Exp Val (Name → Prop) Ty Ty.El (Carrier Base GF 1)
+abbrev C1 : Type 1 := Claim Mask Exp Val sig (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))
 
 /-- What is known at the level above. -/
 abbrev known1 : C1 → Logic := level1.known
 
 /-- The full mask is read above as the domain above. -/
 theorem full_above : level1.mask full = level1.domain :=
-  level.invAbove_mask_eq 1 Nat.zero_lt_one rfl
+  level.above_mask_eq algebras1 (Rank.lt_succ 0) rfl
 
 /-- The weakest precondition at what is known above, at the full mask. -/
 abbrev wp1 (e : Exp) (Q : Val → Logic) : Logic :=
@@ -104,17 +122,18 @@ theorem wp_full_above (e : Exp) (Q : Val → Logic) : level1.wp full e Q = wp1 e
   rw [full_above]
 
 /-- The names of the rank `1` are in the domain above. -/
-theorem sub1 : NSet.Subset (nspace 1 NSet.univ) level1.domain := nspace_subset_cut (Rank.lt_succ 1)
+theorem sub1 : NSet.Subset (nspace (Rank.succ (0 : Ordinal.{0})) NSet.univ) level1.domain :=
+  nspace_subset_cut (Rank.lt_succ _)
 
 /-! ## The saved cell -/
 
 /-- **The code of the saved cell**: the cell `y` holds a value `f`, next to the persistent
-imported claim that `f #()` returns `#42`. -/
-def savedCode (y : Loc) :
-    Encoded level1
-      (fun G => iprop(∃ f : Val, y ↦ f ∗ □ (∀ _ : Unit, G (level.promote 1 (readClaim f))))) :=
-  Encoded.cell (L := level1) .val .unit (fun f => iprop(y ↦ f))
-    (fun f => fits_pointsTo 1 y (some f)) (fun f _ => level.promote 1 (readClaim f))
+imported claim that `f #()` returns `#42`. The meaning is stated. -/
+abbrev savedCode (y : Loc) : Encoded level1 :=
+  (Encoded.existsData fun f : Val =>
+    (Encoded.native iprop(y ↦ f) (fits_pointsTo _ y (some f))).sep
+      (Encoded.call (level.promote _ (readClaim f))).box).stated
+    fun G => iprop(∃ f : Val, y ↦ f ∗ □ G (level.promote _ (readClaim f)))
 
 /-- The invariant of the saved cell, of the rank `1`. -/
 abbrev saved (y : Loc) : Logic := (savedCode y).handle NSet.univ
@@ -131,8 +150,7 @@ theorem save (y : Loc) (f : Val) :
   isplitl [Hy]
   · iexact Hy
   imodintro
-  iintro %m
-  have link : level.wp full hl(v(&f) #()) ok ⊢ known1 (level.promote 1 (readClaim f)) :=
+  have link : level.wp full hl(v(&f) #()) ok ⊢ known1 (level.promote _ (readClaim f)) :=
     above.import_plain (readClaim f)
   iapply link
   iexact Hf
@@ -151,10 +169,10 @@ theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
     · iexact Hl
     · iexact Hv
   imodintro
-  have exec : known1 (level.promote 1 (readClaim v)) ⊢ wp1 hl(v(&v) #()) ok :=
+  have exec : known1 (level.promote _ (readClaim v)) ⊢ wp1 hl(v(&v) #()) ok :=
     wp_full_above _ _ ▸ above.run (readClaim v)
   iapply exec
-  iapply Hv $$ %()
+  iexact Hv
 
 /-- **Allocate the private invariant in the lower world**, at the decoder of what is known below,
 and move the update up (`Level.Above.subWorld`). -/

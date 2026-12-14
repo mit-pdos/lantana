@@ -54,16 +54,19 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
+open Ordinals
 
 /-- The claim of `#()` at the full mask, with the postcondition `False`. -/
 abbrev falseClaim : C := Encoded.claim (L := level) full hl(#()) fun _ => Encoded.fact False
 
-/-- The code of the persistent claim `falseClaim`: a call leaf in the persistence modality. -/
-def boxCode : Encoded level (fun G => iprop(□ G falseClaim)) := (Encoded.call falseClaim).box
+/-- The code of the persistent claim `falseClaim`: a call leaf in the persistence modality. The
+meaning is stated. -/
+abbrev boxCode : Encoded level :=
+  (Encoded.call falseClaim).box.stated fun G => iprop(□ G falseClaim)
 
 /-- **No closed weakest precondition has the postcondition `False`**, at any decoder: from the
 empty heap, `#()` returns, and its value would satisfy `False` (`pwp_adequacy_heap`). -/
-theorem not_pwp_false {d : Label Nat Base GF U → Logic}
+theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → Logic}
     (h : ⊢ pwp domain d ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
   (pwp_adequacy_heap (S := domain) (d := d) (φ := fun _ => False)
     h [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
@@ -78,7 +81,7 @@ theorem dec_boxCode {G : Know} (hG : Global G) :
 /-- **The decoders at what is known and at `top` disagree** on any set of names that holds a name
 of the rank `0`: at the label of the call leaf of `falseClaim`, one reads the known claim, the
 other `True`, and the known claim cannot hold. -/
-theorem not_decAgree_top (T : NSet (IName Nat)) {n : Name} (hn : T (0, n)) :
+theorem not_decAgree_top (T : NSet (IName Ordinal.{0})) {n : Name} (hn : T (0, n)) :
     ¬DecAgree T (claims.dec known) (claims.dec top) := by
   intro h
   have a := h (0, n) ⟨0, .inr (Encoded.call (L := level) falseClaim).form⟩ hn rfl

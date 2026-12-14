@@ -57,16 +57,18 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
+open Ordinals
 
 /-- **The claim of the call**: `(λ _, #()) #()`, at the full mask, with the native postcondition
 `x ↦ #0`. -/
 abbrev callClaim (x : Loc) : C :=
   Encoded.claim (L := level) full hl(v(λ _, #()) #()) fun _ => pt x hl_val(#0)
 
-/-- **The ticket**: the claim of the cell `x` at the knowledge, or the cell `y`. -/
-def ticket (x y : Loc) :
-    Encoded level (fun G => iprop(G (cellClaim x) ∨ y ↦ hl_val(#0))) :=
-  (Encoded.call (cellClaim x)).disj (pt y hl_val(#0))
+/-- **The ticket**: the claim of the cell `x` at the knowledge, or the cell `y`. The meaning is
+stated. -/
+abbrev ticket (x y : Loc) : Encoded level :=
+  ((Encoded.call (cellClaim x)).disj (pt y hl_val(#0))).stated
+    fun G => iprop(G (cellClaim x) ∨ y ↦ hl_val(#0))
 
 /-- **The voucher**: the handle of the invariant of the ticket, next to the cell `y`. -/
 abbrev voucher (x y : Loc) : Logic := iprop((ticket x y).handle NSet.univ ∗ y ↦ hl_val(#0))
@@ -170,7 +172,7 @@ from a heap with the cell `y` alone, the ticket is free and the known claim woul
 missing cell `x`. -/
 theorem not_known_of_voucher (hne : x ≠ y) : ¬(voucher x y ⊢ known (callClaim x)) := by
   intro h
-  obtain ⟨b, hb, hb'⟩ := exists_heap_init_one (I := Nat) (GF := GF) (G := Unit)
+  obtain ⟨b, hb, hb'⟩ := exists_heap_init_one (I := Ordinal.{0}) (GF := GF) (G := Unit)
     (heapOf_cellState_self y hl_val(#0))
   have hlk :
       stateInterp (cellState y hl_val(#0)) ∗ x ↦ hl_val(#0) ⊢ (iprop(⌜False⌝) : Logic) := by
@@ -202,7 +204,7 @@ theorem not_known_of_plain_call : ¬(plain (callClaim x) ⊢ known (callClaim x)
 cell `x` and the known claim. -/
 theorem known_call_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : Logic) ⊢ stateInterp (cellState x hl_val(#0)) ∗ known (callClaim x)) := by
-  obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Nat) (GF := GF) (G := Unit)
+  obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Ordinal.{0}) (GF := GF) (G := Unit)
     (heapOf_cellState_self x hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (callClaim_known x))⟩
 
