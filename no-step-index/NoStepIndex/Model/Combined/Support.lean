@@ -1,6 +1,7 @@
 import NoStepIndex.Model.Tower.FitsFix
 import NoStepIndex.Model.Ghost.Labels
 import NoStepIndex.Model.Knowledge.BIKnowledge
+import NoStepIndex.Model.Knowledge.Measure
 
 /-! # Consistent knowledge in the tower
 
@@ -16,7 +17,8 @@ a name of rank `r` (`Stratified`, `Model/Ghost/Labels.lean`): what is known at a
 level is stored one rank below it. The same holds at a cut: the knowledges that fit at `b` are
 closed under the binary meet (`FitsAll.inf`), so if the cut fits at `b`, what is known in the
 world closed at the cut fits at `b` (`fits_knownAt`). A proposition under a hypothesis of the
-meta-logic fits if it fits when the hypothesis holds (`fits_guard`).
+meta-logic (`Lattice.guard`, `Model/Knowledge/Measure.lean`) fits if it fits when the hypothesis
+holds (`fits_guard`).
 
 Two consequences of storage:
 
@@ -37,9 +39,12 @@ open Iris Iris.BI
 
 universe u v
 
-section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
+
+/-! ## What is known at a rank -/
+
+section Known
 variable {C : Type _} {b : I}
 
 /-- The knowledge `G` fits at `b`. -/
@@ -68,17 +73,11 @@ theorem fits_guard {φ : Prop} {P : IProp I B GF} (h : φ → Fits b P) :
     Fits b (Lattice.guard φ P) :=
   Fits.sForall fun _ hp => hp.2 ▸ h hp.1
 
-end
+end Known
 
-end NoStepIndex
+/-! ## What is known at a cut -/
 
-namespace NoStepIndex
-open Iris Iris.BI
-
-universe u v
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)]
+section Cut
 variable {C : Type _} {b : I} {V : (C → IProp I B GF) → C → IProp I B GF}
 
 /-- The knowledges that fit at `b` are closed under the binary meet. -/
@@ -92,19 +91,12 @@ theorem fits_knownAt {u : C → IProp I B GF} (hu : FitsAll b u)
     (hV : ∀ G, FitsAll b G → FitsAll b (V G)) : FitsAll b (knownAt u V) :=
   fits_known (V := Lattice.cutAt u V) fun _ hG => (hV _ (hG.inf hu)).inf hu
 
-end NoStepIndex
+end Cut
 
 /-! ## A change of validity, and the two routes of storage -/
 
-namespace NoStepIndex
-
 section Routes
-open Iris Iris.BI
-
-universe u v
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)]
-  {C : Type _} {r b : I} {V W : (C → IProp I B GF) → C → IProp I B GF}
+variable {C : Type _} {r b : I} {V W : (C → IProp I B GF) → C → IProp I B GF}
 
 /-- **A change of validity that is invisible at the supported knowledges** does not change what
 is known. If `V` preserves fitting at `b` and agrees with `W` at the knowledges that fit at `b`,

@@ -4,18 +4,40 @@ import NoStepIndex.Model.Knowledge.Cut
 
 A well-founded order on the claims is the closing that the model has: it lets a proof of a
 claim use the claims below it of the knowledge that it is proved against, with no step
-(`docs/consistent-knowledge.md`, §1.7, Theorem 7). The *measured* validity of a judgment `T`
-(`measured`) holds of a claim when its judgment holds under the hypothesis that the claims below
-it entail theirs. A knowledge that is consistent for it entails the judgment
-(`le_of_le_measured`: induction on the order, no law of `T`), and so does what is known for it
-at any cut (`knownAt_measured_le`). In the program logic it takes the place of the guard for a
-judgment that is a least fixed point: the claims of total correctness use it
-(`ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
+(`docs/consistent-knowledge.md`, §1.7, Theorem 7).
+
+* `guard φ x`, the element `x` under a hypothesis `φ` of the meta-logic: `x` if `φ` holds, and
+  `⊤` otherwise (`guard_le`, `le_guard`). It fits where `x` fits (`fits_guard`,
+  `Model/Combined/Support.lean`).
+* The *measured* validity of a judgment `T` (`measured`) holds of a claim when its judgment
+  holds under the guard that the claims below it entail theirs. A knowledge that is consistent
+  for it entails the judgment (`le_of_le_measured`: induction on the order, no law of `T`), and
+  so does what is known for it at any cut (`knownAt_measured_le`).
+
+In the program logic it takes the place of the guard for a judgment that is a least fixed point:
+the claims of total correctness use it (`ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
 
 namespace NoStepIndex
 namespace Lattice
 
-section
+/-! ## A hypothesis of the meta-logic -/
+
+section Guard
+variable {M : Type _} [CompleteLattice M]
+
+/-- `x` under the hypothesis `φ`: `x` if `φ` holds, and `⊤` otherwise. -/
+def guard (φ : Prop) (x : M) : M := sInf fun z => φ ∧ z = x
+
+theorem guard_le {φ : Prop} (h : φ) (x : M) : guard φ x ≤ x := sInf_le ⟨h, rfl⟩
+
+theorem le_guard {φ : Prop} {x z : M} (h : φ → z ≤ x) : z ≤ guard φ x :=
+  le_sInf fun _ ⟨hφ, e⟩ => e ▸ h hφ
+
+end Guard
+
+/-! ## The measured validity -/
+
+section Measure
 variable {C M : Type _} [CompleteLattice M]
 
 /-- The *measured* validity for a judgment `T` (the judgment `T y c` of the claim `c` in the
@@ -31,17 +53,7 @@ theorem le_of_le_measured {lt : C → C → Prop} (hwf : WellFounded lt) {T : (C
   induction c using hwf.induction with
   | _ c ih => exact le_trans (h c) (guard_le ih _)
 
-end
-
-end Lattice
-end NoStepIndex
-
-namespace NoStepIndex
-namespace Lattice
-
-section Measure
-variable {C M : Type _} [CompleteLattice M] {lt : C → C → Prop} {T : (C → M) → C → M}
-  {u : C → M}
+variable {lt : C → C → Prop} {T : (C → M) → C → M} {u : C → M}
 
 /-- What is known for the measured validity, at any cut, entails the judgment itself: a claim
 may use the claims below it. -/

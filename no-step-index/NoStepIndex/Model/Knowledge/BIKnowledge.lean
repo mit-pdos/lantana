@@ -14,12 +14,12 @@ need not have a solution (`no_negative_fixpoint`, `Examples/Model/Basics/Negativ
 `known V`, what is known for `V` in the open world, is the meet of the knowledges that `V`
 generates (`Lattice.known`; `Lattice.Generated`: the least class closed under `V` and under
 meets). They are the *global knowledges*: each of them contains what is known
-(`Generated.le`), and what is known is one of them (`generated_known`). There are two rules and
-they are converse to each other (`known_iff`):
+(`known_le_of_generated`), and what is known is one of them (`generated_known`). There are two
+rules and they are converse to each other (`known_iff`):
 
-* *elimination*, `Generated.known_elim : known V c ⊢ V G c` at every global knowledge `G`; in
-  particular at `known V`: what is known is consistent, with no hypothesis (`known_elim`); and at
-  the knowledge where every claim is `True`, the meet of nothing (`known_elim_true`);
+* *elimination*, `known_elim_of_generated : known V c ⊢ V G c` at every global knowledge `G`;
+  in particular at `known V`: what is known is consistent, with no hypothesis (`known_elim`); and
+  at the knowledge where every claim is `True`, the meet of nothing (`known_elim_true`);
 * *introduction*, `known_intro`: a proposition that entails `V G c` at every global knowledge
   `G` entails `known V c`. A proof of a claim is parametric in the knowledge.
 
@@ -54,6 +54,10 @@ export Lattice (Generated)
 
 variable {PROP : Type _} [BI PROP] {C : Type _}
 
+/-! ## What is known -/
+
+section Known
+
 /-- What is known for the validity `V`: the meet of the knowledges that `V` generates
 (`Lattice.known` on the lattice of families of propositions). -/
 def known (V : (C → PROP) → C → PROP) : C → PROP := Lattice.known V
@@ -61,26 +65,26 @@ def known (V : (C → PROP) → C → PROP) : C → PROP := Lattice.known V
 variable {V : (C → PROP) → C → PROP} {G : C → PROP}
 
 /-- A global knowledge contains what is known. -/
-theorem Lattice.Generated.le (h : Generated V G) (c : C) : NoStepIndex.known V c ⊢ G c :=
+theorem known_le_of_generated (h : Generated V G) (c : C) : known V c ⊢ G c :=
   h.known_le c
 
 /-- **Elimination.** What is known is valid at every global knowledge. -/
-theorem Lattice.Generated.known_elim (h : Generated V G) (c : C) :
-    NoStepIndex.known V c ⊢ V G c :=
+theorem known_elim_of_generated (h : Generated V G) (c : C) : known V c ⊢ V G c :=
   h.known_le_apply c
 
 /-- What is known is a global knowledge: the least one. -/
 theorem generated_known : Generated V (known V) := Lattice.generated_known
 
 /-- **What is known is consistent**: its claims are valid at it. -/
-theorem known_elim (c : C) : known V c ⊢ V (known V) c := generated_known.known_elim c
+theorem known_elim (c : C) : known V c ⊢ V (known V) c :=
+  known_elim_of_generated generated_known c
 
 /-- What is known is valid at the knowledge where every claim is `True`: it is a global knowledge,
 the meet of nothing (`Lattice.generated_top`). So a proof of a claim, given at every global
 knowledge, is also given at that one, where the claims of the knowledge say nothing. -/
 theorem known_elim_true (c : C) : known V c ⊢ V (fun _ => iprop(True)) c :=
-  (Lattice.pi_top_eq (PROP := PROP) (A := C) ▸ Lattice.generated_top :
-    Generated V fun _ => iprop(True)).known_elim c
+  known_elim_of_generated (Lattice.pi_top_eq (PROP := PROP) (A := C) ▸ Lattice.generated_top :
+    Generated V fun _ => iprop(True)) c
 
 /-- **Induction on the generation.** A global knowledge has every property that meets of
 families and `V` preserve. -/
@@ -123,7 +127,7 @@ theorem known_fix {P : PROP} {c : C} (h : ∀ G, Generated V G → (P ⊢ G c) �
 
 /-- What is known is what is valid at every global knowledge. -/
 theorem known_iff (c : C) : known V c ⊣⊢ iprop(∀ G, ⌜Generated V G⌝ → V G c) :=
-  ⟨forall_intro fun _ => imp_intro <| pure_elim_right fun hG => hG.known_elim c,
+  ⟨forall_intro fun _ => imp_intro <| pure_elim_right fun hG => known_elim_of_generated hG c,
     known_intro fun G hG => (forall_elim G).trans (pure_imp_elim hG)⟩
 
 /-- Where `V` is monotone on the global knowledges, what is known is a fixed point. -/
@@ -131,12 +135,11 @@ theorem known_exact (hV : ∀ G, Generated V G → ∀ c, V (known V) c ⊢ V G 
     known V c ⊣⊢ V (known V) c :=
   ⟨known_elim c, known_intro fun G hG => hV G hG c⟩
 
-end NoStepIndex
+end Known
 
-namespace NoStepIndex
-open Iris BI
+/-! ## What is known at a cut -/
 
-variable {PROP : Type _} [BI PROP] {C : Type _}
+section KnownAt
 
 /-- What is known for the validity `V` in the world closed at the cut `u`
 (`Lattice.knownAt` on the lattice of families of propositions). -/
@@ -173,5 +176,7 @@ entails it. -/
 theorem knownAt_exact (h : ∀ c, V (knownAt u V) c ⊢ knownAt u V c) (c : C) :
     knownAt u V c ⊣⊢ V (knownAt u V) c :=
   ⟨knownAt_elim c, h c⟩
+
+end KnownAt
 
 end NoStepIndex

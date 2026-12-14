@@ -294,11 +294,11 @@ def known (S : NSet Nm) (J : Iface PROP Nm Expr Val) : C → PROP := NoStepIndex
 
 /-- A global knowledge contains what is known. -/
 theorem Global.le (hG : A.Global S J G) (c : C) : A.known S J c ⊢ G c :=
-  Lattice.Generated.le hG c
+  known_le_of_generated hG c
 
 /-- **Elimination.** A claim that is known is valid at every global knowledge. -/
 theorem Global.known_valid (hG : A.Global S J G) (c : C) : A.known S J c ⊢ A.valid S J G c :=
-  Lattice.Generated.known_elim hG c
+  known_elim_of_generated hG c
 
 /-- What is known is a global knowledge: the least one. -/
 theorem global_known : A.Global S J (A.known S J) := generated_known

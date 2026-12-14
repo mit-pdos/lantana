@@ -126,6 +126,12 @@ theorem inf_le_right {x y : L} : x ⊓ y ≤ y := sInf_le (.inr rfl)
 theorem le_inf {x y z : L} (hy : x ≤ y) (hz : x ≤ z) : x ≤ y ⊓ z :=
   le_sInf fun _ h => h.elim (· ▸ hy) (· ▸ hz)
 
+theorem inf_eq_left' {a b : L} (h : a ≤ b) : a ⊓ b = a :=
+  le_antisymm inf_le_left (le_inf (le_refl a) h)
+
+theorem inf_eq_right' {a b : L} (h : b ≤ a) : a ⊓ b = b :=
+  le_antisymm inf_le_right (le_inf h (le_refl b))
+
 end Basic
 
 /-! ## Instances -/

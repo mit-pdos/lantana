@@ -1,6 +1,6 @@
-import NoStepIndex.Model.Inv.Cell
+import NoStepIndex.Model.Inv.Slots
 import NoStepIndex.Model.Inv.Invariants
-import NoStepIndex.Model.Inv.Plain
+import NoStepIndex.Model.Inv.Soundness
 import NoStepIndex.Model.Ghost.In
 import NoStepIndex.Model.Ghost.Labels
 
@@ -10,16 +10,17 @@ The library of invariants (`Model/Inv/`) is written against an interface, the
 registry. This file gives its instance in the tower, for any world that has the ghost state of
 invariants as a component.
 
-`RegF K` is that ghost state for a type `K` of labels: a cell for every name
-(`Model/Inv/Cell.lean`). The world has it over labels: `[InvIn GF U]`, which
+`RegF K` is that ghost state for a type `K` of labels: the slots of a registry, a cell for every
+name (`Model/Inv/Slots.lean`). The world has it over labels: `[InvIn GF U]`, which
 extends `GhostIn (Over U RegF) GF`. The names are `IName I = I × Name`, the labels
 `Label I B GF U`.
 Every atom of the registry is ownership of that ghost state:
 
 * `tag (r, i) ⟨s, c⟩` is `⌜s = r⌝ ∧ tagAt s i c`, the label of the cell of `i` at rank `r`;
 * `ownD (r, i)` is the disabled token of that cell;
-* `ownE E` and `pend S A` own a family at all ranks at once (`enF E`, `pendF S A`): the enabled
-  tokens of the names in `E`, and the unregistered cells of the names of `S` outside `A`.
+* `ownE E` and `pend S A` own a family at all ranks at once (`enF E`, `pendF S A`, at each rank
+  `Slots.enF` and `Slots.pendF` of the names of that rank): the enabled tokens of the names in
+  `E`, and the unregistered cells of the names of `S` outside `A`.
 
 All eleven laws hold, with no condition on the rest of the world. The last section is the model
 half of adequacy. -/
@@ -35,62 +36,9 @@ universe w u v
 /-- Names local to a rank. -/
 abbrev Name := Nat
 
-/-- The ghost state of the invariants of one rank, for the labels `K`: a cell for every name. -/
-abbrev RegF (K : Type w) : Type w := Name → Cell K
-
-namespace RegF
-variable {K : Type w}
-
-/-- The registry whose only cell is `x`, at the name `i`. -/
-def single (i : Name) (x : Cell K) : RegF K := fun j => if j = i then x else unit
-
-variable {i j : Name} {x y : Cell K}
-
-@[simp] theorem single_self (i : Name) (x : Cell K) : single i x i = x := by simp [single]
-
-theorem single_of_ne (h : j ≠ i) (x : Cell K) : single i x j = unit := by simp [single, h]
-
-theorem single_op (i : Name) (x y : Cell K) : single i x • single i y = single i (x • y) := by
-  funext j
-  show single i x j • single i y j = single i (x • y) j
-  by_cases hj : j = i
-  · subst hj; simp only [single_self]
-  · rw [single_of_ne hj, single_of_ne hj, single_of_ne hj]; exact unit_left_id
-
-theorem single_valid_iff : ✓ single i x ↔ ✓ x := by
-  refine ⟨fun h => single_self i x ▸ h i, fun hx j => ?_⟩
-  by_cases hj : j = i
-  · subst hj; rw [single_self]; exact hx
-  · rw [single_of_ne hj]; exact unit_valid
-
-/-- The cell of a persistent element is persistent. -/
-instance single_coreId (i : Name) (x : Cell K) [CoreId x] : CoreId (single i x) where
-  core_id := by
-    rw [ORA.pcore_eq_core]
-    refine congrArg some (funext fun j => ?_)
-    show core (single i x j) = single i x j
-    by_cases hj : j = i
-    · subst hj; rw [single_self]; exact core_eqv_self x
-    · rw [single_of_ne hj]; exact core_unit
-
-/-- An update of one cell. -/
-theorem single_updV (h : x ~~> y) : UpdV (single i x) (· = single i y) := by
-  intro z hz
-  refine ⟨_, rfl, fun j => ?_⟩
-  have hj := hz j
-  by_cases e : j = i
-  · subst e
-    show ✓ (single j y j • z j)
-    rw [single_self]
-    have hj' : ✓ (x • z j) := by rw [← single_self j x]; exact hj
-    obtain ⟨_, rfl, hv⟩ := UpdV.of_update h (z j) hj'
-    exact hv
-  · show ✓ (single i y j • z j)
-    rw [single_of_ne e]
-    have hj' : ✓ (single i x j • z j) := hj
-    rwa [single_of_ne e] at hj'
-
-end RegF
+/-- The ghost state of the invariants of one rank, for the labels `K`: the slots of a registry,
+a cell for every name. -/
+abbrev RegF (K : Type w) : Type w := Slots K
 
 /-- An invariant name: a rank and a name local to that rank. -/
 abbrev IName (I : Type u) : Type u := I × Name
@@ -111,105 +59,52 @@ end
 section Families
 variable {I : Type u} [Rank I] {B : Type v} {GF U : Type (max u v) → Type (max u v)}
 
-open Classical in
-/-- The enabled tokens of the names in `E`. -/
-def enF (E : NSet (IName I)) (r : I) : RegF (LabelAt B GF U r) :=
-  fun i => if E (r, i) then Cell.en else unit
+/-- The enabled tokens of the names in `E`, at the rank `r`. -/
+def enF (E : NSet (IName I)) (r : I) : RegF (LabelAt B GF U r) := Slots.enF fun i => E (r, i)
 
-open Classical in
-/-- Every name of `S` outside `A` is unregistered. -/
+/-- Every name of `S` outside `A` is unregistered, at the rank `r`. -/
 def pendF (S A : NSet (IName I)) (r : I) : RegF (LabelAt B GF U r) :=
-  fun i => if S (r, i) ∧ ¬ A (r, i) then Cell.fresh else unit
+  Slots.pendF (fun i => S (r, i)) fun i => A (r, i)
 
-variable {E E₁ E₂ S T A A' : NSet (IName I)} {r : I} {i : Name}
-
-open Classical in
-theorem enF_apply (E : NSet (IName I)) (r : I) (i : Name) :
-    (enF E r : RegF (LabelAt B GF U r)) i = if E (r, i) then Cell.en else unit := rfl
-
-open Classical in
-theorem pendF_apply (S A : NSet (IName I)) (r : I) (i : Name) :
-    (pendF S A r : RegF (LabelAt B GF U r)) i =
-      if S (r, i) ∧ ¬ A (r, i) then Cell.fresh else unit := rfl
-
-/-- No enabled token is the unit. -/
-theorem enF_empty (r : I) : (enF NSet.empty r : RegF (LabelAt B GF U r)) = unit :=
-  funext fun _ => ite_eq_right id
+variable {E₁ E₂ S T A A' : NSet (IName I)} {r : I} {i : Name}
 
 /-- The enabled tokens of a disjoint union compose. -/
 theorem enF_union (h : NSet.Disjoint E₁ E₂) :
     (enF (NSet.union E₁ E₂) : (r : I) → RegF (LabelAt B GF U r)) =
-      fun r => enF E₁ r • enF E₂ r := by
-  funext r i
-  show enF (NSet.union E₁ E₂) r i = enF E₁ r i • enF E₂ r i
-  rw [enF_apply, enF_apply, enF_apply]
-  by_cases h₁ : E₁ (r, i) <;> by_cases h₂ : E₂ (r, i)
-  · exact (h _ h₁ h₂).elim
-  all_goals simp [NSet.union, h₁, h₂, unit_left_id, unit_right_id]
+      fun r => enF E₁ r • enF E₂ r :=
+  funext fun _ => Slots.enF_union fun _ => h _
 
 /-- Valid enabled tokens are disjoint. -/
 theorem disjoint_of_valid_enF
     (hv : ∀ r, ✓ (enF E₁ r • enF E₂ r : RegF (LabelAt B GF U r))) : NSet.Disjoint E₁ E₂ :=
-  fun k h₁ h₂ => by
-    have : ✓ ((enF E₁ k.1 : RegF (LabelAt B GF U k.1)) k.2 • enF E₂ k.1 k.2) := hv k.1 k.2
-    rw [enF_apply, enF_apply, ite_eq_left h₁, ite_eq_left h₂] at this
-    exact Cell.not_valid_en_op_en this
+  fun k => Slots.disjoint_of_valid_enF (hv k.1) k.2
 
 /-- `pendF S A` only depends on `A` inside `S`. -/
 theorem pendF_congr (h : ∀ k, S k → (A k ↔ A' k)) :
-    (pendF S A : (r : I) → RegF (LabelAt B GF U r)) = pendF S A' := by
-  funext r i
-  rw [pendF_apply, pendF_apply]
-  by_cases hS : S (r, i)
-  · rw [h _ hS]
-  · rw [ite_eq_right (fun h => hS h.1), ite_eq_right (fun h => hS h.1)]
+    (pendF S A : (r : I) → RegF (LabelAt B GF U r)) = pendF S A' :=
+  funext fun _ => Slots.pendF_congr fun _ hS => h _ hS
 
-/-- The pending cells of a disjoint union of domains compose. -/
+/-- The unregistered cells of a disjoint union of domains compose. -/
 theorem pendF_union (h : NSet.Disjoint S T) :
     (pendF (NSet.union S T) A : (r : I) → RegF (LabelAt B GF U r)) =
-      fun r => pendF S A r • pendF T A r := by
-  funext r i
-  show pendF (NSet.union S T) A r i = pendF S A r i • pendF T A r i
-  rw [pendF_apply, pendF_apply, pendF_apply]
-  by_cases h₁ : S (r, i) <;> by_cases h₂ : T (r, i)
-  · exact (h _ h₁ h₂).elim
-  all_goals by_cases hA : A (r, i) <;> simp [NSet.union, h₁, h₂, hA, unit_left_id, unit_right_id]
+      fun r => pendF S A r • pendF T A r :=
+  funext fun _ => Slots.pendF_union fun _ => h _
 
-/-- A name of the domain that carries a label is not pending. -/
-theorem mem_of_valid_pendF_op_tag {c : LabelAt B GF U r} (hS : S (r, i))
-    (hv : ✓ (pendF S A r • RegF.single i (Cell.tag c))) : A (r, i) := by
-  apply Classical.byContradiction
-  intro hA
-  have : ✓ ((pendF S A r : RegF (LabelAt B GF U r)) i • RegF.single i (Cell.tag c) i) := hv i
-  rw [pendF_apply, RegF.single_self, ite_eq_left ⟨hS, hA⟩] at this
-  exact Cell.not_valid_fresh_op_tag c this
-
-/-- A pending name of the domain splits off its own fresh cell, at its rank. -/
+/-- An unregistered name of the domain splits off its own fresh cell, at its rank. -/
 theorem pendF_eq_op_single (hS : S (r, i)) (hA : ¬ A (r, i)) :
     (pendF S A r : RegF (LabelAt B GF U r)) =
-      pendF S (NSet.union A (NSet.single (r, i))) r • RegF.single i Cell.fresh := by
-  funext j
-  show pendF S A r j = pendF S (NSet.union A (NSet.single (r, i))) r j
-    • RegF.single i Cell.fresh j
-  rw [pendF_apply, pendF_apply]
-  by_cases hj : j = i
-  · subst hj
-    rw [RegF.single_self, ite_eq_left ⟨hS, hA⟩, ite_eq_right (fun h => h.2 (Or.inr rfl)),
-      unit_left_id]
-  · rw [RegF.single_of_ne hj, unit_right_id]
-    congr 1
-    exact propext (and_congr_right fun _ => not_congr
-      ⟨Or.inl, fun h => h.resolve_right fun e => hj (Prod.ext_iff.mp e).2⟩)
+      pendF S (NSet.union A (NSet.single (r, i))) r • Slots.single i Cell.fresh := by
+  unfold pendF
+  rw [Slots.pendF_eq_op_single (S := fun j => S (r, j)) (A := fun j => A (r, j)) hS hA]
+  congr 1
+  exact Slots.pendF_congr fun _ _ => or_congr_right (by simp [NSet.single])
 
 /-- At the other ranks nothing changes. -/
 theorem pendF_of_ne {s : I} (hs : s ≠ r) :
     (pendF S A s : RegF (LabelAt B GF U s)) =
-      pendF S (NSet.union A (NSet.single (r, i))) s := by
-  funext j
-  rw [pendF_apply, pendF_apply]
-  congr 1
-  exact propext (and_congr_right fun _ => not_congr
-    ⟨Or.inl, fun h => h.resolve_right fun e => hs (Prod.ext_iff.mp e).1⟩)
+      pendF S (NSet.union A (NSet.single (r, i))) s :=
+  Slots.pendF_congr fun _ _ =>
+    ⟨Or.inl, fun h => h.resolve_right fun e => hs (Prod.ext_iff.mp e).1⟩
 
 end Families
 
@@ -241,17 +136,17 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 
 /-- Name `i` of rank `r` is registered with the label `c`. -/
 def tagAt (r : I) (i : Name) (c : LabelAt B GF U r) : IProp I B GF :=
-  ownIn (F := Over U RegF) r (RegF.single i (Cell.tag c))
+  ownIn (F := Over U RegF) r (Slots.single i (Cell.tag c))
 
 /-- The point world of the label `c` of the name `i` of rank `r`. -/
 def World.tagPoint (r : I) (i : Name) (c : LabelAt B GF U r) : World I B GF :=
-  World.point r (GhostIn.inj (F := Over U RegF) (RegF.single i (Cell.tag c)))
+  World.point r (GhostIn.inj (F := Over U RegF) (Slots.single i (Cell.tag c)))
 
 /-- The point world of the label `y` of the name `i` of rank `r` owns that label. -/
 theorem tagAt_holds_point {r : I} {i : Name} {y : LabelAt B GF U r} :
     (tagAt r i y).holds (World.tagPoint r i y) :=
   ⟨World.point_valid_iff.2 (GhostIn.valid_inj_iff.2
-    (RegF.single_valid_iff.2 (Cell.tag_valid y))), ord_refl _⟩
+    (Slots.single_valid_iff.2 (Cell.tag_valid y))), ord_refl _⟩
 
 /-- The point world of the label `y` of the name `i` of rank `r` owns no other label of rank `r`:
 a label of rank `r` owned there is `y`, at `i`. -/
@@ -261,28 +156,28 @@ theorem eq_of_tagAt_holds_point {r : I} {i j : Name} {x y : LabelAt B GF U r}
   unfold World.tagPoint at h₁
   rw [World.point_snd_self, World.point_snd_self] at h₁
   have h₂ := GhostIn.ord_of_inj_ord (F := Over U RegF) (GF := GF) h₁ j
-  rw [RegF.single_self] at h₂
+  rw [Slots.single_self] at h₂
   by_cases hj : j = i
   · subst hj
-    rw [RegF.single_self] at h₂
+    rw [Slots.single_self] at h₂
     exact ⟨rfl, Cell.eq_of_tag_inc_tag (OrdInc.ord_inc h₂)⟩
-  · rw [RegF.single_of_ne hj] at h₂
+  · rw [Slots.single_of_ne hj] at h₂
     exact (Cell.not_tag_ord_unit x h₂).elim
 
 /-- The disabled token of the name `i` of rank `r`. -/
 def disAt (r : I) (i : Name) : IProp I B GF :=
-  ownIn (F := Over U RegF) r (RegF.single i (Cell.dis : Cell (LabelAt B GF U r)))
+  ownIn (F := Over U RegF) r (Slots.single i (Cell.dis : Cell (LabelAt B GF U r)))
 
 /-- A label is persistent. -/
 instance tagAt_persistent (r : I) (i : Name) (c : LabelAt B GF U r) :
     Persistent (tagAt r i c : IProp I B GF) :=
-  inferInstanceAs (Persistent (ownIn (F := Over U RegF) r (RegF.single i (Cell.tag c))))
+  inferInstanceAs (Persistent (ownIn (F := Over U RegF) r (Slots.single i (Cell.tag c))))
 
 /-- Two labels of one name agree. -/
 theorem tagAt_agree {r : I} {i : Name} {c c' : LabelAt B GF U r} :
     (tagAt r i c ∗ tagAt r i c' : IProp I B GF) ⊢ ⌜c = c'⌝ :=
   (ownIn_op (F := Over U RegF)).2.trans <| ownIn_valid.trans <| pure_mono fun hv => by
-    rw [RegF.single_op, RegF.single_valid_iff] at hv
+    rw [Slots.single_op, Slots.single_valid_iff] at hv
     exact Cell.tag_agree hv
 
 /-- The registry of the tower. A name `(r, i)` takes a label of its own rank `r`, which is
@@ -309,7 +204,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
   tag_admits := and_elim_l
   ownE_empty := by
     rw [show (enF NSet.empty : (r : I) → RegF (LabelAt B GF U r)) = fun r => unit from
-      funext enF_empty]
+      funext fun _ => Slots.enF_empty]
     exact ownGhostIn_unit (F := Over U RegF)
   ownE_union h := by
     rw [enF_union h]
@@ -319,7 +214,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
       ownGhostIn_valid.trans <| pure_mono disjoint_of_valid_enF
   ownD_exclusive := by
     refine (ownIn_op (F := Over U RegF)).2.trans (ownIn_valid.trans (pure_elim' fun hv => ?_))
-    rw [RegF.single_op, RegF.single_valid_iff] at hv
+    rw [Slots.single_op, Slots.single_valid_iff] at hv
     exact (Cell.not_valid_dis_op_dis hv).elim
   pend_congr h := by
     rw [pendF_congr h]
@@ -333,12 +228,12 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     iintro ⟨Hp, %hs, Ht⟩
     subst hs
     ihave %hv := ownGhostIn_ownIn_valid (F := Over U RegF) (r := s)
-      (a := RegF.single i (Cell.tag x)) $$ [Hp Ht]
+      (a := Slots.single i (Cell.tag x)) $$ [Hp Ht]
     · isplitl [Hp]
       · iexact Hp
       · unfold tagAt; iexact Ht
     ipureintro
-    exact mem_of_valid_pendF_op_tag hk hv
+    exact Slots.mem_of_valid_pendF_op_tag (A := fun j => A (s, j)) hk hv
   pend_alloc {S A k c} hk hA hadm := by
     obtain ⟨r, i⟩ := k
     obtain ⟨s, x⟩ := c
@@ -347,10 +242,10 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     iintro H
     icases (ownGhostIn_split (F := Over U RegF) (pendF_eq_op_single hk hA)
       (fun s hs => pendF_of_ne hs)).1 $$ H with ⟨Hp, Hf⟩
-    have hup : UpdV (RegF.single i (Cell.fresh : Cell (LabelAt B GF U s)))
-        (· = (RegF.single i (Cell.tag x) : RegF (LabelAt B GF U s)) •
-          (RegF.single i Cell.dis : RegF (LabelAt B GF U s))) := by
-      rw [RegF.single_op]; exact RegF.single_updV (Cell.fresh_update_tag x)
+    have hup : UpdV (Slots.single i (Cell.fresh : Cell (LabelAt B GF U s)))
+        (· = (Slots.single i (Cell.tag x) : RegF (LabelAt B GF U s)) •
+          (Slots.single i Cell.dis : RegF (LabelAt B GF U s))) := by
+      rw [Slots.single_op]; exact UpdV.of_update (Slots.single_update (Cell.fresh_update_tag x))
     imod ownIn_updV_eq (F := Over U RegF) hup $$ Hf with Ht
     icases (ownIn_op (F := Over U RegF)).1 $$ Ht with ⟨Ht, Hd⟩
     imodintro
@@ -405,10 +300,6 @@ def initW (b : B) (S : NSet (IName I)) : World I B GF :=
   World.base b • (World.ghostIn (F := Over U RegF) (pendF S NSet.empty) •
     World.ghostIn (F := Over U RegF) (enF S))
 
-/-- An unregistered name with its enabled token is valid. -/
-private theorem Cell.fresh_op_en_valid {K : Type _} : ✓ (Cell.fresh • Cell.en : Cell K) :=
-  ⟨trivial, trivial, trivial⟩
-
 /-- The initial resource is valid if its base is. -/
 theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S : World I B GF) := by
   unfold initW
@@ -423,7 +314,7 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
     refine GhostIn.valid_inj_iff.2 fun i => ?_
     show ✓ ((pendF S NSet.empty r : RegF (LabelAt B GF U r)) i •
       (enF S r : RegF (LabelAt B GF U r)) i)
-    rw [pendF_apply, enF_apply]
+    rw [pendF, enF, Slots.pendF_apply, Slots.enF_apply]
     by_cases hS : S (r, i)
     · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]; exact Cell.fresh_op_en_valid
     · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]; exact unit_valid
