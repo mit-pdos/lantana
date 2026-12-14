@@ -22,18 +22,12 @@ circular kind: persistent code that is safe assuming it is handed itself, and th
 step-indexed logic writes the same equation with a later on the inner occurrence and solves it
 by contractiveness.
 
-Here a resource refers to code in one of the ways that are monotone:
-
-* through the family of an interface, which occurs only positively (`Iface`, a monotone
-  operator; `ProgramLogic/Judgment/WeakestPre.lean`): the stored code calls an operation and does not hold
-  the resource of its implementation;
-* through a token of a code table, which is first-order (`Examples/ProgramLogic/Tokens/Closures.lean`,
-  `Examples/ProgramLogic/Tokens/TokenQueue.lean`): the resource holds a name of the code, and the one table holds
-  the judgments;
-* through a floor, when the code uses only what has a rank at most that of the store
-  (`Model/Tower/Floor.lean`): then the resource does not mention an interface at all. -/
+The theory does not solve the equation: consistent knowledge keeps the claims that are justified
+at every knowledge that the specification generates, and a claim is run only after a step of a
+program (`docs/two-foundations.md` §3; `docs/consistent-knowledge.md` §2.1). -/
 
 namespace NoStepIndex
+namespace Limits.NegativeFixpoint
 open Iris Iris.BI Iris.ProofMode
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP]
@@ -58,4 +52,5 @@ theorem no_negative_fixpoint (hcons : ¬ ((iprop(True) : PROP) ⊢ iprop(False))
   rintro ⟨P, hP⟩
   exact hcons (true_emp.1.trans (curry hP))
 
+end Limits.NegativeFixpoint
 end NoStepIndex

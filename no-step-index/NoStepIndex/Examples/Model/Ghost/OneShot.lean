@@ -53,9 +53,6 @@ instance shot_coreId : ORA.CoreId shot := ⟨rfl⟩
 /-- A pending token is not shot. -/
 theorem not_valid_pending_op_shot : ¬✓ (pending • shot) := id
 
-/-- A shot token is duplicable. -/
-theorem shot_op_shot : shot • shot = shot := rfl
-
 /-- A frame compatible with a pending or shot token is compatible with a shot one. -/
 theorem valid_shot_op_of_valid_op (hx : x = pending ∨ x = shot) (h : ✓ (x • z)) :
     ✓ (shot • z) := by

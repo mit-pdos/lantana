@@ -5,9 +5,9 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback on a flat world
 
-The callback of `NoStepIndex/Examples/ProgramLogic/Foundations/Callback.lean` on a world with no
-ranks at all: the flat world of `NoStepIndex/Model/Inv/Flat.lean` over the heap, whose labels are
-the locations. Nothing here mentions a rank, a fitting or a floor.
+The callback of `Examples/ProgramLogic/Foundations/Callback.lean` on a world with no ranks at
+all: the flat world of `Model/Inv/Flat.lean` over the heap, whose labels are the locations
+(`docs/two-foundations.md` §3). Nothing here mentions a rank, a fitting or a floor.
 
 The label of the invariant of the cell `l` is `l` itself, and the decoder at a knowledge `G` is
 the body of the cell, `body G` (`cells`). So the equation that the interface asks of the decoder

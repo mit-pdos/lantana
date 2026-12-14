@@ -5,8 +5,8 @@ import NoStepIndex.Model.Ghost.Labels
 
 /-! # First-order ghost state with names
 
-The base `B` of the world is first-order ghost state: it holds no proposition, and owning it fits
-at every rank. It has the structure of the ghost state of the ranks. A library asks that its
+The base `B` of the world is first-order ghost state (`docs/two-foundations.md` §2): it holds no
+proposition, and owning it fits at every rank. It has the structure of the ghost state of the ranks. A library asks that its
 algebra be a component of the base (`BaseIn A B`), and the base of a development is the product
 of the algebras of its libraries. With names, the component is the finite maps from ghost names
 to the algebra (`BNamed A`), `ownBaseNamed γ a` owns `a` under the name `γ`, and a fresh name

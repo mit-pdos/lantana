@@ -4,14 +4,14 @@ import NoStepIndex.Examples.Model.Ghost.OneShot
 
 /-! # A stored update: a knowledge that is no judgment, stored at the rank it speaks of
 
-The example of `docs/consistent-knowledge.md`, §2.1 ("What the model gives without a step"), and
-the first of the two examples that test the model alone. It mentions no program: its imports
-reach the logic, the invariants, the tower and consistent knowledge, and no language, no
-judgment and no claims about code.
+The two foundations combined in the model, with no program (`docs/two-foundations.md` §4; the
+example of `docs/consistent-knowledge.md` §2.1). Its imports reach the logic, the invariants, the
+tower and consistent knowledge, and no language, no judgment and no claims about code. It tests
+`fits_known` and `fits_fupd`.
 
 **What is shown.** The model gives impredicativity by itself. A masked update over the world of
 rank `r`, which opens the invariants of rank `r`, is what is known for its validity
-(`known`, `NoStepIndex/Model/Knowledge/BIKnowledge.lean`). It is stored in an invariant of rank
+(`known`, `Model/Knowledge/BIKnowledge.lean`). It is stored in an invariant of rank
 `r`, and it opens that invariant when it runs. Whoever takes it out of the invariant, outside the
 proofs of claims, runs it. The proof of a claim may hold a stored claim, move it and put it
 back, and may not run it. There is no step-index, no later and no step of a program.
@@ -22,7 +22,7 @@ back, and may not run it. There is no step-index, no later and no step of a prog
   is `pending` (exclusive) or `shot` (persistent), and `pending ~~> shot` (`own_pending_shot`).
 * The claims (`Claim`): `finish`, the update that shoots the token, and `copy N c`, the update
   that copies the claim `c` of a slot into a fresh slot in the namespace `N`. Their
-  postconditions (`post r`) are `own shot` and the handle of the new slot.
+  postconditions (`post r`) are `own shot` and the handle of the fresh slot.
 * The names (`SlotLabel`) are the slots `slot c`. At a knowledge
   `G : Claim → SProp I`, the slot `slot c` of rank `r` holds the token and the claim
   (`slotDec r G`; at the other ranks it holds `True`, which fits everywhere):
@@ -36,11 +36,11 @@ back, and may not run it. There is no step-index, no later and no step of a prog
       valid r G c = fupd (below b) (dec (slotDec r G)) (below b) (below b) (post r c)
 
   World satisfaction at `dec (slotDec r G)` is on both sides of the wand, so such an update is
-  neither monotone nor antitone in its world (`NoStepIndex/Examples/Model/Labels/WorldUpdate.lean`).
-  This is the mixed regime: no variance of `valid r` is used anywhere below.
+  neither monotone nor antitone in its world (`Examples/Model/Limits/WorldUpdate.lean`). This
+  is the mixed regime: no variance of `valid r` is used anywhere below.
 * `update r := known (valid r)`: the stored updates of rank `r`.
 
-**The three points of the note.**
+**Three points.**
 
 1. *It can be stored.* At a knowledge that fits at `b` the decoder is stratified
    (`stratified_slotDec`), so the validity fits at `b` (`fits_valid`, by `fits_fupd`), so what
@@ -54,8 +54,8 @@ back, and may not run it. There is no step-index, no later and no step of a prog
 3. *The condition is on the proof that puts it in.* `finish_update`, by `known_intro` from
    `finish_valid` at every global `G`: the update opens the slot that stores it, shoots the token
    that it finds there, and puts back the claim `G finish` that it finds there, without running
-   it. `copy_update`: the update moves the claim `G c` of a slot into a new slot, without running
-   it.
+   it. `copy_update`: the update moves the claim `G c` of a slot into a fresh slot, without
+   running it.
 
 **The closed instance** (`main`, at `I := Nat` and `r := 0`). From `own pending`: allocate the
 slot of `finish` from a body proved from its own handle (`slotInv_alloc_self` with `finish_update`;
@@ -76,29 +76,15 @@ runs what it finds there. The proof of a claim is given at every global knowledg
 it finds is `G finish`, which unfolds at `update r` (`known_elim`) and not at `G`. The knowledge at
 which every claim is `True` is global: it is the meet of nothing (`Lattice.generated_top`,
 `Lattice.pi_top_eq`). So what is known is valid at it (`known_elim_true`,
-`NoStepIndex/Model/Knowledge/BIKnowledge.lean`), where a slot holds its token and nothing else
-(`update_valid_true`): a stored claim gives the proof of a claim nothing to run. The update that
-runs itself is the first case. It is allowed by a measure, which is order theory and belongs to
-the model (the claims ordered by a
-well-founded relation, the validity `Lattice.measured`, closed by `Lattice.le_of_le_measured`;
-`NoStepIndex/Examples/Model/Knowledge/MeasuredUpdate.lean`), or by a step of a program, the guard
-that the program logic adds (`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`). Without either it has to
-be refused: an update has no step, and a stored update that runs itself is a circular proof with
-nothing between the assumption and its use (`NoStepIndex/Examples/Model/Basics/NegativeFixpoint.lean`).
-No negative theorem is proved here.
-
-## What was awkward
-
-* *The decoder at one rank.* The slots carry the knowledge at rank `r` only, by a classical `if`
-  on the rank (`slotDec_slot`, `slotDec_self`); the accessor and the allocations are restated
-  with the `if` reduced (`slotInv_acc`, `slotInv_alloc`, `slotInv_alloc_self`), and need the
-  world, the signature and the decoder given (`(GF := Over SU RegF) (U := SU)`,
-  `(D := slotDec r G)`), as in `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`.
-* *Definitions in proof-mode goals.* `valid` and `post` are unfolded before `iintro`; a
-  postcondition `post r (.copy N c)` is not seen as a handle until it is restated
-  (`slot_run_copy`).
-* *Numerals for ranks.* `iapply` does not identify `below (Rank.succ 0)` with `below 1`; `main` is
-  proved at `Rank.succ 0` and closed by `exact`. -/
+`Model/Knowledge/BIKnowledge.lean`), where a slot holds its token and nothing else
+(`update_valid_true`, `slotDec_true`): a stored claim gives the proof of a claim nothing to run.
+The update that runs itself is the first case. It is allowed by a measure, which is order theory
+and belongs to the model (the claims ordered by a well-founded relation, the validity
+`Lattice.measured`, closed by `Lattice.le_of_le_measured`), or by a step of a program, the guard
+that the program logic adds (`ProgramLogic/Knowledge/Claims.lean`;
+`docs/consistent-knowledge.md` §1.7). Without either it has to be refused: an update has no step,
+and a stored update that runs itself is a circular proof with nothing between the assumption and
+its use (`Examples/Model/Limits/NegativeFixpoint.lean`). No negative theorem is proved here. -/
 
 noncomputable section
 
@@ -139,7 +125,7 @@ abbrev tokState : SProp I := iprop(own .pending ∨ own .shot)
 the namespace `N`. -/
 abbrev slotInv (N : Name → Prop) (r : I) (c : Claim) : SProp I := invU N r (SlotLabel.slot c)
 
-/-- The postcondition of a claim of rank `r`: the shot token, or the handle of the new slot. -/
+/-- The postcondition of a claim of rank `r`: the shot token, or the handle of the fresh slot. -/
 def post (r : I) : Claim → SProp I
   | .finish => own .shot
   | .copy N c => slotInv N r c
@@ -299,7 +285,7 @@ theorem slot_run :
       (below (Rank.succ r)) (below (Rank.succ r)) (post r c) :=
   slot_run_of known_elim
 
-/-- The client runs a `copy`, takes the claim out of the new slot and runs it. -/
+/-- The client runs a `copy`, takes the claim out of the fresh slot and runs it. -/
 theorem slot_run_copy :
     slotInv N' r (.copy N c) ⊢ fupd (below (Rank.succ r)) (dec (slotDec r (update r)))
       (below (Rank.succ r)) (below (Rank.succ r)) (post r c) := by
@@ -334,7 +320,7 @@ theorem finish_update : slotInv N r .finish ⊢ update r .finish :=
   known_intro fun _ _ => finish_valid
 
 /-- **The update `copy N c` is valid at every knowledge.** It opens a slot of `c`, shoots its
-token, takes the claim `G c` and puts it back, and allocates a new slot of `c` in `N` that holds
+token, takes the claim `G c` and puts it back, and allocates a fresh slot of `c` in `N` that holds
 the shot token and the same claim: it moves `G c` without running it. -/
 theorem copy_valid (hN : NSet.Infinite N) : slotInv N' r c ⊢ valid r G (.copy N c) := by
   unfold valid post

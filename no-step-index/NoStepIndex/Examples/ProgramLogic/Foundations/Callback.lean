@@ -5,7 +5,7 @@ import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 One proof of a callback that stores itself in a cell and runs the previous occupant, by
 consistent knowledge alone: no rank, no fitting, no model of the registry
-(`docs/consistent-knowledge.md`, §2.3). The logic is any separation logic `PROP` with a registry
+(`docs/two-foundations.md` §3; `docs/consistent-knowledge.md` §2.3). The logic is any separation logic `PROP` with a registry
 of invariants (`Registry PROP Nm K`) and a heap (`HeapG PROP Loc (Option Val)`).
 
 **The interface.** A `Layout` gives a domain of names, for world satisfaction and the masks; a
@@ -20,7 +20,7 @@ list that admit the label of any cell, and that the decoder at the label of a ce
 `decode G (code l) = body G l`, at the global knowledges (`Claims.Global`): the knowledges that
 validation generates, against which a claim is proved. It asks nothing at any other knowledge and
 says nothing of how the equation holds. A layout whose decoder is the body itself realizes it by
-`rfl` (`NoStepIndex/Examples/ProgramLogic/Foundations/CallbackFlat.lean`).
+`rfl` (`Examples/ProgramLogic/Foundations/CallbackFlat.lean`).
 
 **The proof.** `exchange l`, that is `rec self _ := xchg(#l, self) #()`, puts itself in the cell
 and calls the previous occupant, which may be itself. It is a task (`Realizes.exchange_task`) by
