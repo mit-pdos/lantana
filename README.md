@@ -104,6 +104,8 @@ which forks a thread that sets a flag and waits for the flag.
 | `Lantana/HeapLang/Examples` | HeapLang's case studies (below), a closed world `ExGF` for end-to-end theorems |
 | `Lantana/ToyMach` | a toy machine with a power thread, two harts and a device per era, whose threads crash together at a power cut and emit events: the language and its fairness assumptions, a state interpretation with a ledger of the threads' bills and their fuel, the base lemmas, the rules for single instructions, each era as a group of the crash registry with the power-on and the power cut on it, and its end-to-end theorem with three safety items and two liveness items (`toy_theorem`, `toy_corollary`); see `docs/toymach.md` |
 
+`no-step-index/` is a separate package, a separation logic with no step index: see [its README](no-step-index/README.md).
+
 ## Case studies (`Lantana/HeapLang/Examples`)
 
 All are proved; the clients have end-to-end corollaries through the adequacy theorems.

@@ -25,8 +25,8 @@ foundations (`docs/two-foundations.md`, §4). The language is open: its operatio
   variables have the names of this file, opened by `open Formula.Notation`.
 
 The pattern of a fragment, of its membership in a signature and of the local reduction law below
-follows CRIS (`CRIS/CRIS/Lib/SAT.lean`: `SAT.t` for a fragment, `GAT.inG` for `FragmentIn`,
-`GATIntp.inG` for `AlgebraIn`, `SATRed.cur` for `Level.reduce`).
+follows CRIS-lean (`CRIS/CRIS/Lib/SAT.lean`, see `NOTICE`): its SAT.t, GAT.inG, GATIntp.inG and
+SATRed.cur are `Fragment`, `FragmentIn`, `AlgebraIn` and `Level.reduce` here.
 
 **Levels.** A *level* (`Level`) gives the meaning of a signature at the rank `r`: one *algebra*
 per slot (`Algebra`: the meaning of the operations of a fragment, from the formulas at its

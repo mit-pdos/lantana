@@ -1,0 +1,50 @@
+# The findings of the naming lint (scripts/naming-lint.sh) that stay. An entry is a line
+# `name: message`, as the lint prints a finding after its `path:line: `, where `*` stands for any
+# text. The comment above a group of entries is their reason. A finding that no entry matches, an
+# entry that matches no finding, and an entry with no comment above it fail the lint.
+
+# The formula world of the examples is the namespace of its file
+# (Examples/ProgramLogic/Formula/World.lean), as every example declares in
+# `NoStepIndex.<Directory>.<File>`: the formula world of the documents, not the type `World`.
+NoStepIndex.Formula.World.*: in `NoStepIndex.Formula.World`, which mirrors `NoStepIndex.World` (put it in `NoStepIndex.World`)
+
+# The file also proves `exchange_known` and `exchange_safe`: the prefix says which program.
+NoStepIndex.Formula.Factorial.factorial_known: repeats its namespace `Factorial` (write `known`)
+NoStepIndex.Formula.Factorial.factorial_main: repeats its namespace `Factorial` (write `main`)
+NoStepIndex.Formula.Factorial.factorial_result: repeats its namespace `Factorial` (write `result`)
+
+# An operator on the lattice `Bool → Prop` (the validity of the two claims), named after
+# `Claims.valid`.
+NoStepIndex.Foundations.TwoClaims.valid: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
+
+# An order relation, named as `Nat.lt`.
+NoStepIndex.Knowledge.KnotFactorial.factLt: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
+
+# `Generated V (known V)` and `A.Global S J (A.known S J)`, named predicate first as Mathlib's
+# `isClosed_closure`; the families `Generated.known_*` and `Global.known_*` take a hypothesis
+# `Generated V y` or `A.Global S J G` by dot notation, and these theorems take none.
+NoStepIndex.Lattice.generated_known: beside the family `Generated.known…` (write `Generated.known`)
+NoStepIndex.Claims.global_known: beside the family `Global.known…` (write `Global.known`)
+
+# A type, the names local to a rank (`Nat`), not a namespace constant.
+NoStepIndex.Name: namespace constant `N…` (write `fooN`)
+
+# With `ofPred`, a cast between an element of a carrier and the predicate on the world below that
+# it stands for: a conversion, named `toX`.
+NoStepIndex.toPred: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
+
+# Mathlib's pair: `le_rfl` takes its element implicitly.
+NoStepIndex.Rank.le_refl: same statement as Rank.le_rfl (keep one name)
+NoStepIndex.Rank.le_rfl: same statement as Rank.le_refl (keep one name)
+
+# One statement by the two routes of the table of positions, a negative position and a mixed one.
+NoStepIndex.Formula.Positions.wrapper_run_plain: same statement as Formula.Positions.wrapper_run_known (keep one name)
+NoStepIndex.Formula.Positions.wrapper_run_known: same statement as Formula.Positions.wrapper_run_plain (keep one name)
+
+# One closed result of Landin's factorial, by a decoder written by hand and by codes.
+NoStepIndex.Formula.Factorial.factorial_result: same statement as Knowledge.KnotFactorial.main_result (keep one name)
+NoStepIndex.Knowledge.KnotFactorial.main_result: same statement as Formula.Factorial.factorial_result (keep one name)
+
+# One program, the callback that stores itself, safe on the flat world and at the formula world.
+NoStepIndex.Formula.Factorial.exchange_safe: same statement as Foundations.CallbackFlat.demo_safe (keep one name)
+NoStepIndex.Foundations.CallbackFlat.demo_safe: same statement as Formula.Factorial.exchange_safe (keep one name)
