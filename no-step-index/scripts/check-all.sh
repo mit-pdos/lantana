@@ -15,7 +15,8 @@
 #   4. the review guide lists every file once, with its number of lines (scripts/check-guide.py)
 #   5. Batteries' linters (scripts/LintAll.lean): five intended findings, listed there
 #   6. the axioms (scripts/Axioms.lean): none declared; the closed theorems and the main theorems
-#      of the model use propext, Classical.choice, Quot.sound only
+#      (of the model, of the rules of positions and of the formula language, and its limits) use
+#      propext, Classical.choice, Quot.sound only
 set -u
 cd "$(dirname "$0")/.."
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-8}"

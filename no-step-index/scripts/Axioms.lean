@@ -13,12 +13,16 @@ It prints the axioms declared in a module of the package (none), and the axioms 
 theorems and the main theorems of the model depend on (`propext`, `Classical.choice`,
 `Quot.sound`), with any other one and the theorem that uses it. A closed theorem is one whose
 name has a component containing `safe`, `adequacy` or `soundness`: the statements about
-executions, which use the rules of the logic. The main theorems of the model are the ones of
-`mainTheorems`, by their full names: ghost state and what a rank stores, what is known and its
-characterization by robust knowledge, saved propositions, invariants as an instance of ghost
-state in the tower and on a flat world, and the heap and tokens as components of the base, which
-the pattern does not find (`fupd_soundness` is in both). A name of that list that is not a
-constant is an error of this file.
+executions, which use the rules of the logic. The main theorems are the ones of `mainTheorems`,
+by their full names, which the pattern does not find (`fupd_soundness` is in both). Of the model:
+ghost state and what a rank stores, what is known and its characterization by robust knowledge,
+saved propositions, invariants as an instance of ghost state in the tower and on a flat world,
+where the two foundations meet, and the heap and tokens as components of the base. Of the program
+logic: the rules of a claim in a position, and the formula language above the combination (the
+reading of a formula, a call leaf at a global knowledge, a known claim runs, codes, the variance
+traversal, the level above). And its limits, which are examples: the plain weakest precondition at
+what is known does not give the known claim, and there is no import within one rank. A name of
+that list that is not a constant is an error of this file.
 -/
 
 /-- The constant `n` is declared in a module of the package. -/
@@ -33,8 +37,8 @@ def closedName (n : Name) : Bool :=
   (s.splitOn "safe").length > 1 || (s.splitOn "adequacy").length > 1
     || (s.splitOn "soundness").length > 1
 
-/-- The main theorems of the model, by their full names (a name literal that is not a constant
-does not elaborate). -/
+/-- The main theorems, by their full names (a name literal that is not a constant does not
+elaborate). -/
 def mainTheorems : Array Name := #[
   -- ghost state: ownership, components, names, labels (`Model/Ghost/`)
   ``NoStepIndex.own_alloc, ``NoStepIndex.ownIn_updV, ``NoStepIndex.not_fits_ownIn,
@@ -54,7 +58,23 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
   ``NoStepIndex.two_routes,
   -- the heap and tokens, components of the base (`Model/Heap/`, `Model/Tokens/`)
-  ``NoStepIndex.instHeapG, ``NoStepIndex.instTokenG]
+  ``NoStepIndex.instHeapG, ``NoStepIndex.instTokenG,
+  -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
+  ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subworld,
+  ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,
+  -- the formula language above the combination (`ProgramLogic/Formula/`)
+  ``NoStepIndex.Formula.Level.fits_eval, ``NoStepIndex.Formula.Level.read_call,
+  ``NoStepIndex.Formula.Level.run, ``NoStepIndex.Formula.Level.subWorld,
+  ``NoStepIndex.Formula.Encoded.execute, ``NoStepIndex.Formula.Strategy.sound,
+  ``NoStepIndex.Formula.Level.eval_mono, ``NoStepIndex.Formula.Level.Above.import_plain,
+  -- its limits (`Examples/ProgramLogic/Formula/`): the plain weakest precondition at what is
+  -- known does not give the known claim, nor the rules of the negative and mixed positions; no
+  -- import within one rank
+  ``NoStepIndex.FormulaWorld.PlainNotKnown.not_known_of_plain,
+  ``NoStepIndex.FormulaWorld.PlainNotKnown.not_negative_elim_plain,
+  ``NoStepIndex.FormulaWorld.PlainNotKnown.not_mixed_intro_plain,
+  ``NoStepIndex.FormulaWorld.PlainNotKnownCall.not_known_of_plain_call,
+  ``NoStepIndex.FormulaWorld.NoSameRankImport.not_subWorld_top]
 
 run_cmd do
   let env ← getEnv
