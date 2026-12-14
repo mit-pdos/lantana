@@ -22,7 +22,7 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 
 section
 
-variable {S : NSet Nm} {d : K → PROP} {J : Iface PROP Nm Expr Val}
+variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 
 /-! ## At the empty hypotheses -/
 
@@ -44,7 +44,7 @@ mask of the domain, which grows with it. No condition on the interface. -/
 
 section world
 
-variable {S' : NSet Nm} {d' : K → PROP} {J' : Iface PROP Nm Expr Val}
+variable {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
   {r g r' g' X X' : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr}
   {Φ : Val → PROP}
 
@@ -54,7 +54,7 @@ the interface `J`, with the hypotheses `r` and `g`, at the mask `E`, is one over
 `J'` that includes `J` (`hJ`), with larger hypotheses (`hr`, `hg`), at a larger mask `E'`. -/
 theorem gwp_mono_world (hS : NSet.Subset S S')
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (hJ : ∀ W a, J W a ⊢ J' W a) (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a)
+    (hJ : J ≤ J') (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a)
     (hE : NSet.Subset E E') :
     gwp S d J r g E e Φ ⊢ gwp S' d' J' r' g' E' e Φ := by
   refine Entails.trans ?_ (gwp_mask_mono hE)
@@ -78,18 +78,18 @@ theorem gwp_mono_world (hS : NSet.Subset S S')
   refine ((hfupd _ _ _).trans (fupd_mono (or_mono ?_ ?_))).trans
     (Lattice.gpaco_step wpStep_monotone (E₀, e₀, Φ₀))
   · exact wpPre_mono_world hfupd (NSet.Subset.refl E₀) (fun _ _ => le_gupaco_apply _) hfork
-  · exact (hJ _ _).trans (J'.mono (fun a => le_gupaco_apply a) _)
+  · exact (CallSpec.call_le hJ _).trans (J'.call_monotone (fun a => le_gupaco_apply a) _)
 
 /-- Joint monotonicity of `pwp`. -/
 theorem pwp_mono_world (hS : NSet.Subset S S')
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
-    (hJ : ∀ W a, J W a ⊢ J' W a) (hX : ∀ a, X a ⊢ X' a) (hE : NSet.Subset E E') :
+    (hJ : J ≤ J') (hX : ∀ a, X a ⊢ X' a) (hE : NSet.Subset E E') :
     pwp S d J X E e Φ ⊢ pwp S' d' J' X' E' e Φ :=
   gwp_mono_world hS hfupd hJ (fun _ => .rfl) hX hE
 
 /-- A weakest precondition over a domain is one over any larger domain. -/
 theorem gwp_mono_domain (h : NSet.Subset S S') : gwp S d J r g E e Φ ⊢ gwp S' d J r g E e Φ :=
-  gwp_mono_world h (fun _ _ _ => fupd_mono_domain h) (fun _ _ => .rfl) (fun _ => .rfl)
+  gwp_mono_world h (fun _ _ _ => fupd_mono_domain h) (CallSpec.le_refl J) (fun _ => .rfl)
     (fun _ => .rfl) (NSet.Subset.refl E)
 
 end world
@@ -100,7 +100,7 @@ end
 
 section extension
 
-variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : Iface PROP Nm Expr Val}
+variable {S S' : NSet Nm} {d d' : K → PROP} {J J' : CallSpec PROP Nm Expr Val}
   {X : NSet Nm × Expr × (Val → PROP) → PROP} {E E' : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
 
 /-- A specification proved in a world is one in every larger world: a weakest precondition at

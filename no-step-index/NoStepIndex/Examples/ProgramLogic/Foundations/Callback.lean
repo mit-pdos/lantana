@@ -27,7 +27,7 @@ and calls the previous occupant, which may be itself. It is a task (`Realizes.ex
 coinduction for one claim (`Claims.known_fix_pure_step`), against an arbitrary global knowledge
 `G`: open the handle at the decoder of `G` (`Realizes.access`), exchange, close the invariant with
 the claim being proved, `G (exchange l)`, and run the claim `G t` of the previous occupant through
-the interface of `G` (`Claims.gwp_run_post`). The proof never learns what the previous occupant
+the licence of `G` (`Claims.gwp_run_post`). The proof never learns what the previous occupant
 is.
 
 | Statement | Here |
@@ -174,7 +174,7 @@ theorem exchange_task : L.handle l ⊢ L.task (exchange l) := by
       iapply hself
       iexact H
   imodintro
-  iapply L.tasks.gwp_run_post (G := G) (c := v) (Iface.le_refl _) (NSet.Subset.refl _) rfl
+  iapply L.tasks.gwp_run_post (G := G) (c := v) (CallSpec.le_refl _) (NSet.Subset.refl _) rfl
   iexact Hv
 
 /-- The callback is a closed judgment of its call, from the handle of its cell. -/

@@ -140,7 +140,7 @@ theorem cellInv_acc {G : Val × Nat → TProp I B} {S E : NSet (IName I)}
 /-- **Reading the cell**, at the decoder of any knowledge `G`, against any interface, at all
 hypotheses: load the value `f` under the invariant, keep the persistent claims of `f`, and close
 the invariant. -/
-theorem gwp_load_cell {G : Val × Nat → TProp I B} {J : Iface (TProp I B) (IName I) Exp Val}
+theorem gwp_load_cell {G : Val × Nat → TProp I B} {J : CallSpec (TProp I B) (IName I) Exp Val}
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} {Φ : Val → TProp I B} :
     cellInv N r l ∗ (∀ f, □ (∀ n, floor (Rank.succ r) (G (f, n))) -∗ Φ f) ⊢
       gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r)) hl(!#l) Φ := by
@@ -249,7 +249,7 @@ theorem fact_isFact : cellInv N r l ⊢ isFact (B := B) r (factV l) n := by
     · iexact Hinv
     iintro %f' #Hf'
     hl_bind
-    iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) (Iface.le_refl _)
+    iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) (CallSpec.le_refl _)
       (NSet.Subset.refl _) rfl
     isplitl []
     · iapply floor_elim
@@ -277,7 +277,7 @@ theorem knot_isFact : cellInv N r l ⊢ isFact (B := B) r (knotV l) n := by
   isplitl []
   · iexact Hinv
   iintro %f' #Hf'
-  iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) (Iface.le_refl _)
+  iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) (CallSpec.le_refl _)
     (NSet.Subset.refl _) rfl
   iapply floor_elim
   iapply Hf'

@@ -1,5 +1,4 @@
 import NoStepIndex.ProgramLogic.Judgment.Core
-import NoStepIndex.ProgramLogic.Judgment.Iface
 import NoStepIndex.ProgramLogic.Judgment.CallSpec
 import NoStepIndex.ProgramLogic.Judgment.Closure
 import NoStepIndex.ProgramLogic.Judgment.Judgment

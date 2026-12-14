@@ -10,23 +10,24 @@ of one step `wpStep S d J` up to the closure `wpClo S d` (`ProgramLogic/Judgment
 with no step index and no later. `pwp S d J X = gwp S d J ⊥ X`, and a plain specification is at
 the empty hypothesis `⊥` (`noHyp`): `pwp S d J ⊥ E e Φ`.
 
-**Interfaces.** An interface (`Iface`) specifies the operations that a program uses without
-implementing them (for the clients of a task queue, `put`): `J W a` says that the configuration
-`a` is at an operation whose precondition holds and whose continuations are in the family `W`.
-The empty interface `∅` has none: a program verified against it is closed. A step
-`wpStep S d J` is, after a masked update, a step of the program (`wpPre S d`,
-`ProgramLogic/Judgment/Core.lean`) or an operation of the interface. Since the continuations are
-the weakest precondition itself, a specification may hand a weakest precondition over to the
-component (a task for a queue), which may use the same operation again; over the names below `b`
-it still fits at `b` (`fits_pwp_of`, `ProgramLogic/Ranks/WeakestPre.lean`), so it can be
-stored in an invariant that the implementation of the operation opens.
+**Interfaces.** The interface `J` is a call specification (`CallSpec`,
+`ProgramLogic/Judgment/CallSpec.lean`): it specifies the operations that a program uses without
+implementing them (for the clients of a task queue, `put`). The empty call specification `∅` has
+no call: a program verified against it is closed. A step `wpStep S d J` is, after a masked update,
+a step of the program (`wpPre S d`, `ProgramLogic/Judgment/Core.lean`) or a call of `J`
+(`CallSpec.call`): a call in an evaluation context whose precondition holds, which continues at
+the returned value in that context. Since the specification may mention the weakest precondition
+itself, it may hand a weakest precondition over to the component (a task for a queue), which may
+use the same operation again; over the names below `b` it still fits at `b` (`fits_pwp_of`,
+`ProgramLogic/Ranks/WeakestPre.lean`), so it can be stored in an invariant that the
+implementation of the operation opens.
 
 **The rules.** Five laws of `gpaco` give every rule that holds against every interface and at
 all hypotheses:
 * the hypothesis usable at once (`Lattice.gpaco_base`): `gwp_base`;
 * a step, after which the guarded hypothesis is usable at once (`Lattice.gpaco_step`):
   `gwp_step`, a step of the program (`wpPre_gwp`, `gwp_lift_pure_det_step`, `gwp_pure_step`,
-  `gwp_pure_steps`), an operation of the interface (`iface_gwp`) and a value (`gwp_value`,
+  `gwp_pure_steps`), a call of the interface (`call_gwp`) and a value (`gwp_value`,
   `gwp_value_fupd`); so `gwp` is a pre-fixed point of the step functional of the program
   (`wpPre_gwp_fold`), and the laws `wpPre_fp_fold_*` of `ProgramLogic/Judgment/Core.lean` hold
   of it;
@@ -42,17 +43,14 @@ all hypotheses:
   closed by the hypothesis under an evaluation context too, once the body has taken its first
   step (`gwp_bind`; in HeapLang, `gwp_rec_reshape`, `gwp_bind_reshape`).
 
-**Composable interfaces.** Against a composable interface (`Iface.Composable`: an operation may
-be used under any evaluation context, with any frame and at any larger mask) the closure is
-weakly compatible with the step (`wpClo_wcompatible`), so at the empty hypotheses the weakest
-precondition is the greatest fixed point of the step (`pwp_eq_gfp`), with no hypothesis usable at
-once it unfolds to one step (`pwp_unfold`), and a value has its postcondition (`pwp_value_inv`,
-with `Iface.NotValue`). Against the empty interface at the empty
-hypothesis it is a fixed point of the step functional of the program alone (`pwp_empty_fp`), so
-the laws `wpPre_fp_*` hold of it: adequacy is proved from them
+**The greatest fixed point.** The closure is weakly compatible with the step
+(`wpClo_wcompatible`), so at the empty hypotheses the weakest precondition is the greatest fixed
+point of the step (`pwp_eq_gfp`), with no hypothesis usable at once it unfolds to one step
+(`pwp_unfold`), and a value has its postcondition (`pwp_value_inv`). Against the empty interface
+at the empty hypothesis it is a fixed point of the step functional of the program alone
+(`pwp_empty_fp`), so the laws `wpPre_fp_*` hold of it: adequacy is proved from them
 (`ProgramLogic/Judgment/Adequacy.lean`), and so is the rule of atomic expressions (`gwp_atomic`).
-The empty interface and the interface of a call specification (`CallSpec.iface`; the rule of a
-call is `CallSpec.gwp_call_le`) are composable.
+The rule of a call is `CallSpec.gwp_call_le` (`ProgramLogic/Judgment/Call.lean`).
 
 **`pwp`.** Its own rules: a coinduction hypothesis becomes usable at once (`gwp_of_pwp`), a
 weakest precondition at the empty hypothesis is one at every hypothesis (`pwp_of_bot`, with
@@ -87,7 +85,7 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
   [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
-variable {S : NSet Nm} {d : K → PROP} {J : Iface PROP Nm Expr Val}
+variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 
 /-! ## The weakest precondition -/
 
@@ -95,7 +93,7 @@ variable {S : NSet Nm} {d : K → PROP} {J : Iface PROP Nm Expr Val}
 with the coinduction hypotheses `r`, usable at once, and `g`, usable after a step: generalized
 parameterized coinduction (`Lattice.gpaco`) of the step `wpStep S d J` up to the closure
 `wpClo S d`. -/
-def gwp (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val)
+def gwp (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
     (r g : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) :
     PROP :=
   Lattice.gpaco (wpStep S d J) (wpClo S d) r g (E, e, Φ)
@@ -103,7 +101,7 @@ def gwp (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val)
 /-- The weakest precondition with the coinduction hypothesis `X`, usable after a step: `gwp` with
 no hypothesis usable at once. At the empty hypothesis `⊥` it is the plain weakest
 precondition. -/
-abbrev pwp (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val)
+abbrev pwp (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
     (X : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) :
     PROP :=
   gwp S d J ⊥ X E e Φ
@@ -133,11 +131,10 @@ theorem wpPre_gwp :
   wpPre_wpStep.trans gwp_step
 
 omit [BIAffine PROP] in
-/-- An operation of the interface, whose continuations may use the guarded hypothesis at
-once. -/
-theorem iface_gwp :
-    J (fun a => gwp S d J g g a.1 a.2.1 a.2.2) (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
-  iface_wpStep.trans gwp_step
+/-- A call of the interface, whose continuation may use the guarded hypothesis at once. -/
+theorem call_gwp :
+    J.call (fun a => gwp S d J g g a.1 a.2.1 a.2.2) (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
+  call_wpStep.trans gwp_step
 
 omit [BIAffine PROP] in
 /-- `gwp` is a pre-fixed point of the step: the hypothesis of the laws `wpPre_fp_*` of
@@ -298,17 +295,17 @@ theorem gwp_hyp_mono (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a) :
   Lattice.gpaco_monotone wpStep_monotone hr hg (E, e, Φ)
 
 omit [BIAffine PROP] in
-/-- Monotonicity in the interface: a larger interface (one that includes the operations of the
-other, pointwise) gives a weaker weakest precondition. -/
-theorem gwp_mono_iface {J' : Iface PROP Nm Expr Val} (h : J ≤ J') :
+/-- Monotonicity in the interface: a larger interface (one whose calls include those of the
+other) gives a weaker weakest precondition. -/
+theorem gwp_mono_iface {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J') :
     gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ :=
-  Lattice.gpaco_mono_gen (F := wpStep S d J) (fun _ ⟨_, _, _⟩ => fupd_mono (or_mono .rfl (h _ _)))
-    (E, e, Φ)
+  Lattice.gpaco_mono_gen (F := wpStep S d J)
+    (fun _ ⟨_, _, _⟩ => fupd_mono (or_mono .rfl (CallSpec.call_le h _))) (E, e, Φ)
 
 omit [BIAffine PROP] in
 /-- A weakest precondition against the empty interface is one against any interface. -/
 theorem gwp_of_empty : gwp S d ∅ r g E e Φ ⊢ gwp S d J r g E e Φ :=
-  gwp_mono_iface fun _ _ => false_elim
+  gwp_mono_iface (CallSpec.empty_le J)
 
 /-! ## Coinduction
 
@@ -373,33 +370,32 @@ theorem gwp_of_pure_step_self [Inhabited State] (hpure : e -ᵖ-> e) : ⊢ gwp S
 
 end gwp
 
-/-! ## Composable interfaces
+/-! ## The greatest fixed point
 
-Against a composable interface the closure is weakly compatible with the step
-(`wpClo_wcompatible`), so the weakest precondition at the empty hypotheses is the greatest
-fixed point of the step (`pwp_eq_gfp`), and with no hypothesis usable at once it is one step
-into `gwp` at the guarded hypothesis (`pwp_unfold`). -/
+The closure is weakly compatible with the step (`wpClo_wcompatible`), so the weakest
+precondition at the empty hypotheses is the greatest fixed point of the step (`pwp_eq_gfp`), and
+with no hypothesis usable at once it is one step into `gwp` at the guarded hypothesis
+(`pwp_unfold`). -/
 
 omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The empty hypothesis is the least family. -/
 theorem noHyp_eq_bot : (noHyp : NSet Nm × Expr × (Val → PROP) → PROP) = Lattice.bot :=
   Lattice.pi_bot_eq.symm
 
-section composable
+section gfp
 
-variable [J.Composable] {X r g : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet Nm}
-  {e : Expr} {v : Val} {Φ : Val → PROP}
+variable {X r g : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet Nm} {e : Expr} {v : Val}
+  {Φ : Val → PROP}
 
-/-- At the empty hypotheses, against a composable interface, the weakest precondition is the
-greatest fixed point of the step. -/
+/-- At the empty hypotheses the weakest precondition is the greatest fixed point of the step. -/
 theorem pwp_eq_gfp : (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) = Lattice.gfp (wpStep S d J) := by
   show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
   rw [noHyp_eq_bot]
   exact Lattice.gpaco_bot wpStep_monotone wpClo_wcompatible
 
-/-- With no hypothesis usable at once, against a composable interface, `pwp` unfolds to one
-step: a masked update, then a step of the program or an operation of the interface, continuing
-in `gwp` with the hypothesis usable at once. -/
+/-- With no hypothesis usable at once, `pwp` unfolds to one step: a masked update, then a step of
+the program or a call of the interface, continuing in `gwp` with the hypothesis usable at
+once. -/
 theorem pwp_unfold :
     pwp S d J X E e Φ ⊣⊢ wpStep S d J (fun a => gwp S d J X X a.1 a.2.1 a.2.2) (E, e, Φ) := by
   have h := Lattice.gpaco_bot_eq_step (g := X) wpStep_monotone
@@ -407,14 +403,14 @@ theorem pwp_unfold :
   rw [← noHyp_eq_bot] at h
   exact BiEntails.of_eq (congrFun h (E, e, Φ))
 
-/-- A value satisfies `pwp` against a composable interface with no operation at a value only if
-its postcondition holds after a masked update. -/
-theorem pwp_value_inv [J.NotValue] : pwp S d J X E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) := by
+/-- A value satisfies `pwp` only if its postcondition holds after a masked update: there is no
+call at a value. -/
+theorem pwp_value_inv : pwp S d J X E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) := by
   refine (pwp_unfold.1.trans wpStep_elim).trans ((fupd_mono (or_elim ?_ ?_)).trans fupd_trans)
   · exact (BiEntails.of_eq (wpPre_of_toVal_some (toVal_coe v))).1
-  · exact (Iface.NotValue.not_value _ _ _ _).trans false_elim
+  · exact CallSpec.call_not_value.trans false_elim
 
-end composable
+end gfp
 
 section closedIface
 
@@ -423,13 +419,15 @@ variable {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet 
 
 /-- Against the empty interface and at the empty hypothesis, the weakest precondition is a fixed
 point of the step functional of the program: it unfolds to one step (`pwp_unfold`), and the
-empty interface has no operation. So the laws `wpPre_fp_*` of `ProgramLogic/Judgment/Core.lean`
-hold of it; adequacy is proved from them (`ProgramLogic/Judgment/Adequacy.lean`). -/
+empty interface has no call (`CallSpec.empty_call`). So the laws `wpPre_fp_*` of
+`ProgramLogic/Judgment/Core.lean` hold of it; adequacy is proved from them
+(`ProgramLogic/Judgment/Adequacy.lean`). -/
 theorem pwp_empty_fp (a : NSet Nm × Expr × (Val → PROP)) :
     pwp S d ∅ ⊥ a.1 a.2.1 a.2.2 ⊣⊢ wpPre S d (fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) a := by
   obtain ⟨E, e, Φ⟩ := a
   exact ⟨(pwp_unfold.1.trans wpStep_elim).trans
-    ((fupd_mono (or_elim .rfl false_elim)).trans fupd_wpPre), wpPre_gwp_fold _⟩
+    ((fupd_mono (or_elim .rfl ((CallSpec.empty_call _).trans false_elim))).trans fupd_wpPre),
+    wpPre_gwp_fold _⟩
 
 /-- For an atomic expression the masks may change around it: the invariants are opened before
 its step and closed after it. The step is a step of the program, so inside the weakest

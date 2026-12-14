@@ -33,7 +33,7 @@ def application (init put run : Val) : Exp :=
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
   {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP}
-  {J : Iface PROP Nm Exp Val} {H : Handle PROP} {init put run : Val}
+  {J : CallSpec PROP Nm Exp Val} {H : Handle PROP} {init put run : Val}
 
 /-- **The application returns `#37`**, at every instance of the program logic at which the
 queue starts, the jobs are scheduled and the queue runs. -/

@@ -142,7 +142,7 @@ theorem ticket_alloc_top :
 /-- The first move of the call at `top`, with the postcondition `P`. -/
 abbrev firstMove (P : Logic) : Logic :=
   wpPre domain (claims.dec top)
-    (fun a => pwp domain (claims.dec top) (claims.runSpec top).iface ⊥ a.1 a.2.1 a.2.2)
+    (fun a => pwp domain (claims.dec top) (claims.runSpec top) ⊥ a.1 a.2.1 a.2.2)
     (domain, hl(v(λ _, #()) #()), fun _ => P)
 
 /-- **At `top`, a known claim of the call pays the cell `x`**: it is valid at `top`, and after the

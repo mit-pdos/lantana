@@ -19,7 +19,6 @@ import NoStepIndex.Model.Heap.HeapCam
 import NoStepIndex.Model.Heap.Heap
 import NoStepIndex.ProgramLogic.Coinduction.GPaco
 import NoStepIndex.ProgramLogic.Judgment.Core
-import NoStepIndex.ProgramLogic.Judgment.Iface
 import NoStepIndex.ProgramLogic.Judgment.CallSpec
 import NoStepIndex.ProgramLogic.Judgment.Closure
 import NoStepIndex.ProgramLogic.Judgment.Total.Judgment

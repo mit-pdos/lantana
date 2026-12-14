@@ -1,22 +1,32 @@
-import NoStepIndex.ProgramLogic.Judgment.Iface
+import NoStepIndex.ProgramLogic.Judgment.Core
 
 /-! # Call specifications
 
-A *call specification* (`CallSpec`) is the specification of the operations of a component in the
-usual form of a specification of calls: a predicate on the call and its postcondition, which may
-mention weakest preconditions (callbacks) through a family `W`. Its interface `C.iface` closes it
-under evaluation contexts (`CallSpec.iface`, `CallSpec.iface_eq`, `CallSpec.iface_intro`); that
-interface is composable (`CallSpec.composable_iface`) and has no operation at a value
-(`CallSpec.notValue_iface`).
+A *call specification* (`CallSpec`) specifies the operations that a program uses without
+implementing them (for the clients of a task queue, `put`), in the usual form of a specification
+of calls: a predicate on the call and its postcondition, which may mention weakest preconditions
+(callbacks) through a family `W`. It is the interface of the weakest precondition
+(`ProgramLogic/Judgment/Judgment.lean`): a step of the judgment is a step of the program or a
+*call* of the specification (`CallSpec.call`), a call in an evaluation context, which continues at
+the returned value in that context. This file gives:
 
-The family over tokens `CallSpec.family tok C` is a call of `C h` for some instance `h` whose
-token `tok h` is given; the licence of a knowledge is one (`Claims.runSpec`,
-`ProgramLogic/Knowledge/Claims.lean`). The rule of a call is in
-`ProgramLogic/Judgment/Call.lean`. -/
+* the call specification with no call `∅`, and the order `C ≤ C'`: every call of `C` is one of
+  `C'` (`CallSpec.le_refl`, `CallSpec.empty_le`);
+* the calls of a specification (`CallSpec.call`, `CallSpec.call_eq`, `CallSpec.call_intro`),
+  monotone in the family (`CallSpec.call_monotone`) and in the specification
+  (`CallSpec.call_le`); none at the empty specification (`CallSpec.empty_call`) and none at a value
+  (`CallSpec.call_not_value`), which the inversion at a value asks for; and a call under an
+  evaluation context, at a larger mask, with a frame (`CallSpec.call_bind`), which the closure
+  asks for, as it asks `wpPre_bind` of a step of the program;
+* the family over tokens `CallSpec.family tok C`: a call of `C h` for some instance `h` whose token
+  `tok h` is given; the licence of a knowledge is one (`Claims.runSpec`,
+  `ProgramLogic/Knowledge/Claims.lean`).
+
+The rule of a call is in `ProgramLogic/Judgment/Call.lean`. -/
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris BI Iris.ProofMode
+open Iris.ProgramLogic Iris.ProgramLogic.Language
 open ToVal (ofVal)
 
 /-! ## Call specifications -/
@@ -42,13 +52,28 @@ structure CallSpec (PROP : Type _) [BI PROP] (Nm Expr Val : Type _)
 
 namespace CallSpec
 
-section
+variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
+/-- The call specification with no call. A program verified against it is closed. -/
+instance : EmptyCollection (CallSpec PROP Nm Expr Val) :=
+  ⟨{ spec := fun _ _ _ _ => iprop(False)
+     mono := fun _ _ _ _ _ _ => .rfl
+     wand := fun _ _ _ _ _ => wand_elim false_elim
+     not_value := fun _ _ _ _ => false_elim
+     mask_mono := fun _ _ _ _ _ _ => .rfl }⟩
 
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- The order on call specifications: `C ≤ C'` when every call of `C` is one of `C'`. -/
+instance : LE (CallSpec PROP Nm Expr Val) :=
+  ⟨fun C C' => ∀ W E e Q, C.spec W E e Q ⊢ C'.spec W E e Q⟩
+
+/-- The order on call specifications is reflexive. -/
+theorem le_refl (C : CallSpec PROP Nm Expr Val) : C ≤ C :=
+  fun _ _ _ _ => .rfl
+
+/-- The empty call specification is the least one. -/
+theorem empty_le (C : CallSpec PROP Nm Expr Val) : ∅ ≤ C :=
+  fun _ _ _ _ => false_elim
+
 /-- The postcondition of a call may be weakened. -/
 theorem mono_post (C : CallSpec PROP Nm Expr Val)
     {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Q Q' : Val → PROP}
@@ -56,86 +81,97 @@ theorem mono_post (C : CallSpec PROP Nm Expr Val)
   (sep_emp.2.trans (sep_mono_right
     (forall_intro fun v => wand_intro (emp_sep.1.trans (h v))))).trans (C.wand W E e Q Q')
 
-/-- The interface of a call specification: an operation is a call in an evaluation context,
-which continues with the returned value in that context. -/
-def iface (C : CallSpec PROP Nm Expr Val) : Iface PROP Nm Expr Val where
-  op W a := iprop(∃ (ctx : Expr → Expr) (e : Expr), ⌜Context ctx ∧ a.2.1 = ctx e⌝ ∗
-    C.spec W a.1 e (fun v => W (a.1, ctx (ofVal v), a.2.2)))
-  mono := by
-    intro W W' h a
-    refine exists_mono fun ctx => exists_mono fun e => sep_mono_right ?_
-    exact (C.mono h _ _ _).trans (C.mono_post fun v => h _)
+/-! ## Calls -/
 
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The interface of a call specification, at a configuration. -/
-theorem iface_eq (C : CallSpec PROP Nm Expr Val) {W : NSet Nm × Expr × (Val → PROP) → PROP}
-    {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
-    C.iface W (E, e, Φ) = iprop(∃ (ctx : Expr → Expr) (e' : Expr), ⌜Context ctx ∧ e = ctx e'⌝ ∗
+/-- A *call* of the call specification `C`: the configuration (a mask, an expression and a
+postcondition) is a call in an evaluation context, which continues with the returned value in
+that context, in the family `W`. -/
+def call (C : CallSpec PROP Nm Expr Val) (W : NSet Nm × Expr × (Val → PROP) → PROP) :
+    NSet Nm × Expr × (Val → PROP) → PROP
+  | (E, e, Φ) => iprop(∃ (ctx : Expr → Expr) (e' : Expr), ⌜Context ctx ∧ e = ctx e'⌝ ∗
+      C.spec W E e' (fun v => W (E, ctx (ofVal v), Φ)))
+
+section call
+
+variable {C : CallSpec PROP Nm Expr Val} {W : NSet Nm × Expr × (Val → PROP) → PROP}
+  {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+
+/-- A call, at a configuration. -/
+theorem call_eq :
+    C.call W (E, e, Φ) = iprop(∃ (ctx : Expr → Expr) (e' : Expr), ⌜Context ctx ∧ e = ctx e'⌝ ∗
       C.spec W E e' (fun v => W (E, ctx (ofVal v), Φ))) :=
   rfl
 
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The interface of a call specification has no operation at a value: a call is not a
-value. -/
-instance notValue_iface (C : CallSpec PROP Nm Expr Val) : C.iface.NotValue where
-  not_value W E v Φ := by
-    rw [iface_eq]
-    iintro ⟨%ctx, %e, %h, H⟩
-    obtain ⟨hctx, he⟩ := h
-    icases C.not_value _ _ _ _ $$ H with %hnv
-    have := hctx.toVal_eq_none_fill hnv
-    rw [← he, toVal_coe] at this
-    exact nomatch this
+/-- A call is monotone in the family of the continuations. -/
+theorem call_monotone (C : CallSpec PROP Nm Expr Val) : Lattice.Monotone C.call := by
+  rintro W W' h ⟨E, e, Φ⟩
+  exact exists_mono fun _ => exists_mono fun _ => sep_mono_right
+    ((C.mono h _ _ _).trans (C.mono_post fun _ => h _))
 
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The interface of a call specification is composable. -/
-instance composable_iface (C : CallSpec PROP Nm Expr Val) : C.iface.Composable where
-  ctx_frame ctx hctx F W E e Ψ Φ := by
-    rw [iface_eq, iface_eq]
-    iintro ⟨⟨%ctx₁, %e₁, %h, H⟩, HF⟩
-    obtain ⟨hctx₁, rfl⟩ := h
-    iexists (fun x => ctx (ctx₁ x)), e₁
-    isplitr
-    · ipureintro; exact ⟨context_comp hctx hctx₁, rfl⟩
-    iapply C.mono (W := W) (fun _ => or_intro_r)
-    iapply C.wand
-    isplitl [H]
-    · iexact H
-    · iintro %v Hv
-      ileft
-      iexists ctx₁ (ofVal v)
-      isplitr
-      · ipureintro; rfl
-      isplitl [Hv]
-      · iexact Hv
-      · iexact HF
-  mask_mono W hW E E' e Φ hE := by
-    rw [iface_eq, iface_eq]
-    exact exists_mono fun _ => exists_mono fun e' => sep_mono_right
-      ((C.mask_mono W E E' e' _ hE).trans (C.mono_post fun _ => hW _ _ _ _ hE))
+/-- A call of a call specification is one of every larger call specification. -/
+theorem call_le {C' : CallSpec PROP Nm Expr Val} (h : C ≤ C')
+    (a : NSet Nm × Expr × (Val → PROP)) : C.call W a ⊢ C'.call W a := by
+  obtain ⟨E, e, Φ⟩ := a
+  exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (h _ _ _ _)
 
-variable {C : CallSpec PROP Nm Expr Val} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+/-- The empty call specification has no call. -/
+theorem empty_call (a : NSet Nm × Expr × (Val → PROP)) :
+    (∅ : CallSpec PROP Nm Expr Val).call W a ⊢ False := by
+  obtain ⟨E, e, Φ⟩ := a
+  exact exists_elim fun _ => exists_elim fun _ => sep_comm.1.trans (wand_elim false_elim)
 
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- A call at the top of the expression, continuing at the returned value, is an operation of
-the interface of the call specification. -/
-theorem iface_intro {W : NSet Nm × Expr × (Val → PROP) → PROP} :
-    C.spec W E e (fun v => W (E, ofVal v, Φ)) ⊢ C.iface W (E, e, Φ) := by
-  rw [iface_eq]
+/-- A call at the top of the expression, continuing at the returned value, is a call. -/
+theorem call_intro : C.spec W E e (fun v => W (E, ofVal v, Φ)) ⊢ C.call W (E, e, Φ) := by
+  rw [call_eq]
   iintro H
   iexists (fun x => x), e
   isplitr
-  · ipureintro; exact ⟨instContext_id, rfl⟩
+  · ipureintro; exact ⟨context_id, rfl⟩
   · iexact H
 
-end
+/-- There is no call at a value: a call is not a value. -/
+theorem call_not_value [BIAffine PROP] {v : Val} : C.call W (E, ofVal v, Φ) ⊢ False := by
+  rw [call_eq]
+  iintro ⟨%ctx, %e, %h, H⟩
+  obtain ⟨hctx, he⟩ := h
+  icases C.not_value _ _ _ _ $$ H with %hnv
+  have := hctx.toVal_eq_none_fill hnv
+  rw [← he, toVal_coe] at this
+  exact nomatch this
+
+/-- **A call under an evaluation context, at a larger mask, with a frame.** A call of `e`,
+together with a frame `F`, is a call of `ctx e` at every larger mask `E'`, into a larger family
+`W'` (`hmono`), as long as every continuation of the call with the frame is carried to the
+continuation in the context at `E'` (`hW`). This is the case of a call in the closure, bind
+(where `F` is the continuation) and weakening (at the empty context, where `F` weakens the
+postcondition), as `wpPre_bind` is the case of a step of the program. -/
+theorem call_bind [BIAffine PROP] (ctx : Expr → Expr) [hctx : Context ctx] {E' : NSet Nm}
+    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {F : PROP}
+    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E', ctx e₂, Φ))
+    (hmono : ∀ a, W a ⊢ W' a) :
+    C.call W (E, e, Ψ) ∗ F ⊢ C.call W' (E', ctx e, Φ) := by
+  rw [call_eq, call_eq]
+  iintro ⟨⟨%ctx₁, %e₁, %h, H⟩, HF⟩
+  obtain ⟨hctx₁, rfl⟩ := h
+  iexists (fun x => ctx (ctx₁ x)), e₁
+  isplitr
+  · ipureintro; exact ⟨context_comp hctx hctx₁, rfl⟩
+  iapply C.wand
+  isplitl [H]
+  · iapply C.mono hmono
+    iapply C.mask_mono _ _ _ _ _ hE
+    iexact H
+  · iintro %v Hv
+    iapply hW
+    isplitl [Hv]
+    · iexact Hv
+    · iexact HF
+
+end call
 
 /-! ## Families of call specifications over tokens -/
 
 section family
-
-variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _}
-  [Language Expr State Obs Val]
 
 variable {H : Type _}
 

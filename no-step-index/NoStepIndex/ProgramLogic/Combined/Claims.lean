@@ -24,7 +24,7 @@ postconditions; the masks lie below `b` and the program parameters fit at `b`. T
 
 * the validity of a claim at a knowledge that fits, over the names below `b`, fits at `b`
   (`Claims.AtLevel.fits_valid`): it is a step into a weakest precondition over the names below
-  `b`, against the interface of the licence, which preserves fitting;
+  `b`, against the licence, which preserves fitting (`CallSpec.FitsAt`);
 * so every global knowledge over the names below `b` fits at `b` (`Claims.AtLevel.fits_global`), and
   so does what is known (`Claims.AtLevel.fits_known`).
 
@@ -78,11 +78,10 @@ variable {A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C} {G : 
 theorem Claims.AtLevel.fits_valid (hA : A.AtLevel b) (hG : FitsAll b G) :
     FitsAll b (A.valid (below b) G) := fun c => by
   have hw := hA.wsat G hG
-  have hrun : ∀ X, FitsConf b X → FitsConf b ((A.runSpec G).iface X) :=
-    fits_callSpec_iface (A.runSpec G) fun X _ E e Q hQ => by
-      rw [Claims.runSpec_spec]
-      exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
-        (Fits.forall fun v => (hA.post G hG c v).wand (hQ.2 v)))
+  have hrun : (A.runSpec G).FitsAt b := ⟨fun X _ E e Q hQ => by
+    rw [Claims.runSpec_spec]
+    exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
+      (Fits.forall fun v => (hA.post G hG c v).wand (hQ.2 v)))⟩
   exact fits_fupd_of hw (hA.mask c) (hA.mask c)
     (fits_wpPre hw (NSet.Subset.refl _) hA.state hA.fork _
       (fun a ha => fits_pwp_of hw (NSet.Subset.refl _) hA.state hA.fork hrun ha.1 ha.2) _

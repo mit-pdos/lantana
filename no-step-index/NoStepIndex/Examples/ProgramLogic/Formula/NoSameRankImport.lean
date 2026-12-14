@@ -106,7 +106,7 @@ theorem not_subWorld_top : ¬SubWorld domain (claims.dec World.known) domain (cl
       ext.inv_acc (c := ⟨0, .inr boxCode.form⟩) (sub NSet.univ) (sub NSet.univ)
   have use : World.known falseClaim ⊢ pwp domain (claims.dec top) ∅ ⊥ domain hl(#())
       (fun _ => iprop(⌜False⌝)) :=
-    (level.run falseClaim).trans (pwp_weaken ext (Iface.le_refl _) (NSet.Subset.refl _))
+    (level.run falseClaim).trans (pwp_weaken ext (CallSpec.le_refl _) (NSet.Subset.refl _))
   apply not_pwp_false (d := claims.dec top)
   refine Entails.trans ?_ ((fupd_mono use).trans fupd_gwp)
   iintro _

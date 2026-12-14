@@ -78,7 +78,7 @@ abbrev plain (S : NSet Nm) (G : C → PROP) (c : C) : PROP :=
 variable {A} {S : NSet Nm} {G : C → PROP} {c : C}
 
 /-- **A plain weakest precondition is valid.** It is one step of the program into plain weakest
-preconditions (`pwp_empty_fp`), each of which is one against the interface of the knowledge
+preconditions (`pwp_empty_fp`), each of which is one against the licence of the knowledge
 (`gwp_of_empty`): a real step is taken before the licence of `G` is used. -/
 theorem valid_of_plain : A.plain S G c ⊢ A.valid S G c := by
   refine (pwp_empty_fp (S := S) (d := A.dec G) (A.mask c, A.expr c, A.post G c)).1.trans ?_
@@ -103,7 +103,7 @@ theorem known_of_subWorld {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP
     (hq : ∀ G, A.Global S G → ∀ v, Φ v ⊢ A.post G c v) :
     pwp S₀ d ∅ ⊥ E (A.expr c) Φ ⊢ A.known S c :=
   known_of_plain fun G hG =>
-    (pwp_mono (hq G hG)).trans (pwp_weaken (hw G hG) (Iface.le_refl _) hE)
+    (pwp_mono (hq G hG)).trans (pwp_weaken (hw G hG) (CallSpec.le_refl _) hE)
 
 /-- **When a plain weakest precondition and a known claim are equivalent.** If every global
 world extends the world at what is known, and the postcondition of `c` at what is known entails
@@ -114,7 +114,7 @@ theorem stable_call
     (hq : ∀ G, A.Global S G → ∀ v, A.post (A.known S) c v ⊢ A.post G c v) :
     A.plain S (A.known S) c ⊣⊢ A.known S c :=
   ⟨known_of_plain fun G hG => (pwp_mono (hq G hG)).trans
-      (pwp_weaken (hw G hG) (Iface.le_refl _) (NSet.Subset.refl _)),
+      (pwp_weaken (hw G hG) (CallSpec.le_refl _) (NSet.Subset.refl _)),
     known_pwp⟩
 
 /-! ## A claim in a negative position -/

@@ -64,7 +64,7 @@ structure Modules.Registration (H : Handle PROP) (T : Contracts.Task PROP) (put 
   /-- The rule: the step `beta`, and the body at every instance, give `D ⊢ T f a`. -/
   register (D : PROP) (f a : Val) (e : Exp) (beta : hl(v(&f) v(&a)) -ᵖ-> e)
     (body : ∀ {Nm K : Type u} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
-      (J : Iface PROP Nm Exp Val) (U : Contracts.Task PROP),
+      (J : CallSpec PROP Nm Exp Val) (U : Contracts.Task PROP),
       Send (plainWp S d J) H U put → Poll (plainWp S d J) H run →
       Call (plainWp S d J) U → (∀ g b, T g b ⊢ U g b) →
       (D ⊢ U f a) → D ⊢ plainWp S d J e (fun _ => iprop(True))) :
@@ -83,7 +83,7 @@ structure GroupRegistration (H : Handle PROP) (T : Contracts.Task PROP) (put run
   register (I : Type) (D : I → PROP) (f a : I → Val) (e : I → Exp)
     (beta : ∀ i, hl(v(&(f i)) v(&(a i))) -ᵖ-> e i)
     (body : ∀ {Nm K : Type u} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
-      (J : Iface PROP Nm Exp Val) (U : Contracts.Task PROP),
+      (J : CallSpec PROP Nm Exp Val) (U : Contracts.Task PROP),
       Send (plainWp S d J) H U put → Poll (plainWp S d J) H run →
       Call (plainWp S d J) U → (∀ g b, T g b ⊢ U g b) →
       (∀ i, D i ⊢ U (f i) (a i)) → ∀ i, D i ⊢ plainWp S d J (e i) (fun _ => iprop(True)))

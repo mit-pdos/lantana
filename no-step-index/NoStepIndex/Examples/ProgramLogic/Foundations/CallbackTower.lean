@@ -207,7 +207,7 @@ theorem outer_run :
   have lift : (cells (B := B) r).closed hl(v(&t) #()) ⊢
       pwp (outerDomain r) (dec (taskDec r)) ∅ ⊥ (outerDomain r) hl(v(&t) #())
         (fun _ => iprop(True)) :=
-    pwp_weaken_below (Rank.le_succ (Rank.succ r)) (fun _ _ => .rfl)
+    pwp_weaken_below (Rank.le_succ (Rank.succ r)) (CallSpec.le_refl _)
       (below_mono (Rank.le_succ (Rank.succ r)))
   iapply lift
   iapply Layout.run_task (L := cells (B := B) r)

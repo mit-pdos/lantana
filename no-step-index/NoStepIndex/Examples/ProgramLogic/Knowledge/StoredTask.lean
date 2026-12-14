@@ -43,10 +43,9 @@ it is not solved. Instead:
 A proof that a value is a task is parametric in the global knowledge `G`
 (`Claims.known_intro_pure_step`; for a task that uses itself, `Claims.known_fix_pure_step`):
 after one pure step of the call, it is a weakest precondition over the decoder `cellDec G`
-against the interface of the licence of `G`, "run a claim" at `G` (`Claims.runSpec`), and all it
-knows of a claim `G t'` read from the cell is that it can be run
-(`gwp_run_cell`). The development itself runs what the cell holds as a task (`run_cell_pwp`): no
-interface is closed by hand. No step-index and no later modality appear anywhere.
+against the licence of `G`, "run a claim" at `G` (`Claims.runSpec`), and all it knows of a claim
+`G t'` read from the cell is that it can be run (`gwp_run_cell`). The development itself runs
+what the cell holds as a task (`run_cell_pwp`): no interface is closed by hand. No step-index and no later modality appear anywhere.
 
 | Statement | Here |
 |---|---|
@@ -210,7 +209,7 @@ theorem isTask_pwp :
 /-- **Running the content of the cell**, at the decoder of a knowledge `G` whose claims are run
 against `J` at the hypotheses `r'`, `g'`: load the value `t` under the invariant, keep the
 persistent `□ floor (Rank.succ r) (G t)`, close the invariant, and run the claim. -/
-theorem gwp_run_cell_of {G : Val → TProp I B} {J : Iface (TProp I B) (IName I) Exp Val}
+theorem gwp_run_cell_of {G : Val → TProp I B} {J : CallSpec (TProp I B) (IName I) Exp Val}
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B}
     (hrun : ∀ t, G t ⊢ gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r))
       hl(v(&t) #()) (fun _ => iprop(True))) :
@@ -236,8 +235,8 @@ theorem gwp_run_cell_of {G : Val → TProp I B} {J : Iface (TProp I B) (IName I)
 interface that contains "run a claim" at `G`, at all hypotheses: the claim `G t` read from the
 cell is run by the interface (`Claims.gwp_run_post`). All that is known of `G t` is that it can
 be run. -/
-theorem gwp_run_cell {G : Val → TProp I B} {J : Iface (TProp I B) (IName I) Exp Val}
-    (hJ : ((tasks (Rank.succ r)).runSpec G).iface ≤ J)
+theorem gwp_run_cell {G : Val → TProp I B} {J : CallSpec (TProp I B) (IName I) Exp Val}
+    (hJ : (tasks (Rank.succ r)).runSpec G ≤ J)
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} :
     cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) :=
@@ -260,7 +259,7 @@ theorem cellInv_alloc_task {w : Val} {E : NSet (IName I)} (hN : NSet.Infinite N)
 
 /-- **Storing a task** into the cell, at the decoder of the development, at all hypotheses: open
 the invariant around the store, and close it with the stored value and its claim. -/
-theorem gwp_store_task {w : Val} {J : Iface (TProp I B) (IName I) Exp Val}
+theorem gwp_store_task {w : Val} {J : CallSpec (TProp I B) (IName I) Exp Val}
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} {Φ : Val → TProp I B} :
     ⊢ cellInv N r l -∗ □ isTask r w -∗ Φ hl_val(#()) -∗
       gwp (below (Rank.succ r)) (taskDec r) J r' g' (below (Rank.succ r)) hl(#l ← v(&w)) Φ := by
@@ -300,7 +299,7 @@ the cell (`gwp_run_cell`), whatever it is. -/
 theorem knot_isTask : cellInv N r l ⊢ isTask (B := B) r (knotV l) :=
   (tasks (Rank.succ r)).known_intro_pure_step (e' := hl((!#l) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
-    fun _ _ => gwp_run_cell (Iface.le_refl _)
+    fun _ _ => gwp_run_cell (CallSpec.le_refl _)
 
 /-- **The self-storing task is a task**, from the handle of the cell, by coinduction for one claim
 (`Claims.known_fix_pure_step`): after the β-step it stores itself into the cell, and the claim

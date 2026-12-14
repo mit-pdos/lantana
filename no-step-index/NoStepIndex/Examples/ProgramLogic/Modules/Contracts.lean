@@ -148,7 +148,7 @@ decoder `d`, against the interface `J`, at the mask `S`: the program logic at wh
 a callback is proved, for every registry, domain, decoder and interface. -/
 abbrev plainWp {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
     {Nm K : Type _} [Registry PROP Nm K] (S : NSet Nm) (d : K → PROP)
-    (J : Iface PROP Nm Exp Val) : Wp PROP :=
+    (J : CallSpec PROP Nm Exp Val) : Wp PROP :=
   fun e Φ => pwp S d J ⊥ S e Φ
 
 end Modules.Contracts
