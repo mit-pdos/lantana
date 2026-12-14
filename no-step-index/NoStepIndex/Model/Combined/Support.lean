@@ -17,7 +17,8 @@ a name of rank `r` (`Stratified`, `Model/Ghost/Labels.lean`): what is known at a
 level is stored one rank below it. The same holds at a cut: the knowledges that fit at `b` are
 closed under the binary meet (`FitsAll.inf`), so if the cut fits at `b`, what is known in the
 world closed at the cut fits at `b` (`fits_knownAt`). A proposition under a hypothesis of the
-meta-logic fits if it fits when the hypothesis holds (`fits_guard`).
+meta-logic (`Lattice.guard`, `Model/Knowledge/Measure.lean`) fits if it fits when the hypothesis
+holds (`fits_guard`).
 
 Two consequences of storage:
 
