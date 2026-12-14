@@ -37,10 +37,6 @@ theorem ownM_valid (a : M) : ownM a ⊢ ⌜✓ a⌝ := fun _ ⟨hx, h⟩ => ⟨v
 theorem ownM_invalid (a : M) (h : ¬ ✓ a) : ownM a ⊢ False :=
   fun x hx => ⟨h ((ownM_valid a x hx).1), hx.1⟩
 
-/-- Ownership is antitone in the order. -/
-theorem ownM_ord_mono {a b : M} (h : b ≼ₒ a) : ownM a ⊢ ownM b :=
-  fun _ ⟨hx, ha⟩ => ⟨hx, ord_trans h ha⟩
-
 /-- Ownership of the unit is `emp`. -/
 theorem ownM_unit_emp : ownM unit ⊣⊢@{Pred M} emp := .rfl
 

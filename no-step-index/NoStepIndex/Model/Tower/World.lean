@@ -24,8 +24,8 @@ instance search when `B` and every `GF X` are. The maps between them:
 * `sect r : Hlt r → World` fills it with units;
 * `glue r h w` takes the base and the ranks below `r` from `h`, the other ranks from `w`;
 
-and the point elements `World.point r a`, `World.ghost f` and `World.base b`. All of them commute
-with the algebra operations (composition, unit, core, validity, both orders). -/
+and the point elements `World.point r a`, `World.ghost f` and `World.base b`. Their laws relate
+them to composition, the core, validity and the order `≼ₒ`. -/
 
 noncomputable section
 
@@ -220,10 +220,6 @@ theorem glue_op (r : I) (h₁ h₂ : Hlt B GF r) (w₁ w₂ : World I B GF) :
   · rw [glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs]; rfl
   · rw [glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs]; rfl
 
-/-- Gluing units gives the unit. -/
-theorem glue_unit (r : I) : glue r (unit : Hlt B GF r) (unit : World I B GF) = unit := by
-  rw [← proj_unit r, glue_proj]
-
 /-- Gluing commutes with the core. -/
 theorem glue_core (r : I) (h : Hlt B GF r) (w : World I B GF) :
     glue r (core h) (core w) = core (glue r h w) := by
@@ -273,9 +269,6 @@ theorem proj_sect (r : I) (h : Hlt B GF r) : proj r (sect r h) = h := proj_glue 
 /-- A world and the section of its projection lie in the same fibre. -/
 theorem proj_sect_proj (r : I) (w : World I B GF) : proj r (sect r (proj r w)) = proj r w :=
   proj_sect r (proj r w)
-
-/-- The section preserves the unit. -/
-theorem sect_unit (r : I) : sect r (unit : Hlt B GF r) = (unit : World I B GF) := glue_unit r
 
 /-- The section commutes with the core. -/
 theorem sect_core (r : I) (h : Hlt B GF r) : sect r (core h) = core (sect r h) := by
