@@ -7,9 +7,9 @@ A *code* at a level `L` (`Encoded L`) is a formula together with its *meaning*, 
 every global knowledge (`NoStepIndex/ProgramLogic/Formula/Formula.lean`); at what is known in
 particular (`Encoded.read_known`). The meaning is a field: the constructors compute it, so one
 definition gives the formula and the meaning, and a meaning stated on its own is compared with
-it by computation. The structure is named `Encoded` because a binder code is a `Code`
-(`NoStepIndex/ProgramLogic/Formula/Logic.lean`). The user of a code works with its meaning; the
-formula is seen only by the library.
+it by computation. The structure is named `Encoded`: the codes of the types that a quantifier
+ranges over are the binder codes (`NoStepIndex/ProgramLogic/Formula/Logic.lean`). The user of a
+code works with its meaning; the formula is seen only by the library.
 
 * A native leaf codes any proposition that fits at the rank `r` (`Encoded.native`).
 * A call leaf codes the claim at the knowledge (`Encoded.call`), when the program parameters fit
@@ -23,13 +23,13 @@ formula is seen only by the library.
 * A code may be given with its meaning stated (`Encoded.stated`): the same formula, with a
   meaning that is equal to the computed one, by `rfl` when it is. A library states the meaning
   of a code in the form its users destructure; the proof mode sees it.
+* A claim whose postcondition is a family of codes (`Encoded.claim`) runs with the postcondition
+  that the codes mean at what is known (`Encoded.execute`): a known claim gives the weakest
+  precondition at what is known (`Level.run`), and the codes read their postconditions.
 
 The meaning of each constructor is stated for `simp` (`Encoded.native_pred`,
 `Encoded.call_pred`, `Encoded.node_pred`), by `rfl`; that of a stated code is the stated one by
 reduction (`Encoded.stated_pred`).
-* A claim whose postcondition is a family of codes (`Encoded.claim`) runs with the postcondition
-  that the codes mean at what is known (`Encoded.execute`): a known claim gives the weakest
-  precondition at what is known (`Level.run`), and the codes read their postconditions.
 
 | Statement | Here |
 |---|---|

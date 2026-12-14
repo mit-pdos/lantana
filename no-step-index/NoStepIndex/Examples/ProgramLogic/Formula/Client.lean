@@ -38,7 +38,7 @@ configuration of `demo` is stuck: it mentions no syntax, knowledge or world. It 
 such level (`exchange_safe`). The world of the examples
 (`NoStepIndex/Examples/ProgramLogic/Formula/Cells.lean`, `Cells.exchange_safe`) and a second
 assembly with a fragment and a type constructor of a third party
-(`NoStepIndex/Examples/ProgramLogic/Formula/Link.lean`, `Link.safety`) are instances.
+(`NoStepIndex/Examples/ProgramLogic/Formula/Link.lean`, `FormulaLink.safety`) are instances.
 
 | Statement | Here |
 |---|---|

@@ -79,7 +79,7 @@ namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-/-! ## Policies and replacement -/
+/-! ## Polarities and replacement -/
 
 /-- **A polarity** for the claims `C`: the claims in a positive position (`pos`) and the claims in
 a negative position (`neg`) of a predicate of the knowledge. They may overlap: a claim in a mixed
@@ -218,7 +218,7 @@ theorem «exists» {α : Sort _} {P : α → (C → PROP) → PROP} (hP : ∀ x,
     Moves s (fun G => iprop(∃ x, P x G)) :=
   fun _ _ _ h => sep_exists_left.1.trans (exists_mono fun x => hP x h)
 
-/-! ## Policies, composition and use -/
+/-! ## Weakening, composition and use -/
 
 /-- **Weakening of the polarity.** A predicate that moves along `s` moves along every polarity with
 more positive and more negative claims: the replacement along it is one along `s`. -/
