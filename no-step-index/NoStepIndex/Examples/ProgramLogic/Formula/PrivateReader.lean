@@ -5,8 +5,8 @@ import NoStepIndex.Model.InvTower.Invariants
 /-! # A library with a private invariant
 
 A third party's program, proved in a world of its own: any ranks `I` (`[Rank I]`), the base of
-the heap, the invariants of a signature `T` that it does not choose, the cut at the successor of
-the least rank `Rank.zero`, and any decoder `D` of the names. It imports neither the formula
+the heap, the invariants of a signature `T` that it does not choose, the names below the successor
+of the least rank `Rank.zero`, and any decoder `D` of the names. It imports neither the formula
 language nor its clients. The ranks, the signature and the carriers are in one universe `Type u`,
 the heap in `Type`: at the HeapLang world of the formula language
 (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`) the ranks are the ordinals, in `Type 1`,
@@ -15,7 +15,7 @@ and the signature is the formulas, `Type 1 → Type 1`.
 The cell `x` holds `#42`, and the library keeps it in a private invariant of the least rank, a
 native one (`invP`, `NoStepIndex/Model/InvTower/Invariants.lean`): `cellInv T x`. The reader
 `reader x` is the function `λ _, !x`. From the invariant, its call `readCall x` returns `#42`, by
-the plain weakest precondition over that cut, at the decoder `D`, against the empty interface
+the plain weakest precondition over those names, at the decoder `D`, against the empty interface
 (`read`): open the invariant, load, close. The invariant is allocated from the cell
 (`cellInv_alloc`).
 
@@ -56,7 +56,7 @@ abbrev Meaning (I : Type u) [Rank I] (T : Type u → Type u) : Type u :=
   (r : I) → T (Carrier Base (Over T RegF) r) → Logic I T
 
 /-- The domain of the library: the names below the successor of the least rank. -/
-abbrev domain (I : Type u) [Rank I] : NSet (IName I) := cut (Rank.succ Rank.zero)
+abbrev domain (I : Type u) [Rank I] : NSet (IName I) := below (Rank.succ Rank.zero)
 
 /-- The reader of the cell `x`: `λ _, !x`. -/
 def reader (x : Loc) : Val := hl_val(λ _, !#x)
@@ -79,7 +79,7 @@ abbrev cellInv (T : Type u → Type u) (x : Loc) : Logic I T :=
 
 /-- The names of the private invariant are in the domain. -/
 theorem sub : NSet.Subset (nspace Rank.zero NSet.univ) (domain I) :=
-  nspace_subset_cut (Rank.lt_succ Rank.zero)
+  nspace_subset_below (Rank.lt_succ Rank.zero)
 
 variable {T : Type u → Type u} (D : Meaning I T) (x : Loc)
 

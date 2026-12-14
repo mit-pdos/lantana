@@ -448,10 +448,10 @@ invariant gives back `P` exactly; the thread then sets the variable to `R` and c
 invariant. -/
 example (N : Name → Prop) (P R : MProp Nat Loc Val A) [HasRank P 2] [HasRank R 2] :
     invP N iprop(∃ Q : {Q : MProp Nat Loc Val A // Fits (2 : Nat) Q}, mpropAuth Q.1) ∗ mprop P ⊢
-      fupd (cut 5) (dec (U := NoLabels) noLabelDec) (cut 5) (cut 5) (mprop R) := by
+      fupd (below 5) (dec (U := NoLabels) noLabelDec) (below 5) (below 5) (mprop R) := by
   iintro ⟨#Hinv, Hf⟩
-  imod invP_acc (U := NoLabels) (D := noLabelDec) (nspace_subset_cut (by decide))
-    (nspace_subset_cut (by decide)) $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
+  imod invP_acc (U := NoLabels) (D := noLabelDec) (nspace_subset_below (by decide))
+    (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
   -- the invariant holds `P` itself
   ihave %e := mprop_agree $$ [Ha Hf]
   · isplitl [Ha]

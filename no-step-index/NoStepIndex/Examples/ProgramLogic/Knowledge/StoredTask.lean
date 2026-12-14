@@ -17,8 +17,8 @@ over any base `B` that has a heap (`HeapIn Loc (Option Val) B`), with the ghost 
 invariants whose names are the cells at every rank (`Over TU RegF`). The closed developments that
 end in adequacy fix the base `TBase`: the heap, and no further first-order ghost state. The body
 of the invariant holds, next to the cell, the proposition `isTask r t` for the value `t` it holds,
-and `isTask r t` is a weakest precondition for `t #()` over the cut at `Rank.succ r`: one that may
-open the invariants of rank `r`, this invariant included.
+and `isTask r t` is a weakest precondition for `t #()` over the names below `Rank.succ r`: one that
+may open the invariants of rank `r`, this invariant included.
 
 "The body is the weakest precondition at the decoder that this body defines" is an equation of
 mixed variance (`pwp` is neither monotone nor antitone in the decoder,
@@ -28,16 +28,16 @@ mixed variance (`pwp` is neither monotone nor antitone in the decoder,
   a value `t` and the persistent `□ floor (Rank.succ r) (G t)`. The floor makes `cellDec G`
   stratified at every knowledge (`cellDec_stratified`); at a knowledge that fits at
   `Rank.succ r` it is the identity;
-* a claim is a value `t`, about the call `t #()` at the mask `cut b`, with the postcondition
+* a claim is a value `t`, about the call `t #()` at the mask `below b`, with the postcondition
   `True` (`tasks b`, a family of claims at the level `b`: `tasks_atLevel`);
-* `isTask r` is what is known over the cut at `Rank.succ r`, against the empty ambient interface
-  (`Claims.known`): the values whose call is valid at every global knowledge (`Claims.Global`: a
-  knowledge that the validity generates). Since the claims are at the level `Rank.succ r`, every
-  global knowledge fits at `Rank.succ r` (`Claims.AtLevel.fits_global`), and so does what is
-  known (`fits_isTask`): it is the meaning of a name of rank `r`, the floor leaves the decoder of
-  the development `taskDec r := dec (cellDec (isTask r))` (`cellDec_isTask`), and a task is a
-  closed weakest precondition at that decoder, at the level `Rank.succ r` (`isTask_pwp`, from
-  `Claims.known_pwp`, with no hypothesis).
+* `isTask r` is what is known over the names below `Rank.succ r`, against the empty ambient
+  interface (`Claims.known`): the values whose call is valid at every global knowledge
+  (`Claims.Global`: a knowledge that the validity generates). Since the claims are at the level
+  `Rank.succ r`, every global knowledge fits at `Rank.succ r` (`Claims.AtLevel.fits_global`), and
+  so does what is known (`fits_isTask`): it is the meaning of a name of rank `r`, the floor leaves
+  the decoder of the development `taskDec r := dec (cellDec (isTask r))` (`cellDec_isTask`), and a
+  task is a closed weakest precondition at that decoder, at the level `Rank.succ r` (`isTask_pwp`,
+  from `Claims.known_pwp`, with no hypothesis).
 
 A proof that a value is a task is parametric in the global knowledge `G`
 (`Claims.known_intro_pure_step`; for a task that uses itself, `Claims.known_fix_pure_step`):
@@ -82,7 +82,7 @@ interface is closed by hand. No step-index and no later modality appear anywhere
   store the knot (the closure value that the program builds is `knotV l` up to unfolding:
   `knotV_def`), then load the cell and run it, a loop through the store. `main_safe` is the
   closed statement at the base `TBase`, at `I := Nat`, `r := 0`, by `pwp_adequacy_heap` over the
-  cut at `1`.
+  names below `1`.
 * `mainPar_pwp`: a forked thread (`storerV`) stores `storeSelfV l` and `knotV l` into the cell for
   ever (by coinduction on its call, `pwp_pcoind`), while the main thread runs the cell's content.
 
@@ -189,15 +189,15 @@ theorem floor_cellInv : floor r (cellInv (B := B) N r l) ⊢ iprop(False) :=
 /-! ## Tasks: what is known at the level `Rank.succ r` -/
 
 /-- The claims of the level `b`: a claim is a value `t`; it is about the call `t #()` at the mask
-`cut b`, with the postcondition `True`. (An `abbrev`, so that the proof mode sees the
+`below b`, with the postcondition `True`. (An `abbrev`, so that the proof mode sees the
 projections.) -/
 abbrev tasks (b : I) : Claims (TProp I B) (IName I) (Label I B (Over TU RegF) TU) Exp Val Val where
   dec G := dec (cellDec G)
-  mask _ := cut b
+  mask _ := below b
   expr t := hl(v(&t) #())
   post _ _ _ := iprop(True)
 
-/-- The claims of the level `b` are at the level `b`: world satisfaction over the cut at `b` at
+/-- The claims of the level `b` are at the level `b`: world satisfaction over the names below `b` at
 the decoder of every knowledge fits (`fits_wsat`), and so do the heap and the postconditions. -/
 theorem tasks_atLevel (b : I) : (tasks (B := B) b).AtLevel b where
   wsat _ _ := fits_wsat
@@ -206,9 +206,9 @@ theorem tasks_atLevel (b : I) : (tasks (B := B) b).AtLevel b where
   state σ := fits_heapInterp b (heapOf σ)
   fork _ := fits_true b
 
-/-- `t` is a task of the rank `r`: a claim that is known over the cut at `Rank.succ r`, against
+/-- `t` is a task of the rank `r`: a claim that is known over the names below `Rank.succ r`, against
 the empty ambient interface. -/
-def isTask (r : I) (t : Val) : TProp I B := (tasks (Rank.succ r)).known (cut (Rank.succ r)) ∅ t
+def isTask (r : I) (t : Val) : TProp I B := (tasks (Rank.succ r)).known (below (Rank.succ r)) ∅ t
 
 /-- The decoder of the development: the cells hold tasks. -/
 abbrev taskDec (r : I) : Label I B (Over TU RegF) TU → TProp I B := dec (cellDec (isTask r))
@@ -233,7 +233,7 @@ theorem cellDec_isTask :
 /-- **Use.** A task is a closed weakest precondition for its call, at the decoder of the
 development, at the level `Rank.succ r`, which opens the invariants of rank `r`. -/
 theorem isTask_pwp :
-    isTask (B := B) r t ⊢ pwp (cut (Rank.succ r)) (taskDec r) ∅ ⊥ (cut (Rank.succ r))
+    isTask (B := B) r t ⊢ pwp (below (Rank.succ r)) (taskDec r) ∅ ⊥ (below (Rank.succ r))
       hl(v(&t) #()) (fun _ => iprop(True)) :=
   Claims.known_pwp
 
@@ -244,14 +244,14 @@ against `J` at the hypotheses `r'`, `g'`: load the value `t` under the invariant
 persistent `□ floor (Rank.succ r) (G t)`, close the invariant, and run the claim. -/
 theorem gwp_run_cell_of {G : Val → TProp I B} {J : Iface (TProp I B) (IName I) Exp Val}
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B}
-    (hrun : ∀ t, G t ⊢ gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r))
+    (hrun : ∀ t, G t ⊢ gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r))
       hl(v(&t) #()) (fun _ => iprop(True))) :
-    cellInv N r l ⊢ gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r))
+    cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #Hinv
   hl_bind
-  imod cellInv_acc (G := G) (nspace_subset_cut (Rank.lt_succ r))
-    (nspace_subset_cut (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, #Ht⟩, Hclose⟩
+  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
+    (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, #Ht⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -271,7 +271,7 @@ be run. -/
 theorem gwp_run_cell {G : Val → TProp I B} {J : Iface (TProp I B) (IName I) Exp Val}
     (hJ : ((tasks (Rank.succ r)).runSpec G).iface ≤ J)
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} :
-    cellInv N r l ⊢ gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r))
+    cellInv N r l ⊢ gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ =>
     (tasks (Rank.succ r)).gwp_run_post hJ (NSet.Subset.refl _) rfl
@@ -279,26 +279,26 @@ theorem gwp_run_cell {G : Val → TProp I B} {J : Iface (TProp I B) (IName I) Ex
 /-- Running the content of the cell, at the decoder of the development, against the empty
 interface: the content is a task (`isTask_pwp`). -/
 theorem run_cell_pwp :
-    cellInv N r l ⊢ pwp (cut (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (cut (Rank.succ r))
+    cellInv N r l ⊢ pwp (below (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (below (Rank.succ r))
       hl((!#l) #()) (fun _ => iprop(True)) :=
   gwp_run_cell_of fun _ => isTask_pwp
 
 /-- Allocation of the invariant of a cell holding a task, at the decoder of the development. -/
 theorem cellInv_alloc_task {w : Val} {E : NSet (IName I)} (hN : NSet.Infinite N) :
     iprop(l ↦ w ∗ □ isTask (B := B) r w) ⊢
-      fupd (cut (Rank.succ r)) (taskDec r) E E (cellInv N r l) :=
+      fupd (below (Rank.succ r)) (taskDec r) E E (cellInv N r l) :=
   (exists_intro (Ψ := fun t => iprop(l ↦ t ∗ □ isTask r t)) w).trans <|
-    cellDec_isTask.2.trans (cellInv_alloc hN (nspace_subset_cut (Rank.lt_succ r)))
+    cellDec_isTask.2.trans (cellInv_alloc hN (nspace_subset_below (Rank.lt_succ r)))
 
 /-- **Storing a task** into the cell, at the decoder of the development, at all hypotheses: open
 the invariant around the store, and close it with the new content and its claim. -/
 theorem gwp_store_task {w : Val} {J : Iface (TProp I B) (IName I) Exp Val}
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} {Φ : Val → TProp I B} :
     ⊢ cellInv N r l -∗ □ isTask r w -∗ Φ hl_val(#()) -∗
-      gwp (cut (Rank.succ r)) (taskDec r) J r' g' (cut (Rank.succ r)) hl(#l ← v(&w)) Φ := by
+      gwp (below (Rank.succ r)) (taskDec r) J r' g' (below (Rank.succ r)) hl(#l ← v(&w)) Φ := by
   iintro #Hinv #Hw HΦ
-  imod cellInv_acc (G := isTask r) (nspace_subset_cut (Rank.lt_succ r))
-    (nspace_subset_cut (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩
+  imod cellInv_acc (G := isTask r) (nspace_subset_below (Rank.lt_succ r))
+    (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -348,8 +348,8 @@ theorem storeSelf_isTask : cellInv N r l ⊢ isTask (B := B) r (storeSelfV l) :=
     iapply hP
     iexact Hinv
   iintro #Hinv
-  imod cellInv_acc (G := G) (nspace_subset_cut (Rank.lt_succ r))
-    (nspace_subset_cut (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩
+  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
+    (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -377,7 +377,7 @@ def main : Exp := hl(let l := ref(v(&skipV)); l ← (λ _, (!l) #()); (!l) #())
 the cell and its invariant (from `□ isTask r skipV`), store the knot (a task from the handle),
 and run the cell. -/
 theorem main_pwp (hN : NSet.Infinite N) :
-    ⊢ pwp (cut (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (cut (Rank.succ r)) main
+    ⊢ pwp (below (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (below (Rank.succ r)) main
       (fun _ => iprop(True)) := by
   unfold main
   hl_bind
@@ -400,11 +400,12 @@ theorem main_pwp (hN : NSet.Infinite N) :
   iexact Hinv
 
 /-- The closed-world statement: from the empty heap, no thread of the program ever gets stuck
-(`pwp_adequacy_heap` at the base `TBase`, over the cut at `1`, with the cell at the rank `0`). -/
+(`pwp_adequacy_heap` at the base `TBase`, over the names below `1`, with the cell at the rank
+`0`). -/
 theorem main_safe (es' : List Exp) (σ' : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
-  (pwp_adequacy_heap (S := cut (Rank.succ (0 : Nat)))
+  (pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
     (d := taskDec (I := Nat) (B := TBase) 0)
     (φ := fun _ => True) (main_pwp (N := fun _ => True) NSet.infinite_univ) es' σ' hsteps).1
 
@@ -417,13 +418,13 @@ def storerV : Val := hl_val(rec loop l := l ← (rec f _ := l ← f); l ← (λ 
 /-- The coinduction hypothesis of the storer: its call at the cell `l`. -/
 abbrev storerHyp (N : Name → Prop) (r : I) (l : Loc) :
     NSet (IName I) × Exp × (Val → TProp I B) → TProp I B := fun a =>
-  iprop(⌜a = (cut (Rank.succ r), hl(v(&storerV) #l), fun _ => iprop(True))⌝ ∗ cellInv N r l)
+  iprop(⌜a = (below (Rank.succ r), hl(v(&storerV) #l), fun _ => iprop(True))⌝ ∗ cellInv N r l)
 
 /-- One round of the storer: after its β-step it stores the two tasks and calls itself again,
 which the hypothesis closes. -/
 theorem storerHyp_pwp (a : NSet (IName I) × Exp × (Val → TProp I B)) :
     storerHyp N r l a ⊢
-      pwp (cut (Rank.succ r)) (taskDec r) ∅ (storerHyp N r l) a.1 a.2.1 a.2.2 := by
+      pwp (below (Rank.succ r)) (taskDec r) ∅ (storerHyp N r l) a.1 a.2.1 a.2.2 := by
   iintro ⟨%ha, #Hinv⟩
   subst ha
   hl_rec_release
@@ -450,7 +451,7 @@ theorem storerHyp_pwp (a : NSet (IName I) × Exp × (Val → TProp I B)) :
 /-- The storer is safe, from the handle of the cell, by coinduction on its call
 (`pwp_pcoind`). -/
 theorem storer_pwp :
-    cellInv N r l ⊢ pwp (cut (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (cut (Rank.succ r))
+    cellInv N r l ⊢ pwp (below (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (below (Rank.succ r))
       hl(v(&storerV) #l) (fun _ => iprop(True)) := by
   iintro #Hinv
   iapply pwp_pcoind (storerHyp_pwp (N := N) (r := r) (l := l))
@@ -463,9 +464,9 @@ def mainPar : Exp := hl(let l := ref(v(&skipV)); fork(v(&storerV) l); (!l) #())
 
 /-- The two threads are safe: each opens the invariant of the cell around its atomic accesses,
 so the stores and the runs interleave freely. The forked thread runs at the mask
-`cut (Rank.succ r)`, which contains the name of the cell. -/
+`below (Rank.succ r)`, which contains the name of the cell. -/
 theorem mainPar_pwp (hN : NSet.Infinite N) :
-    ⊢ pwp (cut (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (cut (Rank.succ r)) mainPar
+    ⊢ pwp (below (Rank.succ r)) (taskDec (B := B) r) ∅ ⊥ (below (Rank.succ r)) mainPar
       (fun _ => iprop(True)) := by
   unfold mainPar
   hl_bind
@@ -486,12 +487,12 @@ theorem mainPar_pwp (hN : NSet.Infinite N) :
     iexact Hinv
 
 /-- The closed-world statement for the two threads: from the empty heap, however the threads are
-interleaved, none of them ever gets stuck (`pwp_adequacy_heap` at the base `TBase`, over the cut at
-`1`, with the cell at the rank `0`). -/
+interleaved, none of them ever gets stuck (`pwp_adequacy_heap` at the base `TBase`, over the
+names below `1`, with the cell at the rank `0`). -/
 theorem mainPar_safe (es' : List Exp) (σ' : State)
     (hsteps : ([mainPar], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
-  (pwp_adequacy_heap (S := cut (Rank.succ (0 : Nat)))
+  (pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
     (d := taskDec (I := Nat) (B := TBase) 0)
     (φ := fun _ => True) (mainPar_pwp (N := fun _ => True) NSet.infinite_univ) es' σ' hsteps).1
 

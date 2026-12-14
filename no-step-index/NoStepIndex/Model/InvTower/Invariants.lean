@@ -1,4 +1,4 @@
-import NoStepIndex.Model.InvTower.Cut
+import NoStepIndex.Model.InvTower.Below
 
 /-! # Invariants of the tower: what the client writes
 
@@ -10,9 +10,9 @@ The invariant library (`Model/Inv/Invariants.lean`) instantiated in the tower at
   `N` (`nspace r N`), registered with the native label of the representative of `P`. The handle
   has rank `Rank.succ r` (`HasRank.invP`), so it can itself be stored in an invariant above `r`.
 * `invP_alloc` and `invP_acc`: allocation from the body, and the accessor. Opening yields `P`
-  itself; there is no later. Both hold over any domain that contains the invariant's names (a cut
-  above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of the names.
-  Allocation needs an infinite namespace (`NSet.Infinite N`: a fresh name outside any
+  itself; there is no later. Both hold over any domain that contains the invariant's names (the
+  names below a rank above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of
+  the names. Allocation needs an infinite namespace (`NSet.Infinite N`: a fresh name outside any
   list); the namespace of all the local names is one (`NSet.infinite_univ`), and so is that of
   the even local names (`NSet.infinite_even`).
 * In the model, the point world of the tag of one name owns the handle of its body
@@ -28,7 +28,7 @@ The invariant library (`Model/Inv/Invariants.lean`) instantiated in the tower at
   does not fit at `r` (`not_fits_invP`). This is the restriction that keeps storage well
   founded: the proof of a proposition stored at `r` cannot assume the handle of the invariant that
   stores it.
-* Over the cut `cut b`, at any decoder `dec D`, invariants of a rank below `b` are allocated and
+* Over `below b`, at any decoder `dec D`, invariants of a rank below `b` are allocated and
   opened with no condition on the domain (`invP_alloc_level`, `invP_acc_level`). -/
 
 noncomputable section
@@ -60,25 +60,25 @@ theorem nspace_disjoint_of_ne (h : r ≠ s) : NSet.Disjoint (nspace r N) (nspace
 variable [Rank I] {a b : I}
 
 /-- The names of rank `r` are below every rank above `r`. -/
-theorem nspace_subset_cut (h : r < b) : NSet.Subset (nspace r N) (cut b) :=
+theorem nspace_subset_below (h : r < b) : NSet.Subset (nspace r N) (below b) :=
   fun k hk => show k.1 < b from hk.1 ▸ h
 
 /-- The names of rank `r` are in the interval of the names of rank in `[a, b)` when
 `a ≤ r < b`. -/
-theorem nspace_subset_diff_cut (h₁ : a ≤ r) (h₂ : r < b) :
-    NSet.Subset (nspace r N) (NSet.diff (cut b) (cut a)) :=
-  fun k hk => ⟨nspace_subset_cut h₂ k hk,
+theorem nspace_subset_diff_below (h₁ : a ≤ r) (h₂ : r < b) :
+    NSet.Subset (nspace r N) (NSet.diff (below b) (below a)) :=
+  fun k hk => ⟨nspace_subset_below h₂ k hk,
     fun h => Rank.not_lt_of_le h₁ (hk.1 ▸ show k.1 < a from h)⟩
 
 /-- The names of a nonempty namespace of rank `r` are not all below `b` when `b ≤ r`. -/
-theorem nspace_not_subset_cut (hN : ∃ i, N i) (h : b ≤ r) :
-    ¬NSet.Subset (nspace r N) (cut b) :=
+theorem nspace_not_subset_below (hN : ∃ i, N i) (h : b ≤ r) :
+    ¬NSet.Subset (nspace r N) (below b) :=
   fun hS => let ⟨i, hi⟩ := hN; Rank.not_lt_of_le h (hS (r, i) ⟨rfl, hi⟩)
 
-/-- The namespace of rank `r` is in the cut at `b` with the namespace of another rank removed. -/
-theorem nspace_subset_cut_diff (h : r < b) (hrs : r ≠ s) :
-    NSet.Subset (nspace r N) (NSet.diff (cut b) (nspace s M)) :=
-  NSet.subset_diff_of_disjoint (nspace_subset_cut h) (nspace_disjoint_of_ne hrs)
+/-- The namespace of rank `r` is in `below b` with the namespace of another rank removed. -/
+theorem nspace_subset_below_diff (h : r < b) (hrs : r ≠ s) :
+    NSet.Subset (nspace r N) (NSet.diff (below b) (nspace s M)) :=
+  NSet.subset_diff_of_disjoint (nspace_subset_below h) (nspace_disjoint_of_ne hrs)
 
 end nspace
 
@@ -104,7 +104,7 @@ instance invP_persistent [HasRank P r] : Persistent (invP N P (r := r)) :=
 as for ownership at a rank, so that it can be ranked under a binder). -/
 instance HasRank.invP {t : I} [HasRank P r] [e : RankEq (Rank.succ r) t] :
     HasRank (NoStepIndex.invP N P (r := r)) t :=
-  ⟨e.eq ▸ fits_inv (nspace_subset_cut (Rank.lt_succ r))⟩
+  ⟨e.eq ▸ fits_inv (nspace_subset_below (Rank.lt_succ r))⟩
 
 omit [InvIn GF U] in
 /-- The native label of a body decodes to the body. -/
@@ -182,7 +182,7 @@ instance invU_persistent (u : U (Carrier B GF r)) : Persistent (invU (B := B) N 
 /-- The invariant handle of a name of rank `r` has rank `Rank.succ r`. -/
 instance HasRank.invU {t : I} (u : U (Carrier B GF r)) [e : RankEq (Rank.succ r) t] :
     HasRank (NoStepIndex.invU (B := B) N r u) t :=
-  ⟨e.eq ▸ fits_inv (nspace_subset_cut (Rank.lt_succ r))⟩
+  ⟨e.eq ▸ fits_inv (nspace_subset_below (Rank.lt_succ r))⟩
 
 /-- Allocation from the interpretation `D r u` of the label. -/
 theorem invU_alloc (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
@@ -276,7 +276,7 @@ theorem invU_alloc_self (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
 
 The truncation below `r` erases the registry cells of rank `r`, so the floor at `r` of a
 proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`,
-`Model/InvTower/Cut.lean`). The handle of an invariant whose body has the rank `r` is
+`Model/InvTower/Below.lean`). The handle of an invariant whose body has the rank `r` is
 such a proposition. -/
 
 /-- The handle of an invariant whose body has the rank `r` owns a tag of a name of rank `r`. -/
@@ -313,19 +313,19 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   {N : Name → Prop} {P : IProp I B GF} {E : NSet (IName I)} {r b : I}
 
 /-- Allocation at a level: the body `P`, of a rank `r` below the level `b`, gives the invariant
-`invP N P` over the cut at `b`, at the decoder `dec D`, for a namespace with infinitely many
+`invP N P` over the names below `b`, at the decoder `dec D`, for a namespace with infinitely many
 names (`invP_alloc`). -/
 theorem invP_alloc_level [HasRank P r] (h : r < b) (hN : NSet.Infinite N) :
-    P ⊢ fupd (cut b) (dec D) E E (invP N P) :=
-  invP_alloc hN (nspace_subset_cut h)
+    P ⊢ fupd (below b) (dec D) E E (invP N P) :=
+  invP_alloc hN (nspace_subset_below h)
 
-/-- The accessor at a level: opening `invP N P`, of a rank `r` below the level `b`, over the cut
-at `b`, at the decoder `dec D`, at a mask `E` that contains its names, yields the body `P` and a
+/-- The accessor at a level: opening `invP N P`, of a rank `r` below the level `b`, over the names
+below `b`, at the decoder `dec D`, at a mask `E` that contains its names, yields the body `P` and a
 way to close it with `P` (`invP_acc`). -/
 theorem invP_acc_level [HasRank P r] (h : r < b) (hE : NSet.Subset (nspace r N) E) :
-    invP N P ⊢ fupd (cut b) (dec D) E (NSet.diff E (nspace r N))
-      iprop(P ∗ (P -∗ fupd (cut b) (dec D) (NSet.diff E (nspace r N)) E emp)) :=
-  invP_acc (nspace_subset_cut h) hE
+    invP N P ⊢ fupd (below b) (dec D) E (NSet.diff E (nspace r N))
+      iprop(P ∗ (P -∗ fupd (below b) (dec D) (NSet.diff E (nspace r N)) E emp)) :=
+  invP_acc (nspace_subset_below h) hE
 
 end level
 

@@ -30,10 +30,10 @@ back, and may not run it. There is no step-index, no later and no step of a prog
       slot c  ↦  (own pending ∨ own shot) ∗ □ G c
 
   The token has a fixed meaning. The claim is read by the knowledge.
-* The validity (`valid r`) is a masked update over the cut at `b`, at the decoder of the
-  knowledge, with the whole cut as its mask, so it may open every invariant of rank `r`:
+* The validity (`valid r`) is a masked update over the names below `b`, at the decoder of the
+  knowledge, with all the names below `b` as its mask, so it may open every invariant of rank `r`:
 
-      valid r G c = fupd (cut b) (dec (slotDec r G)) (cut b) (cut b) (post r c)
+      valid r G c = fupd (below b) (dec (slotDec r G)) (below b) (below b) (post r c)
 
   World satisfaction at `dec (slotDec r G)` is on both sides of the wand, so such an update is
   neither monotone nor antitone in its world (`NoStepIndex/Examples/Model/Labels/WorldUpdate.lean`).
@@ -62,7 +62,7 @@ slot of `finish` from a body proved from its own handle (`slotInv_alloc_self` wi
 the update is stored at rank `0`, and its proof uses the handle of its invariant, which has rank
 `1`), then run the slot as a client:
 
-    own pending ⊢ fupd (cut 1) (dec (slotDec 0 (update 0))) (cut 1) (cut 1) (own shot)
+    own pending ⊢ fupd (below 1) (dec (slotDec 0 (update 0))) (below 1) (below 1) (own shot)
 
 A pure consequence of `own shot` is then true (`main_adequate`, by `fupd_soundness`).
 
@@ -97,7 +97,7 @@ No negative theorem is proved here.
 * *Definitions in proof-mode goals.* `valid` and `post` are unfolded before `iintro`; a
   postcondition `post r (.copy N c)` is not seen as a handle until it is restated
   (`slot_run_copy`).
-* *Numerals for ranks.* `iapply` does not identify `cut (Rank.succ 0)` with `cut 1`; `main` is
+* *Numerals for ranks.* `iapply` does not identify `below (Rank.succ 0)` with `below 1`; `main` is
   proved at `Rank.succ 0` and closed by `exact`. -/
 
 noncomputable section
@@ -151,10 +151,11 @@ def slotDec (r : I) (G : Claim → SProp I) :
     (s : I) → SU (Carrier OneShot (Over SU RegF) s) → SProp I
   | s, .slot c => if s = r then iprop(tokState ∗ □ G c) else iprop(True)
 
-/-- **The validity.** A claim is valid at `G` when its update holds: a masked update over the cut
-at `Rank.succ r`, at the decoder of `G`, from the whole cut to the whole cut. -/
+/-- **The validity.** A claim is valid at `G` when its update holds: a masked update over the
+names below `Rank.succ r`, at the decoder of `G`, with all those names as both its masks. -/
 def valid (r : I) (G : Claim → SProp I) (c : Claim) : SProp I :=
-  fupd (cut (Rank.succ r)) (dec (slotDec r G)) (cut (Rank.succ r)) (cut (Rank.succ r)) (post r c)
+  fupd (below (Rank.succ r)) (dec (slotDec r G)) (below (Rank.succ r)) (below (Rank.succ r))
+    (post r c)
 
 /-- **The stored updates of rank `r`**: what is known for the validity. -/
 def update (r : I) : Claim → SProp I := known (valid r)
@@ -184,7 +185,7 @@ theorem fits_tokState (b : I) : Fits b (tokState : SProp I) :=
 theorem fits_post (r : I) (c : Claim) : Fits (Rank.succ r) (post r c : SProp I) := by
   cases c with
   | finish => exact fits_own _ _
-  | copy N c => exact fits_inv (nspace_subset_cut (Rank.lt_succ r))
+  | copy N c => exact fits_inv (nspace_subset_below (Rank.lt_succ r))
 
 /-- At a knowledge that fits at `Rank.succ r` the decoder is stratified: a slot of rank `r` holds
 what fits at `Rank.succ r`. -/
@@ -198,7 +199,8 @@ theorem stratified_slotDec (hG : FitsAll (Rank.succ r) G) : Stratified (slotDec 
       · exact fits_true _
 
 /-- **The validity preserves fitting** at `Rank.succ r`: at a knowledge that fits, world
-satisfaction over the cut fits (`fits_wsat`), and so does the update (`fits_fupd`). -/
+satisfaction over the names below `Rank.succ r` fits (`fits_wsat`), and so does the update
+(`fits_fupd`). -/
 theorem fits_valid (hG : FitsAll (Rank.succ r) G) : FitsAll (Rank.succ r) (valid r G) := by
   intro c
   haveI := stratified_slotDec hG
@@ -246,28 +248,28 @@ theorem tokState_shot : (tokState : SProp I) ⊢ |==> own .shot := by
 /-- The accessor of a slot of rank `r`, at the decoder of any knowledge `G` (`invU_acc`): opening
 yields the token and the claim read by `G`. -/
 theorem slotInv_acc {E : NSet (IName I)} (hE : NSet.Subset (nspace r N) E) :
-    slotInv N r c ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r G)) E (NSet.diff E (nspace r N))
+    slotInv N r c ⊢ fupd (below (Rank.succ r)) (dec (slotDec r G)) E (NSet.diff E (nspace r N))
       iprop((tokState ∗ □ G c) ∗ ((tokState ∗ □ G c) -∗
-        fupd (cut (Rank.succ r)) (dec (slotDec r G)) (NSet.diff E (nspace r N)) E emp)) := by
+        fupd (below (Rank.succ r)) (dec (slotDec r G)) (NSet.diff E (nspace r N)) E emp)) := by
   have h := invU_acc (GF := Over SU RegF) (U := SU) (D := slotDec r G) (N := N) (SlotLabel.slot c)
-    (nspace_subset_cut (Rank.lt_succ r)) hE
+    (nspace_subset_below (Rank.lt_succ r)) hE
   rwa [slotDec_self] at h
 
 /-- Allocation of a slot of rank `r` from the token and a claim read by `G` (`invU_alloc`). -/
 theorem slotInv_alloc {E : NSet (IName I)} (hN : NSet.Infinite N) :
     iprop(tokState ∗ □ G c) ⊢
-      fupd (cut (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) := by
+      fupd (below (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) := by
   have h := invU_alloc (GF := Over SU RegF) (U := SU) (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
-    (nspace_subset_cut (Rank.lt_succ r))
+    (nspace_subset_below (Rank.lt_succ r))
   rwa [slotDec_self] at h
 
 /-- Allocation of a slot of rank `r` from a body that may use the handle of the slot itself
 (`invU_alloc_self`). -/
 theorem slotInv_alloc_self {E : NSet (IName I)} (hN : NSet.Infinite N) :
     (slotInv N r c -∗ iprop(tokState ∗ □ G c)) ⊢
-      fupd (cut (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) := by
+      fupd (below (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) := by
   have h := invU_alloc_self (GF := Over SU RegF) (U := SU) (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
-    (nspace_subset_cut (Rank.lt_succ r))
+    (nspace_subset_below (Rank.lt_succ r))
   rwa [slotDec_self] at h
 
 /-! ## 2. Whoever takes it out can run it -/
@@ -280,7 +282,7 @@ theorem slot_run_of {K : Claim → SProp I} (hK : ∀ c, K c ⊢ valid r K c) :
   iintro #Hinv
   have hrun := hK c
   unfold valid at hrun ⊢
-  imod slotInv_acc (G := K) (nspace_subset_cut (Rank.lt_succ r)) $$ Hinv
+  imod slotInv_acc (G := K) (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
     with ⟨⟨Htok, #HK⟩, Hclose⟩
   imod Hclose $$ [Htok]
   · isplitl [Htok]
@@ -293,16 +295,16 @@ theorem slot_run_of {K : Claim → SProp I} (hK : ∀ c, K c ⊢ valid r K c) :
 `r`, the handle of a slot of `c` gives the update of `c` (`known_elim`). There is no condition on
 the client. -/
 theorem slot_run :
-    slotInv N r c ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r (update r)))
-      (cut (Rank.succ r)) (cut (Rank.succ r)) (post r c) :=
+    slotInv N r c ⊢ fupd (below (Rank.succ r)) (dec (slotDec r (update r)))
+      (below (Rank.succ r)) (below (Rank.succ r)) (post r c) :=
   slot_run_of known_elim
 
 /-- The client runs a `copy`, takes the claim out of the new slot and runs it. -/
 theorem slot_run_copy :
-    slotInv N' r (.copy N c) ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r (update r)))
-      (cut (Rank.succ r)) (cut (Rank.succ r)) (post r c) := by
-  have hcopy : slotInv N' r (.copy N c) ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r (update r)))
-      (cut (Rank.succ r)) (cut (Rank.succ r)) (slotInv N r c) := slot_run
+    slotInv N' r (.copy N c) ⊢ fupd (below (Rank.succ r)) (dec (slotDec r (update r)))
+      (below (Rank.succ r)) (below (Rank.succ r)) (post r c) := by
+  have hcopy : slotInv N' r (.copy N c) ⊢ fupd (below (Rank.succ r)) (dec (slotDec r (update r)))
+      (below (Rank.succ r)) (below (Rank.succ r)) (slotInv N r c) := slot_run
   iintro #Hinv
   imod hcopy $$ Hinv with #Hnew
   iapply slot_run
@@ -316,7 +318,7 @@ it finds there, which it cannot unfold. -/
 theorem finish_valid : slotInv N r .finish ⊢ valid r G .finish := by
   unfold valid post
   iintro #Hinv
-  imod slotInv_acc (G := G) (nspace_subset_cut (Rank.lt_succ r)) $$ Hinv
+  imod slotInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
     with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
   imod Hclose $$ []
@@ -337,7 +339,7 @@ the shot token and the same claim: it moves `G c` without running it. -/
 theorem copy_valid (hN : NSet.Infinite N) : slotInv N' r c ⊢ valid r G (.copy N c) := by
   unfold valid post
   iintro #Hinv
-  imod slotInv_acc (G := G) (nspace_subset_cut (Rank.lt_succ r)) $$ Hinv
+  imod slotInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r)) $$ Hinv
     with ⟨⟨Htok, #HG⟩, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
   imod Hclose $$ []
@@ -361,9 +363,9 @@ slot (`finish_update`), then take the update out of the slot and run it (`slot_r
 opens the slot that stores it and shoots the token. -/
 theorem main :
     (own .pending : SProp Nat) ⊢
-      fupd (cut 1) (dec (slotDec 0 (update 0))) (cut 1) (cut 1) (own .shot) := by
-  have h : (own .pending : SProp Nat) ⊢ fupd (cut (Rank.succ 0)) (dec (slotDec 0 (update 0)))
-      (cut (Rank.succ 0)) (cut (Rank.succ 0)) (post 0 .finish) := by
+      fupd (below 1) (dec (slotDec 0 (update 0))) (below 1) (below 1) (own .shot) := by
+  have h : (own .pending : SProp Nat) ⊢ fupd (below (Rank.succ 0)) (dec (slotDec 0 (update 0)))
+      (below (Rank.succ 0)) (below (Rank.succ 0)) (post 0 .finish) := by
     iintro Hp
     imod slotInv_alloc_self (G := update 0) (N := fun _ => True) (r := (0 : Nat)) (c := .finish)
       NSet.infinite_univ $$ [Hp] with #Hinv
@@ -406,8 +408,8 @@ theorem fits_updateAt {u : Claim → SProp I} (hu : FitsAll (Rank.succ r) u) :
 
 /-- **Whoever takes it out runs it, at a cut** (`knownAt_elim`). -/
 theorem slot_runAt {u : Claim → SProp I} :
-    slotInv N r c ⊢ fupd (cut (Rank.succ r)) (dec (slotDec r (knownAt u (valid r))))
-      (cut (Rank.succ r)) (cut (Rank.succ r)) (post r c) :=
+    slotInv N r c ⊢ fupd (below (Rank.succ r)) (dec (slotDec r (knownAt u (valid r))))
+      (below (Rank.succ r)) (below (Rank.succ r)) (post r c) :=
   slot_run_of knownAt_elim
 
 end StoredUpdate

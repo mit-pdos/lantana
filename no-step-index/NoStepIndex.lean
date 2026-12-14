@@ -43,9 +43,10 @@ import NoStepIndex.Model.Inv.WorldOrder
 import NoStepIndex.Model.Inv.Cell
 import NoStepIndex.Model.Inv.Slots
 import NoStepIndex.Model.Inv.Flat
--- Invariants in the tower: the registry as ghost state, the cut, invariants, the order of worlds
+-- Invariants in the tower: the registry as ghost state, the names below a rank, invariants, the
+-- order of worlds
 import NoStepIndex.Model.InvTower.Registry
-import NoStepIndex.Model.InvTower.Cut
+import NoStepIndex.Model.InvTower.Below
 import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.InvTower.WorldOrder
 -- Heap: the heap, its resource algebra, the heap in the tower
@@ -74,7 +75,7 @@ import NoStepIndex.ProgramLogic.Judgment.World
 import NoStepIndex.ProgramLogic.Judgment.Call
 import NoStepIndex.ProgramLogic.Judgment.Adequacy
 import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
--- The judgment in the tower: weakest preconditions over a cut, adequacy
+-- The judgment in the tower: weakest preconditions over the names below a rank, adequacy
 import NoStepIndex.ProgramLogic.Level.WeakestPre
 import NoStepIndex.ProgramLogic.Level.Adequacy
 

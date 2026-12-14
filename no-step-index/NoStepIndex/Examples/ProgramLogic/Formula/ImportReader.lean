@@ -123,7 +123,7 @@ theorem wp_full_above (e : Exp) (Q : Val → Logic) : level1.wp full e Q = wp1 e
 
 /-- The names of the rank `1` are in the domain above. -/
 theorem sub1 : NSet.Subset (nspace (Rank.succ (0 : Ordinal.{0})) NSet.univ) level1.domain :=
-  nspace_subset_cut (Rank.lt_succ _)
+  nspace_subset_below (Rank.lt_succ _)
 
 /-! ## The saved cell -/
 

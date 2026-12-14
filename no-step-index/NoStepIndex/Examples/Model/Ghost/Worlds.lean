@@ -81,16 +81,16 @@ invariant in the namespace of the even names (of rank `1`, found by instance sea
 invariant, find the same saved proposition there, close it, and read off through adequacy that
 the name of the invariant is an even name of rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
-  refine fupd_soundness (S := cut 2) (d := dec (GF := TwoGF) noLabelDec) (b := ()) trivial ?_
+  refine fupd_soundness (S := below 2) (d := dec (GF := TwoGF) noLabelDec) (b := ()) trivial ?_
   iintro _
   imod savedProp_alloc_native (D := noLabelDec) (P := (iprop(⌜1 = 1⌝) : TwoProp))
     with ⟨%γ, #Hs⟩
   imod invP_alloc (D := noLabelDec) (N := fun i => i % 2 = 0)
     (P := savedProp noLabelDec Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp)) NSet.infinite_even
-    (nspace_subset_cut (by decide)) $$ [] with #Hinv
+    (nspace_subset_below (by decide)) $$ [] with #Hinv
   · iexact Hs
-  imod invP_acc (D := noLabelDec) (nspace_subset_cut (by decide))
-    (nspace_subset_cut (by decide)) $$ Hinv with ⟨Hs', Hclose⟩
+  imod invP_acc (D := noLabelDec) (nspace_subset_below (by decide))
+    (nspace_subset_below (by decide)) $$ Hinv with ⟨Hs', Hclose⟩
   ihave %_ := savedProp_agree $$ [Hs']
   · isplitl []
     · iexact Hs
@@ -122,7 +122,7 @@ example : GhostIn (GNamed (Over NoLabels (SavedPredF Nat))) ThreeGF := inferInst
 `0`, put both in one invariant (of rank `1`, found by instance search), open it, find both
 there, close it, and read off through adequacy that the name of the invariant has rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 := by
-  refine fupd_soundness (S := cut 2) (d := dec (GF := ThreeGF) noLabelDec) (b := ()) trivial ?_
+  refine fupd_soundness (S := below 2) (d := dec (GF := ThreeGF) noLabelDec) (b := ()) trivial ?_
   iintro _
   imod savedProp_alloc_native (D := noLabelDec) (P := (iprop(⌜1 = 1⌝) : ThreeProp))
     with ⟨%γ, #Hs⟩
@@ -131,12 +131,12 @@ example : ∃ k : IName Nat, k.1 = 1 := by
   imod invP_alloc (D := noLabelDec) (N := fun _ => True)
     (P := iprop(savedProp noLabelDec Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
       savedPred noLabelDec 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
-    NSet.infinite_univ (nspace_subset_cut (by decide)) $$ [] with #Hinv
+    NSet.infinite_univ (nspace_subset_below (by decide)) $$ [] with #Hinv
   · isplitl []
     · iexact Hs
     · iexact Hp
-  imod invP_acc (D := noLabelDec) (nspace_subset_cut (by decide))
-    (nspace_subset_cut (by decide)) $$ Hinv with ⟨⟨Hs', Hp'⟩, Hclose⟩
+  imod invP_acc (D := noLabelDec) (nspace_subset_below (by decide))
+    (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨Hs', Hp'⟩, Hclose⟩
   ihave %_ := savedProp_agree $$ [Hs']
   · isplitl []
     · iexact Hs

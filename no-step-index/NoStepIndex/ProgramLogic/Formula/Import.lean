@@ -162,9 +162,9 @@ abbrev Level.above (L : Level Mask Expr Val S B GF r)
     (H : (i : S.Slot) → Algebra Mask Expr Val S B GF r' (S.part i)) (hr : r < r') :
     Level Mask Expr Val S B GF r' where
   algebra := H
-  mask E := NSet.union (L.mask E) (NSet.diff (cut (Rank.succ r')) (cut (Rank.succ r)))
+  mask E := NSet.union (L.mask E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r)))
   mask_subset E k hk := hk.elim
-    (fun hk => cut_mono (Rank.succ_le_succ_iff.2 (Rank.le_of_lt hr)) k (L.mask_subset E k hk))
+    (fun hk => below_mono (Rank.succ_le_succ_iff.2 (Rank.le_of_lt hr)) k (L.mask_subset E k hk))
     (fun hk => hk.1)
   rest s u := if s < Rank.succ r then L.interp L.known s u else iprop(False)
   fits_rest s u := by
@@ -189,17 +189,17 @@ theorem Level.above_above : L.Above (L.above H hr) where
 by the level above as its domain. -/
 theorem Level.above_mask_eq {E : Mask} (hE : L.mask E = L.domain) :
     (L.above H hr).mask E = (L.above H hr).domain := by
-  show NSet.union (L.mask E) (NSet.diff (cut (Rank.succ r')) (cut (Rank.succ r))) =
-    cut (Rank.succ r')
+  show NSet.union (L.mask E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r))) =
+    below (Rank.succ r')
   rw [hE]
   funext k
   apply propext
   constructor
   · intro hk
-    exact hk.elim (fun hk => cut_mono (Rank.succ_le_succ_iff.2 (Rank.le_of_lt hr)) k hk)
+    exact hk.elim (fun hk => below_mono (Rank.succ_le_succ_iff.2 (Rank.le_of_lt hr)) k hk)
       (fun hk => hk.1)
   · intro hk
-    by_cases hb : cut (Rank.succ r) k
+    by_cases hb : below (Rank.succ r) k
     · exact Or.inl hb
     · exact Or.inr ⟨hk, hb⟩
 

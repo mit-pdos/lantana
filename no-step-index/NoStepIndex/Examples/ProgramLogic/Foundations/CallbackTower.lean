@@ -12,7 +12,7 @@ that file; this file realizes its interface and shows what the tower adds.
 
 **The layout.** The world is the tower at the ranks `Nat`, over any base `B` with a heap, with the
 ghost state of invariants whose names are locations at every rank, and of saved propositions over
-the same names (`Logic`). The layout of rank `r` (`cells r`) has the domain `cut (Rank.succ r)`,
+the same names (`Logic`). The layout of rank `r` (`cells r`) has the domain `below (Rank.succ r)`,
 the namespace of the names of rank `r`, and the label of the cell `l` is the name `l` of rank `r`.
 Its decoder at a knowledge `G` interprets the name `l` of rank `s` as the body of the cell at `G`
 floored at `Rank.succ s` (`cellDec G`): the floor makes it stratified at every knowledge
@@ -29,7 +29,7 @@ owns a private proposition `P` that fits at `Rank.succ r` keeps it next to a tas
 package `package r P t = P ∗ □ (cells r).task t`, which fits at `Rank.succ r` too (`higher`). So
 the body of a cell, by its name, and the package, natively, are saved side by side (`save_both`),
 and the package is kept in a native invariant one rank up (`outer`): allocated from the package
-(`outer_alloc`), and opened to run the task over the cut at `Rank.succ (Rank.succ r)`
+(`outer_alloc`), and opened to run the task over the names below `Rank.succ (Rank.succ r)`
 (`outer_run`). The client chooses `P` after the tasks are fixed: no name is added for it, and no
 equation of the callback is solved again.
 
@@ -87,17 +87,18 @@ instance cellDec_stratified (G : Val → Logic B) : Stratified (cellDec G) where
 
 variable (r : Nat)
 
-/-- The layout of rank `r`: the domain is the cut at `Rank.succ r`, the namespace the names of
+/-- The layout of rank `r`: the domain is `below (Rank.succ r)`, the namespace the names of
 rank `r`, the label of the cell `l` the name `l` of rank `r`, and the decoder at `G` is
 `cellDec G`. -/
 abbrev cells : Layout (Logic B) (IName Nat) (Label Nat B CellGF CellU) where
-  domain := cut (Rank.succ r)
+  domain := below (Rank.succ r)
   ns := nspace r NSet.univ
   code l := ⟨r, .inr l⟩
   decode G := dec (cellDec G)
 
-/-- **The claims are at the level `Rank.succ r`**: world satisfaction over the cut at the decoder
-of every knowledge fits (`fits_wsat`), and so do the heap and the postconditions. -/
+/-- **The claims are at the level `Rank.succ r`**: world satisfaction over the names below
+`Rank.succ r` at the decoder of every knowledge fits (`fits_wsat`), and so do the heap and the
+postconditions. -/
 theorem level : (cells (B := B) r).tasks.AtLevel (Rank.succ r) where
   wsat _ _ := fits_wsat
   mask _ := NSet.Subset.refl _
@@ -116,9 +117,9 @@ theorem read_supported (G : Val → Logic B) (hG : FitsAll (Rank.succ r) G) (l :
 /-- **The layout realizes the interface**: every global knowledge fits at `Rank.succ r`, where
 the floor disappears. -/
 theorem realizes : (cells (B := B) r).Realizes where
-  subset := nspace_subset_cut (Rank.lt_succ r)
+  subset := nspace_subset_below (Rank.lt_succ r)
   fresh l := nspace_fresh (B := B) (GF := CellGF) (U := CellU) NSet.infinite_univ
-    (nspace_subset_cut (Rank.lt_succ r)) (.inr l)
+    (nspace_subset_below (Rank.lt_succ r)) (.inr l)
   read G hG := read_supported r G ((level r).fits_global hG)
 
 include r in
@@ -178,9 +179,9 @@ instance package_hasRank (P : Logic B) [hP : HasRank P (Rank.succ r)] (t : Val) 
 abbrev outer (P : Logic B) [HasRank P (Rank.succ r)] (t : Val) : Logic B :=
   invP NSet.univ (package r P t) (r := Rank.succ r)
 
-/-- The domain of the client: the cut at `Rank.succ (Rank.succ r)`, which holds the invariants of
-the cells and the invariant of the client. -/
-abbrev outerDomain : NSet (IName Nat) := cut (Rank.succ (Rank.succ r))
+/-- The domain of the client: the names below `Rank.succ (Rank.succ r)`, which holds the invariants
+of the cells and the invariant of the client. -/
+abbrev outerDomain : NSet (IName Nat) := below (Rank.succ (Rank.succ r))
 
 variable (P : Logic B) [HasRank P (Rank.succ r)] (t : Val)
 
@@ -188,17 +189,17 @@ variable (P : Logic B) [HasRank P (Rank.succ r)] (t : Val)
 theorem outer_alloc :
     package r P t ⊢ fupd (outerDomain r) (dec (taskDec r)) (outerDomain r) (outerDomain r)
       (outer r P t) :=
-  invP_alloc NSet.infinite_univ (nspace_subset_cut (Rank.lt_succ _))
+  invP_alloc NSet.infinite_univ (nspace_subset_below (Rank.lt_succ _))
 
 /-- **Run the task of the client**: open its invariant, keep the task, close the invariant with
-the package, and run the task over the domain of the client (`pwp_weaken_cut`). -/
+the package, and run the task over the domain of the client (`pwp_weaken_below`). -/
 theorem outer_run :
     outer r P t ⊢ pwp (outerDomain r) (dec (taskDec r)) ∅ ⊥ (outerDomain r) hl(v(&t) #())
       (fun _ => iprop(True)) := by
   iintro #H
   iapply fupd_gwp
   have inc : NSet.Subset (nspace (Rank.succ r) NSet.univ) (outerDomain r) :=
-    nspace_subset_cut (Rank.lt_succ _)
+    nspace_subset_below (Rank.lt_succ _)
   imod invP_acc (D := taskDec r) (P := package r P t) inc inc $$ H with ⟨⟨HP, #HT⟩, Hclose⟩
   imod Hclose $$ [HP]
   · unfold package
@@ -207,8 +208,8 @@ theorem outer_run :
   have lift : (cells (B := B) r).closed hl(v(&t) #()) ⊢
       pwp (outerDomain r) (dec (taskDec r)) ∅ ⊥ (outerDomain r) hl(v(&t) #())
         (fun _ => iprop(True)) :=
-    pwp_weaken_cut (Rank.le_succ (Rank.succ r)) (fun _ _ => .rfl)
-      (cut_mono (Rank.le_succ (Rank.succ r)))
+    pwp_weaken_below (Rank.le_succ (Rank.succ r)) (fun _ _ => .rfl)
+      (below_mono (Rank.le_succ (Rank.succ r)))
   iapply lift
   iapply Layout.run_task (L := cells (B := B) r)
   iexact HT

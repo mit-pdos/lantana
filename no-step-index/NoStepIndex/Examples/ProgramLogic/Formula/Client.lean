@@ -105,7 +105,7 @@ include hfull
 omit [HeapIn Loc (Option Val) B] [InvIn GF (Form Mask Exp Val S)] in
 /-- A namespace of the rank `0` is in the mask `full`. -/
 theorem sub_full (N : Name → Prop) : NSet.Subset (nspace 0 N) (L.mask full) :=
-  hfull ▸ nspace_subset_cut (Rank.lt_succ 0)
+  hfull ▸ nspace_subset_below (Rank.lt_succ 0)
 
 /-- **`exchange l` is a known task**, from the handle of its cell, by coinduction for one claim:
 open the cell at the global knowledge, exchange, close it with the claim being proved, and run

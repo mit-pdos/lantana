@@ -22,7 +22,7 @@ is `factV l` up to unfolding: `factV_def`), and calls the content of the cell at
 recursion goes through the store: this is Landin's knot.
 
 * A claim is a pair `(f, n)` of a function value and an argument, about the call `f #n` at the
-  mask `cut b`, with the postcondition `fun v => ⌜v = #(factorial n)⌝` (`factClaims b`, a family
+  mask `below b`, with the postcondition `fun v => ⌜v = #(factorial n)⌝` (`factClaims b`, a family
   of claims at the level `b`: `factClaims_atLevel`). The postcondition says what is returned.
 * The decoder at a knowledge `G` (`cellDec G`): the cell holds a value `f` together with the
   persistent `∀ n, floor (Rank.succ r) (G (f, n))`, every claim of its content. The floor makes
@@ -30,7 +30,7 @@ recursion goes through the store: this is Landin's knot.
   `Rank.succ r` it is the identity (`cellDec_factKnow`).
 
 **Partial correctness: the guard.** `isFact r f n` is the claim `(f, n)` of what is known over
-the cut at `Rank.succ r` against the empty ambient interface (`factKnow r`, `Claims.known`).
+the names below `Rank.succ r` against the empty ambient interface (`factKnow r`, `Claims.known`).
 `fact_isFact` proves `isFact r (factV l) n` for every `n` from the handle, by
 `Claims.known_intro_pure_step`: against an arbitrary global knowledge `G`, after the β-step, the
 case `n = 0` returns `#1`; otherwise the proof reads the cell (`gwp_load_cell`) and finds a value
@@ -168,10 +168,10 @@ the invariant. -/
 theorem gwp_load_cell {G : Val × Nat → TProp I B} {J : Iface (TProp I B) (IName I) Exp Val}
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} {Φ : Val → TProp I B} :
     cellInv N r l ∗ (∀ f, □ (∀ n, floor (Rank.succ r) (G (f, n))) -∗ Φ f) ⊢
-      gwp (cut (Rank.succ r)) (dec (cellDec G)) J r' g' (cut (Rank.succ r)) hl(!#l) Φ := by
+      gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩
-  imod cellInv_acc (G := G) (nspace_subset_cut (Rank.lt_succ r))
-    (nspace_subset_cut (Rank.lt_succ r)) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
+    (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -186,16 +186,16 @@ theorem gwp_load_cell {G : Val × Nat → TProp I B} {J : Iface (TProp I B) (INa
 /-! ## The claims: what is known at the level `Rank.succ r` -/
 
 /-- The claims of the level `b`: a claim is a pair `(f, n)` of a value and an argument; it is
-about the call `f #n` at the mask `cut b`, with the postcondition that the call returns
+about the call `f #n` at the mask `below b`, with the postcondition that the call returns
 `#(factorial n)`. (An `abbrev`, so that the proof mode sees the projections.) -/
 abbrev factClaims (b : I) :
     Claims (TProp I B) (IName I) (Label I B (Over TU RegF) TU) Exp Val (Val × Nat) where
   dec G := dec (cellDec G)
-  mask _ := cut b
+  mask _ := below b
   expr c := hl(v(&c.1) #(c.2))
   post _ c v := iprop(⌜v = hl_val(#(factorial c.2))⌝)
 
-/-- The claims of the level `b` are at the level `b`: world satisfaction over the cut at `b` at
+/-- The claims of the level `b` are at the level `b`: world satisfaction over the names below `b` at
 the decoder of every knowledge fits (`fits_wsat`), and so do the heap and the postconditions,
 which are pure. -/
 theorem factClaims_atLevel (b : I) : (factClaims (B := B) b).AtLevel b where
@@ -205,10 +205,10 @@ theorem factClaims_atLevel (b : I) : (factClaims (B := B) b).AtLevel b where
   state σ := fits_heapInterp b (heapOf σ)
   fork _ := fits_true b
 
-/-- The knowledge of the development: what is known at the level `Rank.succ r`, over the cut at
+/-- The knowledge of the development: what is known at the level `Rank.succ r`, over the names below
 `Rank.succ r`, against the empty ambient interface. -/
 def factKnow (r : I) : Val × Nat → TProp I B :=
-  (factClaims (Rank.succ r)).known (cut (Rank.succ r)) ∅
+  (factClaims (Rank.succ r)).known (below (Rank.succ r)) ∅
 
 /-- `f` computes the factorial at `n`, at the rank `r`: the claim `(f, n)` of the knowledge of the
 development. -/
@@ -237,7 +237,7 @@ theorem cellDec_factKnow :
 /-- **Use.** A claim is a closed weakest precondition for its call, with its functional
 postcondition, at the decoder of the development, at the level `Rank.succ r`. -/
 theorem isFact_pwp :
-    isFact (B := B) r f n ⊢ pwp (cut (Rank.succ r)) (factDec r) ∅ ⊥ (cut (Rank.succ r))
+    isFact (B := B) r f n ⊢ pwp (below (Rank.succ r)) (factDec r) ∅ ⊥ (below (Rank.succ r))
       hl(v(&f) #(n)) (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
   Claims.known_pwp
 
@@ -321,11 +321,11 @@ def main : Exp :=
 from the claims of `f`, which may use the handle (`invU_alloc_self`). -/
 theorem cellInv_alloc_fact (hN : NSet.Infinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, isFact (B := B) r f n)) ⊢
-      fupd (cut (Rank.succ r)) (factDec r) (cut (Rank.succ r)) (cut (Rank.succ r))
+      fupd (below (Rank.succ r)) (factDec r) (below (Rank.succ r)) (below (Rank.succ r))
         (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
   iapply invU_alloc_self (GF := Over TU RegF) (U := TU) (D := cellDec (factKnow r))
-    (CellLabel.cell l) hN (nspace_subset_cut (Rank.lt_succ r))
+    (CellLabel.cell l) hN (nspace_subset_below (Rank.lt_succ r))
   iintro #Hinv
   iapply cellDec_factKnow.2
   iexists f
@@ -338,7 +338,7 @@ theorem cellInv_alloc_fact (hN : NSet.Infinite N) :
 `Rank.succ r`: allocate the cell, store `factV l` into it, allocate the invariant with the claims
 of `factV l` (from the handle), and run the claim `(f, 5)` of the content `f` of the cell. -/
 theorem main_pwp (hN : NSet.Infinite N) :
-    ⊢ pwp (cut (Rank.succ r)) (factDec (B := B) r) ∅ ⊥ (cut (Rank.succ r)) main
+    ⊢ pwp (below (Rank.succ r)) (factDec (B := B) r) ∅ ⊥ (below (Rank.succ r)) main
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
   hl_bind
@@ -376,11 +376,11 @@ theorem main_pwp (hN : NSet.Infinite N) :
 
 /-- The closed-world statement: from the empty heap, no thread of the program ever gets stuck,
 and if the main thread returns a value, it is `#120` (`pwp_adequacy_heap` at the base `TBase`,
-over the cut at `1`, with the cell at the rank `0`). -/
+over the names below `1`, with the cell at the rank `0`). -/
 theorem main_result (es' : List Exp) (σ' : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ ∀ v, es'.head? = some (ofVal v) → v = hl_val(#120) :=
-  pwp_adequacy_heap (S := cut (Rank.succ (0 : Nat))) (d := factDec (I := Nat) (B := TBase) 0)
+  pwp_adequacy_heap (S := below (Rank.succ (0 : Nat))) (d := factDec (I := Nat) (B := TBase) 0)
     (φ := fun v => v = hl_val(#120)) (main_pwp (N := fun _ => True) NSet.infinite_univ)
     es' σ' hsteps
 
@@ -395,7 +395,7 @@ theorem factLt_wf : WellFounded factLt := (measure (Prod.snd : Val × Nat → Na
 /-- The knowledge of the development of total correctness: what is known of total correctness at
 the level `Rank.succ r`, for the order by the argument. -/
 def factKnowT (r : I) : Val × Nat → TProp I B :=
-  (factClaims (Rank.succ r)).tknown factLt (cut (Rank.succ r))
+  (factClaims (Rank.succ r)).tknown factLt (below (Rank.succ r))
 
 /-- `f` computes the factorial at `n` and terminates, at the rank `r`: the claim `(f, n)` of the
 knowledge of total correctness. -/
@@ -422,17 +422,17 @@ theorem cellDec_factKnowT :
 with its functional postcondition, at the decoder of the development, at the level
 `Rank.succ r`: the order by the argument is well founded (`Claims.tknown_twp`). -/
 theorem isFactT_twp :
-    isFactT (B := B) r f n ⊢ twp (cut (Rank.succ r)) (factDecT r) (cut (Rank.succ r))
+    isFactT (B := B) r f n ⊢ twp (below (Rank.succ r)) (factDecT r) (below (Rank.succ r))
       hl(v(&f) #(n)) (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
   Claims.tknown_twp factLt_wf (f, n)
 
 /-- **Reading the cell**, total correctness, at the decoder of any knowledge `G`. -/
 theorem twp_load_cell {G : Val × Nat → TProp I B} {Φ : Val → TProp I B} :
     cellInv N r l ∗ (∀ f, □ (∀ n, floor (Rank.succ r) (G (f, n))) -∗ Φ f) ⊢
-      twp (cut (Rank.succ r)) (dec (cellDec G)) (cut (Rank.succ r)) hl(!#l) Φ := by
+      twp (below (Rank.succ r)) (dec (cellDec G)) (below (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩
-  imod cellInv_acc (G := G) (nspace_subset_cut (Rank.lt_succ r))
-    (nspace_subset_cut (Rank.lt_succ r)) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+  imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
+    (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply twp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -485,11 +485,11 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT (B := B) r (factV l) n := by
 total correctness, from the claims of `f`, which may use the handle (`invU_alloc_self`). -/
 theorem cellInv_alloc_factT (hN : NSet.Infinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, isFactT (B := B) r f n)) ⊢
-      fupd (cut (Rank.succ r)) (factDecT r) (cut (Rank.succ r)) (cut (Rank.succ r))
+      fupd (below (Rank.succ r)) (factDecT r) (below (Rank.succ r)) (below (Rank.succ r))
         (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
   iapply invU_alloc_self (GF := Over TU RegF) (U := TU) (D := cellDec (factKnowT r))
-    (CellLabel.cell l) hN (nspace_subset_cut (Rank.lt_succ r))
+    (CellLabel.cell l) hN (nspace_subset_below (Rank.lt_succ r))
   iintro #Hinv
   iapply cellDec_factKnowT.2
   iexists f
@@ -502,7 +502,7 @@ theorem cellInv_alloc_factT (hN : NSet.Infinite N) :
 correctness, at the level `Rank.succ r`: the proof of `main_pwp` with the claims of total
 correctness. -/
 theorem main_twp (hN : NSet.Infinite N) :
-    ⊢ twp (cut (Rank.succ r)) (factDecT (B := B) r) (cut (Rank.succ r)) main
+    ⊢ twp (below (Rank.succ r)) (factDecT (B := B) r) (below (Rank.succ r)) main
       (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold main
   hl_bind
@@ -539,10 +539,10 @@ theorem main_twp (hN : NSet.Infinite N) :
   rfl
 
 /-- The closed-world statement of total correctness: the run of the program from the empty heap
-terminates (`twp_total_heap` at the base `TBase`, over the cut at `1`, with the cell at the
+terminates (`twp_total_heap` at the base `TBase`, over the names below `1`, with the cell at the
 rank `0`). -/
 theorem main_total : Relation.StronglyNormalizing ErasedStep ([main], (default : State)) :=
-  twp_total_heap (S := cut (Rank.succ (0 : Nat))) (d := factDecT (I := Nat) (B := TBase) 0)
+  twp_total_heap (S := below (Rank.succ (0 : Nat))) (d := factDecT (I := Nat) (B := TBase) 0)
     (main_twp (N := fun _ => True) NSet.infinite_univ)
 
 end KnotFactorial

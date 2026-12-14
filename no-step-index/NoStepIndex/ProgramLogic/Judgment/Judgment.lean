@@ -18,8 +18,8 @@ The empty interface `∅` has none: a program verified against it is closed. A s
 `wpStep S d J` is, after a masked update, a step of the program (`wpPre S d`,
 `ProgramLogic/Judgment/Core.lean`) or an operation of the interface. Since the continuations are
 the weakest precondition itself, a specification may hand a weakest precondition over to the
-component (a task for a queue), which may use the same operation again; over a cut it still fits
-at the rank of the cut (`fits_pwp_bot`, `ProgramLogic/Level/WeakestPre.lean`), so it can be
+component (a task for a queue), which may use the same operation again; over the names below `b`
+it still fits at `b` (`fits_pwp_bot`, `ProgramLogic/Level/WeakestPre.lean`), so it can be
 stored in an invariant that the implementation of the operation opens.
 
 **The closure and composable interfaces.** Bind (`gwp_bind`, `gwp_bind_wand`), consequence
