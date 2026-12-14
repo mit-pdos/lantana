@@ -60,8 +60,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Level.fits_eval, ``NoStepIndex.Formula.Level.reduce,
   ``NoStepIndex.Formula.Level.read_call, ``NoStepIndex.Formula.Level.run,
   ``NoStepIndex.Formula.Level.subWorld, ``NoStepIndex.Formula.Encoded.execute,
-  ``NoStepIndex.Formula.Encoded.inv_acc, ``NoStepIndex.Formula.Encoded.moves_inv,
-  ``NoStepIndex.Formula.Encoded.moves_read, ``NoStepIndex.Formula.Level.withdraw,
+  ``NoStepIndex.Formula.Encoded.inv_acc, ``NoStepIndex.Formula.Level.withdraw,
   ``NoStepIndex.Formula.Level.deposit, ``NoStepIndex.Formula.Level.Above.import_plain,
   -- its limits (`Examples/ProgramLogic/Formula/`)
   ``NoStepIndex.Formula.PlainNotKnown.not_known_of_plain,

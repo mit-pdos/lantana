@@ -30,6 +30,13 @@ The meaning of each constructor is stated for `simp` (`Encoded.native_pred`,
 `Encoded.call_pred`, `Encoded.node_pred`), by `rfl`; that of a stated code is the stated one by
 reduction (`Encoded.stated_pred`).
 
+**Replacement.** The meaning of a code is a predicate of the knowledge that unfolds by `rfl` to
+what the constructors compute, so the rules of replacement (`Moves`,
+`ProgramLogic/Knowledge/Replacement.lean`) apply to it as they are: a native leaf does not depend
+on the knowledge (`Moves.const`), a call leaf moves where its claim is positive (`Moves.claim`),
+and a node by the rule of its connective. At a level, a predicate that moves is withdrawn and
+deposited by `Level.withdraw` and `Level.deposit` (`ProgramLogic/Formula/Formula.lean`).
+
 | Statement | Here |
 |---|---|
 | a code: a formula, its meaning, and its reading | `Encoded` |

@@ -17,7 +17,7 @@ At a level where the connectives are installed, each connective is a constructor
 (`ProgramLogic/Formula/Code.lean`), a node whose meaning is the connective of the meanings, by
 computation: `(p.sep q).pred G` is `p.pred G ∗ q.pred G` by `rfl`, and so for the others
 (`Encoded.sep_pred`, …, stated for `simp`). Finite separating conjunctions are derived
-(`Encoded.bigSep`).
+(`Encoded.bigSep`), and mean the big separating conjunction of the logic, by `rfl`.
 
 | Statement | Here |
 |---|---|
@@ -192,17 +192,20 @@ def «exists» (t : Code) (p : El (Carrier B GF r) t → Encoded L) : Encoded L 
 
 /-! ## Derived codes -/
 
-/-- **Finite separating conjunctions**, derived: no operation is added. -/
-def bigSep {α : Type _} (p : α → Encoded L) : List α → Encoded L
-  | [] => native iprop(emp) (fits_emp r)
-  | x :: xs => (p x).sep (bigSep p xs)
+/-- **Finite separating conjunctions**, derived: no operation is added. The formula is the
+separating conjunction of the formulas of the list, ending in the native leaf `emp`; the meaning
+is stated: the big separating conjunction of the logic. -/
+def bigSep {α : Type _} (p : α → Encoded L) (xs : List α) : Encoded L :=
+  (xs.foldr (fun x q => (p x).sep q) (native iprop(emp) (fits_emp r))).stated
+    (fun G => iprop([∗list] x ∈ xs, (p x).pred G)) <| funext fun G => by
+      induction xs with
+      | nil => rfl
+      | cons x xs ih => exact congrArg (fun P => iprop((p x).pred G ∗ P)) ih
 
 /-- The meaning of a finite separating conjunction. -/
 @[simp] theorem bigSep_pred {α : Type _} (p : α → Encoded L) (xs : List α) (G : Know) :
-    (bigSep p xs).pred G = iprop([∗list] x ∈ xs, (p x).pred G) := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => exact congrArg (fun P => iprop((p x).pred G ∗ P)) ih
+    (bigSep p xs).pred G = iprop([∗list] x ∈ xs, (p x).pred G) :=
+  rfl
 
 end Encoded
 

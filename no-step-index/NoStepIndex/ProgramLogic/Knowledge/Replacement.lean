@@ -29,6 +29,7 @@ about `P` alone: it needs no syntax of propositions, no rank and no program.
 | `Moves.intuitionistically` | `□ P G`, if `P` does |
 | `Moves.persistently`, `Moves.bupd` | `<pers> P G` and the basic update of `P G`, if `P` does |
 | `Moves.forall`, `Moves.exists` | `∀ x, P x G`, `∃ x, P x G`, if every `P x` does |
+| `Moves.bigSepL` | `[∗list] x ∈ xs, P x G`, if every `P x` of the list does |
 | `Moves.comp` | `P (fun c' => R c' G)`, if `P` does along `t`, and `R c'` by the sign of `c'` |
 | `Moves.weaken` | `P` along `s'`, if `P` does and `s'` has more positive and negative claims |
 | `Moves.elim` | (use) `P G ⊢ P G'`, for `G` and `G'` related along `s` with no context |
@@ -214,6 +215,15 @@ theorem «forall» {α : Sort _} {P : α → (C → PROP) → PROP} (hP : ∀ x,
 theorem «exists» {α : Sort _} {P : α → (C → PROP) → PROP} (hP : ∀ x, Moves s (P x)) :
     Moves s (fun G => iprop(∃ x, P x G)) :=
   fun _ _ _ h => sep_exists_left.1.trans (exists_mono fun x => hP x h)
+
+/-- **A finite separating conjunction over a list** moves where its body moves at every element
+of the list. -/
+theorem bigSepL {α : Type _} {P : α → (C → PROP) → PROP} {xs : List α}
+    (hP : ∀ x ∈ xs, Moves s (P x)) : Moves s (fun G => iprop([∗list] x ∈ xs, P x G)) := by
+  induction xs with
+  | nil => exact const iprop(emp)
+  | cons x xs ih =>
+    exact sep (hP x List.mem_cons_self) (ih fun y hy => hP y (List.mem_cons_of_mem x hy))
 
 /-! ## Weakening, composition and use -/
 

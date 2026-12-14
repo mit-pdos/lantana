@@ -1,5 +1,4 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.ProgramLogic.Formula.Replacement
 
 /-! # A list of cells: a finite separating conjunction of codes
 
@@ -14,12 +13,12 @@ the locations of the list, each holding a value `f` next to the persistent claim
 * the reading of the formula at every knowledge is the meaning, a projection of the code
   (`cells_read`).
 
-Every claim of the list is in a positive position: the code moves along the polarity with every
-claim positive (`moves_cells`, by `Encoded.moves_bigSep` and the rules of the constructors of a
-cell, `ProgramLogic/Formula/Replacement.lean`). So it is withdrawn from what is known with no
-bridge (`withdraw_cells`, `Level.positive`): every claim of the list becomes its plain weakest
-precondition at what is known. And it is monotone from what is known to every global knowledge
-(`cells_global`, `Claims.Global.positive`).
+Every claim of the list is in a positive position: the meaning of the code moves along the
+polarity with every claim positive (`moves_cells`, by `Moves.bigSepL` and the rules of the
+connectives of the meaning of a cell, `ProgramLogic/Knowledge/Replacement.lean`). So it is
+withdrawn from what is known with no bridge (`withdraw_cells`, `Level.positive`): every claim
+of the list becomes its plain weakest precondition at what is known. And it is monotone from what
+is known to every global knowledge (`cells_global`, `Claims.Global.positive`).
 
 | Statement | Here |
 |---|---|
@@ -67,17 +66,16 @@ theorem cells_read (G : Know) (ls : List Loc) :
 def allPositive : Polarity C := ⟨fun _ => True, fun _ => False⟩
 
 /-- **A list of cells moves along the polarity with every claim positive**: every cell does, a
-native leaf next to a call leaf under the persistence modality. -/
+proposition that does not depend on the knowledge next to a claim under the modality `□`. -/
 theorem moves_cells (ls : List Loc) : Moves allPositive (cells c ls).pred :=
-  Encoded.moves_bigSep fun _ _ => Encoded.moves_stated <| Encoded.moves_existsData fun _ =>
-    Encoded.moves_sep (Encoded.moves_native _ _)
-      (Encoded.moves_box (Encoded.moves_forallData fun _ => Encoded.moves_call trivial))
+  Moves.bigSepL fun _ _ => Moves.exists fun _ =>
+    Moves.sep (Moves.const _) (Moves.intuitionistically (Moves.forall fun _ => Moves.claim trivial))
 
 /-- **A list of cells is withdrawn from what is known with no bridge**: at what is known, it gives
 itself at the plain weakest preconditions at what is known (`Level.positive`). -/
 theorem withdraw_cells (ls : List Loc) :
     (cells c ls).pred World.known ⊢ (cells c ls).pred level.plainWp :=
-  level.positive (cells c ls) (moves_cells c ls) fun _ h => h
+  level.positive (moves_cells c ls) fun _ h => h
 
 /-- **A list of cells is monotone from what is known to every global knowledge**
 (`Claims.Global.positive`). -/
