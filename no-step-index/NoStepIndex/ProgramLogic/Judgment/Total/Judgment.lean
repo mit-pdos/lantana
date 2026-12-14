@@ -130,10 +130,10 @@ variable {E E₁ E₂ : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
 /-- Strong monotonicity of `twp`. -/
 theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
     twp S d E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) ⊢ twp S d E₂ e Ψ := by
-  have key : twp S d E₁ e Φ ⊢ iprop(∀ E₂ Ψ, ⌜NSet.Subset E₁ E₂⌝ -∗
+  have key : twp S d E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : NSet.Subset E₁ E₂),
       (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) -∗ twp S d E₂ e Ψ) := by
     refine twp_ind_strong (X := fun (a : NSet Nm × Expr × (Val → PROP)) =>
-      iprop(∀ E₂ (Ψ : Val → PROP), ⌜NSet.Subset a.1 E₂⌝ -∗
+      iprop(∀ E₂ (Ψ : Val → PROP) (_ : NSet.Subset a.1 E₂),
         (∀ v, a.2.2 v -∗ fupd S d E₂ E₂ (Ψ v)) -∗ twp S d E₂ a.2.1 Ψ)) ?_
     rintro ⟨E₁, e, Φ⟩
     cases h : toVal e with
@@ -145,25 +145,12 @@ theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
       iapply HΦ
       iexact H
     | none =>
-      rw [wpPre_of_toVal_none h]
-      iintro H %E₂ %Ψ %hE HΦ
-      iapply (twp_of_toVal_none h).2
-      iintro %σ HSI
-      imod fupd_mask_subset (S := S) (d := d) hE with Hclose
-      imod H $$ HSI with ⟨%hred, H⟩
-      imodintro
-      isplitr
-      · ipureintro; exact hred
-      iintro %obs %e₂ %σ₂ %efs %hstep
-      imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨HSI, ⟨H, -⟩, Hefs⟩
-      imod Hclose
-      imodintro
-      isplitl [HSI]
-      · iexact HSI
-      isplitl [H HΦ]
-      · iapply H $$ %E₂ %Ψ %hE HΦ
-      · iapply bigSepL_and_elim_right
-        iexact Hefs
+      refine forall_intro fun E₂ => forall_intro fun Ψ => forall_intro fun hE => wand_intro <|
+        Entails.trans ?_ (twp_unfold (E₂, e, Ψ)).2
+      refine wpPre_bind id h hE (fun _ => ?_) fun _ _ => and_elim_r
+      dsimp only [id]
+      iintro ⟨⟨H, -⟩, HΦ⟩
+      iapply H $$ %E₂ %Ψ %hE HΦ
   iintro ⟨H, HΦ⟩
   ihave H := key $$ H
   iapply H $$ %E₂ %Ψ %hE HΦ
@@ -209,24 +196,10 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
       iapply HK
       iexact H
     | none =>
-      rw [wpPre_of_toVal_none h]
-      iintro H %Φ HK
-      iapply (twp_of_toVal_none (Context.toVal_eq_none_fill h)).2
-      iintro %σ HSI
-      imod H $$ HSI with ⟨%hred, H⟩
-      imodintro
-      isplitr
-      · ipureintro; exact Context.reducible_fill ctx hred
-      iintro %obs %e₂' %σ₂ %efs %hstep
-      obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv h hstep
-      imod H $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, ⟨H, -⟩, Hefs⟩
-      imodintro
-      isplitl [HSI]
-      · iexact HSI
-      isplitl [H HK]
-      · iapply H $$ %Φ HK
-      · iapply bigSepL_and_elim_right
-        iexact Hefs
+      refine forall_intro fun Φ => wand_intro <| Entails.trans ?_ (twp_unfold (E, ctx e, Φ)).2
+      refine wpPre_bind ctx h (NSet.Subset.refl E) (fun _ => ?_) fun _ _ => and_elim_r
+      iintro ⟨⟨H, -⟩, HK⟩
+      iapply H $$ %Φ HK
   iintro H
   ihave H := key $$ H
   iapply H

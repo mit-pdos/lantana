@@ -165,17 +165,21 @@ theorem wpPre_mono_world {S' : NSet Nm} {d' : K → PROP}
     wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ) :=
   wpPre_mono_world_post hfupd hE (fun _ => .rfl) (fun e => hW e Φ) hfork
 
-/-- **A step of the program under an evaluation context.** A step of an expression `e` that is
-not a value, together with a frame `F`, is a step of `ctx e` at the same mask: the family may
-change as long as every reduct of `e` with the frame is carried to the reduct in the context
-(`hW`) and the forked threads are carried over (`hfork`). This is bind of a step of the program
-(`bindClo_wpStep`, where `F` is the continuation). -/
-theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {W' : NSet Nm × Expr × (Val → PROP) → PROP}
-    {Ψ : Val → PROP} {F : PROP} (he : toVal e = none)
-    (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E, ctx e₂, Φ)) (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S, e, Φ)) :
-    wpPre S d W (E, e, Ψ) ∗ F ⊢ wpPre S d W' (E, ctx e, Φ) := by
+/-- **A step of the program under an evaluation context, at a larger mask.** A step of an
+expression `e` that is not a value, together with a frame `F`, is a step of `ctx e` at every
+larger mask `E'`: the family may change as long as every reduct of `e` with the frame is carried
+to the reduct in the context at `E'` (`hW`) and the forked threads are carried over (`hfork`).
+This is bind of a step of the program (`bindClo_wpStep`, `twp_bind`, where `F` is the
+continuation) and, with the empty context `id`, its weakening (`weakenClo_wpStep`,
+`twp_strong_mono`, where `F` weakens the postcondition). -/
+theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Nm}
+    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {F : PROP} (he : toVal e = none)
+    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E', ctx e₂, Φ))
+    (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S, e, Φ)) :
+    wpPre S d W (E, e, Ψ) ∗ F ⊢ wpPre S d W' (E', ctx e, Φ) := by
   rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill he), wpPre_of_toVal_none he]
   iintro ⟨H, HF⟩ %σ HSI
+  imod fupd_mask_subset (S := S) (d := d) hE with Hclose
   imod H $$ HSI with ⟨%hred, H⟩
   imodintro
   isplitr
@@ -183,6 +187,7 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {W' : NSet Nm × Expr × 
   iintro %obs %e₂' %σ₂ %efs %hstep
   obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv he hstep
   imod H $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, H, Hefs⟩
+  imod Hclose
   imodintro
   isplitl [HSI]
   · iexact HSI

@@ -278,7 +278,7 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
     | none =>
       imodintro
       ileft
-      iapply wpPre_bind ctx h hB fun _ _ => le_gupaco_apply _
+      iapply wpPre_bind ctx h (NSet.Subset.refl E) hB fun _ _ => le_gupaco_apply _
       isplitl [H]
       · iexact H
       · iexact HK
@@ -325,29 +325,12 @@ theorem weakenClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
     | none =>
       imodintro
       ileft
-      rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
-      iintro %σ HSI
-      imod fupd_mask_subset (S := S) (d := d) hE with Hclose
-      imod H $$ HSI with ⟨%hred, H⟩
-      imodintro
-      isplitr
-      · ipureintro; exact hred
-      iintro %obs %e₂ %σ₂ %efs %hstep
-      imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨HSI, H, Hefs⟩
-      imod Hclose
-      imodintro
-      isplitl [HSI]
-      · iexact HSI
-      isplitl [H HK]
-      · iapply wpClo_gupaco_apply
-        iapply weakenClo_wpClo
-        iapply weakenClo_intro hE (Ψ := Ψ)
-        isplitl [H]
-        · iapply le_gupaco_apply
-          iexact H
-        · iexact HK
-      · iapply bigSepL_mono fun _ => le_gupaco_apply _
-        iexact Hefs
+      iapply (show _ ⊢ wpPre S d _ (E, e, Φ) from wpPre_bind id h hE (fun _ =>
+        (sep_mono_left (le_gupaco_apply _)).trans <| (weakenClo_intro hE).trans <|
+          (weakenClo_wpClo _).trans (wpClo_gupaco_apply _)) fun _ _ => le_gupaco_apply _)
+      isplitl [H]
+      · iexact H
+      · iexact HK
   · imodintro
     iright
     -- The continuations, closed upwards in the mask.
