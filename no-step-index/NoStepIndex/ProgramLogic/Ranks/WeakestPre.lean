@@ -17,15 +17,19 @@ side (world satisfaction and masked updates over the names below `b` fit at `b`,
   (`ProgramLogic/Judgment/World.lean`); and over the names below a larger rank, against a larger interface, at a larger mask and at any
   hypothesis (`pwp_weaken_below`), from the extensions of worlds of the tower
   (`Model/InvTower/WorldOrder.lean`);
-* weakest preconditions over the names below `b` fit at `b` (`fits_pwp_bot`, `fits_twp_of`), for a
+* a configuration (a mask, an expression and a postcondition) is *below* `b` when its mask lies
+  below `b` and its postcondition fits at `b` (`ConfBelow`), and a family of configurations fits
+  at `b` when it fits at `b` at every configuration below `b` (`FitsConf`). The step functional
+  preserves such families (`fits_wpPre`), and so does one step of the weakest precondition
+  against an interface that does (`fits_wpStep`);
+* weakest preconditions over the names below `b` fit at `b` (`fits_pwp_of`, `fits_twp_of`), for a
   state interpretation and a postcondition of forked threads that fit at `b` and, for `pwp`, at
   the empty hypothesis, against a composable interface that preserves fitting at `b`. There
   `pwp` is the greatest fixed point of its step (`pwp_eq_gfp`); at another hypothesis it is not
   (its closure quantifies over intermediate postconditions, which need not fit). The class
   `Iface.FitsAt J b` says that `J` is composable and preserves fitting at `b`; it holds of the
-  empty interface and of unions (`Iface.FitsAt.empty`, `Iface.FitsAt.union`), and then the
-  weakest precondition fits (`fits_pwp_iface`). The interface of a call specification preserves
-  fitting when the specification does (`fits_callSpec_iface`);
+  empty interface and of unions (`Iface.FitsAt.empty`, `Iface.FitsAt.union`). The interface of a
+  call specification preserves fitting when the specification does (`fits_callSpec_iface`);
 * rank inference (`HasRank`, `Model/Tower/HasRank.lean`) for weakest preconditions over
   `below a`: the rank found is the maximum of `a`, of the rank of the program parameters
   (`ProgramRank`) and of the rank of the postcondition, provided the mask is below `a`
@@ -80,27 +84,39 @@ theorem pwp_weaken_below (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') 
 
 end weaken
 
+/-! ## Configurations below a rank -/
+
+section Conf
+
+variable {Expr Val : Type _}
+
+/-- The configuration `a` (a mask, an expression and a postcondition) is below `b`: its mask lies
+below `b` and its postcondition fits at `b`. -/
+def ConfBelow (b : I) (a : NSet (IName I) × Expr × (Val → IProp I B GF)) : Prop :=
+  NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)
+
+/-- The family `X` fits at `b` at every configuration below `b`. -/
+def FitsConf (b : I) (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) : Prop :=
+  ∀ a, ConfBelow b a → Fits b (X a)
+
+end Conf
+
 /-! ## Weakest preconditions -/
 
 section WeakestPre
 
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B GF) State Val]
-variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {b : I} {S E : NSet (IName I)}
-  {d : Label I B GF U → IProp I B GF}
-  {e : Expr} {Φ : Val → IProp I B GF}
+variable {b : I} {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {e : Expr}
+  {Φ : Val → IProp I B GF}
 
-/-- The step functional of the weakest precondition preserves fitting at `b` on the indices
-with a mask below `b` and a postcondition that fits at `b`. -/
+/-- The step functional of the weakest precondition preserves the families that fit at `b`. -/
 theorem fits_wpPre (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v))
-    (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF)
-    (hX : ∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a))
-    (a : NSet (IName I) × Expr × (Val → IProp I B GF))
-    (ha : NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) : Fits b (wpPre S d X a) := by
-  obtain ⟨E, e, Φ⟩ := a
-  obtain ⟨hE, hΦ⟩ := ha
+    (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) (hX : FitsConf b X) :
+    FitsConf b (wpPre S d X) := by
+  rintro ⟨E, e, Φ⟩ ⟨hE, hΦ⟩
   cases h : toVal e with
   | some v =>
     rw [wpPre_of_toVal_some h]
@@ -119,24 +135,19 @@ theorem fits_twp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v))
     (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (twp S d E e Φ) :=
-  fits_lfp_of (fun a => NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) wpPre_mono
-    (fits_wpPre hw hS hσ hfork) (a := (E, e, Φ)) ⟨hE, hΦ⟩
+  fits_lfp_of (ConfBelow b) wpPre_mono (fits_wpPre hw hS hσ hfork) (a := (E, e, Φ)) ⟨hE, hΦ⟩
 
 variable {J : Iface (IProp I B GF) (IName I) Expr Val}
-  {X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF}
 
-/-- One step of the weakest precondition preserves fitting at `b` on the indices with a mask
-below `b` and a postcondition that fits at `b`, if the interface does. -/
+/-- One step of the weakest precondition preserves the families that fit at `b`, if the
+interface does. -/
 theorem fits_wpStep (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v))
-    (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
-      ∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a))
-    (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF)
-    (hX : ∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a))
-    (a : NSet (IName I) × Expr × (Val → IProp I B GF))
-    (ha : NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) : Fits b (wpStep S d J X a) := by
-  obtain ⟨E, e, Φ⟩ := a
+    (hJ : ∀ X, FitsConf b X → FitsConf b (J X))
+    (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) (hX : FitsConf b X) :
+    FitsConf b (wpStep S d J X) := by
+  rintro ⟨E, e, Φ⟩ ha
   exact fits_fupd_of hw ha.1 ha.1 ((fits_wpPre hw hS hσ hfork X hX _ ha).or (hJ X hX _ ha))
 
 /-- A weakest precondition at the empty hypothesis, against a composable interface, whose
@@ -146,42 +157,25 @@ the interface preserves fitting at `b`: it is the greatest fixed point of its st
 theorem fits_pwp_of [J.Composable] (hw : Fits b (wsat S d)) (hS : NSet.Subset S (below b))
     (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
     (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v))
-    (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
-      ∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a))
+    (hJ : ∀ X, FitsConf b X → FitsConf b (J X))
     (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (pwp S d J ⊥ E e Φ) := by
   have h : pwp S d J ⊥ E e Φ = Lattice.gfp (wpStep S d J) (E, e, Φ) :=
     congrFun pwp_eq_gfp (E, e, Φ)
   rw [h]
-  exact fits_gfp_of (fun a => NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) wpStep_monotone
-    (fun W hW => fits_wpStep hw hS hσ hfork hJ W hW) (a := (E, e, Φ)) ⟨hE, hΦ⟩
-
-/-- A weakest precondition at the empty hypothesis over the names below `b`, against a composable
-interface that preserves fitting at `b`, with a mask below `b`, a postcondition that fits at `b`
-and program parameters that fit at `b`, fits at `b`: it can be stored in an invariant of rank
-`b`. -/
-theorem fits_pwp_bot [Stratified D] [J.Composable]
-    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v))
-    (hJ : ∀ X, (∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
-      ∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a))
-    (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) :
-    Fits b (pwp (below b) (dec D) J ⊥ E e Φ) :=
-  fits_pwp_of fits_wsat (NSet.Subset.refl _) hσ hfork hJ hE hΦ
+  exact fits_gfp_of (ConfBelow b) wpStep_monotone (fits_wpStep hw hS hσ hfork hJ)
+    (a := (E, e, Φ)) ⟨hE, hΦ⟩
 
 omit [ProgramG (IProp I B GF) State Val] in
 /-- The interface of a call specification preserves fitting at `b` if the specification
-does: for a family that fits at `b`, a mask below `b` and a postcondition that fits at `b`. -/
+does: for a family that fits at `b`, at a configuration below `b`. -/
 theorem fits_callSpec_iface (C : CallSpec (IProp I B GF) (IName I) Expr Val)
-    (hC : ∀ X, (∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
-      ∀ E e Q, NSet.Subset E (below b) → (∀ v, Fits b (Q v)) → Fits b (C.spec X E e Q))
-    (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF)
-    (hX : ∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a))
-    (a : NSet (IName I) × Expr × (Val → IProp I B GF))
-    (ha : NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) : Fits b (C.iface X a) := by
-  obtain ⟨E, e, Φ⟩ := a
+    (hC : ∀ X, FitsConf b X → ∀ E e Q, ConfBelow b (E, e, Q) → Fits b (C.spec X E e Q))
+    (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) (hX : FitsConf b X) :
+    FitsConf b (C.iface X) := by
+  rintro ⟨E, e, Φ⟩ ha
   rw [CallSpec.iface_eq]
   exact Fits.exists fun ctx => Fits.exists fun e' => (fits_pure _ _).sep
-    (hC X hX E e' _ ha.1 fun v => hX _ ⟨ha.1, ha.2⟩)
+    (hC X hX E e' _ ⟨ha.1, fun v => hX _ ha⟩)
 
 end WeakestPre
 
@@ -193,16 +187,14 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 variable {b : I}
 
 /-- The interface `J` is composable and preserves fitting at `b`: for a family of continuations
-that fits at `b` on the configurations with a mask below `b` and a postcondition that fits at `b`,
-the operations of `J` at such a configuration fit at `b`. This is the hypothesis on the interface
-of `fits_pwp_bot` (composability makes the weakest precondition at the empty hypothesis the
-greatest fixed point of its step). -/
+that fits at `b`, the operations of `J` fit at `b` at every configuration below `b`. This is the
+hypothesis on the interface of `fits_pwp_of` (composability makes the weakest precondition at
+the empty hypothesis the greatest fixed point of its step). -/
 class Iface.FitsAt (J : Iface (IProp I B GF) (IName I) Expr Val) (b : I) : Prop
     extends Iface.Composable (State := State) (Obs := Obs) J where
   /-- The interface preserves fitting at `b`. -/
   fits : ∀ X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF,
-    (∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
-      ∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (J X a)
+    FitsConf b X → FitsConf b (J X)
 
 variable {J₁ J₂ : Iface (IProp I B GF) (IName I) Expr Val}
 
@@ -218,26 +210,6 @@ instance Iface.FitsAt.union [h₁ : J₁.FitsAt (State := State) (Obs := Obs) b]
   fits X hX a ha := (h₁.fits X hX a ha).or (h₂.fits X hX a ha)
 
 end fitsAt
-
-section fitsPwp
-
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
-variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF}
-  {J : Iface (IProp I B GF) (IName I) Expr Val} {b : I} {E : NSet (IName I)}
-  {e : Expr} {Φ : Val → IProp I B GF}
-
-/-- A weakest precondition at the empty hypothesis over the names below `b`, against a composable
-interface that preserves fitting at `b`, with a mask below `b`, a postcondition that fits at `b`
-and program parameters that fit at `b`, fits at `b`. -/
-theorem fits_pwp_iface [Stratified D] [J.FitsAt b]
-    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v))
-    (hE : NSet.Subset E (below b)) (hΦ : ∀ v, Fits b (Φ v)) :
-    Fits b (pwp (below b) (dec D) J ⊥ E e Φ) :=
-  fits_pwp_bot hσ hfork (Iface.FitsAt.fits State Obs) hE hΦ
-
-end fitsPwp
 
 /-! ## Rank inference for weakest preconditions -/
 
@@ -259,20 +231,6 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
 variable {J : Iface (IProp I B GF) (IName I) Expr Val}
 
-/-- The rank of a weakest precondition at the empty hypothesis over the names below `a`, against an
-interface that preserves fitting at the rank found, as a fitting statement: the maximum of `a`,
-the rank of the program parameters and the rank of the postcondition. -/
-theorem fits_pwp_iface_max [Stratified D] [ProgramRank I B GF State Val s]
-    [∀ v, HasRank (Φ v) r] [MaskBelow E a] [J.FitsAt (max a (max s r))] :
-    Fits (max a (max s r)) (NoStepIndex.pwp (below a) (dec D) J ⊥ E e Φ) := by
-  have ha : a ≤ max a (max s r) := Std.left_le_max
-  have hs : s ≤ max a (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
-  have hr : r ≤ max a (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
-  exact fits_pwp_of (fits_wsat_of (below_mono ha)) (below_mono ha)
-    (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
-    (fun v => (ProgramRank.fits_forkPost v).mono hs) (Iface.FitsAt.fits State Obs)
-    (MaskBelow.mono ha) (fun v => fits_of_le hr)
-
 /-- A weakest precondition at the empty hypothesis over the names below `a` with a mask below `a`,
 against an interface that preserves fitting at the rank found (the empty interface:
 `Iface.FitsAt.empty`), has the rank of the maximum of `a`, the rank of the program parameters and
@@ -281,28 +239,30 @@ instance pwp_iface [Stratified D] [ProgramRank I B GF State Val s]
     [∀ v, HasRank (Φ v) r] [MaskBelow E a] [e₁ : RankEq (max s r) t']
     [e₂ : RankEq (max a t') t] [J.FitsAt t] :
     HasRank (NoStepIndex.pwp (below a) (dec D) J ⊥ E e Φ) t := by
-  obtain ⟨h₁⟩ := e₁
-  obtain ⟨h₂⟩ := e₂
-  subst h₁ h₂
-  exact ⟨fits_pwp_iface_max⟩
-
-/-- The rank of a total weakest precondition over the names below `a`, as a fitting statement. -/
-theorem fits_twp_max [Stratified D] [ProgramRank I B GF State Val s] [∀ v, HasRank (Φ v) r]
-    [MaskBelow E a] : Fits (max a (max s r)) (twp (below a) (dec D) E e Φ) := by
+  obtain ⟨rfl⟩ := e₁
+  obtain ⟨rfl⟩ := e₂
   have ha : a ≤ max a (max s r) := Std.left_le_max
   have hs : s ≤ max a (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
   have hr : r ≤ max a (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
-  exact fits_twp_of (fits_wsat_of (below_mono ha)) (below_mono ha)
+  exact ⟨fits_pwp_of (fits_wsat_of (below_mono ha)) (below_mono ha)
     (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
-    (fun v => (ProgramRank.fits_forkPost v).mono hs) (MaskBelow.mono ha)
-    (fun v => fits_of_le hr)
+    (fun v => (ProgramRank.fits_forkPost v).mono hs) (Iface.FitsAt.fits State Obs)
+    (MaskBelow.mono ha) (fun v => fits_of_le hr)⟩
 
 /-- A total weakest precondition over the names below `a` with a mask below `a` has the rank of the
 maximum of `a`, the rank of the program parameters and the rank of the postcondition. -/
 instance twp [Stratified D] [ProgramRank I B GF State Val s] [∀ v, HasRank (Φ v) r]
     [MaskBelow E a] [e₁ : RankEq (max s r) t'] [e₂ : RankEq (max a t') t] :
-    HasRank (NoStepIndex.twp (below a) (dec D) E e Φ) t :=
-  ⟨e₂.eq ▸ e₁.eq ▸ fits_twp_max⟩
+    HasRank (NoStepIndex.twp (below a) (dec D) E e Φ) t := by
+  obtain ⟨rfl⟩ := e₁
+  obtain ⟨rfl⟩ := e₂
+  have ha : a ≤ max a (max s r) := Std.left_le_max
+  have hs : s ≤ max a (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
+  have hr : r ≤ max a (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
+  exact ⟨fits_twp_of (fits_wsat_of (below_mono ha)) (below_mono ha)
+    (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
+    (fun v => (ProgramRank.fits_forkPost v).mono hs) (MaskBelow.mono ha)
+    (fun v => fits_of_le hr)⟩
 
 end HasRank
 

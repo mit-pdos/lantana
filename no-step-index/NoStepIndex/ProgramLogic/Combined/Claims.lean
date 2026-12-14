@@ -79,14 +79,11 @@ ambient interface that preserves fitting at `b`, fits at `b`. -/
 theorem Claims.AtLevel.fits_valid [hJ : J.FitsAt (State := State) (Obs := Obs) b]
     (hA : A.AtLevel b) (hG : FitsAll b G) : FitsAll b (A.valid (below b) J G) := fun c => by
   have hw := hA.wsat G hG
-  have hrun : ∀ X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF,
-      (∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) → Fits b (X a)) →
-      ∀ a, (NSet.Subset a.1 (below b) ∧ ∀ v, Fits b (a.2.2 v)) →
-        Fits b (A.iface J G X a) := fun X hX a ha =>
-    (fits_callSpec_iface (A.runSpec G) (fun X _ E e Q _ hQ => by
+  have hrun : ∀ X, FitsConf b X → FitsConf b (A.iface J G X) := fun X hX a ha =>
+    (fits_callSpec_iface (A.runSpec G) (fun X _ E e Q hQ => by
       rw [Claims.runSpec_spec]
       exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
-        (Fits.forall fun v => (hA.post G hG c v).wand (hQ v)))) X hX a ha).or
+        (Fits.forall fun v => (hA.post G hG c v).wand (hQ.2 v)))) X hX a ha).or
       (hJ.fits X hX a ha)
   exact fits_fupd_of hw (hA.mask c) (hA.mask c)
     (fits_wpPre hw (NSet.Subset.refl _) hA.state hA.fork _

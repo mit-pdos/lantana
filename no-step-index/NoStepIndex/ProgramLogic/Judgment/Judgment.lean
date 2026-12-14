@@ -18,7 +18,7 @@ The empty interface `∅` has none: a program verified against it is closed. A s
 `ProgramLogic/Judgment/Core.lean`) or an operation of the interface. Since the continuations are
 the weakest precondition itself, a specification may hand a weakest precondition over to the
 component (a task for a queue), which may use the same operation again; over the names below `b`
-it still fits at `b` (`fits_pwp_bot`, `ProgramLogic/Ranks/WeakestPre.lean`), so it can be
+it still fits at `b` (`fits_pwp_of`, `ProgramLogic/Ranks/WeakestPre.lean`), so it can be
 stored in an invariant that the implementation of the operation opens.
 
 **The rules.** Five laws of `gpaco` give every rule that holds against every interface and at
