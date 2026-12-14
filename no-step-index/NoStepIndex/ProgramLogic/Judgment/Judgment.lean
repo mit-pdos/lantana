@@ -149,7 +149,7 @@ theorem gwp_of_guard (h : ∀ a, r a ⊢ g a) : gwp S d J r g E e Φ ⊢ gwp S d
 
 omit [BIAffine PROP] in
 /-- `gwp` is a pre-fixed point of the step: the hypothesis of the laws `wpPre_fp_*` of
-`NoStepIndex/ProgramLogic/Judgment/Core.lean`. -/
+`ProgramLogic/Judgment/Core.lean`. -/
 theorem wpStep_gwp_fold (a : NSet Nm × Expr × (Val → PROP)) :
     wpStep S d J (fun a => gwp S d J r g a.1 a.2.1 a.2.2) a ⊢ gwp S d J r g a.1 a.2.1 a.2.2 :=
   Lattice.pi_le_iff_entails.1 (Lattice.le_trans
@@ -648,8 +648,8 @@ variable {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet 
 
 /-- Against the empty interface and at the empty hypothesis, the weakest precondition is a fixed
 point of the step functional of the program: it unfolds to one step (`pwp_unfold_bot`), and the
-empty interface has no operation. So the laws `wpPre_fp_*` of `NoStepIndex/ProgramLogic/Judgment/Core.lean`
-hold of it; adequacy is proved from them (`NoStepIndex/ProgramLogic/Judgment/Adequacy.lean`). -/
+empty interface has no operation. So the laws `wpPre_fp_*` of `ProgramLogic/Judgment/Core.lean`
+hold of it; adequacy is proved from them (`ProgramLogic/Judgment/Adequacy.lean`). -/
 theorem pwp_empty_fp (a : NSet Nm × Expr × (Val → PROP)) :
     pwp S d ∅ ⊥ a.1 a.2.1 a.2.2 ⊣⊢ wpPre S d (fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) a := by
   obtain ⟨E, e, Φ⟩ := a

@@ -22,8 +22,8 @@ and any ghost state `GF` that has invariants over a signature `U` (`InvIn GF U`)
 forked threads have the postcondition `True`; both live in the base, so they fit at the least
 rank, at any ranks and any ghost state (`heapLangProgramRank`). This is the instance that the
 rank of a weakest precondition asks for (`ProgramRank`,
-`NoStepIndex/ProgramLogic/Level/WeakestPre.lean`), for instance at the claims of a level of
-formulas (`Level.atLevel`, `NoStepIndex/ProgramLogic/Formula/Formula.lean`). -/
+`ProgramLogic/Level/WeakestPre.lean`), for instance at the claims of a level of
+formulas (`Level.atLevel`, `ProgramLogic/Formula/Formula.lean`). -/
 
 noncomputable section
 

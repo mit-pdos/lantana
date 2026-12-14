@@ -4,7 +4,7 @@ import NoStepIndex.ProgramLogic.Knowledge.Positions
 /-! # Importing a lower world: a level above a level
 
 A world that is closed at a level `L` of the rank `r` is imported, as it is, by a level `L'` of a
-higher rank `r'` over the same signature (`NoStepIndex/ProgramLogic/Formula/Formula.lean`). The
+higher rank `r'` over the same signature (`ProgramLogic/Formula/Formula.lean`). The
 level above is another `Level`, with the same reading `eval`: its names below `Rank.succ r` are
 read as the decoder of what is known at `L`, and its masks read the mask codes in its own way,
 containing what `L` reads (`Level.Above`). Then every world of the level above, at every
@@ -19,7 +19,7 @@ of `L` become known claims of `L'`.
   what is known below.
 * **The import.** The plain weakest precondition of a claim at what is known at `L`
   (`Level.plain_eq_wp`) gives the known claim of `L'` (`Level.Above.import_plain`, by
-  `Claims.known_of_subWorld`, `NoStepIndex/ProgramLogic/Knowledge/Positions.lean`): it is a
+  `Claims.known_of_subWorld`, `ProgramLogic/Knowledge/Positions.lean`): it is a
   weakest precondition over a smaller world that every global world of `L'` extends. So does a
   known claim of `L`, which runs (`Level.Above.import_known`). Conversely, the imported claim runs
   at `L'` with the postcondition of `c` at what is known below (`Level.Above.run`), and a
@@ -33,13 +33,13 @@ of `L` become known claims of `L'`.
   to `r'`. It is a level above `L` (`Level.above_above`), so an example gets its upper level in
   one line. A mask code that `L` reads as its whole domain is read as the whole domain above
   (`Level.above_mask_eq`). Its invariants are opened and allocated by the rules of
-  `NoStepIndex/ProgramLogic/Formula/Invariants.lean`, which hold at every level: the invariant
+  `ProgramLogic/Formula/Invariants.lean`, which hold at every level: the invariant
   of a code at a global knowledge `G` above, with the meaning of the code at `G` as its body
   (`Encoded.inv_acc`, `Encoded.inv_alloc`).
 
 The import is one-way: a lower world does not see the invariants of the level above. Within one
 rank there is no such import: the world at the top knowledge, which is global, does not extend
-the world at what is known (`NoStepIndex/Examples/ProgramLogic/Formula/NoSameRankImport.lean`).
+the world at what is known (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`).
 So the level above is at a higher rank.
 
 | Statement | Here |

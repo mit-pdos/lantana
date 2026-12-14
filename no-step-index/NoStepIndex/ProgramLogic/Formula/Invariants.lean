@@ -3,16 +3,16 @@ import NoStepIndex.ProgramLogic.Formula.Code
 /-! # Invariants of formulas, and the fragment of their handles
 
 The signature of the world of a level is the formulas
-(`NoStepIndex/ProgramLogic/Formula/Formula.lean`), whatever their fragments: a formula `p` of the
+(`ProgramLogic/Formula/Formula.lean`), whatever their fragments: a formula `p` of the
 rank `r` is a name of the rank `r`, and its invariant in a namespace `N` is `invU N r p`
-(`NoStepIndex/Model/InvTower/Invariants.lean`). The decoder of a level `L` reads that name as the
+(`Model/InvTower/Invariants.lean`). The decoder of a level `L` reads that name as the
 reading of `p` at the knowledge (`Level.interp_self`). So at every level of the rank `r`, the
 invariant of a formula is opened and allocated at every knowledge, with the reading of the
 formula as its body (`Level.inv_acc`, `Level.inv_alloc`, `Level.inv_alloc_self`). The rules hold
 over the domain of the level, at any mask; opening asks that the names of the namespace be in the
 mask, allocation that the namespace be infinite.
 
-On codes (`NoStepIndex/ProgramLogic/Formula/Code.lean`): the handle of the invariant of a code
+On codes (`ProgramLogic/Formula/Code.lean`): the handle of the invariant of a code
 (`Encoded.handle`) is opened and allocated at a global knowledge `G` with the meaning of the code
 at `G` as its body (`Encoded.inv_acc`, `Encoded.inv_alloc`, `Encoded.inv_alloc_self`): the user
 of a code never sees its formula.
@@ -29,7 +29,7 @@ the handle at every knowledge, global or not (`Encoded.eval_inv`).
 **The ground level.** `Level.ground H` is the level of the rank `r` made from the algebras `H`
 of a signature: a mask is a set of names below `Rank.succ r` (`MaskAt r`), read as itself, and
 the names of the other ranks mean `False`. The level above a level
-(`Level.above`, `NoStepIndex/ProgramLogic/Formula/Import.lean`) is made from algebras at a
+(`Level.above`, `ProgramLogic/Formula/Import.lean`) is made from algebras at a
 higher rank in the same way.
 
 | Statement | Here |

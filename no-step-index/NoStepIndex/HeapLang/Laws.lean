@@ -15,9 +15,9 @@ laws that only read the cell (`gwp_load`, `gwp_cmpXchg_fail`) take any fraction 
 
 A fork in an evaluation context, after which the guarded hypothesis is usable at once
 (`gwp_fork_ctx`): the forked thread's configuration may be in the hypothesis instead of a
-weakest precondition. An implementation that forks client code (a thread it was handed) puts the
-thread into the linked family (`linked_intro`) this way; `gwp_fork` alone would need the thread
-as a weakest precondition with the linked family as its hypothesis. -/
+weakest precondition. By it a forked thread enters the coinduction hypothesis: with `gwp_fork`
+the thread is at the hypotheses of the forking thread, where the guarded hypothesis is not yet
+usable. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -427,11 +427,10 @@ theorem gwp_fork :
 
 /-- Fork in an evaluation context `ctx`, after which the guarded hypothesis `g` is usable at once:
 the forked thread's weakest precondition is at the mask `S` and at the hypothesis `g` usable at
-once, and so is the context's, continuing with `#()`. An implementation that forks client code (a
-thread it was handed) puts the thread into the linked family (`linked_intro`) this way: the
-forked thread's configuration in `g` is in `gwp S d J g g` (`gwp_base`). Under a context, `gwp_bind`
-keeps the hypotheses of the fork (`pwp_bind` would put it at `⊥`); this rule takes the fork in
-place, so that the context too continues with `g` usable at once. -/
+once, and so is the context's, continuing with `#()`. A forked thread whose configuration is in
+`g` is in `gwp S d J g g` (`gwp_base`). Under a context, `gwp_bind` keeps the hypotheses of the
+fork; this rule takes the fork in place, so that the context too continues with `g` usable at
+once. -/
 theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
     ⊢ gwp S d J g g S e (fun _ => iprop(True)) -∗ gwp S d J g g E (ctx hl_val(#())) Φ -∗
       gwp S d J r g E (ctx hl(fork(&e))) Φ := by

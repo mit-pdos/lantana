@@ -4,8 +4,8 @@ import NoStepIndex.ProgramLogic.Knowledge.Replacement
 
 /-! # Replacement for codes
 
-Replacement (`NoStepIndex/ProgramLogic/Knowledge/Replacement.lean`) applied to the codes of a
-level (`NoStepIndex/ProgramLogic/Formula/Code.lean`). The meaning of a code `p` is a predicate of
+Replacement (`ProgramLogic/Knowledge/Replacement.lean`) applied to the codes of a
+level (`ProgramLogic/Formula/Code.lean`). The meaning of a code `p` is a predicate of
 the knowledge (`p.pred`), so `Moves s p.pred` says which knowledge may replace another in it,
 along a polarity `s` over the claims of the level. Replacement is a judgment outside the syntax: a
 code is interpreted whether or not its meaning moves, and moving it neither proves it nor
@@ -16,7 +16,7 @@ without naming a predicate.
 * A native leaf and a fact move along every polarity (`Encoded.moves_native`,
   `Encoded.moves_fact`), and so does **the handle of a code, whatever its child**
   (`Encoded.moves_inv`): it observes the formula of the child and not its meaning
-  (`handlesAlgebra`, `NoStepIndex/ProgramLogic/Formula/Invariants.lean`), so its meaning does not
+  (`handlesAlgebra`, `ProgramLogic/Formula/Invariants.lean`), so its meaning does not
   depend on the knowledge.
 * A call leaf moves along a polarity where its claim is positive (`Encoded.moves_call`).
 * The connectives move where their children do, the left of a wand along the flipped polarity
@@ -55,7 +55,7 @@ and the plain weakest preconditions are related along `s` under it (`Level.rel_w
 is replaced as a whole, and its postcondition is read at what is known when the claim runs
 (`Level.run`, `Encoded.execute`). A claim returned by a claim is still a known claim after the
 move, in the postcondition of the weakest precondition at what is known; it is replaced by a
-second move after the run (`NoStepIndex/Examples/ProgramLogic/Formula/Decorator.lean`).
+second move after the run (`Examples/ProgramLogic/Formula/Decorator.lean`).
 
 | Statement | Here |
 |---|---|

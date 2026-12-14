@@ -4,14 +4,14 @@ import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
 
 /-! # Adequacy of the weakest precondition, in the model
 
-The in-logic half of adequacy (`NoStepIndex/ProgramLogic/Judgment/Adequacy.lean`) preserves the weakest
+The in-logic half of adequacy (`ProgramLogic/Judgment/Adequacy.lean`) preserves the weakest
 preconditions of a thread pool along its steps under masked updates; the model half
-(`NoStepIndex/Model/InvTower/Registry.lean`) extracts a pure fact from a masked update proved from
+(`Model/InvTower/Registry.lean`) extracts a pure fact from a masked update proved from
 ownership of a valid base. Composing the two, for any language, any state interpretation
 (`ProgramG`), any domain `S` of invariant names and any decoder `d`:
 
 * `pwp_adequacy`: a weakest precondition against the empty interface at the empty hypothesis
-  (`pwp S d ∅ ⊥`, `NoStepIndex/ProgramLogic/Judgment/Judgment.lean`) of a pure postcondition `φ`,
+  (`pwp S d ∅ ⊥`, `ProgramLogic/Judgment/Judgment.lean`) of a pure postcondition `φ`,
   established (under a masked update, next to the state interpretation of the initial state
   `σ`) from a valid base, is *adequate*: every thread of every reachable thread pool is a value
   or reducible, and once the main thread is a value `v`, `φ v` holds;
@@ -28,12 +28,12 @@ ownership of a valid base. Composing the two, for any language, any state interp
 
 Progress ends at the empty mask (`wptp_progress_steps`), so the extraction of a pure fact needs
 `fupd_soundness` for an update that ends at an arbitrary mask: `fupd_soundness_mask`
-(`NoStepIndex/Model/InvTower/Registry.lean`), from its form for any logic `Pred M` with a registry,
-`fupd_soundness_of_holds` (`NoStepIndex/Model/Inv/Plain.lean`).
+(`Model/InvTower/Registry.lean`), from its form for any logic `Pred M` with a registry,
+`fupd_soundness_of_holds` (`Model/Inv/Plain.lean`).
 
 Termination goes through the total weakest precondition of a thread pool, `twptp`, which is
 generic over the logic and is defined, with its laws, in
-`NoStepIndex/ProgramLogic/Judgment/Total/Adequacy.lean`; the model half of termination is here. -/
+`ProgramLogic/Judgment/Total/Adequacy.lean`; the model half of termination is here. -/
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode ORA Pred BigSepL2
@@ -141,12 +141,12 @@ The total weakest precondition (`twp`, a least fixed point) forbids infinite exe
 argument follows Iris (`iris/program_logic/total_adequacy.v`; Iris-Lean's
 `Iris/ProgramLogic/TotalAdequacy.lean`), with Knaster–Tarski induction for the least fixed
 points and no later modality: the total weakest precondition of a thread pool `twptp` (a least
-fixed point over thread pools, `twptpPre`, in `NoStepIndex/ProgramLogic/Judgment/Total/Adequacy.lean`) is
+fixed point over thread pools, `twptpPre`, in `ProgramLogic/Judgment/Total/Adequacy.lean`) is
 invariant under permutation (`twptp_perm`) and closed under concatenation (`twptp_app`), it
 follows from the total weakest precondition of a thread (`twp_twptp`), and it gives strong
 normalization of the thread pool from any state, under a masked update (`twptp_total`). The pure
 fact is extracted for all the successors of a configuration at once by `fupd_pure_forall`, a law
-of masked updates in any logic with a registry (`NoStepIndex/Model/Inv/Plain.lean`). -/
+of masked updates in any logic with a registry (`Model/Inv/Plain.lean`). -/
 
 section Termination
 

@@ -2,7 +2,7 @@ import NoStepIndex.ProgramLogic.Knowledge.Positions
 
 /-! # Replacement: a predicate of the knowledge, moved along a polarity
 
-The rules of one claim by its position (`NoStepIndex/ProgramLogic/Knowledge/Positions.lean`),
+The rules of one claim by its position (`ProgramLogic/Knowledge/Positions.lean`),
 generalised to a whole predicate of the knowledge. A *predicate of the knowledge* is any
 `P : (C → PROP) → PROP` over a BI `PROP` and a type `C` of claims: a proposition that mentions the
 claims at the knowledge `G`, such as the reading of a formula or a contract `G a -∗ G b`. Which
@@ -41,7 +41,7 @@ negative there.
 precondition of `c` at what is known, as `Positions.lean` does. A known claim gives its plain
 weakest precondition (`Claims.known_pwp`): it runs. The converse, `W c ⊢ K c`, is *a bridge*: it
 holds when the world and the postcondition of `c` are stable (`Claims.stable_call`) and fails in
-general (`NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean`). So every positive claim
+general (`Examples/ProgramLogic/Formula/PlainNotKnown.lean`). So every positive claim
 may be withdrawn from what is known for free and every negative one deposited for free; the other
 direction needs a bridge. For any predicate `P` that moves along `s` (under a persistent context
 that gives the bridges, `P` is applied to the relation: `hP (Claims.rel_withdraw h)` is

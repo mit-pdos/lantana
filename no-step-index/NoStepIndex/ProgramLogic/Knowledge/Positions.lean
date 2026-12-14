@@ -2,7 +2,7 @@ import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # Positions of a claim: plain weakest preconditions, and claims under a wand
 
-The rules of a known claim (`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`) where it occurs
+The rules of a known claim (`ProgramLogic/Knowledge/Claims.lean`) where it occurs
 in a proposition: alone (a *positive* position), on the left of a wand (a *negative* position),
 or on both sides of one (a *mixed* position). They are rules of any family of claims `A` over
 any domain `S`: no syntax of propositions is needed. They are stated against the empty interface

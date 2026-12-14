@@ -6,8 +6,8 @@ import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 One step of the weakest precondition against an interface `J` (`wpStep S d J`): after a masked
 update, a step of the program (the step functional `wpPre S d`,
-`NoStepIndex/ProgramLogic/Judgment/Core.lean`) or an operation of the interface. The weakest precondition
-(`NoStepIndex/ProgramLogic/Judgment/Judgment.lean`) is generalized parameterized coinduction of this step up
+`ProgramLogic/Judgment/Core.lean`) or an operation of the interface. The weakest precondition
+(`ProgramLogic/Judgment/Judgment.lean`) is generalized parameterized coinduction of this step up
 to the closure `wpClo S d`, the join of bind (`bindClo`), the weakening of the mask and of the
 postcondition (`weakenClo`) and a masked update in front (`fupdClo`); the closure does not depend
 on the interface.

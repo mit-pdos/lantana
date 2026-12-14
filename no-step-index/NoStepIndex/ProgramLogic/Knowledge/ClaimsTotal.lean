@@ -4,7 +4,7 @@ import NoStepIndex.Model.Knowledge.Measure
 
 /-! # Claims of total correctness: a claim runs smaller claims
 
-The claims of `NoStepIndex/ProgramLogic/Knowledge/Claims.lean` are closed by a coinduction on the calls of
+The claims of `ProgramLogic/Knowledge/Claims.lean` are closed by a coinduction on the calls of
 claims, which the total weakest precondition does not have: a claim that runs itself through an
 invariant (Landin's knot) diverges. For total correctness the guard (a step of the program) is
 replaced by a *measure*: the claims carry a well-founded order `lt`, and a claim runs only the
