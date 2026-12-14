@@ -213,10 +213,12 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTaskTotal
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels
--- Examples: Formula (contracts written as formulas: the world, cells; a library with a private
--- invariant)
+-- Examples: Formula (contracts written as formulas: the world, a client at an abstract signature,
+-- cells, the client linked at a second assembly; a library with a private invariant)
 import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.Examples.ProgramLogic.Formula.Client
 import NoStepIndex.Examples.ProgramLogic.Formula.Cells
+import NoStepIndex.Examples.ProgramLogic.Formula.Link
 import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
 -- Examples: Stored
 import NoStepIndex.Examples.ProgramLogic.Stored.StoredCodeFloor
@@ -278,6 +280,9 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
+import NoStepIndex.Examples.ProgramLogic.Modules.Queue
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink
 
 -- detached until ported (phase 2 of docs/syntax/cris-syntax-plan.md):
 -- import NoStepIndex.Examples.ProgramLogic.Formula.Nested
@@ -288,6 +293,3 @@ import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
 -- import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownCall
 -- import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
 -- import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
--- import NoStepIndex.Examples.ProgramLogic.Modules.Queue
--- import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
--- import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink

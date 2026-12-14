@@ -21,12 +21,15 @@ are those of what is known, `isTask FormulaWorld.known`.
 **The invariant is a code.** The body of the lock invariant of the queue `(#l, #c)` at `G`
 (`body l c G`) is the lock of `l` over the list in `c`, whose elements are tasks with their claims
 of `G` (`TaskQueueKnown.element`). It is written once, as that proposition, by the constructors of
-codes: an element is two values and a call leaf (`elementCode`), the content a native points-to
-of the list and the finite separating conjunction of its elements (`contentCode`), and the body
-the lock held or free, two native points-to of the flag, the content next to the free one
-(`bodyCode`). Its formula is a name of rank `0`, and at every global knowledge the name reads as
-the body: that is the layout of the queue (`layout`). The handle of a queue `q` is the invariant
-of that name, for the two cells of `q` (`isQueue`). No proof below sees the formula.
+codes: an element is two values of data, a fact and a call leaf (`elementCode`), the content a
+list of values, a native points-to of the list and the finite separating conjunction of its
+elements (`contentCode`), and the body the lock held or free, two native points-to of the flag,
+the content next to the free one (`bodyCode`). Each code has its meaning stated as the
+proposition of the layout (`Encoded.stated`): by computation, but for the finite separating
+conjunction, whose meaning is the iterated one by `Encoded.bigSep_pred`. Its formula is a name of
+rank `0`, and at every global knowledge the name reads as the body: that is the layout of the
+queue (`layout`). The handle of a queue `q` is the invariant of that name, for the two cells of
+`q` (`isQueue`). No proof below sees the formula.
 
 **The contracts.** At every global knowledge `G` and against every interface, `put` sends a task
 of `G` (`sendAt`), and `run` runs the queue given that the tasks of `G` run (`pollAt`); against
@@ -56,6 +59,7 @@ open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
+open Ordinals
 open TaskQueue (putV runTaskV initV listVal)
 open TaskQueueKnown (Layout element)
 open Lock (lockBody)
@@ -76,21 +80,29 @@ abbrev body (l c : Loc) (G : Know) : Logic :=
   lockBody l (content (element G task) c)
 
 /-- The code of an element of the queue: two values `f` and `a`, the fact that the element is the
-pair of them, and the call leaf of the task `task f a`. -/
-def elementCode (t : Val) : Encoded level (fun G => element G task t) :=
-  Encoded.exists Ty.val fun f => Encoded.exists Ty.val fun a =>
-    (Encoded.fact _).sep (Encoded.call (task f a))
+pair of them, and the call leaf of the task `task f a`. Its meaning is stated: the element of the
+layout (`TaskQueueKnown.element`). -/
+abbrev elementCode (t : Val) : Encoded level :=
+  (Encoded.existsData fun f : Val => Encoded.existsData fun a : Val =>
+    (Encoded.fact (t = hl_val((&f, &a)))).sep (Encoded.call (task f a))).stated
+    fun G => element G task t
 
 /-- The code of the content of the queue: a list in the cell `c`, a native points-to, and the
-separating conjunction of the codes of its elements. -/
-def contentCode (c : Loc) : Encoded level (fun G => content (element G task) c) :=
-  Encoded.exists (Ty.list .val) fun ts =>
-    (pt c (listVal ts)).sep (Encoded.bigSep (fun t G => element G task t) elementCode ts)
+separating conjunction of the codes of its elements. Its meaning is stated: the content of the
+layout (`LockedQueue.content`), equal to the computed one by the meaning of a finite separating
+conjunction (`Encoded.bigSep_pred`). -/
+abbrev contentCode (c : Loc) : Encoded level :=
+  (Encoded.existsData fun ts : List Val =>
+    (pt c (listVal ts)).sep (Encoded.bigSep elementCode ts)).stated
+    (fun G => content (element G task) c)
+    (funext fun G => by
+      simp only [Encoded.existsData_pred, Encoded.sep_pred, Encoded.bigSep_pred]
+      rfl)
 
 /-- **The code of the body of the invariant** of the queue `(#l, #c)`: the lock held, or free next
-to the content of the queue. -/
-def bodyCode (l c : Loc) : Encoded level (body l c) :=
-  (pt l hl_val(#true)).disj ((pt l hl_val(#false)).sep (contentCode c))
+to the content of the queue. Its meaning is stated: the body (`body`). -/
+abbrev bodyCode (l c : Loc) : Encoded level :=
+  ((pt l hl_val(#true)).disj ((pt l hl_val(#false)).sep (contentCode c))).stated (body l c)
 
 /-- **The code is a layout of the queue by knowledge**: the claim of a task is about its call, at
 the domain and the postcondition `True`, and at every global knowledge the name of the formula of
@@ -117,7 +129,7 @@ variable {G : Know}
 
 /-- **`put` at a global knowledge** `G`, against every interface: the task goes into the queue
 with its claim of `G` (`Layout.submitG`). -/
-theorem sendAt (hG : Global G) (J : Iface Logic (IName Nat) Exp Val) :
+theorem sendAt (hG : Global G) (J : Iface Logic (IName Ordinal.{0}) Exp Val) :
     Send (plainWp domain (claims.dec G) J) isQueue (isTask G) putV where
   send q f a Φ := by
     iintro ⟨#Hq, Ht, HΦ⟩
@@ -133,7 +145,7 @@ theorem sendAt (hG : Global G) (J : Iface Logic (IName Nat) Exp Val) :
 
 /-- **`run` at a global knowledge** `G`, against every interface at which the tasks of `G` run:
 take a task out and run it (`Layout.runG`). -/
-theorem pollAt (hG : Global G) (J : Iface Logic (IName Nat) Exp Val)
+theorem pollAt (hG : Global G) (J : Iface Logic (IName Ordinal.{0}) Exp Val)
     (call : Call (plainWp domain (claims.dec G) J) (isTask G)) :
     Poll (plainWp domain (claims.dec G) J) isQueue runTaskV where
   poll q := by

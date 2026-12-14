@@ -65,10 +65,10 @@ global knowledge after the β-step of its call (`Claims.known_fix_pure_step`,
 | `main_safe` | it is safe from the empty heap |
 
 The setting is that of `NoStepIndex/Examples/ProgramLogic/Library/TaskQueueCode.lean`: the
-propositions `QProp I B GF` over any base `B` that has a heap, with the family of claims over the
-labels `Label I B GF U`; the closed-world statement fixes a base that is the heap and any other
-component. Safety only (partial `pwp`): the worker may run for ever, and nothing says that it runs a
-task. -/
+propositions `QProp I B GF` at ranks in any universe, over any base `B` that has a heap, with the
+family of claims over the labels `Label I B GF U`; the closed-world statement fixes a base that is
+the heap and any other component. Safety only (partial `pwp`): the worker may run for ever, and
+nothing says that it runs a task. -/
 
 noncomputable section
 
@@ -84,8 +84,10 @@ open TaskQueue (QProp Cfg QIface putV takeV runTaskV workerV initV listVal forev
 open Lock (lockBody)
 open LockedQueue (content takePost)
 
-variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+universe u w
+
+variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
   {S E : NSet (IName I)} {r : I} {u : U (Carrier B GF r)} {N : Name → Prop} {l c : Loc}
 
 /-! ## The queue on a lock in the invariant of a name -/
@@ -132,7 +134,7 @@ end Name
 
 /-! ## Tasks as known claims -/
 
-variable {C : Type} {A : Claims (QProp I B GF) (IName I) (Label I B GF U) Exp Val C}
+variable {C : Type w} {A : Claims (QProp I B GF) (IName I) (Label I B GF U) Exp Val C}
   {key : Val → Val → C}
 
 /-- An element of the queue at the knowledge `G`: a task `(f, a)` with the claim `key f a` of

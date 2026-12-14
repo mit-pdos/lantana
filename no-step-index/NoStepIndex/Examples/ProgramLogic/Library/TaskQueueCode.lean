@@ -26,10 +26,12 @@ The programs of the task queue of `Examples/ProgramLogic/Library/TaskQueue.lean`
 of a list of tasks is `listVal`.)
 
 **The setting** of the examples of the queue and of the lock: the propositions `QProp I B GF` of
-the tower at any rank type `I`, over any base `B` that has a heap (`HeapIn Loc (Option Val) B`),
-with any ghost state `GF` that has invariants over a signature `U`; the configurations `Cfg` of
-the weakest precondition, and the interfaces `QIface`. The closed developments that end in
-adequacy fix the base `QBase`: the heap, and a registry of instances whose data are values.
+the tower at any rank type `I`, in any universe (the natural numbers, or the ordinals of
+`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`), over any base `B` that has a heap
+(`HeapIn Loc (Option Val) B`), with any ghost state `GF` that has invariants over a signature `U`;
+the configurations `Cfg` of the weakest precondition, and the interfaces `QIface`. The closed
+developments that end in adequacy fix the base `QBase`: the heap, and a registry of instances
+whose data are values.
 
 **The specification of a task** `(f, a)` against an ambient interface `J`, at the rank `r` of a
 queue that stores it: the judgment of `f a` at the level `r`, at the mask `cut r`, against `J`
@@ -47,6 +49,8 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
+
+universe u
 
 /-! ## Programs -/
 
@@ -102,25 +106,25 @@ whose data are values (`RegCam Val`, the tokens of
 `Examples/ProgramLogic/Static/TaskQueueStatic.lean`). -/
 abbrev QBase : Type := HeapCam Loc (Option Val) × RegCam Val
 
-/-- The propositions: the tower at the rank type `I` over the base `B`, with the ghost state
-`GF`. An example takes any base with the components it uses (a heap; tokens), and any `GF` that
-has invariants over a signature `U` (any: the invariants of the queue and of the lock are
-native). -/
-abbrev QProp (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
-    [∀ X, UCMRA (GF X)] : Type := IProp I B GF
+/-- The propositions: the tower at the rank type `I`, in any universe, over the base `B`, with the
+ghost state `GF`. An example takes any base with the components it uses (a heap; tokens), and any
+`GF` that has invariants over a signature `U` (any: the invariants of the queue and of the lock
+are native). -/
+abbrev QProp (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
+    [∀ X, UCMRA (GF X)] : Type u := IProp I B GF
 
-variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
-  {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U]
+variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
+  {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
 
 /-- A configuration of the weakest precondition: a mask, an expression, a postcondition. -/
-abbrev Cfg (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
-    [∀ X, UCMRA (GF X)] : Type :=
+abbrev Cfg (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
+    [∀ X, UCMRA (GF X)] : Type u :=
   NSet (IName I) × Exp × (Val → QProp I B GF)
 
 /-- An interface of the programs of the examples: the operations of the components that a client
 uses without implementing them. -/
-abbrev QIface (I : Type) [Rank I] (B : Type) [UCMRA B] (GF : Type → Type)
-    [∀ X, UCMRA (GF X)] : Type :=
+abbrev QIface (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
+    [∀ X, UCMRA (GF X)] : Type u :=
   Iface (QProp I B GF) (IName I) Exp Val
 
 /-! ## The specification of a task -/
