@@ -1,21 +1,21 @@
-import NoStepIndex.Model.Inv.Cell
+import NoStepIndex.Model.Inv.Slots
 import NoStepIndex.Model.Inv.Invariants
-import NoStepIndex.Model.Inv.Plain
+import NoStepIndex.Model.Inv.Soundness
 
 /-! # Invariants on a flat world
 
 A model of the registry interface (`Model/Inv/Registry.lean`) with no tower of ranks.
-The world is `FlatWorld B K = B × (Nat → Cell K)`, for any unital resource algebra `B`, the base
-(a heap, for instance), and any type `K` of labels: the base and, for every natural number, the
-registry cell (`Model/Inv/Cell.lean`) of the invariant of that name. The propositions
+The world is `FlatWorld B K = B × Slots K`, for any unital resource algebra `B`, the base
+(a heap, for instance), and any type `K` of labels: the base and the slots of the registry
+(`Model/Inv/Slots.lean`), a cell for every natural number. The propositions
 are the upward-closed predicates on the world, `FlatProp B K = Pred (FlatWorld B K)`.
 
 * `ownB b` and `ownR x` own a base resource and a family of cells. They compose, are valid and
   update separately (`ownB_op`, `ownB_valid`, `ownB_update`, `ownR_op`, `ownR_valid`,
   `ownR_update`).
 * `instRegistry`: the registry `Registry (FlatProp B K) Nat K`. A name admits every label, and
-  every atom owns cells: one cell (`single`), the enabled tokens of a mask (`enF`), the
-  unregistered cells of a domain (`pendF`). All eleven laws hold.
+  every atom owns slots: one cell (`Slots.single`), the enabled tokens of a mask (`Slots.enF`),
+  the unregistered cells of a domain (`Slots.pendF`). All eleven laws hold.
 * `fupd_soundness_mask`: a pure fact proved under a masked update over the domain `S`, from the
   full mask `S`, from ownership of a valid base, is true. The initial world (`initW`) has the
   base, and every name of `S` unregistered and enabled.
@@ -40,9 +40,6 @@ open Iris Iris.BI ORA Pred
 open ORA (core pcore unit)
 
 universe u v
-
-/-- The registry: a cell for every name, a natural number. -/
-abbrev Slots (K : Type v) : Type v := Nat → Cell K
 
 /-- The flat world: a base resource and the registry. -/
 abbrev FlatWorld (B : Type u) (K : Type v) : Type (max u v) := B × Slots K
@@ -98,147 +95,6 @@ instance ownR_persistent [CoreId x] : Persistent (ownR x : FlatProp B K) :=
 
 end Ownership
 
-/-! ## One cell -/
-
-section Single
-
-/-- The registry whose only cell is `x`, at the name `i`. -/
-def single (i : Nat) (x : Cell K) : Slots K := fun j => if j = i then x else unit
-
-variable {i j : Nat} {x y : Cell K}
-
-/-- The cell at its own name. -/
-@[simp] theorem single_self (i : Nat) (x : Cell K) : single i x i = x := ite_eq_left rfl
-
-/-- The unit at every other name. -/
-theorem single_of_ne (h : j ≠ i) (x : Cell K) : single i x j = unit := ite_eq_right h
-
-/-- One cell at one name composes as the cell does. -/
-theorem single_op (i : Nat) (x y : Cell K) : single i x • single i y = single i (x • y) := by
-  funext j
-  show single i x j • single i y j = single i (x • y) j
-  by_cases hj : j = i
-  · subst hj; simp only [single_self]
-  · rw [single_of_ne hj, single_of_ne hj, single_of_ne hj]; exact unit_left_id
-
-/-- One cell is valid if and only if the cell is. -/
-theorem single_valid_iff : ✓ single i x ↔ ✓ x := by
-  refine ⟨fun h => single_self i x ▸ h i, fun hx j => ?_⟩
-  by_cases hj : j = i
-  · subst hj; rw [single_self]; exact hx
-  · rw [single_of_ne hj]; exact unit_valid
-
-/-- One persistent cell is persistent. -/
-instance single_coreId (i : Nat) (x : Cell K) [CoreId x] : CoreId (single i x) where
-  core_id := by
-    rw [ORA.pcore_eq_core]
-    refine congrArg some (funext fun j => ?_)
-    show core (single i x j) = single i x j
-    by_cases hj : j = i
-    · subst hj; rw [single_self]; exact core_eqv_self x
-    · rw [single_of_ne hj]; exact ORA.core_eqv_self _
-
-/-- An update of one cell. -/
-theorem single_update (h : x ~~> y) : single i x ~~> single i y := by
-  refine Update.total.mpr fun n z hz j => ?_
-  have hj : ✓{n} (single i x j • z j) := hz j
-  show ✓{n} (single i y j • z j)
-  by_cases e : j = i
-  · subst e
-    rw [single_self] at hj ⊢
-    exact Update.total.mp h n _ hj
-  · rwa [single_of_ne e] at hj ⊢
-
-end Single
-
-/-! ## The families of the registry -/
-
-section Families
-
-open Classical in
-/-- The enabled tokens of the names in `E`. -/
-def enF (E : NSet Nat) : Slots K := fun i => if E i then Cell.en else unit
-
-open Classical in
-/-- Every name of `S` outside `A` is unregistered. -/
-def pendF (S A : NSet Nat) : Slots K := fun i => if S i ∧ ¬ A i then Cell.fresh else unit
-
-variable {E₁ E₂ S T A A' : NSet Nat} {i : Nat}
-
-open Classical in
-/-- The enabled tokens of `E` at one name. -/
-theorem enF_apply (E : NSet Nat) (i : Nat) :
-    (enF E : Slots K) i = if E i then Cell.en else unit := rfl
-
-open Classical in
-/-- The unregistered cells of `S` outside `A` at one name. -/
-theorem pendF_apply (S A : NSet Nat) (i : Nat) :
-    (pendF S A : Slots K) i = if S i ∧ ¬ A i then Cell.fresh else unit := rfl
-
-/-- No enabled token is the unit. -/
-theorem enF_empty : (enF NSet.empty : Slots K) = unit :=
-  funext fun _ => ite_eq_right id
-
-/-- The enabled tokens of a disjoint union compose. -/
-theorem enF_union (h : NSet.Disjoint E₁ E₂) :
-    (enF (NSet.union E₁ E₂) : Slots K) = enF E₁ • enF E₂ := by
-  funext i
-  show enF (NSet.union E₁ E₂) i = (enF E₁ i • enF E₂ i : Cell K)
-  rw [enF_apply, enF_apply, enF_apply]
-  by_cases h₁ : E₁ i <;> by_cases h₂ : E₂ i
-  · exact (h _ h₁ h₂).elim
-  all_goals simp [NSet.union, h₁, h₂, unit_left_id, unit_right_id]
-
-/-- Valid enabled tokens are disjoint. -/
-theorem disjoint_of_valid_enF (hv : ✓ (enF E₁ • enF E₂ : Slots K)) : NSet.Disjoint E₁ E₂ :=
-  fun k h₁ h₂ => by
-    have : ✓ ((enF E₁ : Slots K) k • enF E₂ k) := hv k
-    rw [enF_apply, enF_apply, ite_eq_left h₁, ite_eq_left h₂] at this
-    exact Cell.not_valid_en_op_en this
-
-/-- `pendF S A` only depends on `A` inside `S`. -/
-theorem pendF_congr (h : ∀ k, S k → (A k ↔ A' k)) : (pendF S A : Slots K) = pendF S A' := by
-  funext i
-  rw [pendF_apply, pendF_apply]
-  by_cases hS : S i
-  · rw [h _ hS]
-  · rw [ite_eq_right (fun h => hS h.1), ite_eq_right (fun h => hS h.1)]
-
-/-- The unregistered cells of a disjoint union of domains compose. -/
-theorem pendF_union (h : NSet.Disjoint S T) :
-    (pendF (NSet.union S T) A : Slots K) = pendF S A • pendF T A := by
-  funext i
-  show pendF (NSet.union S T) A i = (pendF S A i • pendF T A i : Cell K)
-  rw [pendF_apply, pendF_apply, pendF_apply]
-  by_cases h₁ : S i <;> by_cases h₂ : T i
-  · exact (h _ h₁ h₂).elim
-  all_goals by_cases hA : A i <;> simp [NSet.union, h₁, h₂, hA, unit_left_id, unit_right_id]
-
-/-- A name of the domain that carries a label is not unregistered. -/
-theorem mem_of_valid_pendF_op_tag {c : K} (hS : S i)
-    (hv : ✓ (pendF S A • single i (Cell.tag c))) : A i := by
-  refine Classical.byContradiction fun hA => ?_
-  have : ✓ ((pendF S A : Slots K) i • single i (Cell.tag c) i) := hv i
-  rw [pendF_apply, single_self, ite_eq_left ⟨hS, hA⟩] at this
-  exact Cell.not_valid_fresh_op_tag c this
-
-/-- An unregistered name of the domain splits off its own fresh cell. -/
-theorem pendF_eq_op_single (hS : S i) (hA : ¬ A i) :
-    (pendF S A : Slots K) = pendF S (NSet.union A (NSet.single i)) • single i Cell.fresh := by
-  funext j
-  show (pendF S A : Slots K) j = pendF S (NSet.union A (NSet.single i)) j •
-    single i Cell.fresh j
-  rw [pendF_apply, pendF_apply]
-  by_cases hj : j = i
-  · subst hj
-    rw [single_self, ite_eq_left ⟨hS, hA⟩, ite_eq_right (fun h => h.2 (Or.inr rfl)),
-      unit_left_id]
-  · rw [single_of_ne hj, unit_right_id]
-    congr 1
-    exact propext (and_congr_right fun _ => not_congr ⟨Or.inl, fun h => h.resolve_right hj⟩)
-
-end Families
-
 /-! ## The registry instance -/
 
 section Instance
@@ -247,30 +103,31 @@ variable [UCMRA B]
 /-- The registry of the flat world. A name admits every label, which is stored in its cell; the
 enabled tokens, the disabled token and the unregistered cells are ownership of cells. -/
 instance instRegistry : Registry (FlatProp B K) Nat K where
-  tag i c := ownR (single i (Cell.tag c))
+  tag i c := ownR (Slots.single i (Cell.tag c))
   admits _ _ := True
-  ownE E := ownR (enF E)
-  ownD i := ownR (single i Cell.dis)
-  pend S A := ownR (pendF S A)
+  ownE E := ownR (Slots.enF E)
+  ownD i := ownR (Slots.single i Cell.dis)
+  pend S A := ownR (Slots.pendF S A)
   tag_persistent _ _ := inferInstance
   tag_agree := ownR_op.2.trans <| ownR_valid.trans <| pure_mono fun hv => by
-    rw [single_op, single_valid_iff] at hv
+    rw [Slots.single_op, Slots.single_valid_iff] at hv
     exact Cell.tag_agree hv
   tag_admits := pure_intro trivial
-  ownE_empty := enF_empty (K := K) ▸ ownR_unit
-  ownE_union h := enF_union h ▸ ownR_op
-  ownE_disjoint := ownR_op.2.trans <| ownR_valid.trans <| pure_mono disjoint_of_valid_enF
+  ownE_empty := Slots.enF_empty (K := K) ▸ ownR_unit
+  ownE_union h := Slots.enF_union h ▸ ownR_op
+  ownE_disjoint := ownR_op.2.trans <| ownR_valid.trans <| pure_mono Slots.disjoint_of_valid_enF
   ownD_exclusive := ownR_op.2.trans <| ownR_valid.trans <| pure_elim' fun hv => by
-    rw [single_op, single_valid_iff] at hv
+    rw [Slots.single_op, Slots.single_valid_iff] at hv
     exact (Cell.not_valid_dis_op_dis hv).elim
-  pend_congr h := pendF_congr h ▸ .rfl
-  pend_union h := pendF_union h ▸ ownR_op
-  pend_tag hk := ownR_op.2.trans <| ownR_valid.trans <| pure_mono (mem_of_valid_pendF_op_tag hk)
+  pend_congr h := Slots.pendF_congr h ▸ .rfl
+  pend_union h := Slots.pendF_union h ▸ ownR_op
+  pend_tag hk :=
+    ownR_op.2.trans <| ownR_valid.trans <| pure_mono (Slots.mem_of_valid_pendF_op_tag hk)
   pend_alloc {S A k c} hk hA _ := by
-    rw [pendF_eq_op_single hk hA]
+    rw [Slots.pendF_eq_op_single hk hA]
     refine ownR_op.1.trans <| (sep_mono_right ?_).trans bupd_frame_left
-    refine (ownR_update (single_update (Cell.fresh_update_tag c))).trans (bupd_mono ?_)
-    rw [← single_op]
+    refine (ownR_update (Slots.single_update (Cell.fresh_update_tag c))).trans (bupd_mono ?_)
+    rw [← Slots.single_op]
     exact ownR_op.1
 
 end Instance
@@ -283,21 +140,21 @@ variable [UCMRA B]
 /-- The initial world of a run over the domain `S`: the base `b`, every name of `S` unregistered,
 and the enabled tokens of all of `S`. -/
 def initW (b : B) (S : NSet Nat) : FlatWorld B K :=
-  (b, unit) • ((unit, pendF S NSet.empty) • (unit, enF S))
+  (b, unit) • ((unit, Slots.pendF S NSet.empty) • (unit, Slots.enF S))
 
 /-- The initial world is valid if its base is. -/
 theorem initW_valid {b : B} {S : NSet Nat} (hb : ✓ b) : ✓ (initW b S : FlatWorld B K) := by
   refine ⟨?_, ?_⟩
   · show ✓ (b • (unit • unit))
     rwa [unit_left_id, unit_right_id]
-  · show ✓ (unit • (pendF S NSet.empty • enF S) : Slots K)
+  · show ✓ (unit • (Slots.pendF S NSet.empty • Slots.enF S) : Slots K)
     rw [unit_left_id]
     intro i
-    show ✓ ((pendF S NSet.empty : Slots K) i • (enF S : Slots K) i)
-    rw [pendF_apply, enF_apply]
+    show ✓ ((Slots.pendF S NSet.empty : Slots K) i • (Slots.enF S : Slots K) i)
+    rw [Slots.pendF_apply, Slots.enF_apply]
     by_cases hS : S i
     · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]
-      exact ⟨trivial, trivial, trivial⟩
+      exact Cell.fresh_op_en_valid
     · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]
       exact unit_valid
 

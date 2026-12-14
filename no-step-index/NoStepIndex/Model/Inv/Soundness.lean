@@ -1,16 +1,19 @@
 import NoStepIndex.Model.Inv.FUpd
 import NoStepIndex.Model.Logic.Own
 
-/-! # Pure facts under updates
+/-! # Soundness of masked updates
 
-`BUpdPure PROP`: a basic update of a pure fact proves the fact (`bupd_pure`); it holds in every
-`Pred M`, which evaluates propositions at valid elements. Under it, a family of masked updates
-of pure facts gives the conjunction of the facts (`fupd_pure_forall`).
+The model half of adequacy. `BUpdPure PROP`: a basic update of a pure fact proves the fact
+(`bupd_pure`); it holds in every `Pred M`, which evaluates propositions at valid elements. Under
+it, a family of masked updates of pure facts gives the conjunction of the facts
+(`fupd_pure_forall`).
 
 In a logic `Pred M` with a registry, a pure fact proved under a masked update over a domain `S`,
 from the full mask `S`, from a premise that holds together with the pending cells and the enabled
 tokens of all of `S`, is true (`fupd_soundness_of_holds`): the half of adequacy that does not
-depend on the model of the registry. -/
+depend on the model of the registry. Each model closes it at its initial world
+(`Flat.fupd_soundness_mask`, `Model/Inv/Flat.lean`; `fupd_soundness`,
+`Model/InvTower/Registry.lean`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry

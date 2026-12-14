@@ -41,9 +41,10 @@ import NoStepIndex.Model.Inv.NSet
 import NoStepIndex.Model.Inv.WSat
 import NoStepIndex.Model.Inv.FUpd
 import NoStepIndex.Model.Inv.Invariants
-import NoStepIndex.Model.Inv.Plain
+import NoStepIndex.Model.Inv.Soundness
 import NoStepIndex.Model.Inv.WorldOrder
 import NoStepIndex.Model.Inv.Cell
+import NoStepIndex.Model.Inv.Slots
 import NoStepIndex.Model.Inv.Flat
 -- Invariants in the tower: the registry as ghost state, the cut, invariants, the order of worlds
 import NoStepIndex.Model.InvTower.Registry

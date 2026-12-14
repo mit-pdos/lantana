@@ -23,9 +23,10 @@ cell, and the allocation update `Cell.fresh ~~> Cell.tag c • Cell.dis` sets th
 is read off a resource in the model by inclusion (`eq_of_tag_inc_tag`), and is not below the unit
 (`not_tag_ord_unit`).
 
-Both instances of the registry interface have a cell for every name: in the tower
-(`Model/InvTower/Registry.lean`), at every rank, over the labels of that rank; on the flat world
-(`Model/Inv/Flat.lean`), over a type of labels given beforehand. -/
+A cell for every name makes the slots of a registry (`Model/Inv/Slots.lean`), which both
+instances of the registry interface own: in the tower (`Model/InvTower/Registry.lean`), at every
+rank, over the labels of that rank; on the flat world (`Model/Inv/Flat.lean`), over a type of
+labels given beforehand. -/
 
 noncomputable section
 
@@ -89,6 +90,9 @@ theorem not_valid_en_op_en : ¬✓ (en • en : Cell K) := fun h => h.2.2
 
 /-- A label is valid. -/
 theorem tag_valid (c : K) : ✓ tag c := ⟨Agree.toAgree_valid, trivial, trivial⟩
+
+/-- An unregistered name with its enabled token is valid. -/
+theorem fresh_op_en_valid : ✓ (fresh • en : Cell K) := ⟨trivial, trivial, trivial⟩
 
 /-- Allocation: an unregistered name receives a label, keeping its disabled token. -/
 theorem fresh_update_tag (c : K) : fresh ~~> tag c • dis := by
