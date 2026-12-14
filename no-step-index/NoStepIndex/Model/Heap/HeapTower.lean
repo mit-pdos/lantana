@@ -5,11 +5,10 @@ import NoStepIndex.Model.Ghost.Base
 
 /-! # The heap in the tower
 
-The model of the heap interface `HeapG` (`NoStepIndex/Model/Heap/Heap.lean`) in the propositions of
-the tower, for any base `B` that has the heap algebra `HeapCam Loc Val`
-(`NoStepIndex/Model/Heap/HeapCam.lean`) as a component (`HeapIn Loc Val B`, a component in the sense
-of `NoStepIndex/Model/Ghost/Base.lean` from which the types of locations and values are read), and
-any ghost state `GF`:
+The model of the heap interface `HeapG` (`Model/Heap/Heap.lean`) in the propositions of the tower,
+for any base `B` that has the heap algebra `HeapCam Loc Val` (`Model/Heap/HeapCam.lean`) as a
+component (`HeapIn Loc Val B`, a component in the sense of `Model/Ghost/Base.lean` from which the
+types of locations and values are read), and any ghost state `GF`:
 
 * `heapInterp σ` owns `HeapCam.auth σ`: the authority of `σ` at every location;
 * `pointsToFrac l q v` owns `HeapCam.fragFrac l q v`, and so `pointsTo l v` (the fraction `1`)
@@ -88,19 +87,6 @@ instance instHeapG : HeapG (IProp I B GF) Loc Val where
     (ownBaseIn_update
       (HeapCam.auth_alloc_update hσ (Heap.set_self σ l _) fun _ h => Heap.set_of_ne σ _ h)).trans <|
         bupd_mono ownBaseIn_op.1
-
-variable {σ : Heap Loc Val} {l : Loc} {v : Val}
-
-/-- The unfolding of the heap interpretation. -/
-theorem heapInterp_eq :
-    (HeapG.heapInterp σ : IProp I B GF) = ownBaseIn (HeapCam.auth σ) := rfl
-
-/-- The unfolding of the fractional points-to assertion. -/
-theorem pointsToFrac_eq (q : Qp) :
-    (HeapG.pointsToFrac l q v : IProp I B GF) = ownBaseIn (HeapCam.fragFrac l q v) := rfl
-
-/-- The unfolding of the points-to assertion. -/
-theorem pointsTo_eq : (HeapG.pointsTo l v : IProp I B GF) = ownBaseIn (HeapCam.frag l v) := rfl
 
 end Instance
 
