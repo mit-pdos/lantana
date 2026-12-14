@@ -730,8 +730,8 @@ that holds together with the registry at its start (`Initial`; `pwp_adequacy`,
 world (`Foundations.CallbackFlat.flat_safety`) are two instances. Ownership through a component
 (`Model/Logic/Own.lean`) is in the logic too; the tower only says where each component fits.
 
-**What is important.** The 23 files that the review guide marks ★ carry the design, about
-4,900 lines, a fifth of the package.
+**What is important.** The 22 files that the review guide marks ★ carry the design, about
+4,800 lines, a fifth of the package.
 In reading order:
 
 | File | Lines | Read |
@@ -741,7 +741,7 @@ In reading order:
 | `Model/Ghost/Labels.lean` | 134 | `dec`, `Stratified`, `storable_iff` |
 | `Model/Ghost/Saved.lean` | 201 | `savedProp_alloc`, `savedProp_agree` |
 | `Model/InvTower/Invariants.lean` | 235 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
-| `Model/Knowledge/Knowledge.lean`, `Cut.lean`, `BIKnowledge.lean` | 309 | the first whole; then `Lattice.knownAt`, `known_intro`, `known_fix` |
+| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 229 | the first whole; then `known_intro`, `known_fix` |
 | `Model/Combined/Support.lean` | 128 | whole |
 | `ProgramLogic/Judgment/Judgment.lean` | 498 | `gwp`, `gwp_cofix` |
 | `ProgramLogic/Coinduction/GPaco.lean` | 284 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |

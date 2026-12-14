@@ -12,8 +12,9 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
   `scripts/check-layers.py` checks (R6): *common* (neither), *ranks*, *knowledge* or *combined*.
   Each module of the two `Foundations/` directories and of `Examples/ProgramLogic/Modules/` has
   its own, in its row or in the introduction of its directory.
-- **The mark ★.** The 21 files marked ★ (4,504 lines) carry the design: the definitions and
-  rules of each foundation, the judgment, claims and their closing, where the foundations meet,
+- **The mark ★.** The 22 files marked ★ (4,788 lines) carry the design: the definitions and
+  rules of each foundation, the judgment and the coinduction that closes it, claims and their
+  closing, where the foundations meet,
   the core of the formula language (`Formula.lean`, `Code.lean`), adequacy from the empty heap
   (`HeapLang/Adequacy.lean`), and the seven examples of the two `Foundations/` directories.
   Read them first; the others are libraries on them and tests.
@@ -172,7 +173,7 @@ interfaces and its adequacy, claims about stored code with their guard, and the 
 
 | File | Lines | What it declares |
 |---|---|---|
-| `GPaco.lean` | 284 | The parameterized greatest fixed point (`Lattice.pgfp`) and `Lattice.gpaco F clo r g`: coinduction with a hypothesis `r` usable at once and `g` usable after a step, up to a closure (`Lattice.gpaco_base`, `Lattice.gpaco_step`, `Lattice.clo_gpaco_le`, `Lattice.gpaco_cofix`); for a weakly compatible closure, at the empty hypotheses the greatest fixed point (`Lattice.WCompatible`, `Lattice.gpaco_bot`); simulation at the identity (`Lattice.gpaco_le_gpaco`) and, for a closure that need not be compatible, the closing theorem (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`). |
+| `GPaco.lean` | 284 | ★ The parameterized greatest fixed point (`Lattice.pgfp`) and `Lattice.gpaco F clo r g`: coinduction with a hypothesis `r` usable at once and `g` usable after a step, up to a closure (`Lattice.gpaco_base`, `Lattice.gpaco_step`, `Lattice.clo_gpaco_le`, `Lattice.gpaco_cofix`); for a weakly compatible closure, at the empty hypotheses the greatest fixed point (`Lattice.WCompatible`, `Lattice.gpaco_bot`); simulation at the identity (`Lattice.gpaco_le_gpaco`) and, for a closure that need not be compatible, the closing theorem (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`). |
 
 ### `ProgramLogic/Judgment/` (10 files, 2662 lines)
 
