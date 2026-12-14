@@ -73,8 +73,8 @@ omit [BIAffine PROP] in
 instance inv_persistent (N : NSet Nm) (c : K) : Persistent (inv (PROP := PROP) N c) := by
   unfold inv; infer_instance
 
-/-- Name-dependent allocation in the namespace `N` (in the style of Iris's
-`own_alloc_cofinite_dep`): the label `c k` may depend on the fresh name `k`, and the body
+/-- Name-dependent allocation in the namespace `N` (in the style of Iris-Lean's
+`iOwn_alloc_cofinite_dep`): the label `c k` may depend on the fresh name `k`, and the body
 `d (c k)` is established only once the name and its tag are known. The result is the tag itself,
 as the label is not fixed in advance. -/
 theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)

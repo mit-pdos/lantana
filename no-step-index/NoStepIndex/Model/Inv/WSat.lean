@@ -115,9 +115,9 @@ theorem ownI_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
       ileft; isplitl [Hd] <;> iassumption
     · iassumption
 
-/-- Name-dependent allocation (in the style of Iris's `own_alloc_cofinite_dep`): register a fresh
-name `k` of the domain, satisfying `φ`, with a label `c k` that may depend on the name. The body
-`d (c k)` is established *after* the name and its tag are known, from the wand, which may use
+/-- Name-dependent allocation (in the style of Iris-Lean's `iOwn_alloc_cofinite_dep`): register a
+fresh name `k` of the domain, satisfying `φ`, with a label `c k` that may depend on the name. The
+body `d (c k)` is established *after* the name and its tag are known, from the wand, which may use
 the tag. -/
 theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
     (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
