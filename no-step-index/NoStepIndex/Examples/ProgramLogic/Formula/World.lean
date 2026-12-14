@@ -1,21 +1,21 @@
 import NoStepIndex.ProgramLogic.Formula.Invariants
-import NoStepIndex.HeapLang.Basic
+import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.Model.Heap.HeapTower
 
 /-! # The HeapLang world of the formula examples
 
 The formula language (`NoStepIndex/ProgramLogic/Formula/`) at one world, shared by the examples
 of `NoStepIndex/Examples/ProgramLogic/Formula/` and those that build on them: the ranks `Nat`,
-HeapLang, the level of the invariants of the rank `0` (`Level.inv 0`), and the base of the heap
-with no further first-order ghost state. Every name of every rank is a formula, and every
+HeapLang, the level of the invariants of the rank `0` (`Level.inv 0`,
+`NoStepIndex/ProgramLogic/Formula/Invariants.lean`), and the base of the heap with no further
+first-order ghost state. Every name of every rank is a formula, and every
 contract of the examples is a code at this level.
 
-**The program parameters.** HeapLang's state interpretation is the heap interpretation and its
-forked threads have the postcondition `True`; both live in the base, so they fit at the least
-rank (`heapLangProgramRank`, at any ranks and any ghost state). This is the instance that the
-claims of a level ask for (`Level.atLevel`); at the rank `0` its comparison
-`RankLe Rank.zero (Rank.succ 0)` is found by instance search. The package has no such instance
-in `NoStepIndex/HeapLang/` (`NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean`).
+**The program parameters.** HeapLang's state interpretation and the postcondition of its forked
+threads fit at the least rank, at any ranks and any ghost state (`heapLangProgramRank`,
+`NoStepIndex/HeapLang/Adequacy.lean`). This is the instance that the claims of a level ask for
+(`Level.atLevel`); at the rank `0` its comparison `RankLe Rank.zero (Rank.succ 0)` is found by
+instance search.
 
 **The binder codes** (`Ty`): the naturals, the values, the carrier of the rank (a proposition of
 rank `0` stored natively), the unit, lists and functions; `Ty.El X t` decodes them at the
@@ -35,7 +35,6 @@ codes that mention HeapLang; every other code of the examples is built from the 
 
 | Statement | Here |
 |---|---|
-| HeapLang's program parameters fit at the least rank | `heapLangProgramRank` |
 | the binder codes and their decoding | `Ty`, `Ty.El` |
 | the world, its level and its claims | `Base`, `U`, `GF`, `Logic`, `F`, `C`, `L`, `claims` |
 | what is known, and the weakest precondition at what is known | `K`, `wp` |
@@ -48,16 +47,6 @@ open Iris Iris.BI ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
-
-universe u
-
-/-- **HeapLang's program parameters fit at the least rank**: the state interpretation is the heap
-interpretation, which lives in the base, and the postcondition of forked threads is `True`. -/
-instance heapLangProgramRank {I : Type u} [Rank I] {B : Type} [UCMRA B]
-    [HeapIn Loc (Option Val) B] {GF : Type u → Type u} [∀ X, UCMRA (GF X)] :
-    ProgramRank I B GF State Val Rank.zero where
-  fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
-  fits_forkPost _ := fits_true _
 
 namespace FormulaWorld
 open Formula

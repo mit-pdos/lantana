@@ -3,9 +3,10 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 /-! # The body of the pump
 
 The proof of the callback `twice run` of the pump, by the author of the pump. It sees only the
-contract `Poll`, at the plain weakest precondition of any registry, domain, decoder and
-interface: the instance of the program logic that registration gives (`Registration.lean`).
-It never sees the task predicate, nor the knowledge by which the queue admits the callback.
+contract `Poll` (`NoStepIndex/Examples/ProgramLogic/Modules/Contracts.lean`), at the plain weakest
+precondition of any registry, domain, decoder and interface: the instance of the program logic that
+registration gives (`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`). It never sees
+the task predicate, nor the knowledge by which the queue admits the callback.
 
 | Statement | Here |
 |---|---|

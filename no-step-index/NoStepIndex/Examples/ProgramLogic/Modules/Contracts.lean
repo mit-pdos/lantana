@@ -41,10 +41,10 @@ the counter of `y` into `q`, and `□ H q ∗ x ↦ twice run` puts the pump of 
 adapter of `x`.
 
 **The program logic of a callback.** `plainWp S d J` is the plain weakest precondition of the
-package (`pwp` at the mask `S`) over a registry, a domain `S`, a decoder `d` and an interface
-`J`. The body of a callback is proved against the contracts at `plainWp S d J` for all of them
-(`Examples/ProgramLogic/Modules/Registration.lean`): it never sees the knowledge that the queue
-uses to admit it. -/
+package (`pwp` at the mask `S`) over a registry, a domain `S`, a decoder `d` and an interface `J`.
+The body of a callback is proved against the contracts at `plainWp S d J` for all of them
+(`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`): it never sees the knowledge that
+the queue uses to admit it. -/
 
 noncomputable section
 

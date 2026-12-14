@@ -2,7 +2,7 @@ import NoStepIndex.HeapLang.Basic
 import NoStepIndex.ProgramLogic.Level.Level
 import NoStepIndex.Model.Heap.HeapTower
 
-/-! # Adequacy of HeapLang programs from the empty heap
+/-! # Adequacy of HeapLang programs from the empty heap, and the rank of the program parameters
 
 The closed-world statements of the HeapLang examples all start a program `e` from the empty heap
 (`default : State`) and conclude that no thread of a reachable configuration is stuck and that a
@@ -26,7 +26,14 @@ at any carrier), whose decoder `noLabelDec` is stratified by the instance for no
 (`stratified_pEmpty`, both in `Model/Ghost/Labels.lean`). In the style of a development's
 adequacy theorem, a client proved for every instance `LabelGS` at no names, in a world whose
 invariants have no names (`InvIn GF NoLabels`), is safe: `pwpAt_adequacy_noLabels` (the instance
-`⟨noLabelDec⟩`). -/
+`⟨noLabelDec⟩`).
+
+**The program parameters.** HeapLang's state interpretation is the heap interpretation and its
+forked threads have the postcondition `True`; both live in the base, so they fit at the least
+rank, at any ranks and any ghost state (`heapLangProgramRank`). This is the instance that the
+rank of a weakest precondition asks for (`ProgramRank`,
+`NoStepIndex/ProgramLogic/Level/WeakestPre.lean`), for instance at the claims of a level of
+formulas (`Level.atLevel`, `NoStepIndex/ProgramLogic/Formula/Formula.lean`). -/
 
 noncomputable section
 
@@ -41,6 +48,17 @@ universe u v
 /-- The decoder with no names gives an instance of the decoder of a development. -/
 example {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
     [∀ X, UCMRA (GF X)] : LabelGS I B GF NoLabels := ⟨noLabelDec⟩
+
+/-! ## The program parameters -/
+
+/-- **HeapLang's program parameters fit at the least rank**, at any ranks and any ghost state:
+the state interpretation is the heap interpretation, which lives in the base, and the
+postcondition of forked threads is `True`. -/
+instance heapLangProgramRank {I : Type u} [Rank I] {B : Type} [UCMRA B]
+    [HeapIn Loc (Option Val) B] {GF : Type u → Type u} [∀ X, UCMRA (GF X)] :
+    ProgramRank I B GF State Val Rank.zero where
+  fits_stateInterp σ := fits_heapInterp _ (heapOf σ)
+  fits_forkPost _ := fits_true _
 
 /-! ## From the empty heap -/
 

@@ -19,14 +19,14 @@ one of its leaves.
 * At what is known, the call leaf reads as the known claim, so `outer` runs with the known claim
   `inner f` as its postcondition (`outer_run`), and the program `(returner #()) #()` returns `#42`
   (`twice_wp`, `twice_result`).
-* **Consequence at known claims** (`consequence`): a known claim gives the known claim about the
-  same expression at the same mask with a postcondition that is weaker at every global knowledge.
-  The target claim is introduced at each global knowledge from the validity of the source at that
-  knowledge; no fact is moved from one claim to another.
+* A postcondition with a call leaf is weakened at every global knowledge, where the call leaf
+  reads as the claim of that knowledge, and not at what is known alone: the rule of consequence
+  of known claims (`Claims.known_consequence`,
+  `NoStepIndex/ProgramLogic/Knowledge/Positions.lean`) introduces the target claim at each global
+  knowledge from the validity of the source there, and moves no fact from one claim to another.
 
 | Statement | Here |
 |---|---|
-| a known claim gives one with a weaker postcondition | `consequence` |
 | `inner ret42` and `outer` are known | `inner_known`, `outer_known` |
 | `outer` returns a value with a known claim | `outer_run` |
 | `(returner #()) #()` returns `#42`, from the empty heap | `twice_wp`, `twice_result` | -/
@@ -42,18 +42,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-
-/-- **Consequence at known claims.** A known claim gives the known claim about the same
-expression at the same mask whose postcondition is weaker at every global knowledge. -/
-theorem consequence (E : Mask) (e : Exp) (Q R : Val → F)
-    (h : ∀ G, Global G → ∀ v, L.eval G (Q v) ⊢ L.eval G (R v)) :
-    K ⟨E, e, Q⟩ ⊢ K ⟨E, e, R⟩ := by
-  refine Claims.known_intro (A := claims) fun G hG =>
-    (Claims.Global.known_valid (A := claims) hG ⟨E, e, Q⟩).trans ?_
-  unfold Claims.valid
-  refine fupd_mono ?_
-  exact wpPre_mono_world_post (fun _ _ _ => .rfl) (NSet.Subset.refl _)
-    (h G hG) (fun _ => pwp_mono (h G hG)) (fun _ _ => .rfl)
 
 /-- The function that returns `#42`. -/
 def ret42 : Val := hl_val(λ _, #42)

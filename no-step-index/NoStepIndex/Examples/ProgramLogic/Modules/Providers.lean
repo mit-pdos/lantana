@@ -5,10 +5,13 @@ import NoStepIndex.Examples.ProgramLogic.Modules.AdapterBody
 
 /-! # Three providers by registration
 
-The pump, the counter and the adapter, each made a task by one use of the registration rule with
-the proof of its body. The author of a provider sees the contracts, the rule and the body; not
-the representation of the queue, nor the knowledge by which it admits callbacks. Each provider
-picks from the instance that registration gives what its body uses.
+The pump, the counter and the adapter, each made a task by one use of the registration rule
+(`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`) with the proof of its body
+(`NoStepIndex/Examples/ProgramLogic/Modules/PumpBody.lean`,
+`NoStepIndex/Examples/ProgramLogic/Modules/CounterBody.lean`,
+`NoStepIndex/Examples/ProgramLogic/Modules/AdapterBody.lean`). The author of a provider sees the
+contracts, the rule and the body; not the representation of the queue, nor the knowledge by which it
+admits callbacks. Each provider picks from the instance that registration gives what its body uses.
 
 | Statement | Resource `D` | The body uses | Here |
 |---|---|---|---|

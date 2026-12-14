@@ -8,28 +8,35 @@ import NoStepIndex.Examples.ProgramLogic.Formula.Cells
 
 /-! # The application on the queue by knowledge
 
-The links of the modules verified apart with the queue by knowledge of `Queue.lean` and its
-registration rule (`QueueRegistration.lean`): the clients, the providers and the relay pair,
-proved against the contracts alone, meet the implementation here. The proofs are the same as on
-the mailbox (`MailboxLink.lean`): the facade is `packageJobs` of `Facade.lean`, now at the
-queue's `send` and at the three providers made by its registration rule (`Providers.lean`), and
-the application is `application_wp`, at the queue's `start`, that facade and `poll`. It is safe
-from the empty heap, with the same result (`application_safe`).
+The links of the modules verified apart with the queue by knowledge of
+`NoStepIndex/Examples/ProgramLogic/Modules/Queue.lean` and its registration rule
+(`NoStepIndex/Examples/ProgramLogic/Modules/QueueRegistration.lean`): the clients, the providers and
+the relay pair, proved against the contracts alone, meet the implementation here. The proofs are the
+same as on the mailbox (`NoStepIndex/Examples/ProgramLogic/Modules/MailboxLink.lean`): the facade is
+`packageJobs` of `NoStepIndex/Examples/ProgramLogic/Modules/Facade.lean`, now at the queue's `send`
+and at the three providers made by its registration rule
+(`NoStepIndex/Examples/ProgramLogic/Modules/Providers.lean`), and the application is
+`application_wp` (`NoStepIndex/Examples/ProgramLogic/Modules/Application.lean`), at the queue's
+`start`, that facade and `poll`. It is safe from the empty heap, with the same result
+(`application_safe`).
 
 The queue by knowledge admits more than the mailbox, which admits no registration
-(`MailboxLimit.lean`):
+(`NoStepIndex/Examples/ProgramLogic/Modules/MailboxLimit.lean`):
 
-* **A registered client of the jobs.** The callback `batch` of `BatchProvider.lean`, whose body
-  schedules jobs through the facade, is a task by registration, so it is put into a queue from
-  the handle alone (`scheduleBatch`).
-* **Callbacks registered together.** The relay pair of `RelayPair.lean` is launched by the indexed
-  rule (`relay`).
+* **A registered client of the jobs.** The callback `batch` of
+  `NoStepIndex/Examples/ProgramLogic/Modules/BatchProvider.lean`, whose body schedules jobs through
+  the facade, is a task by registration, so it is put into a queue from the handle alone
+  (`scheduleBatch`).
+* **Callbacks registered together.** The relay pair of
+  `NoStepIndex/Examples/ProgramLogic/Modules/RelayPair.lean` is launched by the indexed rule
+  (`relay`).
 * **A callback that opens an invariant of its own.** Registration quantifies over every decoder,
   so the body of a registered callback cannot open an invariant of its own. Such a callback is
   proved against the global knowledge directly, as a known claim, and put into the queue by
   `Send`: `exchange x`, which stores itself in the cell `x`, is a known task from the handle of
-  its cell (`FormulaWorld.Cells.exchange_known`, at the same world), and it is put into a queue
-  from that handle (`scheduleExchange`).
+  its cell (`FormulaWorld.Cells.exchange_known`, at the same world,
+  `NoStepIndex/Examples/ProgramLogic/Formula/Cells.lean`), and it is put into a queue from that
+  handle (`scheduleExchange`).
 
 | Statement | Here |
 |---|---|

@@ -9,8 +9,8 @@ The callback that stores itself (`exchange`,
 `NoStepIndex/Examples/ProgramLogic/Foundations/Callback.lean`) and Landin's knot computing the
 factorial (`factV`, `NoStepIndex/Examples/ProgramLogic/Knowledge/KnotFactorial.lean`) at the
 HeapLang world of the formula language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`).
-Both use the same code of a cell (`makeCell`), at two binder codes, and both export ordinary
-weakest preconditions at what is known. The proofs are those of the two files, on codes.
+Both use the same code of a cell (`makeCell`), at two binder codes, and both export weakest
+preconditions at what is known. The proofs are those of the two files, on codes.
 
 **The contracts.** The claim of a task `unitCall f` is about the call `f #()` at the full mask,
 with the postcondition `True`; the claim of the factorial `factCall f n` is about the call

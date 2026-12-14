@@ -2,14 +2,15 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 
 /-! # The mailbox runs its tasks
 
-The operations `Poll` and `Call` of the mailbox of `Mailbox.lean`. A task is a job of the closed
-grammar, so running one is an induction on the job (`invoke`), given a rule for running the queue:
-a pump runs the queue twice, a counter increments its cell and puts itself back by `send`, an
-adapter loads the function of the inner job and runs that job. `run` itself loops, through the
-pumps, so `Poll` is proved by the coinduction of the weakest precondition (`gwp_cofix_indexed`):
-`run q` takes a step, empties the mailbox by an atomic exchange, closes the invariant, and runs
-the task that it took, with the coinduction hypothesis as its rule for running the queue. No
-knowledge is used: the loop is in the proof of the operation only.
+The operations `Poll` and `Call` of the mailbox of
+`NoStepIndex/Examples/ProgramLogic/Modules/Mailbox.lean`. A task is a job of the closed grammar, so
+running one is an induction on the job (`invoke`), given a rule for running the queue: a pump runs
+the queue twice, a counter increments its cell and puts itself back by `send`, an adapter loads the
+function of the inner job and runs that job. `run` itself loops, through the pumps, so `Poll` is
+proved by the coinduction of the weakest precondition (`gwp_cofix_indexed`): `run q` takes a step,
+empties the mailbox by an atomic exchange, closes the invariant, and runs the task that it took,
+with the coinduction hypothesis as its rule for running the queue. No knowledge is used: the loop is
+in the proof of the operation only.
 
 | Statement | Here |
 |---|---|

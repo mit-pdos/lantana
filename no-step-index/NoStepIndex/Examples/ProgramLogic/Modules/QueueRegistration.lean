@@ -3,10 +3,11 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # The queue by knowledge admits registration
 
-The registration rule (`Registration.lean`) for the queue by knowledge of `Queue.lean`, proved by
-the coinduction of what is known: the queue discharges here what the authors of callbacks
-assumed. The indexed rule is proved once (`groupRegistration`), and the single rule is its
-family of one member (`registration`, `GroupRegistration.registration`).
+The registration rule (`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`) for the queue
+by knowledge of `NoStepIndex/Examples/ProgramLogic/Modules/Queue.lean`, proved by the coinduction of
+what is known: the queue discharges here what the authors of callbacks assumed. The indexed rule is
+proved once (`groupRegistration`), and the single rule is its family of one member (`registration`,
+`GroupRegistration.registration`).
 
 **The proof.** The callbacks `f i` on `a i` are admitted from `D i`. The family of claims to
 establish is the image of the resources along the indices: the claim `task (f i) (a i)` from
@@ -20,7 +21,7 @@ and every `D j` admits its callback because `G` contains the family, which is th
 coinduction. The β-step of the call is the guard of validity (`Claims.valid_of_pure_step`).
 
 The proof of a body sees none of this: it is given the instance as parameters
-(`Registration.lean`).
+(`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`).
 
 | Statement | Here |
 |---|---|

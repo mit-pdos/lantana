@@ -1,6 +1,6 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 
-/-! # The weakest precondition at what is known is not a known claim: an application
+/-! # The plain weakest precondition at what is known is not a known claim: an application
 
 The second witness of `NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean`, at an
 application of a value. The witness there is a load, which is stuck on the empty heap; an

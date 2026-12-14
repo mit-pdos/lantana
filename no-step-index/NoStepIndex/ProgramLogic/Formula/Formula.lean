@@ -1,4 +1,5 @@
 import NoStepIndex.ProgramLogic.Combined.Claims
+import NoStepIndex.ProgramLogic.Knowledge.Positions
 import NoStepIndex.Model.InvTower.WorldOrder
 
 /-! # Formulas: one language for the contracts of a rank
@@ -34,15 +35,20 @@ For a level `L` at the rank `r` and a knowledge `G`:
 * What is known (`Level.known`) is over the cut at `Rank.succ r` with the empty ambient
   interface; a global knowledge (`Level.Global`) is one that the validity of the claims generates.
   Every global knowledge fits at `Rank.succ r` (`Level.fits_global`, from
-  `Claims.AtLevel.fits_global`), so at a global knowledge the floor of a call leaf disappears
-  (`Level.read_call`): the call leaf reads as the claim itself. This is where the two foundations
-  meet in the language.
+  `Claims.AtLevel.fits_global`, `NoStepIndex/ProgramLogic/Combined/Claims.lean`), so at a global
+  knowledge the floor of a call leaf disappears (`Level.read_call`): the call leaf reads as the
+  claim itself. This is where the two foundations meet in the language.
 * A known claim runs (`Level.run`): it gives the weakest precondition at what is known
   (`Level.wp`: over the cut at `Rank.succ r`, at the decoder of what is known, with no
-  interface), with the postcondition read at what is known (`Claims.known_pwp`).
+  interface), with the postcondition read at what is known (`Claims.known_pwp`). At the mask,
+  the expression and the postcondition of a claim, the weakest precondition at what is known is
+  the plain weakest precondition of the claim at what is known (`Level.plain_eq_wp`, by `rfl`;
+  `Claims.plain`, `NoStepIndex/ProgramLogic/Knowledge/Positions.lean`), so the rules of the
+  positions of a claim apply to the claims of a level as they are.
 * A level at a higher rank that reads the names below `Rank.succ r` as the decoder of what is
-  known at `L` extends the world of `L`, at every knowledge (`Level.subWorld`): the world of a
-  lower level is imported as it is.
+  known at `L` extends the world of `L`, at every knowledge (`Level.subWorld`, from
+  `subWorld_cut_dec`, `NoStepIndex/Model/InvTower/WorldOrder.lean`): the world of a lower level
+  is imported as it is (`NoStepIndex/ProgramLogic/Formula/Import.lean`).
 
 | Statement | Here |
 |---|---|
@@ -55,6 +61,7 @@ For a level `L` at the rank `r` and a knowledge `G`:
 | every global knowledge fits at `Rank.succ r` | `Level.fits_global` |
 | at a global knowledge, a call leaf reads as the claim | `Level.read_call` |
 | a known claim runs: the weakest precondition at what is known | `Level.wp`, `Level.run` |
+| at a claim, it is the plain weakest precondition at what is known | `Level.plain_eq_wp` |
 | a level above extends the world of a level below | `Level.subWorld` |
 
 **Universes.** The ranks are in `Type u`, the masks of a level too; the language and the binder
@@ -243,12 +250,22 @@ def Level.known : Know := L.claims.known L.domain ∅
 theorem Level.global_known : L.Global L.known := Claims.global_known
 
 /-- The weakest precondition at what is known: over the domain of the level, at the decoder of
-what is known, with no interface, at the mask read from the code `E`. -/
+what is known, with no interface, at the mask read from the code `E`. At the mask, the expression
+and the postcondition of a claim, read at what is known, it is the plain weakest precondition of
+the claim at what is known (`Claims.plain`, `Level.plain_eq_wp`). -/
 abbrev Level.wp (E : Mask) (e : Expr) (Q : Val → IProp I B GF) : IProp I B GF :=
   pwp L.domain (L.claims.dec L.known) ∅ ⊥ (L.mask E) e Q
 
+/-- **The plain weakest precondition of a claim at what is known** (`Claims.plain`,
+`NoStepIndex/ProgramLogic/Knowledge/Positions.lean`) is the weakest precondition at what is known
+of its expression, at its mask, with its postcondition read at what is known. -/
+theorem Level.plain_eq_wp (c : Cl) :
+    L.claims.plain L.domain L.known c = L.wp c.mask c.expr (fun v => L.eval L.known (c.post v)) :=
+  rfl
+
 /-- **A known claim runs**: it gives the weakest precondition at what is known of its expression,
-with its postcondition read at what is known. -/
+with its postcondition read at what is known, that is its plain weakest precondition at what is
+known (`Level.plain_eq_wp`). This is `Claims.known_pwp` at the claims of the level. -/
 theorem Level.run (c : Cl) :
     L.known c ⊢ L.wp c.mask c.expr (fun v => L.eval L.known (c.post v)) :=
   Claims.known_pwp (A := L.claims) (S := L.domain) (J := ∅) (c := c)

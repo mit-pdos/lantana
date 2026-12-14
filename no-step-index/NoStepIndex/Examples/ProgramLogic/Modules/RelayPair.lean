@@ -3,12 +3,13 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # The relay pair, registered together
 
-The two callbacks of `Relay.lean`, each proved assuming that the other is a task, made tasks at
-once by the indexed registration rule, with the index `Bool` (`true` the left callback, `false`
-the right one) and one resource for both, `owns H q x`. The body of each index is the theorem of
-`Relay.lean`, applied to the hypothesis that the other index is admitted. Then the task interface
-is hidden again: the contract `Schedule` launches the pair by an ordinary weakest precondition,
-with no task predicate.
+The two callbacks of `NoStepIndex/Examples/ProgramLogic/Modules/Relay.lean`, each proved assuming
+that the other is a task, made tasks at once by the indexed registration rule
+(`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`), with the index `Bool` (`true` the
+left callback, `false` the right one) and one resource for both, `owns H q x`. The body of each
+index is the theorem of `NoStepIndex/Examples/ProgramLogic/Modules/Relay.lean`, applied to the
+hypothesis that the other index is admitted. Then the task interface is hidden again: the contract
+`Schedule` launches the pair by an ordinary weakest precondition, with no task predicate.
 
 | Statement | Here |
 |---|---|

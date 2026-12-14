@@ -16,9 +16,10 @@ which holds `#42`, in a private invariant of the rank `0`, and proves that its r
   precondition there (`Claims.known_of_plain`).
 * **Once, at what is known, imported by the level above.** The level above `L1` is the level of
   the invariants of the rank `1` above `L` (`Level.invAbove`, one line; `above` says it is above
-  `L`), with the same `eval`: there is no second evaluation function. A plain weakest
-  precondition at what is known at `L` is a known claim of `L1` (`Level.Above.import_plain`): the
-  library's theorem is used once, at the decoder of what is known below. The client stores a
+  `L`; `NoStepIndex/ProgramLogic/Formula/Import.lean`), with the same `eval`: there is no second
+  evaluation function. A plain weakest precondition at what is known at `L` is a known claim of
+  `L1` (`Level.Above.import_plain`): the library's theorem is used once, at the decoder of what
+  is known below. The client stores a
   value `f` in the cell `y`, kept by an invariant of the rank `1` next to the imported claim of
   `f` (`savedCode`, `saved`): the cell is saved from `y ↦ f` and a persistent plain weakest
   precondition at what is known below (`save`), and its content is loaded and called at the level
@@ -113,7 +114,7 @@ def savedCode (y : Loc) :
     (fun f _ => L.promote 1 (readClaim f))
 
 /-- The invariant of the saved cell, of the rank `1`. -/
-abbrev saved (y : Loc) : Logic := invU NSet.univ 1 (savedCode y).form
+abbrev saved (y : Loc) : Logic := (savedCode y).handle NSet.univ
 
 /-- **Save a value**: the cell `y` holding `f`, with a persistent plain weakest precondition at
 what is known below that `f #()` returns `#42`, gives the invariant of the saved cell, at what is
@@ -121,7 +122,7 @@ known above. The weakest precondition is imported (`Level.Above.import_plain`). 
 theorem save (y : Loc) (f : Val) :
     y ↦ f ∗ □ L.wp full hl(v(&f) #()) ok ⊢ fupd L1.domain (L1.claims.dec K1) L1.domain L1.domain
       (saved y) := by
-  refine Entails.trans ?_ ((savedCode y).invU_alloc L1.global_known NSet.infinite_univ)
+  refine Entails.trans ?_ ((savedCode y).inv_alloc L1.global_known NSet.infinite_univ)
   iintro ⟨Hy, #Hf⟩
   iexists f
   isplitl [Hy]
@@ -138,7 +139,7 @@ and run the imported claim of the value (`Level.Above.run`). -/
 theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
   iintro #H
   hl_bind
-  imod (savedCode y).invU_acc L1.global_known sub1 $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
+  imod (savedCode y).inv_acc L1.global_known sub1 $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]

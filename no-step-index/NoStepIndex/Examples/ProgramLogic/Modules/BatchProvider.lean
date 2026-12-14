@@ -4,12 +4,14 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Facade
 
 /-! # A registered callback that uses the jobs
 
-The callback `batch put run` of `BatchBody.lean` made a task by registration. Its body is a
-client of the facade `Jobs`, so the proof must give the facade *inside* the instance that
-registration gives, where the queue accepts the tasks `U` and not `T`. It does so with the
-providers already made, at `T`: the tasks embed (`T ≤ U`), and `Send` is contravariant in its
-tasks (`importSend`), so the queue at the instance accepts the tasks `T`, and `packageJobs`, the
-theorem of the facade, gives `Jobs` there. No provider is made again at `U`.
+The callback `batch put run` of `NoStepIndex/Examples/ProgramLogic/Modules/BatchBody.lean` made a
+task by registration (`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`). Its body is a
+client of the facade `Jobs` (`NoStepIndex/Examples/ProgramLogic/Modules/Facade.lean`), so the proof
+must give the facade *inside* the instance that registration gives, where the queue accepts the
+tasks `U` and not `T`. It does so with the providers already made, at `T`: the tasks embed
+(`T ≤ U`), and `Send` is contravariant in its tasks (`importSend`), so the queue at the instance
+accepts the tasks `T`, and `packageJobs`, the theorem of the facade, gives `Jobs` there. No provider
+is made again at `U`.
 
 | Statement | Here |
 |---|---|

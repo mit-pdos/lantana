@@ -2,11 +2,12 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # The body of the counter
 
-The proof of the callback `repeatInc put` of the counter, by the author of the counter. It sees
-only the contract `Send`, at the plain weakest precondition of any registry, domain, decoder and
-interface, with any task predicate `T`, and a permission to put the counter back
-(`repost`): the instance of the program logic that registration gives (`Registration.lean`). It
-never sees the knowledge by which the queue admits the callback.
+The proof of the callback `repeatInc put` of the counter, by the author of the counter. It sees only
+the contract `Send` (`NoStepIndex/Examples/ProgramLogic/Modules/Contracts.lean`), at the plain
+weakest precondition of any registry, domain, decoder and interface, with any task predicate `T`,
+and a permission to put the counter back (`repost`): the instance of the program logic that
+registration gives (`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`). It never sees
+the knowledge by which the queue admits the callback.
 
 | Statement | Here |
 |---|---|

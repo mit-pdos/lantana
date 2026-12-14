@@ -102,9 +102,10 @@ interface is closed by hand. No step-index and no later modality appear anywhere
 * *A constant signature.* As in `SameInvariantWP`, `invU_alloc`, `invU_acc` and `invU_nspace`
   need the world and the signature given (`(GF := Over TU RegF) (U := TU)`, with `(D := …)` or
   `(B := B)`), or `isDefEq` times out.
-* *No `ProgramRank` instance for HeapLang in the tower.* The fields `state` and `fork` of
-  `Claims.AtLevel` are `fits_heapInterp` and `fits_true` (the state interpretation unfolds by
-  `rfl`).
+* *The program parameters, at the rank of the level.* The fields `state` and `fork` of
+  `Claims.AtLevel` are `fits_heapInterp` and `fits_true` at the rank `b` (the state
+  interpretation unfolds by `rfl`). The instance `heapLangProgramRank`
+  (`NoStepIndex/HeapLang/Adequacy.lean`) states the same at the least rank.
 * `gwp_run_cell_of` needs no hypothesis on the knowledge beyond running its claims: the floor in
   the decoder makes it stratified at every knowledge, and running the content takes the claim
   out of the floor (`floor_elim`). -/

@@ -3,12 +3,16 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # The mailbox admits no registration
 
-A separating example. The mailbox gives every contract of a queue and every published job, and
-links the application (`MailboxLink.lean`); its tasks are a closed grammar of jobs. So it rejects
-a safe callback that uses no resource, `skip = λ _, #()`: `T skip #()` is not provable. Hence
-neither the registration rule nor a general conversion from a weakest precondition to a task
-follows from the contracts of the jobs: a client that only schedules named jobs asks less of an
-implementation than an author of new callbacks, and the two interfaces are given apart.
+A separating example. The mailbox gives every contract of a queue and every published job
+(`NoStepIndex/Examples/ProgramLogic/Modules/Mailbox.lean`,
+`NoStepIndex/Examples/ProgramLogic/Modules/MailboxRun.lean`), and links the application
+(`NoStepIndex/Examples/ProgramLogic/Modules/MailboxLink.lean`); its tasks are a closed grammar of
+jobs. So it rejects a safe callback that uses no resource, `skip = λ _, #()`: `T skip #()` is not
+provable. Hence neither the registration rule
+(`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`) nor a general conversion from a
+weakest precondition to a task follows from the contracts of the jobs: a client that only schedules
+named jobs asks less of an implementation than an author of new callbacks, and the two interfaces
+are given apart.
 
 | Statement | Here |
 |---|---|

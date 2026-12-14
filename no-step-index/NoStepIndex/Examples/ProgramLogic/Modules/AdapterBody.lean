@@ -2,10 +2,12 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # The body of the adapter
 
-The proof of the callback `through` of the adapter, by the author of the adapter. It sees only
-the contract `Call`, at the plain weakest precondition of any registry, domain, decoder and
-interface, with any task predicate `T`: the instance of the program logic that registration
-gives (`Registration.lean`). The adapter calls code that it does not know, and knows no queue.
+The proof of the callback `through` of the adapter, by the author of the adapter. It sees only the
+contract `Call` (`NoStepIndex/Examples/ProgramLogic/Modules/Contracts.lean`), at the plain weakest
+precondition of any registry, domain, decoder and interface, with any task predicate `T`: the
+instance of the program logic that registration gives
+(`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`). The adapter calls code that it does
+not know, and knows no queue.
 
 | Statement | Here |
 |---|---|
