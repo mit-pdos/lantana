@@ -35,7 +35,7 @@ structure Iface (PROP : Type _) [BI PROP] (Nm Expr Val : Type _) where
   configurations. -/
   op : (NSet Nm × Expr × (Val → PROP) → PROP) → NSet Nm × Expr × (Val → PROP) → PROP
   /-- An interface is monotone in the family of the continuations. -/
-  mono : Mono op
+  mono : Lattice.Monotone op
 
 namespace Iface
 

@@ -1,6 +1,6 @@
 import NoStepIndex.ProgramLogic.Judgment.Call
 import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.ProgramLogic.Coinduction.Simulation
+import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # Claims: stored code as a knowledge that is fixed afterwards
 
@@ -226,7 +226,8 @@ theorem Consistent.wpStep_iface (hG : A.Consistent S J G)
   obtain ⟨hctx, rfl⟩ := h
   obtain ⟨rfl, hE, hv⟩ := hc
   iapply wpPre_gwp
-  iapply wpPre_bind ctx hv (W := fun a => gwp S (A.dec G) J g g a.1 a.2.1 a.2.2)
+  iapply wpPre_bind ctx hv (NSet.Subset.refl E)
+    (W := fun a => gwp S (A.dec G) J g g a.1 a.2.1 a.2.2)
     (W' := fun a => gwp S (A.dec G) J g g a.1 a.2.1 a.2.2) (Ψ := A.post G c)
     (F := iprop(∀ v, A.post G c v -∗ gwp S (A.dec G) J g g E (ctx (ofVal v)) Φ))
     (fun _ => gwp_bind_wand ctx) fun _ _ => .rfl

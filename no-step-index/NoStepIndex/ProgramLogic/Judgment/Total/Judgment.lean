@@ -3,8 +3,9 @@ import NoStepIndex.ProgramLogic.Judgment.Judgment
 /-! # Total correctness
 
 `twp S d E e Φ`, the *least* fixed point of the step functional `wpPre S d`
-(`ProgramLogic/Judgment/Core.lean`): the weakest precondition for total correctness, proved by
-Knaster–Tarski induction (`twp_ind`, `twp_ind_strong`) where Iris uses Löb induction. Its rules:
+(`ProgramLogic/Judgment/Core.lean`) in the lattice of families (`Lattice.lfp`): the weakest
+precondition for total correctness, proved by Knaster–Tarski induction (`twp_ind`,
+`twp_ind_strong`) where Iris uses Löb induction. Its rules:
 the laws of a fixed point at a value and at a step (`twp_unfold`, `twp_of_toVal_some`,
 `twp_of_toVal_none`, `twp_value`), masked updates and atomic expressions (`fupd_twp`,
 `twp_atomic`, with proof-mode instances), bind (`twp_bind`) and consequence (`twp_strong_mono`,
@@ -28,7 +29,7 @@ variable {S : NSet Nm} {d : K → PROP}
 /-- The weakest precondition for total correctness over the domain `S` at the decoder `d`: the
 least fixed point of the step functional. -/
 def twp (S : NSet Nm) (d : K → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) : PROP :=
-  lfp (wpPre S d) (E, e, Φ)
+  Lattice.lfp (wpPre S d) (E, e, Φ)
 
 section twp
 
@@ -36,27 +37,28 @@ variable {E E₁ E₂ : NSet Nm} {e : Expr} {v : Val} {Φ : Val → PROP}
 
 omit [BIAffine PROP] in
 /-- `twp` is a fixed point of the step functional. -/
-theorem twp_unfold :
-    twp S d E e Φ ⊣⊢ wpPre S d (fun a => twp S d a.1 a.2.1 a.2.2) (E, e, Φ) :=
-  lfp_unfold wpPre_mono _
+theorem twp_unfold (a : NSet Nm × Expr × (Val → PROP)) :
+    twp S d a.1 a.2.1 a.2.2 ⊣⊢ wpPre S d (fun a => twp S d a.1 a.2.1 a.2.2) a :=
+  .of_eq (congrFun (Lattice.lfp_unfold wpPre_mono) a)
 
 omit [BIAffine PROP] in
 /-- Induction: `twp` is below every pre-fixed point of the step functional. -/
 theorem twp_ind {X : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ a, wpPre S d X a ⊢ X a) : twp S d E e Φ ⊢ X (E, e, Φ) :=
-  lfp_ind h _
+  Lattice.pi_le_iff_entails.1 (Lattice.lfp_ind (F := wpPre S d) h) _
 
 omit [BIAffine PROP] in
 /-- Strong induction: the induction hypothesis comes together with `twp` itself. -/
 theorem twp_ind_strong {X : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ a, wpPre S d (fun a => iprop(X a ∧ twp S d a.1 a.2.1 a.2.2)) a ⊢ X a) :
     twp S d E e Φ ⊢ X (E, e, Φ) :=
-  lfp_ind_strong wpPre_mono h _
+  Lattice.pi_le_iff_entails.1
+    (Lattice.lfp_ind_strong (x := X) wpPre_mono (by rw [Lattice.pi_inf_eq]; exact h)) _
 
 omit [BIAffine PROP] in
 /-- Unfolding `twp` at a value. -/
 theorem twp_of_toVal_some (h : toVal e = some v) : twp S d E e Φ ⊣⊢ fupd S d E E (Φ v) :=
-  wpPre_fp_of_toVal_some (fun _ => lfp_unfold wpPre_mono _) h
+  wpPre_fp_of_toVal_some twp_unfold h
 
 omit [BIAffine PROP] in
 /-- Unfolding `twp` at a non-value. -/
@@ -65,12 +67,12 @@ theorem twp_of_toVal_none (h : toVal e = none) :
       iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
         fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ twp S d E e₂ Φ ∗
           [∗list] ef ∈ efs, twp S d S ef forkPost))) :=
-  wpPre_fp_of_toVal_none (fun _ => lfp_unfold wpPre_mono _) h
+  wpPre_fp_of_toVal_none twp_unfold h
 
 omit [BIAffine PROP] in
 /-- A value: `twp` is the masked update into the postcondition. -/
 theorem twp_value_fupd : twp S d E (ofVal v : Expr) Φ ⊣⊢ fupd S d E E (Φ v) :=
-  wpPre_fp_value (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_value twp_unfold
 
 omit [BIAffine PROP] in
 /-- A value satisfies `twp` of a postcondition that holds of it. -/
@@ -79,12 +81,12 @@ theorem twp_value : Φ v ⊢ twp S d E (ofVal v : Expr) Φ :=
 
 /-- A masked update with an unchanged mask is absorbed by `twp`. -/
 theorem fupd_twp : fupd S d E E (twp S d E e Φ) ⊢ twp S d E e Φ :=
-  wpPre_fp_fupd (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_fupd twp_unfold
 
 /-- For an atomic expression, the masks may change around it. -/
 theorem twp_atomic [Atomic (State := State) .WeaklyAtomic e] :
     fupd S d E₁ E₂ (twp S d E₂ e fun v => fupd S d E₂ E₁ (Φ v)) ⊢ twp S d E₁ e Φ :=
-  wpPre_fp_atomic (fun _ => lfp_unfold wpPre_mono _)
+  wpPre_fp_atomic twp_unfold
 
 end twp
 
@@ -128,10 +130,10 @@ variable {E E₁ E₂ : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
 /-- Strong monotonicity of `twp`. -/
 theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
     twp S d E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) ⊢ twp S d E₂ e Ψ := by
-  have key : twp S d E₁ e Φ ⊢ iprop(∀ E₂ Ψ, ⌜NSet.Subset E₁ E₂⌝ -∗
+  have key : twp S d E₁ e Φ ⊢ iprop(∀ E₂ Ψ (_ : NSet.Subset E₁ E₂),
       (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) -∗ twp S d E₂ e Ψ) := by
     refine twp_ind_strong (X := fun (a : NSet Nm × Expr × (Val → PROP)) =>
-      iprop(∀ E₂ (Ψ : Val → PROP), ⌜NSet.Subset a.1 E₂⌝ -∗
+      iprop(∀ E₂ (Ψ : Val → PROP) (_ : NSet.Subset a.1 E₂),
         (∀ v, a.2.2 v -∗ fupd S d E₂ E₂ (Ψ v)) -∗ twp S d E₂ a.2.1 Ψ)) ?_
     rintro ⟨E₁, e, Φ⟩
     cases h : toVal e with
@@ -143,25 +145,12 @@ theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
       iapply HΦ
       iexact H
     | none =>
-      rw [wpPre_of_toVal_none h]
-      iintro H %E₂ %Ψ %hE HΦ
-      iapply (twp_of_toVal_none h).2
-      iintro %σ HSI
-      imod fupd_mask_subset (S := S) (d := d) hE with Hclose
-      imod H $$ HSI with ⟨%hred, H⟩
-      imodintro
-      isplitr
-      · ipureintro; exact hred
-      iintro %obs %e₂ %σ₂ %efs %hstep
-      imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨HSI, ⟨H, -⟩, Hefs⟩
-      imod Hclose
-      imodintro
-      isplitl [HSI]
-      · iexact HSI
-      isplitl [H HΦ]
-      · iapply H $$ %E₂ %Ψ %hE HΦ
-      · iapply bigSepL_and_elim_right
-        iexact Hefs
+      refine forall_intro fun E₂ => forall_intro fun Ψ => forall_intro fun hE => wand_intro <|
+        Entails.trans ?_ (twp_unfold (E₂, e, Ψ)).2
+      refine wpPre_bind id h hE (fun _ => ?_) fun _ _ => and_elim_r
+      dsimp only [id]
+      iintro ⟨⟨H, -⟩, HΦ⟩
+      iapply H $$ %E₂ %Ψ %hE HΦ
   iintro ⟨H, HΦ⟩
   ihave H := key $$ H
   iapply H $$ %E₂ %Ψ %hE HΦ
@@ -207,24 +196,10 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
       iapply HK
       iexact H
     | none =>
-      rw [wpPre_of_toVal_none h]
-      iintro H %Φ HK
-      iapply (twp_of_toVal_none (Context.toVal_eq_none_fill h)).2
-      iintro %σ HSI
-      imod H $$ HSI with ⟨%hred, H⟩
-      imodintro
-      isplitr
-      · ipureintro; exact Context.reducible_fill ctx hred
-      iintro %obs %e₂' %σ₂ %efs %hstep
-      obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv h hstep
-      imod H $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, ⟨H, -⟩, Hefs⟩
-      imodintro
-      isplitl [HSI]
-      · iexact HSI
-      isplitl [H HK]
-      · iapply H $$ %Φ HK
-      · iapply bigSepL_and_elim_right
-        iexact Hefs
+      refine forall_intro fun Φ => wand_intro <| Entails.trans ?_ (twp_unfold (E, ctx e, Φ)).2
+      refine wpPre_bind ctx h (NSet.Subset.refl E) (fun _ => ?_) fun _ _ => and_elim_r
+      iintro ⟨⟨H, -⟩, HK⟩
+      iapply H $$ %Φ HK
   iintro H
   ihave H := key $$ H
   iapply H
@@ -242,12 +217,10 @@ variable {J : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) �
 
 omit [BIAffine PROP] in
 /-- Total correctness gives the weakest precondition against any interface, at any hypotheses:
-the total weakest precondition is closed under one step of the program (`twp_unfold`), so it is
-below `pwp` at the empty hypothesis (`pwp_coind_bot`). -/
+`gwp` is a pre-fixed point of the step functional of the program (`wpPre_gwp_fold`), and `twp`
+is below every one (`twp_ind`). -/
 theorem twp_gwp : twp S d E e Φ ⊢ gwp S d J r g E e Φ :=
-  (pwp_coind_bot (X := fun a => twp S d a.1 a.2.1 a.2.2) fun ⟨_, _, _⟩ =>
-    twp_unfold.1.trans wpPre_wpStep).trans
-    (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)
+  twp_ind (X := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
 end twpGwp
 

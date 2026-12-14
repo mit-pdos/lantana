@@ -2,7 +2,6 @@
 -- algebra, invariants over an abstract registry, the algebra of the heap, coinduction up to a
 -- closure, the judgment
 import NoStepIndex.Model.Order.Lattice
-import NoStepIndex.Model.Order.BIFix
 import NoStepIndex.Model.Logic.Pred
 import NoStepIndex.Model.Logic.BI
 import NoStepIndex.Model.Logic.Own
@@ -19,7 +18,6 @@ import NoStepIndex.Model.Inv.Flat
 import NoStepIndex.Model.Heap.HeapCam
 import NoStepIndex.Model.Heap.Heap
 import NoStepIndex.ProgramLogic.Coinduction.GPaco
-import NoStepIndex.ProgramLogic.Coinduction.Simulation
 import NoStepIndex.ProgramLogic.Judgment.Core
 import NoStepIndex.ProgramLogic.Judgment.Iface
 import NoStepIndex.ProgramLogic.Judgment.CallSpec

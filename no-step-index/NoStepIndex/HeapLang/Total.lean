@@ -31,56 +31,56 @@ variable {l : Loc} {v w v₁ v₂ : Val} {e : Exp}
 theorem twp_alloc :
     ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
       twp S d E hl(ref(v(&v))) Φ :=
-  wpPre_fp_alloc (fun _ => (lfp_unfold wpPre_mono _).2)
+  wpPre_fp_alloc (fun a => (twp_unfold a).2)
 
 /-- Load, for `twp`, from any fraction of the cell. -/
 theorem twp_load {q : Qp} :
     ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
       twp S d E hl(!#l) Φ :=
-  wpPre_fp_load (fun _ => (lfp_unfold wpPre_mono _).2)
+  wpPre_fp_load (fun a => (twp_unfold a).2)
 
 /-- Store, for `twp`. -/
 theorem twp_store :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
       twp S d E hl(#l ← v(&w)) Φ :=
-  wpPre_fp_store (fun _ => (lfp_unfold wpPre_mono _).2)
+  wpPre_fp_store (fun a => (twp_unfold a).2)
 
 /-- Free, for `twp`. -/
 theorem twp_free :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
       twp S d E hl(free(#l)) Φ :=
-  wpPre_fp_free (fun _ => (lfp_unfold wpPre_mono _).2)
+  wpPre_fp_free (fun a => (twp_unfold a).2)
 
 /-- Exchange, for `twp`. -/
 theorem twp_xchg :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
       twp S d E hl(xchg(#l, v(&w))) Φ :=
-  wpPre_fp_xchg (fun _ => (lfp_unfold wpPre_mono _).2)
+  wpPre_fp_xchg (fun a => (twp_unfold a).2)
 
 /-- Fetch-and-add, for `twp`. -/
 theorem twp_faa {i₁ i₂ : Int} :
     ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
       (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
       twp S d E hl(faa(#l, #i₂)) Φ :=
-  wpPre_fp_faa (fun _ => (lfp_unfold wpPre_mono _).2)
+  wpPre_fp_faa (fun a => (twp_unfold a).2)
 
 /-- A failing compare-exchange, for `twp`, from any fraction of the cell (it only reads it). -/
 theorem twp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsToFrac l q (some v) -∗
       (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
       twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_fail (fun _ => (lfp_unfold wpPre_mono _).2) hne hsafe
+  wpPre_fp_cmpXchg_fail (fun a => (twp_unfold a).2) hne hsafe
 
 /-- A succeeding compare-exchange, for `twp`. -/
 theorem twp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
       twp S d E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
-  wpPre_fp_cmpXchg_suc (fun _ => (lfp_unfold wpPre_mono _).2) heq hsafe
+  wpPre_fp_cmpXchg_suc (fun a => (twp_unfold a).2) heq hsafe
 
 /-- Fork, for `twp`: the forked thread's total weakest precondition is at the mask `S`. -/
 theorem twp_fork :
     ⊢ twp S d S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ twp S d E hl(fork(&e)) Φ :=
-  wpPre_fp_fork (fun _ => (lfp_unfold wpPre_mono _).2)
+  wpPre_fp_fork (fun a => (twp_unfold a).2)
 
 end twp
 
@@ -100,7 +100,7 @@ theorem twp_bind_reshape [h : Reshape e ctx r] :
 /-- A pure step of the first redex of `e`, in its context, for `twp`. -/
 theorem twp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
     twp S d E (ctx r') Φ ⊢ twp S d E e Φ :=
-  wpPre_fp_pure_reshape (fun _ => (lfp_unfold wpPre_mono _).2) hφ
+  wpPre_fp_pure_reshape (fun a => (twp_unfold a).2) hφ
 
 /-- β-reduction of a named function at the first redex of `e`, for `twp`. -/
 theorem twp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}

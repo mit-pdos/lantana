@@ -113,7 +113,6 @@ instance instRegistry : Registry (FlatProp B K) Nat K where
     rw [Slots.single_op, Slots.single_valid_iff] at hv
     exact Cell.tag_agree hv
   tag_admits := pure_intro trivial
-  ownE_empty := Slots.enF_empty (K := K) ▸ ownR_unit
   ownE_union h := Slots.enF_union h ▸ ownR_op
   ownE_disjoint := ownR_op.2.trans <| ownR_valid.trans <| pure_mono Slots.disjoint_of_valid_enF
   ownD_exclusive := ownR_op.2.trans <| ownR_valid.trans <| pure_elim' fun hv => by

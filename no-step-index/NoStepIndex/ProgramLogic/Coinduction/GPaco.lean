@@ -4,14 +4,55 @@ import NoStepIndex.Model.Order.Lattice
 
 `gpaco F clo r g`, after `gpacoN.v` of the Coq library `paco`: a proof of membership in `gfp F`
 with a hypothesis `r` usable at once and `g` usable after a step of `F`, up to the closure
-`rclo clo`. Rules: `gpaco_base`, `gpaco_step`, `clo_gpaco_le`, `gpaco_cofix`, `gfp_le_gpaco`;
-under `WCompatible F clo`, `gpaco_bot : gpaco F clo ⊥ ⊥ = gfp F`, and with no hypothesis usable at
-once `gpaco` is one step (`gpaco_bot_eq_step : gpaco F clo ⊥ g = F (gupaco F clo g)`). -/
+`rclo clo`. It is built on the parameterized greatest fixed point `pgfp F r = ν y. F (r ⊔ y)`
+of *The Power of Parameterization in Coinductive Proof* (Def. 1, Thm. 4). Rules: `gpaco_base`,
+`gpaco_step`, `clo_gpaco_le`, `gpaco_cofix`, `gfp_le_gpaco`; under `WCompatible F clo`,
+`gpaco_bot : gpaco F clo ⊥ ⊥ = gfp F`, and with no hypothesis usable at once `gpaco` is one step
+(`gpaco_bot_eq_step : gpaco F clo ⊥ g = F (gupaco F clo g)`).
+
+Simulation at the identity: a `gpaco` is below another when one step of the first is below the
+second (`gpaco_le_gpaco`), and at the empty hypotheses it is enough that one step *from the first
+`gpaco` itself* is, with no compatibility of the closure with the step
+(`gpaco_bot_le_gpaco_bot_of_apply_le`, the closing theorem of the program logic;
+`docs/consistent-knowledge.md`, §1.6). -/
 
 namespace NoStepIndex
 namespace Lattice
 
 variable {L : Type _} [CompleteLattice L]
+
+/-! ## Parameterized coinduction -/
+
+section Paco
+variable {F : L → L}
+
+/-- The parameterized greatest fixed point: `pgfp F r = gfp (fun y => F (r ⊔ y))`. -/
+def pgfp (F : L → L) (r : L) : L := gfp fun y => F (r ⊔ y)
+
+theorem monotone_apply_sup (hF : Monotone F) (r : L) : Monotone fun y => F (r ⊔ y) :=
+  fun _ _ h => hF (sup_le_sup_left h)
+
+/-- Coinduction into the parameterized fixed point. -/
+theorem pgfp_coind {r y : L} (h : y ≤ F (r ⊔ y)) : y ≤ pgfp F r := gfp_coind h
+
+/-- At the bottom parameter, the parameterized fixed point is the greatest fixed point. -/
+theorem pgfp_bot : pgfp F ⊥ = gfp F := by
+  unfold pgfp
+  simp only [bot_sup_eq]
+
+/-- Unfolding: `pgfp F r = F (r ⊔ pgfp F r)`. -/
+theorem pgfp_unfold (hF : Monotone F) (r : L) : pgfp F r = F (r ⊔ pgfp F r) :=
+  gfp_unfold (monotone_apply_sup hF r)
+
+/-- The parameterized fixed point is monotone in the parameter. -/
+theorem pgfp_monotone (hF : Monotone F) : Monotone (pgfp F) :=
+  fun _ _ h => gfp_mono fun _ => hF (sup_le_sup_right h)
+
+/-- The parameterized fixed point is monotone in the generator. -/
+theorem pgfp_mono {G : L → L} {r : L} (h : ∀ x, F x ≤ G x) : pgfp F r ≤ pgfp G r :=
+  sSup_le fun _ hx => le_sSup (le_trans hx (h _))
+
+end Paco
 
 /-! ## The closure under an operator -/
 
@@ -187,6 +228,57 @@ theorem gpaco_bot_eq_step (hF : Monotone F) (hc : WCompatible F clo) {g : L} :
   exact le_trans (rclo_compatible hF hc) (hF (gpaco_gupaco hF hc.mono))
 
 end Compatible
+
+/-! ## Simulation at the identity -/
+
+section Simulation
+variable {F F₁ F₂ clo clo₁ clo₂ : L → L} {r₁ g₁ r₂ g₂ : L}
+
+/-- **Simulation between two `gpaco`s.** If the closure `clo₁` is below `clo₂` (`hclo`) and one
+step of `F₁` from any `x` is below `gpaco F₂ clo₂ r₂ x` (`hstep`), then `gpaco F₁ clo₁ r₁ g₁` is
+below `gpaco F₂ clo₂ r₂ g₂` when `r₁` is (`hr`) and `g₁` is below `g₂` (`hg`). The target is
+`clo₂`-closed, so it is enough to bound `r₁` and the parameterized fixed point inside
+`gpaco F₁ clo₁ r₁ g₁`; the latter by `gpaco_cofix` with it as the candidate, and
+`gpaco_gpaco`. -/
+theorem gpaco_le_gpaco (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
+    (hclo : ∀ x, clo₁ x ≤ clo₂ x) (hstep : ∀ x, F₁ x ≤ gpaco F₂ clo₂ r₂ x)
+    (hr : r₁ ≤ gpaco F₂ clo₂ r₂ g₂) (hg : g₁ ≤ g₂) : gpaco F₁ clo₁ r₁ g₁ ≤ gpaco F₂ clo₂ r₂ g₂ := by
+  have hP : pgfp (fun x => F₁ (rclo clo₁ x)) (g₁ ⊔ r₁) ≤ gpaco F₂ clo₂ r₂ g₂ := by
+    refine gpaco_cofix hF₂ hclo₂ fun g' hg' hl => ?_
+    refine le_trans (le_of_eq (pgfp_unfold (monotone_apply_rclo hF₁) _)) (le_trans (hstep _) ?_)
+    have hx : rclo clo₁ ((g₁ ⊔ r₁) ⊔ pgfp (fun x => F₁ (rclo clo₁ x)) (g₁ ⊔ r₁)) ≤
+        gupaco F₂ clo₂ (g' ⊔ r₂) := by
+      refine rclo_ind (sup_le (sup_le ?_ ?_) (le_trans hl ?_))
+        (le_trans (hclo _) (clo_gpaco_le hclo₂))
+      · exact le_trans hg (le_trans hg' (le_trans le_sup_left gpaco_base))
+      · exact le_trans hr (gpaco_monotone hF₂ le_sup_right (le_trans hg' le_sup_left))
+      · exact le_trans le_sup_left gpaco_base
+    refine le_trans (gpaco_monotone hF₂ (le_refl r₂) hx) ?_
+    exact le_trans (gpaco_monotone hF₂ gpaco_base (le_refl _)) (gpaco_gpaco hF₂ hclo₂)
+  exact rclo_ind (sup_le hP hr) (le_trans (hclo _) (clo_gpaco_le hclo₂))
+
+/-- `gpaco F clo ⊥ ⊥` is below the closure of one step from itself, for any closure. (With
+`rclo_gpaco_le` and `gpaco_step` it is equal to it.) -/
+theorem gpaco_bot_le_rclo_step (hF : Monotone F) :
+    gpaco F clo ⊥ ⊥ ≤ rclo clo (F (gpaco F clo ⊥ ⊥)) :=
+  le_trans (gpaco_unfold hF) <| rclo_monotone <|
+    sup_le (hF (gupaco_monotone hF (sup_le (bot_le _) (bot_le _)))) (bot_le _)
+
+/-- **Coinductive closing.** `F` is the step of a judgment with extra moves and `F₀` the plain
+step, and both judgments are taken up to a closure `clo`. If one step of `F` from the judgment
+of `F` is a judgment of `F₀` under every guarded hypothesis that contains the judgment of `F`,
+then the judgment of `F` is a judgment of `F₀`. The closure need not be compatible with the
+step: `gpaco F clo ⊥ ⊥` is below the closure of one step from itself
+(`gpaco_bot_le_rclo_step`). It closes a consistent knowledge (`Claims.Consistent.pwp_close`,
+`ProgramLogic/Knowledge/Claims.lean`). -/
+theorem gpaco_bot_le_gpaco_bot_of_apply_le {F F₀ clo : L → L} (hF : Monotone F)
+    (hF₀ : Monotone F₀) (hclo : Monotone clo)
+    (h : ∀ g, gpaco F clo ⊥ ⊥ ≤ g → F (gpaco F clo ⊥ ⊥) ≤ gpaco F₀ clo ⊥ g) :
+    gpaco F clo ⊥ ⊥ ≤ gpaco F₀ clo ⊥ ⊥ :=
+  gpaco_cofix hF₀ hclo fun g _ hl =>
+    le_trans (gpaco_bot_le_rclo_step hF) (rclo_ind (h g hl) (clo_gpaco_le hclo))
+
+end Simulation
 
 end Lattice
 end NoStepIndex

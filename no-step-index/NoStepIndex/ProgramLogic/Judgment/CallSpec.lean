@@ -10,9 +10,9 @@ interface is composable (`CallSpec.composable_iface`) and has no operation at a 
 (`CallSpec.notValue_iface`).
 
 The family over tokens `CallSpec.family tok C` is a call of `C h` for some instance `h` whose
-token `tok h` is given (`CallSpec.family_spec`, `CallSpec.family_intro`); the licence of a
-knowledge is one (`Claims.runSpec`, `ProgramLogic/Knowledge/Claims.lean`). The rule of a call
-is in `ProgramLogic/Judgment/Call.lean`. -/
+token `tok h` is given; the licence of a knowledge is one (`Claims.runSpec`,
+`ProgramLogic/Knowledge/Claims.lean`). The rule of a call is in
+`ProgramLogic/Judgment/Call.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -137,9 +137,7 @@ section family
 variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _}
   [Language Expr State Obs Val]
 
-variable {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Q : Val → PROP}
-
-variable {H : Type _} {tok : H → PROP}
+variable {H : Type _}
 
 /-- The call specification of a family over tokens: a call of `C h` for some instance `h` whose
 token `tok h` is given. The instances `h : H` are first-order data. -/
@@ -151,17 +149,6 @@ def family (tok : H → PROP) (C : H → CallSpec PROP Nm Expr Val) : CallSpec P
   not_value W E e Q := exists_elim fun h =>
     (sep_mono_right ((C h).not_value W E e Q)).trans sep_elim_right
   mask_mono W E E' e Q hE := exists_mono fun h => sep_mono_right ((C h).mask_mono W E E' e Q hE)
-
-/-- A call of the family satisfies the call specification of some instance whose token is
-given. -/
-theorem family_spec {C : H → CallSpec PROP Nm Expr Val} :
-    (family tok C).spec W E e Q = iprop(∃ h, tok h ∗ (C h).spec W E e Q) :=
-  rfl
-
-/-- A call of the instance `h`, with its token, is a call of the family. -/
-theorem family_intro {C : H → CallSpec PROP Nm Expr Val} {h : H} :
-    tok h ∗ (C h).spec W E e Q ⊢ (family tok C).spec W E e Q :=
-  exists_intro (Ψ := fun h => iprop(tok h ∗ (C h).spec W E e Q)) h
 
 end family
 
