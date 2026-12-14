@@ -6,16 +6,14 @@ import Iris.BI.BigOp
 World satisfaction `wsat S d` over a domain `S` of names, at a decoder `d` from labels to
 propositions. It lists the names registered so far: each entry is either *closed*, holding its
 body `d c` and the disabled token, or *open*, holding the enabled token. Opening an invariant
-yields its body itself; there is no later modality anywhere
-(`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4).
+yields its body itself, with no later (`docs/two-foundations.md` §2).
 
-The laws: opening and closing (`ownI_open`, `ownI_close`), allocation (`ownI_alloc`,
-`ownI_alloc_open`, and `ownI_alloc_dep`, whose label depends on the fresh name), the splitting
-of a domain into disjoint parts (`wsat_union`, note 1's `W_b ≡ ↑W_a ∗ T_{a,b}`),
-independence from the decoder up to equivalence (`wsat_congr`), and the locality of the decoder:
-world satisfaction over `S` reads the decoder only at the labels admitted by the names of `S`,
-so decoders that agree there (`DecAgree`) give equivalent world satisfaction
-(`wsat_congr_on`). -/
+The laws: opening and closing (`ownI_open`, `ownI_close`), allocation with a label that may
+depend on the fresh name (`ownI_alloc_dep`), the splitting of a domain into disjoint parts
+(`wsat_union`), and the locality of the decoder: world satisfaction over `S` reads the decoder
+only at the labels admitted by the names of `S`, so decoders that agree there (`DecAgree`) give
+equivalent world satisfaction (`wsat_congr_on`). Three lemmas on big separating conjunctions
+serve these proofs. -/
 
 namespace NoStepIndex
 open Iris BI BigSepL
@@ -65,12 +63,6 @@ omit [BIAffine PROP] in
 theorem ownE_single_twice (k : Nm) :
     ownE (PROP := PROP) (NSet.single k) ∗ ownE (NSet.single k) ⊢ False :=
   ownE_disjoint.trans (pure_mono (NSet.not_disjoint_single k)) |>.trans (pure_elim' False.elim)
-
-omit [BIAffine PROP] in
-/-- From `pend` and a tag of a name in the domain, the name is registered (keeping both). -/
-theorem pend_tag_keep {S A : NSet Nm} {k : Nm} {c : K} (hk : S k) :
-    pend (PROP := PROP) S A ∗ tag k c ⊢ ⌜A k⌝ ∗ pend S A ∗ tag k c :=
-  (and_intro (pend_tag hk) .rfl).trans persistent_and_sep_mp
 
 /-- Opening: from world satisfaction, the tag of `k` and `k`'s enabled token, obtain the body
 and the disabled token. -/
@@ -170,56 +162,6 @@ theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm �
     · iexact Hl
   · iassumption
 
-/-- Allocation: register a fresh name `k` of the domain, satisfying `φ`, with the label `c`,
-storing the body `d c`. Freshness is relative to any finite list of names. (`ownI_alloc_dep` at
-a constant label.) -/
-theorem ownI_alloc {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop)
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k c) :
-    wsat S d ∗ d c ⊢ |==> ∃ k, ⌜φ k⌝ ∗ wsat S d ∗ tag k c := by
-  iintro ⟨Hw, Hd⟩
-  iapply ownI_alloc_dep (fun _ => c) φ hfresh
-  isplitl [Hw]
-  · iexact Hw
-  · iintro %_ %_ _
-    iexact Hd
-
-/-- Allocation of an open invariant: register a fresh name `k` of the domain, satisfying `φ`,
-with the label `c`, whose body is supplied later (by closing it with `ownI_close`). -/
-theorem ownI_alloc_open {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop)
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k c) :
-    wsat S d ⊢ |==> ∃ k, ⌜φ k⌝ ∗ (ownE (NSet.single k) -∗ wsat S d) ∗ tag k c ∗ ownD k := by
-  rw [wsat_eq]
-  iintro ⟨%l, %hl, Hpend, Hl⟩
-  obtain ⟨k, hkl, hkS, hφ, hadm⟩ := hfresh l
-  imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
-  imodintro
-  iexists k
-  isplitr
-  · ipureintro; exact hφ
-  isplitr [HD]
-  · iintro HE
-    iexists k :: l
-    isplitr
-    · ipureintro
-      refine ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, ?_⟩
-      intro k' hk'
-      rcases List.mem_cons.mp hk' with rfl | hk'
-      · exact hkS
-      · exact hl.2 k' hk'
-    isplitl [Hpend]
-    · iapply pend_congr ?_ $$ Hpend
-      intro k' _
-      simp only [NSet.union, NSet.single, List.mem_cons]
-      exact Or.comm
-    iapply bigSepL_cons.2
-    isplitl [HE]
-    · iexists c
-      isplitr
-      · iassumption
-      iright; iassumption
-    · iexact Hl
-  · isplitr <;> iassumption
-
 /-! ## Locality of the decoder
 
 A registered name carries only a label it admits (`Registry.tag_admits`), so world satisfaction
@@ -234,27 +176,11 @@ omit [BIAffine PROP]
 def DecAgree (S : NSet Nm) (d d' : K → PROP) : Prop :=
   ∀ k c, S k → Registry.admits (PROP := PROP) k c → (d c ⊣⊢ d' c)
 
-variable {S S' : NSet Nm} {d d' d'' : K → PROP}
-
-/-- Every decoder agrees with itself. -/
-theorem DecAgree.refl (S : NSet Nm) (d : K → PROP) : DecAgree S d d :=
-  fun _ _ _ _ => .rfl
+variable {S : NSet Nm} {d d' : K → PROP}
 
 /-- Agreement is symmetric. -/
 theorem DecAgree.symm (h : DecAgree S d d') : DecAgree S d' d :=
   fun k c hk ha => (h k c hk ha).symm
-
-/-- Agreement is transitive. -/
-theorem DecAgree.trans (h₁ : DecAgree S d d') (h₂ : DecAgree S d' d'') : DecAgree S d d'' :=
-  fun k c hk ha => (h₁ k c hk ha).trans (h₂ k c hk ha)
-
-/-- Agreement on a domain is agreement on any smaller domain. -/
-theorem DecAgree.mono (hS : NSet.Subset S' S) (h : DecAgree S d d') : DecAgree S' d d' :=
-  fun k c hk ha => h k c (hS k hk) ha
-
-/-- Decoders that agree everywhere agree on every domain. -/
-theorem DecAgree.of_forall (h : ∀ c, d c ⊣⊢ d' c) : DecAgree S d d' :=
-  fun _ c _ _ => h c
 
 /-- World satisfaction is monotone in the decoder at the labels admitted by the names of the
 domain. -/
@@ -273,14 +199,6 @@ of `S`, up to equivalence. -/
 theorem wsat_congr_on (h : DecAgree S d d') : wsat S d ⊣⊢ wsat S d' :=
   ⟨wsat_mono_on fun k c hk ha => (h k c hk ha).1, wsat_mono_on fun k c hk ha => (h k c hk ha).2⟩
 
-/-- World satisfaction is monotone in the decoder. -/
-theorem wsat_mono (h : ∀ c, d c ⊢ d' c) : wsat S d ⊢ wsat S d' :=
-  wsat_mono_on fun _ c _ _ => h c
-
-/-- World satisfaction depends on the decoder only up to equivalence. -/
-theorem wsat_congr (h : ∀ c, d c ⊣⊢ d' c) : wsat S d ⊣⊢ wsat S d' :=
-  wsat_congr_on (DecAgree.of_forall h)
-
 end DecAgree
 
 omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] in
@@ -295,10 +213,6 @@ section bigSepL
 omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K]
 
 variable {A : Type _} {l : List A} {X Y : A → PROP}
-
-/-- Introducing a disjunction under a big separating conjunction. -/
-theorem bigSepL_or_intro_right : ([∗list] x ∈ l, Y x) ⊢ [∗list] x ∈ l, iprop(X x ∨ Y x) :=
-  BigSepL.bigSepL_mono fun _ => or_intro_r
 
 /-- Eliminating a conjunction under a big separating conjunction. -/
 theorem bigSepL_and_elim_right : ([∗list] x ∈ l, iprop(X x ∧ Y x)) ⊢ [∗list] x ∈ l, Y x :=
@@ -321,7 +235,7 @@ theorem sep_bigSepL_of_persistent [Persistent R] {A : Type _} {l : List A} {Ψ :
 end persistent
 
 /-- World satisfaction over a disjoint union of domains splits into world satisfaction over
-each (note 1, §4: `W_b ≡ ↑W_a ∗ T_{a,b}`). -/
+each. -/
 theorem wsat_union {S T : NSet Nm} {d : K → PROP} (hST : NSet.Disjoint S T) :
     wsat (NSet.union S T) d ⊣⊢ wsat S d ∗ wsat T d := by
   classical
@@ -381,38 +295,5 @@ theorem wsat_union {S T : NSet Nm} {d : K → PROP} (hST : NSet.Disjoint S T) :
       isplitl [HlS]
       · iexact HlS
       · iexact HlT
-
-end NoStepIndex
-
-/-! ## Big separating conjunctions
-
-An accessor for two elements of a big separating conjunction at once, as when two entries of a
-list of resources held by an invariant are used together (the slots of the old and the new
-context in a context switch, `Examples/ProgramLogic/Kernel/Store.lean`). -/
-
-namespace NoStepIndex
-open Iris BI BigSepL
-
-/-- Two distinct elements of a list, taken out of a big separating conjunction together, with
-the way to put them back. -/
-theorem bigSepL_mem_acc₂ {PROP : Type _} [BI PROP] {A : Type _} [DecidableEq A] {Φ : A → PROP}
-    {l : List A} {x y : A} (hx : x ∈ l) (hy : y ∈ l) (hxy : x ≠ y) :
-    ([∗list] z ∈ l, Φ z) ⊢ Φ x ∗ Φ y ∗ (Φ x -∗ Φ y -∗ [∗list] z ∈ l, Φ z) := by
-  have hp := List.perm_cons_erase hx
-  have hy' : y ∈ l.erase x := (List.mem_erase_of_ne (Ne.symm hxy)).2 hy
-  refine (bigSepL_perm hp).1.trans ?_
-  refine Entails.trans ?_ (sep_mono_right (sep_mono_right
-    (wand_mono_right (wand_mono_right (bigSepL_perm hp).2))))
-  iintro ⟨Hx, Hl⟩
-  icases bigSepL_mem_acc hy' $$ Hl with ⟨Hy, Hback⟩
-  isplitl [Hx]
-  · iexact Hx
-  isplitl [Hy]
-  · iexact Hy
-  iintro Hx Hy
-  iapply bigSepL_cons.2
-  isplitl [Hx]
-  · iexact Hx
-  · iapply Hback $$ Hy
 
 end NoStepIndex

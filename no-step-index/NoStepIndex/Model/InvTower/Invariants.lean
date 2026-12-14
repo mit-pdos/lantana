@@ -2,16 +2,14 @@ import NoStepIndex.Model.InvTower.Cut
 
 /-! # Invariants of the tower: what the client writes
 
-The invariant library (`NoStepIndex/Model/Inv/Invariants.lean`) instantiated in the tower at the
-decoder `dec D` (`NoStepIndex/Model/Ghost/Labels.lean`), in the form a client uses
-(`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §3–§4):
+The invariant library (`Model/Inv/Invariants.lean`) instantiated in the tower at the decoder
+`dec D` (`Model/Ghost/Labels.lean`), in the form a client uses (`docs/two-foundations.md` §2):
 
 * `invP N P`: the invariant with body `P` in the namespace `N` of local names. Its rank `r` is the
   one found for `P` by instance search (`HasRank P r`); its name is a fresh name of rank `r` in
   `N` (`nspace r N`), registered with the native label of the representative of `P`. The handle
   has rank `Rank.succ r` (`HasRank.invP`), so it can itself be stored in an invariant above `r`.
-* `invP_alloc` and `invP_acc`: allocation from the body, and the accessor (`invP_alloc_open`:
-  allocation with the body given at the closing). Opening yields `P`
+* `invP_alloc` and `invP_acc`: allocation from the body, and the accessor. Opening yields `P`
   itself; there is no later. Both hold over any domain that contains the invariant's names (a cut
   above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of the names.
   Allocation needs an infinite namespace (`NSet.Infinite N`: a fresh name outside any
@@ -25,24 +23,17 @@ decoder `dec D` (`NoStepIndex/Model/Ghost/Labels.lean`), in the form a client us
   not entail each other, even when one body entails the other (`not_invP_entails`).
 * `invU N r u`: the invariant of the name `u : U (Carrier B GF r)` of rank `r` (which may carry
   raw predicates of rank `r`), whose body is `D r u` (`invU_alloc`, `invU_acc`;
-  `invU_alloc_open`: allocation with the body given at the closing; `invU_alloc_self`:
-  allocation from a body that may use the handle of the invariant itself).
+  `invU_alloc_self`: allocation from a body that may use the handle of the invariant itself).
 * `inv_nspace`: an invariant in a namespace of rank `r` is a tag at some name `(r, i)`.
 * `invU_alloc_dep`: a fresh name `(r, i)` registered with a name `u i` of the signature that
-  mentions the local name `i` itself, the body being established after the tag is known
-  (`docs/positive-recursion-and-wp-inside-invariants.md`, §3; used for self-referential lookups
-  in `NoStepIndex/Examples/Model/Labels/Lookup.lean`).
+  mentions the local name `i` itself, the body being established after the tag is known.
 * Handles and floors: the handle of an invariant whose body has the rank `r` owns a tag of a name
   of rank `r` (`invP_entails_exists_tag`), so its floor at `r` is `False` (`floor_invP`) and it
   does not fit at `r` (`not_fits_invP`). This is the restriction that keeps storage well
   founded: the proof of a proposition stored at `r` cannot assume the handle of the invariant that
   stores it.
-* At a level `b` (the cut `cut b`, at any decoder `dec D`), invariants of a rank below `b` are
-  allocated and opened with no condition on the domain (`invP_alloc_level`, `invP_acc_level`).
-
-This file builds on the invariant library (`NoStepIndex/Model/Inv/Invariants.lean`), the labels
-and decoders of the core (`NoStepIndex/Model/Ghost/Labels.lean`) and what fits at a cut
-(`NoStepIndex/Model/InvTower/Cut.lean`); it mentions no program. -/
+* Over the cut `cut b`, at any decoder `dec D`, invariants of a rank below `b` are allocated and
+  opened with no condition on the domain (`invP_alloc_level`, `invP_acc_level`). -/
 
 noncomputable section
 
@@ -159,16 +150,6 @@ theorem invP_alloc [HasRank P r] (hN : NSet.Infinite N)
     (c := ⟨r, .inl (repr r P)⟩) (nspace_fresh hN hS _)
   rwa [dec_invP_label] at h
 
-/-- Allocation of an open invariant: `invP N P` with its names removed from the mask `E`, and the
-body `P` given when it is closed. -/
-theorem invP_alloc_open [HasRank P r] (hN : NSet.Infinite N)
-    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
-      iprop(invP N P ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
-  have h := inv_alloc_open (S := S) (d := dec D) (E := E) (N := nspace r N)
-    (c := ⟨r, .inl (repr r P)⟩) (nspace_fresh hN hS _) hE
-  rwa [dec_invP_label] at h
-
 /-- The accessor: opening `invP N P` at a mask `E` containing its names yields the body `P` itself
 (no later) and a way to close it with `P`, over any domain `S` that contains its names. -/
 theorem invP_acc [HasRank P r] (hS : NSet.Subset (nspace r N) S)
@@ -271,15 +252,6 @@ theorem invU_alloc (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
   inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩)
     (nspace_fresh hN hS _)
 
-/-- Allocation of an open invariant of a name: `invU N r u` with its names removed
-from the mask `E`, and the interpretation `D r u` given when it is closed. -/
-theorem invU_alloc_open (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
-    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
-    ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
-      iprop(invU N r u ∗ (D r u -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
-  inv_alloc_open (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩)
-    (nspace_fresh hN hS _) hE
-
 /-- The accessor: opening yields the interpretation `D r u` of the label. -/
 theorem invU_acc (u : U (Carrier B GF r)) (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
@@ -366,7 +338,7 @@ theorem invU_alloc_self (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
 
 The truncation below `r` erases the registry cells of rank `r`, so the floor at `r` of a
 proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`,
-`NoStepIndex/Model/InvTower/Cut.lean`). The handle of an invariant whose body has the rank `r` is
+`Model/InvTower/Cut.lean`). The handle of an invariant whose body has the rank `r` is
 such a proposition. -/
 
 /-- The handle of an invariant whose body has the rank `r` owns a tag of a name of rank `r`. -/

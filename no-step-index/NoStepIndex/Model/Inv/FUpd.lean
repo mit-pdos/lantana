@@ -4,16 +4,14 @@ import NoStepIndex.Model.Inv.WSat
 
 The masked update `fupd S d E₁ E₂ P` over the domain `S` at the decoder `d`: given world
 satisfaction and the enabled tokens of the mask `E₁`, a basic update yields world satisfaction,
-the enabled tokens of `E₂`, and `P`
-(`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4, `FU_b^{E,E'}`).
-There is no except-zero modality: there is no later.
+the enabled tokens of `E₂`, and `P` (`docs/two-foundations.md` §2). There is no except-zero
+modality: there is no later.
 
 The laws are those of Iris's fancy update (`fupd_intro`, `fupd_mono`, `fupd_trans`,
-`fupd_frame_right`, `fupd_mask_subset`, `fupd_mask_frame_right`, …), and in addition
-`fupd_lift`: an update over a domain `S` is an update over any disjoint enlargement `S ∪ T`, with
-any disjoint mask `F` framed (note 1, §4, "Lifting a lower masked update"); so an update over a
-domain is one over any larger domain (`fupd_mono_domain`). An update over `S` reads its decoder
-only at the labels admitted by the names of `S` (`fupd_congr_on`).
+`fupd_frame_right`, `fupd_mask_subset`, …), and in addition `fupd_lift`: an update over a domain
+`S` is an update over any disjoint enlargement `S ∪ T`, with any disjoint mask `F` framed; so an
+update over a domain is one over any larger domain (`fupd_mono_domain`). An update over `S` reads
+its decoder only at the labels admitted by the names of `S` (`fupd_congr_on`).
 
 Proof-mode support: `imod` eliminates a masked update (or a basic update) in a masked-update goal
 of the same domain and decoder, and `imodintro` introduces a non-mask-changing masked update. -/
@@ -97,21 +95,9 @@ theorem fupd_frame_right : fupd S d E₁ E₂ P ∗ R ⊢ fupd S d E₁ E₂ ipr
 theorem fupd_frame_left : R ∗ fupd S d E₁ E₂ P ⊢ fupd S d E₁ E₂ iprop(R ∗ P) :=
   sep_comm.1.trans <| fupd_frame_right.trans <| fupd_mono sep_comm.1
 
-/-- Applying a wand under a masked update. -/
-theorem fupd_wand_right : fupd S d E₁ E₂ P ∗ (P -∗ Q) ⊢ fupd S d E₁ E₂ Q :=
-  fupd_frame_right.trans <| fupd_mono wand_elim_right
-
-/-- Applying a wand under a masked update (wand on the left). -/
-theorem fupd_wand_left : (P -∗ Q) ∗ fupd S d E₁ E₂ P ⊢ fupd S d E₁ E₂ Q :=
-  sep_comm.1.trans fupd_wand_right
-
 /-- Elimination: continue a masked update with an entailment into another one. -/
 theorem fupd_elim (h : Q ⊢ fupd S d E₂ E₃ P) : fupd S d E₁ E₂ Q ⊢ fupd S d E₁ E₃ P :=
   (fupd_mono h).trans fupd_trans
-
-/-- Idempotence with an unchanged mask. -/
-theorem fupd_idem : fupd S d E E (fupd S d E E P) ⊣⊢ fupd S d E E P :=
-  ⟨fupd_trans, fupd_intro⟩
 
 /-- Two updates with the same unchanged mask run in sequence. -/
 theorem fupd_sep : fupd S d E E P ∗ fupd S d E E Q ⊢ fupd S d E E iprop(P ∗ Q) :=
@@ -153,39 +139,13 @@ theorem fupd_mask_intro_subset (h : NSet.Subset E₂ E₁) :
 theorem fupd_mask_subset (h : NSet.Subset E₂ E₁) : ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ emp) :=
   fupd_mask_intro_subset h
 
-/-- Framing a mask: an update from `E₁` to `E₂` is an update from `E₁ ∪ F` to `E₂ ∪ F` for any
-`F` disjoint from `E₁`. (Disjointness of `E₂` and `F` follows from the tokens.) -/
-theorem fupd_mask_frame_right {F : NSet Nm} (hF : NSet.Disjoint E₁ F) :
-    fupd S d E₁ E₂ P ⊢ fupd S d (NSet.union E₁ F) (NSet.union E₂ F) P := by
-  unfold fupd
-  iintro H ⟨Hw, HE⟩
-  icases (ownE_union hF).1 $$ HE with ⟨HE, HF⟩
-  imod H $$ [Hw HE] with ⟨Hw, HE, HP⟩
-  · isplitl [Hw]
-    · iexact Hw
-    · iexact HE
-  ihave %hF₂ : ⌜NSet.Disjoint E₂ F⌝ $$ [HE HF]
-  · iapply ownE_disjoint
-    isplitl [HE]
-    · iexact HE
-    · iexact HF
-  imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE HF]
-  · iapply (ownE_union hF₂).2
-    isplitl [HE]
-    · iexact HE
-    · iexact HF
-  · iexact HP
-
 end laws
 
 section lift
 
 variable {E₁ E₂ : NSet Nm} {P : PROP}
 
-/-- Lifting a lower masked update (note 1, §4): an update over the domain `S` is an update over
+/-- Lifting a lower masked update: an update over the domain `S` is an update over
 the larger domain `S ∪ T`, for `T` disjoint from `S`, with a disjoint mask `F` framed.
 (Disjointness of `E₂` and `F` follows from the tokens.) -/
 theorem fupd_lift {T F : NSet Nm} (hST : NSet.Disjoint S T) (hF : NSet.Disjoint E₁ F) :
@@ -221,13 +181,6 @@ theorem fupd_lift_domain {T : NSet Nm} (hST : NSet.Disjoint S T) :
     fupd S d E₁ E₂ P ⊢ fupd (NSet.union S T) d E₁ E₂ P := by
   have h := fupd_lift (d := d) (E₁ := E₁) (E₂ := E₂) (P := P) hST (NSet.disjoint_empty E₁)
   rwa [NSet.union_empty, NSet.union_empty] at h
-
-/-- `fupd_lift` with the lifted masks given up to equality. -/
-theorem fupd_lift_eq {S T F E₁ E₂ E₁' E₂' : NSet Nm} {d : K → PROP} {P : PROP}
-    (hST : NSet.Disjoint S T) (hF : NSet.Disjoint E₁ F) (h₁ : NSet.union E₁ F = E₁')
-    (h₂ : NSet.union E₂ F = E₂') :
-    fupd S d E₁ E₂ P ⊢ fupd (NSet.union S T) d E₁' E₂' P :=
-  h₁ ▸ h₂ ▸ fupd_lift hST hF
 
 variable {S' : NSet Nm} in
 /-- A masked update over a domain is one over any larger domain. -/
@@ -311,23 +264,13 @@ instance fromExists_fupd {A : Sort _} (P : PROP) (Φ : A → PROP) [h : FromExis
 
 end ProofMode
 
-/-! ## Derived mask laws -/
+/-! ## A derived mask law -/
 
 section derived
 
 omit [BIAffine PROP]
 
-variable {E E₁ E₂ : NSet Nm} {P : PROP}
-
-/-- Mask-changing introduction in wand form: for `E₂ ⊆ E₁`, to update from `E₁` to `E₂` to
-`P`, it suffices to prove `P` from the update that restores `E₁`. -/
-theorem fupd_mask_intro (h : NSet.Subset E₂ E₁) :
-    (fupd S d E₂ E₁ emp -∗ P) ⊢ fupd S d E₁ E₂ P := by
-  iintro H
-  imod fupd_mask_subset (S := S) (d := d) h with Hclose
-  imodintro
-  iapply H
-  iexact Hclose
+variable {E₁ E₂ : NSet Nm} {P : PROP}
 
 /-- Weakening the mask of a non-mask-changing update. -/
 theorem fupd_mask_mono (h : NSet.Subset E₁ E₂) : fupd S d E₁ E₁ P ⊢ fupd S d E₂ E₂ P := by

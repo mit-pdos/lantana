@@ -3,13 +3,9 @@ import NoStepIndex.Model.Tower.Floor
 
 /-! # What fits at a cut
 
-The cut at `b` is the set of the names of rank below `b` (`cut`,
-`NoStepIndex/Model/Tower/IProp.lean`). This file shows that the invariant machinery over the cut at
-`b` only observes the world below `b`
-(`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4 and §5). It builds on the
-registry of the tower (`NoStepIndex/Model/InvTower/Registry.lean`), its decoder
-(`NoStepIndex/Model/Ghost/Labels.lean`) and the floor (`NoStepIndex/Model/Tower/Floor.lean`), and
-mentions no program:
+The cut at `b` is the set of the names of rank below `b` (`cut`, `Model/InvTower/Registry.lean`).
+This file shows that the invariant machinery over the cut at `b` only observes the world below `b`
+(`docs/two-foundations.md` §2), and mentions no program:
 
 * the registry's atoms of names below `b` (`fits_tag`, `fits_ownE`, `fits_ownD`, `fits_pend`)
   and invariants in a namespace below `b` (`fits_inv`); conversely the floor at `r` of a
@@ -22,15 +18,15 @@ mentions no program:
 * masked updates over the cut at `b` with masks below `b` (`fits_fupd`).
 
 So a masked update over a cut can be stored in an invariant at that cut or above. It is then
-reused over any larger domain (`fupd_mono_domain`, `NoStepIndex/Model/Inv/FUpd.lean`), in particular
-over a larger cut and over the whole domain `NSet.univ` (`fupd_cut_mono`, `fupd_cut_univ`).
+reused over any larger domain (`fupd_mono_domain`, `Model/Inv/FUpd.lean`), in particular over a
+larger cut (`fupd_cut_mono`).
 
-Finally rank inference (`HasRank`, `NoStepIndex/Model/Tower/HasRank.lean`) is extended to masked
+Finally rank inference (`HasRank`, `Model/Tower/HasRank.lean`) is extended to masked
 updates over a cut `cut a`: the rank found is the maximum of `a` and the rank of the postcondition,
 provided the masks are below `a` (`MaskBelow`, found by instance search for the masks built from
 `cut a` by difference and union; `HasRank.fupd`).
 
-The same for weakest preconditions over a cut is in `NoStepIndex/ProgramLogic/Level/WeakestPre.lean`. -/
+The same for weakest preconditions over a cut is in `ProgramLogic/Level/WeakestPre.lean`. -/
 
 noncomputable section
 
@@ -57,10 +53,6 @@ theorem cut_subset_univ (a : I) : NSet.Subset (cut a) NSet.univ :=
 /-- A masked update over a cut is one over any larger cut. -/
 theorem fupd_cut_mono (h : a ≤ b) : fupd (cut a) d E₁ E₂ P ⊢ fupd (cut b) d E₁ E₂ P :=
   fupd_mono_domain (cut_mono h)
-
-/-- A masked update over a cut is one over the whole domain. -/
-theorem fupd_cut_univ : fupd (cut a) d E₁ E₂ P ⊢ fupd NSet.univ d E₁ E₂ P :=
-  fupd_mono_domain (cut_subset_univ a)
 
 end CutMono
 

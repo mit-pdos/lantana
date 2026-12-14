@@ -3,9 +3,9 @@ import NoStepIndex.Model.Inv.WorldOrder
 
 /-! # The order on the worlds of the tower
 
-The order on worlds (`NoStepIndex/Model/Inv/WorldOrder.lean`) instantiated in the tower, at the
-domains built from cuts (`cut b`, the names of rank below `b`) and namespaces of one rank
-(`nspace r N`), and at the decoders `dec D` (`NoStepIndex/Model/Ghost/Labels.lean`).
+The order on worlds (`Model/Inv/WorldOrder.lean`) instantiated in the tower, at the domains built
+from cuts (`cut b`, the names of rank below `b`) and namespaces of one rank (`nspace r N`), and at
+the decoders `dec D` (`Model/Ghost/Labels.lean`).
 
 * The domains: a cut is contained in every larger cut (`cut_mono`), a namespace of rank `r` in
   every cut above `r` (`nspace_subset_cut`), and so is the *host* domain `cut r ∪ nspace r N` of
@@ -17,8 +17,8 @@ domains built from cuts (`cut b`, the names of rank below `b`) and namespaces of
 * The resulting extensions of worlds: a larger cut (`subWorld_cut`) and a larger cut with an
   interpretation that agrees below the smaller one (`subWorld_cut_dec`).
 
-The order on worlds and the locality of the decoder are the metatheory behind the level layer
-(`NoStepIndex/ProgramLogic/Level/Level.lean`); a program proof uses levels and interfaces. -/
+These extensions weaken a judgment over a cut to a larger cut (`ProgramLogic/Level/WeakestPre.lean`)
+and change the interpretation of the names above a rank (`ProgramLogic/Formula/Formula.lean`). -/
 
 noncomputable section
 
