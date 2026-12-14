@@ -397,11 +397,10 @@ closed program ends in a theorem of safety or termination. Start with the two di
 `Examples/ProgramLogic/Formula/` and used by libraries verified apart in
 `Examples/ProgramLogic/Modules/`.
 
-### `Examples/Model/Basics/` (2 files, 151 lines)
+### `Examples/Model/Basics/` (1 file, 61 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
-| `ProofMode.lean` | 90 | The proof mode of Iris-Lean at `Pred M`. |
 | `NegativeFixpoint.lean` | 61 | No proposition is a wand from itself (`no_negative_fixpoint`). |
 
 ### `Examples/Model/Foundations/` (2 files, 103 lines)
@@ -410,12 +409,6 @@ closed program ends in a theorem of safety or termination. Start with the two di
 |---|---|---|
 | `Storage.lean` | 54 | ★ Stratification alone. A rank stores exactly what fits at it, and the receipt of a save is stored one rank up (`receipt_rank`, `save_twice`). |
 | `TwoClaims.lean` | 49 | ★ Knowledge alone. Two claims with no exact solution: one is known, the other is not (`first_known`, `second_not_known`, `no_solution`). |
-
-### `Examples/Model/Order/` (1 file, 202 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `MixedFixpoint.lean` | 202 | A fixed point that is inductive in its steps and coinductive at named points (`mixedFix`). A note: no library imports it. |
 
 ### `Examples/Model/Ghost/` (4 files, 814 lines)
 
@@ -426,48 +419,25 @@ closed program ends in a theorem of safety or termination. Start with the two di
 | `Saved.lean` | 475 | Saved propositions and predicates in use: exact agreement, the discipline of ranks, mutable higher-order state. |
 | `SavedSelf.lean` | 58 | A saved proposition about the cell that saves it, held by a name (`SavedSelf.exists_savedProp_self`). |
 
-### `Examples/Model/Knowledge/` (2 files, 1001 lines)
+### `Examples/Model/Knowledge/` (1 file, 420 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
 | `StoredUpdate.lean` | 420 | Both foundations, with no program: a masked update stored in an invariant of the rank that it opens (`StoredUpdate.fits_update`, `StoredUpdate.main_adequate`). |
-| `MeasuredUpdate.lean` | 581 | The same with a measure: a stored update whose proof runs the stored update below it. |
 
-### `Examples/Model/Labels/` (4 files, 1754 lines)
+### `Examples/Model/Labels/` (1 file, 230 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
-| `Calculations.lean` | 331 | Calculations on lattices of sets, for the note on positive recursion. |
 | `WorldUpdate.lean` | 230 | An update relative to a world is neither monotone nor antitone in the world. |
-| `Lookup.lean` | 805 | Quantification over the labels of one rank, as a block. Its least and greatest solutions differ. |
-| `LabelSum.lean` | 388 | Two libraries of names at one decoder, by a sum of signatures and of blocks. |
 
-### `Examples/Model/Contracts/` (7 files, 3435 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `RelationalTests.lean` | 910 | The order theory of anchored fixed points, with its counterexamples. |
-| `PositiveCone.lean` | 372 | An anchored fixed point outside program logic (`anchored_nonneg`). |
-| `Continuation.lean` | 535 | A continuation contract that is its own contextual weakest precondition (`valid_eq_cwp`). |
-| `Switch/ReflectionRegistry.lean` | 226 | The registry of the switch example: certificates of handlers. |
-| `Switch/Hart.lean` | 430 | One hart, between a process and the scheduler (`healthy_safe`). |
-| `Switch/Instance.lean` | 825 | A resumption wand stored across a context switch. |
-| `Switch/FixedHandler.lean` | 137 | A fixed installed handler: where the positive result stops (`dormant_safe`). |
-
-### `Examples/Model/Tokens/` (1 file, 98 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `NoUniversalTable.lean` | 98 | No table of propositions of a level contains them all (`exists_not_entry`). |
-
-### `Examples/ProgramLogic/Basics/` (4 files, 1005 lines)
+### `Examples/ProgramLogic/Basics/` (3 files, 720 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
 | `Nested.lean` | 351 | Nested invariants, and a weakest precondition inside an invariant, at natural and at ordinal ranks. |
 | `OrdinalHeap.lean` | 159 | A HeapLang program at ordinal ranks, closed by adequacy (`counterProg_safe`). |
 | `HeapLangBasic.lean` | 210 | Small programs: the rules and the tactics in use. |
-| `InvNotCovariant.lean` | 285 | An invariant of `P` is not an invariant of a weaker `Q` (`not_invCovariant`). |
 
 ### `Examples/ProgramLogic/Foundations/` (4 files, 630 lines)
 
@@ -478,38 +448,23 @@ closed program ends in a theorem of safety or termination. Start with the two di
 | `CallbackTower.lean` | 219 | ★ Both foundations. The same proof on the tower (`CallbackTower.demo_safe`), then a client that keeps a private proposition next to a task one rank up (`CallbackTower.outer_run`). |
 | `CallbackDecoder.lean` | 89 | ★ At rank `0` a decoder with no floor selects the same tasks (`CallbackDecoder.same_tasks`, by `same_on_support`). |
 
-### `Examples/ProgramLogic/Library/` (8 files, 4005 lines)
+### `Examples/ProgramLogic/Library/` (4 files, 1765 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
 | `TaskQueueCode.lean` | 166 | The code of Lantana's task queue, and the setting of the examples, at ranks in any universe (the naturals, or the ordinals of the formula examples). |
 | `Lock.lean` | 793 | A spin lock as a library: its interface, its implementation, a linked client (`client_safe`). The smallest complete example of linking. `acquire` and `release` are proved once for every accessor of the lock (`Lock.Access`): its invariant (`Access.of_invP`), or the invariant of a name that a decoder reads as the body of the lock (`Access.of_invU`). |
 | `LockedQueue.lean` | 377 | A queue on the lock. An element cannot own the handle of its queue (`not_fits_isQueue`). |
-| `TaskQueue.lean` | 900 | The task queue, whose tasks put tasks into it, as an interface (`queue_implements`, `queue_link`). |
-| `TaskQueueClient.lean` | 499 | A reentrant task, by induction and by coinduction, and the closed program (`main_safe`). |
-| `TaskQueueKnown.lean` | 460 | The task queue whose tasks are known claims, for any family of claims with a layout. A task owns the handle of its own queue (`Layout.forever`, `Layout.counter`), and the main program is safe (`main_safe`). |
-| `WithLock.lean` | 477 | `withLock l f` runs a callback of the client between two pieces of library code. |
-| `ModifyOnWithLock.lean` | 333 | A library on `withLock` whose wrapper runs its client's code (`modify_safe`). |
+| `TaskQueueKnown.lean` | 429 | The task queue whose tasks are known claims, for any family of claims with a layout. A task owns the handle of its own queue (`Layout.forever`, `Layout.counter`), and the main program is safe (`main_safe`). |
 
-### `Examples/ProgramLogic/Compose/` (4 files, 1154 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `TaskQueueLock.lean` | 455 | A task queue and a lock in one program, linked in two ways (`main3_safe`). |
-| `TaskQueueWorlds.lean` | 345 | An open specification moved to a larger world (`main4_safe`). |
-| `TaskQueueWithLock.lean` | 303 | A queue whose tasks run callbacks under a lock (`main5_safe`). |
-| `MixedFixpoint.lean` | 51 | The mixed fixed point at the step of a program (`fits_mixedFix_wpPre`). A note. |
-
-### `Examples/ProgramLogic/Knowledge/` (4 files, 1960 lines)
+### `Examples/ProgramLogic/Knowledge/` (2 files, 1052 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
 | `StoredTask.lean` | 501 | A task stored in the invariant that it opens: Landin's knot (`knot_isTask`, `main_safe`). |
-| `StoredTaskTotal.lean` | 369 | The same for total correctness, with a measure (`mainT_total`). |
 | `KnotFactorial.lean` | 551 | Claims with an argument and a result: the knot computes the factorial and terminates (`main_result`, `main_total`). |
-| `TwoLevels.lean` | 539 | Two levels of claims: the lower one is closed first and used exactly (`main2_safe`). |
 
-### `Examples/ProgramLogic/Formula/` (15 files, 2816 lines)
+### `Examples/ProgramLogic/Formula/` (13 files, 2562 lines)
 
 The formula language at one HeapLang world, where every contract is a code; a client proved once
 at an abstract signature and linked at a second assembly; replacement at work; then the limits,
@@ -520,9 +475,7 @@ and the import of a library with a private invariant by the level above.
 | `World.lean` | 158 | The HeapLang world of the formula examples: the ordinal ranks, a signature of two fragments (the handles, and the connectives over `Ty TyOps.none`), the level of the rank `0` made from their algebras (`level`, by `Level.ground`), what is known and the weakest precondition at it (`known`, `wp`), and the codes of a points-to and of a cell (`pt`, `makeCell`). |
 | `Client.lean` | 230 | The callback that stores itself, proved once at every level of the rank `0` over any signature with the connectives (`Connectives L Ty.El`), by the local reduction law: a known task from the handle of its cell (`exchange_known`), and the program safe from the empty heap (`exchange_safe`). `Safe` mentions no syntax, knowledge or world. |
 | `Cells.lean` | 235 | The client at the level of the world, one line each (`exchange_known`, `exchange_safe`); Landin's factorial through the same code of a cell, known at every argument from the handle (`factorial_known`), its cell allocated from a body that uses its own handle (`install_fact`), and the result `120` (`factorial_result`). |
-| `Nested.lean` | 122 | A claim in the postcondition of a claim, as a call leaf: the outer claim runs with the known inner claim as its postcondition (`outer_run`), which runs after the first call returns; `(returner #()) #()` returns `#42` (`twice_result`). |
-| `Positions.lean` | 153 | The rules of positions at work: a wrapper of a callback, proved once through claims (a mixed position, `wrapper_known`) and once through weakest preconditions at what is known (`wrapper_wp`); the code of a wand between two claims (`wandCode`), deposited into an invariant (`deposit`). |
-| `Slot.lean` | 155 | A slot deposited into an invariant and withdrawn once by an atomic exchange, holding the wand between claims of the wrapper or the cell itself (`take_wand`, `take_cell`). |
+| `Positions.lean` | 176 | The rules of positions at work: a wrapper of a callback, proved once through claims (a mixed position, `wrapper_known`) and once through weakest preconditions at what is known (`wrapper_wp`); the code of a wand between two claims (`wandCode`), deposited into an invariant (`deposit`). |
 | `Decorator.lean` | 285 | Replacement at a contract with a negative input and a returned call: it moves along the polarity with the outputs positive and the inputs negative (`moves_contract`); withdraw and deposit with bridges (`withdraw_wp`, `deposit_wp`); withdraw with a known input and no bridge (`withdraw_known_input`); the returned call runs by a second step (`withdraw_run`); `decorate` satisfies the contract (`contract_decorate`). |
 | `CellList.lean` | 102 | A code by recursion on a list of cells: its equations by computation (`cells_nil`, `cells_cons`) and its reading (`cells_read`); every claim is positive (`moves_cells`), so it is withdrawn with no bridge (`withdraw_cells`) and is monotone from what is known to every global knowledge (`cells_global`). |
 | `Link.lean` | 262 | Linking is instantiation: the client of `Client.lean` at a second assembly of three fragments, one a third party's conjunction (`conjunction`, `conjunctionAlgebra`, `Conjunction`, `Encoded.and`), with the binder codes extended by `Option` (`optionOps`). The closed theorem by instantiation (`safety`); the three fragments in one formula, read at a global knowledge (`read_handleAndClaim`). No theorem relates the two worlds. |
@@ -533,7 +486,7 @@ and the import of a library with a private invariant by the level above.
 | `ImportReader.lean` | 228 | The reader imported once by the level of the rank `1` above (`level1`, by `Level.above`; `Level.Above.import_plain`), saved in a cell there, loaded and called (`call_saved`); the program returns `#42` from the empty heap (`main_result`). |
 | `NoRewriteUnderHandle.lean` | 173 | A limit. Two formulas that read alike at every knowledge have distinct registry tags (`equal_reading_distinct_tags`), so a child under a handle is not replaced by a formula with the same meaning. The handle of a code whose reading changes with the knowledge reads alike at every knowledge (`eval_inv_wandCode`), and its allocation owes the meaning of the child (`wandCode_inv_alloc`). |
 
-### `Examples/ProgramLogic/Modules/` (19 files, 1910 lines)
+### `Examples/ProgramLogic/Modules/` (15 files, 1529 lines)
 
 A task queue, its clients and the authors of its callbacks, verified apart: a client sees
 plain weakest preconditions, an author of a callback a registration rule, and neither sees a
@@ -553,88 +506,13 @@ its links use *both*.
 | `CounterBody.lean` | 77 | The body of the counter, which puts itself back, safe from `Send` alone (`repeatIncBody_wp`). |
 | `AdapterBody.lean` | 53 | The body of the adapter, which calls code that it does not know, safe from `Call` alone (`throughBody_wp`). |
 | `Providers.lean` | 58 | The pump, the counter and the adapter made tasks by registration, each with the proof of its body (`registerPump`, `registerCounter`, `registerAdapter`). |
-| `BatchBody.lean` | 76 | The body of a callback that is a client of the jobs: it schedules a counter and a pump through `Jobs` (`batchBody_wp`). |
-| `BatchProvider.lean` | 53 | That callback made a task by registration. `Send` is contravariant in its tasks (`importSend`), so the providers already made serve inside the instance (`registerBatch`). |
-| `Relay.lean` | 134 | Two callbacks that hand a cell back and forth through the queue, each proved assuming that the other is a task (`leftBody_wp`, `rightBody_wp`). |
-| `RelayPair.lean` | 85 | The two made tasks together by one use of the indexed rule (`ready`), and launched by an ordinary weakest precondition (`schedule`). |
 | `Mailbox.lean` | 248 | A second backend, with ranks and no knowledge: one mailbox cell per queue, whose tasks are a closed grammar of jobs; `Start`, `Send` and the three providers (`start`, `send`, `pump`, `counter`, `adapter`). |
 | `MailboxRun.lean` | 131 | `Poll` and `Call` of the mailbox, by induction on the job and coinduction of the weakest precondition (`poll`, `call`). |
 | `MailboxLink.lean` | 40 | The same proofs of the facade and of the application, linked on the mailbox (`application_safe`). |
 | `MailboxLimit.lean` | 87 | The mailbox admits no registration: it rejects the safe callback `skip` (`skip_unprovable`, `no_registration`). |
 | `Queue.lean` | 207 | The queue by knowledge on the formula world. Its tasks are known claims, the body of the invariant of a queue is a code made from the library (`elementCode`, `contentCode`, `bodyCode`; `layout`), and the contracts hold at the weakest precondition at what is known (`send`, `poll`, `call`, `start`). |
 | `QueueRegistration.lean` | 75 | The indexed registration rule for the queue by knowledge, by the coinduction of what is known (`groupRegistration`), and the single rule (`registration`). |
-| `QueueLink.lean` | 112 | The links on the queue by knowledge: the same client proof (`application_safe`); the batch, the relay pair, and a callback that opens its own invariant, put in by `Send` (`scheduleBatch`, `relay`, `scheduleExchange`). |
-
-### `Examples/ProgramLogic/Stored/` (2 files, 1696 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `StoredCodeFloor.lean` | 1020 | Nested triples and one-shot tasks, as floors of judgments (`mainA_safe`, `mainB_safe`). |
-| `TaskQueueFloor.lean` | 676 | The task queue storing floors (`main_safeF`). |
-
-### `Examples/ProgramLogic/Labels/` (2 files, 1011 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `SameInvariantWP.lean` | 424 | A weakest precondition stored in the invariant that it mentions, as the solution of a block (`wspec_iff`). |
-| `NodeInvariants.lean` | 587 | Recursive data protected by invariants at one rank; Landin's knot with labels (`knot_safe`). |
-
-### `Examples/ProgramLogic/Contracts/` (2 files, 1559 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `ContinuationInvariant.lean` | 698 | The continuation contract, in the invariant that it can open (`relayPar_safe`). |
-| `SlotContract.lean` | 861 | The weakest precondition of a continuation, stored in the slot that it resumes through (`client_safe`). |
-
-### `Examples/ProgramLogic/Static/` (6 files, 2976 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `TaskQueueStatic.lean` | 564 | The task queue as a static library (`queueLib_implements`). |
-| `TaskQueueStaticClient.lean` | 385 | Its clients: queues created at run time (`main_static_safe`). |
-| `TaskQueueCompose.lean` | 263 | Two queues whose tasks call each other (`main2_safe`). |
-| `LockStatic.lean` | 723 | The lock as a static library (`lockLib_implements`). |
-| `TaskQueueLockStatic.lean` | 362 | Both static libraries in one program (`main3S_safe`). |
-| `LockHandle.lean` | 679 | Handles of locks, indexed by the protected proposition (`mainSlot_safe`). |
-
-### `Examples/ProgramLogic/Tokens/` (10 files, 4061 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `ClosuresSpec.lean` | 784 | A table of functions: its interface and the rules of its clients. |
-| `Closures.lean` | 710 | Its implementation and linking (`fn_implements`, `fn_link`). |
-| `ClosuresClient.lean` | 415 | Clients: recursion, Landin's knot, counters (`knot_safe`, `counters_safe`). |
-| `OneShot.lean` | 447 | A queue of one-shot tasks, which own what they run (`mainO_safe`). |
-| `TokenQueue.lean` | 288 | A queue of code tokens: no judgment in a resource. |
-| `TokenQueueClient.lean` | 359 | A client: one table, one link (`mainT_safe`). |
-| `TokenQueueTwo.lean` | 221 | Two token queues whose tasks put into each other (`mainTwo_safe`). |
-| `SavedFn.lean` | 254 | Functions with their own specification, by saved predicates (`isFn`). |
-| `TokenQueueSaved.lean` | 335 | The token queue at that table (`mainS_safe`). |
-| `Submit.lean` | 248 | A library above the token queue, generic in the specification of its client (`mainSub_safe`). |
-
-### `Examples/ProgramLogic/Scoped/` (1 file, 1060 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `LockScoped.lean` | 1060 | Locks created at run time and known in a scope (`mainFork_safe`). |
-
-### `Examples/ProgramLogic/Kernel/` (13 files, 6385 lines)
-
-| File | Lines | What it shows |
-|---|---|---|
-| `Machine.lean` | 403 | The machine: harts, registers, memory, a timer interrupt, a context switch. |
-| `Rules.lean` | 919 | Its proof rules (`gwp_hstep`). |
-| `Smoke.lean` | 331 | Smoke tests (`count_safe`, `trap_safe`). |
-| `Store.lean` | 737 | The context store and its interface (`swtchSpec`). |
-| `SwtchRoutine.lean` | 137 | The switch as a routine. |
-| `Sched.lean` | 710 | A scheduler for two harts and two processes (`yield_spec`). |
-| `Boot.lean` | 247 | What the kernels share: contexts, boot, the closed world. |
-| `Coop.lean` | 418 | A cooperative kernel (`coop_safe`). |
-| `CoopRoutine.lean` | 72 | The same with the switch as a routine (`coopRoutine_safe`). |
-| `Preempt.lean` | 893 | A preemptive kernel (`preempt_safe`). |
-| `Fork.lean` | 369 | A kernel that creates a process at run time (`fork_safe`). |
-| `LockSched.lean` | 708 | The lock `p->lock` of xv6, held across the switch: the scheduler. |
-| `LockKernel.lean` | 441 | The kernel with that lock (`lock_safe`). |
+| `QueueLink.lean` | 79 | The links on the queue by knowledge: the same client proof (`application_safe`); the batch, the relay pair, and a callback that opens its own invariant, put in by `Send` (`scheduleBatch`, `relay`, `scheduleExchange`). |
 
 ## What is not here
 
