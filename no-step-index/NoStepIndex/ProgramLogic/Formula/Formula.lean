@@ -2,32 +2,44 @@ import NoStepIndex.ProgramLogic.Combined.Claims
 import NoStepIndex.ProgramLogic.Knowledge.Positions
 import NoStepIndex.Model.InvTower.WorldOrder
 
-/-! # Formulas: one language for the contracts of a rank
+/-! # Formulas: one open language for the contracts of a rank
 
 The contracts of a rank `r` are written in one formula language, above the combination of the two
-foundations (`docs/two-foundations.md`, §4). A formula (`Form`) has the connectives of the logic
-and three kinds of leaves: a *native* leaf is a proposition of the rank, stored as an element of
-the carrier of rank `r`; a *ghost* leaf is ghost state about a formula, taken as a name; a *call*
-leaf is a claim, read at the knowledge. A claim (`Claim`) is a mask, an expression and a
-postcondition formula. The signature of the world is the formulas themselves: the names of every
-rank are formulas (`InvIn GF (Form Mask Expr Val A Code El)`), and a knowledge is a family over the
-claims.
+foundations (`docs/two-foundations.md`, §4). The language is open: its operations are grouped in
+*fragments*, and a world chooses the fragments it has.
 
-The syntax names no ghost state and no set of names: `Mask` and `A` are types of codes, and a
-*level* (`Level`) says what they mean at the rank `r`. A ghost leaf means a proposition that fits
-at `Rank.succ r`, a mask a set of names below `Rank.succ r`, and the names of the other ranks are
-read by `rest`. One choice of ghost leaves is given in its own file
-(`NoStepIndex/ProgramLogic/Formula/Invariants.lean`). The binders range over the codes `Code`,
-decoded by `El` at the carrier; a code may decode to the carrier itself, so a formula may
-quantify over propositions of rank `r` stored natively.
+* A *fragment* (`Fragment`) is a type of operations with, for each operation, the type of the
+  positions of its children at a carrier. A *signature* (`Signature`) is a family of fragments
+  over a small type of slots.
+* A *formula* (`Form`) over a carrier `X` is a tree with three kinds of nodes: a *native* leaf is
+  an element of `X`, a proposition of the rank stored natively; a *call* leaf is a claim, read at
+  the knowledge; a *node* is an operation of the fragment at a slot, with a formula at each
+  position. A claim (`Claim`) is a mask code, an expression and a postcondition formula. The
+  names of every rank are formulas (`InvIn GF (Form Mask Expr Val S)`), and a knowledge is a
+  family over the claims.
+* A fragment is *in* a signature (`FragmentIn F S`) when it is the fragment at one of its slots;
+  then a node of the fragment is built without naming the slot (`Form.put`).
 
-For a level `L` at the rank `r` and a knowledge `G`:
+The pattern of a fragment, of its membership in a signature and of the local reduction law below
+follows CRIS (`CRIS/CRIS/Lib/SAT.lean`: `SAT.t` for a fragment, `GAT.inG` for `FragmentIn`,
+`GATIntp.inG` for `AlgebraIn`, `SATRed.cur` for `Level.reduce`).
 
-* `L.eval G` reads a formula: a native leaf `p` is `lift r p`, a ghost leaf is `L.ghost`, a call
-  leaf `call E e Q` is the claim `⟨E, e, Q⟩` at `G` floored at `Rank.succ r`, and the connectives
-  are themselves. The floor makes the reading fit at `Rank.succ r` at every knowledge
-  (`Level.fits_eval`), so the decoder of the names (`Level.interp`: `L.eval G` at the rank `r`,
-  `L.rest` at the other ranks) is stratified at every knowledge (`Level.stratified`).
+**Levels.** A *level* (`Level`) gives the meaning of a signature at the rank `r`: one *algebra*
+per slot (`Algebra`: the meaning of the operations of a fragment, from the formulas at its
+positions and their meanings, which fits at `Rank.succ r` when the meanings do), the meaning of
+the mask codes (sets of names below `Rank.succ r`), and how the names of the other ranks are read
+(`rest`). For a level `L` at the rank `r` and a knowledge `G`:
+
+* `L.eval G` reads a formula: a native leaf `p` is `lift r p`, a call leaf `call E e Q` is the
+  claim `⟨E, e, Q⟩` at `G` floored at `Rank.succ r`, and a node is read by the algebra of its
+  slot, from its children and their readings. The reading fits at `Rank.succ r` at every
+  knowledge (`Level.fits_eval`), so the decoder of the names (`Level.interp`: `L.eval G` at the
+  rank `r`, `L.rest` at the other ranks) is stratified at every knowledge (`Level.stratified`).
+  An algebra never sees the knowledge: a reading depends on it only at its call leaves.
+* An algebra is *installed* at a level (`AlgebraIn L a`) when it is the algebra of the level at
+  the slot of its fragment. Then a node of the fragment reads by that algebra: the *local
+  reduction law* (`Level.reduce`). A library proves its rules once from the law, at every level
+  where its fragment and its algebra are installed, without unfolding the table of the level.
 * The claims of the level (`Level.claims`) have the decoder of `L.interp G`, the masks read by
   `L.mask` and the postconditions read by `L.eval G`. They are at the level `Rank.succ r`
   (`Level.atLevel`) when the program parameters fit at a rank `s` below `Rank.succ r`
@@ -52,9 +64,13 @@ For a level `L` at the rank `r` and a knowledge `G`:
 
 | Statement | Here |
 |---|---|
+| fragments, signatures | `Fragment`, `Signature` |
 | the formulas and the claims | `Form`, `Claim` |
-| a level: the meaning of the ghost leaves, of the masks and of the other ranks | `Level` |
+| a fragment in a signature, and its nodes | `FragmentIn`, `Form.put` |
+| the meaning of a fragment at a rank | `Algebra` |
+| a level: the algebras, the masks and the other ranks | `Level` |
 | the reading of a formula, which fits at `Rank.succ r` | `Level.eval`, `Level.fits_eval` |
+| an algebra installed at a level, and the local reduction law | `AlgebraIn`, `Level.reduce` |
 | the decoder of the names, stratified at every knowledge | `Level.interp`, `Level.stratified` |
 | the claims of a level, at the level `Rank.succ r` | `Level.claims`, `Level.atLevel` |
 | a global knowledge, what is known | `Level.Global`, `Level.known`, `Level.global_known` |
@@ -64,14 +80,15 @@ For a level `L` at the rank `r` and a knowledge `G`:
 | at a claim, it is the plain weakest precondition at what is known | `Level.plain_eq_wp` |
 | a level above extends the world of a level below | `Level.subWorld` |
 
-**Universes.** The ranks are in `Type u`, the masks of a level too; the language and the binder
-codes are in `Type l`, the codes of the ghost leaves in `Type a`; the base is in
-`Type (max v l a)` and the carriers in `Type (max u v l a)`. So the formulas over a carrier are
-in the universe of the carrier, as the signature of a world must be, with no lifting: the
-universe of every code is bounded by that of the base. `Form` itself takes the universe of each
-of its parameters. The universe `v` is found by unification, which compares the arguments of a
-maximum in the order of their names: the name of `v` comes after those of `a`, `l` and `u`. At
-the HeapLang world all of them are `0`
+**Universes.** The ranks are in `Type u`, the masks of a level too; the language is in `Type l`;
+the base is in `Type (max v l)` and the carriers in `Type (max u v l)`. The fragments and the
+signature are at the universe of the carriers, so the formulas over a carrier are in the universe
+of the carrier, as the signature of a world must be, with no lifting; the slots are a small type
+(a family of fragments over a large index is one fragment). `Form` itself takes the universe of
+each of its parameters. The universe `v` is found by unification, which compares the arguments of
+a maximum in the order of their names: the name of `v` comes after those of `l` and `u`. Where
+unification stops at a maximum, the universes are given explicitly. At the HeapLang world of the
+examples the ranks are the ordinals, in `Type 1`, and the language and the base are in `Type`
 (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`). -/
 
 noncomputable section
@@ -81,126 +98,158 @@ namespace Formula
 open Iris Iris.BI ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-universe u v l a m x
+universe u v l m x
 
 /-! ## Syntax -/
 
-/-- The formulas over the carrier `X`. `Mask` and `A` are the codes of the masks and of the
-ghost leaves, read by a level; `Expr` and `Val` are the expressions and the values of the
-language; `Code` are the codes of the binders, decoded at the carrier by `El`. -/
-inductive Form (Mask : Type m) (Expr Val : Type l) (A : Type a) (Code : Type l)
-    (El : Type x → Code → Type x) (X : Type x) : Type (max m l a x) where
+/-- A fragment of the formula language: its operations, and for each operation the type of the
+positions of its children at a carrier. -/
+structure Fragment : Type (x + 1) where
+  /-- The operations. -/
+  Op : Type x
+  /-- The positions of the children of an operation, at a carrier. -/
+  Pos : Op → Type x → Type x
+
+/-- A signature: a family of fragments, one at each slot. -/
+structure Signature : Type (x + 1) where
+  /-- The slots. -/
+  Slot : Type
+  /-- The fragment at a slot. -/
+  part : Slot → Fragment.{x}
+
+/-- The formulas over the carrier `X`. `Mask` are the codes of the masks, read by a level;
+`Expr` and `Val` are the expressions and the values of the language; `S` is the signature of the
+operations. -/
+inductive Form (Mask : Type m) (Expr Val : Type l) (S : Signature.{x}) (X : Type x) :
+    Type (max m l x) where
   /-- A proposition of the rank, stored natively: an element of the carrier. -/
   | native (p : X)
-  /-- A pure fact. -/
-  | fact (p : Prop)
-  /-- The separating conjunction. -/
-  | sep (p q : Form Mask Expr Val A Code El X)
-  /-- The magic wand. -/
-  | wand (p q : Form Mask Expr Val A Code El X)
-  /-- The disjunction. -/
-  | disj (p q : Form Mask Expr Val A Code El X)
-  /-- The persistence modality. -/
-  | box (p : Form Mask Expr Val A Code El X)
-  /-- The universal quantifier over the elements of the code `t`. -/
-  | «forall» (t : Code) (p : El X t → Form Mask Expr Val A Code El X)
-  /-- The existential quantifier over the elements of the code `t`. -/
-  | «exists» (t : Code) (p : El X t → Form Mask Expr Val A Code El X)
-  /-- A ghost leaf: the ghost state `a` about the formula `p`, as a name. -/
-  | ghost (a : A) (p : Form Mask Expr Val A Code El X)
   /-- A call leaf: the claim about the expression `e` at the mask `E` with the postcondition `Q`,
   read at the knowledge. -/
-  | call (E : Mask) (e : Expr) (Q : Val → Form Mask Expr Val A Code El X)
+  | call (E : Mask) (e : Expr) (Q : Val → Form Mask Expr Val S X)
+  /-- A node: the operation `o` of the fragment at the slot `i`, with a formula at each of its
+  positions. -/
+  | node (i : S.Slot) (o : (S.part i).Op) (kids : (S.part i).Pos o X → Form Mask Expr Val S X)
 
 /-- A claim: a mask, an expression and a postcondition formula. -/
-structure Claim (Mask : Type m) (Expr Val : Type l) (A : Type a) (Code : Type l)
-    (El : Type x → Code → Type x) (X : Type x) : Type (max m l a x) where
+structure Claim (Mask : Type m) (Expr Val : Type l) (S : Signature.{x}) (X : Type x) :
+    Type (max m l x) where
   /-- The mask, as a code. -/
   mask : Mask
   /-- The expression. -/
   expr : Expr
   /-- The postcondition. -/
-  post : Val → Form Mask Expr Val A Code El X
+  post : Val → Form Mask Expr Val S X
+
+/-- The fragment `F` is in the signature `S`: it is the fragment at a slot. -/
+class FragmentIn (F : Fragment.{x}) (S : Signature.{x}) where
+  /-- The slot of the fragment. -/
+  slot : S.Slot
+  /-- The fragment at the slot is `F`. -/
+  atSlot : F = S.part slot
+
+/-- A node of a fragment in the signature: the operation `o` of `F`, at its slot, with the
+formulas `kids` at its positions. -/
+def Form.put {Mask : Type m} {Expr Val : Type l} {S : Signature.{x}} {F : Fragment.{x}}
+    [h : FragmentIn F S] {X : Type x} (o : F.Op) (kids : F.Pos o X → Form Mask Expr Val S X) :
+    Form Mask Expr Val S X := by
+  obtain ⟨i, hi⟩ := h
+  subst hi
+  exact .node i o kids
 
 /-! ## A level -/
 
 section Level
 variable {I : Type u} [Rank I]
 
-/-- A level of formulas at the rank `r`: what the ghost leaves and the masks mean, and how the
-names of the other ranks are read. A ghost leaf means a proposition that fits at `Rank.succ r`; a
-mask means a set of names below `Rank.succ r`; a name of the rank `s ≠ r` means a proposition that
-fits at `Rank.succ s`. -/
-structure Level (Mask : Type u) (Expr Val : Type l) (A : Type a) (Code : Type l)
-    (El : Type (max u v l a) → Code → Type (max u v l a)) (B : Type (max v l a)) [UCMRA B]
-    (GF : Type (max u v l a) → Type (max u v l a)) [∀ X, UCMRA (GF X)] (r : I) where
-  /-- The meaning of the ghost leaf `a` about the formula `p`. -/
-  ghost : A → Form Mask Expr Val A Code El (Carrier B GF r) → IProp I B GF
-  /-- A ghost leaf fits at `Rank.succ r`. -/
-  fits_ghost : ∀ a p, Fits (Rank.succ r) (ghost a p)
+/-- The algebra of a fragment at the rank `r`, in the signature `S`: the meaning of an operation
+from the formulas at its positions and from their meanings. It fits at `Rank.succ r` when the
+meanings of the children do, whatever the formulas. -/
+structure Algebra (Mask : Type u) (Expr Val : Type l) (S : Signature.{max u v l})
+    (B : Type (max v l)) [UCMRA B] (GF : Type (max u v l) → Type (max u v l))
+    [∀ X, UCMRA (GF X)] (r : I) (F : Fragment.{max u v l}) where
+  /-- The meaning of the operation `o`, from the formulas at its positions and their meanings. -/
+  run : (o : F.Op) → (F.Pos o (Carrier B GF r) → Form Mask Expr Val S (Carrier B GF r)) →
+    (F.Pos o (Carrier B GF r) → IProp I B GF) → IProp I B GF
+  /-- The meaning fits at `Rank.succ r` when the meanings of the children do. -/
+  fits : ∀ o kids vs, (∀ j, Fits (Rank.succ r) (vs j)) → Fits (Rank.succ r) (run o kids vs)
+
+/-- A level of formulas at the rank `r`: the algebra of each fragment of the signature, what the
+masks mean, and how the names of the other ranks are read. A mask means a set of names below
+`Rank.succ r`; a name of the rank `s ≠ r` means a proposition that fits at `Rank.succ s`. -/
+structure Level (Mask : Type u) (Expr Val : Type l) (S : Signature.{max u v l})
+    (B : Type (max v l)) [UCMRA B] (GF : Type (max u v l) → Type (max u v l))
+    [∀ X, UCMRA (GF X)] (r : I) where
+  /-- The algebra of the fragment at each slot. -/
+  algebra : (i : S.Slot) → Algebra Mask Expr Val S B GF r (S.part i)
   /-- The meaning of a mask. -/
   mask : Mask → NSet (IName I)
   /-- A mask lies below `Rank.succ r`. -/
   mask_subset : ∀ E, NSet.Subset (mask E) (cut (Rank.succ r))
   /-- The meaning of the names of the other ranks. -/
-  rest : (s : I) → Form Mask Expr Val A Code El (Carrier B GF s) → IProp I B GF
+  rest : (s : I) → Form Mask Expr Val S (Carrier B GF s) → IProp I B GF
   /-- A name of the rank `s` means a proposition that fits at `Rank.succ s`. -/
   fits_rest : ∀ s p, Fits (Rank.succ s) (rest s p)
 
-variable {Mask : Type u} {Expr Val : Type l} {A : Type a} {Code : Type l}
-  {El : Type (max u v l a) → Code → Type (max u v l a)}
-  {B : Type (max v l a)} [UCMRA B] {GF : Type (max u v l a) → Type (max u v l a)}
+variable {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
+  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
   [∀ X, UCMRA (GF X)]
-variable {r : I} (L : Level Mask Expr Val A Code El B GF r)
+variable {r : I} (L : Level Mask Expr Val S B GF r)
 
 set_option hygiene false in
 /-- The formulas of the rank `r`. -/
-local notation "Fm" => Form Mask Expr Val A Code El (Carrier B GF r)
+local notation "Fm" => Form Mask Expr Val S (Carrier B GF r)
 
 set_option hygiene false in
 /-- The claims of the rank `r`. -/
-local notation "Cl" => Claim Mask Expr Val A Code El (Carrier B GF r)
+local notation "Cl" => Claim Mask Expr Val S (Carrier B GF r)
 
 set_option hygiene false in
 /-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val A Code El (Carrier B GF r) → IProp I B GF
+local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
 
 /-! ### Reading a formula -/
 
 /-- The reading of a formula of the rank `r` at the knowledge `G`: a native leaf is lifted, a
-ghost leaf is read by the level, a call leaf is the claim at `G` floored at `Rank.succ r`, and
-the connectives are themselves. -/
+call leaf is the claim at `G` floored at `Rank.succ r`, and a node is read by the algebra of its
+slot, from its children and their readings. -/
 def Level.eval (G : Know) : Fm → IProp I B GF
   | .native p => lift r p
-  | .fact p => iprop(⌜p⌝)
-  | .sep p q => iprop(Level.eval G p ∗ Level.eval G q)
-  | .wand p q => iprop(Level.eval G p -∗ Level.eval G q)
-  | .disj p q => iprop(Level.eval G p ∨ Level.eval G q)
-  | .box p => iprop(□ Level.eval G p)
-  | .«forall» _ p => iprop(∀ x, Level.eval G (p x))
-  | .«exists» _ p => iprop(∃ x, Level.eval G (p x))
-  | .ghost a p => L.ghost a p
   | .call E e Q => floor (Rank.succ r) (G ⟨E, e, Q⟩)
+  | .node i o kids => (L.algebra i).run o kids (fun j => Level.eval G (kids j))
 
-/-- **The reading fits at `Rank.succ r`**, at every knowledge: a native leaf fits at `r`, a ghost
-leaf by the level, a call leaf by its floor. -/
+/-- **The reading fits at `Rank.succ r`**, at every knowledge: a native leaf fits at `r`, a call
+leaf by its floor, a node by its algebra. -/
 theorem Level.fits_eval (G : Know) (p : Fm) : Fits (Rank.succ r) (L.eval G p) := by
   induction p with
   | native p => exact (fits_lift r p).mono (Rank.le_succ r)
-  | fact p => exact fits_pure _ p
-  | sep _ _ ih jh => exact ih.sep jh
-  | wand _ _ ih jh => exact ih.wand jh
-  | disj _ _ ih jh => exact ih.or jh
-  | box _ ih => exact ih.intuitionistically
-  | «forall» _ _ ih => exact Fits.forall ih
-  | «exists» _ _ ih => exact Fits.exists ih
-  | ghost a p _ => exact L.fits_ghost a p
   | call E e Q _ => exact fits_floor
+  | node i o kids ih => exact (L.algebra i).fits o kids _ ih
+
+/-- The algebra `a` of the fragment `F` is installed at the level `L`: it is the algebra of the
+level at the slot of `F`. -/
+class AlgebraIn (L : Level Mask Expr Val S B GF r) {F : Fragment.{max u v l}} [h : FragmentIn F S]
+    (a : Algebra Mask Expr Val S B GF r F) : Prop where
+  /-- The algebra at the slot of the fragment is `a`. -/
+  agrees : cast (congrArg (Algebra Mask Expr Val S B GF r) h.atSlot) a = L.algebra h.slot
+
+/-- **The local reduction law**: a node of a fragment in the signature reads by the algebra
+installed for it, from its children and their readings. -/
+theorem Level.reduce {F : Fragment.{max u v l}} [h : FragmentIn F S]
+    (a : Algebra Mask Expr Val S B GF r F) [ha : AlgebraIn L a] (G : Know) (o : F.Op)
+    (kids : F.Pos o (Carrier B GF r) → Fm) :
+    L.eval G (Form.put o kids) = a.run o kids (fun j => L.eval G (kids j)) := by
+  obtain ⟨i, hi⟩ := h
+  subst hi
+  obtain ⟨e⟩ := ha
+  simp only [cast_eq] at e
+  subst e
+  rfl
 
 open Classical in
 /-- The decoder of the names at the knowledge `G`: a name of the rank `r` is read by `L.eval G`,
 a name of another rank by `L.rest`. The test `s = r` is classical. -/
-def Level.interp (G : Know) (s : I) (u : Form Mask Expr Val A Code El (Carrier B GF s)) :
+def Level.interp (G : Know) (s : I) (u : Form Mask Expr Val S (Carrier B GF s)) :
     IProp I B GF :=
   if h : s = r then L.eval G (h ▸ u) else L.rest s u
 
@@ -210,7 +259,7 @@ theorem Level.interp_self (G : Know) (u : Fm) : L.interp G r u = L.eval G u :=
 
 /-- At another rank, the decoder is `L.rest`. -/
 theorem Level.interp_of_ne (G : Know) {s : I} (h : s ≠ r)
-    (u : Form Mask Expr Val A Code El (Carrier B GF s)) : L.interp G s u = L.rest s u :=
+    (u : Form Mask Expr Val S (Carrier B GF s)) : L.interp G s u = L.rest s u :=
   dite_eq_right h
 
 /-- **The decoder is stratified at every knowledge.** -/
@@ -222,15 +271,15 @@ instance Level.stratified (G : Know) : Stratified (L.interp G) where
 
 /-! ### The claims of a level -/
 
-variable [InvIn GF (Form Mask Expr Val A Code El)]
+variable [InvIn GF (Form Mask Expr Val S)]
 
 /-- The domain of a level: the names below `Rank.succ r`. -/
-abbrev Level.domain (_ : Level Mask Expr Val A Code El B GF r) : NSet (IName I) :=
+abbrev Level.domain (_ : Level Mask Expr Val S B GF r) : NSet (IName I) :=
   cut (Rank.succ r)
 
 /-- The claims of a level: the decoder at `G` is the decoder of `L.interp G`, a mask is read by
 `L.mask`, a postcondition by `L.eval G`. -/
-abbrev Level.claims : Claims (IProp I B GF) (IName I) (Label I B GF (Form Mask Expr Val A Code El))
+abbrev Level.claims : Claims (IProp I B GF) (IName I) (Label I B GF (Form Mask Expr Val S))
     Expr Val Cl where
   dec G := dec (L.interp G)
   mask c := L.mask c.mask
@@ -295,9 +344,9 @@ theorem Level.read_call {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank
 over the same signature, whose names below `Rank.succ r` are read as the decoder of what is known
 at `L`, extends the world of what is known at `L` (`SubWorld`), at every knowledge `G` of `L'`:
 its domain is larger and its decoder agrees below `Rank.succ r`. -/
-theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val A Code El B GF r') (hr : r < r')
+theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val S B GF r') (hr : r < r')
     (hrest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp L.known s u)
-    (G : Claim Mask Expr Val A Code El (Carrier B GF r') → IProp I B GF) :
+    (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF) :
     SubWorld L.domain (L.claims.dec L.known) L'.domain (L'.claims.dec G) := by
   refine subWorld_cut_dec (Rank.succ_le_succ_iff.2 (Rank.le_of_lt hr)) ?_
   intro s hs u

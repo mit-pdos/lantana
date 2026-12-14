@@ -9,25 +9,27 @@ The callback that stores itself (`exchange`,
 `NoStepIndex/Examples/ProgramLogic/Foundations/Callback.lean`) and Landin's knot computing the
 factorial (`factV`, `NoStepIndex/Examples/ProgramLogic/Knowledge/KnotFactorial.lean`) at the
 HeapLang world of the formula language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`).
-Both use the same code of a cell (`makeCell`), at two binder codes, and both export weakest
+Both use the same code of a cell (`makeCell`), at two types of arguments, and both export weakest
 preconditions at what is known. The proofs are those of the two files, on codes.
 
 **The contracts.** The claim of a task `unitCall f` is about the call `f #()` at the full mask,
 with the postcondition `True`; the claim of the factorial `factCall f n` is about the call
 `f #n`, with the postcondition `v = #(factorial n)`. Both are claims of families of codes
-(`Encoded.claim`): their postconditions are written as the propositions they mean. The cell of
-tasks `taskCell l` holds a value with the persistent claim of a task about it; the cell of the
-factorial `factCell l` holds a value with its claims at every argument. The invariant of a cell is
-the handle of its code in the namespace of all the local names (`Encoded.handle`).
+(`Encoded.claim`): their postconditions are codes of facts (`Encoded.fact`), whose meanings are
+the facts. The cell of tasks `taskCell l` holds a value with the persistent claim of a task about
+it; the cell of the factorial `factCell l` holds a value with its claims at every argument. The
+invariant of a cell is the handle of its code in the namespace of all the local names
+(`Encoded.handle`); the meaning of the cell is stated (`makeCell`), so the proof mode sees it
+where the cell is opened.
 
 **The proofs.** `exchange l` is a known task from the handle of its cell, by coinduction for one
 claim (`exchange_known`): open the cell at the global knowledge (`Encoded.inv_acc`), exchange,
 close it with the claim being proved, and run the previous occupant through the licence. The
 factorial is a known claim at every argument from the handle of its cell (`factorial_known`): the
 recursive call is a claim of the global knowledge, run through the licence, whose postcondition
-is read back by its code. The cell of the factorial is allocated from a body that uses its own
-handle (`install_fact`, by `Encoded.inv_alloc_self`); the caller of the cell never sees the code
-in it (`call_fact`).
+is read back by its code and seen as its meaning (`Encoded.fact_pred`). The cell of the factorial
+is allocated from a body that uses its own handle (`install_fact`, by `Encoded.inv_alloc_self`);
+the caller of the cell never sees the code in it (`call_fact`).
 
 | Statement | Here |
 |---|---|
@@ -60,7 +62,7 @@ abbrev unitCall (f : Val) (_ : Unit) : C :=
   Encoded.claim (L := level) full hl(v(&f) #()) (fun _ => Encoded.fact True)
 
 /-- The cell of tasks: `l` holds a value with the persistent claim of a task about it. -/
-abbrev taskCell (l : Loc) := makeCell l .unit unitCall
+abbrev taskCell (l : Loc) : Encoded level := makeCell l Unit unitCall
 
 /-- The claim of the factorial: the call `f #n` returns `#(factorial n)`. -/
 abbrev factCall (f : Val) (n : Nat) : C :=
@@ -68,7 +70,7 @@ abbrev factCall (f : Val) (n : Nat) : C :=
     (fun v => Encoded.fact (v = hl_val(#(factorial n))))
 
 /-- The cell of the factorial: `l` holds a value with its claims at every argument. -/
-abbrev factCell (l : Loc) := makeCell l .nat factCall
+abbrev factCell (l : Loc) : Encoded level := makeCell l Nat factCall
 
 /-- **`exchange l` is a known task**, from the handle of its cell, by coinduction for one claim:
 open the cell, exchange, close it with the claim being proved, and run the previous occupant. -/
@@ -101,7 +103,8 @@ theorem factorial_known (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ known (factCall (factV l) n) := by
   refine claims.known_intro_pure_step (S := domain) (J := ∅) (c := factCall (factV l) n)
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
-  change (factCell l).handle NSet.univ ⊢ pwp domain (claims.dec G) (claims.iface ∅ G) ⊥ domain _
+  change (factCell l).handle NSet.univ ⊢
+    pwp domain (claims.dec G) (claims.iface ∅ G) ⊥ domain _
     (fun v => iprop(⌜v = hl_val(#(factorial n))⌝))
   hl_norm
   iintro #Hinv
@@ -132,7 +135,8 @@ theorem factorial_known (l : Loc) (n : Nat) :
     isplitl []
     · iapply Hf $$ %k
     iintro %v
-    isimp only [(Encoded.fact (L := level) (v = hl_val(#(factorial k)))).read G hG]
+    isimp only [(Encoded.fact (L := level) (v = hl_val(#(factorial k)))).read G hG,
+      Encoded.fact_pred]
     iintro %hv
     subst hv
     hl_pures
@@ -153,7 +157,8 @@ theorem factorial_run (l : Loc) (n : Nat) :
 
 /-- **Allocate the cell of the factorial**, at what is known, from a body that uses its handle. -/
 theorem install_fact (l : Loc) :
-    l ↦ factV l ⊢ fupd domain (claims.dec known) domain domain ((factCell l).handle NSet.univ) := by
+    l ↦ factV l ⊢
+      fupd domain (claims.dec known) domain domain ((factCell l).handle NSet.univ) := by
   iintro Hl
   iapply (factCell l).inv_alloc_self level.global_known NSet.infinite_univ
   iintro #H
