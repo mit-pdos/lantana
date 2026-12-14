@@ -82,15 +82,6 @@ theorem tvalid_elim (h : A.RunsBelow lt S G c) :
   Lattice.guard_le (M := PROP) h _
 
 omit [BIAffine PROP] in
-/-- Total validity is the total weakest precondition under the hypothesis that the claims below
-are runnable. -/
-theorem tvalid_iff :
-    A.tvalid lt S G c ⊣⊢
-      iprop(⌜A.RunsBelow lt S G c⌝ → twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)) :=
-  ⟨imp_intro <| pure_elim_right fun h => tvalid_elim h,
-    tvalid_intro fun h => pure_imp_elim h⟩
-
-omit [BIAffine PROP] in
 /-- **A totally consistent knowledge runs.** If the order of the claims is well founded, a claim
 of a totally consistent knowledge is a total weakest precondition for its expression, over the
 decoder at that knowledge: by induction on the order, the claims below a claim are runnable

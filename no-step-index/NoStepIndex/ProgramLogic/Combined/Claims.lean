@@ -14,8 +14,8 @@ fits at `b = Rank.succ r` can be the meaning of a name of rank `r` (`Stratified`
 This file shows that the validity of claims is such a validity.
 
 The tower orders the levels and each level closes its own knowledge; a level uses the knowledge
-of the levels below it as it is, with no quantification (`Lattice.knownStrat`,
-`NoStepIndex/Model/Regimes/Strata.lean`).
+of the levels below it as it is, with no quantification (the level above a level,
+`ProgramLogic/Formula/Import.lean`).
 
 For claims about code (`Claims`, `NoStepIndex/ProgramLogic/Knowledge/Claims.lean`): a family of
 claims is *at the level `b`* (`Claims.AtLevel`) when, at every knowledge that fits at `b`, world

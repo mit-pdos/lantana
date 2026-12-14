@@ -31,8 +31,8 @@ where a plain weakest precondition occurs, and against any ambient interface `J`
   mask whose postcondition is weaker at every global knowledge (`Claims.known_consequence`): its
   validity at each global knowledge is weakened there. The postconditions are compared at every
   global knowledge, not at what is known alone, since a postcondition may read claims at the
-  knowledge (`NoStepIndex/Examples/ProgramLogic/Formula/Nested.lean`, a claim in the
-  postcondition of a claim).
+  knowledge (`Examples/ProgramLogic/Formula/Decorator.lean`, a claim in the postcondition of a
+  claim).
 
 **The positions.** Write `K := A.known S J` for what is known, `W c := A.plain S K c` for the
 plain weakest precondition at what is known (with `J = ∅`), and `P`, `D`, `F` for any
