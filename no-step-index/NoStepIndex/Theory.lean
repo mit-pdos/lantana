@@ -37,7 +37,6 @@ import NoStepIndex.Model.Tower.Fits
 import NoStepIndex.Model.Tower.HasRank
 import NoStepIndex.Model.Tower.Floor
 import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.Model.Ghost.Own
 import NoStepIndex.Model.Ghost.In
 import NoStepIndex.Model.Ghost.Base
 import NoStepIndex.Model.Ghost.Named

@@ -322,19 +322,19 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
     · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]; exact Cell.fresh_op_en_valid
     · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]; exact unit_valid
 
-/-- The initial resource satisfies ownership of its base, the pending cells and the enabled tokens
-of the whole domain. -/
+/-- Ownership of a valid base is initial: the initial resource satisfies it, the pending cells
+and the enabled tokens of the whole domain. -/
 theorem initW_holds {b : B} {S : NSet (IName I)} (hb : ✓ b) :
-    (iprop(ownBase b ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) :
-      IProp I B GF).holds (initW b S) :=
-  ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩
+    Initial S (ownBase b : IProp I B GF) :=
+  ⟨initW b S,
+    ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩⟩
 
 /-- Adequacy of masked updates ending at any mask: a pure fact proved under a masked update over
 the domain `S`, from the full mask `S` to any mask `E`, from ownership of a valid base resource,
 is true. -/
 theorem fupd_soundness_mask {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {b : B}
     (hb : ✓ b) {φ : Prop} (h : ownBase b ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
-  fupd_soundness_of_holds ⟨_, initW_holds hb⟩ h
+  fupd_soundness_of_holds (initW_holds hb) h
 
 /-- Adequacy of masked updates. -/
 theorem fupd_soundness {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {b : B}

@@ -8,12 +8,12 @@ The model half of adequacy. `BUpdPure PROP`: a basic update of a pure fact prove
 it, a family of masked updates of pure facts gives the conjunction of the facts
 (`fupd_pure_forall`).
 
-In a logic `Pred M` with a registry, a pure fact proved under a masked update over a domain `S`,
-from the full mask `S`, from a premise that holds together with the pending cells and the enabled
-tokens of all of `S`, is true (`fupd_soundness_of_holds`): the half of adequacy that does not
-depend on the model of the registry. Each model closes it at its initial world
-(`Flat.fupd_soundness_mask`, `Model/Inv/Flat.lean`; `fupd_soundness`,
-`Model/InvTower/Registry.lean`). -/
+In a logic `Pred M` with a registry, the premise of adequacy is `Initial S P`: `P` holds in some
+world together with the registry at its start over the domain `S`. A pure fact proved under a
+masked update over `S`, from the full mask `S`, from such a premise, is true
+(`fupd_soundness_of_holds`): the half of adequacy that does not depend on the model of the
+registry. Each model proves the premise for the ownership of a valid base at its initial world
+(`initW_holds`, `Model/InvTower/Registry.lean`; `Flat.initW_holds`, `Model/Inv/Flat.lean`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -61,13 +61,19 @@ theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
   · iexact HE
   · ipureintro; exact hφ
 
+section Model
+variable {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]
+
+/-- The premise of adequacy: `P` holds in some world together with the registry at its start, every
+name of the domain `S` enabled and none allocated. -/
+def Initial (S : NSet Nm) (P : Pred M) : Prop :=
+  ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : Pred M).holds w
+
 /-- Adequacy of masked updates in any logic `Pred M` with a registry: a pure fact proved under a
-masked update over the domain `S`, from the full mask `S` to any mask `E`, from a premise `P` that
-holds together with the pending cells and the enabled tokens of all of `S`, is true. -/
-theorem fupd_soundness_of_holds {M : Type _} [UCMRA M] {Nm K : Type _}
-    [Registry (Pred M) Nm K] {S E : NSet Nm} {d : K → Pred M} {P : Pred M} {φ : Prop}
-    (hP : ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : Pred M).holds w)
-    (h : P ⊢ fupd S d S E iprop(⌜φ⌝)) : φ := by
+masked update over the domain `S`, from the full mask `S` to any mask `E`, from an initial premise
+`P`, is true. -/
+theorem fupd_soundness_of_holds {S E : NSet Nm} {d : K → Pred M} {P : Pred M} {φ : Prop}
+    (hP : Initial S P) (h : P ⊢ fupd S d S E iprop(⌜φ⌝)) : φ := by
   obtain ⟨w, hw⟩ := hP
   have H : iprop(P ∗ pend S NSet.empty ∗ ownE S) ⊢ (iprop(⌜φ⌝) : Pred M) := by
     have h' := h
@@ -84,5 +90,7 @@ theorem fupd_soundness_of_holds {M : Type _} [UCMRA M] {Nm K : Type _}
     ipureintro
     exact hφ
   exact (Pred.pure_holds.mp (H w hw)).1
+
+end Model
 
 end NoStepIndex

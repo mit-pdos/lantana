@@ -113,22 +113,12 @@ theorem nspace_fresh (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S)
     ⟨rfl, hNi⟩, rfl⟩
 
 /-- **Allocation from the handle**: the invariant at the label `x`, from a body that may use the
-handle of the invariant itself (the name is registered first, and the body is established with
-its tag at hand: `inv_alloc_dep`), over any domain `S` that contains the names of rank `r` in `N`,
-for a namespace `N` with infinitely many names. -/
+handle of the invariant itself (`inv_alloc_self`), over any domain `S` that contains the names of
+rank `r` in `N`, for a namespace `N` with infinitely many names. -/
 theorem invAt_alloc (x : LabelAt B GF U r) (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
-    (invAt N r x -∗ dec D ⟨r, x⟩) ⊢ fupd S (dec D) E E (invAt N r x) := by
-  have h := inv_alloc_dep (S := S) (d := dec D) (E := E) (N := nspace r N)
-    (fun _ => ⟨r, x⟩) (nspace_fresh hN hS x)
-  refine Entails.trans ?_ h
-  iintro Hd %k %hk Ht
-  iapply Hd
-  unfold invAt inv
-  iexists k
-  isplitr
-  · ipureintro; exact hk
-  · iexact Ht
+    (invAt N r x -∗ dec D ⟨r, x⟩) ⊢ fupd S (dec D) E E (invAt N r x) :=
+  inv_alloc_self (nspace_fresh hN hS x)
 
 /-- **Opening**: opening the invariant at the label `x` at a mask `E` containing its names yields
 the body `dec D ⟨r, x⟩` itself (no later) and a way to close it with the body, over any domain `S`

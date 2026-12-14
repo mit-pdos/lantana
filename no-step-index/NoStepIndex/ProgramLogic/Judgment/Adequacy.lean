@@ -20,11 +20,12 @@ Progress ends at the empty mask: a non-value's weakest precondition opens the ma
 is extracted once per thread.
 
 **The model half.** In a logic `Pred M` with a registry, a pure fact proved under a masked
-update from a premise `P` is true when `P` holds together with the unregistered cells and the
-enabled tokens of the whole domain `S` (`fupd_soundness_of_holds`, `Model/Inv/Soundness.lean`).
-Each model of the registry has such a world for the ownership of a valid base, its initial world:
-`initW_holds` in the tower (`Model/InvTower/Registry.lean`), `Flat.initW_holds` on the flat
-world (`Model/Inv/Flat.lean`). For any language and any state interpretation (`ProgramG`):
+update from a premise `P` is true when `P` is initial over the whole domain `S` (`Initial S P`:
+`P` holds together with the unregistered cells and the enabled tokens of all of `S`;
+`fupd_soundness_of_holds`, `Model/Inv/Soundness.lean`). Each model of the registry proves it for
+the ownership of a valid base, at its initial world: `initW_holds` in the tower
+(`Model/InvTower/Registry.lean`), `Flat.initW_holds` on the flat world (`Model/Inv/Flat.lean`).
+For any language and any state interpretation (`ProgramG`):
 
 * `pwp_adequacy`: a weakest precondition against the empty interface at the empty hypothesis
   (`pwp S d ∅ ⊥`) of a pure postcondition `φ`, established (under a masked update, next to the
@@ -221,17 +222,15 @@ section Model
 variable {M : Type _} [UCMRA M] [Registry (Pred M) Nm K] [ProgramG (Pred M) State Val]
   {S : NSet Nm} {d : K → Pred M} {P : Pred M}
 
-/-- Strong adequacy. Start from a premise `P` that holds together with the unregistered cells and
-the enabled tokens of the whole domain `S`, and, under a masked update over `S`, establish the
-state interpretation of the initial state `σ`, the weakest precondition of `e` with any
-postcondition `Φ`, and a wand `R` for the reachable configuration `(es', σ')`. After any number
-of steps, the wand receives the state interpretation of `σ'` and the postconditions of the
-threads of `es'` that are values (the main thread with `Φ`, the `nt` forked threads with
-`forkPost`) and concludes the pure fact `ψ` by a masked update from `S` to any mask `E`. Then
-`ψ` holds. -/
-theorem pwp_strong_adequacy (hP : ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : Pred M).holds w)
-    {e : Expr} {σ : State} {Φ : Val → Pred M} {es' : List Expr} {σ' : State} {E : NSet Nm}
-    {ψ : Prop}
+/-- Strong adequacy. Start from a premise `P` that is initial over the whole domain `S`, and,
+under a masked update over `S`, establish the state interpretation of the initial state `σ`, the
+weakest precondition of `e` with any postcondition `Φ`, and a wand `R` for the reachable
+configuration `(es', σ')`. After any number of steps, the wand receives the state interpretation
+of `σ'` and the postconditions of the threads of `es'` that are values (the main thread with `Φ`,
+the `nt` forked threads with `forkPost`) and concludes the pure fact `ψ` by a masked update from
+`S` to any mask `E`. Then `ψ` holds. -/
+theorem pwp_strong_adequacy (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred M}
+    {es' : List Expr} {σ' : State} {E : NSet Nm} {ψ : Prop}
     (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
       ∀ nt, stateInterp σ' -∗
         ([∗list] e';Ψ ∈ es';Φ :: List.replicate nt forkPost, (toVal e').elim iprop(True) Ψ) -∗
@@ -252,9 +251,8 @@ theorem pwp_strong_adequacy (hP : ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE
 /-- Invariance at a result: once the main thread is the value `v` in the state `σ'`, a pure fact
 that follows from the state interpretation of `σ'` and the main thread's postcondition at `v`
 (and the resources kept back at the start) holds. -/
-theorem pwp_invariance_result
-    (hP : ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : Pred M).holds w) {e : Expr} {σ : State}
-    {Φ : Val → Pred M} {v : Val} {es' : List Expr} {σ' : State} {E : NSet Nm} {ψ : Prop}
+theorem pwp_invariance_result (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred M}
+    {v : Val} {es' : List Expr} {σ' : State} {E : NSet Nm} {ψ : Prop}
     (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ ∗
       (stateInterp σ' -∗ Φ v -∗ fupd S d S E iprop(⌜ψ⌝))))
     (hsteps : ([e], σ) -·->ₜₚ* (ofVal v :: es', σ')) : ψ := by
@@ -266,8 +264,7 @@ theorem pwp_invariance_result
   iapply HR $$ HSI HΦ
 
 /-- Progress: every thread of every reachable thread pool is a value or reducible. -/
-theorem pwp_progress (hP : ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : Pred M).holds w)
-    {e : Expr} {σ : State} {Φ : Val → Pred M}
+theorem pwp_progress (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred M}
     (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e Φ))
     {es' : List Expr} {σ' : State} (hsteps : ([e], σ) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') := by
@@ -278,12 +275,10 @@ theorem pwp_progress (hP : ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : P
 
 /-- Adequacy: a weakest precondition against the empty interface, at the empty hypothesis, with
 a pure postcondition `φ`, established under a masked update over the domain `S`, next to the
-state interpretation of the initial state `σ`, from a premise `P` that holds together with the
-unregistered cells and the enabled tokens of the whole domain, is adequate. Every thread of every
-thread pool reachable from `([e], σ)` is a value or reducible, and once the main thread is a value
-`v`, `φ v` holds. -/
-theorem pwp_adequacy (hP : ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : Pred M).holds w)
-    {e : Expr} {σ : State} {φ : Val → Prop}
+state interpretation of the initial state `σ`, from a premise `P` that is initial over the whole
+domain, is adequate. Every thread of every thread pool reachable from `([e], σ)` is a value or
+reducible, and once the main thread is a value `v`, `φ v` holds. -/
+theorem pwp_adequacy (hP : Initial S P) {e : Expr} {σ : State} {φ : Val → Prop}
     (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ pwp S d ∅ ⊥ S e (fun v => iprop(⌜φ v⌝)))) :
     ∀ es' σ', ([e], σ) -·->ₜₚ* (es', σ') →
       (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) := by

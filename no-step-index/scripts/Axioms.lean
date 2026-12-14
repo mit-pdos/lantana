@@ -34,9 +34,10 @@ def closedName (n : Name) : Bool :=
 /-- The main theorems, by their full names (a name literal that is not a constant does not
 elaborate). -/
 def mainTheorems : Array Name := #[
+  -- ownership through a component and under a name (`Model/Logic/Own.lean`)
+  ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updV,
   -- ghost state, labels and saved propositions (`Model/Ghost/`)
-  ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updV, ``NoStepIndex.not_fits_ownIn,
-  ``NoStepIndex.dec_native, ``NoStepIndex.storable_iff,
+  ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.dec_native, ``NoStepIndex.storable_iff,
   ``NoStepIndex.savedProp_alloc, ``NoStepIndex.savedProp_agree, ``NoStepIndex.savedPred_agree,
   -- invariants: in the tower and on a flat world (`Model/InvTower/`, `Model/Inv/Flat.lean`)
   ``NoStepIndex.instRegistry, ``NoStepIndex.fupd_soundness, ``NoStepIndex.fits_fupd,
