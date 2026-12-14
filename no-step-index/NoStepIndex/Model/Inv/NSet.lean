@@ -7,8 +7,7 @@ import NoStepIndex.Model.Inv.Registry
 invariant library uses to split and reassemble masks (`Registry.ownE`) and domains
 (`Registry.pend`), and the infinite sets (`NSet.Infinite`: a member outside every finite list),
 the freshness hypothesis of allocation in a namespace, with the infinite sets of natural numbers
-that the namespaces of the tower use (`NSet.infinite_univ`, `NSet.infinite_even`,
-`NSet.infinite_odd`). -/
+that the namespaces of the tower use (`NSet.infinite_univ`, `NSet.infinite_even`). -/
 
 namespace NoStepIndex
 namespace NSet
@@ -107,15 +106,6 @@ theorem infinite_even : NSet.Infinite fun i : Nat => i % 2 = 0 := fun l => by
   · show (2 * i : Nat) / 2 = i
     omega
   · show (2 * i : Nat) % 2 = 0
-    omega
-
-/-- The odd natural numbers are infinite (`infinite_univ` for the halves). -/
-theorem infinite_odd : NSet.Infinite fun i : Nat => i % 2 = 1 := fun l => by
-  obtain ⟨i, hi, -⟩ := infinite_univ (l.map (· / 2))
-  refine ⟨2 * i + 1, fun h => hi (List.mem_map.2 ⟨2 * i + 1, h, ?_⟩), ?_⟩
-  · show (2 * i + 1 : Nat) / 2 = i
-    omega
-  · show (2 * i + 1 : Nat) % 2 = 1
     omega
 
 end NSet

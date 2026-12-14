@@ -369,14 +369,6 @@ theorem tag_mk {x : LabelAt B GF U r} :
     Registry.tag (PROP := IProp I B GF) (r, i) ⟨r, x⟩ ⊣⊢ tagAt r i x :=
   ⟨and_elim_r, and_intro (pure_intro rfl) .rfl⟩
 
-/-- A tag forces the label to have the rank of the name. -/
-theorem tag_rank : Registry.tag (PROP := IProp I B GF) k c ⊢ ⌜c.1 = k.1⌝ := and_elim_l
-
-/-- Two tags of one name with labels of the name's rank agree on the labels at that rank. -/
-theorem tag_agree_mk {x y : LabelAt B GF U r} :
-    Registry.tag (PROP := IProp I B GF) (r, i) ⟨r, x⟩ ∗ Registry.tag (r, i) ⟨r, y⟩ ⊢ ⌜x = y⌝ :=
-  (sep_mono tag_mk.1 tag_mk.1).trans tagAt_agree
-
 /-- A name admits the labels of its own rank. -/
 theorem admits_iff : Registry.admits (PROP := IProp I B GF) k c ↔ c.1 = k.1 := .rfl
 
@@ -442,13 +434,6 @@ theorem initW_holds {b : B} {S : NSet (IName I)} (hb : ✓ b) :
     (iprop(ownBase b ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) :
       IProp I B GF).holds (initW b S) :=
   ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩
-
-/-- The initial resource satisfies ownership of its base, world satisfaction with no name
-registered, and the enabled tokens of the whole domain. -/
-theorem initW_holds_wsat {b : B} {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
-    (hb : ✓ b) :
-    (iprop(ownBase b ∗ wsat S d ∗ Registry.ownE S) : IProp I B GF).holds (initW b S) :=
-  entails_iff.mp (sep_mono_right (sep_mono_left wsat_of_pend)) _ (initW_holds hb)
 
 /-- Adequacy of masked updates ending at any mask: a pure fact proved under a masked update over
 the domain `S`, from the full mask `S` to any mask `E`, from ownership of a valid base resource,

@@ -9,9 +9,7 @@ This file shows that the invariant machinery over the cut at `b` only observes t
 
 * the registry's atoms of names below `b` (`fits_tag`, `fits_ownE`, `fits_ownD`, `fits_pend`)
   and invariants in a namespace below `b` (`fits_inv`); conversely the floor at `r` of a
-  proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`),
-  so such a proposition, if satisfiable, does not fit at `r` (`not_fits_of_entails_exists_tag`,
-  and `not_fits_of_entails_tag` when the name is known);
+  proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`);
 * world satisfaction over the cut at `b`, at the decoder of a stratified interpretation
   (`fits_wsat`): each registered name has a rank `r < b` and its decoded label fits at
   `Rank.succ r ≤ b`;
@@ -93,28 +91,6 @@ theorem floor_of_entails_exists_tag {r : I} {P : IProp I B GF}
   have h'' := h' k.2
   rw [RegF.single_self] at h''
   exact (Cell.not_tag_ord_unit x h'').elim
-
-/-- A proposition that holds somewhere and owns a tag of some name of rank `r` (as an invariant
-handle in a namespace of rank `r` does) does not fit at `r`: it would be its own floor at `r`,
-which is `False` (`floor_of_entails_exists_tag`). -/
-theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B GF}
-    (hP : P ⊢ ∃ (k : IName I) (c : Label I B GF U), ⌜k.1 = r⌝ ∧ Registry.tag k c)
-    {w : World I B GF} (hw : P.holds w) : ¬Fits r P := fun hF => by
-  have h := floor_of_entails_exists_tag hP
-  rw [floor_of_fits hF] at h
-  exact Pred.false_holds (h _ hw)
-
-/-- A proposition that holds somewhere and owns a tag of the name `k` does not fit at the rank of
-`k`: the tag lives in the registry of rank `k.1`, which the projection below `k.1` forgets. So
-such a proposition is the lift of no raw predicate of rank `k.1` (`Fits.iff_exists_lift`). -/
-theorem not_fits_of_entails_tag {P : IProp I B GF} (hP : P ⊢ ∃ c, Registry.tag k c)
-    {w : World I B GF} (hw : P.holds w) : ¬Fits k.1 P := by
-  refine not_fits_of_entails_exists_tag (hP.trans ?_) hw
-  iintro ⟨%c, Ht⟩
-  iexists k, c
-  isplit
-  · ipureintro; rfl
-  · iexact Ht
 
 /-- The disabled token of a name below `b` fits at `b`. -/
 theorem fits_ownD (hk : k.1 < b) : Fits b (Registry.ownD (PROP := IProp I B GF) k) :=
