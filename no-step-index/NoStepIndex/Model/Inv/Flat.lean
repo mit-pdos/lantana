@@ -15,9 +15,9 @@ are the upward-closed predicates on the world, `FlatProp B K = Pred (FlatWorld B
 * `instRegistry`: the registry `Registry (FlatProp B K) Nat K`. A name admits every label, and
   every atom owns slots: one cell (`Slots.single`), the enabled tokens of a mask (`Slots.enF`),
   the unregistered cells of a domain (`Slots.pendF`). All eleven laws hold.
-* `fupd_soundness_mask`: a pure fact proved under a masked update over the domain `S`, from the
-  full mask `S`, from ownership of a valid base, is true. The initial world (`initW`) has the
-  base, and every name of `S` unregistered and enabled.
+* `initW_holds`: ownership of a valid base is the premise of adequacy (`Initial`,
+  `Model/Inv/Soundness.lean`). The initial world (`initW`) has the base, and every name of `S`
+  unregistered and enabled.
 
 No carrier depends on another carrier: `B` and `K` are given before the world, and the world
 before its propositions. The decoder `d : K → FlatProp B K` is not part of the model. It is a
@@ -123,19 +123,11 @@ theorem initW_valid {b : B} {S : NSet Nat} (hb : ✓ b) : ✓ (initW b S : FlatW
     · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]
       exact unit_valid
 
-/-- The initial world satisfies ownership of its base, the unregistered cells and the enabled
-tokens of the whole domain. -/
-theorem initW_holds {b : B} {S : NSet Nat} (hb : ✓ b) :
-    (iprop(ownB b ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) :
-      FlatProp B K).holds (initW b S) :=
-  ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩
-
-/-- **Adequacy of masked updates**, at any decoder and ending at any mask: a pure fact proved
-under a masked update over the domain `S`, from the full mask `S`, from ownership of a valid base,
-is true. -/
-theorem fupd_soundness_mask {S E : NSet Nat} {d : K → FlatProp B K} {b : B}
-    (hb : ✓ b) {φ : Prop} (h : ownB b ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
-  fupd_soundness_of_holds ⟨_, initW_holds hb⟩ h
+/-- Ownership of a valid base is initial: the initial world satisfies it, the unregistered cells
+and the enabled tokens of the whole domain. -/
+theorem initW_holds {b : B} {S : NSet Nat} (hb : ✓ b) : Initial S (ownB b : FlatProp B K) :=
+  ⟨initW b S,
+    ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩⟩
 
 end Adequacy
 

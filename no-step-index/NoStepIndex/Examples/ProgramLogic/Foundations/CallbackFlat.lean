@@ -30,11 +30,9 @@ noncomputable section
 namespace NoStepIndex
 namespace Foundations.CallbackFlat
 open Flat Foundations.Callback
-open Iris Iris.BI Iris.ProofMode ORA Pred BigSepL2
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris Iris.BI
+open Iris.ProgramLogic Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
-open ToVal (ofVal)
-open HeapLangNotation
 
 /-- The propositions: the flat world over the heap, whose labels are the locations. -/
 abbrev Logic : Type := FlatProp (HeapCam Loc (Option Val)) Loc
@@ -64,7 +62,7 @@ theorem flat_safety {e : Exp} {d : Loc → Logic}
     (h : ⊢ pwp NSet.univ d ∅ ⊥ NSet.univ e (fun _ => iprop(True)))
     (es : List Exp) (σ : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ t ∈ es, NotStuck (t, σ) :=
-  pwp_progress ⟨_, Flat.initW_holds (HeapCam.auth_valid (heapOf default))⟩
+  pwp_progress (Flat.initW_holds (HeapCam.auth_valid (heapOf default)))
     (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro)) hsteps
 
 /-- The layout of the flat world: every name, the label of the cell `l` is `l`, and the decoder

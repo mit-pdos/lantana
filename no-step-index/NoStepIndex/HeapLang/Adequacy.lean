@@ -66,7 +66,7 @@ theorem pwp_adequacy_heap {S : NSet (IName I)}
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : HeapCam Loc (Option Val) × G) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
-  pwp_adequacy ⟨_, initW_holds hx⟩ (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
+  pwp_adequacy (initW_holds hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
     es' σ' hsteps
 
 /-- **Termination from the empty heap, over any domain.** A closed total weakest precondition
@@ -78,7 +78,7 @@ theorem twp_total_heap {S : NSet (IName I)}
     Relation.StronglyNormalizing ErasedStep ([e], (default : State)) :=
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : HeapCam Loc (Option Val) × G) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
-  twp_total ⟨_, initW_holds hx⟩ (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
+  twp_total (initW_holds hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
 
 end
 

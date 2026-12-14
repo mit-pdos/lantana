@@ -22,9 +22,9 @@ points and no later modality. In the logic, for any `PROP`, registry and decoder
   `fupd_pure_forall`, a law of masked updates where a basic update of a pure fact proves the fact
   (`BUpdPure`, `Model/Inv/Soundness.lean`).
 
-In a logic `Pred M` with a registry, from a premise that holds together with the unregistered
-cells and the enabled tokens of the whole domain (as in `ProgramLogic/Judgment/Adequacy.lean`),
-a total weakest precondition terminates (`twp_total`). -/
+In a logic `Pred M` with a registry, from a premise that is initial over the whole domain
+(`Initial`, as in `ProgramLogic/Judgment/Adequacy.lean`), a total weakest precondition terminates
+(`twp_total`). -/
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode Registry
@@ -121,15 +121,14 @@ omit [BIAffine PROP] in
 /-- Induction: `twptp` is below every pre-fixed point of its step functional. -/
 theorem twptp_ind {X : List Expr → PROP} (h : ∀ t, twptpPre S d X t ⊢ X t) (t : List Expr) :
     twptp S d t ⊢ X t :=
-  Lattice.pi_le_iff_entails.1 (Lattice.lfp_ind (F := twptpPre S d) h) t
+  Lattice.lfp_ind (F := twptpPre S d) h t
 
 omit [BIAffine PROP] in
 /-- Strong induction: the induction hypothesis comes together with `twptp` itself. -/
 theorem twptp_ind_strong {X : List Expr → PROP}
     (h : ∀ t, twptpPre S d (fun t => iprop(X t ∧ twptp S d t)) t ⊢ X t) (t : List Expr) :
     twptp S d t ⊢ X t :=
-  Lattice.pi_le_iff_entails.1
-    (Lattice.lfp_ind_strong (x := X) twptpPre_mono (by rw [Lattice.pi_inf_eq]; exact h)) t
+  Lattice.lfp_ind_strong (x := X) twptpPre_mono (by rw [Lattice.pi_inf_eq]; exact h) t
 
 /-- `twptp` is invariant under permutation of the thread pool. -/
 theorem twptp_perm {t₁ t₁' : List Expr} (hp : t₁.Perm t₁') : twptp S d t₁ ⊢ twptp S d t₁' := by
@@ -287,11 +286,9 @@ variable {Nm K : Type _} {Expr State Obs Val : Type _} [Language Expr State Obs 
 
 /-- Total adequacy: a total weakest precondition, established under a masked update over the
 domain `S`, next to the state interpretation of the initial state `σ`, from a premise `P` that
-holds together with the unregistered cells and the enabled tokens of the whole domain,
-terminates: the thread pool `[e]` is strongly normalizing from `σ` (every execution, forked
-threads included, is finite). -/
-theorem twp_total (hP : ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : Pred M).holds w)
-    {e : Expr} {σ : State} {Φ : Val → Pred M}
+is initial over the whole domain, terminates: the thread pool `[e]` is strongly normalizing from
+`σ` (every execution, forked threads included, is finite). -/
+theorem twp_total (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred M}
     (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ twp S d S e Φ)) :
     Relation.StronglyNormalizing ErasedStep ([e], σ) := by
   refine fupd_soundness_of_holds (E := S) hP (h.trans (fupd_elim ?_))
