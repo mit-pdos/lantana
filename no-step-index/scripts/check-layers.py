@@ -29,8 +29,9 @@
 #       that module).  Every directory of the theory has a foundation: in a *common* directory no
 #       module uses either, in a directory of *ranks* none uses knowledge, in a directory of
 #       *knowledge* none uses stratification, and in a *combined* directory every module uses
-#       both.  So a module of the theory that uses both is in Model/Combined/ or
-#       ProgramLogic/Combined/.  One module has a foundation of its own:
+#       both.  So a module of the theory that uses both is in Model/Combined/,
+#       ProgramLogic/Combined/ or ProgramLogic/Formula/, the formula language above the
+#       combination.  One module has a foundation of its own:
 #       ProgramLogic/Coinduction/Closing.lean, of knowledge in a common directory.  The examples
 #       may use both, but for the modules of the *listed* directories: the two directories
 #       Foundations/ and Examples/ProgramLogic/Modules/.  Every module of a listed directory has
@@ -75,6 +76,7 @@
 #                                                      Model/Inv
 #   ProgramLogic/Combined        library   combined    ProgramLogic/Level, ProgramLogic/Stored,
 #                                                      ProgramLogic/Knowledge, Model/Combined
+#   ProgramLogic/Formula         library   combined    ProgramLogic/Combined, Model/InvTower
 #   HeapLang                     instance  ranks       Model/Heap, Model/Tokens,
 #                                                      ProgramLogic/Judgment, ProgramLogic/Level,
 #                                                      ProgramLogic/Scoped
@@ -129,6 +131,7 @@ TABLE = {
     "ProgramLogic/Combined": ("library", "combined", {"ProgramLogic/Level", "ProgramLogic/Stored",
                                                       "ProgramLogic/Knowledge",
                                                       "Model/Combined"}),
+    "ProgramLogic/Formula": ("library", "combined", {"ProgramLogic/Combined", "Model/InvTower"}),
     "HeapLang": ("instance", "ranks", {"Model/Heap", "Model/Tokens", "ProgramLogic/Judgment",
                                        "ProgramLogic/Level", "ProgramLogic/Scoped"}),
     "Examples/Model": ("examples", None, None),

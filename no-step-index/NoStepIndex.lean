@@ -128,6 +128,9 @@ import NoStepIndex.ProgramLogic.Combined.Claims
 
 -- The program logic, above the combination: one formula language for the contracts of a rank
 -- (lane A adds the modules of ProgramLogic/Formula/ below this line)
+import NoStepIndex.ProgramLogic.Formula.Formula
+import NoStepIndex.ProgramLogic.Formula.Code
+import NoStepIndex.ProgramLogic.Formula.Invariants
 
 -- The instance: HeapLang, its adequacy, with tokens and over monotone predicates
 import NoStepIndex.HeapLang.Basic
@@ -207,6 +210,9 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels
 -- Examples: Formula (contracts written as formulas)
 -- (lane A adds the modules of Examples/ProgramLogic/Formula/ below this line)
+import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.Examples.ProgramLogic.Formula.Cells
+import NoStepIndex.Examples.ProgramLogic.Formula.Nested
 -- Examples: Stored
 import NoStepIndex.Examples.ProgramLogic.Stored.StoredCodeFloor
 import NoStepIndex.Examples.ProgramLogic.Stored.TaskQueueFloor
