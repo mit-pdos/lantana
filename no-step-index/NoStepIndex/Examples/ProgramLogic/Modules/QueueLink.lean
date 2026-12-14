@@ -13,7 +13,7 @@ The links of the modules verified apart with the queue by knowledge of
 (`NoStepIndex/Examples/ProgramLogic/Modules/QueueRegistration.lean`): the clients, the providers and
 the relay pair, proved against the contracts alone, meet the implementation here. The proofs are the
 same as on the mailbox (`NoStepIndex/Examples/ProgramLogic/Modules/MailboxLink.lean`): the facade is
-`packageJobs` of `NoStepIndex/Examples/ProgramLogic/Modules/Facade.lean`, now at the queue's `send`
+`packageJobs` of `NoStepIndex/Examples/ProgramLogic/Modules/Facade.lean`, here at the queue's `send`
 and at the three providers made by its registration rule
 (`NoStepIndex/Examples/ProgramLogic/Modules/Providers.lean`), and the application is
 `application_wp` (`NoStepIndex/Examples/ProgramLogic/Modules/Application.lean`), at the queue's
