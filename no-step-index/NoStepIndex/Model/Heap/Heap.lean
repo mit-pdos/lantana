@@ -1,7 +1,6 @@
 import Iris.BI
 import Iris.ProofMode
 import Iris.Algebra.Frac
-import Iris.BI.Lib.Fractional
 
 /-! # The heap interface of the program logic
 
@@ -16,9 +15,8 @@ The points-to assertion is fractional: `pointsToFrac l q v` owns the fraction `q
 positive rationals) of the location `l`, which holds `v`, and `pointsTo l v` is the whole of it,
 the fraction `1`. Any fraction reads the location (`HeapG.pointsToFrac_lookup`); fractions of one
 location agree on its content (`HeapG.pointsToFrac_agree`), split and combine
-(`HeapG.pointsToFrac_add`, a `Fractional` instance of Iris-Lean, so that the proof mode splits and
-combines them) and are at most `1` (`HeapG.pointsToFrac_valid`); only the whole points-to
-assertion writes the location (`HeapG.heap_update`) and is obtained by allocation
+(`HeapG.pointsToFrac_add`) and are at most `1` (`HeapG.pointsToFrac_valid`); only the whole
+points-to assertion writes the location (`HeapG.heap_update`) and is obtained by allocation
 (`HeapG.heap_alloc`). Derived laws: lookup and exclusivity of the whole points-to assertion
 (`HeapG.pointsTo_lookup`, `HeapG.pointsTo_exclusive`, and `HeapG.pointsTo_exclusive_frac` against
 any fraction), separately held points-to assertions are at different locations
@@ -139,17 +137,6 @@ theorem pointsTo_ne : pointsTo (PROP := PROP) l v ∗ pointsTo l' w ⊢ ⌜l ≠
   (BI.imp_intro (pure_elim_right fun h => by
     subst h
     exact pointsTo_exclusive.trans false_elim)).trans pure_imp.2
-
-/-- The fractions of a location with a value are fractional (Iris-Lean's `Fractional`), so that
-the proof mode splits and combines them. -/
-instance fractional_pointsToFrac (l : Loc) (v : Val) :
-    Fractional (fun q => pointsToFrac (PROP := PROP) l q v) :=
-  ⟨fun _ _ => pointsToFrac_add⟩
-
-/-- A fraction of a location with a value, as a fractional assertion at that fraction. -/
-instance asFractional_pointsToFrac (l : Loc) (q : Qp) (v : Val) {ioΦ ioq} :
-    AsFractional (pointsToFrac (PROP := PROP) l q v) ioΦ (fun q => pointsToFrac l q v) ioq q :=
-  ⟨.rfl, fractional_pointsToFrac l v⟩
 
 end HeapG
 

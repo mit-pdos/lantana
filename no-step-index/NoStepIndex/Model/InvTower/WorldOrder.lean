@@ -3,13 +3,12 @@ import NoStepIndex.Model.Inv.WorldOrder
 
 /-! # The order on the worlds of the tower
 
-The order on worlds (`NoStepIndex/Model/Inv/WorldOrder.lean`) instantiated in the tower, at the
-domains built from cuts (`cut b`, the names of rank below `b`) and namespaces of one rank
-(`nspace r N`), and at the decoders `dec D` (`NoStepIndex/Model/Ghost/Labels.lean`).
+The order on worlds (`Model/Inv/WorldOrder.lean`) instantiated in the tower, at the domains built
+from cuts (`cut b`, the names of rank below `b`) and namespaces of one rank (`nspace r N`), and at
+the decoders `dec D` (`Model/Ghost/Labels.lean`).
 
-* The domains: a cut is contained in every larger cut (`cut_mono`), a namespace of rank `r` in
-  every cut above `r` (`nspace_subset_cut`), and so is the *host* domain `cut r ∪ nspace r N` of
-  an invariant of rank `r` (`union_cut_nspace_subset_cut`).
+* The domains: a cut is contained in every larger cut (`cut_mono`), and a namespace of rank `r`
+  in every cut above `r` (`nspace_subset_cut`).
 * The locality of the decoder in the tower: a name admits only the labels of its own rank, and a
   native label decodes the same way under every interpretation `D` of the names. So over a
   domain below `b`, the decoders `dec D` and `dec D'` agree as soon as `D` and `D'` agree on the
@@ -17,8 +16,8 @@ domains built from cuts (`cut b`, the names of rank below `b`) and namespaces of
 * The resulting extensions of worlds: a larger cut (`subWorld_cut`) and a larger cut with an
   interpretation that agrees below the smaller one (`subWorld_cut_dec`).
 
-The order on worlds and the locality of the decoder are the metatheory behind the level layer
-(`NoStepIndex/ProgramLogic/Level/Level.lean`); a program proof uses levels and interfaces. -/
+These extensions weaken a judgment over a cut to a larger cut (`ProgramLogic/Level/WeakestPre.lean`)
+and change the interpretation of the names above a rank (`ProgramLogic/Formula/Formula.lean`). -/
 
 noncomputable section
 
@@ -26,20 +25,6 @@ namespace NoStepIndex
 open Iris Iris.BI Registry
 
 universe u v
-
-/-! ## Domains -/
-
-section domains
-
-variable {I : Type u} [Rank I] {r b : I} {N : Name → Prop}
-
-/-- The host domain of an invariant of rank `r` (the cut at `r` and a namespace of rank `r`) is
-in every cut above `r`. -/
-theorem union_cut_nspace_subset_cut (h : r < b) :
-    NSet.Subset (NSet.union (cut r) (nspace r N)) (cut b) :=
-  fun k hk => hk.elim (fun hk => cut_mono (Rank.le_of_lt h) k hk) (nspace_subset_cut h k)
-
-end domains
 
 /-! ## Locality of the decoder in the tower -/
 

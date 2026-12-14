@@ -1,18 +1,15 @@
 import NoStepIndex.Model.Order.BIFix
 import NoStepIndex.Model.Knowledge.Cut
-import NoStepIndex.Model.Knowledge.Robust
 
 /-! # Consistent knowledge, in the logic
 
-`NoStepIndex/Model/Knowledge/Knowledge.lean` and `NoStepIndex/Model/Knowledge/Cut.lean` on the
-lattice of families of propositions, with their laws stated as entailments
-(`docs/consistent-knowledge.md`, §2.1).
+`Model/Knowledge/Knowledge.lean` and `Model/Knowledge/Cut.lean` on the lattice of families of
+propositions, with their laws stated as entailments (`docs/consistent-knowledge.md`, §2.1).
 
 A *knowledge* is a family `G : C → PROP` over a type `C` of claims, and `V G c` says that the
 claim `c` is *valid at* `G`. Nothing is asked of `V`: it may use `G` on both sides of a wand, as
 a weakest precondition uses the decoder of world satisfaction, so the equation `G c ⊣⊢ V G c`
-need not have a solution (`no_negative_fixpoint`,
-`NoStepIndex/Examples/Model/Basics/NegativeFixpoint.lean`).
+need not have a solution (`no_negative_fixpoint`, `Examples/Model/Basics/NegativeFixpoint.lean`).
 
 `known V`, what is known for `V` in the open world, is the meet of the knowledges that `V`
 generates (`Lattice.known`; `Lattice.Generated`: the least class closed under `V` and under
@@ -31,26 +28,24 @@ contain the family (`known_coind`; for one claim, `known_fix`; along a map of cl
 `known_coind_map`, which is how a library proves its claims inside a larger type of claims).
 Only the inclusion `known ≤ V known` holds in general, since `V` need not have a fixed point; it
 is an equivalence where `V` is monotone on the global knowledges (`known_exact`). For a monotone
-`V`, `known` is the greatest fixed point (`known_eq_gfp`,
-`NoStepIndex/Model/Regimes/BIMonotone.lean`).
+`V`, `known` is the greatest fixed point (`Lattice.known_generated_eq_gfp`,
+`Model/Knowledge/Monotone.lean`).
 
 What a proof of a claim knows of the knowledge `G` it is proved against is that it is generated:
 it contains what is known, and it has every property that `V` and meets preserve
 (`generated_mem`: induction on the generation). In the tower such a property is that the
-knowledge fits at a rank (`NoStepIndex/Model/Combined/Support.lean`). What is known among any
-class of admissible knowledges that is closed under `V` and under meets (`Lattice.knownAmong`,
-`NoStepIndex/Model/Knowledge/Robust.lean`) is known (`le_known`): nothing is gained from another
-choice of the class, so the logic has no parameter for it.
+knowledge fits at a rank (`Model/Combined/Support.lean`). No other class of admissible
+knowledges that is closed under `V` and under meets knows more (`Lattice.knownAmong_le_known`,
+`Model/Knowledge/Robust.lean`), so the logic has no parameter for it.
 
 `knownAt u V` is what is known for `V` in the world closed at the cut `u` (`Lattice.knownAt`). Its
-rules are those of Theorem 2 of the note (§1.3): it is in the cut (`knownAt_le`); it is
-consistent, so its claims unfold (`knownAt_elim`); a family inside the cut is known if each of its
-claims is valid at every global knowledge of the closed world that contains the family, read below
-the cut (`knownAt_coind`); a consistent knowledge is what is known in the world closed at itself
-(`knownAt_self`); the open world is `known` (`knownAt_top`); and it unfolds exactly as soon as its
-validity entails it (`knownAt_exact`). Storage at a rank, the rule that needs the tower, is
-`fits_knownAt` (`NoStepIndex/Model/Combined/Support.lean`); what it is for a monotone validity,
-`NoStepIndex/Model/Regimes/BIMonotone.lean`. -/
+rules are those of Theorem 2 of `docs/consistent-knowledge.md` (§1.3): it is in the cut
+(`knownAt_le`); it is consistent, so its claims unfold (`knownAt_elim`); a family inside the cut
+is known if each of its claims is valid at every global knowledge of the closed world that
+contains the family, read below the cut (`knownAt_coind`); a consistent knowledge is what is
+known in the world closed at itself (`knownAt_self`); the open world is `known` (`knownAt_top`);
+and it unfolds exactly as soon as its validity entails it (`knownAt_exact`). Storage at a rank,
+the rule that needs the tower, is `fits_knownAt` (`Model/Combined/Support.lean`). -/
 
 namespace NoStepIndex
 open Iris BI
@@ -135,13 +130,6 @@ theorem known_iff (c : C) : known V c ⊣⊢ iprop(∀ G, ⌜Generated V G⌝ �
 theorem known_exact (hV : ∀ G, Generated V G → ∀ c, V (known V) c ⊢ V G c) (c : C) :
     known V c ⊣⊢ V (known V) c :=
   ⟨known_elim c, known_intro fun G hG => hV G hG c⟩
-
-/-- **Nothing is gained from another class of admissible knowledges.** What is known among a
-class that is closed under meets of families and under `V` (`Lattice.knownAmong`) is known. -/
-theorem le_known {adm : (C → PROP) → Prop}
-    (hS : ∀ s : (C → PROP) → Prop, (∀ X, s X → adm X) → adm (Lattice.sInf s))
-    (hV : ∀ G, adm G → adm (V G)) (c : C) : Lattice.knownAmong adm V c ⊢ known V c :=
-  Lattice.knownAmong_le_known hS hV c
 
 end NoStepIndex
 

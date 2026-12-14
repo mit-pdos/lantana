@@ -5,11 +5,10 @@ import NoStepIndex.Model.Ghost.Base
 
 /-! # The heap in the tower
 
-The model of the heap interface `HeapG` (`NoStepIndex/Model/Heap/Heap.lean`) in the propositions of
-the tower, for any base `B` that has the heap algebra `HeapCam Loc Val`
-(`NoStepIndex/Model/Heap/HeapCam.lean`) as a component (`HeapIn Loc Val B`, a component in the sense
-of `NoStepIndex/Model/Ghost/Base.lean` from which the types of locations and values are read), and
-any ghost state `GF`:
+The model of the heap interface `HeapG` (`Model/Heap/Heap.lean`) in the propositions of the tower,
+for any base `B` that has the heap algebra `HeapCam Loc Val` (`Model/Heap/HeapCam.lean`) as a
+component (`HeapIn Loc Val B`, a component in the sense of `Model/Ghost/Base.lean` from which the
+types of locations and values are read), and any ghost state `GF`:
 
 * `heapInterp σ` owns `HeapCam.auth σ`: the authority of `σ` at every location;
 * `pointsToFrac l q v` owns `HeapCam.fragFrac l q v`, and so `pointsTo l v` (the fraction `1`)
@@ -26,8 +25,7 @@ distinct locations allocated in `σ`, the valid element `HeapCam.auth σ • Hea
 owns the heap interpretation of `σ` and the points-to assertions of `ls`
 (`ownBaseIn_heapInit`). At a base that is a product `HeapCam Loc Val × G`, the valid base
 `heapInit σ ls g` owns these and the element `g` of `G` (`ownBase_heapInit`);
-`exists_heap_init_one` is the case of one cell. From these, points-to assertions of different
-values do not entail each other (`not_pointsTo_entails`). -/
+`exists_heap_init_one` is the case of one cell. -/
 
 noncomputable section
 
@@ -88,19 +86,6 @@ instance instHeapG : HeapG (IProp I B GF) Loc Val where
     (ownBaseIn_update
       (HeapCam.auth_alloc_update hσ (Heap.set_self σ l _) fun _ h => Heap.set_of_ne σ _ h)).trans <|
         bupd_mono ownBaseIn_op.1
-
-variable {σ : Heap Loc Val} {l : Loc} {v : Val}
-
-/-- The unfolding of the heap interpretation. -/
-theorem heapInterp_eq :
-    (HeapG.heapInterp σ : IProp I B GF) = ownBaseIn (HeapCam.auth σ) := rfl
-
-/-- The unfolding of the fractional points-to assertion. -/
-theorem pointsToFrac_eq (q : Qp) :
-    (HeapG.pointsToFrac l q v : IProp I B GF) = ownBaseIn (HeapCam.fragFrac l q v) := rfl
-
-/-- The unfolding of the points-to assertion. -/
-theorem pointsTo_eq : (HeapG.pointsTo l v : IProp I B GF) = ownBaseIn (HeapCam.frag l v) := rfl
 
 end Instance
 
@@ -241,16 +226,6 @@ theorem exists_heap_init_one {l : Loc} {v : Val} (hσ : σ l = some v) :
   isplitl [HSI]
   · iexact HSI
   · iexact Hl
-
-/-- Points-to assertions of different values do not entail each other: the valid world of the
-heap that holds `v` at `l` owns `l ↦ v`, and its authority disagrees with `l ↦ w`. -/
-theorem not_pointsTo_entails {l : Loc} {v w : Val} (h : v ≠ w) :
-    ¬((HeapG.pointsTo l v : IProp I (HeapCam Loc Val × G) GF) ⊢ HeapG.pointsTo l w) := by
-  intro hvw
-  obtain ⟨b, hb, hinit⟩ := exists_heap_init_one (I := I) (G := G) (GF := GF)
-    (σ := fun _ => some v) (l := l) rfl
-  have H := hinit.trans ((sep_mono_right hvw).trans HeapG.pointsTo_lookup)
-  exact h (Option.some.inj (H _ ⟨World.base_valid_iff.2 hb, ord_refl _⟩).1)
 
 end InitProd
 

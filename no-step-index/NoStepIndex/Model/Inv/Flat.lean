@@ -4,15 +4,15 @@ import NoStepIndex.Model.Inv.Plain
 
 /-! # Invariants on a flat world
 
-A model of the registry interface (`NoStepIndex/Model/Inv/Registry.lean`) with no tower of ranks.
+A model of the registry interface (`Model/Inv/Registry.lean`) with no tower of ranks.
 The world is `FlatWorld B K = B × (Nat → Cell K)`, for any unital resource algebra `B`, the base
 (a heap, for instance), and any type `K` of labels: the base and, for every natural number, the
-registry cell (`NoStepIndex/Model/Inv/Cell.lean`) of the invariant of that name. The propositions
+registry cell (`Model/Inv/Cell.lean`) of the invariant of that name. The propositions
 are the upward-closed predicates on the world, `FlatProp B K = Pred (FlatWorld B K)`.
 
-* `ownB b` and `ownR x` own a base resource and a family of cells. They compose, are valid,
-  update and are persistent separately (`ownB_op`, `ownB_valid`, `ownB_update`, `ownR_op`,
-  `ownR_valid`, `ownR_update`).
+* `ownB b` and `ownR x` own a base resource and a family of cells. They compose, are valid and
+  update separately (`ownB_op`, `ownB_valid`, `ownB_update`, `ownR_op`, `ownR_valid`,
+  `ownR_update`).
 * `instRegistry`: the registry `Registry (FlatProp B K) Nat K`. A name admits every label, and
   every atom owns cells: one cell (`single`), the enabled tokens of a mask (`enF`), the
   unregistered cells of a domain (`pendF`). All eleven laws hold.
@@ -25,7 +25,7 @@ before its propositions. The decoder `d : K → FlatProp B K` is not part of the
 parameter of world satisfaction, chosen after the world and free to mention the atoms of the
 registry, so the invariant rules (`inv_alloc`, `inv_acc`) and adequacy hold at every decoder.
 
-What this gives up next to the tower (`NoStepIndex/Model/InvTower/Registry.lean`) is native
+What this gives up next to the tower (`Model/InvTower/Registry.lean`) is native
 storage. Labels are first-order: `K` is given before the propositions and does not contain them,
 and an invariant holds only what the decoder gives its label. So there is no storage of a
 proposition chosen by a client: a proposition is stored only if the decoder already gives it to
@@ -75,13 +75,6 @@ theorem ownB_valid : (ownB b : FlatProp B K) ⊢ ⌜✓ b⌝ :=
 /-- A frame-preserving update of the base. -/
 theorem ownB_update (h : b ~~> b') : (ownB b : FlatProp B K) ⊢ |==> ownB b' :=
   bupd_ownM_update (Update.prod (b, unit) h Update.id)
-
-/-- The unit of the base is owned. -/
-theorem ownB_unit : ⊢ (ownB (unit : B) : FlatProp B K) := ownM_unit_emp.2
-
-/-- Ownership of a persistent base resource is persistent. -/
-instance ownB_persistent [CoreId b] : Persistent (ownB b : FlatProp B K) :=
-  inferInstanceAs (Persistent (ownM ((b, unit) : FlatWorld B K)))
 
 /-- Ownership of a composition of cells is the separating conjunction. -/
 theorem ownR_op : (ownR (x • y) : FlatProp B K) ⊣⊢ ownR x ∗ ownR y := by
@@ -314,12 +307,6 @@ theorem initW_holds {b : B} {S : NSet Nat} (hb : ✓ b) :
     (iprop(ownB b ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) :
       FlatProp B K).holds (initW b S) :=
   ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩
-
-/-- The initial world satisfies ownership of its base, world satisfaction at any decoder with no
-name registered, and the enabled tokens of the whole domain. -/
-theorem initW_holds_wsat {b : B} {S : NSet Nat} {d : K → FlatProp B K} (hb : ✓ b) :
-    (iprop(ownB b ∗ wsat S d ∗ Registry.ownE S) : FlatProp B K).holds (initW b S) :=
-  entails_iff.mp (sep_mono_right (sep_mono_left wsat_of_pend)) _ (initW_holds hb)
 
 /-- **Adequacy of masked updates**, at any decoder and ending at any mask: a pure fact proved
 under a masked update over the domain `S`, from the full mask `S`, from ownership of a valid base,

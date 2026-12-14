@@ -3,34 +3,28 @@ import NoStepIndex.Model.Tower.Floor
 
 /-! # What fits at a cut
 
-The cut at `b` is the set of the names of rank below `b` (`cut`,
-`NoStepIndex/Model/Tower/IProp.lean`). This file shows that the invariant machinery over the cut at
-`b` only observes the world below `b`
-(`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4 and §5). It builds on the
-registry of the tower (`NoStepIndex/Model/InvTower/Registry.lean`), its decoder
-(`NoStepIndex/Model/Ghost/Labels.lean`) and the floor (`NoStepIndex/Model/Tower/Floor.lean`), and
-mentions no program:
+The cut at `b` is the set of the names of rank below `b` (`cut`, `Model/InvTower/Registry.lean`).
+This file shows that the invariant machinery over the cut at `b` only observes the world below `b`
+(`docs/two-foundations.md` §2), and mentions no program:
 
 * the registry's atoms of names below `b` (`fits_tag`, `fits_ownE`, `fits_ownD`, `fits_pend`)
   and invariants in a namespace below `b` (`fits_inv`); conversely the floor at `r` of a
-  proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`),
-  so such a proposition, if satisfiable, does not fit at `r` (`not_fits_of_entails_exists_tag`,
-  and `not_fits_of_entails_tag` when the name is known);
+  proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`);
 * world satisfaction over the cut at `b`, at the decoder of a stratified interpretation
   (`fits_wsat`): each registered name has a rank `r < b` and its decoded label fits at
   `Rank.succ r ≤ b`;
 * masked updates over the cut at `b` with masks below `b` (`fits_fupd`).
 
 So a masked update over a cut can be stored in an invariant at that cut or above. It is then
-reused over any larger domain (`fupd_mono_domain`, `NoStepIndex/Model/Inv/FUpd.lean`), in particular
-over a larger cut and over the whole domain `NSet.univ` (`fupd_cut_mono`, `fupd_cut_univ`).
+reused over any larger domain (`fupd_mono_domain`, `Model/Inv/FUpd.lean`), in particular over a
+larger cut (`fupd_cut_mono`).
 
-Finally rank inference (`HasRank`, `NoStepIndex/Model/Tower/HasRank.lean`) is extended to masked
+Finally rank inference (`HasRank`, `Model/Tower/HasRank.lean`) is extended to masked
 updates over a cut `cut a`: the rank found is the maximum of `a` and the rank of the postcondition,
 provided the masks are below `a` (`MaskBelow`, found by instance search for the masks built from
 `cut a` by difference and union; `HasRank.fupd`).
 
-The same for weakest preconditions over a cut is in `NoStepIndex/ProgramLogic/Level/WeakestPre.lean`. -/
+The same for weakest preconditions over a cut is in `ProgramLogic/Level/WeakestPre.lean`. -/
 
 noncomputable section
 
@@ -57,10 +51,6 @@ theorem cut_subset_univ (a : I) : NSet.Subset (cut a) NSet.univ :=
 /-- A masked update over a cut is one over any larger cut. -/
 theorem fupd_cut_mono (h : a ≤ b) : fupd (cut a) d E₁ E₂ P ⊢ fupd (cut b) d E₁ E₂ P :=
   fupd_mono_domain (cut_mono h)
-
-/-- A masked update over a cut is one over the whole domain. -/
-theorem fupd_cut_univ : fupd (cut a) d E₁ E₂ P ⊢ fupd NSet.univ d E₁ E₂ P :=
-  fupd_mono_domain (cut_subset_univ a)
 
 end CutMono
 
@@ -101,28 +91,6 @@ theorem floor_of_entails_exists_tag {r : I} {P : IProp I B GF}
   have h'' := h' k.2
   rw [RegF.single_self] at h''
   exact (Cell.not_tag_ord_unit x h'').elim
-
-/-- A proposition that holds somewhere and owns a tag of some name of rank `r` (as an invariant
-handle in a namespace of rank `r` does) does not fit at `r`: it would be its own floor at `r`,
-which is `False` (`floor_of_entails_exists_tag`). -/
-theorem not_fits_of_entails_exists_tag {r : I} {P : IProp I B GF}
-    (hP : P ⊢ ∃ (k : IName I) (c : Label I B GF U), ⌜k.1 = r⌝ ∧ Registry.tag k c)
-    {w : World I B GF} (hw : P.holds w) : ¬Fits r P := fun hF => by
-  have h := floor_of_entails_exists_tag hP
-  rw [floor_of_fits hF] at h
-  exact Pred.false_holds (h _ hw)
-
-/-- A proposition that holds somewhere and owns a tag of the name `k` does not fit at the rank of
-`k`: the tag lives in the registry of rank `k.1`, which the projection below `k.1` forgets. So
-such a proposition is the lift of no raw predicate of rank `k.1` (`Fits.iff_exists_lift`). -/
-theorem not_fits_of_entails_tag {P : IProp I B GF} (hP : P ⊢ ∃ c, Registry.tag k c)
-    {w : World I B GF} (hw : P.holds w) : ¬Fits k.1 P := by
-  refine not_fits_of_entails_exists_tag (hP.trans ?_) hw
-  iintro ⟨%c, Ht⟩
-  iexists k, c
-  isplit
-  · ipureintro; rfl
-  · iexact Ht
 
 /-- The disabled token of a name below `b` fits at `b`. -/
 theorem fits_ownD (hk : k.1 < b) : Fits b (Registry.ownD (PROP := IProp I B GF) k) :=

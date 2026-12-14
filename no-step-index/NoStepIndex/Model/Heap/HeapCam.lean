@@ -29,9 +29,8 @@ location), `HeapCam.fragFrac l q v` (the fragment of fraction `q` of `l`) and `H
 whole fragments of the locations of `ls` at their content in `σ`). The laws are the ones the heap
 interface needs: lookup at any fraction (`HeapCam.lookup_of_valid_auth_op_fragFrac`), validity of
 the fraction (`HeapCam.fragFrac_valid_iff`), agreement (`HeapCam.eq_of_valid_fragFrac_op_fragFrac`),
-split and combine (`HeapCam.fragFrac_op_fragFrac`), exclusivity of the whole fragment
-(`HeapCam.not_valid_frag_op_frag`) and two frame-preserving updates at fraction `1`
-(`HeapCam.auth_op_frag_update`, `HeapCam.auth_alloc_update`). -/
+split and combine (`HeapCam.fragFrac_op_fragFrac`) and two frame-preserving updates at fraction
+`1` (`HeapCam.auth_op_frag_update`, `HeapCam.auth_alloc_update`). -/
 
 noncomputable section
 
@@ -192,12 +191,8 @@ variable {Val : Type v} {x y : HCell Val} {o : Option Val} {q q₁ q₂ : Qp} {v
 
 theorem op_eq (x y : HCell Val) : x • y = HCell.op x y := rfl
 
-theorem valid_iff : ✓ x ↔ HCell.Valid x := .rfl
-
 /-- The algebra is discrete: step-indexed validity is validity. -/
 theorem validN_iff : ✓{n} x ↔ ✓ x := .rfl
-
-theorem unit_eq : (ORA.unit : HCell Val) = empty := rfl
 
 theorem auth_op_frag (o : Option Val) (q : Qp) (v : Val) : auth o • frag q v = both o q v := rfl
 
@@ -217,12 +212,6 @@ theorem eq_of_valid_frag_op_frag (h : ✓ (frag q₁ v • frag q₂ w : HCell V
   · exact hvw
   · rw [op_eq, op_frag_frag, ite_eq_right hvw] at h
     exact h.elim
-
-/-- The whole fragment is exclusive. -/
-theorem not_valid_frag_one_op_frag : ¬✓ (frag 1 v • frag q w : HCell Val) := fun h => by
-  obtain rfl := eq_of_valid_frag_op_frag h
-  rw [frag_op_frag, valid_iff] at h
-  exact qp_not_one_add_le_one q h
 
 /-- The only frame compatible with an authority and the whole fragment is the unit. -/
 theorem eq_empty_of_valid_both_op (h : ✓ (both o 1 v • x)) : x = empty := by
@@ -275,17 +264,8 @@ def frags (σ : Loc → Option Val) (ls : List Loc) : HeapCam Loc Val :=
     else HCell.empty
 
 variable {σ σ' : Loc → Option Val} {l l' : Loc} {q q₁ q₂ : Qp} {v w : Val} {ls : List Loc}
-  {x y : HeapCam Loc Val} {n : SI}
 
 theorem op_apply (x y : HeapCam Loc Val) (l : Loc) : (x • y) l = x l • y l := rfl
-
-theorem unit_apply (l : Loc) : (ORA.unit : HeapCam Loc Val) l = HCell.empty := rfl
-
-/-- Validity is pointwise. -/
-theorem valid_iff : ✓ x ↔ ∀ l, ✓ x l := .rfl
-
-/-- The algebra is discrete: step-indexed validity is validity. -/
-theorem validN_iff : ✓{n} x ↔ ✓ x := .rfl
 
 theorem auth_apply (σ : Loc → Option Val) (l : Loc) :
     (auth σ : HeapCam Loc Val) l = HCell.auth (σ l) := rfl
@@ -316,10 +296,6 @@ theorem fragFrac_valid_iff : ✓ (fragFrac l q v : HeapCam Loc Val) ↔ ✓ q :=
     · subst e; rw [fragFrac_apply_self, HCell.frag_valid_iff]; exact h
     · rw [fragFrac_apply_of_ne e]; trivial
 
-/-- A whole fragment is valid. -/
-theorem frag_valid (l : Loc) (v : Val) : ✓ (frag l v : HeapCam Loc Val) :=
-  fragFrac_valid_iff.mpr Qp.valid_one
-
 /-- Split and combine: fragments of one location and one value add their fractions. -/
 theorem fragFrac_op_fragFrac (l : Loc) (q₁ q₂ : Qp) (v : Val) :
     (fragFrac l q₁ v • fragFrac l q₂ v : HeapCam Loc Val) = fragFrac l (q₁ + q₂) v :=
@@ -344,16 +320,6 @@ theorem lookup_of_valid_auth_op_fragFrac (h : ✓ (auth σ • fragFrac l q v)) 
 /-- Lookup: the authority and the whole fragment of `l` agree on the content of `l`. -/
 theorem lookup_of_valid_auth_op_frag (h : ✓ (auth σ • frag l v)) : σ l = some v :=
   lookup_of_valid_auth_op_fragFrac h
-
-/-- The whole fragment of a location excludes every other fragment of it. -/
-theorem not_valid_frag_op_fragFrac : ¬✓ (frag l v • fragFrac l q w : HeapCam Loc Val) := fun h => by
-  have hl := h l
-  rw [op_apply, frag_apply_self, fragFrac_apply_self] at hl
-  exact HCell.not_valid_frag_one_op_frag hl
-
-/-- The whole fragments of one location are exclusive. -/
-theorem not_valid_frag_op_frag : ¬✓ (frag l v • frag l w : HeapCam Loc Val) :=
-  not_valid_frag_op_fragFrac
 
 /-- Update: the content of a location is replaced by the owner of its whole fragment. The new
 heap `σ'` holds `w` at `l` and agrees with `σ` elsewhere. -/

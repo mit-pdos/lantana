@@ -5,14 +5,12 @@ import NoStepIndex.Model.Inv.FUpd
 An invariant is a registered name together with its label: `tag k c` at a raw name `k`, or
 `inv N c` (some name of the namespace `N` carries the label `c`). Its meaning is given by the
 decoder `d` of the world satisfaction it is opened against: opening yields the body `d c`
-itself, with no later (`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §4).
+itself, with no later (`docs/two-foundations.md` §2).
 
 * `inv_acc_raw`: the accessor of a raw name.
 * `inv_alloc`: allocate an invariant in a namespace, from its body.
 * `inv_alloc_dep`: allocate a name whose label depends on the name, establishing the body after
-  the name and its tag are known (`docs/positive-recursion-and-wp-inside-invariants.md`, §3: a
-  self-referential label needs the name first).
-* `inv_alloc_open`: allocate an invariant open, its body given when it is closed.
+  the name and its tag are known (a self-referential label needs the name first).
 * `inv_acc`: the accessor of an invariant in a namespace.
 
 The closing examples show the proof-mode use: open with `imod`, use the body, close. -/
@@ -75,12 +73,6 @@ omit [BIAffine PROP] in
 instance inv_persistent (N : NSet Nm) (c : K) : Persistent (inv (PROP := PROP) N c) := by
   unfold inv; infer_instance
 
-omit [BIAffine PROP] in
-/-- An invariant in a namespace is one in any larger namespace. -/
-theorem inv_mono {N N' : NSet Nm} {c : K} (h : NSet.Subset N N') :
-    inv (PROP := PROP) N c ⊢ inv N' c :=
-  exists_mono fun k => sep_mono_left (pure_mono (h k))
-
 /-- Name-dependent allocation in the namespace `N` (in the style of Iris's
 `own_alloc_cofinite_dep`): the label `c k` may depend on the fresh name `k`, and the body
 `d (c k)` is established only once the name and its tag are known. The result is the tag itself,
@@ -113,55 +105,6 @@ theorem inv_alloc {E N : NSet Nm} {c : K}
   refine Entails.trans ?_ (inv_alloc_dep (fun _ => c) hfresh)
   iintro Hd %_ %_ _
   iexact Hd
-
-/-- Allocate an invariant in the namespace `N`, enabled in the mask `E`, open: the fresh name is
-registered with the label `c`, and the body `d c` is given only when it is closed. -/
-theorem inv_alloc_open {E N : NSet Nm} {c : K}
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k c)
-    (hNE : NSet.Subset N E) :
-    ⊢ fupd S d E (NSet.diff E N) iprop(inv N c ∗ (d c -∗ fupd S d (NSet.diff E N) E emp)) := by
-  have hfresh' : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ (S k ∧ N k) ∧ admits (PROP := PROP) k c :=
-    fun l => let ⟨k, hkl, hkS, hkN, ha⟩ := hfresh l; ⟨k, hkl, hkS, ⟨hkS, hkN⟩, ha⟩
-  have hE := ownE_diff_sep (PROP := PROP) hNE
-  unfold fupd inv
-  iintro ⟨Hw, HE⟩
-  imod ownI_alloc_open (fun k => S k ∧ N k) hfresh' $$ Hw with ⟨%k, %hk, Hw, #Htag, HD⟩
-  obtain ⟨hkS, hkN⟩ := hk
-  have hN := ownE_diff_sep (PROP := PROP) (NSet.single_subset hkN)
-  icases hE.1 $$ HE with ⟨HE, HN⟩
-  icases hN.1 $$ HN with ⟨HN, Hk⟩
-  ispecialize Hw $$ Hk
-  imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE]
-  · iexact HE
-  isplitr [HN HD]
-  · iexists k
-    isplitr
-    · ipureintro; exact hkN
-    · iexact Htag
-  iintro Hd ⟨Hw, HE⟩
-  icases ownI_close hkS $$ [Hw Hd HD] with ⟨Hw, Hk⟩
-  · isplitl [Hw]
-    · iexact Hw
-    isplitr
-    · iexact Htag
-    isplitl [Hd]
-    · iexact Hd
-    · iexact HD
-  imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HE HN Hk]
-  · iapply hE.2
-    isplitl [HE]
-    · iexact HE
-    iapply hN.2
-    isplitl [HN]
-    · iexact HN
-    · iexact Hk
-  · itrivial
 
 /-- The accessor of an invariant in the namespace `N`, contained in the domain and enabled in the
 mask `E`: open it to obtain the body `d c` and a way to close it. -/
