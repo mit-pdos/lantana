@@ -15,7 +15,7 @@ correspondence between them (`NoStepIndex/ProgramLogic/Formula/Code.lean`):
 * the reading of the formula at a global knowledge is the meaning, a projection of the code
   (`cells_read`).
 
-Every claim of the list is in a positive position: the code moves along the policy with every
+Every claim of the list is in a positive position: the code moves along the polarity with every
 claim positive (`moves_cells`, by induction on the list, from the rules of
 `NoStepIndex/ProgramLogic/Formula/Replacement.lean`). So it is withdrawn from what is known with
 no bridge (`withdraw_cells`, `Level.positive`): every claim of the list becomes its plain weakest
@@ -27,7 +27,7 @@ precondition at what is known. And it is monotone from what is known to every gl
 | a cell of the claims `c`, the code of a list of cells | `cell`, `cells` |
 | its two equations, by computation | `cells_nil`, `cells_cons` |
 | its reading at a global knowledge | `cells_read` |
-| the policy with every claim positive, and the code moves along it | `allPositive`, `moves_cells` |
+| the polarity with every claim positive; the code moves along it | `allPositive`, `moves_cells` |
 | withdrawn from what is known with no bridge | `withdraw_cells` |
 | monotone from what is known to every global knowledge | `cells_global` | -/
 
@@ -70,10 +70,10 @@ theorem cells_read (G : Know) (hG : Global G) (ls : List Loc) :
     level.eval G (cells c ls).form = (cells c ls).pred G :=
   (cells c ls).read G hG
 
-/-- The policy with every claim positive and none negative. -/
-def allPositive : Policy C := ⟨fun _ => True, fun _ => False⟩
+/-- The polarity with every claim positive and none negative. -/
+def allPositive : Polarity C := ⟨fun _ => True, fun _ => False⟩
 
-/-- **A list of cells moves along the policy with every claim positive**, by induction on the
+/-- **A list of cells moves along the polarity with every claim positive**, by induction on the
 list: a native leaf, and a cell next to the rest. -/
 theorem moves_cells (ls : List Loc) : Moves allPositive (cells c ls).pred := by
   induction ls with

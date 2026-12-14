@@ -7,19 +7,19 @@ import NoStepIndex.ProgramLogic.Knowledge.Replacement
 Replacement (`NoStepIndex/ProgramLogic/Knowledge/Replacement.lean`) applied to the codes of a
 level (`NoStepIndex/ProgramLogic/Formula/Code.lean`). The meaning of a code `p` is a predicate of
 the knowledge (`p.pred`), so `Moves s p.pred` says which knowledge may replace another in it,
-along a policy `s` over the claims of the level. Replacement is a judgment outside the syntax: a
+along a polarity `s` over the claims of the level. Replacement is a judgment outside the syntax: a
 code is interpreted whether or not its meaning moves, and moving it neither proves it nor
 introduces a claim. The rules below are the rules of that file at the meanings that the
 constructors compute, one per constructor, so that a user composes them along the shape of a code
 without naming a predicate.
 
-* A native leaf and a fact move along every policy (`Encoded.moves_native`,
+* A native leaf and a fact move along every polarity (`Encoded.moves_native`,
   `Encoded.moves_fact`), and so does **the handle of a code, whatever its child**
   (`Encoded.moves_inv`): it observes the formula of the child and not its meaning
   (`handlesAlgebra`, `NoStepIndex/ProgramLogic/Formula/Invariants.lean`), so its meaning does not
   depend on the knowledge.
-* A call leaf moves along a policy where its claim is positive (`Encoded.moves_call`).
-* The connectives move where their children do, the left of a wand along the flipped policy
+* A call leaf moves along a polarity where its claim is positive (`Encoded.moves_call`).
+* The connectives move where their children do, the left of a wand along the flipped polarity
   (`Encoded.moves_sep`, `Encoded.moves_wand`, `Encoded.moves_disj`, `Encoded.moves_box`); the
   quantifiers where their bodies do at every element (`Encoded.moves_forall`,
   `Encoded.moves_exists`, and over a type of data `Encoded.moves_forallData`,
@@ -63,7 +63,7 @@ second move after the run (`NoStepIndex/Examples/ProgramLogic/Formula/Decorator.
 | a native leaf, a call leaf where its claim is positive | `Encoded.moves_native`, `moves_call` |
 | the handle of a code, whatever its child | `Encoded.moves_inv` |
 | a fact, `∗`, `∨`, `□` | `Encoded.moves_fact`, `moves_sep`, `moves_disj`, `moves_box` |
-| a wand, its left side along the flipped policy | `Encoded.moves_wand` |
+| a wand, its left side along the flipped polarity | `Encoded.moves_wand` |
 | the quantifiers over a binder code | `Encoded.moves_forall`, `moves_exists` |
 | the quantifiers over a type of data | `Encoded.moves_forallData`, `moves_existsData` |
 | the derived codes | `Encoded.moves_bigSep`, `moves_lateChoice`, `moves_cell` |
@@ -102,13 +102,13 @@ local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
 /-! ## Leaves, and the handle of a code -/
 
 namespace Encoded
-variable {L : Level Mask Expr Val S B GF r} {s : Policy Cl}
+variable {L : Level Mask Expr Val S B GF r} {s : Polarity Cl}
 
-/-- **A native leaf** moves along every policy: its meaning does not depend on the knowledge. -/
+/-- **A native leaf** moves along every polarity: its meaning does not depend on the knowledge. -/
 theorem moves_native (R : IProp I B GF) (hR : Fits r R) : Moves s (native (L := L) R hR).pred :=
   Moves.const R
 
-/-- **A call leaf** moves along a policy where its claim is positive. -/
+/-- **A call leaf** moves along a polarity where its claim is positive. -/
 theorem moves_call {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)] {c : Cl}
     (hc : s.pos c) : Moves s (call (L := L) c).pred :=
   Moves.claim hc
@@ -129,9 +129,9 @@ theorem move_read {p : Encoded L} (hp : Moves s p.pred) {Q : IProp I B GF} {G G'
 
 end Encoded
 
-/-- **The handle of a code moves along every policy, whatever its child**: it observes the formula
+/-- **The handle of a code moves along every polarity, whatever its child**: it observes the formula
 of the child and not its meaning, so its meaning does not depend on the knowledge. -/
-theorem Encoded.moves_inv {L : Level Mask Expr Val S B GF r} [Handles L] {s : Policy Cl}
+theorem Encoded.moves_inv {L : Level Mask Expr Val S B GF r} [Handles L] {s : Polarity Cl}
     (p : Encoded L) (N : Name → Prop) : Moves s (p.inv N).pred :=
   Moves.const _
 
@@ -139,11 +139,11 @@ theorem Encoded.moves_inv {L : Level Mask Expr Val S B GF r} [Handles L] {s : Po
 
 section Logic
 variable {Code : Type (max u v l)} {El : Type (max u v l) → Code → Type (max u v l)}
-  {L : Level Mask Expr Val S B GF r} [Connectives L El] {s : Policy Cl}
+  {L : Level Mask Expr Val S B GF r} [Connectives L El] {s : Polarity Cl}
 
 namespace Encoded
 
-/-- **A fact** moves along every policy. -/
+/-- **A fact** moves along every polarity. -/
 theorem moves_fact (φ : Prop) : Moves s (fact (L := L) φ).pred :=
   Moves.pure φ
 
@@ -153,7 +153,7 @@ theorem moves_sep {p q : Encoded L} (hp : Moves s p.pred) (hq : Moves s q.pred) 
   Moves.sep hp hq
 
 /-- **A wand** moves where its right side moves and its left side moves along the flipped
-policy. -/
+polarity. -/
 theorem moves_wand {p q : Encoded L} (hp : Moves s.flip p.pred) (hq : Moves s q.pred) :
     Moves s (p.wand q).pred :=
   Moves.wand hp hq
@@ -189,14 +189,14 @@ theorem moves_bigSep {α : Type _} {p : α → Encoded L} {xs : List α}
 section Call
 variable {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
 
-/-- **Guarded claims chosen at the call** move along a policy where all their claims are
+/-- **Guarded claims chosen at the call** move along a polarity where all their claims are
 positive. -/
 theorem moves_lateChoice {t : Code} {R : El (Carrier B GF r) t → IProp I B GF}
     {hR : ∀ x, Fits r (R x)} {c : El (Carrier B GF r) t → Cl} (hc : ∀ x, s.pos (c x)) :
     Moves s (lateChoice (L := L) t R hR c).pred :=
   moves_forall fun x => moves_wand (moves_native _ _) (moves_call (hc x))
 
-/-- **A cell of claims** moves along a policy where all its claims are positive. -/
+/-- **A cell of claims** moves along a polarity where all its claims are positive. -/
 theorem moves_cell {t n : Code} {R : El (Carrier B GF r) t → IProp I B GF}
     {hR : ∀ f, Fits r (R f)} {c : El (Carrier B GF r) t → El (Carrier B GF r) n → Cl}
     (hc : ∀ f m, s.pos (c f m)) : Moves s (cell (L := L) t n R hR c).pred :=
@@ -212,7 +212,7 @@ end Logic
 /-! ## Withdraw and deposit at a level -/
 
 section Level
-variable (L : Level Mask Expr Val S B GF r) {s : Policy Cl}
+variable (L : Level Mask Expr Val S B GF r) {s : Polarity Cl}
 
 /-- **The plain weakest precondition at what is known** of each claim of the level: the weakest
 precondition at what is known of its expression, at its mask, with its postcondition read at
@@ -284,7 +284,7 @@ variable {I : Type (d + 1)} [Rank I] {Mask : Type (d + 1)} {Expr Val : Type d}
   [∀ X, UCMRA (GF X)] {r : I} {T : TyOps.{d}}
   {L : Level.{d + 1, d, d} Mask Expr Val S B GF r} [InvIn GF (Form Mask Expr Val S)]
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  [Connectives L (Ty.El (T := T))] {s : Policy (Claim Mask Expr Val S (Carrier B GF r))}
+  [Connectives L (Ty.El (T := T))] {s : Polarity (Claim Mask Expr Val S (Carrier B GF r))}
 
 namespace Encoded
 

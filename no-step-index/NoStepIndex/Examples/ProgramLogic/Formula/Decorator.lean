@@ -2,7 +2,7 @@ import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.ProgramLogic.Formula.Replacement
 import NoStepIndex.HeapLang.HeapLang
 
-/-! # A decorator: a contract with a negative input and a returned call, moved along a policy
+/-! # A decorator: a contract with a negative input and a returned call, moved along a polarity
 
 Replacement for codes (`NoStepIndex/ProgramLogic/Formula/Replacement.lean`) at the HeapLang world
 of the formula language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`), on the contract
@@ -12,8 +12,8 @@ function `g` with the claim `returned g`, a call leaf of its postcondition. The 
 (`contract m`, with its code `contractCode m`, whose meaning is stated) is persistently, for
 every `f`, the claim `input f` against the claim `decorated m f`.
 
-**The policy.** The input is on the left of a wand and the output on its right: the contract
-moves along the policy with the outputs positive and the inputs negative (`policy`,
+**The polarity.** The input is on the left of a wand and the output on its right: the contract
+moves along the polarity with the outputs positive and the inputs negative (`polarity`,
 `moves_contract`), by the rules of its constructors. No claim of the contract is in both
 positions (`input_ne_decorated`: an input and an output have different postconditions). The
 claim that an output returns is in neither: replacement does not walk into the postcondition of
@@ -45,7 +45,7 @@ meanings of the postcondition at what is known (`plainWp_input`, `plainWp_decora
 |---|---|
 | the claims | `input`, `returned`, `decorated` |
 | the contract and its code | `contract`, `contractCode` |
-| the policy: the outputs positive, the inputs negative | `policy`, `input_ne_decorated` |
+| the polarity: the outputs positive, the inputs negative | `polarity`, `input_ne_decorated` |
 | the contract moves along it | `moves_contract` |
 | the weakest preconditions at what is known | `inputWp`, `decoratedWp`, `returnedWp` |
 | the plain weakest preconditions at its claims | `plainWp_input`, `plainWp_decorated` |
@@ -96,17 +96,17 @@ abbrev contractCode (m : Val) : Encoded level :=
   (Encoded.forallData fun f : Val =>
     (Encoded.call (input f)).wand (Encoded.call (decorated m f))).box.stated (contract m)
 
-/-! ## The contract moves along its policy -/
+/-! ## The contract moves along its polarity -/
 
-/-- **The policy of the contract**: the outputs `decorated m f` are positive, the inputs
+/-- **The polarity of the contract**: the outputs `decorated m f` are positive, the inputs
 `input f` negative. -/
-def policy (m : Val) : Policy C :=
+def polarity (m : Val) : Polarity C :=
   ⟨fun c => ∃ f, c = decorated m f, fun c => ∃ f, c = input f⟩
 
-/-- **The contract moves along its policy**, by the rules of its constructors: the persistence
-modality, the quantifier over values, the wand with its input along the flipped policy, and the
+/-- **The contract moves along its polarity**, by the rules of its constructors: the persistence
+modality, the quantifier over values, the wand with its input along the flipped polarity, and the
 two call leaves where their claims are positive. -/
-theorem moves_contract (m : Val) : Moves (policy m) (contractCode m).pred :=
+theorem moves_contract (m : Val) : Moves (polarity m) (contractCode m).pred :=
   Encoded.moves_stated <| Encoded.moves_box <| Encoded.moves_forallData fun f =>
     Encoded.moves_wand (Encoded.moves_call ⟨f, rfl⟩) (Encoded.moves_call ⟨f, rfl⟩)
 
@@ -177,7 +177,7 @@ open Classical in
 /-- The family that replaces the positive claims of the contract only: an output is its plain
 weakest precondition at what is known, any other claim is what is known of it. -/
 def outputsWp (m : Val) (c : C) : Logic :=
-  if (policy m).pos c then level.plainWp c else known c
+  if (polarity m).pos c then level.plainWp c else known c
 
 /-- **The contract with its input known**: the input stays a known claim, the output is its
 weakest precondition at what is known, which returns a known claim. -/

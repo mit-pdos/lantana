@@ -1,6 +1,6 @@
 import NoStepIndex.ProgramLogic.Knowledge.Positions
 
-/-! # Replacement: a predicate of the knowledge, moved along a policy
+/-! # Replacement: a predicate of the knowledge, moved along a polarity
 
 The rules of one claim by its position (`NoStepIndex/ProgramLogic/Knowledge/Positions.lean`),
 generalised to a whole predicate of the knowledge. A *predicate of the knowledge* is any
@@ -9,12 +9,12 @@ claims at the knowledge `G`, such as the reading of a formula or a contract `G a
 knowledge may replace `G` in it depends on the positions of the claims, and that is a judgment
 about `P` alone: it needs no syntax of propositions, no rank and no program.
 
-* **A policy** (`Policy`) gives the claims in a positive position (`pos`) and the claims in a
+* **A polarity** (`Polarity`) gives the claims in a positive position (`pos`) and the claims in a
   negative position (`neg`) of a predicate. They may overlap: a claim in a mixed position is in
-  both. On the left of a wand the two are exchanged (`Policy.flip`).
-* **Replacement along a policy** (`Policy.Rel s Q G G'`): at every positive claim `G c` gives
+  both. On the left of a wand the two are exchanged (`Polarity.flip`).
+* **Replacement along a polarity** (`Polarity.Rel s Q G G'`): at every positive claim `G c` gives
   `G' c`, and at every negative claim `G' c` gives `G c`, under the context `□ Q`.
-* **A predicate moves along a policy** (`Moves s P`) when, for every context `□ Q` and every two
+* **A predicate moves along a polarity** (`Moves s P`) when, for every context `□ Q` and every two
   knowledges `G`, `G'` related along `s` under it, `P G` gives `P G'` under it. The context is
   `□ Q` for any `Q`, so it is persistent and affine in every BI: it is dropped where a part of the
   predicate does not depend on the knowledge, and duplicated at a wand. So the rules below need
@@ -22,7 +22,7 @@ about `P` alone: it needs no syntax of propositions, no rank and no program.
 
 | Rule | A predicate that moves along `s` |
 |---|---|
-| `Moves.const`, `Moves.pure` | one that does not depend on the knowledge (along every policy) |
+| `Moves.const`, `Moves.pure` | one that does not depend on the knowledge (along every polarity) |
 | `Moves.claim` | `fun G => G c`, if `c` is positive in `s` |
 | `Moves.sep`, `Moves.and`, `Moves.or` | `P G ∗ R G`, `P G ∧ R G`, `P G ∨ R G`, if `P` and `R` do |
 | `Moves.wand`, `Moves.imp` | `P G -∗ R G`, `P G → R G`, if `R` does and `P` along `s.flip` |
@@ -81,65 +81,65 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 /-! ## Policies and replacement -/
 
-/-- **A policy** for the claims `C`: the claims in a positive position (`pos`) and the claims in
+/-- **A polarity** for the claims `C`: the claims in a positive position (`pos`) and the claims in
 a negative position (`neg`) of a predicate of the knowledge. They may overlap: a claim in a mixed
 position is in both. -/
-structure Policy (C : Type _) where
+structure Polarity (C : Type _) where
   /-- The claims in a positive position. -/
   pos : C → Prop
   /-- The claims in a negative position. -/
   neg : C → Prop
 
-namespace Policy
+namespace Polarity
 
 variable {C : Type _}
 
-/-- The policy on the left of a wand: the positive claims of `s` are negative there, and the
+/-- The polarity on the left of a wand: the positive claims of `s` are negative there, and the
 negative ones positive. -/
-def flip (s : Policy C) : Policy C := ⟨s.neg, s.pos⟩
+def flip (s : Polarity C) : Polarity C := ⟨s.neg, s.pos⟩
 
 /-- Flipping twice is the identity. -/
-@[simp] theorem flip_flip (s : Policy C) : s.flip.flip = s := rfl
+@[simp] theorem flip_flip (s : Polarity C) : s.flip.flip = s := rfl
 
 variable {PROP : Type _} [BI PROP]
 
-/-- **Replacement along a policy**, under the context `□ Q`: at every positive claim of `s`,
+/-- **Replacement along a polarity**, under the context `□ Q`: at every positive claim of `s`,
 `G c` gives `G' c`; at every negative one, `G' c` gives `G c`. -/
-structure Rel (s : Policy C) (Q : PROP) (G G' : C → PROP) : Prop where
+structure Rel (s : Polarity C) (Q : PROP) (G G' : C → PROP) : Prop where
   /-- At a positive claim, `G c` gives `G' c`. -/
   pos : ∀ c, s.pos c → □ Q ∗ G c ⊢ G' c
   /-- At a negative claim, `G' c` gives `G c`. -/
   neg : ∀ c, s.neg c → □ Q ∗ G' c ⊢ G c
 
-/-- A replacement along `s` is one in the other direction along the flipped policy. -/
-theorem Rel.flip {s : Policy C} {Q : PROP} {G G' : C → PROP} (h : s.Rel Q G G') :
+/-- A replacement along `s` is one in the other direction along the flipped polarity. -/
+theorem Rel.flip {s : Polarity C} {Q : PROP} {G G' : C → PROP} (h : s.Rel Q G G') :
     s.flip.Rel Q G' G :=
   ⟨h.neg, h.pos⟩
 
-end Policy
+end Polarity
 
-/-- **A predicate of the knowledge moves along a policy** `s`: for every context `□ Q` and every
-two knowledges `G` and `G'` related along `s` under it (`Policy.Rel`), `P G` gives `P G'` under
+/-- **A predicate of the knowledge moves along a polarity** `s`: for every context `□ Q` and every
+two knowledges `G` and `G'` related along `s` under it (`Polarity.Rel`), `P G` gives `P G'` under
 it. -/
-def Moves {C : Type _} {PROP : Type _} [BI PROP] (s : Policy C) (P : (C → PROP) → PROP) : Prop :=
+def Moves {C : Type _} {PROP : Type _} [BI PROP] (s : Polarity C) (P : (C → PROP) → PROP) : Prop :=
   ∀ ⦃Q : PROP⦄ ⦃G G' : C → PROP⦄, s.Rel Q G G' → □ Q ∗ P G ⊢ P G'
 
 namespace Moves
 
-variable {C : Type _} {PROP : Type _} [BI PROP] {s : Policy C} {P R : (C → PROP) → PROP}
+variable {C : Type _} {PROP : Type _} [BI PROP] {s : Polarity C} {P R : (C → PROP) → PROP}
 
 /-! ## The rules, one per connective -/
 
-/-- **A predicate that does not depend on the knowledge** moves along every policy: the context
+/-- **A predicate that does not depend on the knowledge** moves along every polarity: the context
 is dropped. -/
 theorem const (X : PROP) : Moves s (fun _ => X) :=
   fun _ _ _ _ => sep_elim_right
 
-/-- **A pure fact** moves along every policy (`Moves.const`). -/
+/-- **A pure fact** moves along every polarity (`Moves.const`). -/
 theorem pure (φ : Prop) : Moves s (fun _ => iprop(⌜φ⌝ : PROP)) :=
   const _
 
-/-- **A claim in a positive position** moves along a policy where it is positive. -/
+/-- **A claim in a positive position** moves along a polarity where it is positive. -/
 theorem claim {c : C} (hc : s.pos c) : Moves s (fun (G : C → PROP) => G c) :=
   fun _ _ _ h => h.pos c hc
 
@@ -148,7 +148,7 @@ theorem sep (hP : Moves s P) (hR : Moves s R) : Moves s (fun G => iprop(P G ∗ 
   fun _ _ _ h => (sep_mono_left intuitionistically_sep_idem.2).trans <|
     sep_sep_sep_comm.1.trans (sep_mono (hP h) (hR h))
 
-/-- **A wand** moves where its right side moves and its left side moves along the flipped policy:
+/-- **A wand** moves where its right side moves and its left side moves along the flipped polarity:
 the argument is moved back, under a copy of the context. -/
 theorem wand (hP : Moves s.flip P) (hR : Moves s R) : Moves s (fun G => iprop(P G -∗ R G)) := by
   intro Q G G' h
@@ -172,7 +172,7 @@ theorem and (hP : Moves s P) (hR : Moves s R) : Moves s (fun G => iprop(P G ∧ 
     ((sep_mono_right and_elim_r).trans (hR h))
 
 /-- **An implication** moves where its right side moves and its left side moves along the flipped
-policy, as a wand: the context `□ Q` is the conjunction `<pers> Q ∧ _`, which an implication
+polarity, as a wand: the context `□ Q` is the conjunction `<pers> Q ∧ _`, which an implication
 keeps. -/
 theorem imp (hP : Moves s.flip P) (hR : Moves s R) : Moves s (fun G => iprop(P G → R G)) := by
   intro Q G G' h
@@ -220,9 +220,9 @@ theorem «exists» {α : Sort _} {P : α → (C → PROP) → PROP} (hP : ∀ x,
 
 /-! ## Policies, composition and use -/
 
-/-- **Weakening of the policy.** A predicate that moves along `s` moves along every policy with
+/-- **Weakening of the polarity.** A predicate that moves along `s` moves along every polarity with
 more positive and more negative claims: the replacement along it is one along `s`. -/
-theorem weaken (hP : Moves s P) {s' : Policy C} (hpos : ∀ c, s.pos c → s'.pos c)
+theorem weaken (hP : Moves s P) {s' : Polarity C} (hpos : ∀ c, s.pos c → s'.pos c)
     (hneg : ∀ c, s.neg c → s'.neg c) : Moves s' P :=
   fun _ _ _ h => hP ⟨fun c hc => h.pos c (hpos c hc), fun c hc => h.neg c (hneg c hc)⟩
 
@@ -230,7 +230,7 @@ theorem weaken (hP : Moves s P) {s' : Policy C} (hpos : ∀ c, s.pos c → s'.po
 at the knowledge `fun c' => R c' G` given by predicates `R c'` of a knowledge of the claims `C`,
 moves along `s` if each `R c'` moves along `s` where `c'` is positive in `t`, and along `s.flip`
 where it is negative. -/
-theorem comp {C' : Type _} {t : Policy C'} {P : (C' → PROP) → PROP}
+theorem comp {C' : Type _} {t : Polarity C'} {P : (C' → PROP) → PROP}
     {R : C' → (C → PROP) → PROP} (hP : Moves t P) (hpos : ∀ c', t.pos c' → Moves s (R c'))
     (hneg : ∀ c', t.neg c' → Moves s.flip (R c')) :
     Moves s (fun G => P (fun c' => R c' G)) :=
@@ -255,7 +255,7 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
   [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 variable {C : Type _} {A : Claims PROP Nm K Expr Val C} {S : NSet Nm}
-  {J : Iface PROP Nm Expr Val} {G : C → PROP} {s : Policy C} {P : (C → PROP) → PROP}
+  {J : Iface PROP Nm Expr Val} {G : C → PROP} {s : Polarity C} {P : (C → PROP) → PROP}
 
 /-- **The relation of a withdrawal.** What is known and the plain weakest preconditions at what
 is known are related along `s`, under a context `□ Q` that gives a bridge at every negative
@@ -291,14 +291,14 @@ theorem deposit (hP : Moves s P)
     P (A.plain S (A.known S ∅)) ⊢ P (A.known S ∅) :=
   hP.elim h fun _ _ => known_pwp
 
-/-- **A positive predicate needs no bridge**: a predicate that moves along a policy with no
+/-- **A positive predicate needs no bridge**: a predicate that moves along a polarity with no
 negative claim, at what is known, gives itself at the plain weakest preconditions at what is
 known (`withdraw` with no bridge to give). -/
 theorem positive (hP : Moves s P) (h : ∀ c, ¬ s.neg c) :
     P (A.known S ∅) ⊢ P (A.plain S (A.known S ∅)) :=
   withdraw hP fun c hc => (h c hc).elim
 
-/-- **A negative predicate needs no bridge**: a predicate that moves along a policy with no
+/-- **A negative predicate needs no bridge**: a predicate that moves along a polarity with no
 positive claim, at the plain weakest preconditions at what is known, gives itself at what is
 known (`deposit` with no bridge to give). -/
 theorem negative (hP : Moves s P) (h : ∀ c, ¬ s.pos c) :
@@ -306,14 +306,14 @@ theorem negative (hP : Moves s P) (h : ∀ c, ¬ s.pos c) :
   deposit hP fun c hc => (h c hc).elim
 
 /-- **A positive predicate is monotone from what is known to every global knowledge**: a
-predicate that moves along a policy with no negative claim, at what is known, gives itself at
+predicate that moves along a polarity with no negative claim, at what is known, gives itself at
 every global knowledge, which contains what is known (`Global.le`). -/
 theorem Global.positive (hG : A.Global S J G) (hP : Moves s P) (h : ∀ c, ¬ s.neg c) :
     P (A.known S J) ⊢ P G :=
   hP.elim (fun c _ => hG.le c) fun c hc => (h c hc).elim
 
 /-- **A negative predicate is antitone from what is known to every global knowledge**: a
-predicate that moves along a policy with no positive claim, at a global knowledge, gives itself
+predicate that moves along a polarity with no positive claim, at a global knowledge, gives itself
 at what is known. -/
 theorem Global.negative (hG : A.Global S J G) (hP : Moves s P) (h : ∀ c, ¬ s.pos c) :
     P G ⊢ P (A.known S J) :=

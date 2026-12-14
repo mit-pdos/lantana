@@ -216,7 +216,7 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels
 -- Examples: Formula (contracts written as formulas: the world, a client at an abstract
 -- signature, cells; a claim in a postcondition, the positions of a claim, a slot, a decorator
--- moved along a policy, a list of cells; the client linked at a second assembly; the limits of
+-- moved along a polarity, a list of cells; the client linked at a second assembly; the limits of
 -- the weakest precondition at what is known, the import of a lower world, no rewriting under a
 -- handle)
 import NoStepIndex.Examples.ProgramLogic.Formula.World
