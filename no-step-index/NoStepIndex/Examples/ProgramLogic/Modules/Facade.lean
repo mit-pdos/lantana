@@ -12,9 +12,9 @@ callback body. The proof is a composition of entailments, with no rule of the pr
 |---|---|
 | `Send`, `Pump`, `Counter` and `Adapter` give `Jobs` | `packageJobs` |
 
-The same theorem packages the jobs of the queue by knowledge, those of the mailbox
-(`MailboxLink.lean`), and those that a registered callback uses inside the proof of its own body
-(`BatchProvider.lean`). -/
+The same theorem packages the jobs of the queue by knowledge (`QueueLink.lean`), those of the
+mailbox (`MailboxLink.lean`), and those that a registered callback uses inside the proof of its
+own body (`BatchProvider.lean`). -/
 
 noncomputable section
 

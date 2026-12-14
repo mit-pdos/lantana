@@ -214,6 +214,8 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Cells
 import NoStepIndex.Examples.ProgramLogic.Formula.Nested
+import NoStepIndex.Examples.ProgramLogic.Formula.Positions
+import NoStepIndex.Examples.ProgramLogic.Formula.Slot
 import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
 -- Examples: Stored
 import NoStepIndex.Examples.ProgramLogic.Stored.StoredCodeFloor
@@ -276,3 +278,6 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
+import NoStepIndex.Examples.ProgramLogic.Modules.Queue
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink

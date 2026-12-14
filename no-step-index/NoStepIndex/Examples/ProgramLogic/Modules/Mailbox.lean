@@ -9,7 +9,8 @@ A second implementation of the contracts of the queue, written apart from the qu
 knowledge: one mailbox cell per queue, in which `put` writes a task (the last writer wins) and
 from which `run` takes the waiting task, if there is one, and calls it. This file gives `Start`,
 `Send` and the three providers; `MailboxRun.lean` gives `Poll` and `Call`; `MailboxLink.lean`
-links the same proofs of the facade and of the application as the queue by knowledge.
+links the same proofs of the facade and of the application as the queue by knowledge
+(`QueueLink.lean`).
 
 **The tasks are a closed grammar.** A job (`Job`) is a pump on a queue, a counter on a queue and
 a cell, or an adapter around another job, with any number of adapters. A job determines a

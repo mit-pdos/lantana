@@ -13,8 +13,9 @@ implementation of the queue is chosen after it is checked.
 |---|---|
 | the application returns `#37`, from `Start`, `Jobs` and `Poll` | `application_wp` |
 
-Two implementations link this same proof: the queue by knowledge, and the mailbox
-(`MailboxLink.lean`). The `#37` is a literal of the program: the theorem is one of safety. -/
+Two implementations link this same proof: the queue by knowledge (`QueueLink.lean`), and the
+mailbox (`MailboxLink.lean`). The `#37` is a literal of the program: the theorem is one of
+safety. -/
 
 noncomputable section
 

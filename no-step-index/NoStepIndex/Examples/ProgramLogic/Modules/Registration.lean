@@ -21,9 +21,10 @@ and a resource `D` that the author chooses: what admits the call. Then `D ⊢ T 
 Both entailments go one way and consume their antecedent: nothing duplicates a resource. The proof
 of a body sees `S`, `d`, `J` and `U` as parameters, and the contracts at them; it never sees the
 knowledge by which the queue admits the callback. A queue by knowledge proves the rule by the
-coinduction of what is known: `U` is the claims of a global knowledge `G`, `plainWp S d J` the
-weakest precondition at the decoder of `G` with the calls of `G`, the tasks embed because what is
-known is below every global knowledge, and `D ⊢ U f a` is the hypothesis of coinduction.
+coinduction of what is known (`QueueRegistration.lean`): `U` is the claims of a global knowledge
+`G`, `plainWp S d J` the weakest precondition at the decoder of `G` with the calls of `G`, the
+tasks embed because what is known is below every global knowledge, and `D ⊢ U f a` is the
+hypothesis of coinduction.
 
 **The indexed form.** `GroupRegistration` registers a family of callbacks `f i` on `a i`, for an
 index `i` of any type, at once: the body of each member may assume that every member is admitted
@@ -37,7 +38,7 @@ registered callback cannot open an invariant of its own: at an arbitrary decoder
 invariant means nothing in particular. Such a body (for example the callback `exchange` of
 `Examples/ProgramLogic/Foundations/Callback.lean`, which opens the invariant of its cell) is
 proved against the global knowledge of the queue directly, as a known claim, and is put into the
-queue by `Send`.
+queue by `Send` (`QueueLink.lean`, `scheduleExchange`).
 
 | Statement | Here |
 |---|---|
