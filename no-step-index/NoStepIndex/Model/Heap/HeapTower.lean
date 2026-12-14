@@ -7,8 +7,8 @@ import NoStepIndex.Model.Ghost.Base
 
 The model of the heap interface `HeapG` (`Model/Heap/Heap.lean`) in the propositions of the tower,
 for any base `B` that has the heap algebra `HeapCam Loc Val` (`Model/Heap/HeapCam.lean`) as a
-component (`HeapIn Loc Val B`, a component in the sense of `Model/Ghost/Base.lean` from which the
-types of locations and values are read), and any ghost state `GF`:
+component (`HeapIn Loc Val B`, a `Component` from which the types of locations and values are
+read), and any ghost state `GF`:
 
 * `heapInterp σ` owns `HeapCam.auth σ`: the authority of `σ` at every location;
 * `pointsToFrac l q v` owns `HeapCam.fragFrac l q v`, and so `pointsTo l v` (the fraction `1`)
@@ -16,7 +16,7 @@ types of locations and values are read), and any ghost state `GF`:
 
 All the laws of `HeapG` hold unconditionally (`instHeapG`): lookup, validity of the fraction and
 agreement from validity, split and combine from the composition of fragments, update and
-allocation as frame-preserving updates of the component (`ownBaseIn_update`). Everything here
+allocation as frame-preserving updates of the component (`ownOf_update`). Everything here
 lives in the base, so it fits at every rank (`fits_heapInterp`, `fits_pointsToFrac`, ...) and
 has the rank `Rank.zero` for rank inference (`HasRank.heapInterp`, `HasRank.pointsToFrac`, ...).
 
@@ -39,20 +39,22 @@ universe u v
 /-- The base `B` has a heap: the heap algebra `HeapCam Loc Val` is a component of it. The types
 of locations and values are read off `B`. -/
 class HeapIn (Loc Val : outParam (Type v)) (B : Type v) [UCMRA B]
-    extends BaseIn (HeapCam Loc Val) B
+    extends Component (HeapCam Loc Val) B
 
 namespace HeapIn
 
 variable {Loc Val B₁ B₂ : Type v} [UCMRA B₁] [UCMRA B₂]
 
 /-- The heap algebra has a heap. -/
-instance refl : HeapIn Loc Val (HeapCam Loc Val) := { toBaseIn := BaseIn.refl }
+instance refl : HeapIn Loc Val (HeapCam Loc Val) := { toComponent := Component.refl }
 
 /-- A product has a heap when its left factor has. -/
-instance left [HeapIn Loc Val B₁] : HeapIn Loc Val (B₁ × B₂) := { toBaseIn := BaseIn.left }
+instance left [HeapIn Loc Val B₁] : HeapIn Loc Val (B₁ × B₂) :=
+  { toComponent := Component.left }
 
 /-- A product has a heap when its right factor has. -/
-instance right [HeapIn Loc Val B₂] : HeapIn Loc Val (B₁ × B₂) := { toBaseIn := BaseIn.right }
+instance right [HeapIn Loc Val B₂] : HeapIn Loc Val (B₁ × B₂) :=
+  { toComponent := Component.right }
 
 end HeapIn
 
@@ -68,24 +70,22 @@ instance instHeapG : HeapG (IProp I B GF) Loc Val where
   heapInterp σ := ownBaseIn (HeapCam.auth σ)
   pointsToFrac l q v := ownBaseIn (HeapCam.fragFrac l q v)
   pointsToFrac_lookup :=
-    ownBaseIn_op.2.trans <| ownBaseIn_valid.trans <|
-      pure_mono HeapCam.lookup_of_valid_auth_op_fragFrac
-  pointsToFrac_valid := ownBaseIn_valid.trans <| pure_mono HeapCam.fragFrac_valid_iff.mp
+    ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.lookup_of_valid_auth_op_fragFrac
+  pointsToFrac_valid := ownOf_valid.trans <| pure_mono HeapCam.fragFrac_valid_iff.mp
   pointsToFrac_agree :=
-    ownBaseIn_op.2.trans <| ownBaseIn_valid.trans <|
-      pure_mono HeapCam.eq_of_valid_fragFrac_op_fragFrac
+    ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.eq_of_valid_fragFrac_op_fragFrac
   pointsToFrac_add {l q₁ q₂ v} := by
     show ownBaseIn _ ⊣⊢ ownBaseIn _ ∗ ownBaseIn _
     rw [← HeapCam.fragFrac_op_fragFrac]
-    exact ownBaseIn_op
+    exact ownOf_op
   heap_update {σ l v} w :=
-    ownBaseIn_op.2.trans <| (ownBaseIn_update
+    ownOf_op.2.trans <| (ownOf_update
       (HeapCam.auth_op_frag_update (Heap.set_self σ l _) fun _ h => Heap.set_of_ne σ _ h)).trans <|
-        bupd_mono ownBaseIn_op.1
+        bupd_mono ownOf_op.1
   heap_alloc {σ l} v hσ :=
-    (ownBaseIn_update
+    (ownOf_update
       (HeapCam.auth_alloc_update hσ (Heap.set_self σ l _) fun _ h => Heap.set_of_ne σ _ h)).trans <|
-        bupd_mono ownBaseIn_op.1
+        bupd_mono ownOf_op.1
 
 end Instance
 
@@ -151,12 +151,12 @@ theorem ownBaseIn_frags (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
   induction ls with
   | nil =>
     rw [HeapCam.frags_nil]
-    exact ownBaseIn_unit_emp.1.trans BigSepL.bigSepL_nil.2
+    exact ownOf_unit.1.trans BigSepL.bigSepL_nil.2
   | cons l ls ih =>
     obtain ⟨hl, hnd⟩ := List.nodup_cons.mp hnd
     obtain ⟨v, hv⟩ := Option.ne_none_iff_exists'.mp (hls l List.mem_cons_self)
     rw [HeapCam.frags_cons hl hv]
-    refine ownBaseIn_op.1.trans <| (sep_mono ?_ (ih hnd fun l' h => hls l'
+    refine ownOf_op.1.trans <| (sep_mono ?_ (ih hnd fun l' h => hls l'
       (List.mem_cons_of_mem _ h))).trans (BigSepL.bigSepL_cons
         (Φ := fun _ l => iprop(∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v))).2
     iintro H
@@ -171,7 +171,7 @@ assertions of the locations of `ls`. -/
 theorem ownBaseIn_heapInit (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     (ownBaseIn (HeapCam.auth σ • HeapCam.frags σ ls) : IProp I B GF) ⊢
       HeapG.heapInterp σ ∗ [∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v :=
-  ownBaseIn_op.1.trans <| sep_mono .rfl (ownBaseIn_frags hnd hls)
+  ownOf_op.1.trans <| sep_mono .rfl (ownBaseIn_frags hnd hls)
 
 end Init
 

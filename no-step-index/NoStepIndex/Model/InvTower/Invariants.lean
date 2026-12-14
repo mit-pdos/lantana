@@ -294,8 +294,10 @@ theorem floor_invP [HasRank P r] : floor r (invP N P) ⊢ iprop(False) :=
 theorem tagAt_not_holds_unit {i : Name} {x : LabelAt B GF U r} :
     ¬(tagAt r i x).holds (unit : World I B GF) := fun h => by
   have h₁ := (World.ord_iff.mp h.2).2 r
-  rw [World.point_snd_self, World.unit_snd, ← GhostIn.inj_unit (F := Over U RegF)] at h₁
-  have h₂ := GhostIn.ord_of_inj_ord (F := Over U RegF) (GF := GF) h₁ i
+  change (World.point _ _).2 _ ≼ₒ _ at h₁
+  rw [World.point_snd_self, World.unit_snd,
+    ← Component.inj_unit (A := Over U RegF (Carrier B GF r)) (B := GF (Carrier B GF r))] at h₁
+  have h₂ := Component.ord_of_inj_ord h₁ i
   rw [Slots.single_self] at h₂
   exact Cell.not_tag_ord_unit x h₂
 

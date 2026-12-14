@@ -52,30 +52,13 @@ instance saved_persistent : Persistent (saved r γ c : IProp I B GF) :=
 
 /-- Two labels of one ghost name are equal. -/
 theorem saved_agree : (saved r γ c ∗ saved r γ c' : IProp I B GF) ⊢ ⌜c = c'⌝ := by
-  refine (own_op (F := Over U SavedF)).2.trans (own_valid.trans (pure_mono fun h => ?_))
+  refine ownNamed_op.2.trans (ownNamed_valid.trans (pure_mono fun h => ?_))
   exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h)
 
 /-- A fresh ghost name for a label that may depend on the ghost name. -/
 theorem saved_alloc_dep (f : GName → LabelAt B GF U r) :
-    ⊢ (|==> ∃ γ, saved r γ (f γ) : IProp I B GF) := by
-  refine (ownIn_unit (F := GNamed (Over U SavedF)) r).trans ?_
-  have hup : UpdV (unit : GNamed (Over U SavedF) (Carrier B GF r)) fun m =>
-      ∃ γ, m = GenMap.singleton γ (toAgree ⟨f γ⟩) := by
-    intro z hz
-    have hz' : ✓ z := by rwa [unit_left_id] at hz
-    obtain ⟨γ, hγ⟩ := z.exists_fresh
-    refine ⟨GenMap.singleton γ (toAgree ⟨f γ⟩), ⟨γ, rfl⟩, ?_⟩
-    rw [GenMap.op_singleton_comm _ _ hγ]
-    intro k
-    show ✓ (Iris.alter z.car γ (some (toAgree ⟨f γ⟩)) k)
-    unfold Iris.alter
-    split
-    · exact Agree.toAgree_valid
-    · exact hz' k
-  refine (ownIn_updV hup).trans (BIUpdate.mono ?_)
-  refine exists_elim fun m => pure_elim_left fun ⟨γ, e⟩ => ?_
-  subst e
-  exact exists_intro_trans γ .rfl
+    ⊢ (|==> ∃ γ, saved r γ (f γ) : IProp I B GF) :=
+  ownNamed_alloc fun _ => Agree.toAgree_valid
 
 /-- A fresh ghost name for any label. -/
 theorem saved_alloc (c : LabelAt B GF U r) : ⊢ (|==> ∃ γ, saved r γ c : IProp I B GF) :=
@@ -139,18 +122,12 @@ instance HasRank.savedProp {t : I} [e : RankEq (Rank.succ r) t] :
 proposition that cannot be stored at `r` is saved by no name of rank `r`.) -/
 theorem not_fits_savedProp (h : Storable D r P) : ¬Fits r (savedProp D r γ P) := by
   obtain ⟨c, hc⟩ := h
-  have hw : ✓ (World.point r (GhostIn.inj (F := GNamed (Over U SavedF))
-      (GenMap.singleton γ (toAgree ⟨c⟩))) : World I B GF) :=
-    World.point_valid_iff.2 (GhostIn.valid_inj_iff.2
-      (GenMap.singleton_valid_iff.2 Agree.toAgree_valid))
+  have hw : (saved r γ c : IProp I B GF).holds _ :=
+    ownOf_holds_inj (GenMap.singleton_valid_iff.2 Agree.toAgree_valid)
   refine not_fits_of_point
-    (exists_holds.2 ⟨c, and_holds.2 ⟨pure_holds.2 ⟨hc, hw⟩, ownM_holds.2 ⟨hw, ord_refl _⟩⟩⟩)
-    fun hu => ?_
+    (exists_holds.2 ⟨c, and_holds.2 ⟨pure_holds.2 ⟨hc, Pred.holds_valid _ hw⟩, hw⟩⟩) fun hu => ?_
   obtain ⟨c', hc'⟩ := exists_holds.1 hu
-  have h' := (World.ord_iff.1 (ownM_holds.1 (and_holds.1 hc').2).2).2 r
-  rw [World.point_snd_self, World.unit_snd, ← GhostIn.inj_unit (F := GNamed (Over U SavedF))]
-    at h'
-  exact GenMap.not_singleton_ord_unit γ _ (GhostIn.ord_of_inj_ord (GF := GF) h')
+  exact GenMap.not_singleton_ord_unit γ _ (ord_unit_of_ownOf_holds (and_holds.1 hc').2)
 
 end
 
@@ -177,7 +154,7 @@ instance savedFam_persistent {c : A → LabelAt B GF U r} :
 /-- Two families of one ghost name are equal. -/
 theorem savedFam_agree {c c' : A → LabelAt B GF U r} :
     (savedFam r γ c ∗ savedFam r γ c' : IProp I B GF) ⊢ ⌜c = c'⌝ := by
-  refine (own_op (F := Over U (SavedPredF A))).2.trans (own_valid.trans (pure_mono fun h => ?_))
+  refine ownNamed_op.2.trans (ownNamed_valid.trans (pure_mono fun h => ?_))
   exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h)
 
 /-- The ghost name `γ` of rank `r` holds a family of labels that `D` reads as `Φ`. -/
@@ -203,11 +180,10 @@ theorem savedPred_agree : savedPred D r γ Φ ∗ savedPred D r γ Ψ ⊢ ⌜Φ 
 
 /-- A fresh ghost name for any family of propositions that can be stored at `r`. -/
 theorem savedPred_alloc (h : ∀ a, Storable D r (Φ a)) : ⊢ |==> ∃ γ, savedPred D r γ Φ := by
-  refine (own_alloc (F := Over U (SavedPredF A)) (r := r)
-    (a := toAgree ⟨fun a => (h a).choose⟩) Agree.toAgree_valid).trans
-    (BIUpdate.mono (exists_mono fun γ => ?_))
-  exact exists_intro_trans (fun a => (h a).choose)
-    (and_intro (pure_intro fun a => (h a).choose_spec) .rfl)
+  have hc : ⊢ |==> ∃ γ, savedFam r γ (fun a => (h a).choose) :=
+    ownNamed_alloc fun _ => Agree.toAgree_valid
+  refine hc.trans (BIUpdate.mono (exists_mono fun γ => ?_))
+  exact exists_intro_trans _ (and_intro (pure_intro fun a => (h a).choose_spec) .rfl)
 
 /-- A saved predicate of rank `r` fits at every rank above `r`. -/
 theorem fits_savedPred (h : r < r') : Fits r' (savedPred D r γ Φ) :=

@@ -9,12 +9,17 @@ Ghost state with names is a finite map from ghost names (`GName`) to elements of
 singleton at a fresh name (`GenMap.alloc_updV`), with no authority over the free names, and an
 update of the element of a name is an update of the map (`GenMap.singleton_updV`).
 
+`ownNamed c γ a` owns the element `a` under the name `γ` in a component `c` of finite maps of the
+world: the singleton of `γ` and `a` in `c`. A singleton is not a component (the unit is no
+singleton), so its laws are its own, proved once: composition, validity, update, and allocation
+of a fresh name for any valid element (`ownNamed_alloc`), which may depend on the name.
+
 * At a rank: `GNamed F` is the constructor of finite maps from names to `F`, a component of the
   ghost state (`Model/Ghost/In.lean`). `own r γ a` owns the element `a` of `F` under the name
-  `γ`, at rank `r`; a fresh name is allocated for any valid element (`own_alloc`).
+  `γ`, at rank `r`.
 * In the base: `BNamed A` is the algebra of finite maps from names to `A`, a component of the
-  base (`Model/Ghost/Base.lean`). `ownBaseNamed γ a` owns `a` under the name `γ`; a fresh name is
-  allocated for any valid element (`ownBaseNamed_alloc`), and it fits at every rank. -/
+  base (`Model/Ghost/Base.lean`). `ownBaseNamed γ a` owns `a` under the name `γ`, and it fits at
+  every rank. -/
 
 noncomputable section
 
@@ -66,19 +71,19 @@ theorem GenMap.not_singleton_ord_unit (γ : Nat) (a : β) :
   rw [GenMap.singleton_map_in] at h'
   exact Iris.Option.not_some_ord_none h'
 
-/-- Allocation: every frame leaves a name free. -/
-theorem GenMap.alloc_updV {a : β} (ha : ✓ a) :
-    UpdV (unit : GenMap β) fun m => ∃ γ, m = GenMap.singleton γ a := by
+/-- Allocation: every frame leaves a name free, for an element that may depend on the name. -/
+theorem GenMap.alloc_updV {f : Nat → β} (hf : ∀ γ, ✓ f γ) :
+    UpdV (unit : GenMap β) fun m => ∃ γ, m = GenMap.singleton γ (f γ) := by
   intro z hz
   have hz' : ✓ z := by rwa [unit_left_id] at hz
   obtain ⟨γ, hγ⟩ := z.exists_fresh
-  refine ⟨GenMap.singleton γ a, ⟨γ, rfl⟩, ?_⟩
-  rw [GenMap.op_singleton_comm _ a hγ]
+  refine ⟨GenMap.singleton γ (f γ), ⟨γ, rfl⟩, ?_⟩
+  rw [GenMap.op_singleton_comm _ _ hγ]
   intro k
-  show ✓ (Iris.alter z.car γ (some a) k)
+  show ✓ (Iris.alter z.car γ (some (f γ)) k)
   unfold Iris.alter
   split
-  · exact ha
+  · exact hf γ
   · exact hz' k
 
 /-- An update of the element of one name. -/
@@ -102,6 +107,39 @@ theorem GenMap.singleton_updV {γ : Nat} {a a' : β} (h : a ~~> a') :
 
 end GenMap
 
+/-! ## Ownership under a name -/
+
+section
+variable {M : Type v} [UCMRA M] {A : Type w} [CMRA A] {c : Component (GenMap A) M}
+  {γ : GName} {a a' : A}
+
+/-- Ownership of the element `a` under the ghost name `γ`, in the component `c` of finite maps of
+names. -/
+abbrev ownNamed (c : Component (GenMap A) M) (γ : GName) (a : A) : Pred M :=
+  ownOf c (GenMap.singleton γ a)
+
+theorem ownNamed_op : ownNamed c γ (a • a') ⊣⊢ ownNamed c γ a ∗ ownNamed c γ a' := by
+  unfold ownNamed
+  rw [← GenMap.singleton_map_op]
+  exact ownOf_op
+
+theorem ownNamed_valid : ownNamed c γ a ⊢ ⌜✓ a⌝ :=
+  ownOf_valid.trans (pure_mono GenMap.singleton_valid_iff.1)
+
+/-- A fresh name for any valid element, which may depend on the name. -/
+theorem ownNamed_alloc {f : GName → A} (hf : ∀ γ, ✓ f γ) : ⊢ |==> ∃ γ, ownNamed c γ (f γ) := by
+  refine (ownOf_unit (c := c)).2.trans <|
+    (ownOf_updV (GenMap.alloc_updV hf)).trans (BIUpdate.mono ?_)
+  refine exists_elim fun _ => pure_elim_left fun ⟨γ, e⟩ => ?_
+  subst e
+  exact exists_intro_trans γ .rfl
+
+/-- An update of the element of a name. -/
+theorem ownNamed_update (h : a ~~> a') : ownNamed c γ a ⊢ |==> ownNamed c γ a' :=
+  ownOf_updV_eq (GenMap.singleton_updV h)
+
+end
+
 /-! ## Names at a rank -/
 
 /-- Ghost state with names: finite maps from names to elements of `F`. -/
@@ -113,33 +151,10 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [GhostIn (GNamed F) GF]
 
 /-- Ownership of the element `a` of `F` under the ghost name `γ`, at rank `r`. -/
-def own (r : I) (γ : GName) (a : F (Carrier B GF r)) : IProp I B GF :=
+abbrev own (r : I) (γ : GName) (a : F (Carrier B GF r)) : IProp I B GF :=
   ownIn (F := GNamed F) r (GenMap.singleton γ a)
 
-variable {r s t : I} {γ : GName} {a a' : F (Carrier B GF r)}
-
-theorem own_op : (own r γ (a • a') : IProp I B GF) ⊣⊢ own r γ a ∗ own r γ a' := by
-  unfold own
-  rw [← GenMap.singleton_map_op]
-  exact ownIn_op
-
-theorem own_valid : (own r γ a : IProp I B GF) ⊢ ⌜✓ a⌝ :=
-  ownIn_valid.trans (pure_mono GenMap.singleton_valid_iff.1)
-
-/-- A fresh name for any valid element. -/
-theorem own_alloc (ha : ✓ a) : ⊢ (|==> ∃ γ, own r γ a : IProp I B GF) := by
-  refine (ownIn_unit (F := GNamed F) r).trans ?_
-  refine (ownIn_updV (GenMap.alloc_updV ha)).trans (BIUpdate.mono ?_)
-  refine exists_elim fun m => pure_elim_left fun ⟨γ, e⟩ => ?_
-  subst e
-  exact exists_intro_trans γ .rfl
-
-/-- An update of the element of a name. -/
-theorem own_update (h : a ~~> a') : (own r γ a : IProp I B GF) ⊢ |==> own r γ a' :=
-  ownIn_updV_eq (F := GNamed F) (GenMap.singleton_updV h)
-
-instance own_persistent [CoreId a] : Persistent (own r γ a : IProp I B GF) :=
-  inferInstanceAs (Persistent (ownIn (F := GNamed F) r (GenMap.singleton γ a)))
+variable {r s t : I} {γ : GName} {a : F (Carrier B GF r)}
 
 /-- Named ghost state of rank `s` fits at every rank above `s`. -/
 theorem fits_own (hs : s < r) (γ : GName) (a : F (Carrier B GF s)) :
@@ -165,40 +180,11 @@ abbrev BNamed (A : Type w) : Type w := GenMap A
 
 section BNamed
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {A : Type w} [CMRA A] [BaseIn (BNamed A) B]
+  [∀ X, UCMRA (GF X)] {A : Type w} [CMRA A] [Component (BNamed A) B]
 
 /-- Ownership of the element `a` of `A` under the ghost name `γ`, in the base. -/
-def ownBaseNamed (γ : GName) (a : A) : IProp I B GF :=
+abbrev ownBaseNamed (γ : GName) (a : A) : IProp I B GF :=
   ownBaseIn (A := BNamed A) (GenMap.singleton γ a)
-
-variable {γ : GName} {a a' : A}
-
-theorem ownBaseNamed_op :
-    (ownBaseNamed γ (a • a') : IProp I B GF) ⊣⊢ ownBaseNamed γ a ∗ ownBaseNamed γ a' := by
-  unfold ownBaseNamed
-  rw [← GenMap.singleton_map_op]
-  exact ownBaseIn_op
-
-theorem ownBaseNamed_valid : (ownBaseNamed γ a : IProp I B GF) ⊢ ⌜✓ a⌝ :=
-  ownBaseIn_valid.trans (pure_mono fun h => by
-    have := h γ
-    rwa [GenMap.singleton_map_in] at this)
-
-/-- A fresh name for any valid element. -/
-theorem ownBaseNamed_alloc (ha : ✓ a) : ⊢ (|==> ∃ γ, ownBaseNamed γ a : IProp I B GF) := by
-  refine (ownBaseIn_unit (A := BNamed A)).trans ?_
-  refine (ownBaseIn_updV (GenMap.alloc_updV ha)).trans (BIUpdate.mono ?_)
-  refine exists_elim fun m => pure_elim_left fun ⟨γ, e⟩ => ?_
-  subst e
-  exact exists_intro_trans γ .rfl
-
-/-- An update of the element of one name. -/
-theorem ownBaseNamed_update (h : a ~~> a') :
-    (ownBaseNamed γ a : IProp I B GF) ⊢ |==> ownBaseNamed γ a' :=
-  ownBaseIn_updV_eq (A := BNamed A) (GenMap.singleton_updV h)
-
-instance ownBaseNamed_persistent [CoreId a] : Persistent (ownBaseNamed γ a : IProp I B GF) :=
-  inferInstanceAs (Persistent (ownBaseIn (A := BNamed A) (GenMap.singleton γ a)))
 
 /-- Named first-order ghost state fits at every rank. -/
 theorem fits_ownBaseNamed (r : I) (γ : GName) (a : A) :

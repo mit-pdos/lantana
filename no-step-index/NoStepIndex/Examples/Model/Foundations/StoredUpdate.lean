@@ -219,10 +219,10 @@ theorem pending_shot : OneShot.pending ~~> OneShot.shot := by
 
 /-- The pending token is shot by a basic update. -/
 theorem own_pending_shot : own .pending ⊢ (|==> own .shot : SProp I) :=
-  Pred.bupd_ownM_update (World.base_update pending_shot)
+  ownOf_update pending_shot
 
 /-- The shot token is persistent. -/
-instance own_shot_persistent : Persistent (own .shot : SProp I) := Pred.ownM_persistent _
+instance own_shot_persistent : Persistent (own .shot : SProp I) := inferInstance
 
 /-- The token, pending or shot, is shot by a basic update. -/
 theorem tokState_shot : (tokState : SProp I) ⊢ |==> own .shot := by
