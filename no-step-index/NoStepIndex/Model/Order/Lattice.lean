@@ -15,13 +15,9 @@ model and the program logic use.
   post-fixed points; for monotone `F` both unfold exactly (`lfp_unfold`, `gfp_unfold`). The
   closure form: the greatest fixed point lies in every set closed under meets that `F`
   preserves (`gfp_mem_of_sInf_closed`, dually `lfp_mem_of_sSup_closed`).
-* Galois connections (`GaloisConnection`; a left adjoint is monotone, `monotone_of_galois`, and
-  bounds binary joins, `galois_sup_le`).
 * The monotone envelope: `env S x`, the meet of the `S y` for `y ≥ x`, for an arbitrary `S`. It
   is the greatest monotone operator below `S` (`env_monotone`, `env_le`, `le_env_of_monotone`),
   and its greatest fixed point need not be a fixed point of `S` (`exists_gfp_env_ne`).
-* Parameterized coinduction (after *The Power of Parameterization in Coinductive Proof*):
-  `pgfp F r = gfp (fun y => F (r ⊔ y))` and the accumulation theorem `le_pgfp_iff`.
 * On families of propositions the lattice operations are pointwise (`pi_bot_eq`, `pi_top_eq`,
   `pi_sup_eq`, `pi_inf_eq` give `False`, `True`, `∨` and `∧`).
 
@@ -271,30 +267,6 @@ theorem lfp_mem_of_sSup_closed {S : L → Prop} (hF : Monotone F)
 
 end Closure
 
-/-! ## Galois connections -/
-
-section Galois
-variable {L M : Type _} [LE L] [Std.IsPartialOrder L] [LE M] [Std.IsPartialOrder M]
-
-/-- A Galois connection: `l x ≤ y ↔ x ≤ u y`; `l` is the left adjoint, `u` the right one. -/
-def GaloisConnection (l : L → M) (u : M → L) : Prop := ∀ x y, l x ≤ y ↔ x ≤ u y
-
-/-- A left adjoint is monotone. -/
-theorem monotone_of_galois {l : L → M} {u : M → L} (h : GaloisConnection l u) : Monotone l :=
-  fun x y hxy => (h x (l y)).2 (le_trans hxy ((h y (l y)).1 (le_refl _)))
-
-end Galois
-
-section GaloisLattice
-variable {L M : Type _} [CompleteLattice L] [CompleteLattice M]
-
-/-- A left adjoint preserves binary joins, as an upper bound. -/
-theorem galois_sup_le {l : L → M} {u : M → L} (h : GaloisConnection l u) {x y : L} {z : M}
-    (hx : l x ≤ z) (hy : l y ≤ z) : l (x ⊔ y) ≤ z :=
-  (h _ z).2 (sup_le ((h x z).1 hx) ((h y z).1 hy))
-
-end GaloisLattice
-
 /-! ## The monotone envelope
 
 For an arbitrary (not necessarily monotone) `S`, the envelope `env S x = ⋀_{y ≥ x} S y` is the
@@ -340,48 +312,6 @@ theorem exists_gfp_env_ne : ∃ S : Prop → Prop, gfp (env S) ≠ S (gfp (env S
   ⟨Not, fun h => by rw [gfp_env_not] at h; exact h.mpr id⟩
 
 end Envelope
-
-/-! ## Parameterized coinduction
-
-For a monotone generator `F`, `pgfp F r = ν y. F (r ⊔ y)` is the parameterized greatest fixed
-point `G_F(r)` of *The Power of Parameterization in Coinductive Proof* (Def. 1, Thm. 4). -/
-
-section Paco
-variable {L : Type _} [CompleteLattice L] {F : L → L}
-
-/-- The parameterized greatest fixed point: `pgfp F r = gfp (fun y => F (r ⊔ y))`. -/
-def pgfp (F : L → L) (r : L) : L := gfp fun y => F (r ⊔ y)
-
-theorem monotone_apply_sup (hF : Monotone F) (r : L) : Monotone fun y => F (r ⊔ y) :=
-  fun _ _ h => hF (sup_le_sup_left h)
-
-/-- Coinduction into the parameterized fixed point. -/
-theorem pgfp_coind {r y : L} (h : y ≤ F (r ⊔ y)) : y ≤ pgfp F r := gfp_coind h
-
-/-- At the bottom parameter, the parameterized fixed point is the greatest fixed point. -/
-theorem pgfp_bot : pgfp F ⊥ = gfp F := by
-  unfold pgfp
-  simp only [bot_sup_eq]
-
-/-- Unfolding: `pgfp F r = F (r ⊔ pgfp F r)`. -/
-theorem pgfp_unfold (hF : Monotone F) (r : L) : pgfp F r = F (r ⊔ pgfp F r) :=
-  gfp_unfold (monotone_apply_sup hF r)
-
-/-- The parameterized fixed point is monotone in the parameter. -/
-theorem pgfp_monotone (hF : Monotone F) : Monotone (pgfp F) :=
-  fun _ _ h => gfp_mono fun _ => hF (sup_le_sup_right h)
-
-/-- The parameterized fixed point is monotone in the generator. -/
-theorem pgfp_mono {G : L → L} {r : L} (h : ∀ x, F x ≤ G x) : pgfp F r ≤ pgfp G r :=
-  sSup_le fun _ hx => le_sSup (le_trans hx (h _))
-
-/-- Accumulation: a candidate `y` may be added to the parameter while proving `y` itself. -/
-theorem le_pgfp_iff (hF : Monotone F) {r y : L} : y ≤ pgfp F r ↔ y ≤ pgfp F (r ⊔ y) := by
-  refine ⟨fun h => le_trans h (pgfp_monotone hF le_sup_left), fun h => le_trans h ?_⟩
-  refine pgfp_coind (le_trans (le_of_eq (pgfp_unfold hF (r ⊔ y))) (hF ?_))
-  exact sup_le (sup_le le_sup_left (le_trans h le_sup_right)) le_sup_right
-
-end Paco
 
 /-! ## The lattice operations on families of propositions, pointwise -/
 

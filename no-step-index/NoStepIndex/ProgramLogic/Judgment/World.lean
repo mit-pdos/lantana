@@ -1,18 +1,15 @@
 import NoStepIndex.ProgramLogic.Judgment.Judgment
-import NoStepIndex.ProgramLogic.Coinduction.Simulation
 import NoStepIndex.Model.Inv.WorldOrder
 
-/-! # Simulation and monotonicity in the world
+/-! # Monotonicity in the world
 
-Simulation (`gwp_sim`): for a map into any complete lattice that is a left adjoint and maps the
-closure into the closure of the target, the image of the weakest precondition is below the
-target when the image of one step is, against every interface. Its corollaries here are joint
-monotonicity in the domain, the decoder, the interface, the hypotheses and the mask
-(`gwp_mono_world`, `pwp_mono_world`, `gwp_mono_domain`), and its forms for the
-extensions of worlds (`SubWorld`, `Model/Inv/WorldOrder.lean`): to every larger world, interface
-and mask, at every hypothesis (`pwp_weaken`, `pwp_weaken_wand`). At the empty hypotheses the
-weakest precondition is `gpaco` at the least hypotheses (`pwp_bot_eq_gpaco`), the form in which
-a consistent knowledge closes its licence (`Claims.Consistent.pwp_close`). -/
+Joint monotonicity of the weakest precondition in the domain, the decoder, the interface, the
+hypotheses and the mask (`gwp_mono_world`, `pwp_mono_world`, `gwp_mono_domain`), by simulation
+at the identity (`Lattice.gpaco_le_gpaco`), and its forms for the extensions of worlds
+(`SubWorld`, `Model/Inv/WorldOrder.lean`): to every larger world, interface and mask, at every
+hypothesis (`pwp_weaken`, `pwp_weaken_wand`). At the empty hypotheses the weakest precondition is
+`gpaco` at the least hypotheses (`pwp_bot_eq_gpaco`), the form in which a consistent knowledge
+closes its licence (`Claims.Consistent.pwp_close`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -27,33 +24,7 @@ section
 
 variable {S : NSet Nm} {d : K → PROP} {J : Iface PROP Nm Expr Val}
 
-/-! ## Simulation
-
-The image of a weakest precondition under a left adjoint `ρ` (a Galois connection) into another
-complete lattice that maps the closure `wpClo S d` into a closure `clo₂` is below `gpaco` of a
-step `F₂` up to `clo₂` (for instance a weakest precondition over another domain, at another
-decoder or against another interface), at any hypotheses, if the image of one step from every
-family `x` is below the target with the image of `x` as its guarded hypothesis (`gwp_sim`). -/
-
-section simulation
-
-variable {L₂ : Type _} [Lattice.CompleteLattice L₂] {F₂ clo₂ : L₂ → L₂}
-  {ρ : (NSet Nm × Expr × (Val → PROP) → PROP) → L₂}
-  {ρ' : L₂ → NSet Nm × Expr × (Val → PROP) → PROP}
-  {r g : NSet Nm × Expr × (Val → PROP) → PROP} {r₂ g₂ : L₂}
-
-omit [BIAffine PROP] in
-/-- **Simulation.** For a Galois connection `ρ x ≤ y ↔ x ≤ ρ' y` whose left adjoint maps the
-closure of the weakest precondition into `clo₂` (`hclo`) and one step into
-`gpaco F₂ clo₂ r₂ (ρ x)` (`hstep`), the image of `gwp S d J r g` is below `gpaco F₂ clo₂ r₂ g₂`
-when the image of `r` is (`hr`) and the image of `g` is below `g₂` (`hg`). -/
-theorem gwp_sim (hF₂ : Lattice.Monotone F₂) (hclo₂ : Lattice.Monotone clo₂)
-    (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y)
-    (hclo : ∀ x, ρ (wpClo S d x) ≤ clo₂ (ρ x))
-    (hstep : ∀ x, ρ (wpStep S d J x) ≤ Lattice.gpaco F₂ clo₂ r₂ (ρ x))
-    (hr : ρ r ≤ Lattice.gpaco F₂ clo₂ r₂ g₂) (hg : ρ g ≤ g₂) :
-    ρ (fun a => gwp S d J r g a.1 a.2.1 a.2.2) ≤ Lattice.gpaco F₂ clo₂ r₂ g₂ :=
-  Lattice.gpaco_sim wpStep_monotone hF₂ hclo₂ hρ hclo hstep hr hg
+/-! ## At the empty hypotheses -/
 
 omit [BIAffine PROP] in
 /-- The weakest precondition at the empty hypotheses, as a family, is `gpaco` at the least
@@ -64,13 +35,11 @@ theorem pwp_bot_eq_gpaco :
   show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
   rw [noHyp_eq_bot]
 
-end simulation
-
 /-! ## Joint monotonicity
 
 The weakest precondition is monotone in its whole world at once: the domain may grow, the
 decoder may change as long as every masked update stays one, the interface and the hypotheses
-may be weakened, and the mask may grow (`gwp_sim` with the identity). Forked threads run at the
+may be weakened, and the mask may grow (`Lattice.gpaco_le_gpaco`). Forked threads run at the
 mask of the domain, which grows with it. No condition on the interface. -/
 
 section world
@@ -89,9 +58,9 @@ theorem gwp_mono_world (hS : NSet.Subset S S')
     (hE : NSet.Subset E E') :
     gwp S d J r g E e Φ ⊢ gwp S' d' J' r' g' E' e Φ := by
   refine Entails.trans ?_ (gwp_mask_mono hE)
-  refine Lattice.pi_le_iff_entails.1 (gwp_sim (ρ := fun x => x) (ρ' := fun x => x)
-    (F₂ := wpStep S' d' J') (clo₂ := wpClo S' d') (r₂ := r') (g₂ := g') wpStep_monotone
-    wpClo_monotone (fun _ _ => Iff.rfl) ?_ ?_ (Lattice.pi_le_iff_entails.2 fun a =>
+  refine Lattice.pi_le_iff_entails.1 (Lattice.gpaco_le_gpaco (F₂ := wpStep S' d' J')
+    (clo₂ := wpClo S' d') (r₂ := r') (g₂ := g') wpStep_monotone wpStep_monotone wpClo_monotone
+    ?_ ?_ (Lattice.pi_le_iff_entails.2 fun a =>
       (hr a).trans (Lattice.pi_le_iff_entails.1 Lattice.gpaco_base a))
     (Lattice.pi_le_iff_entails.2 hg)) (E, e, Φ)
   · exact fun x => Lattice.pi_le_iff_entails.2 (wpClo_mono_world (W := x) hfupd)

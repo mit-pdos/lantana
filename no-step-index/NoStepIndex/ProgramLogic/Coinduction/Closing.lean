@@ -1,10 +1,10 @@
-import NoStepIndex.ProgramLogic.Coinduction.Simulation
+import NoStepIndex.ProgramLogic.Coinduction.GPaco
 import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # The closing theorem for a consistent knowledge
 
 The closing theorem of the program logic (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`,
-`ProgramLogic/Coinduction/Simulation.lean`: simulation at the identity) in the form it
+`ProgramLogic/Coinduction/GPaco.lean`: simulation at the identity) in the form it
 has for a knowledge with a validity (`Lattice.Consistent.sound`): the judgment relative to a
 consistent knowledge whose licence law holds is a plain judgment
 (`docs/consistent-knowledge.md`, §1.6, Theorem 6). Consistent knowledge
