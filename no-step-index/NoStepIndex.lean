@@ -14,9 +14,8 @@ import NoStepIndex.Examples.Model.Ghost.Worlds
 import NoStepIndex.Examples.Model.Ghost.BaseNames
 import NoStepIndex.Examples.Model.Ghost.Saved
 import NoStepIndex.Examples.Model.Ghost.OneShot
--- Ranks: rank inference, the floor in the proof mode
+-- Ranks: rank inference
 import NoStepIndex.Examples.Model.Ranks.RankInference
-import NoStepIndex.Examples.Model.Ranks.FloorProofMode
 
 -- The examples of the program logic
 -- Basics: a tour of HeapLang, nested invariants, a limit rank
