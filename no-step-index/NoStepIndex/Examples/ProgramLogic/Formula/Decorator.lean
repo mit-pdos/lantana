@@ -79,7 +79,7 @@ abbrev contract (m : Val) (G : Know) : Logic :=
 /-- **The code of the contract**: its input is a call leaf in a negative position, its output a
 call leaf in a positive one. -/
 def contractCode (m : Val) : Encoded L (contract m) :=
-  Encoded.box (Encoded.all Ty.val (P := fun f G =>iprop(G (input f) -∗ G (decorated m f)))
+  Encoded.box (Encoded.all Ty.val (P := fun f G => iprop(G (input f) -∗ G (decorated m f)))
     fun f => (Encoded.call (input f)).wand (Encoded.call (decorated m f)))
 
 /-! ## Its views -/

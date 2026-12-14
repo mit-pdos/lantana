@@ -15,10 +15,10 @@ where a plain weakest precondition occurs, and against any ambient interface `J`
   takes a step into plain weakest preconditions, and a plain weakest precondition is one against
   every interface, the licence of `G` included (`gwp_of_empty`). So it is valid at `G`
   (`Claims.valid_of_plain`): a real step is taken before the licence of the knowledge is used,
-  which is the guard of validity. A plain weakest
-  precondition at every global knowledge gives a known claim (`Claims.known_of_plain`), and so
-  does one over a smaller world that every global world extends (`Claims.known_of_subworld`):
-  a claim proved in a lower world is known in this one.
+  which is the guard of validity. A plain weakest precondition at every global knowledge gives a
+  known claim (`Claims.known_of_plain`), and so does one over a smaller world that every global
+  world extends (`Claims.known_of_subworld`): a claim proved in a lower world is known in this
+  one.
 * **When the two are equivalent.** A known claim is a plain weakest precondition at what is
   known (`Claims.known_pwp`). Conversely, the plain weakest precondition at what is known gives
   the known claim when the world at what is known is extended by the world at every global
@@ -27,6 +27,12 @@ where a plain weakest precondition occurs, and against any ambient interface `J`
   global knowledge (`Claims.fixed_call`). In general they differ: a global knowledge may hold
   more than what is known, the decoder and the postcondition read the claims they mention at the
   knowledge, and a weakest precondition is neither monotone nor antitone in the decoder.
+* **Consequence.** A known claim gives the known claim about the same expression at the same
+  mask whose postcondition is weaker at every global knowledge (`Claims.known_consequence`): its
+  validity at each global knowledge is weakened there. The postconditions are compared at every
+  global knowledge, not at what is known alone, since a postcondition may read claims at the
+  knowledge (`NoStepIndex/Examples/ProgramLogic/Formula/Nested.lean`, a claim in the
+  postcondition of a claim).
 
 **The positions.** Write `K := A.known S J` for what is known, `W c := A.plain S K c` for the
 plain weakest precondition at what is known (with `J = ∅`), and `P`, `D`, `F` for any
@@ -44,6 +50,7 @@ invariant; *eliminating* it is using it, once it is taken out.
 | `known_intro` | `P ⊢ K c` if `P` gives the validity of `c` at every global knowledge |
 | `known_of_plain` | `P ⊢ K c` if `P` gives the plain weakest precondition at every one |
 | `known_pwp` | `K c ⊢ W c` |
+| `known_consequence` | `K c ⊢ K c'` if `c'` weakens the postcondition of `c` at every global `G` |
 | `negative_intro` | `(W c -∗ P) ⊢ (K c -∗ P)` |
 | `negative_elim` | `(K c -∗ P) ⊢ (D -∗ P)` if `D ⊢ K c` |
 | `negative_elim_subworld` | the same, `D` a plain weakest precondition over a smaller world |
@@ -126,6 +133,18 @@ theorem fixed_call
     (hq : ∀ G, A.Global S ∅ G → A.post G c = A.post (A.known S ∅) c) :
     A.plain S (A.known S ∅) c ⊣⊢ A.known S ∅ c :=
   stable_call (fun G hG => hw G hG ▸ SubWorld.refl _ _) fun G hG _ => hq G hG ▸ .rfl
+
+/-- **Consequence.** A known claim gives the known claim `c'` about the same expression at the
+same mask whose postcondition is weaker at every global knowledge: the validity of `c` at each
+global knowledge (`Global.known_valid`) gives the validity of `c'` there (`known_intro`). -/
+theorem known_consequence {c' : C} (he : A.expr c' = A.expr c) (hE : A.mask c' = A.mask c)
+    (hq : ∀ G, A.Global S J G → ∀ v, A.post G c v ⊢ A.post G c' v) :
+    A.known S J c ⊢ A.known S J c' := by
+  refine known_intro fun G hG => (Global.known_valid hG c).trans ?_
+  unfold valid
+  rw [he, hE]
+  exact fupd_mono (wpPre_mono_world_post (fun _ _ _ => .rfl) (NSet.Subset.refl _) (hq G hG)
+    (fun _ => pwp_mono (hq G hG)) (fun _ _ => .rfl))
 
 /-! ## A claim in a negative position -/
 

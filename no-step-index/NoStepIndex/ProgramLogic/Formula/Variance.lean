@@ -35,9 +35,11 @@ invariant is moved through an entailment, since a ghost leaf is left as it is.
 
 **Positions.** The rules of a claim in a position
 (`NoStepIndex/ProgramLogic/Knowledge/Positions.lean`) are the cases of one call leaf and of a
-wand between two. Outward, a known claim in a positive position gives its weakest precondition at
-what is known (`Claims.known_pwp`), and in a negative position anything that gives the known claim
-may replace it (`Claims.negative_elim`). Inward, a negative position is introduced from the weakest
+wand between two; there the plain weakest precondition of a claim at what is known is the
+weakest precondition at what is known of its expression (`Level.plain_eq_wp`). Outward, a known
+claim in a positive position gives its weakest precondition at what is known
+(`Claims.known_pwp`), and in a negative position anything that gives the known claim may replace
+it (`Claims.negative_elim`). Inward, a negative position is introduced from the weakest
 precondition at what is known for free (`Claims.negative_intro`), and a positive one needs a
 bridge (as `Claims.stable_call` gives one). A wand between two claims takes one rule on each side
 (`Claims.mixed_elim`, `Claims.mixed_intro_plain`). The traversal is their induction over the
@@ -57,7 +59,8 @@ buys: a contract given as a proposition has no leaves to walk.
   precondition at what is known of its expression, in both directions and in the
   postconditions too; the view is the same in both directions (`Level.direction_independent`),
   and is written `Level.wpView`. Inward a call needs a *bridge* (`Level.Bridge`): its weakest
-  precondition at what is known, at its own postcondition, gives the known claim. So the reading
+  precondition at what is known, at its own postcondition, which is its plain weakest
+  precondition at what is known (`Level.plain_eq_wp`), gives the known claim. So the reading
   gives the view when every negative call has a bridge (`Level.withdraw`), and the view gives the
   reading when every positive call has one (`Level.deposit`).
 * *Formulas of one sign* (`Form.OneSign`). Outward, every call leaf is in a positive position;
@@ -315,7 +318,12 @@ end Level
 /-! ## Every call as its weakest precondition at what is known -/
 
 /-- **The bridge of a claim**: its weakest precondition at what is known, at its own
-postcondition read at what is known, gives the known claim. -/
+postcondition read at what is known, gives the known claim. That weakest precondition is the
+plain weakest precondition of the claim at what is known (`Level.plain_eq_wp`), so a bridge is
+the converse of `Claims.known_pwp`: the bridge that `Claims.stable_call` gives when the worlds
+and the postconditions at the global knowledges are stable, and that `Claims.mixed_intro_plain`
+asks for on its output. It fails in general
+(`NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean`). -/
 abbrev Level.Bridge (L : Level Mask Expr Val A Code El B GF r) (c : Cl) : Prop :=
   L.wp c.mask c.expr (fun v => L.eval L.known (c.post v)) ⊢ L.known c
 

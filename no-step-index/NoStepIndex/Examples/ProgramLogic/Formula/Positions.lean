@@ -21,16 +21,18 @@ wrapper satisfies its claim whenever `f` satisfies its own. This is proved twice
   call leaves, read at `G`.
 * **Through weakest preconditions at what is known** (`wrapper_wp`): a wand between the plain
   weakest preconditions at what is known (`W c`, the weakest precondition at what is known of the
-  expression of `c` with its postcondition read at what is known, `W_eq`). This is an ordinary
-  proof of the program logic, which uses no rule of knowledge.
+  expression of `c` with its postcondition read at what is known, `Level.plain_eq_wp`). This is
+  a proof in the program logic alone, which uses no rule of knowledge.
 
-The two meet when the output is used. The input of the ordinary wand is in a negative position:
-it takes the known claim for free (`Claims.negative_intro`, `wrapper_run_plain`). The output of
-the wand between claims runs (`Claims.mixed_elim`, `wrapper_run_known`). The converse, from the
-ordinary wand to the wand between claims (`Claims.mixed_intro_plain`), needs a bridge from the
-plain weakest precondition of the wrapper at what is known to its known claim
-(`Claims.stable_call`). At this world there is none in general: the decoder and the postcondition
-read their call leaves at the knowledge, and a global knowledge may hold more than what is known.
+The two meet when the output is used. The input of the wand between plain weakest preconditions
+is in a negative position: it takes the known claim for free (`Claims.negative_intro`,
+`wrapper_run_plain`). The output of the wand between claims runs (`Claims.mixed_elim`,
+`wrapper_run_known`). The converse, from the wand between plain weakest preconditions to the
+wand between claims (`Claims.mixed_intro_plain`), needs a bridge from the plain weakest
+precondition of the wrapper at what is known to its known claim (`Claims.stable_call`). At this
+world there is none in general: the decoder and the postcondition read their call leaves at the
+knowledge, and a global knowledge may hold more than what is known
+(`NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean` refutes the bridge for a load).
 So the wand between claims is proved through claims.
 
 **In a formula.** A wand between two claims is a formula: two call leaves under a wand
@@ -41,12 +43,12 @@ what is known, it is the cell, and it gives the wrapper in either form (`withdra
 
 | Statement | Here |
 |---|---|
-| the plain weakest precondition at what is known | `W`, `W_eq` |
+| the plain weakest precondition at what is known | `W` |
 | the code of a wand between two claims | `wandCode` |
 | the claims of a callback and of its wrapper | `task`, `indirect`, `wrapper` |
 | the wrapper, through claims (mixed position) | `wrapper_known` |
 | the wrapper, through weakest preconditions at what is known | `wrapper_wp` |
-| the input of the ordinary wand takes the known claim (negative position) | `wrapper_run_plain` |
+| the wand between the `W` takes the known claim (negative position) | `wrapper_run_plain` |
 | the output of the wand between claims runs | `wrapper_run_known` |
 | deposit the wand between claims into an invariant | `deposit` |
 | the native cell, read at what is known, gives either wand | `withdraw_native` | -/
@@ -64,12 +66,9 @@ open HeapLangNotation
 
 /-- The plain weakest precondition at what is known of the claim `c` (`Claims.plain`): the
 weakest precondition of its expression at its mask, over the decoder at what is known, against
-the empty interface, with its postcondition read at what is known. -/
+the empty interface, with its postcondition read at what is known. It is the weakest
+precondition at what is known of the claim (`Level.plain_eq_wp`). -/
 abbrev W (c : C) : Logic := claims.plain domain K c
-
-/-- The plain weakest precondition at what is known is the weakest precondition at what is known
-(`Level.wp`) of the claim, with its postcondition read at what is known. -/
-theorem W_eq (c : C) : W c = wp c.mask c.expr (fun v => L.eval K (c.post v)) := rfl
 
 /-- **The code of a wand between two claims**: two call leaves under a wand. -/
 def wandCode (a b : C) : Encoded L (fun G => iprop(G a -∗ G b)) :=
@@ -102,7 +101,7 @@ theorem wrapper_known : x ↦ f ⊢ K (task f Q) -∗ K (wrapper x Q) := by
   iexact Hf
 
 /-- **The wrapper, through weakest preconditions at what is known.** From the cell, a wand
-between the plain weakest preconditions at what is known: an ordinary proof. -/
+between the plain weakest preconditions at what is known: a proof in the program logic alone. -/
 theorem wrapper_wp : x ↦ f ⊢ W (task f Q) -∗ W (wrapper x Q) := by
   iintro Hx Hf
   iapply gwp_pure_step (e₁ := hl(v(&(indirect x)) #())) (e₂ := hl((!#x) #()))
@@ -112,9 +111,9 @@ theorem wrapper_wp : x ↦ f ⊢ W (task f Q) -∗ W (wrapper x Q) := by
   iintro -
   iexact Hf
 
-/-- **The input of the ordinary wand takes the known claim**, a negative position
-(`Claims.negative_intro`): from the cell, the known claim of `f` gives the plain weakest
-precondition of the wrapper at what is known. -/
+/-- **The input of the wand between plain weakest preconditions takes the known claim**, a
+negative position (`Claims.negative_intro`): from the cell, the known claim of `f` gives the plain
+weakest precondition of the wrapper at what is known. -/
 theorem wrapper_run_plain : x ↦ f ⊢ K (task f Q) -∗ W (wrapper x Q) :=
   (wrapper_wp x f Q).trans (Claims.negative_intro (A := claims) _)
 
@@ -132,7 +131,8 @@ theorem deposit {E : NSet (IName Nat)} :
     ((wandCode (task f Q) (wrapper x Q)).inv_alloc L.global_known NSet.infinite_univ)
 
 /-- **The native cell, read at what is known, gives either wand**: a native leaf reads as itself
-(`Encoded.read_known`), and the cell gives the wand between claims and the ordinary one. -/
+(`Encoded.read_known`), and the cell gives the wand between claims and the one between plain
+weakest preconditions. -/
 theorem withdraw_native :
     L.eval K (pt x f).form ⊢
       iprop((K (task f Q) -∗ K (wrapper x Q)) ∧ (W (task f Q) -∗ W (wrapper x Q))) := by

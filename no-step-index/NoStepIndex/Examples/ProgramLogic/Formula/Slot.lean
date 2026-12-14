@@ -20,7 +20,7 @@ of two forms.
   withdrawn wand turns such a call into the weakest precondition of the wrapper at what is known
   (`take_wand`).
 * **The cell itself**, a native leaf (`pt x f`), deposited as it is (`store_cell`). Once
-  withdrawn, it keeps the implementation of the wrapper, and gives the ordinary wand between
+  withdrawn, it keeps the implementation of the wrapper, and gives the wand between plain
   weakest preconditions at what is known, from any input (`take_cell`, `Positions.wrapper_wp`).
 
 | Statement | Here |
@@ -138,8 +138,8 @@ theorem store_cell {E : NSet (IName Nat)} :
       ((slot l (pt x f)).handle NSet.univ) :=
   store l (pt x f) .rfl
 
-/-- **Withdraw the cell**: it keeps the implementation of the wrapper, and gives the ordinary
-wand between weakest preconditions at what is known (`Positions.wrapper_wp`). -/
+/-- **Withdraw the cell**: it keeps the implementation of the wrapper, and gives the wand between
+plain weakest preconditions at what is known (`Positions.wrapper_wp`). -/
 theorem take_cell :
     (slot l (pt x f)).handle NSet.univ ⊢
       wp full hl(xchg(#l, #false)) (result iprop(W (task f success) -∗ W (wrapper x success))) :=

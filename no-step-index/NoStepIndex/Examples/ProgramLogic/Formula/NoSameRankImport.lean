@@ -7,11 +7,12 @@ A plain weakest precondition over a smaller world gives a known claim when every
 extends the smaller one (`Claims.known_of_subworld`). The smaller world cannot be the world at
 what is known of the same level: at the HeapLang world of the formula language
 (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`), the world at the top knowledge `top`,
-which is global (`PlainNotKnown.global_top`), does not extend the world at what is known
-(`not_subWorld_top`), and the two decoders disagree on every set of names that holds a name of
-the rank `0` (`not_decAgree_top`). So the import of a closed world needs a higher rank, where the
-names of the lower world are read by its final decoder at every knowledge above (`Level.subWorld`,
-`Level.Above.import_plain`, `NoStepIndex/ProgramLogic/Formula/Import.lean`).
+which is global (`PlainNotKnown.global_top`,
+`NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean`), does not extend the world at
+what is known (`not_subWorld_top`), and the two decoders disagree on every set of names that
+holds a name of the rank `0` (`not_decAgree_top`). So the import of a closed world needs a higher
+rank, where the names of the lower world are read by its final decoder at every knowledge above
+(`Level.subWorld`, `Level.Above.import_plain`, `NoStepIndex/ProgramLogic/Formula/Import.lean`).
 
 **The witness.** The claim `falseClaim` is about the value `#()`, at the full mask, with the
 postcondition `False`; no closed weakest precondition satisfies it (`not_pwp_false`, by

@@ -17,12 +17,13 @@ of `L` become known claims of `L'`.
   `r'`, and the native leaf reads it back exactly at every knowledge of `L'`
   (`Level.Above.post_eq`): a postcondition that mentions the claims of `L` keeps their meaning at
   what is known below.
-* **The import.** A plain weakest precondition at what is known at `L` gives the known claim of
-  `L'` (`Level.Above.import_plain`, by `Claims.known_of_subworld`): it is a weakest precondition
-  over a smaller world that every global world of `L'` extends. So does a known claim of `L`,
-  which runs (`Level.Above.import_known`). Conversely, the imported claim runs at `L'` with the
-  postcondition of `c` at what is known below (`Level.Above.run`), and a proposition of `L'` that
-  takes the imported claim takes the plain weakest precondition below
+* **The import.** The plain weakest precondition of a claim at what is known at `L`
+  (`Level.plain_eq_wp`) gives the known claim of `L'` (`Level.Above.import_plain`, by
+  `Claims.known_of_subworld`, `NoStepIndex/ProgramLogic/Knowledge/Positions.lean`): it is a
+  weakest precondition over a smaller world that every global world of `L'` extends. So does a
+  known claim of `L`, which runs (`Level.Above.import_known`). Conversely, the imported claim runs
+  at `L'` with the postcondition of `c` at what is known below (`Level.Above.run`), and a
+  proposition of `L'` that takes the imported claim takes the plain weakest precondition below
   (`Level.Above.negative_elim`). A weakest precondition at what is known at `L` is one at what is
   known at `L'` (`Level.Above.import_wp`).
 * **The level of the invariants above a level** (`Level.invAbove L r' hr`). Its ghost leaves are
@@ -31,13 +32,10 @@ of `L` become known claims of `L'`.
   as the names that `L` reads together with the names of the new ranks, from `Rank.succ r` to
   `r'`. It is a level above `L` (`Level.invAbove_above`), so an example gets its upper level in
   one line. A mask code that `L` reads as its whole domain is read as the whole domain above
-  (`Level.invAbove_mask_eq`).
-* **The invariants of the rank of a level.** The accessors of
-  `NoStepIndex/ProgramLogic/Formula/Invariants.lean` are stated for `Level.inv r`; they hold at
-  every level of the rank `r`, so at the level of the invariants above a level. The invariant of a
-  formula of the rank `r` is opened and allocated at every knowledge, with the reading of the
-  formula as its body (`Level.invU_acc`, `Level.invU_alloc`), and the invariant of a code of `P`
-  at a global knowledge `G`, with `P G` as its body (`Encoded.invU_acc`, `Encoded.invU_alloc`).
+  (`Level.invAbove_mask_eq`). Its invariants are opened and allocated by the rules of
+  `NoStepIndex/ProgramLogic/Formula/Invariants.lean`, which hold at every level: the invariant
+  of a code of `P` at a global knowledge `G` above, with `P G` as its body (`Encoded.inv_acc`,
+  `Encoded.inv_alloc`).
 
 The import is one-way: a lower world does not see the invariants of the level above. Within one
 rank there is no such import: the world at the top knowledge, which is global, does not extend
@@ -54,8 +52,6 @@ So the level above is at a higher rank.
 | the imported claim runs | `Level.Above.run` |
 | a negative position above takes the plain one below | `Level.Above.negative_elim` |
 | a weakest precondition at what is known below is one above | `Level.Above.import_wp` |
-| open, allocate the invariant of a formula at any level | `Level.invU_acc`, `Level.invU_alloc` |
-| open, allocate the invariant of a code at any level | `Encoded.invU_acc`, `Encoded.invU_alloc` |
 | the level of the invariants above a level | `Level.invAbove`, `Level.invAbove_above` |
 | a whole mask below is a whole mask above | `Level.invAbove_mask_eq` | -/
 
@@ -154,48 +150,6 @@ theorem import_wp (E : Mask) (e : Expr) (Q : Val → IProp I B GF) :
   pwp_weaken (h.subWorld L'.known) (Iface.le_refl _) (h.mask E)
 
 end Level.Above
-
-/-! ## The invariants of the rank of a level -/
-
-section Inv
-variable {N : Name → Prop} {E : NSet (IName I)} (L : Level Mask Expr Val A Code El B GF r)
-
-/-- **Open the invariant of a formula of the rank of a level**, at every knowledge `G`: the body
-is the reading of the formula at `G` (`Level.interp_self`). -/
-theorem Level.invU_acc (p : Form Mask Expr Val A Code El (Carrier B GF r))
-    (G : Claim Mask Expr Val A Code El (Carrier B GF r) → IProp I B GF)
-    (hE : NSet.Subset (nspace r N) E) :
-    invU N r p ⊢ fupd L.domain (L.claims.dec G) E (NSet.diff E (nspace r N))
-      iprop(L.eval G p ∗
-        (L.eval G p -∗ fupd L.domain (L.claims.dec G) (NSet.diff E (nspace r N)) E emp)) :=
-  L.interp_self G p ▸
-    NoStepIndex.invU_acc (D := L.interp G) p (nspace_subset_cut (Rank.lt_succ r)) hE
-
-/-- **Allocate the invariant of a formula of the rank of a level**, at every knowledge `G`, from
-the reading of the formula at `G`, in an infinite namespace. -/
-theorem Level.invU_alloc (p : Form Mask Expr Val A Code El (Carrier B GF r))
-    (G : Claim Mask Expr Val A Code El (Carrier B GF r) → IProp I B GF)
-    (hN : NSet.Infinite N) :
-    L.eval G p ⊢ fupd L.domain (L.claims.dec G) E E (invU N r p) :=
-  L.interp_self G p ▸
-    NoStepIndex.invU_alloc (D := L.interp G) p hN (nspace_subset_cut (Rank.lt_succ r))
-
-variable {L} {P : (Claim Mask Expr Val A Code El (Carrier B GF r) → IProp I B GF) → IProp I B GF}
-  (p : Encoded L P) {G : Claim Mask Expr Val A Code El (Carrier B GF r) → IProp I B GF}
-
-/-- **Open the invariant of a code** of any level, at a global knowledge `G`: the body is
-`P G`. -/
-theorem Encoded.invU_acc (hG : L.Global G) (hE : NSet.Subset (nspace r N) E) :
-    invU N r p.form ⊢ fupd L.domain (L.claims.dec G) E (NSet.diff E (nspace r N))
-      iprop(P G ∗ (P G -∗ fupd L.domain (L.claims.dec G) (NSet.diff E (nspace r N)) E emp)) :=
-  p.read G hG ▸ L.invU_acc p.form G hE
-
-/-- **Allocate the invariant of a code** of any level, at a global knowledge `G`, from `P G`. -/
-theorem Encoded.invU_alloc (hG : L.Global G) (hN : NSet.Infinite N) :
-    P G ⊢ fupd L.domain (L.claims.dec G) E E (invU N r p.form) :=
-  p.read G hG ▸ L.invU_alloc p.form G hN
-
-end Inv
 
 end
 
