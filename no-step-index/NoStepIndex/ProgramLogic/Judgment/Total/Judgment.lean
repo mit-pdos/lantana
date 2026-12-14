@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.Core
+import NoStepIndex.ProgramLogic.Judgment.Judgment
 
 /-! # Total correctness
 
@@ -13,7 +13,7 @@ the growth of the mask (`twp_mask_mono`) and reuse over any larger domain (`twp_
 `twp_lift_domain`; the "theorem of reuse under extension" that note 1, §5 asks of a program
 logic: no disjointness is needed, since a masked update over a domain is one over any larger
 domain, `fupd_mono_domain`). A total weakest precondition is one against every interface at all
-hypotheses (`twp_gwp`, `NoStepIndex/ProgramLogic/Judgment/Judgment.lean`); its adequacy is in
+hypotheses (`twp_gwp`); its adequacy is in
 `NoStepIndex/ProgramLogic/Judgment/Total/Adequacy.lean` and `NoStepIndex/ProgramLogic/Level/Adequacy.lean`. -/
 
 namespace NoStepIndex
@@ -339,5 +339,23 @@ theorem twp_lift_domain {T F : NSet Nm} :
   (twp_mono_domain (NSet.subset_union_left S T)).trans (twp_mask_mono (NSet.subset_union_left E F))
 
 end twpInd
+
+/-! ### Total and partial correctness -/
+
+section twpGwp
+
+variable {J : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+  {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+
+omit [BIAffine PROP] in
+/-- Total correctness gives the weakest precondition against any interface, at any hypotheses:
+the total weakest precondition is closed under one step of the program (`twp_unfold`), so it is
+below `pwp` at the empty hypothesis (`pwp_coind_bot`). -/
+theorem twp_gwp : twp S d E e Φ ⊢ gwp S d J r g E e Φ :=
+  (pwp_coind_bot (X := fun a => twp S d a.1 a.2.1 a.2.2) fun ⟨_, _, _⟩ =>
+    twp_unfold.1.trans wpPre_wpStep).trans
+    (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)
+
+end twpGwp
 
 end NoStepIndex

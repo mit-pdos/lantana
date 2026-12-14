@@ -1,7 +1,6 @@
-import NoStepIndex.ProgramLogic.Judgment.Implements
+import NoStepIndex.ProgramLogic.Judgment.Call
 import NoStepIndex.Model.Knowledge.BIKnowledge
 import NoStepIndex.ProgramLogic.Coinduction.Closing
-import NoStepIndex.ProgramLogic.Judgment.Licence
 
 /-! # Claims: stored code as a knowledge that is fixed afterwards
 
@@ -24,11 +23,9 @@ systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
   (`A.runSpec G`, the "external call" of the paper): from `G c`, the expression of `c` returns
   values that satisfy its postcondition (`Claims.gwp_run`). The holder knows nothing else of
   `G c`. The licence is the family over the knowledge of the specifications of single runs
-  (`A.runSpec G = CallSpec.family G (A.runOne G)`,
-  `NoStepIndex/ProgramLogic/Judgment/Licence.lean`): `G c` is the token of the claim `c`, and the
-  construction is the one that a table of ghost tokens uses for the instances of a library. The
-  judgment relative to `G` is the judgment against `A.iface J G`, the licence joined with an
-  ambient interface `J` of operations that are linked later.
+  (`A.runSpec G = CallSpec.family G (A.runOne G)`, `ProgramLogic/Judgment/CallSpec.lean`):
+  `G c` is the token of the claim `c`. The judgment relative to `G` is the judgment against
+  `A.iface J G`, the licence joined with an ambient interface `J`.
 * **Validity.** The claim `c` is *valid at* `G` (`A.valid S J G c`) when its expression takes a
   step of the program into the judgment relative to `G`. The step is the guard: without it every
   claim would be valid by running itself (`Claims.pwp_of_claim`). A pure step gives it
@@ -42,10 +39,6 @@ systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
   knowledge is a weakest precondition against the ambient interface alone
   (`Claims.Consistent.pwp`), and is run at any hypotheses against any interface that contains
   the ambient one (`Claims.Consistent.gwp_run`).
-* **Consistency is an implementation.** A consistent knowledge implements its own licence, with
-  no handle and no new name (`Claims.Consistent.impl`: consistency is `CallSpec.Impl`). This is
-  the bridge to linking: for a composable ambient interface the linking theorem closes the
-  licence together with the implementations of other libraries.
 * **What is known.** `A.known S J` is what is known for this validity (`known`). A claim is
   established by a proof that is parametric in the *global knowledge* (`A.Global S J G`: a
   knowledge that the validity generates; `Claims.known_intro`, `Claims.known_coind`). Such a
@@ -116,10 +109,9 @@ def runOne (G : C → PROP) (c : C) : CallSpec PROP Nm Expr Val where
     sep_mono_left (pure_mono fun h => ⟨h.1, fun k hk => hE k (h.2.1 k hk), h.2.2⟩)
 
 /-- The call specification "run a claim" at the knowledge `G`, the *licence* of `G`: the family
-over the knowledge `G` of the specifications of single runs (`CallSpec.family`,
-`NoStepIndex/ProgramLogic/Judgment/Licence.lean`). The expression of a claim `c`, which is not a
-value, at a mask that contains the mask of `c`, from `G c`, returns values that satisfy the
-postcondition of `c`. -/
+over the knowledge `G` of the specifications of single runs (`CallSpec.family`). The expression
+of a claim `c`, which is not a value, at a mask that contains the mask of `c`, from `G c`,
+returns values that satisfy the postcondition of `c`. -/
 def runSpec (G : C → PROP) : CallSpec PROP Nm Expr Val :=
   CallSpec.family G (A.runOne G)
 
@@ -324,37 +316,6 @@ theorem Consistent.gwp_run_post (hG : A.Consistent S J G)
     G c ⊢ gwp S (A.dec G) J' r g E (A.expr c) (A.post G c) :=
   (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
     (hG.gwp_run hJ hE)
-
-/-! ## Consistency is an implementation -/
-
-/-- **Consistency is an implementation.** A consistent knowledge implements its own licence for
-the clients against the interface of the knowledge, with no handle and no new name, against the
-ambient interface: a call of a claim takes the step of the validity of the claim and continues
-as client code. This is the bridge to linking: by it the linking theorem
-(`CallSpec.pwp_link_residual_names`) closes the licence too, together with the implementations
-of other libraries, for a composable ambient interface. -/
-theorem Consistent.impl (hG : A.Consistent S J G) :
-    (A.runSpec G).Impl S (A.dec G) (A.iface J G) NSet.empty iprop(emp) J := fun E e Q _ => by
-  rw [runSpec_spec]
-  iintro ⟨-, %c, HG, %h, HQ⟩
-  obtain ⟨rfl, hE, -⟩ := h
-  iapply gwp_strong_mono hE (Φ := A.post G c)
-  isplitl [HG]
-  · iapply fupd_gwp
-    have hc : G c ⊢ fupd (NSet.union S NSet.empty) (A.dec G) (A.mask c) (A.mask c)
-        (wpPre S (A.dec G) (fun a => NoStepIndex.pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
-          (A.mask c, A.expr c, A.post G c)) :=
-      (hG c).trans (fupd_mono_domain (NSet.subset_union_left S NSet.empty))
-    imod hc $$ HG with H
-    imodintro
-    iapply wpPre_linked (R := iprop(emp)) (NSet.empty_subset _)
-    isplitr
-    · iempintro
-    · iexact H
-  · iintro %v Hv
-    imodintro
-    iapply HQ
-    iexact Hv
 
 /-! ## What is known -/
 

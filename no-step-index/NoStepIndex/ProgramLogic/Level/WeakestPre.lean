@@ -1,18 +1,24 @@
 import NoStepIndex.Model.InvTower.Cut
+import NoStepIndex.Model.InvTower.WorldOrder
 import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.ProgramLogic.Judgment.WeakestPre
+import NoStepIndex.ProgramLogic.Judgment.World
+import NoStepIndex.ProgramLogic.Judgment.CallSpec
+import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
 
 /-! # Weakest preconditions over a cut
 
-The weakest preconditions of `NoStepIndex/ProgramLogic/Judgment/WeakestPre.lean` over the cut at `b` (the
-names of rank below `b`, `NoStepIndex/Model/InvTower/Cut.lean`), at a decoder of the tower. This
-file builds on the model side of the cut (world satisfaction and masked updates over a cut fit at
-the cut, `fits_wsat`, `fits_fupd`; masks below a rank, `MaskBelow`; rank inference for masked
-updates, `HasRank.fupd`) and on the fixed-point lemmas of `NoStepIndex/Model/Tower/FitsFix.lean`:
+The weakest preconditions of `ProgramLogic/Judgment/Judgment.lean` over the cut at `b` (the names
+of rank below `b`, `Model/InvTower/Cut.lean`), at a decoder of the tower. This file builds on the
+model side of the cut (world satisfaction and masked updates over a cut fit at the cut,
+`fits_wsat`, `fits_fupd`; masks below a rank, `MaskBelow`; rank inference for masked updates,
+`HasRank.fupd`) and on the fixed-point lemmas of `Model/Tower/FitsFix.lean`:
 
 * reuse over a larger cut and over the whole domain `NSet.univ` (`gwp_cut_mono`, `gwp_cut_univ`,
   `twp_cut_mono`, `twp_cut_univ`), from `gwp_mono_domain` and `twp_mono_domain`
-  (`NoStepIndex/ProgramLogic/Judgment/World.lean`, `NoStepIndex/ProgramLogic/Judgment/Total/Judgment.lean`);
+  (`ProgramLogic/Judgment/World.lean`, `ProgramLogic/Judgment/Total/Judgment.lean`); and over a
+  larger cut, against a larger interface, at a larger mask and at any hypothesis
+  (`pwp_weaken_cut`), from the extensions of worlds of the tower
+  (`Model/InvTower/WorldOrder.lean`);
 * weakest preconditions over the cut at `b` fit at `b` (`fits_pwp_bot`, `fits_twp`), for a state
   interpretation and a postcondition of forked threads that fit at `b` and, for `pwp`, at the
   empty hypothesis, against a composable interface that preserves fitting at `b`. There `pwp` is
@@ -22,7 +28,7 @@ updates, `HasRank.fupd`) and on the fixed-point lemmas of `NoStepIndex/Model/Tow
   empty interface and of unions (`Iface.FitsAt.empty`, `Iface.FitsAt.union`), and then the
   weakest precondition fits (`fits_pwp_iface`). The interface of a call specification preserves
   fitting when the specification does (`fits_callSpec_iface`);
-* rank inference (`HasRank`, `NoStepIndex/Model/Tower/HasRank.lean`) for weakest preconditions over a
+* rank inference (`HasRank`, `Model/Tower/HasRank.lean`) for weakest preconditions over a
   cut `cut a`: the rank found is the maximum of `a`, of the rank of the program parameters
   (`ProgramRank`) and of the rank of the postcondition, provided the mask is below `a`
   (`MaskBelow`) and, for `pwp`, the interface preserves fitting at the rank found
@@ -69,6 +75,22 @@ theorem twp_cut_univ : twp (cut a) d E e Φ ⊢ twp NSet.univ d E e Φ :=
   twp_mono_domain (cut_subset_univ a)
 
 end CutMono
+
+section weaken
+
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B GF) State Val]
+variable {d : Label I B GF U → IProp I B GF} {J J' : Iface (IProp I B GF) (IName I) Expr Val}
+  {X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {b b' : I}
+  {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B GF}
+
+/-- A weakest precondition over a cut is one over any larger cut, against any larger interface,
+at any larger mask and at any hypothesis. -/
+theorem pwp_weaken_cut (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
+    pwp (cut b) d J ⊥ E e Φ ⊢ pwp (cut b') d J' X E' e Φ :=
+  pwp_weaken (subWorld_cut h) hJ hE
+
+end weaken
 
 /-! ## Weakest preconditions -/
 
