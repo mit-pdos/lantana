@@ -5,12 +5,10 @@ import Iris.ProgramLogic.Language
 /-! # The step functional
 
 This file is the layer below the weakest precondition of the development, `gwp` and its
-abbreviation `pwp` (`NoStepIndex/ProgramLogic/Judgment/Judgment.lean`), and below the total weakest
-precondition `twp` (`NoStepIndex/ProgramLogic/Judgment/Total/Judgment.lean`). It contains the step functional
-`wpPre S d` over a domain `S` of invariant names at a decoder `d`
-(`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §5, and
-`docs/positive-recursion-and-wp-inside-invariants.md`, §1 and §6): the step functional of
-Iris's weakest precondition with every later modality dropped. With it:
+abbreviation `pwp` (`ProgramLogic/Judgment/Judgment.lean`), and below the total weakest
+precondition `twp` (`ProgramLogic/Judgment/Total/Judgment.lean`). It contains the step functional
+`wpPre S d` over a domain `S` of invariant names at a decoder `d`: the step functional of Iris's
+weakest precondition with every later modality dropped. With it:
 
 * its monotonicity in the family (`wpPre_mono`), in the world (`wpPre_mono_world`) and in the
   world and the postcondition at once (`wpPre_mono_world_post`), and the absorption of a masked
@@ -20,7 +18,7 @@ Iris's weakest precondition with every later modality dropped. With it:
   by induction; the step of a one-step `PureExec` instance (`PureExec.one_step`);
 * the laws of any fixed point (`wpPre_fp_*`): the weakest precondition against the empty
   interface at the empty hypothesis is one (`pwp_empty_fp`), and adequacy
-  (`NoStepIndex/ProgramLogic/Judgment/Adequacy.lean`, `NoStepIndex/ProgramLogic/Level/Adequacy.lean`) is proved from
+  (`ProgramLogic/Judgment/Adequacy.lean`, `ProgramLogic/Level/Adequacy.lean`) is proved from
   them, among them one-step preservation (`wpPre_fp_step_inv`);
 * the laws of any pre-fixed point (`wpPre_fp_fold_*`, `wpPre_fp_lift_atomic_step`,
   `wpPre_fp_pure_step`), which hold of `twp` and of `gwp`.
@@ -197,8 +195,7 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {W' : NSet Nm × Expr × 
 
 /-- A pure, deterministic step that forks no thread, into any family: the reduct, after a masked
 update, at the same mask. The rule of a pure step of a fixed point or a pre-fixed point
-(`wpPre_fp_pure_step`), of `twp` (`twp_lift_pure_det_step`) and of `gwp`
-(`gwp_lift_pure_det_step`) is this one, folded. -/
+(`wpPre_fp_pure_step`) and of `gwp` (`gwp_lift_pure_det_step`) is this one, folded. -/
 theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → PROP}
     (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →
@@ -262,7 +259,7 @@ theorem PureExec.one_step {φ : Prop} {e₁ e₂ : Expr} [hp : PureExec φ 1 e�
 
 The rules that only unfold the weakest precondition hold of any fixed point `W` of the step
 functional; they are proved once here, for `twp` and for the weakest precondition against the
-empty interface at the empty hypothesis (`pwp_empty_fp`, `NoStepIndex/ProgramLogic/Judgment/Judgment.lean`)
+empty interface at the empty hypothesis (`pwp_empty_fp`, `ProgramLogic/Judgment/Judgment.lean`)
 alike. -/
 
 section fixedPoint
@@ -355,7 +352,7 @@ end fixedPoint
 
 The rules that only fold the step functional hold of any family `W` with `wpPre S d W a ⊢ W a`:
 of `twp`, and also of the weakest precondition with an interface
-(`gwp`, `NoStepIndex/ProgramLogic/Judgment/Judgment.lean`), which is not a fixed point of `wpPre`. -/
+(`gwp`, `ProgramLogic/Judgment/Judgment.lean`), which is not a fixed point of `wpPre`. -/
 
 section preFixedPoint
 

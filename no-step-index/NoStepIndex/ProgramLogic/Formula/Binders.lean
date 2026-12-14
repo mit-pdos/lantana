@@ -3,7 +3,7 @@ import NoStepIndex.ProgramLogic.Formula.Logic
 /-! # Open binder codes
 
 The connectives quantify over the elements of binder codes, a parameter of their fragment
-(`NoStepIndex/ProgramLogic/Formula/Logic.lean`). This file gives one library of binder codes for
+(`ProgramLogic/Formula/Logic.lean`). This file gives one library of binder codes for
 that parameter, at a carrier in `Type (d + 1)`. A code (`Ty T`) is any type of data one universe
 below the carrier (`Ty.data V`), the types of data themselves (`Ty.types`), the carrier
 (`Ty.lower`: a proposition of the rank stored natively), functions and lists of codes, and the

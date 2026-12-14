@@ -8,11 +8,10 @@ contexts. At the first redex, at any hypotheses: `gwp_bind_reshape` focuses on i
 hypotheses kept (`gwp_bind`); `gwp_pure_reshape` takes a pure step given by a `PureExec` instance
 and `gwp_rec_reshape` β-reduces a call of a function given by name (a definition unfolding to a
 `rec` value), after which the guarded hypothesis is usable at once. So a recursive call under an
-evaluation context is closed by the coinduction hypothesis (`StoredCodeFloor.sumTo_spec`). For
-`pwp`: `pwp_bind_reshape` (the redex at the empty hypothesis, for a redex proved by a
-specification at `⊥`), `pwp_pure_reshape` and `pwp_rec_reshape` (into `pwp`),
-`pwp_pure_reshape_coind` and `pwp_rec_reshape_coind` (into the coinduction hypothesis, for
-parameterized coinduction, `pwp_pcoind`), and a fork whose thread is in the coinduction
+evaluation context is closed by the coinduction hypothesis. For `pwp`: `pwp_bind_reshape` (the
+redex at the empty hypothesis, for a redex proved by a specification at `⊥`), `pwp_pure_reshape`
+and `pwp_rec_reshape` (into `pwp`), `pwp_pure_reshape_coind` (into the coinduction hypothesis,
+for parameterized coinduction, `pwp_pcoind`), and a fork whose thread is in the coinduction
 hypothesis (`pwp_fork_hyp_reshape`, from `gwp_fork_ctx`). For any pre-fixed point of the step
 functional, a pure step at the first redex: `wpPre_fp_pure_reshape` (for `twp`, and for `gwp` at
 the same hypotheses). `pureExec_binop` is a `PureExec` instance for binary operations whose
@@ -171,7 +170,6 @@ instance (priority := low) baseResolve :
 
 end Reshape
 
-set_option synthInstance.checkSynthOrder false in
 /-- A binary operation as a pure step whose result is computed (HeapLang's own instance leaves
 the result as an unconstrained output, which instance search cannot return). -/
 instance (priority := high) pureExec_binop {op : BinOp} {v₁ v₂ : Val} :
@@ -208,8 +206,8 @@ hypothesis (`gwp_base`); `gwp_pure_reshape` takes a pure step and `gwp_rec_resha
 call of a named function, after which the guarded hypothesis is usable at once. The forms for
 `pwp` are these at `r = ⊥`: a pure step continues in `pwp` (`pwp_pure_reshape`,
 `pwp_rec_reshape`: from the reduct in `pwp`, by `gwp_of_pwp`) or ends in the coinduction
-hypothesis `X` (`pwp_pure_reshape_coind`, `pwp_rec_reshape_coind`: from `X`, by `gwp_base`), as
-Löb's hypothesis closes a recursive call in Iris; `pwp_bind_reshape` focuses on the first redex
+hypothesis `X` (`pwp_pure_reshape_coind`: from `X`, by `gwp_base`), as Löb's hypothesis closes
+a recursive call in Iris; `pwp_bind_reshape` focuses on the first redex
 with a weakest precondition at the empty hypothesis inside, for a redex proved by a specification
 at `⊥`. A fork at the first redex with the forked thread in `X`: `pwp_fork_hyp_reshape`. -/
 
@@ -229,8 +227,7 @@ theorem gwp_bind_reshape [h : Reshape e ctx r] :
   exact gwp_bind ctx
 
 /-- A nonempty sequence of pure steps of the first redex of `e`, given by a `PureExec` instance,
-in its context; after it the guarded hypothesis `Y` of `gwp` is usable at once (e.g. to return
-to the linked family by `linked_intro_ctx`). -/
+in its context; after it the guarded hypothesis `Y` of `gwp` is usable at once. -/
 theorem gwp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ (n + 1) r r'] (hφ : φ) :
     gwp S d J Y Y E (ctx r') Φ ⊢ gwp S d J X Y E e Φ := by
   have := h.context
@@ -284,14 +281,6 @@ theorem pwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
     [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
     pwp S d J X E (ctx ((body.subst f fv).subst x v)) Φ ⊢ pwp S d J X E e Φ :=
   gwp_of_pwp.trans (gwp_rec_reshape hf)
-
-/-- β-reduction of a named function at the first redex of `e`, into the coinduction hypothesis
-(`gwp_rec_reshape` from `gwp_base`): a recursive call is closed by `X` at the body of the
-function. -/
-theorem pwp_rec_reshape_coind {fv v : Val} {f x : Binder} {body : Exp}
-    [h : Reshape e ctx (Exp.app (ofVal fv) (ofVal v))] (hf : fv = .rec_ f x body) :
-    X (E, ctx ((body.subst f fv).subst x v), Φ) ⊢ pwp S d J X E e Φ :=
-  gwp_base.trans (gwp_rec_reshape hf)
 
 /-- A fork at the first redex of `e`, in its context, with the forked thread `ef` in the
 coinduction hypothesis `X` or in `pwp` (`gwp_fork_ctx`, into which `X ∨ pwp X` enters by

@@ -2,7 +2,7 @@ import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # Positions of a claim: plain weakest preconditions, and claims under a wand
 
-The rules of a known claim (`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`) where it occurs
+The rules of a known claim (`ProgramLogic/Knowledge/Claims.lean`) where it occurs
 in a proposition: alone (a *positive* position), on the left of a wand (a *negative* position),
 or on both sides of one (a *mixed* position). They are rules of any family of claims `A` over
 any domain `S`: no syntax of propositions is needed. They are stated against the empty interface
@@ -31,8 +31,8 @@ where a plain weakest precondition occurs, and against any ambient interface `J`
   mask whose postcondition is weaker at every global knowledge (`Claims.known_consequence`): its
   validity at each global knowledge is weakened there. The postconditions are compared at every
   global knowledge, not at what is known alone, since a postcondition may read claims at the
-  knowledge (`NoStepIndex/Examples/ProgramLogic/Formula/Nested.lean`, a claim in the
-  postcondition of a claim).
+  knowledge (`Examples/ProgramLogic/Formula/Decorator.lean`, a claim in the postcondition of a
+  claim).
 
 **The positions.** Write `K := A.known S J` for what is known, `W c := A.plain S K c` for the
 plain weakest precondition at what is known (with `J = ∅`), and `P`, `D`, `F` for any

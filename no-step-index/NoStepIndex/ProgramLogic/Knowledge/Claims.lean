@@ -7,12 +7,11 @@ import NoStepIndex.ProgramLogic.Coinduction.Closing
 A weakest precondition that is to be stored in an invariant and that opens that invariant
 mentions the decoder of world satisfaction on both sides of every masked update, so "the body of
 the invariant is the weakest precondition at the decoder that this body defines" is an equation
-of mixed variance (`pwp` is neither monotone nor antitone in the decoder,
-`NoStepIndex/Examples/ProgramLogic/Labels/SameInvariantWP.lean`). This file is the instance, on the judgment
-of `NoStepIndex/ProgramLogic/Judgment/Judgment.lean`, of the theory of consistent knowledge
-(`docs/consistent-knowledge.md`; `NoStepIndex/Model/Knowledge/Knowledge.lean`,
-`NoStepIndex/Model/Knowledge/BIKnowledge.lean`), after the global knowledge of relation transition
-systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
+of mixed variance (`pwp` is neither monotone nor antitone in the decoder). This file is the
+instance, on the judgment of `ProgramLogic/Judgment/Judgment.lean`, of the theory of consistent
+knowledge (`docs/consistent-knowledge.md`, §2.2; `Model/Knowledge/Knowledge.lean`,
+`Model/Knowledge/BIKnowledge.lean`), after the global knowledge of relation transition systems
+(Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
 
 * **The world of a knowledge.** A family of *claims* (`Claims`) is indexed by a type `C`: the
   claim `c` is about the expression `A.expr c` at the mask `A.mask c`, with the postcondition
@@ -37,24 +36,22 @@ systems (Hur, Dreyer, Neis, Vafeiadis, POPL 2012).
   closing theorem for a consistent knowledge (`Lattice.Consistent.sound`) then removes the licence
   (`Claims.Consistent.pwp_close`), against any ambient interface: a claim of a consistent
   knowledge is a weakest precondition against the ambient interface alone
-  (`Claims.Consistent.pwp`), and is run at any hypotheses against any interface that contains
-  the ambient one (`Claims.Consistent.gwp_run`).
+  (`Claims.Consistent.pwp`).
 * **What is known.** `A.known S J` is what is known for this validity (`known`). A claim is
   established by a proof that is parametric in the *global knowledge* (`A.Global S J G`: a
   knowledge that the validity generates; `Claims.known_intro`, `Claims.known_coind`). Such a
   proof knows of `G` that it contains what is known (`Claims.Global.le`) and whatever validity
   and meets preserve (induction on `Lattice.Generated`). What is known is consistent with no
   hypothesis (`Claims.known_consistent`), so its claims are weakest preconditions
-  (`Claims.known_pwp`, `Claims.known_gwp_run`).
+  (`Claims.known_pwp`).
 * **Larger worlds.** A claim that is known runs in every larger world, with no licence
   (`Claims.known_gwp_weaken`), and is known for another family of claims over a larger world
-  whose postcondition is weaker (`Claims.known_le_known`). A level of the tower uses the claims
-  of a lower level in these two ways (`NoStepIndex/Examples/ProgramLogic/Knowledge/TwoLevels.lean`).
+  whose postcondition is weaker (`Claims.known_le_known`).
 
 Total correctness is outside this file: closing is a coinduction on the calls of claims, and a
 claim that runs itself through an invariant (Landin's knot) is consistent. The claims of total
 correctness carry a well-founded order instead of the guard
-(`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
+(`ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -114,14 +111,6 @@ of a claim `c`, which is not a value, at a mask that contains the mask of `c`, f
 returns values that satisfy the postcondition of `c`. -/
 def runSpec (G : C → PROP) : CallSpec PROP Nm Expr Val :=
   CallSpec.family G (A.runOne G)
-
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The specification of one run of a claim, unfolded. -/
-theorem runOne_spec {G : C → PROP} {c : C} {W : NSet Nm × Expr × (Val → PROP) → PROP}
-    {E : NSet Nm} {e : Expr} {Q : Val → PROP} :
-    (A.runOne G c).spec W E e Q = iprop(⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧
-      toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
-  rfl
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The call specification "run a claim", unfolded: a call of the family, from the token `G c`
@@ -206,9 +195,9 @@ theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
 /-! ## Closing
 
 The closing of a consistent knowledge is the closing theorem of the program logic
-(`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `NoStepIndex/ProgramLogic/Coinduction/Simulation.lean`), in
+(`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, `ProgramLogic/Coinduction/Simulation.lean`), in
 the form it has for a knowledge with a validity (`Lattice.Consistent.sound`,
-`NoStepIndex/ProgramLogic/Coinduction/Closing.lean`), at the step of the judgment
+`ProgramLogic/Coinduction/Closing.lean`), at the step of the judgment
 relative to a knowledge (`wpStep` against `A.iface J G`), the plain step (`wpStep` against `J`)
 and the closure of the judgment (`wpClo`). Its hypothesis is the *licence law*
 (`Consistent.wpStep_iface`): a run of a claim takes the step of the validity of the claim, so one
@@ -290,33 +279,6 @@ theorem Consistent.pwp (hG : A.Consistent S J G) (c : C) :
     G c ⊢ pwp S (A.dec G) J ⊥ (A.mask c) (A.expr c) (A.post G c) :=
   (hG c).trans <| valid_pwp.trans hG.pwp_close
 
-/-- **Running a claim of a consistent knowledge**, at all hypotheses, against any interface that
-contains the ambient one, at any mask that contains the mask of the claim: no licence is
-needed. -/
-theorem Consistent.gwp_run (hG : A.Consistent S J G)
-    {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
-    {Φ : Val → PROP} (hJ : J ≤ J') (hE : NSet.Subset (A.mask c) E) :
-    G c ∗ (∀ v, A.post G c v -∗ Φ v) ⊢ gwp S (A.dec G) J' r g E (A.expr c) Φ := by
-  iintro ⟨HG, HΦ⟩
-  iapply gwp_strong_mono hE (Φ := A.post G c)
-  isplitl [HG]
-  · iapply gwp_hyp_mono (r := ⊥) (g := ⊥) (fun _ => false_elim) (fun _ => false_elim)
-    iapply gwp_mono_iface hJ
-    iapply hG.pwp c
-    iexact HG
-  · iintro %v Hv
-    imodintro
-    iapply HΦ
-    iexact Hv
-
-/-- Running a claim of a consistent knowledge at its own postcondition. -/
-theorem Consistent.gwp_run_post (hG : A.Consistent S J G)
-    {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
-    (hJ : J ≤ J') (hE : NSet.Subset (A.mask c) E) :
-    G c ⊢ gwp S (A.dec G) J' r g E (A.expr c) (A.post G c) :=
-  (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
-    (hG.gwp_run hJ hE)
-
 /-! ## What is known -/
 
 variable (A) in
@@ -337,9 +299,6 @@ theorem Global.le (hG : A.Global S J G) (c : C) : A.known S J c ⊢ G c :=
 /-- **Elimination.** A claim that is known is valid at every global knowledge. -/
 theorem Global.known_valid (hG : A.Global S J G) (c : C) : A.known S J c ⊢ A.valid S J G c :=
   Lattice.Generated.known_elim hG c
-
-/-- What is valid at a global knowledge is a global knowledge. -/
-theorem Global.valid (hG : A.Global S J G) : A.Global S J (A.valid S J G) := .apply hG
 
 /-- What is known is a global knowledge: the least one. -/
 theorem global_known : A.Global S J (A.known S J) := generated_known
@@ -399,31 +358,6 @@ theorem known_gwp_weaken {S' : NSet Nm} {d' : K → PROP}
     A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢ gwp S' d' J' r g E (A.expr c) Φ :=
   (sep_mono_left known_pwp).trans <|
     (pwp_weaken_wand (X := g) hw hJ hE).trans (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)
-
-/-- A claim that is known runs in every larger world at its own postcondition. -/
-theorem known_gwp_weaken_post {S' : NSet Nm} {d' : K → PROP}
-    {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
-    (hw : SubWorld S (A.dec (A.known S J)) S' d') (hJ : J ≤ J')
-    (hE : NSet.Subset (A.mask c) E) :
-    A.known S J c ⊢ gwp S' d' J' r g E (A.expr c) (A.post (A.known S J) c) :=
-  (sep_emp.2.trans (sep_mono_right (forall_intro fun _ => wand_intro emp_sep.1))).trans
-    (known_gwp_weaken hw hJ hE)
-
-/-- **Use, in a proof.** A claim that is known is run at all hypotheses, against any interface
-that contains the ambient one (`known_gwp_weaken` in the same world). -/
-theorem known_gwp_run
-    {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
-    {Φ : Val → PROP} (hJ : J ≤ J') (hE : NSet.Subset (A.mask c) E) :
-    A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢
-      gwp S (A.dec (A.known S J)) J' r g E (A.expr c) Φ :=
-  known_gwp_weaken (SubWorld.refl _ _) hJ hE
-
-/-- Running a claim that is known at its own postcondition. -/
-theorem known_gwp_run_post
-    {J' : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
-    (hJ : J ≤ J') (hE : NSet.Subset (A.mask c) E) :
-    A.known S J c ⊢ gwp S (A.dec (A.known S J)) J' r g E (A.expr c) (A.post (A.known S J) c) :=
-  known_gwp_weaken_post (SubWorld.refl _ _) hJ hE
 
 /-- **A claim that is known for one family is known for another**, over a larger world: if the
 other family `A'` has the claim `c'` about the same expression at a larger mask, and at each of

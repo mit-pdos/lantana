@@ -4,7 +4,7 @@ import NoStepIndex.Model.Knowledge.Measure
 
 /-! # Claims of total correctness: a claim runs smaller claims
 
-The claims of `NoStepIndex/ProgramLogic/Knowledge/Claims.lean` are closed by a coinduction on the calls of
+The claims of `ProgramLogic/Knowledge/Claims.lean` are closed by a coinduction on the calls of
 claims, which the total weakest precondition does not have: a claim that runs itself through an
 invariant (Landin's knot) diverges. For total correctness the guard (a step of the program) is
 replaced by a *measure*: the claims carry a well-founded order `lt`, and a claim runs only the
@@ -80,15 +80,6 @@ runnable. -/
 theorem tvalid_elim (h : A.RunsBelow lt S G c) :
     A.tvalid lt S G c ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c) :=
   Lattice.guard_le (M := PROP) h _
-
-omit [BIAffine PROP] in
-/-- Total validity is the total weakest precondition under the hypothesis that the claims below
-are runnable. -/
-theorem tvalid_iff :
-    A.tvalid lt S G c ⊣⊢
-      iprop(⌜A.RunsBelow lt S G c⌝ → twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)) :=
-  ⟨imp_intro <| pure_elim_right fun h => tvalid_elim h,
-    tvalid_intro fun h => pure_imp_elim h⟩
 
 omit [BIAffine PROP] in
 /-- **A totally consistent knowledge runs.** If the order of the claims is well founded, a claim

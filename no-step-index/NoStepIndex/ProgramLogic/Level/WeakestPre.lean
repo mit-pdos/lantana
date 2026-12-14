@@ -13,17 +13,15 @@ model side of the cut (world satisfaction and masked updates over a cut fit at t
 `fits_wsat`, `fits_fupd`; masks below a rank, `MaskBelow`; rank inference for masked updates,
 `HasRank.fupd`) and on the fixed-point lemmas of `Model/Tower/FitsFix.lean`:
 
-* reuse over a larger cut and over the whole domain `NSet.univ` (`gwp_cut_mono`, `gwp_cut_univ`,
-  `twp_cut_mono`, `twp_cut_univ`), from `gwp_mono_domain` and `twp_mono_domain`
-  (`ProgramLogic/Judgment/World.lean`, `ProgramLogic/Judgment/Total/Judgment.lean`); and over a
-  larger cut, against a larger interface, at a larger mask and at any hypothesis
-  (`pwp_weaken_cut`), from the extensions of worlds of the tower
-  (`Model/InvTower/WorldOrder.lean`);
-* weakest preconditions over the cut at `b` fit at `b` (`fits_pwp_bot`, `fits_twp`), for a state
-  interpretation and a postcondition of forked threads that fit at `b` and, for `pwp`, at the
-  empty hypothesis, against a composable interface that preserves fitting at `b`. There `pwp` is
-  the greatest fixed point of its step (`pwp_eq_gfp`); at another hypothesis it is not (its
-  closure quantifies over intermediate postconditions, which need not fit). The class
+* reuse over a larger cut and over the whole domain `NSet.univ` (`gwp_cut_mono`, `gwp_cut_univ`),
+  from `gwp_mono_domain` (`ProgramLogic/Judgment/World.lean`); and over a larger cut, against a
+  larger interface, at a larger mask and at any hypothesis (`pwp_weaken_cut`), from the
+  extensions of worlds of the tower (`Model/InvTower/WorldOrder.lean`);
+* weakest preconditions over the cut at `b` fit at `b` (`fits_pwp_bot`, `fits_twp_of`), for a
+  state interpretation and a postcondition of forked threads that fit at `b` and, for `pwp`, at
+  the empty hypothesis, against a composable interface that preserves fitting at `b`. There
+  `pwp` is the greatest fixed point of its step (`pwp_eq_gfp`); at another hypothesis it is not
+  (its closure quantifies over intermediate postconditions, which need not fit). The class
   `Iface.FitsAt J b` says that `J` is composable and preserves fitting at `b`; it holds of the
   empty interface and of unions (`Iface.FitsAt.empty`, `Iface.FitsAt.union`), and then the
   weakest precondition fits (`fits_pwp_iface`). The interface of a call specification preserves
@@ -65,14 +63,6 @@ theorem gwp_cut_mono (h : a ≤ b) : gwp (cut a) d J r g E e Φ ⊢ gwp (cut b) 
 /-- A weakest precondition over a cut is one over the whole domain, at all hypotheses. -/
 theorem gwp_cut_univ : gwp (cut a) d J r g E e Φ ⊢ gwp NSet.univ d J r g E e Φ :=
   gwp_mono_domain (cut_subset_univ a)
-
-/-- A total weakest precondition over a cut is one over any larger cut. -/
-theorem twp_cut_mono (h : a ≤ b) : twp (cut a) d E e Φ ⊢ twp (cut b) d E e Φ :=
-  twp_mono_domain (cut_mono h)
-
-/-- A total weakest precondition over a cut is one over the whole domain. -/
-theorem twp_cut_univ : twp (cut a) d E e Φ ⊢ twp NSet.univ d E e Φ :=
-  twp_mono_domain (cut_subset_univ a)
 
 end CutMono
 
@@ -133,15 +123,6 @@ theorem fits_twp_of (hw : Fits b (wsat S d)) (hS : NSet.Subset S (cut b))
     (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) : Fits b (twp S d E e Φ) :=
   fits_lfp_of (fun a => NSet.Subset a.1 (cut b) ∧ ∀ v, Fits b (a.2.2 v)) wpPre_mono
     (fits_wpPre hw hS hσ hfork) (a := (E, e, Φ)) ⟨hE, hΦ⟩
-
-/-- A total weakest precondition over the cut at `b`, with a mask below `b`, a postcondition that
-fits at `b`, and program parameters that fit at `b`, fits at `b`. -/
-theorem fits_twp [Stratified D]
-    (hσ : ∀ σ : State, Fits b (stateInterp (PROP := IProp I B GF) σ))
-    (hfork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v))
-    (hE : NSet.Subset E (cut b)) (hΦ : ∀ v, Fits b (Φ v)) :
-    Fits b (twp (cut b) (dec D) E e Φ) :=
-  fits_twp_of fits_wsat (NSet.Subset.refl _) hσ hfork hE hΦ
 
 variable {J : Iface (IProp I B GF) (IName I) Expr Val}
   {X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF}

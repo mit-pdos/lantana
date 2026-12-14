@@ -4,11 +4,11 @@ import NoStepIndex.ProgramLogic.Formula.Formula
 
 A *code* at a level `L` (`Encoded L`) is a formula together with its *meaning*, a proposition
 `pred G` parametric in the knowledge `G`, and the proof that the formula reads as its meaning at
-every global knowledge (`NoStepIndex/ProgramLogic/Formula/Formula.lean`); at what is known in
+every global knowledge (`ProgramLogic/Formula/Formula.lean`); at what is known in
 particular (`Encoded.read_known`). The meaning is a field: the constructors compute it, so one
 definition gives the formula and the meaning, and a meaning stated on its own is compared with
 it by computation. The structure is named `Encoded`: the codes of the types that a quantifier
-ranges over are the binder codes (`NoStepIndex/ProgramLogic/Formula/Logic.lean`). The user of a
+ranges over are the binder codes (`ProgramLogic/Formula/Logic.lean`). The user of a
 code works with its meaning; the formula is seen only by the library.
 
 * A native leaf codes any proposition that fits at the rank `r` (`Encoded.native`).
@@ -18,8 +18,8 @@ code works with its meaning; the formula is seen only by the library.
 * A node codes an operation of a fragment whose algebra is installed at the level over codes
   (`Encoded.node`): its meaning is the algebra on the formulas and the meanings of the children,
   and its reading is the local reduction law (`Level.reduce`). The connectives
-  (`NoStepIndex/ProgramLogic/Formula/Logic.lean`) and the handles of invariants
-  (`NoStepIndex/ProgramLogic/Formula/Invariants.lean`) are nodes.
+  (`ProgramLogic/Formula/Logic.lean`) and the handles of invariants
+  (`ProgramLogic/Formula/Invariants.lean`) are nodes.
 * A code may be given with its meaning stated (`Encoded.stated`): the same formula, with a
   meaning that is equal to the computed one, by `rfl` when it is. A library states the meaning
   of a code in the form its users destructure; the proof mode sees it.

@@ -3,7 +3,7 @@ import NoStepIndex.ProgramLogic.Formula.Code
 /-! # The connectives: a fragment over binder codes
 
 The connectives of the logic are one fragment of the formula language
-(`NoStepIndex/ProgramLogic/Formula/Formula.lean`), over binder codes: a type `Code` of codes and
+(`ProgramLogic/Formula/Formula.lean`), over binder codes: a type `Code` of codes and
 their elements `El X t` at a carrier `X`. Its operations (`Connective`) are a pure fact, the
 separating conjunction, the wand, the disjunction, the persistence modality, and the two
 quantifiers over the elements of a binder code; the positions of a quantifier over `t` are the
@@ -14,13 +14,10 @@ connectives are installed at a level (`Connectives L El`) when the fragment is i
 and `logicAlgebra` is its algebra there; the binder codes are found from the level.
 
 At a level where the connectives are installed, each connective is a constructor of codes
-(`NoStepIndex/ProgramLogic/Formula/Code.lean`), a node whose meaning is the connective of the
-meanings, by computation: `(p.sep q).pred G` is `p.pred G ∗ q.pred G` by `rfl`, and so for the
-others (`Encoded.sep_pred`, …, stated for `simp`). The derived codes are generic: finite
-separating conjunctions (`Encoded.bigSep`), a postcondition that returns a resource and another
-claim (`Encoded.nested`), a family of guarded claims whose argument is chosen at the call
-(`Encoded.lateChoice`), and a cell that holds a value next to a persistent family of claims about
-it (`Encoded.cell`).
+(`ProgramLogic/Formula/Code.lean`), a node whose meaning is the connective of the meanings, by
+computation: `(p.sep q).pred G` is `p.pred G ∗ q.pred G` by `rfl`, and so for the others
+(`Encoded.sep_pred`, …, stated for `simp`). Finite separating conjunctions are derived
+(`Encoded.bigSep`).
 
 | Statement | Here |
 |---|---|
@@ -31,9 +28,7 @@ it (`Encoded.cell`).
 | the connectives | `Encoded.sep`, `Encoded.wand`, `Encoded.disj`, `Encoded.box` |
 | the quantifiers over the elements of a binder code | `Encoded.forall`, `Encoded.exists` |
 | their meanings, by computation | `Encoded.fact_pred`, `Encoded.sep_pred`, … |
-| finite separating conjunctions | `Encoded.bigSep`, `Encoded.bigSep_pred` |
-| a resource and a claim returned | `Encoded.nested` |
-| guarded claims chosen at the call, a cell of claims | `Encoded.lateChoice`, `Encoded.cell` | -/
+| finite separating conjunctions | `Encoded.bigSep`, `Encoded.bigSep_pred` | -/
 
 noncomputable section
 
@@ -212,48 +207,6 @@ def bigSep {α : Type _} (p : α → Encoded L) : List α → Encoded L
   induction xs with
   | nil => rfl
   | cons x xs ih => exact congrArg (fun P => iprop((p x).pred G ∗ P)) ih
-
-section Call
-variable {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)]
-
-set_option hygiene false in
-/-- The claims of the rank `r`. -/
-local notation "Cl" => Claim Mask Expr Val S (Carrier B GF r)
-
-/-- **A resource and a claim returned.** The claim whose postcondition is a native resource `R v`
-next to the claim `c v` runs with the postcondition `R v` next to the known claim `c v`. -/
-theorem nested (E : Mask) (e : Expr) (c : Val → Cl) (R : Val → IProp I B GF)
-    (hR : ∀ v, Fits r (R v)) :
-    L.known (claim E e fun v => (native (L := L) (R v) (hR v)).sep (call (c v))) ⊢
-      L.wp E e (fun v => iprop(R v ∗ L.known (c v))) :=
-  execute E e fun v => (native (R v) (hR v)).sep (call (c v))
-
-/-- **Guarded claims chosen at the call**: for every element `x` of the code `t`, the native
-precondition `R x` gives the claim `c x`. The argument is chosen when the claim is used. -/
-def lateChoice (t : Code) (R : El (Carrier B GF r) t → IProp I B GF) (hR : ∀ x, Fits r (R x))
-    (c : El (Carrier B GF r) t → Cl) : Encoded L :=
-  «forall» t fun x => (native (R x) (hR x)).wand (call (c x))
-
-/-- The meaning of guarded claims chosen at the call. -/
-@[simp] theorem lateChoice_pred (t : Code) (R : El (Carrier B GF r) t → IProp I B GF)
-    (hR : ∀ x, Fits r (R x)) (c : El (Carrier B GF r) t → Cl) (G : Know) :
-    (lateChoice (L := L) t R hR c).pred G = iprop(∀ x, R x -∗ G (c x)) :=
-  rfl
-
-/-- **A cell of claims**: some element `f` of the code `t` with the native resource `R f`, next to
-the persistent family of the claims `c f m` over the elements `m` of the code `n`. -/
-def cell (t n : Code) (R : El (Carrier B GF r) t → IProp I B GF) (hR : ∀ f, Fits r (R f))
-    (c : El (Carrier B GF r) t → El (Carrier B GF r) n → Cl) : Encoded L :=
-  «exists» t fun f => (native (R f) (hR f)).sep («forall» n fun m => call (c f m)).box
-
-/-- The meaning of a cell of claims. -/
-@[simp] theorem cell_pred (t n : Code) (R : El (Carrier B GF r) t → IProp I B GF)
-    (hR : ∀ f, Fits r (R f)) (c : El (Carrier B GF r) t → El (Carrier B GF r) n → Cl)
-    (G : Know) :
-    (cell (L := L) t n R hR c).pred G = iprop(∃ f, R f ∗ □ (∀ m, G (c f m))) :=
-  rfl
-
-end Call
 
 end Encoded
 

@@ -7,19 +7,17 @@ implementing them: `J W a` says that the configuration `a` (a mask, an expressio
 postcondition) is at an operation, that its precondition holds, and that the program continues
 at the configurations of the family `W`. This file gives:
 
-* the empty interface `∅`, unions `∪` and the constant interfaces (`Iface.const`);
+* the empty interface `∅` and unions `∪`;
 * the lattice of interfaces (`J ≤ J'`, `Iface.le_refl`, `Iface.le_trans`, `Iface.empty_le`,
-  `Iface.le_union_left`, `Iface.le_union_right`, `Iface.union_le`, `Iface.union_mono`), and
-  containment in a tree of unions found by instance search (`Iface.Sub`);
-* the classes of interfaces that the rules ask for, each closed under `∅` and `∪`:
-  framing persistent propositions (`Iface.PersFrame`), monotonicity in the mask
-  (`Iface.MaskMono`), no operation at a value (`Iface.NotValue`, for the inversion at a value
-  only), and composability (`Iface.Composable`: an operation under any evaluation context and
-  with any frame, and monotonicity in the mask), with the composition of evaluation contexts
+  `Iface.le_union_left`, `Iface.le_union_right`, `Iface.union_le`);
+* the classes of interfaces that the rules ask for, each closed under `∅` and `∪`: monotonicity
+  in the mask (`Iface.MaskMono`), no operation at a value (`Iface.NotValue`, for the inversion at
+  a value only), and composability (`Iface.Composable`: an operation under any evaluation context
+  and with any frame, and monotonicity in the mask), with the composition of evaluation contexts
   (`context_comp`).
 
-The interface of a call specification is in `NoStepIndex/ProgramLogic/Judgment/CallSpec.lean`; the weakest
-precondition against an interface in `NoStepIndex/ProgramLogic/Judgment/Judgment.lean`. -/
+The interface of a call specification is in `ProgramLogic/Judgment/CallSpec.lean`; the weakest
+precondition against an interface in `ProgramLogic/Judgment/Judgment.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -57,55 +55,14 @@ instance : Union (Iface PROP Nm Expr Val) :=
   ⟨fun J₁ J₂ => ⟨fun W a => iprop(J₁ W a ∨ J₂ W a),
     fun _ _ h a => or_mono (J₁.mono h a) (J₂.mono h a)⟩⟩
 
-/-- The interface with one family of configurations at which a proof may stop, whatever the
-continuations. -/
-def const (r : NSet Nm × Expr × (Val → PROP) → PROP) : Iface PROP Nm Expr Val :=
-  ⟨fun _ => r, fun _ _ _ _ => .rfl⟩
-
-/-- The empty interface holds at no configuration. -/
-theorem empty_apply {W : NSet Nm × Expr × (Val → PROP) → PROP} {a : NSet Nm × Expr × (Val → PROP)} :
-    (∅ : Iface PROP Nm Expr Val) W a = iprop(False) :=
-  rfl
-
-/-- An operation of the union of two interfaces is an operation of one of them. -/
-theorem union_apply {J₁ J₂ : Iface PROP Nm Expr Val} {W : NSet Nm × Expr × (Val → PROP) → PROP}
-    {a : NSet Nm × Expr × (Val → PROP)} : (J₁ ∪ J₂) W a = iprop(J₁ W a ∨ J₂ W a) :=
-  rfl
-
 /-- The order on interfaces: `J ≤ J'` when every operation of `J` is one of `J'`, for every
 family of continuations. -/
 instance : LE (Iface PROP Nm Expr Val) := ⟨fun J J' => ∀ W a, J W a ⊢ J' W a⟩
 
-/-- The order on interfaces, unfolded. -/
-theorem le_def {J J' : Iface PROP Nm Expr Val} : J ≤ J' ↔ ∀ W a, J W a ⊢ J' W a :=
-  Iff.rfl
-
-/-- An interface *frames persistent propositions* when a persistent proposition may be framed
-into the family of the continuations of every operation: `P ∗ J W a ⊢ J (P ∗ W) a`. The
-continuations of an operation then receive a copy of `P`, as the reduct and the forked threads of
-a step of the program do (`wpPre_sep_persistent`). The empty interface and unions frame
-persistent propositions, and so do the interfaces of call specifications that frame them
-(`CallSpec.PersFrame`, in `NoStepIndex/ProgramLogic/Judgment/CallSpec.lean`). It is what carries a persistent
-resource along a change of interface (`gwp_mono_iface_pers`). -/
-class PersFrame (J : Iface PROP Nm Expr Val) : Prop where
-  /-- A persistent proposition is framed into the continuations of an operation. -/
-  pers_frame : ∀ (P : PROP) [Persistent P] (W : NSet Nm × Expr × (Val → PROP) → PROP) (a),
-    P ∗ J W a ⊢ J (fun a => iprop(P ∗ W a)) a
-
-/-- The empty interface frames persistent propositions: it has no operation. -/
-instance persFrame_empty : (∅ : Iface PROP Nm Expr Val).PersFrame :=
-  ⟨fun _ _ _ _ => sep_false.1⟩
-
-/-- The union of two interfaces that frame persistent propositions frames them. -/
-instance persFrame_union {J₁ J₂ : Iface PROP Nm Expr Val} [h₁ : J₁.PersFrame]
-    [h₂ : J₂.PersFrame] : (J₁ ∪ J₂).PersFrame :=
-  ⟨fun P _ W a => sep_or_left.1.trans (or_mono (h₁.pers_frame P W a) (h₂.pers_frame P W a))⟩
-
 /-- An interface is *monotone in the mask* when an operation at a mask is one at every larger
-mask, for a family of continuations that is monotone in the mask. It is what `pwp_link` asks of
-the client's interface: an operation that the client uses at a mask is implemented at a larger
-mask, one that contains the names of the library. The empty interface and unions are monotone in
-the mask, and so is every composable interface (`Iface.Composable` extends this class). -/
+mask, for a family of continuations that is monotone in the mask. The empty interface and unions
+are monotone in the mask, and so is every composable interface (`Iface.Composable` extends this
+class). -/
 class MaskMono (J : Iface PROP Nm Expr Val) : Prop where
   /-- An operation at a mask is one at every larger mask, for a family of continuations that is
   monotone in the mask. -/
@@ -130,7 +87,7 @@ end Iface
 namespace Iface
 
 variable {PROP : Type _} [BI PROP] {Nm Expr Val : Type _}
-  {J J' J₁ J₂ J₃ J₁' J₂' : Iface PROP Nm Expr Val}
+  {J J₁ J₂ J₃ : Iface PROP Nm Expr Val}
 
 /-- The order on interfaces is reflexive. -/
 theorem le_refl (J : Iface PROP Nm Expr Val) : J ≤ J :=
@@ -159,48 +116,6 @@ theorem le_union_right : J₂ ≤ J₁ ∪ J₂ :=
 /-- The union of two interfaces is their least upper bound. -/
 theorem union_le (h₁ : J₁ ≤ J) (h₂ : J₂ ≤ J) : J₁ ∪ J₂ ≤ J :=
   fun W a => or_elim (h₁ W a) (h₂ W a)
-
-/-- The union of interfaces is monotone. -/
-theorem union_mono (h₁ : J₁ ≤ J₁') (h₂ : J₂ ≤ J₂') : J₁ ∪ J₂ ≤ J₁' ∪ J₂' :=
-  union_le (le_trans h₁ le_union_left) (le_trans h₂ le_union_right)
-
-/-- The interface `J` is contained in the interface `J'`, found by instance search in a tree of
-unions: every interface is contained in itself (`Sub.refl`), an interface contained in one side
-of a union is contained in the union (`Sub.left`, `Sub.right`), a union is contained in an
-interface that contains both sides (`Sub.union`), and the empty interface is contained in every
-interface (`Sub.ofEmpty`). So `Iface.Sub J₂ (J₁ ∪ (J₂ ∪ J₃))` is found. -/
-class Sub (J J' : Iface PROP Nm Expr Val) : Prop where
-  /-- The containment. -/
-  le : J ≤ J'
-
-namespace Sub
-
-/-- Every interface is contained in itself. -/
-instance refl (J : Iface PROP Nm Expr Val) : Sub J J :=
-  ⟨le_refl J⟩
-
-/-- An interface contained in the left side of a union is contained in the union. -/
-instance left [h : Sub J J₁] : Sub J (J₁ ∪ J₂) :=
-  ⟨le_trans h.le le_union_left⟩
-
-/-- An interface contained in the right side of a union is contained in the union. -/
-instance right [h : Sub J J₂] : Sub J (J₁ ∪ J₂) :=
-  ⟨le_trans h.le le_union_right⟩
-
-/-- A union of two interfaces contained in an interface is contained in it. -/
-instance union [h₁ : Sub J₁ J] [h₂ : Sub J₂ J] : Sub (J₁ ∪ J₂) J :=
-  ⟨union_le h₁.le h₂.le⟩
-
-/-- The empty interface is contained in every interface. -/
-instance (priority := low) ofEmpty (J : Iface PROP Nm Expr Val) : Sub ∅ J :=
-  ⟨empty_le J⟩
-
-/-- Instance search in a tree of unions: a leaf, a union of leaves in another order, and the
-empty interface. -/
-example : Sub J₂ (J₁ ∪ (J₂ ∪ J₃)) ∧ Sub (J₃ ∪ J₁) ((J₁ ∪ J₂) ∪ J₃) ∧ Sub ∅ J₁ :=
-  ⟨inferInstance, inferInstance, inferInstance⟩
-
-end Sub
 
 end Iface
 

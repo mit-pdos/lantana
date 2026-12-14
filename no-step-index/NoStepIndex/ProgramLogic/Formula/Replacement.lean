@@ -4,8 +4,8 @@ import NoStepIndex.ProgramLogic.Knowledge.Replacement
 
 /-! # Replacement for codes
 
-Replacement (`NoStepIndex/ProgramLogic/Knowledge/Replacement.lean`) applied to the codes of a
-level (`NoStepIndex/ProgramLogic/Formula/Code.lean`). The meaning of a code `p` is a predicate of
+Replacement (`ProgramLogic/Knowledge/Replacement.lean`) applied to the codes of a
+level (`ProgramLogic/Formula/Code.lean`). The meaning of a code `p` is a predicate of
 the knowledge (`p.pred`), so `Moves s p.pred` says which knowledge may replace another in it,
 along a polarity `s` over the claims of the level. Replacement is a judgment outside the syntax: a
 code is interpreted whether or not its meaning moves, and moving it neither proves it nor
@@ -16,7 +16,7 @@ without naming a predicate.
 * A native leaf and a fact move along every polarity (`Encoded.moves_native`,
   `Encoded.moves_fact`), and so does **the handle of a code, whatever its child**
   (`Encoded.moves_inv`): it observes the formula of the child and not its meaning
-  (`handlesAlgebra`, `NoStepIndex/ProgramLogic/Formula/Invariants.lean`), so its meaning does not
+  (`handlesAlgebra`, `ProgramLogic/Formula/Invariants.lean`), so its meaning does not
   depend on the knowledge.
 * A call leaf moves along a polarity where its claim is positive (`Encoded.moves_call`).
 * The connectives move where their children do, the left of a wand along the flipped polarity
@@ -24,9 +24,8 @@ without naming a predicate.
   quantifiers where their bodies do at every element (`Encoded.moves_forall`,
   `Encoded.moves_exists`, and over a type of data `Encoded.moves_forallData`,
   `Encoded.moves_existsData`); a finite separating conjunction where every code of the list
-  does (`Encoded.moves_bigSep`); guarded claims chosen at the call and a cell of claims where
-  their claims are positive (`Encoded.moves_lateChoice`, `Encoded.moves_cell`); and a code with
-  its meaning stated where the code does (`Encoded.moves_stated`).
+  does (`Encoded.moves_bigSep`); and a code with its meaning stated where the code does
+  (`Encoded.moves_stated`).
 
 **The reading.** At a global knowledge the formula of a code reads as its meaning
 (`Encoded.read`). So when the meaning of a code moves along `s`, its reading moves between two
@@ -56,7 +55,7 @@ and the plain weakest preconditions are related along `s` under it (`Level.rel_w
 is replaced as a whole, and its postcondition is read at what is known when the claim runs
 (`Level.run`, `Encoded.execute`). A claim returned by a claim is still a known claim after the
 move, in the postcondition of the weakest precondition at what is known; it is replaced by a
-second move after the run (`NoStepIndex/Examples/ProgramLogic/Formula/Decorator.lean`).
+second move after the run (`Examples/ProgramLogic/Formula/Decorator.lean`).
 
 | Statement | Here |
 |---|---|
@@ -66,7 +65,7 @@ second move after the run (`NoStepIndex/Examples/ProgramLogic/Formula/Decorator.
 | a wand, its left side along the flipped polarity | `Encoded.moves_wand` |
 | the quantifiers over a binder code | `Encoded.moves_forall`, `moves_exists` |
 | the quantifiers over a type of data | `Encoded.moves_forallData`, `moves_existsData` |
-| the derived codes | `Encoded.moves_bigSep`, `moves_lateChoice`, `moves_cell` |
+| finite separating conjunctions | `Encoded.moves_bigSep` |
 | a code with its meaning stated | `Encoded.moves_stated` |
 | the reading moves between global knowledges | `Encoded.move_read` |
 | the plain weakest precondition at what is known | `Level.plainWp` |
@@ -185,25 +184,6 @@ theorem moves_bigSep {α : Type _} {p : α → Encoded L} {xs : List α}
   | nil => exact moves_native _ _
   | cons x xs ih =>
     exact moves_sep (hp x List.mem_cons_self) (ih fun y hy => hp y (List.mem_cons_of_mem x hy))
-
-section Call
-variable {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
-
-/-- **Guarded claims chosen at the call** move along a polarity where all their claims are
-positive. -/
-theorem moves_lateChoice {t : Code} {R : El (Carrier B GF r) t → IProp I B GF}
-    {hR : ∀ x, Fits r (R x)} {c : El (Carrier B GF r) t → Cl} (hc : ∀ x, s.pos (c x)) :
-    Moves s (lateChoice (L := L) t R hR c).pred :=
-  moves_forall fun x => moves_wand (moves_native _ _) (moves_call (hc x))
-
-/-- **A cell of claims** moves along a polarity where all its claims are positive. -/
-theorem moves_cell {t n : Code} {R : El (Carrier B GF r) t → IProp I B GF}
-    {hR : ∀ f, Fits r (R f)} {c : El (Carrier B GF r) t → El (Carrier B GF r) n → Cl}
-    (hc : ∀ f m, s.pos (c f m)) : Moves s (cell (L := L) t n R hR c).pred :=
-  moves_exists fun f =>
-    moves_sep (moves_native _ _) (moves_box (moves_forall fun m => moves_call (hc f m)))
-
-end Call
 
 end Encoded
 

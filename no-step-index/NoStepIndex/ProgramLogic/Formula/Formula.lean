@@ -48,7 +48,7 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 * What is known (`Level.known`) is over the cut at `Rank.succ r` with the empty ambient
   interface; a global knowledge (`Level.Global`) is one that the validity of the claims generates.
   Every global knowledge fits at `Rank.succ r` (`Level.fits_global`, from
-  `Claims.AtLevel.fits_global`, `NoStepIndex/ProgramLogic/Combined/Claims.lean`), so at a global
+  `Claims.AtLevel.fits_global`, `ProgramLogic/Combined/Claims.lean`), so at a global
   knowledge the floor of a call leaf disappears (`Level.read_call`): the call leaf reads as the
   claim itself. This is where the two foundations meet in the language.
 * A known claim runs (`Level.run`): it gives the weakest precondition at what is known
@@ -56,12 +56,12 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
   interface), with the postcondition read at what is known (`Claims.known_pwp`). At the mask,
   the expression and the postcondition of a claim, the weakest precondition at what is known is
   the plain weakest precondition of the claim at what is known (`Level.plain_eq_wp`, by `rfl`;
-  `Claims.plain`, `NoStepIndex/ProgramLogic/Knowledge/Positions.lean`), so the rules of the
+  `Claims.plain`, `ProgramLogic/Knowledge/Positions.lean`), so the rules of the
   positions of a claim apply to the claims of a level as they are.
 * A level at a higher rank that reads the names below `Rank.succ r` as the decoder of what is
   known at `L` extends the world of `L`, at every knowledge (`Level.subWorld`, from
-  `subWorld_cut_dec`, `NoStepIndex/Model/InvTower/WorldOrder.lean`): the world of a lower level
-  is imported as it is (`NoStepIndex/ProgramLogic/Formula/Import.lean`).
+  `subWorld_cut_dec`, `Model/InvTower/WorldOrder.lean`): the world of a lower level
+  is imported as it is (`ProgramLogic/Formula/Import.lean`).
 
 | Statement | Here |
 |---|---|
@@ -91,7 +91,7 @@ each of its parameters. The universe `v` is found by unification, which compares
 a maximum in the order of their names: the name of `v` comes after those of `l` and `u`. Where
 unification stops at a maximum, the universes are given explicitly. At the HeapLang world of the
 examples the ranks are the ordinals, in `Type 1`, and the language and the base are in `Type`
-(`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`). -/
+(`Examples/ProgramLogic/Formula/World.lean`). -/
 
 noncomputable section
 
@@ -316,7 +316,7 @@ abbrev Level.wp (E : Mask) (e : Expr) (Q : Val → IProp I B GF) : IProp I B GF 
   pwp L.domain (L.claims.dec L.known) ∅ ⊥ (L.mask E) e Q
 
 /-- **The plain weakest precondition of a claim at what is known** (`Claims.plain`,
-`NoStepIndex/ProgramLogic/Knowledge/Positions.lean`) is the weakest precondition at what is known
+`ProgramLogic/Knowledge/Positions.lean`) is the weakest precondition at what is known
 of its expression, at its mask, with its postcondition read at what is known. -/
 theorem Level.plain_eq_wp (c : Cl) :
     L.claims.plain L.domain L.known c = L.wp c.mask c.expr (fun v => L.eval L.known (c.post v)) :=

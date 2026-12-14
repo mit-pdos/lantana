@@ -8,16 +8,16 @@ import NoStepIndex.Model.Combined.Support
 How claims about code meet the stratified model (`docs/consistent-knowledge.md`, §2.3). The model
 contributes one fact, storage: for a validity `V` that fits at a rank `b` at the knowledges that
 fit at `b`, what is known fits at `b` (`fits_known`, by induction on the generation; at a cut
-that fits, `fits_knownAt`; both in `NoStepIndex/Model/Combined/Support.lean`). A proposition that
+that fits, `fits_knownAt`; both in `Model/Combined/Support.lean`). A proposition that
 fits at `b = Rank.succ r` can be the meaning of a name of rank `r` (`Stratified`,
-`NoStepIndex/Model/Ghost/Labels.lean`): what is known at a level is stored one rank below it.
+`Model/Ghost/Labels.lean`): what is known at a level is stored one rank below it.
 This file shows that the validity of claims is such a validity.
 
 The tower orders the levels and each level closes its own knowledge; a level uses the knowledge
-of the levels below it as it is, with no quantification (`Lattice.knownStrat`,
-`NoStepIndex/Model/Regimes/Strata.lean`).
+of the levels below it as it is, with no quantification (the level above a level,
+`ProgramLogic/Formula/Import.lean`).
 
-For claims about code (`Claims`, `NoStepIndex/ProgramLogic/Knowledge/Claims.lean`): a family of
+For claims about code (`Claims`, `ProgramLogic/Knowledge/Claims.lean`): a family of
 claims is *at the level `b`* (`Claims.AtLevel`) when, at every knowledge that fits at `b`, world
 satisfaction over the cut at `b` at the decoder of that knowledge fits at `b`, and so do the
 postconditions; the masks lie below `b` and the program parameters fit at `b`. Then
@@ -28,14 +28,14 @@ postconditions; the masks lie below `b` and the program parameters fit at `b`. T
 * so every global knowledge over the cut at `b` fits at `b` (`Claims.AtLevel.fits_global`), and
   so does what is known (`Claims.AtLevel.fits_known`).
 
-The rules of the claims are those of `NoStepIndex/ProgramLogic/Knowledge/Claims.lean` at the
+The rules of the claims are those of `ProgramLogic/Knowledge/Claims.lean` at the
 domain `cut b`; nothing is restated here. A weakest precondition over the cut at `Rank.succ r`
 opens the invariants of rank `r`. So an invariant of rank `r` holds claims whose weakest
 preconditions open the invariants of rank `r`, that invariant included: the claims of
 `A.known (cut b) J` are stored at the rank that they open.
 
 The same holds of the claims of total correctness
-(`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`): `Claims.AtLevel.fits_tvalid`,
+(`ProgramLogic/Knowledge/ClaimsTotal.lean`): `Claims.AtLevel.fits_tvalid`,
 `Claims.AtLevel.fits_tglobal`, `Claims.AtLevel.fits_tknown`. -/
 
 noncomputable section
