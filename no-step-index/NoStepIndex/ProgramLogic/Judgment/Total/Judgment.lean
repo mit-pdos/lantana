@@ -6,12 +6,11 @@ import NoStepIndex.ProgramLogic.Judgment.Judgment
 (`ProgramLogic/Judgment/Core.lean`) in the lattice of families (`Lattice.lfp`): the weakest
 precondition for total correctness, proved by Knaster–Tarski induction (`twp_ind`,
 `twp_ind_strong`) where Iris uses Löb induction. Its rules:
-the laws of a fixed point at a value (`twp_unfold`, `twp_of_toVal_some`,
-`twp_value`), masked updates and atomic expressions (`fupd_twp`,
-`twp_atomic`, with proof-mode instances), bind (`twp_bind`) and consequence (`twp_strong_mono`,
-`twp_mono`, `twp_wand`). A total weakest precondition is one against every interface at all
-hypotheses (`twp_gwp`); its adequacy is in `ProgramLogic/Judgment/Total/Adequacy.lean` and
-`ProgramLogic/Ranks/Adequacy.lean`. -/
+the laws of a fixed point at a value (`twp_unfold`, `twp_of_toVal_some`, `twp_value`), masked
+updates and atomic expressions (`fupd_twp`, `twp_atomic`, with proof-mode instances), bind
+(`twp_bind`) and consequence (`twp_strong_mono`, `twp_mono`, `twp_wand`). A total weakest
+precondition is one against every interface at all hypotheses (`twp_gwp`); its adequacy is in
+`ProgramLogic/Judgment/Total/Adequacy.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL

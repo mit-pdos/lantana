@@ -49,7 +49,6 @@ import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.InvTower.WorldOrder
 import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.ProgramLogic.Ranks.WeakestPre
-import NoStepIndex.ProgramLogic.Ranks.Adequacy
 -- Consistent knowledge: what is known, at a cut, its characterization, in the logic, the
 -- monotone case and a measure; claims and their closing, their positions, replacement
 import NoStepIndex.Model.Knowledge.Knowledge

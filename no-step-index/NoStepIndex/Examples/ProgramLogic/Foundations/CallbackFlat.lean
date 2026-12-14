@@ -58,18 +58,14 @@ instance flatHeap : HeapG Logic Loc (Option Val) where
       fun _ h => Heap.set_of_ne σ _ h)).trans <| bupd_mono ownB_op.1
 
 /-- **Safety**, at any decoder: a program with a closed judgment over all names never gets stuck
-from the empty heap, in any thread. -/
+from the empty heap, in any thread (`pwp_progress`, at the initial world of the flat world,
+`Flat.initW_holds`). -/
 theorem flat_safety {e : Exp} {d : Loc → Logic}
     (h : ⊢ pwp NSet.univ d ∅ ⊥ NSet.univ e (fun _ => iprop(True)))
     (es : List Exp) (σ : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es, σ)) :
-    ∀ t ∈ es, NotStuck (t, σ) := by
-  intro t ht
-  obtain ⟨_, _, hn⟩ := (erasedStep_nSteps _ _).1 hsteps
-  have start : ownB (HeapCam.auth (heapOf default)) ⊢
-      iprop(stateInterp (default : State) ∗ wptp NSet.univ d [e] [fun _ => iprop(True)]) :=
-    sep_emp.2.trans (sep_mono_right (h.trans
-      (bigSepL2_singleton (Φ := fun _ e Φ => pwp NSet.univ d ∅ ⊥ NSet.univ e Φ)).symm.1))
-  exact fupd_soundness_mask (HeapCam.auth_valid _) (start.trans (wptp_progress_steps hn ht))
+    ∀ t ∈ es, NotStuck (t, σ) :=
+  pwp_progress ⟨_, Flat.initW_holds (HeapCam.auth_valid (heapOf default))⟩
+    (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro)) hsteps
 
 /-- The layout of the flat world: every name, the label of the cell `l` is `l`, and the decoder
 at a knowledge `G` is the body of the cell at `G`. -/
