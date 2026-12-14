@@ -86,6 +86,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
+open Ordinals
 
 /-- The plain weakest precondition of the claim `c` at what is known. -/
 abbrev plain (c : C) : Logic := claims.plain domain known c
@@ -146,11 +147,13 @@ theorem plain_of_cellInv : cellInv x ⊢ plain (loadClaim x) := by
   change cellInv x ⊢ pwp domain (claims.dec known) ∅ ⊥ domain hl(!#x) (fun _ => iprop(⌜True⌝))
   iintro #H
   imod (Encoded.call (cellClaim x)).inv_acc level.global_known (sub _) $$ H with ⟨HC, Hclose⟩
+  isimp only [Encoded.call_pred] at HC
   imod cellClaim_run x $$ HC with Hx
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ [Hx]
-  · iapply cellClaim_known x
+  · isimp only [Encoded.call_pred]
+    iapply cellClaim_known x
     iexact Hx
   imodintro
   ipureintro
@@ -212,7 +215,7 @@ theorem known_of_cell : x ↦ hl_val(#0) ⊢ known (loadClaim x) := by
 cell `x` and the known claim. -/
 theorem known_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : Logic) ⊢ stateInterp (cellState x hl_val(#0)) ∗ known (loadClaim x)) := by
-  obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Nat) (GF := GF) (G := Unit)
+  obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Ordinal.{0}) (GF := GF) (G := Unit)
     (heapOf_cellState_self x hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (known_of_cell x))⟩
 

@@ -18,7 +18,8 @@ foundations (`docs/two-foundations.md`, §4). The language is open: its operatio
   names of every rank are formulas (`InvIn GF (Form Mask Expr Val S)`), and a knowledge is a
   family over the claims.
 * A fragment is *in* a signature (`FragmentIn F S`) when it is the fragment at one of its slots;
-  then a node of the fragment is formed without naming the slot (`Form.put`).
+  then a node of the fragment is formed without naming the slot (`Form.put`), and it is not a
+  native leaf (`Form.native_ne_put`).
 
 The pattern of a fragment, of its membership in a signature and of the local reduction law below
 follows CRIS (`CRIS/CRIS/Lib/SAT.lean`: `SAT.t` for a fragment, `GAT.inG` for `FragmentIn`,
@@ -67,6 +68,7 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 | fragments, signatures | `Fragment`, `Signature` |
 | the formulas and the claims | `Form`, `Claim` |
 | a fragment in a signature, and its nodes | `FragmentIn`, `Form.put` |
+| a native leaf is not a node | `Form.native_ne_put` |
 | the meaning of a fragment at a rank | `Algebra` |
 | a level: the algebras, the masks and the other ranks | `Level` |
 | the reading of a formula, which fits at `Rank.succ r` | `Level.eval`, `Level.fits_eval` |
@@ -156,6 +158,14 @@ def Form.put {Mask : Type m} {Expr Val : Type l} {S : Signature.{x}} {F : Fragme
   obtain ⟨i, hi⟩ := h
   subst hi
   exact .node i o kids
+
+/-- A native leaf is not a node of a fragment in the signature. -/
+theorem Form.native_ne_put {Mask : Type m} {Expr Val : Type l} {S : Signature.{x}}
+    {F : Fragment.{x}} [h : FragmentIn F S] {X : Type x} (p : X) (o : F.Op)
+    (kids : F.Pos o X → Form Mask Expr Val S X) : Form.native p ≠ Form.put o kids := by
+  obtain ⟨i, hi⟩ := h
+  subst hi
+  exact nofun
 
 /-! ## A level -/
 

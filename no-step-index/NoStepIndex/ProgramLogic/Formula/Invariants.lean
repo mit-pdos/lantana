@@ -23,7 +23,8 @@ operation is a namespace `N`, with one child. Its algebra `handlesAlgebra` reads
 handle of the invariant of the formula of the child in `N`, which fits at `Rank.succ r`; it observes
 the formula of the child and ignores its meaning, so the meaning of the node does not depend on
 the knowledge. Where the fragment and its algebra are installed (`Handles L`), the handle of a
-code has a code (`Encoded.inv`), so a contract may hold the invariants of formulas.
+code has a code (`Encoded.inv`), so a contract may hold the invariants of formulas; its reading is
+the handle at every knowledge, global or not (`Encoded.eval_inv`).
 
 **The ground level.** `Level.ground H` is the level of the rank `r` made from the algebras `H`
 of a signature: a mask is a set of names below `Rank.succ r` (`MaskAt r`), read as itself, and
@@ -41,6 +42,7 @@ higher rank in the same way.
 | the fragment of the handles, its algebra | `handles`, `handlesAlgebra` |
 | the handles are installed at a level | `Handles` |
 | the code of the handle of a code | `Encoded.inv`, `Encoded.inv_pred` |
+| its reading is the handle at every knowledge | `Encoded.eval_inv` |
 | the masks below `Rank.succ r`, the full mask | `MaskAt`, `MaskAt.full` |
 | the level made from the algebras of a signature at the rank `r` | `Level.ground` | -/
 
@@ -169,6 +171,14 @@ def Encoded.inv (p : Encoded L) (N : Name → Prop) : Encoded L :=
     (G : Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) :
     (p.inv N).pred G = p.handle N :=
   rfl
+
+/-- **The reading of the code of a handle is the handle, at every knowledge**, global or not: the
+local reduction law (`Level.reduce`), whose algebra observes the formula of the child and not its
+reading. -/
+theorem Encoded.eval_inv (p : Encoded L) (N : Name → Prop)
+    (G : Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) :
+    L.eval G (p.inv N).form = p.handle N :=
+  L.reduce handlesAlgebra G ⟨N⟩ fun _ => p.form
 
 end Handles
 
