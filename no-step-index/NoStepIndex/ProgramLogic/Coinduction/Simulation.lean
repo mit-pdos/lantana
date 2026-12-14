@@ -19,7 +19,7 @@ left adjoint `ρ` (a Galois connection `ρ x ≤ y ↔ x ≤ ρ' y`, `GaloisConn
   (`gpaco_bot_le_rclo_step`), whatever the closure is.
 
 The second at the identity is the closing theorem of the program logic
-(`gpaco_bot_le_gpaco_bot_of_apply_le`; `docs/consistent-knowledge.md`, §1.7). -/
+(`gpaco_bot_le_gpaco_bot_of_apply_le`; `docs/consistent-knowledge.md`, §1.6). -/
 
 namespace NoStepIndex
 namespace Lattice

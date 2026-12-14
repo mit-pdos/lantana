@@ -12,10 +12,11 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
   `scripts/check-layers.py` checks (R6): *common* (neither), *ranks*, *knowledge* or *combined*.
   Each module of the two `Foundations/` directories and of `Examples/ProgramLogic/Modules/` has
   its own, in its row or in the introduction of its directory.
-- **The mark ★.** The 22 files marked ★ (4,964 lines) carry the design: the definitions and
+- **The mark ★.** The 23 files marked ★ (5,049 lines) carry the design: the definitions and
   rules of each foundation, the judgment and its guard, claims, where the foundations meet, the
-  core of the formula language (`Formula.lean`, `Code.lean`), and the seven examples of the two
-  `Foundations/` directories. Read them first; the others are libraries on them and tests.
+  core of the formula language (`Formula.lean`, `Code.lean`), adequacy from the empty heap
+  (`HeapLang/Adequacy.lean`), and the seven examples of the two `Foundations/` directories.
+  Read them first; the others are libraries on them and tests.
 - **Rows.** Paths are relative to `no-step-index/NoStepIndex/`, and a row's to its directory.
   Names drop `NoStepIndex.`, and `Formula.` in the formula language; a declaration of an example
   is named with its directory and file (`Knowledge.StoredTask.main_safe`). Read a file's module
@@ -254,7 +255,7 @@ imports none of it.
 | `Tactics.lean` | 213 | The tactics for `pwp`, `gwp` and `twp` goals (`hl_pure`, `hl_pures`, `hl_rec`, `hl_bind`, `hl_value`), the normalisation `hl_norm` and its lemmas (`HeapLangSimp`), sequencing (`gwp_seq`, `pwp_seq`). |
 | `Exec.lean` | 25 | A state whose heap has one cell (`cellState`, `heapOf_cellState_self`), the initial state of two limits of the formula language. |
 | `HeapLang.lean` | 56 | Declares nothing: it imports the judgment and the six files above, and its docstring says how to step through a program. |
-| `Adequacy.lean` | 85 | Adequacy of a program from the empty heap (`pwp_adequacy_heap`, `twp_total_heap`); the program parameters have rank zero (`heapLangProgramRank`). |
+| `Adequacy.lean` | 85 | ★ Adequacy of a program from the empty heap (`pwp_adequacy_heap`, `twp_total_heap`); the program parameters have rank zero (`heapLangProgramRank`). |
 
 ## 4. The examples
 

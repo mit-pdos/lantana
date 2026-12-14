@@ -82,7 +82,7 @@ The update that runs itself is the first case. It is allowed by a measure, which
 and belongs to the model (the claims ordered by a well-founded relation, the validity
 `Lattice.measured`, closed by `Lattice.le_of_le_measured`), or by a step of a program, the guard
 that the program logic adds (`ProgramLogic/Knowledge/Claims.lean`;
-`docs/consistent-knowledge.md` §1.7). Without either it has to be refused: an update has no step,
+`docs/consistent-knowledge.md` §1.6). Without either it has to be refused: an update has no step,
 and a stored update that runs itself is a circular proof with nothing between the assumption and
 its use (`Examples/Model/Limits/NegativeFixpoint.lean`). No negative theorem is proved here. -/
 

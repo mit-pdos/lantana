@@ -3,7 +3,7 @@ import NoStepIndex.Model.Knowledge.Cut
 /-! # Knowledge for a monotone validity
 
 Consistent knowledge when the validity `V` is monotone, the case of an ordinary coinductive
-definition (`docs/consistent-knowledge.md`, §1.2, Theorem 1(7), and §1.5, Proposition 5(1)).
+definition (`docs/consistent-knowledge.md`, §1.2, Theorem 1(7), and §1.5, Proposition 4).
 What is known is the greatest fixed point (`known_generated_eq_gfp`). At a cut `u`, every
 consistent knowledge below `u` is known (`le_knownAt_of_monotone`). At a closed cut (`V u ≤ u`)
 what is known is an exact solution (`knownAt_eq_apply_of_monotone`) above the least fixed point

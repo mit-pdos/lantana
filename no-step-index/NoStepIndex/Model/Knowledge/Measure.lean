@@ -4,7 +4,7 @@ import NoStepIndex.Model.Knowledge.Cut
 
 A well-founded order on the claims is the closing that the model has: it lets a proof of a
 claim use the claims below it of the knowledge that it is proved against, with no step
-(`docs/consistent-knowledge.md`, §1.7, Theorem 7).
+(`docs/consistent-knowledge.md`, §1.6, Theorem 5).
 
 * `guard φ x`, the element `x` under a hypothesis `φ` of the meta-logic: `x` if `φ` holds, and
   `⊤` otherwise (`guard_le`, `le_guard`). It fits where `x` fits (`fits_guard`,

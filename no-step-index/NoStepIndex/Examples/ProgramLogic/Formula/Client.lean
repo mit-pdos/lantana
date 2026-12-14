@@ -37,9 +37,9 @@ knowledge is read by its code (`Encoded.read`, in `skip_known`).
 
 **The closed theorem.** `Safe` says that, from the empty heap, no thread of a reachable
 configuration of `demo` is stuck: it mentions no syntax, knowledge or world. It holds at every
-such level (`exchange_safe`), so at the world of the examples (`Factorial.exchange_safe`,
+such level (`exchange_safe`), so at the world of the examples (`Formula.Factorial.exchange_safe`,
 `Examples/ProgramLogic/Formula/Factorial.lean`) and at a second assembly with a fragment and a
-type constructor of a third party (`Link.safety`, `Examples/ProgramLogic/Formula/Link.lean`).
+type constructor of a third party (`Formula.Link.safety`, `Examples/ProgramLogic/Formula/Link.lean`).
 
 | Statement | Here |
 |---|---|

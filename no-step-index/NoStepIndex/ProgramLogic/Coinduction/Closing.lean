@@ -7,7 +7,7 @@ The closing theorem of the program logic (`Lattice.gpaco_bot_le_gpaco_bot_of_app
 `ProgramLogic/Coinduction/Simulation.lean`: simulation at the identity) in the form it
 has for a knowledge with a validity (`Lattice.Consistent.sound`): the judgment relative to a
 consistent knowledge whose licence law holds is a plain judgment
-(`docs/consistent-knowledge.md`, §1.7, Theorem 8). Consistent knowledge
+(`docs/consistent-knowledge.md`, §1.6, Theorem 6). Consistent knowledge
 (`Model/Knowledge/Knowledge.lean`) is in the model, which has no step; this is the one
 thing that a step adds to it, the guard, and it is in the core of the program logic. The model's
 own closing is a measure (`Lattice.le_of_le_measured`, `Model/Knowledge/Measure.lean`).

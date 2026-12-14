@@ -7,7 +7,7 @@ Claims with an argument and a functional postcondition (`Claims`,
 `ProgramLogic/Knowledge/ClaimsTotal.lean`; at a level of the tower,
 `ProgramLogic/Combined/Claims.lean`), on HeapLang: the classic test of reasoning about recursion
 through the store, and the test of claims with a result and of total claims
-(`docs/consistent-knowledge.md` §1.7, §2.2).
+(`docs/consistent-knowledge.md` §1.6, §2.2).
 
 **Setting.** As in `Examples/ProgramLogic/Knowledge/StoredTask.lean` (whose names
 `CellLabel`, signature `TU`, propositions `TProp I B` over any base `B` that has a heap, base
@@ -42,7 +42,7 @@ There is no induction on `n`. The claim `(f', n - 1)` is not established before 
 `(factV l, n)`: it is a claim of an arbitrary global knowledge, and all the proof does with it is
 run it. This circular justification is sound because of the guard: the validity of a claim asks
 for one step of the program (here the β-step) before the licence can be used, and the closing is
-coinductive (`docs/consistent-knowledge.md`, §1.7, Theorem 8). A known claim is a closed weakest
+coinductive (`docs/consistent-knowledge.md`, §1.6, Theorem 6). A known claim is a closed weakest
 precondition with its functional postcondition (`isFact_pwp`, from `Claims.known_pwp`), and
 `main_result` is the closed statement: from the empty heap no thread gets stuck, and if the main
 thread returns a value it is `#120`.
@@ -58,7 +58,7 @@ against an arbitrary global knowledge `G`, under the hypothesis `Claims.RunsBelo
 claim of `G` below `(factV l, n)` is a total weakest precondition. The recursive call is the
 claim `(f', n - 1)`, below `(factV l, n)`, so its total weakest precondition is that hypothesis.
 The proof of the claim is still not an induction on `n`; the induction is in the closing
-(`Claims.tknown_twp`, by `docs/consistent-knowledge.md` §1.7, Theorem 7: induction on the
+(`Claims.tknown_twp`, by `docs/consistent-knowledge.md` §1.6, Theorem 5: induction on the
 well-founded order), and the order is what excludes the knot, whose call runs the claim
 `(f', n)`, which is not below `(knotV l, n)`. `main_total`: the program terminates from the empty
 heap.

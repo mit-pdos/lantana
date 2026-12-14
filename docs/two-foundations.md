@@ -624,7 +624,7 @@ A claim returned by a claim is replaced by a second move, after the run
 
 ## 6. What to expect from the code
 
-**Size.** 127 files and about 24,000 lines of Lean 4, with no `sorry` and no axiom beyond
+**Size.** 128 files and about 24,000 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
 `no-step-index/`, builds the package and checks this; it also checks the layering, the
 declarations cited in the documents, and the axioms of the 20 closed theorems and the 53 main
@@ -637,15 +637,16 @@ theorems.
 | `HeapLang/` | 8 | 1,300 | the instance. |
 | `Examples/` | 50 | 8,600 | tests, a third of the code. |
 
+`NoStepIndex/Theory.lean` imports the theory, in the order of this document.
+
 **The separation is checked.** Every directory of the theory has one foundation, and the layer
-check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other one. The
-directories in bold are the *core* of their part; the others are *libraries* on it.
+check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other one.
 
 | Foundation | Directories |
 |---|---|
-| neither | **`Model/Order/`**, **`Model/Logic/`**, `Model/Inv/`, **`ProgramLogic/Coinduction/`** (but `Closing.lean`, which uses knowledge), **`ProgramLogic/Judgment/`** |
-| ranks | **`Model/Tower/`**, **`Model/Ghost/`**, `Model/InvTower/`, `Model/Heap/`, **`ProgramLogic/Ranks/`**, `HeapLang/` |
-| knowledge | **`Model/Knowledge/`**, `ProgramLogic/Knowledge/` |
+| neither | `Model/Order/`, `Model/Logic/`, `Model/Inv/`, `ProgramLogic/Coinduction/` (but `Closing.lean`, which uses knowledge), `ProgramLogic/Judgment/` |
+| ranks | `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/`, `Model/Heap/`, `ProgramLogic/Ranks/`, `HeapLang/` |
+| knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `ProgramLogic/Formula/` |
 
 Of the 77 modules of the theory, 36 use neither foundation, 21 ranks alone, 11 knowledge alone,
@@ -654,7 +655,8 @@ weakest precondition (`ProgramLogic/Judgment/`) uses neither. It is written agai
 registry of invariants (`Model/Inv/Registry.lean`), which has two models, the tower and the flat
 world.
 
-**What is important.** Twenty files carry the design, about 4,100 lines, a sixth of the package.
+**What is important.** The 23 files that the review guide marks ★ carry the design, about
+5,000 lines, a fifth of the package.
 In reading order:
 
 | File | Lines | Read |
@@ -670,8 +672,9 @@ In reading order:
 | `ProgramLogic/Coinduction/Closing.lean` | 47 | `Lattice.Consistent.sound` |
 | `ProgramLogic/Knowledge/Claims.lean` | 392 | `Claims.valid`, `Claims.known_pwp` |
 | `ProgramLogic/Combined/Claims.lean` | 132 | `Claims.AtLevel.fits_known` |
+| `ProgramLogic/Formula/Formula.lean`, `Code.lean` | 556 | the layer above (§5): `Level.eval`, `Level.reduce`, `Level.read_call`, `Level.run`; `Encoded` |
 | `HeapLang/Adequacy.lean` | 85 | `pwp_adequacy_heap`: what a closed theorem says |
-| `Examples/Model/Foundations/Storage.lean`, `TwoClaims.lean`, and the four files of `Examples/ProgramLogic/Foundations/` | 774 | each foundation alone, then the two together |
+| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 1,179 | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
 files.
@@ -691,9 +694,8 @@ files.
 - `HeapLang/`: the heap laws, evaluation contexts by instance search, the tactics, and adequacy
   from the empty heap.
 
-**The layer above, to read next** (§5), about 1,300 lines: `ProgramLogic/Formula/Formula.lean`
-(`Level.eval`, `Level.reduce`, `Level.read_call`, `Level.run`), `Code.lean` (`Encoded`),
-`Invariants.lean` (the fragment of the handles), and replacement,
+**The layer above, to read next** (§5): after `Formula.lean` and `Code.lean`,
+`ProgramLogic/Formula/Invariants.lean` (the fragment of the handles), and replacement,
 `ProgramLogic/Knowledge/Replacement.lean`, with the table of `Positions.lean`. Then
 `Examples/ProgramLogic/Formula/Client.lean` and `Link.lean`, and the modules verified apart,
 `Examples/ProgramLogic/Modules/`: `Contracts.lean`, `Registration.lean`, `Application.lean`, and

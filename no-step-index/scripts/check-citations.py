@@ -23,7 +23,8 @@
 # root of a dependency; a path with a directory may also be the end of a path under NoStepIndex/
 # (`Formula/Client.lean`), and a file name alone the name of a file under NoStepIndex/, scripts/
 # or ../docs/. A Rocq source (`.v`) and a path of another repository (EXTERNAL) are skipped. A path
-# that names nothing is printed in the same way. The exit status is 1 when anything is printed.
+# that names nothing is printed in the same way. Fenced code blocks are not read. The exit status
+# is 1 when anything is printed.
 #
 # Usage, from the package directory, on a built tree:
 #   python3 scripts/check-citations.py [--names FILE] [PATH ...]
@@ -110,12 +111,21 @@ def comments(text):
     return out
 
 
+FENCE = re.compile(r"^[ \t]*```.*?^[ \t]*```[ \t]*$", re.S | re.M)
+
+
+def spans(body):
+    """The backquoted spans of a text. A fenced code block is code, not citations: it is blanked
+    first (the lines stay), so that its backquotes do not pair with those of the text."""
+    return re.finditer(r"`([^`]+)`", FENCE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), body))
+
+
 def citations(path):
     """The backquoted identifiers with `_` or `.` in the comments of a Lean file, or in the whole
     of a Markdown file."""
     text = path.read_text(encoding="utf-8")
     for start, body in [(1, text)] if path.suffix == ".md" else comments(text):
-        for m in re.finditer(r"`([^`]+)`", body):
+        for m in spans(body):
             s = m.group(1)
             if IDENT.fullmatch(s) and ("_" in s or "." in s) and not NOT_CITATION.search(s):
                 yield start + body.count("\n", 0, m.start()), s
@@ -125,7 +135,7 @@ def paths(path):
     """The backquoted paths in the comments of a Lean file, or in the whole of a Markdown file."""
     text = path.read_text(encoding="utf-8")
     for start, body in [(1, text)] if path.suffix == ".md" else comments(text):
-        for m in re.finditer(r"`([^`]+)`", body):
+        for m in spans(body):
             s = m.group(1)
             if PATH.fullmatch(s) and ("/" in s or FILE.search(s)) and not s.endswith(".v") \
                     and not s.startswith(EXTERNAL):
