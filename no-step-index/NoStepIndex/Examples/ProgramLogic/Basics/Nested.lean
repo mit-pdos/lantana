@@ -3,55 +3,27 @@ import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 
 /-! # Nested invariants and a weakest precondition inside an invariant
 
-The examples of `docs/ordinal-semantic-levels-for-higher-order-separation-logic.md` ("note 1"),
-§4 and §5, written in the proof mode with the invariants of the tower, for any world that has
-them as a component (`[InvIn GF U]`; `Model/InvTower/Invariants.lean`,
-`Model/InvTower/Below.lean`, `ProgramLogic/Ranks/WeakestPre.lean`).
+Ranks on programs (`docs/two-foundations.md` §2), in the proof mode, with the invariants of the
+tower, for any world that has them as a component (`[InvIn GF U]`;
+`Model/InvTower/Invariants.lean`, `Model/InvTower/Below.lean`,
+`ProgramLogic/Ranks/WeakestPre.lean`).
 
-* **Nested invariants** (§4). Allocate `invP N P`, then `invP M (invP N P ∗ Q)`; open the outer
+* **Nested invariants.** Allocate `invP N P`, then `invP M (invP N P ∗ Q)`; open the outer
   invariant, take the inner handle out, open the inner one, use `P`, close both. The rank of
   each body is found by instance search: no rank is written for either invariant. At
   `I := Nat`, and at `I := Ordinals.Ordinal.{0}` with an inner body of the limit rank `ω` (an
   existential over a family of unbounded finite ranks, ranked by one manual instance).
-* **A weakest precondition inside an invariant** (§5), generic over the language. The body
+* **A weakest precondition inside an invariant**, generic over the language. The body
   `pwp (below a) (dec D) ∅ ⊥ (below a) e Φ ∨ tok`, with an exclusive token `tok` of the base
-  algebra, is a one-shot store of a weakest precondition over the names below a lower rank `a`;
-  its rank is found automatically. Over the names below a higher rank `b`, give the token, open the
-  invariant, take the weakest precondition out, close, and reuse it over the names below `b`. The
-  same for a stored masked update over the names below `a`.
+  algebra, is a one-shot store of a weakest precondition over the names below a lower rank `a`.
+  Its rank is found by `HasRank.pwp_iface`, from the rank of the program parameters
+  (`ProgramRank`) and the mask below `a` (`MaskBelow`). Over the names below a higher rank `b`,
+  give the token, open the invariant, take the weakest precondition out, close, and reuse it over
+  the names below `b`. The same for a stored masked update over the names below `a`.
 * **The predicativity boundary.** The rank found for a weakest precondition over the names below
   `b` is at least `b`, so an invariant storing it has its names at a rank not below `b`: a weakest
   precondition over the names below `b` cannot open it (the side condition of `invP_acc` over the
-  names below `b` is false).
-
-## What was awkward
-
-* *Allocating a composite body.* When the body is assembled from several hypotheses
-  (`imod invP_alloc … $$ [HQ]`), the body cannot be read off the hypothesis and is written once
-  (`(P := iprop(invP N P ∗ Q))`). A body given by one hypothesis is inferred.
-* *Mask and domain side conditions.* `invP_alloc` and `invP_acc` ask for the invariant's names
-  to be in the domain and in the mask (`nspace r N ⊆ below b`, `nspace r N ⊆ E`). They mention
-  the rank `r` found for the body, which is only known after the lemma is applied to the
-  hypothesis; tactic blocks in the arguments are run after that unification, so at `Nat` every
-  side condition is `by decide`. At the ordinals they are proved by the order laws
-  (`Rank.max_lt`, `Rank.lt_succ`, `ofNat_lt_omega`, ...), with the rank found spelled out in
-  the proof (`Rank.max (Rank.succ ω) 2`).
-* *Ranks are terms.* The rank found at `Nat` is a term such as `Nat.max (Rank.succ 2) 3`, equal
-  to `3` by evaluation, so it is checked by `decide` or stated as `3` by unfolding.
-* *A body that names its component.* The flags own ghost state of the component of invariants,
-  so their signature `U` is found by instance search from the world. As the body of `invP`, whose
-  rank is searched for while the body is elaborated, `∃ n, flag n` is given its type
-  (`IProp Ordinal.{0} B GF`) so that the world is known first.
-* *Weakest preconditions need the rank of the program parameters.* Ranking
-  `pwp (below a) (dec D) ∅ ⊥ E e Φ` needs a `ProgramRank` instance (the state interpretation and
-  the postcondition of forked threads fit at a common rank) and the mask below `a` (`MaskBelow`,
-  found for `below a`, differences and unions).
-* *A mask-changing update in a `pwp` goal* needs an atomic expression, so the weakest
-  precondition is taken out of the invariant under `fupd_gwp` (a masked update with the mask
-  unchanged around the opening), not inside the `pwp` goal.
-
-Nothing else needed an annotation: the persistent handles, the opening, the use of the body
-`P` itself (there is no later to strip), and the closing are as in Iris. -/
+  names below `b` is false). -/
 
 noncomputable section
 
@@ -84,9 +56,7 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
   imod invP_alloc (D := D) hN (nspace_subset_below (by decide)) $$ HP with #Hi
   imod invP_alloc (D := D) (P := iprop(invP N P ∗ Q)) hM (nspace_subset_below (by decide))
     $$ [HQ] with #Ho
-  · isplitl []
-    · iexact Hi
-    · iexact HQ
+  · iframe Hi HQ
   -- open the outer invariant, at the mask `below 5`
   imod invP_acc (D := D) (nspace_subset_below (by decide)) (nspace_subset_below (by decide)) $$ Ho
     with ⟨⟨#Hi', HQ⟩, Hclose⟩
@@ -98,34 +68,7 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
   -- close the inner, then the outer invariant
   imod Hclose' $$ HP
   imod Hclose $$ [HQ]
-  · isplitl []
-    · iexact Hi
-    · iexact HQ
-  imodintro
-  iexact HR
-
-/-- The same over the whole domain `NSet.univ`, with the full mask. -/
-example (N M : Name → Prop) (hN : NSet.Infinite N)
-    (hM : NSet.Infinite M) (P Q R : IProp Nat B GF) [HasRank P 2]
-    [HasRank Q 3] :
-    P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd NSet.univ (dec D) NSet.univ NSet.univ R := by
-  iintro ⟨HP, HQ, Huse⟩
-  imod invP_alloc (D := D) hN nspace_subset_univ $$ HP with #Hi
-  imod invP_alloc (D := D) (P := iprop(invP N P ∗ Q)) hM nspace_subset_univ $$ [HQ] with #Ho
-  · isplitl []
-    · iexact Hi
-    · iexact HQ
-  imod invP_acc (D := D) nspace_subset_univ nspace_subset_univ $$ Ho
-    with ⟨⟨#Hi', HQ⟩, Hclose⟩
-  imod invP_acc (D := D) nspace_subset_univ
-    (NSet.subset_diff_of_disjoint nspace_subset_univ (nspace_disjoint_of_ne (by decide)))
-    $$ Hi' with ⟨HP, Hclose'⟩
-  icases Huse $$ HP with ⟨HP, HR⟩
-  imod Hclose' $$ HP
-  imod Hclose $$ [HQ]
-  · isplitl []
-    · iexact Hi
-    · iexact HQ
+  · iframe Hi HQ
   imodintro
   iexact HR
 
@@ -192,9 +135,7 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
   imod invP_alloc (D := D) hN (nspace_subset_below hω) $$ HP with #Hi
   imod invP_alloc (D := D) (P := iprop(invP N (iprop(∃ n : Nat, flag n)) ∗ Q)) hM
     (nspace_subset_below ht) $$ [HQ] with #Ho
-  · isplitl []
-    · iexact Hi
-    · iexact HQ
+  · iframe Hi HQ
   imod invP_acc (D := D) (nspace_subset_below ht) (nspace_subset_diff_below hωt ht) $$ Ho
     with ⟨⟨#Hi', HQ⟩, Hclose⟩
   imod invP_acc (D := D) (nspace_subset_below hω) (NSet.subset_diff_of_disjoint
@@ -203,9 +144,7 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
   icases Huse $$ HP with ⟨HP, HR⟩
   imod Hclose' $$ HP
   imod Hclose $$ [HQ]
-  · isplitl []
-    · iexact Hi
-    · iexact HQ
+  · iframe Hi HQ
   imodintro
   iexact HR
 
@@ -256,31 +195,7 @@ example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : 
     iexact Hwp
   · iexfalso
     iapply tok_exclusive ht
-    isplitl [Htok]
-    · iexact Htok
-    · iexact Htok'
-
-/-- The same over the whole domain `NSet.univ`. -/
-example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
-    (t : B) (ht : ¬✓ (t • t)) :
-    invP N (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok t)) ∗ tok t ⊢
-      pwp NSet.univ (dec D) ∅ ⊥ NSet.univ e Φ := by
-  iintro ⟨#Hinv, Htok⟩
-  iapply fupd_gwp
-  imod invP_acc (D := D) nspace_subset_univ nspace_subset_univ $$ Hinv with ⟨Hbody, Hclose⟩
-  icases Hbody with (Hwp | Htok')
-  · imod Hclose $$ [Htok]
-    · iright
-      iexact Htok
-    imodintro
-    iapply gwp_mask_mono (below_subset_univ 3)
-    iapply gwp_below_univ
-    iexact Hwp
-  · iexfalso
-    iapply tok_exclusive ht
-    isplitl [Htok]
-    · iexact Htok
-    · iexact Htok'
+    iframe Htok Htok'
 
 /-! ### The predicativity boundary -/
 
@@ -307,10 +222,7 @@ example {I : Type} [Rank I] {b r : I} {N : Name → Prop} (hN : ∃ i, N i) :
 
 end WeakestPre
 
-/-! ## A masked update inside an invariant
-
-Note 1, §5: "a masked update defined entirely at `a` is already an example of such a storable
-higher-order contract". -/
+/-! ## A masked update inside an invariant -/
 
 section StoredUpdate
 variable {B : Type} {GF : Type → Type}
@@ -340,9 +252,7 @@ example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (t : B) (ht : ¬�
     iexact Hu
   · iexfalso
     iapply tok_exclusive ht
-    isplitl [Htok]
-    · iexact Htok
-    · iexact Htok'
+    iframe Htok Htok'
 
 end StoredUpdate
 
