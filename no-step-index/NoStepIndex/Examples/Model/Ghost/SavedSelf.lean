@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Saved.Saved
+import NoStepIndex.Model.Ghost.Saved
 
 /-! # A saved proposition about the cell that saves it
 

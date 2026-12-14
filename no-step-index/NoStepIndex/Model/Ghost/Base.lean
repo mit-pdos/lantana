@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Ghost.Names
+import NoStepIndex.Model.Ghost.Own
 
 /-! # First-order ghost state: components of the base
 
@@ -8,14 +8,10 @@ every rank, the least included. A library does not choose the base. It asks that
 composition, the unit, validity, the order, updates and the elements that are their own core.
 An algebra is a component of itself (`BaseIn.refl`) and of a product that has it on either side
 (`BaseIn.left`, `BaseIn.right`), so the base of a development is the product of the algebras of
-its libraries.
+its libraries. `ownBaseIn a` owns an element of a component.
 
-`ownBaseIn a` owns an element of a component. `ownBaseNamed γ a` owns an element under a ghost
-name, in the component of finite maps from names to `A`, and a fresh name is allocated for any
-valid element (`ownBaseNamed_alloc`).
-
-This is the first-order half of `Model/Ghost/In.lean` and `Model/Ghost/Named.lean`, with the
-same rules and no rank. -/
+This is the first-order half of `Model/Ghost/In.lean`, with the same rules and no rank. Names in
+the base are in `Model/Ghost/Named.lean`. -/
 
 noncomputable section
 
@@ -154,60 +150,6 @@ theorem ownBase_pair (a : B₁) (b : B₂) :
     Prod.ext unit_right_id.symm unit_left_id.symm
   rw [e]
   exact ownBase_op
-
-end
-
-/-! ## Names -/
-
-/-- First-order ghost state with names: finite maps from names to elements of `A`. -/
-abbrev BNamed (A : Type w) : Type w := GenMap A
-
-section
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {A : Type w} [CMRA A] [BaseIn (BNamed A) B]
-
-/-- Ownership of the element `a` of `A` under the ghost name `γ`, in the base. -/
-def ownBaseNamed (γ : GName) (a : A) : IProp I B GF :=
-  ownBaseIn (A := BNamed A) (GenMap.singleton γ a)
-
-variable {γ : GName} {a a' : A}
-
-theorem ownBaseNamed_op :
-    (ownBaseNamed γ (a • a') : IProp I B GF) ⊣⊢ ownBaseNamed γ a ∗ ownBaseNamed γ a' := by
-  unfold ownBaseNamed
-  rw [← GenMap.singleton_map_op]
-  exact ownBaseIn_op
-
-theorem ownBaseNamed_valid : (ownBaseNamed γ a : IProp I B GF) ⊢ ⌜✓ a⌝ :=
-  ownBaseIn_valid.trans (pure_mono fun h => by
-    have := h γ
-    rwa [GenMap.singleton_map_in] at this)
-
-/-- A fresh name for any valid element. -/
-theorem ownBaseNamed_alloc (ha : ✓ a) : ⊢ (|==> ∃ γ, ownBaseNamed γ a : IProp I B GF) := by
-  refine (ownBaseIn_unit (A := BNamed A)).trans ?_
-  refine (ownBaseIn_updV (GenMap.alloc_updV ha)).trans (BIUpdate.mono ?_)
-  refine exists_elim fun m => pure_elim_left fun ⟨γ, e⟩ => ?_
-  subst e
-  exact exists_intro_trans γ .rfl
-
-/-- An update of the element of one name. -/
-theorem ownBaseNamed_update (h : a ~~> a') :
-    (ownBaseNamed γ a : IProp I B GF) ⊢ |==> ownBaseNamed γ a' :=
-  ownBaseIn_updV_eq (A := BNamed A) (GenMap.singleton_updV h)
-
-instance ownBaseNamed_persistent [CoreId a] : Persistent (ownBaseNamed γ a : IProp I B GF) :=
-  inferInstanceAs (Persistent (ownBaseIn (A := BNamed A) (GenMap.singleton γ a)))
-
-/-- Named first-order ghost state fits at every rank. -/
-theorem fits_ownBaseNamed (r : I) (γ : GName) (a : A) :
-    Fits r (ownBaseNamed γ a : IProp I B GF) :=
-  fits_ownBaseIn (A := BNamed A) r _
-
-/-- Named first-order ghost state is observed at the least rank. -/
-instance HasRank.ownBaseNamed (γ : GName) (a : A) :
-    HasRank (ownBaseNamed γ a : IProp I B GF) Rank.zero :=
-  HasRank.ownBaseIn (A := BNamed A) _
 
 end
 

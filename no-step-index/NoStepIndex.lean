@@ -17,10 +17,10 @@ import NoStepIndex.Model.Tower.FitsFix
 -- Ghost state: ownership, components, names, labels and decoders
 import NoStepIndex.Model.Ghost.Own
 import NoStepIndex.Model.Ghost.In
-import NoStepIndex.Model.Ghost.Names
-import NoStepIndex.Model.Ghost.Named
 import NoStepIndex.Model.Ghost.Base
+import NoStepIndex.Model.Ghost.Named
 import NoStepIndex.Model.Ghost.Labels
+import NoStepIndex.Model.Ghost.Saved
 -- Knowledge: what is known, robust knowledge, knowledge at a cut, in the logic, for a monotone
 -- and a measured validity
 import NoStepIndex.Model.Knowledge.Knowledge
@@ -31,8 +31,6 @@ import NoStepIndex.Model.Knowledge.Monotone
 import NoStepIndex.Model.Knowledge.Measure
 
 -- The model, its libraries
--- Saved propositions and predicates: ghost state of their own
-import NoStepIndex.Model.Saved.Saved
 -- World satisfaction, the masked update and invariants over an abstract registry; the cell of a
 -- name, and the registry on a flat world
 import NoStepIndex.Model.Inv.Registry

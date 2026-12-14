@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Saved.Saved
+import NoStepIndex.Model.Ghost.Saved
 
 /-! # Exact storage, by rank alone
 

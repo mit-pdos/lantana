@@ -1,5 +1,5 @@
 import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Saved.Saved
+import NoStepIndex.Model.Ghost.Saved
 
 /-! # Worlds with several libraries of ghost state
 
