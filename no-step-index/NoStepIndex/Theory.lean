@@ -66,14 +66,13 @@ import NoStepIndex.ProgramLogic.Knowledge.Replacement
 import NoStepIndex.Model.Combined.Support
 import NoStepIndex.ProgramLogic.Combined.Claims
 -- The formula language: fragments, formulas and levels, codes, the connectives, binder codes,
--- invariants and their handles, the level above, replacement for codes
+-- invariants and their handles, the level above
 import NoStepIndex.ProgramLogic.Formula.Formula
 import NoStepIndex.ProgramLogic.Formula.Code
 import NoStepIndex.ProgramLogic.Formula.Logic
 import NoStepIndex.ProgramLogic.Formula.Binders
 import NoStepIndex.ProgramLogic.Formula.Invariants
 import NoStepIndex.ProgramLogic.Formula.Import
-import NoStepIndex.ProgramLogic.Formula.Replacement
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy
 import NoStepIndex.HeapLang.Basic
 import NoStepIndex.HeapLang.Laws

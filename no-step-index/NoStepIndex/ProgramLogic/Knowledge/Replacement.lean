@@ -29,6 +29,7 @@ about `P` alone: it needs no syntax of propositions, no rank and no program.
 | `Moves.intuitionistically` | `□ P G`, if `P` does |
 | `Moves.persistently`, `Moves.bupd` | `<pers> P G` and the basic update of `P G`, if `P` does |
 | `Moves.forall`, `Moves.exists` | `∀ x, P x G`, `∃ x, P x G`, if every `P x` does |
+| `Moves.bigSepL` | `[∗list] x ∈ xs, P x G`, if every `P x` of the list does |
 | `Moves.comp` | `P (fun c' => R c' G)`, if `P` does along `t`, and `R c'` by the sign of `c'` |
 | `Moves.weaken` | `P` along `s'`, if `P` does and `s'` has more positive and negative claims |
 | `Moves.elim` | (use) `P G ⊢ P G'`, for `G` and `G'` related along `s` with no context |
@@ -58,13 +59,13 @@ that gives the bridges, `P` is applied to the relation: `hP (Claims.rel_withdraw
 | `Claims.Global.positive` | `P (A.known S J) ⊢ P G` at a global knowledge `G`, no negative claim |
 | `Claims.Global.negative` | `P G ⊢ P (A.known S J)` at a global knowledge `G`, no positive claim |
 
-The rules of `Positions.lean` are the cases of one claim and of a wand between two
+The rules of `Positions.lean` that move a claim are cases of one claim and of a wand between two
 (`Examples/ProgramLogic/Knowledge/Replacement.lean`): `Claims.known_pwp` is `Claims.positive` at
-`fun G => G c`; `Claims.negative_intro` is `Claims.negative` at `fun G => G c -∗ X`;
-`Claims.negative_elim` is `Moves.elim` from what is known to the constant knowledge
-`fun _ => D`; `Claims.mixed_intro_plain` is `Claims.deposit` at `fun G => G a -∗ G b`; and
-`Claims.mixed_elim` is `Claims.positive` at its output, then `Claims.negative_elim` at its input
-(two moves, since `a` and `b` may be one claim, in both positions).
+`fun G => G c`; `Claims.negative_elim` is `Moves.elim` from what is known to the constant
+knowledge `fun _ => D`; and `Claims.mixed_elim` is `Claims.positive` at its output, then
+`Claims.negative_elim` at its input (two moves, since `a` and `b` may be one claim, in both
+positions). At a wand, `fun G => G c -∗ X` is deposited with no bridge (`Claims.negative`), and
+`fun G => G a -∗ G b` with a bridge at `b` (`Claims.deposit`).
 
 **Separate judgments.** Interpretation, replacement and the right to establish a claim are
 separate. `Moves s P` says how `P` changes with the knowledge: moving a predicate does not prove
@@ -97,9 +98,6 @@ variable {C : Type _}
 /-- The polarity on the left of a wand: the positive claims of `s` are negative there, and the
 negative ones positive. -/
 def flip (s : Polarity C) : Polarity C := ⟨s.neg, s.pos⟩
-
-/-- Flipping twice is the identity. -/
-@[simp] theorem flip_flip (s : Polarity C) : s.flip.flip = s := rfl
 
 variable {PROP : Type _} [BI PROP]
 
@@ -217,6 +215,15 @@ theorem «forall» {α : Sort _} {P : α → (C → PROP) → PROP} (hP : ∀ x,
 theorem «exists» {α : Sort _} {P : α → (C → PROP) → PROP} (hP : ∀ x, Moves s (P x)) :
     Moves s (fun G => iprop(∃ x, P x G)) :=
   fun _ _ _ h => sep_exists_left.1.trans (exists_mono fun x => hP x h)
+
+/-- **A finite separating conjunction over a list** moves where its body moves at every element
+of the list. -/
+theorem bigSepL {α : Type _} {P : α → (C → PROP) → PROP} {xs : List α}
+    (hP : ∀ x ∈ xs, Moves s (P x)) : Moves s (fun G => iprop([∗list] x ∈ xs, P x G)) := by
+  induction xs with
+  | nil => exact const iprop(emp)
+  | cons x xs ih =>
+    exact sep (hP x List.mem_cons_self) (ih fun y hy => hP y (List.mem_cons_of_mem x hy))
 
 /-! ## Weakening, composition and use -/
 

@@ -1,5 +1,5 @@
 import NoStepIndex.ProgramLogic.Combined.Claims
-import NoStepIndex.ProgramLogic.Knowledge.Positions
+import NoStepIndex.ProgramLogic.Knowledge.Replacement
 import NoStepIndex.Model.InvTower.WorldOrder
 
 /-! # Formulas: one open language for the contracts of a rank
@@ -57,10 +57,15 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 * The plain weakest precondition at what is known of a claim (`Level.plainWp`) is the weakest
   precondition at what is known (`Level.wp`: over the names below `Rank.succ r`, at the decoder of
   what is known, with no interface) of its expression, at its mask, with its postcondition read
-  at what is known. It is `Claims.plain` at the claims of the level (`Level.plain_eq_wp`, by
-  `rfl`; `ProgramLogic/Knowledge/Positions.lean`), so the rules of the positions of a claim apply
-  to the claims of a level as they are. A known claim runs: it gives its plain weakest
-  precondition at what is known (`Level.run`, from `Claims.known_pwp`).
+  at what is known. It is `Claims.plain` at the claims of the level, by `rfl`
+  (`ProgramLogic/Knowledge/Positions.lean`), so the rules of the positions of a claim apply to
+  the claims of a level as they are. A known claim runs: it gives its plain weakest
+  precondition at what is known (`Level.run`, from `Claims.known_pwp`). In a predicate of the
+  knowledge that moves along a polarity (`Moves`, `ProgramLogic/Knowledge/Replacement.lean`),
+  such as the meaning of a code, what is known is withdrawn to the plain weakest preconditions
+  given a bridge at every negative claim, and deposited back given one at every positive claim
+  (`Level.withdraw`, `Level.deposit`, from `Claims.withdraw`, `Claims.deposit`); with no
+  negative claim, no bridge is needed (`Level.positive`).
 * A level at a higher rank that reads the names below `Rank.succ r` as the decoder of what is
   known at `L` extends the world of `L`, at every knowledge (`Level.subWorld`, from
   `subWorld_below_dec`, `Model/InvTower/WorldOrder.lean`): the world of a lower level
@@ -84,8 +89,9 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 | a global knowledge fits at `Rank.succ r` | `Level.fits_global` |
 | what is known fits at `Rank.succ r` | `Level.fits_known` |
 | the weakest precondition at what is known, the plain one | `Level.wp`, `Level.plainWp` |
-| the plain one is `Claims.plain` at the claims of the level | `Level.plain_eq_wp` |
 | a known claim runs | `Level.run` |
+| withdraw and deposit a predicate that moves | `Level.withdraw`, `Level.deposit` |
+| withdraw with no negative claim | `Level.positive` |
 | a level above extends the world of a level below | `Level.subWorld` |
 
 **Universes.** The ranks are in `Type u`, the masks of a level too; the language is in `Type l`;
@@ -347,15 +353,33 @@ what is known. -/
 abbrev Level.plainWp (c : Cl) : IProp I B GF :=
   L.wp c.mask c.expr (fun v => L.eval L.known (c.post v))
 
-/-- **The plain weakest precondition of a claim at what is known** (`Claims.plain`,
-`ProgramLogic/Knowledge/Positions.lean`) at the claims of the level is `Level.plainWp`. -/
-theorem Level.plain_eq_wp (c : Cl) : L.claims.plain L.domain L.known c = L.plainWp c :=
-  rfl
-
 /-- **A known claim runs**: it gives its plain weakest precondition at what is known. This is
 `Claims.known_pwp` at the claims of the level. -/
 theorem Level.run (c : Cl) : L.known c ⊢ L.plainWp c :=
   Claims.known_pwp (A := L.claims) (S := L.domain) (J := ∅) (c := c)
+
+section Replacement
+variable {s : Polarity Cl} {P : PredK}
+
+/-- **Withdraw** at a level: a predicate of the knowledge that moves along `s`, at what is known,
+gives itself at the plain weakest preconditions at what is known, given a bridge at every
+negative claim (`Claims.withdraw`). The meaning of a code is such a predicate. -/
+theorem Level.withdraw (hP : Moves s P) (bridge : ∀ c, s.neg c → L.plainWp c ⊢ L.known c) :
+    P L.known ⊢ P L.plainWp :=
+  Claims.withdraw (A := L.claims) (S := L.domain) hP bridge
+
+/-- **Deposit** at a level: a predicate of the knowledge that moves along `s`, at the plain
+weakest preconditions at what is known, gives itself at what is known, given a bridge at every
+positive claim (`Claims.deposit`). -/
+theorem Level.deposit (hP : Moves s P) (bridge : ∀ c, s.pos c → L.plainWp c ⊢ L.known c) :
+    P L.plainWp ⊢ P L.known :=
+  Claims.deposit (A := L.claims) (S := L.domain) hP bridge
+
+/-- **A predicate with no negative claim is withdrawn with no bridge** (`Claims.positive`). -/
+theorem Level.positive (hP : Moves s P) (h : ∀ c, ¬ s.neg c) : P L.known ⊢ P L.plainWp :=
+  Claims.positive (A := L.claims) (S := L.domain) hP h
+
+end Replacement
 
 /-- **The claims are at the level `Rank.succ r`** when the program parameters fit at a rank `s`
 below it: at a knowledge that fits, world satisfaction fits (`fits_wsat`, at the stratified

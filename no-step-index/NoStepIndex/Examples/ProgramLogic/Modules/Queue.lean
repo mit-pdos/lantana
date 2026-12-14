@@ -25,8 +25,7 @@ constructors of codes: an element is two values of data, a fact and a call leaf 
 content a list of values, a native points-to of the list and the finite separating conjunction of
 its elements (`contentCode`), and the body the lock held or free, two native points-to of the flag,
 the content next to the free one (`bodyCode`). Each code has its meaning stated as the proposition
-of the layout (`Encoded.stated`): by computation, but for the finite separating conjunction, whose
-meaning is the iterated one by `Encoded.bigSep_pred`. Its formula is a name of rank `0`, and at
+of the layout (`Encoded.stated`), by computation. Its formula is a name of rank `0`, and at
 every global knowledge the name reads as the body: that is the layout of the queue (`layout`). The
 handle of a queue `q` is the invariant of that name, for the two cells of `q` (`isQueue`). No proof
 below sees the formula.
@@ -75,15 +74,11 @@ abbrev elementCode (t : Val) : Encoded level :=
 
 /-- The code of the content of the queue: a list in the cell `c`, a native points-to, and the
 separating conjunction of the codes of its elements. Its meaning is stated: the content of the
-layout (`QueueLibrary.LockedQueue.content`), equal to the computed one by the meaning of a finite
-separating conjunction (`Encoded.bigSep_pred`). -/
+layout (`QueueLibrary.LockedQueue.content`), by computation. -/
 abbrev contentCode (c : Loc) : Encoded level :=
   (Encoded.existsData fun ts : List Val =>
     (pt c (listVal ts)).sep (Encoded.bigSep elementCode ts)).stated
     (fun G => content (element G task) c)
-    (funext fun G => by
-      simp only [Encoded.existsData_pred, Encoded.sep_pred, Encoded.bigSep_pred]
-      rfl)
 
 /-- **The code of the body of the invariant** of the queue `(#l, #c)`: the lock held, or free next
 to the content of the queue. Its meaning is stated: the body (`body`). -/

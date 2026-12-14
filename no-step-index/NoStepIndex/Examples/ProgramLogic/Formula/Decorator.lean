@@ -1,12 +1,11 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.ProgramLogic.Formula.Replacement
 import NoStepIndex.HeapLang.Tactics
 
 /-! # A decorator: a contract with a negative input and a returned call, moved along a polarity
 
-Replacement for codes (`ProgramLogic/Formula/Replacement.lean`, `docs/two-foundations.md` §5,
-"Positions and replacement") at the HeapLang world of the formula language
-(`Examples/ProgramLogic/Formula/World.lean`), on the contract of a library function that
+Replacement (`ProgramLogic/Knowledge/Replacement.lean`, `docs/two-foundations.md` §5,
+"Positions and replacement") at the meaning of a code, at the HeapLang world of the formula
+language (`Examples/ProgramLogic/Formula/World.lean`), on the contract of a library function that
 decorates a function. The claim `input f` is the claim of a task `f #()` (`task`), the claim
 `returned g` says that `g #()` returns `#42`, and the claim `decorated m f` that `m f` returns a
 function `g` with the claim `returned g`, a call leaf of its postcondition. The contract of `m`
@@ -15,15 +14,16 @@ every `f`, the claim `input f` against the claim `decorated m f`.
 
 **The polarity.** The input is on the left of a wand and the output on its right: the contract
 moves along the polarity with the outputs positive and the inputs negative (`polarity`,
-`moves_contract`), by the rules of its constructors. No claim of the contract is in both
-positions (`input_ne_decorated`: an input and an output have different postconditions). The
+`moves_contract`), by the rules of the connectives of its meaning. No claim of the contract is in
+both positions (`input_ne_decorated`: an input and an output have different postconditions). The
 claim that an output returns is in neither: replacement does not walk into the postcondition of
 a call leaf.
 
 **What the moves give.** At the claims of the contract, the plain weakest precondition at what is
 known (`Level.plainWp`) is the weakest precondition at what is known of the call, with the
-meanings of the postcondition at what is known (`plainWp_input`, `plainWp_decorated`, from
-`Encoded.plainWp_claim`): the contract at that family is `contractWp m` (`contract_plainWp`).
+meanings of the postcondition at what is known (`plainWp_input`, `plainWp_decorated`, by the
+reading of the codes, `Encoded.read`): the contract at that family is `contractWp m`
+(`contract_plainWp`).
 
 * Withdrawn (`withdraw_wp`, by `Level.withdraw`), the contract at what is known gives
   `contractWp m` when the input has a bridge, from its weakest precondition at what is known to
@@ -102,12 +102,12 @@ abbrev contractCode (m : Val) : Encoded level :=
 def polarity (m : Val) : Polarity C :=
   ⟨fun c => ∃ f, c = decorated m f, fun c => ∃ f, c = input f⟩
 
-/-- **The contract moves along its polarity**, by the rules of its constructors: the persistence
-modality, the quantifier over values, the wand with its input along the flipped polarity, and the
-two call leaves where their claims are positive. -/
+/-- **The contract moves along its polarity**, by the rules of the connectives of its meaning:
+the modality `□`, the quantifier over values, the wand with its input along the flipped polarity,
+and the two claims where they are positive. -/
 theorem moves_contract (m : Val) : Moves (polarity m) (contractCode m).pred :=
-  Encoded.moves_stated <| Encoded.moves_box <| Encoded.moves_forallData fun f =>
-    Encoded.moves_wand (Encoded.moves_call ⟨f, rfl⟩) (Encoded.moves_call ⟨f, rfl⟩)
+  Moves.intuitionistically <| Moves.forall fun f =>
+    Moves.wand (Moves.claim ⟨f, rfl⟩) (Moves.claim ⟨f, rfl⟩)
 
 /-- **No claim of the contract is in both positions**: an input and an output differ in their
 postconditions, a fact and a call leaf. -/
@@ -137,14 +137,15 @@ output are weakest preconditions at what is known; the returned call is a known 
 postcondition of the output. -/
 abbrev contractWp (m : Val) : Logic := iprop(□ ∀ f : Val, inputWp f -∗ decoratedWp m f)
 
-/-- The plain weakest precondition at what is known of an input is `inputWp`. -/
+/-- The plain weakest precondition at what is known of an input is `inputWp`: the fact of its
+postcondition reads as itself. -/
 theorem plainWp_input (f : Val) : level.plainWp (input f) = inputWp f :=
-  Encoded.plainWp_claim _ _ _
+  congrArg (wp full _) (funext fun _ => (Encoded.fact (L := level) True).read World.known)
 
 /-- The plain weakest precondition at what is known of an output is `decoratedWp`: the call
 leaf of its postcondition reads at what is known as the known claim. -/
 theorem plainWp_decorated (m f : Val) : level.plainWp (decorated m f) = decoratedWp m f :=
-  Encoded.plainWp_claim _ _ _
+  congrArg (wp full _) (funext fun g => (Encoded.call (L := level) (returned g)).read World.known)
 
 /-- The contract at the plain weakest preconditions at what is known is `contractWp`. -/
 theorem contract_plainWp (m : Val) : contract m level.plainWp = contractWp m := by
@@ -155,7 +156,7 @@ what is known gives it at the plain weakest preconditions at what is known. -/
 theorem withdraw_wp (m : Val) (bridge : ∀ f, inputWp f ⊢ World.known (input f)) :
     contract m World.known ⊢ contractWp m := by
   rw [← contract_plainWp]
-  refine level.withdraw (contractCode m) (moves_contract m) fun _ ⟨f, hf⟩ => ?_
+  refine level.withdraw (moves_contract m) fun _ ⟨f, hf⟩ => ?_
   subst hf
   rw [plainWp_input]
   exact bridge f
@@ -166,7 +167,7 @@ no bridge: it is a known claim on both sides. -/
 theorem deposit_wp (m : Val) (output : ∀ f, decoratedWp m f ⊢ World.known (decorated m f)) :
     contractWp m ⊢ contract m World.known := by
   rw [← contract_plainWp]
-  refine level.deposit (contractCode m) (moves_contract m) fun _ ⟨f, hf⟩ => ?_
+  refine level.deposit (moves_contract m) fun _ ⟨f, hf⟩ => ?_
   subst hf
   rw [plainWp_decorated]
   exact output f

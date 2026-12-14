@@ -8,11 +8,13 @@ converse fails, at the HeapLang world of the formula language
 (`Examples/ProgramLogic/Formula/World.lean`), for a load and a postcondition `True`: a limit of
 `docs/two-foundations.md` §5. So no rule turns the plain weakest precondition at what is known
 into a known claim in general: not in a positive position, not on the input of a negative position
-(`Claims.negative_intro` has no converse), and not on the output of a mixed position
-(`Claims.mixed_intro_plain` needs its bridge). The rules of `ProgramLogic/Knowledge/Positions.lean`
-that give a known claim ask for a plain weakest precondition at *every* global knowledge
-(`Claims.known_of_plain`), or over a smaller world that every global world extends
-(`Claims.known_of_subWorld`); this file shows that what is known alone does not suffice.
+(`Claims.negative_elim` asks for what gives the known claim; `Claims.withdraw` asks for a bridge at
+a negative claim), and not on the output of a mixed position (`Claims.mixed_intro` proves the
+validity of the output; `Claims.deposit` asks for a bridge at a positive claim). The rules of
+`ProgramLogic/Knowledge/Positions.lean` that give a known claim ask for a plain weakest
+precondition at *every* global knowledge (`Claims.known_of_plain`), or over a smaller world that
+every global world extends (`Claims.known_of_subWorld`); this file shows that what is known alone
+does not suffice.
 
 **The witness.** The claim of the cell `x` (`cellClaim x`) is about the value `#()`, at the mask
 without the invariants of the rank `0` (`hole`), with the native postcondition `x ↦ #0`: a known

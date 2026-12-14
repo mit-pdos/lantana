@@ -24,7 +24,8 @@ handle of the invariant of the formula of the child in `N`, which fits at `Rank.
 the formula of the child and ignores its meaning, so the meaning of the node does not depend on
 the knowledge. Where the fragment and its algebra are installed (`Handles L`), the handle of a
 code has a code (`Encoded.inv`), so a contract may hold the invariants of formulas; its meaning is
-the handle, at every knowledge (`Encoded.inv_pred`).
+the handle, at every knowledge (`Encoded.inv_pred`), so it moves along every polarity, whatever
+its child (`Moves.const`).
 
 **The ground level.** `Level.ground H` is the level of the rank `r` made from the algebras `H`
 of a signature: a mask is a set of names below `Rank.succ r` (`MaskAt r`), read as itself, and
