@@ -377,7 +377,7 @@ Two corollaries in the same file are worth knowing.
   hand (§2) included.
 
 For programs the same induction is `Claims.AtLevel.fits_known`
-(`ProgramLogic/Combined/Claims.lean`): claims about code whose judgment is over the names below
+(`ProgramLogic/Combined/AtLevel.lean`): claims about code whose judgment is over the names below
 `succ r` are stored in invariants of rank `r`, and their code opens the invariants of rank `r`.
 
 **Who does what** in the combined system:
@@ -746,7 +746,7 @@ In reading order:
 | `ProgramLogic/Judgment/Judgment.lean` | 498 | `gwp`, `gwp_cofix` |
 | `ProgramLogic/Coinduction/GPaco.lean` | 284 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
 | `ProgramLogic/Knowledge/Claims.lean` | 364 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
-| `ProgramLogic/Combined/Claims.lean` | 129 | `Claims.AtLevel.fits_known` |
+| `ProgramLogic/Combined/AtLevel.lean` | 129 | `Claims.AtLevel.fits_known` |
 | `ProgramLogic/Formula/Formula.lean`, `Code.lean` | 587 | the layer above (§5): `Level.eval`, `Level.reduce`, `Level.read_call`, `Level.fits_eval`, `Level.run`; `Encoded` |
 | `HeapLang/Adequacy.lean` | 87 | `pwp_adequacy_heap`: what a closed theorem says |
 | the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 1,173 | each foundation alone, then the two together |

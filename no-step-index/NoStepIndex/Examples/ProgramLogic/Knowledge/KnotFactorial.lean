@@ -5,7 +5,7 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 Claims with an argument and a functional postcondition (`Claims`,
 `ProgramLogic/Knowledge/Claims.lean`; of total correctness,
 `ProgramLogic/Knowledge/ClaimsTotal.lean`; at a level of the tower,
-`ProgramLogic/Combined/Claims.lean`), on HeapLang: the classic test of reasoning about recursion
+`ProgramLogic/Combined/AtLevel.lean`), on HeapLang: the classic test of reasoning about recursion
 through the store, and the test of claims with a result and of total claims
 (`docs/consistent-knowledge.md` §1.6, §2.2).
 

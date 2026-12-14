@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Combined.Claims
+import NoStepIndex.ProgramLogic.Combined.AtLevel
 import NoStepIndex.ProgramLogic.Knowledge.Replacement
 import NoStepIndex.Model.InvTower.WorldOrder
 
@@ -52,7 +52,7 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 * What is known (`Level.known`) is over the names below `Rank.succ r`; a global knowledge
   (`Level.Global`) is one that the validity of the claims generates.
   Every global knowledge fits at `Rank.succ r` (`Level.fits_global`, from
-  `Claims.AtLevel.fits_global`, `ProgramLogic/Combined/Claims.lean`), what is known in
+  `Claims.AtLevel.fits_global`, `ProgramLogic/Combined/AtLevel.lean`), what is known in
   particular (`Level.fits_known`). This is where the two foundations meet in the language.
 * The plain weakest precondition at what is known of a claim (`Level.plainWp`) is the weakest
   precondition at what is known (`Level.wp`: over the names below `Rank.succ r`, at the decoder of

@@ -61,7 +61,7 @@ import NoStepIndex.ProgramLogic.Knowledge.Positions
 import NoStepIndex.ProgramLogic.Knowledge.Replacement
 -- The combination: what is known is stored at the rank it speaks of; claims in the tower
 import NoStepIndex.Model.Combined.Support
-import NoStepIndex.ProgramLogic.Combined.Claims
+import NoStepIndex.ProgramLogic.Combined.AtLevel
 -- The formula language: fragments, formulas and levels, codes, the connectives, binder codes,
 -- invariants and their handles, the level above
 import NoStepIndex.ProgramLogic.Formula.Formula

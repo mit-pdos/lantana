@@ -1,12 +1,12 @@
 import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.ProgramLogic.Combined.Claims
+import NoStepIndex.ProgramLogic.Combined.AtLevel
 
 /-! # A task stored in the invariant it opens
 
 Claims against a knowledge that is fixed afterwards (`Claims`,
 `ProgramLogic/Knowledge/Claims.lean`; at a level of the tower,
-`ProgramLogic/Combined/Claims.lean`), on HeapLang, with no formula language: the combination of
+`ProgramLogic/Combined/AtLevel.lean`), on HeapLang, with no formula language: the combination of
 `docs/two-foundations.md` §4 for programs, and the test of `Claims.AtLevel.fits_known`.
 
 **Setting.** A shared cell `l` holds a *task*: a value `t` whose call `t #()` is safe. The cell is

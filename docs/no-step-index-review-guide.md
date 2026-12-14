@@ -218,7 +218,7 @@ replacement (`docs/two-foundations.md`, "Positions and replacement").
 
 | File | Lines | What it declares |
 |---|---|---|
-| `Claims.lean` | 129 | ★ Claims at a level `b` of the tower (`Claims.AtLevel`): their validity fits at `b` at a knowledge that fits (`Claims.AtLevel.fits_valid`), so do the global knowledges and what is known (`Claims.AtLevel.fits_global`, `Claims.AtLevel.fits_known`): a claim is stored at the rank that it opens. The same for total claims (`Claims.AtLevel.fits_tknown`). |
+| `AtLevel.lean` | 129 | ★ Claims at a level `b` of the tower (`Claims.AtLevel`): their validity fits at `b` at a knowledge that fits (`Claims.AtLevel.fits_valid`), so do the global knowledges and what is known (`Claims.AtLevel.fits_global`, `Claims.AtLevel.fits_known`): a claim is stored at the rank that it opens. The same for total claims (`Claims.AtLevel.fits_tknown`). |
 
 ### `ProgramLogic/Formula/` (6 files, 1335 lines)
 
