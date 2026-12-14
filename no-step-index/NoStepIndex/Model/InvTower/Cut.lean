@@ -122,7 +122,7 @@ theorem fits_wsatEntry [Stratified D] (hk : k.1 < b) : Fits b (wsatEntry (dec D)
 
 /-- World satisfaction over a domain below `b` fits at `b`. -/
 theorem fits_wsat_of [Stratified D] (hS : NSet.Subset S (cut b)) : Fits b (wsat S (dec D)) := by
-  rw [wsat_eq]
+  unfold wsat
   exact Fits.exists fun l => fits_pure_sep fun hl =>
     (fits_pend hS).sep (Fits.bigSepL_mem fun _ k hk => fits_wsatEntry (hS k (hl.2 k hk)))
 
