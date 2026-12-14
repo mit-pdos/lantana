@@ -1,6 +1,6 @@
 import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.Combined.Support
-import NoStepIndex.Model.Tokens.RegCam
+import NoStepIndex.Examples.Model.Ghost.OneShot
 
 /-! # A stored update: a knowledge that is no judgment, stored at the rank it speaks of
 
@@ -18,7 +18,7 @@ back, and may not run it. There is no step-index, no later and no step of a prog
 
 **The setting.** Ranks `I` (any `Rank`), a rank `r` and its successor `b = Rank.succ r`.
 
-* The base algebra is the one-shot cell `RCell` (`NoStepIndex/Model/Tokens/RegCam.lean`): a token
+* The base algebra is the one-shot cell `OneShot` (`Examples/Model/Ghost/OneShot.lean`): a token
   is `pending` (exclusive) or `shot` (persistent), and `pending ~~> shot` (`own_pending_shot`).
 * The claims (`Claim`): `finish`, the update that shoots the token, and `copy N c`, the update
   that copies the claim `c` of a slot into a fresh slot in the namespace `N`. Their
@@ -45,8 +45,7 @@ back, and may not run it. There is no step-index, no later and no step of a prog
 1. *It can be stored.* At a knowledge that fits at `b` the decoder is stratified
    (`stratified_slotDec`), so the validity fits at `b` (`fits_valid`, by `fits_fupd`), so what
    is known fits at `b` (`fits_update`, by `fits_known`). The decoder of `update r` is stratified
-   (`stratified_update`), so it is the decoder of a development (`updateGS`), and its slot of rank `r`
-   holds the stored update (`dec_slot_update`).
+   (`stratified_update`), and its slot of rank `r` holds the stored update (`dec_slot_update`).
 2. *Whoever takes it out can run it.* `slot_run`: from the handle of a slot of `c`, the update of
    `c`, in the world whose decoder is the one of `update r`. The client opens the slot, takes the
    claim, closes the slot, unfolds the claim by `known_elim` and runs it; the update opens the
@@ -126,12 +125,12 @@ abbrev SU : Type → Type := fun _ => SlotLabel
 
 /-- The propositions of the example: the tower at the rank type `I`, over the one-shot cell, with
 the ghost state of invariants whose names are the slots. -/
-abbrev SProp (I : Type) [Rank I] : Type := IProp I RCell (Over SU RegF)
+abbrev SProp (I : Type) [Rank I] : Type := IProp I OneShot (Over SU RegF)
 
 variable {I : Type} [Rank I]
 
 /-- Ownership of the token in the state `t`. -/
-abbrev own (t : RCell) : SProp I := ownBase t
+abbrev own (t : OneShot) : SProp I := ownBase t
 
 /-- The token, pending or shot: the part of a slot that has a fixed meaning. -/
 abbrev tokState : SProp I := iprop(own .pending ∨ own .shot)
@@ -148,7 +147,8 @@ def post (r : I) : Claim → SProp I
 open Classical in
 /-- The interpretation of the slots at the knowledge `G`: a slot of rank `r` holds the token and
 its claim read by `G`; a slot of another rank holds `True`. -/
-def slotDec (r : I) (G : Claim → SProp I) : (s : I) → SU (Carrier RCell (Over SU RegF) s) → SProp I
+def slotDec (r : I) (G : Claim → SProp I) :
+    (s : I) → SU (Carrier OneShot (Over SU RegF) s) → SProp I
   | s, .slot c => if s = r then iprop(tokState ∗ □ G c) else iprop(True)
 
 /-- **The validity.** A claim is valid at `G` when its update holds: a masked update over the cut
@@ -173,7 +173,7 @@ theorem slotDec_self : slotDec r G r (.slot c) = iprop(tokState ∗ □ G c) := 
 /-! ## 1. It can be stored -/
 
 /-- Ownership of the token fits at every rank. -/
-theorem fits_own (b : I) (t : RCell) : Fits b (own t : SProp I) :=
+theorem fits_own (b : I) (t : OneShot) : Fits b (own t : SProp I) :=
   fits_ownM (livesBelow_base b t)
 
 /-- The token, pending or shot, fits at every rank. -/
@@ -213,10 +213,6 @@ theorem fits_update : FitsAll (Rank.succ r) (update r : Claim → SProp I) :=
 instance stratified_update : Stratified (slotDec r (update r : Claim → SProp I)) :=
   stratified_slotDec fits_update
 
-/-- The decoder of the stored updates is the decoder of a development: an interpretation of the
-names that is stratified (`stratified_update`). -/
-abbrev updateGS (r : I) : LabelGS I RCell (Over SU RegF) SU := { interp := slotDec r (update r) }
-
 /-- **A label of rank `r` holds a stored update of rank `r`**: in the world of the stored updates,
 the slot of `c` of rank `r` decodes to the token and the stored update of `c`. -/
 theorem dec_slot_update :
@@ -226,11 +222,11 @@ theorem dec_slot_update :
 /-! ## The token -/
 
 /-- Shooting the pending token is a frame-preserving update. -/
-theorem pending_shot : RCell.pending ~~> RCell.shot := by
+theorem pending_shot : OneShot.pending ~~> OneShot.shot := by
   intro n mz h
   cases mz with
-  | none => exact RCell.valid_shot_op_of_valid_op (z := RCell.empty) (.inl rfl) h
-  | some z => exact RCell.valid_shot_op_of_valid_op (.inl rfl) h
+  | none => exact OneShot.valid_shot_op_of_valid_op (z := OneShot.empty) (.inl rfl) h
+  | some z => exact OneShot.valid_shot_op_of_valid_op (.inl rfl) h
 
 /-- The pending token is shot by a basic update. -/
 theorem own_pending_shot : own .pending ⊢ (|==> own .shot : SProp I) :=
@@ -384,7 +380,7 @@ theorem main :
 /-- **Adequacy of the closed instance**: a pure consequence of the shot token is true
 (`fupd_soundness`, from the valid pending token). -/
 theorem main_adequate {φ : Prop} (h : (own .shot : SProp Nat) ⊢ ⌜φ⌝) : φ :=
-  fupd_soundness (b := RCell.pending) trivial (main.trans (fupd_mono h))
+  fupd_soundness (b := OneShot.pending) trivial (main.trans (fupd_mono h))
 
 /-! ## What cannot be had -/
 

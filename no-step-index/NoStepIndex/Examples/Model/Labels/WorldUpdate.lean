@@ -1,4 +1,5 @@
 import NoStepIndex.Model.Logic.Own
+import NoStepIndex.Examples.Model.Ghost.OneShot
 
 /-! # A world-relative update is neither monotone nor antitone in the world
 
@@ -6,11 +7,11 @@ The "implicit world argument" of `docs/positive-recursion-and-wp-inside-invarian
 ("note 2"), §4, checked in the logic `Pred M` of `NoStepIndex/Model/Logic/`.
 
 A same-mask world-relative update is `U_W(Q) = W -∗ |==> (W ∗ Q)` (`worldUpd W Q`): `Q` occurs
-positively, while the world `W` is both supplied and owed back. Take the algebra `Token` with a
-unit, an exclusive pending token `p` and a duplicable finished token `d`: the only nontrivial
-product is `d • d = d`, and `p • p`, `p • d` are invalid. Finishing `p` to `d` is frame
-preserving (`ownM_pending_finish`). With `P = own p` (`ownPending`) and `K = own d`
-(`ownFinished`), at the unit:
+positively, while the world `W` is both supplied and owed back. Take the one-shot cell `OneShot`
+(`Examples/Model/Ghost/OneShot.lean`), with a unit, an exclusive pending token `p` and a
+duplicable shot token `d`: the only nontrivial valid product is `d • d = d`, and `p • p`, `p • d`
+are invalid. Shooting `p` to `d` is frame preserving (`ownM_pending_finish`). With `P = own p`
+(`ownPending`) and `K = own d` (`ownFinished`), at the unit:
 
 | `W`     | `⊢ U_W(K)` | reason                                                          |
 |---------|------------|-----------------------------------------------------------------|
@@ -26,109 +27,7 @@ open Iris Iris.BI ORA Pred
 
 noncomputable section
 
-/-! ## The algebra -/
-
-/-- The carrier: the unit `empty`, the pending token, the finished token, and an explicit
-invalid element absorbing every other product. -/
-inductive Token where
-  /-- The unit: no token. -/
-  | empty
-  /-- The exclusive pending token `p`. -/
-  | pending
-  /-- The duplicable finished token `d`. -/
-  | finished
-  /-- The invalid element. -/
-  | invalid
-  deriving DecidableEq
-
-namespace Token
-
-/-- Composition: `empty` is the unit, `finished • finished = finished`, and every other product
-is invalid. -/
-def op : Token → Token → Token
-  | empty, x => x
-  | x, empty => x
-  | finished, finished => finished
-  | _, _ => invalid
-
-/-- Validity: everything but `invalid`. -/
-def Valid (x : Token) : Prop := x ≠ invalid
-
-/-- The (total) core: `finished` and `invalid` are their own cores; the core of the other
-elements is the unit. -/
-def core : Token → Token
-  | finished => finished
-  | invalid => invalid
-  | _ => empty
-
-end Token
-
-instance : COFE Token := COFE.ofDiscrete _
-instance : OFE.Discrete Token := ⟨fun h => h⟩
-
-/-- `Token` is a discrete resource algebra. -/
-instance instCMRA : CMRA Token :=
-  CMRA.ofDiscreteTotal Token.core Token.op Token.Valid
-    (by intro x y z; cases x <;> cases y <;> cases z <;> rfl)
-    (by intro x y; cases x <;> cases y <;> rfl)
-    (by intro x; cases x <;> rfl)
-    (by intro x; cases x <;> rfl)
-    (by intro x y h; cases x <;> cases y <;> first | exact h | exact absurd rfl h | nofun)
-    (by
-      intro x y
-      cases x
-      · exact ⟨Token.core y, by cases y <;> rfl⟩
-      · exact ⟨Token.core (Token.op .pending y), rfl⟩
-      · cases y
-        · exact ⟨.empty, rfl⟩
-        · exact ⟨.invalid, rfl⟩
-        · exact ⟨.empty, rfl⟩
-        · exact ⟨.invalid, rfl⟩
-      · exact ⟨.invalid, by cases y <;> rfl⟩)
-
-/-- `Token` is a unital resource algebra, with unit `empty`. -/
-instance instUCMRA : UCMRA Token := UORA.ofUCMRAData {
-  unit := .empty
-  unit_valid := nofun
-  unit_left_id := rfl
-  pcore_unit := rfl }
-
-namespace Token
-
-/-- The pending and finished tokens are incompatible. -/
-theorem not_valid_pending_finished : ¬ ✓ (pending • finished) := fun h => h rfl
-
-/-- The pending token is exclusive. -/
-theorem not_valid_pending_pending : ¬ ✓ (pending • pending) := fun h => h rfl
-
-/-- The finished token is duplicable. -/
-theorem finished_op_finished : finished • finished = finished := rfl
-
-/-- The only valid element above the pending token is the pending token. -/
-theorem eq_pending_of_ord {y : Token} (h : pending ≼ₒ y) (hy : ✓ y) : y = pending := by
-  obtain ⟨z, rfl⟩ := h
-  cases z
-  · rfl
-  all_goals exact absurd rfl hy
-
-/-- The only valid element above the finished token is the finished token. -/
-theorem eq_finished_of_ord {y : Token} (h : finished ≼ₒ y) (hy : ✓ y) : y = finished := by
-  obtain ⟨z, rfl⟩ := h
-  cases z
-  · rfl
-  · exact absurd rfl hy
-  · rfl
-  · exact absurd rfl hy
-
-/-- The only frame compatible with the pending token is the unit. -/
-theorem eq_empty_of_valid_pending_op {f : Token} (h : ✓ (pending • f)) : f = empty := by
-  cases f
-  · rfl
-  all_goals exact absurd rfl h
-
-end Token
-
-open Token
+open OneShot
 
 /-! ## The world-relative update -/
 
@@ -137,36 +36,36 @@ def worldUpd {PROP : Type _} [BI PROP] [BUpd PROP] (W Q : PROP) : PROP :=
   iprop(W -∗ |==> (W ∗ Q))
 
 /-- `P`: ownership of the pending token. -/
-def ownPending : Pred Token := ownM pending
+def ownPending : Pred OneShot := ownM pending
 
-/-- `K`: ownership of the finished token. -/
-def ownFinished : Pred Token := ownM finished
+/-- `K`: ownership of the shot token. -/
+def ownFinished : Pred OneShot := ownM shot
 
 /-- Ownership of the pending token holds exactly at the pending token. -/
-theorem ownPending_holds_iff {x : Token} : ownPending.holds x ↔ x = pending :=
-  ⟨fun h => eq_pending_of_ord h.2 h.1, fun h => h ▸ ⟨nofun, ord_refl _⟩⟩
+theorem ownPending_holds_iff {x : OneShot} : ownPending.holds x ↔ x = pending :=
+  ⟨fun h => eq_pending_of_ord h.2 h.1, fun h => h ▸ ⟨trivial, ord_refl _⟩⟩
 
-/-- Ownership of the finished token holds exactly at the finished token. -/
-theorem ownFinished_holds_iff {x : Token} : ownFinished.holds x ↔ x = finished :=
-  ⟨fun h => eq_finished_of_ord h.2 h.1, fun h => h ▸ ⟨nofun, ord_refl _⟩⟩
+/-- Ownership of the shot token holds exactly at the shot token. -/
+theorem ownFinished_holds_iff {x : OneShot} : ownFinished.holds x ↔ x = shot :=
+  ⟨fun h => eq_shot_of_ord h.2 h.1, fun h => h ▸ ⟨trivial, ord_refl _⟩⟩
 
-/-- Finishing the pending token is a frame-preserving update. -/
+/-- Shooting the pending token is a frame-preserving update. -/
 theorem ownM_pending_finish : ownPending ⊢ |==> ownFinished := by
   intro x hx
   rw [ownPending_holds_iff] at hx
   subst hx
-  refine bupd_holds.2 ⟨nofun, fun f hf => ?_⟩
+  refine bupd_holds.2 ⟨trivial, fun f hf => ?_⟩
   rw [eq_empty_of_valid_pending_op hf]
-  exact ⟨finished, nofun, ownFinished_holds_iff.2 rfl⟩
+  exact ⟨shot, trivial, ownFinished_holds_iff.2 rfl⟩
 
-/-- The finished token is duplicable. -/
+/-- The shot token is duplicable. -/
 theorem ownFinished_dup : ownFinished ⊣⊢ ownFinished ∗ ownFinished := by
-  have h := ownM_op (finished : Token) finished
-  rwa [finished_op_finished] at h
+  have h := ownM_op (shot : OneShot) shot
+  rwa [shot_op_shot] at h
 
-/-- The pending and finished tokens cannot be owned together. -/
-theorem ownPending_sep_ownFinished : ownPending ∗ ownFinished ⊢ (False : Pred Token) :=
-  (ownM_op pending finished).2.trans (ownM_invalid _ not_valid_pending_finished)
+/-- The pending and shot tokens cannot be owned together. -/
+theorem ownPending_sep_ownFinished : ownPending ∗ ownFinished ⊢ (False : Pred OneShot) :=
+  (ownM_op pending shot).2.trans (ownM_invalid _ not_valid_pending_op_shot)
 
 /-! ## The three rows of the table -/
 
@@ -174,24 +73,24 @@ theorem ownPending_sep_ownFinished : ownPending ∗ ownFinished ⊢ (False : Pre
 theorem not_valid_worldUpd_ownPending : ¬ (⊢ worldUpd ownPending ownFinished) := by
   intro h
   obtain ⟨_, h⟩ := wand_holds.1 (emp_entails_iff.1 h)
-  obtain ⟨_, h⟩ := bupd_holds.1 (h pending nofun (ownPending_holds_iff.2 rfl))
-  obtain ⟨x', hx', hPK⟩ := h empty nofun
-  have hPK' : (iprop(False) : Pred Token).holds x' := ownPending_sep_ownFinished x' hPK
+  obtain ⟨_, h⟩ := bupd_holds.1 (h pending trivial (ownPending_holds_iff.2 rfl))
+  obtain ⟨x', hx', hPK⟩ := h empty trivial
+  have hPK' : (iprop(False) : Pred OneShot).holds x' := ownPending_sep_ownFinished x' hPK
   exact false_holds hPK'
 
 /-- Second row: `U_{P ∨ K}(K)` is valid. At `p` finish the token, at `d` keep it; in either case
 duplicate `d` to supply both conjuncts. -/
 theorem valid_worldUpd_ownPending_or_ownFinished :
     ⊢ worldUpd iprop(ownPending ∨ ownFinished) ownFinished := by
-  refine emp_entails_iff.2 (wand_holds.2 ⟨nofun, fun y hy hW => bupd_holds.2 ⟨hy, fun f hf => ?_⟩⟩)
-  have hfin : (iprop((ownPending ∨ ownFinished) ∗ ownFinished) : Pred Token).holds finished :=
-    sep_holds.2 ⟨nofun, finished, finished, ord_refl _,
+  refine emp_entails_iff.2 (wand_holds.2 ⟨trivial, fun y hy hW => bupd_holds.2 ⟨hy, fun f hf => ?_⟩⟩)
+  have hfin : (iprop((ownPending ∨ ownFinished) ∗ ownFinished) : Pred OneShot).holds shot :=
+    sep_holds.2 ⟨trivial, shot, shot, ord_refl _,
       or_holds.2 (.inr (ownFinished_holds_iff.2 rfl)), ownFinished_holds_iff.2 rfl⟩
-  refine ⟨finished, ?_, hfin⟩
+  refine ⟨shot, ?_, hfin⟩
   rcases or_holds.1 hW with hP | hK
   · rw [ownPending_holds_iff.1 hP] at hf
     rw [eq_empty_of_valid_pending_op hf]
-    exact nofun
+    exact trivial
   · rw [ownFinished_holds_iff.1 hK] at hf
     exact hf
 
@@ -200,12 +99,12 @@ frame `p` excludes every output owning `d`. -/
 theorem not_valid_worldUpd_True : ¬ (⊢ worldUpd iprop(True) ownFinished) := by
   intro h
   obtain ⟨_, h⟩ := wand_holds.1 (emp_entails_iff.1 h)
-  obtain ⟨_, h⟩ := bupd_holds.1 (h empty nofun (true_holds.2 nofun))
-  obtain ⟨x', hx', hTK⟩ := h pending nofun
+  obtain ⟨_, h⟩ := bupd_holds.1 (h empty trivial (true_holds.2 trivial))
+  obtain ⟨x', hx', hTK⟩ := h pending trivial
   obtain ⟨_, x1, x2, hle, _, hK⟩ := sep_holds.1 hTK
-  have h2 : finished ≼ₒ x' :=
-    ord_trans (ownFinished_holds_iff.1 hK ▸ ⟨x1, comm' (x := x1)⟩ : finished ≼ₒ x1 • x2) hle
-  exact (show ¬ ✓ (finished • pending) from fun h => h rfl)
+  have h2 : shot ≼ₒ x' :=
+    ord_trans (ownFinished_holds_iff.1 hK ▸ ord_op_right x1 x2 : shot ≼ₒ x1 • x2) hle
+  exact (show ¬ ✓ (shot • pending) from id)
     (valid_of_ord (op_mono_left_ord pending h2) hx')
 
 /-! ## Neither monotone nor antitone -/
@@ -213,14 +112,14 @@ theorem not_valid_worldUpd_True : ¬ (⊢ worldUpd iprop(True) ownFinished) := b
 /-- `W ↦ U_W(K)` is not monotone for entailment: `P ∨ K ⊢ True`, but `U_{P ∨ K}(K)` is valid
 and `U_True(K)` is not. -/
 theorem not_monotone_worldUpd :
-    ¬ ∀ W W' : Pred Token, (W ⊢ W') → (worldUpd W ownFinished ⊢ worldUpd W' ownFinished) :=
+    ¬ ∀ W W' : Pred OneShot, (W ⊢ W') → (worldUpd W ownFinished ⊢ worldUpd W' ownFinished) :=
   fun h => not_valid_worldUpd_True
     (valid_worldUpd_ownPending_or_ownFinished.trans (h _ _ true_intro))
 
 /-- `W ↦ U_W(K)` is not antitone for entailment: `P ⊢ P ∨ K`, but `U_{P ∨ K}(K)` is valid and
 `U_P(K)` is not. -/
 theorem not_antitone_worldUpd :
-    ¬ ∀ W W' : Pred Token, (W ⊢ W') → (worldUpd W' ownFinished ⊢ worldUpd W ownFinished) :=
+    ¬ ∀ W W' : Pred OneShot, (W ⊢ W') → (worldUpd W' ownFinished ⊢ worldUpd W ownFinished) :=
   fun h => not_valid_worldUpd_ownPending
     (valid_worldUpd_ownPending_or_ownFinished.trans (h _ _ or_intro_l))
 

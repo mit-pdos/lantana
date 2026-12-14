@@ -163,6 +163,7 @@ import NoStepIndex.Examples.Model.Ghost.Worlds
 import NoStepIndex.Examples.Model.Ghost.BaseNames
 import NoStepIndex.Examples.Model.Ghost.Saved
 import NoStepIndex.Examples.Model.Ghost.SavedSelf
+import NoStepIndex.Examples.Model.Ghost.OneShot
 -- Examples: Labels
 import NoStepIndex.Examples.Model.Labels.WorldUpdate
 
