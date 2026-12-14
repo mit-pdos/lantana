@@ -5,8 +5,7 @@ import NoStepIndex.ProgramLogic.Knowledge.Claims
 The rules of a known claim (`ProgramLogic/Knowledge/Claims.lean`) where it occurs
 in a proposition: alone (a *positive* position), on the left of a wand (a *negative* position),
 or on both sides of one (a *mixed* position). They are rules of any family of claims `A` over
-any domain `S`: no syntax of propositions is needed. They are stated against the empty interface
-where a plain weakest precondition occurs, and against any ambient interface `J` otherwise.
+any domain `S`: no syntax of propositions is needed.
 
 * **A plain weakest precondition.** The plain weakest precondition of the claim `c` at the
   knowledge `G` (`A.plain S G c`) is the weakest precondition of its expression, at its mask and
@@ -27,10 +26,10 @@ where a plain weakest precondition occurs, and against any ambient interface `J`
   known, the decoder and the postcondition read the claims they mention at the knowledge, and a
   weakest precondition is neither monotone nor antitone in the decoder.
 
-**The positions.** Write `K := A.known S J` for what is known, `W c := A.plain S K c` for the
-plain weakest precondition at what is known (with `J = ∅`), and `P`, `D`, `F` for any
-propositions. *Introducing* a proposition is establishing it, for instance to store it in an
-invariant; *eliminating* it is using it, once it is taken out.
+**The positions.** Write `K := A.known S` for what is known, `W c := A.plain S K c` for the
+plain weakest precondition at what is known, and `P`, `D`, `F` for any propositions.
+*Introducing* a proposition is establishing it, for instance to store it in an invariant;
+*eliminating* it is using it, once it is taken out.
 
 | Position | Proposition | Introduction | Elimination |
 |---|---|---|---|
@@ -76,20 +75,20 @@ decoder at `G`, against the empty interface (it runs no claim). -/
 abbrev plain (S : NSet Nm) (G : C → PROP) (c : C) : PROP :=
   pwp S (A.dec G) ∅ ⊥ (A.mask c) (A.expr c) (A.post G c)
 
-variable {A} {S : NSet Nm} {J : Iface PROP Nm Expr Val} {G : C → PROP} {c : C}
+variable {A} {S : NSet Nm} {G : C → PROP} {c : C}
 
 /-- **A plain weakest precondition is valid.** It is one step of the program into plain weakest
-preconditions (`pwp_empty_fp`), each of which is one against the interface of the knowledge
+preconditions (`pwp_empty_fp`), each of which is one against the licence of the knowledge
 (`gwp_of_empty`): a real step is taken before the licence of `G` is used. -/
-theorem valid_of_plain : A.plain S G c ⊢ A.valid S ∅ G c := by
+theorem valid_of_plain : A.plain S G c ⊢ A.valid S G c := by
   refine (pwp_empty_fp (S := S) (d := A.dec G) (A.mask c, A.expr c, A.post G c)).1.trans ?_
   refine Entails.trans ?_ fupd_intro
   exact wpPre_monotone (fun _ => gwp_of_empty) _
 
 /-- **Introduction by a plain weakest precondition.** A claim whose plain weakest precondition
 holds at every global knowledge is known (`known_intro`, `valid_of_plain`). -/
-theorem known_of_plain {P : PROP} (h : ∀ G, A.Global S ∅ G → P ⊢ A.plain S G c) :
-    P ⊢ A.known S ∅ c :=
+theorem known_of_plain {P : PROP} (h : ∀ G, A.Global S G → P ⊢ A.plain S G c) :
+    P ⊢ A.known S c :=
   known_intro fun G hG => (h G hG).trans valid_of_plain
 
 variable (A) in
@@ -99,31 +98,31 @@ claim `c` if every global world extends `(S₀, d)` and the postcondition entail
 every global knowledge: the decoders at the global knowledges may disagree on the invariants
 outside `S₀`. (The family is explicit, as for `Claims.gwp_run`.) -/
 theorem known_of_subWorld {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP}
-    (hw : ∀ G, A.Global S ∅ G → SubWorld S₀ d S (A.dec G))
+    (hw : ∀ G, A.Global S G → SubWorld S₀ d S (A.dec G))
     (hE : NSet.Subset E (A.mask c))
-    (hq : ∀ G, A.Global S ∅ G → ∀ v, Φ v ⊢ A.post G c v) :
-    pwp S₀ d ∅ ⊥ E (A.expr c) Φ ⊢ A.known S ∅ c :=
+    (hq : ∀ G, A.Global S G → ∀ v, Φ v ⊢ A.post G c v) :
+    pwp S₀ d ∅ ⊥ E (A.expr c) Φ ⊢ A.known S c :=
   known_of_plain fun G hG =>
-    (pwp_mono (hq G hG)).trans (pwp_weaken (hw G hG) (Iface.le_refl _) hE)
+    (pwp_mono (hq G hG)).trans (pwp_weaken (hw G hG) (CallSpec.le_refl _) hE)
 
 /-- **When a plain weakest precondition and a known claim are equivalent.** If every global
 world extends the world at what is known, and the postcondition of `c` at what is known entails
 the one at every global knowledge, the plain weakest precondition at what is known is the known
 claim (`known_of_plain`; conversely `known_pwp`). -/
 theorem stable_call
-    (hw : ∀ G, A.Global S ∅ G → SubWorld S (A.dec (A.known S ∅)) S (A.dec G))
-    (hq : ∀ G, A.Global S ∅ G → ∀ v, A.post (A.known S ∅) c v ⊢ A.post G c v) :
-    A.plain S (A.known S ∅) c ⊣⊢ A.known S ∅ c :=
+    (hw : ∀ G, A.Global S G → SubWorld S (A.dec (A.known S)) S (A.dec G))
+    (hq : ∀ G, A.Global S G → ∀ v, A.post (A.known S) c v ⊢ A.post G c v) :
+    A.plain S (A.known S) c ⊣⊢ A.known S c :=
   ⟨known_of_plain fun G hG => (pwp_mono (hq G hG)).trans
-      (pwp_weaken (hw G hG) (Iface.le_refl _) (NSet.Subset.refl _)),
+      (pwp_weaken (hw G hG) (CallSpec.le_refl _) (NSet.Subset.refl _)),
     known_pwp⟩
 
 /-! ## A claim in a negative position -/
 
 /-- **Elimination in a negative position.** A proposition that takes a known claim takes anything
 that entails it: the input is kept abstract, and no bridge is needed. -/
-theorem negative_elim (P : PROP) {D : PROP} (h : D ⊢ A.known S J c) :
-    (A.known S J c -∗ P) ⊢ (D -∗ P) :=
+theorem negative_elim (P : PROP) {D : PROP} (h : D ⊢ A.known S c) :
+    (A.known S c -∗ P) ⊢ (D -∗ P) :=
   wand_mono_left h
 
 /-! ## A claim in a mixed position -/
@@ -133,15 +132,15 @@ claim `b` if, at every global knowledge `G`, `F` with `G a` gives the validity o
 the input is a claim of `G` (`Lattice.Generated.known_le`), and `b` is introduced as a known claim
 (`known_intro`). No plain weakest precondition of `b` is needed. -/
 theorem mixed_intro {a b : C} {F : PROP}
-    (h : ∀ G, A.Global S J G → F ∗ G a ⊢ A.valid S J G b) :
-    F ⊢ A.known S J a -∗ A.known S J b :=
+    (h : ∀ G, A.Global S G → F ∗ G a ⊢ A.valid S G b) :
+    F ⊢ A.known S a -∗ A.known S b :=
   wand_intro <| known_intro fun G hG => (sep_mono_right (hG.known_le a)).trans (h G hG)
 
 /-- **Elimination in a mixed position.** A wand between known claims, given anything that
 entails its input, gives the plain weakest precondition of its output at what is known
 (`known_pwp`). -/
-theorem mixed_elim {a b : C} {D : PROP} (h : D ⊢ A.known S ∅ a) :
-    (A.known S ∅ a -∗ A.known S ∅ b) ⊢ (D -∗ A.plain S (A.known S ∅) b) :=
+theorem mixed_elim {a b : C} {D : PROP} (h : D ⊢ A.known S a) :
+    (A.known S a -∗ A.known S b) ⊢ (D -∗ A.plain S (A.known S) b) :=
   (wand_mono_left h).trans (wand_mono_right known_pwp)
 
 end Claims

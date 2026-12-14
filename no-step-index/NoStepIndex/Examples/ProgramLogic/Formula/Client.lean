@@ -112,7 +112,7 @@ open the cell at the global knowledge, exchange, close it with the claim being p
 the previous occupant through the licence. -/
 theorem exchange_known (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢ L.known (unitCall L full (exchange l) ()) := by
-  refine L.claims.known_fix_pure_step (S := L.domain) (J := ∅)
+  refine L.claims.known_fix_pure_step (S := L.domain)
     (c := unitCall L full (exchange l) ()) (e' := hl(xchg(#l, v(&(exchange l))) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hself => ?_
   iintro #H
@@ -130,7 +130,7 @@ theorem exchange_known (l : Loc) :
       iapply hself
       iexact H
   imodintro
-  iapply L.claims.gwp_run_post (G := G) (c := unitCall L full v ()) Iface.le_union_left
+  iapply L.claims.gwp_run_post (G := G) (c := unitCall L full v ()) (CallSpec.le_refl _)
     (NSet.Subset.refl _) rfl
   iapply Hv $$ %()
 
@@ -144,13 +144,13 @@ omit hfull in
 /-- `λ _, #()` is a known task: after the β-step it returns `#()`, and the postcondition of the
 claim reads as its meaning at the global knowledge (`Encoded.read`). -/
 theorem skip_known : ⊢ L.known (unitCall L full skipV ()) :=
-  L.claims.known_intro_pure_step (S := L.domain) (J := ∅) (c := unitCall L full skipV ())
+  L.claims.known_intro_pure_step (S := L.domain) (c := unitCall L full skipV ())
     (e' := hl(#())) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun G _ => by
       have hpost : (fun _ : Val => L.eval G (Encoded.fact (L := L) True).form) =
           fun _ => iprop(True) :=
         funext fun _ => (Encoded.fact True).read G
-      show ⊢ pwp L.domain (L.claims.dec G) (L.claims.iface ∅ G) ⊥ (L.mask full) hl(#())
+      show ⊢ pwp L.domain (L.claims.dec G) (L.claims.runSpec G) ⊥ (L.mask full) hl(#())
         (fun _ => L.eval G (Encoded.fact (L := L) True).form)
       rw [hpost]
       exact true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))

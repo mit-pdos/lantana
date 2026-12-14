@@ -49,8 +49,8 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
   `L.mask` and the postconditions read by `L.eval G`. They are at the level `Rank.succ r`
   (`Level.atLevel`) when the program parameters fit at a rank `s` below `Rank.succ r`
   (`ProgramRank` at `s`, and `RankLe s (Rank.succ r)`).
-* What is known (`Level.known`) is over the names below `Rank.succ r` with the empty ambient
-  interface; a global knowledge (`Level.Global`) is one that the validity of the claims generates.
+* What is known (`Level.known`) is over the names below `Rank.succ r`; a global knowledge
+  (`Level.Global`) is one that the validity of the claims generates.
   Every global knowledge fits at `Rank.succ r` (`Level.fits_global`, from
   `Claims.AtLevel.fits_global`, `ProgramLogic/Combined/Claims.lean`), what is known in
   particular (`Level.fits_known`). This is where the two foundations meet in the language.
@@ -332,12 +332,12 @@ abbrev Level.claims : Claims (IProp I B GF) (IName I) (Label I B GF (Form Mask E
 
 variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
 
-/-- A global knowledge of a level: one that the validity of its claims generates, over its domain
-and with the empty ambient interface. -/
-abbrev Level.Global (G : Know) : Prop := L.claims.Global L.domain ∅ G
+/-- A global knowledge of a level: one that the validity of its claims generates, over its
+domain. -/
+abbrev Level.Global (G : Know) : Prop := L.claims.Global L.domain G
 
 /-- What is known at a level. -/
-def Level.known : Know := L.claims.known L.domain ∅
+def Level.known : Know := L.claims.known L.domain
 
 /-- What is known is a global knowledge. -/
 theorem Level.global_known : L.Global L.known := Claims.global_known
@@ -356,7 +356,7 @@ abbrev Level.plainWp (c : Cl) : IProp I B GF :=
 /-- **A known claim runs**: it gives its plain weakest precondition at what is known. This is
 `Claims.known_pwp` at the claims of the level. -/
 theorem Level.run (c : Cl) : L.known c ⊢ L.plainWp c :=
-  Claims.known_pwp (A := L.claims) (S := L.domain) (J := ∅) (c := c)
+  Claims.known_pwp (A := L.claims) (S := L.domain) (c := c)
 
 section Replacement
 variable {s : Polarity Cl} {P : PredK}
@@ -396,7 +396,7 @@ theorem Level.atLevel {s : I} [ProgramRank I B GF State Val s] [hs : RankLe s (R
 /-- **Every global knowledge fits at `Rank.succ r`** (`Claims.AtLevel.fits_global`). -/
 theorem Level.fits_global {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)]
     {G : Know} (h : L.Global G) : FitsAll (Rank.succ r) G :=
-  L.atLevel.fits_global (J := ∅) h
+  L.atLevel.fits_global h
 
 /-- **What is known fits at `Rank.succ r`.** -/
 theorem Level.fits_known {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)] :

@@ -119,6 +119,16 @@ theorem fupd_wpPre : fupd S d E E (wpPre S d W (E, e, Φ)) ⊢ wpPre S d W (E, e
 `e` itself, with no unfolding. -/
 instance context_id : Context (fun e : Expr => e) := instContext_id
 
+/-- Evaluation contexts compose. -/
+theorem context_comp {K₁ K₂ : Expr → Expr} (h₁ : Context K₁) (h₂ : Context K₂) :
+    Context (fun e => K₁ (K₂ e)) where
+  toVal_eq_none_fill h := h₁.toVal_eq_none_fill (h₂.toVal_eq_none_fill h)
+  primStep_fill h := h₁.primStep_fill (h₂.primStep_fill h)
+  primStep_fill_inv h hstep := by
+    obtain ⟨e₂, rfl, hstep₂⟩ := h₁.primStep_fill_inv (h₂.toVal_eq_none_fill h) hstep
+    obtain ⟨e₃, rfl, hstep₃⟩ := h₂.primStep_fill_inv h hstep₂
+    exact ⟨e₃, rfl, hstep₃⟩
+
 /-- **A step of the program under an evaluation context, at a larger mask, in a larger world.** A
 step of an expression `e` that is not a value, together with a frame `F`, is a step of `ctx e` at
 every larger mask `E'`, over a domain `S'` and a decoder `d'` whose masked updates include those

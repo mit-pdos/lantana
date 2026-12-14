@@ -31,7 +31,7 @@ recursion goes through the store: this is Landin's knot.
   `Rank.succ r` it is the identity (`cellDec_factKnow`).
 
 **Partial correctness: the guard.** `isFact r f n` is the claim `(f, n)` of what is known over
-the names below `Rank.succ r` against the empty ambient interface (`factKnow r`, `Claims.known`).
+the names below `Rank.succ r` (`factKnow r`, `Claims.known`).
 `fact_isFact` proves `isFact r (factV l) n` for every `n` from the handle, by
 `Claims.known_intro_pure_step`: against an arbitrary global knowledge `G`, after the β-step, the
 case `n = 0` returns `#1`; otherwise the proof reads the cell (`gwp_load_cell`) and finds a value
@@ -140,7 +140,7 @@ theorem cellInv_acc {G : Val × Nat → TProp I B} {S E : NSet (IName I)}
 /-- **Reading the cell**, at the decoder of any knowledge `G`, against any interface, at all
 hypotheses: load the value `f` under the invariant, keep the persistent claims of `f`, and close
 the invariant. -/
-theorem gwp_load_cell {G : Val × Nat → TProp I B} {J : Iface (TProp I B) (IName I) Exp Val}
+theorem gwp_load_cell {G : Val × Nat → TProp I B} {J : CallSpec (TProp I B) (IName I) Exp Val}
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} {Φ : Val → TProp I B} :
     cellInv N r l ∗ (∀ f, □ (∀ n, floor (Rank.succ r) (G (f, n))) -∗ Φ f) ⊢
       gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r)) hl(!#l) Φ := by
@@ -181,9 +181,9 @@ theorem factClaims_atLevel (b : I) : (factClaims (B := B) b).AtLevel b where
   fork _ := fits_true b
 
 /-- The knowledge of the development: what is known at the level `Rank.succ r`, over the names below
-`Rank.succ r`, against the empty ambient interface. -/
+`Rank.succ r`. -/
 def factKnow (r : I) : Val × Nat → TProp I B :=
-  (factClaims (Rank.succ r)).known (below (Rank.succ r)) ∅
+  (factClaims (Rank.succ r)).known (below (Rank.succ r))
 
 /-- `f` computes the factorial at `n`, at the rank `r`: the claim `(f, n)` of the knowledge of the
 development. -/
@@ -249,7 +249,7 @@ theorem fact_isFact : cellInv N r l ⊢ isFact (B := B) r (factV l) n := by
     · iexact Hinv
     iintro %f' #Hf'
     hl_bind
-    iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) Iface.le_union_left
+    iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) (CallSpec.le_refl _)
       (NSet.Subset.refl _) rfl
     isplitl []
     · iapply floor_elim
@@ -277,7 +277,7 @@ theorem knot_isFact : cellInv N r l ⊢ isFact (B := B) r (knotV l) n := by
   isplitl []
   · iexact Hinv
   iintro %f' #Hf'
-  iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) Iface.le_union_left
+  iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) (CallSpec.le_refl _)
     (NSet.Subset.refl _) rfl
   iapply floor_elim
   iapply Hf'

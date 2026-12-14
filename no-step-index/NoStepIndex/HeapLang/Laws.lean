@@ -29,7 +29,7 @@ open ToVal (ofVal)
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {J : Iface PROP Nm Exp Val} {E : NSet Nm}
+variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
   {Φ : Val → PROP}
 
 /-! ## Primitive laws for any pre-fixed point of the step functional -/

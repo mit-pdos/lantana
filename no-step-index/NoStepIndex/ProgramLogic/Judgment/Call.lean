@@ -1,11 +1,10 @@
 import NoStepIndex.ProgramLogic.Judgment.World
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
 
 /-! # Calls
 
 The rule of a call of a call specification `C` (`CallSpec.gwp_call_le`): a call that satisfies
 the specification, with the weakest preconditions it mentions at the guarded hypothesis usable
-at once, is an operation of every interface that contains `C.iface`, at all hypotheses. -/
+at once, is a call of every interface that contains `C`, at all hypotheses. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -26,14 +25,14 @@ variable {S : NSet Nm} {d : K → PROP} {C : CallSpec PROP Nm Expr Val} {E : NSe
   {Φ : Val → PROP}
 
 omit [BIAffine PROP] in
-/-- **The rule of a call**, against an interface `J` that contains the interface of the call
-specification: a call that satisfies the call specification, with the weakest preconditions that
-it mentions at the guarded hypothesis usable at once (the call is an operation, after which the
-guarded hypothesis is usable), satisfies `gwp` against `J`, at all hypotheses. -/
-theorem gwp_call_le {J : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
-    (h : C.iface ≤ J) :
+/-- **The rule of a call**, against an interface `J` that contains the call specification: a
+call that satisfies the call specification, with the weakest preconditions that it mentions at
+the guarded hypothesis usable at once (the call is a step, after which the guarded hypothesis is
+usable), satisfies `gwp` against `J`, at all hypotheses. -/
+theorem gwp_call_le {J : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+    (h : C ≤ J) :
     C.spec (fun a => gwp S d J g g a.1 a.2.1 a.2.2) E e Φ ⊢ gwp S d J r g E e Φ :=
-  (C.mono_post fun _ => gwp_value).trans <| iface_intro.trans <| (h _ _).trans iface_gwp
+  (C.mono_post fun _ => gwp_value).trans <| call_intro.trans <| (call_le h _).trans call_gwp
 
 end call
 

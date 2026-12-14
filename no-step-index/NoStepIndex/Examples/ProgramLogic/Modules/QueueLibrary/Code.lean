@@ -92,11 +92,11 @@ abbrev Cfg (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
     [∀ X, UCMRA (GF X)] : Type u :=
   NSet (IName I) × Exp × (Val → QProp I B GF)
 
-/-- An interface of the programs of the queue: the operations of the components that a client
-uses without implementing them. -/
+/-- An interface of the programs of the queue, a call specification: the operations of the
+components that a client uses without implementing them. -/
 abbrev QIface (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
     [∀ X, UCMRA (GF X)] : Type u :=
-  Iface (QProp I B GF) (IName I) Exp Val
+  CallSpec (QProp I B GF) (IName I) Exp Val
 
 end QueueLibrary.Code
 end NoStepIndex

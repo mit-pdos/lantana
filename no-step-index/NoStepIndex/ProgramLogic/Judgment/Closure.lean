@@ -1,19 +1,20 @@
-import NoStepIndex.ProgramLogic.Judgment.Iface
+import NoStepIndex.ProgramLogic.Judgment.CallSpec
 import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # One step and the closure
 
-One step of the weakest precondition against an interface `J` (`wpStep S d J`): after a masked
-update, a step of the program (the step functional `wpPre S d`,
-`ProgramLogic/Judgment/Core.lean`) or an operation of the interface. The weakest precondition
+One step of the weakest precondition against an interface, a call specification `J`
+(`wpStep S d J`): after a masked update, a step of the program (the step functional `wpPre S d`,
+`ProgramLogic/Judgment/Core.lean`) or a call of `J` (`CallSpec.call`,
+`ProgramLogic/Judgment/CallSpec.lean`). The weakest precondition
 (`ProgramLogic/Judgment/Judgment.lean`) is generalized parameterized coinduction of this step up
 to the closure `wpClo S d`, the join of bind (`bindClo`), the weakening of the mask and of the
 postcondition (`weakenClo`) and a masked update in front (`fupdClo`); the closure does not depend
 on the interface.
 
-Against a composable interface (`Iface.Composable`) the closure is weakly compatible with the
-step (`wpClo_wcompatible`): bind and weakening move under the step of the program and under an
-operation. This is what makes the weakest precondition at the empty hypotheses the greatest
+The closure is weakly compatible with the step (`wpClo_wcompatible`): bind and weakening move
+under a step of the program (`wpPre_bind`) and under a call (`CallSpec.call_bind`), with the same
+hypotheses. This is what makes the weakest precondition at the empty hypotheses the greatest
 fixed point of the step (`pwp_eq_gfp`). -/
 
 namespace NoStepIndex
@@ -29,13 +30,13 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 
 /-- One step of the weakest precondition against the interface `J`, over the domain `S` at the
 decoder `d`: after a masked update with an unchanged mask, either a step of the program (the
-step functional `wpPre S d`) into the family `W`, or an operation of the interface whose
-continuations are in `W`. -/
-def wpStep (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val)
+step functional `wpPre S d`) into the family `W`, or a call of `J` whose continuation is in
+`W`. -/
+def wpStep (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
     (W : NSet Nm × Expr × (Val → PROP) → PROP) : NSet Nm × Expr × (Val → PROP) → PROP
-  | (E, e, Φ) => fupd S d E E iprop(wpPre S d W (E, e, Φ) ∨ J W (E, e, Φ))
+  | (E, e, Φ) => fupd S d E E iprop(wpPre S d W (E, e, Φ) ∨ J.call W (E, e, Φ))
 
-variable {S : NSet Nm} {d : K → PROP} {J : Iface PROP Nm Expr Val}
+variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 
 section wpStep
 
@@ -44,20 +45,20 @@ variable {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Exp
 omit [BIAffine PROP] in
 /-- One step of the weakest precondition, at a configuration. -/
 theorem wpStep_eq :
-    wpStep S d J W (E, e, Φ) = fupd S d E E iprop(wpPre S d W (E, e, Φ) ∨ J W (E, e, Φ)) :=
+    wpStep S d J W (E, e, Φ) = fupd S d E E iprop(wpPre S d W (E, e, Φ) ∨ J.call W (E, e, Φ)) :=
   rfl
 
 omit [BIAffine PROP] in
 /-- One step of the weakest precondition, unfolded. -/
 theorem wpStep_elim :
-    wpStep S d J W (E, e, Φ) ⊢ fupd S d E E iprop(wpPre S d W (E, e, Φ) ∨ J W (E, e, Φ)) :=
+    wpStep S d J W (E, e, Φ) ⊢ fupd S d E E iprop(wpPre S d W (E, e, Φ) ∨ J.call W (E, e, Φ)) :=
   .rfl
 
 omit [BIAffine PROP] in
 /-- `wpStep` is monotone. -/
 theorem wpStep_monotone : Lattice.Monotone (wpStep (Expr := Expr) S d J) := by
   rintro X Y h ⟨E, e, Φ⟩
-  exact fupd_mono (or_mono (wpPre_monotone h _) (J.mono h _))
+  exact fupd_mono (or_mono (wpPre_monotone h _) (J.call_monotone h _))
 
 omit [BIAffine PROP] in
 /-- A step of the program is one step of the weakest precondition. -/
@@ -65,8 +66,8 @@ theorem wpPre_wpStep : wpPre S d W (E, e, Φ) ⊢ wpStep S d J W (E, e, Φ) :=
   or_intro_l.trans fupd_intro
 
 omit [BIAffine PROP] in
-/-- An operation of the interface is one step of the weakest precondition. -/
-theorem iface_wpStep : J W (E, e, Φ) ⊢ wpStep S d J W (E, e, Φ) :=
+/-- A call of the interface is one step of the weakest precondition. -/
+theorem call_wpStep : J.call W (E, e, Φ) ⊢ wpStep S d J W (E, e, Φ) :=
   or_intro_r.trans fupd_intro
 
 end wpStep
@@ -217,16 +218,15 @@ end gupaco
 
 /-! ## Weak compatibility
 
-For a composable interface, the closure commutes with one step up to `gupaco`: bind and weakening
-move under the step of the program (by the evaluation context and the mask of the step) and under
-an operation (by `Iface.Composable.ctx_frame`, and for weakening `Iface.Composable.mask_mono` on
-the upward closure in the mask). -/
+The closure commutes with one step up to `gupaco`: bind and weakening move under the step of the
+program (`wpPre_bind`) and under a call (`CallSpec.call_bind`), by the evaluation context and the
+mask of the step, with the same hypotheses. -/
 
 section compatible
 
-variable [J.Composable] {W : NSet Nm × Expr × (Val → PROP) → PROP}
+variable {W : NSet Nm × Expr × (Val → PROP) → PROP}
 
-omit [BIAffine PROP] [J.Composable] in
+omit [BIAffine PROP] in
 /-- A masked update in front of one step is one step. -/
 theorem fupdClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
     fupdClo S d (wpStep S d J W) a ⊢
@@ -262,7 +262,7 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
       iexact HΨ
   icases wpStep_elim $$ H with H
   imod H
-  icases H with (H | HJ)
+  icases H with (H | H)
   · cases h : toVal e with
     | some v =>
       obtain rfl := coe_of_toVal_eq_some h
@@ -273,7 +273,7 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
       imod HK
       imodintro
       iapply or_mono (wpPre_monotone (fun a => le_gupaco_apply a) _)
-        (J.mono (fun a => le_gupaco_apply a) _)
+        (J.call_monotone (fun a => le_gupaco_apply a) _)
       iexact HK
     | none =>
       imodintro
@@ -285,21 +285,9 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
       · iexact HK
   · imodintro
     iright
-    have hV : ∀ a : NSet Nm × Expr × (Val → PROP),
-        iprop((∃ e₁, ⌜a = (E, ctx e₁, Φ)⌝ ∗ W (E, e₁, Ψ) ∗
-          ∀ v, Ψ v -∗ wpStep S d J W (E, ctx (ofVal v), Φ)) ∨ W a) ⊢
-        Lattice.gupaco (wpStep S d J) (wpClo S d) W a := by
-      intro a
-      refine or_elim ?_ (le_gupaco_apply a)
-      iintro ⟨%e₁, %ha, H⟩
-      subst ha
-      iapply hB
-      iexact H
-    iapply J.mono hV _
-    iapply iface_ctx_frame (J := J) ctx (W := W) (Ψ := Ψ)
-      (F := iprop(∀ v, Ψ v -∗ wpStep S d J W (E, ctx (ofVal v), Φ)))
-    isplitl [HJ]
-    · iexact HJ
+    iapply J.call_bind ctx (NSet.Subset.refl E) hB le_gupaco_apply
+    isplitl [H]
+    · iexact H
     · iexact HK
 
 /-- Weakening of one step is one step into weakening. -/
@@ -310,9 +298,14 @@ theorem weakenClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
   dsimp only [weakenClo]
   rw [wpStep_eq]
   iintro ⟨%E', %Ψ, %hE, H, HK⟩
+  -- A configuration of `W` at the smaller mask, with the weakening, is in weakening.
+  have hW : ∀ e₁, iprop(W (E', e₁, Ψ) ∗ ∀ v, Ψ v -∗ fupd S d E' E' (Φ v)) ⊢
+      Lattice.gupaco (wpStep S d J) (wpClo S d) W (E, e₁, Φ) := fun _ =>
+    (sep_mono_left (le_gupaco_apply _)).trans <| (weakenClo_intro hE).trans <|
+      (weakenClo_wpClo _).trans (wpClo_gupaco_apply _)
   icases wpStep_elim $$ H with H
   imod fupd_mask_mono hE $$ H with H
-  icases H with (H | HJ)
+  icases H with (H | H)
   · cases h : toVal e with
     | some v =>
       obtain rfl := coe_of_toVal_eq_some h
@@ -326,77 +319,19 @@ theorem weakenClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
     | none =>
       imodintro
       ileft
-      iapply wpPre_bind (fun e => e) (fun _ _ _ => .rfl) h hE (fun _ =>
-        (sep_mono_left (le_gupaco_apply _)).trans <| (weakenClo_intro hE).trans <|
-          (weakenClo_wpClo _).trans (wpClo_gupaco_apply _)) fun _ _ => le_gupaco_apply _
+      iapply wpPre_bind (fun e => e) (fun _ _ _ => .rfl) h hE hW fun _ _ => le_gupaco_apply _
       isplitl [H]
       · iexact H
       · iexact HK
   · imodintro
     iright
-    -- The continuations, closed upwards in the mask.
-    have hU : ∀ E₀ E₁ e₀ Φ₀, NSet.Subset E₀ E₁ →
-        iprop(∃ E₂, ⌜NSet.Subset E₂ E₀⌝ ∗ Lattice.gupaco (wpStep S d J) (wpClo S d) W (E₂, e₀, Φ₀))
-          ⊢ iprop(∃ E₂, ⌜NSet.Subset E₂ E₁⌝ ∗
-            Lattice.gupaco (wpStep S d J) (wpClo S d) W (E₂, e₀, Φ₀)) := by
-      intro E₀ E₁ e₀ Φ₀ h
-      iintro ⟨%E₂, %h₂, H⟩
-      iexists E₂
-      isplitr
-      · ipureintro; exact h₂.trans h
-      · iexact H
-    have hG : ∀ a : NSet Nm × Expr × (Val → PROP),
-        iprop(∃ E₂, ⌜NSet.Subset E₂ a.1⌝ ∗
-          Lattice.gupaco (wpStep S d J) (wpClo S d) W (E₂, a.2.1, a.2.2)) ⊢
-        Lattice.gupaco (wpStep S d J) (wpClo S d) W a := by
-      rintro ⟨E₁, e₁, Φ₁⟩
-      iintro ⟨%E₂, %h₂, H⟩
-      iapply wpClo_gupaco_apply
-      iapply weakenClo_wpClo
-      iapply weakenClo_intro h₂ (Ψ := Φ₁)
-      isplitl [H]
-      · iexact H
-      · iintro %v Hv
-        imodintro
-        iexact Hv
-    have hV : ∀ a : NSet Nm × Expr × (Val → PROP),
-        iprop((∃ e₁, ⌜a = (E', e₁, Φ)⌝ ∗ W (E', e₁, Ψ) ∗
-          ∀ v, Ψ v -∗ fupd S d E' E' (Φ v)) ∨ W a) ⊢
-        iprop(∃ E₂, ⌜NSet.Subset E₂ a.1⌝ ∗
-          Lattice.gupaco (wpStep S d J) (wpClo S d) W (E₂, a.2.1, a.2.2)) := by
-      rintro ⟨E₁, e₁, Φ₁⟩
-      refine or_elim ?_ ?_
-      · iintro ⟨%e₂, %ha, H, HK⟩
-        cases ha
-        dsimp only
-        iexists E'
-        isplitr
-        · ipureintro; exact NSet.Subset.refl _
-        iapply wpClo_gupaco_apply
-        iapply weakenClo_wpClo
-        iapply weakenClo_intro (NSet.Subset.refl E') (Ψ := Ψ)
-        isplitl [H]
-        · iapply le_gupaco_apply
-          iexact H
-        · iexact HK
-      · iintro H
-        iexists E₁
-        isplitr
-        · ipureintro; exact NSet.Subset.refl _
-        iapply le_gupaco_apply
-        iexact H
-    iapply J.mono hG _
-    iapply iface_mask_mono (J := J) (W := fun a => iprop(∃ E₂, ⌜NSet.Subset E₂ a.1⌝ ∗
-      Lattice.gupaco (wpStep S d J) (wpClo S d) W (E₂, a.2.1, a.2.2))) hU hE
-    iapply J.mono hV _
-    iapply iface_post_frame (J := J) (W := W) (Ψ := Ψ) (Φ := Φ)
-      (F := iprop(∀ v, Ψ v -∗ fupd S d E' E' (Φ v)))
-    isplitl [HJ]
-    · iexact HJ
+    iapply J.call_bind (fun e => e) hE hW le_gupaco_apply
+    isplitl [H]
+    · iexact H
     · iexact HK
 
-/-- **Weak compatibility**: for a composable interface, the closure of the weakest precondition
-is weakly compatible with its step. -/
+/-- **Weak compatibility**: the closure of the weakest precondition is weakly compatible with its
+step. -/
 theorem wpClo_wcompatible : Lattice.WCompatible (wpStep S d J) (wpClo S d) :=
   ⟨wpClo_monotone, fun _ a =>
     or_elim (bindClo_wpStep a) (or_elim (weakenClo_wpStep a) (fupdClo_wpStep a))⟩

@@ -201,7 +201,7 @@ end twpInd
 
 section twpGwp
 
-variable {J : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+variable {J : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
   {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 omit [BIAffine PROP] in

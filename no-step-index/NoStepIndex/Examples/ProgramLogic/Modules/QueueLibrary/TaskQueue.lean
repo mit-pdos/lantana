@@ -108,7 +108,7 @@ structure Layout (A : Claims (QProp I B GF) (IName I) (Label I B GF U) Exp Val C
   /-- The postcondition of a task's claim is `True`. -/
   post : ∀ G f a, A.post G (key f a) = fun _ => iprop(True)
   /-- At every global knowledge, the name `u` reads as the lock invariant of the queue. -/
-  read : ∀ G, A.Global S ∅ G →
+  read : ∀ G, A.Global S G →
     A.dec G ⟨r, .inr u⟩ = lockBody l (content (element G key) c)
 
 namespace Layout
@@ -119,12 +119,12 @@ include h
 /-- The handle of the queue, allocated at what is known (`queue_alloc`). -/
 theorem alloc (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) :
     iprop(l ↦ hl_val(#false) ∗ c ↦ listVal []) ⊢
-      fupd S (A.dec (A.known S ∅)) E E (invU N r u) :=
+      fupd S (A.dec (A.known S)) E E (invU N r u) :=
   queue_alloc (h.read _ Claims.global_known) hNS hN
 
 /-- **Putting a task**, at every global knowledge `G`, against every interface and at all
 hypotheses: the handle, the claim of `G` of the task, and the postcondition. -/
-theorem submitG {G : C → QProp I B GF} (hG : A.Global S ∅ G)
+theorem submitG {G : C → QProp I B GF} (hG : A.Global S G)
     (hNS : NSet.Subset (nspace r N) S)
     {J : QIface I B GF} {X Y : Cfg I B GF → QProp I B GF}
     {f a : Val} {Φ : Val → QProp I B GF} :
@@ -144,7 +144,7 @@ theorem submitG {G : C → QProp I B GF} (hG : A.Global S ∅ G)
 /-- **Running a task**, at every global knowledge `G`, against an interface `J` at which every
 claim of `G` of a task runs (`hrun`): take a task out (the lock is released before it runs) and
 run its claim. -/
-theorem runG {G : C → QProp I B GF} (hG : A.Global S ∅ G)
+theorem runG {G : C → QProp I B GF} (hG : A.Global S G)
     (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
     (hrun : ∀ f a, G (key f a) ⊢
       pwp S (A.dec G) J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
@@ -168,10 +168,10 @@ theorem runG {G : C → QProp I B GF} (hG : A.Global S ∅ G)
 /-- **Running a task at what is known**, against the empty interface: a known claim is a weakest
 precondition (`Claims.known_pwp`). -/
 theorem run (hNS : NSet.Subset (nspace r N) S) :
-    invU N r u ⊢ pwp S (A.dec (A.known S ∅)) ∅ ⊥ S
+    invU N r u ⊢ pwp S (A.dec (A.known S)) ∅ ⊥ S
       hl(v(&runTaskV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
   refine h.runG Claims.global_known hNS fun f a => ?_
-  have ht := Claims.known_pwp (A := A) (S := S) (J := ∅) (c := key f a)
+  have ht := Claims.known_pwp (A := A) (S := S) (c := key f a)
   rw [h.mask, h.expr, h.post] at ht
   exact ht
 
@@ -179,12 +179,12 @@ theorem run (hNS : NSet.Subset (nspace r N) S) :
 for ever (coinduction of the judgment, `gwp_cofix_indexed`, independent of the coinductions of
 the claims). -/
 theorem worker (hNS : NSet.Subset (nspace r N) S) :
-    invU N r u ⊢ pwp S (A.dec (A.known S ∅)) ∅ ⊥ S
+    invU N r u ⊢ pwp S (A.dec (A.known S)) ∅ ⊥ S
       hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
   refine gwp_cofix_indexed (A := Unit) (I := fun _ => invU N r u) (E := fun _ => S)
     (e := fun _ => hl(v(&workerV) v(&hl_val((#l, #c))))) (Φ := fun _ _ => iprop(True))
     (fun g' _ hg _ => ?_) ()
-  show invU N r u ⊢ pwp S (A.dec (A.known S ∅)) ∅ g' S
+  show invU N r u ⊢ pwp S (A.dec (A.known S)) ∅ g' S
     hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
   iintro #Hq
   hl_rec
@@ -212,7 +212,7 @@ theorem init (layouts : ∀ l c, Layout A S r (mk l c) l c key)
     (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N)
     {Φ : Val → QProp I B GF} :
     iprop(∀ l : Loc, ∀ c : Loc, invU N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢
-      pwp S (A.dec (A.known S ∅)) ∅ ⊥ S hl(v(&initV) #()) Φ := by
+      pwp S (A.dec (A.known S)) ∅ ⊥ S hl(v(&initV) #()) Φ := by
   iintro H
   hl_rec
   hl_pures
