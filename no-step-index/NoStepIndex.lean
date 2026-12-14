@@ -12,7 +12,6 @@ import NoStepIndex.Model.Tower.World
 import NoStepIndex.Model.Tower.IProp
 import NoStepIndex.Model.Tower.Fits
 import NoStepIndex.Model.Tower.HasRank
-import NoStepIndex.Model.Tower.RankLe
 import NoStepIndex.Model.Tower.Floor
 import NoStepIndex.Model.Tower.FitsFix
 -- Ghost state: ownership, components, names, labels and decoders
@@ -127,6 +126,8 @@ import NoStepIndex.Examples.Model.Ghost.SavedSelf
 import NoStepIndex.Examples.Model.Ghost.OneShot
 -- Examples: Labels
 import NoStepIndex.Examples.Model.Labels.WorldUpdate
+import NoStepIndex.Examples.Model.Ranks.RankInference
+import NoStepIndex.Examples.Model.Ranks.FloorProofMode
 
 -- The examples of the program logic
 -- Examples: Basics
