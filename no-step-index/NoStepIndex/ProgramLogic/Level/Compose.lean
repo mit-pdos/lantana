@@ -28,9 +28,10 @@ it has a rank found by rank inference (for families over tokens,
 
 The one monotonicity theorem (`pwp_weaken`) at the extensions of worlds of the tower
 (`NoStepIndex/Model/InvTower/WorldOrder.lean`), against any interface, to any larger interface, at
-any larger mask and at any hypothesis: from a cut to a larger cut (`pwp_weaken_cut`), also to the
-decoder of an interpretation that agrees on the names below the smaller cut (`pwp_weaken_cut_dec`;
-the equivalence over one cut is `gwp_congr_dec` with `decAgree_dec`).
+any larger mask and at any hypothesis: from a cut to a larger cut (`pwp_weaken_cut`, in
+`NoStepIndex/ProgramLogic/Level/WeakestPre.lean`), also to the decoder of an interpretation that
+agrees on the names below the smaller cut (`pwp_weaken_cut_dec`; the equivalence over one cut is
+`gwp_congr_dec` with `decAgree_dec`).
 
 ## The form clients use
 
@@ -123,12 +124,6 @@ variable {D D' : (r : I) → U (Carrier B GF r) → IProp I B GF} {d : Label I B
   {J J' : Iface (IProp I B GF) (IName I) Expr Val}
   {X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {b b' : I}
   {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B GF}
-
-/-- A weakest precondition over a cut is one over any larger cut, against any larger interface,
-at any larger mask and at any hypothesis. -/
-theorem pwp_weaken_cut (h : b ≤ b') (hJ : J ≤ J') (hE : NSet.Subset E E') :
-    pwp (cut b) d J ⊥ E e Φ ⊢ pwp (cut b') d J' X E' e Φ :=
-  pwp_weaken (subWorld_cut h) hJ hE
 
 /-- `pwp_weaken_cut` with the decoder of an interpretation that agrees on the names of the ranks
 below the smaller cut. -/
