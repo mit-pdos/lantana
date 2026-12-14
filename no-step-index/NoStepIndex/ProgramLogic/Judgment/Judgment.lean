@@ -23,7 +23,7 @@ at the rank of the cut (`fits_pwp_bot`, `ProgramLogic/Level/WeakestPre.lean`), s
 stored in an invariant that the implementation of the operation opens.
 
 **The closure and composable interfaces.** Bind (`gwp_bind`, `gwp_bind_wand`), consequence
-(`gwp_strong_mono`, `gwp_wand`), masked updates (`fupd_gwp`) and the growth of the mask
+(`gwp_mono`, `gwp_weaken`, `gwp_wand`), masked updates (`fupd_gwp`) and the growth of the mask
 (`gwp_mask_mono`) hold against every interface and at all hypotheses: they are the closure
 (`bindClo`, `weakenClo`, `fupdClo`). Against a composable interface (`Iface.Composable`: an
 operation may be used under any evaluation context and with any frame, and at any larger mask,
@@ -49,7 +49,7 @@ HeapLang, `gwp_rec_reshape`, `gwp_bind_reshape`).
 that maps the closure into the closure of the target, the image of a weakest precondition is
 below the target when the image of one step is (`gwp_sim`). Its corollaries are joint
 monotonicity in the domain, the decoder, the interface and the hypotheses (`gwp_mono_world`,
-`pwp_mono_world`, `pwp_mono_domain`) and the move to every larger world (`pwp_weaken`).
+`pwp_mono_world`, `gwp_mono_domain`) and the move to every larger world (`pwp_weaken`).
 
 **The closed weakest precondition.** Against the empty interface at the empty hypothesis,
 `pwp S d ∅ ⊥` is a fixed point of the step functional of the program alone (`pwp_empty_fp`), so
@@ -209,21 +209,6 @@ omit [BIAffine PROP] in
 /-- A value whose postcondition holds. -/
 theorem gwp_value : Φ v ⊢ gwp S d J r g E (ofVal v : Expr) Φ :=
   fupd_intro.trans gwp_value_fupd
-
-/-- Strong monotonicity: the mask may grow, and the postcondition is weakened through a masked
-update at the larger mask. -/
-theorem gwp_strong_mono (hE : NSet.Subset E₁ E₂) :
-    gwp S d J r g E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₂ E₂ (Ψ v)) ⊢ gwp S d J r g E₂ e Ψ := by
-  iintro ⟨H, HK⟩
-  iapply gwp_weaken (NSet.Subset.refl E₂)
-  isplitl [H]
-  · iapply gwp_weaken hE (Ψ := Φ)
-    isplitl [H]
-    · iexact H
-    · iintro %v Hv
-      imodintro
-      iexact Hv
-  · iexact HK
 
 /-- Monotonicity in the postcondition. -/
 theorem gwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : gwp S d J r g E e Φ ⊢ gwp S d J r g E e Ψ := by

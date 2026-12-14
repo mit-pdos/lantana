@@ -8,7 +8,7 @@ Simulation (`gwp_sim`): for a map into any complete lattice that is a left adjoi
 closure into the closure of the target, the image of the weakest precondition is below the
 target when the image of one step is, against every interface. Its corollaries here are joint
 monotonicity in the domain, the decoder, the interface, the hypotheses and the mask
-(`gwp_mono_world`, `pwp_mono_world`, `gwp_mono_domain`, `pwp_mono_domain`), and its forms for the
+(`gwp_mono_world`, `pwp_mono_world`, `gwp_mono_domain`), and its forms for the
 extensions of worlds (`SubWorld`, `Model/Inv/WorldOrder.lean`): to every larger world, interface
 and mask, at every hypothesis (`pwp_weaken`, `pwp_weaken_wand`). At the empty hypotheses the
 weakest precondition is `gpaco` at the least hypotheses (`pwp_bot_eq_gpaco`), the form in which
@@ -126,10 +126,6 @@ theorem pwp_mono_world (hS : NSet.Subset S S')
 theorem gwp_mono_domain (h : NSet.Subset S S') : gwp S d J r g E e Φ ⊢ gwp S' d J r g E e Φ :=
   gwp_mono_world h (fun _ _ _ => fupd_mono_domain h) (fun _ _ => .rfl) (fun _ => .rfl)
     (fun _ => .rfl) (NSet.Subset.refl E)
-
-/-- `gwp_mono_domain` for `pwp`. -/
-theorem pwp_mono_domain (h : NSet.Subset S S') : pwp S d J X E e Φ ⊢ pwp S' d J X E e Φ :=
-  gwp_mono_domain h
 
 end world
 

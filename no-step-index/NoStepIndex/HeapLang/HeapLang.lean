@@ -16,10 +16,10 @@ import NoStepIndex.HeapLang.Exec
 /-! # HeapLang in the later-free program logic
 
 The weakest preconditions of `ProgramLogic/Judgment/Judgment.lean` instantiated at Iris-Lean's
-HeapLang (`Iris.HeapLang`: its syntax and notation `hl(...)`, its semantics, its evaluation contexts and
-its `PureExec`/`Atomic` instances are reused as they are). The logic is generic: any `PROP` with
-a registry (`Model/Inv/Registry.lean`) and the heap interface `HeapG PROP Loc (Option Val)`
-(`Model/Heap/Heap.lean`). This file imports the parts:
+HeapLang (`Iris.HeapLang`: its syntax and notation `hl(...)`, its semantics, its evaluation
+contexts and its `PureExec`/`Atomic` instances are reused as they are). The logic is generic: any
+`PROP` with a registry (`Model/Inv/Registry.lean`) and the heap interface
+`HeapG PROP Loc (Option Val)` (`Model/Heap/Heap.lean`). This file imports the parts:
 
 * `HeapLang/Basic.lean`: the heap of a state as a function (`heapOf`), the program
   interface `heapLangProgramG` (the state interpretation is `heapInterp (heapOf σ)`, the

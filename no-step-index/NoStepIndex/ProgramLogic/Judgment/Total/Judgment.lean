@@ -7,12 +7,10 @@ import NoStepIndex.ProgramLogic.Judgment.Judgment
 Knaster–Tarski induction (`twp_ind`, `twp_ind_strong`) where Iris uses Löb induction. Its rules:
 the laws of a fixed point at a value and at a step (`twp_unfold`, `twp_of_toVal_some`,
 `twp_of_toVal_none`, `twp_value`), masked updates and atomic expressions (`fupd_twp`,
-`twp_atomic`, with proof-mode instances), bind (`twp_bind`), consequence (`twp_strong_mono`,
-`twp_mono`, `twp_wand`), the growth of the mask (`twp_mask_mono`) and reuse over any larger
-domain (`twp_mono_domain`: no disjointness is needed, since a masked update over a domain is one
-over any larger domain, `fupd_mono_domain`). A total weakest precondition is one against every
-interface at all hypotheses (`twp_gwp`); its adequacy is in
-`ProgramLogic/Judgment/Total/Adequacy.lean` and `ProgramLogic/Level/Adequacy.lean`. -/
+`twp_atomic`, with proof-mode instances), bind (`twp_bind`) and consequence (`twp_strong_mono`,
+`twp_mono`, `twp_wand`). A total weakest precondition is one against every interface at all
+hypotheses (`twp_gwp`); its adequacy is in `ProgramLogic/Judgment/Total/Adequacy.lean` and
+`ProgramLogic/Level/Adequacy.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -179,16 +177,6 @@ theorem twp_mono (h : ∀ v, Φ v ⊢ Ψ v) : twp S d E e Φ ⊢ twp S d E e Ψ 
   iapply h
   iexact HΦ
 
-/-- Monotonicity of `twp` in the mask. -/
-theorem twp_mask_mono (hE : NSet.Subset E₁ E₂) : twp S d E₁ e Φ ⊢ twp S d E₂ e Φ := by
-  iintro Hwp
-  iapply twp_strong_mono hE
-  isplitl [Hwp]
-  · iexact Hwp
-  iintro %v HΦ
-  imodintro
-  iexact HΦ
-
 /-- Weakening the postcondition of `twp` by a wand. -/
 theorem twp_wand : twp S d E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ twp S d E e Ψ := by
   iintro ⟨Hwp, H⟩
@@ -242,16 +230,6 @@ theorem twp_bind (ctx : Expr → Expr) [Context ctx] :
   iapply H
   iintro %v H'
   iexact H'
-
-variable {S' : NSet Nm} in
-/-- A total weakest precondition over a domain is one over any larger domain: a step over `S` is
-one over `S'` (`wpPre_mono_world`, with `fupd_mono_domain`), and the forked threads, which run
-at the whole domain, move from the mask `S` to the mask `S'` (`twp_mask_mono`). -/
-theorem twp_mono_domain {E : NSet Nm} {e : Expr} {Φ : Val → PROP} (h : NSet.Subset S S') :
-    twp S d E e Φ ⊢ twp S' d E e Φ :=
-  twp_ind (X := fun a => twp S' d a.1 a.2.1 a.2.2) (fun ⟨_, _, _⟩ =>
-    (wpPre_mono_world (fun _ _ _ => fupd_mono_domain h) (NSet.Subset.refl _) (fun _ _ => .rfl)
-      (fun _ _ => twp_mask_mono h)).trans twp_unfold.2)
 
 end twpInd
 
