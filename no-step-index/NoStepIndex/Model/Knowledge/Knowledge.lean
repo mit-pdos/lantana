@@ -8,8 +8,8 @@ mentions a logic or a program, and nothing assumes a law of the validity. With k
 cut (`NoStepIndex/Model/Knowledge/Cut.lean`) it is the part of the core that is about
 self-reference. The theory of robust knowledge over an arbitrary class of admissible knowledges
 (§1.4), which characterizes what is known here, is in `NoStepIndex/Model/Knowledge/Robust.lean`;
-what holds only for a monotone, an antitone, a stratified or a measured validity is in the
-libraries of `NoStepIndex/Model/Regimes/`.
+what holds only for a monotone or a measured validity is in
+`NoStepIndex/Model/Knowledge/Monotone.lean` and `NoStepIndex/Model/Knowledge/Measure.lean`.
 
 A complete lattice `L` of *knowledges* and an operator `V : L → L` with no law (`V y`: what is
 *valid at* the knowledge `y`).
@@ -34,7 +34,7 @@ A complete lattice `L` of *knowledges* and an operator `V : L → L` with no law
 * What is known depends on `V` only at the generated knowledges: two validities that agree there
   generate the same knowledges (`same_generated`) and know the same (`same_known`).
 * A proposition under a hypothesis of the meta-logic (`guard`), with which a measured validity
-  is written (`NoStepIndex/Model/Regimes/Measure.lean`) and which fits where its proposition
+  is written (`NoStepIndex/Model/Knowledge/Measure.lean`) and which fits where its proposition
   fits (`fits_guard`, `NoStepIndex/Model/Combined/Support.lean`).
 
 What is known here is knowledge in the open world: `knownAt ⊤ V` of

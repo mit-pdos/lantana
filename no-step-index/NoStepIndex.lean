@@ -22,24 +22,16 @@ import NoStepIndex.Model.Ghost.Names
 import NoStepIndex.Model.Ghost.Named
 import NoStepIndex.Model.Ghost.Base
 import NoStepIndex.Model.Ghost.Labels
--- Knowledge: what is known, robust knowledge, knowledge at a cut, in the logic
+-- Knowledge: what is known, robust knowledge, knowledge at a cut, in the logic, for a monotone
+-- and a measured validity
 import NoStepIndex.Model.Knowledge.Knowledge
 import NoStepIndex.Model.Knowledge.Robust
 import NoStepIndex.Model.Knowledge.Cut
 import NoStepIndex.Model.Knowledge.BIKnowledge
+import NoStepIndex.Model.Knowledge.Monotone
+import NoStepIndex.Model.Knowledge.Measure
 
 -- The model, its libraries
--- Regimes: knowledge for a monotone, an antitone, a stratified and a measured validity
-import NoStepIndex.Model.Regimes.Monotone
-import NoStepIndex.Model.Regimes.BIMonotone
-import NoStepIndex.Model.Regimes.Antitone
-import NoStepIndex.Model.Regimes.Strata
-import NoStepIndex.Model.Regimes.Measure
-import NoStepIndex.Model.Regimes.BIMeasure
--- Labels: signatures of names, the contract of a recursive block, open blocks
-import NoStepIndex.Model.Labels.Signature
-import NoStepIndex.Model.Labels.Block
-import NoStepIndex.Model.Labels.OpenBlock
 -- Saved propositions and predicates: ghost state of their own
 import NoStepIndex.Model.Saved.Saved
 -- World satisfaction, the masked update and invariants over an abstract registry; the cell of a
@@ -58,27 +50,14 @@ import NoStepIndex.Model.InvTower.Registry
 import NoStepIndex.Model.InvTower.Cut
 import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.InvTower.WorldOrder
--- Contracts: anchored fixed points of relational tests, descent
-import NoStepIndex.Model.Contracts.Antitone
-import NoStepIndex.Model.Contracts.Reflection
-import NoStepIndex.Model.Contracts.Descent
 -- Heap: the heap, its resource algebra, the heap in the tower
 import NoStepIndex.Model.Heap.HeapCam
 import NoStepIndex.Model.Heap.Heap
 import NoStepIndex.Model.Heap.HeapTower
--- Tokens: ghost names for the instances of a knowledge that grows at run time
-import NoStepIndex.Model.Tokens.RegCam
-import NoStepIndex.Model.Tokens.Tokens
-import NoStepIndex.Model.Tokens.TokensTower
-import NoStepIndex.Model.Tokens.InvFam
--- Scopes: the ghost state over monotone predicates
-import NoStepIndex.Model.Scoped.Instance
 
 -- The model, where stratification meets consistent knowledge: what is known is stored in the
--- tower, the solutions of a recursive block, descent in the tower
+-- tower
 import NoStepIndex.Model.Combined.Support
-import NoStepIndex.Model.Combined.Block
-import NoStepIndex.Model.Combined.Descent
 
 -- The program logic, its core
 -- Coinduction up to a closure, the closing theorem
@@ -86,7 +65,7 @@ import NoStepIndex.ProgramLogic.Coinduction.GPaco
 import NoStepIndex.ProgramLogic.Coinduction.Simulation
 import NoStepIndex.ProgramLogic.Coinduction.Closing
 -- The judgment relative to hypotheses and an interface, over an abstract registry and any
--- decoder: linking, adequacy, the licence of a knowledge (families over tokens)
+-- decoder: adequacy, the licence of a knowledge
 import NoStepIndex.ProgramLogic.Judgment.Core
 import NoStepIndex.ProgramLogic.Judgment.Iface
 import NoStepIndex.ProgramLogic.Judgment.CallSpec
@@ -95,36 +74,20 @@ import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
 import NoStepIndex.ProgramLogic.Judgment.Judgment
 import NoStepIndex.ProgramLogic.Judgment.World
 import NoStepIndex.ProgramLogic.Judgment.Call
-import NoStepIndex.ProgramLogic.Judgment.Link
-import NoStepIndex.ProgramLogic.Judgment.WeakestPre
 import NoStepIndex.ProgramLogic.Judgment.Adequacy
 import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
-import NoStepIndex.ProgramLogic.Judgment.Implements
-import NoStepIndex.ProgramLogic.Judgment.Compose
-import NoStepIndex.ProgramLogic.Judgment.Licence
--- The judgment in the tower: levels, the licence of a knowledge in the tower
+-- The judgment in the tower: weakest preconditions over a cut, adequacy
 import NoStepIndex.ProgramLogic.Level.WeakestPre
 import NoStepIndex.ProgramLogic.Level.Adequacy
-import NoStepIndex.ProgramLogic.Level.Compose
-import NoStepIndex.ProgramLogic.Level.Level
-import NoStepIndex.ProgramLogic.Level.Licence
 
 -- The program logic, its libraries
--- Stored judgments: what is known for the step of the program
-import NoStepIndex.ProgramLogic.Stored.Judgment
 -- Knowledge, for programs: claims
 import NoStepIndex.ProgramLogic.Knowledge.Claims
 import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
 import NoStepIndex.ProgramLogic.Knowledge.Positions
 import NoStepIndex.ProgramLogic.Knowledge.Replacement
--- Tokens: a table of tokens is a consistent knowledge
-import NoStepIndex.ProgramLogic.Tokens.Table
--- Scopes: the judgment over monotone predicates
-import NoStepIndex.ProgramLogic.Scoped.Instance
 
--- The program logic, where stratification meets consistent knowledge: stored judgments and claims
--- in the tower
-import NoStepIndex.ProgramLogic.Combined.Stored
+-- The program logic, where stratification meets consistent knowledge: claims in the tower
 import NoStepIndex.ProgramLogic.Combined.Claims
 
 -- The program logic, above the combination: one open formula language for the contracts of a
@@ -138,7 +101,7 @@ import NoStepIndex.ProgramLogic.Formula.Invariants
 import NoStepIndex.ProgramLogic.Formula.Import
 import NoStepIndex.ProgramLogic.Formula.Replacement
 
--- The instance: HeapLang, its adequacy, with tokens and over monotone predicates
+-- The instance: HeapLang, its adequacy
 import NoStepIndex.HeapLang.Basic
 import NoStepIndex.HeapLang.Laws
 import NoStepIndex.HeapLang.Reshape
@@ -147,8 +110,6 @@ import NoStepIndex.HeapLang.Total
 import NoStepIndex.HeapLang.Tactics
 import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.HeapLang.TokensAdequacy
-import NoStepIndex.HeapLang.Scoped
 
 -- The examples of the model
 -- Examples: Basics

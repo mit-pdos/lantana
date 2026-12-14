@@ -8,10 +8,9 @@ claim use the claims below it of the knowledge that it is proved against, with n
 (`measured`) holds of a claim when its judgment holds under the hypothesis that the claims below
 it entail theirs. A knowledge that is consistent for it entails the judgment
 (`le_of_le_measured`: induction on the order, no law of `T`), and so does what is known for it
-at any cut (`knownAt_measured_le`). In the model, a stored update whose proof runs a stored
-update below it uses it (`NoStepIndex/Examples/Model/Knowledge/MeasuredUpdate.lean`). In the
-program logic it replaces the guard for a judgment that is a least fixed point: the claims of
-total correctness use it (`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
+at any cut (`knownAt_measured_le`). In the program logic it takes the place of the guard for a
+judgment that is a least fixed point: the claims of total correctness use it
+(`ProgramLogic/Knowledge/ClaimsTotal.lean`). -/
 
 namespace NoStepIndex
 namespace Lattice

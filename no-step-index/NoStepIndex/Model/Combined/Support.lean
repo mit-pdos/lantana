@@ -1,7 +1,7 @@
 import NoStepIndex.Model.Tower.FitsFix
 import NoStepIndex.Model.Ghost.Labels
 import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.Model.Regimes.Measure
+import NoStepIndex.Model.Knowledge.Measure
 
 /-! # Consistent knowledge in the tower
 
@@ -18,7 +18,7 @@ level is stored one rank below it. The same holds at a cut: the knowledges that 
 closed under the binary meet (`FitsAll.inf`), so if the cut fits at `b`, what is known in the
 world closed at the cut fits at `b` (`fits_knownAt`). A proposition under a hypothesis of the
 meta-logic fits if it fits when the hypothesis holds (`fits_guard`). So the measured validity of
-a judgment (`Lattice.measured`, `NoStepIndex/Model/Regimes/Measure.lean`) preserves fitting where
+a judgment (`Lattice.measured`, `Model/Knowledge/Measure.lean`) preserves fitting where
 the judgment does (`fits_measured`), and what is known for it is stored at the rank that it
 speaks of.
 

@@ -23,7 +23,8 @@
 #       ProgramLogic/ imports only core directories and the two directories of invariants,
 #       Model/Inv/ and Model/InvTower/ (libraries of the model).  No declaration of
 #       Model/Knowledge/ has a hypothesis Monotone, Antitone or Mono (a binder of one of them, in
-#       the text of the files with comments removed).
+#       the text of the files with comments removed), except in Model/Knowledge/Monotone.lean,
+#       the monotone case.
 #   R6  The two foundations are separate.  A module uses *stratification* if it reaches
 #       Model/Tower/Rank.lean and *knowledge* if it reaches Model/Knowledge/Knowledge.lean (or is
 #       that module).  Every directory of the theory has a foundation: in a *common* directory no
@@ -49,38 +50,25 @@
 #   Model/Tower                  core      ranks       Model/Order, Model/Logic
 #   Model/Ghost                  core      ranks       Model/Tower
 #   Model/Knowledge              core      knowledge   Model/Order
-#   Model/Regimes                library   knowledge   Model/Knowledge
-#   Model/Contracts              library   knowledge   Model/Order, Model/Regimes
-#   Model/Labels                 library   ranks       Model/Ghost
 #   Model/Saved                  library   ranks       Model/Ghost
 #   Model/Inv                    library   common      Model/Logic
 #   Model/InvTower               library   ranks       Model/Inv, Model/Tower, Model/Ghost
 #   Model/Heap                   library   ranks       Model/Tower, Model/Ghost
-#   Model/Tokens                 library   ranks       Model/Ghost, Model/Heap, Model/InvTower
-#   Model/Scoped                 library   common      Model/Inv, Model/Heap
-#   Model/Combined               library   combined    Model/Tower, Model/Ghost, Model/Knowledge,
-#                                                      Model/Regimes, Model/Labels,
-#                                                      Model/Contracts
+#   Model/Combined               library   combined    Model/Tower, Model/Ghost, Model/Knowledge
 #   ProgramLogic/Coinduction     core      common      Model/Order; Model/Knowledge in
 #                                                      Closing.lean only
 #   ProgramLogic/Judgment        core      common      ProgramLogic/Coinduction, Model/Order,
 #                                                      Model/Inv
 #   ProgramLogic/Level           core      ranks       ProgramLogic/Judgment, Model/Tower,
 #                                                      Model/Ghost, Model/InvTower
-#   ProgramLogic/Stored          library   knowledge   ProgramLogic/Judgment, Model/Regimes
 #   ProgramLogic/Knowledge       library   knowledge   ProgramLogic/Coinduction,
-#                                                      ProgramLogic/Judgment, Model/Knowledge,
-#                                                      Model/Regimes
-#   ProgramLogic/Tokens          library   ranks       ProgramLogic/Judgment, Model/Tokens
-#   ProgramLogic/Scoped          library   common      ProgramLogic/Judgment, Model/Scoped,
-#                                                      Model/Inv
-#   ProgramLogic/Combined        library   combined    ProgramLogic/Level, ProgramLogic/Stored,
+#                                                      ProgramLogic/Judgment, Model/Knowledge
+#   ProgramLogic/Combined        library   combined    ProgramLogic/Level,
 #                                                      ProgramLogic/Knowledge, Model/Combined
 #   ProgramLogic/Formula         library   combined    ProgramLogic/Combined, Model/InvTower,
 #                                                      ProgramLogic/Knowledge
-#   HeapLang                     instance  ranks       Model/Heap, Model/Tokens,
-#                                                      ProgramLogic/Judgment, ProgramLogic/Level,
-#                                                      ProgramLogic/Scoped
+#   HeapLang                     instance  ranks       Model/Heap, ProgramLogic/Judgment,
+#                                                      ProgramLogic/Level
 #   Examples/Model,              examples              everything (R4 constrains them; R6 those
 #   Examples/ProgramLogic                              of Foundations/ and of
 #                                                      Examples/ProgramLogic/Modules/)
@@ -89,7 +77,7 @@
 # R5 implies that Model/Tower/ and Model/Ghost/ reach neither Model/Inv/ nor Model/InvTower/, and
 # a module of a directory that is not in the table is a violation.  The foundation of a directory
 # of ranks or of knowledge is a bound: such a directory may hold modules that use neither (the
-# algebra of the heap in Model/Heap/, the signatures of names in Model/Labels/).
+# algebra of the heap in Model/Heap/).
 # Usage, from the package directory: python3 scripts/check-layers.py
 import pathlib
 import re
@@ -105,37 +93,26 @@ TABLE = {
     "Model/Tower": ("core", "ranks", {"Model/Order", "Model/Logic"}),
     "Model/Ghost": ("core", "ranks", {"Model/Tower"}),
     "Model/Knowledge": ("core", "knowledge", {"Model/Order"}),
-    "Model/Regimes": ("library", "knowledge", {"Model/Knowledge"}),
-    "Model/Contracts": ("library", "knowledge", {"Model/Order", "Model/Regimes"}),
-    "Model/Labels": ("library", "ranks", {"Model/Ghost"}),
     "Model/Saved": ("library", "ranks", {"Model/Ghost"}),
     "Model/Inv": ("library", "common", {"Model/Logic"}),
     "Model/InvTower": ("library", "ranks", {"Model/Inv", "Model/Tower", "Model/Ghost"}),
     "Model/Heap": ("library", "ranks", {"Model/Tower", "Model/Ghost"}),
-    "Model/Tokens": ("library", "ranks", {"Model/Ghost", "Model/Heap", "Model/InvTower"}),
-    "Model/Scoped": ("library", "common", {"Model/Inv", "Model/Heap"}),
-    "Model/Combined": ("library", "combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge",
-                                               "Model/Regimes", "Model/Labels",
-                                               "Model/Contracts"}),
+    "Model/Combined": ("library", "combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
     "ProgramLogic/Coinduction": ("core", "common", {"Model/Order"}),
     "ProgramLogic/Judgment": ("core", "common", {"ProgramLogic/Coinduction", "Model/Order",
                                                  "Model/Inv"}),
     "ProgramLogic/Level": ("core", "ranks", {"ProgramLogic/Judgment", "Model/Tower",
                                              "Model/Ghost", "Model/InvTower"}),
-    "ProgramLogic/Stored": ("library", "knowledge", {"ProgramLogic/Judgment", "Model/Regimes"}),
     "ProgramLogic/Knowledge": ("library", "knowledge", {"ProgramLogic/Coinduction",
                                                         "ProgramLogic/Judgment",
-                                                        "Model/Knowledge", "Model/Regimes"}),
-    "ProgramLogic/Tokens": ("library", "ranks", {"ProgramLogic/Judgment", "Model/Tokens"}),
-    "ProgramLogic/Scoped": ("library", "common", {"ProgramLogic/Judgment", "Model/Scoped",
-                                                  "Model/Inv"}),
-    "ProgramLogic/Combined": ("library", "combined", {"ProgramLogic/Level", "ProgramLogic/Stored",
+                                                        "Model/Knowledge"}),
+    "ProgramLogic/Combined": ("library", "combined", {"ProgramLogic/Level",
                                                       "ProgramLogic/Knowledge",
                                                       "Model/Combined"}),
     "ProgramLogic/Formula": ("library", "combined", {"ProgramLogic/Combined", "Model/InvTower",
                                                      "ProgramLogic/Knowledge"}),
-    "HeapLang": ("instance", "ranks", {"Model/Heap", "Model/Tokens", "ProgramLogic/Judgment",
-                                       "ProgramLogic/Level", "ProgramLogic/Scoped"}),
+    "HeapLang": ("instance", "ranks", {"Model/Heap", "ProgramLogic/Judgment",
+                                       "ProgramLogic/Level"}),
     "Examples/Model": ("examples", None, None),
     "Examples/ProgramLogic": ("examples", None, None),
 }
@@ -182,6 +159,8 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",
 }
+# The variance rule of R5 holds in every file of Model/Knowledge/ but this one, the monotone case.
+VARIANCE_EXEMPT = "Monotone.lean"
 VARIANCE = re.compile(r"[({⦃][^(){}\[\]⦃⦄:]*:\s*(?:Monotone|Antitone|Mono)\b"
                       r"|\[\s*(?:[^(){}\[\]⦃⦄:]*:\s*)?(?:Monotone|Antitone|Mono)\b")
 
@@ -388,6 +367,8 @@ for d, (_, want, _) in TABLE.items():
     if want in ("ranks", "knowledge") and not used.get(d, {}).get(want):
         bad.append(f"R6: {d}: a directory of {want} with no module that uses it")
 for f in sorted((ROOT / "Model" / "Knowledge").glob("*.lean")):
+    if f.name == VARIANCE_EXEMPT:
+        continue
     for n, line in enumerate(strip_comments(f.read_text(encoding="utf-8")).split("\n"), 1):
         if VARIANCE.search(line):
             bad.append(f"R5: {f}:{n}: a hypothesis of variance: {line.strip()[:80]}")

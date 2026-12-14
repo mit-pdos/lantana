@@ -106,7 +106,7 @@ them. It has no notion of a program. The first five directories are its core.
 | `Floor.lean` | 491 | `floor s P`: the greatest proposition below `P` that fits at `s`, a modality (`floor_intro`, `floor_elim`). |
 | `FitsFix.lean` | 108 | The propositions that fit are a complete sublattice, so fixed points of operators that preserve fitting fit (`fits_gfp`, `fits_lfp`). |
 
-### `Model/Ghost/` (6 files, 1057 lines)
+### `Model/Ghost/` (6 files, 1043 lines)
 
 *core, ranks.* Higher-order ghost state: ownership at a rank, names, labels and their decoder.
 
@@ -117,11 +117,12 @@ them. It has no notion of a program. The first five directories are its core.
 | `Names.lean` | 101 | Ghost names (`GName`) and the allocation of a fresh one in a finite map. |
 | `Named.lean` | 75 | Named ghost state at a rank: `own r γ a`, with the rules of `own` in Iris and a rank (`own_alloc`). |
 | `Base.lean` | 225 | First-order ghost state, in the base (`BaseIn`, `ownBaseIn`, `ownBaseNamed_alloc`). It fits at every rank. |
-| `Labels.lean` | 187 | ★ Labels and decoders. A label is a proposition that fits or a name; `dec D` reads it; `Stratified D`; what a rank stores (`Storable`, `storable_iff`). |
+| `Labels.lean` | 173 | ★ Labels and decoders. A label is a proposition that fits or a name; `dec D` reads it; `Stratified D`; what a rank stores (`Storable`, `storable_iff`). |
 
-### `Model/Knowledge/` (4 files, 646 lines)
+### `Model/Knowledge/` (6 files, 744 lines)
 
-*core, knowledge.* The theory of self-reference. It assumes no law of the validity.
+*core, knowledge.* The theory of self-reference. It assumes no law of the validity, except
+`Monotone.lean`, the monotone case.
 
 | File | Lines | What it holds |
 |---|---|---|
@@ -129,39 +130,8 @@ them. It has no notion of a program. The first five directories are its core.
 | `Cut.lean` | 83 | ★ Knowledge at a cut, `Lattice.knownAt u V`: consistent and inside the cut for every `V` and `u`, and every consistent knowledge is one (`Lattice.knownAt_self`). |
 | `Robust.lean` | 196 | Why this knowledge. Robust knowledge over a class of admissible knowledges (`Lattice.knownAmong`); what is known is the greatest for the generated class (`Lattice.knownAmong_generated`, `Lattice.knownAmong_le_known`). |
 | `BIKnowledge.lean` | 189 | ★ The same in the logic, on families `C → PROP`: `known`, `knownAt`, with the rules as entailments (`known_elim`, `known_intro`, `known_coind`). |
-
-### `Model/Regimes/` (6 files, 604 lines)
-
-*library, knowledge.* What knowledge is for a validity with a law.
-
-| File | Lines | What it holds |
-|---|---|---|
-| `Monotone.lean` | 146 | A monotone validity: what is known is the greatest fixed point, a closed cut gives an exact solution, and the least closed cut gives the least fixed point. |
-| `BIMonotone.lean` | 51 | The same in the logic (`knownAt_unfold`, `knownAt_top_eq_gfp`, `knownAt_lfp`). |
-| `Antitone.lean` | 77 | An antitone validity: in the open world only `V ⊤` is known; at a cut, what passes the cut (`Lattice.knownAt_of_antitone`). |
-| `Strata.lean` | 229 | A validity whose lower strata do not mention the higher ones: knowledge by recursion on the stratum (`Lattice.knownStrat`). |
-| `Measure.lean` | 56 | The measured validity: a claim may use the claims below it in a well-founded order (`Lattice.measured`, `Lattice.le_of_le_measured`). |
-| `BIMeasure.lean` | 45 | The same in the logic (`measured_intro`, `known_measured_le`). |
-
-### `Model/Contracts/` (3 files, 995 lines)
-
-*library, knowledge.* Anchored fixed points: exact solutions of antitone specifications.
-
-| File | Lines | What it holds |
-|---|---|---|
-| `Antitone.lean` | 308 | Anchored fixed points of an antitone map (`Lattice.Anchored`). They are knowledge at the cut of what passes their tests (`Lattice.anchored_iff_knownAt`). |
-| `Reflection.lean` | 230 | Reflection of tests; pairs of fixed points. |
-| `Descent.lean` | 457 | Stratification, and descent along a projection. |
-
-### `Model/Labels/` (3 files, 395 lines)
-
-*library, ranks.* Names that libraries declare, and their recursive definitions.
-
-| File | Lines | What it holds |
-|---|---|---|
-| `Signature.lean` | 84 | Signatures of names that sum (`LabelSum`), and their containment by instance search (`LabelIn`). |
-| `Block.lean` | 107 | The contract of a recursive block of names at one rank: a monotone operator that preserves fitting (`Block`, `SubBlock`), and what it is to solve it (`SubBlock.IsFixedPoint`). |
-| `OpenBlock.lean` | 204 | Open blocks that sum, so that libraries declare their names separately and one decoder reads them all (`SubBlock.sum`, `SubBlock.Solves`). |
+| `Monotone.lean` | 43 | A monotone validity: what is known is the greatest fixed point (`Lattice.known_generated_eq_gfp`); at a closed cut it is an exact solution (`Lattice.knownAt_eq_apply_of_monotone`), and at the least closed cut the least fixed point (`Lattice.knownAt_lfp`). |
+| `Measure.lean` | 55 | The measured validity: a claim may use the claims below it in a well-founded order (`Lattice.measured`, `Lattice.le_of_le_measured`). |
 
 ### `Model/Saved/` (1 file, 230 lines)
 
@@ -208,34 +178,13 @@ them. It has no notion of a program. The first five directories are its core.
 | `Heap.lean` | 156 | The heap interface `HeapG`, over any logic. |
 | `HeapTower.lean` | 259 | Its model, for any base that has the heap algebra as a component (`instHeapG`). A points-to has rank zero. |
 
-### `Model/Tokens/` (4 files, 1007 lines)
-
-*library, ranks.* Instances of a library that are created at run time.
-
-| File | Lines | What it holds |
-|---|---|---|
-| `RegCam.lean` | 322 | The resource algebra of a registry of first-order instance data. |
-| `Tokens.lean` | 140 | The interface `TokenG`: persistent tokens, an authority, registration. |
-| `TokensTower.lean` | 202 | Its model in the base (`instTokenG`). Tokens have rank zero. |
-| `InvFam.lean` | 343 | `invFam N γ P`: one invariant that holds the bodies of all the registered instances of a family (`invFam_acc`, `invFam_register`). |
-
-### `Model/Scoped/` (1 file, 178 lines)
-
-*library, common.* Propositions that are monotone in a scope.
-
-| File | Lines | What it holds |
-|---|---|---|
-| `Instance.lean` | 178 | The registry and the heap lifted to the monotone predicates over a preorder of scopes (`registryMonPred`, `heapGMonPred`). |
-
-### `Model/Combined/` (3 files, 662 lines)
+### `Model/Combined/` (1 file, 162 lines)
 
 *library, combined.* Where knowledge meets the tower.
 
 | File | Lines | What it holds |
 |---|---|---|
 | `Support.lean` | 162 | ★ Read it whole. The bridge: a validity that preserves fitting has knowledge that fits (`fits_generated`, `fits_known`, `fits_knownAt`). Then `same_on_support` and `two_routes`. |
-| `Block.lean` | 243 | The solutions of a block, as knowledge at a cut (`blockAt`). The two extreme cuts give the least and the greatest solution (`blockLfp`, `blockGfp`). |
-| `Descent.lean` | 257 | The tower is an instance of the descent of `Model/Contracts/Descent.lean`: an anchored fixed point whose tests fit fits (`Lattice.Anchored.fits`). |
 
 ## 2. The program logic
 
@@ -254,7 +203,7 @@ The first three directories are its core.
 | `Simulation.lean` | 171 | The closing theorem `Lattice.gpaco_bot_sim`, which discharges guarded hypotheses and interfaces. |
 | `Closing.lean` | 47 | ★ The guard: the judgment relative to a consistent knowledge is a plain judgment (`Lattice.Consistent.sound`). |
 
-### `ProgramLogic/Judgment/` (15 files, 5348 lines)
+### `ProgramLogic/Judgment/` (10 files, 3719 lines)
 
 *core, common.* The weakest precondition, over a registry of invariants and any decoder.
 
@@ -268,15 +217,10 @@ The first three directories are its core.
 | `Judgment.lean` | 829 | ★ The judgment `gwp S d J r g E e Φ`, and `pwp`, its form with a guarded hypothesis. The rules, coinduction among them (`gwp_cofix`). |
 | `World.lean` | 382 | Simulation for the judgment, and monotonicity in the domain, the decoder and the interface at once (`gwp_mono_world`). |
 | `Call.lean` | 186 | The rule of a call (`CallSpec.Callable`). |
-| `Link.lean` | 453 | Linking (`pwp_link`): a client against an interface, with an implementation, is a judgment against the residual interface. |
-| `WeakestPre.lean` | 170 | Declares nothing. It imports the files above, and its docstring is the overview of the judgment. |
-| `Implements.lean` | 411 | The algebra of implementations (`CallSpec.Impl`, `CallSpec.Implements`). |
-| `Licence.lean` | 445 | The licence of a knowledge `G`: the operations of an instance `h` for which `G h` is given (`CallSpec.family`, `CallSpec.Implements.family`). |
-| `Compose.lean` | 150 | Declares nothing. Its docstring is the overview of composition. |
 | `Adequacy.lean` | 208 | Adequacy inside the logic: judgments are preserved by steps; progress; the postcondition. |
 | `Total/Adequacy.lean` | 255 | The same for total correctness. |
 
-### `ProgramLogic/Level/` (5 files, 1000 lines)
+### `ProgramLogic/Level/` (2 files, 552 lines)
 
 *core, ranks.* The judgment in the tower.
 
@@ -284,17 +228,6 @@ The first three directories are its core.
 |---|---|---|
 | `WeakestPre.lean` | 334 | A judgment over a cut fits at the cut (`fits_pwp_bot`). |
 | `Adequacy.lean` | 218 | Adequacy in the model: no reachable thread is stuck (`pwp_adequacy`); termination (`twp_total`). |
-| `Compose.lean` | 141 | The rules of composition at cuts (`CallSpec.FitsAt`). |
-| `Level.lean` | 245 | ★ `pwpAt b J X E e Φ`: the judgment at a level `b`, the form in which specifications are written. Adequacy at a level (`pwpAt_adequacy`). |
-| `Licence.lean` | 62 | The licence of a knowledge preserves fitting (`CallSpec.FitsAt.family`). |
-
-### `ProgramLogic/Stored/` (1 file, 108 lines)
-
-*library, knowledge.*
-
-| File | Lines | What it holds |
-|---|---|---|
-| `Judgment.lean` | 108 | `stored`: what is known for the step of the program. The step is monotone, so it is the judgment (`stored_eq_pwp`). |
 
 ### `ProgramLogic/Knowledge/` (4 files, 1183 lines)
 
@@ -308,30 +241,13 @@ whole predicate of the knowledge (replacement).
 | `Positions.lean` | 202 | The rules of a claim by its position, for any family of claims, with no syntax. A plain weakest precondition (`Claims.plain`, against the empty interface) at every global knowledge, or over a smaller world, gives a known claim (`Claims.known_of_plain`, `Claims.known_of_subWorld`); when the two are equivalent (`Claims.stable_call`); the rules of a positive, negative and mixed position (`Claims.negative_intro`, `Claims.mixed_intro`, `Claims.mixed_elim`). |
 | `Replacement.lean` | 352 | Which knowledge may replace another in a predicate of the knowledge `P : (C → PROP) → PROP`, with no syntax, no rank and no program. A polarity gives the positive and the negative claims (`Polarity`, `Polarity.flip`); `P` moves along it (`Moves`) when knowledges related along it (`Polarity.Rel`, under a persistent context) give `P` from `P`; one rule per connective, the left of a wand along the flipped polarity (`Moves.wand`), and one for a predicate of predicates (`Moves.comp`). At a family of claims, withdraw what is known into the plain weakest preconditions at it given a bridge at every negative claim (`Claims.withdraw`), deposit them back given one at every positive claim (`Claims.deposit`), and need no bridge for a predicate of one sign (`Claims.positive`, `Claims.negative`, `Claims.Global.positive`). The rules of `Positions.lean` are its cases at one claim and at a wand between two. A move proves nothing: it needs `P` at the knowledge it moves from, and the bridges are hypotheses. |
 
-### `ProgramLogic/Tokens/` (1 file, 63 lines)
-
-*library, ranks.*
-
-| File | Lines | What it holds |
-|---|---|---|
-| `Table.lean` | 63 | A table of tokens whose handles implement their calls implements its licence (`CallSpec.Implements.invFam`). |
-
-### `ProgramLogic/Scoped/` (1 file, 249 lines)
-
-*library, common.*
-
-| File | Lines | What it holds |
-|---|---|---|
-| `Instance.lean` | 249 | The judgment at the monotone predicates over a preorder of scopes (`programGMonPred`). |
-
-### `ProgramLogic/Combined/` (2 files, 231 lines)
+### `ProgramLogic/Combined/` (1 file, 132 lines)
 
 *library, combined.* Where claims and stored judgments meet the tower.
 
 | File | Lines | What it holds |
 |---|---|---|
 | `Claims.lean` | 132 | ★ Claims at a level of the tower: what is known fits, so a claim is stored at the rank that its code opens (`Claims.AtLevel.fits_known`). |
-| `Stored.lean` | 99 | The stored judgment over a cut fits at the cut, so an invariant holds it (`fits_storedAt`, `storedAt_floor`). |
 
 ### `ProgramLogic/Formula/` (7 files, 1694 lines)
 
@@ -371,7 +287,7 @@ them first.
 
 The instance. The theory above imports nothing of it.
 
-### `HeapLang/` (10 files, 1600 lines)
+### `HeapLang/` (8 files, 1424 lines)
 
 *instance, ranks.*
 
@@ -384,9 +300,7 @@ The instance. The theory above imports nothing of it.
 | `Total.lean` | 124 | The laws of the total judgment. |
 | `Tactics.lean` | 241 | The tactics of the examples. |
 | `HeapLang.lean` | 56 | Declares nothing: it imports the six files above. |
-| `Adequacy.lean` | 128 | Adequacy of HeapLang programs from the empty heap (`pwpAt_adequacy_heap`, `twp_total_heap`). |
-| `TokensAdequacy.lean` | 105 | The same with registries of tokens (`pwpAt_adequacy_tokFree`). |
-| `Scoped.lean` | 28 | HeapLang at the logic of scopes (`liftsProgramG_heapLang`). |
+| `Adequacy.lean` | 85 | Adequacy of HeapLang programs from the empty heap (`pwp_adequacy_heap`, `twp_total_heap`). |
 
 ## 4. The examples
 

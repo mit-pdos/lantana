@@ -17,7 +17,7 @@ executions, which use the rules of the logic. The main theorems are the ones of 
 by their full names, which the pattern does not find (`fupd_soundness` is in both). Of the model:
 ghost state and what a rank stores, what is known and its characterization by robust knowledge,
 saved propositions, invariants as an instance of ghost state in the tower and on a flat world,
-where the two foundations meet, and the heap and tokens as components of the base. Of the program
+where the two foundations meet, and the heap as a component of the base. Of the program
 logic: the rules of a claim in a position and the replacement of the knowledge in a predicate,
 and the formula language above the combination (the reading of a formula, the local reduction
 law, a call leaf at a global knowledge, a known claim runs, codes, replacement for codes, the
@@ -58,8 +58,8 @@ def mainTheorems : Array Name := #[
   -- where the two foundations meet (`Model/Combined/`)
   ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
   ``NoStepIndex.two_routes,
-  -- the heap and tokens, components of the base (`Model/Heap/`, `Model/Tokens/`)
-  ``NoStepIndex.instHeapG, ``NoStepIndex.instTokenG,
+  -- the heap, a component of the base (`Model/Heap/`)
+  ``NoStepIndex.instHeapG,
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
   ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subWorld,
   ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,

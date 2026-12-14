@@ -1,5 +1,6 @@
 import NoStepIndex.HeapLang.Basic
-import NoStepIndex.ProgramLogic.Level.Level
+import NoStepIndex.ProgramLogic.Level.Adequacy
+import NoStepIndex.ProgramLogic.Level.WeakestPre
 import NoStepIndex.Model.Heap.HeapTower
 
 /-! # Adequacy of HeapLang programs from the empty heap, and the rank of the program parameters
@@ -15,18 +16,7 @@ and any ghost state `GF` that has invariants over a signature `U` (`InvIn GF U`)
   initial base is the authority of the empty heap, `(HeapCam.auth (heapOf default), unit)`
   (`pwp_adequacy`);
 * `twp_total_heap`: the same for the total weakest precondition: the run of `e` from the empty
-  heap terminates (`twp_total`);
-* `pwpAt_adequacy_heap`: a judgment at a level `b`, at the decoder of the instance `LabelGS`
-  (`pwpAt_adequacy`).
-
-The same from the free registries of the token library is in `HeapLang/TokensAdequacy.lean`.
-
-**No names.** A closed program whose invariants are all native uses no name: `NoLabels` (no name
-at any carrier), whose decoder `noLabelDec` is stratified by the instance for no names
-(`stratified_pEmpty`, both in `Model/Ghost/Labels.lean`). In the style of a development's
-adequacy theorem, a client proved for every instance `LabelGS` at no names, in a world whose
-invariants have no names (`InvIn GF NoLabels`), is safe: `pwpAt_adequacy_noLabels` (the instance
-`⟨noLabelDec⟩`).
+  heap terminates (`twp_total`).
 
 **The program parameters.** HeapLang's state interpretation is the heap interpretation and its
 forked threads have the postcondition `True`; both live in the base, so they fit at the least
@@ -43,11 +33,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 
-universe u v
-
-/-- The decoder with no names gives an instance of the decoder of a development. -/
-example {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-    [∀ X, UCMRA (GF X)] : LabelGS I B GF NoLabels := ⟨noLabelDec⟩
+universe u
 
 /-! ## The program parameters -/
 
@@ -92,36 +78,7 @@ theorem twp_total_heap {S : NSet (IName I)}
     ⟨HeapCam.auth_valid _, unit_valid⟩
   twp_total hx (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
 
-/-- **Adequacy from the empty heap, at a level.** A closed judgment at the level `b` (against the
-empty interface, at the empty hypothesis, at the mask `cut b`), at the decoder of the instance
-`LabelGS`, with a pure postcondition `φ`, is adequate for the run of `e` from the empty heap
-(`pwp_adequacy_heap` over the cut at `b`). -/
-theorem pwpAt_adequacy_heap [LabelGS I (HeapCam Loc (Option Val) × G) GF U] {b : I}
-    (h : ⊢ (pwpAt b ∅ ⊥ (cut b) e fun v => iprop(⌜φ v⌝) :
-      IProp I (HeapCam Loc (Option Val) × G) GF))
-    (es' : List Exp) (σ' : State)
-    (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
-  pwp_adequacy_heap h es' σ' hsteps
-
 end
-
-section NoLabels
-variable [InvIn GF NoLabels]
-
-/-- **Adequacy from the empty heap, with no names.** A closed judgment at the level `b`, proved
-for every instance `LabelGS` at no names, with a pure postcondition `φ`, is adequate for the run
-of `e` from the empty heap (`pwpAt_adequacy_heap` at the instance `⟨noLabelDec⟩`). -/
-theorem pwpAt_adequacy_noLabels {b : I}
-    (h : ∀ [LabelGS I (HeapCam Loc (Option Val) × G) GF NoLabels],
-      ⊢ (pwpAt b ∅ ⊥ (cut b) e fun v => iprop(⌜φ v⌝) :
-        IProp I (HeapCam Loc (Option Val) × G) GF))
-    (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
-    (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
-  letI : LabelGS I (HeapCam Loc (Option Val) × G) GF NoLabels := ⟨noLabelDec⟩
-  pwpAt_adequacy_heap h es' σ' hsteps
-
-end NoLabels
 
 end NoStepIndex
 
