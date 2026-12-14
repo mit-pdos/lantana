@@ -76,7 +76,8 @@
 #                                                      Model/Inv
 #   ProgramLogic/Combined        library   combined    ProgramLogic/Level, ProgramLogic/Stored,
 #                                                      ProgramLogic/Knowledge, Model/Combined
-#   ProgramLogic/Formula         library   combined    ProgramLogic/Combined, Model/InvTower
+#   ProgramLogic/Formula         library   combined    ProgramLogic/Combined, Model/InvTower,
+#                                                      ProgramLogic/Knowledge
 #   HeapLang                     instance  ranks       Model/Heap, Model/Tokens,
 #                                                      ProgramLogic/Judgment, ProgramLogic/Level,
 #                                                      ProgramLogic/Scoped
@@ -131,7 +132,8 @@ TABLE = {
     "ProgramLogic/Combined": ("library", "combined", {"ProgramLogic/Level", "ProgramLogic/Stored",
                                                       "ProgramLogic/Knowledge",
                                                       "Model/Combined"}),
-    "ProgramLogic/Formula": ("library", "combined", {"ProgramLogic/Combined", "Model/InvTower"}),
+    "ProgramLogic/Formula": ("library", "combined", {"ProgramLogic/Combined", "Model/InvTower",
+                                                     "ProgramLogic/Knowledge"}),
     "HeapLang": ("instance", "ranks", {"Model/Heap", "Model/Tokens", "ProgramLogic/Judgment",
                                        "ProgramLogic/Level", "ProgramLogic/Scoped"}),
     "Examples/Model": ("examples", None, None),

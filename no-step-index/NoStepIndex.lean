@@ -131,6 +131,7 @@ import NoStepIndex.ProgramLogic.Combined.Claims
 import NoStepIndex.ProgramLogic.Formula.Formula
 import NoStepIndex.ProgramLogic.Formula.Code
 import NoStepIndex.ProgramLogic.Formula.Invariants
+import NoStepIndex.ProgramLogic.Formula.Import
 
 -- The instance: HeapLang, its adequacy, with tokens and over monotone predicates
 import NoStepIndex.HeapLang.Basic
@@ -213,6 +214,11 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Cells
 import NoStepIndex.Examples.ProgramLogic.Formula.Nested
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownCall
+import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
+import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
+import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
 -- Examples: Stored
 import NoStepIndex.Examples.ProgramLogic.Stored.StoredCodeFloor
 import NoStepIndex.Examples.ProgramLogic.Stored.TaskQueueFloor
