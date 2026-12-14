@@ -32,9 +32,6 @@ A complete lattice `L` of *knowledges* and an operator `V : L → L` with no law
   the generated knowledges (`known_eq_apply`).
 * What is known depends on `V` only at the generated knowledges: two validities that agree there
   generate the same knowledges (`same_generated`) and know the same (`same_known`).
-* A proposition under a hypothesis of the meta-logic (`guard`), with which a measured validity
-  is written (`Model/Knowledge/Measure.lean`) and which fits where its proposition fits
-  (`fits_guard`, `Model/Combined/Support.lean`).
 
 What is known here is knowledge in the open world: `knownAt ⊤ V` of `Model/Knowledge/Cut.lean`
 (`knownAt_top`). The closing by a guard, which lets a proof of a claim use the claims of its own
@@ -156,21 +153,6 @@ theorem exists_consistent_no_upper_bound :
   · intro b hb; subst hb; simp
   · intro z hx hy hz
     exact hz true (hx true rfl) (hy false rfl)
-
-/-! ## A hypothesis of the meta-logic -/
-
-section Guard
-variable {M : Type _} [CompleteLattice M]
-
-/-- `x` under the hypothesis `φ`: `x` if `φ` holds, and `⊤` otherwise. -/
-def guard (φ : Prop) (x : M) : M := sInf fun z => φ ∧ z = x
-
-theorem guard_le {φ : Prop} (h : φ) (x : M) : guard φ x ≤ x := sInf_le ⟨h, rfl⟩
-
-theorem le_guard {φ : Prop} {x z : M} (h : φ → z ≤ x) : z ≤ guard φ x :=
-  le_sInf fun _ ⟨hφ, e⟩ => e ▸ h hφ
-
-end Guard
 
 end Lattice
 end NoStepIndex

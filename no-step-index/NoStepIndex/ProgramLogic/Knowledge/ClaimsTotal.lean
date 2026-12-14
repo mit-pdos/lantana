@@ -104,7 +104,7 @@ def tknown (lt : C → C → Prop) (S : NSet Nm) : C → PROP := NoStepIndex.kno
 omit [BIAffine PROP] in
 /-- A global knowledge of total correctness contains what is known. -/
 theorem TGlobal.le (hG : A.TGlobal lt S G) (c : C) : A.tknown lt S c ⊢ G c :=
-  Lattice.Generated.le hG c
+  known_le_of_generated hG c
 
 omit [BIAffine PROP] in
 /-- What is known of total correctness is a global knowledge: the least one. -/
@@ -129,7 +129,7 @@ omit [BIAffine PROP] in
 every global knowledge at which the claims below it are runnable. -/
 theorem TGlobal.tknown_twp (hG : A.TGlobal lt S G) (h : A.RunsBelow lt S G c) :
     A.tknown lt S c ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c) :=
-  (Lattice.Generated.known_elim hG c).trans (tvalid_elim h)
+  (known_elim_of_generated hG c).trans (tvalid_elim h)
 
 omit [BIAffine PROP] in
 /-- **Introduction.** A claim is known if, at every global knowledge at which the claims below

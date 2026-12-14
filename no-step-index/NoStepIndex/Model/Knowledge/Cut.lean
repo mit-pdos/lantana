@@ -26,12 +26,6 @@ def knownAt (u : L) (V : L → L) : L := known (cutAt u V)
 
 variable {V : L → L} {u x : L}
 
-theorem inf_eq_left' {a b : L} (h : a ≤ b) : a ⊓ b = a :=
-  le_antisymm inf_le_left (le_inf (le_refl a) h)
-
-theorem inf_eq_right' {a b : L} (h : b ≤ a) : a ⊓ b = b :=
-  le_antisymm inf_le_right (le_inf h (le_refl b))
-
 /-- What is known in the world closed at `u` is below `u`. -/
 theorem knownAt_le : knownAt u V ≤ u := by
   have h : knownAt u V ≤ V (knownAt u V ⊓ u) ⊓ u := known_consistent
