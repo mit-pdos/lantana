@@ -21,7 +21,11 @@ formula is seen only by the library.
   (`NoStepIndex/ProgramLogic/Formula/Logic.lean`) and the handles of invariants
   (`NoStepIndex/ProgramLogic/Formula/Invariants.lean`) are nodes.
 * A code may be given with its meaning stated (`Encoded.stated`): the same formula, with a
-  meaning that is equal to the computed one, by `rfl` when it is.
+  meaning that is equal to the computed one, by `rfl` when it is. A library states the meaning
+  of a code in the form its users destructure; the proof mode sees it.
+
+The meaning of each constructor is stated for `simp` (`Encoded.native_pred`,
+`Encoded.call_pred`, `Encoded.node_pred`, `Encoded.stated_pred`), by `rfl`.
 * A claim whose postcondition is a family of codes (`Encoded.claim`) runs with the postcondition
   that the codes mean at what is known (`Encoded.execute`): a known claim gives the weakest
   precondition at what is known (`Level.run`), and the codes read their postconditions.
@@ -32,6 +36,7 @@ formula is seen only by the library.
 | a native leaf, a call leaf | `Encoded.native`, `Encoded.call` |
 | a node of an installed fragment over codes | `Encoded.node` |
 | a code with its meaning stated | `Encoded.stated` |
+| their meanings, by computation | `Encoded.native_pred`, `Encoded.call_pred`, … |
 | the claim of a family of codes, and its run | `Encoded.claim`, `Encoded.execute` | -/
 
 noncomputable section
@@ -128,7 +133,8 @@ def node {F : Fragment.{max u v l}} [FragmentIn F S] (a : Algebra Mask Expr Val 
   rfl
 
 /-- **A code with its meaning stated**: the formula of the code `p`, with the meaning `P`, equal
-to that of `p` (by `rfl` when it is so by computation). -/
+to that of `p` (by `rfl` when it is so by computation). It is reducible: at a reducible code
+stated in this way, the meaning that instance search sees (in the proof mode, for one) is `P`. -/
 abbrev stated (p : Encoded L) (P : PredK) (h : p.pred = P := by rfl) : Encoded L where
   form := p.form
   pred := P

@@ -21,7 +21,7 @@ constructor: `TyOps.none`).
 
 **The program parameters.** HeapLang's state interpretation and the postcondition of its forked
 threads fit at the least rank, at any ranks and any ghost state (`heapLangProgramRank`,
-`NoStepIndex/HeapLang/Adequacy.lean`). This is the instance that the claims of a level ask for
+`NoStepIndex/HeapLang/Adequacy.lean`). This is the instance that the claims of a level need
 (`Level.atLevel`); at the rank `0` its comparison `RankLe Rank.zero (Rank.succ 0)` is found by
 instance search.
 
@@ -38,7 +38,7 @@ domain.
 rank). `makeCell l A c` codes a cell `l` that holds a value `f` next to the persistent family of
 the claims `c f a` over the elements `a` of the type `A`; its meaning is stated
 (`Encoded.stated`), so that it is seen by the proof mode where the cell is opened. These are the
-only codes that mention HeapLang; every other code of the examples is built from the library.
+only codes that mention HeapLang; every other code of the examples is made from the library.
 
 | Statement | Here |
 |---|---|

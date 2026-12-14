@@ -18,7 +18,7 @@ foundations (`docs/two-foundations.md`, §4). The language is open: its operatio
   names of every rank are formulas (`InvIn GF (Form Mask Expr Val S)`), and a knowledge is a
   family over the claims.
 * A fragment is *in* a signature (`FragmentIn F S`) when it is the fragment at one of its slots;
-  then a node of the fragment is built without naming the slot (`Form.put`).
+  then a node of the fragment is formed without naming the slot (`Form.put`).
 
 The pattern of a fragment, of its membership in a signature and of the local reduction law below
 follows CRIS (`CRIS/CRIS/Lib/SAT.lean`: `SAT.t` for a fragment, `GAT.inG` for `FragmentIn`,
