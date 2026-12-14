@@ -129,13 +129,14 @@ import NoStepIndex.ProgramLogic.Combined.Claims
 
 -- The program logic, above the combination: one open formula language for the contracts of a
 -- rank (fragments, formulas and levels, codes, the connectives, binder codes, invariants and the
--- fragment of their handles, the level above)
+-- fragment of their handles, the level above, replacement for codes)
 import NoStepIndex.ProgramLogic.Formula.Formula
 import NoStepIndex.ProgramLogic.Formula.Code
 import NoStepIndex.ProgramLogic.Formula.Logic
 import NoStepIndex.ProgramLogic.Formula.Binders
 import NoStepIndex.ProgramLogic.Formula.Invariants
 import NoStepIndex.ProgramLogic.Formula.Import
+import NoStepIndex.ProgramLogic.Formula.Replacement
 
 -- The instance: HeapLang, its adequacy, with tokens and over monotone predicates
 import NoStepIndex.HeapLang.Basic
@@ -213,10 +214,16 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTaskTotal
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.TwoLevels
--- Examples: Formula (contracts written as formulas: the world, cells; a library with a private
--- invariant)
+-- Examples: Formula (contracts written as formulas: the world, cells; a claim in a
+-- postcondition, the positions of a claim, a slot, a decorator moved along a policy, a list of
+-- cells; a library with a private invariant)
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Cells
+import NoStepIndex.Examples.ProgramLogic.Formula.Nested
+import NoStepIndex.Examples.ProgramLogic.Formula.Positions
+import NoStepIndex.Examples.ProgramLogic.Formula.Slot
+import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
+import NoStepIndex.Examples.ProgramLogic.Formula.CellList
 import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
 -- Examples: Stored
 import NoStepIndex.Examples.ProgramLogic.Stored.StoredCodeFloor
@@ -280,10 +287,6 @@ import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
 import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
 
 -- detached until ported (phase 2 of docs/syntax/cris-syntax-plan.md):
--- import NoStepIndex.Examples.ProgramLogic.Formula.Nested
--- import NoStepIndex.Examples.ProgramLogic.Formula.Positions
--- import NoStepIndex.Examples.ProgramLogic.Formula.Slot
--- import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
 -- import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 -- import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownCall
 -- import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport

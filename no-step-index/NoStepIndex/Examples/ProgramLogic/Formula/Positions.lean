@@ -10,19 +10,21 @@ language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`). The rules are
 generic file, at the claims of the level; nothing is restated.
 
 **The wrapper.** `indirect x` loads a callback from the cell `x` and calls it. The claim
-`task f Q` is about the call `f #()` at the full mask, with the postcondition formula `Q`, and the
-claim of the wrapper `wrapper x Q` is the same about `indirect x`. From the cell `x ↦ f`, the
-wrapper satisfies its claim whenever `f` satisfies its own. This is proved twice.
+`task f Q` is about the call `f #()` at the full mask, with the postcondition the family of codes
+`Q` (`Encoded.claim`), and the claim of the wrapper `wrapper x Q` is the same about `indirect x`.
+From the cell `x ↦ f`, the wrapper satisfies its claim whenever `f` satisfies its own. This is
+proved twice.
 
 * **Through claims** (`wrapper_known`): a wand from the known claim of `f` to the known claim of
   the wrapper, a mixed position, introduced by `Claims.mixed_intro`. At every global knowledge
   `G`, the input is a claim of `G`, and after the β-step of the wrapper and the load it runs by
-  the licence of `G` (`Claims.pwp_of_claim`). The postcondition `Q` is any formula: it may contain
-  call leaves, read at `G`.
+  the licence of `G` (`Claims.pwp_of_claim`). The postcondition `Q` is any family of codes: it
+  may contain call leaves, read at `G`.
 * **Through weakest preconditions at what is known** (`wrapper_wp`): a wand between the plain
   weakest preconditions at what is known (`plain c`, the weakest precondition at what is known of
   the expression of `c` with its postcondition read at what is known, `Level.plain_eq_wp`). This
-  is a proof in the program logic alone, which uses no rule of knowledge.
+  is a proof in the program logic alone, which uses no rule of knowledge. The family `plain` is
+  the one of `NoStepIndex/ProgramLogic/Formula/Replacement.lean` (`Level.plainWp`).
 
 The two meet when the output is used. The input of the wand between plain weakest preconditions
 is in a negative position: it takes the known claim for free (`Claims.negative_intro`,
@@ -35,10 +37,11 @@ knowledge, and a global knowledge may hold more than what is known
 (`NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnown.lean` refutes the bridge for a load).
 So the wand between claims is proved through claims.
 
-**In a formula.** A wand between two claims is a formula: two call leaves under a wand
-(`wandCode`). The wand of the wrapper, as a code, is deposited into an invariant from the cell
-alone (`deposit`, `Encoded.inv_alloc`). The cell itself is a native leaf (`pt x f`): read back at
-what is known, it is the cell, and it gives the wrapper in either form (`withdraw_native`).
+**In a formula.** A wand between two claims is a code: two call leaves under a wand
+(`wandCode`), its meaning stated. The wand of the wrapper, as a code, is deposited into an
+invariant from the cell alone (`deposit`, `Encoded.inv_alloc`). The cell itself is a native leaf
+(`pt x f`): read back at what is known, it is the cell, and it gives the wrapper in either form
+(`withdraw_native`).
 `NoStepIndex/Examples/ProgramLogic/Formula/Slot.lean` withdraws both from an invariant, once.
 
 | Statement | Here |
@@ -63,27 +66,30 @@ open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
+open Ordinals
 
 /-- The plain weakest precondition at what is known of the claim `c` (`Claims.plain`): the
 weakest precondition of its expression at its mask, over the decoder at what is known, against
 the empty interface, with its postcondition read at what is known. It is the weakest
-precondition at what is known of the claim (`Level.plain_eq_wp`). -/
+precondition at what is known of the claim, `Level.plainWp` (`Level.plain_eq_wp`). -/
 abbrev plain (c : C) : Logic := claims.plain domain known c
 
-/-- **The code of a wand between two claims**: two call leaves under a wand. -/
-def wandCode (a b : C) : Encoded level (fun G => iprop(G a -∗ G b)) :=
-  (Encoded.call a).wand (Encoded.call b)
+/-- **The code of a wand between two claims**: two call leaves under a wand. The meaning is
+stated. -/
+abbrev wandCode (a b : C) : Encoded level :=
+  ((Encoded.call a).wand (Encoded.call b)).stated fun G => iprop(G a -∗ G b)
 
-/-- The claim of a callback: the call `f #()` at the full mask, with the postcondition `Q`. -/
-abbrev task (f : Val) (Q : Val → F) : C := ⟨full, hl(v(&f) #()), Q⟩
+/-- The claim of a callback: the call `f #()` at the full mask, with the postcondition the family
+of codes `Q`. -/
+abbrev task (f : Val) (Q : Val → Encoded level) : C := Encoded.claim full hl(v(&f) #()) Q
 
 /-- The wrapper: load a callback from the cell `x`, and call it. -/
 def indirect (x : Loc) : Val := hl_val(λ _, (!#x) #())
 
 /-- The claim of the wrapper of the cell `x`, with the postcondition `Q`. -/
-abbrev wrapper (x : Loc) (Q : Val → F) : C := task (indirect x) Q
+abbrev wrapper (x : Loc) (Q : Val → Encoded level) : C := task (indirect x) Q
 
-variable (x : Loc) (f : Val) (Q : Val → F)
+variable (x : Loc) (f : Val) (Q : Val → Encoded level)
 
 /-- **The wrapper, through claims.** From the cell, a wand from the known claim of `f` to the
 known claim of the wrapper (`Claims.mixed_intro`): at every global knowledge, after the β-step
@@ -124,7 +130,7 @@ theorem wrapper_run_known : x ↦ f ⊢ known (task f Q) -∗ plain (wrapper x Q
 
 /-- **Deposit the wand between claims into an invariant**, from the cell: the code of the wand,
 read at what is known (`Encoded.inv_alloc`). -/
-theorem deposit {E : NSet (IName Nat)} :
+theorem deposit {E : NSet (IName Ordinal.{0})} :
     x ↦ f ⊢ fupd domain (claims.dec known) E E
       ((wandCode (task f Q) (wrapper x Q)).handle NSet.univ) :=
   (wrapper_known x f Q).trans
