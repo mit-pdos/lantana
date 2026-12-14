@@ -192,8 +192,9 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 
 1. the build, with no warning and no `sorry`;
 2. the layering (`scripts/check-layers.py`): the model reaches no program logic, the program logic
-   no object language, each directory imports exactly its row of the table, the two foundations
-   stay apart, and the root files import every module;
+   no object language, each directory imports exactly its row of the table, `Model/Knowledge/`
+   assumes no monotonicity outside its monotone case, the two foundations stay apart, and the
+   root files import every module;
 3. the citations (`scripts/check-citations.py`): every declaration and path cited in a comment of
    the package, in this file and in the three documents above exists;
 4. the review guide lists every file once, with its length (`scripts/check-guide.py`);
