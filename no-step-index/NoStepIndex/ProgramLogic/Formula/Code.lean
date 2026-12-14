@@ -13,7 +13,7 @@ reading come with it. The user of a code works with `P`; the formula is seen onl
 * A native leaf codes any proposition that fits at the rank `r` (`Encoded.native`). A fact, the
   separating conjunction, the wand, the disjunction, the persistence modality and the two
   quantifiers over the elements of a binder code are coded by themselves (`Encoded.fact`,
-  `Encoded.sep`, `Encoded.wand`, `Encoded.disj`, `Encoded.box`, `Encoded.all`, `Encoded.ex`);
+  `Encoded.sep`, `Encoded.wand`, `Encoded.disj`, `Encoded.box`, `Encoded.forall`, `Encoded.exists`);
   finite separating conjunctions are derived (`Encoded.bigSep`).
 * A ghost leaf codes its meaning at the level, about the formula of a code (`Encoded.ghost`); the
   meaning does not depend on the knowledge.
@@ -34,7 +34,7 @@ it (`Encoded.cell`).
 | a code: a formula with its reading at every global knowledge | `Encoded`, `Encoded.read_known` |
 | a native leaf, a fact | `Encoded.native`, `Encoded.fact` |
 | the connectives | `Encoded.sep`, `Encoded.wand`, `Encoded.disj`, `Encoded.box` |
-| the quantifiers over the elements of a binder code | `Encoded.all`, `Encoded.ex` |
+| the quantifiers over the elements of a binder code | `Encoded.forall`, `Encoded.exists` |
 | finite separating conjunctions | `Encoded.bigSep` |
 | a ghost leaf, a call leaf | `Encoded.ghost`, `Encoded.call` |
 | the claim of a family of codes, and its run | `Encoded.claim`, `Encoded.execute` |
@@ -119,17 +119,17 @@ def box (p : Encoded L P) : Encoded L (fun G => iprop(□ P G)) where
   read G h := by rw [Level.eval, p.read G h]
 
 /-- The universal quantifier over the elements of the binder code `t`. -/
-def all (t : Code) {P : El (Carrier B GF r) t → PredK} (p : ∀ x, Encoded L (P x)) :
+def «forall» (t : Code) {P : El (Carrier B GF r) t → PredK} (p : ∀ x, Encoded L (P x)) :
     Encoded L (fun G => iprop(∀ x, P x G)) where
-  form := .all t fun x => (p x).form
+  form := .«forall» t fun x => (p x).form
   read G h := by
     have e : (fun x => L.eval G (p x).form) = fun x => P x G := funext fun x => (p x).read G h
     rw [Level.eval, e]
 
 /-- The existential quantifier over the elements of the binder code `t`. -/
-def ex (t : Code) {P : El (Carrier B GF r) t → PredK} (p : ∀ x, Encoded L (P x)) :
+def «exists» (t : Code) {P : El (Carrier B GF r) t → PredK} (p : ∀ x, Encoded L (P x)) :
     Encoded L (fun G => iprop(∃ x, P x G)) where
-  form := .ex t fun x => (p x).form
+  form := .«exists» t fun x => (p x).form
   read G h := by
     have e : (fun x => L.eval G (p x).form) = fun x => P x G := funext fun x => (p x).read G h
     rw [Level.eval, e]
@@ -189,15 +189,15 @@ precondition `R x` gives the claim `c x`. The argument is chosen when the claim 
 def lateChoice (t : Code) (R : El (Carrier B GF r) t → IProp I B GF) (hR : ∀ x, Fits r (R x))
     (c : El (Carrier B GF r) t → Cl) :
     Encoded L (fun G => iprop(∀ x, R x -∗ G (c x))) :=
-  all t (P := fun x G => iprop(R x -∗ G (c x))) fun x => (native _ (hR x)).wand (call (c x))
+  «forall» t (P := fun x G => iprop(R x -∗ G (c x))) fun x => (native _ (hR x)).wand (call (c x))
 
 /-- **A cell of claims**: some element `f` of the code `t` with the native resource `R f`, next to
 the persistent family of the claims `c f m` over the elements `m` of the code `n`. -/
 def cell (t n : Code) (R : El (Carrier B GF r) t → IProp I B GF) (hR : ∀ f, Fits r (R f))
     (c : El (Carrier B GF r) t → El (Carrier B GF r) n → Cl) :
     Encoded L (fun G => iprop(∃ f, R f ∗ □ (∀ m, G (c f m)))) :=
-  ex t (P := fun f G => iprop(R f ∗ □ (∀ m, G (c f m)))) fun f =>
-    (native _ (hR f)).sep (all n (P := fun m G => G (c f m)) fun m => call (c f m)).box
+  «exists» t (P := fun f G => iprop(R f ∗ □ (∀ m, G (c f m)))) fun f =>
+    (native _ (hR f)).sep («forall» n (P := fun m G => G (c f m)) fun m => call (c f m)).box
 
 end Call
 

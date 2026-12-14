@@ -20,9 +20,9 @@ wrapper satisfies its claim whenever `f` satisfies its own. This is proved twice
   the licence of `G` (`Claims.pwp_of_claim`). The postcondition `Q` is any formula: it may contain
   call leaves, read at `G`.
 * **Through weakest preconditions at what is known** (`wrapper_wp`): a wand between the plain
-  weakest preconditions at what is known (`W c`, the weakest precondition at what is known of the
-  expression of `c` with its postcondition read at what is known, `Level.plain_eq_wp`). This is
-  a proof in the program logic alone, which uses no rule of knowledge.
+  weakest preconditions at what is known (`plain c`, the weakest precondition at what is known of
+  the expression of `c` with its postcondition read at what is known, `Level.plain_eq_wp`). This
+  is a proof in the program logic alone, which uses no rule of knowledge.
 
 The two meet when the output is used. The input of the wand between plain weakest preconditions
 is in a negative position: it takes the known claim for free (`Claims.negative_intro`,
@@ -43,12 +43,12 @@ what is known, it is the cell, and it gives the wrapper in either form (`withdra
 
 | Statement | Here |
 |---|---|
-| the plain weakest precondition at what is known | `W` |
+| the plain weakest precondition at what is known | `plain` |
 | the code of a wand between two claims | `wandCode` |
 | the claims of a callback and of its wrapper | `task`, `indirect`, `wrapper` |
 | the wrapper, through claims (mixed position) | `wrapper_known` |
 | the wrapper, through weakest preconditions at what is known | `wrapper_wp` |
-| the wand between the `W` takes the known claim (negative position) | `wrapper_run_plain` |
+| the wand between the `plain` takes the known claim (negative position) | `wrapper_run_plain` |
 | the output of the wand between claims runs | `wrapper_run_known` |
 | deposit the wand between claims into an invariant | `deposit` |
 | the native cell, read at what is known, gives either wand | `withdraw_native` | -/
@@ -68,10 +68,10 @@ open HeapLangNotation
 weakest precondition of its expression at its mask, over the decoder at what is known, against
 the empty interface, with its postcondition read at what is known. It is the weakest
 precondition at what is known of the claim (`Level.plain_eq_wp`). -/
-abbrev W (c : C) : Logic := claims.plain domain K c
+abbrev plain (c : C) : Logic := claims.plain domain known c
 
 /-- **The code of a wand between two claims**: two call leaves under a wand. -/
-def wandCode (a b : C) : Encoded L (fun G => iprop(G a -∗ G b)) :=
+def wandCode (a b : C) : Encoded level (fun G => iprop(G a -∗ G b)) :=
   (Encoded.call a).wand (Encoded.call b)
 
 /-- The claim of a callback: the call `f #()` at the full mask, with the postcondition `Q`. -/
@@ -88,7 +88,7 @@ variable (x : Loc) (f : Val) (Q : Val → F)
 /-- **The wrapper, through claims.** From the cell, a wand from the known claim of `f` to the
 known claim of the wrapper (`Claims.mixed_intro`): at every global knowledge, after the β-step
 and the load, the claim of `f` of the knowledge runs by its licence. -/
-theorem wrapper_known : x ↦ f ⊢ K (task f Q) -∗ K (wrapper x Q) := by
+theorem wrapper_known : x ↦ f ⊢ known (task f Q) -∗ known (wrapper x Q) := by
   refine Claims.mixed_intro (A := claims) (S := domain) (J := ∅) fun G hG => ?_
   refine Entails.trans ?_ (Claims.valid_of_pure_step (A := claims) (S := domain) (J := ∅)
     (G := G) (c := wrapper x Q) (e' := hl((!#x) #()))
@@ -102,7 +102,7 @@ theorem wrapper_known : x ↦ f ⊢ K (task f Q) -∗ K (wrapper x Q) := by
 
 /-- **The wrapper, through weakest preconditions at what is known.** From the cell, a wand
 between the plain weakest preconditions at what is known: a proof in the program logic alone. -/
-theorem wrapper_wp : x ↦ f ⊢ W (task f Q) -∗ W (wrapper x Q) := by
+theorem wrapper_wp : x ↦ f ⊢ plain (task f Q) -∗ plain (wrapper x Q) := by
   iintro Hx Hf
   iapply gwp_pure_step (e₁ := hl(v(&(indirect x)) #())) (e₂ := hl((!#x) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
@@ -114,28 +114,29 @@ theorem wrapper_wp : x ↦ f ⊢ W (task f Q) -∗ W (wrapper x Q) := by
 /-- **The input of the wand between plain weakest preconditions takes the known claim**, a
 negative position (`Claims.negative_intro`): from the cell, the known claim of `f` gives the plain
 weakest precondition of the wrapper at what is known. -/
-theorem wrapper_run_plain : x ↦ f ⊢ K (task f Q) -∗ W (wrapper x Q) :=
+theorem wrapper_run_plain : x ↦ f ⊢ known (task f Q) -∗ plain (wrapper x Q) :=
   (wrapper_wp x f Q).trans (Claims.negative_intro (A := claims) _)
 
 /-- **The output of the wand between claims runs** (`Claims.mixed_elim`): the same statement,
 from the proof through claims. -/
-theorem wrapper_run_known : x ↦ f ⊢ K (task f Q) -∗ W (wrapper x Q) :=
+theorem wrapper_run_known : x ↦ f ⊢ known (task f Q) -∗ plain (wrapper x Q) :=
   (wrapper_known x f Q).trans (Claims.mixed_elim (A := claims) .rfl)
 
 /-- **Deposit the wand between claims into an invariant**, from the cell: the code of the wand,
 read at what is known (`Encoded.inv_alloc`). -/
 theorem deposit {E : NSet (IName Nat)} :
-    x ↦ f ⊢ fupd domain (claims.dec K) E E
+    x ↦ f ⊢ fupd domain (claims.dec known) E E
       ((wandCode (task f Q) (wrapper x Q)).handle NSet.univ) :=
   (wrapper_known x f Q).trans
-    ((wandCode (task f Q) (wrapper x Q)).inv_alloc L.global_known NSet.infinite_univ)
+    ((wandCode (task f Q) (wrapper x Q)).inv_alloc level.global_known NSet.infinite_univ)
 
 /-- **The native cell, read at what is known, gives either wand**: a native leaf reads as itself
 (`Encoded.read_known`), and the cell gives the wand between claims and the one between plain
 weakest preconditions. -/
 theorem withdraw_native :
-    L.eval K (pt x f).form ⊢
-      iprop((K (task f Q) -∗ K (wrapper x Q)) ∧ (W (task f Q) -∗ W (wrapper x Q))) := by
+    level.eval known (pt x f).form ⊢
+      iprop((known (task f Q) -∗ known (wrapper x Q)) ∧
+        (plain (task f Q) -∗ plain (wrapper x Q))) := by
   rw [(pt x f).read_known]
   exact and_intro (wrapper_known x f Q) (wrapper_wp x f Q)
 

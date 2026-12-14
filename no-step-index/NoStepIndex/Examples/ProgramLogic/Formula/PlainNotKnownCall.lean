@@ -61,11 +61,11 @@ open HeapLangNotation
 /-- **The claim of the call**: `(λ _, #()) #()`, at the full mask, with the native postcondition
 `x ↦ #0`. -/
 abbrev callClaim (x : Loc) : C :=
-  Encoded.claim (L := L) full hl(v(λ _, #()) #()) fun _ => pt x hl_val(#0)
+  Encoded.claim (L := level) full hl(v(λ _, #()) #()) fun _ => pt x hl_val(#0)
 
 /-- **The ticket**: the claim of the cell `x` at the knowledge, or the cell `y`. -/
 def ticket (x y : Loc) :
-    Encoded L (fun G => iprop(G (cellClaim x) ∨ y ↦ hl_val(#0))) :=
+    Encoded level (fun G => iprop(G (cellClaim x) ∨ y ↦ hl_val(#0))) :=
   (Encoded.call (cellClaim x)).disj (pt y hl_val(#0))
 
 /-- **The voucher**: the handle of the invariant of the ticket, next to the cell `y`. -/
@@ -84,7 +84,7 @@ theorem call_step : hl(v(λ _, #()) #()) -ᵖ-> hl(#()) :=
 
 /-- **The cell gives the known claim of the call**: after the pure step, the value has the
 cell (`Claims.known_of_plain`). -/
-theorem callClaim_known : x ↦ hl_val(#0) ⊢ K (callClaim x) := by
+theorem callClaim_known : x ↦ hl_val(#0) ⊢ known (callClaim x) := by
   refine claims.known_of_plain fun G _ => ?_
   change x ↦ hl_val(#0) ⊢ pwp domain (claims.dec G) ∅ ⊥ domain
     hl(v(λ _, #()) #()) (claims.post G (callClaim x))
@@ -94,9 +94,10 @@ theorem callClaim_known : x ↦ hl_val(#0) ⊢ K (callClaim x) := by
 
 /-- **Allocate the voucher at what is known**, from the two cells. -/
 theorem voucher_alloc :
-    x ↦ hl_val(#0) ∗ y ↦ hl_val(#0) ⊢ fupd domain (claims.dec K) domain domain (voucher x y) := by
+    x ↦ hl_val(#0) ∗ y ↦ hl_val(#0) ⊢
+      fupd domain (claims.dec known) domain domain (voucher x y) := by
   iintro ⟨Hx, Hy⟩
-  imod (ticket x y).inv_alloc L.global_known NSet.infinite_univ $$ [Hx] with #H
+  imod (ticket x y).inv_alloc level.global_known NSet.infinite_univ $$ [Hx] with #H
   · ileft
     iapply cellClaim_known x
     iexact Hx
@@ -109,9 +110,9 @@ theorem voucher_alloc :
 (its second branch would be a second cell `y`), which runs to the cell; close it with the cell
 `y`. -/
 theorem voucher_cash :
-    voucher x y ⊢ fupd domain (claims.dec K) domain domain iprop(x ↦ hl_val(#0)) := by
+    voucher x y ⊢ fupd domain (claims.dec known) domain domain iprop(x ↦ hl_val(#0)) := by
   iintro ⟨#H, Hy⟩
-  imod (ticket x y).inv_acc L.global_known (sub _) $$ H with ⟨(HC | Hy'), Hclose⟩
+  imod (ticket x y).inv_acc level.global_known (sub _) $$ H with ⟨(HC | Hy'), Hclose⟩
   · imod cellClaim_run x $$ HC with Hx
     imod Hclose $$ [Hy]
     · iright
@@ -127,7 +128,7 @@ theorem voucher_cash :
 /-- **At what is known the voucher gives the plain weakest precondition of the call**: cash it,
 and the cell gives the known claim of the call, which runs. -/
 theorem plain_of_voucher : voucher x y ⊢ plain (callClaim x) :=
-  (voucher_cash x y).trans ((fupd_mono ((callClaim_known x).trans (L.run _))).trans fupd_gwp)
+  (voucher_cash x y).trans ((fupd_mono ((callClaim_known x).trans (level.run _))).trans fupd_gwp)
 
 /-- **At the top knowledge the ticket is free**, by its first branch. -/
 theorem ticket_alloc_top :
@@ -145,12 +146,12 @@ abbrev firstMove (P : Logic) : Logic :=
 
 /-- **At `top`, a known claim of the call pays the cell `x`**: it is valid at `top`, and after the
 pure step the value has the postcondition. -/
-theorem known_pays_top : K (callClaim x) ⊢
+theorem known_pays_top : known (callClaim x) ⊢
     ∀ σ : State, stateInterp σ -∗ fupd domain (claims.dec top) domain domain
       iprop(stateInterp σ ∗ x ↦ hl_val(#0)) := by
   have hp : claims.post top (callClaim x) = fun _ => iprop(x ↦ hl_val(#0)) :=
     funext (callClaim_post x top)
-  have hv : K (callClaim x) ⊢ firstMove iprop(x ↦ hl_val(#0)) := by
+  have hv : known (callClaim x) ⊢ firstMove iprop(x ↦ hl_val(#0)) := by
     refine (Claims.Global.known_valid (A := claims) global_top (callClaim x)).trans ?_
     unfold Claims.valid
     rw [hp]
@@ -167,7 +168,7 @@ theorem known_pays_top : K (callClaim x) ⊢
 /-- **The voucher does not give the known claim of the call**, for two different cells: at `top`,
 from a heap with the cell `y` alone, the ticket is free and the known claim would pay the
 missing cell `x`. -/
-theorem not_known_of_voucher (hne : x ≠ y) : ¬(voucher x y ⊢ K (callClaim x)) := by
+theorem not_known_of_voucher (hne : x ≠ y) : ¬(voucher x y ⊢ known (callClaim x)) := by
   intro h
   obtain ⟨b, hb, hb'⟩ := exists_heap_init_one (I := Nat) (GF := GF) (G := Unit)
     (heapOf_cellState_self y hl_val(#0))
@@ -193,14 +194,14 @@ theorem not_known_of_voucher (hne : x ≠ y) : ¬(voucher x y ⊢ K (callClaim x
 
 /-- **The plain weakest precondition at what is known does not give the known claim** of the
 call, an application of a value with a native postcondition. -/
-theorem not_known_of_plain_call : ¬(plain (callClaim x) ⊢ K (callClaim x)) := fun h =>
+theorem not_known_of_plain_call : ¬(plain (callClaim x) ⊢ known (callClaim x)) := fun h =>
   not_known_of_voucher x ⟨x.n + 1⟩ (fun e => by have hn := congrArg Loc.n e; simp at hn; omega)
     ((plain_of_voucher x ⟨x.n + 1⟩).trans h)
 
 /-- **The known claim of the call is inhabited**: a valid initial resource owns a heap with the
 cell `x` and the known claim. -/
 theorem known_call_inhabited : ∃ b : Base, ✓ b ∧
-    ((ownBase b : Logic) ⊢ stateInterp (cellState x hl_val(#0)) ∗ K (callClaim x)) := by
+    ((ownBase b : Logic) ⊢ stateInterp (cellState x hl_val(#0)) ∗ known (callClaim x)) := by
   obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Nat) (GF := GF) (G := Unit)
     (heapOf_cellState_self x hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (callClaim_known x))⟩

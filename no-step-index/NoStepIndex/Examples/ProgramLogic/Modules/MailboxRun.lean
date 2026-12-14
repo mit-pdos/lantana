@@ -37,9 +37,9 @@ abbrev ok : Val → Logic := fun _ => iprop(True)
 /-- **A job runs**, at the coinduction hypothesis `g`, given that the queues run at `g`: by
 induction on the job. -/
 theorem invoke (g : Hyp)
-    (useRun : ∀ q, □ H q ⊢ gwp S (dec D) ∅ g g S hl(v(&run) v(&q)) ok)
+    (useRun : ∀ q, □ isQueue q ⊢ gwp domain (dec slotDec) ∅ g g domain hl(v(&run) v(&q)) ok)
     (j : Job) :
-    cap j ⊢ gwp S (dec D) ∅ g g S hl(v(&(func j)) v(&(arg j))) ok := by
+    cap j ⊢ gwp domain (dec slotDec) ∅ g g domain hl(v(&(func j)) v(&(arg j))) ok := by
   induction j with
   | pump q =>
     rw [cap, func, arg]
@@ -89,15 +89,16 @@ theorem invoke (g : Hyp)
 /-- **Running a queue**, by coinduction: exchange the mailbox for an empty one, close the
 invariant, and run the task that was waiting, if any, with the coinduction hypothesis as the
 rule for running the queue. -/
-theorem poll : Poll W H run where
+theorem poll : Poll closedWp isQueue run where
   poll q := by
-    unfold W plainWp
-    refine gwp_cofix_indexed (A := Val) (I := fun q => iprop(□ H q)) (E := fun _ => S)
+    unfold closedWp plainWp
+    refine gwp_cofix_indexed (A := Val) (I := fun q => iprop(□ isQueue q)) (E := fun _ => domain)
       (e := fun q => hl(v(&run) v(&q))) (Φ := fun _ => ok)
       (fun g _ hg q => ?_) q
-    have useRun (v : Val) : □ H v ⊢ gwp S (dec D) ∅ g g S hl(v(&run) v(&v)) ok :=
+    have useRun (v : Val) :
+        □ isQueue v ⊢ gwp domain (dec slotDec) ∅ g g domain hl(v(&run) v(&v)) ok :=
       (hg v).trans gwp_base
-    show □ H q ⊢ pwp S (dec D) ∅ g S hl(v(&run) v(&q)) ok
+    show □ isQueue q ⊢ pwp domain (dec slotDec) ∅ g domain hl(v(&run) v(&q)) ok
     iintro #Hq
     icases Hq with ⟨%l,%h,#Hi⟩
     subst q
@@ -120,7 +121,7 @@ theorem poll : Poll W H run where
 
 /-- **Running a task**: the job of the task runs, with `poll` as the rule for running the
 queue. -/
-theorem call : Call W T where
+theorem call : Call closedWp isTask where
   call f a := by
     iintro ⟨%j,%hj,Hj⟩
     rcases hj with ⟨rfl,rfl⟩

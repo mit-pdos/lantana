@@ -103,9 +103,9 @@ inductive Form (Mask : Type m) (Expr Val : Type l) (A : Type a) (Code : Type l)
   /-- The persistence modality. -/
   | box (p : Form Mask Expr Val A Code El X)
   /-- The universal quantifier over the elements of the code `t`. -/
-  | all (t : Code) (p : El X t → Form Mask Expr Val A Code El X)
+  | «forall» (t : Code) (p : El X t → Form Mask Expr Val A Code El X)
   /-- The existential quantifier over the elements of the code `t`. -/
-  | ex (t : Code) (p : El X t → Form Mask Expr Val A Code El X)
+  | «exists» (t : Code) (p : El X t → Form Mask Expr Val A Code El X)
   /-- A ghost leaf: the ghost state `a` about the formula `p`, as a name. -/
   | ghost (a : A) (p : Form Mask Expr Val A Code El X)
   /-- A call leaf: the claim about the expression `e` at the mask `E` with the postcondition `Q`,
@@ -177,8 +177,8 @@ def Level.eval (G : Know) : Fm → IProp I B GF
   | .wand p q => iprop(Level.eval G p -∗ Level.eval G q)
   | .disj p q => iprop(Level.eval G p ∨ Level.eval G q)
   | .box p => iprop(□ Level.eval G p)
-  | .all _ p => iprop(∀ x, Level.eval G (p x))
-  | .ex _ p => iprop(∃ x, Level.eval G (p x))
+  | .«forall» _ p => iprop(∀ x, Level.eval G (p x))
+  | .«exists» _ p => iprop(∃ x, Level.eval G (p x))
   | .ghost a p => L.ghost a p
   | .call E e Q => floor (Rank.succ r) (G ⟨E, e, Q⟩)
 
@@ -192,8 +192,8 @@ theorem Level.fits_eval (G : Know) (p : Fm) : Fits (Rank.succ r) (L.eval G p) :=
   | wand _ _ ih jh => exact ih.wand jh
   | disj _ _ ih jh => exact ih.or jh
   | box _ ih => exact ih.intuitionistically
-  | all _ _ ih => exact Fits.forall ih
-  | ex _ _ ih => exact Fits.exists ih
+  | «forall» _ _ ih => exact Fits.forall ih
+  | «exists» _ _ ih => exact Fits.exists ih
   | ghost a p _ => exact L.fits_ghost a p
   | call E e Q _ => exact fits_floor
 

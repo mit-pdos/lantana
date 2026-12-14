@@ -33,7 +33,7 @@ theorem application_safe (es : List Exp) (σ : State)
     (steps : ([application init put run], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ e ∈ es, NotStuck (e, σ)) ∧
       (∀ v, es.head? = some (ofVal v) → v = hl_val(#37)) :=
-  pwp_adequacy_heap (S := S) (d := dec D) (φ := fun v => v = hl_val(#37))
+  pwp_adequacy_heap (S := domain) (d := dec slotDec) (φ := fun v => v = hl_val(#37))
     (application_wp start (packageJobs send pump counter adapter) poll) es σ steps
 
 end Modules.Mailbox

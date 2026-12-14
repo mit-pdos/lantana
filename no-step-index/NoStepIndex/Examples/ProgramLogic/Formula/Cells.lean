@@ -57,14 +57,15 @@ open KnotFactorial (factorial factorial_succ factV)
 
 /-- The claim of a task: the call `f #()` at the full mask, with the postcondition `True`. -/
 abbrev unitCall (f : Val) (_ : Unit) : C :=
-  Encoded.claim (L := L) full hl(v(&f) #()) (fun _ => Encoded.fact True)
+  Encoded.claim (L := level) full hl(v(&f) #()) (fun _ => Encoded.fact True)
 
 /-- The cell of tasks: `l` holds a value with the persistent claim of a task about it. -/
 abbrev taskCell (l : Loc) := makeCell l .unit unitCall
 
 /-- The claim of the factorial: the call `f #n` returns `#(factorial n)`. -/
 abbrev factCall (f : Val) (n : Nat) : C :=
-  Encoded.claim (L := L) full hl(v(&f) #(n)) (fun v => Encoded.fact (v = hl_val(#(factorial n))))
+  Encoded.claim (L := level) full hl(v(&f) #(n))
+    (fun v => Encoded.fact (v = hl_val(#(factorial n))))
 
 /-- The cell of the factorial: `l` holds a value with its claims at every argument. -/
 abbrev factCell (l : Loc) := makeCell l .nat factCall
@@ -72,7 +73,7 @@ abbrev factCell (l : Loc) := makeCell l .nat factCall
 /-- **`exchange l` is a known task**, from the handle of its cell, by coinduction for one claim:
 open the cell, exchange, close it with the claim being proved, and run the previous occupant. -/
 theorem exchange_known (l : Loc) :
-    (taskCell l).handle NSet.univ ⊢ K (unitCall (exchange l) ()) := by
+    (taskCell l).handle NSet.univ ⊢ known (unitCall (exchange l) ()) := by
   refine claims.known_fix_pure_step (S := domain) (J := ∅) (c := unitCall (exchange l) ())
     (e' := hl(xchg(#l, v(&(exchange l))) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG hself => ?_
@@ -97,7 +98,7 @@ theorem exchange_known (l : Loc) :
 /-- **The factorial through the cell is known at every argument**, from the handle of the cell:
 the recursive call is a claim of the global knowledge, run through the licence. -/
 theorem factorial_known (l : Loc) (n : Nat) :
-    (factCell l).handle NSet.univ ⊢ K (factCall (factV l) n) := by
+    (factCell l).handle NSet.univ ⊢ known (factCall (factV l) n) := by
   refine claims.known_intro_pure_step (S := domain) (J := ∅) (c := factCall (factV l) n)
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
   change (factCell l).handle NSet.univ ⊢ pwp domain (claims.dec G) (claims.iface ∅ G) ⊥ domain _
@@ -131,7 +132,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
     isplitl []
     · iapply Hf $$ %k
     iintro %v
-    isimp only [(Encoded.fact (L := L) (v = hl_val(#(factorial k)))).read G hG]
+    isimp only [(Encoded.fact (L := level) (v = hl_val(#(factorial k)))).read G hG]
     iintro %hv
     subst hv
     hl_pures
@@ -152,9 +153,9 @@ theorem factorial_run (l : Loc) (n : Nat) :
 
 /-- **Allocate the cell of the factorial**, at what is known, from a body that uses its handle. -/
 theorem install_fact (l : Loc) :
-    l ↦ factV l ⊢ fupd domain (claims.dec K) domain domain ((factCell l).handle NSet.univ) := by
+    l ↦ factV l ⊢ fupd domain (claims.dec known) domain domain ((factCell l).handle NSet.univ) := by
   iintro Hl
-  iapply (factCell l).inv_alloc_self L.global_known NSet.infinite_univ
+  iapply (factCell l).inv_alloc_self level.global_known NSet.infinite_univ
   iintro #H
   iexists factV l
   isplitl [Hl]
@@ -168,10 +169,10 @@ theorem install_fact (l : Loc) :
 theorem call_fact (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ wp full hl((!#l) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := by
-  show _ ⊢ pwp domain (claims.dec K) ∅ ⊥ domain _ _
+  show _ ⊢ pwp domain (claims.dec known) ∅ ⊥ domain _ _
   iintro #Hinv
   hl_bind
-  imod (factCell l).inv_acc L.global_known (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+  imod (factCell l).inv_acc level.global_known (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -180,16 +181,16 @@ theorem call_fact (l : Loc) (n : Nat) :
     · iexact Hl
     · iexact Hf
   imodintro
-  have known : K (factCall f n) ⊢ wp full hl(v(&f) #(n))
+  have exec : known (factCall f n) ⊢ wp full hl(v(&f) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := Encoded.execute _ _ _
-  iapply known
+  iapply exec
   iapply Hf $$ %n
 
 /-- **The knot computes the factorial**: allocate a cell, store the factorial through the cell
 into it, allocate its invariant and call its content at `#5`. -/
 theorem factorial_main :
     ⊢ wp full KnotFactorial.main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
-  show ⊢ pwp domain (claims.dec K) ∅ ⊥ domain KnotFactorial.main _
+  show ⊢ pwp domain (claims.dec known) ∅ ⊥ domain KnotFactorial.main _
   unfold KnotFactorial.main
   hl_bind
   iapply gwp_alloc
@@ -210,11 +211,11 @@ theorem factorial_main :
 theorem factorial_result (es : List Exp) (σ : State)
     (hsteps : ([KnotFactorial.main], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ e ∈ es, NotStuck (e, σ)) ∧ ∀ v, es.head? = some (ofVal v) → v = hl_val(#120) :=
-  pwp_adequacy_heap (S := domain) (d := claims.dec K) (φ := fun v => v = hl_val(#120))
+  pwp_adequacy_heap (S := domain) (d := claims.dec known) (φ := fun v => v = hl_val(#120))
     factorial_main es σ hsteps
 
 /-- `λ _, #()` is a known task. -/
-theorem skip_known : ⊢ K (unitCall skipV ()) :=
+theorem skip_known : ⊢ known (unitCall skipV ()) :=
   claims.known_intro_pure_step (S := domain) (J := ∅) (c := unitCall skipV ()) (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun _ _ => true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
@@ -222,10 +223,10 @@ theorem skip_known : ⊢ K (unitCall skipV ()) :=
 /-- **Run the occupant of the cell of tasks.** -/
 theorem run_cell (l : Loc) :
     (taskCell l).handle NSet.univ ⊢ wp full hl((!#l) #()) (fun _ => iprop(True)) := by
-  show _ ⊢ pwp domain (claims.dec K) ∅ ⊥ domain _ _
+  show _ ⊢ pwp domain (claims.dec known) ∅ ⊥ domain _ _
   iintro #H
   hl_bind
-  imod (taskCell l).inv_acc L.global_known (sub _) $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
+  imod (taskCell l).inv_acc level.global_known (sub _) $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -234,7 +235,7 @@ theorem run_cell (l : Loc) :
     · iexact Hl
     · iexact Hv
   imodintro
-  have call : K (unitCall v ()) ⊢ wp full hl(v(&v) #()) (fun _ => iprop(True)) :=
+  have call : known (unitCall v ()) ⊢ wp full hl(v(&v) #()) (fun _ => iprop(True)) :=
     Encoded.execute _ _ _
   iapply call
   iapply Hv $$ %()
@@ -242,14 +243,14 @@ theorem run_cell (l : Loc) :
 /-- **Allocate a cell, exchange once, run the occupant**, as a weakest precondition at what is
 known. -/
 theorem demo_closed : ⊢ wp full Foundations.Callback.demo (fun _ => iprop(True)) := by
-  show ⊢ pwp domain (claims.dec K) ∅ ⊥ domain Foundations.Callback.demo _
+  show ⊢ pwp domain (claims.dec known) ∅ ⊥ domain Foundations.Callback.demo _
   unfold Foundations.Callback.demo
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
   hl_pure
   hl_pure
-  imod (taskCell l).inv_alloc L.global_known NSet.infinite_univ $$ [Hl] with #H
+  imod (taskCell l).inv_alloc level.global_known NSet.infinite_univ $$ [Hl] with #H
   · iexists skipV
     isplitl [Hl]
     · iexact Hl
@@ -271,7 +272,7 @@ theorem demo_closed : ⊢ wp full Foundations.Callback.demo (fun _ => iprop(True
 theorem exchange_safe (es : List Exp) (σ : State)
     (hsteps : ([Foundations.Callback.demo], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ e ∈ es, NotStuck (e, σ) :=
-  (pwp_adequacy_heap (S := domain) (d := claims.dec K) (φ := fun _ => True)
+  (pwp_adequacy_heap (S := domain) (d := claims.dec known) (φ := fun _ => True)
     demo_closed es σ hsteps).1
 
 end Cells

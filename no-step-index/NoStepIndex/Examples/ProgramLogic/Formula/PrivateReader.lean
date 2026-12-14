@@ -23,7 +23,7 @@ result of a lower world imported by the level above (`Level.Above.import_plain`)
 
 | Statement | Here |
 |---|---|
-| the world of the library: base, propositions, domain | `Base`, `Logic`, `Meaning`, `S` |
+| the world of the library: base, propositions, domain | `Base`, `Logic`, `Meaning`, `domain` |
 | the reader, its call, the answer | `reader`, `readCall`, `answer` |
 | the private invariant | `body`, `cellInv` |
 | allocate the invariant | `cellInv_alloc` |
@@ -50,7 +50,7 @@ abbrev Meaning (T : Type → Type) : Type :=
   (r : Nat) → T (Carrier Base (Over T RegF) r) → Logic T
 
 /-- The domain of the library: the names below the rank `1`. -/
-abbrev S : NSet (IName Nat) := cut 1
+abbrev domain : NSet (IName Nat) := cut 1
 
 /-- The reader of the cell `x`: `λ _, !x`. -/
 def reader (x : Loc) : Val := hl_val(λ _, !#x)
@@ -68,17 +68,18 @@ abbrev body (T : Type → Type) (x : Loc) : Logic T := iprop(x ↦ hl_val(#42))
 abbrev cellInv (T : Type → Type) (x : Loc) : Logic T := invP NSet.univ (body T x) (r := 0)
 
 /-- The names of the private invariant are in the domain. -/
-theorem sub : NSet.Subset (nspace 0 NSet.univ) S := nspace_subset_cut (Rank.lt_succ 0)
+theorem sub : NSet.Subset (nspace 0 NSet.univ) domain := nspace_subset_cut (Rank.lt_succ 0)
 
 variable {T : Type → Type} (D : Meaning T) (x : Loc)
 
 /-- **Allocate the private invariant**, at every decoder, from the cell. -/
-theorem cellInv_alloc : body T x ⊢ fupd S (dec D) S S (cellInv T x) :=
+theorem cellInv_alloc : body T x ⊢ fupd domain (dec D) domain domain (cellInv T x) :=
   invP_alloc (P := body T x) (D := D) NSet.infinite_univ sub
 
 /-- **The call of the reader returns `#42`**, at every decoder: open the private invariant, load,
 close. -/
-theorem read : cellInv T x ⊢ pwp S (dec D) ∅ ⊥ S (readCall x) (fun v => iprop(⌜answer v⌝)) := by
+theorem read :
+    cellInv T x ⊢ pwp domain (dec D) ∅ ⊥ domain (readCall x) (fun v => iprop(⌜answer v⌝)) := by
   unfold readCall
   iintro #H
   hl_rec

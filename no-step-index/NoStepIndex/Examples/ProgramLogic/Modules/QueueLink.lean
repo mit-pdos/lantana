@@ -61,7 +61,7 @@ open Foundations.Callback (exchange)
 
 /-- **The facade of the jobs on the queue**: `packageJobs`, at the queue's `send` and at the
 three providers made by its registration rule. -/
-theorem jobs : Jobs W H putV runTaskV :=
+theorem jobs : Jobs closedWp isQueue putV runTaskV :=
   packageJobs send (registerPump registration) (registerCounter registration)
     (registerAdapter registration)
 
@@ -71,15 +71,15 @@ theorem application_safe (es : List Exp) (σ : State)
     (steps : ([application initV putV runTaskV], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ e ∈ es, NotStuck (e, σ)) ∧
       (∀ v, es.head? = some (ofVal v) → v = hl_val(#37)) :=
-  pwp_adequacy_heap (S := domain) (d := claims.dec K) (φ := fun v => v = hl_val(#37))
-    (application_wp start jobs poll) es σ steps
+  pwp_adequacy_heap (S := domain) (d := claims.dec FormulaWorld.known)
+    (φ := fun v => v = hl_val(#37)) (application_wp start jobs poll) es σ steps
 
 /-- **Put the registered client of the jobs into a queue**, from the handle alone: `batch` on `q`
 is a task by registration (`registerBatch`), with the providers made by registration. -/
 theorem scheduleBatch (q : Val) (Φ : Val → Logic) :
-    iprop(□ H q ∗ Φ hl_val(#())) ⊢
-      W hl(v(&putV) v(&q) v((&(batch putV runTaskV), &q))) Φ := by
-  have ready : □ H q ⊢ T K (batch putV runTaskV) q :=
+    iprop(□ isQueue q ∗ Φ hl_val(#())) ⊢
+      closedWp hl(v(&putV) v(&q) v((&(batch putV runTaskV), &q))) Φ := by
+  have ready : □ isQueue q ⊢ isTask FormulaWorld.known (batch putV runTaskV) q :=
     registerBatch registration (registerPump registration) (registerCounter registration)
       (registerAdapter registration) q
   iintro ⟨#Hq, HΦ⟩
@@ -93,15 +93,15 @@ theorem scheduleBatch (q : Val) (Φ : Val → Logic) :
 
 /-- **Launch the relay pair** on the queue: `Relay.schedule`, at the indexed rule of the queue and
 its `send`. -/
-theorem relay : Relay.Schedule W H putV runTaskV :=
+theorem relay : Relay.Schedule closedWp isQueue putV runTaskV :=
   Relay.schedule groupRegistration send
 
 /-- **Put the callback that stores itself in a cell into a queue**, from the handle of its cell:
 `exchange x` is a known task, proved against the global knowledge directly
 (`FormulaWorld.Cells.exchange_known`), and `send` takes it. -/
 theorem scheduleExchange (q : Val) (x : Loc) (Φ : Val → Logic) :
-    iprop(□ H q ∗ (Cells.taskCell x).handle NSet.univ ∗ Φ hl_val(#())) ⊢
-      W hl(v(&putV) v(&q) v((&(exchange x), #()))) Φ :=
+    iprop(□ isQueue q ∗ (Cells.taskCell x).handle NSet.univ ∗ Φ hl_val(#())) ⊢
+      closedWp hl(v(&putV) v(&q) v((&(exchange x), #()))) Φ :=
   (sep_mono_right (sep_mono_left (Cells.exchange_known x))).trans
     (send.send q (exchange x) hl_val(#()) Φ)
 

@@ -17,7 +17,7 @@ where a plain weakest precondition occurs, and against any ambient interface `J`
   (`Claims.valid_of_plain`): a real step is taken before the licence of the knowledge is used,
   which is the guard of validity. A plain weakest precondition at every global knowledge gives a
   known claim (`Claims.known_of_plain`), and so does one over a smaller world that every global
-  world extends (`Claims.known_of_subworld`): a claim proved in a lower world is known in this
+  world extends (`Claims.known_of_subWorld`): a claim proved in a lower world is known in this
   one.
 * **When the two are equivalent.** A known claim is a plain weakest precondition at what is
   known (`Claims.known_pwp`). Conversely, the plain weakest precondition at what is known gives
@@ -42,7 +42,7 @@ invariant; *eliminating* it is using it, once it is taken out.
 | Position | Proposition | Introduction | Elimination |
 |---|---|---|---|
 | positive | `K c` | `known_intro`, `known_of_plain` | `known_pwp` |
-| negative | `K c -∗ P` | `negative_intro` | `negative_elim`, `negative_elim_subworld` |
+| negative | `K c -∗ P` | `negative_intro` | `negative_elim`, `negative_elim_subWorld` |
 | mixed | `K a -∗ K b` | `mixed_intro`, `mixed_intro_plain` | `mixed_elim` |
 
 | Rule | Statement |
@@ -53,7 +53,7 @@ invariant; *eliminating* it is using it, once it is taken out.
 | `known_consequence` | `K c ⊢ K c'` if `c'` weakens the postcondition of `c` at every global `G` |
 | `negative_intro` | `(W c -∗ P) ⊢ (K c -∗ P)` |
 | `negative_elim` | `(K c -∗ P) ⊢ (D -∗ P)` if `D ⊢ K c` |
-| `negative_elim_subworld` | the same, `D` a plain weakest precondition over a smaller world |
+| `negative_elim_subWorld` | the same, `D` a plain weakest precondition over a smaller world |
 | `mixed_intro` | `F ⊢ K a -∗ K b` if `F ∗ G a` gives the validity of `b` at every global `G` |
 | `mixed_intro_plain` | `(W a -∗ W b) ⊢ (K a -∗ K b)` if `W b ⊢ K b` |
 | `mixed_elim` | `(K a -∗ K b) ⊢ (D -∗ W b)` if `D ⊢ K a` |
@@ -106,7 +106,7 @@ over a smaller world `(S₀, d)`, at a smaller mask and a stronger postcondition
 claim `c` if every global world extends `(S₀, d)` and the postcondition entails that of `c` at
 every global knowledge: the decoders at the global knowledges may disagree on the invariants
 outside `S₀`. (The family is explicit, as for `Claims.gwp_run`.) -/
-theorem known_of_subworld {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP}
+theorem known_of_subWorld {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP}
     (hw : ∀ G, A.Global S ∅ G → SubWorld S₀ d S (A.dec G))
     (hE : NSet.Subset E (A.mask c))
     (hq : ∀ G, A.Global S ∅ G → ∀ v, Φ v ⊢ A.post G c v) :
@@ -163,13 +163,13 @@ theorem negative_elim (P : PROP) {D : PROP} (h : D ⊢ A.known S J c) :
 variable (A) in
 /-- **Elimination in a negative position, by a smaller world.** A proposition that takes the
 known claim `c` takes a plain weakest precondition of its expression over a smaller world that
-every global world extends (`negative_elim`, `known_of_subworld`). -/
-theorem negative_elim_subworld (P : PROP) {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP}
+every global world extends (`negative_elim`, `known_of_subWorld`). -/
+theorem negative_elim_subWorld (P : PROP) {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP}
     (hw : ∀ G, A.Global S ∅ G → SubWorld S₀ d S (A.dec G))
     (hE : NSet.Subset E (A.mask c))
     (hq : ∀ G, A.Global S ∅ G → ∀ v, Φ v ⊢ A.post G c v) :
     (A.known S ∅ c -∗ P) ⊢ (pwp S₀ d ∅ ⊥ E (A.expr c) Φ -∗ P) :=
-  negative_elim P (known_of_subworld A hw hE hq)
+  negative_elim P (known_of_subWorld A hw hE hq)
 
 /-! ## A claim in a mixed position -/
 

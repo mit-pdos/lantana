@@ -141,7 +141,7 @@ def Form.OneSign {Mask : Type m} {Expr Val : Type l} {A : Type a} {Code : Type l
   | d, .sep p q | d, .disj p q => Form.OneSign d p ∧ Form.OneSign d q
   | d, .wand p q => Form.OneSign d.flip p ∧ Form.OneSign d q
   | d, .box p => Form.OneSign d p
-  | d, .all _ p | d, .ex _ p => ∀ x, Form.OneSign d (p x)
+  | d, .«forall» _ p | d, .«exists» _ p => ∀ x, Form.OneSign d (p x)
   | d, .call _ _ Q => d = out ∧ ∀ v, Form.OneSign d (Q v)
 
 section
@@ -192,8 +192,8 @@ def view (d : Direction) : Fm → IProp I B GF
   | .wand p q => iprop(view d.flip p -∗ view d q)
   | .disj p q => iprop(view d p ∨ view d q)
   | .box p => iprop(□ view d p)
-  | .all _ p => iprop(∀ x, view d (p x))
-  | .ex _ p => iprop(∃ x, view d (p x))
+  | .«forall» _ p => iprop(∀ x, view d (p x))
+  | .«exists» _ p => iprop(∃ x, view d (p x))
   | .ghost a p => L.ghost a p
   | .call E e Q => s.read d ⟨E, e, Q⟩ (fun v => view d (Q v))
 
@@ -204,7 +204,7 @@ def Obligations (d : Direction) : Fm → Prop
   | .sep p q | .disj p q => Obligations d p ∧ Obligations d q
   | .wand p q => Obligations d.flip p ∧ Obligations d q
   | .box p => Obligations d p
-  | .all _ p | .ex _ p => ∀ x, Obligations d (p x)
+  | .«forall» _ p | .«exists» _ p => ∀ x, Obligations d (p x)
   | .call E e Q => s.need d ⟨E, e, Q⟩ ∧ ∀ v, Obligations d (Q v)
 
 /-- The obligations hold when the condition of the strategy holds at every claim. -/
@@ -215,7 +215,7 @@ theorem obligations_of_need (h : ∀ d c, s.need d c) (d : Direction) (p : Fm) :
   | sep _ _ ih jh | disj _ _ ih jh => exact ⟨ih d, jh d⟩
   | wand _ _ ih jh => exact ⟨ih d.flip, jh d⟩
   | box _ ih => exact ih d
-  | all _ _ ih | ex _ _ ih => exact fun x => ih x d
+  | «forall» _ _ ih | «exists» _ _ ih => exact fun x => ih x d
   | call _ _ _ ih => exact ⟨h d _, fun v => ih v d⟩
 
 /-- The obligations of a formula of one sign hold when the condition of the strategy holds
@@ -227,7 +227,7 @@ theorem obligations_of_oneSign (h : ∀ c, s.need out c) (d : Direction) (p : Fm
   | sep _ _ ih jh | disj _ _ ih jh => exact ⟨ih d hp.1, jh d hp.2⟩
   | wand _ _ ih jh => exact ⟨ih d.flip hp.1, jh d hp.2⟩
   | box _ ih => exact ih d hp
-  | all _ _ ih | ex _ _ ih => exact fun x => ih x d (hp x)
+  | «forall» _ _ ih | «exists» _ _ ih => exact fun x => ih x d (hp x)
   | call E e Q ih => exact ⟨hp.1 ▸ h ⟨E, e, Q⟩, fun v => ih v d (hp.2 v)⟩
 
 variable [InvIn GF (Form Mask Expr Val A Code El)]
@@ -258,11 +258,11 @@ theorem sound {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
     cases d
     · exact intuitionistically_mono (ih out ok)
     · exact intuitionistically_mono (ih into ok)
-  | all t p ih =>
+  | «forall» t p ih =>
     cases d
     · exact forall_mono fun x => ih x out (ok x)
     · exact forall_mono fun x => ih x into (ok x)
-  | ex t p ih =>
+  | «exists» t p ih =>
     cases d
     · exact exists_mono fun x => ih x out (ok x)
     · exact exists_mono fun x => ih x into (ok x)
@@ -359,7 +359,7 @@ theorem direction_independent (d : Direction) (p : Fm) :
   | sep p q ih jh | disj p q ih jh => rw [Strategy.view, Strategy.view, ih d, jh d]
   | wand p q ih jh => rw [Strategy.view, Strategy.view, ih d.flip, ih out.flip, jh d]
   | box p ih => rw [Strategy.view, Strategy.view, ih d]
-  | all t p ih | ex t p ih =>
+  | «forall» t p ih | «exists» t p ih =>
     have e : (fun x => (Strategy.wp L).view d (p x)) = fun x => (Strategy.wp L).view out (p x) :=
       funext fun x => ih x d
     rw [Strategy.view, Strategy.view, e]
@@ -420,7 +420,7 @@ theorem view_changeKnowledge {k : I} [ProgramRank I B GF State Val k] [RankLe k 
   | sep p q ih jh | disj p q ih jh => rw [view, Level.eval, ih d, jh d]
   | wand p q ih jh => rw [view, Level.eval, ih d.flip, jh d]
   | box p ih => rw [view, Level.eval, ih d]
-  | all t p ih | ex t p ih =>
+  | «forall» t p ih | «exists» t p ih =>
     have e : (fun x => (changeKnowledge (L := L) G H).view d (p x)) = fun x => L.eval H (p x) :=
       funext fun x => ih x d
     rw [view, Level.eval, e]
