@@ -168,7 +168,7 @@ theorem wpPre_mono_world {S' : NSet Nm} {d' : K → PROP}
 not a value, together with a frame `F`, is a step of `ctx e` at the same mask: the family may
 change as long as every reduct of `e` with the frame is carried to the reduct in the context
 (`hW`) and the forked threads are carried over (`hfork`). This is bind of a step of the program
-(`bindClo_wpStep`, `gwp_bind_guarded`, where `F` is the continuation). -/
+(`bindClo_wpStep`, where `F` is the continuation). -/
 theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {W' : NSet Nm × Expr × (Val → PROP) → PROP}
     {Ψ : Val → PROP} {F : PROP} (he : toVal e = none)
     (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E, ctx e₂, Φ)) (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S, e, Φ)) :
@@ -218,9 +218,7 @@ theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val 
   · iexact H
   · iempintro
 
-/-- A pure step into any family (`wpPre_lift_pure_det_step` without the masked update): in a proof
-by coinduction (`pwp_coind_bot`) a candidate family is a post-fixed point of the step
-(`wpPre_wpStep`) at a configuration that takes a pure step into it. -/
+/-- A pure step into any family (`wpPre_lift_pure_det_step` without the masked update). -/
 theorem wpPre_pure_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → PROP} (hpure : e₁ -ᵖ-> e₂) :
     W (E, e₂, Φ) ⊢ wpPre S d W (E, e₁, Φ) :=
   fupd_intro.trans <| wpPre_lift_pure_det_step

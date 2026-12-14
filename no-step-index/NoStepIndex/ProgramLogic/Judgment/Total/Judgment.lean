@@ -242,12 +242,10 @@ variable {J : Iface PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) �
 
 omit [BIAffine PROP] in
 /-- Total correctness gives the weakest precondition against any interface, at any hypotheses:
-the total weakest precondition is closed under one step of the program (`twp_unfold`), so it is
-below `pwp` at the empty hypothesis (`pwp_coind_bot`). -/
+`gwp` is a pre-fixed point of the step functional of the program (`wpPre_gwp_fold`), and `twp`
+is below every one (`twp_ind`). -/
 theorem twp_gwp : twp S d E e Φ ⊢ gwp S d J r g E e Φ :=
-  (pwp_coind_bot (X := fun a => twp S d a.1 a.2.1 a.2.2) fun ⟨_, _, _⟩ =>
-    twp_unfold.1.trans wpPre_wpStep).trans
-    (gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim)
+  twp_ind (X := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
 end twpGwp
 
