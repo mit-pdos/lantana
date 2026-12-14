@@ -5,7 +5,9 @@ has been carried out. It rests on a read-only investigation of the tree at `8a4f
 (`agent/no-step-index-theory`): an import graph, a survey of which declaration uses which, the
 history of each file, and ten readings that covered every file of the package and every document.
 The per-file verdicts and the lists of declarations are in
-[`no-step-index-cleanup-inventory.md`](no-step-index-cleanup-inventory.md).
+[`no-step-index-cleanup-inventory.md`](no-step-index-cleanup-inventory.md). The owner decided on
+2026-12-14 (§9), and [`no-step-index-cleanup-handoff.md`](no-step-index-cleanup-handoff.md) is the
+starting point for carrying the plan out.
 
 Paths are relative to `no-step-index/NoStepIndex/` unless they start with `docs/`, `scripts/` or
 `no-step-index/`. Line numbers are those of `8a4f3bca`. Sizes after the cleanup are estimates.
@@ -433,7 +435,10 @@ are where care is needed.
 
 ## 9. Decisions that are yours
 
-Each has my recommendation. Decisions 1 to 7 fix what the package contains; 8 to 17 are smaller.
+**Decided by the owner on 2026-12-14: all seventeen as recommended.** The column "If you decide
+otherwise" records the alternatives and is not to be done.
+
+Decisions 1 to 7 fix what the package contains; 8 to 17 are smaller.
 
 | # | Question | Recommendation | If you decide otherwise |
 |---|---|---|---|

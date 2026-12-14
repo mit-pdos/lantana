@@ -499,14 +499,19 @@ or `pwp_weaken_cut_dec`.
 
 ## 7. The data
 
-The surveys behind this inventory are not in the repository. They are rebuilt in a few minutes:
+The surveys behind this inventory are rebuilt by `docs/cleanup/tools/survey.sh` on a built tree:
 
-- the import graph: the `import` lines of the 226 modules, with transitive closures;
-- the survey of uses: a Lean script that runs with `lake env lean --run` in `no-step-index/` and
-  prints, for each of the 5,340 declarations of the package, its kind, module and lines, and the
-  number of other declarations that use it in the theory, in the examples and in its own module;
-- a search of each "unused" name in the sources with comments removed;
-- the history of each file: the round in which it entered and the lines changed in each round.
+- the import graph (`tools/graph.py`): the `import` lines of the 226 modules, with transitive
+  closures;
+- the survey of uses (`tools/Usage.lean`): for each of the 5,340 declarations of the package, its
+  kind, module and lines, and the number of other declarations that use it in the theory, in the
+  examples and in its own module;
+- a search of each "unused" name in the sources with comments removed (`tools/mentions.py`);
+- the kept set against the graph (`tools/kept-set.py`, with the lists `tools/drop-theory.txt` and
+  `tools/drop-examples.txt`).
+
+The round in which each file entered is read from `git log --follow`. The ten readings that this
+inventory condenses are in [`readings/`](readings/README.md).
 
 Their blind spots: anonymous `example` blocks (198 in the package), `rfl` lemmas that `simp` uses,
 instances reached only by instance search, macros and notations. At `8a4f3bca` the survey reports
