@@ -26,11 +26,10 @@ instance search.
 **The short names.** `Mask` and `full`: the masks below the rank `1` and the full one; `El`: the
 elements of the binder codes; `parts`, `sig`: the fragments and the signature; `U`: the formulas;
 `GF`: the ghost state, invariants whose names are formulas; `Logic`: the propositions; `Raw`: the
-carrier of the rank `0`; `F`: the formulas of the rank `0`; `C`: the claims; `Know`: the
-knowledges; `algebras`, `level`: the algebras and the level; `domain`: its domain, the names
-below the rank `1`; `claims`: its claims; `Global`: a global knowledge; `known`: what is known;
-`wp`: the weakest precondition at what is known; `sub N`: a namespace of the rank `0` is in the
-domain.
+carrier of the rank `0`; `C`: the claims; `Know`: the knowledges; `algebras`, `level`: the
+algebras and the level; `domain`: its domain, the names below the rank `1`; `claims`: its claims;
+`Global`: a global knowledge; `known`: what is known; `wp`: the weakest precondition at what is
+known; `sub N`: a namespace of the rank `0` is in the domain.
 
 **What the examples share.** `task f a` is the claim of a task: the call `f a` at the full mask,
 with the postcondition `True`, a code of a fact. `pt x v` codes the points-to `x ↦ v`, a native
@@ -41,7 +40,7 @@ the claims `c f a` over the elements `a` of the type `A`; its meaning is stated
 | Statement | Here |
 |---|---|
 | the masks, the binder codes, the signature | `Mask`, `full`, `El`, `parts`, `sig` |
-| the world, its level and its claims | `Base`, `U`, `GF`, `Logic`, `F`, `C`, `level`, `claims` |
+| the world, its level and its claims | `Base`, `U`, `GF`, `Logic`, `C`, `level`, `claims` |
 | the fragments installed at the level | `instHandlesLevel`, `instConnectivesLevel` |
 | what is known, and the weakest precondition at what is known | `known`, `wp` |
 | the claim of a task | `task` |
@@ -90,9 +89,6 @@ abbrev Logic : Type 1 := IProp Ordinal.{0} Base GF
 
 /-- The carrier of the rank `0`. -/
 abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
-
-/-- The formulas of the rank `0`. -/
-abbrev F : Type 1 := U Raw
 
 /-- The claims. -/
 abbrev C : Type 1 := Claim Mask Exp Val sig Raw
