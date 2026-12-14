@@ -56,18 +56,7 @@ variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signatur
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   {r : I}
 
-set_option hygiene false in
-/-- The formulas of the rank `r`. -/
-local notation "Fm" => Form Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The claims of the rank `r`. -/
-local notation "Cl" => Claim Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The propositions parametric in a knowledge of the rank `r`. -/
-local notation "PredK" =>
-  (Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) → IProp I B GF
+open Formula.Notation
 
 /-- A code at the level `L`: a formula, its meaning, and the proof that the formula reads as the
 meaning at every global knowledge. -/

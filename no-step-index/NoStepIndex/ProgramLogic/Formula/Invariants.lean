@@ -61,13 +61,7 @@ variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signatur
   [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)]
   {r : I}
 
-set_option hygiene false in
-/-- The formulas of the rank `r`. -/
-local notation "Fm" => Form Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+open Formula.Notation
 
 variable {N : Name → Prop} {E : NSet (IName I)}
 

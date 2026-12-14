@@ -82,9 +82,7 @@ variable {I : Type (d + 1)} [Rank I] {Mask : Type (d + 1)} {Expr Val : Type d}
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   [Connectives L (Ty.El (T := T))]
 
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+open Formula.Notation
 
 /-- An existential quantifier over the lifting of a type is one over the type. -/
 private theorem exists_uLift {V : Type d} (Φ : V → IProp I B GF) :

@@ -90,13 +90,7 @@ variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signatur
   {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   {r : I}
 
-set_option hygiene false in
-/-- The claims of the rank `r`. -/
-local notation "Cl" => Claim Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+open Formula.Notation
 
 /-! ## Leaves, and the handle of a code -/
 
@@ -113,7 +107,7 @@ theorem moves_call {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ
   Moves.claim hc
 
 /-- **A code with its meaning stated** moves where the code does. -/
-theorem moves_stated {p : Encoded L} {P : Know → IProp I B GF} {h : p.pred = P}
+theorem moves_stated {p : Encoded L} {P : PredK} {h : p.pred = P}
     (hp : Moves s p.pred) : Moves s (p.stated P h).pred :=
   h ▸ hp
 

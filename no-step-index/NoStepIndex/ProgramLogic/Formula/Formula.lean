@@ -168,6 +168,33 @@ theorem Form.native_ne_put {Mask : Type m} {Expr Val : Type l} {S : Signature.{x
   subst hi
   exact nofun
 
+/-! ## Notation
+
+The formulas, the claims and the knowledges of the rank `r`, and the propositions parametric in a
+knowledge, in a section whose variables have the names of the section `Level` below. A section
+opens them with `open Formula.Notation`. -/
+
+namespace Notation
+
+set_option hygiene false in
+/-- The formulas of the rank `r`. -/
+scoped notation "Fm" => Form Mask Expr Val S (Carrier B GF r)
+
+set_option hygiene false in
+/-- The claims of the rank `r`. -/
+scoped notation "Cl" => Claim Mask Expr Val S (Carrier B GF r)
+
+set_option hygiene false in
+/-- The knowledges of the rank `r`. -/
+scoped notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+
+set_option hygiene false in
+/-- The propositions parametric in a knowledge of the rank `r`. -/
+scoped notation "PredK" =>
+  (Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) → IProp I B GF
+
+end Notation
+
 /-! ## A level -/
 
 section Level
@@ -207,17 +234,7 @@ variable {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   [∀ X, UCMRA (GF X)]
 variable {r : I} (L : Level Mask Expr Val S B GF r)
 
-set_option hygiene false in
-/-- The formulas of the rank `r`. -/
-local notation "Fm" => Form Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The claims of the rank `r`. -/
-local notation "Cl" => Claim Mask Expr Val S (Carrier B GF r)
-
-set_option hygiene false in
-/-- The knowledges of the rank `r`. -/
-local notation "Know" => Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF
+open Formula.Notation
 
 /-! ### Reading a formula -/
 
