@@ -16,11 +16,11 @@ is named `tok`. This file gives:
   composable or keeps the names of a library when every instance does (`Iface.persFrame_family`,
   `Iface.maskMono_family`, `Iface.notValue_family`, `Iface.composable_family`,
   `Iface.keepsNames_family`);
-* the family as a call specification (`CallSpec.family`, `CallSpec.family_spec`,
-  `CallSpec.family_intro`), first order or framing persistent propositions when every instance is
-  or does (`CallSpec.firstOrder_family`, `CallSpec.persFrame_family`), whose interface is the
-  family of the interfaces (`CallSpec.iface_family`, `CallSpec.iface_family_le`,
-  `CallSpec.family_iface_le`); the shifts of the instances give a shift of the family
+* the family as a call specification (`CallSpec.family`,
+  `NoStepIndex/ProgramLogic/Judgment/CallSpec.lean`), first order or framing persistent
+  propositions when every instance is or does (`CallSpec.firstOrder_family`,
+  `CallSpec.persFrame_family`), whose interface is the family of the interfaces
+  (`CallSpec.iface_family`, `CallSpec.iface_family_le`, `CallSpec.family_iface_le`); the shifts of the instances give a shift of the family
   (`CallSpec.Shift.family`);
 * implementations of the instances, with persistent per-instance handles and a lookup that turns
   the handles of the family and a token into the handle of the instance under a masked update,
@@ -50,8 +50,7 @@ handles of the registered instances, from which the lookup takes them (`NoStepIn
 the static lock and task queue of `Examples/ProgramLogic/Static/`, the code table of
 `Examples/ProgramLogic/Tokens/Closures.lean`). Statically, as what is known: claims about stored code are a
 knowledge whose licence is the family, over that knowledge, of the specifications of single runs
-(`Claims.runSpec`, `NoStepIndex/ProgramLogic/Knowledge/Claims.lean`); a consistent knowledge implements its
-own licence with no handle (`Claims.Consistent.impl`).
+(`Claims.runSpec`, `NoStepIndex/ProgramLogic/Knowledge/Claims.lean`).
 
 Fitting in the tower is in `NoStepIndex/ProgramLogic/Level/Licence.lean`. -/
 
@@ -148,29 +147,6 @@ variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _}
 variable {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Q : Val → PROP}
 
 variable {H : Type _} {tok : H → PROP}
-
-/-- The call specification of a family over tokens: a call of `C h` for some instance `h` whose
-token `tok h` is given. The instances `h : H` are first-order data (no run-time handle occurs in
-the specification); the token says that `h` is a registered instance. -/
-def family (tok : H → PROP) (C : H → CallSpec PROP Nm Expr Val) : CallSpec PROP Nm Expr Val where
-  spec W E e Q := iprop(∃ h, tok h ∗ (C h).spec W E e Q)
-  mono _ _ hW E e Q := exists_mono fun h => sep_mono_right ((C h).mono hW E e Q)
-  wand W E e Q Q' := sep_exists_right.1.trans <| exists_mono fun h =>
-    sep_assoc.1.trans (sep_mono_right ((C h).wand W E e Q Q'))
-  not_value W E e Q := exists_elim fun h =>
-    (sep_mono_right ((C h).not_value W E e Q)).trans sep_elim_right
-  mask_mono W E E' e Q hE := exists_mono fun h => sep_mono_right ((C h).mask_mono W E E' e Q hE)
-
-/-- A call of the family satisfies the call specification of some instance whose token is
-given. -/
-theorem family_spec {C : H → CallSpec PROP Nm Expr Val} :
-    (family tok C).spec W E e Q = iprop(∃ h, tok h ∗ (C h).spec W E e Q) :=
-  rfl
-
-/-- A call of the instance `h`, with its token, is a call of the family. -/
-theorem family_intro {C : H → CallSpec PROP Nm Expr Val} {h : H} :
-    tok h ∗ (C h).spec W E e Q ⊢ (family tok C).spec W E e Q :=
-  exists_intro (Ψ := fun h => iprop(tok h ∗ (C h).spec W E e Q)) h
 
 /-- A family of first-order call specifications is first order. -/
 instance firstOrder_family {C : H → CallSpec PROP Nm Expr Val} [hC : ∀ h, (C h).FirstOrder] :

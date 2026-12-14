@@ -9,13 +9,16 @@ under evaluation contexts (`CallSpec.iface`, `CallSpec.iface_eq`, `CallSpec.ifac
 interface is composable (`CallSpec.composable_iface`) and has no operation at a value
 (`CallSpec.notValue_iface`).
 
+The family over tokens `CallSpec.family tok C` is a call of `C h` for some instance `h` whose
+token `tok h` is given (`CallSpec.family_spec`, `CallSpec.family_intro`); the licence of a
+knowledge is one (`Claims.runSpec`, `ProgramLogic/Knowledge/Claims.lean`).
+
 The algebra: the empty specification and unions, whose interfaces are the empty interface and
 the unions of the interfaces (`CallSpec.iface_empty`, `CallSpec.iface_union`, and the
 containments `CallSpec.iface_le_union_left`, …, and `CallSpec.iface_le_of_spec`); *first-order*
 specifications, which take no callback (`CallSpec.FirstOrder`); and specifications that *frame
 persistent propositions* (`CallSpec.PersFrame`, so their interfaces do,
-`CallSpec.persFrame_iface`). The rule of a call is in `NoStepIndex/ProgramLogic/Judgment/Call.lean`;
-linking a call specification in `NoStepIndex/ProgramLogic/Judgment/Link.lean`. -/
+`CallSpec.persFrame_iface`). The rule of a call is in `ProgramLogic/Judgment/Call.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -134,6 +137,45 @@ theorem iface_intro {W : NSet Nm × Expr × (Val → PROP) → PROP} :
 end CallSpec
 
 end
+
+/-! ## Families of call specifications over tokens -/
+
+namespace CallSpec
+
+section family
+
+variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _}
+  [Language Expr State Obs Val]
+
+variable {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Q : Val → PROP}
+
+variable {H : Type _} {tok : H → PROP}
+
+/-- The call specification of a family over tokens: a call of `C h` for some instance `h` whose
+token `tok h` is given. The instances `h : H` are first-order data. -/
+def family (tok : H → PROP) (C : H → CallSpec PROP Nm Expr Val) : CallSpec PROP Nm Expr Val where
+  spec W E e Q := iprop(∃ h, tok h ∗ (C h).spec W E e Q)
+  mono _ _ hW E e Q := exists_mono fun h => sep_mono_right ((C h).mono hW E e Q)
+  wand W E e Q Q' := sep_exists_right.1.trans <| exists_mono fun h =>
+    sep_assoc.1.trans (sep_mono_right ((C h).wand W E e Q Q'))
+  not_value W E e Q := exists_elim fun h =>
+    (sep_mono_right ((C h).not_value W E e Q)).trans sep_elim_right
+  mask_mono W E E' e Q hE := exists_mono fun h => sep_mono_right ((C h).mask_mono W E E' e Q hE)
+
+/-- A call of the family satisfies the call specification of some instance whose token is
+given. -/
+theorem family_spec {C : H → CallSpec PROP Nm Expr Val} :
+    (family tok C).spec W E e Q = iprop(∃ h, tok h ∗ (C h).spec W E e Q) :=
+  rfl
+
+/-- A call of the instance `h`, with its token, is a call of the family. -/
+theorem family_intro {C : H → CallSpec PROP Nm Expr Val} {h : H} :
+    tok h ∗ (C h).spec W E e Q ⊢ (family tok C).spec W E e Q :=
+  exists_intro (Ψ := fun h => iprop(tok h ∗ (C h).spec W E e Q)) h
+
+end family
+
+end CallSpec
 
 /-! ## The algebra of call specifications -/
 
