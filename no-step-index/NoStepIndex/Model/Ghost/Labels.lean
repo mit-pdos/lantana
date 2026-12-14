@@ -156,7 +156,7 @@ instance stratified_pEmpty {I : Type u} [Rank I] {B : Type v} [UCMRA B]
 abbrev NoLabels : Type u → Type u := fun _ => PEmpty
 
 /-- The interpretation with no names: there is no name to interpret. It is stratified
-(`stratified_pEmpty`), so `⟨noLabelDec⟩` is an instance `LabelGS I B GF NoLabels`. -/
+(`stratified_pEmpty`). -/
 def noLabelDec {I : Type u} [Rank I] {B : Type v} [UCMRA B]
     {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] :
     (r : I) → NoLabels (Carrier B GF r) → IProp I B GF :=
@@ -167,20 +167,6 @@ theorem native_exact {I : Type u} [Rank I] {B : Type v} [UCMRA B]
     {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {P : IProp I B GF} :
     Storable noLabelDec r P ↔ Fits r P :=
   storable_iff.trans (or_iff_left fun ⟨u, _⟩ => nomatch u)
-
-/-! ## The decoder of a development -/
-
-/-- The interpretation of the names of a development: the one decoder that every statement of
-the development uses. A development has one signature of names, which the world determines. -/
-class LabelGS (I : Type u) [Rank I] (B : Type v) [UCMRA B]
-    (GF : Type (max u v) → Type (max u v)) [∀ X, UCMRA (GF X)]
-    (U : outParam (Type (max u v) → Type (max u v))) where
-  /-- The interpretation of the names. -/
-  interp : (r : I) → U (Carrier B GF r) → IProp I B GF
-  /-- The interpretation is stratified: a name of rank `r` fits at `Rank.succ r`. -/
-  [stratified : Stratified interp]
-
-attribute [instance] LabelGS.stratified
 
 end NoStepIndex
 
