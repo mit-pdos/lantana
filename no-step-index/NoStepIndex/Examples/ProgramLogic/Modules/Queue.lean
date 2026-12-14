@@ -13,10 +13,10 @@ registration rule (`Examples/ProgramLogic/Modules/QueueRegistration.lean`) and i
 (`Examples/ProgramLogic/Modules/QueueLink.lean`), it is where the formula language appears in the
 modules verified apart.
 
-**The tasks are claims.** The claim of a task (`task f a`) is about the call `f a`, at the full
-mask, with the postcondition `True`; it is the claim of a family of codes (`Encoded.claim`). At a
-knowledge `G`, a task is a claim of `G`: `isTask G f a = G (task f a)`. The tasks of the contracts
-are those of what is known, `isTask Formula.World.known`.
+**The tasks are claims.** The claim of a task (`task f a`, of the world) is about the call `f a`, at
+the full mask, with the postcondition `True`; it is the claim of a family of codes
+(`Encoded.claim`). At a knowledge `G`, a task is a claim of `G`: `isTask G f a = G (task f a)`. The
+tasks of the contracts are those of what is known, `isTask Formula.World.known`.
 
 **The invariant is a code.** The body of the lock invariant of the queue `(#l, #c)` at `G`
 (`body l c G`) is the lock of `l` over the list in `c`, whose elements are tasks with their claims
