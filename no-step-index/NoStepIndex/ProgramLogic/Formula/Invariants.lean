@@ -13,7 +13,7 @@ over the domain of the level, at any mask; opening asks that the names of the na
 mask, allocation that the namespace be infinite.
 
 On codes (`ProgramLogic/Formula/Code.lean`): the handle of the invariant of a code
-(`Encoded.handle`) is opened and allocated at a global knowledge `G` with the meaning of the code
+(`Encoded.handle`) is opened and allocated at every knowledge `G` with the meaning of the code
 at `G` as its body (`Encoded.inv_acc`, `Encoded.inv_alloc`, `Encoded.inv_alloc_self`): the user
 of a code never sees its formula.
 
@@ -23,8 +23,8 @@ operation is a namespace `N`, with one child. Its algebra `handlesAlgebra` reads
 handle of the invariant of the formula of the child in `N`, which fits at `Rank.succ r`; it observes
 the formula of the child and ignores its meaning, so the meaning of the node does not depend on
 the knowledge. Where the fragment and its algebra are installed (`Handles L`), the handle of a
-code has a code (`Encoded.inv`), so a contract may hold the invariants of formulas; its reading is
-the handle at every knowledge, global or not (`Encoded.eval_inv`).
+code has a code (`Encoded.inv`), so a contract may hold the invariants of formulas; its meaning is
+the handle, at every knowledge (`Encoded.inv_pred`).
 
 **The ground level.** `Level.ground H` is the level of the rank `r` made from the algebras `H`
 of a signature: a mask is a set of names below `Rank.succ r` (`MaskAt r`), read as itself, and
@@ -37,12 +37,11 @@ higher rank in the same way.
 | open the invariant of a formula, at every level and every knowledge | `Level.inv_acc` |
 | allocate it (from a body that may use its handle) | `Level.inv_alloc`, `Level.inv_alloc_self` |
 | the handle of the invariant of a code | `Encoded.handle` |
-| open it, at a global knowledge | `Encoded.inv_acc` |
+| open it, at every knowledge | `Encoded.inv_acc` |
 | allocate it | `Encoded.inv_alloc`, `Encoded.inv_alloc_self` |
 | the fragment of the handles, its algebra | `handles`, `handlesAlgebra` |
 | the handles are installed at a level | `Handles` |
-| the code of the handle of a code | `Encoded.inv`, `Encoded.inv_pred` |
-| its reading is the handle at every knowledge | `Encoded.eval_inv` |
+| the code of the handle of a code, and its meaning | `Encoded.inv`, `Encoded.inv_pred` |
 | the masks below `Rank.succ r`, the full mask | `MaskAt`, `MaskAt.full` |
 | the level made from the algebras of a signature at the rank `r` | `Level.ground` | -/
 
@@ -97,30 +96,29 @@ end Formula
 /-! ## The invariant of a code -/
 
 namespace Encoded
-variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {L : Level Mask Expr Val S B GF r} (p : Encoded L)
+variable {L : Level Mask Expr Val S B GF r} (p : Encoded L)
 
 /-- The handle of the invariant of the code `p` in the namespace `N`. -/
 abbrev handle (N : Name → Prop) : IProp I B GF := invU N r p.form
 
-/-- **Open the invariant of a code** at a global knowledge `G`: the body is the meaning of the
-code at `G`. -/
-theorem inv_acc {G : Know} (h : L.Global G) (hE : NSet.Subset (nspace r N) E) :
+/-- **Open the invariant of a code** at every knowledge `G`: the body is the meaning of the code
+at `G`. -/
+theorem inv_acc (G : Know) (hE : NSet.Subset (nspace r N) E) :
     p.handle N ⊢ fupd L.domain (L.claims.dec G) E (NSet.diff E (nspace r N))
       iprop(p.pred G ∗
         (p.pred G -∗ fupd L.domain (L.claims.dec G) (NSet.diff E (nspace r N)) E emp)) :=
-  p.read G h ▸ L.inv_acc p.form G hE
+  p.read G ▸ L.inv_acc p.form G hE
 
-/-- **Allocate the invariant of a code** at a global knowledge `G`, from its meaning at `G`. -/
-theorem inv_alloc {G : Know} (h : L.Global G) (hN : NSet.Infinite N) :
+/-- **Allocate the invariant of a code** at every knowledge `G`, from its meaning at `G`. -/
+theorem inv_alloc (G : Know) (hN : NSet.Infinite N) :
     p.pred G ⊢ fupd L.domain (L.claims.dec G) E E (p.handle N) :=
-  p.read G h ▸ L.inv_alloc p.form G hN
+  p.read G ▸ L.inv_alloc p.form G hN
 
-/-- **Allocate the invariant of a code from a body that uses its handle**, at a global knowledge
+/-- **Allocate the invariant of a code from a body that uses its handle**, at every knowledge
 `G`. -/
-theorem inv_alloc_self {G : Know} (h : L.Global G) (hN : NSet.Infinite N) :
+theorem inv_alloc_self (G : Know) (hN : NSet.Infinite N) :
     (p.handle N -∗ p.pred G) ⊢ fupd L.domain (L.claims.dec G) E E (p.handle N) :=
-  p.read G h ▸ L.inv_alloc_self p.form G hN
+  p.read G ▸ L.inv_alloc_self p.form G hN
 
 end Encoded
 
@@ -147,8 +145,7 @@ class Handles (L : Level Mask Expr Val S B GF r) extends FragmentIn handles.{max
 
 attribute [instance] Handles.installed
 
-variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {L : Level Mask Expr Val S B GF r} [Handles L]
+variable {L : Level Mask Expr Val S B GF r} [Handles L]
 
 /-- **The code of the handle** of the invariant of the code `p` in the namespace `N`: the node of
 `N` over `p`. Its meaning is the handle, at every knowledge. -/
@@ -160,14 +157,6 @@ def Encoded.inv (p : Encoded L) (N : Name → Prop) : Encoded L :=
     (G : Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) :
     (p.inv N).pred G = p.handle N :=
   rfl
-
-/-- **The reading of the code of a handle is the handle, at every knowledge**, global or not: the
-local reduction law (`Level.reduce`), whose algebra observes the formula of the child and not its
-reading. -/
-theorem Encoded.eval_inv (p : Encoded L) (N : Name → Prop)
-    (G : Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) :
-    L.eval G (p.inv N).form = p.handle N :=
-  L.reduce handlesAlgebra G ⟨N⟩ fun _ => p.form
 
 end Handles
 

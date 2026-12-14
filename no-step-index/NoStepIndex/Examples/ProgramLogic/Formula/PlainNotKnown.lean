@@ -138,7 +138,7 @@ theorem cellClaim_run :
 /-- **Allocate the invariant at what is known**, from the cell. -/
 theorem cellInv_alloc :
     x ↦ hl_val(#0) ⊢ fupd domain (claims.dec World.known) domain domain (cellInv x) :=
-  (cellClaim_known x).trans ((Encoded.call (cellClaim x)).inv_alloc level.global_known
+  (cellClaim_known x).trans ((Encoded.call (cellClaim x)).inv_alloc World.known
     NSet.infinite_univ)
 
 /-- **At what is known, the invariant gives the plain weakest precondition of the load**: open
@@ -146,7 +146,7 @@ it, run the known claim to get the cell, load, give the cell back as a known cla
 theorem plain_of_cellInv : cellInv x ⊢ plain (loadClaim x) := by
   change cellInv x ⊢ pwp domain (claims.dec World.known) ∅ ⊥ domain hl(!#x) (fun _ => iprop(⌜True⌝))
   iintro #H
-  imod (Encoded.call (cellClaim x)).inv_acc level.global_known (sub _) $$ H with ⟨HC, Hclose⟩
+  imod (Encoded.call (cellClaim x)).inv_acc World.known (sub _) $$ H with ⟨HC, Hclose⟩
   isimp only [Encoded.call_pred] at HC
   imod cellClaim_run x $$ HC with Hx
   iapply gwp_load $$ Hx
@@ -161,7 +161,7 @@ theorem plain_of_cellInv : cellInv x ⊢ plain (loadClaim x) := by
 
 /-- **At the top knowledge the invariant is free**: its body reads as `True`. -/
 theorem cellInv_alloc_top : ⊢ fupd domain (claims.dec top) domain domain (cellInv x) :=
-  true_intro.trans ((Encoded.call (cellClaim x)).inv_alloc global_top NSet.infinite_univ)
+  true_intro.trans ((Encoded.call (cellClaim x)).inv_alloc top NSet.infinite_univ)
 
 /-- **The load is stuck on the empty heap.** -/
 theorem load_stuck : ¬Reducible (hl(!#x), (default : State)) := by

@@ -11,7 +11,7 @@ the locations of the list, each holding a value `f` next to the persistent claim
 
 * the empty list means `emp`, and a cons the cell next to the rest, by computation (`cells_nil`,
   `cells_cons`);
-* the reading of the formula at a global knowledge is the meaning, a projection of the code
+* the reading of the formula at every knowledge is the meaning, a projection of the code
   (`cells_read`).
 
 Every claim of the list is in a positive position: the code moves along the polarity with every
@@ -25,7 +25,7 @@ precondition at what is known. And it is monotone from what is known to every gl
 |---|---|
 | the code of a list of cells | `cells` |
 | its two equations, by computation | `cells_nil`, `cells_cons` |
-| its reading at a global knowledge | `cells_read` |
+| its reading at every knowledge | `cells_read` |
 | the polarity with every claim positive; the code moves along it | `allPositive`, `moves_cells` |
 | withdrawn from what is known with no bridge | `withdraw_cells` |
 | monotone from what is known to every global knowledge | `cells_global` | -/
@@ -57,11 +57,11 @@ theorem cells_cons (G : Know) (l : Loc) (ls : List Loc) :
       iprop((∃ f : Val, l ↦ f ∗ □ (∀ _ : Unit, G (c f))) ∗ (cells c ls).pred G) :=
   rfl
 
-/-- **The reading of a list of cells** at a global knowledge is its meaning: a projection of the
+/-- **The reading of a list of cells** at every knowledge is its meaning: a projection of the
 code. -/
-theorem cells_read (G : Know) (hG : Global G) (ls : List Loc) :
+theorem cells_read (G : Know) (ls : List Loc) :
     level.eval G (cells c ls).form = (cells c ls).pred G :=
-  (cells c ls).read G hG
+  (cells c ls).read G
 
 /-- The polarity with every claim positive and none negative. -/
 def allPositive : Polarity C := ⟨fun _ => True, fun _ => False⟩

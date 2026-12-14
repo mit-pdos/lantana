@@ -239,7 +239,7 @@ theorem returned_known (f : Val) : World.known (input f) ⊢ World.known (return
   iintro %v -
   hl_pures
   hl_value
-  rw [(Encoded.fact (L := level) _).read G hG, Encoded.fact_pred]
+  rw [(Encoded.fact (L := level) _).read G, Encoded.fact_pred]
   ipureintro
   rfl
 
@@ -254,7 +254,7 @@ theorem decorated_known (f : Val) : World.known (input f) ⊢ World.known (decor
   hl_value
   have h : World.known (input f) ⊢
       level.eval G (Encoded.call (L := level) (returned (wrapped f))).form := by
-    rw [(Encoded.call (L := level) (returned (wrapped f))).read G hG]
+    rw [(Encoded.call (L := level) (returned (wrapped f))).read G]
     exact (returned_known f).trans (Claims.Global.le (A := claims) hG _)
   iapply h
   iexact H

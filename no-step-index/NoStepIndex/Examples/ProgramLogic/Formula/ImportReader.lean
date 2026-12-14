@@ -138,7 +138,7 @@ known above. The weakest precondition is imported (`Level.Above.import_plain`). 
 theorem save (y : Loc) (f : Val) :
     y ↦ f ∗ □ level.wp full hl(v(&f) #()) ok ⊢
       fupd level1.domain (level1.claims.dec known1) level1.domain level1.domain (saved y) := by
-  refine Entails.trans ?_ ((savedCode y).inv_alloc level1.global_known NSet.infinite_univ)
+  refine Entails.trans ?_ ((savedCode y).inv_alloc level1.known NSet.infinite_univ)
   iintro ⟨Hy, #Hf⟩
   iexists f
   isplitl [Hy]
@@ -154,7 +154,7 @@ and run the imported claim of the value (`Level.Above.run`). -/
 theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
   iintro #H
   hl_bind
-  imod (savedCode y).inv_acc level1.global_known sub1 $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
+  imod (savedCode y).inv_acc level1.known sub1 $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]

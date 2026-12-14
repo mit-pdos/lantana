@@ -3,7 +3,7 @@ import NoStepIndex.ProgramLogic.Formula.Logic
 
 /-! # No rewriting under an operation that observes a formula
 
-The meaning of a code is what its formula reads at a global knowledge (`Encoded.read`,
+The meaning of a code is what its formula reads at every knowledge (`Encoded.read`,
 `ProgramLogic/Formula/Code.lean`). A formula is more than its reading: an operation of a fragment
 may observe the formulas of its children, as the handles of invariants do (`handlesAlgebra`,
 `ProgramLogic/Formula/Invariants.lean`), and two formulas that read alike are then not
@@ -11,8 +11,8 @@ interchangeable under it: a limit of `docs/two-foundations.md` §5. The file is 
 level where the connectives are installed.
 
 * **Equal readings, distinct tags** (`equal_reading_distinct_tags`). The native leaf `p` of `emp`
-  and the separating conjunction `q` of `p` with itself read alike at every knowledge, global or
-  not. They are two formulas: a native leaf is not a node (`Form.native_ne_put`,
+  and the separating conjunction `q` of `p` with itself read alike at every knowledge. They are
+  two formulas: a native leaf is not a node (`Form.native_ne_put`,
   `ProgramLogic/Formula/Formula.lean`). Their registry tags differ at every name: the point world
   of the tag of a name with the label `p` owns that tag and no other tag of the rank
   (`tagAt_holds_point`, `eq_of_tagAt_holds_point`, `Model/InvTower/Registry.lean`).
@@ -21,19 +21,19 @@ level where the connectives are installed.
   changes with the knowledge (`eval_wandCode`; `eval_wandCode_ne`, at the knowledges where every
   claim is `False` and where every claim is `True`). The code of its handle reads as the same
   handle at every two knowledges: the algebra of the handles observes the formula of the child,
-  not its reading (`Encoded.eval_inv`, by the local reduction law `Level.reduce`).
+  not its reading, so the meaning of the code of the handle is the handle (`Encoded.inv_pred`).
 * **Allocation owes the meaning of the child** (`wandCode_inv_alloc`). The invariant of the code
-  of the wand is allocated at a global knowledge `G` from `G c -∗ False`, the meaning of the code
-  at `G` (`Encoded.inv_alloc`): the handle ignores the meaning of its child, and the rule that
+  of the wand is allocated at a knowledge `G` from `G c -∗ False`, the meaning of the code at
+  `G` (`Encoded.inv_alloc`): the handle ignores the meaning of its child, and the rule that
   allocates it uses it.
 
 **The consequence for automation.** Rewriting a decoded goal by the meaning of a code is sound:
-at a global knowledge the formula of a code reads as its meaning (`Encoded.read`), and a proof
-works with meanings. Replacing a child under an operation that observes it by a formula with the
-same meaning is another matter: it changes what the operation observes (the tags of `p` and `q`
-differ), and it needs a theorem of its own about that operation. A proof keeps the formula of a
-handle as it was allocated, to open and close it. The result is about registry tags: it does not
-say that every handle distinguishes every two names.
+the formula of a code reads as its meaning (`Encoded.read`), and a proof works with meanings.
+Replacing a child under an operation that observes it by a formula with the same meaning is
+another matter: it changes what the operation observes (the tags of `p` and `q` differ), and it
+needs a theorem of its own about that operation. A proof keeps the formula of a handle as it was
+allocated, to open and close it. The result is about registry tags: it does not say that every
+handle distinguishes every two names.
 
 | Statement | Here |
 |---|---|
@@ -86,54 +86,46 @@ theorem equal_reading_distinct_tags (L : Level Mask Expr Val S B GF r) [Connecti
 
 /-! ## The handle of a wand -/
 
-variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)]
-  (L : Level Mask Expr Val S B GF r) [Connectives L El]
+variable (L : Level Mask Expr Val S B GF r) [Connectives L El]
 
 /-- **The code of the wand from the claim `c` to `False`.** -/
 def wandCode (c : Cl) : Encoded L :=
   (Encoded.call c).wand (Encoded.fact False)
 
-/-- The reading of the code of the wand at every knowledge `G`: the claim at `G`, floored at
-`Rank.succ r`, to `False`. -/
+omit [InvIn GF (Form Mask Expr Val S)] in
+/-- The reading of the code of the wand at every knowledge `G`: the claim at `G` to `False`. -/
 theorem eval_wandCode (c : Cl) (G : Know) :
-    L.eval G (wandCode L c).form = iprop(floor (Rank.succ r) (G c) -∗ False) := by
-  have hf : L.eval G (Encoded.fact (L := L) False).form = iprop(False) :=
-    L.reduce (logicAlgebra El) G (.fact False) _
-  have hw : L.eval G (wandCode L c).form = iprop(L.eval G (Encoded.call (L := L) c).form -∗
-      L.eval G (Encoded.fact (L := L) False).form) :=
-    L.reduce (logicAlgebra El) G .wand _
-  rw [hw, hf]
-  rfl
+    L.eval G (wandCode L c).form = iprop(G c -∗ False) :=
+  (wandCode L c).read G
 
+omit [InvIn GF (Form Mask Expr Val S)] in
 /-- **The reading of the code of the wand changes with the knowledge**: at the knowledge where
 every claim is `False` it is `False -∗ False`, at the one where every claim is `True` it is
 `True -∗ False`, and the logic is consistent. -/
 theorem eval_wandCode_ne (c : Cl) :
     L.eval (fun _ => iprop(False)) (wandCode L c).form ≠
       L.eval (fun _ => iprop(True)) (wandCode L c).form := by
-  rw [eval_wandCode, eval_wandCode, floor_of_fits (fits_false _), floor_of_fits (fits_true _)]
+  rw [eval_wandCode, eval_wandCode]
   intro e
   have h : ⊢ (iprop(False -∗ False) : IProp I B GF) := wand_intro emp_sep.1
   rw [e] at h
   exact Pred.consistency ((emp_sep.2.trans (sep_mono_right true_intro)).trans (wand_elim h))
 
 /-- **Allocation owes the meaning of the child**: the invariant of the code of the wand is
-allocated at a global knowledge `G` from `G c -∗ False`, its meaning at `G`
-(`Encoded.inv_alloc`). -/
-theorem wandCode_inv_alloc {G : Know} (hG : L.Global G) (c : Cl) {N : Name → Prop}
-    (hN : NSet.Infinite N) {E : NSet (IName I)} :
+allocated at a knowledge `G` from `G c -∗ False`, its meaning at `G` (`Encoded.inv_alloc`). -/
+theorem wandCode_inv_alloc (G : Know) (c : Cl) {N : Name → Prop} (hN : NSet.Infinite N)
+    {E : NSet (IName I)} :
     iprop(G c -∗ False) ⊢ fupd L.domain (L.claims.dec G) E E ((wandCode L c).handle N) :=
-  (wandCode L c).inv_alloc hG hN
+  (wandCode L c).inv_alloc G hN
 
 variable [Handles L]
 
 /-- **The handle is stable in the knowledge**: the code of the handle of the code of the wand
-reads as the same handle at every two knowledges (`Encoded.eval_inv`), although the code of the
-wand does not (`eval_wandCode_ne`). -/
+reads as its meaning, the same handle at every two knowledges (`Encoded.inv_pred`), although the
+code of the wand does not (`eval_wandCode_ne`). -/
 theorem eval_inv_wandCode (c : Cl) (N : Name → Prop) (G G' : Know) :
-    L.eval G ((wandCode L c).inv N).form = L.eval G' ((wandCode L c).inv N).form := by
-  rw [Encoded.eval_inv, Encoded.eval_inv]
+    L.eval G ((wandCode L c).inv N).form = L.eval G' ((wandCode L c).inv N).form :=
+  (((wandCode L c).inv N).read G).trans (((wandCode L c).inv N).read G').symm
 
 end AnyLevel
 

@@ -97,7 +97,7 @@ theorem layout (l c : Loc) : Layout claims domain 0 (bodyCode l c).form l c task
   mask _ _ := rfl
   expr _ _ := rfl
   post _ _ _ := rfl
-  read G hG := (level.interp_self G _).trans ((bodyCode l c).read G hG)
+  read G _ := (level.interp_self G _).trans ((bodyCode l c).read G)
 
 /-- The handle of a queue: `q` is a pair of cells `(#l, #c)`, with the invariant of the code of
 their body. -/
