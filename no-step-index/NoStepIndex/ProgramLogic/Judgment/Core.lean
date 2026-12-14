@@ -10,8 +10,10 @@ precondition `twp` (`ProgramLogic/Judgment/Total/Judgment.lean`). It contains th
 `wpPre S d` over a domain `S` of invariant names at a decoder `d`: the step functional of Iris's
 weakest precondition with every later modality dropped. With it:
 
-* its monotonicity in the family (`wpPre_monotone`), in the world (`wpPre_mono_world`) and in the
-  world and the postcondition at once (`wpPre_mono_world_post`), and the absorption of a masked
+* its monotonicity in the family (`wpPre_monotone`); a step under an evaluation context, with a
+  frame, at a larger mask and in a larger world (`wpPre_bind`), whose case at the empty context
+  `fun e => e` (`context_id`) gives, with the case of a value, the monotonicity in the world and
+  the postcondition (`wpPre_mono_world_post`, `wpPre_mono_world`); the absorption of a masked
   update (`fupd_wpPre`);
 * one pure step into any family (`wpPre_lift_pure_det_step`, and `wpPre_pure_step` for a step
   given as a pure step, with its converse `wpPre_pure_step_elim`), for proofs by coinduction and
@@ -113,11 +115,55 @@ theorem fupd_wpPre : fupd S d E E (wpPre S d W (E, e, Φ)) ⊢ wpPre S d W (E, e
     iapply H
     iexact HSI
 
+/-- The empty evaluation context, written `fun e => e`: a rule about `ctx e` is, at it, about
+`e` itself, with no unfolding. -/
+instance context_id : Context (fun e : Expr => e) := instContext_id
+
+/-- **A step of the program under an evaluation context, at a larger mask, in a larger world.** A
+step of an expression `e` that is not a value, together with a frame `F`, is a step of `ctx e` at
+every larger mask `E'`, over a domain `S'` and a decoder `d'` whose masked updates include those
+of `S` and `d` (`hfupd`): the family may change as long as every reduct of `e` with the frame is
+carried to the reduct in the context at `E'` (`hW`) and the forked threads are carried over
+(`hfork`). This is bind of a step of the program (`bindClo_wpStep`, `twp_bind`, where `F` is the
+continuation) and, with the empty context `fun e => e`, its weakening (`weakenClo_wpStep`,
+`twp_strong_mono`, where `F` weakens the postcondition) and its move to a larger world
+(`wpPre_mono_world_post`). -/
+theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {S' : NSet Nm} {d' : K → PROP}
+    {E' : NSet Nm} {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {F : PROP}
+    (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
+    (he : toVal e = none) (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E', ctx e₂, Φ))
+    (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
+    wpPre S d W (E, e, Ψ) ∗ F ⊢ wpPre S' d' W' (E', ctx e, Φ) := by
+  rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill he), wpPre_of_toVal_none he]
+  iintro ⟨H, HF⟩ %σ HSI
+  ihave H := H $$ HSI
+  imod fupd_mask_subset (S := S') (d := d') hE with Hclose
+  imod hfupd _ _ _ $$ H with ⟨%hred, H⟩
+  imodintro
+  isplitr
+  · ipureintro; exact Context.reducible_fill ctx hred
+  iintro %obs %e₂' %σ₂ %efs %hstep
+  obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv he hstep
+  ihave H := H $$ %obs %e₂ %σ₂ %efs %hstep'
+  imod hfupd _ _ _ $$ H with ⟨HSI, H, Hefs⟩
+  imod Hclose
+  imodintro
+  isplitl [HSI]
+  · iexact HSI
+  isplitl [H HF]
+  · iapply hW
+    isplitl [H]
+    · iexact H
+    · iexact HF
+  · iapply bigSepL_mono fun _ => hfork _ _
+    iexact Hefs
+
 /-- Monotonicity of the step functional in its world and its postcondition: the domain and the
 decoder may change as long as every masked update of the first is one of the second (`hfupd`),
 the mask may grow (`hE`), the postcondition may be weakened (`hΦ`), and the family may change as
 long as the reduct (`hW`, at the old and the new mask and postcondition) and the forked threads
-(`hfork`, at the old and the new domain) are carried over. -/
+(`hfork`, at the old and the new domain) are carried over. At a non-value it is `wpPre_bind` at
+the empty context, with no frame. -/
 theorem wpPre_mono_world_post {S' : NSet Nm} {d' : K → PROP}
     {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
     (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
@@ -129,28 +175,8 @@ theorem wpPre_mono_world_post {S' : NSet Nm} {d' : K → PROP}
     rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
     exact ((hfupd _ _ _).trans (fupd_mask_mono hE)).trans (fupd_mono (hΦ v))
   | none =>
-    rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
-    iintro H %σ HSI
-    ihave H := H $$ HSI
-    ihave H := hfupd _ _ _ $$ H
-    imod fupd_mask_subset (S := S') (d := d') hE with Hclose
-    imod H with ⟨%hred, H⟩
-    imodintro
-    isplitr
-    · ipureintro; exact hred
-    iintro %obs %e₂ %σ₂ %efs %hstep
-    ihave H := H $$ %obs %e₂ %σ₂ %efs %hstep
-    ihave H := hfupd _ _ _ $$ H
-    imod H with ⟨HSI, H, Hefs⟩
-    imod Hclose
-    imodintro
-    isplitl [HSI]
-    · iexact HSI
-    isplitl [H]
-    · iapply hW
-      iexact H
-    · iapply bigSepL_mono fun _ => hfork _ _
-      iexact Hefs
+    exact sep_emp.2.trans <|
+      wpPre_bind (fun e => e) hfupd h hE (fun e => sep_emp.1.trans (hW e)) hfork
 
 /-- Monotonicity of the step functional in its world (`wpPre_mono_world_post` at the same
 postcondition): the domain and the decoder may change as long as every masked update of the
@@ -164,40 +190,6 @@ theorem wpPre_mono_world {S' : NSet Nm} {d' : K → PROP}
     (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ)) :
     wpPre S d W (E, e, Φ) ⊢ wpPre S' d' W' (E', e, Φ) :=
   wpPre_mono_world_post hfupd hE (fun _ => .rfl) (fun e => hW e Φ) hfork
-
-/-- **A step of the program under an evaluation context, at a larger mask.** A step of an
-expression `e` that is not a value, together with a frame `F`, is a step of `ctx e` at every
-larger mask `E'`: the family may change as long as every reduct of `e` with the frame is carried
-to the reduct in the context at `E'` (`hW`) and the forked threads are carried over (`hfork`).
-This is bind of a step of the program (`bindClo_wpStep`, `twp_bind`, where `F` is the
-continuation) and, with the empty context `id`, its weakening (`weakenClo_wpStep`,
-`twp_strong_mono`, where `F` weakens the postcondition). -/
-theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Nm}
-    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {F : PROP} (he : toVal e = none)
-    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E', ctx e₂, Φ))
-    (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S, e, Φ)) :
-    wpPre S d W (E, e, Ψ) ∗ F ⊢ wpPre S d W' (E', ctx e, Φ) := by
-  rw [wpPre_of_toVal_none (Context.toVal_eq_none_fill he), wpPre_of_toVal_none he]
-  iintro ⟨H, HF⟩ %σ HSI
-  imod fupd_mask_subset (S := S) (d := d) hE with Hclose
-  imod H $$ HSI with ⟨%hred, H⟩
-  imodintro
-  isplitr
-  · ipureintro; exact Context.reducible_fill ctx hred
-  iintro %obs %e₂' %σ₂ %efs %hstep
-  obtain ⟨e₂, rfl, hstep'⟩ := Context.primStep_fill_inv he hstep
-  imod H $$ %obs %e₂ %σ₂ %efs %hstep' with ⟨HSI, H, Hefs⟩
-  imod Hclose
-  imodintro
-  isplitl [HSI]
-  · iexact HSI
-  isplitl [H HF]
-  · iapply hW
-    isplitl [H]
-    · iexact H
-    · iexact HF
-  · iapply bigSepL_mono fun _ => hfork _ _
-    iexact Hefs
 
 /-- A pure, deterministic step that forks no thread, into any family: the reduct, after a masked
 update, at the same mask. The rule of a pure step of a fixed point or a pre-fixed point

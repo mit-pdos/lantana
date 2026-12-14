@@ -227,16 +227,14 @@ theorem Consistent.wpStep_iface (hG : A.Consistent S J G)
   obtain ⟨hctx, rfl⟩ := h
   obtain ⟨rfl, hE, hv⟩ := hc
   iapply wpPre_gwp
-  iapply wpPre_bind ctx hv (NSet.Subset.refl E)
-    (W := fun a => gwp S (A.dec G) J g g a.1 a.2.1 a.2.2)
+  iapply wpPre_bind ctx (fun _ _ _ => .rfl) hv hE
+    (W := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
     (W' := fun a => gwp S (A.dec G) J g g a.1 a.2.1 a.2.2) (Ψ := A.post G c)
     (F := iprop(∀ v, A.post G c v -∗ gwp S (A.dec G) J g g E (ctx (ofVal v)) Φ))
-    (fun _ => gwp_bind_wand ctx) fun _ _ => .rfl
+    (fun _ => (sep_mono_left ((hP _).trans (gwp_mask_mono hE))).trans (gwp_bind_wand ctx))
+    fun _ _ => hP _
   isplitl [HG]
-  · iapply wpPre_mono_world (W := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
-      (W' := fun a => gwp S (A.dec G) J g g a.1 a.2.1 a.2.2) (fun _ _ _ => .rfl) hE
-      (fun _ _ => (hP _).trans (gwp_mask_mono hE)) fun _ _ => hP _
-    iapply (hG c).trans fupd_wpPre
+  · iapply (hG c).trans fupd_wpPre
     iexact HG
   · iintro %v Hv
     iapply hP (E, ctx (ofVal v), Φ)

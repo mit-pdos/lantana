@@ -278,7 +278,8 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
     | none =>
       imodintro
       ileft
-      iapply wpPre_bind ctx h (NSet.Subset.refl E) hB fun _ _ => le_gupaco_apply _
+      iapply wpPre_bind ctx (fun _ _ _ => .rfl) h (NSet.Subset.refl E) hB fun _ _ =>
+        le_gupaco_apply _
       isplitl [H]
       · iexact H
       · iexact HK
@@ -325,9 +326,9 @@ theorem weakenClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
     | none =>
       imodintro
       ileft
-      iapply (show _ ⊢ wpPre S d _ (E, e, Φ) from wpPre_bind id h hE (fun _ =>
+      iapply wpPre_bind (fun e => e) (fun _ _ _ => .rfl) h hE (fun _ =>
         (sep_mono_left (le_gupaco_apply _)).trans <| (weakenClo_intro hE).trans <|
-          (weakenClo_wpClo _).trans (wpClo_gupaco_apply _)) fun _ _ => le_gupaco_apply _)
+          (weakenClo_wpClo _).trans (wpClo_gupaco_apply _)) fun _ _ => le_gupaco_apply _
       isplitl [H]
       · iexact H
       · iexact HK
