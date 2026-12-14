@@ -10,9 +10,8 @@ The world is `FlatWorld B K = B × Slots K`, for any unital resource algebra `B`
 (`Model/Inv/Slots.lean`), a cell for every natural number. The propositions
 are the upward-closed predicates on the world, `FlatProp B K = Pred (FlatWorld B K)`.
 
-* `ownB b` and `ownR x` own a base resource and a family of cells. They compose, are valid and
-  update separately (`ownB_op`, `ownB_valid`, `ownB_update`, `ownR_op`, `ownR_valid`,
-  `ownR_update`).
+* `ownB b` and `ownR x` own a base resource and a family of cells: ownership through the two
+  components of the product (`ownOf`, `Model/Logic/Own.lean`), with its laws.
 * `instRegistry`: the registry `Registry (FlatProp B K) Nat K`. A name admits every label, and
   every atom owns slots: one cell (`Slots.single`), the enabled tokens of a mask (`Slots.enF`),
   the unregistered cells of a domain (`Slots.pendF`). All eleven laws hold.
@@ -52,43 +51,13 @@ variable {B : Type u} {K : Type v}
 /-! ## Ownership of the base and of the registry -/
 
 section Ownership
-variable [UCMRA B] {b b' : B} {x y : Slots K}
+variable [UCMRA B]
 
 /-- Ownership of the base resource `b`, and nothing of the registry. -/
-def ownB (b : B) : FlatProp B K := ownM (b, unit)
+abbrev ownB (b : B) : FlatProp B K := ownOf Component.left b
 
 /-- Ownership of the cells `x`, and nothing of the base. -/
-def ownR (x : Slots K) : FlatProp B K := ownM (unit, x)
-
-/-- Ownership of a composition of base resources is the separating conjunction. -/
-theorem ownB_op : (ownB (b • b') : FlatProp B K) ⊣⊢ ownB b ∗ ownB b' := by
-  rw [ownB, ← unit_left_id (x := (unit : Slots K))]
-  exact ownM_op (b, unit) (b', unit)
-
-/-- An owned base resource is valid. -/
-theorem ownB_valid : (ownB b : FlatProp B K) ⊢ ⌜✓ b⌝ :=
-  (ownM_valid _).trans (pure_mono And.left)
-
-/-- A frame-preserving update of the base. -/
-theorem ownB_update (h : b ~~> b') : (ownB b : FlatProp B K) ⊢ |==> ownB b' :=
-  bupd_ownM_update (Update.prod (b, unit) h Update.id)
-
-/-- Ownership of a composition of cells is the separating conjunction. -/
-theorem ownR_op : (ownR (x • y) : FlatProp B K) ⊣⊢ ownR x ∗ ownR y := by
-  rw [ownR, ← unit_left_id (x := (unit : B))]
-  exact ownM_op (unit, x) (unit, y)
-
-/-- Owned cells are valid. -/
-theorem ownR_valid : (ownR x : FlatProp B K) ⊢ ⌜✓ x⌝ :=
-  (ownM_valid _).trans (pure_mono And.right)
-
-/-- A frame-preserving update of the cells. -/
-theorem ownR_update (h : x ~~> y) : (ownR x : FlatProp B K) ⊢ |==> ownR y :=
-  bupd_ownM_update (Update.prod (unit, x) Update.id h)
-
-/-- Ownership of persistent cells is persistent. -/
-instance ownR_persistent [CoreId x] : Persistent (ownR x : FlatProp B K) :=
-  inferInstanceAs (Persistent (ownM ((unit, x) : FlatWorld B K)))
+abbrev ownR (x : Slots K) : FlatProp B K := ownOf Component.right x
 
 end Ownership
 
@@ -106,25 +75,25 @@ instance instRegistry : Registry (FlatProp B K) Nat K where
   ownD i := ownR (Slots.single i Cell.dis)
   pend S A := ownR (Slots.pendF S A)
   tag_persistent _ _ := inferInstance
-  tag_agree := ownR_op.2.trans <| ownR_valid.trans <| pure_mono fun hv => by
+  tag_agree := ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun hv => by
     rw [Slots.single_op, Slots.single_valid_iff] at hv
     exact Cell.tag_agree hv
   tag_admits := pure_intro trivial
-  ownE_union h := Slots.enF_union h ▸ ownR_op
-  ownE_disjoint := ownR_op.2.trans <| ownR_valid.trans <| pure_mono Slots.disjoint_of_valid_enF
-  ownD_exclusive := ownR_op.2.trans <| ownR_valid.trans <| pure_elim' fun hv => by
+  ownE_union h := Slots.enF_union h ▸ ownOf_op
+  ownE_disjoint := ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono Slots.disjoint_of_valid_enF
+  ownD_exclusive := ownOf_op.2.trans <| ownOf_valid.trans <| pure_elim' fun hv => by
     rw [Slots.single_op, Slots.single_valid_iff] at hv
     exact (Cell.not_valid_dis_op_dis hv).elim
   pend_congr h := Slots.pendF_congr h ▸ .rfl
-  pend_union h := Slots.pendF_union h ▸ ownR_op
+  pend_union h := Slots.pendF_union h ▸ ownOf_op
   pend_tag hk :=
-    ownR_op.2.trans <| ownR_valid.trans <| pure_mono (Slots.mem_of_valid_pendF_op_tag hk)
+    ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono (Slots.mem_of_valid_pendF_op_tag hk)
   pend_alloc {S A k c} hk hA _ := by
     rw [Slots.pendF_eq_op_single hk hA]
-    refine ownR_op.1.trans <| (sep_mono_right ?_).trans bupd_frame_left
-    refine (ownR_update (Slots.single_update (Cell.fresh_update_tag c))).trans (bupd_mono ?_)
+    refine ownOf_op.1.trans <| (sep_mono_right ?_).trans bupd_frame_left
+    refine (ownOf_update (Slots.single_update (Cell.fresh_update_tag c))).trans (bupd_mono ?_)
     rw [← Slots.single_op]
-    exact ownR_op.1
+    exact ownOf_op.1
 
 end Instance
 

@@ -11,7 +11,7 @@ Updates are stated for the validity without an index, as the basic update of `Pr
 `UpdV x P` says that every frame that is valid with `x` is valid with some `y` in `P`. An update
 is a basic update of ownership for any algebra, with no discreteness (`bupd_ownM_updV`). A
 frame-preserving update `x ~~> y` of Iris-Lean (`Iris/Algebra/Updates.lean`) preserves `✓` at
-every index, hence `✓` itself, so it is one (`UpdV.of_update`, `bupd_ownM_update`).
+every index, hence `✓` itself, so it is one (`UpdV.of_update`).
 
 **Components.** A library does not choose the algebra of the world. It asks that its own algebra
 `A` be a component of an algebra `B` of the world (`Component A B`): an injection of `A` into `B`
@@ -40,7 +40,7 @@ at a component of their world. -/
 namespace NoStepIndex
 open Iris Iris.BI ORA
 
-universe w u v
+universe w u v v₁ v₂
 
 variable {M : Type _} [UORA M]
 
@@ -95,14 +95,6 @@ theorem bupd_ownM_updV {x : M} {P : M → Prop} (h : UpdV x P) :
   have hy' : ✓ y := valid_op_left hy
   exact ⟨y, hy, exists_holds.2 ⟨y, ⟨hP, hy'⟩, hy', ord_refl y⟩⟩
 
-/-- A frame-preserving update is a basic update of ownership. -/
-theorem bupd_ownM_update {x y : M} (hup : x ~~> y) : ownM x ⊢ |==> ownM y := by
-  intro w ⟨hw, hxw⟩
-  refine ⟨hw, fun f hf => ?_⟩
-  have hxf : ✓ (x • f) := valid_of_ord (op_mono_left_ord f hxw) hf
-  have hyf : ✓ (y • f) := valid_iff_validN.mpr fun n => Update.total.mp hup n f hxf.validN
-  exact ⟨y, hyf, valid_op_left hyf, ord_refl y⟩
-
 end Pred
 
 open Pred
@@ -128,7 +120,8 @@ class Component (A : Type w) (B : Type v) [UCMRA A] [UCMRA B] where
 
 namespace Component
 
-variable {A : Type w} {B B₁ B₂ : Type v} [UCMRA A] [UCMRA B] [UCMRA B₁] [UCMRA B₂]
+variable {A : Type w} {B : Type v} {B₁ : Type v₁} {B₂ : Type v₂} [UCMRA A] [UCMRA B] [UCMRA B₁]
+  [UCMRA B₂]
 
 /-- An algebra is a component of itself. -/
 instance refl : Component A A where
