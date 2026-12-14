@@ -23,7 +23,7 @@ invariants), and the world of a development is the product of the components of 
 noncomputable section
 
 namespace NoStepIndex
-namespace Worlds
+namespace Ghost.Worlds
 open Iris Iris.BI Iris.ProofMode ORA Pred
 
 universe u v
@@ -155,7 +155,7 @@ example : ∃ k : IName Nat, k.1 = 1 := by
   ipureintro
   exact ⟨k, hk.1⟩
 
-end Worlds
+end Ghost.Worlds
 end NoStepIndex
 
 end

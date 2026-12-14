@@ -25,7 +25,7 @@ The saved propositions of `Model/Ghost/Saved.lean` in the proof mode (`docs/two-
 noncomputable section
 
 namespace NoStepIndex
-namespace SavedExamples
+namespace Ghost.Saved
 open Iris Iris.BI Iris.ProofMode ORA
 
 universe u
@@ -243,7 +243,7 @@ example (N : Name → Prop) (P R : MProp Nat Loc Val) [HasRank P 2] [HasRank R 2
 
 end Shared
 
-end SavedExamples
+end Ghost.Saved
 end NoStepIndex
 
 end

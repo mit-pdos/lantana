@@ -26,7 +26,7 @@ is allocated for any valid element (`ownBaseNamed_alloc`).
 noncomputable section
 
 namespace NoStepIndex
-namespace BaseNames
+namespace Ghost.BaseNames
 open Iris Iris.BI Iris.ProofMode ORA
 
 universe w u v
@@ -114,7 +114,7 @@ example (γ : GName) :
 
 end
 
-end BaseNames
+end Ghost.BaseNames
 end NoStepIndex
 
 end

@@ -89,8 +89,9 @@ its use (`Examples/Model/Limits/NegativeFixpoint.lean`). No negative theorem is 
 noncomputable section
 
 namespace NoStepIndex
-namespace StoredUpdate
+namespace Foundations.StoredUpdate
 open Iris Iris.BI Iris.ProofMode ORA
+open Ghost (OneShot)
 
 /-! ## The setting -/
 
@@ -398,7 +399,7 @@ theorem slot_runAt {u : Claim → SProp I} :
       (below (Rank.succ r)) (below (Rank.succ r)) (post r c) :=
   slot_run_of knownAt_elim
 
-end StoredUpdate
+end Foundations.StoredUpdate
 end NoStepIndex
 
 end

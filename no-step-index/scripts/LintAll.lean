@@ -13,7 +13,7 @@ It reports three definitions, on purpose, all to the `unusedArguments` linter. E
 instance of `HasRank` that its body does not use; the instance is how the rank `r` of the stored
 proposition is found:
 * `invP` (`Model/InvTower/Invariants.lean`), an instance `HasRank P r`;
-* `SavedExamples.AuthPtr.mpropAuth` and `SavedExamples.AuthPtr.mprop`
+* `Ghost.Saved.AuthPtr.mpropAuth` and `Ghost.Saved.AuthPtr.mprop`
   (`Examples/Model/Ghost/Saved.lean`), an instance `HasRank P r`.
 -/
 
