@@ -132,6 +132,7 @@ LISTED = ("NoStepIndex.Examples.Model.Foundations.",
 FOUNDATIONS = {
     "NoStepIndex.Examples.Model.Foundations.Storage": "ranks",
     "NoStepIndex.Examples.Model.Foundations.TwoClaims": "knowledge",
+    "NoStepIndex.Examples.Model.Foundations.StoredUpdate": "combined",
     "NoStepIndex.Examples.ProgramLogic.Foundations.Callback": "knowledge",
     "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat": "knowledge",
     "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower": "combined",

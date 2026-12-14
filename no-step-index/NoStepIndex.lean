@@ -111,21 +111,21 @@ import NoStepIndex.HeapLang.HeapLang
 import NoStepIndex.HeapLang.Adequacy
 
 -- The examples of the model
--- Examples: Basics
-import NoStepIndex.Examples.Model.Basics.NegativeFixpoint
--- Examples: Foundations (exact storage, by rank alone; two claims, by knowledge alone)
+-- Examples: Limits (no proposition is a wand from itself; an update is neither monotone nor
+-- antitone in its world)
+import NoStepIndex.Examples.Model.Limits.NegativeFixpoint
+import NoStepIndex.Examples.Model.Limits.WorldUpdate
+-- Examples: Foundations (storage, by rank alone; two claims, by knowledge alone; what is known,
+-- stored at its own rank, with no program)
 import NoStepIndex.Examples.Model.Foundations.Storage
 import NoStepIndex.Examples.Model.Foundations.TwoClaims
--- Examples: Knowledge (what is known, stored at its own rank, with no program)
-import NoStepIndex.Examples.Model.Knowledge.StoredUpdate
+import NoStepIndex.Examples.Model.Foundations.StoredUpdate
 -- Examples: Ghost
 import NoStepIndex.Examples.Model.Ghost.Worlds
 import NoStepIndex.Examples.Model.Ghost.BaseNames
 import NoStepIndex.Examples.Model.Ghost.Saved
-import NoStepIndex.Examples.Model.Ghost.SavedSelf
 import NoStepIndex.Examples.Model.Ghost.OneShot
--- Examples: Labels
-import NoStepIndex.Examples.Model.Labels.WorldUpdate
+-- Examples: Ranks
 import NoStepIndex.Examples.Model.Ranks.RankInference
 import NoStepIndex.Examples.Model.Ranks.FloorProofMode
 
