@@ -185,6 +185,11 @@ new rows, the citations, the guide, the lint with its five intended findings, an
 
 ## 7. As carried out
 
+This section records the library as this plan made it. The library of `ProgramLogic/Formula/` and
+its examples are redesigned on an extensible syntax by [`cris-syntax-plan.md`](cris-syntax-plan.md)
+(its §8 says where things are): the formulas are open, the meaning of a code is a field, and the
+variance traversal `Variance.lean` is replaced by a judgment of replacement outside the syntax.
+
 The plan is carried out on `agent/no-step-index-theory`, and `scripts/check-all.sh` passes. The
 result is 37 files and about 6,000 lines: `ProgramLogic/Formula/` (5 files),
 `ProgramLogic/Knowledge/Positions.lean`, `Examples/ProgramLogic/Library/TaskQueueKnown.lean`,

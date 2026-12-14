@@ -294,3 +294,87 @@ gate.
 layering, the citations, the review guide, the lint with its five intended findings, the axioms
 (`propext`, `Classical.choice`, `Quot.sound` only); and the repository's naming lint reports
 only names covered by the documented conventions.
+
+## 8. As carried out
+
+The redesign is on `agent/no-step-index-theory`. `scripts/check-all.sh` passes (§7), and the
+repository's naming lint reports the 83 names that it reported before the redesign, all of them
+conventions that the README documents. There is no `sorry`, no axiom and no `maxHeartbeats`.
+
+**Where it is.**
+
+| File | Lines | What it has |
+|---|---|---|
+| `ProgramLogic/Formula/Formula.lean` | 372 | `Fragment`, `Signature`, `Form`, `Claim`, `FragmentIn`, `Form.put`, `Algebra`, `Level`, `Level.eval`, `Level.fits_eval`, `AlgebraIn`, `Level.reduce`; the claims of a level, `Level.read_call`, `Level.run`, `Level.subWorld` |
+| `ProgramLogic/Formula/Code.lean` | 173 | `Encoded` (`form`, `pred`, `read`), `native`, `call`, `node`, `stated`, `claim`, `execute` |
+| `ProgramLogic/Formula/Logic.lean` | 265 | `logic El`, `logicAlgebra`, `Connectives`; the constructors of the connectives with their meanings by `rfl`; `bigSep`, `nested`, `lateChoice`, `cell` |
+| `ProgramLogic/Formula/Binders.lean` | 141 | `TyOps`, `Ty`, `Ty.El`, `Encoded.existsData`, `forallData` |
+| `ProgramLogic/Formula/Invariants.lean` | 215 | the rules of an invariant at every level; `handles`, `handlesAlgebra`, `Handles`, `Encoded.inv`, `Encoded.eval_inv`; `MaskAt`, `Level.ground` |
+| `ProgramLogic/Formula/Import.lean` | 219 | `Level.Above`, `Level.promote`, the import theorems, `Level.above` |
+| `ProgramLogic/Formula/Replacement.lean` | 309 | `Encoded.moves_*`, `Encoded.move_read`, `Level.plainWp`, `Level.withdraw`, `Level.deposit`, `Level.positive`, `Level.negative` |
+| `ProgramLogic/Knowledge/Replacement.lean` | 352 | `Polarity`, `Polarity.Rel`, `Moves` and its rules, `Claims.withdraw`, `Claims.deposit`, `Claims.positive`, `Claims.negative`, `Claims.Global.positive`, `Claims.Global.negative` |
+| `Examples/ProgramLogic/Formula/` | 15 files, 2816 | the world at the ordinal ranks; `Client`, `Cells`, `Link`; `Nested`, `Positions`, `Slot`, `Decorator`, `CellList`; the limits, `NoRewriteUnderHandle`; `PrivateReader`, `ImportReader` |
+
+**Where it differs from §3 to §5.**
+
+- *Names.* The structure of the positive and negative claims is `Polarity`, not `Policy`: an
+  older example has a `Switch.Policy`, and the naming lint reads a root `Policy` as its
+  namespace. The algebra of the connectives is `logicAlgebra` (§3.4 says `bi`), that of the
+  handles `handlesAlgebra`, and the type of the operations of the connectives is `Connective`.
+- *The context of a move.* `Polarity.Rel` and `Moves` take the persistent context as `□ Q`, for
+  any `Q`: it is persistent and affine in every BI, so no rule assumes an affine BI.
+  `Claims.withdraw`, `Claims.deposit` and their forms at a level take their bridges with no
+  context; under a context, what is known and the plain weakest preconditions are related along
+  a polarity (`Claims.rel_withdraw`, `Claims.rel_deposit`), and a predicate that moves is
+  applied to the relation.
+- *A stated meaning is reducible.* `Encoded.stated` is an abbreviation, and a code whose meaning
+  the proof mode has to see (a quantifier to open, a wand to apply) is an abbreviation built
+  with it, as `makeCell` is. A meaning that is not stated is seen after a rewriting by the
+  meaning lemmas of the constructors (`Encoded.sep_pred`, …).
+- *The client is a file of its own.* The callback that stores itself is proved once in
+  `Examples/ProgramLogic/Formula/Client.lean` (namespace `FormulaClient`), at every signature
+  and level of the rank `0` of a HeapLang world at the ordinal ranks that has the connectives;
+  `Cells.lean` is its instance at the world, and `Link.lean` (namespace `FormulaLink`) its
+  instance at a second assembly. §4 puts the three in `Link.lean`.
+- *The private reader is general in the ranks.* `PrivateReader.lean` is stated over any ranks,
+  not at the ordinals; `ImportReader.lean` uses it at the ordinals.
+- *The task queue is general in the universe of the ranks.* `Library/TaskQueueCode.lean`,
+  `Lock.lean`, `LockedQueue.lean` and `TaskQueueKnown.lean` take ranks in any universe (their
+  variables and three abbreviations), since the queue of `Modules/Queue.lean` runs at the
+  ordinal ranks. §6 lists them among what stays.
+- *Added while porting.* `Form.native_ne_put` (a native leaf is not a node),
+  `Encoded.eval_inv` (the code of a handle reads as the handle at every knowledge),
+  `Encoded.moves_lateChoice`, `Encoded.moves_cell`.
+
+**What the examples show beyond the port.**
+
+- `Decorator.lean`: the contract moves along its polarity by the rules of its constructors
+  (`moves_contract`); withdrawn with a bridge for its input, deposited with a bridge for its
+  output, withdrawn with its input kept known and no bridge. The claim that the output returns
+  stays a known claim after the move and is run by a second step (`withdraw_run`).
+- `CellList.lean`: one recursive definition gives the formula, the meaning and their
+  correspondence; its two equations hold by `rfl`.
+- `NoRewriteUnderHandle.lean`: two formulas that read alike at every knowledge have distinct
+  tags, at every level with the connectives; the code of a handle reads the same at every two
+  knowledges; its allocation owes the meaning of the child.
+- `Link.lean`: a fragment of a third party (the conjunction) and an added type constructor
+  (`Option`) in a signature of three slots; the client's closed theorem by instantiation.
+
+**Points for the owner.**
+
+- *Claims are syntax.* A claim is a mask code, an expression and a postcondition formula, as
+  before; the experiment's small keys are not adopted (§2).
+- *`call` is a constructor of `Form`, not an operation of a fragment.* So an algebra never sees
+  the knowledge, and a reading depends on the knowledge only at its call leaves.
+- *The meaning of a code is a field.* `Encoded L` has `pred`; a statement about a code with a
+  given meaning writes `p.pred`.
+- *Replacement does not go into a postcondition.* The removed traversal rewrote the call leaves
+  of the postconditions too (`Strategy.sound`); a claim returned by a claim is replaced by a
+  second move after the run.
+- *The world of the formula examples is at the ordinal ranks.* The binder codes `Ty T` put a
+  type of data one universe below the carrier, so a world at the ranks `Nat` (a tower in
+  `Type`) cannot use them; it gives its own binder codes to `Connectives`.
+- *`NOTICE`* has a section for CRIS-lean.
+- *Not done.* A table of algebras shared by the levels of several ranks; instances or a tactic
+  that find `Moves` along the shape of a code; formulas for the claims of total correctness;
+  the port to `Lantana/`.
