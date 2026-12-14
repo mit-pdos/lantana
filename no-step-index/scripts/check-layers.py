@@ -2,7 +2,7 @@
 # Copyright (c) The Lantana-Lean Contributors
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
-# Check the layering of the package NoStepIndex: the rules R1 to R6 and the table of the layers.
+# Check the layering of the package NoStepIndex: the rules R1 to R7.
 #
 # The package has five parts: the model (Model/), the program logic (ProgramLogic/), the instance
 # (HeapLang/), and the examples of the model (Examples/Model/) and of the program logic
@@ -19,64 +19,38 @@
 #   R3  Every module of HeapLang/ reaches Iris.HeapLang*.
 #   R4  No module of Examples/Model/ reaches a language; every module of Examples/ProgramLogic/
 #       does.
-#   R5  A core directory of Model/ imports only core directories of Model/.  A core directory of
-#       ProgramLogic/ imports only core directories and the two directories of invariants,
-#       Model/Inv/ and Model/InvTower/ (libraries of the model).  No declaration of
-#       Model/Knowledge/ has a hypothesis Monotone, Antitone or Mono (a binder of one of them, in
-#       the text of the files with comments removed), except in Model/Knowledge/Monotone.lean,
-#       the monotone case.
+#   R5  No declaration of Model/Knowledge/ has a hypothesis Monotone, Antitone or Mono (a binder of
+#       one of them, in the text of the files with comments removed), except in
+#       Model/Knowledge/Monotone.lean, the monotone case.
 #   R6  The two foundations are separate.  A module uses *stratification* if it reaches
 #       Model/Tower/Rank.lean and *knowledge* if it reaches Model/Knowledge/Knowledge.lean (or is
 #       that module).  Every directory of the theory has a foundation: in a *common* directory no
 #       module uses either, in a directory of *ranks* none uses knowledge, in a directory of
 #       *knowledge* none uses stratification, and in a *combined* directory every module uses
-#       both.  So a module of the theory that uses both is in Model/Combined/,
-#       ProgramLogic/Combined/ or ProgramLogic/Formula/, the formula language above the
-#       combination.  One module has a foundation of its own:
-#       ProgramLogic/Coinduction/Closing.lean, of knowledge in a common directory.  The examples
-#       may use both, but for the modules of the *listed* directories: the two directories
-#       Foundations/ and Examples/ProgramLogic/Modules/.  Every module of a listed directory has
-#       the foundation listed for it below (FOUNDATIONS) and uses exactly that; a module of a
+#       both.  One module has a foundation of its own: ProgramLogic/Coinduction/Closing.lean, of
+#       knowledge in a common directory.  The examples may use both, but for the modules of the
+#       *listed* directories, the two Foundations/ directories and Examples/ProgramLogic/Modules/:
+#       each has the foundation listed for it (FOUNDATIONS) and uses exactly that; a module of a
 #       listed directory that is not listed is a violation, and so is a listed module that does
-#       not exist.  So a module of Modules/ listed as common (a contract, a client, the body of a
-#       callback, a provider) is checked to use neither foundation: it is proved at an abstract
-#       program logic, and sees no rank and no knowledge.
+#       not exist.  So a module of Modules/ listed as common (a contract, a client, a provider) is
+#       checked to use neither foundation: it is proved at an abstract program logic, and sees no
+#       rank and no knowledge.
+#   R7  The two root files.  NoStepIndex/Theory.lean imports every module of Model/,
+#       ProgramLogic/ and HeapLang/, and nothing else; NoStepIndex.lean imports
+#       NoStepIndex.Theory and every module of Examples/, and nothing else.  So `lake build`
+#       builds every module, and `lake build NoStepIndex.Theory` the theory alone.
 #
-# The layers.  Every module is in one of the directories below (or a subdirectory of one), and a
-# directory imports directly only itself and the directories listed for it:
+# The layers.  Every other module is in a directory of the table TABLE below (or a subdirectory of
+# one), whose row gives the foundation of the directory (R6) and the directories that it imports
+# directly besides itself.  The table is exact: the check fails when a directory imports one that
+# its row does not name, or names one that none of its modules imports.  One edge is taken by one
+# module only (ONLY_IN): ProgramLogic/Coinduction/Closing.lean imports Model/Knowledge/.  The
+# table is on direct imports; since it holds of every module, it holds transitively.  The
+# foundation of a directory of ranks or of knowledge is a bound: such a directory may hold modules
+# that use neither (the algebra of the heap in Model/Heap/).  The script prints the table with the
+# number of modules of each directory, then the foundations that the modules of each directory
+# use, then the listed directories.
 #
-#   Directory                    Tier      Foundation  Imports
-#   Model/Order, Model/Logic     core      common      nothing of the package
-#   Model/Tower                  core      ranks       Model/Order, Model/Logic
-#   Model/Ghost                  core      ranks       Model/Tower
-#   Model/Knowledge              core      knowledge   Model/Order
-#   Model/Inv                    library   common      Model/Logic
-#   Model/InvTower               library   ranks       Model/Inv, Model/Tower, Model/Ghost
-#   Model/Heap                   library   ranks       Model/Tower, Model/Ghost
-#   Model/Combined               library   combined    Model/Tower, Model/Ghost, Model/Knowledge
-#   ProgramLogic/Coinduction     core      common      Model/Order; Model/Knowledge in
-#                                                      Closing.lean only
-#   ProgramLogic/Judgment        core      common      ProgramLogic/Coinduction, Model/Order,
-#                                                      Model/Inv
-#   ProgramLogic/Ranks           core      ranks       ProgramLogic/Judgment, Model/Tower,
-#                                                      Model/Ghost, Model/InvTower
-#   ProgramLogic/Knowledge       library   knowledge   ProgramLogic/Coinduction,
-#                                                      ProgramLogic/Judgment, Model/Knowledge
-#   ProgramLogic/Combined        library   combined    ProgramLogic/Ranks,
-#                                                      ProgramLogic/Knowledge, Model/Combined
-#   ProgramLogic/Formula         library   combined    ProgramLogic/Combined, Model/InvTower,
-#                                                      ProgramLogic/Knowledge
-#   HeapLang                     instance  ranks       Model/Heap, ProgramLogic/Judgment,
-#                                                      ProgramLogic/Ranks
-#   Examples/Model,              examples              everything (R4 constrains them; R6 those
-#   Examples/ProgramLogic                              of Foundations/ and of
-#                                                      Examples/ProgramLogic/Modules/)
-#
-# The table is on direct imports; since it holds for every module, it holds transitively.  So
-# R5 implies that Model/Tower/ and Model/Ghost/ reach neither Model/Inv/ nor Model/InvTower/, and
-# a module of a directory that is not in the table is a violation.  The foundation of a directory
-# of ranks or of knowledge is a bound: such a directory may hold modules that use neither (the
-# algebra of the heap in Model/Heap/).
 # Usage, from the package directory: python3 scripts/check-layers.py
 import pathlib
 import re
@@ -85,41 +59,37 @@ import sys
 ROOT = pathlib.Path("NoStepIndex")
 PACKAGES = pathlib.Path("../.lake/packages")
 
-# The table: directory -> (tier, foundation, the directories it may import besides itself).
+# The table: directory -> (foundation, the directories it imports besides itself).
 TABLE = {
-    "Model/Order": ("core", "common", set()),
-    "Model/Logic": ("core", "common", set()),
-    "Model/Tower": ("core", "ranks", {"Model/Order", "Model/Logic"}),
-    "Model/Ghost": ("core", "ranks", {"Model/Tower"}),
-    "Model/Knowledge": ("core", "knowledge", {"Model/Order"}),
-    "Model/Inv": ("library", "common", {"Model/Logic"}),
-    "Model/InvTower": ("library", "ranks", {"Model/Inv", "Model/Tower", "Model/Ghost"}),
-    "Model/Heap": ("library", "ranks", {"Model/Tower", "Model/Ghost"}),
-    "Model/Combined": ("library", "combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
-    "ProgramLogic/Coinduction": ("core", "common", {"Model/Order"}),
-    "ProgramLogic/Judgment": ("core", "common", {"ProgramLogic/Coinduction", "Model/Order",
-                                                 "Model/Inv"}),
-    "ProgramLogic/Ranks": ("core", "ranks", {"ProgramLogic/Judgment", "Model/Tower",
-                                             "Model/Ghost", "Model/InvTower"}),
-    "ProgramLogic/Knowledge": ("library", "knowledge", {"ProgramLogic/Coinduction",
-                                                        "ProgramLogic/Judgment",
-                                                        "Model/Knowledge"}),
-    "ProgramLogic/Combined": ("library", "combined", {"ProgramLogic/Ranks",
-                                                      "ProgramLogic/Knowledge",
-                                                      "Model/Combined"}),
-    "ProgramLogic/Formula": ("library", "combined", {"ProgramLogic/Combined", "Model/InvTower",
-                                                     "ProgramLogic/Knowledge"}),
-    "HeapLang": ("instance", "ranks", {"Model/Heap", "ProgramLogic/Judgment",
-                                       "ProgramLogic/Ranks"}),
-    "Examples/Model": ("examples", None, None),
-    "Examples/ProgramLogic": ("examples", None, None),
+    "Model/Order": ("common", set()),
+    "Model/Logic": ("common", set()),
+    "Model/Inv": ("common", {"Model/Logic"}),
+    "Model/Tower": ("ranks", {"Model/Order", "Model/Logic"}),
+    "Model/Ghost": ("ranks", {"Model/Tower"}),
+    "Model/InvTower": ("ranks", {"Model/Inv", "Model/Tower", "Model/Ghost"}),
+    "Model/Heap": ("ranks", {"Model/Tower", "Model/Ghost"}),
+    "Model/Knowledge": ("knowledge", {"Model/Order"}),
+    "Model/Combined": ("combined", {"Model/Tower", "Model/Ghost", "Model/Knowledge"}),
+    "ProgramLogic/Coinduction": ("common", {"Model/Order", "Model/Knowledge"}),
+    "ProgramLogic/Judgment": ("common", {"ProgramLogic/Coinduction", "Model/Order", "Model/Inv"}),
+    "ProgramLogic/Ranks": ("ranks", {"ProgramLogic/Judgment", "Model/Tower", "Model/InvTower"}),
+    "ProgramLogic/Knowledge": ("knowledge", {"ProgramLogic/Coinduction", "ProgramLogic/Judgment",
+                                             "Model/Knowledge"}),
+    "ProgramLogic/Combined": ("combined", {"ProgramLogic/Ranks", "ProgramLogic/Knowledge",
+                                           "Model/Combined"}),
+    "ProgramLogic/Formula": ("combined", {"ProgramLogic/Combined", "ProgramLogic/Knowledge",
+                                          "Model/InvTower"}),
+    "HeapLang": ("ranks", {"Model/Heap", "ProgramLogic/Judgment", "ProgramLogic/Ranks"}),
+    "Examples/Model": (None, None),
+    "Examples/ProgramLogic": (None, None),
 }
-# The edge that the table allows in one file only: (directory, imported directory) -> module.
+# An edge of the table that one module only may take: (directory, imported directory) -> module.
 ONLY_IN = {
     ("ProgramLogic/Coinduction", "Model/Knowledge"): "NoStepIndex.ProgramLogic.Coinduction.Closing",
 }
-# The two directories of invariants, libraries that a core directory of ProgramLogic/ may import.
-INVARIANTS = {"Model/Inv", "Model/InvTower"}
+# R7: the two root files.
+THEORY = "NoStepIndex.Theory"
+PACKAGE = "NoStepIndex"
 # R6: the two markers, the module of the theory that has a foundation of its own, the listed
 # directories of the examples, and the foundation of every module of them (each uses exactly its
 # own).
@@ -159,7 +129,7 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",
 }
-# The variance rule of R5 holds in every file of Model/Knowledge/ but this one, the monotone case.
+# R5 holds in every file of Model/Knowledge/ but this one, the monotone case.
 VARIANCE_EXEMPT = "Monotone.lean"
 VARIANCE = re.compile(r"[({⦃][^(){}\[\]⦃⦄:]*:\s*(?:Monotone|Antitone|Mono)\b"
                       r"|\[\s*(?:[^(){}\[\]⦃⦄:]*:\s*)?(?:Monotone|Antitone|Mono)\b")
@@ -280,7 +250,8 @@ count, edges = {}, {}
 for mod in package:
     d = directory(mod)
     if d is None:
-        bad.append(f"{mod}: not in a directory of the table")
+        if mod != THEORY:
+            bad.append(f"{mod}: not in a directory of the table, and not a root file")
         continue
     count[d] = count.get(d, 0) + 1
     for m in imports(mod):
@@ -290,19 +261,35 @@ for mod in package:
             bad.append(f"{mod}: imports {m}, which is not a module of the package")
             continue
         e = directory(m)
-        if e is None or e == d:
+        if e is None:
+            bad.append(f"{mod}: imports the root file {m}")
+            continue
+        if e == d:
             continue
         edges.setdefault(d, set()).add(e)
-        tier, _, allowed = TABLE[d]
-        if allowed is not None and e not in allowed and ONLY_IN.get((d, e)) != mod:
+        allowed = TABLE[d][1]
+        if allowed is not None and (e not in allowed
+                                    or (d, e) in ONLY_IN and ONLY_IN[(d, e)] != mod):
             where = f" (only {ONLY_IN[(d, e)]} may)" if (d, e) in ONLY_IN else ""
             bad.append(f"{mod} ({d}): imports {m} ({e}){where}")
-        if tier == "core" and d.startswith("Model/") and not (TABLE[e][0] == "core"
-                                                              and e.startswith("Model/")):
-            bad.append(f"R5: {mod}: the core directory {d} imports {m}, of the {TABLE[e][0]} {e}")
-        if tier == "core" and d.startswith("ProgramLogic/") and TABLE[e][0] != "core" \
-                and e not in INVARIANTS:
-            bad.append(f"R5: {mod}: the core directory {d} imports {m}, of the {TABLE[e][0]} {e}")
+for d, (_, allowed) in TABLE.items():
+    for e in sorted((allowed or set()) - edges.get(d, set())):
+        bad.append(f"the table lets {d} import {e}, and no module of {d} does")
+
+# R7: the root files import exactly the theory, and the theory with the examples.
+theory = {m for m in package if directory(m) and not directory(m).startswith("Examples/")}
+examples = {m for m in package if directory(m) and directory(m).startswith("Examples/")}
+for root, want in ((THEORY, theory), (PACKAGE, {THEORY} | examples)):
+    got = imports(root)
+    if source(root) is None:
+        bad.append(f"R7: the root file {root} is missing")
+        continue
+    for m in sorted(want - set(got)):
+        bad.append(f"R7: {root} does not import {m}")
+    for m in sorted(set(got) - want):
+        bad.append(f"R7: {root} imports {m}, which it should not")
+    for m in sorted({m for m in got if got.count(m) > 1}):
+        bad.append(f"R7: {root} imports {m} twice")
 
 for mod in package:
     d = directory(mod)
@@ -358,12 +345,12 @@ for mod in package:
         elif u != want:
             bad.append(f"R6: {mod}: uses {u}, and its foundation is {want}")
         continue
-    want = FOUNDATION_OF.get(mod, TABLE[d][1])
+    want = FOUNDATION_OF.get(mod, TABLE[d][0])
     if want is not None and u not in (ALLOWED[want] if mod not in FOUNDATION_OF else {want}):
         bad.append(f"R6: {mod} ({d}, {want}): uses {u}")
 for mod in sorted(set(FOUNDATIONS) - pkg):
     bad.append(f"R6: {mod}: listed with a foundation, and not a module of the package")
-for d, (_, want, _) in TABLE.items():
+for d, (want, _) in TABLE.items():
     if want in ("ranks", "knowledge") and not used.get(d, {}).get(want):
         bad.append(f"R6: {d}: a directory of {want} with no module that uses it")
 for f in sorted((ROOT / "Model" / "Knowledge").glob("*.lean")):
@@ -373,10 +360,15 @@ for f in sorted((ROOT / "Model" / "Knowledge").glob("*.lean")):
         if VARIANCE.search(line):
             bad.append(f"R5: {f}:{n}: a hypothesis of variance: {line.strip()[:80]}")
 
-for d, (tier, found, _) in TABLE.items():
-    imp = ", ".join(sorted(edges.get(d, set())))
-    print(f"{d + ':':27s} {tier:8s} {found or '':9s} {count.get(d, 0):3d} modules"
-          + (f"  <- {imp}" if imp else ""))
+print("the layers: each directory, its foundation, its modules, the directories it imports")
+for d, (found, allowed) in TABLE.items():
+    imp = sorted(allowed if allowed is not None else edges.get(d, set()))
+    imp = [e + (f" ({ONLY_IN[(d, e)].split('.')[-1]}.lean only)" if (d, e) in ONLY_IN else "")
+           for e in imp]
+    print(f"{d + ':':27s} {found or 'any':9s} {count.get(d, 0):3d} module{"" if count.get(d, 0) == 1 else "s"}"
+          + (f"  <- {', '.join(imp)}" if imp else ""))
+print(f"the root files (R7): {THEORY} imports the {len(theory)} modules of the theory, "
+      f"{PACKAGE} imports {THEORY} and the {len(examples)} examples")
 print("the foundations that the modules of each directory use (R6):")
 for d in TABLE:
     u = used.get(d, {})

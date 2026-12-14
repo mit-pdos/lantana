@@ -2,55 +2,81 @@
 # Copyright (c) The Lantana-Lean Contributors
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
-# Every check of the package NoStepIndex, in the order a reviewer would run them.
+# Every check of the package NoStepIndex, in the order a reviewer would run them. Each step can
+# fail; the script runs them all, names the steps that failed, and exits with 1 if any did.
 # Usage, from the package directory:  scripts/check-all.sh
 # LEAN_NUM_THREADS sets the parallelism of the build (default 8).
 #
-#   1. the build: no error, no warning, no `sorry`
-#   2. the layering: the rules R1 to R6 and the table of the layers (scripts/check-layers.py)
-#   3. the declarations cited in comments, in README.md, in the theory note, in the explanation
-#      of the two foundations and in the review guide exist (scripts/check-citations.py); the
-#      findings in comments are the intended ones (comparison tables cite the names of other
-#      libraries on purpose)
-#   4. the review guide lists every file once, with its number of lines (scripts/check-guide.py)
-#   5. Batteries' linters (scripts/LintAll.lean): three intended findings, listed there
-#   6. the axioms (scripts/Axioms.lean): none declared; the closed theorems and the main theorems
-#      (of the model, of the rules of positions and of replacement, of the formula language, and
-#      its limits) use propext, Classical.choice, Quot.sound only
+#   1. the build (`lake build`): it completes, with no warning (a `sorry` is one)
+#   2. the layering (scripts/check-layers.py): the rules R1 to R7; it prints the table of the
+#      layers
+#   3. the citations (scripts/check-citations.py): every declaration and every path cited in a
+#      comment of the package, in README.md, in ../docs/two-foundations.md, in
+#      ../docs/consistent-knowledge.md and in ../docs/no-step-index-review-guide.md exists
+#   4. the review guide (scripts/check-guide.py): it lists every file once, with its number of
+#      lines
+#   5. Batteries' linters (scripts/LintAll.lean): exactly the findings listed there
+#   6. the axioms (scripts/Axioms.lean): none is declared, no declaration uses `sorry`, and the
+#      closed theorems and the main theorems use propext, Classical.choice and Quot.sound only;
+#      the main theorems of scripts/Axioms.lean are those of the section "Main theorems" of
+#      README.md
+#   7. the naming lint (scripts/naming-lint.sh): exactly the findings of scripts/naming-allow.txt
 set -u
 cd "$(dirname "$0")/.."
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-8}"
-fail=0
+failed=()
 step() { printf '\n== %s\n' "$1"; }
+fail() { failed+=("$1"); }
 
 step "1. build"
-out=$(lake build 2>&1 | grep -v '^✔\|^ℹ\|^trace')
-echo "$out"
-echo "$out" | grep -q 'Build completed successfully' || fail=1
-echo "$out" | grep -q 'warning\|sorry' && fail=1
+out=$(lake build 2>&1)
+status=$?
+echo "$out" | grep -v '^✔\|^ℹ\|^trace'
+if [ $status -ne 0 ] || ! echo "$out" | grep -q 'Build completed successfully' \
+    || echo "$out" | grep -q 'warning\|sorry'; then
+  fail 1
+fi
 
 step "2. layering"
-python3 scripts/check-layers.py || fail=1
+python3 scripts/check-layers.py || fail 2
 
 step "3. citations"
 names=$(mktemp)
-lake env lean --run scripts/AllNames.lean > "$names"
-echo "in the comments of the package (intended findings):"
-python3 scripts/check-citations.py --names "$names" 2>&1 >/dev/null | tail -1
-echo "in README.md, the theory note, the two foundations and the review guide:"
-# Not gating during the cleanup; phase 6 restores it (no-step-index-cleanup-plan.md, §11).
-python3 scripts/check-citations.py --names "$names" README.md ../docs/consistent-knowledge.md \
-  ../docs/two-foundations.md ../docs/no-step-index-review-guide.md || true
+lake env lean --run scripts/AllNames.lean > "$names" || fail 3
+echo "in the comments of the package:"
+python3 scripts/check-citations.py --names "$names" || fail 3
+echo "in README.md and the three documents:"
+python3 scripts/check-citations.py --names "$names" README.md ../docs/two-foundations.md \
+  ../docs/consistent-knowledge.md ../docs/no-step-index-review-guide.md || fail 3
 rm -f "$names"
 
 step "4. review guide"
-python3 scripts/check-guide.py || fail=1
+python3 scripts/check-guide.py || fail 4
 
 step "5. lint"
-lake env lean scripts/LintAll.lean 2>&1 | grep -v '^$'
+out=$(lake env lean scripts/LintAll.lean 2>&1) || fail 5
+echo "$out" | grep -v '^$'
 
 step "6. axioms"
-lake env lean scripts/Axioms.lean 2>&1 | grep -v '^$'
+out=$(lake env lean scripts/Axioms.lean 2>&1) || fail 6
+echo "$out" | grep -v '^$'
+readme=$(sed -n '/^## Main theorems/,/^## /p' README.md | grep -o '`[^`/ ]*`' | tr -d '`' \
+  | grep -v '\.lean$' | sort)
+listed=$(grep -o '``NoStepIndex\.[^], ]*' scripts/Axioms.lean | sed 's/^``NoStepIndex\.//' | sort)
+if [ -n "$readme" ] && [ "$readme" = "$listed" ]; then
+  echo "the main theorems of scripts/Axioms.lean are those of README.md: $(echo "$listed" | wc -l)"
+else
+  echo "the main theorems of scripts/Axioms.lean (<) and of README.md (>) differ:"
+  diff <(echo "$listed") <(echo "$readme")
+  fail 6
+fi
 
-printf '\n%s\n' "$([ $fail -eq 0 ] && echo 'all checks passed' || echo 'SOME CHECK FAILED')"
-exit $fail
+step "7. naming"
+scripts/naming-lint.sh || fail 7
+
+if [ ${#failed[@]} -eq 0 ]; then
+  printf '\nall checks passed\n'
+else
+  printf '\nFAILED: step %s\n' "$(echo "${failed[@]}" | tr ' ' '\n' | uniq | paste -sd, -)"
+  exit 1
+fi
