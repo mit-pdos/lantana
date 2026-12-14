@@ -82,9 +82,10 @@ theorem floor_of_entails_exists_tag {r : I} {P : IProp I B GF}
   change s = k.1 at e
   subst e
   have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1
+  change (World.point _ _).2 _ ≼ₒ _ at h
   rw [World.point_snd_self, sect_eq_glue, glue_snd_of_not_lt _ _ Std.lt_irrefl] at h
   have h' : Slots.single k.2 (Cell.tag x) ≼ₒ unit :=
-    GhostIn.ord_of_inj_ord (F := Over U RegF) (GF := GF) (by rw [GhostIn.inj_unit]; exact h)
+    Component.ord_of_inj_ord (B := GF (Carrier B GF k.1)) (by rw [Component.inj_unit]; exact h)
   have h'' := h' k.2
   rw [Slots.single_self] at h''
   exact (Cell.not_tag_ord_unit x h'').elim

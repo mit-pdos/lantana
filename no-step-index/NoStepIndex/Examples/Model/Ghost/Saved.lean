@@ -124,23 +124,23 @@ abbrev ptrNone : MProp I Loc Val :=
 /-- Allocation of the pointer, at any name. -/
 theorem ptr_alloc (k : I × GName) :
     (ptrNone : MProp I Loc Val) ⊢ |==> (ptrAuth k ∗ ptrFrag k) :=
-  (ownBaseIn_update (HeapCam.auth_alloc_update (σ := fun _ => none) (σ' := fun _ => some k)
+  (ownOf_update (HeapCam.auth_alloc_update (σ := fun _ => none) (σ' := fun _ => some k)
     (l := PUnit.unit) rfl rfl fun _ h => (h (Subsingleton.elim _ _)).elim)).trans
-      (bupd_mono ownBaseIn_op.1)
+      (bupd_mono ownOf_op.1)
 
 /-- The authority and the fragment agree on the name. -/
 theorem ptr_agree {k k' : I × GName} :
     (ptrAuth k ∗ ptrFrag k' : MProp I Loc Val) ⊢ ⌜k = k'⌝ :=
-  ownBaseIn_op.2.trans <| ownBaseIn_valid.trans <| pure_mono fun hv =>
+  ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun hv =>
     Option.some.inj (HeapCam.lookup_of_valid_auth_op_frag (σ := fun _ => some k)
       (l := PUnit.unit) hv)
 
 /-- The authority and the fragment together move the pointer. -/
 theorem ptr_update (k k' : I × GName) :
     (ptrAuth k ∗ ptrFrag k : MProp I Loc Val) ⊢ |==> (ptrAuth k' ∗ ptrFrag k') :=
-  ownBaseIn_op.2.trans <| (ownBaseIn_update (HeapCam.auth_op_frag_update
+  ownOf_op.2.trans <| (ownOf_update (HeapCam.auth_op_frag_update
     (σ := fun _ => some k) (σ' := fun _ => some k') (l := PUnit.unit) (v := k) rfl
-      fun _ h => (h (Subsingleton.elim _ _)).elim)).trans (bupd_mono ownBaseIn_op.1)
+      fun _ h => (h (Subsingleton.elim _ _)).elim)).trans (bupd_mono ownOf_op.1)
 
 /-- The authority of a mutable saved proposition: the pointer holds the name `(r, γ)`, and `γ`
 saves `P` at the rank `r` of `P`. -/

@@ -166,8 +166,7 @@ abbrev tok (t : B) : IProp Nat B GF := ownBase t
 
 /-- The token is exclusive. -/
 theorem tok_exclusive {t : B} (ht : ¬✓ (t • t)) : tok (GF := GF) t ∗ tok t ⊢ False :=
-  (Pred.ownM_op _ _).2.trans <| Pred.ownM_invalid _ <| by
-    rwa [World.base_op, World.base_valid_iff]
+  ownOf_op.2.trans <| ownOf_valid.trans <| pure_elim' fun h => (ht h).elim
 
 /-- The rank found for the body: `Nat.max 3 1`, that is `3` (the lower rank `3`, the rank `1` of
 the postcondition, the rank `0` of the program parameters and of the token). -/

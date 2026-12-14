@@ -35,8 +35,8 @@ def closedName (n : Name) : Bool :=
 elaborate). -/
 def mainTheorems : Array Name := #[
   -- ghost state, labels and saved propositions (`Model/Ghost/`)
-  ``NoStepIndex.own_alloc, ``NoStepIndex.ownBaseNamed_alloc, ``NoStepIndex.ownIn_updV,
-  ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.dec_native, ``NoStepIndex.storable_iff,
+  ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updV, ``NoStepIndex.not_fits_ownIn,
+  ``NoStepIndex.dec_native, ``NoStepIndex.storable_iff,
   ``NoStepIndex.savedProp_alloc, ``NoStepIndex.savedProp_agree, ``NoStepIndex.savedPred_agree,
   -- invariants: in the tower and on a flat world (`Model/InvTower/`, `Model/Inv/Flat.lean`)
   ``NoStepIndex.instRegistry, ``NoStepIndex.fupd_soundness, ``NoStepIndex.fits_fupd,

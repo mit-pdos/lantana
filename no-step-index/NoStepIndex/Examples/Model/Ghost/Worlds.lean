@@ -4,7 +4,7 @@ import NoStepIndex.Model.Ghost.Saved
 /-! # Worlds with several libraries of ghost state
 
 The world of the tower is built over any ghost state `GF` (`docs/two-foundations.md` §2). A library does not choose it: it asks
-for its own component (`GhostIn F GF`, or a class of its own that extends it, `InvIn GF U` for
+for its own component (`GhostIn F GF`, or a class of its own that gives one, `InvIn GF U` for
 invariants), and the world of a development is the product of the components of its libraries
 (`GProd`), each found by instance search. This file builds such worlds and uses them.
 

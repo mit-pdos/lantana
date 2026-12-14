@@ -1,6 +1,7 @@
 import NoStepIndex.Model.Inv.Slots
 import NoStepIndex.Model.Inv.Invariants
 import NoStepIndex.Model.Inv.Soundness
+import NoStepIndex.Model.Ghost.Base
 import NoStepIndex.Model.Ghost.In
 import NoStepIndex.Model.Ghost.Labels
 
@@ -12,7 +13,7 @@ invariants as a component.
 
 `RegF K` is that ghost state for a type `K` of labels: the slots of a registry, a cell for every
 name (`Model/Inv/Slots.lean`). The world has it over labels: `[InvIn GF U]`, which
-extends `GhostIn (Over U RegF) GF`. The names are `IName I = I × Name`, the labels
+gives the component `GhostIn (Over U RegF) GF`. The names are `IName I = I × Name`, the labels
 `Label I B GF U`.
 Every atom of the registry is ownership of that ghost state:
 
@@ -112,21 +113,24 @@ end Families
 
 /-- The world has the ghost state of invariants, over the labels of the signature `U`. The
 signature is determined by the world: a world has one registry of invariants. -/
-class InvIn (GF : Type w → Type w) [∀ X, UCMRA (GF X)] (U : outParam (Type w → Type w))
-    extends GhostIn (Over U RegF) GF
+class InvIn (GF : Type w → Type w) [∀ X, UCMRA (GF X)] (U : outParam (Type w → Type w)) where
+  /-- The ghost state of invariants is a component of the ghost state of the world. -/
+  [toGhostIn : GhostIn (Over U RegF) GF]
+
+attribute [instance_reducible, instance] InvIn.toGhostIn
 
 namespace InvIn
 
 variable {U G₁ G₂ : Type w → Type w} [∀ X, UCMRA (G₁ X)] [∀ X, UCMRA (G₂ X)]
 
 /-- A world whose only ghost state is the registry has invariants. -/
-instance refl : InvIn (Over U RegF) U := { toGhostIn := GhostIn.refl }
+instance refl : InvIn (Over U RegF) U := {}
 
 /-- A product has invariants when its left factor has. -/
-instance left [InvIn G₁ U] : InvIn (GProd G₁ G₂) U := { toGhostIn := GhostIn.left }
+instance left [InvIn G₁ U] : InvIn (GProd G₁ G₂) U := {}
 
 /-- A product has invariants when its right factor has. -/
-instance right [InvIn G₂ U] : InvIn (GProd G₁ G₂) U := { toGhostIn := GhostIn.right }
+instance right [InvIn G₂ U] : InvIn (GProd G₁ G₂) U := {}
 
 end InvIn
 
@@ -140,22 +144,18 @@ def tagAt (r : I) (i : Name) (c : LabelAt B GF U r) : IProp I B GF :=
 
 /-- The point world of the label `c` of the name `i` of rank `r`. -/
 def World.tagPoint (r : I) (i : Name) (c : LabelAt B GF U r) : World I B GF :=
-  World.point r (GhostIn.inj (F := Over U RegF) (Slots.single i (Cell.tag c)))
+  World.point r (Component.inj (Slots.single i (Cell.tag c)))
 
 /-- The point world of the label `y` of the name `i` of rank `r` owns that label. -/
 theorem tagAt_holds_point {r : I} {i : Name} {y : LabelAt B GF U r} :
     (tagAt r i y).holds (World.tagPoint r i y) :=
-  ⟨World.point_valid_iff.2 (GhostIn.valid_inj_iff.2
-    (Slots.single_valid_iff.2 (Cell.tag_valid y))), ord_refl _⟩
+  ownOf_holds_inj (Slots.single_valid_iff.2 (Cell.tag_valid y))
 
 /-- The point world of the label `y` of the name `i` of rank `r` owns no other label of rank `r`:
 a label of rank `r` owned there is `y`, at `i`. -/
 theorem eq_of_tagAt_holds_point {r : I} {i j : Name} {x y : LabelAt B GF U r}
     (h : (tagAt r j x).holds (World.tagPoint r i y)) : j = i ∧ x = y := by
-  have h₁ := (World.ord_iff.mp h.2).2 r
-  unfold World.tagPoint at h₁
-  rw [World.point_snd_self, World.point_snd_self] at h₁
-  have h₂ := GhostIn.ord_of_inj_ord (F := Over U RegF) (GF := GF) h₁ j
+  have h₂ := ord_of_ownOf_holds h j
   rw [Slots.single_self] at h₂
   by_cases hj : j = i
   · subst hj
@@ -176,7 +176,7 @@ instance tagAt_persistent (r : I) (i : Name) (c : LabelAt B GF U r) :
 /-- Two labels of one name agree. -/
 theorem tagAt_agree {r : I} {i : Name} {c c' : LabelAt B GF U r} :
     (tagAt r i c ∗ tagAt r i c' : IProp I B GF) ⊢ ⌜c = c'⌝ :=
-  (ownIn_op (F := Over U RegF)).2.trans <| ownIn_valid.trans <| pure_mono fun hv => by
+  ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun hv => by
     rw [Slots.single_op, Slots.single_valid_iff] at hv
     exact Cell.tag_agree hv
 
@@ -209,7 +209,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     (ownGhostIn_op (F := Over U RegF) _ _).2.trans <|
       ownGhostIn_valid.trans <| pure_mono disjoint_of_valid_enF
   ownD_exclusive := by
-    refine (ownIn_op (F := Over U RegF)).2.trans (ownIn_valid.trans (pure_elim' fun hv => ?_))
+    refine ownOf_op.2.trans (ownOf_valid.trans (pure_elim' fun hv => ?_))
     rw [Slots.single_op, Slots.single_valid_iff] at hv
     exact (Cell.not_valid_dis_op_dis hv).elim
   pend_congr h := by
@@ -238,12 +238,12 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     iintro H
     icases (ownGhostIn_split (F := Over U RegF) (pendF_eq_op_single hk hA)
       (fun s hs => pendF_of_ne hs)).1 $$ H with ⟨Hp, Hf⟩
-    have hup : UpdV (Slots.single i (Cell.fresh : Cell (LabelAt B GF U s)))
-        (· = (Slots.single i (Cell.tag x) : RegF (LabelAt B GF U s)) •
-          (Slots.single i Cell.dis : RegF (LabelAt B GF U s))) := by
-      rw [Slots.single_op]; exact UpdV.of_update (Slots.single_update (Cell.fresh_update_tag x))
-    imod ownIn_updV_eq (F := Over U RegF) hup $$ Hf with Ht
-    icases (ownIn_op (F := Over U RegF)).1 $$ Ht with ⟨Ht, Hd⟩
+    have hup : (Slots.single i (Cell.fresh : Cell (LabelAt B GF U s))) ~~>
+        (Slots.single i (Cell.tag x) : RegF (LabelAt B GF U s)) •
+          (Slots.single i Cell.dis : RegF (LabelAt B GF U s)) := by
+      rw [Slots.single_op]; exact Slots.single_update (Cell.fresh_update_tag x)
+    imod ownOf_update hup $$ Hf with Ht
+    icases ownOf_op.1 $$ Ht with ⟨Ht, Hd⟩
     imodintro
     isplitl [Hp]
     · iexact Hp
@@ -304,10 +304,10 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
   · show ✓ (b • unit)
     rw [unit_right_id]; exact hb
   · rw [World.op_snd]
-    show ✓ (unit • GhostIn.inj (F := Over U RegF) (GF := GF)
+    show ✓ (unit • Component.inj (B := GF (Carrier B GF r))
       ((pendF S NSet.empty r : RegF (LabelAt B GF U r)) • (enF S r : RegF (LabelAt B GF U r))))
     rw [unit_left_id]
-    refine GhostIn.valid_inj_iff.2 fun i => ?_
+    refine Component.valid_inj_iff.2 fun i => ?_
     show ✓ ((pendF S NSet.empty r : RegF (LabelAt B GF U r)) i •
       (enF S r : RegF (LabelAt B GF U r)) i)
     rw [pendF, enF, Slots.pendF_apply, Slots.enF_apply]
