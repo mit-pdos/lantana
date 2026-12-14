@@ -5,9 +5,9 @@ import NoStepIndex.Model.Tower.HasRank
 A library does not choose the algebras of the world. It asks that its own algebra `A` be a
 component of an algebra `B` of the world (`Component A B`): an injection of `A` into `B` that
 preserves composition and the unit, preserves and reflects validity, reflects the order, and
-preserves updates and the elements that are their own core. An algebra is a component of itself (`Component.refl`) and of a product that has it on
-either side (`Component.left`, `Component.right`), and a component of a component is one
-(`Component.comp`).
+preserves updates and the elements that are their own core. An algebra is a component of itself
+(`Component.refl`) and of a product that has it on either side (`Component.left`,
+`Component.right`), and a component of a component is one (`Component.comp`).
 
 `ownOf c a` owns the element `a` of a component `c` of the world: it owns the image of `a`. Its
 laws are proved once, for every component (`ownOf_op`, `ownOf_valid`, `ownOf_updV`,
@@ -86,7 +86,8 @@ instance right [Component A B₂] : Component A (B₁ × B₂) where
   coreId_inj a _ := haveI := coreId_inj (B := B₂) a; inferInstance
 
 /-- A component of a component is a component. -/
-@[instance_reducible] def comp {C : Type u} [UCMRA C] (d : Component B C) (c : Component A B) : Component A C where
+@[instance_reducible] def comp {C : Type u} [UCMRA C] (d : Component B C) (c : Component A B) :
+    Component A C where
   inj a := d.inj (c.inj a)
   inj_op a b := by rw [c.inj_op, d.inj_op]
   inj_unit := by rw [c.inj_unit, d.inj_unit]
@@ -181,7 +182,7 @@ namespace Component
   inj_op a a' := (World.point_op r a a').symm
   inj_unit := World.point_unit r
   valid_inj_iff := World.point_valid_iff
-  ord_of_inj_ord {a b} h := by
+  ord_of_inj_ord h := by
     have h' := h.2 r
     rwa [World.point_snd_self, World.point_snd_self] at h'
   inj_updV h := fun z hz => by
