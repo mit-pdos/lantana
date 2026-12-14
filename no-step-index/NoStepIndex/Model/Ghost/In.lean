@@ -157,11 +157,8 @@ theorem ownIn_valid : (ownIn r a : IProp I B GF) ⊢ ⌜✓ a⌝ :=
 
 /-- An update of a component of the ghost state of one rank. -/
 theorem ownIn_updV {P : F (Carrier B GF r) → Prop} (h : UpdV a P) :
-    (ownIn r a : IProp I B GF) ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownIn r a' := by
-  refine (ownAt_updV (GhostIn.inj_updV h)).trans (BIUpdate.mono ?_)
-  refine exists_elim fun y => pure_elim_left fun ⟨b, e, hP⟩ => ?_
-  subst e
-  exact exists_intro_trans b (and_intro (pure_intro hP) .rfl)
+    (ownIn r a : IProp I B GF) ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownIn r a' :=
+  bupd_exists_image (f := GhostIn.inj) (ownAt_updV (GhostIn.inj_updV h))
 
 /-- An update to one element. -/
 theorem ownIn_updV_eq (h : UpdV a (· = a')) : (ownIn r a : IProp I B GF) ⊢ |==> ownIn r a' := by

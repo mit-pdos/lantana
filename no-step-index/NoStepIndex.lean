@@ -4,7 +4,7 @@ import NoStepIndex.Model.Order.Lattice
 import NoStepIndex.Model.Order.BIFix
 -- The logic of upward-closed predicates on a resource algebra
 import NoStepIndex.Model.Logic.Pred
-import NoStepIndex.Model.Logic.Instance
+import NoStepIndex.Model.Logic.BI
 import NoStepIndex.Model.Logic.Own
 -- The stratified model: the tower of worlds
 import NoStepIndex.Model.Tower.Rank

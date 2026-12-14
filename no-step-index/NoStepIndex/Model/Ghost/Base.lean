@@ -104,11 +104,8 @@ theorem ownBaseIn_valid : (ownBaseIn a : IProp I B GF) ⊢ ⌜✓ a⌝ :=
 
 /-- An update of a component of the base. -/
 theorem ownBaseIn_updV {P : A → Prop} (h : UpdV a P) :
-    (ownBaseIn a : IProp I B GF) ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownBaseIn a' := by
-  refine (ownBase_updV (BaseIn.inj_updV h)).trans (BIUpdate.mono ?_)
-  refine exists_elim fun y => pure_elim_left fun ⟨b, e, hP⟩ => ?_
-  subst e
-  exact exists_intro_trans b (and_intro (pure_intro hP) .rfl)
+    (ownBaseIn a : IProp I B GF) ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownBaseIn a' :=
+  bupd_exists_image (f := BaseIn.inj) (ownBase_updV (BaseIn.inj_updV h))
 
 /-- An update to one element. -/
 theorem ownBaseIn_updV_eq (h : UpdV a (· = a')) :
