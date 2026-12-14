@@ -1,13 +1,10 @@
 import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.Model.Inv.Invariants
 
 /-! # HeapLang programs in the later-free program logic
 
 Worked proofs in the proof mode, generic over the logic `PROP`, the registry, the domain `S`, the
-decoder `d` and the heap interface (no model is needed):
-
-The partial weakest precondition is `pwp S d ∅ ⊥`: against the empty interface, at the empty
-coinduction hypothesis.
+decoder `d` and the heap interface: no model is needed. The partial weakest precondition is
+`pwp S d ∅ ⊥`, against the empty interface, at the empty coinduction hypothesis.
 
 1. `seq_pwp`, `seq_twp`: a sequential program (allocate, store, load) under `pwp` and `twp`;
 2. `loop_pwp`: a program that loops forever satisfies every postcondition under the partial

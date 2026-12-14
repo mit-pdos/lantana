@@ -4,8 +4,8 @@ import NoStepIndex.HeapLang.HeapLang
 /-! # A HeapLang program at ordinal ranks
 
 The tower at the ranks `I := Ordinals.Ordinal.{0}` (in `Type 1`) over the HeapLang heap of
-`NoStepIndex/Model/Heap/HeapTower.lean` (in `Type`): the ranks and the base live in different universes,
-and the propositions `OProp GF` in `Type 1`.
+`Model/Heap/HeapTower.lean` (in `Type`): the ranks and the base live in different universes, and
+the propositions `OProp GF` in `Type 1` (`docs/two-foundations.md` §2).
 
 * **A family of unbounded finite ranks.** `mark M n` is the handle of an invariant of the finite
   rank `ofNat n` (with the body `emp`, ranked at `ofNat n` by hand), so it has the rank
@@ -13,12 +13,12 @@ and the propositions `OProp GF` in `Type 1`.
 * **A body of the limit rank `ω`.** The counter body `counterBody M l` is
   `∃ n : Nat, l ↦# n ∗ mark M n`: the cell `l` holds `n`, and an invariant of rank `n` has been
   allocated. Its ranks are unbounded, so instance search finds none; one manual instance ranks
-  it at `ω` (`hasRank_counterBody`), as the flags of `NoStepIndex/Examples/ProgramLogic/Basics/Nested.lean`.
+  it at `ω` (`hasRank_counterBody`), as the flags of `Examples/ProgramLogic/Basics/Nested.lean`.
 * **A judgment above `ω`.** `counterProg` allocates the cell, stores into it and loads it back.
   It is verified at the level `Rank.succ ω` (`counterProg_spec`, a `pwp` over the names below
   `Rank.succ ω`, at any decoder `dec D`): the invariant `invP N (counterBody M l)` of rank `ω` is
   allocated and opened around the atomic store and the atomic load, and the store allocates the
-  invariant of rank `1` that the new content asks for.
+  invariant of rank `1` that the stored content asks for.
 * **The closed world.** `counterProg_safe`: from the empty heap no thread is stuck, and the
   result is a natural number (`pwp_adequacy_heap`, `HeapLang/Adequacy.lean`, at the ranks
   `Ordinal.{0}` with no names: the decoder `dec noNamesDec`, the ghost state

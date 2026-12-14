@@ -3,12 +3,13 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 /-! # Landin's knot computing the factorial
 
 Claims with an argument and a functional postcondition (`Claims`,
-`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`; of total correctness,
-`NoStepIndex/ProgramLogic/Knowledge/ClaimsTotal.lean`; at a level of the tower,
-`NoStepIndex/ProgramLogic/Combined/Claims.lean`), on HeapLang: the classic test of
-reasoning about recursion through the store.
+`ProgramLogic/Knowledge/Claims.lean`; of total correctness,
+`ProgramLogic/Knowledge/ClaimsTotal.lean`; at a level of the tower,
+`ProgramLogic/Combined/Claims.lean`), on HeapLang: the classic test of reasoning about recursion
+through the store, and the test of claims with a result and of total claims
+(`docs/consistent-knowledge.md` §1.7, §2.2).
 
-**Setting.** As in `NoStepIndex/Examples/ProgramLogic/Knowledge/StoredTask.lean` (whose names
+**Setting.** As in `Examples/ProgramLogic/Knowledge/StoredTask.lean` (whose names
 `CellLabel`, signature `TU`, propositions `TProp I B` over any base `B` that has a heap, base
 `TBase` of the closed statements and handle `cellInv` are reused), a shared cell `l` is protected
 by the invariant `cellInv N r l` of the name `cell l` at a rank `r`. The cell holds a function.
@@ -57,9 +58,10 @@ against an arbitrary global knowledge `G`, under the hypothesis `Claims.RunsBelo
 claim of `G` below `(factV l, n)` is a total weakest precondition. The recursive call is the
 claim `(f', n - 1)`, below `(factV l, n)`, so its total weakest precondition is that hypothesis.
 The proof of the claim is still not an induction on `n`; the induction is in the closing
-(`Claims.tknown_twp`, by Theorem 7 of the note: induction on the well-founded order), and the
-order is what excludes the knot, whose call runs the claim `(f', n)`, which is not below
-`(knotV l, n)`. `main_total`: the program terminates from the empty heap.
+(`Claims.tknown_twp`, by `docs/consistent-knowledge.md` §1.7, Theorem 7: induction on the
+well-founded order), and the order is what excludes the knot, whose call runs the claim
+`(f', n)`, which is not below `(knotV l, n)`. `main_total`: the program terminates from the empty
+heap.
 
 **The cell is set up after the store.** The claims of `factV l` need the handle of the cell. The
 program stores `factV l` while it still owns the cell; the invariant is then allocated from a
@@ -84,34 +86,7 @@ task `StoredTask.skipV`). No step-index and no later modality appear anywhere.
 | a claim of total correctness is a closed total weakest precondition | `isFactT_twp` |
 | read the cell, total correctness | `twp_load_cell` |
 | `factV l` computes the factorial (total correctness, the call below) | `fact_isFactT` |
-| the program terminates from the empty heap | `main_twp`, `main_total` |
-
-## What was awkward
-
-* *Natural arguments, integer values.* The claims are indexed by `Nat` and HeapLang computes on
-  `Int`. After the β-step the test `n = #0` evaluates to `#(decide (↑(k + 1) = 0))`, which
-  `hl_norm` does not decide for a variable, and the argument of the recursive call is
-  `#(↑(k + 1) - 1)`, where the claim is about `#↑k`. The proofs split on `n` and rewrite both
-  with `isimp only [show … by omega]` (as the client of
-  `NoStepIndex/Examples/ProgramLogic/Labels/SameInvariantWP.lean` does); the final arithmetic is
-  `factorial_succ` and `Int.natCast_mul`.
-* *No factorial in the dependencies.* The package depends on Iris-Lean only (Mathlib's factorial
-  is not available) and Lean's core has none, so `factorial` is defined here.
-* *The claim must be named when it is run.* `Claims.gwp_run` takes the family explicitly and the
-  claim implicitly; for claims that are pairs, elaboration cannot solve `?c.1 =?= f'` from the
-  expression of the goal, so the claim is given: `(c := (f', k))`.
-* *The claim of the development is a definition over the knowledge.* `isFact r f n` is
-  `factKnow r (f, n)` by definition, and the decoder is stated at `factKnow r` so that
-  `Claims.known_pwp` applies with no conversion. The proof mode matches up to reducible unfolding
-  only, so a claim `factKnow r (f, 5)` read from the cell is not seen as the premise
-  `isFact r f 5` of `isFact_pwp` until `unfold isFact`.
-* *Introduction is asymmetric.* The partial validity is a step into the judgment, so a claim is
-  introduced after a pure step given as a `PureExec` proof
-  (`PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial`), after which `hl_norm`
-  computes the substitution; the total validity is a `twp` goal, where `hl_rec` takes the
-  β-step.
-* One family of claims serves both judgments: the order is a parameter of `Claims.tknown`, and
-  nothing in `factClaims` depends on it. -/
+| the program terminates from the empty heap | `main_twp`, `main_total` | -/
 
 noncomputable section
 
@@ -213,9 +188,6 @@ def factKnow (r : I) : Val × Nat → TProp I B :=
 /-- `f` computes the factorial at `n`, at the rank `r`: the claim `(f, n)` of the knowledge of the
 development. -/
 def isFact (r : I) (f : Val) (n : Nat) : TProp I B := factKnow r (f, n)
-
-/-- The knowledge of the development, as claims. -/
-theorem factKnow_eq : factKnow (B := B) r = fun c => isFact r c.1 c.2 := rfl
 
 /-- The decoder of the development: the cell holds a function with its claims at every
 argument. -/
@@ -400,9 +372,6 @@ def factKnowT (r : I) : Val × Nat → TProp I B :=
 /-- `f` computes the factorial at `n` and terminates, at the rank `r`: the claim `(f, n)` of the
 knowledge of total correctness. -/
 def isFactT (r : I) (f : Val) (n : Nat) : TProp I B := factKnowT r (f, n)
-
-/-- The knowledge of total correctness, as claims. -/
-theorem factKnowT_eq : factKnowT (B := B) r = fun c => isFactT r c.1 c.2 := rfl
 
 /-- The decoder of the development of total correctness. -/
 abbrev factDecT (r : I) : Label I B (Over TU RegF) TU → TProp I B := dec (cellDec (factKnowT r))

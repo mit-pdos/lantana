@@ -1,14 +1,13 @@
 import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.Ghost.Saved
 import NoStepIndex.ProgramLogic.Combined.Claims
 import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback in the tower
 
-The callback of `NoStepIndex/Examples/ProgramLogic/Foundations/Callback.lean` in the tower of
-worlds, where stratification meets consistent knowledge. The proof of the callback is the one of
-that file; this file realizes its interface and shows what the tower adds.
+The callback of `Examples/ProgramLogic/Foundations/Callback.lean` in the tower of worlds, where
+stratification meets consistent knowledge (`docs/two-foundations.md` §4). The proof of the
+callback is the one of that file; this file realizes its interface and shows what the tower adds.
 
 **The layout.** The world is the tower at the ranks `Nat`, over any base `B` with a heap, with the
 ghost state of invariants whose names are locations at every rank, and of saved propositions over
@@ -23,7 +22,7 @@ realizes the interface (`realizes`), and the program is safe (`demo_safe`) by th
 `Realizes.demo_closed`.
 
 **What the tower adds.** The body of a cell at what is known is stored in two ways
-(`both_routes`, by `two_routes` of `NoStepIndex/Model/Combined/Support.lean`): as the meaning of
+(`both_routes`, by `two_routes` of `Model/Combined/Support.lean`): as the meaning of
 the name of the cell at rank `r`, and natively at `Rank.succ r`, where it fits. A client that
 owns a private proposition `P` that fits at `Rank.succ r` keeps it next to a task `t`, in the
 package `package r P t = P ∗ □ (cells r).task t`, which fits at `Rank.succ r` too (`higher`). So

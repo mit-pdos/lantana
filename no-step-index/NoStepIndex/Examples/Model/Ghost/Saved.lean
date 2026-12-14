@@ -1,5 +1,4 @@
 import NoStepIndex.Model.Ghost.Saved
-import NoStepIndex.Model.Ghost.Base
 import NoStepIndex.Model.Heap.HeapCam
 import NoStepIndex.Model.InvTower.Invariants
 

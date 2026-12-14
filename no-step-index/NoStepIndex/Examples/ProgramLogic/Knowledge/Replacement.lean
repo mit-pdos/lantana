@@ -4,7 +4,8 @@ import NoStepIndex.ProgramLogic.Knowledge.Replacement
 
 The rules of one claim by its position (`ProgramLogic/Knowledge/Positions.lean`) are cases of the
 rules of replacement (`ProgramLogic/Knowledge/Replacement.lean`), at every family of claims: at a
-predicate of the knowledge with one claim, or with a wand between two.
+predicate of the knowledge with one claim, or with a wand between two (`docs/two-foundations.md`
+§5, "Positions and replacement"; `docs/consistent-knowledge.md` §2.6).
 
 * `Claims.negative_intro` is `Claims.negative` at one claim in a negative position.
 * `Claims.mixed_intro_plain` is `Claims.deposit` at a wand between two claims.

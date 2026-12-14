@@ -1,14 +1,13 @@
 import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.ProgramLogic.Combined.Claims
 
 /-! # A task stored in the invariant it opens
 
 Claims against a knowledge that is fixed afterwards (`Claims`,
-`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`; at a level of the tower,
-`NoStepIndex/ProgramLogic/Combined/Claims.lean`), on HeapLang.
+`ProgramLogic/Knowledge/Claims.lean`; at a level of the tower,
+`ProgramLogic/Combined/Claims.lean`), on HeapLang, with no formula language: the combination of
+`docs/two-foundations.md` §4 for programs, and the test of `Claims.AtLevel.fits_known`.
 
 **Setting.** A shared cell `l` holds a *task*: a value `t` whose call `t #()` is safe. The cell is
 protected by the invariant `cellInv N r l = invU N r (.cell l)`, of the name `cell l` at a rank
@@ -21,8 +20,9 @@ and `isTask r t` is a weakest precondition for `t #()` over the names below `Ran
 may open the invariants of rank `r`, this invariant included.
 
 "The body is the weakest precondition at the decoder that this body defines" is an equation of
-mixed variance (`pwp` is neither monotone nor antitone in the decoder,
-`NoStepIndex/Examples/ProgramLogic/Labels/SameInvariantWP.lean`), and it is not solved. Instead:
+mixed variance (`pwp` is built from masked updates, which are neither monotone nor antitone in
+their world: `Examples/Model/Limits/WorldUpdate.lean`; `docs/consistent-knowledge.md` §2.1), and
+it is not solved. Instead:
 
 * the decoder is a function of a *knowledge* `G : Val → TProp I B` (`cellDec G`): the cell holds
   a value `t` and the persistent `□ floor (Rank.succ r) (G t)`. The floor makes `cellDec G`
@@ -34,10 +34,11 @@ mixed variance (`pwp` is neither monotone nor antitone in the decoder,
   interface (`Claims.known`): the values whose call is valid at every global knowledge
   (`Claims.Global`: a knowledge that the validity generates). Since the claims are at the level
   `Rank.succ r`, every global knowledge fits at `Rank.succ r` (`Claims.AtLevel.fits_global`), and
-  so does what is known (`fits_isTask`): it is the meaning of a name of rank `r`, the floor leaves
-  the decoder of the development `taskDec r := dec (cellDec (isTask r))` (`cellDec_isTask`), and a
-  task is a closed weakest precondition at that decoder, at the level `Rank.succ r` (`isTask_pwp`,
-  from `Claims.known_pwp`, with no hypothesis).
+  so does what is known (`fits_isTask`, by `Claims.AtLevel.fits_known`): it is the meaning of a
+  name of rank `r`, the floor leaves the decoder of the development
+  `taskDec r := dec (cellDec (isTask r))` (`cellDec_isTask`), and a task is a closed weakest
+  precondition at that decoder, at the level `Rank.succ r` (`isTask_pwp`, from
+  `Claims.known_pwp`, with no hypothesis).
 
 A proof that a value is a task is parametric in the global knowledge `G`
 (`Claims.known_intro_pure_step`; for a task that uses itself, `Claims.known_fix_pure_step`):
@@ -69,10 +70,9 @@ interface is closed by hand. No step-index and no later modality appear anywhere
   proof never learns what the cell holds: against the knowledge `G`, the content `t` comes with
   `G t`, which is run by the interface (`Claims.gwp_run_post`). The handle `cellInv N r l` has the
   rank `Rank.succ r`, and its floor at `r` is `False` (`floor_cellInv`): neither native storage
-  nor a floor stores the knot's specification at the rank of the cell
-  (`NoStepIndex/Examples/ProgramLogic/Stored/StoredCodeFloor.lean`, "The boundary"). Here what is
-  stored at rank `r` is the claim `isTask r (knotV l)`, which fits at `Rank.succ r`, and its proof
-  uses the handle.
+  nor a floor stores the knot's specification at the rank of the cell. Here what is stored at
+  rank `r` is the claim `isTask r (knotV l)`, which fits at `Rank.succ r`, and its proof uses the
+  handle.
 * `storeSelf_isTask`: the task `storeSelfV l` stores itself into the cell. To close the invariant
   after the store it needs `G (storeSelfV l)` for the knowledge `G` it is proved against: the
   claim being proved. Coinduction for one claim (`Claims.known_fix_pure_step`) gives it from the
@@ -85,30 +85,7 @@ interface is closed by hand. No step-index and no later modality appear anywhere
   names below `1`.
 * `mainPar_pwp`: a forked thread (`storerV`) stores `storeSelfV l` and `knotV l` into the cell for
   ever (by coinduction on its call, `pwp_pcoind`), while the main thread runs the cell's content.
-
-## What was awkward
-
-* *The family of claims is an `abbrev`.* The goals that the general rules produce are stated
-  with the projections of the family (`(tasks b).dec G`, `(tasks b).iface ∅ G`). With
-  `def tasks`, `imod cellInv_acc` in `storeSelf_isTask` does not see the update at
-  `dec (cellDec G)` as one of the goal ("is not a modality").
-* *The rules take the family explicitly.* `Claims.gwp_run_post` and the introduction rules have
-  the family of claims as their first explicit argument (`(tasks b).gwp_run_post hJ …`):
-  elaboration would otherwise look for it by matching the expression `hl(v(&t) #())` against
-  `?A.expr ?c`, and times out.
-* *Closure values are the definitions only up to unfolding.* After `hl_pures` the program's
-  closure is the literal value `hl_val(λ _, (!#l) #())`, and `iexact`/`iapply` do not unfold
-  `knotV`; `rw [← knotV_def]` folds it.
-* *A constant signature.* As in `SameInvariantWP`, `invU_alloc`, `invU_acc` and `invU_nspace`
-  need the world and the signature given (`(GF := Over TU RegF) (U := TU)`, with `(D := …)` or
-  `(B := B)`), or `isDefEq` times out.
-* *The program parameters, at the rank of the level.* The fields `state` and `fork` of
-  `Claims.AtLevel` are `fits_heapInterp` and `fits_true` at the rank `b` (the state
-  interpretation unfolds by `rfl`). The instance `heapLangProgramRank`
-  (`NoStepIndex/HeapLang/Adequacy.lean`) states the same at the least rank.
-* `gwp_run_cell_of` needs no hypothesis on the knowledge beyond running its claims: the floor in
-  the decoder makes it stratified at every knowledge, and running the content takes the claim
-  out of the floor (`floor_elim`). -/
+-/
 
 noncomputable section
 
@@ -291,7 +268,7 @@ theorem cellInv_alloc_task {w : Val} {E : NSet (IName I)} (hN : NSet.Infinite N)
     cellDec_isTask.2.trans (cellInv_alloc hN (nspace_subset_below (Rank.lt_succ r)))
 
 /-- **Storing a task** into the cell, at the decoder of the development, at all hypotheses: open
-the invariant around the store, and close it with the new content and its claim. -/
+the invariant around the store, and close it with the stored value and its claim. -/
 theorem gwp_store_task {w : Val} {J : Iface (TProp I B) (IName I) Exp Val}
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} {Φ : Val → TProp I B} :
     ⊢ cellInv N r l -∗ □ isTask r w -∗ Φ hl_val(#()) -∗

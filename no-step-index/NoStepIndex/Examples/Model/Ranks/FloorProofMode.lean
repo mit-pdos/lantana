@@ -1,4 +1,3 @@
-import NoStepIndex.Model.Tower.Floor
 import NoStepIndex.Model.InvTower.Invariants
 
 /-! # The floor in the proof mode

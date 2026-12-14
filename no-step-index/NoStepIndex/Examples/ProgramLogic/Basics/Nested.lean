@@ -1,4 +1,3 @@
-import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 
 /-! # Nested invariants and a weakest precondition inside an invariant
