@@ -2,7 +2,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Application
 import NoStepIndex.Examples.ProgramLogic.Modules.Facade
 import NoStepIndex.Examples.ProgramLogic.Modules.Providers
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
-import NoStepIndex.Examples.ProgramLogic.Formula.Cells
+import NoStepIndex.Examples.ProgramLogic.Formula.Factorial
 
 /-! # The application on the queue by knowledge
 
@@ -26,9 +26,9 @@ The queue by knowledge admits more than the mailbox, which admits no registratio
   proved against the global knowledge directly, as a known claim, and put into the queue by
   `Send`: `exchange x`, which stores itself in the cell `x`, is a known task from the handle of
   its cell (`FormulaWorld.Cells.exchange_known`, at the same world,
-  `NoStepIndex/Examples/ProgramLogic/Formula/Cells.lean`: the callback proved once at an abstract
-  signature, `NoStepIndex/Examples/ProgramLogic/Formula/Client.lean`, at the level of the world),
-  and it is put into a queue from that handle (`scheduleExchange`).
+  `Examples/ProgramLogic/Formula/Factorial.lean`: the callback proved once at an abstract
+  signature, `Examples/ProgramLogic/Formula/Client.lean`, at the level of the world), and it is
+  put into a queue from that handle (`scheduleExchange`).
 
 | Statement | Here |
 |---|---|

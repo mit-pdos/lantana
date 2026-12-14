@@ -2,22 +2,25 @@ import NoStepIndex.ProgramLogic.Formula.Invariants
 import NoStepIndex.ProgramLogic.Formula.Binders
 import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.Heap.HeapTower
 
 /-! # The callback that stores itself, proved once at an abstract signature
 
 The callback that stores itself in a cell and runs the previous occupant (`exchange`,
-`NoStepIndex/Examples/ProgramLogic/Foundations/Callback.lean`), on the codes of the formula
-language (`NoStepIndex/ProgramLogic/Formula/`), proved once for every signature. The proof is at
-every level `L` of the rank `0` of a HeapLang world at the ordinal ranks, over any signature `S`
-in which the connectives over the binder codes `Ty T` are installed (`Connectives L Ty.El`), for
-any type constructors `T` (`NoStepIndex/ProgramLogic/Formula/Binders.lean`), any base with a heap
-(for the closed theorem, the heap next to any other component) and any ghost state with
-invariants whose names are the formulas. It never unfolds the table of the level: the codes read
-as their meanings by the local reduction law (`Level.reduce`, through the constructors of codes),
-and the user of a code works with its meaning. The handle of the cell is a proposition next to the
-formulas (`Encoded.handle`), so the fragment of the handles need not be installed. The level has
-a code `full` of the mask of its domain (`L.mask full = L.domain`).
+`Examples/ProgramLogic/Foundations/Callback.lean`), on the codes of the formula language
+(`ProgramLogic/Formula/`, `docs/two-foundations.md` §5), proved once for every signature. It is
+the callback of `Callback.lean` proved again on codes: there the proof is against a layout that
+each foundation realizes, here the contract of the cell is a code, read by every level whose
+signature has the connectives, so that the proof is linked by instantiation.
+
+The proof is at every level `L` of the rank `0` of a HeapLang world at the ordinal ranks, over any
+signature `S` in which the connectives over the binder codes `Ty T` are installed
+(`Connectives L Ty.El`), for any type constructors `T` (`ProgramLogic/Formula/Binders.lean`), any
+base with a heap (for the closed theorem, the heap next to any other component) and any ghost
+state with invariants whose names are the formulas. It never unfolds the table of the level: the
+codes read as their meanings by the local reduction law (`Level.reduce`, through the constructors
+of codes), and the user of a code works with its meaning. The handle of the cell is a proposition
+next to the formulas (`Encoded.handle`), so the fragment of the handles need not be installed.
+The level has a code `full` of the mask of its domain (`L.mask full = L.domain`).
 
 **The contracts.** The claim of a task `unitCall L full f` is about the call `f #()` at the mask
 `full`, with the postcondition `True`, a code of a fact (`Encoded.fact`). The code of a cell of
@@ -26,19 +29,17 @@ claim of a task about `f`; its meaning is stated (`Encoded.stated`), so that the
 it where the cell is opened. The invariant of a cell is the handle of its code in the namespace of
 all the local names.
 
-**The proofs** are those of `NoStepIndex/Examples/ProgramLogic/Formula/Cells.lean` at a level of
-which nothing is known but the connectives: `exchange l` is a known task from the handle of its
-cell, by coinduction for one claim (`exchange_known`); it runs (`exchange_run`); the occupant of
-the cell runs (`run_cell`); and the program `demo`, which allocates a cell, exchanges once and runs
-the occupant, is a weakest precondition at what is known (`demo_closed`). The postcondition of a
-claim of a global knowledge is read by its code (`Encoded.read`, in `skip_known`).
+**The proofs.** `exchange l` is a known task from the handle of its cell, by coinduction for one
+claim (`exchange_known`); it runs (`exchange_run`); the occupant of the cell runs (`run_cell`);
+and the program `demo`, which allocates a cell, exchanges once and runs the occupant, is a
+weakest precondition at what is known (`demo_closed`). The postcondition of a claim of a global
+knowledge is read by its code (`Encoded.read`, in `skip_known`).
 
 **The closed theorem.** `Safe` says that, from the empty heap, no thread of a reachable
 configuration of `demo` is stuck: it mentions no syntax, knowledge or world. It holds at every
-such level (`exchange_safe`). The world of the examples
-(`NoStepIndex/Examples/ProgramLogic/Formula/Cells.lean`, `Cells.exchange_safe`) and a second
-assembly with a fragment and a type constructor of a third party
-(`NoStepIndex/Examples/ProgramLogic/Formula/Link.lean`, `FormulaLink.safety`) are instances.
+such level (`exchange_safe`), so at the world of the examples (`Cells.exchange_safe`,
+`Examples/ProgramLogic/Formula/Factorial.lean`) and at a second assembly with a fragment and a
+type constructor of a third party (`FormulaLink.safety`, `Examples/ProgramLogic/Formula/Link.lean`).
 
 | Statement | Here |
 |---|---|

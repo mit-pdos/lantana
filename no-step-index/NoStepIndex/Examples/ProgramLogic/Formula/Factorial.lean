@@ -1,54 +1,43 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
-import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
-import NoStepIndex.HeapLang.Adequacy
 
-/-! # Two callbacks through cells, in one world
+/-! # Landin's factorial through a cell of codes, and the callback at the world
 
-The callback that stores itself (`exchange`,
-`NoStepIndex/Examples/ProgramLogic/Foundations/Callback.lean`) and Landin's knot computing the
-factorial (`factV`, `NoStepIndex/Examples/ProgramLogic/Knowledge/KnotFactorial.lean`) at the
-HeapLang world of the formula language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`).
-Both use the same code of a cell (`makeCell`), at two types of arguments, and both export weakest
-preconditions at what is known. The callback is proved once, for every signature with the
-connectives (`NoStepIndex/Examples/ProgramLogic/Formula/Client.lean`); here it is the client at the
-level of the world and its full mask. The factorial is proved here, on codes, as in its file.
+Landin's knot computing the factorial (`factV`,
+`Examples/ProgramLogic/Knowledge/KnotFactorial.lean`) at the HeapLang world of the formula
+language (`Examples/ProgramLogic/Formula/World.lean`, `docs/two-foundations.md` §5). It is the
+factorial of `KnotFactorial.lean` proved again on codes: there the decoder of the cell is written
+by hand, with its stratification and its equation at what is known; here the cell is a code of
+the world (`makeCell`), whose reading is stratified and is its meaning at every global knowledge
+with no proof by its author.
 
-**The contracts.** The claim of a task `unitCall f` is about the call `f #()` at the full mask,
-with the postcondition `True`; the claim of the factorial `factCall f n` is about the call
-`f #n`, with the postcondition `v = #(factorial n)`. Both are claims of families of codes
-(`Encoded.claim`): their postconditions are codes of facts (`Encoded.fact`), whose meanings are
-the facts. The cell of tasks `taskCell l` holds a value with the persistent claim of a task about
-it; the cell of the factorial `factCell l` holds a value with its claims at every argument. The
-invariant of a cell is the handle of its code in the namespace of all the local names
-(`Encoded.handle`); the meaning of the cell is stated (`makeCell`), so the proof mode sees it
-where the cell is opened. The claim of a task and the cell of tasks are, by computation, those of
-the client at the level of the world (`FormulaClient.unitCall`, `FormulaClient.taskCell`).
+**The factorial.** The claim `factCall f n` is about the call `f #n` at the full mask, with the
+postcondition `v = #(factorial n)`, a code of a fact; the cell `factCell l` holds a value with its
+claims at every argument. The factorial through the cell is known at every argument from the
+handle of the cell (`factorial_known`): the recursive call is a claim of the global knowledge, run
+through the licence, whose postcondition is read back by its code (`Encoded.fact_pred`). The cell
+is allocated from a body that uses its own handle (`install_fact`, by `Encoded.inv_alloc_self`),
+its caller never sees the code in it (`call_fact`), and from the empty heap the knot returns
+`#120` (`factorial_result`).
 
-**The proofs.** The theorems of the callback are those of the client at the level of the world,
-one line each: `exchange l` is a known task from the handle of its cell, by coinduction for one
-claim (`exchange_known`, `FormulaClient.exchange_known`), and the program that allocates a cell,
-exchanges once and runs the occupant is safe from the empty heap (`exchange_safe`,
-`FormulaClient.exchange_safe`). The factorial is a known claim at every argument from the handle
-of its cell (`factorial_known`): the recursive call is a claim of the global knowledge, run
-through the licence, whose postcondition is read back by its code and seen as its meaning
-(`Encoded.fact_pred`). The cell of the factorial is allocated from a body that uses its own handle
-(`install_fact`, by `Encoded.inv_alloc_self`); the caller of the cell never sees the code in it
-(`call_fact`).
+**The callback at the world.** The callback that stores itself, proved once at an abstract
+signature (`Examples/ProgramLogic/Formula/Client.lean`), at the level of the world and its full
+mask: the cell of tasks `taskCell l` is the cell of the world with the claim of a task (`task`);
+`exchange l` is a known task from the handle of its cell (`exchange_known`, which
+`Examples/ProgramLogic/Modules/QueueLink.lean` puts into a queue), and the program that allocates
+a cell, exchanges once and runs the occupant is safe from the empty heap (`exchange_safe`).
 
 | Statement | Here |
 |---|---|
-| the claims of a task and of the factorial | `unitCall`, `factCall` |
-| their cells | `taskCell`, `factCell` |
-| `exchange l` is a known task, from the handle | `exchange_known` |
+| the claim of the factorial, its cell | `factCall`, `factCell` |
 | the factorial through the cell is known at every argument | `factorial_known` |
-| the same, as weakest preconditions at what is known | `exchange_run`, `factorial_run` |
 | allocate the cell of the factorial, from a body that uses the handle | `install_fact` |
-| `λ _, #()` is a known task | `skip_known` |
-| call the content of the cell | `call_fact`, `run_cell` |
+| call the content of the cell | `call_fact` |
 | the knot computes `120` from the empty heap | `factorial_main`, `factorial_result` |
-| allocate a cell, exchange once, run the occupant: safe | `demo_closed`, `exchange_safe` | -/
+| the cell of tasks | `taskCell` |
+| `exchange l` is a known task, from the handle | `exchange_known` |
+| allocate a cell, exchange once, run the occupant: safe | `exchange_safe` | -/
 
 noncomputable section
 
@@ -61,15 +50,8 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Foundations.Callback (exchange skipV)
+open Foundations.Callback (exchange)
 open KnotFactorial (factorial factorial_succ factV)
-
-/-- The claim of a task: the call `f #()` at the full mask, with the postcondition `True`. -/
-abbrev unitCall (f : Val) (_ : Unit) : C :=
-  Encoded.claim (L := level) full hl(v(&f) #()) (fun _ => Encoded.fact True)
-
-/-- The cell of tasks: `l` holds a value with the persistent claim of a task about it. -/
-abbrev taskCell (l : Loc) : Encoded level := makeCell l Unit unitCall
 
 /-- The claim of the factorial: the call `f #n` returns `#(factorial n)`. -/
 abbrev factCall (f : Val) (n : Nat) : C :=
@@ -79,11 +61,8 @@ abbrev factCall (f : Val) (n : Nat) : C :=
 /-- The cell of the factorial: `l` holds a value with its claims at every argument. -/
 abbrev factCell (l : Loc) : Encoded level := makeCell l Nat factCall
 
-/-- **`exchange l` is a known task**, from the handle of its cell: the client at the level of the
-world (`FormulaClient.exchange_known`). -/
-theorem exchange_known (l : Loc) :
-    (taskCell l).handle NSet.univ ⊢ known (unitCall (exchange l) ()) :=
-  FormulaClient.exchange_known level full rfl l
+/-- The cell of tasks: `l` holds a value with the persistent claim of a task about it. -/
+abbrev taskCell (l : Loc) : Encoded level := makeCell l Unit fun f _ => task f hl_val(#())
 
 /-- **The factorial through the cell is known at every argument**, from the handle of the cell:
 the recursive call is a claim of the global knowledge, run through the licence. -/
@@ -131,17 +110,6 @@ theorem factorial_known (l : Loc) (n : Nat) :
     hl_value
     ipureintro
     rw [factorial_succ, Int.natCast_mul]
-
-/-- `exchange l` runs, as a weakest precondition at what is known (`FormulaClient.exchange_run`). -/
-theorem exchange_run (l : Loc) :
-    (taskCell l).handle NSet.univ ⊢ wp full hl(v(&(exchange l)) #()) (fun _ => iprop(True)) :=
-  FormulaClient.exchange_run level full rfl l
-
-/-- The factorial runs, as a weakest precondition at what is known. -/
-theorem factorial_run (l : Loc) (n : Nat) :
-    (factCell l).handle NSet.univ ⊢ wp full hl(v(&(factV l)) #(n))
-      (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) :=
-  (factorial_known l n).trans (Encoded.execute _ _ _)
 
 /-- **Allocate the cell of the factorial**, at what is known, from a body that uses its handle. -/
 theorem install_fact (l : Loc) :
@@ -207,22 +175,14 @@ theorem factorial_result (es : List Exp) (σ : State)
   pwp_adequacy_heap (S := domain) (d := claims.dec known) (φ := fun v => v = hl_val(#120))
     factorial_main es σ hsteps
 
-/-- `λ _, #()` is a known task (`FormulaClient.skip_known`). -/
-theorem skip_known : ⊢ known (unitCall skipV ()) :=
-  FormulaClient.skip_known level full
-
-/-- **Run the occupant of the cell of tasks** (`FormulaClient.run_cell`). -/
-theorem run_cell (l : Loc) :
-    (taskCell l).handle NSet.univ ⊢ wp full hl((!#l) #()) (fun _ => iprop(True)) :=
-  FormulaClient.run_cell level full rfl l
-
-/-- **Allocate a cell, exchange once, run the occupant**, as a weakest precondition at what is
-known (`FormulaClient.demo_closed`). -/
-theorem demo_closed : ⊢ wp full Foundations.Callback.demo (fun _ => iprop(True)) :=
-  FormulaClient.demo_closed level full rfl
+/-- **`exchange l` is a known task**, from the handle of its cell: the client at the level of the
+world (`FormulaClient.exchange_known`). -/
+theorem exchange_known (l : Loc) :
+    (taskCell l).handle NSet.univ ⊢ known (task (exchange l) hl_val(#())) :=
+  FormulaClient.exchange_known level full rfl l
 
 /-- **The program is safe** from the empty heap: no thread ever gets stuck
-(`FormulaClient.exchange_safe`). -/
+(`FormulaClient.exchange_safe`, at the level of the world). -/
 theorem exchange_safe (es : List Exp) (σ : State)
     (hsteps : ([Foundations.Callback.demo], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ e ∈ es, NotStuck (e, σ) :=

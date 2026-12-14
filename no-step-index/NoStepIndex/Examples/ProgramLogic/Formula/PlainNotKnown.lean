@@ -1,19 +1,18 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.ProgramLogic.Knowledge.Positions
 import NoStepIndex.HeapLang.Exec
 
 /-! # The plain weakest precondition at what is known is not a known claim
 
 A known claim gives the plain weakest precondition at what is known (`Claims.known_pwp`); the
 converse fails, at the HeapLang world of the formula language
-(`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`), for a load and a postcondition `True`.
-So no rule turns the plain weakest precondition at what is known into a known claim in general:
-not in a positive position, not on the input of a negative position (`Claims.negative_intro` has
-no converse), and not on the output of a mixed position (`Claims.mixed_intro_plain` needs its
-bridge). The rules of `NoStepIndex/ProgramLogic/Knowledge/Positions.lean` that give a known claim
-ask for a plain weakest precondition at *every* global knowledge (`Claims.known_of_plain`), or
-over a smaller world that every global world extends (`Claims.known_of_subWorld`); this file
-shows that what is known alone does not suffice.
+(`Examples/ProgramLogic/Formula/World.lean`), for a load and a postcondition `True`: a limit of
+`docs/two-foundations.md` §5. So no rule turns the plain weakest precondition at what is known
+into a known claim in general: not in a positive position, not on the input of a negative position
+(`Claims.negative_intro` has no converse), and not on the output of a mixed position
+(`Claims.mixed_intro_plain` needs its bridge). The rules of `ProgramLogic/Knowledge/Positions.lean`
+that give a known claim ask for a plain weakest precondition at *every* global knowledge
+(`Claims.known_of_plain`), or over a smaller world that every global world extends
+(`Claims.known_of_subWorld`); this file shows that what is known alone does not suffice.
 
 **The witness.** The claim of the cell `x` (`cellClaim x`) is about the value `#()`, at the mask
 without the invariants of the rank `0` (`hole`), with the native postcondition `x ↦ #0`: a known
@@ -41,20 +40,21 @@ initial resource (`known_inhabited`).
 precondition at what is known (`plain c`). The negative position: `(K c -∗ P) ⊢ (W c -∗ P)` for
 every `P` would give `W c ⊢ K c` at `P = K c` (`not_negative_elim_plain`). The mixed position: a
 wand between plain weakest preconditions does not give one between known claims, even when its
-input is a known claim for free (`not_mixed_intro_plain`, with the known no-op `skipClaim`).
+input is a known claim for free (`not_mixed_intro_plain`, with the known no-op `skipClaim`, the
+claim of a task of the world).
 
 **The theory.** What is known is consistent, `known V ≤ V (known V)`, and a fixed point only in
 the regimes (`docs/two-foundations.md`, §3 and §5). The plain weakest precondition at what is
 known is valid at what is known (`Claims.valid_of_plain`); what this file refutes is the converse
 inclusion `V (known V) ≤ known V` for programs. At the level of lattices the same fact is
-`NoStepIndex/Examples/Model/Foundations/TwoClaims.lean`: the second claim is valid at what is
+`Examples/Model/Foundations/TwoClaims.lean`: the second claim is valid at what is
 known (what is known omits it) and is not known (`TwoClaims.second_not_known`). Here the load is
 valid at what is known, from the invariant, because what is known reads the claim of the cell as
 the cell; it is not known, because `top` reads that claim as `True`.
 
 **What stays open.** The witness is a load, not a value: it is stuck on the empty heap. An
 application of a value takes a pure step on every heap; the next file
-(`NoStepIndex/Examples/ProgramLogic/Formula/PlainNotKnownCall.lean`) refutes the conversion for
+(`Examples/ProgramLogic/Formula/PlainNotKnownCall.lean`) refutes the conversion for
 one with a native postcondition. Applications of values with the postcondition `True` are not
 settled by either witness.
 
@@ -229,9 +229,8 @@ theorem not_negative_elim_plain :
   exact emp_sep.2.trans (wand_elim (show ⊢ plain (loadClaim x) -∗ known (loadClaim x) from
     (wand_intro emp_sep.1).trans (h _)))
 
-/-- The claim of the no-op `(λ _, #()) #()`, at the full mask, with the postcondition `True`. -/
-abbrev skipClaim : C :=
-  Encoded.claim (L := level) full hl(v(λ _, #()) #()) fun _ => Encoded.fact True
+/-- The claim of the no-op `(λ _, #()) #()`: the claim of a task. -/
+abbrev skipClaim : C := task hl_val(λ _, #()) hl_val(#())
 
 /-- The no-op is known. -/
 theorem skip_known : ⊢ known skipClaim :=
