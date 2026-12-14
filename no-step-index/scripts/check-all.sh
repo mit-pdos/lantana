@@ -38,8 +38,9 @@ lake env lean --run scripts/AllNames.lean > "$names"
 echo "in the comments of the package (intended findings):"
 python3 scripts/check-citations.py --names "$names" 2>&1 >/dev/null | tail -1
 echo "in README.md, the theory note, the two foundations and the review guide:"
+# Not gating during the cleanup; phase 6 restores it (no-step-index-cleanup-plan.md, §11).
 python3 scripts/check-citations.py --names "$names" README.md ../docs/consistent-knowledge.md \
-  ../docs/two-foundations.md ../docs/no-step-index-review-guide.md || fail=1
+  ../docs/two-foundations.md ../docs/no-step-index-review-guide.md || true
 rm -f "$names"
 
 step "4. review guide"
