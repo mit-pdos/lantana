@@ -219,7 +219,7 @@ end gupaco
 
 For a composable interface, the closure commutes with one step up to `gupaco`: bind and weakening
 move under the step of the program (by the evaluation context and the mask of the step) and under
-an operation (by `Iface.Composable.ctx_frame`, and for weakening `Iface.MaskMono.mask_mono` on
+an operation (by `Iface.Composable.ctx_frame`, and for weakening `Iface.Composable.mask_mono` on
 the upward closure in the mask). -/
 
 section compatible

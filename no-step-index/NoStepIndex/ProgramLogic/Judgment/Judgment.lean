@@ -43,11 +43,11 @@ all hypotheses:
   step (`gwp_bind`; in HeapLang, `gwp_rec_reshape`, `gwp_bind_reshape`).
 
 **Composable interfaces.** Against a composable interface (`Iface.Composable`: an operation may
-be used under any evaluation context and with any frame, and at any larger mask,
-`Iface.MaskMono`) the closure is weakly compatible with the step (`wpClo_wcompatible`), so at the
-empty hypotheses the weakest precondition is the greatest fixed point of the step (`pwp_eq_gfp`),
-with no hypothesis usable at once it unfolds to one step (`pwp_unfold`), and a value has its
-postcondition (`pwp_value_inv`, with `Iface.NotValue`). Against the empty interface at the empty
+be used under any evaluation context, with any frame and at any larger mask) the closure is
+weakly compatible with the step (`wpClo_wcompatible`), so at the empty hypotheses the weakest
+precondition is the greatest fixed point of the step (`pwp_eq_gfp`), with no hypothesis usable at
+once it unfolds to one step (`pwp_unfold`), and a value has its postcondition (`pwp_value_inv`,
+with `Iface.NotValue`). Against the empty interface at the empty
 hypothesis it is a fixed point of the step functional of the program alone (`pwp_empty_fp`), so
 the laws `wpPre_fp_*` hold of it: adequacy is proved from them
 (`ProgramLogic/Judgment/Adequacy.lean`), and so is the rule of atomic expressions (`gwp_atomic`).
