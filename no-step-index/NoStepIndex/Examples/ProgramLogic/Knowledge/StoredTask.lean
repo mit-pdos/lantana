@@ -152,16 +152,8 @@ theorem cellInv_acc {G : Val → TProp I B} {S E : NSet (IName I)}
 
 omit [HeapIn Loc (Option Val) B] in
 /-- **The floor at `r` of the handle of a cell of rank `r` is `False`**: the handle cannot be
-stored at rank `r`, natively or as its floor (`floor_of_entails_exists_tag`). -/
-theorem floor_cellInv : floor r (cellInv (B := B) N r l) ⊢ iprop(False) :=
-  floor_of_entails_exists_tag <|
-    (invU_nspace (B := B) (GF := Over TU RegF) (U := TU) (N := N) (r := r)
-      (CellLabel.cell l)).1.trans <| by
-    iintro ⟨%i, -, #Ht⟩
-    iexists (r, i), _
-    isplit
-    · ipureintro; rfl
-    · iexact Ht
+stored at rank `r`, natively or as its floor (`floor_invAt`). -/
+theorem floor_cellInv : floor r (cellInv (B := B) N r l) ⊢ iprop(False) := floor_invAt
 
 /-! ## Tasks: what is known at the level `Rank.succ r` -/
 

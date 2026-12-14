@@ -11,13 +11,12 @@ rank `r`. The rank found is an upper bound, not the least rank at which `P` fits
 A computed rank goes through `RankEq`. Under a binder `∀ a, Ψ a`, a rank `max (?r a) (?s a)`
 in the conclusion of an instance cannot be the rank of the quantifier, which must not depend on
 `a`. So an instance concludes `HasRank (P ∗ Q) t` for a fresh `t` and computes `t` in a last
-subgoal `RankEq (max r s) t`; the instances of `RankEq` also simplify a maximum, and on
-`Nat` compute it by `Nat.max`.
+subgoal `RankEq (max r s) t`; the instances of `RankEq` also simplify a maximum.
 
 `RankLe a b` proves `a ≤ b` by instance search: the side condition of storing a proposition of
 the rank found at a given rank. Its instances follow the syntax of the ranks that `HasRank`
 produces, and each premise makes an argument smaller, so the search terminates. On `Nat`, where
-`decide` does not reduce at the transparency of instances, three structural instances compare
+`decide` does not reduce at the transparency of instances, two structural instances compare
 the numerals.
 
 The tests are in `Examples/Model/Ranks/RankInference.lean`. -/
@@ -62,10 +61,6 @@ instance (priority := high) RankEq.max_succ_left (a : I) :
 instance (priority := high) RankEq.max_succ_right (a : I) :
     RankEq (max a (Rank.succ a)) (Rank.succ a) :=
   ⟨Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (Std.not_le.2 (Rank.lt_succ a))⟩
-
-/-- On `Nat`, a maximum is computed by `Nat.max`, which reduces. -/
-instance (priority := default + 1) RankEq.max_nat (a b : Nat) : RankEq (max a b) (Nat.max a b) :=
-  ⟨rfl⟩
 
 namespace HasRank
 
@@ -218,8 +213,6 @@ instance nat_zero (b : Nat) : RankLe (0 : Nat) b := ⟨Nat.zero_le b⟩
 instance nat_succ {a b : Nat} [h : RankLe a b] : RankLe (a + 1) (b + 1) :=
   ⟨Nat.succ_le_succ h.le⟩
 
-instance nat_max {a b c : Nat} [h₁ : RankLe a c] [h₂ : RankLe b c] : RankLe (Nat.max a b) c :=
-  ⟨Nat.max_le.mpr ⟨h₁.le, h₂.le⟩⟩
 
 end RankLe
 

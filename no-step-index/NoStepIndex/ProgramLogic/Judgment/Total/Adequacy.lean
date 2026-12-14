@@ -1,12 +1,12 @@
 import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+import NoStepIndex.Model.Inv.Soundness
 
-/-! # Total adequacy: the in-logic half
+/-! # Total adequacy
 
 The total weakest precondition (`twp`, a least fixed point) forbids infinite executions. The
 argument follows Iris (`iris/program_logic/total_adequacy.v`; Iris-Lean's
 `Iris/ProgramLogic/TotalAdequacy.lean`), with Knaster–Tarski induction for the least fixed
-points and no later modality. This file is the part that is generic over the logic, for any
-`PROP`, registry and decoder:
+points and no later modality. In the logic, for any `PROP`, registry and decoder:
 
 * the operational facts on thread pools: a step of `r₁ ++ r₂` is a step of one of them
   (`step_append_inv`), the empty thread pool does not step (`not_step_nil`), and a step of a
@@ -16,13 +16,18 @@ points and no later modality. This file is the part that is generic over the log
   (`twptp_unfold`, `twptp_ind`, `twptp_ind_strong`); it is invariant under permutation
   (`twptp_perm`), holds of the empty thread pool (`twptp_nil`), is closed under concatenation
   (`twptp_app`, `twptp_of_bigSepL`), and follows from the total weakest precondition of a thread
-  (`twp_twptp`).
+  (`twp_twptp`);
+* `twptp_total`: it gives strong normalization of the thread pool from any state, under a masked
+  update. The pure fact is extracted for all the successors of a configuration at once by
+  `fupd_pure_forall`, a law of masked updates where a basic update of a pure fact proves the fact
+  (`BUpdPure`, `Model/Inv/Soundness.lean`).
 
-The model half, strong normalization of the thread pool under a masked update (`twptp_total`) and
-the adequacy theorem `twp_total`, is in `ProgramLogic/Ranks/Adequacy.lean`. -/
+In a logic `Pred M` with a registry, from a premise that holds together with the unregistered
+cells and the enabled tokens of the whole domain (as in `ProgramLogic/Judgment/Adequacy.lean`),
+a total weakest precondition terminates (`twp_total`). -/
 
 namespace NoStepIndex
-open Iris Iris.BI Iris.ProofMode
+open Iris Iris.BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
@@ -251,6 +256,50 @@ theorem twp_twptp {e : Expr} {Φ : Val → PROP} : twp S d S e Φ ⊢ twptp S d 
     ipureintro
     rfl
 
+/-- The total weakest precondition of a thread pool makes it strongly normalizing from any state
+allowed by the state interpretation, under a masked update. -/
+theorem twptp_total [BUpdPure PROP] (t : List Expr) :
+    twptp S d t ⊢ ∀ σ, stateInterp σ -∗
+      fupd S d S S iprop(⌜Relation.StronglyNormalizing ErasedStep (t, σ)⌝) := by
+  refine twptp_ind (X := fun t => iprop(∀ σ, stateInterp σ -∗
+    fupd S d S S iprop(⌜Relation.StronglyNormalizing ErasedStep (t, σ)⌝))) (fun t => ?_) t
+  refine forall_intro fun σ => wand_intro ?_
+  refine Entails.trans ?_ (fupd_mono (pure_mono
+    fun (h : ∀ x : {y // ErasedStep (t, σ) y}, Relation.StronglyNormalizing ErasedStep x.1) =>
+      Acc.intro _ fun y hy => h ⟨y, hy⟩))
+  refine Entails.trans ?_ fupd_pure_forall
+  refine forall_intro fun x => ?_
+  obtain ⟨⟨t₂, σ₂⟩, obs, hs⟩ := x
+  dsimp only
+  iintro H
+  imod twptpPre_elim hs $$ H with ⟨HSI, HX⟩
+  iapply HX $$ %σ₂ HSI
+
 end ThreadPool
+
+/-! ## Termination in a model -/
+
+section Model
+
+variable {Nm K : Type _} {Expr State Obs Val : Type _} [Language Expr State Obs Val]
+  {M : Type _} [UCMRA M] [Registry (Pred M) Nm K] [ProgramG (Pred M) State Val]
+  {S : NSet Nm} {d : K → Pred M} {P : Pred M}
+
+/-- Total adequacy: a total weakest precondition, established under a masked update over the
+domain `S`, next to the state interpretation of the initial state `σ`, from a premise `P` that
+holds together with the unregistered cells and the enabled tokens of the whole domain,
+terminates: the thread pool `[e]` is strongly normalizing from `σ` (every execution, forked
+threads included, is finite). -/
+theorem twp_total (hP : ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : Pred M).holds w)
+    {e : Expr} {σ : State} {Φ : Val → Pred M}
+    (h : P ⊢ fupd S d S S iprop(stateInterp σ ∗ twp S d S e Φ)) :
+    Relation.StronglyNormalizing ErasedStep ([e], σ) := by
+  refine fupd_soundness_of_holds (E := S) hP (h.trans (fupd_elim ?_))
+  iintro ⟨HSI, Htwp⟩
+  ihave Ht := twp_twptp $$ Htwp
+  ihave H := twptp_total [e] $$ Ht
+  iapply H $$ %σ HSI
+
+end Model
 
 end NoStepIndex

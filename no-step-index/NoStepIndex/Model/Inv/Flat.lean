@@ -86,9 +86,6 @@ theorem ownR_valid : (ownR x : FlatProp B K) ⊢ ⌜✓ x⌝ :=
 theorem ownR_update (h : x ~~> y) : (ownR x : FlatProp B K) ⊢ |==> ownR y :=
   bupd_ownM_update (Update.prod (unit, x) Update.id h)
 
-/-- The unit of the registry is owned. -/
-theorem ownR_unit : ⊢ (ownR (unit : Slots K) : FlatProp B K) := ownM_unit_emp.2
-
 /-- Ownership of persistent cells is persistent. -/
 instance ownR_persistent [CoreId x] : Persistent (ownR x : FlatProp B K) :=
   inferInstanceAs (Persistent (ownM ((unit, x) : FlatWorld B K)))

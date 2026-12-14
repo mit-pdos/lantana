@@ -94,7 +94,8 @@ theorem mark_alloc {M : Name → Prop} (hM : NSet.Infinite M) (n : Nat)
     {E : NSet (IName Ordinal.{0})} :
     ⊢ fupd (below (Rank.succ ω)) (dec D) E E (mark (GF := GF) M n) := by
   haveI := hasRank_emp_ofNat (GF := GF) n
-  exact invP_alloc_level (P := iprop(emp)) (r := ofNat n) (ofNat_lt_succ_omega n) hM
+  exact invP_alloc (P := iprop(emp)) (r := ofNat n) hM
+    (nspace_subset_below (ofNat_lt_succ_omega n))
 
 /-- **The counter, at the level `Rank.succ ω`.** The invariant of the counter has rank `ω`; it is
 opened around the atomic store and the atomic load, and the store allocates the mark of `1`, an
@@ -110,13 +111,13 @@ theorem counterProg_spec {N M : Name → Prop} (hN : NSet.Infinite N)
   iintro %l Hl
   hl_pures
   imod mark_alloc hM 0 with #Hm0
-  imod invP_alloc_level (P := counterBody M l) omega_lt_succ hN $$ [Hl] with #Hinv
+  imod invP_alloc (P := counterBody M l) hN hNb $$ [Hl] with #Hinv
   · iexists 0
     isplitl [Hl]
     · iexact Hl
     · iexact Hm0
   hl_bind
-  imod invP_acc_level omega_lt_succ hNb $$ Hinv with ⟨⟨%n, Hl, -⟩, Hclose⟩
+  imod invP_acc hNb hNb $$ Hinv with ⟨⟨%n, Hl, -⟩, Hclose⟩
   iapply gwp_store $$ Hl
   iintro Hl
   imod mark_alloc hM 1 with #Hm1
@@ -127,7 +128,7 @@ theorem counterProg_spec {N M : Name → Prop} (hN : NSet.Infinite N)
     · iexact Hm1
   imodintro
   hl_pures
-  imod invP_acc_level omega_lt_succ hNb $$ Hinv with ⟨⟨%n, Hl, #Hm⟩, Hclose⟩
+  imod invP_acc hNb hNb $$ Hinv with ⟨⟨%n, Hl, #Hm⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
