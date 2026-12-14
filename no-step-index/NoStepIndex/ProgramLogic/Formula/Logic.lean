@@ -123,9 +123,7 @@ attribute [instance] Connectives.installed
 
 /-! ## The constructors -/
 
-variable {El} {L : Level Mask Expr Val S B GF r} [InvIn GF (Form Mask Expr Val S)]
-  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  [Connectives L El]
+variable {El} {L : Level Mask Expr Val S B GF r} [Connectives L El]
 
 open Formula.Notation
 

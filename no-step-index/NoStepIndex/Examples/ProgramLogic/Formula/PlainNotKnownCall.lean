@@ -98,7 +98,7 @@ theorem voucher_alloc :
     x ↦ hl_val(#0) ∗ y ↦ hl_val(#0) ⊢
       fupd domain (claims.dec World.known) domain domain (voucher x y) := by
   iintro ⟨Hx, Hy⟩
-  imod (ticket x y).inv_alloc level.global_known NSet.infinite_univ $$ [Hx] with #H
+  imod (ticket x y).inv_alloc World.known NSet.infinite_univ $$ [Hx] with #H
   · ileft
     iapply cellClaim_known x
     iexact Hx
@@ -113,7 +113,7 @@ theorem voucher_alloc :
 theorem voucher_cash :
     voucher x y ⊢ fupd domain (claims.dec World.known) domain domain iprop(x ↦ hl_val(#0)) := by
   iintro ⟨#H, Hy⟩
-  imod (ticket x y).inv_acc level.global_known (sub _) $$ H with ⟨(HC | Hy'), Hclose⟩
+  imod (ticket x y).inv_acc World.known (sub _) $$ H with ⟨(HC | Hy'), Hclose⟩
   · imod cellClaim_run x $$ HC with Hx
     imod Hclose $$ [Hy]
     · iright
@@ -134,7 +134,7 @@ theorem plain_of_voucher : voucher x y ⊢ plain (callClaim x) :=
 /-- **At the top knowledge the ticket is free**, by its first branch. -/
 theorem ticket_alloc_top :
     ⊢ fupd domain (claims.dec top) domain domain ((ticket x y).handle NSet.univ) := by
-  refine Entails.trans ?_ ((ticket x y).inv_alloc global_top NSet.infinite_univ)
+  refine Entails.trans ?_ ((ticket x y).inv_alloc top NSet.infinite_univ)
   iintro -
   ileft
   itrivial

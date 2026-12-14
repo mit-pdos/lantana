@@ -158,16 +158,16 @@ theorem deposit {E : NSet (IName Ordinal.{0})} :
     x ↦ f ⊢ fupd domain (claims.dec World.known) E E
       ((wandCode (task f Q) (wrapper x Q)).handle NSet.univ) :=
   (wrapper_known x f Q).trans
-    ((wandCode (task f Q) (wrapper x Q)).inv_alloc level.global_known NSet.infinite_univ)
+    ((wandCode (task f Q) (wrapper x Q)).inv_alloc World.known NSet.infinite_univ)
 
 /-- **The native cell, read at what is known, gives either wand**: a native leaf reads as itself
-(`Encoded.read_known`), and the cell gives the wand between claims and the one between plain
-weakest preconditions. -/
+(`Encoded.read`), and the cell gives the wand between claims and the one between plain weakest
+preconditions. -/
 theorem withdraw_native :
     level.eval World.known (pt x f).form ⊢
       iprop((World.known (task f Q) -∗ World.known (wrapper x Q)) ∧
         (plain (task f Q) -∗ plain (wrapper x Q))) := by
-  rw [(pt x f).read_known]
+  rw [(pt x f).read World.known]
   exact and_intro (wrapper_known x f Q) (wrapper_wp x f Q)
 
 end Formula.Positions

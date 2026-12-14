@@ -4,16 +4,15 @@ import NoStepIndex.ProgramLogic.Formula.Formula
 
 A *code* at a level `L` (`Encoded L`) is a formula together with its *meaning*, a proposition
 `pred G` parametric in the knowledge `G`, and the proof that the formula reads as its meaning at
-every global knowledge (`ProgramLogic/Formula/Formula.lean`); at what is known in
-particular (`Encoded.read_known`). The meaning is a field: the constructors compute it, so one
-definition gives the formula and the meaning, and a meaning stated on its own is compared with
-it by computation. The structure is named `Encoded`: the codes of the types that a quantifier
-ranges over are the binder codes (`ProgramLogic/Formula/Logic.lean`). The user of a
-code works with its meaning; the formula is seen only by the library.
+every knowledge (`ProgramLogic/Formula/Formula.lean`). The meaning is a field: the
+constructors compute it, so one definition gives the formula and the meaning, and a meaning
+stated on its own is compared with it by computation. The structure is named `Encoded`: the
+codes of the types that a quantifier ranges over are the binder codes
+(`ProgramLogic/Formula/Logic.lean`). The user of a code works with its meaning; the formula is
+seen only by the library.
 
 * A native leaf codes any proposition that fits at the rank `r` (`Encoded.native`).
-* A call leaf codes the claim at the knowledge (`Encoded.call`), when the program parameters fit
-  below `Rank.succ r`: at a global knowledge the floor of the call disappears
+* A call leaf codes the claim at the knowledge (`Encoded.call`): it reads as the claim
   (`Level.read_call`).
 * A node codes an operation of a fragment whose algebra is installed at the level over codes
   (`Encoded.node`): its meaning is the algebra on the formulas and the meanings of the children,
@@ -33,7 +32,7 @@ reduction (`Encoded.stated_pred`).
 
 | Statement | Here |
 |---|---|
-| a code: a formula, its meaning, and its reading | `Encoded`, `Encoded.read_known` |
+| a code: a formula, its meaning, and its reading | `Encoded` |
 | a native leaf, a call leaf | `Encoded.native`, `Encoded.call` |
 | a node of an installed fragment over codes | `Encoded.node` |
 | a code with its meaning stated | `Encoded.stated` |
@@ -52,28 +51,22 @@ universe u v l
 section
 variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)]
-  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {r : I}
+  [∀ X, UCMRA (GF X)] {r : I}
 
 open Formula.Notation
 
 /-- A code at the level `L`: a formula, its meaning, and the proof that the formula reads as the
-meaning at every global knowledge. -/
+meaning at every knowledge. -/
 structure Encoded (L : Level Mask Expr Val S B GF r) where
   /-- The formula. -/
   form : Fm
   /-- The meaning, parametric in the knowledge. -/
   pred : PredK
-  /-- The formula reads as the meaning at every global knowledge. -/
-  read : ∀ G, L.Global G → L.eval G form = pred G
+  /-- The formula reads as the meaning at every knowledge. -/
+  read : ∀ G, L.eval G form = pred G
 
 namespace Encoded
 variable {L : Level Mask Expr Val S B GF r}
-
-/-- The reading of a code at what is known. -/
-theorem read_known (p : Encoded L) : L.eval L.known p.form = p.pred L.known :=
-  p.read _ L.global_known
 
 /-! ## Leaves and nodes -/
 
@@ -81,7 +74,7 @@ theorem read_known (p : Encoded L) : L.eval L.known p.form = p.pred L.known :=
 def native (R : IProp I B GF) (hR : Fits r R) : Encoded L where
   form := .native (repr r R)
   pred _ := R
-  read _ _ := lift_repr hR
+  read _ := lift_repr hR
 
 /-- The meaning of a native leaf. -/
 @[simp] theorem native_pred (R : IProp I B GF) (hR : Fits r R)
@@ -89,17 +82,14 @@ def native (R : IProp I B GF) (hR : Fits r R) : Encoded L where
     (native (L := L) R hR).pred G = R :=
   rfl
 
-/-- **A call leaf**: the claim `c` at the knowledge, when the program parameters fit below
-`Rank.succ r`. -/
-def call {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)] (c : Cl) :
-    Encoded L where
+/-- **A call leaf**: the claim `c` at the knowledge. -/
+def call (c : Cl) : Encoded L where
   form := .call c.mask c.expr c.post
   pred G := G c
-  read _ h := L.read_call h c
+  read G := L.read_call G c
 
 /-- The meaning of a call leaf. -/
-@[simp] theorem call_pred {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)]
-    (c : Cl) (G : Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) :
+@[simp] theorem call_pred (c : Cl) (G : Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) :
     (call (L := L) c).pred G = G c :=
   rfl
 
@@ -110,9 +100,9 @@ def node {F : Fragment.{max u v l}} [FragmentIn F S] (a : Algebra Mask Expr Val 
     [AlgebraIn L a] (o : F.Op) (p : F.Pos o (Carrier B GF r) → Encoded L) : Encoded L where
   form := Form.put o (fun j => (p j).form)
   pred G := a.run o (fun j => (p j).form) (fun j => (p j).pred G)
-  read G h := by
+  read G := by
     rw [L.reduce a]
-    exact congrArg (a.run o _) (funext fun j => (p j).read G h)
+    exact congrArg (a.run o _) (funext fun j => (p j).read G)
 
 /-- The meaning of a node. -/
 @[simp] theorem node_pred {F : Fragment.{max u v l}} [FragmentIn F S]
@@ -128,7 +118,7 @@ stated in this way, the meaning that instance search sees (in the proof mode, fo
 abbrev stated (p : Encoded L) (P : PredK) (h : p.pred = P := by rfl) : Encoded L where
   form := p.form
   pred := P
-  read G hG := h ▸ p.read G hG
+  read G := h ▸ p.read G
 
 /-- The meaning of a code with its meaning stated. It is not a `simp` lemma: `stated` is
 reducible, so its left-hand side is the meaning itself, which `simp` would match everywhere. -/
@@ -137,6 +127,9 @@ theorem stated_pred (p : Encoded L) (P : PredK) (h : p.pred = P) :
   rfl
 
 /-! ## The claim of a family of codes -/
+
+variable [InvIn GF (Form Mask Expr Val S)] {State Obs : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B GF) State Val]
 
 /-- The claim about the expression `e` at the mask `E` whose postcondition is the family of
 codes `p`: the claim keeps the formulas, and the codes keep their meanings. -/
@@ -148,7 +141,7 @@ known. -/
 theorem execute (E : Mask) (e : Expr) (p : Val → Encoded L) :
     L.known (claim E e p) ⊢ L.wp E e (fun v => (p v).pred L.known) := by
   have h : (fun v => L.eval L.known ((claim E e p).post v)) = fun v => (p v).pred L.known :=
-    funext fun v => (p v).read_known
+    funext fun v => (p v).read L.known
   rw [← h]
   exact L.run _
 

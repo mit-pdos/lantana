@@ -114,10 +114,10 @@ theorem exchange_known (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢ L.known (unitCall L full (exchange l) ()) := by
   refine L.claims.known_fix_pure_step (S := L.domain) (J := ∅)
     (c := unitCall L full (exchange l) ()) (e' := hl(xchg(#l, v(&(exchange l))) #()))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG hself => ?_
+    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hself => ?_
   iintro #H
   hl_bind
-  imod (taskCell L full l).inv_acc hG (sub_full L full hfull _) $$ H
+  imod (taskCell L full l).inv_acc G (sub_full L full hfull _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_xchg $$ Hl
   iintro Hl
@@ -146,10 +146,10 @@ claim reads as its meaning at the global knowledge (`Encoded.read`). -/
 theorem skip_known : ⊢ L.known (unitCall L full skipV ()) :=
   L.claims.known_intro_pure_step (S := L.domain) (J := ∅) (c := unitCall L full skipV ())
     (e' := hl(#())) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
-    fun G hG => by
+    fun G _ => by
       have hpost : (fun _ : Val => L.eval G (Encoded.fact (L := L) True).form) =
           fun _ => iprop(True) :=
-        funext fun _ => (Encoded.fact True).read G hG
+        funext fun _ => (Encoded.fact True).read G
       show ⊢ pwp L.domain (L.claims.dec G) (L.claims.iface ∅ G) ⊥ (L.mask full) hl(#())
         (fun _ => L.eval G (Encoded.fact (L := L) True).form)
       rw [hpost]
@@ -162,7 +162,7 @@ theorem run_cell (l : Loc) :
   show _ ⊢ pwp L.domain (L.claims.dec L.known) ∅ ⊥ (L.mask full) _ _
   iintro #H
   hl_bind
-  imod (taskCell L full l).inv_acc L.global_known (sub_full L full hfull _) $$ H
+  imod (taskCell L full l).inv_acc L.known (sub_full L full hfull _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -189,7 +189,7 @@ theorem demo_closed : ⊢ L.wp full demo (fun _ => iprop(True)) := by
   iintro %l Hl
   hl_pure
   hl_pure
-  imod (taskCell L full l).inv_alloc L.global_known NSet.infinite_univ $$ [Hl] with #H
+  imod (taskCell L full l).inv_alloc L.known NSet.infinite_univ $$ [Hl] with #H
   · iexists skipV
     isplitl [Hl]
     · iexact Hl

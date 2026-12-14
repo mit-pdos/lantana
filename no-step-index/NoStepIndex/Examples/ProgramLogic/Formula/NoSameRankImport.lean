@@ -15,7 +15,7 @@ names of the lower world are read by its final decoder at every knowledge above 
 
 **The witness.** The claim `falseClaim` is about the value `#()`, at the full mask, with the
 postcondition `False`; no closed weakest precondition satisfies it (`not_pwp_false`, by
-adequacy). The code `boxCode` reads as `□ G falseClaim` at a global knowledge `G`: a call leaf in
+adequacy). The code `boxCode` reads as `□ G falseClaim` at every knowledge `G`: a call leaf in
 the persistence modality.
 
 * At `top` the code reads as `True`, so its invariant is allocated from nothing. At what is known
@@ -69,12 +69,12 @@ theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → Logic}
   (pwp_adequacy_heap (S := domain) (d := d) (φ := fun _ => False)
     h [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
 
-/-- The label of the code `boxCode`, read at a global knowledge, is the persistent claim. -/
-theorem dec_boxCode {G : Know} (hG : Global G) :
+/-- The label of the code `boxCode`, read at every knowledge, is the persistent claim. -/
+theorem dec_boxCode (G : Know) :
     claims.dec G ⟨0, .inr boxCode.form⟩ = iprop(□ G falseClaim) := by
   show level.interp G 0 boxCode.form = _
   rw [level.interp_self]
-  exact boxCode.read G hG
+  exact boxCode.read G
 
 /-- **The decoders at what is known and at `top` disagree** on any set of names that holds a name
 of the rank `0`: at the label of the call leaf of `falseClaim`, one reads the known claim, the
@@ -85,8 +85,7 @@ theorem not_decAgree_top (T : NSet (IName Ordinal.{0})) {n : Name} (hn : T (0, n
   have a := h (0, n) ⟨0, .inr (Encoded.call (L := level) falseClaim).form⟩ hn rfl
   change level.interp World.known 0 _ ⊣⊢ level.interp top 0 _ at a
   rw [level.interp_self, level.interp_self,
-    (Encoded.call falseClaim).read World.known level.global_known,
-    (Encoded.call falseClaim).read top global_top] at a
+    (Encoded.call falseClaim).read World.known, (Encoded.call falseClaim).read top] at a
   exact not_pwp_false (d := claims.dec World.known)
     (true_intro.trans <| a.2.trans (level.run falseClaim))
 
@@ -98,12 +97,12 @@ theorem not_subWorld_top : ¬SubWorld domain (claims.dec World.known) domain (cl
   intro ext
   have alloc : iprop(□ top falseClaim) ⊢
       fupd domain (claims.dec top) domain domain (boxCode.handle NSet.univ) :=
-    boxCode.inv_alloc global_top NSet.infinite_univ
+    boxCode.inv_alloc top NSet.infinite_univ
   have acc : boxCode.handle NSet.univ ⊢
       fupd domain (claims.dec top) domain (NSet.diff domain (nspace 0 NSet.univ))
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
           fupd domain (claims.dec top) (NSet.diff domain (nspace 0 NSet.univ)) domain emp)) :=
-    dec_boxCode level.global_known ▸
+    dec_boxCode World.known ▸
       ext.inv_acc (c := ⟨0, .inr boxCode.form⟩) (sub NSet.univ) (sub NSet.univ)
   have use : World.known falseClaim ⊢ pwp domain (claims.dec top) ∅ ⊥ domain hl(#())
       (fun _ => iprop(⌜False⌝)) :=

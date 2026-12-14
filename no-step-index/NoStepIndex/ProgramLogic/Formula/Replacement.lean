@@ -27,9 +27,9 @@ without naming a predicate.
   does (`Encoded.moves_bigSep`); and a code with its meaning stated where the code does
   (`Encoded.moves_stated`).
 
-**The reading.** At a global knowledge the formula of a code reads as its meaning
+**The reading.** At every knowledge the formula of a code reads as its meaning
 (`Encoded.read`). So when the meaning of a code moves along `s`, its reading moves between two
-global knowledges related along `s` (`Encoded.moves_read`).
+knowledges related along `s` (`Encoded.moves_read`).
 
 **Withdraw and deposit at a level.** The plain weakest precondition at what is known of a claim
 of a level (`Level.plainWp`, `ProgramLogic/Formula/Formula.lean`) is the weakest precondition at
@@ -68,7 +68,7 @@ second move after the run (`Examples/ProgramLogic/Formula/Decorator.lean`).
 | the quantifiers over a type of data | `Encoded.moves_forallData`, `moves_existsData` |
 | finite separating conjunctions | `Encoded.moves_bigSep` |
 | a code with its meaning stated | `Encoded.moves_stated` |
-| the reading moves between global knowledges | `Encoded.moves_read` |
+| the reading moves between knowledges | `Encoded.moves_read` |
 | the plain weakest precondition at the claim of a family of codes | `Encoded.plainWp_claim` |
 | withdraw and deposit the meaning of a code | `Level.withdraw`, `Level.deposit` |
 | the same under a persistent context, as relations | `Level.rel_withdraw`, `Level.rel_deposit` |
@@ -86,9 +86,7 @@ universe u v l d
 section
 variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)]
-  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {r : I}
+  [∀ X, UCMRA (GF X)] {r : I}
 
 open Formula.Notation
 
@@ -102,8 +100,7 @@ theorem moves_native (R : IProp I B GF) (hR : Fits r R) : Moves s (native (L := 
   Moves.const R
 
 /-- **A call leaf** moves along a polarity where its claim is positive. -/
-theorem moves_call {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)] {c : Cl}
-    (hc : s.pos c) : Moves s (call (L := L) c).pred :=
+theorem moves_call {c : Cl} (hc : s.pos c) : Moves s (call (L := L) c).pred :=
   Moves.claim hc
 
 /-- **A code with its meaning stated** moves where the code does. -/
@@ -111,20 +108,20 @@ theorem moves_stated {p : Encoded L} {P : PredK} {h : p.pred = P}
     (hp : Moves s p.pred) : Moves s (p.stated P h).pred :=
   h ▸ hp
 
-/-- **The reading moves between global knowledges.** When the meaning of a code moves along `s`,
-its reading at a global knowledge `G` gives its reading at a global knowledge `G'` related to `G`
-along `s` under the context `□ Q`: at a global knowledge the reading is the meaning. -/
+/-- **The reading moves between knowledges.** When the meaning of a code moves along `s`, its
+reading at a knowledge `G` gives its reading at a knowledge `G'` related to `G` along `s` under
+the context `□ Q`: the reading is the meaning. -/
 theorem moves_read {p : Encoded L} (hp : Moves s p.pred) {Q : IProp I B GF} {G G' : Know}
-    (hG : L.Global G) (hG' : L.Global G') (h : s.Rel Q G G') :
-    iprop(□ Q ∗ L.eval G p.form) ⊢ L.eval G' p.form := by
-  rw [p.read G hG, p.read G' hG']
+    (h : s.Rel Q G G') : iprop(□ Q ∗ L.eval G p.form) ⊢ L.eval G' p.form := by
+  rw [p.read G, p.read G']
   exact hp h
 
 end Encoded
 
 /-- **The handle of a code moves along every polarity, whatever its child**: it observes the formula
 of the child and not its meaning, so its meaning does not depend on the knowledge. -/
-theorem Encoded.moves_inv {L : Level Mask Expr Val S B GF r} [Handles L] {s : Polarity Cl}
+theorem Encoded.moves_inv [InvIn GF (Form Mask Expr Val S)] {L : Level Mask Expr Val S B GF r}
+    [Handles L] {s : Polarity Cl}
     (p : Encoded L) (N : Name → Prop) : Moves s (p.inv N).pred :=
   Moves.const _
 
@@ -186,14 +183,15 @@ end Logic
 /-! ## Withdraw and deposit at a level -/
 
 section Level
-variable (L : Level Mask Expr Val S B GF r) {s : Polarity Cl}
+variable [InvIn GF (Form Mask Expr Val S)] {State Obs : Type _} [Language Expr State Obs Val]
+  [ProgramG (IProp I B GF) State Val] (L : Level Mask Expr Val S B GF r) {s : Polarity Cl}
 
 /-- **At the claim of a family of codes**, the plain weakest precondition at what is known has
 the meanings of the codes at what is known as its postcondition. -/
 theorem Encoded.plainWp_claim {L : Level Mask Expr Val S B GF r} (E : Mask) (e : Expr)
     (p : Val → Encoded L) :
     L.plainWp (Encoded.claim E e p) = L.wp E e (fun v => (p v).pred L.known) :=
-  congrArg (L.wp E e) (funext fun v => (p v).read_known)
+  congrArg (L.wp E e) (funext fun v => (p v).read L.known)
 
 /-- **The relation of a withdrawal** at a level: what is known and the plain weakest
 preconditions at what is known are related along `s`, under a context `□ Q` that gives a bridge
@@ -250,9 +248,8 @@ section Data
 variable {I : Type (d + 1)} [Rank I] {Mask : Type (d + 1)} {Expr Val : Type d}
   {S : Signature.{d + 1}} {B : Type d} [UCMRA B] {GF : Type (d + 1) → Type (d + 1)}
   [∀ X, UCMRA (GF X)] {r : I} {T : TyOps.{d}}
-  {L : Level.{d + 1, d, d} Mask Expr Val S B GF r} [InvIn GF (Form Mask Expr Val S)]
-  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  [Connectives L (Ty.El (T := T))] {s : Polarity (Claim Mask Expr Val S (Carrier B GF r))}
+  {L : Level.{d + 1, d, d} Mask Expr Val S B GF r} [Connectives L (Ty.El (T := T))]
+  {s : Polarity (Claim Mask Expr Val S (Carrier B GF r))}
 
 namespace Encoded
 

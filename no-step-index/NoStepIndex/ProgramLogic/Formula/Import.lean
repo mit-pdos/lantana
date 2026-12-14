@@ -13,10 +13,12 @@ of `L` become known claims of `L'`.
 
 * **The lower claim above** (`Level.promote`). A claim `c` of `L` is a claim of `L'` with the same
   mask code and expression, and with the postcondition a native leaf that holds the reading of
-  the postcondition of `c` at what is known at `L`. That reading fits at `Rank.succ r`, so at
-  `r'`, and the native leaf reads it back exactly at every knowledge of `L'`
-  (`Level.Above.post_eq`): a postcondition that mentions the claims of `L` keeps their meaning at
-  what is known below.
+  the postcondition of `c` at what is known at `L`. When the program parameters fit below
+  `Rank.succ r`, as the claims of `L` ask (`Level.atLevel`), what is known at `L` fits at
+  `Rank.succ r` (`Level.fits_known`), so does that reading, so at `r'`, and the native leaf reads
+  it back exactly at every knowledge of `L'` (`Level.Above.post_eq`): a postcondition that
+  mentions the claims of `L` keeps their meaning at what is known below. The import and the
+  level above ask the same of the program parameters.
 * **The import.** The plain weakest precondition of a claim at what is known at `L`
   (`Level.plainWp`) gives the known claim of `L'` (`Level.Above.import_plain`, by
   `Claims.known_of_subWorld`, `ProgramLogic/Knowledge/Positions.lean`): it is a
@@ -28,13 +30,14 @@ of `L` become known claims of `L'`.
   known at `L'` (`Level.Above.import_wp`).
 * **The level above a level** (`Level.above L H hr`). At the rank `r' > r`, it is made from the
   algebras `H` of the signature at `r'`; the names below `Rank.succ r` are read by the decoder of
-  what is known at `L`, and the names of the other ranks below `r'` mean `False`; a mask code is
-  read as the names that `L` reads together with the names of the ranks from `Rank.succ r` to
-  `r'`. It is a level above `L` (`Level.above_above`), so an example gets its upper level in
-  one line. A mask code that `L` reads as its whole domain is read as the whole domain above
-  (`Level.above_mask_eq`). Its invariants are opened and allocated by the rules of
-  `ProgramLogic/Formula/Invariants.lean`, which hold at every level: the invariant
-  of a code at a global knowledge `G` above, with the meaning of the code at `G` as its body
+  what is known at `L`, which is stratified when the program parameters fit below
+  `Rank.succ r` (`Level.stratified`, `Level.fits_known`), and the names of the other ranks below
+  `r'` mean `False`; a mask code is read as the names that `L` reads together with the names of
+  the ranks from `Rank.succ r` to `r'`. It is a level above `L` (`Level.above_above`), so an
+  example gets its upper level in one line. A mask code that `L` reads as its whole domain is
+  read as the whole domain above (`Level.above_mask_eq`). Its invariants are opened and allocated
+  by the rules of `ProgramLogic/Formula/Invariants.lean`, which hold at every level: the
+  invariant of a code at a knowledge `G` above, with the meaning of the code at `G` as its body
   (`Encoded.inv_acc`, `Encoded.inv_alloc`).
 
 The import is one-way: a lower world does not see the invariants of the level above. Within one
@@ -106,30 +109,35 @@ theorem subWorld (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF) 
   L.subWorld L' h.lt h.rest G
 
 /-- **The postcondition of the lower claim above** is the postcondition of the claim below at
-what is known below, at every knowledge of the level above: the reading fits at `Rank.succ r`, so
-at `r'`, and the native leaf gives it back. -/
-theorem post_eq (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF)
+what is known below, at every knowledge of the level above, when the program parameters fit below
+`Rank.succ r`: what is known below fits at `Rank.succ r` (`Level.fits_known`), so does the reading,
+so at `r'`, and the native leaf gives it back. -/
+theorem post_eq {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
+    (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF)
     (c : Claim Mask Expr Val S (Carrier B GF r)) (v : Val) :
     L'.eval G ((L.promote r' c).post v) = L.eval L.known (c.post v) :=
-  lift_repr ((L.fits_eval L.known (c.post v)).mono (Rank.succ_le_iff.2 h.lt))
+  lift_repr ((L.fits_eval L.fits_known (c.post v)).mono (Rank.succ_le_iff.2 h.lt))
 
 /-- **Import a plain weakest precondition.** The plain weakest precondition at what is known below
 of `c` gives the known claim of the lower claim above (`Claims.known_of_subWorld`): every global
 world above extends the world below. -/
-theorem import_plain (c : Claim Mask Expr Val S (Carrier B GF r)) :
+theorem import_plain {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
+    (c : Claim Mask Expr Val S (Carrier B GF r)) :
     L.plainWp c ⊢ L'.known (L.promote r' c) :=
   Claims.known_of_subWorld (c := L.promote r' c) L'.claims (fun G _ => h.subWorld G)
     (h.mask c.mask) fun G _ v => (BIBase.BiEntails.of_eq (h.post_eq G c v)).2
 
 /-- **Import a known claim**: a known claim below runs (`Level.run`), and its weakest
 precondition is imported (`import_plain`). -/
-theorem import_known (c : Claim Mask Expr Val S (Carrier B GF r)) :
+theorem import_known {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
+    (c : Claim Mask Expr Val S (Carrier B GF r)) :
     L.known c ⊢ L'.known (L.promote r' c) :=
   (L.run c).trans (h.import_plain c)
 
 /-- **The imported claim runs** at the level above, with the postcondition of the claim below at
 what is known below. -/
-theorem run (c : Claim Mask Expr Val S (Carrier B GF r)) :
+theorem run {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
+    (c : Claim Mask Expr Val S (Carrier B GF r)) :
     L'.known (L.promote r' c) ⊢ L'.wp c.mask c.expr (fun v => L.eval L.known (c.post v)) := by
   have e : (fun v => L'.eval L'.known ((L.promote r' c).post v)) =
       fun v => L.eval L.known (c.post v) := funext (h.post_eq _ c)
@@ -138,7 +146,8 @@ theorem run (c : Claim Mask Expr Val S (Carrier B GF r)) :
 
 /-- **Elimination in a negative position, from below.** A proposition of the level above that
 takes the imported claim takes the plain weakest precondition below (`Claims.negative_elim`). -/
-theorem negative_elim (c : Claim Mask Expr Val S (Carrier B GF r)) (P : IProp I B GF) :
+theorem negative_elim {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
+    (c : Claim Mask Expr Val S (Carrier B GF r)) (P : IProp I B GF) :
     (L'.known (L.promote r' c) -∗ P) ⊢ (L.plainWp c -∗ P) :=
   Claims.negative_elim P (h.import_plain c)
 
@@ -152,6 +161,7 @@ end Level.Above
 /-! ## The level above a level -/
 
 section Above
+variable {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
 
 open Classical in
 /-- **The level above a level.** Above the level `L` of the rank `r`, at the rank `r' > r`, made
@@ -169,7 +179,7 @@ abbrev Level.above (L : Level Mask Expr Val S B GF r)
   rest s u := if s < Rank.succ r then L.interp L.known s u else iprop(False)
   fits_rest s u := by
     split
-    · exact (L.stratified L.known).fits s u
+    · exact (L.stratified L.fits_known).fits s u
     · exact fits_false _
 
 variable (L : Level Mask Expr Val S B GF r)

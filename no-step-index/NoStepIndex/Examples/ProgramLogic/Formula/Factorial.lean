@@ -9,8 +9,8 @@ Landin's knot computing the factorial (`factV`,
 language (`Examples/ProgramLogic/Formula/World.lean`, `docs/two-foundations.md` §5). It is the
 factorial of `KnotFactorial.lean` proved again on codes: there the decoder of the cell is written
 by hand, with its stratification and its equation at what is known; here the cell is a code of
-the world (`makeCell`), whose reading is stratified and is its meaning at every global knowledge
-with no proof by its author.
+the world (`makeCell`), whose reading is its meaning at every knowledge with no proof by its
+author.
 
 **The factorial.** The claim `factCall f n` is about the call `f #n` at the full mask, with the
 postcondition `v = #(factorial n)`, a code of a fact; the cell `factCell l` holds a value with its
@@ -68,7 +68,7 @@ the recursive call is a claim of the global knowledge, run through the licence. 
 theorem factorial_known (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ World.known (factCall (factV l) n) := by
   refine claims.known_intro_pure_step (S := domain) (J := ∅) (c := factCall (factV l) n)
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
+    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
   change (factCell l).handle NSet.univ ⊢
     pwp domain (claims.dec G) (claims.iface ∅ G) ⊥ domain _
     (fun v => iprop(⌜v = hl_val(#(factorial n))⌝))
@@ -86,7 +86,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
     hl_pures
     isimp only [show ((k + 1 : Nat) : Int) - 1 = (k : Int) by omega]
     hl_bind
-    imod (factCell l).inv_acc hG (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+    imod (factCell l).inv_acc G (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
     iapply gwp_load $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
@@ -101,7 +101,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
     isplitl []
     · iapply Hf $$ %k
     iintro %v
-    isimp only [(Encoded.fact (L := level) (v = hl_val(#(factorial k)))).read G hG,
+    isimp only [(Encoded.fact (L := level) (v = hl_val(#(factorial k)))).read G,
       Encoded.fact_pred]
     iintro %hv
     subst hv
@@ -115,7 +115,7 @@ theorem install_fact (l : Loc) :
     l ↦ factV l ⊢
       fupd domain (claims.dec World.known) domain domain ((factCell l).handle NSet.univ) := by
   iintro Hl
-  iapply (factCell l).inv_alloc_self level.global_known NSet.infinite_univ
+  iapply (factCell l).inv_alloc_self World.known NSet.infinite_univ
   iintro #H
   iexists factV l
   isplitl [Hl]
@@ -132,7 +132,7 @@ theorem call_fact (l : Loc) (n : Nat) :
   show _ ⊢ pwp domain (claims.dec World.known) ∅ ⊥ domain _ _
   iintro #Hinv
   hl_bind
-  imod (factCell l).inv_acc level.global_known (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+  imod (factCell l).inv_acc World.known (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]

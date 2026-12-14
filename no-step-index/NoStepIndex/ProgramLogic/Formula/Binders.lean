@@ -78,9 +78,7 @@ section Data
 variable {I : Type (d + 1)} [Rank I] {Mask : Type (d + 1)} {Expr Val : Type d}
   {S : Signature.{d + 1}} {B : Type d} [UCMRA B] {GF : Type (d + 1) → Type (d + 1)}
   [∀ X, UCMRA (GF X)] {r : I} {T : TyOps.{d}}
-  {L : Level.{d + 1, d, d} Mask Expr Val S B GF r} [InvIn GF (Form Mask Expr Val S)]
-  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  [Connectives L (Ty.El (T := T))]
+  {L : Level.{d + 1, d, d} Mask Expr Val S B GF r} [Connectives L (Ty.El (T := T))]
 
 open Formula.Notation
 
@@ -106,8 +104,8 @@ namespace Encoded
 def existsData {V : Type d} (p : V → Encoded L) : Encoded L where
   form := («exists» (Ty.data V) fun i => p i.down).form
   pred G := iprop(∃ x : V, (p x).pred G)
-  read G h := by
-    rw [(«exists» (Ty.data V) fun i => p i.down).read G h]
+  read G := by
+    rw [(«exists» (Ty.data V) fun i => p i.down).read G]
     exact exists_uLift fun x => (p x).pred G
 
 /-- **The universal quantifier over a type of data** `V`: the node of the quantifier over
@@ -115,8 +113,8 @@ def existsData {V : Type d} (p : V → Encoded L) : Encoded L where
 def forallData {V : Type d} (p : V → Encoded L) : Encoded L where
   form := («forall» (Ty.data V) fun i => p i.down).form
   pred G := iprop(∀ x : V, (p x).pred G)
-  read G h := by
-    rw [(«forall» (Ty.data V) fun i => p i.down).read G h]
+  read G := by
+    rw [(«forall» (Ty.data V) fun i => p i.down).read G]
     exact forall_uLift fun x => (p x).pred G
 
 /-- The meaning of an existential quantifier over a type of data. -/

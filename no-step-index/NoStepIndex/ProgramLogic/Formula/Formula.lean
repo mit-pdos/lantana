@@ -35,11 +35,12 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 (`rest`). For a level `L` at the rank `r` and a knowledge `G`:
 
 * `L.eval G` reads a formula: a native leaf `p` is `lift r p`, a call leaf `call E e Q` is the
-  claim `⟨E, e, Q⟩` at `G` floored at `Rank.succ r`, and a node is read by the algebra of its
-  slot, from its children and their readings. The reading fits at `Rank.succ r` at every
-  knowledge (`Level.fits_eval`), so the decoder of the names (`Level.interp`: `L.eval G` at the
-  rank `r`, `L.rest` at the other ranks) is stratified at every knowledge (`Level.stratified`).
-  An algebra never sees the knowledge: a reading depends on it only at its call leaves.
+  claim `⟨E, e, Q⟩` at `G` (`Level.read_call`, by `rfl`), and a node is read by the algebra of
+  its slot, from its children and their readings. The reading fits at `Rank.succ r` at a
+  knowledge that fits there (`Level.fits_eval`), so the decoder of the names (`Level.interp`:
+  `L.eval G` at the rank `r`, `L.rest` at the other ranks) is stratified at such a knowledge
+  (`Level.stratified`). An algebra never sees the knowledge: a reading depends on it only at its
+  call leaves.
 * An algebra is *installed* at a level (`AlgebraIn L a`) when it is the algebra of the level at
   the slot of its fragment. Then a node of the fragment reads by that algebra: the *local
   reduction law* (`Level.reduce`). A library proves its rules once from the law, at every level
@@ -51,9 +52,8 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 * What is known (`Level.known`) is over the names below `Rank.succ r` with the empty ambient
   interface; a global knowledge (`Level.Global`) is one that the validity of the claims generates.
   Every global knowledge fits at `Rank.succ r` (`Level.fits_global`, from
-  `Claims.AtLevel.fits_global`, `ProgramLogic/Combined/Claims.lean`), so at a global
-  knowledge the floor of a call leaf disappears (`Level.read_call`): the call leaf reads as the
-  claim itself. This is where the two foundations meet in the language.
+  `Claims.AtLevel.fits_global`, `ProgramLogic/Combined/Claims.lean`), what is known in
+  particular (`Level.fits_known`). This is where the two foundations meet in the language.
 * The plain weakest precondition at what is known of a claim (`Level.plainWp`) is the weakest
   precondition at what is known (`Level.wp`: over the names below `Rank.succ r`, at the decoder of
   what is known, with no interface) of its expression, at its mask, with its postcondition read
@@ -75,13 +75,14 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 | the notations of the formulas, claims and knowledges | `Fm`, `Cl`, `Know`, `PredK` |
 | the meaning of a fragment at a rank | `Algebra` |
 | a level: the algebras, the masks and the other ranks | `Level` |
-| the reading of a formula, which fits at `Rank.succ r` | `Level.eval`, `Level.fits_eval` |
+| the reading of a formula; a call leaf reads as the claim | `Level.eval`, `Level.read_call` |
+| at a knowledge that fits at `Rank.succ r`, the reading fits there | `Level.fits_eval` |
 | an algebra installed at a level, and the local reduction law | `AlgebraIn`, `Level.reduce` |
-| the decoder of the names, stratified at every knowledge | `Level.interp`, `Level.stratified` |
+| the decoder, stratified at a knowledge that fits | `Level.interp`, `Level.stratified` |
 | the claims of a level, at the level `Rank.succ r` | `Level.claims`, `Level.atLevel` |
 | a global knowledge, what is known | `Level.Global`, `Level.known`, `Level.global_known` |
-| every global knowledge fits at `Rank.succ r` | `Level.fits_global` |
-| at a global knowledge, a call leaf reads as the claim | `Level.read_call` |
+| a global knowledge fits at `Rank.succ r` | `Level.fits_global` |
+| what is known fits at `Rank.succ r` | `Level.fits_known` |
 | the weakest precondition at what is known, the plain one | `Level.wp`, `Level.plainWp` |
 | the plain one is `Claims.plain` at the claims of the level | `Level.plain_eq_wp` |
 | a known claim runs | `Level.run` |
@@ -243,19 +244,24 @@ open Formula.Notation
 /-! ### Reading a formula -/
 
 /-- The reading of a formula of the rank `r` at the knowledge `G`: a native leaf is lifted, a
-call leaf is the claim at `G` floored at `Rank.succ r`, and a node is read by the algebra of its
-slot, from its children and their readings. -/
+call leaf is the claim at `G`, and a node is read by the algebra of its slot, from its children
+and their readings. -/
 def Level.eval (G : Know) : Fm → IProp I B GF
   | .native p => lift r p
-  | .call E e Q => floor (Rank.succ r) (G ⟨E, e, Q⟩)
+  | .call E e Q => G ⟨E, e, Q⟩
   | .node i o kids => (L.algebra i).run o kids (fun j => Level.eval G (kids j))
 
-/-- **The reading fits at `Rank.succ r`**, at every knowledge: a native leaf fits at `r`, a call
-leaf by its floor, a node by its algebra. -/
-theorem Level.fits_eval (G : Know) (p : Fm) : Fits (Rank.succ r) (L.eval G p) := by
+/-- **A call leaf reads as the claim**, at every knowledge. -/
+theorem Level.read_call (G : Know) (c : Cl) : L.eval G (.call c.mask c.expr c.post) = G c :=
+  rfl
+
+/-- **The reading fits at `Rank.succ r`** at a knowledge that fits there: a native leaf fits at
+`r`, a call leaf by the knowledge, a node by its algebra. -/
+theorem Level.fits_eval {G : Know} (hG : FitsAll (Rank.succ r) G) (p : Fm) :
+    Fits (Rank.succ r) (L.eval G p) := by
   induction p with
   | native p => exact (fits_lift r p).mono (Rank.le_succ r)
-  | call E e Q _ => exact fits_floor
+  | call E e Q _ => exact hG _
   | node i o kids ih => exact (L.algebra i).fits o kids _ ih
 
 /-- The algebra `a` of the fragment `F` is installed at the level `L`: it is the algebra of the
@@ -294,11 +300,11 @@ theorem Level.interp_of_ne (G : Know) {s : I} (h : s ≠ r)
     (u : Form Mask Expr Val S (Carrier B GF s)) : L.interp G s u = L.rest s u :=
   dite_eq_right h
 
-/-- **The decoder is stratified at every knowledge.** -/
-instance Level.stratified (G : Know) : Stratified (L.interp G) where
+/-- **The decoder is stratified at a knowledge that fits at `Rank.succ r`.** -/
+theorem Level.stratified {G : Know} (hG : FitsAll (Rank.succ r) G) : Stratified (L.interp G) where
   fits s u := by
     by_cases h : s = r
-    · subst h; rw [L.interp_self]; exact L.fits_eval G u
+    · subst h; rw [L.interp_self]; exact L.fits_eval hG u
     · rw [L.interp_of_ne G h]; exact L.fits_rest s u
 
 /-! ### The claims of a level -/
@@ -352,13 +358,14 @@ theorem Level.run (c : Cl) : L.known c ⊢ L.plainWp c :=
   Claims.known_pwp (A := L.claims) (S := L.domain) (J := ∅) (c := c)
 
 /-- **The claims are at the level `Rank.succ r`** when the program parameters fit at a rank `s`
-below it: world satisfaction fits (`fits_wsat`), the masks lie below `Rank.succ r`, and the
-postconditions fit (`Level.fits_eval`). -/
+below it: at a knowledge that fits, world satisfaction fits (`fits_wsat`, at the stratified
+decoder, `Level.stratified`) and so do the postconditions (`Level.fits_eval`); the masks lie
+below `Rank.succ r`. -/
 theorem Level.atLevel {s : I} [ProgramRank I B GF State Val s] [hs : RankLe s (Rank.succ r)] :
     L.claims.AtLevel (Rank.succ r) where
-  wsat _ _ := fits_wsat
+  wsat _ hG := haveI := L.stratified hG; fits_wsat
   mask c := L.mask_subset c.mask
-  post G _ _ _ := L.fits_eval G _
+  post _ hG _ _ := L.fits_eval hG _
   state σ := (ProgramRank.fits_stateInterp σ).mono hs.le
   fork v := (ProgramRank.fits_forkPost v).mono hs.le
 
@@ -367,10 +374,10 @@ theorem Level.fits_global {s : I} [ProgramRank I B GF State Val s] [RankLe s (Ra
     {G : Know} (h : L.Global G) : FitsAll (Rank.succ r) G :=
   L.atLevel.fits_global (J := ∅) h
 
-/-- **At a global knowledge, a call leaf reads as the claim**: the floor disappears. -/
-theorem Level.read_call {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)]
-    {G : Know} (h : L.Global G) (c : Cl) : L.eval G (.call c.mask c.expr c.post) = G c :=
-  floor_of_fits (L.fits_global h c)
+/-- **What is known fits at `Rank.succ r`.** -/
+theorem Level.fits_known {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)] :
+    FitsAll (Rank.succ r) L.known :=
+  L.fits_global L.global_known
 
 /-- **A level above extends the world of a level below.** A level `L'` at a higher rank `r'`,
 over the same signature, whose names below `Rank.succ r` are read as the decoder of what is known

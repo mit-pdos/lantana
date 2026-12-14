@@ -26,7 +26,7 @@ a level by `Conjunction L`, and its constructor of codes `Encoded.and` has the m
 `p.pred G ∧ q.pred G` by `rfl` (`Encoded.and_pred`). The constructor and its two lemmas are
 declared in the namespace of the codes, `Formula.Encoded`, for dot notation: this file is the one
 example that declares into a namespace of the theory, as the pattern for the fragment of a third
-party. At a global knowledge, the reading of the code is the conjunction of the readings of the
+party. At every knowledge, the reading of the code is the conjunction of the readings of the
 children (`Encoded.read_and`, from `Encoded.read`, that is from the local reduction law).
 
 **A type constructor of a third party.** The binder codes `Ty T`
@@ -47,21 +47,21 @@ whose names are the formulas of this signature. At this level:
   (`Ty.types`), has its meaning by `rfl` (`exists_list_option_pred`, `forall_option_arr_pred`,
   `exists_types_pred`);
 * a code of the three fragments in one formula, the handle of a code next to a claim and a fact
-  under the conjunction, reads at a global knowledge as its meaning (`read_handleAndClaim`).
+  under the conjunction, reads at every knowledge as its meaning (`read_handleAndClaim`).
 
 | Statement | Here |
 |---|---|
 | the fragment of the conjunction, its algebra | `conjunction`, `conjunctionAlgebra` |
 | the conjunction installed at a level | `Conjunction` |
 | the code of a conjunction and its meaning | `Encoded.and`, `Encoded.and_pred` |
-| its reading at a global knowledge: the conjunction of the readings | `Encoded.read_and` |
+| its reading at every knowledge: the conjunction of the readings | `Encoded.read_and` |
 | the type constructor `Option` of the binder codes | `optionOps`, `option` |
 | the signature of three slots, its algebras, its level | `sig`, `algebras`, `level` |
 | the client at this assembly | `safety` |
 | a quantifier over `List (Option Raw)` | `exists_list_option_pred` |
 | a quantifier over `Option (Raw → Raw)` | `forall_option_arr_pred` |
 | a quantifier over the types of data | `exists_types_pred` |
-| the three fragments in one formula, read at a global knowledge | `read_handleAndClaim` | -/
+| the three fragments in one formula, read at every knowledge | `read_handleAndClaim` | -/
 
 noncomputable section
 
@@ -110,9 +110,7 @@ open Formula.Link
 
 variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)] {r : I}
-  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  {L : Level Mask Expr Val S B GF r} [Conjunction L]
+  [∀ X, UCMRA (GF X)] {r : I} {L : Level Mask Expr Val S B GF r} [Conjunction L]
 
 open Formula.Notation
 
@@ -125,11 +123,11 @@ def and (p q : Encoded L) : Encoded L :=
     (p.and q).pred G = iprop(p.pred G ∧ q.pred G) :=
   rfl
 
-/-- **The reading of a conjunction** at a global knowledge is the conjunction of the readings of
+/-- **The reading of a conjunction** at every knowledge is the conjunction of the readings of
 its children (`Encoded.read`). -/
-theorem read_and (p q : Encoded L) {G : Know} (hG : L.Global G) :
+theorem read_and (p q : Encoded L) (G : Know) :
     L.eval G (p.and q).form = iprop(L.eval G p.form ∧ L.eval G q.form) := by
-  rw [(p.and q).read G hG, p.read G hG, q.read G hG]
+  rw [(p.and q).read G, p.read G, q.read G]
   rfl
 
 end Formula.Encoded
@@ -245,12 +243,12 @@ def handleAndClaim (p : Encoded level) (N : Name → Prop) (c : Claim Mask Exp V
     (φ : Prop) : Encoded level :=
   (p.inv N).and ((Encoded.call c).sep (Encoded.fact φ))
 
-/-- **The code of the three fragments reads as its meaning** at a global knowledge `G`: the
-handle, and the claim of `G` next to the fact. -/
+/-- **The code of the three fragments reads as its meaning** at every knowledge `G`: the handle,
+and the claim of `G` next to the fact. -/
 theorem read_handleAndClaim (p : Encoded level) (N : Name → Prop)
-    (c : Claim Mask Exp Val sig Raw) (φ : Prop) {G : Know} (hG : level.Global G) :
+    (c : Claim Mask Exp Val sig Raw) (φ : Prop) (G : Know) :
     level.eval G (handleAndClaim p N c φ).form = iprop(p.handle N ∧ (G c ∗ ⌜φ⌝)) :=
-  (handleAndClaim p N c φ).read G hG
+  (handleAndClaim p N c φ).read G
 
 end Formula.Link
 end NoStepIndex
