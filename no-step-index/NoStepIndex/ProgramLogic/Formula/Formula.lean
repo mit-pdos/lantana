@@ -20,6 +20,9 @@ foundations (`docs/two-foundations.md`, §4). The language is open: its operatio
 * A fragment is *in* a signature (`FragmentIn F S`) when it is the fragment at one of its slots;
   then a node of the fragment is formed without naming the slot (`Form.put`), and it is not a
   native leaf (`Form.native_ne_put`).
+* `Fm`, `Cl` and `Know` are the formulas, the claims and the knowledges of the rank `r`, and
+  `PredK` the propositions parametric in a knowledge: one set of notations for a section whose
+  variables have the names of this file, opened by `open Formula.Notation`.
 
 The pattern of a fragment, of its membership in a signature and of the local reduction law below
 follows CRIS (`CRIS/CRIS/Lib/SAT.lean`: `SAT.t` for a fragment, `GAT.inG` for `FragmentIn`,
@@ -69,6 +72,7 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
 | the formulas and the claims | `Form`, `Claim` |
 | a fragment in a signature, and its nodes | `FragmentIn`, `Form.put` |
 | a native leaf is not a node | `Form.native_ne_put` |
+| the notations of the formulas, claims and knowledges | `Fm`, `Cl`, `Know`, `PredK` |
 | the meaning of a fragment at a rank | `Algebra` |
 | a level: the algebras, the masks and the other ranks | `Level` |
 | the reading of a formula, which fits at `Rank.succ r` | `Level.eval`, `Level.fits_eval` |

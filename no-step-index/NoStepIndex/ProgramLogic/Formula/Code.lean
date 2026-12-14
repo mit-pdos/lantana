@@ -24,8 +24,8 @@ code works with its meaning; the formula is seen only by the library.
   meaning that is equal to the computed one, by `rfl` when it is. A library states the meaning
   of a code in the form its users destructure; the proof mode sees it.
 * A claim whose postcondition is a family of codes (`Encoded.claim`) runs with the postcondition
-  that the codes mean at what is known (`Encoded.execute`): a known claim gives the weakest
-  precondition at what is known (`Level.run`), and the codes read their postconditions.
+  that the codes mean at what is known (`Encoded.execute`): a known claim gives its plain
+  weakest precondition at what is known (`Level.run`), and the codes read their postconditions.
 
 The meaning of each constructor is stated for `simp` (`Encoded.native_pred`,
 `Encoded.call_pred`, `Encoded.node_pred`), by `rfl`; that of a stated code is the stated one by

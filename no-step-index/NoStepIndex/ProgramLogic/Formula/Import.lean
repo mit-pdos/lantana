@@ -29,8 +29,8 @@ of `L` become known claims of `L'`.
 * **The level above a level** (`Level.above L H hr`). At the rank `r' > r`, it is made from the
   algebras `H` of the signature at `r'`; the names below `Rank.succ r` are read by the decoder of
   what is known at `L`, and the names of the other ranks below `r'` mean `False`; a mask code is
-  read as the names that `L` reads together with the names of the new ranks, from `Rank.succ r`
-  to `r'`. It is a level above `L` (`Level.above_above`), so an example gets its upper level in
+  read as the names that `L` reads together with the names of the ranks from `Rank.succ r` to
+  `r'`. It is a level above `L` (`Level.above_above`), so an example gets its upper level in
   one line. A mask code that `L` reads as its whole domain is read as the whole domain above
   (`Level.above_mask_eq`). Its invariants are opened and allocated by the rules of
   `ProgramLogic/Formula/Invariants.lean`, which hold at every level: the invariant
@@ -156,7 +156,7 @@ section Above
 open Classical in
 /-- **The level above a level.** Above the level `L` of the rank `r`, at the rank `r' > r`, made
 from the algebras `H` of the signature at `r'`: a mask code is read as the names that `L` reads
-together with the names of the new ranks, from `Rank.succ r` to `r'`; the names below
+together with the names of the ranks from `Rank.succ r` to `r'`; the names below
 `Rank.succ r` are read by the decoder of what is known at `L`, and the others mean `False`. -/
 abbrev Level.above (L : Level Mask Expr Val S B GF r)
     (H : (i : S.Slot) → Algebra Mask Expr Val S B GF r' (S.part i)) (hr : r < r') :
