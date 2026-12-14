@@ -24,8 +24,8 @@ that cannot tell apart two worlds that agree below `r`, and the meanings of its 
 a map `V` on knowledges, with no law, and what is known, `known V`, is the meet of the knowledges
 that `V` generates from `⊤`. It is consistent, `known V ≤ V (known V)`
 (`Lattice.known_consistent`), and a claim is established by coinduction (`Lattice.known_coind`).
-For programs a guard, one step, lets a proof call the claims of its own knowledge
-(`Lattice.Consistent.sound`), and a known claim runs (`Claims.known_pwp`).
+The order on families of propositions is pointwise entailment, so these are entailments at each
+claim.
 
 **Their combination** is one induction: if `V` preserves fitting at `b`, every generated
 knowledge fits at `b`, and so does `known V` (`fits_known`, `Model/Combined/Support.lean`). At
@@ -33,12 +33,27 @@ knowledge fits at `b`, and so does `known V` (`fits_known`, `Model/Combined/Supp
 rank `r`: a proposition is stored at the rank it refers to. For programs, claims about code that
 opens the invariants of rank `r` are stored in them (`Claims.AtLevel.fits_known`).
 
+**A known claim is a weakest precondition.** A claim about code is valid at a knowledge when the
+code takes one step of the program into the judgment that may also run the claims of that
+knowledge (the *licence*): the step is the guard, and with it the proof of a claim may run the
+claims of its own knowledge. At a consistent knowledge the licence is removed by one application
+of the closing theorem of the coinduction (`Claims.Consistent.pwp_close`, by
+`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`), so a known claim is a weakest precondition against
+the ambient interface alone (`Claims.known_pwp`).
+
 **The formula language**, one layer above, writes the contracts of a rank as formulas of an open
 language: libraries contribute *fragments*, a world chooses them, and a *level* gives each an
-algebra. A formula reads at every knowledge as a proposition that fits at `succ r`, with no proof
-by its author (`Formula.Level.fits_eval`). A library reasons by the *local reduction law*
-(`Formula.Level.reduce`), so it holds at every world that has its fragments, and a *code* carries
-a formula with its meaning (`Formula.Encoded`). The pattern follows CRIS-lean (see `NOTICE`).
+algebra. At every knowledge that fits at `succ r`, a formula reads as a proposition that fits
+there, with no proof by its author (`Formula.Level.fits_eval`). A library reasons by the *local
+reduction law* (`Formula.Level.reduce`), so it holds at every world that has its fragments. The
+pattern follows CRIS-lean (see `NOTICE`).
+
+**Codes** are the formulas a user writes. A `Formula.Encoded` is a formula, its meaning (a
+predicate of the knowledge) and the proof that the formula reads as the meaning at every
+knowledge (`Formula.Encoded.read`); its constructors build the three together. The user stores
+the formula and reasons about the meaning: the invariant of a code opens to its meaning
+(`Formula.Encoded.inv_acc`), and the claim of a family of codes runs with their meanings as its
+postcondition (`Formula.Encoded.execute`).
 
 ## Where to read
 
@@ -54,18 +69,24 @@ a formula with its meaning (`Formula.Encoded`). The pattern follows CRIS-lean (s
 Paths are relative to `NoStepIndex/`. The table of the layers, with the foundation of each
 directory and the directories it imports, is printed by `python3 scripts/check-layers.py`.
 
-- `Model/Order/`: complete lattices, fixed points, fixed points in the logic.
-- `Model/Logic/`: upward-closed predicates on a resource algebra, their `BI` instance, ownership.
-- `Model/Inv/`: invariants over an abstract registry, the masked update, the flat world.
+- `Model/Order/`: complete lattices and their fixed points.
+- `Model/Logic/`: upward-closed predicates on a resource algebra, their `BI` instance, ownership
+  through a component and under a name, soundness.
+- `Model/Inv/`: invariants over an abstract registry, the masked update and its soundness, the
+  order on worlds, the flat world.
 - `Model/Tower/`: ranks, the tower of worlds, fitting, rank inference, the floor.
-- `Model/Ghost/`: ghost state at a rank: components, named state, labels, saved propositions.
-- `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank.
-- `Model/Heap/`: the resource algebra of the heap, and the heap as a component of the base.
-- `Model/Knowledge/`: what is known, at a cut, its characterization, in the logic.
+- `Model/Ghost/`: the base and the ghost state of a rank as components, named state, labels,
+  saved propositions.
+- `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank,
+  the invariant at a label.
+- `Model/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.
+- `Model/Knowledge/`: what is known, its characterization, its rules in a logic; at a cut; the
+  monotone case and a measure.
 - `Model/Combined/`: what is known, stored at the rank it speaks of.
-- `ProgramLogic/Coinduction/`: coinduction up to a closure, the closing theorem.
-- `ProgramLogic/Judgment/`: the judgment over any language, interfaces, adequacy, the total one.
-- `ProgramLogic/Ranks/`: the judgment over the names below a rank, and its adequacy.
+- `ProgramLogic/Coinduction/`: coinduction up to a closure, the closing theorem, simulation.
+- `ProgramLogic/Judgment/`: the judgment over any language, interfaces and calls, larger worlds,
+  adequacy, the total one.
+- `ProgramLogic/Ranks/`: the judgment over the names below a rank, and where it fits.
 - `ProgramLogic/Knowledge/`: claims, their positions, replacement; total claims.
 - `ProgramLogic/Combined/`: claims in the tower.
 - `ProgramLogic/Formula/`: the formula language.
@@ -75,38 +96,99 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 
 ## Main theorems
 
-The gate checks the axioms of these 53 theorems, which `scripts/Axioms.lean` lists, and of the
-20 closed theorems, the statements about executions.
+The gate checks the axioms of these 48 theorems, which `scripts/Axioms.lean` lists, and of the
+19 closed theorems, the statements about executions.
 
-- Ghost state: `own_alloc`, `ownBaseNamed_alloc` (`Model/Ghost/Named.lean`); `ownIn_updV`,
-  `not_fits_ownIn` (`Model/Ghost/In.lean`); `dec_native`, `storable_iff`
-  (`Model/Ghost/Labels.lean`); `savedProp_alloc`, `savedProp_agree`, `savedPred_agree`
-  (`Model/Ghost/Saved.lean`).
-- Invariants and the heap: `instRegistry`, `fupd_soundness` (`Model/InvTower/Registry.lean`);
-  `fits_fupd` (`Model/InvTower/Below.lean`); `Flat.instRegistry` (`Model/Inv/Flat.lean`);
-  `instHeapG` (`Model/Heap/HeapTower.lean`).
-- What is known: `Lattice.known_consistent`, `Lattice.known_coind`, `Lattice.same_known`
-  (`Model/Knowledge/Knowledge.lean`); `Lattice.knownAt_consistent` (`Model/Knowledge/Cut.lean`);
-  `Lattice.knownAmong_generated`, `Lattice.knownAmong_le_known` (`Model/Knowledge/Robust.lean`);
-  `known_elim`, `known_coind` (`Model/Knowledge/BIKnowledge.lean`).
-- The combination: `fits_known`, `fits_knownAt`, `same_on_support`, `two_routes`
-  (`Model/Combined/Support.lean`).
-- Positions and replacement: `Claims.known_of_plain`, `Claims.known_of_subWorld`,
-  `Claims.stable_call`, `Claims.mixed_intro` (`ProgramLogic/Knowledge/Positions.lean`);
-  `Moves.wand`, `Moves.comp`, `Claims.withdraw`, `Claims.deposit`, `Claims.Global.positive`
-  (`ProgramLogic/Knowledge/Replacement.lean`).
-- The formula language, in `ProgramLogic/Formula/`: `Formula.Level.fits_eval`,
-  `Formula.Level.reduce`, `Formula.Level.read_call`, `Formula.Level.run`,
-  `Formula.Level.subWorld` (`Formula.lean`); `Formula.Encoded.execute` (`Code.lean`);
-  `Formula.Encoded.inv_acc` (`Invariants.lean`); `Formula.Encoded.moves_inv`,
-  `Formula.Encoded.moves_read`, `Formula.Level.withdraw`, `Formula.Level.deposit`
-  (`Replacement.lean`); `Formula.Level.Above.import_plain` (`Import.lean`).
-- Its limits, in `Examples/ProgramLogic/Formula/`: `Formula.PlainNotKnown.not_known_of_plain`,
-  `Formula.PlainNotKnown.not_negative_elim_plain`, `Formula.PlainNotKnown.not_mixed_intro_plain`
-  (`PlainNotKnown.lean`); `Formula.PlainNotKnownCall.not_known_of_plain_call`
-  (`PlainNotKnownCall.lean`); `Formula.NoSameRankImport.not_subWorld_top`
-  (`NoSameRankImport.lean`); `Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`
-  (`NoRewriteUnderHandle.lean`).
+Ownership through a component and under a name, in `Model/Logic/Own.lean`:
+
+- `ownOf_updV`: an update of an element of a component is a basic update of its ownership.
+- `ownNamed_alloc`: a fresh ghost name for any valid element, which may depend on the name.
+
+Ghost state, labels and saved propositions, in `Model/Ghost/`:
+
+- `not_fits_ownIn`: valid ghost state of rank r that is not below the unit does not fit at r.
+- `dec_native`: the label of a proposition that fits at r decodes to the proposition itself.
+- `storable_iff`: a rank stores exactly what fits at it and the meanings of its names.
+- `savedProp_alloc`: a fresh name for any proposition that a rank can store.
+- `savedProp_agree`: two saved propositions under one name are equal.
+- `savedPred_agree`: two saved predicates under one name are equal.
+
+Invariants, in the tower and on a flat world, in `Model/InvTower/` and `Model/Inv/Flat.lean`, and
+the heap, in `Model/Heap/HeapTower.lean`:
+
+- `instRegistry`: the registry of the tower; a name of rank r takes a label of rank r.
+- `fupd_soundness`: a pure fact under a masked update from the ownership of a valid base is true.
+- `fits_fupd`: a masked update over the names below b, at masks below b, of what fits at b fits
+  at b.
+- `Flat.instRegistry`: the registry of the flat world, with no ranks.
+- `instHeapG`: the heap of the tower, a component of the base.
+
+What is known, at a cut, its characterization, in `Model/Knowledge/`:
+
+- `Lattice.known_consistent`: what is known is consistent, with no hypothesis.
+- `Lattice.known_coind`: what is valid at every generated knowledge that contains it is known.
+- `Lattice.same_known`: validities that agree at the knowledges the first generates know the same.
+- `Lattice.knownAt_consistent`: what is known at a cut is consistent for the validity itself.
+- `Lattice.knownAmong_le_known`: no class closed under meets and the validity knows more.
+- `Lattice.knownAmong_generated`: what is known is the greatest robust knowledge for the class
+  that the validity generates.
+
+Where the two foundations meet, in `Model/Combined/Support.lean`:
+
+- `fits_known`: if the validity preserves fitting at b, what is known fits at b.
+- `fits_knownAt`: so does what is known at a cut that fits at b.
+- `same_on_support`: validities that agree at the knowledges that fit know the same, if one
+  preserves fitting.
+- `two_routes`: a body read at what is known is stored by a name of rank r and natively one
+  rank up.
+
+The rules of a claim in a position, in `ProgramLogic/Knowledge/Positions.lean`, and the
+replacement of the knowledge in a predicate, in `ProgramLogic/Knowledge/Replacement.lean`:
+
+- `Claims.known_of_plain`: the plain weakest precondition at every global knowledge gives the
+  known claim.
+- `Claims.known_of_subWorld`: so does a plain weakest precondition over a smaller world.
+- `Claims.stable_call`: where every global world extends that of what is known, the plain weakest
+  precondition at what is known is the known claim.
+- `Claims.mixed_intro`: a wand between known claims, from the validity of its output at every
+  global knowledge.
+- `Moves.wand`: a wand moves, its left side along the flipped polarity.
+- `Moves.comp`: a predicate that moves, read through predicates that move, moves.
+- `Claims.withdraw`: a predicate that moves, at what is known, gives itself at the plain weakest
+  preconditions, given bridges at its negative claims.
+- `Claims.deposit`: a predicate that moves, at the plain weakest preconditions, gives itself at
+  what is known, given bridges at its positive claims.
+- `Claims.Global.positive`: a predicate that moves with no negative claim, at what is known,
+  gives itself at every global knowledge.
+
+The formula language, in `ProgramLogic/Formula/`:
+
+- `Formula.Level.fits_eval`: at a knowledge that fits at succ r, a formula reads as what fits
+  there.
+- `Formula.Level.reduce`: a node reads by the algebra installed for its fragment.
+- `Formula.Level.read_call`: a call leaf reads as its claim at every knowledge.
+- `Formula.Level.run`: a known claim of a level gives its plain weakest precondition.
+- `Formula.Level.subWorld`: a level above extends the world of what is known below.
+- `Formula.Level.withdraw`: withdraw at a level, for any predicate that moves.
+- `Formula.Level.deposit`: deposit at a level, for any predicate that moves.
+- `Formula.Encoded.execute`: the claim of codes runs with their meanings as its postcondition.
+- `Formula.Encoded.inv_acc`: the invariant of a code opens to its meaning at every knowledge.
+- `Formula.Level.Above.import_plain`: the plain weakest precondition of a claim below gives its
+  known claim above.
+
+Its limits, in `Examples/ProgramLogic/Formula/`:
+
+- `Formula.PlainNotKnown.not_known_of_plain`: the plain weakest precondition at what is known
+  does not give the known claim.
+- `Formula.PlainNotKnown.not_negative_elim_plain`: what takes the known claim need not take the
+  plain weakest precondition.
+- `Formula.PlainNotKnown.not_known_wand_of_plain_wand`: a wand between plain weakest
+  preconditions gives none between the known claims.
+- `Formula.PlainNotKnownCall.not_known_of_plain_call`: the first, at the call of a value.
+- `Formula.NoSameRankImport.not_subWorld_top`: no import within one rank: the world at the top
+  knowledge does not extend that of what is known.
+- `Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`: two formulas that read alike have
+  distinct registry tags.
 
 ## Using the logic
 
@@ -114,47 +196,54 @@ What a user meets, each with its shortest example.
 
 1. **Codes carry their reading.** A `Formula.Encoded` is built with its meaning by `native`,
    `call`, `node`, `stated`, `fact`, `sep`, `wand`, `disj`, `box`, `forall`, `exists`, `bigSep`,
-   `existsData`, `forallData`, `inv`. `Examples/ProgramLogic/Formula/CellList.lean`.
+   `existsData`, `forallData`, `inv`, and reads as its meaning at every knowledge
+   (`Encoded.read`). `Examples/ProgramLogic/Formula/CellList.lean`.
 2. **Fragments by instance search.** `FragmentIn`, `AlgebraIn`, `Connectives` and `Handles`
    let `p.sep q` find its slot and algebra. `Examples/ProgramLogic/Formula/Link.lean` adds a
    third party's fragment (`Formula.Link.Conjunction`).
 3. **A level in one line.** `Level.ground`, `MaskAt`, `Level.above`; `Level.atLevel` discharges
    the fit obligations of the claims once. `Formula.World.level`
    (`Examples/ProgramLogic/Formula/World.lean`).
-4. **Replacement by composition.** One rule of `Moves` per connective and per code, and
-   `Level.withdraw`, `Level.deposit` for the meaning of a code. `Formula.Decorator.moves_contract`
+4. **Replacement by composition.** One rule of `Moves` per connective. The meaning of a code is
+   made of connectives, so the rules apply to it as they are, and `Level.withdraw`,
+   `Level.deposit` hold for any predicate that moves. `Formula.Decorator.moves_contract`
    (`Examples/ProgramLogic/Formula/Decorator.lean`).
 5. **Rank inference.** `HasRank`, with `RankEq`, `RankLe`, `MaskBelow`, `ProgramRank`, finds the
    rank of what `invP` or `savedProp_alloc_native` stores, and that the heap fits.
    `Examples/Model/Ranks/RankInference.lean`.
-6. **The floor in the proof mode.** `imodintro`, `icases`, `iexists` under a floor
-   (`Model/Tower/Floor.lean`), the ranks of the hypotheses found by instance search.
-   `Examples/Model/Ranks/FloorProofMode.lean`.
-7. **Components by instance search.** `GhostIn`, `BaseIn`, `InvIn`, `HeapIn`, and named ownership
-   (`own`, `ownBaseNamed`): a library is stated once for every world that holds it.
-   `Examples/Model/Ghost/Worlds.lean`, `Examples/Model/Ghost/BaseNames.lean`.
-8. **Invariants as in Iris.** `imod invP_acc … with ⟨HP, Hclose⟩` opens an invariant, and the
-   masked update is in the proof mode (`Model/Inv/FUpd.lean`).
-   `Examples/ProgramLogic/Basics/Nested.lean`.
-9. **Call specifications.** A `CallSpec` states the precondition of a call once, with four
-   one-line obligations, as an interface (`CallSpec.iface`); `Iface.Composable`, `Iface.MaskMono`,
+6. **Ownership through a component.** A library asks that its algebra be a `Component` of the
+   world's, found by instance search: of the base (`Component.base`), of the ghost state of a
+   rank (`Component.point`, `GhostIn`), of invariants (`InvIn`), of the heap (`HeapIn`).
+   Ownership is `ownOf` at it, with its laws proved once (`ownOf_op`, `ownOf_update`), and
+   `ownBase`, `ownBaseIn`, `ownIn` are its cases; ownership under a name is `ownNamed`, with
+   `ownNamed_alloc`, and `own`, `ownBaseNamed` are its cases. A library is stated once for every
+   world that holds it. `Examples/Model/Ghost/Worlds.lean`, `Examples/Model/Ghost/BaseNames.lean`.
+7. **Invariants at a label, as in Iris.** `invAt` is the invariant at a label of a rank, allocated
+   from a body that may use its own handle (`invAt_alloc`) and opened to its body, with no later
+   (`invAt_acc`); `invP` (a native label) and `invU` (a name) are its cases.
+   `imod invP_acc … with ⟨HP, Hclose⟩` opens an invariant, and the masked update is in the proof
+   mode (`Model/Inv/FUpd.lean`). `Examples/ProgramLogic/Basics/Nested.lean`.
+8. **Call specifications.** A `CallSpec` states the precondition of a call once, with four
+   one-line obligations, as an interface (`CallSpec.iface`); `Iface.Composable` and
    `Iface.NotValue` are found by instance search. `Claims.runOne`.
-10. **The rules of the judgment.** `elimModal_fupd_gwp` opens an invariant around an atomic step;
-    `gwp_cofix`, `gwp_cofix_indexed`, `pwp_pcoind` prove a loop or a server in one step.
-    `Modules.MailboxRun.poll` (`Examples/ProgramLogic/Modules/MailboxRun.lean`).
-11. **Programs as steps.** Evaluation contexts by instance search (`Reshape`), the tactics
+9. **The rules of the judgment.** `elimModal_fupd_gwp` opens an invariant around an atomic step;
+   `gwp_cofix`, `gwp_cofix_indexed`, `pwp_pcoind` prove a loop or a server in one step.
+   `Modules.MailboxRun.poll` (`Examples/ProgramLogic/Modules/MailboxRun.lean`).
+10. **Programs as steps.** Evaluation contexts by instance search (`Reshape`), the tactics
     `hl_pures`, `hl_bind`, `hl_value`, the notation `l ↦ v`.
     `Examples/ProgramLogic/Basics/HeapLangBasic.lean`, the tour of the instance.
-12. **Heap laws proved once,** for any pre-fixed point (`HeapLang/Laws.lean`), for `gwp` and
+11. **Heap laws proved once,** for any pre-fixed point (`HeapLang/Laws.lean`), for `gwp` and
     `twp` (`HeapLang/Total.lean`). `Basics.HeapLangBasic.seq_pwp`, `Basics.HeapLangBasic.seq_twp`:
     one program under both.
-13. **Adequacy closed at the instance.** `pwp_adequacy_heap`, `twp_total_heap`, `fupd_soundness`,
+12. **Adequacy closed at the instance.** `pwp_adequacy_heap`, `twp_total_heap`, `fupd_soundness`,
     `exists_heap_init`: a closed theorem is one line and names no model.
     `Formula.Factorial.factorial_result` (`Examples/ProgramLogic/Formula/Factorial.lean`).
-14. **Knowledge and claims in the proof mode.** `known_intro`, `known_elim`, `Claims.known_intro`,
-    `Claims.known_pwp` are entailments; `Level.Above.import_plain` imports a closed result below.
+13. **Knowledge and claims in the proof mode.** `known_intro`, `known_fix`, `Claims.known_intro`,
+    `Claims.known_pwp` are entailments, and the rules of the lattice hold at each claim, where the
+    proof mode reads the order as entailment (`Lattice.asEmpValid_le`);
+    `Level.Above.import_plain` imports a closed result below.
     `Examples/ProgramLogic/Formula/ImportReader.lean`.
-15. **Patterns for libraries.** A proof against an interface realized on both foundations
+14. **Patterns for libraries.** A proof against an interface realized on both foundations
     (`Foundations.Callback.Layout`), contracts as structures of `Prop` (`Modules.Registration`),
     the accessor of a lock (`QueueLibrary.Lock.Access`). `Modules.QueueLink.jobs`, a link.
 
@@ -165,7 +254,7 @@ What a user meets, each with its shortest example.
   monotone nor antitone in it (`Limits.WorldUpdate.not_monotone_worldUpd`,
   `Limits.WorldUpdate.not_antitone_worldUpd`): knowledge assumes no law of a validity.
 - Storage is predicative: owning ghost state of rank `r` does not fit at `r` (`not_fits_ownIn`,
-  `not_fits_savedProp`), nor the handle of an invariant at the rank of its body (`not_fits_invP`).
+  `not_fits_savedProp`), nor the handle of an invariant at the rank of its label (`not_fits_invAt`).
 - Consistency alone does not choose a knowledge (`Lattice.exists_consistent_no_upper_bound`), and
   a validity may have no fixed point, where what is known exists
   (`Foundations.TwoClaims.no_solution`).
@@ -180,8 +269,9 @@ What a user meets, each with its shortest example.
 
 Not done:
 
-- No example uses `Encoded.moves_inv`, `Level.negative` or `Claims.Global.negative`.
-- The postcondition of a claim of codes is read at a global knowledge by hand (`Encoded.read`).
+- No example uses `Claims.Global.negative`, `Claims.rel_withdraw` or `Claims.rel_deposit`.
+- The postcondition of a claim of codes is read at a global knowledge by a rewrite
+  (`Encoded.read`); only its run at what is known reads it for the user (`Encoded.execute`).
 - `Encoded.existsData` and `Encoded.forallData` quantify one universe below the carrier only.
 - Nothing finds `Moves` by instance search.
 
@@ -193,8 +283,9 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
 1. the build, with no warning and no `sorry`;
 2. the layering (`scripts/check-layers.py`): the model reaches no program logic, the program logic
    no object language, each directory imports exactly its row of the table, `Model/Knowledge/`
-   assumes no monotonicity outside its monotone case, the two foundations stay apart, and the
-   root files import every module;
+   assumes no monotonicity outside its monotone case and the comparison of a monotone map with
+   the envelope (`le_env_of_monotone`), the two foundations stay apart, and the root files import
+   every module;
 3. the citations (`scripts/check-citations.py`): every declaration and path cited in a comment of
    the package, in this file and in the three documents above exists;
 4. the review guide lists every file once, with its length (`scripts/check-guide.py`);
