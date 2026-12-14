@@ -1,11 +1,11 @@
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueCode
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
 import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A spin lock, opened by an accessor
 
 The spin lock of the task queue (`acquireV`, `releaseV` of
-`Examples/ProgramLogic/Library/TaskQueueCode.lean`) on a cell `c` protects a resource `P`; the
-body of its invariant is `lockBody c P := c ↦ #true ∨ (c ↦ #false ∗ P)`.
+`Examples/ProgramLogic/Modules/QueueLibrary/Code.lean`) on a cell `c` protects a resource `P`;
+the body of its invariant is `lockBody c P := c ↦ #true ∨ (c ↦ #false ∗ P)`.
 
 The proofs of `acquire` and `release` open that invariant and nothing else, so they are proved
 once, for every *accessor* of the lock (`Lock.Access S d T c P R`: at every mask that contains
@@ -14,7 +14,7 @@ the names `T`, the persistent handle `R` opens `lockBody c P` over the domain `S
 `Access.release_spec`), and against every interface at all hypotheses (`gwp_acquire`,
 `gwp_release`). The invariant of a name `u`, at a decoder that reads `u` as `lockBody c P`, is an
 accessor (`Access.of_invU`, allocated by `lockInvU_alloc`); the queue of
-`Examples/ProgramLogic/Library/TaskQueueKnown.lean` uses it at the decoders of the global
+`Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean` uses it at the decoders of the global
 knowledges of a family of claims. Safety only (partial `pwp`): `acquire` may spin for ever. -/
 
 noncomputable section

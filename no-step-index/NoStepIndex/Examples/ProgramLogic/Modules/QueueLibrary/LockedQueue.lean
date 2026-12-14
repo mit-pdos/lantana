@@ -1,12 +1,12 @@
-import NoStepIndex.Examples.ProgramLogic.Library.Lock
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
 
 /-! # The queue on a lock, over any element predicate
 
-The programs `put` and `take` of `Examples/ProgramLogic/Library/TaskQueueCode.lean` (`putV`,
+The programs `put` and `take` of `Examples/ProgramLogic/Modules/QueueLibrary/Code.lean` (`putV`,
 `takeV`, on a queue `q = (lock, cell)` whose cell holds a functional list) never look at an
 element, so they are proved once, for an arbitrary element predicate `T : Val → QProp I B GF`.
 The content of the queue, while its lock is free, is the resource of the lock of
-`Examples/ProgramLogic/Library/Lock.lean`:
+`Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`:
 
     content T c   :=  ∃ ts, c ↦ listVal ts ∗ [∗list] t ∈ ts, T t
 

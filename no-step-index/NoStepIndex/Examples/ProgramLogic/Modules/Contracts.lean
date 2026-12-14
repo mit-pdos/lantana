@@ -2,14 +2,14 @@ import NoStepIndex.HeapLang.Tactics
 
 /-! # The public contracts of a queue and of its jobs
 
-What a client sees of a task queue and of the jobs that it schedules. Every contract is an
-ordinary specification: a weakest precondition, or an entailment between propositions, over an
-abstract weakest precondition `W`, an abstract queue handle `H` and an abstract task predicate
-`T`, all chosen by the implementation. Nothing here names a model, a rank, an invariant or a
-knowledge: the module imports only the tactics of HeapLang, which reach neither foundation. A
-module of this directory that reaches no other module of the package (a client, the body of a
-callback, a provider) uses neither foundation either, and rule R6 of `scripts/check-layers.py`
-checks it.
+What a client sees of a task queue and of the jobs that it schedules (`docs/two-foundations.md`,
+§5, "What a user gets"). Every contract is an ordinary specification: a weakest precondition, or
+an entailment between propositions, over an abstract weakest precondition `W`, an abstract queue
+handle `H` and an abstract task predicate `T`, all chosen by the implementation. Nothing here
+names a model, a rank, an invariant or a knowledge: the module imports only the tactics of
+HeapLang, which reach neither foundation. The registration rule, the facade, the application and
+the providers build on these contracts alone, so they use neither foundation either; rule R6 of
+`scripts/check-layers.py` checks it.
 
 A contract is a structure of `Prop`. A module that needs one takes it as a hypothesis, so the
 hypotheses of a theorem are what the module requires of the others, and a link is the
@@ -36,15 +36,11 @@ facade `Jobs` schedules two of them by ordinary weakest preconditions, with no t
 | `Adapter T` | `x ↦ f ∗ T f a ⊢ T through (x, a)` |
 | `Jobs W H put run` | the facade: `scheduleCounter` and `schedulePump` |
 
-The facade asks of a client only the queue handle and the private cell: `□ H q ∗ y ↦ #0` puts
-the counter of `y` into `q`, and `□ H q ∗ x ↦ twice run` puts the pump of `q`, behind the
-adapter of `x`.
-
 **The program logic of a callback.** `plainWp S d J` is the plain weakest precondition of the
 package (`pwp` at the mask `S`) over a registry, a domain `S`, a decoder `d` and an interface `J`.
 The body of a callback is proved against the contracts at `plainWp S d J` for all of them
-(`NoStepIndex/Examples/ProgramLogic/Modules/Registration.lean`): it never sees the knowledge that
-the queue uses to admit it. -/
+(`Examples/ProgramLogic/Modules/Registration.lean`): it never sees the knowledge that the queue
+uses to admit it. -/
 
 noncomputable section
 

@@ -1,17 +1,17 @@
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueKnown
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 
 /-! # The queue by knowledge
 
-The implementation of the contracts of a queue
-(`NoStepIndex/Examples/ProgramLogic/Modules/Contracts.lean`) by the task queue whose tasks are known
-claims (`TaskQueueKnown`, `NoStepIndex/Examples/ProgramLogic/Library/TaskQueueKnown.lean`), at the
-HeapLang world of the formula language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`). The
-implementation of the queue discharges here what the clients and the providers assumed. This module,
-the registration rule of `NoStepIndex/Examples/ProgramLogic/Modules/QueueRegistration.lean` and the
-links of `NoStepIndex/Examples/ProgramLogic/Modules/QueueLink.lean` are the only places of the
-modular development where knowledge and the formula language appear.
+The implementation of the contracts of a queue (`Examples/ProgramLogic/Modules/Contracts.lean`)
+by the task queue whose tasks are known claims (`TaskQueueKnown`,
+`Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`), at the HeapLang world of the formula
+language (`Examples/ProgramLogic/Formula/World.lean`; `docs/two-foundations.md`, §5). The
+implementation of the queue discharges here what the clients and the providers assumed. With its
+registration rule (`Examples/ProgramLogic/Modules/QueueRegistration.lean`) and its links
+(`Examples/ProgramLogic/Modules/QueueLink.lean`), it is where the formula language appears in the
+modules verified apart.
 
 **The tasks are claims.** The claim of a task (`task f a`) is about the call `f a`, at the full
 mask, with the postcondition `True`; it is the claim of a family of codes (`Encoded.claim`). At a
@@ -37,17 +37,7 @@ the interface of `G`, a task of `G` runs by the licence of `G` (`callAt`). These
 registration rule uses. At what is known, against the empty interface (`closedWp`, the weakest
 precondition at what is known at the full mask), they give the contracts of the queue with the
 tasks `isTask FormulaWorld.known` (`send`, `poll`, `call`), and `init` creates a queue
-(`start`).
-
-| Statement | Here |
-|---|---|
-| the claim of a task, and the tasks at a knowledge | `task`, `isTask` |
-| the body of the invariant of a queue | `body` |
-| its code: an element, the content, the body | `elementCode`, `contentCode`, `bodyCode` |
-| the code is a layout of the queue by knowledge | `layout` |
-| the handle of a queue; the weakest precondition at what is known | `isQueue`, `closedWp` |
-| `put`, `run` and a task at every global knowledge | `sendAt`, `pollAt`, `callAt` |
-| the contracts `Start`, `Send`, `Poll`, `Call` at what is known | `start`, `send`, `poll`, `call` | -/
+(`start`). -/
 
 noncomputable section
 

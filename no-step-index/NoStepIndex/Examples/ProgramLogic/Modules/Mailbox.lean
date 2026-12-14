@@ -5,20 +5,20 @@ import NoStepIndex.Model.InvTower.Invariants
 /-! # The mailbox: a second backend
 
 A second implementation of the contracts of the queue
-(`NoStepIndex/Examples/ProgramLogic/Modules/Contracts.lean`), written apart from the queue by
-knowledge: one mailbox cell per queue, in which `put` writes a task (the last writer wins) and from
-which `run` takes the waiting task, if there is one, and calls it. This file gives `Start`, `Send`
-and the three providers; `NoStepIndex/Examples/ProgramLogic/Modules/MailboxRun.lean` gives `Poll`
-and `Call`; `NoStepIndex/Examples/ProgramLogic/Modules/MailboxLink.lean` links the same proofs of
-the facade and of the application as the queue by knowledge
-(`NoStepIndex/Examples/ProgramLogic/Modules/QueueLink.lean`).
+(`Examples/ProgramLogic/Modules/Contracts.lean`), written apart from the queue by knowledge, on
+ranks alone (`docs/two-foundations.md`, §5): one mailbox cell per queue, in which `put` writes a
+task (the last writer wins) and from which `run` takes the waiting task, if there is one, and calls
+it. This file gives `Start`, `Send` and the three providers;
+`Examples/ProgramLogic/Modules/MailboxRun.lean` gives `Poll` and `Call`;
+`Examples/ProgramLogic/Modules/MailboxLink.lean` links the same proofs of the facade and of the
+application as the queue by knowledge (`Examples/ProgramLogic/Modules/QueueLink.lean`).
 
 **The tasks are a closed grammar.** A job (`Job`) is a pump on a queue, a counter on a queue and a
 cell, or an adapter around another job, with any number of adapters. A job determines a function
 (`func`), an argument (`arg`), and what it owns (`cap`). A task is the ownership of a job of the
 call, `isTask f a = ∃ j, ⌜f = func j ∧ a = arg j⌝ ∗ cap j`: the three providers are tasks by
 definition (`pump`, `counter`, `adapter`), and no other callback is
-(`NoStepIndex/Examples/ProgramLogic/Modules/MailboxLimit.lean`).
+(`Examples/ProgramLogic/Modules/MailboxLimit.lean`).
 
 **The world.** The tower at the ranks `Nat`, over the base of the heap, with the ghost state of
 invariants whose names are mailboxes (`SlotGF`). The handle of a queue `#l` (`isQueue`) is the
