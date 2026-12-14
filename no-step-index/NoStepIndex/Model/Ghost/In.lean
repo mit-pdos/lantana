@@ -99,10 +99,6 @@ theorem ghostIn_valid_iff {f : (r : I) → F (Carrier B GF r)} :
   ghost_valid_iff.trans ⟨fun h r => Component.valid_inj_iff.1 (h r),
     fun h r => Component.valid_inj_iff.2 (h r)⟩
 
-theorem ghostIn_unit :
-    (ghostIn (fun r => (unit : F (Carrier B GF r))) : World I B GF) = unit :=
-  Prod.ext rfl (funext fun _ => Component.inj_unit)
-
 /-- A family that differs from `g` only at rank `r`, by the element `a`, is `g` with the point
 of `a`. -/
 theorem ghostIn_eq_op_point {f g : (s : I) → F (Carrier B GF s)} (hr : f r = g r • a)
@@ -144,13 +140,6 @@ theorem ownGhostIn_op (f g : (s : I) → F (Carrier B GF s)) :
 theorem ownGhostIn_valid {f : (s : I) → F (Carrier B GF s)} :
     (ownGhostIn f : IProp I B GF) ⊢ ⌜∀ s, ✓ f s⌝ :=
   (ownM_valid _).trans (pure_mono World.ghostIn_valid_iff.1)
-
-/-- The family of units is owned for free. -/
-theorem ownGhostIn_unit :
-    ⊢ (ownGhostIn (fun s => (unit : F (Carrier B GF s))) : IProp I B GF) := by
-  unfold ownGhostIn
-  rw [World.ghostIn_unit]
-  exact ownM_unit_emp.2
 
 /-- One rank splits off a family. -/
 theorem ownGhostIn_split {f g : (s : I) → F (Carrier B GF s)}
