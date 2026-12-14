@@ -244,9 +244,8 @@ end fitsPwp
 
 /-- The program parameters (the state interpretation and the postcondition of forked threads)
 fit at rank `s`, found by instance search. -/
-class ProgramRank (I : Type u) [Rank I] (B : Type v) [UCMRA B] (GF : Type (max u v) → Type (max u v))
-    [∀ X, UCMRA (GF X)]
-    (State Val : Type _)
+class ProgramRank (I : Type u) [Rank I] (B : Type v) [UCMRA B]
+    (GF : Type (max u v) → Type (max u v)) [∀ X, UCMRA (GF X)] (State Val : Type _)
     [ProgramG (IProp I B GF) State Val] (s : outParam I) : Prop where
   /-- The state interpretation fits at `s`. -/
   fits_stateInterp : ∀ σ : State, Fits s (stateInterp (PROP := IProp I B GF) σ)

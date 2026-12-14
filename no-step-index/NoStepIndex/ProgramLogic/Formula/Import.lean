@@ -18,7 +18,7 @@ of `L` become known claims of `L'`.
   (`Level.Above.post_eq`): a postcondition that mentions the claims of `L` keeps their meaning at
   what is known below.
 * **The import.** The plain weakest precondition of a claim at what is known at `L`
-  (`Level.plain_eq_wp`) gives the known claim of `L'` (`Level.Above.import_plain`, by
+  (`Level.plainWp`) gives the known claim of `L'` (`Level.Above.import_plain`, by
   `Claims.known_of_subWorld`, `ProgramLogic/Knowledge/Positions.lean`): it is a
   weakest precondition over a smaller world that every global world of `L'` extends. So does a
   known claim of `L`, which runs (`Level.Above.import_known`). Conversely, the imported claim runs
@@ -113,11 +113,11 @@ theorem post_eq (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF)
     L'.eval G ((L.promote r' c).post v) = L.eval L.known (c.post v) :=
   lift_repr ((L.fits_eval L.known (c.post v)).mono (Rank.succ_le_iff.2 h.lt))
 
-/-- **Import a plain weakest precondition.** The weakest precondition at what is known below of
-the expression of `c`, at its mask and its postcondition, gives the known claim of the lower claim
-above (`Claims.known_of_subWorld`): every global world above extends the world below. -/
+/-- **Import a plain weakest precondition.** The plain weakest precondition at what is known below
+of `c` gives the known claim of the lower claim above (`Claims.known_of_subWorld`): every global
+world above extends the world below. -/
 theorem import_plain (c : Claim Mask Expr Val S (Carrier B GF r)) :
-    L.wp c.mask c.expr (fun v => L.eval L.known (c.post v)) ⊢ L'.known (L.promote r' c) :=
+    L.plainWp c ⊢ L'.known (L.promote r' c) :=
   Claims.known_of_subWorld (c := L.promote r' c) L'.claims (fun G _ => h.subWorld G)
     (h.mask c.mask) fun G _ v => (BIBase.BiEntails.of_eq (h.post_eq G c v)).2
 
@@ -139,8 +139,7 @@ theorem run (c : Claim Mask Expr Val S (Carrier B GF r)) :
 /-- **Elimination in a negative position, from below.** A proposition of the level above that
 takes the imported claim takes the plain weakest precondition below (`Claims.negative_elim`). -/
 theorem negative_elim (c : Claim Mask Expr Val S (Carrier B GF r)) (P : IProp I B GF) :
-    (L'.known (L.promote r' c) -∗ P) ⊢
-      (L.wp c.mask c.expr (fun v => L.eval L.known (c.post v)) -∗ P) :=
+    (L'.known (L.promote r' c) -∗ P) ⊢ (L.plainWp c -∗ P) :=
   Claims.negative_elim P (h.import_plain c)
 
 /-- **A weakest precondition at what is known below is one above**, at the same mask code. -/
