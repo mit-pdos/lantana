@@ -37,12 +37,8 @@ decoder `dec D` (`NoStepIndex/Model/Ghost/Labels.lean`), in the form a client us
   does not fit at `r` (`not_fits_invP`). This is the restriction that keeps storage well
   founded: the proof of a proposition stored at `r` cannot assume the handle of the invariant that
   stores it.
-* The decoder of the development: the class `LabelGS I B GF U`
-  (`NoStepIndex/Model/Ghost/Labels.lean`) fixes once a stratified interpretation of the names,
-  which every judgment of the development uses (like Iris's `Σ`, it is chosen at adequacy). At a
-  level `b` (the cut `cut b` at the decoder `dec LabelGS.interp`), invariants of a rank below `b`
-  are allocated and opened with no condition on the domain (`invP_alloc_level`,
-  `invP_acc_level`).
+* At a level `b` (the cut `cut b`, at any decoder `dec D`), invariants of a rank below `b` are
+  allocated and opened with no condition on the domain (`invP_alloc_level`, `invP_acc_level`).
 
 This file builds on the invariant library (`NoStepIndex/Model/Inv/Invariants.lean`), the labels
 and decoders of the core (`NoStepIndex/Model/Ghost/Labels.lean`) and what fits at a cut
@@ -403,22 +399,22 @@ section level
 
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  [LabelGS I B GF U]
+  {D : (r : I) → U (Carrier B GF r) → IProp I B GF}
   {N : Name → Prop} {P : IProp I B GF} {E : NSet (IName I)} {r b : I}
 
 /-- Allocation at a level: the body `P`, of a rank `r` below the level `b`, gives the invariant
-`invP N P` over the cut at `b`, at the decoder of the development, for a namespace with infinitely
-many names (`invP_alloc`). -/
+`invP N P` over the cut at `b`, at the decoder `dec D`, for a namespace with infinitely many
+names (`invP_alloc`). -/
 theorem invP_alloc_level [HasRank P r] (h : r < b) (hN : NSet.Infinite N) :
-    P ⊢ fupd (cut b) (dec LabelGS.interp) E E (invP N P) :=
+    P ⊢ fupd (cut b) (dec D) E E (invP N P) :=
   invP_alloc hN (nspace_subset_cut h)
 
 /-- The accessor at a level: opening `invP N P`, of a rank `r` below the level `b`, over the cut
-at `b`, at the decoder of the development, at a mask `E` that contains its names, yields the body
-`P` and a way to close it with `P` (`invP_acc`). -/
+at `b`, at the decoder `dec D`, at a mask `E` that contains its names, yields the body `P` and a
+way to close it with `P` (`invP_acc`). -/
 theorem invP_acc_level [HasRank P r] (h : r < b) (hE : NSet.Subset (nspace r N) E) :
-    invP N P ⊢ fupd (cut b) (dec LabelGS.interp) E (NSet.diff E (nspace r N))
-      iprop(P ∗ (P -∗ fupd (cut b) (dec LabelGS.interp) (NSet.diff E (nspace r N)) E emp)) :=
+    invP N P ⊢ fupd (cut b) (dec D) E (NSet.diff E (nspace r N))
+      iprop(P ∗ (P -∗ fupd (cut b) (dec D) (NSet.diff E (nspace r N)) E emp)) :=
   invP_acc (nspace_subset_cut h) hE
 
 end level

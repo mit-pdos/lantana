@@ -1,6 +1,5 @@
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.Tokens.RegCam
 import NoStepIndex.Model.InvTower.Invariants
 
 /-! # The mailbox: a second backend

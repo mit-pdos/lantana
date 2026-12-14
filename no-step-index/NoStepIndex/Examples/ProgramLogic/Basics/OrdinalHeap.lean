@@ -15,13 +15,14 @@ and the propositions `OProp GF` in `Type 1`.
   allocated. Its ranks are unbounded, so instance search finds none; one manual instance ranks
   it at `ω` (`hasRank_counterBody`), as the flags of `NoStepIndex/Examples/ProgramLogic/Basics/Nested.lean`.
 * **A judgment above `ω`.** `counterProg` allocates the cell, stores into it and loads it back.
-  It is verified at the level `Rank.succ ω` (`counterProg_spec`, a `pwpAt` over the cut at
-  `Rank.succ ω`): the invariant `invP N (counterBody M l)` of rank `ω` is allocated and opened
-  around the atomic store and the atomic load, and the store allocates the invariant of rank `1`
-  that the new content asks for.
+  It is verified at the level `Rank.succ ω` (`counterProg_spec`, a `pwp` over the cut at
+  `Rank.succ ω`, at any decoder `dec D`): the invariant `invP N (counterBody M l)` of rank `ω` is
+  allocated and opened around the atomic store and the atomic load, and the store allocates the
+  invariant of rank `1` that the new content asks for.
 * **The closed world.** `counterProg_safe`: from the empty heap no thread is stuck, and the
-  result is a natural number (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`,
-  `NoStepIndex/HeapLang/Adequacy.lean`, at the ranks `Ordinal.{0}` with no names). -/
+  result is a natural number (`pwp_adequacy_heap`, `HeapLang/Adequacy.lean`, at the ranks
+  `Ordinal.{0}` with no names: the decoder `dec noLabelDec`, the ghost state
+  `Over NoLabels RegF`). -/
 
 noncomputable section
 
@@ -76,7 +77,7 @@ instance hasRank_counterBody (M : Name → Prop) (l : Loc) :
   ⟨Fits.exists fun n => (fits_pointsTo ω l _).sep
     (HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n)))⟩
 
-variable [LabelGS Ordinal.{0} OBase GF U]
+variable {D : (r : Ordinal.{0}) → U (Carrier OBase GF r) → OProp GF}
 
 /-- Allocate a cell holding `0`, store `1` into it, load it back. -/
 def counterProg : Exp := hl(let x := ref(#0); x ← #1; !x)
@@ -91,7 +92,7 @@ private theorem ofNat_lt_succ_omega (n : Nat) : (ofNat n : Ordinal.{0}) < Rank.s
 /-- Allocation of the mark of `n` over the cut at `Rank.succ ω`, at any mask. -/
 theorem mark_alloc {M : Name → Prop} (hM : NSet.Infinite M) (n : Nat)
     {E : NSet (IName Ordinal.{0})} :
-    ⊢ fupd (cut (Rank.succ ω)) (dec LabelGS.interp) E E (mark (GF := GF) M n) := by
+    ⊢ fupd (cut (Rank.succ ω)) (dec D) E E (mark (GF := GF) M n) := by
   haveI := hasRank_emp_ofNat (GF := GF) n
   exact invP_alloc_level (P := iprop(emp)) (r := ofNat n) (ofNat_lt_succ_omega n) hM
 
@@ -100,7 +101,7 @@ opened around the atomic store and the atomic load, and the store allocates the 
 invariant of rank `1`. The result is a natural number. -/
 theorem counterProg_spec {N M : Name → Prop} (hN : NSet.Infinite N)
     (hM : NSet.Infinite M) :
-    ⊢ (pwpAt (Rank.succ ω) ∅ ⊥ (cut (Rank.succ ω)) counterProg
+    ⊢ (pwp (cut (Rank.succ ω)) (dec D) ∅ ⊥ (cut (Rank.succ ω)) counterProg
         (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : OProp GF) := by
   have hNb : NSet.Subset (nspace ω N) (cut (Rank.succ ω)) := nspace_subset_cut omega_lt_succ
   unfold counterProg
@@ -144,14 +145,14 @@ end Spec
 
 /-- **The closed-world statement**, at the ordinal ranks over the HeapLang heap: from the empty
 heap, no thread of `counterProg` is ever stuck, and if the main thread returns, it returns a
-natural number (`pwpAt_adequacy_noLabels (GF := Over NoLabels RegF)`, at the level `Rank.succ ω`,
-with no names and the namespaces of all the local names). -/
+natural number (`pwp_adequacy_heap` over the cut at `Rank.succ ω`, at the decoder with no names
+`dec noLabelDec`, with the namespaces of all the local names). -/
 theorem counterProg_safe (es' : List Exp) (σ' : State)
     (hsteps : ([counterProg], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwpAt_adequacy_noLabels (I := Ordinal.{0}) (G := Unit) (b := Rank.succ ω) (GF := Over NoLabels RegF)
-    (counterProg_spec NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
+  pwp_adequacy_heap (I := Ordinal.{0}) (G := Unit) (GF := Over NoLabels RegF)
+    (counterProg_spec (D := noLabelDec) NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
 
 end OrdinalHeap
 end NoStepIndex
