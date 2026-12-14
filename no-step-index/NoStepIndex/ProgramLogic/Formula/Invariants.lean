@@ -19,8 +19,8 @@ of a code never sees its formula.
 
 **The fragment of the handles.** The rules above hold at every level, with the handle a
 proposition next to the formulas. The fragment `handles` puts the handles into the syntax: an
-operation is a namespace `N`, with one child. Its algebra `handle` reads the node as the handle
-of the invariant of the formula of the child in `N`, which fits at `Rank.succ r`; it observes
+operation is a namespace `N`, with one child. Its algebra `handlesAlgebra` reads the node as the
+handle of the invariant of the formula of the child in `N`, which fits at `Rank.succ r`; it observes
 the formula of the child and ignores its meaning, so the meaning of the node does not depend on
 the knowledge. Where the fragment and its algebra are installed (`Handles L`), the handle of a
 code has a code (`Encoded.inv`), so a contract may hold the invariants of formulas.
@@ -38,7 +38,8 @@ higher rank in the same way.
 | the handle of the invariant of a code | `Encoded.handle` |
 | open it, at a global knowledge | `Encoded.inv_acc` |
 | allocate it | `Encoded.inv_alloc`, `Encoded.inv_alloc_self` |
-| the fragment of the handles, its algebra, installed at a level | `handles`, `handlesAlgebra`, `Handles` |
+| the fragment of the handles, its algebra | `handles`, `handlesAlgebra` |
+| the handles are installed at a level | `Handles` |
 | the code of the handle of a code | `Encoded.inv`, `Encoded.inv_pred` |
 | the masks below `Rank.succ r`, the full mask | `MaskAt`, `MaskAt.full` |
 | the level made from the algebras of a signature at the rank `r` | `Level.ground` | -/
