@@ -70,7 +70,6 @@ class Registry (PROP : Type _) [BI PROP] [BIUpdate PROP]
   tag_persistent (k : Nm) (c : K) : Persistent (tag k c)
   tag_agree {k : Nm} {c c' : K} : tag k c ∗ tag k c' ⊢ ⌜c = c'⌝
   tag_admits {k : Nm} {c : K} : tag k c ⊢ ⌜admits k c⌝
-  ownE_empty : ⊢ ownE NSet.empty
   ownE_union {E₁ E₂ : NSet Nm} :
     NSet.Disjoint E₁ E₂ → ownE (NSet.union E₁ E₂) ⊣⊢ ownE E₁ ∗ ownE E₂
   ownE_disjoint {E₁ E₂ : NSet Nm} : ownE E₁ ∗ ownE E₂ ⊢ ⌜NSet.Disjoint E₁ E₂⌝

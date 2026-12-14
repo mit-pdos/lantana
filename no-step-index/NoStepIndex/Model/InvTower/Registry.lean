@@ -202,10 +202,6 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     ipureintro
     exact Sigma.ext rfl (heq_of_eq h)
   tag_admits := and_elim_l
-  ownE_empty := by
-    rw [show (enF NSet.empty : (r : I) → RegF (LabelAt B GF U r)) = fun r => unit from
-      funext fun _ => Slots.enF_empty]
-    exact ownGhostIn_unit (F := Over U RegF)
   ownE_union h := by
     rw [enF_union h]
     exact ownGhostIn_op (F := Over U RegF) _ _

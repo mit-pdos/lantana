@@ -14,7 +14,11 @@ the generated class, and no other class of admissible knowledges knows more
   greatest robust knowledge (`robust_knownAmong`, `Robust.le_knownAmong`).
 * `known V` is robust among the generated knowledges (`robust_known`) and is what is known among
   them (`knownAmong_generated`); no class of admissible knowledges that is closed under `V` and
-  under meets knows more (`knownAmong_le_known`). -/
+  under meets knows more (`knownAmong_le_known`).
+* With every knowledge admissible the robust form is the monotone envelope `env V`, defined for
+  maps between any two complete lattices: the greatest monotone map below `V` (`env_monotone`,
+  `env_le`, `le_env_of_monotone`), whose greatest fixed point need not be a fixed point of `V`
+  (`exists_gfp_env_ne`). -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -81,6 +85,53 @@ theorem knownAmong_generated : knownAmong (Generated V) V = known V :=
     robust_known.le_knownAmong
 
 end Robust
+
+/-! ## Every knowledge admissible: the monotone envelope
+
+For an arbitrary (not necessarily monotone) `S`, the envelope `env S x = ⋀_{y ≥ x} S y` is the
+greatest monotone operator below `S`; it is the robust form with every knowledge admissible
+(`docs/consistent-knowledge.md`, §1.4, "Necessity"). -/
+
+section Envelope
+variable {L K : Type _} [CompleteLattice L] [CompleteLattice K]
+
+/-- The monotone envelope of an arbitrary `S`: the meet of the `S y` for `y ≥ x`. -/
+def env (S : L → K) (x : L) : K := sInf fun z => ∃ y, x ≤ y ∧ S y = z
+
+theorem env_le_apply (S : L → K) {x y : L} (h : x ≤ y) : env S x ≤ S y := sInf_le ⟨y, h, rfl⟩
+
+theorem le_env {S : L → K} {x : L} {z : K} (h : ∀ y, x ≤ y → z ≤ S y) : z ≤ env S x :=
+  le_sInf fun _ ⟨y, hy, he⟩ => he ▸ h y hy
+
+/-- The envelope is monotone, whatever `S` is. -/
+theorem env_monotone (S : L → K) : Monotone (env S) :=
+  fun _ _ hx => le_env fun _ hy => env_le_apply S (le_trans hx hy)
+
+/-- The envelope is below `S`. -/
+theorem env_le (S : L → K) (x : L) : env S x ≤ S x := env_le_apply S (le_refl x)
+
+/-- The envelope is above every monotone operator below `S`: it is the greatest monotone
+operator below `S`. -/
+theorem le_env_of_monotone {S T : L → K} (hT : Monotone T) (h : ∀ x, T x ≤ S x) (x : L) :
+    T x ≤ env S x :=
+  le_env fun y hy => le_trans (hT hy) (h y)
+
+/-- The envelope of Boolean negation (on `Prop`, the two-element lattice) is constantly
+`False`. -/
+theorem env_not : env Not = fun _ => False :=
+  funext fun _ => le_antisymm (le_trans (env_le_apply Not (y := True) fun _ => trivial)
+    fun h => h trivial) False.elim
+
+/-- The greatest fixed point of the envelope of negation is `False`. -/
+theorem gfp_env_not : gfp (env Not) = False := by
+  rw [env_not]; exact gfp_const False
+
+/-- Two-element counterexample: the greatest fixed point of the envelope need not be a fixed
+point of `S`. For Boolean negation it is `False`, while `¬ False` is `True`. -/
+theorem exists_gfp_env_ne : ∃ S : Prop → Prop, gfp (env S) ≠ S (gfp (env S)) :=
+  ⟨Not, fun h => by rw [gfp_env_not] at h; exact h.mpr id⟩
+
+end Envelope
 
 end Lattice
 end NoStepIndex

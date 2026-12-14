@@ -15,11 +15,9 @@ model and the program logic use.
   post-fixed points; for monotone `F` both unfold exactly (`lfp_unfold`, `gfp_unfold`). The
   closure form: the greatest fixed point lies in every set closed under meets that `F`
   preserves (`gfp_mem_of_sInf_closed`, dually `lfp_mem_of_sSup_closed`).
-* The monotone envelope: `env S x`, the meet of the `S y` for `y ≥ x`, for an arbitrary `S`. It
-  is the greatest monotone operator below `S` (`env_monotone`, `env_le`, `le_env_of_monotone`),
-  and its greatest fixed point need not be a fixed point of `S` (`exists_gfp_env_ne`).
-* On families of propositions the lattice operations are pointwise (`pi_bot_eq`, `pi_top_eq`,
-  `pi_sup_eq`, `pi_inf_eq` give `False`, `True`, `∨` and `∧`). -/
+* On families of propositions the order is pointwise entailment (`pi_le_iff_entails`) and the
+  lattice operations are pointwise (`pi_bot_eq`, `pi_top_eq`, `pi_inf_eq` give `False`, `True`
+  and `∧`). -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -263,52 +261,6 @@ theorem lfp_mem_of_sSup_closed {S : L → Prop} (hF : Monotone F)
 
 end Closure
 
-/-! ## The monotone envelope
-
-For an arbitrary (not necessarily monotone) `S`, the envelope `env S x = ⋀_{y ≥ x} S y` is the
-greatest monotone operator below `S` (`docs/consistent-knowledge.md`, §1.4). -/
-
-section Envelope
-variable {L K : Type _} [CompleteLattice L] [CompleteLattice K]
-
-/-- The monotone envelope of an arbitrary `S`: the meet of the `S y` for `y ≥ x`. -/
-def env (S : L → K) (x : L) : K := sInf fun z => ∃ y, x ≤ y ∧ S y = z
-
-theorem env_le_apply (S : L → K) {x y : L} (h : x ≤ y) : env S x ≤ S y := sInf_le ⟨y, h, rfl⟩
-
-theorem le_env {S : L → K} {x : L} {z : K} (h : ∀ y, x ≤ y → z ≤ S y) : z ≤ env S x :=
-  le_sInf fun _ ⟨y, hy, he⟩ => he ▸ h y hy
-
-/-- The envelope is monotone, whatever `S` is. -/
-theorem env_monotone (S : L → K) : Monotone (env S) :=
-  fun _ _ hx => le_env fun _ hy => env_le_apply S (le_trans hx hy)
-
-/-- The envelope is below `S`. -/
-theorem env_le (S : L → K) (x : L) : env S x ≤ S x := env_le_apply S (le_refl x)
-
-/-- The envelope is above every monotone operator below `S`: it is the greatest monotone
-operator below `S`. -/
-theorem le_env_of_monotone {S T : L → K} (hT : Monotone T) (h : ∀ x, T x ≤ S x) (x : L) :
-    T x ≤ env S x :=
-  le_env fun y hy => le_trans (hT hy) (h y)
-
-/-- The envelope of Boolean negation (on `Prop`, the two-element lattice) is constantly
-`False`. -/
-theorem env_not : env Not = fun _ => False :=
-  funext fun _ => le_antisymm (le_trans (env_le_apply Not (y := True) fun _ => trivial)
-    fun h => h trivial) False.elim
-
-/-- The greatest fixed point of the envelope of negation is `False`. -/
-theorem gfp_env_not : gfp (env Not) = False := by
-  rw [env_not]; exact gfp_const False
-
-/-- Two-element counterexample: the greatest fixed point of the envelope need not be a fixed
-point of `S`. For Boolean negation it is `False`, while `¬ False` is `True`. -/
-theorem exists_gfp_env_ne : ∃ S : Prop → Prop, gfp (env S) ≠ S (gfp (env S)) :=
-  ⟨Not, fun h => by rw [gfp_env_not] at h; exact h.mpr id⟩
-
-end Envelope
-
 /-! ## The lattice operations on families of propositions, pointwise -/
 
 section Families
@@ -325,15 +277,6 @@ theorem pi_bot_eq : (⊥ : A → PROP) = fun _ => iprop(False) :=
 /-- The greatest family of propositions is the constant `True`. -/
 theorem pi_top_eq : (⊤ : A → PROP) = fun _ => iprop(True) :=
   le_antisymm (fun _ => true_intro) (le_top _)
-
-/-- The join of two families of propositions is their disjunction at every argument. -/
-theorem pi_sup_apply (f g : A → PROP) (a : A) : (f ⊔ g) a ⊣⊢ iprop(f a ∨ g a) :=
-  ⟨sExists_elim fun _ ⟨_, e, he⟩ => he ▸ e.elim (· ▸ or_intro_l) (· ▸ or_intro_r),
-    or_elim (sExists_intro ⟨f, .inl rfl, rfl⟩) (sExists_intro ⟨g, .inr rfl, rfl⟩)⟩
-
-/-- The join of two families of propositions is their pointwise disjunction. -/
-theorem pi_sup_eq (f g : A → PROP) : f ⊔ g = fun a => iprop(f a ∨ g a) :=
-  funext fun a => (pi_sup_apply f g a).to_eq
 
 /-- The meet of two families of propositions is their pointwise conjunction. -/
 theorem pi_inf_eq (f g : A → PROP) : f ⊓ g = fun a => iprop(f a ∧ g a) :=

@@ -21,7 +21,8 @@
 #       does.
 #   R5  No declaration of Model/Knowledge/ has a hypothesis Monotone, Antitone or Mono (a binder of
 #       one of them, in the text of the files with comments removed), except in
-#       Model/Knowledge/Monotone.lean, the monotone case.
+#       Model/Knowledge/Monotone.lean, the monotone case, and in le_env_of_monotone of
+#       Model/Knowledge/Robust.lean, where the monotone map is compared with the envelope.
 #   R6  The two foundations are separate.  A module uses *stratification* if it reaches
 #       Model/Tower/Rank.lean and *knowledge* if it reaches Model/Knowledge/Knowledge.lean (or is
 #       that module).  Every directory of the theory has a foundation: in a *common* directory no
@@ -129,8 +130,11 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",
 }
-# R5 holds in every file of Model/Knowledge/ but this one, the monotone case.
+# R5 holds in every file of Model/Knowledge/ but this one, the monotone case, and in every
+# declaration of the others but this one: the envelope is above every monotone map below it.
 VARIANCE_EXEMPT = "Monotone.lean"
+VARIANCE_EXEMPT_DECL = ("Robust.lean", "le_env_of_monotone")
+DECL = re.compile(r"(?:theorem|def|abbrev|instance|structure|class|inductive)\s+([^\s({\[:]+)")
 VARIANCE = re.compile(r"[({⦃][^(){}\[\]⦃⦄:]*:\s*(?:Monotone|Antitone|Mono)\b"
                       r"|\[\s*(?:[^(){}\[\]⦃⦄:]*:\s*)?(?:Monotone|Antitone|Mono)\b")
 
@@ -356,8 +360,12 @@ for d, (want, _) in TABLE.items():
 for f in sorted((ROOT / "Model" / "Knowledge").glob("*.lean")):
     if f.name == VARIANCE_EXEMPT:
         continue
+    decl = None
     for n, line in enumerate(strip_comments(f.read_text(encoding="utf-8")).split("\n"), 1):
-        if VARIANCE.search(line):
+        if line[:1] not in ("", " "):
+            m = DECL.match(line)
+            decl = m.group(1) if m else None
+        if VARIANCE.search(line) and (f.name, decl) != VARIANCE_EXEMPT_DECL:
             bad.append(f"R5: {f}:{n}: a hypothesis of variance: {line.strip()[:80]}")
 
 print("the layers: each directory, its foundation, its modules, the directories it imports")
