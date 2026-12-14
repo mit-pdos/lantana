@@ -299,7 +299,7 @@ foundations. It is general in the object language. The first three directories a
 |---|---|---|
 | `Claims.lean` | 497 | ★ `Claims.valid`: a step, then a judgment that may call the claims of the knowledge. What is known (`Claims.known`) is a plain judgment (`Claims.known_pwp`). |
 | `ClaimsTotal.lean` | 171 | Claims of total correctness, with a measure (`Claims.tknown_twp`). |
-| `Positions.lean` | 202 | The rules of a claim by its position, for any family of claims, with no syntax. A plain weakest precondition (`Claims.plain`, against the empty interface) at every global knowledge, or over a smaller world, gives a known claim (`Claims.known_of_plain`, `Claims.known_of_subworld`); when the two are equivalent (`Claims.stable_call`); the rules of a positive, negative and mixed position (`Claims.negative_intro`, `Claims.mixed_intro`, `Claims.mixed_elim`). |
+| `Positions.lean` | 202 | The rules of a claim by its position, for any family of claims, with no syntax. A plain weakest precondition (`Claims.plain`, against the empty interface) at every global knowledge, or over a smaller world, gives a known claim (`Claims.known_of_plain`, `Claims.known_of_subWorld`); when the two are equivalent (`Claims.stable_call`); the rules of a positive, negative and mixed position (`Claims.negative_intro`, `Claims.mixed_intro`, `Claims.mixed_elim`). |
 
 ### `ProgramLogic/Tokens/` (1 file, 63 lines)
 
@@ -482,7 +482,7 @@ closed program ends in a theorem of safety or termination. Start with the two di
 | `KnotFactorial.lean` | 551 | Claims with an argument and a result: the knot computes the factorial and terminates (`main_result`, `main_total`). |
 | `TwoLevels.lean` | 539 | Two levels of claims: the lower one is closed first and used exactly (`main2_safe`). |
 
-### `Examples/ProgramLogic/Formula/` (11 files, 1933 lines)
+### `Examples/ProgramLogic/Formula/` (11 files, 1946 lines)
 
 The formula language at one HeapLang world, where every contract is a code; then its limits, and
 the import of a library with a private invariant by the level above.
@@ -490,18 +490,18 @@ the import of a library with a private invariant by the level above.
 | File | Lines | What it shows |
 |---|---|---|
 | `World.lean` | 143 | The HeapLang world of the formula examples: the ranks `Nat`, the level of the invariants of rank `0`, the binder codes (`Ty`), and the codes of a points-to and of a cell (`pt`, `makeCell`). |
-| `Cells.lean` | 281 | The callback that stores itself and Landin's factorial through one code of a cell, in one world: known claims from the handle of the cell (`exchange_known`, `factorial_known`); safety, and the result `120` (`exchange_safe`, `factorial_result`). |
+| `Cells.lean` | 282 | The callback that stores itself and Landin's factorial through one code of a cell, in one world: known claims from the handle of the cell (`exchange_known`, `factorial_known`); safety, and the result `120` (`exchange_safe`, `factorial_result`). |
 | `Nested.lean` | 116 | A claim in the postcondition of a claim, as a call leaf; consequence at known claims (`consequence`); `(returner #()) #()` returns `#42` (`twice_result`). |
-| `Positions.lean` | 146 | The rules of positions at work: a wrapper of a callback, proved once through claims (a mixed position, `wrapper_known`) and once through weakest preconditions at what is known (`wrapper_wp`); the code of a wand between two claims, deposited into an invariant. |
-| `Slot.lean` | 152 | A slot deposited into an invariant and withdrawn once by an atomic exchange, holding the wand between claims of the wrapper or the cell itself (`take_wand`, `take_cell`). |
-| `Decorator.lean` | 203 | A decorator contract, with a negative input and a returned call: its views computed by the traversal (`wpView_contract`), withdraw and deposit with bridges (`withdraw_wp`, `deposit_wp`), withdraw with a known input and no bridge (`withdraw_known_input`). |
-| `PlainNotKnown.lean` | 254 | A limit. For a load, the plain weakest precondition at what is known does not give the known claim (`not_known_of_plain`), so neither negative elimination nor mixed introduction holds from plain weakest preconditions (`not_negative_elim_plain`, `not_mixed_intro_plain`); the top knowledge separates the two. |
-| `PlainNotKnownCall.lean` | 212 | The same refutation for an application of a value with a native postcondition (`not_known_of_plain_call`). Applications of values with the postcondition `True` stay open. |
+| `Positions.lean` | 147 | The rules of positions at work: a wrapper of a callback, proved once through claims (a mixed position, `wrapper_known`) and once through weakest preconditions at what is known (`wrapper_wp`); the code of a wand between two claims, deposited into an invariant. |
+| `Slot.lean` | 154 | A slot deposited into an invariant and withdrawn once by an atomic exchange, holding the wand between claims of the wrapper or the cell itself (`take_wand`, `take_cell`). |
+| `Decorator.lean` | 204 | A decorator contract, with a negative input and a returned call: its views computed by the traversal (`wpView_contract`), withdraw and deposit with bridges (`withdraw_wp`, `deposit_wp`), withdraw with a known input and no bridge (`withdraw_known_input`). |
+| `PlainNotKnown.lean` | 255 | A limit. For a load, the plain weakest precondition at what is known does not give the known claim (`not_known_of_plain`), so neither negative elimination nor mixed introduction holds from plain weakest preconditions (`not_negative_elim_plain`, `not_mixed_intro_plain`); the top knowledge separates the two. |
+| `PlainNotKnownCall.lean` | 213 | The same refutation for an application of a value with a native postcondition (`not_known_of_plain_call`). Applications of values with the postcondition `True` stay open. |
 | `NoSameRankImport.lean` | 124 | No import within one rank: the world at the top knowledge does not extend the world at what is known (`not_subWorld_top`), and their decoders disagree at rank `0` (`not_decAgree_top`). |
-| `PrivateReader.lean` | 97 | A third party's library with a private invariant of rank `0`, whose reader returns `#42` at every decoder (`read`). It does not import the formula language. |
-| `ImportReader.lean` | 205 | The reader imported once by the level of the invariants of rank `1` above (`Level.Above.import_plain`), saved in a cell there, loaded and called (`call_saved`); the program returns `#42` from the empty heap (`main_result`). |
+| `PrivateReader.lean` | 98 | A third party's library with a private invariant of rank `0`, whose reader returns `#42` at every decoder (`read`). It does not import the formula language. |
+| `ImportReader.lean` | 210 | The reader imported once by the level of the invariants of rank `1` above (`Level.Above.import_plain`), saved in a cell there, loaded and called (`call_saved`); the program returns `#42` from the empty heap (`main_result`). |
 
-### `Examples/ProgramLogic/Modules/` (19 files, 1891 lines)
+### `Examples/ProgramLogic/Modules/` (19 files, 1897 lines)
 
 A task queue, its clients and the authors of its callbacks, verified apart: a client sees
 plain weakest preconditions, an author of a callback a registration rule, and neither sees a
@@ -525,12 +525,12 @@ its links use *both*.
 | `BatchProvider.lean` | 53 | That callback made a task by registration. `Send` is contravariant in its tasks (`importSend`), so the providers already made serve inside the instance (`registerBatch`). |
 | `Relay.lean` | 134 | Two callbacks that hand a cell back and forth through the queue, each proved assuming that the other is a task (`leftBody_wp`, `rightBody_wp`). |
 | `RelayPair.lean` | 85 | The two made tasks together by one use of the indexed rule (`ready`), and launched by an ordinary weakest precondition (`schedule`). |
-| `Mailbox.lean` | 246 | A second backend, with ranks and no knowledge: one mailbox cell per queue, whose tasks are a closed grammar of jobs; `Start`, `Send` and the three providers (`start`, `send`, `pump`, `counter`, `adapter`). |
-| `MailboxRun.lean` | 130 | `Poll` and `Call` of the mailbox, by induction on the job and coinduction of the weakest precondition (`poll`, `call`). |
+| `Mailbox.lean` | 248 | A second backend, with ranks and no knowledge: one mailbox cell per queue, whose tasks are a closed grammar of jobs; `Start`, `Send` and the three providers (`start`, `send`, `pump`, `counter`, `adapter`). |
+| `MailboxRun.lean` | 131 | `Poll` and `Call` of the mailbox, by induction on the job and coinduction of the weakest precondition (`poll`, `call`). |
 | `MailboxLink.lean` | 40 | The same proofs of the facade and of the application, linked on the mailbox (`application_safe`). |
 | `MailboxLimit.lean` | 87 | The mailbox admits no registration: it rejects the safe callback `skip` (`skip_unprovable`, `no_registration`). |
-| `Queue.lean` | 194 | The queue by knowledge on the formula world. Its tasks are known claims, the invariant of a queue is a code (`bodyCode`, `layout`), and the contracts hold at the weakest precondition at what is known (`send`, `poll`, `call`, `start`). |
-| `QueueRegistration.lean` | 73 | The indexed registration rule for the queue by knowledge, by the coinduction of what is known (`groupRegistration`), and the single rule (`registration`). |
+| `Queue.lean` | 195 | The queue by knowledge on the formula world. Its tasks are known claims, the invariant of a queue is a code (`bodyCode`, `layout`), and the contracts hold at the weakest precondition at what is known (`send`, `poll`, `call`, `start`). |
+| `QueueRegistration.lean` | 75 | The indexed registration rule for the queue by knowledge, by the coinduction of what is known (`groupRegistration`), and the single rule (`registration`). |
 | `QueueLink.lean` | 111 | The links on the queue by knowledge: the same client proof (`application_safe`); the batch, the relay pair, and a callback that opens its own invariant, put in by `Send` (`scheduleBatch`, `relay`, `scheduleExchange`). |
 
 ### `Examples/ProgramLogic/Stored/` (2 files, 1696 lines)

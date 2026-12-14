@@ -300,7 +300,7 @@ is a library above the combination, proved from §2 to §4.
 inductive Form (Mask Expr Val A Code El X)
   | native (p : X)                                  -- a proposition of the rank, stored natively
   | fact (p : Prop) | sep (p q) | wand (p q) | disj (p q) | box (p)
-  | all (t : Code) (p : El X t → Form ..) | ex (t : Code) (p : El X t → Form ..)
+  | «forall» (t : Code) (p : El X t → Form ..) | «exists» (t : Code) (p : El X t → Form ..)
   | ghost (a : A) (p : Form ..)                     -- ghost state `a` about the formula `p`
   | call (E : Mask) (e : Expr) (Q : Val → Form ..)  -- a claim, read at the knowledge
 ```

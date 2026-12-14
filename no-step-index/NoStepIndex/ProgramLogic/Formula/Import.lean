@@ -19,7 +19,7 @@ of `L` become known claims of `L'`.
   what is known below.
 * **The import.** The plain weakest precondition of a claim at what is known at `L`
   (`Level.plain_eq_wp`) gives the known claim of `L'` (`Level.Above.import_plain`, by
-  `Claims.known_of_subworld`, `NoStepIndex/ProgramLogic/Knowledge/Positions.lean`): it is a
+  `Claims.known_of_subWorld`, `NoStepIndex/ProgramLogic/Knowledge/Positions.lean`): it is a
   weakest precondition over a smaller world that every global world of `L'` extends. So does a
   known claim of `L`, which runs (`Level.Above.import_known`). Conversely, the imported claim runs
   at `L'` with the postcondition of `c` at what is known below (`Level.Above.run`), and a
@@ -116,10 +116,10 @@ theorem post_eq (G : Claim Mask Expr Val A Code El (Carrier B GF r') → IProp I
 
 /-- **Import a plain weakest precondition.** The weakest precondition at what is known below of
 the expression of `c`, at its mask and its postcondition, gives the known claim of the lower claim
-above (`Claims.known_of_subworld`): every global world above extends the world below. -/
+above (`Claims.known_of_subWorld`): every global world above extends the world below. -/
 theorem import_plain (c : Claim Mask Expr Val A Code El (Carrier B GF r)) :
     L.wp c.mask c.expr (fun v => L.eval L.known (c.post v)) ⊢ L'.known (L.promote r' c) :=
-  Claims.known_of_subworld (c := L.promote r' c) L'.claims (fun G _ => h.subWorld G)
+  Claims.known_of_subWorld (c := L.promote r' c) L'.claims (fun G _ => h.subWorld G)
     (h.mask c.mask) fun G _ v => (BIBase.BiEntails.of_eq (h.post_eq G c v)).2
 
 /-- **Import a known claim**: a known claim below runs (`Level.run`), and its weakest

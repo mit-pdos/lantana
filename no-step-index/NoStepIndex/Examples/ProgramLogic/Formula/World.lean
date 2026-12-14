@@ -24,9 +24,9 @@ carrier `X`.
 **The short names.** `Mask` and `full`: the masks below the rank `1` and the full one; `U`: the
 signature, the formulas; `GF`: the ghost state, invariants whose names are formulas; `Logic`: the
 propositions; `Raw`: the carrier of the rank `0`; `F`: the formulas of the rank `0`; `C`: the
-claims; `Know`: the knowledges; `L`: the level; `domain`: its domain, the names below the rank
-`1`; `claims`: its claims; `Global`: a global knowledge; `K`: what is known; `wp`: the weakest
-precondition at what is known; `sub N`: a namespace of the rank `0` is in the domain.
+claims; `Know`: the knowledges; `level`: the level; `domain`: its domain, the names below the
+rank `1`; `claims`: its claims; `Global`: a global knowledge; `known`: what is known; `wp`: the
+weakest precondition at what is known; `sub N`: a namespace of the rank `0` is in the domain.
 
 **The codes of the heap.** `pt x v` codes the points-to `x ↦ v`, a native leaf (it fits at every
 rank). `makeCell l t c` codes a cell `l` that holds a value `f` next to the persistent family of
@@ -36,8 +36,8 @@ codes that mention HeapLang; every other code of the examples is built from the 
 | Statement | Here |
 |---|---|
 | the binder codes and their decoding | `Ty`, `Ty.El` |
-| the world, its level and its claims | `Base`, `U`, `GF`, `Logic`, `F`, `C`, `L`, `claims` |
-| what is known, and the weakest precondition at what is known | `K`, `wp` |
+| the world, its level and its claims | `Base`, `U`, `GF`, `Logic`, `F`, `C`, `level`, `claims` |
+| what is known, and the weakest precondition at what is known | `known`, `wp` |
 | the code of a points-to, the code of a cell | `pt`, `makeCell` | -/
 
 noncomputable section
@@ -106,36 +106,36 @@ abbrev C : Type := Claim Mask Exp Val (Name → Prop) Ty Ty.El Raw
 abbrev Know : Type := C → Logic
 
 /-- The level: the invariants of the rank `0`. -/
-abbrev L : Level Mask Exp Val (Name → Prop) Ty Ty.El Base GF (0 : Nat) := Level.inv 0
+abbrev level : Level Mask Exp Val (Name → Prop) Ty Ty.El Base GF (0 : Nat) := Level.inv 0
 
 /-- The domain of the level: the names below the rank `1`. -/
-abbrev domain : NSet (IName Nat) := L.domain
+abbrev domain : NSet (IName Nat) := level.domain
 
 /-- The claims of the level. -/
-abbrev claims := L.claims
+abbrev claims := level.claims
 
 /-- A global knowledge. -/
-abbrev Global (G : Know) : Prop := L.Global G
+abbrev Global (G : Know) : Prop := level.Global G
 
 /-- What is known. -/
-abbrev K : Know := L.known
+abbrev known : Know := level.known
 
 /-- The weakest precondition at what is known. -/
-abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := L.wp E e Q
+abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := level.wp E e Q
 
 /-- A namespace of the rank `0` is in the domain. -/
 theorem sub (N : Name → Prop) : NSet.Subset (nspace 0 N) domain :=
   nspace_subset_cut (Rank.lt_succ 0)
 
 /-- **The code of a points-to**: a native leaf. -/
-def pt (x : Loc) (v : Val) : Encoded L (fun _ => iprop(x ↦ v)) :=
+def pt (x : Loc) (v : Val) : Encoded level (fun _ => iprop(x ↦ v)) :=
   Encoded.native _ (fits_pointsTo 0 x (some v))
 
 /-- **The code of a cell**: the cell `l` holds a value `f`, next to the persistent family of the
 claims `c f a` over the elements `a` of the code `t`. -/
 def makeCell (l : Loc) (t : Ty) (c : Val → Ty.El Raw t → C) :
-    Encoded L (fun G => iprop(∃ f : Val, l ↦ f ∗ □ (∀ a, G (c f a)))) :=
-  Encoded.cell (L := L) .val t (fun f => iprop(l ↦ f)) (fun f => fits_pointsTo 0 l (some f)) c
+    Encoded level (fun G => iprop(∃ f : Val, l ↦ f ∗ □ (∀ a, G (c f a)))) :=
+  Encoded.cell (L := level) .val t (fun f => iprop(l ↦ f)) (fun f => fits_pointsTo 0 l (some f)) c
 
 end FormulaWorld
 end NoStepIndex

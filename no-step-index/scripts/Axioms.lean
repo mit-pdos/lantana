@@ -60,7 +60,7 @@ def mainTheorems : Array Name := #[
   -- the heap and tokens, components of the base (`Model/Heap/`, `Model/Tokens/`)
   ``NoStepIndex.instHeapG, ``NoStepIndex.instTokenG,
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
-  ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subworld,
+  ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subWorld,
   ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,
   -- the formula language above the combination (`ProgramLogic/Formula/`)
   ``NoStepIndex.Formula.Level.fits_eval, ``NoStepIndex.Formula.Level.read_call,

@@ -60,7 +60,7 @@ its postcondition. -/
 abbrev outer : C := ⟨full, hl(v(&returner) #()), fun f => .call full hl(v(&f) #()) answer⟩
 
 /-- `inner ret42` is known after one pure step. -/
-theorem inner_known : ⊢ K (inner ret42) := by
+theorem inner_known : ⊢ known (inner ret42) := by
   refine claims.known_intro_pure_step (S := domain) (J := ∅) (c := inner ret42)
     (e' := hl(#42)) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
   exact (pure_intro rfl).trans
@@ -68,37 +68,37 @@ theorem inner_known : ⊢ K (inner ret42) := by
 
 /-- **`outer` is known** after one pure step: at a global knowledge, the call leaf of its
 postcondition is the claim `inner ret42`, which contains what is known of it. -/
-theorem outer_known : ⊢ K outer := by
+theorem outer_known : ⊢ known outer := by
   refine claims.known_intro_pure_step (S := domain) (J := ∅) (c := outer)
     (e' := hl(v(&ret42))) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun G hG => ?_
   refine Entails.trans ?_ (gwp_value (v := ret42) (Φ := claims.post G outer))
-  change _ ⊢ L.eval G (.call (inner ret42).mask (inner ret42).expr (inner ret42).post)
-  rw [L.read_call hG (inner ret42)]
+  change _ ⊢ level.eval G (.call (inner ret42).mask (inner ret42).expr (inner ret42).post)
+  rw [level.read_call hG (inner ret42)]
   exact inner_known.trans (Claims.Global.le (A := claims) hG (inner ret42))
 
 /-- **`outer` returns a value with a known claim**: at what is known, the call leaf of its
 postcondition reads as the known claim. -/
-theorem outer_run : ⊢ wp full hl(v(&returner) #()) (fun f => K (inner f)) := by
-  have h : (fun v => L.eval K (outer.post v)) = (fun f => K (inner f)) :=
-    funext fun v => L.read_call L.global_known (inner v)
+theorem outer_run : ⊢ wp full hl(v(&returner) #()) (fun f => known (inner f)) := by
+  have h : (fun v => level.eval known (outer.post v)) = (fun f => known (inner f)) :=
+    funext fun v => level.read_call level.global_known (inner v)
   rw [← h]
-  exact outer_known.trans (L.run outer)
+  exact outer_known.trans (level.run outer)
 
 /-- Call `returner`, then the function that it returns. -/
 def twice : Exp := hl((v(&returner) #()) #())
 
 /-- `(returner #()) #()` returns `#42`, as a weakest precondition at what is known. -/
 theorem twice_wp : ⊢ wp full twice (fun v => iprop(⌜v = hl_val(#42)⌝)) := by
-  show ⊢ pwp domain (claims.dec K) ∅ ⊥ domain twice _
+  show ⊢ pwp domain (claims.dec known) ∅ ⊥ domain twice _
   unfold twice
   hl_bind
   iapply gwp_wand
   isplitl []
   · iapply outer_run
   iintro %f Hf
-  have step : K (inner f) ⊢ pwp domain (claims.dec K) ∅ ⊥ domain hl(v(&f) #())
-      (fun v => iprop(⌜v = hl_val(#42)⌝)) := L.run (inner f)
+  have step : known (inner f) ⊢ pwp domain (claims.dec known) ∅ ⊥ domain hl(v(&f) #())
+      (fun v => iprop(⌜v = hl_val(#42)⌝)) := level.run (inner f)
   iapply step
   iexact Hf
 
@@ -106,7 +106,7 @@ theorem twice_wp : ⊢ wp full twice (fun v => iprop(⌜v = hl_val(#42)⌝)) := 
 theorem twice_result (es : List Exp) (σ : State)
     (hsteps : ([twice], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ t ∈ es, NotStuck (t, σ)) ∧ ∀ v, es.head? = some (ofVal v) → v = hl_val(#42) :=
-  pwp_adequacy_heap (S := domain) (d := claims.dec K)
+  pwp_adequacy_heap (S := domain) (d := claims.dec known)
     (φ := fun v => v = hl_val(#42)) twice_wp es σ hsteps
 
 end Nested
