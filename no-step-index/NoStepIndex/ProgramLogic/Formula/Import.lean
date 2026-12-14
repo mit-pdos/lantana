@@ -27,23 +27,22 @@ of `L` become known claims of `L'`.
   known at `L'` (`Level.Above.import_wp`).
 * **The level of the invariants above a level** (`Level.invAbove L r' hr`). Its ghost leaves are
   the invariants of the rank `r'`; the names below `Rank.succ r` are read by the decoder of what
-  is known at `L`, and the others between mean `False`; a mask code is read as the names that
-  `L` reads together with the names of the new ranks, from `Rank.succ r` to `r'`. It is a level
-  above `L` (`Level.invAbove_above`), so an example gets its upper level in one line. A mask code
-  that `L` reads as its whole domain is read as the whole domain above
+  is known at `L`, and the names of the other ranks below `r'` mean `False`; a mask code is read
+  as the names that `L` reads together with the names of the new ranks, from `Rank.succ r` to
+  `r'`. It is a level above `L` (`Level.invAbove_above`), so an example gets its upper level in
+  one line. A mask code that `L` reads as its whole domain is read as the whole domain above
   (`Level.invAbove_mask_eq`).
-* **The invariants of the rank of a level.** At every level of the rank `r`, the invariant of a
-  formula of the rank `r` is opened and allocated at every knowledge with the reading of the
+* **The invariants of the rank of a level.** The accessors of
+  `NoStepIndex/ProgramLogic/Formula/Invariants.lean` are stated for `Level.inv r`; they hold at
+  every level of the rank `r`, so at the level of the invariants above a level. The invariant of a
+  formula of the rank `r` is opened and allocated at every knowledge, with the reading of the
   formula as its body (`Level.invU_acc`, `Level.invU_alloc`), and the invariant of a code of `P`
-  at a global knowledge `G` with `P G` (`Encoded.invU_acc`, `Encoded.invU_alloc`). These are the
-  accessors of `NoStepIndex/ProgramLogic/Formula/Invariants.lean`, stated there for
-  `Level.inv r`, at any level, so at the level of the invariants above a level.
+  at a global knowledge `G`, with `P G` as its body (`Encoded.invU_acc`, `Encoded.invU_alloc`).
 
 The import is one-way: a lower world does not see the invariants of the level above. Within one
-rank there is no such import: the world at what is known is not extended by the world at every
-global knowledge
-(`NoStepIndex/Examples/ProgramLogic/Formula/NoSameRankImport.lean`), which is why the level above
-is at a higher rank.
+rank there is no such import: the world at the top knowledge, which is global, does not extend
+the world at what is known (`NoStepIndex/Examples/ProgramLogic/Formula/NoSameRankImport.lean`).
+So the level above is at a higher rank.
 
 | Statement | Here |
 |---|---|

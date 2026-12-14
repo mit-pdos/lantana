@@ -29,10 +29,11 @@ the persistence modality.
 **The theory.** What is known is not a fixed point of the validity in general
 (`docs/two-foundations.md`, §5), and a proof is parametric in the global knowledge it is given:
 it may not assume that a global knowledge reads a claim as what is known does. The worlds of two
-global knowledges are two worlds: here what is known and `top` read one name in two ways, and
-neither world contains the other. A known claim is a statement about every one of them; the
-world at what is known is one among them, and its theorems are imported into the others only
-from a rank above, where they are read by the final decoder.
+global knowledges are two worlds: here what is known and `top` read one name in two ways, and the
+world at `top` does not contain the world at what is known. A known claim is a statement about
+every one of them; the world at what is known is one among them, and its theorems are imported
+into the others only from a rank above, where its names are read by the final decoder at every
+knowledge.
 
 | Statement | Here |
 |---|---|

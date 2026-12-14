@@ -37,19 +37,20 @@ valid at every global knowledge, `top` included, where the invariant holds nothi
 are inhabited: the cell itself gives the known claim of the load (`known_of_cell`), from a valid
 initial resource (`known_inhabited`).
 
-**The positions.** The negative position: `(K c -∗ P) ⊢ (W c -∗ P)` for every `P` would give
-`W c ⊢ K c` at `P = K c` (`not_negative_elim_plain`). The mixed position: a wand between plain
-weakest preconditions does not give one between known claims, even when its input is a known
-claim for free (`not_mixed_intro_plain`, with the known no-op `skipClaim`).
+**The positions.** Write `W c` for the plain weakest precondition at what is known (`plain c`).
+The negative position: `(K c -∗ P) ⊢ (W c -∗ P)` for every `P` would give `W c ⊢ K c` at
+`P = K c` (`not_negative_elim_plain`). The mixed position: a wand between plain weakest
+preconditions does not give one between known claims, even when its input is a known claim for
+free (`not_mixed_intro_plain`, with the known no-op `skipClaim`).
 
 **The theory.** What is known is consistent, `known V ≤ V (known V)`, and a fixed point only in
 the regimes (`docs/two-foundations.md`, §3 and §5). The plain weakest precondition at what is
 known is valid at what is known (`Claims.valid_of_plain`); what this file refutes is the converse
 inclusion `V (known V) ≤ known V` for programs. At the level of lattices the same fact is
 `NoStepIndex/Examples/Model/Foundations/TwoClaims.lean`: the second claim is valid at what is
-known (what is known omits it) and is not known (`TwoClaims.second_not_known`). Here the claim is
-valid at what is known because of what the knowledge says of `cellClaim x`, and not known because
-`top` says nothing.
+known (what is known omits it) and is not known (`TwoClaims.second_not_known`). Here the load is
+valid at what is known, from the invariant, because what is known reads the claim of the cell as
+the cell; it is not known, because `top` reads that claim as `True`.
 
 **What stays open.** The witness is a load, not a value: it is stuck on the empty heap. An
 application of a value takes a pure step on every heap; the next file
