@@ -45,10 +45,6 @@ section BelowMono
 variable {d : Label I B GF U → IProp I B GF} {a b : I} {E₁ E₂ : NSet (IName I)}
   {P : IProp I B GF}
 
-/-- The names below a rank are contained in the whole domain (`NSet.subset_univ`). -/
-theorem below_subset_univ (a : I) : NSet.Subset (below a) NSet.univ :=
-  NSet.subset_univ _
-
 /-- A masked update over the names below a rank is one over the names below any larger rank. -/
 theorem fupd_below_mono (h : a ≤ b) : fupd (below a) d E₁ E₂ P ⊢ fupd (below b) d E₁ E₂ P :=
   fupd_mono_domain (below_mono h)

@@ -9,7 +9,7 @@ propositions, with their laws stated as entailments (`docs/consistent-knowledge.
 A *knowledge* is a family `G : C → PROP` over a type `C` of claims, and `V G c` says that the
 claim `c` is *valid at* `G`. Nothing is asked of `V`: it may use `G` on both sides of a wand, as
 a weakest precondition uses the decoder of world satisfaction, so the equation `G c ⊣⊢ V G c`
-need not have a solution (`no_negative_fixpoint`, `Examples/Model/Basics/NegativeFixpoint.lean`).
+need not have a solution (`no_negative_fixpoint`, `Examples/Model/Limits/NegativeFixpoint.lean`).
 
 `known V`, what is known for `V` in the open world, is the meet of the knowledges that `V`
 generates (`Lattice.known`; `Lattice.Generated`: the least class closed under `V` and under

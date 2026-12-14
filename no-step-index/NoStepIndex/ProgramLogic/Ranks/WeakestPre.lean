@@ -13,9 +13,8 @@ side (world satisfaction and masked updates over the names below `b` fit at `b`,
 `fits_fupd`; masks below a rank, `MaskBelow`; rank inference for masked updates,
 `HasRank.fupd`) and on the fixed-point lemmas of `Model/Tower/FitsFix.lean`:
 
-* reuse over the names below a larger rank and over the whole domain `NSet.univ`
-  (`gwp_below_mono`, `gwp_below_univ`), from `gwp_mono_domain` (`ProgramLogic/Judgment/World.lean`);
-  and over the names below a larger rank, against a larger interface, at a larger mask and at any
+* reuse over the names below a larger rank (`gwp_below_mono`), from `gwp_mono_domain`
+  (`ProgramLogic/Judgment/World.lean`); and over the names below a larger rank, against a larger interface, at a larger mask and at any
   hypothesis (`pwp_weaken_below`), from the extensions of worlds of the tower
   (`Model/InvTower/WorldOrder.lean`);
 * weakest preconditions over the names below `b` fit at `b` (`fits_pwp_bot`, `fits_twp_of`), for a
@@ -62,11 +61,6 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 rank, at all hypotheses. -/
 theorem gwp_below_mono (h : a ≤ b) : gwp (below a) d J r g E e Φ ⊢ gwp (below b) d J r g E e Φ :=
   gwp_mono_domain (below_mono h)
-
-/-- A weakest precondition over the names below a rank is one over the whole domain, at all
-hypotheses. -/
-theorem gwp_below_univ : gwp (below a) d J r g E e Φ ⊢ gwp NSet.univ d J r g E e Φ :=
-  gwp_mono_domain (below_subset_univ a)
 
 end BelowMono
 

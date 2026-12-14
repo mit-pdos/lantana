@@ -49,10 +49,6 @@ def nspace (r : I) (N : Name → Prop) : NSet (IName I) := fun k => k.1 = r ∧ 
 
 variable {r s : I} {N M : Name → Prop}
 
-/-- Every namespace is in the whole domain (`NSet.subset_univ`). -/
-theorem nspace_subset_univ : NSet.Subset (nspace r N) NSet.univ :=
-  NSet.subset_univ _
-
 /-- Namespaces of different ranks are disjoint. -/
 theorem nspace_disjoint_of_ne (h : r ≠ s) : NSet.Disjoint (nspace r N) (nspace s M) :=
   fun _ hr hs => h (hr.1.symm.trans hs.1)
