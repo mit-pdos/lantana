@@ -149,16 +149,16 @@ them. It has no notion of a program. The first five directories are its core.
 | `Slots.lean` | 178 | The slots of a registry: a cell for every name (`Slots`), one cell (`Slots.single`), the enabled tokens (`Slots.enF`) and the unregistered cells (`Slots.pendF`), with the laws the registry asks of them; shared by both models. |
 | `Flat.lean` | 180 | The registry on a flat world `B × Slots K`: ownership of base and slots, `Flat.instRegistry`, adequacy (`Flat.fupd_soundness_mask`). |
 
-### `Model/InvTower/` (4 files, 960 lines)
+### `Model/InvTower/` (4 files, 963 lines)
 
 *library, ranks.* Invariants as ghost state of the tower.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `Registry.lean` | 345 | The registry as ghost state (`RegF`), the worlds that have it (`InvIn`), and cuts of names (`cut b`). The model of the interface and its soundness (`instRegistry`, `fupd_soundness`). |
-| `Cut.lean` | 199 | World satisfaction and masked updates over a cut fit at the cut (`fits_wsat`, `fits_fupd`). |
+| `Registry.lean` | 345 | The registry as ghost state (`RegF`), the worlds that have it (`InvIn`), and the names below a rank (`below b`). The model of the interface and its soundness (`instRegistry`, `fupd_soundness`). |
+| `Below.lean` | 200 | World satisfaction and masked updates over a cut fit at the cut (`fits_wsat`, `fits_fupd`). |
 | `Invariants.lean` | 334 | ★ What a client writes: `invP N P` and `invU N r u`, with allocation and opening and no later (`invP_alloc`, `invP_acc`). A handle does not fit at the rank of its body (`not_fits_invP`). |
-| `WorldOrder.lean` | 82 | The order on worlds at cuts: interpretations that agree below a rank give decoders that agree over the cut (`decAgree_dec`). |
+| `WorldOrder.lean` | 84 | The order on worlds at cuts: interpretations that agree below a rank give decoders that agree over the cut (`decAgree_dec`). |
 
 ### `Model/Heap/` (3 files, 770 lines)
 
@@ -212,13 +212,13 @@ The first three directories are its core.
 | `Adequacy.lean` | 181 | Adequacy inside the logic: judgments are preserved by steps; progress; the postcondition. |
 | `Total/Adequacy.lean` | 255 | The same for total correctness. |
 
-### `ProgramLogic/Level/` (2 files, 493 lines)
+### `ProgramLogic/Ranks/` (2 files, 497 lines)
 
 *core, ranks.* The judgment in the tower.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `WeakestPre.lean` | 314 | A judgment over a cut fits at the cut (`fits_pwp_bot`). |
+| `WeakestPre.lean` | 318 | A judgment over a cut fits at the cut (`fits_pwp_bot`). |
 | `Adequacy.lean` | 179 | Adequacy in the model: no reachable thread is stuck (`pwp_adequacy`); termination (`twp_total`). |
 
 ### `ProgramLogic/Knowledge/` (4 files, 1080 lines)
@@ -326,11 +326,11 @@ closed program ends in a theorem of safety or termination. Start with the two di
 | `SavedSelf.lean` | 58 | A saved proposition about the cell that saves it, held by a name (`SavedSelf.exists_savedProp_self`). |
 | `OneShot.lean` | 88 | The one-shot cell: an exclusive pending token that may be shot, and a persistent shot token (`OneShot.valid_shot_op_of_valid_op`). |
 
-### `Examples/Model/Knowledge/` (1 file, 416 lines)
+### `Examples/Model/Knowledge/` (1 file, 418 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
-| `StoredUpdate.lean` | 416 | Both foundations, with no program: a masked update stored in an invariant of the rank that it opens (`StoredUpdate.fits_update`, `StoredUpdate.main_adequate`). |
+| `StoredUpdate.lean` | 418 | Both foundations, with no program: a masked update stored in an invariant of the rank that it opens (`StoredUpdate.fits_update`, `StoredUpdate.main_adequate`). |
 
 ### `Examples/Model/Labels/` (1 file, 129 lines)
 
@@ -345,21 +345,21 @@ closed program ends in a theorem of safety or termination. Start with the two di
 | `RankInference.lean` | 260 | Rank inference: `HasRank` on composite propositions at `Nat` and at the ordinals, an instance by hand at `ω`; `RankLe`. |
 | `FloorProofMode.lean` | 164 | The floor in the proof mode: `FitsBelow`, `imodintro`, a floor used and built under the floor; the handle of an invariant does not fit at the rank of its body (`floor_invP`, `not_fits_invP`). |
 
-### `Examples/ProgramLogic/Basics/` (3 files, 721 lines)
+### `Examples/ProgramLogic/Basics/` (3 files, 722 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
-| `Nested.lean` | 351 | Nested invariants, and a weakest precondition inside an invariant, at natural and at ordinal ranks. |
+| `Nested.lean` | 352 | Nested invariants, and a weakest precondition inside an invariant, at natural and at ordinal ranks. |
 | `OrdinalHeap.lean` | 160 | A HeapLang program at ordinal ranks, closed by adequacy (`counterProg_safe`). |
 | `HeapLangBasic.lean` | 210 | Small programs: the rules and the tactics in use. |
 
-### `Examples/ProgramLogic/Foundations/` (4 files, 630 lines)
+### `Examples/ProgramLogic/Foundations/` (4 files, 631 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
 | `Callback.lean` | 222 | ★ Knowledge alone. A callback that stores itself and runs the previous occupant, proved once against an interface (`Layout.Realizes`, `Realizes.exchange_task`, `Realizes.demo_closed`). |
 | `CallbackFlat.lean` | 100 | ★ That proof closed on the flat world, with no rank anywhere (`CallbackFlat.realizes`, `CallbackFlat.demo_safe`). |
-| `CallbackTower.lean` | 219 | ★ Both foundations. The same proof on the tower (`CallbackTower.demo_safe`), then a client that keeps a private proposition next to a task one rank up (`CallbackTower.outer_run`). |
+| `CallbackTower.lean` | 220 | ★ Both foundations. The same proof on the tower (`CallbackTower.demo_safe`), then a client that keeps a private proposition next to a task one rank up (`CallbackTower.outer_run`). |
 | `CallbackDecoder.lean` | 89 | ★ At rank `0` a decoder with no floor selects the same tasks (`CallbackDecoder.same_tasks`, by `same_on_support`). |
 
 ### `Examples/ProgramLogic/Library/` (4 files, 721 lines)
@@ -371,11 +371,11 @@ closed program ends in a theorem of safety or termination. Start with the two di
 | `LockedQueue.lean` | 158 | A queue on the lock. An element cannot own the handle of its queue (`not_fits_isQueue`). |
 | `TaskQueueKnown.lean` | 240 | The task queue whose tasks are known claims, for any family of claims with a layout. A task owns the handle of its own queue (`Layout.forever`, `Layout.counter`), and the main program is safe (`main_safe`). |
 
-### `Examples/ProgramLogic/Knowledge/` (3 files, 1102 lines)
+### `Examples/ProgramLogic/Knowledge/` (3 files, 1103 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
-| `StoredTask.lean` | 501 | A task stored in the invariant that it opens: Landin's knot (`knot_isTask`, `main_safe`). |
+| `StoredTask.lean` | 502 | A task stored in the invariant that it opens: Landin's knot (`knot_isTask`, `main_safe`). |
 | `KnotFactorial.lean` | 551 | Claims with an argument and a result: the knot computes the factorial and terminates (`main_result`, `main_total`). |
 | `Replacement.lean` | 50 | The rules of one claim as cases of replacement, at every family of claims: `Claims.negative_intro` from `Claims.negative`, `Claims.mixed_intro_plain` from `Claims.deposit`, `Claims.mixed_elim` from `Claims.positive` and `Moves.elim`. |
 

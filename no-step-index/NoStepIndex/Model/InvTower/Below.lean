@@ -157,7 +157,7 @@ class MaskBelow (E : NSet (IName I)) (a : I) : Prop where
 namespace MaskBelow
 
 /-- The mask `below a` is below `a`. -/
-instance below (a : I) : MaskBelow (NoStepIndex.below a) a := ⟨NSet.Subset.refl _⟩
+instance refl (a : I) : MaskBelow (below a) a := ⟨NSet.Subset.refl _⟩
 
 /-- The empty mask is below every rank. -/
 instance empty (a : I) : MaskBelow (NSet.empty : NSet (IName I)) a := ⟨NSet.empty_subset _⟩
