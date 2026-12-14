@@ -7,15 +7,19 @@ Read `docs/two-foundations.md` first. It explains the two ideas that the package
 stratification and consistent knowledge, how they combine, and the formula language one layer
 above their combination. The design in full is `no-step-index/README.md`, and the proofs on
 paper are `docs/consistent-knowledge.md` and `docs/stratified-higher-order-ghost-state.md`. The
-formula language is the plan of `docs/syntax/implementation-plan.md`.
+formula language is the plan of `docs/syntax/cris-syntax-plan.md`, which evaluates the proposal
+`docs/syntax/lantana-cris-syntax.md`.
 
 **How to use this guide.**
 
 - The 20 files marked ★ carry the design, in about 5,000 lines. Read them first, in the order
   below. The rest are libraries and tests, to read on demand.
-- The formula language is read after them: `ProgramLogic/Formula/Formula.lean` and `Code.lean`,
-  the table of `ProgramLogic/Knowledge/Positions.lean`, then `Examples/ProgramLogic/Modules/`
-  (`Contracts.lean`, `Registration.lean`, `Application.lean`, `Queue.lean`).
+- The formula language is read after them: the introduction of `ProgramLogic/Formula/` below,
+  the module docstrings of `ProgramLogic/Formula/Formula.lean` and `Code.lean`, the tables of
+  `ProgramLogic/Knowledge/Positions.lean` and `Replacement.lean`, then
+  `Examples/ProgramLogic/Formula/Client.lean` and `Link.lean`, and
+  `Examples/ProgramLogic/Modules/` (`Contracts.lean`, `Registration.lean`, `Application.lean`,
+  `Queue.lean`).
 - Every file starts with a module docstring that says what it holds and what it builds on. For a
   file, read the docstring, then the statements that its line here names. Read a proof only
   where a statement surprises.
@@ -42,15 +46,15 @@ It takes about a minute and ends with `all checks passed`. It runs six checks.
 | `scripts/check-citations.py` | every declaration and file cited in the README, in `docs/consistent-knowledge.md`, in `docs/two-foundations.md` and in this guide exists |
 | `scripts/check-guide.py` | this guide lists every file once, with its length |
 | `scripts/LintAll.lean` | Batteries' linters: five findings, all intended (an instance argument that only fixes a rank) |
-| `scripts/Axioms.lean` | no axiom is declared, and the 95 closed theorems and 44 main theorems (of the model, of the rules of positions and of the formula language, and the refutations that bound it) depend only on `propext`, `Classical.choice` and `Quot.sound` |
+| `scripts/Axioms.lean` | no axiom is declared, and the 97 closed theorems and 54 main theorems (of the model, of the rules of positions and of replacement, of the formula language, and the refutations that bound it) depend only on `propext`, `Classical.choice` and `Quot.sound` |
 
 The layering check prints, for each directory, its row of the table and what it imports; then
 the foundations that its modules use; then the listed directories. The lines for the formula
 language, and the listed directories, are:
 
-    ProgramLogic/Formula:       library  combined    5 modules  <- Model/InvTower, ProgramLogic/Combined, ProgramLogic/Knowledge
+    ProgramLogic/Formula:       library  combined    7 modules  <- Model/InvTower, ProgramLogic/Combined, ProgramLogic/Knowledge
     ...
-    ProgramLogic/Formula:       5 combined
+    ProgramLogic/Formula:       7 combined
     ...
     the listed directories, each module with its own foundation (R6):
     Examples/Model/Foundations:        1 ranks, 1 knowledge
@@ -235,9 +239,10 @@ them. It has no notion of a program. The first five directories are its core.
 
 ## 2. The program logic
 
-`ProgramLogic/` (36 files) is one weakest precondition, interfaces and linking, the guard,
-claims about stored code, and the formula language above the combination of the two
-foundations. It is general in the object language. The first three directories are its core.
+`ProgramLogic/` (39 files) is one weakest precondition, interfaces and linking, the guard,
+claims about stored code and the replacement of the knowledge in a predicate, and the formula
+language above the combination of the two foundations. It is general in the object language.
+The first three directories are its core.
 
 ### `ProgramLogic/Coinduction/` (3 files, 460 lines)
 
@@ -291,15 +296,17 @@ foundations. It is general in the object language. The first three directories a
 |---|---|---|
 | `Judgment.lean` | 108 | `stored`: what is known for the step of the program. The step is monotone, so it is the judgment (`stored_eq_pwp`). |
 
-### `ProgramLogic/Knowledge/` (3 files, 870 lines)
+### `ProgramLogic/Knowledge/` (4 files, 1222 lines)
 
-*library, knowledge.* Claims about stored code, and the rules of a claim by its position.
+*library, knowledge.* Claims about stored code; the rules of a claim by its position, and of a
+whole predicate of the knowledge (replacement).
 
 | File | Lines | What it holds |
 |---|---|---|
 | `Claims.lean` | 497 | ★ `Claims.valid`: a step, then a judgment that may call the claims of the knowledge. What is known (`Claims.known`) is a plain judgment (`Claims.known_pwp`). |
 | `ClaimsTotal.lean` | 171 | Claims of total correctness, with a measure (`Claims.tknown_twp`). |
 | `Positions.lean` | 202 | The rules of a claim by its position, for any family of claims, with no syntax. A plain weakest precondition (`Claims.plain`, against the empty interface) at every global knowledge, or over a smaller world, gives a known claim (`Claims.known_of_plain`, `Claims.known_of_subWorld`); when the two are equivalent (`Claims.stable_call`); the rules of a positive, negative and mixed position (`Claims.negative_intro`, `Claims.mixed_intro`, `Claims.mixed_elim`). |
+| `Replacement.lean` | 352 | Which knowledge may replace another in a predicate of the knowledge `P : (C → PROP) → PROP`, with no syntax, no rank and no program. A polarity gives the positive and the negative claims (`Polarity`, `Polarity.flip`); `P` moves along it (`Moves`) when knowledges related along it (`Polarity.Rel`, under a persistent context) give `P` from `P`; one rule per connective, the left of a wand along the flipped polarity (`Moves.wand`), and one for a predicate of predicates (`Moves.comp`). At a family of claims, withdraw what is known into the plain weakest preconditions at it given a bridge at every negative claim (`Claims.withdraw`), deposit them back given one at every positive claim (`Claims.deposit`), and need no bridge for a predicate of one sign (`Claims.positive`, `Claims.negative`, `Claims.Global.positive`). The rules of `Positions.lean` are its cases at one claim and at a wand between two. A move proves nothing: it needs `P` at the knowledge it moves from, and the bridges are hypotheses. |
 
 ### `ProgramLogic/Tokens/` (1 file, 63 lines)
 
@@ -326,19 +333,39 @@ foundations. It is general in the object language. The first three directories a
 | `Claims.lean` | 132 | ★ Claims at a level of the tower: what is known fits, so a claim is stored at the rank that its code opens (`Claims.AtLevel.fits_known`). |
 | `Stored.lean` | 99 | The stored judgment over a cut fits at the cut, so an invariant holds it (`fits_storedAt`, `storedAt_floor`). |
 
-### `ProgramLogic/Formula/` (5 files, 1371 lines)
+### `ProgramLogic/Formula/` (7 files, 1694 lines)
 
-*library, combined.* The formula language, one layer above the combination: one language for the
-contracts of a rank, shared by libraries verified apart. Its syntax privileges no ghost state; a
-level says what the leaves mean.
+*library, combined.* The formula language, one layer above the combination of the two
+foundations: one open language for the contracts of a rank, shared by libraries verified apart.
+It is not a third foundation and has no flat realization. Its operations are grouped in
+fragments, on the pattern of CRIS (the repository's `NOTICE`), and the connectives and the
+handles of invariants are two libraries of fragments among others. Four points carry it; check
+them first.
+
+- *The local reduction law* (`Level.reduce`). A level installs one algebra per slot of its
+  signature, and a node of an installed fragment reads by that algebra. A library states the
+  fragments it needs (`FragmentIn`, `AlgebraIn`) and reasons by the law, never by the table of
+  a level, so it is proved once at an abstract signature and linked by instantiation.
+- *A code and its `read`* (`Encoded`). The meaning of a code is a field, computed by its
+  constructors; `read` is the one obligation, that the formula reads as the meaning at every
+  global knowledge. A user works with meanings and does not see the formula.
+- *The handle observes the formula* (`handlesAlgebra`). It reads the formula of its child and
+  ignores its meaning, so its meaning does not depend on the knowledge (`Encoded.eval_inv`,
+  `Encoded.moves_inv`), and a child under it is not rewritten by its meaning
+  (`Examples/ProgramLogic/Formula/NoRewriteUnderHandle.lean`).
+- *Replacement is outside the syntax.* Which knowledge may replace another is a judgment on the
+  meaning (`Moves`, `ProgramLogic/Knowledge/Replacement.lean`), applied to codes by one rule per
+  constructor. It does not walk into the postcondition of a call leaf.
 
 | File | Lines | What it holds |
 |---|---|---|
-| `Formula.lean` | 313 | Formulas with native, ghost and call leaves, and claims (`Form`, `Claim`); a level says what the ghost leaves, the masks and the other ranks mean (`Level`). The reading fits at `Rank.succ r` (`Level.fits_eval`); at a global knowledge a call leaf reads as the claim (`Level.read_call`); a known claim runs (`Level.run`); a level above extends the world of a level below (`Level.subWorld`). |
-| `Code.lean` | 211 | Codes: a formula with the proof that it reads as a given proposition at every global knowledge (`Encoded`), one constructor per connective and leaf. The claim of a family of codes, and its run (`Encoded.claim`, `Encoded.execute`); derived codes (`Encoded.nested`, `Encoded.cell`). |
-| `Invariants.lean` | 173 | Invariants as one choice of ghost leaves (`Level.inv`): open and allocate the invariant of a formula (`Level.inv_acc`, `Level.inv_alloc`), and of a code, whose body is the proposition that the code means (`Encoded.inv_acc`, `Encoded.inv_alloc`). |
-| `Variance.lean` | 452 | The views of a formula by direction under a strategy, their obligations, and soundness at a global knowledge (`Strategy.sound`): the rules of positions at every call leaf of a whole formula. Instances: a sufficient requirement (`Strategy.adapt`), every call as its weakest precondition at what is known (`Level.withdraw`, `Level.deposit`), formulas of one sign (`Level.positive`, `Level.negative`), the reading monotone in the knowledge (`Level.eval_mono`). |
-| `Import.lean` | 222 | A level above a level (`Level.Above`) imports the world of what is known below: a plain weakest precondition at what is known, or a known claim, below is a known claim above (`Level.Above.import_plain`, `Level.Above.import_known`). The level of the invariants above a level (`Level.invAbove`). |
+| `Formula.lean` | 372 | Fragments and signatures (`Fragment`, `Signature`, `FragmentIn`, `Form.put`); formulas with native leaves, call leaves and nodes, and claims (`Form`, `Claim`). A level: an algebra per slot, the masks and the other ranks (`Algebra`, `Level`). The reading fits at `Rank.succ r` (`Level.eval`, `Level.fits_eval`); an installed algebra reads its nodes (`AlgebraIn`, `Level.reduce`). What is known and a global knowledge (`Level.known`, `Level.Global`); at a global knowledge a call leaf reads as the claim (`Level.read_call`); a known claim runs (`Level.run`, `Level.wp`); a level above extends the world of a level below (`Level.subWorld`). |
+| `Code.lean` | 173 | Codes: a formula, its meaning as a function of the knowledge, and its reading as the meaning at every global knowledge (`Encoded`, with `form`, `pred`, `read`). A native leaf, a call leaf, a node of an installed fragment, a code with its meaning stated (`Encoded.native`, `Encoded.call`, `Encoded.node`, `Encoded.stated`); the claim of a family of codes, and its run (`Encoded.claim`, `Encoded.execute`). |
+| `Logic.lean` | 265 | The connectives as one fragment over binder codes (`logic`, `logicAlgebra`), installed at a level by `Connectives L El`. Their codes, each with its meaning by `rfl` (`Encoded.fact`, `Encoded.sep`, `Encoded.wand`, `Encoded.disj`, `Encoded.box`, `Encoded.forall`, `Encoded.exists`); derived codes (`Encoded.bigSep`, `Encoded.nested`, `Encoded.lateChoice`, `Encoded.cell`). |
+| `Binders.lean` | 141 | Open binder codes for the quantifiers: any type of data, the types of data, the carrier, functions, lists, and the type constructors that a development adds (`TyOps`, `Ty`, `Ty.El`). Quantifiers over a type of data, with the meanings `∃ x : V, …` and `∀ x : V, …` (`Encoded.existsData`, `Encoded.forallData`). |
+| `Invariants.lean` | 215 | The invariant of a formula, opened and allocated at every level and every knowledge (`Level.inv_acc`, `Level.inv_alloc`, `Level.inv_alloc_self`), and of a code, with its meaning as the body (`Encoded.handle`, `Encoded.inv_acc`, `Encoded.inv_alloc`). The fragment of the handles, whose algebra observes the formula of the child (`handles`, `handlesAlgebra`, `Handles L`, `Encoded.inv`, `Encoded.eval_inv`). The level made from the algebras of a signature (`MaskAt`, `Level.ground`). |
+| `Import.lean` | 219 | A level above a level (`Level.Above`) imports the world of what is known below: the lower claim above (`Level.promote`); a plain weakest precondition at what is known, or a known claim, below is a known claim above (`Level.Above.import_plain`, `Level.Above.import_known`), which runs (`Level.Above.run`). The level above a level, made from algebras in one line (`Level.above`, `Level.above_above`). |
+| `Replacement.lean` | 309 | Replacement for codes: the meaning of each constructor moves along a polarity where its children do, a call leaf where its claim is positive (`Encoded.moves_wand`, `Encoded.moves_call`, …), the handle along every polarity, whatever its child (`Encoded.moves_inv`); then the reading moves between global knowledges (`Encoded.move_read`). The plain weakest precondition at what is known (`Level.plainWp`); withdraw and deposit the meaning of a code with bridges (`Level.withdraw`, `Level.deposit`; under a persistent context, `Level.rel_withdraw`, `Level.rel_deposit`), and with none for a code of one sign (`Level.positive`, `Level.negative`). |
 
 ## 3. HeapLang
 
@@ -363,7 +390,7 @@ The instance. The theory above imports nothing of it.
 
 ## 4. The examples
 
-`Examples/` (113 files) is three fifths of the package. Each file tests one mechanism, and a
+`Examples/` (117 files) is three fifths of the package. Each file tests one mechanism, and a
 closed program ends in a theorem of safety or termination. Start with the two directories
 `Foundations/`, which show each foundation alone and then the two together. The examples of
 `Examples/Model/` reach no language. The formula language is tested in
@@ -451,16 +478,16 @@ closed program ends in a theorem of safety or termination. Start with the two di
 | `CallbackTower.lean` | 219 | ★ Both foundations. The same proof on the tower (`CallbackTower.demo_safe`), then a client that keeps a private proposition next to a task one rank up (`CallbackTower.outer_run`). |
 | `CallbackDecoder.lean` | 89 | ★ At rank `0` a decoder with no floor selects the same tasks (`CallbackDecoder.same_tasks`, by `same_on_support`). |
 
-### `Examples/ProgramLogic/Library/` (8 files, 3995 lines)
+### `Examples/ProgramLogic/Library/` (8 files, 4005 lines)
 
 | File | Lines | What it shows |
 |---|---|---|
-| `TaskQueueCode.lean` | 162 | The code of Lantana's task queue, and the setting of the examples. |
-| `Lock.lean` | 791 | A spin lock as a library: its interface, its implementation, a linked client (`client_safe`). The smallest complete example of linking. `acquire` and `release` are proved once for every accessor of the lock (`Lock.Access`): its invariant (`Access.of_invP`), or the invariant of a name that a decoder reads as the body of the lock (`Access.of_invU`). |
-| `LockedQueue.lean` | 375 | A queue on the lock. An element cannot own the handle of its queue (`not_fits_isQueue`). |
+| `TaskQueueCode.lean` | 166 | The code of Lantana's task queue, and the setting of the examples, at ranks in any universe (the naturals, or the ordinals of the formula examples). |
+| `Lock.lean` | 793 | A spin lock as a library: its interface, its implementation, a linked client (`client_safe`). The smallest complete example of linking. `acquire` and `release` are proved once for every accessor of the lock (`Lock.Access`): its invariant (`Access.of_invP`), or the invariant of a name that a decoder reads as the body of the lock (`Access.of_invU`). |
+| `LockedQueue.lean` | 377 | A queue on the lock. An element cannot own the handle of its queue (`not_fits_isQueue`). |
 | `TaskQueue.lean` | 900 | The task queue, whose tasks put tasks into it, as an interface (`queue_implements`, `queue_link`). |
 | `TaskQueueClient.lean` | 499 | A reentrant task, by induction and by coinduction, and the closed program (`main_safe`). |
-| `TaskQueueKnown.lean` | 458 | The task queue whose tasks are known claims, for any family of claims with a layout. A task owns the handle of its own queue (`Layout.forever`, `Layout.counter`), and the main program is safe (`main_safe`). |
+| `TaskQueueKnown.lean` | 460 | The task queue whose tasks are known claims, for any family of claims with a layout. A task owns the handle of its own queue (`Layout.forever`, `Layout.counter`), and the main program is safe (`main_safe`). |
 | `WithLock.lean` | 477 | `withLock l f` runs a callback of the client between two pieces of library code. |
 | `ModifyOnWithLock.lean` | 333 | A library on `withLock` whose wrapper runs its client's code (`modify_safe`). |
 
@@ -482,26 +509,31 @@ closed program ends in a theorem of safety or termination. Start with the two di
 | `KnotFactorial.lean` | 551 | Claims with an argument and a result: the knot computes the factorial and terminates (`main_result`, `main_total`). |
 | `TwoLevels.lean` | 539 | Two levels of claims: the lower one is closed first and used exactly (`main2_safe`). |
 
-### `Examples/ProgramLogic/Formula/` (11 files, 1946 lines)
+### `Examples/ProgramLogic/Formula/` (15 files, 2816 lines)
 
-The formula language at one HeapLang world, where every contract is a code; then its limits, and
-the import of a library with a private invariant by the level above.
+The formula language at one HeapLang world, where every contract is a code; a client proved once
+at an abstract signature and linked at a second assembly; replacement at work; then the limits,
+and the import of a library with a private invariant by the level above.
 
 | File | Lines | What it shows |
 |---|---|---|
-| `World.lean` | 143 | The HeapLang world of the formula examples: the ranks `Nat`, the level of the invariants of rank `0`, the binder codes (`Ty`), and the codes of a points-to and of a cell (`pt`, `makeCell`). |
-| `Cells.lean` | 282 | The callback that stores itself and Landin's factorial through one code of a cell, in one world: known claims from the handle of the cell (`exchange_known`, `factorial_known`); safety, and the result `120` (`exchange_safe`, `factorial_result`). |
-| `Nested.lean` | 116 | A claim in the postcondition of a claim, as a call leaf; consequence at known claims (`consequence`); `(returner #()) #()` returns `#42` (`twice_result`). |
-| `Positions.lean` | 147 | The rules of positions at work: a wrapper of a callback, proved once through claims (a mixed position, `wrapper_known`) and once through weakest preconditions at what is known (`wrapper_wp`); the code of a wand between two claims, deposited into an invariant. |
-| `Slot.lean` | 154 | A slot deposited into an invariant and withdrawn once by an atomic exchange, holding the wand between claims of the wrapper or the cell itself (`take_wand`, `take_cell`). |
-| `Decorator.lean` | 204 | A decorator contract, with a negative input and a returned call: its views computed by the traversal (`wpView_contract`), withdraw and deposit with bridges (`withdraw_wp`, `deposit_wp`), withdraw with a known input and no bridge (`withdraw_known_input`). |
-| `PlainNotKnown.lean` | 255 | A limit. For a load, the plain weakest precondition at what is known does not give the known claim (`not_known_of_plain`), so neither negative elimination nor mixed introduction holds from plain weakest preconditions (`not_negative_elim_plain`, `not_mixed_intro_plain`); the top knowledge separates the two. |
-| `PlainNotKnownCall.lean` | 213 | The same refutation for an application of a value with a native postcondition (`not_known_of_plain_call`). Applications of values with the postcondition `True` stay open. |
-| `NoSameRankImport.lean` | 124 | No import within one rank: the world at the top knowledge does not extend the world at what is known (`not_subWorld_top`), and their decoders disagree at rank `0` (`not_decAgree_top`). |
-| `PrivateReader.lean` | 98 | A third party's library with a private invariant of rank `0`, whose reader returns `#42` at every decoder (`read`). It does not import the formula language. |
-| `ImportReader.lean` | 210 | The reader imported once by the level of the invariants of rank `1` above (`Level.Above.import_plain`), saved in a cell there, loaded and called (`call_saved`); the program returns `#42` from the empty heap (`main_result`). |
+| `World.lean` | 158 | The HeapLang world of the formula examples: the ordinal ranks, a signature of two fragments (the handles, and the connectives over `Ty TyOps.none`), the level of the rank `0` made from their algebras (`level`, by `Level.ground`), what is known and the weakest precondition at it (`known`, `wp`), and the codes of a points-to and of a cell (`pt`, `makeCell`). |
+| `Client.lean` | 230 | The callback that stores itself, proved once at every level of the rank `0` over any signature with the connectives (`Connectives L Ty.El`), by the local reduction law: a known task from the handle of its cell (`exchange_known`), and the program safe from the empty heap (`exchange_safe`). `Safe` mentions no syntax, knowledge or world. |
+| `Cells.lean` | 235 | The client at the level of the world, one line each (`exchange_known`, `exchange_safe`); Landin's factorial through the same code of a cell, known at every argument from the handle (`factorial_known`), its cell allocated from a body that uses its own handle (`install_fact`), and the result `120` (`factorial_result`). |
+| `Nested.lean` | 122 | A claim in the postcondition of a claim, as a call leaf: the outer claim runs with the known inner claim as its postcondition (`outer_run`), which runs after the first call returns; `(returner #()) #()` returns `#42` (`twice_result`). |
+| `Positions.lean` | 153 | The rules of positions at work: a wrapper of a callback, proved once through claims (a mixed position, `wrapper_known`) and once through weakest preconditions at what is known (`wrapper_wp`); the code of a wand between two claims (`wandCode`), deposited into an invariant (`deposit`). |
+| `Slot.lean` | 155 | A slot deposited into an invariant and withdrawn once by an atomic exchange, holding the wand between claims of the wrapper or the cell itself (`take_wand`, `take_cell`). |
+| `Decorator.lean` | 285 | Replacement at a contract with a negative input and a returned call: it moves along the polarity with the outputs positive and the inputs negative (`moves_contract`); withdraw and deposit with bridges (`withdraw_wp`, `deposit_wp`); withdraw with a known input and no bridge (`withdraw_known_input`); the returned call runs by a second step (`withdraw_run`); `decorate` satisfies the contract (`contract_decorate`). |
+| `CellList.lean` | 102 | A code by recursion on a list of cells: its equations by computation (`cells_nil`, `cells_cons`) and its reading (`cells_read`); every claim is positive (`moves_cells`), so it is withdrawn with no bridge (`withdraw_cells`) and is monotone from what is known to every global knowledge (`cells_global`). |
+| `Link.lean` | 262 | Linking is instantiation: the client of `Client.lean` at a second assembly of three fragments, one a third party's conjunction (`conjunction`, `conjunctionAlgebra`, `Conjunction`, `Encoded.and`), with the binder codes extended by `Option` (`optionOps`). The closed theorem by instantiation (`safety`); the three fragments in one formula, read at a global knowledge (`read_handleAndClaim`). No theorem relates the two worlds. |
+| `PlainNotKnown.lean` | 258 | A limit. For a load, the plain weakest precondition at what is known does not give the known claim (`not_known_of_plain`), so neither negative elimination nor mixed introduction holds from plain weakest preconditions (`not_negative_elim_plain`, `not_mixed_intro_plain`); the top knowledge separates the two. |
+| `PlainNotKnownCall.lean` | 215 | The same refutation for an application of a value with a native postcondition (`not_known_of_plain_call`). Applications of values with the postcondition `True` stay open. |
+| `NoSameRankImport.lean` | 127 | No import within one rank: the world at the top knowledge does not extend the world at what is known (`not_subWorld_top`), and their decoders disagree at rank `0` (`not_decAgree_top`). |
+| `PrivateReader.lean` | 113 | A third party's library at any ranks, with a private invariant of the least rank, whose reader returns `#42` at every decoder (`read`). It does not import the formula language. |
+| `ImportReader.lean` | 228 | The reader imported once by the level of the rank `1` above (`level1`, by `Level.above`; `Level.Above.import_plain`), saved in a cell there, loaded and called (`call_saved`); the program returns `#42` from the empty heap (`main_result`). |
+| `NoRewriteUnderHandle.lean` | 173 | A limit. Two formulas that read alike at every knowledge have distinct registry tags (`equal_reading_distinct_tags`), so a child under a handle is not replaced by a formula with the same meaning. The handle of a code whose reading changes with the knowledge reads alike at every knowledge (`eval_inv_wandCode`), and its allocation owes the meaning of the child (`wandCode_inv_alloc`). |
 
-### `Examples/ProgramLogic/Modules/` (19 files, 1897 lines)
+### `Examples/ProgramLogic/Modules/` (19 files, 1910 lines)
 
 A task queue, its clients and the authors of its callbacks, verified apart: a client sees
 plain weakest preconditions, an author of a callback a registration rule, and neither sees a
@@ -529,9 +561,9 @@ its links use *both*.
 | `MailboxRun.lean` | 131 | `Poll` and `Call` of the mailbox, by induction on the job and coinduction of the weakest precondition (`poll`, `call`). |
 | `MailboxLink.lean` | 40 | The same proofs of the facade and of the application, linked on the mailbox (`application_safe`). |
 | `MailboxLimit.lean` | 87 | The mailbox admits no registration: it rejects the safe callback `skip` (`skip_unprovable`, `no_registration`). |
-| `Queue.lean` | 195 | The queue by knowledge on the formula world. Its tasks are known claims, the invariant of a queue is a code (`bodyCode`, `layout`), and the contracts hold at the weakest precondition at what is known (`send`, `poll`, `call`, `start`). |
+| `Queue.lean` | 207 | The queue by knowledge on the formula world. Its tasks are known claims, the body of the invariant of a queue is a code made from the library (`elementCode`, `contentCode`, `bodyCode`; `layout`), and the contracts hold at the weakest precondition at what is known (`send`, `poll`, `call`, `start`). |
 | `QueueRegistration.lean` | 75 | The indexed registration rule for the queue by knowledge, by the coinduction of what is known (`groupRegistration`), and the single rule (`registration`). |
-| `QueueLink.lean` | 111 | The links on the queue by knowledge: the same client proof (`application_safe`); the batch, the relay pair, and a callback that opens its own invariant, put in by `Send` (`scheduleBatch`, `relay`, `scheduleExchange`). |
+| `QueueLink.lean` | 112 | The links on the queue by knowledge: the same client proof (`application_safe`); the batch, the relay pair, and a callback that opens its own invariant, put in by `Send` (`scheduleBatch`, `relay`, `scheduleExchange`). |
 
 ### `Examples/ProgramLogic/Stored/` (2 files, 1696 lines)
 
@@ -620,9 +652,15 @@ its links use *both*.
   `Registry`, not as a ghost name is (`own_alloc`).
 - Formulas for the claims of total correctness. The claims of a level of the formula language are
   of partial correctness.
-- The older examples on the formula language. `StoredTask`, `KnotFactorial`, `TwoLevels` and the
-  callbacks of `Foundations/` keep their own signatures and decoders; `Examples/ProgramLogic/Formula/Cells.lean`
-  proves two of them again on codes.
+- The examples of claims on the formula language. `StoredTask`, `KnotFactorial`, `TwoLevels` and
+  the callbacks of `Foundations/` keep their own signatures and decoders;
+  `Examples/ProgramLogic/Formula/Client.lean` and `Cells.lean` prove two of them again on codes.
 - A rule that makes the plain weakest precondition at what is known a known claim. It is false in
   general (`Examples/ProgramLogic/Formula/PlainNotKnown.lean`), and whether it holds for every
   application of a value with the postcondition `True` is open.
+- Rewriting under an operation that observes the formulas of its children, such as the handle:
+  formulas with the same meaning are not interchangeable there
+  (`Examples/ProgramLogic/Formula/NoRewriteUnderHandle.lean`).
+- A relation between the worlds of two signatures. A library is linked at a world by
+  instantiation (`Examples/ProgramLogic/Formula/Link.lean`), and no theorem moves the names of
+  one world into another.
