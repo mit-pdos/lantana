@@ -8,10 +8,10 @@ the maximum of the ranks of its arguments, a quantifier the common rank of its b
 ghost state of rank `s` the rank `Rank.succ s`, and the lift of a raw predicate of rank `r` the
 rank `r`. The rank found is an upper bound, not the least rank at which `P` fits.
 
-A computed rank goes through `RankEq`. Under a binder `∀ a, Ψ a`, a rank `Rank.max (?r a) (?s a)`
+A computed rank goes through `RankEq`. Under a binder `∀ a, Ψ a`, a rank `max (?r a) (?s a)`
 in the conclusion of an instance cannot be the rank of the quantifier, which must not depend on
 `a`. So an instance concludes `HasRank (P ∗ Q) t` for a fresh `t` and computes `t` in a last
-subgoal `RankEq (Rank.max r s) t`; the instances of `RankEq` also simplify a maximum, and on
+subgoal `RankEq (max r s) t`; the instances of `RankEq` also simplify a maximum, and on
 `Nat` compute it by `Nat.max`.
 
 `RankLe a b` proves `a ≤ b` by instance search: the side condition of storing a proposition of
@@ -47,27 +47,25 @@ class RankEq (a : I) (b : outParam I) : Prop where
 
 instance RankEq.refl (a : I) : RankEq a a := ⟨rfl⟩
 
-instance (priority := high) RankEq.max_zero_left (a : I) : RankEq (Rank.max Rank.zero a) a :=
+instance (priority := high) RankEq.max_zero_left (a : I) : RankEq (max Rank.zero a) a :=
   ⟨Rank.max_zero_left a⟩
 
-instance (priority := high) RankEq.max_zero_right (a : I) : RankEq (Rank.max a Rank.zero) a :=
+instance (priority := high) RankEq.max_zero_right (a : I) : RankEq (max a Rank.zero) a :=
   ⟨Rank.max_zero_right a⟩
 
-instance (priority := high) RankEq.max_self (a : I) : RankEq (Rank.max a a) a :=
-  ⟨Rank.max_self a⟩
+instance (priority := high) RankEq.max_self (a : I) : RankEq (max a a) a := ⟨Std.max_self⟩
 
 instance (priority := high) RankEq.max_succ_left (a : I) :
-    RankEq (Rank.max (Rank.succ a) a) (Rank.succ a) :=
-  ⟨Rank.max_of_le (Rank.le_succ a)⟩
+    RankEq (max (Rank.succ a) a) (Rank.succ a) :=
+  ⟨Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ (Rank.le_succ a)⟩
 
 instance (priority := high) RankEq.max_succ_right (a : I) :
-    RankEq (Rank.max a (Rank.succ a)) (Rank.succ a) :=
-  ⟨Rank.max_of_lt (Rank.lt_succ a)⟩
+    RankEq (max a (Rank.succ a)) (Rank.succ a) :=
+  ⟨Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (Std.not_le.2 (Rank.lt_succ a))⟩
 
 /-- On `Nat`, a maximum is computed by `Nat.max`, which reduces. -/
-instance (priority := default + 1) RankEq.max_nat (a b : Nat) :
-    RankEq (Rank.max a b) (Nat.max a b) :=
-  ⟨Rank.max_eq_nat_max a b⟩
+instance (priority := default + 1) RankEq.max_nat (a b : Nat) : RankEq (max a b) (Nat.max a b) :=
+  ⟨rfl⟩
 
 namespace HasRank
 
@@ -79,7 +77,7 @@ theorem fits_of_le [HasRank P r] (h : r ≤ r') : Fits r' P := (fits (P := P)).m
 /-- Weaken a rank by hand. -/
 theorem mono [HasRank P r] (h : r ≤ r') : HasRank P r' := ⟨fits_of_le h⟩
 
-/-- Replace the rank found by an equal one, e.g. to simplify a `Rank.max` by hand. -/
+/-- Replace the rank found by an equal one, e.g. to simplify a maximum by hand. -/
 theorem of_eq [HasRank P r] (h : r = r') : HasRank P r' := ⟨h ▸ fits⟩
 
 /-- Storage: at any rank above the rank found, the lift of the representative of `P` is `P`. -/
@@ -87,9 +85,9 @@ theorem lift_repr_of_le [HasRank P r] (h : r ≤ r') : lift r' (repr r' P) = P :
   NoStepIndex.lift_repr (fits_of_le h)
 
 /-- Two propositions, with the ranks found for them, fit at the maximum computed by `RankEq`. -/
-theorem fits_max (P Q : IProp I B GF) [HasRank P r] [HasRank Q s] [e : RankEq (Rank.max r s) t] :
+theorem fits_max (P Q : IProp I B GF) [HasRank P r] [HasRank Q s] [e : RankEq (max r s) t] :
     Fits t P ∧ Fits t Q :=
-  e.eq ▸ ⟨fits_of_le (Rank.le_max_left r s), fits_of_le (Rank.le_max_right r s)⟩
+  e.eq ▸ ⟨fits_of_le Std.left_le_max, fits_of_le Std.right_le_max⟩
 
 /-! ## Instances: rank-free atoms -/
 
@@ -105,31 +103,31 @@ instance ownM_base (b : B) : HasRank (Pred.ownM (World.base b : World I B GF)) R
 
 /-! ## Instances: binary connectives, at the maximum -/
 
-instance and [HasRank P r] [HasRank Q s] [RankEq (Rank.max r s) t] :
+instance and [HasRank P r] [HasRank Q s] [RankEq (max r s) t] :
     HasRank iprop(P ∧ Q) t :=
   ⟨(fits_max P Q).1.and (fits_max P Q).2⟩
 
-instance or [HasRank P r] [HasRank Q s] [RankEq (Rank.max r s) t] :
+instance or [HasRank P r] [HasRank Q s] [RankEq (max r s) t] :
     HasRank iprop(P ∨ Q) t :=
   ⟨(fits_max P Q).1.or (fits_max P Q).2⟩
 
-instance imp [HasRank P r] [HasRank Q s] [RankEq (Rank.max r s) t] :
+instance imp [HasRank P r] [HasRank Q s] [RankEq (max r s) t] :
     HasRank iprop(P → Q) t :=
   ⟨(fits_max P Q).1.imp (fits_max P Q).2⟩
 
-instance iff [HasRank P r] [HasRank Q s] [RankEq (Rank.max r s) t] :
+instance iff [HasRank P r] [HasRank Q s] [RankEq (max r s) t] :
     HasRank iprop(P ↔ Q) t :=
   ⟨(fits_max P Q).1.iff (fits_max P Q).2⟩
 
-instance sep [HasRank P r] [HasRank Q s] [RankEq (Rank.max r s) t] :
+instance sep [HasRank P r] [HasRank Q s] [RankEq (max r s) t] :
     HasRank iprop(P ∗ Q) t :=
   ⟨(fits_max P Q).1.sep (fits_max P Q).2⟩
 
-instance wand [HasRank P r] [HasRank Q s] [RankEq (Rank.max r s) t] :
+instance wand [HasRank P r] [HasRank Q s] [RankEq (max r s) t] :
     HasRank iprop(P -∗ Q) t :=
   ⟨(fits_max P Q).1.wand (fits_max P Q).2⟩
 
-instance wandIff [HasRank P r] [HasRank Q s] [RankEq (Rank.max r s) t] :
+instance wandIff [HasRank P r] [HasRank Q s] [RankEq (max r s) t] :
     HasRank iprop(P ∗-∗ Q) t :=
   ⟨(fits_max P Q).1.wandIff (fits_max P Q).2⟩
 
@@ -192,26 +190,26 @@ class RankLe (a b : I) : Prop where
 
 namespace RankLe
 
-instance refl (a : I) : RankLe a a := ⟨Rank.le_refl a⟩
+instance refl (a : I) : RankLe a a := ⟨Std.le_refl a⟩
 
 instance zero (b : I) : RankLe Rank.zero b := ⟨Rank.zero_le b⟩
 
 instance succ_right {a b : I} [h : RankLe a b] : RankLe a (Rank.succ b) :=
-  ⟨Rank.le_trans h.le (Rank.le_succ b)⟩
+  ⟨Std.le_trans h.le (Rank.le_succ b)⟩
 
 instance succ_succ {a b : I} [h : RankLe a b] : RankLe (Rank.succ a) (Rank.succ b) :=
   ⟨Rank.succ_le_succ_iff.mpr h.le⟩
 
-instance max_left {a b c : I} [h₁ : RankLe a c] [h₂ : RankLe b c] : RankLe (Rank.max a b) c :=
-  ⟨Rank.max_le h₁.le h₂.le⟩
+instance max_left {a b c : I} [h₁ : RankLe a c] [h₂ : RankLe b c] : RankLe (max a b) c :=
+  ⟨Std.max_le_iff.2 ⟨h₁.le, h₂.le⟩⟩
 
 instance (priority := low) le_max_left {a b c : I} [h : RankLe a b] :
-    RankLe a (Rank.max b c) :=
-  ⟨Rank.le_trans h.le (Rank.le_max_left b c)⟩
+    RankLe a (max b c) :=
+  ⟨Std.le_trans h.le Std.left_le_max⟩
 
 instance (priority := low) le_max_right {a b c : I} [h : RankLe a c] :
-    RankLe a (Rank.max b c) :=
-  ⟨Rank.le_trans h.le (Rank.le_max_right b c)⟩
+    RankLe a (max b c) :=
+  ⟨Std.le_trans h.le Std.right_le_max⟩
 
 /-! ### On `Nat`: the numerals -/
 

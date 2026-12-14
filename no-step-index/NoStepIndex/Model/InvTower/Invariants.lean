@@ -64,12 +64,12 @@ theorem nspace_subset_below (h : r < b) : NSet.Subset (nspace r N) (below b) :=
 theorem nspace_subset_diff_below (h₁ : a ≤ r) (h₂ : r < b) :
     NSet.Subset (nspace r N) (NSet.diff (below b) (below a)) :=
   fun k hk => ⟨nspace_subset_below h₂ k hk,
-    fun h => Rank.not_lt_of_le h₁ (hk.1 ▸ show k.1 < a from h)⟩
+    fun h => Std.not_lt_of_ge h₁ (hk.1 ▸ show k.1 < a from h)⟩
 
 /-- The names of a nonempty namespace of rank `r` are not all below `b` when `b ≤ r`. -/
 theorem nspace_not_subset_below (hN : ∃ i, N i) (h : b ≤ r) :
     ¬NSet.Subset (nspace r N) (below b) :=
-  fun hS => let ⟨i, hi⟩ := hN; Rank.not_lt_of_le h (hS (r, i) ⟨rfl, hi⟩)
+  fun hS => let ⟨i, hi⟩ := hN; Std.not_lt_of_ge h (hS (r, i) ⟨rfl, hi⟩)
 
 /-- The namespace of rank `r` is in `below b` with the namespace of another rank removed. -/
 theorem nspace_subset_below_diff (h : r < b) (hrs : r ≠ s) :

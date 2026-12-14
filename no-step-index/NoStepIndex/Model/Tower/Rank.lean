@@ -3,27 +3,25 @@ import Ordinals.Ordinal.Constructions
 
 /-! # Rank orders
 
-The ranks of the tower of worlds: a well-founded strict linear order with successors (`Rank`).
-The order `≤` is part of the structure, so that a type with its own `≤` (`Nat`, the ordinals)
-keeps it, with the law `a ≤ b ↔ a < b ∨ a = b`.
+The ranks of the tower of worlds: a well-founded linear order with a maximum, a successor above
+every rank and a least rank (`Rank`). The order is that of the order classes of core Lean
+(`Std.IsLinearOrder`, `Std.LawfulOrderLT`, `Std.LawfulOrderMax`), so the order lemmas of core
+apply (`Std.le_trans`, `Std.lt_irrefl`, `Std.left_le_max`, `Std.max_le_iff`, ...), and a type
+with its own order and maximum (`Nat`, the ordinals) keeps them.
 
-This file derives the order lemmas the tower uses (irreflexivity, transitivity of the mixed
-forms, totality), a classical binary maximum `Rank.max` with its laws (including those that
-simplify a maximum, `Rank.max_zero_left`, `Rank.max_self`, and on `Nat` `Rank.max_eq_nat_max`),
-and gives the instances for `Nat` and for the ordinals `Ordinals.Ordinal` of any universe. -/
+This file derives the laws of the successor and of the least rank that the tower uses, and gives
+the instances for `Nat` and for the ordinals `Ordinals.Ordinal` of any universe. -/
 
 namespace NoStepIndex
 
 universe u v
 
-/-- A rank order: a well-founded strict linear order with a successor above every rank. The
-order `≤` is the reflexive closure of `<` (`le_iff_lt_or_eq`). -/
-class Rank (I : Type u) extends LT I, LE I where
+/-- A rank order: a well-founded linear order with a maximum, a successor above every rank and a
+least rank. -/
+class Rank (I : Type u) extends LT I, LE I, Max I, Std.IsLinearOrder I, Std.LawfulOrderLT I,
+    Std.LawfulOrderMax I where
   /-- The strict order is well-founded: recursion and induction on ranks. -/
   lt_wf : WellFounded (α := I) (· < ·)
-  lt_trans {a b c : I} : a < b → b < c → a < c
-  lt_trichotomy (a b : I) : a < b ∨ a = b ∨ b < a
-  le_iff_lt_or_eq {a b : I} : a ≤ b ↔ a < b ∨ a = b
   /-- The least rank above the given one. -/
   succ : I → I
   lt_succ (a : I) : a < succ a
@@ -34,99 +32,26 @@ class Rank (I : Type u) extends LT I, LE I where
 
 namespace Rank
 
-variable {I : Type u} [Rank I] {a b c : I}
+variable {I : Type u} [Rank I] {a b : I}
 
-/-- No rank is below itself. -/
-theorem lt_irrefl (a : I) : ¬a < a := fun h =>
-  (lt_wf.apply a).rec (motive := fun x _ => ¬x < x) (fun x _ ih hx => ih x hx hx) h
-
-theorem ne_of_lt (h : a < b) : a ≠ b := fun e => lt_irrefl a (e ▸ h)
-
-theorem le_of_lt (h : a < b) : a ≤ b := le_iff_lt_or_eq.mpr (.inl h)
-
-theorem le_of_eq (h : a = b) : a ≤ b := le_iff_lt_or_eq.mpr (.inr h)
-
-theorem le_refl (a : I) : a ≤ a := le_of_eq rfl
-
-theorem le_rfl : a ≤ a := le_refl a
-
-theorem lt_or_eq_of_le (h : a ≤ b) : a < b ∨ a = b := le_iff_lt_or_eq.mp h
-
-theorem lt_of_lt_of_le (h₁ : a < b) (h₂ : b ≤ c) : a < c :=
-  (lt_or_eq_of_le h₂).elim (lt_trans h₁) (· ▸ h₁)
-
-theorem lt_of_le_of_lt (h₁ : a ≤ b) (h₂ : b < c) : a < c :=
-  (lt_or_eq_of_le h₁).elim (lt_trans · h₂) (· ▸ h₂)
-
-theorem le_trans (h₁ : a ≤ b) (h₂ : b ≤ c) : a ≤ c :=
-  (lt_or_eq_of_le h₁).elim (fun h => le_of_lt (lt_of_lt_of_le h h₂)) (· ▸ h₂)
-
-theorem not_lt_of_le (h : a ≤ b) : ¬b < a := fun h' => lt_irrefl a (lt_of_le_of_lt h h')
-
-theorem le_or_lt (a b : I) : a ≤ b ∨ b < a :=
-  (lt_trichotomy a b).elim (fun h => .inl (le_of_lt h)) fun h =>
-    h.elim (fun h => .inl (le_of_eq h)) .inr
-
-theorem lt_or_le (a b : I) : a < b ∨ b ≤ a := (le_or_lt b a).symm
-
-theorem not_lt : ¬a < b ↔ b ≤ a := ⟨fun h => (lt_or_le a b).resolve_left h, not_lt_of_le⟩
-
-theorem le_succ (a : I) : a ≤ succ a := le_of_lt (lt_succ a)
+theorem le_succ (a : I) : a ≤ succ a := Std.le_of_lt (lt_succ a)
 
 theorem lt_succ_iff : a < succ b ↔ a ≤ b :=
-  ⟨fun h => not_lt.mp fun h' => lt_irrefl a (lt_of_lt_of_le h (succ_le_of_lt h')),
-   fun h => lt_of_le_of_lt h (lt_succ b)⟩
+  ⟨fun h => Std.not_lt.mp fun h' => Std.lt_irrefl (Std.lt_of_lt_of_le h (succ_le_of_lt h')),
+   fun h => Std.lt_of_le_of_lt h (lt_succ b)⟩
 
 theorem succ_le_iff : succ a ≤ b ↔ a < b :=
-  ⟨fun h => lt_of_lt_of_le (lt_succ a) h, succ_le_of_lt⟩
+  ⟨fun h => Std.lt_of_lt_of_le (lt_succ a) h, succ_le_of_lt⟩
 
 theorem succ_le_succ_iff : succ a ≤ succ b ↔ a ≤ b := succ_le_iff.trans lt_succ_iff
 
-/-! ## The binary maximum -/
-
-open Classical in
-/-- The larger of two ranks (classical). -/
-noncomputable def max (a b : I) : I := if a < b then b else a
-
-theorem max_of_lt (h : a < b) : Rank.max a b = b := ite_eq_left h
-
-theorem max_of_not_lt (h : ¬a < b) : Rank.max a b = a := ite_eq_right h
-
-theorem max_of_le (h : b ≤ a) : Rank.max a b = a := max_of_not_lt (not_lt_of_le h)
-
-theorem le_max_left (a b : I) : a ≤ Rank.max a b := by
-  by_cases h : a < b
-  · rw [max_of_lt h]; exact le_of_lt h
-  · rw [max_of_not_lt h]; exact le_refl a
-
-theorem le_max_right (a b : I) : b ≤ Rank.max a b := by
-  by_cases h : a < b
-  · rw [max_of_lt h]; exact le_refl b
-  · rw [max_of_not_lt h]; exact not_lt.mp h
-
-/-- The maximum is one of its arguments. -/
-theorem max_eq_or (a b : I) : Rank.max a b = a ∨ Rank.max a b = b := by
-  by_cases h : a < b
-  · exact .inr (max_of_lt h)
-  · exact .inl (max_of_not_lt h)
-
-theorem max_lt (ha : a < c) (hb : b < c) : Rank.max a b < c := by
-  rcases max_eq_or a b with e | e <;> rw [e] <;> assumption
-
-theorem max_le (ha : a ≤ c) (hb : b ≤ c) : Rank.max a b ≤ c := by
-  rcases max_eq_or a b with e | e <;> rw [e] <;> assumption
-
 /-- The least rank is neutral on the left of a maximum. -/
-theorem max_zero_left (a : I) : Rank.max Rank.zero a = a := by
-  rcases lt_or_eq_of_le (zero_le a) with h | h
-  · exact max_of_lt h
-  · rw [← h]; exact max_of_le le_rfl
+theorem max_zero_left (a : I) : max zero a = a :=
+  Std.le_antisymm (Std.max_le_iff.2 ⟨zero_le a, Std.le_refl a⟩) Std.right_le_max
 
 /-- The least rank is neutral on the right of a maximum. -/
-theorem max_zero_right (a : I) : Rank.max a Rank.zero = a := max_of_le (zero_le a)
-
-/-- The maximum is idempotent. -/
-theorem max_self (a : I) : Rank.max a a = a := max_of_le le_rfl
+theorem max_zero_right (a : I) : max a zero = a :=
+  Std.le_antisymm (Std.max_le_iff.2 ⟨Std.le_refl a, zero_le a⟩) Std.left_le_max
 
 end Rank
 
@@ -134,30 +59,14 @@ end Rank
 
 instance : Rank Nat where
   lt_wf := Nat.lt_wfRel.wf
-  lt_trans := Nat.lt_trans
-  lt_trichotomy := Nat.lt_trichotomy
-  le_iff_lt_or_eq := Nat.le_iff_lt_or_eq
   succ := Nat.succ
   lt_succ := Nat.lt_succ_self
   succ_le_of_lt := Nat.succ_le_of_lt
   zero := 0
   zero_le := Nat.zero_le
 
-namespace Rank
-
-/-- On `Nat`, the maximum of ranks is the maximum of numbers. -/
-theorem max_eq_nat_max (a b : Nat) : Rank.max a b = Nat.max a b := by
-  by_cases h : a < b
-  · rw [max_of_lt h]; exact (Nat.max_eq_right (Nat.le_of_lt h)).symm
-  · rw [max_of_not_lt h]; exact (Nat.max_eq_left (Nat.not_lt.mp h)).symm
-
-end Rank
-
 instance : Rank Ordinals.Ordinal.{v} where
   lt_wf := Ordinals.Ordinal.lt_wf
-  lt_trans := Ordinals.Ordinal.lt_trans
-  lt_trichotomy := Ordinals.Ordinal.lt_trichotomy
-  le_iff_lt_or_eq := Ordinals.Ordinal.le_iff_lt_or_eq
   succ := Ordinals.Ordinal.succ
   lt_succ := Ordinals.Ordinal.lt_succ
   succ_le_of_lt := Ordinals.Ordinal.succ_le_of_lt

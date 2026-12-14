@@ -350,7 +350,7 @@ theorem not_fits_ownM_point {a : GF (Carrier B GF r)} (ha : ✓ a) (hu : ¬a ≼
   intro hF
   have hc : ✓ World.point r a := World.point_valid_iff.mpr ha
   have e : proj r (World.point r a) = proj r (unit : World I B GF) := by
-    rw [World.proj_point_of_not_lt (Rank.lt_irrefl r), proj_unit]
+    rw [World.proj_point_of_not_lt Std.lt_irrefl, proj_unit]
   have h := hF _ _ hc unit_valid e (Pred.ownM_holds.mpr ⟨hc, ord_refl _⟩)
   have h' := (World.ord_iff.mp (Pred.ownM_holds.mp h).2).2 r
   rw [World.point_snd_self, World.unit_snd] at h'

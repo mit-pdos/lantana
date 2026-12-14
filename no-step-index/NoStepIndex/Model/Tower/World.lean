@@ -122,7 +122,7 @@ theorem proj_eq_proj_iff :
 /-- Projections are coherent: agreeing below `r'` implies agreeing below any `r ≤ r'`. -/
 theorem proj_eq_of_le (hr : r ≤ r') (e : proj r' w = proj r' w') : proj r w = proj r w' := by
   rw [proj_eq_proj_iff] at e ⊢
-  exact ⟨e.1, fun s hs => e.2 s (Rank.lt_of_lt_of_le hs hr)⟩
+  exact ⟨e.1, fun s hs => e.2 s (Std.lt_of_lt_of_le hs hr)⟩
 
 /-- Gluing a world with its own projection gives it back. -/
 theorem glue_proj (r : I) (w : World I B GF) : glue r (proj r w) w = w := by

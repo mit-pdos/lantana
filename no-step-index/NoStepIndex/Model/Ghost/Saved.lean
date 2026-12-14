@@ -145,7 +145,7 @@ theorem not_fits_savedProp (h : Storable D r P) : ¬Fits r (savedProp D r γ P) 
   have hw : ✓ w := World.point_valid_iff.2 (GhostIn.valid_inj_iff.2
     (GenMap.singleton_valid_iff.2 Agree.toAgree_valid))
   have e : proj r w = proj r (unit : World I B GF) := by
-    rw [World.proj_point_of_not_lt (Rank.lt_irrefl r), proj_unit]
+    rw [World.proj_point_of_not_lt Std.lt_irrefl, proj_unit]
   have hP : (savedProp D r γ P).holds w :=
     exists_holds.2 ⟨c, and_holds.2 ⟨pure_holds.2 ⟨hc, hw⟩, ownM_holds.2 ⟨hw, ord_refl _⟩⟩⟩
   obtain ⟨c', hc'⟩ := exists_holds.1 (hF _ _ hw unit_valid e hP)
