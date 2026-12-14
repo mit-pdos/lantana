@@ -96,7 +96,7 @@ example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
     · iexact Hs
     · iexact Hs'
   imod Hclose $$ Hs'
-  unfold invP inv
+  unfold invP invAt inv
   icases Hinv with ⟨%k, %hk, _⟩
   imodintro
   ipureintro
@@ -149,7 +149,7 @@ example : ∃ k : IName Nat, k.1 = 1 := by
   · isplitl [Hs']
     · iexact Hs'
     · iexact Hp'
-  unfold invP inv
+  unfold invP invAt inv
   icases Hinv with ⟨%k, %hk, _⟩
   imodintro
   ipureintro

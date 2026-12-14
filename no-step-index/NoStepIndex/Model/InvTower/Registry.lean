@@ -148,6 +148,15 @@ theorem tagAt_holds_point {r : I} {i : Name} {y : LabelAt B GF U r} :
   ⟨World.point_valid_iff.2 (GhostIn.valid_inj_iff.2
     (Slots.single_valid_iff.2 (Cell.tag_valid y))), ord_refl _⟩
 
+/-- The unit world owns no label. -/
+theorem tagAt_not_holds_unit {r : I} {i : Name} {x : LabelAt B GF U r} :
+    ¬(tagAt r i x).holds (unit : World I B GF) := fun h => by
+  have h₁ := (World.ord_iff.mp h.2).2 r
+  rw [World.point_snd_self, World.unit_snd, ← GhostIn.inj_unit (F := Over U RegF)] at h₁
+  have h₂ := GhostIn.ord_of_inj_ord (F := Over U RegF) (GF := GF) h₁ i
+  rw [Slots.single_self] at h₂
+  exact Cell.not_tag_ord_unit x h₂
+
 /-- The point world of the label `y` of the name `i` of rank `r` owns no other label of rank `r`:
 a label of rank `r` owned there is `y`, at `i`. -/
 theorem eq_of_tagAt_holds_point {r : I} {i j : Name} {x y : LabelAt B GF U r}

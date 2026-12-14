@@ -3,33 +3,32 @@ import NoStepIndex.Model.InvTower.Below
 /-! # Invariants of the tower: what the client writes
 
 The invariant library (`Model/Inv/Invariants.lean`) instantiated in the tower at the decoder
-`dec D` (`Model/Ghost/Labels.lean`), in the form a client uses (`docs/two-foundations.md` §2):
+`dec D` (`Model/Ghost/Labels.lean`), in the form a client uses (`docs/two-foundations.md` §2). An
+invariant is a registered label and its meaning:
 
-* `invP N P`: the invariant with body `P` in the namespace `N` of local names. Its rank `r` is the
-  one found for `P` by instance search (`HasRank P r`); its name is a fresh name of rank `r` in
-  `N` (`nspace r N`), registered with the native label of the representative of `P`. The handle
-  has rank `Rank.succ r` (`HasRank.invP`), so it can itself be stored in an invariant above `r`.
-* `invP_alloc` and `invP_acc`: allocation from the body, and the accessor. Opening yields `P`
-  itself; there is no later. Both hold over any domain that contains the invariant's names (the
-  names below a rank above `r`, or the whole domain `NSet.univ`) and at any interpretation `D` of
-  the names. Allocation needs an infinite namespace (`NSet.Infinite N`: a fresh name outside any
-  list); the namespace of all the local names is one (`NSet.infinite_univ`), and so is that of
-  the even local names (`NSet.infinite_even`).
-* In the model, the point world of the tag of one name owns the handle of its body
-  (`invP_holds_cell`).
-* `invU N r u`: the invariant of the name `u : U (Carrier B GF r)` of rank `r` (which may carry
-  raw predicates of rank `r`), whose body is `D r u` (`invU_alloc`, `invU_acc`;
-  `invU_alloc_self`: allocation from a body that may use the handle of the invariant itself).
-* `inv_nspace`: an invariant in a namespace of rank `r` is a tag at some name `(r, i)`.
-* `invU_alloc_dep`: a fresh name `(r, i)` registered with a name `u i` of the signature that
-  mentions the local name `i` itself, the body being established after the tag is known.
-* Handles and floors: the handle of an invariant whose body has the rank `r` owns a tag of a name
-  of rank `r` (`invP_entails_exists_tag`), so its floor at `r` is `False` (`floor_invP`); it holds
-  at the point world of its tag and not at the unit world, so it does not fit at `r`
-  (`not_fits_invP`). This is the restriction that keeps storage well founded: the proof of a
-  proposition stored at `r` cannot assume the handle of the invariant that stores it.
-* Over `below b`, at any decoder `dec D`, invariants of a rank below `b` are allocated and
-  opened with no condition on the domain (`invP_alloc_level`, `invP_acc_level`). -/
+* `invAt N r x`: the invariant at the label `x` of rank `r` in the namespace `N` of local names:
+  some name of rank `r` in `N` (`nspace r N`) is registered with `x`. Its body is the decoded
+  label `dec D ⟨r, x⟩`, for the interpretation `D` of the world satisfaction it is opened against.
+  The handle has rank `Rank.succ r` (`HasRank.invAt`), so it can itself be stored in an invariant
+  above `r`.
+* `invAt_alloc` and `invAt_acc`: allocation from a body that may use the handle itself (the name
+  is registered first), and opening, which yields the body itself; there is no later. Both hold
+  over any domain that contains the invariant's names (the names below a rank above `r`, or the
+  whole domain `NSet.univ`) and at any interpretation `D`. Allocation needs an infinite namespace
+  (`NSet.Infinite N`: a fresh name outside any list, `nspace_fresh`); the namespace of all the
+  local names is one (`NSet.infinite_univ`), and so is that of the even local names
+  (`NSet.infinite_even`).
+* The two kinds of label. `invP N P` is the invariant at the native label of the representative
+  of a body `P` whose rank `r` is found by instance search (`HasRank P r`); the label decodes to
+  `P` (`dec_invP_label`). `invU N r u` is the invariant at a name `u : U (Carrier B GF r)` of the
+  signature, which may carry raw predicates of rank `r`; the label decodes to `D r u`. Their
+  allocation from the body and their opening are `invP_alloc`, `invP_acc`, `invU_alloc`,
+  `invU_acc`; `invU_alloc_self` is the allocation from the handle with the body `D r u`.
+* Handles and floors: the handle owns a tag of a name of rank `r`, so its floor at `r` is `False`
+  (`floor_invAt`); it holds at the point world of its tag (`invAt_holds_cell`) and not at the unit
+  world, so it does not fit at `r` (`not_fits_invAt`). This is the restriction that keeps storage
+  well founded: the proof of a proposition stored at `r` cannot assume the handle of the invariant
+  that stores it. -/
 
 noncomputable section
 
@@ -82,259 +81,164 @@ section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
-/-! ## Invariants with a native body -/
+/-! ## The invariant at a label -/
 
-/-- The invariant with body `P` in the namespace `N` of local names; its rank is the one found
-for `P`. The registered label is the representative of `P` (native storage). -/
-def invP (N : Name → Prop) (P : IProp I B GF) {r : I} [HasRank P r] : IProp I B GF :=
-  inv (nspace r N) ⟨r, .inl (repr r P)⟩
+/-- The invariant at the label `x` of rank `r` in the namespace `N` of local names: some name of
+rank `r` in `N` is registered with `x`. Its body is `dec D ⟨r, x⟩` for the interpretation `D` of
+the world satisfaction it is opened against. -/
+def invAt (N : Name → Prop) (r : I) (x : LabelAt B GF U r) : IProp I B GF :=
+  inv (nspace r N) ⟨r, x⟩
 
 variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {S E : NSet (IName I)} {N : Name → Prop}
-  {P Q : IProp I B GF} {r : I}
+  {r : I} {x : LabelAt B GF U r}
 
 /-- The invariant handle is persistent. -/
-instance invP_persistent [HasRank P r] : Persistent (invP N P (r := r)) :=
-  inv_persistent _ _
+instance invAt_persistent : Persistent (invAt N r x) := inv_persistent _ _
 
-/-- The invariant handle of a body of rank `r` has rank `Rank.succ r` (computed through `RankEq`,
+/-- The invariant handle at a label of rank `r` has rank `Rank.succ r` (computed through `RankEq`,
 as for ownership at a rank, so that it can be ranked under a binder). -/
-instance HasRank.invP {t : I} [HasRank P r] [e : RankEq (Rank.succ r) t] :
-    HasRank (NoStepIndex.invP N P (r := r)) t :=
+instance HasRank.invAt {t : I} [e : RankEq (Rank.succ r) t] :
+    HasRank (NoStepIndex.invAt N r x) t :=
   ⟨e.eq ▸ fits_inv (nspace_subset_below (Rank.lt_succ r))⟩
+
+/-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
+admitting any label of rank `r`. -/
+theorem nspace_fresh (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S)
+    (x : LabelAt B GF U r) :
+    ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
+      admits (PROP := IProp I B GF) k ⟨r, x⟩ := by
+  intro l
+  obtain ⟨i, hi, hNi⟩ := hN (l.map Prod.snd)
+  exact ⟨(r, i), fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩), hS _ ⟨rfl, hNi⟩,
+    ⟨rfl, hNi⟩, rfl⟩
+
+/-- **Allocation from the handle**: the invariant at the label `x`, from a body that may use the
+handle of the invariant itself (the name is registered first, and the body is established with
+its tag at hand: `inv_alloc_dep`), over any domain `S` that contains the names of rank `r` in `N`,
+for a namespace `N` with infinitely many names. -/
+theorem invAt_alloc (x : LabelAt B GF U r) (hN : NSet.Infinite N)
+    (hS : NSet.Subset (nspace r N) S) :
+    (invAt N r x -∗ dec D ⟨r, x⟩) ⊢ fupd S (dec D) E E (invAt N r x) := by
+  have h := inv_alloc_dep (S := S) (d := dec D) (E := E) (N := nspace r N)
+    (fun _ => ⟨r, x⟩) (nspace_fresh hN hS x)
+  refine Entails.trans ?_ h
+  iintro Hd %k %hk Ht
+  iapply Hd
+  unfold invAt inv
+  iexists k
+  isplitr
+  · ipureintro; exact hk
+  · iexact Ht
+
+/-- **Opening**: opening the invariant at the label `x` at a mask `E` containing its names yields
+the body `dec D ⟨r, x⟩` itself (no later) and a way to close it with the body, over any domain `S`
+that contains its names (`inv_acc`). -/
+theorem invAt_acc (x : LabelAt B GF U r) (hS : NSet.Subset (nspace r N) S)
+    (hE : NSet.Subset (nspace r N) E) :
+    invAt N r x ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
+      iprop(dec D ⟨r, x⟩ ∗ (dec D ⟨r, x⟩ -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
+  inv_acc hS hE
+
+/-! ## Invariants with a native body -/
+
+/-- The invariant with body `P` in the namespace `N`: the invariant at the native label of the
+representative of `P`, at the rank found for `P`. -/
+abbrev invP (N : Name → Prop) (P : IProp I B GF) {r : I} [HasRank P r] : IProp I B GF :=
+  invAt N r (.inl (repr r P))
+
+variable {P : IProp I B GF}
 
 omit [InvIn GF U] in
 /-- The native label of a body decodes to the body. -/
 theorem dec_invP_label [HasRank P r] : dec D ⟨r, .inl (repr r P)⟩ = P :=
   dec_native HasRank.fits
 
-/-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
-admitting any label of rank `r` that depends on the local name. -/
-theorem nspace_fresh_dep (hN : NSet.Infinite N)
-    (hS : NSet.Subset (nspace r N) S) (x : Name → LabelAt B GF U r) :
-    ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
-      admits (PROP := IProp I B GF) k ⟨r, x k.2⟩ := by
-  intro l
-  obtain ⟨i, hi, hNi⟩ := hN (l.map Prod.snd)
-  exact ⟨(r, i), fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩), hS _ ⟨rfl, hNi⟩,
-    ⟨rfl, hNi⟩, rfl⟩
+/-- Allocation: the body `P` gives the invariant `invP N P` (`invAt_alloc`, the logic being
+affine). -/
+theorem invP_alloc [HasRank P r] (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S) :
+    P ⊢ fupd S (dec D) E E (invP N P) := by
+  have h := invAt_alloc (D := D) (E := E) (.inl (repr r P)) hN hS
+  rw [dec_invP_label] at h
+  exact (wand_intro sep_elim_left).trans h
 
-/-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
-admitting any label of rank `r` (`nspace_fresh_dep` at a constant label). -/
-theorem nspace_fresh (hN : NSet.Infinite N)
-    (hS : NSet.Subset (nspace r N) S) (x : LabelAt B GF U r) :
-    ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
-      admits (PROP := IProp I B GF) k ⟨r, x⟩ :=
-  nspace_fresh_dep hN hS fun _ => x
-
-/-- Allocation: the body `P` gives the invariant `invP N P`, over any domain `S` that contains
-the names of rank `r` in `N`, for a namespace `N` with infinitely many names. -/
-theorem invP_alloc [HasRank P r] (hN : NSet.Infinite N)
-    (hS : NSet.Subset (nspace r N) S) : P ⊢ fupd S (dec D) E E (invP N P) := by
-  have h := inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N)
-    (c := ⟨r, .inl (repr r P)⟩) (nspace_fresh hN hS _)
-  rwa [dec_invP_label] at h
-
-/-- The accessor: opening `invP N P` at a mask `E` containing its names yields the body `P` itself
-(no later) and a way to close it with `P`, over any domain `S` that contains its names. -/
+/-- The accessor: opening `invP N P` yields the body `P` itself and a way to close it with `P`
+(`invAt_acc`). -/
 theorem invP_acc [HasRank P r] (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
     invP N P ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
       iprop(P ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
-  have h := inv_acc (S := S) (d := dec D) (E := E) (N := nspace r N)
-    (c := ⟨r, .inl (repr r P)⟩) hS hE
+  have h := invAt_acc (D := D) (.inl (repr r P)) hS hE
   rwa [dec_invP_label] at h
 
-/-! ## The handle in the model
+/-! ## Invariants of a name of the signature -/
+
+/-- The invariant of the name `u` of rank `r` in the namespace `N`: the invariant at the label
+`u`, whose body is `D r u`. -/
+abbrev invU (N : Name → Prop) (r : I) (u : U (Carrier B GF r)) : IProp I B GF :=
+  invAt N r (.inr u)
+
+/-- Allocation from an interpretation `D r u` of the name that may use the handle of the
+invariant itself (`invAt_alloc`). -/
+theorem invU_alloc_self (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
+    (hS : NSet.Subset (nspace r N) S) :
+    (invU N r u -∗ D r u) ⊢ fupd S (dec D) E E (invU N r u) :=
+  invAt_alloc (.inr u) hN hS
+
+/-- Allocation from the interpretation `D r u` of the name (`invAt_alloc`, the logic being
+affine). -/
+theorem invU_alloc (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
+    (hS : NSet.Subset (nspace r N) S) : D r u ⊢ fupd S (dec D) E E (invU N r u) :=
+  (wand_intro sep_elim_left).trans (invU_alloc_self u hN hS)
+
+/-- The accessor: opening yields the interpretation `D r u` of the name (`invAt_acc`). -/
+theorem invU_acc (u : U (Carrier B GF r)) (hS : NSet.Subset (nspace r N) S)
+    (hE : NSet.Subset (nspace r N) E) :
+    invU N r u ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
+      iprop(D r u ∗ (D r u -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
+  invAt_acc (.inr u) hS hE
+
+/-! ## Handles and floors
 
 A handle is a tag of some name of its namespace, so the point world of the tag of one name
-(`World.tagPoint`) owns the handle of that tag's body. -/
+(`World.tagPoint`) owns the handle. The truncation below `r` erases the registry cells of rank
+`r`, so the floor at `r` of a proposition that owns a tag of a name of rank `r` is `False`
+(`floor_of_entails_exists_tag`, `Model/InvTower/Below.lean`). -/
 
-/-- The tag of a name `i ∈ N` carrying the representative of `P` gives the handle `invP N P`. -/
-theorem invP_of_tagAt [HasRank P r] {i : Name} (hi : N i) :
-    tagAt r i (.inl (repr r P)) ⊢ invP N P := by
-  unfold invP inv
+/-- The tag of a name `i ∈ N` with the label `x` gives the handle `invAt N r x`. -/
+theorem invAt_of_tagAt {i : Name} (hi : N i) : tagAt r i x ⊢ invAt N r x := by
+  unfold invAt inv
   iintro #H
   iexists (r, i)
   isplitr
   · ipureintro; exact ⟨rfl, hi⟩
   · iapply tag_mk.2; iexact H
 
-/-- The handle `invP N P` holds at the point world of its label at a name `i ∈ N`. -/
-theorem invP_holds_cell [HasRank P r] {i : Name} (hi : N i) :
-    (invP N P).holds (World.tagPoint r i (.inl (repr r P))) :=
-  invP_of_tagAt hi _ tagAt_holds_point
+/-- The handle `invAt N r x` holds at the point world of its label at a name `i ∈ N`. -/
+theorem invAt_holds_cell {i : Name} (hi : N i) : (invAt N r x).holds (World.tagPoint r i x) :=
+  invAt_of_tagAt hi _ tagAt_holds_point
 
-/-! ## Invariants of a name of the signature -/
-
-/-- The invariant of the name `u` of rank `r` in the namespace `N`; its body is
-`D r u` for the interpretation `D` of the world satisfaction it is opened against. -/
-def invU (N : Name → Prop) (r : I) (u : U (Carrier B GF r)) : IProp I B GF :=
-  inv (nspace r N) ⟨r, .inr u⟩
-
-/-- The invariant handle is persistent. -/
-instance invU_persistent (u : U (Carrier B GF r)) : Persistent (invU (B := B) N r u) :=
-  inv_persistent _ _
-
-/-- The invariant handle of a name of rank `r` has rank `Rank.succ r`. -/
-instance HasRank.invU {t : I} (u : U (Carrier B GF r)) [e : RankEq (Rank.succ r) t] :
-    HasRank (NoStepIndex.invU (B := B) N r u) t :=
-  ⟨e.eq ▸ fits_inv (nspace_subset_below (Rank.lt_succ r))⟩
-
-/-- Allocation from the interpretation `D r u` of the label. -/
-theorem invU_alloc (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
-    (hS : NSet.Subset (nspace r N) S) : D r u ⊢ fupd S (dec D) E E (invU N r u) :=
-  inv_alloc (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩)
-    (nspace_fresh hN hS _)
-
-/-- The accessor: opening yields the interpretation `D r u` of the label. -/
-theorem invU_acc (u : U (Carrier B GF r)) (hS : NSet.Subset (nspace r N) S)
-    (hE : NSet.Subset (nspace r N) E) :
-    invU N r u ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
-      iprop(D r u ∗ (D r u -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
-  inv_acc (S := S) (d := dec D) (E := E) (N := nspace r N) (c := ⟨r, .inr u⟩) hS hE
-
-/-! ## Names in a namespace of a rank, and labels that depend on them -/
-
-/-- An invariant in a namespace of rank `r` is a tag at a name `(r, i)` with `i` in the
-namespace: the rank of the name is known, only its local name is hidden. -/
-theorem inv_nspace (c : Label I B GF U) :
-    inv (PROP := IProp I B GF) (nspace r N) c ⊣⊢ iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) c) := by
-  unfold inv
-  constructor
-  · iintro ⟨%k, %hk, #Ht⟩
-    obtain ⟨s, i⟩ := k
-    obtain ⟨hs, hi⟩ := hk
-    cases hs
-    iexists i
-    isplitr
-    · ipureintro; exact hi
-    · iexact Ht
-  · iintro ⟨%i, %hi, #Ht⟩
-    iexists (r, i)
-    isplitr
-    · ipureintro; exact ⟨rfl, hi⟩
-    · iexact Ht
-
-/-- An invariant with a native body is a tag at a name `(r, i)` with `i` in the namespace. -/
-theorem invP_nspace [HasRank P r] :
-    invP N P ⊣⊢ iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inl (repr r P)⟩) :=
-  inv_nspace _
-
-/-- An invariant of a name of the signature is a tag at a name `(r, i)` with `i` in the
-namespace. -/
-theorem invU_nspace (u : U (Carrier B GF r)) :
-    invU N r u ⊣⊢ iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inr u⟩) :=
-  inv_nspace _
-
-/-- Name-dependent allocation of a name of the signature: a fresh name `(r, i)` with `i` in the
-namespace `N` is registered with the name `u i` of the signature, which may mention the local
-name `i` itself; the body `D r (u i)` is established after the name and its tag are known. -/
-theorem invU_alloc_dep (u : Name → U (Carrier B GF r)) (hN : NSet.Infinite N)
-    (hS : NSet.Subset (nspace r N) S) :
-    (∀ i, ⌜N i⌝ -∗ Registry.tag (r, i) ⟨r, .inr (u i)⟩ -∗ D r (u i)) ⊢
-      fupd S (dec D) E E iprop(∃ i, ⌜N i⌝ ∗ Registry.tag (r, i) ⟨r, .inr (u i)⟩) := by
-  have h := inv_alloc_dep (S := S) (d := dec D) (E := E) (N := nspace r N)
-    (fun k => ⟨r, .inr (u k.2)⟩) (nspace_fresh_dep hN hS fun i => .inr (u i))
-  refine Entails.trans ?_ (h.trans (fupd_mono ?_))
-  · show _ ⊢ ∀ k, ⌜nspace r N k⌝ -∗ Registry.tag k ⟨r, .inr (u k.2)⟩ -∗ D r (u k.2)
-    iintro Hd %k %hk Ht
-    obtain ⟨s, i⟩ := k
-    obtain ⟨hs, hi⟩ := hk
-    cases hs
-    iapply Hd $$ %i %hi Ht
-  · iintro ⟨%k, %hk, #Ht⟩
-    obtain ⟨s, i⟩ := k
-    obtain ⟨hs, hi⟩ := hk
-    cases hs
-    iexists i
-    isplitr
-    · ipureintro; exact hi
-    · iexact Ht
-
-/-- **Allocation from the handle.** The invariant of a name of the signature from an
-interpretation that may use the handle of that invariant: the name is registered first, and the
-body is established with its tag at hand (`invU_alloc_dep` at a constant label). No mask is asked
-for. -/
-theorem invU_alloc_self (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
-    (hS : NSet.Subset (nspace r N) S) :
-    (invU N r u -∗ D r u) ⊢ fupd S (dec D) E E (invU N r u) := by
-  refine Entails.trans ?_ ((invU_alloc_dep (D := D) (E := E) (fun _ => u) hN hS).trans
-    (fupd_mono (invU_nspace u).2))
-  iintro Hd %i %hi #Ht
-  iapply Hd
-  iapply (invU_nspace u).2
-  iexists i
-  isplitr
-  · ipureintro; exact hi
-  · iexact Ht
-
-/-! ## Handles and floors
-
-The truncation below `r` erases the registry cells of rank `r`, so the floor at `r` of a
-proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`,
-`Model/InvTower/Below.lean`). The handle of an invariant whose body has the rank `r` is
-such a proposition. -/
-
-/-- The handle of an invariant whose body has the rank `r` owns a tag of a name of rank `r`. -/
-theorem invP_entails_exists_tag [HasRank P r] :
-    invP N P ⊢ ∃ (k : IName I) (c : Label I B GF U), ⌜k.1 = r⌝ ∧ Registry.tag k c := by
-  iintro Hinv
-  icases invP_nspace.1 $$ Hinv with ⟨%i, -, #Ht⟩
-  iexists (r, i), _
+/-- **The floor at `r` of the handle of an invariant at a label of rank `r` is `False`.** Storing
+a handle as its floor at the rank of its label is possible and useless. -/
+theorem floor_invAt : floor r (invAt N r x) ⊢ iprop(False) := by
+  refine floor_of_entails_exists_tag ?_
+  unfold invAt inv
+  iintro ⟨%k, %hk, #Ht⟩
+  iexists k, _
   isplit
-  · ipureintro; rfl
+  · ipureintro; exact hk.1
   · iexact Ht
 
-/-- **The floor at `r` of the handle of an invariant of rank `r` is `False`.** Storing a handle
-as its floor at the rank of its body is possible and useless. -/
-theorem floor_invP [HasRank P r] : floor r (invP N P) ⊢ iprop(False) :=
-  floor_of_entails_exists_tag invP_entails_exists_tag
-
-/-- The unit world owns no label. -/
-theorem tagAt_not_holds_unit {i : Name} {x : LabelAt B GF U r} :
-    ¬(tagAt r i x).holds (unit : World I B GF) := fun h => by
-  have h₁ := (World.ord_iff.mp h.2).2 r
-  rw [World.point_snd_self, World.unit_snd, ← GhostIn.inj_unit (F := Over U RegF)] at h₁
-  have h₂ := GhostIn.ord_of_inj_ord (F := Over U RegF) (GF := GF) h₁ i
-  rw [Slots.single_self] at h₂
-  exact Cell.not_tag_ord_unit x h₂
-
-/-- **The handle of an invariant of rank `r` does not fit at `r`** (for a nonempty namespace): it
-holds at the point world of its tag (`invP_holds_cell`) and not at the unit world, which owns no
-label (`tagAt_not_holds_unit`). -/
-theorem not_fits_invP [HasRank P r] (hN : ∃ i, N i) : ¬Fits r (invP N P) := by
+/-- **The handle of an invariant at a label of rank `r` does not fit at `r`** (for a nonempty
+namespace): it holds at the point world of its tag (`invAt_holds_cell`) and not at the unit
+world, which owns no label (`tagAt_not_holds_unit`). -/
+theorem not_fits_invAt (hN : ∃ i, N i) : ¬Fits r (invAt N r x) := by
   obtain ⟨i, hi⟩ := hN
-  refine not_fits_of_point (invP_holds_cell hi) fun hu => ?_
-  have hE : invP N P ⊢ ∃ j, tagAt r j (.inl (repr r P)) :=
-    invP_nspace.1.trans (exists_mono fun _ => sep_elim_right.trans tag_mk.1)
-  obtain ⟨j, hj⟩ := Pred.exists_holds.mp (hE _ hu)
-  exact tagAt_not_holds_unit hj
+  refine not_fits_of_point (invAt_holds_cell hi) fun hu => ?_
+  obtain ⟨k, hk⟩ := Pred.exists_holds.mp hu
+  have h : iprop(⌜nspace r N k⌝ ∗ tag k ⟨r, x⟩) ⊢ tagAt r k.2 x := sep_elim_right.trans and_elim_r
+  exact tagAt_not_holds_unit (h _ hk)
 
 end
-
-section level
-
-variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
-  {D : (r : I) → U (Carrier B GF r) → IProp I B GF}
-  {N : Name → Prop} {P : IProp I B GF} {E : NSet (IName I)} {r b : I}
-
-/-- Allocation at a level: the body `P`, of a rank `r` below the level `b`, gives the invariant
-`invP N P` over the names below `b`, at the decoder `dec D`, for a namespace with infinitely many
-names (`invP_alloc`). -/
-theorem invP_alloc_level [HasRank P r] (h : r < b) (hN : NSet.Infinite N) :
-    P ⊢ fupd (below b) (dec D) E E (invP N P) :=
-  invP_alloc hN (nspace_subset_below h)
-
-/-- The accessor at a level: opening `invP N P`, of a rank `r` below the level `b`, over the names
-below `b`, at the decoder `dec D`, at a mask `E` that contains its names, yields the body `P` and a
-way to close it with `P` (`invP_acc`). -/
-theorem invP_acc_level [HasRank P r] (h : r < b) (hE : NSet.Subset (nspace r N) E) :
-    invP N P ⊢ fupd (below b) (dec D) E (NSet.diff E (nspace r N))
-      iprop(P ∗ (P -∗ fupd (below b) (dec D) (NSet.diff E (nspace r N)) E emp)) :=
-  invP_acc (nspace_subset_below h) hE
-
-end level
 
 end NoStepIndex
 
