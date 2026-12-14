@@ -2,64 +2,29 @@ import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # Simulation into generalized parameterized coinduction
 
-Three ways to show that the image of a fixed point under a map `ρ : L₁ → L₂` between complete
-lattices is below a judgment `gpaco F₂ clo₂ r g` (`ProgramLogic/Coinduction/GPaco.lean`):
+Two ways to show that the image of a fixed point under a map `ρ : L₁ → L₂` between complete
+lattices is below a judgment `gpaco F₂ clo₂ r g` (`ProgramLogic/Coinduction/GPaco.lean`), for a
+left adjoint `ρ` (a Galois connection `ρ x ≤ y ↔ x ≤ ρ' y`, `GaloisConnection ρ ρ'` of
+`Model/Order/Lattice.lean`) that maps the closure `clo₁` into `clo₂`:
 
-* **From a greatest fixed point** (`gfp_sim`): it is enough that the image of one unfolding of
-  `gfp F₁` is below the judgment at every guarded hypothesis `g'` that contains the image of
-  `gfp F₁` (and `g`). No property of `ρ` is needed; `gfp_sim_param` is the parametric form,
-  with one step of `F₁` simulated into `gpaco F₂ clo₂ r (ρ x)` for every `x`.
-* **From another `gpaco`** (`gpaco_sim`): for a left adjoint `ρ` (a Galois connection
-  `ρ x ≤ y ↔ x ≤ ρ' y`, `GaloisConnection ρ ρ'` of `NoStepIndex/Model/Order/Lattice.lean`) that
-  maps the closure `clo₁` into `clo₂` and one step of `F₁` into `gpaco F₂ clo₂ r₂ (ρ x)`, the
-  image of `gpaco F₁ clo₁ r₁ g₁` is below `gpaco F₂ clo₂ r₂ g₂` as soon as the image of `r₁` is
-  below the target and the image of `g₁` below `g₂`.
-* **From a `gpaco` at the empty hypotheses** (`gpaco_bot_sim`): for a left adjoint `ρ` that maps
-  `clo₁` into `clo₂`, the image of `P = gpaco F₁ clo₁ ⊥ ⊥` is below `gpaco F₂ clo₂ r g` if the
-  image of one step from `P` itself is below the judgment at every guarded hypothesis `g'` that
-  contains the image of `P` (and `g`).
+* **From another `gpaco`** (`gpaco_sim`): if `ρ` maps one step of `F₁` into
+  `gpaco F₂ clo₂ r₂ (ρ x)`, the image of `gpaco F₁ clo₁ r₁ g₁` is below `gpaco F₂ clo₂ r₂ g₂` as
+  soon as the image of `r₁` is below the target and the image of `g₁` below `g₂`. The step is
+  simulated *parametrically*, from every `x`.
+* **From a `gpaco` at the empty hypotheses** (`gpaco_bot_sim`): the image of
+  `P = gpaco F₁ clo₁ ⊥ ⊥` is below `gpaco F₂ clo₂ r g` if the image of one step from `P` itself
+  is below the judgment at every guarded hypothesis `g'` that contains the image of `P` (and `g`).
+  The step is simulated from the fixed point only, and **the closure need not be compatible with
+  the step**: `gpaco F₁ clo₁ ⊥ ⊥` is below the closure of one step from itself
+  (`gpaco_bot_le_rclo_step`), whatever the closure is.
 
-The first needs the source to be a plain greatest fixed point and nothing of `ρ`. The second
-works for any hypotheses of the source, but the step is simulated *parametrically*, from every
-`x`. The third is the first for a source that is taken up to a closure: the step is simulated
-from the fixed point only, and **the closure need not be compatible with the step** (the source
-need not be the greatest fixed point of `F₁`): `gpaco F₁ clo₁ ⊥ ⊥` is the closure of one step
-from itself (`gpaco_bot_le_rclo_step`), whatever the closure is. This is the form linking has:
-an operation of an interface is implemented for the continuations that are the client's own
-judgment, not for arbitrary ones (`pwp_bot_sim`, and through it `pwp_link_frame` against every
-interface and `pwp_link` against every interface that is monotone in the mask, in
-`NoStepIndex/ProgramLogic/Judgment/WeakestPre.lean`). -/
+The second at the identity is the closing theorem of the program logic
+(`gpaco_bot_le_gpaco_bot_of_apply_le`; `docs/consistent-knowledge.md`, §1.7). -/
 
 namespace NoStepIndex
 namespace Lattice
 
 variable {L₁ L₂ : Type _} [CompleteLattice L₁] [CompleteLattice L₂]
-
-/-! ## From a greatest fixed point -/
-
-section gfpSim
-
-variable {F₁ : L₁ → L₁} {F₂ clo₂ : L₂ → L₂} {ρ : L₁ → L₂} {r g : L₂}
-
-/-- **Simulation from a greatest fixed point.** The image of `gfp F₁` is below
-`gpaco F₂ clo₂ r g` if the image of one unfolding of `gfp F₁` is below `gpaco F₂ clo₂ r g'` for
-every `g' ≥ g` that contains the image of `gfp F₁`. (`gpaco_cofix` with the image of `gfp F₁` as
-the candidate, and `gfp F₁ = F₁ (gfp F₁)`.) -/
-theorem gfp_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
-    (h : ∀ g', g ≤ g' → ρ (gfp F₁) ≤ g' → ρ (F₁ (gfp F₁)) ≤ gpaco F₂ clo₂ r g') :
-    ρ (gfp F₁) ≤ gpaco F₂ clo₂ r g :=
-  gpaco_cofix hF₂ hclo₂ fun g' hg hl =>
-    le_trans (le_of_eq (congrArg ρ (gfp_unfold hF₁))) (h g' hg hl)
-
-/-- **Simulation from a greatest fixed point, parametric form.** If one step of `F₁` from any
-`x` is simulated into `gpaco F₂ clo₂ r (ρ x)`, the image of `gfp F₁` is below
-`gpaco F₂ clo₂ r g`, for every `g`. -/
-theorem gfp_sim_param (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
-    (h : ∀ x, ρ (F₁ x) ≤ gpaco F₂ clo₂ r (ρ x)) : ρ (gfp F₁) ≤ gpaco F₂ clo₂ r g :=
-  gfp_sim hF₁ hF₂ hclo₂ fun _ _ hl =>
-    le_trans (h _) (gpaco_monotone hF₂ (le_refl r) hl)
-
-end gfpSim
 
 /-! ## From another `gpaco` -/
 
@@ -138,7 +103,7 @@ theorem gpaco_bot_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ :
 
 end gpacoBotSim
 
-/-! ## Closing -/
+/-! ## Simulation at the identity -/
 
 section closing
 
@@ -146,24 +111,16 @@ variable {P : Type _} [CompleteLattice P]
 
 /-- **Coinductive closing.** `F` is the step of a judgment with extra moves and `F₀` the plain
 step, and both judgments are taken up to a closure `clo` (`gpaco`,
-`NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`). If one step of `F` from the judgment of `F` is a judgment
+`ProgramLogic/Coinduction/GPaco.lean`). If one step of `F` from the judgment of `F` is a judgment
 of `F₀` under every guarded hypothesis that contains the judgment of `F`, then the judgment of `F`
-is a judgment of `F₀`. It is simulation at the identity (`gpaco_bot_sim`). Under a change of
-world, a left adjoint in place of the identity, it is the linking theorem of the program logic
-(`pwp_bot_sim`, `pwp_link`), where the hypothesis is what an implementation of an interface
-proves. -/
+is a judgment of `F₀`. It is simulation at the identity (`gpaco_bot_sim`), and it closes a
+consistent knowledge (`Lattice.Consistent.sound`, `ProgramLogic/Coinduction/Closing.lean`). -/
 theorem gpaco_bot_le_gpaco_bot_of_apply_le {F F₀ clo : P → P} (hF : Monotone F)
     (hF₀ : Monotone F₀) (hclo : Monotone clo)
     (h : ∀ g, gpaco F clo ⊥ ⊥ ≤ g → F (gpaco F clo ⊥ ⊥) ≤ gpaco F₀ clo ⊥ g) :
     gpaco F clo ⊥ ⊥ ≤ gpaco F₀ clo ⊥ ⊥ :=
   gpaco_bot_sim (ρ := id) (ρ' := id) hF hF₀ hclo (fun _ _ => Iff.rfl) (fun _ => le_refl _)
     fun g _ hg => h g hg
-
-/-- The plain case of the coinductive closing: no closure, and at the judgment `gfp F` every
-step of `F` is one step of `F₀`. -/
-theorem gfp_le_gfp_of_apply_le {F F₀ : P → P} (hF : Monotone F)
-    (h : F (gfp F) ≤ F₀ (gfp F)) : gfp F ≤ gfp F₀ :=
-  gfp_coind (le_trans (gfp_unfold_le hF) h)
 
 end closing
 

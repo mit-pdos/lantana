@@ -9,11 +9,9 @@ logic and for any `PROP`. The weakest precondition of a closed program is a fixe
 step functional of the program (`pwp_empty_fp`, `NoStepIndex/ProgramLogic/Judgment/Judgment.lean`), and every
 statement here is a law of such a fixed point (`wpPre_fp_*`, `NoStepIndex/ProgramLogic/Judgment/Core.lean`):
 
-* preservation: `wptp_step`, `wptp_steps` (`n` steps), `wptp_erasedSteps` (the reflexive
-  transitive closure);
+* preservation: `wptp_step`, `wptp_steps` (`n` steps);
 * progress: `wptp_progress`, `wptp_progress_steps` (every thread is a value or reducible);
-* results: `wptp_result` (the main thread's postcondition once it is a value) and
-  `wptp_postconditions` (every value's postcondition).
+* results: `wptp_postconditions` (the postcondition of every thread that is a value).
 
 The extraction of the pure facts from the masked update needs a model and is not done here.
 Progress ends at the empty mask: a non-value's weakest precondition opens the masked update to
@@ -105,14 +103,6 @@ theorem wptp_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List O
       fupd S d S S iprop(∃ nt, stateInterp σ' ∗ wptp S d es' (Φs ++ List.replicate nt forkPost)) :=
   wptp_steps_aux h
 
-/-- Preservation along the reflexive transitive closure of the thread-pool step relation. -/
-theorem wptp_erasedSteps {es es' : List Expr} {σ σ' : State} {Φs : List (Val → PROP)}
-    (h : (es, σ) -·->ₜₚ* (es', σ')) :
-    stateInterp σ ∗ wptp S d es Φs ⊢
-      fupd S d S S iprop(∃ nt, stateInterp σ' ∗ wptp S d es' (Φs ++ List.replicate nt forkPost)) :=
-  have ⟨_, _, h⟩ := (erasedStep_nSteps _ _).1 h
-  wptp_steps h
-
 /-! ## Progress -/
 
 /-- A thread's weakest precondition makes it a value or reducible in the current state. The
@@ -155,23 +145,6 @@ theorem wptp_progress_steps {n : Nat} {es es' : List Expr} {σ σ' : State} {obs
   iexact H
 
 /-! ## Results -/
-
-/-- Once the main thread is a value, its postcondition holds (with the state interpretation of
-the final state). -/
-theorem wptp_result {n : Nat} {es es' : List Expr} {σ σ' : State} {obs : List Obs} {v : Val}
-    {Φ : Val → PROP} {Φs : List (Val → PROP)}
-    (h : (es, σ) -<obs>->ₜₚ^[n] (ofVal v :: es', σ')) :
-    stateInterp σ ∗ wptp S d es (Φ :: Φs) ⊢ fupd S d S S iprop(stateInterp σ' ∗ Φ v) := by
-  iintro H
-  imod wptp_steps h $$ H with ⟨%nt, HSI, H⟩
-  rw [List.cons_append]
-  icases bigSepL2_cons.1 $$ H with ⟨Hwp, -⟩
-  imod (wpPre_fp_value (W := fun a => pwp S d ∅ ⊥ a.1 a.2.1 a.2.2) pwp_empty_fp).1 $$ Hwp
-    with HΦ
-  imodintro
-  isplitl [HSI]
-  · iexact HSI
-  · iexact HΦ
 
 /-- The postconditions of the threads that are values. -/
 theorem wptp_postconditions {es : List Expr} {Φs : List (Val → PROP)} :

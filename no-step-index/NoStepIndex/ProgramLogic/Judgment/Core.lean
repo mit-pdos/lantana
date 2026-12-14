@@ -7,10 +7,8 @@ import Iris.ProgramLogic.Language
 This file is the layer below the weakest precondition of the development, `gwp` and its
 abbreviation `pwp` (`NoStepIndex/ProgramLogic/Judgment/Judgment.lean`), and below the total weakest
 precondition `twp` (`NoStepIndex/ProgramLogic/Judgment/Total/Judgment.lean`). It contains the step functional
-`wpPre S d` over a domain `S` of invariant names at a decoder `d`
-(`docs/ordinal-semantic-levels-for-higher-order-separation-logic.md`, §5, and
-`docs/positive-recursion-and-wp-inside-invariants.md`, §1 and §6): the step functional of
-Iris's weakest precondition with every later modality dropped. With it:
+`wpPre S d` over a domain `S` of invariant names at a decoder `d`: the step functional of Iris's
+weakest precondition with every later modality dropped. With it:
 
 * its monotonicity in the family (`wpPre_mono`), in the world (`wpPre_mono_world`) and in the
   world and the postcondition at once (`wpPre_mono_world_post`), and the absorption of a masked
@@ -197,8 +195,7 @@ theorem wpPre_bind (ctx : Expr → Expr) [Context ctx] {W' : NSet Nm × Expr × 
 
 /-- A pure, deterministic step that forks no thread, into any family: the reduct, after a masked
 update, at the same mask. The rule of a pure step of a fixed point or a pre-fixed point
-(`wpPre_fp_pure_step`), of `twp` (`twp_lift_pure_det_step`) and of `gwp`
-(`gwp_lift_pure_det_step`) is this one, folded. -/
+(`wpPre_fp_pure_step`) and of `gwp` (`gwp_lift_pure_det_step`) is this one, folded. -/
 theorem wpPre_lift_pure_det_step [Inhabited State] {e₁ e₂ : Expr} {Φ : Val → PROP}
     (hsafe : ∀ σ, Reducible (e₁, σ))
     (hdet : ∀ {σ₁ obs e₂' σ₂ efs}, (e₁, σ₁) -<obs>-> (e₂', σ₂, efs) →

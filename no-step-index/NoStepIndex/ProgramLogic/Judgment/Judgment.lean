@@ -36,7 +36,7 @@ call specification (`CallSpec.iface`; the rule of a call is `CallSpec.gwp_call_l
 composable.
 
 **Coinduction.** `gwp_base` uses the hypothesis `r`; a step (`gwp_step`, `wpPre_gwp`,
-`iface_gwp`, `gwp_lift_step`, `gwp_pure_step`) makes `g` usable. `gwp_cofix` adds a candidate to
+`iface_gwp`, `gwp_pure_step`) makes `g` usable. `gwp_cofix` adds a candidate to
 `g` while proving it, with a Lean-level hypothesis that survives any modality
 (`gwp_cofix_indexed` for an indexed family); `gwp_acc` adds a loop head to `g` inside a proof,
 and `gwp_coind_step` is coinduction on the step. For `pwp`: `pwp_pcoind`, `pwp_coind_bot`, and
@@ -103,26 +103,14 @@ abbrev pwp (S : NSet Nm) (d : K → PROP) (J : Iface PROP Nm Expr Val)
     PROP :=
   gwp S d J ⊥ X E e Φ
 
-section gupaco
-
-variable {r g : NSet Nm × Expr × (Val → PROP) → PROP}
-
-omit [BIAffine PROP] in
-/-- `gwp`, as a family, is `gpaco`. -/
-theorem gwp_eq_gpaco :
-    (fun a => gwp S d J r g a.1 a.2.1 a.2.2) = Lattice.gpaco (wpStep S d J) (wpClo S d) r g :=
-  rfl
-
-end gupaco
-
 /-! ## Rules at all hypotheses
 
 These hold against every interface and at all hypotheses. -/
 
 section gwp
 
-variable {r g r' g' : NSet Nm × Expr × (Val → PROP) → PROP} {E E' E₁ E₂ : NSet Nm}
-  {e e₁ e₂ : Expr} {v : Val} {Φ Ψ : Val → PROP} {R : PROP}
+variable {r g r' g' : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet Nm}
+  {e e₁ e₂ : Expr} {v : Val} {Φ Ψ : Val → PROP}
 
 omit [BIAffine PROP] in
 /-- The hypothesis usable at once. -/
@@ -237,21 +225,6 @@ theorem gwp_strong_mono (hE : NSet.Subset E₁ E₂) :
       iexact Hv
   · iexact HK
 
-/-- Bind, with a smaller mask for the inner expression. -/
-theorem gwp_bind_strong (ctx : Expr → Expr) [Context ctx] (hE : NSet.Subset E' E) :
-    gwp S d J r g E' e Ψ ∗ (∀ v, Ψ v -∗ gwp S d J r g E (ctx (ofVal v)) Φ) ⊢
-      gwp S d J r g E (ctx e) Φ := by
-  iintro ⟨H, HK⟩
-  iapply gwp_bind_wand ctx
-  isplitl [H]
-  · iapply gwp_weaken hE (Ψ := Ψ)
-    isplitl [H]
-    · iexact H
-    · iintro %v Hv
-      imodintro
-      iexact Hv
-  · iexact HK
-
 /-- Monotonicity in the postcondition. -/
 theorem gwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : gwp S d J r g E e Φ ⊢ gwp S d J r g E e Ψ := by
   iintro H
@@ -293,64 +266,6 @@ theorem gwp_wand : gwp S d J r g E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ gwp S d 
     iapply HK
     iexact Hv
 
-/-- Framing on the left. -/
-theorem gwp_frame_left : R ∗ gwp S d J r g E e Φ ⊢ gwp S d J r g E e fun v => iprop(R ∗ Φ v) := by
-  iintro ⟨HR, H⟩
-  iapply gwp_wand
-  isplitl [H]
-  · iexact H
-  · iintro %v Hv
-    isplitl [HR]
-    · iexact HR
-    · iexact Hv
-
-/-- Framing on the right. -/
-theorem gwp_frame_right : gwp S d J r g E e Φ ∗ R ⊢ gwp S d J r g E e fun v => iprop(Φ v ∗ R) := by
-  iintro ⟨H, HR⟩
-  iapply gwp_wand
-  isplitl [H]
-  · iexact H
-  · iintro %v Hv
-    isplitl [Hv]
-    · iexact Hv
-    · iexact HR
-
-omit [BIAffine PROP] in
-/-- The non-value case of a step of the program, as an introduction rule: the reduct and the
-forked threads may use the guarded hypothesis at once. -/
-theorem gwp_lift_step (h : toVal e = none) :
-    (∀ σ, stateInterp σ -∗ fupd S d E NSet.empty
-      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d NSet.empty E iprop(stateInterp σ₂ ∗ gwp S d J g g E e₂ Φ ∗
-          [∗list] ef ∈ efs, gwp S d J g g S ef forkPost))) ⊢ gwp S d J r g E e Φ :=
-  (BiEntails.of_eq (wpPre_of_toVal_none h)).2.trans wpPre_gwp
-
-/-- A step into a value, with the masks unchanged; the forked threads may use the guarded
-hypothesis at once. -/
-theorem gwp_lift_atomic_step (h : toVal e = none) :
-    (∀ σ, stateInterp σ -∗ fupd S d E E
-      iprop(⌜Reducible (e, σ)⌝ ∗ ∀ obs e₂ σ₂ efs, ⌜(e, σ) -<obs>-> (e₂, σ₂, efs)⌝ -∗
-        fupd S d E E iprop(stateInterp σ₂ ∗ (∃ v, ⌜toVal e₂ = some v⌝ ∗ Φ v) ∗
-          [∗list] ef ∈ efs, gwp S d J g g S ef forkPost))) ⊢ gwp S d J r g E e Φ := by
-  refine Entails.trans ?_ (gwp_lift_step h)
-  iintro H %σ HSI
-  imod H $$ HSI with ⟨%hred, H⟩
-  imod fupd_mask_subset (S := S) (d := d) (NSet.empty_subset E) with Hclose
-  imodintro
-  isplitr
-  · ipureintro; exact hred
-  iintro %obs %e₂ %σ₂ %efs %hstep
-  imod Hclose
-  imod H $$ %obs %e₂ %σ₂ %efs %hstep with ⟨HSI, ⟨%v, %hv, HΦ⟩, Hefs⟩
-  imodintro
-  isplitl [HSI]
-  · iexact HSI
-  isplitl [HΦ]
-  · obtain rfl := coe_of_toVal_eq_some hv
-    iapply gwp_value
-    iexact HΦ
-  · iexact Hefs
-
 /-- A pure, deterministic step that forks no thread; the reduct may use the guarded hypothesis
 at once. -/
 theorem gwp_lift_pure_det_step [Inhabited State] (hsafe : ∀ σ, Reducible (e₁, σ))
@@ -380,12 +295,6 @@ theorem gwp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n + 1] 
   | succ n ih =>
     cases hpure with
     | tail y first last => exact (gwp_pure_step (r := g) last).trans (ih first)
-
-/-- A nonempty sequence of pure steps, as given by an instance of `PureExec`; the reduct may use
-the guarded hypothesis at once. -/
-theorem gwp_pure_exec [Inhabited State] {φ : Prop} {n : Nat} [h : PureExec φ (n + 1) e₁ e₂]
-    (hφ : φ) : gwp S d J g g E e₂ Φ ⊢ gwp S d J r g E e₁ Φ :=
-  gwp_pure_steps (h.pureExec hφ)
 
 omit [BIAffine PROP] in
 /-- Monotonicity in the interface: a larger interface (one that includes the operations of the
@@ -431,9 +340,9 @@ end gwpProofMode
 /-! ## Coinduction
 
 `gwp_cofix` is `Lattice.gpaco_cofix`: a candidate family `l` is added to the guarded hypothesis
-while it is proved. Its hypotheses on the new guarded hypothesis `g'` are Lean-level
+while it is proved. Its hypotheses on the larger guarded hypothesis `g'` are Lean-level
 entailments, which survive any modality (for instance one whose introduction rule asks every
-hypothesis of the context to have a rank); `gwp_coind` is its form in the proof mode. -/
+hypothesis of the context to have a rank). -/
 
 section coind
 
@@ -467,37 +376,6 @@ theorem gwp_cofix_indexed {A : Type _} {I : A → PROP} {E : A → NSet Nm} {e :
   refine exists_elim fun y => pure_elim_left fun ha => ?_
   subst ha
   exact h g' hg (fun z => (hl z).trans (hl' _)) y
-
-/-- **Coinduction in the proof mode**: the configurations `(E x, e x, Φ x)` under `I x` satisfy
-`gwp` with the guarded hypothesis `g` if they do with every guarded hypothesis `g'` that
-contains `g` and themselves (`gwp_cofix_indexed`). -/
-theorem gwp_coind {A : Type _} {I : A → PROP} {E : A → NSet Nm} {e : A → Expr}
-    {Φ : A → Val → PROP} :
-    □ (∀ g' : NSet Nm × Expr × (Val → PROP) → PROP, □ (∀ a, g a -∗ g' a) -∗
-        □ (∀ x, I x -∗ g' (E x, e x, Φ x)) -∗ ∀ x, I x -∗ gwp S d J r g' (E x) (e x) (Φ x)) ⊢
-      ∀ x, I x -∗ gwp S d J r g (E x) (e x) (Φ x) := by
-  suffices h : ∀ P : PROP, (P ⊢ ∀ g' : NSet Nm × Expr × (Val → PROP) → PROP,
-      □ (∀ a, g a -∗ g' a) -∗ □ (∀ x, I x -∗ g' (E x, e x, Φ x)) -∗
-        ∀ x, I x -∗ gwp S d J r g' (E x) (e x) (Φ x)) →
-      □ P ⊢ ∀ x, I x -∗ gwp S d J r g (E x) (e x) (Φ x) from h _ .rfl
-  intro P hP
-  have key := gwp_cofix_indexed (S := S) (d := d) (J := J) (r := r) (g := g)
-    (I := fun x => iprop(□ P ∗ I x)) (E := E) (e := e) (Φ := Φ) fun g' hg hl x => by
-      iintro ⟨#HP, HI⟩
-      iapply hP $$ HP %g' [] [] %x HI
-      · iintro !> %a Ha
-        iapply hg a
-        iexact Ha
-      · iintro !> %z HI
-        iapply hl z
-        isplitl []
-        · iexact HP
-        · iexact HI
-  iintro #HP %x HI
-  iapply key x
-  isplitl []
-  · iexact HP
-  · iexact HI
 
 omit [BIAffine PROP] in
 /-- Coinduction on the step, in the strong form: a family `Y` whose configurations take one step
@@ -564,13 +442,6 @@ theorem pwp_coind_bot (h : ∀ a, X a ⊢ wpStep S d J X a) : X (E, e, Φ) ⊢ p
   pwp_coind fun a => (h a).trans (wpStep_mono (fun _ => or_intro_l.trans or_intro_r) a)
 
 omit [BIAffine PROP] in
-/-- Strong coinduction at the empty hypothesis: the candidate may fall back on `pwp` itself. -/
-theorem pwp_coind_bot_strong
-    (h : ∀ a, X a ⊢ wpStep S d J (fun a => iprop(X a ∨ pwp S d J ⊥ a.1 a.2.1 a.2.2)) a) :
-    X (E, e, Φ) ⊢ pwp S d J ⊥ E e Φ :=
-  pwp_coind fun a => (h a).trans (wpStep_mono (fun _ => or_intro_r) a)
-
-omit [BIAffine PROP] in
 /-- `pwp` is monotone in its coinduction hypothesis. -/
 theorem pwp_mono_hyp (h : ∀ a, X a ⊢ Y a) : pwp S d J X E e Φ ⊢ pwp S d J Y E e Φ :=
   gwp_hyp_mono (fun _ => .rfl) h
@@ -596,14 +467,6 @@ omit [BIAffine PROP] in
 theorem pwp_of_bot : pwp S d J ⊥ E e Φ ⊢ pwp S d J X E e Φ :=
   pwp_mono_hyp fun _ => false_elim
 
-omit [BIAffine PROP] in
-/-- `pwp` with the weakest precondition at the empty hypothesis as its hypothesis is the weakest
-precondition at the empty hypothesis. -/
-theorem pwp_idem :
-    pwp S d J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) E e Φ ⊢ pwp S d J ⊥ E e Φ :=
-  pwp_acc (Y := fun a => pwp S d J (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) a.1 a.2.1 a.2.2)
-    fun _ => pwp_mono_hyp fun _ => pwp_of_bot.trans or_intro_r
-
 end coind
 
 /-! ## The weakest precondition with a coinduction hypothesis
@@ -612,11 +475,10 @@ end coind
 here are the forms that differ from those: a step of the program or an operation of the interface
 into `X` or `pwp` (`wpPre_pwp`, `iface_pwp`, `iface_pwp_coind`); a pure step into `pwp` at the
 same hypothesis or into `X` (`pwp_pure_step`, `pwp_pure_step_coind`: `gwp_pure_step` from
-`gwp_of_pwp` or `gwp_base`); and bind, consequence and the wand rule from an inner weakest
-precondition at the empty hypothesis to one at any hypothesis (`pwp_bind`, `pwp_mono`,
-`pwp_fupd`, `pwp_wand`), for an inner expression proved by a specification at `⊥` (a plain
-specification). Inside the expression the coinduction hypothesis is lost; to keep it, use the
-`gwp` rule (`gwp_bind`, `gwp_mono`, `gwp_fupd`, `gwp_wand`). -/
+`gwp_of_pwp` or `gwp_base`); and consequence and the wand rule from a weakest precondition at
+the empty hypothesis to one at any hypothesis (`pwp_mono`, `pwp_fupd`, `pwp_wand`), for an
+expression proved by a specification at `⊥` (a plain specification). The coinduction hypothesis
+is lost there; to keep it, use the `gwp` rule (`gwp_mono`, `gwp_fupd`, `gwp_wand`). -/
 
 section pwp
 
@@ -655,15 +517,6 @@ once (`gwp_base`). -/
 theorem pwp_pure_step_coind [Inhabited State] (hpure : e₁ -ᵖ-> e₂) :
     X (E, e₂, Φ) ⊢ pwp S d J X E e₁ Φ :=
   gwp_base.trans (gwp_pure_step hpure)
-
-/-- Bind: the weakest precondition of an expression in an evaluation context, from that of the
-expression at the empty hypothesis with the context's weakest precondition as its postcondition
-(`gwp_bind` after `pwp_of_bot`): for an expression proved by a specification at `⊥`. To keep the
-hypotheses inside the expression (a recursive call closed by the coinduction hypothesis),
-`gwp_bind`. -/
-theorem pwp_bind (ctx : Expr → Expr) [Context ctx] :
-    pwp S d J ⊥ E e (fun v => pwp S d J X E (ctx (ofVal v)) Φ) ⊢ pwp S d J X E (ctx e) Φ :=
-  pwp_of_bot.trans (gwp_bind ctx)
 
 /-- Monotonicity in the postcondition. -/
 theorem pwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : pwp S d J ⊥ E e Φ ⊢ pwp S d J X E e Ψ :=
