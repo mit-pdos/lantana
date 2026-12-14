@@ -19,7 +19,7 @@ open Iris Iris.BI ORA Pred
 
 universe w u v
 
-/-! ## Products and components -/
+/-! ## The ghost state of a rank -/
 
 section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
@@ -46,6 +46,8 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   coreId_inj a _ := ⟨by rw [World.pcore_eq, World.point_core, core_eqv_self]⟩
 
 end
+
+/-! ## Products and components -/
 
 /-- The product of two constructors of ghost state. -/
 abbrev GProd (G₁ G₂ : Type w → Type w) (X : Type w) : Type w := G₁ X × G₂ X
