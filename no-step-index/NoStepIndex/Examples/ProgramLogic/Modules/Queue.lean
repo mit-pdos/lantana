@@ -47,8 +47,7 @@ tasks `isTask FormulaWorld.known` (`send`, `poll`, `call`), and `init` creates a
 | the code is a layout of the queue by knowledge | `layout` |
 | the handle of a queue; the weakest precondition at what is known | `isQueue`, `closedWp` |
 | `put`, `run` and a task at every global knowledge | `sendAt`, `pollAt`, `callAt` |
-| the contracts `Start`, `Send`, `Poll`, `Call` at what is known | `start`, `send`, `poll`, `call` |
-| the main program of the queue by knowledge is safe at this layout | `main_safe` | -/
+| the contracts `Start`, `Send`, `Poll`, `Call` at what is known | `start`, `send`, `poll`, `call` | -/
 
 noncomputable section
 
@@ -192,14 +191,6 @@ theorem send : Send closedWp isQueue (isTask FormulaWorld.known) putV := sendAt 
 /-- **Running a queue** at what is known: `pollAt` at what is known, where the tasks run by
 `call`. -/
 theorem poll : Poll closedWp isQueue runTaskV := pollAt level.global_known ∅ call
-
-/-- **The main program of the queue by knowledge is safe** at this layout, from the empty heap
-(`TaskQueueKnown.main_safe`). -/
-theorem main_safe (es : List Exp) (σ : State)
-    (hsteps : ([TaskQueueKnown.mainE], (default : State)) -·->ₜₚ* (es, σ)) :
-    ∀ t ∈ es, NotStuck (t, σ) :=
-  TaskQueueKnown.main_safe (mk := fun l c => (bodyCode l c).form) layout (sub _)
-    NSet.infinite_univ es σ hsteps
 
 end Modules.Queue
 end NoStepIndex

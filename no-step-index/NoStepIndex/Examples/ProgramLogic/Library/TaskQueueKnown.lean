@@ -3,69 +3,23 @@ import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # A task queue whose tasks are known claims
 
-The task queue of `NoStepIndex/Examples/ProgramLogic/Library/TaskQueueCode.lean` (`putV`, `takeV`,
-`runTaskV`, `workerV`, `initV`, on the spin lock of
-`NoStepIndex/Examples/ProgramLogic/Library/Lock.lean`) for any family of claims `A`
-(`NoStepIndex/ProgramLogic/Knowledge/Claims.lean`): an element of the queue is a task `(f, a)` with
-a claim of the knowledge about the call `f a`, and a task is put into the queue with its claim. This
-is the first task queue of the prototype whose tasks are known claims, and in it **a task can own
-the handle of its own queue**.
+The task queue of `Examples/ProgramLogic/Library/TaskQueueCode.lean`, on the lock of
+`Examples/ProgramLogic/Library/Lock.lean`, for any family of claims `A`
+(`ProgramLogic/Knowledge/Claims.lean`): an element is a task `(f, a)` with a claim of the
+knowledge about the call `f a`, so a task can own the handle of its own queue. A *layout*
+(`Layout A S r u l c key`) of the queue `(#l, #c)` says that the claim `key f a` is about `f a`,
+at the mask `S` and the postcondition `True`, and that at every global knowledge `G` the decoder
+reads the name `u` of rank `r` as the body of the lock invariant over the content of the queue:
 
-**The layout.** The queue is generic in the claims and in its invariant. A *layout*
-(`Layout A S r u l c key`) of the queue `(#l, #c)` says that the claim `key f a` is about the
-expression `f a`, at the mask `S` and the postcondition `True`, and that the decoder at every
-global knowledge `G` reads the name `u` of rank `r` as the body of the lock invariant over the
-content of the queue, whose elements are the claims of `G` (`element G key`):
-
-    element G key t     :=  ∃ f a, ⌜t = (f, a)⌝ ∗ G (key f a)
+    element G key t      :=  ∃ f a, ⌜t = (f, a)⌝ ∗ G (key f a)
     A.dec G ⟨r, .inr u⟩  =  lockBody l (content (element G key) c)
 
-The handle of the queue is the invariant of the name `u` (`invU N r u`). At every such decoder it
-is an accessor of the lock (`Lock.Access.of_invU`), so `put` and `take` are those of the queue on
-a lock (`LockedQueue.gwp_put`, `LockedQueue.gwp_take`), with the lock callable by the handle
-(`Lock.Access.callable`) and no second proof of the lock.
-
-**The tasks own the handle.** The body of the lock invariant holds claims of the knowledge, not
-propositions of the rank `r`. So the claim of a task can be proved from the handle of its queue, and
-the task, put into that queue, carries the handle: `counter` puts itself back with the handle and
-a private cell, and `helper2` runs two other tasks of its queue. In the queues of
-`NoStepIndex/Examples/ProgramLogic/Library/TaskQueue.lean` and
-`NoStepIndex/Examples/ProgramLogic/Stored/TaskQueueFloor.lean` an element is a judgment, or its
-floor, at the rank of the queue, which the handle does not fit (`LockedQueue.not_fits_isQueue`): a
-task reaches its own queue through the interface of the queue, linked afterwards. In the queue of
-`NoStepIndex/Examples/ProgramLogic/Tokens/TokenQueue.lean` an element is a token of a table of
-closures: a task may hold the handle of its queue, and its judgment is in the master invariant of
-the table.
-
-**At a global knowledge, and at what is known.** At a global knowledge `G`, a task is put with
-its claim of `G` (`Layout.submitG`), against every interface and at all hypotheses, and run by
-any rule that runs the claims of `G` (`Layout.runG`): in the judgment relative to `G`, by the
-licence of `G` (`Layout.run_relative`, `Claims.pwp_of_claim`), and at what is known against the
-empty interface (`Layout.run`, `Claims.known_pwp`). The claim of a task is introduced at every
-global knowledge after the β-step of its call (`Claims.known_fix_pure_step`,
-`Claims.known_intro_pure_step`), and the queue at what is known is a closed program.
-
-| Statement | What it states |
-|---|---|
-| `put_spec`, `take_spec` | `put`, `take` by the handle `invU N r u`, where `u` reads as the lock |
-| `queue_alloc` | the handle, from the free lock and the empty list |
-| `Layout.submitG` | `put` of a task with its claim, at a global knowledge |
-| `Layout.submit` | `put` of a task with its known claim, at what is known |
-| `Layout.runG` | `runTask` at a global knowledge, from a rule that runs its claims |
-| `Layout.run_relative` | `runTask` at a global knowledge, against the interface of the knowledge |
-| `Layout.run` | `runTask` at what is known, against the empty interface |
-| `Layout.helper2` | `helper2 q` is known, from the handle |
-| `Layout.counter` | `counter ((q, x))` is known, from the handle and the cell `x` |
-| `Layout.worker` | the worker at what is known (coinduction of the judgment) |
-| `init` | `init #()` returns a queue with its handle, for a layout of every pair of cells |
-| `main_spec` | a main program with `counter` and `helper2` is a closed program |
-| `main_safe` | it is safe from the empty heap |
-
-The setting is that of `NoStepIndex/Examples/ProgramLogic/Library/TaskQueueCode.lean`: the
-propositions `QProp I B GF` at ranks in any universe, over any base `B` that has a heap, with the
-family of claims over the labels `Label I B GF U`; the closed-world statement fixes a base that is
-the heap and any other component. Safety only (partial `pwp`): the worker may run for ever, and
-nothing says that it runs a task. -/
+The handle of the queue is `invU N r u`, an accessor of the lock at each such decoder
+(`Lock.Access.of_invU`), so `put` and `take` are those of the queue on a lock (`put_spec`,
+`take_spec`). At a global knowledge a task is put with its claim (`Layout.submitG`) and run by any
+rule that runs the claims (`Layout.runG`); at what is known the worker runs the queue for ever
+(`Layout.worker`), and `init` creates a queue. `Examples/ProgramLogic/Modules/Queue.lean` is an
+instance (`docs/two-foundations.md`, §5). Safety only (partial `pwp`). -/
 
 noncomputable section
 
@@ -95,8 +49,8 @@ variable {d : Label I B GF U → QProp I B GF} {T : Val → QProp I B GF} {J : Q
 
 /-- **`put`** by the handle `invU N r u`, at a decoder that reads `u` as the lock invariant of the
 queue `(#l, #c)` whose elements satisfy `T`, over every domain and at every mask that contain its
-names, against every interface and at all hypotheses (`LockedQueue.gwp_put`, the lock callable by
-the handle, `Lock.Access.of_invU`). -/
+names, against every interface and at all hypotheses (`LockedQueue.gwp_put`, at the accessor
+`Lock.Access.of_invU`). -/
 theorem put_spec (he : d ⟨r, .inr u⟩ = lockBody l (content T c))
     (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) {t : Val} :
     iprop(invU N r u ∗ T t ∗ Φ hl_val(#())) ⊢
@@ -155,18 +109,6 @@ structure Layout (A : Claims (QProp I B GF) (IName I) (Label I B GF U) Exp Val C
   read : ∀ G, A.Global S ∅ G →
     A.dec G ⟨r, .inr u⟩ = lockBody l (content (element G key) c)
 
-/-- A task that owns a private counter cell `x` and the queue `q`, in its argument `(q, x)`: it
-bumps the counter and puts itself back into the queue. -/
-def counterV : Val :=
-  hl_val(rec f p := snd(p) ← !snd(p) + #1; v(&putV) (fst(p)) (f, p))
-
-/-- The argument of `counter` for the queue `(#l, #c)` and the cell `x`. -/
-abbrev counterArg (l c x : Loc) : Val := hl_val(((#l, #c), #x))
-
-/-- A task that runs two other tasks of the queue: its first call of `runTask` is not in tail
-position. -/
-def helper2V : Val := hl_val(λ q, v(&runTaskV) q; v(&runTaskV) q)
-
 namespace Layout
 
 variable (h : Layout A S r u l c key)
@@ -197,14 +139,6 @@ theorem submitG {G : C → QProp I B GF} (hG : A.Global S ∅ G)
     · iexact Ht
   · iexact HΦ
 
-/-- Putting a task at what is known, against the empty interface: the task brings its known
-claim. -/
-theorem submit (hNS : NSet.Subset (nspace r N) S)
-    {f a : Val} {Φ : Val → QProp I B GF} :
-    iprop(invU N r u ∗ A.known S ∅ (key f a) ∗ Φ hl_val(#())) ⊢
-      pwp S (A.dec (A.known S ∅)) ∅ ⊥ S hl(v(&putV) v(&hl_val((#l, #c))) v((&f, &a))) Φ :=
-  h.submitG Claims.global_known hNS
-
 /-- **Running a task**, at every global knowledge `G`, against an interface `J` at which every
 claim of `G` of a task runs (`hrun`): take a task out (the lock is released before it runs) and
 run its claim. -/
@@ -229,18 +163,6 @@ theorem runG {G : C → QProp I B GF} (hG : A.Global S ∅ G)
     hl_pures
     iapply hrun $$ Hwp
 
-/-- Running a task at every global knowledge `G`, in the judgment relative to `G` (against the
-interface of the knowledge): a claim of `G` runs by the licence of `G` (`Claims.pwp_of_claim`). -/
-theorem run_relative {G : C → QProp I B GF} (hG : A.Global S ∅ G)
-    (hNS : NSet.Subset (nspace r N) S) :
-    invU N r u ⊢ pwp S (A.dec G) (A.iface ∅ G) ⊥ S
-      hl(v(&runTaskV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
-  refine h.runG hG hNS fun f a => ?_
-  have hv : toVal (A.expr (key f a)) = none := by rw [h.expr]; rfl
-  have ht := Claims.pwp_of_claim (S := S) (J := ∅) (G := G) hv
-  rw [h.mask, h.expr, h.post] at ht
-  exact ht
-
 /-- **Running a task at what is known**, against the empty interface: a known claim is a weakest
 precondition (`Claims.known_pwp`). -/
 theorem run (hNS : NSet.Subset (nspace r N) S) :
@@ -250,59 +172,6 @@ theorem run (hNS : NSet.Subset (nspace r N) S) :
   have ht := Claims.known_pwp (A := A) (S := S) (J := ∅) (c := key f a)
   rw [h.mask, h.expr, h.post] at ht
   exact ht
-
-/-- `helper2` at the queue is known, from the handle: it runs two tasks of the queue, the first
-not in tail position. -/
-theorem helper2 (hNS : NSet.Subset (nspace r N) S) :
-    invU N r u ⊢ A.known S ∅ (key helper2V hl_val((#l, #c))) := by
-  refine A.known_intro_pure_step
-    (e' := hl(v(&runTaskV) v(&hl_val((#l, #c))); v(&runTaskV) v(&hl_val((#l, #c)))))
-    ?_ fun G hG => ?_
-  · rw [h.expr]
-    exact PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
-  rw [h.mask, h.post]
-  iintro #Hq
-  hl_bind
-  iapply pwp_wand (Φ := fun _ => iprop(True))
-  isplitl []
-  · iapply h.run_relative hG hNS $$ Hq
-  iintro %v -
-  hl_pures
-  iapply h.run_relative hG hNS $$ Hq
-
-/-- **A task with a private cell that owns the handle.** `counter` at `((q, x))` is known, from
-the handle and the counter cell `x`: it bumps the counter and puts itself back with both (the
-coinduction hypothesis is used at the handle and the updated cell). -/
-theorem counter (hNS : NSet.Subset (nspace r N) S) (x : Loc) :
-    iprop(invU N r u ∗ ∃ m : Int, x ↦ hl_val(#m)) ⊢
-      A.known S ∅ (key counterV (counterArg l c x)) := by
-  refine A.known_fix_pure_step
-    (e' := hl(snd(v(&(counterArg l c x))) ← !snd(v(&(counterArg l c x))) + #1;
-      v(&putV) (fst(v(&(counterArg l c x)))) (v(&counterV), v(&(counterArg l c x)))))
-    ?_ fun G hG hself => ?_
-  · rw [h.expr]
-    exact PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
-  rw [h.mask, h.post]
-  iintro ⟨#Hq, %m, Hx⟩
-  hl_pures
-  hl_bind
-  iapply gwp_load $$ Hx
-  iintro Hx
-  hl_pures
-  hl_bind
-  iapply gwp_store $$ Hx
-  iintro Hx
-  hl_pures
-  iapply h.submitG hG hNS (f := counterV) (a := counterArg l c x)
-  isplitl []
-  · iexact Hq
-  isplitl [Hx]
-  · iapply hself
-    isplitl []
-    · iexact Hq
-    · iexists m + 1
-      iexact Hx
-  · itrivial
 
 /-- **The worker** at what is known, against the empty interface: it runs the tasks of the queue
 for ever (coinduction of the judgment, `gwp_cofix_indexed`, independent of the coinductions of
@@ -330,7 +199,7 @@ theorem worker (hNS : NSet.Subset (nspace r N) S) :
 
 end Layout
 
-/-! ## Creating a queue, and a closed program -/
+/-! ## Creating a queue -/
 
 variable {mk : Loc → Loc → U (Carrier B GF r)}
 
@@ -364,64 +233,6 @@ theorem init (layouts : ∀ l c, Layout A S r (mk l c) l c key)
   hl_pures
   hl_value
   iapply H $$ Hq
-
-/-- A main program: create a queue, put `counter` with a fresh cell and `helper2`, and run a task.
-The worker and the main thread compete for the tasks; `counter` carries its cell and the handle
-every time it runs, and `helper2` runs two tasks of its own queue. -/
-def mainE : Exp :=
-  hl(let q := v(&initV) #(); let x := ref(#0);
-    v(&putV) q (v(&counterV), (q, x));
-    v(&putV) q (v(&helper2V), q);
-    v(&runTaskV) q)
-
-/-- **The main program is a closed program** at what is known, for a layout of every pair of
-cells: the tasks are put with their known claims (`Layout.counter`, `Layout.helper2`). -/
-theorem main_spec (layouts : ∀ l c, Layout A S r (mk l c) l c key)
-    (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) :
-    ⊢ pwp S (A.dec (A.known S ∅)) ∅ ⊥ S mainE (fun _ => iprop(True)) := by
-  unfold mainE
-  hl_bind
-  iapply init layouts hNS hN
-  iintro %l %c #Hq
-  have h := layouts l c
-  hl_pures
-  hl_bind
-  iapply gwp_alloc
-  iintro %x Hx
-  hl_pures
-  iapply pwp_seq
-  iapply h.submit hNS (f := counterV) (a := counterArg l c x)
-  isplitl []
-  · iexact Hq
-  isplitl [Hx]
-  · iapply h.counter hNS x
-    isplitl []
-    · iexact Hq
-    · iexists (0 : Int)
-      iexact Hx
-  hl_pures
-  iapply pwp_seq
-  iapply h.submit hNS (f := helper2V) (a := hl_val((#l, #c)))
-  isplitl []
-  · iexact Hq
-  isplitl []
-  · iapply h.helper2 hNS $$ Hq
-  hl_pures
-  iapply h.run hNS $$ Hq
-
-/-- **The closed world.** From the empty heap, no thread of a reachable configuration of the main
-program is stuck (`pwp_adequacy_heap`), for any family of claims with a layout of every pair of
-cells, over a base that is the heap and any other component. -/
-theorem main_safe {B₀ : Type} [UCMRA B₀]
-    {A : Claims (QProp I (HeapCam Loc (Option Val) × B₀) GF) (IName I)
-      (Label I (HeapCam Loc (Option Val) × B₀) GF U) Exp Val C}
-    {mk : Loc → Loc → U (Carrier (HeapCam Loc (Option Val) × B₀) GF r)}
-    (layouts : ∀ l c, Layout A S r (mk l c) l c key)
-    (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N)
-    (es : List Exp) (σ : State) (hsteps : ([mainE], (default : State)) -·->ₜₚ* (es, σ)) :
-    ∀ t ∈ es, NotStuck (t, σ) :=
-  (pwp_adequacy_heap (S := S) (d := A.dec (A.known S ∅)) (φ := fun _ => True)
-    (main_spec layouts hNS hN) es σ hsteps).1
 
 end TaskQueueKnown
 end NoStepIndex
