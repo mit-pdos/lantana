@@ -45,15 +45,14 @@ omit [BIAffine PROP] in
 /-- Induction: `twp` is below every pre-fixed point of the step functional. -/
 theorem twp_ind {X : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ a, wpPre S d X a ⊢ X a) : twp S d E e Φ ⊢ X (E, e, Φ) :=
-  Lattice.pi_le_iff_entails.1 (Lattice.lfp_ind (F := wpPre S d) h) _
+  Lattice.lfp_ind (F := wpPre S d) h _
 
 omit [BIAffine PROP] in
 /-- Strong induction: the induction hypothesis comes together with `twp` itself. -/
 theorem twp_ind_strong {X : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ a, wpPre S d (fun a => iprop(X a ∧ twp S d a.1 a.2.1 a.2.2)) a ⊢ X a) :
     twp S d E e Φ ⊢ X (E, e, Φ) :=
-  Lattice.pi_le_iff_entails.1
-    (Lattice.lfp_ind_strong (x := X) wpPre_mono (by rw [Lattice.pi_inf_eq]; exact h)) _
+  Lattice.lfp_ind_strong (x := X) wpPre_mono (by rw [Lattice.pi_inf_eq]; exact h) _
 
 omit [BIAffine PROP] in
 /-- Unfolding `twp` at a value. -/

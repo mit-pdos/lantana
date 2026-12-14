@@ -58,31 +58,27 @@ theorem gwp_mono_world (hS : NSet.Subset S S')
     (hE : NSet.Subset E E') :
     gwp S d J r g E e Φ ⊢ gwp S' d' J' r' g' E' e Φ := by
   refine Entails.trans ?_ (gwp_mask_mono hE)
-  refine Lattice.pi_le_iff_entails.1 (Lattice.gpaco_le_gpaco (F₂ := wpStep S' d' J')
-    (clo₂ := wpClo S' d') (r₂ := r') (g₂ := g') wpStep_monotone wpStep_monotone wpClo_monotone
-    ?_ ?_ (Lattice.pi_le_iff_entails.2 fun a =>
-      (hr a).trans (Lattice.pi_le_iff_entails.1 Lattice.gpaco_base a))
-    (Lattice.pi_le_iff_entails.2 hg)) (E, e, Φ)
-  · exact fun x => Lattice.pi_le_iff_entails.2 (wpClo_mono_world (W := x) hfupd)
-  · intro x
-    have hfork : ∀ e₁ Φ₁, x (S, e₁, Φ₁) ⊢
-        Lattice.gupaco (wpStep S' d' J') (wpClo S' d') x (S', e₁, Φ₁) := by
-      intro e₁ Φ₁
-      iintro H
-      iapply wpClo_gupaco_apply
-      iapply weakenClo_wpClo
-      iapply weakenClo_intro hS (Ψ := Φ₁)
-      isplitl [H]
-      · iapply le_gupaco_apply
-        iexact H
-      · iintro %v Hv
-        imodintro
-        iexact Hv
-    refine Lattice.pi_le_iff_entails.2 fun ⟨E₀, e₀, Φ₀⟩ => ?_
-    refine ((hfupd _ _ _).trans (fupd_mono (or_mono ?_ ?_))).trans
-      (Lattice.pi_le_iff_entails.1 (Lattice.gpaco_step wpStep_monotone) (E₀, e₀, Φ₀))
-    · exact wpPre_mono_world hfupd (NSet.Subset.refl E₀) (fun _ _ => le_gupaco_apply _) hfork
-    · exact (hJ _ _).trans (J'.mono (fun a => le_gupaco_apply a) _)
+  refine Lattice.gpaco_le_gpaco (F₂ := wpStep S' d' J') (clo₂ := wpClo S' d') (r₂ := r') (g₂ := g')
+    wpStep_monotone wpStep_monotone wpClo_monotone (fun x => wpClo_mono_world (W := x) hfupd) ?_
+    (fun a => (hr a).trans (Lattice.gpaco_base (r := r') a)) hg (E, e, Φ)
+  rintro x ⟨E₀, e₀, Φ₀⟩
+  have hfork : ∀ e₁ Φ₁, x (S, e₁, Φ₁) ⊢
+      Lattice.gupaco (wpStep S' d' J') (wpClo S' d') x (S', e₁, Φ₁) := by
+    intro e₁ Φ₁
+    iintro H
+    iapply wpClo_gupaco_apply
+    iapply weakenClo_wpClo
+    iapply weakenClo_intro hS (Ψ := Φ₁)
+    isplitl [H]
+    · iapply le_gupaco_apply
+      iexact H
+    · iintro %v Hv
+      imodintro
+      iexact Hv
+  refine ((hfupd _ _ _).trans (fupd_mono (or_mono ?_ ?_))).trans
+    (Lattice.gpaco_step wpStep_monotone (E₀, e₀, Φ₀))
+  · exact wpPre_mono_world hfupd (NSet.Subset.refl E₀) (fun _ _ => le_gupaco_apply _) hfork
+  · exact (hJ _ _).trans (J'.mono (fun a => le_gupaco_apply a) _)
 
 /-- Joint monotonicity of `pwp`. -/
 theorem pwp_mono_world (hS : NSet.Subset S S')

@@ -197,21 +197,20 @@ omit [BIAffine PROP] in
 /-- A family is below its closure `gupaco`. -/
 theorem le_gupaco_apply (a : NSet Nm × Expr × (Val → PROP)) :
     W a ⊢ Lattice.gupaco (wpStep S d J) (wpClo S d) W a :=
-  Lattice.pi_le_iff_entails.1 Lattice.gpaco_base a
+  Lattice.gpaco_base (r := W) a
 
 omit [BIAffine PROP] in
 /-- A step into a family is in its closure `gupaco`. -/
 theorem wpStep_le_gupaco_apply (a : NSet Nm × Expr × (Val → PROP)) :
     wpStep S d J W a ⊢ Lattice.gupaco (wpStep S d J) (wpClo S d) W a :=
-  Lattice.pi_le_iff_entails.1
-    (Lattice.le_trans (wpStep_monotone Lattice.gpaco_base) (Lattice.gpaco_step wpStep_monotone)) a
+  Lattice.le_trans (wpStep_monotone Lattice.gpaco_base) (Lattice.gpaco_step wpStep_monotone) a
 
 omit [BIAffine PROP] in
 /-- `gupaco` is closed under the closure. -/
 theorem wpClo_gupaco_apply (a : NSet Nm × Expr × (Val → PROP)) :
     wpClo S d (Lattice.gupaco (wpStep S d J) (wpClo S d) W) a ⊢
       Lattice.gupaco (wpStep S d J) (wpClo S d) W a :=
-  Lattice.pi_le_iff_entails.1 (Lattice.clo_gpaco_le wpClo_monotone) a
+  Lattice.clo_gpaco_le wpClo_monotone a
 
 end gupaco
 
@@ -294,7 +293,7 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
       subst ha
       iapply hB
       iexact H
-    iapply Lattice.pi_le_iff_entails.1 (J.mono hV) _
+    iapply J.mono hV _
     iapply iface_ctx_frame (J := J) ctx (W := W) (Ψ := Ψ)
       (F := iprop(∀ v, Ψ v -∗ wpStep S d J W (E, ctx (ofVal v), Φ)))
     isplitl [HJ]
@@ -384,10 +383,10 @@ theorem weakenClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
         · ipureintro; exact NSet.Subset.refl _
         iapply le_gupaco_apply
         iexact H
-    iapply Lattice.pi_le_iff_entails.1 (J.mono hG) _
+    iapply J.mono hG _
     iapply iface_mask_mono (J := J) (W := fun a => iprop(∃ E₂, ⌜NSet.Subset E₂ a.1⌝ ∗
       Lattice.gupaco (wpStep S d J) (wpClo S d) W (E₂, a.2.1, a.2.2))) hU hE
-    iapply Lattice.pi_le_iff_entails.1 (J.mono hV) _
+    iapply J.mono hV _
     iapply iface_post_frame (J := J) (W := W) (Ψ := Ψ) (Φ := Φ)
       (F := iprop(∀ v, Ψ v -∗ fupd S d E' E' (Φ v)))
     isplitl [HJ]

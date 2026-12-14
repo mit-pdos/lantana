@@ -118,13 +118,13 @@ variable {r g r' g' : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ :
 omit [BIAffine PROP] in
 /-- The hypothesis usable at once. -/
 theorem gwp_base : r (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
-  Lattice.pi_le_iff_entails.1 Lattice.gpaco_base (E, e, Φ)
+  Lattice.gpaco_base (r := r) (E, e, Φ)
 
 omit [BIAffine PROP] in
 /-- One step, after which the guarded hypothesis is usable at once. -/
 theorem gwp_step :
     wpStep S d J (fun a => gwp S d J g g a.1 a.2.1 a.2.2) (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
-  Lattice.pi_le_iff_entails.1 (Lattice.gpaco_step wpStep_monotone) (E, e, Φ)
+  Lattice.gpaco_step wpStep_monotone (E, e, Φ)
 
 omit [BIAffine PROP] in
 /-- A step of the program, after which the guarded hypothesis is usable at once. -/
@@ -144,9 +144,8 @@ omit [BIAffine PROP] in
 `ProgramLogic/Judgment/Core.lean`. -/
 theorem wpStep_gwp_fold (a : NSet Nm × Expr × (Val → PROP)) :
     wpStep S d J (fun a => gwp S d J r g a.1 a.2.1 a.2.2) a ⊢ gwp S d J r g a.1 a.2.1 a.2.2 :=
-  Lattice.pi_le_iff_entails.1 (Lattice.le_trans
-    (wpStep_monotone (Lattice.gpaco_monotone wpStep_monotone Lattice.le_sup_right
-      Lattice.le_sup_left)) (Lattice.gpaco_step_gen wpStep_monotone)) a
+  Lattice.le_trans (wpStep_monotone (Lattice.gpaco_monotone wpStep_monotone Lattice.le_sup_right
+    Lattice.le_sup_left)) (Lattice.gpaco_step_gen wpStep_monotone) a
 
 omit [BIAffine PROP] in
 /-- `gwp` is a pre-fixed point of the step functional of the program. -/
@@ -201,7 +200,7 @@ omit [BIAffine PROP] in
 /-- A masked update with an unchanged mask is absorbed. -/
 theorem fupd_gwp : fupd S d E E (gwp S d J r g E e Φ) ⊢ gwp S d J r g E e Φ :=
   (fupdClo_wpClo (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) (E, e, Φ)).trans <|
-    Lattice.pi_le_iff_entails.1 (Lattice.clo_gpaco_le wpClo_monotone) (E, e, Φ)
+    Lattice.clo_gpaco_le wpClo_monotone (E, e, Φ)
 
 omit [BIAffine PROP] in
 /-- Weakening at a smaller mask: the mask grows, and the postcondition is weakened through a
@@ -209,8 +208,7 @@ masked update at the smaller mask. -/
 theorem gwp_weaken (hE : NSet.Subset E₁ E₂) :
     gwp S d J r g E₁ e Φ ∗ (∀ v, Φ v -∗ fupd S d E₁ E₁ (Ψ v)) ⊢ gwp S d J r g E₂ e Ψ :=
   (weakenClo_intro (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) hE).trans <|
-    (weakenClo_wpClo _).trans <|
-      Lattice.pi_le_iff_entails.1 (Lattice.clo_gpaco_le wpClo_monotone) (E₂, e, Ψ)
+    (weakenClo_wpClo _).trans <| Lattice.clo_gpaco_le wpClo_monotone (E₂, e, Ψ)
 
 omit [BIAffine PROP] in
 /-- Bind, with the continuation as a frame: an expression in an evaluation context, from the
@@ -219,8 +217,7 @@ theorem gwp_bind_wand (ctx : Expr → Expr) [Context ctx] :
     gwp S d J r g E e Ψ ∗ (∀ v, Ψ v -∗ gwp S d J r g E (ctx (ofVal v)) Φ) ⊢
       gwp S d J r g E (ctx e) Φ :=
   (bindClo_intro (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) ctx).trans <|
-    (bindClo_wpClo (S := S) (d := d) _).trans <|
-      Lattice.pi_le_iff_entails.1 (Lattice.clo_gpaco_le wpClo_monotone) (E, ctx e, Φ)
+    (bindClo_wpClo (S := S) (d := d) _).trans <| Lattice.clo_gpaco_le wpClo_monotone (E, ctx e, Φ)
 
 /-- Bind: the weakest precondition of an expression in an evaluation context, from that of the
 expression with the context's weakest precondition as its postcondition. -/
@@ -298,15 +295,15 @@ omit [BIAffine PROP] in
 /-- Monotonicity in the hypotheses. -/
 theorem gwp_hyp_mono (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a) :
     gwp S d J r g E e Φ ⊢ gwp S d J r' g' E e Φ :=
-  Lattice.pi_le_iff_entails.1 (Lattice.gpaco_monotone wpStep_monotone hr hg) (E, e, Φ)
+  Lattice.gpaco_monotone wpStep_monotone hr hg (E, e, Φ)
 
 omit [BIAffine PROP] in
 /-- Monotonicity in the interface: a larger interface (one that includes the operations of the
 other, pointwise) gives a weaker weakest precondition. -/
 theorem gwp_mono_iface {J' : Iface PROP Nm Expr Val} (h : J ≤ J') :
     gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ :=
-  Lattice.pi_le_iff_entails.1 (Lattice.gpaco_mono_gen fun _ =>
-    Lattice.pi_le_iff_entails.2 fun ⟨_, _, _⟩ => fupd_mono (or_mono .rfl (h _ _))) (E, e, Φ)
+  Lattice.gpaco_mono_gen (F := wpStep S d J) (fun _ ⟨_, _, _⟩ => fupd_mono (or_mono .rfl (h _ _)))
+    (E, e, Φ)
 
 omit [BIAffine PROP] in
 /-- A weakest precondition against the empty interface is one against any interface. -/
@@ -327,9 +324,7 @@ theorem gwp_cofix {l : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ g' : NSet Nm × Expr × (Val → PROP) → PROP, (∀ a, g a ⊢ g' a) → (∀ a, l a ⊢ g' a) →
       ∀ a, l a ⊢ gwp S d J r g' a.1 a.2.1 a.2.2) :
     l (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
-  Lattice.pi_le_iff_entails.1 (Lattice.gpaco_cofix wpStep_monotone wpClo_monotone
-    fun g' hg hl => Lattice.pi_le_iff_entails.2
-      (h g' (Lattice.pi_le_iff_entails.1 hg) (Lattice.pi_le_iff_entails.1 hl))) (E, e, Φ)
+  Lattice.gpaco_cofix wpStep_monotone wpClo_monotone h (E, e, Φ)
 
 omit [BIAffine PROP] in
 /-- **Coinduction** for an indexed family of configurations `(E x, e x, Φ x)` under `I x`. -/
