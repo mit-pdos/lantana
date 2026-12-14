@@ -55,7 +55,7 @@ theorem put_spec (he : d ⟨r, .inr u⟩ = lockBody l (content T c))
     (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) {t : Val} :
     iprop(invU N r u ∗ T t ∗ Φ hl_val(#())) ⊢
       gwp S d J X Y E hl(v(&putV) v(&hl_val((#l, #c))) v(&t)) Φ :=
-  LockedQueue.gwp_put (Lock.Access.of_invU he hNS).callable hNE
+  LockedQueue.gwp_put (Lock.Access.of_invU he hNS) hNE
 
 /-- **`take`** by the handle `invU N r u`, at a decoder that reads `u` as the lock invariant of
 the queue (`LockedQueue.gwp_take`). -/
@@ -63,7 +63,7 @@ theorem take_spec (he : d ⟨r, .inr u⟩ = lockBody l (content T c))
     (hNS : NSet.Subset (nspace r N) S) (hNE : NSet.Subset (nspace r N) E) :
     iprop(invU N r u ∗ ∀ v, takePost T v -∗ Φ v) ⊢
       gwp S d J X Y E hl(v(&takeV) v(&hl_val((#l, #c)))) Φ :=
-  LockedQueue.gwp_take (Lock.Access.of_invU he hNS).callable hNE
+  LockedQueue.gwp_take (Lock.Access.of_invU he hNS) hNE
 
 /-- **The allocation** of the handle `invU N r u`, at a decoder that reads `u` as the lock
 invariant of the queue: from the free lock cell and the cell of the empty list, whatever the
