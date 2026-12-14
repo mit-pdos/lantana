@@ -32,8 +32,13 @@
 #       both.  So a module of the theory that uses both is in Model/Combined/ or
 #       ProgramLogic/Combined/.  One module has a foundation of its own:
 #       ProgramLogic/Coinduction/Closing.lean, of knowledge in a common directory.  The examples
-#       may use both, but for those of the two directories Foundations/, each of which has the
-#       foundation listed for it below and uses exactly that.
+#       may use both, but for the modules of the *listed* directories: the two directories
+#       Foundations/ and Examples/ProgramLogic/Modules/.  Every module of a listed directory has
+#       the foundation listed for it below (FOUNDATIONS) and uses exactly that; a module of a
+#       listed directory that is not listed is a violation, and so is a listed module that does
+#       not exist.  So a module of Modules/ listed as common (a contract, a client, the body of a
+#       callback, a provider) is checked to use neither foundation: it is proved at an abstract
+#       program logic, and sees no rank and no knowledge.
 #
 # The layers.  Every module is in one of the directories below (or a subdirectory of one), and a
 # directory imports directly only itself and the directories listed for it:
@@ -74,7 +79,8 @@
 #                                                      ProgramLogic/Judgment, ProgramLogic/Level,
 #                                                      ProgramLogic/Scoped
 #   Examples/Model,              examples              everything (R4 constrains them; R6 those
-#   Examples/ProgramLogic                              of Foundations/)
+#   Examples/ProgramLogic                              of Foundations/ and of
+#                                                      Examples/ProgramLogic/Modules/)
 #
 # The table is on direct imports; since it holds for every module, it holds transitively.  So
 # R5 implies that Model/Tower/ and Model/Ghost/ reach neither Model/Inv/ nor Model/InvTower/, and
@@ -134,11 +140,15 @@ ONLY_IN = {
 }
 # The two directories of invariants, libraries that a core directory of ProgramLogic/ may import.
 INVARIANTS = {"Model/Inv", "Model/InvTower"}
-# R6: the two markers, the module of the theory that has a foundation of its own, and the
-# foundations of the examples of the directories Foundations/ (each uses exactly its own).
+# R6: the two markers, the module of the theory that has a foundation of its own, the listed
+# directories of the examples, and the foundation of every module of them (each uses exactly its
+# own).
 RANKS = "NoStepIndex.Model.Tower.Rank"
 KNOWLEDGE = "NoStepIndex.Model.Knowledge.Knowledge"
 FOUNDATION_OF = {"NoStepIndex.ProgramLogic.Coinduction.Closing": "knowledge"}
+LISTED = ("NoStepIndex.Examples.Model.Foundations.",
+          "NoStepIndex.Examples.ProgramLogic.Foundations.",
+          "NoStepIndex.Examples.ProgramLogic.Modules.")
 FOUNDATIONS = {
     "NoStepIndex.Examples.Model.Foundations.Storage": "ranks",
     "NoStepIndex.Examples.Model.Foundations.TwoClaims": "knowledge",
@@ -146,6 +156,25 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat": "knowledge",
     "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower": "combined",
     "NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder": "combined",
+    # Libraries verified apart.  The contracts, the registration rule, the facade, the clients,
+    # the bodies of the callbacks, the providers and the relay pair import only the contracts and
+    # the tactics of HeapLang: neither foundation.  The mailbox, a second backend, uses ranks.
+    "NoStepIndex.Examples.ProgramLogic.Modules.Contracts": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.Registration": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.Facade": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.Application": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.PumpBody": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.CounterBody": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.AdapterBody": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.Providers": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.BatchBody": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.BatchProvider": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.Relay": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.RelayPair": "common",
+    "NoStepIndex.Examples.ProgramLogic.Modules.Mailbox": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink": "ranks",
+    "NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit": "ranks",
 }
 VARIANCE = re.compile(r"[({⦃][^(){}\[\]⦃⦄:]*:\s*(?:Monotone|Antitone|Mono)\b"
                       r"|\[\s*(?:[^(){}\[\]⦃⦄:]*:\s*)?(?:Monotone|Antitone|Mono)\b")
@@ -337,10 +366,10 @@ for mod in package:
     u = uses(mod)
     used.setdefault(d, {}).setdefault(u, 0)
     used[d][u] += 1
-    if ".Foundations." in mod:
+    if mod.startswith(LISTED):
         want = FOUNDATIONS.get(mod)
         if want is None:
-            bad.append(f"R6: {mod}: an example of Foundations/ with no foundation listed")
+            bad.append(f"R6: {mod}: a module of a listed directory with no foundation listed")
         elif u != want:
             bad.append(f"R6: {mod}: uses {u}, and its foundation is {want}")
         continue
@@ -366,6 +395,15 @@ for d in TABLE:
     u = used.get(d, {})
     print(f"{d + ':':27s} " + ", ".join(f"{u[k]} {k}" for k in ("common", "ranks", "knowledge",
                                                               "combined") if u.get(k)))
+print("the listed directories, each module with its own foundation (R6):")
+for prefix in LISTED:
+    u = {}
+    for mod in package:
+        if mod.startswith(prefix):
+            u[uses(mod)] = u.get(uses(mod), 0) + 1
+    print(f"{'/'.join(prefix.split('.')[1:-1]) + ':':34s} "
+          + ", ".join(f"{u[k]} {k}" for k in ("common", "ranks", "knowledge", "combined")
+                      if u.get(k)))
 for b in bad:
     print("VIOLATION:", b)
 print("layering:", "ok" if not bad else "FAILED")

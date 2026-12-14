@@ -250,3 +250,19 @@ import NoStepIndex.Examples.ProgramLogic.Kernel.Preempt
 import NoStepIndex.Examples.ProgramLogic.Kernel.Smoke
 -- Examples: Modules (libraries verified apart: contracts, clients, providers, backends, links)
 -- (lane C adds the modules of Examples/ProgramLogic/Modules/ below this line)
+import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
+import NoStepIndex.Examples.ProgramLogic.Modules.Registration
+import NoStepIndex.Examples.ProgramLogic.Modules.Facade
+import NoStepIndex.Examples.ProgramLogic.Modules.Application
+import NoStepIndex.Examples.ProgramLogic.Modules.PumpBody
+import NoStepIndex.Examples.ProgramLogic.Modules.CounterBody
+import NoStepIndex.Examples.ProgramLogic.Modules.AdapterBody
+import NoStepIndex.Examples.ProgramLogic.Modules.Providers
+import NoStepIndex.Examples.ProgramLogic.Modules.BatchBody
+import NoStepIndex.Examples.ProgramLogic.Modules.BatchProvider
+import NoStepIndex.Examples.ProgramLogic.Modules.Relay
+import NoStepIndex.Examples.ProgramLogic.Modules.RelayPair
+import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
+import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
+import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLink
+import NoStepIndex.Examples.ProgramLogic.Modules.MailboxLimit
