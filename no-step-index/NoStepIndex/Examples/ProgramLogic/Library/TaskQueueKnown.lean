@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.ProgramLogic.Library.TaskQueueClient
+import NoStepIndex.Examples.ProgramLogic.Library.LockedQueue
 import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # A task queue whose tasks are known claims
@@ -27,10 +27,8 @@ a lock (`LockedQueue.gwp_put`, `LockedQueue.gwp_take`), with the lock callable b
 
 **The tasks own the handle.** The body of the lock invariant holds claims of the knowledge, not
 propositions of the rank `r`. So the claim of a task can be proved from the handle of its queue, and
-the task, put into that queue, carries the handle: `forever` puts itself back into its queue,
-`counter` puts itself back with the handle and a private cell, `helper` and `helper2` run other
-tasks of their queue (the tasks `forever`, `helper` and `helper2` are those of
-`NoStepIndex/Examples/ProgramLogic/Library/TaskQueueClient.lean`). In the queues of
+the task, put into that queue, carries the handle: `counter` puts itself back with the handle and
+a private cell, and `helper2` runs two other tasks of its queue. In the queues of
 `NoStepIndex/Examples/ProgramLogic/Library/TaskQueue.lean` and
 `NoStepIndex/Examples/ProgramLogic/Stored/TaskQueueFloor.lean` an element is a judgment, or its
 floor, at the rank of the queue, which the handle does not fit (`LockedQueue.not_fits_isQueue`): a
@@ -56,8 +54,7 @@ global knowledge after the β-step of its call (`Claims.known_fix_pure_step`,
 | `Layout.runG` | `runTask` at a global knowledge, from a rule that runs its claims |
 | `Layout.run_relative` | `runTask` at a global knowledge, against the interface of the knowledge |
 | `Layout.run` | `runTask` at what is known, against the empty interface |
-| `Layout.forever` | `forever q` is known, from the handle (coinduction for one claim) |
-| `Layout.helper`, `Layout.helper2` | `helper q` and `helper2 q` are known, from the handle |
+| `Layout.helper2` | `helper2 q` is known, from the handle |
 | `Layout.counter` | `counter ((q, x))` is known, from the handle and the cell `x` |
 | `Layout.worker` | the worker at what is known (coinduction of the judgment) |
 | `init` | `init #()` returns a queue with its handle, for a layout of every pair of cells |
@@ -79,8 +76,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open TaskQueue (QProp Cfg QIface putV takeV runTaskV workerV initV listVal foreverV helperV
-  helper2V)
+open TaskQueue (QProp Cfg QIface putV takeV runTaskV workerV initV listVal)
 open Lock (lockBody)
 open LockedQueue (content takePost)
 
@@ -167,6 +163,10 @@ def counterV : Val :=
 /-- The argument of `counter` for the queue `(#l, #c)` and the cell `x`. -/
 abbrev counterArg (l c x : Loc) : Val := hl_val(((#l, #c), #x))
 
+/-- A task that runs two other tasks of the queue: its first call of `runTask` is not in tail
+position. -/
+def helper2V : Val := hl_val(λ q, v(&runTaskV) q; v(&runTaskV) q)
+
 namespace Layout
 
 variable (h : Layout A S r u l c key)
@@ -250,37 +250,6 @@ theorem run (hNS : NSet.Subset (nspace r N) S) :
   have ht := Claims.known_pwp (A := A) (S := S) (J := ∅) (c := key f a)
   rw [h.mask, h.expr, h.post] at ht
   exact ht
-
-/-- **A task that owns the handle of its queue.** `forever` at the queue is known, from the
-handle: after the β-step of its call it puts itself back, with the handle, as a claim of the
-global knowledge (coinduction for one claim, `Claims.known_fix_pure_step`). -/
-theorem forever (hNS : NSet.Subset (nspace r N) S) :
-    invU N r u ⊢ A.known S ∅ (key foreverV hl_val((#l, #c))) := by
-  refine A.known_fix_pure_step
-    (e' := hl(v(&putV) v(&hl_val((#l, #c))) (v(&foreverV), v(&hl_val((#l, #c))))))
-    ?_ fun G hG hself => ?_
-  · rw [h.expr]
-    exact PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
-  rw [h.mask, h.post]
-  iintro #Hq
-  hl_pures
-  iapply h.submitG hG hNS
-  isplitl []
-  · iexact Hq
-  isplitl []
-  · iapply hself $$ Hq
-  · itrivial
-
-/-- `helper` at the queue is known, from the handle: after the β-step it runs a task of the queue
-in the judgment relative to the global knowledge (`run_relative`). -/
-theorem helper (hNS : NSet.Subset (nspace r N) S) :
-    invU N r u ⊢ A.known S ∅ (key helperV hl_val((#l, #c))) := by
-  refine A.known_intro_pure_step
-    (e' := hl(v(&runTaskV) v(&hl_val((#l, #c))))) ?_ fun G hG => ?_
-  · rw [h.expr]
-    exact PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
-  rw [h.mask, h.post]
-  exact h.run_relative hG hNS
 
 /-- `helper2` at the queue is known, from the handle: it runs two tasks of the queue, the first
 not in tail position. -/
