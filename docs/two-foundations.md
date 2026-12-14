@@ -13,7 +13,9 @@ ideas that do not depend on each other.
 | **Consistent knowledge** | *What* does a proposition mean that refers to itself? | Do not solve the equation. Keep what is justified at every knowledge that the equation can produce. | `Model/Knowledge/` |
 
 They meet in one short theorem (§4). Sections 2 to 4 explain the two ideas and their
-combination, §5 says what to expect from the code and which files matter, and §6 is a glossary.
+combination. Section 5 is one layer above the combination: a formula language for the contracts
+of a rank, which libraries verified apart share. Section 6 says what to expect from the code and
+which files matter, and §7 is a glossary.
 
 This document gives intuitions and the key definitions. The proofs are in
 `docs/consistent-knowledge.md` (knowledge) and `docs/stratified-higher-order-ghost-state.md`
@@ -272,18 +274,149 @@ an ordinary invariant one rank up, opens the invariant and runs the task
 (`CallbackTower.outer_run`). The proof of the callback never sees `P`, and no name is added for
 it. `CallbackDecoder.lean` is `same_on_support` at work.
 
-## 5. What to expect from the code
+## 5. One layer above: a language for the contracts of a rank
 
-**Size.** 182 files and about 58,000 lines of Lean 4, with no `sorry` and no axiom beyond
+**The problem.** Section 4 lets an invariant of rank `r` hold a claim about code that opens the
+invariants of rank `r`. To store such a contract, a development needs a name of rank `r` for it
+and a decoder that reads the name, at every knowledge, as a proposition that fits at `succ r`.
+The examples of §3 and §4 each write their own (`Layout` in `Callback.lean`). That serves one
+program. Libraries verified apart need more: a queue, a callback stored in it and a client that
+schedules the callback are proved by different authors, and the contract that one stores, the
+others must read. They need one language for the contracts of a rank, with one decoder.
+
+**The idea.** Make the names *formulas*: a small syntax with the connectives of the logic and a
+*call leaf* for a claim. A call leaf is read at the knowledge, through a floor at `succ r`, so
+every formula reads as a proposition that fits at `succ r`, at every knowledge, with no proof by
+its author. At a global knowledge the floor disappears, because every global knowledge fits
+(§4): the call leaf reads as the claim itself. This is exactly where the two foundations meet,
+used once, in the library (`ProgramLogic/Formula/`). The language is not a third foundation: it
+is a library above the combination, proved from §2 to §4.
+
+### The key concepts
+
+**A formula** (`Formula.lean`) has three kinds of leaves.
+
+```lean
+inductive Form (Mask Expr Val A Code El X)
+  | native (p : X)                                  -- a proposition of the rank, stored natively
+  | fact (p : Prop) | sep (p q) | wand (p q) | disj (p q) | box (p)
+  | all (t : Code) (p : El X t → Form ..) | ex (t : Code) (p : El X t → Form ..)
+  | ghost (a : A) (p : Form ..)                     -- ghost state `a` about the formula `p`
+  | call (E : Mask) (e : Expr) (Q : Val → Form ..)  -- a claim, read at the knowledge
+```
+
+A *claim* is a mask code, an expression and a postcondition formula, so a postcondition may
+contain call leaves: a claim may return a claim. The binders range over a type of codes, one of
+which may decode to the carrier of the rank, so a formula may quantify over propositions of the
+rank.
+
+**A level** (`Level`, at a rank `r`) says what the leaves mean: a ghost leaf means a proposition
+that fits at `succ r`, a mask code a set of names below `succ r`, and `rest` reads the names of
+the other ranks. The syntax privileges no ghost state. Invariants are one choice of ghost leaves
+(`Level.inv r`, `Invariants.lean`: `ghost N p` is the handle of the invariant of `p` in the
+namespace `N`), as invariants are one library of ghost state in §2.
+
+**The reading** of a formula at a knowledge `G` (`Level.eval`):
+
+    native p    ↦  lift r p
+    ghost a p   ↦  what the level says
+    call E e Q  ↦  floor (succ r) (G ⟨E, e, Q⟩)
+    connectives ↦  themselves
+
+It fits at `succ r` (`Level.fits_eval`), so the decoder that reads the names of rank `r` by it
+is stratified. The *claims of a level* (`Level.claims`) are the claims of §3 at that decoder, with
+their postconditions read by `Level.eval`, and what is known is theirs (`Level.known`). Three
+statements carry the library.
+
+| Statement | Lean |
+|---|---|
+| at a global knowledge a call leaf reads as the claim: the floor disappears | `Level.read_call` |
+| a known claim runs: it gives the weakest precondition at what is known | `Level.run`, `Level.wp` |
+| a level of a higher rank that reads the names below `succ r` by the decoder of what is known at `L` extends the world of `L` | `Level.subWorld` |
+
+**A code** (`Encoded L P`, `Code.lean`) is a formula with the proof that it reads as `P G` at
+every global knowledge `G`. It has one constructor per connective and leaf, each stated on the
+proposition it means. So a contract is written once, as the proposition it means, and its
+formula comes with it. At a global knowledge `G` the invariant of a code opens to `P G` itself
+(`Encoded.inv_acc`): the user of a code never sees the formula.
+
+**The level above** (`Import.lean`). A level at a higher rank whose names below `succ r` are read
+by the final decoder of a level `L` imports the closed world of `L`: a plain weakest
+precondition at what is known at `L` is a known claim above (`Level.Above.import_plain`).
+`Level.invAbove` gives such a level in one line.
+
+### What a user gets
+
+- *A client* gets specifications as plain weakest preconditions. The contracts of a task queue
+  (`Examples/ProgramLogic/Modules/Contracts.lean`) are written over an abstract weakest
+  precondition, queue handle and task predicate, and a client that schedules jobs and runs the
+  queue is proved from them alone (`Modules.application_wp`).
+- *An author of a callback* gets a registration rule (`Modules.Registration`), proved at an
+  abstract program logic: the callback is a task when its body is safe at every registry,
+  domain, decoder, interface and task predicate where the queue's operations hold.
+- Neither sees a knowledge or a rank. The queue whose tasks are known claims, on the formula
+  world, gives the contracts and proves the rule by the coinduction of what is known
+  (`Modules/Queue.lean`, `QueueRegistration.lean`). The same client proof links with it and with
+  a second backend, the mailbox, which uses ranks alone and admits no registration
+  (`Modules.Mailbox.no_registration`). The gate checks this by imports: rule R6 lists
+  every module of `Modules/` with its foundation, and the contracts, the clients, the bodies of
+  the callbacks and the providers use neither.
+
+### What a syntax buys: positions and variance
+
+A claim occurs alone (*positive*), on the left of a wand (*negative*), or on both sides of one
+(*mixed*). The rule for each needs no formula: they are rules of any family of claims
+(`ProgramLogic/Knowledge/Positions.lean`). Write `K` for what is known and `W c` for the plain
+weakest precondition of `c` at what is known (`Claims.plain`).
+
+| Position | Introduction | Elimination |
+|---|---|---|
+| positive, `K c` | a plain weakest precondition at every global knowledge (`Claims.known_of_plain`) | `K c ⊢ W c` (`Claims.known_pwp`) |
+| negative, `K c -∗ P` | from `W c -∗ P` (`Claims.negative_intro`) | by anything that gives `K c` (`Claims.negative_elim`) |
+| mixed, `K a -∗ K b` | the validity of `b` at every global `G`, from `G a` (`Claims.mixed_intro`) | gives `D -∗ W b` when `D ⊢ K a` (`Claims.mixed_elim`) |
+
+The variance traversal (`Variance.lean`) is their induction over the syntax. It walks a whole
+formula, turns around on the left of a wand, and rewrites every call leaf in the direction of its
+position, into the postconditions too (`Strategy.sound`). A contract given as a proposition has no
+leaves to walk. One instance reads every call leaf as its weakest precondition at what is known,
+taken out of an invariant or put into one (`Level.withdraw`, `Level.deposit`, with a bridge
+where the direction asks for one); another makes the reading of a formula of one sign monotone in
+the knowledge (`Level.eval_mono`).
+
+### The limits
+
+- *The weakest precondition at what is known is not a known claim.* A known claim gives it; the
+  converse fails, because what is known is consistent and not a fixed point (§3). A known claim
+  is valid at every global knowledge, the top one included, where every claim is `True`. An
+  invariant whose body is the claim of a cell, as a call leaf, gives at what is known the plain
+  weakest precondition of a load from the cell; at the top knowledge its body reads as `True`,
+  and on the empty heap the load is stuck (`FormulaWorld.PlainNotKnown.not_known_of_plain`; for an
+  application of a value with a native postcondition,
+  `FormulaWorld.PlainNotKnownCall.not_known_of_plain_call`). So neither negative
+  elimination nor mixed introduction holds from plain weakest preconditions; applications of
+  values with the postcondition `True` are open. For the same reason the world at the top
+  knowledge does not extend the world at what is known
+  (`FormulaWorld.NoSameRankImport.not_subWorld_top`): a closed result is imported only by a level
+  of a higher rank.
+- *Registration cannot admit a body that opens its own invariant.* The rule quantifies over every
+  decoder, and at an arbitrary decoder the label of an invariant means nothing in particular. Such
+  a callback is proved against the global knowledge directly, as a known claim, and put into the
+  queue by `Send` (`Modules.Queue.scheduleExchange`).
+- *Partial correctness only.* The claims of a level are those of the partial judgment; the
+  claims of total correctness have no formulas.
+
+## 6. What to expect from the code
+
+**Size.** 219 files and about 64,000 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
 `no-step-index/`, builds the package and checks this, in about a minute.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
 | `Model/` | 60 | 13,700 | the logic, the tower, ghost state, knowledge, and the libraries on them. It has no notion of a program. |
-| `ProgramLogic/` | 30 | 8,100 | the weakest precondition, interfaces and linking, the guard, claims. It is general in the language. |
+| `ProgramLogic/` | 36 | 9,600 | the weakest precondition, interfaces and linking, the guard, claims, and the formula language above the combination. It is general in the language. |
 | `HeapLang/` | 10 | 1,600 | the instance. |
-| `Examples/` | 82 | 34,500 | tests, three fifths of the code. |
+| `Examples/` | 113 | 38,800 | tests, three fifths of the code. |
 
 **The separation is checked.** Every directory of the theory has one foundation, and the layer
 check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other one. The
@@ -294,10 +427,11 @@ directories in bold are the *core* of their part; the others are *libraries* on 
 | neither | **`Model/Order/`**, **`Model/Logic/`**, `Model/Inv/`, `Model/Scoped/`, **`ProgramLogic/Coinduction/`**, **`ProgramLogic/Judgment/`**, `ProgramLogic/Scoped/` |
 | ranks | **`Model/Tower/`**, **`Model/Ghost/`**, `Model/Labels/`, `Model/Saved/`, `Model/InvTower/`, `Model/Heap/`, `Model/Tokens/`, **`ProgramLogic/Level/`**, `ProgramLogic/Tokens/`, `HeapLang/` |
 | knowledge | **`Model/Knowledge/`**, `Model/Regimes/`, `Model/Contracts/`, `ProgramLogic/Stored/`, `ProgramLogic/Knowledge/` |
-| both | `Model/Combined/`, `ProgramLogic/Combined/` |
+| both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `ProgramLogic/Formula/` |
 
-Of the 100 modules of the theory, 46 use neither foundation, 32 ranks alone, 17 knowledge alone,
-and only 5 both. One consequence is worth noticing: the weakest precondition
+Of the 106 modules of the theory, 46 use neither foundation, 32 ranks alone, 18 knowledge alone,
+and only 10 both, five of them the formula language. One consequence is worth noticing: the
+weakest precondition
 (`ProgramLogic/Judgment/`) uses neither. It is written against an abstract registry of
 invariants (`Model/Inv/Registry.lean`), which has two models, the tower and the flat world.
 
@@ -335,10 +469,20 @@ files.
 - `ProgramLogic/Stored/` and `ProgramLogic/Combined/Stored.lean`: a weakest precondition stored
   in an invariant.
 
+**The layer above, to read next** (§5), about 1,100 lines: `ProgramLogic/Formula/Formula.lean`
+(`Level.eval`, `Level.read_call`, `Level.run`), `Code.lean` (`Encoded`), the table of
+`ProgramLogic/Knowledge/Positions.lean`, and the docstring of `Variance.lean`. Then the modules
+verified apart, `Examples/ProgramLogic/Modules/`: `Contracts.lean`, `Registration.lean`,
+`Application.lean`, and the queue that implements them, `Queue.lean` and
+`QueueRegistration.lean`.
+
 **What the examples are.** Each tests one mechanism. They range from facts about lattices in
 fifty lines to Lantana's task queue (`Examples/ProgramLogic/Library/`) and a small kernel with a
 context switch (`Examples/ProgramLogic/Kernel/`, 6,400 lines). A closed program ends in a
-theorem of safety or termination from the empty heap, such as `CallbackTower.demo_safe`.
+theorem of safety or termination from the empty heap, such as `CallbackTower.demo_safe`. The
+examples of the formula language are at one HeapLang world (`Examples/ProgramLogic/Formula/`),
+its limits among them, and `Examples/ProgramLogic/Modules/` is a task queue, its clients and the
+authors of its callbacks, verified apart.
 
 **What you will not find.**
 
@@ -351,8 +495,13 @@ theorem of safety or termination from the empty heap, such as `CallbackTower.dem
 - Tokens and scopes defined through knowledge. What is known is fixed before the program runs.
   Tokens and scopes (`Model/Tokens/`, `Model/Scoped/`) are separate libraries, for instances
   that are created while it runs.
+- A syntax under storage. A rank stores any proposition that fits at it, natively. The formula
+  language is a library above the combination, for the contracts that mention a claim of their
+  own rank; the examples of §3 and §4 keep their own signatures and decoders.
+- A rule that makes the weakest precondition at what is known a known claim. It is false in
+  general (§5).
 
-## 6. Glossary
+## 7. Glossary
 
 | Term | Meaning |
 |---|---|
@@ -362,12 +511,21 @@ theorem of safety or termination from the empty heap, such as `CallbackTower.dem
 | label | what ghost state holds: a native label (a proposition that fits) or a name |
 | decoder | the function from labels to propositions, `dec D`, for an interpretation `D` of the names |
 | stratified | an interpretation in which the meaning of a name of rank `r` fits at `succ r` |
-| claim | an index `c : C` of a stored specification, for instance "this value is a task" |
+| claim | an index `c : C` of a stored specification, for instance "this value is a task"; in the formula language, a mask code, an expression and a postcondition formula |
 | knowledge | a family `G : C → PROP`: a guess at what the stored claims mean |
 | validity | the specification as a map `V` on knowledges, with no law |
 | consistent | `G ≤ V G`: every claim of `G` is valid at `G` |
 | generated, or global, knowledge | a knowledge obtained from `⊤` by `V` and meets; what a proof of a claim is given |
 | what is known | `known V`, the meet of the generated knowledges |
+| known claim | `K c`, a claim of what is known; it gives the plain weakest precondition of `c` at what is known |
 | cut | a knowledge `u` at which the world is closed; `knownAt u V` is what is known there |
 | guard | a step of a program, after which a proof may call the claims of its own knowledge |
-| level | a rank `b` as the domain of a judgment: it opens the invariants of rank below `b` |
+| level (of a judgment) | a rank `b` as the domain of a judgment: it opens the invariants of rank below `b` |
+| plain weakest precondition | the weakest precondition of a claim at a knowledge, against the empty interface: it runs no claim (`Claims.plain`) |
+| weakest precondition at what is known | the plain weakest precondition at the decoder of what is known (`Level.wp`) |
+| formula | a name of the formula language: the connectives, and native, ghost and call leaves |
+| native, ghost, call leaf | a proposition of the rank stored as it is; ghost state about a formula; a claim, read at the knowledge through a floor |
+| level (of formulas) | at a rank `r`, what the ghost leaves, the masks and the names of the other ranks mean (`Level`) |
+| code | `Encoded L P`: a formula with the proof that it reads as `P G` at every global knowledge `G` |
+| position | where a claim occurs: alone (positive), left of a wand (negative), on both sides of one (mixed) |
+| registration | the rule by which a callback whose body is safe at every instance of the program logic is a task |
