@@ -150,7 +150,7 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
 -- is known, the import of a lower world, no rewriting under a handle)
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
-import NoStepIndex.Examples.ProgramLogic.Formula.Cells
+import NoStepIndex.Examples.ProgramLogic.Formula.Factorial
 import NoStepIndex.Examples.ProgramLogic.Formula.Positions
 import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
 import NoStepIndex.Examples.ProgramLogic.Formula.CellList

@@ -1,13 +1,14 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.ProgramLogic.Formula.Replacement
-import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.Tactics
 
 /-! # A decorator: a contract with a negative input and a returned call, moved along a polarity
 
-Replacement for codes (`NoStepIndex/ProgramLogic/Formula/Replacement.lean`) at the HeapLang world
-of the formula language (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`), on the contract
-of a library function that decorates a function. The claim `input f` says that `f #()` runs, the
-claim `returned g` that `g #()` returns `#42`, and the claim `decorated m f` that `m f` returns a
+Replacement for codes (`ProgramLogic/Formula/Replacement.lean`, `docs/two-foundations.md` §5,
+"Positions and replacement") at the HeapLang world of the formula language
+(`Examples/ProgramLogic/Formula/World.lean`), on the contract of a library function that
+decorates a function. The claim `input f` is the claim of a task `f #()` (`task`), the claim
+`returned g` says that `g #()` returns `#42`, and the claim `decorated m f` that `m f` returns a
 function `g` with the claim `returned g`, a call leaf of its postcondition. The contract of `m`
 (`contract m`, with its code `contractCode m`, whose meaning is stated) is persistently, for
 every `f`, the claim `input f` against the claim `decorated m f`.
@@ -52,7 +53,7 @@ meanings of the postcondition at what is known (`plainWp_input`, `plainWp_decora
 | the contract at the plain weakest preconditions | `contractWp`, `contract_plainWp` |
 | withdraw with a bridge for the input | `withdraw_wp` |
 | deposit with a bridge for the output | `deposit_wp` |
-| the family that replaces the outputs only | `outputsWp` |
+| the family that withdraws the outputs only | `outputsWp` |
 | withdraw with the input known, with no bridge | `contractKnownInput`, `withdraw_known_input` |
 | run the returned call, a second step | `contractRun`, `withdraw_run` |
 | `decorate`: its returned function and its call are known | `returned_known`, `decorated_known` |
@@ -72,9 +73,8 @@ open HeapLangNotation
 
 /-! ## The contract -/
 
-/-- The claim of an input: the call `f #()` at the full mask, with the postcondition `True`. -/
-abbrev input (f : Val) : C :=
-  Encoded.claim (L := level) full hl(v(&f) #()) fun _ => Encoded.fact True
+/-- The claim of an input: the claim of a task `f #()`. -/
+abbrev input (f : Val) : C := task f hl_val(#())
 
 /-- The claim of a returned function: the call `g #()` returns `#42`. -/
 abbrev returned (g : Val) : C :=
@@ -174,7 +174,7 @@ theorem deposit_wp (m : Val) (output : ∀ f, decoratedWp m f ⊢ known (decorat
 /-! ## Withdraw with the input known -/
 
 open Classical in
-/-- The family that replaces the positive claims of the contract only: an output is its plain
+/-- The family that withdraws the positive claims of the contract only: an output is its plain
 weakest precondition at what is known, any other claim is what is known of it. -/
 def outputsWp (m : Val) (c : C) : Logic :=
   if (polarity m).pos c then level.plainWp c else known c

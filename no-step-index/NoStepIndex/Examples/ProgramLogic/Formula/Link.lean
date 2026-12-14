@@ -1,20 +1,20 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
-import NoStepIndex.Examples.ProgramLogic.Formula.Cells
 
 /-! # Linking the client at a second assembly
 
 The callback that stores itself is proved once, at an abstract signature
-(`NoStepIndex/Examples/ProgramLogic/Formula/Client.lean`), and linked here at an assembly that its
-author did not know: a signature of three fragments, one of them defined in this file by a third
-party, with binder codes extended by a type constructor of that party.
+(`Examples/ProgramLogic/Formula/Client.lean`), and linked here at an assembly that its author did
+not know: a signature of three fragments, one of them defined in this file by a third party, with
+binder codes extended by a type constructor of that party (`docs/two-foundations.md` §5, "What a
+user gets").
 
 **What linking is.** A library is proved at an abstract signature: it states the fragments that it
 needs by their installation classes (the fragment at a slot, `FragmentIn`, and its algebra there,
 `AlgebraIn`, bundled as `Connectives L El`, `Handles L`, `Conjunction L`) and reasons by the local
-reduction law (`Level.reduce`, `NoStepIndex/ProgramLogic/Formula/Formula.lean`), through the
-constructors of codes, so it never unfolds the table of a level. Linking is instantiation: the
-signature is fixed when a world is made, and a proof at the abstract signature is applied to the
-level of that world. The witnesses of a fragment are found by instance search; where a fragment is
+reduction law (`Level.reduce`, `ProgramLogic/Formula/Formula.lean`), through the constructors of
+codes, so it never unfolds the table of a level. Linking is instantiation: the signature is fixed
+when a world is made, and a proof at the abstract signature is applied to the level of that
+world. The witnesses of a fragment are found by instance search; where a fragment is
 installed twice (at two slots), they may be given explicitly, and the libraries that share a name
 use the same ones. Nothing relates two worlds: no theorem converts the names of one world into the
 names of the other, and the client's closed theorem holds at each.
@@ -23,15 +23,15 @@ names of the other, and the client's closed theorem holds at each.
 two children), whose algebra reads the node as the conjunction of the meanings of its children,
 which fits at `Rank.succ r` when they do (`conjunctionAlgebra`, by `Fits.and`). It is installed at
 a level by `Conjunction L`, and its constructor of codes `Encoded.and` has the meaning
-`p.pred G ∧ q.pred G` by `rfl` (`Encoded.and_pred`). The constructor is in the namespace of the
-codes, for dot notation. At a global knowledge, the reading of the code is the conjunction of the
-readings of the children (`Encoded.read_and`, from `Encoded.read`, that is from the local reduction
-law).
+`p.pred G ∧ q.pred G` by `rfl` (`Encoded.and_pred`). The constructor and its two lemmas are
+declared in the namespace of the codes, `Formula.Encoded`, for dot notation: this file is the one
+example that declares into a namespace of the theory, as the pattern for the fragment of a third
+party. At a global knowledge, the reading of the code is the conjunction of the readings of the
+children (`Encoded.read_and`, from `Encoded.read`, that is from the local reduction law).
 
 **A type constructor of a third party.** The binder codes `Ty T`
-(`NoStepIndex/ProgramLogic/Formula/Binders.lean`) take the type constructors that a development
-adds: here one unary constructor, `Option`, on any code (`optionOps`, `option`), the carrier
-included.
+(`ProgramLogic/Formula/Binders.lean`) take the type constructors that a development adds: here one
+unary constructor, `Option`, on any code (`optionOps`, `option`), the carrier included.
 
 **The assembly.** A signature of three slots (`Slot`, `parts`, `sig`): the connectives over the
 binder codes `Ty optionOps`, the handles of invariants, and the conjunction; its algebras at the
@@ -40,11 +40,12 @@ instances of the three fragments. The base is the heap, and the ghost state is t
 whose names are the formulas of this signature. At this level:
 
 * the client's closed theorem holds by instantiation (`safety`), as it holds at the world of the
-  examples (`FormulaWorld.Cells.exchange_safe`,
-  `NoStepIndex/Examples/ProgramLogic/Formula/Cells.lean`);
-* a quantifier over `List (Option Raw)` and over `Option (Raw → Raw)`, the new type constructor
-  inside and outside the built-in ones, and over the types of data themselves (`Ty.types`), has
-  its meaning by `rfl` (`exists_list_option_pred`, `forall_option_arr_pred`, `exists_types_pred`);
+  examples (`FormulaWorld.Cells.exchange_safe`, `Examples/ProgramLogic/Formula/Factorial.lean`):
+  the same statement at two assemblies, which is what linking is;
+* a quantifier over `List (Option Raw)` and over `Option (Raw → Raw)`, the type constructor of
+  the assembly inside and outside the built-in ones, and over the types of data themselves
+  (`Ty.types`), has its meaning by `rfl` (`exists_list_option_pred`, `forall_option_arr_pred`,
+  `exists_types_pred`);
 * a code of the three fragments in one formula, the handle of a code next to a claim and a fact
   under the conjunction, reads at a global knowledge as its meaning (`read_handleAndClaim`).
 
@@ -56,7 +57,6 @@ whose names are the formulas of this signature. At this level:
 | its reading at a global knowledge: the conjunction of the readings | `Encoded.read_and` |
 | the type constructor `Option` of the binder codes | `optionOps`, `option` |
 | the signature of three slots, its algebras, its level | `sig`, `algebras`, `level` |
-| the client at the world of the examples | `FormulaWorld.Cells.exchange_safe` |
 | the client at this assembly | `safety` |
 | a quantifier over `List (Option Raw)` | `exists_list_option_pred` |
 | a quantifier over `Option (Raw → Raw)` | `forall_option_arr_pred` |

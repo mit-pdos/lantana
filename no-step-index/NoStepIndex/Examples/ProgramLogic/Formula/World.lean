@@ -1,51 +1,49 @@
 import NoStepIndex.ProgramLogic.Formula.Invariants
 import NoStepIndex.ProgramLogic.Formula.Binders
 import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.Heap.HeapTower
 
 /-! # The HeapLang world of the formula examples
 
-The formula language (`NoStepIndex/ProgramLogic/Formula/`) at one world, shared by the examples
-of `NoStepIndex/Examples/ProgramLogic/Formula/` and those that build on them: HeapLang, the ranks
-the ordinals `Ordinals.Ordinal.{0}`, the base of the heap with no further first-order ghost
-state, the signature of two fragments, the handles of invariants and the connectives, and the
-ground level of the rank `0` made from their algebras (`Level.ground`,
-`NoStepIndex/ProgramLogic/Formula/Invariants.lean`). Every name of every rank is a formula, and
-every contract of the examples is a code at this level.
+The formula language (`ProgramLogic/Formula/`, `docs/two-foundations.md` §5) at one world, shared
+by the examples of `Examples/ProgramLogic/Formula/` and `Examples/ProgramLogic/Modules/`:
+HeapLang, the ranks the ordinals `Ordinals.Ordinal.{0}`, the base of the heap with no further
+first-order ghost state, the signature of two fragments, the handles of invariants and the
+connectives, and the ground level of the rank `0` made from their algebras (`Level.ground`,
+`ProgramLogic/Formula/Invariants.lean`). Every name of every rank is a formula.
 
 **The universes.** The ranks are in `Type 1`, the language and the base in `Type`, so the
 carriers, the formulas and the propositions are in `Type 1`: the tower is one universe above the
 data, and a binder ranges over any type of data in `Type`, over these types themselves, and over
-the carrier (`Ty`, `NoStepIndex/ProgramLogic/Formula/Binders.lean`, with no added type
-constructor: `TyOps.none`).
+the carrier (`Ty`, `ProgramLogic/Formula/Binders.lean`, with no added type constructor:
+`TyOps.none`).
 
 **The program parameters.** HeapLang's state interpretation and the postcondition of its forked
 threads fit at the least rank, at any ranks and any ghost state (`heapLangProgramRank`,
-`NoStepIndex/HeapLang/Adequacy.lean`). This is the instance that the claims of a level need
+`HeapLang/Adequacy.lean`). This is the instance that the claims of a level need
 (`Level.atLevel`); at the rank `0` its comparison `RankLe Rank.zero (Rank.succ 0)` is found by
 instance search.
 
 **The short names.** `Mask` and `full`: the masks below the rank `1` and the full one; `El`: the
 elements of the binder codes; `parts`, `sig`: the fragments and the signature; `U`: the formulas;
 `GF`: the ghost state, invariants whose names are formulas; `Logic`: the propositions; `Raw`: the
-carrier of the rank `0`; `F`: the formulas of the rank `0`; `C`: the claims; `Know`: the
-knowledges; `algebras`, `level`: the algebras and the level; `domain`: its domain, the names
-below the rank `1`; `claims`: its claims; `Global`: a global knowledge; `known`: what is known;
-`wp`: the weakest precondition at what is known; `sub N`: a namespace of the rank `0` is in the
-domain.
+carrier of the rank `0`; `C`: the claims; `Know`: the knowledges; `algebras`, `level`: the
+algebras and the level; `domain`: its domain, the names below the rank `1`; `claims`: its claims;
+`Global`: a global knowledge; `known`: what is known; `wp`: the weakest precondition at what is
+known; `sub N`: a namespace of the rank `0` is in the domain.
 
-**The codes of the heap.** `pt x v` codes the points-to `x ↦ v`, a native leaf (it fits at every
-rank). `makeCell l A c` codes a cell `l` that holds a value `f` next to the persistent family of
+**What the examples share.** `task f a` is the claim of a task: the call `f a` at the full mask,
+with the postcondition `True`, a code of a fact. `pt x v` codes the points-to `x ↦ v`, a native
+leaf. `makeCell l A c` codes a cell `l` that holds a value `f` next to the persistent family of
 the claims `c f a` over the elements `a` of the type `A`; its meaning is stated
-(`Encoded.stated`), so that it is seen by the proof mode where the cell is opened. These are the
-only codes that mention HeapLang; every other code of the examples is made from the library.
+(`Encoded.stated`), so that the proof mode sees it where the cell is opened.
 
 | Statement | Here |
 |---|---|
 | the masks, the binder codes, the signature | `Mask`, `full`, `El`, `parts`, `sig` |
-| the world, its level and its claims | `Base`, `U`, `GF`, `Logic`, `F`, `C`, `level`, `claims` |
+| the world, its level and its claims | `Base`, `U`, `GF`, `Logic`, `C`, `level`, `claims` |
 | the fragments installed at the level | `instHandlesLevel`, `instConnectivesLevel` |
 | what is known, and the weakest precondition at what is known | `known`, `wp` |
+| the claim of a task | `task` |
 | the code of a points-to, the code of a cell | `pt`, `makeCell` | -/
 
 noncomputable section
@@ -92,9 +90,6 @@ abbrev Logic : Type 1 := IProp Ordinal.{0} Base GF
 /-- The carrier of the rank `0`. -/
 abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 
-/-- The formulas of the rank `0`. -/
-abbrev F : Type 1 := U Raw
-
 /-- The claims. -/
 abbrev C : Type 1 := Claim Mask Exp Val sig Raw
 
@@ -140,6 +135,10 @@ abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := level.wp E e Q
 /-- A namespace of the rank `0` is in the domain. -/
 theorem sub (N : Name → Prop) : NSet.Subset (nspace 0 N) domain :=
   nspace_subset_below (Rank.lt_succ 0)
+
+/-- **The claim of a task**: the call `f a` at the full mask, with the postcondition `True`. -/
+abbrev task (f a : Val) : C :=
+  Encoded.claim (L := level) full hl(v(&f) v(&a)) fun _ => Encoded.fact True
 
 /-- **The code of a points-to**: a native leaf. -/
 def pt (x : Loc) (v : Val) : Encoded level :=

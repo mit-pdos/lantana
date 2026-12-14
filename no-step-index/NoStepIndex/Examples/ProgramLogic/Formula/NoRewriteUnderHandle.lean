@@ -1,23 +1,21 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.ProgramLogic.Formula.Invariants
+import NoStepIndex.ProgramLogic.Formula.Logic
 
 /-! # No rewriting under an operation that observes a formula
 
 The meaning of a code is what its formula reads at a global knowledge (`Encoded.read`,
-`NoStepIndex/ProgramLogic/Formula/Code.lean`). A formula is more than its reading: an operation of
-a fragment may observe the formulas of its children, as the handles of invariants do
-(`handlesAlgebra`, `NoStepIndex/ProgramLogic/Formula/Invariants.lean`), and two formulas that read
-alike are then not interchangeable under it. This file shows it, after the experiment of
-`docs/syntax/lantana-cris-syntax.md` (§4).
+`ProgramLogic/Formula/Code.lean`). A formula is more than its reading: an operation of a fragment
+may observe the formulas of its children, as the handles of invariants do (`handlesAlgebra`,
+`ProgramLogic/Formula/Invariants.lean`), and two formulas that read alike are then not
+interchangeable under it: a limit of `docs/two-foundations.md` §5. The file is stated at every
+level where the connectives are installed.
 
-* **Equal readings, distinct tags** (`equal_reading_distinct_tags`). At every level where the
-  connectives are installed, the native leaf `p` of `emp` and the separating conjunction `q` of
-  `p` with itself read alike at every knowledge, global or not. They are two formulas: a native
-  leaf is not a node (`Form.native_ne_put`, `NoStepIndex/ProgramLogic/Formula/Formula.lean`).
-  Their registry tags differ at every name: the point world of the tag of a name with the label
-  `p` owns that tag and no other tag of the rank (`tagAt_holds_point`, `eq_of_tagAt_holds_point`,
-  `NoStepIndex/Model/InvTower/Registry.lean`). At the world of the examples
-  (`NoStepIndex/Examples/ProgramLogic/Formula/World.lean`), at the rank `0`:
-  `level_equal_reading_distinct_tags`.
+* **Equal readings, distinct tags** (`equal_reading_distinct_tags`). The native leaf `p` of `emp`
+  and the separating conjunction `q` of `p` with itself read alike at every knowledge, global or
+  not. They are two formulas: a native leaf is not a node (`Form.native_ne_put`,
+  `ProgramLogic/Formula/Formula.lean`). Their registry tags differ at every name: the point world
+  of the tag of a name with the label `p` owns that tag and no other tag of the rank
+  (`tagAt_holds_point`, `eq_of_tagAt_holds_point`, `Model/InvTower/Registry.lean`).
 * **The handle is stable in the knowledge** (`eval_inv_wandCode`). The code of the wand from a
   claim `c` to `False` (`wandCode`) means `G c -∗ False` at the knowledge `G`, and its reading
   changes with the knowledge (`eval_wandCode`; `eval_wandCode_ne`, at the knowledges where every
@@ -40,8 +38,7 @@ say that every handle distinguishes every two names.
 | Statement | Here |
 |---|---|
 | equal readings, distinct tags, at every level with connectives | `equal_reading_distinct_tags` |
-| the same at the world, at the rank `0` | `level_equal_reading_distinct_tags` |
-| the code of a wand from a claim to `False`, its meaning | `wandCode`, `wandCode_pred` |
+| the code of a wand from a claim to `False` | `wandCode` |
 | its reading, which changes with the knowledge | `eval_wandCode`, `eval_wandCode_ne` |
 | **the reading of the code of its handle does not** | `eval_inv_wandCode` |
 | **allocation owes the meaning of the child** | `wandCode_inv_alloc` | -/
@@ -99,11 +96,6 @@ variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B
 def wandCode (c : Cl) : Encoded L :=
   (Encoded.call c).wand (Encoded.fact False)
 
-/-- The meaning of the code of the wand: the claim at the knowledge, to `False`. -/
-@[simp] theorem wandCode_pred (c : Cl) (G : Know) :
-    (wandCode L c).pred G = iprop(G c -∗ False) :=
-  rfl
-
 /-- The reading of the code of the wand at every knowledge `G`: the claim at `G`, floored at
 `Rank.succ r`, to `False`. -/
 theorem eval_wandCode (c : Cl) (G : Know) :
@@ -146,15 +138,6 @@ theorem eval_inv_wandCode (c : Cl) (N : Name → Prop) (G G' : Know) :
   rw [Encoded.eval_inv, Encoded.eval_inv]
 
 end AnyLevel
-
-/-! ## At the world -/
-
-/-- **Equal readings, distinct tags, at the world**, at the rank `0`
-(`equal_reading_distinct_tags`). -/
-theorem level_equal_reading_distinct_tags :
-    ∃ p q : F, (∀ G : Know, level.eval G p = level.eval G q) ∧ p ≠ q ∧
-      ∀ i, (tagAt 0 i (.inr p) : Logic) ≠ tagAt 0 i (.inr q) :=
-  equal_reading_distinct_tags level
 
 end NoRewriteUnderHandle
 end FormulaWorld
