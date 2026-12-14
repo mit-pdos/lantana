@@ -14,11 +14,11 @@ of dependent validity proofs.
 This file defines the connectives, the basic update and ownership, the `BIBase` and `BUpd`
 instances, and one characterization lemma per connective (`Pred.pure_holds`,
 `Pred.sep_holds`, ...). Later files reason in the model only through these lemmas. The laws of
-the logic are in `NoStepIndex/Model/Logic/Instance.lean` and `NoStepIndex/Model/Logic/Own.lean`.
+the logic are in `Model/Logic/Instance.lean` and `Model/Logic/Own.lean`.
 
-The later modality is interpreted as `True` (as in `Iris/Instances/Classical/Instance.lean`,
-Rocq: `bi_later_mixin_True`). In a logic without step-indices, `▷ P := P` would make the law
-`later_false_impl_sExists` of the `BI` interface false. -/
+The later modality is interpreted as `True` (as in `Iris/Instances/Classical/Instance.lean`). In
+a logic without step-indices, `▷ P := P` would make the law `later_false_impl_sExists` of the
+`BI` interface false. -/
 
 namespace NoStepIndex
 open Iris Iris.BI ORA

@@ -5,15 +5,14 @@ import NoStepIndex.Model.Order.Lattice
 For a separation logic `PROP` and an index type `A`, the families `A → PROP` form a complete
 lattice under pointwise entailment (`Lattice.instPi` over `Lattice.instBI`). An operator `F` on
 them that is monotone *externally* (as a function between lattices; `Mono F`) has a least and a
-greatest fixed point, by Knaster–Tarski
-(`docs/positive-recursion-and-wp-inside-invariants.md`, §1):
+greatest fixed point, by Knaster–Tarski:
 
     lfp F = the meet of the pre-fixed points      gfp F = the join of the post-fixed points
 
 Here they are stated directly in the logic, as quantifiers over the candidate families, the
 result included; no later modality and no Löb rule is involved. They are the fixed points of the
 lattice of families (`lfp_eq_lattice_lfp`, `gfp_eq_lattice_gfp`, for every operator), and their
-laws are those of `NoStepIndex/Model/Order/Lattice.lean` read pointwise: both unfold exactly
+laws are those of `Model/Order/Lattice.lean` read pointwise: both unfold exactly
 (`lfp_unfold`, `gfp_unfold`), with induction, coinduction and their strong forms. The weakest
 preconditions (`ProgramLogic/Judgment/`) and the recursive decoders (`Examples/`) are instances. -/
 
@@ -38,9 +37,6 @@ def gfp (F : (A → PROP) → (A → PROP)) (a : A) : PROP :=
 
 section Lattice
 variable {F : (A → PROP) → (A → PROP)}
-
-/-- External monotonicity of an operator on families is monotonicity for the lattice order. -/
-theorem mono_iff_monotone : Mono F ↔ Lattice.Monotone F := .rfl
 
 /-- The least fixed point is the least fixed point of the lattice of families: both are the meet
 of the pre-fixed points. No monotonicity is needed. -/
@@ -75,8 +71,6 @@ theorem lfp_fold (hF : Mono F) (a : A) : F (lfp F) a ⊢ lfp F a := by
 theorem lfp_unfold (hF : Mono F) (a : A) : lfp F a ⊣⊢ F (lfp F) a := by
   rw [lfp_eq_lattice_lfp]; exact .of_eq (congrFun (Lattice.lfp_unfold hF) a)
 
-theorem lfp_unfold_1 (hF : Mono F) (a : A) : lfp F a ⊢ F (lfp F) a := (lfp_unfold hF a).1
-
 /-- Strong induction: the induction hypothesis comes together with the fixed point itself. -/
 theorem lfp_ind_strong (hF : Mono F) {X : A → PROP}
     (h : ∀ a, F (fun a => iprop(X a ∧ lfp F a)) a ⊢ X a) (a : A) : lfp F a ⊢ X a := by
@@ -103,8 +97,6 @@ theorem gfp_coind {X : A → PROP} (h : ∀ a, X a ⊢ F X a) (a : A) : X a ⊢ 
 theorem gfp_unfold (hF : Mono F) (a : A) : gfp F a ⊣⊢ F (gfp F) a := by
   rw [gfp_eq_lattice_gfp]; exact .of_eq (congrFun (Lattice.gfp_unfold hF) a)
 
-theorem gfp_unfold_1 (hF : Mono F) (a : A) : gfp F a ⊢ F (gfp F) a := (gfp_unfold hF a).1
-
 theorem gfp_fold (hF : Mono F) (a : A) : F (gfp F) a ⊢ gfp F a := (gfp_unfold hF a).2
 
 /-- Strong coinduction: the candidate may fall back on the fixed point itself. -/
@@ -119,11 +111,6 @@ theorem gfp_mono {G : (A → PROP) → (A → PROP)} (h : ∀ X a, F X a ⊢ G X
     gfp F a ⊢ gfp G a := by
   rw [gfp_eq_lattice_gfp, gfp_eq_lattice_gfp]
   exact Lattice.pi_le_iff_entails.1 (Lattice.gfp_mono fun X => h X) a
-
-/-- The least fixed point is below the greatest. -/
-theorem lfp_le_gfp (hF : Mono F) (a : A) : lfp F a ⊢ gfp F a := by
-  rw [lfp_eq_lattice_lfp, gfp_eq_lattice_gfp]
-  exact Lattice.pi_le_iff_entails.1 (Lattice.lfp_le_gfp hF) a
 
 end gfp
 
