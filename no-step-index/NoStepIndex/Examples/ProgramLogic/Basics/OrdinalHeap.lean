@@ -21,8 +21,8 @@ and the propositions `OProp GF` in `Type 1`.
   invariant of rank `1` that the new content asks for.
 * **The closed world.** `counterProg_safe`: from the empty heap no thread is stuck, and the
   result is a natural number (`pwp_adequacy_heap`, `HeapLang/Adequacy.lean`, at the ranks
-  `Ordinal.{0}` with no names: the decoder `dec noLabelDec`, the ghost state
-  `Over NoLabels RegF`). -/
+  `Ordinal.{0}` with no names: the decoder `dec noNamesDec`, the ghost state
+  `Over NoNames RegF`). -/
 
 noncomputable section
 
@@ -146,13 +146,13 @@ end Spec
 /-- **The closed-world statement**, at the ordinal ranks over the HeapLang heap: from the empty
 heap, no thread of `counterProg` is ever stuck, and if the main thread returns, it returns a
 natural number (`pwp_adequacy_heap` over the names below `Rank.succ ω`, at the decoder with no names
-`dec noLabelDec`, with the namespaces of all the local names). -/
+`dec noNamesDec`, with the namespaces of all the local names). -/
 theorem counterProg_safe (es' : List Exp) (σ' : State)
     (hsteps : ([counterProg], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_heap (I := Ordinal.{0}) (G := Unit) (GF := Over NoLabels RegF)
-    (counterProg_spec (D := noLabelDec) NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
+  pwp_adequacy_heap (I := Ordinal.{0}) (G := Unit) (GF := Over NoNames RegF)
+    (counterProg_spec (D := noNamesDec) NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
 
 end OrdinalHeap
 end NoStepIndex
