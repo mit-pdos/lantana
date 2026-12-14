@@ -14,7 +14,7 @@ are the upward-closed predicates on the world, `FlatProp B K = Pred (FlatWorld B
   components of the product (`ownOf`, `Model/Logic/Own.lean`), with its laws.
 * `instRegistry`: the registry `Registry (FlatProp B K) Nat K`. A name admits every label, and
   every atom owns slots: one cell (`Slots.single`), the enabled tokens of a mask (`Slots.enF`),
-  the unregistered cells of a domain (`Slots.pendF`). All eleven laws hold.
+  the unregistered cells of a domain (`Slots.pendF`). All ten laws hold.
 * `initW_holds`: ownership of a valid base is the premise of adequacy (`Initial`,
   `Model/Inv/Soundness.lean`). The initial world (`initW`) has the base, and every name of `S`
   unregistered and enabled.

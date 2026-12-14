@@ -23,7 +23,7 @@ Every atom of the registry is ownership of that ghost state:
   `Slots.enF` and `Slots.pendF` of the names of that rank): the enabled tokens of the names in
   `E`, and the unregistered cells of the names of `S` outside `A`.
 
-All eleven laws hold, with no condition on the rest of the world. The last section is the model
+All ten laws hold, with no condition on the rest of the world. The last section is the model
 half of adequacy. -/
 
 noncomputable section
