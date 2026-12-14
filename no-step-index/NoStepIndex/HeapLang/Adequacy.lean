@@ -1,6 +1,6 @@
 import NoStepIndex.HeapLang.Basic
-import NoStepIndex.ProgramLogic.Level.Adequacy
-import NoStepIndex.ProgramLogic.Level.WeakestPre
+import NoStepIndex.ProgramLogic.Ranks.Adequacy
+import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 import NoStepIndex.Model.Heap.HeapTower
 
 /-! # Adequacy of HeapLang programs from the empty heap, and the rank of the program parameters
@@ -22,7 +22,7 @@ and any ghost state `GF` that has invariants over a signature `U` (`InvIn GF U`)
 forked threads have the postcondition `True`; both live in the base, so they fit at the least
 rank, at any ranks and any ghost state (`heapLangProgramRank`). This is the instance that the
 rank of a weakest precondition asks for (`ProgramRank`,
-`ProgramLogic/Level/WeakestPre.lean`), for instance at the claims of a level of
+`ProgramLogic/Ranks/WeakestPre.lean`), for instance at the claims of a level of
 formulas (`Level.atLevel`, `ProgramLogic/Formula/Formula.lean`). -/
 
 noncomputable section

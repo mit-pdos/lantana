@@ -10,9 +10,9 @@ given by a *decoder* `d : K → PROP`, which is a parameter of world satisfactio
 registry: neither the registry's atoms nor their laws mention it. That is what lets a decoder be
 defined afterwards, by a fixed point that mentions the atoms.
 
-World satisfaction is taken over a *domain* `S` of names. In the ordinal tower a domain is a cut
-(`{(r, i) | r < b}`), and domains compose (`pend_union`), which is how a masked update over a
-lower cut is reused over a higher one.
+World satisfaction is taken over a *domain* `S` of names. In the ordinal tower a domain is the set
+of the names below a rank `b` (`{(r, i) | r < b}`), and domains compose (`pend_union`), which is
+how a masked update over the names below a rank is reused over the names below a higher one.
 
 The interface has two models: the registry in the tower of ranks (`Model/InvTower/Registry.lean`)
 and the registry on a flat world, with no ranks (`Model/Inv/Flat.lean`)

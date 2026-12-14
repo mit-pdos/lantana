@@ -114,19 +114,19 @@ instance stratified_pEmpty {I : Type u} [Rank I] {B : Type v} [UCMRA B]
   ⟨fun _ u => u.elim⟩
 
 /-- No names: closed developments whose stored propositions are all native. -/
-abbrev NoLabels : Type u → Type u := fun _ => PEmpty
+abbrev NoNames : Type u → Type u := fun _ => PEmpty
 
 /-- The interpretation with no names: there is no name to interpret. It is stratified
 (`stratified_pEmpty`). -/
-def noLabelDec {I : Type u} [Rank I] {B : Type v} [UCMRA B]
+def noNamesDec {I : Type u} [Rank I] {B : Type v} [UCMRA B]
     {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] :
-    (r : I) → NoLabels (Carrier B GF r) → IProp I B GF :=
+    (r : I) → NoNames (Carrier B GF r) → IProp I B GF :=
   fun _ u => nomatch u
 
 /-- With no names, what a rank can store is exactly what fits at it. -/
 theorem native_exact {I : Type u} [Rank I] {B : Type v} [UCMRA B]
     {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {P : IProp I B GF} :
-    Storable noLabelDec r P ↔ Fits r P :=
+    Storable noNamesDec r P ↔ Fits r P :=
   storable_iff.trans (or_iff_left fun ⟨u, _⟩ => nomatch u)
 
 end NoStepIndex

@@ -46,10 +46,10 @@ abbrev IName (I : Type u) : Type u := I × Name
 section
 variable {I : Type u} [Rank I]
 
-/-- The cut at `b`: the names of rank below `b`. -/
-def cut (b : I) : NSet (IName I) := fun k => k.1 < b
+/-- The names of rank below `b`. -/
+def below (b : I) : NSet (IName I) := fun k => k.1 < b
 
-theorem cut_mono {a b : I} (h : a ≤ b) : NSet.Subset (cut a) (cut b) :=
+theorem below_mono {a b : I} (h : a ≤ b) : NSet.Subset (below a) (below b) :=
   fun _ hk => Rank.lt_of_lt_of_le hk h
 
 end
@@ -275,13 +275,13 @@ theorem fits_tagAt {b : I} (h : r < b) (x : LabelAt B GF U r) :
   fits_ownIn (F := Over U RegF) h _
 
 /-- The enabled tokens of names below `b` fit at `b`. -/
-theorem fits_ownE {b : I} (h : NSet.Subset E (cut b)) :
+theorem fits_ownE {b : I} (h : NSet.Subset E (below b)) :
     Fits b (Registry.ownE E : IProp I B GF) :=
   fits_ownGhostIn (F := Over U RegF) fun s hs =>
     funext fun i => ite_eq_right fun hE => hs (h (s, i) hE)
 
 /-- The pending cells of a domain below `b` fit at `b`. -/
-theorem fits_pend {b : I} (h : NSet.Subset S (cut b)) :
+theorem fits_pend {b : I} (h : NSet.Subset S (below b)) :
     Fits b (Registry.pend S A : IProp I B GF) :=
   fits_ownGhostIn (F := Over U RegF) fun s hs =>
     funext fun i => ite_eq_right fun hS => hs (h (s, i) hS.1)

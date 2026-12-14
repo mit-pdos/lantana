@@ -77,20 +77,20 @@ theorem Level.inv_acc (p : Fm) (G : Know) (hE : NSet.Subset (nspace r N) E) :
     invU N r p ⊢ fupd L.domain (L.claims.dec G) E (NSet.diff E (nspace r N))
       iprop(L.eval G p ∗
         (L.eval G p -∗ fupd L.domain (L.claims.dec G) (NSet.diff E (nspace r N)) E emp)) :=
-  L.interp_self G p ▸ invU_acc (D := L.interp G) p (nspace_subset_cut (Rank.lt_succ r)) hE
+  L.interp_self G p ▸ invU_acc (D := L.interp G) p (nspace_subset_below (Rank.lt_succ r)) hE
 
 /-- **Allocate the invariant of a formula**, at every level `L` of its rank and every knowledge
 `G`, from the reading of the formula at `G`, in an infinite namespace. -/
 theorem Level.inv_alloc (p : Fm) (G : Know) (hN : NSet.Infinite N) :
     L.eval G p ⊢ fupd L.domain (L.claims.dec G) E E (invU N r p) :=
-  L.interp_self G p ▸ invU_alloc (D := L.interp G) p hN (nspace_subset_cut (Rank.lt_succ r))
+  L.interp_self G p ▸ invU_alloc (D := L.interp G) p hN (nspace_subset_below (Rank.lt_succ r))
 
 /-- **Allocate the invariant of a formula from a body that uses its handle**, at every level `L`
 of its rank and every knowledge `G`, in an infinite namespace. -/
 theorem Level.inv_alloc_self (p : Fm) (G : Know) (hN : NSet.Infinite N) :
     (invU N r p -∗ L.eval G p) ⊢ fupd L.domain (L.claims.dec G) E E (invU N r p) :=
   L.interp_self G p ▸
-    invU_alloc_self (D := L.interp G) p hN (nspace_subset_cut (Rank.lt_succ r))
+    invU_alloc_self (D := L.interp G) p hN (nspace_subset_below (Rank.lt_succ r))
 
 end Formula
 
@@ -179,10 +179,10 @@ section Ground
 variable {I : Type u} [Rank I]
 
 /-- The masks of the level of the rank `r`: the sets of names below `Rank.succ r`. -/
-abbrev MaskAt (r : I) : Type u := {E : NSet (IName I) // NSet.Subset E (cut (Rank.succ r))}
+abbrev MaskAt (r : I) : Type u := {E : NSet (IName I) // NSet.Subset E (below (Rank.succ r))}
 
 /-- The full mask of the rank `r`: every name below `Rank.succ r`. -/
-abbrev MaskAt.full (r : I) : MaskAt r := ⟨cut (Rank.succ r), NSet.Subset.refl _⟩
+abbrev MaskAt.full (r : I) : MaskAt r := ⟨below (Rank.succ r), NSet.Subset.refl _⟩
 
 variable {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)} [∀ X, UCMRA (GF X)]

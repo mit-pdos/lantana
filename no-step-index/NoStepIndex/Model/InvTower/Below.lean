@@ -1,30 +1,31 @@
 import NoStepIndex.Model.InvTower.Registry
 import NoStepIndex.Model.Tower.Floor
 
-/-! # What fits at a cut
+/-! # What fits over the names below a rank
 
-The cut at `b` is the set of the names of rank below `b` (`cut`, `Model/InvTower/Registry.lean`).
-This file shows that the invariant machinery over the cut at `b` only observes the world below `b`
+`below b` is the set of the names of rank below `b` (`Model/InvTower/Registry.lean`). This file
+shows that the invariant machinery over the names below `b` only observes the world below `b`
 (`docs/two-foundations.md` §2), and mentions no program:
 
 * the registry's atoms of names below `b` (`fits_tag`, `fits_ownE`, `fits_ownD`, `fits_pend`)
   and invariants in a namespace below `b` (`fits_inv`); conversely the floor at `r` of a
   proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`);
-* world satisfaction over the cut at `b`, at the decoder of a stratified interpretation
+* world satisfaction over the names below `b`, at the decoder of a stratified interpretation
   (`fits_wsat`): each registered name has a rank `r < b` and its decoded label fits at
   `Rank.succ r ≤ b`;
-* masked updates over the cut at `b` with masks below `b` (`fits_fupd`).
+* masked updates over the names below `b` with masks below `b` (`fits_fupd`).
 
-So a masked update over a cut can be stored in an invariant at that cut or above. It is then
-reused over any larger domain (`fupd_mono_domain`, `Model/Inv/FUpd.lean`), in particular over a
-larger cut (`fupd_cut_mono`).
+So a masked update over the names below `b` can be stored in an invariant at `b` or above. It is
+then reused over any larger domain (`fupd_mono_domain`, `Model/Inv/FUpd.lean`), in particular
+over the names below a larger rank (`fupd_below_mono`).
 
 Finally rank inference (`HasRank`, `Model/Tower/HasRank.lean`) is extended to masked
-updates over a cut `cut a`: the rank found is the maximum of `a` and the rank of the postcondition,
+updates over `below a`: the rank found is the maximum of `a` and the rank of the postcondition,
 provided the masks are below `a` (`MaskBelow`, found by instance search for the masks built from
-`cut a` by difference and union; `HasRank.fupd`).
+`below a` by difference and union; `HasRank.fupd`).
 
-The same for weakest preconditions over a cut is in `ProgramLogic/Level/WeakestPre.lean`. -/
+The same for weakest preconditions over the names below a rank is in
+`ProgramLogic/Ranks/WeakestPre.lean`. -/
 
 noncomputable section
 
@@ -37,22 +38,22 @@ section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
-/-! ## Reuse over a larger cut -/
+/-! ## Reuse over the names below a larger rank -/
 
-section CutMono
+section BelowMono
 
 variable {d : Label I B GF U → IProp I B GF} {a b : I} {E₁ E₂ : NSet (IName I)}
   {P : IProp I B GF}
 
-/-- Every cut is contained in the whole domain (`NSet.subset_univ`). -/
-theorem cut_subset_univ (a : I) : NSet.Subset (cut a) NSet.univ :=
+/-- The names below a rank are contained in the whole domain (`NSet.subset_univ`). -/
+theorem below_subset_univ (a : I) : NSet.Subset (below a) NSet.univ :=
   NSet.subset_univ _
 
-/-- A masked update over a cut is one over any larger cut. -/
-theorem fupd_cut_mono (h : a ≤ b) : fupd (cut a) d E₁ E₂ P ⊢ fupd (cut b) d E₁ E₂ P :=
-  fupd_mono_domain (cut_mono h)
+/-- A masked update over the names below a rank is one over the names below any larger rank. -/
+theorem fupd_below_mono (h : a ≤ b) : fupd (below a) d E₁ E₂ P ⊢ fupd (below b) d E₁ E₂ P :=
+  fupd_mono_domain (below_mono h)
 
-end CutMono
+end BelowMono
 
 /-! ## The atoms of the registry -/
 
@@ -97,7 +98,7 @@ theorem fits_ownD (hk : k.1 < b) : Fits b (Registry.ownD (PROP := IProp I B GF) 
   fits_ownIn (F := Over U RegF) hk _
 
 /-- An invariant in a namespace below `b` fits at `b`, whatever its label. -/
-theorem fits_inv (h : NSet.Subset N (cut b)) : Fits b (inv (PROP := IProp I B GF) N c) :=
+theorem fits_inv (h : NSet.Subset N (below b)) : Fits b (inv (PROP := IProp I B GF) N c) :=
   Fits.exists fun k => fits_pure_sep fun hk => fits_tag (h k hk)
 
 end Atoms
@@ -116,47 +117,47 @@ theorem fits_wsatEntry [Stratified D] (hk : k.1 < b) : Fits b (wsatEntry (dec D)
   by_cases e : c.1 = k.1
   · have hc : Fits b (dec D c) := (fits_dec c).mono (Rank.succ_le_of_lt (e ▸ hk))
     exact (fits_tag hk).sep ((hc.sep (fits_ownD hk)).or
-      (fits_ownE (NSet.single_subset (S := cut b) hk)))
+      (fits_ownE (NSet.single_subset (S := below b) hk)))
   · exact fits_of_forall_not_holds
       (sep_not_holds_of_left fun _ hw => e (rank_eq_of_tag_holds hw)) b
 
 /-- World satisfaction over a domain below `b` fits at `b`. -/
-theorem fits_wsat_of [Stratified D] (hS : NSet.Subset S (cut b)) : Fits b (wsat S (dec D)) := by
+theorem fits_wsat_of [Stratified D] (hS : NSet.Subset S (below b)) : Fits b (wsat S (dec D)) := by
   unfold wsat
   exact Fits.exists fun l => fits_pure_sep fun hl =>
     (fits_pend hS).sep (Fits.bigSepL_mem fun _ k hk => fits_wsatEntry (hS k (hl.2 k hk)))
 
-/-- World satisfaction over the cut at `b` fits at `b`. -/
-theorem fits_wsat [Stratified D] : Fits b (wsat (cut b) (dec D)) :=
+/-- World satisfaction over the names below `b` fits at `b`. -/
+theorem fits_wsat [Stratified D] : Fits b (wsat (below b) (dec D)) :=
   fits_wsat_of (NSet.Subset.refl _)
 
 /-- A masked update whose world satisfaction, masks and postcondition fit at `b` fits at `b`. -/
 theorem fits_fupd_of {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
-    (hw : Fits b (wsat S d)) (h₁ : NSet.Subset E₁ (cut b)) (h₂ : NSet.Subset E₂ (cut b))
+    (hw : Fits b (wsat S d)) (h₁ : NSet.Subset E₁ (below b)) (h₂ : NSet.Subset E₂ (below b))
     (hP : Fits b P) : Fits b (fupd S d E₁ E₂ P) :=
   (hw.sep (fits_ownE h₁)).wand (hw.sep ((fits_ownE h₂).sep hP)).bupd
 
-/-- A masked update over the cut at `b`, with masks below `b` and a postcondition that fits at
-`b`, fits at `b`. -/
-theorem fits_fupd [Stratified D] (h₁ : NSet.Subset E₁ (cut b)) (h₂ : NSet.Subset E₂ (cut b))
-    (hP : Fits b P) : Fits b (fupd (cut b) (dec D) E₁ E₂ P) :=
+/-- A masked update over the names below `b`, with masks below `b` and a postcondition that fits
+at `b`, fits at `b`. -/
+theorem fits_fupd [Stratified D] (h₁ : NSet.Subset E₁ (below b)) (h₂ : NSet.Subset E₂ (below b))
+    (hP : Fits b P) : Fits b (fupd (below b) (dec D) E₁ E₂ P) :=
   fits_fupd_of fits_wsat h₁ h₂ hP
 
 end WSat
 
 /-! ## Rank inference for masked updates -/
 
-/-- The mask `E` is a set of names of rank below `a`. Instance search finds it for the cut at `a`,
+/-- The mask `E` is a set of names of rank below `a`. Instance search finds it for `below a`,
 the empty mask, and differences and unions of such masks; other masks need a local instance
 (`MaskBelow.mk`). -/
 class MaskBelow (E : NSet (IName I)) (a : I) : Prop where
-  /-- The mask is contained in the cut. -/
-  subset : NSet.Subset E (cut a)
+  /-- The mask is contained in `below a`. -/
+  subset : NSet.Subset E (below a)
 
 namespace MaskBelow
 
-/-- The cut at `a` is below `a`. -/
-instance cut (a : I) : MaskBelow (NoStepIndex.cut a) a := ⟨NSet.Subset.refl _⟩
+/-- The mask `below a` is below `a`. -/
+instance below (a : I) : MaskBelow (NoStepIndex.below a) a := ⟨NSet.Subset.refl _⟩
 
 /-- The empty mask is below every rank. -/
 instance empty (a : I) : MaskBelow (NSet.empty : NSet (IName I)) a := ⟨NSet.empty_subset _⟩
@@ -172,8 +173,8 @@ instance union {E F : NSet (IName I)} {a : I} [hE : MaskBelow E a] [hF : MaskBel
 
 /-- A mask below `a` is below every rank above `a`. -/
 theorem mono {E : NSet (IName I)} {a b : I} [h : MaskBelow E a] (hab : a ≤ b) :
-    NSet.Subset E (NoStepIndex.cut b) :=
-  h.subset.trans (cut_mono hab)
+    NSet.Subset E (NoStepIndex.below b) :=
+  h.subset.trans (below_mono hab)
 
 end MaskBelow
 
@@ -182,11 +183,11 @@ namespace HasRank
 variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {a r t : I}
   {E₁ E₂ : NSet (IName I)} {P : IProp I B GF}
 
-/-- A masked update over the cut at `a` with masks below `a` has the rank of the maximum of `a`
-and the rank of its postcondition. -/
+/-- A masked update over the names below `a` with masks below `a` has the rank of the maximum of
+`a` and the rank of its postcondition. -/
 instance fupd [Stratified D] [HasRank P r] [MaskBelow E₁ a] [MaskBelow E₂ a]
-    [e : RankEq (Rank.max a r) t] : HasRank (NoStepIndex.fupd (cut a) (dec D) E₁ E₂ P) t :=
-  ⟨e.eq ▸ fits_fupd_of (fits_wsat_of (cut_mono (Rank.le_max_left a r)))
+    [e : RankEq (Rank.max a r) t] : HasRank (NoStepIndex.fupd (below a) (dec D) E₁ E₂ P) t :=
+  ⟨e.eq ▸ fits_fupd_of (fits_wsat_of (below_mono (Rank.le_max_left a r)))
     (MaskBelow.mono (Rank.le_max_left a r)) (MaskBelow.mono (Rank.le_max_left a r))
     (fits_of_le (Rank.le_max_right a r))⟩
 

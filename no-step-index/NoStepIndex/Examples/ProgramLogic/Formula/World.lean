@@ -139,7 +139,7 @@ abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := level.wp E e Q
 
 /-- A namespace of the rank `0` is in the domain. -/
 theorem sub (N : Name → Prop) : NSet.Subset (nspace 0 N) domain :=
-  nspace_subset_cut (Rank.lt_succ 0)
+  nspace_subset_below (Rank.lt_succ 0)
 
 /-- **The code of a points-to**: a native leaf. -/
 def pt (x : Loc) (v : Val) : Encoded level :=

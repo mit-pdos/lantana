@@ -37,8 +37,8 @@ mask, no namespace and no invariant, and agreement is equality, with no later.
 
 * *Parenthesizing basic updates.* `|==> P ∗ Q` parses as `(|==> P) ∗ Q`; a basic update of a
   separating conjunction is written `|==> (P ∗ Q)`.
-* *A constant signature.* With no names the signature is `NoLabels`, a constant function, so
-  Lean does not find it from the type of `noLabelDec`; it is given by name (`(U := NoLabels)`).
+* *A constant signature.* With no names the signature is `NoNames`, a constant function, so
+  Lean does not find it from the type of `noNamesDec`; it is given by name (`(U := NoNames)`).
 * *The component of the pointer is read off its element.* `ownBaseIn a` finds the component of
   the base from the type of `a`, so an element written with an anonymous constructor is given
   its type.
@@ -62,8 +62,8 @@ universe u
 /-- The ghost state of the closed examples: invariants, saved propositions, and saved predicates
 over `A`, all with no names. -/
 abbrev SGF (A : Type u) : Type u → Type u :=
-  GProd (Over NoLabels RegF)
-    (GProd (GNamed (Over NoLabels SavedF)) (GNamed (Over NoLabels (SavedPredF A))))
+  GProd (Over NoNames RegF)
+    (GProd (GNamed (Over NoNames SavedF)) (GNamed (Over NoNames (SavedPredF A))))
 
 /-! ## Allocation and agreement at `I := Nat` -/
 
@@ -135,11 +135,11 @@ example : ∃ γ γ' : GName, γ ≠ γ' := by
     Pred.consistency (M := World Nat Unit (SGF Unit)) <| e ▸ Pred.emp_entails_iff.2
       ⟨unit_valid, _, ord_refl _, by rw [toPred_ofPred]; trivial⟩
   refine Pred.bupd_soundness (M := World Nat Unit (SGF Unit)) ?_
-  imod savedProp_alloc_native (U := NoLabels) (D := noLabelDec) (P := top₂) with ⟨%γ, #H⟩
-  imod savedProp_alloc (U := NoLabels) (D := noLabelDec) (r := 2) (P := iprop(False))
+  imod savedProp_alloc_native (U := NoNames) (D := noNamesDec) (P := top₂) with ⟨%γ, #H⟩
+  imod savedProp_alloc (U := NoNames) (D := noNamesDec) (r := 2) (P := iprop(False))
     (storable_of_fits (fits_false 2)) with ⟨%γ', #H'⟩
-  have key : (savedProp (U := NoLabels) noLabelDec 2 γ top₂ ∗
-      savedProp (U := NoLabels) noLabelDec 2 γ' iprop(False) : IProp Nat Unit (SGF Unit)) ⊢
+  have key : (savedProp (U := NoNames) noNamesDec 2 γ top₂ ∗
+      savedProp (U := NoNames) noNamesDec 2 γ' iprop(False) : IProp Nat Unit (SGF Unit)) ⊢
         ⌜γ ≠ γ'⌝ := by
     by_cases e : γ = γ'
     · subst e
@@ -204,14 +204,14 @@ end Nesting
 
 section NestingNoNames
 variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)]
-  [GhostIn (GNamed (Over NoLabels SavedF)) GF]
+  [GhostIn (GNamed (Over NoNames SavedF)) GF]
 
 /-- With no names, a saved proposition of rank `2` cannot be saved at rank `2` at all: a label
 of rank `2` is then a proposition that fits at `2`. -/
 example (γ : GName) (P : IProp Nat B GF) [HasRank P 2] :
-    ¬Storable (U := NoLabels) noLabelDec 2 (savedProp (U := NoLabels) noLabelDec 2 γ P) := by
+    ¬Storable (U := NoNames) noNamesDec 2 (savedProp (U := NoNames) noNamesDec 2 γ P) := by
   rintro ⟨c | u, hc⟩
-  · refine not_fits_savedProp (U := NoLabels) (D := noLabelDec) (γ := γ)
+  · refine not_fits_savedProp (U := NoNames) (D := noNamesDec) (γ := γ)
       (storable_of_fits (HasRank.fits (P := P))) ?_
     rw [← hc]
     exact fits_lift 2 c
@@ -258,7 +258,7 @@ theorem ptr_update (k k' : I × GName) : (ptr k : MProp I Loc Val A) ⊢ |==> pt
 /-- A mutable saved proposition: the pointer holds the name `(r, γ)`, and `γ` saves `P` at the
 rank `r` of `P`. -/
 def mprop (P : MProp I Loc Val A) {r : I} [HasRank P r] : MProp I Loc Val A :=
-  iprop(∃ γ, ptr (r, γ) ∗ savedProp (U := NoLabels) noLabelDec r γ P)
+  iprop(∃ γ, ptr (r, γ) ∗ savedProp (U := NoNames) noNamesDec r γ P)
 
 /-- Update: allocate a fresh saved proposition for `Q` at its rank `r'`, and move the pointer to
 it. -/
@@ -266,7 +266,7 @@ theorem mprop_update {P Q : MProp I Loc Val A} {r r' : I} [HasRank P r] [HasRank
     mprop P ⊢ |==> mprop Q := by
   unfold mprop
   iintro ⟨%γ, Hp, _⟩
-  imod savedProp_alloc_native (U := NoLabels) (D := noLabelDec) (P := Q) with ⟨%γ', #H⟩
+  imod savedProp_alloc_native (U := NoNames) (D := noNamesDec) (P := Q) with ⟨%γ', #H⟩
   imod ptr_update (r, γ) (r', γ') $$ Hp with Hp
   imodintro
   iexists γ'
@@ -277,8 +277,8 @@ theorem mprop_update {P Q : MProp I Loc Val A} {r r' : I} [HasRank P r] [HasRank
 /-- Reading: the pointer and the saved proposition of the name it holds give back `P` exactly,
 against any saved proposition of the same name. -/
 theorem mprop_agree {r : I} {γ : GName} {P Q : MProp I Loc Val A} :
-    ptr (r, γ) ∗ savedProp (U := NoLabels) noLabelDec r γ P ∗
-      savedProp (U := NoLabels) noLabelDec r γ Q ⊢ ⌜P = Q⌝ := by
+    ptr (r, γ) ∗ savedProp (U := NoNames) noNamesDec r γ P ∗
+      savedProp (U := NoNames) noNamesDec r γ Q ⊢ ⌜P = Q⌝ := by
   iintro ⟨_, H, H'⟩
   iapply savedProp_agree
   isplitl [H]
@@ -338,24 +338,24 @@ theorem ptr_update (k k' : I × GName) :
 /-- The authority of a mutable saved proposition: the pointer holds the name `(r, γ)`, and `γ`
 saves `P` at the rank `r` of `P`. -/
 def mpropAuth (P : MProp I Loc Val A) {r : I} [HasRank P r] : MProp I Loc Val A :=
-  iprop(∃ γ, ptrAuth (r, γ) ∗ savedProp (U := NoLabels) noLabelDec r γ P)
+  iprop(∃ γ, ptrAuth (r, γ) ∗ savedProp (U := NoNames) noNamesDec r γ P)
 
 /-- The exclusive fragment of a mutable saved proposition: the pointer holds the name `(r, γ)`,
 and `γ` saves `P` at the rank `r` of `P`. -/
 def mprop (P : MProp I Loc Val A) {r : I} [HasRank P r] : MProp I Loc Val A :=
-  iprop(∃ γ, ptrFrag (r, γ) ∗ savedProp (U := NoLabels) noLabelDec r γ P)
+  iprop(∃ γ, ptrFrag (r, γ) ∗ savedProp (U := NoNames) noNamesDec r γ P)
 
 variable {P Q R : MProp I Loc Val A} {r r' t : I}
 
 /-- The authority of a mutable saved proposition of rank `r` fits at `Rank.succ r`. -/
 theorem fits_mpropAuth [HasRank P r] : Fits (Rank.succ r) (mpropAuth P (r := r)) :=
   (inferInstance : HasRank iprop(∃ γ, ptrAuth (r, γ) ∗
-    savedProp (U := NoLabels) noLabelDec r γ P) (Rank.succ r)).fits
+    savedProp (U := NoNames) noNamesDec r γ P) (Rank.succ r)).fits
 
 /-- The fragment of a mutable saved proposition of rank `r` fits at `Rank.succ r`. -/
 theorem fits_mprop [HasRank P r] : Fits (Rank.succ r) (mprop P (r := r)) :=
   (inferInstance : HasRank iprop(∃ γ, ptrFrag (r, γ) ∗
-    savedProp (U := NoLabels) noLabelDec r γ P) (Rank.succ r)).fits
+    savedProp (U := NoNames) noNamesDec r γ P) (Rank.succ r)).fits
 
 /-- The authority of a mutable saved proposition of rank `r` has rank `Rank.succ r`, so it can be
 kept in an invariant above `r`. -/
@@ -373,7 +373,7 @@ rank `r`. -/
 theorem mprop_alloc [HasRank P r] : ptrNone ⊢ |==> (mpropAuth P ∗ mprop P) := by
   unfold mpropAuth mprop
   iintro Hn
-  imod savedProp_alloc_native (U := NoLabels) (D := noLabelDec) (P := P) with ⟨%γ, #H⟩
+  imod savedProp_alloc_native (U := NoNames) (D := noNamesDec) (P := P) with ⟨%γ, #H⟩
   imod ptr_alloc (r, γ) $$ Hn with ⟨Ha, Hf⟩
   imodintro
   isplitl [Ha]
@@ -413,7 +413,7 @@ theorem mprop_update [HasRank P r] [HasRank Q r'] [HasRank R t] :
     · iexact Ha
     · iexact Hf
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
-  imod savedProp_alloc_native (U := NoLabels) (D := noLabelDec) (P := R) with ⟨%γ'', #H⟩
+  imod savedProp_alloc_native (U := NoNames) (D := noNamesDec) (P := R) with ⟨%γ'', #H⟩
   imod ptr_update (r, γ) (t, γ'') $$ [Ha Hf] with ⟨Ha, Hf⟩
   · isplitl [Ha]
     · iexact Ha
@@ -448,10 +448,10 @@ invariant gives back `P` exactly; the thread then sets the variable to `R` and c
 invariant. -/
 example (N : Name → Prop) (P R : MProp Nat Loc Val A) [HasRank P 2] [HasRank R 2] :
     invP N iprop(∃ Q : {Q : MProp Nat Loc Val A // Fits (2 : Nat) Q}, mpropAuth Q.1) ∗ mprop P ⊢
-      fupd (cut 5) (dec (U := NoLabels) noLabelDec) (cut 5) (cut 5) (mprop R) := by
+      fupd (below 5) (dec (U := NoNames) noNamesDec) (below 5) (below 5) (mprop R) := by
   iintro ⟨#Hinv, Hf⟩
-  imod invP_acc (U := NoLabels) (D := noLabelDec) (nspace_subset_cut (by decide))
-    (nspace_subset_cut (by decide)) $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
+  imod invP_acc (U := NoNames) (D := noNamesDec) (nspace_subset_below (by decide))
+    (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
   -- the invariant holds `P` itself
   ihave %e := mprop_agree $$ [Ha Hf]
   · isplitl [Ha]

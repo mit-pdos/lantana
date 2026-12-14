@@ -48,14 +48,14 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
   `L.mask` and the postconditions read by `L.eval G`. They are at the level `Rank.succ r`
   (`Level.atLevel`) when the program parameters fit at a rank `s` below `Rank.succ r`
   (`ProgramRank` at `s`, and `RankLe s (Rank.succ r)`).
-* What is known (`Level.known`) is over the cut at `Rank.succ r` with the empty ambient
+* What is known (`Level.known`) is over the names below `Rank.succ r` with the empty ambient
   interface; a global knowledge (`Level.Global`) is one that the validity of the claims generates.
   Every global knowledge fits at `Rank.succ r` (`Level.fits_global`, from
   `Claims.AtLevel.fits_global`, `ProgramLogic/Combined/Claims.lean`), so at a global
   knowledge the floor of a call leaf disappears (`Level.read_call`): the call leaf reads as the
   claim itself. This is where the two foundations meet in the language.
 * The plain weakest precondition at what is known of a claim (`Level.plainWp`) is the weakest
-  precondition at what is known (`Level.wp`: over the cut at `Rank.succ r`, at the decoder of
+  precondition at what is known (`Level.wp`: over the names below `Rank.succ r`, at the decoder of
   what is known, with no interface) of its expression, at its mask, with its postcondition read
   at what is known. It is `Claims.plain` at the claims of the level (`Level.plain_eq_wp`, by
   `rfl`; `ProgramLogic/Knowledge/Positions.lean`), so the rules of the positions of a claim apply
@@ -63,7 +63,7 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
   precondition at what is known (`Level.run`, from `Claims.known_pwp`).
 * A level at a higher rank that reads the names below `Rank.succ r` as the decoder of what is
   known at `L` extends the world of `L`, at every knowledge (`Level.subWorld`, from
-  `subWorld_cut_dec`, `Model/InvTower/WorldOrder.lean`): the world of a lower level
+  `subWorld_below_dec`, `Model/InvTower/WorldOrder.lean`): the world of a lower level
   is imported as it is (`ProgramLogic/Formula/Import.lean`).
 
 | Statement | Here |
@@ -227,7 +227,7 @@ structure Level (Mask : Type u) (Expr Val : Type l) (S : Signature.{max u v l})
   /-- The meaning of a mask. -/
   mask : Mask → NSet (IName I)
   /-- A mask lies below `Rank.succ r`. -/
-  mask_subset : ∀ E, NSet.Subset (mask E) (cut (Rank.succ r))
+  mask_subset : ∀ E, NSet.Subset (mask E) (below (Rank.succ r))
   /-- The meaning of the names of the other ranks. -/
   rest : (s : I) → Form Mask Expr Val S (Carrier B GF s) → IProp I B GF
   /-- A name of the rank `s` means a proposition that fits at `Rank.succ s`. -/
@@ -307,7 +307,7 @@ variable [InvIn GF (Form Mask Expr Val S)]
 
 /-- The domain of a level: the names below `Rank.succ r`. -/
 abbrev Level.domain (_ : Level Mask Expr Val S B GF r) : NSet (IName I) :=
-  cut (Rank.succ r)
+  below (Rank.succ r)
 
 /-- The claims of a level: the decoder at `G` is the decoder of `L.interp G`, a mask is read by
 `L.mask`, a postcondition by `L.eval G`. -/
@@ -380,7 +380,7 @@ theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val S B GF r') (hr : r < r
     (hrest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp L.known s u)
     (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF) :
     SubWorld L.domain (L.claims.dec L.known) L'.domain (L'.claims.dec G) := by
-  refine subWorld_cut_dec (Rank.succ_le_succ_iff.2 (Rank.le_of_lt hr)) ?_
+  refine subWorld_below_dec (Rank.succ_le_succ_iff.2 (Rank.le_of_lt hr)) ?_
   intro s hs u
   have hne : s ≠ r' := Rank.ne_of_lt (Rank.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) hr)
   rw [L'.interp_of_ne G hne]

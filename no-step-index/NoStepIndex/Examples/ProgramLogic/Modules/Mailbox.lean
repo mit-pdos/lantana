@@ -26,8 +26,8 @@ invariant of the name `l` of rank `0` (`ownSlot l`), whose body is `l ↦ injl #
 mailbox, or `l ↦ injr (f, a) ∗ isTask f a`, a waiting task (`body l`). The body holds resources
 only: no weakest precondition and no knowledge. It fits at rank `1` (`fits_isTask`), so the
 decoder is stratified (`slotDec`), and the program logic is the plain weakest precondition over
-the cut at `1`, at the decoder of the bodies, with the empty interface (`closedWp`). The backend
-uses ranks; it uses no knowledge.
+the names below `1`, at the decoder of the bodies, with the empty interface (`closedWp`). The
+backend uses ranks; it uses no knowledge.
 
 | Statement | Here |
 |---|---|
@@ -79,13 +79,13 @@ abbrev SlotGF : Type → Type := Over SlotU RegF
 abbrev Logic := IProp Nat Base SlotGF
 
 /-- The domain of the program logic: the names of rank `0`. -/
-abbrev domain : NSet (IName Nat) := cut 1
+abbrev domain : NSet (IName Nat) := below 1
 
 /-- The namespace of the mailboxes: every name of rank `0`. -/
 abbrev ns : NSet (IName Nat) := nspace 0 NSet.univ
 
 /-- The namespace is in the domain. -/
-theorem sub : NSet.Subset ns domain := nspace_subset_cut (Rank.lt_succ 0)
+theorem sub : NSet.Subset ns domain := nspace_subset_below (Rank.lt_succ 0)
 
 /-- The invariant of the mailbox `l`. -/
 abbrev ownSlot (l : Loc) : Logic := invU NSet.univ 0 (SlotU.slot l)
@@ -160,8 +160,8 @@ instance stratified : Stratified slotDec where
           (fits_pointsTo 1 _ _).sep (fits_isTask f a))
     | succ _ => exact fits_false _
 
-/-- The program logic of the mailbox: the plain weakest precondition over the cut at `1`, at the
-decoder of `slotDec`, with the empty interface. -/
+/-- The program logic of the mailbox: the plain weakest precondition over the names below `1`, at
+the decoder of `slotDec`, with the empty interface. -/
 abbrev closedWp : Wp Logic := plainWp domain (dec slotDec) ∅
 
 /-- Open the invariant of the mailbox `l`. -/

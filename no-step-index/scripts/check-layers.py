@@ -58,16 +58,16 @@
 #                                                      Closing.lean only
 #   ProgramLogic/Judgment        core      common      ProgramLogic/Coinduction, Model/Order,
 #                                                      Model/Inv
-#   ProgramLogic/Level           core      ranks       ProgramLogic/Judgment, Model/Tower,
+#   ProgramLogic/Ranks           core      ranks       ProgramLogic/Judgment, Model/Tower,
 #                                                      Model/Ghost, Model/InvTower
 #   ProgramLogic/Knowledge       library   knowledge   ProgramLogic/Coinduction,
 #                                                      ProgramLogic/Judgment, Model/Knowledge
-#   ProgramLogic/Combined        library   combined    ProgramLogic/Level,
+#   ProgramLogic/Combined        library   combined    ProgramLogic/Ranks,
 #                                                      ProgramLogic/Knowledge, Model/Combined
 #   ProgramLogic/Formula         library   combined    ProgramLogic/Combined, Model/InvTower,
 #                                                      ProgramLogic/Knowledge
 #   HeapLang                     instance  ranks       Model/Heap, ProgramLogic/Judgment,
-#                                                      ProgramLogic/Level
+#                                                      ProgramLogic/Ranks
 #   Examples/Model,              examples              everything (R4 constrains them; R6 those
 #   Examples/ProgramLogic                              of Foundations/ and of
 #                                                      Examples/ProgramLogic/Modules/)
@@ -99,18 +99,18 @@ TABLE = {
     "ProgramLogic/Coinduction": ("core", "common", {"Model/Order"}),
     "ProgramLogic/Judgment": ("core", "common", {"ProgramLogic/Coinduction", "Model/Order",
                                                  "Model/Inv"}),
-    "ProgramLogic/Level": ("core", "ranks", {"ProgramLogic/Judgment", "Model/Tower",
+    "ProgramLogic/Ranks": ("core", "ranks", {"ProgramLogic/Judgment", "Model/Tower",
                                              "Model/Ghost", "Model/InvTower"}),
     "ProgramLogic/Knowledge": ("library", "knowledge", {"ProgramLogic/Coinduction",
                                                         "ProgramLogic/Judgment",
                                                         "Model/Knowledge"}),
-    "ProgramLogic/Combined": ("library", "combined", {"ProgramLogic/Level",
+    "ProgramLogic/Combined": ("library", "combined", {"ProgramLogic/Ranks",
                                                       "ProgramLogic/Knowledge",
                                                       "Model/Combined"}),
     "ProgramLogic/Formula": ("library", "combined", {"ProgramLogic/Combined", "Model/InvTower",
                                                      "ProgramLogic/Knowledge"}),
     "HeapLang": ("instance", "ranks", {"Model/Heap", "ProgramLogic/Judgment",
-                                       "ProgramLogic/Level"}),
+                                       "ProgramLogic/Ranks"}),
     "Examples/Model": ("examples", None, None),
     "Examples/ProgramLogic": ("examples", None, None),
 }

@@ -19,7 +19,7 @@ points and no later modality. This file is the part that is generic over the log
   (`twp_twptp`).
 
 The model half, strong normalization of the thread pool under a masked update (`twptp_total`) and
-the adequacy theorem `twp_total`, is in `ProgramLogic/Level/Adequacy.lean`. -/
+the adequacy theorem `twp_total`, is in `ProgramLogic/Ranks/Adequacy.lean`. -/
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode
