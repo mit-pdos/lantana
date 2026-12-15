@@ -14,7 +14,7 @@ The lemma `tac_gas_step` and the tactics `gas_step`, `gas_pures`, `gas_fuel` and
 step, the fuel of a step rule or the unit of a call is taken from the gas `Budget.gas G L d μ`
 of the thread's bill, whose size `μ` stays above the size of the thread's code.  An insertion
 or a union is also paid by one gas for each part, and `S.erase k` or `S \ K` by the gases of
-`S`.  The goals are `lWP⟨r, g⟩ e`; a step leaves `lWP⟨g, g⟩ e'`.
+`S`.  The goals are `lWP[J]⟨r, g⟩ e`; a step leaves `lWP[J]⟨g, g⟩ e'`.
 See `docs/budget.md`, §7. -/
 
 @[expose] public noncomputable section
@@ -30,7 +30,7 @@ variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP 
   {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
   [TemporalInterp_gen Exp State Empty PROP] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {r g : lwp.Hyp_gen Exp Val PROP}
+  {J : lwp.CallSpec_gen Exp Val PROP} {r g : lwp.Hyp_gen Exp Val PROP}
 
 /-- One pure step of the redex of `e` that observes no witness, paid by the gas of the bill `G`,
 which stays the gas of the smaller size `μ'`. -/
@@ -39,8 +39,8 @@ theorem tac_gas_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ)
     (Φ : Val → PROP) :
     threadExpr i C e ⊢ thCarriers i G -∗ Budget.gas G L d μ -∗
       (thCarriers i G -∗ Budget.gas G L d μ' -∗ threadExpr i C e' -∗
-        |={E}=>m lWP⟨g, g⟩ e' @ s; i; E {{ Φ }}) -∗
-      lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
+        |={E}=>m lWP[J]⟨g, g⟩ e' @ s; i; E {{ Φ }}) -∗
+      lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro HT HG HGas H
   imod Budget.gas_step h $$ HGas with ⟨HGas, HF⟩
   iapply tac_lwp_step hφ Φ $$ HT HG HF
@@ -388,10 +388,10 @@ meta partial def gasPuresLoop (bound : Nat) (taken : Nat := 0) : TacticM Nat := 
   gasPuresLoop bound (taken + 1)
 
 /-- `gas_step`: one pure step, observing no witness, of the redex of the goal
-`lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, paid by the gas `Budget.gas G L d μ` of the bill
+`lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, paid by the gas `Budget.gas G L d μ` of the bill
 `thCarriers i G` of the thread, by one gas for each part of an insertion or a union, or by the
 gases of `S` for `S.erase k` or `S \ K`.  The size of the thread's code after the step, plus one,
-has to be below `μ`, and becomes the size of the gas; the goal becomes `lWP⟨g, g⟩ e'`. -/
+has to be below `μ`, and becomes the size of the gas; the goal becomes `lWP[J]⟨g, g⟩ e'`. -/
 syntax (name := gasStep) "gas_step" : tactic
 
 elab_rules : tactic
