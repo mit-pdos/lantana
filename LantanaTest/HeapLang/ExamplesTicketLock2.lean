@@ -13,7 +13,7 @@ public import Lantana.HeapLang.Examples.TicketLock2IfaceContended
 /-! Tests of the starvation-free ticket lock (`TicketLock2`) and its client (`TicketLock2Client`):
 the programs, the world, the ranks of the lock at a protected resource of any rank, the trace
 properties, the end-to-end corollaries and their axioms, and those of the two clients against
-the lock's interface (`TicketLock2IfaceClient`, `TicketLock2IfaceContended`). -/
+the lock's specification (`TicketLock2IfaceClient`, `TicketLock2IfaceContended`). -/
 
 namespace LantanaTest.HeapLang.ExamplesTicketLock2
 
