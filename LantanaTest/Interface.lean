@@ -13,9 +13,11 @@ public import Lantana.ProgramLogic.Ranks
 specification of a higher-order operation by triples, a call of a part of a union
 (`lwp_call_of_sub`), a client proved against the specification of an operation and closed by its
 implementation (`lwp_close_triples`, with a persistent frame `lwp_close_triples_frame`), two
-specifications closed together (`lwp_close_union`), a loop that calls the operation under a
-bind, proved by `lwp_coind` at `lWP[J]` and then closed, and the axioms of the closing, call and
-coinduction lemmas. -/
+specifications closed together (`lwp_close_union`), the guarded and framed closings
+(`lwp_close_guarded`, `lwp_close_frame`), implemented specifications (`Implemented`: `.triples`,
+`.union`, `.close` through `Sub`, `iapply`; `ImplementedBy` with a handle, constant or at the
+family of client code), a loop that calls the operation under a bind, proved by `lwp_coind` at
+`lWP[J]` and then closed, and the axioms of the closing, call and coinduction lemmas. -/
 
 namespace LantanaTest.Interface
 
@@ -132,6 +134,74 @@ example {R : IProp GF} [Persistent R] (hJ : J.Frames R) (K : Ectx)
   (sep_mono_right (client K a hv)).trans
     (lwp.CallSpec.lwp_close_triples_frame hJ fun a i => himpl a i)
 
+/-- Each call of `C₁` implemented by a judgment against `J` whose guarded hypothesis is client
+code against `C₁ ∪ J` (`lwp_close_guarded`). -/
+example (hC : ∀ i E e Q, C₁.spec (lwp.client s (C₁ ∪ J)) i E e Q ⊢
+      lWP[J]⟨⊥, lwp.client s (C₁ ∪ J)⟩ e @ s ; i ; E {{ Q }}) :
+    lWP[C₁ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
+  lwp.CallSpec.lwp_close_guarded hC
+
+/-- Each call of `C₁` with a persistent `R` takes one step against `J`, which keeps `R`
+(`lwp_close_frame`). -/
+example {R : IProp GF} [Persistent R] (hJ : J.Frames R)
+    (hC : ∀ i E e Q, R ∗ C₁.spec (lwp.client s (C₁ ∪ J)) i E e Q ⊢
+      lwp.stepAt s J (lwp.client s (C₁ ∪ J)) (i, E, e, Q)) :
+    R ∗ lWP[C₁ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
+  lwp.CallSpec.lwp_close_frame hJ hC
+
+/-! ## Implemented specifications -/
+
+/-- An operation implemented by a plain triple at every family of weakest preconditions. -/
+theorem opSpec_implemented
+    (himpl : ∀ a (i : ThreadId), P a ⊢ lWP (op a) @ s ; i ; ∅ {{ v, Q a v }}) :
+    (opSpec op P Q).Implemented s :=
+  .triples fun _ a i => himpl a i
+
+/-- The empty specification is implemented; `iapply` closes a goal at `J` into client code
+against `C ∪ J`. -/
+example (h : C₁.Implemented s) :
+    lWP[C₁ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} := by
+  have : (∅ : lwp.CallSpec Expr Val GF).Implemented s := .empty
+  iintro H
+  iapply h
+  iexact H
+
+/-- Two operations implemented separately are implemented together; a client against them in
+another association, with `J` in the middle, is closed at `J` (`Implemented.union`,
+`Implemented.close` through `Sub`). -/
+example {op₁ op₂ : A → Expr} {P₁ P₂ : A → IProp GF} {Q₁ Q₂ : A → Val → IProp GF}
+    (h₁ : ∀ a (i : ThreadId), P₁ a ⊢ lWP (op₁ a) @ s ; i ; ∅ {{ v, Q₁ a v }})
+    (h₂ : ∀ a (i : ThreadId), P₂ a ⊢ lWP (op₂ a) @ s ; i ; ∅ {{ v, Q₂ a v }}) :
+    lWP[opSpec op₂ P₂ Q₂ ∪ (J ∪ opSpec op₁ P₁ Q₁)] e @ s; i; E {{ Φ }} ⊢
+      lWP[J] e @ s; i; E {{ Φ }} :=
+  ((opSpec_implemented h₁).union (opSpec_implemented h₂)).close
+
+/-- An operation implemented with a persistent handle `R` that names no code, closed at a `J`
+that keeps `R` (`ImplementedBy.triples`, `ImplementedBy.close`). -/
+example {R : IProp GF} [Persistent R] (hJ : J.Frames R)
+    (himpl : ∀ a (i : ThreadId), R ∗ P a ⊢ lWP (op a) @ s ; i ; ∅ {{ v, Q a v }}) :
+    R ∗ lWP[opSpec op P Q ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} := by
+  have h : (opSpec op P Q).ImplementedBy s (fun _ => R) := .triples fun _ a i => himpl a i
+  exact h.close hJ
+
+/-- Two operations implemented with a handle `R X` at the family `X` of client code, the second
+keeping it, closed together at the empty specification with the handle at client code against
+both (`ImplementedBy.union`, `ImplementedBy.close_empty`). -/
+example {R : lwp.Hyp Expr Val GF → IProp GF} [∀ X, Persistent (R X)]
+    {op₁ op₂ : A → Expr} {P₁ P₂ : A → IProp GF} {Q₁ Q₂ : A → Val → IProp GF}
+    (h₁ : ∀ X a (i : ThreadId), R X ∗ P₁ a ⊢ lWP (op₁ a) @ s ; i ; ∅ {{ v, Q₁ a v }})
+    (h₂ : ∀ X a (i : ThreadId), R X ∗ P₂ a ⊢ lWP (op₂ a) @ s ; i ; ∅ {{ v, Q₂ a v }}) :
+    R (lwp.client s (opSpec op₁ P₁ Q₁ ∪ opSpec op₂ P₂ Q₂)) ∗
+        lWP[opSpec op₂ P₂ Q₂ ∪ opSpec op₁ P₁ Q₁] e @ s; i; E {{ Φ }} ⊢
+      lWP e @ s; i; E {{ Φ }} := by
+  have hI₁ : (opSpec op₁ P₁ Q₁).ImplementedBy s R := .triples fun X a i => h₁ X a i
+  have hI₂ : (opSpec op₂ P₂ Q₂).ImplementedBy s R := .triples fun X a i => h₂ X a i
+  exact (hI₁.union hI₂ fun _ => .triples fun _ _ _ => sep_elim_right).close_empty
+
+/-- An implemented specification is implemented with any handle. -/
+example {R : lwp.Hyp Expr Val GF → IProp GF} (h : C₁.Implemented s) : C₁.ImplementedBy s R :=
+  h.implementedBy
+
 /-! ## A loop that calls the operation -/
 
 section Loop
@@ -168,8 +238,7 @@ example (K : Ectx) [Language.Context (fill (Expr := Expr) K)]
         lwp.pre s X i E (fill K ((v : Val) : Expr)) Φ)
     (himpl : ∀ a (i : ThreadId), P a ⊢ lWP (op a) @ s ; i ; ∅ {{ v, Q a v }}) (x : A) :
     I x ⊢ lWP (fill K (op x)) @ s; i; E {{ Φ }} :=
-  (loop K hv hP hstep x).trans <| (lwp_mono_iface lwp.CallSpec.le_union_left).trans
-    (lwp.CallSpec.lwp_close_triples (J := ∅) fun a i => himpl a i)
+  (loop K hv hP hstep x).trans (opSpec_implemented himpl).close_empty
 
 end Loop
 
@@ -197,6 +266,13 @@ info: 'Lantana.lwp.CallSpec_gen.lwp_close_triples' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms lwp.CallSpec_gen.lwp_close_triples
+
+/--
+info: 'Lantana.lwp.CallSpec_gen.ImplementedBy.union' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lwp.CallSpec_gen.ImplementedBy.union
 
 /--
 info: 'Lantana.lwp.CallSpec_gen.lwp_call_triples' depends on axioms:
