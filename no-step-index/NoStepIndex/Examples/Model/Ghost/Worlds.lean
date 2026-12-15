@@ -25,12 +25,12 @@ labels for every name. -/
 example (I : Type u) [Rank I] (B : Type v) (U : Type (max u v) → Type (max u v)) :
     World I B (Over U RegF) = (B × ((r : I) → Name → Cell (LabelAt B (Over U RegF) U r))) := rfl
 
-/-- That world has invariants, over the names `U`. -/
+/-- That world has invariants, over the labels `U`. -/
 example (U : Type → Type) : InvIn (Over U RegF) U := inferInstance
 
 /-! ## Two components: invariants and saved propositions -/
 
-/-- The ghost state of a world with invariants and saved propositions, with no names. -/
+/-- The ghost state of a world with invariants and saved propositions, with native labels only. -/
 abbrev TwoGF : Type → Type := GProd (Over NoNames RegF) (GNamed (Over NoNames SavedF))
 
 /-- The propositions of that world: ranks `Nat` and the base `Unit`. -/
@@ -38,6 +38,7 @@ abbrev TwoProp : Type := IProp Nat Unit TwoGF
 
 example : ∀ X, UCMRA (TwoGF X) := inferInstance
 example : InvIn TwoGF NoNames := inferInstance
+example : NativeLabel NoNames := inferInstance
 example : GhostIn (Over NoNames RegF) TwoGF := inferInstance
 example : GhostIn (GNamed (Over NoNames SavedF)) TwoGF := inferInstance
 
@@ -56,8 +57,7 @@ example (γ : GName) (P Q : TwoProp) :
 
 /-- Ghost state of rank `1` holds a saved proposition of rank `0` and gives it back exactly. -/
 example (γ : GName) (P : TwoProp) :
-    dec noNamesDec ⟨1, .inl (repr 1 (savedProp noNamesDec 0 γ P))⟩ =
-      savedProp noNamesDec 0 γ P :=
+    dec noNamesDec ⟨1, repr 1 (savedProp noNamesDec 0 γ P)⟩ = savedProp noNamesDec 0 γ P :=
   dec_native (fits_savedProp Nat.zero_lt_one)
 
 /-- A saved proposition of rank `1` that holds a saved proposition of rank `0`. -/
@@ -92,7 +92,7 @@ example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
 /-! ## Three components: invariants, saved propositions and saved predicates -/
 
 /-- The ghost state of a world with invariants, saved propositions and saved predicates over
-`Nat`, with no names. -/
+`Nat`, with native labels only. -/
 abbrev ThreeGF : Type → Type :=
   GProd (Over NoNames RegF)
     (GProd (GNamed (Over NoNames SavedF)) (GNamed (Over NoNames (SavedPredF Nat))))

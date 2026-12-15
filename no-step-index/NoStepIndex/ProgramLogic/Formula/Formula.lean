@@ -11,9 +11,10 @@ read by `L.mask`, a postcondition by `L.eval G`. What is known (`Level.known`) i
 claims over the names below `Rank.succ r`, against an ambient call specification `J`. The claims are
 at the level `Rank.succ r` (`Level.atLevel`), so against a `J` that preserves fitting there what is
 known fits at `Rank.succ r`: this is where the two foundations meet in the language. The rules of
-claims hold at a level as they are, and a level at a higher rank that reads the names below
-`Rank.succ r` at a knowledge of `L` extends the world of `L` there (`Level.subWorld`), which
-`ProgramLogic/Formula/Import.lean` uses. See `docs/two-foundations.md` §5.
+claims hold at a level as they are, and a level at a higher rank that reads the formulas of the
+ranks below `Rank.succ r` at a knowledge of `L` extends the world of `L` there
+(`Level.subWorld`), which `ProgramLogic/Formula/Import.lean` uses. See `docs/two-foundations.md`
+§5.
 
 ## Main statements
 

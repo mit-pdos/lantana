@@ -49,9 +49,10 @@ theorem fits_tok (r : I) (γ : GName) (a : α) : Fits r (tok γ a : IProp I B GF
 instance hasRank_tok (γ : GName) (a : α) : HasRank (tok γ a : IProp I B GF) Rank.zero :=
   HasRank.ownBaseNamed γ _
 
-/-- A token can be stored by ghost state of any rank, as a proposition of lower rank, whatever
-the interpretation of names. -/
-example {U : Type (max u v) → Type (max u v)} {D : (r : I) → U (Carrier B GF r) → IProp I B GF}
+/-- A token can be stored by ghost state of any rank, as a proposition of lower rank, under
+every interpretation that reads native labels. -/
+example {U : Type (max u v) → Type (max u v)} [NativeLabel U]
+    {D : (r : I) → LabelAt B GF U r → IProp I B GF} [ReadsNative D]
     (r : I) (γ : GName) (a : α) : Storable D r (tok γ a) :=
   storable_of_fits (fits_tok r γ a)
 

@@ -5,9 +5,10 @@ import NoStepIndex.Model.Inv.WorldOrder
 
 The order on worlds (`Model/Inv/WorldOrder.lean`) in the tower: a name admits only the labels of
 its own rank, so over the names below `b` the decoders `dec D` and `dec D'` agree when `D` and
-`D'` agree on the labels of the ranks below `b` (`decAgree_dec`). The resulting extensions of worlds, to the names below a larger rank and an
-interpretation that agrees below the smaller one (`subWorld_below`, `subWorld_below_dec`), weaken a
-judgment to a larger rank and change the interpretation of the names above a rank. -/
+`D'` agree on the labels of the ranks below `b` (`decAgree_dec`). The resulting extensions of
+worlds, to the names below a larger rank and an interpretation that agrees below the smaller one
+(`subWorld_below`, `subWorld_below_dec`), weaken a judgment to a larger rank and change the
+interpretation of the labels above a rank. -/
 
 noncomputable section
 
