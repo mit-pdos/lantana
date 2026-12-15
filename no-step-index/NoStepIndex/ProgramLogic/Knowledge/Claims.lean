@@ -45,7 +45,7 @@ knowledge (`docs/consistent-knowledge.md`, §2.2; `Model/Knowledge/Knowledge.lea
   *global knowledges* (`A.Global S J G`) are the knowledges that it generates
   (`Lattice.Generated`), with the rules of `Model/Knowledge/Knowledge.lean`. A claim is
   established by a proof that is parametric in the global knowledge (`Claims.known_intro`,
-  `Claims.known_fix`; for a family, `Lattice.known_coind`). Such a proof knows of `G` that it
+  `Claims.known_fix`; for a family, `Claims.known_coind_map`). Such a proof knows of `G` that it
   contains what is known (`Lattice.Generated.known_le`) and whatever validity and meets preserve
   (`Lattice.Generated.mem`). What is known is consistent with no hypothesis
   (`Lattice.known_consistent`), so its claims are weakest preconditions against the ambient
@@ -53,14 +53,17 @@ knowledge (`docs/consistent-knowledge.md`, §2.2; `Model/Knowledge/Knowledge.lea
   expression at a larger mask whose postcondition follows from its own and the resource, after a
   masked update (`Claims.known_consequence`).
 * **Larger worlds.** A claim that is known runs in every larger world, against every call
-  specification that contains the ambient one, with no licence (`Claims.known_gwp_weaken`). It
-  is a known claim of another family of claims over a larger world, with a weaker postcondition,
-  if each call of the ambient call specification is a call of the other one or a run of a known
-  claim of the other family (`Claims.known_le_known`): a family verified against an open ambient
-  specification is taken into a family whose known claims implement its calls, as a lower library
-  that runs the code of the library above it
-  (`Examples/ProgramLogic/Knowledge/Linking.lean`). A level of the tower imports the claims of a
-  lower level by another rule, from their plain weakest preconditions over the smaller world
+  specification that contains the ambient one, with no licence (`Claims.known_gwp_weaken`). A
+  judgment over a smaller world whose first step is a step against the ambient specification (a
+  step of the program, a call of `J`, or a run of a claim from its validity) gives validity
+  (`Claims.valid_of_subWorld`); after that step, its calls may be runs of the licence. So a known
+  claim is a known claim of another family of claims over a larger world, with a weaker
+  postcondition, if each call of the ambient call specification is a call of the other one or a
+  run of a known claim of the other family (`Claims.known_le_known`), as a lower library that runs
+  the code of the library above it (`Examples/ProgramLogic/Knowledge/Linking.lean`); and code that
+  takes a step before it runs claims of the licence is valid, which links libraries that call
+  each other (`Examples/ProgramLogic/Knowledge/Reentrant.lean`). A level of the tower imports the
+  claims of a lower level from their plain weakest preconditions over the smaller world
   (`Claims.known_of_subWorld`, `ProgramLogic/Knowledge/Positions.lean`).
 
 Total correctness is outside this file: closing is a coinduction on the calls of claims, and a
@@ -329,6 +332,16 @@ theorem known_fix {P : PROP} (h : ∀ G, A.Global S J G → (P ⊢ G c) → P �
     P ⊢ A.known S J c :=
   NoStepIndex.known_fix h
 
+/-- **Coinduction for a family of claims**, along a map `ι` into the claims of `A`: a family `X`
+entails the claims it is mapped to if it entails their validity at every global knowledge of
+which it entails them. Parts whose claims are claims of one family, and run each other, are
+known together: each proves the validity of its own claims, at every global knowledge that
+contains the claims of all. -/
+theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
+    (h : ∀ G, A.Global S J G → (∀ c', X c' ⊢ G (ι c')) → ∀ c', X c' ⊢ A.valid S J G (ι c'))
+    (c' : C') : X c' ⊢ A.known S J (ι c') :=
+  NoStepIndex.known_coind_map ι h c'
+
 variable (A) in
 /-- Introduction after a pure step: a claim whose expression takes a pure step to an expression
 that satisfies, at every global knowledge, the judgment relative to it. -/
@@ -392,20 +405,43 @@ theorem known_gwp_weaken {S' : NSet Nm} {d' : K → PROP}
   (sep_mono_left known_pwp).trans <|
     (pwp_weaken_wand (X := g) hw hJ hE).trans (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)
 
+variable (A) in
+/-- **Validity from a guarded step over a smaller world.** Over a world that the world at `G`
+extends, the expression of `c` takes one step whose calls are calls of `J` or runs of claims from
+their validity at `G`, into judgments whose calls are calls of the interface relative to `G`. The
+first step is the guard: a run from the validity is a step against `J` (`family_runOne_step`), a
+run from `G` is not. So code whose calls run the licence of `G` after a step of its own (`J₀ = ∅`
+for a call of a function value) is imported, which links libraries that call each other
+(`known_coind_map`, `Examples/ProgramLogic/Knowledge/Reentrant.lean`). -/
+theorem valid_of_subWorld {S₀ E : NSet Nm} {d : K → PROP} {J₀ J₁ : CallSpec PROP Nm Expr Val}
+    {Φ : Val → PROP} (hw : SubWorld S₀ d S (A.dec G))
+    (hJ₀ : J₀ ≤ CallSpec.family (A.valid S J G) (A.runOne G) ∪ J) (hJ₁ : J₁ ≤ A.iface J G)
+    (hE : NSet.Subset E (A.mask c)) (hq : ∀ v, Φ v ⊢ A.post G c v) :
+    wpStep S₀ d J₀ (fun a => pwp S₀ d J₁ ⊥ a.1 a.2.1 a.2.2) (E, A.expr c, Φ) ⊢
+      A.valid S J G c := by
+  have hW : ∀ (E₁ E₂ : NSet Nm) (e : Expr) (Φ₁ Φ₂ : Val → PROP), NSet.Subset E₁ E₂ →
+      (∀ v, Φ₁ v ⊢ Φ₂ v) → pwp S₀ d J₁ ⊥ E₁ e Φ₁ ⊢ pwp S (A.dec G) (A.iface J G) ⊥ E₂ e Φ₂ :=
+    fun _ _ _ _ _ h hΦ => (gwp_mono hΦ).trans (pwp_weaken hw hJ₁ h)
+  refine (wpStep_mono_world_post hw.fupd_le hJ₀ hE hq (fun e => hW _ _ e _ _ hE hq)
+    (fun e _ => hW _ _ e _ _ hw.subset fun _ => .rfl)
+    (fun _ => hW _ _ _ _ _ (NSet.Subset.refl _) fun _ => .rfl)).trans ?_
+  exact CallSpec.wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx)
+    (family_runOne_step fun _ => .rfl) _
+
 /-- **A claim that is known for one family is known for another**, over a larger world: if the
 other family `A'` has the claim `c'` about the same expression at a larger mask, and at each of
 its global knowledges `G'` its world extends the world at what is known for `A`, its postcondition
 is weaker, and each call of the ambient call specification `J` of `A` is a call of `J'` or a run
 at `G'` of a claim of `A'` from the token of what is known for `A'` (`hJ`). With `J ≤ J'`, `hJ` is
 `CallSpec.le_trans h CallSpec.le_union_right`. The validity of `c` at what is known for `A`
-(`Lattice.known_consistent`) is moved to the validity of `c'` at `G'`: the step to the larger
-world, against the larger call specification (`wpStep_mono_world_post`), whose runs are steps
-against `J'` (`CallSpec.wpStep_union`, `family_runOne_step`: what is known is valid at `G'`), and
-the judgment after the step, whose licence is closed first (`Consistent.pwp_close`), to the
-larger world (`pwp_weaken`). The rule takes a family verified against an open `J` into a family
-whose known claims implement the calls of `J`: a lower library that runs the code of the library
-above it (`Examples/ProgramLogic/Knowledge/Linking.lean`). A level of the tower imports the
-claims of a lower level by `known_of_subWorld`, from their plain weakest preconditions. -/
+(`Lattice.known_consistent`), its licence closed (`Consistent.pwp_close`), is the guarded step of
+`valid_of_subWorld` at `G'`, since what is known for `A'` is valid at `G'`. The rule takes a
+family verified against an open `J` into a family whose known claims implement the calls of `J`:
+a lower library that runs the code of the library above it
+(`Examples/ProgramLogic/Knowledge/Linking.lean`). Its tokens are known claims above, so it does
+not link two libraries that call each other; `valid_of_subWorld` does. A level of the tower
+imports the claims of a lower level by `known_of_subWorld`, from their plain weakest
+preconditions. -/
 theorem known_le_known {C' : Type _}
     {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Nm} {J' : CallSpec PROP Nm Expr Val} {c' : C'}
     (he : A'.expr c' = A.expr c) (hE : NSet.Subset (A.mask c) (A'.mask c'))
@@ -416,23 +452,15 @@ theorem known_le_known {C' : Type _}
     A.known S J c ⊢ A'.known S' J' c' := by
   have hK : A.Consistent S J (A.known S J) := Lattice.known_consistent (V := A.valid S J)
   refine known_intro fun G' hG' => (hK c).trans ?_
-  have hJG : J ≤ A'.iface J' G' := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
-    (CallSpec.le_trans (C' := A'.runSpec G')
-      (fun _ _ _ _ => exists_mono fun c₁ => sep_mono_left (hG'.known_le c₁))
+  have hJ₀ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
+    (CallSpec.le_trans (CallSpec.family_mono hG'.known_le_apply) CallSpec.le_union_left)
+    CallSpec.le_union_right
+  have hJ₁ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
+    (CallSpec.le_trans (C' := A'.runSpec G') (CallSpec.family_mono hG'.known_le)
       CallSpec.le_union_left) CallSpec.le_union_right
-  have hW : ∀ (E₁ E₂ : NSet Nm) (e : Expr) (Φ₁ Φ₂ : Val → PROP), NSet.Subset E₁ E₂ →
-      (∀ v, Φ₁ v ⊢ Φ₂ v) →
-      pwp S (A.dec (A.known S J)) (A.iface J (A.known S J)) ⊥ E₁ e Φ₁ ⊢
-        pwp S' (A'.dec G') (A'.iface J' G') ⊥ E₂ e Φ₂ := fun _ _ _ _ _ h hΦ =>
-    hK.pwp_close.trans <| (gwp_mono hΦ).trans (pwp_weaken (hw G' hG') hJG h)
-  unfold valid
-  rw [he]
-  refine (wpStep_mono_world_post (hw G' hG').fupd_le (hJ G' hG') hE (hpost G' hG')
-    (fun e => hW _ _ e _ _ hE (hpost G' hG'))
-    (fun e _ => hW _ _ e _ _ (hw G' hG').subset fun _ => .rfl)
-    (fun _ => hW _ _ _ _ _ (NSet.Subset.refl _) fun _ => .rfl)).trans ?_
-  exact CallSpec.wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx)
-    (family_runOne_step fun c₁ => hG'.known_le_apply c₁) _
+  refine (wpStep_monotone (fun _ => hK.pwp_close) _).trans ?_
+  rw [← he]
+  exact A'.valid_of_subWorld (hw G' hG') hJ₀ hJ₁ hE (hpost G' hG')
 
 end Claims
 

@@ -22,9 +22,9 @@ the returned value in that context. This file gives:
   evaluation context, at a larger mask, with a frame (`CallSpec.call_bind`), which the closure
   asks for, as it asks `wpPre_bind` of a step of the program;
 * the family over tokens `CallSpec.family tok C`: a call of `C h` for some instance `h` whose token
-  `tok h` is given; the licence of a knowledge is one (`Claims.runSpec`,
-  `ProgramLogic/Knowledge/Claims.lean`), and the judgment relative to a knowledge is against its
-  union with an ambient specification (`Claims.iface`).
+  `tok h` is given, monotone in the tokens (`CallSpec.family_mono`); the licence of a knowledge is
+  one (`Claims.runSpec`, `ProgramLogic/Knowledge/Claims.lean`), and the judgment relative to a
+  knowledge is against its union with an ambient specification (`Claims.iface`).
 
 The rule of a call is in `ProgramLogic/Judgment/Call.lean`. -/
 
@@ -232,6 +232,11 @@ def family (tok : H → PROP) (C : H → CallSpec PROP Nm Expr Val) : CallSpec P
   not_value W E e Q := exists_elim fun h =>
     (sep_mono_right ((C h).not_value W E e Q)).trans sep_elim_right
   mask_mono W E E' e Q hE := exists_mono fun h => sep_mono_right ((C h).mask_mono W E E' e Q hE)
+
+/-- The family over tokens is monotone in the tokens. -/
+theorem family_mono {tok tok' : H → PROP} {C : H → CallSpec PROP Nm Expr Val}
+    (h : ∀ i, tok i ⊢ tok' i) : family tok C ≤ family tok' C :=
+  fun _ _ _ _ => exists_mono fun i => sep_mono_left (h i)
 
 end family
 
