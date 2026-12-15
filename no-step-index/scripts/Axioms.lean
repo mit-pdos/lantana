@@ -57,6 +57,11 @@ def mainTheorems : Array Name := #[
   -- the closing of a call specification, and of two that call each other
   -- (`ProgramLogic/Judgment/Call.lean`)
   ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,
+  -- monotonicity in the interface under a persistent proposition
+  -- (`ProgramLogic/Judgment/World.lean`)
+  ``NoStepIndex.gwp_mono_iface_persistent,
+  -- the link with a hidden library (`ProgramLogic/Judgment/Link.lean`)
+  ``NoStepIndex.CallSpec.pwp_close_frame, ``NoStepIndex.CallSpec.pwp_link,
   -- the rule of consequence of a known claim, coinduction for a family, validity from a guarded
   -- step over a smaller world (`ProgramLogic/Knowledge/Claims.lean`)
   ``NoStepIndex.Claims.known_consequence, ``NoStepIndex.Claims.known_coind_map,

@@ -25,6 +25,7 @@ import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
 import NoStepIndex.ProgramLogic.Judgment.Judgment
 import NoStepIndex.ProgramLogic.Judgment.World
 import NoStepIndex.ProgramLogic.Judgment.Call
+import NoStepIndex.ProgramLogic.Judgment.Link
 import NoStepIndex.ProgramLogic.Judgment.Adequacy
 import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
 -- Stratification: the tower of worlds, fitting, rank inference, the floor; ghost state, labels
