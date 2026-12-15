@@ -15,7 +15,7 @@ The classes of the history, the registry, the temporal layer and the judgment at
 `LantanaGS Expr State Event Val GF`, …), and the coinduction hypotheses, interfaces and call
 specifications at a world (`lwp.Hyp Expr Val GF`, `lwp.Iface`, `lwp.CallSpec`), each the form at
 a world of the general one (`TemporalGS_gen`, `lwp.Hyp_gen`, …); the registry's cameras are
-found at a closed world. -/
+found at a closed world and at a world with labels. -/
 
 @[expose] public section
 

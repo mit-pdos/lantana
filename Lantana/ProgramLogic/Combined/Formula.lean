@@ -364,8 +364,8 @@ theorem known_lwp_run_liveClaim [J.Sub J'] {E₀ : CoPset} {e : Redex Expr Val}
       (P i).pred (known L s J) := (P i).read _
   have hpost : ∀ v, L.eval (known L s J) ((liveClaim L E₀ e P Q).post (i, some v)) =
       (Q i v).pred (known L s J) := fun v => (Q i v).read _
-  have H := known_lwp_run L (s := s) (J := J) (J' := J') (c := liveClaim L E₀ e P Q) (i := i) (Φ := Φ) (g := g)
-    (h := h) hE
+  have H := known_lwp_run L (s := s) (J := J) (J' := J') (c := liveClaim L E₀ e P Q) (i := i)
+    (Φ := Φ) (g := g) (h := h) hE
   simp only [hpre, hpost] at H
   exact H
 

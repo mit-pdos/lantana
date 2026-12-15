@@ -68,21 +68,17 @@ theorem along (G : Formula.ClaimAt (exG Empty) Exp Val Formula.logicSig Rank.zer
     (tasksAt G).Along (Formula.worldClaims level).family key G :=
   Formula.along_liveClaim (tasksAt G) (fun _ => ⊤) (fun c => ⟨c.expr, rfl⟩) _ _ G
 
-/-- The handle of a cell fits at the successor of the least rank. -/
-theorem fits_handle (N : Namespace) (c : Call) :
-    Fits (Rank.succ Rank.zero) (handle lab N c : IProp fW) :=
-  Fits.exists fun _ => (HasRank.fits_of_le (Rank.zero_le _)).sep HasRank.fits
-
 /-- The invariant state of the world: the decoder at what is known. -/
 instance invGS : InvGS fW := Formula.invGS level .NotStuck ∅
 
 /-- **A call of the task of a cell is known** from the handle of the cell. -/
 theorem task_knownAt (N : Namespace) (c : Call) :
     handle lab N c ⊢ Formula.known level s ∅ (key c) :=
-  Formula.known_coind_key level key (fits_handle N) (fun G hG hX c =>
-    (task_valid (fun _ => (Formula.worldClaims level).dec G) lab N (fun c => G (key c))
-      (fun l => Formula.dec_code_of_global level hG (cellCode l)) hX c).trans
-      ((along G).valid c)) c
+  Formula.known_coind_key level key (fun _ => by unfold handle; exact HasRank.fits)
+    (fun G hG hX c =>
+      (task_valid (fun _ => (Formula.worldClaims level).dec G) lab N (fun c => G (key c))
+        (fun l => Formula.dec_code_of_global level hG (cellCode l)) hX c).trans
+        ((along G).valid c)) c
 
 /-- **The program runs** at the invariant state of the world. -/
 theorem main_lwp (N : Namespace) (k : Int) (i : ThreadId) :

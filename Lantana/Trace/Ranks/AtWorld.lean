@@ -14,7 +14,7 @@ The classes of the trace layer at a world `GF` (`TemporalGpreS Idx Expr State Ev
 `CrashRegistryG GF Tag`, `TemporalRegister Expr State Event GF`) and the specification of a
 crash group (`CrashRegistry.Spec Expr State Event GF Tag s`), each the form at a world of the
 general one (`TemporalGpreS_gen`, `CrashRegistry.Spec_gen`, …); their cameras are found at a
-closed world. The safety adequacy theorems at a world, `lwp_adequacy_safety`,
+closed world and at a world with labels. The safety adequacy theorems at a world, `lwp_adequacy_safety`,
 `lwp_adequacy_safety_si_late` and `lwp_adequacy_safety_dec_late`, are called with `(GF := W)`;
 the general ones are `lwp_adequacy_safety_gen`, …. -/
 

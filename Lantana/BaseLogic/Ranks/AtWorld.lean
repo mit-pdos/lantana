@@ -218,7 +218,8 @@ end Lantana.WorldSig.closedWith
 
 /-! ## The cameras of a world with labels
 
-Each instance of a class at a ghost signature `G` is one at every world `WorldSig.withLabels G U`. -/
+Each instance of a class at a ghost signature `G` is one at every world
+`WorldSig.withLabels G U`. -/
 
 namespace Lantana.WorldSig.withLabels
 
