@@ -160,7 +160,7 @@ a stratified interpretation and stores nothing, not even `True`
 
 | Family | Its labels | What a rank stores | Where |
 |---|---|---|---|
-| `NoNames` | a raw predicate, the native label | exactly what fits at it (`native_exact`) | the worlds whose bodies are native only |
+| `NativeOnly` | a raw predicate, the native label | exactly what fits at it (`native_exact`) | the worlds whose bodies are native only |
 | `WithNative U'` | a native label or a label of `U'`, read by `WithNative.extend D` | what fits at it and the meanings of the labels of `U'` (`storable_iff`) | the callback tower (§4), where a body is stored both ways |
 | a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.SlotLabel`, `Knowledge.StoredTask.CellLabel`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
 | the formulas of §5, `Form Mask Expr Val S` | the formulas; the native leaf is the native label | the readings of the formulas, every proposition that fits among them | the standard world of contracts |
@@ -1107,7 +1107,7 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | floor | the greatest proposition below `P` that fits at a rank, the identity on what fits there; a notion of the model, which characterises fitting and states limits |
 | component | an algebra that a library asks the world to contain, through an injection that preserves its laws (`Component`), found by instance search; for ghost state, a constructor of ghost state at every carrier (`GhostIn`) |
 | label | what a cell of the registry or a saved proposition holds: an element of `LabelAt B GF U r`, that is `U (Carrier B GF r)`, for the family of labels `U`; distinct from a name `(r, i)` of an invariant and from a ghost name `γ` |
-| family of labels | `U`, the whole type of labels of a rank, chosen by a world: `NoNames`, `WithNative U'`, a family of its own, or the formulas `Form Mask Expr Val S` |
+| family of labels | `U`, the whole type of labels of a rank, chosen by a world: `NativeOnly`, `WithNative U'`, a family of its own, or the formulas `Form Mask Expr Val S` |
 | native label | the label `encode p` of a raw predicate `p`, in a family that has one for every raw predicate (`NativeLabel`); an interpretation that reads it as the lift of `p` (`ReadsNative`) stores every proposition that fits (`storable_of_fits`) |
 | decoder | the function from labels to propositions, `dec D`, for an interpretation `D` of the labels: `dec D ⟨r, x⟩ = D r x` |
 | stratified | an interpretation in which the meaning of every label of rank `r` fits at `succ r` |

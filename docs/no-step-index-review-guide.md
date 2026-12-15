@@ -24,7 +24,7 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
   Names drop `NoStepIndex.`, and `Formula.` in the formula language; a declaration of an example
   is named with its directory and file (`Knowledge.StoredTask.main_safe`). Read a file's module
   docstring, then the statements its row names. The closed theorems of the HeapLang examples on
-  the tower rest on `pwp_adequacy_heap`, `pwp_adequacy_noNames` or `twp_total_heap`
+  the tower rest on `pwp_adequacy_heap`, `pwp_adequacy_nativeOnly` or `twp_total_heap`
   (`HeapLang/Adequacy.lean`).
 
 ## How to check
@@ -117,7 +117,7 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `In.lean` | 155 | The ghost state of rank `r` is a component of the world (`Component.point`); `GhostIn F GF` puts `F` into the world's `GF` at every carrier, by instance search, so a world is a product of libraries (`GProd`); ownership of a component at a rank (`ownIn`), which fits above `r` and not at `r` (`fits_ownIn`, `not_fits_ownIn`), and at all ranks at once (`ownGhostIn`). |
 | `Base.lean` | 62 | First-order ghost state: the base is a component of the world, the left factor of the product (`Component.base`); ownership of the base (`ownBase`) and of a component `Component A B` of it (`ownBaseIn`), which fits at every rank (`fits_ownBaseIn`); a base that is a product (`ownBase_pair`). |
 | `Named.lean` | 73 | Named ghost state (`ownNamed`) in the tower: at a rank (`GNamed`, `own`), which fits above its rank and not at it (`fits_own`, `not_fits_own`), and in the base (`BNamed`, `ownBaseNamed`), which fits at every rank (`fits_ownBaseNamed`). |
-| `Labels.lean` | 180 | ★ Labels and decoders: a label of rank `r` is an element of `U (Carrier B GF r)` for a family of labels `U` (`LabelAt`, `Label`, `Over`); `dec D` reads it by `D r` (`dec_mk`); `Stratified D` (`fits_dec`); a rank stores the image of `D` at it (`Storable`, `storable_label`, `fits_of_storable`). Native labels are a capability of a family (`NativeLabel`, `ReadsNative`), under which a rank stores what fits at it (`dec_native`, `storable_of_fits`); with native labels only (`NoNames`, `noNamesDec`) exactly that (`native_exact`); with native labels beside the labels of `U'` (`WithNative`, `WithNative.extend`), what fits and the meanings of the labels of `U'` (`storable_iff`). |
+| `Labels.lean` | 180 | ★ Labels and decoders: a label of rank `r` is an element of `U (Carrier B GF r)` for a family of labels `U` (`LabelAt`, `Label`, `Over`); `dec D` reads it by `D r` (`dec_mk`); `Stratified D` (`fits_dec`); a rank stores the image of `D` at it (`Storable`, `storable_label`, `fits_of_storable`). Native labels are a capability of a family (`NativeLabel`, `ReadsNative`), under which a rank stores what fits at it (`dec_native`, `storable_of_fits`); with native labels only (`NativeOnly`, `nativeOnlyDec`) exactly that (`native_exact`); with native labels beside the labels of `U'` (`WithNative`, `WithNative.extend`), what fits and the meanings of the labels of `U'` (`storable_iff`). |
 | `Saved.lean` | 173 | ★ Saved propositions and predicates (`savedProp D r γ P`, `savedPred`), a label under a ghost name that the decoder reads: allocation is a basic update, also at a label that depends on the fresh ghost name, and agreement is equality, with no later (`savedProp_alloc`, `saved_alloc_dep`, `savedProp_agree`); with native labels and an interpretation that reads them, for every proposition whose rank is found (`savedProp_alloc_native`); one of rank `r` does not fit at `r` (`not_fits_savedProp`). |
 
 ### `Model/InvTower/` (4 files, 815 lines)
@@ -257,7 +257,7 @@ imports none of it.
 | `Total.lean` | 108 | The same laws for `twp` (`twp_load`, …, `twp_bind_reshape`, `twp_rec_reshape`, `twp_seq`). |
 | `Tactics.lean` | 162 | The tactics for `pwp`, `gwp` and `twp` goals (`hl_pure`, `hl_pures`, `hl_rec`, `hl_bind`, `hl_value`), the normalisation `hl_norm` and its lemmas (`HeapLangSimp`, `HeapLangSimp.natCast_succ_sub_one`, …). |
 | `HeapLang.lean` | 20 | Declares nothing: it imports the judgment and the five files above. |
-| `Adequacy.lean` | 81 | ★ Adequacy of a program from the empty heap, over the heap and any first-order ghost state (`HeapBase`): `pwp_adequacy_heap`, `twp_total_heap` (`pwp_adequacy` and `twp_total` at the initial world of the tower, `initial_ownBase`), and the world with native labels only (`pwp_adequacy_noNames`); the program parameters fit at the least rank (`heapLangProgramRank`). |
+| `Adequacy.lean` | 81 | ★ Adequacy of a program from the empty heap, over the heap and any first-order ghost state (`HeapBase`): `pwp_adequacy_heap`, `twp_total_heap` (`pwp_adequacy` and `twp_total` at the initial world of the tower, `initial_ownBase`), and the world with native labels only (`pwp_adequacy_nativeOnly`); the program parameters fit at the least rank (`heapLangProgramRank`). |
 
 ## 4. The examples
 
@@ -284,14 +284,14 @@ The foundations in the model, with no program: each alone, then both.
 | `TwoClaims.lean` | 44 | ★ *knowledge.* Knowledge alone, on the lattice `Bool → Prop`: of two claims, the one valid everywhere is known, the one that refers to itself negatively is not, and no knowledge is an exact solution (`Foundations.TwoClaims.first_known`, `Foundations.TwoClaims.second_not_known`, `Foundations.TwoClaims.no_solution`). |
 | `StoredUpdate.lean` | 296 | ★ *combined.* A masked update that is what is known for its validity, stored in an invariant of the rank it opens, at a label of a family of its own, the slots (`Foundations.StoredUpdate.SlotLabel`; `fits_known`, `fits_fupd`; `Foundations.StoredUpdate.fits_update`) and run by whoever takes it out (`Foundations.StoredUpdate.slot_run`); the closed instance (`Foundations.StoredUpdate.main_adequate`); at a cut (`Foundations.StoredUpdate.slot_runAt`). |
 
-### `Examples/Model/Ghost/` (4 files, 620 lines)
+### `Examples/Model/Ghost/` (4 files, 621 lines)
 
 Ghost state in use, native labels beside a family of labels, and the one-shot cell that other
 examples share.
 
 | File | Lines | What it declares |
 |---|---|---|
-| `Worlds.lean` | 216 | Worlds as products of components found by instance search (`Ghost.Worlds.TwoGF`, `Ghost.Worlds.ThreeGF`): a saved proposition of rank `0` in an invariant of rank `1`, opened, closed and read off by adequacy (`fupd_soundness`, `dec_native`); native labels beside the labels of a family (`Ghost.Worlds.SumGF`, `Ghost.Worlds.boolD`): the labels and the components are the sums by definition, both readings of `WithNative.extend`, a local bound (`DecBelow.extend_of_fits`), `storable_iff`, and an invariant at a label of the family and one with a native body, opened and closed (`invU_alloc`, `invP_alloc`). |
+| `Worlds.lean` | 217 | Worlds as products of components found by instance search (`Ghost.Worlds.TwoGF`, `Ghost.Worlds.ThreeGF`): a saved proposition of rank `0` in an invariant of rank `1`, opened, closed and read off by adequacy (`fupd_soundness`, `dec_native`); native labels beside the labels of a family (`Ghost.Worlds.SumGF`, `Ghost.Worlds.boolD`): the labels and the components are the sums by definition, both readings of `WithNative.extend`, a local bound (`DecBelow.extend_of_fits`), `storable_iff`, and an invariant at a label of the family and one with a native body, opened and closed (`invU_alloc`, `invP_alloc`). |
 | `BaseNames.lean` | 105 | Named first-order ghost state in the base: tokens at fresh names, exclusive, updated, fitting at every rank (`Ghost.BaseNames.tok_alloc`, `Ghost.BaseNames.tok_update`, `Ghost.BaseNames.fits_tok`), and a base of two components (`Ghost.BaseNames.TBase`). |
 | `Saved.lean` | 221 | Saved propositions in the proof mode: the ranks of nested ones, and with native labels only no saved proposition saved again at its own rank (`not_fits_savedProp`, `native_exact`), and a mutable higher-order ghost variable with agreement and sharing (`Ghost.Saved.AuthPtr.mprop_alloc`, `Ghost.Saved.AuthPtr.mprop_agree`, `Ghost.Saved.AuthPtr.mprop_update`). |
 | `OneShot.lean` | 78 | The one-shot cell `Ghost.OneShot`: an exclusive pending token that may be shot, and a persistent shot token (`Ghost.OneShot.pending_shot`, `Ghost.OneShot.valid_shot_op_of_valid_op`). |

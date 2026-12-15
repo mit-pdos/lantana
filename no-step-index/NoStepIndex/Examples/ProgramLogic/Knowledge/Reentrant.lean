@@ -135,12 +135,12 @@ theorem four_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&stepV) #(4 : Int))
     Claims.known_pwp.trans (gwp_mask_mono (NSet.empty_subset E))
 
 /-- From the empty heap no thread of `stepV #4` is stuck, and if the main thread returns, it
-returns `#4` (`pwp_adequacy_noNames`). -/
+returns `#4` (`pwp_adequacy_nativeOnly`). -/
 theorem four_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&stepV) #(4 : Int))], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → v = hl_val(#(4 : Int))) :=
-  pwp_adequacy_noNames (I := Nat) four_closed es' σ' hsteps
+  pwp_adequacy_nativeOnly (I := Nat) four_closed es' σ' hsteps
 
 end Knowledge.Reentrant
 end NoStepIndex

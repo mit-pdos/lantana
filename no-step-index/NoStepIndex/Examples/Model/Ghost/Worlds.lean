@@ -33,52 +33,52 @@ example (U : Type → Type) : InvIn (Over U RegF) U := inferInstance
 /-! ## Two components: invariants and saved propositions -/
 
 /-- The ghost state of a world with invariants and saved propositions, with native labels only. -/
-abbrev TwoGF : Type → Type := GProd (Over NoNames RegF) (GNamed (Over NoNames SavedF))
+abbrev TwoGF : Type → Type := GProd (Over NativeOnly RegF) (GNamed (Over NativeOnly SavedF))
 
 /-- The propositions of that world: ranks `Nat` and the base `Unit`. -/
 abbrev TwoProp : Type := IProp Nat Unit TwoGF
 
 example : ∀ X, UCMRA (TwoGF X) := inferInstance
-example : InvIn TwoGF NoNames := inferInstance
-example : NativeLabel NoNames := inferInstance
-example : GhostIn (Over NoNames RegF) TwoGF := inferInstance
-example : GhostIn (GNamed (Over NoNames SavedF)) TwoGF := inferInstance
+example : InvIn TwoGF NativeOnly := inferInstance
+example : NativeLabel NativeOnly := inferInstance
+example : GhostIn (Over NativeOnly RegF) TwoGF := inferInstance
+example : GhostIn (GNamed (Over NativeOnly SavedF)) TwoGF := inferInstance
 
 /-- The components are found on either side of a product. -/
 example (U : Type → Type) : InvIn (GProd (GNamed (Over U SavedF)) (Over U RegF)) U :=
   inferInstance
 
 /-- A saved proposition of rank `0`. -/
-example : ⊢ (|==> ∃ γ, savedProp noNamesDec 0 γ iprop(⌜1 = 1⌝) : TwoProp) :=
+example : ⊢ (|==> ∃ γ, savedProp nativeOnlyDec 0 γ iprop(⌜1 = 1⌝) : TwoProp) :=
   savedProp_alloc (storable_of_fits (fits_pure 0 _))
 
 /-- Agreement of saved propositions is equality, with no later. -/
 example (γ : GName) (P Q : TwoProp) :
-    savedProp noNamesDec 0 γ P ∗ savedProp noNamesDec 0 γ Q ⊢ ⌜P = Q⌝ :=
+    savedProp nativeOnlyDec 0 γ P ∗ savedProp nativeOnlyDec 0 γ Q ⊢ ⌜P = Q⌝ :=
   savedProp_agree
 
 /-- Ghost state of rank `1` holds a saved proposition of rank `0` and gives it back exactly. -/
 example (γ : GName) (P : TwoProp) :
-    dec noNamesDec ⟨1, repr 1 (savedProp noNamesDec 0 γ P)⟩ = savedProp noNamesDec 0 γ P :=
+    dec nativeOnlyDec ⟨1, repr 1 (savedProp nativeOnlyDec 0 γ P)⟩ = savedProp nativeOnlyDec 0 γ P :=
   dec_native (fits_savedProp Nat.zero_lt_one)
 
 /-- A saved proposition of rank `1` that holds a saved proposition of rank `0`. -/
 example (γ : GName) (P : TwoProp) :
-    ⊢ (|==> ∃ γ', savedProp noNamesDec 1 γ' (savedProp noNamesDec 0 γ P) : TwoProp) :=
+    ⊢ (|==> ∃ γ', savedProp nativeOnlyDec 1 γ' (savedProp nativeOnlyDec 0 γ P) : TwoProp) :=
   savedProp_alloc (storable_of_fits (fits_savedProp Nat.zero_lt_one))
 
 /-- Allocate a saved proposition of rank `0`, put it in an invariant of rank `1`, open and close
 the invariant, and read off through adequacy that its name is an even name of rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
-  refine fupd_soundness (S := below 2) (d := dec (GF := TwoGF) noNamesDec) (b := ()) trivial ?_
+  refine fupd_soundness (S := below 2) (d := dec (GF := TwoGF) nativeOnlyDec) (b := ()) trivial ?_
   iintro _
-  imod savedProp_alloc_native (D := noNamesDec) (P := (iprop(⌜1 = 1⌝) : TwoProp))
+  imod savedProp_alloc_native (D := nativeOnlyDec) (P := (iprop(⌜1 = 1⌝) : TwoProp))
     with ⟨%γ, #Hs⟩
-  imod invP_alloc (D := noNamesDec) (N := fun i => i % 2 = 0)
-    (P := savedProp noNamesDec Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp)) NSet.infinite_even
+  imod invP_alloc (D := nativeOnlyDec) (N := fun i => i % 2 = 0)
+    (P := savedProp nativeOnlyDec Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp)) NSet.infinite_even
     (nspace_subset_below (by decide)) $$ [] with #Hinv
   · iexact Hs
-  imod invP_acc (D := noNamesDec) (nspace_subset_below (by decide))
+  imod invP_acc (D := nativeOnlyDec) (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨Hs', Hclose⟩
   ihave %_ := savedProp_agree $$ [Hs']
   · isplitl []
@@ -96,34 +96,35 @@ example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
 /-- The ghost state of a world with invariants, saved propositions and saved predicates over
 `Nat`, with native labels only. -/
 abbrev ThreeGF : Type → Type :=
-  GProd (Over NoNames RegF)
-    (GProd (GNamed (Over NoNames SavedF)) (GNamed (Over NoNames (SavedPredF Nat))))
+  GProd (Over NativeOnly RegF)
+    (GProd (GNamed (Over NativeOnly SavedF)) (GNamed (Over NativeOnly (SavedPredF Nat))))
 
 /-- The propositions of that world: ranks `Nat` and the base `Unit`. -/
 abbrev ThreeProp : Type := IProp Nat Unit ThreeGF
 
 example : ∀ X, UCMRA (ThreeGF X) := inferInstance
-example : InvIn ThreeGF NoNames := inferInstance
-example : GhostIn (GNamed (Over NoNames SavedF)) ThreeGF := inferInstance
-example : GhostIn (GNamed (Over NoNames (SavedPredF Nat))) ThreeGF := inferInstance
+example : InvIn ThreeGF NativeOnly := inferInstance
+example : GhostIn (GNamed (Over NativeOnly SavedF)) ThreeGF := inferInstance
+example : GhostIn (GNamed (Over NativeOnly (SavedPredF Nat))) ThreeGF := inferInstance
 
 /-- Put a saved proposition and a saved predicate in one invariant of rank `1`, open and close
 it, and read off through adequacy that its name has rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 := by
-  refine fupd_soundness (S := below 2) (d := dec (GF := ThreeGF) noNamesDec) (b := ()) trivial ?_
+  refine fupd_soundness (S := below 2) (d := dec (GF := ThreeGF) nativeOnlyDec) (b := ()) trivial ?_
   iintro _
-  imod savedProp_alloc_native (D := noNamesDec) (P := (iprop(⌜1 = 1⌝) : ThreeProp))
+  imod savedProp_alloc_native (D := nativeOnlyDec) (P := (iprop(⌜1 = 1⌝) : ThreeProp))
     with ⟨%γ, #Hs⟩
-  imod savedPred_alloc (D := noNamesDec) (r := 0) (Φ := fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp))
+  imod savedPred_alloc (D := nativeOnlyDec) (r := 0)
+    (Φ := fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp))
     (fun _ => storable_of_fits (fits_pure 0 _)) with ⟨%δ, #Hp⟩
-  imod invP_alloc (D := noNamesDec) (N := fun _ => True)
-    (P := iprop(savedProp noNamesDec Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
-      savedPred noNamesDec 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
+  imod invP_alloc (D := nativeOnlyDec) (N := fun _ => True)
+    (P := iprop(savedProp nativeOnlyDec Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
+      savedPred nativeOnlyDec 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
     NSet.infinite_univ (nspace_subset_below (by decide)) $$ [] with #Hinv
   · isplitl []
     · iexact Hs
     · iexact Hp
-  imod invP_acc (D := noNamesDec) (nspace_subset_below (by decide))
+  imod invP_acc (D := nativeOnlyDec) (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨Hs', Hp'⟩, Hclose⟩
   ihave %_ := savedProp_agree $$ [Hs']
   · isplitl []
