@@ -1,7 +1,7 @@
 import NoStepIndex.HeapLang.Reshape
 import NoStepIndex.HeapLang.Total
 
-/-! # HeapLang: tactics and sequencing
+/-! # HeapLang: tactics
 
 Tactics of the proof mode, for `pwp`, `gwp` and `twp` goals alike: `hl_pure` takes the next pure
 step (`hl_pure_step`) and normalises the expression (substitution, arithmetic) with `hl_norm`
@@ -10,11 +10,7 @@ step (`hl_pure_step`) and normalises the expression (substitution, arithmetic) w
 goal stays one (its redex focused at the empty hypothesis); a `gwp` goal keeps its hypotheses
 through `hl_bind`, and after a step its guarded hypothesis is usable at once. `hl_rec_release` is
 `hl_rec` after which the guarded hypothesis is usable at once (`gwp_rec_reshape`), also from a
-`pwp` goal. Each fails cleanly when it does not apply (`hl_strict`).
-
-Sequencing `e₁; e₂` binds the whole first expression (the sequence is a call of a closure, and
-`hl_bind` would focus inside `e₁`): `gwp_seq` at the hypotheses of the goal, `pwp_seq` with the
-first expression at `⊥` (and `twp_seq`, `HeapLang/Total.lean`). -/
+`pwp` goal. Each fails cleanly when it does not apply (`hl_strict`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -175,39 +171,5 @@ which a `pwp` goal unifies, or `twp_value`). -/
 macro "hl_value" : tactic => `(tactic| first
   | hl_strict iapply gwp_value
   | hl_strict iapply twp_value)
-/-! ## Sequencing
-
-`hl_bind` focuses on the innermost redex, so it cannot focus on a call `f v w` of a function of
-two arguments (its first redex is the partial application `f v`) to use the call's
-specification. Sequencing `e₁; e₂` focuses on all of `e₁`. -/
-
-section seq
-
-variable {e₁ e₂ : Exp}
-
-/-- Sequencing at all hypotheses: `e₁; e₂` runs `e₁` to a value, which is dropped, then `e₂`,
-both at the hypotheses of the goal (`gwp_bind`, then the two pure steps of the sequence at the
-same hypotheses, `wpPre_fp_pure_reshape`). For a `gwp` goal, or for a first expression that uses
-the coinduction hypothesis; for a first expression proved by a specification at `⊥`, `pwp_seq`. -/
-theorem gwp_seq {r g : NSet Nm × Exp × (Val → PROP) → PROP} :
-    gwp S d J r g E e₁ (fun _ => gwp S d J r g E e₂ Φ) ⊢ gwp S d J r g E hl(&e₁; &e₂) Φ := by
-  haveI := ((Reshape.base (e := e₁)).item (Ki := .appR hl(λ _, &e₂))).context
-  refine Entails.trans (gwp_mono fun v => ?_) (gwp_bind (fun x => ECtxItem.fill (.appR _) x))
-  simp only [ECtxItem.fill]
-  refine Entails.trans ?_
-    (wpPre_fp_pure_reshape (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold trivial)
-  refine Entails.trans ?_
-    (wpPre_fp_pure_reshape (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold trivial)
-  exact .rfl
-
-/-- Sequencing with the first expression at the empty hypothesis (`gwp_seq` after `pwp_of_bot`):
-for a first expression proved by a specification at `⊥` (a plain specification, such as that of
-a call), the common case in a `pwp` goal. To keep the hypotheses in the first expression,
-`gwp_seq`. -/
-theorem pwp_seq {X : NSet Nm × Exp × (Val → PROP) → PROP} :
-    pwp S d J ⊥ E e₁ (fun _ => pwp S d J X E e₂ Φ) ⊢ pwp S d J X E hl(&e₁; &e₂) Φ :=
-  pwp_of_bot.trans gwp_seq
-
-end seq
 
 end NoStepIndex

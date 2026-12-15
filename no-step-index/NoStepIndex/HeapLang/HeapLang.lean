@@ -10,7 +10,6 @@ import NoStepIndex.HeapLang.Laws
 import NoStepIndex.HeapLang.Reshape
 import NoStepIndex.HeapLang.Total
 import NoStepIndex.HeapLang.Tactics
-import NoStepIndex.HeapLang.Exec
 
 /-! # HeapLang in the later-free program logic
 
@@ -33,15 +32,12 @@ contexts and its `PureExec`/`Atomic` instances are reused as they are). The logi
   the first subexpression to be evaluated that is not a value), and at the first redex, bind
   (`gwp_bind_reshape`, `pwp_bind_reshape`), pure steps (`gwp_pure_reshape`, `pwp_pure_reshape`,
   `pwp_pure_reshape_coind`), the β-step of a named function (`gwp_rec_reshape`,
-  `pwp_rec_reshape`) and a fork (`pwp_fork_hyp_reshape`).
+  `pwp_rec_reshape`), a fork (`pwp_fork_hyp_reshape`) and sequencing (`gwp_seq`, `pwp_seq`).
 * `HeapLang/Total.lean`: the same laws for the total weakest precondition `twp`
   (`twp_alloc`, …, `twp_bind_reshape`, `twp_pure_reshape`, `twp_rec_reshape`, `twp_seq`).
 * `HeapLang/Tactics.lean`: the tactics of the proof mode, for `pwp`, `gwp` and `twp`
   goals alike (`hl_pure`, `hl_pures`, `hl_rec`, `hl_rec_release`, `hl_bind`, `hl_value`, with
-  the normalisation `hl_norm` and its lemmas in `HeapLangSimp`), and sequencing (`gwp_seq`,
-  `pwp_seq`).
-* `HeapLang/Exec.lean`: a state whose heap has one cell (`cellState`), the initial state of two
-  limits of the formula language.
+  the normalisation `hl_norm` and its lemmas in `HeapLangSimp`).
 
 How to step through a program: `hl_pures` until the next redex is not pure (`hl_rec` first at a
 call of a named function); then `hl_bind`, and apply the law of the redex

@@ -145,9 +145,6 @@ section Algebra
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
-example (r : I) : UCMRA (Hlt B GF r) := inferInstance
-example : UCMRA (World I B GF) := inferInstance
-
 namespace World
 
 variable {w w₁ w₂ : World I B GF}

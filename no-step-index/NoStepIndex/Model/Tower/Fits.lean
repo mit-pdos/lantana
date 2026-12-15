@@ -1,4 +1,5 @@
-import NoStepIndex.Model.Tower.IProp
+import NoStepIndex.Model.Tower.World
+import NoStepIndex.Model.Logic.Own
 
 /-! # The storage test
 
@@ -29,9 +30,19 @@ open Iris Iris.BI ORA
 
 universe u v
 
+/-- The propositions of the tower: the upward-closed predicates on the whole world. They carry
+no rank. -/
+abbrev IProp (I : Type u) [Rank I] (B : Type v) [UCMRA B] (GF : Type (max u v) → Type (max u v))
+    [∀ X, UCMRA (GF X)] : Type (max u v) :=
+  Pred (World I B GF)
+
 section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
+
+/-- The resource `a` lives below rank `r`: it is the unit at the ghost state of every rank not
+below `r`. Ownership of such a resource only observes the world below `r`. -/
+def LivesBelow (r : I) (a : World I B GF) : Prop := sect r (proj r a) = a
 
 /-! ## The test, the representative and the lift -/
 

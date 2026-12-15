@@ -11,9 +11,7 @@ itself, with no later (`docs/two-foundations.md` §2).
 * `inv_alloc_dep`: allocate a fresh name of a namespace with a label that may mention the name,
   from a body established after the name and its tag are known; `inv_alloc_self`: at a fixed
   label, from a body that may use its own handle; `inv_alloc`: from the body alone.
-* `inv_acc`: the accessor of an invariant in a namespace.
-
-The closing examples show the proof-mode use: open with `imod`, use the body, close. -/
+* `inv_acc`: the accessor of an invariant in a namespace. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -136,44 +134,5 @@ theorem inv_acc {E N : NSet Nm} {c : K} (hNS : NSet.Subset N S) (hNE : NSet.Subs
   imod Hrestore
   iapply Hclose
   iexact Hd
-
-/-! ## Examples: opening, using and closing an invariant in the proof mode -/
-
-section examples
-
-variable {E N : NSet Nm} {c : K}
-
-/-- Open an invariant, run a basic update on its body that also produces `Q`, close it. -/
-example {Q : PROP} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E) :
-    inv N c ∗ (d c ==∗ d c ∗ Q) ⊢ fupd S d E E Q := by
-  iintro ⟨#Hinv, Hstep⟩
-  imod inv_acc hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
-  imod Hstep $$ Hd with ⟨Hd, HQ⟩
-  imod Hclose $$ Hd
-  imodintro
-  iexact HQ
-
-/-- Nested invariants: the body of the outer invariant `c` holds the handle of the inner one
-`c'`, in a disjoint namespace. Open the outer, copy the handle out, open the inner while the
-outer is still open (at the mask `E ∖ N`), use both bodies, close the inner, then the outer. -/
-example {N' : NSet Nm} {c' : K} {Q : PROP} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E)
-    (hN'S : NSet.Subset N' S) (hN'E : NSet.Subset N' E) (hNN' : NSet.Disjoint N N')
-    (hbody : d c ⊢ inv N' c' ∗ d c) :
-    inv N c ∗ (d c ∗ d c' -∗ d c ∗ d c' ∗ Q) ⊢ fupd S d E E Q := by
-  have hN'E' : NSet.Subset N' (NSet.diff E N) := fun k h => ⟨hN'E k h, fun h' => hNN' k h' h⟩
-  iintro ⟨#Hinv, Huse⟩
-  imod inv_acc hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
-  icases hbody $$ Hd with ⟨#Hinv', Hd⟩
-  imod inv_acc hN'S hN'E' $$ Hinv' with ⟨Hd', Hclose'⟩
-  icases Huse $$ [Hd Hd'] with ⟨Hd, Hd', HQ⟩
-  · isplitl [Hd]
-    · iexact Hd
-    · iexact Hd'
-  imod Hclose' $$ Hd'
-  imod Hclose $$ Hd
-  imodintro
-  iexact HQ
-
-end examples
 
 end NoStepIndex

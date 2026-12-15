@@ -39,6 +39,11 @@ theorem heapOf_initHeap_one (σ : State) (l : Loc) (o : Option Val) :
   · subst h; simp
   · simp [h, Ne.symm h]
 
+/-- After writing one cell, the cell holds what was written. -/
+theorem heapOf_initHeap_one_self (σ : State) (l : Loc) (o : Option Val) :
+    heapOf (σ.initHeap l 1 o) l = some o := by
+  rw [heapOf_initHeap_one, Heap.set_self]
+
 section programG
 
 variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]

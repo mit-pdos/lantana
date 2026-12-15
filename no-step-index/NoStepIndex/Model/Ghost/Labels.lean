@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Tower.HasRank
+import NoStepIndex.Model.Tower.Fits
 
 /-! # Labels and decoders
 

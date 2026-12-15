@@ -1,7 +1,6 @@
-import NoStepIndex.Model.Tower.FitsFix
+import NoStepIndex.Model.Tower.Fits
 import NoStepIndex.Model.Ghost.Labels
-import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.Model.Knowledge.Measure
+import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Consistent knowledge in the tower
 
@@ -17,8 +16,7 @@ fits at `b = Rank.succ r` can be the meaning of a name of rank `r` (`Stratified`
 `Model/Ghost/Labels.lean`): what is known at a level is stored one rank below it. The same
 holds at a cut: the knowledges that fit at `b` are closed under the binary meet (`FitsAll.inf`),
 so if the cut fits at `b`, what is known in the world closed at the cut fits at `b`
-(`fits_knownAt`). A proposition under a hypothesis of the meta-logic (`Lattice.guard`,
-`Model/Knowledge/Measure.lean`) fits if it fits when the hypothesis holds (`fits_guard`).
+(`fits_knownAt`).
 
 Two consequences of storage:
 
@@ -53,25 +51,19 @@ def FitsAll (b : I) (G : C → IProp I B GF) : Prop := ∀ c, Fits b (G c)
 /-- The knowledges that fit at `b` are closed under the meets of the lattice of families. -/
 theorem FitsAll.sInf {s : (C → IProp I B GF) → Prop} (h : ∀ X, s X → FitsAll b X) :
     FitsAll b (Lattice.sInf s) := fun c =>
-  fits_sInf_apply (G := fun _ => True) (fun X hX c _ => h X hX c) c trivial
+  Fits.sForall fun _ ⟨X, hX, e⟩ => e ▸ h X hX c
 
 variable {V : (C → IProp I B GF) → C → IProp I B GF}
 
 /-- **A global knowledge of a level fits at it.** For a validity that fits at `b` at the
 knowledges that fit at `b`, every knowledge that it generates fits at `b`. -/
 theorem fits_generated (hV : ∀ G, FitsAll b G → FitsAll b (V G)) {G : C → IProp I B GF}
-    (h : Generated V G) : FitsAll b G :=
+    (h : Lattice.Generated V G) : FitsAll b G :=
   h.mem (fun _ h => FitsAll.sInf h) hV
 
 /-- **What is known at a level fits at it.** -/
 theorem fits_known (hV : ∀ G, FitsAll b G → FitsAll b (V G)) : FitsAll b (Lattice.known V) :=
   fits_generated hV Lattice.generated_known
-
-/-- A proposition under a hypothesis of the meta-logic (`Lattice.guard`) fits if it fits when the
-hypothesis holds. -/
-theorem fits_guard {φ : Prop} {P : IProp I B GF} (h : φ → Fits b P) :
-    Fits b (Lattice.guard φ P) :=
-  Fits.sForall fun _ hp => hp.2 ▸ h hp.1
 
 end Known
 

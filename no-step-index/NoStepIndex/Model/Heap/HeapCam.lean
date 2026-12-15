@@ -240,8 +240,6 @@ end HCell
 /-- The heap algebra: a resource of one location at every location. -/
 abbrev HeapCam (Loc : Type u) (Val : Type v) : Type (max u v) := Loc → HCell Val
 
-example (Loc : Type u) (Val : Type v) : UCMRA (HeapCam Loc Val) := inferInstance
-
 namespace HeapCam
 
 variable {Loc : Type u} {Val : Type v}

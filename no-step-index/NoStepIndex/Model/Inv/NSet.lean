@@ -1,17 +1,32 @@
-import NoStepIndex.Model.Inv.Registry
+/-! # Sets of names
 
-/-! # Small lemmas on sets of names
-
-`NSet Nm` is `Nm → Prop` (`Model/Inv/Registry.lean`). This file collects the extensional facts about
-`NSet.union`, `NSet.diff`, `NSet.single`, `NSet.univ`, `NSet.Disjoint` and `NSet.Subset` that the
-invariant library uses to split and reassemble masks (`Registry.ownE`) and domains
-(`Registry.pend`), and the infinite sets (`NSet.Infinite`: a member outside every finite list),
-the freshness hypothesis of allocation in a namespace, with the infinite sets of natural numbers
-that the namespaces of the tower use (`NSet.infinite_univ`, `NSet.infinite_even`). -/
+`NSet Nm`, the sets of names as predicates, with the operations and the extensional facts by
+which the invariant library splits and reassembles masks (`Registry.ownE`) and domains
+(`Registry.pend`). `NSet.Infinite`, a member outside every finite list, is the freshness
+hypothesis of allocation in a namespace. -/
 
 namespace NoStepIndex
+
+/-- Sets of names, as predicates. -/
+abbrev NSet (Nm : Type _) := Nm → Prop
+
 namespace NSet
 variable {Nm : Type _}
+
+/-- The empty set. -/
+def empty : NSet Nm := fun _ => False
+/-- The set of all names. -/
+def univ : NSet Nm := fun _ => True
+/-- The singleton `{k}`. -/
+def single (k : Nm) : NSet Nm := fun k' => k' = k
+/-- Union. -/
+def union (S T : NSet Nm) : NSet Nm := fun k => S k ∨ T k
+/-- Difference. -/
+def diff (S T : NSet Nm) : NSet Nm := fun k => S k ∧ ¬ T k
+/-- Disjointness. -/
+def Disjoint (S T : NSet Nm) : Prop := ∀ k, S k → T k → False
+/-- Inclusion. -/
+def Subset (S T : NSet Nm) : Prop := ∀ k, S k → T k
 
 /-- Extensionality: two sets with the same members are equal. -/
 theorem ext {S T : NSet Nm} (h : ∀ k, S k ↔ T k) : S = T :=

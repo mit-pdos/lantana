@@ -236,8 +236,6 @@ abbrev GName := Nat
 section GenMap
 variable {β : Type _} [CMRA β]
 
-example : UCMRA (GenMap β) := inferInstance
-
 /-- A singleton is valid exactly when its element is. -/
 theorem GenMap.singleton_valid_iff {γ : Nat} {a : β} : ✓ (GenMap.singleton γ a) ↔ ✓ a := by
   constructor

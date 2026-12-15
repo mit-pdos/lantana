@@ -1,5 +1,6 @@
 import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.Combined.Support
+import NoStepIndex.Model.Knowledge.BIKnowledge
 import NoStepIndex.Examples.Model.Ghost.OneShot
 
 /-! # A stored update: a knowledge that is no judgment, stored at the rank it speaks of

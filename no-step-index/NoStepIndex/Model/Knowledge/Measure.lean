@@ -8,7 +8,7 @@ claim use the claims below it of the knowledge that it is proved against, with n
 
 * `guard φ x`, the element `x` under a hypothesis `φ` of the meta-logic: `x` if `φ` holds, and
   `⊤` otherwise (`guard_le`, `le_guard`). It fits where `x` fits (`fits_guard`,
-  `Model/Combined/Support.lean`).
+  `ProgramLogic/Combined/AtLevel.lean`).
 * The *measured* validity of a judgment `T` (`measured`) holds of a claim when its judgment
   holds under the guard that the claims below it entail theirs. A knowledge that is consistent
   for it entails the judgment (`le_of_le_measured`: induction on the order, no law of `T`), and

@@ -1,3 +1,4 @@
+import NoStepIndex.Model.Inv.NSet
 import Iris.BI
 import Iris.ProofMode
 
@@ -20,29 +21,6 @@ and the registry on a flat world, with no ranks (`Model/Inv/Flat.lean`)
 
 namespace NoStepIndex
 open Iris BI
-
-/-- Sets of names, as predicates. -/
-abbrev NSet (Nm : Type _) := Nm → Prop
-
-namespace NSet
-variable {Nm : Type _}
-
-/-- The empty set. -/
-def empty : NSet Nm := fun _ => False
-/-- The set of all names. -/
-def univ : NSet Nm := fun _ => True
-/-- The singleton `{k}`. -/
-def single (k : Nm) : NSet Nm := fun k' => k' = k
-/-- Union. -/
-def union (S T : NSet Nm) : NSet Nm := fun k => S k ∨ T k
-/-- Difference. -/
-def diff (S T : NSet Nm) : NSet Nm := fun k => S k ∧ ¬ T k
-/-- Disjointness. -/
-def Disjoint (S T : NSet Nm) : Prop := ∀ k, S k → T k → False
-/-- Inclusion. -/
-def Subset (S T : NSet Nm) : Prop := ∀ k, S k → T k
-
-end NSet
 
 /-- A registry of invariant names `Nm` with labels `K` in the logic `PROP`.
 

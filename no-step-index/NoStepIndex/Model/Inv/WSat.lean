@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Inv.NSet
+import NoStepIndex.Model.Inv.Registry
 import Iris.BI.BigOp
 
 /-! # World satisfaction without a later
