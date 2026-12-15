@@ -148,4 +148,125 @@ theorem pwp_weaken_wand (hw : SubWorld S d S' d') (hJ : J ≤ J') (hE : NSet.Sub
 
 end extension
 
+/-! ## A persistent frame
+
+A persistent proposition is carried into the reduct, the forked threads, the closure and the
+calls, so that under it the interface may change (`gwp_sim` along `P ∗ ·`). -/
+
+section frame
+
+variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val} {P : PROP} [Persistent P]
+  {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+
+/-- A persistent proposition enters the reduct and every forked thread of a step of the
+program. -/
+theorem wpPre_sep_persistent :
+    P ∗ wpPre S d W (E, e, Φ) ⊢ wpPre S d (fun a => iprop(P ∗ W a)) (E, e, Φ) := by
+  cases h : toVal e with
+  | some v =>
+    rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
+    exact sep_elim_right
+  | none =>
+    have hfork : ∀ efs : List Expr, P ∗ ([∗list] ef ∈ efs, W (S, ef, forkPost)) ⊢
+        [∗list] ef ∈ efs, iprop(P ∗ W (S, ef, forkPost)) := fun _ =>
+      (sep_mono_left (intuitionistically_of_intuitionistic.2.trans
+        (bigSepL_intro fun _ _ _ => intuitionistically_elim))).trans bigSepL_sep_eqv.2
+    rw [wpPre_of_toVal_none h, wpPre_of_toVal_none h]
+    iintro ⟨#HP, H⟩ %σ HSI
+    ihave H := H $$ HSI
+    imod H with ⟨%hred, H⟩
+    imodintro
+    isplitr
+    · ipureintro; exact hred
+    iintro %obs %e₂ %σ₂ %efs %hstep
+    ihave H := H $$ %obs %e₂ %σ₂ %efs %hstep
+    imod H with ⟨HSI, H, Hefs⟩
+    imodintro
+    isplitl [HSI]
+    · iexact HSI
+    isplitl [H]
+    · isplitr
+      · iexact HP
+      · iexact H
+    · iapply hfork
+      isplitr
+      · iexact HP
+      · iexact Hefs
+
+omit [ProgramG PROP State Val] in
+/-- A persistent proposition enters the closure of the weakest precondition. -/
+theorem wpClo_sep_persistent (a : NSet Nm × Expr × (Val → PROP)) :
+    P ∗ wpClo S d W a ⊢ wpClo S d (fun a => iprop(P ∗ W a)) a := by
+  obtain ⟨E, e, Φ⟩ := a
+  refine sep_or_left.1.trans (or_mono ?_ (sep_or_left.1.trans (or_mono ?_ fupd_frame_left)))
+  · dsimp only [bindClo]
+    iintro ⟨#HP, %ctx, %e₀, %Ψ, %h, H, HK⟩
+    iexists ctx, e₀, Ψ
+    isplitr
+    · ipureintro; exact h
+    isplitl [H]
+    · isplitr
+      · iexact HP
+      · iexact H
+    · iintro %v HΨ
+      isplitr
+      · iexact HP
+      · iapply HK
+        iexact HΨ
+  · dsimp only [weakenClo]
+    iintro ⟨#HP, %E', %Ψ, %h, H, HK⟩
+    iexists E', Ψ
+    isplitr
+    · ipureintro; exact h
+    isplitl [H]
+    · isplitr
+      · iexact HP
+      · iexact H
+    · iexact HK
+
+/-- Monotonicity in the interface under a persistent proposition: if, with `P`, every call that
+satisfies `J` satisfies `J'` with `P` added to the weakest preconditions it mentions (`h`), then
+`P` and a weakest precondition against `J` give one against `J'`, at the same hypotheses. -/
+theorem gwp_mono_iface_persistent {J' : CallSpec PROP Nm Expr Val}
+    {r g : NSet Nm × Expr × (Val → PROP) → PROP}
+    (h : ∀ W E e Q, P ∗ J.spec W E e Q ⊢ J'.spec (fun a => iprop(P ∗ W a)) E e Q) :
+    P ∗ gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ := by
+  have hρ : ∀ x y : NSet Nm × Expr × (Val → PROP) → PROP,
+      (fun a => iprop(P ∗ x a)) ≤ y ↔ x ≤ fun a => iprop(P -∗ y a) := fun x y => by
+    rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
+    exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩
+  refine Lattice.pi_le_iff_entails.1 (gwp_sim (ρ := fun x a => iprop(P ∗ x a))
+    (ρ' := fun y a => iprop(P -∗ y a)) (F₂ := wpStep S d J') (clo₂ := wpClo S d) (r₂ := r)
+    (g₂ := g) wpStep_monotone wpClo_monotone hρ ?_ ?_ ?_ ?_) (E, e, Φ)
+  · exact fun x => Lattice.pi_le_iff_entails.2 (wpClo_sep_persistent (W := x))
+  · intro x
+    refine Lattice.pi_le_iff_entails.2 fun ⟨E₀, e₀, Φ₀⟩ => ?_
+    have hx : ∀ a, iprop(P ∗ x a) ⊢ gwp S d J' (fun a => iprop(P ∗ x a))
+        (fun a => iprop(P ∗ x a)) a.1 a.2.1 a.2.2 := fun ⟨_, _, _⟩ =>
+      gwp_base (r := fun a => iprop(P ∗ x a))
+    refine (sep_mono_right wpStep_elim).trans (Entails.trans ?_ gwp_step)
+    refine fupd_frame_left.trans (fupd_mono (sep_or_left.1.trans (or_mono ?_ ?_)))
+    · exact wpPre_sep_persistent.trans (wpPre_monotone hx _)
+    · rw [CallSpec.call_eq, CallSpec.call_eq]
+      iintro ⟨#HP, %ctx, %e', %hctx, H⟩
+      iexists ctx, e'
+      isplitr
+      · ipureintro; exact hctx
+      iapply J'.mono hx
+      iapply J'.wand
+      isplitl [H]
+      · iapply h
+        isplitr
+        · iexact HP
+        · iexact H
+      · iintro %v Hv
+        iapply hx
+        isplitr
+        · iexact HP
+        · iexact Hv
+  · exact Lattice.pi_le_iff_entails.2 fun ⟨_, _, _⟩ => sep_elim_right.trans gwp_base
+  · exact Lattice.pi_le_iff_entails.2 fun _ => sep_elim_right
+
+end frame
+
 end NoStepIndex
