@@ -1,6 +1,8 @@
-import Iris.Algebra.CMRA
-import Iris.Algebra.Updates
-import Iris.Algebra.Frac
+module
+
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Updates
+public import Iris.Algebra.Frac
 
 /-! # The heap algebra
 
@@ -9,6 +11,8 @@ locations and values: the discrete functions `Loc → HCell Val` into the algebr
 one location, built with `CMRA.ofDiscreteTotal`. A fragment and the authority agree on the
 content, and only the whole fragment changes it (`HeapCam.auth_op_frag_update`,
 `HeapCam.auth_alloc_update`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -111,11 +115,13 @@ theorem op_assoc (x y z : HCell Val) : op x (op y z) = op (op x y) z := by
     (repeat' split) <;> (try simp_all) <;> grind
 
 theorem op_comm (x y : HCell Val) : op x y = op y x := by
-  cases x <;> cases y <;>
-    simp only [op_empty_left, op_empty_right, op_invalid_left, op_invalid_right, op_auth_frag,
-      op_frag_auth, op_frag_frag, op_both_frag, op_frag_both, op_auth_auth, op_auth_both,
-      op_both_auth, op_both_both] <;>
-    (repeat' split) <;> (try simp_all) <;> grind
+  cases x <;> cases y
+  all_goals simp only [op_empty_left, op_empty_right, op_invalid_left, op_invalid_right,
+    op_auth_frag, op_frag_auth, op_frag_frag, op_both_frag, op_frag_both, op_auth_auth,
+    op_auth_both, op_both_auth, op_both_both]
+  all_goals repeat' split
+  all_goals try simp_all
+  all_goals grind
 
 theorem valid_of_valid_op (x y : HCell Val) (h : Valid (op x y)) : Valid x := by
   cases x <;> cases y <;>
@@ -328,5 +334,7 @@ theorem auth_op_frags_valid (σ : Loc → Option Val) (ls : List Loc) :
 end HeapCam
 
 end NoStepIndex
+
+end
 
 end

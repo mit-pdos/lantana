@@ -1,6 +1,8 @@
-import NoStepIndex.Model.Inv.FUpd
-import NoStepIndex.Model.Order.Lattice
-import Iris.ProgramLogic.Language
+module
+
+public import NoStepIndex.Model.Inv.FUpd
+public import NoStepIndex.Model.Order.Lattice
+public import Iris.ProgramLogic.Language
 
 /-! # The step functional
 
@@ -12,6 +14,8 @@ fixed point or pre-fixed point hold of both. Guarded recursion and Löb inductio
 Knaster–Tarski principles of `Model/Order/Lattice.lean`: induction for `twp`, coinduction for `gwp`.
 Masks are relative to the domain: forked threads run at the mask `S`, not at a top mask. The
 languages are Iris-Lean's (`Iris.ProgramLogic.Language`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -71,7 +75,7 @@ theorem wpPre_of_toVal_none (h : toVal e = none) :
 omit [BIAffine PROP] in
 theorem wpPre_monotone : Lattice.Monotone (wpPre (Expr := Expr) S d) := by
   intro X Y hXY ⟨E, e, Φ⟩
-  show wpPre S d X (E, e, Φ) ⊢ wpPre S d Y (E, e, Φ)
+  change wpPre S d X (E, e, Φ) ⊢ wpPre S d Y (E, e, Φ)
   cases h : toVal e with
   | some v => rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
   | none =>
@@ -370,3 +374,5 @@ theorem wpPre_fp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n]
 end preFixedPoint
 
 end NoStepIndex
+
+end

@@ -1,7 +1,9 @@
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.Ghost.Saved
-import NoStepIndex.ProgramLogic.Combined.AtLevel
-import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+module
+
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Model.Ghost.Saved
+public import NoStepIndex.ProgramLogic.Combined.AtLevel
+public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback in the tower
 
@@ -21,6 +23,8 @@ for `P`, and no equation of the callback is solved again. Everything but `demo_s
 base with a heap.
 
 Main statements: `level`, `realizes`, `demo_safe`, `both_routes`, `outer_run`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -179,5 +183,7 @@ theorem outer_run :
 
 end Foundations.CallbackTower
 end NoStepIndex
+
+end
 
 end

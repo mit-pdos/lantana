@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 
 /-! # Landin's knot computing the factorial
 
@@ -12,6 +14,8 @@ total correctness by the order on the argument, which excludes the knot (`fact_i
 (`cellInv_alloc_self`), so no initial function with claims is needed.
 
 Main statements: `fact_isFact`, `knot_isFact`, `main_result`, `main_total`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -364,5 +368,7 @@ theorem main_total : Relation.StronglyNormalizing ErasedStep ([main], (default :
 
 end Knowledge.KnotFactorial
 end NoStepIndex
+
+end
 
 end

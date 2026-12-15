@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.HasRank
+module
+
+public import NoStepIndex.Model.Tower.HasRank
 
 /-! # Components of the ghost state
 
@@ -7,6 +9,8 @@ that its constructor `F` be a component of the constructor `GF` of the world (`G
 which instance search finds in a product of constructors (`GProd`). `ownIn r a` owns an element
 of `F` at rank `r`, with the laws of `ownOf`, and `ownGhostIn f` a family at all ranks at once;
 ownership at rank `r` does not fit at `r` (`not_fits_ownIn`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -102,11 +106,11 @@ theorem ghostIn_eq_op_point {f g : (s : I) → F (Carrier B GF s)} (hr : f r = g
   by_cases h : s = r
   · subst h
     rw [point_snd_self]
-    show Component.inj (f s) = _
+    change Component.inj (f s) = _
     rw [hr, Component.inj_op]
     rfl
   · rw [point_snd_of_ne h, unit_right_id]
-    show Component.inj (f s) = _
+    change Component.inj (f s) = _
     rw [hs s h]
     rfl
 
@@ -151,5 +155,7 @@ theorem fits_ownGhostIn {f : (s : I) → F (Carrier B GF s)} (hf : ∀ s, ¬s < 
 end Ownership
 
 end NoStepIndex
+
+end
 
 end

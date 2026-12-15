@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.HeapLang.Tactics
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.HeapLang.Tactics
 
 /-! # A decorator: a contract with a negative input and a returned call, moved along a polarity
 
@@ -13,6 +15,8 @@ the output (`withdraw_wp`, `deposit_wp`); with the input kept known it is withdr
 (`withdraw_known_input`), and the returned call runs in a second step (`withdraw_run`). The
 decorator `decorate` satisfies the contract (`contract_decorate`), and a client with a provider
 of its input runs it (`client`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -139,7 +143,7 @@ theorem withdraw_known_input (m : Val) : contract m World.known ⊢ contractKnow
     exact level.run c
   · obtain ⟨f, rfl⟩ := hc
     rw [hin]
-  · show iprop(□ ∀ f : Val, outputsWp m (input f) -∗ outputsWp m (decorated m f)) ⊢ _
+  · change iprop(□ ∀ f : Val, outputsWp m (input f) -∗ outputsWp m (decorated m f)) ⊢ _
     simp only [hin, hout]
     exact .rfl
 
@@ -212,5 +216,7 @@ theorem client (f : Val) (R : Logic) (provider : R ⊢ World.known (input f)) :
 
 end Formula.Decorator
 end NoStepIndex
+
+end
 
 end

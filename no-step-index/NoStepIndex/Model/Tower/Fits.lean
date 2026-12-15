@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Tower.World
-import NoStepIndex.Model.Logic.Own
+module
+
+public import NoStepIndex.Model.Tower.World
+public import NoStepIndex.Model.Logic.Own
 
 /-! # The storage test
 
@@ -14,6 +16,8 @@ unit tail (`sect`). The model is used only through the characterizations of
 
 ## Main statements
 `Fits.iff_exists_lift`, `lift_repr`, `Fits.wand`, `Fits.bupd`, `fits_ownM`, `not_fits_of_point` -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -313,5 +317,7 @@ theorem not_fits_of_point {a : GF (Carrier B GF r)} (h : P.holds (World.point r 
     (by rw [World.proj_point_of_not_lt Std.lt_irrefl, proj_unit]) h)
 
 end NoStepIndex
+
+end
 
 end

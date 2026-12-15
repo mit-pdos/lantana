@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Queue
-import NoStepIndex.Examples.ProgramLogic.Modules.Registration
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
+public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # The queue by knowledge admits registration
 
@@ -9,6 +11,8 @@ proved once, by the coinduction of what is known on the claims of the callbacks
 (`Lattice.known_coind`): at a global knowledge that contains them, each body is given the
 instance of that knowledge and the hypothesis of coinduction, and the β-step of the call is the
 guard of validity (`Claims.valid_of_pure_step`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -40,7 +44,7 @@ theorem groupRegistration :
       (sendAt hG _) (pollAt hG _ (callAt G)) (callAt G)
       (fun g b => hG.known_le (task g b))
       (fun j => (mem j).trans (hX _))
-    show X c ⊢ _
+    change X c ⊢ _
     iintro ⟨%j, %hc, HD⟩
     subst hc
     iapply (each j).trans (Claims.valid_of_pure_step (A := claims) (S := domain)
@@ -52,5 +56,7 @@ theorem registration : Registration isQueue (isTask Formula.World.known) putV ru
 
 end Modules.QueueRegistration
 end NoStepIndex
+
+end
 
 end

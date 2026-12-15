@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.Queue
-import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
+public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 
 /-! # The plain weakest precondition gives a claim only when the claim is free
 
@@ -14,6 +16,8 @@ rule turns the plain weakest precondition of a task into its known claim, and no
 its plain weakest preconditions or its validity. A limit of `docs/two-foundations.md` §5.
 
 Main statements: `plain_entails_iff`, `not_known_of_plain`, `not_isTask_of_closedWp`, `ne_valid` -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -220,5 +224,7 @@ theorem ne_valid (G : Know) : G ≠ claims.valid domain ∅ G := fun h =>
 
 end Formula.PlainNotKnownTask
 end NoStepIndex
+
+end
 
 end

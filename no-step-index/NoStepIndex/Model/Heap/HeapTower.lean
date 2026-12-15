@@ -1,7 +1,9 @@
-import NoStepIndex.Model.Heap.HeapCam
-import NoStepIndex.Model.Heap.Heap
-import NoStepIndex.Model.Tower.HasRank
-import NoStepIndex.Model.Ghost.Base
+module
+
+public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.Model.Heap.Heap
+public import NoStepIndex.Model.Tower.HasRank
+public import NoStepIndex.Model.Ghost.Base
 
 /-! # The heap in the tower
 
@@ -12,6 +14,8 @@ everything lives in the base, so it fits at every rank and has the rank `Rank.ze
 section gives the initial resources of a run: a valid base that owns the heap interpretation of
 `σ` and the points-to assertions of a list of locations (`ownBase_heapInit`, `exists_heap_init`).
 -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -61,7 +65,7 @@ instance instHeapG : HeapG (IProp I B GF) Loc Val where
   pointsToFrac_agree :=
     ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono HeapCam.eq_of_valid_fragFrac_op_fragFrac
   pointsToFrac_add {l q₁ q₂ v} := by
-    show ownBaseIn _ ⊣⊢ ownBaseIn _ ∗ ownBaseIn _
+    change ownBaseIn _ ⊣⊢ ownBaseIn _ ∗ ownBaseIn _
     rw [← HeapCam.fragFrac_op_fragFrac]
     exact ownOf_op
   heap_update {σ l v} w :=
@@ -192,5 +196,7 @@ theorem exists_heap_init_one {l : Loc} {v : Val} (hσ : σ l = some v) :
 end InitProd
 
 end NoStepIndex
+
+end
 
 end

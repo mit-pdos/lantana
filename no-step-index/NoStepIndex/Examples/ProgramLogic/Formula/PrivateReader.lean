@@ -1,7 +1,9 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.Model.Heap.HeapTower
-import NoStepIndex.Model.InvTower.Invariants
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.Model.Heap.HeapTower
+public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A library with a private invariant
 
@@ -13,6 +15,8 @@ holds `#42` under a native invariant of the least rank, and the call of the read
 returns `#42` at every such interpretation (`read`). A client uses the result at every global
 knowledge or once, imported by the level above (`Examples/ProgramLogic/Formula/ImportReader.lean`,
 `docs/two-foundations.md` §5, "The level above"). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -85,5 +89,7 @@ end
 
 end Formula.PrivateReader
 end NoStepIndex
+
+end
 
 end

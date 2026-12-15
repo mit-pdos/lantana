@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.ProgramLogic.Formula.Import
-import NoStepIndex.Model.Ghost.Saved
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.ProgramLogic.Formula.Import
+public import NoStepIndex.Model.Ghost.Saved
 
 /-! # Native leaves: the formulas as labels, and their readings
 
@@ -11,6 +13,8 @@ at its own rank, at a rank below a ground level, and at a rank between a level m
 `Level.above` and the level below it, which the import does not copy. A call or a node of a rank
 that a level does not read otherwise reads as `False`, and a formula of a rank below the import
 keeps its reading there. See `docs/two-foundations.md` §5. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -207,5 +211,7 @@ end Above
 
 end Formula.NativeLeaves
 end NoStepIndex
+
+end
 
 end

@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Judgment.Judgment
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Judgment
 
 /-! # A back edge right after a return
 
@@ -12,6 +14,8 @@ since `e₀` takes a step before it returns.
 `loop_pwp` is conditional: for a context that fills syntactically, `ctx v = ctx e₀` never holds,
 and the file has no instance whose `e₀` returns. It shows the shape of the rule
 `gwp_bind_guarded`, not a loop that returns. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Basics.BackEdge
@@ -48,3 +52,5 @@ theorem loop_pwp {ctx : Expr → Expr} [Context ctx] {e₀ : Expr} (he₀ : toVa
 
 end Basics.BackEdge
 end NoStepIndex
+
+end

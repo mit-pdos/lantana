@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # No import of the world at what is known at the same rank
 
@@ -13,6 +15,8 @@ knowledge it is given, and the worlds of two global knowledges are two worlds. S
 a closed world needs a higher rank (`Level.Above.import_plain`).
 
 Main statements: `not_subWorld_top`, `not_decAgree_top`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -43,7 +47,7 @@ theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → Logic}
 
 theorem dec_boxCode (G : Know) :
     claims.dec G ⟨0, boxCode.form⟩ = iprop(□ G falseClaim) := by
-  show level.interp G 0 boxCode.form = _
+  change level.interp G 0 boxCode.form = _
   rw [level.interp_self]
   exact boxCode.read G
 
@@ -90,5 +94,7 @@ theorem not_subWorld_top : ¬SubWorld domain (claims.dec World.known) domain (cl
 
 end Formula.NoSameRankImport
 end NoStepIndex
+
+end
 
 end

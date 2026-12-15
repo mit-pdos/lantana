@@ -14,11 +14,12 @@ log of a build:
 
 Run it after scripts/no-step-index/modulize.py, when the theory's branch has been merged. The
 other findings of the linters are repaired by hand, and a build with --wfail reports any new
-one. At the theory's e3875be9 they were four: an alternative of `first` that is never tried
-(Examples/Model/Ghost/OneShot.lean, `valid_shot_op_of_valid_op`: `trivial` alone); `<;>` where
-`all_goals` is meant (Model/Heap/HeapCam.lean, `op_comm`: `cases x <;> cases y`, then four
-`all_goals` lines); a `<;>` in front of a tactic that meets one goal
-(Examples/ProgramLogic/Formula/PlainNotKnown.lean: `cases Ki <;> cases heq`, then `rfl`).
+one. At the theory's e3875be9 and again at labels-done (63860833) they were four: an
+alternative of `first` that is never tried (Examples/Model/Ghost/OneShot.lean,
+`valid_shot_op_of_valid_op`: `trivial` alone); `<;>` where `all_goals` is meant
+(Model/Heap/HeapCam.lean, `op_comm`: `cases x <;> cases y`, then four `all_goals` lines); a
+`<;>` in front of a tactic that meets one goal (Examples/ProgramLogic/Formula/PlainNotKnown.lean:
+`cases Ki <;> cases heq`, then `rfl`).
 """
 import collections
 import os
