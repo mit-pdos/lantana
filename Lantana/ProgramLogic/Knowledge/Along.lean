@@ -10,10 +10,10 @@ public import Lantana.ProgramLogic.Knowledge.Claims
 
 A family `A'` over `C'` is the family `A` over `C` read along `key : C' → C` at a knowledge `G`
 (`lwp.Claims.Along`) when, at the knowledge `G ∘ key`, the decoder, the mask, the expression and
-the pre- and postconditions of each `c` are those of `key c` at `G`. Then the licence of `A'` is
-part of that of `A` (`lwp.Claims.Along.runSpec_le`), a valid claim of `A'` is a valid claim of
-`A` (`lwp.Claims.Along.valid`), and a knowledge consistent for `A` is consistent for `A'` along
-the key (`lwp.Claims.Along.consistent`): a proof about a family keyed by its own type runs in a
+the pre- and postconditions of each `c` are those of `key c` at `G`. Then the runs of `A'` are
+runs of `A` (`lwp.Claims.Along.runSpec_le`), a valid claim of `A'` is a valid claim of `A`
+(`lwp.Claims.Along.valid`), and a knowledge consistent for `A` is consistent for `A'` along the
+key (`lwp.Claims.Along.consistent`): a proof about a family keyed by its own type runs in a
 family with more claims. -/
 
 @[expose] public noncomputable section
@@ -22,7 +22,6 @@ namespace Lantana
 
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open Iris.ProgramLogic (ToVal Language EvContext)
-open lwp.Internal
 
 namespace lwp.Claims
 
@@ -42,14 +41,13 @@ structure Along (A' : lwp.Claims Expr Val PROP K C') (A : lwp.Claims Expr Val PR
 variable {A' : lwp.Claims Expr Val PROP K C'} {A : lwp.Claims Expr Val PROP K C} {key : C' → C}
   {G : C → PROP}
 
-/-- Along a key, the licence of `A'` at `G ∘ key` is part of the licence of `A` at `G`. -/
+/-- Along a key, the runs of `A'` at `G ∘ key` are runs of `A` at `G`. -/
 theorem Along.runSpec_le (h : A'.Along A key G) :
-    (A'.runSpec fun c => G (key c)).iface ≤ (A.runSpec G).iface := by
-  intro X
-  refine Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => runSpec_op.1.trans ?_
-  refine BIBase.Entails.trans ?_ runSpec_op.2
+    A'.runSpec (fun c => G (key c)) ≤ A.runSpec G := by
+  intro W i E e Q
+  rw [runSpec_spec, runSpec_spec]
   simp only [h.mask_eq, h.expr_eq, h.pre_eq, h.post_eq]
-  iintro ⟨%c, Hp, HG, Hpre, HK⟩
+  iintro ⟨%c, HG, Hp, Hpre, HK⟩
   iexists key c
   iframe
 
@@ -64,16 +62,16 @@ variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
 variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv PROP]
   [TemporalInterpDec Expr State Event PROP K]
 variable {C C' : Type _} {A' : lwp.Claims Expr Val PROP K C'} {A : lwp.Claims Expr Val PROP K C}
-  {key : C' → C} {G : C → PROP} {s : Stuckness} {J : lwp.Iface_gen Expr Val PROP}
+  {key : C' → C} {G : C → PROP} {s : Stuckness} {J : lwp.CallSpec_gen Expr Val PROP}
 
 namespace lwp.Claims
 
-/-- **Along a key, a valid claim of `A'` is a valid claim of `A`**: the licence of `A'` is part of
-that of `A`. -/
+/-- **Along a key, a valid claim of `A'` is a valid claim of `A`**: the runs of `A'` are runs of
+`A`. -/
 theorem Along.valid (h : A'.Along A key G) (c : C') :
     A'.valid s J (fun c => G (key c)) c ⊢ A.valid s J G (key c) := by
   have hle : A'.iface J (fun c => G (key c)) ≤ A.iface J G :=
-    lwp.Iface_gen.union_mono h.runSpec_le (lwp.Iface_gen.le_refl J)
+    lwp.CallSpec_gen.union_mono h.runSpec_le (lwp.CallSpec_gen.le_refl J)
   have hpost : ∀ i, A'.post (fun c => G (key c)) c i = A.post G (key c) i :=
     fun i => funext (h.post_eq c i)
   unfold lwp.Claims.valid
@@ -81,25 +79,23 @@ theorem Along.valid (h : A'.Along A key G) (c : C') :
   simp only [h.pre_eq, h.expr_eq, h.mask_eq, hpost]
   letI := A.dec G
   exact forall_mono fun i => wand_mono_right (lwp_hyp_mono (fun _ => .rfl)
-    fun a => Lattice.pi_le_iff_entails.1 (lwpI_mono_iface hle) a)
+    fun _ => lwp_mono_iface hle)
 
 /-- **Along a key, a consistent knowledge stays consistent**: from `G (key c)`, the claim `key c`
-is valid, and its client code against the licence of `A` is client code against `J`
-(`lwp.Claims.Consistent.lwp_close`), so against the licence of `A'`. -/
+is valid, and its client code against `A.iface J G` is client code against `J`
+(`lwp.Claims.Consistent.lwp_close`), so against `A'.iface J (G ∘ key)`. -/
 theorem Along.consistent (h : A'.Along A key G) (hG : A.Consistent s J G) :
     A'.Consistent s J fun c => G (key c) := by
   intro c
   have hpost : ∀ i, A'.post (fun c => G (key c)) c i = A.post G (key c) i :=
     fun i => funext (h.post_eq c i)
-  have hclose := hG.lwp_close
   refine (hG (key c)).trans ?_
   unfold lwp.Claims.valid
   rw [h.dec_eq]
   simp only [h.pre_eq, h.expr_eq, h.mask_eq, hpost]
   letI := A.dec G
   exact forall_mono fun i => wand_mono_right (lwp_hyp_mono (fun _ => .rfl)
-    fun a => Lattice.pi_le_iff_entails.1 (Lattice.le_trans hclose
-      (lwpI_mono_iface (lwp.Iface_gen.le_union_right _ _))) a)
+    fun _ => hG.lwp_close.trans (lwp_mono_iface lwp.CallSpec_gen.le_union_right))
 
 end lwp.Claims
 

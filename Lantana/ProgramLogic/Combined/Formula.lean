@@ -280,14 +280,14 @@ variable {State Event Ectx : Type} [Λ : Language Expr State Event Val] [EvConte
 variable [Crash Expr State Event Val] [LantanaGS Expr State Event Val FW]
   [TemporalInterpDec Expr State Event (IProp FW) (FW).Labels]
 variable {r : (FW).I} (L : LevelAt GS Expr Val S r) [RestFits L] {s : Stuckness}
-  {J J' : lwp.Iface Expr Val FW} {G : Cl → IProp FW}
+  {J J' : lwp.CallSpec Expr Val FW} {G : Cl → IProp FW}
 
 /-- What is known at the level `L`. -/
-abbrev known (s : Stuckness) (J : lwp.Iface Expr Val FW) : Cl → IProp FW :=
+abbrev known (s : Stuckness) (J : lwp.CallSpec Expr Val FW) : Cl → IProp FW :=
   (worldClaims L).known s J
 
 /-- The invariant state of the world at what is known at the level `L`. -/
-abbrev invGS (s : Stuckness) (J : lwp.Iface Expr Val FW) : InvGS FW :=
+abbrev invGS (s : Stuckness) (J : lwp.CallSpec Expr Val FW) : InvGS FW :=
   (worldClaims L).invGS s J
 
 /-- **What is known fits** at the successor of the rank of the level. -/
@@ -322,34 +322,24 @@ theorem known_coind {X : Cl → IProp FW} (hX : FitsAll (Rank.succ r) X)
 
 /-- **Coinduction along a key.** A family `X` over `C'` that fits at `Rank.succ r` is known at
 the claims `key c` if each `key c` is valid from `X c` at every global knowledge that holds the
-claims `key c` from `X c`. The family known is `∃ c, ⌜d = key c⌝ ∗ X c` at the claim `d`. -/
+claims `key c` from `X c` (`lwp.WorldClaims.known_coind_map`). -/
 theorem known_coind_key {C' : Type _} (key : C' → Cl) {X : C' → IProp FW}
     (hX : ∀ c, Fits (Rank.succ r) (X c))
     (h : ∀ G, (worldClaims L).Global s J G → (∀ c, X c ⊢ G (key c)) →
       ∀ c, X c ⊢ (worldClaims L).family.valid s J G (key c)) (c : C') :
-    X c ⊢ known L s J (key c) := by
-  have hin : ∀ c, X c ⊢ iprop(∃ c', ⌜key c = key c'⌝ ∗ X c') := fun c => by
-    iintro Hx
-    iexists c
-    iframe
-    ipureintro
-    rfl
-  refine (hin c).trans (known_coind L (X := fun d => iprop(∃ c, ⌜d = key c⌝ ∗ X c))
-    (fun _ => Fits.exists fun c => (fits_pure _ _).sep (hX c)) (fun G hG hXG d => ?_) (key c))
-  iintro ⟨%c, %hd, Hx⟩
-  subst hd
-  iapply h G hG (fun c => (hin c).trans (hXG (key c))) c $$ Hx
+    X c ⊢ known L s J (key c) :=
+  lwp.WorldClaims.known_coind_map key hX h c
 
 variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp FW} {g h : lwp.Hyp Expr Val FW}
 
-/-- **Running a known claim** at the invariant state at what is known, at the judgment
-`lWP⟨X, X⟩` where clients are proved, `X = lwpI s J' g h`, against an interface that contains
-the ambient one, at a mask that contains the mask of the claim. -/
+/-- **Running a known claim** at the invariant state at what is known, against a call
+specification that contains the ambient one, at all hypotheses, at a mask that contains the mask
+of the claim. -/
 theorem known_lwp_run [J.Sub J'] {c : Cl} (hE : c.mask.down ⊆ E) :
     letI := invGS L s J
     known L s J c ∗ L.eval (known L s J) (c.post (i, none)) ⊢
       (∀ v, L.eval (known L s J) (c.post (i, some v)) -∗ Φ v) -∗
-        lWP⟨lwpI s J' g h, lwpI s J' g h⟩ c.expr.val @ s; i; E {{ Φ }} :=
+        lWP[J']⟨g, h⟩ c.expr.val @ s; i; E {{ Φ }} :=
   lwp.WorldClaims.known_lwp_run hE
 
 /-- **Running a known live claim**: from its precondition code, at a mask that contains its
@@ -359,7 +349,7 @@ theorem known_lwp_run_liveClaim [J.Sub J'] {E₀ : CoPset} {e : Redex Expr Val}
     letI := invGS L s J
     known L s J (liveClaim L E₀ e P Q) ∗ (P i).pred (known L s J) ⊢
       (∀ v, (Q i v).pred (known L s J) -∗ Φ v) -∗
-        lWP⟨lwpI s J' g h, lwpI s J' g h⟩ e.val @ s; i; E {{ Φ }} := by
+        lWP[J']⟨g, h⟩ e.val @ s; i; E {{ Φ }} := by
   have hpre : L.eval (known L s J) ((liveClaim L E₀ e P Q).post (i, none)) =
       (P i).pred (known L s J) := (P i).read _
   have hpost : ∀ v, L.eval (known L s J) ((liveClaim L E₀ e P Q).post (i, some v)) =
@@ -369,14 +359,14 @@ theorem known_lwp_run_liveClaim [J.Sub J'] {E₀ : CoPset} {e : Redex Expr Val}
   simp only [hpre, hpost] at H
   exact H
 
-/-- **Use.** At the invariant state at what is known against the empty interface, a known
-claim runs from its precondition to its postcondition. -/
+/-- **Use.** At the invariant state at what is known against the empty call specification, a
+known claim runs from its precondition to its postcondition. -/
 theorem known_lwp (c : Cl) (i : ThreadId) :
     letI := invGS L s ∅
     known L s ∅ c ∗ L.eval (known L s ∅) (c.post (i, none)) ⊢
       lWP c.expr.val @ s; i; c.mask.down {{ v, L.eval (known L s ∅) (c.post (i, some v)) }} :=
   letI := invGS L s ∅
-  (lwp.WorldClaims.known_lwp c i).trans (BIBase.BiEntails.of_eq lwpI_empty).1
+  lwp.WorldClaims.known_lwp c i
 
 end Known
 

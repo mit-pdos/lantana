@@ -16,8 +16,9 @@ fit of the bodies at `b`. The library gives the decoder at a knowledge (`dec`, t
 floors), the family (`family`, `atLevel`), what is known at `b` (`known`, `fits_known`,
 `known_consistent`), the invariant state there (`invGS`), the content of a name (`dec_label`,
 `Global.dec_label`, `dec_label_known`, `body_stored`), introduction and coinduction
-(`known_intro`, `known_coind`) and the run rules (`known_lwp`, `known_lwp_run`). Claims at a
-rank are a floor of the validity, which runs over every name of the world. -/
+(`known_intro`, `known_coind`, `known_coind_map`) and the run rules (`known_lwp`,
+`known_lwp_run`). Claims at a rank are a floor of the validity, which runs over every name of the
+world. -/
 
 @[expose] public noncomputable section
 
@@ -84,18 +85,18 @@ def atLevel : W.family.AtLevel b where
   fits_body := W.fits_body
 
 /-- What is known at the rank `b`. -/
-abbrev known (s : Stuckness) (J : lwp.Iface Expr Val GF) : C → IProp GF :=
+abbrev known (s : Stuckness) (J : lwp.CallSpec Expr Val GF) : C → IProp GF :=
   W.family.knownAt b s J
 
 /-- The invariant state at what is known: the decoder of the world there. -/
-abbrev invGS (s : Stuckness) (J : lwp.Iface Expr Val GF) : InvGS GF :=
+abbrev invGS (s : Stuckness) (J : lwp.CallSpec Expr Val GF) : InvGS GF :=
   floorInvGS W.body (W.known s J)
 
 /-- The global knowledges at the rank `b`: those that the validity at `b` generates. -/
-abbrev Global (s : Stuckness) (J : lwp.Iface Expr Val GF) (G : C → IProp GF) : Prop :=
+abbrev Global (s : Stuckness) (J : lwp.CallSpec Expr Val GF) (G : C → IProp GF) : Prop :=
   Lattice.Generated (W.family.validAt b s J) G
 
-variable {W} {s : Stuckness} {J J' : lwp.Iface Expr Val GF} {G : C → IProp GF}
+variable {W} {s : Stuckness} {J J' : lwp.CallSpec Expr Val GF} {G : C → IProp GF}
   {c : C} {r : GF.I} {u : GF.NameAt r}
 
 /-- **What is known fits at the rank `b`.** -/
@@ -143,24 +144,34 @@ theorem known_coind {X : C → IProp GF} (hX : FitsAll b X)
     X c ⊢ W.known s J c :=
   lwp.Claims.knownAt_coind hX h c
 
+/-- **Coinduction along a map of claims** `ι`: a family `X` over `C'` that fits at the rank `b`
+is known at the claims `ι c'` if each `ι c'` is valid from `X c'` at every global knowledge that
+holds them from `X`. -/
+theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → IProp GF}
+    (hX : ∀ c', Fits b (X c'))
+    (h : ∀ G, W.Global s J G → (∀ c', X c' ⊢ G (ι c')) →
+      ∀ c', X c' ⊢ W.family.valid s J G (ι c')) (c' : C') :
+    X c' ⊢ W.known s J (ι c') :=
+  lwp.Claims.knownAt_coind_map ι hX h c'
+
 variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp GF} {g h : lwp.Hyp Expr Val GF}
 
 /-- **Use.** At the invariant state at what is known, a claim that is known, from its
-precondition, is client code against the ambient interface. -/
+precondition, is client code against the ambient call specification. -/
 theorem known_lwp (c : C) (i : ThreadId) :
     letI := W.invGS s J
     W.known s J c ∗ W.family.pre (W.known s J) c i ⊢
       lwp.client s J (i, W.family.mask c, W.family.expr c, W.family.post (W.known s J) c i) :=
   known_consistent.client c i
 
-/-- **Running a claim that is known**, at the invariant state at what is known, at the judgment
-`lWP⟨X, X⟩` where clients are proved, `X = lwpI s J' g h`, against an interface that contains
-the ambient one, at a mask that contains the mask of the claim. -/
+/-- **Running a claim that is known**, at the invariant state at what is known, against a call
+specification that contains the ambient one, at all hypotheses, at a mask that contains the mask
+of the claim. -/
 theorem known_lwp_run [J.Sub J'] (hE : W.family.mask c ⊆ E) :
     letI := W.invGS s J
     W.known s J c ∗ W.family.pre (W.known s J) c i ⊢
       (∀ v, W.family.post (W.known s J) c i v -∗ Φ v) -∗
-        lWP⟨lwpI s J' g h, lwpI s J' g h⟩ (W.family.expr c) @ s; i; E {{ Φ }} :=
+        lWP[J']⟨g, h⟩ (W.family.expr c) @ s; i; E {{ Φ }} :=
   known_consistent.lwp_run hE
 
 end Known

@@ -89,7 +89,8 @@ def handle (c : Call) : PROP :=
 
 /-- **A call of the task of a cell is valid** at a knowledge whose decoder reads the cells and
 that holds the calls of the tasks of cells: after its steps, the task opens the cell, exchanges
-itself for what the cell holds, closes the cell and runs what it took under the licence. -/
+itself for what the cell holds, closes the cell and runs what it took as a call of the runs of the
+knowledge. -/
 theorem task_valid (G : Call → PROP) (hdecG : ∀ l, (dec G).dec (lab l) = cell G l)
     (hX : ∀ c, handle lab N c ⊢ G c) (c : Call) :
     handle lab N c ⊢ (tasks dec).valid s ∅ G c := by
@@ -144,6 +145,7 @@ theorem task_valid (G : Call → PROP) (hdecG : ∀ l, (dec G).dec (lab l) = cel
   imodintro
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
+  iapply lwp_base
   iapply (tasks dec).lwp_run (G := G) (c := ⟨t, n - 1, C, B⟩) Std.LawfulSet.subset_refl
     $$ [HT HB HFc]
   · isplitl []
@@ -240,7 +242,6 @@ theorem main_lwp_bill_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ 
   imodintro
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
-  iapply (BIBase.BiEntails.of_eq lwpI_empty).1
   iapply hG.client ⟨t, k, [], B⟩ i
   isplitl []
   · iapply Ht
