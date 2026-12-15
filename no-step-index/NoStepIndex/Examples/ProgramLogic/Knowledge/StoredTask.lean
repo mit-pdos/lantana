@@ -67,9 +67,11 @@ closed by hand. No step-index and no later modality appear anywhere.
 
 * `knot_isTask`: the knot `knotV l` reads the cell and runs what it reads (Landin's knot). Its
   proof never learns what the cell holds: against the knowledge `G`, the content `t` comes with
-  `G t`, which is run by the interface (`Claims.gwp_run_post`). The handle `cellInv N r l` has the
-  rank `Rank.succ r`, and its floor at `r` is `False` (`floor_cellInv`): neither native storage
-  nor a floor stores the knot's specification at the rank of the cell. Here what is stored at
+  `G t`, which is run by the interface (`Claims.gwp_run_post`). A specification of the knot owns
+  the handle `cellInv N r l`, which has the rank `Rank.succ r`: it does not fit at the rank `r`
+  of the cell's invariant, so it is not a native body of that invariant (`floor_cellInv` states
+  it sharply: the largest proposition below the handle that fits at `r` is `False`), and as the
+  meaning of a name of rank `r` it is the equation of mixed variance above. Here what is stored at
   rank `r` is the claim `isTask r (knotV l)`, which fits at `Rank.succ r`, and its proof uses the
   handle.
 * `storeSelf_isTask`: the task `storeSelfV l` stores itself into the cell. To close the invariant
@@ -149,8 +151,9 @@ theorem cellInv_acc {G : Val → TProp I B} {S E : NSet (IName I)}
   invU_acc (GF := Over TU RegF) (U := TU) (D := cellDec G) (CellLabel.cell l) hS hE
 
 omit [HeapIn Loc (Option Val) B] in
-/-- **The floor at `r` of the handle of a cell of rank `r` is `False`**: the handle cannot be
-stored at rank `r`, natively or as its floor (`floor_invAt`). -/
+/-- **The floor at `r` of the handle of a cell of rank `r` is `False`**: every proposition that
+fits at `r` and entails the handle is `False`, so no native body of rank `r` owns it
+(`floor_invAt`). -/
 theorem floor_cellInv : floor r (cellInv (B := B) N r l) ⊢ iprop(False) := floor_invAt
 
 /-! ## Tasks: what is known at the level `Rank.succ r` -/
