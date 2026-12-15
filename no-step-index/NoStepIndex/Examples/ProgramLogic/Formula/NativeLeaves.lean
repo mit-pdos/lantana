@@ -103,7 +103,7 @@ example (G : Know) : ReadsNative (level.interp G) := inferInstance
 
 example (G : Know) (P : Logic) [HasRank P 0] :
     claims.dec G ⟨0, Form.native (repr 0 P)⟩ = P :=
-  dec_native (D := level.interp G) HasRank.fits
+  ReadsNative.read_repr (D := level.interp G) HasRank.fits
 
 end World
 

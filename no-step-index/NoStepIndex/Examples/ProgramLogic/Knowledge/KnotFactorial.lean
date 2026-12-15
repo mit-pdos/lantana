@@ -57,17 +57,15 @@ theorem cellInv_acc {G : Val × Nat → TProp I B} {S E : NSet (IName I)}
     cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
       iprop(cellDec G r (.cell l) ∗
         (cellDec G r (.cell l) -∗ fupd S (dec (cellDec G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invAt_acc (D := cellDec G) (CellLabel.cell l) hS hE
+  invAt_acc (CellLabel.cell l) hS hE
 
 theorem cellInv_alloc_self {G : Val × Nat → TProp I B} {E : NSet (IName I)}
     (hN : NSet.Infinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, G (f, n))) ⊢
       fupd (below (Rank.succ r)) (dec (cellDec G)) E E (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
-  iapply invAt_alloc (D := cellDec G) (CellLabel.cell l) hN
-    (nspace_subset_below (Rank.lt_succ r))
+  iapply invAt_alloc_self (CellLabel.cell l) hN (nspace_subset_below (Rank.lt_succ r))
   iintro #Hinv
-  rw [dec_mk]
   iexists f
   isplitl [Hl]
   · iexact Hl

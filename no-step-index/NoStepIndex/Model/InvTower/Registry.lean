@@ -139,6 +139,12 @@ theorem tagAt_not_holds_unit {r : I} {i : Name} {x : LabelAt B GF U r} :
   rw [Slots.single_self] at h₂
   exact Cell.not_tag_ord_unit x h₂
 
+theorem tagAt_not_holds_sect {r : I} {i : Name} {x : LabelAt B GF U r} {h : Hlt B GF r} :
+    ¬(tagAt r i x).holds (sect r h) := fun hw => by
+  have h₂ := ord_unit_of_ownIn_holds_sect hw i
+  rw [Slots.single_self] at h₂
+  exact Cell.not_tag_ord_unit x h₂
+
 theorem eq_of_tagAt_holds_point {r : I} {i j : Name} {x y : LabelAt B GF U r}
     (h : (tagAt r j x).holds (World.tagPoint r i y)) : j = i ∧ x = y := by
   have h₂ := ord_of_ownOf_holds h j

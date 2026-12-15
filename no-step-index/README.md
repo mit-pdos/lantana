@@ -22,10 +22,10 @@ rank `r` stores the image of `D` at `r` (`Storable`). Native storage is a capabi
 family: a native label for every raw predicate (`NativeLabel`), read as its lift
 (`ReadsNative`), stores every proposition that *fits* at `r`, one that cannot tell apart two
 worlds that agree below `r` (`Fits`, `storable_of_fits`). With native labels only, a rank stores
-exactly what fits at it (`NativeOnly`, `native_exact`); `WithNative U'` adds them to the labels of
-`U'` (`storable_iff`); a formula world stores its formulas, whose native leaf is the native
-label. Storage is exact: two saved propositions under one ghost name are equal
-(`savedProp_agree`), and an invariant opens to its body, with no later (`invAt_acc`,
+exactly what fits at it (`NativeOnly`, `storable_nativeOnlyDec_iff`); `WithNative U'` adds them to
+the labels of `U'` (`WithNative.storable_extend_iff`); a formula world stores its formulas, whose
+native leaf is the native label. Storage is exact: two saved propositions under one ghost name
+are equal (`savedProp_agree`), and an invariant opens to its body, with no later (`invAt_acc`,
 `invP_acc`).
 
 **Consistent knowledge** says what a proposition means that refers to itself. A specification is
@@ -159,11 +159,11 @@ Ownership through a component and under a name, in `Model/Logic/Own.lean`:
 Ghost state, labels and saved propositions, in `Model/Ghost/`:
 
 - `not_fits_ownIn`: valid ghost state of rank r that is not below the unit does not fit at r.
-- `dec_native`: under an interpretation that reads native labels, the native label of a
-  proposition that fits at r decodes to the proposition itself.
-- `native_exact`: with native labels only, a rank stores exactly what fits at it.
-- `storable_iff`: with native labels beside the labels of a family, a rank stores exactly what
-  fits at it and the meanings of the labels of the family.
+- `ReadsNative.read_repr`: an interpretation that reads native labels reads the native label of
+  a proposition that fits at r as the proposition itself.
+- `storable_nativeOnlyDec_iff`: with native labels only, a rank stores exactly what fits at it.
+- `WithNative.storable_extend_iff`: with native labels beside the labels of a family, a rank
+  stores exactly what fits at it and the meanings of the labels of the family.
 - `savedProp_alloc`: a fresh ghost name for any proposition that a rank can store.
 - `savedProp_agree`: two saved propositions under one ghost name are equal.
 - `savedPred_agree`: two saved predicates under one ghost name are equal.
@@ -388,13 +388,14 @@ first and writes no label by hand. Where to start, by what the proof needs:
    type need named projections. `Examples/Model/Ghost/Worlds.lean`,
    `Examples/Model/Ghost/BaseNames.lean`.
 7. **Invariants at a label, as in Iris.** `invAt` is the invariant at a label of a rank, allocated
-   from a body that may use its own handle (`invAt_alloc`), or open, with the handle at once at
-   the mask without its namespace and the body only when it is closed (`invAt_alloc_open`; over
-   any registry, `inv_alloc_open`), and opened to its body, with no later (`invAt_acc`), at every
-   family of labels and every interpretation. `invP N P` is `invAt` at the native label of `P`,
-   for a family with native labels, with its rules under an interpretation that reads them;
-   `invU N r a` is `invAt` at a label `a` of `U'` in `WithNative U'`; a family of one's own uses
-   `invAt` itself (`Knowledge.StoredTask.cellInv`). `imod invP_acc … with ⟨HP, Hclose⟩`
+   from its body (`invAt_alloc`), from a body that may use its own handle (`invAt_alloc_self`),
+   or open, with the handle at once at the mask without its namespace and the body only when it
+   is closed (`invAt_alloc_open`; over any registry, `inv_alloc_open`), and opened to its body,
+   with no later (`invAt_acc`), at every family of labels and every interpretation. `invP N P` is
+   `invAt` at the native label of `P`, for a family with native labels, with its rules under an
+   interpretation that reads them; a family of one's own uses `invAt` itself
+   (`Knowledge.StoredTask.cellInv`), and so does a label `a` of `U'` in `WithNative U'`, as
+   `invAt N r (.inr a)`. `imod invP_acc … with ⟨HP, Hclose⟩`
    opens an invariant, and the masked update is in the proof mode (`Model/Inv/FUpd.lean`).
    `Examples/ProgramLogic/Basics/Nested.lean`; over any registry,
    `Examples/Model/Inv/Opening.lean`. At a label that depends on the fresh name (`inv_alloc_dep`,

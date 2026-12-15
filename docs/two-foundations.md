@@ -111,8 +111,9 @@ def dec (D : (r : I) → LabelAt B GF U r → IProp I B GF) : Label I B GF U →
 `D` is *stratified* (`Stratified D`) when the meaning of every label of rank `r` fits at
 `succ r`. The successor matters: a label of rank `r` may speak of the ghost state of rank `r`
 itself, one rank more than what fits at `r`. A rank stores the image of `D` at it:
-`Storable D r P` says that some label of rank `r` decodes to `P` (`storable_label`), and under a
-stratified interpretation what is stored at `r` fits at `succ r` (`fits_of_storable`).
+`Storable D r P` says that `D` reads some label `x` of rank `r` as `P`, `D r x = P`
+(`storable_label`), and under a stratified interpretation what is stored at `r` fits at `succ r`
+(`fits_of_storable`).
 
 ### What it gives alone: ghost state
 
@@ -154,20 +155,20 @@ of one type need named projections.
 storage is a capability of a family. `NativeLabel U` gives a *native label* `encode p` for every
 raw predicate `p`, and `ReadsNative D` says that `D` reads it as the lift of `p`. With both,
 every proposition that fits at `r` is stored at `r`, by the native label of its representative
-(`dec_native`, `storable_of_fits`). Without them nothing is promised: a family with no label has
-a stratified interpretation and stores nothing, not even `True`
+(`ReadsNative.read_repr`, `storable_of_fits`). Without them nothing is promised: a family with no
+label has a stratified interpretation and stores nothing, not even `True`
 (`Foundations.Storage.not_storable_emptyD`). The families of the package:
 
 | Family | Its labels | What a rank stores | Where |
 |---|---|---|---|
-| `NativeOnly` | a raw predicate, the native label | exactly what fits at it (`native_exact`) | the worlds whose bodies are native only |
-| `WithNative U'` | a native label or a label of `U'`, read by `WithNative.extend D` | what fits at it and the meanings of the labels of `U'` (`storable_iff`) | the callback tower (§4), where a body is stored both ways |
+| `NativeOnly` | a raw predicate, the native label | exactly what fits at it (`storable_nativeOnlyDec_iff`) | the worlds whose bodies are native only |
+| `WithNative U'` | a native label or a label of `U'`, read by `WithNative.extend D` | what fits at it and the meanings of the labels of `U'` (`WithNative.storable_extend_iff`) | the callback tower (§4), where a body is stored both ways |
 | a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.SlotLabel`, `Knowledge.StoredTask.CellLabel`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
 | the formulas of §5, `Form Mask Expr Val S` | the formulas; the native leaf is the native label | the readings of the formulas, every proposition that fits among them | the standard world of contracts |
 
 **Saved propositions** (`Model/Ghost/Saved.lean`). `savedProp D r γ P` says that the ghost name
-`γ` of rank `r` holds a label that `dec D` reads as `P`. Agreement is equality, and allocation is
-a basic update, with no invariant, no mask and no hypothesis on the decoder.
+`γ` of rank `r` holds a label `c` that `D` reads as `P`, `D r c = P`. Agreement is equality, and
+allocation is a basic update, with no invariant, no mask and no hypothesis on the interpretation.
 
 | Rule | Lean |
 |---|---|
@@ -193,11 +194,12 @@ object created at run time whose invariant opens every invariant but its own
 (`Basics.HeapLangBasic.stored_update_run`). Opening one invariant and two nested, over any
 registry, is shown in `Examples/Model/Inv/Opening.lean`. In the tower an invariant is an
 invariant at a label (`Model/InvTower/Invariants.lean`): `invAt N r x` says that some name of
-rank `r` in the namespace `N` is registered with the label `x`, and its body is the decoded label
-`dec D ⟨r, x⟩`. Its rules hold at every family and every decoder. Two forms of it serve the
-families that have native labels: `invP N P`, the invariant at the native label of a body `P`
-whose rank instance search finds, and, in `WithNative U'`, `invU N r a`, the invariant at a label
-`a` of `U'`, whose body is its meaning `D' r a` under `WithNative.extend D'`. World satisfaction
+rank `r` in the namespace `N` is registered with the label `x` (`invAt_name`), and its body is
+`D r x` for the interpretation `D` of the world satisfaction it is opened against. Its rules hold
+at every family and every interpretation. A family that has native labels has a second form of
+it, `invP N P`, the invariant at the native label of a body `P` whose rank instance search finds.
+In `WithNative U'` the invariant at a label `a` of `U'` is `invAt N r (.inr a)`, whose body is its
+meaning `D' r a` under `WithNative.extend D'` (`WithNative.extend_inr`). World satisfaction
 over `below b`, the names of rank below `b`, reads the labels of those ranks only, so it asks of
 its decoder `d` that it *fit below* `b`: the meaning of every label of a rank below `b` fits at
 `b` (`DecBelow d b`, `Model/InvTower/Below.lean`). A stratified interpretation fits below every
@@ -208,10 +210,9 @@ knowledge that fits at `b`.
 
 | Rule | Lean |
 |---|---|
-| `(invAt N r x -∗ dec D ⟨r, x⟩) ⊢ fupd S (dec D) E E (invAt N r x)`, for an infinite namespace `N` whose names of rank `r` are in the domain `S`: allocation from a body that may use its own handle | `invAt_alloc` |
-| opening `invAt N r x` gives the body itself, and closing it takes the body; at every family and every decoder `dec D` | `invAt_acc` |
+| `D r x ⊢ fupd S (dec D) E E (invAt N r x)` and `(invAt N r x -∗ D r x) ⊢ fupd S (dec D) E E (invAt N r x)`, for an infinite namespace `N` whose names of rank `r` are in the domain `S`: allocation from the body, and from a body that may use its own handle | `invAt_alloc`, `invAt_alloc_self` |
+| opening `invAt N r x` gives the body `D r x` itself, and closing it takes the body; at every family and every interpretation `D` | `invAt_acc` |
 | `P ⊢ fupd S (dec D) E E (invP N P)`, and opening `invP N P` gives `P`; for a family with native labels (`NativeLabel U`) and an interpretation that reads them (`ReadsNative D`) | `invP_alloc`, `invP_acc` |
-| the same for a label `a` of `U'` in `WithNative U'`, whose body is `D' r a`, at the decoder `dec (WithNative.extend D')` | `invU_alloc`, `invU_acc`, `invU_alloc_self` |
 | over `below b`: world satisfaction at a decoder that fits below `b` fits at `b`, and so does a masked update whose masks are below `b` and whose postcondition fits at `b` | `fits_wsat`, `fits_fupd` |
 
 So a masked update over `below b`, and a weakest precondition built from such updates, can be
@@ -1015,10 +1016,10 @@ In reading order:
 |---|---|---|
 | `Model/Tower/World.lean` | 322 | the docstring and `World` |
 | `Model/Tower/Fits.lean` | 317 | `Fits`, `Fits.iff_exists_lift`, `lift_repr` |
-| `Model/Ghost/Labels.lean` | 180 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `native_exact`, `storable_iff` |
-| `Model/Ghost/Saved.lean` | 173 | `savedProp_alloc`, `savedProp_agree` |
-| `Model/InvTower/Invariants.lean` | 257 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
-| `Model/InvTower/Below.lean` | 183 | `below`, `DecBelow`, `fits_wsat` |
+| `Model/Ghost/Labels.lean` | 182 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyDec_iff`, `WithNative.storable_extend_iff` |
+| `Model/Ghost/Saved.lean` | 174 | `savedProp_alloc`, `savedProp_agree` |
+| `Model/InvTower/Invariants.lean` | 232 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
+| `Model/InvTower/Below.lean` | 176 | `below`, `DecBelow`, `fits_wsat` |
 | `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 172 | the first whole; then `known_intro`, `known_fix` |
 | `Model/Knowledge/Cut.lean` | 63 | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
 | `Model/Combined/Support.lean` | 98 | whole |
@@ -1030,9 +1031,9 @@ In reading order:
 | `ProgramLogic/Knowledge/Claims.lean` | 353 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
 | `ProgramLogic/Combined/AtLevel.lean` | 107 | `Claims.AtLevel.fits_known`, by `fits_wpStep` |
 | `ProgramLogic/Formula/Syntax.lean` | 304 | the layer above (§5): `Level.eval`, `Level.reduce`, `Level.read_call`, `Level.fits_eval`, `Level.interp_native` |
-| `ProgramLogic/Formula/Formula.lean`, `Code.lean` | 290 | `Level.known`, `Level.run`; `Encoded` |
+| `ProgramLogic/Formula/Formula.lean`, `Code.lean` | 287 | `Level.known`, `Level.run`; `Encoded` |
 | `HeapLang/Adequacy.lean` | 81 | `pwp_adequacy_heap`: what a closed theorem says |
-| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 986 | each foundation alone, then the two together |
+| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 980 | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
 files.
@@ -1113,7 +1114,7 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | stratified | an interpretation in which the meaning of every label of rank `r` fits at `succ r` |
 | `below b` | the invariant names of rank below `b`; a masked update or a weakest precondition over `below b` opens the invariants of rank below `b`, and it can be stored at `b` |
 | fits below `b` | of a decoder: the meaning of every label of a rank below `b` fits at `b` (`DecBelow`); what world satisfaction over `below b` asks of its decoder |
-| invariant at a label | `invAt N r x`: a name of rank `r` in the namespace `N` is registered with the label `x`, and its body is the decoded label; `invP N P` is the invariant at the native label of `P`, and `invU N r a` the invariant at a label `a` of `U'` in `WithNative U'` |
+| invariant at a label | `invAt N r x`: a name of rank `r` in the namespace `N` is registered with the label `x`, and its body is the meaning `D r x` of the label; `invP N P` is the invariant at the native label of `P` |
 | claim | an index `c : C` of a stored specification, for instance "this value is a task"; in the formula language, a mask code, an expression and a postcondition formula |
 | knowledge | a family `G : C → PROP`: a guess at what the stored claims mean |
 | validity | the specification as a map `V` on knowledges, with no law |

@@ -133,11 +133,10 @@ abbrev closedWp : Wp Logic := plainWp domain (dec slotDec) ∅
 theorem access (l : Loc) :
     ownSlot l ⊢ fupd domain (dec slotDec) domain (NSet.diff domain ns)
       iprop(body l ∗ (body l -∗ fupd domain (dec slotDec) (NSet.diff domain ns) domain emp)) :=
-  invAt_acc (D := slotDec) (SlotU.slot l) sub sub
+  invAt_acc (SlotU.slot l) sub sub
 
 theorem allocate (l : Loc) : body l ⊢ fupd domain (dec slotDec) domain domain (ownSlot l) :=
-  (wand_intro sep_elim_left).trans
-    (invAt_alloc (D := slotDec) (SlotU.slot l) NSet.infinite_univ sub)
+  invAt_alloc (D := slotDec) (SlotU.slot l) NSet.infinite_univ sub
 
 theorem pump : Pump isQueue isTask run where
   ready q := by

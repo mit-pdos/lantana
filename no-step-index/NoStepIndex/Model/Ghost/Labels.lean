@@ -15,7 +15,8 @@ library of ghost state that stores propositions is written for a type of labels 
 world by `GhostIn (Over U F) GF`. Nothing here mentions invariants (`docs/two-foundations.md` §2).
 
 ## Main statements
-`fits_dec`, `dec_native`, `storable_of_fits`, `native_exact`, `storable_iff` -/
+`fits_dec`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyDec_iff`,
+`WithNative.storable_extend_iff` -/
 
 noncomputable section
 
@@ -61,11 +62,11 @@ theorem fits_dec [Stratified D] (c : Label I B GF U) : Fits (Rank.succ c.1) (dec
   obtain ⟨r, x⟩ := c
   exact Stratified.fits r x
 
-/-- What can be stored at rank `r` under `D`: the propositions that some label of rank `r`
-decodes to. -/
+/-- What can be stored at rank `r` under `D`: the meaning `D r x` of some label `x` of rank `r`.
+-/
 def Storable (D : (r : I) → LabelAt B GF U r → IProp I B GF) (r : I) (P : IProp I B GF) :
     Prop :=
-  ∃ x : LabelAt B GF U r, dec D ⟨r, x⟩ = P
+  ∃ x : LabelAt B GF U r, D r x = P
 
 theorem storable_label (x : LabelAt B GF U r) : Storable D r (D r x) := ⟨x, rfl⟩
 
@@ -91,17 +92,17 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 /-- The interpretation `D` reads a native label as the lift of its predicate. -/
 class ReadsNative (D : (r : I) → LabelAt B GF U r → IProp I B GF) : Prop where
   /-- A native label of rank `r` reads as the lift of its predicate. -/
-  read : ∀ r (p : Carrier B GF r), D r (NativeLabel.encode (U := U) p) = lift r p
+  read : ∀ r (p : Carrier B GF r), D r (NativeLabel.encode p) = lift r p
 
 variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} [ReadsNative D] {r : I}
   {P : IProp I B GF}
 
 /-- Native storage: the native label of the representative of a proposition that fits at `r`
-decodes to the proposition itself. -/
-theorem dec_native (hP : Fits r P) : dec D ⟨r, NativeLabel.encode (U := U) (repr r P)⟩ = P :=
+reads as the proposition itself. -/
+theorem ReadsNative.read_repr (hP : Fits r P) : D r (NativeLabel.encode (repr r P)) = P :=
   (ReadsNative.read r _).trans (lift_repr hP)
 
-theorem storable_of_fits (hP : Fits r P) : Storable D r P := ⟨_, dec_native hP⟩
+theorem storable_of_fits (hP : Fits r P) : Storable D r P := ⟨_, ReadsNative.read_repr hP⟩
 
 end Native
 
@@ -126,7 +127,7 @@ instance nativeOnlyDec_stratified : Stratified (nativeOnlyDec (I := I) (B := B) 
   ⟨fun s p => (fits_lift s p).mono (Rank.le_succ s)⟩
 
 /-- With native labels only, what a rank can store is exactly what fits at it. -/
-theorem native_exact : Storable nativeOnlyDec r P ↔ Fits r P :=
+theorem storable_nativeOnlyDec_iff : Storable nativeOnlyDec r P ↔ Fits r P :=
   ⟨fun ⟨p, hp⟩ => hp ▸ fits_lift r p, storable_of_fits⟩
 
 end NativeOnly
@@ -167,7 +168,8 @@ instance WithNative.extend_stratified [Stratified D] : Stratified (WithNative.ex
 
 /-- What a rank can store under the extension of `D`: exactly the propositions that fit at it
 and the meanings of the labels of `U'`. -/
-theorem storable_iff : Storable (WithNative.extend D) r P ↔ Fits r P ∨ ∃ a, D r a = P := by
+theorem WithNative.storable_extend_iff :
+    Storable (WithNative.extend D) r P ↔ Fits r P ∨ ∃ a, D r a = P := by
   refine ⟨?_, fun h => h.elim storable_of_fits fun ⟨a, ha⟩ => ⟨.inr a, ha⟩⟩
   rintro ⟨p | a, rfl⟩
   · exact .inl (fits_lift r p)

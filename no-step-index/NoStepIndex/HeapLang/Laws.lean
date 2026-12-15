@@ -12,7 +12,7 @@ for `twp` are in `HeapLang/Total.lean`. -/
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp BaseLit Binder)
+open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
   primStep_reducible_of_baseStep_reducible)
 open ToVal (ofVal)
