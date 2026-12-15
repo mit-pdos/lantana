@@ -1,8 +1,10 @@
 import NoStepIndex.Theory
 -- The examples of the model
--- Limits: no proposition is a wand from itself; an update that is neither monotone nor antitone
+-- Limits: no proposition is a wand from itself; an update that is neither monotone nor antitone;
+-- what a decoder fixed in advance reads on the flat world
 import NoStepIndex.Examples.Model.Limits.NegativeFixpoint
 import NoStepIndex.Examples.Model.Limits.WorldUpdate
+import NoStepIndex.Examples.Model.Limits.FlatDecoder
 -- Invariants: opening, using and closing, one and two nested, over any registry
 import NoStepIndex.Examples.Model.Inv.Opening
 -- Foundations: storage by rank alone; two claims by knowledge alone; what is known, stored at the
