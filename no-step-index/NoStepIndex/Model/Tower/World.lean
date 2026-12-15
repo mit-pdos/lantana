@@ -288,18 +288,6 @@ theorem sect_proj_ord (s : I) (w : World I B GF) : sect s (proj s w) ≼ₒ w :=
   have h := glue_mono_ord (r := s) (ORA.ord_refl (proj s w)) (World.unit_ord w)
   rwa [glue_proj] at h
 
-/-- A world below a truncation is below its own truncation: its ghost state from `s` on is below
-the unit. -/
-theorem ord_sect_proj_of_ord_sect {s : I} {a : World I B GF} {h : Hlt B GF s}
-    (ha : a ≼ₒ sect s h) : a ≼ₒ sect s (proj s a) := by
-  refine World.ord_iff.mpr ⟨ORA.ord_refl _, fun t => ?_⟩
-  by_cases ht : t < s
-  · rw [sect_eq_glue, glue_snd_of_lt _ _ ht]
-    exact ORA.ord_refl _
-  · have h' := (World.ord_iff.mp ha).2 t
-    rw [sect_eq_glue, glue_snd_of_not_lt _ _ ht] at h' ⊢
-    exact h'
-
 /-! ## Point elements -/
 
 namespace World
