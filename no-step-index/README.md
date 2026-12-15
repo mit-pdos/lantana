@@ -15,10 +15,18 @@ beyond `propext`, `Classical.choice` and `Quot.sound`.
 
 **Stratification** says where a stored proposition lives. Ghost state of rank `r` stores only
 propositions about the world below `r`, so the world is a tower built by recursion on the rank
-(`Model/Tower/World.lean`). Rank `r` stores exactly the propositions that *fit* at `r`, those
-that cannot tell apart two worlds that agree below `r`, and the meanings of its names (`Fits`,
-`storable_iff`). Storage is exact: two saved propositions under one name are equal
-(`savedProp_agree`), and an invariant opens to its body, with no later (`invP_acc`).
+(`Model/Tower/World.lean`). A proposition about the ghost state of rank `r` is held by a *label*
+of rank `r`, an element of `U (Carrier B GF r)` for the family of labels `U` that the world
+chooses, read by an interpretation `D` given after the tower is built (`dec D ⟨r, x⟩ = D r x`):
+rank `r` stores the image of `D` at `r` (`Storable`). Native storage is a capability of a
+family: a native label for every raw predicate (`NativeLabel`), read as its lift
+(`ReadsNative`), stores every proposition that *fits* at `r`, one that cannot tell apart two
+worlds that agree below `r` (`Fits`, `storable_of_fits`). With native labels only, a rank stores
+exactly what fits at it (`NoNames`, `native_exact`); `WithNative U'` adds them to the labels of
+`U'` (`storable_iff`); a formula world stores its formulas, whose native leaf is the native
+label. Storage is exact: two saved propositions under one ghost name are equal
+(`savedProp_agree`), and an invariant opens to its body, with no later (`invAt_acc`,
+`invP_acc`).
 
 **Consistent knowledge** says what a proposition means that refers to itself. A specification is
 a map `V` on knowledges, with no law, and what is known, `known V`, is the meet of the knowledges
@@ -29,14 +37,15 @@ claim.
 
 **Their combination** is one induction: if `V` preserves fitting at `b`, every generated
 knowledge fits at `b`, and so does `known V` (`fits_known`, `Model/Combined/Support.lean`). At
-`b = succ r`, what is known can be the meaning of the names of rank `r` while `V` speaks of the
+`b = succ r`, what is known can be the meaning of a label of rank `r` while `V` speaks of the
 ghost state of rank `r`: a proposition is stored at the rank it refers to. Fitting is not
-storage: to store a known claim at rank `r` one also needs a name of rank `r` that the decoder
-reads as it (`storable_iff`; `two_routes` has both premises). So three promises are separate,
-and none implies another: a proposition has a rank bound (`Fits`, `HasRank`), a decoder
-represents it at a rank (`Storable`, `Encoded.read`), and a program proof admits a token that
-runs (`Claims.known_intro`, registration). For programs, claims about code that opens the
-invariants of rank `r` fit at `succ r` (`Claims.AtLevel.fits_known`).
+storage: to store a known claim at rank `r` one also needs a label of rank `r` that the
+interpretation reads as it (`Storable`; `two_routes` has both premises), and to store it natively
+at `succ r` an interpretation that reads native labels. So three promises are separate, and none
+implies another: a proposition has a rank bound (`Fits`, `HasRank`), a decoder represents it at a
+rank (`Storable`, `Encoded.read`), and a program proof admits a token that runs
+(`Claims.known_intro`, registration). For programs, claims about code that opens the invariants
+of rank `r` fit at `succ r` (`Claims.AtLevel.fits_known`).
 
 **A known claim is a weakest precondition.** Claims are about code that may call the operations
 of an *ambient* call specification `J`, which the claims do not implement (`J = ∅` for closed
@@ -55,18 +64,23 @@ hypotheses from guarded steps of the program, by coinduction, or from well-found
 
 **The formula language**, one layer above, writes the contracts of a rank as formulas of an open
 language: libraries contribute *fragments*, a world chooses them, and a *level* gives each an
-algebra. At every knowledge that fits at `succ r`, a formula reads as a proposition that fits
-there, with no proof by its author (`Formula.Level.fits_eval`). A library reasons by the *local
-reduction law* (`Formula.Level.reduce`), so it holds at every world that has its fragments. The
-claims of a level are taken against an ambient call specification, as all claims are
-(`Formula.Level.known`). The pattern follows CRIS-lean (see `NOTICE`).
+algebra. The formulas are the labels of the world, and a native leaf is the native label. At
+every knowledge that fits at `succ r`, a formula reads as a proposition that fits there, with no
+proof by its author (`Formula.Level.fits_eval`); at every knowledge a native leaf of any rank
+reads as its lift (`Formula.Level.interp_native`), so the rules of `invP` hold at every level and
+knowledge. A library reasons by the *local reduction law* (`Formula.Level.reduce`), so it holds at
+every world that has its fragments. The claims of a level are taken against an ambient call
+specification, as all claims are (`Formula.Level.known`). The pattern follows CRIS-lean (see
+`NOTICE`).
 
 **Codes** are the formulas a user writes. A `Formula.Encoded` is a formula, its meaning (a
 predicate of the knowledge) and the proof that the formula reads as the meaning at every
 knowledge (`Formula.Encoded.read`); its constructors build the three together. The user stores
-the formula and reasons about the meaning: the invariant of a code opens to its meaning
-(`Formula.Encoded.inv_acc`), and the claim of a family of codes runs with their meanings as its
-postcondition (`Formula.Encoded.execute`).
+the formula and reasons about the meaning: the formula is the label of the invariant of the code
+(`Formula.Encoded.handle`), which opens to its meaning (`Formula.Encoded.inv_acc`), and the claim
+of a family of codes runs with their meanings as its postcondition (`Formula.Encoded.execute`).
+The handle of the native code of `P` is the invariant `invP` with body `P`, at the same rank and
+by definition (`Formula.Encoded.native_handle`).
 
 ## Where to read
 
@@ -89,10 +103,11 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   update and its soundness, the order on worlds, the flat world.
 - `Model/Tower/`: ranks, the tower of worlds, its propositions and fitting, the floor, rank
   inference.
-- `Model/Ghost/`: the base and the ghost state of a rank as components, named state, labels,
-  saved propositions.
+- `Model/Ghost/`: the base and the ghost state of a rank as components, named state, labels (a
+  family of labels and its interpretation, native labels as a capability, `NoNames`,
+  `WithNative`), saved propositions.
 - `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank
-  and a decoder that fits below one, the invariant at a label.
+  and a decoder that fits below one, the invariant at a label and at a native label.
 - `Model/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.
 - `Model/Knowledge/`: what is known, its characterization, its rules in a logic; at a cut; along
   a well-founded order (`Strata.lean`); the monotone case and a measure.
@@ -106,24 +121,25 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 - `ProgramLogic/Knowledge/`: claims against an ambient call specification, their positions,
   replacement; total claims.
 - `ProgramLogic/Combined/`: claims in the tower.
-- `ProgramLogic/Formula/`: the formula language: formulas and their reading at a level
-  (`Syntax.lean`), the claims of a level (`Formula.lean`), codes, the connectives and binder
-  codes, invariants and the fragment of their handles, the level above.
+- `ProgramLogic/Formula/`: the formula language: formulas, the labels of a formula world, and
+  their reading at a level (`Syntax.lean`), the claims of a level (`Formula.lean`), codes, the
+  connectives and binder codes, invariants and the fragment of their handles, the level above.
 - `HeapLang/`: the instance: the state interpretation and the notation `l ↦ v` (`Basic.lean`),
   the laws of the heap and of fork (`Laws.lean`), evaluation contexts by instance search
   (`Reshape.lean`), the laws of `twp` (`Total.lean`), the tactics (`Tactics.lean`), adequacy
   from the empty heap (`Adequacy.lean`); `HeapLang.lean` imports them.
 - `Examples/Model/`, `Examples/ProgramLogic/`: a test of each statement and each stated limit.
   `Examples/Model/`: the limits of a logic with no step index and of a decoder fixed in advance,
-  the foundations in the model, ghost state, invariants over any registry, knowledge along a
-  well-founded order, rank inference. `Examples/ProgramLogic/`: `Basics/` (HeapLang, nested
-  invariants, a limit rank, the shape of a back edge right after a return), `Foundations/` (one
-  callback that stores itself, proved once and closed on each foundation), `Knowledge/` (claims
-  about stored code, all but one with no formula language: against an ambient call
-  specification, a lower library taken into the family above it, parts that call each other, a
-  library the client does not see, a higher-order call specification, and the limits of
-  linking), `Formula/` (the formula language, at an ambient call specification and at the level
-  above, and its limits), `Modules/` (libraries verified apart).
+  the foundations in the model, ghost state and families of labels, invariants over any registry,
+  knowledge along a well-founded order, rank inference. `Examples/ProgramLogic/`: `Basics/`
+  (HeapLang, nested invariants, a limit rank, the shape of a back edge right after a return),
+  `Foundations/` (one callback that stores itself, proved once and closed on each foundation),
+  `Knowledge/` (claims about stored code, all but one with no formula language: against an
+  ambient call specification, a lower library taken into the family above it, parts that call
+  each other, a library the client does not see, a higher-order call specification, and the
+  limits of linking), `Formula/` (the formula language, its formulas as labels and the readings
+  of native leaves (`NativeLeaves.lean`), at an ambient call specification and at the level above,
+  and its limits), `Modules/` (libraries verified apart).
 - `Theory.lean`: the theory, in the order of `docs/two-foundations.md`. `import NoStepIndex.Theory`
   is the entry of the library, and `import NoStepIndex` (`../NoStepIndex.lean`) adds every
   example.
@@ -132,7 +148,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 
 The gate checks every declaration of the package for axioms (step 6 of "How to check"). For the
 reader, `scripts/Axioms.lean` prints two lists, which that check covers like every other
-declaration: the 31 closed theorems, the statements about executions, and the 65 main theorems
+declaration: the 31 closed theorems, the statements about executions, and the 68 main theorems
 below; the gate compares the second list with this section.
 
 Ownership through a component and under a name, in `Model/Logic/Own.lean`:
@@ -143,11 +159,14 @@ Ownership through a component and under a name, in `Model/Logic/Own.lean`:
 Ghost state, labels and saved propositions, in `Model/Ghost/`:
 
 - `not_fits_ownIn`: valid ghost state of rank r that is not below the unit does not fit at r.
-- `dec_native`: the label of a proposition that fits at r decodes to the proposition itself.
-- `storable_iff`: a rank stores exactly what fits at it and the meanings of its names.
-- `savedProp_alloc`: a fresh name for any proposition that a rank can store.
-- `savedProp_agree`: two saved propositions under one name are equal.
-- `savedPred_agree`: two saved predicates under one name are equal.
+- `dec_native`: under an interpretation that reads native labels, the native label of a
+  proposition that fits at r decodes to the proposition itself.
+- `native_exact`: with native labels only, a rank stores exactly what fits at it.
+- `storable_iff`: with native labels beside the labels of a family, a rank stores exactly what
+  fits at it and the meanings of the labels of the family.
+- `savedProp_alloc`: a fresh ghost name for any proposition that a rank can store.
+- `savedProp_agree`: two saved propositions under one ghost name are equal.
+- `savedPred_agree`: two saved predicates under one ghost name are equal.
 
 Invariants over any registry, in `Model/Inv/FUpd.lean` and `Model/Inv/Invariants.lean`:
 
@@ -159,7 +178,8 @@ Invariants over any registry, in `Model/Inv/FUpd.lean` and `Model/Inv/Invariants
 Invariants, in the tower and on a flat world, in `Model/InvTower/` and `Model/Inv/Flat.lean`, and
 the heap, in `Model/Heap/HeapTower.lean`:
 
-- `instRegistry`: the registry of the tower; a name of rank r takes a label of rank r.
+- `instRegistry`: the registry of the tower, at any family of labels; a name of rank r takes a
+  label of rank r.
 - `fupd_soundness`: a pure fact under a masked update from the ownership of a valid base is true.
 - `fits_fupd`: a masked update over the names below b, at masks below b, of what fits at b fits
   at b.
@@ -185,8 +205,9 @@ Where the two foundations meet, in `Model/Combined/Support.lean`:
 - `fits_knownAt`: so does what is known at a cut that fits at b.
 - `same_on_support`: validities that agree at the knowledges that fit know the same, if one
   preserves fitting.
-- `two_routes`: a body read at what is known is stored by a name of rank r and natively one
-  rank up.
+- `two_routes`: a body read at what is known, which a label of rank r means at the knowledges
+  that fit at succ r, is stored at r by that label, and it fits at succ r, where an
+  interpretation that reads native labels stores it.
 
 The closing of a call specification, in `ProgramLogic/Judgment/Call.lean`, and linking with a
 library that the client does not see, in `ProgramLogic/Judgment/World.lean` and
@@ -243,13 +264,17 @@ The formula language, in `ProgramLogic/Formula/`:
   there.
 - `Formula.Level.reduce`: a node reads by the algebra installed for its fragment.
 - `Formula.Level.read_call`: a call leaf reads as its claim at every knowledge.
+- `Formula.Level.interp_native`: a native leaf of any rank reads as its lift, at every level and
+  knowledge.
 - `Formula.Level.run`: a known claim of a level gives its plain weakest precondition.
-- `Formula.Level.subWorld`: a level of a higher rank that reads the names below by the decoder
-  of a level at a knowledge extends the world of that level there.
+- `Formula.Level.subWorld`: a level of a higher rank that reads the formulas of the ranks below
+  by the decoder of a level at a knowledge extends the world of that level there.
 - `Formula.Level.withdraw`: withdraw at a level, for any predicate that moves.
 - `Formula.Level.deposit`: deposit at a level, for any predicate that moves.
 - `Formula.Encoded.execute`: the claim of codes runs with their meanings as its postcondition.
 - `Formula.Encoded.inv_acc`: the invariant of a code opens to its meaning at every knowledge.
+- `Formula.Encoded.native_handle`: the handle of the native code of a proposition is the
+  invariant with that body, at the same rank, by definition.
 - `Formula.Level.Above.import_plain`: the plain weakest precondition of a claim below, against an
   ambient call specification, gives its known claim above against every larger one.
 
@@ -285,13 +310,22 @@ The limits of linking, in `Examples/ProgramLogic/Knowledge/`:
 
 ## Using the logic
 
-What a user meets, each with its shortest example. Where to start, by what the proof needs:
+What a user meets, each with its shortest example. Program proofs are written in `IProp`. A body
+that fits at the rank that stores it goes into `invP` or a native saved proposition. A stored
+contract that refers to claims of its own rank is a code, built with `Encoded`, which carries the
+proof of what it means at every knowledge; in a formula world `invP` and `Encoded.native` use the
+same native label. An operation that the language lacks is a fragment, installed in the signature
+with the rule that reads it, once. The model takes other families of labels, for foundational
+constructions and for backends of their own; a client of the formula language meets `Encoded`
+first and writes no label by hand. Where to start, by what the proof needs:
 
 | What the proof needs | Start with |
 |---|---|
 | An assertion about ordinary code | `IProp` and the judgment (items 7 to 12) |
-| Storing a proposition that fits | native storage (`invP`, `savedProp_alloc_native`), or `Encoded.native` in a code |
+| Storing a proposition that fits at the rank that stores it | native storage (`invP`, `savedProp_alloc_native`), or `Encoded.native` in a code |
+| A stored contract that mentions claims of its own rank, or needs a formula | a code (`Encoded` and its constructors) and its handle (`Encoded.handle`, `Encoded.inv`); the queue (item 15) |
 | A finite list or tree of contracts | a code by structural recursion (`Formula.CellList.cells`) |
+| A new connective, or another operation that the language lacks | a fragment and its algebra, with the proof that its meaning fits (`Formula.Link.conjunctionAlgebra`), installed in the signature, codes by `Encoded.node`, the rules of `Moves` that the proof uses (item 2) |
 | A callback that reuses its own invariant | a claim, proved at every global knowledge (`Claims.known_fix_pure_step`) |
 | Stored code that calls an operation implemented later | claims against an ambient call specification, closed by `CallSpec.pwp_close` (item 14) |
 | A callback for a library that asks less than its provider proved | `Claims.known_consequence` (item 14) |
@@ -299,22 +333,28 @@ What a user meets, each with its shortest example. Where to start, by what the p
 | Two libraries that call each other | `CallSpec.pwp_close_union`, or claims of one family by `Claims.known_coind_map` (linking) |
 | A library whose handles and invariants its client does not see | `CallSpec.pwp_link` (linking) |
 | A library verified at a lower level, reused above | `Level.Above.import_plain` (item 13) |
-| A new connective | a fragment and its algebra, with the proof that its meaning fits (`Formula.Link.conjunctionAlgebra`), codes by `Encoded.node`, the rules of `Moves` that the proof uses |
 | A loop whose back edge follows a return | `gwp_bind_guarded` (item 9) |
+| A library of ghost state of its own, or a backend | a family of labels of its own, with `invAt` and `Storable` (`Knowledge.StoredTask.cellInv`, `Modules.Mailbox.ownSlot`; item 7) |
 
 1. **Codes carry their reading.** A `Formula.Encoded` is built with its meaning by `native`,
    `call`, `node`, `stated`, `fact`, `sep`, `wand`, `disj`, `box`, `forall`, `exists`, `bigSep`,
    `existsData`, `forallData`, `inv`, and reads as its meaning at every knowledge
-   (`Encoded.read`). `Examples/ProgramLogic/Formula/CellList.lean`.
+   (`Encoded.read`). Its formula is the label of its invariant (`Encoded.handle`), so a client
+   writes no label, and the native code of `P` has the handle `invP N P`
+   (`Encoded.native_handle`). `Examples/ProgramLogic/Formula/CellList.lean`.
 2. **Fragments by instance search.** `FragmentIn`, `AlgebraIn`, `Connectives` and `Handles`
    let `p.sep q` find its slot and algebra. `Examples/ProgramLogic/Formula/Link.lean` adds a
    third party's fragment (`Formula.Link.Conjunction`). A fragment installed at two slots of a
    signature gives formulas with equal readings and different codes, and a handle observes the
    code, so its installation (`FragmentIn`) may be given explicitly, and libraries that share a
-   name use the same one.
+   handle use the same one.
 3. **A level in one line.** `Level.ground`, `MaskAt`, `Level.above`; `Level.atLevel` discharges
    the fit obligations of the claims once. `Formula.World.level`
-   (`Examples/ProgramLogic/Formula/World.lean`). A level is read against an ambient call
+   (`Examples/ProgramLogic/Formula/World.lean`). `Level.ground` and `Level.above` read the
+   formulas of the ranks they do not otherwise read by `defaultRest`: a native leaf as its lift, a
+   call leaf and a node as `False`; a level made by hand gives `Level.rest_native`, so every level
+   reads the native leaves of every rank as their lift (`Level.interp_native`,
+   `Examples/ProgramLogic/Formula/NativeLeaves.lean`). A level is read against an ambient call
    specification `J`: `Level.known L J`, `Level.wp L J E e Q`, `Level.plainWp L J c`, and
    `Level.above L J H hr` for a `J` that preserves fitting at `succ r`. The examples pass `∅`, and
    `World.lean` keeps short names at `∅` (`Formula.World.known`, `Formula.World.wp`,
@@ -331,8 +371,9 @@ What a user meets, each with its shortest example. Where to start, by what the p
    update or a judgment over the names below a rank it asks that the decoder fit below the rank
    (`DecBelow`), which instance search finds for a stratified interpretation, at a level for the
    decoder at what is known (`Level.stratified_known`). A decoder that reads a knowledge fits
-   below a rank at a knowledge that fits there (`DecBelow.dec_of_fits`,
-   `Knowledge.StoredTask.cellDec_decBelow`): no decoder needs the floor (`Model/Tower/Floor.lean`),
+   below a rank at a knowledge that fits there (`DecBelow.dec_of_fits`; beside native labels,
+   `DecBelow.extend_of_fits`; `Knowledge.StoredTask.cellDec_decBelow`): no decoder needs the floor
+   (`Model/Tower/Floor.lean`),
    which has no rules in the proof mode. The rank found is an upper bound, and `invP N P` is the
    invariant at the rank found, so a handle that two proofs share states its rank at its
    definition (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`).
@@ -349,8 +390,11 @@ What a user meets, each with its shortest example. Where to start, by what the p
 7. **Invariants at a label, as in Iris.** `invAt` is the invariant at a label of a rank, allocated
    from a body that may use its own handle (`invAt_alloc`), or open, with the handle at once at
    the mask without its namespace and the body only when it is closed (`invAt_alloc_open`; over
-   any registry, `inv_alloc_open`), and opened to its body, with no later (`invAt_acc`); `invP`
-   (a native label) and `invU` (a name) are its cases. `imod invP_acc … with ⟨HP, Hclose⟩`
+   any registry, `inv_alloc_open`), and opened to its body, with no later (`invAt_acc`), at every
+   family of labels and every interpretation. `invP N P` is `invAt` at the native label of `P`,
+   for a family with native labels, with its rules under an interpretation that reads them;
+   `invU N r a` is `invAt` at a label `a` of `U'` in `WithNative U'`; a family of one's own uses
+   `invAt` itself (`Knowledge.StoredTask.cellInv`). `imod invP_acc … with ⟨HP, Hclose⟩`
    opens an invariant, and the masked update is in the proof mode (`Model/Inv/FUpd.lean`).
    `Examples/ProgramLogic/Basics/Nested.lean`; over any registry,
    `Examples/Model/Inv/Opening.lean`. At a label that depends on the fresh name (`inv_alloc_dep`,
@@ -427,7 +471,13 @@ What a user meets, each with its shortest example. Where to start, by what the p
     library that asks less than its provider proved (`Knowledge.Linking.upper_above`).
 15. **Patterns for libraries.** A proof against an interface realized on both foundations
     (`Foundations.Callback.Layout`), contracts as structures of `Prop` (`Modules.Registration`),
-    the accessor of a lock (`QueueLibrary.Lock.Access`). `Modules.QueueLink.jobs`, a link. Two
+    the accessor of a lock (`QueueLibrary.Lock.Access`). The queue shows the layers: the lock is
+    proved at any label that the decoder reads as its body (`QueueLibrary.Lock.Access.of_invAt`,
+    `QueueLibrary.Lock.lockInvAt_alloc`), the task queue at any family of claims whose decoder
+    reads a label as the lock over its content (`QueueLibrary.TaskQueue.Layout`), and the queue of
+    the formula world takes for that label the formula of a code with a call leaf for each task
+    (`Modules.Queue.bodyCode`, `Modules.Queue.layout`, by `Level.interp_self` and
+    `Encoded.read`); its contracts name no label. `Modules.QueueLink.jobs`, a link. Two
     callbacks that put each other into the queue become tasks together
     (`Modules.RegistrationPair.register_pair`). One
     proof serves several worlds in two ways: `Examples/ProgramLogic/Foundations/Callback.lean`
@@ -464,6 +514,12 @@ use the judgments it is given (`CallSpec.Frames.of_const`).
   `Limits.WorldUpdate.not_antitone_worldUpd`): knowledge assumes no law of a validity.
 - Storage is predicative: owning ghost state of rank `r` does not fit at `r` (`not_fits_ownIn`,
   `not_fits_savedProp`), nor the handle of an invariant at the rank of its label (`not_fits_invAt`).
+- A rank stores only what its labels mean (`Storable`): a family with no label has a stratified
+  interpretation and stores nothing, not even `True` (`Foundations.Storage.not_storable_emptyD`);
+  what fits is stored where the family has native labels and the interpretation reads them
+  (`storable_of_fits`). A saved proposition about the cell that holds it does not fit at its
+  rank, so only a label that is not native holds it, one whose meaning the interpretation defines
+  (`Foundations.Storage.exists_savedProp_self`, `Foundations.Storage.not_fits_selfD`).
 - Consistency alone does not choose a knowledge (`Lattice.exists_consistent_no_upper_bound`), and
   a validity may have no fixed point, where what is known exists
   (`Foundations.TwoClaims.no_solution`).
