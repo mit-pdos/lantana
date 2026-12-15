@@ -2,33 +2,14 @@ import NoStepIndex.ProgramLogic.Formula.Code
 
 /-! # The connectives: a fragment over binder codes
 
-The connectives of the logic are one fragment of the formula language
-(`ProgramLogic/Formula/Formula.lean`), over binder codes: a type `Code` of codes and
-their elements `El X t` at a carrier `X`. Its operations (`Connective`) are a pure fact, the
-separating conjunction, the wand, the disjunction, the persistence modality, and the two
-quantifiers over the elements of a binder code; the positions of a quantifier over `t` are the
-elements `El X t`, so a code may decode to the carrier itself and a formula may quantify over the
-propositions of the rank stored natively. The fragment is `logic El`, and its algebra
-`logicAlgebra` reads each connective as itself, from the meanings of the children. The
-connectives are installed at a level (`Connectives L El`) when the fragment is in its signature
-and `logicAlgebra` is its algebra there; the binder codes are found from the level.
-
-At a level where the connectives are installed, each connective is a constructor of codes
-(`ProgramLogic/Formula/Code.lean`), a node whose meaning is the connective of the meanings, by
-computation: `(p.sep q).pred G` is `p.pred G ∗ q.pred G` by `rfl`, and so for the others
-(`Encoded.sep_pred`, …, stated for `simp`). Finite separating conjunctions are derived
-(`Encoded.bigSep`), and mean the big separating conjunction of the logic, by `rfl`.
-
-| Statement | Here |
-|---|---|
-| the connectives and their positions | `Connective`, `Connective.Pos`, `Side` |
-| the fragment of the connectives, its algebra | `logic`, `logicAlgebra` |
-| the connectives installed at a level | `Connectives` |
-| a fact | `Encoded.fact` |
-| the connectives | `Encoded.sep`, `Encoded.wand`, `Encoded.disj`, `Encoded.box` |
-| the quantifiers over the elements of a binder code | `Encoded.forall`, `Encoded.exists` |
-| their meanings, by computation | `Encoded.fact_pred`, `Encoded.sep_pred`, … |
-| finite separating conjunctions | `Encoded.bigSep`, `Encoded.bigSep_pred` | -/
+The connectives of the logic are one fragment of the formula language (`logic El`), over binder
+codes: a type `Code` and their elements `El X t` at a carrier `X`. Its operations (`Connective`) are
+a pure fact, the separating conjunction, the wand, the disjunction, the persistence modality, and
+the two quantifiers over the elements of a binder code; a code may decode to the carrier, so a
+formula may quantify over the propositions of the rank. Its algebra reads each connective as itself.
+Where the connectives are installed (`Connectives`), each is a constructor of codes whose meaning is
+the connective of the meanings by `rfl`; finite separating conjunctions are derived
+(`Encoded.bigSep`). See `docs/two-foundations.md` §5. -/
 
 noncomputable section
 
@@ -88,8 +69,8 @@ variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signatur
   [∀ X, UCMRA (GF X)] {r : I}
 variable {Code : Type (max u v l)} (El : Type (max u v l) → Code → Type (max u v l))
 
-/-- **The algebra of the connectives** at the rank `r`: each connective is itself, on the
-meanings of the children; the formulas of the children are not used. -/
+/-- The algebra of the connectives at the rank `r`: each connective is itself on the meanings of the
+children. -/
 def logicAlgebra : Algebra Mask Expr Val S B GF r (logic.{max u v l} El) where
   run o _ vs := match o with
     | .fact φ => iprop(⌜φ⌝)
@@ -109,9 +90,8 @@ def logicAlgebra : Algebra Mask Expr Val S B GF r (logic.{max u v l} El) where
     | «forall» t => exact Fits.forall h
     | «exists» t => exact Fits.exists h
 
-/-- **The connectives are installed at the level `L`**, over the binder codes whose elements are
-given by `El`: the fragment `logic El` is in the signature, and `logicAlgebra` is its algebra at
-`L`. The binder codes are found from the level. -/
+/-- The connectives are installed at the level `L`: `logic El` is in the signature, with
+`logicAlgebra`. The binder codes are found from the level. -/
 class Connectives (L : Level Mask Expr Val S B GF r) {Code : outParam (Type (max u v l))}
     (El : outParam (Type (max u v l) → Code → Type (max u v l)))
     extends FragmentIn (logic.{max u v l} El) S where
@@ -157,44 +137,36 @@ def «forall» (t : Code) (p : El (Carrier B GF r) t → Encoded L) : Encoded L 
 def «exists» (t : Code) (p : El (Carrier B GF r) t → Encoded L) : Encoded L :=
   node (logicAlgebra El) (.«exists» t) p
 
-/-- The meaning of a fact. -/
 @[simp] theorem fact_pred (φ : Prop) (G : Know) : (fact (L := L) φ).pred G = iprop(⌜φ⌝) :=
   rfl
 
-/-- The meaning of a separating conjunction. -/
 @[simp] theorem sep_pred (p q : Encoded L) (G : Know) :
     (p.sep q).pred G = iprop(p.pred G ∗ q.pred G) :=
   rfl
 
-/-- The meaning of a wand. -/
 @[simp] theorem wand_pred (p q : Encoded L) (G : Know) :
     (p.wand q).pred G = iprop(p.pred G -∗ q.pred G) :=
   rfl
 
-/-- The meaning of a disjunction. -/
 @[simp] theorem disj_pred (p q : Encoded L) (G : Know) :
     (p.disj q).pred G = iprop(p.pred G ∨ q.pred G) :=
   rfl
 
-/-- The meaning of the persistence modality. -/
 @[simp] theorem box_pred (p : Encoded L) (G : Know) : p.box.pred G = iprop(□ p.pred G) :=
   rfl
 
-/-- The meaning of a universal quantifier. -/
 @[simp] theorem forall_pred (t : Code) (p : El (Carrier B GF r) t → Encoded L) (G : Know) :
     («forall» t p).pred G = iprop(∀ x, (p x).pred G) :=
   rfl
 
-/-- The meaning of an existential quantifier. -/
 @[simp] theorem exists_pred (t : Code) (p : El (Carrier B GF r) t → Encoded L) (G : Know) :
     («exists» t p).pred G = iprop(∃ x, (p x).pred G) :=
   rfl
 
 /-! ## Derived codes -/
 
-/-- **Finite separating conjunctions**, derived: no operation is added. The formula is the
-separating conjunction of the formulas of the list, ending in the native leaf `emp`; the meaning
-is stated: the big separating conjunction of the logic. -/
+/-- Finite separating conjunctions, derived: the formula ends in the native leaf `emp`, and the
+meaning is stated as the big separating conjunction of the logic. -/
 def bigSep {α : Type _} (p : α → Encoded L) (xs : List α) : Encoded L :=
   (xs.foldr (fun x q => (p x).sep q) (native iprop(emp) (fits_emp r))).stated
     (fun G => iprop([∗list] x ∈ xs, (p x).pred G)) <| funext fun G => by
@@ -202,7 +174,6 @@ def bigSep {α : Type _} (p : α → Encoded L) (xs : List α) : Encoded L :=
       | nil => rfl
       | cons x xs ih => exact congrArg (fun P => iprop((p x).pred G ∗ P)) ih
 
-/-- The meaning of a finite separating conjunction. -/
 @[simp] theorem bigSep_pred {α : Type _} (p : α → Encoded L) (xs : List α) (G : Know) :
     (bigSep p xs).pred G = iprop([∗list] x ∈ xs, (p x).pred G) :=
   rfl

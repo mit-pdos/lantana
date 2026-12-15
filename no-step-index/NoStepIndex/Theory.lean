@@ -21,13 +21,13 @@ import NoStepIndex.ProgramLogic.Coinduction.GPaco
 import NoStepIndex.ProgramLogic.Judgment.Core
 import NoStepIndex.ProgramLogic.Judgment.CallSpec
 import NoStepIndex.ProgramLogic.Judgment.Closure
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
 import NoStepIndex.ProgramLogic.Judgment.Judgment
 import NoStepIndex.ProgramLogic.Judgment.World
 import NoStepIndex.ProgramLogic.Judgment.Call
 import NoStepIndex.ProgramLogic.Judgment.Link
 import NoStepIndex.ProgramLogic.Judgment.Adequacy
-import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
+import NoStepIndex.ProgramLogic.Judgment.TotalAdequacy
 -- Stratification: the tower of worlds, fitting, rank inference, the floor; ghost state, labels
 -- and saved propositions; invariants and the heap in the tower; the judgment in the tower
 import NoStepIndex.Model.Tower.Rank
@@ -65,6 +65,7 @@ import NoStepIndex.Model.Combined.Support
 import NoStepIndex.ProgramLogic.Combined.AtLevel
 -- The formula language: fragments, formulas and levels, codes, the connectives, binder codes,
 -- invariants and their handles, the level above
+import NoStepIndex.ProgramLogic.Formula.Syntax
 import NoStepIndex.ProgramLogic.Formula.Formula
 import NoStepIndex.ProgramLogic.Formula.Code
 import NoStepIndex.ProgramLogic.Formula.Logic

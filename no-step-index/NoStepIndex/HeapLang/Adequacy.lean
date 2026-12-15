@@ -1,6 +1,6 @@
 import NoStepIndex.HeapLang.Basic
 import NoStepIndex.ProgramLogic.Judgment.Adequacy
-import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
+import NoStepIndex.ProgramLogic.Judgment.TotalAdequacy
 import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 import NoStepIndex.Model.Heap.HeapTower
 

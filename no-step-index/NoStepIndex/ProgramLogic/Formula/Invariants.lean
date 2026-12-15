@@ -2,49 +2,15 @@ import NoStepIndex.ProgramLogic.Formula.Code
 
 /-! # Invariants of formulas, and the fragment of their handles
 
-The signature of the world of a level is the formulas
-(`ProgramLogic/Formula/Formula.lean`), whatever their fragments: a formula `p` of the
-rank `r` is a name of the rank `r`, and its invariant in a namespace `N` is `invU N r p`
-(`Model/InvTower/Invariants.lean`). The decoder of a level `L` reads that name as the
-reading of `p` at the knowledge (`Level.interp_self`). So at every level of the rank `r`, the
-invariant of a formula is opened and allocated at every knowledge, with the reading of the
-formula as its body (`Level.inv_acc`, `Level.inv_alloc`, `Level.inv_alloc_self`). The rules hold
-over the domain of the level, at any mask; opening asks that the names of the namespace be in the
-mask, allocation that the namespace be infinite.
-
-On codes (`ProgramLogic/Formula/Code.lean`): the handle of the invariant of a code
-(`Encoded.handle`) is opened and allocated at every knowledge `G` with the meaning of the code
-at `G` as its body (`Encoded.inv_acc`, `Encoded.inv_alloc`, `Encoded.inv_alloc_self`): the user
-of a code never sees its formula.
-
-**The fragment of the handles.** The rules above hold at every level, with the handle a
-proposition next to the formulas. The fragment `handles` puts the handles into the syntax: an
-operation is a namespace `N`, with one child. Its algebra `handlesAlgebra` reads the node as the
-handle of the invariant of the formula of the child in `N`, which fits at `Rank.succ r`; it observes
-the formula of the child and ignores its meaning, so the meaning of the node does not depend on
-the knowledge. Where the fragment and its algebra are installed (`Handles L`), the handle of a
-code has a code (`Encoded.inv`), so a contract may hold the invariants of formulas; its meaning is
-the handle, at every knowledge (`Encoded.inv_pred`), so it moves along every polarity, whatever
-its child (`Moves.const`).
-
-**The ground level.** `Level.ground H` is the level of the rank `r` made from the algebras `H`
-of a signature: a mask is a set of names below `Rank.succ r` (`MaskAt r`), read as itself, and
-the names of the other ranks mean `False`. The level above a level
-(`Level.above`, `ProgramLogic/Formula/Import.lean`) is made from algebras at a
-higher rank in the same way.
-
-| Statement | Here |
-|---|---|
-| open the invariant of a formula, at every level and every knowledge | `Level.inv_acc` |
-| allocate it (from a body that may use its handle) | `Level.inv_alloc`, `Level.inv_alloc_self` |
-| the handle of the invariant of a code | `Encoded.handle` |
-| open it, at every knowledge | `Encoded.inv_acc` |
-| allocate it | `Encoded.inv_alloc`, `Encoded.inv_alloc_self` |
-| the fragment of the handles, its algebra | `handles`, `handlesAlgebra` |
-| the handles are installed at a level | `Handles` |
-| the code of the handle of a code, and its meaning | `Encoded.inv`, `Encoded.inv_pred` |
-| the masks below `Rank.succ r`, the full mask | `MaskAt`, `MaskAt.full` |
-| the level made from the algebras of a signature at the rank `r` | `Level.ground` | -/
+A formula `p` of the rank `r` is a name of the rank `r`, and its invariant in a namespace `N` is
+`invU N r p` (`Model/InvTower/Invariants.lean`). The decoder of a level reads that name as the
+reading of `p` at the knowledge, so at every level of the rank `r` the invariant of a formula, and
+the handle of a code (`Encoded.handle`), are opened and allocated at every knowledge with the
+reading, or the meaning, as body. The fragment `handles` puts the handles into the syntax: its
+algebra observes the formula of the child and ignores its meaning, so the code of a handle
+(`Encoded.inv`) does not depend on the knowledge and moves along every polarity. The ground level
+(`Level.ground`) is made from the algebras of a signature, with the sets of names below
+`Rank.succ r` as masks. See `docs/two-foundations.md` §5. -/
 
 noncomputable section
 
@@ -55,7 +21,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v l x
 
-section
+section Invariant
 variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
   [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)]
@@ -70,23 +36,18 @@ variable {N : Name → Prop} {E : NSet (IName I)}
 section Formula
 variable (L : Level Mask Expr Val S B GF r)
 
-/-- **Open the invariant of a formula**, at every level `L` of its rank and every knowledge `G`:
-the body is the reading of the formula at `G` (`Level.interp_self`). The names of the namespace
-are in the mask. -/
+/-- Open the invariant of a formula at every level of its rank and every knowledge `G`: the body is
+the reading of the formula at `G`. -/
 theorem Level.inv_acc (p : Fm) (G : Know) (hE : NSet.Subset (nspace r N) E) :
     invU N r p ⊢ fupd L.domain (L.claims.dec G) E (NSet.diff E (nspace r N))
       iprop(L.eval G p ∗
         (L.eval G p -∗ fupd L.domain (L.claims.dec G) (NSet.diff E (nspace r N)) E emp)) :=
   L.interp_self G p ▸ invU_acc (D := L.interp G) p (nspace_subset_below (Rank.lt_succ r)) hE
 
-/-- **Allocate the invariant of a formula**, at every level `L` of its rank and every knowledge
-`G`, from the reading of the formula at `G`, in an infinite namespace. -/
 theorem Level.inv_alloc (p : Fm) (G : Know) (hN : NSet.Infinite N) :
     L.eval G p ⊢ fupd L.domain (L.claims.dec G) E E (invU N r p) :=
   L.interp_self G p ▸ invU_alloc (D := L.interp G) p hN (nspace_subset_below (Rank.lt_succ r))
 
-/-- **Allocate the invariant of a formula from a body that uses its handle**, at every level `L`
-of its rank and every knowledge `G`, in an infinite namespace. -/
 theorem Level.inv_alloc_self (p : Fm) (G : Know) (hN : NSet.Infinite N) :
     (invU N r p -∗ L.eval G p) ⊢ fupd L.domain (L.claims.dec G) E E (invU N r p) :=
   L.interp_self G p ▸
@@ -102,21 +63,18 @@ variable {L : Level Mask Expr Val S B GF r} (p : Encoded L)
 /-- The handle of the invariant of the code `p` in the namespace `N`. -/
 abbrev handle (N : Name → Prop) : IProp I B GF := invU N r p.form
 
-/-- **Open the invariant of a code** at every knowledge `G`: the body is the meaning of the code
-at `G`. -/
+/-- Open the invariant of a code at every knowledge `G`: the body is the meaning of the code at `G`.
+-/
 theorem inv_acc (G : Know) (hE : NSet.Subset (nspace r N) E) :
     p.handle N ⊢ fupd L.domain (L.claims.dec G) E (NSet.diff E (nspace r N))
       iprop(p.pred G ∗
         (p.pred G -∗ fupd L.domain (L.claims.dec G) (NSet.diff E (nspace r N)) E emp)) :=
   p.read G ▸ L.inv_acc p.form G hE
 
-/-- **Allocate the invariant of a code** at every knowledge `G`, from its meaning at `G`. -/
 theorem inv_alloc (G : Know) (hN : NSet.Infinite N) :
     p.pred G ⊢ fupd L.domain (L.claims.dec G) E E (p.handle N) :=
   p.read G ▸ L.inv_alloc p.form G hN
 
-/-- **Allocate the invariant of a code from a body that uses its handle**, at every knowledge
-`G`. -/
 theorem inv_alloc_self (G : Know) (hN : NSet.Infinite N) :
     (p.handle N -∗ p.pred G) ⊢ fupd L.domain (L.claims.dec G) E E (p.handle N) :=
   p.read G ▸ L.inv_alloc_self p.form G hN
@@ -125,20 +83,19 @@ end Encoded
 
 /-! ## The fragment of the handles -/
 
-/-- **The fragment of the handles**: an operation is a namespace, with one child. -/
+/-- The fragment of the handles: an operation is a namespace, with one child. -/
 abbrev handles : Fragment.{x} := ⟨ULift.{x} (Name → Prop), fun _ _ => PUnit⟩
 
 section Handles
 
-/-- **The algebra of the handles** at the rank `r`: the node of the namespace `N` is the handle
-of the invariant of the formula of its child in `N`. It observes the formula of the child and
-ignores its meaning. -/
+/-- The algebra of the handles at the rank `r`: the node of `N` is the handle of the invariant of
+the formula of its child in `N`; the meaning of the child is ignored. -/
 def handlesAlgebra : Algebra Mask Expr Val S B GF r handles.{max u v l} where
   run N kids _ := invU N.down r (kids ⟨⟩)
   fits _ _ _ _ := HasRank.fits
 
-/-- **The handles are installed at the level `L`**: the fragment `handles` is in the signature,
-and `handlesAlgebra` is its algebra at `L`. -/
+/-- The handles are installed at the level `L`: `handles` is in the signature, with
+`handlesAlgebra`. -/
 class Handles (L : Level Mask Expr Val S B GF r) extends FragmentIn handles.{max u v l} S where
   /-- The algebra of the handles is installed at the level. -/
   installed : AlgebraIn L (handlesAlgebra (Mask := Mask) (Expr := Expr) (Val := Val) (B := B)
@@ -148,12 +105,11 @@ attribute [instance] Handles.installed
 
 variable {L : Level Mask Expr Val S B GF r} [Handles L]
 
-/-- **The code of the handle** of the invariant of the code `p` in the namespace `N`: the node of
-`N` over `p`. Its meaning is the handle, at every knowledge. -/
+/-- The code of the handle of the invariant of `p` in `N`, whose meaning is the handle at every
+knowledge. -/
 def Encoded.inv (p : Encoded L) (N : Name → Prop) : Encoded L :=
   Encoded.node handlesAlgebra ⟨N⟩ fun _ => p
 
-/-- The meaning of the code of a handle. -/
 @[simp] theorem Encoded.inv_pred (p : Encoded L) (N : Name → Prop)
     (G : Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) :
     (p.inv N).pred G = p.handle N :=
@@ -161,7 +117,7 @@ def Encoded.inv (p : Encoded L) (N : Name → Prop) : Encoded L :=
 
 end Handles
 
-end
+end Invariant
 
 /-! ## The ground level -/
 
@@ -178,8 +134,8 @@ variable {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)} [∀ X, UCMRA (GF X)]
   {r : I}
 
-/-- **The ground level of the rank `r`**, made from the algebras `H` of the signature: a mask is
-a set of names below `Rank.succ r`, read as itself; the names of the other ranks mean `False`. -/
+/-- The ground level of the rank `r` from the algebras `H`: a mask is a set of names below
+`Rank.succ r`, read as itself; the names of the other ranks mean `False`. -/
 abbrev Level.ground (H : (i : S.Slot) → Algebra (MaskAt r) Expr Val S B GF r (S.part i)) :
     Level (MaskAt r) Expr Val S B GF r where
   algebra := H

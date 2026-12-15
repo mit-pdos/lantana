@@ -43,22 +43,9 @@ def countV : Val := hl_val(λ f n, if n = #0 then #0 else f (n - #1) + #1)
 
 /-- **The specification of the callback `f`, from a token**: a call `f #m`, from the token `T m`,
 returns `#m`. -/
-abbrev cbSpec (T : Int → PROP) (f : Val) : CallSpec PROP Nm Exp Val where
-  spec _ _ e Q := iprop(∃ m : Int, ⌜e = hl(v(&f) #m)⌝ ∗ T m ∗ Q hl_val(#m))
-  mono _ _ _ _ _ _ := .rfl
-  wand _ _ _ _ _ := by
-    iintro ⟨⟨%m, %he, HT, HQ⟩, HQ'⟩
-    iexists m
-    isplitr
-    · ipureintro; exact he
-    isplitl [HT]
-    · iexact HT
-    · iapply HQ'
-      iexact HQ
-  not_value _ _ _ _ := by
-    iintro ⟨%m, %he, -⟩
-    ipureintro; subst he; rfl
-  mask_mono _ _ _ _ _ _ := .rfl
+abbrev cbSpec (T : Int → PROP) (f : Val) : CallSpec PROP Nm Exp Val :=
+  CallSpec.triples T (fun m => hl(v(&f) #m)) (fun _ => NSet.empty)
+    fun m v => iprop(⌜v = hl_val(#m)⌝)
 
 /-- **The lower library**: against every interface `J'` that contains the calls of the callback
 `f` from the tokens `T m`, `countV f #n` takes a step of the program and then returns `#n`, from
@@ -84,11 +71,13 @@ theorem count_spec (T : Int → PROP) (f : Val) {J' : CallSpec PROP Nm Exp Val}
     hl_bind
     iapply CallSpec.gwp_call_le hJ
     iexists n - 1
-    isplitr
-    · ipureintro; rfl
     isplitl [HT]
     · iexact HT
-    · hl_pures
+    isplitr
+    · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+    · iintro %v %hv
+      subst hv
+      hl_pures
       hl_value
       rw [Int.sub_add_cancel]
       iexact HQ
@@ -124,16 +113,9 @@ theorem cbSpec_le_iface {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) :
     cbSpec (fun m => G (.step m)) stepV ≤ (upper d).iface J G := by
   refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left
   rw [Claims.runSpec_spec]
-  iintro ⟨%m, %h, HG, HQ⟩
-  subst h
+  iintro ⟨%m, H⟩
   iexists Claim.step m
-  isplitl [HG]
-  · iexact HG
-  isplitr
-  · ipureintro; exact ⟨rfl, NSet.empty_subset E', rfl⟩
-  · iintro %v %hv
-    subst hv
-    iexact HQ
+  iexact H
 
 /-- **The lower code at the callback is valid** at every knowledge `G`, from the claim of the
 callback at `n - 1` in `G`: `count_spec` at the tokens `G (step m)`, whose first step is the

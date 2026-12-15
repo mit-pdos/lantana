@@ -4,7 +4,7 @@ import NoStepIndex.ProgramLogic.Judgment.Closure
 import NoStepIndex.ProgramLogic.Judgment.Judgment
 import NoStepIndex.ProgramLogic.Judgment.World
 import NoStepIndex.ProgramLogic.Judgment.Call
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
 import NoStepIndex.HeapLang.Basic
 import NoStepIndex.HeapLang.Laws
 import NoStepIndex.HeapLang.Reshape

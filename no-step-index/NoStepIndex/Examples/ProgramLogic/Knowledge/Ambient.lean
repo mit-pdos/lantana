@@ -38,22 +38,9 @@ variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
 /-! ## The operation and the stored code -/
 
 /-- **The specification of the operation `f`**: a call `f #n` returns `#(n + 1)`. -/
-abbrev incrSpec (f : Val) : CallSpec PROP Nm Exp Val where
-  spec _ _ e Q := iprop(∃ n : Int, ⌜e = hl(v(&f) #n)⌝ ∗ Q hl_val(#((n + 1 : Int))))
-  mono _ _ _ _ _ _ := .rfl
-  wand _ _ _ _ _ := by
-    iintro ⟨⟨%n, %he, HQ⟩, HQ'⟩
-    iexists n
-    isplitr
-    · ipureintro; exact he
-    · iapply HQ'
-      iexact HQ
-  not_value _ _ _ _ := by
-    iintro ⟨%n, %he, -⟩
-    ipureintro
-    subst he
-    rfl
-  mask_mono _ _ _ _ _ _ := .rfl
+abbrev incrSpec (f : Val) : CallSpec PROP Nm Exp Val :=
+  CallSpec.triples (fun _ : Int => emp) (fun n => hl(v(&f) #n)) (fun _ => NSet.empty)
+    fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
 /-- The stored code: `f` applied twice. -/
 def twice (f : Val) : Val := hl_val(λ x, v(&f) (v(&f) x))
@@ -76,12 +63,20 @@ theorem twice_spec (f : Val) (n : Int) :
   hl_bind
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n
+  isplitl []
+  · iempintro
   isplitr
-  · ipureintro; rfl
+  · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+  iintro %v %hv
+  subst hv
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n + 1
+  isplitl []
+  · iempintro
   isplitr
-  · ipureintro; rfl
+  · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+  iintro %v %hv
+  subst hv
   ipureintro
   rw [Int.add_assoc]
   rfl
@@ -126,14 +121,15 @@ the judgment against `incrSpec incrV ∪ ∅`, where it returns `#(n + 1)`. -/
 theorem incr_step (E' : NSet Nm) (e : Exp) (Q : Val → PROP) :
     (incrSpec incrV).spec (fun a => pwp S d (incrSpec incrV ∪ ∅) ⊥ a.1 a.2.1 a.2.2) E' e Q ⊢
       wpStep S d ∅ (fun a => pwp S d (incrSpec incrV ∪ ∅) ⊥ a.1 a.2.1 a.2.2) (E', e, Q) := by
-  iintro ⟨%n, %he, HQ⟩
-  subst he
+  iintro ⟨%n, -, %he, HQ⟩
+  obtain ⟨rfl, -, -⟩ := he
   iapply wpPre_wpStep
   iapply wpPre_pure_step (e₂ := hl(#n + #1))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
   hl_pures
   hl_value
-  iexact HQ
+  iapply HQ
+  ipureintro; rfl
 
 /-- **The client of `incrV`, closed**: its judgment against `incrSpec incrV` is one against the
 empty specification (`CallSpec.pwp_close`). -/

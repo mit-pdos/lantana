@@ -159,7 +159,6 @@ theorem skip_known : ⊢ L.known ∅ (unitCall L full skipV ()) :=
 theorem run_cell (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢
       L.wp ∅ full hl((!#l) #()) (fun _ => iprop(True)) := by
-  show _ ⊢ pwp L.domain (L.claims.dec (L.known ∅)) ∅ ⊥ (L.mask full) _ _
   iintro #H
   hl_bind
   imod (taskCell L full l).inv_acc (L.known ∅) (sub_full L full hfull _) $$ H
@@ -182,7 +181,6 @@ include T in
 /-- **Allocate a cell, exchange once, run the occupant**, as a weakest precondition at what is
 known. -/
 theorem demo_closed : ⊢ L.wp ∅ full demo (fun _ => iprop(True)) := by
-  show ⊢ pwp L.domain (L.claims.dec (L.known ∅)) ∅ ⊥ (L.mask full) demo _
   unfold demo
   hl_bind
   iapply gwp_alloc
@@ -219,8 +217,7 @@ theorem exchange_safe {S : Signature.{1}} {T : TyOps.{0}} {Mask : Type 1} {B : T
     [Connectives L (Ty.El (T := T))] (full : Mask) (hfull : L.mask full = L.domain) :
     Safe := fun es σ hsteps => by
   have h := demo_closed L full hfull
-  change ⊢ pwp L.domain (L.claims.dec (L.known ∅)) ∅ ⊥ (L.mask full) demo _ at h
-  rw [hfull] at h
+  rw [Level.wp_eq, hfull] at h
   exact (pwp_adequacy_heap (S := L.domain) (d := L.claims.dec (L.known ∅)) (φ := fun _ => True) h
     es σ hsteps).1
 

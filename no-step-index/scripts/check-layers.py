@@ -15,7 +15,8 @@
 #       or Iris.HeapLang*.
 #   R2  No module of ProgramLogic/ reaches a module of HeapLang/ or Iris.HeapLang*.  Every module
 #       of ProgramLogic/ reaches Iris.ProgramLogic.Language, except those of
-#       ProgramLogic/Coinduction/.
+#       ProgramLogic/Coinduction/ and ProgramLogic/Formula/Syntax.lean (the formulas and their
+#       reading at a level, before any claim).
 #   R3  Every module of HeapLang/ reaches Iris.HeapLang*.
 #   R4  No module of Examples/Model/ reaches a language; every module of Examples/ProgramLogic/
 #       does.
@@ -76,13 +77,15 @@ TABLE = {
     "ProgramLogic/Combined": ("combined", {"ProgramLogic/Ranks", "ProgramLogic/Knowledge",
                                            "Model/Combined"}),
     "ProgramLogic/Formula": ("combined", {"ProgramLogic/Combined", "ProgramLogic/Knowledge",
-                                          "Model/InvTower"}),
+                                          "Model/InvTower", "Model/Combined"}),
     "HeapLang": ("ranks", {"Model/Heap", "ProgramLogic/Judgment", "ProgramLogic/Ranks"}),
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),
 }
 # R7: the two root files.
 THEORY = "NoStepIndex.Theory"
+# R2: the modules of ProgramLogic/ outside Coinduction/ that reach no language.
+NO_LANGUAGE = {"NoStepIndex.ProgramLogic.Formula.Syntax"}
 PACKAGE = "NoStepIndex"
 # R6: the two markers, the listed directories of the examples, and the foundation of every module
 # of them (each uses exactly its own).
@@ -304,7 +307,8 @@ for mod in package:
                 bad.append(f"R2: {mod} reaches {m} (HeapLang)")
         if heap:
             bad.append(f"R2: {mod} reaches {heap[0]}")
-        if d != "ProgramLogic/Coinduction" and "Iris.ProgramLogic.Language" not in reach:
+        if (d != "ProgramLogic/Coinduction" and mod not in NO_LANGUAGE
+                and "Iris.ProgramLogic.Language" not in reach):
             bad.append(f"R2: {mod} does not reach Iris.ProgramLogic.Language")
     if d == "HeapLang" and not heap:
         bad.append(f"R3: {mod} does not reach Iris.HeapLang")

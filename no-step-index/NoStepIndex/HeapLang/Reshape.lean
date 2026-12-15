@@ -180,6 +180,7 @@ section reshapeGwp
 variable {X Y : NSet Nm × Exp × (Val → PROP) → PROP} {e r r' : Exp} {ctx : Exp → Exp}
   {φ : Prop} {n : Nat}
 
+omit [BIAffine PROP] in
 /-- Bind at the first redex, at any hypotheses: a coinduction hypothesis usable at once stays
 usable inside an evaluation context. -/
 theorem gwp_bind_reshape [h : Reshape e ctx r] :
@@ -209,6 +210,7 @@ section reshapePwp
 variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e r r' : Exp} {ctx : Exp → Exp}
   {φ : Prop} {n : Nat}
 
+omit [BIAffine PROP] in
 /-- Bind at the first redex with the redex at the empty hypothesis, for a redex proved by a
 specification at `⊥`; `gwp_bind_reshape` keeps the hypotheses. -/
 theorem pwp_bind_reshape [h : Reshape e ctx r] :
