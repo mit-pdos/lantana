@@ -46,7 +46,8 @@ So the level above is at a higher rank.
 | a level above a level | `Level.Above` |
 | the worlds above extend the world of what is known below | `Level.Above.subWorld` |
 | the lower claim above, and its postcondition | `Level.promote`, `Level.Above.post_eq` |
-| import a plain weakest precondition, a known claim | `Level.Above.import_plain`, `Level.Above.import_known` |
+| import a plain weakest precondition | `Level.Above.import_plain` |
+| import a known claim | `Level.Above.import_known` |
 | the imported claim runs | `Level.Above.run` |
 | the level above a level, made from algebras | `Level.above`, `Level.above_above` |
 | a whole mask below is a whole mask above | `Level.above_mask_eq` | -/
