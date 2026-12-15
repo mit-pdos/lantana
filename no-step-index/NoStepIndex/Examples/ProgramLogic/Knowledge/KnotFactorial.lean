@@ -26,9 +26,8 @@ recursion goes through the store: this is Landin's knot.
   mask `below b`, with the postcondition `fun v => ⌜v = #(factorial n)⌝` (`factClaims b`, a family
   of claims at the level `b`: `factClaims_atLevel`). The postcondition says what is returned.
 * The decoder at a knowledge `G` (`cellDec G`): the cell holds a value `f` together with the
-  persistent `∀ n, floor (Rank.succ r) (G (f, n))`, every claim of its content. The floor makes
-  the decoder stratified at every knowledge (`cellDec_stratified`); at the knowledges that fit at
-  `Rank.succ r` it is the identity (`cellDec_factKnow`).
+  persistent `∀ n, G (f, n)`, every claim of its content. At a knowledge that fits at `b` the
+  decoder fits below `b` (`cellDec_decBelow`).
 
 **Partial correctness: the guard.** `isFact r f n` is the claim `(f, n)` of what is known over
 the names below `Rank.succ r` (`factKnow r`, `Claims.known`).
@@ -71,9 +70,9 @@ task `StoredTask.skipV`). No step-index and no later modality appear anywhere.
 
 | Statement | Here |
 |---|---|
+| at a knowledge that fits at `b`, the decoder fits below `b` | `cellDec_decBelow` |
 | the claims `(f, n)`, at the level `b` | `factClaims`, `factClaims_atLevel` |
 | a claim fits at `Rank.succ r`: it is stored in a label of rank `r` | `fits_isFact` |
-| the decoder equation at rank `r` (the floor disappears) | `cellDec_factKnow` |
 | a claim is a closed weakest precondition with its functional postcondition | `isFact_pwp` |
 | read the cell, at any knowledge, at all hypotheses | `gwp_load_cell` |
 | allocate the invariant from claims of its content that use the handle | `cellInv_alloc_fact` |
@@ -82,7 +81,6 @@ task `StoredTask.skipV`). No step-index and no later modality appear anywhere.
 | no thread gets stuck; the main thread returns `#120` if it returns | `main_pwp`, `main_result` |
 | the order of the claims, by the argument, is well founded | `factLt`, `factLt_wf` |
 | a claim of total correctness fits at `Rank.succ r` | `fits_isFactT` |
-| the decoder equation of total correctness at rank `r` | `cellDec_factKnowT` |
 | a claim of total correctness is a closed total weakest precondition | `isFactT_twp` |
 | read the cell, total correctness | `twp_load_cell` |
 | `factV l` computes the factorial (total correctness, the call below) | `fact_isFactT` |
@@ -114,18 +112,19 @@ theorem factorial_succ (n : Nat) : factorial (n + 1) = (n + 1) * factorial n := 
 variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The decoder at the knowledge `G`: the cell `l` holds a value `f` together with the persistent
-claims `(f, n)` for every argument `n`, floored at the successor of the rank of the label (so the
-decoder is stratified for every `G`; at the rank where `G` fits the floor is the identity). (An
-`abbrev`, so that the proof mode sees the existential.) -/
+claims `(f, n)` for every argument `n`. (An `abbrev`, so that the proof mode sees the
+existential.) -/
 abbrev cellDec (G : Val × Nat → TProp I B) : (r : I) → TU (Carrier B (Over TU RegF) r) → TProp I B
-  | r, .cell l => iprop(∃ f : Val, l ↦ f ∗ □ ∀ n : Nat, floor (Rank.succ r) (G (f, n)))
+  | _, .cell l => iprop(∃ f : Val, l ↦ f ∗ □ ∀ n : Nat, G (f, n))
 
-/-- The decoder is stratified at every knowledge: the floor fits. -/
-instance cellDec_stratified (G : Val × Nat → TProp I B) : Stratified (cellDec G) where
-  fits r u := by
+/-- At a knowledge that fits at `b`, the decoder fits below `b`: a cell holds a points-to and
+claims, which fit at `b`. -/
+theorem cellDec_decBelow {G : Val × Nat → TProp I B} {b : I} (hG : FitsAll b G) :
+    DecBelow (dec (cellDec G)) b :=
+  DecBelow.dec_of_fits fun _ u _ => by
     cases u with
-    | cell l => exact Fits.exists fun _ =>
-        (fits_pointsTo _ _ _).sep (Fits.forall fun _ => fits_floor).intuitionistically
+    | cell l => exact Fits.exists fun f =>
+        (fits_pointsTo _ _ _).sep (Fits.forall fun n => hG (f, n)).intuitionistically
 
 variable {N : Name → Prop} {r : I} {l : Loc} {f : Val} {n : Nat}
 
@@ -142,7 +141,7 @@ hypotheses: load the value `f` under the invariant, keep the persistent claims o
 the invariant. -/
 theorem gwp_load_cell {G : Val × Nat → TProp I B} {J : CallSpec (TProp I B) (IName I) Exp Val}
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B} {Φ : Val → TProp I B} :
-    cellInv N r l ∗ (∀ f, □ (∀ n, floor (Rank.succ r) (G (f, n))) -∗ Φ f) ⊢
+    cellInv N r l ∗ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) ⊢
       gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩
   imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
@@ -171,10 +170,10 @@ abbrev factClaims (b : I) :
   post _ c v := iprop(⌜v = hl_val(#(factorial c.2))⌝)
 
 /-- The claims of the level `b` are at the level `b`: world satisfaction over the names below `b` at
-the decoder of every knowledge fits (`fits_wsat`), and so do the heap and the postconditions,
-which are pure. -/
+the decoder of a knowledge that fits at `b` fits (`fits_wsat`, `cellDec_decBelow`), and so do the
+heap and the postconditions, which are pure. -/
 theorem factClaims_atLevel (b : I) : (factClaims (B := B) b).AtLevel b where
-  wsat _ _ := fits_wsat
+  wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
   mask _ := NSet.Subset.refl _
   post _ _ _ _ := fits_pure b _
   state σ := fits_heapInterp b (heapOf σ)
@@ -197,14 +196,6 @@ abbrev factDec (r : I) : Label I B (Over TU RegF) TU → TProp I B := dec (cellD
 a name. -/
 theorem fits_isFact : Fits (Rank.succ r) (isFact (B := B) r f n) :=
   (factClaims_atLevel (Rank.succ r)).fits_known (f, n)
-
-/-- **The decoder equation** at the rank `r`: the cell holds a value `f` and the persistent claims
-that `f` computes the factorial at every argument. -/
-theorem cellDec_factKnow :
-    cellDec (factKnow (B := B) r) r (.cell l) ⊣⊢ iprop(∃ f, l ↦ f ∗ □ ∀ n, isFact r f n) := by
-  show iprop(∃ f, l ↦ f ∗ □ ∀ n, floor (Rank.succ r) (isFact r f n)) ⊣⊢ _
-  simp only [floor_of_fits fits_isFact]
-  exact .rfl
 
 /-- **Use.** A claim is a closed weakest precondition for its call, with its functional
 postcondition, at the decoder of the development, at the level `Rank.succ r`. -/
@@ -252,8 +243,7 @@ theorem fact_isFact : cellInv N r l ⊢ isFact (B := B) r (factV l) n := by
     iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) CallSpec.le_union_left
       (NSet.Subset.refl _) rfl
     isplitl []
-    · iapply floor_elim
-      iapply Hf'
+    · iapply Hf'
     iintro %v %hv
     subst hv
     hl_pures
@@ -279,7 +269,6 @@ theorem knot_isFact : cellInv N r l ⊢ isFact (B := B) r (knotV l) n := by
   iintro %f' #Hf'
   iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) CallSpec.le_union_left
     (NSet.Subset.refl _) rfl
-  iapply floor_elim
   iapply Hf'
 
 /-! ## A closed program: the factorial through the store -/
@@ -295,11 +284,11 @@ theorem cellInv_alloc_fact (hN : NSet.Infinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, isFact (B := B) r f n)) ⊢
       fupd (below (Rank.succ r)) (factDec r) (below (Rank.succ r)) (below (Rank.succ r))
         (cellInv N r l) := by
+  unfold isFact
   iintro ⟨Hl, Hf⟩
   iapply invU_alloc_self (GF := Over TU RegF) (U := TU) (D := cellDec (factKnow r))
     (CellLabel.cell l) hN (nspace_subset_below (Rank.lt_succ r))
   iintro #Hinv
-  iapply cellDec_factKnow.2
   iexists f
   isplitl [Hl]
   · iexact Hl
@@ -339,7 +328,6 @@ theorem main_pwp (hN : NSet.Infinite N) :
   isplitl []
   · iapply isFact_pwp (n := 5)
     unfold isFact
-    iapply floor_elim
     iapply Hf
   iintro %v %hv
   ipureintro
@@ -380,13 +368,6 @@ abbrev factDecT (r : I) : Label I B (Over TU RegF) TU → TProp I B := dec (cell
 theorem fits_isFactT : Fits (Rank.succ r) (isFactT (B := B) r f n) :=
   (factClaims_atLevel (Rank.succ r)).fits_tknown (f, n)
 
-/-- **The decoder equation** of total correctness at the rank `r`. -/
-theorem cellDec_factKnowT :
-    cellDec (factKnowT (B := B) r) r (.cell l) ⊣⊢ iprop(∃ f, l ↦ f ∗ □ ∀ n, isFactT r f n) := by
-  show iprop(∃ f, l ↦ f ∗ □ ∀ n, floor (Rank.succ r) (isFactT r f n)) ⊣⊢ _
-  simp only [floor_of_fits fits_isFactT]
-  exact .rfl
-
 /-- **Use.** A claim of total correctness is a closed total weakest precondition for its call,
 with its functional postcondition, at the decoder of the development, at the level
 `Rank.succ r`: the order by the argument is well founded (`Claims.tknown_twp`). -/
@@ -397,7 +378,7 @@ theorem isFactT_twp :
 
 /-- **Reading the cell**, total correctness, at the decoder of any knowledge `G`. -/
 theorem twp_load_cell {G : Val × Nat → TProp I B} {Φ : Val → TProp I B} :
-    cellInv N r l ∗ (∀ f, □ (∀ n, floor (Rank.succ r) (G (f, n))) -∗ Φ f) ⊢
+    cellInv N r l ∗ (∀ f, □ (∀ n, G (f, n)) -∗ Φ f) ⊢
       twp (below (Rank.succ r)) (dec (cellDec G)) (below (Rank.succ r)) hl(!#l) Φ := by
   iintro ⟨#Hinv, HΦ⟩
   imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
@@ -441,7 +422,6 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT (B := B) r (factV l) n := by
     iapply twp_wand
     isplitl []
     · iapply hrun (f', k) (Nat.lt_succ_self k)
-      iapply floor_elim
       iapply Hf'
     iintro %v %hv
     subst hv
@@ -456,11 +436,11 @@ theorem cellInv_alloc_factT (hN : NSet.Infinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, isFactT (B := B) r f n)) ⊢
       fupd (below (Rank.succ r)) (factDecT r) (below (Rank.succ r)) (below (Rank.succ r))
         (cellInv N r l) := by
+  unfold isFactT
   iintro ⟨Hl, Hf⟩
   iapply invU_alloc_self (GF := Over TU RegF) (U := TU) (D := cellDec (factKnowT r))
     (CellLabel.cell l) hN (nspace_subset_below (Rank.lt_succ r))
   iintro #Hinv
-  iapply cellDec_factKnowT.2
   iexists f
   isplitl [Hl]
   · iexact Hl
@@ -500,7 +480,6 @@ theorem main_twp (hN : NSet.Infinite N) :
   isplitl []
   · iapply isFactT_twp (n := 5)
     unfold isFactT
-    iapply floor_elim
     iapply Hf
   iintro %v %hv
   ipureintro

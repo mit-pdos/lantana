@@ -46,11 +46,12 @@ all hypotheses:
 **The greatest fixed point.** The closure is weakly compatible with the step
 (`wpClo_wcompatible`), so at the empty hypotheses the weakest precondition is the greatest fixed
 point of the step (`pwp_eq_gfp`), with no hypothesis usable at once it unfolds to one step
-(`pwp_unfold`), and a value has its postcondition (`pwp_value_inv`). Against the empty interface
-at the empty hypothesis it is a fixed point of the step functional of the program alone
-(`pwp_empty_fp`), so the laws `wpPre_fp_*` hold of it: adequacy is proved from them
-(`ProgramLogic/Judgment/Adequacy.lean`), and so is the rule of atomic expressions (`gwp_atomic`).
-The rule of a call is `CallSpec.gwp_call_le` (`ProgramLogic/Judgment/Call.lean`).
+(`pwp_unfold`), so the continuation of an expression that is not a value may use the guarded
+hypothesis at once (`gwp_bind_guarded`), and a value has its postcondition (`pwp_value_inv`).
+Against the empty interface at the empty hypothesis it is a fixed point of the step functional of
+the program alone (`pwp_empty_fp`), so the laws `wpPre_fp_*` hold of it: adequacy is proved from
+them (`ProgramLogic/Judgment/Adequacy.lean`), and so is the rule of atomic expressions
+(`gwp_atomic`). The rule of a call is `CallSpec.gwp_call_le` (`ProgramLogic/Judgment/Call.lean`).
 
 **`pwp`.** Its own rules: a coinduction hypothesis becomes usable at once (`gwp_of_pwp`), a
 weakest precondition at the empty hypothesis is one at every hypothesis (`pwp_of_bot`, with
@@ -217,7 +218,8 @@ theorem gwp_bind_wand (ctx : Expr → Expr) [Context ctx] :
     (bindClo_wpClo (S := S) (d := d) _).trans <| Lattice.clo_gpaco_le wpClo_monotone (E, ctx e, Φ)
 
 /-- Bind: the weakest precondition of an expression in an evaluation context, from that of the
-expression with the context's weakest precondition as its postcondition. -/
+expression with the context's weakest precondition as its postcondition. The continuation is at
+the hypotheses of the conclusion; at the guarded hypothesis, `gwp_bind_guarded`. -/
 theorem gwp_bind (ctx : Expr → Expr) [Context ctx] :
     gwp S d J r g E e (fun v => gwp S d J r g E (ctx (ofVal v)) Φ) ⊢
       gwp S d J r g E (ctx e) Φ := by
@@ -375,7 +377,7 @@ end gwp
 The closure is weakly compatible with the step (`wpClo_wcompatible`), so the weakest
 precondition at the empty hypotheses is the greatest fixed point of the step (`pwp_eq_gfp`), and
 with no hypothesis usable at once it is one step into `gwp` at the guarded hypothesis
-(`pwp_unfold`). -/
+(`pwp_unfold`): so bind may continue at the guarded hypothesis (`gwp_bind_guarded`). -/
 
 omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The empty hypothesis is the least family. -/
@@ -385,7 +387,7 @@ theorem noHyp_eq_bot : (noHyp : NSet Nm × Expr × (Val → PROP) → PROP) = La
 section gfp
 
 variable {X r g : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet Nm} {e : Expr} {v : Val}
-  {Φ : Val → PROP}
+  {Φ Ψ : Val → PROP}
 
 /-- At the empty hypotheses the weakest precondition is the greatest fixed point of the step. -/
 theorem pwp_eq_gfp : (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) = Lattice.gfp (wpStep S d J) := by
@@ -409,6 +411,40 @@ theorem pwp_value_inv : pwp S d J X E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v
   refine (pwp_unfold.1.trans wpStep_elim).trans ((fupd_mono (or_elim ?_ ?_)).trans fupd_trans)
   · exact (BiEntails.of_eq (wpPre_of_toVal_some (toVal_coe v))).1
   · exact CallSpec.call_not_value.trans false_elim
+
+/-- **Bind with a guarded continuation.** An expression `e` that is not a value, in an evaluation
+context: its weakest precondition with no hypothesis usable at once unfolds to a step (of the
+program or a call, `pwp_unfold`), which is a step of `ctx e`, so the continuation may use the
+guarded hypothesis `g` at once. `gwp_bind` leaves the continuation at the hypotheses of the
+conclusion; this rule is needed when a coinduction reaches its back edge right after `e` returns,
+with no step of the context between (in HeapLang a pure step always follows the return). -/
+theorem gwp_bind_guarded (ctx : Expr → Expr) [Context ctx] (he : toVal e = none) :
+    gwp S d J ⊥ g E e Ψ ∗ (∀ v, Ψ v -∗ gwp S d J g g E (ctx (ofVal v)) Φ) ⊢
+      gwp S d J r g E (ctx e) Φ := by
+  -- The step of `e` continues in `gwp` at `(g, g)`, where bind (`gwp_bind_wand`) holds.
+  have hW : ∀ e₂, iprop(gwp S d J g g E e₂ Ψ ∗ ∀ v, Ψ v -∗ gwp S d J g g E (ctx (ofVal v)) Φ) ⊢
+      gwp S d J g g E (ctx e₂) Φ := fun _ => gwp_bind_wand ctx
+  refine Entails.trans ?_ gwp_step
+  iintro ⟨H, HK⟩
+  icases (pwp_unfold (X := g)).1 $$ H with H
+  icases wpStep_elim $$ H with H
+  rw [wpStep_eq]
+  imod H
+  imodintro
+  icases H with (H | H)
+  · ileft
+    iapply wpPre_bind ctx (W := fun a => gwp S d J g g a.1 a.2.1 a.2.2)
+      (W' := fun a => gwp S d J g g a.1 a.2.1 a.2.2) (fun _ _ _ => .rfl) he
+      (NSet.Subset.refl E) hW fun _ _ => .rfl
+    isplitl [H]
+    · iexact H
+    · iexact HK
+  · iright
+    iapply J.call_bind ctx (W := fun a => gwp S d J g g a.1 a.2.1 a.2.2)
+      (W' := fun a => gwp S d J g g a.1 a.2.1 a.2.2) (NSet.Subset.refl E) hW fun _ => .rfl
+    isplitl [H]
+    · iexact H
+    · iexact HK
 
 end gfp
 

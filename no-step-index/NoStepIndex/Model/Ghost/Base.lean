@@ -25,17 +25,8 @@ section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
-/-- The base is a component of the world. -/
-@[instance_reducible] def Component.base : Component B (World I B GF) where
-  inj := World.base
-  inj_op b b' := (World.base_op b b').symm
-  inj_unit := World.base_unit
-  valid_inj_iff := World.base_valid_iff
-  ord_of_inj_ord h := h.1
-  inj_updV h := fun z hz =>
-    let ⟨b', hP, hb'⟩ := h z.1 hz.1
-    ⟨World.base b', ⟨b', rfl, hP⟩, hb', fun s => hz.2 s⟩
-  coreId_inj _ _ := ⟨by rw [World.pcore_eq, World.base_core, core_eqv_self]⟩
+/-- The base is a component of the world: the left factor of the product. -/
+@[instance_reducible] def Component.base : Component B (World I B GF) := Component.left
 
 /-- Ownership of the base `b`. -/
 abbrev ownBase (b : B) : IProp I B GF := ownOf Component.base b

@@ -15,7 +15,7 @@ and any ghost state `GF` that has invariants over a signature `U` (`InvIn GF U`)
 
 * `pwp_adequacy_heap`: a judgment over any domain `S`, at any decoder `d`, at the mask `S`; the
   initial base is the authority of the empty heap, `(HeapCam.auth (heapOf default), unit)`
-  (`pwp_adequacy`, at the initial world of the tower, `initW_holds`);
+  (`pwp_adequacy`, at the initial world of the tower, `initial_ownBase`);
 * `twp_total_heap`: the same for the total weakest precondition: the run of `e` from the empty
   heap terminates (`twp_total`).
 
@@ -66,7 +66,7 @@ theorem pwp_adequacy_heap {S : NSet (IName I)}
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : HeapCam Loc (Option Val) × G) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
-  pwp_adequacy (initW_holds hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
+  pwp_adequacy (initial_ownBase hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
     es' σ' hsteps
 
 /-- **Termination from the empty heap, over any domain.** A closed total weakest precondition
@@ -78,7 +78,7 @@ theorem twp_total_heap {S : NSet (IName I)}
     Relation.StronglyNormalizing ErasedStep ([e], (default : State)) :=
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : HeapCam Loc (Option Val) × G) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
-  twp_total (initW_holds hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
+  twp_total (initial_ownBase hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
 
 end
 

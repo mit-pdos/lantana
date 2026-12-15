@@ -34,8 +34,8 @@ side (world satisfaction and masked updates over the names below `b` fit at `b`,
 * rank inference (`HasRank`, `Model/Tower/HasRank.lean`) for weakest preconditions over
   `below a`: the rank found is the maximum of `a`, of the rank of the program parameters
   (`ProgramRank`) and of the rank of the postcondition, provided the mask is below `a`
-  (`MaskBelow`) and, for `pwp`, the interface preserves fitting at the rank found
-  (`HasRank.pwp_iface`, `HasRank.twp`).
+  (`MaskBelow`), the decoder fits below `a` (`DecBelow`) and, for `pwp`, the interface preserves
+  fitting at the rank found (`HasRank.pwp`, `HasRank.twp`).
 
 So a weakest precondition over the names below `b` can be stored in an invariant at `b` or
 above. -/
@@ -215,41 +215,42 @@ class ProgramRank (I : Type u) [Rank I] (B : Type v) [UCMRA B]
 
 namespace HasRank
 
-variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {a r s t t' : I} {E : NSet (IName I)}
+variable {d : Label I B GF U → IProp I B GF} {a r s t t' : I} {E : NSet (IName I)}
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B GF) State Val] {e : Expr} {Φ : Val → IProp I B GF}
 
 variable {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 
-/-- A weakest precondition at the empty hypothesis over the names below `a` with a mask below `a`,
-against an interface that preserves fitting at the rank found (the empty interface:
-`CallSpec.FitsAt.empty`), has the rank of the maximum of `a`, the rank of the program parameters and
-the rank of the postcondition. -/
-instance pwp_iface [Stratified D] [ProgramRank I B GF State Val s]
+/-- A weakest precondition at the empty hypothesis over the names below `a`, at a decoder that fits
+below `a`, with a mask below `a`, against an interface that preserves fitting at the rank found
+(the empty interface: `CallSpec.FitsAt.empty`), has the rank of the maximum of `a`, the rank of the
+program parameters and the rank of the postcondition. -/
+instance pwp [DecBelow d a] [ProgramRank I B GF State Val s]
     [∀ v, HasRank (Φ v) r] [MaskBelow E a] [e₁ : RankEq (max s r) t']
     [e₂ : RankEq (max a t') t] [J.FitsAt t] :
-    HasRank (NoStepIndex.pwp (below a) (dec D) J ⊥ E e Φ) t := by
+    HasRank (NoStepIndex.pwp (below a) d J ⊥ E e Φ) t := by
   obtain ⟨rfl⟩ := e₁
   obtain ⟨rfl⟩ := e₂
   have ha : a ≤ max a (max s r) := Std.left_le_max
   have hs : s ≤ max a (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
   have hr : r ≤ max a (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
-  exact ⟨fits_pwp_of (fits_wsat_of (below_mono ha)) (below_mono ha)
+  exact ⟨fits_pwp_of (fits_wsat.mono ha) (below_mono ha)
     (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
     (fun v => (ProgramRank.fits_forkPost v).mono hs) ‹_›
     (MaskBelow.mono ha) (fun v => fits_of_le hr)⟩
 
-/-- A total weakest precondition over the names below `a` with a mask below `a` has the rank of the
-maximum of `a`, the rank of the program parameters and the rank of the postcondition. -/
-instance twp [Stratified D] [ProgramRank I B GF State Val s] [∀ v, HasRank (Φ v) r]
+/-- A total weakest precondition over the names below `a`, at a decoder that fits below `a`, with a
+mask below `a`, has the rank of the maximum of `a`, the rank of the program parameters and the rank
+of the postcondition. -/
+instance twp [DecBelow d a] [ProgramRank I B GF State Val s] [∀ v, HasRank (Φ v) r]
     [MaskBelow E a] [e₁ : RankEq (max s r) t'] [e₂ : RankEq (max a t') t] :
-    HasRank (NoStepIndex.twp (below a) (dec D) E e Φ) t := by
+    HasRank (NoStepIndex.twp (below a) d E e Φ) t := by
   obtain ⟨rfl⟩ := e₁
   obtain ⟨rfl⟩ := e₂
   have ha : a ≤ max a (max s r) := Std.left_le_max
   have hs : s ≤ max a (max s r) := Std.le_trans Std.left_le_max Std.right_le_max
   have hr : r ≤ max a (max s r) := Std.le_trans Std.right_le_max Std.right_le_max
-  exact ⟨fits_twp_of (fits_wsat_of (below_mono ha)) (below_mono ha)
+  exact ⟨fits_twp_of (fits_wsat.mono ha) (below_mono ha)
     (fun σ => (ProgramRank.fits_stateInterp σ).mono hs)
     (fun v => (ProgramRank.fits_forkPost v).mono hs) (MaskBelow.mono ha)
     (fun v => fits_of_le hr)⟩

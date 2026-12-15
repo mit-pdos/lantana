@@ -25,9 +25,8 @@ their world: `Examples/Model/Limits/WorldUpdate.lean`; `docs/consistent-knowledg
 it is not solved. Instead:
 
 * the decoder is a function of a *knowledge* `G : Val → TProp I B` (`cellDec G`): the cell holds
-  a value `t` and the persistent `□ floor (Rank.succ r) (G t)`. The floor makes `cellDec G`
-  stratified at every knowledge (`cellDec_stratified`); at a knowledge that fits at
-  `Rank.succ r` it is the identity;
+  a value `t` and the persistent `□ G t`. At a knowledge that fits at `b` the decoder fits below
+  `b` (`cellDec_decBelow`): what world satisfaction over the names below `b` asks of it;
 * a claim is a value `t`, about the call `t #()` at the mask `below b`, with the postcondition
   `True` (`tasks b`, a family of claims at the level `b`: `tasks_atLevel`);
 * `isTask r` is what is known over the names below `Rank.succ r` (`Claims.known`): the values
@@ -35,10 +34,9 @@ it is not solved. Instead:
   generates). Since the claims are at the level
   `Rank.succ r`, every global knowledge fits at `Rank.succ r` (`Claims.AtLevel.fits_global`), and
   so does what is known (`fits_isTask`, by `Claims.AtLevel.fits_known`): it is the meaning of a
-  name of rank `r`, the floor leaves the decoder of the development
-  `taskDec r := dec (cellDec (isTask r))` (`cellDec_isTask`), and a task is a closed weakest
-  precondition at that decoder, at the level `Rank.succ r` (`isTask_pwp`, from
-  `Claims.known_pwp`, with no hypothesis).
+  name of rank `r` at the decoder of the development `taskDec r := dec (cellDec (isTask r))`,
+  and a task is a closed weakest precondition at that decoder, at the level `Rank.succ r`
+  (`isTask_pwp`, from `Claims.known_pwp`, with no hypothesis).
 
 A proof that a value is a task is parametric in the global knowledge `G`
 (`Claims.known_intro_pure_step`; for a task that uses itself, `Claims.known_fix_pure_step`):
@@ -49,8 +47,8 @@ what the cell holds as a task (`run_cell_pwp`): no interface is closed by hand. 
 
 | Statement | Here |
 |---|---|
+| at a knowledge that fits at `b`, the decoder fits below `b` | `cellDec_decBelow` |
 | a task fits at `Rank.succ r`: it is stored in a label of rank `r` | `fits_isTask` |
-| the decoder equation at rank `r` (the floor disappears) | `cellDec_isTask` |
 | a task is a closed weakest precondition at the level `Rank.succ r` | `isTask_pwp` |
 | introduction after a pure step, parametric in the knowledge | `Claims.known_intro_pure_step` |
 | the same for a claim that uses itself | `Claims.known_fix_pure_step` |
@@ -75,8 +73,7 @@ what the cell holds as a task (`run_cell_pwp`): no interface is closed by hand. 
 * `storeSelf_isTask`: the task `storeSelfV l` stores itself into the cell. To close the invariant
   after the store it needs `G (storeSelfV l)` for the knowledge `G` it is proved against: the
   claim being proved. Coinduction for one claim (`Claims.known_fix_pure_step`) gives it from the
-  handle, persistent; the floor is the identity at `G`, which fits as every global knowledge
-  does (`Claims.AtLevel.fits_global`).
+  handle, persistent.
 * `main_pwp`: allocate the cell holding `skipV`, allocate the invariant from `□ isTask r skipV`,
   store the knot (the closure value that the program builds is `knotV l` up to unfolding:
   `knotV_def`), then load the cell and run it, a loop through the store. `main_safe` is the
@@ -117,17 +114,17 @@ abbrev TProp (I : Type) [Rank I] (B : Type) [UCMRA B] : Type := IProp I B (Over 
 variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The decoder at the knowledge `G`: the cell `l` holds a value `t` together with a persistent
-claim of `t`, floored at the successor of the rank of the label (so the decoder is stratified for
-every `G`; at the rank where `G` fits the floor is the identity). (An `abbrev`, so that the proof
-mode sees the existential.) -/
+claim of `t`. (An `abbrev`, so that the proof mode sees the existential.) -/
 abbrev cellDec (G : Val → TProp I B) : (r : I) → TU (Carrier B (Over TU RegF) r) → TProp I B
-  | r, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ floor (Rank.succ r) (G t))
+  | _, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
-/-- The decoder is stratified at every knowledge: the floor fits. -/
-instance cellDec_stratified (G : Val → TProp I B) : Stratified (cellDec G) where
-  fits r u := by
+/-- At a knowledge that fits at `b`, the decoder fits below `b`: a cell holds a points-to and a
+claim, which fit at `b`. -/
+theorem cellDec_decBelow {G : Val → TProp I B} {b : I} (hG : FitsAll b G) :
+    DecBelow (dec (cellDec G)) b :=
+  DecBelow.dec_of_fits fun _ u _ => by
     cases u with
-    | cell l => exact Fits.exists fun _ => (fits_pointsTo _ _ _).sep fits_floor.intuitionistically
+    | cell l => exact Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
 
 omit [HeapIn Loc (Option Val) B] in
 /-- The invariant of the cell `l`: the name `cell l` at the rank `r`, in the namespace `N`. -/
@@ -166,9 +163,10 @@ abbrev tasks (b : I) : Claims (TProp I B) (IName I) (Label I B (Over TU RegF) TU
   post _ _ _ := iprop(True)
 
 /-- The claims of the level `b` are at the level `b`: world satisfaction over the names below `b` at
-the decoder of every knowledge fits (`fits_wsat`), and so do the heap and the postconditions. -/
+the decoder of a knowledge that fits at `b` fits (`fits_wsat`, `cellDec_decBelow`), and so do the
+heap and the postconditions. -/
 theorem tasks_atLevel (b : I) : (tasks (B := B) b).AtLevel b where
-  wsat _ _ := fits_wsat
+  wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
   mask _ := NSet.Subset.refl _
   post _ _ _ _ := fits_true b
   state σ := fits_heapInterp b (heapOf σ)
@@ -185,18 +183,6 @@ a name. -/
 theorem fits_isTask : Fits (Rank.succ r) (isTask (B := B) r t) :=
   (tasks_atLevel (Rank.succ r)).fits_known t
 
-/-- The floor at `Rank.succ r` of a task of the rank `r` is the task. -/
-theorem isTask_floor : floor (Rank.succ r) (isTask (B := B) r t) = isTask r t :=
-  floor_of_fits fits_isTask
-
-/-- **The decoder equation** at the rank `r`: the cell holds a value and the persistent claim
-that it is a task. -/
-theorem cellDec_isTask :
-    cellDec (isTask (B := B) r) r (.cell l) ⊣⊢ iprop(∃ t, l ↦ t ∗ □ isTask r t) := by
-  show iprop(∃ t, l ↦ t ∗ □ floor (Rank.succ r) (isTask r t)) ⊣⊢ _
-  simp only [isTask_floor]
-  exact .rfl
-
 /-- **Use.** A task is a closed weakest precondition for its call, at the decoder of the
 development, at the level `Rank.succ r`, which opens the invariants of rank `r`. -/
 theorem isTask_pwp :
@@ -208,7 +194,7 @@ theorem isTask_pwp :
 
 /-- **Running the content of the cell**, at the decoder of a knowledge `G` whose claims are run
 against `J` at the hypotheses `r'`, `g'`: load the value `t` under the invariant, keep the
-persistent `□ floor (Rank.succ r) (G t)`, close the invariant, and run the claim. -/
+persistent `□ G t`, close the invariant, and run the claim. -/
 theorem gwp_run_cell_of {G : Val → TProp I B} {J : CallSpec (TProp I B) (IName I) Exp Val}
     {r' g' : NSet (IName I) × Exp × (Val → TProp I B) → TProp I B}
     (hrun : ∀ t, G t ⊢ gwp (below (Rank.succ r)) (dec (cellDec G)) J r' g' (below (Rank.succ r))
@@ -228,7 +214,6 @@ theorem gwp_run_cell_of {G : Val → TProp I B} {J : CallSpec (TProp I B) (IName
     · iexact Ht
   imodintro
   iapply hrun
-  iapply floor_elim
   iexact Ht
 
 /-- **Running the content of the cell**, at the decoder of any knowledge `G`, against any
@@ -254,8 +239,8 @@ theorem run_cell_pwp :
 theorem cellInv_alloc_task {w : Val} {E : NSet (IName I)} (hN : NSet.Infinite N) :
     iprop(l ↦ w ∗ □ isTask (B := B) r w) ⊢
       fupd (below (Rank.succ r)) (taskDec r) E E (cellInv N r l) :=
-  (exists_intro (Ψ := fun t => iprop(l ↦ t ∗ □ isTask r t)) w).trans <|
-    cellDec_isTask.2.trans (cellInv_alloc hN (nspace_subset_below (Rank.lt_succ r)))
+  (exists_intro (Ψ := fun t => iprop(l ↦ t ∗ □ isTask r t)) w).trans
+    (cellInv_alloc hN (nspace_subset_below (Rank.lt_succ r)))
 
 /-- **Storing a task** into the cell, at the decoder of the development, at all hypotheses: open
 the invariant around the store, and close it with the stored value and its claim. -/
@@ -269,8 +254,7 @@ theorem gwp_store_task {w : Val} {J : CallSpec (TProp I B) (IName I) Exp Val}
   iapply gwp_store $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
-  · iapply cellDec_isTask.2
-    iexists w
+  · iexists w
     isplitl [Hl]
     · iexact Hl
     · iexact Hw
@@ -304,16 +288,10 @@ theorem knot_isTask : cellInv N r l ⊢ isTask (B := B) r (knotV l) :=
 /-- **The self-storing task is a task**, from the handle of the cell, by coinduction for one claim
 (`Claims.known_fix_pure_step`): after the β-step it stores itself into the cell, and the claim
 needed to close the invariant is the one being proved, at the knowledge `G` it is proved
-against, persistent because the handle is, and its own floor because `G` fits. -/
+against, persistent because the handle is. -/
 theorem storeSelf_isTask : cellInv N r l ⊢ isTask (B := B) r (storeSelfV l) := by
   refine (tasks (Rank.succ r)).known_fix_pure_step (e' := hl(#l ← v(&(storeSelfV l))))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG hP => ?_
-  have hG' : cellInv N r l ⊢ iprop(□ floor (Rank.succ r) (G (storeSelfV l))) := by
-    rw [floor_of_fits ((tasks_atLevel (Rank.succ r)).fits_global hG _)]
-    iintro #Hinv
-    imodintro
-    iapply hP
-    iexact Hinv
+    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hP => ?_
   iintro #Hinv
   imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
     (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩
@@ -323,7 +301,8 @@ theorem storeSelf_isTask : cellInv N r l ⊢ isTask (B := B) r (storeSelfV l) :=
   · iexists storeSelfV l
     isplitl [Hl]
     · iexact Hl
-    · iapply hG'
+    · imodintro
+      iapply hP
       iexact Hinv
   imodintro
   itrivial

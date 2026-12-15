@@ -14,7 +14,9 @@ decoder `d` and the heap interface: no model is needed. The partial weakest prec
 3. `countdown_twp`: a loop that counts a cell down to zero, under `twp`, by induction on the
    initial value;
 4. `par_pwp`: a cell shared with a forked thread through an invariant (`Model/Inv/Invariants.lean`),
-   opened around atomic steps; the value the main thread reads is one of the two written. -/
+   opened around atomic steps; the value the main thread reads is one of the two written;
+5. `stored_update_run`: an invariant whose label names its own name (`inv_alloc_dep`) stores an
+   update at the mask without that name, which runs while the invariant is open. -/
 
 namespace NoStepIndex
 namespace Basics.HeapLangBasic
@@ -202,6 +204,42 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
     rcases hn with rfl | rfl
     · exact Or.inl rfl
     · exact Or.inr rfl
+
+/-! ## 5. An invariant whose label names its own name
+
+The registry is arbitrary. The label of the invariant depends on the name `k` it is registered
+at (`c k`), and the decoder reads it as an update of `P` into `Q` stored at the mask `E ∖ {k}`
+(`hc`): the update may open every invariant of `E` but its own, its siblings in `N` included.
+Allocation chooses the name first and asks for the body at that name (`inv_alloc_dep`); opening
+the invariant at its name (`inv_acc_raw`) leaves the mask `E ∖ {k}`, at which the stored update
+runs. -/
+
+omit [HeapG PROP Loc (Option Val)] in
+/-- Store the update in the invariant of its own name, open the invariant and run the update
+while it is open. -/
+theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : NSet.Subset N S)
+    (hNE : NSet.Subset N E)
+    (hc : ∀ k, d (c k) ⊣⊢ iprop(□ (P -∗ fupd S d (NSet.diff E (NSet.single k))
+      (NSet.diff E (NSet.single k)) Q)))
+    (hfresh : ∀ ls : List Nm, ∃ k, k ∉ ls ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c k)) :
+    □ (∀ k, P -∗ fupd S d (NSet.diff E (NSet.single k)) (NSet.diff E (NSet.single k)) Q) ∗ P ⊢
+      fupd S d E E Q := by
+  iintro ⟨#Hupd, HP⟩
+  imod inv_alloc_dep c hfresh $$ [] with ⟨%k, %hk, #Ht⟩
+  · iintro %k %_ _
+    iapply (hc k).2
+    imodintro
+    iintro HP
+    iapply Hupd
+    iexact HP
+  imod inv_acc_raw (d := d) (hNS k hk) (hNE k hk) $$ Ht with ⟨Hd, Hclose⟩
+  icases (hc k).1 $$ Hd with #Hd
+  imod Hd $$ HP with HQ
+  imod Hclose $$ [Hd]
+  · iapply (hc k).2
+    iexact Hd
+  imodintro
+  iexact HQ
 
 end Basics.HeapLangBasic
 end NoStepIndex

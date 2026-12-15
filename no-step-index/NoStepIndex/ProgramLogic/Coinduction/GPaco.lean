@@ -10,11 +10,13 @@ of *The Power of Parameterization in Coinductive Proof* (Def. 1, Thm. 4). Rules:
 `gpaco_bot : gpaco F clo ⊥ ⊥ = gfp F`, and with no hypothesis usable at once `gpaco` is one step
 (`gpaco_bot_eq_step : gpaco F clo ⊥ g = F (gupaco F clo g)`).
 
-Simulation at the identity: a `gpaco` is below another when one step of the first is below the
-second (`gpaco_le_gpaco`), and at the empty hypotheses it is enough that one step *from the first
-`gpaco` itself* is, with no compatibility of the closure with the step
-(`gpaco_bot_le_gpaco_bot_of_apply_le`, the closing theorem of the program logic;
-`docs/consistent-knowledge.md`, §1.6). -/
+Simulation along an adjunction: the image of a `gpaco` along a map with a right adjoint that
+maps the closure into the closure of another lattice is below a `gpaco` there when the image of
+one step is (`gpaco_sim`), and at the empty hypotheses it is enough that the image of one step
+*from the first `gpaco` itself* is, with no compatibility of the closure with the step
+(`gpaco_bot_sim`). At the identity they are `gpaco_le_gpaco` and
+`gpaco_bot_le_gpaco_bot_of_apply_le`, the closing theorem of the program logic
+(`docs/consistent-knowledge.md`, §1.6). -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -229,56 +231,108 @@ theorem gpaco_bot_eq_step (hF : Monotone F) (hc : WCompatible F clo) {g : L} :
 
 end Compatible
 
-/-! ## Simulation at the identity -/
+/-! ## Simulation along an adjunction
+
+A judgment carried to another complete lattice along a map `ρ : L₁ → L₂` with a right adjoint
+`ρ'` (`ρ x ≤ y ↔ x ≤ ρ' y`) that maps the closure `clo₁` into the closure `clo₂`: into another
+language (the image along a compiler, whose right adjoint is precomposition), another type of
+propositions, or along a map of families that is not the identity. From another `gpaco`, one step
+of `F₁` from every `x` is simulated (`gpaco_sim`); from a `gpaco` at the empty hypotheses, one
+step from that `gpaco` itself, and the closure need not be compatible with the step
+(`gpaco_bot_sim`). -/
 
 section Simulation
-variable {F F₁ F₂ clo clo₁ clo₂ : L → L} {r₁ g₁ r₂ g₂ : L}
+variable {L₁ L₂ : Type _} [CompleteLattice L₁] [CompleteLattice L₂] {F₁ clo₁ : L₁ → L₁}
+  {F₂ clo₂ : L₂ → L₂} {ρ : L₁ → L₂} {ρ' : L₂ → L₁} {r₁ g₁ : L₁} {r₂ g₂ : L₂}
 
-/-- **Simulation between two `gpaco`s.** If the closure `clo₁` is below `clo₂` (`hclo`) and one
-step of `F₁` from any `x` is below `gpaco F₂ clo₂ r₂ x` (`hstep`), then `gpaco F₁ clo₁ r₁ g₁` is
-below `gpaco F₂ clo₂ r₂ g₂` when `r₁` is (`hr`) and `g₁` is below `g₂` (`hg`). The target is
-`clo₂`-closed, so it is enough to bound `r₁` and the parameterized fixed point inside
-`gpaco F₁ clo₁ r₁ g₁`; the latter by `gpaco_cofix` with it as the candidate, and
-`gpaco_gpaco`. -/
-theorem gpaco_le_gpaco (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
-    (hclo : ∀ x, clo₁ x ≤ clo₂ x) (hstep : ∀ x, F₁ x ≤ gpaco F₂ clo₂ r₂ x)
-    (hr : r₁ ≤ gpaco F₂ clo₂ r₂ g₂) (hg : g₁ ≤ g₂) : gpaco F₁ clo₁ r₁ g₁ ≤ gpaco F₂ clo₂ r₂ g₂ := by
-  have hP : pgfp (fun x => F₁ (rclo clo₁ x)) (g₁ ⊔ r₁) ≤ gpaco F₂ clo₂ r₂ g₂ := by
+/-- Along an adjunction `ρ x ≤ y ↔ x ≤ ρ' y` whose left adjoint maps `clo₁` into `clo₂`, the
+closure `rclo clo₁ y` is below the right adjoint of every `clo₂`-closed `Z` that `y` is below. -/
+theorem rclo_le_of_adjoint (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo₂ : Monotone clo₂)
+    (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x)) {y : L₁} {Z : L₂} (hZ : clo₂ Z ≤ Z) (hy : y ≤ ρ' Z) :
+    rclo clo₁ y ≤ ρ' Z :=
+  rclo_ind hy <| (hρ _ Z).1 <|
+    le_trans (hclo _) (le_trans (hclo₂ ((hρ _ _).2 (le_refl _))) hZ)
+
+/-- **Simulation between two `gpaco`s.** Along an adjunction `ρ x ≤ y ↔ x ≤ ρ' y` whose left
+adjoint maps the closure `clo₁` into `clo₂` (`hclo`) and one step of `F₁` from any `x` into
+`gpaco F₂ clo₂ r₂ (ρ x)` (`hstep`), the image of `gpaco F₁ clo₁ r₁ g₁` is below
+`gpaco F₂ clo₂ r₂ g₂` when the image of `r₁` is (`hr`) and the image of `g₁` is below `g₂`
+(`hg`). The target is `clo₂`-closed, so it is enough to bound the images of `r₁` and of the
+parameterized fixed point inside `gpaco F₁ clo₁ r₁ g₁`; the latter by `gpaco_cofix` with that
+image as the candidate, and `gpaco_gpaco`. -/
+theorem gpaco_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
+    (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x))
+    (hstep : ∀ x, ρ (F₁ x) ≤ gpaco F₂ clo₂ r₂ (ρ x))
+    (hr : ρ r₁ ≤ gpaco F₂ clo₂ r₂ g₂) (hg : ρ g₁ ≤ g₂) :
+    ρ (gpaco F₁ clo₁ r₁ g₁) ≤ gpaco F₂ clo₂ r₂ g₂ := by
+  have hP : ρ (pgfp (fun x => F₁ (rclo clo₁ x)) (g₁ ⊔ r₁)) ≤ gpaco F₂ clo₂ r₂ g₂ := by
     refine gpaco_cofix hF₂ hclo₂ fun g' hg' hl => ?_
-    refine le_trans (le_of_eq (pgfp_unfold (monotone_apply_rclo hF₁) _)) (le_trans (hstep _) ?_)
+    refine le_trans (le_of_eq (congrArg ρ (pgfp_unfold (monotone_apply_rclo hF₁) _)))
+      (le_trans (hstep _) ?_)
     have hx : rclo clo₁ ((g₁ ⊔ r₁) ⊔ pgfp (fun x => F₁ (rclo clo₁ x)) (g₁ ⊔ r₁)) ≤
-        gupaco F₂ clo₂ (g' ⊔ r₂) := by
-      refine rclo_ind (sup_le (sup_le ?_ ?_) (le_trans hl ?_))
-        (le_trans (hclo _) (clo_gpaco_le hclo₂))
+        ρ' (gupaco F₂ clo₂ (g' ⊔ r₂)) := by
+      refine rclo_le_of_adjoint hρ hclo₂ hclo (clo_gpaco_le hclo₂)
+        (sup_le (sup_le ((hρ _ _).1 ?_) ((hρ _ _).1 ?_)) ((hρ _ _).1 (le_trans hl ?_)))
       · exact le_trans hg (le_trans hg' (le_trans le_sup_left gpaco_base))
       · exact le_trans hr (gpaco_monotone hF₂ le_sup_right (le_trans hg' le_sup_left))
       · exact le_trans le_sup_left gpaco_base
-    refine le_trans (gpaco_monotone hF₂ (le_refl r₂) hx) ?_
+    refine le_trans (gpaco_monotone hF₂ (le_refl r₂) ((hρ _ _).2 hx)) ?_
     exact le_trans (gpaco_monotone hF₂ gpaco_base (le_refl _)) (gpaco_gpaco hF₂ hclo₂)
-  exact rclo_ind (sup_le hP hr) (le_trans (hclo _) (clo_gpaco_le hclo₂))
+  exact (hρ _ _).2 <| rclo_le_of_adjoint hρ hclo₂ hclo (clo_gpaco_le hclo₂)
+    (sup_le ((hρ _ _).1 hP) ((hρ _ _).1 hr))
 
 /-- `gpaco F clo ⊥ ⊥` is below the closure of one step from itself, for any closure. (With
 `rclo_gpaco_le` and `gpaco_step` it is equal to it.) -/
-theorem gpaco_bot_le_rclo_step (hF : Monotone F) :
+theorem gpaco_bot_le_rclo_step {F clo : L → L} (hF : Monotone F) :
     gpaco F clo ⊥ ⊥ ≤ rclo clo (F (gpaco F clo ⊥ ⊥)) :=
   le_trans (gpaco_unfold hF) <| rclo_monotone <|
     sup_le (hF (gupaco_monotone hF (sup_le (bot_le _) (bot_le _)))) (bot_le _)
 
-/-- **Coinductive closing.** `F` is the step of a judgment with extra moves and `F₀` the plain
-step, and both judgments are taken up to a closure `clo`. If one step of `F` from the judgment
-of `F` is a judgment of `F₀` under every guarded hypothesis that contains the judgment of `F`,
-then the judgment of `F` is a judgment of `F₀`. The closure need not be compatible with the
-step: `gpaco F clo ⊥ ⊥` is below the closure of one step from itself
-(`gpaco_bot_le_rclo_step`). It closes a consistent knowledge (`Claims.Consistent.pwp_close`,
-`ProgramLogic/Knowledge/Claims.lean`). -/
+/-- **Simulation from a `gpaco` at the empty hypotheses.** Along an adjunction
+`ρ x ≤ y ↔ x ≤ ρ' y` whose left adjoint maps the closure `clo₁` into `clo₂` (`hclo`), the image
+of `P = gpaco F₁ clo₁ ⊥ ⊥` is below `gpaco F₂ clo₂ r₂ g₂` if the image of one step from `P` is
+below `gpaco F₂ clo₂ r₂ g'` for every `g' ≥ g₂` that contains the image of `P`. No compatibility
+of `clo₁` with `F₁` is asked: `P` is below the closure of one step from itself
+(`gpaco_bot_le_rclo_step`). -/
+theorem gpaco_bot_sim (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
+    (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo : ∀ x, ρ (clo₁ x) ≤ clo₂ (ρ x))
+    (h : ∀ g', g₂ ≤ g' → ρ (gpaco F₁ clo₁ ⊥ ⊥) ≤ g' →
+      ρ (F₁ (gpaco F₁ clo₁ ⊥ ⊥)) ≤ gpaco F₂ clo₂ r₂ g') :
+    ρ (gpaco F₁ clo₁ ⊥ ⊥) ≤ gpaco F₂ clo₂ r₂ g₂ :=
+  gpaco_cofix hF₂ hclo₂ fun g' hg hl => (hρ _ _).2 <| le_trans (gpaco_bot_le_rclo_step hF₁)
+    (rclo_le_of_adjoint hρ hclo₂ hclo (clo_gpaco_le hclo₂) ((hρ _ _).1 (h g' hg hl)))
+
+end Simulation
+
+/-! ## Simulation at the identity -/
+
+section Identity
+variable {F₁ F₂ clo₁ clo₂ : L → L} {r₁ g₁ r₂ g₂ : L}
+
+/-- **Simulation between two `gpaco`s of one lattice** (`gpaco_sim` at the identity). If the
+closure `clo₁` is below `clo₂` (`hclo`) and one step of `F₁` from any `x` is below
+`gpaco F₂ clo₂ r₂ x` (`hstep`), then `gpaco F₁ clo₁ r₁ g₁` is below `gpaco F₂ clo₂ r₂ g₂` when
+`r₁` is (`hr`) and `g₁` is below `g₂` (`hg`). -/
+theorem gpaco_le_gpaco (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ : Monotone clo₂)
+    (hclo : ∀ x, clo₁ x ≤ clo₂ x) (hstep : ∀ x, F₁ x ≤ gpaco F₂ clo₂ r₂ x)
+    (hr : r₁ ≤ gpaco F₂ clo₂ r₂ g₂) (hg : g₁ ≤ g₂) : gpaco F₁ clo₁ r₁ g₁ ≤ gpaco F₂ clo₂ r₂ g₂ :=
+  gpaco_sim (ρ := fun x => x) (ρ' := fun x => x) hF₁ hF₂ hclo₂ (fun _ _ => .rfl) hclo hstep hr hg
+
+/-- **Coinductive closing** (`gpaco_bot_sim` at the identity). `F` is the step of a judgment with
+extra moves and `F₀` the plain step, and both judgments are taken up to a closure `clo`. If one
+step of `F` from the judgment of `F` is a judgment of `F₀` under every guarded hypothesis that
+contains the judgment of `F`, then the judgment of `F` is a judgment of `F₀`. The closure need
+not be compatible with the step. It closes a call specification (`CallSpec.pwp_close`,
+`ProgramLogic/Judgment/Call.lean`); the closing of the licence of a consistent knowledge is an
+instance of that (`Claims.Consistent.pwp_close`). -/
 theorem gpaco_bot_le_gpaco_bot_of_apply_le {F F₀ clo : L → L} (hF : Monotone F)
     (hF₀ : Monotone F₀) (hclo : Monotone clo)
     (h : ∀ g, gpaco F clo ⊥ ⊥ ≤ g → F (gpaco F clo ⊥ ⊥) ≤ gpaco F₀ clo ⊥ g) :
     gpaco F clo ⊥ ⊥ ≤ gpaco F₀ clo ⊥ ⊥ :=
-  gpaco_cofix hF₀ hclo fun g _ hl =>
-    le_trans (gpaco_bot_le_rclo_step hF) (rclo_ind (h g hl) (clo_gpaco_le hclo))
+  gpaco_bot_sim (ρ := fun x => x) (ρ' := fun x => x) hF hF₀ hclo (fun _ _ => .rfl)
+    (fun _ => le_refl _) fun g _ => h g
 
-end Simulation
+end Identity
 
 end Lattice
 end NoStepIndex

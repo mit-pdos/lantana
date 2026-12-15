@@ -1,5 +1,4 @@
 import NoStepIndex.Model.Inv.Slots
-import NoStepIndex.Model.Inv.Invariants
 import NoStepIndex.Model.Inv.Soundness
 
 /-! # Invariants on a flat world
@@ -15,9 +14,9 @@ are the upward-closed predicates on the world, `FlatProp B K = Pred (FlatWorld B
 * `instRegistry`: the registry `Registry (FlatProp B K) Nat K`. A name admits every label, and
   every atom owns slots: one cell (`Slots.single`), the enabled tokens of a mask (`Slots.enF`),
   the unregistered cells of a domain (`Slots.pendF`). All ten laws hold.
-* `initW_holds`: ownership of a valid base is the premise of adequacy (`Initial`,
+* `initial_ownB`: ownership of a valid base is the premise of adequacy (`Initial`,
   `Model/Inv/Soundness.lean`). The initial world (`initW`) has the base, and every name of `S`
-  unregistered and enabled.
+  unregistered and enabled. Adequacy of masked updates: `fupd_soundness_mask`, `fupd_soundness`.
 
 No carrier depends on another carrier: `B` and `K` are given before the world, and the world
 before its propositions. The decoder `d : K → FlatProp B K` is not part of the model. It is a
@@ -125,9 +124,21 @@ theorem initW_valid {b : B} {S : NSet Nat} (hb : ✓ b) : ✓ (initW b S : FlatW
 
 /-- Ownership of a valid base is initial: the initial world satisfies it, the unregistered cells
 and the enabled tokens of the whole domain. -/
-theorem initW_holds {b : B} {S : NSet Nat} (hb : ✓ b) : Initial S (ownB b : FlatProp B K) :=
+theorem initial_ownB {b : B} {S : NSet Nat} (hb : ✓ b) : Initial S (ownB b : FlatProp B K) :=
   ⟨initW b S,
     ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩⟩
+
+/-- Adequacy of masked updates ending at any mask: a pure fact proved under a masked update over
+the domain `S`, from the full mask `S` to any mask `E`, from ownership of a valid base resource,
+is true. -/
+theorem fupd_soundness_mask {S E : NSet Nat} {d : K → FlatProp B K} {b : B} (hb : ✓ b)
+    {φ : Prop} (h : ownB b ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
+  fupd_soundness_of_holds (initial_ownB hb) h
+
+/-- Adequacy of masked updates. -/
+theorem fupd_soundness {S : NSet Nat} {d : K → FlatProp B K} {b : B} (hb : ✓ b) {φ : Prop}
+    (h : ownB b ⊢ fupd S d S S iprop(⌜φ⌝)) : φ :=
+  fupd_soundness_mask hb h
 
 end Adequacy
 

@@ -1,11 +1,11 @@
 import Iris.Algebra.GenMap
 import NoStepIndex.Model.Logic.BI
 
-/-! # Ownership, components, updates and soundness
+/-! # Ownership, components and updates
 
 The laws of `Pred.ownM` (the index-free analogues of those of `UPred.ownM` in
-`Iris/Instances/UPred/Instance.lean`), the basic update of ownership, ownership through a
-component and under a name, and soundness (`pure_soundness`, `bupd_soundness`, `consistency`).
+`Iris/Instances/UPred/Instance.lean`), the basic update of ownership, and ownership through a
+component and under a name.
 
 Updates are stated for the validity without an index, as the basic update of `Pred M` is:
 `UpdV x P` says that every frame that is valid with `x` is valid with some `y` in `P`. An update
@@ -339,32 +339,5 @@ theorem ownNamed_update (h : a ~~> a') : ownNamed c γ a ⊢ |==> ownNamed c γ 
   ownOf_updV_eq (GenMap.singleton_updV h)
 
 end
-
-/-! ## Soundness -/
-
-namespace Pred
-
-/-- A proposition is valid (holds under no hypotheses) iff it holds at the unit. -/
-theorem emp_entails_iff {P : Pred M} : (⊢ P) ↔ P.holds unit :=
-  ⟨fun h => h unit ⟨unit_valid, ord_refl _⟩, fun h _ ⟨hx, hu⟩ => P.mono h hu hx⟩
-
-/-- A valid basic update holds somewhere. -/
-theorem exists_holds_of_bupd {P : Pred M} (h : ⊢ |==> P) : ∃ x, P.holds x := by
-  obtain ⟨_, hP⟩ := emp_entails_iff.1 h
-  obtain ⟨x, _, hx⟩ := hP unit (by rw [unit_left_id]; exact unit_valid)
-  exact ⟨x, hx⟩
-
-/-- Soundness of the pure embedding. -/
-theorem pure_soundness {φ : Prop} : (⊢ (⌜φ⌝ : Pred M)) → φ :=
-  fun h => (emp_entails_iff.1 h).1
-
-/-- Soundness of the basic update. -/
-theorem bupd_soundness {φ : Prop} : (⊢ (|==> ⌜φ⌝ : Pred M)) → φ :=
-  fun h => (exists_holds_of_bupd h).elim fun _ hx => hx.1
-
-/-- The logic is consistent. -/
-theorem consistency : ¬ (⊢ (False : Pred M)) := pure_soundness
-
-end Pred
 
 end NoStepIndex

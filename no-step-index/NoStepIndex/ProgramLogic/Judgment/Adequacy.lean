@@ -23,8 +23,8 @@ is extracted once per thread.
 update from a premise `P` is true when `P` is initial over the whole domain `S` (`Initial S P`:
 `P` holds together with the unregistered cells and the enabled tokens of all of `S`;
 `fupd_soundness_of_holds`, `Model/Inv/Soundness.lean`). Each model of the registry proves it for
-the ownership of a valid base, at its initial world: `initW_holds` in the tower
-(`Model/InvTower/Registry.lean`), `Flat.initW_holds` on the flat world (`Model/Inv/Flat.lean`).
+the ownership of a valid base, at its initial world: `initial_ownBase` in the tower
+(`Model/InvTower/Registry.lean`), `Flat.initial_ownB` on the flat world (`Model/Inv/Flat.lean`).
 For any language and any state interpretation (`ProgramG`):
 
 * `pwp_adequacy`: a weakest precondition against the empty interface at the empty hypothesis

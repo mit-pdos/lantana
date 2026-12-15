@@ -14,17 +14,17 @@ import NoStepIndex.Examples.Model.Ghost.Worlds
 import NoStepIndex.Examples.Model.Ghost.BaseNames
 import NoStepIndex.Examples.Model.Ghost.Saved
 import NoStepIndex.Examples.Model.Ghost.OneShot
--- Ranks: rank inference, the floor in the proof mode
+-- Ranks: rank inference
 import NoStepIndex.Examples.Model.Ranks.RankInference
-import NoStepIndex.Examples.Model.Ranks.FloorProofMode
 
 -- The examples of the program logic
--- Basics: a tour of HeapLang, nested invariants, a limit rank
+-- Basics: a tour of HeapLang, nested invariants, a limit rank, a back edge right after a return
 import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
 import NoStepIndex.Examples.ProgramLogic.Basics.Nested
 import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
+import NoStepIndex.Examples.ProgramLogic.Basics.BackEdge
 -- Foundations: a callback that stores itself, proved once and realized by knowledge alone, on a
--- flat world, in the tower, and with the decoder that has no floor
+-- flat world, in the tower, and with a decoder that has a floor
 import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower

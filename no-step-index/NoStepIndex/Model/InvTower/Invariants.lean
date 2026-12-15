@@ -17,7 +17,8 @@ invariant is a registered label and its meaning:
   whole domain `NSet.univ`) and at any interpretation `D`. Allocation needs an infinite namespace
   (`NSet.Infinite N`: a fresh name outside any list, `nspace_fresh`); the namespace of all the
   local names is one (`NSet.infinite_univ`), and so is that of the even local names
-  (`NSet.infinite_even`).
+  (`NSet.infinite_even`). `invAt_alloc_dep` allocates at a label that depends on the fresh name
+  (`nspace_fresh_dep`), from a body established after the name and its tag are known.
 * The two kinds of label. `invP N P` is the invariant at the native label of the representative
   of a body `P` whose rank `r` is found by instance search (`HasRank P r`); the label decodes to
   `P` (`dec_invP_label`). `invU N r u` is the invariant at a name `u : U (Carrier B GF r)` of the
@@ -102,15 +103,23 @@ instance HasRank.invAt {t : I} [e : RankEq (Rank.succ r) t] :
   ⟨e.eq ▸ fits_inv (nspace_subset_below (Rank.lt_succ r))⟩
 
 /-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
-admitting any label of rank `r`. -/
-theorem nspace_fresh (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S)
-    (x : LabelAt B GF U r) :
+admitting any label of rank `r` that depends on the local name. -/
+theorem nspace_fresh_dep (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S)
+    (x : Name → LabelAt B GF U r) :
     ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
-      admits (PROP := IProp I B GF) k ⟨r, x⟩ := by
+      admits (PROP := IProp I B GF) k ⟨r, x k.2⟩ := by
   intro l
   obtain ⟨i, hi, hNi⟩ := hN (l.map Prod.snd)
   exact ⟨(r, i), fun hl => hi (List.mem_map.mpr ⟨_, hl, rfl⟩), hS _ ⟨rfl, hNi⟩,
     ⟨rfl, hNi⟩, rfl⟩
+
+/-- A namespace with infinitely many names has a fresh name of rank `r` outside any list,
+admitting any label of rank `r` (`nspace_fresh_dep` at a constant label). -/
+theorem nspace_fresh (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S)
+    (x : LabelAt B GF U r) :
+    ∀ l : List (IName I), ∃ k, k ∉ l ∧ S k ∧ nspace r N k ∧
+      admits (PROP := IProp I B GF) k ⟨r, x⟩ :=
+  nspace_fresh_dep hN hS fun _ => x
 
 /-- **Allocation from the handle**: the invariant at the label `x`, from a body that may use the
 handle of the invariant itself (`inv_alloc_self`), over any domain `S` that contains the names of
@@ -119,6 +128,32 @@ theorem invAt_alloc (x : LabelAt B GF U r) (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
     (invAt N r x -∗ dec D ⟨r, x⟩) ⊢ fupd S (dec D) E E (invAt N r x) :=
   inv_alloc_self (nspace_fresh hN hS x)
+
+/-- **Allocation at a label that depends on the name** (`inv_alloc_dep`): a fresh local name `i`
+of `N` is registered at rank `r` with the label `x i`, which may mention `i`, native or a name of
+the signature; the body `dec D ⟨r, x i⟩` is established after the name and its tag are known.
+Over any domain `S` that contains the names of rank `r` in `N`, for a namespace `N` with
+infinitely many names. The tag gives the handle `invAt N r (x i)` (`invAt_of_tagAt`). -/
+theorem invAt_alloc_dep (x : Name → LabelAt B GF U r) (hN : NSet.Infinite N)
+    (hS : NSet.Subset (nspace r N) S) :
+    (∀ i, ⌜N i⌝ -∗ tagAt r i (x i) -∗ dec D ⟨r, x i⟩) ⊢
+      fupd S (dec D) E E iprop(∃ i, ⌜N i⌝ ∗ tagAt r i (x i)) := by
+  refine Entails.trans ?_ ((inv_alloc_dep (fun k => ⟨r, x k.2⟩) (nspace_fresh_dep hN hS x)).trans
+    (fupd_mono ?_))
+  · iintro Hd %k %hk #Ht
+    obtain ⟨s, i⟩ := k
+    obtain ⟨rfl, hi⟩ := hk
+    iapply Hd $$ %i %hi
+    iapply tag_mk.1
+    iexact Ht
+  · iintro ⟨%k, %hk, #Ht⟩
+    obtain ⟨s, i⟩ := k
+    obtain ⟨rfl, hi⟩ := hk
+    iexists i
+    isplitr
+    · ipureintro; exact hi
+    · iapply tag_mk.1
+      iexact Ht
 
 /-- **Opening**: opening the invariant at the label `x` at a mask `E` containing its names yields
 the body `dec D ⟨r, x⟩` itself (no later) and a way to close it with the body, over any domain `S`
