@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
+import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
 
 /-! # Without the guard, a library and its callback prove anything
 
@@ -12,8 +10,6 @@ every `f` (`known_of_unguarded`); at `f = #0` the call is stuck, which adequacy 
 (`not_unguarded`).
 
 Main statements: `known_of_unguarded`, `not_unguarded`. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -88,7 +84,5 @@ theorem not_unguarded :
 
 end Knowledge.UnguardedImport
 end NoStepIndex
-
-end
 
 end

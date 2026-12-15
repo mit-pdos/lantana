@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
-public import NoStepIndex.Model.InvTower.Invariants
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
+import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A spin lock, opened by an accessor
 
@@ -10,11 +8,9 @@ is `lockBody c P := c ↦ #true ∨ (c ↦ #false ∗ P)`. The proofs of `acquir
 that invariant and nothing else, so they are proved once, for every accessor of the lock
 (`Lock.Access`: a persistent handle that opens `lockBody c P` at every mask that contains its
 names), against every interface at all hypotheses (`gwp_acquire`, `gwp_release`). The invariant
-of a name that a decoder reads as the body is an accessor (`Access.of_invU`), which the task queue
-uses at the decoders of the global knowledges. Safety only (partial `pwp`): `acquire` may spin for
-ever. -/
-
-@[expose] public noncomputable section
+at a label `x` that a decoder reads as the body, `invAt N r x`, is an accessor (`Access.of_invAt`),
+whatever the family of labels; the task queue uses it at the decoders of the global knowledges.
+Safety only (partial `pwp`): `acquire` may spin for ever. -/
 
 noncomputable section
 
@@ -170,24 +166,24 @@ theorem gwp_release (h : Access S d T c P R) (hE : NSet.Subset T E) :
 
 end Client
 
-/-! ## A lock in the invariant of a name -/
+/-! ## A lock in the invariant of a label -/
 
-section Name
+section Label
 
 variable {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {r : I} {N : Name → Prop}
-  {u : U (Carrier B GF r)} {c : Loc}
+  {x : LabelAt B GF U r} {c : Loc}
 
-theorem Access.of_invU (he : d ⟨r, .inr u⟩ = lockBody c P)
-    (hNS : NSet.Subset (nspace r N) S) : Access S d (nspace r N) c P (invU N r u) := by
+theorem Access.of_invAt (he : d ⟨r, x⟩ = lockBody c P)
+    (hNS : NSet.Subset (nspace r N) S) : Access S d (nspace r N) c P (invAt N r x) := by
   refine ⟨fun {E} hNE => ?_⟩
-  have h := inv_acc (d := d) (E := E) (c := ⟨r, .inr u⟩) hNS hNE
+  have h := inv_acc (d := d) (E := E) (c := ⟨r, x⟩) hNS hNE
   rw [he] at h
   exact h
 
-theorem lockInvU_alloc (he : d ⟨r, .inr u⟩ = lockBody c P) (hN : NSet.Infinite N)
+theorem lockInvAt_alloc (he : d ⟨r, x⟩ = lockBody c P) (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
-    iprop(c ↦ hl_val(#false) ∗ P) ⊢ fupd S d E E (invU N r u) := by
-  have h := inv_alloc (d := d) (E := E) (c := ⟨r, .inr u⟩) (nspace_fresh hN hNS _)
+    iprop(c ↦ hl_val(#false) ∗ P) ⊢ fupd S d E E (invAt N r x) := by
+  have h := inv_alloc (d := d) (E := E) (c := ⟨r, x⟩) (nspace_fresh hN hNS _)
   rw [he] at h
   unfold lockBody at h
   refine .trans ?_ h
@@ -197,11 +193,9 @@ theorem lockInvU_alloc (he : d ⟨r, .inr u⟩ = lockBody c P) (hN : NSet.Infini
   · iexact Hc
   · iexact HP
 
-end Name
+end Label
 
 end QueueLibrary.Lock
 end NoStepIndex
-
-end
 
 end

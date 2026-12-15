@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Modules.Queue
-public import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
+import NoStepIndex.Examples.ProgramLogic.Modules.Queue
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
 
 /-! # The plain weakest precondition gives a claim only when the claim is free
 
@@ -16,8 +14,6 @@ rule turns the plain weakest precondition of a task into its known claim, and no
 its plain weakest preconditions or its validity. A limit of `docs/two-foundations.md` §5.
 
 Main statements: `plain_entails_iff`, `not_known_of_plain`, `not_isTask_of_closedWp`, `ne_valid` -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -44,7 +40,7 @@ include hp full use
 
 /-- The handle of an invariant whose formula reads as `□ G c` gives the plain weakest precondition
 of `c`. -/
-theorem plain_of_inv : invU NSet.univ r p ⊢ L.claims.plain L.domain J G c := by
+theorem plain_of_inv : invAt NSet.univ r p ⊢ L.claims.plain L.domain J G c := by
   unfold Claims.plain at *
   rw [full] at use ⊢
   iintro #Hi
@@ -60,7 +56,7 @@ theorem plain_of_inv : invU NSet.univ r p ⊢ L.claims.plain L.domain J G c := b
 
 /-- If that handle gives `G c`, the plain weakest precondition of `c` holds from nothing: the
 invariant is allocated with its own handle. -/
-theorem free_of_inv (back : invU NSet.univ r p ⊢ G c) : ⊢ L.claims.plain L.domain J G c := by
+theorem free_of_inv (back : invAt NSet.univ r p ⊢ G c) : ⊢ L.claims.plain L.domain J G c := by
   have h := plain_of_inv L hp full use
   unfold Claims.plain at h ⊢
   rw [full] at h ⊢
@@ -224,7 +220,5 @@ theorem ne_valid (G : Know) : G ≠ claims.valid domain ∅ G := fun h =>
 
 end Formula.PlainNotKnownTask
 end NoStepIndex
-
-end
 
 end

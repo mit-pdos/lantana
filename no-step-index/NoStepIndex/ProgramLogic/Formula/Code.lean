@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.ProgramLogic.Formula.Formula
+import NoStepIndex.ProgramLogic.Formula.Formula
 
 /-! # Codes: a formula with its meaning
 
@@ -17,8 +15,6 @@ named `Encoded` because the codes of the types that a quantifier ranges over are
 ## Main statements
 
 `Encoded.execute`, `Encoded.known_consequence` -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula
@@ -57,6 +53,11 @@ def native (R : IProp I B GF) (hR : Fits r R) : Encoded L where
 @[simp] theorem native_pred (R : IProp I B GF) (hR : Fits r R)
     (G : Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) :
     (native (L := L) R hR).pred G = R :=
+  rfl
+
+/-- The formula of a native code is the native label of the representative. -/
+theorem native_form (R : IProp I B GF) (hR : Fits r R) :
+    (native (L := L) R hR).form = NativeLabel.encode (U := Form Mask Expr Val S) (repr r R) :=
   rfl
 
 /-- A call leaf: the claim `c` at the knowledge. -/
@@ -124,7 +125,7 @@ theorem known_consequence {E E' : Mask} {e : Expr} {p q : Val → Encoded L} {F 
       F ∗ (p v).pred G ⊢ fupd L.domain (L.claims.dec G) (L.mask E) (L.mask E) ((q v).pred G)) :
     F ∗ L.known J (claim E e p) ⊢ L.known J (claim E' e q) :=
   Claims.known_consequence (A := L.claims) (S := L.domain) rfl hE fun G hG v => by
-    change F ∗ L.eval G (p v).form ⊢
+    show F ∗ L.eval G (p v).form ⊢
       fupd L.domain (L.claims.dec G) (L.mask E) (L.mask E) (L.eval G (q v).form)
     rw [(p v).read G, (q v).read G]
     exact h G hG v
@@ -133,5 +134,3 @@ end Encoded
 
 end Formula
 end NoStepIndex
-
-end

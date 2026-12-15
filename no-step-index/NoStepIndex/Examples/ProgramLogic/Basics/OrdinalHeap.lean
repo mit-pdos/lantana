@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.Adequacy
+import NoStepIndex.HeapLang.HeapLang
 
 /-! # A HeapLang program at ordinal ranks
 
@@ -11,8 +9,6 @@ holds `n` next to the handle of an invariant of the finite rank `n`; the ranks a
 one manual instance ranks the body at `ω` (`hasRank_counterBody`). `counterProg` is verified at
 the level `Rank.succ ω` (`counterProg_spec`) and closed from the empty heap
 (`counterProg_safe`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -31,7 +27,7 @@ abbrev OProp (GF : Type 1 → Type 1)
 
 section Spec
 variable {GF : Type 1 → Type 1}
-  [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U]
+  [∀ X, UCMRA (GF X)] {U : Type 1 → Type 1} [InvIn GF U] [NativeLabel U]
 
 theorem hasRank_emp_ofNat (n : Nat) : HasRank (iprop(emp) : OProp GF) (ofNat n) :=
   HasRank.mono (P := iprop(emp)) (Rank.zero_le _)
@@ -62,7 +58,7 @@ instance hasRank_counterBody (M : Name → Prop) (l : Loc) :
   ⟨Fits.exists fun n => (fits_pointsTo ω l _).sep
     (HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n)))⟩
 
-variable {D : (r : Ordinal.{0}) → U (Carrier (HeapBase Unit) GF r) → OProp GF}
+variable {D : (r : Ordinal.{0}) → LabelAt (HeapBase Unit) GF U r → OProp GF} [ReadsNative D]
 
 /-- Allocate a cell holding `0`, store `1` into it, load it back. -/
 def counterProg : Exp := hl(let x := ref(#0); x ← #1; !x)
@@ -136,7 +132,5 @@ theorem counterProg_safe (es' : List Exp) (σ' : State)
 
 end Basics.OrdinalHeap
 end NoStepIndex
-
-end
 
 end

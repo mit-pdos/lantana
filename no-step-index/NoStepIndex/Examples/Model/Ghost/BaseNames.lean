@@ -1,9 +1,7 @@
-module
-
-public import Iris.Algebra.Excl
-public import Iris.ProofMode
-public import NoStepIndex.Model.Ghost.Named
-public import NoStepIndex.Model.Ghost.Labels
+import Iris.Algebra.Excl
+import Iris.ProofMode
+import NoStepIndex.Model.Ghost.Named
+import NoStepIndex.Model.Ghost.Labels
 
 /-! # First-order ghost state with names
 
@@ -13,8 +11,6 @@ the base (`Component A B`), and with names the component is the finite maps from
 the algebra (`BNamed A`). The file tests exclusive tokens in any base that has them, their least
 rank, so that ghost state of any rank can store them, and a base with two components, a counter
 and a flag, found by instance search. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -53,9 +49,10 @@ theorem fits_tok (r : I) (γ : GName) (a : α) : Fits r (tok γ a : IProp I B GF
 instance hasRank_tok (γ : GName) (a : α) : HasRank (tok γ a : IProp I B GF) Rank.zero :=
   HasRank.ownBaseNamed γ _
 
-/-- A token can be stored by ghost state of any rank, as a proposition of lower rank, whatever
-the interpretation of names. -/
-example {U : Type (max u v) → Type (max u v)} {D : (r : I) → U (Carrier B GF r) → IProp I B GF}
+/-- A token can be stored by ghost state of any rank, as a proposition of lower rank, under
+every interpretation that reads native labels. -/
+example {U : Type (max u v) → Type (max u v)} [NativeLabel U]
+    {D : (r : I) → LabelAt B GF U r → IProp I B GF} [ReadsNative D]
     (r : I) (γ : GName) (a : α) : Storable D r (tok γ a) :=
   storable_of_fits (fits_tok r γ a)
 
@@ -104,7 +101,5 @@ end
 
 end Ghost.BaseNames
 end NoStepIndex
-
-end
 
 end

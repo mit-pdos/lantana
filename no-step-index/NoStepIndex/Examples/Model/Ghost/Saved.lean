@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.Model.Ghost.Saved
-public import NoStepIndex.Model.Heap.HeapCam
-public import NoStepIndex.Model.InvTower.Invariants
+import NoStepIndex.Model.Ghost.Saved
+import NoStepIndex.Model.Heap.HeapCam
+import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Saved propositions: the discipline of ranks, and a higher-order ghost variable
 
@@ -13,8 +11,6 @@ and ghost state of rank `2` cannot. A saved proposition never changes, but a fir
 to its name may: the second part builds a mutable higher-order ghost variable from a ghost heap of
 names in the base, and shares it through an invariant whose body quantifies over the
 propositions of rank `2`. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -28,15 +24,16 @@ universe u
 
 section Nesting
 variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)] {U : Type → Type}
-  [GhostIn (GNamed (Over U SavedF)) GF] {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF}
+  [GhostIn (GNamed (Over U SavedF)) GF] {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF}
 
 /-- A saved proposition of rank `2` has rank `3`, and one of rank `3` that saves it has rank
 `4`, both by instance search. -/
 example (γ γ' : GName) (P : IProp Nat B GF) :
     HasRank (savedProp D 3 γ' (savedProp D 2 γ P)) 4 := inferInstance
 
-/-- Ghost state of rank `3` saves a saved proposition of rank `2`. -/
-example (P : IProp Nat B GF) [HasRank P 2] :
+/-- Ghost state of rank `3` saves a saved proposition of rank `2`, under an interpretation that
+reads native labels. -/
+example [NativeLabel U] [ReadsNative D] (P : IProp Nat B GF) [HasRank P 2] :
     ⊢ |==> ∃ γ γ', savedProp D 2 γ P ∗ savedProp D 3 γ' (savedProp D 2 γ P) := by
   imod savedProp_alloc_native (D := D) (P := P) with ⟨%γ, #H⟩
   imod savedProp_alloc_native (D := D) (P := savedProp D 2 γ P) with ⟨%γ', #H'⟩
@@ -61,7 +58,8 @@ example (γ γ' : GName) (P Q : IProp Nat B GF) :
 
 /-- A saved proposition of rank `2` does not fit at `2`, so ghost state of rank `2` cannot save
 it (`not_fits_savedProp`). -/
-example (γ : GName) (P : IProp Nat B GF) [HasRank P 2] : ¬Fits 2 (savedProp D 2 γ P) :=
+example [NativeLabel U] [ReadsNative D] (γ : GName) (P : IProp Nat B GF) [HasRank P 2] :
+    ¬Fits 2 (savedProp D 2 γ P) :=
   not_fits_savedProp (storable_of_fits HasRank.fits)
 
 end Nesting
@@ -70,21 +68,18 @@ section NestingNoNames
 variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)]
   [GhostIn (GNamed (Over NoNames SavedF)) GF]
 
-/-- With no names, a saved proposition of rank `2` cannot be saved at rank `2` at all. -/
+/-- With native labels only, a saved proposition of rank `2` cannot be saved at rank `2` at all.
+-/
 example (γ : GName) (P : IProp Nat B GF) [HasRank P 2] :
-    ¬Storable (U := NoNames) noNamesDec 2 (savedProp (U := NoNames) noNamesDec 2 γ P) := by
-  rintro ⟨c | u, hc⟩
-  · refine not_fits_savedProp (U := NoNames) (D := noNamesDec) (γ := γ)
-      (storable_of_fits (HasRank.fits (P := P))) ?_
-    rw [← hc]
-    exact fits_lift 2 c
-  · exact u.elim
+    ¬Storable (U := NoNames) noNamesDec 2 (savedProp (U := NoNames) noNamesDec 2 γ P) :=
+  fun h => not_fits_savedProp (storable_of_fits HasRank.fits) (native_exact.mp h)
 
 end NestingNoNames
 
 /-! ## A mutable higher-order ghost variable -/
 
-/-- The ghost state of the pointer: invariants and saved propositions, with no names. -/
+/-- The ghost state of the pointer: invariants and saved propositions, with native labels only.
+-/
 abbrev SGF : Type u → Type u := GProd (Over NoNames RegF) (GNamed (Over NoNames SavedF))
 
 namespace AuthPtr
@@ -222,7 +217,5 @@ end Shared
 
 end Ghost.Saved
 end NoStepIndex
-
-end
 
 end

@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.ProgramLogic.Knowledge.Positions
-public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.HeapLang.Adequacy
+import NoStepIndex.ProgramLogic.Knowledge.Positions
+import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.Adequacy
 
 /-! # Known claims against an ambient call specification, closed
 
@@ -13,8 +11,6 @@ an ordinary weakest precondition (`twice_known`, `Claims.known_of_plain`), and a
 them (`client_spec`). `incrV` implements the specification by a pure step (`incr_step`), so the
 judgment is one against the empty specification (`client_closed`, `CallSpec.pwp_close`), and
 adequacy applies (`client_safe`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -145,7 +141,5 @@ theorem client_safe (es' : List Exp) (σ' : State)
 
 end Knowledge.Ambient
 end NoStepIndex
-
-end
 
 end

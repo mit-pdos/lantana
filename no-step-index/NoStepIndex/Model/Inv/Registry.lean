@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.Model.Inv.NSet
-public import Iris.BI
-public import Iris.ProofMode
+import NoStepIndex.Model.Inv.NSet
+import Iris.BI
+import Iris.ProofMode
 
 /-! # The registry interface of the invariant library
 
@@ -12,8 +10,6 @@ is raw data, read by a decoder `d : K → PROP` that is a parameter of world sat
 of the registry, so that a decoder can be defined afterwards, by a fixed point that mentions the
 atoms. The two models are the tower (`Model/InvTower/Registry.lean`) and the flat world
 (`Model/Inv/Flat.lean`). -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI
@@ -53,5 +49,3 @@ class Registry (PROP : Type _) [BI PROP] [BIUpdate PROP]
 attribute [instance] Registry.tag_persistent
 
 end NoStepIndex
-
-end

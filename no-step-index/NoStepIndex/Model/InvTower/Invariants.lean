@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Model.InvTower.Below
+import NoStepIndex.Model.InvTower.Below
 
 /-! # Invariants of the tower
 
@@ -8,15 +6,15 @@ The invariant library (`Model/Inv/Invariants.lean`) at the decoder `dec D`, in t
 writes (`docs/two-foundations.md` §2). `invAt N r x` is the invariant at a label `x` of rank `r`
 in the namespace `N`; its handle has rank `Rank.succ r`, so it can be stored above `r`.
 Allocation may use the handle or give the body only at the closing, and opening yields the body
-with no later. `invP N P` (a native body, rank inferred) and `invU N r u` (a name of the
-signature) are its two cases. A handle does not fit at the rank of its label (`not_fits_invAt`):
-the proof of a proposition stored at `r` cannot assume the handle of the invariant that stores it.
+with no later, at every decoder and every family of labels. `invP N P` is the invariant at the
+native label of `P` (rank inferred), for a family with native labels, opened and allocated with
+`P` itself under an interpretation that reads them; `invU N r a` is the invariant at a label `a`
+of `U'` in `WithNative U'`. A handle does not fit at the rank of its label (`not_fits_invAt`): the
+proof of a proposition stored at `r` cannot assume the handle of the invariant that stores it.
 
 ## Main statements
 `invAt_alloc`, `invAt_alloc_dep`, `invAt_alloc_open`, `invAt_acc`, `invP_alloc`, `invP_acc`,
 `not_fits_invAt` -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -70,8 +68,8 @@ the world satisfaction it is opened against. -/
 def invAt (N : Name → Prop) (r : I) (x : LabelAt B GF U r) : IProp I B GF :=
   inv (nspace r N) ⟨r, x⟩
 
-variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {S E : NSet (IName I)} {N : Name → Prop}
-  {r : I} {x : LabelAt B GF U r}
+variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} {S E : NSet (IName I)}
+  {N : Name → Prop} {r : I} {x : LabelAt B GF U r}
 
 instance invAt_persistent : Persistent (invAt N r x) := inv_persistent _ _
 
@@ -159,21 +157,25 @@ theorem invAt_alloc_open (x : LabelAt B GF U r) (hN : NSet.Infinite N)
 
 /-! ## Invariants with a native body -/
 
+section Native
+variable [NativeLabel U]
+
 /-- The invariant with body `P` in the namespace `N`: the invariant at the native label of the
 representative of `P`, at the rank found for `P`. -/
 abbrev invP (N : Name → Prop) (P : IProp I B GF) {r : I} [HasRank P r] : IProp I B GF :=
-  invAt N r (.inl (repr r P))
+  invAt N r (NativeLabel.encode (U := U) (repr r P))
 
-variable {P : IProp I B GF}
+variable {P : IProp I B GF} [ReadsNative D]
 
 omit [InvIn GF U] in
-theorem dec_invP_label [HasRank P r] : dec D ⟨r, .inl (repr r P)⟩ = P :=
+theorem dec_invP_label [HasRank P r] :
+    dec D ⟨r, NativeLabel.encode (U := U) (repr r P)⟩ = P :=
   dec_native HasRank.fits
 
 /-- Allocation of the invariant with body `P` from `P`. -/
 theorem invP_alloc [HasRank P r] (hN : NSet.Infinite N) (hS : NSet.Subset (nspace r N) S) :
     P ⊢ fupd S (dec D) E E (invP N P) := by
-  have h := invAt_alloc (D := D) (E := E) (.inl (repr r P)) hN hS
+  have h := invAt_alloc (D := D) (E := E) (NativeLabel.encode (U := U) (repr r P)) hN hS
   rw [dec_invP_label] at h
   exact (wand_intro sep_elim_left).trans h
 
@@ -182,30 +184,41 @@ theorem invP_acc [HasRank P r] (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
     invP N P ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
       iprop(P ∗ (P -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
-  have h := invAt_acc (D := D) (.inl (repr r P)) hS hE
+  have h := invAt_acc (D := D) (NativeLabel.encode (U := U) (repr r P)) hS hE
   rwa [dec_invP_label] at h
 
-/-! ## Invariants of a name of the signature -/
+end Native
 
-/-- The invariant of the name `u` of rank `r` in the namespace `N`: the invariant at the label
-`u`, whose body is `D r u`. -/
-abbrev invU (N : Name → Prop) (r : I) (u : U (Carrier B GF r)) : IProp I B GF :=
-  invAt N r (.inr u)
+/-! ## Invariants of a label beside the native labels -/
 
-theorem invU_alloc_self (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
+section WithNative
+omit [InvIn GF U]
+variable {U' : Type (max u v) → Type (max u v)} [InvIn GF (WithNative U')]
+  {D' : (r : I) → LabelAt B GF U' r → IProp I B GF}
+
+/-- The invariant of the label `a` of `U'` of rank `r` in the namespace `N`, in the family
+`WithNative U'`: its body is `D' r a` under the extension of `D'`. -/
+abbrev invU (N : Name → Prop) (r : I) (a : LabelAt B GF U' r) : IProp I B GF :=
+  invAt N r (.inr a : LabelAt B GF (WithNative U') r)
+
+theorem invU_alloc_self (a : LabelAt B GF U' r) (hN : NSet.Infinite N)
     (hS : NSet.Subset (nspace r N) S) :
-    (invU N r u -∗ D r u) ⊢ fupd S (dec D) E E (invU N r u) :=
-  invAt_alloc (.inr u) hN hS
+    (invU N r a -∗ D' r a) ⊢ fupd S (dec (WithNative.extend D')) E E (invU N r a) :=
+  invAt_alloc (D := WithNative.extend D') (.inr a) hN hS
 
-theorem invU_alloc (u : U (Carrier B GF r)) (hN : NSet.Infinite N)
-    (hS : NSet.Subset (nspace r N) S) : D r u ⊢ fupd S (dec D) E E (invU N r u) :=
-  (wand_intro sep_elim_left).trans (invU_alloc_self u hN hS)
+theorem invU_alloc (a : LabelAt B GF U' r) (hN : NSet.Infinite N)
+    (hS : NSet.Subset (nspace r N) S) :
+    D' r a ⊢ fupd S (dec (WithNative.extend D')) E E (invU N r a) :=
+  (wand_intro sep_elim_left).trans (invU_alloc_self a hN hS)
 
-theorem invU_acc (u : U (Carrier B GF r)) (hS : NSet.Subset (nspace r N) S)
+theorem invU_acc (a : LabelAt B GF U' r) (hS : NSet.Subset (nspace r N) S)
     (hE : NSet.Subset (nspace r N) E) :
-    invU N r u ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
-      iprop(D r u ∗ (D r u -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
-  invAt_acc (.inr u) hS hE
+    invU N r a ⊢ fupd S (dec (WithNative.extend D')) E (NSet.diff E (nspace r N))
+      iprop(D' r a ∗ (D' r a -∗
+        fupd S (dec (WithNative.extend D')) (NSet.diff E (nspace r N)) E emp)) :=
+  invAt_acc (D := WithNative.extend D') (.inr a) hS hE
+
+end WithNative
 
 /-! ## Handles and floors -/
 
@@ -240,7 +253,5 @@ theorem not_fits_invAt (hN : ∃ i, N i) : ¬Fits r (invAt N r x) := by
   exact tagAt_not_holds_unit (h _ hk)
 
 end NoStepIndex
-
-end
 
 end

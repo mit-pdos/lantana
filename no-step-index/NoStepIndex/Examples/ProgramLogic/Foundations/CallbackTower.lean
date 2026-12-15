@@ -1,9 +1,7 @@
-module
-
-public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.Model.Ghost.Saved
-public import NoStepIndex.ProgramLogic.Combined.AtLevel
-public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+import NoStepIndex.HeapLang.Adequacy
+import NoStepIndex.Model.Ghost.Saved
+import NoStepIndex.ProgramLogic.Combined.AtLevel
+import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback in the tower
 
@@ -14,16 +12,15 @@ every rank; at a knowledge that fits at `b` it fits below `b` (`cellDec_decBelow
 are at the level `Rank.succ r` (`level`), the layout realizes the interface by definition
 (`realizes`), and the program is safe by the proof of the interface (`demo_safe`).
 
-What the tower adds: the body of a cell at what is known is stored both as the meaning of a name
-of rank `r` and natively one rank up (`both_routes`). A client chooses a private proposition `P`
+What the tower adds: the labels are the cells beside the native labels (`WithNative CellU`), so
+the body of a cell at what is known is stored both as the meaning of the label of the cell at
+rank `r` and natively one rank up (`both_routes`). A client chooses a private proposition `P`
 that fits at `Rank.succ r` after the tasks are fixed, keeps it next to a task in a native
-invariant one rank up (`outer_alloc`) and runs the task from it (`outer_run`): no name is added
+invariant one rank up (`outer_alloc`) and runs the task from it (`outer_run`): no label is added
 for `P`, and no equation of the callback is solved again. Everything but `demo_safe` holds at any
 base with a heap.
 
 Main statements: `level`, `realizes`, `demo_safe`, `both_routes`, `outer_run`. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -36,12 +33,13 @@ open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
 
-/-- The signature: the names of every rank are the locations, whatever the native carrier. -/
+/-- The labels of the cells: the locations, at every rank. -/
 abbrev CellU : Type → Type := fun _ => Loc
 
-/-- The ghost state: invariants whose names are `CellU`, and saved propositions over the same
-names. -/
-abbrev CellGF : Type → Type := GProd (Over CellU RegF) (GNamed (Over CellU SavedF))
+/-- The ghost state: invariants and saved propositions whose labels are the cells and the native
+labels. -/
+abbrev CellGF : Type → Type :=
+  GProd (Over (WithNative CellU) RegF) (GNamed (Over (WithNative CellU) SavedF))
 
 /-- The propositions: the tower at the ranks `Nat`, over the base `B`, with the ghost state
 `CellGF`. -/
@@ -49,26 +47,31 @@ abbrev Logic (B : Type) [UCMRA B] : Type := IProp Nat B CellGF
 
 variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
-/-- The decoder at the knowledge `G`: the name `l` of every rank is the body of the cell `l` at
-`G`. -/
-abbrev cellDec (G : Val → Logic B) (s : Nat) (l : CellU (Carrier B CellGF s)) : Logic B :=
+/-- The meaning of the cells at the knowledge `G`: the label `l` of every rank is the body of the
+cell `l` at `G`. -/
+abbrev cellDec (G : Val → Logic B) (s : Nat) (l : LabelAt B CellGF CellU s) : Logic B :=
   Layout.body G l
 
+/-- The interpretation of the world at the knowledge `G`: `cellDec G` on the cells, the lift on
+the native labels. -/
+abbrev worldDec (G : Val → Logic B) : (s : Nat) → LabelAt B CellGF (WithNative CellU) s → Logic B :=
+  WithNative.extend (cellDec G)
+
 theorem cellDec_decBelow {G : Val → Logic B} {b : Nat} (hG : FitsAll b G) :
-    DecBelow (dec (cellDec G)) b :=
-  DecBelow.dec_of_fits fun _ _ _ =>
+    DecBelow (dec (worldDec G)) b :=
+  DecBelow.extend_of_fits fun _ _ _ =>
     Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
 
 variable (r : Nat)
 
 /-- The layout of rank `r`: the domain is `below (Rank.succ r)`, the namespace the names of
-rank `r`, the label of the cell `l` the name `l` of rank `r`, and the decoder at `G` is
-`cellDec G`. -/
-abbrev cells : Layout (Logic B) (IName Nat) (Label Nat B CellGF CellU) where
+rank `r`, the label of the cell `l` the label `.inr l` of rank `r`, and the decoder at `G` is
+`worldDec G`. -/
+abbrev cells : Layout (Logic B) (IName Nat) (Label Nat B CellGF (WithNative CellU)) where
   domain := below (Rank.succ r)
   ns := nspace r NSet.univ
   code l := ⟨r, .inr l⟩
-  decode G := dec (cellDec G)
+  decode G := dec (worldDec G)
 
 /-- The claims are at the level `Rank.succ r`: world satisfaction over the names below
 `Rank.succ r` at the decoder of a knowledge that fits there fits (`fits_wsat`). -/
@@ -83,7 +86,7 @@ theorem level : (cells (B := B) r).tasks.AtLevel (Rank.succ r) where
 definition. -/
 theorem realizes : (cells (B := B) r).Realizes where
   subset := nspace_subset_below (Rank.lt_succ r)
-  fresh l := nspace_fresh (B := B) (GF := CellGF) (U := CellU) NSet.infinite_univ
+  fresh l := nspace_fresh (B := B) (GF := CellGF) (U := WithNative CellU) NSet.infinite_univ
     (nspace_subset_below (Rank.lt_succ r)) (.inr l)
   read _ _ _ := rfl
 
@@ -99,16 +102,17 @@ theorem demo_safe (es : List Exp) (σ : State)
 
 /-! ## What the tower adds -/
 
-/-- The decoder of the development: the cells hold tasks. -/
-abbrev taskDec : (s : Nat) → CellU (Carrier B CellGF s) → Logic B :=
-  cellDec (cells r).task
+/-- The interpretation of the development: the cells hold tasks. -/
+abbrev taskDec : (s : Nat) → LabelAt B CellGF (WithNative CellU) s → Logic B :=
+  worldDec (cells r).task
 
-/-- Two routes: the body of the cell `l` at what is known is the meaning of the name `l` of rank
-`r`, and it fits at `Rank.succ r`, where it is stored natively (`two_routes`). -/
+/-- Two routes: the body of the cell `l` at what is known is the meaning of the label `.inr l` of
+rank `r`, and it fits at `Rank.succ r` (`two_routes`), where the native labels store what fits
+(`storable_of_fits`). -/
 theorem both_routes (l : Loc) :
     Storable (taskDec (B := B) r) r (Layout.body (cells r).task l) ∧
       Fits (Rank.succ r) (Layout.body (cells (B := B) r).task l) :=
-  two_routes (V := (cells r).tasks.valid (cells r).domain ∅) (r := r) cellDec l
+  two_routes (V := (cells r).tasks.valid (cells r).domain ∅) (r := r) worldDec (.inr l)
     (fun G => Layout.body G l) (fun _ h => (level r).fits_valid h) (fun _ _ => rfl)
     fun _ h => Fits.exists fun t => (fits_pointsTo _ _ _).sep (h t).intuitionistically
 
@@ -175,7 +179,5 @@ theorem outer_run :
 
 end Foundations.CallbackTower
 end NoStepIndex
-
-end
 
 end

@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Model.Knowledge.Strata
+import NoStepIndex.Model.Knowledge.Strata
 
 /-! # Two levels of knowledge
 
@@ -10,8 +8,6 @@ below `true`, each a set of claims `Nat → Prop`. A claim `n` is valid at the l
 `n + 1`, a negative reference to itself. The upper knowledge is what is known for its validity at
 the lower knowledge (`upper_eq`), and by consistency at both levels it holds only `0`
 (`upper_zero`). -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.Strata
@@ -43,5 +39,3 @@ theorem upper_zero {n : Nat} (h : K true n) : n = 0 :=
 
 end Knowledge.Strata
 end NoStepIndex
-
-end

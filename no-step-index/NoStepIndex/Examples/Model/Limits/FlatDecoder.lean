@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Model.Inv.Flat
-public import NoStepIndex.Model.Inv.Invariants
+import NoStepIndex.Model.Inv.Flat
+import NoStepIndex.Model.Inv.Invariants
 
 /-! # What a decoder fixed in advance reads on the flat world
 
@@ -15,8 +13,6 @@ proposition that fits at the rank above it, ghost state included (`docs/two-foun
 and §3, "What it cannot do").
 
 Main statements: `alloc_of_base`, `ne_diagonal` -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -87,7 +83,5 @@ theorem ne_diagonal (d : K → FlatProp B K) (k : K) : d k ≠ diagonal d := by
 
 end Limits.FlatDecoder
 end NoStepIndex
-
-end
 
 end

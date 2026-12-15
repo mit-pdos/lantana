@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.ProgramLogic.Judgment.Link
-public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.HeapLang.Adequacy
+import NoStepIndex.ProgramLogic.Judgment.Link
+import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.Adequacy
 
 /-! # A client linked with a library it does not see
 
@@ -11,8 +9,6 @@ The library is a counter whose cell is kept in a private invariant of the least 
 proved against the specification alone, over any names (`client_spec`), and `CallSpec.pwp_link`
 links it, over the names outside the library's, with the counter allocated before it
 (`main_closed`, `docs/two-foundations.md` §3); adequacy applies (`main_safe`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -99,7 +95,7 @@ end client
 
 /-! ## The library -/
 
-/-- The propositions: the tower at the natural ranks, with no names. -/
+/-- The propositions: the tower at the natural ranks, with native labels only. -/
 abbrev HProp : Type := IProp Nat (HeapBase Unit) (Over NoNames RegF)
 
 /-- The names of the library: the even local names of the least rank. -/
@@ -114,8 +110,6 @@ abbrev counterBody (l : Loc) : HProp := iprop(∃ n : Nat, l ↦# (n : Int))
 /-- The private invariant of the counter, of the least rank, in the library's names. -/
 abbrev counterInv (l : Loc) : HProp := invP (fun i => i % 2 = 0) (counterBody l) (r := Rank.zero)
 
-variable {D : (r : Nat) → NoNames (Carrier (HeapBase Unit) (Over NoNames RegF) r) → HProp}
-
 /-- The implementation of the counter `#l`, from the handle: each call takes its β-step, then
 opens the invariant around its atomic accesses, over any domain and into a judgment against any
 specification. -/
@@ -123,8 +117,9 @@ theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec HProp (IName Nat) Ex
     (hS : NSet.Subset libNames S) (hE : NSet.Subset libNames E) (l : Loc)
     (W : NSet (IName Nat) × Exp × (Val → HProp) → HProp) (e : Exp) (Q : Val → HProp) :
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
-      wpStep S (dec D) ∅ (fun a => pwp S (dec D) J ⊥ a.1 a.2.1 a.2.2) (E, e, Q) := by
-  change iprop(_ ∗ ((⌜e = _⌝ ∗ Q _) ∨ (⌜e = _⌝ ∗ ∀ n : Nat, Q _))) ⊢ _
+      wpStep S (dec noNamesDec) ∅ (fun a => pwp S (dec noNamesDec) J ⊥ a.1 a.2.1 a.2.2)
+        (E, e, Q) := by
+  show iprop(_ ∗ ((⌜e = _⌝ ∗ Q _) ∨ (⌜e = _⌝ ∗ ∀ n : Nat, Q _))) ⊢ _
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
   · subst he
     iapply wpPre_wpStep
@@ -169,16 +164,16 @@ def main : Exp := hl(let c := ref(#0); v(&clientV) c)
 /-- The program, closed: link the client, over the names outside the library's, with the
 counter (`CallSpec.pwp_link`); the residual specification is empty. -/
 theorem main_closed :
-    ⊢ pwp NSet.univ (dec D) ∅ ⊥ NSet.univ main
-      (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
+    ⊢ (pwp NSet.univ (dec noNamesDec) ∅ ⊥ NSet.univ main
+      (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : HProp) := by
   have hu : ∀ X : NSet (IName Nat), NSet.Subset X NSet.univ := fun _ _ _ => trivial
   unfold main
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
-  imod invP_alloc (P := counterBody l) (D := D) (E := NSet.univ) NSet.infinite_even (hu _) $$ [Hl]
-    with #HI
+  imod invP_alloc (P := counterBody l) (D := noNamesDec) (E := NSet.univ) NSet.infinite_even
+    (hu _) $$ [Hl] with #HI
   · iexists 0
     iexact Hl
   iapply (gwp_mono_domain (hu _)).trans (gwp_mask_mono (hu _))
@@ -199,7 +194,5 @@ theorem main_safe (es' : List Exp) (σ' : State)
 
 end Knowledge.HiddenLibrary
 end NoStepIndex
-
-end
 
 end

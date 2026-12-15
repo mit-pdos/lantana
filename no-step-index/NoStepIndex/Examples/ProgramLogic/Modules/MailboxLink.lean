@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Modules.Application
-public import NoStepIndex.Examples.ProgramLogic.Modules.Facade
-public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
+import NoStepIndex.Examples.ProgramLogic.Modules.Application
+import NoStepIndex.Examples.ProgramLogic.Modules.Facade
+import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
 
 /-! # The application on the mailbox
 
@@ -11,8 +9,6 @@ the facade `packageJobs` at the mailbox's `send` and its three providers, and th
 its `start` and `poll`, the proofs linked on the queue by knowledge. The application is safe from
 the empty heap (`application_safe`). No registration is assumed: the mailbox gives its jobs
 directly. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -36,5 +32,3 @@ theorem application_safe (es : List Exp) (σ : State)
 
 end Modules.MailboxLink
 end NoStepIndex
-
-end

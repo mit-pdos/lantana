@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.HeapLang.Reshape
-public import NoStepIndex.HeapLang.Total
+import NoStepIndex.HeapLang.Reshape
+import NoStepIndex.HeapLang.Total
 
 /-! # HeapLang: tactics
 
@@ -10,8 +8,6 @@ step and normalises the expression with `hl_norm` (lemmas in `HeapLangSimp`), `h
 it, `hl_rec` β-reduces a call of a named function, `hl_bind` focuses on the next redex and
 `hl_value` finishes at a value. A `pwp` goal stays one; a `gwp` goal keeps its hypotheses, and
 after a step its guarded hypothesis is usable at once. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -164,5 +160,3 @@ macro "hl_value" : tactic => `(tactic| first
   | hl_strict iapply twp_value)
 
 end NoStepIndex
-
-end

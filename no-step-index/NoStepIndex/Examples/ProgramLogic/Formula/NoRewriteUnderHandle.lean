@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.ProgramLogic.Formula.Invariants
-public import NoStepIndex.ProgramLogic.Formula.Logic
+import NoStepIndex.ProgramLogic.Formula.Invariants
+import NoStepIndex.ProgramLogic.Formula.Logic
 
 /-! # No rewriting under an operation that observes a formula
 
@@ -16,8 +14,6 @@ of a code is sound; replacing a child under such an operation needs a theorem of
 result is about registry tags: it does not say that every handle distinguishes every two names.
 
 Main statements: `equal_reading_distinct_tags`, `eval_inv_wandCode`, `wandCode_inv_alloc`. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -42,7 +38,7 @@ open Formula.Notation
 `p` with itself read alike at every knowledge, and their registry tags differ at every name. -/
 theorem equal_reading_distinct_tags (L : Level Mask Expr Val S B GF r) [Connectives L El] :
     ∃ p q : Fm, (∀ G : Know, L.eval G p = L.eval G q) ∧ p ≠ q ∧
-      ∀ i, (tagAt r i (.inr p) : IProp I B GF) ≠ tagAt r i (.inr q) := by
+      ∀ i, (tagAt r i p : IProp I B GF) ≠ tagAt r i q := by
   let p : Fm := .native (repr r iprop(emp))
   let q : Fm := Form.put (F := logic El) .sep fun _ => p
   have hne : p ≠ q := Form.native_ne_put _ _ _
@@ -53,10 +49,10 @@ theorem equal_reading_distinct_tags (L : Level Mask Expr Val S B GF r) [Connecti
     have h : (iprop(emp ∗ emp) : IProp I B GF) ⊣⊢ iprop(emp) := sep_emp
     rw [hq, hp]
     exact Pred.ext fun w => ⟨h.2 w, h.1 w⟩
-  · have owned : (tagAt r i (.inr p) : IProp I B GF).holds
-        (World.tagPoint (U := Form Mask Expr Val S) r i (.inr p)) := tagAt_holds_point
+  · have owned : (tagAt r i p : IProp I B GF).holds
+        (World.tagPoint (U := Form Mask Expr Val S) r i p) := tagAt_holds_point
     rw [e] at owned
-    exact hne (Sum.inr.inj (eq_of_tagAt_holds_point owned).2).symm
+    exact hne (eq_of_tagAt_holds_point owned).2.symm
 
 /-! ## The handle of a wand -/
 
@@ -102,7 +98,5 @@ end AnyLevel
 
 end Formula.NoRewriteUnderHandle
 end NoStepIndex
-
-end
 
 end

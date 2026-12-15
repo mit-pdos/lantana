@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Model.Knowledge.Knowledge
+import NoStepIndex.Model.Knowledge.Knowledge
 
 /-! # Two claims, by knowledge alone
 
@@ -13,8 +11,6 @@ of the knowledges that `valid` generates, is defined all the same: it keeps the 
 rejects the second.
 
 Main statements: `first_known`, `second_not_known`, `no_solution`. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Foundations.TwoClaims
@@ -46,5 +42,3 @@ theorem no_solution (X : Bool → Prop) : X ≠ valid X := fun e =>
 
 end Foundations.TwoClaims
 end NoStepIndex
-
-end

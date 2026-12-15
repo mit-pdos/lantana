@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Model.Inv.Registry
-public import Iris.BI.BigOp
+import NoStepIndex.Model.Inv.Registry
+import Iris.BI.BigOp
 
 /-! # World satisfaction without a later
 
@@ -10,8 +8,6 @@ of `S` is closed, holding its body `d c` and the disabled token, or open, holdin
 token. Opening yields the body itself, with no later (`docs/two-foundations.md` §2). World
 satisfaction over `S` reads the decoder only at the labels admitted by the names of `S`
 (`wsat_congr_on`), and splits along a disjoint union of domains (`wsat_union`). -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI BigSepL
@@ -263,5 +259,3 @@ theorem wsat_union {S T : NSet Nm} {d : K → PROP} (hST : NSet.Disjoint S T) :
       · iexact HlT
 
 end NoStepIndex
-
-end

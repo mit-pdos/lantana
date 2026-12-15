@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.ProgramLogic.Judgment.Judgment
+import NoStepIndex.ProgramLogic.Judgment.Judgment
 
 /-! # Calls
 
@@ -17,8 +15,6 @@ together. See `docs/consistent-knowledge.md` §1.6 and §2.2.
 
 `CallSpec.gwp_call_le`, `CallSpec.pwp_close`, `CallSpec.pwp_close_union`,
 `CallSpec.pwp_close_family` -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -130,5 +126,3 @@ end close
 end CallSpec
 
 end NoStepIndex
-
-end

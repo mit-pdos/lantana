@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.ProgramLogic.Judgment.Judgment
-public import NoStepIndex.Model.Inv.WorldOrder
+import NoStepIndex.ProgramLogic.Judgment.Judgment
+import NoStepIndex.Model.Inv.WorldOrder
 
 /-! # Simulation and monotonicity in the world
 
@@ -11,8 +9,6 @@ of one step is (`Lattice.gpaco_sim`). At the identity it gives the monotonicity 
 precondition in its whole world at once: domain, decoder, call specification, hypotheses and mask;
 and so the weakening of a specification to every extension of its world (`SubWorld`,
 `Model/Inv/WorldOrder.lean`). See `docs/consistent-knowledge.md` §2.3. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -249,5 +245,3 @@ theorem gwp_mono_iface_persistent {J' : CallSpec PROP Nm Expr Val}
 end frame
 
 end NoStepIndex
-
-end

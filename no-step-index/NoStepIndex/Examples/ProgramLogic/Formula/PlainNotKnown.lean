@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Formula.World
-public import NoStepIndex.HeapLang.Laws
+import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.HeapLang.Laws
 
 /-! # The plain weakest precondition at what is known is not a known claim
 
@@ -22,8 +20,6 @@ every heap (`Examples/ProgramLogic/Formula/PlainNotKnownTask.lean`).
 
 Main statements: `not_known_of_plain`, `not_negative_elim_plain`,
 `not_known_wand_of_plain_wand`. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -101,8 +97,7 @@ theorem load_stuck : ¬Reducible (hl(!#x), (default : State)) := by
   rintro ⟨obs, e', σ', efs, hstep⟩
   have hsub : EctxLanguage.SubredexesAreValues hl(!#x) :=
     EctxItemLanguage.subredexes_are_values fun Ki e' heq => by
-      cases Ki <;> cases heq
-      rfl
+      cases Ki <;> cases heq <;> rfl
   cases EctxLanguage.baseStep_of_primStep hstep hsub with
   | loadS _ v _ hv =>
     have hempty : (default : State).get? x = none := by rfl
@@ -190,7 +185,5 @@ theorem not_known_wand_of_plain_wand :
 
 end Formula.PlainNotKnown
 end NoStepIndex
-
-end
 
 end

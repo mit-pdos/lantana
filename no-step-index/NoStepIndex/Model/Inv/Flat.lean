@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Model.Inv.Slots
-public import NoStepIndex.Model.Inv.Soundness
+import NoStepIndex.Model.Inv.Slots
+import NoStepIndex.Model.Inv.Soundness
 
 /-! # Invariants on a flat world
 
@@ -13,8 +11,6 @@ admits every label (`instRegistry`); ownership of a valid base is the premise of
 adequacy hold at every decoder. Labels are data of a type given beforehand, so an invariant holds
 what the decoder reads from a label, and no decoder reads every proposition of its own world
 (`Examples/Model/Limits/FlatDecoder.lean`; `docs/two-foundations.md` §3, "What it cannot do"). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -93,12 +89,12 @@ def initW (b : B) (S : NSet Nat) : FlatWorld B K :=
 
 theorem initW_valid {b : B} {S : NSet Nat} (hb : ✓ b) : ✓ (initW b S : FlatWorld B K) := by
   refine ⟨?_, ?_⟩
-  · change ✓ (b • (unit • unit))
+  · show ✓ (b • (unit • unit))
     rwa [unit_left_id, unit_right_id]
-  · change ✓ (unit • (Slots.pendF S NSet.empty • Slots.enF S) : Slots K)
+  · show ✓ (unit • (Slots.pendF S NSet.empty • Slots.enF S) : Slots K)
     rw [unit_left_id]
     intro i
-    change ✓ ((Slots.pendF S NSet.empty : Slots K) i • (Slots.enF S : Slots K) i)
+    show ✓ ((Slots.pendF S NSet.empty : Slots K) i • (Slots.enF S : Slots K) i)
     rw [Slots.pendF_apply, Slots.enF_apply]
     by_cases hS : S i
     · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]
@@ -122,7 +118,5 @@ end Adequacy
 
 end Flat
 end NoStepIndex
-
-end
 
 end

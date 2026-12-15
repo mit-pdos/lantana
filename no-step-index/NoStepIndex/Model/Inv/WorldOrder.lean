@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Model.Inv.Invariants
+import NoStepIndex.Model.Inv.Invariants
 
 /-! # The order on worlds
 
@@ -10,8 +8,6 @@ grows and every masked update of the smaller world is one of the larger. That is
 domain is larger and the decoder agrees with the smaller one on the labels admitted by the
 smaller domain (`SubWorld.of_subset_decAgree`); it may be arbitrary on the labels admitted only
 by the added names. The judgment is monotone in this order (`ProgramLogic/Judgment/World.lean`). -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Registry
@@ -64,5 +60,3 @@ theorem inv_acc (h : SubWorld S d S' d') {E N : NSet Nm} {c : K} (hNS : NSet.Sub
 end SubWorld
 
 end NoStepIndex
-
-end

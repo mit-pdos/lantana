@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.HeapLang.Laws
+import NoStepIndex.HeapLang.Laws
 
 /-! # HeapLang: evaluation contexts by instance search
 
@@ -9,8 +7,6 @@ is not a value; its instances follow HeapLang's evaluation contexts. At the firs
 hypotheses: bind, a pure step and the β-step of a function given by name, after which the guarded
 hypothesis is usable at once, so a recursive call under an evaluation context is closed by the
 coinduction hypothesis. The `pwp` forms put the redex at the empty hypothesis `⊥`. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -292,5 +288,3 @@ theorem pwp_seq {X : NSet Nm × Exp × (Val → PROP) → PROP} :
 end seq
 
 end NoStepIndex
-
-end

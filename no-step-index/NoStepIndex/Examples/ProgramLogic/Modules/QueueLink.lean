@@ -1,10 +1,8 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Modules.Application
-public import NoStepIndex.Examples.ProgramLogic.Modules.Facade
-public import NoStepIndex.Examples.ProgramLogic.Modules.Providers
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
-public import NoStepIndex.Examples.ProgramLogic.Formula.Link
+import NoStepIndex.Examples.ProgramLogic.Modules.Application
+import NoStepIndex.Examples.ProgramLogic.Modules.Facade
+import NoStepIndex.Examples.ProgramLogic.Modules.Providers
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
+import NoStepIndex.Examples.ProgramLogic.Formula.Link
 
 /-! # The application on the queue by knowledge
 
@@ -17,8 +15,6 @@ Beyond registration, the queue takes a task that registration cannot admit
 an invariant that it names, while `exchange x`, which opens the invariant of its cell, is a known
 task from the handle of that cell (`Formula.Link.exchange_known`), put into a queue by `Send`
 (`scheduleExchange`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -58,7 +54,5 @@ theorem scheduleExchange (q : Val) (x : Loc) (Φ : Val → Logic) :
 
 end Modules.QueueLink
 end NoStepIndex
-
-end
 
 end

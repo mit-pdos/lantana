@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.ProgramLogic.Judgment.Core
-public import NoStepIndex.Model.Heap.Heap
-public import Iris.HeapLang.Instances
+import NoStepIndex.ProgramLogic.Judgment.Core
+import NoStepIndex.Model.Heap.Heap
+import Iris.HeapLang.Instances
 
 /-! # HeapLang: the state interpretation and the notation
 
@@ -10,8 +8,6 @@ HeapLang's heap is a finite map from locations to `Option Val` (`none` for a fre
 reads it as a function. The program interface `heapLangProgramG` takes `heapInterp (heapOf σ)` as
 the state interpretation and `True` as the postcondition of forked threads. The notation
 `l ↦ v`, `l ↦{q} v` and `l ↦# n` is scoped in `NoStepIndex.HeapLangNotation`. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -69,5 +65,3 @@ scoped notation:50 l:50 " ↦# " n:50 => HeapG.pointsTo l (some (HeapLang.Val.li
 end HeapLangNotation
 
 end NoStepIndex
-
-end

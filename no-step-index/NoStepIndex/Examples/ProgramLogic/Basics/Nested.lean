@@ -1,19 +1,16 @@
-module
-
-public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 
 /-! # Nested invariants and a weakest precondition inside an invariant
 
 Ranks on programs (`docs/two-foundations.md` §2), in the proof mode, with the invariants of the
-tower for any world that has them (`[InvIn GF U]`). Nested invariants with no rank written, at
-`Nat` and across the limit rank `ω`; a weakest precondition, and a masked update, stored in a
-one-shot invariant over the names below a lower rank and reused below a higher one.
+tower for any world that has them and native labels (`[InvIn GF U] [NativeLabel U]`), at any
+interpretation that reads the native labels (`[ReadsNative D]`). Nested invariants with no rank
+written, at `Nat` and across the limit rank `ω`; a weakest precondition, and a masked update,
+stored in a one-shot invariant over the names below a lower rank and reused below a higher one.
 
 The witness of a limit, the predicativity boundary for programs: the rank found for a weakest
 precondition over the names below `b` is at least `b`, so a weakest precondition over the names
 below `b` cannot open an invariant that stores one (the last examples of the third section). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -27,8 +24,8 @@ universe v
 
 section Nat
 variable {B : Type} {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [UCMRA B]
-  {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF}
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [NativeLabel U] [UCMRA B]
+  {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [ReadsNative D]
 
 /-- The rank found for the outer body `invP N P ∗ Q` is `Rank.succ 2`, that is `3`. -/
 example (N : Name → Prop) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
@@ -68,8 +65,9 @@ end Nat
 section Ordinal
 open Ordinals Ordinals.Ordinal
 variable {B : Type v} {GF : Type (max 1 v) → Type (max 1 v)}
-  [∀ X, UCMRA (GF X)] {U : Type (max 1 v) → Type (max 1 v)} [InvIn GF U] [UCMRA B]
-  {D : (r : Ordinal.{0}) → U (Carrier B GF r) → IProp Ordinal.{0} B GF}
+  [∀ X, UCMRA (GF X)] {U : Type (max 1 v) → Type (max 1 v)} [InvIn GF U] [NativeLabel U]
+  [UCMRA B] {D : (r : Ordinal.{0}) → LabelAt B GF U r → IProp Ordinal.{0} B GF}
+  [ReadsNative D]
 
 /-- The flag of rank `n`: the enabled token of the name `0` at rank `n`. The flags have finite,
 unbounded ranks. -/
@@ -131,8 +129,8 @@ end Ordinal
 section WeakestPre
 open Iris.ProgramLogic
 variable {B : Type} {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [UCMRA B]
-  {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF} [Stratified D]
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [NativeLabel U] [UCMRA B]
+  {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [Stratified D] [ReadsNative D]
 variable {Expr State Obs Val : Type} [Language Expr State Obs Val]
   [ProgramG (IProp Nat B GF) State Val] [ProgramRank Nat B GF State Val Rank.zero]
 
@@ -192,8 +190,8 @@ end WeakestPre
 
 section StoredUpdate
 variable {B : Type} {GF : Type → Type}
-  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [UCMRA B]
-  {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF} [Stratified D]
+  [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [NativeLabel U] [UCMRA B]
+  {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [Stratified D] [ReadsNative D]
 
 /-- The rank found for a masked update over the names below `3` is `3`, with a mask built by a
 difference. -/
@@ -224,7 +222,5 @@ end StoredUpdate
 
 end Basics.Nested
 end NoStepIndex
-
-end
 
 end

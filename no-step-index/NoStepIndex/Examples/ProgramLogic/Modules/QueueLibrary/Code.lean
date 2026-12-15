@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.Model.Heap.HeapTower
-public import NoStepIndex.Model.InvTower.Registry
+import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.Model.Heap.HeapTower
+import NoStepIndex.Model.InvTower.Registry
 
 /-! # The code of the task queue, and its setting
 
@@ -22,8 +20,6 @@ lock; the queue is `q = (lock, cell)`, and the cell holds a functional list, LIF
 
 The setting: the configurations `Cfg` of the weakest precondition and the interfaces `QIface` of
 the tower at any rank type, over any base with a heap. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -94,7 +90,5 @@ abbrev QIface (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u
 
 end QueueLibrary.Code
 end NoStepIndex
-
-end
 
 end

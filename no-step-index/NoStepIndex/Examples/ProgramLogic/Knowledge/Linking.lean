@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
 
 /-! # A lower library that runs the code of the library above it
 
@@ -11,8 +9,6 @@ ambient specification whose calls run the code `f` of a library above, from a to
 A client that needs less takes a consequence (`upper_above`, `Claims.known_consequence`). For
 `f = incrV` the result is closed against the empty specification (`twice_closed`), and adequacy
 applies (`twice_safe`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -104,7 +100,7 @@ theorem upper_above (f : Val) (n : Int) :
 
 theorem incr_call_known (n : Int) : ⊢ (upper d E incrV).known S ∅ (.call n) :=
   Claims.known_of_plain fun _ _ => by
-    change ⊢ pwp S d ∅ ⊥ E hl(v(&incrV) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝))
+    show ⊢ pwp S d ∅ ⊥ E hl(v(&incrV) #n) (fun v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝))
     unfold incrV
     hl_pures
     hl_value
@@ -129,7 +125,5 @@ theorem twice_safe (es' : List Exp) (σ' : State)
 
 end Knowledge.Linking
 end NoStepIndex
-
-end
 
 end

@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
+import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
 
 /-! # Stored code that calls an ambient operation, at a level and at the level above
 
@@ -13,8 +11,6 @@ of a cell that holds a value with those claims runs (`read_wp`). The level of th
 with the same ambient specification, imports that reader (`call_above`). For `f = incrV`, which
 implements the operation, the judgment is closed against the empty specification
 (`main_closed`, `CallSpec.pwp_close`), and adequacy applies (`main_safe`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -52,7 +48,7 @@ abbrev addTwo (g : Val) (n : Int) : C := Encoded.claim full hl(v(&g) #n) (plusTw
 
 theorem twice_known (f : Val) (n : Int) : ⊢ level.known (ambient f) (addTwo (twice f) n) :=
   claims.known_of_plain fun G _ => by
-    change ⊢ pwp domain (claims.dec G) (ambient f) ⊥ domain hl(v(&(twice f)) #n)
+    show ⊢ pwp domain (claims.dec G) (ambient f) ⊥ domain hl(v(&(twice f)) #n)
       (fun v => level.eval G (plusTwo n v).form)
     rw [plusTwo_read]
     exact twice_spec f n
@@ -154,7 +150,5 @@ theorem main_safe (es : List Exp) (σ : State)
 
 end Formula.Ambient
 end NoStepIndex
-
-end
 
 end

@@ -1,9 +1,7 @@
-module
-
-public import NoStepIndex.ProgramLogic.Formula.Syntax
-public import NoStepIndex.ProgramLogic.Combined.AtLevel
-public import NoStepIndex.ProgramLogic.Knowledge.Replacement
-public import NoStepIndex.Model.InvTower.WorldOrder
+import NoStepIndex.ProgramLogic.Formula.Syntax
+import NoStepIndex.ProgramLogic.Combined.AtLevel
+import NoStepIndex.ProgramLogic.Knowledge.Replacement
+import NoStepIndex.Model.InvTower.WorldOrder
 
 /-! # The claims of a level
 
@@ -13,15 +11,14 @@ read by `L.mask`, a postcondition by `L.eval G`. What is known (`Level.known`) i
 claims over the names below `Rank.succ r`, against an ambient call specification `J`. The claims are
 at the level `Rank.succ r` (`Level.atLevel`), so against a `J` that preserves fitting there what is
 known fits at `Rank.succ r`: this is where the two foundations meet in the language. The rules of
-claims hold at a level as they are, and a level at a higher rank that reads the names below
-`Rank.succ r` at a knowledge of `L` extends the world of `L` there (`Level.subWorld`), which
-`ProgramLogic/Formula/Import.lean` uses. See `docs/two-foundations.md` §5.
+claims hold at a level as they are, and a level at a higher rank that reads the formulas of the
+ranks below `Rank.succ r` at a knowledge of `L` extends the world of `L` there
+(`Level.subWorld`), which `ProgramLogic/Formula/Import.lean` uses. See `docs/two-foundations.md`
+§5.
 
 ## Main statements
 
 `Level.atLevel`, `Level.run`, `Level.withdraw`, `Level.deposit`, `Level.subWorld` -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -143,13 +140,14 @@ instance Level.stratified_known {s : I} [ProgramRank I B GF State Val s]
     [RankLe s (Rank.succ r)] [J.FitsAt (Rank.succ r)] : Stratified (L.interp (L.known J)) :=
   L.stratified L.fits_known
 
-/-- A level `L'` at a higher rank whose names below `Rank.succ r` read as the decoder of `L` at `K`
-extends the world of `L` at `K`, at every knowledge of `L'`. -/
+/-- A level `L'` at a higher rank whose formulas of the ranks below `Rank.succ r` read as the
+decoder of `L` at `K` extends the world of `L` at `K`, at every knowledge of `L'`. -/
 theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val S B GF r') (hr : r < r') {K : Know}
     (hrest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp K s u)
     (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF) :
     SubWorld L.domain (L.claims.dec K) L'.domain (L'.claims.dec G) := by
-  refine subWorld_below_dec (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) ?_
+  refine subWorld_below_dec (D := L.interp K) (D' := L'.interp G)
+    (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) ?_
   intro s hs u
   have hne : s ≠ r' := Std.ne_of_lt (Std.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) hr)
   rw [L'.interp_of_ne G hne]
@@ -157,7 +155,5 @@ theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val S B GF r') (hr : r < r
 
 end Formula
 end NoStepIndex
-
-end
 
 end

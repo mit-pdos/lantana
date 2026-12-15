@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.HeapLang
 
 /-! # HeapLang programs in the later-free program logic
 
@@ -10,8 +8,6 @@ under `pwp` and `twp`; a loop that runs for ever, which satisfies every postcond
 partial `pwp` by coinduction and has no total `twp` at all; a countdown by induction; a cell
 shared with a forked thread through an invariant; and an invariant whose label names its own name
 (`inv_alloc_dep`), which stores an update that runs while the invariant is open. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Basics.HeapLangBasic
@@ -215,5 +211,3 @@ theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : NSet.
 
 end Basics.HeapLangBasic
 end NoStepIndex
-
-end

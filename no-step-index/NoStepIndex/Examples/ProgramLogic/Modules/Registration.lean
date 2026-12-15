@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
+import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # Registering callbacks
 
@@ -16,8 +14,6 @@ The limit (`docs/two-foundations.md` §5, "The limits"): the proof of a register
 in the registry, the domain and the decoder, so it has no rule to open an invariant that it names.
 It may still run a task that opens one and was admitted directly, as `exchange` is in
 `Examples/ProgramLogic/Modules/QueueLink.lean` (`scheduleExchange`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -78,5 +74,3 @@ theorem GroupRegistration.registration (r : GroupRegistration H T put run) :
 
 end Modules.Registration
 end NoStepIndex
-
-end

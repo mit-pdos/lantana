@@ -1,13 +1,12 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Formula.World
-public import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
-public import NoStepIndex.ProgramLogic.Formula.Import
+import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
+import NoStepIndex.ProgramLogic.Formula.Import
 
 /-! # Importing a library with a private invariant into the level above
 
 The library of `Examples/ProgramLogic/Formula/PrivateReader.lean`, whose reader returns `#42` at
-every decoder, used at the world of `Examples/ProgramLogic/Formula/World.lean` in two ways
+every interpretation that reads the native labels, as every level does (`Level.interp_native`),
+used at the world of `Examples/ProgramLogic/Formula/World.lean` in two ways
 (`docs/two-foundations.md` §5, "The level above"): at every global knowledge, as the plain weakest
 precondition there (`known_of_cellInv`); and once, at what is known, imported by the level of the
 rank `1` above (`level1`, with the same evaluation and the connectives installed), where a cell
@@ -15,8 +14,6 @@ saves a value next to its imported claim (`save`, `call_saved`). The program
 `let x := ref #42; let y := ref (λ _, !x); (!y) #()` returns `#42` from the empty heap
 (`main_result`). Within one rank this import is impossible
 (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -176,7 +173,5 @@ theorem main_result (es : List Exp) (σ : State)
 
 end Formula.ImportReader
 end NoStepIndex
-
-end
 
 end

@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Model.Ghost.Base
-public import NoStepIndex.Model.Ghost.In
+import NoStepIndex.Model.Ghost.Base
+import NoStepIndex.Model.Ghost.In
 
 /-! # Ghost state with names
 
@@ -9,8 +7,6 @@ Ownership under a name, `ownNamed c γ a` (`Model/Logic/Own.lean`), at a rank an
 `own r γ a` owns `a` under the name `γ` in the component `GNamed F` of the ghost state of rank
 `r`, and `ownBaseNamed γ a` in the component `BNamed A` of the base, where it fits at every
 rank. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -73,7 +69,5 @@ instance HasRank.ownBaseNamed (γ : GName) (a : A) :
 end BNamed
 
 end NoStepIndex
-
-end
 
 end

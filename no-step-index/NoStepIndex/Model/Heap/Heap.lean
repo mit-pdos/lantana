@@ -1,8 +1,6 @@
-module
-
-public import Iris.BI
-public import Iris.ProofMode
-public import Iris.Algebra.Frac
+import Iris.BI
+import Iris.ProofMode
+import Iris.Algebra.Frac
 
 /-! # The heap interface of the program logic
 
@@ -12,8 +10,6 @@ is ghost state behind an interface, which the program logic of a language uses a
 models (`Model/Heap/HeapTower.lean`). A heap is a function from locations to optional values. The
 points-to assertion is fractional; only the whole one, at the fraction `1`, writes the location
 and is obtained by allocation. The derived laws: lookup, exclusivity, split and combine. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI
@@ -114,5 +110,3 @@ theorem pointsTo_ne : pointsTo (PROP := PROP) l v ∗ pointsTo l' w ⊢ ⌜l ≠
 end HeapG
 
 end NoStepIndex
-
-end

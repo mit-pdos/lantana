@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.ProgramLogic.Judgment.Core
+import NoStepIndex.ProgramLogic.Judgment.Core
 
 /-! # Call specifications
 
@@ -13,8 +11,6 @@ context. Call specifications are ordered by inclusion of their calls, with a lea
 unions; a family over tokens (`CallSpec.family`) is the form of the licence of a knowledge
 (`Claims.runSpec`). The rule of a call is in `ProgramLogic/Judgment/Call.lean`. See
 `docs/consistent-knowledge.md` §2.2. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode
@@ -237,5 +233,3 @@ end family
 end CallSpec
 
 end NoStepIndex
-
-end

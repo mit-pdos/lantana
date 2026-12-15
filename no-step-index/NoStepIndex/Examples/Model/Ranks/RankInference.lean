@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Model.Tower.HasRank
-public import NoStepIndex.Model.InvTower.Invariants
+import NoStepIndex.Model.Tower.HasRank
+import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Rank inference
 
@@ -12,8 +10,6 @@ depend on its bound variable; one that does needs a manual instance, at the limi
 Storing at a rank compares it with the rank found (`RankLe`). A handle denotes the invariant at
 the rank found for its body, an upper bound, so a local bound changes it
 (`defaultHandle_ne_weakenedHandle`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -272,7 +268,5 @@ end
 end Ranks.RankInference
 
 end NoStepIndex
-
-end
 
 end

@@ -1,14 +1,10 @@
-module
-
-public import NoStepIndex.Model.Inv.Invariants
+import NoStepIndex.Model.Inv.Invariants
 
 /-! # Opening invariants in the proof mode
 
 The invariants of `Model/Inv/Invariants.lean`, over any registry: open an invariant with
 `imod inv_acc`, use its body, close it; and two nested invariants, the inner handle stored in the
 outer body and opened while the outer one is open. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Inv.Opening
@@ -51,5 +47,3 @@ example {N' : NSet Nm} {c' : K} {Q : PROP} (hNS : NSet.Subset N S) (hNE : NSet.S
 
 end Inv.Opening
 end NoStepIndex
-
-end

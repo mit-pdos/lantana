@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Formula.World
-public import NoStepIndex.HeapLang.Tactics
+import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.HeapLang.Tactics
 
 /-! # A wrapper of a callback, with its claims in every position
 
@@ -14,8 +12,6 @@ preconditions, in the program logic alone (`wrapper_wp`). The two meet when the 
 The converse, from the second wand to the first, would need a bridge at its output, which this
 world does not have in general (`Examples/ProgramLogic/Formula/PlainNotKnown.lean`). A wand
 between two claims is also a code (`wandCode`), deposited into an invariant. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -109,7 +105,5 @@ theorem withdraw_native :
 
 end Formula.Positions
 end NoStepIndex
-
-end
 
 end

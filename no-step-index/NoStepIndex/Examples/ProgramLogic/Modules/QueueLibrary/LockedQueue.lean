@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
 
 /-! # The queue on a lock, over any element predicate
 
@@ -13,8 +11,6 @@ content of the queue:
 
 `gwp_put` and `gwp_take` hold against every interface, at every mask that contains the names of
 the lock, and at all hypotheses. Safety only (partial `pwp`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -151,7 +147,5 @@ end Ops
 
 end QueueLibrary.LockedQueue
 end NoStepIndex
-
-end
 
 end

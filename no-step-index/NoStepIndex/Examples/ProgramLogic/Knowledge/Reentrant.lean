@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Mutual
+import NoStepIndex.Examples.ProgramLogic.Knowledge.Mutual
 
 /-! # A lower library that runs a callback which re-enters it
 
@@ -11,8 +9,6 @@ induction on `n` either. The lower library is proved against every interface tha
 callback (`count_spec`); in the family above a call of the callback is a run of the licence, the
 step of the lower code being the guard (`count_valid`), and coinduction over the family knows
 both (`upper_known`, `four_safe`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -148,7 +144,5 @@ theorem four_safe (es' : List Exp) (σ' : State)
 
 end Knowledge.Reentrant
 end NoStepIndex
-
-end
 
 end

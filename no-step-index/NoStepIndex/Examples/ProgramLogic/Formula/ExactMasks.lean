@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.ProgramLogic.Formula.Import
+import NoStepIndex.ProgramLogic.Formula.Import
 
 /-! # The masks of a level above, and a level with exact masks
 
@@ -13,8 +11,6 @@ read as its part below `Rank.succ r` (`project`), reads every mask of its domain
 all the same (`project_above`). See `docs/two-foundations.md` §5.
 
 Main statements: `not_mask_subset_diff`, `project_mask`, `project_above` -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula.ExactMasks
@@ -74,5 +70,3 @@ end Exact
 
 end Formula.ExactMasks
 end NoStepIndex
-
-end
