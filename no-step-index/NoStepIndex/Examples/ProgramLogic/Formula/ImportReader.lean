@@ -112,8 +112,7 @@ abbrev wp1 (e : Exp) (Q : Val → Logic) : Logic :=
 
 /-- At the full mask, the weakest precondition at what is known above is `wp1`. -/
 theorem wp_full_above (e : Exp) (Q : Val → Logic) : level1.wp ∅ full e Q = wp1 e Q := by
-  show pwp level1.domain (level1.claims.dec known1) ∅ ⊥ (level1.mask full) e Q = _
-  rw [full_above]
+  rw [Level.wp_eq, full_above]
 
 /-- The names of the rank `1` are in the domain above. -/
 theorem sub1 : NSet.Subset (nspace (Rank.succ (0 : Ordinal.{0})) NSet.univ) level1.domain :=

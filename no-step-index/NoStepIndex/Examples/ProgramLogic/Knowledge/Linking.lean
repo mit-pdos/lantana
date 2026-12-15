@@ -44,26 +44,9 @@ variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
 
 /-- **The specification of the callback `f`, from a token**: a call `f #n` at a mask that
 contains `E`, from the token `P n`, returns `#(n + 1)`. -/
-abbrev callbackSpec (P : Int → PROP) (E : NSet Nm) (f : Val) : CallSpec PROP Nm Exp Val where
-  spec _ E' e Q := iprop(∃ n : Int, ⌜e = hl(v(&f) #n) ∧ NSet.Subset E E'⌝ ∗ P n ∗
-    Q hl_val(#((n + 1 : Int))))
-  mono _ _ _ _ _ _ := .rfl
-  wand _ _ _ _ _ := by
-    iintro ⟨⟨%n, %he, HP, HQ⟩, HQ'⟩
-    iexists n
-    isplitr
-    · ipureintro; exact he
-    isplitl [HP]
-    · iexact HP
-    · iapply HQ'
-      iexact HQ
-  not_value _ _ _ _ := by
-    iintro ⟨%n, %he, -⟩
-    ipureintro
-    obtain ⟨rfl, -⟩ := he
-    rfl
-  mask_mono _ _ _ _ _ hE :=
-    exists_mono fun _ => sep_mono_left (pure_mono fun h => ⟨h.1, h.2.trans hE⟩)
+abbrev callbackSpec (P : Int → PROP) (E : NSet Nm) (f : Val) : CallSpec PROP Nm Exp Val :=
+  CallSpec.triples P (fun n => hl(v(&f) #n)) (fun _ => E)
+    fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
 /-- **The lower library against the callback**: `twice f #n`, from the tokens of its two calls,
 returns `#(n + 2)`. -/
@@ -76,16 +59,20 @@ theorem lower_spec (P : Int → PROP) (f : Val) (n : Int) :
   hl_bind
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n
-  isplitr
-  · ipureintro; exact ⟨rfl, NSet.Subset.refl _⟩
   isplitl [H₁]
   · iexact H₁
+  isplitr
+  · ipureintro; exact ⟨rfl, NSet.Subset.refl _, rfl⟩
+  iintro %v %hv
+  subst hv
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n + 1
-  isplitr
-  · ipureintro; exact ⟨rfl, NSet.Subset.refl _⟩
   isplitl [H₂]
   · iexact H₂
+  isplitr
+  · ipureintro; exact ⟨rfl, NSet.Subset.refl _, rfl⟩
+  iintro %v %hv
+  subst hv
   ipureintro
   rw [Int.add_assoc]
   rfl
@@ -134,16 +121,9 @@ theorem callback_le (f : Val) (G : Claim → PROP) :
       CallSpec.family ((upper d E f).known S ∅) ((upper d E f).runOne G) ∪ ∅ := by
   refine CallSpec.le_trans (fun _ _ _ _ => ?_) CallSpec.le_union_left
   rw [Claims.family_runOne_spec]
-  iintro ⟨%n, %h, HP, HQ⟩
-  obtain ⟨rfl, hE⟩ := h
+  iintro ⟨%n, H⟩
   iexists Claim.call n
-  isplitl [HP]
-  · iexact HP
-  isplitr
-  · ipureintro; exact ⟨rfl, hE, rfl⟩
-  · iintro %v %hv
-    subst hv
-    iexact HQ
+  iexact H
 
 /-- **The lower claim is a known claim above**, over a larger domain: the known claims `call n`
 and `call (n + 1)` of the library above give its known claim `twice n` (`lower_known` at the

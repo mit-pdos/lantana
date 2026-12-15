@@ -117,6 +117,32 @@ theorem mono_post (C : CallSpec PROP Nm Expr Val)
   (sep_emp.2.trans (sep_mono_right
     (forall_intro fun v => wand_intro (emp_sep.1.trans (h v))))).trans (C.wand W E e Q Q')
 
+/-! ## Call specifications given by triples -/
+
+/-- The call specification given by a family of triples: for an index `a`, a call of `e a`, which
+is not a value, at a mask that contains `M a`, from the precondition `P a`, returns values that
+satisfy `Φ a`. An `abbrev`, so that the proof mode sees through `spec`. -/
+abbrev triples {A : Type _} (P : A → PROP) (e : A → Expr) (M : A → NSet Nm) (Φ : A → Val → PROP) :
+    CallSpec PROP Nm Expr Val where
+  spec _ E e' Q := iprop(∃ a, P a ∗ ⌜e a = e' ∧ NSet.Subset (M a) E ∧ toVal e' = none⌝ ∗
+    ∀ v, Φ a v -∗ Q v)
+  mono _ _ _ _ _ _ := .rfl
+  wand _ _ _ _ _ := by
+    iintro ⟨⟨%a, HP, Hh, HΦ⟩, HQ⟩
+    iexists a
+    isplitl [HP]
+    · iexact HP
+    isplitl [Hh]
+    · iexact Hh
+    · iintro %v Hv
+      iapply HQ
+      iapply HΦ
+      iexact Hv
+  not_value _ _ _ _ := exists_elim fun _ =>
+    sep_elim_right.trans (sep_elim_left.trans (pure_mono fun h => h.2.2))
+  mask_mono _ _ _ _ _ hE := exists_mono fun _ =>
+    sep_mono_right (sep_mono_left (pure_mono fun h => ⟨h.1, h.2.1.trans hE, h.2.2⟩))
+
 /-! ## Calls -/
 
 /-- A *call* of the call specification `C`: the configuration (a mask, an expression and a

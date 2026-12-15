@@ -59,22 +59,9 @@ theorem app2_step {f g : Val} {n : Int} {f' x : Binder} {body : Exp}
 
 /-- **The specification of the calls of a part**: a call `f g #n`, from the token `T n`, returns
 `#(p n)`. -/
-abbrev parSpec (T : Int → PROP) (f g : Val) (p : Int → Bool) : CallSpec PROP Nm Exp Val where
-  spec _ _ e Q := iprop(∃ n : Int, ⌜e = hl(v(&f) v(&g) #n)⌝ ∗ T n ∗ Q hl_val(#(p n)))
-  mono _ _ _ _ _ _ := .rfl
-  wand _ _ _ _ _ := by
-    iintro ⟨⟨%n, %he, HT, HQ⟩, HQ'⟩
-    iexists n
-    isplitr
-    · ipureintro; exact he
-    isplitl [HT]
-    · iexact HT
-    · iapply HQ'
-      iexact HQ
-  not_value _ _ _ _ := by
-    iintro ⟨%n, %he, -⟩
-    ipureintro; subst he; rfl
-  mask_mono _ _ _ _ _ _ := .rfl
+abbrev parSpec (T : Int → PROP) (f g : Val) (p : Int → Bool) : CallSpec PROP Nm Exp Val :=
+  CallSpec.triples T (fun n => hl(v(&f) v(&g) #n)) (fun _ => NSet.empty)
+    fun n v => iprop(⌜v = hl_val(#(p n))⌝)
 
 /-- **The step of a part**, for both: against every interface `J'` that contains the calls
 `o fv #m` from the tokens `T m` with the results `#(q m)`, a call `fv o #n` of a function of the
@@ -104,11 +91,13 @@ theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
     hl_pures
     iapply CallSpec.gwp_call_le hJ
     iexists n - 1
-    isplitr
-    · ipureintro; rfl
     isplitl [HT]
     · iexact HT
-    · rw [hpq n]
+    isplitr
+    · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+    · iintro %v %hv
+      subst hv
+      rw [hpq n]
       iexact HQ
 
 /-- **The part `even`**: against every interface that contains the calls `o evenV #m` of `odd`,
@@ -140,17 +129,23 @@ theorem parity_close {J : CallSpec PROP Nm Exp Val} {E' : NSet Nm} {e : Exp} {Φ
     pwp S d (evenSpec ∪ oddSpec ∪ J) ⊥ E' e Φ ⊢ pwp S d J ⊥ E' e Φ :=
   CallSpec.pwp_close_union
     (fun _ _ _ => by
-      iintro ⟨%n, %he, HT, HQ⟩
-      subst he
+      iintro ⟨%n, HT, %he, HQ⟩
+      obtain ⟨rfl, -, -⟩ := he
       iapply wpStep_mono_iface (CallSpec.empty_le J)
       iapply even_spec _ oddV (CallSpec.le_trans CallSpec.le_union_right CallSpec.le_union_left)
-      isplitl [HT] <;> iassumption)
+      isplitl [HT]
+      · iexact HT
+      · iapply HQ
+        ipureintro; rfl)
     (fun _ _ _ => by
-      iintro ⟨%n, %he, HT, HQ⟩
-      subst he
+      iintro ⟨%n, HT, %he, HQ⟩
+      obtain ⟨rfl, -, -⟩ := he
       iapply wpStep_mono_iface (CallSpec.empty_le _)
       iapply odd_spec _ evenV (CallSpec.le_trans CallSpec.le_union_left CallSpec.le_union_left)
-      isplitl [HT] <;> iassumption)
+      isplitl [HT]
+      · iexact HT
+      · iapply HQ
+        ipureintro; rfl)
 
 /-- **`even 10`, closed**: a call of `evenSpec` returns `true`, against the empty specification
 (`parity_close`). -/
@@ -160,11 +155,13 @@ theorem ten_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&evenV) v(&oddV) #(10 : Int))
   iintro -
   iapply CallSpec.gwp_call_le (CallSpec.le_trans CallSpec.le_union_left CallSpec.le_union_left)
   iexists 10
-  isplitr
-  · ipureintro; rfl
-  isplitr
+  isplitl []
   · iempintro
-  · ipureintro
+  isplitr
+  · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+  · iintro %v %hv
+    ipureintro
+    subst hv
     rfl
 
 /-- **Adequacy**: from the empty heap no thread of `evenV oddV #10` is ever stuck, and if the main
@@ -210,18 +207,16 @@ theorem parSpec_le_iface {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (f 
     parSpec (fun n => G (c n)) f g p ≤ (parity d).iface J G := by
   refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left
   rw [Claims.runSpec_spec]
-  iintro ⟨%n, %h, HG, HQ⟩
-  subst h
+  iintro ⟨%n, HG, %h, HQ⟩
   iexists c n
   isplitl [HG]
   · iexact HG
   isplitr
-  · ipureintro; exact ⟨he n, NSet.empty_subset E', rfl⟩
+  · ipureintro; exact ⟨(he n).trans h.1, NSet.empty_subset E', h.2.2⟩
   · iintro %v Hv
     rw [hp n v]
-    ipure Hv
-    subst Hv
-    iexact HQ
+    iapply HQ
+    iexact Hv
 
 /-- **The validity of the claims of `even`**, at every knowledge `G`, from the claims of `odd`
 in `G` (`even_spec` at the tokens `G (odd m)`, then `Claims.valid_of_subWorld`). -/

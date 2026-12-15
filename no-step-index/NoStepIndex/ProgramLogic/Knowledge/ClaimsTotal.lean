@@ -6,8 +6,8 @@ import NoStepIndex.Model.Knowledge.Measure
 
 The claims of `ProgramLogic/Knowledge/Claims.lean` are closed by a coinduction on the calls of
 claims, which the total weakest precondition does not have: a claim that runs itself through an
-invariant (Landin's knot) diverges. For total correctness the guard (a step of the program) is
-replaced by a *measure*: the claims carry a well-founded order `lt`, and a claim runs only the
+invariant (Landin's knot) diverges. For total correctness the guard (one step against the ambient call
+specification) is replaced by a *measure*: the claims carry a well-founded order `lt`, and a claim runs only the
 claims below it.
 
 * The claim `c` is *totally valid at* `G` (`A.tvalid lt S G c`) when its expression satisfies the
@@ -39,7 +39,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 namespace Claims
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 variable {C : Type _} (A : Claims PROP Nm K Expr Val C)
@@ -52,7 +52,7 @@ abbrev total (S : NSet Nm) (G : C → PROP) (c : C) : PROP :=
 /-- The claims of `G` below `c` are runnable over `S`: each of them entails the total weakest
 precondition of its expression, over the decoder at `G`. -/
 def RunsBelow (lt : C → C → Prop) (S : NSet Nm) (G : C → PROP) (c : C) : Prop :=
-  ∀ c', lt c' c → G c' ⊢ twp S (A.dec G) (A.mask c') (A.expr c') (A.post G c')
+  ∀ c', lt c' c → G c' ⊢ A.total S G c'
 
 /-- The claim `c` is totally valid at the knowledge `G` over the domain `S`: if the claims of `G`
 below `c` are runnable, its expression satisfies the total weakest precondition over the decoder
@@ -67,28 +67,25 @@ def TConsistent (lt : C → C → Prop) (S : NSet Nm) (G : C → PROP) : Prop :=
 
 variable {A} {lt : C → C → Prop} {S : NSet Nm} {G : C → PROP} {c : C}
 
-omit [BIAffine PROP] in
 /-- A claim is totally valid if its expression satisfies the total weakest precondition whenever
 the claims below it are runnable. -/
 theorem tvalid_intro {P : PROP}
-    (h : A.RunsBelow lt S G c → P ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)) :
+    (h : A.RunsBelow lt S G c → P ⊢ A.total S G c) :
     P ⊢ A.tvalid lt S G c :=
   Lattice.le_guard (M := PROP) h
 
-omit [BIAffine PROP] in
 /-- A totally valid claim is a total weakest precondition where the claims below it are
 runnable. -/
 theorem tvalid_elim (h : A.RunsBelow lt S G c) :
-    A.tvalid lt S G c ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c) :=
+    A.tvalid lt S G c ⊢ A.total S G c :=
   Lattice.guard_le (M := PROP) h _
 
-omit [BIAffine PROP] in
 /-- **A totally consistent knowledge runs.** If the order of the claims is well founded, a claim
 of a totally consistent knowledge is a total weakest precondition for its expression, over the
 decoder at that knowledge: by induction on the order, the claims below a claim are runnable
 (`Lattice.le_of_le_measured`). -/
 theorem TConsistent.twp (hwf : WellFounded lt) (hG : A.TConsistent lt S G) (c : C) :
-    G c ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c) :=
+    G c ⊢ A.total S G c :=
   Lattice.le_of_le_measured hwf (T := A.total S) (y := G) hG c
 
 variable (A) in
@@ -99,33 +96,31 @@ abbrev TGlobal (lt : C → C → Prop) (S : NSet Nm) (G : C → PROP) : Prop :=
 
 variable (A) in
 /-- What is known of total correctness over `S`, for the order `lt`: the greatest knowledge
-whose claims are totally valid at every global knowledge above it. -/
+whose claims are totally valid at every global knowledge above it. It says something about
+termination only for a well-founded `lt` (`tknown_twp`): with `lt c c` the claim `c` is known
+from anything (`tknown_fix` with the hypothesis itself). -/
 def tknown (lt : C → C → Prop) (S : NSet Nm) : C → PROP := Lattice.known (A.tvalid lt S)
 
-omit [BIAffine PROP] in
 /-- **Use.** If the order of the claims is well founded, a claim that is known of total
 correctness is a total weakest precondition for its expression, over the decoder at that
 knowledge, which is totally consistent (`Lattice.known_consistent`). -/
 theorem tknown_twp (hwf : WellFounded lt) (c : C) :
-    A.tknown lt S c ⊢ twp S (A.dec (A.tknown lt S)) (A.mask c) (A.expr c)
-      (A.post (A.tknown lt S) c) :=
+    A.tknown lt S c ⊢ A.total S (A.tknown lt S) c :=
   TConsistent.twp hwf (Lattice.known_consistent (V := A.tvalid lt S)) c
 
-omit [BIAffine PROP] in
 /-- **Introduction.** A claim is known if, at every global knowledge at which the claims below
 it are runnable, its expression satisfies the total weakest precondition. -/
 theorem tknown_intro {P : PROP}
     (h : ∀ G, A.TGlobal lt S G → A.RunsBelow lt S G c →
-      P ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)) : P ⊢ A.tknown lt S c :=
+      P ⊢ A.total S G c) : P ⊢ A.tknown lt S c :=
   NoStepIndex.known_intro fun G hG => tvalid_intro (h G hG)
 
-omit [BIAffine PROP] in
 /-- **Coinduction for one claim**: a proposition entails a claim if, at every global knowledge of
 which it entails that claim and at which the claims below it are runnable, it entails the total
 weakest precondition of its expression. -/
 theorem tknown_fix {P : PROP}
     (h : ∀ G, A.TGlobal lt S G → (P ⊢ G c) → A.RunsBelow lt S G c →
-      P ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)) : P ⊢ A.tknown lt S c :=
+      P ⊢ A.total S G c) : P ⊢ A.tknown lt S c :=
   NoStepIndex.known_fix fun G hG hP => tvalid_intro (h G hG hP)
 
 end Claims

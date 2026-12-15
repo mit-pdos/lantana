@@ -80,6 +80,10 @@ theorem rclo_rclo (hclo : Monotone clo) : rclo clo (rclo clo r) ≤ rclo clo r :
 theorem clo_le_rclo (hclo : Monotone clo) : clo r ≤ rclo clo r :=
   le_trans (hclo le_rclo) (clo_rclo_le hclo)
 
+theorem rclo_mono {clo' : L → L} (hclo' : Monotone clo') (h : ∀ x, clo x ≤ clo' x) :
+    rclo clo r ≤ rclo clo' r :=
+  rclo_ind le_rclo (le_trans (h _) (clo_rclo_le hclo'))
+
 end RClo
 
 /-! ## The judgment -/
@@ -113,10 +117,20 @@ theorem gupaco_monotone (hF : Monotone F) : Monotone (gupaco F clo) :=
   fun _ _ h => gpaco_monotone hF h h
 
 /-- Monotonicity in the generator. -/
-theorem gpaco_mono_gen (h : ∀ x, F x ≤ F' x) : gpaco F clo r g ≤ gpaco F' clo r g :=
+theorem gpaco_mono (h : ∀ x, F x ≤ F' x) : gpaco F clo r g ≤ gpaco F' clo r g :=
   rclo_monotone (sup_le_sup_right (pgfp_mono fun _ => h _))
 
+theorem gpaco_mono_clo {clo' : L → L} (hF : Monotone F) (hclo' : Monotone clo')
+    (h : ∀ x, clo x ≤ clo' x) : gpaco F clo r g ≤ gpaco F clo' r g :=
+  le_trans (rclo_monotone (sup_le_sup_right (pgfp_mono fun _ => hF (rclo_mono hclo' h))))
+    (rclo_mono hclo' h)
+
 theorem gpaco_base : r ≤ gpaco F clo r g := le_trans le_sup_right le_rclo
+
+theorem gpaco_rclo : rclo clo r ≤ gpaco F clo r g := rclo_monotone le_sup_right
+
+theorem gpaco_clo (hclo : Monotone clo) : clo r ≤ gpaco F clo r g :=
+  le_trans (clo_le_rclo hclo) gpaco_rclo
 
 theorem gpaco_step_gen (hF : Monotone F) :
     F (gpaco F clo (g ⊔ r) (g ⊔ r)) ≤ gpaco F clo r g := by
@@ -127,6 +141,10 @@ theorem gpaco_step_gen (hF : Monotone F) :
 
 theorem gpaco_step (hF : Monotone F) : F (gpaco F clo g g) ≤ gpaco F clo r g :=
   le_trans (hF (gpaco_monotone hF le_sup_left le_sup_left)) (gpaco_step_gen hF)
+
+/-- The hypothesis usable at once may be added to the guarded one. -/
+theorem gpaco_gen_guard : gpaco F clo r (g ⊔ r) ≤ gpaco F clo r g :=
+  le_of_eq (by unfold gpaco; rw [sup_eq_left (le_sup_right : r ≤ g ⊔ r)])
 
 theorem gpaco_final (hF : Monotone F) : r ⊔ pgfp F g ≤ gpaco F clo r g := by
   refine sup_le gpaco_base (le_trans (pgfp_coind ?_) pgfp_le_gpaco)
@@ -180,6 +198,12 @@ theorem gpaco_gupaco (hF : Monotone F) (hclo : Monotone clo) :
   exact le_trans (rclo_monotone (sup_le (le_trans hR pgfp_le_gpaco) (le_refl _)))
     (rclo_gpaco_le hclo)
 
+/-- Up-to technique: an operator that preserves every `gupaco` preserves every `gpaco`. -/
+theorem gpaco_uclo {uclo : L → L} (hF : Monotone F) (hclo : Monotone clo)
+    (hu : Monotone uclo) (h : ∀ x, uclo (gupaco F clo x) ≤ gupaco F clo x) :
+    uclo (gpaco F clo r g) ≤ gpaco F clo r g :=
+  le_trans (hu gpaco_base) (le_trans (h _) (gpaco_gupaco hF hclo))
+
 theorem gpaco_gpaco (hF : Monotone F) (hclo : Monotone clo) :
     gpaco F clo (gpaco F clo r g) (gupaco F clo (g ⊔ r)) ≤ gpaco F clo r g := by
   refine le_trans (gpaco_unfold hF)
@@ -187,6 +211,19 @@ theorem gpaco_gpaco (hF : Monotone F) (hclo : Monotone clo) :
   refine le_trans (hF (le_trans (gupaco_monotone hF (sup_le (le_refl _) ?_))
     (gpaco_gupaco hF hclo))) (gpaco_step_gen hF)
   exact gpaco_monotone hF le_sup_right le_sup_left
+
+/-- Up to `gupaco` itself the closure is no stronger than up to `clo`. -/
+theorem gpaco_weaken (hF : Monotone F) (hclo : Monotone clo) :
+    gpaco F (gupaco F clo) r g ≤ gpaco F clo r g := by
+  have hU : ∀ x, rclo (gupaco F clo) x ≤ gupaco F clo x :=
+    fun _ => rclo_ind gpaco_base (gpaco_gupaco hF hclo)
+  have hZ : pgfp (fun x => F (rclo (gupaco F clo) x)) (g ⊔ r) ≤ gpaco F clo r g := by
+    refine gpaco_cofix hF hclo fun g' hg hZ => ?_
+    refine le_trans (le_of_eq (pgfp_unfold (monotone_apply_rclo hF) _))
+      (le_trans (hF (le_trans (hU _) (gupaco_monotone hF ?_))) (gpaco_step_gen hF))
+    exact sup_le (sup_le_sup_right hg) (le_trans hZ le_sup_left)
+  exact le_trans (hU _) (le_trans (gupaco_monotone hF (sup_le hZ gpaco_base))
+    (gpaco_gupaco hF hclo))
 
 end GPaco
 
@@ -199,6 +236,13 @@ variable {F clo : L → L} {r : L}
 structure WCompatible (F clo : L → L) : Prop where
   mono : Monotone clo
   wcompat : ∀ r, clo (F r) ≤ F (gupaco F clo r)
+
+/-- Two closures each weakly compatible up to their join make the join weakly compatible. -/
+theorem wcompatible_sup {clo₁ clo₂ : L → L} (h₁ : Monotone clo₁) (h₂ : Monotone clo₂)
+    (hc₁ : ∀ r, clo₁ (F r) ≤ F (gupaco F (fun x => clo₁ x ⊔ clo₂ x) r))
+    (hc₂ : ∀ r, clo₂ (F r) ≤ F (gupaco F (fun x => clo₁ x ⊔ clo₂ x) r)) :
+    WCompatible F fun x => clo₁ x ⊔ clo₂ x :=
+  ⟨fun _ _ h => sup_le_sup (h₁ h) (h₂ h), fun r => sup_le (hc₁ r) (hc₂ r)⟩
 
 theorem rclo_compatible (hF : Monotone F) (hc : WCompatible F clo) :
     rclo clo (F r) ≤ F (gupaco F clo r) :=
@@ -216,6 +260,11 @@ theorem gpaco_init (hF : Monotone F) (hc : WCompatible F clo) : gpaco F clo ⊥ 
 
 theorem gpaco_bot (hF : Monotone F) (hc : WCompatible F clo) : gpaco F clo ⊥ ⊥ = gfp F :=
   le_antisymm (gpaco_init hF hc) (gfp_le_gpaco hF)
+
+theorem gpaco_bot_unfold (hF : Monotone F) (hc : WCompatible F clo) :
+    gpaco F clo ⊥ ⊥ = F (gpaco F clo ⊥ ⊥) := by
+  rw [gpaco_bot hF hc]
+  exact gfp_unfold hF
 
 /-- Under weak compatibility, `gpaco` with no hypothesis usable at once is one step of `F` into
 `gupaco` of the guarded hypothesis. -/

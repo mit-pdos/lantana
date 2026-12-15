@@ -55,23 +55,13 @@ theorem known_of_unguarded {f : Val} (h : Unguarded S (calls d f) ∅) (m : Int)
     iintro HG
     iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
     iexists m
-    isplitr
-    · ipureintro; rfl
-    isplitl [HG]
-    · iexact HG
-    · ipureintro; rfl
-  · refine CallSpec.le_trans (fun _ E' _ _ => ?_) CallSpec.le_union_left
-    rw [Claims.runSpec_spec]
-    iintro ⟨%k, %hk, HG, HQ⟩
-    subst hk
-    iexists k
     isplitl [HG]
     · iexact HG
     isplitr
-    · ipureintro; exact ⟨rfl, NSet.empty_subset E', rfl⟩
+    · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
     · iintro %v %hv
-      subst hv
-      iexact HQ
+      ipureintro; exact hv
+  · exact CallSpec.le_union_left
 
 /-- **The call of `#0` is stuck.** -/
 theorem call_stuck : ¬Reducible (hl(v(&hl_val(#(0 : Int))) #(0 : Int)), (default : State)) := by

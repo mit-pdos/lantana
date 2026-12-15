@@ -17,7 +17,7 @@ open Iris BI Iris.ProofMode Registry BigSepL
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open ToVal (ofVal)
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
@@ -34,39 +34,35 @@ section twp
 
 variable {E E₁ E₂ : NSet Nm} {e : Expr} {v : Val} {Φ : Val → PROP}
 
-omit [BIAffine PROP] in
 /-- `twp` is a fixed point of the step functional. -/
 theorem twp_unfold (a : NSet Nm × Expr × (Val → PROP)) :
     twp S d a.1 a.2.1 a.2.2 ⊣⊢ wpPre S d (fun a => twp S d a.1 a.2.1 a.2.2) a :=
   .of_eq (congrFun (Lattice.lfp_unfold wpPre_monotone) a)
 
-omit [BIAffine PROP] in
 /-- Induction: `twp` is below every pre-fixed point of the step functional. -/
 theorem twp_ind {X : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ a, wpPre S d X a ⊢ X a) : twp S d E e Φ ⊢ X (E, e, Φ) :=
   Lattice.lfp_ind (F := wpPre S d) h _
 
-omit [BIAffine PROP] in
 /-- Strong induction: the induction hypothesis comes together with `twp` itself. -/
 theorem twp_ind_strong {X : NSet Nm × Expr × (Val → PROP) → PROP}
     (h : ∀ a, wpPre S d (fun a => iprop(X a ∧ twp S d a.1 a.2.1 a.2.2)) a ⊢ X a) :
     twp S d E e Φ ⊢ X (E, e, Φ) :=
   Lattice.lfp_ind_strong (x := X) wpPre_monotone (by rw [Lattice.pi_inf_eq]; exact h) _
 
-omit [BIAffine PROP] in
 /-- Unfolding `twp` at a value. -/
 theorem twp_of_toVal_some (h : toVal e = some v) : twp S d E e Φ ⊣⊢ fupd S d E E (Φ v) :=
   wpPre_fp_of_toVal_some twp_unfold h
 
-omit [BIAffine PROP] in
 /-- A value: `twp` is the masked update into the postcondition. -/
 theorem twp_value_fupd : twp S d E (ofVal v : Expr) Φ ⊣⊢ fupd S d E E (Φ v) :=
   wpPre_fp_value twp_unfold
 
-omit [BIAffine PROP] in
 /-- A value satisfies `twp` of a postcondition that holds of it. -/
 theorem twp_value : Φ v ⊢ twp S d E (ofVal v : Expr) Φ :=
   fupd_intro.trans twp_value_fupd.2
+
+variable [BIAffine PROP]
 
 /-- A masked update with an unchanged mask is absorbed by `twp`. -/
 theorem fupd_twp : fupd S d E E (twp S d E e Φ) ⊢ twp S d E e Φ :=
@@ -83,7 +79,7 @@ end twp
 
 section twpProofMode
 
-variable {E E₁ E₂ : NSet Nm} {e : Expr} {Φ : Val → PROP}
+variable [BIAffine PROP] {E E₁ E₂ : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 /-- `imod` on a masked update with an unchanged mask in a `twp` goal at that mask. -/
 instance (priority := high) elimModal_fupd_twp (p : Bool) (io : InOut) (P : PROP) :
@@ -114,7 +110,7 @@ end twpProofMode
 
 section twpInd
 
-variable {E E₁ E₂ : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
+variable [BIAffine PROP] {E E₁ E₂ : NSet Nm} {e : Expr} {Φ Ψ : Val → PROP}
 
 /-- Strong monotonicity of `twp`. -/
 theorem twp_strong_mono (hE : NSet.Subset E₁ E₂) :
@@ -204,7 +200,6 @@ section twpGwp
 variable {J : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP}
   {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
-omit [BIAffine PROP] in
 /-- Total correctness gives the weakest precondition against any interface, at any hypotheses:
 `gwp` is a pre-fixed point of the step functional of the program (`wpPre_gwp_fold`), and `twp`
 is below every one (`twp_ind`). -/

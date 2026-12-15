@@ -40,25 +40,23 @@ side (world satisfaction and masked updates over the names below `b` fit at `b`,
 So a weakest precondition over the names below `b` can be stored in an invariant at `b` or
 above. -/
 
-noncomputable section
-
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v
 
-section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
+variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
 /-! ## Reuse over the names below a larger rank -/
 
 section BelowMono
 
 variable {d : Label I B GF U → IProp I B GF} {a b : I}
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val] {E : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B GF}
+variable [ProgramG (IProp I B GF) State Val] {E : NSet (IName I)} {e : Expr}
+  {Φ : Val → IProp I B GF}
   {J : CallSpec (IProp I B GF) (IName I) Expr Val}
   {r g : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF}
 
@@ -71,8 +69,7 @@ end BelowMono
 
 section weaken
 
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
+variable [ProgramG (IProp I B GF) State Val]
 variable {d : Label I B GF U → IProp I B GF} {J J' : CallSpec (IProp I B GF) (IName I) Expr Val}
   {X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF} {b b' : I}
   {E E' : NSet (IName I)} {e : Expr} {Φ : Val → IProp I B GF}
@@ -87,10 +84,6 @@ end weaken
 
 /-! ## Configurations below a rank -/
 
-section Conf
-
-variable {Expr Val : Type _}
-
 /-- The configuration `a` (a mask, an expression and a postcondition) is below `b`: its mask lies
 below `b` and its postcondition fits at `b`. -/
 def ConfBelow (b : I) (a : NSet (IName I) × Expr × (Val → IProp I B GF)) : Prop :=
@@ -100,13 +93,11 @@ def ConfBelow (b : I) (a : NSet (IName I) × Expr × (Val → IProp I B GF)) : P
 def FitsConf (b : I) (X : NSet (IName I) × Expr × (Val → IProp I B GF) → IProp I B GF) : Prop :=
   ∀ a, ConfBelow b a → Fits b (X a)
 
-end Conf
-
 /-! ## Call specifications that preserve fitting -/
 
 section fitsAt
 
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] {b : I}
+variable {b : I}
 
 /-- The call specification `J` preserves fitting at `b`: for a family that fits at `b`, a call at
 a configuration below `b` fits at `b`. This is the hypothesis on the interface of `fits_pwp_of`. -/
@@ -141,8 +132,7 @@ end fitsAt
 
 section WeakestPre
 
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
+variable [ProgramG (IProp I B GF) State Val]
 variable {b : I} {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {e : Expr}
   {Φ : Val → IProp I B GF}
 
@@ -216,8 +206,7 @@ class ProgramRank (I : Type u) [Rank I] (B : Type v) [UCMRA B]
 namespace HasRank
 
 variable {d : Label I B GF U → IProp I B GF} {a r s t t' : I} {E : NSet (IName I)}
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val] {e : Expr} {Φ : Val → IProp I B GF}
+variable [ProgramG (IProp I B GF) State Val] {e : Expr} {Φ : Val → IProp I B GF}
 
 variable {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 
@@ -257,8 +246,4 @@ instance twp [DecBelow d a] [ProgramRank I B GF State Val s] [∀ v, HasRank (Φ
 
 end HasRank
 
-end
-
 end NoStepIndex
-
-end

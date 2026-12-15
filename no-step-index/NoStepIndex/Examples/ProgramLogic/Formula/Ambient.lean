@@ -46,7 +46,8 @@ abbrev ambient (f : Val) : CallSpec Logic (IName Ordinal.{0}) Exp Val := incrSpe
 
 /-- The ambient specification preserves fitting at every rank. -/
 instance instFitsAtAmbient (f : Val) (b : Ordinal.{0}) : (ambient f).FitsAt b where
-  fits _ _ _ _ _ ha := Fits.exists fun _ => (fits_pure _ _).sep (ha.2 _)
+  fits _ _ _ _ _ ha := Fits.exists fun _ => (fits_emp _).sep
+    ((fits_pure _ _).sep (Fits.forall fun _ => (fits_pure _ _).wand (ha.2 _)))
 
 /-- The postcondition "the value is `#(n + 2)`", a code of a fact. -/
 abbrev plusTwo (n : Int) (v : Val) : Encoded level := Encoded.fact (v = hl_val(#((n + 2 : Int))))
@@ -79,7 +80,6 @@ run the known claim of the value (`Encoded.execute`). -/
 theorem read_wp (f : Val) (l : Loc) (n : Int) :
     (cell l).handle NSet.univ ⊢
       level.wp (ambient f) full hl((!#l) #n) (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
-  show _ ⊢ pwp domain (claims.dec (level.known (ambient f))) (ambient f) ⊥ domain _ _
   iintro #H
   hl_bind
   imod (cell l).inv_acc (level.known (ambient f)) (sub _) $$ H with ⟨⟨%g, Hl, #Hg⟩, Hclose⟩
@@ -99,9 +99,7 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
 /-- The reader as the plain weakest precondition of its claim. -/
 theorem read_plain (f : Val) (l : Loc) (n : Int) :
     (cell l).handle NSet.univ ⊢ level.plainWp (ambient f) (readClaim l n) := by
-  show _ ⊢ level.wp (ambient f) full hl((!#l) #n)
-    (fun v => level.eval (level.known (ambient f)) (plusTwo n v).form)
-  rw [plusTwo_read]
+  rw [Level.plainWp_eq, plusTwo_read]
   exact read_wp f l n
 
 /-! ## The level above -/
@@ -151,8 +149,6 @@ def main (f : Val) : Exp := hl(let l := ref(v(&(twice f))); (!l) #0)
 /-- **The program returns `#2`** above, against the operation. -/
 theorem main_wp (f : Val) :
     ⊢ (level1 f).wp (ambient f) full (main f) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
-  show ⊢ pwp (level1 f).domain ((level1 f).claims.dec ((level1 f).known (ambient f))) (ambient f)
-    ⊥ ((level1 f).mask full) (main f) _
   unfold main
   hl_bind
   iapply gwp_alloc

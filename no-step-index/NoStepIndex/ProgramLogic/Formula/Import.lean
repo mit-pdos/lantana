@@ -61,7 +61,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v l
 
-section
 variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
   [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)]
@@ -86,7 +85,9 @@ structure Level.Above (L : Level Mask Expr Val S B GF r)
 
 /-- **The lower claim above.** The claim `c` of the level `L` as a claim of the rank `r'`: the
 same mask code and expression, and the postcondition a native leaf that holds the reading of the
-postcondition of `c` at what is known at `L` against `J`. -/
+postcondition of `c` at what is known at `L` against `J`. When `r < r'` this is the
+postcondition below (`Level.Above.post_eq`); at `r' = r` it is its floor at `r`, which is `False`
+for a postcondition that asserts a handle of rank `r`. -/
 def Level.promote (L : Level Mask Expr Val S B GF r)
     (J : CallSpec (IProp I B GF) (IName I) Expr Val) (r' : I)
     (c : Claim Mask Expr Val S (Carrier B GF r)) :
@@ -104,14 +105,15 @@ theorem subWorld (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF) 
     SubWorld L.domain (L.claims.dec (L.known J)) L'.domain (L'.claims.dec G) :=
   L.subWorld L' h.lt h.rest G
 
-variable [J.FitsAt (Rank.succ r)]
+variable [J.FitsAt (Rank.succ r)] {k : I} [ProgramRank I B GF State Val k]
+  [RankLe k (Rank.succ r)]
+include k
 
 /-- **The postcondition of the lower claim above** is the postcondition of the claim below at
 what is known below, at every knowledge of the level above: what is known below fits at
 `Rank.succ r` (`Level.fits_known`), so does the reading, so at `r'`, and the native leaf gives it
 back. -/
-theorem post_eq {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
-    (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF)
+theorem post_eq (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF)
     (c : Claim Mask Expr Val S (Carrier B GF r)) (v : Val) :
     L'.eval G ((L.promote J r' c).post v) = L.eval (L.known J) (c.post v) :=
   lift_repr ((L.fits_eval L.fits_known (c.post v)).mono (Rank.succ_le_iff.2 h.lt))
@@ -119,8 +121,7 @@ theorem post_eq {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)
 /-- **Import a plain weakest precondition.** The plain weakest precondition at what is known below
 of `c` gives the known claim of the lower claim above, against every `J'` whose calls include
 those of `J` (`Claims.known_of_subWorld`): every global world above extends the world below. -/
-theorem import_plain {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
-    {J' : CallSpec (IProp I B GF) (IName I) Expr Val} (hJ : J ≤ J')
+theorem import_plain {J' : CallSpec (IProp I B GF) (IName I) Expr Val} (hJ : J ≤ J')
     (c : Claim Mask Expr Val S (Carrier B GF r)) :
     L.plainWp J c ⊢ L'.known J' (L.promote J r' c) :=
   (gwp_mono_iface hJ).trans <|
@@ -130,8 +131,7 @@ theorem import_plain {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.su
 /-- **Import a known claim.** A known claim below is the known claim of the lower claim above if
 each call of `J` is a call of `J'` or a run, at each global knowledge above, of a claim of `L'`
 from the token of what is known above (`Claims.known_le_known`). -/
-theorem import_known {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
-    {J' : CallSpec (IProp I B GF) (IName I) Expr Val}
+theorem import_known {J' : CallSpec (IProp I B GF) (IName I) Expr Val}
     (hJ : ∀ G', L'.Global J' G' →
       J ≤ CallSpec.family (L'.known J') (L'.claims.runOne G') ∪ J')
     (c : Claim Mask Expr Val S (Carrier B GF r)) :
@@ -142,15 +142,11 @@ theorem import_known {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.su
 
 /-- **The imported claim runs** at the level above, with the postcondition of the claim below at
 what is known below. -/
-theorem run {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
-    {J' : CallSpec (IProp I B GF) (IName I) Expr Val}
+theorem run {J' : CallSpec (IProp I B GF) (IName I) Expr Val}
     (c : Claim Mask Expr Val S (Carrier B GF r)) :
     L'.known J' (L.promote J r' c) ⊢
-      L'.wp J' c.mask c.expr (fun v => L.eval (L.known J) (c.post v)) := by
-  have e : (fun v => L'.eval (L'.known J') ((L.promote J r' c).post v)) =
-      fun v => L.eval (L.known J) (c.post v) := funext (h.post_eq _ c)
-  rw [← e]
-  exact L'.run _
+      L'.wp J' c.mask c.expr (fun v => L.eval (L.known J) (c.post v)) :=
+  L'.run_of_eq (h.post_eq _ c)
 
 end Level.Above
 
@@ -164,7 +160,10 @@ open Classical in
 specification `J`, at the rank `r' > r`, made from the algebras `H` of the signature at `r'`: a
 mask code is read as the names that `L` reads together with the names of the ranks from
 `Rank.succ r` to `r'`; the names below `Rank.succ r` are read by the decoder of what is known at
-`L` against `J`, and the others mean `False`. -/
+`L` against `J`, and the others mean `False`. So no mask code reads above as a mask that leaves
+out the names of a rank from `Rank.succ r` to `r'`, and a coded claim cannot run there with such
+an invariant open. A level whose mask codes are sets of names, read at each rank as their part
+below it, has every mask and is above `L` by `Level.Above` all the same. -/
 abbrev Level.above (L : Level Mask Expr Val S B GF r)
     (J : CallSpec (IProp I B GF) (IName I) Expr Val) [J.FitsAt (Rank.succ r)]
     (H : (i : S.Slot) → Algebra Mask Expr Val S B GF r' (S.part i)) (hr : r < r') :
@@ -213,8 +212,6 @@ theorem Level.above_mask_eq {E : Mask} (hE : L.mask E = L.domain) :
     · exact Or.inr ⟨hk, hb⟩
 
 end Above
-
-end
 
 end Formula
 end NoStepIndex

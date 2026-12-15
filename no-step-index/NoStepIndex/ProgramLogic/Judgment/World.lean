@@ -21,7 +21,7 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type 
   [Registry PROP Nm K]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
-section
+section gwp
 
 variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 
@@ -111,7 +111,7 @@ theorem gwp_mono_domain (h : NSet.Subset S S') : gwp S d J r g E e Φ ⊢ gwp S'
 
 end world
 
-end
+end gwp
 
 /-! ## Monotonicity along extensions of worlds -/
 

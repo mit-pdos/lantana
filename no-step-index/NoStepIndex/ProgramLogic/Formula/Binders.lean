@@ -23,8 +23,6 @@ lifting (`Encoded.existsData`, `Encoded.forallData`): their meanings are `∃ x 
 | the binder codes and their elements | `Ty`, `Ty.El` |
 | the quantifiers over a type of data | `Encoded.existsData`, `Encoded.forallData` | -/
 
-noncomputable section
-
 namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
@@ -54,7 +52,9 @@ inductive Ty (T : TyOps.{d}) : Type (d + 1) where
   | data (V : Type d)
   /-- The types of data themselves. -/
   | types
-  /-- The carrier: a proposition of the rank, stored natively. -/
+  /-- The carrier: a proposition of the rank, stored natively. It ranges over the raw elements of
+  the carrier, of which several may lift to one proposition, so a library that means "for every
+  proposition that fits" asks that what it does with the element be extensional. -/
   | lower
   /-- The functions between the elements of two codes. -/
   | arr (a b : Ty T)
@@ -133,5 +133,3 @@ end Data
 
 end Formula
 end NoStepIndex
-
-end

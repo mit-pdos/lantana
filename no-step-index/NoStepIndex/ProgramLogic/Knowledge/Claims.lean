@@ -231,10 +231,11 @@ theorem gwp_run_post {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × 
 
 /-- **Why validity has a guard.** Against the call specification relative to `G`, a claim of `G`
 whose expression is not a value satisfies the weakest precondition of its own expression, by
-running itself: without the step of `Claims.valid`, every knowledge would be consistent, a
-knowledge that holds a claim about a stuck expression included, and no licence could be closed.
-(The paper's consistency asks that related functions *beta-reduce* to related expressions for the
-same reason.) -/
+running itself: without the step of `Claims.valid`, every claim about an expression that is not
+a value would be valid, one about a stuck expression included, and no licence could be closed (a
+claim about a value with a false postcondition would still not be valid). (The paper's
+consistency asks that related functions *beta-reduce* to related expressions for the same
+reason.) -/
 theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
     G c ⊢ pwp S (A.dec G) (A.iface J G) ⊥ (A.mask c) (A.expr c) (A.post G c) :=
   A.gwp_run_post CallSpec.le_union_left (NSet.Subset.refl _) hv
@@ -408,7 +409,7 @@ theorem known_gwp_weaken {S' : NSet Nm} {d' : K → PROP}
     (hE : NSet.Subset (A.mask c) E) :
     A.known S J c ∗ (∀ v, A.post (A.known S J) c v -∗ Φ v) ⊢ gwp S' d' J' r g E (A.expr c) Φ :=
   (sep_mono_left known_pwp).trans <|
-    (pwp_weaken_wand (X := g) hw hJ hE).trans (gwp_hyp_mono (fun _ => false_elim) fun _ => .rfl)
+    (pwp_weaken_wand (X := g) hw hJ hE).trans gwp_of_pwp
 
 variable (A) in
 /-- **Validity from a guarded step over a smaller world.** Over a world that the world at `G`

@@ -26,8 +26,6 @@ named after `l` and `u`; where unification stops at a maximum the universes are 
 `Level.read_call`, `Level.fits_eval`, `Level.reduce`, `Level.stratified`
 -/
 
-noncomputable section
-
 namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
@@ -102,8 +100,8 @@ theorem Form.native_ne_put {Mask : Type m} {Expr Val : Type l} {S : Signature.{x
 /-! ## Notation
 
 The formulas, the claims and the knowledges of the rank `r`, and the propositions parametric in a
-knowledge, in a section whose variables have the names of the section `Level` below. A section
-opens them with `open Formula.Notation`. -/
+knowledge, for the files of `ProgramLogic/Formula/` and the examples that `open Formula.Notation`.
+They capture the names of the variables in scope: `I Mask Expr Val S B GF r`. -/
 
 namespace Notation
 
@@ -128,7 +126,6 @@ end Notation
 
 /-! ## A level -/
 
-section Level
 variable {I : Type u} [Rank I]
 
 /-- The algebra of a fragment at the rank `r`, in the signature `S`: the meaning of an operation
@@ -213,7 +210,7 @@ theorem Level.reduce {F : Fragment.{max u v l}} [h : FragmentIn F S]
 open Classical in
 /-- The decoder of the names at the knowledge `G`: a name of the rank `r` is read by `L.eval G`,
 a name of another rank by `L.rest`. The test `s = r` is classical. -/
-def Level.interp (G : Know) (s : I) (u : Form Mask Expr Val S (Carrier B GF s)) :
+noncomputable def Level.interp (G : Know) (s : I) (u : Form Mask Expr Val S (Carrier B GF s)) :
     IProp I B GF :=
   if h : s = r then L.eval G (h ▸ u) else L.rest s u
 
@@ -233,10 +230,5 @@ theorem Level.stratified {G : Know} (hG : FitsAll (Rank.succ r) G) : Stratified 
     · subst h; rw [L.interp_self]; exact L.fits_eval hG u
     · rw [L.interp_of_ne G h]; exact L.fits_rest s u
 
-
-end Level
-
 end Formula
 end NoStepIndex
-
-end

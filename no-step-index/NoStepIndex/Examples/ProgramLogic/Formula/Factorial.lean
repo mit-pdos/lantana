@@ -129,7 +129,6 @@ theorem install_fact (l : Loc) :
 theorem call_fact (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ wp full hl((!#l) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := by
-  show _ ⊢ pwp domain (claims.dec World.known) ∅ ⊥ domain _ _
   iintro #Hinv
   hl_bind
   imod (factCell l).inv_acc World.known (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
@@ -150,7 +149,6 @@ theorem call_fact (l : Loc) (n : Nat) :
 into it, allocate its invariant and call its content at `#5`. -/
 theorem factorial_main :
     ⊢ wp full Knowledge.KnotFactorial.main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
-  show ⊢ pwp domain (claims.dec World.known) ∅ ⊥ domain Knowledge.KnotFactorial.main _
   unfold Knowledge.KnotFactorial.main
   hl_bind
   iapply gwp_alloc

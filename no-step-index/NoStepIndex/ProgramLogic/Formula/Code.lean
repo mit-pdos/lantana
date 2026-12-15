@@ -65,8 +65,6 @@ predicate that moves is withdrawn and deposited by `Level.withdraw` and `Level.d
 | the claim of a family of codes, and its run | `Encoded.claim`, `Encoded.execute` |
 | consequence at the claim of a family of codes | `Encoded.known_consequence` | -/
 
-noncomputable section
-
 namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
@@ -74,7 +72,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v l
 
-section
 variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
   [∀ X, UCMRA (GF X)] {r : I}
@@ -165,12 +162,8 @@ abbrev claim (E : Mask) (e : Expr) (p : Val → Encoded L) : Cl :=
 /-- **The claim of a family of codes runs** with the postcondition that the codes mean at what is
 known. -/
 theorem execute (E : Mask) (e : Expr) (p : Val → Encoded L) :
-    L.known J (claim E e p) ⊢ L.wp J E e (fun v => (p v).pred (L.known J)) := by
-  have h : (fun v => L.eval (L.known J) ((claim E e p).post v)) =
-      fun v => (p v).pred (L.known J) :=
-    funext fun v => (p v).read (L.known J)
-  rw [← h]
-  exact L.run _
+    L.known J (claim E e p) ⊢ L.wp J E e (fun v => (p v).pred (L.known J)) :=
+  L.run_of_eq fun v => (p v).read (L.known J)
 
 /-- **Consequence at the claim of a family of codes.** A known claim of the codes `p`, with a
 resource `F`, gives the known claim of the codes `q` about the same expression at a larger mask,
@@ -189,9 +182,5 @@ theorem known_consequence {E E' : Mask} {e : Expr} {p q : Val → Encoded L} {F 
 
 end Encoded
 
-end
-
 end Formula
 end NoStepIndex
-
-end

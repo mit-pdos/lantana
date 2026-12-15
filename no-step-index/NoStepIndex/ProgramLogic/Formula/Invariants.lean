@@ -55,7 +55,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v l x
 
-section
+section Invariant
 variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
   [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)]
@@ -161,7 +161,7 @@ def Encoded.inv (p : Encoded L) (N : Name → Prop) : Encoded L :=
 
 end Handles
 
-end
+end Invariant
 
 /-! ## The ground level -/
 

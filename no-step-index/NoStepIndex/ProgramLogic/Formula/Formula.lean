@@ -32,7 +32,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v l
 
-section Level
 variable {I : Type u} [Rank I]
 variable {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
@@ -83,6 +82,12 @@ abbrev Level.plainWp (c : Cl) : IProp I B GF :=
 
 variable {J}
 
+theorem Level.wp_eq {E : Mask} {e : Expr} {Q : Val → IProp I B GF} :
+    L.wp J E e Q = pwp L.domain (L.claims.dec (L.known J)) J ⊥ (L.mask E) e Q := rfl
+
+theorem Level.plainWp_eq {c : Cl} :
+    L.plainWp J c = L.wp J c.mask c.expr (fun v => L.eval (L.known J) (c.post v)) := rfl
+
 /-- What is known is a global knowledge. -/
 theorem Level.global_known : L.Global J (L.known J) := Claims.global_known
 
@@ -90,6 +95,12 @@ theorem Level.global_known : L.Global J (L.known J) := Claims.global_known
 `Claims.known_pwp` at the claims of the level. -/
 theorem Level.run (c : Cl) : L.known J c ⊢ L.plainWp J c :=
   Claims.known_pwp (A := L.claims) (S := L.domain) (c := c)
+
+/-- A known claim runs with every postcondition that its own reads as at what is known. -/
+theorem Level.run_of_eq {c : Cl} {Q : Val → IProp I B GF}
+    (h : ∀ v, L.eval (L.known J) (c.post v) = Q v) : L.known J c ⊢ L.wp J c.mask c.expr Q := by
+  obtain rfl : (fun v => L.eval (L.known J) (c.post v)) = Q := funext h
+  exact L.run c
 
 section Replacement
 variable {s : Polarity Cl} {P : PredK}
@@ -162,8 +173,6 @@ theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val S B GF r') (hr : r < r
   have hne : s ≠ r' := Std.ne_of_lt (Std.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) hr)
   rw [L'.interp_of_ne G hne]
   exact (hrest s hs u).symm
-
-end Level
 
 end Formula
 end NoStepIndex

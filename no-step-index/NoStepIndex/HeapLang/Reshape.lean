@@ -216,6 +216,7 @@ section reshapeGwp
 variable {X Y : NSet Nm × Exp × (Val → PROP) → PROP} {e r r' : Exp} {ctx : Exp → Exp}
   {φ : Prop} {n : Nat}
 
+omit [BIAffine PROP] in
 /-- Bind at the first redex of `e`, found by instance search, at any hypotheses: the redex at the
 same hypotheses, with the weakest precondition of its context as postcondition (`gwp_bind`). So
 a coinduction hypothesis usable at once stays usable inside an evaluation context (a recursive
@@ -253,6 +254,7 @@ section reshapePwp
 variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e r r' : Exp} {ctx : Exp → Exp}
   {φ : Prop} {n : Nat}
 
+omit [BIAffine PROP] in
 /-- Bind at the first redex of `e`, found by instance search, with the redex at the empty
 hypothesis and the weakest precondition of its context as postcondition (`gwp_bind_reshape`
 after `pwp_of_bot`): for a redex proved by a specification at `⊥`. To keep the hypotheses at the

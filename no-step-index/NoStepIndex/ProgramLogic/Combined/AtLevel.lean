@@ -40,15 +40,12 @@ The same holds of the claims of total correctness
 (`ProgramLogic/Knowledge/ClaimsTotal.lean`): `Claims.AtLevel.fits_tvalid`,
 `Claims.AtLevel.fits_tglobal`, `Claims.AtLevel.fits_tknown`. -/
 
-noncomputable section
-
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v
 
-section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
@@ -128,8 +125,4 @@ theorem AtLevel.fits_tknown (hA : A.AtLevel b) : FitsAll b (A.tknown lt (below b
 
 end Claims
 
-end
-
 end NoStepIndex
-
-end
