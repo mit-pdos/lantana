@@ -4,8 +4,9 @@
 from the code.*
 
 The prototype is a higher-order concurrent separation logic with invariants, higher-order ghost
-state and a program logic, built **with no step index and no later modality**. It rests on two
-ideas that do not depend on each other.
+state and a program logic, built **with no step index and no later modality**: the later that
+the `BI` interface asks for is `True` (§6). It rests on two ideas that do not depend on each
+other.
 
 | | The question it answers | The idea | Where |
 |---|---|---|---|
@@ -168,7 +169,7 @@ handle of an invariant are defined over an interface of ghost state, the registr
 (`Model/Inv/Registry.lean`). The tower is one model of it, for any world that has the ghost state
 of invariants as a component (`InvIn GF U`), and the flat world of §3 is another. The registry
 stores labels as raw data; the decoder is a parameter of world satisfaction and never of the
-registry, so a decoder can be defined afterwards, by a fixed point that mentions the labels. World
+registry, so a decoder can be defined afterwards, by a fixed point that mentions the registry. World
 satisfaction splits along a disjoint union of domains (`wsat_union`, from the registry law
 `Registry.pend_union`). The rules are proved once over the registry, at any decoder: opening
 gives the body itself and closing takes it (`inv_acc`), and allocation may use the handle of the
@@ -232,16 +233,17 @@ for ghost state of rank `s`, and `succ r` for the handle of an invariant at a la
 The rank found is an upper bound, and `invP N P` is the invariant at the rank found, so a handle
 that two proofs share states its rank at its definition. `RankLe a b` proves `a ≤ b` by instance
 search, and `MaskBelow E a` that the mask `E` is below `a`, for `below a`, the empty mask,
-differences and unions (`Model/InvTower/Below.lean`). Then a masked update and a weakest precondition over
-`below a` get a rank too (`HasRank.fupd`, `HasRank.pwp`, `HasRank.twp`), at a decoder that fits
-below `a` (`DecBelow`, found for a stratified interpretation), given the rank of the program
-parameters (`ProgramRank`; for HeapLang the least rank, `heapLangProgramRank`) and, for `pwp`, a
-call specification that preserves fitting at the rank found (`CallSpec.FitsAt`; the empty one
-does, and so does a union of two that do). A rank is written by hand for a body whose rank
-depends on a bound variable, for a proposition defined by `def` (an instance of its own), for a
-name (`invU N r u`, `savedProp D r γ P`), for a mask not built as above (a local `MaskBelow`),
-and for a decoder that fits below `a` only at some knowledges (a local `DecBelow`). The tests
-are `Examples/Model/Ranks/RankInference.lean` and `Examples/ProgramLogic/Basics/Nested.lean`.
+differences and unions (`Model/InvTower/Below.lean`). Then a masked update and a weakest
+precondition over `below a` get a rank too (`HasRank.fupd`, `HasRank.pwp`, `HasRank.twp`), at a
+decoder that fits below `a` (`DecBelow`, found for a stratified interpretation), given the rank of
+the program parameters (`ProgramRank`; for HeapLang the least rank, `heapLangProgramRank`) and,
+for `pwp`, a call specification that preserves fitting at the rank found (`CallSpec.FitsAt`; the
+empty one does, and so does a union of two that do). A rank is written by hand for a body whose
+rank depends on a bound variable, for a proposition defined by `def` (an instance of its own),
+for a name (`invU N r u`, `savedProp D r γ P`), for a mask not built as above (a local
+`MaskBelow`), and for a decoder that fits below `a` only at some knowledges (a local
+`DecBelow`). The tests are `Examples/Model/Ranks/RankInference.lean` and
+`Examples/ProgramLogic/Basics/Nested.lean`.
 
 ### What it cannot do
 
@@ -506,10 +508,10 @@ below `succ r` at a knowledge that fits there (`Foundations.CallbackTower.cellDe
 the claims are at the level `succ r` (`Foundations.CallbackTower.level`). Then it does what the
 flat world cannot: a client chooses a private proposition `P`, any that fits at `succ r`, ghost
 state included, keeps it next to a task in an ordinary invariant one rank up, opens the invariant
-and runs the task (`Foundations.CallbackTower.outer_run`). The proof of the callback never sees `P`, and no name is
-added for it. `CallbackDecoder.lean` is `same_on_support` at work: at rank `0` a decoder that
-reads the knowledge through a floor, stratified at every knowledge, knows the same tasks
-(`Foundations.CallbackDecoder.same_tasks`).
+and runs the task (`Foundations.CallbackTower.outer_run`). The proof of the callback never sees
+`P`, and no name is added for it. `CallbackDecoder.lean` is `same_on_support` at work: at rank
+`0` a decoder that reads the knowledge through a floor, stratified at every knowledge, knows the
+same tasks (`Foundations.CallbackDecoder.same_tasks`).
 
 ## 5. One layer above: a language for the contracts of a rank
 
@@ -705,9 +707,8 @@ its codes. Each level gives its own algebras; no table of algebras is shared by 
 several ranks. The formulas over a carrier are in the universe of the carrier, with no lifting,
 and where unification stops at a maximum of universes they are given by hand
 (`ProgramLogic/Formula/Syntax.lean`). The binder codes put a type of data one universe below the
-carrier, so a world at the ranks
-`Nat`, a tower in `Type`, gives its own binder codes to `Connectives`; the world of the examples
-is at the ordinal ranks.
+carrier, so a world at the ranks `Nat`, a tower in `Type`, gives its own binder codes to
+`Connectives`; the world of the examples is at the ordinal ranks.
 
 ### What a user gets
 
@@ -766,8 +767,8 @@ open, and a traversal of the formulas would not know the operations that a libra
 claim in a mixed position is in both. `P` *moves along* a polarity (`Moves s P`) when `P G` gives
 `P G'` for every `G'` such that `G c` gives `G' c` at the positive claims and `G' c` gives `G c`
 at the negative ones, all under a context `□ Q`. The context is persistent and affine in every
-BI, so the rules need no affinity. There is one rule per connective, and the left of a wand moves along the
-flipped polarity (`Moves.sep`, `Moves.wand`, …). A known claim gives its plain weakest
+BI, so the rules need no affinity. There is one rule per connective, and the left of a wand moves
+along the flipped polarity (`Moves.sep`, `Moves.wand`, …). A known claim gives its plain weakest
 precondition, `K c ⊢ W c`: it runs. The converse, `W c ⊢ K c`, is a *bridge*. It holds in
 special cases and fails in general (the limits below), so at each sign one direction is free and
 the other needs a bridge. To *withdraw* is to replace what is known by the plain weakest
@@ -810,8 +811,8 @@ positive.
 | `Encoded.node` of another fragment | the rules of the meaning that its algebra gives |
 
 A formula read at two knowledges is moved by rewriting both readings to the meaning (the field
-`read` of the code) and moving the meaning. There is no calculus of codes beside this
-one. At a level, `Level.withdraw` and `Level.deposit`, and with no bridge `Level.positive` and
+`read` of the code) and moving the meaning. There is no calculus of codes beside this one. At a
+level, `Level.withdraw` and `Level.deposit`, and with no bridge `Level.positive` and
 `Level.negative`, withdraw and deposit any predicate of the knowledge that moves, the meaning of a
 code among them.
 
@@ -841,12 +842,12 @@ A claim returned by a claim is replaced by a second move, after the run
   plain_entails_iff for the criterion, not_known_of_plain for the task, ne_plain and ne_valid for
   no knowledge equal to its plain weakest preconditions or its validity). -->
   So there is no bridge in general, and neither negative elimination nor mixed introduction holds
-  from plain weakest preconditions. A weakest precondition is neither monotone nor antitone in
-  the decoder: the plain one at what is known is the known claim when every global world extends
-  the world at what is known and the postconditions follow (`Claims.stable_call`), not in
-  general. For the same reason the world at the top knowledge does not extend the world at what
-  is known (`Formula.NoSameRankImport.not_subWorld_top`): a closed result is imported only by a
-  level of a higher rank.
+  from plain weakest preconditions. For the same reason the world at the top knowledge does not
+  extend the world at what is known (`Formula.NoSameRankImport.not_subWorld_top`): a closed
+  result is imported only by a level of a higher rank. A weakest precondition is neither monotone
+  nor antitone in the decoder, so the plain one at what is known is the known claim when every
+  global world extends the world at what is known and the postconditions follow
+  (`Claims.stable_call`), and not in general.
 - *No rewriting under an operation that observes a formula.* At every knowledge the formula of a
   code reads as its meaning, so a proof may rewrite a goal by the meaning. It may not replace a
   child, under an operation that observes it, by another formula with the same meaning: two
@@ -860,8 +861,8 @@ A claim returned by a claim is replaced by a second move, after the run
 - *The level made by `Level.above` imports no known claim.* `Level.Above.import_known` asks that
   each call of `J` be a call of `J'` or a run of a claim known above. It cannot be used with
   `Level.above`: the masks of the claims above contain every upper name, and the names below read
-  at what is known at `L` against `J`, so `J` cannot take its tokens from the level above. A lower level
-  calls code above through an ambient specification that is closed at the end
+  at what is known at `L` against `J`, so `J` cannot take its tokens from the level above. A
+  lower level calls code above through an ambient specification that is closed at the end
   (`Examples/ProgramLogic/Formula/Ambient.lean`: `Formula.Ambient.call_above`,
   `Formula.Ambient.main_safe`).
 - *Registration admits no body that opens an invariant it names.* The proof of a registered
