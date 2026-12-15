@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.WeakestPre
-public import NoStepIndex.ProgramLogic.Coinduction.Simulation
+public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # `lWP` against an interface
 
@@ -182,10 +182,10 @@ theorem lwpI_empty :
 
 /-- `lWP⟨r, g⟩` gives `lwpI` against every interface. -/
 theorem lwp_lwpI : lWP⟨r, g⟩ e @ s; i; E {{ Φ }} ⊢ lwpI s J r g (i, E, e, Φ) :=
-  Lattice.pi_le_iff_entails.1 (Lattice.gpaco_mono_gen (pre'_le_preI s J)) (i, E, e, Φ)
+  Lattice.pi_le_iff_entails.1 (Lattice.gpaco_mono (pre'_le_preI s J)) (i, E, e, Φ)
 
 theorem lwpI_mono_iface (h : J ≤ J') : lwpI s J r g ≤ lwpI s J' r g :=
-  Lattice.gpaco_mono_gen fun X => Lattice.sup_le_sup_left (h X)
+  Lattice.gpaco_mono fun X => Lattice.sup_le_sup_left (h X)
 
 theorem lwpI_hyp_mono (hr : r ≤ r') (hg : g ≤ g') : lwpI s J r g ≤ lwpI s J r' g' :=
   Lattice.gpaco_monotone (preI_mono s J) hr hg
@@ -227,12 +227,12 @@ theorem lwpI_clo_apply {part : lwp.Hyp_gen Expr Val PROP → lwp.Hyp_gen Expr Va
   Lattice.pi_le_iff_entails.1 (Lattice.le_trans (hpart _) lwpI_clo) a
 
 private theorem lwp_lwpI_self : Lattice.gupaco (pre' s) lwp.clo (lwpI s J r g) ≤ lwpI s J r g :=
-  Lattice.le_trans (Lattice.gpaco_mono_gen (pre'_le_preI s J))
+  Lattice.le_trans (Lattice.gpaco_mono (pre'_le_preI s J))
     (Lattice.gpaco_gupaco (preI_mono s J) lwp.clo_monotone)
 
 private theorem lwp_lwpI_gen :
     Lattice.gpaco (pre' s) lwp.clo (lwpI s J r g) (lwpI s J (g ⊔ r) (g ⊔ r)) ≤ lwpI s J r g :=
-  Lattice.le_trans (Lattice.gpaco_mono_gen (pre'_le_preI s J))
+  Lattice.le_trans (Lattice.gpaco_mono (pre'_le_preI s J))
     (Lattice.gpaco_gpaco (preI_mono s J) lwp.clo_monotone)
 
 /-- **`lWP` with the judgment against `J` as its hypothesis** (`gpaco_gupaco`): a client against
@@ -275,7 +275,7 @@ theorem lwpI_bind_wand (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)
 theorem lwpI_strong_mono_mupd (hs : s₁ ≤ s₂) (hE : E₁ ⊆ E₂) :
     lwpI s₁ J r g (i, E₁, e, Φ) ⊢ (∀ v, Φ v ={E₂}=∗m Ψ v) -∗ lwpI s₂ J r g (i, E₂, e, Ψ) :=
   wand_intro <| (sep_mono_left (Lattice.pi_le_iff_entails.1
-    (Lattice.gpaco_mono_gen (F := preI s₁ J) (F' := preI s₂ J)
+    (Lattice.gpaco_mono (F := preI s₁ J) (F' := preI s₂ J)
       fun X => Lattice.sup_le_sup_right (pre'_stuck_mono hs X)) (i, E₁, e, Φ))).trans <|
     (lwp.weakenClo_intro hE).trans
       (lwpI_clo_apply (fun _ => lwp.weakenClo_le_clo) (i, E₂, e, Ψ))
@@ -609,13 +609,19 @@ theorem lwp.stateInterpClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
   iframe HR
   iexact H
 
+/-- A left adjoint bounds a binary join by bounding both arguments. -/
+private theorem galois_sup_le {L M : Type _} [Lattice.CompleteLattice L]
+    [Lattice.CompleteLattice M] {l : L → M} {u : M → L} (h : ∀ x y, l x ≤ y ↔ x ≤ u y)
+    {x y : L} {z : M} (hx : l x ≤ z) (hy : l y ≤ z) : l (x ⊔ y) ≤ z :=
+  (h _ z).2 (Lattice.sup_le ((h x z).1 hx) ((h y z).1 hy))
+
 omit [Fairness.Assumptions Idx Expr State] in
 /-- `R ∗ ·` maps the closure of `lWP` into itself. -/
 theorem lwp.clo_sepHyp [Persistent R] (W : lwp.Hyp_gen Expr Val PROP) :
     lwp.sepHyp R (lwp.clo W) ≤ lwp.clo (lwp.sepHyp R W) :=
-  Lattice.galois_sup_le (lwp.sepHyp_le_iff (R := R))
-    (Lattice.galois_sup_le (lwp.sepHyp_le_iff (R := R))
-      (Lattice.galois_sup_le (lwp.sepHyp_le_iff (R := R))
+  galois_sup_le (lwp.sepHyp_le_iff (R := R))
+    (galois_sup_le (lwp.sepHyp_le_iff (R := R))
+      (galois_sup_le (lwp.sepHyp_le_iff (R := R))
         (Lattice.le_trans (lwp.bindClo_sepHyp W) lwp.bindClo_le_clo)
         (Lattice.le_trans (lwp.weakenClo_sepHyp W) lwp.weakenClo_le_clo))
       (Lattice.le_trans (lwp.mupdClo_sepHyp W) lwp.mupdClo_le_clo))
@@ -637,7 +643,7 @@ theorem lwpI_link {J J' : lwp.Iface_gen Expr Val PROP} [Persistent R]
   have key := Lattice.gpaco_bot_sim (F₁ := preI s J) (clo₁ := lwp.clo) (F₂ := preI s J')
     (clo₂ := lwp.clo) (r₂ := ⊥) (g₂ := ⊥) (ρ := lwp.sepHyp R) (ρ' := lwp.wandHyp R)
     (preI_mono s J) (preI_mono s J') lwp.clo_monotone lwp.sepHyp_le_iff lwp.clo_sepHyp
-    fun g' _ hl => Lattice.galois_sup_le lwp.sepHyp_le_iff
+    fun g' _ hl => galois_sup_le lwp.sepHyp_le_iff
       (Lattice.le_trans (lwp.Internal.pre'_sepHyp _)
         (Lattice.le_trans (pre'_mono s (Lattice.le_trans hl lwpI_base)) lwpI_step))
       (Lattice.le_trans (Lattice.pi_le_iff_entails.2 hlink)
@@ -650,8 +656,8 @@ theorem lwpI_link_union {J J₁ J₂ J' : lwp.Iface_gen Expr Val PROP}
     (h₂ : ∀ a, R ∗ J₂.op (lwp.client s J) a ⊢ lwpI s J' ⊥ (lwp.sepHyp R (lwp.client s J)) a) :
     ∀ a, R ∗ (J₁ ∪ J₂).op (lwp.client s J) a ⊢
       lwpI s J' ⊥ (lwp.sepHyp R (lwp.client s J)) a := fun a =>
-  (sep_mono_right (Lattice.pi_sup_apply _ _ a).1).trans <| sep_or_left.1.trans <|
-    or_elim (h₁ a) (h₂ a)
+  (sep_mono_right (BIBase.Entails.of_eq (congrFun (Lattice.pi_sup_eq _ _) a))).trans <|
+    sep_or_left.1.trans <| or_elim (h₁ a) (h₂ a)
 
 /-- Linking against the empty residual interface: a plain `lWP`. -/
 theorem lwpI_link_closed {J : lwp.Iface_gen Expr Val PROP} [Persistent R]

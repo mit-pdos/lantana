@@ -726,7 +726,7 @@ theorem lwp_value_mupd' {v : Val} : lWP (v : Expr) @ s; i; E {{ Φ }} ⊣⊢ |={
 theorem lwp_strong_mono_mupd (hs : s₁ ≤ s₂) (hE : E₁ ⊆ E₂) :
     lWP⟨r, g⟩ e @ s₁; i; E₁ {{ Φ }} ⊢ (∀ v, Φ v ={E₂}=∗m Ψ v) -∗ lWP⟨r, g⟩ e @ s₂; i; E₂ {{ Ψ }} :=
   wand_intro <| (sep_mono_left (Lattice.pi_le_iff_entails.1
-    (Lattice.gpaco_mono_gen (lwp.Internal.pre'_stuck_mono hs)) (i, E₁, e, Φ))).trans <|
+    (Lattice.gpaco_mono (lwp.Internal.pre'_stuck_mono hs)) (i, E₁, e, Φ))).trans <|
     (lwp.weakenClo_intro hE).trans
       (lwp.clo_gpaco_apply (fun _ => lwp.weakenClo_le_clo) (i, E₂, e, Ψ))
 
