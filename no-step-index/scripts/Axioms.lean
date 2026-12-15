@@ -40,8 +40,8 @@ def mainTheorems : Array Name := #[
   -- ownership through a component and under a name (`Model/Logic/Own.lean`)
   ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updV,
   -- ghost state, labels and saved propositions (`Model/Ghost/`)
-  ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.dec_native, ``NoStepIndex.native_exact,
-  ``NoStepIndex.storable_iff,
+  ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.ReadsNative.read_repr,
+  ``NoStepIndex.storable_nativeOnlyDec_iff, ``NoStepIndex.WithNative.storable_extend_iff,
   ``NoStepIndex.savedProp_alloc, ``NoStepIndex.savedProp_agree, ``NoStepIndex.savedPred_agree,
   -- invariants over any registry: a pure update keeps its resource, allocation open
   -- (`Model/Inv/FUpd.lean`, `Model/Inv/Invariants.lean`)
