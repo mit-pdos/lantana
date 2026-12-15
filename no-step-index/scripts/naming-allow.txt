@@ -13,9 +13,10 @@ NoStepIndex.Formula.Factorial.factorial_known: repeats its namespace `Factorial`
 NoStepIndex.Formula.Factorial.factorial_main: repeats its namespace `Factorial` (write `main`)
 NoStepIndex.Formula.Factorial.factorial_result: repeats its namespace `Factorial` (write `result`)
 
-# An operator on the lattice `Bool → Prop` (the validity of the two claims), named after
-# `Claims.valid`.
+# Operators on a lattice of sets of claims (the validity of the two claims, of the two levels),
+# named after `Claims.valid`.
 NoStepIndex.Foundations.TwoClaims.valid: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
+NoStepIndex.Knowledge.Strata.valid: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)
 
 # An order relation, named as `Nat.lt`.
 NoStepIndex.Knowledge.KnotFactorial.factLt: Prop-valued definition in lowerCamelCase (write it in UpperCamelCase)

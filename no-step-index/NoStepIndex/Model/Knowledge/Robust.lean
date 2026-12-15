@@ -51,6 +51,13 @@ theorem robust_knownAmong : Robust A V (knownAmong A V) :=
 
 theorem Robust.le_knownAmong (h : Robust A V x) : x ≤ knownAmong A V := gfp_coind (robust_iff.1 h)
 
+theorem knownAmong_consistent (h : A (knownAmong A V)) : Consistent V (knownAmong A V) :=
+  robust_knownAmong _ h (le_refl _)
+
+theorem knownAmong_const (c : L) : knownAmong (fun _ => True) (fun _ => c) = c :=
+  le_antisymm (le_trans (le_of_eq knownAmong_unfold) (robust_le_apply trivial (le_top _)))
+    (Robust.le_knownAmong fun _ _ _ => le_refl c)
+
 /-! ## What is known is the greatest robust knowledge for the generated class -/
 
 theorem robust_known : Robust (Generated V) V (known V) := fun _ hy _ => hy.known_le_apply

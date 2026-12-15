@@ -51,6 +51,26 @@ theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
   · iexact HE
   · ipureintro; exact hφ
 
+omit [BUpdPure PROP] in
+/-- A pure fact proved by a masked update from `R` is proved with `R` kept: by cases on the
+fact, since an update of a false fact proves anything. -/
+theorem fupd_pure_keep {R : PROP} {φ : Prop} :
+    (R -∗ fupd S d E E iprop(⌜φ⌝)) ∗ R ⊢ fupd S d E E iprop(⌜φ⌝ ∗ R) := by
+  by_cases hφ : φ
+  · exact sep_elim_right.trans <|
+      (emp_sep.2.trans (sep_mono_left (pure_intro hφ))).trans fupd_intro
+  · exact wand_elim_left.trans <| fupd_mono <| pure_elim' fun h => (hφ h).elim
+
+omit [BUpdPure PROP] in
+theorem fupd_pure_forall_keep {α : Sort _} {R : PROP} {φ : α → Prop} :
+    (∀ a, R -∗ fupd S d E E iprop(⌜φ a⌝)) ∗ R ⊢ fupd S d E E iprop(⌜∀ a, φ a⌝ ∗ R) := by
+  by_cases hφ : ∀ a, φ a
+  · exact sep_elim_right.trans <|
+      (emp_sep.2.trans (sep_mono_left (pure_intro hφ))).trans fupd_intro
+  · obtain ⟨a, ha⟩ := Classical.not_forall.mp hφ
+    exact (sep_mono_left (forall_elim a)).trans <| wand_elim_left.trans <| fupd_mono <|
+      pure_elim' fun h => (ha h).elim
+
 section Model
 variable {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]
 

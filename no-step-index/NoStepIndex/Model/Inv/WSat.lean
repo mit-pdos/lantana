@@ -134,6 +134,44 @@ theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm �
     · iexact Hl
   · iassumption
 
+/-- Allocation of an open name: a fresh name `k` of the domain with `φ k` is registered with the
+label `c`; world satisfaction comes back once the enabled token of `k` is given, and the body is
+given later, when `k` is closed (`ownI_close`). -/
+theorem ownI_alloc_open {S : NSet Nm} {d : K → PROP} {c : K} (φ : Nm → Prop)
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k c) :
+    wsat S d ⊢ |==> ∃ k, ⌜φ k⌝ ∗ (ownE (NSet.single k) -∗ wsat S d) ∗ tag k c ∗ ownD k := by
+  unfold wsat
+  iintro ⟨%l, %hl, Hpend, Hl⟩
+  obtain ⟨k, hkl, hkS, hφ, hadm⟩ := hfresh l
+  imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
+  imodintro
+  iexists k
+  isplitr
+  · ipureintro; exact hφ
+  isplitr [HD]
+  · iintro HE
+    iexists k :: l
+    isplitr
+    · ipureintro
+      refine ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, ?_⟩
+      intro k' hk'
+      rcases List.mem_cons.mp hk' with rfl | hk'
+      · exact hkS
+      · exact hl.2 k' hk'
+    isplitl [Hpend]
+    · iapply pend_congr ?_ $$ Hpend
+      intro k' _
+      simp only [NSet.union, NSet.single, List.mem_cons]
+      exact Or.comm
+    iapply bigSepL_cons.2
+    isplitl [HE]
+    · iexists c
+      isplitr
+      · iassumption
+      iright; iassumption
+    · iexact Hl
+  · isplitr <;> iassumption
+
 /-! ## Locality of the decoder -/
 
 section DecAgree

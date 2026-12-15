@@ -10,6 +10,8 @@ import NoStepIndex.Examples.Model.Inv.Opening
 import NoStepIndex.Examples.Model.Foundations.Storage
 import NoStepIndex.Examples.Model.Foundations.TwoClaims
 import NoStepIndex.Examples.Model.Foundations.StoredUpdate
+-- Knowledge: two levels along a well-founded order
+import NoStepIndex.Examples.Model.Knowledge.Strata
 -- Ghost state: worlds assembled by instance search, named base state, saved propositions, a
 -- one-shot cell
 import NoStepIndex.Examples.Model.Ghost.Worlds

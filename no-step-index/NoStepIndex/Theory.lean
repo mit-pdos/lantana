@@ -50,6 +50,7 @@ import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 -- monotone case and a measure; claims and their closing, their positions, replacement
 import NoStepIndex.Model.Knowledge.Knowledge
 import NoStepIndex.Model.Knowledge.Robust
+import NoStepIndex.Model.Knowledge.Strata
 import NoStepIndex.Model.Knowledge.Cut
 import NoStepIndex.Model.Knowledge.BIKnowledge
 import NoStepIndex.Model.Knowledge.Monotone

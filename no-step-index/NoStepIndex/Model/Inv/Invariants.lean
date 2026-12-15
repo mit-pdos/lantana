@@ -117,4 +117,53 @@ theorem inv_acc {E N : NSet Nm} {c : K} (hNS : NSet.Subset N S) (hNE : NSet.Subs
   iapply Hclose
   iexact Hd
 
+/-- Allocation of an open invariant in the namespace `N`: the handle is given at once, at the mask
+`E ∖ N`, and the body `d c` only when it is closed. -/
+theorem inv_alloc_open {E N : NSet Nm} {c : K}
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k c)
+    (hNE : NSet.Subset N E) :
+    ⊢ fupd S d E (NSet.diff E N) iprop(inv N c ∗ (d c -∗ fupd S d (NSet.diff E N) E emp)) := by
+  have hfresh' : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ (S k ∧ N k) ∧ admits (PROP := PROP) k c :=
+    fun l => let ⟨k, hkl, hkS, hkN, ha⟩ := hfresh l; ⟨k, hkl, hkS, ⟨hkS, hkN⟩, ha⟩
+  have hE := ownE_diff_sep (PROP := PROP) hNE
+  unfold fupd inv
+  iintro ⟨Hw, HE⟩
+  imod ownI_alloc_open (fun k => S k ∧ N k) hfresh' $$ Hw with ⟨%k, %hk, Hw, #Htag, HD⟩
+  obtain ⟨hkS, hkN⟩ := hk
+  have hN := ownE_diff_sep (PROP := PROP) (NSet.single_subset hkN)
+  icases hE.1 $$ HE with ⟨HE, HN⟩
+  icases hN.1 $$ HN with ⟨HN, Hk⟩
+  ispecialize Hw $$ Hk
+  imodintro
+  isplitl [Hw]
+  · iexact Hw
+  isplitl [HE]
+  · iexact HE
+  isplitr [HN HD]
+  · iexists k
+    isplitr
+    · ipureintro; exact hkN
+    · iexact Htag
+  iintro Hd ⟨Hw, HE⟩
+  icases ownI_close hkS $$ [Hw Hd HD] with ⟨Hw, Hk⟩
+  · isplitl [Hw]
+    · iexact Hw
+    isplitr
+    · iexact Htag
+    isplitl [Hd]
+    · iexact Hd
+    · iexact HD
+  imodintro
+  isplitl [Hw]
+  · iexact Hw
+  isplitl [HE HN Hk]
+  · iapply hE.2
+    isplitl [HE]
+    · iexact HE
+    iapply hN.2
+    isplitl [HN]
+    · iexact HN
+    · iexact Hk
+  · itrivial
+
 end NoStepIndex

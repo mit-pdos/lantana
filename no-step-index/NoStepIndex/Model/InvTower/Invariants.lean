@@ -126,6 +126,13 @@ theorem invAt_acc (x : LabelAt B GF U r) (hS : NSet.Subset (nspace r N) S)
       iprop(dec D ⟨r, x⟩ ∗ (dec D ⟨r, x⟩ -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
   inv_acc hS hE
 
+/-- Allocation of an open invariant: the handle at once, the body only when it is closed. -/
+theorem invAt_alloc_open (x : LabelAt B GF U r) (hN : NSet.Infinite N)
+    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
+    ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
+      iprop(invAt N r x ∗ (dec D ⟨r, x⟩ -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
+  inv_alloc_open (nspace_fresh hN hS x) hE
+
 /-! ## Invariants with a native body -/
 
 /-- The invariant with body `P` in the namespace `N`: the invariant at the native label of the
