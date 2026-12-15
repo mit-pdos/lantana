@@ -51,7 +51,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
   | succ k =>
     hl_pures
     hl_bind
-    imod (factCell l).inv_acc G (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+    imod (factCell l).handle_acc G (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
     iapply gwp_load $$ Hl
     iintro Hl
     imod Hclose $$ [Hl]
@@ -79,7 +79,7 @@ theorem install_fact (l : Loc) :
     l ↦ factV l ⊢
       fupd domain (claims.dec World.known) domain domain ((factCell l).handle NSet.univ) := by
   iintro Hl
-  iapply (factCell l).inv_alloc_self World.known NSet.infinite_univ
+  iapply (factCell l).handle_alloc_self World.known NSet.infinite_univ
   iintro #H
   iexists factV l
   isplitl [Hl]
@@ -94,7 +94,7 @@ theorem call_fact (l : Loc) (n : Nat) :
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := by
   iintro #Hinv
   hl_bind
-  imod (factCell l).inv_acc World.known (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
+  imod (factCell l).handle_acc World.known (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]

@@ -64,7 +64,7 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
       level.wp (ambient f) full hl((!#l) #n) (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   iintro #H
   hl_bind
-  imod (cell l).inv_acc (level.known (ambient f)) (sub _) $$ H with ⟨⟨%g, Hl, #Hg⟩, Hclose⟩
+  imod (cell l).handle_acc (level.known (ambient f)) (sub _) $$ H with ⟨⟨%g, Hl, #Hg⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -98,7 +98,7 @@ theorem cell_alloc_above (f : Val) (l : Loc) :
       ((level1 (ambient f)).claims.dec ((level1 (ambient f)).known (ambient f)))
       ((level1 (ambient f)).mask full) ((level1 (ambient f)).mask full)
       ((cell l).handle NSet.univ) := by
-  refine Entails.trans ?_ (((cell l).inv_alloc (level.known (ambient f))
+  refine Entails.trans ?_ (((cell l).handle_alloc (level.known (ambient f))
     NSet.infinite_univ).trans
       (((above (ambient f)).subWorld ((level1 (ambient f)).known (ambient f))).fupd_mask
         ((above (ambient f)).mask full)))

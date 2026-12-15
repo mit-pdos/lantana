@@ -80,11 +80,11 @@ theorem eval_wandCode_ne (c : Cl) :
   exact Pred.consistency ((emp_sep.2.trans (sep_mono_right true_intro)).trans (wand_elim h))
 
 /-- Allocation owes the meaning of the child: the invariant of the code of the wand is allocated
-at `G` from `G c -∗ False` (`Encoded.inv_alloc`). -/
+at `G` from `G c -∗ False` (`Encoded.handle_alloc`). -/
 theorem wandCode_inv_alloc (G : Know) (c : Cl) {N : Name → Prop} (hN : NSet.Infinite N)
     {E : NSet (IName I)} :
     iprop(G c -∗ False) ⊢ fupd L.domain (L.claims.dec G) E E ((wandCode L c).handle N) :=
-  (wandCode L c).inv_alloc G hN
+  (wandCode L c).handle_alloc G hN
 
 variable [Handles L]
 

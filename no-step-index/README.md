@@ -77,7 +77,7 @@ specification, as all claims are (`Formula.Level.known`). The pattern follows CR
 predicate of the knowledge) and the proof that the formula reads as the meaning at every
 knowledge (`Formula.Encoded.read`); its constructors build the three together. The user stores
 the formula and reasons about the meaning: the formula is the label of the invariant of the code
-(`Formula.Encoded.handle`), which opens to its meaning (`Formula.Encoded.inv_acc`), and the claim
+(`Formula.Encoded.handle`), which opens to its meaning (`Formula.Encoded.handle_acc`), and the claim
 of a family of codes runs with their meanings as its postcondition (`Formula.Encoded.execute`).
 The handle of the native code of `P` is the invariant `invP` with body `P`, at the same rank and
 by definition (`Formula.Encoded.native_handle`).
@@ -268,11 +268,11 @@ The formula language, in `ProgramLogic/Formula/`:
   knowledge.
 - `Formula.Level.run`: a known claim of a level gives its plain weakest precondition.
 - `Formula.Level.subWorld`: a level of a higher rank that reads the formulas of the ranks below
-  by the decoder of a level at a knowledge extends the world of that level there.
+  as a level reads them at a knowledge extends the world of that level there.
 - `Formula.Level.withdraw`: withdraw at a level, for any predicate that moves.
 - `Formula.Level.deposit`: deposit at a level, for any predicate that moves.
 - `Formula.Encoded.execute`: the claim of codes runs with their meanings as its postcondition.
-- `Formula.Encoded.inv_acc`: the invariant of a code opens to its meaning at every knowledge.
+- `Formula.Encoded.handle_acc`: the invariant of a code opens to its meaning at every knowledge.
 - `Formula.Encoded.native_handle`: the handle of the native code of a proposition is the
   invariant with that body, at the same rank, by definition.
 - `Formula.Level.Above.import_plain`: the plain weakest precondition of a claim below, against an

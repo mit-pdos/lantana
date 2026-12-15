@@ -5,12 +5,12 @@ import NoStepIndex.ProgramLogic.Knowledge.Positions
 
 The world of what is known at a level `L` of the rank `r`, against an ambient call specification
 `J`, is imported as it is by a level `L'` of a higher rank over the same signature, whose formulas
-of the ranks below `Rank.succ r` read as the decoder of what is known at `L` and whose masks
-contain what `L` reads (`Level.Above`). Every world of `L'` then extends the world of what is
-known at `L`, and a claim of `L`, promoted to a claim of `L'` whose postcondition is a native leaf
-(`Level.promote`), becomes a known claim of `L'` from its plain weakest precondition or from the
-known claim. `Level.above` builds such a level from algebras; the formulas of the other ranks read
-by `defaultRest`. The import is one-way, and within one rank there is none
+of the ranks below `Rank.succ r` read as `L` reads them at what is known (`L.interp (L.known J)`)
+and whose masks contain what `L` reads (`Level.Above`). Every world of `L'` then extends the world
+of what is known at `L`, and a claim of `L`, promoted to a claim of `L'` whose postcondition is a
+native leaf (`Level.promote`), becomes a known claim of `L'` from its plain weakest precondition
+or from the known claim. `Level.above` builds such a level from algebras; the formulas of the
+other ranks read by `defaultRest`. The import is one-way, and within one rank there is none
 (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See `docs/two-foundations.md` §5. -/
 
 noncomputable section
@@ -31,14 +31,14 @@ variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signatur
 /-! ## A level above a level -/
 
 /-- The level `L'` of the rank `r'` is above the level `L` with the ambient call specification `J`:
-`r < r'`, the formulas of the ranks below `Rank.succ r` read as the decoder of what is known at
-`L`, and every mask code reads as a larger set of names. -/
+`r < r'`, the formulas of the ranks below `Rank.succ r` read as `L` reads them at what is known,
+and every mask code reads as a larger set of names. -/
 structure Level.Above (L : Level Mask Expr Val S B GF r)
     (J : CallSpec (IProp I B GF) (IName I) Expr Val) (L' : Level Mask Expr Val S B GF r') :
     Prop where
   /-- The rank above is higher. -/
   lt : r < r'
-  /-- The formulas of the ranks below `Rank.succ r` read as the decoder of what is known below. -/
+  /-- The formulas of the ranks below `Rank.succ r` read as `L` reads them at what is known. -/
   rest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp (L.known J) s u
   /-- A mask code is read as a larger set of names above. -/
   mask : ∀ E, NSet.Subset (L.mask E) (L'.mask E)
@@ -111,7 +111,7 @@ variable {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
 open Classical in
 /-- The level above `L` at the rank `r' > r`, from the algebras `H`: a mask code reads as the names
 that `L` reads and those of the ranks from `Rank.succ r` to `r'`; the formulas of the ranks below
-`Rank.succ r` read by the decoder of what is known at `L`, the others by `defaultRest`. So no mask
+`Rank.succ r` read as `L` reads them at what is known, the others by `defaultRest`. So no mask
 code reads above as a mask that leaves out the names of a rank from `Rank.succ r` to `r'`, and a
 coded claim cannot run there with such an invariant open. A level whose mask codes are sets of
 names, read at each rank as their part below it, has every mask and is above `L` all the same. -/

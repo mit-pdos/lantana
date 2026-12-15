@@ -100,7 +100,7 @@ theorem save (y : Loc) (f : Val) :
     y ↦ f ∗ □ wp full hl(v(&f) #()) ok ⊢
       fupd (level1 ∅).domain ((level1 ∅).claims.dec known1) (level1 ∅).domain
         (level1 ∅).domain (saved y) := by
-  refine Entails.trans ?_ ((savedCode y).inv_alloc known1 NSet.infinite_univ)
+  refine Entails.trans ?_ ((savedCode y).handle_alloc known1 NSet.infinite_univ)
   iintro ⟨Hy, #Hf⟩
   iexists f
   isplitl [Hy]
@@ -114,7 +114,7 @@ theorem save (y : Loc) (f : Val) :
 theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
   iintro #H
   hl_bind
-  imod (savedCode y).inv_acc known1 sub1 $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
+  imod (savedCode y).handle_acc known1 sub1 $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
