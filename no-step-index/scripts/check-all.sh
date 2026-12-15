@@ -16,8 +16,9 @@
 #   4. the review guide (scripts/check-guide.py): it lists every file once, with its number of
 #      lines
 #   5. Batteries' linters (scripts/LintAll.lean): exactly the findings listed there
-#   6. the axioms (scripts/Axioms.lean): none is declared, no declaration uses `sorry`, and the
-#      closed theorems and the main theorems use propext, Classical.choice and Quot.sound only;
+#   6. the axioms (scripts/Axioms.lean): none is declared, no declaration uses `sorry`, and no
+#      declaration of the package depends on an axiom other than propext, Classical.choice and
+#      Quot.sound;
 #      the main theorems of scripts/Axioms.lean are those of the section "Main theorems" of
 #      README.md
 #   7. the naming lint (scripts/naming-lint.sh): exactly the findings of scripts/naming-allow.txt

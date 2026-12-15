@@ -10,13 +10,16 @@ The axioms of the package. Usage, from the package directory, on a built tree:
 `lake env lean scripts/Axioms.lean`.
 
 It fails (an error, so a nonzero exit status) when an axiom is declared in a module of the package,
-when a declaration of the package uses `sorryAx` (a `sorry`), and when a closed theorem or a main
-theorem depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`. A closed
-theorem is one whose name has a component containing `safe`, `adequacy` or `soundness`: the
-statements about executions, which use the rules of the logic. The main theorems are those of
-`mainTheorems`, by their full names, which the pattern does not find (`fupd_soundness` is in both):
-the list of the section "Main theorems" of the package's `README.md`, which `scripts/check-all.sh`
-compares with this one. A name of the list that is not a constant is an error of this file.
+when a declaration of the package uses `sorryAx` (a `sorry`), and when any declaration of the
+package depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`: every
+constant declared in a module of the package is a root of the search, so no theorem is left out
+by its name.
+
+Two lists are printed for the reader, and both are part of that search. A closed theorem is one
+whose name has a component containing `safe`, `adequacy` or `soundness`: statements about
+executions. The main theorems are those of `mainTheorems`, by their full names: the list of the
+section "Main theorems" of the package's `README.md`, which `scripts/check-all.sh` compares with
+this one. A name of the list that is not a constant is an error of this file.
 -/
 
 /-- The constant `n` is declared in a module of the package. -/
@@ -80,33 +83,50 @@ def mainTheorems : Array Name := #[
   -- the import without the guard (`Examples/ProgramLogic/Knowledge/UnguardedImport.lean`)
   ``NoStepIndex.Knowledge.UnguardedImport.not_unguarded]
 
+/-- The axioms that the constants `roots` depend on, in one traversal of what they use. -/
+def axiomsOf (env : Environment) (roots : Array Name) : NameSet := Id.run do
+  let mut seen : NameSet := {}
+  let mut axioms : NameSet := {}
+  let mut todo := roots
+  while !todo.isEmpty do
+    let n := todo.back!
+    todo := todo.pop
+    if seen.contains n then continue
+    seen := seen.insert n
+    if let some ci := env.find? n then
+      if ci matches .axiomInfo _ then axioms := axioms.insert n
+      for m in ci.getUsedConstantsAsSet.toList do
+        unless seen.contains m do todo := todo.push m
+  return axioms
+
 run_cmd do
   let env ← getEnv
   let mut declared : Array Name := #[]
   let mut sorried : Array Name := #[]
   let mut closed : Array Name := #[]
-  let mut total : Nat := 0
+  let mut roots : Array Name := #[]
   for (n, ci) in env.constants.map₁.toList do
     if isPkg env n then
-      total := total + 1
+      roots := roots.push n
       if ci.getUsedConstantsAsSet.contains ``sorryAx then sorried := sorried.push n
       match ci with
       | .axiomInfo _ => declared := declared.push n
       | .thmInfo _ => if closedName n && !n.isInternal then closed := closed.push n
       | _ => pure ()
-  logInfo m!"constants of the package: {total}"
   logInfo m!"axioms declared in the package: {declared}"
   logInfo m!"declarations that use sorryAx: {sorried}"
-  let mut used : NameSet := {}
+  let std := [``propext, ``Classical.choice, ``Quot.sound]
+  let used := axiomsOf env roots
   let mut bad : Array (Name × Name) := #[]
-  for n in closed ++ mainTheorems do
-    let axs ← Lean.collectAxioms n
-    for a in axs do
-      used := used.insert a
-      if a != ``propext && a != ``Classical.choice && a != ``Quot.sound then
-        bad := bad.push (n, a)
-  logInfo m!"closed theorems checked: {closed.size}"
-  logInfo m!"main theorems checked: {mainTheorems.size}"
+  unless used.toList.all std.contains do
+    -- name the declarations: one search for each root, only when the check fails
+    for n in roots do
+      for a in ← Lean.collectAxioms n do
+        unless std.contains a do bad := bad.push (n, a)
+  for n in mainTheorems do
+    unless roots.contains n do logError m!"a main theorem that is not of the package: {n}"
+  logInfo m!"declarations checked: {roots.size}, of them {closed.size} closed theorems and \
+    {mainTheorems.size} main theorems"
   logInfo m!"axioms they depend on: {used.toList}"
   logInfo m!"dependencies outside propext, Classical.choice, Quot.sound: {bad}"
   unless declared.isEmpty do logError m!"axioms declared in the package: {declared}"

@@ -22,9 +22,8 @@ sed 's/m.getRoot == `Lantana ||/m.getRoot == `Lantana || m.getRoot == `NoStepInd
 grep -q 'NoStepIndex' "$tmp/Dump.lean" || { echo "scripts/naming/Dump.lean changed: adapt $0"; exit 2; }
 lake env lean --run "$tmp/Dump.lean" NoStepIndex | awk -F'\t' '$3 ~ /^NoStepIndex/' \
   | sed 's/NoStepIndex\./Lantana./g' > "$tmp/dump.tsv"
-python3 "$repo/scripts/naming/lint.py" "$tmp/dump.tsv" > "$tmp/findings.txt" 2> "$tmp/summary.txt" \
-  || true
-sed -i 's/Lantana\./NoStepIndex./g; s#^Lantana/#NoStepIndex/#' "$tmp/findings.txt"
+python3 "$repo/scripts/naming/lint.py" "$tmp/dump.tsv" 2> "$tmp/summary.txt" \
+  | sed 's/Lantana\./NoStepIndex./g; s#^Lantana/#NoStepIndex/#' > "$tmp/findings.txt" || true
 python3 - "$allow" "$tmp/findings.txt" "$tmp/summary.txt" <<'EOF'
 import re
 import sys

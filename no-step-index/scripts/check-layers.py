@@ -126,8 +126,8 @@ FOUNDATIONS = {
 VARIANCE_EXEMPT = "Monotone.lean"
 VARIANCE_EXEMPT_DECL = ("Robust.lean", "le_env_of_monotone")
 DECL = re.compile(r"(?:theorem|def|abbrev|instance|structure|class|inductive)\s+([^\s({\[:]+)")
-VARIANCE = re.compile(r"[({⦃][^(){}\[\]⦃⦄:]*:\s*(?:Monotone|Antitone|Mono)\b"
-                      r"|\[\s*(?:[^(){}\[\]⦃⦄:]*:\s*)?(?:Monotone|Antitone|Mono)\b")
+VARIANCE = re.compile(r"[({⦃][^(){}\[\]⦃⦄:]*:\s*(?:[\w']+\.)*(?:Monotone|Antitone|Mono)\b"
+                      r"|\[\s*(?:[^(){}\[\]⦃⦄:]*:\s*)?(?:[\w']+\.)*(?:Monotone|Antitone|Mono)\b")
 
 
 def directory(mod):
@@ -349,18 +349,25 @@ for d, (want, _) in TABLE.items():
 for f in sorted((ROOT / "Model" / "Knowledge").glob("*.lean")):
     if f.name == VARIANCE_EXEMPT:
         continue
+    text = strip_comments(f.read_text(encoding="utf-8"))
+    starts = [m.start() for m in re.finditer(r"^(?=\S)", text, re.M)] + [len(text)]
     decl = None
-    for n, line in enumerate(strip_comments(f.read_text(encoding="utf-8")).split("\n"), 1):
-        if line[:1] not in ("", " "):
-            m = DECL.match(line)
-            decl = m.group(1) if m else None
-        if VARIANCE.search(line) and (f.name, decl) != VARIANCE_EXEMPT_DECL:
-            bad.append(f"R5: {f}:{n}: a hypothesis of variance: {line.strip()[:80]}")
+    for a, b in zip(starts, starts[1:]):
+        # a top-level line and the lines under it: a binder may be spread over several lines
+        chunk = text[a:b]
+        m = DECL.match(chunk)
+        decl = m.group(1) if m else None
+        if (f.name, decl) == VARIANCE_EXEMPT_DECL:
+            continue
+        for v in VARIANCE.finditer(chunk):
+            n = text.count("\n", 0, a + v.start()) + 1
+            found = " ".join(v.group(0).split())
+            bad.append(f"R5: {f}:{n}: a hypothesis of variance: {found[:80]}")
 
 print("the layers: each directory, its foundation, its modules, the directories it imports")
 for d, (found, allowed) in TABLE.items():
     imp = sorted(allowed if allowed is not None else edges.get(d, set()))
-    print(f"{d + ':':27s} {found or 'any':9s} {count.get(d, 0):3d} module{"" if count.get(d, 0) == 1 else "s"}"
+    print(f"{d + ':':27s} {found or 'any':9s} {count.get(d, 0):3d} module{'' if count.get(d, 0) == 1 else 's'}"
           + (f"  <- {', '.join(imp)}" if imp else ""))
 print(f"the root files (R7): {THEORY} imports the {len(theory)} modules of the theory, "
       f"{PACKAGE} imports {THEORY} and the {len(examples)} examples")

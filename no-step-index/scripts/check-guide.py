@@ -8,12 +8,14 @@ The guide (`../docs/no-step-index-review-guide.md`) has one table per directory,
 of `NoStepIndex/` (`Theory.lean`) are the rows of a table under the heading
 "### The root (n files, m lines)". This script reports a file of `NoStepIndex/` with no row or with
 several, a row with no file, and a number of lines or a total in a heading that differs from the
-tree. With `--fix` it rewrites the numbers.
+tree. With `--fix` it rewrites the numbers, then checks again: what it
+cannot repair (a file without a row, a row without a file) still fails.
 
 Usage, from the package directory: python3 scripts/check-guide.py [--fix]
 """
 import pathlib
 import re
+import subprocess
 import sys
 
 fix = "--fix" in sys.argv
@@ -77,8 +79,10 @@ for f in sorted(lines_of):
         problems += 1
         print(f"{f}: listed {seen.get(f, 0)} times in the guide")
 
-if fix:
+if fix and problems:
     guide.write_text("\n".join(out))
+    print("review guide: line counts rewritten; checking again", flush=True)
+    sys.exit(subprocess.run([sys.executable, sys.argv[0]]).returncode)
 print(f"review guide: {len(lines_of)} files, {sum(lines_of.values())} lines; "
-      + ("ok" if problems == 0 else f"{problems} differences" + (" (fixed)" if fix else "")))
-sys.exit(0 if problems == 0 or fix else 1)
+      + ("ok" if problems == 0 else f"{problems} differences"))
+sys.exit(0 if problems == 0 else 1)
