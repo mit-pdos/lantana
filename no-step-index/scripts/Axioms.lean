@@ -53,6 +53,8 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.two_routes,
   -- the closing of a call specification (`ProgramLogic/Judgment/Call.lean`)
   ``NoStepIndex.CallSpec.pwp_close,
+  -- the rule of consequence of a known claim (`ProgramLogic/Knowledge/Claims.lean`)
+  ``NoStepIndex.Claims.known_consequence,
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
   ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subWorld,
   ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,

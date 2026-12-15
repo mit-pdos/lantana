@@ -49,7 +49,9 @@ knowledge (`docs/consistent-knowledge.md`, §2.2; `Model/Knowledge/Knowledge.lea
   contains what is known (`Lattice.Generated.known_le`) and whatever validity and meets preserve
   (`Lattice.Generated.mem`). What is known is consistent with no hypothesis
   (`Lattice.known_consistent`), so its claims are weakest preconditions against the ambient
-  specification (`Claims.known_pwp`).
+  specification (`Claims.known_pwp`). A known claim with a resource gives every claim about its
+  expression at a larger mask whose postcondition follows from its own and the resource
+  (`Claims.known_consequence`).
 * **Larger worlds.** A claim that is known runs in every larger world, against every call
   specification that contains the ambient one, with no licence (`Claims.known_gwp_weaken`), and
   is known for another family of claims over a larger world whose postcondition is weaker and
@@ -324,6 +326,30 @@ theorem known_pwp :
     A.known S J c ⊢
       pwp S (A.dec (A.known S J)) J ⊥ (A.mask c) (A.expr c) (A.post (A.known S J) c) :=
   Consistent.pwp (Lattice.known_consistent (V := A.valid S J)) c
+
+/-- **Consequence.** A known claim, with a resource `F`, gives the known claim `c'` about the same
+expression at a larger mask, if at every global knowledge `F` and the postcondition of `c` give
+that of `c'`. At a global knowledge, the validity of `c` (`Lattice.Generated.known_le_apply`) is
+weakened to `c'` (`wpStep_weaken`): `F` is spent on the postcondition of the run. -/
+theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
+    (hE : NSet.Subset (A.mask c) (A.mask c'))
+    (hq : ∀ G, A.Global S J G → ∀ v, F ∗ A.post G c v ⊢ A.post G c' v) :
+    F ∗ A.known S J c ⊢ A.known S J c' := by
+  refine known_intro fun G hG => (sep_mono_right (hG.known_le_apply c)).trans ?_
+  unfold valid
+  rw [he]
+  iintro ⟨HF, H⟩
+  iapply wpStep_weaken (W := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
+    (W' := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2) (Ψ := A.post G c)
+    (Φ := A.post G c') hE (fun _ => gwp_weaken hE) fun _ => .rfl
+  isplitl [H]
+  · iexact H
+  · iintro %v Hv
+    imodintro
+    iapply hq G hG v
+    isplitl [HF]
+    · iexact HF
+    · iexact Hv
 
 /-- **A claim that is known runs in every larger world**: over a domain and at a decoder that
 extend those at what is known (`SubWorld`), at all hypotheses, against every call specification
