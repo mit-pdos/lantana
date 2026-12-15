@@ -50,7 +50,7 @@ theorem Level.inv_alloc_self (p : Fm) (G : Know) (hN : NSet.Infinite N) :
 
 theorem Level.inv_alloc (p : Fm) (G : Know) (hN : NSet.Infinite N) :
     L.eval G p ⊢ fupd L.domain (L.claims.dec G) E E (invAt N r p) :=
-  (wand_intro sep_elim_left).trans (L.inv_alloc_self p G hN)
+  L.interp_self G p ▸ invAt_alloc p hN (nspace_subset_below (Rank.lt_succ r))
 
 end Formula
 
