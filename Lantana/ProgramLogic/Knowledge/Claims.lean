@@ -6,7 +6,7 @@ module
 
 public import Lantana.ProgramLogic.Licence
 public import NoStepIndex.Model.Knowledge.BIKnowledge
-public import NoStepIndex.ProgramLogic.Coinduction.Closing
+public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # Claims: code stored at a knowledge
 
@@ -26,9 +26,10 @@ Vafeiadis, POPL 2012; `docs/consistent-knowledge.md`).
   `G`. The step is the guard (`lwp.Claims.lwp_of_claim`).
 * **Closing.** Over a consistent knowledge (`lwp.Claims.Consistent`) a run of a claim takes the
   step of its validity (the licence law, `lwp.Claims.Consistent.preI_iface_le`), so the closing
-  theorem `Lattice.Consistent.sound` removes the licence (`lwp.Claims.Consistent.lwp_close`): a
-  claim is client code against the ambient interface alone (`lwp.Claims.Consistent.client`), and a
-  consistent knowledge implements its licence (`lwp.Claims.Consistent.implements`).
+  theorem `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` removes the licence
+  (`lwp.Claims.Consistent.lwp_close`): a claim is client code against the ambient interface alone
+  (`lwp.Claims.Consistent.client`), and a consistent knowledge implements its licence
+  (`lwp.Claims.Consistent.implements`).
 * **What is known** (`lwp.Claims.known`) is consistent (`lwp.Claims.known_consistent`), so its
   claims run with no licence (`lwp.Claims.known_lwp`, `lwp.Claims.known_lwp_run`); a claim is
   made known by `lwp.Claims.known_intro`, `lwp.Claims.known_coind` or `lwp.Claims.known_fix`,
@@ -244,16 +245,32 @@ theorem Consistent.preI_iface_le (hG : A.Consistent s J G)
   · exact Lattice.le_trans (J.mono hgg)
       (Lattice.le_trans (op_le_preI s J _) (Lattice.gpaco_step (preI_mono s J)))
 
+/-- The closing theorem for a consistent knowledge: the judgment relative to a consistent
+knowledge `x` whose licence law holds is a plain judgment, and every claim of `x` takes a plain
+step into it (`docs/consistent-knowledge.md`, §1.7, Theorem 8). -/
+private theorem consistent_sound {L P : Type _} [Lattice.CompleteLattice L]
+    [Lattice.CompleteLattice P] {St St₀ clo : L → P → P} {val : L → P → L} {x : L}
+    (hSt : Lattice.Monotone (St x)) (hSt₀ : Lattice.Monotone (St₀ x))
+    (hclo : Lattice.Monotone (clo x)) (hval : Lattice.Monotone (val x))
+    (hlic : x ≤ val x (Lattice.gpaco (St x) (clo x) ⊥ ⊥) → ∀ g,
+      Lattice.gpaco (St x) (clo x) ⊥ ⊥ ≤ g →
+        St x (Lattice.gpaco (St x) (clo x) ⊥ ⊥) ≤ Lattice.gpaco (St₀ x) (clo x) ⊥ g)
+    (hx : Lattice.Consistent (fun y => val y (Lattice.gpaco (St y) (clo y) ⊥ ⊥)) x) :
+    Lattice.gpaco (St x) (clo x) ⊥ ⊥ ≤ Lattice.gpaco (St₀ x) (clo x) ⊥ ⊥ ∧
+      x ≤ val x (Lattice.gpaco (St₀ x) (clo x) ⊥ ⊥) :=
+  have h := Lattice.gpaco_bot_le_gpaco_bot_of_apply_le hSt hSt₀ hclo (hlic hx)
+  ⟨h, Lattice.le_trans hx (hval h)⟩
+
 /-- **A consistent knowledge closes its own licence**: client code against the interface of the
 knowledge is client code against the ambient interface alone. This is the closing theorem
-`Lattice.Consistent.sound` at the step against the interface of a knowledge, the step against
+(`consistent_sound`) at the step against the interface of a knowledge, the step against
 the ambient interface and the closure of `lWP`, with the validity of a claim as a family of
 steps into a family; its hypothesis is the licence law
 (`lwp.Claims.Consistent.preI_iface_le`). -/
 theorem Consistent.lwp_close (hG : A.Consistent s J G) :
     letI := A.dec G
     lwp.client s (A.iface J G) ≤ lwp.client s J :=
-  (Lattice.Consistent.sound (L := C → PROP) (P := lwp.Hyp_gen Expr Val PROP) (x := G)
+  (consistent_sound (L := C → PROP) (P := lwp.Hyp_gen Expr Val PROP) (x := G)
     (St := fun G' => letI := A.dec G'; preI s (A.iface J G'))
     (St₀ := fun G' => letI := A.dec G'; preI s J)
     (clo := fun G' => letI := A.dec G'; lwp.clo)
@@ -328,21 +345,21 @@ variable (A) in
 /-- What is known: the greatest knowledge whose claims are valid at every global knowledge
 above it. -/
 def known (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) : C → PROP :=
-  NoStepIndex.known (A.valid s J)
+  Lattice.known (A.valid s J)
 
 /-- A global knowledge contains what is known. -/
 theorem Global.le (hG : A.Global s J G) (c : C) : A.known s J c ⊢ G c :=
-  Lattice.Generated.le hG c
+  hG.known_le c
 
 /-- **Elimination.** A claim that is known is valid at every global knowledge. -/
 theorem Global.known_valid (hG : A.Global s J G) (c : C) : A.known s J c ⊢ A.valid s J G c :=
-  Lattice.Generated.known_elim hG c
+  hG.known_le_apply c
 
 /-- What is valid at a global knowledge is a global knowledge. -/
 theorem Global.valid (hG : A.Global s J G) : A.Global s J (A.valid s J G) := .apply hG
 
 /-- What is known is a global knowledge: the least one. -/
-theorem Global.known : A.Global s J (A.known s J) := generated_known
+theorem Global.known : A.Global s J (A.known s J) := Lattice.generated_known
 
 /-- **Introduction.** A claim that is valid at every global knowledge is known. -/
 theorem known_intro {P : PROP} (h : ∀ G, A.Global s J G → P ⊢ A.valid s J G c) :
@@ -354,7 +371,7 @@ knowledge that contains `X`. -/
 theorem known_coind {X : C → PROP}
     (h : ∀ G, A.Global s J G → (∀ c, X c ⊢ G c) → ∀ c, X c ⊢ A.valid s J G c) (c : C) :
     X c ⊢ A.known s J c :=
-  NoStepIndex.known_coind h c
+  Lattice.known_coind (x := X) h c
 
 /-- Coinduction for one claim: a proposition entails a claim if it entails its validity at every
 global knowledge of which it entails that claim. -/
@@ -363,14 +380,15 @@ theorem known_fix {P : PROP} (h : ∀ G, A.Global s J G → (P ⊢ G c) → P �
   NoStepIndex.known_fix h
 
 /-- **What is known is consistent.** -/
-theorem known_consistent : A.Consistent s J (A.known s J) := fun c => known_elim c
+theorem known_consistent : A.Consistent s J (A.known s J) := fun c =>
+  Lattice.known_consistent (V := A.valid s J) c
 
 /-- **A family inside a larger knowledge.** What is known for a validity `V` is consistent for the
 family `A` when `V` at it entails the validity of `A`. -/
 theorem consistent_known_of {V : (C → PROP) → C → PROP}
-    (h : ∀ c, V (NoStepIndex.known V) c ⊢ A.valid s J (NoStepIndex.known V) c) :
-    A.Consistent s J (NoStepIndex.known V) :=
-  fun c => (known_elim c).trans (h c)
+    (h : ∀ c, V (Lattice.known V) c ⊢ A.valid s J (Lattice.known V) c) :
+    A.Consistent s J (Lattice.known V) :=
+  fun c => (Lattice.known_consistent (V := V) c).trans (h c)
 
 /-- **Use.** A claim that is known, from its precondition, is client code against the ambient
 interface, at the decoder at what is known. -/

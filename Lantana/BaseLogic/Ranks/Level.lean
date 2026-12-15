@@ -26,9 +26,9 @@ universe u
 /-- The ranks of a tower, ordered as levels. -/
 instance Level.ofRank {I : Type u} [Rank I] : Level I where
   lt_wf := Rank.lt_wf
-  lt_trans := Rank.lt_trans
-  lt_trichotomy := Rank.lt_trichotomy
-  le_iff_lt_or_eq := Rank.le_iff_lt_or_eq
+  lt_trans := Std.lt_trans
+  lt_trichotomy := Std.lt_trichotomy
+  le_iff_lt_or_eq := Std.le_iff_lt_or_eq
   succ := Rank.succ
   lt_succ := Rank.lt_succ
   succ_le_of_lt := Rank.succ_le_of_lt
@@ -36,7 +36,12 @@ instance Level.ofRank {I : Type u} [Rank I] : Level I where
   zero_le := Rank.zero_le
 
 theorem Level.max_eq_rank_max {I : Type u} [Rank I] (a b : I) :
-    Level.max a b = Rank.max a b := rfl
+    Level.max a b = Max.max a b := by
+  by_cases h : a < b
+  · rw [Level.max_of_lt h]
+    exact (Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (Std.not_le.2 h)).symm
+  · rw [Level.max_of_not_lt h]
+    exact (Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ (Std.not_lt.1 h)).symm
 
 /-- At the ordinals, the ranks of a world, the two orders of levels are one instance. -/
 example : (Level.ofRank : Level Ordinals.Ordinal.{u}) = Ordinal.instLevel := by

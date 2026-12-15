@@ -85,7 +85,7 @@ theorem inv_alloc_open (N : Namespace) (E : CoPset) (P : PROP) {c : K} [h : Stor
 theorem inv_acc {E : CoPset} {N : Namespace} {P : PROP} {c : K} [h : Stored P c]
     (hsub : ↑N ⊆ E) : ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True) := by
   have := NoStepIndex.inv_acc (S := NSet.univ) (d := D.dec) (E := names PROP E) (c := c)
-    (NSet.subset_univ _) (names_subset hsub)
+    (fun _ _ => trivial) (names_subset hsub)
   rw [h.dec_eq, ← names_diff] at this
   exact entails_wand <| this.trans <| NoStepIndex.fupd_mono
     (sep_mono_right (wand_mono_right (NoStepIndex.fupd_mono true_intro)))

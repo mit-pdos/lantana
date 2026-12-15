@@ -62,19 +62,19 @@ omit G in
 theorem fits_invL (N : Namespace) (c : Label GF.I (GRes GF.G) GF.F GF.U) :
     Fits (Rank.succ c.1) (invL (PROP := IProp GF) N c) := by
   rw [invL_eq_nspace]
-  exact fits_inv (nspace_subset_cut (Rank.lt_succ _))
+  exact fits_inv (nspace_subset_below (Rank.lt_succ _))
 
 /-- The handle of a body stored natively is the tower's `invP` at the local names of `↑N`. -/
 theorem inv_eq_invP [HasRank P r] : inv N P = invP (localNames ↑N) P :=
   invL_eq_nspace N _
 
-/-- The floor at `r` of the handle of an invariant of rank `r` is `False` (`floor_invP`). -/
+/-- The floor at `r` of the handle of an invariant of rank `r` is `False` (`floor_invAt`). -/
 theorem floor_inv [HasRank P r] : floor r (inv N P) ⊢ iprop(False) := by
-  rw [inv_eq_invP]; exact floor_invP
+  rw [inv_eq_invP]; exact floor_invAt
 
-/-- The handle of an invariant of rank `r` does not fit at `r` (`not_fits_invP`). -/
+/-- The handle of an invariant of rank `r` does not fit at `r` (`not_fits_invAt`). -/
 theorem not_fits_inv [HasRank P r] : ¬Fits r (inv N P) := by
-  rw [inv_eq_invP]; exact not_fits_invP ((localNames_fresh N []).imp fun _ h => h.2)
+  rw [inv_eq_invP]; exact not_fits_invAt ((localNames_fresh N []).imp fun _ h => h.2)
 
 end Mask
 

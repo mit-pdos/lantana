@@ -24,7 +24,7 @@ open scoped Lantana.Measure Ordinals.Ordinal
 variable {GF : WorldSig} {Idx : Type} [ModelGS_gen Idx GF.G]
 
 instance Obl.variant_hasRank (k : OblId) (P R : IProp GF) {r₁ r₂ t : GF.I} [HasRank P r₁]
-    [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] : HasRank (Obl.variant k P R) t := by
+    [HasRank R r₂] [RankEq (max r₁ r₂) t] : HasRank (Obl.variant k P R) t := by
   unfold Obl.variant; infer_instance
 
 instance Fair.countsOn_hasRank (S : Idx → Prop) (c : Idx → Nat) :

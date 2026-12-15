@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Ghost.Res
-public import NoStepIndex.Model.Inv.Plain
+public import NoStepIndex.Model.Inv.Soundness
 public import Iris.Std.Namespaces
 public import Iris.ProofMode
 
@@ -85,6 +85,11 @@ theorem SoundG.fupd_soundness {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG
   fupd_soundness_dec_late (E := E) hb <| h.trans <|
     (exists_intro (Ψ := fun d => NoStepIndex.fupd NSet.univ d NSet.univ E iprop(⌜φ⌝)) d).trans
       BIUpdate.intro
+
+/-- Ownership is antitone in the order of the resource. -/
+theorem Pred.ownM_ord_mono {M : Type _} [UORA M] {a b : M} (h : b ≼ₒ a) :
+    Pred.ownM a ⊢ Pred.ownM b :=
+  fun _ ⟨hx, ha⟩ => ⟨hx, ord_trans h ha⟩
 
 /-- A pure fact proved, from a premise that holds with the pending cells and the enabled tokens
 of all of `S`, under a basic update that gives a decoder and then a masked update over `S` from

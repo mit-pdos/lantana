@@ -24,7 +24,7 @@ variable {I : Type u} [Rank I] {F : Type u → Type u} [∀ X, UCMRA (F X)]
 
 theorem fits_iOwn (r : I) (γ : GName) (a : A) :
     Fits r (iOwn γ a : NoStepIndex.IProp I (GRes G) F) := by
-  unfold iOwn; exact fits_ownBase r _
+  unfold iOwn; exact fits_ownM (livesBelow_base r _)
 
 /-- Ownership of ghost state has the least rank. -/
 instance iOwn_hasRank (γ : GName) (a : A) :

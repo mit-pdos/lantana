@@ -67,7 +67,7 @@ instance guarOfAt_untilIGuar (t : GF.I) (G₁ G₂ : TrProp (EventCfg Expr State
     GuarOfAt s (untilIGuar (Expr := Expr) (State := State) t N k q P Q G₁ G₂) (G₁ Uₜ G₂) :=
   ⟨guarAt_untilIGuar (Rank.succ_le_iff.mp hr.le)⟩
 
-instance guarOfAt_untilI [HasRank P r] [HasRank Q r'] [hr : RankLe (Rank.succ (Rank.max r r')) s]
+instance guarOfAt_untilI [HasRank P r] [HasRank Q r'] [hr : RankLe (Rank.succ (max r r')) s]
     (G₁ G₂ : TrProp (EventCfg Expr State Event)) [GuarOfAt r P G₁] [GuarOfAt r' Q G₂] :
     GuarOfAt s (untilI (Expr := Expr) (State := State) N k q P Q) (G₁ Uₜ G₂) :=
   ⟨guarAt_untilI_valid (Rank.succ_le_iff.mp hr.le) GuarOfAt.guar_of GuarOfAt.guar_of⟩
@@ -122,7 +122,7 @@ instance intoGuarAt_untilIGuar (t : GF.I) (G₁ G₂ : TrProp (EventCfg Expr Sta
   ⟨guarAt_untilIGuar (Rank.succ_le_iff.mp hr.le)⟩
 
 instance intoGuarAt_untilI (G₁ G₂ : TrProp (EventCfg Expr State Event)) [HasRank P r]
-    [HasRank Q r'] [hr : RankLe (Rank.succ (Rank.max r r')) s] [IntoGuarAt r P G₁]
+    [HasRank Q r'] [hr : RankLe (Rank.succ (max r r')) s] [IntoGuarAt r P G₁]
     [IntoGuarAt r' Q G₂] :
     IntoGuarAt s (untilI (Expr := Expr) (State := State) N k q P Q) (G₁ Uₜ G₂) :=
   ⟨guarAt_untilI_valid (Rank.succ_le_iff.mp hr.le) IntoGuarAt.into_guar IntoGuarAt.into_guar⟩

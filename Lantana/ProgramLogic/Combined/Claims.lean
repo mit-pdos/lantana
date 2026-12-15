@@ -85,7 +85,7 @@ def validAt (b : GF.I) (s : Stuckness) (J : lwp.Iface_gen Expr Val (IProp GF)) (
 
 /-- What is known at the rank `b`: what is known of the validity at `b`. -/
 def knownAt (b : GF.I) (s : Stuckness) (J : lwp.Iface_gen Expr Val (IProp GF)) : C → IProp GF :=
-  NoStepIndex.known (A.validAt b s J)
+  Lattice.known (A.validAt b s J)
 
 variable {A} {b : GF.I} {s : Stuckness} {J : lwp.Iface_gen Expr Val (IProp GF)} {G : C → IProp GF}
   {c : C}
@@ -104,7 +104,7 @@ theorem fits_generated_validAt (hG : Lattice.Generated (A.validAt b s J) G) : Fi
 /-- What is known at a rank is consistent for the validity: its claims run by the rules of
 `Lantana/ProgramLogic/Knowledge/Claims.lean`. -/
 theorem knownAt_consistent : A.Consistent s J (A.knownAt b s J) := fun c =>
-  (known_elim c).trans floor_elim
+  (Lattice.known_consistent (V := A.validAt b s J) c).trans floor_elim
 
 /-- **Introduction at a rank.** A proposition that fits at `b` entails a claim that is known at
 `b` if it entails its validity at every knowledge that the validity at `b` generates. -/
@@ -119,7 +119,7 @@ theorem knownAt_coind {X : C → IProp GF} (hX : FitsAll b X)
     (h : ∀ G, Lattice.Generated (A.validAt b s J) G → (∀ c, X c ⊢ G c) →
       ∀ c, X c ⊢ A.valid s J G c) (c : C) :
     X c ⊢ A.knownAt b s J c :=
-  NoStepIndex.known_coind (fun G hG hXG c => floor_intro (hX c) (h G hG hXG c)) c
+  Lattice.known_coind (x := X) (fun G hG hXG c => floor_intro (hX c) (h G hG hXG c)) c
 
 variable (A) in
 /-- The family of claims `A` is at the rank `b`: its decoder at every knowledge is the floored

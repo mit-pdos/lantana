@@ -62,10 +62,13 @@ theorem fupd_mask_subseteq (h : E₂ ⊆ E₁) : ⊢@{PROP} |={E₁,E₂}=> |={E
 theorem fupd_mask_frame_right (h : E₁ ## Ef) :
     (|={E₁,E₂}=> P) ⊢ |={E₁ ∪ Ef,E₂ ∪ Ef}=> P := by
   rw [fupd_eq, fupd_eq, names_union, names_union]
-  exact NoStepIndex.fupd_mask_frame_right (names_disjoint h)
+  have h' := NoStepIndex.fupd_lift (S := NSet.univ) (T := NSet.empty) (d := D.dec) (P := P)
+    (E₂ := names PROP E₂) (NSet.disjoint_empty _) (names_disjoint (PROP := PROP) h)
+  rwa [NSet.union_empty] at h'
 
 theorem fupd_mask_intro (h : E₂ ⊆ E₁) : ((|={E₂,E₁}=> emp) -∗ P) ⊢ |={E₁,E₂}=> P :=
-  NoStepIndex.fupd_mask_intro (names_subset h)
+  emp_sep.2.trans <| (sep_mono_left (fupd_mask_subseteq h)).trans <|
+    NoStepIndex.fupd_frame_right.trans (fupd_mono wand_elim_right)
 
 theorem fupd_mask_intro_discard (h : E₂ ⊆ E₁) : P ⊢ |={E₁,E₂}=> P :=
   (wand_intro_left sep_elim_right).trans (fupd_mask_intro h)
@@ -80,10 +83,10 @@ theorem fupd_frame_left : P ∗ (|={E₁,E₂}=> Q) ⊢ |={E₁,E₂}=> P ∗ Q 
   NoStepIndex.fupd_frame_left
 
 theorem fupd_wand_left : (P -∗ Q) ∗ (|={E₁,E₂}=> P) ⊢ |={E₁,E₂}=> Q :=
-  NoStepIndex.fupd_wand_left
+  NoStepIndex.fupd_frame_left.trans (fupd_mono wand_elim_left)
 
 theorem fupd_wand_right : (|={E₁,E₂}=> P) ∗ (P -∗ Q) ⊢ |={E₁,E₂}=> Q :=
-  NoStepIndex.fupd_wand_right
+  NoStepIndex.fupd_frame_right.trans (fupd_mono wand_elim_right)
 
 theorem fupd_sep : (|={E}=> P) ∗ (|={E}=> Q) ⊢ |={E}=> P ∗ Q := NoStepIndex.fupd_sep
 

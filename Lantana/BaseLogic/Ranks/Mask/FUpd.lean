@@ -11,7 +11,7 @@ public import Lantana.BaseLogic.Mask.FUpd
 
 `InvGS GF` is the invariant state of the world signature `GF`: a stratified interpretation of
 the application labels, over the registry of invariants of the world (`InvIn GF.F GF.U`). It
-gives the decoder of the development (`InvGS.toLabelGS`, `InvGS.toDecGS`), so the fancy update
+gives the decoder of the development (`InvGS.toDecGS`), so the fancy update
 `|={E₁,E₂}=> P` of `IProp GF` is `DecGS.fupd` at `dec InvGS.interp`. -/
 
 @[expose] public noncomputable section
@@ -34,9 +34,6 @@ class InvGS (GF : WorldSig.{u}) where
 attribute [instance] InvGS.stratified
 
 variable {GF : WorldSig.{u}}
-
-/-- The decoder of the development: the interpretation of the application labels. -/
-instance InvGS.toLabelGS [G : InvGS GF] : LabelGS GF.I (GRes GF.G) GF.F GF.U := ⟨G.interp⟩
 
 /-- The decoder of the development, as the decoder of the logic. -/
 instance InvGS.toDecGS [G : InvGS GF] :

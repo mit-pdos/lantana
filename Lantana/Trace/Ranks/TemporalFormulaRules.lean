@@ -169,7 +169,7 @@ variable [TemporalInterp_gen Expr State Event (IProp GF)]
   [TemporalRegister_gen Expr State Event (IProp GF)]
 
 theorem untilI_init {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] :
+    [RankEq (max r r') m] :
     Obl.assigned k 1 ⊢ P -∗ |={E}=>m untilI (Expr := Expr) (State := State) N k 1 P Q := by
   rw [untilI_eq]
   iintro Oa HP
@@ -183,7 +183,7 @@ theorem untilI_alloc (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :
       |={E}=>m ∃ k : OblId, ⌜k ∉ K⌝ ∗ Par.kids p (K.insert k) ∗ Par.bill p (B.insert k) ∗
         oblKids k ∅ ∗ Obl.fuel k ℓ μ ∗ Wit.layer k ℓ ∗
         ∀ (E' : CoPset) (N : Namespace) (P Q : IProp GF) (r r' m : GF.I) (_ : HasRank P r)
-          (_ : HasRank Q r') (_ : RankEq (Rank.max r r') m),
+          (_ : HasRank Q r') (_ : RankEq (max r r') m),
           P -∗ |={E'}=>m untilI (Expr := Expr) (State := State) N k 1 P Q := by
   iintro Hl Kp HB
   imod Obl.new E p K B ℓ μ $$ Hl Kp HB with ⟨%k, %hk, Kp, HB, Kk, Oa, F, #W⟩
@@ -224,7 +224,7 @@ theorem untilIDone_elim {r' : GF.I} [HasRank Q r'] :
 omit [TemporalInterp_gen Expr State Event (IProp GF)]
   [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilI_acc_assigned {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [e : RankEq (Rank.max r r') m] (hN : ↑N ⊆ E) :
+    [e : RankEq (max r r') m] (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) N k 1 P Q ⊢ |={E, E \ ↑N}=> (Obl.assigned k 1 ∗ P) ∗
       (Obl.variant k P
           (untilDischarged m k (TrProp.canon (Expr := Expr) (State := State) Q))
@@ -274,12 +274,12 @@ theorem finallyI_discharge_opened {r' s : GF.I} [HasRank Q r'] (E : CoPset) (p :
   untilI_discharge_opened E p K hk hs
 
 theorem untilI_discharge_done {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] (hN : ↑N ⊆ E) :
+    [RankEq (max r r') m] (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) N k 1 P Q ⊢ |={E, E \ ↑N}=> (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
           (untilIDone (Expr := Expr) (State := State) k Q ∗ Par.kids p (K.erase k))) := by
-  have hD : untilIDoneGuar (Expr := Expr) (State := State) (Rank.max r r') k Q
+  have hD : untilIDoneGuar (Expr := Expr) (State := State) (max r r') k Q
       (TrProp.canon Q) ⊢ untilIDoneGuar r' k Q (TrProp.canon Q) := by
     rw [untilIDoneGuar_unfold, untilIDoneGuar_unfold]
     exact sep_mono_right (sep_mono_right (pure_mono fun _ => guar_canon Q))
@@ -298,7 +298,7 @@ theorem untilI_discharge_done {r r' m : GF.I} [HasRank P r] [HasRank Q r']
 
 /-- Discharge: open the until, then discharge the leaf obligation `k` with `Q`. -/
 theorem untilI_discharge {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] (hN : ↑N ⊆ E) :
+    [RankEq (max r r') m] (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) N k 1 P Q ⊢ |={E, E \ ↑N}=> (P ∗
       ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
@@ -317,7 +317,7 @@ variable {S : OblIds} {E' : CoPset} {N : OblId → Namespace} {P Q : OblId → I
 omit [TemporalInterp_gen Expr State Event (IProp GF)]
   [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilI_acc_assigned_set {r r' m : GF.I} [∀ k, HasRank (P k) r] [∀ k, HasRank (Q k) r']
-    [e : RankEq (Rank.max r r') m] (hE' : E' ⊆ E)
+    [e : RankEq (max r r') m] (hE' : E' ⊆ E)
     (hN : ∀ k, k ∈ S → ↑(N k) ⊆ E \ E')
     (hdisj : ∀ k k', k ∈ S → k' ∈ S → k ≠ k' → (↑(N k) : CoPset) ## ↑(N k')) :
     ([∗set] k ∈ S, untilI (Expr := Expr) (State := State) (N k) k 1 (P k) (Q k)) ⊢ |={E, E'}=>
@@ -337,7 +337,7 @@ theorem untilI_acc_assigned_set {r r' m : GF.I} [∀ k, HasRank (P k) r] [∀ k,
 omit [TemporalInterp_gen Expr State Event (IProp GF)]
   [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilI_acc_assigned_set_ndot {r r' m : GF.I} [∀ k, HasRank (P k) r]
-    [∀ k, HasRank (Q k) r'] [RankEq (Rank.max r r') m] {N₀ : Namespace}
+    [∀ k, HasRank (Q k) r'] [RankEq (max r r') m] {N₀ : Namespace}
     (hN : ↑N₀ ⊆ E) :
     ([∗set] k ∈ S, untilI (Expr := Expr) (State := State) (N₀.@k) k 1 (P k) (Q k)) ⊢
       |={E, E \ ↑N₀}=> ([∗set] k ∈ S, Obl.assigned k 1 ∗ P k) ∗
@@ -500,7 +500,7 @@ theorem untilI_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r'] :
 omit [TemporalInterp_gen Expr State Event (IProp GF)]
   [TemporalRegister_gen Expr State Event (IProp GF)] in
 theorem untilI_acc {r r' m : GF.I} [HasRank P r] [HasRank Q r']
-    [RankEq (Rank.max r r') m] (hN : ↑N ⊆ E) :
+    [RankEq (max r r') m] (hN : ↑N ⊆ E) :
     untilI (Expr := Expr) (State := State) N k q P Q ⊢
       |={E, E \ ↑N}=> (P ∗
         (P ={E \ ↑N, E}=∗ untilI (Expr := Expr) (State := State) N k q P Q)) := by

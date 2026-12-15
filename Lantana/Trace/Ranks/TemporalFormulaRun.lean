@@ -96,7 +96,7 @@ end Always
 section Until
 variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF} {r r' s t : GF.I}
 
-theorem guarAt_untilI [HasRank P r] [HasRank Q r'] (hst : Rank.max r r' < t) :
+theorem guarAt_untilI [HasRank P r] [HasRank Q r'] (hst : max r r' < t) :
     ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ[t]
       (TrProp.canon P Uₜ TrProp.canon Q) := by
   rw [untilI_eq]
@@ -104,7 +104,7 @@ theorem guarAt_untilI [HasRank P r] [HasRank Q r'] (hst : Rank.max r r' < t) :
 
 theorem guarAt_untilI_valid [HasRank P r] [HasRank Q r']
     {G₁ G₂ : TrProp (EventCfg Expr State Event)}
-    (hst : Rank.max r r' < t) (hG₁ : ⊢ P ⊨ₜ[r] G₁) (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
+    (hst : max r r' < t) (hG₁ : ⊢ P ⊨ₜ[r] G₁) (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
     ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
   (guarAt_untilI hst).trans
     (guarAt_weaken (TrProp.until_mono (TrProp.canon_le hG₁) (TrProp.canon_le hG₂)))
@@ -143,14 +143,14 @@ theorem guar_untilIGuar [HasRank P r] {G₁ G₂ : TrProp (EventCfg Expr State E
 
 theorem guar_untilI [HasRank P r] [HasRank Q r']
     [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
-    (hst : Rank.max r r' < t) :
+    (hst : max r r' < t) :
     ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ
       (TrProp.canon P Uₜ TrProp.canon Q) :=
   guarAt_untilI hst
 
 theorem guar_untilI_valid [HasRank P r] [HasRank Q r']
     [HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t]
-    {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hst : Rank.max r r' < t)
+    {G₁ G₂ : TrProp (EventCfg Expr State Event)} (hst : max r r' < t)
     (hG₁ : ⊢ P ⊨ₜ G₁) (hG₂ : ⊢ Q ⊨ₜ G₂) :
     ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ (G₁ Uₜ G₂) :=
   guarAt_untilI_valid hst hG₁ hG₂

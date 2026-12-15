@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Mask.CoPset
-public import NoStepIndex.Model.Ghost.Own
+public import NoStepIndex.Model.Ghost.Base
 public import NoStepIndex.Model.InvTower.Registry
 
 /-! # The tower of worlds, a model of the logic
@@ -30,12 +30,12 @@ variable {I : Type u} [Rank I] {G : GSig.{u}} {F : Type u → Type u} [∀ X, UC
 /-- Ownership of the ghost state of the tower is ownership of its base. -/
 instance instGhostG : GhostG (NoStepIndex.IProp I (GRes G) F) G where
   ownG := ownBase
-  ownG_op := ownBase_op
-  ownG_valid := ownBase_valid
-  ownG_ord_mono h := Pred.ownM_ord_mono (World.base_ord_mono h)
-  ownG_updateP h := (ownBase_updV (UpdV.of_updateP h)).trans
+  ownG_op := ownOf_op
+  ownG_valid := ownOf_valid
+  ownG_ord_mono h := Pred.ownM_ord_mono ⟨h, ord_refl _⟩
+  ownG_updateP h := (ownOf_updV (UpdateP.discrete_total.mp h)).trans
     (BIUpdate.mono (exists_mono fun _ => persistent_and_sep_mp))
-  ownG_unit := ownBase_unit
+  ownG_unit := ownOf_unit.2
   ownG_persistent := inferInstance
 
 variable {U : Type u → Type u} [InvIn F U]
@@ -56,7 +56,7 @@ instance instLogicG : LogicG (NoStepIndex.IProp I (GRes G) F) G (IName I) (Label
 /-- Masked updates of the tower are sound, at a decoder chosen after a basic update: the initial
 world holds the pending cells and the enabled tokens beside the ghost resource. -/
 instance instSoundG : SoundG (NoStepIndex.IProp I (GRes G) F) where
-  fupd_soundness_dec_late hb h := fupd_soundness_dec_late_of_holds ⟨_, initW_holds hb⟩ h
+  fupd_soundness_dec_late hb h := fupd_soundness_dec_late_of_holds (initial_ownBase hb) h
 
 end Tower
 
