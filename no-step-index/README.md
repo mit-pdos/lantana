@@ -33,13 +33,16 @@ knowledge fits at `b`, and so does `known V` (`fits_known`, `Model/Combined/Supp
 rank `r`: a proposition is stored at the rank it refers to. For programs, claims about code that
 opens the invariants of rank `r` are stored in them (`Claims.AtLevel.fits_known`).
 
-**A known claim is a weakest precondition.** A claim about code is valid at a knowledge when the
-code takes one step of the program into the judgment that may also run the claims of that
-knowledge (the *licence*): the step is the guard, and with it the proof of a claim may run the
-claims of its own knowledge. At a consistent knowledge the licence is removed by one application
-of the closing theorem of the coinduction (`Claims.Consistent.pwp_close`, by
-`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`), so a known claim is a weakest precondition against
-the empty call specification, which has no call (`Claims.known_pwp`).
+**A known claim is a weakest precondition.** Claims are about code that may call the operations
+of an *ambient* call specification `J`, which the claims do not implement (`J = ∅` for closed
+code). A claim is valid at a knowledge when its code takes one step of the judgment against `J`, a
+step of the program or a call of `J`, into the judgment that may also run the claims of that
+knowledge (the *licence*, `Claims.iface`): the step is the guard, and with it the proof of a claim
+may run the claims of its own knowledge. A consistent knowledge implements its licence, so the
+closing of a call specification removes it (`Claims.Consistent.pwp_close`, from
+`CallSpec.pwp_close`, one application of the closing theorem of the coinduction,
+`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`): a known claim is a weakest precondition against
+`J` alone (`Claims.known_pwp`).
 
 **The formula language**, one layer above, writes the contracts of a rank as formulas of an open
 language: libraries contribute *fragments*, a world chooses them, and a *level* gives each an
@@ -74,30 +77,37 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   through a component and under a name, soundness.
 - `Model/Inv/`: invariants over an abstract registry, the masked update and its soundness, the
   order on worlds, the flat world.
-- `Model/Tower/`: ranks, the tower of worlds, fitting, rank inference, the floor.
+- `Model/Tower/`: ranks, the tower of worlds, fitting and its floor, rank inference.
 - `Model/Ghost/`: the base and the ghost state of a rank as components, named state, labels,
   saved propositions.
-- `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank,
-  the invariant at a label.
+- `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank
+  and a decoder that fits below one, the invariant at a label.
 - `Model/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.
 - `Model/Knowledge/`: what is known, its characterization, its rules in a logic; at a cut; the
   monotone case and a measure.
 - `Model/Combined/`: what is known, stored at the rank it speaks of.
 - `ProgramLogic/Coinduction/`: coinduction up to a closure, the closing theorem, simulation.
 - `ProgramLogic/Judgment/`: the judgment over any language against a call specification, the rule
-  of a call, larger worlds, adequacy, the total one.
+  of a call and the closing of a call specification, larger worlds, adequacy, the total one.
 - `ProgramLogic/Ranks/`: the judgment over the names below a rank, and where it fits.
-- `ProgramLogic/Knowledge/`: claims, their positions, replacement; total claims.
+- `ProgramLogic/Knowledge/`: claims against an ambient call specification, their positions,
+  replacement; total claims.
 - `ProgramLogic/Combined/`: claims in the tower.
 - `ProgramLogic/Formula/`: the formula language.
 - `HeapLang/`: the instance: the laws of the heap, evaluation contexts, tactics, adequacy.
 - `Examples/Model/`, `Examples/ProgramLogic/`: a test of each statement and each stated limit.
+  `Examples/Model/`: the limits of a logic with no step index, the foundations in the model, ghost
+  state, rank inference. `Examples/ProgramLogic/`: `Basics/` (HeapLang, nested invariants, a limit
+  rank, a back edge right after a return), `Foundations/` (one callback that stores itself, proved
+  once and closed on each foundation), `Knowledge/` (claims about stored code with no formula
+  language; one family against an ambient call specification), `Formula/` (the formula language
+  and its limits), `Modules/` (libraries verified apart).
 - `Theory.lean`: the theory, in the order of the documents; `../NoStepIndex.lean` adds examples.
 
 ## Main theorems
 
-The gate checks the axioms of these 48 theorems, which `scripts/Axioms.lean` lists, and of the
-19 closed theorems, the statements about executions.
+The gate checks the axioms of these 50 theorems, which `scripts/Axioms.lean` lists, and of the
+22 closed theorems, the statements about executions.
 
 Ownership through a component and under a name, in `Model/Logic/Own.lean`:
 
@@ -141,6 +151,17 @@ Where the two foundations meet, in `Model/Combined/Support.lean`:
   preserves fitting.
 - `two_routes`: a body read at what is known is stored by a name of rank r and natively one
   rank up.
+
+The closing of a call specification, in `ProgramLogic/Judgment/Call.lean`:
+
+- `CallSpec.pwp_close`: a call specification whose calls each take one step against an ambient
+  one, into the judgment against their union, is removed from that judgment.
+
+The rule of consequence of a known claim, in `ProgramLogic/Knowledge/Claims.lean`:
+
+- `Claims.known_consequence`: a known claim and a resource give the known claim about the same
+  expression at a larger mask whose postcondition follows from the resource and its own, after a
+  masked update.
 
 The rules of a claim in a position, in `ProgramLogic/Knowledge/Positions.lean`, and the
 replacement of the knowledge in a predicate, in `ProgramLogic/Knowledge/Replacement.lean`:
@@ -192,7 +213,19 @@ Its limits, in `Examples/ProgramLogic/Formula/`:
 
 ## Using the logic
 
-What a user meets, each with its shortest example.
+What a user meets, each with its shortest example. Where to start, by what the proof needs:
+
+| What the proof needs | Start with |
+|---|---|
+| An assertion about ordinary code | `IProp` and the judgment (items 7 to 12) |
+| Storing a proposition that fits | native storage (`invP`, `savedProp_alloc_native`), or `Encoded.native` in a code |
+| A finite list or tree of contracts | a code by structural recursion (`Formula.CellList.cells`) |
+| A callback that reuses its own invariant | a claim, proved at every global knowledge (`Claims.known_fix_pure_step`) |
+| Stored code that calls an operation implemented later | claims against an ambient call specification, closed by `CallSpec.pwp_close` (item 14) |
+| A callback for a library that asks less than its provider proved | `Claims.known_consequence` (item 14) |
+| A library verified at a lower level, reused above | `Level.Above.import_plain` (item 13) |
+| A new connective | a fragment and its algebra, with the proof that its meaning fits (`Formula.Link.conjunctionAlgebra`), codes by `Encoded.node`, the rules of `Moves` that the proof uses |
+| A loop whose back edge follows a return | `gwp_bind_guarded` (item 9) |
 
 1. **Codes carry their reading.** A `Formula.Encoded` is built with its meaning by `native`,
    `call`, `node`, `stated`, `fact`, `sep`, `wand`, `disj`, `box`, `forall`, `exists`, `bigSep`,
@@ -209,8 +242,13 @@ What a user meets, each with its shortest example.
    `Level.deposit` hold for any predicate that moves. `Formula.Decorator.moves_contract`
    (`Examples/ProgramLogic/Formula/Decorator.lean`).
 5. **Rank inference.** `HasRank`, with `RankEq`, `RankLe`, `MaskBelow`, `ProgramRank`, finds the
-   rank of what `invP` or `savedProp_alloc_native` stores, and that the heap fits.
-   `Examples/Model/Ranks/RankInference.lean`.
+   rank of what `invP` or `savedProp_alloc_native` stores, and that the heap fits. For a masked
+   update or a judgment over the names below a rank it asks that the decoder fit below the rank
+   (`DecBelow`), which instance search finds for a stratified interpretation, at a level for the
+   decoder at what is known (`Level.stratified_known`). A decoder that reads a knowledge fits
+   below a rank at a knowledge that fits there (`DecBelow.dec_of_fits`,
+   `Knowledge.StoredTask.cellDec_decBelow`): no decoder needs the floor (`Model/Tower/Floor.lean`),
+   which has no rules in the proof mode. `Examples/Model/Ranks/RankInference.lean`.
 6. **Ownership through a component.** A library asks that its algebra be a `Component` of the
    world's, found by instance search: of the base (`Component.base`), of the ghost state of a
    rank (`Component.point`, `GhostIn`), of invariants (`InvIn`), of the heap (`HeapIn`).
@@ -222,15 +260,21 @@ What a user meets, each with its shortest example.
    from a body that may use its own handle (`invAt_alloc`) and opened to its body, with no later
    (`invAt_acc`); `invP` (a native label) and `invU` (a name) are its cases.
    `imod invP_acc … with ⟨HP, Hclose⟩` opens an invariant, and the masked update is in the proof
-   mode (`Model/Inv/FUpd.lean`). `Examples/ProgramLogic/Basics/Nested.lean`.
+   mode (`Model/Inv/FUpd.lean`). `Examples/ProgramLogic/Basics/Nested.lean`. At a label that
+   depends on the fresh name (`inv_alloc_dep`, `invAt_alloc_dep`) the body may store an update at
+   the mask without that name (`Basics.HeapLangBasic.stored_update_run`).
 8. **Call specifications.** The judgment is relative to a `CallSpec`, which states the
-   precondition and the postcondition of a call once, with four one-line obligations. Every rule
-   of the judgment holds against any call specification, with no hypothesis on it, and a call is
-   a step (`CallSpec.gwp_call_le`); a judgment stored at a rank asks that its specification
-   preserve fitting (`CallSpec.FitsAt`, an instance for `∅`). `Claims.runOne`.
+   precondition and the postcondition of a call once, with four obligations. Every rule of the
+   judgment holds against any call specification, with no hypothesis on it, and a call is a step
+   (`CallSpec.gwp_call_le`); a client of two libraries is verified against the union of their
+   specifications, their least upper bound (`CallSpec.union_le`); a judgment stored at a rank asks
+   that its specification preserve fitting (`CallSpec.FitsAt`, instances for `∅` and for a
+   union). `Claims.runOne`.
 9. **The rules of the judgment.** `elimModal_fupd_gwp` opens an invariant around an atomic step;
    `gwp_cofix`, `gwp_cofix_indexed`, `pwp_pcoind` prove a loop or a server in one step.
-   `Modules.MailboxRun.poll` (`Examples/ProgramLogic/Modules/MailboxRun.lean`).
+   `Modules.MailboxRun.poll` (`Examples/ProgramLogic/Modules/MailboxRun.lean`). The continuation
+   of an expression that takes a step may use the guarded hypothesis at once
+   (`gwp_bind_guarded`), for a back edge right after a return (`Basics.BackEdge.loop_pwp`).
 10. **Programs as steps.** Evaluation contexts by instance search (`Reshape`), the tactics
     `hl_pures`, `hl_bind`, `hl_value`, the notation `l ↦ v`.
     `Examples/ProgramLogic/Basics/HeapLangBasic.lean`, the tour of the instance.
@@ -245,7 +289,18 @@ What a user meets, each with its shortest example.
     proof mode reads the order as entailment (`Lattice.asEmpValid_le`);
     `Level.Above.import_plain` imports a closed result below.
     `Examples/ProgramLogic/Formula/ImportReader.lean`.
-14. **Patterns for libraries.** A proof against an interface realized on both foundations
+14. **Claims against an ambient call specification.** Stored code may call an operation that the
+    knowledge does not implement, an operation of the environment or a library linked later: its
+    claims are valid against an ambient call specification (`Claims.valid`), known from an
+    ordinary weakest precondition against it (`Claims.known_of_plain`) and run against it
+    (`Claims.known_pwp`). When the operation is implemented, the closing of a call specification
+    removes it (`CallSpec.pwp_close`): each call takes one step against what remains into the
+    judgment against the union. `Knowledge.Ambient.client_safe`
+    (`Examples/ProgramLogic/Knowledge/Ambient.lean`). A known claim and a resource give the known
+    claim about its expression at a larger mask whose postcondition follows from its own
+    (`Claims.known_consequence`; at codes, `Encoded.known_consequence`): a callback handed to a
+    library that asks less than its provider proved.
+15. **Patterns for libraries.** A proof against an interface realized on both foundations
     (`Foundations.Callback.Layout`), contracts as structures of `Prop` (`Modules.Registration`),
     the accessor of a lock (`QueueLibrary.Lock.Access`). `Modules.QueueLink.jobs`, a link.
 
@@ -271,11 +326,23 @@ What a user meets, each with its shortest example.
 
 Not done:
 
-- No example uses `Claims.Global.negative`, `Claims.rel_withdraw` or `Claims.rel_deposit`.
-- The postcondition of a claim of codes is read at a global knowledge by a rewrite
-  (`Encoded.read`); only its run at what is known reads it for the user (`Encoded.execute`).
+- No example uses `Claims.Global.negative`, `Claims.rel_withdraw`, `Claims.rel_deposit`,
+  `Level.negative`, `Claims.known_consequence`, `Claims.known_le_known`, `Claims.tknown_fix` or
+  `invAt_alloc_dep`, and none simulates along an adjunction other than the identity (`gwp_sim`,
+  `Lattice.gpaco_sim`, `Lattice.gpaco_bot_sim`).
+- A claim of codes is introduced at the global knowledges, where its postcondition is read by a
+  rewrite that the user does (`Encoded.read`); its run at what is known (`Encoded.execute`) and
+  its rule of consequence (`Encoded.known_consequence`) read it for the user.
 - `Encoded.existsData` and `Encoded.forallData` quantify one universe below the carrier only.
 - Nothing finds `Moves` by instance search.
+- A formula level fixes the ambient call specification to be empty (`Level.Global`, `Level.known`,
+  `Level.wp`). Claims of a level that call an ambient specification are known in the family of the
+  level against it, with the rules of `Claims`, the reading of codes (`Encoded.read`) and
+  `Level.atLevel`; `Level.subWorld` and the import between levels read the level below at
+  `Level.known`, so a level above imports a closed level only.
+- The closing of a call specification closes one specification over an ambient one
+  (`CallSpec.pwp_close`); there is no packaged theorem for two implementations that call each
+  other.
 
 ## How to check
 
