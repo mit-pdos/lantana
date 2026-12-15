@@ -10,7 +10,7 @@ Each meaning unfolds to connectives, so the rules of replacement (`Moves`,
 `ProgramLogic/Knowledge/Replacement.lean`) apply to it as they are. A claim whose postcondition is a
 family of codes runs with their meanings at what is known (`Encoded.execute`). The structure is
 named `Encoded` because the codes of the types that a quantifier ranges over are the binder codes
-(`ProgramLogic/Formula/Logic.lean`). See `docs/two-foundations.md` §5.
+(`ProgramLogic/Formula/Binders.lean`). See `docs/two-foundations.md` §5.
 
 ## Main statements
 

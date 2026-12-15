@@ -43,7 +43,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.dec_native, ``NoStepIndex.storable_iff,
   ``NoStepIndex.savedProp_alloc, ``NoStepIndex.savedProp_agree, ``NoStepIndex.savedPred_agree,
   -- invariants over any registry: a pure update keeps its resource, allocation open
-  -- (`Model/Inv/Soundness.lean`, `Model/Inv/Invariants.lean`)
+  -- (`Model/Inv/FUpd.lean`, `Model/Inv/Invariants.lean`)
   ``NoStepIndex.fupd_pure_keep, ``NoStepIndex.inv_alloc_open,
   -- invariants: in the tower and on a flat world (`Model/InvTower/`, `Model/Inv/Flat.lean`)
   ``NoStepIndex.instRegistry, ``NoStepIndex.fupd_soundness, ``NoStepIndex.fits_fupd,
