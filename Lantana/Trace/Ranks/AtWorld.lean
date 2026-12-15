@@ -144,3 +144,18 @@ instance crashRegistryG {Tag : Type} [h : Lantana.CrashRegistryG_gen G Tag] :
     Lantana.CrashRegistryG_gen (closedWith.{u, v} G N).G Tag := h
 
 end Lantana.WorldSig.closedWith
+
+namespace Lantana.WorldSig.withLabels
+
+universe u
+
+variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
+
+instance temporalGpreS {Idx Expr State Event : Type}
+    [h : Lantana.TemporalGpreS_gen Idx Expr State Event Ordinals.Ordinal.{u} G] :
+    TemporalGpreS_gen Idx Expr State Event (withLabels G U).I (withLabels G U).G := h
+
+instance crashRegistryG {Tag : Type} [h : Lantana.CrashRegistryG_gen G Tag] :
+    Lantana.CrashRegistryG_gen (withLabels G U).G Tag := h
+
+end Lantana.WorldSig.withLabels

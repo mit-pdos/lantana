@@ -78,3 +78,15 @@ instance regGpreS {Expr State Event : Type}
     Lantana.RegGpreS_gen Expr State Event (closedWith.{u, v} G N).I (closedWith.{u, v} G N).G := h
 
 end Lantana.WorldSig.closedWith
+
+namespace Lantana.WorldSig.withLabels
+
+universe u
+
+variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
+
+instance regGpreS {Expr State Event : Type}
+    [h : Lantana.RegGpreS_gen Expr State Event Ordinals.Ordinal.{u} G] :
+    Lantana.RegGpreS_gen Expr State Event (withLabels G U).I (withLabels G U).G := h
+
+end Lantana.WorldSig.withLabels

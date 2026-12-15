@@ -13,6 +13,8 @@ public import Lantana.ProgramLogic
 public import Lantana.ProgramLogic.Knowledge.Claims
 public import Lantana.ProgramLogic.Combined.Claims
 public import Lantana.ProgramLogic.Combined.WorldClaims
+public import Lantana.ProgramLogic.Knowledge.Along
+public import Lantana.ProgramLogic.Combined.Formula
 public import Lantana.Trace
 public import Lantana.Trace.Knowledge.Record
 public import Lantana.Budget.Core
