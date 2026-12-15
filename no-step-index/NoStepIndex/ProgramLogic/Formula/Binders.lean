@@ -2,26 +2,13 @@ import NoStepIndex.ProgramLogic.Formula.Logic
 
 /-! # Open binder codes
 
-The connectives quantify over the elements of binder codes, a parameter of their fragment
-(`ProgramLogic/Formula/Logic.lean`). This file gives one library of binder codes for
-that parameter, at a carrier in `Type (d + 1)`. A code (`Ty T`) is any type of data one universe
-below the carrier (`Ty.data V`), the types of data themselves (`Ty.types`), the carrier
-(`Ty.lower`: a proposition of the rank stored natively), functions and lists of codes, and the
-type constructors that a development adds (`Ty.ext`): a development gives its tags, the
-positions of their arguments and their action on types (`TyOps`), and a tag applies to codes of
-any library, so a constructor of one development may wrap the types of another. `Ty.El X t` are
-the elements of `t` at the carrier `X`; `TyOps.none` adds no type constructor.
-
-The elements of `Ty.data V` are lifted to the universe of the carrier (`ULift`). At a level where
-the connectives over these codes are installed, the quantifiers over a type of data hide the
-lifting (`Encoded.existsData`, `Encoded.forallData`): their meanings are `∃ x : V, …` and
-`∀ x : V, …`, by computation.
-
-| Statement | Here |
-|---|---|
-| the type constructors that a development adds, none | `TyOps`, `TyOps.none` |
-| the binder codes and their elements | `Ty`, `Ty.El` |
-| the quantifiers over a type of data | `Encoded.existsData`, `Encoded.forallData` | -/
+One library of binder codes for the connectives of `ProgramLogic/Formula/Logic.lean`, at a carrier
+in `Type (d + 1)`. A code (`Ty T`) is a type of data one universe below the carrier, the types of
+data themselves, the carrier, functions and lists of codes, or a type constructor that a development
+adds (`TyOps`); a tag applies to codes of any library, so a constructor of one development may wrap
+the types of another. The elements of a type of data are lifted to the universe of the carrier, and
+the quantifiers over a type of data hide the lifting (`Encoded.existsData`, `Encoded.forallData`).
+-/
 
 namespace NoStepIndex
 namespace Formula
@@ -32,9 +19,8 @@ universe d
 
 /-! ## The binder codes -/
 
-/-- The type constructors that a development adds to the binder codes: their tags, the positions
-of the arguments of a tag, and the action of a tag on the types of its arguments and the
-carrier. -/
+/-- The type constructors that a development adds to the binder codes: their tags, the positions of
+their arguments, and their action on types. -/
 structure TyOps : Type (d + 2) where
   /-- The tags of the type constructors. -/
   Tag : Type (d + 1)
@@ -82,14 +68,12 @@ variable {I : Type (d + 1)} [Rank I] {Mask : Type (d + 1)} {Expr Val : Type d}
 
 open Formula.Notation
 
-/-- An existential quantifier over the lifting of a type is one over the type. -/
 private theorem exists_uLift {V : Type d} (Φ : V → IProp I B GF) :
     iprop(∃ i : ULift.{d + 1} V, Φ i.down) = iprop(∃ x : V, Φ x) :=
   Pred.ext fun _ => by
     rw [Pred.exists_holds, Pred.exists_holds]
     exact ⟨fun ⟨i, e⟩ => ⟨i.down, e⟩, fun ⟨x, e⟩ => ⟨⟨x⟩, e⟩⟩
 
-/-- A universal quantifier over the lifting of a type is one over the type. -/
 private theorem forall_uLift {V : Type d} (Φ : V → IProp I B GF) :
     iprop(∀ i : ULift.{d + 1} V, Φ i.down) = iprop(∀ x : V, Φ x) :=
   Pred.ext fun _ => by
@@ -99,8 +83,8 @@ private theorem forall_uLift {V : Type d} (Φ : V → IProp I B GF) :
 
 namespace Encoded
 
-/-- **The existential quantifier over a type of data** `V`: the node of the quantifier over
-`Ty.data V`, whose meaning is `∃ x : V, …`, the lifting hidden. -/
+/-- The existential quantifier over a type of data `V`, whose meaning is `∃ x : V, …`, the lifting
+hidden. -/
 def existsData {V : Type d} (p : V → Encoded L) : Encoded L where
   form := («exists» (Ty.data V) fun i => p i.down).form
   pred G := iprop(∃ x : V, (p x).pred G)
@@ -108,8 +92,8 @@ def existsData {V : Type d} (p : V → Encoded L) : Encoded L where
     rw [(«exists» (Ty.data V) fun i => p i.down).read G]
     exact exists_uLift fun x => (p x).pred G
 
-/-- **The universal quantifier over a type of data** `V`: the node of the quantifier over
-`Ty.data V`, whose meaning is `∀ x : V, …`, the lifting hidden. -/
+/-- The universal quantifier over a type of data `V`, whose meaning is `∀ x : V, …`, the lifting
+hidden. -/
 def forallData {V : Type d} (p : V → Encoded L) : Encoded L where
   form := («forall» (Ty.data V) fun i => p i.down).form
   pred G := iprop(∀ x : V, (p x).pred G)
@@ -117,12 +101,10 @@ def forallData {V : Type d} (p : V → Encoded L) : Encoded L where
     rw [(«forall» (Ty.data V) fun i => p i.down).read G]
     exact forall_uLift fun x => (p x).pred G
 
-/-- The meaning of an existential quantifier over a type of data. -/
 @[simp] theorem existsData_pred {V : Type d} (p : V → Encoded L) (G : Know) :
     (existsData p).pred G = iprop(∃ x : V, (p x).pred G) :=
   rfl
 
-/-- The meaning of a universal quantifier over a type of data. -/
 @[simp] theorem forallData_pred {V : Type d} (p : V → Encoded L) (G : Know) :
     (forallData p).pred G = iprop(∀ x : V, (p x).pred G) :=
   rfl

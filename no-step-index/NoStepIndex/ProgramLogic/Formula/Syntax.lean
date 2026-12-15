@@ -23,8 +23,7 @@ named after `l` and `u`; where unification stops at a maximum the universes are 
 
 ## Main statements
 
-`Level.read_call`, `Level.fits_eval`, `Level.reduce`, `Level.stratified`
--/
+`Level.read_call`, `Level.fits_eval`, `Level.reduce` -/
 
 namespace NoStepIndex
 namespace Formula
@@ -89,7 +88,6 @@ def Form.put {Mask : Type m} {Expr Val : Type l} {S : Signature.{x}} {F : Fragme
   subst hi
   exact .node i o kids
 
-/-- A native leaf is not a node of a fragment in the signature. -/
 theorem Form.native_ne_put {Mask : Type m} {Expr Val : Type l} {S : Signature.{x}}
     {F : Fragment.{x}} [h : FragmentIn F S] {X : Type x} (p : X) (o : F.Op)
     (kids : F.Pos o X → Form Mask Expr Val S X) : Form.native p ≠ Form.put o kids := by
@@ -174,12 +172,12 @@ def Level.eval (G : Know) : Fm → IProp I B GF
   | .call E e Q => G ⟨E, e, Q⟩
   | .node i o kids => (L.algebra i).run o kids (fun j => Level.eval G (kids j))
 
-/-- **A call leaf reads as the claim**, at every knowledge. -/
+/-- A call leaf reads as the claim, at every knowledge. -/
 theorem Level.read_call (G : Know) (c : Cl) : L.eval G (.call c.mask c.expr c.post) = G c :=
   rfl
 
-/-- **The reading fits at `Rank.succ r`** at a knowledge that fits there: a native leaf fits at
-`r`, a call leaf by the knowledge, a node by its algebra. -/
+/-- The reading fits at `Rank.succ r` at a knowledge that fits there: a native leaf fits at `r`, a
+call leaf by the knowledge, a node by its algebra. -/
 theorem Level.fits_eval {G : Know} (hG : FitsAll (Rank.succ r) G) (p : Fm) :
     Fits (Rank.succ r) (L.eval G p) := by
   induction p with
@@ -194,8 +192,8 @@ class AlgebraIn (L : Level Mask Expr Val S B GF r) {F : Fragment.{max u v l}} [h
   /-- The algebra at the slot of the fragment is `a`. -/
   agrees : cast (congrArg (Algebra Mask Expr Val S B GF r) h.atSlot) a = L.algebra h.slot
 
-/-- **The local reduction law**: a node of a fragment in the signature reads by the algebra
-installed for it, from its children and their readings. -/
+/-- The local reduction law: a node of a fragment in the signature reads by the algebra installed
+for it, from its children and their readings. -/
 theorem Level.reduce {F : Fragment.{max u v l}} [h : FragmentIn F S]
     (a : Algebra Mask Expr Val S B GF r F) [ha : AlgebraIn L a] (G : Know) (o : F.Op)
     (kids : F.Pos o (Carrier B GF r) → Fm) :
@@ -214,16 +212,13 @@ noncomputable def Level.interp (G : Know) (s : I) (u : Form Mask Expr Val S (Car
     IProp I B GF :=
   if h : s = r then L.eval G (h ▸ u) else L.rest s u
 
-/-- At the rank `r`, the decoder is the reading. -/
 theorem Level.interp_self (G : Know) (u : Fm) : L.interp G r u = L.eval G u :=
   dite_eq_left rfl
 
-/-- At another rank, the decoder is `L.rest`. -/
 theorem Level.interp_of_ne (G : Know) {s : I} (h : s ≠ r)
     (u : Form Mask Expr Val S (Carrier B GF s)) : L.interp G s u = L.rest s u :=
   dite_eq_right h
 
-/-- **The decoder is stratified at a knowledge that fits at `Rank.succ r`.** -/
 theorem Level.stratified {G : Know} (hG : FitsAll (Rank.succ r) G) : Stratified (L.interp G) where
   fits s u := by
     by_cases h : s = r
