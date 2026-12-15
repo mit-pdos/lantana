@@ -8,8 +8,9 @@ decoder `d` of the world satisfaction it is opened against: opening yields the b
 itself, with no later (`docs/two-foundations.md` §2).
 
 * `inv_acc_raw`: the accessor of a raw name.
-* `inv_alloc_self`: allocate an invariant in a namespace from a body that may use its own handle,
-  established after the name and its tag are known; `inv_alloc`: from the body alone.
+* `inv_alloc_dep`: allocate a fresh name of a namespace with a label that may mention the name,
+  from a body established after the name and its tag are known; `inv_alloc_self`: at a fixed
+  label, from a body that may use its own handle; `inv_alloc`: from the body alone.
 * `inv_acc`: the accessor of an invariant in a namespace.
 
 The closing examples show the proof-mode use: open with `imod`, use the body, close. -/
@@ -72,24 +73,20 @@ omit [BIAffine PROP] in
 instance inv_persistent (N : NSet Nm) (c : K) : Persistent (inv (PROP := PROP) N c) := by
   unfold inv; infer_instance
 
-/-- **Allocation from the handle**: allocate the invariant `c` in the namespace `N` from a body
-that may use the handle itself (the name is registered first, and the body is established with
-its tag at hand, `ownI_alloc_dep`). The freshness hypothesis asks for a name of the domain in `N`
-that admits `c`, outside any finite list. -/
-theorem inv_alloc_self {E N : NSet Nm} {c : K}
-    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k c) :
-    (inv N c -∗ d c) ⊢ fupd S d E E (inv N c) := by
-  unfold fupd inv
+/-- **Allocation at a label that depends on the name**: a fresh name `k` of the namespace `N` is
+registered with the label `c k`, which may mention `k` itself; the body `d (c k)` is established
+after the name and its tag are known (`ownI_alloc_dep`). So the body may store an update at the
+mask `E ∖ {k}`, which opens every invariant but its own. The freshness hypothesis asks for a name
+of the domain in `N` that admits its label, outside any finite list. -/
+theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c k)) :
+    (∀ k, ⌜N k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢ fupd S d E E iprop(∃ k, ⌜N k⌝ ∗ tag k (c k)) := by
+  unfold fupd
   iintro Hd ⟨Hw, HE⟩
-  imod ownI_alloc_dep (fun _ => c) N hfresh $$ [Hw Hd] with ⟨%k, %hk, Hw, #Htag⟩
+  imod ownI_alloc_dep c N hfresh $$ [Hw Hd] with ⟨%k, %hk, Hw, #Htag⟩
   · isplitl [Hw]
     · iexact Hw
-    iintro %k %hk #Htag
-    iapply Hd
-    iexists k
-    isplitr
-    · ipureintro; exact hk
-    · iexact Htag
+    · iexact Hd
   imodintro
   isplitl [Hw]
   · iexact Hw
@@ -99,6 +96,20 @@ theorem inv_alloc_self {E N : NSet Nm} {c : K}
     isplitr
     · ipureintro; exact hk
     · iexact Htag
+
+/-- **Allocation from the handle**: allocate the invariant `c` in the namespace `N` from a body
+that may use the handle itself (`inv_alloc_dep` at a constant label). -/
+theorem inv_alloc_self {E N : NSet Nm} {c : K}
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k c) :
+    (inv N c -∗ d c) ⊢ fupd S d E E (inv N c) := by
+  refine Entails.trans ?_ (inv_alloc_dep (fun _ => c) hfresh)
+  unfold inv
+  iintro Hd %k %hk #Htag
+  iapply Hd
+  iexists k
+  isplitr
+  · ipureintro; exact hk
+  · iexact Htag
 
 /-- Allocate the invariant `c` in the namespace `N` from its body `d c` (`inv_alloc_self`, the
 logic being affine). -/
