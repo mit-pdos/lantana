@@ -60,7 +60,7 @@ consequence `pwp_mono`, `pwp_wand`), and parameterized coinduction (`pwp_pcoind`
 Joint monotonicity in the domain, the decoder, the interface and the hypotheses, and the move to
 every larger world, are in `ProgramLogic/Judgment/World.lean` (`gwp_mono_world`, `pwp_weaken`).
 A total weakest precondition is one against every interface at all hypotheses (`twp_gwp`,
-`ProgramLogic/Judgment/Total/Judgment.lean`). -/
+`ProgramLogic/Judgment/TotalJudgment.lean`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -389,11 +389,18 @@ section gfp
 variable {X r g : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet Nm} {e : Expr} {v : Val}
   {Φ Ψ : Val → PROP}
 
-/-- At the empty hypotheses the weakest precondition is the greatest fixed point of the step. -/
-theorem pwp_eq_gfp : (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) = Lattice.gfp (wpStep S d J) := by
+omit [BIAffine PROP] in
+/-- The weakest precondition at the empty hypotheses, as a family, is `gpaco` at the least
+hypotheses. -/
+theorem pwp_bot_eq_gpaco :
+    (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) =
+      Lattice.gpaco (wpStep S d J) (wpClo S d) Lattice.bot Lattice.bot := by
   show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
   rw [noHyp_eq_bot]
-  exact Lattice.gpaco_bot wpStep_monotone wpClo_wcompatible
+
+/-- At the empty hypotheses the weakest precondition is the greatest fixed point of the step. -/
+theorem pwp_eq_gfp : (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) = Lattice.gfp (wpStep S d J) :=
+  pwp_bot_eq_gpaco.trans (Lattice.gpaco_bot wpStep_monotone wpClo_wcompatible)
 
 /-- With no hypothesis usable at once, `pwp` unfolds to one step: a masked update, then a step of
 the program or a call of the interface, continuing in `gwp` with the hypothesis usable at

@@ -3,7 +3,7 @@ import NoStepIndex.Model.InvTower.WorldOrder
 import NoStepIndex.Model.Tower.FitsFix
 import NoStepIndex.ProgramLogic.Judgment.World
 import NoStepIndex.ProgramLogic.Judgment.CallSpec
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
 
 /-! # Weakest preconditions over the names below a rank
 

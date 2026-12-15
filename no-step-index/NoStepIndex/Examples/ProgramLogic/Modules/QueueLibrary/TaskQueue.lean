@@ -172,7 +172,7 @@ theorem run (hNS : NSet.Subset (nspace r N) S) :
       hl(v(&runTaskV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
   refine h.runG Claims.global_known hNS fun f a => ?_
   have ht := Claims.known_pwp (A := A) (S := S) (J := ∅) (c := key f a)
-  rw [h.mask, h.expr, h.post] at ht
+  rw [Claims.plain, h.mask, h.expr, h.post] at ht
   exact ht
 
 /-- **The worker** at what is known, against the empty interface: it runs the tasks of the queue

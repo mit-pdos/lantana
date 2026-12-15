@@ -41,7 +41,7 @@ For any language and any state interpretation (`ProgramG`):
   `pwp_progress` (progress alone) are the instances of `pwp_strong_adequacy` that
   `pwp_adequacy` combines.
 
-Termination is in `ProgramLogic/Judgment/Total/Adequacy.lean` (`twp_total`). -/
+Termination is in `ProgramLogic/Judgment/TotalAdequacy.lean` (`twp_total`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL BigSepL2

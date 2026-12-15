@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
 import NoStepIndex.ProgramLogic.Knowledge.Claims
 import NoStepIndex.Model.Knowledge.Measure
 

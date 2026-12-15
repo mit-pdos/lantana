@@ -1,5 +1,5 @@
 import NoStepIndex.HeapLang.Reshape
-import NoStepIndex.ProgramLogic.Judgment.Total.Judgment
+import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
 
 /-! # HeapLang: the total weakest precondition
 

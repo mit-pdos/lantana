@@ -1,4 +1,5 @@
 import NoStepIndex.ProgramLogic.Judgment.Call
+import NoStepIndex.ProgramLogic.Judgment.World
 import NoStepIndex.Model.Knowledge.BIKnowledge
 import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
@@ -163,6 +164,13 @@ def valid (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C)
   wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
     (A.mask c, A.expr c, A.post G c)
 
+/-- The *plain weakest precondition* of the claim `c` at the knowledge `G` over the domain `S`
+against the ambient call specification `J`: the weakest precondition of its expression, at its
+mask and its postcondition at `G`, over the decoder at `G`, against `J` alone (it runs no
+claim). -/
+abbrev plain (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
+  pwp S (A.dec G) J ⊥ (A.mask c) (A.expr c) (A.post G c)
+
 /-- The knowledge `G` is consistent over `S` against `J`: each of its claims is valid at it. -/
 def Consistent (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) : Prop :=
   ∀ c, G c ⊢ A.valid S J G c
@@ -301,8 +309,7 @@ theorem Consistent.pwp_close (hG : A.Consistent S J G) {E : NSet Nm} {e : Expr}
 
 /-- A claim of a consistent knowledge is a weakest precondition against the ambient call
 specification. -/
-theorem Consistent.pwp (hG : A.Consistent S J G) (c : C) :
-    G c ⊢ pwp S (A.dec G) J ⊥ (A.mask c) (A.expr c) (A.post G c) :=
+theorem Consistent.pwp (hG : A.Consistent S J G) (c : C) : G c ⊢ A.plain S J G c :=
   (hG c).trans <| valid_pwp.trans hG.pwp_close
 
 /-! ## What is known -/
@@ -361,9 +368,7 @@ theorem known_fix_pure_step [Inhabited State] {P : PROP} {e' : Expr} (hstep : A.
 /-- **Use.** A claim that is known is a weakest precondition for its expression against the
 ambient call specification, over the decoder at what is known, which is consistent
 (`Lattice.known_consistent`). -/
-theorem known_pwp :
-    A.known S J c ⊢
-      pwp S (A.dec (A.known S J)) J ⊥ (A.mask c) (A.expr c) (A.post (A.known S J) c) :=
+theorem known_pwp : A.known S J c ⊢ A.plain S J (A.known S J) c :=
   Consistent.pwp (Lattice.known_consistent (V := A.valid S J)) c
 
 /-- **Consequence.** A known claim, with a resource `F`, gives the known claim `c'` about the same

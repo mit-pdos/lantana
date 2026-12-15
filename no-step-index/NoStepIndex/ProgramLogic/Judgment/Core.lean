@@ -6,7 +6,7 @@ import Iris.ProgramLogic.Language
 
 This file is the layer below the weakest precondition of the development, `gwp` and its
 abbreviation `pwp` (`ProgramLogic/Judgment/Judgment.lean`), and below the total weakest
-precondition `twp` (`ProgramLogic/Judgment/Total/Judgment.lean`). It contains the step functional
+precondition `twp` (`ProgramLogic/Judgment/TotalJudgment.lean`). It contains the step functional
 `wpPre S d` over a domain `S` of invariant names at a decoder `d`: the step functional of Iris's
 weakest precondition with every later modality dropped. With it:
 
@@ -114,6 +114,8 @@ theorem fupd_wpPre : fupd S d E E (wpPre S d W (E, e, Φ)) ⊢ wpPre S d W (E, e
     imod H
     iapply H
     iexact HSI
+
+/-! ## Evaluation contexts and pure steps -/
 
 /-- The empty evaluation context, written `fun e => e`: a rule about `ctx e` is, at it, about
 `e` itself, with no unfolding. -/
@@ -354,7 +356,7 @@ theorem wpPre_fp_step_inv {σ σ₂ : State} {obs : List Obs} {efs : List Expr}
 
 end fixedPoint
 
-/-! ### Rules of any pre-fixed point
+/-! ## Rules of any pre-fixed point
 
 The rules that only fold the step functional hold of any family `W` with `wpPre S d W a ⊢ W a`:
 of `twp`, and also of the weakest precondition with an interface

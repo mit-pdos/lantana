@@ -55,12 +55,14 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val]
   [ProgramG (IProp I B GF) State Val]
 variable {C : Type _} {b : I}
 
+namespace Claims
+
 /-! ## Claims at a level -/
 
 /-- The family of claims `A` is at the level `b`: at every knowledge that fits at `b`, world
 satisfaction over the names below `b` and the postconditions fit at `b`; the masks lie below `b`;
 the program parameters fit at `b`. -/
-structure Claims.AtLevel (A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C) (b : I) :
+structure AtLevel (A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C) (b : I) :
     Prop where
   /-- World satisfaction over the names below `b`, at the decoder of a knowledge that fits, fits. -/
   wsat : ∀ G, FitsAll b G → Fits b (wsat (below b) (A.dec G))
@@ -79,11 +81,11 @@ variable {A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C}
 /-- The validity of a claim at a knowledge that fits at `b`, over the names below `b` and against
 an ambient call specification that preserves fitting at `b`, fits at `b`: the licence of the
 knowledge preserves fitting at `b`, and so does its union with the ambient specification. -/
-theorem Claims.AtLevel.fits_valid [J.FitsAt b] (hA : A.AtLevel b) (hG : FitsAll b G) :
+theorem AtLevel.fits_valid [J.FitsAt b] (hA : A.AtLevel b) (hG : FitsAll b G) :
     FitsAll b (A.valid (below b) J G) := fun c => by
   have hw := hA.wsat G hG
   have hrun : (A.runSpec G).FitsAt b := ⟨fun X _ E e Q hQ => by
-    rw [Claims.runSpec_spec]
+    rw [runSpec_spec]
     exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
       (Fits.forall fun v => (hA.post G hG c v).wand (hQ.2 v)))⟩
   exact fits_wpStep hw (NSet.Subset.refl _) hA.state hA.fork ‹_› _
@@ -92,15 +94,15 @@ theorem Claims.AtLevel.fits_valid [J.FitsAt b] (hA : A.AtLevel b) (hG : FitsAll 
 
 /-- A global knowledge of claims at the level `b`, over the names below `b` and against an ambient
 call specification that preserves fitting at `b`, fits at `b`. -/
-theorem Claims.AtLevel.fits_global [J.FitsAt b] (hA : A.AtLevel b)
+theorem AtLevel.fits_global [J.FitsAt b] (hA : A.AtLevel b)
     (hG : A.Global (below b) J G) : FitsAll b G :=
   fits_generated (fun _ h => hA.fits_valid h) hG
 
 /-- What is known of claims at the level `b`, over the names below `b` and against an ambient call
 specification that preserves fitting at `b`, fits at `b`. -/
-theorem Claims.AtLevel.fits_known [J.FitsAt b] (hA : A.AtLevel b) :
+theorem AtLevel.fits_known [J.FitsAt b] (hA : A.AtLevel b) :
     FitsAll b (A.known (below b) J) :=
-  hA.fits_global Claims.global_known
+  hA.fits_global global_known
 
 /-! ## Total correctness -/
 
@@ -108,21 +110,23 @@ variable {lt : C → C → Prop}
 
 /-- The total validity of a claim at a knowledge that fits at `b`, over the names below `b`, fits at
 `b`. -/
-theorem Claims.AtLevel.fits_tvalid (hA : A.AtLevel b) (hG : FitsAll b G) :
+theorem AtLevel.fits_tvalid (hA : A.AtLevel b) (hG : FitsAll b G) :
     FitsAll b (A.tvalid lt (below b) G) := fun c =>
   fits_guard fun _ => fits_twp_of (hA.wsat G hG) (NSet.Subset.refl _) hA.state hA.fork
     (hA.mask c) (hA.post G hG c)
 
 /-- A global knowledge of total correctness of claims at the level `b`, over the names below `b`,
 fits at `b`. -/
-theorem Claims.AtLevel.fits_tglobal (hA : A.AtLevel b) (hG : A.TGlobal lt (below b) G) :
+theorem AtLevel.fits_tglobal (hA : A.AtLevel b) (hG : A.TGlobal lt (below b) G) :
     FitsAll b G :=
   fits_generated (fun _ h => hA.fits_tvalid h) hG
 
 /-- What is known of total correctness of claims at the level `b`, over the names below `b`, fits at
 `b`. -/
-theorem Claims.AtLevel.fits_tknown (hA : A.AtLevel b) : FitsAll b (A.tknown lt (below b)) :=
+theorem AtLevel.fits_tknown (hA : A.AtLevel b) : FitsAll b (A.tknown lt (below b)) :=
   hA.fits_tglobal Lattice.generated_known
+
+end Claims
 
 end
 

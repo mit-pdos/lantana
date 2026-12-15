@@ -10,10 +10,7 @@ precondition in the domain, the decoder, the interface, the hypotheses and the m
 (`gwp_mono_world`, `pwp_mono_world`, `gwp_mono_domain`), by simulation at the identity
 (`Lattice.gpaco_le_gpaco`), and its forms for the extensions of worlds (`SubWorld`,
 `Model/Inv/WorldOrder.lean`): to every larger world, interface and mask, at every hypothesis
-(`pwp_weaken`, `pwp_weaken_wand`). At the empty hypotheses the weakest precondition is `gpaco` at
-the least hypotheses (`pwp_bot_eq_gpaco`), the form in which a call specification is closed
-(`CallSpec.pwp_close`, `ProgramLogic/Judgment/Call.lean`); the closing of the licence of a
-consistent knowledge is an instance of it (`Claims.Consistent.pwp_close`). -/
+(`pwp_weaken`, `pwp_weaken_wand`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -27,17 +24,6 @@ variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG P
 section
 
 variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
-
-/-! ## At the empty hypotheses -/
-
-omit [BIAffine PROP] in
-/-- The weakest precondition at the empty hypotheses, as a family, is `gpaco` at the least
-hypotheses. -/
-theorem pwp_bot_eq_gpaco :
-    (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) =
-      Lattice.gpaco (wpStep S d J) (wpClo S d) Lattice.bot Lattice.bot := by
-  show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
-  rw [noHyp_eq_bot]
 
 /-! ## Simulation
 

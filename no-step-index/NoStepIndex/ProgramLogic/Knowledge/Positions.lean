@@ -68,13 +68,6 @@ variable {C : Type _} (A : Claims PROP Nm K Expr Val C)
 
 /-! ## Plain weakest preconditions -/
 
-/-- The *plain weakest precondition* of the claim `c` at the knowledge `G` over the domain `S`
-against the ambient call specification `J`: the weakest precondition of its expression, at its
-mask and its postcondition at `G`, over the decoder at `G`, against `J` alone (it runs no
-claim). -/
-abbrev plain (S : NSet Nm) (J : CallSpec PROP Nm Expr Val) (G : C → PROP) (c : C) : PROP :=
-  pwp S (A.dec G) J ⊥ (A.mask c) (A.expr c) (A.post G c)
-
 variable {A} {S : NSet Nm} {J : CallSpec PROP Nm Expr Val} {G : C → PROP} {c : C}
 
 /-- **A plain weakest precondition is valid.** It is one step of the judgment against the ambient
