@@ -99,7 +99,7 @@ instance HasRank.savedProp {t : I} [e : RankEq (Rank.succ r) t] :
   ⟨e.eq ▸ fits_savedProp (Rank.lt_succ r)⟩
 
 /-- A saved proposition of rank `r` does not fit at `r`. The hypothesis is no restriction: a
-proposition that cannot be stored at `r` is saved by no name of rank `r`. -/
+proposition that cannot be stored at `r` is saved by no ghost name of rank `r`. -/
 theorem not_fits_savedProp (h : Storable D r P) : ¬Fits r (savedProp D r γ P) := by
   obtain ⟨c, hc⟩ := h
   have hw : (saved r γ c : IProp I B GF).holds _ :=
