@@ -324,7 +324,7 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
 
 /-- Ownership of a valid base is initial: the initial resource satisfies it, the pending cells
 and the enabled tokens of the whole domain. -/
-theorem initW_holds {b : B} {S : NSet (IName I)} (hb : ✓ b) :
+theorem initial_ownBase {b : B} {S : NSet (IName I)} (hb : ✓ b) :
     Initial S (ownBase b : IProp I B GF) :=
   ⟨initW b S,
     ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩⟩
@@ -334,7 +334,7 @@ the domain `S`, from the full mask `S` to any mask `E`, from ownership of a vali
 is true. -/
 theorem fupd_soundness_mask {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {b : B}
     (hb : ✓ b) {φ : Prop} (h : ownBase b ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
-  fupd_soundness_of_holds (initW_holds hb) h
+  fupd_soundness_of_holds (initial_ownBase hb) h
 
 /-- Adequacy of masked updates. -/
 theorem fupd_soundness {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {b : B}

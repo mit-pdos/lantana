@@ -1,15 +1,18 @@
 import NoStepIndex.ProgramLogic.Judgment.Judgment
 import NoStepIndex.Model.Inv.WorldOrder
 
-/-! # Monotonicity in the world
+/-! # Simulation and monotonicity in the world
 
-Joint monotonicity of the weakest precondition in the domain, the decoder, the interface, the
-hypotheses and the mask (`gwp_mono_world`, `pwp_mono_world`, `gwp_mono_domain`), by simulation
-at the identity (`Lattice.gpaco_le_gpaco`), and its forms for the extensions of worlds
-(`SubWorld`, `Model/Inv/WorldOrder.lean`): to every larger world, interface and mask, at every
-hypothesis (`pwp_weaken`, `pwp_weaken_wand`). At the empty hypotheses the weakest precondition is
-`gpaco` at the least hypotheses (`pwp_bot_eq_gpaco`), the form in which a consistent knowledge
-closes its licence (`Claims.Consistent.pwp_close`). -/
+Simulation (`gwp_sim`, `Lattice.gpaco_sim`): the image of the weakest precondition along a map
+into another complete lattice that has a right adjoint and maps the closure into a closure there
+is below a `gpaco` there when the image of one step is. Joint monotonicity of the weakest
+precondition in the domain, the decoder, the interface, the hypotheses and the mask
+(`gwp_mono_world`, `pwp_mono_world`, `gwp_mono_domain`), by simulation at the identity
+(`Lattice.gpaco_le_gpaco`), and its forms for the extensions of worlds (`SubWorld`,
+`Model/Inv/WorldOrder.lean`): to every larger world, interface and mask, at every hypothesis
+(`pwp_weaken`, `pwp_weaken_wand`). At the empty hypotheses the weakest precondition is `gpaco` at
+the least hypotheses (`pwp_bot_eq_gpaco`), the form in which a consistent knowledge closes its
+licence (`Claims.Consistent.pwp_close`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -34,6 +37,33 @@ theorem pwp_bot_eq_gpaco :
       Lattice.gpaco (wpStep S d J) (wpClo S d) Lattice.bot Lattice.bot := by
   show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
   rw [noHyp_eq_bot]
+
+/-! ## Simulation
+
+The weakest precondition carried along a map `ρ` of families of configurations into another
+complete lattice, for instance the judgment of another language along a compiler (whose right
+adjoint is precomposition). -/
+
+section simulation
+
+variable {L₂ : Type _} [Lattice.CompleteLattice L₂] {F₂ clo₂ : L₂ → L₂}
+  {ρ : (NSet Nm × Expr × (Val → PROP) → PROP) → L₂}
+  {ρ' : L₂ → NSet Nm × Expr × (Val → PROP) → PROP}
+  {r g : NSet Nm × Expr × (Val → PROP) → PROP} {r₂ g₂ : L₂}
+
+omit [BIAffine PROP] in
+/-- **Simulation** (`Lattice.gpaco_sim`). Along an adjunction `ρ x ≤ y ↔ x ≤ ρ' y` whose left
+adjoint maps the closure of the weakest precondition into `clo₂` (`hclo`) and one step into
+`gpaco F₂ clo₂ r₂ (ρ x)` (`hstep`), the image of `gwp S d J r g` is below `gpaco F₂ clo₂ r₂ g₂`
+when the image of `r` is (`hr`) and the image of `g` is below `g₂` (`hg`). -/
+theorem gwp_sim (hF₂ : Lattice.Monotone F₂) (hclo₂ : Lattice.Monotone clo₂)
+    (hρ : ∀ x y, ρ x ≤ y ↔ x ≤ ρ' y) (hclo : ∀ x, ρ (wpClo S d x) ≤ clo₂ (ρ x))
+    (hstep : ∀ x, ρ (wpStep S d J x) ≤ Lattice.gpaco F₂ clo₂ r₂ (ρ x))
+    (hr : ρ r ≤ Lattice.gpaco F₂ clo₂ r₂ g₂) (hg : ρ g ≤ g₂) :
+    ρ (fun a => gwp S d J r g a.1 a.2.1 a.2.2) ≤ Lattice.gpaco F₂ clo₂ r₂ g₂ :=
+  Lattice.gpaco_sim wpStep_monotone hF₂ hclo₂ hρ hclo hstep hr hg
+
+end simulation
 
 /-! ## Joint monotonicity
 

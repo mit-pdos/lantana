@@ -13,7 +13,7 @@ world together with the registry at its start over the domain `S`. A pure fact p
 masked update over `S`, from the full mask `S`, from such a premise, is true
 (`fupd_soundness_of_holds`): the half of adequacy that does not depend on the model of the
 registry. Each model proves the premise for the ownership of a valid base at its initial world
-(`initW_holds`, `Model/InvTower/Registry.lean`; `Flat.initW_holds`, `Model/Inv/Flat.lean`). -/
+(`initial_ownBase`, `Model/InvTower/Registry.lean`; `Flat.initial_ownB`, `Model/Inv/Flat.lean`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry

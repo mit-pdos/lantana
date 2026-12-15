@@ -17,9 +17,9 @@ model and the program logic use.
   closure form: the greatest fixed point lies in every set closed under meets that `F`
   preserves (`gfp_mem_of_sInf_closed`, dually `lfp_mem_of_sSup_closed`).
 * On families of propositions the order is pointwise entailment (`pi_le_iff_entails`) and the
-  lattice operations are pointwise (`pi_bot_eq`, `pi_top_eq`, `pi_inf_eq` give `False`, `True`
-  and `∧`). The proof mode reads the order of a separation logic as entailment
-  (`asEmpValid_le`). -/
+  lattice operations are pointwise (`pi_bot_eq`, `pi_top_eq`, `pi_sup_eq`, `pi_inf_eq` give
+  `False`, `True`, `∨` and `∧`). The proof mode reads the order of a separation logic as
+  entailment (`asEmpValid_le`). -/
 
 namespace NoStepIndex
 namespace Lattice
@@ -285,6 +285,11 @@ theorem pi_bot_eq : (⊥ : A → PROP) = fun _ => iprop(False) :=
 /-- The greatest family of propositions is the constant `True`. -/
 theorem pi_top_eq : (⊤ : A → PROP) = fun _ => iprop(True) :=
   le_antisymm (fun _ => true_intro) (le_top _)
+
+/-- The join of two families of propositions is their pointwise disjunction. -/
+theorem pi_sup_eq (f g : A → PROP) : f ⊔ g = fun a => iprop(f a ∨ g a) :=
+  le_antisymm (sup_le (fun _ => or_intro_l) fun _ => or_intro_r)
+    fun a => or_elim (le_sup_left (x := f) (y := g) a) (le_sup_right (x := f) (y := g) a)
 
 /-- The meet of two families of propositions is their pointwise conjunction. -/
 theorem pi_inf_eq (f g : A → PROP) : f ⊓ g = fun a => iprop(f a ∧ g a) :=

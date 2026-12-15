@@ -19,10 +19,11 @@ import NoStepIndex.Examples.Model.Ranks.RankInference
 import NoStepIndex.Examples.Model.Ranks.FloorProofMode
 
 -- The examples of the program logic
--- Basics: a tour of HeapLang, nested invariants, a limit rank
+-- Basics: a tour of HeapLang, nested invariants, a limit rank, a back edge right after a return
 import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
 import NoStepIndex.Examples.ProgramLogic.Basics.Nested
 import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
+import NoStepIndex.Examples.ProgramLogic.Basics.BackEdge
 -- Foundations: a callback that stores itself, proved once and realized by knowledge alone, on a
 -- flat world, in the tower, and with a decoder that has a floor
 import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
