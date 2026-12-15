@@ -322,8 +322,9 @@ theorem gpaco_le_gpaco (hF₁ : Monotone F₁) (hF₂ : Monotone F₂) (hclo₂ 
 extra moves and `F₀` the plain step, and both judgments are taken up to a closure `clo`. If one
 step of `F` from the judgment of `F` is a judgment of `F₀` under every guarded hypothesis that
 contains the judgment of `F`, then the judgment of `F` is a judgment of `F₀`. The closure need
-not be compatible with the step. It closes a consistent knowledge (`Claims.Consistent.pwp_close`,
-`ProgramLogic/Knowledge/Claims.lean`). -/
+not be compatible with the step. It closes a call specification (`CallSpec.pwp_close`,
+`ProgramLogic/Judgment/Call.lean`); the closing of the licence of a consistent knowledge is an
+instance of that (`Claims.Consistent.pwp_close`). -/
 theorem gpaco_bot_le_gpaco_bot_of_apply_le {F F₀ clo : L → L} (hF : Monotone F)
     (hF₀ : Monotone F₀) (hclo : Monotone clo)
     (h : ∀ g, gpaco F clo ⊥ ⊥ ≤ g → F (gpaco F clo ⊥ ⊥) ≤ gpaco F₀ clo ⊥ g) :
