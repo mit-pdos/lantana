@@ -134,13 +134,17 @@ numeral `n`, `rank_decide` decides `≤`, `<` and `=` between finite ranks and b
 a common one, and in guarantee inference `RankLe.offset` compares them
 (`Lantana/BaseLogic/Ranks/OrdinalRank.lean`).
 
-**Closed worlds.** `WorldSig.closedWith G N` (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`) is
-the world of the cameras `G` with the names `N` at every rank: the registry of invariants over
-the labels of the names as its ghost state at the ranks, and the application labels `ULift N`,
-written as elements of `N` by coercion. The names, the labels and the label of a name of any
-world are `GF.NameAt r`, `GF.Labels` and `GF.label r u` (`Lantana/BaseLogic/Ranks/Names.lean`).
-`WorldSig.closed G` is `WorldSig.closedWith G PEmpty`, the closed world with no names, with the
-empty interpretation `WorldSig.closed.invGS`.
+**Closed worlds.** The labels of a world `GF` are the family `GF.U`, with a native label for
+every raw predicate (`NativeLabel`); its invariant state reads a native label as its lift
+(`ReadsNative`). `WorldSig.withLabels G U` (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`) is the
+world of the cameras `G` whose labels are those of `U`, with the registry of invariants over them
+as its ghost state at the ranks. `WorldSig.closed G` is the closed world with native labels only
+(`NoNames`), with the interpretation `WorldSig.closed.invGS` that reads them as their lift;
+`WorldSig.closedWith G N` is the closed world with the names `N` beside the native labels at
+every rank (`WithNative`), a name written as an element of `N` by coercion and an
+interpretation of the names extended to the labels by `WorldSig.closedWith.interp`. The labels
+of rank `r`, the labels and the label `u` of rank `r` of any world are `GF.LabelAt r`,
+`GF.Labels` and `GF.label r u` (`Lantana/BaseLogic/Ranks/Names.lean`).
 
 The package is described in `no-step-index/README.md`. The trace layer's design is in
 `docs/trace-without-step-indexing.md`.
@@ -709,9 +713,9 @@ world:
     abbrev lab (l : Loc) : cbW.Labels := cbW.label Rank.zero l
 
     def cbClaims : lwp.WorldClaims Exp Val cbW Call (Rank.succ Rank.zero) where
-      body G _ l := cell G l
+      body G := WorldSig.closedWith.interp fun _ l => cell G l
       claims := tasks
-      fits_body _ hG _ l := fits_cell hG l
+      fits_body _ hG _ u hr := WorldSig.closedWith.fits_interp (fun l => (fits_cell hG l).mono hr) u
 
     instance invGS : InvGS cbW := cbClaims.invGS .NotStuck ∅
 

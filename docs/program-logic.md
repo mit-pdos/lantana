@@ -289,7 +289,7 @@ or where its propositions contain invariants, records or temporal formulas
 **The tower.**  The examples are proved in the tower of the package (`no-step-index/README.md`):
 the propositions `IProp GF` at a world signature `GF : WorldSig`
 (`Lantana/BaseLogic/Ranks/IProp.lean`), with the cameras of the ghost state `GF.G`, the ghost
-state at each rank `GF.F` and the application labels `GF.U`.  A proposition is a predicate on a
+state at each rank `GF.F` and the labels `GF.U`.  A proposition is a predicate on a
 tower of resource worlds indexed by ranks.  The ranks of every world are the ordinals: `GF.I`
 abbreviates `Ordinals.Ordinal`, so numerals, `+`, `max` and the tactic `rank_decide` work at a
 world given as a variable (`Lantana/BaseLogic/Ranks/OrdinalRank.lean`).
@@ -314,10 +314,11 @@ leaves `P` when every hypothesis fits below `s` (`FitsBelow s P`, from `HasRank 
 `RankLe r s`, `NoStepIndex/Model/Tower/RankLe.lean`), and `imod H` turns a hypothesis
 `floor s P` into `P`.  `RankLe a b` compares two ranks by instance search.
 
-The labels of the tower are the representatives of the propositions of each rank and the
-application labels.  `InvGS GF` (`Lantana/BaseLogic/Ranks/Mask/FUpd.lean`) interprets the
-application labels and gives the decoder (`InvGS.toDecGS`).  A proposition of rank `r` is stored
-under its own representative (`Stored.native`, `Lantana/BaseLogic/Ranks/Mask/Invariants.lean`),
+The labels of the tower are those of the family `GF.U`, which has a native label for the
+representative of every proposition of each rank.  `InvGS GF`
+(`Lantana/BaseLogic/Ranks/Mask/FUpd.lean`) interprets the labels, a native label as its lift, and
+gives the decoder (`InvGS.toDecGS`).  A proposition of rank `r` is stored under the native label
+of its own representative (`Stored.native`, `Lantana/BaseLogic/Ranks/Mask/Invariants.lean`),
 so in the tower `inv N P` asks for `[HasRank P r]`, and its handle is one rank above, at
 `Rank.succ r` (`HasRank.inv`).  No invariant can hold itself: the handle does not fit at `r`
 (`not_fits_inv`), and its floor at `r` is `False` (`floor_inv`).  The registry of invariants is
@@ -488,27 +489,30 @@ the tower declares once the claims that its world `GF` stores, at a rank `b`:
 
     structure lwp.WorldClaims (Expr Val : Type) [ToVal Expr Val] (GF : WorldSig.{u}) (C : Type _)
         (b : GF.I) where
-      body : (C → IProp GF) → (r : GF.I) → GF.NameAt r → IProp GF
+      body : (C → IProp GF) → (r : GF.I) → GF.LabelAt r → IProp GF
+      [readsNative : ∀ G, ReadsNative (body G)]
       claims : ((C → IProp GF) → DecGS (IProp GF) GF.Labels) →
         lwp.Claims Expr Val (IProp GF) GF.Labels C
-      fits_body : ∀ G, FitsAll b G → ∀ r u, Fits b (body G r u)
+      fits_body : ∀ G, FitsAll b G → ∀ r u, b ≤ Rank.succ r → Fits (Rank.succ r) (body G r u)
 
-The fields are the body of a name of rank `r` at a knowledge, the claims at every decoder of a
-knowledge, and the fit of the bodies at `b` at a knowledge that fits at `b`.  `GF.NameAt r`,
-`GF.Labels` and `GF.label r u` are the names of rank `r`, the labels and the label of a name of
-the world (`Lantana/BaseLogic/Ranks/Names.lean`).  From them the library derives, each by the
-claims at a rank above:
+The fields are the body of a label of rank `r` at a knowledge, which reads a native label as its
+lift, the claims at every decoder of a knowledge, and the fit of the bodies at a knowledge that
+fits at `b`: the body of a label of rank `r` with `b ≤ Rank.succ r` fits at `Rank.succ r` (a
+native label of a rank above `b` does not fit at `b`).  `GF.LabelAt r`, `GF.Labels` and
+`GF.label r u` are the labels of rank `r`, the labels and the label `u` of rank `r` of the world
+(`Lantana/BaseLogic/Ranks/Names.lean`).  From them the library derives, each by the claims at a
+rank above:
 
 - the decoder at a knowledge, `dec G` (the bodies floored at `Rank.succ r`, by `floorInvGS`),
-  which reads the label of a name by definition (`dec_label`);
+  which reads a label by definition (`dec_label`);
 - the family `family` and the proof `atLevel` that it is at `b`;
 - what is known at `b`, `known s J`, which fits at `b` (`fits_known`) and is consistent
   (`known_consistent`);
 - the invariant state at what is known, `invGS s J : InvGS GF`;
 - the global knowledges `Global s J G`, which fit at `b` (`Global.fits`);
-- the content of a name of rank `r` with `b ≤ Rank.succ r`, its body, at a global knowledge
+- the content of a label of rank `r` with `b ≤ Rank.succ r`, its body, at a global knowledge
   (`Global.dec_label`) and at what is known (`dec_label_known`), and the instance `body_stored`
-  that the body is stored under the label of the name there (given `RankLe b (Rank.succ r)`);
+  that the body is stored under the label there (given `RankLe b (Rank.succ r)`);
 - introduction and coinduction (`known_intro`, `known_coind`) and the run rules (`known_lwp`,
   `known_lwp_run`).
 

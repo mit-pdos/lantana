@@ -174,10 +174,11 @@ ranks, and `rank_decide` decides a comparison of finite ranks or of ranks above 
       HasRank.fits_of_le (by rank_decide)
 
 The closing theorems are at a closed world, `WorldSig.closed G` for cameras `G : GSig` numbered
-by slots (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`): it has no application labels, and an
-instance at `G` is an instance at the closed world. It is the case with no names of
-`WorldSig.closedWith G N`, the closed world with the names `N` at every rank, which a development
-that stores claims uses (below). The examples' cameras are `exG Idx`
+by slots (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`): its labels are the native labels only,
+read as their lift, and an instance at `G` is an instance at the closed world. Beside it,
+`WorldSig.closedWith G N` is the closed world with the names `N` beside the native labels at
+every rank, which a development that stores claims uses (below), and the world of formulas
+(`WorldSig.formulas`) has the formulas as its labels. The examples' cameras are `exG Idx`
 (`Lantana/HeapLang/Examples/Cameras.lean`), and their world is
 
     abbrev ExFairGF (Idx : Type) : WorldSig.{1} := WorldSig.closed (exG Idx)
@@ -201,17 +202,17 @@ the world. The reentrant callback of `LantanaTest/Foundations/CallbackTower.lean
     abbrev cbW : WorldSig.{1} := WorldSig.closedWith (exG Empty) Loc
 
     def cbClaims : lwp.WorldClaims Exp Val cbW Call (Rank.succ Rank.zero) where
-      body G _ l := cell G l
+      body G := WorldSig.closedWith.interp fun _ l => cell G l
       claims := tasks
-      fits_body _ hG _ l := fits_cell hG l
+      fits_body _ hG _ u hr := WorldSig.closedWith.fits_interp (fun l => (fits_cell hG l).mono hr) u
 
     instance invGS : InvGS cbW := cbClaims.invGS .NotStuck ∅
 
-The client gives the world, the body of each name and its fit, and the proofs of validity; the
-library gives the decoder, what is known and the rules (`lwp.WorldClaims`,
-`Lantana/ProgramLogic/Combined/WorldClaims.lean`). The closing theorems choose the invariant
-state after the ghost names are allocated, by the forms at a world of the adequacy theorems,
-for safety and for the liveness of the main thread:
+The client gives the world, the body of each name (a native label reads as its lift) and its
+fit, and the proofs of validity; the library gives the decoder, what is known and the rules
+(`lwp.WorldClaims`, `Lantana/ProgramLogic/Combined/WorldClaims.lean`). The closing theorems
+choose the invariant state after the ghost names are allocated, by the forms at a world of the
+adequacy theorems, for safety and for the liveness of the main thread:
 
     refine lwp_adequacy_safety_dec_late (GF := cbW) σ0 [main k] 0 _ τ hbeh hfair
       (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by simp) ?_

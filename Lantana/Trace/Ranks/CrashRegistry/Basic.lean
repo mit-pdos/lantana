@@ -50,7 +50,7 @@ attribute [instance] Spec_gen.Ranked.link_hasRank Spec_gen.Ranked.dead_hasRank
 /-- The native label of a body of rank at most `s` is a label of a ranked group. -/
 theorem Spec_gen.Ranked.labels_native {S : Spec_gen Expr State Event (IProp GF) Tag s} [S.Ranked]
     {X : IProp GF} {r : GF.I} [HasRank X r] (hr : r ≤ s) :
-    S.labels (⟨r, .inl (repr r X)⟩ : GF.Labels) :=
+    S.labels (⟨r, NativeLabel.encode (repr r X)⟩ : GF.Labels) :=
   (Spec_gen.Ranked.labels_iff _).2 hr
 
 /-! ## The records -/

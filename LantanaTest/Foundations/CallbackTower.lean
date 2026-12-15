@@ -56,9 +56,9 @@ theorem fits_cell {b : cbW.I} {G : Call → IProp cbW} (hG : FitsAll b G) (l : L
 /-- The claims of the world: the calls of tasks, at the successor of the least rank. The body of a
 cell is the cell. -/
 def cbClaims : lwp.WorldClaims Exp Val cbW Call (Rank.succ Rank.zero) where
-  body G _ l := cell G l
+  body G := WorldSig.closedWith.interp fun _ l => cell G l
   claims := tasks
-  fits_body _ hG _ l := fits_cell hG l
+  fits_body _ hG _ u hr := WorldSig.closedWith.fits_interp (fun l => (fits_cell hG l).mono hr) u
 
 /-- The invariant state of the world: the decoder at what is known. -/
 instance invGS : InvGS cbW := cbClaims.invGS .NotStuck ∅

@@ -12,9 +12,10 @@ public import NoStepIndex.Model.Tower.Floor
 /-! # Claims at a rank of the tower
 
 How the claims of `Lantana/ProgramLogic/Knowledge/Claims.lean` meet the tower of worlds. The
-decoder of a knowledge `G` interprets a name of rank `r` by the floor at `Rank.succ r` of its
-body at `G` (`floorInterp`): it is stratified at every knowledge, so it is the invariant state
-`floorInvGS body G` at every knowledge, whatever the knowledge mentions.
+decoder of a knowledge `G` interprets a label of rank `r` by the floor at `Rank.succ r` of its
+body at `G` (`floorInterp`): it is stratified at every knowledge, and reads a native label as its
+lift when the bodies do, so it is the invariant state `floorInvGS body G` at every knowledge,
+whatever the knowledge mentions.
 
 `lWP` takes its masked updates over every name of the world, so world satisfaction mentions the
 invariants of every rank and the validity of a claim fits at no rank. The claims at the rank `b`
@@ -27,7 +28,7 @@ claims runs it; a claim is made known at the rank by `lwp.Claims.knownAt_intro`,
 `lwp.Claims.knownAt_coind` or `lwp.Claims.knownAt_coind_map`, against a knowledge that fits at
 the rank
 (`lwp.Claims.fits_generated_validAt`). A family of claims whose decoder floors bodies that fit
-at `b` at a knowledge that fits at `b` (`lwp.Claims.AtLevel`) reads a name of rank `r` with
+at a knowledge that fits at `b` (`lwp.Claims.AtLevel`) reads a label of rank `r` with
 `b ≤ Rank.succ r` at what is known by its body: the floors disappear there
 (`lwp.Claims.AtLevel.dec_knownAt`), and at every knowledge that fits at `b`
 (`lwp.Claims.AtLevel.dec_of_fits`). -/
@@ -48,7 +49,7 @@ section Decoder
 variable {GF : WorldSig.{u}} {C : Type _}
   (body : (C → IProp GF) → (r : GF.I) → GF.U (Carrier (GRes GF.G) GF.F r) → IProp GF)
 
-/-- The interpretation at the knowledge `G` that floors the body of a name of rank `r` at
+/-- The interpretation at the knowledge `G` that floors the body of a label of rank `r` at
 `Rank.succ r`. -/
 def floorInterp (G : C → IProp GF) (r : GF.I) (u : GF.U (Carrier (GRes GF.G) GF.F r)) :
     IProp GF :=
@@ -58,8 +59,14 @@ def floorInterp (G : C → IProp GF) (r : GF.I) (u : GF.U (Carrier (GRes GF.G) G
 instance stratified_floorInterp (G : C → IProp GF) : Stratified (floorInterp body G) :=
   ⟨fun _ _ => fits_floor⟩
 
+/-- Bodies that read a native label as its lift still do under the floor. -/
+instance readsNative_floorInterp (G : C → IProp GF) [ReadsNative (body G)] :
+    ReadsNative (floorInterp body G) :=
+  ⟨fun r p => (congrArg (floor (Rank.succ r)) (ReadsNative.read r p)).trans
+    (floor_of_fits ((fits_lift r p).mono (Rank.le_succ r)))⟩
+
 /-- The invariant state at the knowledge `G`: the floored interpretation of the bodies. -/
-abbrev floorInvGS (G : C → IProp GF) : InvGS GF := ⟨floorInterp body G⟩
+abbrev floorInvGS (G : C → IProp GF) [ReadsNative (body G)] : InvGS GF := ⟨floorInterp body G⟩
 
 /-- A body that fits at the successor of its rank is its own floor there. -/
 theorem floorInterp_of_fits {G : C → IProp GF} {r : GF.I} {u : GF.U (Carrier (GRes GF.G) GF.F r)}
@@ -135,32 +142,36 @@ theorem knownAt_coind_map {C' : Type _} (ι : C' → C) {X : C' → IProp GF}
 
 variable (A) in
 /-- The family of claims `A` is at the rank `b`: its decoder at every knowledge is the floored
-interpretation of bodies (`floorInvGS`), and at a knowledge that fits at `b` the bodies fit at
-`b`. -/
+interpretation of bodies that read a native label as its lift (`floorInvGS`), and at a knowledge
+that fits at `b` the body of a label of rank `r` with `b ≤ Rank.succ r` fits at `Rank.succ r`.
+-/
 structure AtLevel (b : GF.I) where
-  /-- The bodies of the names at a knowledge. -/
+  /-- The bodies of the labels at a knowledge. -/
   body : (C → IProp GF) → (r : GF.I) → GF.U (Carrier (GRes GF.G) GF.F r) → IProp GF
+  /-- The bodies read a native label as its lift. -/
+  [readsNative : ∀ G, ReadsNative (body G)]
   /-- The decoder at a knowledge floors the bodies. -/
   dec_eq : ∀ G, A.dec G = (floorInvGS body G).toDecGS
-  /-- At a knowledge that fits at `b`, the bodies fit at `b`. -/
-  fits_body : ∀ G, FitsAll b G → ∀ r u, Fits b (body G r u)
+  /-- At a knowledge that fits at `b`, the body of a label of rank `r` with `b ≤ Rank.succ r`
+  fits at `Rank.succ r`. -/
+  fits_body : ∀ G, FitsAll b G → ∀ r u, b ≤ Rank.succ r → Fits (Rank.succ r) (body G r u)
 
 omit [Crash Expr State Event Val] in
 /-- **The floors disappear at a knowledge that fits.** At a knowledge that fits at the rank `b`,
-a family of claims at `b` reads a name of rank `r` with `b ≤ Rank.succ r` by its body. -/
+a family of claims at `b` reads a label of rank `r` with `b ≤ Rank.succ r` by its body. -/
 theorem AtLevel.dec_of_fits (hA : A.AtLevel b) (hG : FitsAll b G) {r : GF.I}
     {u : GF.U (Carrier (GRes GF.G) GF.F r)} (hr : b ≤ Rank.succ r) :
-    (A.dec G).dec ⟨r, .inr u⟩ = hA.body G r u := by
+    (A.dec G).dec ⟨r, u⟩ = hA.body G r u := by
   rw [hA.dec_eq]
-  exact floorInterp_of_fits hA.body ((hA.fits_body _ hG r u).mono hr)
+  exact floorInterp_of_fits hA.body (hA.fits_body _ hG r u hr)
 
 /-- **The floors disappear at what is known.** At what is known at the rank `b`, a family of
-claims at `b` reads a name of rank `r` with `b ≤ Rank.succ r` by its body. -/
+claims at `b` reads a label of rank `r` with `b ≤ Rank.succ r` by its body. -/
 theorem AtLevel.dec_knownAt (hA : A.AtLevel b) {r : GF.I}
     {u : GF.U (Carrier (GRes GF.G) GF.F r)} (hr : b ≤ Rank.succ r) :
-    (A.dec (A.knownAt b s J)).dec ⟨r, .inr u⟩ = hA.body (A.knownAt b s J) r u := by
+    (A.dec (A.knownAt b s J)).dec ⟨r, u⟩ = hA.body (A.knownAt b s J) r u := by
   rw [hA.dec_eq]
-  exact floorInterp_of_fits hA.body ((hA.fits_body _ fits_knownAt r u).mono hr)
+  exact floorInterp_of_fits hA.body (hA.fits_body _ fits_knownAt r u hr)
 
 end lwp.Claims
 

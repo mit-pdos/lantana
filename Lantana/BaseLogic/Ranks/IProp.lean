@@ -12,7 +12,8 @@ public import Lantana.BaseLogic.Ranks.OrdinalRank
 /-! # The propositions of Lantana
 
 A world signature `GF` fixes the cameras of the first-order ghost state, the ghost state at the
-ranks with the registry of invariants among its components, and the application labels; its
+ranks with the registry of invariants among its components, and the labels of the registry, with
+a native label for every raw predicate; its
 ranks `GF.I` are the ordinals, one universe below the cameras
 (`Lantana/BaseLogic/Ranks/OrdinalRank.lean`). `IProp GF` is the type of propositions of the
 tower of worlds at that signature (`no-step-index/README.md`), whose base is the ghost resource
@@ -33,21 +34,23 @@ open Iris NoStepIndex
 universe u v
 
 /-- A world signature: the cameras of the first-order ghost state, the ghost state at the ranks,
-the application labels, and the registry of invariants in the ghost state. Its ranks are the
-ordinals `Ordinals.Ordinal.{u}` (`WorldSig.I`), and the rest is one universe above them. -/
+the labels, with a native label for every raw predicate, and the registry of invariants in the
+ghost state. Its ranks are the ordinals `Ordinals.Ordinal.{u}` (`WorldSig.I`), and the rest is
+one universe above them. -/
 structure WorldSig where
   /-- The cameras of the first-order ghost state, in the base of the tower. -/
   G : Ghost.GSig.{u + 1}
   /-- The ghost state at each rank, over the propositions of lower rank. -/
   F : Type (u + 1) → Type (u + 1)
   [ucmra : ∀ X, UCMRA (F X)]
-  /-- The application labels, over the raw predicates of a rank. -/
+  /-- The labels, over the raw predicates of a rank. -/
   U : Type (u + 1) → Type (u + 1)
-  /-- The registry of invariants, over the native labels and the labels `U` (`WithNative U`), is
-  a component of the ghost state. -/
-  [invIn : InvIn F (WithNative U)]
+  /-- A native label for every raw predicate. -/
+  [nativeLabel : NativeLabel U]
+  /-- The registry of invariants, over the labels `U`, is a component of the ghost state. -/
+  [invIn : InvIn F U]
 
-attribute [instance] WorldSig.ucmra WorldSig.invIn
+attribute [instance] WorldSig.ucmra WorldSig.nativeLabel WorldSig.invIn
 
 /-- The ranks of a world: the ordinals. -/
 abbrev WorldSig.I (_GF : WorldSig.{u}) : Type (u + 1) := Ordinals.Ordinal.{u}

@@ -11,14 +11,14 @@ public import Lantana.BaseLogic.Ranks.Names
 /-! # The claims of a world
 
 A development declares once the claims about `lWP` that its world `GF` stores, at a rank `b`
-(`lwp.WorldClaims`): the bodies of the names at a knowledge, the claims at every decoder, and the
-fit of the bodies at `b`. The library gives the decoder at a knowledge (`dec`, the bodies under
-floors), the family (`family`, `atLevel`), what is known at `b` (`known`, `fits_known`,
-`known_consistent`), the invariant state there (`invGS`), the content of a name (`dec_label`,
-`Global.dec_label`, `dec_label_known`, `body_stored`), introduction and coinduction
-(`known_intro`, `known_coind`, `known_coind_map`) and the run rules (`known_lwp`,
-`known_lwp_run`). Claims at a rank are a floor of the validity, which runs over every name of the
-world. -/
+(`lwp.WorldClaims`): the bodies of the labels at a knowledge, which read a native label as its
+lift, the claims at every decoder, and the fit of the bodies at a knowledge that fits at `b`. The
+library gives the decoder at a knowledge (`dec`, the bodies under floors), the family (`family`,
+`atLevel`), what is known at `b` (`known`, `fits_known`, `known_consistent`), the invariant state
+there (`invGS`), the content of a label (`dec_label`, `Global.dec_label`, `dec_label_known`,
+`body_stored`), introduction and coinduction (`known_intro`, `known_coind`, `known_coind_map`)
+and the run rules (`known_lwp`, `known_lwp_run`). Claims at a rank are a floor of the validity,
+which runs over every name of the world. -/
 
 @[expose] public noncomputable section
 
@@ -29,18 +29,23 @@ open Iris.ProgramLogic (ToVal Language EvContext)
 
 universe u
 
-/-- The claims of the world `GF` at the rank `b`, indexed by `C`: the body of a name of rank `r`
-at a knowledge, the claims at every decoder of a knowledge, and the fit of the bodies at `b` at a
-knowledge that fits at `b`. -/
+/-- The claims of the world `GF` at the rank `b`, indexed by `C`: the body of a label of rank `r`
+at a knowledge, which reads a native label as its lift, the claims at every decoder of a
+knowledge, and the fit of the bodies at a knowledge that fits at `b`. -/
 structure lwp.WorldClaims (Expr Val : Type) [ToVal Expr Val] (GF : WorldSig.{u}) (C : Type _)
     (b : GF.I) where
-  /-- The body of a name at a knowledge. -/
-  body : (C → IProp GF) → (r : GF.I) → GF.NameAt r → IProp GF
+  /-- The body of a label at a knowledge. -/
+  body : (C → IProp GF) → (r : GF.I) → GF.LabelAt r → IProp GF
+  /-- The body reads a native label as its lift. -/
+  [readsNative : ∀ G, ReadsNative (body G)]
   /-- The claims, at every decoder of a knowledge. -/
   claims : ((C → IProp GF) → DecGS (IProp GF) GF.Labels) →
     lwp.Claims Expr Val (IProp GF) GF.Labels C
-  /-- At a knowledge that fits at `b`, the bodies fit at `b`. -/
-  fits_body : ∀ G, FitsAll b G → ∀ r u, Fits b (body G r u)
+  /-- At a knowledge that fits at `b`, the body of a label of rank `r` with `b ≤ Rank.succ r`
+  fits at `Rank.succ r`. -/
+  fits_body : ∀ G, FitsAll b G → ∀ r u, b ≤ Rank.succ r → Fits (Rank.succ r) (body G r u)
+
+attribute [instance] lwp.WorldClaims.readsNative
 
 namespace lwp.WorldClaims
 
@@ -51,7 +56,7 @@ section Decoder
 variable {Expr Val : Type} [ToVal Expr Val] {GF : WorldSig.{u}} {C : Type _} {b : GF.I}
   (W : lwp.WorldClaims Expr Val GF C b)
 
-/-- The decoder at a knowledge: the body of a name of rank `r`, floored at `Rank.succ r`. -/
+/-- The decoder at a knowledge: the body of a label of rank `r`, floored at `Rank.succ r`. -/
 abbrev dec (G : C → IProp GF) : DecGS (IProp GF) GF.Labels :=
   (floorInvGS W.body G).toDecGS
 
@@ -59,9 +64,9 @@ abbrev dec (G : C → IProp GF) : DecGS (IProp GF) GF.Labels :=
 abbrev family : lwp.Claims Expr Val (IProp GF) GF.Labels C :=
   { W.claims W.dec with dec := W.dec }
 
-/-- The decoder at a knowledge reads the label of a name as its body, floored at the successor
-of the rank of the name. -/
-theorem dec_label (G : C → IProp GF) (r : GF.I) (u : GF.NameAt r) :
+/-- The decoder at a knowledge reads a label as its body, floored at the successor of the rank of
+the label. -/
+theorem dec_label (G : C → IProp GF) (r : GF.I) (u : GF.LabelAt r) :
     (W.dec G).dec (GF.label r u) = floor (Rank.succ r) (W.body G r u) :=
   rfl
 
@@ -97,7 +102,7 @@ abbrev Global (s : Stuckness) (J : lwp.CallSpec Expr Val GF) (G : C → IProp GF
   Lattice.Generated (W.family.validAt b s J) G
 
 variable {W} {s : Stuckness} {J J' : lwp.CallSpec Expr Val GF} {G : C → IProp GF}
-  {c : C} {r : GF.I} {u : GF.NameAt r}
+  {c : C} {r : GF.I} {u : GF.LabelAt r}
 
 /-- **What is known fits at the rank `b`.** -/
 theorem fits_known : FitsAll b (W.known s J) :=
@@ -112,21 +117,21 @@ theorem known_consistent : W.family.Consistent s J (W.known s J) :=
 theorem Global.fits (hG : W.Global s J G) : FitsAll b G :=
   lwp.Claims.fits_generated_validAt hG
 
-/-- **The content of a name at a global knowledge.** A name of rank `r` with `b ≤ Rank.succ r`
-is read as its body. -/
+/-- **The content of a label at a global knowledge.** A label of rank `r` with
+`b ≤ Rank.succ r` is read as its body. -/
 theorem Global.dec_label (hG : W.Global s J G) (hr : b ≤ Rank.succ r) :
     (W.dec G).dec (GF.label r u) = W.body G r u :=
   W.atLevel.dec_of_fits hG.fits hr
 
-/-- **The content of a name at what is known.** A name of rank `r` with `b ≤ Rank.succ r` is
+/-- **The content of a label at what is known.** A label of rank `r` with `b ≤ Rank.succ r` is
 read as its body. -/
 theorem dec_label_known (hr : b ≤ Rank.succ r) :
     (W.dec (W.known s J)).dec (GF.label r u) = W.body (W.known s J) r u :=
   W.atLevel.dec_knownAt hr
 
 variable (W) in
-/-- At what is known, the body of a name of rank `r` with `b ≤ Rank.succ r` is stored under the
-label of the name. -/
+/-- At what is known, the body of a label of rank `r` with `b ≤ Rank.succ r` is stored under the
+label. -/
 instance body_stored [h : RankLe b (Rank.succ r)] :
     Stored (D := W.dec (W.known s J)) (W.body (W.known s J) r u) (GF.label r u) :=
   Stored.mk (D := W.dec (W.known s J)) (dec_label_known h.le)

@@ -428,7 +428,8 @@ a world takes the world (`fupd_soundness_emp W`).
     structure WorldSig where
       G : Ghost.GSig                   the cameras of the first-order ghost state
       F : Type _ → Type _              the ghost state at each rank, with [ucmra]
-      U : Type _ → Type _              the application labels
+      U : Type _ → Type _              the labels
+      [nativeLabel : NativeLabel U]    a native label for every raw predicate
       [invIn : InvIn F U]              the registry of invariants over U is in F
 
     abbrev WorldSig.I (GF : WorldSig.{u}) := Ordinals.Ordinal.{u}
@@ -446,13 +447,15 @@ layer on the tower are these ranks: the order of levels of a rank order and the 
 ordinals are one instance (checked in `Lantana/BaseLogic/Ranks/Level.lean`).
 
 A closed world is built from what depends on the program proof
-(`Lantana/BaseLogic/Ranks/ClosedWorld.lean`): `WorldSig.closedWith G N` takes the cameras `G`
-and the type `N` of the names of the stored claims, the same names at every rank, and gives
-the registry over them; `WorldSig.closed G` is the case of no name, with the empty
-interpretation as its invariant state. A camera of `G` is found at the world by instance. The
-words of a world for its names are `GF.NameAt r`, `GF.Labels` and `GF.label r u`
-(`Lantana/BaseLogic/Ranks/Names.lean`); at a closed world a name is written as the element of
-`N` it is.
+(`Lantana/BaseLogic/Ranks/ClosedWorld.lean`): `WorldSig.withLabels G U` takes the cameras `G`
+and a family `U` of labels with native labels and gives the registry over them;
+`WorldSig.closedWith G N` is the case of the names `N` of the stored claims beside the native
+labels, the same names at every rank (`WithNative`), and `WorldSig.closed G` the case of native
+labels only (`NoNames`), with the interpretation that reads them as their lift as its invariant
+state. A camera of `G` is found at the world by instance. The words of a world for its labels
+are `GF.LabelAt r`, `GF.Labels` and `GF.label r u` (`Lantana/BaseLogic/Ranks/Names.lean`); at a
+closed world with names a name is written as the element of `N` it is, and an interpretation of
+the names is one of the labels (`WorldSig.closedWith.interp`).
 
 **A system verified in the library is written at one world.** A language and its rules are
 over the interface (HeapLang's, ToyMach's: they are common, and read at any model). A
@@ -478,9 +481,10 @@ On the tower, a development declares the claims of its world once, at its instan
 (`Lantana/ProgramLogic/Combined/WorldClaims.lean`):
 
     structure lwp.WorldClaims Expr Val GF C (b : GF.I)
-      body       the body of a name of rank r at a knowledge
+      body       the body of a label of rank r at a knowledge, reading a native label as its lift
       claims     the family of claims, at every decoder of a knowledge
-      fits_body  at a knowledge that fits at b, the bodies fit at b
+      fits_body  at a knowledge that fits at b, the body of a label of rank r with
+                 b ≤ Rank.succ r fits at Rank.succ r
 
 The library gives from it, each as an instance of §6: the decoder at every knowledge (`dec`,
 the bodies under floors), the family and its `AtLevel` (`family`, `atLevel`), what is known at
@@ -497,9 +501,9 @@ way (`LantanaTest/Foundations/CallbackTower.lean`), with both closings (`safety`
 
     abbrev cbW : WorldSig.{1} := WorldSig.closedWith (exG Empty) Loc
     def cbClaims : lwp.WorldClaims Exp Val cbW Call (Rank.succ Rank.zero) where
-      body G _ l := cell G l
+      body G := WorldSig.closedWith.interp fun _ l => cell G l
       claims := tasks
-      fits_body _ hG _ l := fits_cell hG l
+      fits_body _ hG _ u hr := WorldSig.closedWith.fits_interp (fun l => (fits_cell hG l).mono hr) u
     instance invGS : InvGS cbW := cbClaims.invGS .NotStuck ∅
 
 What is left to the client is the bodies, their fit, and the validity of the claims.
