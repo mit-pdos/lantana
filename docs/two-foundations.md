@@ -116,7 +116,7 @@ propositions that fit at `r` and the meanings of its names.
 ### What it gives alone: ghost state
 
 Ghost state is general: saved propositions and invariants are two libraries of it, and neither
-is built into the world. The example to read is `Examples/Model/Foundations/Storage.lean` (97
+is built into the world. The example to read is `Examples/Model/Foundations/Storage.lean` (89
 lines).
 
 **Ownership** (`Model/Logic/Own.lean`, `Model/Ghost/`). A library does not choose the algebra of
@@ -265,7 +265,7 @@ This is order theory. It needs no rank, no logic and no program.
 
 ### The key concepts
 
-All of it is in `Model/Knowledge/Knowledge.lean` (157 lines). Take a complete lattice `L` of
+All of it is in `Model/Knowledge/Knowledge.lean` (115 lines). Take a complete lattice `L` of
 knowledges (in the logic, the families `C → PROP` over a type `C` of *claims*) and **any** map
 `V : L → L`. No law is assumed of `V`.
 
@@ -465,7 +465,7 @@ Put the two side by side.
   the meaning when it is recursive?
 - Knowledge: `known V` is a meaning for recursive claims. But does it fit anywhere?
 
-The bridge is one theorem (`Model/Combined/Support.lean`, 128 lines).
+The bridge is one theorem (`Model/Combined/Support.lean`, 98 lines).
 
 > If `V` preserves fitting at `b`, that is, if it maps the knowledges whose claims all fit at `b`
 > to knowledges of that kind, then every generated knowledge fits at `b`, and so does `known V`
@@ -892,7 +892,7 @@ A claim returned by a claim is replaced by a second move, after the run
 
 ## 6. What to expect from the code
 
-**Size.** 123 files and about 23,000 lines of Lean 4, with no `sorry` and no axiom beyond
+**Size.** 136 files and about 21,300 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
 `no-step-index/`, builds the package and checks this for every declaration of the package; it
 also checks the layering and the declarations cited in the documents. The README lists the main
@@ -900,10 +900,10 @@ theorems for the reader.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
-| `Model/` | 40 | 6,900 | the logic, the tower, ghost state, knowledge, and the libraries on them. It has no notion of a program. |
-| `ProgramLogic/` | 22 | 5,900 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the formula language above the combination. It is general in the language. |
-| `HeapLang/` | 8 | 1,300 | the instance. |
-| `Examples/` | 52 | 8,900 | tests, more than a third of the code. |
+| `Model/` | 40 | 6,000 | the logic, the tower, ghost state, knowledge, and the libraries on them. It has no notion of a program. |
+| `ProgramLogic/` | 24 | 5,400 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the formula language above the combination. It is general in the language. |
+| `HeapLang/` | 7 | 1,100 | the instance. |
+| `Examples/` | 64 | 8,800 | tests, more than a third of the code. |
 
 `NoStepIndex/Theory.lean` imports the theory, in the order of this document; it is the entry of
 the library, and `NoStepIndex.lean` adds every example.
@@ -918,8 +918,8 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `ProgramLogic/Formula/` |
 
-Of the 70 modules of the theory, 33 use neither foundation, 19 ranks alone, 10 knowledge alone,
-and only 8 both, six of them the formula language. Two consequences are worth noticing. The
+Of the 71 modules of the theory, 33 use neither foundation, 18 ranks alone, 11 knowledge alone,
+and only 9 both, seven of them the formula language. Two consequences are worth noticing. The
 weakest precondition and its adequacy (`ProgramLogic/Judgment/`) use neither. They are written
 against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two models, the
 tower and the flat world, and adequacy holds at any world with a registry, from a proposition
@@ -930,32 +930,32 @@ valid base (`initial_ownBase` on the tower, `Flat.initial_ownB`), so HeapLang on
 instances. Ownership through a component (`Model/Logic/Own.lean`) is in the logic too; the tower
 only says where each component fits.
 
-**What is important.** The 23 files that the review guide marks ★ carry the design, about
-5,100 lines, a fifth of the package.
+**What is important.** The 28 files that the review guide marks ★ carry the design, about
+5,200 lines, a quarter of the package.
 In reading order:
 
 | File | Lines | Read |
 |---|---|---|
-| `Model/Tower/World.lean` | 365 | the docstring and `World` |
-| `Model/Tower/Fits.lean` | 358 | `Fits`, `Fits.iff_exists_lift`, `lift_repr` |
-| `Model/Ghost/Labels.lean` | 134 | `dec`, `Stratified`, `storable_iff` |
-| `Model/Ghost/Saved.lean` | 201 | `savedProp_alloc`, `savedProp_agree` |
-| `Model/InvTower/Invariants.lean` | 270 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
+| `Model/Tower/World.lean` | 322 | the docstring and `World` |
+| `Model/Tower/Fits.lean` | 317 | `Fits`, `Fits.iff_exists_lift`, `lift_repr` |
+| `Model/Ghost/Labels.lean` | 120 | `dec`, `Stratified`, `storable_iff` |
+| `Model/Ghost/Saved.lean` | 172 | `savedProp_alloc`, `savedProp_agree` |
+| `Model/InvTower/Invariants.lean` | 240 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
 | `Model/InvTower/Below.lean` | 178 | `below`, `DecBelow`, `fits_wsat` |
-| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 229 | the first whole; then `known_intro`, `known_fix` |
+| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 172 | the first whole; then `known_intro`, `known_fix` |
 | `Model/Knowledge/Cut.lean` | 63 | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
-| `Model/Combined/Support.lean` | 128 | whole |
+| `Model/Combined/Support.lean` | 98 | whole |
 | `ProgramLogic/Judgment/CallSpec.lean` | 235 | `CallSpec`, its laws and its order |
 | `ProgramLogic/Judgment/Closure.lean` | 331 | `wpStep`, from `wpPre`, and `wpClo` |
-| `ProgramLogic/Judgment/Judgment.lean` | 532 | `gwp`, `gwp_cofix` |
-| `ProgramLogic/Coinduction/GPaco.lean` | 338 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
-| `ProgramLogic/Judgment/Call.lean` | 118 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
-| `ProgramLogic/Knowledge/Claims.lean` | 439 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
-| `ProgramLogic/Combined/AtLevel.lean` | 131 | `Claims.AtLevel.fits_known`, by `fits_wpStep` |
+| `ProgramLogic/Judgment/Judgment.lean` | 421 | `gwp`, `gwp_cofix` |
+| `ProgramLogic/Coinduction/GPaco.lean` | 361 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
+| `ProgramLogic/Judgment/Call.lean` | 128 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
+| `ProgramLogic/Knowledge/Claims.lean` | 353 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
+| `ProgramLogic/Combined/AtLevel.lean` | 107 | `Claims.AtLevel.fits_known`, by `fits_wpStep` |
 | `ProgramLogic/Formula/Syntax.lean` | 229 | the layer above (§5): `Level.eval`, `Level.reduce`, `Level.read_call`, `Level.fits_eval` |
-| `ProgramLogic/Formula/Formula.lean`, `Code.lean` | 649 | `Level.known`, `Level.run`; `Encoded` |
-| `HeapLang/Adequacy.lean` | 87 | `pwp_adequacy_heap`: what a closed theorem says |
-| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 1,167 | each foundation alone, then the two together |
+| `ProgramLogic/Formula/Formula.lean`, `Code.lean` | 288 | `Level.known`, `Level.run`; `Encoded` |
+| `HeapLang/Adequacy.lean` | 81 | `pwp_adequacy_heap`: what a closed theorem says |
+| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 944 | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
 files.
@@ -986,8 +986,8 @@ rules are the position table of §5. Then
 `Examples/ProgramLogic/Modules/`: `Contracts.lean`, `Registration.lean`, `Application.lean`, and
 the queue that implements them, `Queue.lean` and `QueueRegistration.lean`.
 
-**What the examples are.** Each tests one mechanism, from facts about lattices in fifty lines to
-a task queue on a spin lock (`Examples/ProgramLogic/Modules/QueueLibrary/`). A closed program
+**What the examples are.** Each tests one mechanism, from facts about lattices in under fifty lines
+to a task queue on a spin lock (`Examples/ProgramLogic/Modules/QueueLibrary/`). A closed program
 ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_heap`,
 `twp_total_heap`), such as `Foundations.CallbackTower.demo_safe`.
 
