@@ -39,10 +39,10 @@ example : (Rank.succ (Rank.succ 2) : OneGF.I) = 4 := by
 example : (Rank.succ 2 : OneGF.I) < 4 ∧ ¬(5 : OneGF.I) ≤ 4 ∧ (Rank.zero : OneGF.I) ≠ 1 := by
   rank_decide
 
-example : Rank.max Rank.zero Rank.zero < (Rank.succ (Rank.succ Rank.zero) : OneGF.I) := by
+example : max Rank.zero Rank.zero < (Rank.succ (Rank.succ Rank.zero) : OneGF.I) := by
   rank_decide
 
-example : (Rank.max 3 (Rank.succ 2) : OneGF.I) = 3 ∧ (1 + 2 : OneGF.I) = max 3 0 := by
+example : (max 3 (Rank.succ 2) : OneGF.I) = 3 ∧ (1 + 2 : OneGF.I) = max 3 0 := by
   rank_decide
 
 /-- A maximum of numerals is computed by instance search; the ranks found are compared by
@@ -107,7 +107,7 @@ example (φ : Prop) (hφ : φ) : φ := by
 /-- The closed world of `oneCamera` with the naturals as names at every rank. -/
 noncomputable abbrev NatGF : WorldSig.{0} := WorldSig.closedWith oneCamera Nat
 
-example : (Rank.succ 2 : NatGF.I) < 4 ∧ (Rank.max 3 (Rank.succ 2) : NatGF.I) = 3 := by
+example : (Rank.succ 2 : NatGF.I) < 4 ∧ (max 3 (Rank.succ 2) : NatGF.I) = 3 := by
   rank_decide
 
 example (P Q : IProp NatGF) [HasRank P 1] [HasRank Q 3] : HasRank iprop(P ∗ Q) 3 := inferInstance

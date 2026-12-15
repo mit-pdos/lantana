@@ -181,7 +181,7 @@ end MonoCell
 /-- A registration of the mono cell (rank one) is not above the invariants of the lock (rank
 `succ r`). -/
 theorem rankEq_max_one_succ {I : Type _} [Rank I] (r : I) :
-    RankEq (Rank.max (Rank.succ Rank.zero) (Rank.succ r)) (Rank.succ r) := by
+    RankEq (max (Rank.succ Rank.zero) (Rank.succ r)) (Rank.succ r) := by
   refine ⟨?_⟩
   rcases Rank.lt_or_eq_of_le (Rank.zero_le r) with h | h
   · exact Rank.max_of_lt (Rank.succ_lt_succ_iff.mpr h)

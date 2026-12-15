@@ -109,9 +109,9 @@ example {r : GF.I} [HasRank R r] [∀ s, [RankLe r s] → IntoGuarAt s R G₁] [
   IntoGuarAt.into_guar
 
 omit [InvGS GF] in
-/-- `A ∗ A'` at the rank `Rank.max Rank.zero Rank.zero`, which is not normalised. -/
+/-- `A ∗ A'` at the rank `max Rank.zero Rank.zero`, which is not normalised. -/
 theorem sep_max_zero (A A' : IProp GF) [HasRank A Rank.zero] [HasRank A' Rank.zero] :
-    HasRank iprop(A ∗ A') (Rank.max (Rank.zero : GF.I) Rank.zero) :=
+    HasRank iprop(A ∗ A') (max (Rank.zero : GF.I) Rank.zero) :=
   ⟨HasRank.fits_of_le (Rank.le_max_left _ _)⟩
 
 /-- A goal rank that is not normalised, from an instance that instance search does not find. -/

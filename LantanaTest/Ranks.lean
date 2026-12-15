@@ -19,10 +19,10 @@ variable {GF : WorldSig} [InvGS GF] {N : Namespace} {r s : GF.I}
 
 /-! ## Two spellings of the ranks -/
 
-example : (Rank.zero : GF.I) = 0 ∧ Rank.succ r = r + 1 ∧ Rank.max r s = max r s :=
+example : (Rank.zero : GF.I) = 0 ∧ Rank.succ r = r + 1 ∧ max r s = max r s :=
   ⟨Rank.zero_eq_zero, Rank.succ_eq_add_one r, Rank.max_eq_max r s⟩
 
-example : Rank.succ (Rank.max r Rank.zero) = max r 0 + 1 := by simp
+example : Rank.succ (max r Rank.zero) = max r 0 + 1 := by simp
 
 /-! ## Ranks found by instance search -/
 
@@ -45,7 +45,7 @@ example (P : IProp GF) [HasRank P (r + 1)] : FitsBelow (Rank.succ (Rank.succ (r 
   inferInstance
 
 example : RankLe (Rank.succ r) (r + 2) ∧ RankLe (max r 1) (max (max r 1) s + 1) ∧
-    RankLe (0 : GF.I) r ∧ RankLe (Rank.max 3 1 : GF.I) (max r 2 + 3) :=
+    RankLe (0 : GF.I) r ∧ RankLe (max 3 1 : GF.I) (max r 2 + 3) :=
   ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩
 
 example : True := by
@@ -57,7 +57,7 @@ example : True := by
 
 /-- Finite ranks, at a world that is a variable. -/
 example : (Rank.succ (Rank.succ 2) : GF.I) = 4 ∧ (Rank.succ 2 : GF.I) < 4 ∧
-    max (1 : GF.I) 3 = 1 + 2 ∧ ¬(5 : GF.I) ≤ Rank.max 4 0 := by
+    max (1 : GF.I) 3 = 1 + 2 ∧ ¬(5 : GF.I) ≤ max 4 0 := by
   rank_decide
 
 /-- Ranks above a common rank. -/
