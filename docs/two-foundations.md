@@ -742,12 +742,12 @@ decoder reads as the body of the lock, of any family, with the handle `invAt N r
 is proved for any family of claims whose decoder reads such a label as the body of the lock over
 the queue's content at every global knowledge (`QueueLibrary.TaskQueue.Layout`, its field
 `read`; `QueueLibrary.TaskQueue.Layout.submitG`, `QueueLibrary.TaskQueue.Layout.worker`,
-`QueueLibrary.TaskQueue.init`; `Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`). In the formula world the label is
-the formula of a code: the body is written once with the constructors of codes
-(`Modules.Queue.bodyCode`), and the equation of the layout is the reading of the code at its own
-rank followed by its field `read` (`Modules.Queue.layout`, by `Level.interp_self` and
-`Encoded.read`; `Examples/ProgramLogic/Modules/Queue.lean`). No label appears in the contracts of
-the queue.
+`QueueLibrary.TaskQueue.init`; `Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`). In
+the formula world the label is the formula of a code: the body is written once with the
+constructors of codes (`Modules.Queue.bodyCode`), and the equation of the layout is the reading
+of the code at its own rank followed by its field `read` (`Modules.Queue.layout`, by
+`Level.interp_self` and `Encoded.read`; `Examples/ProgramLogic/Modules/Queue.lean`). No label
+appears in the contracts of the queue.
 
 A library writes a contract once, as a code, and its users work with the meaning.
 
