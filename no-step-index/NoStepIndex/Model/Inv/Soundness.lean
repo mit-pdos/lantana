@@ -49,10 +49,7 @@ theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
       pure_forall.2
   unfold fupd at h ⊢
   iintro H HE
-  ihave %hφ := h $$ [H HE]
-  · isplitl [H]
-    · iexact H
-    · iexact HE
+  ihave %hφ := h $$ [$H $HE]
   icases HE with ⟨HW, HE⟩
   imodintro
   isplitl [HW]
@@ -82,10 +79,7 @@ theorem fupd_soundness_of_holds {S E : NSet Nm} {d : K → Pred M} {P : Pred M} 
     ihave Hw := wsat_of_pend (d := d) $$ Hp
     ihave Hu := h' $$ HP
     iapply bupd_pure
-    imod Hu $$ [Hw HE] with ⟨_, _, %hφ⟩
-    · isplitl [Hw]
-      · iexact Hw
-      · iexact HE
+    imod Hu $$ [$Hw $HE] with ⟨_, _, %hφ⟩
     imodintro
     ipureintro
     exact hφ

@@ -21,7 +21,7 @@ open Iris Iris.BI ORA Pred
 
 universe w u v
 
-section
+section Base
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
@@ -48,11 +48,11 @@ theorem fits_ownBaseIn (r : I) (a : A) : Fits r (ownBaseIn a : IProp I B GF) :=
 instance HasRank.ownBaseIn (a : A) : HasRank (ownBaseIn a : IProp I B GF) Rank.zero :=
   HasRank.ownM_base _
 
-end
+end Base
 
 /-! ## A base that is a product -/
 
-section
+section Product
 variable {I : Type u} [Rank I] {B₁ B₂ : Type v} [UCMRA B₁] [UCMRA B₂]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)]
 
@@ -65,7 +65,7 @@ theorem ownBase_pair (a : B₁) (b : B₂) :
   rw [e]
   exact ownOf_op
 
-end
+end Product
 
 end NoStepIndex
 

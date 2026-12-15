@@ -36,7 +36,6 @@ abbrev IProp (I : Type u) [Rank I] (B : Type v) [UCMRA B] (GF : Type (max u v) �
     [∀ X, UCMRA (GF X)] : Type (max u v) :=
   Pred (World I B GF)
 
-section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
@@ -361,8 +360,6 @@ theorem not_fits_of_point {a : GF (Carrier B GF r)} (h : P.holds (World.point r 
     (hu : ¬P.holds unit) : ¬Fits r P := fun hF =>
   hu (hF _ _ (P.holds_valid h) unit_valid
     (by rw [World.proj_point_of_not_lt Std.lt_irrefl, proj_unit]) h)
-
-end
 
 end NoStepIndex
 

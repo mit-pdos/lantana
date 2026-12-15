@@ -24,7 +24,6 @@ open Iris Iris.BI ORA
 
 universe u v
 
-section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
@@ -75,8 +74,6 @@ theorem fits_gfp (hmono : Lattice.Monotone F)
 theorem fits_lfp (hmono : Lattice.Monotone F)
     (hF : ∀ X, (∀ a, Fits r (X a)) → ∀ a, Fits r (F X a)) (a : A) : Fits r (Lattice.lfp F a) :=
   fits_lfp_of (fun _ => True) hmono (fun X hX a _ => hF X (fun a => hX a trivial) a) trivial
-
-end
 
 end NoStepIndex
 

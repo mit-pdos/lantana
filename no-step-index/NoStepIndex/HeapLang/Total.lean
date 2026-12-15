@@ -112,7 +112,7 @@ theorem twp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
 /-- Sequencing, for `twp`: `e₁; e₂` runs `e₁` to a value, which is dropped, then `e₂` (`twp_bind`,
 then the two pure steps of the sequence). -/
 theorem twp_seq : twp S d E e₁ (fun _ => twp S d E e₂ Φ) ⊢ twp S d E hl(&e₁; &e₂) Φ := by
-  haveI := ((Reshape.base (e := e₁)).item (Ki := .appR hl(λ _, &e₂))).context
+  haveI := ((Reshape.base (e := e₁)).item (.appR hl(λ _, &e₂))).context
   refine Entails.trans (twp_mono fun v => ?_) (twp_bind (fun x => ECtxItem.fill (.appR _) x))
   simp only [ECtxItem.fill]
   refine Entails.trans ?_ (twp_pure_reshape trivial)

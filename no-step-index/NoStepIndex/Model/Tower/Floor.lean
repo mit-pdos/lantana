@@ -30,7 +30,6 @@ open Iris Iris.BI ORA
 
 universe u v
 
-section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
@@ -70,8 +69,6 @@ theorem floor_of_fits (hP : Fits s P) : floor s P = P := lift_repr hP
 at `s` are the fixed points of the floor. -/
 theorem Fits.iff_floor_eq : Fits s P ↔ floor s P = P :=
   ⟨floor_of_fits, fun h => h ▸ fits_floor⟩
-
-end
 
 end NoStepIndex
 

@@ -44,7 +44,7 @@ class Reshape (e : Exp) (ctx : outParam (Exp → Exp)) (r : outParam Exp) : Prop
   fill_eq : ctx r = e
 
 /-- Extend a decomposition by one evaluation-context item. -/
-theorem Reshape.item {Ki : ECtxItem} {e r : Exp} {ctx : Exp → Exp} (h : Reshape e ctx r) :
+theorem Reshape.item (Ki : ECtxItem) {e r : Exp} {ctx : Exp → Exp} (h : Reshape e ctx r) :
     Reshape (ECtxItem.fill Ki e) (fun x => ECtxItem.fill Ki (ctx x)) r :=
   ⟨context_comp (EctxLanguage.instContextFill [Ki]) h.context, by rw [h.fill_eq]⟩
 
@@ -59,75 +59,64 @@ variable {e r e₀ e₁ e₂ : Exp} {ctx : Exp → Exp} {v v₁ : Val} {op : Bin
 value, so the first argument in evaluation order that is not a value is entered. -/
 
 instance appR [h : Reshape e ctx r] :
-    Reshape (Exp.app e₁ e) (fun x => Exp.app e₁ (ctx x)) r := h.item (Ki := .appR e₁)
+    Reshape (Exp.app e₁ e) (fun x => Exp.app e₁ (ctx x)) r := h.item (.appR e₁)
 instance appL [h : Reshape e ctx r] :
-    Reshape (Exp.app e (ofVal v)) (fun x => Exp.app (ctx x) (ofVal v)) r :=
-  h.item (Ki := .appL v)
+    Reshape (Exp.app e (ofVal v)) (fun x => Exp.app (ctx x) (ofVal v)) r := h.item (.appL v)
 instance unOp [h : Reshape e ctx r] :
-    Reshape (Exp.unop uop e) (fun x => Exp.unop uop (ctx x)) r := h.item (Ki := .unOp uop)
+    Reshape (Exp.unop uop e) (fun x => Exp.unop uop (ctx x)) r := h.item (.unOp uop)
 instance binOpR [h : Reshape e ctx r] :
-    Reshape (Exp.binop op e₁ e) (fun x => Exp.binop op e₁ (ctx x)) r :=
-  h.item (Ki := .binOpR op e₁)
+    Reshape (Exp.binop op e₁ e) (fun x => Exp.binop op e₁ (ctx x)) r := h.item (.binOpR op e₁)
 instance binOpL [h : Reshape e ctx r] :
     Reshape (Exp.binop op e (ofVal v)) (fun x => Exp.binop op (ctx x) (ofVal v)) r :=
-  h.item (Ki := .binOpL op v)
+  h.item (.binOpL op v)
 instance if_ [h : Reshape e ctx r] :
-    Reshape (Exp.if e e₁ e₂) (fun x => Exp.if (ctx x) e₁ e₂) r := h.item (Ki := .if e₁ e₂)
+    Reshape (Exp.if e e₁ e₂) (fun x => Exp.if (ctx x) e₁ e₂) r := h.item (.if e₁ e₂)
 instance pairR [h : Reshape e ctx r] :
-    Reshape (Exp.pair e₁ e) (fun x => Exp.pair e₁ (ctx x)) r := h.item (Ki := .pairR e₁)
+    Reshape (Exp.pair e₁ e) (fun x => Exp.pair e₁ (ctx x)) r := h.item (.pairR e₁)
 instance pairL [h : Reshape e ctx r] :
-    Reshape (Exp.pair e (ofVal v)) (fun x => Exp.pair (ctx x) (ofVal v)) r :=
-  h.item (Ki := .pairL v)
-instance fst [h : Reshape e ctx r] : Reshape (Exp.fst e) (fun x => Exp.fst (ctx x)) r :=
-  h.item (Ki := .fst)
-instance snd [h : Reshape e ctx r] : Reshape (Exp.snd e) (fun x => Exp.snd (ctx x)) r :=
-  h.item (Ki := .snd)
+    Reshape (Exp.pair e (ofVal v)) (fun x => Exp.pair (ctx x) (ofVal v)) r := h.item (.pairL v)
+instance fst [h : Reshape e ctx r] : Reshape (Exp.fst e) (fun x => Exp.fst (ctx x)) r := h.item .fst
+instance snd [h : Reshape e ctx r] : Reshape (Exp.snd e) (fun x => Exp.snd (ctx x)) r := h.item .snd
 instance injL [h : Reshape e ctx r] : Reshape (Exp.injL e) (fun x => Exp.injL (ctx x)) r :=
-  h.item (Ki := .injL)
+  h.item .injL
 instance injR [h : Reshape e ctx r] : Reshape (Exp.injR e) (fun x => Exp.injR (ctx x)) r :=
-  h.item (Ki := .injR)
+  h.item .injR
 instance case [h : Reshape e ctx r] :
-    Reshape (Exp.case e e₁ e₂) (fun x => Exp.case (ctx x) e₁ e₂) r := h.item (Ki := .case e₁ e₂)
+    Reshape (Exp.case e e₁ e₂) (fun x => Exp.case (ctx x) e₁ e₂) r := h.item (.case e₁ e₂)
 instance allocNR [h : Reshape e ctx r] :
-    Reshape (Exp.allocN e₁ e) (fun x => Exp.allocN e₁ (ctx x)) r := h.item (Ki := .allocNR e₁)
+    Reshape (Exp.allocN e₁ e) (fun x => Exp.allocN e₁ (ctx x)) r := h.item (.allocNR e₁)
 instance allocNL [h : Reshape e ctx r] :
     Reshape (Exp.allocN e (ofVal v)) (fun x => Exp.allocN (ctx x) (ofVal v)) r :=
-  h.item (Ki := .allocNL v)
+  h.item (.allocNL v)
 instance free [h : Reshape e ctx r] : Reshape (Exp.free e) (fun x => Exp.free (ctx x)) r :=
-  h.item (Ki := .free)
+  h.item .free
 instance load [h : Reshape e ctx r] : Reshape (Exp.load e) (fun x => Exp.load (ctx x)) r :=
-  h.item (Ki := .load)
+  h.item .load
 instance storeR [h : Reshape e ctx r] :
-    Reshape (Exp.store e₁ e) (fun x => Exp.store e₁ (ctx x)) r := h.item (Ki := .storeR e₁)
+    Reshape (Exp.store e₁ e) (fun x => Exp.store e₁ (ctx x)) r := h.item (.storeR e₁)
 instance storeL [h : Reshape e ctx r] :
-    Reshape (Exp.store e (ofVal v)) (fun x => Exp.store (ctx x) (ofVal v)) r :=
-  h.item (Ki := .storeL v)
+    Reshape (Exp.store e (ofVal v)) (fun x => Exp.store (ctx x) (ofVal v)) r := h.item (.storeL v)
 instance xchgR [h : Reshape e ctx r] :
-    Reshape (Exp.xchg e₁ e) (fun x => Exp.xchg e₁ (ctx x)) r := h.item (Ki := .xchgR e₁)
+    Reshape (Exp.xchg e₁ e) (fun x => Exp.xchg e₁ (ctx x)) r := h.item (.xchgR e₁)
 instance xchgL [h : Reshape e ctx r] :
-    Reshape (Exp.xchg e (ofVal v)) (fun x => Exp.xchg (ctx x) (ofVal v)) r :=
-  h.item (Ki := .xchgL v)
+    Reshape (Exp.xchg e (ofVal v)) (fun x => Exp.xchg (ctx x) (ofVal v)) r := h.item (.xchgL v)
 instance cmpXchgR [h : Reshape e ctx r] :
-    Reshape (Exp.cmpXchg e₀ e₁ e) (fun x => Exp.cmpXchg e₀ e₁ (ctx x)) r :=
-  h.item (Ki := .cmpXchgR e₀ e₁)
+    Reshape (Exp.cmpXchg e₀ e₁ e) (fun x => Exp.cmpXchg e₀ e₁ (ctx x)) r := h.item (.cmpXchgR e₀ e₁)
 instance cmpXchgM [h : Reshape e ctx r] :
     Reshape (Exp.cmpXchg e₀ e (ofVal v)) (fun x => Exp.cmpXchg e₀ (ctx x) (ofVal v)) r :=
-  h.item (Ki := .cmpXchgM e₀ v)
+  h.item (.cmpXchgM e₀ v)
 instance cmpXchgL [h : Reshape e ctx r] :
     Reshape (Exp.cmpXchg e (ofVal v₁) (ofVal v))
-      (fun x => Exp.cmpXchg (ctx x) (ofVal v₁) (ofVal v)) r :=
-  h.item (Ki := .cmpXchgL v₁ v)
+      (fun x => Exp.cmpXchg (ctx x) (ofVal v₁) (ofVal v)) r := h.item (.cmpXchgL v₁ v)
 instance faaR [h : Reshape e ctx r] :
-    Reshape (Exp.faa e₁ e) (fun x => Exp.faa e₁ (ctx x)) r := h.item (Ki := .faaR e₁)
+    Reshape (Exp.faa e₁ e) (fun x => Exp.faa e₁ (ctx x)) r := h.item (.faaR e₁)
 instance faaL [h : Reshape e ctx r] :
-    Reshape (Exp.faa e (ofVal v)) (fun x => Exp.faa (ctx x) (ofVal v)) r :=
-  h.item (Ki := .faaL v)
+    Reshape (Exp.faa e (ofVal v)) (fun x => Exp.faa (ctx x) (ofVal v)) r := h.item (.faaL v)
 instance resolveR [h : Reshape e ctx r] :
-    Reshape (Exp.resolve e₀ e₁ e) (fun x => Exp.resolve e₀ e₁ (ctx x)) r :=
-  h.item (Ki := .resolveR e₀ e₁)
+    Reshape (Exp.resolve e₀ e₁ e) (fun x => Exp.resolve e₀ e₁ (ctx x)) r := h.item (.resolveR e₀ e₁)
 instance resolveM [h : Reshape e ctx r] :
     Reshape (Exp.resolve e₀ e (ofVal v)) (fun x => Exp.resolve e₀ (ctx x) (ofVal v)) r :=
-  h.item (Ki := .resolveM e₀ v)
+  h.item (.resolveM e₀ v)
 
 /-! The base cases, at low priority: every expression that is not a value is its own redex
 when no congruence applies. There is none for values, which stops the congruences. -/
@@ -311,7 +300,7 @@ same hypotheses, `wpPre_fp_pure_reshape`). For a `gwp` goal, or for a first expr
 the coinduction hypothesis; for a first expression proved by a specification at `⊥`, `pwp_seq`. -/
 theorem gwp_seq {r g : NSet Nm × Exp × (Val → PROP) → PROP} :
     gwp S d J r g E e₁ (fun _ => gwp S d J r g E e₂ Φ) ⊢ gwp S d J r g E hl(&e₁; &e₂) Φ := by
-  haveI := ((Reshape.base (e := e₁)).item (Ki := .appR hl(λ _, &e₂))).context
+  haveI := ((Reshape.base (e := e₁)).item (.appR hl(λ _, &e₂))).context
   refine Entails.trans (gwp_mono fun v => ?_) (gwp_bind (fun x => ECtxItem.fill (.appR _) x))
   simp only [ECtxItem.fill]
   refine Entails.trans ?_

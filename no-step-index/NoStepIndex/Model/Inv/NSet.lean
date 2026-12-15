@@ -43,9 +43,8 @@ theorem diff_union_of_subset {S T : NSet Nm} (h : Subset T S) : union (diff S T)
     · exact Or.inl ⟨hS, hT⟩⟩
 
 /-- A domain is the union of a subdomain and the rest. -/
-theorem union_diff_of_subset {S S' : NSet Nm} (h : NSet.Subset S S') :
-    NSet.union S (NSet.diff S' S) = S' :=
-  (NSet.union_comm _ _).trans (NSet.diff_union_of_subset h)
+theorem union_diff_of_subset {S S' : NSet Nm} (h : Subset S S') : union S (diff S' S) = S' :=
+  (union_comm _ _).trans (diff_union_of_subset h)
 
 theorem Disjoint.symm {S T : NSet Nm} (h : Disjoint S T) : Disjoint T S :=
   fun k hT hS => h k hS hT
@@ -72,8 +71,8 @@ theorem diff_subset (S T : NSet Nm) : Subset (diff S T) S :=
   fun _ h => h.1
 
 /-- A set contained in a mask and disjoint from another set is in their difference. -/
-theorem subset_diff_of_disjoint {Nm : Type _} {X Y Z : NSet Nm} (hXY : NSet.Subset X Y)
-    (hXZ : NSet.Disjoint X Z) : NSet.Subset X (NSet.diff Y Z) :=
+theorem subset_diff_of_disjoint {X Y Z : NSet Nm} (hXY : Subset X Y) (hXZ : Disjoint X Z) :
+    Subset X (diff Y Z) :=
   fun k hk => ⟨hXY k hk, hXZ k hk⟩
 
 theorem subset_union_left (S T : NSet Nm) : Subset S (union S T) :=

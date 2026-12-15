@@ -21,7 +21,7 @@ universe w u v
 
 /-! ## The ghost state of a rank -/
 
-section
+section Point
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
@@ -45,7 +45,7 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
     · simpa only [World.op_snd, World.point_snd_of_ne hs] using hz.2 s
   coreId_inj a _ := ⟨by rw [World.pcore_eq, World.point_core, core_eqv_self]⟩
 
-end
+end Point
 
 /-! ## Products and components -/
 
@@ -58,7 +58,7 @@ abbrev GhostIn (F GF : Type w → Type w) [∀ X, UCMRA (F X)] [∀ X, UCMRA (GF
 
 /-! ## Ownership in a component -/
 
-section
+section Ownership
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {F : Type (max u v) → Type (max u v)} [∀ X, UCMRA (F X)] [GhostIn F GF]
 
@@ -161,7 +161,7 @@ theorem fits_ownGhostIn {f : (s : I) → F (Carrier B GF s)} (hf : ∀ s, ¬s < 
     Fits r (ownGhostIn f : IProp I B GF) :=
   fits_ownM (livesBelow_ghost fun s hs => by rw [hf s hs]; exact Component.inj_unit)
 
-end
+end Ownership
 
 end NoStepIndex
 

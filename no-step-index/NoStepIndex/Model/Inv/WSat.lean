@@ -51,12 +51,6 @@ theorem wsat_of_pend {S : NSet Nm} {d : K → PROP} :
   · iapply bigSepL_nil.2
     iempintro
 
-omit [BIAffine PROP] in
-/-- Two enabled tokens of the same name are contradictory. -/
-theorem ownE_single_twice (k : Nm) :
-    ownE (PROP := PROP) (NSet.single k) ∗ ownE (NSet.single k) ⊢ False :=
-  ownE_disjoint.trans (pure_mono (NSet.not_disjoint_single k)) |>.trans (pure_elim' False.elim)
-
 /-- Opening: from world satisfaction, the tag of `k` and `k`'s enabled token, obtain the body
 and the disabled token. -/
 theorem ownI_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
@@ -82,9 +76,8 @@ theorem ownI_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
       · iassumption
       iright; iassumption
     · isplitl [Hd] <;> iassumption
-  · iexfalso
-    iapply ownE_single_twice k
-    isplitl [HE] <;> iassumption
+  · ihave %h := ownE_disjoint $$ [$HE $HE']
+    exact (NSet.not_disjoint_single k h).elim
 
 /-- Closing: from world satisfaction, the tag of `k`, the body and the disabled token, obtain
 `k`'s enabled token. -/

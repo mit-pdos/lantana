@@ -174,7 +174,7 @@ end Component
 
 /-! ## Ownership in a component -/
 
-section
+section OwnOf
 variable {M : Type v} [UCMRA M] {A : Type w} [UCMRA A] {c : Component A M} {a a' b : A}
 
 /-- Ownership of the element `a` of the component `c`: ownership of its image. -/
@@ -226,7 +226,7 @@ theorem ord_of_ownOf_holds (h : (ownOf c a).holds (c.inj b)) : a ≼ₒ b :=
 theorem ord_unit_of_ownOf_holds (h : (ownOf c a).holds unit) : a ≼ₒ unit :=
   ord_of_ownOf_holds (c.inj_unit ▸ h)
 
-end
+end OwnOf
 
 /-! ## Finite maps of names -/
 
@@ -307,7 +307,7 @@ end GenMap
 
 /-! ## Ownership under a name -/
 
-section
+section OwnNamed
 variable {M : Type v} [UCMRA M] {A : Type w} [CMRA A] {c : Component (GenMap A) M}
   {γ : GName} {a a' : A}
 
@@ -336,6 +336,6 @@ theorem ownNamed_alloc {f : GName → A} (hf : ∀ γ, ✓ f γ) : ⊢ |==> ∃ 
 theorem ownNamed_update (h : a ~~> a') : ownNamed c γ a ⊢ |==> ownNamed c γ a' :=
   ownOf_updV_eq (GenMap.singleton_updV h)
 
-end
+end OwnNamed
 
 end NoStepIndex

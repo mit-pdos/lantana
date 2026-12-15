@@ -81,10 +81,7 @@ theorem inv_alloc_dep {E N : NSet Nm} (c : Nm → K)
     (∀ k, ⌜N k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢ fupd S d E E iprop(∃ k, ⌜N k⌝ ∗ tag k (c k)) := by
   unfold fupd
   iintro Hd ⟨Hw, HE⟩
-  imod ownI_alloc_dep c N hfresh $$ [Hw Hd] with ⟨%k, %hk, Hw, #Htag⟩
-  · isplitl [Hw]
-    · iexact Hw
-    · iexact Hd
+  imod ownI_alloc_dep c N hfresh $$ [$Hw $Hd] with ⟨%k, %hk, Hw, #Htag⟩
   imodintro
   isplitl [Hw]
   · iexact Hw

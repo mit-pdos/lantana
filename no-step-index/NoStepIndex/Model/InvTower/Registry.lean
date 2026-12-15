@@ -44,7 +44,7 @@ abbrev RegF (K : Type w) : Type w := Slots K
 /-- An invariant name: a rank and a name local to that rank. -/
 abbrev IName (I : Type u) : Type u := I × Name
 
-section
+section Below
 variable {I : Type u} [Rank I]
 
 /-- The names of rank below `b`. -/
@@ -53,7 +53,7 @@ def below (b : I) : NSet (IName I) := fun k => k.1 < b
 theorem below_mono {a b : I} (h : a ≤ b) : NSet.Subset (below a) (below b) :=
   fun _ hk => Std.lt_of_lt_of_le hk h
 
-end
+end Below
 
 /-! ## The families of the registry -/
 
@@ -177,8 +177,8 @@ def disAt (r : I) (i : Name) : IProp I B GF :=
 
 /-- A label is persistent. -/
 instance tagAt_persistent (r : I) (i : Name) (c : LabelAt B GF U r) :
-    Persistent (tagAt r i c : IProp I B GF) :=
-  inferInstanceAs (Persistent (ownIn (F := Over U RegF) r (Slots.single i (Cell.tag c))))
+    Persistent (tagAt r i c : IProp I B GF) := by
+  unfold tagAt; infer_instance
 
 /-- Two labels of one name agree. -/
 theorem tagAt_agree {r : I} {i : Name} {c c' : LabelAt B GF U r} :
@@ -202,18 +202,15 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     obtain ⟨s', x'⟩ := c'
     iintro ⟨⟨%hs, H⟩, ⟨%hs', H'⟩⟩
     subst hs hs'
-    ihave %h := tagAt_agree $$ [H H']
-    · isplitl [H]
-      · iexact H
-      · iexact H'
+    ihave %h := tagAt_agree $$ [$H $H']
     ipureintro
     exact Sigma.ext rfl (heq_of_eq h)
   tag_admits := and_elim_l
   ownE_union h := by
     rw [enF_union h]
-    exact ownGhostIn_op (F := Over U RegF) _ _
+    exact ownGhostIn_op _ _
   ownE_disjoint :=
-    (ownGhostIn_op (F := Over U RegF) _ _).2.trans <|
+    (ownGhostIn_op _ _).2.trans <|
       ownGhostIn_valid.trans <| pure_mono disjoint_of_valid_enF
   ownD_exclusive := by
     refine ownOf_op.2.trans (ownOf_valid.trans (pure_elim' fun hv => ?_))
@@ -223,7 +220,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     rw [pendF_congr h]
   pend_union h := by
     rw [pendF_union h]
-    exact ownGhostIn_op (F := Over U RegF) _ _
+    exact ownGhostIn_op _ _
   pend_tag {S A k c} hk := by
     obtain ⟨r, i⟩ := k
     obtain ⟨s, x⟩ := c
@@ -243,7 +240,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     subst hadm
     show ownGhostIn (F := Over U RegF) (pendF S A) ⊢ _
     iintro H
-    icases (ownGhostIn_split (F := Over U RegF) (pendF_eq_op_single hk hA)
+    icases (ownGhostIn_split (pendF_eq_op_single hk hA)
       (fun s hs => pendF_of_ne hs)).1 $$ H with ⟨Hp, Hf⟩
     have hup : (Slots.single i (Cell.fresh : Cell (LabelAt B GF U s))) ~~>
         (Slots.single i (Cell.tag x) : RegF (LabelAt B GF U s)) •
@@ -275,18 +272,18 @@ theorem admits_iff : Registry.admits (PROP := IProp I B GF) k c ↔ c.1 = k.1 :=
 /-- A label of rank `r` fits at every rank above `r`. -/
 theorem fits_tagAt {b : I} (h : r < b) (x : LabelAt B GF U r) :
     Fits b (tagAt r i x : IProp I B GF) :=
-  fits_ownIn (F := Over U RegF) h _
+  fits_ownIn h _
 
 /-- The enabled tokens of names below `b` fit at `b`. -/
 theorem fits_ownE {b : I} (h : NSet.Subset E (below b)) :
     Fits b (Registry.ownE E : IProp I B GF) :=
-  fits_ownGhostIn (F := Over U RegF) fun s hs =>
+  fits_ownGhostIn fun s hs =>
     funext fun i => ite_eq_right fun hE => hs (h (s, i) hE)
 
 /-- The pending cells of a domain below `b` fit at `b`. -/
 theorem fits_pend {b : I} (h : NSet.Subset S (below b)) :
     Fits b (Registry.pend S A : IProp I B GF) :=
-  fits_ownGhostIn (F := Over U RegF) fun s hs =>
+  fits_ownGhostIn fun s hs =>
     funext fun i => ite_eq_right fun hS => hs (h (s, i) hS.1)
 
 end Instance

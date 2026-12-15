@@ -37,7 +37,6 @@ open Iris Iris.BI ORA Registry
 
 universe u v
 
-section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
@@ -216,8 +215,6 @@ instance fupd [DecBelow d a] [HasRank P r] [MaskBelow E₁ a] [MaskBelow E₂ a]
     (fits_of_le Std.right_le_max)⟩
 
 end HasRank
-
-end
 
 end NoStepIndex
 

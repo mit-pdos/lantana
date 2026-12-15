@@ -78,7 +78,6 @@ theorem nspace_subset_below_diff (h : r < b) (hrs : r ≠ s) :
 
 end nspace
 
-section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [InvIn GF U]
 
@@ -262,8 +261,6 @@ theorem not_fits_invAt (hN : ∃ i, N i) : ¬Fits r (invAt N r x) := by
   obtain ⟨k, hk⟩ := Pred.exists_holds.mp hu
   have h : iprop(⌜nspace r N k⌝ ∗ tag k ⟨r, x⟩) ⊢ tagAt r k.2 x := sep_elim_right.trans and_elim_r
   exact tagAt_not_holds_unit (h _ hk)
-
-end
 
 end NoStepIndex
 

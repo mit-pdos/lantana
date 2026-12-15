@@ -39,7 +39,7 @@ consistent for the validity itself. -/
 theorem knownAt_consistent : Consistent V (knownAt u V) := by
   have h : knownAt u V ≤ V (knownAt u V ⊓ u) ⊓ u := known_consistent
   have h' : knownAt u V ≤ V (knownAt u V ⊓ u) := le_trans h inf_le_left
-  rw [inf_eq_left' knownAt_le] at h'
+  rw [inf_of_le_left knownAt_le] at h'
   exact h'
 
 /-- **Introduction.** A knowledge below the cut is known in the closed world if it is valid,
@@ -53,7 +53,7 @@ itself. -/
 theorem knownAt_self (h : Consistent V x) : knownAt x V = x := by
   apply le_antisymm knownAt_le
   refine le_knownAt (le_refl x) fun y _ hxy => ?_
-  rw [inf_eq_right' hxy]
+  rw [inf_of_le_right hxy]
   exact h
 
 /-- The consistent knowledges are exactly the values of `knownAt · V`. -/
@@ -64,7 +64,7 @@ theorem consistent_iff_exists_knownAt : Consistent V x ↔ ∃ u, knownAt u V = 
 theorem cutAt_top : cutAt (⊤ : L) V = V := by
   funext y
   show V (y ⊓ ⊤) ⊓ ⊤ = V y
-  rw [inf_eq_left' (le_top y), inf_eq_left' (le_top (V y))]
+  rw [inf_of_le_left (le_top y), inf_of_le_left (le_top (V y))]
 
 /-- What is known is what is known in the open world. -/
 theorem knownAt_top : knownAt (⊤ : L) V = known V := by

@@ -28,7 +28,6 @@ open Iris Iris.BI ORA
 
 universe u v
 
-section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)]
 
@@ -213,10 +212,7 @@ instance nat_zero (b : Nat) : RankLe (0 : Nat) b := ⟨Nat.zero_le b⟩
 instance nat_succ {a b : Nat} [h : RankLe a b] : RankLe (a + 1) (b + 1) :=
   ⟨Nat.succ_le_succ h.le⟩
 
-
 end RankLe
-
-end
 
 end NoStepIndex
 

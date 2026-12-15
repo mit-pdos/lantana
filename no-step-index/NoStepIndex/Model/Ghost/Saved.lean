@@ -34,7 +34,7 @@ universe w u v
 /-- The ghost state of one saved label: an agreement. -/
 abbrev SavedF (K : Type w) : Type w := Agree (DiscreteO K)
 
-section
+section Labels
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)}
   [GhostIn (GNamed (Over U SavedF)) GF]
@@ -47,8 +47,8 @@ def saved (r : I) (γ : GName) (c : LabelAt B GF U r) : IProp I B GF :=
 
 variable {r r' : I} {γ : GName} {c c' : LabelAt B GF U r}
 
-instance saved_persistent : Persistent (saved r γ c : IProp I B GF) :=
-  inferInstanceAs (Persistent (own (F := Over U SavedF) r γ (toAgree ⟨c⟩)))
+instance saved_persistent : Persistent (saved r γ c : IProp I B GF) := by
+  unfold saved; infer_instance
 
 /-- Two labels of one ghost name are equal. -/
 theorem saved_agree : (saved r γ c ∗ saved r γ c' : IProp I B GF) ⊢ ⌜c = c'⌝ := by
@@ -83,17 +83,14 @@ def savedProp (D : (r : I) → U (Carrier B GF r) → IProp I B GF) (r : I) (γ 
     (P : IProp I B GF) : IProp I B GF :=
   iprop(∃ c : LabelAt B GF U r, ⌜dec D ⟨r, c⟩ = P⌝ ∧ saved r γ c)
 
-instance savedProp_persistent : Persistent (savedProp D r γ P) :=
-  inferInstanceAs (Persistent iprop(∃ c : LabelAt B GF U r, ⌜dec D ⟨r, c⟩ = P⌝ ∧ saved r γ c))
+instance savedProp_persistent : Persistent (savedProp D r γ P) := by
+  unfold savedProp; infer_instance
 
 /-- Agreement of saved propositions is equality. -/
 theorem savedProp_agree : savedProp D r γ P ∗ savedProp D r γ Q ⊢ ⌜P = Q⌝ := by
   unfold savedProp
   iintro ⟨⟨%c, %hc, H⟩, ⟨%c', %hc', H'⟩⟩
-  ihave %e := saved_agree $$ [H H']
-  · isplitl [H]
-    · iexact H
-    · iexact H'
+  ihave %e := saved_agree $$ [$H $H']
   ipureintro
   rw [← hc, ← hc', e]
 
@@ -129,7 +126,7 @@ theorem not_fits_savedProp (h : Storable D r P) : ¬Fits r (savedProp D r γ P) 
   obtain ⟨c', hc'⟩ := exists_holds.1 hu
   exact GenMap.not_singleton_ord_unit γ _ (ord_unit_of_ownOf_holds (and_holds.1 hc').2)
 
-end
+end Labels
 
 /-! ## Saved predicates -/
 
@@ -148,8 +145,8 @@ def savedFam (r : I) (γ : GName) (c : A → LabelAt B GF U r) : IProp I B GF :=
   own (F := Over U (SavedPredF A)) r γ (toAgree ⟨c⟩)
 
 instance savedFam_persistent {c : A → LabelAt B GF U r} :
-    Persistent (savedFam r γ c : IProp I B GF) :=
-  inferInstanceAs (Persistent (own (F := Over U (SavedPredF A)) r γ (toAgree ⟨c⟩)))
+    Persistent (savedFam r γ c : IProp I B GF) := by
+  unfold savedFam; infer_instance
 
 /-- Two families of one ghost name are equal. -/
 theorem savedFam_agree {c c' : A → LabelAt B GF U r} :
@@ -162,18 +159,14 @@ def savedPred (D : (r : I) → U (Carrier B GF r) → IProp I B GF) (r : I) (γ 
     (Φ : A → IProp I B GF) : IProp I B GF :=
   iprop(∃ c : A → LabelAt B GF U r, ⌜∀ a, dec D ⟨r, c a⟩ = Φ a⌝ ∧ savedFam r γ c)
 
-instance savedPred_persistent : Persistent (savedPred D r γ Φ) :=
-  inferInstanceAs (Persistent
-    iprop(∃ c : A → LabelAt B GF U r, ⌜∀ a, dec D ⟨r, c a⟩ = Φ a⌝ ∧ savedFam r γ c))
+instance savedPred_persistent : Persistent (savedPred D r γ Φ) := by
+  unfold savedPred; infer_instance
 
 /-- Agreement of saved predicates is equality. -/
 theorem savedPred_agree : savedPred D r γ Φ ∗ savedPred D r γ Ψ ⊢ ⌜Φ = Ψ⌝ := by
   unfold savedPred
   iintro ⟨⟨%c, %hc, H⟩, ⟨%c', %hc', H'⟩⟩
-  ihave %e := savedFam_agree $$ [H H']
-  · isplitl [H]
-    · iexact H
-    · iexact H'
+  ihave %e := savedFam_agree $$ [$H $H']
   ipureintro
   subst e
   exact funext fun a => (hc a).symm.trans (hc' a)

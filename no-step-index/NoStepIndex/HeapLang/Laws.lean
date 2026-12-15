@@ -34,6 +34,18 @@ variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet
 
 /-! ## Primitive laws for any pre-fixed point of the step functional -/
 
+/-- The postcondition of an atomic step to a value that forks no thread. -/
+private theorem post_value {W : NSet Nm × Exp × (Val → PROP) → PROP} {e : Exp} {v : Val}
+    (h : toVal e = some v) :
+    Φ v ⊢ (∃ w, ⌜toVal e = some w⌝ ∗ Φ w) ∗ [∗list] ef ∈ ([] : List Exp), W (S, ef, forkPost) := by
+  iintro HΦ
+  isplitl
+  · iexists v
+    isplitr
+    · ipureintro; exact h
+    · iexact HΦ
+  · iempintro
+
 section fixedPoint
 
 variable {W : NSet Nm × Exp × (Val → PROP) → PROP} (hW : ∀ a, wpPre S d W a ⊢ W a)
@@ -65,10 +77,7 @@ theorem wpPre_fp_load {l : Loc} {q : Qp} {v : Val} :
   iintro Hl HΦ
   iapply wpPre_fp_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsToFrac_lookup $$ [HSI Hl]
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  ihave %hl := HeapG.pointsToFrac_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.loadS l v σ hl⟩
@@ -81,13 +90,8 @@ theorem wpPre_fp_load {l : Loc} {q : Qp} {v : Val} :
   imodintro
   isplitl [HSI]
   · iexact HSI
-  isplitl [Hl HΦ]
-  · iexists v
-    isplitr
-    · ipureintro; rfl
-    · iapply HΦ
-      iexact Hl
-  · iempintro
+  iapply post_value rfl
+  iapply HΦ $$ Hl
 
 /-- Store, for any fixed point. -/
 theorem wpPre_fp_store {l : Loc} {v w : Val} :
@@ -96,31 +100,20 @@ theorem wpPre_fp_store {l : Loc} {v w : Val} :
   iintro Hl HΦ
   iapply wpPre_fp_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  ihave %hl := HeapG.pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.storeS l v w σ hl⟩
   iintro %obs %e₂ %σ₂ %efs %hstep
   cases hstep with
   | storeS _ _ _ _ _ =>
-  imod HeapG.heap_update (some w) $$ [HSI Hl] with ⟨HSI, Hl⟩
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  imod HeapG.heap_update (some w) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
   isplitl [HSI]
   · rw [stateInterp_eq, heapOf_initHeap_one]
     iexact HSI
-  isplitl [Hl HΦ]
-  · iexists _
-    isplitr
-    · ipureintro; rfl
-    · iapply HΦ
-      iexact Hl
-  · iempintro
+  iapply post_value rfl
+  iapply HΦ $$ Hl
 
 /-- Allocation of one cell (`ref v`, that is `allocN 1 v`), for any fixed point. -/
 theorem wpPre_fp_alloc {v : Val} :
@@ -141,13 +134,8 @@ theorem wpPre_fp_alloc {v : Val} :
   isplitl [HSI]
   · rw [stateInterp_eq, heapOf_initHeap_one]
     iexact HSI
-  isplitl [Hl HΦ]
-  · iexists _
-    isplitr
-    · ipureintro; rfl
-    · iapply HΦ
-      iexact Hl
-  · iempintro
+  iapply post_value rfl
+  iapply HΦ $$ Hl
 
 /-- Fork, for any fixed point: the forked thread runs at the mask `S`, with the
 postcondition `True` (`forkPost`). -/
@@ -180,31 +168,20 @@ theorem wpPre_fp_free {l : Loc} {v : Val} :
   iintro Hl HΦ
   iapply wpPre_fp_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  ihave %hl := HeapG.pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.freeS l v σ hl⟩
   iintro %obs %e₂ %σ₂ %efs %hstep
   cases hstep with
   | freeS _ _ _ _ =>
-  imod HeapG.heap_update none $$ [HSI Hl] with ⟨HSI, Hl⟩
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  imod HeapG.heap_update none $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
   isplitl [HSI]
   · rw [stateInterp_eq, heapOf_initHeap_one]
     iexact HSI
-  isplitl [Hl HΦ]
-  · iexists _
-    isplitr
-    · ipureintro; rfl
-    · iapply HΦ
-      iexact Hl
-  · iempintro
+  iapply post_value rfl
+  iapply HΦ $$ Hl
 
 /-- Exchange, for any fixed point. -/
 theorem wpPre_fp_xchg {l : Loc} {v w : Val} :
@@ -213,10 +190,7 @@ theorem wpPre_fp_xchg {l : Loc} {v w : Val} :
   iintro Hl HΦ
   iapply wpPre_fp_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  ihave %hl := HeapG.pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.xchgS l v w σ hl⟩
@@ -226,21 +200,13 @@ theorem wpPre_fp_xchg {l : Loc} {v w : Val} :
   obtain rfl : v = v' := by
     simp only [heapOf] at hl
     simp_all [Option.pure_def, Option.bind_eq_bind]
-  imod HeapG.heap_update (some w) $$ [HSI Hl] with ⟨HSI, Hl⟩
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  imod HeapG.heap_update (some w) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
   isplitl [HSI]
   · rw [stateInterp_eq, heapOf_initHeap_one]
     iexact HSI
-  isplitl [Hl HΦ]
-  · iexists _
-    isplitr
-    · ipureintro; rfl
-    · iapply HΦ
-      iexact Hl
-  · iempintro
+  iapply post_value rfl
+  iapply HΦ $$ Hl
 
 /-- Fetch-and-add, for any fixed point. -/
 theorem wpPre_fp_faa {l : Loc} {i₁ i₂ : Int} :
@@ -250,10 +216,7 @@ theorem wpPre_fp_faa {l : Loc} {i₁ i₂ : Int} :
   iintro Hl HΦ
   iapply wpPre_fp_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  ihave %hl := HeapG.pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro; exact ⟨[], _, _, _, HeapLang.BaseStep.faaS l i₁ i₂ σ hl⟩
@@ -263,21 +226,13 @@ theorem wpPre_fp_faa {l : Loc} {i₁ i₂ : Int} :
   obtain rfl : i₁ = i₁' := by
     simp only [heapOf] at hl
     simp_all
-  imod HeapG.heap_update (some hl_val(#(i₁ + i₂))) $$ [HSI Hl] with ⟨HSI, Hl⟩
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  imod HeapG.heap_update (some hl_val(#(i₁ + i₂))) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
   isplitl [HSI]
   · rw [stateInterp_eq, heapOf_initHeap_one]
     iexact HSI
-  isplitl [Hl HΦ]
-  · iexists _
-    isplitr
-    · ipureintro; rfl
-    · iapply HΦ
-      iexact Hl
-  · iempintro
+  iapply post_value rfl
+  iapply HΦ $$ Hl
 
 /-- A failing compare-exchange, for any fixed point, from any fraction of the cell (it only reads
 it). -/
@@ -289,10 +244,7 @@ theorem wpPre_fp_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v �
   iintro Hl HΦ
   iapply wpPre_fp_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsToFrac_lookup $$ [HSI Hl]
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  ihave %hl := HeapG.pointsToFrac_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro
@@ -308,13 +260,8 @@ theorem wpPre_fp_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v �
   isplitl [HSI]
   · simp only [Bool.false_eq_true, ↓reduceIte]
     iexact HSI
-  isplitl [Hl HΦ]
-  · iexists _
-    isplitr
-    · ipureintro; rfl
-    · iapply HΦ
-      iexact Hl
-  · iempintro
+  iapply post_value rfl
+  iapply HΦ $$ Hl
 
 /-- A succeeding compare-exchange, for any fixed point. -/
 theorem wpPre_fp_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
@@ -324,10 +271,7 @@ theorem wpPre_fp_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
   iintro Hl HΦ
   iapply wpPre_fp_lift_atomic_base_step hW rfl
   iintro %σ HSI
-  ihave %hl := HeapG.pointsTo_lookup $$ [HSI Hl]
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  ihave %hl := HeapG.pointsTo_lookup $$ [$HSI $Hl]
   imodintro
   isplitr
   · ipureintro
@@ -339,22 +283,14 @@ theorem wpPre_fp_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
     simp only [heapOf] at hl
     simp_all [Option.pure_def, Option.bind_eq_bind]
   obtain rfl : b = true := by simpa [heq] using hb.symm
-  imod HeapG.heap_update (some v₂) $$ [HSI Hl] with ⟨HSI, Hl⟩
-  · isplitl [HSI]
-    · iexact HSI
-    · iexact Hl
+  imod HeapG.heap_update (some v₂) $$ [$HSI $Hl] with ⟨HSI, Hl⟩
   imodintro
   isplitl [HSI]
   · simp only [↓reduceIte]
     rw [stateInterp_eq, heapOf_initHeap_one]
     iexact HSI
-  isplitl [Hl HΦ]
-  · iexists _
-    isplitr
-    · ipureintro; rfl
-    · iapply HΦ
-      iexact Hl
-  · iempintro
+  iapply post_value rfl
+  iapply HΦ $$ Hl
 
 end fixedPoint
 

@@ -52,7 +52,6 @@ instance heapLangProgramRank {I : Type u} [Rank I] {B : Type} [UCMRA B]
 variable {I : Type u} [Rank I] {G : Type} [UCMRA G] {GF : Type u → Type u}
   [∀ X, UCMRA (GF X)] {e : Exp} {φ : Val → Prop}
 
-section
 variable {U : Type u → Type u} [InvIn GF U]
 
 /-- **Adequacy from the empty heap, over any domain.** A closed judgment over the domain `S`, at
@@ -79,8 +78,6 @@ theorem twp_total_heap {S : NSet (IName I)}
   have hx : ✓ ((HeapCam.auth (heapOf default), unit) : HeapCam Loc (Option Val) × G) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩
   twp_total (initial_ownBase hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
-
-end
 
 end NoStepIndex
 

@@ -37,7 +37,7 @@ universe w u v
 them. -/
 abbrev Over (U F : Type w → Type w) (X : Type w) : Type w := F (X ⊕ U X)
 
-section
+section Labels
 variable {I : Type u} [Rank I] (B : Type v) (GF U : Type (max u v) → Type (max u v))
 
 /-- The labels of rank `r`: a native label (a raw predicate on the world below `r`) or a name,
@@ -48,9 +48,9 @@ variable (I) in
 /-- A label: a rank and a label of that rank. -/
 abbrev Label : Type (max u v) := (r : I) × LabelAt B GF U r
 
-end
+end Labels
 
-section
+section Decoders
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)}
 
@@ -102,7 +102,7 @@ theorem storable_iff : Storable D r P ↔ Fits r P ∨ ∃ u, D r u = P := by
   · exact .inl (fits_lift r p)
   · exact .inr ⟨u, rfl⟩
 
-end
+end Decoders
 
 /-! ## No names -/
 
