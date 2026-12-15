@@ -57,7 +57,7 @@ def cellCode (l : Loc) : Encoded level :=
     fun G => cell (fun c => G (key c)) l
 
 /-- The cell `l` is stored under its formula, at the least rank. -/
-abbrev lab (l : Loc) : fW.Labels := fW.label Rank.zero (Sum.inr (cellCode l).form)
+abbrev lab (l : Loc) : fW.Labels := fW.label Rank.zero (cellCode l).form
 
 /-- The calls of tasks at the knowledge `G` of the level: at the decoder of the world at `G`. -/
 abbrev tasksAt (G : Formula.ClaimAt (exG Empty) Exp Val Formula.logicSig Rank.zero → IProp fW) :=
