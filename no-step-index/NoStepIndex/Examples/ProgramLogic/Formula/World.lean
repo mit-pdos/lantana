@@ -59,7 +59,7 @@ open Ordinals
 namespace Formula.World
 
 /-- The base: the heap, and no further first-order ghost state. -/
-abbrev Base : Type := HeapCam Loc (Option Val) × Unit
+abbrev Base : Type := HeapBase Unit
 
 /-- The masks: the sets of names below the rank `1`. -/
 abbrev Mask : Type 1 := MaskAt (0 : Ordinal.{0})

@@ -70,7 +70,7 @@ inductive SlotU (_ : Type) where
   | slot (l : Loc)
 
 /-- The base: the heap, and no further first-order ghost state. -/
-abbrev Base := HeapCam Loc (Option Val) × Unit
+abbrev Base := HeapBase Unit
 
 /-- The ghost state: invariants whose names are mailboxes. -/
 abbrev SlotGF : Type → Type := Over SlotU RegF

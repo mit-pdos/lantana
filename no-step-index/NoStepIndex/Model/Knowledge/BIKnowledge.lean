@@ -19,11 +19,13 @@ export Lattice (Generated)
 
 variable {PROP : Type _} [BI PROP] {C : Type _} {V : (C → PROP) → C → PROP}
 
+theorem Lattice.generated_true : Generated V fun _ => iprop(True) :=
+  Lattice.pi_top_eq (PROP := PROP) (A := C) ▸ Lattice.generated_top
+
 /-- What is known is valid at the knowledge where every claim is `True`, a global knowledge: a
 proof of a claim is also given where the claims of the knowledge say nothing. -/
 theorem known_elim_true (c : C) : Lattice.known V c ⊢ V (fun _ => iprop(True)) c :=
-  (Lattice.pi_top_eq (PROP := PROP) (A := C) ▸ Lattice.generated_top :
-    Generated V fun _ => iprop(True)).known_le_apply c
+  Lattice.generated_true.known_le_apply c
 
 /-- Coinduction along a map of claims: how a library proves its claims inside any type of claims
 that has its own as a part. -/

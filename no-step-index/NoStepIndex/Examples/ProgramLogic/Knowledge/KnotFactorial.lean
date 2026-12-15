@@ -231,9 +231,9 @@ theorem fact_isFact : cellInv N r l ⊢ isFact (B := B) r (factV l) n := by
     rfl
   | succ k =>
     hl_pure
-    isimp only [show decide (((k + 1 : Nat) : Int) = 0) = false from decide_eq_false (by omega)]
+    isimp only [HeapLangSimp.decide_natCast_succ_eq_zero]
     hl_pures
-    isimp only [show ((k + 1 : Nat) : Int) - 1 = (k : Int) by omega]
+    isimp only [HeapLangSimp.natCast_succ_sub_one]
     hl_bind
     iapply gwp_load_cell
     isplitl []
@@ -410,9 +410,9 @@ theorem fact_isFactT : cellInv N r l ⊢ isFactT (B := B) r (factV l) n := by
     rfl
   | succ k =>
     hl_pure
-    isimp only [show decide (((k + 1 : Nat) : Int) = 0) = false from decide_eq_false (by omega)]
+    isimp only [HeapLangSimp.decide_natCast_succ_eq_zero]
     hl_pures
-    isimp only [show ((k + 1 : Nat) : Int) - 1 = (k : Int) by omega]
+    isimp only [HeapLangSimp.natCast_succ_sub_one]
     hl_bind
     iapply twp_load_cell
     isplitl []

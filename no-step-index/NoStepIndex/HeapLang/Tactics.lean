@@ -81,6 +81,12 @@ theorem getD_eval_int {op : BinOp} {n₁ n₂ : Int} {w : Val} :
       ((Val.lit <$> op.evalInt n₁ n₂).getD w) := by
   rw [HeapLang.BinOp.eval_lit_int]
 
+/-! The test and the decrement of a counter `k + 1`, for `isimp only`. -/
+
+theorem decide_natCast_succ_eq_zero (k : Nat) : decide (((k + 1 : Nat) : Int) = 0) = false :=
+  decide_eq_false (by omega)
+theorem natCast_succ_sub_one (k : Nat) : ((k + 1 : Nat) : Int) - 1 = k := by omega
+
 end HeapLangSimp
 
 /-! ## Tactics -/

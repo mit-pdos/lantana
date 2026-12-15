@@ -178,8 +178,7 @@ theorem four_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&stepV) #(4 : Int))], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → v = hl_val(#(4 : Int))) :=
-  pwp_adequacy_heap (I := Nat) (G := Unit) (GF := Over NoNames RegF) (S := NSet.univ)
-    (d := dec noNamesDec) four_closed es' σ' hsteps
+  pwp_adequacy_noNames (I := Nat) four_closed es' σ' hsteps
 
 end Knowledge.Reentrant
 end NoStepIndex

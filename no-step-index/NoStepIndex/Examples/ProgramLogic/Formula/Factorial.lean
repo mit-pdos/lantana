@@ -82,9 +82,9 @@ theorem factorial_known (l : Loc) (n : Nat) :
     rfl
   | succ k =>
     hl_pure
-    isimp only [show decide (((k + 1 : Nat) : Int) = 0) = false from decide_eq_false (by omega)]
+    isimp only [HeapLangSimp.decide_natCast_succ_eq_zero]
     hl_pures
-    isimp only [show ((k + 1 : Nat) : Int) - 1 = (k : Int) by omega]
+    isimp only [HeapLangSimp.natCast_succ_sub_one]
     hl_bind
     imod (factCell l).inv_acc G (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
     iapply gwp_load $$ Hl

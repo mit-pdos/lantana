@@ -197,8 +197,7 @@ theorem twice_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&(twice incrV)) #0)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ m : Int, v = hl_val(#m) ∧ 0 < m) :=
-  pwp_adequacy_heap (I := Nat) (G := Unit) (GF := Over NoNames RegF) (S := NSet.univ)
-    (d := dec noNamesDec) twice_closed es' σ' hsteps
+  pwp_adequacy_noNames (I := Nat) twice_closed es' σ' hsteps
 
 end Knowledge.Linking
 end NoStepIndex

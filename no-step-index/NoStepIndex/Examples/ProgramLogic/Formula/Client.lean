@@ -215,7 +215,7 @@ world at the ordinal ranks, over every signature in which the connectives over t
 adequacy of HeapLang (`pwp_adequacy_heap`). -/
 theorem exchange_safe {S : Signature.{1}} {T : TyOps.{0}} {Mask : Type 1} {B : Type} [UCMRA B]
     {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Exp Val S)]
-    (L : Level Mask Exp Val S (HeapCam Loc (Option Val) × B) GF (0 : Ordinal.{0}))
+    (L : Level Mask Exp Val S (HeapBase B) GF (0 : Ordinal.{0}))
     [Connectives L (Ty.El (T := T))] (full : Mask) (hfull : L.mask full = L.domain) :
     Safe := fun es σ hsteps => by
   have h := demo_closed L full hfull

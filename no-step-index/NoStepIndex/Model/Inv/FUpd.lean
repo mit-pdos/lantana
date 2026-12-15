@@ -132,11 +132,7 @@ theorem fupd_lift {T F : NSet Nm} (hST : NSet.Disjoint S T) (hF : NSet.Disjoint 
   icases (wsat_union hST).1 $$ Hw with ⟨HwS, HwT⟩
   icases (ownE_union hF).1 $$ HE with ⟨HE, HF⟩
   imod H $$ [$HwS $HE] with ⟨HwS, HE, HP⟩
-  ihave %hF₂ : ⌜NSet.Disjoint E₂ F⌝ $$ [HE HF]
-  · iapply ownE_disjoint
-    isplitl [HE]
-    · iexact HE
-    · iexact HF
+  ihave %hF₂ := ownE_disjoint $$ [$HE $HF]
   imodintro
   isplitl [HwS HwT]
   · iapply (wsat_union hST).2

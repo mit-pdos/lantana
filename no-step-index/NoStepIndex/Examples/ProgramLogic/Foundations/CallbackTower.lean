@@ -58,7 +58,7 @@ open ToVal (ofVal)
 open HeapLangNotation
 
 /-- The base of the closed statement: the heap, and no further first-order ghost state. -/
-abbrev Base : Type := HeapCam Loc (Option Val) × Unit
+abbrev Base : Type := HeapBase Unit
 
 /-- The signature: the names of every rank are the locations, whatever the native carrier. -/
 abbrev CellU : Type → Type := fun _ => Loc

@@ -96,9 +96,7 @@ abbrev plain (c : C) : Logic := claims.plain domain ∅ World.known c
 abbrev top : Know := fun _ => iprop(True)
 
 /-- **The top knowledge is global**: it is the meet of nothing (`Lattice.generated_top`). -/
-theorem global_top : Global top :=
-  show Generated (claims.valid domain ∅) (fun _ => iprop(True)) from
-    Lattice.pi_top_eq (PROP := Logic) (A := C) ▸ Lattice.generated_top
+theorem global_top : Global top := Lattice.generated_true
 
 /-- The mask without the invariants of the rank `0` in the namespace of every local name. -/
 abbrev hole : Mask := ⟨NSet.diff domain (nspace 0 NSet.univ), fun _ hk => hk.1⟩
