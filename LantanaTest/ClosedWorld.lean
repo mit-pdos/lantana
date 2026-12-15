@@ -9,8 +9,8 @@ public import LantanaTest.Cameras
 /-! Tests for closed worlds (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`), with `Iris` and `Lantana`
 open and no instance or rank written: at a closed world of one camera, numerals in binders,
 comparisons of ranks by `rank_decide`, invariants nested three deep, soundness; at the closed
-world of the same camera with names, its ranks and its names; at the closed world of
-`LantanaTest.Cameras`, the interpretation in context, and the model allocated with a
+world of the same camera with names, its ranks and the reading of its names; at the closed
+world of `LantanaTest.Cameras`, the interpretation in context, and the model allocated with a
 model update that opens an invariant, run against the model. -/
 
 namespace LantanaTest.ClosedWorld
@@ -112,8 +112,9 @@ example : (Rank.succ 2 : NatGF.I) < 4 ∧ (max 3 (Rank.succ 2) : NatGF.I) = 3 :=
 
 example (P Q : IProp NatGF) [HasRank P 1] [HasRank Q 3] : HasRank iprop(P ∗ Q) 3 := inferInstance
 
-/-- A name is an element of `Nat`, by coercion both ways. -/
-example (n : Nat) : ((n : NatGF.NameAt 2) : Nat) = n := rfl
+/-- A name is a label by coercion, read by the interpretation of the names. -/
+example (D : (r : NatGF.I) → Nat → IProp NatGF) (n : Nat) :
+    WorldSig.closedWith.interp D 2 n = D 2 n := rfl
 
 /-! ## The model at the closed world of `LantanaTest.Cameras` -/
 

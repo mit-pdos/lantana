@@ -129,27 +129,11 @@ theorem lwp_adequacy_safety_dec_late [Crash Expr State Event Val] {GF : WorldSig
 
 end Lantana
 
-namespace Lantana.WorldSig.closedWith
-
-universe u v
-
-variable {G : Ghost.GSig.{max u v + 1}} {N : Type v}
-
-instance temporalGpreS {Idx Expr State Event : Type}
-    [h : Lantana.TemporalGpreS_gen Idx Expr State Event Ordinals.Ordinal.{max u v} G] :
-    TemporalGpreS_gen Idx Expr State Event (closedWith.{u, v} G N).I
-      (closedWith.{u, v} G N).G := h
-
-instance crashRegistryG {Tag : Type} [h : Lantana.CrashRegistryG_gen G Tag] :
-    Lantana.CrashRegistryG_gen (closedWith.{u, v} G N).G Tag := h
-
-end Lantana.WorldSig.closedWith
-
 namespace Lantana.WorldSig.withLabels
 
 universe u
 
-variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
+variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)} [NoStepIndex.NativeLabel U]
 
 instance temporalGpreS {Idx Expr State Event : Type}
     [h : Lantana.TemporalGpreS_gen Idx Expr State Event Ordinals.Ordinal.{u} G] :

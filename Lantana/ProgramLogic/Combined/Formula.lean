@@ -64,10 +64,11 @@ abbrev Fm (Expr Val : Type) [ToVal Expr Val] (S : Signature.{u + 1}) :
 
 end Formula
 
-/-- The world of the cameras `GS` whose names are the formulas of the signature `S`. -/
+/-- The world of the cameras `GS` whose names are the formulas of the signature `S`, beside the
+native labels. -/
 abbrev WorldSig.formulas (GS : GSig.{u + 1}) (Expr Val : Type) [ToVal Expr Val]
     (S : Signature.{u + 1}) : WorldSig.{u} :=
-  WorldSig.withLabels GS (Formula.Fm Expr Val S)
+  WorldSig.withLabels GS (WithNative (Formula.Fm Expr Val S))
 
 namespace Formula
 
@@ -166,9 +167,13 @@ theorem fits_interp {G : Cl → IProp FW} (hG : FitsAll (Rank.succ r) G) {s : (F
 /-- The claims of the world of formulas at the level `L`, at the rank `Rank.succ r`: the body of
 a name is its reading by `L`, floored at `Rank.succ r`. -/
 def worldClaims : lwp.WorldClaims Expr Val FW Cl (Rank.succ r) where
-  body G s p := floor (Rank.succ r) (L.interp G s p)
+  body G := WithNative.extend (U' := Fm Expr Val S) fun s p => floor (Rank.succ r) (L.interp G s p)
+  readsNative _ := WithNative.extend_readsNative
   claims := claims L
-  fits_body _ _ _ _ := fits_floor
+  fits_body _ _ s u hs := by
+    rcases u with p | p
+    · exact (fits_lift s p).mono (Rank.le_succ s)
+    · exact fits_floor.mono hs
 
 /-- The live claim at the mask `E` about `e` whose precondition at the thread `i` is the code
 `P i` and whose postcondition at `i` and `v` is the code `Q i v`. -/
@@ -217,9 +222,9 @@ end LiveClaim
 /-- **The decoder reads a code.** At a knowledge that fits at `Rank.succ r`, the decoder of the
 world reads the label of the formula of a code as the meaning of the code. -/
 theorem dec_code_of_fits {G : Cl → IProp FW} (hG : FitsAll (Rank.succ r) G)
-    (p : Encoded L) : ((worldClaims L).dec G).dec ((FW).label r p.form) = p.pred G :=
-  ((worldClaims L).dec_label G r p.form).trans <|
-    (floor_of_fits ((worldClaims L).fits_body G hG r p.form)).trans <|
+    (p : Encoded L) : ((worldClaims L).dec G).dec ((FW).label r (Sum.inr p.form)) = p.pred G :=
+  ((worldClaims L).dec_label G r (Sum.inr p.form)).trans <|
+    (floor_of_fits ((worldClaims L).fits_body G hG r (Sum.inr p.form) Rank.le_rfl)).trans <|
       (floor_of_fits (fits_interp L hG Rank.le_rfl p.form)).trans <|
         (L.interp_self G p.form).trans (p.read G)
 
@@ -290,20 +295,21 @@ theorem fits_known : FitsAll (Rank.succ r) (known L s J) :=
 
 /-- At what is known, the decoder reads the label of the formula of a code as its meaning. -/
 theorem dec_code_known (p : Encoded L) :
-    ((worldClaims L).dec (known L s J)).dec ((FW).label r p.form) = p.pred (known L s J) :=
+    ((worldClaims L).dec (known L s J)).dec ((FW).label r (Sum.inr p.form)) =
+      p.pred (known L s J) :=
   dec_code_of_fits L (fits_known L) p
 
 /-- At a global knowledge, the decoder reads the label of the formula of a code as its
 meaning. -/
 theorem dec_code_of_global (hG : (worldClaims L).Global s J G) (p : Encoded L) :
-    ((worldClaims L).dec G).dec ((FW).label r p.form) = p.pred G :=
+    ((worldClaims L).dec G).dec ((FW).label r (Sum.inr p.form)) = p.pred G :=
   dec_code_of_fits L hG.fits p
 
 /-- **A code is stored under its formula**: at what is known, the meaning of a code is stored
 under the label of its formula. -/
 instance stored_code (p : Encoded L) :
     Stored (D := (worldClaims L).dec (known L s J)) (p.pred (known L s J))
-      ((FW).label r p.form) :=
+      ((FW).label r (Sum.inr p.form)) :=
   Stored.mk (D := (worldClaims L).dec (known L s J)) (dec_code_known L p)
 
 /-- **Coinduction.** A family `X` that fits at `Rank.succ r` is known if each of its claims is

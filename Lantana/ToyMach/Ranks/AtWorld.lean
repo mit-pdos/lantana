@@ -28,11 +28,12 @@ abbrev ToyGS (GF : WorldSig.{u}) := ToyGS_gen GF.G
 
 end Lantana.ToyMach
 
-namespace Lantana.WorldSig.closedWith
+namespace Lantana.WorldSig.withLabels
 
-universe u v
+universe u
 
-instance toyGpreS {G : Ghost.GSig.{max (u + 1) (v + 1)}} {N : Type v} [h : ToyMach.ToyGpreS_gen G] :
-    ToyMach.ToyGpreS_gen (closedWith.{u, v} G N).G := h
+instance toyGpreS {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
+    [NoStepIndex.NativeLabel U] [h : ToyMach.ToyGpreS_gen G] :
+    ToyMach.ToyGpreS_gen (withLabels G U).G := h
 
-end Lantana.WorldSig.closedWith
+end Lantana.WorldSig.withLabels

@@ -7,8 +7,8 @@ module
 public import Lantana
 
 /-! Tests for Lantana's fancy update and invariants: a closed world `TestGF` (the tokens of
-cancelable invariants, the registry of invariants at the ranks, no application labels)
-at the empty interpretation `testInvGS`;
+cancelable invariants, the registry of invariants at the ranks, native labels only)
+at the interpretation of the native labels `testInvGS`;
 then any world: `iinv` under `|={⊤}=>`, and an invariant inside an invariant; last, the names of
 the laws inside `namespace Lantana`. -/
 
@@ -16,30 +16,29 @@ namespace LantanaTest.FUpd
 
 open Iris Iris.BI Iris.ProofMode Lantana
 
-/-- No application labels. -/
-abbrev U₀ : Type 1 → Type 1 := fun _ => PEmpty
-
 /-- The tokens of cancelable invariants at index `0`, lifted to `Type 1`, the registry of
-invariants at the ranks, no application labels. A `def`: instances stated over a generic `GF` are
+invariants at the ranks, native labels only. A `def`: instances stated over a generic `GF` are
 not found at a reducible signature. -/
 noncomputable def TestGF : WorldSig.{0} where
   G := fun
     | 0 => ⟨ULift.{1} Qp⟩
     | _ => ⟨ULift.{1} Unit⟩
-  F := NoStepIndex.Over (NoStepIndex.WithNative U₀) NoStepIndex.RegF
-  U := U₀
+  F := NoStepIndex.Over NoStepIndex.NoNames NoStepIndex.RegF
+  U := NoStepIndex.NoNames
 
 noncomputable instance : CInvG TestGF where
   inv := ElemG.ofEqLift 0 rfl
 
-/-- The empty interpretation. -/
+/-- The interpretation of the native labels: a raw predicate reads as its lift. -/
 noncomputable def interp₀ :
     (r : TestGF.I) → TestGF.U (Carrier (GRes TestGF.G) TestGF.F r) → IProp TestGF :=
-  fun _ u => nomatch u
+  NoStepIndex.noNamesDec
 
-instance : Stratified interp₀ := ⟨fun _ u => nomatch u⟩
+instance : Stratified interp₀ := NoStepIndex.noNamesDec_stratified
 
-/-- The empty interpretation. -/
+instance : ReadsNative interp₀ := NoStepIndex.noNamesDec_readsNative
+
+/-- The interpretation of the native labels. -/
 noncomputable instance testInvGS : InvGS TestGF := ⟨interp₀⟩
 
 /-! The fancy update of `IProp TestGF` is the tower's. -/

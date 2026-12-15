@@ -14,7 +14,8 @@ of a ghost map of requests are stated. -/
 namespace LantanaTest.GuaranteeSaved
 
 open Iris Iris.BI Lantana
-open NoStepIndex (GProd GhostIn Component GNamed Over RegF SavedF WithNative)
+open NoStepIndex (GProd GhostIn Component GNamed Over RegF SavedF NoNames noNamesDec
+  noNamesDec_stratified noNamesDec_readsNative)
 open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp
 
@@ -35,27 +36,27 @@ info: 'Lantana.savedGuar_agree' depends on axioms: [propext, Classical.choice, Q
 universe u
 
 /-- The world of the cameras `C` at the ranks `Ordinals.Ordinal`, whose ghost state at the ranks
-is the registry of invariants and saved propositions, with no application labels. -/
+is the registry of invariants and saved propositions, with native labels only. -/
 noncomputable def savedSig (C : GSig.{u + 1}) : WorldSig.{u} where
   G := C
-  F := GProd (Over (WithNative fun _ => PEmpty) RegF)
-    (GNamed (Over (WithNative fun _ => PEmpty) SavedF))
-  U := fun _ => PEmpty
+  F := GProd (Over NoNames RegF) (GNamed (Over NoNames SavedF))
+  U := NoNames
 
 variable {C : GSig.{u + 1}}
 
-/-- No application labels: the empty interpretation. -/
+/-- Native labels only: a raw predicate reads as its lift. -/
 noncomputable def interp : (r : (savedSig C).I) →
     (savedSig C).U (Carrier (GRes (savedSig C).G) (savedSig C).F r) → IProp (savedSig C) :=
-  fun _ u => nomatch u
+  noNamesDec
 
-instance : Stratified (interp (C := C)) := ⟨fun _ u => nomatch u⟩
+instance : Stratified (interp (C := C)) := noNamesDec_stratified
+
+instance : ReadsNative (interp (C := C)) := noNamesDec_readsNative
 
 noncomputable instance : InvGS (savedSig C) := ⟨interp⟩
 
 /-- The saved propositions are the right factor of the ghost state at the ranks. -/
-noncomputable instance :
-    GhostIn (GNamed (Over (WithNative (savedSig C).U) SavedF)) (savedSig C).F :=
+noncomputable instance : GhostIn (GNamed (Over (savedSig C).U SavedF)) (savedSig C).F :=
   fun _ => @Component.right _ _ _ _ _ _ Component.refl
 
 variable {Expr State Event Val : Type} [Language Expr State Event Val]

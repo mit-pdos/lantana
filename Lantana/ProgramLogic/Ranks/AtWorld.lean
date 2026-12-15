@@ -72,23 +72,11 @@ end lwp.CallSpec
 
 end Lantana
 
-namespace Lantana.WorldSig.closedWith
-
-universe u v
-
-variable {G : Ghost.GSig.{max u v + 1}} {N : Type v}
-
-instance regGpreS {Expr State Event : Type}
-    [h : Lantana.RegGpreS_gen Expr State Event Ordinals.Ordinal.{max u v} G] :
-    Lantana.RegGpreS_gen Expr State Event (closedWith.{u, v} G N).I (closedWith.{u, v} G N).G := h
-
-end Lantana.WorldSig.closedWith
-
 namespace Lantana.WorldSig.withLabels
 
 universe u
 
-variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
+variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)} [NoStepIndex.NativeLabel U]
 
 instance regGpreS {Expr State Event : Type}
     [h : Lantana.RegGpreS_gen Expr State Event Ordinals.Ordinal.{u} G] :
