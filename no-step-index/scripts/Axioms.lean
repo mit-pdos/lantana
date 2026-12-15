@@ -51,6 +51,8 @@ def mainTheorems : Array Name := #[
   -- where the two foundations meet (`Model/Combined/Support.lean`)
   ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
   ``NoStepIndex.two_routes,
+  -- the closing of a call specification (`ProgramLogic/Judgment/Call.lean`)
+  ``NoStepIndex.CallSpec.pwp_close,
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
   ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subWorld,
   ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,

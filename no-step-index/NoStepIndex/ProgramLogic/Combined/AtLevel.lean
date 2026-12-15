@@ -22,9 +22,11 @@ claims is *at the level `b`* (`Claims.AtLevel`) when, at every knowledge that fi
 satisfaction over the names below `b` at the decoder of that knowledge fits at `b`, and so do the
 postconditions; the masks lie below `b` and the program parameters fit at `b`. Then
 
-* the validity of a claim at a knowledge that fits, over the names below `b`, fits at `b`
+* the validity of a claim at a knowledge that fits, over the names below `b` and against an
+  ambient call specification that preserves fitting at `b`, fits at `b`
   (`Claims.AtLevel.fits_valid`): it is a step into a weakest precondition over the names below
-  `b`, against the licence, which preserves fitting (`CallSpec.FitsAt`);
+  `b`, against the licence joined with the ambient specification, which preserves fitting
+  (`CallSpec.FitsAt`, `CallSpec.FitsAt.union`);
 * so every global knowledge over the names below `b` fits at `b` (`Claims.AtLevel.fits_global`), and
   so does what is known (`Claims.AtLevel.fits_known`).
 
@@ -32,7 +34,7 @@ The rules of the claims are those of `ProgramLogic/Knowledge/Claims.lean` at the
 domain `below b`; nothing is restated here. A weakest precondition over the names below
 `Rank.succ r` opens the invariants of rank `r`. So an invariant of rank `r` holds claims whose
 weakest preconditions open the invariants of rank `r`, that invariant included: the claims of
-`A.known (below b)` are stored at the rank that they open.
+`A.known (below b) J` are stored at the rank that they open.
 
 The same holds of the claims of total correctness
 (`ProgramLogic/Knowledge/ClaimsTotal.lean`): `Claims.AtLevel.fits_tvalid`,
@@ -71,12 +73,14 @@ structure Claims.AtLevel (A : Claims (IProp I B GF) (IName I) (Label I B GF U) E
   /-- The postcondition of forked threads fits. -/
   fork : ∀ v : Val, Fits b (forkPost (PROP := IProp I B GF) v)
 
-variable {A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C} {G : C → IProp I B GF}
+variable {A : Claims (IProp I B GF) (IName I) (Label I B GF U) Expr Val C}
+  {J : CallSpec (IProp I B GF) (IName I) Expr Val} {G : C → IProp I B GF}
 
-/-- The validity of a claim at a knowledge that fits at `b`, over the names below `b`, fits at
-`b`: the licence of the knowledge preserves fitting at `b`. -/
-theorem Claims.AtLevel.fits_valid (hA : A.AtLevel b) (hG : FitsAll b G) :
-    FitsAll b (A.valid (below b) G) := fun c => by
+/-- The validity of a claim at a knowledge that fits at `b`, over the names below `b` and against
+an ambient call specification that preserves fitting at `b`, fits at `b`: the licence of the
+knowledge preserves fitting at `b`, and so does its union with the ambient specification. -/
+theorem Claims.AtLevel.fits_valid [J.FitsAt b] (hA : A.AtLevel b) (hG : FitsAll b G) :
+    FitsAll b (A.valid (below b) J G) := fun c => by
   have hw := hA.wsat G hG
   have hrun : (A.runSpec G).FitsAt b := ⟨fun X _ E e Q hQ => by
     rw [Claims.runSpec_spec]
@@ -84,16 +88,20 @@ theorem Claims.AtLevel.fits_valid (hA : A.AtLevel b) (hG : FitsAll b G) :
       (Fits.forall fun v => (hA.post G hG c v).wand (hQ.2 v)))⟩
   exact fits_fupd_of hw (hA.mask c) (hA.mask c)
     (fits_wpPre hw (NSet.Subset.refl _) hA.state hA.fork _
-      (fun a ha => fits_pwp_of hw (NSet.Subset.refl _) hA.state hA.fork hrun ha.1 ha.2) _
+      (fun a ha => fits_pwp_of hw (NSet.Subset.refl _) hA.state hA.fork
+        (CallSpec.FitsAt.union (hC := hrun)) ha.1 ha.2) _
       ⟨hA.mask c, hA.post G hG c⟩)
 
-/-- A global knowledge of claims at the level `b`, over the names below `b`, fits at `b`. -/
-theorem Claims.AtLevel.fits_global (hA : A.AtLevel b) (hG : A.Global (below b) G) :
-    FitsAll b G :=
+/-- A global knowledge of claims at the level `b`, over the names below `b` and against an ambient
+call specification that preserves fitting at `b`, fits at `b`. -/
+theorem Claims.AtLevel.fits_global [J.FitsAt b] (hA : A.AtLevel b)
+    (hG : A.Global (below b) J G) : FitsAll b G :=
   fits_generated (fun _ h => hA.fits_valid h) hG
 
-/-- What is known of claims at the level `b`, over the names below `b`, fits at `b`. -/
-theorem Claims.AtLevel.fits_known (hA : A.AtLevel b) : FitsAll b (A.known (below b)) :=
+/-- What is known of claims at the level `b`, over the names below `b` and against an ambient call
+specification that preserves fitting at `b`, fits at `b`. -/
+theorem Claims.AtLevel.fits_known [J.FitsAt b] (hA : A.AtLevel b) :
+    FitsAll b (A.known (below b) J) :=
   hA.fits_global Claims.global_known
 
 /-! ## Total correctness -/

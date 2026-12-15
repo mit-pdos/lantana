@@ -21,7 +21,8 @@ side (world satisfaction and masked updates over the names below `b` fit at `b`,
   below `b` and its postcondition fits at `b` (`ConfBelow`), and a family of configurations fits
   at `b` when it fits at `b` at every configuration below `b` (`FitsConf`). A call specification
   *preserves fitting* at `b` (`CallSpec.FitsAt J b`) when, for a family that fits at `b`, its
-  calls at a configuration below `b` fit at `b`; the empty one does (`CallSpec.FitsAt.empty`).
+  calls at a configuration below `b` fit at `b`; the empty one does, and so does the union of two
+  that do (`CallSpec.FitsAt.empty`, `CallSpec.FitsAt.union`).
   The step functional preserves the families that fit at `b` (`fits_wpPre`), and so do a call of
   a call specification that preserves fitting (`fits_call`) and one step of the weakest
   precondition against it (`fits_wpStep`);
@@ -118,6 +119,11 @@ class CallSpec.FitsAt (J : CallSpec (IProp I B GF) (IName I) Expr Val) (b : I) :
 instance CallSpec.FitsAt.empty (b : I) :
     (∅ : CallSpec (IProp I B GF) (IName I) Expr Val).FitsAt b where
   fits _ _ _ _ _ _ := fits_false b
+
+/-- The union of two call specifications that preserve fitting at `b` preserves fitting at `b`. -/
+instance CallSpec.FitsAt.union {C C' : CallSpec (IProp I B GF) (IName I) Expr Val}
+    [hC : C.FitsAt b] [hC' : C'.FitsAt b] : (C ∪ C').FitsAt b where
+  fits X hX E e Q ha := (hC.fits X hX E e Q ha).or (hC'.fits X hX E e Q ha)
 
 /-- A call of a call specification that preserves fitting at `b` preserves the families that fit
 at `b`. -/

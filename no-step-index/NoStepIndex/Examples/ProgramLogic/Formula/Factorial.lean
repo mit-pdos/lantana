@@ -70,7 +70,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
   refine claims.known_intro_pure_step (S := domain) (c := factCall (factV l) n)
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
   change (factCell l).handle NSet.univ ⊢
-    pwp domain (claims.dec G) (claims.runSpec G) ⊥ domain _
+    pwp domain (claims.dec G) (claims.iface ∅ G) ⊥ domain _
     (fun v => iprop(⌜v = hl_val(#(factorial n))⌝))
   hl_norm
   iintro #Hinv
@@ -96,7 +96,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
       · iexact Hf
     imodintro
     hl_bind
-    iapply claims.gwp_run (G := G) (c := factCall f k) (CallSpec.le_refl _)
+    iapply claims.gwp_run (G := G) (c := factCall f k) CallSpec.le_union_left
       (NSet.Subset.refl _) rfl
     isplitl []
     · iapply Hf $$ %k
