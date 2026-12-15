@@ -51,10 +51,13 @@ def mainTheorems : Array Name := #[
   -- where the two foundations meet (`Model/Combined/Support.lean`)
   ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
   ``NoStepIndex.two_routes,
-  -- the closing of a call specification (`ProgramLogic/Judgment/Call.lean`)
-  ``NoStepIndex.CallSpec.pwp_close,
-  -- the rule of consequence of a known claim (`ProgramLogic/Knowledge/Claims.lean`)
-  ``NoStepIndex.Claims.known_consequence,
+  -- the closing of a call specification, and of two that call each other
+  -- (`ProgramLogic/Judgment/Call.lean`)
+  ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,
+  -- the rule of consequence of a known claim, coinduction for a family, validity from a guarded
+  -- step over a smaller world (`ProgramLogic/Knowledge/Claims.lean`)
+  ``NoStepIndex.Claims.known_consequence, ``NoStepIndex.Claims.known_coind_map,
+  ``NoStepIndex.Claims.valid_of_subWorld,
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
   ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subWorld,
   ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,
@@ -73,7 +76,9 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.PlainNotKnown.not_known_wand_of_plain_wand,
   ``NoStepIndex.Formula.PlainNotKnownCall.not_known_of_plain_call,
   ``NoStepIndex.Formula.NoSameRankImport.not_subWorld_top,
-  ``NoStepIndex.Formula.NoRewriteUnderHandle.equal_reading_distinct_tags]
+  ``NoStepIndex.Formula.NoRewriteUnderHandle.equal_reading_distinct_tags,
+  -- the import without the guard (`Examples/ProgramLogic/Knowledge/UnguardedImport.lean`)
+  ``NoStepIndex.Knowledge.UnguardedImport.not_unguarded]
 
 run_cmd do
   let env ← getEnv

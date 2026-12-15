@@ -95,14 +95,15 @@ variable (A) in
 over a smaller world `(S₀, d)`, at a smaller mask and a stronger postcondition, gives the known
 claim `c` if every global world extends `(S₀, d)` and the postcondition entails that of `c` at
 every global knowledge: the decoders at the global knowledges may disagree on the invariants
-outside `S₀`. (The family is explicit, as for `Claims.gwp_run`.) -/
+outside `S₀`. It is `Claims.valid_of_subWorld` with the first step against `J`. (The family is
+explicit, as for `Claims.gwp_run`.) -/
 theorem known_of_subWorld {S₀ E : NSet Nm} {d : K → PROP} {Φ : Val → PROP}
     (hw : ∀ G, A.Global S J G → SubWorld S₀ d S (A.dec G))
     (hE : NSet.Subset E (A.mask c))
     (hq : ∀ G, A.Global S J G → ∀ v, Φ v ⊢ A.post G c v) :
     pwp S₀ d J ⊥ E (A.expr c) Φ ⊢ A.known S J c :=
-  known_of_plain fun G hG =>
-    (pwp_mono (hq G hG)).trans (pwp_weaken (hw G hG) (CallSpec.le_refl _) hE)
+  known_intro fun G hG => pwp_unfold.1.trans <| A.valid_of_subWorld (hw G hG)
+    CallSpec.le_union_right CallSpec.le_union_right hE (hq G hG)
 
 /-- **When a plain weakest precondition and a known claim are equivalent.** If every global world
 extends the world at what is known, and the postcondition of `c` at what is known entails the

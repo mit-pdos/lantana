@@ -8,7 +8,8 @@ at once, is a call of every interface that contains `C`, at all hypotheses.
 
 The closing of a call specification (`CallSpec.pwp_close`): if each call of `C` takes one step of
 the judgment against `J` into the judgment against `C ∪ J`, that judgment is one against `J`
-alone. -/
+alone. Parts that call each other are closed together, two (`CallSpec.pwp_close_union`) or a
+family (`CallSpec.pwp_close_family`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -110,6 +111,30 @@ theorem pwp_close
       exact wpStep_close hC hg
   rw [← pwp_bot_eq_gpaco, ← pwp_bot_eq_gpaco] at h
   exact h (E, e, Φ)
+
+/-- **Closing two call specifications that call each other.** Each part is verified against the
+specifications of both: each call of `C₁` takes one step against `J`, and each call of `C₂` one
+step against `C₁ ∪ J`, so a call of `C₂` may begin with a call of `C₁` (`wpStep_union`). Two
+parts whose calls each take a step against `J` give `h₂` by `wpStep_mono_iface`. -/
+theorem pwp_close_union {C₁ C₂ : CallSpec PROP Nm Expr Val}
+    (h₁ : ∀ E e Q, C₁.spec (fun a => pwp S d (C₁ ∪ C₂ ∪ J) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+      wpStep S d J (fun a => pwp S d (C₁ ∪ C₂ ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Q))
+    (h₂ : ∀ E e Q, C₂.spec (fun a => pwp S d (C₁ ∪ C₂ ∪ J) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+      wpStep S d (C₁ ∪ J) (fun a => pwp S d (C₁ ∪ C₂ ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Q))
+    {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
+    pwp S d (C₁ ∪ C₂ ∪ J) ⊥ E e Φ ⊢ pwp S d J ⊥ E e Φ :=
+  pwp_close fun E e Q => or_elim (h₁ E e Q)
+    ((h₂ E e Q).trans (wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx) h₁ _))
+
+/-- **Closing a family of call specifications that call each other**: each member, from its
+token, takes one step against `J` into the judgment against the whole family and `J`. -/
+theorem pwp_close_family {H : Type _} {tok : H → PROP} {C : H → CallSpec PROP Nm Expr Val}
+    (hC : ∀ h E e Q, tok h ∗ (C h).spec
+        (fun a => pwp S d (family tok C ∪ J) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+      wpStep S d J (fun a => pwp S d (family tok C ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Q))
+    {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
+    pwp S d (family tok C ∪ J) ⊥ E e Φ ⊢ pwp S d J ⊥ E e Φ :=
+  pwp_close fun E e Q => exists_elim fun h => hC h E e Q
 
 end close
 
