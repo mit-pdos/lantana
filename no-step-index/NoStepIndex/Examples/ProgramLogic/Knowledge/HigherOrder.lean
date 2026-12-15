@@ -137,14 +137,6 @@ theorem client_wp (t : Val) (b : I) :
 /-- The implementation of `twice`: `λ f a, f (f a)`. -/
 def twiceV : Val := hl_val(λ f a, f (f a))
 
-/-- The first step of a call `twiceV f a`: the β-step of `twiceV f`. -/
-theorem twiceV_step (f a : Val) {f' x : Binder} {body : Exp} (ht : twiceV = .rec_ f' x body) :
-    hl(v(&twiceV) v(&f) v(&a)) -ᵖ-> Exp.app ((body.subst f' twiceV).subst x f) (ofVal a) := by
-  rw [ht]
-  haveI := ((Reshape.base (e := hl(v(&(Val.rec_ f' x body)) v(&f)))).item (Ki := .appL a)).context
-  exact PureExec.one_step (hp := Language.pureExec_fill (ECtxItem.fill (.appL a))
-    HeapLang.instPureExecBeta) trivial
-
 /-- Each call of `twiceV` takes its β-step, then runs the callback on the argument and on its
 result, at the larger mask. -/
 theorem twice_step (b : I) (E' : NSet (IName I)) (e : Exp) (Q : Val → IProp I B GF) :
@@ -153,7 +145,7 @@ theorem twice_step (b : I) (E' : NSet (IName I)) (e : Exp) (Q : Val → IProp I 
   iintro ⟨%f, %a, %E₀, %P, %R, %hp, Ha, Hv, HQ⟩
   obtain ⟨rfl, hE, -⟩ := hp
   iapply wpPre_wpStep
-  iapply wpPre_pure_step (twiceV_step f a rfl)
+  iapply wpPre_pure_step (pure_step_app2 (fv := twiceV) (v := f) (w := a) rfl)
   hl_norm
   hl_pures
   hl_bind

@@ -392,8 +392,10 @@ claims are known claims above (`Knowledge.Linking.upper_twice`); a client weaken
 consequence (`Knowledge.Linking.upper_above`), and with a callback that increments, the program
 is safe from the empty heap (`Knowledge.Linking.twice_safe`). The hypothesis of
 `known_le_known` on `J`, an inclusion at every global knowledge above, is stronger than closing
-`J` there: the order on call specifications tests every result of a continuation, reachable or
-not, so a library boundary whose postcondition depends on the knowledge needs an adapter.
+`J` there: the order on call specifications tests a postcondition at every result, reachable or
+not. A licence can be closed and yet not be included in the runs of the known claims at the top
+knowledge (`Knowledge.LinkBoundary.runSpec_closed`, `Knowledge.LinkBoundary.not_runSpec_le`), so
+a library boundary whose postcondition depends on the knowledge needs an adapter.
 
 **Parts that call each other.** `known_le_known` takes its tokens from claims already known
 above, so it cannot link two libraries that call each other: neither is known before the other.

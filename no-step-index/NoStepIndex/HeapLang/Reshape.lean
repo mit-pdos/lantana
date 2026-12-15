@@ -205,6 +205,23 @@ theorem gwp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}
 
 end reshapeGwp
 
+/-! ## Pure steps of the expression -/
+
+/-- A pure step at the first redex is a pure step of the expression. -/
+theorem Reshape.pure_step {e r r' : Exp} {ctx : Exp → Exp} {φ : Prop} [h : Reshape e ctx r]
+    [hp : PureExec φ 1 r r'] (hφ : φ) : e -ᵖ-> ctx r' := by
+  have := h.context
+  rw [← h.fill_eq]
+  exact PureExec.one_step (hp := Language.pureExec_fill ctx hp) hφ
+
+/-- The first step of a call `f v w` of a function of two arguments is the β-step of `f v`. -/
+theorem pure_step_app2 {fv v w : Val} {f x : Binder} {body : Exp} (hf : fv = .rec_ f x body) :
+    Exp.app (Exp.app (ofVal fv) (ofVal v)) (ofVal w) -ᵖ->
+      Exp.app ((body.subst f fv).subst x v) (ofVal w) := by
+  subst hf
+  exact Reshape.pure_step (ctx := fun r => Exp.app r (ofVal w)) (hp := HeapLang.instPureExecBeta)
+    trivial
+
 section reshapePwp
 
 variable {X : NSet Nm × Exp × (Val → PROP) → PROP} {e r r' : Exp} {ctx : Exp → Exp}

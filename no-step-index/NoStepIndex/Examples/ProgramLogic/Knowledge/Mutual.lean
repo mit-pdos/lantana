@@ -40,15 +40,6 @@ def evenV : Val := hl_val(rec f o n := if n = #0 then #true else o f (n - #1))
 /-- The code of `odd`, given the function `o` that computes `even`. -/
 def oddV : Val := hl_val(rec f o n := if n = #0 then #false else o f (n - #1))
 
-theorem app2_step {f g : Val} {n : Int} {f' x : Binder} {body : Exp}
-    (hf : f = .rec_ f' x body) :
-    hl(v(&f) v(&g) #n) -ᵖ-> Exp.app ((body.subst f' f).subst x g) hl(#n) := by
-  subst hf
-  haveI := ((Reshape.base (e := hl(v(&(Val.rec_ f' x body)) v(&g)))).item
-    (Ki := .appL hl_val(#n))).context
-  exact PureExec.one_step (hp := Language.pureExec_fill (ECtxItem.fill (.appL hl_val(#n)))
-    HeapLang.instPureExecBeta) trivial
-
 /-- The specification of the calls of a part: a call `f g #n`, from the token `T n`, returns
 `#(p n)`. -/
 abbrev parSpec (T : Int → PROP) (f g : Val) (p : Int → Bool) : CallSpec PROP Nm Exp Val :=
@@ -67,7 +58,7 @@ theorem part_spec {fv : Val} {b : Bool} {p q : Int → Bool}
   subst hf
   iintro ⟨HT, HQ⟩
   iapply wpPre_wpStep
-  iapply wpPre_pure_step (app2_step rfl)
+  iapply wpPre_pure_step (pure_step_app2 rfl)
   dsimp only
   hl_norm
   hl_pures

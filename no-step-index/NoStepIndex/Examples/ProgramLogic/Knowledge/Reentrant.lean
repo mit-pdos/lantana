@@ -19,7 +19,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Knowledge.Mutual (app2_step)
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
@@ -44,7 +43,7 @@ theorem count_spec (T : Int → PROP) (f : Val) {J' : CallSpec PROP Nm Exp Val}
       wpStep S d ∅ (fun a => pwp S d J' ⊥ a.1 a.2.1 a.2.2) (E, hl(v(&countV) v(&f) #n), Q) := by
   iintro ⟨HT, HQ⟩
   iapply wpPre_wpStep
-  iapply wpPre_pure_step (app2_step (f := countV) (g := f) (n := n) rfl)
+  iapply wpPre_pure_step (pure_step_app2 (fv := countV) (v := f) (w := hl_val(#n)) rfl)
   dsimp only
   hl_norm
   hl_pures

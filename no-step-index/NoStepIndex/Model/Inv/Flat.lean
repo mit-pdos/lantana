@@ -8,8 +8,9 @@ A model of the registry interface with no tower of ranks. The world `FlatWorld B
 its propositions are `Pred (FlatWorld B K)`. Every atom of the registry owns slots and a name
 admits every label (`instRegistry`); ownership of a valid base is the premise of adequacy
 (`initial_ownB`). The decoder is a parameter of world satisfaction, so the invariant rules and
-adequacy hold at every decoder. Labels are first-order, so a client cannot store a proposition
-that it chooses (`docs/two-foundations.md` §3, "What it cannot do"). -/
+adequacy hold at every decoder. Labels are data of a type given beforehand, so an invariant holds
+what the decoder reads from a label, and no decoder reads every proposition of its own world
+(`Examples/Model/Limits/FlatDecoder.lean`; `docs/two-foundations.md` §3, "What it cannot do"). -/
 
 noncomputable section
 
