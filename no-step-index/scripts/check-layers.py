@@ -103,7 +103,8 @@ FOUNDATIONS = {
     # the providers with the bodies of their callbacks import only the contracts and the tactics
     # of HeapLang: neither foundation.  The mailbox, a second backend, uses ranks.  The queue
     # library uses ranks, and its task queue of known claims both.  The queue by knowledge, on the
-    # formula world, with its registration rule and its links, uses both.
+    # formula world, with its registration rule, its links and the pair of callbacks registered
+    # on it, uses both.
     "NoStepIndex.Examples.ProgramLogic.Modules.Contracts": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Registration": "common",
     "NoStepIndex.Examples.ProgramLogic.Modules.Facade": "common",
@@ -120,6 +121,7 @@ FOUNDATIONS = {
     "NoStepIndex.Examples.ProgramLogic.Modules.Queue": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration": "combined",
     "NoStepIndex.Examples.ProgramLogic.Modules.QueueLink": "combined",
+    "NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair": "combined",
 }
 # R5 holds in every file of Model/Knowledge/ but this one, the monotone case, and in every
 # declaration of the others but this one: the envelope is above every monotone map below it.
