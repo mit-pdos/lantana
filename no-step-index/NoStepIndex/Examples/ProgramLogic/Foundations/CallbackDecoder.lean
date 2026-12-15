@@ -20,7 +20,8 @@ The statement is limited in two ways.
 
 * *One carrier.* The two layouts are on the same propositions, `Logic B`, and differ only by the
   decoder. Nothing is said of the flat world of
-  `Examples/ProgramLogic/Foundations/CallbackFlat.lean`, whose propositions are of another type: the flat world and the tower share the proof of the callback, not their tasks.
+  `Examples/ProgramLogic/Foundations/CallbackFlat.lean`, whose propositions are of another type:
+  the flat world and the tower share the proof of the callback, not their tasks.
 * *The first rank.* At a rank `r` above `0`, a knowledge that fits at `Rank.succ r` need not fit at
   `Rank.succ s` for a rank `s` below `r`, so the floor of the names of rank `s` need not disappear
   and the decoders may differ at those names. A comparison at a higher rank has to deal with them.

@@ -53,10 +53,15 @@ knowledge (`docs/consistent-knowledge.md`, §2.2; `Model/Knowledge/Knowledge.lea
   expression at a larger mask whose postcondition follows from its own and the resource, after a
   masked update (`Claims.known_consequence`).
 * **Larger worlds.** A claim that is known runs in every larger world, against every call
-  specification that contains the ambient one, with no licence (`Claims.known_gwp_weaken`), and
-  is known for another family of claims over a larger world whose postcondition is weaker, if
-  each call of the ambient call specification is a call of the other one or a run of a known
-  claim of the other family (`Claims.known_le_known`).
+  specification that contains the ambient one, with no licence (`Claims.known_gwp_weaken`). It
+  is a known claim of another family of claims over a larger world, with a weaker postcondition,
+  if each call of the ambient call specification is a call of the other one or a run of a known
+  claim of the other family (`Claims.known_le_known`): a family verified against an open ambient
+  specification is taken into a family whose known claims implement its calls, as a lower library
+  that runs the code of the library above it
+  (`Examples/ProgramLogic/Knowledge/Linking.lean`). A level of the tower imports the claims of a
+  lower level by another rule, from their plain weakest preconditions over the smaller world
+  (`Claims.known_of_subWorld`, `ProgramLogic/Knowledge/Positions.lean`).
 
 Total correctness is outside this file: closing is a coinduction on the calls of claims, and a
 claim that runs itself through an invariant (Landin's knot) is consistent. The claims of total
@@ -366,9 +371,10 @@ theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
 
 /-- **A claim that is known runs in every larger world**: over a domain and at a decoder that
 extend those at what is known (`SubWorld`), at all hypotheses, against every call specification
-that contains the ambient one, at any mask that contains the mask of the claim. No licence: a
-level of the tower runs the claims of a lower level in this way (`known_pwp`, then
-`pwp_weaken_wand`). -/
+that contains the ambient one, at any mask that contains the mask of the claim. No licence
+(`known_pwp`, then `pwp_weaken_wand`). The worlds of a level of the tower above another extend
+the world at what is known below (`Level.Above.subWorld`), so the known claims of a level run in
+this way above it. -/
 theorem known_gwp_weaken {S' : NSet Nm} {d' : K → PROP}
     {J' : CallSpec PROP Nm Expr Val} {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
     {Φ : Val → PROP} (hw : SubWorld S (A.dec (A.known S J)) S' d') (hJ : J ≤ J')
@@ -387,9 +393,10 @@ at `G'` of a claim of `A'` from the token of what is known for `A'` (`hJ`). With
 world, against the larger call specification (`wpStep_mono_world_post`), whose runs are steps
 against `J'` (`CallSpec.wpStep_union`, `family_runOne_step`: what is known is valid at `G'`), and
 the judgment after the step, whose licence is closed first (`Consistent.pwp_close`), to the
-larger world (`pwp_weaken`). A level of the tower takes the claims of a lower level in this way,
-and a family verified against an open `J` is taken into a family whose known claims implement
-the calls of `J`. -/
+larger world (`pwp_weaken`). The rule takes a family verified against an open `J` into a family
+whose known claims implement the calls of `J`: a lower library that runs the code of the library
+above it (`Examples/ProgramLogic/Knowledge/Linking.lean`). A level of the tower imports the
+claims of a lower level by `known_of_subWorld`, from their plain weakest preconditions. -/
 theorem known_le_known {C' : Type _}
     {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Nm} {J' : CallSpec PROP Nm Expr Val} {c' : C'}
     (he : A'.expr c' = A.expr c) (hE : NSet.Subset (A.mask c) (A'.mask c'))
