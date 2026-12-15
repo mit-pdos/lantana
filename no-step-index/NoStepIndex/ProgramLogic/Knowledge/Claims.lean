@@ -32,13 +32,14 @@ knowledge (`docs/consistent-knowledge.md`, §2.2; `Model/Knowledge/Knowledge.lea
   claim would be valid by running itself (`Claims.pwp_of_claim`). A pure step gives it
   (`Claims.valid_of_pure_step`).
 * **Closing.** A knowledge is *consistent* (`A.Consistent S J G`) when its claims are valid at
-  it. Over a consistent knowledge, one step of the relative judgment is a judgment against the
-  ambient specification that may use the relative judgment after a step (the *licence law*,
-  `Claims.Consistent.wpStep_iface`): a run of a claim takes the step of its validity, and a call
-  of `J` stays one. The closing theorem of the coinduction
-  (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`) then removes the licence
-  (`Claims.Consistent.pwp_close`): a claim of a consistent knowledge is a weakest precondition
-  against the ambient specification alone (`Claims.Consistent.pwp`).
+  it. A consistent knowledge implements its licence: a run of a claim takes the step of its
+  validity (`Claims.Consistent.runSpec_step`). So the closing of a call specification
+  (`CallSpec.pwp_close`, `ProgramLogic/Judgment/Call.lean`) removes the licence
+  (`Claims.Consistent.pwp_close`); its hypothesis at one step is the *licence law*
+  (`Claims.Consistent.wpStep_iface`): one step of the relative judgment is a judgment against the
+  ambient specification that may use the relative judgment after a step. A claim of a consistent
+  knowledge is a weakest precondition against the ambient specification alone
+  (`Claims.Consistent.pwp`).
 * **What is known.** `A.known S J` is what is known for this validity (`Lattice.known`), and the
   *global knowledges* (`A.Global S J G`) are the knowledges that it generates
   (`Lattice.Generated`), with the rules of `Model/Knowledge/Knowledge.lean`. A claim is
@@ -203,69 +204,57 @@ theorem pwp_of_claim (hv : toVal (A.expr c) = none) :
 /-! ## Closing
 
 A consistent knowledge closes its own licence (`docs/consistent-knowledge.md`, §1.6, Theorem 6):
-the licence law (`Consistent.wpStep_iface`) is the hypothesis of the closing theorem of the
-coinduction (`Consistent.pwp_close`). -/
+it implements its licence (`Consistent.runSpec_step`: a run of a claim takes the step of the
+validity of the claim), which is the hypothesis of the closing of a call specification
+(`CallSpec.wpStep_close`, `CallSpec.pwp_close`, `ProgramLogic/Judgment/Call.lean`). -/
+
+/-- **A consistent knowledge implements its licence.** A run of a claim `c` of a consistent
+knowledge, at a mask `E` that contains the mask of `c` and with a postcondition `Q` weaker than
+that of `c`, takes the step of the validity of `c` (`hG c`), at `E` and with `Q` (`wpPre_bind` at
+the empty context): a step of the program into the judgment relative to the knowledge. -/
+theorem Consistent.runSpec_step (hG : A.Consistent S J G) (E : NSet Nm) (e : Expr)
+    (Q : Val → PROP) :
+    (A.runSpec G).spec (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+      fupd S (A.dec G) E E (wpPre S (A.dec G)
+        (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2) (E, e, Q)) := by
+  rw [runSpec_spec]
+  iintro ⟨%c, HG, %hc, HQ⟩
+  obtain ⟨rfl, hE, hv⟩ := hc
+  imodintro
+  iapply wpPre_bind (fun e => e) (fun _ _ _ => .rfl) hv hE
+    (W := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
+    (W' := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2) (Ψ := A.post G c)
+    (F := iprop(∀ v, A.post G c v -∗ Q v)) (fun _ => gwp_wand.trans (gwp_mask_mono hE))
+    fun _ _ => .rfl
+  isplitl [HG]
+  · iapply (hG c).trans fupd_wpPre
+    iexact HG
+  · iexact HQ
 
 /-- **The licence law.** Over a consistent knowledge, one step of the judgment relative to the
 knowledge, into that judgment, is a judgment against the ambient call specification alone under
-every guarded hypothesis `g` that contains the relative judgment. A step of the program and a
-call of `J`, into the relative judgment, are steps into `g` (`wpPre_gwp`, `call_gwp`). A run of
-a claim `c` in an evaluation context takes the step of the validity of `c` (`hG c`) in the context
-(`wpPre_bind`): the reduct is in the relative judgment, so in `g`, and so is the continuation,
-which is bound to it after the step (`gwp_bind_wand` at the hypotheses `(g, g)`). This is the
-hypothesis of the closing (`Consistent.pwp_close`). -/
+every guarded hypothesis `g` that contains the relative judgment: `CallSpec.wpStep_close` at the
+licence, which the knowledge implements (`Consistent.runSpec_step`). This is the hypothesis of the
+closing (`Consistent.pwp_close`). -/
 theorem Consistent.wpStep_iface (hG : A.Consistent S J G)
     {g : NSet Nm × Expr × (Val → PROP) → PROP}
     (hg : ∀ a, pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2 ⊢ g a)
     (a : NSet Nm × Expr × (Val → PROP)) :
     wpStep S (A.dec G) (A.iface J G) (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
-      a ⊢ gwp S (A.dec G) J ⊥ g a.1 a.2.1 a.2.2 := by
-  obtain ⟨E, e, Φ⟩ := a
-  -- The relative judgment is a judgment against `J` at `g`, usable at once.
-  have hP : ∀ a : NSet Nm × Expr × (Val → PROP),
-      pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2 ⊢ gwp S (A.dec G) J g g a.1 a.2.1 a.2.2 :=
-    fun _ => (hg _).trans gwp_base
-  refine wpStep_elim.trans ((fupd_mono ?_).trans fupd_gwp)
-  refine or_elim ((wpPre_monotone hP _).trans wpPre_gwp) ((CallSpec.union_call _).1.trans
-    (or_elim ?_ ((J.call_monotone hP _).trans call_gwp)))
-  simp only [CallSpec.call_eq, runSpec_spec]
-  iintro ⟨%ctx, %e', %h, %c, HG, %hc, HK⟩
-  obtain ⟨hctx, rfl⟩ := h
-  obtain ⟨rfl, hE, hv⟩ := hc
-  iapply wpPre_gwp
-  iapply wpPre_bind ctx (fun _ _ _ => .rfl) hv hE
-    (W := fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
-    (W' := fun a => gwp S (A.dec G) J g g a.1 a.2.1 a.2.2) (Ψ := A.post G c)
-    (F := iprop(∀ v, A.post G c v -∗ gwp S (A.dec G) J g g E (ctx (ofVal v)) Φ))
-    (fun _ => (sep_mono_left ((hP _).trans (gwp_mask_mono hE))).trans (gwp_bind_wand ctx))
-    fun _ _ => hP _
-  isplitl [HG]
-  · iapply (hG c).trans fupd_wpPre
-    iexact HG
-  · iintro %v Hv
-    iapply hP (E, ctx (ofVal v), Φ)
-    iapply HK
-    iexact Hv
+      a ⊢ gwp S (A.dec G) J ⊥ g a.1 a.2.1 a.2.2 :=
+  CallSpec.wpStep_close hG.runSpec_step hg a
 
 /-- **A consistent knowledge closes its own licence** (`docs/consistent-knowledge.md`, §1.6,
 Theorem 6). Over a consistent knowledge, a weakest precondition against the call specification
-relative to the knowledge is one against the ambient call specification alone: the closing
-theorem of the coinduction (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`, simulation at the
-identity) at the relative step, the step against `J` and the closure of the judgment, whose
-hypothesis is the licence law (`Consistent.wpStep_iface`). This is what a step of the program
-adds to consistent knowledge, the guard; the model, which has no step, closes a knowledge only
-by a measure (`Lattice.le_of_le_measured`). No law of the ambient specification is needed. -/
+relative to the knowledge is one against the ambient call specification alone: the closing of a
+call specification (`CallSpec.pwp_close`) at the licence, which the knowledge implements
+(`Consistent.runSpec_step`). This is what a step of the program adds to consistent knowledge,
+the guard; the model, which has no step, closes a knowledge only by a measure
+(`Lattice.le_of_le_measured`). No law of the ambient specification is needed. -/
 theorem Consistent.pwp_close (hG : A.Consistent S J G) {E : NSet Nm} {e : Expr}
     {Φ : Val → PROP} :
-    pwp S (A.dec G) (A.iface J G) ⊥ E e Φ ⊢ pwp S (A.dec G) J ⊥ E e Φ := by
-  have h := Lattice.gpaco_bot_le_gpaco_bot_of_apply_le (F := wpStep S (A.dec G) (A.iface J G))
-    (F₀ := wpStep S (A.dec G) J) (clo := wpClo S (A.dec G))
-    wpStep_monotone wpStep_monotone wpClo_monotone fun g hg => by
-      rw [← pwp_bot_eq_gpaco] at hg ⊢
-      rw [← noHyp_eq_bot]
-      exact hG.wpStep_iface hg
-  rw [← pwp_bot_eq_gpaco, ← pwp_bot_eq_gpaco] at h
-  exact h (E, e, Φ)
+    pwp S (A.dec G) (A.iface J G) ⊥ E e Φ ⊢ pwp S (A.dec G) J ⊥ E e Φ :=
+  CallSpec.pwp_close hG.runSpec_step
 
 /-- A claim of a consistent knowledge is a weakest precondition against the ambient call
 specification. -/
