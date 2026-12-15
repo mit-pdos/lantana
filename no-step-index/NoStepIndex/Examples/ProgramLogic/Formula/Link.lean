@@ -124,7 +124,7 @@ abbrev sig : Signature.{1} := ⟨Slot, parts⟩
 /-- The base: the heap, and no further first-order ghost state. -/
 abbrev Base : Type := HeapBase Unit
 
-/-- The ghost state: invariants whose names are the formulas of the signature. -/
+/-- The ghost state: invariants whose labels are the formulas of the signature. -/
 abbrev GF : Type 1 → Type 1 := Over (Form Mask Exp Val sig) RegF
 
 /-- The carrier of the rank `0`. -/

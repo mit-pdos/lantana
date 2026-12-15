@@ -1,6 +1,5 @@
 import NoStepIndex.Model.InvTower.Invariants
 import NoStepIndex.Model.Ghost.Saved
-import NoStepIndex.ProgramLogic.Formula.Syntax
 
 /-! # Worlds with several libraries of ghost state
 
@@ -9,9 +8,9 @@ library does not choose it: it asks for its own component (`GhostIn F GF`, or `I
 invariants), and the world of a development is the product of the components of its libraries
 (`GProd`), each found by instance search. The file builds worlds of one, two and three
 components, allocates and opens an invariant that holds saved propositions and predicates, and
-reads the rank and the namespace of its name off adequacy (`fupd_soundness`). The last two
-sections take the labels of a family beside the native labels (`WithNative`), and the formulas
-as the labels (`Formula.Form`, with no claim and no language). -/
+reads the rank and the namespace of its name off adequacy (`fupd_soundness`). The last section
+takes the labels of a family beside the native labels (`WithNative`); the formulas as labels are
+in `Examples/ProgramLogic/Formula/NativeLeaves.lean`. -/
 
 noncomputable section
 
@@ -19,7 +18,7 @@ namespace NoStepIndex
 namespace Ghost.Worlds
 open Iris Iris.BI Iris.ProofMode ORA Pred
 
-universe u v l
+universe u v
 
 /-! ## The world of invariants -/
 
@@ -210,57 +209,6 @@ example : ∃ k : IName Nat, k.1 = 0 := by
   imodintro
   ipureintro
   exact ⟨k, hk.1⟩
-
-/-! ## Formulas as labels -/
-
-section Formulas
-open Formula
-variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)} [∀ X, UCMRA (GF X)]
-
-/-- The labels of a formula world are the formulas, and its components store formulas, by
-definition. -/
-example (r : I) : LabelAt B GF (Form Mask Expr Val S) r = Form Mask Expr Val S (Carrier B GF r) :=
-  rfl
-
-example (X : Type (max u v l)) :
-    Over (Form Mask Expr Val S) RegF X = RegF (Form Mask Expr Val S X) := rfl
-
-example (X : Type (max u v l)) :
-    Over (Form Mask Expr Val S) SavedF X = SavedF (Form Mask Expr Val S X) := rfl
-
-/-- The label of `invP N P` is the native leaf of the representative of `P`. -/
-example [InvIn GF (Form Mask Expr Val S)] (N : Name → Prop) (P : IProp I B GF) {r : I}
-    [HasRank P r] :
-    invP N P = invAt N r (Form.native (repr r P) : Form Mask Expr Val S (Carrier B GF r)) :=
-  rfl
-
-end Formulas
-
-/-- A signature with no slot, at the universe `1`. -/
-abbrev bigSig : Formula.Signature.{1} := ⟨Empty, fun e => nomatch e⟩
-
-/-- The native label of the formulas is found when the universes of the masks, the expressions
-and the carrier differ, as in a world over the ordinals. -/
-example : NativeLabel (Formula.Form (ULift.{1} Nat) Nat Nat bigSig) := inferInstance
-
-/-- A signature with no slot. -/
-abbrev smallSig : Formula.Signature.{0} := ⟨Empty, fun e => nomatch e⟩
-
-/-- The formulas over it at the ranks `Nat`. -/
-abbrev FormU : Type → Type := Formula.Form Unit Nat Nat smallSig
-
-/-- The ghost state of a world with invariants and saved propositions over formulas. -/
-abbrev FormGF : Type → Type := GProd (Over FormU RegF) (GNamed (Over FormU SavedF))
-
-example : InvIn FormGF FormU := inferInstance
-example : NativeLabel FormU := inferInstance
-
-/-- The invariant with a native body in that world: the registry and the native label are found
-by instance search. -/
-example (N : Name → Prop) (P : IProp Nat Unit FormGF) [HasRank P 0] :
-    invP N P = invAt N 0 (Formula.Form.native (repr 0 P) : LabelAt Unit FormGF FormU 0) :=
-  rfl
 
 end Ghost.Worlds
 end NoStepIndex

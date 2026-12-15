@@ -9,10 +9,11 @@ queue whose tasks are known claims (`Examples/ProgramLogic/Modules/QueueLibrary/
 at the world of `Examples/ProgramLogic/Formula/World.lean` (`docs/two-foundations.md` §5). At a
 knowledge `G` a task is a claim of `G`, `isTask G f a = G (task f a)`. The body of the lock
 invariant of a queue is written once, by the constructors of codes, with its meaning stated
-(`bodyCode`); its formula is a name of rank `0` that every global knowledge reads as the body
-(`layout`), and no proof below sees the formula. The operations hold at every global knowledge
-against every interface (`sendAt`, `pollAt`, `callAt`), which the registration rule uses, and at
-what is known they give the contracts (`start`, `send`, `poll`, `call`). -/
+(`bodyCode`); its formula is the label of rank `0` of the queue's invariant, which every global
+knowledge reads as the body (`layout`), and no proof below sees the formula. The operations hold
+at every global knowledge against every interface (`sendAt`, `pollAt`, `callAt`), which the
+registration rule uses, and at what is known they give the contracts (`start`, `send`, `poll`,
+`call`). -/
 
 noncomputable section
 
@@ -60,8 +61,8 @@ the content. Its meaning is stated (`body`). -/
 abbrev bodyCode (l c : Loc) : Encoded level :=
   ((pt l hl_val(#true)).disj ((pt l hl_val(#false)).sep (contentCode c))).stated (body l c)
 
-/-- The code is a layout of the queue by knowledge: at every global knowledge the name of its
-formula reads as the body of the invariant (`Level.interp_self`, `Encoded.read`). -/
+/-- The code is a layout of the queue by knowledge: at every global knowledge its formula, as a
+label, reads as the body of the invariant (`Level.interp_self`, `Encoded.read`). -/
 theorem layout (l c : Loc) : Layout claims domain 0 (bodyCode l c).form l c task where
   mask _ _ := rfl
   expr _ _ := rfl

@@ -8,7 +8,7 @@ import NoStepIndex.HeapLang.Adequacy
 The callback `exchange` of `Examples/ProgramLogic/Foundations/Callback.lean`, on the codes of the
 formula language (`docs/two-foundations.md` §5), proved once at every level of the rank `0` of a
 HeapLang world at the ordinals whose signature has the connectives installed, for any binder
-codes, any base with a heap and any ghost state with invariants whose names are formulas. The
+codes, any base with a heap and any ghost state with invariants whose labels are formulas. The
 proof never unfolds the table of the level: codes read as their meanings by the local reduction
 law (`Level.reduce`), and the handle of the cell is a proposition next to the formulas, so the
 fragment of the handles need not be installed. `exchange l` is a known task from the handle of its

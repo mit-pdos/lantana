@@ -7,11 +7,12 @@ import NoStepIndex.HeapLang.Adequacy
 The formula language (`docs/two-foundations.md` §5) at one world, shared by the examples of
 `Examples/ProgramLogic/Formula/` and `Examples/ProgramLogic/Modules/`: HeapLang, the ranks the
 ordinals, the heap as the base, the signature of the handles and the connectives, and the ground
-level of the rank `0` made from their algebras (`Level.ground`). Every name of every rank is a
-formula. The ranks are in `Type 1` and the data in `Type`, so a binder ranges over any type of
-data, over these types themselves and over the carrier. `known`, `wp` and `plain` are against
-the empty ambient call specification: the claims call nothing but claims. `makeCell` states its
-meaning (`Encoded.stated`), so that the proof mode sees it where the cell is opened. -/
+level of the rank `0` made from their algebras (`Level.ground`). The labels of every rank are the
+formulas themselves (`Form`), so `invP` and `Encoded.native` give one label to a native body. The
+ranks are in `Type 1` and the data in `Type`, so a binder ranges over any type of data, over these
+types themselves and over the carrier. `known`, `wp` and `plain` are against the empty ambient
+call specification: the claims call nothing but claims. `makeCell` states its meaning
+(`Encoded.stated`), so that the proof mode sees it where the cell is opened. -/
 
 noncomputable section
 
@@ -44,10 +45,10 @@ def parts : Bool → Fragment.{1}
 /-- The signature of the world. -/
 abbrev sig : Signature.{1} := ⟨Bool, parts⟩
 
-/-- The signature of the names of every rank: the formulas. -/
+/-- The labels of every rank: the formulas. -/
 abbrev U : Type 1 → Type 1 := Form Mask Exp Val sig
 
-/-- The ghost state: invariants whose names are formulas. -/
+/-- The ghost state: invariants whose labels are formulas. -/
 abbrev GF : Type 1 → Type 1 := Over U RegF
 
 /-- The propositions. -/
