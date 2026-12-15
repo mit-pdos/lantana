@@ -6,19 +6,20 @@ module
 
 public import Lantana.HeapLang.Examples.TicketLock2IfaceClient
 
-/-! # A contended client of the ticket lock through the lock's interface
+/-! # A contended client of the ticket lock through the lock's specification
 
 The main thread creates a lock, forks a worker that acquires and releases it, acquires and
 releases it itself, and returns `42`; it commits to creating a fair lock, as in
 `TicketLock2Client`. Whichever thread calls `acquire` second waits inside the operation for the
 other's `release`: the obligation it waits on, the holder's `κu`, does not occur in the client.
 
-* `worker_specX`: the forked thread against `lockX μi μa μr` of `TicketLock2Iface.lean`, with
-  no obligation; its unlock obligation `κu` has the measure `2 + μr`, which pays the rest.
-* `main_specX`: the main thread against the interface, with the measure `100 + μi + μa + μr`.
-  It lends the worker the handle and the level (`TicketLock2.lock_config_persist`), both
-  persistent.
-* `main_spec`: linked (`lwp_lockX_link`, from `lockSpec_exists`).
+* `worker_specX`: the forked thread against every `J` that contains `acquire` and `release` of
+  `TicketLock2Iface.lean`, with no obligation; its unlock obligation `κu` has the measure
+  `2 + μr`, which pays the rest.
+* `main_specX`: the main thread against `lockSpec μi μa μr ∪ J`, with the measure
+  `100 + μi + μa + μr`. It lends the worker the handle and the level
+  (`TicketLock2.lock_config_persist`), both persistent.
+* `main_spec`: closed (`lockSpec_close`, at `J = ∅`).
 * `main_pre`, `contendedClient_adequacy`, `contendedClient_safety_adequacy`,
   `contendedClient_liveness_safety`: stated and proved as `TicketLock2Client`'s for this
   program, whose `mainRes`, `mainPost`, `gMain`, `clientSpec`, `guar_mainRes` and `σ0` they
@@ -33,8 +34,8 @@ open Lantana.HeapLang.Examples.TicketLock2 (TicketLock2G TicketLockName isFairLo
   ownFairLockLevel lock_config_persist)
 open Lantana.HeapLang.Examples.TicketLock2Client (v42 returnN lockN someFairLock mainRes
   mainRes_hasRank mainPost clientSpec gMain gMain_external_subset guar_mainRes σ0)
-open Lantana.HeapLang.Examples.TicketLock2Iface (lockX init_specX acquire_specX release_specX
-  lockSpec_exists lwp_lockX_link)
+open Lantana.HeapLang.Examples.TicketLock2Iface (acquireSpec releaseSpec lockSpec init_specX
+  acquire_specX release_specX lockSpec_close)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
@@ -58,11 +59,11 @@ section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
-/-- **The worker against the lock's interface**: no obligation before `acquire`; the unlock
-obligation pays the rest. -/
-theorem worker_specX (μi μa μr : Measure) (j : ThreadId) (tl : Val) (γ : TicketLockName)
-    (ℓ : Layer) :
-    ⊢@{IProp GF} l⟨lockX μi μa μr, lockX μi μa μr⟩{{{ threadExpr j [] (worker tl) ∗
+/-- **The worker against every specification that contains `acquire` and `release`**: no
+obligation before `acquire`; the unlock obligation pays the rest. -/
+theorem worker_specX (μa μr : Measure) {J : lwp.CallSpec Exp Val GF} [(acquireSpec μa).Sub J]
+    [(releaseSpec μr).Sub J] (j : ThreadId) (tl : Val) (γ : TicketLockName) (ℓ : Layer) :
+    ⊢@{IProp GF} l⟦J⟧{{{ threadExpr j [] (worker tl) ∗
           thActive j ∗ thKids j ∅ ∗ thCarriers j ∅ ∗ ownFairLockLevel γ ℓ .discard ∗
           isFairLock tl γ iprop(True) }}}
         (worker tl) @ j
@@ -70,8 +71,7 @@ theorem worker_specX (μi μa μr : Measure) (j : ThreadId) (tl : Val) (γ : Tic
   iintro %Φ !> ⟨HT, HA, HK, HG, #CF, #Hfl⟩ HΦ
   unfold worker
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
-  iapply acquire_specX (GF := GF) (Idx := Idx) μi μa μr (2 + μr) j ∅ tl γ .discard ℓ
-    iprop(True) _ $$ [HT HK HG]
+  iapply acquire_specX μa (2 + μr) j ∅ tl γ .discard ℓ iprop(True) _ $$ [HT HK HG]
   · iframe HT HK HG CF Hfl
     iapply BigSepS.bigSepS_empty.mpr
     iempintro
@@ -87,7 +87,7 @@ theorem worker_specX (μi μa μr : Measure) (j : ThreadId) (tl : Val) (γ : Tic
   iapply lwp_mupd
   ihave HF0 := Obl.fuels_empty _
   ihave HFr := Obl.fuels_insert ∅ κu ℓ _ $$ Fκur HF0
-  iapply release_specX μi μa μr j ((∅ : OblIds).insert κu) tl γ iprop(True) κu _
+  iapply release_specX μr j ((∅ : OblIds).insert κu) tl γ iprop(True) κu _
     $$ [HT HK HG HFr Kκu Htok]
   · iframe HT HK HG HFr Kκu Htok Hfl
     ipureintro
@@ -106,10 +106,11 @@ theorem worker_specX (μi μa μr : Measure) (j : ThreadId) (tl : Val) (γ : Tic
   · ipureintro
     trivial
 
-/-- **The contended client against the lock's interface**, for all measures `μi`, `μa`, `μr` of
-the operations, at `⟨lockX, lockX⟩`. -/
-theorem main_specX (μi μa μr : Measure) (i : ThreadId) (kr kc : OblId) :
-    ⊢@{IProp GF} l⟨lockX μi μa μr, lockX μi μa μr⟩{{{ threadExpr i [] hl(v(&main) #()) ∗
+/-- **The contended client against the lock's specification**, for all measures `μi`, `μa`,
+`μr` of the operations and every `J`, at `lWP[lockSpec μi μa μr ∪ J]`. -/
+theorem main_specX (μi μa μr : Measure) {J : lwp.CallSpec Exp Val GF} (i : ThreadId)
+    (kr kc : OblId) :
+    ⊢@{IProp GF} l⟦lockSpec μi μa μr ∪ J⟧{{{ threadExpr i [] hl(v(&main) #()) ∗
           thActive i ∗ thKids i {kr, kc} ∗ thCarriers i {kr, kc} ∗
           ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph (100 + μi + μa + μr)) ∗
           ⌜kr ≠ kc⌝ ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
@@ -126,7 +127,7 @@ theorem main_specX (μi μa μr : Measure) (i : ThreadId) (kr kc : OblId) :
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&TicketLock2.init) #()) HT
-  iapply init_specX μi μa μr 0 i {kr, kc} _ $$ [HT HG HFini]
+  iapply init_specX μi 0 i {kr, kc} _ $$ [HT HG HFini]
   · iframe HT HG
     iapply Obl.fuels_init _ _ _ $$ HFini
   iintro %tl %γ ⟨HT, HG, CF, Hmk⟩
@@ -160,7 +161,7 @@ theorem main_specX (μi μa μr : Measure) (i : ThreadId) (kr kc : OblId) :
   iapply lwp_fork (G := ({kr} : OblIds)) (R := ∅) ∅ iprop(True) _
     (fun z hz => by simp at hz) $$ [] [HT HK HG HF1]
   · iintro %j %Φ' !> ⟨HTj, HAj, HKj, HGj, -⟩ HΦ'
-    iapply worker_specX μi μa μr j tl γ 0 $$ [HTj HAj HKj HGj] HΦ'
+    iapply worker_specX μa μr j tl γ 0 $$ [HTj HAj HKj HGj] HΦ'
     iframe HTj HAj HKj HGj CF Hfl
   · iframe HT HK
     isplitl [HG HF1]
@@ -181,11 +182,9 @@ theorem main_specX (μi μa μr : Measure) (i : ThreadId) (kr kc : OblId) :
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
-  have hacq' := acquire_specX (GF := GF) (Idx := Idx) μi μa μr (2 + μr) i {kr} tl γ .discard 0
-    iprop(True)
-  rw [Ordinals.Ordinal.zero_nadd] at hacq'
-  iapply hacq' _ $$ [HT HK HG HFacq]
-  · iframe HT HK HG HFacq CF Hfl
+  iapply acquire_specX μa (2 + μr) i {kr} tl γ .discard 0 iprop(True) _ $$ [HT HK HG HFacq]
+  · rw [Ordinals.Ordinal.zero_nadd]
+    iframe HT HK HG HFacq CF Hfl
   iintro %κu ⟨HT, %hκu, HK, HG, Kκu, Fκu, -, Htok, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
@@ -198,7 +197,7 @@ theorem main_specX (μi μa μr : Measure) (i : ThreadId) (kr kc : OblId) :
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   ihave HFrel := Obl.fuels_init _ _ _ $$ HFrel
   ihave HFrel := Obl.fuels_insert {kr} κu 0 _ $$ Fκur HFrel
-  iapply release_specX μi μa μr i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _
+  iapply release_specX μr i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _
     $$ [HT HK HG HFrel Kκu Htok]
   · iframe HT HK HG HFrel Kκu Htok Hfl
     ipureintro
@@ -232,7 +231,7 @@ theorem main_specX (μi μa μr : Measure) (i : ThreadId) (kr kc : OblId) :
       trivial
 
 /-- `main` returns `42` and keeps its commitment to create a fair lock: the client against the
-interface, linked with the lock. -/
+lock's specification, closed by the lock. -/
 theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
           thCarriers i {kr, kc} ∗ ([∗set] g ∈ ({kr, kc} : OblIds), Obl.fuel g aleph μ) ∗
@@ -241,10 +240,10 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
         hl(v(&main) #()) @ i
       l{{{ (w : Val), RET w; threadExpr i [] hl(v(&w)) ∗ ⌜w = v42⌝ ∗
         lwp.liftTerm i (fun _ _ => iprop(True)) w }}} := by
-  obtain ⟨μi, μa, μr, hlock⟩ := lockSpec_exists (GF := GF)
+  obtain ⟨μi, μa, μr, hlock⟩ := lockSpec_close (GF := GF)
   refine ⟨100 + μi + μa + μr, fun i kr kc => ?_⟩
   iintro %Φ !> Hpre HΦ
-  iapply lwp_lockX_link hlock
+  iapply hlock (J := ∅)
   iapply main_specX μi μa μr i kr kc $$ Hpre HΦ
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty
