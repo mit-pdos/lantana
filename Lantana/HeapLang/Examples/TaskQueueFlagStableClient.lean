@@ -59,7 +59,7 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
           Φ hl_val(#())) ⊢
       lWP[J] hl(v(&decrReentrant) v(&(vArg ql x n))) @ i {{ Φ }} := by
   obtain ⟨μs, hs⟩ := FlagStable.set_spec (GF := GF)
-  refine ⟨100 + (μs + putMeasure (taskRank GF)), fun ql J hJ i G p K k x n C Φ => ?_⟩
+  refine ⟨100 + (μs + putMeasure (taskRank GF)), fun ql J _ i G p K k x n C Φ => ?_⟩
   refine lwp_cofix_indexed (s := .NotStuck) (J := J) (r := ⊥) (g := ⊥)
     (A := ThreadId × OblIds × Parent × OblIds × OblId × Loc × Int × List ECtxItem ×
       (Val → IProp GF))
