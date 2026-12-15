@@ -1,20 +1,20 @@
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
 
-/-! # The decoder with no floor selects the same tasks
+/-! # A decoder with a floor selects the same tasks
 
 The layout of rank `0` of `Examples/ProgramLogic/Foundations/CallbackTower.lean`, `cells 0`, with
-another decoder: `simple` interprets the name `l` of every rank as the body of the cell `l` at the
-knowledge itself (`plainDec`), with no floor. Everything else is the same, and so is the world.
-This is `same_on_support` at work (`docs/two-foundations.md` §4).
+another decoder: `floored` interprets the name `l` of rank `s` as the body of the cell `l` at the
+knowledge floored at `Rank.succ s` (`flooredDec`). The floor makes this decoder stratified at
+every knowledge (`flooredDec_stratified`), with no hypothesis on the knowledge. Everything else is
+the same, and so is the world. This is `same_on_support` at work (`docs/two-foundations.md` §4).
 
 At rank `0` the choice of the decoder does not change what is known. A knowledge that fits at
 `Rank.succ 0` fits at `Rank.succ s` for every rank `s`, so there every floor disappears and the two
 decoders are equal (`same_decoder`). So the validities of the claims of the two layouts agree at
 the knowledges that fit at `Rank.succ 0`; the first preserves fitting there (`level`); and so they
-know the same: the tasks are the same (`same_tasks`, by `same_on_support`). The simple layout
-realizes the interface by `rfl` (`plain_realizes`), as the flat world does, and its decoder at the
-tasks is stratified (`simple_stratified`): the tasks fit at `Rank.succ 0`, where the two decoders
-are equal. At a knowledge that does not fit, nothing makes `plainDec G` stratified.
+know the same: the tasks are the same (`same_tasks`, by `same_on_support`). The decoder with no
+floor at the tasks is stratified (`plain_stratified`): the tasks fit at `Rank.succ 0`, where the
+two decoders are equal.
 
 The statement is limited in two ways.
 
@@ -27,10 +27,10 @@ The statement is limited in two ways.
 
 | Statement | Here |
 |---|---|
+| the decoder with a floor is stratified at every knowledge | `flooredDec_stratified` |
 | at a knowledge that fits at `Rank.succ 0`, the decoders are equal | `same_decoder` |
-| the simple layout realizes the interface, by `rfl` | `plain_realizes` |
 | the two layouts know the same tasks | `same_tasks` |
-| the decoder with no floor is stratified at the tasks | `simple_stratified` | -/
+| the decoder with no floor is stratified at the tasks | `plain_stratified` | -/
 
 noncomputable section
 
@@ -42,44 +42,45 @@ open Iris.HeapLang (Loc Val)
 
 variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
-/-- The decoder with no floor at the knowledge `G`: the name `l` of any rank is the body of the
-cell `l` at `G`. -/
-abbrev plainDec (G : Val → Logic B) (s : Nat) (l : CellU (Carrier B CellGF s)) : Logic B :=
-  Layout.body G l
+/-- The decoder with a floor at the knowledge `G`: the name `l` of rank `s` is the body of the cell
+`l` at `G` floored at `Rank.succ s`. -/
+abbrev flooredDec (G : Val → Logic B) (s : Nat) (l : CellU (Carrier B CellGF s)) : Logic B :=
+  Layout.body (fun t => floor (Rank.succ s) (G t)) l
 
-/-- The simple layout: the layout of rank `0`, with the decoder with no floor. -/
-abbrev simple : Layout (Logic B) (IName Nat) (Label Nat B CellGF CellU) :=
-  { cells 0 with decode := fun G => dec (plainDec G) }
+/-- The decoder with a floor is stratified at every knowledge: the floor fits. -/
+instance flooredDec_stratified (G : Val → Logic B) : Stratified (flooredDec G) where
+  fits _ _ := Fits.exists fun _ => (fits_pointsTo _ _ _).sep fits_floor.intuitionistically
+
+/-- The floored layout: the layout of rank `0`, with the decoder with a floor. -/
+abbrev floored : Layout (Logic B) (IName Nat) (Label Nat B CellGF CellU) :=
+  { cells 0 with decode := fun G => dec (flooredDec G) }
 
 /-- **At a knowledge that fits at `Rank.succ 0`, the two decoders are equal**: it fits at
-`Rank.succ s` for every rank `s`, where the floor disappears (`read_supported`). -/
+`Rank.succ s` for every rank `s`, where the floor disappears (`floor_of_fits`). -/
 theorem same_decoder (G : Val → Logic B) (hG : FitsAll (Rank.succ 0) G) :
-    cellDec G = plainDec G := by
+    flooredDec G = cellDec G := by
   funext s l
-  exact read_supported s G (fun t => (hG t).mono (Rank.succ_le_succ_iff.mpr (Nat.zero_le s))) l
-
-/-- **The simple layout realizes the interface**: the equation of the decoder is its
-definition. -/
-theorem plain_realizes : (simple (B := B)).Realizes where
-  subset := (realizes (B := B) 0).subset
-  fresh := (realizes (B := B) 0).fresh
-  read _ _ _ := rfl
+  have e : (fun t => floor (Rank.succ s) (G t)) = G := funext fun t =>
+    floor_of_fits ((hG t).mono (Rank.succ_le_succ_iff.mpr (Nat.zero_le s)))
+  change Layout.body (fun t => floor (Rank.succ s) (G t)) l = Layout.body G l
+  rw [e]
 
 /-- **The two layouts know the same tasks**: their validities agree at the knowledges that fit at
 `Rank.succ 0`, and the first preserves fitting there (`same_on_support`). -/
-theorem same_tasks : (cells (B := B) 0).task = simple.task := by
+theorem same_tasks : (cells (B := B) 0).task = floored.task := by
   refine same_on_support (b := Rank.succ (0 : Nat)) (fun _ h => (level 0).fits_valid h)
     fun G h => ?_
-  have e : (cells 0).tasks.dec G = (simple (B := B)).tasks.dec G := congrArg dec (same_decoder G h)
+  have e : (cells 0).tasks.dec G = (floored (B := B)).tasks.dec G :=
+    congrArg dec (same_decoder G h).symm
   funext c
   unfold Claims.valid
   rw [e]
   rfl
 
 /-- **The decoder with no floor is stratified at the tasks**: the tasks fit at `Rank.succ 0`, and
-there it is the decoder of the tower (`same_tasks`, `same_decoder`). -/
-theorem simple_stratified : Stratified (plainDec (B := B) simple.task) := by
-  rw [← same_tasks, ← same_decoder _ (level 0).fits_known]
+there it is the decoder with a floor (`same_decoder`). -/
+theorem plain_stratified : Stratified (cellDec (B := B) (cells 0).task) := by
+  rw [← same_decoder _ (level 0).fits_known]
   infer_instance
 
 end Foundations.CallbackDecoder
