@@ -66,6 +66,8 @@ FOUNDATIONS = {
     "LantanaTest.Foundations.CallbackFlat": "knowledge",
     "LantanaTest.Foundations.CallbackTower": "combined",
     "LantanaTest.Foundations.FormulaCallback": "combined",
+    "LantanaTest.HeapLang.QueueClaims": "combined",
+    "LantanaTest.HeapLang.QueueClaimsClient": "combined",
 }
 
 
