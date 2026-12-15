@@ -14,7 +14,8 @@ The classes of the history, the registry, the temporal layer and the judgment at
 (`TemporalGS Expr State Event GF`, `StateInterp Expr State Event GF`,
 `LantanaGS Expr State Event Val GF`, …), and the coinduction hypotheses and call specifications
 at a world (`lwp.Hyp Expr Val GF`, `lwp.CallSpec`), each the form at a world of the general one
-(`TemporalGS_gen`, `lwp.Hyp_gen`, …); the registry's cameras are found at a closed world. -/
+(`TemporalGS_gen`, `lwp.Hyp_gen`, …); the registry's cameras are found at a closed world and at a
+world with labels. -/
 
 @[expose] public section
 
@@ -74,3 +75,15 @@ instance regGpreS {Expr State Event : Type}
     Lantana.RegGpreS_gen Expr State Event (closedWith.{u, v} G N).I (closedWith.{u, v} G N).G := h
 
 end Lantana.WorldSig.closedWith
+
+namespace Lantana.WorldSig.withLabels
+
+universe u
+
+variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
+
+instance regGpreS {Expr State Event : Type}
+    [h : Lantana.RegGpreS_gen Expr State Event Ordinals.Ordinal.{u} G] :
+    Lantana.RegGpreS_gen Expr State Event (withLabels G U).I (withLabels G U).G := h
+
+end Lantana.WorldSig.withLabels

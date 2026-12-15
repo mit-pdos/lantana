@@ -27,8 +27,8 @@ the same namespace (`ModelGS Idx GF := ModelGS_gen Idx GF.G`, `GhostVarG GF A`,
 `GhostMapG GF K V H`, …), and `ModelGS.ofNames γ` the model's ghost state at names;
 `fupd_soundness_emp GF` is soundness at a world and `InvGS.fupd` the fancy update at its
 invariant state. At a closed world (`WorldSig.closedWith G N`,
-`WorldSig.closed G`) the cameras of `G` are found: an instance at `G` is one at
-`(WorldSig.closedWith G N).G`. -/
+`WorldSig.closed G`, `WorldSig.withLabels G U`) the cameras of `G` are found: an instance at `G`
+is one at `(WorldSig.closedWith G N).G` and at `(WorldSig.withLabels G U).G`. -/
 
 @[expose] public section
 
@@ -215,3 +215,68 @@ instance oFairGpreS {Idx : Type} [h : Model.OFairGpreS_gen Idx G] :
     Model.OFairGpreS_gen Idx (closedWith.{u, v} G N).G := h
 
 end Lantana.WorldSig.closedWith
+
+/-! ## The cameras of a world with labels
+
+Each instance of a class at a ghost signature `G` is one at every world
+`WorldSig.withLabels G U`. -/
+
+namespace Lantana.WorldSig.withLabels
+
+open Iris Iris.Std Lantana.Model
+
+universe u
+
+variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
+
+instance elemG {A : Type _} [ORA A] [h : Ghost.ElemG G A] :
+    Ghost.ElemG (withLabels G U).G A := h
+
+instance ghostMapG {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
+    [h : Lantana.GhostMapG_gen G K V H] :
+    Lantana.GhostMapG_gen (withLabels G U).G K V H := h
+
+instance ghostVarG {A : Type _} [h : Lantana.GhostVarG_gen G A] :
+    Lantana.GhostVarG_gen (withLabels G U).G A := h
+
+instance monoListG {α : Type _} [h : Lantana.MonoListG_gen G α] :
+    Lantana.MonoListG_gen (withLabels G U).G α := h
+
+instance monoNatG [h : Lantana.MonoNatG_gen G] : Lantana.MonoNatG_gen (withLabels G U).G := h
+
+instance monoZG [h : Lantana.MonoZG_gen G] : Lantana.MonoZG_gen (withLabels G U).G := h
+
+instance genHeapPreS {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
+    [h : Lantana.genHeapPreS_gen L V G H] :
+    Lantana.genHeapPreS_gen L V (withLabels G U).G H := h
+
+instance ghostMapPG {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
+    [h : Lantana.GhostMapPG_gen G K V H] :
+    Lantana.GhostMapPG_gen (withLabels G U).G K V H := h
+
+instance lockLevelG [h : Lantana.LockLevelG_gen G] :
+    Lantana.LockLevelG_gen (withLabels G U).G := h
+
+instance monoListPG {α : Type _} [h : Lantana.MonoListPG_gen G α] :
+    Lantana.MonoListPG_gen (withLabels G U).G α := h
+
+instance cInvG [h : Lantana.CInvG_gen G] : Lantana.CInvG_gen (withLabels G U).G := h
+
+instance invHeapGpreS {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
+    [h : Lantana.InvHeapGpreS_gen L V G H] :
+    Lantana.InvHeapGpreS_gen L V (withLabels G U).G H := h
+
+instance modelGpreS {Idx : Type} [h : Lantana.ModelGpreS_gen Idx G] :
+    Lantana.ModelGpreS_gen Idx (withLabels G U).G := h
+
+instance oSatGpreS [h : Model.OSatGpreS_gen G] : Model.OSatGpreS_gen (withLabels G U).G := h
+
+instance oWitGpreS [h : Model.OWitGpreS_gen G] : Model.OWitGpreS_gen (withLabels G U).G := h
+
+instance oForestGpreS [h : Model.OForestGpreS_gen G] :
+    Model.OForestGpreS_gen (withLabels G U).G := h
+
+instance oFairGpreS {Idx : Type} [h : Model.OFairGpreS_gen Idx G] :
+    Model.OFairGpreS_gen Idx (withLabels G U).G := h
+
+end Lantana.WorldSig.withLabels

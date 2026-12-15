@@ -10,8 +10,9 @@ public import Lantana.BaseLogic.Ranks.Names
 /-! # Closed worlds
 
 `WorldSig.closedWith G N`, the world signature of the cameras `G` with the names `N` at every rank
-(a name `n : N` is one of the world by coercion), and `WorldSig.closed G`, the closed world with no
-names and the empty interpretation `WorldSig.closed.invGS`. -/
+(a name `n : N` is one of the world by coercion), `WorldSig.closed G`, the closed world with no
+names and the empty interpretation `WorldSig.closed.invGS`, and `WorldSig.withLabels G U`, the
+world of the cameras `G` whose names are the labels `U` over the carrier of their rank. -/
 
 @[expose] public noncomputable section
 
@@ -34,6 +35,14 @@ def WorldSig.closedWith (G : GSig.{max u v + 1}) (N : Type v) : WorldSig.{max u 
 /-- The closed world signature of the cameras `G`: the closed world with no names. -/
 abbrev WorldSig.closed (G : GSig.{u + 1}) : WorldSig.{u} :=
   WorldSig.closedWith.{u, 0} G PEmpty
+
+/-- The closed world signature of the cameras `G` whose names over a carrier are the labels
+`U` (as formulas over the propositions of a rank): the registry of invariants over `U`. A `def`,
+as `closedWith`. -/
+def WorldSig.withLabels (G : GSig.{u + 1}) (U : Type (u + 1) → Type (u + 1)) : WorldSig.{u} where
+  G := G
+  F := Over U RegF
+  U := U
 
 namespace WorldSig.closedWith
 
