@@ -439,9 +439,6 @@ instance mainRes_hasRank (i : ThreadId) (μ : Measure) :
   unfold mainRes
   exact inferInstance
 
-/-- The postcondition of the main thread. -/
-abbrev mainPost : ThreadId → Val → IProp GF := fun _ v => iprop(⌜v = v1⌝)
-
 /-- From the main thread's token, its running handle, and its empty node and bill: its
 commitments, and its `lWP` from them. -/
 theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
