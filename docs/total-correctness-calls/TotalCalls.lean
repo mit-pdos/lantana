@@ -514,13 +514,13 @@ theorem fact_closed :
   client_twp.trans (CallSpec.twpJ_close_wf (tok := fun _ => iprop(emp)) (lt := (· < ·))
     Nat.lt_wfRel.wf factSpec_impl)
 
-open Knowledge.StoredTask (TBase TProp) in
+open Knowledge.StoredTask (TProp) in
 /-- The closed theorem: the run terminates from the empty heap (today's `twp_total_heap`, through
 `twpJ_empty_eq`). -/
 theorem fact_total :
     Relation.StronglyNormalizing ErasedStep ([hl(v(&factV) #((5 : Nat)))], (default : State)) := by
-  have h := fact_closed (PROP := TProp Nat TBase) (S := below (Rank.succ (0 : Nat)))
-    (d := Knowledge.KnotFactorial.factDecT (I := Nat) (B := TBase) 0)
+  have h := fact_closed (PROP := TProp Nat (HeapBase Unit)) (S := below (Rank.succ (0 : Nat)))
+    (d := Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0)
     (E := below (Rank.succ (0 : Nat)))
   rw [show twpJ _ _ ∅ _ _ _ = twp _ _ _ _ _ from congrFun twpJ_empty_eq (_, _, _)] at h
   exact twp_total_heap h
@@ -563,31 +563,33 @@ theorem not_sn_loop (σ : State) :
     | intro x _ ih => intro hx; subst hx; exact ih _ hself rfl
   exact key _ hacc rfl
 
-open Knowledge.StoredTask (TBase TProp) in
+open Knowledge.StoredTask (TProp) in
 /-- **No guarded closing for the total judgment.** At the instance of `fact_total`, the statement
 of `CallSpec.pwp_close` with `twpJ` in place of `pwp` is false: at `loopSpec` its hypothesis
 holds (`loopSpec_guarded`) and its conclusion would make `loopProg` terminate. -/
 theorem no_guarded_total_close :
-    ¬ ∀ (C J : CallSpec (TProp Nat TBase) (IName Nat) Exp Val),
+    ¬ ∀ (C J : CallSpec (TProp Nat (HeapBase Unit)) (IName Nat) Exp Val),
       (∀ E e Q, C.spec (fun a => twpJ (below (Rank.succ (0 : Nat)))
-          (Knowledge.KnotFactorial.factDecT (I := Nat) (B := TBase) 0) (C ∪ J) a.1 a.2.1 a.2.2)
+          (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (C ∪ J) a.1 a.2.1
+          a.2.2)
           E e Q ⊢
         wpStep (below (Rank.succ (0 : Nat)))
-          (Knowledge.KnotFactorial.factDecT (I := Nat) (B := TBase) 0) J
+          (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) J
           (fun a => twpJ (below (Rank.succ (0 : Nat)))
-            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := TBase) 0) (C ∪ J)
+            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (C ∪ J)
             a.1 a.2.1 a.2.2) (E, e, Q)) →
-      ∀ E e (Φ : Val → TProp Nat TBase),
+      ∀ E e (Φ : Val → TProp Nat (HeapBase Unit)),
         twpJ (below (Rank.succ (0 : Nat)))
-            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := TBase) 0) (C ∪ J) E e Φ ⊢
+            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) (C ∪ J) E e Φ ⊢
           twpJ (below (Rank.succ (0 : Nat)))
-            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := TBase) 0) J E e Φ := by
+            (Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0) J E e Φ := by
   intro hclose
   have h := (CallSpec.twpJ_call_le (S := below (Rank.succ (0 : Nat)))
-    (d := Knowledge.KnotFactorial.factDecT (I := Nat) (B := TBase) 0)
+    (d := Knowledge.KnotFactorial.factDecT (I := Nat) (B := HeapBase Unit) 0)
     (E := below (Rank.succ (0 : Nat))) (e := loopProg) (Φ := fun _ => iprop(True))
     (C := loopSpec) (J := loopSpec ∪ ∅) CallSpec.le_union_left)
-  have h' := (pure_intro (PROP := TProp Nat TBase) (P := iprop(emp)) (rfl : loopProg = loopProg)).trans
+  have h' := (pure_intro (PROP := TProp Nat (HeapBase Unit)) (P := iprop(emp))
+    (rfl : loopProg = loopProg)).trans
     (h.trans (hclose loopSpec ∅ loopSpec_guarded _ _ _))
   rw [show twpJ _ _ ∅ _ _ _ = twp _ _ _ _ _ from congrFun twpJ_empty_eq (_, _, _)] at h'
   exact not_sn_loop _ (twp_total_heap h')

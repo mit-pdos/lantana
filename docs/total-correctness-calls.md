@@ -6,7 +6,7 @@ Lantana needs of it, and a design whose statements are all proved.
 
 Paths are relative to `no-step-index/NoStepIndex/`. Names marked *(proposed)* do not exist yet.
 The proofs are in `docs/total-correctness-calls/TotalCalls.lean` (not part of the build), which
-checks against the built package at `3a3eb4d3` with no `sorry` and no axiom beyond the standard
+checks against the built package at `3a7adf91` with no `sorry` and no axiom beyond the standard
 three: `cd no-step-index && lake env lean ../docs/total-correctness-calls/TotalCalls.lean`.
 There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside today's `twp`.
 
