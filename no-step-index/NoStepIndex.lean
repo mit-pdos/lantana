@@ -66,8 +66,8 @@ import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
 import NoStepIndex.Examples.ProgramLogic.Formula.ExactMasks
 import NoStepIndex.Examples.ProgramLogic.Formula.Ambient
 import NoStepIndex.Examples.ProgramLogic.Formula.NoRewriteUnderHandle
--- Modules: libraries verified apart (contracts, a client, providers, two backends, links), and
--- the library under the queue
+-- Modules: libraries verified apart (contracts, a client, providers, two backends, links), the
+-- library under the queue, and two callbacks registered together
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 import NoStepIndex.Examples.ProgramLogic.Modules.Facade
@@ -84,6 +84,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 import NoStepIndex.Examples.ProgramLogic.Modules.Queue
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink
+import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
 
 /-! # NoStepIndex
 
