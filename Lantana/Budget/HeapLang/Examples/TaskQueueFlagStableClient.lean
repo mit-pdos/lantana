@@ -12,9 +12,9 @@ public import Lantana.Budget.HeapLang.Examples.TaskQueueClient
 
 The client of `Lantana.HeapLang.Examples.TaskQueueFlagStableClient` against `FlagStable.Budgeted`
 and `TaskQueue.Budgeted`, with the layers and depths of `TaskQueueClient.Budgeted` and the tasks
-at the plain file's rank `taskRank` (three).  The task is client code against the queue's
-`putTask` by coinduction (`decrReentrant_taskQ`), run from the queue's handle by linking;
-`mainRes` names no measure.  See `docs/budget.md`, §8. -/
+at the plain file's rank `taskRank` (three).  The task is client code against any `J` that
+contains the queue's `putTask` by coinduction (`decrReentrant_putSpec`), run from the queue's
+handle by closing; `mainRes` names no measure.  See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
 
@@ -25,7 +25,7 @@ open Lantana.HeapLang.Examples.Flag (v1)
 open Lantana.HeapLang.Examples.FlagStable (flagTk isFlag)
 open Lantana.HeapLang.Examples.TicketLock (TicketLockG)
 open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
-open Lantana.HeapLang.Examples.TaskQueue.Budgeted (putCall putIface taskQ)
+open Lantana.HeapLang.Examples.TaskQueue.Budgeted (putSpec taskQ)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN mainPost
   rQueue tp0 σ0)
 open Lantana.HeapLang.Examples.TaskQueueClient.Budgeted (taskLayer ℓq ℓf decrDepth mainDepth
@@ -44,21 +44,21 @@ abbrev decrRes (k : OblId) (x : Loc) (n : Int) : IProp GF :=
   iprop(Budget.paid {k} ℓq.succ.succ (.steps n.toNat) ∗ flagTk x k ∗ oblKids k ∅ ∗
     isFlag x k ℓf)
 
-/-- The reentrant task as client code against the queue `ql` (`taskQ`): with `n ≤ 0` it sets the
-flag, discharging its obligation `k`; else it calls `putTask` with the task at `n - 1`, moving
-`k` into the queue at the price of one of its `n` paid moves, the task being stored as the floor
-of its judgment. By coinduction. -/
-theorem decrReentrant_taskQ (ql : Val) (i : ThreadId) (G : OblIds) (p : Parent) (K : OblIds)
-    (k : OblId) (x : Loc) (n : Int) (C : List ECtxItem) (Φ : Val → IProp GF) :
+/-- The reentrant task as client code against any `J` that contains the queue's `putTask`
+(`TaskQueue.Budgeted.putSpec`): with `n ≤ 0` it sets the flag, discharging its obligation `k`;
+else it calls `putTask` with the task at `n - 1`, moving `k` into the queue at the price of one of
+its `n` paid moves, the task being stored as the floor of its judgment. By coinduction. -/
+theorem decrReentrant_putSpec (ql : Val) (J : lwp.CallSpec Exp Val GF)
+    [hJ : (putSpec (taskRank GF) ql ℓq decrDepth).Sub J] (i : ThreadId) (G : OblIds) (p : Parent)
+    (K : OblIds) (k : OblId) (x : Loc) (n : Int) (C : List ECtxItem) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(&decrReentrant) v(&(vArg ql x n))) ∗ thKids i G ∗ thCarriers i G ∗
         Budget.unit G taskLayer decrDepth ∗ Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗ decrRes k x n ∗
         (threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗ Par.kids p (K \ {k}) -∗
           Φ hl_val(#())) ⊢
-      taskQ (taskRank GF) ql ℓq decrDepth
-        (i, ⊤, hl(v(&decrReentrant) v(&(vArg ql x n))), Φ) := by
-  refine lwpI_cofix_indexed (s := .NotStuck) (J := putIface (taskRank GF) ql ℓq decrDepth)
-    (r := ⊥) (g := ⊥) (A := ThreadId × OblIds × Parent × OblIds × OblId × Loc × Int ×
-      List ECtxItem × (Val → IProp GF))
+      lWP[J] hl(v(&decrReentrant) v(&(vArg ql x n))) @ i {{ Φ }} := by
+  refine lwp_cofix_indexed (s := .NotStuck) (J := J) (r := ⊥) (g := ⊥)
+    (A := ThreadId × OblIds × Parent × OblIds × OblId × Loc × Int × List ECtxItem ×
+      (Val → IProp GF))
     (I := fun (i, G, p, K, k, x, n, C, Φ) =>
       iprop(threadExpr i C hl(v(&decrReentrant) v(&(vArg ql x n))) ∗ thKids i G ∗
         thCarriers i G ∗ Budget.unit G taskLayer decrDepth ∗ Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗
@@ -69,13 +69,9 @@ theorem decrReentrant_taskQ (ql : Val) (i : ThreadId) (G : OblIds) (p : Parent) 
     (e := fun (_, _, _, _, _, x, n, _) => hl(v(&decrReentrant) v(&(vArg ql x n))))
     (Φ := fun (_, _, _, _, _, _, _, _, Φ) => Φ) ?_ (i, G, p, K, k, x, n, C, Φ)
   rintro g' - hl ⟨i, G, p, K, k, x, n, C, Φ⟩
-  have hG : ∀ c, _ ⊢ lwpI .NotStuck (putIface (taskRank GF) ql ℓq decrDepth) (g' ⊔ ⊥)
-      (g' ⊔ ⊥) _ :=
-    fun c => (hl c).trans ((Lattice.pi_le_iff_entails.1 Lattice.le_sup_left _).trans
-      lwpI_base_apply)
+  have hG := fun c => (hl c).trans (lwp_base (s := .NotStuck) (J := J) (r := g') (g := g'))
   dsimp only
   iintro ⟨HT, HKi, HG, HB, HK, %hK, ⟨Fk, Htk, Kk, #Hflag⟩, HΦ⟩
-  iapply lwp_lwpI_gen_apply
   have hk : k ∈ K := hK k (LawfulSet.mem_singleton.mpr rfl)
   imod Budget.enter $$ HB with HGas
   unfold decrReentrant
@@ -129,8 +125,9 @@ theorem decrReentrant_taskQ (ql : Val) (i : ThreadId) (G : OblIds) (p : Parent) 
     gas_unit HB : TaskQueue.Budgeted.putTaskDepth
     have hL : Queue.Budgeted.lockLayer < taskLayer := by layer_lt
     rw [← decrReentrant.eq_def]
-    iapply lwp_call (putCall (taskRank GF) ql ℓq decrDepth) (taskLayer, G, p, K, {k},
-      decrReentrant, vArg ql x (n - 1), C) rfl $$ [HT HKi HG HB HK Fk1 Fk Htk Kk]
+    iapply lwp.CallSpec.lwp_call_triples hJ.le (taskLayer, G, p, K, {k}, decrReentrant,
+      vArg ql x (n - 1), C) Std.LawfulSet.subset_refl rfl
+    isplitl [HT HKi HG HB HK Fk1 Fk Htk Kk]
     · dsimp only
       iframe HT HKi HG HB HK Fk1
       isplitr
@@ -155,7 +152,8 @@ theorem decrReentrant_taskQ (ql : Val) (i : ThreadId) (G : OblIds) (p : Parent) 
         exact hK'
       iintro H
       iexact H
-    · iintro %v ⟨%hv, HT, HKi, HG, HK⟩
+    · dsimp only
+      iintro %v ⟨%hv, HT, HKi, HG, HK⟩
       subst hv
       iapply HΦ
       iframe
@@ -195,10 +193,10 @@ theorem decrReentrant_spec (i : ThreadId) (G : OblIds) (p : Parent) (k : OblId)
   icases DRI with ⟨%ql', %x', %n', %h, #Hflag, #ITQ⟩
   simp only [vArg, Val.pair.injEq, Val.lit.injEq, BaseLit.loc.injEq, BaseLit.int.injEq] at h
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  iapply TaskQueue.Budgeted.taskQ_link (taskRank GF) ql γ ℓq decrDepth
+  iapply TaskQueue.Budgeted.putSpec_close (taskRank GF) ql γ ℓq decrDepth
   isplitr
   · iexact ITQ
-  iapply decrReentrant_taskQ ql i G p K k x n C Φ
+  iapply decrReentrant_putSpec ql (putSpec (taskRank GF) ql ℓq decrDepth) i G p K k x n C Φ
   unfold decrRes
   iframe HT HKi HG HB HK Fk Htk Kk Hflag HΦ
   ipureintro
