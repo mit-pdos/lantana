@@ -40,7 +40,8 @@ def mainTheorems : Array Name := #[
   -- ownership through a component and under a name (`Model/Logic/Own.lean`)
   ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updV,
   -- ghost state, labels and saved propositions (`Model/Ghost/`)
-  ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.dec_native, ``NoStepIndex.storable_iff,
+  ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.dec_native, ``NoStepIndex.native_exact,
+  ``NoStepIndex.storable_iff,
   ``NoStepIndex.savedProp_alloc, ``NoStepIndex.savedProp_agree, ``NoStepIndex.savedPred_agree,
   -- invariants over any registry: a pure update keeps its resource, allocation open
   -- (`Model/Inv/FUpd.lean`, `Model/Inv/Invariants.lean`)
@@ -79,7 +80,8 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Global.positive,
   -- the formula language (`ProgramLogic/Formula/`)
   ``NoStepIndex.Formula.Level.fits_eval, ``NoStepIndex.Formula.Level.reduce,
-  ``NoStepIndex.Formula.Level.read_call, ``NoStepIndex.Formula.Level.run,
+  ``NoStepIndex.Formula.Level.read_call, ``NoStepIndex.Formula.Level.interp_native,
+  ``NoStepIndex.Formula.Encoded.native_handle, ``NoStepIndex.Formula.Level.run,
   ``NoStepIndex.Formula.Level.subWorld, ``NoStepIndex.Formula.Encoded.execute,
   ``NoStepIndex.Formula.Encoded.inv_acc, ``NoStepIndex.Formula.Level.withdraw,
   ``NoStepIndex.Formula.Level.deposit, ``NoStepIndex.Formula.Level.Above.import_plain,
