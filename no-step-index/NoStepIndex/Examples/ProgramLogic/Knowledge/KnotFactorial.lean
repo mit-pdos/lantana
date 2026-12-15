@@ -183,7 +183,7 @@ theorem factClaims_atLevel (b : I) : (factClaims (B := B) b).AtLevel b where
 /-- The knowledge of the development: what is known at the level `Rank.succ r`, over the names below
 `Rank.succ r`. -/
 def factKnow (r : I) : Val × Nat → TProp I B :=
-  (factClaims (Rank.succ r)).known (below (Rank.succ r))
+  (factClaims (Rank.succ r)).known (below (Rank.succ r)) ∅
 
 /-- `f` computes the factorial at `n`, at the rank `r`: the claim `(f, n)` of the knowledge of the
 development. -/
@@ -249,7 +249,7 @@ theorem fact_isFact : cellInv N r l ⊢ isFact (B := B) r (factV l) n := by
     · iexact Hinv
     iintro %f' #Hf'
     hl_bind
-    iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) (CallSpec.le_refl _)
+    iapply (factClaims (Rank.succ r)).gwp_run (c := (f', k)) CallSpec.le_union_left
       (NSet.Subset.refl _) rfl
     isplitl []
     · iapply floor_elim
@@ -277,7 +277,7 @@ theorem knot_isFact : cellInv N r l ⊢ isFact (B := B) r (knotV l) n := by
   isplitl []
   · iexact Hinv
   iintro %f' #Hf'
-  iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) (CallSpec.le_refl _)
+  iapply (factClaims (Rank.succ r)).gwp_run_post (c := (f', n)) CallSpec.le_union_left
     (NSet.Subset.refl _) rfl
   iapply floor_elim
   iapply Hf'

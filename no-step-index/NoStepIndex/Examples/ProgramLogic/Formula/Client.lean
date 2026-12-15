@@ -130,7 +130,7 @@ theorem exchange_known (l : Loc) :
       iapply hself
       iexact H
   imodintro
-  iapply L.claims.gwp_run_post (G := G) (c := unitCall L full v ()) (CallSpec.le_refl _)
+  iapply L.claims.gwp_run_post (G := G) (c := unitCall L full v ()) CallSpec.le_union_left
     (NSet.Subset.refl _) rfl
   iapply Hv $$ %()
 
@@ -150,7 +150,7 @@ theorem skip_known : ⊢ L.known (unitCall L full skipV ()) :=
       have hpost : (fun _ : Val => L.eval G (Encoded.fact (L := L) True).form) =
           fun _ => iprop(True) :=
         funext fun _ => (Encoded.fact True).read G
-      show ⊢ pwp L.domain (L.claims.dec G) (L.claims.runSpec G) ⊥ (L.mask full) hl(#())
+      show ⊢ pwp L.domain (L.claims.dec G) (L.claims.iface ∅ G) ⊥ (L.mask full) hl(#())
         (fun _ => L.eval G (Encoded.fact (L := L) True).form)
       rw [hpost]
       exact true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))

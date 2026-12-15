@@ -175,7 +175,7 @@ theorem tasks_atLevel (b : I) : (tasks (B := B) b).AtLevel b where
   fork _ := fits_true b
 
 /-- `t` is a task of the rank `r`: a claim that is known over the names below `Rank.succ r`. -/
-def isTask (r : I) (t : Val) : TProp I B := (tasks (Rank.succ r)).known (below (Rank.succ r)) t
+def isTask (r : I) (t : Val) : TProp I B := (tasks (Rank.succ r)).known (below (Rank.succ r)) ∅ t
 
 /-- The decoder of the development: the cells hold tasks. -/
 abbrev taskDec (r : I) : Label I B (Over TU RegF) TU → TProp I B := dec (cellDec (isTask r))
@@ -299,7 +299,7 @@ the cell (`gwp_run_cell`), whatever it is. -/
 theorem knot_isTask : cellInv N r l ⊢ isTask (B := B) r (knotV l) :=
   (tasks (Rank.succ r)).known_intro_pure_step (e' := hl((!#l) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
-    fun _ _ => gwp_run_cell (CallSpec.le_refl _)
+    fun _ _ => gwp_run_cell CallSpec.le_union_left
 
 /-- **The self-storing task is a task**, from the handle of the cell, by coinduction for one claim
 (`Claims.known_fix_pure_step`): after the β-step it stores itself into the cell, and the claim

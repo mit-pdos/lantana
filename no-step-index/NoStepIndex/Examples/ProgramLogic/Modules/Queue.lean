@@ -32,10 +32,10 @@ below sees the formula.
 
 **The contracts.** At every global knowledge `G` and against every interface, `put` sends a task
 of `G` (`sendAt`), and `run` runs the queue given that the tasks of `G` run (`pollAt`); against
-the licence of `G`, a task of `G` runs by that licence (`callAt`). These are what the
-registration rule uses. At what is known, against the empty interface (`closedWp`, the weakest
-precondition at what is known at the full mask), they give the contracts of the queue with the
-tasks `isTask Formula.World.known` (`send`, `poll`, `call`), and `init` creates a queue
+the call specification relative to `G`, a task of `G` runs by its licence (`callAt`). These are
+what the registration rule uses. At what is known, against the empty interface (`closedWp`, the
+weakest precondition at what is known at the full mask), they give the contracts of the queue
+with the tasks `isTask Formula.World.known` (`send`, `poll`, `call`), and `init` creates a queue
 (`start`). -/
 
 noncomputable section
@@ -137,9 +137,9 @@ theorem pollAt (hG : Global G) (J : CallSpec Logic (IName Ordinal.{0}) Exp Val)
     iapply (layout l c).runG hG (sub _) call.call
     iexact Hinv
 
-/-- **A task of a knowledge `G` runs** against the licence of `G`, by that licence
-(`Claims.pwp_of_claim`). -/
-theorem callAt (G : Know) : Call (plainWp domain (claims.dec G) (claims.runSpec G)) (isTask G) where
+/-- **A task of a knowledge `G` runs** against the call specification relative to `G`, by its
+licence (`Claims.pwp_of_claim`). -/
+theorem callAt (G : Know) : Call (plainWp domain (claims.dec G) (claims.iface ∅ G)) (isTask G) where
   call f a :=
     Claims.pwp_of_claim (A := claims) (S := domain) (G := G) (c := task f a) rfl
 
