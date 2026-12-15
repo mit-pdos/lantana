@@ -83,7 +83,7 @@ end Atoms
 
 section WSat
 
-variable {d : Label I B GF U → IProp I B GF} {D : (r : I) → U (Carrier B GF r) → IProp I B GF}
+variable {d : Label I B GF U → IProp I B GF} {D : (r : I) → LabelAt B GF U r → IProp I B GF}
   {b : I} {k : IName I} {S E₁ E₂ : NSet (IName I)} {P : IProp I B GF}
 
 omit [InvIn GF U] in
@@ -95,11 +95,16 @@ class DecBelow (d : Label I B GF U → IProp I B GF) (b : I) : Prop where
   fits : ∀ c : Label I B GF U, c.1 < b → Fits b (d c)
 
 omit [InvIn GF U] in
-theorem DecBelow.dec_of_fits (h : ∀ r u, r < b → Fits b (D r u)) : DecBelow (dec D) b :=
-  ⟨fun c hc => by
-    obtain ⟨r, p | u⟩ := c
-    · exact (fits_lift r p).mono (Std.le_of_lt hc)
-    · exact h r u hc⟩
+theorem DecBelow.dec_of_fits (h : ∀ r x, r < b → Fits b (D r x)) : DecBelow (dec D) b :=
+  ⟨fun ⟨r, x⟩ hc => h r x hc⟩
+
+/-- A local bound on the labels of `U'` gives one on their extension by the native labels. -/
+theorem DecBelow.extend_of_fits {U' : Type (max u v) → Type (max u v)}
+    {D' : (r : I) → LabelAt B GF U' r → IProp I B GF} (h : ∀ r a, r < b → Fits b (D' r a)) :
+    DecBelow (dec (WithNative.extend D')) b :=
+  DecBelow.dec_of_fits fun r x hr => match x with
+    | .inl p => (fits_lift r p).mono (Std.le_of_lt hr)
+    | .inr a => h r a hr
 
 omit [InvIn GF U] in
 instance DecBelow.of_stratified [Stratified D] : DecBelow (dec D) b :=

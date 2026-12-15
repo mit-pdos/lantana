@@ -94,8 +94,8 @@ end Families
 
 /-! ## The registry instance -/
 
-/-- The world has the ghost state of invariants, over the labels of the signature `U`. The
-signature is determined by the world: a world has one registry of invariants. -/
+/-- The world has the ghost state of invariants, over the labels of the family `U`. The family
+is determined by the world: a world has one registry of invariants. -/
 class InvIn (GF : Type w → Type w) [∀ X, UCMRA (GF X)] (U : outParam (Type w → Type w)) where
   /-- The ghost state of invariants is a component of the ghost state of the world. -/
   [toGhostIn : GhostIn (Over U RegF) GF]

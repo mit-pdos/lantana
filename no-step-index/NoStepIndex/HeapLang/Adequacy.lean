@@ -58,8 +58,8 @@ theorem pwp_adequacy_heap {S : NSet (IName I)}
   pwp_adequacy (initial_ownBase hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
     es' σ' hsteps
 
-/-- Adequacy at the world with no names (`noNamesDec`), over every name and no first-order ghost
-state. -/
+/-- Adequacy at the world with native labels only (`noNamesDec`), over every name and no
+first-order ghost state. -/
 theorem pwp_adequacy_noNames
     (h : ⊢ (pwp NSet.univ (dec noNamesDec) ∅ ⊥ NSet.univ e fun v => iprop(⌜φ v⌝) :
       IProp I (HeapBase Unit) (Over NoNames RegF)))

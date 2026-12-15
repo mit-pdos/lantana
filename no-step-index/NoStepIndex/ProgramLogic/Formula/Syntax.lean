@@ -3,13 +3,15 @@ import NoStepIndex.Model.Combined.Support
 
 /-! # Formulas and their reading at a level
 
-The names of a rank `r` are formulas (`Form`) of an open language: fragments of operations
+The labels of a rank `r` are formulas (`Form`) of an open language: fragments of operations
 (`Fragment`), a family of them over a small type of slots (`Signature`), a native leaf (a
-proposition of the rank) and a call leaf (a claim, read at the knowledge). A level (`Level`) gives
-the signature its meaning at `r`: an algebra per slot (`Algebra`), the meaning of the mask codes,
-and the reading of the names of the other ranks. A formula reads at a knowledge (`Level.eval`), a
-call leaf as the claim itself; at a knowledge that fits at `Rank.succ r` the reading fits there,
-so the decoder of the names is stratified (`Level.stratified`). A library proves its rules from
+proposition of the rank, the native label of the family) and a call leaf (a claim, read at the
+knowledge). A level (`Level`) gives the signature its meaning at `r`: an algebra per slot
+(`Algebra`), the meaning of the mask codes, and the reading of the formulas of the other ranks,
+which reads a native leaf as its lift. A formula reads at a knowledge (`Level.eval`), a call leaf
+as the claim itself; at a knowledge that fits at `Rank.succ r` the reading fits there, so the
+decoder of the labels is stratified (`Level.stratified`), and at every knowledge it reads the
+native leaves of every rank as their lift (`Level.interp_native`). A library proves its rules from
 the local reduction law (`Level.reduce`), at every level where its fragment and algebra are
 installed (`FragmentIn`, `AlgebraIn`). No claim is run here and no weakest precondition appears:
 the claims of a level are in `ProgramLogic/Formula/Formula.lean`. The pattern of fragments
@@ -23,7 +25,7 @@ named after `l` and `u`; where unification stops at a maximum the universes are 
 
 ## Main statements
 
-`Level.read_call`, `Level.fits_eval`, `Level.reduce` -/
+`Level.read_call`, `Level.fits_eval`, `Level.reduce`, `Level.interp_native` -/
 
 namespace NoStepIndex
 namespace Formula
@@ -95,6 +97,11 @@ theorem Form.native_ne_put {Mask : Type m} {Expr Val : Type l} {S : Signature.{x
   subst hi
   exact nofun
 
+/-- The native label of a raw predicate is its native leaf. -/
+instance Form.nativeLabel {Mask : Type m} {Expr Val : Type l} {S : Signature.{x}} :
+    NativeLabel (Form Mask Expr Val S) :=
+  ⟨Form.native⟩
+
 /-! ## Notation
 
 The formulas, the claims and the knowledges of the rank `r`, and the propositions parametric in a
@@ -139,8 +146,9 @@ structure Algebra (Mask : Type u) (Expr Val : Type l) (S : Signature.{max u v l}
   fits : ∀ o kids vs, (∀ j, Fits (Rank.succ r) (vs j)) → Fits (Rank.succ r) (run o kids vs)
 
 /-- A level of formulas at the rank `r`: the algebra of each fragment of the signature, what the
-masks mean, and how the names of the other ranks are read. A mask means a set of names below
-`Rank.succ r`; a name of the rank `s ≠ r` means a proposition that fits at `Rank.succ s`. -/
+masks mean, and how the formulas of the other ranks are read. A mask means a set of names below
+`Rank.succ r`; a formula of the rank `s ≠ r` means a proposition that fits at `Rank.succ s`, and
+a native leaf its lift. -/
 structure Level (Mask : Type u) (Expr Val : Type l) (S : Signature.{max u v l})
     (B : Type (max v l)) [UCMRA B] (GF : Type (max u v l) → Type (max u v l))
     [∀ X, UCMRA (GF X)] (r : I) where
@@ -150,10 +158,12 @@ structure Level (Mask : Type u) (Expr Val : Type l) (S : Signature.{max u v l})
   mask : Mask → NSet (IName I)
   /-- A mask lies below `Rank.succ r`. -/
   mask_subset : ∀ E, NSet.Subset (mask E) (below (Rank.succ r))
-  /-- The meaning of the names of the other ranks. -/
+  /-- The meaning of the formulas of the other ranks. -/
   rest : (s : I) → Form Mask Expr Val S (Carrier B GF s) → IProp I B GF
-  /-- A name of the rank `s` means a proposition that fits at `Rank.succ s`. -/
+  /-- A formula of the rank `s` means a proposition that fits at `Rank.succ s`. -/
   fits_rest : ∀ s p, Fits (Rank.succ s) (rest s p)
+  /-- A native leaf of the rank `s` means its lift. -/
+  rest_native : ∀ s (p : Carrier B GF s), rest s (.native p) = lift s p
 
 variable {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
   {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
@@ -206,8 +216,8 @@ theorem Level.reduce {F : Fragment.{max u v l}} [h : FragmentIn F S]
   rfl
 
 open Classical in
-/-- The decoder of the names at the knowledge `G`: a name of the rank `r` is read by `L.eval G`,
-a name of another rank by `L.rest`. The test `s = r` is classical. -/
+/-- The decoder of the labels at the knowledge `G`: a formula of the rank `r` is read by
+`L.eval G`, a formula of another rank by `L.rest`. The test `s = r` is classical. -/
 noncomputable def Level.interp (G : Know) (s : I) (u : Form Mask Expr Val S (Carrier B GF s)) :
     IProp I B GF :=
   if h : s = r then L.eval G (h ▸ u) else L.rest s u
@@ -224,6 +234,50 @@ theorem Level.stratified {G : Know} (hG : FitsAll (Rank.succ r) G) : Stratified 
     by_cases h : s = r
     · subst h; rw [L.interp_self]; exact L.fits_eval hG u
     · rw [L.interp_of_ne G h]; exact L.fits_rest s u
+
+/-- A native leaf of any rank reads as its lift, at every knowledge: at the rank of the level by
+`Level.eval`, at another rank by `Level.rest_native`. -/
+theorem Level.interp_native (G : Know) (s : I) (p : Carrier B GF s) :
+    L.interp G s (.native p) = lift s p := by
+  by_cases h : s = r
+  · subst h
+    exact L.interp_self G (.native p)
+  · exact (L.interp_of_ne G h (.native p)).trans (L.rest_native s p)
+
+instance Level.interp_readsNative (G : Know) : ReadsNative (L.interp G) :=
+  ⟨L.interp_native G⟩
+
+/-! ### The default reading of the other ranks -/
+
+/-- The reading of the formulas of the rank `s` that a level does not read otherwise: a native
+leaf is its lift, a call leaf and a node are `False`. -/
+def defaultRest (s : I) : Form Mask Expr Val S (Carrier B GF s) → IProp I B GF
+  | .native p => lift s p
+  | .call .. => iprop(False)
+  | .node .. => iprop(False)
+
+variable {s : I}
+
+@[simp] theorem defaultRest_native (p : Carrier B GF s) :
+    defaultRest s (.native p : Form Mask Expr Val S (Carrier B GF s)) = lift s p :=
+  rfl
+
+@[simp] theorem defaultRest_call (E : Mask) (e : Expr)
+    (Q : Val → Form Mask Expr Val S (Carrier B GF s)) :
+    defaultRest s (.call E e Q) = iprop(False) :=
+  rfl
+
+@[simp] theorem defaultRest_node (i : S.Slot) (o : (S.part i).Op)
+    (kids : (S.part i).Pos o (Carrier B GF s) → Form Mask Expr Val S (Carrier B GF s)) :
+    defaultRest s (.node i o kids) = iprop(False) :=
+  rfl
+
+theorem fits_defaultRest (s : I) (p : Form Mask Expr Val S (Carrier B GF s)) :
+    Fits (Rank.succ s) (defaultRest s p) := by
+  cases p with
+  | native p => exact (fits_lift s p).mono (Rank.le_succ s)
+  | call => exact fits_false _
+  | node => exact fits_false _
 
 end Formula
 end NoStepIndex
