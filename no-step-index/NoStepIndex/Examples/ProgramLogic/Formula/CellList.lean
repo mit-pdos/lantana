@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # A list of cells: a finite separating conjunction of codes
 
@@ -9,6 +11,8 @@ a value `f` next to the persistent claim `c f`. Every claim of the list is in a 
 (`moves_cells`), so the list is withdrawn from what is known with no bridge (`withdraw_cells`,
 `Level.positive`) and is monotone from what is known to every global knowledge (`cells_global`,
 `Claims.Global.positive`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -56,5 +60,7 @@ theorem cells_global {G : Know} (hG : Global G) (ls : List Loc) :
 
 end Formula.CellList
 end NoStepIndex
+
+end
 
 end

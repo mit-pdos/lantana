@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
-import NoStepIndex.Model.InvTower.Invariants
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
+public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A spin lock, opened by an accessor
 
@@ -11,6 +13,8 @@ names), against every interface at all hypotheses (`gwp_acquire`, `gwp_release`)
 of a name that a decoder reads as the body is an accessor (`Access.of_invU`), which the task queue
 uses at the decoders of the global knowledges. Safety only (partial `pwp`): `acquire` may spin for
 ever. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -197,5 +201,7 @@ end Name
 
 end QueueLibrary.Lock
 end NoStepIndex
+
+end
 
 end

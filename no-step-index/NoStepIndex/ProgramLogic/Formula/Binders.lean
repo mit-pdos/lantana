@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Formula.Logic
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Logic
 
 /-! # Open binder codes
 
@@ -9,6 +11,8 @@ adds (`TyOps`); a tag applies to codes of any library, so a constructor of one d
 the types of another. The elements of a type of data are lifted to the universe of the carrier, and
 the quantifiers over a type of data hide the lifting (`Encoded.existsData`, `Encoded.forallData`).
 -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula
@@ -115,3 +119,5 @@ end Data
 
 end Formula
 end NoStepIndex
+
+end

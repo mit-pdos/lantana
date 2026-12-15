@@ -1,5 +1,7 @@
-import Iris.BI
-import Iris.ProofMode.Classes
+module
+
+public import Iris.BI
+public import Iris.ProofMode.Classes
 
 /-! # Complete lattices and their fixed points
 
@@ -9,6 +11,8 @@ pointwise (sets, families of propositions) and every separation logic ordered by
 Knaster–Tarski in two forms: the fixed points unfold (`lfp_unfold`, `gfp_unfold`), and a fixed
 point lies in every set closed under the meets, or joins, that the operator preserves
 (`gfp_mem_of_sInf_closed`, `lfp_mem_of_sSup_closed`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -260,3 +264,5 @@ end Families
 
 end Lattice
 end NoStepIndex
+
+end

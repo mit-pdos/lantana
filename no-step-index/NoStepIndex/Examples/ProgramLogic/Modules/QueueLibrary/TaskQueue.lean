@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
-import NoStepIndex.ProgramLogic.Knowledge.Claims
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
+public import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # A task queue whose tasks are known claims
 
@@ -17,6 +19,8 @@ At a global knowledge a task is put with its claim (`Layout.submitG`) and run by
 the claims (`Layout.runG`); at what is known the worker runs the queue for ever (`Layout.worker`),
 and `init` creates a queue. `Examples/ProgramLogic/Modules/Queue.lean` is an instance. Safety
 only (partial `pwp`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -167,7 +171,7 @@ theorem worker (hNS : NSet.Subset (nspace r N) S) :
   refine gwp_cofix_indexed (A := Unit) (I := fun _ => invU N r u) (E := fun _ => S)
     (e := fun _ => hl(v(&workerV) v(&hl_val((#l, #c))))) (Φ := fun _ _ => iprop(True))
     (fun g' _ hg _ => ?_) ()
-  show invU N r u ⊢ pwp S (A.dec (A.known S ∅)) ∅ g' S
+  change invU N r u ⊢ pwp S (A.dec (A.known S ∅)) ∅ g' S
     hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
   iintro #Hq
   hl_rec
@@ -220,5 +224,7 @@ theorem init (layouts : ∀ l c, Layout A S r (mk l c) l c key)
 
 end QueueLibrary.TaskQueue
 end NoStepIndex
+
+end
 
 end

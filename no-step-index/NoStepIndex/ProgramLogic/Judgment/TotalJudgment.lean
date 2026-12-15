@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Judgment.Judgment
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Judgment
 
 /-! # Total correctness
 
@@ -7,6 +9,8 @@ import NoStepIndex.ProgramLogic.Judgment.Judgment
 (`twp_ind`) where Iris uses Löb induction. It has the rules of a fixed point, bind and consequence,
 and is a weakest precondition against every call specification at all hypotheses (`twp_gwp`). Its
 adequacy is in `ProgramLogic/Judgment/TotalAdequacy.lean`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -194,3 +198,5 @@ theorem twp_gwp : twp S d E e Φ ⊢ gwp S d J r g E e Φ :=
 end twpGwp
 
 end NoStepIndex
+
+end

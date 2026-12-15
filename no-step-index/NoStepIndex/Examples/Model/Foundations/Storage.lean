@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Ghost.Saved
+module
+
+public import NoStepIndex.Model.Ghost.Saved
 
 /-! # Storage, by rank alone
 
@@ -11,6 +13,8 @@ ghost name of rank `r` saves a proposition about the cell that saves it; that pr
 not fit at `r`, so only a name can hold it.
 
 Main statements: `receipt_rank`, `save_twice`, `exists_savedProp_self`, `not_fits_selfD`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -85,5 +89,7 @@ end Name
 
 end Foundations.Storage
 end NoStepIndex
+
+end
 
 end

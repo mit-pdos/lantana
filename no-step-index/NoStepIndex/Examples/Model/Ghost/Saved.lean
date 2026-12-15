@@ -1,6 +1,8 @@
-import NoStepIndex.Model.Ghost.Saved
-import NoStepIndex.Model.Heap.HeapCam
-import NoStepIndex.Model.InvTower.Invariants
+module
+
+public import NoStepIndex.Model.Ghost.Saved
+public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Saved propositions: the discipline of ranks, and a higher-order ghost variable
 
@@ -11,6 +13,8 @@ and ghost state of rank `2` cannot. A saved proposition never changes, but a fir
 to its name may: the second part builds a mutable higher-order ghost variable from a ghost heap of
 names in the base, and shares it through an invariant whose body quantifies over the
 propositions of rank `2`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -218,5 +222,7 @@ end Shared
 
 end Ghost.Saved
 end NoStepIndex
+
+end
 
 end

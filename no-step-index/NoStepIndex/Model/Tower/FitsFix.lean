@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Tower.Fits
-import NoStepIndex.Model.Order.Lattice
+module
+
+public import NoStepIndex.Model.Tower.Fits
+public import NoStepIndex.Model.Order.Lattice
 
 /-! # Fixed points stay at their rank
 
@@ -9,6 +11,8 @@ closed under the meets and joins of the lattice of families, so this is the clos
 Knaster–Tarski. The operators of the program logic preserve fitting only on some indices (masks
 below `r`, postconditions that fit at `r`), so the lemmas are stated relative to a set `G` of
 good indices (`fits_lfp_of`, `fits_gfp_of`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -59,5 +63,7 @@ theorem fits_lfp (hmono : Lattice.Monotone F)
   fits_lfp_of (fun _ => True) hmono (fun X hX a _ => hF X (fun a => hX a trivial) a) trivial
 
 end NoStepIndex
+
+end
 
 end

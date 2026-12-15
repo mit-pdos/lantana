@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.Fits
+module
+
+public import NoStepIndex.Model.Tower.Fits
 
 /-! # Labels and decoders
 
@@ -14,6 +16,8 @@ by `GhostIn (Over U F) GF`. Nothing here mentions invariants (`docs/two-foundati
 
 ## Main statements
 `dec_native`, `fits_dec`, `storable_iff`, `native_exact` -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -116,5 +120,7 @@ theorem native_exact {I : Type u} [Rank I] {B : Type v} [UCMRA B]
   storable_iff.trans (or_iff_left fun ⟨u, _⟩ => nomatch u)
 
 end NoStepIndex
+
+end
 
 end

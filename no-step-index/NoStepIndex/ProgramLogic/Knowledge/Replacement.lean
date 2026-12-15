@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Knowledge.Positions
+module
+
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
 
 /-! # Replacement: a predicate of the knowledge, moved along a polarity
 
@@ -11,6 +13,8 @@ persistent and affine in every BI, so the rules need no affinity of the BI. At a
 predicate that moves is withdrawn from what is known to the plain weakest preconditions at what is
 known, or deposited back, given a bridge at the claims of one sign. A move does not prove `P`, and
 it replaces a claim as a whole. See `docs/two-foundations.md` §5, "Positions and replacement". -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -223,3 +227,5 @@ theorem Global.negative (hG : A.Global S J G) (hP : Moves s P) (h : ∀ c, ¬ s.
 end Claims
 
 end NoStepIndex
+
+end

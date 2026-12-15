@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Robust
+module
+
+public import NoStepIndex.Model.Knowledge.Robust
 
 /-! # Knowledge along a well-founded order
 
@@ -9,6 +11,8 @@ level (`Model/Knowledge/Robust.lean`) at the knowledge already taken below: a le
 levels below exactly and itself robustly. It is consistent at every level where it is admissible,
 so always with the generated knowledges, and if no level mentions itself it is the only solution
 of the recursion on the level. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -64,3 +68,5 @@ theorem eq_knownStrat_of_const {V₀ : ∀ r, (∀ s, lt s r → C s) → C r} {
 
 end Lattice
 end NoStepIndex
+
+end

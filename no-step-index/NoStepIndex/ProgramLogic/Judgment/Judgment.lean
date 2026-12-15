@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Judgment.Closure
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Closure
 
 /-! # The weakest precondition
 
@@ -23,6 +25,8 @@ rule of atomic expressions follow. See `docs/consistent-knowledge.md` §2.4.
 ## Main statements
 
 `gwp_cofix`, `gwp_bind`, `pwp_eq_gfp`, `gwp_bind_guarded`, `pwp_empty_fp`, `gwp_atomic` -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -328,7 +332,7 @@ variable {X r g : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSe
 theorem pwp_bot_eq_gpaco :
     (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) =
       Lattice.gpaco (wpStep S d J) (wpClo S d) Lattice.bot Lattice.bot := by
-  show Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
+  change Lattice.gpaco (wpStep S d J) (wpClo S d) noHyp noHyp = _
   rw [noHyp_eq_bot]
 
 variable [BIAffine PROP]
@@ -419,3 +423,5 @@ instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : PROP) :
 end closedIface
 
 end NoStepIndex
+
+end

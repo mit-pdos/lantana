@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Ghost.Saved
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Ghost.Saved
 
 /-! # Worlds with several libraries of ghost state
 
@@ -9,6 +11,8 @@ invariants), and the world of a development is the product of the components of 
 (`GProd`), each found by instance search. The file builds worlds of one, two and three
 components, allocates and opens an invariant that holds saved propositions and predicates, and
 reads the rank and the namespace of its name off adequacy (`fupd_soundness`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -143,5 +147,7 @@ example : ∃ k : IName Nat, k.1 = 1 := by
 
 end Ghost.Worlds
 end NoStepIndex
+
+end
 
 end

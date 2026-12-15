@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 
 /-! # Landin's factorial through a cell of codes
 
@@ -10,6 +12,8 @@ cell is a code of the world (`makeCell`), whose reading is its meaning with no p
 author. The factorial through the cell is known from the handle of the cell (`factorial_known`),
 the cell is allocated from a body that uses its own handle (`install_fact`), and from the empty
 heap the knot returns `#120` (`factorial_result`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -135,5 +139,7 @@ theorem factorial_result (es : List Exp) (σ : State)
 
 end Formula.Factorial
 end NoStepIndex
+
+end
 
 end

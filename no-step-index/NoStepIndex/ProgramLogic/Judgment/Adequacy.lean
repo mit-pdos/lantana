@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Judgment.Judgment
-import NoStepIndex.Model.Inv.Soundness
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Judgment
+public import NoStepIndex.Model.Inv.Soundness
 
 /-! # Adequacy of the weakest precondition
 
@@ -11,6 +13,8 @@ opens the masked update to `∅` until its step, so it is stated thread by threa
 with a registry, a pure fact proved under a masked update from a premise that is initial over the
 whole domain (`Initial`, `Model/Inv/Soundness.lean`) holds, which gives adequacy for any language
 and any state interpretation. Termination is in `ProgramLogic/Judgment/TotalAdequacy.lean`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL BigSepL2
@@ -256,3 +260,5 @@ theorem pwp_adequacy (hP : Initial S P) {e : Expr} {σ : State} {φ : Val → Pr
 end Model
 
 end NoStepIndex
+
+end

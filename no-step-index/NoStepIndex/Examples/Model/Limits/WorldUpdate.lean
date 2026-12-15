@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Logic.Own
-import NoStepIndex.Examples.Model.Ghost.OneShot
+module
+
+public import NoStepIndex.Model.Logic.Own
+public import NoStepIndex.Examples.Model.Ghost.OneShot
 
 /-! # A world-relative update is neither monotone nor antitone in the world
 
@@ -10,6 +12,8 @@ pending token and `K` the shot token, `U_P(K)` and `U_True(K)` are not valid and
 is; as `P ⊢ P ∨ K ⊢ True`, `W ↦ U_W(K)` is neither monotone nor antitone for entailment.
 
 Main statements: `not_monotone_worldUpd`, `not_antitone_worldUpd`. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Limits.WorldUpdate
@@ -103,3 +107,5 @@ end
 
 end Limits.WorldUpdate
 end NoStepIndex
+
+end

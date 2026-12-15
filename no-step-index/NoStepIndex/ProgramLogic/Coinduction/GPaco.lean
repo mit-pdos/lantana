@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Order.Lattice
+module
+
+public import NoStepIndex.Model.Order.Lattice
 
 /-! # Generalized parameterized coinduction
 
@@ -15,6 +17,8 @@ See `docs/consistent-knowledge.md` §1.6.
 
 `Lattice.gpaco_cofix`, `Lattice.gpaco_bot`, `Lattice.gpaco_sim`, `Lattice.gpaco_bot_sim`,
 `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -359,3 +363,5 @@ end Identity
 
 end Lattice
 end NoStepIndex
+
+end

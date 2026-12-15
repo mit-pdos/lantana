@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Inv.WSat
+module
+
+public import NoStepIndex.Model.Inv.WSat
 
 /-! # Masked updates without a later
 
@@ -10,6 +12,8 @@ one update of all of them, and a pure fact proved from a resource is proved with
 (`fupd_pure_forall`, `fupd_pure_keep`); an update over a domain is one over any disjoint
 enlargement, with a disjoint mask framed (`fupd_lift`); and it reads its decoder only at the labels
 admitted by the names of its domain (`fupd_congr_on`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -287,3 +291,5 @@ theorem fupd_mask_mono (h : NSet.Subset E₁ E₂) : fupd S d E₁ E₁ P ⊢ fu
 end derived
 
 end NoStepIndex
+
+end

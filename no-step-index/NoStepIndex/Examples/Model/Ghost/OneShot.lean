@@ -1,6 +1,8 @@
-import Iris.Algebra.CMRA
-import Iris.Algebra.Csum
-import Iris.Algebra.Excl
+module
+
+public import Iris.Algebra.CMRA
+public import Iris.Algebra.Csum
+public import Iris.Algebra.Excl
 
 /-! # A one-shot cell
 
@@ -8,6 +10,8 @@ import Iris.Algebra.Excl
 `empty`, the exclusive `pending` and the persistent `shot`; every other composition of non-units
 is invalid. A frame compatible with a pending token is compatible with a shot one, so a pending
 token may be shot (`pending_shot`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -46,8 +50,7 @@ theorem not_valid_pending_op_shot : ¬✓ (pending • shot) := id
 
 theorem valid_shot_op_of_valid_op (hx : x = pending ∨ x = shot) (h : ✓ (x • z)) :
     ✓ (shot • z) := by
-  rcases hx with rfl | rfl <;> rcases z with _ | ((_ | _) | _ | _) <;>
-    first | trivial | exact h.elim
+  rcases hx with rfl | rfl <;> rcases z with _ | ((_ | _) | _ | _) <;> trivial
 
 theorem pending_shot : pending ~~> shot := by
   intro n mz h
@@ -74,5 +77,7 @@ theorem eq_shot_of_ord (h : shot ≼ₒ y) (hy : ✓ y) : y = shot := by
 end Ghost.OneShot
 
 end NoStepIndex
+
+end
 
 end

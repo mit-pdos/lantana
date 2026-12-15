@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Registry
-import NoStepIndex.Model.Tower.Floor
+module
+
+public import NoStepIndex.Model.InvTower.Registry
+public import NoStepIndex.Model.Tower.Floor
 
 /-! # What fits over the names below a rank
 
@@ -11,6 +13,8 @@ reused over the names below a larger rank (`fupd_below_mono`). Rank inference ex
 updates over `below a` (`HasRank.fupd`), with masks found below `a` by instance search
 (`MaskBelow`). Conversely the floor at `r` of a proposition that owns a tag of rank `r` is
 `False` (`floor_of_entails_exists_tag`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -174,5 +178,7 @@ instance fupd [DecBelow d a] [HasRank P r] [MaskBelow E₁ a] [MaskBelow E₂ a]
 end HasRank
 
 end NoStepIndex
+
+end
 
 end

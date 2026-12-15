@@ -1,4 +1,6 @@
-import Iris.BI
+module
+
+public import Iris.BI
 
 /-! # Upward-closed predicates without step-indices
 
@@ -9,6 +11,8 @@ defines the connectives, the basic update and ownership, and one characterizatio
 connective (`Pred.sep_holds`, ...), through which later files reason in the model. The later
 modality is `True`: with `▷ P := P` the law `later_false_impl_sExists` of the `BI` interface
 would be false. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
@@ -209,3 +213,5 @@ theorem bupd_holds {P : Pred M} {x : M} :
 end Pred
 
 end NoStepIndex
+
+end

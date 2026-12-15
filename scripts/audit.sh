@@ -2,7 +2,7 @@
 # Copyright (c) The Lantana-Lean Contributors
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
-# Audit the Lean sources (Lantana and the library NoStepIndex in no-step-index/): no
+# Audit the Lean sources (Lantana and the library NoStepIndex in no-step-index/NoStepIndex): no
 # sorry/admit/axiom/native_decide and no disabled checks.
 # Usage: scripts/audit.sh [dir]   (default: the package root)
 set -euo pipefail
@@ -15,13 +15,13 @@ admit='(^|\bby|[;(·>])\s*admit\b'
 if [ "${ALLOW_SORRY:-0}" = 1 ]; then
   echo "audit: sorries (allowed during the skeleton phase):"
   grep -rncE --include='*.lean' --exclude-dir=.lake '\bsorry\b' "$root/Lantana" \
-    "$root/no-step-index" | grep -v ':0$' || true
+    "$root/no-step-index/NoStepIndex" "$root/no-step-index/NoStepIndex.lean" | grep -v ':0$' || true
   pat="$admit"'|^\s*axiom\b|\bnative_decide\b|set_option\s+debug\.skipKernelTC|set_option\s+maxHeartbeats\s+0\b'
 else
   pat='\bsorry\b|'"$admit"'|^\s*axiom\b|\bnative_decide\b|set_option\s+debug\.skipKernelTC|set_option\s+maxHeartbeats\s+0\b'
 fi
 if grep -rnE --include='*.lean' --exclude-dir=.lake "$pat" "$root/Lantana" "$root/Lantana.lean" \
-    "$root/no-step-index" 2>/dev/null; then
+    "$root/no-step-index/NoStepIndex" "$root/no-step-index/NoStepIndex.lean" 2>/dev/null; then
   echo "audit: forbidden construct found (see above)"; status=1
 fi
 # The adequacy theorems' axioms are checked by LantanaTest/Axioms.lean (#print axioms with

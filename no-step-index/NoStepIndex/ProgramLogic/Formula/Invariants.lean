@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Formula.Code
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Code
 
 /-! # Invariants of formulas, and the fragment of their handles
 
@@ -11,6 +13,8 @@ algebra observes the formula of the child and ignores its meaning, so the code o
 (`Encoded.inv`) does not depend on the knowledge and moves along every polarity. The ground level
 (`Level.ground`) is made from the algebras of a signature, with the sets of names below
 `Rank.succ r` as masks. See `docs/two-foundations.md` §5. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -148,5 +152,7 @@ end Ground
 
 end Formula
 end NoStepIndex
+
+end
 
 end

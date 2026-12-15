@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Knowledge.Replacement
+module
+
+public import NoStepIndex.ProgramLogic.Knowledge.Replacement
 
 /-! # The rules of one claim, as cases of replacement
 
@@ -6,6 +8,8 @@ The rules of one claim by its position are cases of the rules of replacement
 (`ProgramLogic/Knowledge/Replacement.lean`) at every family of claims, at a predicate of the
 knowledge with one claim or with a wand between two (`docs/two-foundations.md` §5, "Positions and
 replacement"; `docs/consistent-knowledge.md` §2.6). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Knowledge.Replacement
@@ -44,3 +48,5 @@ example {a b : C} {D : PROP} (h : D ⊢ A.known S J a) :
 
 end Knowledge.Replacement
 end NoStepIndex
+
+end

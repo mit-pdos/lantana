@@ -1,5 +1,7 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.ProgramLogic.Knowledge.Claims
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # A callback that stores itself, against an interface
 
@@ -19,6 +21,8 @@ then the occupant, which is the callback again and loops: the judgment is one of
 termination.
 
 Main statements: `Realizes.exchange_task`, `Realizes.demo_closed`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -184,5 +188,7 @@ end Realizes
 end Layout
 end Foundations.Callback
 end NoStepIndex
+
+end
 
 end

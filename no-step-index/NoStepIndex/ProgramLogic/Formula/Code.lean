@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Formula.Formula
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Formula
 
 /-! # Codes: a formula with its meaning
 
@@ -15,6 +17,8 @@ named `Encoded` because the codes of the types that a quantifier ranges over are
 ## Main statements
 
 `Encoded.execute`, `Encoded.known_consequence` -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula
@@ -120,7 +124,7 @@ theorem known_consequence {E E' : Mask} {e : Expr} {p q : Val → Encoded L} {F 
       F ∗ (p v).pred G ⊢ fupd L.domain (L.claims.dec G) (L.mask E) (L.mask E) ((q v).pred G)) :
     F ∗ L.known J (claim E e p) ⊢ L.known J (claim E' e q) :=
   Claims.known_consequence (A := L.claims) (S := L.domain) rfl hE fun G hG v => by
-    show F ∗ L.eval G (p v).form ⊢
+    change F ∗ L.eval G (p v).form ⊢
       fupd L.domain (L.claims.dec G) (L.mask E) (L.mask E) (L.eval G (q v).form)
     rw [(p v).read G, (q v).read G]
     exact h G hG v
@@ -129,3 +133,5 @@ end Encoded
 
 end Formula
 end NoStepIndex
+
+end

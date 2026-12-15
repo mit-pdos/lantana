@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Formula.Invariants
-import NoStepIndex.ProgramLogic.Knowledge.Positions
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Invariants
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
 
 /-! # Importing a lower world: a level above a level
 
@@ -11,6 +13,8 @@ claim of `L`, promoted to a claim of `L'` whose postcondition is a native leaf (
 becomes a known claim of `L'` from its plain weakest precondition or from the known claim.
 `Level.above` builds such a level from algebras. The import is one-way, and within one rank there is
 none (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See `docs/two-foundations.md` §5. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -137,14 +141,14 @@ open Classical in
 theorem Level.above_above : L.Above J (L.above J H hr) where
   lt := hr
   rest s hs u := by
-    show (if s < Rank.succ r then L.interp (L.known J) s u else iprop(False)) ⊣⊢ _
+    change (if s < Rank.succ r then L.interp (L.known J) s u else iprop(False)) ⊣⊢ _
     simp only [hs, ite_true]
     exact .rfl
   mask _ := NSet.subset_union_left _ _
 
 theorem Level.above_mask_eq {E : Mask} (hE : L.mask E = L.domain) :
     (L.above J H hr).mask E = (L.above J H hr).domain := by
-  show NSet.union (L.mask E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r))) =
+  change NSet.union (L.mask E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r))) =
     below (Rank.succ r')
   rw [hE]
   funext k
@@ -162,5 +166,7 @@ end Above
 
 end Formula
 end NoStepIndex
+
+end
 
 end

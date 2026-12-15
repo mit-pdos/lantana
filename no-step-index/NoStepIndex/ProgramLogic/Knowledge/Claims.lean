@@ -1,7 +1,9 @@
-import NoStepIndex.ProgramLogic.Judgment.Call
-import NoStepIndex.ProgramLogic.Judgment.World
-import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.ProgramLogic.Coinduction.GPaco
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Call
+public import NoStepIndex.ProgramLogic.Judgment.World
+public import NoStepIndex.Model.Knowledge.BIKnowledge
+public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # Claims: stored code as a knowledge that is fixed afterwards
 
@@ -25,6 +27,8 @@ the global knowledge and used as a weakest precondition against `J`. Total corre
 
 `Claims.gwp_run`, `Claims.Consistent.pwp_close`, `Claims.known_coind_map`, `Claims.known_pwp`,
 `Claims.known_consequence`, `Claims.valid_of_subWorld` -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -179,7 +183,7 @@ theorem family_runOne_step {K : C → PROP} (hK : ∀ c, K c ⊢ A.valid S J G c
       wpStep S (A.dec G) J (fun a => pwp S (A.dec G) (A.iface J G) ⊥ a.1 a.2.1 a.2.2)
         (E, e, Q) := by
   unfold valid at hK
-  show iprop(∃ c, K c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗
+  change iprop(∃ c, K c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗
     ∀ v, A.post G c v -∗ Q v) ⊢ _
   iintro ⟨%c, HK, %hc, HQ⟩
   obtain ⟨rfl, hE, -⟩ := hc
@@ -351,3 +355,5 @@ theorem known_le_known {C' : Type _}
 end Claims
 
 end NoStepIndex
+
+end

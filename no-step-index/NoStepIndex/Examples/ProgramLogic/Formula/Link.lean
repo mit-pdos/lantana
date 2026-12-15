@@ -1,5 +1,7 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.Client
-import NoStepIndex.Examples.ProgramLogic.Formula.World
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.Client
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # Linking the client at a second assembly
 
@@ -15,6 +17,8 @@ notation: this file is the one example that declares into a namespace of the the
 pattern for a fragment of a third party.
 
 Main statements: `exchange_safe`, `safety`, `read_handleAndClaim`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -225,5 +229,7 @@ theorem read_handleAndClaim (p : Encoded level) (N : Name → Prop)
 
 end Formula.Link
 end NoStepIndex
+
+end
 
 end

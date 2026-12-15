@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.Fits
+module
+
+public import NoStepIndex.Model.Tower.Fits
 
 /-! # The floor of a proposition at a rank
 
@@ -7,6 +9,8 @@ proposition below `P` that fits at `s` (`fits_floor`, `floor_elim`, `floor_intro
 identity exactly on what fits at `s` (`Fits.iff_floor_eq`). It is a notion of the model, which
 characterises fitting and states limits, not an operation of proofs
 (`docs/two-foundations.md` §2, "The floor"). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -52,5 +56,7 @@ theorem Fits.iff_floor_eq : Fits s P ↔ floor s P = P :=
   ⟨floor_of_fits, fun h => h ▸ fits_floor⟩
 
 end NoStepIndex
+
+end
 
 end
