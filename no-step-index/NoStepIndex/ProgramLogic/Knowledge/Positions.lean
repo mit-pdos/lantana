@@ -7,7 +7,8 @@ or on both sides of one (mixed), for any family of claims against any ambient ca
 `J`. They go through the plain weakest precondition of a claim at a knowledge (`Claims.plain`),
 which runs no claim. A known claim gives it at what is known (`Claims.known_pwp`); the converse, a
 bridge, fails in general (`Examples/ProgramLogic/Formula/PlainNotKnown.lean`,
-`PlainNotKnownTask.lean`), and no rule here assumes it. See `docs/two-foundations.md` §5, "Positions and replacement". -/
+`PlainNotKnownTask.lean`), and no rule here assumes it. See `docs/two-foundations.md` §5,
+"Positions and replacement". -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry

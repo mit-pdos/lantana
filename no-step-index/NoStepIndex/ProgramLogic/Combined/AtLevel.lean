@@ -8,9 +8,9 @@ import NoStepIndex.Model.Combined.Support
 How claims about code meet the stratified model. The model contributes storage: for a validity that
 fits at a rank `b` at the knowledges that fit at `b`, what is known fits at `b` (`fits_known`,
 `Model/Combined/Support.lean`), and a proposition that fits at `Rank.succ r` can be the meaning of a
-name of rank `r`. A family of claims is at the level `b` (`Claims.AtLevel`) when its masks lie below
-`b` and, at every knowledge that fits at `b`, world satisfaction over the names below `b`, the
-postconditions and the program parameters fit at `b`. Then validity against an ambient call
+label of rank `r`. A family of claims is at the level `b` (`Claims.AtLevel`) when its masks lie
+below `b` and, at every knowledge that fits at `b`, world satisfaction over the names below `b`,
+the postconditions and the program parameters fit at `b`. Then validity against an ambient call
 specification that preserves fitting at `b` fits at `b`, and so does what is known. A weakest
 precondition over the names below `Rank.succ r` opens the invariants of rank `r`, so the claims of
 `A.known (below b) J` are stored at the rank that they open. The rules of the claims are those of

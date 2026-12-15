@@ -22,7 +22,7 @@ open Iris Iris.BI
 
 universe w u v
 
-/-! ## Natively, with no names -/
+/-! ## Natively, with native labels only -/
 
 section Native
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
