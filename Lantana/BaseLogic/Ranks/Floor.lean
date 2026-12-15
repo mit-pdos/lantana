@@ -53,7 +53,7 @@ instance floor_persistent [Persistent P] : Persistent (floor s P) where
 
 /-- A world below a truncation is below its own truncation: its ghost state from `s` on is below
 the unit. -/
-theorem ord_sect_proj_of_ord_sect {a : World I B GF} {h : Hlt B GF s} (ha : a ≼ₒ sect s h) :
+private theorem ord_sect_proj_of_ord_sect {a : World I B GF} {h : Hlt B GF s} (ha : a ≼ₒ sect s h) :
     a ≼ₒ sect s (proj s a) := by
   refine World.ord_iff.mpr ⟨ord_refl _, fun t => ?_⟩
   by_cases ht : t < s

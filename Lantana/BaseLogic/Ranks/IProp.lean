@@ -80,9 +80,9 @@ namespace Rank
 export NoStepIndex.Rank (lt_wf succ lt_succ succ_le_of_lt zero zero_le le_succ lt_succ_iff
   succ_le_iff succ_le_succ_iff max_zero_left max_zero_right)
 
-variable {I : Type _} [NoStepIndex.Rank I] {a b c : I}
+export Std (le_refl)
 
-theorem le_refl (a : I) : a ≤ a := Std.le_refl a
+variable {I : Type _} [NoStepIndex.Rank I] {a b c : I}
 
 theorem le_rfl : a ≤ a := Std.le_refl a
 
