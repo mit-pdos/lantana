@@ -54,11 +54,9 @@ known (what is known omits it) and is not known (`TwoClaims.second_not_known`). 
 valid at what is known, from the invariant, because what is known reads the claim of the cell as
 the cell; it is not known, because `top` reads that claim as `True`.
 
-**What stays open.** The witness is a load, not a value: it is stuck on the empty heap. An
-application of a value takes a pure step on every heap; the next file
-(`Examples/ProgramLogic/Formula/PlainNotKnownCall.lean`) refutes the conversion for
-one with a native postcondition. Applications of values with the postcondition `True` are not
-settled by either witness.
+**A task.** The witness is a load, stuck on the empty heap. The conversion fails also for the
+task `(λ _, !#x) #()`, which takes a step on every heap; at the full mask it holds exactly for the
+claims known from nothing (`Examples/ProgramLogic/Formula/PlainNotKnownTask.lean`).
 
 In the table, "the plain one" is the plain weakest precondition.
 
