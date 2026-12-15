@@ -25,6 +25,9 @@ seen only by the library.
 * A claim whose postcondition is a family of codes (`Encoded.claim`) runs with the postcondition
   that the codes mean at what is known (`Encoded.execute`): a known claim gives its plain
   weakest precondition at what is known (`Level.run`), and the codes read their postconditions.
+  It gives the claim about its expression at a larger mask whose codes follow from its own by
+  their meanings at every global knowledge (`Encoded.known_consequence`, from
+  `Claims.known_consequence`).
 
 The meaning of each constructor is stated for `simp` (`Encoded.native_pred`,
 `Encoded.call_pred`, `Encoded.node_pred`), by `rfl`; that of a stated code is the stated one by
@@ -32,10 +35,25 @@ reduction (`Encoded.stated_pred`).
 
 **Replacement.** The meaning of a code is a predicate of the knowledge that unfolds by `rfl` to
 what the constructors compute, so the rules of replacement (`Moves`,
-`ProgramLogic/Knowledge/Replacement.lean`) apply to it as they are: a native leaf does not depend
-on the knowledge (`Moves.const`), a call leaf moves where its claim is positive (`Moves.claim`),
-and a node by the rule of its connective. At a level, a predicate that moves is withdrawn and
-deposited by `Level.withdraw` and `Level.deposit` (`ProgramLogic/Formula/Formula.lean`).
+`ProgramLogic/Knowledge/Replacement.lean`) apply to it as they are, the rule of each constructor
+being that of the connective of its meaning:
+
+| Constructor | Rule |
+|---|---|
+| `native`, `inv` | `Moves.const` |
+| `call` | `Moves.claim` |
+| `fact` | `Moves.pure` |
+| `sep` / `wand` / `disj` | `Moves.sep` / `Moves.wand` / `Moves.or` |
+| `box` | `Moves.intuitionistically` |
+| `forall`, `exists`, `forallData`, `existsData` | `Moves.forall`, `Moves.exists` |
+| `bigSep` | `Moves.bigSepL` |
+| `stated` | the rules of the stated meaning |
+| `node` of another fragment | the rules of the meaning its algebra gives |
+
+A formula read at two knowledges, `L.eval G p.form` and `L.eval G' p.form`, is moved by rewriting
+both readings to the meaning (`p.read G`, `p.read G'`) and moving the meaning. At a level, a
+predicate that moves is withdrawn and deposited by `Level.withdraw` and `Level.deposit`
+(`ProgramLogic/Formula/Formula.lean`).
 
 | Statement | Here |
 |---|---|
@@ -44,7 +62,8 @@ deposited by `Level.withdraw` and `Level.deposit` (`ProgramLogic/Formula/Formula
 | a node of an installed fragment over codes | `Encoded.node` |
 | a code with its meaning stated | `Encoded.stated` |
 | their meanings, by computation | `Encoded.native_pred`, `Encoded.call_pred`, … |
-| the claim of a family of codes, and its run | `Encoded.claim`, `Encoded.execute` | -/
+| the claim of a family of codes, and its run | `Encoded.claim`, `Encoded.execute` |
+| consequence at the claim of a family of codes | `Encoded.known_consequence` | -/
 
 noncomputable section
 
@@ -151,6 +170,21 @@ theorem execute (E : Mask) (e : Expr) (p : Val → Encoded L) :
     funext fun v => (p v).read L.known
   rw [← h]
   exact L.run _
+
+/-- **Consequence at the claim of a family of codes.** A known claim of the codes `p`, with a
+resource `F`, gives the known claim of the codes `q` about the same expression at a larger mask,
+if at every global knowledge `F` and the meanings of `p` give those of `q` after a masked update
+at the mask of the claim of `p` (`Claims.known_consequence`): a code reads as its meaning. -/
+theorem known_consequence {E E' : Mask} {e : Expr} {p q : Val → Encoded L} {F : IProp I B GF}
+    (hE : NSet.Subset (L.mask E) (L.mask E'))
+    (h : ∀ G, L.Global G → ∀ v,
+      F ∗ (p v).pred G ⊢ fupd L.domain (L.claims.dec G) (L.mask E) (L.mask E) ((q v).pred G)) :
+    F ∗ L.known (claim E e p) ⊢ L.known (claim E' e q) :=
+  Claims.known_consequence (A := L.claims) (S := L.domain) rfl hE fun G hG v => by
+    show F ∗ L.eval G (p v).form ⊢
+      fupd L.domain (L.claims.dec G) (L.mask E) (L.mask E) (L.eval G (q v).form)
+    rw [(p v).read G, (q v).read G]
+    exact h G hG v
 
 end Encoded
 
