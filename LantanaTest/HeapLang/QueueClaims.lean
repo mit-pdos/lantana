@@ -154,6 +154,14 @@ theorem runs_known (q : Val) (γ : QueueName) (ℓ : Layer) :
   iapply known_lwp r c γ i
   iframe HK HR IQ
 
+/-- **A claim that only submits** is valid at `G` when its body is a plain `lWP` from its
+precondition (`lwp_plain`): it runs no claim of `G`. -/
+theorem valid_of_lwp (G : QueueKey → IProp GF) (c : QueueKey) {P : IProp GF}
+    (h : ∀ i : ThreadId,
+      P ∗ (queueClaims r).pre G c i ⊢ lWP c.expr @ i; ⊤ {{ retRes c i }}) :
+    P ⊢ (queueClaims r).valid .NotStuck ∅ G c :=
+  forall_intro fun i => wand_intro ((h i).trans lwp_plain)
+
 omit [InvGS GF] [FairChoices Idx] [TicketLockG GF] [QueueG GF] in
 /-- **Submission.** A capture `P₀` that fits at `r` and entails the claim of the task `d` for
 every run of the worker is a task of the envelope of `G`, for every knowledge `G`. -/
