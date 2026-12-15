@@ -12,7 +12,8 @@ public import Lantana.Trace.Ranks.AtWorld
 /-! Tests for the custody of the state interpretation (`lwp_stateInterp_mupd`,
 `lwp_stateInterp_mupd_gen`, `mupd_of_stateInterp`) with the base forms of the forest operations
 (`Obl.new_mupdBase`), over a language of workers whose state interpretation is a ledger of the
-threads' bills: a thread creates an obligation between two steps, another creates one with a
+threads' bills: a thread creates an obligation between two steps, or before a call of a call
+specification (`create_call`, at `lWP[J]`), another creates one with a
 `finallyI` while an invariant is open, and safety follows from the ledger
 (`lwp_adequacy_safety_si_late`).  See `docs/program-logic.md`, §3. -/
 
@@ -161,6 +162,35 @@ theorem create (m : Nat) (K : OblIds) (ℓ : Layer) :
     iframe HB
     iapply Obl.fuels_insert B k ℓ $$ Hf HF
   · iapply Hcont $$ %k %hk Hk Hkk Ha Hw
+
+/-- Custody at a call specification: a thread whose program runs against the call specification
+`J` creates the obligation in the same way (`lwp_stateInterp_mupd` at `lWP[J]`), and then calls
+`J` (`lwp_call`), whose continuation is client code against `J`. -/
+theorem create_call {J : lwp.CallSpec_gen Exp Unit (IProp GF)} (m : Nat) (K : OblIds)
+    (ℓ : Layer) :
+    thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
+        Wit.layer k ℓ -∗ J.call (lwp.client Stuckness.NotStuck J) (i, E, Exp.work m, Φ)) -∗
+      lWP[J] (Exp.work m) @ i; E {{ Φ }} := by
+  iintro Hk Hcont
+  iapply lwp_stateInterp_mupd rfl
+  iintro %K' %n %σ %es %tp %_ %hi Hs
+  rw [stateInterp_eq, fill_eq] at *
+  icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
+  iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  imod Obl.new_mupdBase n (.thread i) K B ℓ (cost (Exp.work m) : Measure) $$ [] Hk HB
+    with ⟨%k, %hk, Hk, HB, Hkk, Ha, Hf, Hw⟩
+  · iapply Par.le_thread
+  imodintro
+  imod Hclose
+  imodintro
+  isplitl [Hs HB HF Hf]
+  · iapply Hs
+    iexists B.insert k
+    iframe HB
+    iapply Obl.fuels_insert B k ℓ $$ Hf HF
+  · iapply lwp_call
+    iapply Hcont $$ %k %hk Hk Hkk Ha Hw
 
 /-- A step of `work (m + 1)` by `lwp_lift_step_gen_si_late`: the bill and the fuel of one step of
 each of its obligations come out of the ledger, the fuel pays the step, and the bill goes back

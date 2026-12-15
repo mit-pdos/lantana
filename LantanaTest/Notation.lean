@@ -5,18 +5,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Notation
-public import Lantana.ProgramLogic.Ranks
 public import Lantana.BaseLogic.Ranks.IProp
 
-/-! Tests of the `lWP` notations with a dummy instance. -/
+/-! Tests of the `lWP` notations with a dummy instance, whose call specifications are numbers
+(`Lwp.noSpec` is `0`) and whose hypotheses are booleans (`Lwp.noHyp` is `false`). -/
 
 open Iris Lantana
 
 noncomputable section
 variable {GF : WorldSig}
 
-local instance : Lwp (IProp GF) Nat Nat Stuckness Nat Bool :=
-  ⟨fun _ _ _ _ _ _ _ => iprop(True), false⟩
+local instance : Lwp (IProp GF) Nat Nat Stuckness Nat Bool Nat :=
+  ⟨fun _ _ _ _ _ _ _ _ => iprop(True), false, 0⟩
 
 example (e : Nat) (Φ : Nat → IProp GF) : IProp GF := lWP e @ 3; ⊤ {{ v, Φ v }}
 example (e : Nat) (Φ : Nat → IProp GF) : IProp GF := lWP e @ 3 {{ Φ }}
@@ -38,7 +38,22 @@ example (e : Nat) (Φ : Nat → IProp GF) : (lWP e @ 3; ⊤ {{ v, Φ v }}) = (lW
 example (e : Nat) (Φ : Nat → IProp GF) (r g : Bool) : IProp GF := lWP⟨r, g⟩ e @ 3; ⊤ {{ v, Φ v }}
 example (e : Nat) (Φ : Nat → IProp GF) (g : Bool) : IProp GF := lWP⟨g, g⟩ e @ 3 ?{{ Φ }}
 example (e : Nat) (Φ : Nat → IProp GF) :
-    (lWP e @ 3 {{ Φ }}) = Lwp.lwp (Lwp.noHyp (IProp GF) Nat Stuckness Nat) false
+    (lWP e @ 3 {{ Φ }}) = Lwp.lwp (Lwp.noSpec (IProp GF) Nat Stuckness Nat)
+      (Lwp.noHyp (IProp GF) Nat Stuckness Nat) false Stuckness.NotStuck 3 ⊤ e Φ := by
+  rfl
+
+/-- Against a call specification, with and without hypotheses; the judgment without one is the
+one at `Lwp.noSpec`. -/
+example (e J : Nat) (Φ : Nat → IProp GF) : IProp GF := lWP[J] e @ 3; ⊤ {{ v, Φ v }}
+example (e J : Nat) (Φ : Nat → IProp GF) : IProp GF := lWP[J + 1] e @ 3 ?{{ Φ }}
+example (e J : Nat) (Φ : Nat → IProp GF) (r g : Bool) : IProp GF :=
+  lWP[J]⟨r, g⟩ e @ 3; ⊤ {{ v, Φ v }}
+example (e J : Nat) (Φ : Nat → IProp GF) :
+    (lWP[J] e @ 3 {{ Φ }}) = Lwp.lwp J (Lwp.noHyp (IProp GF) Nat Stuckness Nat) false
+      Stuckness.NotStuck 3 ⊤ e Φ := by
+  rfl
+example (e : Nat) (Φ : Nat → IProp GF) (r g : Bool) :
+    (lWP⟨r, g⟩ e @ 3 {{ Φ }}) = Lwp.lwp (Lwp.noSpec (IProp GF) Nat Stuckness Nat) r g
       Stuckness.NotStuck 3 ⊤ e Φ := by
   rfl
 
@@ -48,6 +63,11 @@ example (r g : Bool) : Prop :=
   ⊢@{IProp GF} l⟨r, g⟩{{{ True }}} (5 : Nat) @ 3 ?l{{{ (v : Nat) (w : Nat), RET v + w; True }}}
 example (r g : Bool) (Φ : Nat → IProp GF) :
     IProp GF := iprop(l⟨r, g⟩{{{ Φ 0 }}} (5 : Nat) @ 3 l{{{ v, RET v; Φ v }}} ∗ Φ 1)
+
+/-- Texan triples against a call specification. -/
+example (J : Nat) : IProp GF := iprop(l⟦J⟧{{{ True }}} (5 : Nat) @ 3; ⊤ l{{{ RET 5; True }}})
+example (J : Nat) (r g : Bool) : Prop :=
+  ⊢@{IProp GF} l⟦J⟧⟨r, g⟩{{{ True }}} (5 : Nat) @ 3 l{{{ (v : Nat), RET v; True }}}
 
 /-- A law at `⟨r, g⟩` proves the plain triple by unification. -/
 example (h : ∀ r g : Bool,
@@ -82,6 +102,25 @@ info: fun P => iprop(∀ j, l{{{ P j }}} 5 @ j l{{{ v, RET v; P v }}}) : (Nat �
 #guard_msgs (whitespace := lax) in
 #check fun (P : Nat → IProp GF) =>
   iprop(∀ j : Nat, l{{{ P j }}} (5 : Nat) @ j l{{{ v, RET v; P v }}})
+
+/-- info: fun J E => lWP[J] 5 @ 3 ; E {{ v, ⌜v = 5⌝ }} : Nat → CoPset → Lantana.IProp GF -/
+#guard_msgs in
+#check fun J E => (lWP[J] (5 : Nat) @ 3; E {{ v, ⌜v = 5⌝ }} : IProp GF)
+
+/--
+info: fun J E => lWP[J]⟨true, false⟩ 5 @ 3 ; E ? {{ v, ⌜v = 5⌝ }} : Nat → CoPset →
+  Lantana.IProp GF
+-/
+#guard_msgs (whitespace := lax) in
+#check fun J E => (lWP[J]⟨true, false⟩ (5 : Nat) @ 3; E ?{{ v, ⌜v = 5⌝ }} : IProp GF)
+
+/-- info: fun J => ⊢ l⟦J⟧{{{ True }}} 5 @ 3 l{{{ v, RET v; True }}} : Nat → Prop -/
+#guard_msgs in
+#check fun J => ⊢@{IProp GF} l⟦J⟧{{{ True }}} (5 : Nat) @ 3 l{{{ v, RET v; True }}}
+
+/-- info: fun J => ⊢ l⟦J⟧⟨true, false⟩{{{ True }}} 5 @ 3 l{{{ RET 5; True }}} : Nat → Prop -/
+#guard_msgs in
+#check fun J => ⊢@{IProp GF} l⟦J⟧⟨true, false⟩{{{ True }}} (5 : Nat) @ 3 l{{{ RET 5; True }}}
 
 /-! A continuation that is not texan is shown as it is. -/
 
