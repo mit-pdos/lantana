@@ -12,10 +12,10 @@ to the closure `wpClo S d`, the join of bind (`bindClo`), the weakening of the m
 postcondition (`weakenClo`) and a masked update in front (`fupdClo`); the closure does not depend
 on the interface.
 
-The closure is weakly compatible with the step (`wpClo_wcompatible`): bind and weakening move
-under a step of the program (`wpPre_bind`) and under a call (`CallSpec.call_bind`), with the same
-hypotheses. This is what makes the weakest precondition at the empty hypotheses the greatest
-fixed point of the step (`pwp_eq_gfp`). -/
+Bind and weakening move under one step (`wpStep_bind`, `wpStep_weaken`): under a step of the
+program (`wpPre_bind`) and under a call (`CallSpec.call_bind`), with the same hypotheses. So the
+closure is weakly compatible with the step (`wpClo_wcompatible`), which makes the weakest
+precondition at the empty hypotheses the greatest fixed point of the step (`pwp_eq_gfp`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -69,6 +69,94 @@ omit [BIAffine PROP] in
 /-- A call of the interface is one step of the weakest precondition. -/
 theorem call_wpStep : J.call W (E, e, Φ) ⊢ wpStep S d J W (E, e, Φ) :=
   or_intro_r.trans fupd_intro
+
+omit [BIAffine PROP] in
+/-- One step against the empty interface is a step of the program, after a masked update: the
+empty interface has no call (`CallSpec.empty_call`). -/
+theorem wpStep_empty :
+    wpStep S d ∅ W (E, e, Φ) ⊣⊢ fupd S d E E (wpPre S d W (E, e, Φ)) :=
+  ⟨fupd_mono (or_elim .rfl ((CallSpec.empty_call _).trans false_elim)), fupd_mono or_intro_l⟩
+
+omit [BIAffine PROP] in
+/-- One step against an interface is one step against every larger interface. -/
+theorem wpStep_mono_iface {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J')
+    (a : NSet Nm × Expr × (Val → PROP)) : wpStep S d J W a ⊢ wpStep S d J' W a := by
+  obtain ⟨E, e, Φ⟩ := a
+  exact fupd_mono (or_mono .rfl (CallSpec.call_le h _))
+
+/-- **One step under an evaluation context, at a larger mask, with a frame.** One step of an
+expression `e` that is not a value, together with a frame `F`, is one step of `ctx e` at every
+larger mask `E'`, into a larger family `W'` (`hmono`), as long as every continuation with the
+frame is carried to the continuation in the context at `E'` (`hW`): `wpPre_bind` for a step of the
+program, `CallSpec.call_bind` for a call. -/
+theorem wpStep_bind (ctx : Expr → Expr) [Context ctx] {E' : NSet Nm}
+    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {F : PROP} (he : toVal e = none)
+    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E', ctx e₂, Φ))
+    (hmono : ∀ a, W a ⊢ W' a) :
+    wpStep S d J W (E, e, Ψ) ∗ F ⊢ wpStep S d J W' (E', ctx e, Φ) := by
+  rw [wpStep_eq, wpStep_eq]
+  iintro ⟨H, HF⟩
+  imod fupd_mask_mono hE $$ H with H
+  imodintro
+  icases H with (H | H)
+  · ileft
+    iapply wpPre_bind ctx (fun _ _ _ => .rfl) he hE hW fun _ _ => hmono _
+    isplitl [H]
+    · iexact H
+    · iexact HF
+  · iright
+    iapply J.call_bind ctx hE hW hmono
+    isplitl [H]
+    · iexact H
+    · iexact HF
+
+/-- **Weakening of one step**: one step at the mask `E` and the postcondition `Ψ`, with a wand
+from `Ψ` to `Φ` through a masked update at `E`, is one step at every larger mask `E'` and `Φ`,
+into a larger family `W'` (`hmono`), as long as every continuation with the wand is carried to
+the continuation at `E'` and `Φ` (`hW`; for the weakest precondition, `gwp_weaken`). At a value it
+is the wand; otherwise `wpStep_bind` at the empty context. -/
+theorem wpStep_weaken {E' : NSet Nm} {W' : NSet Nm × Expr × (Val → PROP) → PROP}
+    {Ψ : Val → PROP} (hE : NSet.Subset E E')
+    (hW : ∀ e₂, W (E, e₂, Ψ) ∗ (∀ v, Ψ v -∗ fupd S d E E (Φ v)) ⊢ W' (E', e₂, Φ))
+    (hmono : ∀ a, W a ⊢ W' a) :
+    wpStep S d J W (E, e, Ψ) ∗ (∀ v, Ψ v -∗ fupd S d E E (Φ v)) ⊢
+      wpStep S d J W' (E', e, Φ) := by
+  cases h : toVal e with
+  | none => exact wpStep_bind (fun e => e) h hE hW hmono
+  | some v =>
+    obtain rfl := coe_of_toVal_eq_some h
+    rw [wpStep_eq, wpStep_eq, wpPre_of_toVal_some h, wpPre_of_toVal_some h]
+    iintro ⟨H, HK⟩
+    imod fupd_mask_mono hE $$ H with H
+    imodintro
+    icases H with (H | H)
+    · ileft
+      iapply fupd_mask_mono hE
+      imod H
+      iapply HK
+      iexact H
+    · iright
+      iapply J.call_bind (fun e => e) hE hW hmono
+      isplitl [H]
+      · iexact H
+      · iexact HK
+
+/-- **Monotonicity of one step in its world**, its interface, its mask and its postcondition: the
+domain and the decoder may change as long as every masked update of the first is one of the
+second (`hfupd`), the interface may grow (`hJ`), the mask may grow (`hE`) and the postcondition
+may be weakened (`hΦ`), and the family may change as long as the continuation (`hW`, at the old
+and the new mask and postcondition), the forked threads (`hfork`, at the old and the new domain)
+and the family that a call specification mentions (`hmono`) are carried over. -/
+theorem wpStep_mono_world_post {S' : NSet Nm} {d' : K → PROP} {J' : CallSpec PROP Nm Expr Val}
+    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {E' : NSet Nm} {Φ' : Val → PROP}
+    (hfupd : ∀ (E₁ E₂ : NSet Nm) (P : PROP), fupd S d E₁ E₂ P ⊢ fupd S' d' E₁ E₂ P)
+    (hJ : J ≤ J') (hE : NSet.Subset E E') (hΦ : ∀ v, Φ v ⊢ Φ' v)
+    (hW : ∀ e, W (E, e, Φ) ⊢ W' (E', e, Φ')) (hfork : ∀ e Φ, W (S, e, Φ) ⊢ W' (S', e, Φ))
+    (hmono : ∀ a, W a ⊢ W' a) :
+    wpStep S d J W (E, e, Φ) ⊢ wpStep S' d' J' W' (E', e, Φ') :=
+  (hfupd _ _ _).trans <| (fupd_mask_mono hE).trans <| fupd_mono <|
+    or_mono (wpPre_mono_world_post hfupd hE hΦ hW hfork) <| (CallSpec.call_le hJ _).trans <|
+      sep_emp.2.trans <| J'.call_bind (fun e => e) hE (fun e => sep_emp.1.trans (hW e)) hmono
 
 end wpStep
 
@@ -218,9 +306,8 @@ end gupaco
 
 /-! ## Weak compatibility
 
-The closure commutes with one step up to `gupaco`: bind and weakening move under the step of the
-program (`wpPre_bind`) and under a call (`CallSpec.call_bind`), by the evaluation context and the
-mask of the step, with the same hypotheses. -/
+The closure commutes with one step up to `gupaco`: bind and weakening move under one step
+(`wpStep_bind`, `wpStep_weaken`), by the evaluation context and the mask of the step. -/
 
 section compatible
 
@@ -242,31 +329,37 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
       wpStep S d J (Lattice.gupaco (wpStep S d J) (wpClo S d) W) a := by
   obtain ⟨E, e', Φ⟩ := a
   dsimp only [bindClo]
-  rw [wpStep_eq]
   iintro ⟨%ctx, %e, %Ψ, %h, H, HK⟩
   obtain ⟨hctx, rfl⟩ := h
   haveI := hctx
-  -- A configuration of `W` under the context, with the continuation, is in bind.
-  have hB : ∀ e₁, iprop(W (E, e₁, Ψ) ∗ ∀ v, Ψ v -∗ wpStep S d J W (E, ctx (ofVal v), Φ)) ⊢
-      Lattice.gupaco (wpStep S d J) (wpClo S d) W (E, ctx e₁, Φ) := fun e₁ => by
-    iintro ⟨H, HK⟩
-    iapply wpClo_gupaco_apply
-    iapply bindClo_wpClo
-    iapply bindClo_intro ctx (Ψ := Ψ)
+  cases h : toVal e with
+  | none =>
+    -- A configuration of `W` under the context, with the continuation, is in bind.
+    have hB : ∀ e₁, iprop(W (E, e₁, Ψ) ∗ ∀ v, Ψ v -∗ wpStep S d J W (E, ctx (ofVal v), Φ)) ⊢
+        Lattice.gupaco (wpStep S d J) (wpClo S d) W (E, ctx e₁, Φ) := fun e₁ => by
+      iintro ⟨H, HK⟩
+      iapply wpClo_gupaco_apply
+      iapply bindClo_wpClo
+      iapply bindClo_intro ctx (Ψ := Ψ)
+      isplitl [H]
+      · iapply le_gupaco_apply
+        iexact H
+      · iintro %v HΨ
+        iapply wpStep_le_gupaco_apply
+        iapply HK
+        iexact HΨ
+    iapply wpStep_bind ctx h (NSet.Subset.refl E) hB le_gupaco_apply
     isplitl [H]
-    · iapply le_gupaco_apply
-      iexact H
-    · iintro %v HΨ
-      iapply wpStep_le_gupaco_apply
-      iapply HK
-      iexact HΨ
-  icases wpStep_elim $$ H with H
-  imod H
-  icases H with (H | H)
-  · cases h : toVal e with
-    | some v =>
-      obtain rfl := coe_of_toVal_eq_some h
-      rw [wpPre_of_toVal_some h]
+    · iexact H
+    · iexact HK
+  | some v =>
+    -- At a value, the continuation takes the step.
+    obtain rfl := coe_of_toVal_eq_some h
+    rw [wpStep_eq (W := Lattice.gupaco (wpStep S d J) (wpClo S d) W)]
+    icases wpStep_elim $$ H with H
+    imod H
+    icases H with (H | H)
+    · rw [wpPre_of_toVal_some h]
       imod H
       ihave HK := HK $$ %v H
       icases wpStep_elim $$ HK with HK
@@ -275,60 +368,20 @@ theorem bindClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
       iapply or_mono (wpPre_monotone (fun a => le_gupaco_apply a) _)
         (J.call_monotone (fun a => le_gupaco_apply a) _)
       iexact HK
-    | none =>
-      imodintro
-      ileft
-      iapply wpPre_bind ctx (fun _ _ _ => .rfl) h (NSet.Subset.refl E) hB fun _ _ =>
-        le_gupaco_apply _
-      isplitl [H]
-      · iexact H
-      · iexact HK
-  · imodintro
-    iright
-    iapply J.call_bind ctx (NSet.Subset.refl E) hB le_gupaco_apply
-    isplitl [H]
-    · iexact H
-    · iexact HK
+    · iexfalso
+      iapply CallSpec.call_not_value
+      iexact H
 
 /-- Weakening of one step is one step into weakening. -/
 theorem weakenClo_wpStep (a : NSet Nm × Expr × (Val → PROP)) :
     weakenClo S d (wpStep S d J W) a ⊢
       wpStep S d J (Lattice.gupaco (wpStep S d J) (wpClo S d) W) a := by
   obtain ⟨E, e, Φ⟩ := a
-  dsimp only [weakenClo]
-  rw [wpStep_eq]
-  iintro ⟨%E', %Ψ, %hE, H, HK⟩
+  refine exists_elim fun E' => exists_elim fun Ψ => pure_elim _ sep_elim_left fun hE =>
+    sep_elim_right.trans (wpStep_weaken hE (fun _ => ?_) le_gupaco_apply)
   -- A configuration of `W` at the smaller mask, with the weakening, is in weakening.
-  have hW : ∀ e₁, iprop(W (E', e₁, Ψ) ∗ ∀ v, Ψ v -∗ fupd S d E' E' (Φ v)) ⊢
-      Lattice.gupaco (wpStep S d J) (wpClo S d) W (E, e₁, Φ) := fun _ =>
-    (sep_mono_left (le_gupaco_apply _)).trans <| (weakenClo_intro hE).trans <|
-      (weakenClo_wpClo _).trans (wpClo_gupaco_apply _)
-  icases wpStep_elim $$ H with H
-  imod fupd_mask_mono hE $$ H with H
-  icases H with (H | H)
-  · cases h : toVal e with
-    | some v =>
-      obtain rfl := coe_of_toVal_eq_some h
-      rw [wpPre_of_toVal_some h, wpPre_of_toVal_some h]
-      imodintro
-      ileft
-      iapply fupd_mask_mono hE
-      imod H
-      iapply HK
-      iexact H
-    | none =>
-      imodintro
-      ileft
-      iapply wpPre_bind (fun e => e) (fun _ _ _ => .rfl) h hE hW fun _ _ => le_gupaco_apply _
-      isplitl [H]
-      · iexact H
-      · iexact HK
-  · imodintro
-    iright
-    iapply J.call_bind (fun e => e) hE hW le_gupaco_apply
-    isplitl [H]
-    · iexact H
-    · iexact HK
+  exact (sep_mono_left (le_gupaco_apply _)).trans <| (weakenClo_intro hE).trans <|
+    (weakenClo_wpClo _).trans (wpClo_gupaco_apply _)
 
 /-- **Weak compatibility**: the closure of the weakest precondition is weakly compatible with its
 step. -/
