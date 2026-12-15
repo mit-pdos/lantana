@@ -29,7 +29,7 @@ known, and each re-enqueue pays one unit. The queue's tasks have the rank `taskR
 `decrReentrant_putSpec`: the task at every argument is client code against any `J` that contains
 the queue's `putTask` (`TaskQueue.putSpec`), by coinduction (`lwp_cofix_indexed`; measure
 `100 + (μ_set + μ_put)`); the recursive `putTask` is a call of its triples
-(`lwp.CallSpec.lwp_call_triples`), and the task at `n - 1` is stored as the floor of its judgment,
+(`TaskQueue.putSpec_call`), and the task at `n - 1` is stored as the floor of its judgment,
 introduced from the flag's resources (`decrRes`, rank `taskRank`). `decrReentrant_spec`, the
 direct call from the queue's handle, by closing (`TaskQueue.putSpec_close`). `main_spec`'s measure
 is `100 + μ_init + μ_flagInit + μ_decr + μ_wait`.
@@ -197,11 +197,9 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
     have hn' : n.toNat = 1 + (n - 1).toNat := by omega
     icases (Obl.fuel_add_nat k ℓf hn').mp $$ Fk with ⟨Fk1, Fk⟩
     rw [← decrReentrant.eq_def]
-    iapply lwp.CallSpec.lwp_call_triples hJ.le (G, p, K, {k}, decrReentrant,
-      vArg ql x (n - 1), C) Std.LawfulSet.subset_refl rfl
-    isplitl [HT HKi HG Fp HK Fk1 Fk Htk Kk]
-    · dsimp only
-      iframe HT HKi HG Fp HK
+    iapply TaskQueue.putSpec_call (taskRank GF) ql ℓq i G p K {k} decrReentrant
+      (vArg ql x (n - 1)) C $$ [HT HKi HG Fp HK Fk1 Fk Htk Kk]
+    · iframe HT HKi HG Fp HK
       isplitr
       · ipureintro
         exact hK
@@ -225,9 +223,7 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
         exact hK'
       iintro H
       iexact H
-    · dsimp only
-      iintro %v ⟨%hv, HT, HKi, HG, HK⟩
-      subst hv
+    · iintro ⟨HT, HKi, HG, HK⟩
       iapply HΦ
       iframe
 

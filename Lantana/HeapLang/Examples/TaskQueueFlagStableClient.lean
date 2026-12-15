@@ -128,11 +128,9 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
     have hn' : n.toNat = 1 + (n - 1).toNat := by omega
     icases (Obl.fuel_add_nat k ℓf hn').mp $$ Fk with ⟨Fk1, Fk⟩
     rw [← decrReentrant.eq_def]
-    iapply lwp.CallSpec.lwp_call_triples hJ.le (G, p, K, {k}, decrReentrant,
-      vArg ql x (n - 1), C) Std.LawfulSet.subset_refl rfl
-    isplitl [HT HKi HG Fp HK Fk1 Fk Htk Kk]
-    · dsimp only
-      iframe HT HKi HG Fp HK
+    iapply TaskQueue.putSpec_call (taskRank GF) ql ℓq i G p K {k} decrReentrant
+      (vArg ql x (n - 1)) C $$ [HT HKi HG Fp HK Fk1 Fk Htk Kk]
+    · iframe HT HKi HG Fp HK
       isplitr
       · ipureintro
         exact hK
@@ -156,9 +154,7 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
         exact hK'
       iintro H
       iexact H
-    · dsimp only
-      iintro %v ⟨%hv, HT, HKi, HG, HK⟩
-      subst hv
+    · iintro ⟨HT, HKi, HG, HK⟩
       iapply HΦ
       iframe
 

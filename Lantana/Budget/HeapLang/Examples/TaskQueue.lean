@@ -22,8 +22,9 @@ worker's inbox on each pass (`workerCost`); `init_spec` creates it with the unit
 **The specification of `putTask`.** `putSpec r ql ℓ d` is `putTask ql f a` as a call
 specification given by triples, at the depth `putTaskDepth`; the tasks of a queue are client code
 against it, `taskQ r ql ℓ d`, and `isTaskQueue r ql γ ℓ d` is the queue of those tasks.
-`putSpec_close`: client code against `putSpec` with the queue's handle is a plain `lWP`, so
-`taskQ` runs (`runs_taskQ`). See `docs/budget.md`, §8. -/
+`putSpec_call`: the call at any specification that contains `putSpec`. `putSpec_close`: client
+code against `putSpec` with the queue's handle is a plain `lWP`, so `taskQ` runs (`runs_taskQ`).
+See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
 
@@ -503,6 +504,36 @@ abbrev putSpec (ql : Val) (ℓ : Layer) (d : Depth) : lwp.CallSpec Exp Val GF :=
       sep_mono_right <| sep_mono_right <| sep_mono_right <| sep_mono_right <| sep_mono_right <|
         sep_mono_right <| sep_mono_right <| sep_mono_right <|
           Task.Budgeted.isTask_mono r (Lattice.pi_le_iff_entails.2 h) ℓ d f a _
+
+omit [TicketLockG GF] [QueueG GF] in
+/-- **A call of `putTask`** against any `J` that contains `putSpec r ql ℓ d`, with units at a
+layer `L` above the lock's: the task is in the family of the caller's judgment at its guarded
+hypothesis. -/
+theorem putSpec_call (ql : Val) (ℓ : Layer) (d : Depth) {J : lwp.CallSpec Exp Val GF}
+    [hJ : (putSpec r ql ℓ d).Sub J] {r₁ g₁ : lwp.Hyp Exp Val GF} (L : Layer)
+    (h : Queue.Budgeted.lockLayer < L) (i : ThreadId) (G : OblIds) (p : Parent) (K B : OblIds)
+    (f a : Val) (C : List ECtxItem) :
+    ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗
+          thKids i G ∗ thCarriers i G ∗ Budget.unit G L putTaskDepth ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
+          Budget.seed B ℓ.succ.succ ∗ isTask r (lwp.judgment .NotStuck J g₁ g₁) ℓ d f a B }}}
+        hl(v(&putTask) v(&ql) v(&f) v(&a)) @ i
+      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
+        Par.kids p (K \ B) }}} := by
+  iintro %Φ !> ⟨HT, HKi, HG, HB, HK, %hBK, HFB, Htask⟩ HΦ
+  iapply lwp.CallSpec.lwp_call_triples hJ.le (L, G, p, K, B, f, a, C) Std.LawfulSet.subset_refl
+    rfl
+  isplitl [HT HKi HG HB HK HFB Htask]
+  · dsimp only
+    iframe
+    isplitr
+    · ipureintro
+      exact h
+    · ipureintro
+      exact hBK
+  · dsimp only
+    iintro %v ⟨%hv, Hpost⟩
+    subst hv
+    iapply HΦ $$ Hpost
 
 /-- Client code against the specification of `putTask` on `ql`: the family of the queue's
 tasks. -/

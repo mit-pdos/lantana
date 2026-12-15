@@ -70,7 +70,7 @@ abbrev decrRes (k : OblId) (x : Loc) (n : Int) : IProp GF :=
 else it calls `putTask` with the task at `n - 1`, moving `k` into the queue at the price of one of
 its `n` paid moves, the task being stored as the floor of its judgment. By coinduction. -/
 theorem decrReentrant_putSpec (ql : Val) (J : lwp.CallSpec Exp Val GF)
-    [hJ : (putSpec (taskRank GF) ql ℓq decrDepth).Sub J] (i : ThreadId) (G : OblIds) (p : Parent)
+    [(putSpec (taskRank GF) ql ℓq decrDepth).Sub J] (i : ThreadId) (G : OblIds) (p : Parent)
     (K : OblIds) (k : OblId) (x : Loc) (n : Int) (C : List ECtxItem) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(&decrReentrant) v(&(vArg ql x n))) ∗ thKids i G ∗ thCarriers i G ∗
         Budget.unit G taskLayer decrDepth ∗ Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗ decrRes k x n ∗
@@ -146,14 +146,9 @@ theorem decrReentrant_putSpec (ql : Val) (J : lwp.CallSpec Exp Val GF)
     gas_unit HB : TaskQueue.Budgeted.putTaskDepth
     have hL : Queue.Budgeted.lockLayer < taskLayer := by layer_lt
     rw [← decrReentrant.eq_def]
-    iapply lwp.CallSpec.lwp_call_triples hJ.le (taskLayer, G, p, K, {k}, decrReentrant,
-      vArg ql x (n - 1), C) Std.LawfulSet.subset_refl rfl
-    isplitl [HT HKi HG HB HK Fk1 Fk Htk Kk]
-    · dsimp only
-      iframe HT HKi HG HB HK Fk1
-      isplitr
-      · ipureintro
-        exact hL
+    iapply TaskQueue.Budgeted.putSpec_call (taskRank GF) ql ℓq decrDepth taskLayer hL i G p K {k}
+      decrReentrant (vArg ql x (n - 1)) C $$ [HT HKi HG HB HK Fk1 Fk Htk Kk]
+    · iframe HT HKi HG HB HK Fk1
       isplitr
       · ipureintro
         exact hK
@@ -173,9 +168,7 @@ theorem decrReentrant_putSpec (ql : Val) (J : lwp.CallSpec Exp Val GF)
         exact hK'
       iintro H
       iexact H
-    · dsimp only
-      iintro %v ⟨%hv, HT, HKi, HG, HK⟩
-      subst hv
+    · iintro ⟨HT, HKi, HG, HK⟩
       iapply HΦ
       iframe
 

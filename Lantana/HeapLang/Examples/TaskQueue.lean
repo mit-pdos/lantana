@@ -22,8 +22,9 @@ discharges the container.
 **The specification of `putTask`.** `putSpec r ql ℓ` is `putTask ql f a` as a call
 specification given by triples, at the measure `putMeasure r` of `putTask_spec`; its task is in
 the family of the caller. The tasks of a queue are client code against it, `taskQ r ql ℓ`, and
-`isTaskQueue r ql γ ℓ` is the queue of those tasks. `putSpec_close`: client code against
-`putSpec` with the queue's handle is a plain `lWP`, so `taskQ` runs (`runs_taskQ`). Guarantee:
+`isTaskQueue r ql γ ℓ` is the queue of those tasks. `putSpec_call`: the call at any
+specification that contains `putSpec`. `putSpec_close`: client code against `putSpec` with the
+queue's handle is a plain `lWP`, so `taskQ` runs (`runs_taskQ`). Guarantee:
 `taskQueueTrSpec`, `guar_isTaskQueueOf`, `release_progress`.
 -/
 
@@ -530,6 +531,30 @@ abbrev putSpec (ql : Val) (ℓ : Layer) : lwp.CallSpec Exp Val GF :=
       sep_mono_right <| sep_mono_right <| sep_mono_right <| sep_mono_right <| sep_mono_right <|
         sep_mono_right <| sep_mono_right <|
           Task.isTask_mono r (Lattice.pi_le_iff_entails.2 h) ℓ f a _
+
+/-- **A call of `putTask`** against any `J` that contains `putSpec r ql ℓ`: the task is in the
+family of the caller's judgment at its guarded hypothesis. -/
+theorem putSpec_call (ql : Val) (ℓ : Layer) {J : lwp.CallSpec Exp Val GF}
+    [hJ : (putSpec r ql ℓ).Sub J] {r₁ g₁ : lwp.Hyp Exp Val GF} (i : ThreadId) (G : OblIds)
+    (p : Parent) (K B : OblIds) (f a : Val) (C : List ECtxItem) :
+    ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗
+          thKids i G ∗ thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 1 (putMeasure r)) ∗
+          Par.kids p K ∗ ⌜B ⊆ K⌝ ∗ ([∗set] b ∈ B, Obl.fuel b ℓ.succ.succ 1) ∗
+          isTask r (lwp.judgment .NotStuck J g₁ g₁) ℓ f a B }}}
+        hl(v(&putTask) v(&ql) v(&f) v(&a)) @ i
+      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
+        Par.kids p (K \ B) }}} := by
+  iintro %Φ !> ⟨HT, HKi, HG, HF, HK, %hBK, HFB, Htask⟩ HΦ
+  iapply lwp.CallSpec.lwp_call_triples hJ.le (G, p, K, B, f, a, C) Std.LawfulSet.subset_refl rfl
+  isplitl [HT HKi HG HF HK HFB Htask]
+  · dsimp only
+    iframe
+    ipureintro
+    exact hBK
+  · dsimp only
+    iintro %v ⟨%hv, Hpost⟩
+    subst hv
+    iapply HΦ $$ Hpost
 
 /-- Client code against the specification of `putTask` on `ql`: the family of the queue's
 tasks. -/
