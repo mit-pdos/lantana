@@ -24,7 +24,7 @@ import NoStepIndex.Examples.ProgramLogic.Basics.HeapLangBasic
 import NoStepIndex.Examples.ProgramLogic.Basics.Nested
 import NoStepIndex.Examples.ProgramLogic.Basics.OrdinalHeap
 -- Foundations: a callback that stores itself, proved once and realized by knowledge alone, on a
--- flat world, in the tower, and with the decoder that has no floor
+-- flat world, in the tower, and with a decoder that has a floor
 import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower

@@ -112,18 +112,6 @@ theorem floor_exists {α : Sort _} {Ψ : α → IProp I B GF} :
     simp only [floor_holds_sect, Pred.exists_holds]
     exact ⟨fun ⟨hv, a, h⟩ => ⟨a, hv, h⟩, fun ⟨a, hv, h⟩ => ⟨hv, a, h⟩⟩
 
-/-- A world below a truncation is below its own truncation: its ghost state from `s` on is below
-the unit. -/
-theorem ord_sect_proj_of_ord_sect {a : World I B GF} {h : Hlt B GF s} (ha : a ≼ₒ sect s h) :
-    a ≼ₒ sect s (proj s a) := by
-  refine World.ord_iff.mpr ⟨ORA.ord_refl _, fun t => ?_⟩
-  by_cases ht : t < s
-  · rw [sect_eq_glue, glue_snd_of_lt _ _ ht]
-    exact ORA.ord_refl _
-  · have h' := (World.ord_iff.mp ha).2 t
-    rw [sect_eq_glue, glue_snd_of_not_lt _ _ ht] at h' ⊢
-    exact h'
-
 /-- Separating conjunction (an equivalence). From right to left it holds for every interior
 operator; from left to right a split of the truncated world is a split of the truncations of its
 pieces, the second one with the upper ghost state of the world glued on. -/

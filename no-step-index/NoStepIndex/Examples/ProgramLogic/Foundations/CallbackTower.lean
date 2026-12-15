@@ -13,13 +13,12 @@ callback is the one of that file; this file realizes its interface and shows wha
 ghost state of invariants whose names are locations at every rank, and of saved propositions over
 the same names (`Logic`). The layout of rank `r` (`cells r`) has the domain `below (Rank.succ r)`,
 the namespace of the names of rank `r`, and the label of the cell `l` is the name `l` of rank `r`.
-Its decoder at a knowledge `G` interprets the name `l` of rank `s` as the body of the cell at `G`
-floored at `Rank.succ s` (`cellDec G`): the floor makes it stratified at every knowledge
-(`cellDec_stratified`). The claims are at the level `Rank.succ r` (`level`), so every global
-knowledge fits at `Rank.succ r` (`Claims.AtLevel.fits_global`); at a knowledge that fits, the
-floor at rank `r` disappears and the decoder is the body (`read_supported`). So the layout
-realizes the interface (`realizes`), and the program is safe (`demo_safe`) by the same proof,
-`Realizes.demo_closed`.
+Its decoder at a knowledge `G` interprets the name `l` of every rank as the body of the cell at
+`G` (`cellDec G`). At a knowledge that fits at `b` it fits below `b` (`cellDec_decBelow`), so the
+claims are at the level `Rank.succ r` (`level`), and every global knowledge fits at `Rank.succ r`
+(`Claims.AtLevel.fits_global`). The decoder at the label of a cell is its body, so the layout
+realizes the interface by `rfl` (`realizes`), and the program is safe (`demo_safe`) by the same
+proof, `Realizes.demo_closed`.
 
 **What the tower adds.** The body of a cell at what is known is stored in two ways
 (`both_routes`, by `two_routes` of `Model/Combined/Support.lean`): as the meaning of
@@ -34,10 +33,9 @@ equation of the callback is solved again.
 
 | Statement | Here |
 |---|---|
-| the decoder is stratified at every knowledge | `cellDec_stratified` |
+| at a knowledge that fits at `b`, the decoder fits below `b` | `cellDec_decBelow` |
 | the claims are at the level `Rank.succ r` | `level` |
-| at a knowledge that fits, the floor disappears | `read_supported` |
-| the layout realizes the interface | `realizes` |
+| the layout realizes the interface, by `rfl` | `realizes` |
 | `demo` is safe from the empty heap | `demo_safe` |
 | the body at what is known: a name at `r`, native at `Rank.succ r` | `both_routes` |
 | a private proposition next to a task fits at `Rank.succ r` | `higher` |
@@ -75,14 +73,17 @@ abbrev Logic (B : Type) [UCMRA B] : Type := IProp Nat B CellGF
 
 variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
-/-- The decoder at the knowledge `G`: the name `l` of rank `s` is the body of the cell `l` at `G`
-floored at `Rank.succ s`. -/
+/-- The decoder at the knowledge `G`: the name `l` of every rank is the body of the cell `l` at
+`G`. -/
 abbrev cellDec (G : Val → Logic B) (s : Nat) (l : CellU (Carrier B CellGF s)) : Logic B :=
-  Layout.body (fun t => floor (Rank.succ s) (G t)) l
+  Layout.body G l
 
-/-- The decoder is stratified at every knowledge: the floor fits. -/
-instance cellDec_stratified (G : Val → Logic B) : Stratified (cellDec G) where
-  fits _ _ := Fits.exists fun _ => (fits_pointsTo _ _ _).sep fits_floor.intuitionistically
+/-- At a knowledge that fits at `b`, the decoder fits below `b`: the body of a cell is a points-to
+and a claim, which fit at `b`. -/
+theorem cellDec_decBelow {G : Val → Logic B} {b : Nat} (hG : FitsAll b G) :
+    DecBelow (dec (cellDec G)) b :=
+  DecBelow.dec_of_fits fun _ _ _ =>
+    Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
 
 variable (r : Nat)
 
@@ -96,30 +97,22 @@ abbrev cells : Layout (Logic B) (IName Nat) (Label Nat B CellGF CellU) where
   decode G := dec (cellDec G)
 
 /-- **The claims are at the level `Rank.succ r`**: world satisfaction over the names below
-`Rank.succ r` at the decoder of every knowledge fits (`fits_wsat`), and so do the heap and the
-postconditions. -/
+`Rank.succ r` at the decoder of a knowledge that fits there fits (`fits_wsat`,
+`cellDec_decBelow`), and so do the heap and the postconditions. -/
 theorem level : (cells (B := B) r).tasks.AtLevel (Rank.succ r) where
-  wsat _ _ := fits_wsat
+  wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
   mask _ := NSet.Subset.refl _
   post _ _ _ _ := fits_true _
   state σ := fits_heapInterp _ (heapOf σ)
   fork _ := fits_true _
 
-/-- **At a knowledge that fits, the floor disappears**: the decoder at the name `l` of rank `r`
-is the body of the cell. -/
-theorem read_supported (G : Val → Logic B) (hG : FitsAll (Rank.succ r) G) (l : Loc) :
-    cellDec G r l = Layout.body G l := by
-  have e : (fun t => floor (Rank.succ r) (G t)) = G := funext fun t => floor_of_fits (hG t)
-  change Layout.body (fun t => floor (Rank.succ r) (G t)) l = Layout.body G l
-  rw [e]
-
-/-- **The layout realizes the interface**: every global knowledge fits at `Rank.succ r`, where
-the floor disappears. -/
+/-- **The layout realizes the interface**: the decoder at the label of a cell is its body, by
+definition. -/
 theorem realizes : (cells (B := B) r).Realizes where
   subset := nspace_subset_below (Rank.lt_succ r)
   fresh l := nspace_fresh (B := B) (GF := CellGF) (U := CellU) NSet.infinite_univ
     (nspace_subset_below (Rank.lt_succ r)) (.inr l)
-  read G hG := read_supported r G ((level r).fits_global hG)
+  read _ _ _ := rfl
 
 include r in
 /-- **The program is safe** from the empty heap, at the base `Base`: no thread ever gets stuck.
@@ -143,8 +136,7 @@ theorem both_routes (l : Loc) :
     Storable (taskDec (B := B) r) r (Layout.body (cells r).task l) ∧
       Fits (Rank.succ r) (Layout.body (cells (B := B) r).task l) :=
   two_routes (V := (cells r).tasks.valid (cells r).domain ∅) (r := r) cellDec l
-    (fun G => Layout.body G l) (fun _ h => (level r).fits_valid h)
-    (fun G h => read_supported r G h l)
+    (fun G => Layout.body G l) (fun _ h => (level r).fits_valid h) (fun _ _ => rfl)
     fun _ h => Fits.exists fun t => (fits_pointsTo _ _ _).sep (h t).intuitionistically
 
 /-- The package of a client: a private proposition `P` next to the task `t`. -/

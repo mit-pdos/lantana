@@ -10,9 +10,11 @@ shows that the invariant machinery over the names below `b` only observes the wo
 * the registry's atoms of names below `b` (`fits_tag`, `fits_ownE`, `fits_ownD`, `fits_pend`)
   and invariants in a namespace below `b` (`fits_inv`); conversely the floor at `r` of a
   proposition that owns a tag of a name of rank `r` is `False` (`floor_of_entails_exists_tag`);
-* world satisfaction over the names below `b`, at the decoder of a stratified interpretation
-  (`fits_wsat`): each registered name has a rank `r < b` and its decoded label fits at
-  `Rank.succ r ≤ b`;
+* world satisfaction over the names below `b` (`fits_wsat`), at a decoder that *fits below `b`*
+  (`DecBelow`): the meaning of every label of a rank below `b` fits at `b`. A stratified
+  interpretation fits below every rank (`DecBelow.of_stratified`: a label of rank `r < b` fits at
+  `Rank.succ r ≤ b`); a decoder that reads a knowledge fits below `b` at a knowledge that fits at
+  `b` (`DecBelow.dec_of_fits`);
 * masked updates over the names below `b` with masks below `b` (`fits_fupd`).
 
 So a masked update over the names below `b` can be stored in an invariant at `b` or above. It is
@@ -21,8 +23,9 @@ over the names below a larger rank (`fupd_below_mono`).
 
 Finally rank inference (`HasRank`, `Model/Tower/HasRank.lean`) is extended to masked
 updates over `below a`: the rank found is the maximum of `a` and the rank of the postcondition,
-provided the masks are below `a` (`MaskBelow`, found by instance search for the masks built from
-`below a` by difference and union; `HasRank.fupd`).
+provided the decoder fits below `a` (`DecBelow`, found for a stratified interpretation) and the
+masks are below `a` (`MaskBelow`, found by instance search for the masks built from `below a` by
+difference and union; `HasRank.fupd`).
 
 The same for weakest preconditions over the names below a rank is in
 `ProgramLogic/Ranks/WeakestPre.lean`. -/
@@ -104,40 +107,64 @@ end Atoms
 
 section WSat
 
-variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {b : I} {k : IName I}
-  {S E₁ E₂ : NSet (IName I)} {P : IProp I B GF}
+variable {d : Label I B GF U → IProp I B GF} {D : (r : I) → U (Carrier B GF r) → IProp I B GF}
+  {b : I} {k : IName I} {S E₁ E₂ : NSet (IName I)} {P : IProp I B GF}
 
-/-- The entry of world satisfaction of a name below `b` fits at `b`: its decoded label has the
-rank `r < b` of the name, so it fits at `Rank.succ r ≤ b`. -/
-theorem fits_wsatEntry [Stratified D] (hk : k.1 < b) : Fits b (wsatEntry (dec D) k) := by
+omit [InvIn GF U] in
+/-- The decoder `d` fits below `b`: the meaning of every label of a rank below `b` fits at `b`.
+This is what world satisfaction over the names below `b` asks of its decoder (`fits_wsat`). A
+stratified interpretation `D` (`Model/Ghost/Labels.lean`) gives it for `dec D` at every rank
+(`DecBelow.of_stratified`); a decoder that is not stratified, such as one that reads a knowledge
+which fits at `b` only, can still fit below `b` (`DecBelow.dec_of_fits`). It is not monotone in
+`b`: the labels of the ranks between `b` and a larger rank are not covered. -/
+class DecBelow (d : Label I B GF U → IProp I B GF) (b : I) : Prop where
+  /-- The meaning of a label of a rank below `b` fits at `b`. -/
+  fits : ∀ c : Label I B GF U, c.1 < b → Fits b (d c)
+
+omit [InvIn GF U] in
+/-- The decoder `dec D` fits below `b` when the meaning of every name of a rank below `b` fits at
+`b`: a native label of a rank `r < b` fits at `r`. -/
+theorem DecBelow.dec_of_fits (h : ∀ r u, r < b → Fits b (D r u)) : DecBelow (dec D) b :=
+  ⟨fun c hc => by
+    obtain ⟨r, p | u⟩ := c
+    · exact (fits_lift r p).mono (Std.le_of_lt hc)
+    · exact h r u hc⟩
+
+omit [InvIn GF U] in
+/-- A stratified interpretation fits below every rank: a label of a rank `r < b` fits at
+`Rank.succ r ≤ b` (`fits_dec`). -/
+instance DecBelow.of_stratified [Stratified D] : DecBelow (dec D) b :=
+  ⟨fun c hc => (fits_dec c).mono (Rank.succ_le_of_lt hc)⟩
+
+/-- The entry of world satisfaction of a name below `b` fits at `b`: its label has the rank of the
+name, below `b`. -/
+theorem fits_wsatEntry [DecBelow d b] (hk : k.1 < b) : Fits b (wsatEntry d k) := by
   refine Fits.exists fun c => ?_
   by_cases e : c.1 = k.1
-  · have hc : Fits b (dec D c) := (fits_dec c).mono (Rank.succ_le_of_lt (e ▸ hk))
-    exact (fits_tag hk).sep ((hc.sep (fits_ownD hk)).or
+  · exact (fits_tag hk).sep (((DecBelow.fits c (e ▸ hk)).sep (fits_ownD hk)).or
       (fits_ownE (NSet.single_subset (S := below b) hk)))
   · exact fits_of_forall_not_holds
       (sep_not_holds_of_left fun _ hw => e (rank_eq_of_tag_holds hw)) b
 
 /-- World satisfaction over a domain below `b` fits at `b`. -/
-theorem fits_wsat_of [Stratified D] (hS : NSet.Subset S (below b)) : Fits b (wsat S (dec D)) := by
+theorem fits_wsat_of [DecBelow d b] (hS : NSet.Subset S (below b)) : Fits b (wsat S d) := by
   unfold wsat
   exact Fits.exists fun l => fits_pure_sep fun hl =>
     (fits_pend hS).sep (Fits.bigSepL_mem fun _ k hk => fits_wsatEntry (hS k (hl.2 k hk)))
 
 /-- World satisfaction over the names below `b` fits at `b`. -/
-theorem fits_wsat [Stratified D] : Fits b (wsat (below b) (dec D)) :=
+theorem fits_wsat [DecBelow d b] : Fits b (wsat (below b) d) :=
   fits_wsat_of (NSet.Subset.refl _)
 
 /-- A masked update whose world satisfaction, masks and postcondition fit at `b` fits at `b`. -/
-theorem fits_fupd_of {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF}
-    (hw : Fits b (wsat S d)) (h₁ : NSet.Subset E₁ (below b)) (h₂ : NSet.Subset E₂ (below b))
-    (hP : Fits b P) : Fits b (fupd S d E₁ E₂ P) :=
+theorem fits_fupd_of (hw : Fits b (wsat S d)) (h₁ : NSet.Subset E₁ (below b))
+    (h₂ : NSet.Subset E₂ (below b)) (hP : Fits b P) : Fits b (fupd S d E₁ E₂ P) :=
   (hw.sep (fits_ownE h₁)).wand (hw.sep ((fits_ownE h₂).sep hP)).bupd
 
 /-- A masked update over the names below `b`, with masks below `b` and a postcondition that fits
 at `b`, fits at `b`. -/
-theorem fits_fupd [Stratified D] (h₁ : NSet.Subset E₁ (below b)) (h₂ : NSet.Subset E₂ (below b))
-    (hP : Fits b P) : Fits b (fupd (below b) (dec D) E₁ E₂ P) :=
+theorem fits_fupd [DecBelow d b] (h₁ : NSet.Subset E₁ (below b)) (h₂ : NSet.Subset E₂ (below b))
+    (hP : Fits b P) : Fits b (fupd (below b) d E₁ E₂ P) :=
   fits_fupd_of fits_wsat h₁ h₂ hP
 
 end WSat
@@ -177,14 +204,14 @@ end MaskBelow
 
 namespace HasRank
 
-variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {a r t : I}
+variable {d : Label I B GF U → IProp I B GF} {a r t : I}
   {E₁ E₂ : NSet (IName I)} {P : IProp I B GF}
 
-/-- A masked update over the names below `a` with masks below `a` has the rank of the maximum of
-`a` and the rank of its postcondition. -/
-instance fupd [Stratified D] [HasRank P r] [MaskBelow E₁ a] [MaskBelow E₂ a]
-    [e : RankEq (max a r) t] : HasRank (NoStepIndex.fupd (below a) (dec D) E₁ E₂ P) t :=
-  ⟨e.eq ▸ fits_fupd_of (fits_wsat_of (below_mono Std.left_le_max))
+/-- A masked update over the names below `a`, at a decoder that fits below `a`, with masks below
+`a`, has the rank of the maximum of `a` and the rank of its postcondition. -/
+instance fupd [DecBelow d a] [HasRank P r] [MaskBelow E₁ a] [MaskBelow E₂ a]
+    [e : RankEq (max a r) t] : HasRank (NoStepIndex.fupd (below a) d E₁ E₂ P) t :=
+  ⟨e.eq ▸ fits_fupd_of (fits_wsat.mono Std.left_le_max)
     (MaskBelow.mono Std.left_le_max) (MaskBelow.mono Std.left_le_max)
     (fits_of_le Std.right_le_max)⟩
 

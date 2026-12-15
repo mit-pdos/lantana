@@ -15,7 +15,7 @@ tower, for any world that has them as a component (`[InvIn GF U]`;
 * **A weakest precondition inside an invariant**, generic over the language. The body
   `pwp (below a) (dec D) ∅ ⊥ (below a) e Φ ∨ tok`, with an exclusive token `tok` of the base
   algebra, is a one-shot store of a weakest precondition over the names below a lower rank `a`.
-  Its rank is found by `HasRank.pwp_iface`, from the rank of the program parameters
+  Its rank is found by `HasRank.pwp`, from the rank of the program parameters
   (`ProgramRank`) and the mask below `a` (`MaskBelow`). Over the names below a higher rank `b`,
   give the token, open the invariant, take the weakest precondition out, close, and reuse it over
   the names below `b`. The same for a stored masked update over the names below `a`.
@@ -215,7 +215,7 @@ example (N : Name → Prop) (hN : ∃ i, N i) :
   nspace_not_subset_below hN (by decide)
 
 /-- In general the rank found for a weakest precondition over the names below `b` is a maximum
-with `b` as its first argument (`HasRank.pwp_iface`), hence at least `b`, and the names of an
+with `b` as its first argument (`HasRank.pwp`), hence at least `b`, and the names of an
 invariant storing it are never below `b`. -/
 example {I : Type} [Rank I] {b r : I} {N : Name → Prop} (hN : ∃ i, N i) :
     ¬NSet.Subset (nspace (max b r) N) (below b) :=
