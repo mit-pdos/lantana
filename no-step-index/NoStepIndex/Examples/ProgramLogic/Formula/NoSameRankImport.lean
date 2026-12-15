@@ -42,7 +42,7 @@ theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → Logic}
     h [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
 
 theorem dec_boxCode (G : Know) :
-    claims.dec G ⟨0, .inr boxCode.form⟩ = iprop(□ G falseClaim) := by
+    claims.dec G ⟨0, boxCode.form⟩ = iprop(□ G falseClaim) := by
   show level.interp G 0 boxCode.form = _
   rw [level.interp_self]
   exact boxCode.read G
@@ -52,7 +52,7 @@ holds a name of the rank `0`. -/
 theorem not_decAgree_top (T : NSet (IName Ordinal.{0})) {n : Name} (hn : T (0, n)) :
     ¬DecAgree T (claims.dec World.known) (claims.dec top) := by
   intro h
-  have a := h (0, n) ⟨0, .inr (Encoded.call (L := level) falseClaim).form⟩ hn rfl
+  have a := h (0, n) ⟨0, (Encoded.call (L := level) falseClaim).form⟩ hn rfl
   change level.interp World.known 0 _ ⊣⊢ level.interp top 0 _ at a
   rw [level.interp_self, level.interp_self,
     (Encoded.call falseClaim).read World.known, (Encoded.call falseClaim).read top] at a
@@ -72,7 +72,7 @@ theorem not_subWorld_top : ¬SubWorld domain (claims.dec World.known) domain (cl
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
           fupd domain (claims.dec top) (NSet.diff domain (nspace 0 NSet.univ)) domain emp)) :=
     dec_boxCode World.known ▸
-      ext.inv_acc (c := ⟨0, .inr boxCode.form⟩) (sub NSet.univ) (sub NSet.univ)
+      ext.inv_acc (c := ⟨0, boxCode.form⟩) (sub NSet.univ) (sub NSet.univ)
   have use : World.known falseClaim ⊢ pwp domain (claims.dec top) ∅ ⊥ domain hl(#())
       (fun _ => iprop(⌜False⌝)) :=
     (level.run falseClaim).trans (pwp_weaken ext (CallSpec.le_refl _) (NSet.Subset.refl _))
