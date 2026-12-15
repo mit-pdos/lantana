@@ -65,7 +65,8 @@ abbrev lwp.CallSpec (Expr Val : Type) (GF : WorldSig.{u}) [ToVal Expr Val] :=
 
 namespace lwp.CallSpec
 
-export lwp.CallSpec_gen (le_union_left lwp_call_triples lwp_close_triples)
+export lwp.CallSpec_gen (le_union_left lwp_call_triples lwp_close_triples lwp_close_triples_frame
+  union_le le_refl empty_le)
 
 end lwp.CallSpec
 

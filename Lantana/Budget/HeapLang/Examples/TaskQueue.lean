@@ -519,7 +519,7 @@ theorem putSpec_close (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) {i :
     {E : CoPset} {e : Exp} {Φ : Val → IProp GF} :
     isTaskQueue r ql γ ℓ d ∗ lWP[putSpec r ql ℓ d] e @ i; E {{ Φ }} ⊢ lWP e @ i; E {{ Φ }} :=
   (sep_mono_right (lwp_mono_iface lwp.CallSpec.le_union_left)).trans <|
-    lwp.CallSpec_gen.lwp_close_triples_frame (J := ∅) .empty fun ⟨L, G, p, K, B, f, a, C⟩ i => by
+    lwp.CallSpec.lwp_close_triples_frame (J := ∅) .empty fun ⟨L, G, p, K, B, f, a, C⟩ i => by
       dsimp only
       iintro ⟨#IQ, %hL, HT, HKi, HG, HB, HK, %hBK, HFB, Htask⟩
       iapply putTask_spec r (taskQ r ql ℓ d) L hL i G p K B γ ℓ d ql f a C $$
@@ -530,8 +530,8 @@ theorem putSpec_close (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) {i :
           exact hBK
         isplitl [Htask]
         · iapply Task.Budgeted.isTask_mono r (Lattice.pi_le_iff_entails.2 fun _ =>
-            lwp_mono_iface (lwp.CallSpec_gen.union_le (lwp.CallSpec_gen.le_refl _)
-              (lwp.CallSpec_gen.empty_le _))) $$ Htask
+            lwp_mono_iface (lwp.CallSpec.union_le (lwp.CallSpec.le_refl _)
+              (lwp.CallSpec.empty_le _))) $$ Htask
         · iexact IQ
       iintro Hpost
       isplitr
