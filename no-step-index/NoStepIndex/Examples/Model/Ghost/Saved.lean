@@ -50,7 +50,7 @@ example (γ γ' : GName) (P Q : IProp Nat B GF) :
   ihave %e := savedProp_agree $$ [H₁ H₂]
   · iframe H₁ H₂
   have h : savedProp D 2 γ P ⊢ savedProp D 2 γ Q := e ▸ .rfl
-  iapply savedProp_agree (D := D) (r := 2) (γ := γ) (P := P) (Q := Q)
+  iapply savedProp_agree (r := 2) (γ := γ) (P := P) (Q := Q)
   isplitl []
   · iexact H
   · iapply h
@@ -72,7 +72,8 @@ variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)]
 -/
 example (γ : GName) (P : IProp Nat B GF) [HasRank P 2] :
     ¬Storable (U := NativeOnly) nativeOnlyDec 2 (savedProp (U := NativeOnly) nativeOnlyDec 2 γ P) :=
-  fun h => not_fits_savedProp (storable_of_fits HasRank.fits) (native_exact.mp h)
+  fun h =>
+    not_fits_savedProp (storable_of_fits HasRank.fits) (storable_nativeOnlyDec_iff.mp h)
 
 end NestingNativeOnly
 
@@ -201,7 +202,7 @@ example (N : Name → Prop) (P R : MProp Nat Loc Val) [HasRank P 2] [HasRank R 2
     invP N iprop(∃ Q : {Q : MProp Nat Loc Val // Fits (2 : Nat) Q}, mpropAuth Q.1) ∗ mprop P ⊢
       fupd (below 5) (dec (U := NativeOnly) nativeOnlyDec) (below 5) (below 5) (mprop R) := by
   iintro ⟨#Hinv, Hf⟩
-  imod invP_acc (U := NativeOnly) (D := nativeOnlyDec) (nspace_subset_below (by decide))
+  imod invP_acc (U := NativeOnly) (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
   ihave %e := mprop_agree $$ [Ha Hf]
   · iframe Ha Hf

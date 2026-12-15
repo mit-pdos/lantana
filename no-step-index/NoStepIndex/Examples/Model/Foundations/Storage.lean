@@ -34,7 +34,7 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 theorem receipt_rank (γ : GName) (c : LabelAt B GF NativeOnly r) :
     ¬Storable nativeOnlyDec r (saved r γ c : IProp I B GF) ∧
       Storable nativeOnlyDec (Rank.succ r) (saved r γ c : IProp I B GF) :=
-  ⟨fun h => not_fits_saved γ c (native_exact.mp h),
+  ⟨fun h => not_fits_saved γ c (storable_nativeOnlyDec_iff.mp h),
     storable_of_fits (fits_saved (Rank.lt_succ r) γ c)⟩
 
 /-- Save a proposition, then save its receipt: any proposition `P` that fits at `r` is saved
@@ -43,7 +43,7 @@ name `γ'` of rank `Rank.succ r`. -/
 theorem save_twice (hP : Fits r P) :
     ⊢ |==> ∃ γ γ', savedProp nativeOnlyDec r γ P ∗
       savedProp nativeOnlyDec (Rank.succ r) γ' (savedProp nativeOnlyDec r γ P) := by
-  imod savedProp_alloc (native_exact.mpr hP) with ⟨%γ, H⟩
+  imod savedProp_alloc (storable_nativeOnlyDec_iff.mpr hP) with ⟨%γ, H⟩
   imod savedProp_alloc (storable_of_fits (D := nativeOnlyDec) (fits_savedProp (Rank.lt_succ r)))
     with ⟨%γ', H'⟩
   imodintro

@@ -61,14 +61,14 @@ variable {N : Name → Prop} {r : I} {l : Loc} {t : Val}
 theorem cellInv_alloc {G : Val → TProp I B} {S E : NSet (IName I)} (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellDec G r (.cell l) ⊢ fupd S (dec (cellDec G)) E E (cellInv N r l) :=
-  (wand_intro sep_elim_left).trans (invAt_alloc (D := cellDec G) (CellLabel.cell l) hN hNS)
+  invAt_alloc (CellLabel.cell l) hN hNS
 
 theorem cellInv_acc {G : Val → TProp I B} {S E : NSet (IName I)}
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
       iprop(cellDec G r (.cell l) ∗
         (cellDec G r (.cell l) -∗ fupd S (dec (cellDec G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invAt_acc (D := cellDec G) (CellLabel.cell l) hS hE
+  invAt_acc (CellLabel.cell l) hS hE
 
 omit [HeapIn Loc (Option Val) B] in
 /-- The floor at `r` of the handle of a cell of rank `r` is `False`: no proposition that fits

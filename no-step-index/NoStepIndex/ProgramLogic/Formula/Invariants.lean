@@ -42,14 +42,12 @@ the reading of the formula at `G`. -/
 theorem Level.inv_acc (p : Fm) (G : Know) (hE : NSet.Subset (nspace r N) E) :
     invAt N r p ⊢ fupd L.domain (L.claims.dec G) E (NSet.diff E (nspace r N))
       iprop(L.eval G p ∗
-        (L.eval G p -∗ fupd L.domain (L.claims.dec G) (NSet.diff E (nspace r N)) E emp)) := by
-  have h := invAt_acc (D := L.interp G) p (nspace_subset_below (Rank.lt_succ r)) hE
-  rwa [dec_mk, L.interp_self] at h
+        (L.eval G p -∗ fupd L.domain (L.claims.dec G) (NSet.diff E (nspace r N)) E emp)) :=
+  L.interp_self G p ▸ invAt_acc p (nspace_subset_below (Rank.lt_succ r)) hE
 
 theorem Level.inv_alloc_self (p : Fm) (G : Know) (hN : NSet.Infinite N) :
-    (invAt N r p -∗ L.eval G p) ⊢ fupd L.domain (L.claims.dec G) E E (invAt N r p) := by
-  have h := invAt_alloc (D := L.interp G) (E := E) p hN (nspace_subset_below (Rank.lt_succ r))
-  rwa [dec_mk, L.interp_self] at h
+    (invAt N r p -∗ L.eval G p) ⊢ fupd L.domain (L.claims.dec G) E E (invAt N r p) :=
+  L.interp_self G p ▸ invAt_alloc_self p hN (nspace_subset_below (Rank.lt_succ r))
 
 theorem Level.inv_alloc (p : Fm) (G : Know) (hN : NSet.Infinite N) :
     L.eval G p ⊢ fupd L.domain (L.claims.dec G) E E (invAt N r p) :=

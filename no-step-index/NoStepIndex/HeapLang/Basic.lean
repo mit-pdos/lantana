@@ -12,9 +12,7 @@ the state interpretation and `True` as the postcondition of forked threads. The 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp BaseLit Binder)
-open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
-  primStep_reducible_of_baseStep_reducible)
+open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
 
 /-! ## The state interpretation -/
