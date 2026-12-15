@@ -58,7 +58,7 @@ instance hasRank_counterBody (M : Name → Prop) (l : Loc) :
   ⟨Fits.exists fun n => (fits_pointsTo ω l _).sep
     (HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n)))⟩
 
-variable {D : (r : Ordinal.{0}) → U (Carrier (HeapBase Unit) GF r) → OProp GF} [ReadsNative D]
+variable {D : (r : Ordinal.{0}) → LabelAt (HeapBase Unit) GF U r → OProp GF} [ReadsNative D]
 
 /-- Allocate a cell holding `0`, store `1` into it, load it back. -/
 def counterProg : Exp := hl(let x := ref(#0); x ← #1; !x)

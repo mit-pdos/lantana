@@ -99,7 +99,7 @@ abbrev body (l : Loc) : Logic :=
 
 /-- The meaning of the labels: the label of the mailbox `l` at rank `0` is its body; a label of
 a higher rank means `False`. -/
-def slotDec : (s : Nat) → SlotU (Carrier (HeapBase Unit) SlotGF s) → Logic
+def slotDec : (s : Nat) → LabelAt (HeapBase Unit) SlotGF SlotU s → Logic
   | 0, .slot l => body l
   | _+1, _ => iprop(False)
 

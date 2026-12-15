@@ -40,7 +40,7 @@ variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 /-- The decoder at the knowledge `G`: the cell `l` holds a value `f` together with the persistent
 claims `(f, n)` for every argument `n`. (An `abbrev`, so that the proof mode sees the
 existential.) -/
-abbrev cellDec (G : Val × Nat → TProp I B) : (r : I) → CellLabel (Carrier B CellGF r) → TProp I B
+abbrev cellDec (G : Val × Nat → TProp I B) : (r : I) → LabelAt B CellGF CellLabel r → TProp I B
   | _, .cell l => iprop(∃ f : Val, l ↦ f ∗ □ ∀ n : Nat, G (f, n))
 
 theorem cellDec_decBelow {G : Val × Nat → TProp I B} {b : I} (hG : FitsAll b G) :

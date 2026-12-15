@@ -25,7 +25,7 @@ universe v
 section Nat
 variable {B : Type} {GF : Type → Type}
   [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [NativeLabel U] [UCMRA B]
-  {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF} [ReadsNative D]
+  {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [ReadsNative D]
 
 /-- The rank found for the outer body `invP N P ∗ Q` is `Rank.succ 2`, that is `3`. -/
 example (N : Name → Prop) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
@@ -66,7 +66,7 @@ section Ordinal
 open Ordinals Ordinals.Ordinal
 variable {B : Type v} {GF : Type (max 1 v) → Type (max 1 v)}
   [∀ X, UCMRA (GF X)] {U : Type (max 1 v) → Type (max 1 v)} [InvIn GF U] [NativeLabel U]
-  [UCMRA B] {D : (r : Ordinal.{0}) → U (Carrier B GF r) → IProp Ordinal.{0} B GF}
+  [UCMRA B] {D : (r : Ordinal.{0}) → LabelAt B GF U r → IProp Ordinal.{0} B GF}
   [ReadsNative D]
 
 /-- The flag of rank `n`: the enabled token of the name `0` at rank `n`. The flags have finite,
@@ -130,7 +130,7 @@ section WeakestPre
 open Iris.ProgramLogic
 variable {B : Type} {GF : Type → Type}
   [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [NativeLabel U] [UCMRA B]
-  {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF} [Stratified D] [ReadsNative D]
+  {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [Stratified D] [ReadsNative D]
 variable {Expr State Obs Val : Type} [Language Expr State Obs Val]
   [ProgramG (IProp Nat B GF) State Val] [ProgramRank Nat B GF State Val Rank.zero]
 
@@ -191,7 +191,7 @@ end WeakestPre
 section StoredUpdate
 variable {B : Type} {GF : Type → Type}
   [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [NativeLabel U] [UCMRA B]
-  {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF} [Stratified D] [ReadsNative D]
+  {D : (r : Nat) → LabelAt B GF U r → IProp Nat B GF} [Stratified D] [ReadsNative D]
 
 /-- The rank found for a masked update over the names below `3` is `3`, with a mask built by a
 difference. -/

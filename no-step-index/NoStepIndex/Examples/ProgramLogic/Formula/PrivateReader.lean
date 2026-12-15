@@ -32,7 +32,7 @@ abbrev Logic (I : Type u) [Rank I] (T : Type u → Type u) : Type u :=
 
 /-- An interpretation of the labels `T`, at the ranks `I`. -/
 abbrev Meaning (I : Type u) [Rank I] (T : Type u → Type u) : Type u :=
-  (r : I) → T (Carrier (HeapBase Unit) (Over T RegF) r) → Logic I T
+  (r : I) → LabelAt (HeapBase Unit) (Over T RegF) T r → Logic I T
 
 /-- The domain of the library: the names below the successor of the least rank. -/
 abbrev domain (I : Type u) [Rank I] : NSet (IName I) := below (Rank.succ Rank.zero)

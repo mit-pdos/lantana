@@ -69,7 +69,7 @@ open Classical in
 /-- The interpretation of the slots at the knowledge `G`: a slot of rank `r` holds the token and
 its claim read by `G`; a slot of another rank holds `True`. -/
 def slotDec (r : I) (G : Claim → SProp I) :
-    (s : I) → SlotLabel (Carrier OneShot (Over SlotLabel RegF) s) → SProp I
+    (s : I) → LabelAt OneShot (Over SlotLabel RegF) SlotLabel s → SProp I
   | s, .slot c => if s = r then iprop(tokState ∗ □ G c) else iprop(True)
 
 /-- The validity: a claim is valid at `G` when its update holds, a masked update over the names
