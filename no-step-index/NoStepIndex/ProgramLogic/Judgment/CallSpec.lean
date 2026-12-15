@@ -10,17 +10,21 @@ of calls: a predicate on the call and its postcondition, which may mention weake
 *call* of the specification (`CallSpec.call`), a call in an evaluation context, which continues at
 the returned value in that context. This file gives:
 
-* the call specification with no call `∅`, and the order `C ≤ C'`: every call of `C` is one of
-  `C'` (`CallSpec.le_refl`, `CallSpec.empty_le`);
+* the call specification with no call `∅`, the union `C ∪ C'` (the calls of both: a program that
+  uses two components is verified against the union of their specifications), and the order
+  `C ≤ C'`: every call of `C` is one of `C'` (`CallSpec.le_refl`, `CallSpec.le_trans`,
+  `CallSpec.empty_le`, `CallSpec.le_union_left`, `CallSpec.le_union_right`, `CallSpec.union_le`);
 * the calls of a specification (`CallSpec.call`, `CallSpec.call_eq`, `CallSpec.call_intro`),
   monotone in the family (`CallSpec.call_monotone`) and in the specification
-  (`CallSpec.call_le`); none at the empty specification (`CallSpec.empty_call`) and none at a value
+  (`CallSpec.call_le`); those of a union are those of either (`CallSpec.union_call`); none at the
+  empty specification (`CallSpec.empty_call`) and none at a value
   (`CallSpec.call_not_value`), which the inversion at a value asks for; and a call under an
   evaluation context, at a larger mask, with a frame (`CallSpec.call_bind`), which the closure
   asks for, as it asks `wpPre_bind` of a step of the program;
 * the family over tokens `CallSpec.family tok C`: a call of `C h` for some instance `h` whose token
   `tok h` is given; the licence of a knowledge is one (`Claims.runSpec`,
-  `ProgramLogic/Knowledge/Claims.lean`).
+  `ProgramLogic/Knowledge/Claims.lean`), and the judgment relative to a knowledge is against its
+  union with an ambient specification (`Claims.iface`).
 
 The rule of a call is in `ProgramLogic/Judgment/Call.lean`. -/
 
@@ -62,17 +66,51 @@ instance : EmptyCollection (CallSpec PROP Nm Expr Val) :=
      not_value := fun _ _ _ _ => false_elim
      mask_mono := fun _ _ _ _ _ _ => .rfl }⟩
 
+/-- The union of two call specifications: the calls of both. A program that uses two components
+is verified against the union of their specifications. -/
+instance : Union (CallSpec PROP Nm Expr Val) :=
+  ⟨fun C C' =>
+    { spec W E e Q := iprop(C.spec W E e Q ∨ C'.spec W E e Q)
+      mono _ _ hW E e Q := or_mono (C.mono hW E e Q) (C'.mono hW E e Q)
+      wand W E e Q Q' := sep_or_right.1.trans (or_mono (C.wand W E e Q Q') (C'.wand W E e Q Q'))
+      not_value W E e Q := or_elim (C.not_value W E e Q) (C'.not_value W E e Q)
+      mask_mono W E E' e Q hE := or_mono (C.mask_mono W E E' e Q hE) (C'.mask_mono W E E' e Q hE) }⟩
+
 /-- The order on call specifications: `C ≤ C'` when every call of `C` is one of `C'`. -/
 instance : LE (CallSpec PROP Nm Expr Val) :=
   ⟨fun C C' => ∀ W E e Q, C.spec W E e Q ⊢ C'.spec W E e Q⟩
+
+section order
+
+variable {C C' J : CallSpec PROP Nm Expr Val}
 
 /-- The order on call specifications is reflexive. -/
 theorem le_refl (C : CallSpec PROP Nm Expr Val) : C ≤ C :=
   fun _ _ _ _ => .rfl
 
+/-- The order on call specifications is transitive. -/
+theorem le_trans (h : C ≤ C') (h' : C' ≤ J) : C ≤ J :=
+  fun W E e Q => (h W E e Q).trans (h' W E e Q)
+
+instance : Trans (α := CallSpec PROP Nm Expr Val) (· ≤ ·) (· ≤ ·) (· ≤ ·) := ⟨le_trans⟩
+
 /-- The empty call specification is the least one. -/
 theorem empty_le (C : CallSpec PROP Nm Expr Val) : ∅ ≤ C :=
   fun _ _ _ _ => false_elim
+
+/-- A call specification is below its union with another, on the left. -/
+theorem le_union_left : C ≤ C ∪ C' :=
+  fun _ _ _ _ => or_intro_l
+
+/-- A call specification is below its union with another, on the right. -/
+theorem le_union_right : C' ≤ C ∪ C' :=
+  fun _ _ _ _ => or_intro_r
+
+/-- The union of two call specifications is their least upper bound. -/
+theorem union_le (h : C ≤ J) (h' : C' ≤ J) : C ∪ C' ≤ J :=
+  fun W E e Q => or_elim (h W E e Q) (h' W E e Q)
+
+end order
 
 /-- The postcondition of a call may be weakened. -/
 theorem mono_post (C : CallSpec PROP Nm Expr Val)
@@ -119,6 +157,17 @@ theorem empty_call (a : NSet Nm × Expr × (Val → PROP)) :
     (∅ : CallSpec PROP Nm Expr Val).call W a ⊢ False := by
   obtain ⟨E, e, Φ⟩ := a
   exact exists_elim fun _ => exists_elim fun _ => sep_comm.1.trans (wand_elim false_elim)
+
+/-- The calls of a union are the calls of either call specification. -/
+theorem union_call {C' : CallSpec PROP Nm Expr Val} (a : NSet Nm × Expr × (Val → PROP)) :
+    (C ∪ C').call W a ⊣⊢ iprop(C.call W a ∨ C'.call W a) := by
+  obtain ⟨E, e, Φ⟩ := a
+  refine ⟨?_, or_elim (call_le le_union_left _) (call_le le_union_right _)⟩
+  rw [call_eq, call_eq, call_eq]
+  refine exists_elim fun ctx => exists_elim fun e' => sep_or_left.1.trans (or_mono ?_ ?_) <;>
+  · iintro H
+    iexists ctx, e'
+    iexact H
 
 /-- A call at the top of the expression, continuing at the returned value, is a call. -/
 theorem call_intro : C.spec W E e (fun v => W (E, ofVal v, Φ)) ⊢ C.call W (E, e, Φ) := by
