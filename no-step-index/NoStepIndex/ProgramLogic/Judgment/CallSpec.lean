@@ -92,8 +92,6 @@ theorem le_refl (C : CallSpec PROP Nm Expr Val) : C ≤ C :=
 theorem le_trans (h : C ≤ C') (h' : C' ≤ J) : C ≤ J :=
   fun W E e Q => (h W E e Q).trans (h' W E e Q)
 
-instance : Trans (α := CallSpec PROP Nm Expr Val) (· ≤ ·) (· ≤ ·) (· ≤ ·) := ⟨le_trans⟩
-
 /-- The empty call specification is the least one. -/
 theorem empty_le (C : CallSpec PROP Nm Expr Val) : ∅ ≤ C :=
   fun _ _ _ _ => false_elim
