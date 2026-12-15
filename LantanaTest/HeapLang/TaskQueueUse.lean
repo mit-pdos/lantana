@@ -91,6 +91,6 @@ theorem putTask_set : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF), lwpFamily 
 /-- The tasks of a queue that are client code against it include the plain judgment. -/
 theorem lwpFamily_le_taskQ (ql : Val) (ℓ : Layer) :
     lwpFamily ≤ TaskQueue.taskQ (GF := GF) (taskRank GF) ql ℓ :=
-  NoStepIndex.Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => lwp_lwpI
+  NoStepIndex.Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => lwp_of_empty
 
 end LantanaTest.HeapLang.TaskQueueUse

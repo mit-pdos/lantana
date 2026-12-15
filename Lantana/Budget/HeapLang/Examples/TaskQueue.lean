@@ -19,10 +19,12 @@ obligations that `dequeue` returns pay their part (`runTaskCost`). `worker_spec`
 worker's inbox on each pass (`workerCost`); `init_spec` creates it with the units of the worker
 (`initCost`).
 
-**The interface of `putTask`.** `putCall r ql ℓ d` is `putTask ql f a` as an operation, at the
-depth `putTaskDepth`; the tasks of a queue are client code against it, `taskQ r ql ℓ d`, and
-`isTaskQueue r ql γ ℓ d` is the queue of those tasks. `taskQ_link`: client code with the queue's
-handle is a plain `lWP`, so `taskQ` runs (`runs_taskQ`). See `docs/budget.md`, §8. -/
+**The specification of `putTask`.** `putSpec r ql ℓ d` is `putTask ql f a` as a call
+specification given by triples, at the depth `putTaskDepth`; the tasks of a queue are client code
+against it, `taskQ r ql ℓ d`, and `isTaskQueue r ql γ ℓ d` is the queue of those tasks.
+`putSpec_call`: the call at any specification that contains `putSpec`. `putSpec_close`: client
+code against `putSpec` with the queue's handle is a plain `lWP`, so `taskQ` runs (`runs_taskQ`).
+See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
 
@@ -478,77 +480,102 @@ theorem init_spec (X : Val → lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G
 
 end Specs
 
-/-! ## The interface of `putTask`
+/-! ## The specification of `putTask`
 
-`putTask` is a higher-order operation: its task is client code against the interface. -/
+`putTask` is a higher-order operation: its task is client code against the specification. -/
 
-section Iface
+section PutSpec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF] (r : GF.I)
 
 /-- `putTask ql f a` on the queue `ql` at layer `ℓ` for tasks of the depth `d`, called at `⊤`
 with units at a layer `L` above the lock's: the precondition of `putTask_spec` without the
-queue's handle, the task being in the family of the caller. -/
-abbrev putCall (ql : Val) (ℓ : Layer) (d : Depth) : lwp.CallSpec Exp Val GF where
-  Arg := Layer × OblIds × Parent × OblIds × OblIds × Val × Val × List ECtxItem
-  call := fun (_, _, _, _, _, f, a, _) => hl(v(&putTask) v(&ql) v(&f) v(&a))
-  mask _ E := E = ⊤
-  pre X := fun (L, G, p, K, B, f, a, C) i =>
-    iprop(⌜Queue.Budgeted.lockLayer < L⌝ ∗ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗
-      thKids i G ∗ thCarriers i G ∗ Budget.unit G L putTaskDepth ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
-      Budget.seed B ℓ.succ.succ ∗ isTask r X ℓ d f a B)
-  post := fun (_, G, p, K, B, _, _, C) i v => iprop(⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗
-    thKids i G ∗ thCarriers i G ∗ Par.kids p (K \ B))
-  pre_mono _ _ h := fun (_, _, _, _, _, f, a, _) _ =>
-    sep_mono_right <| sep_mono_right <| sep_mono_right <| sep_mono_right <| sep_mono_right <|
-      sep_mono_right <| sep_mono_right <| sep_mono_right <| Task.Budgeted.isTask_mono r h ℓ d f a _
+queue's handle, the task being in the family `W` of the caller. -/
+abbrev putSpec (ql : Val) (ℓ : Layer) (d : Depth) : lwp.CallSpec Exp Val GF :=
+  .triples (A := Layer × OblIds × Parent × OblIds × OblIds × Val × Val × List ECtxItem)
+    (fun W (L, G, p, K, B, f, a, C) i =>
+      iprop(⌜Queue.Budgeted.lockLayer < L⌝ ∗ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗
+        thKids i G ∗ thCarriers i G ∗ Budget.unit G L putTaskDepth ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
+        Budget.seed B ℓ.succ.succ ∗ isTask r W ℓ d f a B))
+    (fun (_, _, _, _, _, f, a, _) => hl(v(&putTask) v(&ql) v(&f) v(&a))) (fun _ => ⊤)
+    (fun (_, G, p, K, B, _, _, C) i v => iprop(⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗
+      thKids i G ∗ thCarriers i G ∗ Par.kids p (K \ B)))
+    fun _ _ h (_, _, _, _, _, f, a, _) _ =>
+      sep_mono_right <| sep_mono_right <| sep_mono_right <| sep_mono_right <| sep_mono_right <|
+        sep_mono_right <| sep_mono_right <| sep_mono_right <|
+          Task.Budgeted.isTask_mono r (Lattice.pi_le_iff_entails.2 h) ℓ d f a _
 
-/-- The interface of `putTask` on the queue `ql` at layer `ℓ`, for tasks of the depth `d`. -/
-abbrev putIface (ql : Val) (ℓ : Layer) (d : Depth) : lwp.Iface Exp Val GF :=
-  (putCall r ql ℓ d).iface
+omit [TicketLockG GF] [QueueG GF] in
+/-- **A call of `putTask`** against any `J` that contains `putSpec r ql ℓ d`, with units at a
+layer `L` above the lock's: the task is in the family of the caller's judgment at its guarded
+hypothesis. -/
+theorem putSpec_call (ql : Val) (ℓ : Layer) (d : Depth) {J : lwp.CallSpec Exp Val GF}
+    [hJ : (putSpec r ql ℓ d).Sub J] {r₁ g₁ : lwp.Hyp Exp Val GF} (L : Layer)
+    (h : Queue.Budgeted.lockLayer < L) (i : ThreadId) (G : OblIds) (p : Parent) (K B : OblIds)
+    (f a : Val) (C : List ECtxItem) :
+    ⊢@{IProp GF} l⟦J⟧⟨r₁, g₁⟩{{{ threadExpr i C hl(v(&putTask) v(&ql) v(&f) v(&a)) ∗
+          thKids i G ∗ thCarriers i G ∗ Budget.unit G L putTaskDepth ∗ Par.kids p K ∗ ⌜B ⊆ K⌝ ∗
+          Budget.seed B ℓ.succ.succ ∗ isTask r (lwp.judgment .NotStuck J g₁ g₁) ℓ d f a B }}}
+        hl(v(&putTask) v(&ql) v(&f) v(&a)) @ i
+      l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
+        Par.kids p (K \ B) }}} := by
+  iintro %Φ !> ⟨HT, HKi, HG, HB, HK, %hBK, HFB, Htask⟩ HΦ
+  iapply lwp.CallSpec.lwp_call_triples hJ.le (L, G, p, K, B, f, a, C) Std.LawfulSet.subset_refl
+    rfl
+  isplitl [HT HKi HG HB HK HFB Htask]
+  · dsimp only
+    iframe
+    isplitr
+    · ipureintro
+      exact h
+    · ipureintro
+      exact hBK
+  · dsimp only
+    iintro %v ⟨%hv, Hpost⟩
+    subst hv
+    iapply HΦ $$ Hpost
 
-/-- Client code against the interface of `putTask` on `ql`: the family of the queue's tasks. -/
+/-- Client code against the specification of `putTask` on `ql`: the family of the queue's
+tasks. -/
 abbrev taskQ (ql : Val) (ℓ : Layer) (d : Depth) : lwp.Hyp Exp Val GF :=
-  lwp.client .NotStuck (putIface r ql ℓ d)
+  lwp.client .NotStuck (putSpec r ql ℓ d)
 
 /-- A task queue whose tasks are client code against its `putTask`. -/
 abbrev isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) : IProp GF :=
   isTaskQueueOf r (taskQ r ql ℓ d) ql γ ℓ d
 
-/-- `putTask` implements its operation, with the handle of the queue whose tasks are client
-code against it. -/
-theorem putCall_implements (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) :
-    (putCall r ql ℓ d).Implements .NotStuck (isTaskQueue r ql γ ℓ d) (taskQ r ql ℓ d) := by
-  rintro ⟨L, G, p, K, B, f, a, C⟩ i _ rfl
-  dsimp only
-  iintro ⟨#IQ, %hL, HT, HKi, HG, HB, HK, %hBK, HFB, Htask⟩
-  iapply putTask_spec r (taskQ r ql ℓ d) L hL i G p K B γ ℓ d ql f a C $$
-    [HT HKi HG HB HK HFB Htask]
-  · iframe
-    isplitr
-    · ipureintro
-      exact hBK
-    · iexact IQ
-  iintro Hpost
-  isplitr
-  · ipureintro
-    rfl
-  iexact Hpost
-
-/-- **Linking the tasks**: client code against the interface of `putTask` on `ql`, with the
-queue's handle, is a plain `lWP`. -/
-theorem taskQ_link (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) {i : ThreadId} {E : CoPset}
-    {e : Exp} {Φ : Val → IProp GF} :
-    isTaskQueue r ql γ ℓ d ∗ taskQ r ql ℓ d (i, E, e, Φ) ⊢
-      lWP e @ Stuckness.NotStuck; i; E {{ Φ }} :=
-  lwpI_link_closed (putCall_implements r ql γ ℓ d).link
+/-- **Closing the specification of `putTask`**: client code against it, with the handle of the
+queue whose tasks are client code against it, is a plain `lWP`. -/
+theorem putSpec_close (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) {i : ThreadId}
+    {E : CoPset} {e : Exp} {Φ : Val → IProp GF} :
+    isTaskQueue r ql γ ℓ d ∗ lWP[putSpec r ql ℓ d] e @ i; E {{ Φ }} ⊢ lWP e @ i; E {{ Φ }} :=
+  (sep_mono_right (lwp_mono_iface lwp.CallSpec.le_union_left)).trans <|
+    lwp.CallSpec.lwp_close_triples_frame (J := ∅) .empty fun ⟨L, G, p, K, B, f, a, C⟩ i => by
+      dsimp only
+      iintro ⟨#IQ, %hL, HT, HKi, HG, HB, HK, %hBK, HFB, Htask⟩
+      iapply putTask_spec r (taskQ r ql ℓ d) L hL i G p K B γ ℓ d ql f a C $$
+        [HT HKi HG HB HK HFB Htask]
+      · iframe
+        isplitr
+        · ipureintro
+          exact hBK
+        isplitl [Htask]
+        · iapply Task.Budgeted.isTask_mono r (Lattice.pi_le_iff_entails.2 fun _ =>
+            lwp_mono_iface (lwp.CallSpec.union_le (lwp.CallSpec.le_refl _)
+              (lwp.CallSpec.empty_le _))) $$ Htask
+        · iexact IQ
+      iintro Hpost
+      isplitr
+      · ipureintro
+        rfl
+      iexact Hpost
 
 /-- The tasks of a queue run with its handle. -/
 theorem runs_taskQ (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth) :
     Runs r (taskQ r ql ℓ d) ql γ ℓ d :=
-  fun _ _ _ _ => taskQ_link r ql γ ℓ d
+  fun _ _ _ _ => putSpec_close r ql γ ℓ d
 
-end Iface
+end PutSpec
 
 /-! ## Temporal guarantees
 
