@@ -7,16 +7,16 @@ module
 public import Lantana.Budget.HeapLang.Examples.TicketLock2Client
 public import Lantana.Budget.HeapLang.Examples.TicketLock2Iface
 
-/-! # The client of the ticket lock through the lock's interface, with units
+/-! # The client of the ticket lock through the lock's specification, with units
 
 The client of `Lantana.HeapLang.Examples.TicketLock2Client.Budgeted`, proved with the gas tactics
-against the interface `lockIface` of `Lantana/Budget/HeapLang/Examples/TicketLock2Iface.lean` and
-linked.
+against the specification `lockSpec` of `Lantana/Budget/HeapLang/Examples/TicketLock2Iface.lean`
+and closed.
 
-* `main_specX`: the client at `lWP⟨lockX, lockX⟩`, calling the interface's triples
+* `main_specX`: the client at `lWP[lockSpec ∪ J]`, for every `J`, calling the lock's triples
   (`init_specX`, `acquire_specX`, `release_specX`). The unlock obligation that `acquire` returns
   brings one unit of fuel at the lock's level, which pays `release` (`Budget.gas_part`).
-* `main_spec`: linked (`lwp_lockX_link`).
+* `main_spec`: closed (`lockSpec_close`, at `J = ∅`).
 * `main_pre`, `ticketLockClient_adequacy`, `ticketLockClient_safety_adequacy`,
   `ticketLockClient_liveness_safety`: from this `main_spec`. These five statements are
   `TicketLock2Client.Budgeted`'s (the examples at the end), as are `mainDepth`, `mainLayer`,
@@ -33,8 +33,8 @@ open Lantana.HeapLang.Examples.TicketLock2Client (main v42 returnN lockN someFai
   clientSpec gMain gMain_external_subset tp0 σ0)
 open Lantana.HeapLang.Examples.TicketLock2Client.Budgeted (mainDepth mainLayer mainRes
   mainRes_hasRank guar_mainRes)
-open Lantana.HeapLang.Examples.TicketLock2Iface.Budgeted (lockX init_specX acquire_specX
-  release_specX lwp_lockX_link)
+open Lantana.HeapLang.Examples.TicketLock2Iface.Budgeted (lockSpec init_specX acquire_specX
+  release_specX lockSpec_close)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The specification -/
@@ -43,10 +43,11 @@ section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
-/-- **The client against the lock's interface, with units**: `TicketLock2Client.Budgeted.main_spec`
-at `⟨lockX, lockX⟩`. -/
-theorem main_specX (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblId) :
-    ⊢@{IProp GF} l⟨lockX, lockX⟩{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗
+/-- **The client against the lock's specification, with units**:
+`TicketLock2Client.Budgeted.main_spec` at `lWP[lockSpec ∪ J]`, for every `J`. -/
+theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId)
+    (kr kc : OblId) :
+    ⊢@{IProp GF} l⟦lockSpec ∪ J⟧{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗
           thKids i {kr, kc} ∗ thCarriers i {kr, kc} ∗ Budget.unit {kr, kc} L mainDepth ∗
           ⌜kr ≠ kc⌝ ∗ oblKids kr ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kr 1 (exits v42 @ i) ∗
           finallyI lockN kc 1 someFairLock }}}
@@ -136,7 +137,7 @@ theorem main_specX (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : Obl
       trivial
 
 /-- The main thread, with funds of the layer `L` above the tickets of a lock of the level `1`:
-the client against the interface, linked with the lock. -/
+the client against the lock's specification, closed by the lock. -/
 theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblId) :
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kr, kc} ∗
           thCarriers i {kr, kc} ∗ Budget.unit {kr, kc} L mainDepth ∗
@@ -146,7 +147,7 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
       l{{{ (r : Val), RET r; threadExpr i [] hl(v(&r)) ∗ ⌜r = v42⌝ ∗
         lwp.liftTerm i (fun _ _ => iprop(True)) r }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lwp_lockX_link
+  iapply lockSpec_close (J := ∅)
   iapply main_specX L h i kr kc $$ Hpre HΦ
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty

@@ -5,16 +5,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Examples.Flag
-public import Lantana.ProgramLogic.Call
+public import Lantana.ProgramLogic.Ranks.AtWorld
 
-/-! A client against the interface of `Flag.set`, linked with `Flag.set_spec`.
+/-! A client against the specification of `Flag.set`, closed by `Flag.set_spec`.
 
-`setSpec μ` specifies the operation `set #l` at `⊤` (`lwp.CallSpec`), with the pre- and
-postcondition of `Flag.set_spec` at the measure `μ`. `client_iface`: the client
-`λ x, let v := set x; v` against `(setSpec μ).iface`, for every `μ`, proved with HeapLang's
-tactics at `lWP⟨X, X⟩` for `X = setX μ`, the call by `lwp_call`. `client_spec`: by
-`lwp_lwpI_self_apply` and `lwpI_link_closed` (`R = emp`), the client's plain specification, the
-operation being implemented by `Flag.set_spec` (`lwp.CallSpec.Implements.link`). -/
+`setSpec μ` specifies the operation `set #l` at `⊤` by triples (`lwp.CallSpec.triples`), with
+the pre- and postcondition of `Flag.set_spec` at the measure `μ`. `client_iface`: the client
+`λ x, let v := set x; v` against every `J` that contains `setSpec μ`, for every `μ`, proved with
+HeapLang's tactics at `lWP[J]`, the call by `lwp.CallSpec.lwp_call_triples`. `client_spec`: the
+client's plain specification, the operation being implemented by `Flag.set_spec`
+(`lwp.CallSpec.lwp_close_triples`, at `J = ∅`). -/
 
 @[expose] public noncomputable section
 
@@ -34,28 +34,26 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 
 /-- The operation `set #l` at `⊤`, with the pre- and postcondition of `Flag.set_spec` at the
 measure `μ`. -/
-abbrev setSpec (μ : Measure) : lwp.CallSpec Exp Val GF where
-  Arg := Loc × OblIds × Parent × OblIds × OblId × Layer × List ECtxItem
-  call := fun (l, _) => hl(v(&Flag.set) #l)
-  mask _ E := E = ⊤
-  pre _ := fun (l, G, p, K, k, ℓ, C) i => iprop(threadExpr i C hl(v(&Flag.set) #l) ∗
-    thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗ oblKids k ∅ ∗
-    flagTk l k ∗ isFlag l k ℓ)
-  post := fun (_, G, p, K, k, _, C) i v => iprop(⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗
-    thCarriers i G ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)
+abbrev setSpec (μ : Measure) : lwp.CallSpec Exp Val GF :=
+  .triples (A := Loc × OblIds × Parent × OblIds × OblId × Layer × List ECtxItem)
+    (fun _ (l, G, p, K, k, ℓ, C) i => iprop(threadExpr i C hl(v(&Flag.set) #l) ∗
+      thCarriers i G ∗ ([∗set] g ∈ G, Obl.fuel g 0 μ) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
+      oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ))
+    (fun (l, _) => hl(v(&Flag.set) #l)) (fun _ => ⊤)
+    (fun (_, G, p, K, k, _, C) i v => iprop(⌜v = hl_val(#())⌝ ∗ threadExpr i C hl(#()) ∗
+      thCarriers i G ∗ Par.kids p (K.erase k) ∗ Obl.discharged k))
 
-/-- Client code against the interface of `set` at the measure `μ`. -/
-abbrev setX (μ : Measure) : lwp.Hyp Exp Val GF := lwp.client .NotStuck (setSpec μ).iface
-
-/-- The client against the interface of `set`, for every measure `μ` of `set`. -/
-theorem client_iface (μ : Measure) (i : ThreadId) (l : Loc) (G : OblIds) (p : Parent)
-    (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem) (Φ : Val → IProp GF) :
+/-- The client against every `J` that contains the specification of `set`, for every measure
+`μ` of `set`. -/
+theorem client_iface (μ : Measure) {J : lwp.CallSpec Exp Val GF} [h : (setSpec μ).Sub J]
+    (i : ThreadId) (l : Loc) (G : OblIds) (p : Parent) (K : OblIds) (k : OblId) (ℓ : Layer)
+    (C : List ECtxItem) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(&client) #l) ∗ thCarriers i G ∗
         ([∗set] g ∈ G, Obl.fuel g 0 (4 + μ)) ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
         oblKids k ∅ ∗ flagTk l k ∗ isFlag l k ℓ ⊢
       (threadExpr i C hl(#()) ∗ thCarriers i G ∗ Par.kids p (K.erase k) ∗ Obl.discharged k -∗
         Φ hl_val(#())) -∗
-      lWP⟨setX μ, setX μ⟩ hl(v(&client) #l) @ i {{ Φ }} := by
+      lWP[J] hl(v(&client) #l) @ i {{ Φ }} := by
   iintro ⟨HT, HG, HF, HK, %hk, Hkk, HU, #Hflag⟩ HΦ
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, Hfs⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
@@ -63,7 +61,8 @@ theorem client_iface (μ : Measure) (i : ThreadId) (l : Loc) (G : OblIds) (p : P
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&Flag.set) #l) HT
-  iapply lwp_call (setSpec μ) (l, G, p, K, k, ℓ, _) rfl $$ [HT HG Hfs HK Hkk HU]
+  iapply lwp.CallSpec.lwp_call_triples h.le (l, G, p, K, k, ℓ, _) Std.LawfulSet.subset_refl rfl
+  isplitl [HT HG Hfs HK Hkk HU]
   · dsimp only
     iframe
     isplitl
@@ -81,7 +80,7 @@ theorem client_iface (μ : Measure) (i : ThreadId) (l : Loc) (G : OblIds) (p : P
   iapply HΦ
   iframe
 
-/-- **Linked**: the client's plain specification, from `Flag.set_spec`. -/
+/-- **Closed**: the client's plain specification, from `Flag.set_spec`. -/
 theorem client_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) (p : Parent)
     (K : OblIds) (k : OblId) (ℓ : Layer) (C : List ECtxItem),
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&client) #l) ∗ thCarriers i G ∗
@@ -91,21 +90,20 @@ theorem client_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thCarriers i G ∗
         Par.kids p (K.erase k) ∗ Obl.discharged k }}} := by
   obtain ⟨μ, hset⟩ := Flag.set_spec (GF := GF)
-  have himpl : (setSpec μ).Implements .NotStuck iprop(emp) (setX (GF := GF) μ) := by
-    rintro ⟨l, G, p, K, k, ℓ, C⟩ i _ rfl
-    iintro ⟨-, Hpre⟩
-    iapply hset i l G p K k ℓ C $$ Hpre
-    iintro H
-    isplitr
-    · ipureintro
-      rfl
-    · iexact H
   refine ⟨4 + μ, fun i l G p K k ℓ C => ?_⟩
   iintro %Φ !> Hpre HΦ
-  iapply lwpI_link_closed (R := iprop(emp)) himpl.link
-  isplitl []
-  · iempintro
-  iapply lwp_lwpI_self_apply
+  have hclose : lWP[setSpec μ ∪ ∅] hl(v(&client) #l) @ i {{ Φ }} ⊢
+      lWP hl(v(&client) #l) @ i {{ Φ }} :=
+    lwp.CallSpec.lwp_close_triples fun ⟨l, G, p, K, k, ℓ, C⟩ i => by
+      refine Entails.trans ?_ lwp_of_empty
+      iintro Hpre
+      iapply hset i l G p K k ℓ C $$ Hpre
+      iintro H
+      isplitr
+      · ipureintro
+        rfl
+      · iexact H
+  iapply hclose
   iapply client_iface μ i l G p K k ℓ C Φ $$ Hpre HΦ
 
 end Specs

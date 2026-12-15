@@ -7,6 +7,7 @@ module
 public import LantanaTest.Adequacy
 public import LantanaTest.Algebra
 public import LantanaTest.Basic
+public import LantanaTest.Budget
 public import LantanaTest.Cameras
 public import LantanaTest.ClosedWorld
 public import LantanaTest.Coind
@@ -22,6 +23,7 @@ public import LantanaTest.FUpd
 public import LantanaTest.Guarantee
 public import LantanaTest.GuaranteeInfer
 public import LantanaTest.GuaranteeSaved
+public import LantanaTest.HeapLang
 public import LantanaTest.Interface
 public import LantanaTest.IrisIdioms
 public import LantanaTest.LeadsTo
