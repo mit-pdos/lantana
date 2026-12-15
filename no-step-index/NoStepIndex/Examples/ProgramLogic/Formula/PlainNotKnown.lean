@@ -71,13 +71,13 @@ theorem cellClaim_run :
 
 theorem cellInv_alloc :
     x ↦ hl_val(#0) ⊢ fupd domain (claims.dec World.known) domain domain (cellInv x) :=
-  (cellClaim_known x).trans ((Encoded.call (cellClaim x)).inv_alloc World.known
+  (cellClaim_known x).trans ((Encoded.call (cellClaim x)).handle_alloc World.known
     NSet.infinite_univ)
 
 theorem plain_of_cellInv : cellInv x ⊢ plain (loadClaim x) := by
   change cellInv x ⊢ pwp domain (claims.dec World.known) ∅ ⊥ domain hl(!#x) (fun _ => iprop(⌜True⌝))
   iintro #H
-  imod (Encoded.call (cellClaim x)).inv_acc World.known (sub _) $$ H with ⟨HC, Hclose⟩
+  imod (Encoded.call (cellClaim x)).handle_acc World.known (sub _) $$ H with ⟨HC, Hclose⟩
   isimp only [Encoded.call_pred] at HC
   imod cellClaim_run x $$ HC with Hx
   iapply gwp_load $$ Hx
@@ -91,7 +91,7 @@ theorem plain_of_cellInv : cellInv x ⊢ plain (loadClaim x) := by
   trivial
 
 theorem cellInv_alloc_top : ⊢ fupd domain (claims.dec top) domain domain (cellInv x) :=
-  true_intro.trans ((Encoded.call (cellClaim x)).inv_alloc top NSet.infinite_univ)
+  true_intro.trans ((Encoded.call (cellClaim x)).handle_alloc top NSet.infinite_univ)
 
 theorem load_stuck : ¬Reducible (hl(!#x), (default : State)) := by
   rintro ⟨obs, e', σ', efs, hstep⟩

@@ -102,7 +102,7 @@ theorem task_entails_iff (g a : Val) :
 theorem known_of_handle_fupd (c : C) :
     handle c ⊢ fupd domain (claims.dec World.known) domain domain (World.known c) := by
   iintro #Hi
-  imod (box c).inv_acc World.known (sub _) $$ Hi with ⟨#HK, Hclose⟩
+  imod (box c).handle_acc World.known (sub _) $$ Hi with ⟨#HK, Hclose⟩
   imod Hclose $$ [] with -
   · iexact HK
   imodintro
@@ -177,7 +177,7 @@ theorem known_of_cellInv : (cellCode x).handle NSet.univ ⊢ World.known (readTa
   change _ ⊢ pwp domain (claims.dec G) ∅ ⊥ domain (readCall x) (fun _ => iprop(⌜True⌝))
   refine Entails.trans ?_ (gwp_pure_step (readCall_pure_step x))
   iintro #Hi
-  imod (cellCode x).inv_acc G (sub _) $$ Hi with ⟨Hx, Hclose⟩
+  imod (cellCode x).handle_acc G (sub _) $$ Hi with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ Hx
@@ -189,8 +189,8 @@ theorem known_of_cellInv : (cellCode x).handle NSet.univ ⊢ World.known (readTa
 theorem handle_alloc : x ↦ hl_val(#0) ⊢
     fupd domain (claims.dec World.known) domain domain (handle (readTask x)) := by
   iintro Hx
-  imod (cellCode x).inv_alloc World.known NSet.infinite_univ $$ Hx with #Hi
-  iapply (box (readTask x)).inv_alloc World.known NSet.infinite_univ
+  imod (cellCode x).handle_alloc World.known NSet.infinite_univ $$ Hx with #Hi
+  iapply (box (readTask x)).handle_alloc World.known NSet.infinite_univ
   imodintro
   iapply known_of_cellInv
   iexact Hi

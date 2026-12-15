@@ -134,14 +134,14 @@ theorem Level.fits_known {s : I} [ProgramRank I B GF State Val s] [RankLe s (Ran
     [J.FitsAt (Rank.succ r)] : FitsAll (Rank.succ r) (L.known J) :=
   L.fits_global L.global_known
 
-/-- The decoder at what is known is stratified: an instance, so that rank inference on `L.wp` and on
-a masked update of the level finds it. -/
+/-- The interpretation at what is known is stratified: an instance, so that rank inference on
+`L.wp` and on a masked update of the level finds it. -/
 instance Level.stratified_known {s : I} [ProgramRank I B GF State Val s]
     [RankLe s (Rank.succ r)] [J.FitsAt (Rank.succ r)] : Stratified (L.interp (L.known J)) :=
   L.stratified L.fits_known
 
-/-- A level `L'` at a higher rank whose formulas of the ranks below `Rank.succ r` read as the
-decoder of `L` at `K` extends the world of `L` at `K`, at every knowledge of `L'`. -/
+/-- A level `L'` at a higher rank whose formulas of the ranks below `Rank.succ r` read as `L`
+reads them at `K` (`L.interp K`) extends the world of `L` at `K`, at every knowledge of `L'`. -/
 theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val S B GF r') (hr : r < r') {K : Know}
     (hrest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp K s u)
     (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF) :

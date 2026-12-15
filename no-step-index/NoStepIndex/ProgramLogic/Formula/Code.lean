@@ -55,11 +55,6 @@ def native (R : IProp I B GF) (hR : Fits r R) : Encoded L where
     (native (L := L) R hR).pred G = R :=
   rfl
 
-/-- The formula of a native code is the native label of the representative. -/
-theorem native_form (R : IProp I B GF) (hR : Fits r R) :
-    (native (L := L) R hR).form = NativeLabel.encode (U := Form Mask Expr Val S) (repr r R) :=
-  rfl
-
 /-- A call leaf: the claim `c` at the knowledge. -/
 def call (c : Cl) : Encoded L where
   form := .call c.mask c.expr c.post

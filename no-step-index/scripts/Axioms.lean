@@ -83,7 +83,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Level.read_call, ``NoStepIndex.Formula.Level.interp_native,
   ``NoStepIndex.Formula.Encoded.native_handle, ``NoStepIndex.Formula.Level.run,
   ``NoStepIndex.Formula.Level.subWorld, ``NoStepIndex.Formula.Encoded.execute,
-  ``NoStepIndex.Formula.Encoded.inv_acc, ``NoStepIndex.Formula.Level.withdraw,
+  ``NoStepIndex.Formula.Encoded.handle_acc, ``NoStepIndex.Formula.Level.withdraw,
   ``NoStepIndex.Formula.Level.deposit, ``NoStepIndex.Formula.Level.Above.import_plain,
   -- its limits (`Examples/ProgramLogic/Formula/`)
   ``NoStepIndex.Formula.PlainNotKnown.not_known_of_plain,

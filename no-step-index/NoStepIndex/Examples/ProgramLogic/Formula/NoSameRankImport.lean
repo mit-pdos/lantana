@@ -66,7 +66,7 @@ theorem not_subWorld_top : ¬SubWorld domain (claims.dec World.known) domain (cl
   intro ext
   have alloc : iprop(□ top falseClaim) ⊢
       fupd domain (claims.dec top) domain domain (boxCode.handle NSet.univ) :=
-    boxCode.inv_alloc top NSet.infinite_univ
+    boxCode.handle_alloc top NSet.infinite_univ
   have acc : boxCode.handle NSet.univ ⊢
       fupd domain (claims.dec top) domain (NSet.diff domain (nspace 0 NSet.univ))
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
