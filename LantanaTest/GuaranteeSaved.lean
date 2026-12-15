@@ -14,7 +14,7 @@ of a ghost map of requests are stated. -/
 namespace LantanaTest.GuaranteeSaved
 
 open Iris Iris.BI Lantana
-open NoStepIndex (GProd GhostIn GNamed NoLabels Over RegF SavedF)
+open NoStepIndex (GProd GhostIn Component GNamed NoNames Over RegF SavedF)
 open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp
 
@@ -38,8 +38,8 @@ universe u
 is the registry of invariants and saved propositions, with no application labels. -/
 noncomputable def savedSig (C : GSig.{u + 1}) : WorldSig.{u} where
   G := C
-  F := GProd (Over NoLabels RegF) (GNamed (Over NoLabels SavedF))
-  U := NoLabels
+  F := GProd (Over NoNames RegF) (GNamed (Over NoNames SavedF))
+  U := NoNames
 
 variable {C : GSig.{u + 1}}
 
@@ -54,7 +54,7 @@ noncomputable instance : InvGS (savedSig C) := ⟨interp⟩
 
 /-- The saved propositions are the right factor of the ghost state at the ranks. -/
 noncomputable instance : GhostIn (GNamed (Over (savedSig C).U SavedF)) (savedSig C).F :=
-  @GhostIn.right _ _ _ _ _ _ GhostIn.refl
+  fun _ => @Component.right _ _ _ _ _ _ Component.refl
 
 variable {Expr State Event Val : Type} [Language Expr State Event Val]
   [Crash Expr State Event Val] {Idx : Type} [ModelGS Idx (savedSig C)]

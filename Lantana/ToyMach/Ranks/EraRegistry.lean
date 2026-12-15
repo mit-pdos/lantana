@@ -539,7 +539,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
   iframe Hw
   iapply BigSepL.bigSepL_cons.mpr
   have hbot : ∀ a, (⊥ : lwp.Hyp Expr Val GF) a ⊢ gh a := fun a =>
-    (NoStepIndex.Lattice.pi_bot_apply a).1.trans false_elim
+    (BIBase.Entails.of_eq (congrFun NoStepIndex.Lattice.pi_bot_eq a)).trans false_elim
   isplitl [Hw₁ Hc₁ Hb₁]
   · iapply wpHartAt_lwp $$ Hera Hc₁ Hb₁
     iapply wpHartAt_hyp_mono hbot hbot $$ Hw₁

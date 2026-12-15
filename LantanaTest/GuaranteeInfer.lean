@@ -84,7 +84,7 @@ example (r s : GF.I) [RankLe r s]
 
 /-- The until family: an until of state facts, a finally, a done until. -/
 example (N : Namespace) (k : OblId) (q : Qp) (A B : IProp GF) {r r' s : GF.I} [HasRank A r]
-    [HasRank B r'] [RankLe (Rank.succ (Rank.max r r')) s] (φ ψ : State → ThreadPool Expr → Prop)
+    [HasRank B r'] [RankLe (Rank.succ (max r r')) s] (φ ψ : State → ThreadPool Expr → Prop)
     [StateFact A φ] [StateFact B ψ] :
     TrProp.inferredAt (Expr := Expr) (State := State) s
       (untilI (Expr := Expr) (State := State) N k q A B) = (TrProp.state φ Uₜ TrProp.state ψ) :=
@@ -152,9 +152,9 @@ variable {N N' : Namespace} {k : OblId} {q : Qp} {A A' B R : IProp (modelSig Idx
   {φ φ' ψ : State → ThreadPool Expr → Prop} {G G₁ G₂ : TrProp (EventCfg Expr State Event)}
 
 /-- Comparisons of closed ranks, by evaluation (`RankLe.offset`). -/
-example : RankLe (Rank.succ (Rank.max (2 : (W).I) 1)) (max 3 (Rank.succ 0)) := inferInstance
+example : RankLe (Rank.succ (max (2 : (W).I) 1)) (max 3 (Rank.succ 0)) := inferInstance
 
-example : RankLe (Rank.zero : (W).I) (Rank.max 0 0) ∧ RankLe (1 + 1 : (W).I) 2 :=
+example : RankLe (Rank.zero : (W).I) (max 0 0) ∧ RankLe (1 + 1 : (W).I) 2 :=
   ⟨inferInstance, inferInstance⟩
 
 example : True := by

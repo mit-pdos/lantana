@@ -131,7 +131,7 @@ structure QueueName where
 
 /-- The queue's invariant (rank one) is not above its lock (rank `s + 2`). -/
 theorem rankEq_max_one_succ_succ {I : Type _} [Rank I] (s : I) :
-    RankEq (Rank.max (Rank.succ Rank.zero) (Rank.succ (Rank.succ s))) (Rank.succ (Rank.succ s)) :=
+    RankEq (max (Rank.succ Rank.zero) (Rank.succ (Rank.succ s))) (Rank.succ (Rank.succ s)) :=
   ⟨Rank.max_of_lt (Rank.succ_lt_succ_iff.mpr (Rank.lt_succ_iff.mpr (Rank.zero_le s)))⟩
 
 attribute [local instance high] rankEq_max_one_succ_succ
