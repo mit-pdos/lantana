@@ -109,11 +109,11 @@ variable {k : I} [ProgramRank I B GF State Val k] [RankLe k (Rank.succ r)]
 
 open Classical in
 /-- The level above `L` at the rank `r' > r`, from the algebras `H`: a mask code reads as the names
-that `L` reads and those of the ranks from `Rank.succ r` to `r'`; the names below `Rank.succ r` read
-by the decoder of what is known at `L`, the others as `False`. So no mask code reads above as a mask
-that leaves out the names of a rank from `Rank.succ r` to `r'`, and a coded claim cannot run there
-with such an invariant open. A level whose mask codes are sets of names, read at each rank as their
-part below it, has every mask and is above `L` all the same. -/
+that `L` reads and those of the ranks from `Rank.succ r` to `r'`; the formulas of the ranks below
+`Rank.succ r` read by the decoder of what is known at `L`, the others by `defaultRest`. So no mask
+code reads above as a mask that leaves out the names of a rank from `Rank.succ r` to `r'`, and a
+coded claim cannot run there with such an invariant open. A level whose mask codes are sets of
+names, read at each rank as their part below it, has every mask and is above `L` all the same. -/
 abbrev Level.above (L : Level Mask Expr Val S B GF r)
     (J : CallSpec (IProp I B GF) (IName I) Expr Val) [J.FitsAt (Rank.succ r)]
     (H : (i : S.Slot) → Algebra Mask Expr Val S B GF r' (S.part i)) (hr : r < r') :
@@ -123,23 +123,33 @@ abbrev Level.above (L : Level Mask Expr Val S B GF r)
   mask_subset E k hk := hk.elim
     (fun hk => below_mono (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) k (L.mask_subset E k hk))
     (fun hk => hk.1)
-  rest s u := if s < Rank.succ r then L.interp (L.known J) s u else iprop(False)
+  rest s u := if s < Rank.succ r then L.interp (L.known J) s u else defaultRest s u
   fits_rest s u := by
-    split
-    · exact (L.stratified L.fits_known).fits s u
-    · exact fits_false _
+    by_cases hs : s < Rank.succ r
+    · exact (ite_eq_left hs).symm ▸ (L.stratified L.fits_known).fits s u
+    · exact (ite_eq_right hs).symm ▸ fits_defaultRest s u
+  rest_native s p := by
+    by_cases hs : s < Rank.succ r
+    · exact (ite_eq_left hs).trans (L.interp_native _ s p)
+    · exact ite_eq_right hs
 
 variable (L : Level Mask Expr Val S B GF r) (J : CallSpec (IProp I B GF) (IName I) Expr Val)
   [J.FitsAt (Rank.succ r)] (H : (i : S.Slot) → Algebra Mask Expr Val S B GF r' (S.part i))
   (hr : r < r')
 
-open Classical in
+theorem Level.above_rest_of_lt {s : I} (hs : s < Rank.succ r)
+    (u : Form Mask Expr Val S (Carrier B GF s)) :
+    (L.above J H hr).rest s u = L.interp (L.known J) s u :=
+  ite_eq_left hs
+
+theorem Level.above_rest_of_not_lt {s : I} (hs : ¬s < Rank.succ r)
+    (u : Form Mask Expr Val S (Carrier B GF s)) :
+    (L.above J H hr).rest s u = defaultRest s u :=
+  ite_eq_right hs
+
 theorem Level.above_above : L.Above J (L.above J H hr) where
   lt := hr
-  rest s hs u := by
-    show (if s < Rank.succ r then L.interp (L.known J) s u else iprop(False)) ⊣⊢ _
-    simp only [hs, ite_true]
-    exact .rfl
+  rest _ hs u := .of_eq (L.above_rest_of_lt J H hr hs u)
   mask _ := NSet.subset_union_left _ _
 
 theorem Level.above_mask_eq {E : Mask} (hE : L.mask E = L.domain) :

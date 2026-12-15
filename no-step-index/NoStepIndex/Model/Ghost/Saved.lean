@@ -8,10 +8,10 @@ import NoStepIndex.Model.Ghost.Labels
 A saved proposition is ghost state (`docs/two-foundations.md` §2): an agreement on a label under a
 ghost name, with no invariant, world satisfaction or mask. `saved r γ c`: the ghost name `γ` of
 rank `r` holds the label `c`. `savedProp D r γ P`: it holds a label that the decoder reads as
-`P`, any proposition that can be stored at `r` (one that fits at `r`, or the meaning of a name).
-`savedPred D r γ Φ` is the same for a family of propositions. Allocation is a basic update and
-agreement is equality, with no later; a saved proposition of rank `r` fits above `r` and not at
-`r`.
+`P`, any proposition that can be stored at `r` (`Storable`); for a family with native labels and
+an interpretation that reads them, every proposition that fits at `r`. `savedPred D r γ Φ` is the
+same for a family of propositions. Allocation is a basic update and agreement is equality, with no
+later; a saved proposition of rank `r` fits above `r` and not at `r`.
 
 ## Main statements
 `savedProp_alloc`, `savedProp_agree`, `savedPred_agree`, `not_fits_savedProp` -/
@@ -63,10 +63,10 @@ theorem not_fits_saved (γ : GName) (c : LabelAt B GF U r) :
 
 /-! ## Saved propositions -/
 
-variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {P Q : IProp I B GF}
+variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} {P Q : IProp I B GF}
 
 /-- The ghost name `γ` of rank `r` holds a label that `D` reads as `P`. -/
-def savedProp (D : (r : I) → U (Carrier B GF r) → IProp I B GF) (r : I) (γ : GName)
+def savedProp (D : (r : I) → LabelAt B GF U r → IProp I B GF) (r : I) (γ : GName)
     (P : IProp I B GF) : IProp I B GF :=
   iprop(∃ c : LabelAt B GF U r, ⌜dec D ⟨r, c⟩ = P⌝ ∧ saved r γ c)
 
@@ -87,7 +87,8 @@ theorem savedProp_alloc (h : Storable D r P) : ⊢ |==> ∃ γ, savedProp D r γ
   refine (saved_alloc c).trans (BIUpdate.mono (exists_mono fun γ => ?_))
   exact exists_intro_trans c (and_intro (pure_intro hc) .rfl)
 
-theorem savedProp_alloc_native [HasRank P r] : ⊢ |==> ∃ γ, savedProp D r γ P :=
+theorem savedProp_alloc_native [NativeLabel U] [ReadsNative D] [HasRank P r] :
+    ⊢ |==> ∃ γ, savedProp D r γ P :=
   savedProp_alloc (storable_of_fits HasRank.fits)
 
 theorem fits_savedProp (h : r < r') : Fits r' (savedProp D r γ P) :=
@@ -119,7 +120,7 @@ section Pred
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} {A : Type (max u v)}
   [GhostIn (GNamed (Over U (SavedPredF A))) GF]
-  {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {r r' : I} {γ : GName}
+  {D : (r : I) → LabelAt B GF U r → IProp I B GF} {r r' : I} {γ : GName}
   {Φ Ψ : A → IProp I B GF}
 
 /-- The ghost name `γ` of rank `r` holds the family of labels `c`. -/
@@ -136,7 +137,7 @@ theorem savedFam_agree {c c' : A → LabelAt B GF U r} :
   exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h)
 
 /-- The ghost name `γ` of rank `r` holds a family of labels that `D` reads as `Φ`. -/
-def savedPred (D : (r : I) → U (Carrier B GF r) → IProp I B GF) (r : I) (γ : GName)
+def savedPred (D : (r : I) → LabelAt B GF U r → IProp I B GF) (r : I) (γ : GName)
     (Φ : A → IProp I B GF) : IProp I B GF :=
   iprop(∃ c : A → LabelAt B GF U r, ⌜∀ a, dec D ⟨r, c a⟩ = Φ a⌝ ∧ savedFam r γ c)
 
