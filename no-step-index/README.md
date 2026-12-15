@@ -22,7 +22,7 @@ rank `r` stores the image of `D` at `r` (`Storable`). Native storage is a capabi
 family: a native label for every raw predicate (`NativeLabel`), read as its lift
 (`ReadsNative`), stores every proposition that *fits* at `r`, one that cannot tell apart two
 worlds that agree below `r` (`Fits`, `storable_of_fits`). With native labels only, a rank stores
-exactly what fits at it (`NoNames`, `native_exact`); `WithNative U'` adds them to the labels of
+exactly what fits at it (`NativeOnly`, `native_exact`); `WithNative U'` adds them to the labels of
 `U'` (`storable_iff`); a formula world stores its formulas, whose native leaf is the native
 label. Storage is exact: two saved propositions under one ghost name are equal
 (`savedProp_agree`), and an invariant opens to its body, with no later (`invAt_acc`,
@@ -104,7 +104,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 - `Model/Tower/`: ranks, the tower of worlds, its propositions and fitting, the floor, rank
   inference.
 - `Model/Ghost/`: the base and the ghost state of a rank as components, named state, labels (a
-  family of labels and its interpretation, native labels as a capability, `NoNames`,
+  family of labels and its interpretation, native labels as a capability, `NativeOnly`,
   `WithNative`), saved propositions.
 - `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank
   and a decoder that fits below one, the invariant at a label and at a native label.

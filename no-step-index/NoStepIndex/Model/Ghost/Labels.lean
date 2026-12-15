@@ -10,7 +10,7 @@ tower is built; `Stratified D` asks that the meaning of a label of rank `r` fit 
 so it may speak of the cell that holds the label. A rank stores the image of `D` at it
 (`Storable`). A family may have a native label for each raw predicate (`NativeLabel`), and an
 interpretation that reads it as its lift (`ReadsNative`) stores every proposition that fits at
-the rank. `NoNames` has only native labels; `WithNative U'` adds them to the labels of `U'`. A
+the rank. `NativeOnly` has only native labels; `WithNative U'` adds them to the labels of `U'`. A
 library of ghost state that stores propositions is written for a type of labels and placed in the
 world by `GhostIn (Over U F) GF`. Nothing here mentions invariants (`docs/two-foundations.md` §2).
 
@@ -108,28 +108,28 @@ end Native
 /-! ## Native labels only -/
 
 /-- The family with native labels only: a label of rank `r` is a raw predicate of rank `r`. -/
-abbrev NoNames (X : Type w) : Type w := X
+abbrev NativeOnly (X : Type w) : Type w := X
 
-instance NoNames.nativeLabel : NativeLabel NoNames.{w} := ⟨fun p => p⟩
+instance NativeOnly.nativeLabel : NativeLabel NativeOnly.{w} := ⟨fun p => p⟩
 
-section NoNames
+section NativeOnly
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {r : I} {P : IProp I B GF}
 
 /-- The interpretation of the native labels: a raw predicate is read as its lift. -/
-def noNamesDec (s : I) (p : LabelAt B GF NoNames s) : IProp I B GF := lift s p
+def nativeOnlyDec (s : I) (p : LabelAt B GF NativeOnly s) : IProp I B GF := lift s p
 
-instance noNamesDec_readsNative : ReadsNative (noNamesDec (I := I) (B := B) (GF := GF)) :=
+instance nativeOnlyDec_readsNative : ReadsNative (nativeOnlyDec (I := I) (B := B) (GF := GF)) :=
   ⟨fun _ _ => rfl⟩
 
-instance noNamesDec_stratified : Stratified (noNamesDec (I := I) (B := B) (GF := GF)) :=
+instance nativeOnlyDec_stratified : Stratified (nativeOnlyDec (I := I) (B := B) (GF := GF)) :=
   ⟨fun s p => (fits_lift s p).mono (Rank.le_succ s)⟩
 
 /-- With native labels only, what a rank can store is exactly what fits at it. -/
-theorem native_exact : Storable noNamesDec r P ↔ Fits r P :=
+theorem native_exact : Storable nativeOnlyDec r P ↔ Fits r P :=
   ⟨fun ⟨p, hp⟩ => hp ▸ fits_lift r p, storable_of_fits⟩
 
-end NoNames
+end NativeOnly
 
 /-! ## Native labels beside the labels of a family -/
 

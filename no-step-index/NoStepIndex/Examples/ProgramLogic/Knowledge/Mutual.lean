@@ -141,13 +141,13 @@ theorem ten_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&evenV) v(&oddV) #(10 : Int))
     rfl
 
 /-- From the empty heap no thread of `evenV oddV #10` is stuck, and if the main thread returns,
-it returns `true` (`pwp_adequacy_noNames`). -/
+it returns `true` (`pwp_adequacy_nativeOnly`). -/
 theorem ten_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&evenV) v(&oddV) #(10 : Int))], (default : State)) -·->ₜₚ*
       (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → v = hl_val(#true)) :=
-  pwp_adequacy_noNames (I := Nat) ten_closed es' σ' hsteps
+  pwp_adequacy_nativeOnly (I := Nat) ten_closed es' σ' hsteps
 
 /-! ## Linked as claims of one family -/
 
@@ -224,13 +224,13 @@ theorem nine_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&oddV) v(&evenV) #(9 : Int))
     Claims.known_pwp.trans (gwp_mask_mono (NSet.empty_subset E))
 
 /-- From the empty heap no thread of `oddV evenV #9` is stuck, and if the main thread returns, it
-returns `true` (`pwp_adequacy_noNames`). -/
+returns `true` (`pwp_adequacy_nativeOnly`). -/
 theorem nine_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&oddV) v(&evenV) #(9 : Int))], (default : State)) -·->ₜₚ*
       (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → v = hl_val(#true)) :=
-  pwp_adequacy_noNames (I := Nat) nine_closed es' σ' hsteps
+  pwp_adequacy_nativeOnly (I := Nat) nine_closed es' σ' hsteps
 
 end Knowledge.Mutual
 end NoStepIndex

@@ -72,7 +72,7 @@ theorem call_stuck : ¬Reducible (hl(v(&hl_val(#(0 : Int))) #(0 : Int)), (defaul
 judgment, which adequacy refutes (`pwp_adequacy_heap`). -/
 theorem not_unguarded :
     ¬Unguarded NSet.univ (calls (dec (I := Nat) (B := HeapBase Unit)
-      (GF := Over NoNames RegF) noNamesDec) hl_val(#(0 : Int))) ∅ := by
+      (GF := Over NativeOnly RegF) nativeOnlyDec) hl_val(#(0 : Int))) ∅ := by
   intro h
   have hc := (known_of_unguarded h 0).trans <|
     Claims.known_pwp.trans (gwp_mask_mono (NSet.empty_subset NSet.univ))
