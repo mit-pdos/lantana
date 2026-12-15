@@ -81,10 +81,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
     ipureintro
     rfl
   | succ k =>
-    hl_pure
-    isimp only [show decide (((k + 1 : Nat) : Int) = 0) = false from decide_eq_false (by omega)]
     hl_pures
-    isimp only [show ((k + 1 : Nat) : Int) - 1 = (k : Int) by omega]
     hl_bind
     imod (factCell l).inv_acc G (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
     iapply gwp_load $$ Hl

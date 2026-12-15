@@ -81,12 +81,18 @@ theorem getD_eval_int {op : BinOp} {n₁ n₂ : Int} {w : Val} :
       ((Val.lit <$> op.evalInt n₁ n₂).getD w) := by
   rw [HeapLang.BinOp.eval_lit_int]
 
+/-! The test and the decrement of a counter `k + 1`. -/
+
+theorem decide_natCast_succ_eq_zero (k : Nat) : decide (((k + 1 : Nat) : Int) = 0) = false :=
+  decide_eq_false (by omega)
+theorem natCast_succ_sub_one (k : Nat) : ((k + 1 : Nat) : Int) - 1 = k := by omega
+
 end HeapLangSimp
 
 /-! ## Tactics -/
 
 /-- Normalise the expression of the goal: substitutions, binary operations on integer
-literals, and the side conditions they produce. -/
+literals and on a counter `k + 1`, and the side conditions they produce. -/
 macro "hl_norm" : tactic => `(tactic| isimp only [HeapLangSimp.subst_anon,
   HeapLangSimp.subst_ofVal, HeapLangSimp.subst_var_eq, HeapLangSimp.subst_var_ne,
   HeapLangSimp.subst_rec_eq, HeapLangSimp.subst_rec_ne, HeapLangSimp.subst_app,
@@ -96,6 +102,7 @@ macro "hl_norm" : tactic => `(tactic| isimp only [HeapLangSimp.subst_anon,
   HeapLangSimp.subst_allocN, HeapLangSimp.subst_free, HeapLangSimp.subst_load,
   HeapLangSimp.subst_store, HeapLangSimp.subst_cmpXchg, HeapLangSimp.subst_xchg,
   HeapLangSimp.subst_faa, HeapLangSimp.subst_fork, HeapLangSimp.getD_eval_int,
+  HeapLangSimp.decide_natCast_succ_eq_zero, HeapLangSimp.natCast_succ_sub_one,
   HeapLang.BinOp.evalInt, Option.map_some, Option.getD_some, Option.map_eq_map, Int.reduceAdd,
   Int.reduceSub, Int.reduceMul, Int.reduceLE, Int.reduceLT, _root_.decide_true,
   _root_.decide_false, _root_.ne_eq, _root_.not_false_eq_true, _root_.not_true_eq_false,

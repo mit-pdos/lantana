@@ -37,7 +37,7 @@ open Ordinals Ordinals.Ordinal
 
 /-- The base algebra: the heap of HeapLang, with no further first-order ghost state. It lives in
 `Type`. -/
-abbrev OBase : Type := HeapCam Loc (Option Val) × Unit
+abbrev OBase : Type := HeapBase Unit
 
 /-- The propositions of the heap model at the ordinal ranks, for ghost state `GF` on `Type 1`. -/
 abbrev OProp (GF : Type 1 → Type 1)

@@ -117,4 +117,64 @@ theorem inv_acc {E N : NSet Nm} {c : K} (hNS : NSet.Subset N S) (hNE : NSet.Subs
   iapply Hclose
   iexact Hd
 
+/-- Allocation of an open invariant in the namespace `N`, at a label `c k` that may mention the
+fresh name `k`: the tag is given at once, at the mask `E ∖ N`, and the body only when it is
+closed. -/
+theorem inv_alloc_open_dep {E N : NSet Nm} (c : Nm → K)
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k (c k))
+    (hNE : NSet.Subset N E) :
+    ⊢ fupd S d E (NSet.diff E N)
+      iprop(∃ k, ⌜N k⌝ ∗ tag k (c k) ∗ (d (c k) -∗ fupd S d (NSet.diff E N) E emp)) := by
+  have hfresh' : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ (S k ∧ N k) ∧ admits (PROP := PROP) k (c k) :=
+    fun l => let ⟨k, hkl, hkS, hkN, ha⟩ := hfresh l; ⟨k, hkl, hkS, ⟨hkS, hkN⟩, ha⟩
+  have hE := ownE_diff_sep (PROP := PROP) hNE
+  unfold fupd
+  iintro ⟨Hw, HE⟩
+  imod ownI_alloc_open c (fun k => S k ∧ N k) hfresh' $$ Hw with ⟨%k, %hk, Hw, #Htag, HD⟩
+  obtain ⟨hkS, hkN⟩ := hk
+  have hN := ownE_diff_sep (PROP := PROP) (NSet.single_subset hkN)
+  icases hE.1 $$ HE with ⟨HE, HN⟩
+  icases hN.1 $$ HN with ⟨HN, Hk⟩
+  ispecialize Hw $$ Hk
+  imodintro
+  isplitl [Hw]
+  · iexact Hw
+  isplitl [HE]
+  · iexact HE
+  iexists k
+  isplitr
+  · ipureintro; exact hkN
+  isplitr [HN HD]
+  · iexact Htag
+  iintro Hd ⟨Hw, HE⟩
+  icases ownI_close hkS $$ [Hw Hd HD] with ⟨Hw, Hk⟩
+  · isplitl [Hw]
+    · iexact Hw
+    isplitr
+    · iexact Htag
+    isplitl [Hd]
+    · iexact Hd
+    · iexact HD
+  imodintro
+  isplitl [Hw]
+  · iexact Hw
+  isplitl [HE HN Hk]
+  · iapply hE.2
+    isplitl [HE]
+    · iexact HE
+    iapply hN.2
+    isplitl [HN]
+    · iexact HN
+    · iexact Hk
+  · itrivial
+
+/-- Allocation of an open invariant in the namespace `N`: the handle is given at once, at the mask
+`E ∖ N`, and the body `d c` only when it is closed. -/
+theorem inv_alloc_open {E N : NSet Nm} {c : K}
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ N k ∧ admits (PROP := PROP) k c)
+    (hNE : NSet.Subset N E) :
+    ⊢ fupd S d E (NSet.diff E N) iprop(inv N c ∗ (d c -∗ fupd S d (NSet.diff E N) E emp)) :=
+  (inv_alloc_open_dep (fun _ => c) hfresh hNE).trans <| fupd_mono <| exists_elim fun k =>
+    sep_assoc.2.trans (sep_mono_left (exists_intro (Ψ := fun k => iprop(⌜N k⌝ ∗ tag k c)) k))
+
 end NoStepIndex

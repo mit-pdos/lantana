@@ -105,7 +105,7 @@ inductive CellLabel where
   | cell (l : Loc)
 
 /-- The base of the closed developments: the heap, and no further first-order ghost state. -/
-abbrev TBase : Type := HeapCam Loc (Option Val) × Unit
+abbrev TBase : Type := HeapBase Unit
 
 /-- The signature: the names of every rank are the cells, whatever the native carrier. -/
 abbrev TU : Type → Type := fun _ => CellLabel

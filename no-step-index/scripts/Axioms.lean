@@ -42,15 +42,20 @@ def mainTheorems : Array Name := #[
   -- ghost state, labels and saved propositions (`Model/Ghost/`)
   ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.dec_native, ``NoStepIndex.storable_iff,
   ``NoStepIndex.savedProp_alloc, ``NoStepIndex.savedProp_agree, ``NoStepIndex.savedPred_agree,
+  -- invariants over any registry: a pure update keeps its resource, allocation open
+  -- (`Model/Inv/Soundness.lean`, `Model/Inv/Invariants.lean`)
+  ``NoStepIndex.fupd_pure_keep, ``NoStepIndex.inv_alloc_open,
   -- invariants: in the tower and on a flat world (`Model/InvTower/`, `Model/Inv/Flat.lean`)
   ``NoStepIndex.instRegistry, ``NoStepIndex.fupd_soundness, ``NoStepIndex.fits_fupd,
   ``NoStepIndex.Flat.instRegistry,
   -- the heap, a component of the base (`Model/Heap/HeapTower.lean`)
   ``NoStepIndex.instHeapG,
-  -- what is known, at a cut, its characterization, and in the logic (`Model/Knowledge/`)
+  -- what is known, at a cut, its characterization, along a well-founded order, and in the logic
+  -- (`Model/Knowledge/`)
   ``NoStepIndex.Lattice.known_consistent, ``NoStepIndex.Lattice.known_coind,
   ``NoStepIndex.Lattice.same_known, ``NoStepIndex.Lattice.knownAt_consistent,
   ``NoStepIndex.Lattice.knownAmong_generated, ``NoStepIndex.Lattice.knownAmong_le_known,
+  ``NoStepIndex.Lattice.knownStrat_consistent,
   -- where the two foundations meet (`Model/Combined/Support.lean`)
   ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
   ``NoStepIndex.two_routes,

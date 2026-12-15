@@ -19,8 +19,7 @@ points and no later modality. In the logic, for any `PROP`, registry and decoder
   (`twp_twptp`);
 * `twptp_total`: it gives strong normalization of the thread pool from any state, under a masked
   update. The pure fact is extracted for all the successors of a configuration at once by
-  `fupd_pure_forall`, a law of masked updates where a basic update of a pure fact proves the fact
-  (`BUpdPure`, `Model/Inv/Soundness.lean`).
+  `fupd_pure_forall`, a law of masked updates (`Model/Inv/FUpd.lean`).
 
 In a logic `Pred M` with a registry, from a premise that is initial over the whole domain
 (`Initial`, as in `ProgramLogic/Judgment/Adequacy.lean`), a total weakest precondition terminates
@@ -257,7 +256,7 @@ theorem twp_twptp {e : Expr} {Φ : Val → PROP} : twp S d S e Φ ⊢ twptp S d 
 
 /-- The total weakest precondition of a thread pool makes it strongly normalizing from any state
 allowed by the state interpretation, under a masked update. -/
-theorem twptp_total [BUpdPure PROP] (t : List Expr) :
+theorem twptp_total (t : List Expr) :
     twptp S d t ⊢ ∀ σ, stateInterp σ -∗
       fupd S d S S iprop(⌜Relation.StronglyNormalizing ErasedStep (t, σ)⌝) := by
   refine twptp_ind (X := fun t => iprop(∀ σ, stateInterp σ -∗

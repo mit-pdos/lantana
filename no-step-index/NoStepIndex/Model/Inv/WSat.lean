@@ -96,13 +96,35 @@ theorem ownI_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
       ileft; isplitl [Hd] <;> iassumption
     · iassumption
 
+/-- World satisfaction after the registration of a fresh name `k`, from its entry. -/
+private theorem wsat_cons {S : NSet Nm} {d : K → PROP} {l : List Nm} {k : Nm}
+    (hl : l.Nodup ∧ ∀ k ∈ l, S k) (hkl : k ∉ l) (hkS : S k) :
+    pend S (NSet.union (· ∈ l) (NSet.single k)) ∗ ([∗list] k ∈ l, wsatEntry d k) ⊢
+      wsatEntry d k -∗ wsat S d := by
+  unfold wsat
+  iintro ⟨Hpend, Hl⟩ Hk
+  iexists k :: l
+  isplitr
+  · ipureintro
+    refine ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, fun k' hk' => ?_⟩
+    rcases List.mem_cons.mp hk' with rfl | hk'
+    · exact hkS
+    · exact hl.2 k' hk'
+  isplitl [Hpend]
+  · iapply pend_congr ?_ $$ Hpend
+    intro k' _
+    simp only [NSet.union, NSet.single, List.mem_cons]
+    exact Or.comm
+  iapply bigSepL_cons.2
+  isplitl [Hk] <;> iassumption
+
 /-- Allocation at a label `c k` that may depend on the fresh name `k`: the body is established
 after the name and its tag are known, from the wand, which may use the tag. -/
 theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
     (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
     wsat S d ∗ (∀ k, ⌜φ k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢
       |==> ∃ k, ⌜φ k⌝ ∗ wsat S d ∗ tag k (c k) := by
-  unfold wsat
+  conv => lhs; unfold wsat
   iintro ⟨⟨%l, %hl, Hpend, Hl⟩, Hd⟩
   obtain ⟨k, hkl, hkS, hφ, hadm⟩ := hfresh l
   imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
@@ -112,27 +134,36 @@ theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm �
   isplitr
   · ipureintro; exact hφ
   isplitl
-  · iexists k :: l
+  · iapply wsat_cons hl hkl hkS $$ [$Hpend $Hl]
+    iexists c k
     isplitr
-    · ipureintro
-      refine ⟨List.nodup_cons.mpr ⟨hkl, hl.1⟩, ?_⟩
-      intro k' hk'
-      rcases List.mem_cons.mp hk' with rfl | hk'
-      · exact hkS
-      · exact hl.2 k' hk'
-    isplitl [Hpend]
-    · iapply pend_congr ?_ $$ Hpend
-      intro k' _
-      simp only [NSet.union, NSet.single, List.mem_cons]
-      exact Or.comm
-    iapply bigSepL_cons.2
-    isplitl [Hd HD]
-    · iexists c k
-      isplitr
-      · iassumption
-      ileft; isplitl [Hd] <;> iassumption
-    · iexact Hl
+    · iassumption
+    ileft; isplitl [Hd] <;> iassumption
   · iassumption
+
+/-- Allocation of an open name at a label `c k` that may depend on the fresh name `k`: world
+satisfaction comes back once the enabled token of `k` is given, and the body is given later, when
+`k` is closed (`ownI_close`). -/
+theorem ownI_alloc_open {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
+    (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
+    wsat S d ⊢
+      |==> ∃ k, ⌜φ k⌝ ∗ (ownE (NSet.single k) -∗ wsat S d) ∗ tag k (c k) ∗ ownD k := by
+  conv => lhs; unfold wsat
+  iintro ⟨%l, %hl, Hpend, Hl⟩
+  obtain ⟨k, hkl, hkS, hφ, hadm⟩ := hfresh l
+  imod pend_alloc (A := (· ∈ l)) hkS hkl hadm $$ Hpend with ⟨Hpend, #Htag, HD⟩
+  imodintro
+  iexists k
+  isplitr
+  · ipureintro; exact hφ
+  isplitr [HD]
+  · iintro HE
+    iapply wsat_cons hl hkl hkS $$ [$Hpend $Hl]
+    iexists c k
+    isplitr
+    · iassumption
+    iright; iassumption
+  · isplitr <;> iassumption
 
 /-! ## Locality of the decoder -/
 

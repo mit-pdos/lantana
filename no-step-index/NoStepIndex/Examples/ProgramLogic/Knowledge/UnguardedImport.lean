@@ -85,7 +85,7 @@ theorem call_stuck : ¬Reducible (hl(v(&hl_val(#(0 : Int))) #(0 : Int)), (defaul
 make the stuck call `#0 #0` a closed judgment (`known_of_unguarded`, `Claims.known_pwp`), which
 adequacy refutes (`pwp_adequacy_heap`). -/
 theorem not_unguarded :
-    ¬Unguarded NSet.univ (calls (dec (I := Nat) (B := HeapCam Loc (Option Val) × Unit)
+    ¬Unguarded NSet.univ (calls (dec (I := Nat) (B := HeapBase Unit)
       (GF := Over NoNames RegF) noNamesDec) hl_val(#(0 : Int))) ∅ := by
   intro h
   have hc := (known_of_unguarded h 0).trans <|

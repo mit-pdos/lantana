@@ -26,30 +26,12 @@ instance Pred.bupdPure {M : Type _} [UORA M] : BUpdPure (Pred M) where
     obtain ⟨_, _, hφ, _⟩ := hf ORA.unit (by rw [ORA.unit_right_id]; exact hv)
     exact ⟨hφ, hv⟩
 
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [BUpdPure PROP]
-  {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
+variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [BUpdPure PROP] {Nm K : Type _}
+  [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
 
-omit [BIAffine PROP] in
 theorem fupd_pure_elim {φ : Prop} :
     fupd S d E E iprop(⌜φ⌝) ∗ wsat S d ∗ ownE E ⊢ (iprop(⌜φ⌝) : PROP) :=
   wand_elim_left.trans <| (bupd_mono (sep_elim_right.trans sep_elim_right)).trans (bupd_pure φ)
-
-theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
-    (iprop(∀ a, fupd S d E E iprop(⌜φ a⌝)) : PROP) ⊢ fupd S d E E iprop(⌜∀ a, φ a⌝) := by
-  have h : iprop((∀ a, fupd S d E E iprop(⌜φ a⌝)) ∗ (wsat S d ∗ ownE E)) ⊢
-      (iprop(⌜∀ a, φ a⌝) : PROP) :=
-    (forall_intro fun a => (sep_mono_left (forall_elim a)).trans fupd_pure_elim).trans
-      pure_forall.2
-  unfold fupd at h ⊢
-  iintro H HE
-  ihave %hφ := h $$ [$H $HE]
-  icases HE with ⟨HW, HE⟩
-  imodintro
-  isplitl [HW]
-  · iexact HW
-  isplitl [HE]
-  · iexact HE
-  · ipureintro; exact hφ
 
 section Model
 variable {M : Type _} [UCMRA M] {Nm K : Type _} [Registry (Pred M) Nm K]

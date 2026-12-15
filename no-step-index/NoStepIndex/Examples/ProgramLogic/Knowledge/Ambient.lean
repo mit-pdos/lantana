@@ -148,8 +148,7 @@ names). -/
 theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client incrV], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#4)) :=
-  pwp_adequacy_heap (I := Nat) (G := Unit) (GF := Over NoNames RegF) (S := NSet.univ)
-    (d := dec noNamesDec) client_closed es' σ' hsteps
+  pwp_adequacy_noNames (I := Nat) client_closed es' σ' hsteps
 
 end Knowledge.Ambient
 end NoStepIndex

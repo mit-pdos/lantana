@@ -174,8 +174,7 @@ theorem ten_safe (es' : List Exp) (σ' : State)
       (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → v = hl_val(#true)) :=
-  pwp_adequacy_heap (I := Nat) (G := Unit) (GF := Over NoNames RegF) (S := NSet.univ)
-    (d := dec noNamesDec) ten_closed es' σ' hsteps
+  pwp_adequacy_noNames (I := Nat) ten_closed es' σ' hsteps
 
 /-! ## Linked as claims of one family -/
 
@@ -266,8 +265,7 @@ theorem nine_safe (es' : List Exp) (σ' : State)
       (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → v = hl_val(#true)) :=
-  pwp_adequacy_heap (I := Nat) (G := Unit) (GF := Over NoNames RegF) (S := NSet.univ)
-    (d := dec noNamesDec) nine_closed es' σ' hsteps
+  pwp_adequacy_noNames (I := Nat) nine_closed es' σ' hsteps
 
 end Knowledge.Mutual
 end NoStepIndex

@@ -1,4 +1,5 @@
 import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.Adequacy
 import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.Model.InvTower.Invariants
 
@@ -47,7 +48,7 @@ open HeapLangNotation
 universe u
 
 /-- The base: the heap, and no further first-order ghost state. -/
-abbrev Base : Type := HeapCam Loc (Option Val) × Unit
+abbrev Base : Type := HeapBase Unit
 
 /-- The propositions at the ranks `I`, over the signature `T`. -/
 abbrev Logic (I : Type u) [Rank I] (T : Type u → Type u) : Type u := IProp I Base (Over T RegF)
