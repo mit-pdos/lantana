@@ -2,26 +2,11 @@ import NoStepIndex.Model.Tower.Fits
 
 /-! # The floor of a proposition at a rank
 
-`floor s P := lift s (repr s P)` is the proposition `P` read on the part of the world below `s`:
-in the model it is evaluation at the truncation of the world below `s` (`floor_holds_sect`). Its
-universal property (`docs/two-foundations.md` §2): it is the largest proposition below `P` that
-fits at `s`. It fits at `s` (`fits_floor`), entails `P` (`floor_elim`), and is entailed by every
-context that fits at `s` and entails `P` (`floor_intro`); so it is monotone (`floor_mono`). On
-what fits at `s` it is the identity, and the propositions that fit at `s` are exactly its fixed
-points (`floor_of_fits`, `Fits.iff_floor_eq`).
-
-The floor is a notion of the model, not an operation that proofs work with: on a proposition that
-fits it is the identity, and on one that does not it weakens it, possibly to `False`. So a
-decoder is not asked to floor what it reads, only to fit below the rank in question (`DecBelow`,
-`Model/InvTower/Below.lean`). The floor serves:
-* the limits, stated sharply: the floor at `r` of a proposition that owns a tag of a name of rank
-  `r` is `False` (`floor_of_entails_exists_tag`, `Model/InvTower/Below.lean`), in particular the
-  floor at `r` of the handle of an invariant at a label of rank `r` (`floor_invAt`,
-  `Model/InvTower/Invariants.lean`);
-* the characterisation of fitting (`Fits.iff_floor_eq`);
-* the comparison of decoders: at rank `0`, a decoder that reads the knowledge floored at the rank
-  above the name knows the same tasks as the decoder that reads it as it is
-  (`Examples/ProgramLogic/Foundations/CallbackDecoder.lean`). -/
+`floor s P := lift s (repr s P)`, the proposition `P` read on the world below `s`: the largest
+proposition below `P` that fits at `s` (`fits_floor`, `floor_elim`, `floor_intro`), and the
+identity exactly on what fits at `s` (`Fits.iff_floor_eq`). It is a notion of the model, which
+characterises fitting and states limits, not an operation of proofs
+(`docs/two-foundations.md` §2, "The floor"). -/
 
 noncomputable section
 
@@ -38,7 +23,6 @@ def floor (s : I) (P : IProp I B GF) : IProp I B GF := lift s (repr s P)
 
 variable {s : I} {P Q Γ : IProp I B GF}
 
-/-- **The floor is evaluation at the truncation** of the world below `s`. -/
 theorem floor_holds_sect {w : World I B GF} :
     (floor s P).holds w ↔ ✓ w ∧ P.holds (sect s (proj s w)) := by
   simp only [floor, lift_holds, toPred_repr]
@@ -54,7 +38,6 @@ theorem floor_elim : floor s P ⊢ P := fun w hw => by
   obtain ⟨hv, hP⟩ := floor_holds_sect.mp hw
   exact P.mono hP (sect_proj_ord s w) hv
 
-/-- The introduction rule: a context that fits at `s` and entails `P` entails its floor. -/
 theorem floor_intro (hΓ : Fits s Γ) (h : Γ ⊢ P) : Γ ⊢ floor s P := fun w hw => by
   have hv := Γ.holds_valid hw
   refine floor_holds_sect.mpr ⟨hv, h _ ?_⟩
@@ -65,8 +48,6 @@ theorem floor_mono (h : P ⊢ Q) : floor s P ⊢ floor s Q :=
 
 theorem floor_of_fits (hP : Fits s P) : floor s P = P := lift_repr hP
 
-/-- A proposition fits at `s` exactly when it is its own floor at `s`: the propositions that fit
-at `s` are the fixed points of the floor. -/
 theorem Fits.iff_floor_eq : Fits s P ↔ floor s P = P :=
   ⟨floor_of_fits, fun h => h ▸ fits_floor⟩
 

@@ -4,35 +4,20 @@ import Iris.ProofMode
 
 /-! # The registry interface of the invariant library
 
-The invariant library (`WSat`, `FUpd`, `Invariants`) and the program logic on top of it are
-developed over an arbitrary separation logic `PROP` that has a basic update and a *registry*:
-ghost state that registers invariant names with *labels*. A label is raw data. Its meaning is
-given by a *decoder* `d : K → PROP`, which is a parameter of world satisfaction and never of the
-registry: neither the registry's atoms nor their laws mention it. That is what lets a decoder be
-defined afterwards, by a fixed point that mentions the atoms.
-
-World satisfaction is taken over a *domain* `S` of names. In the ordinal tower a domain is the set
-of the names below a rank `b` (`{(r, i) | r < b}`), and domains compose (`pend_union`), which is
-how a masked update over the names below a rank is reused over the names below a higher one.
-
-The interface has two models: the registry in the tower of ranks (`Model/InvTower/Registry.lean`)
-and the registry on a flat world, with no ranks (`Model/Inv/Flat.lean`)
-(`docs/two-foundations.md` §6). -/
+The invariant library and the program logic are developed over any separation logic `PROP` with
+a basic update and a registry: ghost state that registers invariant names with labels. A label
+is raw data, read by a decoder `d : K → PROP` that is a parameter of world satisfaction and never
+of the registry, so that a decoder can be defined afterwards, by a fixed point that mentions the
+atoms. The two models are the tower (`Model/InvTower/Registry.lean`) and the flat world
+(`Model/Inv/Flat.lean`). -/
 
 namespace NoStepIndex
 open Iris BI
 
-/-- A registry of invariant names `Nm` with labels `K` in the logic `PROP`.
-
-* `tag k c`: name `k` is registered with label `c` (persistent; a name has one label).
-* `ownE E`: the enabled tokens of the names in `E` (a mask).
-* `ownD k`: the disabled token of `k`; whoever holds it has `k`'s body out.
-* `pend S A`: every name of the domain `S` outside `A` is still unregistered. World satisfaction
-  holds it with `A` the names registered so far, so a tag in `S` must be one of them
-  (`pend_tag`), and registering a new name is an update of `pend` alone (`pend_alloc`).
-* `admits k c`: `k` may be registered with `c` (in the tower: the ranks match). A registered
-  name carries only a label it admits (`tag_admits`), so world satisfaction over a domain `S`
-  reads its decoder only at the labels admitted by the names of `S`. -/
+/-- A registry of invariant names `Nm` with labels `K` in the logic `PROP`. World satisfaction
+holds `pend S A` with `A` the names registered so far, so registering a name is an update of
+`pend` alone (`pend_alloc`); a name carries only labels it admits (`tag_admits`), so world
+satisfaction over `S` reads its decoder only at the labels admitted by the names of `S`. -/
 class Registry (PROP : Type _) [BI PROP] [BIUpdate PROP]
     (Nm : outParam (Type _)) (K : outParam (Type _)) where
   /-- `tag k c`: the name `k` is registered with the label `c`. -/
@@ -53,6 +38,8 @@ class Registry (PROP : Type _) [BI PROP] [BIUpdate PROP]
   ownE_disjoint {E₁ E₂ : NSet Nm} : ownE E₁ ∗ ownE E₂ ⊢ ⌜NSet.Disjoint E₁ E₂⌝
   ownD_exclusive {k : Nm} : ownD k ∗ ownD k ⊢ False
   pend_congr {S A A' : NSet Nm} : (∀ k, S k → (A k ↔ A' k)) → pend S A ⊢ pend S A'
+  /-- Domains compose, so a masked update over the names below a rank is reused over the names
+  below a higher one. -/
   pend_union {S T A : NSet Nm} :
     NSet.Disjoint S T → pend (NSet.union S T) A ⊣⊢ pend S A ∗ pend T A
   pend_tag {S A : NSet Nm} {k : Nm} {c : K} : S k → pend S A ∗ tag k c ⊢ ⌜A k⌝

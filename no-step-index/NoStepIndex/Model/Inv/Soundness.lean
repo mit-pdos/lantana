@@ -3,17 +3,12 @@ import NoStepIndex.Model.Logic.Own
 
 /-! # Soundness of masked updates
 
-The model half of adequacy. `BUpdPure PROP`: a basic update of a pure fact proves the fact
-(`bupd_pure`); it holds in every `Pred M`, which evaluates propositions at valid elements. Under
-it, a family of masked updates of pure facts gives the conjunction of the facts
-(`fupd_pure_forall`).
-
-In a logic `Pred M` with a registry, the premise of adequacy is `Initial S P`: `P` holds in some
-world together with the registry at its start over the domain `S`. A pure fact proved under a
-masked update over `S`, from the full mask `S`, from such a premise, is true
-(`fupd_soundness_of_holds`): the half of adequacy that does not depend on the model of the
-registry. Each model proves the premise for the ownership of a valid base at its initial world
-(`initial_ownBase`, `Model/InvTower/Registry.lean`; `Flat.initial_ownB`, `Model/Inv/Flat.lean`). -/
+The model half of adequacy, which does not depend on the model of the registry. In a logic where
+a basic update of a pure fact proves the fact (`BUpdPure`, every `Pred M`), a pure fact proved
+under a masked update over `S` from the full mask is true, from a premise `Initial S P`: `P`
+holds in some world together with the registry at its start over `S`
+(`fupd_soundness_of_holds`). Each model proves the premise for the ownership of a valid base
+(`initial_ownBase`, `Flat.initial_ownB`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -35,12 +30,10 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [BUpdPure PRO
   {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP} {E : NSet Nm}
 
 omit [BIAffine PROP] in
-/-- A pure fact proved by a masked update from world satisfaction and the tokens of `E`. -/
 theorem fupd_pure_elim {φ : Prop} :
     fupd S d E E iprop(⌜φ⌝) ∗ wsat S d ∗ ownE E ⊢ (iprop(⌜φ⌝) : PROP) :=
   wand_elim_left.trans <| (bupd_mono (sep_elim_right.trans sep_elim_right)).trans (bupd_pure φ)
 
-/-- A family of masked updates of pure facts is a masked update of their conjunction. -/
 theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
     (iprop(∀ a, fupd S d E E iprop(⌜φ a⌝)) : PROP) ⊢ fupd S d E E iprop(⌜∀ a, φ a⌝) := by
   have h : iprop((∀ a, fupd S d E E iprop(⌜φ a⌝)) ∗ (wsat S d ∗ ownE E)) ⊢
@@ -66,9 +59,6 @@ name of the domain `S` enabled and none allocated. -/
 def Initial (S : NSet Nm) (P : Pred M) : Prop :=
   ∃ w, (iprop(P ∗ pend S NSet.empty ∗ ownE S) : Pred M).holds w
 
-/-- Adequacy of masked updates in any logic `Pred M` with a registry: a pure fact proved under a
-masked update over the domain `S`, from the full mask `S` to any mask `E`, from an initial premise
-`P`, is true. -/
 theorem fupd_soundness_of_holds {S E : NSet Nm} {d : K → Pred M} {P : Pred M} {φ : Prop}
     (hP : Initial S P) (h : P ⊢ fupd S d S E iprop(⌜φ⌝)) : φ := by
   obtain ⟨w, hw⟩ := hP

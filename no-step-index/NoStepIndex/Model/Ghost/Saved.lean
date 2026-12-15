@@ -5,24 +5,16 @@ import NoStepIndex.Model.Ghost.Labels
 
 /-! # Saved propositions
 
-A saved proposition is ghost state (`docs/two-foundations.md` §2): an agreement on a label, under
-a ghost name. It needs no invariant, no world satisfaction and no mask.
+A saved proposition is ghost state (`docs/two-foundations.md` §2): an agreement on a label under a
+ghost name, with no invariant, world satisfaction or mask. `saved r γ c`: the ghost name `γ` of
+rank `r` holds the label `c`. `savedProp D r γ P`: it holds a label that the decoder reads as
+`P`, any proposition that can be stored at `r` (one that fits at `r`, or the meaning of a name).
+`savedPred D r γ Φ` is the same for a family of propositions. Allocation is a basic update and
+agreement is equality, with no later; a saved proposition of rank `r` fits above `r` and not at
+`r`.
 
-* `saved r γ c`: the ghost name `γ` of rank `r` holds the label `c`. It is persistent, two labels
-  of one ghost name are equal (`saved_agree`), and a fresh ghost name is allocated for any label,
-  which may depend on the ghost name (`saved_alloc`, `saved_alloc_dep`). It fits above `r`
-  (`fits_saved`) and not at `r` (`not_fits_saved`).
-* `savedProp D r γ P`: the ghost name `γ` holds a label that the decoder reads as `P`. Agreement
-  is equality of the propositions (`savedProp_agree`), and `P` is any proposition that can be
-  stored at `r` (`savedProp_alloc`): one that fits at `r`, or the meaning of a name. A
-  proposition whose rank instance search finds is stored at that rank
-  (`savedProp_alloc_native`). A saved proposition of rank `r` fits above `r`
-  (`fits_savedProp`) and, when its proposition can be stored at `r`, not at `r`
-  (`not_fits_savedProp`).
-* `savedPred D r γ Φ`: saved predicates. The ghost name `γ` holds a family of labels that the
-  decoder reads as the family `Φ` of propositions (`savedFam`); agreement is equality
-  (`savedPred_agree`), and a fresh ghost name is allocated for any family that can be stored at
-  `r` (`savedPred_alloc`). -/
+## Main statements
+`savedProp_alloc`, `savedProp_agree`, `savedPred_agree`, `not_fits_savedProp` -/
 
 noncomputable section
 
@@ -50,26 +42,21 @@ variable {r r' : I} {γ : GName} {c c' : LabelAt B GF U r}
 instance saved_persistent : Persistent (saved r γ c : IProp I B GF) := by
   unfold saved; infer_instance
 
-/-- Two labels of one ghost name are equal. -/
 theorem saved_agree : (saved r γ c ∗ saved r γ c' : IProp I B GF) ⊢ ⌜c = c'⌝ := by
   refine ownNamed_op.2.trans (ownNamed_valid.trans (pure_mono fun h => ?_))
   exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h)
 
-/-- A fresh ghost name for a label that may depend on the ghost name. -/
 theorem saved_alloc_dep (f : GName → LabelAt B GF U r) :
     ⊢ (|==> ∃ γ, saved r γ (f γ) : IProp I B GF) :=
   ownNamed_alloc fun _ => Agree.toAgree_valid
 
-/-- A fresh ghost name for any label. -/
 theorem saved_alloc (c : LabelAt B GF U r) : ⊢ (|==> ∃ γ, saved r γ c : IProp I B GF) :=
   saved_alloc_dep fun _ => c
 
-/-- A saved label of rank `r` fits at every rank above `r`. -/
 theorem fits_saved (h : r < r') (γ : GName) (c : LabelAt B GF U r) :
     Fits r' (saved r γ c : IProp I B GF) :=
   fits_own (F := Over U SavedF) h γ _
 
-/-- A saved label of rank `r` does not fit at `r`. -/
 theorem not_fits_saved (γ : GName) (c : LabelAt B GF U r) :
     ¬Fits r (saved r γ c : IProp I B GF) :=
   not_fits_own (F := Over U SavedF) Agree.toAgree_valid
@@ -94,29 +81,24 @@ theorem savedProp_agree : savedProp D r γ P ∗ savedProp D r γ Q ⊢ ⌜P = Q
   ipureintro
   rw [← hc, ← hc', e]
 
-/-- A fresh ghost name for any proposition that can be stored at `r`. -/
+/-- A saved proposition is allocated for any proposition that can be stored at `r`. -/
 theorem savedProp_alloc (h : Storable D r P) : ⊢ |==> ∃ γ, savedProp D r γ P := by
   obtain ⟨c, hc⟩ := h
   refine (saved_alloc c).trans (BIUpdate.mono (exists_mono fun γ => ?_))
   exact exists_intro_trans c (and_intro (pure_intro hc) .rfl)
 
-/-- A fresh ghost name for a proposition whose rank `r` instance search finds: it fits at `r`, so
-it is stored at `r` as a proposition of lower rank. -/
 theorem savedProp_alloc_native [HasRank P r] : ⊢ |==> ∃ γ, savedProp D r γ P :=
   savedProp_alloc (storable_of_fits HasRank.fits)
 
-/-- A saved proposition of rank `r` fits at every rank above `r`. -/
 theorem fits_savedProp (h : r < r') : Fits r' (savedProp D r γ P) :=
   Fits.exists fun c => Fits.and (fits_pure _ _) (fits_saved h γ c)
 
-/-- A saved proposition of rank `r` is observed first at the successor of `r`. -/
 instance HasRank.savedProp {t : I} [e : RankEq (Rank.succ r) t] :
     HasRank (savedProp D r γ P) t :=
   ⟨e.eq ▸ fits_savedProp (Rank.lt_succ r)⟩
 
-/-- A saved proposition of rank `r` does not fit at `r`, when its proposition can be stored at
-`r`: the world that owns its label and the unit world have the same projection below `r`. (A
-proposition that cannot be stored at `r` is saved by no name of rank `r`.) -/
+/-- A saved proposition of rank `r` does not fit at `r`. The hypothesis is no restriction: a
+proposition that cannot be stored at `r` is saved by no name of rank `r`. -/
 theorem not_fits_savedProp (h : Storable D r P) : ¬Fits r (savedProp D r γ P) := by
   obtain ⟨c, hc⟩ := h
   have hw : (saved r γ c : IProp I B GF).holds _ :=
@@ -148,7 +130,6 @@ instance savedFam_persistent {c : A → LabelAt B GF U r} :
     Persistent (savedFam r γ c : IProp I B GF) := by
   unfold savedFam; infer_instance
 
-/-- Two families of one ghost name are equal. -/
 theorem savedFam_agree {c c' : A → LabelAt B GF U r} :
     (savedFam r γ c ∗ savedFam r γ c' : IProp I B GF) ⊢ ⌜c = c'⌝ := by
   refine ownNamed_op.2.trans (ownNamed_valid.trans (pure_mono fun h => ?_))
@@ -171,18 +152,15 @@ theorem savedPred_agree : savedPred D r γ Φ ∗ savedPred D r γ Ψ ⊢ ⌜Φ 
   subst e
   exact funext fun a => (hc a).symm.trans (hc' a)
 
-/-- A fresh ghost name for any family of propositions that can be stored at `r`. -/
 theorem savedPred_alloc (h : ∀ a, Storable D r (Φ a)) : ⊢ |==> ∃ γ, savedPred D r γ Φ := by
   have hc : ⊢ |==> ∃ γ, savedFam r γ (fun a => (h a).choose) :=
     ownNamed_alloc fun _ => Agree.toAgree_valid
   refine hc.trans (BIUpdate.mono (exists_mono fun γ => ?_))
   exact exists_intro_trans _ (and_intro (pure_intro fun a => (h a).choose_spec) .rfl)
 
-/-- A saved predicate of rank `r` fits at every rank above `r`. -/
 theorem fits_savedPred (h : r < r') : Fits r' (savedPred D r γ Φ) :=
   Fits.exists fun _ => Fits.and (fits_pure _ _) (fits_own (F := Over U (SavedPredF A)) h γ _)
 
-/-- A saved predicate of rank `r` is observed first at the successor of `r`. -/
 instance HasRank.savedPred {t : I} [e : RankEq (Rank.succ r) t] :
     HasRank (savedPred D r γ Φ) t :=
   ⟨e.eq ▸ fits_savedPred (Rank.lt_succ r)⟩

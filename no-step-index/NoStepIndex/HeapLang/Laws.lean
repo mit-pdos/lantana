@@ -4,20 +4,10 @@ import NoStepIndex.ProgramLogic.Judgment.Judgment
 /-! # HeapLang: the primitive laws
 
 The laws of the heap and of fork, proved once for any pre-fixed point of the step functional
-(`wpPre_fp_*`, from `wpPre_fp_lift_atomic_base_step`: a step given as a HeapLang base step) and
-stated for `gwp`, at any interface and at all hypotheses, which they keep (a `pwp` goal unifies
-with them), in the form `⊢ P -∗ (Q -∗ Φ r) -∗ gwp S d J r g E e Φ` (precondition,
-continuation): `gwp_alloc`, `gwp_load`, `gwp_store`, `gwp_free`, `gwp_xchg`, `gwp_faa`,
-`gwp_cmpXchg_fail`, `gwp_cmpXchg_suc`, `gwp_fork`. The same laws for `twp` are in
-`HeapLang/Total.lean`. No law has a later: the points-to assertion is used as it is. The
-laws that only read the cell (`gwp_load`, `gwp_cmpXchg_fail`) take any fraction of it
-(`HeapG.pointsToFrac l q`); the others take the whole points-to assertion.
-
-A fork in an evaluation context, after which the guarded hypothesis is usable at once
-(`gwp_fork_ctx`): the forked thread's configuration may be in the hypothesis instead of a
-weakest precondition. By it a forked thread enters the coinduction hypothesis: with `gwp_fork`
-the thread is at the hypotheses of the forking thread, where the guarded hypothesis is not yet
-usable. -/
+(`wpPre_fp_*`) and stated for `gwp` at any interface and at all hypotheses, which they keep, in
+the form `⊢ P -∗ (Q -∗ Φ r) -∗ gwp S d J r g E e Φ`. No law has a later. The laws that only read
+the cell take any fraction of it; the others take the whole points-to assertion. The same laws
+for `twp` are in `HeapLang/Total.lean`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -51,8 +41,6 @@ section fixedPoint
 variable {W : NSet Nm × Exp × (Val → PROP) → PROP} (hW : ∀ a, wpPre S d W a ⊢ W a)
 include hW
 
-/-- Lifting an atomic step given as a HeapLang base step, for any fixed point of the step
-functional: the masks are unchanged and the reduct must be a value. -/
 theorem wpPre_fp_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
     (∀ σ, stateInterp σ -∗ fupd S d E E iprop(⌜ProgramLogic.BaseStep.Reducible (e, σ)⌝ ∗
       ∀ obs e₂ σ₂ efs, ⌜HeapLang.BaseStep e σ obs e₂ σ₂ efs⌝ -∗
@@ -70,7 +58,6 @@ theorem wpPre_fp_lift_atomic_base_step {e : Exp} (h : toVal e = none) :
   ipureintro
   exact baseStep_of_primStep_of_baseStep_reducible hred hstep
 
-/-- Load, for any fixed point, from any fraction of the cell. -/
 theorem wpPre_fp_load {l : Loc} {q : Qp} {v : Val} :
     ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
       W (E, hl(!#l), Φ) := by
@@ -93,7 +80,6 @@ theorem wpPre_fp_load {l : Loc} {q : Qp} {v : Val} :
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-/-- Store, for any fixed point. -/
 theorem wpPre_fp_store {l : Loc} {v w : Val} :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
       W (E, hl(#l ← v(&w)), Φ) := by
@@ -115,7 +101,6 @@ theorem wpPre_fp_store {l : Loc} {v w : Val} :
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-/-- Allocation of one cell (`ref v`, that is `allocN 1 v`), for any fixed point. -/
 theorem wpPre_fp_alloc {v : Val} :
     ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗ W (E, hl(ref(v(&v))), Φ) := by
   iintro HΦ
@@ -137,8 +122,6 @@ theorem wpPre_fp_alloc {v : Val} :
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-/-- Fork, for any fixed point: the forked thread runs at the mask `S`, with the
-postcondition `True` (`forkPost`). -/
 theorem wpPre_fp_fork {e : Exp} :
     ⊢ W (S, e, fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗ W (E, hl(fork(&e)), Φ) := by
   iintro He HΦ
@@ -161,7 +144,6 @@ theorem wpPre_fp_fork {e : Exp} :
   · iapply BigSepL.bigSepL_singleton.2
     iexact He
 
-/-- Free, for any fixed point: the cell stays allocated, holding `none`. -/
 theorem wpPre_fp_free {l : Loc} {v : Val} :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
       W (E, hl(free(#l)), Φ) := by
@@ -183,7 +165,6 @@ theorem wpPre_fp_free {l : Loc} {v : Val} :
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-/-- Exchange, for any fixed point. -/
 theorem wpPre_fp_xchg {l : Loc} {v w : Val} :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
       W (E, hl(xchg(#l, v(&w))), Φ) := by
@@ -208,7 +189,6 @@ theorem wpPre_fp_xchg {l : Loc} {v w : Val} :
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-/-- Fetch-and-add, for any fixed point. -/
 theorem wpPre_fp_faa {l : Loc} {i₁ i₂ : Int} :
     ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
       (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
@@ -234,8 +214,6 @@ theorem wpPre_fp_faa {l : Loc} {i₁ i₂ : Int} :
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-/-- A failing compare-exchange, for any fixed point, from any fraction of the cell (it only reads
-it). -/
 theorem wpPre_fp_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v ≠ v₁)
     (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsToFrac l q (some v) -∗
@@ -263,7 +241,6 @@ theorem wpPre_fp_cmpXchg_fail {l : Loc} {q : Qp} {v v₁ v₂ : Val} (hne : v �
   iapply post_value rfl
   iapply HΦ $$ Hl
 
-/-- A succeeding compare-exchange, for any fixed point. -/
 theorem wpPre_fp_cmpXchg_suc {l : Loc} {v v₁ v₂ : Val} (heq : v = v₁)
     (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
@@ -296,77 +273,63 @@ end fixedPoint
 
 /-! ## Primitive laws for `gwp`, at all hypotheses
 
-Each law is the law of a pre-fixed point (`wpPre_fp_*`) at `gwp S d J r g` (`wpPre_gwp_fold`), so
-it holds at any interface and at all hypotheses `r` and `g`, which it keeps; a `pwp` goal
+Each law is the law of a pre-fixed point at `gwp S d J r g` (`wpPre_gwp_fold`); a `pwp` goal
 (`r = ⊥`) unifies with it. -/
 
 section gwpLaws
 
 variable {r g X : NSet Nm × Exp × (Val → PROP) → PROP} {l : Loc} {v w v₁ v₂ : Val} {e : Exp}
 
-/-- Allocation of one cell. -/
 theorem gwp_alloc :
     ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
       gwp S d J r g E hl(ref(v(&v))) Φ :=
   wpPre_fp_alloc (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
-/-- Load, from any fraction of the cell. -/
 theorem gwp_load {q : Qp} :
     ⊢ HeapG.pointsToFrac l q (some v) -∗ (HeapG.pointsToFrac l q (some v) -∗ Φ v) -∗
       gwp S d J r g E hl(!#l) Φ :=
   wpPre_fp_load (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
-/-- Store. -/
 theorem gwp_store :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
       gwp S d J r g E hl(#l ← v(&w)) Φ :=
   wpPre_fp_store (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
-/-- Free: the cell then holds `none`. -/
 theorem gwp_free :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l none -∗ Φ hl_val(#())) -∗
       gwp S d J r g E hl(free(#l)) Φ :=
   wpPre_fp_free (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
-/-- Exchange. -/
 theorem gwp_xchg :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
       gwp S d J r g E hl(xchg(#l, v(&w))) Φ :=
   wpPre_fp_xchg (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
-/-- Fetch-and-add. -/
 theorem gwp_faa {i₁ i₂ : Int} :
     ⊢ HeapG.pointsTo l (some hl_val(#i₁)) -∗
       (HeapG.pointsTo l (some hl_val(#(i₁ + i₂))) -∗ Φ hl_val(#i₁)) -∗
       gwp S d J r g E hl(faa(#l, #i₂)) Φ :=
   wpPre_fp_faa (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
-/-- A failing compare-exchange, from any fraction of the cell (it only reads it). -/
 theorem gwp_cmpXchg_fail {q : Qp} (hne : v ≠ v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsToFrac l q (some v) -∗
       (HeapG.pointsToFrac l q (some v) -∗ Φ hl_val((&v, #false))) -∗
       gwp S d J r g E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fp_cmpXchg_fail (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold hne hsafe
 
-/-- A succeeding compare-exchange. -/
 theorem gwp_cmpXchg_suc (heq : v = v₁) (hsafe : v.compareSafe v₁) :
     ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v₂) -∗ Φ hl_val((&v, #true))) -∗
       gwp S d J r g E hl(cmpXchg(#l, v(&v₁), v(&v₂))) Φ :=
   wpPre_fp_cmpXchg_suc (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold heq hsafe
 
-/-- Fork: the forked thread's weakest precondition is at the mask `S`, the whole domain, at the
-hypotheses of the forking thread. -/
 theorem gwp_fork :
     ⊢ gwp S d J r g S e (fun _ => iprop(True)) -∗ Φ hl_val(#()) -∗
       gwp S d J r g E hl(fork(&e)) Φ :=
   wpPre_fp_fork (W := fun a => gwp S d J r g a.1 a.2.1 a.2.2) wpPre_gwp_fold
 
-/-- Fork in an evaluation context `ctx`, after which the guarded hypothesis `g` is usable at once:
-the forked thread's weakest precondition is at the mask `S` and at the hypothesis `g` usable at
-once, and so is the context's, continuing with `#()`. A forked thread whose configuration is in
-`g` is in `gwp S d J g g` (`gwp_base`). Under a context, `gwp_bind` keeps the hypotheses of the
-fork; this rule takes the fork in place, so that the context too continues with `g` usable at
-once. -/
+/-- Fork in an evaluation context, after which the guarded hypothesis is usable at once, in the
+forked thread and in the context: with `gwp_fork` the thread is at the hypotheses of the forking
+thread, where the guarded hypothesis is not usable yet. -/
 theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
     ⊢ gwp S d J g g S e (fun _ => iprop(True)) -∗ gwp S d J g g E (ctx hl_val(#())) Φ -∗
       gwp S d J r g E (ctx hl(fork(&e))) Φ := by

@@ -2,24 +2,14 @@ import NoStepIndex.Model.Tower.Fits
 
 /-! # Rank inference
 
-`HasRank P r` says that `r` is a rank at which `P` fits (`docs/two-foundations.md` §2), found by
-instance search on the syntax of `P`: a rank-free atom has rank `Rank.zero`, a binary connective
-the maximum of the ranks of its arguments, a quantifier the common rank of its body, ownership of
-ghost state of rank `s` the rank `Rank.succ s`, and the lift of a raw predicate of rank `r` the
-rank `r`. The rank found is an upper bound, not the least rank at which `P` fits.
-
-A computed rank goes through `RankEq`. Under a binder `∀ a, Ψ a`, a rank `max (?r a) (?s a)`
-in the conclusion of an instance cannot be the rank of the quantifier, which must not depend on
-`a`. So an instance concludes `HasRank (P ∗ Q) t` for a fresh `t` and computes `t` in a last
-subgoal `RankEq (max r s) t`; the instances of `RankEq` also simplify a maximum.
-
-`RankLe a b` proves `a ≤ b` by instance search: the side condition of storing a proposition of
-the rank found at a given rank. Its instances follow the syntax of the ranks that `HasRank`
-produces, and each premise makes an argument smaller, so the search terminates. On `Nat`, where
-`decide` does not reduce at the transparency of instances, two structural instances compare
-the numerals.
-
-The tests are in `Examples/Model/Ranks/RankInference.lean`. -/
+`HasRank P r`: `r` is a rank at which `P` fits, found by instance search on the syntax of `P`
+(`docs/two-foundations.md` §2, "Rank inference"); the rank found is an upper bound, not the least
+one. A computed rank goes through `RankEq`: under a binder `∀ a, Ψ a`, a rank `max (?r a) (?s a)`
+in the conclusion of an instance could not be the rank of the quantifier, so an instance concludes
+at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`. `RankLe a b` proves
+`a ≤ b` by instance search; each premise makes an argument smaller, so the search terminates, and
+on `Nat`, where `decide` does not reduce at the transparency of instances, two instances compare
+the numerals. The tests are `Examples/Model/Ranks/RankInference.lean`. -/
 
 noncomputable section
 
@@ -36,9 +26,8 @@ class HasRank (P : IProp I B GF) (r : outParam I) : Prop where
   /-- `P` fits at the rank found. -/
   fits : Fits r P
 
-/-- The rank `a`, computed by instance search as an equal rank `b`. Instances route their
-computed ranks through this class so that instance search can rank the body of a binder (see
-the module docstring), and it simplifies a maximum where it can. -/
+/-- The rank `a`, computed by instance search as an equal rank `b`, which simplifies a maximum.
+The instances of `HasRank` route their ranks through it, so that the body of a binder is ranked. -/
 class RankEq (a : I) (b : outParam I) : Prop where
   /-- The rank computed is the rank given. -/
   eq : a = b
@@ -65,20 +54,15 @@ namespace HasRank
 
 variable {P Q : IProp I B GF} {r s t r' : I}
 
-/-- A proposition fits at every rank above the rank found for it. -/
 theorem fits_of_le [HasRank P r] (h : r ≤ r') : Fits r' P := (fits (P := P)).mono h
 
-/-- Weaken a rank by hand. -/
 theorem mono [HasRank P r] (h : r ≤ r') : HasRank P r' := ⟨fits_of_le h⟩
 
-/-- Replace the rank found by an equal one, e.g. to simplify a maximum by hand. -/
 theorem of_eq [HasRank P r] (h : r = r') : HasRank P r' := ⟨h ▸ fits⟩
 
-/-- Storage: at any rank above the rank found, the lift of the representative of `P` is `P`. -/
 theorem lift_repr_of_le [HasRank P r] (h : r ≤ r') : lift r' (repr r' P) = P :=
   NoStepIndex.lift_repr (fits_of_le h)
 
-/-- Two propositions, with the ranks found for them, fit at the maximum computed by `RankEq`. -/
 theorem fits_max (P Q : IProp I B GF) [HasRank P r] [HasRank Q s] [e : RankEq (max r s) t] :
     Fits t P ∧ Fits t Q :=
   e.eq ▸ ⟨fits_of_le Std.left_le_max, fits_of_le Std.right_le_max⟩
@@ -91,7 +75,6 @@ instance emp : HasRank (iprop(emp) : IProp I B GF) Rank.zero := ⟨fits_emp _⟩
 
 instance later (P : IProp I B GF) : HasRank iprop(▷ P) Rank.zero := ⟨fits_later _ P⟩
 
-/-- The base lives below every rank. -/
 instance ownM_base (b : B) : HasRank (Pred.ownM (World.base b : World I B GF)) Rank.zero :=
   ⟨fits_ownM (livesBelow_base _ b)⟩
 
@@ -160,17 +143,14 @@ instance bupd [HasRank P r] : HasRank iprop(|==> P) r := ⟨fits.bupd⟩
 
 /-! ## Instances: ownership of ghost state, lifts, propositions of a given rank -/
 
-/-- Ghost state of rank `s` is observed first at its successor. -/
 instance ownM_point (s : I) (a : GF (Carrier B GF s))
     [e : RankEq (Rank.succ s) t] : HasRank (Pred.ownM (World.point s a)) t :=
   ⟨e.eq ▸ fits_ownM (livesBelow_point (Rank.lt_succ s) a)⟩
 
-/-- The lift of a raw predicate of rank `r` has rank `r`. -/
 instance lift (r : I) (p : Carrier B GF r) : HasRank (NoStepIndex.lift r p) r :=
   ⟨fits_lift r p⟩
 
-/-- A proposition packed with a proof that it fits at `r` has rank `r`: quantifying over all the
-propositions of rank `r`. -/
+/-- For a quantifier over the propositions of rank `r`, packed with their proof of fitting. -/
 instance val (P : {P : IProp I B GF // Fits r P}) : HasRank P.1 r := ⟨P.2⟩
 
 end HasRank

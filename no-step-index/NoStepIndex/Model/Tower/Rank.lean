@@ -3,14 +3,10 @@ import Ordinals.Ordinal.Constructions
 
 /-! # Rank orders
 
-The ranks of the tower of worlds: a well-founded linear order with a maximum, a successor above
-every rank and a least rank (`Rank`). The order is that of the order classes of core Lean
-(`Std.IsLinearOrder`, `Std.LawfulOrderLT`, `Std.LawfulOrderMax`), so the order lemmas of core
-apply (`Std.le_trans`, `Std.lt_irrefl`, `Std.left_le_max`, `Std.max_le_iff`, ...), and a type
-with its own order and maximum (`Nat`, the ordinals) keeps them.
-
-This file derives the laws of the successor and of the least rank that the tower uses, and gives
-the instances for `Nat` and for the ordinals `Ordinals.Ordinal` of any universe. -/
+The ranks of the tower: a well-founded linear order with a maximum, a successor above every rank
+and a least rank (`Rank`), on the order classes of core Lean, so that core's order lemmas apply
+and `Nat` and the ordinals keep their own order. The laws of the successor and of the least rank,
+and the instances for `Nat` and `Ordinals.Ordinal`. -/
 
 namespace NoStepIndex
 
@@ -45,11 +41,9 @@ theorem succ_le_iff : succ a ≤ b ↔ a < b :=
 
 theorem succ_le_succ_iff : succ a ≤ succ b ↔ a ≤ b := succ_le_iff.trans lt_succ_iff
 
-/-- The least rank is neutral on the left of a maximum. -/
 theorem max_zero_left (a : I) : max zero a = a :=
   Std.le_antisymm (Std.max_le_iff.2 ⟨zero_le a, Std.le_refl a⟩) Std.right_le_max
 
-/-- The least rank is neutral on the right of a maximum. -/
 theorem max_zero_right (a : I) : max a zero = a :=
   Std.le_antisymm (Std.max_le_iff.2 ⟨Std.le_refl a, zero_le a⟩) Std.left_le_max
 

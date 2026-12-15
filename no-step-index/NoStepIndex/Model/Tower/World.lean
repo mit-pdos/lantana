@@ -4,29 +4,21 @@ import Iris.Algebra.Updates
 
 /-! # The tower of worlds
 
-Fix a rank order `I : Type u`, a base algebra `B : Type v` (first-order ghost state and the
-physical state) and a constructor `GF : Type (max u v) → Type (max u v)` of resource algebras,
-the higher-order ghost state. By well-founded recursion on the rank `r`,
+Fix a rank order `I`, a base algebra `B` (first-order ghost state and the physical state) and a
+constructor `GF` of resource algebras, the higher-order ghost state. By well-founded recursion on
+the rank `r`,
 
     Hlt r     = B × ((s : {s // s < r}) → GF (Carrier s))
     Carrier r = Hlt r → Prop                                  predicates on the world below r
     World     = B × ((r : I) → GF (Carrier r))
 
-A carrier is a type of RAW predicates on the world below its rank, so the recursion needs no
-algebra structure, and `GF` needs no law (no functor law, no positivity): it is only applied.
-`Carrier` is the only definition by recursion on ranks (`WellFounded.fix`), sealed by the casts
-`toPred` and `ofPred`.
-
-`Hlt B GF r` and `World I B GF` are reducible products, so they are unital resource algebras by
-instance search when `B` and every `GF X` are. The maps between them:
-
-* `proj r : World → Hlt r` forgets the ghost state of the ranks not below `r`;
-* `sect r : Hlt r → World` fills it with units;
-* `glue r h w` takes the base and the ranks below `r` from `h`, the other ranks from `w`;
-
-and the point elements `World.point r a`, `World.ghost f` and `World.base b`. Their laws relate
-them to composition, the core, validity and the order `≼ₒ`; those of `World.base b` are the laws
-of the component of the base (`Component.base`, `Model/Ghost/Base.lean`). -/
+A carrier is a type of raw predicates, so the recursion needs no algebra structure and `GF` no
+law (no functor law, no positivity). `Carrier` is the only definition by recursion on ranks,
+sealed by the casts `toPred` and `ofPred`; `Hlt B GF r` and `World I B GF` are unital resource
+algebras by instance search. `proj r` forgets the ghost state of the ranks not below `r`, `sect r`
+fills it with units, and `glue r h w` takes the base and the ranks below `r` from `h` and the
+others from `w`. Their laws, and those of the point elements (`World.point`, `World.base`),
+relate them to composition, the core, validity and `≼ₒ` (`docs/two-foundations.md` §2). -/
 
 noncomputable section
 
@@ -36,7 +28,6 @@ open ORA (core pcore unit)
 
 universe u v
 
-/-- The core of the unit is the unit. -/
 theorem core_unit {α : Type _} [UORA α] : core (unit : α) = unit := ORA.core_eqv_self _
 
 /-! ## Carriers -/
@@ -58,7 +49,6 @@ def Carrier : I → Type (max u v) :=
 /-- The world below `r`. -/
 abbrev Hlt (r : I) : Type (max u v) := Below B GF r fun s _ => Carrier B GF s
 
-/-- The unfolding of a carrier. -/
 theorem carrier_eq (r : I) : Carrier B GF r = (Hlt B GF r → Prop) :=
   Rank.lt_wf.fix_eq _ r
 
@@ -108,8 +98,6 @@ theorem glue_snd_of_lt (h : Hlt B GF r) (w : World I B GF) {s : I} (hs : s < r) 
 theorem glue_snd_of_not_lt (h : Hlt B GF r) (w : World I B GF) {s : I} (hs : ¬s < r) :
     (glue r h w).2 s = w.2 s := dite_eq_right hs
 
-/-- Two worlds have the same projection below `r` exactly when they agree on the base and on
-the ranks below `r`. -/
 theorem proj_eq_proj_iff :
     proj r w = proj r w' ↔ w.1 = w'.1 ∧ ∀ s, s < r → w.2 s = w'.2 s := by
   constructor
@@ -120,19 +108,16 @@ theorem proj_eq_proj_iff :
   · intro ⟨e₁, e₂⟩
     exact Prod.ext e₁ (funext fun s => e₂ s.1 s.2)
 
-/-- Projections are coherent: agreeing below `r'` implies agreeing below any `r ≤ r'`. -/
 theorem proj_eq_of_le (hr : r ≤ r') (e : proj r' w = proj r' w') : proj r w = proj r w' := by
   rw [proj_eq_proj_iff] at e ⊢
   exact ⟨e.1, fun s hs => e.2 s (Std.lt_of_lt_of_le hs hr)⟩
 
-/-- Gluing a world with its own projection gives it back. -/
 theorem glue_proj (r : I) (w : World I B GF) : glue r (proj r w) w = w := by
   refine Prod.ext rfl (funext fun s => ?_)
   by_cases hs : s < r
   · rw [glue_snd_of_lt _ _ hs]; rfl
   · rw [glue_snd_of_not_lt _ _ hs]
 
-/-- The projection of a glued world is its lower part. -/
 theorem proj_glue (r : I) (h : Hlt B GF r) (w : World I B GF) : proj r (glue r h w) = h :=
   Prod.ext rfl (funext fun s => glue_snd_of_lt h w s.2)
 
@@ -162,11 +147,9 @@ theorem core_snd (w : World I B GF) (r : I) : (core w).2 r = core (w.2 r) := by 
 
 theorem pcore_eq (w : World I B GF) : pcore w = some (core w) := ORA.pcore_eq_core w
 
-/-- The order of worlds is componentwise. -/
 theorem ord_iff : w₁ ≼ₒ w₂ ↔ w₁.1 ≼ₒ w₂.1 ∧ ∀ r, w₁.2 r ≼ₒ w₂.2 r := .rfl
 
 open ORA in
-/-- The unit is below every world. -/
 theorem unit_ord (w : World I B GF) : (unit : World I B GF) ≼ₒ w := IncOrd.inc_ord inc_unit
 
 end World
@@ -185,31 +168,24 @@ def sect (r : I) (h : Hlt B GF r) : World I B GF := glue r h unit
 
 variable {r r' : I} {w w' w₁ w₂ : World I B GF} {h h₁ h₂ : Hlt B GF r}
 
-/-- The section is gluing onto the unit world. -/
 theorem sect_eq_glue (r : I) (h : Hlt B GF r) : sect r h = glue r h unit := rfl
 
 /-! ### Projection -/
 
-/-- Projection commutes with composition. -/
 theorem proj_op (r : I) (w₁ w₂ : World I B GF) : proj r (w₁ • w₂) = proj r w₁ • proj r w₂ := rfl
 
-/-- Projection preserves the unit. -/
 theorem proj_unit (r : I) : proj r (unit : World I B GF) = unit := rfl
 
-/-- Projection commutes with the core. -/
 theorem proj_core (r : I) (w : World I B GF) : proj r (core w) = core (proj r w) := by
   rw [Hlt.core_eq]
   exact Prod.ext (World.core_fst w) (funext fun s => World.core_snd w s.1)
 
-/-- Projection preserves validity. -/
 theorem proj_valid : ✓ w → ✓ proj r w := fun hv => ⟨hv.1, fun s => hv.2 s.1⟩
 
-/-- Projection is monotone for the order. -/
 theorem proj_mono_ord : w₁ ≼ₒ w₂ → proj r w₁ ≼ₒ proj r w₂ := fun ho => ⟨ho.1, fun s => ho.2 s.1⟩
 
 /-! ### Gluing -/
 
-/-- Gluing commutes with composition, in both arguments at once. -/
 theorem glue_op (r : I) (h₁ h₂ : Hlt B GF r) (w₁ w₂ : World I B GF) :
     glue r (h₁ • h₂) (w₁ • w₂) = glue r h₁ w₁ • glue r h₂ w₂ := by
   refine Prod.ext rfl (funext fun s => ?_)
@@ -218,7 +194,6 @@ theorem glue_op (r : I) (h₁ h₂ : Hlt B GF r) (w₁ w₂ : World I B GF) :
   · rw [glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs]; rfl
   · rw [glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs]; rfl
 
-/-- Gluing commutes with the core. -/
 theorem glue_core (r : I) (h : Hlt B GF r) (w : World I B GF) :
     glue r (core h) (core w) = core (glue r h w) := by
   rw [World.core_eq w, World.core_eq (glue r h w), Hlt.core_eq]
@@ -228,8 +203,6 @@ theorem glue_core (r : I) (h : Hlt B GF r) (w : World I B GF) :
   · rw [glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs]
   · rw [glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs]
 
-/-- A glued world is valid exactly when its lower part is, and so is the ghost state it takes
-from the upper world. -/
 theorem glue_valid_iff :
     ✓ glue r h w ↔ ✓ h ∧ ∀ s, ¬s < r → ✓ w.2 s := by
   refine ⟨fun hv => ⟨?_, fun s hs => ?_⟩, fun ⟨hh, hw⟩ => ⟨hh.1, fun s => ?_⟩⟩
@@ -239,21 +212,17 @@ theorem glue_valid_iff :
     · rw [glue_snd_of_lt _ _ hs]; exact hh.2 _
     · rw [glue_snd_of_not_lt _ _ hs]; exact hw s hs
 
-/-- Gluing valid worlds gives a valid world. -/
 theorem glue_valid (hh : ✓ h) (hw : ✓ w) : ✓ glue r h w :=
   glue_valid_iff.mpr ⟨hh, fun s _ => hw.2 s⟩
 
-/-- The lower part of a valid glued world is valid. -/
 theorem valid_of_glue_valid (hv : ✓ glue r h w) : ✓ h := (glue_valid_iff.mp hv).1
 
-/-- Gluing is monotone in both arguments for the order. -/
 theorem glue_mono_ord (hh : h₁ ≼ₒ h₂) (hw : w₁ ≼ₒ w₂) : glue r h₁ w₁ ≼ₒ glue r h₂ w₂ := by
   refine ⟨hh.1, fun s => ?_⟩
   by_cases hs : s < r
   · rw [glue_snd_of_lt _ _ hs, glue_snd_of_lt _ _ hs]; exact hh.2 _
   · rw [glue_snd_of_not_lt _ _ hs, glue_snd_of_not_lt _ _ hs]; exact hw.2 s
 
-/-- Composing a world with a section changes only its part below `r`. -/
 theorem op_sect (r : I) (w : World I B GF) (h : Hlt B GF r) :
     w • sect r h = glue r (proj r w • h) w := by
   conv => lhs; rw [← glue_proj r w]
@@ -261,24 +230,19 @@ theorem op_sect (r : I) (w : World I B GF) (h : Hlt B GF r) :
 
 /-! ### Section -/
 
-/-- The section is a right inverse of the projection. -/
 theorem proj_sect (r : I) (h : Hlt B GF r) : proj r (sect r h) = h := proj_glue r h unit
 
-/-- A world and the section of its projection lie in the same fibre. -/
 theorem proj_sect_proj (r : I) (w : World I B GF) : proj r (sect r (proj r w)) = proj r w :=
   proj_sect r (proj r w)
 
-/-- The section commutes with the core. -/
 theorem sect_core (r : I) (h : Hlt B GF r) : sect r (core h) = core (sect r h) := by
   rw [sect_eq_glue, sect_eq_glue, ← glue_core, core_unit]
 
-/-- The section preserves and reflects validity. -/
 theorem sect_valid_iff : ✓ sect r h ↔ ✓ h :=
   ⟨valid_of_glue_valid, fun hh => glue_valid hh ORA.unit_valid⟩
 
 theorem sect_valid : ✓ h → ✓ sect r h := sect_valid_iff.mpr
 
-/-- The section is monotone for the order. -/
 theorem sect_mono_ord (hh : h₁ ≼ₒ h₂) : sect r h₁ ≼ₒ sect r h₂ :=
   glue_mono_ord hh (ORA.ord_refl _)
 
@@ -313,7 +277,6 @@ theorem point_snd_of_ne {s : I} (hs : s ≠ r) (a : GF (Carrier B GF r)) :
     (point r a).2 s = unit :=
   dite_eq_right fun e => absurd e.symm hs
 
-/-- The points of one rank compose. -/
 theorem point_op (r : I) (a a' : GF (Carrier B GF r)) :
     point r a • point r a' = point r (a • a') := by
   refine Prod.ext ORA.unit_left_id (funext fun s => ?_)
@@ -329,7 +292,6 @@ theorem point_unit (r : I) : point r (unit : GF (Carrier B GF r)) = unit := by
   · subst hs; rw [point_snd_self]; rfl
   · rw [point_snd_of_ne hs]; rfl
 
-/-- The core of a point world is the point world of the core. -/
 theorem point_core (r : I) (a : GF (Carrier B GF r)) : core (point r a) = point r (core a) := by
   rw [core_eq]
   refine Prod.ext core_unit (funext fun s => ?_)
@@ -338,14 +300,12 @@ theorem point_core (r : I) (a : GF (Carrier B GF r)) : core (point r a) = point 
   · subst hs; simp only [point_snd_self]
   · rw [point_snd_of_ne hs, point_snd_of_ne hs]; exact core_unit
 
-/-- A point world is valid exactly when its element is. -/
 theorem point_valid_iff : ✓ point r a ↔ ✓ a := by
   refine ⟨fun hv => point_snd_self r a ▸ hv.2 r, fun ha => ⟨ORA.unit_valid, fun s => ?_⟩⟩
   by_cases hs : s = r
   · subst hs; rw [point_snd_self]; exact ha
   · rw [point_snd_of_ne hs]; exact ORA.unit_valid
 
-/-- Ghost state of rank `r` is invisible below any rank `r'` that is not above `r`. -/
 theorem proj_point_of_not_lt (hr : ¬r < r') (a : GF (Carrier B GF r)) :
     proj r' (point r a) = unit :=
   Prod.ext rfl (funext fun s => point_snd_of_ne (fun (e : s.1 = r) => hr (e ▸ s.2)) a)

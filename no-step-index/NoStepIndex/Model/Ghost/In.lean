@@ -2,15 +2,11 @@ import NoStepIndex.Model.Tower.HasRank
 
 /-! # Components of the ghost state
 
-The ghost state of rank `r` is a component of the world (`Component.point r`; `Component`,
-`Model/Logic/Own.lean`). A library does not choose the ghost state of the world. It asks that its
-own constructor `F` be a component of the constructor `GF` of the world (`GhostIn F GF`): at every
-type of stored propositions, `F X` is a component of `GF X`. Instance search finds a constructor
-in itself and in a product that has it on either side (`GProd`), so a world for several libraries
-is the product of their constructors.
-
-`ownIn r a` owns an element `a` of the component `F` of the ghost state of rank `r`, with the
-laws of `ownOf`, and `ownGhostIn f` a family at all ranks at once. -/
+The ghost state of rank `r` is a component of the world (`Component.point r`). A library asks
+that its constructor `F` be a component of the constructor `GF` of the world (`GhostIn F GF`),
+which instance search finds in a product of constructors (`GProd`). `ownIn r a` owns an element
+of `F` at rank `r`, with the laws of `ownOf`, and `ownGhostIn f` a family at all ranks at once;
+ownership at rank `r` does not fit at `r` (`not_fits_ownIn`). -/
 
 noncomputable section
 
@@ -68,16 +64,13 @@ abbrev ownIn (r : I) (a : F (Carrier B GF r)) : IProp I B GF :=
 
 variable {r s t : I} {a : F (Carrier B GF r)}
 
-/-- A component of the ghost state of rank `s` fits at every rank above `s`. -/
 theorem fits_ownIn (hs : s < r) (a : F (Carrier B GF s)) : Fits r (ownIn s a : IProp I B GF) :=
   fits_ownM (livesBelow_point hs _)
 
-/-- A component of the ghost state of rank `r` does not fit at `r`, unless it is below the
-unit. -/
+/-- Owning a valid element of rank `r` that is not below the unit does not fit at `r`. -/
 theorem not_fits_ownIn (ha : ✓ a) (hu : ¬a ≼ₒ unit) : ¬Fits r (ownIn r a : IProp I B GF) :=
   not_fits_of_point (ownOf_holds_inj ha) fun h => hu (ord_unit_of_ownOf_holds h)
 
-/-- A component of the ghost state of rank `s` is observed first at its successor. -/
 instance HasRank.ownIn (s : I) (a : F (Carrier B GF s)) [e : RankEq (Rank.succ s) t] :
     HasRank (ownIn s a : IProp I B GF) t :=
   HasRank.ownM_point s _
@@ -101,8 +94,6 @@ theorem ghostIn_valid_iff {f : (r : I) → F (Carrier B GF r)} :
   ghost_valid_iff.trans ⟨fun h r => Component.valid_inj_iff.1 (h r),
     fun h r => Component.valid_inj_iff.2 (h r)⟩
 
-/-- A family that differs from `g` only at rank `r`, by the element `a`, is `g` with the point
-of `a`. -/
 theorem ghostIn_eq_op_point {f g : (s : I) → F (Carrier B GF s)} (hr : f r = g r • a)
     (hs : ∀ s, s ≠ r → f s = g s) :
     (ghostIn f : World I B GF) = ghostIn g • point r (Component.inj a) := by
@@ -119,7 +110,6 @@ theorem ghostIn_eq_op_point {f g : (s : I) → F (Carrier B GF s)} (hr : f r = g
     rw [hs s h]
     rfl
 
-/-- A family and a point of rank `r` that are valid together are valid together at `r`. -/
 theorem valid_of_ghostIn_op_point {f : (s : I) → F (Carrier B GF s)}
     (hv : ✓ (ghostIn f • point r (Component.inj a) : World I B GF)) : ✓ (f r • a) := by
   have h' := hv.2 r
@@ -143,7 +133,6 @@ theorem ownGhostIn_valid {f : (s : I) → F (Carrier B GF s)} :
     (ownGhostIn f : IProp I B GF) ⊢ ⌜∀ s, ✓ f s⌝ :=
   (ownM_valid _).trans (pure_mono World.ghostIn_valid_iff.1)
 
-/-- One rank splits off a family. -/
 theorem ownGhostIn_split {f g : (s : I) → F (Carrier B GF s)}
     (hr : f r = g r • a) (hs : ∀ s, s ≠ r → f s = g s) :
     (ownGhostIn f : IProp I B GF) ⊣⊢ ownGhostIn g ∗ ownIn r a := by
@@ -151,12 +140,10 @@ theorem ownGhostIn_split {f g : (s : I) → F (Carrier B GF s)}
   rw [World.ghostIn_eq_op_point hr hs]
   exact ownM_op _ _
 
-/-- A family and an element of rank `r` are valid together at `r`. -/
 theorem ownGhostIn_ownIn_valid {f : (s : I) → F (Carrier B GF s)} :
     (ownGhostIn f ∗ ownIn r a : IProp I B GF) ⊢ ⌜✓ (f r • a)⌝ :=
   (ownM_op _ _).2.trans ((ownM_valid _).trans (pure_mono World.valid_of_ghostIn_op_point))
 
-/-- A family that is the unit from `r` on fits at `r`. -/
 theorem fits_ownGhostIn {f : (s : I) → F (Carrier B GF s)} (hf : ∀ s, ¬s < r → f s = unit) :
     Fits r (ownGhostIn f : IProp I B GF) :=
   fits_ownM (livesBelow_ghost fun s hs => by rw [hf s hs]; exact Component.inj_unit)
