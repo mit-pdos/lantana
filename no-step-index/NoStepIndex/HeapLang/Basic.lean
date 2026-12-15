@@ -1,23 +1,13 @@
-module
-
-public import NoStepIndex.ProgramLogic.Judgment.Core
-public import NoStepIndex.Model.Heap.Heap
-public import Iris.HeapLang.Instances
+import NoStepIndex.ProgramLogic.Judgment.Core
+import NoStepIndex.Model.Heap.Heap
+import Iris.HeapLang.Instances
 
 /-! # HeapLang: the state interpretation and the notation
 
-The program logic instantiated at Iris-Lean's HeapLang (`Iris.HeapLang`: its syntax and notation
-`hl(...)`, its semantics, its evaluation contexts and its `PureExec`/`Atomic` instances are reused
-as they are), over any `PROP` with the heap interface `HeapG PROP Loc (Option Val)`
-(`Model/Heap/Heap.lean`). HeapLang's heap is a finite map from locations to `Option Val` (`none` for
-a freed cell); `heapOf` reads it as a function, and writing one cell is `Heap.set`
-(`heapOf_initHeap_one`). The program interface `heapLangProgramG`: the state interpretation is
-`heapInterp (heapOf σ)` (`stateInterp_eq`), the postcondition of forked threads is `True`.
-Notation: `l ↦ v` for `HeapG.pointsTo l (some v)`, `l ↦{q} v` for
-`HeapG.pointsToFrac l q (some v)` and `l ↦# n` for `HeapG.pointsTo l (some (Val.lit n))`, scoped
-in `NoStepIndex.HeapLangNotation`. -/
-
-@[expose] public noncomputable section
+HeapLang's heap is a finite map from locations to `Option Val` (`none` for a freed cell); `heapOf`
+reads it as a function. The program interface `heapLangProgramG` takes `heapInterp (heapOf σ)` as
+the state interpretation and `True` as the postcondition of forked threads. The notation
+`l ↦ v`, `l ↦{q} v` and `l ↦# n` is scoped in `NoStepIndex.HeapLangNotation`. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -32,7 +22,6 @@ open ToVal (ofVal)
 /-- The heap of a HeapLang state, as a function from locations to optional contents. -/
 def heapOf (σ : State) : Heap Loc (Option Val) := fun l => σ.get? l
 
-/-- Writing one cell is `Heap.set`. -/
 theorem heapOf_initHeap_one (σ : State) (l : Loc) (o : Option Val) :
     heapOf (σ.initHeap l 1 o) = (heapOf σ).set l (some o) := by
   funext l'
@@ -42,6 +31,10 @@ theorem heapOf_initHeap_one (σ : State) (l : Loc) (o : Option Val) :
   by_cases h : l' = l
   · subst h; simp
   · simp [h, Ne.symm h]
+
+theorem heapOf_initHeap_one_self (σ : State) (l : Loc) (o : Option Val) :
+    heapOf (σ.initHeap l 1 o) l = some o := by
+  rw [heapOf_initHeap_one, Heap.set_self]
 
 section programG
 
@@ -53,7 +46,6 @@ instance heapLangProgramG : ProgramG PROP State Val where
   stateInterp σ := HeapG.heapInterp (heapOf σ)
   forkPost _ := iprop(True)
 
-/-- The state interpretation, unfolded. -/
 theorem stateInterp_eq (σ : State) :
     stateInterp (PROP := PROP) σ = HeapG.heapInterp (heapOf σ) := rfl
 
@@ -73,5 +65,3 @@ scoped notation:50 l:50 " ↦# " n:50 => HeapG.pointsTo l (some (HeapLang.Val.li
 end HeapLangNotation
 
 end NoStepIndex
-
-end

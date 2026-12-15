@@ -1,36 +1,21 @@
-module
-
-public import Iris.Algebra.Excl
-public import Iris.ProofMode
-public import NoStepIndex.Model.Ghost.Base
-public import NoStepIndex.Model.Ghost.Labels
+import Iris.Algebra.Excl
+import Iris.ProofMode
+import NoStepIndex.Model.Ghost.Named
+import NoStepIndex.Model.Ghost.Labels
 
 /-! # First-order ghost state with names
 
-The base `B` of the world is first-order ghost state: it holds no proposition, and owning it fits
-at every rank. It has the structure of the ghost state of the ranks. A library asks that its
-algebra be a component of the base (`BaseIn A B`), and the base of a development is the product
-of the algebras of its libraries. With names, the component is the finite maps from ghost names
-to the algebra (`BNamed A`), `ownBaseNamed γ a` owns `a` under the name `γ`, and a fresh name
-is allocated for any valid element (`ownBaseNamed_alloc`).
-
-* *Tokens.* `Tok α` is an exclusive element that holds a value of `α`, and `tok γ a` owns the
-  token of the name `γ`, which holds `a`. A token is allocated at a fresh name (`tok_alloc`), it
-  is exclusive (`tok_exclusive`), and its owner changes its value (`tok_update`). These hold in
-  every base that has the tokens of `α` as a component.
-* *Rank.* A token fits at every rank (`fits_tok`) and has the least rank, `Rank.zero`, for rank
-  inference (`hasRank_tok`), so ghost state of any rank can store it, as a proposition of lower
-  rank. Ghost state at a rank has the rank above it (`HasRank.own`); the base does not.
-* *A base with two components.* `TBase` is the product of the tokens of `Nat` and the tokens of
-  `Bool`. Instance search finds each component, a counter and a flag are allocated at names of
-  their own, and both are updated. -/
-
-@[expose] public noncomputable section
+The base `B` of the world is first-order ghost state (`docs/two-foundations.md` §2): it holds no
+proposition, and owning it fits at every rank. A library asks that its algebra be a component of
+the base (`Component A B`), and with names the component is the finite maps from ghost names to
+the algebra (`BNamed A`). The file tests exclusive tokens in any base that has them, their least
+rank, so that ghost state of any rank can store them, and a base with two components, a counter
+and a flag, found by instance search. -/
 
 noncomputable section
 
 namespace NoStepIndex
-namespace BaseNames
+namespace Ghost.BaseNames
 open Iris Iris.BI Iris.ProofMode ORA
 
 universe w u v
@@ -42,30 +27,25 @@ abbrev Tok (α : Type w) : Type w := Excl (DiscreteO α)
 
 section
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] {α : Type w} [BaseIn (BNamed (Tok α)) B]
+  [∀ X, UCMRA (GF X)] {α : Type w} [Component (BNamed (Tok α)) B]
 
 /-- The token of the name `γ`, which holds `a`. -/
 def tok (γ : GName) (a : α) : IProp I B GF := ownBaseNamed γ (Excl.excl ⟨a⟩ : Tok α)
 
-/-- A token is allocated at a fresh name. -/
 theorem tok_alloc (a : α) : ⊢ (|==> ∃ γ, tok γ a : IProp I B GF) :=
-  ownBaseNamed_alloc (show ✓ (Excl.excl ⟨a⟩ : Tok α) from trivial)
+  ownNamed_alloc fun _ => (show ✓ (Excl.excl ⟨a⟩ : Tok α) from trivial)
 
-/-- A token is exclusive: two tokens of one name are not valid together. -/
 theorem tok_exclusive {γ : GName} {a b : α} : (tok γ a ∗ tok γ b : IProp I B GF) ⊢ False := by
   unfold tok
-  refine ownBaseNamed_op.2.trans (ownBaseNamed_valid.trans (pure_elim' fun h => ?_))
+  refine ownNamed_op.2.trans (ownNamed_valid.trans (pure_elim' fun h => ?_))
   exact absurd h.validN (exclusive0_l (x := (Excl.excl ⟨a⟩ : Tok α)) _)
 
-/-- The owner of a token changes its value. -/
 theorem tok_update {γ : GName} {a : α} (b : α) : (tok γ a : IProp I B GF) ⊢ |==> tok γ b :=
-  ownBaseNamed_update (Update.exclusive (show ✓ (Excl.excl ⟨b⟩ : Tok α) from trivial))
+  ownNamed_update (Update.exclusive (show ✓ (Excl.excl ⟨b⟩ : Tok α) from trivial))
 
-/-- A token fits at every rank. -/
 theorem fits_tok (r : I) (γ : GName) (a : α) : Fits r (tok γ a : IProp I B GF) :=
   fits_ownBaseNamed r γ _
 
-/-- A token has the least rank. -/
 instance hasRank_tok (γ : GName) (a : α) : HasRank (tok γ a : IProp I B GF) Rank.zero :=
   HasRank.ownBaseNamed γ _
 
@@ -82,8 +62,8 @@ end
 /-- A base with two components: the tokens of `Nat`, and the tokens of `Bool`. -/
 abbrev TBase : Type := BNamed (Tok Nat) × BNamed (Tok Bool)
 
-example : BaseIn (BNamed (Tok Nat)) TBase := inferInstance
-example : BaseIn (BNamed (Tok Bool)) TBase := inferInstance
+example : Component (BNamed (Tok Nat)) TBase := inferInstance
+example : Component (BNamed (Tok Bool)) TBase := inferInstance
 
 section
 variable {GF : Type → Type} [∀ X, UCMRA (GF X)]
@@ -118,9 +98,7 @@ example (γ : GName) :
 
 end
 
-end BaseNames
+end Ghost.BaseNames
 end NoStepIndex
-
-end
 
 end

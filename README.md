@@ -255,6 +255,8 @@ their general forms over the interface are named `X_gen`. `docs/port-without-ste
 | `Lantana/ToyMach` | a toy machine with a power thread, two harts and a device per era, whose threads crash together at a power cut and emit events: the language and its fairness assumptions, a state interpretation with a ledger of the threads' bills and their fuel, the base lemmas, the rules for single instructions, and the readings of the system's formulas on traces (`Readings.lean`), all stated over the interface; in `Ranks/`, the verified system, a development at one world: its classes at a world (`AtWorld.lean`), the ranks of its ghost state, each era as a group of the crash registry with the power-on and the power cut on it, the invariants, the two harts, the device and the power thread, its closed world `ToyGF`, and its end-to-end theorem with three safety items and two liveness items (`toy_theorem`, `toy_corollary`); see `docs/toymach.md` |
 | `LantanaTest` | unit tests, the test languages `Events`, `Crash` and `CrashGroup`, the tests of HeapLang and ToyMach, the ranks of a world that is a variable (`Ranks.lean`), axiom checks, and the tests of the two foundations (`Foundations/`: a route by ranks alone, a route by knowledge alone to a closed theorem at the flat model, and their meeting on the tower; the reentrant callback at both models, with its liveness and its safety) |
 
+`no-step-index/` is a separate package, a separation logic with no step index: see [its README](no-step-index/README.md).
+
 ## Case studies (`Lantana/HeapLang/Examples`)
 
 All are proved; the clients have end-to-end corollaries through the adequacy theorems.

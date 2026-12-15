@@ -1,33 +1,18 @@
-module
-
-public import Iris.BI
+import Iris.BI
 
 /-! # Upward-closed predicates without step-indices
 
-`Pred M` is the index-free analogue of Iris-Lean's uniform predicates `UPred M`
-(`Iris/Algebra/UPred.lean`, `Iris/Instances/UPred/Instance.lean`): a predicate on the valid
-elements of a unital ordered resource algebra `M`, closed upwards in the (non-indexed) order
-`≼ₒ`. Validity is the non-indexed `✓` throughout.
-
-Rather than a predicate on a subtype of valid elements, a `Pred M` is a predicate `holds` on all
-of `M` that holds only at valid elements (`holds_valid`). This keeps statements in the model free
-of dependent validity proofs.
-
-This file defines the connectives, the basic update and ownership, the `BIBase` and `BUpd`
-instances, and one characterization lemma per connective (`Pred.pure_holds`,
-`Pred.sep_holds`, ...). Later files reason in the model only through these lemmas. The laws of
-the logic are in `NoStepIndex/Model/Logic/Instance.lean` and `NoStepIndex/Model/Logic/Own.lean`.
-
-The later modality is interpreted as `True` (as in `Iris/Instances/Classical/Instance.lean`,
-Rocq: `bi_later_mixin_True`). In a logic without step-indices, `▷ P := P` would make the law
-`later_false_impl_sExists` of the `BI` interface false. -/
-
-@[expose] public noncomputable section
+`Pred M`, the index-free analogue of Iris-Lean's uniform predicates `UPred M`: a predicate on a
+unital ordered resource algebra `M` that holds only at valid elements (`holds_valid`), so that
+statements in the model carry no proofs of validity, and is closed upwards in `≼ₒ`. The file
+defines the connectives, the basic update and ownership, and one characterization lemma per
+connective (`Pred.sep_holds`, ...), through which later files reason in the model. The later
+modality is `True`: with `▷ P := P` the law `later_false_impl_sExists` of the `BI` interface
+would be false. -/
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
 
-/-- Equal elements are related by the (reflexive) order of a unital algebra. -/
 theorem ord_of_eq {M : Type _} [UORA M] {a b : M} (h : a = b) : a ≼ₒ b := h ▸ ord_refl a
 
 /-- Upward-closed predicates on the valid elements of `M`. -/
@@ -43,7 +28,6 @@ namespace Pred
 
 variable {M : Type _} [UORA M]
 
-/-- Two predicates are equal if they hold at the same elements. -/
 @[ext]
 theorem ext {P Q : Pred M} (h : ∀ x, P.holds x ↔ Q.holds x) : P = Q := by
   cases P; cases Q
@@ -78,8 +62,7 @@ protected def or (P Q : Pred M) : Pred M where
     | .inl h, hxy, hy => .inl (P.mono h hxy hy)
     | .inr h, hxy, hy => .inr (Q.mono h hxy hy)
 
-/-- Implication: at every element above `x`, `P` implies `Q`. (The elements above `x` at which
-`P` holds are valid, so they range over valid elements.) -/
+/-- Implication: at every element above `x`, `P` implies `Q`. -/
 protected def imp (P Q : Pred M) : Pred M where
   holds x := ✓ x ∧ ∀ y, x ≼ₒ y → P.holds y → Q.holds y
   holds_valid h := h.1
@@ -137,11 +120,9 @@ protected def bupd (P : Pred M) : Pred M where
   holds_valid h := h.1
   mono h hxy hy := ⟨hy, fun f hf => h.2 f (valid_of_ord (op_mono_left_ord f hxy) hf)⟩
 
-end Pred
-
 /-! ## The instances of the interfaces -/
 
-instance {M : Type _} [UORA M] : BIBase (Pred M) where
+instance : BIBase (Pred M) where
   Entails := Pred.Entails
   emp := Pred.emp
   pure := Pred.pure
@@ -155,98 +136,72 @@ instance {M : Type _} [UORA M] : BIBase (Pred M) where
   persistently := Pred.persistently
   later := Pred.later
 
-instance {M : Type _} [UORA M] : BUpd (Pred M) := ⟨Pred.bupd⟩
+instance : BUpd (Pred M) := ⟨Pred.bupd⟩
 
 /-! ## Characterization of the connectives -/
 
-namespace Pred
-
-variable {M : Type _} [UORA M]
-
-/-- Entailment in the model. -/
 theorem entails_iff {P Q : Pred M} : (P ⊢ Q) ↔ ∀ x, P.holds x → Q.holds x := .rfl
 
-/-- Bi-entailment in the model. -/
 theorem bientails_iff {P Q : Pred M} : (P ⊣⊢ Q) ↔ ∀ x, P.holds x ↔ Q.holds x :=
   ⟨fun h x => ⟨h.1 x, h.2 x⟩, fun h => ⟨fun x => (h x).1, fun x => (h x).2⟩⟩
 
-/-- The pure embedding `⌜φ⌝` holds at the valid elements, if `φ` holds. -/
 theorem pure_holds {φ : Prop} {x : M} : (iprop(⌜φ⌝) : Pred M).holds x ↔ φ ∧ ✓ x := .rfl
 
-/-- `True` holds at the valid elements. -/
 theorem true_holds {x : M} : (iprop(True) : Pred M).holds x ↔ ✓ x :=
   ⟨fun h => h.2, fun h => ⟨trivial, h⟩⟩
 
-/-- `False` holds nowhere. -/
 theorem false_holds {x : M} : ¬ (iprop(False) : Pred M).holds x := fun h => h.1
 
-/-- `ownM a` holds at the valid elements above `a`. -/
 theorem ownM_holds {a x : M} : (ownM a).holds x ↔ ✓ x ∧ a ≼ₒ x := .rfl
 
-/-- `emp` holds at the valid elements above the unit. -/
 theorem emp_holds {x : M} : (iprop(emp) : Pred M).holds x ↔ ✓ x ∧ unit ≼ₒ x := .rfl
 
-/-- Conjunction in the model. -/
 theorem and_holds {P Q : Pred M} {x : M} :
     (iprop(P ∧ Q) : Pred M).holds x ↔ P.holds x ∧ Q.holds x := .rfl
 
-/-- Disjunction in the model. -/
 theorem or_holds {P Q : Pred M} {x : M} :
     (iprop(P ∨ Q) : Pred M).holds x ↔ P.holds x ∨ Q.holds x := .rfl
 
-/-- Implication in the model: `P → Q` holds at a valid `x` if `P` implies `Q` above `x`. -/
 theorem imp_holds {P Q : Pred M} {x : M} :
     (iprop(P → Q) : Pred M).holds x ↔ ✓ x ∧ ∀ y, x ≼ₒ y → P.holds y → Q.holds y := .rfl
 
-/-- Universal quantification over a set of predicates, in the model. -/
 theorem sForall_holds {Ψ : Pred M → Prop} {x : M} :
     (sForall Ψ : Pred M).holds x ↔ ✓ x ∧ ∀ p, Ψ p → p.holds x := .rfl
 
-/-- Existential quantification over a set of predicates, in the model. -/
 theorem sExists_holds {Ψ : Pred M → Prop} {x : M} :
     (sExists Ψ : Pred M).holds x ↔ ∃ p, Ψ p ∧ p.holds x := .rfl
 
-/-- Universal quantification over a type, in the model. -/
 theorem forall_holds {α : Sort _} {Ψ : α → Pred M} {x : M} :
     (iprop(∀ a, Ψ a) : Pred M).holds x ↔ ✓ x ∧ ∀ a, (Ψ a).holds x :=
   ⟨fun ⟨hx, h⟩ => ⟨hx, fun a => h _ ⟨a, rfl⟩⟩,
    fun ⟨hx, h⟩ => ⟨hx, fun _ ⟨a, ha⟩ => by subst ha; exact h a⟩⟩
 
-/-- Existential quantification over a type, in the model. -/
 theorem exists_holds {α : Sort _} {Ψ : α → Pred M} {x : M} :
     (iprop(∃ a, Ψ a) : Pred M).holds x ↔ ∃ a, (Ψ a).holds x :=
   ⟨fun ⟨_, ⟨a, ha⟩, h⟩ => ⟨a, by subst ha; exact h⟩, fun ⟨a, h⟩ => ⟨_, ⟨a, rfl⟩, h⟩⟩
 
-/-- Separating conjunction in the model. -/
 theorem sep_holds {P Q : Pred M} {x : M} :
     (iprop(P ∗ Q) : Pred M).holds x ↔
       ✓ x ∧ ∃ x1 x2 : M, x1 • x2 ≼ₒ x ∧ P.holds x1 ∧ Q.holds x2 := .rfl
 
-/-- Separating implication in the model. -/
 theorem wand_holds {P Q : Pred M} {x : M} :
     (iprop(P -∗ Q) : Pred M).holds x ↔
       ✓ x ∧ ∀ y, ✓ (x • y) → P.holds y → Q.holds (x • y) := .rfl
 
-/-- The persistence modality in the model: `P` holds at the core. -/
 theorem persistently_holds {P : Pred M} {x : M} :
     (iprop(<pers> P) : Pred M).holds x ↔ ✓ x ∧ P.holds (core x) := .rfl
 
-/-- The affinity modality in the model. -/
 theorem affinely_holds {P : Pred M} {x : M} :
     (iprop(<affine> P) : Pred M).holds x ↔ unit ≼ₒ x ∧ P.holds x :=
   ⟨fun h => ⟨h.1.2, h.2⟩, fun h => ⟨⟨P.holds_valid h.2, h.1⟩, h.2⟩⟩
 
-/-- The intuitionistic modality in the model. -/
 theorem intuitionistically_holds {P : Pred M} {x : M} :
     (iprop(□ P) : Pred M).holds x ↔ ✓ x ∧ unit ≼ₒ x ∧ P.holds (core x) :=
   ⟨fun h => ⟨h.1.1, h.1.2, h.2.2⟩, fun h => ⟨⟨h.1, h.2.1⟩, h.1, h.2.2⟩⟩
 
-/-- The later modality is `True`. -/
 theorem later_holds {P : Pred M} {x : M} : (iprop(▷ P) : Pred M).holds x ↔ ✓ x :=
   true_holds
 
-/-- The basic update in the model: every frame compatible with `x` is compatible with some
-element satisfying `P`. -/
 theorem bupd_holds {P : Pred M} {x : M} :
     (iprop(|==> P) : Pred M).holds x ↔
       ✓ x ∧ ∀ f, ✓ (x • f) → ∃ x', ✓ (x' • f) ∧ P.holds x' := .rfl
@@ -254,5 +209,3 @@ theorem bupd_holds {P : Pred M} {x : M} :
 end Pred
 
 end NoStepIndex
-
-end

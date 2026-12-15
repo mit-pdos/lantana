@@ -9,16 +9,17 @@ open Lean
 The axioms of the package. Usage, from the package directory, on a built tree:
 `lake env lean scripts/Axioms.lean`.
 
-It prints the axioms declared in a module of the package (none), and the axioms that the closed
-theorems and the main theorems of the model depend on (`propext`, `Classical.choice`,
-`Quot.sound`), with any other one and the theorem that uses it. A closed theorem is one whose
-name has a component containing `safe`, `adequacy` or `soundness`: the statements about
-executions, which use the rules of the logic. The main theorems of the model are the ones of
-`mainTheorems`, by their full names: ghost state and what a rank stores, what is known and its
-characterization by robust knowledge, saved propositions, invariants as an instance of ghost
-state in the tower and on a flat world, and the heap and tokens as components of the base, which
-the pattern does not find (`fupd_soundness` is in both). A name of that list that is not a
-constant is an error of this file.
+It fails (an error, so a nonzero exit status) when an axiom is declared in a module of the package,
+when a declaration of the package uses `sorryAx` (a `sorry`), and when any declaration of the
+package depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`: every
+constant declared in a module of the package is a root of the search, so no theorem is left out
+by its name.
+
+Two lists are printed for the reader, and both are part of that search. A closed theorem is one
+whose name has a component containing `safe`, `adequacy` or `soundness`: statements about
+executions. The main theorems are those of `mainTheorems`, by their full names: the list of the
+section "Main theorems" of the package's `README.md`, which `scripts/check-all.sh` compares with
+this one. A name of the list that is not a constant is an error of this file.
 -/
 
 /-- The constant `n` is declared in a module of the package. -/
@@ -33,52 +34,118 @@ def closedName (n : Name) : Bool :=
   (s.splitOn "safe").length > 1 || (s.splitOn "adequacy").length > 1
     || (s.splitOn "soundness").length > 1
 
-/-- The main theorems of the model, by their full names (a name literal that is not a constant
-does not elaborate). -/
+/-- The main theorems, by their full names (a name literal that is not a constant does not
+elaborate). -/
 def mainTheorems : Array Name := #[
-  -- ghost state: ownership, components, names, labels (`Model/Ghost/`)
-  ``NoStepIndex.own_alloc, ``NoStepIndex.ownIn_updV, ``NoStepIndex.not_fits_ownIn,
-  ``NoStepIndex.ownBaseNamed_alloc, ``NoStepIndex.dec_native, ``NoStepIndex.storable_iff,
-  -- what is known, at a cut, and its characterization by robust knowledge (`Model/Knowledge/`)
+  -- ownership through a component and under a name (`Model/Logic/Own.lean`)
+  ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updV,
+  -- ghost state, labels and saved propositions (`Model/Ghost/`)
+  ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.dec_native, ``NoStepIndex.storable_iff,
+  ``NoStepIndex.savedProp_alloc, ``NoStepIndex.savedProp_agree, ``NoStepIndex.savedPred_agree,
+  -- invariants over any registry: a pure update keeps its resource, allocation open
+  -- (`Model/Inv/FUpd.lean`, `Model/Inv/Invariants.lean`)
+  ``NoStepIndex.fupd_pure_keep, ``NoStepIndex.inv_alloc_open,
+  -- invariants: in the tower and on a flat world (`Model/InvTower/`, `Model/Inv/Flat.lean`)
+  ``NoStepIndex.instRegistry, ``NoStepIndex.fupd_soundness, ``NoStepIndex.fits_fupd,
+  ``NoStepIndex.Flat.instRegistry,
+  -- the heap, a component of the base (`Model/Heap/HeapTower.lean`)
+  ``NoStepIndex.instHeapG,
+  -- what is known, at a cut, its characterization, along a well-founded order, and in the logic
+  -- (`Model/Knowledge/`)
   ``NoStepIndex.Lattice.known_consistent, ``NoStepIndex.Lattice.known_coind,
   ``NoStepIndex.Lattice.same_known, ``NoStepIndex.Lattice.knownAt_consistent,
   ``NoStepIndex.Lattice.knownAmong_generated, ``NoStepIndex.Lattice.knownAmong_le_known,
-  ``NoStepIndex.known_elim, ``NoStepIndex.known_coind,
-  -- saved propositions and predicates (`Model/Saved/`)
-  ``NoStepIndex.savedProp_alloc, ``NoStepIndex.savedProp_agree, ``NoStepIndex.savedPred_agree,
-  -- invariants, an instance of ghost state in the tower (`Model/InvTower/`)
-  ``NoStepIndex.instRegistry, ``NoStepIndex.fupd_soundness, ``NoStepIndex.fits_fupd,
-  -- invariants on a flat world (`Model/Inv/Flat.lean`)
-  ``NoStepIndex.Flat.instRegistry,
-  -- where the two foundations meet (`Model/Combined/`)
+  ``NoStepIndex.Lattice.knownStrat_consistent,
+  -- where the two foundations meet (`Model/Combined/Support.lean`)
   ``NoStepIndex.fits_known, ``NoStepIndex.fits_knownAt, ``NoStepIndex.same_on_support,
   ``NoStepIndex.two_routes,
-  -- the heap and tokens, components of the base (`Model/Heap/`, `Model/Tokens/`)
-  ``NoStepIndex.instHeapG, ``NoStepIndex.instTokenG]
+  -- the closing of a call specification, and of two that call each other
+  -- (`ProgramLogic/Judgment/Call.lean`)
+  ``NoStepIndex.CallSpec.pwp_close, ``NoStepIndex.CallSpec.pwp_close_union,
+  -- monotonicity in the interface under a persistent proposition
+  -- (`ProgramLogic/Judgment/World.lean`)
+  ``NoStepIndex.gwp_mono_iface_persistent,
+  -- the link with a hidden library (`ProgramLogic/Judgment/Link.lean`)
+  ``NoStepIndex.CallSpec.pwp_close_frame, ``NoStepIndex.CallSpec.pwp_link,
+  -- the rule of consequence of a known claim, coinduction for a family, validity from a guarded
+  -- step over a smaller world (`ProgramLogic/Knowledge/Claims.lean`)
+  ``NoStepIndex.Claims.known_consequence, ``NoStepIndex.Claims.known_coind_map,
+  ``NoStepIndex.Claims.valid_of_subWorld,
+  -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
+  ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subWorld,
+  ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,
+  -- the replacement of the knowledge in a predicate (`ProgramLogic/Knowledge/Replacement.lean`)
+  ``NoStepIndex.Moves.wand, ``NoStepIndex.Moves.comp, ``NoStepIndex.Claims.withdraw,
+  ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Global.positive,
+  -- the formula language (`ProgramLogic/Formula/`)
+  ``NoStepIndex.Formula.Level.fits_eval, ``NoStepIndex.Formula.Level.reduce,
+  ``NoStepIndex.Formula.Level.read_call, ``NoStepIndex.Formula.Level.run,
+  ``NoStepIndex.Formula.Level.subWorld, ``NoStepIndex.Formula.Encoded.execute,
+  ``NoStepIndex.Formula.Encoded.inv_acc, ``NoStepIndex.Formula.Level.withdraw,
+  ``NoStepIndex.Formula.Level.deposit, ``NoStepIndex.Formula.Level.Above.import_plain,
+  -- its limits (`Examples/ProgramLogic/Formula/`)
+  ``NoStepIndex.Formula.PlainNotKnown.not_known_of_plain,
+  ``NoStepIndex.Formula.PlainNotKnown.not_negative_elim_plain,
+  ``NoStepIndex.Formula.PlainNotKnown.not_known_wand_of_plain_wand,
+  ``NoStepIndex.Formula.PlainNotKnownTask.plain_entails_iff,
+  ``NoStepIndex.Formula.PlainNotKnownTask.not_known_of_plain,
+  ``NoStepIndex.Formula.PlainNotKnownTask.not_isTask_of_closedWp,
+  ``NoStepIndex.Formula.PlainNotKnownTask.ne_plain,
+  ``NoStepIndex.Formula.PlainNotKnownTask.ne_valid,
+  ``NoStepIndex.Formula.NoSameRankImport.not_subWorld_top,
+  ``NoStepIndex.Formula.NoRewriteUnderHandle.equal_reading_distinct_tags,
+  -- the import without the guard (`Examples/ProgramLogic/Knowledge/UnguardedImport.lean`)
+  ``NoStepIndex.Knowledge.UnguardedImport.not_unguarded,
+  -- closing a licence asks less than including it above
+  -- (`Examples/ProgramLogic/Knowledge/LinkBoundary.lean`)
+  ``NoStepIndex.Knowledge.LinkBoundary.not_runSpec_le]
+
+/-- The axioms that the constants `roots` depend on, in one traversal of what they use. -/
+def axiomsOf (env : Environment) (roots : Array Name) : NameSet := Id.run do
+  let mut seen : NameSet := {}
+  let mut axioms : NameSet := {}
+  let mut todo := roots
+  while !todo.isEmpty do
+    let n := todo.back!
+    todo := todo.pop
+    if seen.contains n then continue
+    seen := seen.insert n
+    if let some ci := env.find? n then
+      if ci matches .axiomInfo _ then axioms := axioms.insert n
+      for m in ci.getUsedConstantsAsSet.toList do
+        unless seen.contains m do todo := todo.push m
+  return axioms
 
 run_cmd do
   let env ← getEnv
   let mut declared : Array Name := #[]
+  let mut sorried : Array Name := #[]
   let mut closed : Array Name := #[]
-  let mut total : Nat := 0
+  let mut roots : Array Name := #[]
   for (n, ci) in env.constants.map₁.toList do
     if isPkg env n then
-      total := total + 1
+      roots := roots.push n
+      if ci.getUsedConstantsAsSet.contains ``sorryAx then sorried := sorried.push n
       match ci with
       | .axiomInfo _ => declared := declared.push n
       | .thmInfo _ => if closedName n && !n.isInternal then closed := closed.push n
       | _ => pure ()
-  logInfo m!"constants of the package: {total}"
   logInfo m!"axioms declared in the package: {declared}"
-  let mut used : NameSet := {}
+  logInfo m!"declarations that use sorryAx: {sorried}"
+  let std := [``propext, ``Classical.choice, ``Quot.sound]
+  let used := axiomsOf env roots
   let mut bad : Array (Name × Name) := #[]
-  for n in closed ++ mainTheorems do
-    let axs ← Lean.collectAxioms n
-    for a in axs do
-      used := used.insert a
-      if a != ``propext && a != ``Classical.choice && a != ``Quot.sound then
-        bad := bad.push (n, a)
-  logInfo m!"closed theorems checked: {closed.size}"
-  logInfo m!"main theorems checked: {mainTheorems.size}"
+  unless used.toList.all std.contains do
+    -- name the declarations: one search for each root, only when the check fails
+    for n in roots do
+      for a in ← Lean.collectAxioms n do
+        unless std.contains a do bad := bad.push (n, a)
+  for n in mainTheorems do
+    unless roots.contains n do logError m!"a main theorem that is not of the package: {n}"
+  logInfo m!"declarations checked: {roots.size}, of them {closed.size} closed theorems and \
+    {mainTheorems.size} main theorems"
   logInfo m!"axioms they depend on: {used.toList}"
   logInfo m!"dependencies outside propext, Classical.choice, Quot.sound: {bad}"
+  unless declared.isEmpty do logError m!"axioms declared in the package: {declared}"
+  unless sorried.isEmpty do logError m!"declarations that use sorryAx: {sorried}"
+  unless bad.isEmpty do logError m!"axioms outside propext, Classical.choice, Quot.sound: {bad}"

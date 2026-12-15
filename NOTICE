@@ -56,3 +56,21 @@ Iris-Lean reads:
 Iris-Lean — Copyright (c) 2022–2026 The Iris-Lean Contributors.
 Prior per-file copyright notices are preserved in this repository's git history (tag `copyright-notices`).
 ------------------------------------------------------------------------------
+
+==============================================================================
+CRIS-lean
+
+The formula library of the prototype `no-step-index/`
+(`NoStepIndex/ProgramLogic/Formula/`) follows the pattern of an extensible
+syntax of CRIS-lean, https://github.com/snu-sf/CRIS-lean (commit ab32103):
+the fragments of a signature, the membership of a fragment in a signature,
+the algebras of the fragments and the local reduction law follow
+CRIS/CRIS/Lib/SAT.lean, and the open codes of the binder types follow
+CRIS/CRIS/IrisSystem/SProp.lean. The definitions are written for a single
+formula type interpreted at a rank of Lantana; no file is copied. CRIS-lean
+is licensed under the Apache License, Version 2.0, with the following notice.
+
+------------------------------------------------------------------------------
+Copyright (c) 2026 Software Foundations Lab. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+------------------------------------------------------------------------------

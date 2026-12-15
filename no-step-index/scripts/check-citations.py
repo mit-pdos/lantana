@@ -2,26 +2,35 @@
 # Copyright (c) The Lantana-Lean Contributors
 # Released under Apache 2.0 license as described in the file LICENSE.
 #
-# Check the citations of declarations in the comments of the package NoStepIndex.
+# Check the citations of declarations and paths in the comments of the package NoStepIndex, or in
+# documents.
 #
 # Every backquoted span of a comment (docstring, module docstring, block or line comment) of a
-# file under NoStepIndex/ that is one identifier containing `_` or `.` is looked up among
+# Lean file of the package (NoStepIndex.lean and the files under NoStepIndex/), or of a Markdown
+# file, that is one identifier containing `_` or `.` is looked up among
 #   * the constants of `import NoStepIndex` (the package and the imported modules of its
 #     dependencies), from `lake env lean --run scripts/AllNames.lean`;
 #   * the declarations found in the sources of ../.lake/packages (dependencies' modules that the
-#     package does not import), with the Rocq names that Iris-Lean records (`@[rocq_alias n]`);
+#     package does not import);
 #   * the syntax keywords of those sources and of the toolchain (tactics such as `hl_norm`).
 # A citation matches a declaration when its components are the last components of the
-# declaration's name (so `Fits.mono` matches `NoStepIndex.Fits.mono`), or of a namespace (spans
-# that are no citation, such as file names and `x.1`, are skipped: NOT_CITATION). A citation that matches
-# nothing is printed, as `file:line: name`, and marked `[Lantana]` when it names a declaration of
-# the enclosing repository's Lantana sources (../Lantana, ../LantanaTest), which comparison tables
-# cite on purpose. The exit status is 1 when anything is printed.
+# declaration's name (so `Fits.mono` matches `NoStepIndex.Fits.mono`), or of a namespace. Spans
+# that are no citation, such as file names and `x.1`, are skipped (NOT_CITATION). A citation that
+# matches nothing is printed, as `file:line: name`.
+#
+# A backquoted span that is a path (it contains `/`, or ends in the extension of a file) names a
+# file or a directory: relative to NoStepIndex/, to the package, to the repository or to the source
+# root of a dependency; a path with a directory may also be the end of a path under NoStepIndex/
+# (`Formula/Client.lean`), and a file name alone the name of a file under NoStepIndex/, scripts/
+# or ../docs/. A Rocq source (`.v`) and a path of another repository (EXTERNAL) are skipped. A path
+# that names nothing is printed in the same way. Fenced code blocks are not read. The exit status
+# is 1 when anything is printed.
 #
 # Usage, from the package directory, on a built tree:
 #   python3 scripts/check-citations.py [--names FILE] [PATH ...]
 # where FILE is a saved output of scripts/AllNames.lean (otherwise it is run), and the PATHs, if
-# given, are the files to check instead of NoStepIndex/ (a Markdown file is checked whole).
+# given, are the files to check instead of the Lean files of the package (a Markdown file is
+# checked whole).
 import pathlib
 import re
 import subprocess
@@ -29,13 +38,22 @@ import sys
 
 ROOT = pathlib.Path("NoStepIndex")
 PACKAGES = pathlib.Path("../.lake/packages")
-LANTANA = [pathlib.Path("../Lantana"), pathlib.Path("../LantanaTest")]
+# The source roots of the dependencies: every directory of ../.lake/packages, or of one of them,
+# that holds a lakefile.
+DEP_ROOTS = sorted(d for d in list(PACKAGES.glob("*")) + list(PACKAGES.glob("*/*")) if d.is_dir()
+                   and any((d / f).exists() for f in ("lakefile.toml", "lakefile.lean")))
+# Paths are resolved from these directories, in this order.
+PATH_ROOTS = [ROOT, pathlib.Path("."), pathlib.Path("..")] + DEP_ROOTS
+# Paths of other repositories, cited with their URL: CRIS-lean (see the repository's NOTICE).
+EXTERNAL = ("CRIS/",)
 
 IDENT = re.compile(r"\.?[^\W\d][\w'!?]*(?:\.(?:[^\W\d][\w'!?]*|\d+))*")
 # Spans that are no citation: a file name; a subscripted letter of mathematics (`C_R`, `e_n`); a
 # projection of a local variable (`x.1`, `C.iface`, `C'.spec`); a fragment of names (`_sub`).
 NOT_CITATION = re.compile(r"\.(?:lean|v|md|py|sh|toml|json|olean|ilean)$|^[^\W\d_]'?_[^\W_]{1,2}$"
                           r"|^[^\W\d_][\d']*\.|^_")
+PATH = re.compile(r"[\w.\-]+(?:/[\w.\-]+)*/?")
+FILE = re.compile(r"\.(?:lean|v|md|py|sh|toml|json|txt|zip)$")
 DECL = re.compile(
     r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe|nonrec|scoped)"
     r"\s+)*(?:def|theorem|lemma|abbrev|instance|class(?:\s+inductive)?|structure|inductive|opaque"
@@ -45,7 +63,6 @@ SECTION = re.compile(r"^\s*(?:noncomputable\s+)?section\b")
 END = re.compile(r"^\s*end\b(?:\s+(\S+))?")
 CTOR = re.compile(r"^\s*\|\s*([^\W\d][\w'!?]*)")
 FIELD = re.compile(r"^\s+([^\W\d][\w'!?]*)\s*(?:\{[^}]*\}\s*|\([^)]*\)\s*|\[[^\]]*\]\s*)*:")
-ALIAS = re.compile(r"rocq_alias\s+([^\s\],]+)")  # Iris-Lean's record of a Rocq name
 KEYWORD = re.compile(r"\"([^\W\d][\w'!?]*)\"")
 SYNTAX_LINE = re.compile(r"^\s*(?:@\[[^\]]*\]\s*)*(?:scoped\s+|local\s+)?"
                          r"(?:syntax|macro|elab|notation|infix[lr]?|prefix|postfix|declare_syntax_cat"
@@ -94,15 +111,45 @@ def comments(text):
     return out
 
 
+FENCE = re.compile(r"^[ \t]*```.*?^[ \t]*```[ \t]*$", re.S | re.M)
+
+
+def spans(body):
+    """The backquoted spans of a text. A fenced code block is code, not citations: it is blanked
+    first (the lines stay), so that its backquotes do not pair with those of the text."""
+    return re.finditer(r"`([^`]+)`", FENCE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), body))
+
+
 def citations(path):
     """The backquoted identifiers with `_` or `.` in the comments of a Lean file, or in the whole
     of a Markdown file."""
     text = path.read_text(encoding="utf-8")
     for start, body in [(1, text)] if path.suffix == ".md" else comments(text):
-        for m in re.finditer(r"`([^`]+)`", body):
+        for m in spans(body):
             s = m.group(1)
             if IDENT.fullmatch(s) and ("_" in s or "." in s) and not NOT_CITATION.search(s):
                 yield start + body.count("\n", 0, m.start()), s
+
+
+def paths(path):
+    """The backquoted paths in the comments of a Lean file, or in the whole of a Markdown file."""
+    text = path.read_text(encoding="utf-8")
+    for start, body in [(1, text)] if path.suffix == ".md" else comments(text):
+        for m in spans(body):
+            s = m.group(1)
+            if PATH.fullmatch(s) and ("/" in s or FILE.search(s)) and not s.endswith(".v") \
+                    and not s.startswith(EXTERNAL):
+                yield start + body.count("\n", 0, m.start()), s
+
+
+def path_exists(s, own_files, file_names):
+    """Whether a backquoted path names a file or a directory (see the header)."""
+    s = s.removeprefix("./")
+    if "/" not in s:
+        return s in file_names
+    if any((r / s).exists() for r in PATH_ROOTS):
+        return True
+    return any(f == s.rstrip("/") or f.endswith("/" + s.rstrip("/")) for f in own_files)
 
 
 def source_decls(paths):
@@ -133,8 +180,6 @@ def source_decls(paths):
                     names.add(last)
                 elif last and (m := CTOR.match(ln) or FIELD.match(ln)):
                     names.add(last + "." + m.group(1))
-                for a in ALIAS.findall(ln):
-                    names.add("Rocq." + a)
                 if SYNTAX_LINE.match(ln):
                     keywords.update(KEYWORD.findall(ln))
     return names, keywords
@@ -164,19 +209,20 @@ def main():
     pkg, pkg_kw = source_decls([PACKAGES])
     sysroot = subprocess.run(["lean", "--print-prefix"], capture_output=True, text=True).stdout
     _, core_kw = source_decls([pathlib.Path(sysroot.strip()) / "src" / "lean"])
-    lantana, _ = source_decls(LANTANA)
     own, own_kw = source_decls([ROOT])
     known = segments(env | pkg | own) | pkg_kw | core_kw | own_kw
-    known_lantana = segments(lantana)
+    own_files = {f.relative_to(ROOT).as_posix() for f in ROOT.rglob("*")}
+    file_names = {f.name for d in (ROOT, pathlib.Path("scripts"), pathlib.Path("../docs"))
+                  for f in d.rglob("*")} | {f.name for f in pathlib.Path(".").iterdir()}
     bad = 0
-    files = [pathlib.Path(a) for a in args] or sorted(ROOT.rglob("*.lean"))
+    files = ([pathlib.Path(a) for a in args]
+             or sorted(ROOT.rglob("*.lean")) + [ROOT.with_suffix(".lean")])
     for f in files:
-        for line, s in citations(f):
-            name = s.lstrip(".").removeprefix("_root_.")
-            if name in known:
-                continue
-            tag = " [Lantana]" if name in known_lantana else ""
-            print(f"{f}:{line}: {s}{tag}")
+        found = [(line, s) for line, s in citations(f)
+                 if s.lstrip(".").removeprefix("_root_.") not in known]
+        found += [(line, s) for line, s in paths(f) if not path_exists(s, own_files, file_names)]
+        for line, s in sorted(found):
+            print(f"{f}:{line}: {s}")
             bad += 1
     print(f"citations: {bad} not found", file=sys.stderr)
     sys.exit(1 if bad else 0)

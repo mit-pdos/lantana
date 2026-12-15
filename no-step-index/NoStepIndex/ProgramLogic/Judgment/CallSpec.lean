@@ -1,44 +1,27 @@
-module
-
-public import NoStepIndex.ProgramLogic.Judgment.Iface
+import NoStepIndex.ProgramLogic.Judgment.Core
 
 /-! # Call specifications
 
-A *call specification* (`CallSpec`) is the specification of the operations of a component in the
-usual form of a specification of calls: a predicate on the call and its postcondition, which may
-mention weakest preconditions (callbacks) through a family `W`. Its interface `C.iface` closes it
-under evaluation contexts (`CallSpec.iface`, `CallSpec.iface_eq`, `CallSpec.iface_intro`); that
-interface is composable (`CallSpec.composable_iface`) and has no operation at a value
-(`CallSpec.notValue_iface`).
-
-The algebra: the empty specification and unions, whose interfaces are the empty interface and
-the unions of the interfaces (`CallSpec.iface_empty`, `CallSpec.iface_union`, and the
-containments `CallSpec.iface_le_union_left`, …, and `CallSpec.iface_le_of_spec`); *first-order*
-specifications, which take no callback (`CallSpec.FirstOrder`); and specifications that *frame
-persistent propositions* (`CallSpec.PersFrame`, so their interfaces do,
-`CallSpec.persFrame_iface`). The rule of a call is in `NoStepIndex/ProgramLogic/Judgment/Call.lean`;
-linking a call specification in `NoStepIndex/ProgramLogic/Judgment/Link.lean`. -/
-
-@[expose] public noncomputable section
+A call specification (`CallSpec`) specifies the operations that a program uses without implementing
+them, in the usual form of a specification of calls; it may mention weakest preconditions
+(callbacks) through a family `W`. A step of the weakest precondition
+(`ProgramLogic/Judgment/Judgment.lean`) is a step of the program or a call of its call specification
+(`CallSpec.call`): a call in an evaluation context, which continues at the returned value in that
+context. Call specifications are ordered by inclusion of their calls, with a least one `∅` and
+unions; a family over tokens (`CallSpec.family`) is the form of the licence of a knowledge
+(`Claims.runSpec`). The rule of a call is in `ProgramLogic/Judgment/Call.lean`. See
+`docs/consistent-knowledge.md` §2.2. -/
 
 namespace NoStepIndex
-open Iris BI Iris.ProofMode Registry BigSepL
-open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
+open Iris BI Iris.ProofMode
+open Iris.ProgramLogic Iris.ProgramLogic.Language
 open ToVal (ofVal)
-
-section
-
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K]
-variable {Expr State Obs Val : Type _} [Language Expr State Obs Val] [ProgramG PROP State Val]
 
 /-! ## Call specifications -/
 
-/-- A *call specification*: the specification of the operations of a component in the usual
-form of a specification of calls. `C W E e Q` says that the expression `e` is a call of an
-operation at the mask `E`, that its precondition holds, and that it returns values that satisfy
-`Q`. The family `W` gives the weakest preconditions that the specification mentions (a callback
-handed to the component is `W` at the configuration of the callback). -/
+/-- A call specification: `spec W E e Q` says that `e` is a call of an operation at the mask `E`,
+that its precondition holds, and that it returns values that satisfy `Q`. The family `W` gives the
+weakest preconditions that it mentions (a callback is `W` at the configuration of the callback). -/
 structure CallSpec (PROP : Type _) [BI PROP] (Nm Expr Val : Type _)
     {State Obs : Type _} [Language Expr State Obs Val] where
   /-- The specification. -/
@@ -55,100 +38,9 @@ structure CallSpec (PROP : Type _) [BI PROP] (Nm Expr Val : Type _)
 
 namespace CallSpec
 
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The postcondition of a call may be weakened. -/
-theorem mono_post (C : CallSpec PROP Nm Expr Val)
-    {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Q Q' : Val → PROP}
-    (h : ∀ v, Q v ⊢ Q' v) : C.spec W E e Q ⊢ C.spec W E e Q' :=
-  (sep_emp.2.trans (sep_mono_right
-    (forall_intro fun v => wand_intro (emp_sep.1.trans (h v))))).trans (C.wand W E e Q Q')
+variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _} [Language Expr State Obs Val]
 
-/-- The interface of a call specification: an operation is a call in an evaluation context,
-which continues with the returned value in that context. -/
-def iface (C : CallSpec PROP Nm Expr Val) : Iface PROP Nm Expr Val where
-  op W a := iprop(∃ (ctx : Expr → Expr) (e : Expr), ⌜Context ctx ∧ a.2.1 = ctx e⌝ ∗
-    C.spec W a.1 e (fun v => W (a.1, ctx (ofVal v), a.2.2)))
-  mono := by
-    intro W W' h a
-    refine exists_mono fun ctx => exists_mono fun e => sep_mono_right ?_
-    exact (C.mono h _ _ _).trans (C.mono_post fun v => h _)
-
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The interface of a call specification, at a configuration. -/
-theorem iface_eq (C : CallSpec PROP Nm Expr Val) {W : NSet Nm × Expr × (Val → PROP) → PROP}
-    {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
-    C.iface W (E, e, Φ) = iprop(∃ (ctx : Expr → Expr) (e' : Expr), ⌜Context ctx ∧ e = ctx e'⌝ ∗
-      C.spec W E e' (fun v => W (E, ctx (ofVal v), Φ))) :=
-  rfl
-
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The interface of a call specification has no operation at a value: a call is not a
-value. -/
-instance notValue_iface (C : CallSpec PROP Nm Expr Val) : C.iface.NotValue where
-  not_value W E v Φ := by
-    rw [iface_eq]
-    iintro ⟨%ctx, %e, %h, H⟩
-    obtain ⟨hctx, he⟩ := h
-    icases C.not_value _ _ _ _ $$ H with %hnv
-    have := hctx.toVal_eq_none_fill hnv
-    rw [← he, toVal_coe] at this
-    exact nomatch this
-
-omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- The interface of a call specification is composable. -/
-instance composable_iface (C : CallSpec PROP Nm Expr Val) : C.iface.Composable where
-  ctx_frame ctx hctx F W E e Ψ Φ := by
-    rw [iface_eq, iface_eq]
-    iintro ⟨⟨%ctx₁, %e₁, %h, H⟩, HF⟩
-    obtain ⟨hctx₁, rfl⟩ := h
-    iexists (fun x => ctx (ctx₁ x)), e₁
-    isplitr
-    · ipureintro; exact ⟨context_comp hctx hctx₁, rfl⟩
-    iapply C.mono (W := W) (fun _ => or_intro_r)
-    iapply C.wand
-    isplitl [H]
-    · iexact H
-    · iintro %v Hv
-      ileft
-      iexists ctx₁ (ofVal v)
-      isplitr
-      · ipureintro; rfl
-      isplitl [Hv]
-      · iexact Hv
-      · iexact HF
-  mask_mono W hW E E' e Φ hE := by
-    rw [iface_eq, iface_eq]
-    exact exists_mono fun _ => exists_mono fun e' => sep_mono_right
-      ((C.mask_mono W E E' e' _ hE).trans (C.mono_post fun _ => hW _ _ _ _ hE))
-
-variable {C : CallSpec PROP Nm Expr Val} {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
-
-omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
-/-- A call at the top of the expression, continuing at the returned value, is an operation of
-the interface of the call specification. -/
-theorem iface_intro {W : NSet Nm × Expr × (Val → PROP) → PROP} :
-    C.spec W E e (fun v => W (E, ofVal v, Φ)) ⊢ C.iface W (E, e, Φ) := by
-  rw [iface_eq]
-  iintro H
-  iexists (fun x => x), e
-  isplitr
-  · ipureintro; exact ⟨instContext_id, rfl⟩
-  · iexact H
-
-end CallSpec
-
-end
-
-/-! ## The algebra of call specifications -/
-
-namespace CallSpec
-
-section algebra
-
-variable {PROP : Type _} [BI PROP] {Nm Expr State Obs Val : Type _}
-  [Language Expr State Obs Val]
-
-/-- The empty call specification: no call. -/
+/-- The call specification with no call. A program verified against it is closed. -/
 instance : EmptyCollection (CallSpec PROP Nm Expr Val) :=
   ⟨{ spec := fun _ _ _ _ => iprop(False)
      mono := fun _ _ _ _ _ _ => .rfl
@@ -156,142 +48,188 @@ instance : EmptyCollection (CallSpec PROP Nm Expr Val) :=
      not_value := fun _ _ _ _ => false_elim
      mask_mono := fun _ _ _ _ _ _ => .rfl }⟩
 
-/-- The union of two call specifications: the calls of both, a call of the union satisfying
-the specification of one of them. -/
+/-- The union of two call specifications: the calls of both. A program that uses two components
+is verified against the union of their specifications. -/
 instance : Union (CallSpec PROP Nm Expr Val) :=
-  ⟨fun C₁ C₂ =>
-    { spec := fun W E e Q => iprop(C₁.spec W E e Q ∨ C₂.spec W E e Q)
-      mono := fun _ _ h E e Q => or_mono (C₁.mono h E e Q) (C₂.mono h E e Q)
-      wand := fun W E e Q Q' =>
-        sep_or_right.1.trans (or_mono (C₁.wand W E e Q Q') (C₂.wand W E e Q Q'))
-      not_value := fun W E e Q => or_elim (C₁.not_value W E e Q) (C₂.not_value W E e Q)
-      mask_mono := fun W E E' e Q h =>
-        or_mono (C₁.mask_mono W E E' e Q h) (C₂.mask_mono W E E' e Q h) }⟩
+  ⟨fun C C' =>
+    { spec W E e Q := iprop(C.spec W E e Q ∨ C'.spec W E e Q)
+      mono _ _ hW E e Q := or_mono (C.mono hW E e Q) (C'.mono hW E e Q)
+      wand W E e Q Q' := sep_or_right.1.trans (or_mono (C.wand W E e Q Q') (C'.wand W E e Q Q'))
+      not_value W E e Q := or_elim (C.not_value W E e Q) (C'.not_value W E e Q)
+      mask_mono W E E' e Q hE := or_mono (C.mask_mono W E E' e Q hE) (C'.mask_mono W E E' e Q hE) }⟩
 
-variable {C C₁ C₂ : CallSpec PROP Nm Expr Val} {W : NSet Nm × Expr × (Val → PROP) → PROP}
-  {E : NSet Nm} {e : Expr} {Q : Val → PROP}
+/-- The order on call specifications: `C ≤ C'` when every call of `C` is one of `C'`. -/
+instance : LE (CallSpec PROP Nm Expr Val) :=
+  ⟨fun C C' => ∀ W E e Q, C.spec W E e Q ⊢ C'.spec W E e Q⟩
 
-/-- The empty call specification holds of no call. -/
-theorem empty_spec : (∅ : CallSpec PROP Nm Expr Val).spec W E e Q = iprop(False) :=
+section order
+
+variable {C C' J : CallSpec PROP Nm Expr Val}
+
+theorem le_refl (C : CallSpec PROP Nm Expr Val) : C ≤ C :=
+  fun _ _ _ _ => .rfl
+
+theorem le_trans (h : C ≤ C') (h' : C' ≤ J) : C ≤ J :=
+  fun W E e Q => (h W E e Q).trans (h' W E e Q)
+
+theorem empty_le (C : CallSpec PROP Nm Expr Val) : ∅ ≤ C :=
+  fun _ _ _ _ => false_elim
+
+theorem le_union_left : C ≤ C ∪ C' :=
+  fun _ _ _ _ => or_intro_l
+
+theorem le_union_right : C' ≤ C ∪ C' :=
+  fun _ _ _ _ => or_intro_r
+
+theorem union_le (h : C ≤ J) (h' : C' ≤ J) : C ∪ C' ≤ J :=
+  fun W E e Q => or_elim (h W E e Q) (h' W E e Q)
+
+end order
+
+theorem mono_post (C : CallSpec PROP Nm Expr Val)
+    {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Q Q' : Val → PROP}
+    (h : ∀ v, Q v ⊢ Q' v) : C.spec W E e Q ⊢ C.spec W E e Q' :=
+  (sep_emp.2.trans (sep_mono_right
+    (forall_intro fun v => wand_intro (emp_sep.1.trans (h v))))).trans (C.wand W E e Q Q')
+
+/-! ## Call specifications given by triples -/
+
+/-- The call specification given by a family of triples: for an index `a`, a call of `e a`, which
+is not a value, at a mask that contains `M a`, from the precondition `P a`, returns values that
+satisfy `Φ a`. An `abbrev`, so that the proof mode sees through `spec`. -/
+abbrev triples {A : Type _} (P : A → PROP) (e : A → Expr) (M : A → NSet Nm) (Φ : A → Val → PROP) :
+    CallSpec PROP Nm Expr Val where
+  spec _ E e' Q := iprop(∃ a, P a ∗ ⌜e a = e' ∧ NSet.Subset (M a) E ∧ toVal e' = none⌝ ∗
+    ∀ v, Φ a v -∗ Q v)
+  mono _ _ _ _ _ _ := .rfl
+  wand _ _ _ _ _ := by
+    iintro ⟨⟨%a, HP, Hh, HΦ⟩, HQ⟩
+    iexists a
+    isplitl [HP]
+    · iexact HP
+    isplitl [Hh]
+    · iexact Hh
+    · iintro %v Hv
+      iapply HQ
+      iapply HΦ
+      iexact Hv
+  not_value _ _ _ _ := exists_elim fun _ =>
+    sep_elim_right.trans (sep_elim_left.trans (pure_mono fun h => h.2.2))
+  mask_mono _ _ _ _ _ hE := exists_mono fun _ =>
+    sep_mono_right (sep_mono_left (pure_mono fun h => ⟨h.1, h.2.1.trans hE, h.2.2⟩))
+
+/-! ## Calls -/
+
+/-- A call of `C`: the configuration is a call in an evaluation context, which continues with the
+returned value in that context, in the family `W`. -/
+def call (C : CallSpec PROP Nm Expr Val) (W : NSet Nm × Expr × (Val → PROP) → PROP) :
+    NSet Nm × Expr × (Val → PROP) → PROP
+  | (E, e, Φ) => iprop(∃ (ctx : Expr → Expr) (e' : Expr), ⌜Context ctx ∧ e = ctx e'⌝ ∗
+      C.spec W E e' (fun v => W (E, ctx (ofVal v), Φ)))
+
+section call
+
+variable {C : CallSpec PROP Nm Expr Val} {W : NSet Nm × Expr × (Val → PROP) → PROP}
+  {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
+
+theorem call_eq :
+    C.call W (E, e, Φ) = iprop(∃ (ctx : Expr → Expr) (e' : Expr), ⌜Context ctx ∧ e = ctx e'⌝ ∗
+      C.spec W E e' (fun v => W (E, ctx (ofVal v), Φ))) :=
   rfl
 
-/-- A call of the union of two call specifications satisfies one of them. -/
-theorem union_spec : (C₁ ∪ C₂).spec W E e Q = iprop(C₁.spec W E e Q ∨ C₂.spec W E e Q) :=
-  rfl
+theorem call_monotone (C : CallSpec PROP Nm Expr Val) : Lattice.Monotone C.call := by
+  rintro W W' h ⟨E, e, Φ⟩
+  exact exists_mono fun _ => exists_mono fun _ => sep_mono_right
+    ((C.mono h _ _ _).trans (C.mono_post fun _ => h _))
 
-/-- The interface of the empty call specification is the empty interface. -/
-theorem iface_empty {a : NSet Nm × Expr × (Val → PROP)} :
-    (∅ : CallSpec PROP Nm Expr Val).iface W a ⊣⊢ (∅ : Iface PROP Nm Expr Val) W a :=
-  ⟨exists_elim fun _ => exists_elim fun _ => sep_false.1, false_elim⟩
+theorem call_le {C' : CallSpec PROP Nm Expr Val} (h : C ≤ C')
+    (a : NSet Nm × Expr × (Val → PROP)) : C.call W a ⊢ C'.call W a := by
+  obtain ⟨E, e, Φ⟩ := a
+  exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (h _ _ _ _)
 
-/-- The interface of the union of two call specifications is the union of their interfaces. -/
-theorem iface_union {a : NSet Nm × Expr × (Val → PROP)} :
-    (C₁ ∪ C₂).iface W a ⊣⊢ (C₁.iface ∪ C₂.iface) W a :=
-  (exists_congr fun _ => (exists_congr fun _ => sep_or_left).trans or_exists).trans or_exists
+theorem empty_call (a : NSet Nm × Expr × (Val → PROP)) :
+    (∅ : CallSpec PROP Nm Expr Val).call W a ⊢ False := by
+  obtain ⟨E, e, Φ⟩ := a
+  exact exists_elim fun _ => exists_elim fun _ => sep_comm.1.trans (wand_elim false_elim)
 
-/-- The interface of the empty call specification is below the empty interface. -/
-theorem iface_empty_le : (∅ : CallSpec PROP Nm Expr Val).iface ≤ ∅ :=
-  fun _ _ => iface_empty.1
+theorem union_call {C' : CallSpec PROP Nm Expr Val} (a : NSet Nm × Expr × (Val → PROP)) :
+    (C ∪ C').call W a ⊣⊢ iprop(C.call W a ∨ C'.call W a) := by
+  obtain ⟨E, e, Φ⟩ := a
+  refine ⟨?_, or_elim (call_le le_union_left _) (call_le le_union_right _)⟩
+  rw [call_eq, call_eq, call_eq]
+  refine exists_elim fun ctx => exists_elim fun e' => sep_or_left.1.trans (or_mono ?_ ?_) <;>
+  · iintro H
+    iexists ctx, e'
+    iexact H
 
-/-- The interface of a union of call specifications is below the union of the interfaces. -/
-theorem iface_union_le : (C₁ ∪ C₂).iface ≤ C₁.iface ∪ C₂.iface :=
-  fun _ _ => iface_union.1
+theorem call_intro : C.spec W E e (fun v => W (E, ofVal v, Φ)) ⊢ C.call W (E, e, Φ) := by
+  rw [call_eq]
+  iintro H
+  iexists (fun x => x), e
+  isplitr
+  · ipureintro; exact ⟨context_id, rfl⟩
+  · iexact H
 
-/-- The union of the interfaces of two call specifications is below the interface of their
-union. -/
-theorem union_iface_le : C₁.iface ∪ C₂.iface ≤ (C₁ ∪ C₂).iface :=
-  fun _ _ => iface_union.2
+theorem call_not_value [BIAffine PROP] {v : Val} : C.call W (E, ofVal v, Φ) ⊢ False := by
+  rw [call_eq]
+  iintro ⟨%ctx, %e, %h, H⟩
+  obtain ⟨hctx, he⟩ := h
+  icases C.not_value _ _ _ _ $$ H with %hnv
+  have := hctx.toVal_eq_none_fill hnv
+  rw [← he, toVal_coe] at this
+  exact nomatch this
 
-/-- The interface of a call specification is contained in the interface of a union with it, on
-the left. -/
-theorem iface_le_union_left : C₁.iface ≤ (C₁ ∪ C₂).iface :=
-  Iface.le_trans Iface.le_union_left union_iface_le
+/-- A call under an evaluation context, at a larger mask, with a frame `F`, into a larger family
+(`hmono`), when each continuation with the frame is carried to the continuation in the context
+(`hW`): the case of a call in bind and weakening, as `wpPre_bind` is that of a step of the program.
+-/
+theorem call_bind [BIAffine PROP] (ctx : Expr → Expr) [hctx : Context ctx] {E' : NSet Nm}
+    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {F : PROP}
+    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E', ctx e₂, Φ))
+    (hmono : ∀ a, W a ⊢ W' a) :
+    C.call W (E, e, Ψ) ∗ F ⊢ C.call W' (E', ctx e, Φ) := by
+  rw [call_eq, call_eq]
+  iintro ⟨⟨%ctx₁, %e₁, %h, H⟩, HF⟩
+  obtain ⟨hctx₁, rfl⟩ := h
+  iexists (fun x => ctx (ctx₁ x)), e₁
+  isplitr
+  · ipureintro; exact ⟨context_comp hctx hctx₁, rfl⟩
+  iapply C.wand
+  isplitl [H]
+  · iapply C.mono hmono
+    iapply C.mask_mono _ _ _ _ _ hE
+    iexact H
+  · iintro %v Hv
+    iapply hW
+    isplitl [Hv]
+    · iexact Hv
+    · iexact HF
 
-/-- The interface of a call specification is contained in the interface of a union with it, on
-the right. -/
-theorem iface_le_union_right : C₂.iface ≤ (C₁ ∪ C₂).iface :=
-  Iface.le_trans Iface.le_union_right union_iface_le
+end call
 
-/-- The interface of a call specification is contained in the interface of another whose
-specification holds of every call of the first. -/
-theorem iface_le_of_spec {C₁ C₂ : CallSpec PROP Nm Expr Val}
-    (h : ∀ W E e Q, C₁.spec W E e Q ⊢ C₂.spec W E e Q) : C₁.iface ≤ C₂.iface :=
-  fun _ _ => exists_mono fun _ => exists_mono fun _ => sep_mono_right (h _ _ _ _)
+/-! ## Families of call specifications over tokens -/
 
-/-- An interface contained in the union of the interfaces of two call specifications is
-contained in the interface of their union. -/
-instance sub_iface_union {J : Iface PROP Nm Expr Val} [h : Iface.Sub J (C₁.iface ∪ C₂.iface)] :
-    Iface.Sub J (C₁ ∪ C₂).iface :=
-  ⟨Iface.le_trans h.le union_iface_le⟩
+section family
 
-/-- The interface of the union of two call specifications is contained in an interface that
-contains the union of their interfaces. -/
-instance iface_union_sub {J : Iface PROP Nm Expr Val} [h : Iface.Sub (C₁.iface ∪ C₂.iface) J] :
-    Iface.Sub (C₁ ∪ C₂).iface J :=
-  ⟨Iface.le_trans iface_union_le h.le⟩
+variable {H : Type _}
 
-/-- A *first-order* call specification: it does not read the family of weakest preconditions,
-so it takes no callback. -/
-class FirstOrder (C : CallSpec PROP Nm Expr Val) : Prop where
-  /-- The specification holds at every family once it holds at one. -/
-  indep : ∀ (W W' : NSet Nm × Expr × (Val → PROP) → PROP) E e Q, C.spec W E e Q ⊢ C.spec W' E e Q
+/-- The call specification of a family over tokens: a call of `C h` for some `h` whose token `tok h`
+is given. The instances `h : H` are first-order data. -/
+def family (tok : H → PROP) (C : H → CallSpec PROP Nm Expr Val) : CallSpec PROP Nm Expr Val where
+  spec W E e Q := iprop(∃ h, tok h ∗ (C h).spec W E e Q)
+  mono _ _ hW E e Q := exists_mono fun h => sep_mono_right ((C h).mono hW E e Q)
+  wand W E e Q Q' := sep_exists_right.1.trans <| exists_mono fun h =>
+    sep_assoc.1.trans (sep_mono_right ((C h).wand W E e Q Q'))
+  not_value W E e Q := exists_elim fun h =>
+    (sep_mono_right ((C h).not_value W E e Q)).trans sep_elim_right
+  mask_mono W E E' e Q hE := exists_mono fun h => sep_mono_right ((C h).mask_mono W E E' e Q hE)
 
-/-- The empty call specification is first order. -/
-instance firstOrder_empty : (∅ : CallSpec PROP Nm Expr Val).FirstOrder :=
-  ⟨fun _ _ _ _ _ => .rfl⟩
+theorem family_mono {tok tok' : H → PROP} {C : H → CallSpec PROP Nm Expr Val}
+    (h : ∀ i, tok i ⊢ tok' i) : family tok C ≤ family tok' C :=
+  fun _ _ _ _ => exists_mono fun i => sep_mono_left (h i)
 
-/-- The union of two first-order call specifications is first order. -/
-instance firstOrder_union [h₁ : C₁.FirstOrder] [h₂ : C₂.FirstOrder] : (C₁ ∪ C₂).FirstOrder :=
-  ⟨fun W W' E e Q => or_mono (h₁.indep W W' E e Q) (h₂.indep W W' E e Q)⟩
-
-/-- A call specification *frames persistent propositions* when a persistent proposition may be
-framed into the family of weakest preconditions that it mentions. The postcondition needs no
-clause: `C.wand` weakens it, with a copy of the proposition. Then the interface of the
-specification frames persistent propositions (`persFrame_iface`, `Iface.PersFrame`). The empty
-specification, unions and first-order specifications frame them. -/
-class PersFrame (C : CallSpec PROP Nm Expr Val) : Prop where
-  /-- A persistent proposition is framed into the weakest preconditions of a call. -/
-  pers_frame : ∀ (P : PROP) [Persistent P] (W : NSet Nm × Expr × (Val → PROP) → PROP) E e Q,
-    P ∗ C.spec W E e Q ⊢ C.spec (fun a => iprop(P ∗ W a)) E e Q
-
-/-- The empty call specification frames persistent propositions. -/
-instance persFrame_empty : (∅ : CallSpec PROP Nm Expr Val).PersFrame :=
-  ⟨fun _ _ _ _ _ _ => sep_false.1⟩
-
-/-- The union of two call specifications that frame persistent propositions frames them. -/
-instance persFrame_union [h₁ : C₁.PersFrame] [h₂ : C₂.PersFrame] : (C₁ ∪ C₂).PersFrame :=
-  ⟨fun P _ W E e Q =>
-    sep_or_left.1.trans (or_mono (h₁.pers_frame P W E e Q) (h₂.pers_frame P W E e Q))⟩
-
-/-- A first-order call specification frames persistent propositions (in an affine logic): it
-does not read the family, so the proposition is dropped. -/
-instance (priority := low) persFrame_of_firstOrder [BIAffine PROP] [h : C.FirstOrder] :
-    C.PersFrame :=
-  ⟨fun _ _ W E e Q => sep_elim_right.trans (h.indep W _ E e Q)⟩
-
-/-- The interface of a call specification that frames persistent propositions frames them: the
-proposition is framed into the weakest preconditions of the call by `PersFrame.pers_frame`, and a
-copy of it into the continuation of the caller, in the postcondition, by `C.wand`. -/
-instance persFrame_iface [hC : C.PersFrame] : C.iface.PersFrame :=
-  ⟨fun P _ W a => sep_exists_left.1.trans <| exists_mono fun _ => sep_exists_left.1.trans <|
-    exists_mono fun e => sep_left_comm.1.trans <| sep_mono_right <|
-      (sep_mono_left persistent_sep_dup_mp).trans <| sep_assoc.1.trans <|
-        (sep_mono_right (hC.pers_frame P W a.1 e _)).trans <| sep_comm.1.trans <|
-          (sep_mono_right (forall_intro fun _ => wand_intro .rfl)).trans (C.wand _ _ _ _ _)⟩
-
-/-- Instance search through the interfaces of unions of call specifications, in both
-positions, and through unions of interfaces. -/
-example {C₃ : CallSpec PROP Nm Expr Val} :
-    Iface.Sub C₂.iface (C₁ ∪ (C₂ ∪ C₃)).iface ∧
-      Iface.Sub (C₁ ∪ C₃).iface (C₁.iface ∪ (C₂.iface ∪ C₃.iface)) ∧
-      Iface.Sub (C₃ ∪ C₁).iface ((C₁ ∪ C₂) ∪ C₃).iface ∧
-      Iface.Sub (C₁.iface ∪ C₂.iface) (C₁ ∪ C₂).iface :=
-  ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩
-
-end algebra
+end family
 
 end CallSpec
 
 end NoStepIndex
-
-end
