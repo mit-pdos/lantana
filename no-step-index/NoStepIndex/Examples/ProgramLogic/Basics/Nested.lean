@@ -3,26 +3,13 @@ import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 /-! # Nested invariants and a weakest precondition inside an invariant
 
 Ranks on programs (`docs/two-foundations.md` §2), in the proof mode, with the invariants of the
-tower, for any world that has them as a component (`[InvIn GF U]`;
-`Model/InvTower/Invariants.lean`, `Model/InvTower/Below.lean`,
-`ProgramLogic/Ranks/WeakestPre.lean`).
+tower for any world that has them (`[InvIn GF U]`). Nested invariants with no rank written, at
+`Nat` and across the limit rank `ω`; a weakest precondition, and a masked update, stored in a
+one-shot invariant over the names below a lower rank and reused below a higher one.
 
-* **Nested invariants.** Allocate `invP N P`, then `invP M (invP N P ∗ Q)`; open the outer
-  invariant, take the inner handle out, open the inner one, use `P`, close both. The rank of
-  each body is found by instance search: no rank is written for either invariant. At
-  `I := Nat`, and at `I := Ordinals.Ordinal.{0}` with an inner body of the limit rank `ω` (an
-  existential over a family of unbounded finite ranks, ranked by one manual instance).
-* **A weakest precondition inside an invariant**, generic over the language. The body
-  `pwp (below a) (dec D) ∅ ⊥ (below a) e Φ ∨ tok`, with an exclusive token `tok` of the base
-  algebra, is a one-shot store of a weakest precondition over the names below a lower rank `a`.
-  Its rank is found by `HasRank.pwp`, from the rank of the program parameters
-  (`ProgramRank`) and the mask below `a` (`MaskBelow`). Over the names below a higher rank `b`,
-  give the token, open the invariant, take the weakest precondition out, close, and reuse it over
-  the names below `b`. The same for a stored masked update over the names below `a`.
-* **The predicativity boundary.** The rank found for a weakest precondition over the names below
-  `b` is at least `b`, so an invariant storing it has its names at a rank not below `b`: a weakest
-  precondition over the names below `b` cannot open it (the side condition of `invP_acc` over the
-  names below `b` is false). -/
+The witness of a limit, the predicativity boundary for programs: the rank found for a weakest
+precondition over the names below `b` is at least `b`, so a weakest precondition over the names
+below `b` cannot open an invariant that stores one (the last examples of the third section). -/
 
 noncomputable section
 
@@ -39,15 +26,12 @@ variable {B : Type} {GF : Type → Type}
   [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [UCMRA B]
   {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF}
 
-/-- The rank found for the outer body `invP N P ∗ Q` is `Rank.succ 2`, that is `3`: the inner
-handle has the rank `Rank.succ 2` of a handle of a body of rank `2`, and the maximum of two equal
-ranks is simplified. -/
+/-- The rank found for the outer body `invP N P ∗ Q` is `Rank.succ 2`, that is `3`. -/
 example (N : Name → Prop) (P Q : IProp Nat B GF) [HasRank P 2] [HasRank Q 3] :
     HasRank (iprop(invP N P ∗ Q)) 3 := inferInstance
 
-/-- Nested invariants: allocate `invP N P` and `invP M (invP N P ∗ Q)` over the names below `5`,
-open the outer one, open the inner one, use `P`, close both. The two namespaces may overlap: the
-invariants have different ranks (`2` and `3`), so their names are disjoint. -/
+/-- Nested invariants over the names below `5`. The two namespaces may overlap: the invariants
+have different ranks (`2` and `3`), so their names are disjoint. -/
 example (N M : Name → Prop) (hN : NSet.Infinite N)
     (hM : NSet.Infinite M) (P Q R : IProp Nat B GF) [HasRank P 2]
     [HasRank Q 3] :
@@ -57,23 +41,19 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
   imod invP_alloc (D := D) (P := iprop(invP N P ∗ Q)) hM (nspace_subset_below (by decide))
     $$ [HQ] with #Ho
   · iframe Hi HQ
-  -- open the outer invariant, at the mask `below 5`
   imod invP_acc (D := D) (nspace_subset_below (by decide)) (nspace_subset_below (by decide)) $$ Ho
     with ⟨⟨#Hi', HQ⟩, Hclose⟩
-  -- open the inner invariant, at the mask `below 5` minus the outer invariant's names
   imod invP_acc (D := D) (nspace_subset_below (by decide))
     (nspace_subset_below_diff (by decide) (by decide)) $$ Hi' with ⟨HP, Hclose'⟩
-  -- use the body `P` itself
   icases Huse $$ HP with ⟨HP, HR⟩
-  -- close the inner, then the outer invariant
   imod Hclose' $$ HP
   imod Hclose $$ [HQ]
   · iframe Hi HQ
   imodintro
   iexact HR
 
-/-- The bound variable of a binder may occur in the namespace of a handle: the rank found,
-`Rank.succ 2`, does not depend on it. -/
+/-- The bound variable of a binder may occur in the namespace of a handle: the rank found does
+not depend on it. -/
 example (P : IProp Nat B GF) [HasRank P 2] :
     HasRank (iprop(∀ i : Name, invP (· = i) P)) 3 := inferInstance
 
@@ -87,8 +67,8 @@ variable {B : Type v} {GF : Type (max 1 v) → Type (max 1 v)}
   [∀ X, UCMRA (GF X)] {U : Type (max 1 v) → Type (max 1 v)} [InvIn GF U] [UCMRA B]
   {D : (r : Ordinal.{0}) → U (Carrier B GF r) → IProp Ordinal.{0} B GF}
 
-/-- The flag of rank `n`: the enabled token of the name `0` at rank `n`, owned in the ghost state
-of invariants of rank `n`. The flags have finite, unbounded ranks. -/
+/-- The flag of rank `n`: the enabled token of the name `0` at rank `n`. The flags have finite,
+unbounded ranks. -/
 abbrev flag (n : Nat) : IProp Ordinal.{0} B GF :=
   ownIn (F := Over U RegF) (ofNat n) (Slots.single 0 Cell.en)
 
@@ -97,21 +77,17 @@ scoped instance hasRank_exists_flag :
     HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ω :=
   ⟨Fits.exists fun n => HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n))⟩
 
-/-- The ranks found: the inner handle has rank `Rank.succ ω`, and the outer body
-`invP N (∃ n, flag n) ∗ Q`, with `Q` of rank `2`, has rank `max (Rank.succ ω) 2`. -/
+/-- The inner handle has rank `Rank.succ ω`, the outer body `max (Rank.succ ω) 2`. -/
 example (N : Name → Prop) (Q : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     HasRank (iprop(invP N (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ∗ Q))
       (max (Rank.succ ω) 2) :=
   inferInstance
 
-/-- `2 < ω < Rank.succ ω`. -/
 private theorem two_lt_succ_omega : (2 : Ordinal.{0}) < Rank.succ ω :=
   Std.lt_trans (ofNat_lt_omega 2) (Rank.lt_succ ω)
 
-/-- Nested invariants across a limit rank, over the names below `Rank.succ (Rank.succ ω)`: the inner
-invariant has rank `ω`, the outer one rank `max (Rank.succ ω) 2`. The mask is the set of
-the names of rank in `[ω, Rank.succ (Rank.succ ω))`: the flags (enabled tokens of names of finite
-rank) are outside it, so the premise is consistent with the enabled tokens of the mask. -/
+/-- Nested invariants across a limit rank. The mask holds the names of rank in
+`[ω, Rank.succ (Rank.succ ω))`, so the flags, of finite rank, are outside it. -/
 example (N M : Name → Prop) (hN : NSet.Infinite N)
     (hM : NSet.Infinite M) (Q R : IProp Ordinal.{0} B GF) [HasRank Q 2] :
     (∃ n : Nat, flag n) ∗ Q ∗ ((∃ n : Nat, flag n) -∗ (∃ n : Nat, flag n) ∗ R) ⊢
@@ -159,19 +135,15 @@ variable {Expr State Obs Val : Type} [Language Expr State Obs Val]
 /-- An exclusive token of the base algebra. -/
 abbrev tok (t : B) : IProp Nat B GF := ownBase t
 
-/-- The token is exclusive. -/
 theorem tok_exclusive {t : B} (ht : ¬✓ (t • t)) : tok (GF := GF) t ∗ tok t ⊢ False :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_elim' fun h => (ht h).elim
 
-/-- The rank found for the body: `max 3 1`, that is `3` (the lower rank `3`, the rank `1` of
-the postcondition, the rank `0` of the program parameters and of the token). -/
+/-- The rank found for the body is `max 3 1`, that is `3`. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (t : B) :
     HasRank (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok t)) 3 := inferInstance
 
-/-- A weakest precondition over the names below `3`, stored in an invariant (one-shot, guarded by
-an exclusive token, with the rank found automatically), is used over the names below `6`: give the
-token, open the invariant, take the weakest precondition out, close it, and reuse the weakest
-precondition over the names below `6` with the mask `below 6`. -/
+/-- A weakest precondition over the names below `3`, stored in a one-shot invariant guarded by
+an exclusive token, is used over the names below `6`. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : Name → Prop)
     (t : B) (ht : ¬✓ (t • t)) :
     invP N (iprop(pwp (below 3) (dec D) ∅ ⊥ (below 3) e Φ ∨ tok t)) ∗ tok t ⊢
@@ -194,23 +166,18 @@ example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : 
 
 /-! ### The predicativity boundary -/
 
-/-- The rank found for a weakest precondition over the names below `6` is `max 6 1`, that is
-`6`: an invariant storing it has its names at rank `6`. -/
+/-- The rank found for a weakest precondition over the names below `6` is `6`. -/
 example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] :
     HasRank (pwp (below 6) (dec D) ∅ ⊥ (below 6) e Φ) (max 6 1) := inferInstance
 
 /-- The boundary: an invariant storing a weakest precondition over the names below `6` has its
-names at the rank found, `max 6 1`, outside the names below `6`. So the accessor `invP_acc`
-over the domain `below 6`, the one a weakest precondition over the names below `6` runs in, does
-not apply to it: its side condition is false. (The invariant is opened over the names below a
-higher rank, as above.) -/
+names at rank `6`, so the accessor over the domain `below 6` does not apply to it. -/
 example (N : Name → Prop) (hN : ∃ i, N i) :
     ¬NSet.Subset (nspace (max 6 1) N : NSet (IName Nat)) (below 6) :=
   nspace_not_subset_below hN (by decide)
 
-/-- In general the rank found for a weakest precondition over the names below `b` is a maximum
-with `b` as its first argument (`HasRank.pwp`), hence at least `b`, and the names of an
-invariant storing it are never below `b`. -/
+/-- In general the rank found for a weakest precondition over the names below `b` is at least
+`b` (`HasRank.pwp`), so the names of an invariant storing it are never below `b`. -/
 example {I : Type} [Rank I] {b r : I} {N : Name → Prop} (hN : ∃ i, N i) :
     ¬NSet.Subset (nspace (max b r) N) (below b) :=
   nspace_not_subset_below hN Std.left_le_max
@@ -224,8 +191,8 @@ variable {B : Type} {GF : Type → Type}
   [∀ X, UCMRA (GF X)] {U : Type → Type} [InvIn GF U] [UCMRA B]
   {D : (r : Nat) → U (Carrier B GF r) → IProp Nat B GF} [Stratified D]
 
-/-- The rank found for a masked update over the names below `3` with a postcondition of rank `1`
-is `max 3 1`, that is `3`; with a mask built from `below 3` by a difference. -/
+/-- The rank found for a masked update over the names below `3` is `3`, with a mask built by a
+difference. -/
 example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) :
     HasRank (fupd (below 3) (dec D) (below 3) (NSet.diff (below 3) (nspace 1 N)) R) 3 :=
   inferInstance

@@ -6,31 +6,15 @@ import NoStepIndex.Examples.ProgramLogic.Formula.Link
 
 /-! # The application on the queue by knowledge
 
-The links of the modules verified apart with the queue by knowledge
-(`Examples/ProgramLogic/Modules/Queue.lean`) and its registration rule
-(`Examples/ProgramLogic/Modules/QueueRegistration.lean`): the client and the providers, proved
-against the contracts alone, meet the implementation here. The proofs are those linked on the
-mailbox (`Examples/ProgramLogic/Modules/MailboxLink.lean`): the facade is `packageJobs`, at the
-queue's `send` and at the three providers made by its registration rule (`jobs`), and the
-application is `application_wp`, at the queue's `start`, that facade and `poll`. It is safe from
-the empty heap, with the same result (`application_safe`).
-
-Beyond registration, which the mailbox does not admit
-(`Examples/ProgramLogic/Modules/MailboxLimit.lean`), the queue by knowledge takes a callback that
-registration cannot admit (`docs/two-foundations.md`, §5, "The limits"):
-
-* **A callback that opens an invariant of its own.** The proof of a registered body is uniform in
-  the registry, the domain and the decoder, so it has no rule to open an invariant that it names;
-  it may still run a task that opens one and was admitted directly. `exchange x`, which stores
-  itself in the cell `x`, is such a task: a known task from the handle of its cell at the same
-  world (`Formula.Link.exchange_known`), put into a queue from that handle by `Send`
-  (`scheduleExchange`).
-
-| Statement | Here |
-|---|---|
-| the facade of the jobs on the queue, from the providers by registration | `jobs` |
-| the application on the queue is safe, and returns `#37` | `application_safe` |
-| put the callback that stores itself in a cell into a queue | `scheduleExchange` | -/
+The links of the modules verified apart with the queue by knowledge and its registration rule:
+the facade is `packageJobs` at the queue's `send` and the three providers made by registration
+(`jobs`), and the application is `application_wp`, safe from the empty heap
+(`application_safe`), as on the mailbox (`Examples/ProgramLogic/Modules/MailboxLink.lean`).
+Beyond registration, the queue takes a task that registration cannot admit
+(`docs/two-foundations.md` §5, "The limits"): the proof of a registered body has no rule to open
+an invariant that it names, while `exchange x`, which opens the invariant of its cell, is a known
+task from the handle of that cell (`Formula.Link.exchange_known`), put into a queue by `Send`
+(`scheduleExchange`). -/
 
 noncomputable section
 
@@ -47,14 +31,12 @@ open Modules.QueueRegistration
 open QueueLibrary.Code (putV runTaskV initV)
 open Foundations.Callback (exchange)
 
-/-- **The facade of the jobs on the queue**: `packageJobs`, at the queue's `send` and at the
-three providers made by its registration rule. -/
 theorem jobs : Jobs closedWp isQueue putV runTaskV :=
   packageJobs send (registerPump registration) (registerCounter registration)
     (registerAdapter registration)
 
-/-- **The application on the queue by knowledge is safe** from the empty heap: no thread gets
-stuck, and a value of the main thread is `#37`. -/
+/-- From the empty heap no thread of the application on the queue by knowledge gets stuck, and a
+value of the main thread is `#37`. -/
 theorem application_safe (es : List Exp) (σ : State)
     (steps : ([application initV putV runTaskV], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ e ∈ es, NotStuck (e, σ)) ∧
@@ -62,9 +44,8 @@ theorem application_safe (es : List Exp) (σ : State)
   pwp_adequacy_heap (S := domain) (d := claims.dec Formula.World.known)
     (φ := fun v => v = hl_val(#37)) (application_wp start jobs poll) es σ steps
 
-/-- **Put the callback that stores itself in a cell into a queue**, from the handle of its cell:
-`exchange x` is a known task, proved against the global knowledge directly
-(`Formula.Link.exchange_known`), and `send` takes it. -/
+/-- Put the callback that stores itself in a cell into a queue, from the handle of its cell: a
+task admitted directly, not by registration. -/
 theorem scheduleExchange (q : Val) (x : Loc) (Φ : Val → Logic) :
     iprop(□ isQueue q ∗ (Link.taskCell x).handle NSet.univ ∗ Φ hl_val(#())) ⊢
       closedWp hl(v(&putV) v(&q) v((&(exchange x), #()))) Φ :=

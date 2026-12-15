@@ -2,14 +2,11 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # The facade of the jobs
 
-A library that combines the queue's `Send` (`Examples/ProgramLogic/Modules/Contracts.lean`) with
-the three providers (`Pump`, `Counter`, `Adapter`) into the facade `Jobs`, the two ordinary
-weakest preconditions that a client uses to schedule a counter and a pump (`packageJobs`). It sees
-only the contracts: no weakest precondition (`W` is abstract), no decoder, no queue, no callback
-body. The proof is a composition of entailments, with no rule of the program logic. The same
-theorem packages the jobs of the queue by knowledge
-(`Examples/ProgramLogic/Modules/QueueLink.lean`) and those of the mailbox
-(`Examples/ProgramLogic/Modules/MailboxLink.lean`). -/
+A library that combines the queue's `Send` with the three providers into the facade `Jobs`, the
+two ordinary weakest preconditions that a client uses to schedule a counter and a pump
+(`packageJobs`; `docs/two-foundations.md` §5, "What a user gets"). It sees only the contracts, and
+the proof is a composition of entailments, with no rule of the program logic. The same theorem
+packages the jobs of the queue by knowledge and those of the mailbox. -/
 
 noncomputable section
 
@@ -24,9 +21,8 @@ open Modules.Contracts
 variable {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option Val)]
   {W : Wp PROP} {H : Handle PROP} {T : Contracts.Task PROP} {put run : Val}
 
-/-- **The facade from the providers.** Scheduling the counter puts the task that `Counter` makes
-from the cell; scheduling the pump puts the task that `Adapter` makes from the cell and the task
-of `Pump`. -/
+/-- The facade from the providers: the counter is the task of `Counter`, the pump the task that
+`Adapter` makes from the cell and the task of `Pump`. -/
 theorem packageJobs (send : Send W H T put) (pump : Pump H T run)
     (counter : Counter H T put) (adapter : Adapter T) : Jobs W H put run where
   scheduleCounter q y Φ := by

@@ -2,45 +2,15 @@ import NoStepIndex.HeapLang.Tactics
 
 /-! # The public contracts of a queue and of its jobs
 
-What a client sees of a task queue and of the jobs that it schedules (`docs/two-foundations.md`,
-§5, "What a user gets"). Every contract is an ordinary specification: a weakest precondition, or
-an entailment between propositions, over an abstract weakest precondition `W`, an abstract queue
-handle `H` and an abstract task predicate `T`, all chosen by the implementation. Nothing here
-names a model, a rank, an invariant or a knowledge: the module imports only the tactics of
-HeapLang, which reach neither foundation. The registration rule, the facade, the application and
-the providers build on these contracts alone, so they use neither foundation either; rule R6 of
-`scripts/check-layers.py` checks it.
-
-A contract is a structure of `Prop`. A module that needs one takes it as a hypothesis, so the
-hypotheses of a theorem are what the module requires of the others, and a link is the
-application of the theorem to the proofs that an implementation gives.
-
-**The queue.** `□ H q` says that `q` is a queue; `T f a` admits one execution of `f a`.
-
-| Contract | Statement |
-|---|---|
-| `Start W H init` | `init #()` returns a queue `q`, with `□ H q` |
-| `Send W H T put` | `□ H q ∗ T f a ∗ Φ #() ⊢ W (put q (f, a)) Φ`: the task goes into the queue |
-| `Poll W H run` | `□ H q ⊢ W (run q) True`: the worker runs the tasks of the queue |
-| `Call W T` | `T f a ⊢ W (f a) True`: a task is safe to run |
-
-**The jobs.** Three callbacks, each the code of its own provider: `twice run` runs a queue
-twice, `repeatInc put` increments a private counter and puts itself back into the queue, and
-`through` loads a function from a private cell and calls it. Their contracts make tasks; the
-facade `Jobs` schedules two of them by ordinary weakest preconditions, with no task predicate.
-
-| Contract | Statement |
-|---|---|
-| `Pump H T run` | `□ H q ⊢ T (twice run) q` |
-| `Counter H T put` | `□ H q ∗ (∃ n, x ↦ #n) ⊢ T (repeatInc put) (q, x)` |
-| `Adapter T` | `x ↦ f ∗ T f a ⊢ T through (x, a)` |
-| `Jobs W H put run` | the facade: `scheduleCounter` and `schedulePump` |
-
-**The program logic of a callback.** `plainWp S d J` is the plain weakest precondition of the
-package (`pwp` at the mask `S`) over a registry, a domain `S`, a decoder `d` and an interface `J`.
-The body of a callback is proved against the contracts at `plainWp S d J` for all of them
-(`Examples/ProgramLogic/Modules/Registration.lean`): it never sees the knowledge that the queue
-uses to admit it. -/
+What a client sees of a task queue and of the jobs that it schedules (`docs/two-foundations.md`
+§5, "What a user gets"). Every contract is an ordinary specification over an abstract weakest
+precondition `W`, an abstract queue handle `H` and an abstract task predicate `T`, all chosen by
+the implementation: `□ H q` says that `q` is a queue, and `T f a` admits one execution of `f a`.
+Nothing here names a model, a rank, an invariant or a knowledge, and the modules built on these
+contracts alone use neither foundation (rule R6 of `scripts/check-layers.py`). A contract is a
+structure of `Prop`; a module that needs one takes it as a hypothesis, and a link applies the
+theorem to the proofs that an implementation gives. The body of a callback is proved at
+`plainWp S d J` for every registry, domain, decoder and interface. -/
 
 noncomputable section
 
@@ -129,8 +99,8 @@ structure Adapter (T : Task PROP) : Prop where
   /-- From `x ↦ f` and the task `T f a`, `through` on `(x, a)` is a task. -/
   wrap (x : Loc) (f a : Val) : x ↦ f ∗ T f a ⊢ T through (indirect x a)
 
-/-- **The facade of the jobs**, for a client that writes no callback of its own: it owns the
-private cells and names the jobs that it wants. No task predicate occurs. -/
+/-- The facade of the jobs, for a client that writes no callback of its own: it owns the private
+cells and names the jobs that it wants. No task predicate occurs. -/
 structure Jobs (W : Wp PROP) (H : Handle PROP) (put run : Val) : Prop where
   /-- Put the counter of the cell `y`, which holds `#0`, into the queue `q`. -/
   scheduleCounter (q : Val) (y : Loc) (Φ : Val → PROP) :

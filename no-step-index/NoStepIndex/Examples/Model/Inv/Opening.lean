@@ -24,9 +24,8 @@ example {Q : PROP} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E) :
   imodintro
   iexact HQ
 
-/-- Nested invariants: the body of the outer invariant `c` holds the handle of the inner one
-`c'`, in a disjoint namespace. Open the outer, copy the handle out, open the inner while the
-outer is still open (at the mask `E ∖ N`), use both bodies, close the inner, then the outer. -/
+/-- Nested invariants: the outer body holds the handle of the inner one, in a disjoint
+namespace, which is opened while the outer one is open (at the mask `E ∖ N`). -/
 example {N' : NSet Nm} {c' : K} {Q : PROP} (hNS : NSet.Subset N S) (hNE : NSet.Subset N E)
     (hN'S : NSet.Subset N' S) (hN'E : NSet.Subset N' E) (hNN' : NSet.Disjoint N N')
     (hbody : d c ⊢ inv N' c' ∗ d c) :

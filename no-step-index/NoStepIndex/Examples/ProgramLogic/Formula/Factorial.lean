@@ -3,30 +3,13 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 
 /-! # Landin's factorial through a cell of codes
 
-Landin's knot computing the factorial (`factV`,
-`Examples/ProgramLogic/Knowledge/KnotFactorial.lean`) at the HeapLang world of the formula
-language (`Examples/ProgramLogic/Formula/World.lean`, `docs/two-foundations.md` §5). It is the
-factorial of `KnotFactorial.lean` proved again on codes: there the decoder of the cell is written
-by hand, with its stratification and its equation at what is known; here the cell is a code of
-the world (`makeCell`), whose reading is its meaning at every knowledge with no proof by its
-author.
-
-**The factorial.** The claim `factCall f n` is about the call `f #n` at the full mask, with the
-postcondition `v = #(factorial n)`, a code of a fact; the cell `factCell l` holds a value with its
-claims at every argument. The factorial through the cell is known at every argument from the
-handle of the cell (`factorial_known`): the recursive call is a claim of the global knowledge, run
-through the licence, whose postcondition is read back by its code (`Encoded.fact_pred`). The cell
-is allocated from a body that uses its own handle (`install_fact`, by `Encoded.inv_alloc_self`),
-its caller never sees the code in it (`call_fact`), and from the empty heap the knot returns
-`#120` (`factorial_result`).
-
-| Statement | Here |
-|---|---|
-| the claim of the factorial, its cell | `factCall`, `factCell` |
-| the factorial through the cell is known at every argument | `factorial_known` |
-| allocate the cell of the factorial, from a body that uses the handle | `install_fact` |
-| call the content of the cell | `call_fact` |
-| the knot computes `120` from the empty heap | `factorial_main`, `factorial_result` |-/
+The factorial of `Examples/ProgramLogic/Knowledge/KnotFactorial.lean` proved again at the world
+of `Examples/ProgramLogic/Formula/World.lean` (`docs/two-foundations.md` §5): there the decoder of
+the cell is written by hand, with its stratification and its equation at what is known; here the
+cell is a code of the world (`makeCell`), whose reading is its meaning with no proof by its
+author. The factorial through the cell is known from the handle of the cell (`factorial_known`),
+the cell is allocated from a body that uses its own handle (`install_fact`), and from the empty
+heap the knot returns `#120` (`factorial_result`). -/
 
 noncomputable section
 
@@ -48,8 +31,8 @@ abbrev factCall (f : Val) (n : Nat) : C :=
 /-- The cell of the factorial: `l` holds a value with its claims at every argument. -/
 abbrev factCell (l : Loc) : Encoded level := makeCell l Nat factCall
 
-/-- **The factorial through the cell is known at every argument**, from the handle of the cell:
-the recursive call is a claim of the global knowledge, run through the licence. -/
+/-- The factorial through the cell is known at every argument, from the handle of the cell: the
+recursive call is a claim of the global knowledge, run through the licence. -/
 theorem factorial_known (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ World.known (factCall (factV l) n) := by
   refine claims.known_intro_pure_step (S := domain) (c := factCall (factV l) n)
@@ -92,7 +75,6 @@ theorem factorial_known (l : Loc) (n : Nat) :
     ipureintro
     rw [factorial_succ, Int.natCast_mul]
 
-/-- **Allocate the cell of the factorial**, at what is known, from a body that uses its handle. -/
 theorem install_fact (l : Loc) :
     l ↦ factV l ⊢
       fupd domain (claims.dec World.known) domain domain ((factCell l).handle NSet.univ) := by
@@ -107,7 +89,6 @@ theorem install_fact (l : Loc) :
     iapply factorial_known l n
     iexact H
 
-/-- **Call the content of the cell of the factorial**: the caller never sees the code in it. -/
 theorem call_fact (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ wp full hl((!#l) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := by
@@ -127,8 +108,6 @@ theorem call_fact (l : Loc) (n : Nat) :
   iapply exec
   iapply Hf $$ %n
 
-/-- **The knot computes the factorial**: allocate a cell, store the factorial through the cell
-into it, allocate its invariant and call its content at `#5`. -/
 theorem factorial_main :
     ⊢ wp full Knowledge.KnotFactorial.main (fun v => iprop(⌜v = hl_val(#120)⌝)) := by
   unfold Knowledge.KnotFactorial.main
@@ -147,7 +126,7 @@ theorem factorial_main :
   iapply call
   iexact Hinv
 
-/-- **From the empty heap, no thread gets stuck, and the main thread returns `#120`.** -/
+/-- From the empty heap, no thread gets stuck, and the main thread returns `#120`. -/
 theorem factorial_result (es : List Exp) (σ : State)
     (hsteps : ([Knowledge.KnotFactorial.main], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ e ∈ es, NotStuck (e, σ)) ∧ ∀ v, es.head? = some (ofVal v) → v = hl_val(#120) :=

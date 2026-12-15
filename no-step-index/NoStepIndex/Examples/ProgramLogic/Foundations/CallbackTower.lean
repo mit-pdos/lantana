@@ -6,45 +6,20 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 /-! # The callback in the tower
 
 The callback of `Examples/ProgramLogic/Foundations/Callback.lean` in the tower of worlds, where
-stratification meets consistent knowledge (`docs/two-foundations.md` §4). The proof of the
-callback is the one of that file; this file realizes its interface and shows what the tower adds.
+stratification meets consistent knowledge (`docs/two-foundations.md` §4). The layout of rank `r`
+has the domain `below (Rank.succ r)`, and its decoder reads the knowledge itself at a cell of
+every rank; at a knowledge that fits at `b` it fits below `b` (`cellDec_decBelow`), so the claims
+are at the level `Rank.succ r` (`level`), the layout realizes the interface by definition
+(`realizes`), and the program is safe by the proof of the interface (`demo_safe`).
 
-**The layout.** The world is the tower at the ranks `Nat`, over any base `B` with a heap, with the
-ghost state of invariants whose names are locations at every rank, and of saved propositions over
-the same names (`Logic`). The layout of rank `r` (`cells r`) has the domain `below (Rank.succ r)`,
-the namespace of the names of rank `r`, and the label of the cell `l` is the name `l` of rank `r`.
-Its decoder at a knowledge `G` interprets the name `l` of every rank as the body of the cell at
-`G` (`cellDec G`). At a knowledge that fits at `b` it fits below `b` (`cellDec_decBelow`), so the
-claims are at the level `Rank.succ r` (`level`), and every global knowledge fits at `Rank.succ r`
-(`Claims.AtLevel.fits_global`). The decoder at the label of a cell is its body, so the layout
-realizes the interface by `rfl` (`realizes`), and the program is safe (`demo_safe`) by the same
-proof, `Realizes.demo_closed`.
+What the tower adds: the body of a cell at what is known is stored both as the meaning of a name
+of rank `r` and natively one rank up (`both_routes`). A client chooses a private proposition `P`
+that fits at `Rank.succ r` after the tasks are fixed, keeps it next to a task in a native
+invariant one rank up (`outer_alloc`) and runs the task from it (`outer_run`): no name is added
+for `P`, and no equation of the callback is solved again. Everything but `demo_safe` holds at any
+base with a heap.
 
-**What the tower adds.** The body of a cell at what is known is stored in two ways
-(`both_routes`, by `two_routes` of `Model/Combined/Support.lean`): as the meaning of
-the name of the cell at rank `r`, and natively at `Rank.succ r`, where it fits. A client that
-owns a private proposition `P` that fits at `Rank.succ r` keeps it next to a task `t`, in the
-package `package r P t = P ∗ □ (cells r).task t`, which fits at `Rank.succ r` too (`higher`). So
-the body of a cell, by its name, and the package, natively, are saved side by side (`save_both`),
-and the package is kept in a native invariant one rank up (`outer`): allocated from the package
-(`outer_alloc`), and opened to run the task over the names below `Rank.succ (Rank.succ r)`
-(`outer_run`). The client chooses `P` after the tasks are fixed: no name is added for it, and no
-equation of the callback is solved again.
-
-| Statement | Here |
-|---|---|
-| at a knowledge that fits at `b`, the decoder fits below `b` | `cellDec_decBelow` |
-| the claims are at the level `Rank.succ r` | `level` |
-| the layout realizes the interface, by `rfl` | `realizes` |
-| `demo` is safe from the empty heap | `demo_safe` |
-| the body at what is known: a name at `r`, native at `Rank.succ r` | `both_routes` |
-| a private proposition next to a task fits at `Rank.succ r` | `higher` |
-| save the body by its name, and the package natively | `save_both` |
-| allocate the invariant of the package one rank up | `outer_alloc` |
-| open it and run the task | `outer_run` |
-
-The closed statement `demo_safe` fixes the base `HeapBase Unit`, the heap and no further first-order ghost
-state; everything else holds at any base with a heap. -/
+Main statements: `level`, `realizes`, `demo_safe`, `both_routes`, `outer_run`. -/
 
 noncomputable section
 
@@ -75,8 +50,6 @@ variable {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 abbrev cellDec (G : Val → Logic B) (s : Nat) (l : CellU (Carrier B CellGF s)) : Logic B :=
   Layout.body G l
 
-/-- At a knowledge that fits at `b`, the decoder fits below `b`: the body of a cell is a points-to
-and a claim, which fit at `b`. -/
 theorem cellDec_decBelow {G : Val → Logic B} {b : Nat} (hG : FitsAll b G) :
     DecBelow (dec (cellDec G)) b :=
   DecBelow.dec_of_fits fun _ _ _ =>
@@ -93,9 +66,8 @@ abbrev cells : Layout (Logic B) (IName Nat) (Label Nat B CellGF CellU) where
   code l := ⟨r, .inr l⟩
   decode G := dec (cellDec G)
 
-/-- **The claims are at the level `Rank.succ r`**: world satisfaction over the names below
-`Rank.succ r` at the decoder of a knowledge that fits there fits (`fits_wsat`,
-`cellDec_decBelow`), and so do the heap and the postconditions. -/
+/-- The claims are at the level `Rank.succ r`: world satisfaction over the names below
+`Rank.succ r` at the decoder of a knowledge that fits there fits (`fits_wsat`). -/
 theorem level : (cells (B := B) r).tasks.AtLevel (Rank.succ r) where
   wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
   mask _ := NSet.Subset.refl _
@@ -103,7 +75,7 @@ theorem level : (cells (B := B) r).tasks.AtLevel (Rank.succ r) where
   state σ := fits_heapInterp _ (heapOf σ)
   fork _ := fits_true _
 
-/-- **The layout realizes the interface**: the decoder at the label of a cell is its body, by
+/-- The layout realizes the interface: the decoder at the label of a cell is its body, by
 definition. -/
 theorem realizes : (cells (B := B) r).Realizes where
   subset := nspace_subset_below (Rank.lt_succ r)
@@ -112,8 +84,8 @@ theorem realizes : (cells (B := B) r).Realizes where
   read _ _ _ := rfl
 
 include r in
-/-- **The program is safe** from the empty heap, at the base `HeapBase Unit`: no thread ever gets stuck.
-The proof is `Realizes.demo_closed`, the one of the interface. -/
+/-- From the empty heap no thread of `demo` gets stuck, at the base `HeapBase Unit`, by the proof
+of the interface (`Realizes.demo_closed`). -/
 theorem demo_safe (es : List Exp) (σ : State)
     (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ t ∈ es, NotStuck (t, σ) :=
@@ -127,8 +99,8 @@ theorem demo_safe (es : List Exp) (σ : State)
 abbrev taskDec : (s : Nat) → CellU (Carrier B CellGF s) → Logic B :=
   cellDec (cells r).task
 
-/-- **Two routes.** The body of the cell `l` at what is known is the meaning of the name `l` of
-rank `r`, and it fits at `Rank.succ r`, where it is stored natively (`two_routes`). -/
+/-- Two routes: the body of the cell `l` at what is known is the meaning of the name `l` of rank
+`r`, and it fits at `Rank.succ r`, where it is stored natively (`two_routes`). -/
 theorem both_routes (l : Loc) :
     Storable (taskDec (B := B) r) r (Layout.body (cells r).task l) ∧
       Fits (Rank.succ r) (Layout.body (cells (B := B) r).task l) :=
@@ -139,14 +111,10 @@ theorem both_routes (l : Loc) :
 /-- The package of a client: a private proposition `P` next to the task `t`. -/
 abbrev package (P : Logic B) (t : Val) : Logic B := iprop(P ∗ □ (cells r).task t)
 
-/-- **A private proposition next to a task**: for any `P` that fits at `Rank.succ r`, the package
-of `P` and the task `t` fits at `Rank.succ r`. -/
 theorem higher (P : Logic B) (hP : Fits (Rank.succ r) P) (t : Val) :
     Fits (Rank.succ r) (package r P t) :=
   hP.sep (((level r).fits_known t).intuitionistically)
 
-/-- **Save both**: the body of the cell `l` at what is known, by its name at rank `r`, and the
-package of a private proposition `P` and the task `t`, natively at `Rank.succ r`. -/
 theorem save_both (l : Loc) (t : Val) (P : Logic B) (hP : Fits (Rank.succ r) P) :
     ⊢ |==> ∃ γ γ', savedProp (taskDec r) r γ (Layout.body (cells r).task l) ∗
       savedProp (taskDec r) (Rank.succ r) γ' (package r P t) := by
@@ -173,14 +141,13 @@ abbrev outerDomain : NSet (IName Nat) := below (Rank.succ (Rank.succ r))
 
 variable (P : Logic B) [HasRank P (Rank.succ r)] (t : Val)
 
-/-- **Allocate the invariant of the client** from its package, over its domain. -/
 theorem outer_alloc :
     package r P t ⊢ fupd (outerDomain r) (dec (taskDec r)) (outerDomain r) (outerDomain r)
       (outer r P t) :=
   invP_alloc NSet.infinite_univ (nspace_subset_below (Rank.lt_succ _))
 
-/-- **Run the task of the client**: open its invariant, keep the task, close the invariant with
-the package, and run the task over the domain of the client (`pwp_weaken_below`). -/
+/-- Run the task of the client: open its invariant, keep the task, close the invariant, and run
+the task over the domain of the client (`pwp_weaken_below`). -/
 theorem outer_run :
     outer r P t ⊢ pwp (outerDomain r) (dec (taskDec r)) ∅ ⊥ (outerDomain r) hl(v(&t) #())
       (fun _ => iprop(True)) := by

@@ -4,10 +4,8 @@ import NoStepIndex.Model.InvTower.Registry
 
 /-! # The code of the task queue, and its setting
 
-The programs of the task queue under the queue by knowledge
-(`Examples/ProgramLogic/Modules/Queue.lean`) and of its spin lock (HeapLang; the queue is
-`q = (lock, cell)`, the cell holds a functional list, LIFO), and the list value `listVal` of a list
-of tasks:
+The programs of the task queue under `Examples/ProgramLogic/Modules/Queue.lean` and of its spin
+lock; the queue is `q = (lock, cell)`, and the cell holds a functional list, LIFO:
 
     acquire  := rec loop l := if xchg(l, #true) then loop l else #()
     release  := λ l, l ← #false
@@ -20,9 +18,8 @@ of tasks:
     worker   := rec loop q := runTask q; loop q
     init     := λ _, let q := (ref #false, ref (injl #())); fork (worker q); q
 
-The setting of the library: the propositions `IProp I B GF` of the tower at any rank type `I`,
-over any base `B` that has a heap, with any ghost state `GF`; the configurations `Cfg` of the
-weakest precondition, and the interfaces `QIface`. -/
+The setting: the configurations `Cfg` of the weakest precondition and the interfaces `QIface` of
+the tower at any rank type, over any base with a heap. -/
 
 noncomputable section
 
@@ -73,10 +70,8 @@ def listVal : List Val → Val
   | [] => hl_val(injl(#()))
   | t :: ts => hl_val(injr((&t, &(listVal ts))))
 
-/-- The value of the empty list. -/
 theorem listVal_nil : listVal [] = hl_val(injl(#())) := rfl
 
-/-- The value of a nonempty list. -/
 theorem listVal_cons (t : Val) (ts : List Val) :
     listVal (t :: ts) = hl_val(injr((&t, &(listVal ts)))) := rfl
 

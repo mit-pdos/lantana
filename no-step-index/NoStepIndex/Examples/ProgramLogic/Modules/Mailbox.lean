@@ -4,43 +4,15 @@ import NoStepIndex.Model.InvTower.Invariants
 
 /-! # The mailbox: a second backend
 
-A second implementation of the contracts of the queue
-(`Examples/ProgramLogic/Modules/Contracts.lean`), written apart from the queue by knowledge, on
-ranks alone (`docs/two-foundations.md`, §5): one mailbox cell per queue, in which `put` writes a
-task (the last writer wins) and from which `run` takes the waiting task, if there is one, and calls
-it. This file gives `Start`, `Send` and the three providers;
-`Examples/ProgramLogic/Modules/MailboxRun.lean` gives `Poll` and `Call`;
-`Examples/ProgramLogic/Modules/MailboxLink.lean` links the same proofs of the facade and of the
-application as the queue by knowledge (`Examples/ProgramLogic/Modules/QueueLink.lean`).
-
-**The tasks are a closed grammar.** A job (`Job`) is a pump on a queue, a counter on a queue and a
-cell, or an adapter around another job, with any number of adapters. A job determines a function
-(`func`), an argument (`arg`), and what it owns (`cap`). A task is the ownership of a job of the
-call, `isTask f a = ∃ j, ⌜f = func j ∧ a = arg j⌝ ∗ cap j`: the three providers are tasks by
-definition (`pump`, `counter`, `adapter`), and no other callback is
-(`Examples/ProgramLogic/Modules/MailboxLimit.lean`).
-
-**The world.** The tower at the ranks `Nat`, over the base of the heap, with the ghost state of
-invariants whose names are mailboxes (`SlotGF`). The handle of a queue `#l` (`isQueue`) is the
-invariant of the name `l` of rank `0` (`ownSlot l`), whose body is `l ↦ injl #()`, an empty
-mailbox, or `l ↦ injr (f, a) ∗ isTask f a`, a waiting task (`body l`). The body holds resources
-only: no weakest precondition and no knowledge. It fits at rank `1` (`fits_isTask`), so the
-decoder is stratified (`slotDec`), and the program logic is the plain weakest precondition over
-the names below `1`, at the decoder of the bodies, with the empty interface (`closedWp`). The
-backend uses ranks; it uses no knowledge.
-
-| Statement | Here |
-|---|---|
-| the handle, what a job owns, a task fit at rank `1` | `fits_isQueue`, `fits_cap`, `fits_isTask` |
-| the decoder of the bodies is stratified | `stratified` |
-| open the invariant of a mailbox | `access` |
-| allocate it | `allocate` |
-| the three providers make tasks | `pump`, `counter`, `adapter` |
-| `init #()` allocates a mailbox and its invariant | `start` |
-| `put` writes the task into the mailbox | `send` |
-
-`put` drops a task that is still waiting: the contracts are of safety, and say nothing of
-delivery. -/
+A second implementation of the contracts of the queue, written apart from the queue by knowledge,
+on ranks alone (`docs/two-foundations.md` §5): one mailbox cell per queue, in which `put` writes a
+task and from which `run` takes the waiting task, if any, and calls it. A task is the ownership of
+a job of a closed grammar (`Job`), so the three providers are tasks by definition and no other
+callback is (`Examples/ProgramLogic/Modules/MailboxLimit.lean`). The body of the invariant of a
+mailbox holds resources only, which fit at rank `1`, so its decoder is stratified (`slotDec`).
+This file gives `Start`, `Send` and the providers; `Examples/ProgramLogic/Modules/MailboxRun.lean`
+gives `Poll` and `Call`. `put` drops a task that is still waiting: the contracts are of safety,
+and say nothing of delivery. -/
 
 noncomputable section
 
@@ -82,7 +54,6 @@ abbrev domain : NSet (IName Nat) := below 1
 /-- The namespace of the mailboxes: every name of rank `0`. -/
 abbrev ns : NSet (IName Nat) := nspace 0 NSet.univ
 
-/-- The namespace is in the domain. -/
 theorem sub : NSet.Subset ns domain := nspace_subset_below (Rank.lt_succ 0)
 
 /-- The invariant of the mailbox `l`. -/
@@ -132,11 +103,9 @@ def slotDec : (s : Nat) → SlotU (Carrier (HeapBase Unit) SlotGF s) → Logic
   | 0, .slot l => body l
   | _+1, _ => iprop(False)
 
-/-- The handle fits at rank `1`. -/
 theorem fits_isQueue (q : Val) : Fits 1 (isQueue q) :=
   Fits.exists fun _ => (fits_pure 1 _).sep HasRank.fits
 
-/-- What a job owns fits at rank `1`. -/
 theorem fits_cap (j : Job) : Fits 1 (cap j) := by
   induction j with
   | pump q => exact (fits_isQueue q).intuitionistically
@@ -144,7 +113,6 @@ theorem fits_cap (j : Job) : Fits 1 (cap j) := by
     exact (fits_isQueue q).intuitionistically.sep (Fits.exists fun _ => fits_pointsTo 1 _ _)
   | wrap x j ih => exact (fits_pointsTo 1 _ _).sep ih
 
-/-- A task fits at rank `1`. -/
 theorem fits_isTask (f a : Val) : Fits 1 (isTask f a) :=
   Fits.exists fun j => (fits_pure 1 _).sep (fits_cap j)
 
@@ -162,17 +130,14 @@ instance stratified : Stratified slotDec where
 the decoder of `slotDec`, with the empty interface. -/
 abbrev closedWp : Wp Logic := plainWp domain (dec slotDec) ∅
 
-/-- Open the invariant of the mailbox `l`. -/
 theorem access (l : Loc) :
     ownSlot l ⊢ fupd domain (dec slotDec) domain (NSet.diff domain ns)
       iprop(body l ∗ (body l -∗ fupd domain (dec slotDec) (NSet.diff domain ns) domain emp)) :=
   invU_acc (D := slotDec) (SlotU.slot l) sub sub
 
-/-- Allocate the invariant of the mailbox `l` from its body. -/
 theorem allocate (l : Loc) : body l ⊢ fupd domain (dec slotDec) domain domain (ownSlot l) :=
   invU_alloc (D := slotDec) (SlotU.slot l) NSet.infinite_univ sub
 
-/-- **The pump is a task**: the job `pump q`. -/
 theorem pump : Pump isQueue isTask run where
   ready q := by
     iintro Hq
@@ -181,7 +146,6 @@ theorem pump : Pump isQueue isTask run where
     · ipureintro; exact ⟨rfl,rfl⟩
     · rw [cap]; iexact Hq
 
-/-- **The counter is a task**: the job `inc q x`. -/
 theorem counter : Counter isQueue isTask put where
   ready q x := by
     iintro Hx
@@ -190,7 +154,7 @@ theorem counter : Counter isQueue isTask put where
     · ipureintro; exact ⟨rfl,rfl⟩
     · rw [cap]; iexact Hx
 
-/-- **The adapter makes a task**: the job `wrap x j`, around the job `j` of the task that it
+/-- The adapter makes a task: the job `wrap x j`, around the job `j` of the task that it
 wraps. -/
 theorem adapter : Adapter isTask where
   wrap x f a := by
@@ -201,7 +165,6 @@ theorem adapter : Adapter isTask where
     · ipureintro; exact ⟨rfl,rfl⟩
     · rw [cap]; iframe
 
-/-- **Creating a queue**: allocate an empty mailbox, and its invariant. -/
 theorem start : Start closedWp isQueue init where
   start Φ := by
     unfold closedWp plainWp
@@ -222,8 +185,6 @@ theorem start : Start closedWp isQueue init where
     · ipureintro; rfl
     · iexact Hi
 
-/-- **Putting a task**: open the invariant, write the task over what the mailbox holds, and
-close the invariant with the task. -/
 theorem send : Send closedWp isQueue isTask put where
   send q f a Φ := by
     unfold closedWp plainWp
