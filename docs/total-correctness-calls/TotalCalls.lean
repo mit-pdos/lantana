@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
+import NoStepIndex.ProgramLogic.Judgment.TotalAdequacy
 import NoStepIndex.ProgramLogic.Knowledge.ClaimsTotal
 import NoStepIndex.HeapLang.Tactics
 import NoStepIndex.HeapLang.Adequacy
@@ -480,10 +480,7 @@ theorem factSpec_impl (n : Nat) (E : NSet Nm) (e : Exp) (Q : Val → PROP) :
     rw [show (hl_val(#1) : Val) = hl_val(#((factorial 0 : Nat))) from rfl]
     iexact HQ
   | succ k =>
-    hlJ_pure
-    isimp only [show decide (((k + 1 : Nat) : Int) = 0) = false from decide_eq_false (by omega)]
     hlJ_pures
-    isimp only [show ((k + 1 : Nat) : Int) - 1 = (k : Int) by omega]
     hlJ_bind
     iapply CallSpec.twpJ_call_le (C := factSpec k) (CallSpec.le_below_union (Nat.lt_succ_self k))
     iapply factSpec_intro

@@ -12,7 +12,7 @@ There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside tod
 
 ## What exists
 
-- `twp S d E e Φ := Lattice.lfp (wpPre S d) (E, e, Φ)` (`ProgramLogic/Judgment/Total/Judgment.lean`)
+- `twp S d E e Φ := Lattice.lfp (wpPre S d) (E, e, Φ)` (`ProgramLogic/Judgment/TotalJudgment.lean`)
   is the least fixed point of the program step alone. Its rules are `twp_unfold`, `twp_ind`,
   `twp_ind_strong`, `twp_value`, `fupd_twp`, `twp_atomic`, `twp_strong_mono` and `twp_bind`.
   `twp_gwp` makes a total judgment a partial one against every `J`.
@@ -21,7 +21,7 @@ There the proposed names carry a `J` (`twpJ`, `CallSpec.twpJ_close`), beside tod
   In `twp`, the family `X` of `twp_ind` plays the part of the guarded `g`. It holds at every
   sub-derivation, so no step is needed before it is used, and there is no `r`. Bind and
   weakening are proved by induction, with no closure.
-- Adequacy (`Total/Adequacy.lean`): `twp_twptp`, `twptp_total`, `twp_total`, and for HeapLang
+- Adequacy (`TotalAdequacy.lean`): `twp_twptp`, `twptp_total`, `twp_total`, and for HeapLang
   `twp_total_heap` (`HeapLang/Adequacy.lean`). They conclude strong normalization only.
 - Total claims (`ProgramLogic/Knowledge/ClaimsTotal.lean`): `Claims.RunsBelow`, `Claims.tvalid`
   (measured validity), `Claims.TConsistent.twp` (Theorem 5, `Lattice.le_of_le_measured`),
@@ -126,10 +126,10 @@ do not change.
 
 ## How to start
 
-1. `Total/Judgment.lean`: D1, about +55 lines. Lines 24–215 of the proof file carry over after
+1. `TotalJudgment.lean`: D1, about +55 lines. Lines 24–215 of the proof file carry over after
    renaming `twpJ` to `twp`.
-2. `Total/Call.lean` *(proposed)*: D2, D3 and `CallSpec.le_below_union`, about 90 lines.
-3. Mechanical: `Total/Adequacy.lean`; `HeapLang/Total.lean` (31 uses; `(twp_unfold a).2`
+2. `TotalCall.lean` *(proposed)*: D2, D3 and `CallSpec.le_below_union`, about 90 lines.
+3. Mechanical: `TotalAdequacy.lean`; `HeapLang/Total.lean` (31 uses; `(twp_unfold a).2`
    becomes `wpPre_twp_fold`); `HeapLang/Adequacy.lean`; `[J.FitsAt _]` in
    `Ranks/WeakestPre.lean` and `Combined/AtLevel.lean`; `elimModal_fupd_twp_atomic` at `∅`.
 4. `ClaimsTotal.lean`: D4, about +55 lines.
