@@ -36,8 +36,8 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
 -- Knowledge: claims stored in invariants of their own rank, claims with a result, total claims,
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower
 -- library that runs the code of the library above it, parts that call each other, a lower library
--- whose callback re-enters it, the import without the guard, and a client linked with a library it
--- does not see
+-- whose callback re-enters it, the import without the guard, a client linked with a library it
+-- does not see, and a call specification of a higher-order operation
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
@@ -47,6 +47,7 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.Mutual
 import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
 import NoStepIndex.Examples.ProgramLogic.Knowledge.UnguardedImport
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HiddenLibrary
+import NoStepIndex.Examples.ProgramLogic.Knowledge.HigherOrder
 -- Formula: the world of the examples, a client at an abstract signature and its link at a second
 -- assembly, the factorial, positions and replacement of codes, the level above and its masks,
 -- stored code that calls an ambient operation at a level and above it, and the limits
