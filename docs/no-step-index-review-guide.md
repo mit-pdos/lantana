@@ -12,7 +12,7 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
   `scripts/check-layers.py` checks (R6): *common* (neither), *ranks*, *knowledge* or *combined*.
   Each module of the two `Foundations/` directories and of `Examples/ProgramLogic/Modules/` has
   its own, in its row or in the introduction of its directory.
-- **The mark ★.** The 23 files marked ★ (5,129 lines) carry the design: the definitions and
+- **The mark ★.** The 23 files marked ★ (5,146 lines) carry the design: the definitions and
   rules of each foundation, the judgment, the coinduction that closes it and the closing of a call
   specification, claims, where the foundations meet, the core of the formula language
   (`Formula.lean`, `Code.lean`), adequacy from the empty heap (`HeapLang/Adequacy.lean`), and the
@@ -26,8 +26,8 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
 
 ## How to check
 
-From `no-step-index/`, `scripts/check-all.sh` builds the package (122 files, 22,798 lines: 71
-files of the theory, 14,134 lines, and 51 examples, 8,664 lines) and runs the checks below; it
+From `no-step-index/`, `scripts/check-all.sh` builds the package (123 files, 23,024 lines: 71
+files of the theory, 14,150 lines, and 52 examples, 8,874 lines) and runs the checks below; it
 ends with `all checks passed`.
 
 | Step | What it establishes |
@@ -37,7 +37,7 @@ ends with `all checks passed`.
 | `scripts/check-citations.py` | the declarations and the paths cited in the comments, in the README, in the two documents and in this guide exist |
 | `scripts/check-guide.py` | this guide lists every file once, with its length (`--fix` rewrites the numbers) |
 | `scripts/LintAll.lean` | Batteries' linters: three findings, all intended, an instance argument `HasRank P r` that only fixes a rank (`invP`, `Ghost.Saved.AuthPtr.mpropAuth`, `Ghost.Saved.AuthPtr.mprop`) |
-| `scripts/Axioms.lean` | no axiom is declared, and the 22 closed theorems (a name that contains `safe`, `adequacy` or `soundness`) and the 50 main theorems (`mainTheorems`, the list of the README) use only `propext`, `Classical.choice` and `Quot.sound` |
+| `scripts/Axioms.lean` | no axiom is declared, and the 23 closed theorems (a name that contains `safe`, `adequacy` or `soundness`) and the 50 main theorems (`mainTheorems`, the list of the README) use only `propext`, `Classical.choice` and `Quot.sound` |
 | `scripts/naming-lint.sh` | the names follow the conventions, but for the findings of `scripts/naming-allow.txt`, each with its reason |
 
 ### The root (1 file, 91 lines)
@@ -201,14 +201,14 @@ specification, the closing of a call specification, and adequacy.
 |---|---|---|
 | `WeakestPre.lean` | 264 | Reuse below a larger rank (`gwp_below_mono`, `pwp_weaken_below`); a configuration below `b`, whose mask lies below `b` and whose postcondition fits at `b` (`ConfBelow`), and a family that fits at `b` at those (`FitsConf`); a call specification that preserves fitting at `b` (`CallSpec.FitsAt`; the empty one and the union of two, `CallSpec.FitsAt.empty`, `CallSpec.FitsAt.union`), whose calls preserve the families that fit (`fits_call`); a judgment over the names below `b` fits at `b` (`fits_twp_of`, `fits_pwp_of`), for `pwp` against a call specification that preserves fitting; rank inference for judgments at a decoder that fits below the rank (`ProgramRank`, `DecBelow`, `HasRank.pwp`, `HasRank.twp`). |
 
-### `ProgramLogic/Knowledge/` (4 files, 1033 lines)
+### `ProgramLogic/Knowledge/` (4 files, 1049 lines)
 
 *knowledge.* Claims about stored code (`docs/consistent-knowledge.md`, "Claims"), positions and
 replacement (`docs/two-foundations.md`, "Positions and replacement").
 
 | File | Lines | What it declares |
 |---|---|---|
-| `Claims.lean` | 423 | ★ A family of claims (`Claims`); the licence of a knowledge, a call specification (`Claims.runSpec`, `Claims.gwp_run`), joined with an ambient call specification `J`, the operations that the claims call and do not implement (`Claims.iface`); validity, one step of the judgment against `J`, a step of the program or a call of `J`, into the judgment against `Claims.iface` (`Claims.valid`, `Claims.valid_of_wpPre`), the step being the guard (`Claims.pwp_of_claim`); a consistent knowledge implements its licence (`Claims.Consistent.runSpec_step`), so the closing of a call specification removes it (`Claims.Consistent.wpStep_iface`, `Claims.Consistent.pwp_close`); what is known (`Claims.known`), proved at every global knowledge (`Claims.known_intro`, `Claims.known_fix`), is a judgment against `J` (`Claims.known_pwp`), with a rule of consequence (`Claims.known_consequence`); it runs in a larger world (`Claims.known_gwp_weaken`), and is known for another family over a larger world when each call of `J` is a call of the other's ambient specification or a run of one of its known claims (`Claims.known_le_known`). |
+| `Claims.lean` | 439 | ★ A family of claims (`Claims`); the licence of a knowledge, a call specification (`Claims.runSpec`, `Claims.gwp_run`), joined with an ambient call specification `J`, the operations that the claims call and do not implement (`Claims.iface`); validity, one step of the judgment against `J`, a step of the program or a call of `J`, into the judgment against `Claims.iface` (`Claims.valid`, `Claims.valid_of_wpPre`), the step being the guard (`Claims.pwp_of_claim`); a consistent knowledge implements its licence (`Claims.Consistent.runSpec_step`), so the closing of a call specification removes it (`Claims.Consistent.wpStep_iface`, `Claims.Consistent.pwp_close`); what is known (`Claims.known`), proved at every global knowledge (`Claims.known_intro`, `Claims.known_fix`), is a judgment against `J` (`Claims.known_pwp`), with a rule of consequence (`Claims.known_consequence`); it runs in a larger world (`Claims.known_gwp_weaken`), and is known for another family over a larger world when each call of `J` is a call of the other's ambient specification or a run of one of its known claims (`Claims.known_le_known`). |
 | `ClaimsTotal.lean` | 133 | Claims of total correctness, with a well-founded order in place of the guard (`Claims.RunsBelow`, `Claims.tvalid`, `Claims.tknown`): introduced at every global knowledge, also by coinduction for one claim (`Claims.tknown_intro`, `Claims.tknown_fix`), a known claim is a total weakest precondition (`Claims.tknown_twp`). |
 | `Positions.lean` | 146 | The rules of a claim in a positive, negative or mixed position, at any family of claims and any ambient call specification, in two tables: the plain weakest precondition, the judgment against the ambient specification alone (`Claims.plain`), which is valid (`Claims.valid_of_plain`); a known claim from it at every global knowledge, or over a smaller world (`Claims.known_of_plain`, `Claims.known_of_subWorld`), or when it is stable (`Claims.stable_call`); `Claims.negative_elim`, `Claims.mixed_intro`, `Claims.mixed_elim`. |
 | `Replacement.lean` | 331 | Which knowledge may replace another in a predicate of the knowledge, with no syntax: a polarity (`Polarity`, `Polarity.flip`, `Polarity.Rel`), the predicates that move along it, one rule per connective (`Moves`, `Moves.wand`, `Moves.bigSepL`, `Moves.comp`); at any family of claims and ambient call specification, withdraw and deposit with bridges (`Claims.withdraw`, `Claims.deposit`; under a persistent context, `Claims.rel_withdraw`, `Claims.rel_deposit`), and with none for one sign (`Claims.positive`, `Claims.negative`, `Claims.Global.positive`, `Claims.Global.negative`). |
@@ -309,7 +309,7 @@ The judgment on small programs, HeapLang's and one loop over any language, and r
 | `OrdinalHeap.lean` | 161 | A program at the ordinal ranks, with an invariant of the limit rank `ω` ranked by hand (`Basics.OrdinalHeap.hasRank_counterBody`), verified at `Rank.succ ω` (`Basics.OrdinalHeap.counterProg_spec`), closed by adequacy (`Basics.OrdinalHeap.counterProg_safe`). |
 | `BackEdge.lean` | 48 | Over any language: a loop `ctx e₀` whose head is reached again as soon as `e₀` returns, with no step of the context between, satisfies every postcondition, by coinduction (`Basics.BackEdge.loop_pwp`): its continuation uses the guarded hypothesis at once (`gwp_bind_guarded`), which that of `gwp_bind` cannot. |
 
-### `Examples/ProgramLogic/Foundations/` (4 files, 616 lines)
+### `Examples/ProgramLogic/Foundations/` (4 files, 617 lines)
 
 One callback that stores itself, proved once against an interface and closed on each foundation.
 
@@ -318,18 +318,19 @@ One callback that stores itself, proved once against an interface and closed on 
 | `Callback.lean` | 222 | ★ *knowledge.* The callback `Foundations.Callback.exchange`, which stores itself in a cell and runs the previous occupant, proved once against a layout (`Foundations.Callback.Layout.Realizes`) by coinduction for one claim (`Claims.known_fix_pure_step`): `Foundations.Callback.Layout.Realizes.exchange_task`, `Foundations.Callback.Layout.Realizes.demo_closed`. |
 | `CallbackFlat.lean` | 94 | ★ *knowledge.* That proof closed on the flat world, with no rank: the decoder is the body (`Foundations.CallbackFlat.realizes`, by `rfl`), and the program is safe (`Foundations.CallbackFlat.demo_safe`, from `Foundations.CallbackFlat.flat_safety`, by `pwp_progress`). |
 | `CallbackTower.lean` | 211 | ★ *combined.* The same proof on the tower, with a decoder that reads the knowledge itself and fits below the level at a knowledge that fits (`Foundations.CallbackTower.cellDec_decBelow`, `Foundations.CallbackTower.level`), so the layout realizes the interface by `rfl` (`Foundations.CallbackTower.realizes`) and the program is safe (`Foundations.CallbackTower.demo_safe`); the body of a cell stored by a name and natively (`Foundations.CallbackTower.both_routes`); a private proposition next to a task one rank up (`Foundations.CallbackTower.outer_run`). |
-| `CallbackDecoder.lean` | 89 | ★ *combined.* At rank `0` a decoder that reads the knowledge floored at the rank above each name, stratified at every knowledge (`Foundations.CallbackDecoder.flooredDec_stratified`), knows the same tasks (`Foundations.CallbackDecoder.same_tasks`, by `same_on_support`), and the decoder of `CallbackTower.lean` is stratified at the tasks (`Foundations.CallbackDecoder.plain_stratified`). |
+| `CallbackDecoder.lean` | 90 | ★ *combined.* At rank `0` a decoder that reads the knowledge floored at the rank above each name, stratified at every knowledge (`Foundations.CallbackDecoder.flooredDec_stratified`), knows the same tasks (`Foundations.CallbackDecoder.same_tasks`, by `same_on_support`), and the decoder of `CallbackTower.lean` is stratified at the tasks (`Foundations.CallbackDecoder.plain_stratified`). |
 
-### `Examples/ProgramLogic/Knowledge/` (4 files, 1162 lines)
+### `Examples/ProgramLogic/Knowledge/` (5 files, 1371 lines)
 
 Claims about stored code on HeapLang, with no formula language.
 
 | File | Lines | What it declares |
 |---|---|---|
-| `StoredTask.lean` | 450 | A task stored in the invariant it opens, at a level of the tower, at a decoder that reads the knowledge itself and fits below the level at a knowledge that fits (`Knowledge.StoredTask.cellDec_decBelow`, `Knowledge.StoredTask.tasks_atLevel`; `Knowledge.StoredTask.fits_isTask`, by `Claims.AtLevel.fits_known`): Landin's knot and a task that stores itself (`Knowledge.StoredTask.knot_isTask`, `Knowledge.StoredTask.storeSelf_isTask`); closed: `Knowledge.StoredTask.main_safe`, `Knowledge.StoredTask.mainPar_safe`. |
+| `StoredTask.lean` | 453 | A task stored in the invariant it opens, at a level of the tower, at a decoder that reads the knowledge itself and fits below the level at a knowledge that fits (`Knowledge.StoredTask.cellDec_decBelow`, `Knowledge.StoredTask.tasks_atLevel`; `Knowledge.StoredTask.fits_isTask`, by `Claims.AtLevel.fits_known`): Landin's knot and a task that stores itself (`Knowledge.StoredTask.knot_isTask`, `Knowledge.StoredTask.storeSelf_isTask`); closed: `Knowledge.StoredTask.main_safe`, `Knowledge.StoredTask.mainPar_safe`. |
 | `KnotFactorial.lean` | 499 | Claims with an argument and a result, at a decoder that reads the knowledge itself (`Knowledge.KnotFactorial.cellDec_decBelow`): the knot computes the factorial, by the guard and with no induction on the argument (`Knowledge.KnotFactorial.fact_isFact`, `Knowledge.KnotFactorial.main_result`), and terminates, by total claims ordered by the argument (`Knowledge.KnotFactorial.fact_isFactT`, `Knowledge.KnotFactorial.main_total`). |
 | `Replacement.lean` | 56 | The rules of one claim as cases of replacement, in three `example`s: a negative position deposited with no bridge (`Claims.negative`), a wand between two claims deposited with a bridge at its output (`Claims.deposit`), `Claims.mixed_elim` from `Claims.positive` and `Moves.elim`. |
 | `Ambient.lean` | 157 | Stored code that calls an operation the knowledge does not implement: claims against an ambient call specification (`Knowledge.Ambient.incrSpec`), known from an ordinary weakest precondition against it (`Knowledge.Ambient.twice_known`, by `Claims.known_of_plain`) and run by a client (`Knowledge.Ambient.client_spec`, by `Claims.known_pwp`); the operation implemented and its specification closed (`Knowledge.Ambient.client_closed`, by `CallSpec.pwp_close`); `#4` from the empty heap (`Knowledge.Ambient.client_safe`). |
+| `Linking.lean` | 206 | A lower library that runs the code of the library above it: the claims of `Ambient.lean` about `twice f`, known against the specification of the callback `f` from a token, for every token (`Knowledge.Linking.callbackSpec`, `Knowledge.Linking.lower_known`), are known claims of the family above (`Knowledge.Linking.upper`; `Knowledge.Linking.upper_twice`, by `Claims.known_le_known`), since at its known claims about `f` each call of the callback is a run (`Knowledge.Linking.callback_le`); a weaker claim by consequence (`Knowledge.Linking.upper_above`, by `Claims.known_consequence`); closed at `f = incrV` (`Knowledge.Linking.twice_closed`), an integer above `0` from the empty heap (`Knowledge.Linking.twice_safe`). |
 
 ### `Examples/ProgramLogic/Formula/` (13 files, 2467 lines)
 
@@ -400,6 +401,5 @@ knowledge (`docs/two-foundations.md`, "What a user gets"). *common*: the first f
   (`CallSpec.pwp_close`).
 - A relation between the worlds of two signatures (linking is instantiation), and an example that
   moves the code of a handle (`Encoded.inv_pred`, `Moves.const`) or uses `Claims.rel_withdraw`,
-  `Claims.rel_deposit`, `Claims.Global.negative`, `Level.negative`, `Claims.known_consequence`,
-  `Claims.known_le_known`, `Claims.tknown_fix` or `invAt_alloc_dep`, or simulates along an
-  adjunction other than the identity (`gwp_sim`).
+  `Claims.rel_deposit`, `Claims.Global.negative`, `Level.negative`, `Claims.tknown_fix` or
+  `invAt_alloc_dep`, or simulates along an adjunction other than the identity (`gwp_sim`).
