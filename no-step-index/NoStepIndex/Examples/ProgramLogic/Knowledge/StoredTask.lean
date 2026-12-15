@@ -41,9 +41,11 @@ it is not solved. Instead:
 A proof that a value is a task is parametric in the global knowledge `G`
 (`Claims.known_intro_pure_step`; for a task that uses itself, `Claims.known_fix_pure_step`):
 after one pure step of the call, it is a weakest precondition over the decoder `cellDec G`
-against the licence of `G`, "run a claim" at `G` (`Claims.runSpec`), and all it knows of a claim
-`G t'` read from the cell is that it can be run (`gwp_run_cell`). The development itself runs
-what the cell holds as a task (`run_cell_pwp`): no interface is closed by hand. No step-index and no later modality appear anywhere.
+against the call specification relative to `G` (`Claims.iface`): the licence of `G`, "run a
+claim" at `G` (`Claims.runSpec`), joined with the ambient call specification, which is empty
+here. All it knows of a claim `G t'` read from the cell is that it can be run (`gwp_run_cell`).
+The development itself runs what the cell holds as a task (`run_cell_pwp`): no interface is
+closed by hand. No step-index and no later modality appear anywhere.
 
 | Statement | Here |
 |---|---|

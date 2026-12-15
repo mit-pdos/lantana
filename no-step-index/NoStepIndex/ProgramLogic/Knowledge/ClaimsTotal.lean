@@ -18,8 +18,9 @@ claims below it.
 * A knowledge is *totally consistent* (`A.TConsistent lt S G`) when its claims are totally valid
   at it. If `lt` is well founded, the claims of a totally consistent knowledge are total weakest
   preconditions (`Claims.TConsistent.twp`), by induction on `lt`.
-* `A.tknown lt S` is what is known for this validity (`Lattice.known`). A claim of it is a total
-  weakest precondition over the decoder at that knowledge (`Claims.tknown_twp`).
+* `A.tknown lt S` is what is known for this validity (`Lattice.known`), introduced by
+  `Claims.tknown_intro` and `Claims.tknown_fix`. A claim of it is a total weakest precondition
+  over the decoder at that knowledge (`Claims.tknown_twp`).
 
 The validity is the *measured* validity of `Model/Knowledge/Measure.lean`
 (`Lattice.measured`) for the total judgment, and the closing is its induction
@@ -117,6 +118,15 @@ theorem tknown_intro {P : PROP}
     (h : ∀ G, A.TGlobal lt S G → A.RunsBelow lt S G c →
       P ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)) : P ⊢ A.tknown lt S c :=
   NoStepIndex.known_intro fun G hG => tvalid_intro (h G hG)
+
+omit [BIAffine PROP] in
+/-- **Coinduction for one claim**: a proposition entails a claim if, at every global knowledge of
+which it entails that claim and at which the claims below it are runnable, it entails the total
+weakest precondition of its expression. -/
+theorem tknown_fix {P : PROP}
+    (h : ∀ G, A.TGlobal lt S G → (P ⊢ G c) → A.RunsBelow lt S G c →
+      P ⊢ twp S (A.dec G) (A.mask c) (A.expr c) (A.post G c)) : P ⊢ A.tknown lt S c :=
+  NoStepIndex.known_fix fun G hG hP => tvalid_intro (h G hG hP)
 
 end Claims
 

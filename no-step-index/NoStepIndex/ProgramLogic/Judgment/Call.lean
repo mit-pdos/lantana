@@ -6,8 +6,9 @@ The rule of a call of a call specification `C` (`CallSpec.gwp_call_le`): a call 
 the specification, with the weakest preconditions it mentions at the guarded hypothesis usable
 at once, is a call of every interface that contains `C`, at all hypotheses.
 
-The closing of a call specification (`CallSpec.pwp_close`): if each call of `C` takes a step of
-the program into the judgment against `C ∪ J`, that judgment is one against `J` alone. -/
+The closing of a call specification (`CallSpec.pwp_close`): if each call of `C` takes one step of
+the judgment against `J` into the judgment against `C ∪ J`, that judgment is one against `J`
+alone. -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -41,58 +42,64 @@ end call
 
 /-! ## Closing a call specification
 
-A call specification `C` whose calls each take a step of the program into the judgment against
-`C ∪ J` is removed from that judgment (`CallSpec.pwp_close`): the closing theorem of the
-coinduction (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`) at the step against `C ∪ J`, the step
-against `J` and the closure of the judgment, whose hypothesis is `CallSpec.wpStep_close`. The
-step of the program that the hypothesis asks for before the judgment against `C ∪ J` is used is
-the guard (without it every call could run itself: `Claims.pwp_of_claim`). A consistent knowledge
-closes its licence in this way (`Claims.Consistent.pwp_close`,
-`ProgramLogic/Knowledge/Claims.lean`). -/
+A call specification `C` whose calls each take one step of the judgment against `J` into the
+judgment against `C ∪ J` is removed from that judgment (`CallSpec.pwp_close`): the closing
+theorem of the coinduction (`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`) at the step against
+`C ∪ J`, the step against `J` and the closure of the judgment, whose hypothesis is
+`CallSpec.wpStep_close`: one step against `C ∪ J` is one step against `J`
+(`CallSpec.wpStep_union`). The step that the hypothesis asks for before the judgment against
+`C ∪ J` is used, a step of the program or a call of `J`, is the guard (without it every call
+could run itself: `Claims.pwp_of_claim`). A consistent knowledge closes its licence in this way
+(`Claims.Consistent.pwp_close`, `ProgramLogic/Knowledge/Claims.lean`). -/
 
 section close
 
 variable {S : NSet Nm} {d : K → PROP} {C J : CallSpec PROP Nm Expr Val}
 
-/-- One step of the judgment against `C ∪ J`, into that judgment, is a judgment against `J` alone
-under every guarded hypothesis `g` that contains the judgment against `C ∪ J`, if each call of
-`C` takes a step of the program into the judgment against `C ∪ J` (`hC`). A step of the program
-and a call of `J`, into the judgment against `C ∪ J`, are steps into `g` (`wpPre_gwp`,
-`call_gwp`). A call of `C` in an evaluation context, which is not a value (`C.not_value`), takes
-the step that `hC` gives in the context (`wpPre_bind`): the reduct is in the judgment against
-`C ∪ J`, so in `g`, and so is the continuation, which is bound to it after the step (`gwp_bind`
-at the hypotheses `(g, g)`). -/
-theorem wpStep_close
-    (hC : ∀ E e Q, C.spec (fun a => pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-      fupd S d E E (wpPre S d (fun a => pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Q)))
-    {g : NSet Nm × Expr × (Val → PROP) → PROP}
-    (hg : ∀ a, pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2 ⊢ g a) (a : NSet Nm × Expr × (Val → PROP)) :
-    wpStep S d (C ∪ J) (fun a => pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2) a ⊢
-      gwp S d J ⊥ g a.1 a.2.1 a.2.2 := by
+/-- **One step against a union.** One step against `C ∪ J` into a family `W` is one step against
+`J` into `W`, if each call of `C` takes one step against `J` (`hC`) and `W` has the law of
+binding (`hW`). A step of the program and a call of `J` stay. A call of `C` in an evaluation
+context, which is not a value (`C.not_value`), takes the step that `hC` gives in the context
+(`wpStep_bind`), after the masked update of the step against `C ∪ J`. -/
+theorem wpStep_union {W : NSet Nm × Expr × (Val → PROP) → PROP}
+    (hW : ∀ (ctx : Expr → Expr), Context ctx → ∀ E e Φ,
+      W (E, e, fun v => W (E, ctx (ofVal v), Φ)) ⊢ W (E, ctx e, Φ))
+    (hC : ∀ E e Q, C.spec W E e Q ⊢ wpStep S d J W (E, e, Q))
+    (a : NSet Nm × Expr × (Val → PROP)) : wpStep S d (C ∪ J) W a ⊢ wpStep S d J W a := by
   obtain ⟨E, e, Φ⟩ := a
-  -- The judgment against `C ∪ J` is one against `J` at `g`, usable at once.
-  have hP : ∀ a : NSet Nm × Expr × (Val → PROP),
-      pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2 ⊢ gwp S d J g g a.1 a.2.1 a.2.2 :=
-    fun _ => (hg _).trans gwp_base
-  refine wpStep_elim.trans ((fupd_mono ?_).trans fupd_gwp)
-  refine or_elim ((wpPre_monotone hP _).trans wpPre_gwp)
-    ((union_call _).1.trans (or_elim ?_ ((J.call_monotone hP _).trans call_gwp)))
-  -- A call of `C` in a context `ctx` is not a value; it takes the step that `hC` gives, in `ctx`.
+  refine wpStep_elim.trans ((fupd_mono ?_).trans fupd_trans)
+  refine or_elim wpPre_wpStep ((union_call _).1.trans (or_elim ?_ call_wpStep))
   rw [call_eq]
   refine exists_elim fun ctx => exists_elim fun e' => pure_elim _ sep_elim_left fun h =>
     sep_elim_right.trans (pure_elim _ (C.not_value _ _ _ _) fun hv => ?_)
   obtain ⟨hctx, rfl⟩ := h
-  refine (hC _ _ _).trans <| (fupd_mono ?_).trans (fupd_wpPre.trans wpPre_gwp)
-  exact sep_emp.2.trans <| wpPre_bind ctx (fun _ _ _ => .rfl) hv (NSet.Subset.refl E)
-    (fun _ => sep_emp.1.trans <| (hP _).trans <| (gwp_mono fun _ => hP _).trans (gwp_bind ctx))
-    fun _ _ => hP _
+  exact (hC _ _ _).trans <| sep_emp.2.trans <|
+    wpStep_bind ctx hv (NSet.Subset.refl E) (fun _ => sep_emp.1.trans (hW ctx hctx _ _ _))
+      fun _ => .rfl
 
-/-- **Closing a call specification.** A call specification each of whose calls takes a step of
-the program into the judgment against it and an ambient call specification `J` is removed from
-that judgment: the judgment against `C ∪ J` is one against `J`. -/
+/-- One step of the judgment against `C ∪ J`, into that judgment, is a judgment against `J` alone
+under every guarded hypothesis `g` that contains the judgment against `C ∪ J`, if each call of
+`C` takes one step of the judgment against `J` into the judgment against `C ∪ J` (`hC`): one step
+against `J` (`wpStep_union`, with the law of binding `gwp_bind`) into `g`, after which `g` is
+usable (`gwp_step`). -/
+theorem wpStep_close
+    (hC : ∀ E e Q, C.spec (fun a => pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
+      wpStep S d J (fun a => pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Q))
+    {g : NSet Nm × Expr × (Val → PROP) → PROP}
+    (hg : ∀ a, pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2 ⊢ g a) (a : NSet Nm × Expr × (Val → PROP)) :
+    wpStep S d (C ∪ J) (fun a => pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2) a ⊢
+      gwp S d J ⊥ g a.1 a.2.1 a.2.2 :=
+  (wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx) hC a).trans <|
+    (wpStep_monotone (fun b => (hg b).trans gwp_base) a).trans gwp_step
+
+/-- **Closing a call specification.** A call specification each of whose calls takes one step of
+the judgment against an ambient call specification `J` into the judgment against `C ∪ J` is
+removed from that judgment: the judgment against `C ∪ J` is one against `J`. The step may be a
+step of the program or a call of `J`: a specification of an operation derived from another
+specification of the same operation is closed over the one it is derived from. -/
 theorem pwp_close
     (hC : ∀ E e Q, C.spec (fun a => pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2) E e Q ⊢
-      fupd S d E E (wpPre S d (fun a => pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Q)))
+      wpStep S d J (fun a => pwp S d (C ∪ J) ⊥ a.1 a.2.1 a.2.2) (E, e, Q))
     {E : NSet Nm} {e : Expr} {Φ : Val → PROP} :
     pwp S d (C ∪ J) ⊥ E e Φ ⊢ pwp S d J ⊥ E e Φ := by
   have h := Lattice.gpaco_bot_le_gpaco_bot_of_apply_le (F := wpStep S d (C ∪ J))

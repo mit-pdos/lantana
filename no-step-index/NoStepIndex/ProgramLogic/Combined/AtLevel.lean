@@ -24,9 +24,9 @@ postconditions; the masks lie below `b` and the program parameters fit at `b`. T
 
 * the validity of a claim at a knowledge that fits, over the names below `b` and against an
   ambient call specification that preserves fitting at `b`, fits at `b`
-  (`Claims.AtLevel.fits_valid`): it is a step into a weakest precondition over the names below
-  `b`, against the licence joined with the ambient specification, which preserves fitting
-  (`CallSpec.FitsAt`, `CallSpec.FitsAt.union`);
+  (`Claims.AtLevel.fits_valid`): it is a step against the ambient specification (`fits_wpStep`)
+  into a weakest precondition over the names below `b`, against the licence joined with the
+  ambient specification, which preserves fitting (`CallSpec.FitsAt`, `CallSpec.FitsAt.union`);
 * so every global knowledge over the names below `b` fits at `b` (`Claims.AtLevel.fits_global`), and
   so does what is known (`Claims.AtLevel.fits_known`).
 
@@ -86,11 +86,9 @@ theorem Claims.AtLevel.fits_valid [J.FitsAt b] (hA : A.AtLevel b) (hG : FitsAll 
     rw [Claims.runSpec_spec]
     exact Fits.exists fun c => (hG c).sep ((fits_pure _ _).sep
       (Fits.forall fun v => (hA.post G hG c v).wand (hQ.2 v)))⟩
-  exact fits_fupd_of hw (hA.mask c) (hA.mask c)
-    (fits_wpPre hw (NSet.Subset.refl _) hA.state hA.fork _
-      (fun a ha => fits_pwp_of hw (NSet.Subset.refl _) hA.state hA.fork
-        (CallSpec.FitsAt.union (hC := hrun)) ha.1 ha.2) _
-      ⟨hA.mask c, hA.post G hG c⟩)
+  exact fits_wpStep hw (NSet.Subset.refl _) hA.state hA.fork ‹_› _
+    (fun a ha => fits_pwp_of hw (NSet.Subset.refl _) hA.state hA.fork
+      (CallSpec.FitsAt.union (hC := hrun)) ha.1 ha.2) _ ⟨hA.mask c, hA.post G hG c⟩
 
 /-- A global knowledge of claims at the level `b`, over the names below `b` and against an ambient
 call specification that preserves fitting at `b`, fits at `b`. -/

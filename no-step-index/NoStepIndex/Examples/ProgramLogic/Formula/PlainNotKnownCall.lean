@@ -156,7 +156,7 @@ theorem known_pays_top : World.known (callClaim x) ⊢
     refine (global_top.known_le_apply (callClaim x)).trans ?_
     unfold Claims.valid
     rw [hp]
-    exact fupd_wpPre
+    exact wpStep_empty.1.trans fupd_wpPre
   refine hv.trans ?_
   iintro H %σ HSI
   imod wpPre_pure_step_elim (call_step) $$ H HSI with ⟨HSI, H⟩

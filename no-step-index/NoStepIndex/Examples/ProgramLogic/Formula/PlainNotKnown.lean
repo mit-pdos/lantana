@@ -90,7 +90,7 @@ open HeapLangNotation
 open Ordinals
 
 /-- The plain weakest precondition of the claim `c` at what is known. -/
-abbrev plain (c : C) : Logic := claims.plain domain World.known c
+abbrev plain (c : C) : Logic := claims.plain domain ∅ World.known c
 
 /-- The top knowledge: every claim is `True`. -/
 abbrev top : Know := fun _ => iprop(True)
@@ -124,7 +124,8 @@ theorem cellClaim_post (G : Know) (v : Val) :
 /-- **The claim of the cell is known from the cell**: it is a value, whose postcondition is the
 cell. -/
 theorem cellClaim_known : x ↦ hl_val(#0) ⊢ World.known (cellClaim x) := by
-  refine Claims.known_intro (A := claims) (c := cellClaim x) fun G _ => ?_
+  refine Claims.known_intro (A := claims) (c := cellClaim x) fun G _ =>
+    Entails.trans ?_ Claims.valid_of_wpPre
   change x ↦ hl_val(#0) ⊢ fupd domain (claims.dec G) hole.val hole.val
     (fupd domain (claims.dec G) hole.val hole.val (level.eval G ((cellClaim x).post hl_val(#()))))
   rw [cellClaim_post]
@@ -185,6 +186,7 @@ theorem not_known_of_cellInv : ¬(cellInv x ⊢ World.known (loadClaim x)) := by
     h.trans (global_top.known_le_apply (loadClaim x))
   have none : toVal (claims.expr (loadClaim x)) = Option.none := rfl
   unfold Claims.valid at hv
+  replace hv := hv.trans wpStep_empty.1
   rw [wpPre_of_toVal_none none] at hv
   have hb : ✓ ((HeapCam.auth (heapOf default), unit) : Base) :=
     ⟨HeapCam.auth_valid _, unit_valid⟩

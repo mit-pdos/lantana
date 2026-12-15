@@ -150,6 +150,18 @@ abbrev makeCell (l : Loc) (A : Type) (c : Val → A → C) : Encoded level :=
     (pt l f).sep (Encoded.forallData fun a : A => Encoded.call (c f a)).box).stated
     fun G => iprop(∃ f : Val, l ↦ f ∗ □ (∀ a : A, G (c f a)))
 
+/-- **Rank inference at what is known**: a masked update of the level over a proposition of the
+rank `0` has the rank `Rank.succ 0`, through the decoder at what is known, which is stratified by
+an instance (`Level.stratified_known`). -/
+example (R : Logic) [HasRank R 0] :
+    HasRank (fupd domain (claims.dec known) domain domain R) (Rank.succ 0) :=
+  inferInstance
+
+/-- The same for the weakest precondition at what is known, against the empty interface. -/
+example (e : Exp) (Φ : Val → Logic) [∀ v, HasRank (Φ v) 0] :
+    HasRank (pwp domain (claims.dec known) ∅ ⊥ domain e Φ) (Rank.succ 0) :=
+  inferInstance
+
 end Formula.World
 end NoStepIndex
 
