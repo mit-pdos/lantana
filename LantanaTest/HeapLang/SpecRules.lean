@@ -11,7 +11,7 @@ public import LantanaTest.Coind
 with an allocation, a store, a load, pure steps and binds, each step keeping `J` (`guard_lwp`); a
 client of an operation `f` given by triples (`readSpec f`), which calls it in a context
 (`lwp.CallSpec.lwp_call_triples`), and the same call in a loop by `lwp_coind`; both closed
-against the implementation `get` of the operation (`lwp.CallSpec.lwp_close_triples`) into a
+against the implementation `get` of the operation (`get_implemented`, by a plain triple) into a
 plain `lWP`. -/
 
 namespace LantanaTest.HeapLang.SpecRules
@@ -149,19 +149,21 @@ theorem get_spec (l : Loc) (v : Val) (C : List ECtxItem) :
   ipureintro
   rfl
 
+/-- `get` implements `readSpec get`. -/
+theorem get_implemented : (readSpec (GF := GF) get).Implemented s :=
+  .triples fun _ a _ => get_spec a.1 a.2.1 a.2.2
+
 /-- The client of `get`, closed. -/
 theorem client_closed (l : Loc) (Φ : Val → IProp GF) :
     threadExpr i C hl(let y := #1 + #1; v(&get) #l + y) ∗ thCarriers i ∅ ∗
       l ↦ some hl_val(#3) ∗ (threadExpr i C hl(#5) -∗ Φ hl_val(#5))
       ⊢ lWP hl(let y := #1 + #1; v(&get) #l + y) @ s; i; E {{ Φ }} :=
-  (client_spec get l Φ).trans
-    (lwp.CallSpec.lwp_close_triples (J := ∅) fun a _ => get_spec a.1 a.2.1 a.2.2)
+  (client_spec (J := ∅) get l Φ).trans get_implemented.close_empty
 
 /-- The loop over `get`, closed. -/
 theorem reader_closed (l : Loc) (v : Val) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(&(reader get)) #l) ∗ thCarriers i ∅ ∗ l ↦ some v
       ⊢ lWP hl(v(&(reader get)) #l) @ s; i; E {{ Φ }} :=
-  (reader_spec get lwp.CallSpec.le_union_left l v Φ).trans
-    (lwp.CallSpec.lwp_close_triples (J := ∅) fun a _ => get_spec a.1 a.2.1 a.2.2)
+  (reader_spec get (lwp.CallSpec.le_refl _) l v Φ).trans get_implemented.close_empty
 
 end LantanaTest.HeapLang.SpecRules

@@ -17,9 +17,10 @@ the measure `m`, called at `⊤`. `lockSpec μi μa μr` is their union.
 * `init_specX`, `acquire_specX`, `release_specX`: the lock's triples at `lWP[J]⟨r, g⟩`, for every
   `J` that contains the operation (`lwp.CallSpec.lwp_call_triples`), which a client calls as it
   would call the lock's specifications.
-* `lockSpec_close`: the lock's functions close its specification at the measures of their
-  specifications (`lwp.CallSpec.lwp_close_triples`): client code against
-  `lockSpec μi μa μr ∪ J` is client code against `J`.
+* `lockSpec_implemented`: the lock's functions implement its specification at the measures of
+  their specifications, as a union of three operations given by plain triples
+  (`lwp.CallSpec.Implemented`): client code against `lockSpec μi μa μr ∪ J` is client code against
+  `J`.
 
 The clients are in `TicketLock2IfaceClient.lean` and `TicketLock2IfaceContended.lean`. -/
 
@@ -151,29 +152,21 @@ end Triples
 
 /-! ## Closing -/
 
-/-- **The lock closes its specification**, at the measures of its functions' specifications:
-client code against `lockSpec μi μa μr ∪ J` is client code against `J`. -/
-theorem lockSpec_close : ∃ μi μa μr : Measure, ∀ {J : lwp.CallSpec Exp Val GF} {i : ThreadId}
-    {E : CoPset} {e : Exp} {Φ : Val → IProp GF},
-    lWP[lockSpec μi μa μr ∪ J] e @ i; E {{ Φ }} ⊢ lWP[J] e @ i; E {{ Φ }} := by
+/-- **The lock implements its specification**, at the measures of its functions'
+specifications: client code against `lockSpec μi μa μr ∪ J` is client code against `J`. -/
+theorem lockSpec_implemented : ∃ μi μa μr : Measure,
+    (lockSpec (GF := GF) μi μa μr).Implemented .NotStuck := by
   obtain ⟨μi, hi⟩ := TicketLock2.init_spec (GF := GF)
   obtain ⟨μa, ha⟩ := TicketLock2.acquire_spec (GF := GF)
   obtain ⟨μr, hr⟩ := TicketLock2.release_spec (GF := GF)
-  refine ⟨μi, μa, μr, fun {J i E e Φ} => ?_⟩
-  have hJ : (lockSpec μi μa μr ∪ J).Sub (initSpec μi ∪ (acquireSpec μa ∪ (releaseSpec μr ∪ J))) :=
-    inferInstance
-  refine (lwp_mono_iface hJ.le).trans ?_
-  refine Entails.trans (lwp.CallSpec.lwp_close_triples ?_) ?_
-  · rintro ⟨ℓ, G, C⟩ i
-    refine Entails.trans ?_ lwp_of_empty
+  refine ⟨μi, μa, μr, .union (.union (.triples ?_) (.triples ?_)) (.triples ?_)⟩
+  · rintro _ ⟨ℓ, G, C⟩ i
     iintro Hpre
     iapply hi ℓ i G C $$ Hpre
     iintro %tl %γ H
     iexists γ
     iexact H
-  refine Entails.trans (lwp.CallSpec.lwp_close_triples ?_) ?_
-  · rintro ⟨μ, G, tl, γ, dq, ℓ, ⟨R, t, _⟩, C⟩ i
-    refine Entails.trans ?_ lwp_of_empty
+  · rintro _ ⟨μ, G, tl, γ, dq, ℓ, ⟨R, t, _⟩, C⟩ i
     iintro Hpre
     iapply ha μ i G tl γ dq ℓ R C $$ Hpre
     iintro %κu H
@@ -182,16 +175,14 @@ theorem lockSpec_close : ∃ μi μa μr : Measure, ∀ {J : lwp.CallSpec Exp Va
       rfl
     iexists κu
     iexact H
-  refine lwp.CallSpec.lwp_close_triples ?_
-  rintro ⟨G, tl, γ, ⟨R, t, _⟩, κu, C⟩ i
-  refine Entails.trans ?_ lwp_of_empty
-  iintro Hpre
-  iapply hr i G tl γ R κu C $$ Hpre
-  iintro H
-  isplitr
-  · ipureintro
-    rfl
-  iexact H
+  · rintro _ ⟨G, tl, γ, ⟨R, t, _⟩, κu, C⟩ i
+    iintro Hpre
+    iapply hr i G tl γ R κu C $$ Hpre
+    iintro H
+    isplitr
+    · ipureintro
+      rfl
+    iexact H
 
 end Iface
 

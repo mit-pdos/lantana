@@ -17,9 +17,9 @@ depth in fuel of the caller's layer, called at `⊤`. `lockSpec` is their union.
 * `init_specX`, `acquire_specX`, `release_specX`: the lock's triples at `lWP[J]⟨r, g⟩`, for every
   `J` that contains the operation (`lwp.CallSpec.lwp_call_triples`), which a client calls as it
   would call the lock's specifications.
-* `lockSpec_close`: the lock's functions close its specification
-  (`lwp.CallSpec.lwp_close_triples`): client code against `lockSpec ∪ J` is client code against
-  `J`.
+* `lockSpec_implemented`: the lock's functions implement its specification, as a union of three
+  operations given by plain triples (`lwp.CallSpec.Implemented`): client code against
+  `lockSpec ∪ J` is client code against `J`.
 
 The clients are in `TicketLock2IfaceClient.lean` and `TicketLock2IfaceContended.lean`. -/
 
@@ -153,24 +153,17 @@ end Triples
 
 /-! ## Closing -/
 
-/-- **The lock closes its specification**: client code against `lockSpec ∪ J` is client code
-against `J`. -/
-theorem lockSpec_close {J : lwp.CallSpec Exp Val GF} {i : ThreadId} {E : CoPset} {e : Exp}
-    {Φ : Val → IProp GF} :
-    lWP[lockSpec ∪ J] e @ i; E {{ Φ }} ⊢ lWP[J] e @ i; E {{ Φ }} := by
-  have hJ : (lockSpec ∪ J).Sub (initSpec ∪ (acquireSpec ∪ (releaseSpec ∪ J))) := inferInstance
-  refine (lwp_mono_iface hJ.le).trans ?_
-  refine Entails.trans (lwp.CallSpec.lwp_close_triples ?_) ?_
-  · rintro ⟨L, ℓ, G, C⟩ i
-    refine Entails.trans ?_ lwp_of_empty
+/-- **The lock implements its specification**: client code against `lockSpec ∪ J` is client
+code against `J`. -/
+theorem lockSpec_implemented : (lockSpec (GF := GF)).Implemented .NotStuck := by
+  refine .union (.union (.triples ?_) (.triples ?_)) (.triples ?_)
+  · rintro _ ⟨L, ℓ, G, C⟩ i
     iintro Hpre
     iapply TicketLock2.Budgeted.init_spec L ℓ i G C $$ Hpre
     iintro %tl %γ H
     iexists γ
     iexact H
-  refine Entails.trans (lwp.CallSpec.lwp_close_triples ?_) ?_
-  · rintro ⟨L, G, tl, γ, dq, ℓ, ⟨R, t, _⟩, C⟩ i
-    refine Entails.trans ?_ lwp_of_empty
+  · rintro _ ⟨L, G, tl, γ, dq, ℓ, ⟨R, t, _⟩, C⟩ i
     iintro ⟨%hL, Hpre⟩
     iapply TicketLock2.Budgeted.acquire_spec L i G tl γ dq ℓ hL R C $$ Hpre
     iintro %κu H
@@ -179,16 +172,14 @@ theorem lockSpec_close {J : lwp.CallSpec Exp Val GF} {i : ThreadId} {E : CoPset}
       rfl
     iexists κu
     iexact H
-  refine lwp.CallSpec.lwp_close_triples ?_
-  rintro ⟨L, G, tl, γ, ⟨R, t, _⟩, κu, C⟩ i
-  refine Entails.trans ?_ lwp_of_empty
-  iintro Hpre
-  iapply TicketLock2.Budgeted.release_spec L i G tl γ R κu C $$ Hpre
-  iintro H
-  isplitr
-  · ipureintro
-    rfl
-  iexact H
+  · rintro _ ⟨L, G, tl, γ, ⟨R, t, _⟩, κu, C⟩ i
+    iintro Hpre
+    iapply TicketLock2.Budgeted.release_spec L i G tl γ R κu C $$ Hpre
+    iintro H
+    isplitr
+    · ipureintro
+      rfl
+    iexact H
 
 end Iface
 

@@ -14,7 +14,7 @@ the pre- and postcondition of `Flag.set_spec` at the measure `μ`. `client_iface
 `λ x, let v := set x; v` against every `J` that contains `setSpec μ`, for every `μ`, proved with
 HeapLang's tactics at `lWP[J]`, the call by `lwp.CallSpec.lwp_call_triples`. `client_spec`: the
 client's plain specification, the operation being implemented by `Flag.set_spec`
-(`lwp.CallSpec.lwp_close_triples`, at `J = ∅`). -/
+(`lwp.CallSpec.Implemented`, by a plain triple, closed at `J = ∅`). -/
 
 @[expose] public noncomputable section
 
@@ -90,12 +90,8 @@ theorem client_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thCarriers i G ∗
         Par.kids p (K.erase k) ∗ Obl.discharged k }}} := by
   obtain ⟨μ, hset⟩ := Flag.set_spec (GF := GF)
-  refine ⟨4 + μ, fun i l G p K k ℓ C => ?_⟩
-  iintro %Φ !> Hpre HΦ
-  have hclose : lWP[setSpec μ ∪ ∅] hl(v(&client) #l) @ i {{ Φ }} ⊢
-      lWP hl(v(&client) #l) @ i {{ Φ }} :=
-    lwp.CallSpec.lwp_close_triples fun ⟨l, G, p, K, k, ℓ, C⟩ i => by
-      refine Entails.trans ?_ lwp_of_empty
+  have hclose : (setSpec (GF := GF) μ).Implemented .NotStuck :=
+    .triples fun _ ⟨l, G, p, K, k, ℓ, C⟩ i => by
       iintro Hpre
       iapply hset i l G p K k ℓ C $$ Hpre
       iintro H
@@ -103,6 +99,8 @@ theorem client_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds
       · ipureintro
         rfl
       · iexact H
+  refine ⟨4 + μ, fun i l G p K k ℓ C => ?_⟩
+  iintro %Φ !> Hpre HΦ
   iapply hclose
   iapply client_iface μ i l G p K k ℓ C Φ $$ Hpre HΦ
 

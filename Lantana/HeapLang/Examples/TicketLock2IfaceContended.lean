@@ -19,7 +19,7 @@ other's `release`: the obligation it waits on, the holder's `κu`, does not occu
 * `main_specX`: the main thread against `lockSpec μi μa μr ∪ J`, with the measure
   `100 + μi + μa + μr`. It lends the worker the handle and the level
   (`TicketLock2.lock_config_persist`), both persistent.
-* `main_spec`: closed (`lockSpec_close`, at `J = ∅`).
+* `main_spec`: closed (`lockSpec_implemented`, at `J = ∅`).
 * `main_pre`, `contendedClient_adequacy`, `contendedClient_safety_adequacy`,
   `contendedClient_liveness_safety`: stated and proved as `TicketLock2Client`'s for this
   program, whose `mainRes`, `mainPost`, `gMain`, `clientSpec`, `guar_mainRes` and `σ0` they
@@ -35,7 +35,7 @@ open Lantana.HeapLang.Examples.TicketLock2 (TicketLock2G TicketLockName isFairLo
 open Lantana.HeapLang.Examples.TicketLock2Client (v42 returnN lockN someFairLock mainRes
   mainRes_hasRank mainPost clientSpec gMain gMain_external_subset guar_mainRes σ0)
 open Lantana.HeapLang.Examples.TicketLock2Iface (acquireSpec releaseSpec lockSpec init_specX
-  acquire_specX release_specX lockSpec_close)
+  acquire_specX release_specX lockSpec_implemented)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The program -/
@@ -240,10 +240,10 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
         hl(v(&main) #()) @ i
       l{{{ (w : Val), RET w; threadExpr i [] hl(v(&w)) ∗ ⌜w = v42⌝ ∗
         lwp.liftTerm i (fun _ _ => iprop(True)) w }}} := by
-  obtain ⟨μi, μa, μr, hlock⟩ := lockSpec_close (GF := GF)
+  obtain ⟨μi, μa, μr, hlock⟩ := lockSpec_implemented (GF := GF)
   refine ⟨100 + μi + μa + μr, fun i kr kc => ?_⟩
   iintro %Φ !> Hpre HΦ
-  iapply hlock (J := ∅)
+  iapply hlock
   iapply main_specX μi μa μr i kr kc $$ Hpre HΦ
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty

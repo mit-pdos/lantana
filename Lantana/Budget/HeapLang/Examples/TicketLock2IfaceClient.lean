@@ -16,7 +16,7 @@ and closed.
 * `main_specX`: the client at `lWP[lockSpec ∪ J]`, for every `J`, calling the lock's triples
   (`init_specX`, `acquire_specX`, `release_specX`). The unlock obligation that `acquire` returns
   brings one unit of fuel at the lock's level, which pays `release` (`Budget.gas_part`).
-* `main_spec`: closed (`lockSpec_close`, at `J = ∅`).
+* `main_spec`: closed (`lockSpec_implemented`, at `J = ∅`).
 * `main_pre`, `ticketLockClient_adequacy`, `ticketLockClient_safety_adequacy`,
   `ticketLockClient_liveness_safety`: from this `main_spec`. These five statements are
   `TicketLock2Client.Budgeted`'s (the examples at the end), as are `mainDepth`, `mainLayer`,
@@ -34,7 +34,7 @@ open Lantana.HeapLang.Examples.TicketLock2Client (main v42 returnN lockN someFai
 open Lantana.HeapLang.Examples.TicketLock2Client.Budgeted (mainDepth mainLayer mainRes
   mainRes_hasRank guar_mainRes)
 open Lantana.HeapLang.Examples.TicketLock2Iface.Budgeted (lockSpec init_specX acquire_specX
-  release_specX lockSpec_close)
+  release_specX lockSpec_implemented)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The specification -/
@@ -147,7 +147,7 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
       l{{{ (r : Val), RET r; threadExpr i [] hl(v(&r)) ∗ ⌜r = v42⌝ ∗
         lwp.liftTerm i (fun _ _ => iprop(True)) r }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lockSpec_close (J := ∅)
+  iapply lockSpec_implemented
   iapply main_specX L h i kr kc $$ Hpre HΦ
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty
