@@ -42,14 +42,14 @@ inductive Claim where
   /-- The update that copies the claim `c` of a slot into a fresh slot in the namespace `N`. -/
   | copy (N : Name → Prop) (c : Claim)
 
-/-- The signature: the names of every rank are the slots, whatever the native carrier. A slot
-holds the token and a claim. -/
+/-- The labels: the labels of every rank are the slots, whatever the carrier, and there is no
+native label. A slot holds the token and a claim. -/
 inductive SlotLabel (_ : Type) where
   /-- The slot of the claim `c`. -/
   | slot (c : Claim)
 
 /-- The propositions of the example: the tower at the rank type `I`, over the one-shot cell, with
-the ghost state of invariants whose names are the slots. -/
+the ghost state of invariants whose labels are the slots. -/
 abbrev SProp (I : Type) [Rank I] : Type := IProp I OneShot (Over SlotLabel RegF)
 
 variable {I : Type} [Rank I]
@@ -60,9 +60,9 @@ abbrev own (t : OneShot) : SProp I := ownBase t
 /-- The token, pending or shot: the part of a slot that has a fixed meaning. -/
 abbrev tokState : SProp I := iprop(own .pending ∨ own .shot)
 
-/-- The handle of a slot of the claim `c`: the invariant of the name `slot c` at the rank `r`, in
+/-- The handle of a slot of the claim `c`: the invariant of the label `slot c` at the rank `r`, in
 the namespace `N`. -/
-abbrev slotInv (N : Name → Prop) (r : I) (c : Claim) : SProp I := invU N r (SlotLabel.slot c)
+abbrev slotInv (N : Name → Prop) (r : I) (c : Claim) : SProp I := invAt N r (SlotLabel.slot c)
 
 /-- The postcondition of a claim of rank `r`: the shot token, or the handle of the fresh slot. -/
 def post (r : I) : Claim → SProp I
@@ -73,7 +73,7 @@ open Classical in
 /-- The interpretation of the slots at the knowledge `G`: a slot of rank `r` holds the token and
 its claim read by `G`; a slot of another rank holds `True`. -/
 def slotDec (r : I) (G : Claim → SProp I) :
-    (s : I) → SlotLabel (Carrier OneShot (Over SlotLabel RegF) s) → SProp I
+    (s : I) → LabelAt OneShot (Over SlotLabel RegF) SlotLabel s → SProp I
   | s, .slot c => if s = r then iprop(tokState ∗ □ G c) else iprop(True)
 
 /-- The validity: a claim is valid at `G` when its update holds, a masked update over the names
@@ -131,7 +131,7 @@ instance stratified_update : Stratified (slotDec r (update r : Claim → SProp I
   stratified_slotDec fits_update
 
 theorem dec_slot_update :
-    dec (slotDec r (update r)) ⟨r, .inr (SlotLabel.slot c)⟩ = iprop(tokState ∗ □ update r c) :=
+    dec (slotDec r (update r)) ⟨r, SlotLabel.slot c⟩ = iprop(tokState ∗ □ update r c) :=
   slotDec_self
 
 /-! ## The token -/
@@ -153,25 +153,26 @@ theorem slotInv_acc {E : NSet (IName I)} (hE : NSet.Subset (nspace r N) E) :
     slotInv N r c ⊢ fupd (below (Rank.succ r)) (dec (slotDec r G)) E (NSet.diff E (nspace r N))
       iprop((tokState ∗ □ G c) ∗ ((tokState ∗ □ G c) -∗
         fupd (below (Rank.succ r)) (dec (slotDec r G)) (NSet.diff E (nspace r N)) E emp)) := by
-  have h := invU_acc (D := slotDec r G) (N := N) (SlotLabel.slot c)
+  have h := invAt_acc (D := slotDec r G) (N := N) (SlotLabel.slot c)
     (nspace_subset_below (Rank.lt_succ r)) hE
-  rwa [slotDec_self] at h
+  rwa [dec_mk, slotDec_self] at h
 
 theorem slotInv_alloc {E : NSet (IName I)} (hN : NSet.Infinite N) :
     iprop(tokState ∗ □ G c) ⊢
       fupd (below (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) := by
-  have h := invU_alloc (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
+  have h := invAt_alloc (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
     (nspace_subset_below (Rank.lt_succ r))
-  rwa [slotDec_self] at h
+  rw [dec_mk, slotDec_self] at h
+  exact (wand_intro sep_elim_left).trans h
 
 /-- Allocation of a slot of rank `r` from a body that may use the handle of the slot itself
-(`invU_alloc_self`). -/
+(`invAt_alloc`). -/
 theorem slotInv_alloc_self {E : NSet (IName I)} (hN : NSet.Infinite N) :
     (slotInv N r c -∗ iprop(tokState ∗ □ G c)) ⊢
       fupd (below (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) := by
-  have h := invU_alloc_self (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
+  have h := invAt_alloc (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
     (nspace_subset_below (Rank.lt_succ r))
-  rwa [slotDec_self] at h
+  rwa [dec_mk, slotDec_self] at h
 
 /-! ## 2. Whoever takes it out can run it -/
 

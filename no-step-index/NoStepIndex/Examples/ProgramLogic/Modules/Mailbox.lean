@@ -40,12 +40,12 @@ def run : Val := hl_val(λ q, match xchg(q, injl(#())) with
   | injl(_) => #()
   | injr(t) => (fst(t)) (snd(t)))
 
-/-- The signature of the names: a mailbox, at every rank. -/
+/-- The labels of every rank: the mailboxes; there is no native label. -/
 inductive SlotU (_ : Type) where
-  /-- The name of the mailbox `l`. -/
+  /-- The label of the mailbox `l`. -/
   | slot (l : Loc)
 
-/-- The ghost state: invariants whose names are mailboxes. -/
+/-- The ghost state: invariants whose labels are mailboxes. -/
 abbrev SlotGF : Type → Type := Over SlotU RegF
 
 /-- The propositions: the tower at the ranks `Nat`, over the heap, with the ghost state
@@ -61,7 +61,7 @@ abbrev ns : NSet (IName Nat) := nspace 0 NSet.univ
 theorem sub : NSet.Subset ns domain := nspace_subset_below (Rank.lt_succ 0)
 
 /-- The invariant of the mailbox `l`. -/
-abbrev ownSlot (l : Loc) : Logic := invU NSet.univ 0 (SlotU.slot l)
+abbrev ownSlot (l : Loc) : Logic := invAt NSet.univ 0 (SlotU.slot l)
 
 /-- The handle of a queue: `q` is a mailbox `#l`, with its invariant. -/
 abbrev isQueue (q : Val) : Logic := iprop(∃ l : Loc, ⌜q = hl_val(#l)⌝ ∗ ownSlot l)
@@ -101,9 +101,9 @@ abbrev isTask (f a : Val) : Logic := iprop(∃ j : Job, ⌜f = func j ∧ a = ar
 abbrev body (l : Loc) : Logic :=
   iprop((l ↦ hl_val(injl(#()))) ∨ ∃ f a : Val, l ↦ hl_val(injr((&f,&a))) ∗ isTask f a)
 
-/-- The meaning of the names: the name `l` of rank `0` is the body of the mailbox `l`; there is
-no name of a higher rank. -/
-def slotDec : (s : Nat) → SlotU (Carrier (HeapBase Unit) SlotGF s) → Logic
+/-- The meaning of the labels: the label of the mailbox `l` at rank `0` is its body; a label of
+a higher rank means `False`. -/
+def slotDec : (s : Nat) → LabelAt (HeapBase Unit) SlotGF SlotU s → Logic
   | 0, .slot l => body l
   | _+1, _ => iprop(False)
 
@@ -120,7 +120,7 @@ theorem fits_cap (j : Job) : Fits 1 (cap j) := by
 theorem fits_isTask (f a : Val) : Fits 1 (isTask f a) :=
   Fits.exists fun j => (fits_pure 1 _).sep (fits_cap j)
 
-/-- The meaning of the names is stratified: the body of a mailbox fits at rank `1`. -/
+/-- The meaning of the labels is stratified: the body of a mailbox fits at rank `1`. -/
 instance stratified : Stratified slotDec where
   fits s u := by
     cases s with
@@ -137,10 +137,11 @@ abbrev closedWp : Wp Logic := plainWp domain (dec slotDec) ∅
 theorem access (l : Loc) :
     ownSlot l ⊢ fupd domain (dec slotDec) domain (NSet.diff domain ns)
       iprop(body l ∗ (body l -∗ fupd domain (dec slotDec) (NSet.diff domain ns) domain emp)) :=
-  invU_acc (D := slotDec) (SlotU.slot l) sub sub
+  invAt_acc (D := slotDec) (SlotU.slot l) sub sub
 
 theorem allocate (l : Loc) : body l ⊢ fupd domain (dec slotDec) domain domain (ownSlot l) :=
-  invU_alloc (D := slotDec) (SlotU.slot l) NSet.infinite_univ sub
+  (wand_intro sep_elim_left).trans
+    (invAt_alloc (D := slotDec) (SlotU.slot l) NSet.infinite_univ sub)
 
 theorem pump : Pump isQueue isTask run where
   ready q := by

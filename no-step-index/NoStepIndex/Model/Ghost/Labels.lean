@@ -5,17 +5,19 @@ public import NoStepIndex.Model.Tower.Fits
 /-! # Labels and decoders
 
 Ghost state of rank `r` is built over the carrier of rank `r`, the propositions that fit at `r`,
-so a proposition about the ghost state of rank `r` itself is held by a name: an element of
-`U (Carrier B GF r)`, for a signature `U` chosen by the client. A label of rank `r` (`LabelAt`)
-is a native label, a raw predicate of rank `r`, or a name. The decoder `dec D` reads a native
-label as its lift, fixed by the tower, and a name `u` of rank `r` as `D r u`, for an
-interpretation `D` supplied after the tower is built; `Stratified D` asks that the meaning of a
-name of rank `r` fit at `Rank.succ r`, so it may speak of the cell that holds the name. A library
-of ghost state that stores propositions is written for a type of labels and placed in the world
-by `GhostIn (Over U F) GF`. Nothing here mentions invariants (`docs/two-foundations.md` §2).
+so a proposition about the ghost state of rank `r` itself is held by a label: an element of
+`U (Carrier B GF r)` (`LabelAt`), for a family `U` of labels chosen by the client. The decoder
+`dec D` reads a label `x` of rank `r` as `D r x`, for an interpretation `D` supplied after the
+tower is built; `Stratified D` asks that the meaning of a label of rank `r` fit at `Rank.succ r`,
+so it may speak of the cell that holds the label. A rank stores the image of `D` at it
+(`Storable`). A family may have a native label for each raw predicate (`NativeLabel`), and an
+interpretation that reads it as its lift (`ReadsNative`) stores every proposition that fits at
+the rank. `NoNames` has only native labels; `WithNative U'` adds them to the labels of `U'`. A
+library of ghost state that stores propositions is written for a type of labels and placed in the
+world by `GhostIn (Over U F) GF`. Nothing here mentions invariants (`docs/two-foundations.md` §2).
 
 ## Main statements
-`dec_native`, `fits_dec`, `storable_iff`, `native_exact` -/
+`fits_dec`, `dec_native`, `storable_of_fits`, `native_exact`, `storable_iff` -/
 
 @[expose] public noncomputable section
 
@@ -24,18 +26,16 @@ noncomputable section
 namespace NoStepIndex
 open Iris Iris.BI
 
-universe w u v
+universe w w' u v
 
-/-- A constructor over labels: `F` at the sum of the stored propositions and the names over
-them. -/
-abbrev Over (U F : Type w → Type w) (X : Type w) : Type w := F (X ⊕ U X)
+/-- A constructor over labels: `F` at the labels `U X` over the carrier `X`. -/
+abbrev Over (U F : Type w → Type w) (X : Type w) : Type w := F (U X)
 
 section Labels
 variable {I : Type u} [Rank I] (B : Type v) (GF U : Type (max u v) → Type (max u v))
 
-/-- The labels of rank `r`: a native label (a raw predicate on the world below `r`) or a name,
-which may carry raw predicates on the world below `r` as parameters. -/
-abbrev LabelAt (r : I) : Type (max u v) := Carrier B GF r ⊕ U (Carrier B GF r)
+/-- The labels of rank `r`: the family `U` at the raw predicates on the world below `r`. -/
+abbrev LabelAt (r : I) : Type (max u v) := U (Carrier B GF r)
 
 variable (I) in
 /-- A label: a rank and a label of that rank. -/
@@ -47,77 +47,137 @@ section Decoders
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)}
 
-/-- The decoder: a native label is the lift of its predicate; a name is interpreted by `D`. -/
-def dec (D : (r : I) → U (Carrier B GF r) → IProp I B GF) : Label I B GF U → IProp I B GF
-  | ⟨r, .inl p⟩ => lift r p
-  | ⟨r, .inr u⟩ => D r u
+/-- The decoder: a label of rank `r` is interpreted by `D r`. -/
+def dec (D : (r : I) → LabelAt B GF U r → IProp I B GF) : Label I B GF U → IProp I B GF
+  | ⟨r, x⟩ => D r x
 
-/-- A name of rank `r` may speak of the ghost state of rank up to `r` itself. -/
-class Stratified (D : (r : I) → U (Carrier B GF r) → IProp I B GF) : Prop where
-  /-- The interpretation of a name of rank `r` fits at `Rank.succ r`. -/
-  fits : ∀ r u, Fits (Rank.succ r) (D r u)
+/-- A label of rank `r` may speak of the ghost state of rank up to `r` itself. -/
+class Stratified (D : (r : I) → LabelAt B GF U r → IProp I B GF) : Prop where
+  /-- The interpretation of a label of rank `r` fits at `Rank.succ r`. -/
+  fits : ∀ r x, Fits (Rank.succ r) (D r x)
 
-variable {D : (r : I) → U (Carrier B GF r) → IProp I B GF} {r : I} {P : IProp I B GF}
+variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} {r : I} {P : IProp I B GF}
 
-/-- A native label decodes to the lift of its predicate. -/
-@[simp] theorem dec_inl (p : Carrier B GF r) : dec D ⟨r, .inl p⟩ = lift r p := rfl
-
-/-- A name decodes by `D`. -/
-@[simp] theorem dec_inr (u : U (Carrier B GF r)) : dec D ⟨r, .inr u⟩ = D r u := rfl
+@[simp] theorem dec_mk (x : LabelAt B GF U r) : dec D ⟨r, x⟩ = D r x := rfl
 
 /-- Under a stratified interpretation every label fits at the successor of its rank. -/
 theorem fits_dec [Stratified D] (c : Label I B GF U) : Fits (Rank.succ c.1) (dec D c) := by
-  obtain ⟨r, p | u⟩ := c
-  · exact (fits_lift r p).mono (Rank.le_succ r)
-  · exact Stratified.fits r u
-
-/-- Native storage: the label of the representative of a proposition that fits at `r` decodes
-to the proposition itself. -/
-theorem dec_native (hP : Fits r P) : dec D ⟨r, .inl (repr r P)⟩ = P := lift_repr hP
+  obtain ⟨r, x⟩ := c
+  exact Stratified.fits r x
 
 /-- What can be stored at rank `r` under `D`: the propositions that some label of rank `r`
 decodes to. -/
-def Storable (D : (r : I) → U (Carrier B GF r) → IProp I B GF) (r : I) (P : IProp I B GF) :
+def Storable (D : (r : I) → LabelAt B GF U r → IProp I B GF) (r : I) (P : IProp I B GF) :
     Prop :=
-  ∃ c : LabelAt B GF U r, dec D ⟨r, c⟩ = P
+  ∃ x : LabelAt B GF U r, dec D ⟨r, x⟩ = P
 
-theorem storable_of_fits (hP : Fits r P) : Storable D r P := ⟨_, dec_native hP⟩
+theorem storable_label (x : LabelAt B GF U r) : Storable D r (D r x) := ⟨x, rfl⟩
 
-theorem storable_name (u : U (Carrier B GF r)) : Storable D r (D r u) := ⟨.inr u, rfl⟩
-
-/-- What a rank can store: exactly the propositions that fit at it and the meanings of its
-names, whatever the interpretation `D`. -/
-theorem storable_iff : Storable D r P ↔ Fits r P ∨ ∃ u, D r u = P := by
-  refine ⟨?_, fun h => h.elim storable_of_fits fun ⟨u, hu⟩ => hu ▸ storable_name u⟩
-  rintro ⟨p | u, rfl⟩
-  · exact .inl (fits_lift r p)
-  · exact .inr ⟨u, rfl⟩
+theorem fits_of_storable [Stratified D] (h : Storable D r P) : Fits (Rank.succ r) P := by
+  obtain ⟨x, rfl⟩ := h
+  exact fits_dec ⟨r, x⟩
 
 end Decoders
 
-/-! ## No names -/
+/-! ## Native labels -/
 
-instance stratified_pEmpty {I : Type u} [Rank I] {B : Type v} [UCMRA B]
-    {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)]
-    (D : (r : I) → PEmpty.{max u v + 1} → IProp I B GF) :
-    Stratified (U := fun _ => PEmpty.{max u v + 1}) D :=
-  ⟨fun _ u => u.elim⟩
+/-- A family with a native label for every raw predicate. Two universes, so that an instance
+for a family whose result universe is a maximum (`Formula.Form`) is found at concrete universes.
+-/
+class NativeLabel (U : Type w → Type w') where
+  /-- The native label of a raw predicate. -/
+  encode : {X : Type w} → X → U X
 
-/-- No names: closed developments whose stored propositions are all native. -/
-abbrev NoNames : Type u → Type u := fun _ => PEmpty
+section Native
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U : Type (max u v) → Type (max u v)} [NativeLabel U]
 
-/-- The interpretation with no names: there is no name to interpret. It is stratified
-(`stratified_pEmpty`). -/
-def noNamesDec {I : Type u} [Rank I] {B : Type v} [UCMRA B]
-    {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] :
-    (r : I) → NoNames (Carrier B GF r) → IProp I B GF :=
-  fun _ u => nomatch u
+/-- The interpretation `D` reads a native label as the lift of its predicate. -/
+class ReadsNative (D : (r : I) → LabelAt B GF U r → IProp I B GF) : Prop where
+  /-- A native label of rank `r` reads as the lift of its predicate. -/
+  read : ∀ r (p : Carrier B GF r), D r (NativeLabel.encode (U := U) p) = lift r p
 
-/-- With no names, what a rank can store is exactly what fits at it. -/
-theorem native_exact {I : Type u} [Rank I] {B : Type v} [UCMRA B]
-    {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {P : IProp I B GF} :
-    Storable noNamesDec r P ↔ Fits r P :=
-  storable_iff.trans (or_iff_left fun ⟨u, _⟩ => nomatch u)
+variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} [ReadsNative D] {r : I}
+  {P : IProp I B GF}
+
+/-- Native storage: the native label of the representative of a proposition that fits at `r`
+decodes to the proposition itself. -/
+theorem dec_native (hP : Fits r P) : dec D ⟨r, NativeLabel.encode (U := U) (repr r P)⟩ = P :=
+  (ReadsNative.read r _).trans (lift_repr hP)
+
+theorem storable_of_fits (hP : Fits r P) : Storable D r P := ⟨_, dec_native hP⟩
+
+end Native
+
+/-! ## Native labels only -/
+
+/-- The family with native labels only: a label of rank `r` is a raw predicate of rank `r`. -/
+abbrev NoNames (X : Type w) : Type w := X
+
+instance NoNames.nativeLabel : NativeLabel NoNames.{w} := ⟨fun p => p⟩
+
+section NoNames
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {r : I} {P : IProp I B GF}
+
+/-- The interpretation of the native labels: a raw predicate is read as its lift. -/
+def noNamesDec (s : I) (p : LabelAt B GF NoNames s) : IProp I B GF := lift s p
+
+instance noNamesDec_readsNative : ReadsNative (noNamesDec (I := I) (B := B) (GF := GF)) :=
+  ⟨fun _ _ => rfl⟩
+
+instance noNamesDec_stratified : Stratified (noNamesDec (I := I) (B := B) (GF := GF)) :=
+  ⟨fun s p => (fits_lift s p).mono (Rank.le_succ s)⟩
+
+/-- With native labels only, what a rank can store is exactly what fits at it. -/
+theorem native_exact : Storable noNamesDec r P ↔ Fits r P :=
+  ⟨fun ⟨p, hp⟩ => hp ▸ fits_lift r p, storable_of_fits⟩
+
+end NoNames
+
+/-! ## Native labels beside the labels of a family -/
+
+/-- The labels of `U'` and a native label for every raw predicate, on the left. -/
+abbrev WithNative (U' : Type w → Type w) (X : Type w) : Type w := X ⊕ U' X
+
+instance WithNative.nativeLabel (U' : Type w → Type w) : NativeLabel (WithNative U') :=
+  ⟨Sum.inl⟩
+
+section WithNative
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)] {U' : Type (max u v) → Type (max u v)}
+
+/-- The interpretation `D` of the labels of `U'`, extended to the native labels, which read as
+the lift of their predicate. -/
+def WithNative.extend (D : (s : I) → LabelAt B GF U' s → IProp I B GF) :
+    (s : I) → LabelAt B GF (WithNative U') s → IProp I B GF
+  | s, .inl p => lift s p
+  | s, .inr a => D s a
+
+variable {D : (s : I) → LabelAt B GF U' s → IProp I B GF} {r : I} {P : IProp I B GF}
+
+@[simp] theorem WithNative.extend_inl (p : Carrier B GF r) :
+    WithNative.extend D r (.inl p) = lift r p := rfl
+
+@[simp] theorem WithNative.extend_inr (a : LabelAt B GF U' r) :
+    WithNative.extend D r (.inr a) = D r a := rfl
+
+instance WithNative.extend_readsNative : ReadsNative (WithNative.extend D) := ⟨fun _ _ => rfl⟩
+
+instance WithNative.extend_stratified [Stratified D] : Stratified (WithNative.extend D) where
+  fits s
+    | .inl p => (fits_lift s p).mono (Rank.le_succ s)
+    | .inr a => Stratified.fits s a
+
+/-- What a rank can store under the extension of `D`: exactly the propositions that fit at it
+and the meanings of the labels of `U'`. -/
+theorem storable_iff : Storable (WithNative.extend D) r P ↔ Fits r P ∨ ∃ a, D r a = P := by
+  refine ⟨?_, fun h => h.elim storable_of_fits fun ⟨a, ha⟩ => ⟨.inr a, ha⟩⟩
+  rintro ⟨p | a, rfl⟩
+  · exact .inl (fits_lift r p)
+  · exact .inr ⟨a, rfl⟩
+
+end WithNative
 
 end NoStepIndex
 

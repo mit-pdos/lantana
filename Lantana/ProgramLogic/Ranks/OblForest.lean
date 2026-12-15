@@ -64,7 +64,7 @@ instance Obl.inv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
 /-- The invariant of an obligation whose content is stored under a label of rank `r` fits at
 `Rank.succ r`. -/
 theorem Obl.fits_inv [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
-    {c : Label GF.I (GRes GF.G) GF.F GF.U} [Stored (Obl.content k P R) c] :
+    {c : GF.Labels} [Stored (Obl.content k P R) c] :
     Fits (Rank.succ c.1) (Obl.inv N k P R) := by
   unfold Obl.inv Model.OPreds.oblInv Model.OSat.oinv Mask.inv
   exact Fits.sep (HasRank.fits_of_le (Rank.zero_le _)) (fits_invL N c)

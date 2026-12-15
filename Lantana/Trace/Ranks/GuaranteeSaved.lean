@@ -13,11 +13,11 @@ public import Lantana.BaseLogic.Ranks
 
 A saved proposition (`NoStepIndex/Model/Saved/Saved.lean`) holds a temporal formula of rank `s`
 under a ghost name of rank `s`; stored with the validity of its guarantee, the pair guarantees
-that property by itself (`savedGuar`). The world needs saved propositions in its ghost state at
-the ranks (`GhostIn (GNamed (Over GF.U SavedF)) GF.F`); they are allocated by a basic update.
-Also a ghost map of formulas of rank `s` chosen at run time, one per request (`requestMapInv`),
-whose invariant guarantees at all times the trace property of every registered request: the
-requests' names are ghost, the map is trace-visible. -/
+that property by itself (`savedGuar`). The world needs saved propositions over its labels in its
+ghost state at the ranks (`GhostIn (GNamed (Over (WithNative GF.U) SavedF)) GF.F`); they are
+allocated by a basic update. Also a ghost map of formulas of rank `s` chosen at run time, one per
+request (`requestMapInv`), whose invariant guarantees at all times the trace property of every
+registered request: the requests' names are ghost, the map is trace-visible. -/
 
 @[expose] public noncomputable section
 
@@ -37,13 +37,13 @@ variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS_gen Idx G
 /-! ## Saved guarantees -/
 
 section Saved
-variable [GhostIn (GNamed (Over GF.U SavedF)) GF.F]
+variable [GhostIn (GNamed (Over (WithNative GF.U) SavedF)) GF.F]
 
 /-- The ghost name `γ` of the rank of `P` saves the temporal formula `P`, which validly
 guarantees `G`. -/
 def savedGuar (γ : GName) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
-  iprop(savedProp InvGS.interp s γ P ∗ ⌜⊢ P ⊨ₜ G⌝)
+  iprop(savedProp (WithNative.extend InvGS.interp) s γ P ∗ ⌜⊢ P ⊨ₜ G⌝)
 
 instance savedGuar_persistent (γ : GName) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) : Persistent (savedGuar γ P G) := by
@@ -60,7 +60,8 @@ instance savedGuar_hasRank (γ : GName) (P : IProp GF) {s t : GF.I} [HasRank P s
 theorem savedGuar_alloc (E : CoPset) (P : IProp GF) {s : GF.I} [HasRank P s]
     (G : TrProp (EventCfg Expr State Event)) (hG : ⊢ P ⊨ₜ G) :
     ⊢ |={E}=> ∃ γ, savedGuar γ P G := by
-  have h : ⊢ |==> ∃ γ, savedProp (InvGS.interp (GF := GF)) s γ P := savedProp_alloc_native
+  have h : ⊢ |==> ∃ γ, savedProp (WithNative.extend (InvGS.interp (GF := GF))) s γ P :=
+    savedProp_alloc_native
   imod h with ⟨%γ, #Hγ⟩
   imodintro
   iexists γ
@@ -75,17 +76,17 @@ theorem savedGuar_agree (γ : GName) (P Q : IProp GF) {s : GF.I} [HasRank P s]
     savedGuar γ P G ⊢ savedGuar γ Q G' -∗ ⌜P = Q⌝ := by
   unfold savedGuar
   iintro ⟨HP, -⟩ ⟨HQ, -⟩
-  iapply savedProp_agree (D := InvGS.interp (GF := GF)) (r := s) (γ := γ)
+  iapply savedProp_agree (D := WithNative.extend (InvGS.interp (GF := GF))) (r := s) (γ := γ)
   iframe HP HQ
 
-omit [GhostIn (GNamed (Over GF.U SavedF)) GF.F] in
+omit [GhostIn (GNamed (Over (WithNative GF.U) SavedF)) GF.F] in
 /-- A formula beside its own guarantee at a rank below `s`: inferred and checked at `s` before the
 guarantee of a separating conjunction. -/
 instance (priority := high) guarOfAt_packed (P : IProp GF) {r s : GF.I} [hr : RankLe r s]
     (G : TrProp (EventCfg Expr State Event)) : GuarOfAt s iprop((P ⊨ₜ[r] G) ∗ P) G :=
   ⟨(guarAt_packed_sep r P G).trans (guarAt_mono_rank hr.le)⟩
 
-omit [GhostIn (GNamed (Over GF.U SavedF)) GF.F] in
+omit [GhostIn (GNamed (Over (WithNative GF.U) SavedF)) GF.F] in
 instance (priority := high) intoGuarAt_packed (P : IProp GF) {r s : GF.I} [RankLe r s]
     (G : TrProp (EventCfg Expr State Event)) : IntoGuarAt s iprop((P ⊨ₜ[r] G) ∗ P) G :=
   ⟨GuarOfAt.guar_of⟩
@@ -123,7 +124,8 @@ end Saved
 abbrev RequestMap (V : Type _) := Std.ExtTreeMap Nat V compare
 
 section RequestMap
-variable [GhostIn (GNamed (Over GF.U SavedF)) GF.F] [GhostMapG_gen GF.G Nat GName RequestMap]
+variable [GhostIn (GNamed (Over (WithNative GF.U) SavedF)) GF.F]
+  [GhostMapG_gen GF.G Nat GName RequestMap]
 
 /-- The invariant of a ghost map of requests: each registered request `r` has a formula of rank
 `s`, which holds and guarantees `G r`. -/

@@ -171,7 +171,7 @@ omit [StateInterp_gen Expr State Event (IProp GF)] [Fairness.Assumptions Idx Exp
 /-- The persistent part, its content stored under any label, fits at the rank above the
 label's. -/
 theorem untilIGuarPers_fits (s : GF.I) (N : Namespace) (k : OblId) (P : IProp GF)
-    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : Label GF.I (GRes GF.G) GF.F GF.U}
+    (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : GF.Labels}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
     Fits (Rank.succ c.1) (untilIGuarPers s N k P G₁ G₂) := by
   have : HasRank (Obl.inv N k P (untilDischarged s k G₂)) (Rank.succ c.1) :=

@@ -28,7 +28,7 @@ variable (GF : WorldSig.{u})
 abbrev NameAt (r : GF.I) : Type (u + 1) := GF.U (Carrier (GRes GF.G) GF.F r)
 
 /-- The labels of the world: a rank, and at it a native label or a name. -/
-abbrev Labels : Type (u + 1) := Label GF.I (GRes GF.G) GF.F GF.U
+abbrev Labels : Type (u + 1) := Label GF.I (GRes GF.G) GF.F (WithNative GF.U)
 
 /-- The label of the name `u` of rank `r`. -/
 abbrev label (r : GF.I) (u : GF.NameAt r) : GF.Labels := ⟨r, .inr u⟩

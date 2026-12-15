@@ -6,7 +6,7 @@ public import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 
 Claims with an argument and a functional postcondition, closed both ways on one program
 (`docs/consistent-knowledge.md` §2.2). `factV l` calls whatever the cell `l` holds; `main` stores
-it into the cell and calls it at `#5`. The cell, its signature and its handle are those of
+it into the cell and calls it at `#5`. The cell, its labels and its handle are those of
 `Examples/ProgramLogic/Knowledge/StoredTask.lean`. Partial correctness by the guard, with no
 induction on `n` (`fact_isFact`, `main_result`), also for the knot `λ n, (!#l) n` (`knot_isFact`);
 total correctness by the order on the argument, which excludes the knot (`fact_isFactT`,
@@ -44,7 +44,7 @@ variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 /-- The decoder at the knowledge `G`: the cell `l` holds a value `f` together with the persistent
 claims `(f, n)` for every argument `n`. (An `abbrev`, so that the proof mode sees the
 existential.) -/
-abbrev cellDec (G : Val × Nat → TProp I B) : (r : I) → CellLabel (Carrier B CellGF r) → TProp I B
+abbrev cellDec (G : Val × Nat → TProp I B) : (r : I) → LabelAt B CellGF CellLabel r → TProp I B
   | _, .cell l => iprop(∃ f : Val, l ↦ f ∗ □ ∀ n : Nat, G (f, n))
 
 theorem cellDec_decBelow {G : Val × Nat → TProp I B} {b : I} (hG : FitsAll b G) :
@@ -61,16 +61,17 @@ theorem cellInv_acc {G : Val × Nat → TProp I B} {S E : NSet (IName I)}
     cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
       iprop(cellDec G r (.cell l) ∗
         (cellDec G r (.cell l) -∗ fupd S (dec (cellDec G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invU_acc (D := cellDec G) (CellLabel.cell l) hS hE
+  invAt_acc (D := cellDec G) (CellLabel.cell l) hS hE
 
 theorem cellInv_alloc_self {G : Val × Nat → TProp I B} {E : NSet (IName I)}
     (hN : NSet.Infinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, G (f, n))) ⊢
       fupd (below (Rank.succ r)) (dec (cellDec G)) E E (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
-  iapply invU_alloc_self (D := cellDec G) (CellLabel.cell l) hN
+  iapply invAt_alloc (D := cellDec G) (CellLabel.cell l) hN
     (nspace_subset_below (Rank.lt_succ r))
   iintro #Hinv
+  rw [dec_mk]
   iexists f
   isplitl [Hl]
   · iexact Hl

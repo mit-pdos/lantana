@@ -43,8 +43,9 @@ structure WorldSig where
   [ucmra : ∀ X, UCMRA (F X)]
   /-- The application labels, over the raw predicates of a rank. -/
   U : Type (u + 1) → Type (u + 1)
-  /-- The registry of invariants, over the labels `U`, is a component of the ghost state. -/
-  [invIn : InvIn F U]
+  /-- The registry of invariants, over the native labels and the labels `U` (`WithNative U`), is
+  a component of the ghost state. -/
+  [invIn : InvIn F (WithNative U)]
 
 attribute [instance] WorldSig.ucmra WorldSig.invIn
 

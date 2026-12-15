@@ -76,8 +76,8 @@ variable {Expr State Event Val Ectx : Type} {GF : WorldSig.{u}} {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type}
   [ModelGS_gen Idx GF.G] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv (IProp GF)]
-  [TemporalInterpDec Expr State Event (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U)]
-variable {C : Type _} (A : lwp.Claims Expr Val (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U) C)
+  [TemporalInterpDec Expr State Event (IProp GF) GF.Labels]
+variable {C : Type _} (A : lwp.Claims Expr Val (IProp GF) GF.Labels C)
 
 /-- The validity at the rank `b`: the floor at `b` of the validity. -/
 def validAt (b : GF.I) (s : Stuckness) (J : lwp.CallSpec_gen Expr Val (IProp GF))

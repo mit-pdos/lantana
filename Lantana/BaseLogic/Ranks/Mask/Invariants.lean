@@ -28,7 +28,7 @@ variable {GF : WorldSig.{u}} [G : InvGS GF]
 
 /-- Native storage: a body of rank `r` is stored under the label of its representative at `r`. -/
 instance Stored.native {P : IProp GF} {r : GF.I} [HasRank P r] :
-    Stored P (⟨r, .inl (repr r P)⟩ : Label GF.I (GRes GF.G) GF.F GF.U) :=
+    Stored P (⟨r, .inl (repr r P)⟩ : GF.Labels) :=
   ⟨dec_native HasRank.fits⟩
 
 namespace Mask
@@ -37,7 +37,7 @@ variable {N : Namespace} {P : IProp GF} {r : GF.I}
 
 omit G in
 /-- The handle of a label of rank `r` is the tower's handle in the namespace at rank `r`. -/
-theorem invL_eq_nspace (N : Namespace) (c : Label GF.I (GRes GF.G) GF.F GF.U) :
+theorem invL_eq_nspace (N : Namespace) (c : GF.Labels) :
     invL (PROP := IProp GF) N c = NoStepIndex.inv (nspace c.1 (localNames ↑N)) c := by
   refine Pred.ext fun x => ⟨fun h => ?_, fun h => ?_⟩
   · refine (?_ : invL (PROP := IProp GF) N c ⊢ _) x h
@@ -59,7 +59,7 @@ theorem invL_eq_nspace (N : Namespace) (c : Label GF.I (GRes GF.G) GF.F GF.U) :
 
 omit G in
 /-- The handle of a label of rank `r` fits at `Rank.succ r`. -/
-theorem fits_invL (N : Namespace) (c : Label GF.I (GRes GF.G) GF.F GF.U) :
+theorem fits_invL (N : Namespace) (c : GF.Labels) :
     Fits (Rank.succ c.1) (invL (PROP := IProp GF) N c) := by
   rw [invL_eq_nspace]
   exact fits_inv (nspace_subset_below (Rank.lt_succ _))
@@ -85,7 +85,7 @@ instance HasRank.inv {N : Namespace} {P : IProp GF} {r t : GF.I} [HasRank P r]
 
 omit G in
 /-- The handle of a label of rank `r` has rank `Rank.succ r`. -/
-instance HasRank.invL {N : Namespace} {c : Label GF.I (GRes GF.G) GF.F GF.U} {t : GF.I}
+instance HasRank.invL {N : Namespace} {c : GF.Labels} {t : GF.I}
     [h : RankEq (Rank.succ c.1) t] : HasRank (Mask.invL (PROP := IProp GF) N c) t :=
   ⟨h.eq ▸ Mask.fits_invL N c⟩
 

@@ -54,10 +54,12 @@ public import NoStepIndex.Examples.ProgramLogic.Knowledge.UnguardedImport
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.HiddenLibrary
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.HigherOrder
 public import NoStepIndex.Examples.ProgramLogic.Knowledge.LinkBoundary
--- Formula: the world of the examples, a client at an abstract signature and its link at a second
--- assembly, the factorial, positions and replacement of codes, the level above and its masks,
--- stored code that calls an ambient operation at a level and above it, and the limits
+-- Formula: the world of the examples, the formulas as labels and the readings of native leaves, a
+-- client at an abstract signature and its link at a second assembly, the factorial, positions and
+-- replacement of codes, the level above and its masks, stored code that calls an ambient
+-- operation at a level and above it, and the limits
 public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.Examples.ProgramLogic.Formula.NativeLeaves
 public import NoStepIndex.Examples.ProgramLogic.Formula.Client
 public import NoStepIndex.Examples.ProgramLogic.Formula.Factorial
 public import NoStepIndex.Examples.ProgramLogic.Formula.Positions

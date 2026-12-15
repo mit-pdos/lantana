@@ -7,7 +7,8 @@ public import NoStepIndex.ProgramLogic.Formula.Import
 /-! # Importing a library with a private invariant into the level above
 
 The library of `Examples/ProgramLogic/Formula/PrivateReader.lean`, whose reader returns `#42` at
-every decoder, used at the world of `Examples/ProgramLogic/Formula/World.lean` in two ways
+every interpretation that reads the native labels, as every level does (`Level.interp_native`),
+used at the world of `Examples/ProgramLogic/Formula/World.lean` in two ways
 (`docs/two-foundations.md` §5, "The level above"): at every global knowledge, as the plain weakest
 precondition there (`known_of_cellInv`); and once, at what is known, imported by the level of the
 rank `1` above (`level1`, with the same evaluation and the connectives installed), where a cell

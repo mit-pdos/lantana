@@ -4,15 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Ranks.IProp
+public import Lantana.BaseLogic.Ranks.Names
 public import Lantana.BaseLogic.Mask.FUpd
 
 /-! # The invariant state of a world signature
 
 `InvGS GF` is the invariant state of the world signature `GF`: a stratified interpretation of
-the application labels, over the registry of invariants of the world (`InvIn GF.F GF.U`). It
-gives the decoder of the development (`InvGS.toDecGS`), so the fancy update
-`|={E₁,E₂}=> P` of `IProp GF` is `DecGS.fupd` at `dec InvGS.interp`. -/
+the application labels, over the registry of invariants of the world
+(`InvIn GF.F (WithNative GF.U)`). It gives the decoder of the development (`InvGS.toDecGS`),
+which reads a native label as its lift, so the fancy update `|={E₁,E₂}=> P` of `IProp GF` is
+`DecGS.fupd` at `dec (WithNative.extend InvGS.interp)`. -/
 
 @[expose] public noncomputable section
 
@@ -36,8 +37,7 @@ attribute [instance] InvGS.stratified
 variable {GF : WorldSig.{u}}
 
 /-- The decoder of the development, as the decoder of the logic. -/
-instance InvGS.toDecGS [G : InvGS GF] :
-    DecGS (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U) :=
-  ⟨dec G.interp⟩
+instance InvGS.toDecGS [G : InvGS GF] : DecGS (IProp GF) GF.Labels :=
+  ⟨dec (WithNative.extend G.interp)⟩
 
 end Lantana

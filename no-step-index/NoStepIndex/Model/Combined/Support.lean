@@ -11,14 +11,13 @@ supported at a rank `b` when each of its claims fits at `b` (`FitsAll b`). The s
 knowledges are closed under the meets of the lattice of families, so for a validity that
 preserves support every global knowledge is supported, by induction on the generation, and what
 is known is one of them (`fits_known`); the same holds at a cut that is supported
-(`fits_knownAt`). What is known at `Rank.succ r` can be the meaning of a name of rank `r`: what is
-known at a level is stored one rank below it.
+(`fits_knownAt`). What is known at `Rank.succ r` can be the meaning of a label of rank `r`: what
+is known at a level is stored one rank below it.
 
 ## Main statements
 `fits_known`, `fits_knownAt`, and two consequences of storage: a change of validity that is
 invisible at the supported knowledges does not change what is known (`same_on_support`), and the
-body of a name at what is known is stored both under the name and natively one rank up
-(`two_routes`). -/
+body of a label at what is known is stored under the label and fits one rank up (`two_routes`). -/
 
 @[expose] public noncomputable section
 
@@ -85,17 +84,18 @@ theorem same_on_support (hV : ∀ G, FitsAll b G → FitsAll b (V G))
   Lattice.same_known fun _ hG => hW _ (fits_generated hV hG)
 
 /-- The two routes of storage: the body `F` at what is known is stored at rank `r` as the meaning
-of the name `code`, and natively one rank up. -/
+of the label `code`, and it fits one rank up, where an interpretation that reads native labels
+stores it natively (`storable_of_fits`). -/
 theorem two_routes {U : Type (max u v) → Type (max u v)}
-    (D : (C → IProp I B GF) → (s : I) → U (Carrier B GF s) → IProp I B GF)
-    (code : U (Carrier B GF r)) (F : (C → IProp I B GF) → IProp I B GF)
+    (D : (C → IProp I B GF) → (s : I) → LabelAt B GF U s → IProp I B GF)
+    (code : LabelAt B GF U r) (F : (C → IProp I B GF) → IProp I B GF)
     (hV : ∀ G, FitsAll (Rank.succ r) G → FitsAll (Rank.succ r) (V G))
     (hD : ∀ G, FitsAll (Rank.succ r) G → D G r code = F G)
     (hF : ∀ G, FitsAll (Rank.succ r) G → Fits (Rank.succ r) (F G)) :
     Storable (D (Lattice.known V)) r (F (Lattice.known V)) ∧
       Fits (Rank.succ r) (F (Lattice.known V)) :=
   have h := fits_known hV
-  ⟨storable_iff.mpr (.inr ⟨code, hD _ h⟩), hF _ h⟩
+  ⟨⟨code, hD _ h⟩, hF _ h⟩
 
 end Routes
 

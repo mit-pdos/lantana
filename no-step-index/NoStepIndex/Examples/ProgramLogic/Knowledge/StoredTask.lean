@@ -8,10 +8,10 @@ public import NoStepIndex.ProgramLogic.Combined.AtLevel
 
 Claims at a level of the tower on HeapLang, with no formula language: the combination of
 `docs/two-foundations.md` §4 for programs, and the test of `Claims.AtLevel.fits_known`. The cell
-`l`, under the invariant of the name `cell l` of rank `r`, holds a value `t` and `□ G t` at the
+`l`, under the invariant of the label `cell l` of rank `r`, holds a value `t` and `□ G t` at the
 knowledge `G` (`cellDec`); a task is what is known of the claims "`t #()` is safe" over the names
 below `Rank.succ r` (`isTask`). A task fits at `Rank.succ r` (`fits_isTask`), so it is the meaning
-of a name of rank `r`, while the handle does not fit at `r` (`floor_cellInv`): a specification
+of a label of rank `r`, while the handle does not fit at `r` (`floor_cellInv`): a specification
 that owns the handle is not a native body of rank `r`. The knot `λ _, (!#l) #()` is a task
 (`knot_isTask`); the task that stores itself needs coinduction for one claim
 (`storeSelf_isTask`); `main_safe` and `mainPar_safe` close them from the empty heap.
@@ -32,12 +32,12 @@ open HeapLangNotation
 
 /-! ## The setting: cells holding claims of a knowledge -/
 
-/-- The signature: the names of every rank are the cells, whatever the native carrier. -/
+/-- The labels of every rank: the cells; there is no native label. -/
 inductive CellLabel (_ : Type) where
-  /-- The invariant of the cell `l`. -/
+  /-- The label of the cell `l`. -/
   | cell (l : Loc)
 
-/-- The ghost state: invariants whose names are the cells. -/
+/-- The ghost state: invariants whose labels are the cells. -/
 abbrev CellGF : Type → Type := Over CellLabel RegF
 
 /-- The propositions of the example, over any base `B` with a heap. -/
@@ -47,7 +47,7 @@ variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The decoder at the knowledge `G`: the cell `l` holds a value `t` together with a persistent
 claim of `t`. (An `abbrev`, so that the proof mode sees the existential.) -/
-abbrev cellDec (G : Val → TProp I B) : (r : I) → CellLabel (Carrier B CellGF r) → TProp I B
+abbrev cellDec (G : Val → TProp I B) : (r : I) → LabelAt B CellGF CellLabel r → TProp I B
   | _, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
 theorem cellDec_decBelow {G : Val → TProp I B} {b : I} (hG : FitsAll b G) :
@@ -57,22 +57,22 @@ theorem cellDec_decBelow {G : Val → TProp I B} {b : I} (hG : FitsAll b G) :
     | cell l => exact Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
 
 omit [HeapIn Loc (Option Val) B] in
-/-- The invariant of the cell `l`: the name `cell l` at the rank `r`, in the namespace `N`. -/
-abbrev cellInv (N : Name → Prop) (r : I) (l : Loc) : TProp I B := invU N r (CellLabel.cell l)
+/-- The invariant of the cell `l`: the label `cell l` at the rank `r`, in the namespace `N`. -/
+abbrev cellInv (N : Name → Prop) (r : I) (l : Loc) : TProp I B := invAt N r (CellLabel.cell l)
 
 variable {N : Name → Prop} {r : I} {l : Loc} {t : Val}
 
 theorem cellInv_alloc {G : Val → TProp I B} {S E : NSet (IName I)} (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellDec G r (.cell l) ⊢ fupd S (dec (cellDec G)) E E (cellInv N r l) :=
-  invU_alloc (D := cellDec G) (CellLabel.cell l) hN hNS
+  (wand_intro sep_elim_left).trans (invAt_alloc (D := cellDec G) (CellLabel.cell l) hN hNS)
 
 theorem cellInv_acc {G : Val → TProp I B} {S E : NSet (IName I)}
     (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
     cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
       iprop(cellDec G r (.cell l) ∗
         (cellDec G r (.cell l) -∗ fupd S (dec (cellDec G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invU_acc (D := cellDec G) (CellLabel.cell l) hS hE
+  invAt_acc (D := cellDec G) (CellLabel.cell l) hS hE
 
 omit [HeapIn Loc (Option Val) B] in
 /-- The floor at `r` of the handle of a cell of rank `r` is `False`: no proposition that fits
