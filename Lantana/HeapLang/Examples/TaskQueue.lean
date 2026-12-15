@@ -545,7 +545,7 @@ queue whose tasks are client code against it, is a plain `lWP`. -/
 theorem putSpec_close (ql : Val) (γ : QueueName) (ℓ : Layer) {i : ThreadId} {E : CoPset}
     {e : Exp} {Φ : Val → IProp GF} :
     isTaskQueue r ql γ ℓ ∗ lWP[putSpec r ql ℓ] e @ i; E {{ Φ }} ⊢ lWP e @ i; E {{ Φ }} :=
-  (sep_mono_right (lwp_mono_iface lwp.CallSpec_gen.le_union_left)).trans <|
+  (sep_mono_right (lwp_mono_iface lwp.CallSpec.le_union_left)).trans <|
     lwp.CallSpec_gen.lwp_close_triples_frame (J := ∅) .empty fun ⟨G, p, K, B, f, a, C⟩ i => by
       dsimp only
       iintro ⟨#IQ, HT, HKi, HG, HF, HK, %hBK, HFB, Htask⟩
