@@ -361,6 +361,15 @@ precondition at what is known against `J` (`Claims.known_pwp`). The step plays t
 later plays in Iris, but it is paid only where a proof runs stored code of its own knowledge, not
 at every opening of an invariant.
 
+A call specification may use its judgment argument, as the specification of a function that
+runs its argument does. The laws of `CallSpec` hold at every family and not only at judgments,
+so such a specification states its own weakening: intermediate postconditions, a wand to the
+postcondition, a smaller mask. To preserve fitting at a rank it quantifies over intermediate
+postconditions that fit there (`Knowledge.HigherOrder.twiceSpec`,
+`Knowledge.HigherOrder.instFitsAtTwice`). It is closed by the same rule, under a client whose
+callback calls the function again (`Knowledge.HigherOrder.client_closed`,
+`Knowledge.HigherOrder.client_safe`).
+
 ### What it gives alone
 
 **The rules of a known claim** (`ProgramLogic/Knowledge/Claims.lean`) hold at every ambient
@@ -442,9 +451,9 @@ does not speak of the slots, and a client chooses among them after the decoder i
 decoder fixed in advance reads is every proposition of its own world, which speaks of
 invariants: that is a diagonal. There are no saved propositions either. Storing what a client
 chooses about invariants needs the tower.
-<!-- TODO(examples): cite the flat decoder example (Examples/Model/Limits/FlatDecoder.lean,
-namespace Limits.FlatDecoder: base_image and alloc_of_base for the decoder that reads every
-proposition that does not depend on the slots, ne_diagonal for the diagonal). -->
+Both statements are in `Examples/Model/Limits/FlatDecoder.lean`: the decoder whose labels are the
+predicates on the base (`Limits.FlatDecoder.base_image`, `Limits.FlatDecoder.alloc_of_base`) and
+the diagonal (`Limits.FlatDecoder.ne_diagonal`).
 
 ## 4. How they combine: one induction
 
@@ -656,9 +665,9 @@ that `L` reads together with all the names of the ranks from `succ r` to the hig
 mask code above leaves out an upper namespace, and a coded claim cannot run above with an upper
 invariant open. A level whose mask codes are sets of names, each read at a rank as its part below
 it, has every mask and is above `L` all the same.
-<!-- TODO(examples): cite the example of exact masks (Examples/ProgramLogic/Formula/ExactMasks.lean,
-namespace Formula.ExactMasks: not_mask_subset_diff for the masks of the level above,
-project_mask and project_above for the level with sets of names). -->
+Both statements are in `Examples/ProgramLogic/Formula/ExactMasks.lean`
+(`Formula.ExactMasks.not_mask_subset_diff`; `Formula.ExactMasks.project_mask`,
+`Formula.ExactMasks.project_above`).
 
 ### Writing a contract
 
@@ -736,7 +745,9 @@ satisfies them.
 
 Neither the client nor the author of a callback sees a knowledge or a rank. The queue whose
 tasks are known claims, on the formula world, gives the contracts and proves the registration
-rule by the coinduction of what is known (`Modules.QueueRegistration.groupRegistration`). The
+rule by the coinduction of what is known (`Modules.QueueRegistration.groupRegistration`). Two
+callbacks with different preconditions, each of which puts the other into the queue, become
+tasks together (`Modules.RegistrationPair.register_pair`, `Modules.RegistrationPair.main_safe`). The
 same client proof links with it and with a second backend, the mailbox, which uses ranks alone
 and admits no registration (`Modules.MailboxLimit.no_registration`). The gate checks this by
 imports: rule R6 lists every module of `Modules/` with its foundation, and the contracts, the
@@ -836,18 +847,19 @@ A claim returned by a claim is replaced by a second move, after the run
   claim at the full mask, the plain weakest precondition at what is known gives the known claim
   exactly when the known claim is provable from nothing. So it fails for the task `(λ _, !#x) #()`
   with the postcondition `True`, whose β-redex takes a step on every heap, and no knowledge equals
-  its own plain weakest preconditions or its own validity in the formula world.
-  <!-- TODO(examples): cite the example that settles the case
-  (Examples/ProgramLogic/Formula/PlainNotKnownTask.lean, namespace Formula.PlainNotKnownTask:
-  plain_entails_iff for the criterion, not_known_of_plain for the task, ne_plain and ne_valid for
-  no knowledge equal to its plain weakest preconditions or its validity). -->
+  its own plain weakest preconditions or its own validity in the formula world
+  (`Formula.PlainNotKnownTask.plain_entails_iff`, `Formula.PlainNotKnownTask.not_known_of_plain`,
+  `Formula.PlainNotKnownTask.ne_plain`, `Formula.PlainNotKnownTask.ne_valid`). The invariant of
+  the cell does give that task (`Formula.PlainNotKnownTask.known_of_cellInv`).
   So there is no bridge in general, and neither negative elimination nor mixed introduction holds
   from plain weakest preconditions. For the same reason the world at the top knowledge does not
   extend the world at what is known (`Formula.NoSameRankImport.not_subWorld_top`): a closed
-  result is imported only by a level of a higher rank. A weakest precondition is neither monotone
-  nor antitone in the decoder, so the plain one at what is known is the known claim when every
-  global world extends the world at what is known and the postconditions follow
-  (`Claims.stable_call`), and not in general.
+  result is imported only by a level of a higher rank. A weakest precondition is made of masked
+  updates, and an update that takes its world and gives it back is neither monotone nor antitone
+  in the world (`Limits.WorldUpdate.not_monotone_worldUpd`,
+  `Limits.WorldUpdate.not_antitone_worldUpd`), so no rule moves a weakest precondition along an
+  order on decoders: the plain one at what is known is the known claim when every global world
+  extends the world at what is known and the postconditions follow (`Claims.stable_call`).
 - *No rewriting under an operation that observes a formula.* At every knowledge the formula of a
   code reads as its meaning, so a proof may rewrite a goal by the meaning. It may not replace a
   child, under an operation that observes it, by another formula with the same meaning: two
@@ -858,10 +870,12 @@ A claim returned by a claim is replaced by a second move, after the run
 - *One world, one signature.* A world fixes its signature when it is made, and nothing moves an
   allocated name from one world of a rank to another; the level above is the only relation
   between worlds.
-- *The level made by `Level.above` imports no known claim.* `Level.Above.import_known` asks that
-  each call of `J` be a call of `J'` or a run of a claim known above. It cannot be used with
-  `Level.above`: the masks of the claims above contain every upper name, and the names below read
-  at what is known at `L` against `J`, so `J` cannot take its tokens from the level above. A
+- *The level above does not serve the calls of the level below.* A known claim of `L` against `J`
+  is a known claim above against every `J'` that contains `J`, through its plain weakest
+  precondition (`Claims.known_pwp`, `Level.Above.import_plain`). `Level.Above.import_known` is
+  more general: each call of `J` is a call of `J'` or a run of a claim known above. The second
+  case has no instance with `Level.above`: that level is made from `J`, its names below read at
+  what is known at `L` against `J`, so `J` cannot be stated with the tokens of the level above. A
   lower level calls code above through an ambient specification that is closed at the end
   (`Examples/ProgramLogic/Formula/Ambient.lean`: `Formula.Ambient.call_above`,
   `Formula.Ambient.main_safe`).
