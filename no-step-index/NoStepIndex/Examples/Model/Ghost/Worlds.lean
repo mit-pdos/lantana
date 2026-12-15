@@ -193,13 +193,13 @@ both, and read off through adequacy that the name of the first has rank `0`. -/
 example : ∃ k : IName Nat, k.1 = 0 := by
   refine fupd_soundness (S := below 1) (d := dec (WithNative.extend boolD)) (b := ()) trivial ?_
   iintro _
-  imod invU_alloc (D' := boolD) (N := fun i => i % 2 = 0) (r := 0) true NSet.infinite_even
+  imod invU_alloc (N := fun i => i % 2 = 0) (r := 0) true NSet.infinite_even
     (nspace_subset_below (by decide)) $$ [] with #Hu
   · unfold boolD; ipureintro; rfl
   imod invP_alloc (N := fun _ => True) (P := (iprop(⌜1 = 1⌝) : SumProp))
     NSet.infinite_univ (nspace_subset_below (by decide)) $$ [] with #Hp
   · ipureintro; rfl
-  imod invU_acc (D' := boolD) true (nspace_subset_below (by decide))
+  imod invU_acc true (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hu with ⟨Hb, Hclose⟩
   imod Hclose $$ Hb
   imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide)) $$ Hp
