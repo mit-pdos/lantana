@@ -2,23 +2,15 @@ import NoStepIndex.Model.Ghost.Saved
 
 /-! # Storage, by rank alone
 
-Stratification on its own, with no invariant and no knowledge (`docs/two-foundations.md` §2).
-There is one type of propositions, and the rank bounds the ghost state a proposition can
-observe. A rank `r` stores the propositions that fit at `r` and the meanings of its names
-(`storable_iff`, `Model/Ghost/Labels.lean`); this file takes both routes.
+Stratification on its own, with no invariant and no knowledge (`docs/two-foundations.md` §2). A
+rank `r` stores the propositions that fit at `r` and the meanings of its names (`storable_iff`,
+`Model/Ghost/Labels.lean`); this file takes both routes. Natively, with no names, a rank stores
+exactly what fits at it, which the client chooses and the library never sees; the receipt of a
+save at `r` observes the ghost state of rank `r` and is stored one rank up. By a name, a fresh
+ghost name of rank `r` saves a proposition about the cell that saves it; that proposition does
+not fit at `r`, so only a name can hold it.
 
-* *Natively, with no names* (`noNamesDec`): a rank stores exactly the propositions that fit at it
-  (`native_exact`). What is stored is the proposition itself, which the client chooses and the
-  library never sees. The receipt `saved r γ c` of a label saved under a ghost name of rank `r`
-  observes the ghost state of rank `r`: it is not stored at `r`, and it is stored at
-  `Rank.succ r` (`receipt_rank`). `save_twice` saves any `P` that fits at `r`, then the receipt of
-  that save at `Rank.succ r`: a proposition about the ghost state of the first save, as data.
-* *By a name.* The names of the signature `SelfU` are ghost names, and the meaning `selfD r γ` of
-  the name `γ` of rank `r` is that the ghost name `γ` of rank `r` holds the name `γ`. It speaks
-  of the ghost state of rank `r` and of no rank above, so the interpretation is stratified
-  (`stratified_selfD`). A fresh ghost name `γ` of rank `r` saves `selfD r γ`, a proposition about
-  the cell that saves it (`exists_savedProp_self`, by `saved_alloc_dep`). That proposition does
-  not fit at `r` (`not_fits_selfD`): only a name can hold it. -/
+Main statements: `receipt_rank`, `save_twice`, `exists_savedProp_self`, `not_fits_selfD`. -/
 
 noncomputable section
 
@@ -34,7 +26,7 @@ section Native
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] [GhostIn (GNamed (Over NoNames SavedF)) GF] {r : I} {P : IProp I B GF}
 
-/-- **A receipt is stored one rank up.** The receipt of a label saved under a ghost name of rank
+/-- A receipt is stored one rank up: the receipt of a label saved under a ghost name of rank
 `r` is not stored at `r`, since it observes the ghost state of rank `r`; it is stored at
 `Rank.succ r`. -/
 theorem receipt_rank (γ : GName) (c : LabelAt B GF NoNames r) :
@@ -43,7 +35,7 @@ theorem receipt_rank (γ : GName) (c : LabelAt B GF NoNames r) :
   ⟨fun h => not_fits_saved γ c (native_exact.mp h),
     storable_of_fits (fits_saved (Rank.lt_succ r) γ c)⟩
 
-/-- **Save a proposition, then save its receipt.** Any proposition `P` that fits at `r` is saved
+/-- Save a proposition, then save its receipt: any proposition `P` that fits at `r` is saved
 under a ghost name `γ` of rank `r`, and the receipt `savedProp noNamesDec r γ P` under a ghost
 name `γ'` of rank `Rank.succ r`. -/
 theorem save_twice (hP : Fits r P) :

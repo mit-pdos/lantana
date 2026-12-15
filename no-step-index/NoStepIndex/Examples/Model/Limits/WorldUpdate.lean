@@ -52,13 +52,9 @@ theorem ownShot_holds_iff {x : OneShot} : ownShot.holds x ↔ x = shot :=
   ⟨fun h => eq_shot_of_ord h.2 h.1, fun h => h ▸ ⟨trivial, ord_refl _⟩⟩
 
 /-- Shooting the pending token is a frame-preserving update. -/
-theorem ownM_pending_shot : ownPending ⊢ |==> ownShot := by
-  intro x hx
-  rw [ownPending_holds_iff] at hx
-  subst hx
-  refine bupd_holds.2 ⟨trivial, fun f hf => ?_⟩
-  rw [eq_empty_of_valid_pending_op hf]
-  exact ⟨shot, trivial, ownShot_holds_iff.2 rfl⟩
+theorem ownM_pending_shot : ownPending ⊢ |==> ownShot :=
+  (bupd_ownM_updV (UpdV.of_update pending_shot)).trans
+    (bupd_mono (exists_elim fun _ => pure_elim_left fun h => h ▸ .rfl))
 
 /-- The pending and shot tokens cannot be owned together. -/
 theorem ownPending_sep_ownShot : ownPending ∗ ownShot ⊢ (False : Pred OneShot) :=

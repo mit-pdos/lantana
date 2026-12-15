@@ -69,12 +69,6 @@ open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
 
-/-- The plain weakest precondition at what is known of the claim `c` (`Claims.plain`): the
-weakest precondition of its expression at its mask, over the decoder at what is known, against
-the empty interface, with its postcondition read at what is known. It is the weakest
-precondition at what is known of the claim, `Level.plainWp`, by `rfl`. -/
-abbrev plain (c : C) : Logic := claims.plain domain ∅ World.known c
-
 /-- **The code of a wand between two claims**: two call leaves under a wand. The meaning is
 stated. -/
 abbrev wandCode (a b : C) : Encoded level :=

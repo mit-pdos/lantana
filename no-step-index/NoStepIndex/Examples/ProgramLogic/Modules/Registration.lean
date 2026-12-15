@@ -35,13 +35,13 @@ index `i` of any type, at once: the body of each member may assume that every me
 index may carry state of the proof alone; it need be neither finite nor recoverable from the code
 and the argument. A family of one member is the single rule (`GroupRegistration.registration`).
 
-**The limit** (`docs/two-foundations.md`, §5, "The limits"). The rule quantifies over every
-registry, domain and decoder, so the body of a registered callback cannot open an invariant of its
-own: at an arbitrary decoder, the label of the invariant means nothing in particular. Such a body
-(for example the callback `exchange` of `Examples/ProgramLogic/Foundations/Callback.lean`, which
-opens the invariant of its cell) is proved against the global knowledge of the queue directly, as
-a known claim, and is put into the queue by `Send` (`Examples/ProgramLogic/Modules/QueueLink.lean`,
-`scheduleExchange`). -/
+**The limit** (`docs/two-foundations.md`, §5, "The limits"). The proof of a registered body is
+uniform in the registry, the domain and the decoder, so it has no rule to open an invariant that
+it names: at an arbitrary decoder the label means nothing in particular. It may still run a task
+that opens one and was admitted directly: the callback `exchange` of
+`Examples/ProgramLogic/Foundations/Callback.lean`, which opens the invariant of its cell, is
+proved against the global knowledge of the queue as a known claim and put into the queue by
+`Send` (`Examples/ProgramLogic/Modules/QueueLink.lean`, `scheduleExchange`). -/
 
 noncomputable section
 

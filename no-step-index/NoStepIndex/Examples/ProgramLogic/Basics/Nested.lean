@@ -92,12 +92,6 @@ of invariants of rank `n`. The flags have finite, unbounded ranks. -/
 abbrev flag (n : Nat) : IProp Ordinal.{0} B GF :=
   ownIn (F := Over U RegF) (ofNat n) (Slots.single 0 Cell.en)
 
-/-- `∃ n, flag n` has no common rank for instance search to find. -/
-example : True := by
-  fail_if_success have : ∃ r, HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) r :=
-    ⟨_, inferInstance⟩
-  trivial
-
 /-- The one manual instance: every flag fits at the limit rank `ω`. -/
 scoped instance hasRank_exists_flag :
     HasRank (iprop(∃ n : Nat, flag n) : IProp Ordinal.{0} B GF) ω :=

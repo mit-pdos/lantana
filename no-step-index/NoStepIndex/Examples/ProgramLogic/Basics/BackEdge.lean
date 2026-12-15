@@ -3,13 +3,15 @@ import NoStepIndex.ProgramLogic.Judgment.Judgment
 /-! # A back edge right after a return
 
 Coinduction of the weakest precondition (`ProgramLogic/Judgment/Judgment.lean`), generic over the
-language, the logic `PROP`, the registry and the interface. A loop `ctx e₀` reaches its head again
-as soon as the expression `e₀`, which is not a value and is verified at the empty hypothesis,
-returns: the continuation `ctx v` is the head (`hspec`), with no step of the context between.
-In HeapLang a pure step always follows a return; this is the case of a machine whose return
-lands on the head of the loop. The head is closed by the hypothesis of the coinduction, which the
-continuation of `gwp_bind` cannot use (it is at the hypotheses of the conclusion, none usable at
-once) and that of `gwp_bind_guarded` can: `e₀` takes a step before it returns. -/
+language, the logic, the registry and the interface. A loop `ctx e₀` reaches its head again when
+`e₀`, which is not a value, returns with no step of the context between (`hspec`), as on a
+machine whose return lands on the head of the loop. The head is closed by the hypothesis of the
+coinduction, which the continuation of `gwp_bind` cannot use and that of `gwp_bind_guarded` can,
+since `e₀` takes a step before it returns.
+
+`loop_pwp` is conditional: for a context that fills syntactically, `ctx v = ctx e₀` never holds,
+and the file has no instance whose `e₀` returns. It shows the shape of the rule
+`gwp_bind_guarded`, not a loop that returns. -/
 
 namespace NoStepIndex
 namespace Basics.BackEdge

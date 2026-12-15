@@ -74,7 +74,7 @@ theorem moves_cells (ls : List Loc) : Moves allPositive (cells c ls).pred :=
 /-- **A list of cells is withdrawn from what is known with no bridge**: at what is known, it gives
 itself at the plain weakest preconditions at what is known (`Level.positive`). -/
 theorem withdraw_cells (ls : List Loc) :
-    (cells c ls).pred World.known ⊢ (cells c ls).pred (level.plainWp ∅) :=
+    (cells c ls).pred World.known ⊢ (cells c ls).pred plain :=
   level.positive (moves_cells c ls) fun _ h => h
 
 /-- **A list of cells is monotone from what is known to every global knowledge**

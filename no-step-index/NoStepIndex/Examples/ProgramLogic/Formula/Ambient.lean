@@ -32,6 +32,7 @@ namespace NoStepIndex
 namespace Formula.Ambient
 open Formula.World
 open Knowledge.Ambient (incrSpec twice twice_spec incrV incr_step)
+open Formula.ImportReader (level1 above full_above)
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -104,35 +105,27 @@ theorem read_plain (f : Val) (l : Loc) (n : Int) :
 
 /-! ## The level above -/
 
-/-- **The level above**: the level of the rank `1` above `level` with the ambient specification
-`ambient f`, made from the algebras of the rank `1`. -/
-abbrev level1 (f : Val) : Level Mask Exp Val sig Base GF (Rank.succ (0 : Ordinal.{0})) :=
-  level.above (ambient f) ImportReader.algebras1 (Rank.lt_succ 0)
-
-/-- The level `level1 f` is above `level`. -/
-theorem above (f : Val) : level.Above (ambient f) (level1 f) := level.above_above _ _ _
-
-/-- The full mask is read above as the domain above. -/
-theorem full_above (f : Val) : (level1 f).mask full = (level1 f).domain :=
-  level.above_mask_eq (ambient f) ImportReader.algebras1 (Rank.lt_succ 0) rfl
-
 /-- **The reader runs above**, against the same specification: its plain weakest precondition
 below is imported (`Level.Above.import_plain`) and runs (`Level.Above.run`). -/
 theorem call_above (f : Val) (l : Loc) (n : Int) :
-    (cell l).handle NSet.univ ⊢ (level1 f).wp (ambient f) full hl((!#l) #n)
+    (cell l).handle NSet.univ ⊢ (level1 (ambient f)).wp (ambient f) full hl((!#l) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   rw [← plusTwo_read (level.known (ambient f))]
   exact (read_plain f l n).trans <|
-    ((above f).import_plain (CallSpec.le_refl _) (readClaim l n)).trans ((above f).run _)
+    ((above (ambient f)).import_plain (CallSpec.le_refl _) (readClaim l n)).trans
+      ((above (ambient f)).run _)
 
 /-- **Allocate the cell below**, holding `twice f`, at what is known against the operation, and
 move the update up (`Level.Above.subWorld`). -/
 theorem cell_alloc_above (f : Val) (l : Loc) :
-    l ↦ twice f ⊢ fupd (level1 f).domain ((level1 f).claims.dec ((level1 f).known (ambient f)))
-      ((level1 f).mask full) ((level1 f).mask full) ((cell l).handle NSet.univ) := by
+    l ↦ twice f ⊢ fupd (level1 (ambient f)).domain
+      ((level1 (ambient f)).claims.dec ((level1 (ambient f)).known (ambient f)))
+      ((level1 (ambient f)).mask full) ((level1 (ambient f)).mask full)
+      ((cell l).handle NSet.univ) := by
   refine Entails.trans ?_ (((cell l).inv_alloc (level.known (ambient f))
     NSet.infinite_univ).trans
-      (((above f).subWorld ((level1 f).known (ambient f))).fupd_mask ((above f).mask full)))
+      (((above (ambient f)).subWorld ((level1 (ambient f)).known (ambient f))).fupd_mask
+        ((above (ambient f)).mask full)))
   iintro Hl
   iexists twice f
   isplitl [Hl]
@@ -148,7 +141,7 @@ def main (f : Val) : Exp := hl(let l := ref(v(&(twice f))); (!l) #0)
 
 /-- **The program returns `#2`** above, against the operation. -/
 theorem main_wp (f : Val) :
-    ⊢ (level1 f).wp (ambient f) full (main f) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
+    ⊢ (level1 (ambient f)).wp (ambient f) full (main f) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
   unfold main
   hl_bind
   iapply gwp_alloc
@@ -166,8 +159,9 @@ theorem main_wp (f : Val) :
 /-- **The program of `incrV`, closed**: its judgment against `ambient incrV` is one against the
 empty specification (`CallSpec.pwp_close`, at the implementation `incr_step`). -/
 theorem main_closed :
-    ⊢ pwp (level1 incrV).domain ((level1 incrV).claims.dec ((level1 incrV).known (ambient incrV)))
-      ∅ ⊥ (level1 incrV).domain (main incrV) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
+    ⊢ pwp (level1 (ambient incrV)).domain
+      ((level1 (ambient incrV)).claims.dec ((level1 (ambient incrV)).known (ambient incrV)))
+      ∅ ⊥ (level1 (ambient incrV)).domain (main incrV) (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
   have h := (main_wp incrV).trans <| (gwp_mono_iface CallSpec.le_union_left).trans <|
     CallSpec.pwp_close incr_step
   rwa [full_above] at h

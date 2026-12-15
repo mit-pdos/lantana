@@ -165,7 +165,7 @@ theorem ten_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&evenV) v(&oddV) #(10 : Int))
     rfl
 
 /-- **Adequacy**: from the empty heap no thread of `evenV oddV #10` is ever stuck, and if the main
-thread returns, it returns `true` (`pwp_adequacy_heap`). -/
+thread returns, it returns `true` (`pwp_adequacy_noNames`). -/
 theorem ten_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&evenV) v(&oddV) #(10 : Int))], (default : State)) -·->ₜₚ*
       (es', σ')) :

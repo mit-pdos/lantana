@@ -26,19 +26,19 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open QueueLibrary.Code (QProp Cfg QIface acquireV releaseV)
+open QueueLibrary.Code (Cfg QIface acquireV releaseV)
 
 universe u
 
 variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
   {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
-  {P : QProp I B GF}
+  {P : IProp I B GF}
 
 /-! ## The body of the lock invariant -/
 
 /-- The body of the lock invariant over the cell `c`: the lock is taken, or it is free and holds
 `P`. -/
-def lockBody (c : Loc) (P : QProp I B GF) : QProp I B GF :=
+def lockBody (c : Loc) (P : IProp I B GF) : IProp I B GF :=
   iprop(c ↦ hl_val(#true) ∨ (c ↦ hl_val(#false) ∗ P))
 
 /-! ## Accessors -/
@@ -48,8 +48,8 @@ section Accessor
 /-- An *accessor* of the lock over the cell `c` protecting `P`, over the domain `S` at the decoder
 `d`, with the names `T` and the handle `R`: at every mask `E` that contains `T`, `R` opens the body
 of the lock invariant over `c` (`lockBody c P`, unfolded), and the body closes it. -/
-structure Access (S : NSet (IName I)) (d : Label I B GF U → QProp I B GF) (T : NSet (IName I))
-    (c : Loc) (P R : QProp I B GF) : Prop where
+structure Access (S : NSet (IName I)) (d : Label I B GF U → IProp I B GF) (T : NSet (IName I))
+    (c : Loc) (P R : IProp I B GF) : Prop where
   /-- Opening the lock invariant at a mask that contains the names `T`, and closing it. -/
   acc : ∀ {E : NSet (IName I)}, NSet.Subset T E → R ⊢ fupd S d E (NSet.diff E T)
     iprop((c ↦ hl_val(#true) ∨ (c ↦ hl_val(#false) ∗ P)) ∗
@@ -57,14 +57,14 @@ structure Access (S : NSet (IName I)) (d : Label I B GF U → QProp I B GF) (T :
 
 /-- The coinduction hypothesis of `acquire` on the cell `c`: its call at the mask `E`, with the
 handle `R` of the lock. -/
-abbrev acquireHyp (E : NSet (IName I)) (R : QProp I B GF) (c : Loc) (P : QProp I B GF) :
-    Cfg I B GF → QProp I B GF := fun a =>
+abbrev acquireHyp (E : NSet (IName I)) (R : IProp I B GF) (c : Loc) (P : IProp I B GF) :
+    Cfg I B GF → IProp I B GF := fun a =>
   iprop(⌜a = (E, hl(v(&acquireV) #c), fun v => iprop(⌜v = hl_val(#())⌝ ∗ P))⌝ ∗ R)
 
 namespace Access
 
-variable {S E T : NSet (IName I)} {d : Label I B GF U → QProp I B GF} {c : Loc}
-  {R : QProp I B GF} [Persistent R]
+variable {S E T : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {c : Loc}
+  {R : IProp I B GF} [Persistent R]
 
 /-- One round of `acquire` by an accessor, at a mask `E` that contains its names: exchange
 `#true` into the lock; with `#true` out, call `acquire` again (the hypothesis, after the step of
@@ -140,9 +140,9 @@ end Accessor
 
 section Client
 
-variable {S E T : NSet (IName I)} {d : Label I B GF U → QProp I B GF} {c : Loc}
-  {R : QProp I B GF} [Persistent R] {J : QIface I B GF} {X Y : Cfg I B GF → QProp I B GF}
-  {Φ : Val → QProp I B GF}
+variable {S E T : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {c : Loc}
+  {R : IProp I B GF} [Persistent R] {J : QIface I B GF} {X Y : Cfg I B GF → IProp I B GF}
+  {Φ : Val → IProp I B GF}
 
 /-- The rule of `acquire` for the lock `#c` of an accessor, over its domain and at its decoder,
 against every interface, at every mask that contains its names and at all hypotheses: from the
@@ -150,7 +150,7 @@ handle `R`, the call returns `#()` with `P`. -/
 theorem gwp_acquire (h : Access S d T c P R) (hE : NSet.Subset T E) :
     iprop(R ∗ (P -∗ Φ hl_val(#()))) ⊢ gwp S d J X Y E hl(v(&acquireV) #c) Φ := by
   refine Entails.trans (?_ : _ ⊢ pwp S d ∅ ⊥ E _ Φ)
-    ((gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim).trans gwp_of_empty)
+    (pwp_of_bot.trans gwp_of_empty)
   iintro ⟨#HR, H⟩
   iapply pwp_wand
   isplitl []
@@ -165,7 +165,7 @@ handle `R`, the call takes `P` and returns `#()`. -/
 theorem gwp_release (h : Access S d T c P R) (hE : NSet.Subset T E) :
     iprop(R ∗ P ∗ Φ hl_val(#())) ⊢ gwp S d J X Y E hl(v(&releaseV) #c) Φ := by
   refine Entails.trans (?_ : _ ⊢ pwp S d ∅ ⊥ E _ Φ)
-    ((gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim).trans gwp_of_empty)
+    (pwp_of_bot.trans gwp_of_empty)
   iintro ⟨#HR, HP, HΦ⟩
   iapply pwp_wand
   isplitl [HP]
@@ -185,7 +185,7 @@ is then an accessor (`Access.of_invU`), and it is allocated from the free cell a
 
 section Name
 
-variable {S E : NSet (IName I)} {d : Label I B GF U → QProp I B GF} {r : I} {N : Name → Prop}
+variable {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {r : I} {N : Name → Prop}
   {u : U (Carrier B GF r)} {c : Loc}
 
 /-- The invariant of the name `u`, at a decoder that reads `u` as the body of the lock invariant

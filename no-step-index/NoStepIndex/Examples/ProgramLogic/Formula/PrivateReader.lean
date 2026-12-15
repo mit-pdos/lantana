@@ -29,7 +29,7 @@ known at its level, as a closed result of a lower world imported by the level ab
 
 | Statement | Here |
 |---|---|
-| the world of the library: base, propositions, domain | `Base`, `Logic`, `Meaning`, `domain` |
+| the world of the library: propositions, domain | `Logic`, `Meaning`, `domain` |
 | the reader, its call, the answer | `reader`, `readCall`, `Answer` |
 | the private invariant | `body`, `cellInv` |
 | allocate the invariant | `cellInv_alloc` |
@@ -47,15 +47,13 @@ open HeapLangNotation
 
 universe u
 
-/-- The base: the heap, and no further first-order ghost state. -/
-abbrev Base : Type := HeapBase Unit
-
 /-- The propositions at the ranks `I`, over the signature `T`. -/
-abbrev Logic (I : Type u) [Rank I] (T : Type u → Type u) : Type u := IProp I Base (Over T RegF)
+abbrev Logic (I : Type u) [Rank I] (T : Type u → Type u) : Type u :=
+  IProp I (HeapBase Unit) (Over T RegF)
 
 /-- An interpretation of the names of the signature `T`, at the ranks `I`. -/
 abbrev Meaning (I : Type u) [Rank I] (T : Type u → Type u) : Type u :=
-  (r : I) → T (Carrier Base (Over T RegF) r) → Logic I T
+  (r : I) → T (Carrier (HeapBase Unit) (Over T RegF) r) → Logic I T
 
 /-- The domain of the library: the names below the successor of the least rank. -/
 abbrev domain (I : Type u) [Rank I] : NSet (IName I) := below (Rank.succ Rank.zero)

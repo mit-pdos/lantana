@@ -35,13 +35,9 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Ordinals Ordinals.Ordinal
 
-/-- The base algebra: the heap of HeapLang, with no further first-order ghost state. It lives in
-`Type`. -/
-abbrev OBase : Type := HeapBase Unit
-
 /-- The propositions of the heap model at the ordinal ranks, for ghost state `GF` on `Type 1`. -/
 abbrev OProp (GF : Type 1 → Type 1)
-    [∀ X, UCMRA (GF X)] : Type 1 := IProp Ordinal.{0} OBase GF
+    [∀ X, UCMRA (GF X)] : Type 1 := IProp Ordinal.{0} (HeapBase Unit) GF
 
 section Spec
 variable {GF : Type 1 → Type 1}
@@ -77,7 +73,7 @@ instance hasRank_counterBody (M : Name → Prop) (l : Loc) :
   ⟨Fits.exists fun n => (fits_pointsTo ω l _).sep
     (HasRank.fits_of_le (Rank.succ_le_of_lt (ofNat_lt_omega n)))⟩
 
-variable {D : (r : Ordinal.{0}) → U (Carrier OBase GF r) → OProp GF}
+variable {D : (r : Ordinal.{0}) → U (Carrier (HeapBase Unit) GF r) → OProp GF}
 
 /-- Allocate a cell holding `0`, store `1` into it, load it back. -/
 def counterProg : Exp := hl(let x := ref(#0); x ← #1; !x)

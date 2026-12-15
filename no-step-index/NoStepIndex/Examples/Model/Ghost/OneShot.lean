@@ -59,6 +59,13 @@ theorem valid_shot_op_of_valid_op (hx : x = pending ∨ x = shot) (h : ✓ (x �
   rcases hx with rfl | rfl <;> rcases z with _ | ((_ | _) | _ | _) <;>
     first | trivial | exact h.elim
 
+/-- Shooting the pending token is a frame-preserving update. -/
+theorem pending_shot : pending ~~> shot := by
+  intro n mz h
+  cases mz with
+  | none => exact valid_shot_op_of_valid_op (z := empty) (.inl rfl) h
+  | some z => exact valid_shot_op_of_valid_op (.inl rfl) h
+
 /-- The only frame compatible with a pending token is the unit. -/
 theorem eq_empty_of_valid_pending_op (h : ✓ (pending • z)) : z = empty := by
   rcases z with _ | ((_ | _) | _ | _)

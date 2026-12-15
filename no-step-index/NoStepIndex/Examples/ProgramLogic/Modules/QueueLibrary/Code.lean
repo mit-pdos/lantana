@@ -20,7 +20,7 @@ of tasks:
     worker   := rec loop q := runTask q; loop q
     init     := λ _, let q := (ref #false, ref (injl #())); fork (worker q); q
 
-The setting of the library: the propositions `QProp I B GF` of the tower at any rank type `I`,
+The setting of the library: the propositions `IProp I B GF` of the tower at any rank type `I`,
 over any base `B` that has a heap, with any ghost state `GF`; the configurations `Cfg` of the
 weakest precondition, and the interfaces `QIface`. -/
 
@@ -82,21 +82,16 @@ theorem listVal_cons (t : Val) (ts : List Val) :
 
 /-! ## The setting -/
 
-/-- The propositions: the tower at the rank type `I`, in any universe, over the base `B`, with the
-ghost state `GF`. -/
-abbrev QProp (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
-    [∀ X, UCMRA (GF X)] : Type u := IProp I B GF
-
 /-- A configuration of the weakest precondition: a mask, an expression, a postcondition. -/
 abbrev Cfg (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
     [∀ X, UCMRA (GF X)] : Type u :=
-  NSet (IName I) × Exp × (Val → QProp I B GF)
+  NSet (IName I) × Exp × (Val → IProp I B GF)
 
 /-- An interface of the programs of the queue, a call specification: the operations of the
 components that a client uses without implementing them. -/
 abbrev QIface (I : Type u) [Rank I] (B : Type) [UCMRA B] (GF : Type u → Type u)
     [∀ X, UCMRA (GF X)] : Type u :=
-  CallSpec (QProp I B GF) (IName I) Exp Val
+  CallSpec (IProp I B GF) (IName I) Exp Val
 
 end QueueLibrary.Code
 end NoStepIndex

@@ -1,4 +1,5 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
+import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # Linking the client at a second assembly
 
@@ -40,12 +41,11 @@ instances of the three fragments. The base is the heap, and the ghost state is t
 whose names are the formulas of this signature. At this level:
 
 * the client's closed theorem holds by instantiation (`safety`), as it holds at the world of the
-  examples (`Factorial.exchange_safe`, `Examples/ProgramLogic/Formula/Factorial.lean`):
+  examples (`exchange_safe`):
   the same statement at two assemblies, which is what linking is;
 * a quantifier over `List (Option Raw)` and over `Option (Raw → Raw)`, the type constructor of
   the assembly inside and outside the built-in ones, and over the types of data themselves
-  (`Ty.types`), has its meaning by `rfl` (`exists_list_option_pred`, `forall_option_arr_pred`,
-  `exists_types_pred`);
+  (`Ty.types`), has its meaning by `rfl`;
 * a code of the three fragments in one formula, the handle of a code next to a claim and a fact
   under the conjunction, reads at every knowledge as its meaning (`read_handleAndClaim`).
 
@@ -58,9 +58,6 @@ whose names are the formulas of this signature. At this level:
 | the type constructor `Option` of the binder codes | `optionOps`, `option` |
 | the signature of three slots, its algebras, its level | `sig`, `algebras`, `level` |
 | the client at this assembly | `safety` |
-| a quantifier over `List (Option Raw)` | `exists_list_option_pred` |
-| a quantifier over `Option (Raw → Raw)` | `forall_option_arr_pred` |
-| a quantifier over the types of data | `exists_types_pred` |
 | the three fragments in one formula, read at every knowledge | `read_handleAndClaim` | -/
 
 noncomputable section
@@ -211,29 +208,53 @@ instance instHandlesLevel : Handles level := { instFragmentInHandles with instal
 instance instConjunctionLevel : Conjunction level :=
   { instFragmentInConjunction with installed := ⟨rfl⟩ }
 
-/-! ## The client, and the codes of the assembly -/
+/-! ## The client at the world of the examples and at this assembly -/
 
-/-- **The client at this assembly**: the program is safe from the empty heap
-(`Client.exchange_safe`, at the level and its full mask). -/
+section Client
+open Language.Notation PrimStep
+open Iris.HeapLang (State)
+open HeapLangNotation
+open Foundations.Callback (exchange demo)
+
+/-- The cell of tasks at the world of the examples: `l` holds a value with the persistent claim
+of a task about it. -/
+abbrev taskCell (l : Loc) : Encoded World.level :=
+  World.makeCell l Unit fun f _ => World.task f hl_val(#())
+
+/-- `exchange l` is a known task at the world of the examples, from the handle of its cell. -/
+theorem exchange_known (l : Loc) :
+    (taskCell l).handle NSet.univ ⊢ World.known (World.task (exchange l) hl_val(#())) :=
+  Client.exchange_known World.level World.full rfl l
+
+/-- The client at the world of the examples is safe from the empty heap. -/
+theorem exchange_safe (es : List Exp) (σ : State)
+    (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) : ∀ e ∈ es, NotStuck (e, σ) :=
+  Client.exchange_safe World.level World.full rfl es σ hsteps
+
+/-- The client at this assembly is safe from the empty heap. -/
 theorem safety : Client.Safe :=
   Client.exchange_safe level (MaskAt.full 0) rfl
 
+end Client
+
+/-! ## The codes of the assembly -/
+
 /-- The meaning of an existential quantifier over `List (Option Raw)`: the type constructor of the
 assembly inside a built-in one, around the carrier. -/
-theorem exists_list_option_pred (p : List (Option Raw) → Encoded level) (G : Know) :
+example (p : List (Option Raw) → Encoded level) (G : Know) :
     (Encoded.exists (L := level) (Ty.list (option .lower)) p).pred G =
       iprop(∃ xs : List (Option Raw), (p xs).pred G) :=
   rfl
 
 /-- The meaning of a universal quantifier over `Option (Raw → Raw)`: the type constructor of the
 assembly outside a built-in one. -/
-theorem forall_option_arr_pred (p : Option (Raw → Raw) → Encoded level) (G : Know) :
+example (p : Option (Raw → Raw) → Encoded level) (G : Know) :
     (Encoded.forall (L := level) (option (.arr .lower .lower)) p).pred G =
       iprop(∀ f : Option (Raw → Raw), (p f).pred G) :=
   rfl
 
 /-- The meaning of an existential quantifier over the types of data themselves. -/
-theorem exists_types_pred (p : Type → Encoded level) (G : Know) :
+example (p : Type → Encoded level) (G : Know) :
     (Encoded.exists (L := level) Ty.types p).pred G = iprop(∃ V : Type, (p V).pred G) :=
   rfl
 

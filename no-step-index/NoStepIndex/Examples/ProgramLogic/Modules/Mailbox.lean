@@ -69,15 +69,12 @@ inductive SlotU (_ : Type) where
   /-- The name of the mailbox `l`. -/
   | slot (l : Loc)
 
-/-- The base: the heap, and no further first-order ghost state. -/
-abbrev Base := HeapBase Unit
-
 /-- The ghost state: invariants whose names are mailboxes. -/
 abbrev SlotGF : Type → Type := Over SlotU RegF
 
-/-- The propositions: the tower at the ranks `Nat`, over `Base`, with the ghost state
+/-- The propositions: the tower at the ranks `Nat`, over the heap, with the ghost state
 `SlotGF`. -/
-abbrev Logic := IProp Nat Base SlotGF
+abbrev Logic := IProp Nat (HeapBase Unit) SlotGF
 
 /-- The domain of the program logic: the names of rank `0`. -/
 abbrev domain : NSet (IName Nat) := below 1
@@ -131,7 +128,7 @@ abbrev body (l : Loc) : Logic :=
 
 /-- The meaning of the names: the name `l` of rank `0` is the body of the mailbox `l`; there is
 no name of a higher rank. -/
-def slotDec : (s : Nat) → SlotU (Carrier Base SlotGF s) → Logic
+def slotDec : (s : Nat) → SlotU (Carrier (HeapBase Unit) SlotGF s) → Logic
   | 0, .slot l => body l
   | _+1, _ => iprop(False)
 

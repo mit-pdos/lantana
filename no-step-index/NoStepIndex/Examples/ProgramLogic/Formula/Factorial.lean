@@ -1,8 +1,7 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.Examples.ProgramLogic.Formula.Client
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 
-/-! # Landin's factorial through a cell of codes, and the callback at the world
+/-! # Landin's factorial through a cell of codes
 
 Landin's knot computing the factorial (`factV`,
 `Examples/ProgramLogic/Knowledge/KnotFactorial.lean`) at the HeapLang world of the formula
@@ -21,23 +20,13 @@ is allocated from a body that uses its own handle (`install_fact`, by `Encoded.i
 its caller never sees the code in it (`call_fact`), and from the empty heap the knot returns
 `#120` (`factorial_result`).
 
-**The callback at the world.** The callback that stores itself, proved once at an abstract
-signature (`Examples/ProgramLogic/Formula/Client.lean`), at the level of the world and its full
-mask: the cell of tasks `taskCell l` is the cell of the world with the claim of a task (`task`);
-`exchange l` is a known task from the handle of its cell (`exchange_known`, which
-`Examples/ProgramLogic/Modules/QueueLink.lean` puts into a queue), and the program that allocates
-a cell, exchanges once and runs the occupant is safe from the empty heap (`exchange_safe`).
-
 | Statement | Here |
 |---|---|
 | the claim of the factorial, its cell | `factCall`, `factCell` |
 | the factorial through the cell is known at every argument | `factorial_known` |
 | allocate the cell of the factorial, from a body that uses the handle | `install_fact` |
 | call the content of the cell | `call_fact` |
-| the knot computes `120` from the empty heap | `factorial_main`, `factorial_result` |
-| the cell of tasks | `taskCell` |
-| `exchange l` is a known task, from the handle | `exchange_known` |
-| allocate a cell, exchange once, run the occupant: safe | `exchange_safe` | -/
+| the knot computes `120` from the empty heap | `factorial_main`, `factorial_result` |-/
 
 noncomputable section
 
@@ -49,7 +38,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-open Foundations.Callback (exchange)
 open Knowledge.KnotFactorial (factorial factorial_succ factV)
 
 /-- The claim of the factorial: the call `f #n` returns `#(factorial n)`. -/
@@ -59,9 +47,6 @@ abbrev factCall (f : Val) (n : Nat) : C :=
 
 /-- The cell of the factorial: `l` holds a value with its claims at every argument. -/
 abbrev factCell (l : Loc) : Encoded level := makeCell l Nat factCall
-
-/-- The cell of tasks: `l` holds a value with the persistent claim of a task about it. -/
-abbrev taskCell (l : Loc) : Encoded level := makeCell l Unit fun f _ => task f hl_val(#())
 
 /-- **The factorial through the cell is known at every argument**, from the handle of the cell:
 the recursive call is a claim of the global knowledge, run through the licence. -/
@@ -168,19 +153,6 @@ theorem factorial_result (es : List Exp) (σ : State)
     (∀ e ∈ es, NotStuck (e, σ)) ∧ ∀ v, es.head? = some (ofVal v) → v = hl_val(#120) :=
   pwp_adequacy_heap (S := domain) (d := claims.dec World.known) (φ := fun v => v = hl_val(#120))
     factorial_main es σ hsteps
-
-/-- **`exchange l` is a known task**, from the handle of its cell: the client at the level of the
-world (`Client.exchange_known`). -/
-theorem exchange_known (l : Loc) :
-    (taskCell l).handle NSet.univ ⊢ World.known (task (exchange l) hl_val(#())) :=
-  Client.exchange_known level full rfl l
-
-/-- **The program is safe** from the empty heap: no thread ever gets stuck
-(`Client.exchange_safe`, at the level of the world). -/
-theorem exchange_safe (es : List Exp) (σ : State)
-    (hsteps : ([Foundations.Callback.demo], (default : State)) -·->ₜₚ* (es, σ)) :
-    ∀ e ∈ es, NotStuck (e, σ) :=
-  Client.exchange_safe level full rfl es σ hsteps
 
 end Formula.Factorial
 end NoStepIndex

@@ -99,11 +99,8 @@ end client
 
 /-! ## The library -/
 
-/-- The base: the heap, and no further first-order ghost state. -/
-abbrev Base : Type := HeapCam Loc (Option Val) × Unit
-
 /-- The propositions: the tower at the natural ranks, with no names. -/
-abbrev HProp : Type := IProp Nat Base (Over NoNames RegF)
+abbrev HProp : Type := IProp Nat (HeapBase Unit) (Over NoNames RegF)
 
 /-- The names of the library: the even local names of the least rank. -/
 abbrev libNames : NSet (IName Nat) := nspace Rank.zero fun i => i % 2 = 0
@@ -117,7 +114,7 @@ abbrev counterBody (l : Loc) : HProp := iprop(∃ n : Nat, l ↦# (n : Int))
 /-- The private invariant of the counter, of the least rank, in the library's names. -/
 abbrev counterInv (l : Loc) : HProp := invP (fun i => i % 2 = 0) (counterBody l) (r := Rank.zero)
 
-variable {D : (r : Nat) → NoNames (Carrier Base (Over NoNames RegF) r) → HProp}
+variable {D : (r : Nat) → NoNames (Carrier (HeapBase Unit) (Over NoNames RegF) r) → HProp}
 
 /-- The implementation of the counter `#l`, from the handle: each call, at a mask that contains
 the library's names, takes its β-step, then opens the invariant around its atomic accesses, over
@@ -194,14 +191,13 @@ theorem main_closed :
     iapply client_spec hl_val(#l)
 
 /-- The closed statement: from the empty heap no thread of the program is ever stuck, and if
-the main thread returns, it returns a natural number (`pwp_adequacy_heap`, at the natural ranks
-with no names). -/
+the main thread returns, it returns a natural number (`pwp_adequacy_noNames`, at the natural
+ranks). -/
 theorem main_safe (es' : List Exp) (σ' : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_heap (I := Nat) (G := Unit) (GF := Over NoNames RegF) (S := NSet.univ)
-    (d := dec noNamesDec) main_closed es' σ' hsteps
+  pwp_adequacy_noNames (I := Nat) main_closed es' σ' hsteps
 
 end Knowledge.HiddenLibrary
 end NoStepIndex

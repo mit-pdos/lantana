@@ -1,4 +1,4 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
+import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # No import of the world at what is known at the same rank
 
@@ -6,7 +6,7 @@ A plain weakest precondition over a smaller world gives a known claim when every
 extends the smaller one (`Claims.known_of_subWorld`). The smaller world cannot be the world at
 what is known of the same level, a limit of `docs/two-foundations.md` §5: at the HeapLang world of
 the formula language (`Examples/ProgramLogic/Formula/World.lean`), the world at the top knowledge
-`top`, which is global (`PlainNotKnown.global_top`,
+`top`, which is global (`World.global_top`,
 `Examples/ProgramLogic/Formula/PlainNotKnown.lean`), does not extend the world at what is known
 (`not_subWorld_top`), and the two decoders disagree on every set of names that holds a name of
 the rank `0` (`not_decAgree_top`). So the import of a closed world needs a higher rank, where the
@@ -46,7 +46,7 @@ noncomputable section
 
 namespace NoStepIndex
 namespace Formula.NoSameRankImport
-open Formula.World Formula.PlainNotKnown
+open Formula.World
 open Iris Iris.BI Iris.ProofMode ORA Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)

@@ -132,6 +132,15 @@ abbrev known : Know := level.known ∅
 /-- The weakest precondition at what is known, against the empty ambient call specification. -/
 abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := level.wp ∅ E e Q
 
+/-- The plain weakest precondition of a claim at what is known (`Level.plainWp`). -/
+abbrev plain : C → Logic := level.plainWp ∅
+
+/-- The top knowledge: every claim is `True`. -/
+abbrev top : Know := fun _ => iprop(True)
+
+/-- The top knowledge is global: it is the meet of nothing. -/
+theorem global_top : Global top := Lattice.generated_true
+
 /-- A namespace of the rank `0` is in the domain. -/
 theorem sub (N : Name → Prop) : NSet.Subset (nspace 0 N) domain :=
   nspace_subset_below (Rank.lt_succ 0)

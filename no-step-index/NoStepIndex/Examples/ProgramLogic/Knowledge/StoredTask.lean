@@ -13,8 +13,8 @@ Claims against a knowledge that is fixed afterwards (`Claims`,
 protected by the invariant `cellInv N r l = invU N r (.cell l)`, of the name `cell l` at a rank
 `r`, in a namespace `N`. The propositions `TProp I B` are those of the tower at any rank type `I`,
 over any base `B` that has a heap (`HeapIn Loc (Option Val) B`), with the ghost state of
-invariants whose names are the cells at every rank (`Over TU RegF`). The closed developments that
-end in adequacy fix the base `TBase`: the heap, and no further first-order ghost state. The body
+invariants whose names are the cells at every rank (`CellGF`). The closed developments that
+end in adequacy fix the base `HeapBase Unit`: the heap, and no further first-order ghost state. The body
 of the invariant holds, next to the cell, the proposition `isTask r t` for the value `t` it holds,
 and `isTask r t` is a weakest precondition for `t #()` over the names below `Rank.succ r`: one that
 may open the invariants of rank `r`, this invariant included.
@@ -81,7 +81,7 @@ closed by hand. No step-index and no later modality appear anywhere.
 * `main_pwp`: allocate the cell holding `skipV`, allocate the invariant from `□ isTask r skipV`,
   store the knot (the closure value that the program builds is `knotV l` up to unfolding:
   `knotV_def`), then load the cell and run it, a loop through the store. `main_safe` is the
-  closed statement at the base `TBase`, at `I := Nat`, `r := 0`, by `pwp_adequacy_heap` over the
+  closed statement at the base `HeapBase Unit`, at `I := Nat`, `r := 0`, by `pwp_adequacy_heap` over the
   names below `1`.
 * `mainPar_pwp`: a forked thread (`storerV`) stores `storeSelfV l` and `knotV l` into the cell for
   ever (by coinduction on its call, `pwp_pcoind`), while the main thread runs the cell's content.
@@ -99,27 +99,24 @@ open HeapLangNotation
 
 /-! ## The setting: cells holding claims of a knowledge -/
 
-/-- The names: one per cell. -/
-inductive CellLabel where
+/-- The signature: the names of every rank are the cells, whatever the native carrier. -/
+inductive CellLabel (_ : Type) where
   /-- The invariant of the cell `l`. -/
   | cell (l : Loc)
 
-/-- The base of the closed developments: the heap, and no further first-order ghost state. -/
-abbrev TBase : Type := HeapBase Unit
-
-/-- The signature: the names of every rank are the cells, whatever the native carrier. -/
-abbrev TU : Type → Type := fun _ => CellLabel
+/-- The ghost state: invariants whose names are the cells. -/
+abbrev CellGF : Type → Type := Over CellLabel RegF
 
 /-- The propositions of the example: the tower at the rank type `I`, over the base `B`, with the
 ghost state of invariants whose names are `CellLabel` at every rank. The example takes any base
 with a heap (`HeapIn Loc (Option Val) B`). -/
-abbrev TProp (I : Type) [Rank I] (B : Type) [UCMRA B] : Type := IProp I B (Over TU RegF)
+abbrev TProp (I : Type) [Rank I] (B : Type) [UCMRA B] : Type := IProp I B CellGF
 
 variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 /-- The decoder at the knowledge `G`: the cell `l` holds a value `t` together with a persistent
 claim of `t`. (An `abbrev`, so that the proof mode sees the existential.) -/
-abbrev cellDec (G : Val → TProp I B) : (r : I) → TU (Carrier B (Over TU RegF) r) → TProp I B
+abbrev cellDec (G : Val → TProp I B) : (r : I) → CellLabel (Carrier B (CellGF) r) → TProp I B
   | _, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ G t)
 
 /-- At a knowledge that fits at `b`, the decoder fits below `b`: a cell holds a points-to and a
@@ -140,7 +137,7 @@ variable {N : Name → Prop} {r : I} {l : Loc} {t : Val}
 theorem cellInv_alloc {G : Val → TProp I B} {S E : NSet (IName I)} (hN : NSet.Infinite N)
     (hNS : NSet.Subset (nspace r N) S) :
     cellDec G r (.cell l) ⊢ fupd S (dec (cellDec G)) E E (cellInv N r l) :=
-  invU_alloc (GF := Over TU RegF) (U := TU) (D := cellDec G) (CellLabel.cell l) hN hNS
+  invU_alloc (D := cellDec G) (CellLabel.cell l) hN hNS
 
 /-- The accessor of the invariant of the cell `l`, at the decoder of a knowledge. -/
 theorem cellInv_acc {G : Val → TProp I B} {S E : NSet (IName I)}
@@ -148,7 +145,7 @@ theorem cellInv_acc {G : Val → TProp I B} {S E : NSet (IName I)}
     cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
       iprop(cellDec G r (.cell l) ∗
         (cellDec G r (.cell l) -∗ fupd S (dec (cellDec G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invU_acc (GF := Over TU RegF) (U := TU) (D := cellDec G) (CellLabel.cell l) hS hE
+  invU_acc (D := cellDec G) (CellLabel.cell l) hS hE
 
 omit [HeapIn Loc (Option Val) B] in
 /-- **The floor at `r` of the handle of a cell of rank `r` is `False`**: every proposition that
@@ -161,7 +158,7 @@ theorem floor_cellInv : floor r (cellInv (B := B) N r l) ⊢ iprop(False) := flo
 /-- The claims of the level `b`: a claim is a value `t`; it is about the call `t #()` at the mask
 `below b`, with the postcondition `True`. (An `abbrev`, so that the proof mode sees the
 projections.) -/
-abbrev tasks (b : I) : Claims (TProp I B) (IName I) (Label I B (Over TU RegF) TU) Exp Val Val where
+abbrev tasks (b : I) : Claims (TProp I B) (IName I) (Label I B (CellGF) CellLabel) Exp Val Val where
   dec G := dec (cellDec G)
   mask _ := below b
   expr t := hl(v(&t) #())
@@ -181,7 +178,7 @@ theorem tasks_atLevel (b : I) : (tasks (B := B) b).AtLevel b where
 def isTask (r : I) (t : Val) : TProp I B := (tasks (Rank.succ r)).known (below (Rank.succ r)) ∅ t
 
 /-- The decoder of the development: the cells hold tasks. -/
-abbrev taskDec (r : I) : Label I B (Over TU RegF) TU → TProp I B := dec (cellDec (isTask r))
+abbrev taskDec (r : I) : Label I B (CellGF) CellLabel → TProp I B := dec (cellDec (isTask r))
 
 /-- A task of the rank `r` fits at `Rank.succ r`: it is stored at the rank `r`, as the meaning of
 a name. -/
@@ -351,13 +348,13 @@ theorem main_pwp (hN : NSet.Infinite N) :
   iexact Hinv
 
 /-- The closed-world statement: from the empty heap, no thread of the program ever gets stuck
-(`pwp_adequacy_heap` at the base `TBase`, over the names below `1`, with the cell at the rank
+(`pwp_adequacy_heap` at the base `HeapBase Unit`, over the names below `1`, with the cell at the rank
 `0`). -/
 theorem main_safe (es' : List Exp) (σ' : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
-    (d := taskDec (I := Nat) (B := TBase) 0)
+    (d := taskDec (I := Nat) (B := HeapBase Unit) 0)
     (φ := fun _ => True) (main_pwp (N := fun _ => True) NSet.infinite_univ) es' σ' hsteps).1
 
 /-! ## Two threads: one stores tasks for ever, the other runs the cell -/
@@ -438,13 +435,13 @@ theorem mainPar_pwp (hN : NSet.Infinite N) :
     iexact Hinv
 
 /-- The closed-world statement for the two threads: from the empty heap, however the threads are
-interleaved, none of them ever gets stuck (`pwp_adequacy_heap` at the base `TBase`, over the
+interleaved, none of them ever gets stuck (`pwp_adequacy_heap` at the base `HeapBase Unit`, over the
 names below `1`, with the cell at the rank `0`). -/
 theorem mainPar_safe (es' : List Exp) (σ' : State)
     (hsteps : ([mainPar], (default : State)) -·->ₜₚ* (es', σ')) :
     ∀ e' ∈ es', NotStuck (e', σ') :=
   (pwp_adequacy_heap (S := below (Rank.succ (0 : Nat)))
-    (d := taskDec (I := Nat) (B := TBase) 0)
+    (d := taskDec (I := Nat) (B := HeapBase Unit) 0)
     (φ := fun _ => True) (mainPar_pwp (N := fun _ => True) NSet.infinite_univ) es' σ' hsteps).1
 
 end Knowledge.StoredTask

@@ -32,7 +32,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State BaseLit)
 open ToVal (ofVal)
 open HeapLangNotation
-open QueueLibrary.Code (QProp Cfg QIface putV takeV runTaskV workerV initV listVal)
+open QueueLibrary.Code (Cfg QIface putV takeV runTaskV workerV initV listVal)
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content takePost)
 
@@ -46,8 +46,8 @@ variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
 section Name
 
-variable {d : Label I B GF U → QProp I B GF} {T : Val → QProp I B GF} {J : QIface I B GF}
-  {X Y : Cfg I B GF → QProp I B GF} {Φ : Val → QProp I B GF}
+variable {d : Label I B GF U → IProp I B GF} {T : Val → IProp I B GF} {J : QIface I B GF}
+  {X Y : Cfg I B GF → IProp I B GF} {Φ : Val → IProp I B GF}
 
 /-- **`put`** by the handle `invU N r u`, at a decoder that reads `u` as the lock invariant of the
 queue `(#l, #c)` whose elements satisfy `T`, over every domain and at every mask that contain its
@@ -86,19 +86,19 @@ end Name
 
 /-! ## Tasks as known claims -/
 
-variable {C : Type w} {A : Claims (QProp I B GF) (IName I) (Label I B GF U) Exp Val C}
+variable {C : Type w} {A : Claims (IProp I B GF) (IName I) (Label I B GF U) Exp Val C}
   {key : Val → Val → C}
 
 /-- An element of the queue at the knowledge `G`: a task `(f, a)` with the claim `key f a` of
 `G`. -/
-abbrev element (G : C → QProp I B GF) (key : Val → Val → C) (t : Val) : QProp I B GF :=
+abbrev element (G : C → IProp I B GF) (key : Val → Val → C) (t : Val) : IProp I B GF :=
   iprop(∃ f a : Val, ⌜t = hl_val((&f, &a))⌝ ∗ G (key f a))
 
 /-- A *layout* of the queue `(#l, #c)` for the family of claims `A` over the domain `S`: the claim
 `key f a` is about `f a`, at the mask `S` and the postcondition `True`, and at every global
 knowledge `G` the decoder reads the name `u` of rank `r` as the lock invariant of the queue whose
 elements are the claims of `G`. -/
-structure Layout (A : Claims (QProp I B GF) (IName I) (Label I B GF U) Exp Val C)
+structure Layout (A : Claims (IProp I B GF) (IName I) (Label I B GF U) Exp Val C)
     (S : NSet (IName I)) (r : I) (u : U (Carrier B GF r)) (l c : Loc)
     (key : Val → Val → C) : Prop where
   /-- The mask of a task's claim is the domain. -/
@@ -124,10 +124,10 @@ theorem alloc (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) :
 
 /-- **Putting a task**, at every global knowledge `G`, against every interface and at all
 hypotheses: the handle, the claim of `G` of the task, and the postcondition. -/
-theorem submitG {G : C → QProp I B GF} (hG : A.Global S ∅ G)
+theorem submitG {G : C → IProp I B GF} (hG : A.Global S ∅ G)
     (hNS : NSet.Subset (nspace r N) S)
-    {J : QIface I B GF} {X Y : Cfg I B GF → QProp I B GF}
-    {f a : Val} {Φ : Val → QProp I B GF} :
+    {J : QIface I B GF} {X Y : Cfg I B GF → IProp I B GF}
+    {f a : Val} {Φ : Val → IProp I B GF} :
     iprop(invU N r u ∗ G (key f a) ∗ Φ hl_val(#())) ⊢
       gwp S (A.dec G) J X Y S hl(v(&putV) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
   iintro ⟨#Hq, Ht, HΦ⟩
@@ -144,7 +144,7 @@ theorem submitG {G : C → QProp I B GF} (hG : A.Global S ∅ G)
 /-- **Running a task**, at every global knowledge `G`, against an interface `J` at which every
 claim of `G` of a task runs (`hrun`): take a task out (the lock is released before it runs) and
 run its claim. -/
-theorem runG {G : C → QProp I B GF} (hG : A.Global S ∅ G)
+theorem runG {G : C → IProp I B GF} (hG : A.Global S ∅ G)
     (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
     (hrun : ∀ f a, G (key f a) ⊢
       pwp S (A.dec G) J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
@@ -210,7 +210,7 @@ variable {mk : Loc → Loc → U (Carrier B GF r)}
 worker (`Layout.worker`) and return the queue with its handle. -/
 theorem init (layouts : ∀ l c, Layout A S r (mk l c) l c key)
     (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N)
-    {Φ : Val → QProp I B GF} :
+    {Φ : Val → IProp I B GF} :
     iprop(∀ l : Loc, ∀ c : Loc, invU N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢
       pwp S (A.dec (A.known S ∅)) ∅ ⊥ S hl(v(&initV) #()) Φ := by
   iintro H

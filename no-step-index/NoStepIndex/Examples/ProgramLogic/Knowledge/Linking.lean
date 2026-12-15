@@ -48,40 +48,11 @@ abbrev callbackSpec (P : Int → PROP) (E : NSet Nm) (f : Val) : CallSpec PROP N
   CallSpec.triples P (fun n => hl(v(&f) #n)) (fun _ => E)
     fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)
 
-/-- **The lower library against the callback**: `twice f #n`, from the tokens of its two calls,
-returns `#(n + 2)`. -/
-theorem lower_spec (P : Int → PROP) (f : Val) (n : Int) :
-    P n ∗ P (n + 1) ⊢ pwp S d (callbackSpec P E f) ⊥ E hl(v(&(twice f)) #n)
-      (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
-  unfold twice
-  iintro ⟨H₁, H₂⟩
-  hl_pures
-  hl_bind
-  iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
-  iexists n
-  isplitl [H₁]
-  · iexact H₁
-  isplitr
-  · ipureintro; exact ⟨rfl, NSet.Subset.refl _, rfl⟩
-  iintro %v %hv
-  subst hv
-  iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
-  iexists n + 1
-  isplitl [H₂]
-  · iexact H₂
-  isplitr
-  · ipureintro; exact ⟨rfl, NSet.Subset.refl _, rfl⟩
-  iintro %v %hv
-  subst hv
-  ipureintro
-  rw [Int.add_assoc]
-  rfl
-
 /-- **The lower claims are known, for every token**: the claim `n` of `Ambient.claims d E f`
 against `callbackSpec P E f`, from the tokens of its two calls (`Claims.known_of_plain`). -/
 theorem lower_known (P : Int → PROP) (f : Val) (n : Int) :
     P n ∗ P (n + 1) ⊢ (claims d E f).known S (callbackSpec P E f) n :=
-  Claims.known_of_plain fun _ _ => lower_spec P f n
+  Claims.known_of_plain fun _ _ => Ambient.twice_spec_of P (NSet.Subset.refl _) f n
 
 /-! ## The library above -/
 
@@ -171,8 +142,8 @@ theorem twice_closed :
         Claims.known_pwp (A := upper d NSet.univ incrV) (c := .above 0)
 
 /-- **Adequacy**: from the empty heap no thread of `twice incrV #0` is ever stuck, and if the
-main thread returns, it returns an integer above `0` (`pwp_adequacy_heap`, at the natural ranks
-with no names). -/
+main thread returns, it returns an integer above `0` (`pwp_adequacy_noNames`, at the natural
+ranks). -/
 theorem twice_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&(twice incrV)) #0)], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧

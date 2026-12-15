@@ -96,21 +96,21 @@ example : True := by
 
 /-- A connective defined by `def` is opaque to instance search: a library exports its rank once,
 by an instance. -/
-def have₀ (x : Nat → GF (Carrier B GF 0)) (γ : Nat) : IProp Nat B GF :=
+def ownZero (x : Nat → GF (Carrier B GF 0)) (γ : Nat) : IProp Nat B GF :=
   Pred.ownM (World.point 0 (x γ))
 
 example : True := by
   fail_if_success have : ∀ x : Nat → GF (Carrier B GF 0),
-      ∃ r, HasRank (iprop(∀ γ, have₀ x γ) : IProp Nat B GF) r :=
+      ∃ r, HasRank (iprop(∀ γ, ownZero x γ) : IProp Nat B GF) r :=
     fun _ => ⟨_, inferInstance⟩
   trivial
 
 scoped instance (x : Nat → GF (Carrier B GF 0)) (γ : Nat) :
-    HasRank (have₀ x γ : IProp Nat B GF) 1 :=
+    HasRank (ownZero x γ : IProp Nat B GF) 1 :=
   HasRank.ownM_point 0 (x γ)
 
 example (x : Nat → GF (Carrier B GF 0)) :
-    HasRank (iprop(∀ γ, have₀ x γ ∗ have₀ x (γ + 1)) : IProp Nat B GF) 1 := inferInstance
+    HasRank (iprop(∀ γ, ownZero x γ ∗ ownZero x (γ + 1)) : IProp Nat B GF) 1 := inferInstance
 
 /-- A local instance takes precedence over the instances, e.g. after weakening a rank by hand. -/
 example (b : B) : HasRank (iprop(Pred.ownM (World.base b) ∗ emp) : IProp Nat B GF) 7 := by
@@ -125,6 +125,31 @@ example {U : Type → Type} [InvIn GF U] {N : Name → Prop} (hN : ∃ i, N i) (
   ⟨HasRank.fits, not_fits_invAt hN⟩
 
 end Nat
+
+/-! ## A handle and the rank found for its body -/
+
+/-- The invariant of `emp` at the rank found for `emp`, `0`. -/
+def defaultHandle : IProp Nat Unit (Over NoNames RegF) := invP NSet.univ emp
+
+/-- The same text under the weaker local bound `HasRank emp 1`: the invariant of `emp` at the
+rank `1`. -/
+def weakenedHandle : IProp Nat Unit (Over NoNames RegF) := by
+  have : HasRank (emp : IProp Nat Unit (Over NoNames RegF)) 1 := HasRank.mono (Nat.zero_le 1)
+  exact invP NSet.univ emp
+
+theorem fits_defaultHandle : Fits 1 defaultHandle := by
+  unfold defaultHandle
+  exact HasRank.fits
+
+theorem not_fits_weakenedHandle : ¬Fits 1 weakenedHandle := by
+  unfold weakenedHandle
+  exact not_fits_invAt ⟨0, trivial⟩
+
+/-- A local bound changes the invariant that a handle denotes: `invP N P` is the invariant at
+the rank that `HasRank` finds for `P`, an upper bound, so the same text under a weaker local
+instance is another invariant. -/
+theorem defaultHandle_ne_weakenedHandle : defaultHandle ≠ weakenedHandle :=
+  fun e => not_fits_weakenedHandle (e ▸ fits_defaultHandle)
 
 /-! ## `HasRank` at `I := Ordinals.Ordinal.{0}` -/
 

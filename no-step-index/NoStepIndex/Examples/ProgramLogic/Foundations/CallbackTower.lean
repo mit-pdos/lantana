@@ -43,7 +43,7 @@ equation of the callback is solved again.
 | allocate the invariant of the package one rank up | `outer_alloc` |
 | open it and run the task | `outer_run` |
 
-The closed statement `demo_safe` fixes the base `Base`, the heap and no further first-order ghost
+The closed statement `demo_safe` fixes the base `HeapBase Unit`, the heap and no further first-order ghost
 state; everything else holds at any base with a heap. -/
 
 noncomputable section
@@ -56,9 +56,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
 open ToVal (ofVal)
 open HeapLangNotation
-
-/-- The base of the closed statement: the heap, and no further first-order ghost state. -/
-abbrev Base : Type := HeapBase Unit
 
 /-- The signature: the names of every rank are the locations, whatever the native carrier. -/
 abbrev CellU : Type → Type := fun _ => Loc
@@ -115,12 +112,12 @@ theorem realizes : (cells (B := B) r).Realizes where
   read _ _ _ := rfl
 
 include r in
-/-- **The program is safe** from the empty heap, at the base `Base`: no thread ever gets stuck.
+/-- **The program is safe** from the empty heap, at the base `HeapBase Unit`: no thread ever gets stuck.
 The proof is `Realizes.demo_closed`, the one of the interface. -/
 theorem demo_safe (es : List Exp) (σ : State)
     (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ t ∈ es, NotStuck (t, σ) :=
-  (pwp_adequacy_heap (S := (cells (B := Base) r).domain)
+  (pwp_adequacy_heap (S := (cells (B := HeapBase Unit) r).domain)
     (d := (cells r).decode (cells r).task) (φ := fun _ => True)
     (realizes r).demo_closed es σ hsteps).1
 

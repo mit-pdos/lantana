@@ -53,33 +53,44 @@ abbrev claims (d : K → PROP) (E : NSet Nm) (f : Val) : Claims PROP Nm K Exp Va
   expr n := hl(v(&(twice f)) #n)
   post _ n v := iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)
 
-/-- **The stored code against the operation**: `twice f #n` returns `#(n + 2)` against
-`incrSpec f`, by the β-step and the two calls (`CallSpec.gwp_call_le`). -/
-theorem twice_spec (f : Val) (n : Int) :
-    ⊢ pwp S d (incrSpec f) ⊥ E hl(v(&(twice f)) #n)
-        (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
+/-- **The stored code against an operation that asks for a token**: against a specification of
+`f` whose call `f #n` asks for the token `P n` at a mask that contains `M`, `twice f #n` returns
+`#(n + 2)` from the tokens of its two calls, by the β-step and the two calls
+(`CallSpec.gwp_call_le`). -/
+theorem twice_spec_of (P : Int → PROP) {M : NSet Nm} (hM : NSet.Subset M E) (f : Val) (n : Int) :
+    P n ∗ P (n + 1) ⊢ pwp S d (CallSpec.triples P (fun n => hl(v(&f) #n)) (fun _ => M)
+        fun n v => iprop(⌜v = hl_val(#((n + 1 : Int)))⌝)) ⊥ E hl(v(&(twice f)) #n)
+      (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   unfold twice
+  iintro ⟨H₁, H₂⟩
   hl_pures
   hl_bind
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n
-  isplitl []
-  · iempintro
+  isplitl [H₁]
+  · iexact H₁
   isplitr
-  · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+  · ipureintro; exact ⟨rfl, hM, rfl⟩
   iintro %v %hv
   subst hv
   iapply CallSpec.gwp_call_le (CallSpec.le_refl _)
   iexists n + 1
-  isplitl []
-  · iempintro
+  isplitl [H₂]
+  · iexact H₂
   isplitr
-  · ipureintro; exact ⟨rfl, NSet.empty_subset _, rfl⟩
+  · ipureintro; exact ⟨rfl, hM, rfl⟩
   iintro %v %hv
   subst hv
   ipureintro
   rw [Int.add_assoc]
   rfl
+
+/-- **The stored code against the operation**: `twice f #n` returns `#(n + 2)` against
+`incrSpec f`. -/
+theorem twice_spec (f : Val) (n : Int) :
+    ⊢ pwp S d (incrSpec f) ⊥ E hl(v(&(twice f)) #n)
+        (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
+  emp_sep.2.trans (twice_spec_of (fun _ => emp) (NSet.empty_subset _) f n)
 
 /-- **The claims are known**: the plain weakest precondition of the claim `n`, an ordinary weakest
 precondition against `incrSpec f`, holds at every global knowledge (`Claims.known_of_plain`). -/
@@ -139,8 +150,7 @@ theorem client_closed :
     CallSpec.pwp_close incr_step
 
 /-- **Adequacy**: from the empty heap no thread of the client of `incrV` is ever stuck, and if the
-main thread returns, it returns `#4` (`pwp_adequacy_heap`, at the natural ranks with no
-names). -/
+main thread returns, it returns `#4` (`pwp_adequacy_noNames`, at the natural ranks). -/
 theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client incrV], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#4)) :=

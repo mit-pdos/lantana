@@ -89,15 +89,6 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Ordinals
 
-/-- The plain weakest precondition of the claim `c` at what is known. -/
-abbrev plain (c : C) : Logic := claims.plain domain ∅ World.known c
-
-/-- The top knowledge: every claim is `True`. -/
-abbrev top : Know := fun _ => iprop(True)
-
-/-- **The top knowledge is global**: it is the meet of nothing (`Lattice.generated_top`). -/
-theorem global_top : Global top := Lattice.generated_true
-
 /-- The mask without the invariants of the rank `0` in the namespace of every local name. -/
 abbrev hole : Mask := ⟨NSet.diff domain (nspace 0 NSet.univ), fun _ hk => hk.1⟩
 

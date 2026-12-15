@@ -2,7 +2,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Application
 import NoStepIndex.Examples.ProgramLogic.Modules.Facade
 import NoStepIndex.Examples.ProgramLogic.Modules.Providers
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
-import NoStepIndex.Examples.ProgramLogic.Formula.Factorial
+import NoStepIndex.Examples.ProgramLogic.Formula.Link
 
 /-! # The application on the queue by knowledge
 
@@ -19,14 +19,12 @@ Beyond registration, which the mailbox does not admit
 (`Examples/ProgramLogic/Modules/MailboxLimit.lean`), the queue by knowledge takes a callback that
 registration cannot admit (`docs/two-foundations.md`, §5, "The limits"):
 
-* **A callback that opens an invariant of its own.** Registration quantifies over every decoder,
-  so the body of a registered callback cannot open an invariant of its own. Such a callback is
-  proved against the global knowledge directly, as a known claim, and put into the queue by
-  `Send`: `exchange x`, which stores itself in the cell `x`, is a known task from the handle of
-  its cell (`Formula.Factorial.exchange_known`, at the same world,
-  `Examples/ProgramLogic/Formula/Factorial.lean`: the callback proved once at an abstract
-  signature, `Examples/ProgramLogic/Formula/Client.lean`, at the level of the world), and it is
-  put into a queue from that handle (`scheduleExchange`).
+* **A callback that opens an invariant of its own.** The proof of a registered body is uniform in
+  the registry, the domain and the decoder, so it has no rule to open an invariant that it names;
+  it may still run a task that opens one and was admitted directly. `exchange x`, which stores
+  itself in the cell `x`, is such a task: a known task from the handle of its cell at the same
+  world (`Formula.Link.exchange_known`), put into a queue from that handle by `Send`
+  (`scheduleExchange`).
 
 | Statement | Here |
 |---|---|
@@ -66,11 +64,11 @@ theorem application_safe (es : List Exp) (σ : State)
 
 /-- **Put the callback that stores itself in a cell into a queue**, from the handle of its cell:
 `exchange x` is a known task, proved against the global knowledge directly
-(`Formula.Factorial.exchange_known`), and `send` takes it. -/
+(`Formula.Link.exchange_known`), and `send` takes it. -/
 theorem scheduleExchange (q : Val) (x : Loc) (Φ : Val → Logic) :
-    iprop(□ isQueue q ∗ (Formula.Factorial.taskCell x).handle NSet.univ ∗ Φ hl_val(#())) ⊢
+    iprop(□ isQueue q ∗ (Link.taskCell x).handle NSet.univ ∗ Φ hl_val(#())) ⊢
       closedWp hl(v(&putV) v(&q) v((&(exchange x), #()))) Φ :=
-  (sep_mono_right (sep_mono_left (Formula.Factorial.exchange_known x))).trans
+  (sep_mono_right (sep_mono_left (Link.exchange_known x))).trans
     (send.send q (exchange x) hl_val(#()) Φ)
 
 end Modules.QueueLink

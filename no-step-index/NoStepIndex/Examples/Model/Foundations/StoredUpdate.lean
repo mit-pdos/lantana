@@ -103,17 +103,15 @@ inductive Claim where
   /-- The update that copies the claim `c` of a slot into a fresh slot in the namespace `N`. -/
   | copy (N : Name → Prop) (c : Claim)
 
-/-- The names: a slot, which holds the token and a claim. -/
-inductive SlotLabel where
+/-- The signature: the names of every rank are the slots, whatever the native carrier. A slot
+holds the token and a claim. -/
+inductive SlotLabel (_ : Type) where
   /-- The slot of the claim `c`. -/
   | slot (c : Claim)
 
-/-- The signature: the names of every rank are the slots, whatever the native carrier. -/
-abbrev SU : Type → Type := fun _ => SlotLabel
-
 /-- The propositions of the example: the tower at the rank type `I`, over the one-shot cell, with
 the ghost state of invariants whose names are the slots. -/
-abbrev SProp (I : Type) [Rank I] : Type := IProp I OneShot (Over SU RegF)
+abbrev SProp (I : Type) [Rank I] : Type := IProp I OneShot (Over SlotLabel RegF)
 
 variable {I : Type} [Rank I]
 
@@ -136,7 +134,7 @@ open Classical in
 /-- The interpretation of the slots at the knowledge `G`: a slot of rank `r` holds the token and
 its claim read by `G`; a slot of another rank holds `True`. -/
 def slotDec (r : I) (G : Claim → SProp I) :
-    (s : I) → SU (Carrier OneShot (Over SU RegF) s) → SProp I
+    (s : I) → SlotLabel (Carrier OneShot (Over SlotLabel RegF) s) → SProp I
   | s, .slot c => if s = r then iprop(tokState ∗ □ G c) else iprop(True)
 
 /-- **The validity.** A claim is valid at `G` when its update holds: a masked update over the
@@ -211,16 +209,9 @@ theorem dec_slot_update :
 
 /-! ## The token -/
 
-/-- Shooting the pending token is a frame-preserving update. -/
-theorem pending_shot : OneShot.pending ~~> OneShot.shot := by
-  intro n mz h
-  cases mz with
-  | none => exact OneShot.valid_shot_op_of_valid_op (z := OneShot.empty) (.inl rfl) h
-  | some z => exact OneShot.valid_shot_op_of_valid_op (.inl rfl) h
-
 /-- The pending token is shot by a basic update. -/
 theorem own_pending_shot : own .pending ⊢ (|==> own .shot : SProp I) :=
-  ownOf_update pending_shot
+  ownOf_update OneShot.pending_shot
 
 /-- The shot token is persistent. -/
 instance own_shot_persistent : Persistent (own .shot : SProp I) := inferInstance
@@ -239,7 +230,7 @@ theorem slotInv_acc {E : NSet (IName I)} (hE : NSet.Subset (nspace r N) E) :
     slotInv N r c ⊢ fupd (below (Rank.succ r)) (dec (slotDec r G)) E (NSet.diff E (nspace r N))
       iprop((tokState ∗ □ G c) ∗ ((tokState ∗ □ G c) -∗
         fupd (below (Rank.succ r)) (dec (slotDec r G)) (NSet.diff E (nspace r N)) E emp)) := by
-  have h := invU_acc (GF := Over SU RegF) (U := SU) (D := slotDec r G) (N := N) (SlotLabel.slot c)
+  have h := invU_acc (D := slotDec r G) (N := N) (SlotLabel.slot c)
     (nspace_subset_below (Rank.lt_succ r)) hE
   rwa [slotDec_self] at h
 
@@ -247,7 +238,7 @@ theorem slotInv_acc {E : NSet (IName I)} (hE : NSet.Subset (nspace r N) E) :
 theorem slotInv_alloc {E : NSet (IName I)} (hN : NSet.Infinite N) :
     iprop(tokState ∗ □ G c) ⊢
       fupd (below (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) := by
-  have h := invU_alloc (GF := Over SU RegF) (U := SU) (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
+  have h := invU_alloc (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
     (nspace_subset_below (Rank.lt_succ r))
   rwa [slotDec_self] at h
 
@@ -256,7 +247,7 @@ theorem slotInv_alloc {E : NSet (IName I)} (hN : NSet.Infinite N) :
 theorem slotInv_alloc_self {E : NSet (IName I)} (hN : NSet.Infinite N) :
     (slotInv N r c -∗ iprop(tokState ∗ □ G c)) ⊢
       fupd (below (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) := by
-  have h := invU_alloc_self (GF := Over SU RegF) (U := SU) (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
+  have h := invU_alloc_self (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
     (nspace_subset_below (Rank.lt_succ r))
   rwa [slotDec_self] at h
 
@@ -290,13 +281,8 @@ theorem slot_run :
 /-- The client runs a `copy`, takes the claim out of the fresh slot and runs it. -/
 theorem slot_run_copy :
     slotInv N' r (.copy N c) ⊢ fupd (below (Rank.succ r)) (dec (slotDec r (update r)))
-      (below (Rank.succ r)) (below (Rank.succ r)) (post r c) := by
-  have hcopy : slotInv N' r (.copy N c) ⊢ fupd (below (Rank.succ r)) (dec (slotDec r (update r)))
-      (below (Rank.succ r)) (below (Rank.succ r)) (slotInv N r c) := slot_run
-  iintro #Hinv
-  imod hcopy $$ Hinv with #Hnew
-  iapply slot_run
-  iexact Hnew
+      (below (Rank.succ r)) (below (Rank.succ r)) (post r c) :=
+  (slot_run (c := .copy N c)).trans ((fupd_mono slot_run).trans fupd_trans)
 
 /-! ## 3. The condition is on the proof that puts it in -/
 
@@ -352,20 +338,18 @@ opens the slot that stores it and shoots the token. -/
 theorem main :
     (own .pending : SProp Nat) ⊢
       fupd (below 1) (dec (slotDec 0 (update 0))) (below 1) (below 1) (own .shot) := by
-  have h : (own .pending : SProp Nat) ⊢ fupd (below (Rank.succ 0)) (dec (slotDec 0 (update 0)))
-      (below (Rank.succ 0)) (below (Rank.succ 0)) (post 0 .finish) := by
-    iintro Hp
-    imod slotInv_alloc_self (G := update 0) (N := fun _ => True) (r := (0 : Nat)) (c := .finish)
-      NSet.infinite_univ $$ [Hp] with #Hinv
-    · iintro #Hinv
-      isplitl [Hp]
-      · ileft; iexact Hp
-      · imodintro
-        iapply finish_update
-        iexact Hinv
-    iapply slot_run
-    iexact Hinv
-  exact h
+  show _ ⊢ fupd (below (Rank.succ 0)) _ (below (Rank.succ 0)) (below (Rank.succ 0)) (post 0 .finish)
+  iintro Hp
+  imod slotInv_alloc_self (G := update 0) (N := fun _ => True) (r := (0 : Nat)) (c := .finish)
+    NSet.infinite_univ $$ [Hp] with #Hinv
+  · iintro #Hinv
+    isplitl [Hp]
+    · ileft; iexact Hp
+    · imodintro
+      iapply finish_update
+      iexact Hinv
+  iapply slot_run
+  iexact Hinv
 
 /-- **Adequacy of the closed instance**: a pure consequence of the shot token is true
 (`fupd_soundness`, from the valid pending token). -/
