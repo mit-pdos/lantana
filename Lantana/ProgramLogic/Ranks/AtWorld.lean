@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic.Call
+public import Lantana.ProgramLogic.Closing
 public import Lantana.ProgramLogic.TemporalClass
 public import Lantana.BaseLogic.Ranks.AtWorld
 
@@ -14,8 +14,9 @@ The classes of the history, the registry, the temporal layer and the judgment at
 (`TemporalGS Expr State Event GF`, `StateInterp Expr State Event GF`,
 `LantanaGS Expr State Event Val GF`, …), and the coinduction hypotheses and call specifications
 at a world (`lwp.Hyp Expr Val GF`, `lwp.CallSpec`), each the form at a world of the general one
-(`TemporalGS_gen`, `lwp.Hyp_gen`, …); the registry's cameras are found at a closed world and at a
-world with labels. -/
+(`TemporalGS_gen`, `lwp.Hyp_gen`, …), with the rules of calls and closing under `lwp.CallSpec`
+(`lwp.CallSpec.lwp_call_triples`, …); the registry's cameras are found at a closed world and at
+a world with labels. -/
 
 @[expose] public section
 
@@ -61,6 +62,12 @@ abbrev lwp.Hyp (Expr Val : Type) (GF : WorldSig.{u}) := lwp.Hyp_gen Expr Val (IP
 /-- Call specifications, at a world. -/
 abbrev lwp.CallSpec (Expr Val : Type) (GF : WorldSig.{u}) [ToVal Expr Val] :=
   lwp.CallSpec_gen Expr Val (IProp GF)
+
+namespace lwp.CallSpec
+
+export lwp.CallSpec_gen (le_union_left lwp_call_triples lwp_close_triples)
+
+end lwp.CallSpec
 
 end Lantana
 
