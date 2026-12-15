@@ -81,10 +81,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
     ipureintro
     rfl
   | succ k =>
-    hl_pure
-    isimp only [HeapLangSimp.decide_natCast_succ_eq_zero]
     hl_pures
-    isimp only [HeapLangSimp.natCast_succ_sub_one]
     hl_bind
     imod (factCell l).inv_acc G (sub _) $$ Hinv with ⟨⟨%f, Hl, #Hf⟩, Hclose⟩
     iapply gwp_load $$ Hl

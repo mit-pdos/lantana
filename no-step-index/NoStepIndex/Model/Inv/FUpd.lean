@@ -5,9 +5,11 @@ import NoStepIndex.Model.Inv.WSat
 `fupd S d E₁ E₂ P`, the masked update over the domain `S` at the decoder `d`: from world
 satisfaction and the enabled tokens of `E₁`, a basic update to world satisfaction, the enabled
 tokens of `E₂` and `P` (`docs/two-foundations.md` §2). There is no except-zero modality, as there
-is no later. Beside the laws of Iris's fancy update, an update over a domain is one over any
-disjoint enlargement, with a disjoint mask framed (`fupd_lift`), and it reads its decoder only at
-the labels admitted by the names of its domain (`fupd_congr_on`). -/
+is no later. Beside the laws of Iris's fancy update: the updates of the pure facts of a family are
+one update of all of them, and a pure fact proved from a resource is proved with the resource kept
+(`fupd_pure_forall`, `fupd_pure_keep`); an update over a domain is one over any disjoint
+enlargement, with a disjoint mask framed (`fupd_lift`); and it reads its decoder only at the labels
+admitted by the names of its domain (`fupd_congr_on`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -119,6 +121,42 @@ theorem fupd_mask_subset (h : NSet.Subset E₂ E₁) : ⊢ fupd S d E₁ E₂ (f
   fupd_mask_intro_subset h
 
 end laws
+
+/-! ## Pure facts -/
+
+section pure
+
+variable {E : NSet Nm} {R : PROP}
+
+omit [BIAffine PROP] in
+/-- Masked updates of each fact of a family are one masked update of all of them, by cases on
+whether they all hold: an update of a false fact proves anything. -/
+theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
+    (iprop(∀ a, fupd S d E E iprop(⌜φ a⌝)) : PROP) ⊢ fupd S d E E iprop(⌜∀ a, φ a⌝) := by
+  by_cases hφ : ∀ a, φ a
+  · exact (pure_intro hφ).trans fupd_intro
+  · obtain ⟨a, ha⟩ := Classical.not_forall.mp hφ
+    exact (forall_elim a).trans <| fupd_mono <| pure_elim' fun h => (ha h).elim
+
+/-- A pure fact proved by a masked update from `R` is proved with `R` kept, by cases on the
+fact. -/
+theorem fupd_pure_keep {φ : Prop} :
+    (R -∗ fupd S d E E iprop(⌜φ⌝)) ∗ R ⊢ fupd S d E E iprop(⌜φ⌝ ∗ R) := by
+  by_cases hφ : φ
+  · exact sep_elim_right.trans <|
+      (emp_sep.2.trans (sep_mono_left (pure_intro hφ))).trans fupd_intro
+  · exact wand_elim_left.trans <| fupd_mono <| pure_elim' fun h => (hφ h).elim
+
+theorem fupd_pure_forall_keep {α : Sort _} {φ : α → Prop} :
+    (∀ a, R -∗ fupd S d E E iprop(⌜φ a⌝)) ∗ R ⊢ fupd S d E E iprop(⌜∀ a, φ a⌝ ∗ R) := by
+  by_cases hφ : ∀ a, φ a
+  · exact sep_elim_right.trans <|
+      (emp_sep.2.trans (sep_mono_left (pure_intro hφ))).trans fupd_intro
+  · obtain ⟨a, ha⟩ := Classical.not_forall.mp hφ
+    exact (sep_mono_left (forall_elim a)).trans <| wand_elim_left.trans <| fupd_mono <|
+      pure_elim' fun h => (ha h).elim
+
+end pure
 
 section lift
 

@@ -5,13 +5,14 @@ import NoStepIndex.Model.InvTower.Below
 The invariant library (`Model/Inv/Invariants.lean`) at the decoder `dec D`, in the form a client
 writes (`docs/two-foundations.md` §2). `invAt N r x` is the invariant at a label `x` of rank `r`
 in the namespace `N`; its handle has rank `Rank.succ r`, so it can be stored above `r`.
-Allocation may use the handle, and opening yields the body with no later. `invP N P` (a native
-body, rank inferred) and `invU N r u` (a name of the signature) are its two cases. A handle does
-not fit at the rank of its label (`not_fits_invAt`): the proof of a proposition stored at `r`
-cannot assume the handle of the invariant that stores it.
+Allocation may use the handle or give the body only at the closing, and opening yields the body
+with no later. `invP N P` (a native body, rank inferred) and `invU N r u` (a name of the
+signature) are its two cases. A handle does not fit at the rank of its label (`not_fits_invAt`):
+the proof of a proposition stored at `r` cannot assume the handle of the invariant that stores it.
 
 ## Main statements
-`invAt_alloc`, `invAt_alloc_dep`, `invAt_acc`, `invP_alloc`, `invP_acc`, `not_fits_invAt` -/
+`invAt_alloc`, `invAt_alloc_dep`, `invAt_alloc_open`, `invAt_acc`, `invP_alloc`, `invP_acc`,
+`not_fits_invAt` -/
 
 noncomputable section
 
@@ -125,6 +126,25 @@ theorem invAt_acc (x : LabelAt B GF U r) (hS : NSet.Subset (nspace r N) S)
     invAt N r x ⊢ fupd S (dec D) E (NSet.diff E (nspace r N))
       iprop(dec D ⟨r, x⟩ ∗ (dec D ⟨r, x⟩ -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) :=
   inv_acc hS hE
+
+/-- Allocation of an open invariant at a label `x i` that may mention the fresh name `i`: the tag
+at once, the body only when it is closed. -/
+theorem invAt_alloc_open_dep (x : Name → LabelAt B GF U r) (hN : NSet.Infinite N)
+    (hS : NSet.Subset (nspace r N) S) (hE : NSet.Subset (nspace r N) E) :
+    ⊢ fupd S (dec D) E (NSet.diff E (nspace r N)) iprop(∃ i, ⌜N i⌝ ∗ tagAt r i (x i) ∗
+      (dec D ⟨r, x i⟩ -∗ fupd S (dec D) (NSet.diff E (nspace r N)) E emp)) := by
+  refine (inv_alloc_open_dep (fun k => ⟨r, x k.2⟩) (nspace_fresh_dep hN hS x) hE).trans
+    (fupd_mono ?_)
+  iintro ⟨%k, %hk, #Ht, Hclose⟩
+  obtain ⟨s, i⟩ := k
+  obtain ⟨rfl, hi⟩ := hk
+  iexists i
+  isplitr
+  · ipureintro; exact hi
+  isplitr [Hclose]
+  · iapply tag_mk.1
+    iexact Ht
+  · iexact Hclose
 
 /-- Allocation of an open invariant: the handle at once, the body only when it is closed. -/
 theorem invAt_alloc_open (x : LabelAt B GF U r) (hN : NSet.Infinite N)
