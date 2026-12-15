@@ -172,7 +172,7 @@ theorem main_closed :
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
-  imod invP_alloc (P := counterBody l) (D := nativeOnlyDec) (E := NSet.univ) NSet.infinite_even
+  imod invP_alloc (P := counterBody l) (E := NSet.univ) NSet.infinite_even
     (hu _) $$ [Hl] with #HI
   · iexists 0
     iexact Hl

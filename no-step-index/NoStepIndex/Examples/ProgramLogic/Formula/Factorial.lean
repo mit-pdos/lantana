@@ -7,9 +7,9 @@ The factorial of `Examples/ProgramLogic/Knowledge/KnotFactorial.lean` proved aga
 of `Examples/ProgramLogic/Formula/World.lean` (`docs/two-foundations.md` §5): there the
 interpretation of the cell is written by hand, with its stratification and its equation at what
 is known; here the cell is a code of the world (`makeCell`), whose reading is its meaning with no
-proof by its author. The factorial through the cell is known from the handle of the cell (`factorial_known`),
-the cell is allocated from a body that uses its own handle (`install_fact`), and from the empty
-heap the knot returns `#120` (`factorial_result`). -/
+proof by its author. The factorial through the cell is known from the handle of the cell
+(`factorial_known`), the cell is allocated from a body that uses its own handle (`install_fact`),
+and from the empty heap the knot returns `#120` (`factorial_result`). -/
 
 noncomputable section
 
@@ -130,8 +130,7 @@ theorem factorial_main :
 theorem factorial_result (es : List Exp) (σ : State)
     (hsteps : ([Knowledge.KnotFactorial.main], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ e ∈ es, NotStuck (e, σ)) ∧ ∀ v, es.head? = some (ofVal v) → v = hl_val(#120) :=
-  pwp_adequacy_heap (S := domain) (d := claims.dec World.known) (φ := fun v => v = hl_val(#120))
-    factorial_main es σ hsteps
+  pwp_adequacy_heap (S := domain) (φ := fun v => v = hl_val(#120)) factorial_main es σ hsteps
 
 end Formula.Factorial
 end NoStepIndex

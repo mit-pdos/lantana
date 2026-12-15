@@ -162,8 +162,7 @@ theorem main_wp : ⊢ wp1 main ok := by
 theorem main_result (es : List Exp) (σ : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ t ∈ es, NotStuck (t, σ)) ∧ ∀ v, es.head? = some (ofVal v) → Answer v :=
-  pwp_adequacy_heap (S := (level1 ∅).domain) (d := (level1 ∅).claims.dec known1) (φ := Answer)
-    main_wp es σ hsteps
+  pwp_adequacy_heap (S := (level1 ∅).domain) (φ := Answer) main_wp es σ hsteps
 
 end Formula.ImportReader
 end NoStepIndex

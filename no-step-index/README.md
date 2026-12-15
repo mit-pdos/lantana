@@ -304,7 +304,8 @@ Its limits, in `Examples/ProgramLogic/Formula/`:
 The limits of linking, in `Examples/ProgramLogic/Knowledge/`:
 
 - `Knowledge.UnguardedImport.not_unguarded`: without the guard, the import of a judgment over a
-  smaller world is unsound: a library and its callback would prove a stuck call safe.
+  smaller world is unsound, at every decoder: a library and its callback would prove a stuck call
+  safe.
 - `Knowledge.LinkBoundary.not_runSpec_le`: a licence that is closed need not be included in the
   runs of the known claims at the top knowledge.
 

@@ -96,8 +96,7 @@ of the interface (`Realizes.demo_closed`). -/
 theorem demo_safe (es : List Exp) (σ : State)
     (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ t ∈ es, NotStuck (t, σ) :=
-  (pwp_adequacy_heap (S := (cells (B := HeapBase Unit) r).domain)
-    (d := (cells r).decode (cells r).task) (φ := fun _ => True)
+  (pwp_adequacy_heap (S := (cells (B := HeapBase Unit) r).domain) (φ := fun _ => True)
     (realizes r).demo_closed es σ hsteps).1
 
 /-! ## What the tower adds -/
@@ -163,7 +162,7 @@ theorem outer_run :
   iapply fupd_gwp
   have inc : NSet.Subset (nspace (Rank.succ r) NSet.univ) (outerDomain r) :=
     nspace_subset_below (Rank.lt_succ _)
-  imod invP_acc (D := taskDec r) (P := package r P t) inc inc $$ H with ⟨⟨HP, #HT⟩, Hclose⟩
+  imod invP_acc (P := package r P t) inc inc $$ H with ⟨⟨HP, #HT⟩, Hclose⟩
   imod Hclose $$ [HP]
   · unfold package
     iframe HP HT

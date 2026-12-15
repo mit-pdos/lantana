@@ -134,8 +134,7 @@ theorem main_wp : ⊢ closedWp main (fun _ => iprop(True)) := by
 /-- From the empty heap no thread of the program is ever stuck. -/
 theorem main_safe (es : List Exp) (σ : State)
     (steps : ([main], (default : State)) -·->ₜₚ* (es, σ)) : ∀ e ∈ es, NotStuck (e, σ) :=
-  (pwp_adequacy_heap (S := Formula.World.domain) (d := Formula.World.claims.dec Formula.World.known)
-    (φ := fun _ => True) main_wp es σ steps).1
+  (pwp_adequacy_heap (S := Formula.World.domain) (φ := fun _ => True) main_wp es σ steps).1
 
 end Modules.RegistrationPair
 end NoStepIndex

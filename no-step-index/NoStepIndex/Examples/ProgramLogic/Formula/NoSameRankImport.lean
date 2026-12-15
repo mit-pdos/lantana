@@ -38,7 +38,7 @@ abbrev boxCode : Encoded level :=
 (`pwp_adequacy_heap`). -/
 theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → Logic}
     (h : ⊢ pwp domain d ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
-  (pwp_adequacy_heap (S := domain) (d := d) (φ := fun _ => False)
+  (pwp_adequacy_heap (S := domain) (φ := fun _ => False)
     h [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
 
 theorem dec_boxCode (G : Know) :
