@@ -3,28 +3,15 @@ import Iris.ProofMode
 
 /-! # A proposition cannot assume itself
 
-A lock whose resource `P` holds code that may acquire that same lock asks for a proposition
-defined in terms of itself with `P` to the left of a wand: the stored code is safe *assuming*
-that `acquire` hands it `P`. Written out, with `Θ J` the resource whose stored judgments are
-against the interface `J`,
+The witness of a limit (`docs/consistent-knowledge.md` §2.1): in a consistent logic no
+proposition is equivalent to the persistent statement that it entails falsity
+(`no_negative_fixpoint`, from Curry's paradox `curry`). The circle comes from a lock whose
+resource holds code that acquires it, `P = Θ (J₀ ∪ lockIface l P)` with `lockIface l ·` antitone
+at `acquire`: the unknown occurs negatively, and both sides have the same rank. The theory does
+not solve the equation; consistent knowledge keeps the claims justified at every knowledge the
+specification generates (`docs/two-foundations.md` §3).
 
-    P  =  Θ (J₀ ∪ lockIface l P)
-
-where `lockIface l ·` is antitone at `acquire` (which hands `P` to its caller). The unknown
-occurs negatively, so Knaster–Tarski does not apply; and the ranks of the tower do not help,
-because both sides have the same rank.
-
-This file shows that the circle cannot be closed by a cleverer definition. A proposition
-equivalent to the persistent statement that it entails `Q` proves `Q` (`curry`, Curry's
-paradox); so in a consistent logic no proposition is equivalent to the persistent statement
-that it entails falsity (`no_negative_fixpoint`), which is the simplest specification of the
-circular kind: persistent code that is safe assuming it is handed itself, and then fails. A
-step-indexed logic writes the same equation with a later on the inner occurrence and solves it
-by contractiveness.
-
-The theory does not solve the equation: consistent knowledge keeps the claims that are justified
-at every knowledge that the specification generates, and a claim is run only after a step of a
-program (`docs/two-foundations.md` §3; `docs/consistent-knowledge.md` §2.1). -/
+Main statements: `curry`, `no_negative_fixpoint`. -/
 
 namespace NoStepIndex
 namespace Limits.NegativeFixpoint
@@ -32,9 +19,8 @@ open Iris Iris.BI Iris.ProofMode
 
 variable {PROP : Type _} [BI PROP] [BIAffine PROP]
 
-/-- **Curry's paradox.** A proposition that is equivalent to the persistent statement that it
-entails `Q` proves `Q`: it may be used twice, once as the implication and once as its
-premise. -/
+/-- Curry's paradox: a proposition equivalent to the persistent statement that it entails `Q`
+proves `Q`, used once as the implication and once as its premise. -/
 theorem curry {P Q : PROP} (h : P ⊣⊢ iprop(□ (P -∗ Q))) : ⊢ Q := by
   have h1 : P ⊢ Q := by
     have hand : P ⊢ iprop(□ (P -∗ Q) ∧ P) := and_intro h.1 .rfl

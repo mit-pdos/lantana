@@ -8,7 +8,8 @@
 # `NoStepIndex.<Directory>.<File>`: the formula world of the documents, not the type `World`.
 NoStepIndex.Formula.World.*: in `NoStepIndex.Formula.World`, which mirrors `NoStepIndex.World` (put it in `NoStepIndex.World`)
 
-# The file also proves `exchange_known` and `exchange_safe`: the prefix says which program.
+# The prefix names the function, as in `install_fact` and `call_fact`: `known`, `main` and
+# `result` alone would not say what is known, run or returned.
 NoStepIndex.Formula.Factorial.factorial_known: repeats its namespace `Factorial` (write `known`)
 NoStepIndex.Formula.Factorial.factorial_main: repeats its namespace `Factorial` (write `main`)
 NoStepIndex.Formula.Factorial.factorial_result: repeats its namespace `Factorial` (write `result`)
@@ -42,5 +43,5 @@ NoStepIndex.Formula.Factorial.factorial_result: same statement as Knowledge.Knot
 NoStepIndex.Knowledge.KnotFactorial.main_result: same statement as Formula.Factorial.factorial_result (keep one name)
 
 # One program, the callback that stores itself, safe on the flat world and at the formula world.
-NoStepIndex.Formula.Factorial.exchange_safe: same statement as Foundations.CallbackFlat.demo_safe (keep one name)
-NoStepIndex.Foundations.CallbackFlat.demo_safe: same statement as Formula.Factorial.exchange_safe (keep one name)
+NoStepIndex.Formula.Link.exchange_safe: same statement as Foundations.CallbackFlat.demo_safe (keep one name)
+NoStepIndex.Foundations.CallbackFlat.demo_safe: same statement as Formula.Link.exchange_safe (keep one name)

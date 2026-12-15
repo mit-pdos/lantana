@@ -1,6 +1,6 @@
 import NoStepIndex.Theory
 -- The examples of the model
--- Limits: no proposition is a wand from itself; an update that is neither monotone nor antitone;
+-- Limits: no proposition is equivalent to its own refutation; an update of mixed variance;
 -- what a decoder fixed in advance reads on the flat world
 import NoStepIndex.Examples.Model.Limits.NegativeFixpoint
 import NoStepIndex.Examples.Model.Limits.WorldUpdate
@@ -90,7 +90,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
 
 /-! # NoStepIndex
 
-The theory (`Theory.lean`) and the examples (`Examples/`): one test for each statement of the
-theory and each of its stated limits. The package's `README.md` says what the package is and
-where to read.
+The theory (`Theory.lean`) and the examples (`Examples/`): tests of the main statements of the
+theory, and a witness for each of its stated limits. The package's `README.md` says what the
+package is and where to read.
 -/

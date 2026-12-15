@@ -82,7 +82,7 @@ end General
 /-! ## The tasks of the formula world -/
 
 open Formula.World
-open Formula.PlainNotKnown (plain load_stuck cellState heapOf_cellState_self)
+open Formula.PlainNotKnown (load_stuck cellState heapOf_cellState_self)
 open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation Ordinals
 
@@ -96,7 +96,7 @@ abbrev handle (c : C) : Logic := (box c).handle NSet.univ
 claim exactly when the known claim holds from nothing. -/
 theorem task_entails_iff (g a : Val) :
     (plain (task g a) ⊢ World.known (task g a)) ↔ (⊢ World.known (task g a)) :=
-  plain_entails_iff level ((box _).read _) rfl (level.run _)
+  plain_entails_iff (J := ∅) (c := task g a) level ((box _).read _) rfl (level.run _)
 
 /-- At what is known, the handle gives the known claim under an update. -/
 theorem known_of_handle_fupd (c : C) :

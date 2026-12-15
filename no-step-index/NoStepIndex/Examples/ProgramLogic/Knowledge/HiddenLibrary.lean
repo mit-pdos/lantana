@@ -4,14 +4,11 @@ import NoStepIndex.HeapLang.Adequacy
 
 /-! # A client linked with a library it does not see
 
-The library is a counter: its cell holds a natural number, kept in a private invariant of the
-least rank in the namespace of the even names (`counterInv`), whose handle is persistent. Its two
-operations are specified without the cell (`counterSpec`, a union): `incrV c` returns `#()` and
-`readV c` returns a natural number. The client calls `incrV` twice and `readV` once against the
-specification alone, over any names (`client_spec`). From the handle, each call takes its β-step
-and then opens the invariant around its atomic accesses (`counter_step`). `CallSpec.pwp_link`
-links the client, over the names outside the library's, with the counter allocated before it
-(`main_closed`), and adequacy applies (`main_safe`). -/
+The library is a counter whose cell is kept in a private invariant of the least rank
+(`counterInv`); its two operations are specified without the cell (`counterSpec`). The client is
+proved against the specification alone, over any names (`client_spec`), and `CallSpec.pwp_link`
+links it, over the names outside the library's, with the counter allocated before it
+(`main_closed`, `docs/two-foundations.md` §3); adequacy applies (`main_safe`). -/
 
 noncomputable section
 
@@ -73,7 +70,6 @@ abbrev readSpec (c : Val) : CallSpec PROP Nm Exp Val where
 /-- The specification of the counter `c`: its two operations. -/
 abbrev counterSpec (c : Val) : CallSpec PROP Nm Exp Val := incrSpec c ∪ readSpec c
 
-/-- The client against the specification alone, over any names: it returns a natural number. -/
 theorem client_spec {S E : NSet Nm} {d : K → PROP} (c : Val) :
     ⊢ pwp S d (counterSpec c) ⊥ E hl(v(&clientV) v(&c))
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
@@ -99,11 +95,8 @@ end client
 
 /-! ## The library -/
 
-/-- The base: the heap, and no further first-order ghost state. -/
-abbrev Base : Type := HeapCam Loc (Option Val) × Unit
-
 /-- The propositions: the tower at the natural ranks, with no names. -/
-abbrev HProp : Type := IProp Nat Base (Over NoNames RegF)
+abbrev HProp : Type := IProp Nat (HeapBase Unit) (Over NoNames RegF)
 
 /-- The names of the library: the even local names of the least rank. -/
 abbrev libNames : NSet (IName Nat) := nspace Rank.zero fun i => i % 2 = 0
@@ -117,11 +110,11 @@ abbrev counterBody (l : Loc) : HProp := iprop(∃ n : Nat, l ↦# (n : Int))
 /-- The private invariant of the counter, of the least rank, in the library's names. -/
 abbrev counterInv (l : Loc) : HProp := invP (fun i => i % 2 = 0) (counterBody l) (r := Rank.zero)
 
-variable {D : (r : Nat) → NoNames (Carrier Base (Over NoNames RegF) r) → HProp}
+variable {D : (r : Nat) → NoNames (Carrier (HeapBase Unit) (Over NoNames RegF) r) → HProp}
 
-/-- The implementation of the counter `#l`, from the handle: each call, at a mask that contains
-the library's names, takes its β-step, then opens the invariant around its atomic accesses, over
-any domain that contains those names and into a judgment against any specification. -/
+/-- The implementation of the counter `#l`, from the handle: each call takes its β-step, then
+opens the invariant around its atomic accesses, over any domain and into a judgment against any
+specification. -/
 theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec HProp (IName Nat) Exp Val}
     (hS : NSet.Subset libNames S) (hE : NSet.Subset libNames E) (l : Loc)
     (W : NSet (IName Nat) × Exp × (Val → HProp) → HProp) (e : Exp) (Q : Val → HProp) :
@@ -169,9 +162,8 @@ theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec HProp (IName Nat) Ex
 /-- The program: allocate the cell of the counter, then run the client on it. -/
 def main : Exp := hl(let c := ref(#0); v(&clientV) c)
 
-/-- The program, closed: allocate the cell and the invariant, then link the client, over the
-names outside the library's, with the counter (`CallSpec.pwp_link`); the residual specification
-is empty. -/
+/-- The program, closed: link the client, over the names outside the library's, with the
+counter (`CallSpec.pwp_link`); the residual specification is empty. -/
 theorem main_closed :
     ⊢ pwp NSet.univ (dec D) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) := by
@@ -193,15 +185,13 @@ theorem main_closed :
   · iapply gwp_mono_iface CallSpec.le_union_left
     iapply client_spec hl_val(#l)
 
-/-- The closed statement: from the empty heap no thread of the program is ever stuck, and if
-the main thread returns, it returns a natural number (`pwp_adequacy_heap`, at the natural ranks
-with no names). -/
+/-- From the empty heap no thread of the program is stuck, and if the main thread returns, it
+returns a natural number (`pwp_adequacy_noNames`). -/
 theorem main_safe (es' : List Exp) (σ' : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_heap (I := Nat) (G := Unit) (GF := Over NoNames RegF) (S := NSet.univ)
-    (d := dec noNamesDec) main_closed es' σ' hsteps
+  pwp_adequacy_noNames (I := Nat) main_closed es' σ' hsteps
 
 end Knowledge.HiddenLibrary
 end NoStepIndex

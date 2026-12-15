@@ -3,18 +3,11 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 /-! # Three providers by registration
 
 The pump, the counter and the adapter of `Examples/ProgramLogic/Modules/Contracts.lean`, each made
-a task by one use of the registration rule (`Examples/ProgramLogic/Modules/Registration.lean`)
-from the proof of the body of its callback (`twiceBody_wp`, `repeatIncBody_wp`,
-`throughBody_wp`). A body is proved from the contracts alone, at the plain weakest precondition of
-any registry, domain, decoder and interface: its author sees neither the representation of the
-queue nor the knowledge by which the queue admits callbacks (`docs/two-foundations.md`, §5). Each
-provider uses one hypothesis of the rule:
-
-| Contract | Resource `D` | The body uses | Here |
-|---|---|---|---|
-| `Pump` | `□ H q` | `Poll` | `registerPump` |
-| `Counter` | `□ H q ∗ ∃ n, x ↦ #n` | `Send`; `D` admits the counter again | `registerCounter` |
-| `Adapter` | `x ↦ f ∗ T f a` | `Call`; the task `T f a` embeds | `registerAdapter` | -/
+a task by one use of the registration rule from the proof of the body of its callback
+(`docs/two-foundations.md` §5). A body is proved from the contracts alone, at the plain weakest
+precondition of any registry, domain, decoder and interface; each uses one hypothesis of the rule:
+the pump polls the queue (`Poll`), the counter puts itself back because its resource admits it
+again (`Send`), and the adapter calls the task it wraps, embedded at the instance (`Call`). -/
 
 noncomputable section
 
@@ -36,13 +29,10 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP L
 def twiceBody (run q : Val) : Exp :=
   hl(v(&run) v(&q); v(&run) v(&q))
 
-/-- `twice run` on `q` steps purely to its body. -/
 theorem twice_beta (run q : Val) :
     hl(v(&(twice run)) v(&q)) -ᵖ-> twiceBody run q :=
   PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
 
-/-- **The body of the pump is safe** from a queue handle, by `Poll` twice; the first run is
-followed by the second, by an ordinary continuation. -/
 theorem twiceBody_wp (poll : Poll (plainWp S d J) H run) (q : Val) :
     □ H q ⊢ plainWp S d J (twiceBody run q) (fun _ => iprop(True)) := by
   unfold plainWp twiceBody
@@ -56,7 +46,6 @@ theorem twiceBody_wp (poll : Poll (plainWp S d J) H run) (q : Val) :
   iapply poll.poll q
   iexact Hq
 
-/-- **The pump by registration**: its body polls the queue twice. -/
 theorem registerPump (r : Registration H T put run) : Pump H T run where
   ready q := by
     apply r.register _ _ _ _ (twice_beta run q)
@@ -71,7 +60,6 @@ def repeatIncBody (put q : Val) (y : Loc) : Exp :=
   hl(snd(v(&(pair q y))) ← !snd(v(&(pair q y))) + #1;
      v(&put) (fst(v(&(pair q y)))) (v(&(repeatInc put)), v(&(pair q y))))
 
-/-- `repeatInc put` on `(q, y)` steps purely to its body. -/
 theorem repeatInc_beta (put q : Val) (y : Loc) :
     hl(v(&(repeatInc put)) v(&(pair q y))) -ᵖ-> repeatIncBody put q y :=
   PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
@@ -80,8 +68,6 @@ theorem repeatInc_beta (put q : Val) (y : Loc) :
 abbrev counterCapture (H : Handle PROP) (q : Val) (y : Loc) : PROP :=
   iprop(□ H q ∗ ∃ n : Int, y ↦ hl_val(#n))
 
-/-- **The body of the counter is safe** from its capture: load, increment, store, and put the
-task that `repost` makes from the capture restored with the incremented integer. -/
 theorem repeatIncBody_wp (send : Send (plainWp S d J) H T put) (q : Val) (y : Loc)
     (repost : counterCapture H q y ⊢ T (repeatInc put) (pair q y)) :
     counterCapture H q y ⊢ plainWp S d J (repeatIncBody put q y) (fun _ => iprop(True)) := by
@@ -107,8 +93,6 @@ theorem repeatIncBody_wp (send : Send (plainWp S d J) H T put) (q : Val) (y : Lo
     iexact Hy
   · itrivial
 
-/-- **The counter by registration**: its body puts the counter back by the hypothesis that `D`
-admits it again. -/
 theorem registerCounter (r : Registration H T put run) : Counter H T put where
   ready q x := by
     apply r.register _ _ _ _ (repeatInc_beta put q x)
@@ -121,13 +105,10 @@ theorem registerCounter (r : Registration H T put run) : Counter H T put where
 def throughBody (x : Loc) (a : Val) : Exp :=
   hl((!fst(v(&(indirect x a)))) (snd(v(&(indirect x a)))))
 
-/-- `through` on `(x, a)` steps purely to its body. -/
 theorem through_beta (x : Loc) (a : Val) :
     hl(v(&through) v(&(indirect x a))) -ᵖ-> throughBody x a :=
   PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
 
-/-- **The body of the adapter is safe** from the cell of the function and its task: load the
-function, and call it by `Call`. It knows no queue and no function. -/
 theorem throughBody_wp (call : Call (plainWp S d J) T) (x : Loc) (f a : Val) :
     x ↦ f ∗ T f a ⊢ plainWp S d J (throughBody x a) (fun _ => iprop(True)) := by
   unfold plainWp throughBody
@@ -139,8 +120,6 @@ theorem throughBody_wp (call : Call (plainWp S d J) T) (x : Loc) (f a : Val) :
   iapply call.call f a
   iexact HT
 
-/-- **The adapter by registration**: its body calls the task that it wraps, embedded at the
-instance. -/
 theorem registerAdapter (r : Registration H T put run) : Adapter T where
   wrap x f a := by
     apply r.register _ _ _ _ (through_beta x a)

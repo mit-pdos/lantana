@@ -2,15 +2,12 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 
 /-! # An application of the queue
 
-The ordinary client (`docs/two-foundations.md`, §5, "What a user gets"): a program that creates a
-queue, allocates two private cells, schedules a counter and a pump through the facade, runs the
-queue, and returns `#37` (`application_wp`). It sees only `Start`, `Jobs` and `Poll`
-(`Examples/ProgramLogic/Modules/Contracts.lean`), at the plain weakest precondition of any
-registry, domain, decoder and interface: no task predicate, no knowledge, no rank. The proof uses
-the ordinary rules of the program logic, and the implementation of the queue is chosen after it is
-checked: the queue by knowledge (`Examples/ProgramLogic/Modules/QueueLink.lean`) and the mailbox
-(`Examples/ProgramLogic/Modules/MailboxLink.lean`) link this same proof. The `#37` is a literal of
-the program: the theorem is one of safety. -/
+The ordinary client (`docs/two-foundations.md` §5, "What a user gets"): a program that creates a
+queue, schedules a counter and a pump through the facade, runs the queue and returns `#37`
+(`application_wp`). It sees only `Start`, `Jobs` and `Poll`, at the plain weakest precondition of
+any registry, domain, decoder and interface: no task predicate, no knowledge, no rank. The queue
+by knowledge and the mailbox link this same proof. The theorem is one of safety: `#37` is a
+literal of the program. -/
 
 noncomputable section
 
@@ -35,8 +32,8 @@ variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] [HeapG PROP L
   {Nm K : Type _} [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP}
   {J : CallSpec PROP Nm Exp Val} {H : Handle PROP} {init put run : Val}
 
-/-- **The application returns `#37`**, at every instance of the program logic at which the
-queue starts, the jobs are scheduled and the queue runs. -/
+/-- The application returns `#37`, at every instance of the program logic at which the queue
+starts, the jobs are scheduled and the queue runs. -/
 theorem application_wp (start : Start (plainWp S d J) H init)
     (jobs : Jobs (plainWp S d J) H put run) (poll : Poll (plainWp S d J) H run) :
     ⊢ plainWp S d J (application init put run) (fun v => iprop(⌜v = hl_val(#37)⌝)) := by

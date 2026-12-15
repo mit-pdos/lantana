@@ -5,25 +5,14 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback on a flat world
 
-The callback of `Examples/ProgramLogic/Foundations/Callback.lean` on a world with no ranks at
-all: the flat world of `Model/Inv/Flat.lean` over the heap, whose labels are the locations
-(`docs/two-foundations.md` §3). Nothing here mentions a rank, a fitting or a floor.
+The callback of `Examples/ProgramLogic/Foundations/Callback.lean` on the flat world of
+`Model/Inv/Flat.lean` over the heap, with no ranks at all (`docs/two-foundations.md` §3). The
+label of the invariant of the cell `l` is `l`, and the decoder at a knowledge is the body of the
+cell, so the equation that the interface asks holds by definition (`realizes`). The decoder at
+what is known mentions the tasks, which are what is known of the validity: no equation between
+propositions is solved. The program is safe from the empty heap (`demo_safe`).
 
-The label of the invariant of the cell `l` is `l` itself, and the decoder at a knowledge `G` is
-the body of the cell, `body G` (`cells`). So the equation that the interface asks of the decoder
-holds by definition, at every knowledge (`realizes`). The decoder at what is known,
-`body cells.task`, mentions the tasks, and the tasks are what is known of the validity of the
-claims (`Claims.known`), which takes the decoder as a function of the knowledge: no equation
-between propositions is solved. The closed judgment that the interface proves is safety from the
-empty heap (`flat_safety`), at any decoder.
-
-| Statement | Here |
-|---|---|
-| the heap on the flat world | `flatHeap` |
-| safety from a closed judgment over all names, at any decoder | `flat_safety` |
-| the layout: the label is the location, the decoder is the body | `cells` |
-| the layout realizes the interface, by `rfl` | `realizes` |
-| `demo` is safe from the empty heap | `demo_safe` | -/
+Main statements: `flat_safety`, `realizes`, `demo_safe`. -/
 
 noncomputable section
 
@@ -55,9 +44,8 @@ instance flatHeap : HeapG Logic Loc (Option Val) where
     (ownOf_update (HeapCam.auth_alloc_update hσ (Heap.set_self σ l _)
       fun _ h => Heap.set_of_ne σ _ h)).trans <| bupd_mono ownOf_op.1
 
-/-- **Safety**, at any decoder: a program with a closed judgment over all names never gets stuck
-from the empty heap, in any thread (`pwp_progress`, at the initial world of the flat world,
-`Flat.initial_ownB`). -/
+/-- Safety at any decoder: a program with a closed judgment over all names never gets stuck from
+the empty heap, in any thread (`pwp_progress`, `Flat.initial_ownB`). -/
 theorem flat_safety {e : Exp} {d : Loc → Logic}
     (h : ⊢ pwp NSet.univ d ∅ ⊥ NSet.univ e (fun _ => iprop(True)))
     (es : List Exp) (σ : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es, σ)) :
@@ -73,7 +61,7 @@ abbrev cells : Layout Logic Nat Loc where
   code := id
   decode G := Layout.body G
 
-/-- **The layout realizes the interface**: the equation of the decoder is its definition. -/
+/-- The layout realizes the interface: the equation of the decoder is its definition. -/
 theorem realizes : cells.Realizes where
   subset := NSet.Subset.refl _
   fresh _ xs :=
@@ -81,8 +69,7 @@ theorem realizes : cells.Realizes where
     ⟨k, hk, trivial, trivial, trivial⟩
   read _ _ _ := rfl
 
-/-- **The program is safe** from the empty heap: no thread ever gets stuck. The second call of
-the callback loops. -/
+/-- From the empty heap no thread of `demo` gets stuck. The second call of the callback loops. -/
 theorem demo_safe (es : List Exp) (σ : State)
     (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ t ∈ es, NotStuck (t, σ) :=

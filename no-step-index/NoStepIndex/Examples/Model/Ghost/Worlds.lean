@@ -3,22 +3,12 @@ import NoStepIndex.Model.Ghost.Saved
 
 /-! # Worlds with several libraries of ghost state
 
-The world of the tower is built over any ghost state `GF` (`docs/two-foundations.md` §2). A library does not choose it: it asks
-for its own component (`GhostIn F GF`, or a class of its own that gives one, `InvIn GF U` for
+The world of the tower is built over any ghost state `GF` (`docs/two-foundations.md` §2). A
+library does not choose it: it asks for its own component (`GhostIn F GF`, or `InvIn GF U` for
 invariants), and the world of a development is the product of the components of its libraries
-(`GProd`), each found by instance search. This file builds such worlds and uses them.
-
-* The world that has invariants and nothing else is the world over `Over U RegF`. It is a base
-  and, at every rank, a cell of labels for every name, by `rfl`.
-* A world with two components, invariants and saved propositions, with no names (`TwoGF`). Both
-  components are found by instance search, on either side of a product.
-* In it, a saved proposition of rank `0` is allocated and put in an invariant of rank `1`, the
-  invariant is opened and closed, and adequacy (`fupd_soundness`) reads off the rank and the
-  namespace of its name. Ghost state of rank `1` holds a saved proposition of rank `0`, as a
-  proposition of lower rank, and gives it back exactly (`dec_native`).
-* A world with three components: invariants, saved propositions and saved predicates
-  (`ThreeGF`). The three are found by instance search, and one invariant holds a saved
-  proposition and a saved predicate, read by the one decoder of the world. -/
+(`GProd`), each found by instance search. The file builds worlds of one, two and three
+components, allocates and opens an invariant that holds saved propositions and predicates, and
+reads the rank and the namespace of its name off adequacy (`fupd_soundness`). -/
 
 noncomputable section
 
@@ -64,8 +54,7 @@ example (γ : GName) (P Q : TwoProp) :
     savedProp noNamesDec 0 γ P ∗ savedProp noNamesDec 0 γ Q ⊢ ⌜P = Q⌝ :=
   savedProp_agree
 
-/-- Ghost state of rank `1` holds a saved proposition of rank `0` as a proposition of lower
-rank, and gives it back exactly. -/
+/-- Ghost state of rank `1` holds a saved proposition of rank `0` and gives it back exactly. -/
 example (γ : GName) (P : TwoProp) :
     dec noNamesDec ⟨1, .inl (repr 1 (savedProp noNamesDec 0 γ P))⟩ =
       savedProp noNamesDec 0 γ P :=
@@ -76,10 +65,8 @@ example (γ : GName) (P : TwoProp) :
     ⊢ (|==> ∃ γ', savedProp noNamesDec 1 γ' (savedProp noNamesDec 0 γ P) : TwoProp) :=
   savedProp_alloc (storable_of_fits (fits_savedProp Nat.zero_lt_one))
 
-/-- The two components together: allocate a saved proposition of rank `0`, put it in an
-invariant in the namespace of the even names (of rank `1`, found by instance search), open the
-invariant, find the same saved proposition there, close it, and read off through adequacy that
-the name of the invariant is an even name of rank `1`. -/
+/-- Allocate a saved proposition of rank `0`, put it in an invariant of rank `1`, open and close
+the invariant, and read off through adequacy that its name is an even name of rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
   refine fupd_soundness (S := below 2) (d := dec (GF := TwoGF) noNamesDec) (b := ()) trivial ?_
   iintro _
@@ -118,9 +105,8 @@ example : InvIn ThreeGF NoNames := inferInstance
 example : GhostIn (GNamed (Over NoNames SavedF)) ThreeGF := inferInstance
 example : GhostIn (GNamed (Over NoNames (SavedPredF Nat))) ThreeGF := inferInstance
 
-/-- The three components together: allocate a saved proposition and a saved predicate of rank
-`0`, put both in one invariant (of rank `1`, found by instance search), open it, find both
-there, close it, and read off through adequacy that the name of the invariant has rank `1`. -/
+/-- Put a saved proposition and a saved predicate in one invariant of rank `1`, open and close
+it, and read off through adequacy that its name has rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 := by
   refine fupd_soundness (S := below 2) (d := dec (GF := ThreeGF) noNamesDec) (b := ()) trivial ?_
   iintro _
