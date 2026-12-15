@@ -24,7 +24,8 @@ and safety (`queue_liveness_safety`) reach no knowledge. -/
 namespace LantanaTest.Foundations.Storage
 
 open Iris Iris.BI Iris.ProofMode Lantana
-open NoStepIndex (GhostIn GNamed Over SavedF savedProp savedProp_alloc_native savedProp_agree)
+open NoStepIndex (GhostIn GNamed Over SavedF WithNative savedProp savedProp_alloc_native
+  savedProp_agree)
 
 universe u
 
@@ -53,14 +54,16 @@ theorem inv_inv_acc (hN : ↑N ⊆ E) (hN' : ↑N' ⊆ E) :
   imod Hclose $$ Hi with -
   iapply inv_acc hN $$ Hi
 
-variable [GhostIn (GNamed (Over GF.U SavedF)) GF.F]
+variable [GhostIn (GNamed (Over (WithNative GF.U) SavedF)) GF.F]
 
 /-- **A saved proposition holds the handle of an invariant**, at the rank of that handle. -/
 theorem saved_inv_alloc :
-    P ⊢ |={E}=> ∃ γ, savedProp InvGS.interp (Rank.succ r) γ (inv N P) := by
+    P ⊢ |={E}=> ∃ γ,
+      savedProp (WithNative.extend InvGS.interp) (Rank.succ r) γ (inv N P) := by
   iintro HP
   imod inv_alloc N E P $$ HP with -
-  imod (savedProp_alloc_native (D := InvGS.interp) (r := Rank.succ r) (P := inv N P)) with ⟨%γ, H⟩
+  imod (savedProp_alloc_native (D := WithNative.extend InvGS.interp) (r := Rank.succ r)
+    (P := inv N P)) with ⟨%γ, H⟩
   imodintro
   iexists γ
   iexact H
@@ -68,7 +71,8 @@ theorem saved_inv_alloc :
 /-- **Reading it back**: a proposition `Q` saved under the same ghost name is the handle
 itself, so `Q` opens the invariant. -/
 theorem saved_inv_acc (γ : GName) (Q : IProp GF) (hN : ↑N ⊆ E) :
-    savedProp InvGS.interp (Rank.succ r) γ (inv N P) ∗ savedProp InvGS.interp (Rank.succ r) γ Q ∗
+    savedProp (WithNative.extend InvGS.interp) (Rank.succ r) γ (inv N P) ∗
+      savedProp (WithNative.extend InvGS.interp) (Rank.succ r) γ Q ∗
       Q ⊢ |={E, E \ ↑N}=> P ∗ (P ={E \ ↑N, E}=∗ True) := by
   iintro ⟨Hs, Hs', HQ⟩
   ihave %e := savedProp_agree $$ [Hs Hs']

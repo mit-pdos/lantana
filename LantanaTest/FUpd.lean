@@ -26,7 +26,7 @@ noncomputable def TestGF : WorldSig.{0} where
   G := fun
     | 0 => ⟨ULift.{1} Qp⟩
     | _ => ⟨ULift.{1} Unit⟩
-  F := NoStepIndex.Over U₀ NoStepIndex.RegF
+  F := NoStepIndex.Over (NoStepIndex.WithNative U₀) NoStepIndex.RegF
   U := U₀
 
 noncomputable instance : CInvG TestGF where

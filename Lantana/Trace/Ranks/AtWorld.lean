@@ -39,7 +39,7 @@ abbrev CrashRegistryG (GF : WorldSig.{u}) (Tag : Type) := CrashRegistryG_gen GF.
 /-- The registry of temporal formulas is kept by the interpretation, at a world. -/
 abbrev TemporalRegister (Expr State Event : Type) (GF : WorldSig.{u}) {Val Idx : Type}
     [Language Expr State Event Val] [Crash Expr State Event Val]
-    [DecGS (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U)] [ModelGS Idx GF]
+    [DecGS (IProp GF) GF.Labels] [ModelGS Idx GF]
     [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
     [Fairness.Assumptions Idx Expr State] [TemporalInterp Expr State Event GF] : Prop :=
   TemporalRegister_gen Expr State Event (IProp GF)
@@ -47,7 +47,7 @@ abbrev TemporalRegister (Expr State Event : Type) (GF : WorldSig.{u}) {Val Idx :
 /-- What a crash group fixes, at a world. -/
 abbrev CrashRegistry.Spec (Expr State Event : Type) {Val : Type} (GF : WorldSig.{u})
     [Language Expr State Event Val] [Crash Expr State Event Val] {Idx : Type}
-    [DecGS (IProp GF) (Label GF.I (GRes GF.G) GF.F GF.U)] [ModelGS Idx GF]
+    [DecGS (IProp GF) GF.Labels] [ModelGS Idx GF]
     [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
     [Fairness.Assumptions Idx Expr State] (Tag : Type) (s : GF.I) :=
   CrashRegistry.Spec_gen Expr State Event (IProp GF) Tag s

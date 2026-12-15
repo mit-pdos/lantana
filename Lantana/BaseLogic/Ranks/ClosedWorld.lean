@@ -25,11 +25,11 @@ universe u v
 /-! ## The world signatures -/
 
 /-- The closed world signature of the cameras `G` with the names `N` at every rank, lifted to the
-universe of the cameras: the registry of invariants over the labels of the names. A `def`, so
-that the instances stated over a world signature are found at it. -/
+universe of the cameras: the registry of invariants over the native labels and the names. A
+`def`, so that the instances stated over a world signature are found at it. -/
 def WorldSig.closedWith (G : GSig.{max u v + 1}) (N : Type v) : WorldSig.{max u v} where
   G := G
-  F := Over (fun _ => ULift.{max u v + 1} N) RegF
+  F := Over (WithNative fun _ => ULift.{max u v + 1} N) RegF
   U := fun _ => ULift.{max u v + 1} N
 
 /-- The closed world signature of the cameras `G`: the closed world with no names. -/
@@ -37,11 +37,11 @@ abbrev WorldSig.closed (G : GSig.{u + 1}) : WorldSig.{u} :=
   WorldSig.closedWith.{u, 0} G PEmpty
 
 /-- The closed world signature of the cameras `G` whose names over a carrier are the labels
-`U` (as formulas over the propositions of a rank): the registry of invariants over `U`. A `def`,
-as `closedWith`. -/
+`U` (as formulas over the propositions of a rank): the registry of invariants over the native
+labels and `U`. A `def`, as `closedWith`. -/
 def WorldSig.withLabels (G : GSig.{u + 1}) (U : Type (u + 1) → Type (u + 1)) : WorldSig.{u} where
   G := G
-  F := Over U RegF
+  F := Over (WithNative U) RegF
   U := U
 
 namespace WorldSig.closedWith

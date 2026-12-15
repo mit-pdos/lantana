@@ -20,11 +20,11 @@ The names of a world may be the formulas of the package's generic syntax (`Formu
 of a postcondition formula a thread with an optional value (`Formula.Moment`): `(i, none)` is
 the precondition at the thread `i`, `(i, some v)` the postcondition at `v`.
 
-* **The level and its claims.** A level `L` of the rank `r` whose other names fit at
-  `Rank.succ r` (`Formula.RestFits`; `Formula.ground` reads them as `False`) gives the claims of
-  the world at `Rank.succ r` (`Formula.worldClaims`): a claim is a claim of the package
-  (`Formula.claims`), and the body of a name its reading `L.interp`. A live claim from codes of
-  its pre- and postconditions is `Formula.liveClaim`.
+* **The level and its claims.** A level `L` of the rank `r` (`Formula.ground` reads the names
+  of the other ranks by the package's `defaultRest`) gives the claims of the world at
+  `Rank.succ r` (`Formula.worldClaims`): a claim is a claim of the package (`Formula.claims`),
+  and the body of a name its reading `L.interp`, floored at `Rank.succ r`. A live claim from
+  codes of its pre- and postconditions is `Formula.liveClaim`.
 * **Codes.** At a knowledge that fits, the decoder reads the label of the formula of a code as
   the meaning of the code (`Formula.dec_code_of_fits`); at what is known it is stored there
   (`Formula.stored_code`). Quantifiers over the data in `Type` are `Formula.existsSmall` and
@@ -116,24 +116,16 @@ section Level
 variable [ToVal Expr Val] {r : (FW).I}
 
 /-- The level of formulas at the rank `r` from the algebras `H`: the names of the other ranks
-read as `False`; the package's meaning of the mask codes, which Lantana does not read, is every
-name below `Rank.succ r`. -/
+read by `defaultRest` (a native leaf as its lift, the others as `False`); the package's meaning
+of the mask codes, which Lantana does not read, is every name below `Rank.succ r`. -/
 def ground (H : (i : S.Slot) → AlgebraAt GS Expr Val S r (S.part i)) :
     LevelAt GS Expr Val S r where
   algebra := H
   mask _ := below (Rank.succ r)
   mask_subset _ := NSet.Subset.refl _
-  rest _ _ := iprop(False)
-  fits_rest _ _ := fits_false _
-
-/-- The names of the other ranks fit at the successor of the rank of the level, the bound that
-the claims of the level ask of every name. -/
-class RestFits (L : LevelAt GS Expr Val S r) : Prop where
-  fits_rest : ∀ s p, Fits (Rank.succ r) (L.rest s p)
-
-instance restFits_ground (H : (i : S.Slot) → AlgebraAt GS Expr Val S r (S.part i)) :
-    RestFits (ground H) :=
-  ⟨fun _ _ => fits_false _⟩
+  rest := NoStepIndex.Formula.defaultRest
+  fits_rest := NoStepIndex.Formula.fits_defaultRest
+  rest_native _ _ := rfl
 
 /-- The level of the connectives at the rank `r`. -/
 abbrev logicLevel (GS : GSig.{u + 1}) (Expr Val : Type) [ToVal Expr Val]
@@ -158,9 +150,10 @@ abbrev claims (dec : (Cl → IProp FW) → DecGS (IProp FW) (FW).Labels) :
   pre G c i := L.eval G (c.post (i, none))
   post G c i v := L.eval G (c.post (i, some v))
 
-/-- At a knowledge that fits at `Rank.succ r`, the reading of every name by the level fits
-there. -/
-theorem fits_interp [RestFits L] {G : Cl → IProp FW} (hG : FitsAll (Rank.succ r) G) (s : (FW).I)
+/-- At a knowledge that fits at `Rank.succ r`, the reading by the level of a name of a rank at
+most `r` fits there. -/
+theorem fits_interp {G : Cl → IProp FW} (hG : FitsAll (Rank.succ r) G) {s : (FW).I}
+    (hs : s ≤ r)
     (p : Form MaskCode.{u} (Redex Expr Val) (Moment Val) S (Carrier (GRes (FW).G) (FW).F s)) :
     Fits (Rank.succ r) (L.interp G s p) := by
   by_cases h : s = r
@@ -168,14 +161,14 @@ theorem fits_interp [RestFits L] {G : Cl → IProp FW} (hG : FitsAll (Rank.succ 
     rw [L.interp_self]
     exact L.fits_eval hG p
   · rw [L.interp_of_ne G h]
-    exact RestFits.fits_rest s p
+    exact (L.fits_rest s p).mono (Rank.succ_le_succ_iff.2 hs)
 
 /-- The claims of the world of formulas at the level `L`, at the rank `Rank.succ r`: the body of
-a name is its reading by `L`. -/
-def worldClaims [RestFits L] : lwp.WorldClaims Expr Val FW Cl (Rank.succ r) where
-  body := L.interp
+a name is its reading by `L`, floored at `Rank.succ r`. -/
+def worldClaims : lwp.WorldClaims Expr Val FW Cl (Rank.succ r) where
+  body G s p := floor (Rank.succ r) (L.interp G s p)
   claims := claims L
-  fits_body _ hG s p := fits_interp L hG s p
+  fits_body _ _ _ _ := fits_floor
 
 /-- The live claim at the mask `E` about `e` whose precondition at the thread `i` is the code
 `P i` and whose postcondition at `i` and `v` is the code `Q i v`. -/
@@ -198,7 +191,7 @@ theorem post_liveClaim : (claims L dec).post G (liveClaim L E e P Q) i v = (Q i 
 /-- A family `A'` over `C'` whose decoder, masks, expressions and pre- and postconditions at
 `G ∘ key` are those of the live claims `key c` at `G` is the family of the level read along
 `key` (by reflexivity when the codes are those of `A'`). -/
-theorem along_liveClaim [RestFits L] {C' : Type _}
+theorem along_liveClaim {C' : Type _}
     (A' : lwp.Claims Expr Val (IProp FW) (FW).Labels C') (E : C' → CoPset)
     (e : C' → Redex Expr Val) (P : C' → ThreadId → Encoded L)
     (Q : C' → ThreadId → Val → Encoded L) (G : Cl → IProp FW)
@@ -223,11 +216,12 @@ end LiveClaim
 
 /-- **The decoder reads a code.** At a knowledge that fits at `Rank.succ r`, the decoder of the
 world reads the label of the formula of a code as the meaning of the code. -/
-theorem dec_code_of_fits [RestFits L] {G : Cl → IProp FW} (hG : FitsAll (Rank.succ r) G)
+theorem dec_code_of_fits {G : Cl → IProp FW} (hG : FitsAll (Rank.succ r) G)
     (p : Encoded L) : ((worldClaims L).dec G).dec ((FW).label r p.form) = p.pred G :=
   ((worldClaims L).dec_label G r p.form).trans <|
     (floor_of_fits ((worldClaims L).fits_body G hG r p.form)).trans <|
-      (L.interp_self G p.form).trans (p.read G)
+      (floor_of_fits (fits_interp L hG Rank.le_rfl p.form)).trans <|
+        (L.interp_self G p.form).trans (p.read G)
 
 section Binders
 
@@ -279,7 +273,7 @@ variable {State Event Ectx : Type} [Λ : Language Expr State Event Val] [EvConte
   {Idx : Type} [ModelGS Idx FW] [Fairness.Assumptions Idx Expr State]
 variable [Crash Expr State Event Val] [LantanaGS Expr State Event Val FW]
   [TemporalInterpDec Expr State Event (IProp FW) (FW).Labels]
-variable {r : (FW).I} (L : LevelAt GS Expr Val S r) [RestFits L] {s : Stuckness}
+variable {r : (FW).I} (L : LevelAt GS Expr Val S r) {s : Stuckness}
   {J J' : lwp.CallSpec Expr Val FW} {G : Cl → IProp FW}
 
 /-- What is known at the level `L`. -/
