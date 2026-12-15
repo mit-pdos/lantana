@@ -5,27 +5,13 @@ import NoStepIndex.Model.Ghost.Base
 
 /-! # The heap in the tower
 
-The model of the heap interface `HeapG` (`Model/Heap/Heap.lean`) in the propositions of the tower,
-for any base `B` that has the heap algebra `HeapCam Loc Val` (`Model/Heap/HeapCam.lean`) as a
-component (`HeapIn Loc Val B`, a `Component` from which the types of locations and values are
-read), and any ghost state `GF`:
-
-* `heapInterp σ` owns `HeapCam.auth σ`: the authority of `σ` at every location;
-* `pointsToFrac l q v` owns `HeapCam.fragFrac l q v`, and so `pointsTo l v` (the fraction `1`)
-  owns `HeapCam.frag l v`.
-
-All the laws of `HeapG` hold unconditionally (`instHeapG`): lookup, validity of the fraction and
-agreement from validity, split and combine from the composition of fragments, update and
-allocation as frame-preserving updates of the component (`ownOf_update`). Everything here
-lives in the base, so it fits at every rank (`fits_heapInterp`, `fits_pointsToFrac`, ...) and
-has the rank `Rank.zero` for rank inference (`HasRank.heapInterp`, `HasRank.pointsToFrac`, ...).
-
-The last section gives the initial resources of a run: for a heap `σ` and a list `ls` of
-distinct locations allocated in `σ`, the valid element `HeapCam.auth σ • HeapCam.frags σ ls`
-owns the heap interpretation of `σ` and the points-to assertions of `ls`
-(`ownBaseIn_heapInit`). At a base that is a product `HeapCam Loc Val × G`, the valid base
-`heapInit σ ls g` owns these and the element `g` of `G` (`ownBase_heapInit`);
-`exists_heap_init_one` is the case of one cell. -/
+The model of the heap interface `HeapG` in the tower, for any base that has the heap algebra
+`HeapCam Loc Val` as a component (`HeapIn Loc Val B`): the heap interpretation owns the authority
+and a points-to assertion owns a fragment. All the laws hold unconditionally (`instHeapG`), and
+everything lives in the base, so it fits at every rank and has the rank `Rank.zero`. The last
+section gives the initial resources of a run: a valid base that owns the heap interpretation of
+`σ` and the points-to assertions of a list of locations (`ownBase_heapInit`, `exists_heap_init`).
+-/
 
 noncomputable section
 
@@ -96,43 +82,31 @@ section Rank
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {Loc Val : Type v} [HeapIn Loc Val B]
 
-/-- The heap interpretation fits at every rank. -/
 theorem fits_heapInterp (r : I) (σ : Heap Loc Val) :
     Fits r (HeapG.heapInterp σ : IProp I B GF) :=
   fits_ownBaseIn r _
 
-/-- A fractional points-to assertion fits at every rank. -/
 theorem fits_pointsToFrac (r : I) (l : Loc) (q : Qp) (v : Val) :
     Fits r (HeapG.pointsToFrac l q v : IProp I B GF) :=
   fits_ownBaseIn r _
 
-/-- A points-to assertion fits at every rank. -/
 theorem fits_pointsTo (r : I) (l : Loc) (v : Val) : Fits r (HeapG.pointsTo l v : IProp I B GF) :=
   fits_pointsToFrac r l 1 v
 
 namespace HasRank
 
-/-- The heap interpretation has the least rank. -/
 instance heapInterp (σ : Heap Loc Val) :
     HasRank (HeapG.heapInterp σ : IProp I B GF) Rank.zero :=
   ⟨fits_heapInterp _ σ⟩
 
-/-- A fractional points-to assertion has the least rank. -/
 instance pointsToFrac (l : Loc) (q : Qp) (v : Val) :
     HasRank (HeapG.pointsToFrac l q v : IProp I B GF) Rank.zero :=
   ⟨fits_pointsToFrac _ l q v⟩
 
-/-- A points-to assertion has the least rank. -/
 instance pointsTo (l : Loc) (v : Val) : HasRank (HeapG.pointsTo l v : IProp I B GF) Rank.zero :=
   ⟨fits_pointsTo _ l v⟩
 
 end HasRank
-
-/-- Rank inference sees through the heap assertions, at a base with further first-order ghost
-state. -/
-example {G : Type v} [UCMRA G] (σ : Heap Loc Val) (l : Loc) (v : Val) (g : G) :
-    HasRank (iprop(HeapG.heapInterp σ ∗ HeapG.pointsTo l v ∗ ownBaseIn g) :
-      IProp I (HeapCam Loc Val × G) GF) Rank.zero := inferInstance
 
 end Rank
 
@@ -144,7 +118,6 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)] {Loc Val : Type v} [HeapIn Loc Val B]
   {σ : Heap Loc Val} {ls : List Loc}
 
-/-- The fragments of a list of distinct allocated locations own their points-to assertions. -/
 theorem ownBaseIn_frags (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     (ownBaseIn (HeapCam.frags σ ls) : IProp I B GF) ⊢
       [∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v := by
@@ -165,9 +138,6 @@ theorem ownBaseIn_frags (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     · ipureintro; exact hv
     · iexact H
 
-/-- The initial resources of the heap: the authority of `σ` and the fragments of a list `ls` of
-distinct locations allocated in `σ` give the heap interpretation of `σ` and the points-to
-assertions of the locations of `ls`. -/
 theorem ownBaseIn_heapInit (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     (ownBaseIn (HeapCam.auth σ • HeapCam.frags σ ls) : IProp I B GF) ⊢
       HeapG.heapInterp σ ∗ [∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v :=
@@ -187,21 +157,15 @@ locations of `ls` at their content in `σ`, and the element `g` of the rest of t
 def heapInit (σ : Heap Loc Val) (ls : List Loc) (g : G) : HeapCam Loc Val × G :=
   (HeapCam.auth σ • HeapCam.frags σ ls, g)
 
-/-- The initial base resource is valid if its second component is. -/
 theorem heapInit_valid (σ : Heap Loc Val) (ls : List Loc) (hg : ✓ g) : ✓ heapInit σ ls g :=
   ⟨HeapCam.auth_op_frags_valid σ ls, hg⟩
 
-/-- The initial resources: for a heap `σ`, a list `ls` of distinct locations allocated in `σ`
-and an element `g`, ownership of the base `heapInit σ ls g` gives the heap interpretation of
-`σ`, the points-to assertions of the locations of `ls`, and `g`. -/
 theorem ownBase_heapInit (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none) :
     (ownBase (heapInit σ ls g) : IProp I (HeapCam Loc Val × G) GF) ⊢
       HeapG.heapInterp σ ∗ ([∗list] l ∈ ls, ∃ v, ⌜σ l = some v⌝ ∗ HeapG.pointsTo l v) ∗
         ownBaseIn g :=
   (ownBase_pair _ _).1.trans <| (sep_mono_left (ownBaseIn_heapInit hnd hls)).trans sep_assoc.1
 
-/-- The initial resources, as an existence statement: some valid base owns the heap
-interpretation of `σ`, the points-to assertions of `ls` and `g`. -/
 theorem exists_heap_init (σ : Heap Loc Val) (hnd : ls.Nodup) (hls : ∀ l ∈ ls, σ l ≠ none)
     (hg : ✓ g) : ∃ b : HeapCam Loc Val × G, ✓ b ∧
       ((ownBase b : IProp I (HeapCam Loc Val × G) GF) ⊢
@@ -209,8 +173,6 @@ theorem exists_heap_init (σ : Heap Loc Val) (hnd : ls.Nodup) (hls : ∀ l ∈ l
           ownBaseIn g) :=
   ⟨heapInit σ ls g, heapInit_valid σ ls hg, ownBase_heapInit hnd hls⟩
 
-/-- The initial resources for one cell: some valid base owns the heap interpretation of `σ` and
-the points-to assertion of the location `l`, at its content in `σ`. -/
 theorem exists_heap_init_one {l : Loc} {v : Val} (hσ : σ l = some v) :
     ∃ b : HeapCam Loc Val × G, ✓ b ∧
       ((ownBase b : IProp I (HeapCam Loc Val × G) GF) ⊢

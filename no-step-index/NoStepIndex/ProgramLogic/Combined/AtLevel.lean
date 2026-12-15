@@ -104,6 +104,12 @@ theorem Claims.AtLevel.fits_known [J.FitsAt b] (hA : A.AtLevel b) :
 
 /-! ## Total correctness -/
 
+/-- A proposition under a hypothesis of the meta-logic (`Lattice.guard`) fits if it fits when the
+hypothesis holds. -/
+theorem fits_guard {φ : Prop} {P : IProp I B GF} (h : φ → Fits b P) :
+    Fits b (Lattice.guard φ P) :=
+  Fits.sForall fun _ hp => hp.2 ▸ h hp.1
+
 variable {lt : C → C → Prop}
 
 /-- The total validity of a claim at a knowledge that fits at `b`, over the names below `b`, fits at

@@ -5,8 +5,8 @@ import NoStepIndex.Model.Order.Lattice
 import NoStepIndex.Model.Logic.Pred
 import NoStepIndex.Model.Logic.BI
 import NoStepIndex.Model.Logic.Own
-import NoStepIndex.Model.Inv.Registry
 import NoStepIndex.Model.Inv.NSet
+import NoStepIndex.Model.Inv.Registry
 import NoStepIndex.Model.Inv.WSat
 import NoStepIndex.Model.Inv.FUpd
 import NoStepIndex.Model.Inv.Invariants
@@ -31,7 +31,6 @@ import NoStepIndex.ProgramLogic.Judgment.Total.Adequacy
 -- and saved propositions; invariants and the heap in the tower; the judgment in the tower
 import NoStepIndex.Model.Tower.Rank
 import NoStepIndex.Model.Tower.World
-import NoStepIndex.Model.Tower.IProp
 import NoStepIndex.Model.Tower.Fits
 import NoStepIndex.Model.Tower.HasRank
 import NoStepIndex.Model.Tower.Floor
@@ -74,7 +73,6 @@ import NoStepIndex.ProgramLogic.Formula.Import
 import NoStepIndex.HeapLang.Basic
 import NoStepIndex.HeapLang.Laws
 import NoStepIndex.HeapLang.Reshape
-import NoStepIndex.HeapLang.Exec
 import NoStepIndex.HeapLang.Total
 import NoStepIndex.HeapLang.Tactics
 import NoStepIndex.HeapLang.HeapLang

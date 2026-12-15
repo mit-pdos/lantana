@@ -1,19 +1,13 @@
-import NoStepIndex.Model.Inv.NSet
+import NoStepIndex.Model.Inv.Registry
 import Iris.BI.BigOp
 
 /-! # World satisfaction without a later
 
-World satisfaction `wsat S d` over a domain `S` of names, at a decoder `d` from labels to
-propositions. It lists the names registered so far, each with its entry (`wsatEntry`): either
-*closed*, holding its body `d c` and the disabled token, or *open*, holding the enabled token.
-Opening an invariant yields its body itself, with no later (`docs/two-foundations.md` §2).
-
-The laws: opening and closing (`ownI_open`, `ownI_close`), allocation with a label that may
-depend on the fresh name (`ownI_alloc_dep`), the splitting of a domain into disjoint parts
-(`wsat_union`), and the locality of the decoder: world satisfaction over `S` reads the decoder
-only at the labels admitted by the names of `S`, so decoders that agree there (`DecAgree`) give
-equivalent world satisfaction (`wsat_congr_on`). A lemma on big separating conjunctions, which
-holds in any BI, is stated here too (`bigSepL_filter_split`). -/
+`wsat S d`, world satisfaction over a domain `S` of names at a decoder `d`: every registered name
+of `S` is closed, holding its body `d c` and the disabled token, or open, holding the enabled
+token. Opening yields the body itself, with no later (`docs/two-foundations.md` §2). World
+satisfaction over `S` reads the decoder only at the labels admitted by the names of `S`
+(`wsat_congr_on`), and splits along a disjoint union of domains (`wsat_union`). -/
 
 namespace NoStepIndex
 open Iris BI BigSepL
@@ -34,8 +28,6 @@ def wsat (S : NSet Nm) (d : K → PROP) : PROP :=
   iprop(∃ l : List Nm, ⌜l.Nodup ∧ ∀ k ∈ l, S k⌝ ∗ pend S (· ∈ l) ∗ [∗list] k ∈ l, wsatEntry d k)
 
 omit [BIAffine PROP] in
-/-- With no name registered yet, world satisfaction over a domain `S` is the pending cells of all
-of `S`. -/
 theorem wsat_of_pend {S : NSet Nm} {d : K → PROP} :
     pend (PROP := PROP) S NSet.empty ⊢ wsat S d := by
   unfold wsat
@@ -51,14 +43,6 @@ theorem wsat_of_pend {S : NSet Nm} {d : K → PROP} :
   · iapply bigSepL_nil.2
     iempintro
 
-omit [BIAffine PROP] in
-/-- Two enabled tokens of the same name are contradictory. -/
-theorem ownE_single_twice (k : Nm) :
-    ownE (PROP := PROP) (NSet.single k) ∗ ownE (NSet.single k) ⊢ False :=
-  ownE_disjoint.trans (pure_mono (NSet.not_disjoint_single k)) |>.trans (pure_elim' False.elim)
-
-/-- Opening: from world satisfaction, the tag of `k` and `k`'s enabled token, obtain the body
-and the disabled token. -/
 theorem ownI_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
     wsat S d ∗ tag k c ∗ ownE (NSet.single k) ⊢ wsat S d ∗ d c ∗ ownD k := by
   unfold wsat
@@ -82,12 +66,9 @@ theorem ownI_open {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
       · iassumption
       iright; iassumption
     · isplitl [Hd] <;> iassumption
-  · iexfalso
-    iapply ownE_single_twice k
-    isplitl [HE] <;> iassumption
+  · ihave %h := ownE_disjoint $$ [$HE $HE']
+    exact (NSet.not_disjoint_single k h).elim
 
-/-- Closing: from world satisfaction, the tag of `k`, the body and the disabled token, obtain
-`k`'s enabled token. -/
 theorem ownI_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
     wsat S d ∗ tag k c ∗ d c ∗ ownD k ⊢ wsat S d ∗ ownE (NSet.single k) := by
   unfold wsat
@@ -115,10 +96,8 @@ theorem ownI_close {S : NSet Nm} {d : K → PROP} {k : Nm} {c : K} (hk : S k) :
       ileft; isplitl [Hd] <;> iassumption
     · iassumption
 
-/-- Name-dependent allocation (in the style of Iris-Lean's `iOwn_alloc_cofinite_dep`): register a
-fresh name `k` of the domain, satisfying `φ`, with a label `c k` that may depend on the name. The
-body `d (c k)` is established *after* the name and its tag are known, from the wand, which may use
-the tag. -/
+/-- Allocation at a label `c k` that may depend on the fresh name `k`: the body is established
+after the name and its tag are known, from the wand, which may use the tag. -/
 theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm → Prop)
     (hfresh : ∀ l : List Nm, ∃ k, k ∉ l ∧ S k ∧ φ k ∧ admits (PROP := PROP) k (c k)) :
     wsat S d ∗ (∀ k, ⌜φ k⌝ -∗ tag k (c k) -∗ d (c k)) ⊢
@@ -155,11 +134,7 @@ theorem ownI_alloc_dep {S : NSet Nm} {d : K → PROP} (c : Nm → K) (φ : Nm �
     · iexact Hl
   · iassumption
 
-/-! ## Locality of the decoder
-
-A registered name carries only a label it admits (`Registry.tag_admits`), so world satisfaction
-over the domain `S` reads the decoder only at the labels admitted by the names of `S`: decoders
-that agree there give the same world satisfaction (`wsat_congr_on`). -/
+/-! ## Locality of the decoder -/
 
 section DecAgree
 
@@ -171,8 +146,6 @@ def DecAgree (S : NSet Nm) (d d' : K → PROP) : Prop :=
 
 variable {S : NSet Nm} {d d' : K → PROP}
 
-/-- World satisfaction is monotone in the decoder at the labels admitted by the names of the
-domain. -/
 theorem wsat_mono_on (h : ∀ k c, S k → Registry.admits (PROP := PROP) k c → d c ⊢ d' c) :
     wsat S d ⊢ wsat S d' := by
   unfold wsat
@@ -183,22 +156,17 @@ theorem wsat_mono_on (h : ∀ k c, S k → Registry.admits (PROP := PROP) k c �
     fun ha => ?_
   exact sep_mono_right (or_mono (sep_mono_left (h k c hk ha)) .rfl)
 
-/-- World satisfaction over `S` depends on the decoder only at the labels admitted by the names
-of `S`, up to equivalence. -/
 theorem wsat_congr_on (h : DecAgree S d d') : wsat S d ⊣⊢ wsat S d' :=
   ⟨wsat_mono_on fun k c hk ha => (h k c hk ha).1, wsat_mono_on fun k c hk ha => (h k c hk ha).2⟩
 
 end DecAgree
 
 omit [BIAffine PROP] [BIUpdate PROP] [Registry PROP Nm K] in
-/-- Split a big separating conjunction over a list along a Boolean predicate. -/
 theorem bigSepL_filter_split {A : Type _} (Φ : A → PROP) (p : A → Bool) (l : List A) :
     ([∗list] x ∈ l, Φ x) ⊣⊢
       ([∗list] x ∈ l.filter p, Φ x) ∗ [∗list] x ∈ l.filter (fun x => !p x), Φ x :=
   (bigSepL_perm (List.filter_append_perm p l).symm).trans bigSepL_append
 
-/-- World satisfaction over a disjoint union of domains splits into world satisfaction over
-each. -/
 theorem wsat_union {S T : NSet Nm} {d : K → PROP} (hST : NSet.Disjoint S T) :
     wsat (NSet.union S T) d ⊣⊢ wsat S d ∗ wsat T d := by
   classical

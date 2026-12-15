@@ -7,24 +7,13 @@ import NoStepIndex.Model.Ghost.Labels
 
 /-! # The registry of invariants, as ghost state of the tower
 
-The library of invariants (`Model/Inv/`) is written against an interface, the
-registry. This file gives its instance in the tower, for any world that has the ghost state of
-invariants as a component.
-
-`RegF K` is that ghost state for a type `K` of labels: the slots of a registry, a cell for every
-name (`Model/Inv/Slots.lean`). The world has it over labels: `[InvIn GF U]`, which
-gives the component `GhostIn (Over U RegF) GF`. The names are `IName I = I × Name`, the labels
-`Label I B GF U`.
-Every atom of the registry is ownership of that ghost state:
-
-* `tag (r, i) ⟨s, c⟩` is `⌜s = r⌝ ∧ tagAt s i c`, the label of the cell of `i` at rank `r`;
-* `ownD (r, i)` is the disabled token of that cell;
-* `ownE E` and `pend S A` own a family at all ranks at once (`enF E`, `pendF S A`, at each rank
-  `Slots.enF` and `Slots.pendF` of the names of that rank): the enabled tokens of the names in
-  `E`, and the unregistered cells of the names of `S` outside `A`.
-
-All ten laws hold, with no condition on the rest of the world. The last section is the model
-half of adequacy. -/
+The registry interface in the tower (`instRegistry`), for any world with the ghost state of
+invariants as a component (`InvIn GF U`): at every rank, the slots of a registry over the labels
+of that rank (`RegF`). The names are `IName I = I × Name` and the labels `Label I B GF U`; a name
+admits the labels of its own rank. Every atom owns that ghost state: a tag is the label of a
+cell at the rank of its name, and the enabled tokens and the unregistered cells own a family at
+all ranks at once (`enF`, `pendF`). All ten laws hold with no condition on the rest of the world.
+The last section is the model half of adequacy (`fupd_soundness`). -/
 
 noncomputable section
 
@@ -44,7 +33,7 @@ abbrev RegF (K : Type w) : Type w := Slots K
 /-- An invariant name: a rank and a name local to that rank. -/
 abbrev IName (I : Type u) : Type u := I × Name
 
-section
+section Below
 variable {I : Type u} [Rank I]
 
 /-- The names of rank below `b`. -/
@@ -53,7 +42,7 @@ def below (b : I) : NSet (IName I) := fun k => k.1 < b
 theorem below_mono {a b : I} (h : a ≤ b) : NSet.Subset (below a) (below b) :=
   fun _ hk => Std.lt_of_lt_of_le hk h
 
-end
+end Below
 
 /-! ## The families of the registry -/
 
@@ -69,29 +58,24 @@ def pendF (S A : NSet (IName I)) (r : I) : RegF (LabelAt B GF U r) :=
 
 variable {E₁ E₂ S T A A' : NSet (IName I)} {r : I} {i : Name}
 
-/-- The enabled tokens of a disjoint union compose. -/
 theorem enF_union (h : NSet.Disjoint E₁ E₂) :
     (enF (NSet.union E₁ E₂) : (r : I) → RegF (LabelAt B GF U r)) =
       fun r => enF E₁ r • enF E₂ r :=
   funext fun _ => Slots.enF_union fun _ => h _
 
-/-- Valid enabled tokens are disjoint. -/
 theorem disjoint_of_valid_enF
     (hv : ∀ r, ✓ (enF E₁ r • enF E₂ r : RegF (LabelAt B GF U r))) : NSet.Disjoint E₁ E₂ :=
   fun k => Slots.disjoint_of_valid_enF (hv k.1) k.2
 
-/-- `pendF S A` only depends on `A` inside `S`. -/
 theorem pendF_congr (h : ∀ k, S k → (A k ↔ A' k)) :
     (pendF S A : (r : I) → RegF (LabelAt B GF U r)) = pendF S A' :=
   funext fun _ => Slots.pendF_congr fun _ hS => h _ hS
 
-/-- The unregistered cells of a disjoint union of domains compose. -/
 theorem pendF_union (h : NSet.Disjoint S T) :
     (pendF (NSet.union S T) A : (r : I) → RegF (LabelAt B GF U r)) =
       fun r => pendF S A r • pendF T A r :=
   funext fun _ => Slots.pendF_union fun _ => h _
 
-/-- An unregistered name of the domain splits off its own fresh cell, at its rank. -/
 theorem pendF_eq_op_single (hS : S (r, i)) (hA : ¬ A (r, i)) :
     (pendF S A r : RegF (LabelAt B GF U r)) =
       pendF S (NSet.union A (NSet.single (r, i))) r • Slots.single i Cell.fresh := by
@@ -100,7 +84,6 @@ theorem pendF_eq_op_single (hS : S (r, i)) (hA : ¬ A (r, i)) :
   congr 1
   exact Slots.pendF_congr fun _ _ => or_congr_right (by simp [NSet.single])
 
-/-- At the other ranks nothing changes. -/
 theorem pendF_of_ne {s : I} (hs : s ≠ r) :
     (pendF S A s : RegF (LabelAt B GF U s)) =
       pendF S (NSet.union A (NSet.single (r, i))) s :=
@@ -146,20 +129,16 @@ def tagAt (r : I) (i : Name) (c : LabelAt B GF U r) : IProp I B GF :=
 def World.tagPoint (r : I) (i : Name) (c : LabelAt B GF U r) : World I B GF :=
   World.point r (Component.inj (Slots.single i (Cell.tag c)))
 
-/-- The point world of the label `y` of the name `i` of rank `r` owns that label. -/
 theorem tagAt_holds_point {r : I} {i : Name} {y : LabelAt B GF U r} :
     (tagAt r i y).holds (World.tagPoint r i y) :=
   ownOf_holds_inj (Slots.single_valid_iff.2 (Cell.tag_valid y))
 
-/-- The unit world owns no label. -/
 theorem tagAt_not_holds_unit {r : I} {i : Name} {x : LabelAt B GF U r} :
     ¬(tagAt r i x).holds (unit : World I B GF) := fun h => by
   have h₂ := ord_unit_of_ownOf_holds h i
   rw [Slots.single_self] at h₂
   exact Cell.not_tag_ord_unit x h₂
 
-/-- The point world of the label `y` of the name `i` of rank `r` owns no other label of rank `r`:
-a label of rank `r` owned there is `y`, at `i`. -/
 theorem eq_of_tagAt_holds_point {r : I} {i j : Name} {x y : LabelAt B GF U r}
     (h : (tagAt r j x).holds (World.tagPoint r i y)) : j = i ∧ x = y := by
   have h₂ := ord_of_ownOf_holds h j
@@ -175,12 +154,10 @@ theorem eq_of_tagAt_holds_point {r : I} {i j : Name} {x y : LabelAt B GF U r}
 def disAt (r : I) (i : Name) : IProp I B GF :=
   ownIn (F := Over U RegF) r (Slots.single i (Cell.dis : Cell (LabelAt B GF U r)))
 
-/-- A label is persistent. -/
 instance tagAt_persistent (r : I) (i : Name) (c : LabelAt B GF U r) :
-    Persistent (tagAt r i c : IProp I B GF) :=
-  inferInstanceAs (Persistent (ownIn (F := Over U RegF) r (Slots.single i (Cell.tag c))))
+    Persistent (tagAt r i c : IProp I B GF) := by
+  unfold tagAt; infer_instance
 
-/-- Two labels of one name agree. -/
 theorem tagAt_agree {r : I} {i : Name} {c c' : LabelAt B GF U r} :
     (tagAt r i c ∗ tagAt r i c' : IProp I B GF) ⊢ ⌜c = c'⌝ :=
   ownOf_op.2.trans <| ownOf_valid.trans <| pure_mono fun hv => by
@@ -202,18 +179,15 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     obtain ⟨s', x'⟩ := c'
     iintro ⟨⟨%hs, H⟩, ⟨%hs', H'⟩⟩
     subst hs hs'
-    ihave %h := tagAt_agree $$ [H H']
-    · isplitl [H]
-      · iexact H
-      · iexact H'
+    ihave %h := tagAt_agree $$ [$H $H']
     ipureintro
     exact Sigma.ext rfl (heq_of_eq h)
   tag_admits := and_elim_l
   ownE_union h := by
     rw [enF_union h]
-    exact ownGhostIn_op (F := Over U RegF) _ _
+    exact ownGhostIn_op _ _
   ownE_disjoint :=
-    (ownGhostIn_op (F := Over U RegF) _ _).2.trans <|
+    (ownGhostIn_op _ _).2.trans <|
       ownGhostIn_valid.trans <| pure_mono disjoint_of_valid_enF
   ownD_exclusive := by
     refine ownOf_op.2.trans (ownOf_valid.trans (pure_elim' fun hv => ?_))
@@ -223,7 +197,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     rw [pendF_congr h]
   pend_union h := by
     rw [pendF_union h]
-    exact ownGhostIn_op (F := Over U RegF) _ _
+    exact ownGhostIn_op _ _
   pend_tag {S A k c} hk := by
     obtain ⟨r, i⟩ := k
     obtain ⟨s, x⟩ := c
@@ -243,7 +217,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     subst hadm
     show ownGhostIn (F := Over U RegF) (pendF S A) ⊢ _
     iintro H
-    icases (ownGhostIn_split (F := Over U RegF) (pendF_eq_op_single hk hA)
+    icases (ownGhostIn_split (pendF_eq_op_single hk hA)
       (fun s hs => pendF_of_ne hs)).1 $$ H with ⟨Hp, Hf⟩
     have hup : (Slots.single i (Cell.fresh : Cell (LabelAt B GF U s))) ~~>
         (Slots.single i (Cell.tag x) : RegF (LabelAt B GF U s)) •
@@ -262,31 +236,26 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
 
 variable {r : I} {i : Name} {k : IName I} {c : Label I B GF U} {E S A : NSet (IName I)}
 
-/-- A tag of a name with a label of its own rank is ownership of the label in the name's cell. -/
 theorem tag_mk {x : LabelAt B GF U r} :
     Registry.tag (PROP := IProp I B GF) (r, i) ⟨r, x⟩ ⊣⊢ tagAt r i x :=
   ⟨and_elim_r, and_intro (pure_intro rfl) .rfl⟩
 
-/-- A name admits the labels of its own rank. -/
 theorem admits_iff : Registry.admits (PROP := IProp I B GF) k c ↔ c.1 = k.1 := .rfl
 
 /-! ## Where the atoms fit -/
 
-/-- A label of rank `r` fits at every rank above `r`. -/
 theorem fits_tagAt {b : I} (h : r < b) (x : LabelAt B GF U r) :
     Fits b (tagAt r i x : IProp I B GF) :=
-  fits_ownIn (F := Over U RegF) h _
+  fits_ownIn h _
 
-/-- The enabled tokens of names below `b` fit at `b`. -/
 theorem fits_ownE {b : I} (h : NSet.Subset E (below b)) :
     Fits b (Registry.ownE E : IProp I B GF) :=
-  fits_ownGhostIn (F := Over U RegF) fun s hs =>
+  fits_ownGhostIn fun s hs =>
     funext fun i => ite_eq_right fun hE => hs (h (s, i) hE)
 
-/-- The pending cells of a domain below `b` fit at `b`. -/
 theorem fits_pend {b : I} (h : NSet.Subset S (below b)) :
     Fits b (Registry.pend S A : IProp I B GF) :=
-  fits_ownGhostIn (F := Over U RegF) fun s hs =>
+  fits_ownGhostIn fun s hs =>
     funext fun i => ite_eq_right fun hS => hs (h (s, i) hS.1)
 
 end Instance
@@ -303,7 +272,6 @@ def initW (b : B) (S : NSet (IName I)) : World I B GF :=
   World.base b • (World.ghostIn (F := Over U RegF) (pendF S NSet.empty) •
     World.ghostIn (F := Over U RegF) (enF S))
 
-/-- The initial resource is valid if its base is. -/
 theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S : World I B GF) := by
   unfold initW
   rw [World.ghostIn_op]
@@ -322,21 +290,17 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
     · rw [ite_eq_left ⟨hS, id⟩, ite_eq_left hS]; exact Cell.fresh_op_en_valid
     · rw [ite_eq_right (fun h => hS h.1), ite_eq_right hS, unit_left_id]; exact unit_valid
 
-/-- Ownership of a valid base is initial: the initial resource satisfies it, the pending cells
-and the enabled tokens of the whole domain. -/
 theorem initial_ownBase {b : B} {S : NSet (IName I)} (hb : ✓ b) :
     Initial S (ownBase b : IProp I B GF) :=
   ⟨initW b S,
     ((ownM_op _ _).1.trans (sep_mono_right (ownM_op _ _).1)) _ ⟨initW_valid hb, ord_refl _⟩⟩
 
-/-- Adequacy of masked updates ending at any mask: a pure fact proved under a masked update over
-the domain `S`, from the full mask `S` to any mask `E`, from ownership of a valid base resource,
-is true. -/
 theorem fupd_soundness_mask {S E : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {b : B}
     (hb : ✓ b) {φ : Prop} (h : ownBase b ⊢ fupd S d S E iprop(⌜φ⌝)) : φ :=
   fupd_soundness_of_holds (initial_ownBase hb) h
 
-/-- Adequacy of masked updates. -/
+/-- Adequacy of masked updates: a pure fact proved under a masked update over `S` from the full
+mask, from the ownership of a valid base, is true. -/
 theorem fupd_soundness {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF} {b : B}
     (hb : ✓ b) {φ : Prop} (h : ownBase b ⊢ fupd S d S S iprop(⌜φ⌝)) : φ :=
   fupd_soundness_mask hb h

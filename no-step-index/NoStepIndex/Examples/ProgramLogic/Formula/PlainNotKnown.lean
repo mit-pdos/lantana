@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.HeapLang.Exec
+import NoStepIndex.HeapLang.Laws
 
 /-! # The plain weakest precondition at what is known is not a known claim
 
@@ -214,6 +214,13 @@ theorem known_of_cell : x ↦ hl_val(#0) ⊢ World.known (loadClaim x) := by
   iintro -
   ipureintro
   trivial
+
+/-- The state whose heap has the one cell `l`, holding `v`. -/
+def cellState (l : Loc) (v : Val) : State := (default : State).initHeap l 1 (some v)
+
+/-- The cell of `cellState l v` holds `v`. -/
+theorem heapOf_cellState_self (l : Loc) (v : Val) : heapOf (cellState l v) l = some (some v) :=
+  heapOf_initHeap_one_self _ _ _
 
 /-- **The known claim of the load is inhabited**: a valid initial resource owns a heap with the
 cell `x` and the known claim. -/

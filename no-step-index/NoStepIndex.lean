@@ -3,6 +3,8 @@ import NoStepIndex.Theory
 -- Limits: no proposition is a wand from itself; an update that is neither monotone nor antitone
 import NoStepIndex.Examples.Model.Limits.NegativeFixpoint
 import NoStepIndex.Examples.Model.Limits.WorldUpdate
+-- Invariants: opening, using and closing, one and two nested, over any registry
+import NoStepIndex.Examples.Model.Inv.Opening
 -- Foundations: storage by rank alone; two claims by knowledge alone; what is known, stored at the
 -- rank it speaks of
 import NoStepIndex.Examples.Model.Foundations.Storage

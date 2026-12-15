@@ -3,39 +3,14 @@ import NoStepIndex.Model.Logic.BI
 
 /-! # Ownership, components and updates
 
-The laws of `Pred.ownM` (the index-free analogues of those of `UPred.ownM` in
-`Iris/Instances/UPred/Instance.lean`), the basic update of ownership, and ownership through a
-component and under a name.
-
-Updates are stated for the validity without an index, as the basic update of `Pred M` is:
-`UpdV x P` says that every frame that is valid with `x` is valid with some `y` in `P`. An update
-is a basic update of ownership for any algebra, with no discreteness (`bupd_ownM_updV`). A
-frame-preserving update `x ~~> y` of Iris-Lean (`Iris/Algebra/Updates.lean`) preserves `✓` at
-every index, hence `✓` itself, so it is one (`UpdV.of_update`).
-
-**Components.** A library does not choose the algebra of the world. It asks that its own algebra
-`A` be a component of an algebra `B` of the world (`Component A B`): an injection of `A` into `B`
-that preserves composition and the unit, preserves and reflects validity, reflects the order, and
-preserves updates and the elements that are their own core. An algebra is a component of itself
-(`Component.refl`) and of a product that has it on either side (`Component.left`,
-`Component.right`), and a component of a component is one (`Component.comp`).
-
-`ownOf c a` owns the element `a` of a component `c` of the world: it owns the image of `a`. Its
-laws are proved once, for every component (`ownOf_op`, `ownOf_valid`, `ownOf_updV`,
-`ownOf_update`, `ownOf_unit`, `ownOf_persistent`). The image of an element owns it and the unit
-owns only what is below the unit (`ownOf_holds_inj`, `ord_unit_of_ownOf_holds`).
-
-**Names.** Ghost state with names is a finite map from ghost names (`GName`) to elements of an
-algebra (Iris-Lean's `GenMap`). A frame is a finite map, so it leaves a name free: the unit
-updates to a singleton at a fresh name (`GenMap.alloc_updV`), with no authority over the free
-names, and an update of the element of a name is an update of the map (`GenMap.singleton_updV`).
-`ownNamed c γ a` owns the element `a` under the name `γ` in a component `c` of finite maps: the
-singleton of `γ` and `a` in `c`. A singleton is not a component (the unit is no singleton), so
-its laws are its own, proved once: composition, validity, update, and allocation of a fresh name
-for any valid element (`ownNamed_alloc`), which may depend on the name.
-
-The tower's ownerships (`Model/Ghost/`) and the flat model's (`Model/Inv/Flat.lean`) are `ownOf`
-at a component of their world. -/
+The laws of `Pred.ownM`, the basic update of ownership, and ownership through a component and
+under a name (`docs/two-foundations.md` §2, "Ownership"). Updates are stated for the validity
+without an index (`UpdV`): an update is a basic update of ownership in any algebra, with no
+discreteness (`bupd_ownM_updV`), and a frame-preserving update of Iris-Lean is one
+(`UpdV.of_update`). `ownOf c a` owns the image of `a` under the component `c`; its laws are
+proved once for every component. Ghost names index a finite map (`GenMap`): a frame leaves a
+name free, so the unit updates to a singleton at a fresh name (`GenMap.alloc_updV`). A singleton
+is not a component (the unit is none), so `ownNamed c γ a` has laws of its own. -/
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
@@ -47,7 +22,6 @@ variable {M : Type _} [UORA M]
 /-- Every frame that is valid with `x` is valid with some `y` in `P`. -/
 def UpdV (x : M) (P : M → Prop) : Prop := ∀ z, ✓ (x • z) → ∃ y, P y ∧ ✓ (y • z)
 
-/-- A frame-preserving update is one. -/
 theorem UpdV.of_update {x y : M} (h : x ~~> y) : UpdV x (· = y) :=
   fun z hz => ⟨y, rfl, valid_iff_validN.mpr fun n => Update.total.mp h n z hz.validN⟩
 
@@ -55,7 +29,6 @@ namespace Pred
 
 /-! ## Ownership -/
 
-/-- Ownership of a composition is the separating conjunction of the ownerships. -/
 theorem ownM_op (a b : M) : ownM (a • b) ⊣⊢ ownM a ∗ ownM b := by
   constructor
   · intro x ⟨hx, h⟩
@@ -64,21 +37,16 @@ theorem ownM_op (a b : M) : ownM (a • b) ⊣⊢ ownM a ∗ ownM b := by
   · intro x ⟨hx, x1, x2, h, ⟨_, h1⟩, ⟨_, h2⟩⟩
     exact ⟨hx, ord_trans (op_mono_ord h1 h2) h⟩
 
-/-- Owned resources are valid. -/
 theorem ownM_valid (a : M) : ownM a ⊢ ⌜✓ a⌝ := fun _ ⟨hx, h⟩ => ⟨valid_of_ord h hx, hx⟩
 
-/-- Invalid resources cannot be owned. -/
 theorem ownM_invalid (a : M) (h : ¬ ✓ a) : ownM a ⊢ False :=
   fun x hx => ⟨h ((ownM_valid a x hx).1), hx.1⟩
 
-/-- Ownership of the unit is `emp`. -/
 theorem ownM_unit_emp : ownM unit ⊣⊢@{Pred M} emp := .rfl
 
-/-- The core of an owned resource is owned persistently. -/
 theorem persistently_ownM_core (a : M) : ownM a ⊢ <pers> ownM (core a) :=
   fun _ ⟨hx, h⟩ => ⟨hx, valid_core hx, core_mono_ord h⟩
 
-/-- Ownership of a resource that is its own core is persistent. -/
 instance ownM_persistent (a : M) [CoreId a] : Persistent (ownM a) where
   persistent x h := by
     have h' := persistently_ownM_core a x h
@@ -86,7 +54,6 @@ instance ownM_persistent (a : M) [CoreId a] : Persistent (ownM a) where
 
 /-! ## Updates -/
 
-/-- An update is a basic update of ownership. -/
 theorem bupd_ownM_updV {x : M} {P : M → Prop} (h : UpdV x P) :
     ownM x ⊢ |==> ∃ y, ⌜P y⌝ ∧ ownM y := by
   intro w ⟨hw, hxw⟩
@@ -174,7 +141,7 @@ end Component
 
 /-! ## Ownership in a component -/
 
-section
+section OwnOf
 variable {M : Type v} [UCMRA M] {A : Type w} [UCMRA A] {c : Component A M} {a a' b : A}
 
 /-- Ownership of the element `a` of the component `c`: ownership of its image. -/
@@ -188,7 +155,7 @@ theorem ownOf_op : ownOf c (a • a') ⊣⊢ ownOf c a ∗ ownOf c a' := by
 theorem ownOf_valid : ownOf c a ⊢ ⌜✓ a⌝ :=
   (ownM_valid _).trans (pure_mono c.valid_inj_iff.1)
 
-/-- An update of a component. -/
+/-- Ownership in a component takes every update of the component. -/
 theorem ownOf_updV {P : A → Prop} (h : UpdV a P) :
     ownOf c a ⊢ |==> ∃ a', ⌜P a'⌝ ∧ ownOf c a' := by
   refine (bupd_ownM_updV (c.inj_updV h)).trans (BIUpdate.mono ?_)
@@ -196,11 +163,9 @@ theorem ownOf_updV {P : A → Prop} (h : UpdV a P) :
   subst e
   exact exists_intro_trans a' (and_intro (pure_intro hP) .rfl)
 
-/-- An update to one element. -/
 theorem ownOf_updV_eq (h : UpdV a (· = a')) : ownOf c a ⊢ |==> ownOf c a' :=
   (ownOf_updV h).trans (BIUpdate.mono (exists_elim fun _ => pure_elim_left fun e => e ▸ .rfl))
 
-/-- A frame-preserving update. -/
 theorem ownOf_update (h : a ~~> a') : ownOf c a ⊢ |==> ownOf c a' :=
   ownOf_updV_eq (UpdV.of_update h)
 
@@ -208,25 +173,21 @@ instance ownOf_persistent [CoreId a] : Persistent (ownOf c a) :=
   haveI := c.coreId_inj a
   ownM_persistent _
 
-/-- Ownership of the unit is `emp`. -/
 theorem ownOf_unit : ownOf c (unit : A) ⊣⊢ emp := by
   unfold ownOf
   rw [c.inj_unit]
   exact ownM_unit_emp
 
-/-- The image of a valid element owns it. -/
 theorem ownOf_holds_inj (ha : ✓ a) : (ownOf c a).holds (c.inj a) :=
   ownM_holds.2 ⟨c.valid_inj_iff.2 ha, ord_refl _⟩
 
-/-- The image of `b` owns only what is below `b`. -/
 theorem ord_of_ownOf_holds (h : (ownOf c a).holds (c.inj b)) : a ≼ₒ b :=
   c.ord_of_inj_ord (ownM_holds.1 h).2
 
-/-- The unit owns only what is below the unit. -/
 theorem ord_unit_of_ownOf_holds (h : (ownOf c a).holds unit) : a ≼ₒ unit :=
   ord_of_ownOf_holds (c.inj_unit ▸ h)
 
-end
+end OwnOf
 
 /-! ## Finite maps of names -/
 
@@ -236,9 +197,6 @@ abbrev GName := Nat
 section GenMap
 variable {β : Type _} [CMRA β]
 
-example : UCMRA (GenMap β) := inferInstance
-
-/-- A singleton is valid exactly when its element is. -/
 theorem GenMap.singleton_valid_iff {γ : Nat} {a : β} : ✓ (GenMap.singleton γ a) ↔ ✓ a := by
   constructor
   · intro h
@@ -249,7 +207,6 @@ theorem GenMap.singleton_valid_iff {γ : Nat} {a : β} : ✓ (GenMap.singleton �
     · subst hk; rw [GenMap.singleton_map_in]; exact ha
     · rw [GenMap.singleton_map_none hk]; trivial
 
-/-- A singleton of an element that is its own core is its own core. -/
 instance GenMap.singleton_coreId (γ : Nat) (a : β) [CoreId a] :
     CoreId (GenMap.singleton γ a) where
   core_id := by
@@ -264,14 +221,12 @@ instance GenMap.singleton_coreId (γ : Nat) (a : β) [CoreId a] :
       rw [GenMap.singleton_map_none hk]
       rfl
 
-/-- A singleton is not below the unit. -/
 theorem GenMap.not_singleton_ord_unit (γ : Nat) (a : β) :
     ¬(GenMap.singleton γ a : GenMap β) ≼ₒ unit := fun h => by
   have h' := h γ
   rw [GenMap.singleton_map_in] at h'
   exact Iris.Option.not_some_ord_none h'
 
-/-- Allocation: every frame leaves a name free, for an element that may depend on the name. -/
 theorem GenMap.alloc_updV {f : Nat → β} (hf : ∀ γ, ✓ f γ) :
     UpdV (unit : GenMap β) fun m => ∃ γ, m = GenMap.singleton γ (f γ) := by
   intro z hz
@@ -286,7 +241,6 @@ theorem GenMap.alloc_updV {f : Nat → β} (hf : ∀ γ, ✓ f γ) :
   · exact hf γ
   · exact hz' k
 
-/-- An update of the element of one name. -/
 theorem GenMap.singleton_updV {γ : Nat} {a a' : β} (h : a ~~> a') :
     UpdV (GenMap.singleton γ a) (· = GenMap.singleton γ a') := by
   intro z hz
@@ -309,7 +263,7 @@ end GenMap
 
 /-! ## Ownership under a name -/
 
-section
+section OwnNamed
 variable {M : Type v} [UCMRA M] {A : Type w} [CMRA A] {c : Component (GenMap A) M}
   {γ : GName} {a a' : A}
 
@@ -334,10 +288,9 @@ theorem ownNamed_alloc {f : GName → A} (hf : ∀ γ, ✓ f γ) : ⊢ |==> ∃ 
   subst e
   exact exists_intro_trans γ .rfl
 
-/-- An update of the element of a name. -/
 theorem ownNamed_update (h : a ~~> a') : ownNamed c γ a ⊢ |==> ownNamed c γ a' :=
   ownOf_updV_eq (GenMap.singleton_updV h)
 
-end
+end OwnNamed
 
 end NoStepIndex

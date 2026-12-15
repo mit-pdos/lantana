@@ -2,15 +2,11 @@ import NoStepIndex.Model.Logic.Pred
 
 /-! # `Pred M` is a separation logic
 
-The `BI` instance of `Pred M`, the index-free analogue of `instBIUPred`
-(`Iris/Instances/UPred/Instance.lean`), together with `BIAffine` (for affine algebras,
-`[IncOrd M]`, as for `UPred`), `BIPersistentlyForall`, `BIPersistentlyExist` and the basic
-update `BIUpdate`. The logic is sound: a pure proposition that is valid, alone or under a basic
-update, is true, and `False` is not valid (`pure_soundness`, `bupd_soundness`, `consistency`).
-
-The OFE structure is discrete (`COFE.ofDiscrete`), so every non-expansiveness law is a
-congruence. The later modality is `True` (see `Model/Logic/Pred.lean`), so its laws are
-trivial. -/
+The `BI` instance of `Pred M`, the index-free analogue of Iris-Lean's `instBIUPred`, with
+`BIAffine` for affine algebras (`[IncOrd M]`), `BIPersistentlyForall`, `BIPersistentlyExist`
+and `BIUpdate`; the logic is sound (`pure_soundness`, `bupd_soundness`, `consistency`). The OFE
+is discrete, so every non-expansiveness law is a congruence, and the later modality is `True`,
+so its laws are trivial. -/
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
@@ -21,7 +17,6 @@ namespace Pred
 
 noncomputable instance : COFE (Pred M) := COFE.ofDiscrete _
 
-/-- Ownership of the unit holds at the core of every valid element. -/
 theorem emp_holds_core {x : M} (hx : ✓ x) : (iprop(emp) : Pred M).holds (core x) :=
   ⟨valid_core hx, unit_ord_core x⟩
 
@@ -118,11 +113,9 @@ noncomputable instance instBI : BI (Pred M) where
   later_persistently := ⟨fun x h => ⟨h.2, trivial, valid_core h.2⟩, fun _ h => ⟨trivial, h.1⟩⟩
   later_false_em _ h := .inl h
 
-/-- In an affine algebra every predicate is affine. -/
 instance [IncOrd M] (P : Pred M) : Affine P where
   affine _ h := ⟨P.holds_valid h, IncOrd.inc_ord inc_unit⟩
 
-/-- In an affine algebra the logic is affine. -/
 instance [IncOrd M] : BIAffine (Pred M) := ⟨inferInstance⟩
 
 instance : BIPersistentlyForall (Pred M) where
@@ -138,7 +131,7 @@ instance : BIPersistentlyExist (Pred M) where
 instance : OFE.NonExpansive (BUpd.bupd (PROP := Pred M)) :=
   ⟨by rintro _ _ _ h; exact (h : _ = _) ▸ rfl⟩
 
-/-- The basic update of `Pred M` satisfies the laws of `BIUpdate`. -/
+/-- The basic update of `Pred M` is a `BIUpdate`. -/
 noncomputable instance instBIUpdate : BIUpdate (Pred M) where
   intro {P} x hP := ⟨P.holds_valid hP, fun f hf => ⟨x, hf, hP⟩⟩
   mono h _ := fun ⟨hx, hP⟩ => ⟨hx, fun f hf =>
@@ -158,25 +151,20 @@ noncomputable instance instBIUpdate : BIUpdate (Pred M) where
 
 /-! ## Soundness -/
 
-/-- A proposition is valid (holds under no hypotheses) iff it holds at the unit. -/
 theorem emp_entails_iff {P : Pred M} : (⊢ P) ↔ P.holds unit :=
   ⟨fun h => h unit ⟨unit_valid, ord_refl _⟩, fun h _ ⟨hx, hu⟩ => P.mono h hu hx⟩
 
-/-- A valid basic update holds somewhere. -/
 theorem exists_holds_of_bupd {P : Pred M} (h : ⊢ |==> P) : ∃ x, P.holds x := by
   obtain ⟨_, hP⟩ := emp_entails_iff.1 h
   obtain ⟨x, _, hx⟩ := hP unit (by rw [unit_left_id]; exact unit_valid)
   exact ⟨x, hx⟩
 
-/-- Soundness of the pure embedding. -/
 theorem pure_soundness {φ : Prop} : (⊢ (⌜φ⌝ : Pred M)) → φ :=
   fun h => (emp_entails_iff.1 h).1
 
-/-- Soundness of the basic update. -/
 theorem bupd_soundness {φ : Prop} : (⊢ (|==> ⌜φ⌝ : Pred M)) → φ :=
   fun h => (exists_holds_of_bupd h).elim fun _ hx => hx.1
 
-/-- The logic is consistent. -/
 theorem consistency : ¬ (⊢ (False : Pred M)) := pure_soundness
 
 end Pred
