@@ -114,7 +114,7 @@ variable [Crash Expr State Event Val] [Fairness.OwnedActions Idx Expr State]
   [L : LantanaGS_gen Expr State Event Val Lv PROP] [TemporalInterp_gen Expr State Event PROP]
 
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr} {Φ : Val → PROP}
-  {r g : lwp.Hyp_gen Expr Val PROP}
+  {J : lwp.CallSpec_gen Expr Val PROP} {r g : lwp.Hyp_gen Expr Val PROP}
 
 omit [DecGS PROP K] [Crash Expr State Event Val]
   [Fairness.OwnedActions Idx Expr State] in
@@ -190,11 +190,11 @@ theorem lwp_lift_step_gen_si_owned (he : toVal e₁ = none) :
                   ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
                 (Th.nodes (tp.length + efs.length) (fun j =>
                     Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) -∗
-                  |={∅,E}=> |={E}=>m (lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
+                  |={∅,E}=> |={E}=>m (lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                     [∗list] j ↦ ef ∈ efs,
-                      lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                      lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
                         {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
-      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
+      ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen_si he
   iintro %K %σ₁ %es %tp %hK %hi Hσ
@@ -244,11 +244,11 @@ theorem lwp_lift_step_or_crashed_si_owned (he : toVal e₁ = none) (hkeep : Keep
               ([∗list] j ∈ List.range efs.length,
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗
-              (|={∅,E}=> |={E}=>m (lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
+              (|={∅,E}=> |={E}=>m (lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                 [∗list] j ↦ ef ∈ efs,
-                  lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                  lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
                     {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
-      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
+      ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen_si_owned he
   iintro %K %σ₁ %es %tp %hK %hi Hσ
@@ -303,11 +303,11 @@ theorem lwp_lift_step_gen_si_late_owned (he : toVal e₁ = none) :
                     ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
                   (Th.nodes (tp.length + efs.length) (fun j =>
                       Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) -∗
-                    |={∅,E}=>m (lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
+                    |={∅,E}=>m (lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                       [∗list] j ↦ ef ∈ efs,
-                        lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                        lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
                           {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))
-      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
+      ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen_si_late he
   iintro %K %σ₁ %es %tp %hK %hi Hs
@@ -352,11 +352,11 @@ theorem lwp_lift_step_gen_fupd_owned (he : toVal e₁ = none) :
                   ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
                 (Th.nodes (tp.length + efs.length) (fun j =>
                     Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j)
-                  ={E}=∗ lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
+                  ={E}=∗ lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                     [∗list] j ↦ ef ∈ efs,
-                      lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                      lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
                         {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
-      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
+      ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen_fupd he
   iintro %K %σ₁ %es %tp %hK %hi Hs
@@ -396,11 +396,11 @@ theorem lwp_lift_step_or_crashed_fupd_owned_mupd (he : toVal e₁ = none)
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗
               |={∅,E}=> stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
-                lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
+                lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                 [∗list] j ↦ ef ∈ efs,
-                  lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                  lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
                     {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
-      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
+      ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_or_crashed_fupd_mupd he hkeep
   iintro %K %n %σ₁ %es %tp %hK %hi Hs
@@ -442,11 +442,11 @@ theorem lwp_lift_step_or_crashed_fupd_owned (he : toVal e₁ = none)
                 thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
                   thCarriers (tp.length + j) ∅) -∗
               |={∅,E}=> stateInterp σ₂ (es ++ es') (tp.set i (fill K e₂) ++ efs) ∗
-                lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
+                lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
                 [∗list] j ↦ ef ∈ efs,
-                  lWP⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                  lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
                     {{ lwp.liftTerm (tp.length + j) L.forkPost }}))
-      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
+      ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_or_crashed_fupd_owned_mupd he hkeep
   iintro %K %n %σ₁ %es %tp %hK %hi Hs

@@ -11,8 +11,8 @@ public import Lantana.HeapLang.PrimitiveLaws
 The instance searches `PureExecCtx` (the pure redex of an expression) and `InCtx` (a
 subexpression in evaluation position), `PureExec` instances with computed results, the lemmas
 `tac_lwp_pure`, `tac_lwp_step` and `tac_lwp_bind`, and the tactics `lwp_pure`, `lwp_step`,
-`lwp_bind`, `lwp_expr_simp`, `lwp_expr_eval` and `lwp_pures`, on goals `lWP⟨r, g⟩ e`; a step
-leaves `lWP⟨g, g⟩ e'`, so a plain goal stays plain. See `docs/program-logic.md`, §5.
+`lwp_bind`, `lwp_expr_simp`, `lwp_expr_eval` and `lwp_pures`, on goals `lWP[J]⟨r, g⟩ e`; a step
+leaves `lWP[J]⟨g, g⟩ e'`, so a plain goal stays plain. See `docs/program-logic.md`, §5.
 -/
 
 @[expose] public noncomputable section
@@ -240,7 +240,7 @@ variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP 
   {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
   [TemporalInterp_gen Exp State Empty PROP] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {r g : lwp.Hyp_gen Exp Val PROP}
+  {J : lwp.CallSpec_gen Exp Val PROP} {r g : lwp.Hyp_gen Exp Val PROP}
 
 /-- The `n` pure steps of the redex of `e`, paid with `n` of the `n + m` units of fuel of the
 bill `G`. -/
@@ -250,8 +250,8 @@ theorem tac_lwp_pure {e e' : Exp} {φ : Prop} {n : Nat} [hpe : PureExecCtx φ n 
       (∃ (G : OblIds) (m : Nat) (R : OblIds),
         (thCarriers i G ∗ Obl.fuels G ((n + m : Nat) : Measure) ∗ Wit.layers R) ∗
         (thCarriers i G -∗ Obl.fuels G (m : Measure) -∗ Wit.creds R -∗
-          threadExpr i C e' -∗ |={E}=>m lWP⟨g, g⟩ e' @ s; i; E {{ Φ }})) -∗
-      lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
+          threadExpr i C e' -∗ |={E}=>m lWP[J]⟨g, g⟩ e' @ s; i; E {{ Φ }})) -∗
+      lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   haveI := hpe.pureExecCtx
   iintro HT ⟨%G, %m, %R, ⟨HG, HF, HR⟩, H⟩
   icases Obl.fuels_add n m G $$ HF with ⟨HF, HFm⟩
@@ -265,8 +265,9 @@ theorem tac_lwp_bind (e' : Exp) {e : Exp} {K : List ECtxItem} [h : InCtx e' e K]
     (Φ : Val → PROP) :
     threadExpr i C e ⊢
       (threadExpr i (K ++ C) e' -∗
-        lWP⟨r, g⟩ e' @ s; i; E {{ v, lWP⟨r, g⟩ (fill K (Exp.ofVal v : Exp)) @ s; i; E {{ Φ }} }}) -∗
-      lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
+        lWP[J]⟨r, g⟩ e' @ s; i; E
+          {{ v, lWP[J]⟨r, g⟩ (fill K (Exp.ofVal v : Exp)) @ s; i; E {{ Φ }} }}) -∗
+      lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro HT H
   rw [← h.eq_fill]
   iapply lwp_bind_fill K
@@ -306,7 +307,7 @@ variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
   [TemporalInterp_gen Exp State Empty PROP]
   [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem}
-  {r g : lwp.Hyp_gen Exp Val PROP}
+  {J : lwp.CallSpec_gen Exp Val PROP} {r g : lwp.Hyp_gen Exp Val PROP}
 
 /-- One pure step of the redex of `e` that observes no witness, paid with one of the `m + 1`
 units of fuel of the bill `G`. -/
@@ -314,8 +315,8 @@ theorem tac_lwp_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ)
     (Φ : Val → PROP) {G : OblIds} {m : Nat} :
     threadExpr i C e ⊢ thCarriers i G -∗ Obl.fuels G ((m + 1 : Nat) : Measure) -∗
       (thCarriers i G -∗ Obl.fuels G (m : Measure) -∗ threadExpr i C e' -∗
-        |={E}=>m lWP⟨g, g⟩ e' @ s; i; E {{ Φ }}) -∗
-      lWP⟨r, g⟩ e @ s; i; E {{ Φ }} := by
+        |={E}=>m lWP[J]⟨g, g⟩ e' @ s; i; E {{ Φ }}) -∗
+      lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro HT HG HF H
   iapply tac_lwp_pure hφ Nat.one_pos Φ $$ HT
   iexists G, m, ∅
@@ -328,7 +329,7 @@ theorem tac_lwp_step {e e' : Exp} {φ : Prop} [PureExecCtx φ 1 e e'] (hφ : φ)
 
 end Steps
 
-/-- `lwp_pure H`: a pure step of the redex of the goal `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, with the
+/-- `lwp_pure H`: a pure step of the redex of the goal `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, with the
 token `H : threadExpr i C e`.  The pure condition is tried with `trivial` and `decide`, else left
 as the first goal; the goal left is the existential premise of `tac_lwp_pure`, whose judgment is
 at `⟨g, g⟩`. -/
@@ -340,10 +341,10 @@ macro_rules
                try case hφ => first | trivial | decide))
 
 /-- `lwp_step H HG HF`: one pure step, observing no witness, of the redex of the goal
-`lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, with the token `H : threadExpr i C e`, the bill
+`lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, with the token `H : threadExpr i C e`, the bill
 `HG : thCarriers i G` and its fuel `HF : Obl.fuels G ((m + 1 : Nat) : Measure)` (or a numeral),
 which come back under their names, `HF` with `m` units; the goal becomes
-`lWP⟨g, g⟩ e' @ s; i; E {{ Φ }}`. -/
+`lWP[J]⟨g, g⟩ e' @ s; i; E {{ Φ }}`. -/
 syntax (name := lwpStep) "lwp_step " colGt ident ppSpace colGt ident ppSpace colGt ident : tactic
 
 macro_rules
@@ -353,7 +354,7 @@ macro_rules
                iintro $HG:ident $HF:ident $H:ident
                imodintro))
 
-/-- `lwp_bind e' H`: focus on the subexpression `e'` of the goal `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`;
+/-- `lwp_bind e' H`: focus on the subexpression `e'` of the goal `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`;
 the token `H : threadExpr i C e` becomes `H : threadExpr i (K ++ C) e'`. -/
 syntax (name := lwpBind) "lwp_bind " colGt term:max ppSpace colGt ident : tactic
 

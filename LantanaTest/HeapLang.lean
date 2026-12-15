@@ -8,6 +8,7 @@ public import LantanaTest.HeapLang.Language
 public import LantanaTest.HeapLang.Laws
 public import LantanaTest.HeapLang.TaskQueueUse
 public import LantanaTest.HeapLang.Loops
+public import LantanaTest.HeapLang.SpecRules
 public import LantanaTest.HeapLang.FairnessDecl
 public import LantanaTest.HeapLang.Examples
 public import LantanaTest.HeapLang.ExamplesAdequacy
@@ -18,8 +19,8 @@ public import LantanaTest.HeapLang.ExamplesTicketLock2
 public import LantanaTest.HeapLang.ExamplesTicketLockMono
 public import LantanaTest.HeapLang.FlagInterface
 
-/-! The tests of HeapLang: the language (`Language`), its program logic (`Laws`, `Coind`), its
-declared fairness assumptions (`FairnessDecl`) and its examples (`Examples`, `ExamplesAdequacy`,
-`ExamplesCoin`, `ExamplesQueue`, `ExamplesTicketLock`, `ExamplesTicketLock2`,
-`ExamplesTicketLockMono`), and a client against the interface of `Flag.set`
-(`FlagInterface`). -/
+/-! The tests of HeapLang: the language (`Language`), its program logic (`Laws`, `Coind`, and at
+a call specification `SpecRules`), its declared fairness assumptions (`FairnessDecl`) and its
+examples (`Examples`, `ExamplesAdequacy`, `ExamplesCoin`, `ExamplesQueue`, `ExamplesTicketLock`,
+`ExamplesTicketLock2`, `ExamplesTicketLockMono`), and a client against the interface of
+`Flag.set` (`FlagInterface`). -/
