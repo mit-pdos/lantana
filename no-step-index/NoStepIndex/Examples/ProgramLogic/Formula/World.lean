@@ -29,7 +29,8 @@ elements of the binder codes; `parts`, `sig`: the fragments and the signature; `
 carrier of the rank `0`; `C`: the claims; `Know`: the knowledges; `algebras`, `level`: the
 algebras and the level; `domain`: its domain, the names below the rank `1`; `claims`: its claims;
 `Global`: a global knowledge; `known`: what is known; `wp`: the weakest precondition at what is
-known; `sub N`: a namespace of the rank `0` is in the domain.
+known, these three against the empty ambient call specification (the claims call nothing but
+claims); `sub N`: a namespace of the rank `0` is in the domain.
 
 **What the examples share.** `task f a` is the claim of a task: the call `f a` at the full mask,
 with the postcondition `True`, a code of a fact. `pt x v` codes the points-to `x ↦ v`, a native
@@ -122,14 +123,14 @@ abbrev domain : NSet (IName Ordinal.{0}) := level.domain
 /-- The claims of the level. -/
 abbrev claims := level.claims
 
-/-- A global knowledge. -/
-abbrev Global (G : Know) : Prop := level.Global G
+/-- A global knowledge, against the empty ambient call specification. -/
+abbrev Global (G : Know) : Prop := level.Global ∅ G
 
-/-- What is known. -/
-abbrev known : Know := level.known
+/-- What is known, against the empty ambient call specification. -/
+abbrev known : Know := level.known ∅
 
-/-- The weakest precondition at what is known. -/
-abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := level.wp E e Q
+/-- The weakest precondition at what is known, against the empty ambient call specification. -/
+abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := level.wp ∅ E e Q
 
 /-- A namespace of the rank `0` is in the domain. -/
 theorem sub (N : Name → Prop) : NSet.Subset (nspace 0 N) domain :=

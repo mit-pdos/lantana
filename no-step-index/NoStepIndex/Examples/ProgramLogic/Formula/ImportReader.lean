@@ -87,31 +87,31 @@ def algebras1 :
 
 /-- **The level above**: the level of the rank `1` above `level`, made from `algebras1`. -/
 abbrev level1 : Level Mask Exp Val sig Base GF (Rank.succ (0 : Ordinal.{0})) :=
-  level.above algebras1 (Rank.lt_succ 0)
+  level.above ∅ algebras1 (Rank.lt_succ 0)
 
 /-- The connectives are installed at the level above, over the binder codes `Ty TyOps.none`. -/
 instance instConnectivesLevel1 : Connectives level1 El :=
   { instFragmentInLogic with installed := ⟨rfl⟩ }
 
 /-- The level `level1` is above `level`. -/
-theorem above : level.Above level1 := level.above_above _ _
+theorem above : level.Above ∅ level1 := level.above_above _ _ _
 
 /-- The claims of the rank `1`. -/
 abbrev C1 : Type 1 := Claim Mask Exp Val sig (Carrier Base GF (Rank.succ (0 : Ordinal.{0})))
 
 /-- What is known at the level above. -/
-abbrev known1 : C1 → Logic := level1.known
+abbrev known1 : C1 → Logic := level1.known ∅
 
 /-- The full mask is read above as the domain above. -/
 theorem full_above : level1.mask full = level1.domain :=
-  level.above_mask_eq algebras1 (Rank.lt_succ 0) rfl
+  level.above_mask_eq ∅ algebras1 (Rank.lt_succ 0) rfl
 
 /-- The weakest precondition at what is known above, at the full mask. -/
 abbrev wp1 (e : Exp) (Q : Val → Logic) : Logic :=
   pwp level1.domain (level1.claims.dec known1) ∅ ⊥ level1.domain e Q
 
 /-- At the full mask, the weakest precondition at what is known above is `wp1`. -/
-theorem wp_full_above (e : Exp) (Q : Val → Logic) : level1.wp full e Q = wp1 e Q := by
+theorem wp_full_above (e : Exp) (Q : Val → Logic) : level1.wp ∅ full e Q = wp1 e Q := by
   show pwp level1.domain (level1.claims.dec known1) ∅ ⊥ (level1.mask full) e Q = _
   rw [full_above]
 
@@ -126,8 +126,8 @@ imported claim that `f #()` returns `#42`. The meaning is stated. -/
 abbrev savedCode (y : Loc) : Encoded level1 :=
   (Encoded.existsData fun f : Val =>
     (Encoded.native iprop(y ↦ f) (fits_pointsTo _ y (some f))).sep
-      (Encoded.call (level.promote _ (readClaim f))).box).stated
-    fun G => iprop(∃ f : Val, y ↦ f ∗ □ G (level.promote _ (readClaim f)))
+      (Encoded.call (level.promote ∅ _ (readClaim f))).box).stated
+    fun G => iprop(∃ f : Val, y ↦ f ∗ □ G (level.promote ∅ _ (readClaim f)))
 
 /-- The invariant of the saved cell, of the rank `1`. -/
 abbrev saved (y : Loc) : Logic := (savedCode y).handle NSet.univ
@@ -136,16 +136,16 @@ abbrev saved (y : Loc) : Logic := (savedCode y).handle NSet.univ
 what is known below that `f #()` returns `#42`, gives the invariant of the saved cell, at what is
 known above. The weakest precondition is imported (`Level.Above.import_plain`). -/
 theorem save (y : Loc) (f : Val) :
-    y ↦ f ∗ □ level.wp full hl(v(&f) #()) ok ⊢
+    y ↦ f ∗ □ level.wp ∅ full hl(v(&f) #()) ok ⊢
       fupd level1.domain (level1.claims.dec known1) level1.domain level1.domain (saved y) := by
-  refine Entails.trans ?_ ((savedCode y).inv_alloc level1.known NSet.infinite_univ)
+  refine Entails.trans ?_ ((savedCode y).inv_alloc known1 NSet.infinite_univ)
   iintro ⟨Hy, #Hf⟩
   iexists f
   isplitl [Hy]
   · iexact Hy
   imodintro
-  have link : level.wp full hl(v(&f) #()) ok ⊢ known1 (level.promote _ (readClaim f)) :=
-    above.import_plain (readClaim f)
+  have link : level.wp ∅ full hl(v(&f) #()) ok ⊢ known1 (level.promote ∅ _ (readClaim f)) :=
+    above.import_plain (CallSpec.le_refl _) (readClaim f)
   iapply link
   iexact Hf
 
@@ -154,7 +154,7 @@ and run the imported claim of the value (`Level.Above.run`). -/
 theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
   iintro #H
   hl_bind
-  imod (savedCode y).inv_acc level1.known sub1 $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
+  imod (savedCode y).inv_acc known1 sub1 $$ H with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -163,7 +163,7 @@ theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
     · iexact Hl
     · iexact Hv
   imodintro
-  have exec : known1 (level.promote _ (readClaim v)) ⊢ wp1 hl(v(&v) #()) ok :=
+  have exec : known1 (level.promote ∅ _ (readClaim v)) ⊢ wp1 hl(v(&v) #()) ok :=
     wp_full_above _ _ ▸ above.run (readClaim v)
   iapply exec
   iexact Hv
@@ -197,7 +197,7 @@ theorem main_wp : ⊢ wp1 main ok := by
   hl_pures
   imod cellInv_alloc_above x $$ [Hx] with #H
   · iexact Hx
-  have provider : cellInv U x ⊢ level.wp full hl(v(&hl_val(λ _, !#x)) #()) ok :=
+  have provider : cellInv U x ⊢ level.wp ∅ full hl(v(&hl_val(λ _, !#x)) #()) ok :=
     PrivateReader.read (level.interp World.known) x
   imod save y hl_val(λ _, !#x) $$ [Hy] with #Hsaved
   · isplitl [Hy]
