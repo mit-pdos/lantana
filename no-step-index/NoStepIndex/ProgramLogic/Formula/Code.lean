@@ -155,7 +155,7 @@ theorem stated_pred (p : Encoded L) (P : PredK) (h : p.pred = P) :
 /-! ## The claim of a family of codes -/
 
 variable [InvIn GF (Form Mask Expr Val S)] {State Obs : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val]
+  [ProgramG (IProp I B GF) State Val] {J : CallSpec (IProp I B GF) (IName I) Expr Val}
 
 /-- The claim about the expression `e` at the mask `E` whose postcondition is the family of
 codes `p`: the claim keeps the formulas, and the codes keep their meanings. -/
@@ -165,9 +165,10 @@ abbrev claim (E : Mask) (e : Expr) (p : Val → Encoded L) : Cl :=
 /-- **The claim of a family of codes runs** with the postcondition that the codes mean at what is
 known. -/
 theorem execute (E : Mask) (e : Expr) (p : Val → Encoded L) :
-    L.known (claim E e p) ⊢ L.wp E e (fun v => (p v).pred L.known) := by
-  have h : (fun v => L.eval L.known ((claim E e p).post v)) = fun v => (p v).pred L.known :=
-    funext fun v => (p v).read L.known
+    L.known J (claim E e p) ⊢ L.wp J E e (fun v => (p v).pred (L.known J)) := by
+  have h : (fun v => L.eval (L.known J) ((claim E e p).post v)) =
+      fun v => (p v).pred (L.known J) :=
+    funext fun v => (p v).read (L.known J)
   rw [← h]
   exact L.run _
 
@@ -177,9 +178,9 @@ if at every global knowledge `F` and the meanings of `p` give those of `q` after
 at the mask of the claim of `p` (`Claims.known_consequence`): a code reads as its meaning. -/
 theorem known_consequence {E E' : Mask} {e : Expr} {p q : Val → Encoded L} {F : IProp I B GF}
     (hE : NSet.Subset (L.mask E) (L.mask E'))
-    (h : ∀ G, L.Global G → ∀ v,
+    (h : ∀ G, L.Global J G → ∀ v,
       F ∗ (p v).pred G ⊢ fupd L.domain (L.claims.dec G) (L.mask E) (L.mask E) ((q v).pred G)) :
-    F ∗ L.known (claim E e p) ⊢ L.known (claim E' e q) :=
+    F ∗ L.known J (claim E e p) ⊢ L.known J (claim E' e q) :=
   Claims.known_consequence (A := L.claims) (S := L.domain) rfl hE fun G hG v => by
     show F ∗ L.eval G (p v).form ⊢
       fupd L.domain (L.claims.dec G) (L.mask E) (L.mask E) (L.eval G (q v).form)

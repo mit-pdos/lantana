@@ -139,16 +139,16 @@ abbrev contractWp (m : Val) : Logic := iprop(□ ∀ f : Val, inputWp f -∗ dec
 
 /-- The plain weakest precondition at what is known of an input is `inputWp`: the fact of its
 postcondition reads as itself. -/
-theorem plainWp_input (f : Val) : level.plainWp (input f) = inputWp f :=
+theorem plainWp_input (f : Val) : level.plainWp ∅ (input f) = inputWp f :=
   congrArg (wp full _) (funext fun _ => (Encoded.fact (L := level) True).read World.known)
 
 /-- The plain weakest precondition at what is known of an output is `decoratedWp`: the call
 leaf of its postcondition reads at what is known as the known claim. -/
-theorem plainWp_decorated (m f : Val) : level.plainWp (decorated m f) = decoratedWp m f :=
+theorem plainWp_decorated (m f : Val) : level.plainWp ∅ (decorated m f) = decoratedWp m f :=
   congrArg (wp full _) (funext fun g => (Encoded.call (L := level) (returned g)).read World.known)
 
 /-- The contract at the plain weakest preconditions at what is known is `contractWp`. -/
-theorem contract_plainWp (m : Val) : contract m level.plainWp = contractWp m := by
+theorem contract_plainWp (m : Val) : contract m (level.plainWp ∅) = contractWp m := by
   simp only [contract, plainWp_input, plainWp_decorated]
 
 /-- **Withdraw the contract with a bridge for its input** (`Level.withdraw`): the contract at
@@ -178,7 +178,7 @@ open Classical in
 /-- The family that withdraws the positive claims of the contract only: an output is its plain
 weakest precondition at what is known, any other claim is what is known of it. -/
 def outputsWp (m : Val) (c : C) : Logic :=
-  if (polarity m).pos c then level.plainWp c else World.known c
+  if (polarity m).pos c then level.plainWp ∅ c else World.known c
 
 /-- **The contract with its input known**: the input stays a known claim, the output is its
 weakest precondition at what is known, which returns a known claim. -/

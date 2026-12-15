@@ -38,7 +38,8 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
 import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
 import NoStepIndex.Examples.ProgramLogic.Knowledge.Linking
 -- Formula: the world of the examples, a client at an abstract signature and its link at a second
--- assembly, the factorial, positions and replacement of codes, the level above, and the limits
+-- assembly, the factorial, positions and replacement of codes, the level above, stored code that
+-- calls an ambient operation at a level and above it, and the limits
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
 import NoStepIndex.Examples.ProgramLogic.Formula.Factorial
@@ -51,6 +52,7 @@ import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownCall
 import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
 import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
 import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
+import NoStepIndex.Examples.ProgramLogic.Formula.Ambient
 import NoStepIndex.Examples.ProgramLogic.Formula.NoRewriteUnderHandle
 -- Modules: libraries verified apart (contracts, a client, providers, two backends, links), and
 -- the library under the queue

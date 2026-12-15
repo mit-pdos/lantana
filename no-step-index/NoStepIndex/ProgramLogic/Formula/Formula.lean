@@ -49,23 +49,18 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
   `L.mask` and the postconditions read by `L.eval G`. They are at the level `Rank.succ r`
   (`Level.atLevel`) when the program parameters fit at a rank `s` below `Rank.succ r`
   (`ProgramRank` at `s`, and `RankLe s (Rank.succ r)`).
-* What is known (`Level.known`) is over the names below `Rank.succ r`, with the empty ambient
-  call specification; a global knowledge (`Level.Global`) is one that the validity of the claims
-  generates.
-  Every global knowledge fits at `Rank.succ r` (`Level.fits_global`, from
-  `Claims.AtLevel.fits_global`, `ProgramLogic/Combined/AtLevel.lean`), what is known in
-  particular (`Level.fits_known`), so the decoder at what is known is stratified, an instance
-  (`Level.stratified_known`) that rank inference finds. This is where the two foundations meet
-  in the language.
-* A level fixes the empty ambient call specification in `Level.Global`, `Level.known` and
-  `Level.wp`. Claims of the level that call an ambient specification `J` are known in
-  `L.claims.known L.domain J`, with the rules of `Claims` (which hold at every `J`), the reading
-  of a code (`Encoded.read`, at every knowledge) and `Level.atLevel` (which does not depend on
-  `J`).
+* What is known (`Level.known`) and the global knowledges (`Level.Global`) are those of the
+  claims over the names below `Rank.succ r`, against an ambient call specification `J`: the
+  operations that the claims call without implementing them (`∅` when they call nothing but
+  claims). Against a `J` that preserves fitting at `Rank.succ r`, every global knowledge fits
+  there (`Level.fits_global`, from `Claims.AtLevel.fits_global`,
+  `ProgramLogic/Combined/AtLevel.lean`), what is known in particular (`Level.fits_known`), so the
+  decoder at what is known is stratified, an instance (`Level.stratified_known`) that rank
+  inference finds. This is where the two foundations meet in the language.
 * The plain weakest precondition at what is known of a claim (`Level.plainWp`) is the weakest
   precondition at what is known (`Level.wp`: over the names below `Rank.succ r`, at the decoder of
-  what is known, with no interface) of its expression, at its mask, with its postcondition read
-  at what is known. It is `Claims.plain` at the claims of the level, by `rfl`
+  what is known, against `J`) of its expression, at its mask, with its postcondition read at what
+  is known. It is `Claims.plain` at the claims of the level, by `rfl`
   (`ProgramLogic/Knowledge/Positions.lean`), so the rules of the positions of a claim apply to
   the claims of a level as they are. A known claim runs: it gives its plain weakest
   precondition at what is known (`Level.run`, from `Claims.known_pwp`). In a predicate of the
@@ -75,10 +70,10 @@ the mask codes (sets of names below `Rank.succ r`), and how the names of the oth
   (`Level.withdraw`, `Level.deposit`, from `Claims.withdraw`, `Claims.deposit`); with no
   negative claim, no bridge is needed to withdraw (`Level.positive`), and with no positive
   claim, none to deposit (`Level.negative`).
-* A level at a higher rank that reads the names below `Rank.succ r` as the decoder of what is
-  known at `L` extends the world of `L`, at every knowledge (`Level.subWorld`, from
-  `subWorld_below_dec`, `Model/InvTower/WorldOrder.lean`): the world of a lower level
-  is imported as it is (`ProgramLogic/Formula/Import.lean`).
+* A level at a higher rank that reads the names below `Rank.succ r` as the decoder of `L` at a
+  knowledge extends the world of `L` at that knowledge, at every knowledge above
+  (`Level.subWorld`, from `subWorld_below_dec`, `Model/InvTower/WorldOrder.lean`): the world of
+  a lower level is imported as it is (`ProgramLogic/Formula/Import.lean`).
 
 | Statement | Here |
 |---|---|
@@ -343,37 +338,35 @@ abbrev Level.claims : Claims (IProp I B GF) (IName I) (Label I B GF (Form Mask E
 
 variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
 
-/-- A global knowledge of a level: one that the validity of its claims generates, over its
-domain and with the empty ambient call specification. With an ambient call specification `J`,
-the global knowledges are `L.claims.Global L.domain J`. -/
-abbrev Level.Global (G : Know) : Prop := L.claims.Global L.domain ∅ G
+variable (J : CallSpec (IProp I B GF) (IName I) Expr Val)
 
-/-- What is known at a level, with the empty ambient call specification: its claims call
-nothing but claims. Claims that call an ambient specification `J` are known in
-`L.claims.known L.domain J`, with the rules of `Claims`, which hold at every `J`; a code reads
-as its meaning at every knowledge (`Encoded.read`), and `Level.atLevel` does not depend on `J`
-(with `J.FitsAt (Rank.succ r)`, `L.atLevel.fits_global` fits the global knowledges). -/
-def Level.known : Know := L.claims.known L.domain ∅
+/-- A global knowledge of a level against the ambient call specification `J`: one that the
+validity of its claims generates, over its domain. -/
+abbrev Level.Global (G : Know) : Prop := L.claims.Global L.domain J G
 
-/-- What is known is a global knowledge. -/
-theorem Level.global_known : L.Global L.known := Claims.global_known
+/-- What is known at a level against the ambient call specification `J`, the operations that its
+claims call without implementing them. -/
+def Level.known : Know := L.claims.known L.domain J
 
-/-- The weakest precondition at what is known: over the domain of the level, at the decoder of
-what is known, with no interface, at the mask read from the code `E`. With an ambient call
-specification `J`, the weakest precondition of a claim at what is known is
-`L.claims.plain L.domain J (L.claims.known L.domain J)` (`Claims.plain`). -/
+/-- The weakest precondition at what is known against `J`: over the domain of the level, at the
+decoder of what is known, at the mask read from the code `E`. -/
 abbrev Level.wp (E : Mask) (e : Expr) (Q : Val → IProp I B GF) : IProp I B GF :=
-  pwp L.domain (L.claims.dec L.known) ∅ ⊥ (L.mask E) e Q
+  pwp L.domain (L.claims.dec (L.known J)) J ⊥ (L.mask E) e Q
 
 /-- **The plain weakest precondition at what is known** of a claim of the level: the weakest
 precondition at what is known of its expression, at its mask, with its postcondition read at
 what is known. -/
 abbrev Level.plainWp (c : Cl) : IProp I B GF :=
-  L.wp c.mask c.expr (fun v => L.eval L.known (c.post v))
+  L.wp J c.mask c.expr (fun v => L.eval (L.known J) (c.post v))
+
+variable {J}
+
+/-- What is known is a global knowledge. -/
+theorem Level.global_known : L.Global J (L.known J) := Claims.global_known
 
 /-- **A known claim runs**: it gives its plain weakest precondition at what is known. This is
 `Claims.known_pwp` at the claims of the level. -/
-theorem Level.run (c : Cl) : L.known c ⊢ L.plainWp c :=
+theorem Level.run (c : Cl) : L.known J c ⊢ L.plainWp J c :=
   Claims.known_pwp (A := L.claims) (S := L.domain) (c := c)
 
 section Replacement
@@ -382,23 +375,25 @@ variable {s : Polarity Cl} {P : PredK}
 /-- **Withdraw** at a level: a predicate of the knowledge that moves along `s`, at what is known,
 gives itself at the plain weakest preconditions at what is known, given a bridge at every
 negative claim (`Claims.withdraw`). The meaning of a code is such a predicate. -/
-theorem Level.withdraw (hP : Moves s P) (bridge : ∀ c, s.neg c → L.plainWp c ⊢ L.known c) :
-    P L.known ⊢ P L.plainWp :=
+theorem Level.withdraw (hP : Moves s P)
+    (bridge : ∀ c, s.neg c → L.plainWp J c ⊢ L.known J c) : P (L.known J) ⊢ P (L.plainWp J) :=
   Claims.withdraw (A := L.claims) (S := L.domain) hP bridge
 
 /-- **Deposit** at a level: a predicate of the knowledge that moves along `s`, at the plain
 weakest preconditions at what is known, gives itself at what is known, given a bridge at every
 positive claim (`Claims.deposit`). -/
-theorem Level.deposit (hP : Moves s P) (bridge : ∀ c, s.pos c → L.plainWp c ⊢ L.known c) :
-    P L.plainWp ⊢ P L.known :=
+theorem Level.deposit (hP : Moves s P)
+    (bridge : ∀ c, s.pos c → L.plainWp J c ⊢ L.known J c) : P (L.plainWp J) ⊢ P (L.known J) :=
   Claims.deposit (A := L.claims) (S := L.domain) hP bridge
 
 /-- **A predicate with no negative claim is withdrawn with no bridge** (`Claims.positive`). -/
-theorem Level.positive (hP : Moves s P) (h : ∀ c, ¬ s.neg c) : P L.known ⊢ P L.plainWp :=
+theorem Level.positive (hP : Moves s P) (h : ∀ c, ¬ s.neg c) :
+    P (L.known J) ⊢ P (L.plainWp J) :=
   Claims.positive (A := L.claims) (S := L.domain) hP h
 
 /-- **A predicate with no positive claim is deposited with no bridge** (`Claims.negative`). -/
-theorem Level.negative (hP : Moves s P) (h : ∀ c, ¬ s.pos c) : P L.plainWp ⊢ P L.known :=
+theorem Level.negative (hP : Moves s P) (h : ∀ c, ¬ s.pos c) :
+    P (L.plainWp J) ⊢ P (L.known J) :=
   Claims.negative (A := L.claims) (S := L.domain) hP h
 
 end Replacement
@@ -415,30 +410,31 @@ theorem Level.atLevel {s : I} [ProgramRank I B GF State Val s] [hs : RankLe s (R
   state σ := (ProgramRank.fits_stateInterp σ).mono hs.le
   fork v := (ProgramRank.fits_forkPost v).mono hs.le
 
-/-- **Every global knowledge fits at `Rank.succ r`** (`Claims.AtLevel.fits_global`). -/
+/-- **Every global knowledge fits at `Rank.succ r`** (`Claims.AtLevel.fits_global`), against an
+ambient specification that preserves fitting there. -/
 theorem Level.fits_global {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)]
-    {G : Know} (h : L.Global G) : FitsAll (Rank.succ r) G :=
+    [J.FitsAt (Rank.succ r)] {G : Know} (h : L.Global J G) : FitsAll (Rank.succ r) G :=
   L.atLevel.fits_global h
 
 /-- **What is known fits at `Rank.succ r`.** -/
-theorem Level.fits_known {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)] :
-    FitsAll (Rank.succ r) L.known :=
+theorem Level.fits_known {s : I} [ProgramRank I B GF State Val s] [RankLe s (Rank.succ r)]
+    [J.FitsAt (Rank.succ r)] : FitsAll (Rank.succ r) (L.known J) :=
   L.fits_global L.global_known
 
 /-- **The decoder at what is known is stratified**, an instance (`Level.stratified` at
 `Level.fits_known`): rank inference on `L.wp` and on a masked update of the level finds it. -/
 instance Level.stratified_known {s : I} [ProgramRank I B GF State Val s]
-    [RankLe s (Rank.succ r)] : Stratified (L.interp L.known) :=
+    [RankLe s (Rank.succ r)] [J.FitsAt (Rank.succ r)] : Stratified (L.interp (L.known J)) :=
   L.stratified L.fits_known
 
 /-- **A level above extends the world of a level below.** A level `L'` at a higher rank `r'`,
-over the same signature, whose names below `Rank.succ r` are read as the decoder of what is known
-at `L`, extends the world of what is known at `L` (`SubWorld`), at every knowledge `G` of `L'`:
-its domain is larger and its decoder agrees below `Rank.succ r`. -/
-theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val S B GF r') (hr : r < r')
-    (hrest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp L.known s u)
+over the same signature, whose names below `Rank.succ r` are read as the decoder of `L` at the
+knowledge `K`, extends the world of `L` at `K` (`SubWorld`), at every knowledge `G` of `L'`: its
+domain is larger and its decoder agrees below `Rank.succ r`. -/
+theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val S B GF r') (hr : r < r') {K : Know}
+    (hrest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp K s u)
     (G : Claim Mask Expr Val S (Carrier B GF r') → IProp I B GF) :
-    SubWorld L.domain (L.claims.dec L.known) L'.domain (L'.claims.dec G) := by
+    SubWorld L.domain (L.claims.dec K) L'.domain (L'.claims.dec G) := by
   refine subWorld_below_dec (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) ?_
   intro s hs u
   have hne : s ≠ r' := Std.ne_of_lt (Std.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) hr)

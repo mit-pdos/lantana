@@ -111,7 +111,7 @@ theorem sub_full (N : Name → Prop) : NSet.Subset (nspace 0 N) (L.mask full) :=
 open the cell at the global knowledge, exchange, close it with the claim being proved, and run
 the previous occupant through the licence. -/
 theorem exchange_known (l : Loc) :
-    (taskCell L full l).handle NSet.univ ⊢ L.known (unitCall L full (exchange l) ()) := by
+    (taskCell L full l).handle NSet.univ ⊢ L.known ∅ (unitCall L full (exchange l) ()) := by
   refine L.claims.known_fix_pure_step (S := L.domain)
     (c := unitCall L full (exchange l) ()) (e' := hl(xchg(#l, v(&(exchange l))) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hself => ?_
@@ -137,13 +137,13 @@ theorem exchange_known (l : Loc) :
 /-- `exchange l` runs, as a weakest precondition at what is known. -/
 theorem exchange_run (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢
-      L.wp full hl(v(&(exchange l)) #()) (fun _ => iprop(True)) :=
+      L.wp ∅ full hl(v(&(exchange l)) #()) (fun _ => iprop(True)) :=
   (exchange_known L full hfull l).trans (Encoded.execute _ _ _)
 
 omit hfull in
 /-- `λ _, #()` is a known task: after the β-step it returns `#()`, and the postcondition of the
 claim reads as its meaning at the global knowledge (`Encoded.read`). -/
-theorem skip_known : ⊢ L.known (unitCall L full skipV ()) :=
+theorem skip_known : ⊢ L.known ∅ (unitCall L full skipV ()) :=
   L.claims.known_intro_pure_step (S := L.domain) (c := unitCall L full skipV ())
     (e' := hl(#())) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     fun G _ => by
@@ -158,11 +158,11 @@ theorem skip_known : ⊢ L.known (unitCall L full skipV ()) :=
 /-- **Run the occupant of the cell of tasks**, as a weakest precondition at what is known. -/
 theorem run_cell (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢
-      L.wp full hl((!#l) #()) (fun _ => iprop(True)) := by
-  show _ ⊢ pwp L.domain (L.claims.dec L.known) ∅ ⊥ (L.mask full) _ _
+      L.wp ∅ full hl((!#l) #()) (fun _ => iprop(True)) := by
+  show _ ⊢ pwp L.domain (L.claims.dec (L.known ∅)) ∅ ⊥ (L.mask full) _ _
   iintro #H
   hl_bind
-  imod (taskCell L full l).inv_acc L.known (sub_full L full hfull _) $$ H
+  imod (taskCell L full l).inv_acc (L.known ∅) (sub_full L full hfull _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -172,8 +172,8 @@ theorem run_cell (l : Loc) :
     · iexact Hl
     · iexact Hv
   imodintro
-  have call : L.known (unitCall L full v ()) ⊢
-      L.wp full hl(v(&v) #()) (fun _ => iprop(True)) :=
+  have call : L.known ∅ (unitCall L full v ()) ⊢
+      L.wp ∅ full hl(v(&v) #()) (fun _ => iprop(True)) :=
     Encoded.execute _ _ _
   iapply call
   iapply Hv $$ %()
@@ -181,15 +181,15 @@ theorem run_cell (l : Loc) :
 include T in
 /-- **Allocate a cell, exchange once, run the occupant**, as a weakest precondition at what is
 known. -/
-theorem demo_closed : ⊢ L.wp full demo (fun _ => iprop(True)) := by
-  show ⊢ pwp L.domain (L.claims.dec L.known) ∅ ⊥ (L.mask full) demo _
+theorem demo_closed : ⊢ L.wp ∅ full demo (fun _ => iprop(True)) := by
+  show ⊢ pwp L.domain (L.claims.dec (L.known ∅)) ∅ ⊥ (L.mask full) demo _
   unfold demo
   hl_bind
   iapply gwp_alloc
   iintro %l Hl
   hl_pure
   hl_pure
-  imod (taskCell L full l).inv_alloc L.known NSet.infinite_univ $$ [Hl] with #H
+  imod (taskCell L full l).inv_alloc (L.known ∅) NSet.infinite_univ $$ [Hl] with #H
   · iexists skipV
     isplitl [Hl]
     · iexact Hl
@@ -219,9 +219,9 @@ theorem exchange_safe {S : Signature.{1}} {T : TyOps.{0}} {Mask : Type 1} {B : T
     [Connectives L (Ty.El (T := T))] (full : Mask) (hfull : L.mask full = L.domain) :
     Safe := fun es σ hsteps => by
   have h := demo_closed L full hfull
-  change ⊢ pwp L.domain (L.claims.dec L.known) ∅ ⊥ (L.mask full) demo _ at h
+  change ⊢ pwp L.domain (L.claims.dec (L.known ∅)) ∅ ⊥ (L.mask full) demo _ at h
   rw [hfull] at h
-  exact (pwp_adequacy_heap (S := L.domain) (d := L.claims.dec L.known) (φ := fun _ => True) h
+  exact (pwp_adequacy_heap (S := L.domain) (d := L.claims.dec (L.known ∅)) (φ := fun _ => True) h
     es σ hsteps).1
 
 end Formula.Client
