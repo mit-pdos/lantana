@@ -356,7 +356,13 @@ call specification `J`. Write `K c` for the known claim `c`.
 
 The rule of consequence serves a callback handed to a library that asks less than its provider
 proved. Taking the claims of another family serves a lower library whose ambient operations are
-runs of the claims of the family above it.
+runs of the claims of the family above it. `Examples/ProgramLogic/Knowledge/Linking.lean` uses
+both: a lower library is verified once against the specification of a callback, for every token
+(`Knowledge.Linking.lower_known`); with the known claims of the family above as the tokens, each
+call of the callback is a run of one of them (`Knowledge.Linking.callback_le`), so the lower
+claims are known claims above (`Knowledge.Linking.upper_twice`); a client weakens one by
+consequence (`Knowledge.Linking.upper_above`), and with a callback that increments, the program
+is safe from the empty heap (`Knowledge.Linking.twice_safe`).
 
 A callback that stores itself in a cell and runs the previous occupant, which may be itself, is
 proved **once**, with no rank anywhere, against an interface
@@ -743,18 +749,18 @@ A claim returned by a claim is replaced by a second move, after the run
 
 ## 6. What to expect from the code
 
-**Size.** 122 files and about 22,800 lines of Lean 4, with no `sorry` and no axiom beyond
+**Size.** 123 files and about 23,000 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
 `no-step-index/`, builds the package and checks this; it also checks the layering, the
-declarations cited in the documents, and the axioms of the 22 closed theorems and the 50 main
+declarations cited in the documents, and the axioms of the 23 closed theorems and the 50 main
 theorems.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
 | `Model/` | 40 | 6,900 | the logic, the tower, ghost state, knowledge, and the libraries on them. It has no notion of a program. |
-| `ProgramLogic/` | 22 | 5,800 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the formula language above the combination. It is general in the language. |
+| `ProgramLogic/` | 22 | 5,900 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the formula language above the combination. It is general in the language. |
 | `HeapLang/` | 8 | 1,300 | the instance. |
-| `Examples/` | 51 | 8,700 | tests, more than a third of the code. |
+| `Examples/` | 52 | 8,900 | tests, more than a third of the code. |
 
 `NoStepIndex/Theory.lean` imports the theory, in the order of this document.
 
@@ -778,8 +784,8 @@ that holds together with the registry at its start (`Initial`; `pwp_adequacy`,
 world (`Foundations.CallbackFlat.flat_safety`) are two instances. Ownership through a component
 (`Model/Logic/Own.lean`) is in the logic too; the tower only says where each component fits.
 
-**What is important.** The 22 files that the review guide marks ★ carry the design, about
-5,000 lines, a fifth of the package.
+**What is important.** The 23 files that the review guide marks ★ carry the design, about
+5,100 lines, a fifth of the package.
 In reading order:
 
 | File | Lines | Read |
@@ -793,11 +799,12 @@ In reading order:
 | `Model/Combined/Support.lean` | 128 | whole |
 | `ProgramLogic/Judgment/Judgment.lean` | 532 | `gwp`, `gwp_cofix` |
 | `ProgramLogic/Coinduction/GPaco.lean` | 338 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
-| `ProgramLogic/Knowledge/Claims.lean` | 423 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
+| `ProgramLogic/Judgment/Call.lean` | 118 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
+| `ProgramLogic/Knowledge/Claims.lean` | 439 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
 | `ProgramLogic/Combined/AtLevel.lean` | 131 | `Claims.AtLevel.fits_known` |
 | `ProgramLogic/Formula/Formula.lean`, `Code.lean` | 649 | the layer above (§5): `Level.eval`, `Level.reduce`, `Level.read_call`, `Level.fits_eval`, `Level.run`; `Encoded` |
 | `HeapLang/Adequacy.lean` | 87 | `pwp_adequacy_heap`: what a closed theorem says |
-| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 1,166 | each foundation alone, then the two together |
+| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 1,167 | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
 files.
@@ -813,10 +820,10 @@ files.
 - `Model/Inv/`, `Model/InvTower/`: the registry, world satisfaction, masked updates, the names
   below a rank (`below`) and the decoders that fit below it (`DecBelow`), and the flat world
   (`Model/Inv/Flat.lean`). `Model/Heap/`: the heap.
-- `ProgramLogic/Judgment/` beyond the judgment itself: the step functional, call specifications,
-  their union and the rule of a call, the closing of a call specification (`Call.lean`),
-  simulation and monotonicity in the world, adequacy at any world with a registry, and the total
-  judgment. `ProgramLogic/Ranks/`: the judgment over the names below a rank, and its rank.
+- `ProgramLogic/Judgment/` beyond `Judgment.lean` and `Call.lean`: the step functional, call
+  specifications and their union, simulation and monotonicity in the world, adequacy at any world
+  with a registry, and the total judgment. `ProgramLogic/Ranks/`: the judgment over the names
+  below a rank, and its rank.
   `ProgramLogic/Knowledge/ClaimsTotal.lean`: claims of total correctness, closed by a measure.
 - `HeapLang/`: the heap laws, evaluation contexts by instance search, the tactics, and adequacy
   from the empty heap.

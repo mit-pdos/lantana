@@ -133,7 +133,7 @@ theorem callback_le (f : Val) (G : Claim → PROP) :
     callbackSpec (fun n => (upper d E f).known S ∅ (.call n)) E f ≤
       CallSpec.family ((upper d E f).known S ∅) ((upper d E f).runOne G) ∪ ∅ := by
   refine CallSpec.le_trans (fun _ _ _ _ => ?_) CallSpec.le_union_left
-  dsimp only [CallSpec.family, Claims.runOne]
+  rw [Claims.family_runOne_spec]
   iintro ⟨%n, %h, HP, HQ⟩
   obtain ⟨rfl, hE⟩ := h
   iexists Claim.call n

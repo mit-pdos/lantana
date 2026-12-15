@@ -100,14 +100,15 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   state, rank inference. `Examples/ProgramLogic/`: `Basics/` (HeapLang, nested invariants, a limit
   rank, a back edge right after a return), `Foundations/` (one callback that stores itself, proved
   once and closed on each foundation), `Knowledge/` (claims about stored code with no formula
-  language; one family against an ambient call specification), `Formula/` (the formula language
-  and its limits), `Modules/` (libraries verified apart).
+  language; one family against an ambient call specification; a lower library taken into the
+  family of the library above it), `Formula/` (the formula language and its limits), `Modules/`
+  (libraries verified apart).
 - `Theory.lean`: the theory, in the order of the documents; `../NoStepIndex.lean` adds examples.
 
 ## Main theorems
 
 The gate checks the axioms of these 50 theorems, which `scripts/Axioms.lean` lists, and of the
-22 closed theorems, the statements about executions.
+23 closed theorems, the statements about executions.
 
 Ownership through a component and under a name, in `Model/Logic/Own.lean`:
 
@@ -223,6 +224,7 @@ What a user meets, each with its shortest example. Where to start, by what the p
 | A callback that reuses its own invariant | a claim, proved at every global knowledge (`Claims.known_fix_pure_step`) |
 | Stored code that calls an operation implemented later | claims against an ambient call specification, closed by `CallSpec.pwp_close` (item 14) |
 | A callback for a library that asks less than its provider proved | `Claims.known_consequence` (item 14) |
+| A lower library that runs the code of the library above it | `Claims.known_le_known` (item 14) |
 | A library verified at a lower level, reused above | `Level.Above.import_plain` (item 13) |
 | A new connective | a fragment and its algebra, with the proof that its meaning fits (`Formula.Link.conjunctionAlgebra`), codes by `Encoded.node`, the rules of `Moves` that the proof uses |
 | A loop whose back edge follows a return | `gwp_bind_guarded` (item 9) |
@@ -299,7 +301,11 @@ What a user meets, each with its shortest example. Where to start, by what the p
     (`Examples/ProgramLogic/Knowledge/Ambient.lean`). A known claim and a resource give the known
     claim about its expression at a larger mask whose postcondition follows from its own
     (`Claims.known_consequence`; at codes, `Encoded.known_consequence`): a callback handed to a
-    library that asks less than its provider proved.
+    library that asks less than its provider proved. A family verified against an ambient call
+    specification whose calls are runs of the known claims of another family is taken into that
+    family (`Claims.known_le_known`): a lower library that runs the code of the library above it.
+    `Knowledge.Linking.twice_safe` (`Examples/ProgramLogic/Knowledge/Linking.lean`) uses both
+    rules.
 15. **Patterns for libraries.** A proof against an interface realized on both foundations
     (`Foundations.Callback.Layout`), contracts as structures of `Prop` (`Modules.Registration`),
     the accessor of a lock (`QueueLibrary.Lock.Access`). `Modules.QueueLink.jobs`, a link.
@@ -327,9 +333,8 @@ What a user meets, each with its shortest example. Where to start, by what the p
 Not done:
 
 - No example uses `Claims.Global.negative`, `Claims.rel_withdraw`, `Claims.rel_deposit`,
-  `Level.negative`, `Claims.known_consequence`, `Claims.known_le_known`, `Claims.tknown_fix` or
-  `invAt_alloc_dep`, and none simulates along an adjunction other than the identity (`gwp_sim`,
-  `Lattice.gpaco_sim`, `Lattice.gpaco_bot_sim`).
+  `Level.negative`, `Claims.tknown_fix` or `invAt_alloc_dep`, and none simulates along an
+  adjunction other than the identity (`gwp_sim`, `Lattice.gpaco_sim`, `Lattice.gpaco_bot_sim`).
 - A claim of codes is introduced at the global knowledges, where its postcondition is read by a
   rewrite that the user does (`Encoded.read`); its run at what is known (`Encoded.execute`) and
   its rule of consequence (`Encoded.known_consequence`) read it for the user.
