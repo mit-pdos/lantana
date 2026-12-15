@@ -400,13 +400,13 @@ section AutoStep
 
 open Lean Elab Tactic Meta
 
-/-- The parsed proof-mode goal `lWP⟨r, g⟩ e @ s; i; E {{ Φ }}`, its thread `i` and its expression
-`e`. -/
+/-- The parsed proof-mode goal `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, its thread `i` and its
+expression `e`. -/
 meta def lwpGoal? (goal : Expr) : MetaM (Option (IrisGoal × Expr × Expr)) := do
   let some ig := parseIrisGoal? (← instantiateMVars goal) | return none
   let g := ig.goal.consumeMData
-  unless g.isAppOfArity ``Lwp.lwp 14 do return none
-  return some (ig, g.getArg! 10, g.getArg! 12)
+  unless g.isAppOfArity ``Lwp.lwp 16 do return none
+  return some (ig, g.getArg! 12, g.getArg! 14)
 
 /-- `a` and `b` are equal up to reducible unfolding (no metavariable is assigned). -/
 meta def eqReducible (a b : Expr) : MetaM Bool :=

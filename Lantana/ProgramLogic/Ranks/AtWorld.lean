@@ -12,10 +12,9 @@ public import Lantana.BaseLogic.Ranks.AtWorld
 
 The classes of the history, the registry, the temporal layer and the judgment at a world `GF`
 (`TemporalGS Expr State Event GF`, `StateInterp Expr State Event GF`,
-`LantanaGS Expr State Event Val GF`, …), and the coinduction hypotheses, interfaces and call
-specifications at a world (`lwp.Hyp Expr Val GF`, `lwp.Iface`, `lwp.CallSpec`), each the form at
-a world of the general one (`TemporalGS_gen`, `lwp.Hyp_gen`, …); the registry's cameras are
-found at a closed world. -/
+`LantanaGS Expr State Event Val GF`, …), and the coinduction hypotheses and call specifications
+at a world (`lwp.Hyp Expr Val GF`, `lwp.CallSpec`), each the form at a world of the general one
+(`TemporalGS_gen`, `lwp.Hyp_gen`, …); the registry's cameras are found at a closed world. -/
 
 @[expose] public section
 
@@ -58,12 +57,9 @@ abbrev LantanaGS (Expr State Event Val : Type) (GF : WorldSig.{u})
 /-- Coinduction hypotheses, at a world. -/
 abbrev lwp.Hyp (Expr Val : Type) (GF : WorldSig.{u}) := lwp.Hyp_gen Expr Val (IProp GF)
 
-/-- Interfaces, at a world. -/
-abbrev lwp.Iface (Expr Val : Type) (GF : WorldSig.{u}) := lwp.Iface_gen Expr Val (IProp GF)
-
 /-- Call specifications, at a world. -/
 abbrev lwp.CallSpec (Expr Val : Type) (GF : WorldSig.{u}) [ToVal Expr Val] :=
-  lwp.CallSpec_gen.{v} Expr Val (IProp GF)
+  lwp.CallSpec_gen Expr Val (IProp GF)
 
 end Lantana
 
