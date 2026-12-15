@@ -11,8 +11,9 @@ precondition in the domain, the decoder, the interface, the hypotheses and the m
 (`Lattice.gpaco_le_gpaco`), and its forms for the extensions of worlds (`SubWorld`,
 `Model/Inv/WorldOrder.lean`): to every larger world, interface and mask, at every hypothesis
 (`pwp_weaken`, `pwp_weaken_wand`). At the empty hypotheses the weakest precondition is `gpaco` at
-the least hypotheses (`pwp_bot_eq_gpaco`), the form in which a consistent knowledge closes its
-licence (`Claims.Consistent.pwp_close`). -/
+the least hypotheses (`pwp_bot_eq_gpaco`), the form in which a call specification is closed
+(`CallSpec.pwp_close`, `ProgramLogic/Judgment/Call.lean`); the closing of the licence of a
+consistent knowledge is an instance of it (`Claims.Consistent.pwp_close`). -/
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL

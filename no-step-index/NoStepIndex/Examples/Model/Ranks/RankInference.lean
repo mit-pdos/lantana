@@ -1,4 +1,5 @@
 import NoStepIndex.Model.Tower.HasRank
+import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Rank inference
 
@@ -14,7 +15,8 @@ ghost state of a rank is any element of `GF` at the carrier of that rank: owners
 * A body whose rank depends on the bound variable is not ranked: it needs a manual instance (at
   the limit rank `ω`), after which it is used freely inside larger formulas.
 * Storing at a rank `u` needs the comparison `r ≤ u` with the rank found: `decide` on `Nat`, the
-  order laws on the ordinals. A connective defined by `def` needs an instance of its own. -/
+  order laws on the ordinals. A connective defined by `def` needs an instance of its own.
+* An invariant handle at a label of rank `r` is ranked `Rank.succ r` and does not fit at `r`. -/
 
 noncomputable section
 
@@ -115,6 +117,12 @@ example (b : B) : HasRank (iprop(Pred.ownM (World.base b) ∗ emp) : IProp Nat B
   have : HasRank (Pred.ownM (World.base b) : IProp Nat B GF) 7 :=
     HasRank.mono (P := Pred.ownM (World.base b)) (Nat.zero_le 7)
   exact inferInstance
+
+/-- An invariant handle at a label of rank `r` is ranked `Rank.succ r`, and does not fit at `r`
+(`not_fits_invAt`, for a nonempty namespace). -/
+example {U : Type → Type} [InvIn GF U] {N : Name → Prop} (hN : ∃ i, N i) (r : Nat)
+    (x : LabelAt B GF U r) : Fits (Rank.succ r) (invAt N r x) ∧ ¬Fits r (invAt N r x) :=
+  ⟨HasRank.fits, not_fits_invAt hN⟩
 
 end Nat
 

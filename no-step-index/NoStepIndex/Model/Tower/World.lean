@@ -25,7 +25,8 @@ instance search when `B` and every `GF X` are. The maps between them:
 * `glue r h w` takes the base and the ranks below `r` from `h`, the other ranks from `w`;
 
 and the point elements `World.point r a`, `World.ghost f` and `World.base b`. Their laws relate
-them to composition, the core, validity and the order `≼ₒ`. -/
+them to composition, the core, validity and the order `≼ₒ`; those of `World.base b` are the laws
+of the component of the base (`Component.base`, `Model/Ghost/Base.lean`). -/
 
 noncomputable section
 
@@ -354,23 +355,6 @@ theorem proj_point_of_not_lt (hr : ¬r < r') (a : GF (Carrier B GF r)) :
 
 /-- The world with base `b` and no ghost state. -/
 def base (b : B) : World I B GF := (b, unit)
-
-variable {b : B}
-
-/-- Base worlds compose as their bases do. -/
-theorem base_op (b₁ b₂ : B) : (base b₁ • base b₂ : World I B GF) = base (b₁ • b₂) :=
-  Prod.ext rfl ORA.unit_left_id
-
-theorem base_unit : (base unit : World I B GF) = unit := rfl
-
-theorem base_core (b : B) : core (base b : World I B GF) = base (core b) := by
-  rw [core_eq]
-  refine Prod.ext rfl (funext fun r => ?_)
-  exact (core_unit : core (unit : GF (Carrier B GF r)) = unit)
-
-/-- A base world is valid exactly when its base is. -/
-theorem base_valid_iff : ✓ (base b : World I B GF) ↔ ✓ b :=
-  ⟨fun hv => hv.1, fun hb => ⟨hb, ORA.unit_valid⟩⟩
 
 end World
 
