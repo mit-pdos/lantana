@@ -30,11 +30,13 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackFlat
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
 import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
 -- Knowledge: claims stored in invariants of their own rank, claims with a result, total claims,
--- replacement at one claim, claims against an ambient call specification and its closing
+-- replacement at one claim, claims against an ambient call specification and its closing, a lower
+-- library that runs the code of the library above it
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
 import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+import NoStepIndex.Examples.ProgramLogic.Knowledge.Linking
 -- Formula: the world of the examples, a client at an abstract signature and its link at a second
 -- assembly, the factorial, positions and replacement of codes, the level above, and the limits
 import NoStepIndex.Examples.ProgramLogic.Formula.World
