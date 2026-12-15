@@ -21,7 +21,7 @@ proved with the gas tactics against the specification `lockSpec` of
 * `main_specX`: the main thread against `lockSpec ∪ J`, with the funds of
   `TicketLock2Client.Budgeted.main_spec`; the fork is paid by the gas (`gas_fuel`). It lends the
   worker the handle and the level (`TicketLock2.lock_config_persist`), both persistent.
-* `main_spec`: closed (`lockSpec_close`, at `J = ∅`).
+* `main_spec`: closed (`lockSpec_implemented`, at `J = ∅`).
 * `main_pre`, `contendedClient_adequacy`, `contendedClient_safety_adequacy`,
   `contendedClient_liveness_safety`: as `TicketLock2Client.Budgeted`'s, whose `mainDepth`,
   `mainLayer`, `mainRes` and `guar_mainRes` they use. The closed statements are those of
@@ -41,7 +41,7 @@ open Lantana.HeapLang.Examples.TicketLock2Client.Budgeted (mainDepth mainLayer m
   mainRes_hasRank guar_mainRes)
 open Lantana.HeapLang.Examples.TicketLock2IfaceContended (main worker tp0)
 open Lantana.HeapLang.Examples.TicketLock2Iface.Budgeted (acquireSpec releaseSpec lockSpec
-  init_specX acquire_specX release_specX lockSpec_close)
+  init_specX acquire_specX release_specX lockSpec_implemented)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The specification -/
@@ -221,7 +221,7 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
       l{{{ (r : Val), RET r; threadExpr i [] hl(v(&r)) ∗ ⌜r = v42⌝ ∗
         lwp.liftTerm i (fun _ _ => iprop(True)) r }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lockSpec_close (J := ∅)
+  iapply lockSpec_implemented
   iapply main_specX L h i kr kc $$ Hpre HΦ
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty

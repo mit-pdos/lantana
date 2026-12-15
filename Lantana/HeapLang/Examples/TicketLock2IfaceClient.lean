@@ -17,7 +17,7 @@ specification `lockSpec μi μa μr` of `TicketLock2Iface.lean` and closed.
   operations and every `J`, calling the lock's triples (`init_specX`, `acquire_specX`,
   `release_specX`). The blocking call is `acquire`: the caller hands its obligations `{kr}` and
   their fuel at `aleph` to the operation and gets them back with the unlock obligation `κu`.
-* `main_spec`: closed (`lockSpec_close`, at `J = ∅`).
+* `main_spec`: closed (`lockSpec_implemented`, at `J = ∅`).
 * `main_pre`, `ticketLockClient_adequacy`, `ticketLockClient_safety_adequacy`,
   `ticketLockClient_liveness_safety`: from this `main_spec`. These five statements are
   `TicketLock2Client`'s (the examples at the end), as are `mainRes`, `gMain`, `clientSpec`,
@@ -32,7 +32,7 @@ open Lantana.HeapLang.Examples.TicketLock2 (TicketLock2G TicketLockName isFairLo
 open Lantana.HeapLang.Examples.TicketLock2Client (main v42 returnN lockN someFairLock mainRes
   mainRes_hasRank mainPost clientSpec gMain gMain_external_subset guar_mainRes tp0 σ0)
 open Lantana.HeapLang.Examples.TicketLock2Iface (lockSpec init_specX acquire_specX release_specX
-  lockSpec_close)
+  lockSpec_implemented)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-! ## The specification -/
@@ -156,10 +156,10 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
         hl(v(&main) #()) @ i
       l{{{ (w : Val), RET w; threadExpr i [] hl(v(&w)) ∗ ⌜w = v42⌝ ∗
         lwp.liftTerm i (fun _ _ => iprop(True)) w }}} := by
-  obtain ⟨μi, μa, μr, hlock⟩ := lockSpec_close (GF := GF)
+  obtain ⟨μi, μa, μr, hlock⟩ := lockSpec_implemented (GF := GF)
   refine ⟨100 + μi + μa + μr, fun i kr kc => ?_⟩
   iintro %Φ !> Hpre HΦ
-  iapply hlock (J := ∅)
+  iapply hlock
   iapply main_specX μi μa μr i kr kc $$ Hpre HΦ
 
 /-- From the main thread's token, its running handle, its empty set of children and its empty

@@ -17,7 +17,16 @@ call `C` again. Then two specifications that call each other (`lwp_close_union`)
 tokens (`lwp_close_family`), an implementation that holds a persistent frame `R`
 (`lwp_close_frame`, by `Lattice.gpaco_bot_sim` along `R ∗ ·`, when the calls of `J` keep `R`:
 `lwp.CallSpec_gen.Frames`), and specifications given by triples implemented by plain triples
-(`lwp_close_triples`, `lwp_close_triples_frame`). -/
+(`lwp_close_triples`, `lwp_close_triples_frame`).
+
+A library states that it implements its specification `C` by `C.Implemented s` (client code
+against `C ∪ J` is client code against `J`, for every `J`), or by `C.ImplementedBy s R` when the
+implementation holds a persistent handle `R X` at a family `X` of client code. Both are built from
+plain triples (`Implemented.triples`, `ImplementedBy.triples`) and unions, and used through a
+`Sub` instance (`Implemented.close`, `Implemented.close_empty`, and the same for `ImplementedBy`).
+When an implementation runs client code against `C ∪ J` itself (a callback, a call of `C`), the
+lemmas `lwp_close_guarded`, `lwp_close_frame`, `lwp_close_union` and `lwp_close_family` remain the
+tools. -/
 
 @[expose] public noncomputable section
 
@@ -471,6 +480,112 @@ theorem lwp_close_triples_frame [Persistent R] (hJ : J.Frames R) {A : Type _}
     · iexact Hpre
 
 end close
+
+/-! ## Implemented specifications -/
+
+section implemented
+
+variable {s : Stuckness} {C C₁ C₂ J J' : CallSpec_gen Expr Val PROP} {i : ThreadId} {E : CoPset}
+  {e : Expr} {Φ : Val → PROP}
+
+/-- `C` is implemented: client code against `C` and any `J` is client code against `J`. Reducible,
+so that `iapply h` closes a goal at `J` into client code against `C ∪ J`. -/
+@[reducible] def Implemented (s : Stuckness) (C : CallSpec_gen Expr Val PROP) : Prop :=
+  ∀ (J : CallSpec_gen Expr Val PROP) (i : ThreadId) (E : CoPset) (e : Expr) (Φ : Val → PROP),
+    lWP[C ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }}
+
+namespace Implemented
+
+/-- Client code against any `J'` contained in `C ∪ J` is client code against `J`. -/
+theorem close (h : C.Implemented s) [hJ' : J'.Sub (C ∪ J)] :
+    lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
+  (lwp_mono_iface hJ'.le).trans (h J i E e Φ)
+
+/-- Client code against any `J'` contained in `C` is a plain `lWP`. -/
+theorem close_empty (h : C.Implemented s) [hJ' : J'.Sub C] :
+    lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ Φ }} :=
+  (lwp_mono_iface (le_trans hJ'.le le_union_left)).trans (h ∅ i E e Φ)
+
+theorem empty : (∅ : CallSpec_gen Expr Val PROP).Implemented s :=
+  fun J _ _ _ _ => lwp_mono_iface (union_le (empty_le J) (le_refl J))
+
+theorem union (h₁ : C₁.Implemented s) (h₂ : C₂.Implemented s) : (C₁ ∪ C₂).Implemented s :=
+  fun J i E e Φ => (h₁.close (J := C₂ ∪ J)).trans (h₂ J i E e Φ)
+
+/-- A specification given by triples, each implemented by a plain triple for every family of
+weakest preconditions. -/
+theorem triples {A : Type _} {pre : Hyp_gen Expr Val PROP → A → ThreadId → PROP}
+    {call : A → Expr} {M : A → CoPset} {post : A → ThreadId → Val → PROP}
+    {hpre : ∀ ⦃W W' : Hyp_gen Expr Val PROP⦄, (∀ a, W a ⊢ W' a) → ∀ a i, pre W a i ⊢ pre W' a i}
+    (himpl : ∀ W a i, pre W a i ⊢ lWP (call a) @ s ; i ; (M a) {{ v, post a i v }}) :
+    (CallSpec_gen.triples pre call M post hpre).Implemented s :=
+  fun _ _ _ _ _ => lwp_close_triples fun a i => (himpl _ a i).trans lwp_of_empty
+
+end Implemented
+
+/-- `C` is implemented by code that holds `R X`, for every family `X` that contains the client
+code: client code against `C` and any `J` that keeps `R X` is client code against `J`. `R X` is the
+persistent handle of the implementation, at the family of the code it stores (a constant when it
+stores none). -/
+def ImplementedBy (s : Stuckness) (R : Hyp_gen Expr Val PROP → PROP)
+    (C : CallSpec_gen Expr Val PROP) : Prop :=
+  ∀ (J : CallSpec_gen Expr Val PROP) (X : Hyp_gen Expr Val PROP), lwp.client s (C ∪ J) ≤ X →
+    J.Frames (R X) → ∀ (i : ThreadId) (E : CoPset) (e : Expr) (Φ : Val → PROP),
+      R X ∗ lWP[C ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }}
+
+namespace ImplementedBy
+
+variable {R : Hyp_gen Expr Val PROP → PROP}
+
+/-- With the handle at client code against `C ∪ J`, client code against any `J'` contained in
+`C ∪ J` is client code against `J`, if `J` keeps the handle. -/
+theorem close (h : C.ImplementedBy s R) (hJ : J.Frames (R (lwp.client s (C ∪ J))))
+    [hJ' : J'.Sub (C ∪ J)] :
+    R (lwp.client s (C ∪ J)) ∗ lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
+  (sep_mono_right (lwp_mono_iface hJ'.le)).trans (h J _ (Lattice.le_refl _) hJ i E e Φ)
+
+/-- With the handle at client code against `C`, client code against any `J'` contained in `C` is
+a plain `lWP`. -/
+theorem close_empty [BIAffine PROP] (h : C.ImplementedBy s R) [hJ' : J'.Sub C] :
+    R (lwp.client s C) ∗ lWP[J'] e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E {{ Φ }} :=
+  (sep_mono_right (lwp_mono_iface (le_trans hJ'.le le_union_left))).trans
+    (h ∅ _ (fun _ => lwp_mono_iface (union_le (le_refl C) (empty_le C))) Frames.empty i E e Φ)
+
+/-- The union of two specifications implemented with the same handle, if the second keeps it. -/
+theorem union [∀ X, Persistent (R X)] (h₁ : C₁.ImplementedBy s R) (h₂ : C₂.ImplementedBy s R)
+    (hC₂ : ∀ X, C₂.Frames (R X)) : (C₁ ∪ C₂).ImplementedBy s R := by
+  intro J X hX hJ i E e Φ
+  have h₁₂ : C₁ ∪ C₂ ∪ J ≤ C₁ ∪ (C₂ ∪ J) := Sub.le
+  have hX₁ : lwp.client s (C₁ ∪ (C₂ ∪ J)) ≤ X :=
+    Lattice.le_trans (fun _ => lwp_mono_iface (Sub.le : C₁ ∪ (C₂ ∪ J) ≤ C₁ ∪ C₂ ∪ J)) hX
+  have hX₂ : lwp.client s (C₂ ∪ J) ≤ X :=
+    Lattice.le_trans (fun _ => lwp_mono_iface (Sub.le : C₂ ∪ J ≤ C₁ ∪ C₂ ∪ J)) hX
+  iintro ⟨#HR, H⟩
+  iapply h₂ J X hX₂ hJ
+  iframe HR
+  iapply h₁ (C₂ ∪ J) X hX₁ ((hC₂ X).union hJ)
+  iframe HR
+  iapply lwp_mono_iface h₁₂ $$ H
+
+/-- A specification given by triples, each implemented with the handle by a plain triple for
+every family of weakest preconditions. -/
+theorem triples [∀ X, Persistent (R X)] {A : Type _}
+    {pre : Hyp_gen Expr Val PROP → A → ThreadId → PROP} {call : A → Expr} {M : A → CoPset}
+    {post : A → ThreadId → Val → PROP}
+    {hpre : ∀ ⦃W W' : Hyp_gen Expr Val PROP⦄, (∀ a, W a ⊢ W' a) → ∀ a i, pre W a i ⊢ pre W' a i}
+    (himpl : ∀ W a i, R W ∗ pre W a i ⊢ lWP (call a) @ s ; i ; (M a) {{ v, post a i v }}) :
+    (CallSpec_gen.triples pre call M post hpre).ImplementedBy s R :=
+  fun _ X hX hJ _ _ _ _ => lwp_close_triples_frame hJ fun a i =>
+    (sep_mono_right (hpre hX a i)).trans ((himpl X a i).trans lwp_of_empty)
+
+end ImplementedBy
+
+/-- An implemented specification is implemented with any handle. -/
+theorem Implemented.implementedBy [BIAffine PROP] {R : Hyp_gen Expr Val PROP → PROP}
+    (h : C.Implemented s) : C.ImplementedBy s R :=
+  fun J _ _ _ i E e Φ => sep_elim_right.trans (h J i E e Φ)
+
+end implemented
 
 end lwp.CallSpec_gen
 
