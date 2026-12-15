@@ -128,13 +128,22 @@ def runSpec (G : C → PROP) : CallSpec PROP Nm Expr Val :=
   CallSpec.family G (A.runOne G)
 
 omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
+/-- A family of runs at the knowledge `G`, unfolded: a call of the family over the tokens `K`,
+from the token `K c` of some claim `c`, is a run of `c`. -/
+theorem family_runOne_spec {K G : C → PROP} {W : NSet Nm × Expr × (Val → PROP) → PROP}
+    {E : NSet Nm} {e : Expr} {Q : Val → PROP} :
+    (CallSpec.family K (A.runOne G)).spec W E e Q = iprop(∃ c, K c ∗ ⌜A.expr c = e ∧
+      NSet.Subset (A.mask c) E ∧ toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
+  rfl
+
+omit [BIUpdate PROP] [Registry PROP Nm K] [ProgramG PROP State Val] in
 /-- The call specification "run a claim", unfolded: a call of the family, from the token `G c`
-of some claim `c`, is a run of `c`. -/
+of some claim `c`, is a run of `c` (`family_runOne_spec` at the tokens `G`). -/
 theorem runSpec_spec {G : C → PROP} {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm}
     {e : Expr} {Q : Val → PROP} :
     (A.runSpec G).spec W E e Q = iprop(∃ c, G c ∗ ⌜A.expr c = e ∧ NSet.Subset (A.mask c) E ∧
       toVal e = none⌝ ∗ ∀ v, A.post G c v -∗ Q v) :=
-  rfl
+  A.family_runOne_spec
 
 /-- The call specification of the judgment relative to the knowledge `G`: the licence of `G`
 joined with the ambient call specification `J`. -/
