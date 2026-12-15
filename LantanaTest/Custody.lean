@@ -166,8 +166,7 @@ theorem create (m : Nat) (K : OblIds) (ℓ : Layer) :
 /-- Custody at a call specification: a thread whose program runs against the call specification
 `J` creates the obligation in the same way (`lwp_stateInterp_mupd` at `lWP[J]`), and then calls
 `J` (`lwp_call`), whose continuation is client code against `J`. -/
-theorem create_call {J : lwp.CallSpec_gen Exp Unit (IProp GF)} (m : Nat) (K : OblIds)
-    (ℓ : Layer) :
+theorem create_call {J : lwp.CallSpec Exp Unit GF} (m : Nat) (K : OblIds) (ℓ : Layer) :
     thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
         Wit.layer k ℓ -∗ J.call (lwp.client Stuckness.NotStuck J) (i, E, Exp.work m, Φ)) -∗
       lWP[J] (Exp.work m) @ i; E {{ Φ }} := by
