@@ -254,7 +254,8 @@ theorem union_call [BIAffine PROP] (a : Internal.Args) :
 
 /-- A call in the empty context. -/
 theorem call_intro [BIAffine PROP] :
-    C.spec W i E e (fun v => W (i, E, ((v : Val) : Expr), Φ)) ⊢ C.call (Ectx := Ectx) W (i, E, e, Φ) := by
+    C.spec W i E e (fun v => W (i, E, ((v : Val) : Expr), Φ)) ⊢
+      C.call (Ectx := Ectx) W (i, E, e, Φ) := by
   rw [call_eq]
   have hW : (fun v : Val => W (i, E, fill (EvContextOps.empty : Ectx) ((v : Val) : Expr), Φ)) =
       fun v => W (i, E, ((v : Val) : Expr), Φ) :=
@@ -267,7 +268,8 @@ theorem call_intro [BIAffine PROP] :
   · rw [hW]
     iexact H
 
-theorem call_not_value [BIAffine PROP] (he : toVal e ≠ none) : C.call (Ectx := Ectx) W (i, E, e, Φ) ⊢ False := by
+theorem call_not_value [BIAffine PROP] (he : toVal e ≠ none) :
+    C.call (Ectx := Ectx) W (i, E, e, Φ) ⊢ False := by
   rw [call_eq]
   iintro ⟨%K, %e', %h, H⟩
   obtain ⟨hK, rfl⟩ := h
@@ -277,7 +279,8 @@ theorem call_not_value [BIAffine PROP] (he : toVal e ≠ none) : C.call (Ectx :=
 /-- A call under an evaluation context `K`, at a larger mask, with a frame `F`, into a larger
 family (`hmono`), when each continuation with the frame is carried to the continuation in the
 context (`hW`). -/
-theorem call_bind [BIAffine PROP] (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)] {F : PROP}
+theorem call_bind [BIAffine PROP] (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)]
+    {F : PROP}
     (hE : E' ⊆ E) (hW : ∀ e₂, W (i, E', e₂, Ψ) ∗ F ⊢ W' (i, E, fill K e₂, Φ))
     (hmono : ∀ a, W a ⊢ W' a) :
     C.call W (i, E', e, Ψ) ∗ F ⊢ C.call W' (i, E, fill K e, Φ) := by

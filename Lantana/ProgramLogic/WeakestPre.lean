@@ -194,6 +194,35 @@ theorem lwp.pre_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂)
       exact Stuckness.maybeReducible_mono hs hred
     iexact H
 
+/-- A step at the mask `E'` is a step at a larger mask `E`: the names of `E` outside `E'` are
+closed around it. -/
+theorem lwp.step_mask_mono {s : Stuckness} {i : ThreadId} {E' E : CoPset} {e : Expr}
+    (hE : E' ⊆ E) {ν : Expr → Nat → List Expr → PROP} :
+    lwp.step s i E' e ν ⊢ lwp.step s i E e ν := by
+  unfold lwp.step
+  iintro H %K %h %n %σ₁ %tp %hK %hi Hσ
+  imod fupd_mask_subseteq hE with Hclose
+  imod H $$ %K %h %n %σ₁ %tp %hK %hi Hσ with H
+  imodintro
+  imod H with ⟨%hred, H⟩
+  imodintro
+  isplitr
+  · ipureintro
+    exact hred
+  iintro %es %e₂ %σ₂ %efs %hstep
+  ispecialize H $$ %es %e₂ %σ₂ %efs %hstep
+  iapply mprog_wand $$ [Hclose] H
+  iintro H
+  iapply mphys_wand $$ [Hclose] H
+  iintro H
+  iapply mupdBase_wand $$ [Hclose] H
+  iintro H
+  imod H with ⟨Hσ, H⟩
+  imod Hclose
+  imodintro
+  iframe Hσ
+  iexact H
+
 /-- A step under an evaluation context `K`, at a larger mask, whose continuation is carried into the
 context by a wand. -/
 theorem lwp.step_bind (K : Ectx) [hK : Language.Context (fill (Expr := Expr) K)] {s : Stuckness}
@@ -650,7 +679,8 @@ theorem stepAt_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂) (a : Args
 
 /-- A model update in front of one step is absorbed. -/
 theorem mupd_stepAt :
-    (|={E}=>m stepAt (Ectx := Ectx) s J W (i, E, e, Φ)) ⊢ stepAt (Ectx := Ectx) s J W (i, E, e, Φ) := by
+    (|={E}=>m stepAt (Ectx := Ectx) s J W (i, E, e, Φ)) ⊢
+      stepAt (Ectx := Ectx) s J W (i, E, e, Φ) := by
   cases he : toVal e with
   | some v =>
     rw [stepAt_of_toVal_some he]
@@ -820,15 +850,26 @@ instance instLwp : Lwp PROP Expr Val Stuckness ThreadId (lwp.Hyp_gen Expr Val PR
   noSpec := ∅
 
 /-- `lWP[J]⟨r, g⟩` as a family on the arguments of `lWP`: the family that one step continues in
-(`stepAt_lwp`, `lwp_call`). -/
+(`stepAt_lwp`, `lwp_call`). It is `Lattice.gpaco (lwp.stepAt s J) lwp.clo r g` (`judgment_eq`);
+applied to arguments, it unfolds by reduction to the judgment, which the proof mode sees. -/
 abbrev lwp.judgment (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP)
     (r g : lwp.Hyp_gen Expr Val PROP) : lwp.Hyp_gen Expr Val PROP :=
-  Lattice.gpaco (lwp.stepAt s J) lwp.clo r g
+  fun a => lWP[J]⟨r, g⟩ a.2.2.1 @ s ; a.1 ; a.2.1 {{ a.2.2.2 }}
 
-/-- Client code against `J`: the plain `lWP[J]` as a family on the arguments of `lWP`. -/
+/-- Client code against `J`: the plain `lWP[J]` as a family on the arguments of `lWP`, that is
+`lwp.judgment s J ⊥ ⊥` (`client_eq`). -/
 abbrev lwp.client (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) :
     lwp.Hyp_gen Expr Val PROP :=
-  lwp.judgment s J ⊥ ⊥
+  fun a => lWP[J] a.2.2.1 @ s ; a.1 ; a.2.1 {{ a.2.2.2 }}
+
+theorem lwp.judgment_eq (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP)
+    (r g : lwp.Hyp_gen Expr Val PROP) :
+    lwp.judgment s J r g = Lattice.gpaco (lwp.stepAt s J) lwp.clo r g :=
+  rfl
+
+theorem lwp.client_eq (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) :
+    lwp.client s J = lwp.judgment s J ⊥ ⊥ :=
+  rfl
 
 /-! ## The defining equations and coinduction -/
 
@@ -1089,7 +1130,8 @@ theorem lwp_value_mupd' {v : Val} : lWP[J] (v : Expr) @ s; i; E {{ Φ }} ⊣⊢ 
   lwp_value_mupd_of_toVal (Iris.ProgramLogic.ToVal.toVal_coe v)
 
 theorem lwp_strong_mono_mupd (hs : s₁ ≤ s₂) (hE : E₁ ⊆ E₂) :
-    lWP[J]⟨r, g⟩ e @ s₁; i; E₁ {{ Φ }} ⊢ (∀ v, Φ v ={E₂}=∗m Ψ v) -∗ lWP[J]⟨r, g⟩ e @ s₂; i; E₂ {{ Ψ }} :=
+    lWP[J]⟨r, g⟩ e @ s₁; i; E₁ {{ Φ }} ⊢
+      (∀ v, Φ v ={E₂}=∗m Ψ v) -∗ lWP[J]⟨r, g⟩ e @ s₂; i; E₂ {{ Ψ }} :=
   wand_intro <| (sep_mono_left (Lattice.pi_le_iff_entails.1
     (Lattice.gpaco_mono (F := lwp.stepAt s₁ J) (F' := lwp.stepAt s₂ J) (clo := lwp.clo)
       (r := r) (g := g) fun _ => Lattice.pi_le_iff_entails.2 (lwp.stepAt_stuck_mono hs))
@@ -1106,7 +1148,8 @@ theorem lwp_strong_mono (hs : s₁ ≤ s₂) (hE : E₁ ⊆ E₂) :
   iapply fupd_mupd
   iapply HΦ $$ Hv
 
-theorem lwp_mupd : lWP[J]⟨r, g⟩ e @ s; i; E {{ v, |={E}=>m Φ v }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
+theorem lwp_mupd :
+    lWP[J]⟨r, g⟩ e @ s; i; E {{ v, |={E}=>m Φ v }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_strong_mono_mupd (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ H
   iintro %v Hv
@@ -1123,7 +1166,8 @@ theorem lwp_value_mupd_intro_of_toVal {v : Val} (he : toVal e = some v) :
   (BIBase.Entails.of_eq (lwp.pre_of_toVal_some he).symm).trans lwp_step_intro
 
 /-- The introduction direction of `lwp_value_mupd'`, at any hypotheses. -/
-theorem lwp_value_mupd_intro' {v : Val} : (|={E}=>m Φ v) ⊢ lWP[J]⟨r, g⟩ (v : Expr) @ s; i; E {{ Φ }} :=
+theorem lwp_value_mupd_intro' {v : Val} :
+    (|={E}=>m Φ v) ⊢ lWP[J]⟨r, g⟩ (v : Expr) @ s; i; E {{ Φ }} :=
   lwp_value_mupd_intro_of_toVal (Iris.ProgramLogic.ToVal.toVal_coe v)
 
 /-- The introduction direction of `lwp_value_mupd`, at any hypotheses. -/
@@ -1267,7 +1311,8 @@ theorem mupd_lwp_mupd :
 
 /-! ## Derived rules -/
 
-theorem lwp_fupd : lWP[J]⟨r, g⟩ e @ s; i; E {{ v, |={E}=> Φ v }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
+theorem lwp_fupd :
+    lWP[J]⟨r, g⟩ e @ s; i; E {{ v, |={E}=> Φ v }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_strong_mono (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ H
   iintro %v Hv
@@ -1275,7 +1320,8 @@ theorem lwp_fupd : lWP[J]⟨r, g⟩ e @ s; i; E {{ v, |={E}=> Φ v }} ⊢ lWP[J]
 
 /-- For an atomic expression, the masks may change around it; the premise is plain. -/
 theorem lwp_atomic [Language.Atomic ↑s e] :
-    (|={E₁,E₂}=> lWP e @ s; i; E₂ {{ v, |={E₂,E₁}=> Φ v }}) ⊢ lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} := by
+    (|={E₁,E₂}=> lWP e @ s; i; E₂ {{ v, |={E₂,E₁}=> Φ v }}) ⊢
+      lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} := by
   iintro H
   iapply lwp_atomic_mupd
   iapply fupd_mupd
@@ -1438,7 +1484,8 @@ instance (priority := default + 10) elimModalMupdLwp {p io} :
 instance (priority := low) elimModalFupdLwp_wrongMask {p io} :
     ElimModal (PMError "Goal and eliminated modality must have the same mask.
 Use `iapply fupd_lwp; imod (fupd_mask_subseteq E₂)` to adjust the mask of your goal to `E₂`")
-      p io false iprop(|={E₂}=> P) iprop(False) (lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }}) iprop(False) where
+      p io false iprop(|={E₂}=> P) iprop(False) (lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }})
+      iprop(False) where
   elim_modal := nofun
 
 /-- A mask-changing update before an atomic expression: the goal becomes a plain `lWP` at the
