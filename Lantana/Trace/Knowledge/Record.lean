@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Trace.Guarantee
-public import NoStepIndex.Model.Regimes.Strata
+public import NoStepIndex.Model.Knowledge.Strata
 
 /-! # The records as stratified knowledge
 
