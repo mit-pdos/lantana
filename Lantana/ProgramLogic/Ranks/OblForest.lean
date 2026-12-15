@@ -56,7 +56,7 @@ instance Obl.fuel_hasRank (k : OblId) (ℓ : Layer) (μ : Measure) :
   unfold Obl.fuel; infer_instance
 
 instance Obl.inv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
-    {r₁ r₂ r t : GF.I} [HasRank P r₁] [HasRank R r₂] [e : RankEq (Rank.max r₁ r₂) r]
+    {r₁ r₂ r t : GF.I} [HasRank P r₁] [HasRank R r₂] [e : RankEq (max r₁ r₂) r]
     [RankEq (Rank.succ r) t] : HasRank (Obl.inv N k P R) t := by
   obtain ⟨rfl⟩ := e
   unfold Obl.inv; infer_instance

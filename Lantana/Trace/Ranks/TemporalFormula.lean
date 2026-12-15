@@ -75,12 +75,12 @@ canonical properties of its formulas, at the greater of their ranks. -/
 @[irreducible]
 def untilI (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
     [HasRank Q r'] : IProp GF :=
-  untilIGuar (Expr := Expr) (State := State) (Rank.max r r') N k q P Q (TrProp.canon P)
+  untilIGuar (Expr := Expr) (State := State) (max r r') N k q P Q (TrProp.canon P)
     (TrProp.canon Q)
 
 theorem untilI_eq (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF) {r r' : GF.I}
     [HasRank P r] [HasRank Q r'] :
-    untilI N k q P Q = untilIGuar (Expr := Expr) (State := State) (Rank.max r r') N k q P Q
+    untilI N k q P Q = untilIGuar (Expr := Expr) (State := State) (max r r') N k q P Q
       (TrProp.canon P) (TrProp.canon Q) := by
   unfold untilI; rfl
 
@@ -189,13 +189,13 @@ instance untilIGuar_hasRank (s : GF.I) (N : Namespace) (k : OblId) (q : Qp) (P Q
 /-- The formula at the rank of a handle of a content of the greater of the ranks of its
 formulas. -/
 instance untilI_hasRank (N : Namespace) (k : OblId) (q : Qp) (P Q : IProp GF)
-    {r r' m t : GF.I} [HasRank P r] [HasRank Q r'] [e₁ : RankEq (Rank.max r r') m]
+    {r r' m t : GF.I} [HasRank P r] [HasRank Q r'] [e₁ : RankEq (max r r') m]
     [e : RankEq (Rank.succ m) t] :
     HasRank (untilI (Expr := Expr) (State := State) N k q P Q) t := by
   obtain ⟨rfl⟩ := e₁
   obtain ⟨rfl⟩ := e
   rw [untilI_eq]
-  exact ⟨HasRank.fits_of_le (P := untilIGuar (Expr := Expr) (State := State) (Rank.max r r') N k
+  exact ⟨HasRank.fits_of_le (P := untilIGuar (Expr := Expr) (State := State) (max r r') N k
     q P Q (TrProp.canon P) (TrProp.canon Q))
     (Rank.succ_le_of_lt (Rank.lt_of_le_of_lt (Rank.le_max_left r r') (Rank.lt_succ _)))⟩
 

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import NoStepIndex.Model.Tower.RankLe
+public import NoStepIndex.Model.Tower.HasRank
 public import Ordinals.Ordinal.Arith
 
 /-! # The ranks of a world: the ordinals
@@ -14,8 +14,7 @@ the rank order are these (`Rank.zero_eq_zero`, `Rank.succ_eq_add_one`, `Rank.max
 `RankValue a n`, the number of a finite rank, and `RankOffset a b n`, a rank `b` followed by `n`
 successors, are found by instance search: they compute a maximum of numerals
 (`RankEq.max_numeral`), compare ranks (`RankLe.offset`) and decide comparisons (`rank_decide`).
-The instances of `RankEq` and `RankLe` read `0`, `a + 1` and `max a b` as `Rank.zero`,
-`Rank.succ a` and `Rank.max a b`. -/
+The instances of `RankEq` and `RankLe` read `0` and `a + 1` as `Rank.zero` and `Rank.succ a`. -/
 
 @[expose] public noncomputable section
 
@@ -37,12 +36,7 @@ namespace Rank
   (Ordinal.add_one_eq_succ a).symm
 
 /-- The maximum of two ranks is their maximum as ordinals. -/
-@[simp] theorem max_eq_max (a b : Ordinal.{u}) : Rank.max a b = Max.max a b := by
-  by_cases h : a < b
-  · rw [NoStepIndex.Rank.max_of_lt h]
-    exact (Ordinal.max_eq_right (Ordinal.le_of_lt h)).symm
-  · rw [NoStepIndex.Rank.max_of_not_lt h]
-    exact (Ordinal.max_eq_left (Ordinal.not_lt.mp h)).symm
+@[simp] theorem max_eq_max (a b : Ordinal.{u}) : max a b = Max.max a b := rfl
 
 end Rank
 
@@ -50,7 +44,7 @@ end Rank
 
 The operations of the ordinals do not reduce at the transparency of instance search, so
 `RankValue a n` computes the number `n` of a rank `a` built from numerals, `Rank.zero`,
-`Rank.succ`, `+`, `max` and `Rank.max`, as a term of `Nat` that unification evaluates. -/
+`Rank.succ`, `+` and `max`, as a term of `Nat` that unification evaluates. -/
 
 variable {n m : Nat}
 
@@ -92,10 +86,6 @@ instance RankValue.max (a b : Ordinal.{u}) [h : RankValue a n] [h' : RankValue b
   · rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_le hnm), Nat.add_zero]
     exact Ordinal.max_eq_left (Ordinal.ofNat_le_ofNat_iff.mpr (Nat.le_of_not_le hnm))
 
-instance RankValue.rankMax (a b : Ordinal.{u}) [RankValue a n] [RankValue b m] :
-    RankValue (Rank.max a b) (n + (m - n)) :=
-  Rank.max_eq_max a b ▸ RankValue.max a b
-
 theorem RankValue.le_iff {a b : Ordinal.{u}} [h : RankValue a n] [h' : RankValue b m] :
     a ≤ b ↔ n ≤ m := by
   rw [h.eq, h'.eq]
@@ -113,8 +103,8 @@ theorem RankValue.eq_iff {a b : Ordinal.{u}} [h : RankValue a n] [h' : RankValue
 
 /-- Instance search computes a maximum of finite ranks as a numeral. -/
 instance (priority := default + 1) RankEq.max_numeral (a b : Ordinal.{u}) [RankValue a n]
-    [RankValue b m] : RankEq (Rank.max a b) (OfNat.ofNat (n + (m - n))) :=
-  ⟨(RankValue.rankMax a b).eq⟩
+    [RankValue b m] : RankEq (max a b) (OfNat.ofNat (n + (m - n))) :=
+  ⟨(RankValue.max a b).eq⟩
 
 /-! ## A rank above another, by instance search
 
@@ -161,24 +151,24 @@ theorem RankOffset.eq_iff {a b c : Ordinal.{u}} [h : RankOffset a b n] [h' : Ran
 namespace RankEq
 
 instance (priority := high) max_zero_left_ordinal (a : Ordinal.{u}) :
-    RankEq (Rank.max 0 a) a :=
+    RankEq (max 0 a) a :=
   ⟨NoStepIndex.Rank.max_zero_left a⟩
 
 instance (priority := high) max_zero_right_ordinal (a : Ordinal.{u}) :
-    RankEq (Rank.max a 0) a :=
+    RankEq (max a 0) a :=
   ⟨NoStepIndex.Rank.max_zero_right a⟩
 
 instance (priority := high) max_add_one_left (a : Ordinal.{u}) :
-    RankEq (Rank.max (a + 1) a) (a + 1) :=
+    RankEq (max (a + 1) a) (a + 1) :=
   ⟨by
     rw [← Rank.succ_eq_add_one]
-    exact NoStepIndex.Rank.max_of_le (NoStepIndex.Rank.le_succ a)⟩
+    exact (NoStepIndex.RankEq.max_succ_left a).eq⟩
 
 instance (priority := high) max_add_one_right (a : Ordinal.{u}) :
-    RankEq (Rank.max a (a + 1)) (a + 1) :=
+    RankEq (max a (a + 1)) (a + 1) :=
   ⟨by
     rw [← Rank.succ_eq_add_one]
-    exact NoStepIndex.Rank.max_of_lt (NoStepIndex.Rank.lt_succ a)⟩
+    exact (NoStepIndex.RankEq.max_succ_right a).eq⟩
 
 end RankEq
 

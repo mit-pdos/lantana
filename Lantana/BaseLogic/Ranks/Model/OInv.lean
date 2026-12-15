@@ -24,12 +24,12 @@ variable {GF : WorldSig} [OSatGS_gen GF.G]
 namespace OSat
 
 instance variant_hasRank (k : OblId) (q : Qp) (P R : IProp GF) {r₁ r₂ t : GF.I}
-    [HasRank P r₁] [HasRank R r₂] [RankEq (Rank.max r₁ r₂) t] :
+    [HasRank P r₁] [HasRank R r₂] [RankEq (max r₁ r₂) t] :
     HasRank (variant k q P R) t := by
   unfold variant; infer_instance
 
 instance oinv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (q : Qp) (P R : IProp GF)
-    {r₁ r₂ r t : GF.I} [HasRank P r₁] [HasRank R r₂] [e : RankEq (Rank.max r₁ r₂) r]
+    {r₁ r₂ r t : GF.I} [HasRank P r₁] [HasRank R r₂] [e : RankEq (max r₁ r₂) r]
     [RankEq (Rank.succ r) t] : HasRank (oinv N k q P R) t := by
   obtain ⟨rfl⟩ := e
   unfold oinv; infer_instance

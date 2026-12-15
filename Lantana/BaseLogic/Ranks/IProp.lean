@@ -5,8 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Ranks.Ghost.Own
-public import NoStepIndex.Model.Tower.Floor
 public import NoStepIndex.Model.InvTower.Registry
+public import Lantana.BaseLogic.Ranks.Floor
 public import Lantana.BaseLogic.Ranks.OrdinalRank
 
 /-! # The propositions of Lantana
@@ -19,9 +19,11 @@ tower of worlds at that signature (`no-step-index/README.md`), whose base is the
 of the cameras `GF.G` and whose ghost state at each rank is `GF.F`; `ElemG GF A` places
 the camera `A` in the base, so that `iOwn γ a : IProp GF` owns `a : A` at the ghost name `γ`.
 `IPropAt GF r` are the propositions that fit at the rank `r`. The ranks (`Rank`, `HasRank`,
-`Fits`, `RankEq`, `RankLe`, `FitsBelow`) and the floor of a proposition at a rank (`floor`, its
-laws and its proof-mode instances) are exported from `NoStepIndex`, with the lemmas of their
-namespaces. `IProp GF` is a model of the logic (`Lantana/BaseLogic/Ranks/Logic.lean`). -/
+`Fits`, `RankEq`, `RankLe`) and the floor of a proposition at a rank (`floor` and its laws) are
+exported from `NoStepIndex`, with the lemmas of their namespaces; the order lemmas of `Rank`
+that the package leaves to core are restated here. `FitsBelow` and the proof-mode instances of
+the floor are in `Lantana/BaseLogic/Ranks/Floor.lean`. `IProp GF` is a model of the logic
+(`Lantana/BaseLogic/Ranks/Logic.lean`). -/
 
 @[expose] public section
 
@@ -63,7 +65,7 @@ abbrev IPropAt (GF : WorldSig.{u}) (r : GF.I) : Type (u + 1) := {P : IProp GF //
 
 /-! ## The vocabulary of ranks and of the floor -/
 
-export NoStepIndex (Rank HasRank Fits RankEq RankLe FitsBelow)
+export NoStepIndex (Rank HasRank Fits RankEq RankLe)
 
 namespace ElemG
 
@@ -71,19 +73,37 @@ export Ghost.ElemG (ofEq ofLift ofEqLift)
 
 end ElemG
 
-export NoStepIndex (floor fits_floor floor_elim floor_intro floor_of_fits floor_of_fitsBelow
-  floor_mono floor_congr floor_le floor_idem floor_emp floor_pure floor_true floor_and floor_or
-  floor_forall floor_exists floor_sep floor_persistently floor_affinely floor_intuitionistically
-  floor_wand floor_imp floor_iff_exists)
+export NoStepIndex (floor fits_floor floor_elim floor_intro floor_of_fits floor_mono)
 
 namespace Rank
 
-export NoStepIndex.Rank (lt_wf lt_trans lt_trichotomy le_iff_lt_or_eq succ lt_succ succ_le_of_lt
-  zero zero_le lt_irrefl ne_of_lt lt_asymm le_of_lt le_of_eq le_refl le_rfl lt_or_eq_of_le
-  lt_of_lt_of_le lt_of_le_of_lt le_trans le_antisymm not_lt_of_le not_le_of_lt le_or_lt lt_or_le
-  le_total not_lt not_le le_succ lt_succ_iff succ_le_iff max max_of_lt max_of_not_lt max_of_le
-  le_max_left le_max_right max_eq_or max_lt max_le max_lt_iff max_le_iff lt_max_iff
-  max_zero_left max_zero_right max_self max_eq_nat_max)
+export NoStepIndex.Rank (lt_wf succ lt_succ succ_le_of_lt zero zero_le le_succ lt_succ_iff
+  succ_le_iff succ_le_succ_iff max_zero_left max_zero_right)
+
+variable {I : Type _} [NoStepIndex.Rank I] {a b c : I}
+
+theorem le_refl (a : I) : a ≤ a := Std.le_refl a
+
+theorem le_rfl : a ≤ a := Std.le_refl a
+
+theorem lt_or_eq_of_le (h : a ≤ b) : a < b ∨ a = b := Std.le_iff_lt_or_eq.mp h
+
+theorem lt_of_le_of_lt (h₁ : a ≤ b) (h₂ : b < c) : a < c := Std.lt_of_le_of_lt h₁ h₂
+
+theorem succ_lt_succ_iff : succ a < succ b ↔ a < b := lt_succ_iff.trans succ_le_iff
+
+theorem max_of_lt (h : a < b) : max a b = b :=
+  Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (Std.not_le.2 h)
+
+theorem max_of_le (h : b ≤ a) : max a b = a := Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ h
+
+theorem le_max_left (a b : I) : a ≤ max a b := Std.left_le_max
+
+theorem le_max_right (a b : I) : b ≤ max a b := Std.right_le_max
+
+theorem max_lt (ha : a < c) (hb : b < c) : max a b < c :=
+  (Std.max_eq_or (a := a) (b := b)).elim (fun e => by rw [e]; exact ha)
+    (fun e => by rw [e]; exact hb)
 
 end Rank
 
@@ -109,14 +129,8 @@ end RankEq
 
 namespace RankLe
 
-export NoStepIndex.RankLe (le of_lt)
+export NoStepIndex.RankLe (le)
 
 end RankLe
-
-namespace FitsBelow
-
-export NoStepIndex.FitsBelow (fits of_hasRank)
-
-end FitsBelow
 
 end Lantana

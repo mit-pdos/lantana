@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import NoStepIndex.Model.Order.BIFix
+public import NoStepIndex.Model.Order.Lattice
 public import Lantana.BaseLogic.FUpd
 public import Lantana.BaseLogic.Model.ModelHistory
 public import Lantana.BaseLogic.Model.OSat
@@ -148,7 +148,7 @@ theorem mupdPre_mono (n : Nat) {Φ Ψ : PROP → PROP} :
     iframe HM
     iapply H $$ HΦ
 
-theorem mupdPre_monoPred (n : Nat) : Mono (mupdPre (PROP := PROP) n) := by
+theorem mupdPre_monoPred (n : Nat) : Lattice.Monotone (mupdPre (PROP := PROP) n) := by
   intro Φ Ψ h P
   iintro Hpre
   iapply mupdPre_mono n $$ [] Hpre
@@ -156,18 +156,21 @@ theorem mupdPre_monoPred (n : Nat) : Mono (mupdPre (PROP := PROP) n) := by
   iapply h P' $$ HΦ
 
 /-- The base model update `|=[n]=>m P` at position `n`. -/
-def mupd (n : Nat) (P : PROP) : PROP := lfp (mupdPre n) P
+def mupd (n : Nat) (P : PROP) : PROP := Lattice.lfp (mupdPre n) P
 
 theorem mupd_unfold (n : Nat) (P : PROP) :
     mupd n P ⊣⊢ mupdPre n (mupd n) P :=
-  lfp_unfold (mupdPre_monoPred n) P
+  .of_eq (congrFun (Lattice.lfp_unfold (mupdPre_monoPred n)) P)
 
 theorem mupd_ind_strong (n : Nat) (Ψ : PROP → PROP) :
     □ (∀ P, mupdPre n (fun P => iprop(Ψ P ∧ mupd n P)) P -∗ Ψ P) ⊢
       ∀ P, mupd n P -∗ Ψ P := by
   have h : ∀ P, mupd n P ⊢
       □ (∀ P, mupdPre n (fun P => iprop(Ψ P ∧ mupd n P)) P -∗ Ψ P) -∗ Ψ P :=
-    lfp_ind_strong (mupdPre_monoPred n) fun P => by
+    Lattice.lfp_ind_strong (x := fun P => iprop(□ (∀ P, mupdPre n
+      (fun P => iprop(Ψ P ∧ mupd n P)) P -∗ Ψ P) -∗ Ψ P)) (mupdPre_monoPred n) <| by
+      rw [Lattice.pi_inf_eq]
+      intro P
       iintro Hpre #H
       iapply H
       iapply mupdPre_mono n $$ [] Hpre
@@ -184,7 +187,7 @@ theorem mupd_ind_strong (n : Nat) (Ψ : PROP → PROP) :
 theorem mupd_ind (n : Nat) (Ψ : PROP → PROP) :
     □ (∀ P, mupdPre n Ψ P -∗ Ψ P) ⊢ ∀ P, mupd n P -∗ Ψ P := by
   have h : ∀ P, mupd n P ⊢ □ (∀ P, mupdPre n Ψ P -∗ Ψ P) -∗ Ψ P :=
-    lfp_ind fun P => by
+    Lattice.lfp_ind (x := fun P => iprop(□ (∀ P, mupdPre n Ψ P -∗ Ψ P) -∗ Ψ P)) fun P => by
       iintro Hpre #H
       iapply H
       iapply mupdPre_mono n $$ [] Hpre

@@ -29,24 +29,18 @@ variable {G : GSig.{u}} {K : Type v}
 
 /-- A non-deterministic update of the base is a basic update of its ownership. -/
 theorem ownB_updateP {b : GRes G} {P : GRes G → Prop} (h : b ~~>: P) :
-    (ownB b : FlatProp (GRes G) K) ⊢ |==> ∃ b', ⌜P b'⌝ ∗ ownB b' := by
-  have hv := UpdateP.discrete_total.mp h
-  refine (Pred.bupd_ownM_updateP_of_valid (Φ := fun w => ∃ b', w = (b', unit) ∧ P b')
-    fun z hz => ?_).trans (BIUpdate.mono ?_)
-  · obtain ⟨b', hb', hv'⟩ := hv z.1 hz.1
-    exact ⟨(b', unit), ⟨b', rfl, hb'⟩, hv', hz.2⟩
-  · refine exists_elim fun w => pure_elim_left fun ⟨b', e, hb'⟩ => ?_
-    subst e
-    exact exists_intro_trans b' ((and_intro (pure_intro hb') .rfl).trans persistent_and_sep_mp)
+    (ownB b : FlatProp (GRes G) K) ⊢ |==> ∃ b', ⌜P b'⌝ ∗ ownB b' :=
+  (ownOf_updV (UpdateP.discrete_total.mp h)).trans
+    (BIUpdate.mono (exists_mono fun _ => persistent_and_sep_mp))
 
 /-- Ownership of the ghost state of the flat world is ownership of its base. -/
 instance instGhostG : GhostG (FlatProp (GRes G) K) G where
   ownG := ownB
-  ownG_op := ownB_op
-  ownG_valid := ownB_valid
+  ownG_op := ownOf_op
+  ownG_valid := ownOf_valid
   ownG_ord_mono h := Pred.ownM_ord_mono ⟨h, ord_refl _⟩
   ownG_updateP := ownB_updateP
-  ownG_unit := ownB_unit
+  ownG_unit := ownOf_unit.2
   ownG_persistent := inferInstance
 
 /-- The flat world with its registry: a name `i` has the local name `Pos.ofNat i`, and admits
@@ -65,7 +59,7 @@ instance instLogicG : LogicG (FlatProp (GRes G) K) G Nat K where
 initial world holds the pending cells and the enabled tokens beside the ghost resource. -/
 instance instSoundG : SoundG (FlatProp (GRes G) K) where
   fupd_soundness_dec_late hb h :=
-    fupd_soundness_dec_late_of_holds ⟨_, NoStepIndex.Flat.initW_holds hb⟩ h
+    fupd_soundness_dec_late_of_holds (NoStepIndex.Flat.initial_ownB hb) h
 
 end Flat
 
