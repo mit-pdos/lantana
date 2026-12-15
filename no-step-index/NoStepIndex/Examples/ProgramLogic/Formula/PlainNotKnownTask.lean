@@ -130,7 +130,7 @@ theorem not_plain_of_emp (G : Know) : ¬(⊢ claims.plain domain ∅ G (readTask
   intro h
   obtain ⟨e, σ, es, s⟩ := (readCall_pure_step x).safe default
   obtain ⟨_, rfl, rfl, rfl⟩ := (readCall_pure_step x).deterministic s
-  rcases (pwp_adequacy_heap (S := domain) (d := claims.dec G) (φ := fun _ => True) h _ _
+  rcases (pwp_adequacy_heap (S := domain) (φ := fun _ => True) h _ _
     (.single ⟨[], Language.Step.atomic s [] []⟩)).1 _ List.mem_cons_self with hv | hr
   · cases hv
   · exact load_stuck x hr

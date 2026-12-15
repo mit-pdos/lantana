@@ -40,17 +40,11 @@ theorem known_of_cellInv (x : Loc) : cellInv U x ⊢ World.known (readClaim (rea
 
 /-! ## The level above -/
 
-/-- The algebras of the rank `1`: the handles and the connectives. -/
-def algebras1 :
-    (i : Bool) → Algebra Mask Exp Val sig Base GF (Rank.succ (0 : Ordinal.{0})) (sig.part i)
-  | false => handlesAlgebra
-  | true => logicAlgebra El
-
 /-- The level above: the level of the rank `1` above `level` with the ambient call
-specification `J`, made from `algebras1`. -/
+specification `J`, made from the algebras of the rank `1`. -/
 abbrev level1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.FitsAt (Rank.succ 0)] :
     Level Mask Exp Val sig Base GF (Rank.succ (0 : Ordinal.{0})) :=
-  level.above J algebras1 (Rank.lt_succ 0)
+  level.above J (algebrasAt (Rank.succ 0)) (Rank.lt_succ 0)
 
 /-- The connectives are installed at the level above, over the binder codes `Ty TyOps.none`. -/
 instance instConnectivesLevel1 (J : CallSpec Logic (IName Ordinal.{0}) Exp Val)
@@ -69,7 +63,7 @@ abbrev known1 : C1 → Logic := (level1 ∅).known ∅
 
 theorem full_above (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) [J.FitsAt (Rank.succ 0)] :
     (level1 J).mask full = (level1 J).domain :=
-  level.above_mask_eq J algebras1 (Rank.lt_succ 0) rfl
+  level.above_mask_eq J (algebrasAt (Rank.succ 0)) (Rank.lt_succ 0) rfl
 
 /-- The weakest precondition at what is known above, at the full mask. -/
 abbrev wp1 (e : Exp) (Q : Val → Logic) : Logic :=
@@ -168,8 +162,7 @@ theorem main_wp : ⊢ wp1 main ok := by
 theorem main_result (es : List Exp) (σ : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ t ∈ es, NotStuck (t, σ)) ∧ ∀ v, es.head? = some (ofVal v) → Answer v :=
-  pwp_adequacy_heap (S := (level1 ∅).domain) (d := (level1 ∅).claims.dec known1) (φ := Answer)
-    main_wp es σ hsteps
+  pwp_adequacy_heap (S := (level1 ∅).domain) (φ := Answer) main_wp es σ hsteps
 
 end Formula.ImportReader
 end NoStepIndex

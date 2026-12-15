@@ -8,7 +8,7 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 The callback of `Examples/ProgramLogic/Foundations/Callback.lean` in the tower of worlds, where
 stratification meets consistent knowledge (`docs/two-foundations.md` §4). The layout of rank `r`
 has the domain `below (Rank.succ r)`, and its decoder reads the knowledge itself at a cell of
-every rank; at a knowledge that fits at `b` it fits below `b` (`cellDec_decBelow`), so the claims
+every rank; at a knowledge that fits at `b` it fits below `b` (`worldDec_decBelow`), so the claims
 are at the level `Rank.succ r` (`level`), the layout realizes the interface by definition
 (`realizes`), and the program is safe by the proof of the interface (`demo_safe`).
 
@@ -57,7 +57,7 @@ the native labels. -/
 abbrev worldDec (G : Val → Logic B) : (s : Nat) → LabelAt B CellGF (WithNative CellU) s → Logic B :=
   WithNative.extend (cellDec G)
 
-theorem cellDec_decBelow {G : Val → Logic B} {b : Nat} (hG : FitsAll b G) :
+theorem worldDec_decBelow {G : Val → Logic B} {b : Nat} (hG : FitsAll b G) :
     DecBelow (dec (worldDec G)) b :=
   DecBelow.extend_of_fits fun _ _ _ =>
     Fits.exists fun t => (fits_pointsTo _ _ _).sep (hG t).intuitionistically
@@ -76,7 +76,7 @@ abbrev cells : Layout (Logic B) (IName Nat) (Label Nat B CellGF (WithNative Cell
 /-- The claims are at the level `Rank.succ r`: world satisfaction over the names below
 `Rank.succ r` at the decoder of a knowledge that fits there fits (`fits_wsat`). -/
 theorem level : (cells (B := B) r).tasks.AtLevel (Rank.succ r) where
-  wsat _ hG := haveI := cellDec_decBelow hG; fits_wsat
+  wsat _ hG := haveI := worldDec_decBelow hG; fits_wsat
   mask _ := NSet.Subset.refl _
   post _ _ _ _ := fits_true _
   state σ := fits_heapInterp _ (heapOf σ)
@@ -96,8 +96,7 @@ of the interface (`Realizes.demo_closed`). -/
 theorem demo_safe (es : List Exp) (σ : State)
     (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ t ∈ es, NotStuck (t, σ) :=
-  (pwp_adequacy_heap (S := (cells (B := HeapBase Unit) r).domain)
-    (d := (cells r).decode (cells r).task) (φ := fun _ => True)
+  (pwp_adequacy_heap (S := (cells (B := HeapBase Unit) r).domain) (φ := fun _ => True)
     (realizes r).demo_closed es σ hsteps).1
 
 /-! ## What the tower adds -/
@@ -163,7 +162,7 @@ theorem outer_run :
   iapply fupd_gwp
   have inc : NSet.Subset (nspace (Rank.succ r) NSet.univ) (outerDomain r) :=
     nspace_subset_below (Rank.lt_succ _)
-  imod invP_acc (D := taskDec r) (P := package r P t) inc inc $$ H with ⟨⟨HP, #HT⟩, Hclose⟩
+  imod invP_acc (P := package r P t) inc inc $$ H with ⟨⟨HP, #HT⟩, Hclose⟩
   imod Hclose $$ [HP]
   · unfold package
     iframe HP HT

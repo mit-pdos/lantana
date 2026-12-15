@@ -37,8 +37,8 @@ theorem factorial_succ (n : Nat) : factorial (n + 1) = (n + 1) * factorial n := 
 
 variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
-/-- The decoder at the knowledge `G`: the cell `l` holds a value `f` together with the persistent
-claims `(f, n)` for every argument `n`. (An `abbrev`, so that the proof mode sees the
+/-- The interpretation at the knowledge `G`: the cell `l` holds a value `f` together with the
+persistent claims `(f, n)` for every argument `n`. (An `abbrev`, so that the proof mode sees the
 existential.) -/
 abbrev cellDec (G : Val × Nat → TProp I B) : (r : I) → LabelAt B CellGF CellLabel r → TProp I B
   | _, .cell l => iprop(∃ f : Val, l ↦ f ∗ □ ∀ n : Nat, G (f, n))

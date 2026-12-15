@@ -48,7 +48,7 @@ theorem known_call : ⊢ known true := by
   rfl
 
 theorem not_known_unit : ¬(⊢ known false) := fun h =>
-  fupd_soundness (S := domain) (d := claims.dec Formula.World.known) (φ := False)
+  fupd_soundness (S := domain) (φ := False)
     (show ✓ ((HeapCam.auth (heapOf default), unit) : Base) from ⟨HeapCam.auth_valid _, unit_valid⟩)
     (affine.trans (h.trans
       ((Claims.known_pwp (A := family) (c := false) (S := domain) (J := ∅)).trans

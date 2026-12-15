@@ -9,11 +9,11 @@ the native leaf of `emp` and its separating conjunction with itself, have distin
 at every name (`equal_reading_distinct_tags`), so they are not interchangeable under an operation
 that observes the formulas of its children, as the handles do. The code of a handle reads as the
 same handle at every knowledge (`eval_inv_wandCode`), while the code under it does not, and
-allocation owes the meaning of the child (`wandCode_inv_alloc`). Rewriting a goal by the meaning
+allocation owes the meaning of the child (`wandCode_handle_alloc`). Rewriting a goal by the meaning
 of a code is sound; replacing a child under such an operation needs a theorem of its own. The
 result is about registry tags: it does not say that every handle distinguishes every two names.
 
-Main statements: `equal_reading_distinct_tags`, `eval_inv_wandCode`, `wandCode_inv_alloc`. -/
+Main statements: `equal_reading_distinct_tags`, `eval_inv_wandCode`, `wandCode_handle_alloc`. -/
 
 noncomputable section
 
@@ -81,7 +81,7 @@ theorem eval_wandCode_ne (c : Cl) :
 
 /-- Allocation owes the meaning of the child: the invariant of the code of the wand is allocated
 at `G` from `G c -∗ False` (`Encoded.handle_alloc`). -/
-theorem wandCode_inv_alloc (G : Know) (c : Cl) {N : Name → Prop} (hN : NSet.Infinite N)
+theorem wandCode_handle_alloc (G : Know) (c : Cl) {N : Name → Prop} (hN : NSet.Infinite N)
     {E : NSet (IName I)} :
     iprop(G c -∗ False) ⊢ fupd L.domain (L.claims.dec G) E E ((wandCode L c).handle N) :=
   (wandCode L c).handle_alloc G hN

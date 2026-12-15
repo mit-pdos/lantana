@@ -69,13 +69,13 @@ instance instFragmentInHandles : FragmentIn handles sig := ⟨false, rfl⟩
 /-- The connectives are the fragment at the slot `true`. -/
 instance instFragmentInLogic : FragmentIn (logic El) sig := ⟨true, rfl⟩
 
-/-- The algebras of the rank `0`: the handles and the connectives. -/
-def algebras : (i : Bool) → Algebra Mask Exp Val sig Base GF (0 : Ordinal.{0}) (sig.part i)
+/-- The algebras of the rank `r`: the handles and the connectives. -/
+def algebrasAt (r : Ordinal.{0}) : (i : Bool) → Algebra Mask Exp Val sig Base GF r (sig.part i)
   | false => handlesAlgebra
   | true => logicAlgebra El
 
 /-- The level: the ground level of the rank `0`, made from the algebras. -/
-abbrev level : Level Mask Exp Val sig Base GF (0 : Ordinal.{0}) := Level.ground algebras
+abbrev level : Level Mask Exp Val sig Base GF (0 : Ordinal.{0}) := Level.ground (algebrasAt 0)
 
 /-- The handles are installed at the level. -/
 instance instHandlesLevel : Handles level := { instFragmentInHandles with installed := ⟨rfl⟩ }

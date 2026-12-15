@@ -9,10 +9,10 @@ on ranks alone (`docs/two-foundations.md` §5): one mailbox cell per queue, in w
 task and from which `run` takes the waiting task, if any, and calls it. A task is the ownership of
 a job of a closed grammar (`Job`), so the three providers are tasks by definition and no other
 callback is (`Examples/ProgramLogic/Modules/MailboxLimit.lean`). The body of the invariant of a
-mailbox holds resources only, which fit at rank `1`, so its decoder is stratified (`slotDec`).
-This file gives `Start`, `Send` and the providers; `Examples/ProgramLogic/Modules/MailboxRun.lean`
-gives `Poll` and `Call`. `put` drops a task that is still waiting: the contracts are of safety,
-and say nothing of delivery. -/
+mailbox holds resources only, which fit at rank `1`, so the interpretation of its labels is
+stratified (`slotDec`). This file gives `Start`, `Send` and the providers;
+`Examples/ProgramLogic/Modules/MailboxRun.lean` gives `Poll` and `Call`. `put` drops a task that
+is still waiting: the contracts are of safety, and say nothing of delivery. -/
 
 noncomputable section
 

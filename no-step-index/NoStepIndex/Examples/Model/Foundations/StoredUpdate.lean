@@ -122,13 +122,9 @@ proposition of the rank of the invariants that it opens. -/
 theorem fits_update : FitsAll (Rank.succ r) (update r : Claim → SProp I) :=
   fits_known fun _ hG => fits_valid hG
 
-/-- The decoder of the stored updates is stratified. -/
+/-- The interpretation at the stored updates is stratified. -/
 instance stratified_update : Stratified (slotDec r (update r : Claim → SProp I)) :=
   stratified_slotDec fits_update
-
-theorem dec_slot_update :
-    dec (slotDec r (update r)) ⟨r, SlotLabel.slot c⟩ = iprop(tokState ∗ □ update r c) :=
-  slotDec_self
 
 /-! ## The token -/
 

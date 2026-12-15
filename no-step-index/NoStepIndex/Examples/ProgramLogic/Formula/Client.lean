@@ -174,8 +174,7 @@ theorem exchange_safe {S : Signature.{1}} {T : TyOps.{0}} {Mask : Type 1} {B : T
     Safe := fun es σ hsteps => by
   have h := demo_closed L full hfull
   rw [Level.wp_eq, hfull] at h
-  exact (pwp_adequacy_heap (S := L.domain) (d := L.claims.dec (L.known ∅)) (φ := fun _ => True) h
-    es σ hsteps).1
+  exact (pwp_adequacy_heap (S := L.domain) (φ := fun _ => True) h es σ hsteps).1
 
 end Formula.Client
 end NoStepIndex
