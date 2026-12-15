@@ -9,13 +9,14 @@ public import Lantana.ProgramLogic.Combined.Claims
 
 /-! # The task queue with known claims
 
-The tasks of a queue as claims (`queueClaims`, keyed by `QueueKey`): the family of the queue is
-the envelope of the claims held at a knowledge `G` (`envelope G q ℓ`), and the precondition of a
-claim holds the queue's handle at that family (`isClaimQueue`). What is known at the rank `r`
-(`known r`) runs with the handle (`runs_known`), and a capture that fits at `r` and entails the
-claim of a task for every run of the worker is a task of the envelope (`isTask_envelope`). The
-family `lwpFamily ⊔ envelope` (`envelopePlus`) admits ordinary floored tasks besides
-(`runs_knownPlus`, `isTask_envelopePlus`, `lwpFamily_le_envelopePlus`). -/
+The tasks of a queue as claims (`queueClaims`, keyed by `QueueKey`, at the decoder of the world):
+the family of a queue is the plain judgment or the envelope of the claims held at a knowledge `G`
+(`taskFamily G q ℓ`, `envelope G q ℓ`), and the precondition of a claim holds the queue's handle
+at that family (`isClaimQueue`). What is known at the rank `r` (`known r`) runs with the handle
+(`runs_known`); a capture that fits at `r` and entails the claim of a task for every run of the
+worker is a task of the family (`isTask_envelope`, `isTask_taskFamily`), and so is an ordinary
+floored task (`isTask_lwpFamily`). A claim that only submits is valid by a plain `lWP`
+(`valid_of_lwp`). -/
 
 @[expose] public noncomputable section
 
