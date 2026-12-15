@@ -12,7 +12,7 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
   `scripts/check-layers.py` checks (R6): *common* (neither), *ranks*, *knowledge* or *combined*.
   Each module of the two `Foundations/` directories and of `Examples/ProgramLogic/Modules/` has
   its own, in its row or in the introduction of its directory.
-- **The mark ★.** The 28 files marked ★ (5,346 lines) carry the design: the definitions and
+- **The mark ★.** The 28 files marked ★ (5,347 lines) carry the design: the definitions and
   rules of each foundation, the names below a rank and a cut, the judgment with its call
   specifications, its step and closure, the coinduction that closes it and the closing of a call
   specification, claims, where the foundations meet, the core of the formula language
@@ -29,8 +29,8 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
 
 ## How to check
 
-From `no-step-index/`, `scripts/check-all.sh` builds the package (137 files, 21,833 lines: 72
-files of the theory, 12,663 lines, and 65 examples, 9,170 lines) and runs the checks below; it
+From `no-step-index/`, `scripts/check-all.sh` builds the package (137 files, 21,835 lines: 72
+files of the theory, 12,664 lines, and 65 examples, 9,171 lines) and runs the checks below; it
 ends with `all checks passed`.
 
 | Step | What it establishes |
@@ -205,7 +205,7 @@ specification, the closing of a call specification, linking, adequacy, and the t
 |---|---|---|
 | `WeakestPre.lean` | 210 | Reuse below a larger rank (`gwp_below_mono`, `pwp_weaken_below`); a configuration below `b`, whose mask lies below `b` and whose postcondition fits at `b` (`ConfBelow`), and a family that fits at `b` at those (`FitsConf`); a call specification that preserves fitting at `b` (`CallSpec.FitsAt`; the empty one and the union of two, `CallSpec.FitsAt.empty`, `CallSpec.FitsAt.union`), whose calls preserve the families that fit (`fits_call`), as do the step functional and one step against it (`fits_wpPre`, `fits_wpStep`); a judgment over the names below `b` fits at `b` (`fits_twp_of`, `fits_pwp_of`), for `pwp` at the empty hypothesis against a call specification that preserves fitting; rank inference for judgments at a decoder that fits below the rank (`ProgramRank`, `DecBelow`, `HasRank.pwp`, `HasRank.twp`). |
 
-### `ProgramLogic/Knowledge/` (4 files, 753 lines)
+### `ProgramLogic/Knowledge/` (4 files, 754 lines)
 
 *knowledge.* Claims about stored code (`docs/consistent-knowledge.md`, "Claims"), positions and
 replacement (`docs/two-foundations.md`, "Positions and replacement").
@@ -214,7 +214,7 @@ replacement (`docs/two-foundations.md`, "Positions and replacement").
 |---|---|---|
 | `Claims.lean` | 353 | ★ A family of claims (`Claims`; best an `abbrev`); the licence of a knowledge, a call specification (`Claims.runSpec`, `Claims.gwp_run`), joined with an ambient call specification `J`, the operations that the claims call and do not implement (`Claims.iface`); validity, one step of the judgment against `J`, a step of the program or a call of `J`, into the judgment against `Claims.iface` (`Claims.valid`, `Claims.valid_of_wpPre`), the step being the guard (`Claims.pwp_of_claim`); the plain weakest precondition, against `J` alone (`Claims.plain`); a consistent knowledge implements its licence (`Claims.Consistent.runSpec_step`), so the closing of a call specification removes it (`Claims.Consistent.wpStep_iface`, `Claims.Consistent.pwp_close`); what is known (`Claims.known`), proved at every global knowledge (`Claims.known_intro`, `Claims.known_fix`, `Claims.known_fix_pure_step`), by coinduction over a family mapped into the claims (`Claims.known_coind_map`), is a judgment against `J` (`Claims.known_pwp`), with a rule of consequence (`Claims.known_consequence`); it runs in a larger world (`Claims.known_gwp_weaken`); validity from a first step over a smaller world whose calls are calls of `J` or runs of claims (`Claims.valid_of_subWorld`), so a known claim of another family over a smaller world, whose calls of its ambient specification are calls of `J` or runs of known claims, is known (`Claims.known_le_known`). |
 | `ClaimsTotal.lean` | 93 | Claims of total correctness, with a well-founded order in place of the guard (`Claims.RunsBelow`, `Claims.tvalid`, `Claims.tknown`): introduced at every global knowledge, also by coinduction for one claim (`Claims.tknown_intro`, `Claims.tknown_fix`), a known claim is a total weakest precondition (`Claims.tknown_twp`) for a well-founded order. |
-| `Positions.lean` | 82 | The rules of a claim in a positive, negative or mixed position, at any family of claims and any ambient call specification: the plain weakest precondition is valid (`Claims.valid_of_plain`); a known claim from it at every global knowledge, or over a smaller world that every global world extends (`Claims.known_of_plain`, `Claims.known_of_subWorld`), or when it is stable (`Claims.stable_call`); `Claims.negative_elim`, `Claims.mixed_intro`, `Claims.mixed_elim`. |
+| `Positions.lean` | 83 | The rules of a claim in a positive, negative or mixed position, at any family of claims and any ambient call specification: the plain weakest precondition is valid (`Claims.valid_of_plain`); a known claim from it at every global knowledge, or over a smaller world that every global world extends (`Claims.known_of_plain`, `Claims.known_of_subWorld`), or when it is stable (`Claims.stable_call`); `Claims.negative_elim`, `Claims.mixed_intro`, `Claims.mixed_elim`. |
 | `Replacement.lean` | 225 | Which knowledge may replace another in a predicate of the knowledge, with no syntax: a polarity (`Polarity`, `Polarity.flip`, `Polarity.Rel`), the predicates that move along it, one rule per connective, under a persistent context and with no affinity of the logic (`Moves`, `Moves.wand`, `Moves.bigSepL`, `Moves.comp`); at any family of claims and ambient call specification, withdraw and deposit with bridges (`Claims.withdraw`, `Claims.deposit`; under a persistent context, `Claims.rel_withdraw`, `Claims.rel_deposit`), and with none for one sign (`Claims.positive`, `Claims.negative`, `Claims.Global.positive`, `Claims.Global.negative`). |
 
 ### `ProgramLogic/Combined/` (1 file, 107 lines)
@@ -331,7 +331,7 @@ The judgment on small programs, HeapLang's and one rule over any language, and r
 | `OrdinalHeap.lean` | 136 | A program at the ordinal ranks, with an invariant of the limit rank `ω` ranked by hand (`Basics.OrdinalHeap.hasRank_counterBody`), verified at `Rank.succ ω` (`Basics.OrdinalHeap.counterProg_spec`), closed by adequacy (`Basics.OrdinalHeap.counterProg_safe`). |
 | `BackEdge.lean` | 50 | Over any language, a conditional lemma that shows the shape of `gwp_bind_guarded`: a loop `ctx e₀` whose head is reached again as soon as `e₀` returns, with no step of the context between, satisfies every postcondition, by coinduction (`Basics.BackEdge.loop_pwp`), since its continuation may use the guarded hypothesis at once, which that of `gwp_bind` cannot. No instance whose `e₀` returns is given. |
 
-### `Examples/ProgramLogic/Foundations/` (4 files, 524 lines)
+### `Examples/ProgramLogic/Foundations/` (4 files, 525 lines)
 
 One callback that stores itself, proved once against an interface and closed on each foundation.
 
@@ -339,7 +339,7 @@ One callback that stores itself, proved once against an interface and closed on 
 |---|---|---|
 | `Callback.lean` | 188 | ★ *knowledge.* The callback `Foundations.Callback.exchange`, which stores itself in a cell and runs the previous occupant, proved once against a layout (`Foundations.Callback.Layout.Realizes`) by coinduction for one claim (`Claims.known_fix_pure_step`): `Foundations.Callback.Layout.Realizes.exchange_task`, `Foundations.Callback.Layout.Realizes.demo_closed`. |
 | `CallbackFlat.lean` | 81 | ★ *knowledge.* That proof closed on the flat world, with no rank: the decoder is the body (`Foundations.CallbackFlat.realizes`, by `rfl`), and the program is safe (`Foundations.CallbackFlat.demo_safe`, from `Foundations.CallbackFlat.flat_safety`, by `pwp_progress`). |
-| `CallbackTower.lean` | 182 | ★ *combined.* The same proof on the tower, whose labels are the cells beside the native labels (`Foundations.CallbackTower.CellU`, in `WithNative`), with a decoder that reads the knowledge itself on the cells (`Foundations.CallbackTower.cellDec`, extended to the native labels by `Foundations.CallbackTower.worldDec`) and fits below the level at a knowledge that fits (`Foundations.CallbackTower.cellDec_decBelow`, `Foundations.CallbackTower.level`), so the layout realizes the interface by `rfl` (`Foundations.CallbackTower.realizes`) and the program is safe (`Foundations.CallbackTower.demo_safe`); the body of a cell stored at the label of the cell and natively one rank up (`Foundations.CallbackTower.both_routes`, by `two_routes`); a private proposition next to a task one rank up, in a native invariant (`Foundations.CallbackTower.outer_run`). |
+| `CallbackTower.lean` | 183 | ★ *combined.* The same proof on the tower, whose labels are the cells beside the native labels (`Foundations.CallbackTower.CellU`, in `WithNative`), with a decoder that reads the knowledge itself on the cells (`Foundations.CallbackTower.cellDec`, extended to the native labels by `Foundations.CallbackTower.worldDec`) and fits below the level at a knowledge that fits (`Foundations.CallbackTower.cellDec_decBelow`, `Foundations.CallbackTower.level`), so the layout realizes the interface by `rfl` (`Foundations.CallbackTower.realizes`) and the program is safe (`Foundations.CallbackTower.demo_safe`); the body of a cell stored at the label of the cell and natively one rank up (`Foundations.CallbackTower.both_routes`, by `two_routes`); a private proposition next to a task one rank up, in a native invariant (`Foundations.CallbackTower.outer_run`). |
 | `CallbackDecoder.lean` | 73 | ★ *combined.* At rank `0` a decoder that reads the knowledge floored at the rank above each label, stratified at every knowledge (`Foundations.CallbackDecoder.flooredDec_stratified`) and extended to the native labels, knows the same tasks (`Foundations.CallbackDecoder.same_tasks`, by `same_on_support`), and the decoder of `CallbackTower.lean` is stratified at the tasks (`Foundations.CallbackDecoder.plain_stratified`). |
 
 ### `Examples/ProgramLogic/Knowledge/` (11 files, 1987 lines)

@@ -107,7 +107,8 @@ abbrev taskDec : (s : Nat) → LabelAt B CellGF (WithNative CellU) s → Logic B
   worldDec (cells r).task
 
 /-- Two routes: the body of the cell `l` at what is known is the meaning of the label `.inr l` of
-rank `r`, and it fits at `Rank.succ r`, where it is stored natively (`two_routes`). -/
+rank `r`, and it fits at `Rank.succ r` (`two_routes`), where the native labels store what fits
+(`storable_of_fits`). -/
 theorem both_routes (l : Loc) :
     Storable (taskDec (B := B) r) r (Layout.body (cells r).task l) ∧
       Fits (Rank.succ r) (Layout.body (cells (B := B) r).task l) :=
