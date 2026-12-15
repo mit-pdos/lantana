@@ -12,7 +12,7 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
   `scripts/check-layers.py` checks (R6): *common* (neither), *ranks*, *knowledge* or *combined*.
   Each module of the two `Foundations/` directories and of `Examples/ProgramLogic/Modules/` has
   its own, in its row or in the introduction of its directory.
-- **The mark ★.** The 28 files marked ★ (5,347 lines) carry the design: the definitions and
+- **The mark ★.** The 28 files marked ★ (5,320 lines) carry the design: the definitions and
   rules of each foundation, the names below a rank and a cut, the judgment with its call
   specifications, its step and closure, the coinduction that closes it and the closing of a call
   specification, claims, where the foundations meet, the core of the formula language
@@ -29,8 +29,8 @@ declares. Read `no-step-index/README.md` first, then `docs/two-foundations.md`, 
 
 ## How to check
 
-From `no-step-index/`, `scripts/check-all.sh` builds the package (137 files, 21,835 lines: 72
-files of the theory, 12,664 lines, and 65 examples, 9,171 lines) and runs the checks below; it
+From `no-step-index/`, `scripts/check-all.sh` builds the package (137 files, 21,726 lines: 72
+files of the theory, 12,619 lines, and 65 examples, 9,107 lines) and runs the checks below; it
 ends with `all checks passed`.
 
 | Step | What it establishes |
@@ -331,7 +331,7 @@ The judgment on small programs, HeapLang's and one rule over any language, and r
 | `OrdinalHeap.lean` | 136 | A program at the ordinal ranks, with an invariant of the limit rank `ω` ranked by hand (`Basics.OrdinalHeap.hasRank_counterBody`), verified at `Rank.succ ω` (`Basics.OrdinalHeap.counterProg_spec`), closed by adequacy (`Basics.OrdinalHeap.counterProg_safe`). |
 | `BackEdge.lean` | 50 | Over any language, a conditional lemma that shows the shape of `gwp_bind_guarded`: a loop `ctx e₀` whose head is reached again as soon as `e₀` returns, with no step of the context between, satisfies every postcondition, by coinduction (`Basics.BackEdge.loop_pwp`), since its continuation may use the guarded hypothesis at once, which that of `gwp_bind` cannot. No instance whose `e₀` returns is given. |
 
-### `Examples/ProgramLogic/Foundations/` (4 files, 524 lines)
+### `Examples/ProgramLogic/Foundations/` (4 files, 525 lines)
 
 One callback that stores itself, proved once against an interface and closed on each foundation.
 
@@ -339,8 +339,8 @@ One callback that stores itself, proved once against an interface and closed on 
 |---|---|---|
 | `Callback.lean` | 188 | ★ *knowledge.* The callback `Foundations.Callback.exchange`, which stores itself in a cell and runs the previous occupant, proved once against a layout (`Foundations.Callback.Layout.Realizes`) by coinduction for one claim (`Claims.known_fix_pure_step`): `Foundations.Callback.Layout.Realizes.exchange_task`, `Foundations.Callback.Layout.Realizes.demo_closed`. |
 | `CallbackFlat.lean` | 81 | ★ *knowledge.* That proof closed on the flat world, with no rank: the decoder is the body (`Foundations.CallbackFlat.realizes`, by `rfl`), and the program is safe (`Foundations.CallbackFlat.demo_safe`, from `Foundations.CallbackFlat.flat_safety`, by `pwp_progress`). |
-| `CallbackTower.lean` | 182 | ★ *combined.* The same proof on the tower, whose labels are the cells beside the native labels (`Foundations.CallbackTower.CellU`, in `WithNative`), with a decoder that reads the knowledge itself on the cells (`Foundations.CallbackTower.cellDec`, extended to the native labels by `Foundations.CallbackTower.worldDec`) and fits below the level at a knowledge that fits (`Foundations.CallbackTower.worldDec_decBelow`, `Foundations.CallbackTower.level`), so the layout realizes the interface by `rfl` (`Foundations.CallbackTower.realizes`) and the program is safe (`Foundations.CallbackTower.demo_safe`); the body of a cell stored at the label of the cell and natively one rank up (`Foundations.CallbackTower.both_routes`, by `two_routes`); a private proposition next to a task one rank up, in a native invariant (`Foundations.CallbackTower.outer_run`). |
-| `CallbackDecoder.lean` | 73 | ★ *combined.* At rank `0` a decoder that reads the knowledge floored at the rank above each label, stratified at every knowledge (`Foundations.CallbackDecoder.flooredDec_stratified`) and extended to the native labels, knows the same tasks (`Foundations.CallbackDecoder.same_tasks`, by `same_on_support`), and the decoder of `CallbackTower.lean` is stratified at the tasks (`Foundations.CallbackDecoder.plain_stratified`). |
+| `CallbackTower.lean` | 182 | ★ *combined.* The same proof on the tower, whose labels are the cells beside the native labels (`Foundations.CallbackTower.CellU`, in `WithNative`), with an interpretation that reads the knowledge itself on the cells (`Foundations.CallbackTower.cellDec`, extended to the native labels by `Foundations.CallbackTower.worldDec`) and fits below the level at a knowledge that fits (`Foundations.CallbackTower.worldDec_decBelow`, `Foundations.CallbackTower.level`), so the layout realizes the interface by `rfl` (`Foundations.CallbackTower.realizes`) and the program is safe (`Foundations.CallbackTower.demo_safe`); the body of a cell stored at the label of the cell and natively one rank up (`Foundations.CallbackTower.both_routes`, by `two_routes`); a private proposition next to a task one rank up, in a native invariant (`Foundations.CallbackTower.outer_run`). |
+| `CallbackDecoder.lean` | 74 | ★ *combined.* At rank `0` an interpretation that reads the knowledge floored at the rank above each label, stratified at every knowledge (`Foundations.CallbackDecoder.flooredDec_stratified`) and extended to the native labels, knows the same tasks (`Foundations.CallbackDecoder.same_tasks`, by `same_on_support`), and the interpretation of `CallbackTower.lean` is stratified at the tasks (`Foundations.CallbackDecoder.plain_stratified`). |
 
 ### `Examples/ProgramLogic/Knowledge/` (11 files, 1988 lines)
 

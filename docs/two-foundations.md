@@ -970,7 +970,7 @@ A claim returned by a claim is replaced by a second move, after the run
 
 ## 6. What to expect from the code
 
-**Size.** 137 files and about 21,800 lines of Lean 4, with no `sorry` and no axiom beyond
+**Size.** 137 files and about 21,700 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
 `no-step-index/`, builds the package and checks this for every declaration of the package; it
 also checks the layering and the declarations cited in the documents. The README lists the main
