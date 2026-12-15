@@ -535,7 +535,7 @@ so the proof of the callback is used unchanged. Its labels are the cells beside 
 (`WithNative CellU`): the meaning of a cell reads the knowledge as it is
 (`Foundations.CallbackTower.cellDec`), and the interpretation of the world extends it by the
 native labels (`Foundations.CallbackTower.worldDec`). That decoder fits below `succ r` at a
-knowledge that fits there (`Foundations.CallbackTower.cellDec_decBelow`), so the claims are at
+knowledge that fits there (`Foundations.CallbackTower.worldDec_decBelow`), so the claims are at
 the level `succ r` (`Foundations.CallbackTower.level`), and the body of a cell at what is known
 is stored both ways: by the label of the cell at rank `r`, and natively at `succ r`
 (`Foundations.CallbackTower.both_routes`, `Foundations.CallbackTower.save_both`). Then it does

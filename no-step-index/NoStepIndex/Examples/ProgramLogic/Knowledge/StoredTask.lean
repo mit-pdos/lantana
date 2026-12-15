@@ -41,8 +41,8 @@ abbrev TProp (I : Type) [Rank I] (B : Type) [UCMRA B] : Type := IProp I B CellGF
 
 variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
-/-- The decoder at the knowledge `G`: the cell `l` holds a value `t` together with a persistent
-claim of `t`. (An `abbrev`, so that the proof mode sees the existential.) -/
+/-- The interpretation at the knowledge `G`: the cell `l` holds a value `t` together with a
+persistent claim of `t`. (An `abbrev`, so that the proof mode sees the existential.) -/
 abbrev cellDec (G : Val → TProp I B) : (r : I) → LabelAt B CellGF CellLabel r → TProp I B
   | _, .cell l => iprop(∃ t : Val, l ↦ t ∗ □ G t)
 

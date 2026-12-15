@@ -171,20 +171,9 @@ instance boolD_stratified : Stratified boolD := ⟨fun _ _ => fits_pure _ _⟩
 example : Stratified (WithNative.extend boolD) := inferInstance
 example : ReadsNative (WithNative.extend boolD) := inferInstance
 
-/-- The two readings of the extension. -/
-example (r : Nat) (p : Carrier Unit SumGF r) : WithNative.extend boolD r (.inl p) = lift r p :=
-  rfl
-
-example (r : Nat) (b : Bool) : WithNative.extend boolD r (.inr b) = boolD r b := rfl
-
 /-- A local bound on the labels of `BoolU` bounds the extension. -/
 example (b : Nat) : DecBelow (dec (WithNative.extend boolD)) b :=
   DecBelow.extend_of_fits fun _ _ _ => fits_pure _ _
-
-/-- A rank stores what fits at it and the meanings of the labels of `BoolU`. -/
-example (r : Nat) (P : SumProp) :
-    Storable (WithNative.extend boolD) r P ↔ Fits r P ∨ ∃ b, boolD r b = P :=
-  WithNative.storable_extend_iff
 
 /-- Allocate an invariant at a label of `BoolU` and one with a native body, open and close
 both, and read off through adequacy that the name of the first has rank `0`. -/
