@@ -7,11 +7,11 @@ import NoStepIndex.Model.Ghost.Saved
 The labels of a formula world are its formulas (`Form`), and the native label of a raw predicate
 is its native leaf, so the label of `invP` is the native leaf of the representative and the label
 of the handle of a code is its formula, by definition. A level reads a native leaf of every rank
-as its lift, at every knowledge (`Level.interp_native`):
-at its own rank, at a rank below a ground level, and at a rank between a level made by
-`Level.above` and the level below it, which the import does not copy. A call or a node of a rank
-that a level does not read otherwise reads as `False`, and a formula of a rank below the import
-keeps its reading there. See `docs/two-foundations.md` §5. -/
+as its lift, at every knowledge (`Level.interp_native`): at its own rank, at a rank below a ground
+level, and at a rank between a level made by `Level.above` and the level below it, which the
+import does not copy. A call or a node of a rank that a level does not read otherwise reads as
+`False`, and a formula of a rank below the import keeps its reading there. See
+`docs/two-foundations.md` §5. -/
 
 noncomputable section
 
