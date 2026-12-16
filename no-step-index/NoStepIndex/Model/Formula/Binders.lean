@@ -1,8 +1,8 @@
-import NoStepIndex.ProgramLogic.Formula.Logic
+import NoStepIndex.Model.Formula.Logic
 
 /-! # Open binder codes
 
-One library of binder codes for the connectives of `ProgramLogic/Formula/Logic.lean`, at a carrier
+One library of binder codes for the connectives of `Model/Formula/Logic.lean`, at a carrier
 in `Type (d + 1)`. A code (`Ty T`) is a type of data one universe below the carrier, the types of
 data themselves, the carrier, functions and lists of codes, or a type constructor that a development
 adds (`TyOps`); a tag applies to codes of any library, so a constructor of one development may wrap
@@ -13,7 +13,6 @@ the quantifiers over a type of data hide the lifting (`Encoded.existsData`, `Enc
 namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe d
 
@@ -61,10 +60,9 @@ def Ty.El {T : TyOps.{d}} (X : Type (d + 1)) : Ty T → Type (d + 1)
 /-! ## The quantifiers over a type of data -/
 
 section Data
-variable {I : Type (d + 1)} [Rank I] {Mask : Type (d + 1)} {Expr Val : Type d}
-  {S : Signature.{d + 1}} {B : Type d} [UCMRA B] {GF : Type (d + 1) → Type (d + 1)}
-  [∀ X, UCMRA (GF X)] {r : I} {T : TyOps.{d}}
-  {L : Level.{d + 1, d, d} Mask Expr Val S B GF r} [Connectives L (Ty.El (T := T))]
+variable {I : Type (d + 1)} [Rank I] {S A : Signature.{d + 1}} {B : Type d} [UCMRA B]
+  {GF : Type (d + 1) → Type (d + 1)} [∀ X, UCMRA (GF X)] {r : I} {T : TyOps.{d}}
+  {L : Level.{d + 1, d} S A B GF r} [Connectives L (Ty.El (T := T))]
 
 open Formula.Notation
 
