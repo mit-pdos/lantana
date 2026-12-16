@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.RulesAt
+public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.Ranks.EraRegistry
 
 /-! Tests for the bytes an era has emitted as a monotone list: the half other than the state

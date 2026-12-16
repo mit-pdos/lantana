@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Rules
+public import Lantana.ToyMach.BaseLemmas
 
 /-! # ToyMach: the rules at exact counts and a bill
 
@@ -221,8 +221,23 @@ theorem wpHartAt_jump {l : Label} :
   iframe Hμ K
 
 /-- `halt` at exact counts: a halted hart, with the empty bill, loops in place for ever. -/
-theorem wpHartAt_halt : ⊢@{PROP} wpHartAt γs g h i c ∅ .halt rh gh :=
-  wpHart_halt.trans (wpThreadAt_of_wpThread i c)
+theorem wpHartAt_halt : ⊢@{PROP} wpHartAt γs g h i c ∅ .halt rh gh := by
+  iapply (wpHartAt_coind (rh := rh) (gh := gh) (c := fun _ : Unit => c) (B := fun _ => ∅)
+    (m := fun _ => .halt) (I := fun _ => iprop(emp))) $$ [] %() []
+  · iintro !> %gh' %_ #IH %_ -
+    iapply wpHartAt_lift (m := .halt) (fun _ => nofun) (fun _ _ => nofun) $$ []
+    · iright
+      iapply Obl.fuels_empty
+    iintro %μ Hμ
+    iapply fupd_mask_intro Std.LawfulSet.empty_subset
+    iintro Hclose %m' %μ' %hs
+    obtain ⟨rfl, rfl⟩ := HartStep.halt_iff.1 hs
+    imod Hclose
+    imodintro
+    iframe Hμ
+    iapply IH $$ %()
+    iempintro
+  · iempintro
 
 /-! ## Steps that attempt an assumption -/
 
@@ -459,9 +474,15 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     rw [List.append_nil]
     iframe Hμ He Ho Hc Hwp
 
+/-- The events of a pop of the queue `q`: its head, if any, emitted. -/
+def popEvents : List Nat → List Event
+  | [] => []
+  | b :: _ => [.byteOut b]
+
 /-- **The device's pop arm**, at exact counts and the bill `B`, paid by a large unit of each
-obligation of `B`, with the queue, the era's bytes and the events supplied under an update that
-may open invariants, as `wpDev_pop_acc`; the step keeps the counts. -/
+obligation of `B`: it emits the head of the queue, if any, which joins the era's bytes and the
+events so far, and returns to the loop head.  The queue, the bytes and the events are supplied
+under an update that may open invariants; the step keeps the counts. -/
 theorem wpDevAt_pop_acc :
     Obl.fuels B ℵ ⊢@{PROP}
       (|={⊤,∅}=> ∃ q bs es, queueVar γs q ∗ outVar γs bs ∗ eventsVar es ∗
