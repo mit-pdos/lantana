@@ -20,14 +20,11 @@ public import Lantana.HeapLang.Examples.Handoff
 /-! # A closed world for the examples
 
 `ExFairGF Idx` (`ExGF` at `Empty`) is the closed world (`WorldSig.closed`) of the cameras
-`exG Idx` of `Lantana/HeapLang/Examples/Cameras.lean`: those of the obligation model with
-fairness assumptions indexed by `Idx` (slots 0–11), the registry and the history of HeapLang
-(12–13), HeapLang's heap and thread map (14–17), and those of the examples (20–22: handoff and
-paradox; 40–42: ticket locks; 50–55: the queue and the ticket lock). The instances of `exG Idx`
-are found at the closed world, among them `TemporalGpreS Idx Exp State Empty (ExFairGF Idx)` and
-`HeapStateGpreS (ExFairGF Idx)` (the class at a world); the classes of the examples are given
-here. An example adds a camera by a slot of `exG` with its instance in `Cameras.lean`, or by an
-instance of its class at the end of this file.
+`exG Idx` of `Lantana/HeapLang/Examples/Cameras.lean`. The instances of `exG Idx` are found at the
+closed world, among them `TemporalGpreS Idx Exp State Empty (ExFairGF Idx)` and
+`HeapStateGpreS (ExFairGF Idx)`; the classes of the examples are given here. An example adds a
+camera by a slot of `exG` with its instance in `Cameras.lean`, or by an instance of its class at
+the end of this file.
 -/
 
 @[expose] public noncomputable section

@@ -9,10 +9,9 @@ public import Lantana.HeapLang.Examples.Lib
 /-! # Stored tasks
 
 A stored task is the floor of its judgment over a family `X` of judgments (client code against
-the library that stores it, or the plain judgment `lwpFamily`): `taskAt X ℓt μ f a K`, the run of
-`f a` that discharges `K` with fuel at the layer `ℓt`, and `isTask r X ℓ f a K`, the floor at the
-rank `r` of `taskAt` below the layer `ℓ`; both are monotone in `X`. The task queue
-(`Lantana.HeapLang.Examples.TaskQueue`) stores its tasks so. -/
+the library that stores it, or the plain judgment `lwpFamily`): `taskAt X ℓt μ f a K` is the run
+of `f a` that discharges `K` with fuel at the layer `ℓt`, and `isTask r X ℓ f a K` is the floor
+at the rank `r` of `taskAt` below the layer `ℓ`. See `docs/program-logic.md`, §2.3. -/
 
 @[expose] public noncomputable section
 

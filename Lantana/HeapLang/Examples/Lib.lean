@@ -12,15 +12,11 @@ public import Lantana.HeapLang.Examples.Cameras
 
 /-! # Lemmas shared by the examples
 
-* `bigSepS_pair`: a big separating conjunction over two obligations.
-* `pointsTo_halves`: a points-to is two halves.
-* `ghostMapElem_halves`: a ghost map element is two halves.
-* `threadExpr_terminate_finally`: a thread that has returned the value `v` discharges a
-  `finallyI` on its own obligation with its final expression `exits v @ i`, and terminates with
-  its running handle.
-
-The cameras of the examples, the allocation of HeapLang's ghost state (`heapState_init`) and the
-pieces of the initial threads (`init_threads`) are in `Lantana/HeapLang/Examples/Cameras.lean`.
+Big separating conjunctions over two obligations, halves of a points-to and of a ghost map
+element, and the termination of a thread that discharges a `finallyI` on its own obligation with
+its final expression (`threadExpr_terminate_finally`). The cameras of the examples, the
+allocation of HeapLang's ghost state and the pieces of the initial threads are in
+`Lantana/HeapLang/Examples/Cameras.lean`.
 -/
 
 @[expose] public noncomputable section
@@ -84,7 +80,7 @@ terminates with its running handle. -/
 theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : OblId)
     (N : Namespace) (hN : ↑N ⊆ E) :
     (threadExpr i [] (.val v) : IProp GF) ⊢ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
-      finallyI (Expr := Exp) (State := State) N k 1 (threadExpr i [] (.val v)) -∗
+      finallyI N k 1 (threadExpr i [] (.val v)) -∗
       |={E}=>m threadExpr i [] (.val v) ∗ Th.done i := by
   iintro HT Ha HG Hk HF
   imod finallyI_discharge (.thread i) {k} hN (Iris.Std.LawfulSet.mem_singleton.mpr rfl)

@@ -9,30 +9,14 @@ public import Lantana.HeapLang.Examples.World
 
 /-! # A flag set by a forked thread
 
-The program `main` of the paper (§2): the main thread creates a flag, forks a thread that sets it,
-waits for it and returns `42`.
+The program `main` of §2 of the paper: the main thread creates a flag, forks a thread that sets
+it, waits for it and returns `42`. The main thread holds two obligations at layer `1`, `kr` (the
+commitment to return `42`) and `kc` (the commitment to create a flag). The flag's obligation is at
+layer `0`, below the fuel that waits for it, and moves to the forked thread with the fuel of its
+steps. The guarantee `gMain` of the commitments is inferred: the flag's location is
+trace-visible, its obligation and its layer are ghost. See `docs/paper-correspondence.md`, §6.
 
-The main thread holds two obligations at layer `1`: `kr`, with the commitment
-`finallyI returnN kr 1 (exits 42 @ i)` to return `42`, and `kc`, with the commitment to create a
-flag. It creates the flag's obligation `k` at layer `0` below itself (`Flag.init_thread_spec`),
-discharges `kc` at once with the flag, and moves `k` to the forked thread, which sets the flag
-(`Flag.set_thread_spec`) and terminates. The main thread then waits with the fuel of `kr` at
-layer `1` (the layer above the flag's, which is why `kr` is at layer `1`), and discharges `kr` with
-its final value (`threadExpr_terminate_finally`). The measure is `10 + μ_init + μ_wait` for `kr`
-and `kc`, and the flag's obligation gets `3 + (1 + μ_set)`: three steps of the main thread until
-the fork, one unit for its move, and the forked thread.
-
-`main_adequacy` is the end-to-end statement, from the adequacy theorem
-`lwp_adequacy_temporal` in the closed world `ExGF`: HeapLang's ghost state is allocated with
-`heapState_init`, the state interpretation is HeapLang's and forked threads have the
-postcondition `True`. The guarantee `gMain` of the commitments `mainRes` is inferred
-(`IntoGuarAt`, from the flag's instance `Flag.guarOfAt_isFlag`): the flag's location is
-trace-visible (the target is a `TrProp.exists` over `Loc`), its obligation, its layer and the names
-of the commitments are ghost.
-`main_safety_adequacy` is the safety statement from `lwp_adequacy_safety`.
-
-The end-to-end corollaries depend only on the standard axioms (checked in
-`LantanaTest.HeapLang.Examples`).
+Main statements: `main_adequacy`, `main_safety_adequacy`, `main_liveness_safety`.
 -/
 
 @[expose] public noncomputable section
@@ -84,8 +68,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, Hfi⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold main
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Flag.init) #()) HT
   imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μfi (Ordinals.Ordinal.zero_le _) $$ Hfi with Hfi
   -- The flag's obligation `k` pays the steps until the fork, its move to the forked thread,
@@ -112,9 +95,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   icases (Obl.fuel_add k _ _ _).mp $$ Hfr with ⟨Hmv, Hfj⟩
   icases Obl.fuels_add 3 6 _ $$ HF with ⟨Hf₃, HF⟩
   ihave Hf₃ := Obl.fuels_insert _ k 0 _ $$ Hf Hf₃
-  lwp_step HT HG Hf₃
-  lwp_step HT HG Hf₃
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(fork(v(&Flag.set) #x)) HT
   have hsub : ({k} : OblIds) ⊆ ({kr} : OblIds).insert k := fun z hz => by
     rw [Iris.Std.LawfulSet.mem_singleton] at hz
@@ -144,7 +125,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
       grind
     imodintro
     iapply HΦ'
-    unfold lwp.liftTerm
     isplitl
     · iexact Hdone
     · ipureintro
@@ -152,10 +132,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   · iframe HT HK Hkk Hfj Htk
     isplitl [HG Hf₃]
     · iapply stepPre_nil $$ HG Hf₃
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists _
-      iexact Hmv
+    · iapply Obl.fuels_singleton _ _ _ $$ Hmv
   iintro ⟨HT, ⟨HG, -⟩, HK⟩
   have hdiff : ∀ z, z ∈ ({kr} : OblIds).insert k \ {k} ↔ z ∈ ({kr} : OblIds) := by
     intro z
@@ -164,10 +141,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Flag.wait) #x) HT
   ihave Hfw := BigSepS.bigSepS_subseteq (Y := ({kr} : OblIds))
     (fun z hz => by simp at hz ⊢; simp [hz]) $$ Hfw
@@ -178,11 +152,8 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     iexact Hflag
   iintro ⟨HT, HG, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
   unfold v1
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The return value discharges the commitment to return, and the thread terminates.
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd'.mpr
@@ -194,7 +165,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   isplitr
   · ipureintro
     rfl
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -267,12 +237,11 @@ theorem main_pre (i : ThreadId) :
   · iframe
     ipureintro
     exact hne
-  iintro %v ⟨-, %hv, Hd⟩
-  unfold lwp.liftTerm
-  icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  exact hv
+  iintro %v ⟨-, %hv, Hd, -⟩
+  isplitl
+  · iexact Hd
+  · ipureintro
+    exact hv
 
 end Spec
 

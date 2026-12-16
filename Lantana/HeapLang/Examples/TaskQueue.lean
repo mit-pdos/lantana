@@ -11,22 +11,13 @@ public import Lantana.HeapLang.Examples.Task
 
 /-! # A task queue, run by a forked worker thread
 
-The task queue of §7.3 of the paper: a queue (`Lantana.HeapLang.Examples.Queue`) of tasks
-`(f, a)`, with `putTask q f a`, `runTask q` and a worker thread running `runTask` forever, forked
-by `init`. A task is stored as the floor of its judgment in a family `X` (`Task.isTask`), and
-`isTaskQueueOf r X ql γ ℓ` (rank `succ (succ r)`) is a queue of such tasks. The specifications
-hold for every `X`; those that run a task ask that `X` runs with the queue's handle (`Runs`).
-`runTask` runs a dequeued task with the fuel of its container, lifted to the task's layer, then
-discharges the container.
-
-**The specification of `putTask`.** `putSpec r ql ℓ` is `putTask ql f a` as a call
-specification given by triples, at the measure `putMeasure r` of `putTask_spec`; its task is in
-the family of the caller. The tasks of a queue are client code against it, `taskQ r ql ℓ`, and
-`isTaskQueue r ql γ ℓ` is the queue of those tasks. `putSpec_call`: the call at any
-specification that contains `putSpec`. `putSpec_implementedBy`: the queue implements `putSpec`
-with its handle at the family of its tasks (`lwp.CallSpec_gen.ImplementedBy`); so client code
-against `putSpec` with the queue's handle is a plain `lWP` (`putSpec_close`), and `taskQ` runs
-(`runs_taskQ`). Guarantee: `taskQueueTrSpec`, `guar_isTaskQueueOf`, `release_progress`.
+The task queue of §7.3 of the paper: a queue (`Lantana.HeapLang.Examples.Queue`) of tasks `(f, a)`
+with `putTask`, `runTask`, and a worker thread, forked by `init`, that runs `runTask` forever. A
+task is stored as the floor of its judgment in a family `X` (`Task.isTask`), and the
+specifications that run a task ask that `X` runs with the queue's handle (`Runs`). `putTask` is
+also a call specification, `putSpec`, which the queue implements with its handle
+(`putSpec_implementedBy`), so that client code against it is a plain `lWP` (`putSpec_close`).
+See `docs/program-logic.md`, §2.3.
 -/
 
 @[expose] public noncomputable section
@@ -112,16 +103,7 @@ theorem putTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (i : Threa
   icases (Obl.fuel_add_set G _ 100 μe).mp $$ HF with ⟨HF, Fe⟩
   ihave HF := Obl.fuels_init G 100 _ $$ HF
   unfold putTask
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply he i G p K B (taskElem r X ℓ) γ ℓ ql hl_val((&f, &a)) C $$ [HT HKi HG Fe HK HFB Htask]
   · iframe HT HKi HG Fe HK HFB
     isplitr
@@ -160,8 +142,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (m : Measu
   icases (Obl.fuel_add_set G _ 100 μd).mp $$ HF with ⟨HF, Fd⟩
   ihave HF := Obl.fuels_init G 100 _ $$ HF
   unfold runTask
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Queue.dequeue) v(&ql)) HT
   iapply hd (m + ((99 : Nat) : Measure) + 1) b wg i G (taskElem r X ℓ) γ ℓ ql _ $$
     [HT HK HG Fd HW]
@@ -178,11 +159,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (m : Measu
     | false =>
       simp only [dequeueRes, Bool.false_eq_true, ↓reduceIte]
       icases Hx with ⟨HK, HG⟩
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
-      lwp_expr_simp
+      lwp_pures
       iapply lwp_value'
       iapply HΦ
       iframe
@@ -192,11 +169,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (m : Measu
       icases (Obl.fuel_add ng ℓ _ 1).mp $$ Fng with ⟨Fng, -⟩
       icases (Obl.fuel_add ng ℓ m _).mp $$ Fng with ⟨Fng, Fng99⟩
       ihave HF := Obl.fuels_insert G ng ℓ _ $$ Fng99 HF
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
-      lwp_expr_simp
+      lwp_pures
       iapply lwp_value'
       iapply HΦ
       iframe HT
@@ -223,14 +196,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (m : Measu
     | false =>
       simp only [Bool.false_eq_true, ↓reduceIte]
       icases Hb with ⟨HK, Hb⟩
-      lwp_step HT Hb HF
-      lwp_step HT Hb HF
-      lwp_expr_simp
-      lwp_step HT Hb HF
-      lwp_expr_simp
-      lwp_step HT Hb HF
-      lwp_step HT Hb HF
-      lwp_expr_simp
+      lwp_pures
       imod Obl.fuel_extend_set (G.insert g) hlt μt $$ Ft with Ft
       iapply lwp_mupd
       iapply lwp_wand $$ [HT HK Hb Ft Kg Task]
@@ -268,14 +234,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (m : Measu
       ihave HF := Obl.fuels_insert (G.insert g) ng ℓ _ $$ Fng99 HF
       ihave Ft := (OblIds.bigSepS_insert (Φ := fun g => Obl.fuel g ℓ 1) hng').mpr $$ [Fng1 Ft]
       · iframe Fng1 Ft
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
+      lwp_pures
       imod Obl.fuel_extend_set ((G.insert g).insert ng) hlt μt $$ Ft with Ft
       iapply lwp_mupd
       iapply lwp_wand $$ [HT HK HG Ft Kg Task]
@@ -330,14 +289,9 @@ theorem worker_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (b : Bool) 
     subst hG
     lwp_coind as IH generalizing %g
     icases (Obl.fuel_add g ℓ _ _).mp $$ Fg with ⟨Fs, Fr⟩
-    ihave Fs : Obl.fuels {g} ((10 : Nat) : Measure) $$ [Fs]
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists ℓ
-      iexact Fs
+    ihave Fs := Obl.fuels_singleton g ℓ _ $$ Fs
     unfold worker
-    lwp_step HT HG Fs
-    lwp_expr_simp
+    lwp_pures
     lwp_bind hl(v(&runTask) v(&ql)) HT
     icases (Obl.fuel_add g ℓ μr 1).mp $$ Fr with ⟨Fmr, F1⟩
     imod Obl.fuel_layer_mono (ℓ₁ := 1) g μr hℓ $$ Fmr with Fmr
@@ -364,16 +318,9 @@ theorem worker_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (b : Bool) 
     ihave HK := Par.kids_congr hng' $$ HK
     ihave HG := Th.carriers_congr hng' $$ HG
     icases (Obl.fuel_add ng ℓ _ _).mp $$ Fng with ⟨F2, Fng⟩
-    ihave F2 : Obl.fuels {ng} ((2 : Nat) : Measure) $$ [F2]
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists ℓ
-      iexact F2
+    ihave F2 := Obl.fuels_singleton ng ℓ _ $$ F2
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    lwp_step HT HG F2
-    lwp_step HT HG F2
-    lwp_expr_simp
+    lwp_pures
     iapply IH $$ %ng HT HK HG Fng Wk
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte]
@@ -420,17 +367,13 @@ theorem init_spec : ∃ μ : Measure, ∀ (X : Val → lwp.Hyp Exp Val GF) (i : 
   icases (Obl.fuel_add_set G _ 100 μi).mp $$ HF with ⟨HF, Fi⟩
   ihave HF := Obl.fuels_init G 100 _ $$ HF
   unfold init
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Queue.init) #()) HT
   iapply hi (fun ql => taskElem r (X ql) ℓ) i G _ $$ [HT HG Fi]
   · iframe
   iintro %ql %γ ⟨HT, HG, IQI⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The worker's inbox, at the queue's layer: a child of this thread until the fork moves it
   -- to the worker. It pays the fork step, its move, and the worker.
   imod Obl.new ⊤ (.thread i) G G ℓ (((1 : Nat) : Measure) + (((1 : Nat) : Measure) + μw))
@@ -469,10 +412,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (X : Val → lwp.Hyp Exp Val GF) (i : 
   · iframe HT HK Fw Wk
     isplitl [HG HF1]
     · iapply stepPre_nil $$ HG HF1
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists _
-      iexact Fmv
+    · iapply Obl.fuels_singleton _ _ _ $$ Fmv
   iintro ⟨HT, ⟨HG, -⟩, HK⟩
   have hdiff : ∀ z, z ∈ G.insert gj \ {gj} ↔ z ∈ G := by
     intro z
@@ -481,10 +421,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (X : Val → lwp.Hyp Exp Val GF) (i : 
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply lwp_value'
   iapply HΦ
   iframe HT HK HG
@@ -533,7 +470,7 @@ abbrev putSpec (ql : Val) (ℓ : Layer) : lwp.CallSpec Exp Val GF :=
         sep_mono_right <| sep_mono_right <|
           Task.isTask_mono r (Lattice.pi_le_iff_entails.2 h) ℓ f a _
 
-/-- **A call of `putTask`** against any `J` that contains `putSpec r ql ℓ`: the task is in the
+/-- A call of `putTask` against any `J` that contains `putSpec r ql ℓ`: the task is in the
 family of the caller's judgment at its guarded hypothesis. -/
 theorem putSpec_call (ql : Val) (ℓ : Layer) {J : lwp.CallSpec Exp Val GF}
     [hJ : (putSpec r ql ℓ).Sub J] {r₁ g₁ : lwp.Hyp Exp Val GF} (i : ThreadId) (G : OblIds)
@@ -566,7 +503,7 @@ abbrev taskQ (ql : Val) (ℓ : Layer) : lwp.Hyp Exp Val GF :=
 abbrev isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) : IProp GF :=
   isTaskQueueOf r (taskQ r ql ℓ) ql γ ℓ
 
-/-- **The queue implements `putTask`**, with the handle of a queue whose tasks are in a family
+/-- The queue implements `putTask` with the handle of a queue whose tasks are in a family
 that contains the client code. -/
 theorem putSpec_implementedBy (ql : Val) (γ : QueueName) (ℓ : Layer) :
     (putSpec r ql ℓ).ImplementedBy .NotStuck (fun X => isTaskQueueOf r X ql γ ℓ) :=
@@ -585,7 +522,7 @@ theorem putSpec_implementedBy (ql : Val) (γ : QueueName) (ℓ : Layer) :
       rfl
     iexact Hpost
 
-/-- **Closing the specification of `putTask`**: client code against it, with the handle of the
+/-- Client code against the specification of `putTask`, with the handle of the
 queue whose tasks are client code against it, is a plain `lWP`. -/
 theorem putSpec_close (ql : Val) (γ : QueueName) (ℓ : Layer) {i : ThreadId} {E : CoPset}
     {e : Exp} {Φ : Val → IProp GF} :
@@ -617,8 +554,7 @@ theorem guar_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName) 
 
 instance intoGuarAt_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName)
     (ℓ : Layer) {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
-    IntoGuarAt (Expr := Exp) (State := State) s (isTaskQueueOf r X ql γ ℓ)
-      (taskQueueTrSpec ql) :=
+    IntoGuarAt s (isTaskQueueOf r X ql γ ℓ) (taskQueueTrSpec ql) :=
   .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isTaskQueueOf r X ql γ ℓ⟩
 
 end Guarantee

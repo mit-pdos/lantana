@@ -10,20 +10,13 @@ public import Lantana.ProgramLogic.Coind
 /-! # A move below an obligation of the same layer is unsound
 
 The interface's `Obl.move` needs the new parent's witness layer strictly below the layer of the
-moved obligation's fuel (`Par.below`). With a non-strict move (`OblMoveNonstrict`: the layers may be
-equal), each iteration of the loop
-`rec loop _ := loop ()` creates a fresh obligation `r'` at layer `0` below the thread, moves the
-thread's old obligation `r` below `r'`, paying the last unit of `r`'s fuel at layer `0`, and pays
-the step with one of the two units of `r'`, keeping the other for the next iteration
-(`loop_spec`, by coinduction). The main thread can then commit to `True U False` on an
-obligation it never discharges, and adequacy gives "eventually `False`"
-(`unsound`). The run of the loop, thread `0` stepping from `loop ()` to
-`loop ()` forever, is a fair behavior, so the assumed rule is absurd (`absurd`).
-
-The assumed rule is a hypothesis of the theorems (the class `OblMoveNonstrict`, assumed for
-every instance of the ghost state of the closed world `ExGF`), never an axiom. In the
-statements, thread ids are list positions, so the looping thread is `0`, and the hypothesis is
-over `ExGF` only.
+moved obligation's fuel (`Par.below`). With a non-strict move (the class `OblMoveNonstrict`), each
+pass of `rec loop _ := loop ()` creates an obligation at layer `0`, moves the thread's previous
+obligation below it and pays its step with it (`loop_spec`). The main thread then commits to
+`True U False` on an obligation it never discharges, and adequacy gives "eventually `False`"
+(`unsound`); the run of the loop is a fair behavior, so the rule is absurd (`absurd`). The rule is
+a hypothesis of the theorems, over the closed world `ExGF`, never an axiom.
+See `docs/paper-correspondence.md`, §6.
 -/
 
 @[expose] public noncomputable section
@@ -78,12 +71,9 @@ theorem loop_spec (i : ThreadId) (r : OblId) (C : List ECtxItem) (Φ : Val → I
   ihave HG := Th.carriers_congr hr $$ HG
   ihave HK := Par.kids_congr hr $$ HK
   icases (Obl.fuel_add r' 0 1 1).mp $$ Fr' with ⟨HF, Fr'⟩
-  ihave HF := Obl.fuels_init {r'} 1 0 $$ [HF]
-  · iapply BigSepS.bigSepS_singleton.mpr
-    iexact HF
+  ihave HF := Obl.fuels_singleton r' 0 1 $$ HF
   unfold loop
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply IH $$ %r' HT HK HG Fr'
 
 end Spec
@@ -208,7 +198,7 @@ theorem loopRun_fairScheduling : fairScheduling loopRun := by
     rw [List.getElem?_eq_none (by simp [Trace.now]; omega)] at he
     cases he
 
-/-- **The non-strict move is unsound**: assuming it, the fair run of the loop satisfies
+/-- The non-strict move is unsound: assuming it, the fair run of the loop satisfies
 "eventually `False`". -/
 theorem absurd
     (hns : ∀ [ModelGS Empty ExGF] [HeapGS ExGF], OblMoveNonstrict ExGF) : False :=

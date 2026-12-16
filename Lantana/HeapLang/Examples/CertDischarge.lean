@@ -9,21 +9,14 @@ public import Lantana.HeapLang.Examples.World
 
 /-! # A discharge in the pre-step modality, with nested structures
 
-A test of the adequacy proof: the commitment `◇ (x ↦ 1 ∗ alwaysI alwaysN (y ↦ 7) ∗ ◇ (x ↦ 2))` (the
-`finallyI` on `kq` with the right formula `cdQ x y kf`) is discharged in the pre-step modality of
-`x ← #2`, which destroys `x ↦ 1`; the always on `y ↦ 7` is allocated in the same modality, and the
-nested commitment `◇ (x ↦ 2)` (on `kf`) is discharged after the store, before the thread terminates.
-Adequacy records the nested always and until at the discharge position.
+A test of the adequacy proof. The commitment `◇ (x ↦ 1 ∗ alwaysI alwaysN (y ↦ 7) ∗ ◇ (x ↦ 2))`
+(the `finallyI` on `kq`) is discharged in the pre-step modality of `x ← #2`, which destroys
+`x ↦ 1`; the always on `y ↦ 7` is allocated in the same modality, and the nested commitment
+`◇ (x ↦ 2)` (on `kf`) is discharged after the store. Adequacy records the nested always and until
+at the discharge position. The initial heap holds `x ↦ 0` and `y ↦ 7`, at the locations `⟨0⟩`
+and `⟨1⟩`. See `docs/paper-correspondence.md`, §6.
 
-`adequacy` is the end-to-end statement, from `lwp_adequacy_temporal` in the closed world `ExGF` (as
-`FlagFork.main_adequacy`): the initial heap holds `x ↦ 0` and `y ↦ 7`, whose points-tos come from
-`heapState_init` (`heap0_pointsTo`); the main thread allocates both obligations in `main_pre`. At
-the level of traces (`rMain`): eventually `x` holds `1` while `y` holds `7` from then on and `x`
-later holds `2`, and eventually `x` holds `2`. `safety_adequacy` is the safety statement.
-
-In the statement, thread ids are list positions, so the main thread is `0`, and the locations
-are `x = ⟨0⟩`, `y = ⟨1⟩`. The guarantee of a `finallyI` is inferred as `◇ₜ G`. The measure is
-`10` per obligation.
+Main statements: `adequacy`, `safety_adequacy`, `liveness_safety`.
 -/
 
 @[expose] public noncomputable section
@@ -89,11 +82,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   iintro %Φ !> ⟨HT, Hact, HK, HG, HF, %hne, Hkq, Hkf, Hx, Hy, HQ, HFf⟩ HΦ
   ihave HF := Obl.fuels_init _ 10 0 $$ HF
   unfold main
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- `x ← #1`
   lwp_bind hl(#x ← #1) HT
   icases Obl.fuels_add 1 6 _ $$ HF with ⟨HF1, HF⟩
@@ -104,10 +93,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   iintro ⟨HT, ⟨HG, -⟩, Hx⟩
   rw [show (hl_val(#1) : Val) = v1 from rfl]
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- `x ← #2`: the discharge of `kq` happens in the pre-step modality of this store.
   lwp_bind hl(#x ← #2) HT
   imod alwaysI_alloc (E := ⊤) (N := alwaysN) (P := iprop(y ↦ some v7)) $$ Hy with #HA
@@ -133,10 +119,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   iintro ⟨HT, ⟨HG, -⟩, Hx⟩
   rw [show (hl_val(#2) : Val) = v2 from rfl]
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The nested commitment, then termination.
   iapply lwp_value_mupd'.mpr
   imod finallyI_discharge (E := ⊤) (.thread i) {kf} (fun _ _ => CoPset.mem_full) (by simp)
@@ -148,7 +131,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -222,12 +204,11 @@ theorem main_pre (i : ThreadId) (x y : Loc) :
   · iframe
     ipureintro
     exact hne
-  iintro ⟨-, Hd⟩
-  unfold lwp.liftTerm
-  icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  rfl
+  iintro ⟨-, Hd, -⟩
+  isplitl
+  · iexact Hd
+  · ipureintro
+    rfl
 
 end Spec
 

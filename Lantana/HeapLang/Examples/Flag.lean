@@ -11,18 +11,12 @@ public import Lantana.Trace
 
 /-! # The flag
 
-A flag is a location holding `0` until it is set to `1`. Its invariant
-`isFlag l k ℓ` is an `alwaysI` holding half of an until on the obligation `k` (`0` until `1`),
-or its discharge; the setter holds the other half (`flagTk l k`) and discharges `k` when it
-sets the flag; `wait` spins until the flag is `1`, which is fair by witness-layer induction on
-`k`'s witness layer `ℓ`.
-
-At the level of traces (`isFlagTr`), the flag is `0` until `1` and `1` afterwards. The guarantee
-does not say that the flag stays `1`: `flagRun` (`0, 1, 0, 1, 1, …`) satisfies it.
-
-The specifications are proved with the measures `10` (`init`, `set`) and
-`5 * ▽ + 5` (`wait`: five steps per iteration, by witness-layer induction `Wit.layer_ind`, and
-five for the last one).
+A flag is a location holding `0` until it is set to `1`. Its invariant `isFlag l k ℓ` holds half
+of an until on the obligation `k` (`0` until `1`), or its discharge; the setter holds the other
+half (`flagTk l k`) and discharges `k` when it sets the flag. `wait` spins until the flag is `1`,
+which is fair by induction on `k`'s witness layer `ℓ`. The guarantee describes each state, not
+the history: the run `flagRun` (`0, 1, 0, 1, 1, …`) satisfies it and goes back to `0`
+(`flagRun_satisfies_guarantee`, `flagRun_goes_back`). See `docs/paper-correspondence.md`, §6.
 -/
 
 @[expose] public noncomputable section
@@ -216,8 +210,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Paren
   iintro %Φ !> ⟨HT, HG, HF, #HB, HK, Hb⟩ HΦ
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold init
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply lwp_mupd
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   iapply lwp_alloc (C := C) (G := G) (R := ∅) $$ [HT HG HF]
@@ -247,8 +240,7 @@ theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (�
   iintro %Φ !> ⟨HT, HK, HG, HF⟩ HΦ
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold init
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply lwp_mupd
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   iapply lwp_alloc (C := C) (G := G) (R := ∅) $$ [HT HG HF]
@@ -282,12 +274,10 @@ theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold isFlag set
   icases Hflag with ⟨#Wk, #HA⟩
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
     (fun _ _ => CoPset.mem_full) $$ HA
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
   unfold flagInv flagTk
   icases Hinv with (Hinv | ⟨#Hd, -⟩)
@@ -296,7 +286,7 @@ theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     iapply untilI_discharged_false $$ HU Hd
   ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
   ihave HU := untilI_discharge (E := ⊤ \ ↑alwaysN) pointsToN_subset $$ HU
-  ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
+  ihave HU := fupd_mupd _ _ _ $$ HU
   imod HU with ⟨Hl, Hdis⟩
   iapply lwp_store (C := C) (G := G) (R := ∅) $$ [HT HG HF Hl]
   · iframe HT Hl
@@ -329,12 +319,10 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : Ob
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold isFlag set
   icases Hflag with ⟨#Wk, #HA⟩
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
     (fun _ _ => CoPset.mem_full) $$ HA
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
   unfold flagInv flagTk
   icases Hinv with (Hinv | ⟨#Hd, -⟩)
@@ -343,7 +331,7 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : Ob
     iapply untilI_discharged_false $$ HU Hd
   ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
   ihave HU := untilI_discharge (E := ⊤ \ ↑alwaysN) pointsToN_subset $$ HU
-  ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
+  ihave HU := fupd_mupd _ _ _ $$ HU
   imod HU with ⟨Hl, Hdis⟩
   iapply lwp_store (C := C) (G := G) (R := ∅) $$ [HT HG HF Hl]
   · iframe HT Hl
@@ -388,17 +376,14 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
       iintro HT HG HΦ HF
       ihave HF := Obl.fuels_init G 5 ℓ.succ $$ HF
       unfold wait
-      lwp_step
-      lwp_expr_simp
+      lwp_pures
       lwp_bind hl(!#l)
       ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
         (fun _ _ => CoPset.mem_full) $$ HA
-      ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
       imod Hacc with ⟨Hinv, Hclose⟩
       unfold flagInv
       icases Hinv with (Hinv | ⟨#Hd, Hl⟩)
       · ihave Hu := untilI_acc (E := ⊤ \ ↑alwaysN) pointsToN_subset $$ Hinv
-        ihave Hu := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hu
         imod Hu with ⟨Hl, Hucl⟩
         icases Obl.fuels_add 1 3 G $$ HF with ⟨HF1, HF⟩
         iapply lwp_load (C := _ ++ C) (G := G) (R := {k}) $$ [HT HG HF1 Hl]
@@ -418,9 +403,7 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
         imodintro
         ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
         -- `!l = 1`, `~false`, `if true`: back to `wait l`
-        lwp_step
-        lwp_step
-        lwp_step
+        lwp_pures
         imod IH $$ Hwc with ⟨HF, HP⟩
         iapply HP $$ HT HG HΦ HF
       · icases Obl.fuels_add 1 3 G $$ HF with ⟨HF1, HF⟩
@@ -435,9 +418,7 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
         imodintro
         ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
         -- `!l = 1`, `~true`, `if false`: the value `1`
-        lwp_step
-        lwp_step
-        lwp_step
+        lwp_pures
         iapply lwp_value'
         rw [show Φ hl_val(#1) = Φ v1 from rfl]
         iapply HΦ
