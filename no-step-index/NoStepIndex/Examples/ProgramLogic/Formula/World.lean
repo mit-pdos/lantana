@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Formula.Calls
+import NoStepIndex.ProgramLogic.Formula.Replacement
 import NoStepIndex.Model.Formula.Invariants
 import NoStepIndex.Model.Formula.Binders
 import NoStepIndex.HeapLang.Adequacy
@@ -113,6 +113,9 @@ abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp masks �
 
 /-- The plain weakest precondition of a call claim at what is known (`Theory.plainWp`). -/
 abbrev plain : C → Logic := theory.plainWp masks ∅
+
+/-- What is known with the call claims replaced by their plain weakest preconditions. -/
+abbrev plainKnown : Know := theory.plainKnown (Expr := Exp) masks ∅
 
 /-- The top knowledge: every claim is `True`. -/
 abbrev top : Know := fun _ => iprop(True)

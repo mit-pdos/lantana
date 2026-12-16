@@ -96,7 +96,7 @@ theorem plainWp_decorated (m f : Val) : plain (decorated m f) = decoratedWp m f 
   congrArg (wp full _) (funext fun g => (Encoded.call (L := level) (returned g)).read World.known)
 
 theorem contract_plainWp (m : Val) :
-    contract m (theory.plainKnown (Expr := Exp) masks ∅) = contractWp m := by
+    contract m World.plainKnown = contractWp m := by
   simp only [contract, Theory.plainKnown_call, plainWp_input, plainWp_decorated]
 
 theorem withdraw_wp (m : Val) (bridge : ∀ f, inputWp f ⊢ World.known (Claim.inject (input f))) :

@@ -48,7 +48,7 @@ theorem moves_cells (ls : List Loc) : Moves allPositive (cells c ls).pred :=
     Moves.sep (Moves.const _) (Moves.intuitionistically (Moves.forall fun _ => Moves.claim trivial))
 
 theorem withdraw_cells (ls : List Loc) :
-    (cells c ls).pred World.known ⊢ (cells c ls).pred (theory.plainKnown (Expr := Exp) masks ∅) :=
+    (cells c ls).pred World.known ⊢ (cells c ls).pred World.plainKnown :=
   theory.positive masks ∅ (moves_cells c ls) fun _ h => h
 
 theorem cells_global {G : Know} (hG : Global G) (ls : List Loc) :
