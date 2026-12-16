@@ -46,7 +46,7 @@ of the record of its bill `B`. -/
 def wpHartAt (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
     (m : Prog) (rh : lwp.Hyp_gen Expr Val PROP := ⊥)
     (gh : lwp.Hyp_gen Expr Val PROP := ⊥) : PROP :=
-  iprop(isEra g γs -∗ Fair.countsOn (ThOwns i) c -∗ billIs i B -∗
+  iprop(eraName g γs -∗ Fair.countsOn (ThOwns i) c -∗ billIs i B -∗
     lWP⟨rh, gh⟩ (Expr.hart g h m) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 /-- The weakest precondition of hart `h` of era `g`, with the rest `m` of its program, at every
@@ -59,7 +59,7 @@ def wpHart (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) (rh : lwp.Hyp_gen 
 owns and half of the record of its bill `B`. -/
 def wpDevAt (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → Nat) (B : OblIds) (d : DevProg)
     (rh : lwp.Hyp_gen Expr Val PROP := ⊥) (gh : lwp.Hyp_gen Expr Val PROP := ⊥) : PROP :=
-  iprop(isEra g γs -∗ Fair.countsOn (fun f : Idx => f.owner = i) c -∗ billIs i B -∗
+  iprop(eraName g γs -∗ Fair.countsOn (fun f : Idx => f.owner = i) c -∗ billIs i B -∗
     lWP⟨rh, gh⟩ (Expr.dev g d) @ i; ⊤ {{ fun v : Empty => nomatch v }})
 
 /-- The weakest precondition of the device of era `g` at `d`, at every thread id and every
@@ -89,11 +89,11 @@ theorem wpDevAt_of_wpDev {γs : EraNames} {g : Nat} {d : DevProg} (i : ThreadId)
   iunfold wpDev at Hw
   iapply Hw
 
-/-- A hart's weakest precondition at thread `j`, with the era's certificate, its counts and half
+/-- A hart's weakest precondition at thread `j`, with the era's names, its counts and half
 of the record of its bill, runs with any postcondition. -/
 theorem wpHartAt_lwp {γs : EraNames} {g : Nat} {h : HartId} {m : Prog} {j : ThreadId}
     {c : Idx → Nat} {B : OblIds} (Φ : Val → PROP) :
-    isEra g γs ⊢@{PROP} Fair.countsOn (ThOwns j) c -∗ billIs j B -∗
+    eraName g γs ⊢@{PROP} Fair.countsOn (ThOwns j) c -∗ billIs j B -∗
       wpHartAt γs g h j c B m rh gh -∗ lWP⟨rh, gh⟩ (Expr.hart g h m) @ j; ⊤ {{ Φ }} := by
   iintro #Hera Hc Hb Hw
   iunfold wpHartAt at Hw
@@ -111,11 +111,11 @@ theorem wpHartAt_congr {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c
   iapply Hw $$ Hera [Hc] Hb
   iapply (Fair.countsOn_congr (fun _ => Iff.rfl) (fun f hf => (hc f hf).symm)).1 $$ Hc
 
-/-- The device's weakest precondition at thread `j`, with the era's certificate, its counts and
+/-- The device's weakest precondition at thread `j`, with the era's names, its counts and
 half of the record of its bill, runs with any postcondition. -/
 theorem wpDevAt_lwp {γs : EraNames} {g : Nat} {d : DevProg} {j : ThreadId} {c : Idx → Nat}
     {B : OblIds} (Φ : Val → PROP) :
-    isEra g γs ⊢@{PROP} Fair.countsOn (fun f : Idx => f.owner = j) c -∗ billIs j B -∗
+    eraName g γs ⊢@{PROP} Fair.countsOn (fun f : Idx => f.owner = j) c -∗ billIs j B -∗
       wpDevAt γs g j c B d rh gh -∗ lWP⟨rh, gh⟩ (Expr.dev g d) @ j; ⊤ {{ Φ }} := by
   iintro #Hera Hc Hb Hw
   iunfold wpDevAt at Hw
@@ -177,7 +177,7 @@ theorem wpHart_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {h
         □ (∀ x, I x -∗ wpHart γs g h (m x) gh' gh') -∗ ∀ x, I x -∗ wpHart γs g h (m x) rh gh') ⊢
       ∀ x, I x -∗ wpHart γs g h (m x) rh gh := by
   have key := lwp_coind (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
-    (I := fun y : A × ThreadId × (Idx → Nat) => iprop(I y.1 ∗ isEra g γs ∗
+    (I := fun y : A × ThreadId × (Idx → Nat) => iprop(I y.1 ∗ eraName g γs ∗
       Fair.countsOn (ThOwns y.2.1) y.2.2 ∗ billIs y.2.1 ∅))
     (i := fun y => y.2.1) (E := fun _ => ⊤) (e := fun y => Expr.hart g h (m y.1))
     (Φ := fun _ (w : Val) => nomatch w)
@@ -214,7 +214,7 @@ theorem wpDev_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat}
         □ (∀ x, I x -∗ wpDev γs g (d x) gh' gh') -∗ ∀ x, I x -∗ wpDev γs g (d x) rh gh') ⊢
       ∀ x, I x -∗ wpDev γs g (d x) rh gh := by
   have key := lwp_coind (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
-    (I := fun y : A × ThreadId × (Idx → Nat) => iprop(I y.1 ∗ isEra g γs ∗
+    (I := fun y : A × ThreadId × (Idx → Nat) => iprop(I y.1 ∗ eraName g γs ∗
       Fair.countsOn (fun f : Idx => f.owner = y.2.1) y.2.2 ∗ billIs y.2.1 ∅))
     (i := fun y => y.2.1) (E := fun _ => ⊤) (e := fun y => Expr.dev g (d y.1))
     (Φ := fun _ (w : Val) => nomatch w)
@@ -253,7 +253,7 @@ theorem wpHartAt_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} 
         ∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) rh gh') ⊢
       ∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) rh gh := by
   have key := lwp_coind (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
-    (I := fun x : A => iprop(I x ∗ isEra g γs ∗ Fair.countsOn (ThOwns i) (c x) ∗ billIs i (B x)))
+    (I := fun x : A => iprop(I x ∗ eraName g γs ∗ Fair.countsOn (ThOwns i) (c x) ∗ billIs i (B x)))
     (i := fun _ => i) (E := fun _ => ⊤) (e := fun x => Expr.hart g h (m x))
     (Φ := fun _ (w : Val) => nomatch w)
   iintro #H %x HI
@@ -284,7 +284,7 @@ theorem wpDevAt_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {
         ∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) rh gh') ⊢
       ∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) rh gh := by
   have key := lwp_coind (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
-    (I := fun x : A => iprop(I x ∗ isEra g γs ∗
+    (I := fun x : A => iprop(I x ∗ eraName g γs ∗
       Fair.countsOn (fun f : Idx => f.owner = i) (c x) ∗ billIs i (B x)))
     (i := fun _ => i) (E := fun _ => ⊤) (e := fun x => Expr.dev g (d x))
     (Φ := fun _ (w : Val) => nomatch w)
@@ -526,10 +526,7 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
   rw [ledgerEntry_hart]
   icases Hent with ⟨HB, HF, Hfair⟩
   by_cases hl : σ.Live g
-  · ihave #Hn : eraName g γs $$ [Hera]
-    · iunfold isEra at Hera
-      iexact Hera
-    icases stateMirrors_live hl $$ Hn Hm with ⟨Hμ, He, Ho, Hm⟩
+  · icases stateMirrors_live hl $$ Hera Hm with ⟨Hμ, He, Ho, Hm⟩
     imod H $$ %tp %σ %hi %hl Hμ with H
     imodintro
     imod hartFair_refresh n i B $$ Hfair with Hfair
@@ -828,10 +825,7 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
   iapply lwp_step_gen (keepsCrashed_dev i g d) dev_noFork $$ Hc Hb
   iintro %tp %σ %es %hi %hS Hm Hent
   by_cases hl : σ.Live g
-  · ihave #Hn : eraName g γs $$ [Hera]
-    · iunfold isEra at Hera
-      iexact Hera
-    icases stateMirrors_live hl $$ Hn Hm with ⟨Hμ, He, Ho, Hm⟩
+  · icases stateMirrors_live hl $$ Hera Hm with ⟨Hμ, He, Ho, Hm⟩
     have heras : Eras es g true := by
       have h := hS.eras
       rw [hl.1, hl.2] at h

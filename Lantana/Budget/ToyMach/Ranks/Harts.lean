@@ -130,14 +130,13 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   gas_jump HG
   iapply primary_store (i := 3 * g + 1) $$ Hq HI
   iintro #Hsn Hown
-  iapply wpHartAt_isEra
+  iapply wpHartAt_eraName
   iintro #Hera
   iapply wpHartAt_discharge (R := iprop(eraName g γs ∗ storesSnap γs [0, 1]))
     (guar_storesSnap_flagStored g γs)
     (fun _ ht => wand_intro (sep_elim_right.trans (eraSpec_link_delete_flagStored ht)))
     $$ Hr [] Hk Hown Hkk HP
-  · iunfold isEra at Hera
-    iframe Hera Hsn
+  · iframe Hera Hsn
   iapply wpHartAt_jump_paid (L := 0) $$ []
   · iapply Budget.paid_empty
   simp only [code]

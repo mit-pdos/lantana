@@ -38,7 +38,6 @@ theorem wpHart_send_acc {b : Nat} {k : Prog} :
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
-  iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr, Hq'⟩
   imod H with ⟨%q, Hq, K⟩
   imodintro
@@ -48,8 +47,8 @@ theorem wpHart_send_acc {b : Nat} {k : Prog} :
   subst hq
   imod K $$ Hq with Hw
   imodintro
-  iunfold eraMirror
-  iframe Hs Hr Hq' Hw
+  iframe Hw
+  iapply eraMirror_join $$ Hs Hr Hq'
 
 /-- `send b`: the byte joins the queue. -/
 theorem wpHart_send {b : Nat} {k : Prog} {q : List Nat} :
@@ -77,7 +76,6 @@ theorem wpHart_store_acc {v : Nat} {k : Prog} :
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
-  iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr, Hq⟩
   imod H with ⟨%l, Hl, K⟩
   imodintro
@@ -88,13 +86,13 @@ theorem wpHart_store_acc {v : Nat} {k : Prog} :
     subst hl
     imod K $$ Hl with Hw
     imodintro
-    iunfold eraMirror
-    iframe Hs Hr Hq Hw
+    iframe Hw
+    iapply eraMirror_join $$ Hs Hr Hq
   · icases K with ⟨-, K⟩
     imod K $$ Hl with Hw
     imodintro
-    iunfold eraMirror
-    iframe Hs Hr Hq Hw
+    iframe Hw
+    iapply eraMirror_join $$ Hs Hr Hq
 
 /-- `store v`: the value joins the stores; while the other hart holds the reservation, the store
 retries in place. -/
@@ -133,7 +131,6 @@ theorem wpHart_load_acc {k : Nat → Prog} :
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
-  iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr, Hq⟩
   ihave #Hsn := storesHalf_snap $$ Hs
   imod H with H
@@ -142,8 +139,8 @@ theorem wpHart_load_acc {k : Nat → Prog} :
   obtain ⟨t, v, -, hv, rfl, rfl⟩ := HartStep.load_iff.1 hs
   imod H $$ %μ.stores %t %v %hv Hsn with Hw
   imodintro
-  iunfold eraMirror
-  iframe Hs Hr Hq Hw
+  iframe Hw
+  iapply eraMirror_join $$ Hs Hr Hq
 
 /-- `load`: the hart reads the value `v` of some store `t`, and gets a snapshot `l` of the stores
 that holds it. -/
@@ -167,7 +164,6 @@ theorem wpHart_reserve_acc {k : Prog} :
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
-  iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr', Hq⟩
   imod H with ⟨%r, Hr, K⟩
   imodintro
@@ -176,8 +172,8 @@ theorem wpHart_reserve_acc {k : Prog} :
   imod resvVar_update _ _ _ (some h) $$ Hr Hr' with ⟨-, Hr, Hr'⟩
   imod K $$ Hr with Hw
   imodintro
-  iunfold eraMirror
-  iframe Hs Hr' Hq Hw
+  iframe Hw
+  iapply eraMirror_join $$ Hs Hr' Hq
 
 /-- `reserve`: the hart takes the reservation. -/
 theorem wpHart_reserve {k : Prog} {r : Option HartId} :
@@ -202,7 +198,6 @@ theorem wpHart_release_acc {k : Prog} :
   iintro H
   iapply wpHart_lift
   iintro %μ Hμ
-  iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr', Hq⟩
   imod H with ⟨%r, Hr, K⟩
   imodintro
@@ -211,8 +206,8 @@ theorem wpHart_release_acc {k : Prog} :
   imod resvVar_update _ _ _ none $$ Hr Hr' with ⟨-, Hr, Hr'⟩
   imod K $$ Hr with Hw
   imodintro
-  iunfold eraMirror
-  iframe Hs Hr' Hq Hw
+  iframe Hw
+  iapply eraMirror_join $$ Hs Hr' Hq
 
 /-- `release`: the hart gives the reservation back. -/
 theorem wpHart_release {k : Prog} {r : Option HartId} :
@@ -306,7 +301,6 @@ theorem wpDev_pop_acc :
   iintro H
   iapply wpDev_lift
   iintro %μ %es₀ %heras ⟨Hμ, He', Hb'⟩
-  iunfold eraMirror at Hμ
   icases Hμ with ⟨Hs, Hr, Hq'⟩
   imod H with ⟨%q, %bs, %es, Hq, Hb, He, K⟩
   imodintro
@@ -322,8 +316,8 @@ theorem wpDev_pop_acc :
       openBytes_append_byteOut]
     imod K $$ %⟨heras, trivial⟩ Hq Hb He with Hw
     imodintro
-    iunfold eraMirror
-    iframe Hs Hr Hq' He' Hb' Hw
+    iframe He' Hb' Hw
+    iapply eraMirror_join $$ Hs Hr Hq'
   · imod queueVar_update _ _ _ [] $$ Hq Hq' with ⟨%hq, Hq, Hq'⟩
     imod eventsVar_update _ _ es₀ $$ He He' with ⟨%he, He, He'⟩
     imod outVar_update _ _ _ [] $$ Hb Hb' with ⟨%hb, Hb, Hb'⟩
@@ -332,9 +326,10 @@ theorem wpDev_pop_acc :
     simp only [popEvents, List.tail_nil, List.take_nil, List.append_nil]
     imod K $$ %⟨heras, trivial⟩ Hq Hb He with Hw
     imodintro
-    iunfold eraMirror
+    iframe He' Hb' Hw
+    iapply eraMirror_join $$ Hs Hr
     rw [hq₀]
-    iframe Hs Hr Hq' He' Hb' Hw
+    iexact Hq'
 
 /-- The pop arm emits the head of the queue, if any, and returns to the loop head; the byte joins
 the era's bytes and the events so far.  The continuation learns that the events so far parse as

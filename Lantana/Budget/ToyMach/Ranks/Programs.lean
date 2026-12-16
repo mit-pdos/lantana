@@ -70,14 +70,11 @@ theorem power_spec (i : ThreadId) (g : Nat) :
   ihave #Hs : sendInv g γs γ $$ [Hs]
   · iunfold sendInv
     iexact Hs
-  ihave #Hn : eraName g γs $$ [Hera]
-  · iunfold isEra at Hera
-    iexact Hera
   imod alwaysIGuar_alloc (E := ∅) (N := resvN.@g) (P := resvContent g γs) (G := resvSpec g)
     $$ [] [Hv] with #Hr
   · iapply guar_resvContent
   · iunfold resvContent
-    iframe Hn
+    iframe Hera
     iexists _
     iframe Hv
     ipureintro

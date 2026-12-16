@@ -245,12 +245,11 @@ theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
       eraPromise γr g (3 * g + 3) k (.devPops 0) deviceReserve -∗
       wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top rh gh := by
   iintro #Hr #Hs #Ht Hp
-  iapply wpDevAt_isEra
+  iapply wpDevAt_eraName
   iintro #Hera
   iapply wpDevAt_fupd
   imod MonoList.lb_own_nil (α := Nat) γs.out with #Hsn
   imodintro
-  iunfold isEra at Hera
   iapply dev_loop g γs γ γr (3 * g + 3) $$ Hr Hs Ht Hera %(fun _ => 0) %0 %([] : List Nat) %k
     [Hsn] [] Hp
   · iunfold outSnap

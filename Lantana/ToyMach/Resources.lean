@@ -18,13 +18,11 @@ public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 
 /-! # ToyMach: the ghost state and the state interpretation
 
-The ghost state (`ToyGpreS_gen`, `ToyGS_gen`): the mirrors of the state with the names of each era
-(`EraNames`, `isEra`, `eraMirror`), the records of the threads' bills (`billIs`) and the records of
-the halted harts (`hartHalted`); their ranks are in `Lantana.ToyMach.Ranks.Resources`.  The state
-interpretation (`instStateInterp`) holds the pure facts (`StateOk`), a half of each mirror
-(`stateMirrors`), the halted harts (`haltedMirror`) and the ledger (`ledger`), which has for every
-thread its bill and the fuel that pays its steps (`ledgerEntry`, `hartFair`, `hartRank_step`,
-`ledgerEntry_dev_step`, `ledgerEntry_insert`, `ledgerEntry_erase`).
+The ghost state of the toy: for each era, the names of its mirrors of the machine and of the bytes
+it has emitted; the records of the threads' bills and of the halted harts.  The state
+interpretation holds the pure facts of the state, a half of each mirror, the records of the halted
+harts and the ledger, which has for every thread its bill and the fuel that pays its steps.  The
+ranks of the ghost state are in `Lantana.ToyMach.Ranks.Resources`.
 See `docs/toymach.md`, §3.1 and §6. -/
 
 @[expose] public noncomputable section
@@ -208,6 +206,19 @@ def outSnap (γs : EraNames) (bs : List Nat) : PROP := MonoList.lb_own γs.out b
 queue. -/
 def eraMirror (γs : EraNames) (μ : MState) : PROP :=
   iprop(storesHalf γs μ.stores ∗ resvVar γs μ.resv ∗ queueVar γs μ.queue)
+
+instance intoSep_eraMirror {γs : EraNames} {μ : MState} :
+    IntoSep (eraMirror (PROP := PROP) γs μ) (storesHalf γs μ.stores)
+      iprop(resvVar γs μ.resv ∗ queueVar γs μ.queue) := ⟨.rfl⟩
+
+/-- The halves of the stores, the reservation and the queue of an era are its mirrors at any
+machine that has them, whatever its views. -/
+theorem eraMirror_join {γs : EraNames} {l : List Nat} {v : HartId → Nat} {r : Option HartId}
+    {q : List Nat} :
+    storesHalf γs l ⊢@{PROP} resvVar γs r -∗ queueVar γs q -∗ eraMirror γs ⟨l, v, r, q⟩ := by
+  iintro Hs Hr Hq
+  unfold eraMirror
+  iframe Hs Hr Hq
 
 /-- The mirrors of an era at a reset machine. -/
 theorem eraMirror_reset (γs : EraNames) :
@@ -1480,14 +1491,6 @@ section Interp
 
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [ModelGS_gen Idx GS] [ToyGS_gen GS]
-
-/-- The certificate of era `g`: its names are `γs`. -/
-def isEra (g : Nat) (γs : EraNames) : PROP := eraName g γs
-
-instance isEra_persistent (g : Nat) (γs : EraNames) : Persistent (isEra (PROP := PROP) g γs) := by
-  unfold isEra
-  infer_instance
-
 
 /-- The state interpretation: the pure facts, the mirrors, the ledger and the mirror of the halted
 harts. -/

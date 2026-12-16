@@ -315,10 +315,10 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
 
 /-- The power thread's loop on the eras' registries, by coinduction: the power-on with units of
 any depths in the three promises, then the cut; the forked threads' weakest preconditions are
-assumed, from the era's certificate, the registry and the threads' promises. -/
+assumed, from the era's names, the registry and the threads' promises. -/
 example (i : ThreadId) (d₁ d₂ d₃ : Depth) :
     inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
-      □ (∀ g γs γr k₁, isEra g γs -∗ Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
+      □ (∀ g γs γr k₁, eraName g γs -∗ Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
       □ (∀ g γs γr k₂, CrashRegistry.registry (eraSpec g) γr -∗
         Budgeted.eraPromise γr g (3 * g + 2) k₂ .secHalts d₂ -∗

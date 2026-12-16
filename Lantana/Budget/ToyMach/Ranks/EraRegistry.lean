@@ -107,7 +107,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (d₁ d₂ d₃ : Depth) :
     powerVar g false ⊢@{IProp GF}
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
         |={∅}=> eventsVar (es ++ [.powerOn]) ∗
-          ∀ γs γr k₁ k₂ k₃, isEra g γs -∗ eraMirror γs MState.reset -∗
+          ∀ γs γr k₁ k₂ k₃, eraName g γs -∗ eraMirror γs MState.reset -∗
             outShare γs (1 : Qp).half.half [] -∗ powerVar g true -∗
             CrashRegistry.registry (eraSpec g) γr -∗
             CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗

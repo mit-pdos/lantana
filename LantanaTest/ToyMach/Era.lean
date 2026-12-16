@@ -92,10 +92,10 @@ theorem eraEventsN_subset : (↑eraEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPse
 
 /-- The power-on on the registry with the events in an invariant: after the step, the caller
 hands the forked threads their weakest preconditions at their thread ids and with their bills,
-from assumed ones that take the era's certificate, the registry and the threads' promises. -/
+from assumed ones that take the era's names, the registry and the threads' promises. -/
 example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
     inv eraEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
-      (∀ γs γr k₁, isEra g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
+      (∀ γs γr k₁, eraName g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
       (∀ γs γr k₂, CrashRegistry.registry (eraSpec g) γr -∗
         eraPromise γr g (3 * g + 2) k₂ .secHalts μ₂ -∗
@@ -170,11 +170,11 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
 
 /-- The power thread's loop on the eras' registries, by coinduction: the power-on, then the
 cut, with the events in the global invariant on them, whose namespace is apart from the
-registries'; the forked threads' weakest preconditions are assumed, from the era's certificate,
+registries'; the forked threads' weakest preconditions are assumed, from the era's names,
 the registry and the threads' promises. -/
 example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
     inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
-      □ (∀ g γs γr k₁, isEra g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
+      □ (∀ g γs γr k₁, eraName g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
       □ (∀ g γs γr k₂, CrashRegistry.registry (eraSpec g) γr -∗
         eraPromise γr g (3 * g + 2) k₂ .secHalts μ₂ -∗
