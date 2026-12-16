@@ -76,11 +76,8 @@ theorem layout (l c : Loc) : Layout view domain 0 (bodyCode l c).form l c task w
   mask _ _ := rfl
   expr _ _ := rfl
   post _ _ _ := rfl
-  read H _ := by
-    rw [callsView_dec]
-    refine (level.interp_self _ _).trans (((bodyCode l c).read _).trans ?_)
-    show lockBody l (content (element (restrictLocal (extendLocal H)) task) c) = _
-    rw [restrictLocal_extendLocal H]
+  read H _ := (level.interp_self _ _).trans <| ((bodyCode l c).read _).trans <|
+    congrArg (fun G => lockBody l (content (element G task) c)) (restrictLocal_extendLocal H)
 
 /-- The decoder of the view at the restriction of `G` is the decoder at `G`. -/
 theorem dec_restrictLocal (G : Know) : view.dec (restrictLocal G) = level.dec G := by
