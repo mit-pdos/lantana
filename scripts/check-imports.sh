@@ -11,14 +11,18 @@
 # Lantana.L.… and of the aggregator Lantana.L is L; the root module Lantana imports everything
 # and is not checked. Under Lantana.Budget, the modules of Lantana.Budget.Core form the layer
 # Budget.Core, which no language may enter, and those of Lantana.Budget.HeapLang and
-# Lantana.Budget.ToyMach belong to their language. The layer NoStepIndex is the library
-# NoStepIndex (no-step-index/, modules NoStepIndex and NoStepIndex.…), which imports nothing
-# from Lantana.
+# Lantana.Budget.ToyMach belong to their language. The entry Lantana.Budget of the budget tree,
+# which spans the two languages, sits above both (in `tops`): it imports only modules of its
+# tree, Lantana.Budget.…, and no module but Lantana imports it. The layer NoStepIndex is the
+# library NoStepIndex (no-step-index/, modules NoStepIndex and NoStepIndex.…), which imports
+# nothing from Lantana.
 # Usage: scripts/check-imports.sh [dir]   (default: the package root)
 set -euo pipefail
 root=${1:-$(dirname "$0")/..}
 layers=(NoStepIndex Init Prelude Temporal Algebra BaseLogic ProgramLogic Trace Budget.Core)
 languages=(HeapLang ToyMach)
+# Above the languages: the entry Lantana.T of a tree T that spans both.
+tops=(Budget)
 # Allowed exceptions, as "Importer Imported" pairs (module names); none at present.
 allowed=()
 
@@ -37,7 +41,8 @@ comp_of() {
 }
 
 # The layer index of a module name Lantana.L or Lantana.L.…: the languages share the index after
-# the last layer's. Empty if the module is in no layer.
+# the last layer's, and the entries in `tops` the one after theirs. Empty if the module is in no
+# layer.
 layer_of() {
   local comp
   comp=$(comp_of "$1")
@@ -51,6 +56,12 @@ layer_of() {
   for i in "${languages[@]}"; do
     if [ "$i" = "$comp" ]; then
       echo "${#layers[@]}"
+      return
+    fi
+  done
+  for i in "${tops[@]}"; do
+    if [ "$i" = "$comp" ]; then
+      echo "$((${#layers[@]} + 1))"
       return
     fi
   done
@@ -79,6 +90,8 @@ while IFS= read -r file; do
     why=
     if [ "$dep" -gt "$own" ]; then
       why="from a later layer"
+    elif [ "$own" -gt "${#layers[@]}" ]; then
+      [[ "$imp" == "Lantana.$(comp_of "$mod")."* ]] || why="from outside its tree"
     elif [ "$dep" = "${#layers[@]}" ] && [ "$(comp_of "$imp")" != "$(comp_of "$mod")" ]; then
       why="from another language"
     fi

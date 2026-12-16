@@ -11,7 +11,7 @@ public import Lantana.Budget.ToyMach.System.Device
 public import Lantana.Budget.ToyMach.System.Programs
 public import Lantana.Budget.ToyMach.System.Liveness
 
-/-! # ToyMach with units at one world
+/-! # The verified system of ToyMach with units
 
 The verified system with units, a development at one world: the eras' promises with a unit
 (`eraPromise`), the waits, the two harts, the device and the power thread with the start
