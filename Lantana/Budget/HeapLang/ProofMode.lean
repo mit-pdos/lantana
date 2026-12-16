@@ -332,8 +332,11 @@ elab_rules : tactic
   | `(tactic| gas_step) => evalStep findGasHyps runGasStep "gas_step"
 
 /-- `gas_pures`: `gas_step` repeated, with `lwp_expr_eval` between steps, until the expression is
-a value, has no one-step pure redex, or has one whose pure condition `trivial` and `decide` do
-not prove; it fails if no step is taken. -/
+a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do not
+prove, or, after the first step, has one that `gas_step` fails to take, as when the code after
+it is not smaller than the size of the gas; it fails if no step is taken.  A call of a `rec`
+value is a pure redex, a recursive call included, which the gas pays for only if the body of
+the function is smaller than the size left. -/
 syntax (name := gasPures) "gas_pures" : tactic
 
 elab_rules : tactic

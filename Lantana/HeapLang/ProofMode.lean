@@ -549,15 +549,22 @@ meta partial def puresLoop {H : Type} (find : String → IrisGoal → Expr → E
   if taken ≥ bound then return taken
   let .step φ e' h ← stepView find tac | return taken
   unless ← provesPureCond φ do return taken
-  run tac e' h
+  if taken = 0 then run tac e' h
+  else
+    let saved ← saveState
+    try run tac e' h
+    catch _ =>
+      saved.restore
+      return taken
   if let some (_, _, e) ← withMainContext do lwpGoal? (← getMainTarget) then
     if needsEval e then
       try evalTactic (← `(tactic| lwp_expr_eval)) catch _ => pure ()
   puresLoop find run tac bound (taken + 1)
 
 /-- The steps of `evalStep` repeated, with `lwp_expr_eval` between them, until the expression is
-a value, has no one-step pure redex, or has one whose pure condition `trivial` and `decide` do
-not prove; it fails if no step is taken. -/
+a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do not
+prove, or, after the first step, has one that `run` fails to take; it fails if no step is
+taken. -/
 meta def evalPures {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
     (run : String → Expr → H → TacticM Unit) (tac : String) : TacticM Unit := do
   if (← puresLoop find run tac 10000) == 0 then throwNoStep tac (← stepView find tac)
@@ -602,8 +609,11 @@ elab_rules : tactic
     evalTactic (← `(tactic| lwp_bind $e' $H))
 
 /-- `lwp_pures`: `lwp_step` repeated, with `lwp_expr_eval` between steps, until the expression is
-a value, has no one-step pure redex, or has one whose pure condition `trivial` and `decide` do
-not prove; it fails if no step is taken. -/
+a value, has no one-step pure redex, has one whose pure condition `trivial` and `decide` do not
+prove, or, after the first step, has one that `lwp_step` fails to take, as when no fuel is left;
+it fails if no step is taken.  A call of a `rec` value is a pure redex, a recursive call
+included: to stop before a recursive call, leave the bill only the fuel of the steps before
+it. -/
 syntax (name := lwpPures) "lwp_pures" : tactic
 
 elab_rules : tactic
