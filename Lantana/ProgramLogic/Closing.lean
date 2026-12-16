@@ -9,24 +9,14 @@ public import Lantana.ProgramLogic.Call
 /-! # Closing a call specification
 
 Client code against `C ∪ J` is client code against `J` when each call of `C` takes one step
-against `J` into client code against `C ∪ J` (`lwp.CallSpec_gen.lwp_close`, by
-`Lattice.gpaco_bot_le_gpaco_bot_of_apply_le`); the step may be a call of `J`. The form users apply
-is `lwp_close_guarded`: the implementation of a call is a judgment against `J` whose guarded
-hypothesis is client code against `C ∪ J`, so that after its first step it may run callbacks or
-call `C` again. Then two specifications that call each other (`lwp_close_union`), a family over
-tokens (`lwp_close_family`), an implementation that holds a persistent frame `R`
-(`lwp_close_frame`, by `Lattice.gpaco_bot_sim` along `R ∗ ·`, when the calls of `J` keep `R`:
-`lwp.CallSpec_gen.Frames`), and specifications given by triples implemented by plain triples
-(`lwp_close_triples`, `lwp_close_triples_frame`).
-
-A library states that it implements its specification `C` by `C.Implemented s` (client code
-against `C ∪ J` is client code against `J`, for every `J`), or by `C.ImplementedBy s R` when the
-implementation holds a persistent handle `R X` at a family `X` of client code. Both are built from
-plain triples (`Implemented.triples`, `ImplementedBy.triples`) and unions, and used through a
-`Sub` instance (`Implemented.close`, `Implemented.close_empty`, and the same for `ImplementedBy`).
-When an implementation runs client code against `C ∪ J` itself (a callback, a call of `C`), the
-lemmas `lwp_close_guarded`, `lwp_close_frame`, `lwp_close_union` and `lwp_close_family` remain the
-tools. -/
+against `J` into client code against `C ∪ J` (`lwp.CallSpec_gen.lwp_close`); the form users apply
+is `lwp_close_guarded`, whose implementation of a call is a judgment against `J` with client code
+against `C ∪ J` as the guarded hypothesis, so that it may run callbacks or call `C` again. Unions,
+families over tokens and a persistent frame that the calls of `J` keep (`lwp.CallSpec_gen.Frames`)
+close in the same way. A library states that it implements `C` by `C.Implemented s`, or by
+`C.ImplementedBy s R` when the implementation holds a persistent handle `R X`; both are built from
+plain triples and unions and used through a `Sub` instance. See `docs/program-logic.md`, §2.4.
+-/
 
 @[expose] public noncomputable section
 

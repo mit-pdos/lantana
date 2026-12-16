@@ -11,17 +11,14 @@ public import NoStepIndex.Model.Knowledge.BIKnowledge
 
 A family of claims (`lwp.Claims`) takes the decoder of world satisfaction as a function of a
 *knowledge* `G : C → PROP`, what the holders of the claims hold (Hur, Dreyer, Neis, Vafeiadis,
-POPL 2012; `docs/consistent-knowledge.md`). Running a claim held at `G` is a call of the family
-of single runs `lwp.Claims.runSpec G` (`lwp.Claims.lwp_run`). A claim is valid at `G`
-(`lwp.Claims.valid`) when its expression takes one step against an ambient call specification `J`
-into the judgment against `lwp.Claims.iface J G`, the runs of `G` joined with `J` (a body that is a
-plain `lWP[J]` is valid, `lwp.Claims.valid_of_lwp`); a consistent
-knowledge closes its runs (`lwp.Claims.Consistent.lwp_close`), so its claims run against `J` alone
-(`lwp.Claims.Consistent.client`). What is known (`lwp.Claims.known`) is consistent
-(`lwp.Claims.known_consistent`); claims are made known by `lwp.Claims.known_intro`,
-`lwp.Claims.known_coind_map` and `lwp.Claims.known_consequence`, and run by
-`lwp.Claims.known_lwp` and `lwp.Claims.known_lwp_run`. The temporal interpretation is taken at
-the decoder of each knowledge (`TemporalInterpDec`). -/
+POPL 2012). Running a claim held at `G` is a call of its single runs (`lwp.Claims.runSpec G`). A
+claim is valid at `G` (`lwp.Claims.valid`) when its expression takes one step against an ambient
+call specification `J` into the judgment against the runs of `G` joined with `J`; a consistent
+knowledge closes its runs, so its claims run against `J` alone (`lwp.Claims.Consistent.client`).
+What is known (`lwp.Claims.known`) is consistent, and claims are made known by coinduction
+(`lwp.Claims.known_coind_map`). The temporal interpretation is taken at the decoder of each
+knowledge (`TemporalInterpDec`). See `docs/consistent-knowledge.md`.
+-/
 
 @[expose] public noncomputable section
 
