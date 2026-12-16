@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Ranks.Wait
+public import Lantana.ToyMach.System.Wait
 
 /-! Tests for the bill and its fuel: a hart that owes an obligation and runs three instructions
 that move on, paid by the ledger; the secondary that owes an obligation, whose first boundaries

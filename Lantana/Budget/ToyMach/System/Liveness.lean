@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.ToyMach.Ranks.Programs
+public import Lantana.Budget.ToyMach.System.Programs
 public import Lantana.ToyMach.Liveness
-public import Lantana.ToyMach.Ranks.World
+public import Lantana.ToyMach.System.World
 
 /-! # ToyMach with units: the toy's theorem
 

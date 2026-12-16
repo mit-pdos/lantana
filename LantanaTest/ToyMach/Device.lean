@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Ranks.Device
+public import Lantana.ToyMach.System.Device
 
 /-! Tests for the device's standing promise: the reading of the device's part of the link; a
 snapshot taken after a pop that emits, which guarantees the goal of the promise made at the count

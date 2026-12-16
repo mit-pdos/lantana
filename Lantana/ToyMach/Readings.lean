@@ -11,7 +11,7 @@ public import Lantana.ToyMach.Resources
 What the formulas of the verified system say on traces: the readings of an era's group of the
 crash registry (`eraReadings`, with `FlagStored` and `DevPopped`), of an era's formula on the
 reservation (`resvSpec`) and of the global formula (`toySpec`).  They have no ghost state; the
-formulas are in `Lantana.ToyMach.Ranks.EraRegistry` and `Lantana.ToyMach.Ranks.Invariants`.
+formulas are in `Lantana.ToyMach.System.EraRegistry` and `Lantana.ToyMach.System.Invariants`.
 See `docs/toymach.md`, §4.1 and §7. -/
 
 @[expose] public noncomputable section

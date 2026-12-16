@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.RulesAt
-public import Lantana.ToyMach.Ranks.Invariants
+public import Lantana.ToyMach.System.Invariants
 
 /-! # ToyMach: the secondary's wait for the flag
 

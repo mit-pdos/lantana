@@ -28,8 +28,9 @@ public import Lantana.ToyMach.Ranks
 A toy machine with a power thread, harts and a device, whose threads crash together at a power
 cut: the language with its declared fairness assumptions, the program logic over a state
 interpretation that holds every thread's bill, the readings of the system's formulas on traces,
-and the steps on traces from them to the toy's theorem, stated over the common interface.  The
-verified system is a development at one world of the tower, in `Ranks`: the two harts, the
-device and the power thread with their invariants and the eras' crash registries, the closed
-world `ToyGF` and the toy's theorem (`toy_theorem`).
+and the steps on traces from them to the toy's theorem, stated over the common interface;
+`Ranks` has the toy's ghost state at a world and its ranks.  The verified system, a development
+at one world of the tower, has its own entry, `Lantana.ToyMach.System`: the two harts, the device
+and the power thread with their invariants and the eras' crash registries, the closed world
+`ToyGF` and the toy's theorem (`toy_theorem`).
 See `docs/toymach.md`, which names the file of each part. -/

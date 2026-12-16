@@ -13,7 +13,7 @@ so far are always well formed (`always_toySpec_external_subset_eventsWellFormed`
 the power is on, the primary never holds the reservation
 (`always_toySpec_external_subset_resvSafe`: at each position the power is off, or the
 generation is `g` and the reservation's fact of era `g` holds from there on, in particular
-there).  The toy's theorem is in `Lantana.ToyMach.Ranks.Liveness`.
+there).  The toy's theorem is in `Lantana.ToyMach.System.Liveness`.
 See `docs/toymach.md`, §4.1. -/
 
 @[expose] public noncomputable section

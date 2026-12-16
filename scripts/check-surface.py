@@ -10,9 +10,9 @@ entry points at a world (`lwp_adequacy_safety (GF := W)`), as the section "Writi
 at one world" of README.md describes.
 
 The user's side is Lantana/HeapLang/Examples/, Lantana/Budget/HeapLang/Examples/, the verified
-system of ToyMach (Lantana/ToyMach/Ranks/ but its forms at a world, AtWorld.lean, and
-Lantana/Budget/ToyMach/Ranks/) and LantanaTest/ except LantanaTest/Foundations/ (tests about the
-interface itself), and the files of LantanaTest/Foundations/ in FOUNDATIONS_USER.  In its files
+systems of ToyMach (Lantana/ToyMach/System/ and Lantana/Budget/ToyMach/System/) and LantanaTest/
+except LantanaTest/Foundations/ (tests about the interface itself), and the files of
+LantanaTest/Foundations/ in FOUNDATIONS_USER.  In its files
 the script reports, with file and line:
 
   (a) a projection `.G` of a world, or `.I` anywhere but the type of a rank: the type of a
@@ -40,9 +40,9 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-USER = ("Lantana/HeapLang/Examples", "Lantana/Budget/HeapLang/Examples", "Lantana/ToyMach/Ranks",
-        "Lantana/Budget/ToyMach/Ranks", "LantanaTest")
-NOT_USER = ("LantanaTest/Foundations", "Lantana/ToyMach/Ranks/AtWorld")
+USER = ("Lantana/HeapLang/Examples", "Lantana/Budget/HeapLang/Examples", "Lantana/ToyMach/System",
+        "Lantana/Budget/ToyMach/System", "LantanaTest")
+NOT_USER = ("LantanaTest/Foundations",)
 
 # Files of LantanaTest/Foundations/ that are on the user's side, with the reason.
 FOUNDATIONS_USER = {
@@ -59,7 +59,7 @@ FOUNDATIONS_USER = {
 # The modules that define the declarations at a world from their general forms `X_gen`.
 AT_WORLD = ("Lantana/BaseLogic/Ranks/AtWorld.lean", "Lantana/ProgramLogic/Ranks.lean",
             "Lantana/Trace/Ranks/AtWorld.lean", "Lantana/Trace/Ranks/Adequacy.lean",
-            "Lantana/HeapLang/Ranks.lean", "Lantana/ToyMach/Ranks/AtWorld.lean",
+            "Lantana/HeapLang/Ranks.lean", "Lantana/ToyMach/Ranks.lean",
             "Lantana/HeapLang/Examples/World.lean")
 
 # Files that define a world or cameras over a ghost signature, with the reason.
@@ -70,7 +70,7 @@ WORLDS = {
     "Lantana/HeapLang/Examples/World.lean":
         "the closed world `ExFairGF` of the examples: the class `HeapStateGpreS` of `exG` at a "
         "world and the classes of the examples at the closed world",
-    "Lantana/ToyMach/Ranks/World.lean":
+    "Lantana/ToyMach/System/World.lean":
         "the closed world `ToyGF` of the toy's cameras `toyG`, their instances at it, and adequacy "
         "at it",
     "LantanaTest/Cameras.lean":

@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Rules
-public import Lantana.ToyMach.Ranks.EraRegistry
+public import Lantana.ToyMach.System.EraRegistry
 
 /-! # ToyMach: the invariants of the safety properties
 

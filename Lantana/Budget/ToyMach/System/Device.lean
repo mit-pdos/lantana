@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.ToyMach.Ranks.EraRegistry
-public import Lantana.ToyMach.Ranks.Device
+public import Lantana.Budget.ToyMach.System.EraRegistry
+public import Lantana.ToyMach.System.Device
 
 /-! # ToyMach with units: the device with its standing promise
 
-The device of `Lantana.ToyMach.Ranks.Device` with `Budget.unit` in place of the reserve, the
+The device of `Lantana.ToyMach.System.Device` with `Budget.unit` in place of the reserve, the
 package and the large units.  `dev_top_wit` is the wait at the loop head, paid by `.wait .large`.
 `dev_round` pays a round from the promise's unit of the depth `deviceDepth`, the call of the wait
 and the `.large` of the pop; `dev_loop` is the loop of `ToyMach.dev_loop_of_round` with these

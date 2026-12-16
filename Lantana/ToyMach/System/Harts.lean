@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Ranks.Wait
+public import Lantana.ToyMach.System.Wait
 
 /-! # ToyMach: the two harts with their promises
 

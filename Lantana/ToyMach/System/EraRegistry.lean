@@ -6,7 +6,7 @@ module
 
 public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.Readings
-public import Lantana.ToyMach.Ranks.Resources
+public import Lantana.ToyMach.Ranks
 public import Lantana.Trace.Ranks.CrashRegistry
 
 /-! # ToyMach: the crash registry of an era

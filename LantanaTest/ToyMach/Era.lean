@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Ranks.EraCut
+public import Lantana.ToyMach.System.EraCut
 
 /-! Tests for the crash registry of an era: the guarantees of the era's group, of its link, of
 its dead state and, by an era that is over, of the goal of each promise; a secondary at `halt`

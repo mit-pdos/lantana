@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Ranks.Harts
+public import Lantana.ToyMach.System.Harts
 
 /-! Tests for the two harts with their promises: the power-on on the registry, after which the
 invariant on the flag is allocated from what the power-on hands out, the proofs' half of the

@@ -4,13 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.ToyMach.Ranks.Wait
-public import Lantana.Budget.ToyMach.Ranks.EraRegistry
-public import Lantana.ToyMach.Ranks.Harts
+public import Lantana.Budget.ToyMach.System.Wait
+public import Lantana.Budget.ToyMach.System.EraRegistry
+public import Lantana.ToyMach.System.Harts
 
 /-! # ToyMach with units: the two harts with their promises
 
-The harts of `Lantana.ToyMach.Ranks.Harts` with a unit in each promise in place of a reserve.
+The harts of `Lantana.ToyMach.System.Harts` with a unit in each promise in place of a reserve.
 The unit of the primary's promise is the gas of its three boundaries (`primary_spec`).  The
 secondary waits on the primary's promise with an obligation witness (`spin_wait_flagStored`),
 then for the flag to become visible (`spin_wait_inv`), and leaves its loop (`secondary_spec`);

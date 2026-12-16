@@ -29,7 +29,8 @@ Not checked by path:
   * the aggregators (Lantana, and Lantana.L for a layer L), which import a layer but for its
     parts of knowledge and combined: these have entries of their own (L.Knowledge,
     L.Combined), so that a module of ranks may import Lantana.L;
-  * the examples (a directory Examples/ of Lantana, and LantanaTest), which may use both
+  * the examples (a directory Examples/ of Lantana, and LantanaTest) and the verified systems
+    (a directory System/ of Lantana), developments at one world, which may use both
     foundations; the tests listed in FOUNDATIONS are checked against the foundation listed.
 
 PENDING lists parts of the library that are exempt from the separation: their modules may use
@@ -173,8 +174,11 @@ def aggregator(mod):
     return mod == "Lantana" or (len(parts) == 2 and parts[1] in LAYERS)
 
 
+DEVELOPMENTS = ("Examples", "System")
+
+
 def example(mod):
-    return "Examples" in mod.split(".")[1:]
+    return any(p in DEVELOPMENTS for p in mod.split(".")[1:])
 
 
 def pending(mod):
@@ -189,7 +193,7 @@ def group(mod):
     out = [parts[1]] if len(parts) > 2 or parts[1] in LAYERS else ["(root)"]
     if len(parts) > 3 and parts[1] == "Budget":
         out.append(parts[2])
-    out += [p for p in parts[2:-1] if p in MARKED or p == "Examples"]
+    out += [p for p in parts[2:-1] if p in MARKED or p in DEVELOPMENTS]
     return "/".join(dict.fromkeys(out))
 
 

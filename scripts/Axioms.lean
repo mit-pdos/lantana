@@ -35,7 +35,7 @@ def mainTheorems : Array Name := #[
   -- adequacy, at a world (`Lantana/Trace/Ranks/`), and with a decoder chosen late
   `Lantana.lwp_adequacy_temporal, `Lantana.lwp_adequacy_safety,
   `Lantana.lwp_adequacy_temporal_dec_late, `Lantana.lwp_adequacy_safety_dec_late,
-  -- the toy machine (`Lantana/ToyMach/Ranks/Liveness.lean`)
+  -- the toy machine (`Lantana/ToyMach/System/Liveness.lean`)
   `Lantana.ToyMach.toy_theorem,
   -- the case studies (`Lantana/HeapLang/Examples/`)
   `Lantana.HeapLang.Examples.FlagFork.main_liveness_safety,

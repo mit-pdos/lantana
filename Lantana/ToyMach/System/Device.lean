@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Ranks.EraCut
-public import Lantana.ToyMach.Ranks.Wait
+public import Lantana.ToyMach.System.EraCut
+public import Lantana.ToyMach.System.Wait
 
 /-! # ToyMach: the device with its standing promise
 

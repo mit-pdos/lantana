@@ -22,7 +22,7 @@ The ghost state of the toy: for each era, the names of its mirrors of the machin
 it has emitted; the records of the threads' bills and of the halted harts.  The state
 interpretation holds the pure facts of the state, a half of each mirror, the records of the halted
 harts and the ledger, which has for every thread its bill and the fuel that pays its steps.  The
-ranks of the ghost state are in `Lantana.ToyMach.Ranks.Resources`.
+ranks of the ghost state are in `Lantana.ToyMach.Ranks`.
 See `docs/toymach.md`, §3.1 and §6. -/
 
 @[expose] public noncomputable section

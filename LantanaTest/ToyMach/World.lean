@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Ranks.World
+public import Lantana.ToyMach.System.World
 public import Lantana.Trace.Ranks.GuaranteeRules
 
 /-! Tests for the toy's trace properties and closed world: the parsing of concrete events into
