@@ -13,14 +13,12 @@ log of a build:
     scripts/no-step-index/fix-style.py build.log
 
 Run it after scripts/no-step-index/modulize.py, when the theory's branch has been merged. The
-other findings of the linters are repaired by hand, and a build with --wfail reports any new
-one. At the theory's e3875be9, labels-done (63860833) and clean-audit-done (bd5cb897) they were
-the same four warnings: an alternative of `first` that is never tried
-(Examples/Model/Ghost/OneShot.lean, `valid_shot_op_of_valid_op`: `trivial` alone); `<;>` where
-`all_goals` is meant, two warnings (Model/Heap/HeapCam.lean, `op_comm`: `cases x <;> cases y`,
-then four `all_goals` lines); a
-`<;>` in front of a tactic that meets one goal (Examples/ProgramLogic/Formula/PlainNotKnown.lean:
-`cases Ki <;> cases heq`, then `rfl`).
+other findings of the linters are repaired by hand; a build with --wfail reports them. On the
+theory at its tag clean-audit-done (bd5cb897) they are four warnings: an alternative of `first`
+that is never tried (Examples/Model/Ghost/OneShot.lean, `valid_shot_op_of_valid_op`: `trivial`
+alone); `<;>` where `all_goals` is meant, two warnings (Model/Heap/HeapCam.lean, `op_comm`:
+`cases x <;> cases y`, then four `all_goals` lines); a `<;>` in front of a tactic that meets one
+goal (Examples/ProgramLogic/Formula/PlainNotKnown.lean: `cases Ki <;> cases heq`, then `rfl`).
 """
 import collections
 import os

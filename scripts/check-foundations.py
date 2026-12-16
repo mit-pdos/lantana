@@ -3,9 +3,9 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
 """Check that the two foundations of the library are separate.
 
-The prototype (no-step-index/) has two foundations, which its own check keeps apart (rule R6 of
+The package no-step-index/ has two foundations, which its own check keeps apart (rule R6 of
 no-step-index/scripts/check-layers.py): *stratification*, the ranks of the tower of worlds, and
-*consistent knowledge*.  This script checks the same separation in the port, with the same
+*consistent knowledge*.  This script checks the same separation in Lantana, with the same
 markers: a module *uses stratification* if its imports reach NoStepIndex.Model.Tower.Rank, and it
 *uses knowledge* if they reach NoStepIndex.Model.Knowledge.Knowledge.  So a module is *common*
 (it uses neither), of *ranks*, of *knowledge* or *combined* (it uses both).
@@ -29,9 +29,9 @@ Not checked by path:
   * the examples (a directory Examples/ of Lantana, and LantanaTest), which may use both
     foundations; the tests listed in FOUNDATIONS are checked against the foundation listed.
 
-PENDING lists the parts of the library that are not separated yet: their modules are stated over
-the tower, so they may use stratification wherever they are, and never knowledge.  The script
-prints how many modules are pending; with --strict a pending module is a violation.
+PENDING lists parts of the library that are exempt from the separation: their modules may use
+stratification wherever they are, and never knowledge.  The script prints how many modules are
+pending; with --strict a pending module is a violation.
 
 Usage: scripts/check-foundations.py [--strict] [--list]
   --list prints the foundation that every module uses.
@@ -52,10 +52,10 @@ MARKED = {"Ranks": "ranks", "Knowledge": "knowledge", "Combined": "combined"}
 LAYERS = ("Init", "Prelude", "Temporal", "Algebra", "BaseLogic", "ProgramLogic", "Trace",
           "Budget", "HeapLang", "ToyMach")
 
-# Parts of the library not separated yet (module prefixes).  Empty when the port is separated.
+# Parts of the library exempt from the separation (module prefixes); there are none.
 PENDING = ()
 
-# Tests with a foundation of their own: the two routes and their meeting, as in the prototype's
+# Tests with a foundation of their own: the two routes and their meeting, as in the package's
 # Examples/*/Foundations/.
 FOUNDATIONS = {
     "LantanaTest.Foundations.Claims": "knowledge",
@@ -239,7 +239,7 @@ for g in sorted(table):
     print(f"  {g + ':':34s} " + ", ".join(f"{table[g][k]} {k}" for k in NAMES if table[g].get(k)))
 if waiting:
     parts = sorted({".".join(m.split(".")[:2]) for m in waiting})
-    print(f"not separated yet: {len(waiting)} modules stated over the tower outside Ranks/ "
+    print(f"pending: {len(waiting)} modules stated over the tower outside Ranks/ "
           f"(in {', '.join(parts)})")
     if strict:
         bad += [f"{m}: pending, uses ranks outside Ranks/" for m in waiting]

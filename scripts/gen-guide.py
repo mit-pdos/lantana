@@ -21,8 +21,10 @@ Usage: python3 scripts/gen-guide.py   (scripts/check-guide.py checks the result)
 """
 import pathlib
 import re
-import subprocess
 import sys
+
+sys.dont_write_bytecode = True  # no __pycache__ in scripts/
+import layers  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "docs" / "review-guide.md"
@@ -111,25 +113,6 @@ def contents(text):
     return line.replace("|", "\\|"), bool(h)
 
 
-def layers():
-    """The parts of the library in order, the arrays `layers` and `languages` of
-    `scripts/check-imports.sh`, and the source of its function `comp_of`, which gives the part
-    of a module."""
-    script = (ROOT / "scripts" / "check-imports.sh").read_text(encoding="utf-8")
-    arrays = {k: re.search(rf"^{k}=\(([^)]*)\)", script, re.M).group(1).split()
-              for k in ("layers", "languages")}
-    comp_of = re.search(r"^comp_of\(\) \{.*?^\}", script, re.M | re.S).group(0)
-    return arrays["layers"] + arrays["languages"], comp_of
-
-
-def assign(mods, comp_of):
-    """The part of each module, by the function `comp_of` of `scripts/check-imports.sh`."""
-    out = subprocess.run(["bash", "-c", comp_of + '\nwhile read -r m; do comp_of "$m"; done'],
-                         input="\n".join(mods) + "\n", capture_output=True, text=True,
-                         check=True).stdout.split("\n")
-    return dict(zip(mods, out))
-
-
 def depths(imps):
     """The length of the longest chain of imports from each module to a module of the tree."""
     memo = {}
@@ -177,8 +160,8 @@ def ordered_dirs(files, imps, depth):
     for d in dirs:
         if d not in index:
             visit(d)
-    comp_of = {d: i for i, c in enumerate(comps) for d in c}
-    needs = {i: {comp_of[e] for d in c for e in before[d]} - {i} for i, c in enumerate(comps)}
+    index_of = {d: i for i, c in enumerate(comps) for d in c}
+    needs = {i: {index_of[e] for d in c for e in before[d]} - {i} for i, c in enumerate(comps)}
     out, done = [], set()
     while len(done) < len(comps):
         ready = [i for i in needs if i not in done and needs[i] <= done]
@@ -235,9 +218,9 @@ def main():
         desc[f], titled[f] = contents(text[f])
     imps = {module(f): imports(text[f]) for f in files}
     depth = depths(imps)
-    order, comp_of = layers()
+    order = layers.order()
     lib = [f for f in files if f.parts[0] == "Lantana"]
-    part = assign([module(f) for f in lib], comp_of)
+    part = layers.part_of([module(f) for f in lib])
     unknown = sorted(module(f) for f in lib if part[module(f)] not in order)
     if unknown:
         sys.exit("gen-guide: modules in no layer of scripts/check-imports.sh: "
