@@ -28,7 +28,7 @@ open Iris NoStepIndex
 
 The authoritative history `histAuth` and its snapshots `histEvent`, `histLb`. -/
 
-section HistoryInterp
+section History
 
 variable {Expr State Event : Type} {GF : WorldSig} [HistGS_gen Expr State Event GF.G]
 
@@ -44,14 +44,14 @@ instance histLb_hasRank (h : List (HistEntry Expr State Event)) :
     HasRank (histLb (PROP := IProp GF) h) Rank.zero := by
   unfold histLb; infer_instance
 
-end HistoryInterp
+end History
 
 /-! ## The registry
 
 The authoritative registry `regAuth`, its snapshots `regLb` and `regIdx` and its base
 `regBase`. -/
 
-section TemporalRegistry
+section Registry
 
 variable {Expr State Event : Type} {GF : WorldSig} [RegGS_gen Expr State Event GF.I GF.G]
 
@@ -72,14 +72,14 @@ instance regBase_hasRank (q : Qp) (m : Nat) :
       Rank.zero := by
   unfold regBase; infer_instance
 
-end TemporalRegistry
+end Registry
 
 /-! ## The obligation-forest interface
 
 The predicates of the interface; the invariant `Obl.inv N k P R`, stored under any label, fits at
 the rank above the label's (`Obl.fits_inv`). -/
 
-section OblForest
+section Interface
 
 open Iris.BI
 open Fairness.FairnessAssumption (CounterMove)
@@ -197,14 +197,14 @@ instance Fair.outcomes_hasRank (mv : Idx → CounterMove) (Rf : FairWitIds) :
     HasRank (Fair.outcomes (PROP := IProp GF) mv Rf) Rank.zero := by
   unfold Fair.outcomes; infer_instance
 
-end OblForest
+end Interface
 
 /-! ## The derived obligation predicates
 
 The propositions of the tower are discrete, so the model update is a homomorphism of separating
 conjunctions (`mupd_sep_homomorphism`). -/
 
-section OblForestRules
+section Derived
 
 open Iris.BI
 open scoped Lantana.Measure Ordinals.Ordinal
@@ -236,7 +236,7 @@ instance mupd_sep_homomorphism {Expr State Event : Type} [InvGS GF]
   map_op := mupd_sep
   map_unit := mupd_intro
 
-end OblForestRules
+end Derived
 
 /-! ## The classes at a world
 
