@@ -241,15 +241,15 @@ They compute the size when they run and record it as a numeral. The only fact th
 comparison of two measures, so no rule depends on `Exp.size`. If the size cannot be computed, the
 tactic leaves a comparison for `size_lt_open` to prove.
 
-Each tactic finds, for the thread `i` of the goal `lWP⟨r, g⟩ e @ i {{ Φ }}`, the token
+Each tactic finds, for the thread `i` of the goal `lWP[J]⟨r, g⟩ e @ i {{ Φ }}`, the token
 `threadExpr i C e`, the bill `thCarriers i G` and the gases that pay the bill. One gas
 `Budget.gas G L d μ` of the same `G` pays it. So does one gas for each part of a bill that is
 written as an insertion or a union: `S.insert k` is paid by the gases of `S` and a gas of `{k}`,
 and `S ∪ T` by the gases of `S` and of `T`. A bill `S.erase k` or `S \ K` is paid by the gases of
 `S`. The gases of the parts may differ in layer, depth and size.
 
-The goal may be at coinduction hypotheses `⟨r, g⟩` (`docs/program-logic.md`, §2), and a plain
-goal is the one at `⊥`. A step of `gas_step` or `gas_pures` leaves the goal at `⟨g, g⟩`, as
+The goal may be against a call specification `J` and at coinduction hypotheses `⟨r, g⟩`
+(`docs/program-logic.md`, §2), and a plain goal is the one at `⊥`. A step of `gas_step` or `gas_pures` leaves the goal at `⟨g, g⟩`, as
 HeapLang's step laws do, and a plain goal plain (`tac_gas_step`, `LantanaTest/Budget.lean`). So
 in a loop proved by `lwp_coind as IH`, the hypothesis `IH` closes the goal after a step.
 
@@ -455,7 +455,7 @@ cost, and `Budget.unit_mono` and `Budget.unit_insert` make the unit of the whole
 depth `d` of its tasks and the rank `r` at which it stores them. It stores a task as the floor at
 `r` of its judgment in a family `X`, `Task.Budgeted.taskAt X Lt d f a K`, which asks the unit of
 its depth with the thread's bill and names no measure (`docs/program-logic.md`, §2.3), and its
-tasks are client code against the interface of its `putTask` (`TaskQueue.Budgeted.putCall`,
+tasks are client code against the specification of its `putTask` (`TaskQueue.Budgeted.putSpec`,
 `TaskQueue.Budgeted.taskQ`). The handoff stores its task as the floor at `rt` of its judgment
 (`Handoff.Budgeted.taskAt`), with the same unit.
 

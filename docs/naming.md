@@ -12,7 +12,7 @@ The names of the Rocq development do not constrain Lean names (`docs/rocq.md`, Â
 | Kind | Convention | Examples |
 |---|---|---|
 | Types, structures, classes; Prop- and Type-valued definitions | UpperCamelCase | `Model.Obligation`, `TrProp`, `Model.Obligation.Step`, `Cfg.Active`, `Model.ChownRel` |
-| Other definitions and abbreviations | lowerCamelCase | `lwp.pre`, `lwpI`, `guar`, `historyInterp`, `MonoListP.authOwn` |
+| Other definitions and abbreviations | lowerCamelCase | `lwp.pre`, `lwp.stepAt`, `guar`, `historyInterp`, `MonoListP.authOwn` |
 | Constructors, data fields | lowerCamelCase | `Exp.chooseNat`, `LantanaGS.forkPost` |
 | Theorems, Prop fields | snake_case | `lwp_mono`, `Obl.fuel_lt_set`, `IntoGuarAt.into_guar` |
 | Instances | lowerCamelCase head, then a suffix after underscores | `elimModalFupdLwp_wrongMask`, `isTask_hasRank`; anonymous ones get Lean's names |
@@ -96,12 +96,14 @@ Instance names follow the instance of Iris-Lean they correspond to:
   - A coinduction principle is `subject_coind`, as `gfp_coind` of the fixpoints: `lwp_coind`,
     `lwp_coind_plain`, `lwp_coind_le`, `guar_gfp_coind`, and the tactic `lwp_coind`.  One at
     the Lean level is `subject_cofix`, as the library's `gpaco_cofix`: `lwp_cofix`,
-    `lwp_cofix_indexed`, `lwpI_cofix`.
+    `lwp_cofix_indexed`.
   - Among the lifting lemmas, `_fupd` is the form with fancy updates around the step, as Iris's
     `wp_lift_step_fupd` (`lwp_lift_step_fupd`), and `_mupd` the form with a model update in
     front of the step (`lwp_lift_step_gen_fupd_mupd`).
-  - A rule of the judgment against an interface is the rule of `lWP` with `lwpI` for `lwp`
-    (`lwpI_bind`, `lwpI_frame_left`, `lwpI_cofix_indexed`).
+  - The call specification is an argument of `lWP`, so a rule at every specification keeps the
+    name of the rule of `lWP` (`lwp_bind`, `lwp_cofix_indexed`).  The rules about
+    specifications are under `lwp.CallSpec_gen`: `lwp.CallSpec_gen.lwp_call_triples`,
+    `lwp.CallSpec_gen.lwp_close_guarded`, `lwp.CallSpec_gen.Implemented.close`.
   - The construction of `lWP` lives under `lwp.`, as Iris-Lean's `wp.pre`: `lwp.step`,
     `lwp.pre`, `lwp.liftTerm`.  The uncurried construction is under `lwp.Internal`, as
     Iris-Lean's `twp.Internal`: `Args`, `pre'`, `pre'_mono`.
