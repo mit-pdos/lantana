@@ -1,6 +1,6 @@
 import NoStepIndex.ProgramLogic.Formula.Calls
 
-/-! # The calls alone: the family of claims of the call claims
+/-! # The calls alone, as a family of claims
 
 In an assembly whose ask signature has one slot, holding the calls, a knowledge on the keys and a
 family on the local call claims are the same: the restriction along the injection
@@ -138,8 +138,6 @@ theorem callsView_dec (H : Local (calls M Expr Val) → IProp I B GF) :
 variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   [InvIn GF (Form S A)]
 
-/-- The validity of the view at `H` is the validity of the call claims frozen at the extension of
-`H`, with `H` as their knowledge. -/
 theorem callsView_valid (J : CallSpec (IProp I B GF) (IName I) Expr Val)
     (H : Local (calls M Expr Val) → IProp I B GF) (a : Local (calls M Expr Val)) :
     (callsView L masks).valid L.domain J H a =
