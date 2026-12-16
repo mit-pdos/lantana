@@ -60,14 +60,14 @@ theorem threadsRun_safety (τf : Nat → EventCfg Expr State Event) (sched : Nat
       (FW : FairWitMap (Idx × FairWitness)),
       ⌜FairRunAt τf sched γ δ h n Ω W FW ∧ j < tp.length ∧ ∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ -∗
       historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
-        threadsRun (Ectx := Ectx) tp Ψ -∗
+        threadsRun tp Ψ -∗
       ∀ k, |={⊤}=> ⌜safeNow (Expr := Expr) (State := State) j Φ ⟨n + k, τf⟩⌝ := by
   suffices H : ∀ k, ⊢ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
       (tp : ThreadPool Expr) (Ψ : ThreadId → Val → PROP) (g : List MEvent) (v : Nat)
       (Ω : Obligations) (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)),
       ⌜FairRunAt τf sched γ δ h n Ω W FW ∧ j < tp.length ∧ ∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ -∗
       historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
-        threadsRun (Ectx := Ectx) tp Ψ -∗
+        threadsRun tp Ψ -∗
       |={⊤}=> ⌜safeNow (Expr := Expr) (State := State) j Φ ⟨n + k, τf⟩⌝ by
     iintro %h %n %σ %tp %Ψ %g %v %Ω %W %FW %hf HS %k
     iapply (H k) $$ %h %n %σ %tp %Ψ %g %v %Ω %W %FW %hf HS

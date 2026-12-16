@@ -298,8 +298,8 @@ theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W :
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
     modelInterp (PROP := PROP) h a Ω W FW n tc crashed ⊢
       ⌜∀ k fu o, get? Ω k = some (.assigned fu o) → o < tc⌝ := by
-  unfold modelInterp
-  iintro ⟨-, -, Hf, -, -⟩
+  iintro HM
+  icases (modelInterp_unfold ..).mp $$ HM with ⟨-, -, Hf, -, -⟩
   icases oforest_owner_lt Ω tc $$ Hf with %h
   ipureintro
   intro k fu o hk

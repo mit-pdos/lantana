@@ -64,8 +64,7 @@ theorem regEntryInterp_always_intro (p : Nat) (s : Lv) (N : Namespace) (P : PROP
   unfold regEntryInterp
   iintro ⟨HI, HG⟩
   iexists c
-  rw [Stored.dec_eq (P := P)]
-  unfold inv
+  rw [Stored.dec_eq (P := P), inv_eq_invL]
   iframe HI HG
 
 /-- The interpretation of an `until` entry, from the obligation invariant of a content and the

@@ -145,7 +145,6 @@ theorem threadsRun_ifTermVal {tp : ThreadPool Expr} {Ψ : ThreadId → Val → P
   unfold threadsRun
   refine (BigSepL.bigSepL_lookup hj).trans ?_
   rw [threadRun_of_toVal he]
-  unfold lwp.liftTerm
   refine sep_elim_right.trans ((hΨ v).trans (pure_mono fun hv e' v' h h' => ?_))
   cases h
   rw [he] at h'
@@ -207,14 +206,11 @@ theorem historyTInterp_stutter (h : List (HistEntry Expr State Event)) (n : Nat)
     (tp : ThreadPool Expr) :
     historyTInterp (PROP := PROP) h n σ tp ⊢
       |==> historyTInterp (h ++ [(σ, tp, [])]) (n + 1) σ tp := by
-  have hstep := historyInterp_step (PROP := PROP) h n σ σ tp tp []
-  rw [List.append_nil] at hstep
-  unfold historyTInterp
-  iintro ⟨HH, HT⟩
-  icases hstep $$ HH with ⟨Hs, Hk⟩
-  imod Hk $$ Hs with HH
-  imodintro
-  iframe HH HT
+  iintro H
+  icases historyTInterp_step $$ H with ⟨Hs, Hk⟩
+  iapply Hk
+  rw [List.append_nil]
+  iexact Hs
 
 /-! ## One step of the run -/
 
@@ -258,7 +254,7 @@ theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → P
   refine (forall_elim (EvContextOps.empty : Ectx)).trans ?_
   simp only [EvContext.fill_empty, Stuckness.MaybeReducible]
   iintro H %h %n %σ %tp %hi
-  iapply H $$ %h %n %σ %tp %(Language.Context.fillEmpty (Ectx := Ectx)) %hi
+  iapply H $$ %h %n %σ %tp %(Language.Context.fillEmpty) %hi
 
 omit [DecGS PROP K] L [TemporalInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State] in

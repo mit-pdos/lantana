@@ -50,7 +50,7 @@ variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvC
 threads of the pool, for some postconditions. -/
 def sysLwp : SysT Expr State PROP :=
   sysOf fun _ _ tp => iprop((∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m) ∗
-    ∃ Ψ : ThreadId → Val → PROP, threadsRun (Ectx := Ectx) tp Ψ)
+    ∃ Ψ : ThreadId → Val → PROP, threadsRun tp Ψ)
 
 /-- The history and temporal interpretation of the registry. -/
 theorem historyTInterp_reg (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
@@ -64,7 +64,7 @@ theorem historyTInterp_reg (h : List (HistEntry Expr State Event)) (n : Nat) (σ
 and temporal interpretation. -/
 theorem physStep_lwp :
     ⊢ physStep (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val)
-      (Ectx := Ectx) (PROP := PROP)) := by
+      (PROP := PROP)) := by
   unfold physStep
   iintro !> %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr ⟨HI, MI, HS⟩
   unfold sysLwp sysOf
@@ -89,8 +89,7 @@ theorem physStep_lwp :
 /-- **The one-step property of `lWP`** at every level, from its physical step. -/
 theorem sysStep_lwp (s : Lv) :
     ⊢ sysStep s
-      (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val) (Ectx := Ectx)
-        (PROP := PROP)) :=
+      (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val) (PROP := PROP)) :=
   sysStep_sysOf physStep_lwp s
 
 /-- The program logic from position `n` of a fair run: the user's model update gives a resource
@@ -126,10 +125,9 @@ theorem lwp_adequacy_internal_at {h : List (HistEntry Expr State Event)} {n : Na
     with ⟨HT, HH, %g₂, %v₂, %Ω₂, %W₂, %FW₂, %⟨-, hLb₂, hFLb₂⟩, MI⟩
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR, HB⟩
   ihave #ST := sysStep_lwp (Expr := Expr) (State := State) (Event := Event) (Val := Val)
-    (Ectx := Ectx) (PROP := PROP) s
+    (PROP := PROP) s
   ihave #RD := (reads_sysOf s : ⊢ reads s
-    (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val) (Ectx := Ectx)
-      (PROP := PROP)))
+    (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val) (PROP := PROP)))
   have hr₂ : FairRunAt τf sched γ δ h n Ω₂ W₂ FW₂ :=
     ⟨hr.schedule, hr.counters, hr.assumptions, hLb₂, hFLb₂, hr.hist⟩
   iapply record_elim_step (Std.le_refl _) hr₂ $$ [TF ST RD HI MI HR HB HT]
