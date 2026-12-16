@@ -249,8 +249,6 @@ SAME_OK = [
     # `SatPred.sat_*` are the class fields with the predicate explicit, for `S.sat_later h`.
     {'SatLater.later', 'SatPred.sat_later'}, {'SatBUpd.bupd', 'SatPred.sat_bupd'},
     {'SatExists.exists', 'SatPred.sat_exists'},
-    # the same guarantee, proved by hand and inferred
-    {'GuaranteeInfer.example_iprop', 'GuaranteeInfer.example_iprop_inferred'},
     # a client over the stable flag states the safety of the same program as its base client
     {'HeapLang.Examples.FlagClient.safety_of',
      'HeapLang.Examples.FlagStableClient.flagClient_safety_of'},
