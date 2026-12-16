@@ -98,7 +98,7 @@ section mupdAt
 variable {s : Stuckness} {i : ThreadId} {E E' : CoPset} {e : Expr} {X Y R : PROP}
 
 theorem lwp.mupdAt_wand :
-    (X -∗ Y) ⊢ lwp.mupdAt (Ectx := Ectx) i E e X -∗ lwp.mupdAt (Ectx := Ectx) i E e Y := by
+    (X -∗ Y) ⊢ lwp.mupdAt i E e X -∗ lwp.mupdAt i E e Y := by
   unfold lwp.mupdAt mupdFancy
   iintro HXY H %K %h %n %σ %tp %hK %hi Hσ
   imod H $$ %K %h %n %σ %tp %hK %hi Hσ with H
@@ -111,29 +111,29 @@ theorem lwp.mupdAt_wand :
   iapply HXY $$ HX
 
 theorem lwp.mupdAt_mono (h : X ⊢ Y) :
-    lwp.mupdAt (Ectx := Ectx) i E e X ⊢ lwp.mupdAt (Ectx := Ectx) i E e Y :=
+    lwp.mupdAt i E e X ⊢ lwp.mupdAt i E e Y :=
   (sep_emp.2.trans (sep_mono_right (wand_intro (emp_sep.1.trans h)))).trans
     (sep_comm.1.trans (wand_elim lwp.mupdAt_wand))
 
 theorem lwp.mupdAt_frame_right :
-    lwp.mupdAt (Ectx := Ectx) i E e X ∗ R ⊢ lwp.mupdAt (Ectx := Ectx) i E e iprop(X ∗ R) := by
+    lwp.mupdAt i E e X ∗ R ⊢ lwp.mupdAt i E e iprop(X ∗ R) := by
   iintro ⟨H, HR⟩
   iapply lwp.mupdAt_wand $$ [HR] H
   iintro HX
   iframe
 
 /-- A model update is an update of any thread. -/
-theorem lwp.mupd_mupdAt : (|={E}=>m X) ⊢ lwp.mupdAt (Ectx := Ectx) i E e X := by
+theorem lwp.mupd_mupdAt : (|={E}=>m X) ⊢ lwp.mupdAt i E e X := by
   unfold lwp.mupdAt mupdFancy
   iintro H %K %h %n %σ %tp %_ %_ Hσ
   iapply mupd_elim $$ H Hσ
 
-theorem lwp.mupdAt_intro : X ⊢ lwp.mupdAt (Ectx := Ectx) i E e X :=
+theorem lwp.mupdAt_intro : X ⊢ lwp.mupdAt i E e X :=
   mupd_intro.trans lwp.mupd_mupdAt
 
 theorem lwp.mupdAt_trans :
-    lwp.mupdAt (Ectx := Ectx) i E e (lwp.mupdAt (Ectx := Ectx) i E e X) ⊢
-      lwp.mupdAt (Ectx := Ectx) i E e X := by
+    lwp.mupdAt i E e (lwp.mupdAt i E e X) ⊢
+      lwp.mupdAt i E e X := by
   unfold lwp.mupdAt mupdFancy
   iintro H %K %h %n %σ %tp %hK %hi Hσ
   imod H $$ %K %h %n %σ %tp %hK %hi Hσ with H
@@ -144,17 +144,17 @@ theorem lwp.mupdAt_trans :
   iapply H $$ %K %h %n %σ %tp %hK %hi Hσ
 
 theorem lwp.mupdAt_idem :
-    lwp.mupdAt (Ectx := Ectx) i E e (lwp.mupdAt (Ectx := Ectx) i E e X) ⊣⊢
-      lwp.mupdAt (Ectx := Ectx) i E e X :=
+    lwp.mupdAt i E e (lwp.mupdAt i E e X) ⊣⊢
+      lwp.mupdAt i E e X :=
   ⟨lwp.mupdAt_trans, lwp.mupdAt_intro⟩
 
 /-- A model update in front of an update of a thread is absorbed. -/
 theorem lwp.mupd_mupdAt_elim :
-    (|={E}=>m lwp.mupdAt (Ectx := Ectx) i E e X) ⊢ lwp.mupdAt (Ectx := Ectx) i E e X :=
+    (|={E}=>m lwp.mupdAt i E e X) ⊢ lwp.mupdAt i E e X :=
   lwp.mupd_mupdAt.trans lwp.mupdAt_trans
 
 theorem lwp.mupdAt_mask_mono (hE : E' ⊆ E) :
-    lwp.mupdAt (Ectx := Ectx) i E' e X ⊢ lwp.mupdAt (Ectx := Ectx) i E e X := by
+    lwp.mupdAt i E' e X ⊢ lwp.mupdAt i E e X := by
   unfold lwp.mupdAt mupdFancy
   iintro H %K %h %n %σ %tp %hK %hi Hσ
   imod fupd_mask_subseteq hE with Hclose
@@ -169,7 +169,7 @@ theorem lwp.mupdAt_mask_mono (hE : E' ⊆ E) :
 
 /-- An update of a thread at `e` is one at `e` in an evaluation context. -/
 theorem lwp.mupdAt_fill (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
-    lwp.mupdAt (Ectx := Ectx) i E e X ⊢ lwp.mupdAt (Ectx := Ectx) i E (fill K e) X := by
+    lwp.mupdAt i E e X ⊢ lwp.mupdAt i E (fill K e) X := by
   unfold lwp.mupdAt
   iintro H %K₁ %h %n %σ %tp %hK₁ %hi Hσ
   rw [EvContext.fill_comp] at hi
@@ -183,7 +183,7 @@ theorem lwp.mupdAt_of_stateInterp :
     (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
       stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E'}=>
-        stateInterp σ es tp ∗ |={E',E}=>m X) ⊢ lwp.mupdAt (Ectx := Ectx) i E e X := by
+        stateInterp σ es tp ∗ |={E',E}=>m X) ⊢ lwp.mupdAt i E e X := by
   unfold lwp.mupdAt mupdFancy
   iintro H %K %h %n %σ₁ %tp %hK %hi Hσ
   iunfold historyTInterp, historyInterp at Hσ
@@ -558,8 +558,8 @@ theorem lwp.pre_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] {s : 
 /-- An update of the thread in front of a step is absorbed by the step. -/
 theorem lwp.mupdAt_step {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
     {ν : Expr → Nat → List Expr → PROP} :
-    lwp.mupdAt (Ectx := Ectx) i E e (lwp.step (Ectx := Ectx) s i E e ν) ⊣⊢
-      lwp.step (Ectx := Ectx) s i E e ν := by
+    lwp.mupdAt i E e (lwp.step s i E e ν) ⊣⊢
+      lwp.step s i E e ν := by
   refine ⟨?_, lwp.mupdAt_intro⟩
   unfold lwp.mupdAt lwp.step mupdFancy
   iintro H %K %h %n %σ₁ %tp %hK %hi Hσ
@@ -573,8 +573,8 @@ theorem lwp.mupdAt_step {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
 /-- An update of the thread in front of `lwp.pre` at a non-value is absorbed. -/
 theorem lwp.mupdAt_pre {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
     {Z : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {Φ : Val → PROP} (he : toVal e = none) :
-    lwp.mupdAt (Ectx := Ectx) i E e (lwp.pre (Ectx := Ectx) s Z i E e Φ) ⊢
-      lwp.pre (Ectx := Ectx) s Z i E e Φ := by
+    lwp.mupdAt i E e (lwp.pre s Z i E e Φ) ⊢
+      lwp.pre s Z i E e Φ := by
   rw [lwp.pre_of_toVal_none he]
   exact lwp.mupdAt_step.1
 
@@ -630,7 +630,7 @@ theorem stepAt_of_toVal_none (he : toVal e = none) :
   simp only [stepAt, he]
 
 theorem stepAt_monotone (s : Stuckness) (J : CallSpec_gen Expr Val PROP) :
-    Lattice.Monotone (stepAt (Ectx := Ectx) s J) := fun X Y h =>
+    Lattice.Monotone (stepAt s J) := fun X Y h =>
   Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => by
     cases he : toVal e with
     | some v => rw [stepAt_of_toVal_some he, stepAt_of_toVal_some he]
@@ -640,7 +640,7 @@ theorem stepAt_monotone (s : Stuckness) (J : CallSpec_gen Expr Val PROP) :
         (CallSpec_gen.call_mono (Lattice.pi_le_iff_entails.1 h) _))
 
 /-- A step of the program is one step. -/
-theorem pre_stepAt (a : Args) : pre' s W a ⊢ stepAt (Ectx := Ectx) s J W a := by
+theorem pre_stepAt (a : Args) : pre' s W a ⊢ stepAt s J W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
   | some v =>
@@ -651,7 +651,7 @@ theorem pre_stepAt (a : Args) : pre' s W a ⊢ stepAt (Ectx := Ectx) s J W a := 
     exact or_intro_l.trans lwp.mupdAt_intro
 
 /-- A call of `J` is one step. -/
-theorem call_stepAt (a : Args) : J.call W a ⊢ stepAt (Ectx := Ectx) s J W a := by
+theorem call_stepAt (a : Args) : J.call W a ⊢ stepAt s J W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
   | some v => exact (CallSpec_gen.call_not_value (by simp [he])).trans false_elim
@@ -660,7 +660,7 @@ theorem call_stepAt (a : Args) : J.call W a ⊢ stepAt (Ectx := Ectx) s J W a :=
     exact or_intro_r.trans lwp.mupdAt_intro
 
 /-- At the empty specification, one step is one of `lwp.pre`. -/
-theorem stepAt_empty (a : Args) : stepAt (Ectx := Ectx) s ∅ W a ⊣⊢ pre' s W a := by
+theorem stepAt_empty (a : Args) : stepAt s ∅ W a ⊣⊢ pre' s W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   refine ⟨?_, pre_stepAt _⟩
   cases he : toVal e with
@@ -673,7 +673,7 @@ theorem stepAt_empty (a : Args) : stepAt (Ectx := Ectx) s ∅ W a ⊣⊢ pre' s 
       (lwp.mupdAt_pre he)
 
 theorem stepAt_mono_iface (h : J ≤ J') (a : Args) :
-    stepAt (Ectx := Ectx) s J W a ⊢ stepAt (Ectx := Ectx) s J' W a := by
+    stepAt s J W a ⊢ stepAt s J' W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
   | some v => rw [stepAt_of_toVal_some he, stepAt_of_toVal_some he]
@@ -682,7 +682,7 @@ theorem stepAt_mono_iface (h : J ≤ J') (a : Args) :
     exact lwp.mupdAt_mono (or_mono .rfl (CallSpec_gen.call_le h _))
 
 theorem stepAt_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂) (a : Args) :
-    stepAt (Ectx := Ectx) s₁ J W a ⊢ stepAt (Ectx := Ectx) s₂ J W a := by
+    stepAt s₁ J W a ⊢ stepAt s₂ J W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
   | some v => rw [stepAt_of_toVal_some he, stepAt_of_toVal_some he]
@@ -692,8 +692,8 @@ theorem stepAt_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂) (a : Args
 
 /-- A model update in front of one step is absorbed. -/
 theorem mupd_stepAt :
-    (|={E}=>m stepAt (Ectx := Ectx) s J W (i, E, e, Φ)) ⊢
-      stepAt (Ectx := Ectx) s J W (i, E, e, Φ) := by
+    (|={E}=>m stepAt s J W (i, E, e, Φ)) ⊢
+      stepAt s J W (i, E, e, Φ) := by
   cases he : toVal e with
   | some v =>
     rw [stepAt_of_toVal_some he]
@@ -704,8 +704,8 @@ theorem mupd_stepAt :
 
 /-- An update of the thread in front of one step at a non-value is absorbed. -/
 theorem mupdAt_stepAt (he : toVal e = none) :
-    lwp.mupdAt (Ectx := Ectx) i E e (stepAt (Ectx := Ectx) s J W (i, E, e, Φ)) ⊢
-      stepAt (Ectx := Ectx) s J W (i, E, e, Φ) := by
+    lwp.mupdAt i E e (stepAt s J W (i, E, e, Φ)) ⊢
+      stepAt s J W (i, E, e, Φ) := by
   rw [stepAt_of_toVal_none he]
   exact lwp.mupdAt_trans
 

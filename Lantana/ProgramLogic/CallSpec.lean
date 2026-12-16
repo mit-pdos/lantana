@@ -230,20 +230,20 @@ theorem call_mono (h : ∀ a, W a ⊢ W' a) (a : Internal.Args) : C.call W a ⊢
   exact exists_mono fun _ => exists_mono fun _ => sep_mono_right
     ((C.mono h _ _ _ _).trans (C.mono_post fun _ => h _))
 
-theorem call_monotone (C : CallSpec_gen Expr Val PROP) : Lattice.Monotone (C.call (Ectx := Ectx)) :=
+theorem call_monotone (C : CallSpec_gen Expr Val PROP) : Lattice.Monotone (C.call) :=
   fun _ _ h => Lattice.pi_le_iff_entails.2 (call_mono (Lattice.pi_le_iff_entails.1 h))
 
-theorem call_le (h : C ≤ C') (a : Internal.Args) : C.call W a ⊢ C'.call (Ectx := Ectx) W a := by
+theorem call_le (h : C ≤ C') (a : Internal.Args) : C.call W a ⊢ C'.call W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (h _ _ _ _ _)
 
 theorem empty_call [BIAffine PROP] (a : Internal.Args) :
-    (∅ : CallSpec_gen Expr Val PROP).call (Ectx := Ectx) W a ⊢ False := by
+    (∅ : CallSpec_gen Expr Val PROP).call W a ⊢ False := by
   obtain ⟨i, E, e, Φ⟩ := a
   exact exists_elim fun _ => exists_elim fun _ => sep_elim_right
 
 theorem union_call [BIAffine PROP] (a : Internal.Args) :
-    (C ∪ C').call (Ectx := Ectx) W a ⊣⊢ iprop(C.call W a ∨ C'.call W a) := by
+    (C ∪ C').call W a ⊣⊢ iprop(C.call W a ∨ C'.call W a) := by
   obtain ⟨i, E, e, Φ⟩ := a
   refine ⟨?_, or_elim (call_le le_union_left _) (call_le le_union_right _)⟩
   rw [call_eq, call_eq, call_eq]
@@ -255,7 +255,7 @@ theorem union_call [BIAffine PROP] (a : Internal.Args) :
 /-- A call in the empty context. -/
 theorem call_intro [BIAffine PROP] :
     C.spec W i E e (fun v => W (i, E, ((v : Val) : Expr), Φ)) ⊢
-      C.call (Ectx := Ectx) W (i, E, e, Φ) := by
+      C.call W (i, E, e, Φ) := by
   rw [call_eq]
   have hW : (fun v : Val => W (i, E, fill (EvContextOps.empty : Ectx) ((v : Val) : Expr), Φ)) =
       fun v => W (i, E, ((v : Val) : Expr), Φ) :=
@@ -269,7 +269,7 @@ theorem call_intro [BIAffine PROP] :
     iexact H
 
 theorem call_not_value [BIAffine PROP] (he : toVal e ≠ none) :
-    C.call (Ectx := Ectx) W (i, E, e, Φ) ⊢ False := by
+    C.call W (i, E, e, Φ) ⊢ False := by
   rw [call_eq]
   iintro ⟨%K, %e', %h, H⟩
   obtain ⟨hK, rfl⟩ := h
