@@ -14,7 +14,8 @@ A family of claims (`lwp.Claims`) takes the decoder of world satisfaction as a f
 POPL 2012; `docs/consistent-knowledge.md`). Running a claim held at `G` is a call of the family
 of single runs `lwp.Claims.runSpec G` (`lwp.Claims.lwp_run`). A claim is valid at `G`
 (`lwp.Claims.valid`) when its expression takes one step against an ambient call specification `J`
-into the judgment against `lwp.Claims.iface J G`, the runs of `G` joined with `J`; a consistent
+into the judgment against `lwp.Claims.iface J G`, the runs of `G` joined with `J` (a body that is a
+plain `lWP[J]` is valid, `lwp.Claims.valid_of_lwp`); a consistent
 knowledge closes its runs (`lwp.Claims.Consistent.lwp_close`), so its claims run against `J` alone
 (`lwp.Claims.Consistent.client`). What is known (`lwp.Claims.known`) is consistent
 (`lwp.Claims.known_consistent`); claims are made known by `lwp.Claims.known_intro`,
@@ -136,6 +137,15 @@ theorem valid_lwp (i : ThreadId) :
     (lwp_mono_iface lwp.CallSpec_gen.le_union_right).trans <|
       (lwp_hyp_mono (fun a => Lattice.pi_le_iff_entails.1 (Lattice.bot_le _) a)
         fun _ => .rfl).trans (lwp_hyp_self (r := ⊥) (g := ⊥))
+
+/-- **A claim that runs no claim** is valid when its body is a plain `lWP[J]` from its
+precondition (`lwp_plain`). -/
+theorem valid_of_lwp {P : PROP}
+    (h : ∀ i : ThreadId, letI := A.dec G;
+      P ∗ A.pre G c i ⊢ lWP[J] (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }}) :
+    P ⊢ A.valid s J G c :=
+  letI := A.dec G
+  forall_intro fun i => wand_intro ((h i).trans lwp_plain)
 
 variable (A) in
 /-- **Running a claim** held at `G`, against a call specification `J'` that contains the runs of

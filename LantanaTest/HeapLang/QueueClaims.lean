@@ -12,11 +12,11 @@ public import Lantana.ProgramLogic.Combined.Claims
 The tasks of a queue as claims (`queueClaims`, keyed by `QueueKey`, at the decoder of the world):
 the family of a queue is the plain judgment or the envelope of the claims held at a knowledge `G`
 (`taskFamily G q ℓ`, `envelope G q ℓ`), and the precondition of a claim holds the queue's handle
-at that family (`isClaimQueue`). What is known at the rank `r` (`known r`) runs with the handle
-(`runs_known`); a capture that fits at `r` and entails the claim of a task for every run of the
-worker is a task of the family (`isTask_envelope`, `isTask_taskFamily`), and so is an ordinary
-floored task (`isTask_lwpFamily`). A claim that only submits is valid by a plain `lWP`
-(`valid_of_lwp`). -/
+at that family (`isClaimQueue`). The family of `G` runs with the handle when the claims of `G`
+run as plain `lWP`s (`runs_of_lwp`; for the sum of two providers, `runs_or`); so does what is
+known at the rank `r` (`known r`, `runs_known`). A capture that fits at `r` and entails the claim
+of a task for every run of the worker is a task of the family (`isTask_envelope`,
+`isTask_taskFamily`), and so is an ordinary floored task (`isTask_lwpFamily`). -/
 
 @[expose] public noncomputable section
 
@@ -130,38 +130,59 @@ section Lemmas
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
   [TicketLockG GF] [QueueG GF] (r : GF.I)
 
+/-- **Execution from body proofs.** If every claim of `G` runs as a plain `lWP` from the handle
+of its queue and what the worker gives it, the family of `G` runs. -/
+theorem runs_of_lwp (G : QueueKey → IProp GF)
+    (h : ∀ (c : QueueKey) (γ : QueueName) (i : ThreadId),
+      G c ∗ isClaimQueue r G c.q γ c.ℓ ∗ runRes c i ⊢ lWP c.expr @ i {{ retRes c i }})
+    (q : Val) (γ : QueueName) (ℓ : Layer) : Runs r (taskFamily G q ℓ) q γ ℓ := by
+  intro i E e Φ
+  dsimp only [taskFamily, lwpFamily, envelope]
+  iintro ⟨#IQ, H | ⟨%c, %hc, HG, HR, HΦ⟩⟩
+  · iexact H
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := hc
+  iapply lwp_wand $$ [HG HR] HΦ
+  iapply h c γ i
+  iframe HG HR IQ
+
+/-- **Linking two providers.** If the claims of each of `G₁` and `G₂` run as a plain `lWP` at
+every knowledge that holds both, the family of their sum runs. -/
+theorem runs_or (G₁ G₂ : QueueKey → IProp GF)
+    (h₁ : ∀ G : QueueKey → IProp GF, (∀ c, G₁ c ⊢ G c) → (∀ c, G₂ c ⊢ G c) →
+      ∀ (c : QueueKey) (γ : QueueName) (i : ThreadId),
+        G₁ c ∗ isClaimQueue r G c.q γ c.ℓ ∗ runRes c i ⊢ lWP c.expr @ i {{ retRes c i }})
+    (h₂ : ∀ G : QueueKey → IProp GF, (∀ c, G₁ c ⊢ G c) → (∀ c, G₂ c ⊢ G c) →
+      ∀ (c : QueueKey) (γ : QueueName) (i : ThreadId),
+        G₂ c ∗ isClaimQueue r G c.q γ c.ℓ ∗ runRes c i ⊢ lWP c.expr @ i {{ retRes c i }})
+    (q : Val) (γ : QueueName) (ℓ : Layer) :
+    Runs r (taskFamily (fun c => iprop(G₁ c ∨ G₂ c)) q ℓ) q γ ℓ := by
+  refine runs_of_lwp r _ (fun c γ i => ?_) q γ ℓ
+  iintro ⟨H | H, #IQ, HR⟩
+  · iapply h₁ _ (fun _ => or_intro_l) (fun _ => or_intro_r) c γ i
+    iframe H IQ HR
+  · iapply h₂ _ (fun _ => or_intro_l) (fun _ => or_intro_r) c γ i
+    iframe H IQ HR
+
 /-- A claim that is known runs, from the handle of its queue and what the worker gives it. -/
 theorem known_lwp (c : QueueKey) (γ : QueueName) (i : ThreadId) :
     known r c ∗ isClaimQueue r (known r) c.q γ c.ℓ ∗ runRes c i ⊢
       lWP c.expr @ i; ⊤ {{ retRes c i }} := by
-  refine BIBase.Entails.trans ?_ ((lwp.Claims.knownAt_consistent (A := queueClaims r) (b := r)
-    (s := .NotStuck) (J := ∅)).client c i)
+  refine BIBase.Entails.trans ?_ (wand_elim ((lwp.Claims.knownAt_consistent (A := queueClaims r)
+    (b := r) (s := .NotStuck) (J := ∅)).lwp_run (J' := ∅) (r := ⊥) (g := ⊥) (c := c) (i := i)
+    (E := ⊤) (Φ := (queueClaims r).post (known r) c i) Std.LawfulSet.subset_refl))
   rw [queueClaims_pre]
   iintro ⟨HK, #IQ, HR⟩
   iframe HK HR
-  iexists γ
-  iexact IQ
+  isplitl
+  · iexists γ
+    iexact IQ
+  · iintro %v Hv
+    iexact Hv
 
-/-- **Execution.** The family of what is known runs with the handle of its queue: the plain
-judgment by itself, the envelope by `known_lwp`. -/
+/-- **Execution.** The family of what is known runs with the handle of its queue. -/
 theorem runs_known (q : Val) (γ : QueueName) (ℓ : Layer) :
-    Runs r (taskFamily (known r) q ℓ) q γ ℓ := by
-  intro i E e Φ
-  dsimp only [taskFamily, lwpFamily, envelope]
-  iintro ⟨#IQ, H | ⟨%c, %h, HK, HR, HΦ⟩⟩
-  · iexact H
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := h
-  iapply lwp_wand $$ [HK HR] HΦ
-  iapply known_lwp r c γ i
-  iframe HK HR IQ
-
-/-- **A claim that only submits** is valid at `G` when its body is a plain `lWP` from its
-precondition (`lwp_plain`): it runs no claim of `G`. -/
-theorem valid_of_lwp (G : QueueKey → IProp GF) (c : QueueKey) {P : IProp GF}
-    (h : ∀ i : ThreadId,
-      P ∗ (queueClaims r).pre G c i ⊢ lWP c.expr @ i; ⊤ {{ retRes c i }}) :
-    P ⊢ (queueClaims r).valid .NotStuck ∅ G c :=
-  forall_intro fun i => wand_intro ((h i).trans lwp_plain)
+    Runs r (taskFamily (known r) q ℓ) q γ ℓ :=
+  runs_of_lwp r _ (known_lwp r) q γ ℓ
 
 omit [InvGS GF] [FairChoices Idx] [TicketLockG GF] [QueueG GF] in
 /-- **Submission.** A capture `P₀` that fits at `r` and entails the claim of the task `d` for
