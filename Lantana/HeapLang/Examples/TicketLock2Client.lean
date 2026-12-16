@@ -82,8 +82,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, HFini⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold main
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&TicketLock2.init) #()) HT
   iapply hinit 0 i {kr, kc} _ $$ [HT HG HFini]
   · iframe HT HG
@@ -110,9 +109,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     $$ HFacq
   ihave HFrel := BigSepS.bigSepS_subseteq (Y := ({kr} : OblIds)) (fun z hz => by simp_all)
     $$ HFrel
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
   have hacq' := hacq (2 + μr) i {kr} tl γ (.own 1) 0 iprop(True)
   rw [Ordinals.Ordinal.zero_nadd] at hacq'
@@ -125,9 +122,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκu, Fκur⟩
   icases Obl.fuels_add 2 95 _ $$ HF with ⟨HF2, HF⟩
   ihave HF2 := Obl.fuels_insert {kr} κu 0 _ $$ Fκu HF2
-  lwp_step HT HG HF2
-  lwp_step HT HG HF2
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   ihave HFrel := Obl.fuels_init _ _ _ $$ HFrel
   ihave HFrel := Obl.fuels_insert {kr} κu 0 _ $$ Fκur HFrel
@@ -148,10 +143,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   ihave HG := Th.carriers_congr hκ $$ HG
   ihave HK := Par.kids_congr hκ $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ v42 kr returnN (fun _ _ => CoPset.mem_full)
@@ -162,8 +154,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   isplitr
   · ipureintro
     rfl
-  · unfold lwp.liftTerm
-    isplitl
+  · isplitl
     · iexact Hd
     · ipureintro
       trivial
@@ -235,11 +226,11 @@ theorem main_pre (i : ThreadId) :
     ipureintro
     exact hne
   iintro %w ⟨-, %hw, Hd⟩
-  unfold lwp.liftTerm
   icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  exact hw
+  isplitl [Hd]
+  · iexact Hd
+  · ipureintro
+    exact hw
 
 end Spec
 

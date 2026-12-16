@@ -350,10 +350,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (φ : Val → Val → OblIds → IProp
   icases (Obl.fuel_add_set G 0 20 μi).mp $$ HF with ⟨HF, Fi⟩
   ihave HF := Obl.fuels_init G 20 0 $$ HF
   unfold init
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(allocn(#1, v(none()))) HT
   icases Obl.fuels_add 1 17 G $$ HF with ⟨HF1, HF⟩
   iapply lwp_alloc (G := G) (R := ∅) $$ [HT HG HF1]
@@ -361,10 +358,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (φ : Val → Val → OblIds → IProp
     iapply stepPre_nil $$ HG HF1
   iintro %node ⟨HT, ⟨HG, -⟩, Hnode, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&TicketLock.init) #()) HT
   iapply hi 0 i G ⊤ _ $$ [HT HG Fi]
   · iframe
@@ -388,10 +382,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (φ : Val → Val → OblIds → IProp
     iapply stepPre_nil $$ HG HF1
   iintro %lhptr ⟨HT, ⟨HG, -⟩, Hlh, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   imod ghost_var_alloc ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
   icases ghost_var_halves γq _ $$ Q with ⟨Q, Q0⟩
   imod ghost_var_alloc (0 : OblId) with ⟨%γd, Gd⟩
@@ -474,15 +465,7 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Pa
   subst hql
   ihave #IFL := TicketLock.isFairLockAlive_isFairLock _ _ _ $$ IFLA
   unfold enqueue
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- Take the lock: the unlock obligation `κu` gets fuel for the critical section and release.
   lwp_bind hl(v(&TicketLock.acquire) v(&tl)) HT
   iapply ha (((94 : Nat) : Measure) + μr) i G tl γ.tl .discard .discard 0
@@ -495,14 +478,7 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Pa
   ihave HF := Obl.fuels_insert G κu 0 _ $$ Fκ HF
   unfold queueLock
   icases HR with ⟨%lh, %lt, %vs, Plh, Plt, Q, QC⟩
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(!#ltptr) HT
   icases Obl.fuels_add 1 87 _ $$ HF with ⟨HF1, HF⟩
   iapply lwp_load (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plt]
@@ -510,12 +486,7 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Pa
     iapply stepPre_nil $$ HG HF1
   iintro ⟨HT, ⟨HG, -⟩, Plt⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(allocn(#1, v(none()))) HT
   icases Obl.fuels_add 1 83 _ $$ HF with ⟨HF1, HF⟩
   iapply lwp_alloc (G := G.insert κu) (R := ∅) $$ [HT HG HF1]
@@ -523,13 +494,7 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Pa
     iapply stepPre_nil $$ HG HF1
   iintro %newt ⟨HT, ⟨HG, -⟩, Pnewt, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The physical enqueue.
   icases contents_enqueue φ vs lh lt $$ QC with ⟨Plt', QC⟩
   lwp_bind hl(#lt ← v(injr((&x, #newt)))) HT
@@ -540,10 +505,7 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Pa
   iintro ⟨HT, ⟨HG, -⟩, Plt'⟩
   ihave QC := QC $$ %x %B %newt Plt' Hφ Pnewt
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(#ltptr ← #newt) HT
   icases Obl.fuels_add 1 75 _ $$ HF with ⟨HF1, HF⟩
   iapply lwp_store (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plt]
@@ -551,17 +513,14 @@ theorem enqueue_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Pa
     iapply stepPre_nil $$ HG HF1
   iintro ⟨HT, ⟨HG, -⟩, Plt⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The ghost enqueue, in the invariant: the obligations `B` move into the inbox, and the
   -- element gets `n + 1` units of fuel at layer `ℓ.succ` for its position `n`.
   ihave Hup : |={⊤}=>m (qgQueue γ.γq (vs ++ [(x, B)]) (1 : Qp).half ∗ Par.kids p (K \ B)) $$
     [Q HK HFB]
   · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
       (fun _ _ => CoPset.mem_full) $$ IQ
-    ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+    ihave Hacc := fupd_mupd _ _ _ $$ Hacc
     imod Hacc with ⟨Hinv, Hclose⟩
     unfold queueInv
     icases Hinv with ⟨%vs0, %g, Q0, Gd, %hdis, Kg, #Wg, Fq⟩
@@ -654,12 +613,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
   subst hql
   ihave #IFL := TicketLock.isFairLockAlive_isFairLock _ _ _ $$ IFLA
   unfold dequeue
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- Take the lock: the unlock obligation `κu` gets fuel for the critical section and release.
   lwp_bind hl(v(&TicketLock.acquire) v(&tl)) HT
   iapply ha (((96 : Nat) : Measure) + μr) i G tl γ.tl .discard .discard 0
@@ -674,14 +628,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
   · iframe Fκr Fr
   unfold queueLock
   icases HR with ⟨%lh, %lt, %vs, Plh, Plt, Q, QC⟩
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(!#lhptr) HT
   icases Obl.fuels_add 1 89 _ $$ HF with ⟨HF1, HF⟩
   iapply lwp_load (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plh]
@@ -689,10 +636,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
     iapply stepPre_nil $$ HG HF1
   iintro ⟨HT, ⟨HG, -⟩, Plh⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   cases vs with
   | nil =>
     icases (contents_nil φ lh lt).mp $$ QC with ⟨%hlt, Pl⟩
@@ -704,11 +648,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨HG, -⟩, Pl⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_expr_simp
+    lwp_pures
     lwp_bind hl(v(&TicketLock.release) v(&tl)) HT
     cases b with
     | false =>
@@ -736,10 +676,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       ihave HG := Th.carriers_congr hG $$ HG
       ihave HF := Obl.fuels_subset (B := G) _
         (fun z hz => Std.ExtTreeSet.mem_insert.mpr (.inr hz)) $$ HF
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
+      lwp_pures
       iapply lwp_value'
       iapply HΦ
       iframe HT
@@ -757,7 +694,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
           [HK HG Gw Q]
       · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
           (fun _ _ => CoPset.mem_full) $$ IQ
-        ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+        ihave Hacc := fupd_mupd _ _ _ $$ Hacc
         imod Hacc with ⟨Hinv, Hclose⟩
         unfold queueInv
         icases Hinv with ⟨%vs0, %g, Q0, Gd, %hdis, Kg, #Wg, Fq⟩
@@ -820,10 +757,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       ihave HG := Th.carriers_congr hG $$ HG
       ihave HF := Obl.fuels_subset (B := G.insert ng) _
         (fun z hz => by simp only [Std.ExtTreeSet.mem_insert] at hz ⊢; grind) $$ HF
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
+      lwp_pures
       iapply lwp_value'
       iapply HΦ
       iframe HT
@@ -844,13 +778,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨HG, -⟩, Pl⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_expr_simp
-    lwp_step HT HG HF
-    lwp_expr_simp
+    lwp_pures
     lwp_bind hl(#lhptr ← #ln) HT
     icases Obl.fuels_add 1 81 _ $$ HF with ⟨HF1, HF⟩
     iapply lwp_store (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Plh]
@@ -858,10 +786,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨HG, -⟩, Plh⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_expr_simp
+    lwp_pures
     lwp_bind hl(free(#lh)) HT
     icases Obl.fuels_add 1 78 _ $$ HF with ⟨HF1, HF⟩
     iapply lwp_free (G := G.insert κu) (R := ∅) $$ [HT HG HF1 Pl]
@@ -869,10 +794,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨HG, -⟩, -⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_expr_simp
+    lwp_pures
     -- The ghost dequeue, in the invariant: the obligations `B` of the head move from the inbox
     -- into a fresh container `g` below the thread, and the other elements move up one position
     -- (one unit of fuel each is left for a move to a new inbox).
@@ -883,7 +805,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
         ([∗list] B' ∈ vs.map Prod.snd, [∗set] b ∈ B', Obl.fuel b ℓ.succ 1)) $$ [HK HG Q]
     · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
         (fun _ _ => CoPset.mem_full) $$ IQ
-      ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+      ihave Hacc := fupd_mupd _ _ _ $$ Hacc
       imod Hacc with ⟨Hinv, Hclose⟩
       unfold queueInv
       icases Hinv with ⟨%vs0, %g0, Q0, Gd, %hdis, Kg0, #Wg0, Fq⟩
@@ -962,12 +884,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       ihave HG := Th.carriers_congr hG $$ HG
       ihave HF := Obl.fuels_subset (B := G.insert g) _
         (fun z hz => by simp only [Std.ExtTreeSet.mem_insert] at hz ⊢; grind) $$ HF
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
+      lwp_pures
       iapply lwp_value'
       iapply HΦ
       iframe HT
@@ -991,7 +908,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
           [HK HG Gw Q F1]
       · ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := queueInv ℓ γ.γq γ.γd)
           (fun _ _ => CoPset.mem_full) $$ IQ
-        ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+        ihave Hacc := fupd_mupd _ _ _ $$ Hacc
         imod Hacc with ⟨Hinv, Hclose⟩
         unfold queueInv
         icases Hinv with ⟨%vs0, %g0, Q0, Gd, %hdis, Kg0, #Wg0, Fq⟩
@@ -1065,12 +982,7 @@ theorem dequeue_spec : ∃ μ : Measure, ∀ (m : Measure) (b : Bool) (wg : OblI
       ihave HG := Th.carriers_congr hG $$ HG
       ihave HF := Obl.fuels_subset (B := (G.insert g).insert ng) _
         (fun z hz => by simp only [Std.ExtTreeSet.mem_insert] at hz ⊢; grind) $$ HF
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
+      lwp_pures
       iapply lwp_value'
       iapply HΦ
       iframe HT
@@ -1127,7 +1039,7 @@ theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Obl
 /-- Clients see the queue's guarantee, not its invariant. -/
 instance intoGuarAt_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → OblIds → IProp GF)
     {s : GF.I} [∀ v B, HasRank (φ v B) s] {t : GF.I} [RankLe (Rank.succ (Rank.succ s)) t] :
-    IntoGuarAt (Expr := Exp) (State := State) t (isQueue ql γ ℓ φ) (queueTrSpec ql) :=
+    IntoGuarAt t (isQueue ql γ ℓ φ) (queueTrSpec ql) :=
   .mono_rank (r := Rank.succ (Rank.succ s)) ⟨guar_isQueue ql γ ℓ φ⟩
 
 theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IProp GF) {s : GF.I}

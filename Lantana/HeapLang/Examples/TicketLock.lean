@@ -397,7 +397,7 @@ is registered under its alive branch, so that the trace sees it. -/
 def isFairLockAliveWith (X : NextCell GF) (tl : Val) (γ : TicketLockName) (R : IProp GF)
     {r : GF.I} [HasRank R r] : IProp GF :=
   iprop(isFairLockWith X tl γ R ∗ ∃ next curr : Loc, ⌜tl = vLock next curr⌝ ∗
-    alwaysIAs (Expr := Exp) (State := State) invN (lockInv X γ.γt γ.γo γ.γc γ.γa next curr R)
+    alwaysIAs invN (lockInv X γ.γt γ.γo γ.γc γ.γa next curr R)
       (lockInvAlive X γ.γt γ.γo γ.γc next curr R))
 
 instance isFairLockAliveWith_hasRank (X : NextCell GF) (tl : Val) (γ : TicketLockName)
@@ -470,6 +470,45 @@ theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp G
   isFairLockAliveWith_isFairLockWith .pointsTo tl γ R
 
 /-! ### The tickets when the lock changes -/
+
+omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
+/-- Ticket `t ≤ c` has been served: its unlock obligation `κ` is discharged. -/
+theorem ticketSt_served (γt γo γc : GName) {c n t : Int} (κ : OblId) (h : 0 ≤ t ∧ t ≤ c) :
+    (γt ↪◯MAP[t]{.discard} (none : TicketInfo)) ⊢@{IProp GF}
+      (γo ↪◯MAP[t]{.discard} some κ) -∗ Obl.discharged κ -∗ ticketSt γt γo γc c n t := by
+  iintro #Ht #Ho #D
+  unfold ticketSt
+  ileft
+  iexists κ
+  iframe Ht Ho D
+  ipureintro
+  exact h
+
+omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
+/-- Ticket `c + 1` holds the lock or is about to. -/
+theorem ticketSt_next (γt γo γc : GName) (c n : Int) :
+    ⊢@{IProp GF} ticketSt γt γo γc c n (c + 1) := by
+  unfold ticketSt
+  iright
+  ileft
+  ipureintro
+  rfl
+
+omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
+/-- Ticket `t` waits in the container `g` at layer `ℓ`. -/
+theorem ticketSt_queued (γt γo γc : GName) {c n t : Int} (g : OblId) (ℓ : Layer) (μ : Measure)
+    (h : c + 1 < t ∧ t ≤ n) :
+    (γt ↪◯MAP[t]{.own (1 : Qp).half} (some (g, ℓ, μ) : TicketInfo)) ⊢@{IProp GF}
+      (γo ↪◯MAP[t] (none : Option OblId)) -∗ layerLb γc ℓ -∗ oblKids g ∅ -∗ Wit.layer g ℓ -∗
+      ticketSt γt γo γc c n t := by
+  iintro Ht Ho #L K #W
+  unfold ticketSt
+  iright
+  iright
+  iexists g, ℓ, μ
+  iframe Ht Ho L K W
+  ipureintro
+  exact h
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
 /-- A new ticket taken: the bound `n` grows. -/
@@ -669,8 +708,7 @@ theorem init_spec_with : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G :
   iintro %Φ !> ⟨HT, HG, HF⟩ HΦ
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold init
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(ref(#0)) HT
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF1, HF⟩
   iapply lwp_alloc (G := G) (R := ∅) $$ [HT HG HF1]
@@ -686,8 +724,7 @@ theorem init_spec_with : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G :
     iapply stepPre_nil $$ HG HF1
   iintro %next ⟨HT, ⟨HG, -⟩, Hnext, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
+  lwp_pures
   imod Obl.new_discharged E ℓ with ⟨%κu, #Dk, -⟩
   imod ghost_map_alloc (K := Int) (V := TicketInfo) (H := TMap)
     ({[0 := none]} : TMap TicketInfo) with ⟨%γt, Ht, Hte⟩
@@ -726,12 +763,7 @@ theorem init_spec_with : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G :
           grind
     isplitl []
     · iapply BigSepM.bigSepM_singleton.mpr
-      unfold ticketSt
-      ileft
-      iexists κu
-      iframe Hte Hoe Dk
-      ipureintro
-      omega
+      iapply ticketSt_served γt γo γc κu (by omega) $$ Hte Hoe Dk
     · unfold holderSt
       ileft
       iframe Hcurr34 HR
@@ -774,7 +806,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblI
 of `curr` and its half of the `finallyI` on its unlock obligation `κu`. -/
 theorem lockToken_exchange (E : CoPset) (hE : ↑ticketLockN ⊆ E) (γ : TicketLockName) (curr : Loc)
     (R : IProp GF) {r : GF.I} [HasRank R r] (κu : OblId) (c : Int) :
-    alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) ⊢
+    alwaysI tokenN (lockTokenInv γ.γo γ.γk curr R) ⊢
       (γ.γk ↪VAR{.own (1 : Qp).half} c) -∗ (γ.γo ↪◯MAP[c + 1]{.discard} some κu) -∗
       |={E}=> curr ↦{.own q34} some (vz c) ∗
         finallyI eventuallyN κu (1 : Qp).half (released curr c R) := by
@@ -820,16 +852,9 @@ theorem release_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadI
   icases IFL with ⟨%next, %curr, %htl, #INV, #ITK⟩
   subst htl
   unfold release
-  lwp_step HT HG HF
+  lwp_pures
   -- Exchange the token.
   imod lockToken_exchange E hE γ curr R κu c $$ ITK GV GMEo with ⟨PtrCurr0, GEku⟩
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
   lwp_bind hl(!#curr) HT
   icases Obl.fuels_add 1 5 G $$ HF with ⟨HF1, HF⟩
   iapply lwp_load (G := G) (R := ∅) $$ [HT HG HF1 PtrCurr0]
@@ -837,13 +862,11 @@ theorem release_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadI
     iapply stepPre_nil $$ HG HF1
   iintro ⟨HT, ⟨HG, -⟩, PtrCurr0⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The store, in the lock invariant.
   ihave Hacc := alwaysI_acc (E := E) (N := invN)
     (P := lockInv X γ.γt γ.γo γ.γc γ.γa next curr R) (invN_subset hE) $$ INV
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨H, Hclose⟩
   iclear Hacc
   iunfold lockInv at H
@@ -868,11 +891,10 @@ theorem release_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadI
   ihave %h := ghost_map_elem_agree _ _ _ _ (some κu) (some κ) $$ [GMEo GMEo1]
   · iframe GMEo GMEo1
   cases h
-  iunfold finallyI at GEku HE
-  ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ GEku HE
-  ihave HU := untilI_discharge (E := E \ ↑invN) (eventuallyN_subset hE) $$ HU
-  ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
-  imod HU with ⟨-, Hdis⟩
+  ihave HU := finallyI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ GEku HE
+  ihave HU := finallyI_discharge_obl (E := E \ ↑invN) (eventuallyN_subset hE) $$ HU
+  ihave HU := fupd_mupd _ _ _ $$ HU
+  imod HU with Hdis
   icases Obl.fuels_add 1 3 G $$ HF with ⟨HF1, -⟩
   iapply lwp_store (G := G) (R := ∅) $$ [HT HG HF1 PtrCurr]
   · iframe HT PtrCurr
@@ -958,11 +980,7 @@ theorem release_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadI
       isplitl [HMt]
       · iapply (BigSepM.bigSepM_delete hv).mpr
         isplitr
-        · iunfold ticketSt
-          iright
-          ileft
-          ipureintro
-          rfl
+        · iapply ticketSt_next
         iapply BigSepM.bigSepM_impl $$ HMt
         imodintro
         iintro %t %v' %hv' H
@@ -1023,22 +1041,9 @@ theorem delete_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadId
   icases IFL with ⟨%next, %curr, %htl, #INV, #ITK⟩
   subst htl
   unfold delete
-  lwp_step HT HG HF
+  lwp_pures
   -- Exchange the token.
   imod lockToken_exchange E hE γ curr R κu c $$ ITK GV GMEo with ⟨PtrCurr0, GEku⟩
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
   lwp_bind hl(!#curr) HT
   icases Obl.fuels_add 1 12 G $$ HF with ⟨HF1, HF⟩
   iapply lwp_load (G := G) (R := ∅) $$ [HT HG HF1 PtrCurr0]
@@ -1046,14 +1051,12 @@ theorem delete_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadId
     iapply stepPre_nil $$ HG HF1
   iintro ⟨HT, ⟨HG, -⟩, PtrCurr0⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The store, in the lock invariant.
   lwp_bind hl(#curr ← #((c + 1 : Int))) HT
   ihave Hacc := alwaysI_acc (E := E) (N := invN)
     (P := lockInv X γ.γt γ.γo γ.γc γ.γa next curr R) (invN_subset hE) $$ INV
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨H, Hclose⟩
   iclear Hacc
   iunfold lockInv at H
@@ -1078,11 +1081,10 @@ theorem delete_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadId
   ihave %h := ghost_map_elem_agree _ _ _ _ (some κu) (some κ) $$ [GMEo GMEo1]
   · iframe GMEo GMEo1
   cases h
-  iunfold finallyI at GEku HE
-  ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ GEku HE
-  ihave HU := untilI_discharge (E := E \ ↑invN) (eventuallyN_subset hE) $$ HU
-  ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
-  imod HU with ⟨-, Hdis⟩
+  ihave HU := finallyI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ GEku HE
+  ihave HU := finallyI_discharge_obl (E := E \ ↑invN) (eventuallyN_subset hE) $$ HU
+  ihave HU := fupd_mupd _ _ _ $$ HU
+  imod HU with Hdis
   icases Obl.fuels_add 1 10 G $$ HF with ⟨HF1, HF⟩
   iapply lwp_store (G := G) (R := ∅) $$ [HT HG HF1 PtrCurr]
   · iframe HT PtrCurr
@@ -1107,11 +1109,7 @@ theorem delete_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadId
   · iframe
   ihave HF := Obl.fuels_erase κu G _ $$ HF
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(free(#next)) HT
   icases Obl.fuels_add 1 7 _ $$ HF with ⟨HF1, HF⟩
   imod X.free E next n hE $$ Next with ⟨PtrNext, CloseNext⟩
@@ -1122,11 +1120,7 @@ theorem delete_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (i : ThreadId
   imod CloseNext $$ PtrNext with -
   imodintro
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   icases Obl.fuels_add 1 4 _ $$ HF with ⟨HF1, -⟩
   iapply lwp_free (G := G.erase κu) (R := ∅) $$ [HT HG HF1 PtrCurr]
   · iframe HT PtrCurr
@@ -1175,20 +1169,16 @@ theorem acquire_end (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq�
     (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) (Φ : Val → IProp GF) (curr : Loc) (my : Int) (gu κu : OblId)
     (hgu : gu ∉ G) :
-    ⊢ alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
+    ⊢ alwaysI tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
       (γ.γt ↪◯MAP[my + 1]{.discard} (none : TicketInfo)) -∗
       (γ.γo ↪◯MAP[my + 1]{.discard} some κu) -∗
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
-      thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 2 -∗
+      thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗
       oblKids gu {κu} -∗ Obl.assigned gu 1 -∗ oblKids κu ∅ -∗ Obl.fuel κu ℓ m -∗
       curr ↦{.own q34} some (vz my) -∗ R -∗
       finallyI eventuallyN κu (1 : Qp).half (released curr my R) -∗
-      threadExpr i C hl(if #my = #my then #() else v(&(loopV curr my)) #()) -∗
-      lWP hl(if #my = #my then #() else v(&(loopV curr my)) #()) @ i; E {{ Φ }} := by
-  iintro #ITK #GMEt #GMEo HΦ AL CF HK HG HF Kgu Agu Kk Of PtrCurr0 HR HE0 HT
-  lwp_step HT HG HF
-  rw [show (vz my == vz my) = true from beq_self_eq_true _]
-  lwp_step HT HG HF
+      threadExpr i C hl(#()) -∗ lWP hl(#()) @ i; E {{ Φ }} := by
+  iintro #ITK #GMEt #GMEo HΦ AL CF HK HG Kgu Agu Kk Of PtrCurr0 HR HE0 HT
   -- The unlock obligation moves up to the thread; the container is discharged.
   imod Obl.move_up E (.thread i) (G.insert gu) (G.insert gu) gu {κu} κu (by simp) (by simp) $$
     HK HG Kgu with ⟨%hκu, HK, HG, Kgu⟩
@@ -1207,7 +1197,7 @@ theorem acquire_end (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq�
   iapply lwp_value_mupd'.mpr
   ihave Hacc := alwaysI_acc (E := E) (N := tokenN) (P := lockTokenInv γ.γo γ.γk curr R)
     (tokenN_subset hE) $$ ITK
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨H, Hclose⟩
   iclear Hacc
   iunfold lockTokenInv at H
@@ -1242,7 +1232,7 @@ theorem acquire_mine (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     (E : CoPset) (hE : ↑ticketLockN ⊆ E)
     (C : List ECtxItem) (Φ : Val → IProp GF) (curr : Loc) (my : Int) (gu κu : OblId)
     (hgu : gu ∉ G) :
-    ⊢ alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
+    ⊢ alwaysI tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
       (γ.γt ↪◯MAP[my + 1]{.discard} (none : TicketInfo)) -∗
       (γ.γo ↪◯MAP[my + 1]{.discard} some κu) -∗
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
@@ -1253,8 +1243,7 @@ theorem acquire_mine (i : ThreadId) (G : OblIds) (γ : TicketLockName)
       threadExpr i C hl(v(&(loopV curr my)) #()) -∗
       lWP hl(v(&(loopV curr my)) #()) @ i; E {{ Φ }} := by
   iintro #ITK #GMEt #GMEo HΦ AL CF HK HG HF Kgu Agu Kk Of PtrCurr0 HR HE0 HT
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(!#curr) HT
   icases Obl.fuels_add 1 2 _ $$ HF with ⟨HF1, HF⟩
   iapply lwp_load (G := G.insert gu) (R := ∅) $$ [HT HG HF1 PtrCurr0]
@@ -1262,9 +1251,11 @@ theorem acquire_mine (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     iapply stepPre_nil $$ HG HF1
   iintro ⟨HT, ⟨HG, -⟩, PtrCurr0⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
+  lwp_pures
+  rw [show (vz my == vz my) = true from beq_self_eq_true _]
+  lwp_pures
   iapply acquire_end i G γ dq₁ dq₂ ℓ m R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo HΦ AL CF
-    HK HG HF Kgu Agu Kk Of PtrCurr0 HR HE0 HT
+    HK HG Kgu Agu Kk Of PtrCurr0 HR HE0 HT
 
 /-- The fuels of the outer induction of the loop (on the number of tickets ahead): for each
 obligation `g` of the bill of the thread, `50 + 50 * ▽` at the layer above the lock's per
@@ -1302,9 +1293,8 @@ def AcqLoopSpec (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : TicketLockNa
     (Φ : Val → IProp GF) (next curr : Loc) (my : Int) (ν : Nat) : Prop :=
   ∀ (prev : Int) (κ : OblId) (ℓ₀ : Layer) (gu : OblId), ν = (my - prev).toNat → prev < my →
     ℓ₀ ≤ ℓ → gu ∉ G →
-    ⊢@{IProp GF} alwaysI (Expr := Exp) (State := State) invN
-        (lockInv X γ.γt γ.γo γ.γc γ.γa next curr R) -∗
-      alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
+    ⊢@{IProp GF} alwaysI invN (lockInv X γ.γt γ.γo γ.γc γ.γa next curr R) -∗
+      alwaysI tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
       layerLb γ.γc ℓ -∗ layerLb γ.γc ℓ₀ -∗ Wit.layer κ ℓ₀ -∗
       (γ.γo ↪◯MAP[prev + 1]{.discard} some κ) -∗ Wit.layer gu ℓ -∗
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
@@ -1324,9 +1314,8 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
     (prev : Int) (κ : OblId) (ℓ₀ : Layer) (hν : ν = (my - prev).toNat) (hprev : prev < my)
     (IH : ∀ ν' < ν, AcqLoopSpec X i G γ dq₁ dq₂ ℓ m R E C Φ next curr my ν') :
     ∀ (α : Fuel) (gu : OblId), gu ∉ G →
-    ⊢@{IProp GF} alwaysI (Expr := Exp) (State := State) invN
-        (lockInv X γ.γt γ.γo γ.γc γ.γa next curr R) -∗
-      alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
+    ⊢@{IProp GF} alwaysI invN (lockInv X γ.γt γ.γo γ.γc γ.γa next curr R) -∗
+      alwaysI tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
       layerLb γ.γc ℓ -∗ layerLb γ.γc ℓ₀ -∗ Wit.layer κ ℓ₀ -∗
       (γ.γo ↪◯MAP[prev + 1]{.discard} some κ) -∗ Wit.layer gu ℓ -∗
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
@@ -1341,13 +1330,12 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
   | h α IHα =>
   intro gu hgu
   iintro #INV #ITK #CFl #CFl0 #Wl0 #GMEo0 #Wgu HΦ AL CF EFs WFs Agu GMEt0 HK HG HF HT
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(!#curr) HT
   -- The atomic load, in the lock invariant: it observes the holder's unlock obligation.
   ihave Hacc := alwaysI_acc (E := E) (N := invN)
     (P := lockInv X γ.γt γ.γo γ.γc γ.γa next curr R) (invN_subset hE) $$ INV
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨H, Hclose⟩
   iclear Hacc
   iunfold lockInv at H
@@ -1404,9 +1392,11 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
           iexact GMEt
       imodintro
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-      lwp_expr_simp
+      lwp_pures
+      rw [show (vz my == vz my) = true from beq_self_eq_true _]
+      lwp_pures
       iapply acquire_end i G γ dq₁ dq₂ ℓ m R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo1 HΦ
-        AL CF HK HG HF Gg Agu Kk Of PtrCurr0 HR HE HT
+        AL CF HK HG Gg Agu Kk Of PtrCurr0 HR HE HT
     · iexfalso
       ihave %h := ghost_map_elem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$ [GMEt0]
       · iframe GMEt1 GMEt0
@@ -1460,20 +1450,12 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
           exact ⟨hDomt', Domo, hc0, hcn⟩
         iapply BigSepM.bigSepM_insert_delete.mpr
         iframe HMt
-        iunfold ticketSt
-        iright
-        iright
-        iexists gu', ℓ, m
-        iframe GMEt GMEo1 CFl Kgu' Wgu'
-        ipureintro
-        omega
+        iapply ticketSt_queued γ.γt γ.γo γ.γc gu' ℓ m (by omega) $$ GMEt GMEo1 CFl Kgu' Wgu'
       imodintro
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-      lwp_expr_simp
-      lwp_step HT HG HF
+      lwp_pures
       rw [hne]
-      lwp_step HT HG HF
-      lwp_expr_simp
+      lwp_pures
       imod Wit.fuels_decr κ ℓ₀ α _ $$ WFs Wc with ⟨%α₀, %hα, WFs, Fs⟩
       ihave Fs := (bigSepM_witMap G ℓ).mp $$ Fs
       ihave Fs := Obl.fuels_init G 50 ℓ.succ $$ Fs
@@ -1494,8 +1476,7 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
         ihave %h := ghost_map_elem_agree _ _ _ _ (some κ₁) (some κ) $$ [GMEo1']
         · iframe GMEo1' GMEo0
         cases h
-        iunfold finallyI at HE1
-        iapply untilI_discharged_false $$ HE1 Dκ
+        iapply finallyI_discharged_false $$ HE1 Dκ
       ihave %hlo := ghost_map_lookup $$ GMAo GMEo0
       have hp := (Domo (prev + 1)).mp (by simp [hlo])
       obtain ⟨v', hv'⟩ := Option.isSome_iff_exists.mp ((Domt (prev + 1)).mpr hp)
@@ -1520,13 +1501,7 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
         isplitl [HMt GMEt GMEo1 Kgu']
         · iapply BigSepM.bigSepM_insert_delete.mpr
           iframe HMt
-          iunfold ticketSt
-          iright
-          iright
-          iexists gu', ℓ, m
-          iframe GMEt GMEo1 CFl Kgu' Wgu'
-          ipureintro
-          omega
+          iapply ticketSt_queued γ.γt γ.γo γ.γc gu' ℓ m (by omega) $$ GMEt GMEo1 CFl Kgu' Wgu'
         · iunfold holderSt
           iright
           isplitr
@@ -1536,11 +1511,9 @@ theorem acquire_loop_inner (X : NextCell GF) (i : ThreadId) (G : OblIds) (γ : T
           iframe CFl1 Wl1 GMEo1' HE1 Hn1
       imodintro
       ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-      lwp_expr_simp
-      lwp_step HT HG HF
+      lwp_pures
       rw [hne]
-      lwp_step HT HG HF
-      lwp_expr_simp
+      lwp_pures
       have hν' : (my - c).toNat < ν := by omega
       imod embedFuels_decr Nat.lt_wfRel.wf _ hν' $$ EFs with ⟨EFs, Fs⟩
       ihave Fs := (bigSepM_embedMap G ℓ).mp $$ Fs
@@ -1587,25 +1560,12 @@ theorem acquire_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (m : Measure
   icases IFL with ⟨%next, %curr, %htl, #INV, #ITK⟩
   subst htl
   unfold acquire
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(faa(#next, #1)) HT
   -- The atomic FAA, in the lock invariant.
   ihave Hacc := alwaysI_acc (E := E) (N := invN)
     (P := lockInv X γ.γt γ.γo γ.γc γ.γa next curr R) (invN_subset hE) $$ INV
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨H, Hclose⟩
   iclear Hacc
   iunfold lockInv at H
@@ -1661,11 +1621,7 @@ theorem acquire_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (m : Measure
         exact ⟨Domt', Domo', hc0, by omega⟩
       isplitl [HMt]
       · iapply tickets_insert γ.γt γ.γo γ.γc tickets _ hft $$ HMt
-        iunfold ticketSt
-        iright
-        ileft
-        ipureintro
-        rfl
+        iapply ticketSt_next
       · iunfold holderSt
         iright
         isplitr
@@ -1711,13 +1667,7 @@ theorem acquire_spec_with : ∃ μ : Measure, ∀ (X : NextCell GF) (m : Measure
         exact ⟨Domt', Domo', hc0, by omega⟩
       isplitl [HMt GMEt GMEo Kgu]
       · iapply tickets_insert γ.γt γ.γo γ.γc tickets _ hft $$ HMt
-        iunfold ticketSt
-        iright
-        iright
-        iexists gu, ℓ, m
-        iframe GMEt GMEo CFl Kgu Wgu
-        ipureintro
-        omega
+        iapply ticketSt_queued γ.γt γ.γo γ.γc gu ℓ m (by omega) $$ GMEt GMEo CFl Kgu Wgu
       · iapply holderSt_mono_n γ.γt γ.γo γ.γc curr R hcn'
         iunfold holderSt
         iright
@@ -1931,10 +1881,8 @@ theorem guar_released (curr : Loc) (c : Int) (R : IProp GF) {r : GF.I} [HasRank 
 omit [TicketLockG GF] in
 theorem guar_finally_released (κ : OblId) (q : Qp) (curr : Loc) (c : Int) (R : IProp GF)
     {r : GF.I} [HasRank R r] :
-    ⊢@{IProp GF} finallyI eventuallyN κ q (released curr c R) ⊨ₜ releasedTrSpec curr c := by
-  unfold finallyI
-  exact guarAt_untilI_valid (by rw [Rank.max_zero_left]; exact Rank.lt_succ r)
-    (guarAt_true (P := iprop(True))) (guar_released curr c R)
+    ⊢@{IProp GF} finallyI eventuallyN κ q (released curr c R) ⊨ₜ releasedTrSpec curr c :=
+  guarAt_finallyI_valid (Rank.lt_succ r) (guarAt_true (P := iprop(True))) (guar_released curr c R)
 
 theorem guar_holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     (c n : Int) : ⊢@{IProp GF} holderSt γt γo γc curr R c n ⊨ₜ holderTrSpec curr c n := by
@@ -2021,7 +1969,7 @@ theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.
 /-- Clients see the lock's guarantee, not its invariant. -/
 instance intoGuarAt_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
-    IntoGuarAt (Expr := Exp) (State := State) s (isFairLock tl γ R) (fairLockTrSpec tl) :=
+    IntoGuarAt s (isFairLock tl γ R) (fairLockTrSpec tl) :=
   .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isFairLock tl γ R⟩
 
 theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
@@ -2039,8 +1987,7 @@ theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r 
 
 instance intoGuarAt_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
-    IntoGuarAt (Expr := Exp) (State := State) s (isFairLockAlive tl γ R)
-      (aliveFairLockTrSpec tl) :=
+    IntoGuarAt s (isFairLockAlive tl γ R) (aliveFairLockTrSpec tl) :=
   .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isFairLockAlive tl γ R⟩
 
 /-- A persistent alive token (as the queue keeps) rules out deletion, hence the left disjunct
@@ -2051,8 +1998,7 @@ theorem isFairLockWith_register_alive (X : NextCell GF) (E : CoPset) (tl : Val)
   iintro #H #AL
   unfold isFairLockWith
   icases H with ⟨%next, %curr, %htl, #I, #K⟩
-  imod alwaysI_register (Expr := Exp) (State := State) (E := E) (N := invN)
-    (P := lockInv X γ.γt γ.γo γ.γc γ.γa next curr R)
+  imod alwaysI_register (E := E) (N := invN) (P := lockInv X γ.γt γ.γo γ.γc γ.γa next curr R)
     (V := lockInvAlive X γ.γt γ.γo γ.γc next curr R) hE Rank.le_rfl $$ [] [] with #IA
   · iapply alwaysI_inv $$ I
   · imodintro

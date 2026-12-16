@@ -45,8 +45,7 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkr, Hkc, HFr, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&TicketLock2.init) #()) HT
   gas_unit HB : TicketLock2.Budgeted.initDepth
   iapply TicketLock2.Budgeted.init_spec L 1 i {kr, kc} _ $$ [HT HG HB]
@@ -69,9 +68,7 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
   ihave HG := Th.carriers_congr hkc $$ HG
   ihave HK := Par.kids_congr hkc $$ HK
   ihave HGas := Budget.gas_subset _ _ (B := {kr}) (fun z hz => by simp_all) $$ HGas
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
   gas_unit HB : TicketLock2.Budgeted.acquireDepth
   iapply TicketLock2.Budgeted.acquire_spec L i {kr} tl γ (.own 1) 1 h iprop(True) _
@@ -82,9 +79,7 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   imod Budget.gas_part (L' := 0) (by layer_lt) κu $$ Fκu HGas with ⟨HGas, HGκ⟩
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   gas_unit HB : TicketLock2.Budgeted.releaseDepth at 0
   iapply TicketLock2.Budgeted.release_spec 0 i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _
@@ -105,10 +100,7 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
   ihave HG := Th.carriers_congr hκ $$ HG
   ihave HK := Par.kids_congr hκ $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ v42 kr returnN (fun _ _ => CoPset.mem_full)
@@ -119,8 +111,7 @@ theorem main_spec (L : Layer) (h : 1 +ₕ ω ≤ L) (i : ThreadId) (kr kc : OblI
   isplitr
   · ipureintro
     rfl
-  · unfold lwp.liftTerm
-    isplitl
+  · isplitl
     · iexact Hd
     · ipureintro
       trivial
@@ -193,11 +184,11 @@ theorem main_pre (i : ThreadId) :
     ipureintro
     exact hne
   iintro %r ⟨-, %hr, Hd⟩
-  unfold lwp.liftTerm
   icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  exact hr
+  isplitl [Hd]
+  · iexact Hd
+  · ipureintro
+    exact hr
 
 end Spec
 

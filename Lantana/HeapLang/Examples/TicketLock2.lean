@@ -351,8 +351,7 @@ theorem init_spec : ∃ m : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblId
   refine ⟨4, fun ℓ i G C => ?_⟩
   iintro %Φ !> ⟨HT, HG, HF⟩ HΦ
   unfold init
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- `curr` first (right to left), then `next`.
   icases Obl.fuels_add 1 2 G $$ HF with ⟨HF1, HF⟩
   lwp_bind hl(ref(#0)) HT
@@ -369,8 +368,7 @@ theorem init_spec : ∃ m : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblId
     iapply stepPre_nil $$ HG HF1
   iintro %next ⟨HT, ⟨HG, -⟩, Hnext, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
+  lwp_pures
   -- The ghost state: ticket `0`, served, with a discharged obligation.
   imod Obl.new_discharged ⊤ (tkLayer ℓ 0) with ⟨%κ, #Dκ, #Wκ⟩
   imod ghost_map_alloc_empty (K := Int) (V := OblId) (H := IntMap)
@@ -470,13 +468,12 @@ theorem acquire_spin (i : ThreadId) (C : List ECtxItem) (G : OblIds) (next curr 
   induction α using WellFounded.induction Ordinals.Ordinal.lt_wf with
   | h α IH =>
   iintro #Hinv #Mtp #Wp #Mtu Ma WF HT HG HF HΦ
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The load of `curr`, in the invariant; it observes `κp`.
   lwp_bind hl(!#curr) HT
   ihave Hacc := alwaysI_acc (E := ⊤) (N := invN) (P := lockInv γ.γt γ.γa γ.γc next curr R)
     (fun _ _ => CoPset.mem_full) $$ Hinv
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hi, Hclose⟩
   iunfold lockInv at Hi
   icases Hi with ⟨%n, %c, %tickets, %acks, Hnext, Hcurr, ⟨GMt, GMa⟩, %hdom, %hc, %hdomt, HMt,
@@ -533,10 +530,9 @@ theorem acquire_spin (i : ThreadId) (C : List ECtxItem) (G : OblIds) (next curr 
         iexact Ma'
     imodintro
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    lwp_step HT HG HF
+    lwp_pures
     simp only [beq_self_eq_true]
-    lwp_step HT HG HF
+    lwp_pures
     iapply lwp_value'
     iapply HΦ $$ HT HG Hcurr2 HR
   · -- Not my turn: `κp` is not discharged, and its credit pays the next iteration.
@@ -555,8 +551,7 @@ theorem acquire_spin (i : ThreadId) (C : List ECtxItem) (G : OblIds) (next curr 
           simp at h
         · exact absurd ha (by omega)
         · exact absurd ha.1 (by omega)
-      · iunfold finallyI at Hu
-        iapply untilI_discharged_false $$ Hu Hd
+      · iapply finallyI_discharged_false $$ Hu Hd
     imod Hclose $$ [Hnext Hcurr GMt GMa HMt HMa Hlast] with -
     · iunfold lockInv
       iexists n, c, tickets, acks
@@ -598,22 +593,13 @@ theorem acquire_spec : ∃ m : Measure, ∀ (μ : Measure) (i : ThreadId) (G : O
   icases Hfl with ⟨%next, %curr, %htl, #Hinv⟩
   subst htl
   unfold acquire
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The ticket: `faa` on `next`, in the invariant; the unlock obligation follows the step.
   lwp_bind hl(faa(#next, #1)) HT
   icases Obl.fuels_add 1 92 G $$ HF with ⟨HF1, HF⟩
   ihave Hacc := alwaysI_acc (E := ⊤) (N := invN) (P := lockInv γ.γt γ.γa γ.γc next curr R)
     (fun _ _ => CoPset.mem_full) $$ Hinv
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hi, Hclose⟩
   iunfold lockInv at Hi
   icases Hi with ⟨%n, %c, %tickets, %acks, Hnext, Hcurr, ⟨GMt, GMa⟩, %hdom, %hc, %hdomt, HMt,
@@ -803,12 +789,7 @@ theorem release_spec : ∃ m : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : Va
   obtain ⟨rfl, rfl⟩ : next = next' ∧ curr = curr' := by
     simpa only [Val.pair.injEq, Val.lit.injEq, BaseLit.loc.injEq] using htl'
   unfold release
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The load of `curr`, with the holder's half.
   lwp_bind hl(!#curr) HT
   icases Obl.fuels_add 1 95 G $$ HF with ⟨HF1, HF⟩
@@ -817,14 +798,13 @@ theorem release_spec : ∃ m : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : Va
     iapply stepPre_nil $$ HG HF1
   iintro ⟨HT, ⟨HG, -⟩, Hcu⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
+  lwp_pures
   -- The store, in the invariant; the discharge of `κu` follows the step.
   lwp_bind hl(#curr ← v(&(vInt (u + 1)))) HT
   icases Obl.fuels_add 1 93 G $$ HF with ⟨HF1, -⟩
   ihave Hacc := alwaysI_acc (E := ⊤) (N := invN) (P := lockInv γ.γt γ.γa γ.γc next curr R)
     (fun _ _ => CoPset.mem_full) $$ Hinv
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hi, Hclose⟩
   iunfold lockInv at Hi
   icases Hi with ⟨%n, %c, %tickets, %acks, Hnext, Hcurr, ⟨GMt, GMa⟩, %hdom, %hc, %hdomt, HMt,
@@ -851,9 +831,7 @@ theorem release_spec : ∃ m : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : Va
     simp only [Option.some.injEq, Val.lit.injEq, BaseLit.int.injEq] at h
     exact absurd h.2 (by omega)
   ihave U : finallyI eventuallyN κu 1 iprop(curr ↦{half} some (vInt (c + 1)) ∗ R) $$ [Uu Uu2]
-  · iunfold finallyI at Uu Uu2
-    iunfold finallyI
-    iapply untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ Uu Uu2
+  · iapply finallyI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ Uu Uu2
   imod finallyI_discharge (E := ⊤ \ ↑invN) (.thread i) G eventuallyN_subset hκu $$ HK Kκu U
     [Hcu HR] with ⟨⟨Hcu, HR⟩, HK, #Dκu⟩
   · iframe

@@ -74,9 +74,7 @@ theorem worker_specX {J : lwp.CallSpec Exp Val GF} [acquireSpec.Sub J] [releaseS
     simp
   ihave HG := Th.carriers_congr hs $$ HG
   ihave HK := Par.kids_congr hs $$ HK
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   iapply lwp_mupd
   gas_unit HB
   iapply release_specX 0 j {κu} tl γ iprop(True) κu _ $$ [HT HK HG HB Kκu Htok]
@@ -91,7 +89,6 @@ theorem worker_specX {J : lwp.CallSpec Exp Val GF} [acquireSpec.Sub J] [releaseS
   imod Th.terminate ⊤ j $$ HA HK with #Hd
   imodintro
   iapply HΦ
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -111,8 +108,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkr, Hkc, HFr, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&TicketLock2.init) #()) HT
   gas_unit HB : initDepth
   iapply init_specX L 1 i {kr, kc} _ $$ [HT HG HB]
@@ -136,9 +132,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   ihave HG := Th.carriers_congr hkc $$ HG
   ihave HK := Par.kids_congr hkc $$ HK
   ihave HGas := Budget.gas_subset _ _ (B := {kr}) (fun z hz => by simp_all) $$ HGas
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(fork(v(&TicketLock2.acquire) v(&tl); v(&TicketLock2.release) v(&tl))) HT
   gas_fuel HF1
   iapply lwp_fork (G := ({kr} : OblIds)) (R := ∅) ∅ iprop(True) _
@@ -160,10 +154,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
   gas_unit HB : acquireDepth
   iapply acquire_specX L i {kr} tl γ .discard 1 h iprop(True) _ $$ [HT HK HG HB]
@@ -172,9 +163,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   imod Budget.gas_part (L' := 0) (by layer_lt) κu $$ Fκu HGas with ⟨HGas, HGκ⟩
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   gas_unit HB : releaseDepth at 0
   iapply release_specX 0 i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _
@@ -190,10 +179,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   ihave HG := Th.carriers_congr hκ $$ HG
   ihave HK := Par.kids_congr hκ $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd_intro'
   imod threadExpr_terminate_finally i ⊤ v42 kr returnN (fun _ _ => CoPset.mem_full)
@@ -204,8 +190,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   isplitr
   · ipureintro
     rfl
-  · unfold lwp.liftTerm
-    isplitl
+  · isplitl
     · iexact Hd
     · ipureintro
       trivial
@@ -279,11 +264,11 @@ theorem main_pre (i : ThreadId) :
     ipureintro
     exact hne
   iintro %r ⟨-, %hr, Hd⟩
-  unfold lwp.liftTerm
   icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  exact hr
+  isplitl [Hd]
+  · iexact Hd
+  · ipureintro
+    exact hr
 
 end Spec
 

@@ -207,7 +207,7 @@ theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.
 /-- Clients see the lock's guarantee, not its invariant. -/
 instance intoGuarAt_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
-    IntoGuarAt (Expr := Exp) (State := State) s (isFairLock tl γ R) (fairLockTrSpec tl) :=
+    IntoGuarAt s (isFairLock tl γ R) (fairLockTrSpec tl) :=
   .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isFairLock tl γ R⟩
 
 theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
@@ -227,8 +227,7 @@ theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r 
 
 instance intoGuarAt_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
-    IntoGuarAt (Expr := Exp) (State := State) s (isFairLockAlive tl γ R)
-      (aliveFairLockTrSpec tl) :=
+    IntoGuarAt s (isFairLockAlive tl γ R) (aliveFairLockTrSpec tl) :=
   .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isFairLockAlive tl γ R⟩
 
 /-- A persistent alive token (as the queue keeps) rules out deletion: the lock invariant is

@@ -81,9 +81,7 @@ theorem worker_specX (μa μr : Measure) {J : lwp.CallSpec Exp Val GF} [(acquire
   icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκu, Fκur⟩
   ihave HF0 := Obl.fuels_empty _
   ihave HF2 := Obl.fuels_insert ∅ κu ℓ _ $$ Fκu HF0
-  lwp_step HT HG HF2
-  lwp_step HT HG HF2
-  lwp_expr_simp
+  lwp_pures
   iapply lwp_mupd
   ihave HF0 := Obl.fuels_empty _
   ihave HFr := Obl.fuels_insert ∅ κu ℓ _ $$ Fκur HF0
@@ -100,7 +98,6 @@ theorem worker_specX (μa μr : Measure) {J : lwp.CallSpec Exp Val GF} [(acquire
   imod Th.terminate ⊤ j $$ HA HK with #Hd
   imodintro
   iapply HΦ
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -124,8 +121,7 @@ theorem main_specX (μi μa μr : Measure) {J : lwp.CallSpec Exp Val GF} (i : Th
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, HFini⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold main
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&TicketLock2.init) #()) HT
   iapply init_specX μi 0 i {kr, kc} _ $$ [HT HG HFini]
   · iframe HT HG
@@ -153,9 +149,7 @@ theorem main_specX (μi μa μr : Measure) {J : lwp.CallSpec Exp Val GF} (i : Th
     $$ HFacq
   ihave HFrel := BigSepS.bigSepS_subseteq (Y := ({kr} : OblIds)) (fun z hz => by simp_all)
     $$ HFrel
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(fork(v(&TicketLock2.acquire) v(&tl); v(&TicketLock2.release) v(&tl))) HT
   icases Obl.fuels_add 1 96 _ $$ HF with ⟨HF1, HF⟩
   iapply lwp_fork (G := ({kr} : OblIds)) (R := ∅) ∅ iprop(True) _
@@ -177,10 +171,7 @@ theorem main_specX (μi μa μr : Measure) {J : lwp.CallSpec Exp Val GF} (i : Th
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
   iapply acquire_specX μa (2 + μr) i {kr} tl γ .discard 0 iprop(True) _ $$ [HT HK HG HFacq]
   · rw [Ordinals.Ordinal.zero_nadd]
@@ -191,9 +182,7 @@ theorem main_specX (μi μa μr : Measure) {J : lwp.CallSpec Exp Val GF} (i : Th
   icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκu, Fκur⟩
   icases Obl.fuels_add 2 92 _ $$ HF with ⟨HF2, HF⟩
   ihave HF2 := Obl.fuels_insert {kr} κu 0 _ $$ Fκu HF2
-  lwp_step HT HG HF2
-  lwp_step HT HG HF2
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   ihave HFrel := Obl.fuels_init _ _ _ $$ HFrel
   ihave HFrel := Obl.fuels_insert {kr} κu 0 _ $$ Fκur HFrel
@@ -210,10 +199,7 @@ theorem main_specX (μi μa μr : Measure) {J : lwp.CallSpec Exp Val GF} (i : Th
   ihave HG := Th.carriers_congr hκ $$ HG
   ihave HK := Par.kids_congr hκ $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd_intro'
   imod threadExpr_terminate_finally i ⊤ v42 kr returnN (fun _ _ => CoPset.mem_full)
@@ -224,8 +210,7 @@ theorem main_specX (μi μa μr : Measure) {J : lwp.CallSpec Exp Val GF} (i : Th
   isplitr
   · ipureintro
     rfl
-  · unfold lwp.liftTerm
-    isplitl
+  · isplitl
     · iexact Hd
     · ipureintro
       trivial
@@ -300,11 +285,11 @@ theorem main_pre (i : ThreadId) :
     ipureintro
     exact hne
   iintro %w ⟨-, %hw, Hd⟩
-  unfold lwp.liftTerm
   icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  exact hw
+  isplitl [Hd]
+  · iexact Hd
+  · ipureintro
+    exact hw
 
 end Spec
 
