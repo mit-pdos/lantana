@@ -962,29 +962,6 @@ theorem lwp_pure_step [Inhabited State] {ς : ThreadId → Expr → PROP} [PureE
 
 /-! ## Several pure steps at once -/
 
-instance Wit.layers_persistent (R : OblIds) : Persistent (Wit.layers (PROP := PROP) R) := by
-  unfold Wit.layers
-  infer_instance
-
-omit [DecGS PROP K] in
-/-- The credits of `m` steps and of one more step are the credits of `m + 1` steps. -/
-theorem Wit.creds_succ (R : OblIds) (m : Nat) :
-    ([∗set] r ∈ R, Wit.cred (PROP := PROP) r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢
-      [∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r := by
-  unfold Wit.creds
-  refine BigSepS.bigSepS_sep.mpr.trans (BigSepS.bigSepS_mono fun _ => ?_)
-  iintro ⟨H1 | #H1, H2 | #H2⟩
-  · ileft
-    rw [show ((m + 1 : Nat) : Fuel) = (m : Fuel) +ₕ 1 from (nadd_ofNat m 1).symm]
-    iapply (Wit.cred_split _ _ _).mpr
-    iframe
-  · iright
-    iexact H2
-  · iright
-    iexact H1
-  · iright
-    iexact H1
-
 omit [Fairness.Assumptions Idx Expr State] in
 /-- The iterated premise of `lwp_pure_step` from the fuel of `m + 1` steps. -/
 private theorem pure_step_simple_aux (G R : OblIds) (X : PROP) (m : Nat) :

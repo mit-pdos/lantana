@@ -338,6 +338,8 @@ instance Obl.inv_persistent [DecGS PROP K] (N : Namespace) (k : OblId) (P R : PR
 instance Wit.layer_persistent (k : OblId) (ℓ : Layer) :
     Persistent (Wit.layer (PROP := PROP) k ℓ) := by
   rw [Wit.layer_unfold]; infer_instance
+instance Wit.layers_persistent (R : OblIds) : Persistent (Wit.layers (PROP := PROP) R) := by
+  unfold Wit.layers; infer_instance
 instance Wit.fuels_empty_persistent (k : OblId) (ℓ : Layer) (α : Fuel) :
     Persistent (Wit.fuels (PROP := PROP) k ℓ α ∅) := by
   rw [Wit.fuels_unfold]; infer_instance

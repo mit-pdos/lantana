@@ -629,22 +629,6 @@ variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : 
 
 open BigSepM BigSepS LawfulPartialMap LawfulFiniteMap
 
-omit [ModelGS_gen Idx G] in
-/-- The union of `Std.ExtTreeMap` is right-biased: `F ∪ G` takes the values of `G`. -/
-theorem OblMap.union_insert {V : Type _} (F G : OblMap V) (k : OblId) (v : V) :
-    F ∪ G.insert k v = (F ∪ G).insert k v :=
-  Std.ExtTreeMap.union_insert_right_eq_insert_union (p := ⟨k, v⟩)
-
-omit [ModelGS_gen Idx G] in
-theorem OblMap.union_empty {V : Type _} (F : OblMap V) : F ∪ ∅ = F :=
-  Std.ExtTreeMap.ext_getElem? fun k => by
-    rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty]; rfl
-
-omit [ModelGS_gen Idx G] in
-theorem OblMap.empty_union {V : Type _} (F : OblMap V) : ∅ ∪ F = F :=
-  Std.ExtTreeMap.ext_getElem? fun k => by
-    rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty, Option.or_none]
-
 /-- Adding the fuels `G` to the witness induction, each `(l, m)` given as fuel `m * ▽` at a
 layer `l` above `ℓ`; the entries of `F` at an obligation of `G` are replaced, their fuel
 dropped. -/
@@ -1016,6 +1000,24 @@ theorem Wit.creds_of_nat (R : OblIds) (m : Nat) :
     iexact H
   · iright
     iexact H
+
+/-- The credits of `m` steps and of one more step are the credits of `m + 1` steps. -/
+theorem Wit.creds_succ (R : OblIds) (m : Nat) :
+    ([∗set] r ∈ R, Wit.cred (PROP := PROP) r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢
+      [∗set] r ∈ R, Wit.cred r ((m + 1 : Nat) : Fuel) ∨ Obl.discharged r := by
+  unfold Wit.creds
+  refine BigSepS.bigSepS_sep.mpr.trans (BigSepS.bigSepS_mono fun _ => ?_)
+  iintro ⟨H1 | #H1, H2 | #H2⟩
+  · ileft
+    rw [show ((m + 1 : Nat) : Fuel) = (m : Fuel) +ₕ 1 from (Ordinals.Ordinal.nadd_ofNat m 1).symm]
+    iapply (Wit.cred_split _ _ _).mpr
+    iframe
+  · iright
+    iexact H2
+  · iright
+    iexact H1
+  · iright
+    iexact H1
 
 /-- No witnesses. -/
 theorem Wit.layers_empty : ⊢ Wit.layers (PROP := PROP) ∅ := by
