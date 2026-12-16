@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.ProgramLogic.Formula.Invariants
-public import NoStepIndex.ProgramLogic.Formula.Binders
-public import NoStepIndex.HeapLang.Adequacy
+import NoStepIndex.ProgramLogic.Formula.Invariants
+import NoStepIndex.ProgramLogic.Formula.Binders
+import NoStepIndex.HeapLang.Adequacy
 
 /-! # The HeapLang world of the formula examples
 
@@ -15,8 +13,6 @@ ranks are in `Type 1` and the data in `Type`, so a binder ranges over any type o
 types themselves and over the carrier. `known`, `wp` and `plain` are against the empty ambient
 call specification: the claims call nothing but claims. `makeCell` states its meaning
 (`Encoded.stated`), so that the proof mode sees it where the cell is opened. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -73,13 +69,13 @@ instance instFragmentInHandles : FragmentIn handles sig := ⟨false, rfl⟩
 /-- The connectives are the fragment at the slot `true`. -/
 instance instFragmentInLogic : FragmentIn (logic El) sig := ⟨true, rfl⟩
 
-/-- The algebras of the rank `0`: the handles and the connectives. -/
-def algebras : (i : Bool) → Algebra Mask Exp Val sig Base GF (0 : Ordinal.{0}) (sig.part i)
+/-- The algebras of the rank `r`: the handles and the connectives. -/
+def algebrasAt (r : Ordinal.{0}) : (i : Bool) → Algebra Mask Exp Val sig Base GF r (sig.part i)
   | false => handlesAlgebra
   | true => logicAlgebra El
 
 /-- The level: the ground level of the rank `0`, made from the algebras. -/
-abbrev level : Level Mask Exp Val sig Base GF (0 : Ordinal.{0}) := Level.ground algebras
+abbrev level : Level Mask Exp Val sig Base GF (0 : Ordinal.{0}) := Level.ground (algebrasAt 0)
 
 /-- The handles are installed at the level. -/
 instance instHandlesLevel : Handles level := { instFragmentInHandles with installed := ⟨rfl⟩ }
@@ -141,7 +137,5 @@ example (e : Exp) (Φ : Val → Logic) [∀ v, HasRank (Φ v) 0] :
 
 end Formula.World
 end NoStepIndex
-
-end
 
 end

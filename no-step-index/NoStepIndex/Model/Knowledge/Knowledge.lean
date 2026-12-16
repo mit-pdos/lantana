@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Model.Order.Lattice
+import NoStepIndex.Model.Order.Lattice
 
 /-! # Consistent knowledge
 
@@ -18,8 +16,6 @@ characterization as the greatest robust knowledge is in `Model/Knowledge/Robust.
 
 ## Main statements
 `known_consistent`, `known_coind`, `same_known`, `exists_consistent_no_upper_bound` -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -117,5 +113,3 @@ theorem exists_consistent_no_upper_bound :
 
 end Lattice
 end NoStepIndex
-
-end

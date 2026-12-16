@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.ProgramLogic.Knowledge.Positions
-public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.HeapLang.Adequacy
+import NoStepIndex.ProgramLogic.Knowledge.Positions
+import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.Adequacy
 
 /-! # Known claims against an ambient call specification, closed
 
@@ -13,8 +11,6 @@ an ordinary weakest precondition (`twice_known`, `Claims.known_of_plain`), and a
 them (`client_spec`). `incrV` implements the specification by a pure step (`incr_step`), so the
 judgment is one against the empty specification (`client_closed`, `CallSpec.pwp_close`), and
 adequacy applies (`client_safe`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -137,15 +133,13 @@ theorem client_closed :
     CallSpec.pwp_close incr_step
 
 /-- From the empty heap no thread of the client of `incrV` is stuck, and if the main thread
-returns, it returns `#4` (`pwp_adequacy_noNames`). -/
+returns, it returns `#4` (`pwp_adequacy_nativeOnly`). -/
 theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client incrV], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#4)) :=
-  pwp_adequacy_noNames (I := Nat) client_closed es' σ' hsteps
+  pwp_adequacy_nativeOnly (I := Nat) client_closed es' σ' hsteps
 
 end Knowledge.Ambient
 end NoStepIndex
-
-end
 
 end

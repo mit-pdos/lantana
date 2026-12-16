@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
-public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
+import NoStepIndex.Examples.ProgramLogic.Modules.MailboxRun
+import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # The mailbox admits no registration
 
@@ -14,8 +12,6 @@ jobs asks less of an implementation than an author of callbacks, so the two inte
 apart.
 
 Main statements: `no_conversion`, `no_registration`. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -53,7 +49,7 @@ theorem skip_unprovable : ¬ (⊢ isTask skip unitV) := by
   intro h
   have contradiction : ⊢ pwp domain (dec slotDec) ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝)) :=
     (h.trans skip_rejected).trans false_elim
-  exact (pwp_adequacy_heap (S := domain) (d := dec slotDec) (φ := fun _ => False)
+  exact (pwp_adequacy_heap (S := domain) (φ := fun _ => False)
     contradiction [hl(#())] (default : State) .refl).2 unitV rfl
 
 /-- A safe call is not always a task of the mailbox. -/
@@ -74,5 +70,3 @@ theorem no_registration : ¬ Registration isQueue isTask put run := by
 
 end Modules.MailboxLimit
 end NoStepIndex
-
-end

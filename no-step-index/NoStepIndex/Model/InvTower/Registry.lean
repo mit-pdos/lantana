@@ -1,11 +1,9 @@
-module
-
-public import NoStepIndex.Model.Inv.Slots
-public import NoStepIndex.Model.Inv.Invariants
-public import NoStepIndex.Model.Inv.Soundness
-public import NoStepIndex.Model.Ghost.Base
-public import NoStepIndex.Model.Ghost.In
-public import NoStepIndex.Model.Ghost.Labels
+import NoStepIndex.Model.Inv.Slots
+import NoStepIndex.Model.Inv.Invariants
+import NoStepIndex.Model.Inv.Soundness
+import NoStepIndex.Model.Ghost.Base
+import NoStepIndex.Model.Ghost.In
+import NoStepIndex.Model.Ghost.Labels
 
 /-! # The registry of invariants, as ghost state of the tower
 
@@ -16,8 +14,6 @@ admits the labels of its own rank. Every atom owns that ghost state: a tag is th
 cell at the rank of its name, and the enabled tokens and the unregistered cells own a family at
 all ranks at once (`enF`, `pendF`). All ten laws hold with no condition on the rest of the world.
 The last section is the model half of adequacy (`fupd_soundness`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -143,6 +139,12 @@ theorem tagAt_not_holds_unit {r : I} {i : Name} {x : LabelAt B GF U r} :
   rw [Slots.single_self] at h₂
   exact Cell.not_tag_ord_unit x h₂
 
+theorem tagAt_not_holds_sect {r : I} {i : Name} {x : LabelAt B GF U r} {h : Hlt B GF r} :
+    ¬(tagAt r i x).holds (sect r h) := fun hw => by
+  have h₂ := ord_unit_of_ownIn_holds_sect hw i
+  rw [Slots.single_self] at h₂
+  exact Cell.not_tag_ord_unit x h₂
+
 theorem eq_of_tagAt_holds_point {r : I} {i j : Name} {x y : LabelAt B GF U r}
     (h : (tagAt r j x).holds (World.tagPoint r i y)) : j = i ∧ x = y := by
   have h₂ := ord_of_ownOf_holds h j
@@ -219,7 +221,7 @@ instance instRegistry : Registry (IProp I B GF) (IName I) (Label I B GF U) where
     obtain ⟨r, i⟩ := k
     obtain ⟨s, x⟩ := c
     subst hadm
-    change ownGhostIn (F := Over U RegF) (pendF S A) ⊢ _
+    show ownGhostIn (F := Over U RegF) (pendF S A) ⊢ _
     iintro H
     icases (ownGhostIn_split (pendF_eq_op_single hk hA)
       (fun s hs => pendF_of_ne hs)).1 $$ H with ⟨Hp, Hf⟩
@@ -280,14 +282,14 @@ theorem initW_valid {b : B} {S : NSet (IName I)} (hb : ✓ b) : ✓ (initW b S :
   unfold initW
   rw [World.ghostIn_op]
   refine ⟨?_, fun r => ?_⟩
-  · change ✓ (b • unit)
+  · show ✓ (b • unit)
     rw [unit_right_id]; exact hb
   · rw [World.op_snd]
-    change ✓ (unit • Component.inj (B := GF (Carrier B GF r))
+    show ✓ (unit • Component.inj (B := GF (Carrier B GF r))
       ((pendF S NSet.empty r : RegF (LabelAt B GF U r)) • (enF S r : RegF (LabelAt B GF U r))))
     rw [unit_left_id]
     refine Component.valid_inj_iff.2 fun i => ?_
-    change ✓ ((pendF S NSet.empty r : RegF (LabelAt B GF U r)) i •
+    show ✓ ((pendF S NSet.empty r : RegF (LabelAt B GF U r)) i •
       (enF S r : RegF (LabelAt B GF U r)) i)
     rw [pendF, enF, Slots.pendF_apply, Slots.enF_apply]
     by_cases hS : S (r, i)
@@ -312,7 +314,5 @@ theorem fupd_soundness {S : NSet (IName I)} {d : Label I B GF U → IProp I B GF
 end Adequacy
 
 end NoStepIndex
-
-end
 
 end

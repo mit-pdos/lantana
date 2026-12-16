@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # Closing a licence asks less than including it above
 
@@ -14,8 +12,6 @@ at what is known does not. So the hypothesis of `Claims.known_le_known` on the a
 specification is stronger than closing it. A limit of `docs/two-foundations.md` §3.
 
 Main statements: `runSpec_closed`, `not_runSpec_le` -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -52,7 +48,7 @@ theorem known_call : ⊢ known true := by
   rfl
 
 theorem not_known_unit : ¬(⊢ known false) := fun h =>
-  fupd_soundness (S := domain) (d := claims.dec Formula.World.known) (φ := False)
+  fupd_soundness (S := domain) (φ := False)
     (show ✓ ((HeapCam.auth (heapOf default), unit) : Base) from ⟨HeapCam.auth_valid _, unit_valid⟩)
     (affine.trans (h.trans
       ((Claims.known_pwp (A := family) (c := false) (S := domain) (J := ∅)).trans
@@ -111,5 +107,3 @@ theorem not_runSpec_le : ¬∀ G, family.Global domain ∅ G →
 
 end Knowledge.LinkBoundary
 end NoStepIndex
-
-end

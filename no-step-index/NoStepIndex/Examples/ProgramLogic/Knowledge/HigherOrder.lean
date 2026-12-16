@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
-public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.HeapLang.Adequacy
+import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.Adequacy
 
 /-! # A call specification of a higher-order operation
 
@@ -17,8 +15,6 @@ judgments (`twice_step`), so the client is closed by `CallSpec.pwp_close` (`clie
 safe (`client_safe`). See `docs/two-foundations.md` §3, "The guard".
 
 Main statements: `instFitsAtTwice`, `client_closed`, `client_safe` -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -174,12 +170,9 @@ returns, it returns `#5`. -/
 theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client twiceV], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#5)) :=
-  pwp_adequacy_heap (I := Nat) (G := Unit) (GF := Over NoNames RegF) (S := NSet.univ)
-    (d := dec noNamesDec) (client_closed 0) es' σ' hsteps
+  pwp_adequacy_nativeOnly (I := Nat) (client_closed 0) es' σ' hsteps
 
 end Knowledge.HigherOrder
 end NoStepIndex
-
-end
 
 end

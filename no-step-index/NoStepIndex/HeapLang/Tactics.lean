@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.HeapLang.Reshape
-public import NoStepIndex.HeapLang.Total
+import NoStepIndex.HeapLang.Reshape
+import NoStepIndex.HeapLang.Total
 
 /-! # HeapLang: tactics
 
@@ -11,20 +9,11 @@ it, `hl_rec` β-reduces a call of a named function, `hl_bind` focuses on the nex
 `hl_value` finishes at a value. A `pwp` goal stays one; a `gwp` goal keeps its hypotheses, and
 after a step its guarded hypothesis is usable at once. -/
 
-@[expose] public noncomputable section
-
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp BaseLit Binder)
-open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
-  primStep_reducible_of_baseStep_reducible)
+open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
-
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
-  {Φ : Val → PROP}
 
 /-! ## Normalising expressions
 
@@ -164,5 +153,3 @@ macro "hl_value" : tactic => `(tactic| first
   | hl_strict iapply twp_value)
 
 end NoStepIndex
-
-end

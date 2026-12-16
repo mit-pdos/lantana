@@ -1,9 +1,7 @@
-module
-
-public import NoStepIndex.HeapLang.HeapLang
-public import NoStepIndex.HeapLang.Adequacy
-public import NoStepIndex.Model.Heap.HeapTower
-public import NoStepIndex.Model.InvTower.Invariants
+import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.Adequacy
+import NoStepIndex.Model.Heap.HeapTower
+import NoStepIndex.Model.InvTower.Invariants
 
 /-! # A library with a private invariant
 
@@ -15,8 +13,6 @@ holds `#42` under a native invariant of the least rank, and the call of the read
 returns `#42` at every such interpretation (`read`). A client uses the result at every global
 knowledge or once, imported by the level above (`Examples/ProgramLogic/Formula/ImportReader.lean`,
 `docs/two-foundations.md` §5, "The level above"). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -67,7 +63,7 @@ variable {T : Type u → Type u} [NativeLabel T] (D : Meaning I T) [ReadsNative 
 
 theorem cellInv_alloc :
     body T x ⊢ fupd (domain I) (dec D) (domain I) (domain I) (cellInv T x) :=
-  invP_alloc (P := body T x) (D := D) NSet.infinite_univ sub
+  invP_alloc (P := body T x) NSet.infinite_univ sub
 
 /-- The call of the reader returns `#42`, at every interpretation that reads the native labels. -/
 theorem read :
@@ -76,7 +72,7 @@ theorem read :
   unfold readCall
   iintro #H
   hl_rec
-  imod invP_acc (D := D) (P := body T x) sub sub $$ H with ⟨Hx, Hclose⟩
+  imod invP_acc (P := body T x) sub sub $$ H with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ [Hx]
@@ -89,7 +85,5 @@ end
 
 end Formula.PrivateReader
 end NoStepIndex
-
-end
 
 end

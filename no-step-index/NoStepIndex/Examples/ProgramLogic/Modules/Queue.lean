@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
-public import NoStepIndex.Examples.ProgramLogic.Formula.World
-public import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
+import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
+import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 
 /-! # The queue by knowledge
 
@@ -16,8 +14,6 @@ knowledge reads as the body (`layout`), and no proof below sees the formula. The
 at every global knowledge against every interface (`sendAt`, `pollAt`, `callAt`), which the
 registration rule uses, and at what is known they give the contracts (`start`, `send`, `poll`,
 `call`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -145,7 +141,5 @@ theorem poll : Poll closedWp isQueue runTaskV := pollAt level.global_known ∅ c
 
 end Modules.Queue
 end NoStepIndex
-
-end
 
 end

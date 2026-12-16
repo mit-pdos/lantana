@@ -1,9 +1,7 @@
-module
-
-public import NoStepIndex.ProgramLogic.Formula.Invariants
-public import NoStepIndex.ProgramLogic.Formula.Binders
-public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
-public import NoStepIndex.HeapLang.Adequacy
+import NoStepIndex.ProgramLogic.Formula.Invariants
+import NoStepIndex.ProgramLogic.Formula.Binders
+import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+import NoStepIndex.HeapLang.Adequacy
 
 /-! # The callback that stores itself, proved once at an abstract signature
 
@@ -19,8 +17,6 @@ empty heap at every such level (`exchange_safe`), so at the two assemblies of
 `Examples/ProgramLogic/Formula/Link.lean`.
 
 Main statements: `exchange_known`, `exchange_safe`. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -82,7 +78,7 @@ theorem exchange_known (l : Loc) :
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hself => ?_
   iintro #H
   hl_bind
-  imod (taskCell L full l).inv_acc G (sub_full L full hfull _) $$ H
+  imod (taskCell L full l).handle_acc G (sub_full L full hfull _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_xchg $$ Hl
   iintro Hl
@@ -114,7 +110,7 @@ theorem skip_known : ⊢ L.known ∅ (unitCall L full skipV ()) :=
       have hpost : (fun _ : Val => L.eval G (Encoded.fact (L := L) True).form) =
           fun _ => iprop(True) :=
         funext fun _ => (Encoded.fact True).read G
-      change ⊢ pwp L.domain (L.claims.dec G) (L.claims.iface ∅ G) ⊥ (L.mask full) hl(#())
+      show ⊢ pwp L.domain (L.claims.dec G) (L.claims.iface ∅ G) ⊥ (L.mask full) hl(#())
         (fun _ => L.eval G (Encoded.fact (L := L) True).form)
       rw [hpost]
       exact true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
@@ -124,7 +120,7 @@ theorem run_cell (l : Loc) :
       L.wp ∅ full hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #H
   hl_bind
-  imod (taskCell L full l).inv_acc (L.known ∅) (sub_full L full hfull _) $$ H
+  imod (taskCell L full l).handle_acc (L.known ∅) (sub_full L full hfull _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -148,7 +144,7 @@ theorem demo_closed : ⊢ L.wp ∅ full demo (fun _ => iprop(True)) := by
   iintro %l Hl
   hl_pure
   hl_pure
-  imod (taskCell L full l).inv_alloc (L.known ∅) NSet.infinite_univ $$ [Hl] with #H
+  imod (taskCell L full l).handle_alloc (L.known ∅) NSet.infinite_univ $$ [Hl] with #H
   · iexists skipV
     isplitl [Hl]
     · iexact Hl
@@ -178,12 +174,9 @@ theorem exchange_safe {S : Signature.{1}} {T : TyOps.{0}} {Mask : Type 1} {B : T
     Safe := fun es σ hsteps => by
   have h := demo_closed L full hfull
   rw [Level.wp_eq, hfull] at h
-  exact (pwp_adequacy_heap (S := L.domain) (d := L.claims.dec (L.known ∅)) (φ := fun _ => True) h
-    es σ hsteps).1
+  exact (pwp_adequacy_heap (S := L.domain) (φ := fun _ => True) h es σ hsteps).1
 
 end Formula.Client
 end NoStepIndex
-
-end
 
 end

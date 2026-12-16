@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Modules.Registration
+import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 /-! # Three providers by registration
 
@@ -10,8 +8,6 @@ a task by one use of the registration rule from the proof of the body of its cal
 precondition of any registry, domain, decoder and interface; each uses one hypothesis of the rule:
 the pump polls the queue (`Poll`), the counter puts itself back because its resource admits it
 again (`Send`), and the adapter calls the task it wraps, embedded at the instance (`Call`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -132,5 +128,3 @@ theorem registerAdapter (r : Registration H T put run) : Adapter T where
 
 end Modules.Providers
 end NoStepIndex
-
-end

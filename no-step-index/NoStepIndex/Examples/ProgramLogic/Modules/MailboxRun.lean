@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
+import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 
 /-! # The mailbox runs its tasks
 
@@ -9,8 +7,6 @@ task is a job of a closed grammar, so it runs by induction on the job, given a r
 the queue (`invoke`). `run` loops through the pumps, so `Poll` is proved by the coinduction of the
 weakest precondition (`gwp_cofix_indexed`), with the hypothesis as that rule. No knowledge is
 used: the loop is in the proof of the operation only. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -91,7 +87,7 @@ theorem poll : Poll closedWp isQueue run where
     have useRun (v : Val) :
         □ isQueue v ⊢ gwp domain (dec slotDec) ∅ g g domain hl(v(&run) v(&v)) ok :=
       (hg v).trans gwp_base
-    change □ isQueue q ⊢ pwp domain (dec slotDec) ∅ g domain hl(v(&run) v(&q)) ok
+    show □ isQueue q ⊢ pwp domain (dec slotDec) ∅ g domain hl(v(&run) v(&q)) ok
     iintro #Hq
     icases Hq with ⟨%l,%h,#Hi⟩
     subst q
@@ -120,5 +116,3 @@ theorem call : Call closedWp isTask where
 
 end Modules.MailboxRun
 end NoStepIndex
-
-end

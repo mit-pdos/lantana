@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.HeapLang.Basic
-public import NoStepIndex.ProgramLogic.Judgment.Judgment
+import NoStepIndex.HeapLang.Basic
+import NoStepIndex.ProgramLogic.Judgment.Judgment
 
 /-! # HeapLang: the primitive laws
 
@@ -11,12 +9,10 @@ the form `⊢ P -∗ (Q -∗ Φ r) -∗ gwp S d J r g E e Φ`. No law has a late
 the cell take any fraction of it; the others take the whole points-to assertion. The same laws
 for `twp` are in `HeapLang/Total.lean`. -/
 
-@[expose] public noncomputable section
-
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp BaseLit Binder)
+open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
   primStep_reducible_of_baseStep_reducible)
 open ToVal (ofVal)
@@ -365,5 +361,3 @@ theorem gwp_fork_ctx (ctx : Exp → Exp) [hctx : Context ctx] :
 end gwpLaws
 
 end NoStepIndex
-
-end

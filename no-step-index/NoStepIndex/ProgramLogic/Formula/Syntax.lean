@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Model.InvTower.Below
-public import NoStepIndex.Model.Combined.Support
+import NoStepIndex.Model.InvTower.Below
+import NoStepIndex.Model.Combined.Support
 
 /-! # Formulas and their reading at a level
 
@@ -10,14 +8,16 @@ The labels of a rank `r` are formulas (`Form`) of an open language: fragments of
 proposition of the rank, the native label of the family) and a call leaf (a claim, read at the
 knowledge). A level (`Level`) gives the signature its meaning at `r`: an algebra per slot
 (`Algebra`), the meaning of the mask codes, and the reading of the formulas of the other ranks,
-which reads a native leaf as its lift. A formula reads at a knowledge (`Level.eval`), a call leaf
-as the claim itself; at a knowledge that fits at `Rank.succ r` the reading fits there, so the
-decoder of the labels is stratified (`Level.stratified`), and at every knowledge it reads the
-native leaves of every rank as their lift (`Level.interp_native`). A library proves its rules from
-the local reduction law (`Level.reduce`), at every level where its fragment and algebra are
-installed (`FragmentIn`, `AlgebraIn`). No claim is run here and no weakest precondition appears:
-the claims of a level are in `ProgramLogic/Formula/Formula.lean`. The pattern of fragments
-follows CRIS-lean (`NOTICE`). See `docs/two-foundations.md` §5.
+which reads a native leaf as its lift; the ground level (`Level.ground`) has the sets of names
+below `Rank.succ r` as mask codes and reads the other ranks by `defaultRest`. A formula reads at
+a knowledge (`Level.eval`), a call leaf as the claim itself; at a knowledge that fits at
+`Rank.succ r` the reading fits there, so the interpretation of the labels is stratified
+(`Level.stratified`), and at every knowledge it reads the native leaves of every rank as their
+lift (`Level.interp_native`). A library proves its rules from the local reduction law
+(`Level.reduce`), at every level where its fragment and algebra are installed (`FragmentIn`,
+`AlgebraIn`). No claim is run here and no weakest precondition appears: the claims of a level are
+in `ProgramLogic/Formula/Formula.lean`. The pattern of fragments follows CRIS-lean (`NOTICE`).
+See `docs/two-foundations.md` §5.
 
 ## Implementation notes
 
@@ -28,8 +28,6 @@ named after `l` and `u`; where unification stops at a maximum the universes are 
 ## Main statements
 
 `Level.read_call`, `Level.fits_eval`, `Level.reduce`, `Level.interp_native` -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula
@@ -220,7 +218,7 @@ theorem Level.reduce {F : Fragment.{max u v l}} [h : FragmentIn F S]
   rfl
 
 open Classical in
-/-- The decoder of the labels at the knowledge `G`: a formula of the rank `r` is read by
+/-- The interpretation of the labels at the knowledge `G`: a formula of the rank `r` is read by
 `L.eval G`, a formula of another rank by `L.rest`. The test `s = r` is classical. -/
 noncomputable def Level.interp (G : Know) (s : I) (u : Form Mask Expr Val S (Carrier B GF s)) :
     IProp I B GF :=
@@ -283,7 +281,24 @@ theorem fits_defaultRest (s : I) (p : Form Mask Expr Val S (Carrier B GF s)) :
   | call => exact fits_false _
   | node => exact fits_false _
 
+/-! ### The ground level -/
+
+/-- The masks of the level of the rank `r`: the sets of names below `Rank.succ r`. -/
+abbrev MaskAt (r : I) : Type u := {E : NSet (IName I) // NSet.Subset E (below (Rank.succ r))}
+
+/-- The full mask of the rank `r`: every name below `Rank.succ r`. -/
+abbrev MaskAt.full (r : I) : MaskAt r := ⟨below (Rank.succ r), NSet.Subset.refl _⟩
+
+/-- The ground level of the rank `r` from the algebras `H`: a mask is a set of names below
+`Rank.succ r`, read as itself; the formulas of the other ranks are read by `defaultRest`. -/
+abbrev Level.ground (H : (i : S.Slot) → Algebra (MaskAt r) Expr Val S B GF r (S.part i)) :
+    Level (MaskAt r) Expr Val S B GF r where
+  algebra := H
+  mask E := E.val
+  mask_subset E := E.property
+  rest := defaultRest
+  fits_rest := fits_defaultRest
+  rest_native _ _ := rfl
+
 end Formula
 end NoStepIndex
-
-end

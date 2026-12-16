@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.HeapLang.HeapLang
+import NoStepIndex.HeapLang.HeapLang
 
 /-! # HeapLang programs in the later-free program logic
 
@@ -10,8 +8,6 @@ under `pwp` and `twp`; a loop that runs for ever, which satisfies every postcond
 partial `pwp` by coinduction and has no total `twp` at all; a countdown by induction; a cell
 shared with a forked thread through an invariant; and an invariant whose label names its own name
 (`inv_alloc_dep`), which stores an update that runs while the invariant is open. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Basics.HeapLangBasic
@@ -153,7 +149,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
   hl_bind
   iapply gwp_fork
   · -- The forked thread, at the mask `S`: open, store `1`, close.
-    imod inv_acc (d := d) hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
+    imod inv_acc hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %_⟩
     iapply gwp_store $$ Hl
     iintro Hl
@@ -167,7 +163,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
     itrivial
   · -- The main thread: open, load, close with the value read.
     hl_pures
-    imod inv_acc (d := d) hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
+    imod inv_acc hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %hn⟩
     iapply gwp_load $$ Hl
     iintro Hl
@@ -204,7 +200,7 @@ theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : NSet.
     iintro HP
     iapply Hupd
     iexact HP
-  imod inv_acc_raw (d := d) (hNS k hk) (hNE k hk) $$ Ht with ⟨Hd, Hclose⟩
+  imod inv_acc_raw (hNS k hk) (hNE k hk) $$ Ht with ⟨Hd, Hclose⟩
   icases (hc k).1 $$ Hd with #Hd
   imod Hd $$ HP with HQ
   imod Hclose $$ [Hd]
@@ -215,5 +211,3 @@ theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : NSet.
 
 end Basics.HeapLangBasic
 end NoStepIndex
-
-end

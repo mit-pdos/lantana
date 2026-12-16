@@ -22,10 +22,10 @@ rank `r` stores the image of `D` at `r` (`Storable`). Native storage is a capabi
 family: a native label for every raw predicate (`NativeLabel`), read as its lift
 (`ReadsNative`), stores every proposition that *fits* at `r`, one that cannot tell apart two
 worlds that agree below `r` (`Fits`, `storable_of_fits`). With native labels only, a rank stores
-exactly what fits at it (`NoNames`, `native_exact`); `WithNative U'` adds them to the labels of
-`U'` (`storable_iff`); a formula world stores its formulas, whose native leaf is the native
-label. Storage is exact: two saved propositions under one ghost name are equal
-(`savedProp_agree`), and an invariant opens to its body, with no later (`invAt_acc`,
+exactly what fits at it (`NativeOnly`, `storable_nativeOnlyDec_iff`); `WithNative U'` adds them to
+the labels of `U'` (`WithNative.storable_extend_iff`); a formula world stores its formulas, whose
+native leaf is the native label. Storage is exact: two saved propositions under one ghost name
+are equal (`savedProp_agree`), and an invariant opens to its body, with no later (`invAt_acc`,
 `invP_acc`).
 
 **Consistent knowledge** says what a proposition means that refers to itself. A specification is
@@ -77,7 +77,7 @@ specification, as all claims are (`Formula.Level.known`). The pattern follows CR
 predicate of the knowledge) and the proof that the formula reads as the meaning at every
 knowledge (`Formula.Encoded.read`); its constructors build the three together. The user stores
 the formula and reasons about the meaning: the formula is the label of the invariant of the code
-(`Formula.Encoded.handle`), which opens to its meaning (`Formula.Encoded.inv_acc`), and the claim
+(`Formula.Encoded.handle`), which opens to its meaning (`Formula.Encoded.handle_acc`), and the claim
 of a family of codes runs with their meanings as its postcondition (`Formula.Encoded.execute`).
 The handle of the native code of `P` is the invariant `invP` with body `P`, at the same rank and
 by definition (`Formula.Encoded.native_handle`).
@@ -104,7 +104,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
 - `Model/Tower/`: ranks, the tower of worlds, its propositions and fitting, the floor, rank
   inference.
 - `Model/Ghost/`: the base and the ghost state of a rank as components, named state, labels (a
-  family of labels and its interpretation, native labels as a capability, `NoNames`,
+  family of labels and its interpretation, native labels as a capability, `NativeOnly`,
   `WithNative`), saved propositions.
 - `Model/InvTower/`: invariants in the tower: the registry as ghost state, the names below a rank
   and a decoder that fits below one, the invariant at a label and at a native label.
@@ -159,11 +159,11 @@ Ownership through a component and under a name, in `Model/Logic/Own.lean`:
 Ghost state, labels and saved propositions, in `Model/Ghost/`:
 
 - `not_fits_ownIn`: valid ghost state of rank r that is not below the unit does not fit at r.
-- `dec_native`: under an interpretation that reads native labels, the native label of a
-  proposition that fits at r decodes to the proposition itself.
-- `native_exact`: with native labels only, a rank stores exactly what fits at it.
-- `storable_iff`: with native labels beside the labels of a family, a rank stores exactly what
-  fits at it and the meanings of the labels of the family.
+- `ReadsNative.read_repr`: an interpretation that reads native labels reads the native label of
+  a proposition that fits at r as the proposition itself.
+- `storable_nativeOnlyDec_iff`: with native labels only, a rank stores exactly what fits at it.
+- `WithNative.storable_extend_iff`: with native labels beside the labels of a family, a rank
+  stores exactly what fits at it and the meanings of the labels of the family.
 - `savedProp_alloc`: a fresh ghost name for any proposition that a rank can store.
 - `savedProp_agree`: two saved propositions under one ghost name are equal.
 - `savedPred_agree`: two saved predicates under one ghost name are equal.
@@ -268,11 +268,11 @@ The formula language, in `ProgramLogic/Formula/`:
   knowledge.
 - `Formula.Level.run`: a known claim of a level gives its plain weakest precondition.
 - `Formula.Level.subWorld`: a level of a higher rank that reads the formulas of the ranks below
-  by the decoder of a level at a knowledge extends the world of that level there.
+  as a level reads them at a knowledge extends the world of that level there.
 - `Formula.Level.withdraw`: withdraw at a level, for any predicate that moves.
 - `Formula.Level.deposit`: deposit at a level, for any predicate that moves.
 - `Formula.Encoded.execute`: the claim of codes runs with their meanings as its postcondition.
-- `Formula.Encoded.inv_acc`: the invariant of a code opens to its meaning at every knowledge.
+- `Formula.Encoded.handle_acc`: the invariant of a code opens to its meaning at every knowledge.
 - `Formula.Encoded.native_handle`: the handle of the native code of a proposition is the
   invariant with that body, at the same rank, by definition.
 - `Formula.Level.Above.import_plain`: the plain weakest precondition of a claim below, against an
@@ -304,7 +304,8 @@ Its limits, in `Examples/ProgramLogic/Formula/`:
 The limits of linking, in `Examples/ProgramLogic/Knowledge/`:
 
 - `Knowledge.UnguardedImport.not_unguarded`: without the guard, the import of a judgment over a
-  smaller world is unsound: a library and its callback would prove a stuck call safe.
+  smaller world is unsound, at every decoder: a library and its callback would prove a stuck call
+  safe.
 - `Knowledge.LinkBoundary.not_runSpec_le`: a licence that is closed need not be included in the
   runs of the known claims at the top knowledge.
 
@@ -388,13 +389,14 @@ first and writes no label by hand. Where to start, by what the proof needs:
    type need named projections. `Examples/Model/Ghost/Worlds.lean`,
    `Examples/Model/Ghost/BaseNames.lean`.
 7. **Invariants at a label, as in Iris.** `invAt` is the invariant at a label of a rank, allocated
-   from a body that may use its own handle (`invAt_alloc`), or open, with the handle at once at
-   the mask without its namespace and the body only when it is closed (`invAt_alloc_open`; over
-   any registry, `inv_alloc_open`), and opened to its body, with no later (`invAt_acc`), at every
-   family of labels and every interpretation. `invP N P` is `invAt` at the native label of `P`,
-   for a family with native labels, with its rules under an interpretation that reads them;
-   `invU N r a` is `invAt` at a label `a` of `U'` in `WithNative U'`; a family of one's own uses
-   `invAt` itself (`Knowledge.StoredTask.cellInv`). `imod invP_acc … with ⟨HP, Hclose⟩`
+   from its body (`invAt_alloc`), from a body that may use its own handle (`invAt_alloc_self`),
+   or open, with the handle at once at the mask without its namespace and the body only when it
+   is closed (`invAt_alloc_open`; over any registry, `inv_alloc_open`), and opened to its body,
+   with no later (`invAt_acc`), at every family of labels and every interpretation. `invP N P` is
+   `invAt` at the native label of `P`, for a family with native labels, with its rules under an
+   interpretation that reads them; a family of one's own uses `invAt` itself
+   (`Knowledge.StoredTask.cellInv`), and so does a label `a` of `U'` in `WithNative U'`, as
+   `invAt N r (.inr a)`. `imod invP_acc … with ⟨HP, Hclose⟩`
    opens an invariant, and the masked update is in the proof mode (`Model/Inv/FUpd.lean`).
    `Examples/ProgramLogic/Basics/Nested.lean`; over any registry,
    `Examples/Model/Inv/Opening.lean`. At a label that depends on the fresh name (`inv_alloc_dep`,

@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Model.InvTower.Registry
-public import NoStepIndex.Model.Tower.Floor
+import NoStepIndex.Model.InvTower.Registry
+import NoStepIndex.Model.Tower.Floor
 
 /-! # What fits over the names below a rank
 
@@ -13,8 +11,6 @@ reused over the names below a larger rank (`fupd_below_mono`). Rank inference ex
 updates over `below a` (`HasRank.fupd`), with masks found below `a` by instance search
 (`MaskBelow`). Conversely the floor at `r` of a proposition that owns a tag of rank `r` is
 `False` (`floor_of_entails_exists_tag`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -66,14 +62,7 @@ theorem floor_of_entails_exists_tag {r : I} {P : IProp I B GF}
   obtain ⟨e, -⟩ := Pred.pure_holds.mp he
   change s = k.1 at e
   subst e
-  have h := (World.ord_iff.mp (Pred.ownM_holds.mp ho).2).2 k.1
-  change (World.point _ _).2 _ ≼ₒ _ at h
-  rw [World.point_snd_self, sect_eq_glue, glue_snd_of_not_lt _ _ Std.lt_irrefl] at h
-  have h' : Slots.single k.2 (Cell.tag x) ≼ₒ unit :=
-    Component.ord_of_inj_ord (B := GF (Carrier B GF k.1)) (by rw [Component.inj_unit]; exact h)
-  have h'' := h' k.2
-  rw [Slots.single_self] at h''
-  exact (Cell.not_tag_ord_unit x h'').elim
+  exact (tagAt_not_holds_sect ho).elim
 
 theorem fits_ownD (hk : k.1 < b) : Fits b (Registry.ownD (PROP := IProp I B GF) k) :=
   fits_ownIn (F := Over U RegF) hk _
@@ -183,7 +172,5 @@ instance fupd [DecBelow d a] [HasRank P r] [MaskBelow E₁ a] [MaskBelow E₂ a]
 end HasRank
 
 end NoStepIndex
-
-end
 
 end

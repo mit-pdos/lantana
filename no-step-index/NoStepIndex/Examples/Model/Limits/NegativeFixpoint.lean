@@ -1,7 +1,5 @@
-module
-
-public import Iris.BI
-public import Iris.ProofMode
+import Iris.BI
+import Iris.ProofMode
 
 /-! # A proposition cannot assume itself
 
@@ -14,8 +12,6 @@ not solve the equation; consistent knowledge keeps the claims justified at every
 specification generates (`docs/two-foundations.md` §3).
 
 Main statements: `curry`, `no_negative_fixpoint`. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Limits.NegativeFixpoint
@@ -44,5 +40,3 @@ theorem no_negative_fixpoint (hcons : ¬ ((iprop(True) : PROP) ⊢ iprop(False))
 
 end Limits.NegativeFixpoint
 end NoStepIndex
-
-end

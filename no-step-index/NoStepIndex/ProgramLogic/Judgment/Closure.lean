@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.ProgramLogic.Judgment.CallSpec
-public import NoStepIndex.ProgramLogic.Coinduction.GPaco
+import NoStepIndex.ProgramLogic.Judgment.CallSpec
+import NoStepIndex.ProgramLogic.Coinduction.GPaco
 
 /-! # One step and the closure
 
@@ -12,8 +10,6 @@ this step up to the closure `wpClo S d`: bind, the weakening of the mask and of 
 and a masked update in front, none of which depends on `J`. Bind and weakening move under one step,
 of the program and of a call alike, so the closure is weakly compatible with the step
 (`wpClo_wcompatible`). See `docs/consistent-knowledge.md` §2.4. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry BigSepL
@@ -333,5 +329,3 @@ theorem wpClo_wcompatible : Lattice.WCompatible (wpStep S d J) (wpClo S d) :=
 end compatible
 
 end NoStepIndex
-
-end

@@ -1,13 +1,9 @@
-module
-
 /-! # Sets of names
 
 `NSet Nm`, the sets of names as predicates, with the operations and the extensional facts by
 which the invariant library splits and reassembles masks (`Registry.ownE`) and domains
 (`Registry.pend`). `NSet.Infinite`, a member outside every finite list, is the freshness
 hypothesis of allocation in a namespace. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 
@@ -115,5 +111,3 @@ theorem infinite_even : NSet.Infinite fun i : Nat => i % 2 = 0 := fun l => by
 
 end NSet
 end NoStepIndex
-
-end

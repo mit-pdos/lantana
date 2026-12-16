@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.Examples.ProgramLogic.Formula.World
 
 /-! # No import of the world at what is known at the same rank
 
@@ -15,8 +13,6 @@ knowledge it is given, and the worlds of two global knowledges are two worlds. S
 a closed world needs a higher rank (`Level.Above.import_plain`).
 
 Main statements: `not_subWorld_top`, `not_decAgree_top`. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -42,12 +38,12 @@ abbrev boxCode : Encoded level :=
 (`pwp_adequacy_heap`). -/
 theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → Logic}
     (h : ⊢ pwp domain d ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
-  (pwp_adequacy_heap (S := domain) (d := d) (φ := fun _ => False)
+  (pwp_adequacy_heap (S := domain) (φ := fun _ => False)
     h [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
 
 theorem dec_boxCode (G : Know) :
     claims.dec G ⟨0, boxCode.form⟩ = iprop(□ G falseClaim) := by
-  change level.interp G 0 boxCode.form = _
+  show level.interp G 0 boxCode.form = _
   rw [level.interp_self]
   exact boxCode.read G
 
@@ -70,7 +66,7 @@ theorem not_subWorld_top : ¬SubWorld domain (claims.dec World.known) domain (cl
   intro ext
   have alloc : iprop(□ top falseClaim) ⊢
       fupd domain (claims.dec top) domain domain (boxCode.handle NSet.univ) :=
-    boxCode.inv_alloc top NSet.infinite_univ
+    boxCode.handle_alloc top NSet.infinite_univ
   have acc : boxCode.handle NSet.univ ⊢
       fupd domain (claims.dec top) domain (NSet.diff domain (nspace 0 NSet.univ))
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
@@ -94,7 +90,5 @@ theorem not_subWorld_top : ¬SubWorld domain (claims.dec World.known) domain (cl
 
 end Formula.NoSameRankImport
 end NoStepIndex
-
-end
 
 end

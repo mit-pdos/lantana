@@ -1,7 +1,5 @@
-module
-
-public import Ordinals.Ordinal.Basic
-public import Ordinals.Ordinal.Constructions
+import Ordinals.Ordinal.Basic
+import Ordinals.Ordinal.Constructions
 
 /-! # Rank orders
 
@@ -9,8 +7,6 @@ The ranks of the tower: a well-founded linear order with a maximum, a successor 
 and a least rank (`Rank`), on the order classes of core Lean, so that core's order lemmas apply
 and `Nat` and the ordinals keep their own order. The laws of the successor and of the least rank,
 and the instances for `Nat` and `Ordinals.Ordinal`. -/
-
-@[expose] public noncomputable section
 
 namespace NoStepIndex
 
@@ -72,5 +68,3 @@ instance : Rank Ordinals.Ordinal.{v} where
   zero_le := Ordinals.Ordinal.zero_le
 
 end NoStepIndex
-
-end

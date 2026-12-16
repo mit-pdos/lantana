@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.Model.Ghost.Saved
-public import NoStepIndex.Model.Heap.HeapCam
-public import NoStepIndex.Model.InvTower.Invariants
+import NoStepIndex.Model.Ghost.Saved
+import NoStepIndex.Model.Heap.HeapCam
+import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Saved propositions: the discipline of ranks, and a higher-order ghost variable
 
@@ -13,8 +11,6 @@ and ghost state of rank `2` cannot. A saved proposition never changes, but a fir
 to its name may: the second part builds a mutable higher-order ghost variable from a ghost heap of
 names in the base, and shares it through an invariant whose body quantifies over the
 propositions of rank `2`. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -54,7 +50,7 @@ example (γ γ' : GName) (P Q : IProp Nat B GF) :
   ihave %e := savedProp_agree $$ [H₁ H₂]
   · iframe H₁ H₂
   have h : savedProp D 2 γ P ⊢ savedProp D 2 γ Q := e ▸ .rfl
-  iapply savedProp_agree (D := D) (r := 2) (γ := γ) (P := P) (Q := Q)
+  iapply savedProp_agree (r := 2) (γ := γ) (P := P) (Q := Q)
   isplitl []
   · iexact H
   · iapply h
@@ -68,23 +64,24 @@ example [NativeLabel U] [ReadsNative D] (γ : GName) (P : IProp Nat B GF) [HasRa
 
 end Nesting
 
-section NestingNoNames
+section NestingNativeOnly
 variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)]
-  [GhostIn (GNamed (Over NoNames SavedF)) GF]
+  [GhostIn (GNamed (Over NativeOnly SavedF)) GF]
 
 /-- With native labels only, a saved proposition of rank `2` cannot be saved at rank `2` at all.
 -/
 example (γ : GName) (P : IProp Nat B GF) [HasRank P 2] :
-    ¬Storable (U := NoNames) noNamesDec 2 (savedProp (U := NoNames) noNamesDec 2 γ P) :=
-  fun h => not_fits_savedProp (storable_of_fits HasRank.fits) (native_exact.mp h)
+    ¬Storable (U := NativeOnly) nativeOnlyDec 2 (savedProp (U := NativeOnly) nativeOnlyDec 2 γ P) :=
+  fun h =>
+    not_fits_savedProp (storable_of_fits HasRank.fits) (storable_nativeOnlyDec_iff.mp h)
 
-end NestingNoNames
+end NestingNativeOnly
 
 /-! ## A mutable higher-order ghost variable -/
 
 /-- The ghost state of the pointer: invariants and saved propositions, with native labels only.
 -/
-abbrev SGF : Type u → Type u := GProd (Over NoNames RegF) (GNamed (Over NoNames SavedF))
+abbrev SGF : Type u → Type u := GProd (Over NativeOnly RegF) (GNamed (Over NativeOnly SavedF))
 
 namespace AuthPtr
 variable {I : Type u} [Rank I] {Loc Val : Type u}
@@ -131,18 +128,18 @@ theorem ptr_update (k k' : I × GName) :
 /-- The authority of a mutable saved proposition: the pointer holds the name `(r, γ)`, and `γ`
 saves `P` at the rank `r` of `P`. -/
 def mpropAuth (P : MProp I Loc Val) {r : I} [HasRank P r] : MProp I Loc Val :=
-  iprop(∃ γ, ptrAuth (r, γ) ∗ savedProp (U := NoNames) noNamesDec r γ P)
+  iprop(∃ γ, ptrAuth (r, γ) ∗ savedProp (U := NativeOnly) nativeOnlyDec r γ P)
 
 /-- The exclusive fragment of a mutable saved proposition: the pointer holds the name `(r, γ)`,
 and `γ` saves `P` at the rank `r` of `P`. -/
 def mprop (P : MProp I Loc Val) {r : I} [HasRank P r] : MProp I Loc Val :=
-  iprop(∃ γ, ptrFrag (r, γ) ∗ savedProp (U := NoNames) noNamesDec r γ P)
+  iprop(∃ γ, ptrFrag (r, γ) ∗ savedProp (U := NativeOnly) nativeOnlyDec r γ P)
 
 variable {P Q R : MProp I Loc Val} {r r' t : I}
 
 theorem fits_mpropAuth [HasRank P r] : Fits (Rank.succ r) (mpropAuth P (r := r)) :=
   (inferInstance : HasRank iprop(∃ γ, ptrAuth (r, γ) ∗
-    savedProp (U := NoNames) noNamesDec r γ P) (Rank.succ r)).fits
+    savedProp (U := NativeOnly) nativeOnlyDec r γ P) (Rank.succ r)).fits
 
 /-- The authority of a mutable saved proposition of rank `r` has rank `Rank.succ r`, so it can be
 kept in an invariant above `r`. -/
@@ -153,7 +150,7 @@ instance hasRank_mpropAuth [HasRank P r] [e : RankEq (Rank.succ r) t] :
 theorem mprop_alloc [HasRank P r] : ptrNone ⊢ |==> (mpropAuth P ∗ mprop P) := by
   unfold mpropAuth mprop
   iintro Hn
-  imod savedProp_alloc_native (U := NoNames) (D := noNamesDec) (P := P) with ⟨%γ, #H⟩
+  imod savedProp_alloc_native (U := NativeOnly) (D := nativeOnlyDec) (P := P) with ⟨%γ, #H⟩
   imod ptr_alloc (r, γ) $$ Hn with ⟨Ha, Hf⟩
   imodintro
   isplitl [Ha]
@@ -179,7 +176,7 @@ theorem mprop_update [HasRank P r] [HasRank Q r'] [HasRank R t] :
   ihave %e := ptr_agree $$ [Ha Hf]
   · iframe Ha Hf
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
-  imod savedProp_alloc_native (U := NoNames) (D := noNamesDec) (P := R) with ⟨%γ'', #H⟩
+  imod savedProp_alloc_native (U := NativeOnly) (D := nativeOnlyDec) (P := R) with ⟨%γ'', #H⟩
   imod ptr_update (r, γ) (t, γ'') $$ [Ha Hf] with ⟨Ha, Hf⟩
   · iframe Ha Hf
   imodintro
@@ -203,9 +200,9 @@ example : HasRank (iprop(∃ Q : {Q : MProp Nat Loc Val // Fits (2 : Nat) Q}, mp
 back `P` exactly, and the thread sets the variable to `R` before closing it. -/
 example (N : Name → Prop) (P R : MProp Nat Loc Val) [HasRank P 2] [HasRank R 2] :
     invP N iprop(∃ Q : {Q : MProp Nat Loc Val // Fits (2 : Nat) Q}, mpropAuth Q.1) ∗ mprop P ⊢
-      fupd (below 5) (dec (U := NoNames) noNamesDec) (below 5) (below 5) (mprop R) := by
+      fupd (below 5) (dec (U := NativeOnly) nativeOnlyDec) (below 5) (below 5) (mprop R) := by
   iintro ⟨#Hinv, Hf⟩
-  imod invP_acc (U := NoNames) (D := noNamesDec) (nspace_subset_below (by decide))
+  imod invP_acc (U := NativeOnly) (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩
   ihave %e := mprop_agree $$ [Ha Hf]
   · iframe Ha Hf
@@ -221,7 +218,5 @@ end Shared
 
 end Ghost.Saved
 end NoStepIndex
-
-end
 
 end

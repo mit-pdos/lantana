@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Model.Ghost.Saved
+import NoStepIndex.Model.Ghost.Saved
 
 /-! # Storage, by rank alone
 
@@ -16,8 +14,6 @@ even `True`: native storage is a capability of a family, not of the model.
 Main statements: `receipt_rank`, `save_twice`, `exists_savedProp_self`, `not_fits_selfD`,
 `not_storable_emptyD`. -/
 
-@[expose] public noncomputable section
-
 noncomputable section
 
 namespace NoStepIndex
@@ -30,25 +26,25 @@ universe w u v
 
 section Native
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
-  [∀ X, UCMRA (GF X)] [GhostIn (GNamed (Over NoNames SavedF)) GF] {r : I} {P : IProp I B GF}
+  [∀ X, UCMRA (GF X)] [GhostIn (GNamed (Over NativeOnly SavedF)) GF] {r : I} {P : IProp I B GF}
 
 /-- A receipt is stored one rank up: the receipt of a label saved under a ghost name of rank
 `r` is not stored at `r`, since it observes the ghost state of rank `r`; it is stored at
 `Rank.succ r`. -/
-theorem receipt_rank (γ : GName) (c : LabelAt B GF NoNames r) :
-    ¬Storable noNamesDec r (saved r γ c : IProp I B GF) ∧
-      Storable noNamesDec (Rank.succ r) (saved r γ c : IProp I B GF) :=
-  ⟨fun h => not_fits_saved γ c (native_exact.mp h),
+theorem receipt_rank (γ : GName) (c : LabelAt B GF NativeOnly r) :
+    ¬Storable nativeOnlyDec r (saved r γ c : IProp I B GF) ∧
+      Storable nativeOnlyDec (Rank.succ r) (saved r γ c : IProp I B GF) :=
+  ⟨fun h => not_fits_saved γ c (storable_nativeOnlyDec_iff.mp h),
     storable_of_fits (fits_saved (Rank.lt_succ r) γ c)⟩
 
 /-- Save a proposition, then save its receipt: any proposition `P` that fits at `r` is saved
-under a ghost name `γ` of rank `r`, and the receipt `savedProp noNamesDec r γ P` under a ghost
+under a ghost name `γ` of rank `r`, and the receipt `savedProp nativeOnlyDec r γ P` under a ghost
 name `γ'` of rank `Rank.succ r`. -/
 theorem save_twice (hP : Fits r P) :
-    ⊢ |==> ∃ γ γ', savedProp noNamesDec r γ P ∗
-      savedProp noNamesDec (Rank.succ r) γ' (savedProp noNamesDec r γ P) := by
-  imod savedProp_alloc (native_exact.mpr hP) with ⟨%γ, H⟩
-  imod savedProp_alloc (storable_of_fits (D := noNamesDec) (fits_savedProp (Rank.lt_succ r)))
+    ⊢ |==> ∃ γ γ', savedProp nativeOnlyDec r γ P ∗
+      savedProp nativeOnlyDec (Rank.succ r) γ' (savedProp nativeOnlyDec r γ P) := by
+  imod savedProp_alloc (storable_nativeOnlyDec_iff.mpr hP) with ⟨%γ, H⟩
+  imod savedProp_alloc (storable_of_fits (D := nativeOnlyDec) (fits_savedProp (Rank.lt_succ r)))
     with ⟨%γ', H'⟩
   imodintro
   iexists γ, γ'
@@ -122,7 +118,5 @@ end Empty
 
 end Foundations.Storage
 end NoStepIndex
-
-end
 
 end

@@ -1,6 +1,4 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
+import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 
 /-! # Landin's knot computing the factorial
 
@@ -14,8 +12,6 @@ total correctness by the order on the argument, which excludes the knot (`fact_i
 (`cellInv_alloc_self`), so no initial function with claims is needed.
 
 Main statements: `fact_isFact`, `knot_isFact`, `main_result`, `main_total`. -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -41,8 +37,8 @@ theorem factorial_succ (n : Nat) : factorial (n + 1) = (n + 1) * factorial n := 
 
 variable {I : Type} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
 
-/-- The decoder at the knowledge `G`: the cell `l` holds a value `f` together with the persistent
-claims `(f, n)` for every argument `n`. (An `abbrev`, so that the proof mode sees the
+/-- The interpretation at the knowledge `G`: the cell `l` holds a value `f` together with the
+persistent claims `(f, n)` for every argument `n`. (An `abbrev`, so that the proof mode sees the
 existential.) -/
 abbrev cellDec (G : Val × Nat → TProp I B) : (r : I) → LabelAt B CellGF CellLabel r → TProp I B
   | _, .cell l => iprop(∃ f : Val, l ↦ f ∗ □ ∀ n : Nat, G (f, n))
@@ -61,17 +57,15 @@ theorem cellInv_acc {G : Val × Nat → TProp I B} {S E : NSet (IName I)}
     cellInv N r l ⊢ fupd S (dec (cellDec G)) E (NSet.diff E (nspace r N))
       iprop(cellDec G r (.cell l) ∗
         (cellDec G r (.cell l) -∗ fupd S (dec (cellDec G)) (NSet.diff E (nspace r N)) E emp)) :=
-  invAt_acc (D := cellDec G) (CellLabel.cell l) hS hE
+  invAt_acc (CellLabel.cell l) hS hE
 
 theorem cellInv_alloc_self {G : Val × Nat → TProp I B} {E : NSet (IName I)}
     (hN : NSet.Infinite N) :
     iprop(l ↦ f ∗ (cellInv N r l -∗ □ ∀ n, G (f, n))) ⊢
       fupd (below (Rank.succ r)) (dec (cellDec G)) E E (cellInv N r l) := by
   iintro ⟨Hl, Hf⟩
-  iapply invAt_alloc (D := cellDec G) (CellLabel.cell l) hN
-    (nspace_subset_below (Rank.lt_succ r))
+  iapply invAt_alloc_self (CellLabel.cell l) hN (nspace_subset_below (Rank.lt_succ r))
   iintro #Hinv
-  rw [dec_mk]
   iexists f
   isplitl [Hl]
   · iexact Hl
@@ -368,7 +362,5 @@ theorem main_total : Relation.StronglyNormalizing ErasedStep ([main], (default :
 
 end Knowledge.KnotFactorial
 end NoStepIndex
-
-end
 
 end

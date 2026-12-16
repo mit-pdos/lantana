@@ -1,10 +1,8 @@
-module
-
-public import NoStepIndex.HeapLang.Basic
-public import NoStepIndex.ProgramLogic.Judgment.Adequacy
-public import NoStepIndex.ProgramLogic.Judgment.TotalAdequacy
-public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
-public import NoStepIndex.Model.Heap.HeapTower
+import NoStepIndex.HeapLang.Basic
+import NoStepIndex.ProgramLogic.Judgment.Adequacy
+import NoStepIndex.ProgramLogic.Judgment.TotalAdequacy
+import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+import NoStepIndex.Model.Heap.HeapTower
 
 /-! # Adequacy of HeapLang programs from the empty heap, and the rank of the program parameters
 
@@ -18,8 +16,6 @@ of a weakest precondition asks for (`ProgramRank`, `ProgramLogic/Ranks/WeakestPr
 
 ## Main statements
 `pwp_adequacy_heap`, `twp_total_heap` -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -62,11 +58,11 @@ theorem pwp_adequacy_heap {S : NSet (IName I)}
   pwp_adequacy (initial_ownBase hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
     es' σ' hsteps
 
-/-- Adequacy at the world with native labels only (`noNamesDec`), over every name and no
+/-- Adequacy at the world with native labels only (`nativeOnlyDec`), over every name and no
 first-order ghost state. -/
-theorem pwp_adequacy_noNames
-    (h : ⊢ (pwp NSet.univ (dec noNamesDec) ∅ ⊥ NSet.univ e fun v => iprop(⌜φ v⌝) :
-      IProp I (HeapBase Unit) (Over NoNames RegF)))
+theorem pwp_adequacy_nativeOnly
+    (h : ⊢ (pwp NSet.univ (dec nativeOnlyDec) ∅ ⊥ NSet.univ e fun v => iprop(⌜φ v⌝) :
+      IProp I (HeapBase Unit) (Over NativeOnly RegF)))
     (es' : List Exp) (σ' : State) (hsteps : ([e], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → φ v) :=
   pwp_adequacy_heap h es' σ' hsteps
@@ -81,7 +77,5 @@ theorem twp_total_heap {S : NSet (IName I)}
   twp_total (initial_ownBase hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
 
 end NoStepIndex
-
-end
 
 end

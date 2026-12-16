@@ -1,7 +1,5 @@
-module
-
-public import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
-public import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
+import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
+import NoStepIndex.Examples.ProgramLogic.Knowledge.Ambient
 
 /-! # Stored code that calls an ambient operation, at a level and at the level above
 
@@ -13,8 +11,6 @@ of a cell that holds a value with those claims runs (`read_wp`). The level of th
 with the same ambient specification, imports that reader (`call_above`). For `f = incrV`, which
 implements the operation, the judgment is closed against the empty specification
 (`main_closed`, `CallSpec.pwp_close`), and adequacy applies (`main_safe`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -52,7 +48,7 @@ abbrev addTwo (g : Val) (n : Int) : C := Encoded.claim full hl(v(&g) #n) (plusTw
 
 theorem twice_known (f : Val) (n : Int) : ⊢ level.known (ambient f) (addTwo (twice f) n) :=
   claims.known_of_plain fun G _ => by
-    change ⊢ pwp domain (claims.dec G) (ambient f) ⊥ domain hl(v(&(twice f)) #n)
+    show ⊢ pwp domain (claims.dec G) (ambient f) ⊥ domain hl(v(&(twice f)) #n)
       (fun v => level.eval G (plusTwo n v).form)
     rw [plusTwo_read]
     exact twice_spec f n
@@ -68,7 +64,7 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
       level.wp (ambient f) full hl((!#l) #n) (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   iintro #H
   hl_bind
-  imod (cell l).inv_acc (level.known (ambient f)) (sub _) $$ H with ⟨⟨%g, Hl, #Hg⟩, Hclose⟩
+  imod (cell l).handle_acc (level.known (ambient f)) (sub _) $$ H with ⟨⟨%g, Hl, #Hg⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
   imod Hclose $$ [Hl]
@@ -102,7 +98,7 @@ theorem cell_alloc_above (f : Val) (l : Loc) :
       ((level1 (ambient f)).claims.dec ((level1 (ambient f)).known (ambient f)))
       ((level1 (ambient f)).mask full) ((level1 (ambient f)).mask full)
       ((cell l).handle NSet.univ) := by
-  refine Entails.trans ?_ (((cell l).inv_alloc (level.known (ambient f))
+  refine Entails.trans ?_ (((cell l).handle_alloc (level.known (ambient f))
     NSet.infinite_univ).trans
       (((above (ambient f)).subWorld ((level1 (ambient f)).known (ambient f))).fupd_mask
         ((above (ambient f)).mask full)))
@@ -154,7 +150,5 @@ theorem main_safe (es : List Exp) (σ : State)
 
 end Formula.Ambient
 end NoStepIndex
-
-end
 
 end

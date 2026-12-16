@@ -1,8 +1,6 @@
-module
-
-public import NoStepIndex.Model.Tower.Fits
-public import NoStepIndex.Model.Ghost.Labels
-public import NoStepIndex.Model.Knowledge.Cut
+import NoStepIndex.Model.Tower.Fits
+import NoStepIndex.Model.Ghost.Labels
+import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Consistent knowledge in the tower
 
@@ -18,8 +16,6 @@ is known at a level is stored one rank below it.
 `fits_known`, `fits_knownAt`, and two consequences of storage: a change of validity that is
 invisible at the supported knowledges does not change what is known (`same_on_support`), and the
 body of a label at what is known is stored under the label and fits one rank up (`two_routes`). -/
-
-@[expose] public noncomputable section
 
 noncomputable section
 
@@ -100,5 +96,3 @@ theorem two_routes {U : Type (max u v) → Type (max u v)}
 end Routes
 
 end NoStepIndex
-
-end
