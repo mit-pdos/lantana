@@ -412,21 +412,6 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx]
   {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)} (F : FlagSpec GF flagTr tokenTr)
 
-/-- A task queue exists: its value is trace-visible, its ghost names, layer and depth are not. -/
-theorem guar_exists_isTaskQueue :
-    ⊢@{IProp GF} iprop(∃ (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth),
-      TaskQueue.Budgeted.isTaskQueue (taskRank F) ql γ ℓ d) ⊨ₜ
-        (∃ₜ ql : Val, taskQueueTrSpec ql) := by
-  iapply guarAt_exists
-  iintro %ql
-  iapply guarAt_exists_ghost
-  iintro %γ
-  iapply guarAt_exists_ghost
-  iintro %ℓ
-  iapply guarAt_exists_ghost
-  iintro %d
-  iapply TaskQueue.Budgeted.guar_isTaskQueueOf
-
 theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes F i ⊨ₜ gMain flagTr i := by
   have : IntoGuarAt (Rank.succ (Rank.succ (Rank.succ F.rank))) (flagAndQueue F)
       ((∃ₜ x : Loc, flagTr x) ∧ₜ (∃ₜ ql : Val, taskQueueTrSpec ql)) := inferInstance
