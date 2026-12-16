@@ -45,8 +45,7 @@ namespace Lantana.HeapLang.Examples.HandoffFlagStableClient
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (v1)
 open Lantana.HeapLang.Examples.FlagStable (flagTk isFlag isFlagTr flagTrSpec)
-open Lantana.HeapLang.Examples.Handoff (HandoffG HandoffName isHandoff isTask taskAt
-  handoffInvTrSpec vNone)
+open Lantana.HeapLang.Examples.Handoff (HandoffG HandoffName isHandoff handoffInvTrSpec vNone)
 open Lantana.HeapLang.Examples.HandoffClient (main returnN flagN mainPost rHandoff tp0 σ0)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
@@ -65,17 +64,17 @@ layer: with the flag's token, the flag and its obligation `k` without children, 
 layer `ℓ > 0` that discharges `k`. -/
 theorem isTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
     ⊢@{IProp GF} flagTk x k -∗ oblKids k ∅ -∗ isFlag x k ℓf -∗
-      isTask (taskRank GF) ℓ Flag.set hl_val(#x) {k} := by
+      Task.isTask (taskRank GF) Task.lwpFamily ℓ Flag.set hl_val(#x) {k} := by
   obtain ⟨μfs, hfs⟩ := FlagStable.set_spec (GF := GF)
   iintro Htk Hkk #Hflag
-  unfold isTask
+  unfold Task.isTask
   iexists 0
-  isplit
+  isplitr
   · ipureintro
     exact h
   iexists μfs
   imodintro
-  unfold taskAt
+  unfold Task.taskAt
   iintro %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HF', HK', %hK'⟩
   iapply hfs i' x G' p' K'' k ℓf C' $$ [HT' HG' HF' HK' Hkk Htk]
   · iframe

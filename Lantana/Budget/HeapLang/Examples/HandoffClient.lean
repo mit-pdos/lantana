@@ -26,7 +26,7 @@ namespace Lantana.HeapLang.Examples.HandoffClient.Budgeted
 open Iris Iris.BI Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples.Flag (flagTk isFlag v1)
 open Lantana.HeapLang.Examples.Handoff (HandoffG HandoffName vNone)
-open Lantana.HeapLang.Examples.Handoff.Budgeted (isHandoff isTask taskAt)
+open Lantana.HeapLang.Examples.Handoff.Budgeted (isHandoff)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
 /-- The depth of `main`, which forks `Handoff.receive` with tasks of the depth of `Flag.set`, and
@@ -46,16 +46,17 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 children, a task of the depth of `set` below any layer `ℓ > 0` that discharges `k`. -/
 theorem isTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
     ⊢@{IProp GF} flagTk x k -∗ oblKids k ∅ -∗ isFlag x k ℓf -∗
-      isTask (taskRank GF) ℓ Flag.Budgeted.setDepth Flag.set hl_val(#x) {k} := by
+      Task.Budgeted.isTask (taskRank GF) Task.lwpFamily ℓ Flag.Budgeted.setDepth Flag.set
+        hl_val(#x) {k} := by
   have hfs := Flag.Budgeted.set_spec (GF := GF)
   iintro Htk Hkk #Hflag
-  unfold isTask
+  unfold Task.Budgeted.isTask
   iexists 0
-  isplit
+  isplitr
   · ipureintro
     exact h
   imodintro
-  unfold taskAt
+  unfold Task.Budgeted.taskAt
   iintro %i' %G' %p' %K'' %C' ⟨HT', HKi', HG', HB', HK', %hK'⟩
   iapply hfs 0 i' x G' p' K'' k ℓf C' $$ [HT' HG' HB' HK' Hkk Htk]
   · iframe
