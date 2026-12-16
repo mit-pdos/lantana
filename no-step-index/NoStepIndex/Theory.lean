@@ -68,6 +68,7 @@ import NoStepIndex.ProgramLogic.Combined.AtLevel
 import NoStepIndex.Model.Formula.Syntax
 import NoStepIndex.Model.Formula.Theory
 import NoStepIndex.Model.Formula.Code
+import NoStepIndex.Model.Formula.Update
 import NoStepIndex.Model.Formula.Logic
 import NoStepIndex.Model.Formula.Binders
 import NoStepIndex.Model.Formula.Invariants
