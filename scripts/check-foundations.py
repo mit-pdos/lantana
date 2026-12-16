@@ -12,9 +12,10 @@ markers: a module *uses stratification* if its imports reach NoStepIndex.Model.T
 
 The foundation of a module of Lantana is read off its path:
 
-  * a module under a directory named Ranks/ (or the module Ranks that aggregates it) is of
-    ranks: it does not use knowledge;
-  * a module under a directory named Knowledge/ is of knowledge: it does not use stratification;
+  * a module under a directory named Ranks/, or a module named Ranks, is of ranks: it does not
+    use knowledge;
+  * a module under a directory named Knowledge/, or a module named Knowledge, is of knowledge:
+    it does not use stratification;
   * a module under a directory named Combined/ is combined: it uses both;
   * every other module is common: it uses neither.
 
