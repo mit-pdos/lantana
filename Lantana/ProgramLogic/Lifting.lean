@@ -56,52 +56,6 @@ class PureExecSI (ς : ThreadId → Expr → PROP) (i : ThreadId) : Prop where
 variable {s : Stuckness} {i : ThreadId} {E E₁ E₂ : CoPset} {e e₁ : Expr} {Φ : Val → PROP}
   {J : lwp.CallSpec_gen Expr Val PROP} {r g : lwp.Hyp_gen Expr Val PROP}
 
-/-- The safety condition of the pure lifting lemmas. -/
-def _root_.Iris.Stuckness.PureSafe : Stuckness → Expr → State → Prop
-  | .NotStuck, e, σ => PrimStep.Reducible (e, σ)
-  | .MaybeStuck, e, _ => toVal e = none
-
-omit [Crash Expr State Event Val] in
-theorem _root_.Iris.Stuckness.PureSafe.toVal_eq_none {s : Stuckness} {e : Expr} {σ : State}
-    (h : s.PureSafe e σ) : toVal e = none := by
-  cases s
-  · exact Language.toVal_none_of_reducible h
-  · exact h
-
-omit [Crash Expr State Event Val] in
-theorem _root_.Iris.Stuckness.PureSafe.maybeReducible {s : Stuckness} {e : Expr} {σ : State}
-    (h : s.PureSafe e σ) : s.MaybeReducible (e, σ) := by
-  cases s
-  · exact h
-  · trivial
-
-omit [Crash Expr State Event Val] in
-theorem _root_.Iris.Stuckness.pureSafe_of_pureStep [Inhabited State] {s : Stuckness}
-    {e₁ e₂ : Expr} (h : Language.PurePrimStep e₁ e₂) (σ : State) : s.PureSafe e₁ σ := by
-  cases s
-  · exact Language.reducible_of_reducibleNoObs (h.safe σ)
-  · exact Language.toVal_none_of_reducible (Language.reducible_of_reducibleNoObs (h.safe default))
-
-omit [DecGS PROP K] [ModelGS_gen Idx G] in
-/-- The forked threads `tc, …, tc + n - 1`, indexed from `0`. -/
-theorem bigSepL_range'_sub {Ψ : Nat → PROP} (tc n : Nat) :
-    ([∗list] j ∈ List.range' tc (tc + n - tc), Ψ j) ⊣⊢ [∗list] j ∈ List.range n, Ψ (tc + j) := by
-  rw [Nat.add_sub_cancel_left, List.range'_eq_map_range, BigSepL.bigSepL_map]
-  exact .rfl
-
-/-- Every step of thread `i` from `e₁`, in any evaluation context and any pool, keeps the
-statuses: the same threads are crashed before and after. -/
-def KeepsCrashed (i : ThreadId) (e₁ : Expr) : Prop :=
-  ∀ (K : Ectx) (tp : ThreadPool Expr) (σ₁ : State) (es : List Event) (e₂ : Expr) (σ₂ : State)
-    (efs : List Expr), Language.Context (fill (Expr := Expr) K) → tp[i]? = some (fill K e₁) →
-    primStep (e₁, σ₁) es (e₂, σ₂, efs) →
-    Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) = Cfg.Crashed (tp, σ₁)
-
-/-- In a language that never crashes, every step keeps the statuses. -/
-theorem KeepsCrashed.of_never (hnc : ∀ (e : Expr) (σ : State), ¬ Crash.crashed e σ)
-    (i : ThreadId) (e₁ : Expr) : KeepsCrashed (Ectx := Ectx) i e₁ :=
-  fun _ _ _ _ _ _ _ _ _ _ => Cfg.crashed_eq_of_never hnc _ _
-
 /-- The most general lifting lemma: after each step, the thread pays its bill or, crashed, steps
 for free, with the counts `c` of the assumptions the step grants and fairness witnesses `Rf`; it
 hands in the nodes of the threads the step crashes and receives those it recovers. -/
