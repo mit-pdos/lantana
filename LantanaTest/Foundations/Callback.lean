@@ -7,7 +7,7 @@ module
 public import Lantana.ProgramLogic.Knowledge.Claims
 public import Lantana.HeapLang.ProofMode
 public import Lantana.HeapLang.TemporalLaws
-public import Lantana.BaseLogic.Mask.Invariants
+public import Lantana.BaseLogic.Invariants
 public import Lantana.Trace.TemporalFormulaRules
 public import Lantana.Trace.TemporalFormulaRun
 
@@ -85,7 +85,7 @@ variable (dec : (Call → PROP) → DecGS PROP K) (lab : Loc → K)
 
 /-- The handle of the cell of the task of a call. -/
 def handle (c : Call) : PROP :=
-  iprop(∃ l, ⌜c.task = task l⌝ ∗ Mask.invL N (lab l))
+  iprop(∃ l, ⌜c.task = task l⌝ ∗ invL N (lab l))
 
 /-- **A call of the task of a cell is valid** at a knowledge whose decoder reads the cells and
 that holds the calls of the tasks of cells: after its steps, the task opens the cell, exchanges
@@ -120,8 +120,8 @@ theorem task_valid (G : Call → PROP) (hdecG : ∀ l, (dec G).dec (lab l) = cel
   lwp_bind hl(xchg(#(.loc l),
     v(rec f n := if n ≤ #0 then #() else (xchg(#(.loc l), f)) (n - #1))))
   haveI : Stored (cell G l) (lab l) := ⟨hdecG l⟩
-  ihave Hacc := (show Mask.invL N (lab l) ⊢ Mask.inv N (cell G l) from .rfl) $$ Hinv
-  ihave Hacc := Mask.inv_acc (P := cell G l) (N := N) (E := ⊤) CoPset.subseteq_top $$ Hacc
+  ihave Hacc := (show invL N (lab l) ⊢ Lantana.inv N (cell G l) from .rfl) $$ Hinv
+  ihave Hacc := Lantana.inv_acc (P := cell G l) (N := N) (E := ⊤) CoPset.subseteq_top $$ Hacc
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hc, Hclose⟩
   unfold cell
@@ -205,7 +205,7 @@ theorem main_lwp_bill_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ 
   lwp_pures
   haveI : Stored (cell G l) (lab l) := ⟨hdecG l⟩
   iapply fupd_lwp
-  imod Mask.inv_alloc_open N ⊤ (cell G l) CoPset.subseteq_top
+  imod Lantana.inv_alloc_open N ⊤ (cell G l) CoPset.subseteq_top
     with ⟨#Hinv, Hclose⟩
   imod Hclose $$ [Hl] with -
   · unfold cell
@@ -219,12 +219,12 @@ theorem main_lwp_bill_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ 
     isplitr
     · ipureintro
       rfl
-    · iapply (show Mask.inv N (cell G l) ⊢ Mask.invL N (lab l) from .rfl)
+    · iapply (show Lantana.inv N (cell G l) ⊢ invL N (lab l) from .rfl)
       unfold cell
       iexact Hinv
   imodintro
   lwp_bind hl(!#(.loc l))
-  ihave Hacc := Mask.inv_acc (P := cell G l) (N := N) (E := ⊤)
+  ihave Hacc := Lantana.inv_acc (P := cell G l) (N := N) (E := ⊤)
     CoPset.subseteq_top $$ Hinv
   ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hc, Hclose⟩

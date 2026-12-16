@@ -23,12 +23,7 @@ universe u
 
 /-- The ordinals are an order of levels. -/
 instance Ordinal.instLevel : Level Ordinal.{u} where
-  toLT := inferInstance
-  toLE := inferInstance
   lt_wf := Ordinal.lt_wf
-  lt_trans := Ordinal.lt_trans
-  lt_trichotomy := Ordinal.lt_trichotomy
-  le_iff_lt_or_eq := Ordinal.le_iff_lt_or_eq
   succ := Ordinal.succ
   lt_succ := Ordinal.lt_succ
   succ_le_of_lt := Ordinal.succ_le_of_lt

@@ -7,7 +7,6 @@ module
 public import Lantana.BaseLogic.Ghost.Lib.GhostVar
 public import Lantana.BaseLogic.Ghost.Lib.GhostMap
 public import Lantana.Algebra.AuthMra
-public import Lantana.BaseLogic.GhostMapP
 public import Lantana.BaseLogic.Ranks
 public import Lantana.HeapLang.Examples.Lib
 
@@ -22,10 +21,8 @@ allocates the unlock obligation of the next ticket. A lock that cannot be delete
 ## Ghost state
 
 * `γt`: the ticket map `Int → Option (OblId × Layer × Measure)` (a waiting ticket's container,
-  its layer and the measure of the unlock obligation it will get; `none` once served). It holds
-  layers and measures (`Type 1`), so it is a `GhostMapPG` (`Lantana.BaseLogic.GhostMapP`, the
-  ghost map of a world signature with values in any universe); the other cameras are those of
-  `Lantana.BaseLogic.Ghost.Lib`.
+  its layer and the measure of the unlock obligation it will get; `none` once served), a
+  `GhostMapG`.
 * `γo`: the map `Int → Option OblId` of unlock obligations (`GhostMapG`, persistent elements).
 * `γk`: the lock token's ghost variable (`GhostVarG GF Int`).
 * `γc`: the layer of the lock, an `AuthMra` on layers (`γ ↪LOCK_CF{dq} ℓ`, lower bounds
@@ -122,11 +119,11 @@ abbrev TicketInfo := Option (OblId × Layer × Measure)
 /-- Finite maps from tickets. -/
 abbrev TMap (V : Type _) := Std.ExtTreeMap Int V compare
 
-/-- The cameras of the ticket lock: the ticket map (with layers and measures, hence `GhostMapPG`),
-the map of unlock obligations, the ghost variable of the lock token, the authoritative layer of the
-lock (`AuthMra` on layers) and the alive token (a ghost variable of `Unit`). -/
+/-- The cameras of the ticket lock: the ticket map, the map of unlock obligations, the ghost
+variable of the lock token, the authoritative layer of the lock (`AuthMra` on layers) and the
+alive token (a ghost variable of `Unit`). -/
 class TicketLockG (GF : WorldSig) where
-  [ticketG : GhostMapPG GF Int TicketInfo (Std.ExtTreeMap Int · compare)]
+  [ticketG : GhostMapG GF Int TicketInfo (Std.ExtTreeMap Int · compare)]
   [oblG : GhostMapG GF Int (Option OblId) (Std.ExtTreeMap Int · compare)]
   [tokenG : GhostVarG GF Int]
   configG : ElemG GF (AuthMra (α := Layer) (· ≤ ·))
@@ -313,11 +310,11 @@ instance lockTokenInv_hasRank (γo γk : GName) (curr : Loc) (R : IProp GF) {r :
 /-- The state of ticket `t` when `c` is served and `n` was taken last: finished (with its unlock
 obligation discharged), the next one, or waiting in its container `g` at layer `ℓ`. -/
 def ticketSt (γt γo γc : GName) (c n t : Int) : IProp GF :=
-  iprop((∃ κ : OblId, ⌜0 ≤ t ∧ t ≤ c⌝ ∗ (γt ↪◯PMAP[t]{.discard} (none : TicketInfo)) ∗
+  iprop((∃ κ : OblId, ⌜0 ≤ t ∧ t ≤ c⌝ ∗ (γt ↪◯MAP[t]{.discard} (none : TicketInfo)) ∗
       (γo ↪◯MAP[t]{.discard} some κ) ∗ Obl.discharged κ) ∨
     ⌜t = c + 1⌝ ∨
     (∃ (g : OblId) (ℓ : Layer) (μ : Measure), ⌜c + 1 < t ∧ t ≤ n⌝ ∗
-      (γt ↪◯PMAP[t]{.own (1 : Qp).half} (some (g, ℓ, μ) : TicketInfo)) ∗
+      (γt ↪◯MAP[t]{.own (1 : Qp).half} (some (g, ℓ, μ) : TicketInfo)) ∗
       (γo ↪◯MAP[t] (none : Option OblId)) ∗ layerLb γc ℓ ∗ oblKids g ∅ ∗ Wit.layer g ℓ))
 
 instance ticketSt_hasRank (γt γo γc : GName) (c n t : Int) :
@@ -329,7 +326,7 @@ that the releasing thread allocated, with fuel `μ`, and the lock's resources. -
 def nextOwner (γt : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r] (c : Int)
     (ℓ : Layer) (κ : OblId) : IProp GF :=
   iprop(∃ (g : OblId) (μ : Measure),
-    (γt ↪◯PMAP[c + 1]{.own (1 : Qp).half} (some (g, ℓ, μ) : TicketInfo)) ∗
+    (γt ↪◯MAP[c + 1]{.own (1 : Qp).half} (some (g, ℓ, μ) : TicketInfo)) ∗
     finallyI eventuallyN κ (1 : Qp).half (released curr c R) ∗ oblKids g {κ} ∗ oblKids κ ∅ ∗
     Obl.fuel κ ℓ μ ∗ curr ↦{.own q34} some (vz c) ∗ R)
 
@@ -345,7 +342,7 @@ def holderSt (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRa
     (⌜c < n⌝ ∗ ∃ (ℓ : Layer) (κ : OblId), layerLb γc ℓ ∗ Wit.layer κ ℓ ∗
       (γo ↪◯MAP[c + 1]{.discard} some κ) ∗
         finallyI eventuallyN κ (1 : Qp).half (released curr c R) ∗
-      (nextOwner γt curr R c ℓ κ ∨ (γt ↪◯PMAP[c + 1]{.discard} (none : TicketInfo)))))
+      (nextOwner γt curr R c ℓ κ ∨ (γt ↪◯MAP[c + 1]{.discard} (none : TicketInfo)))))
 
 instance holderSt_hasRank (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I}
     [HasRank R r] (c n : Int) : HasRank (holderSt γt γo γc curr R c n) (Rank.succ r) := by
@@ -355,7 +352,7 @@ instance holderSt_hasRank (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r :
 def lockInvAlive (γt γo γc : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}
     [HasRank R r] : IProp GF :=
   iprop(∃ (n c : Int) (tickets : TMap TicketInfo) (obls : TMap (Option OblId)),
-    next ↦ some (vz n) ∗ curr ↦{.own q14} some (vz c) ∗ (γt ↪●PMAP tickets) ∗
+    next ↦ some (vz n) ∗ curr ↦{.own q14} some (vz c) ∗ (γt ↪●MAP tickets) ∗
     (γo ↪●MAP obls) ∗
     ⌜(∀ t, (get? tickets t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧
       (∀ t, (get? obls t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧ 0 ≤ c ∧ c ≤ n⌝ ∗
@@ -401,12 +398,12 @@ instance isFairLockAlive_hasRank (tl : Val) (γ : TicketLockName) (R : IProp GF)
 @[irreducible]
 def lockToken (γ : TicketLockName) (κu : OblId) : IProp GF :=
   iprop(∃ c : Int, (γ.γk ↪VAR{.own (1 : Qp).half} c) ∗
-    (γ.γt ↪◯PMAP[c + 1]{.discard} (none : TicketInfo)) ∗ (γ.γo ↪◯MAP[c + 1]{.discard} some κu))
+    (γ.γt ↪◯MAP[c + 1]{.discard} (none : TicketInfo)) ∗ (γ.γo ↪◯MAP[c + 1]{.discard} some κu))
 
 omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] in
 theorem lockToken_unfold (γ : TicketLockName) (κu : OblId) :
     lockToken (GF := GF) γ κu = iprop(∃ c : Int, (γ.γk ↪VAR{.own (1 : Qp).half} c) ∗
-      (γ.γt ↪◯PMAP[c + 1]{.discard} (none : TicketInfo)) ∗
+      (γ.γt ↪◯MAP[c + 1]{.discard} (none : TicketInfo)) ∗
       (γ.γo ↪◯MAP[c + 1]{.discard} some κu)) := by
   unfold lockToken; rfl
 
@@ -455,7 +452,7 @@ omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
 `c + 2` keeps its state for `c + 1`. -/
 theorem ticketSt_release (γt γo γc : GName) {c n : Int} (κu : OblId) (t : Int) (hc : 0 ≤ c)
     (ht : t ≠ c + 1 + 1) :
-    (γt ↪◯PMAP[c + 1]{.discard} (none : TicketInfo)) ⊢@{IProp GF}
+    (γt ↪◯MAP[c + 1]{.discard} (none : TicketInfo)) ⊢@{IProp GF}
       (γo ↪◯MAP[c + 1]{.discard} some κu) -∗ Obl.discharged κu -∗
       ticketSt γt γo γc c n t -∗ ticketSt γt γo γc (c + 1) n t := by
   unfold ticketSt
@@ -482,13 +479,13 @@ omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
 /-- A ticket waiting with its half of the ticket map is not served: `c + 1 ≤ t`. -/
 theorem ticketSt_waiting (γt γo γc : GName) (c n t : Int) (x : OblId × Layer × Measure) :
     ticketSt (GF := GF) γt γo γc c n t ⊢
-      (γt ↪◯PMAP[t]{.own (1 : Qp).half} (some x : TicketInfo)) -∗
+      (γt ↪◯MAP[t]{.own (1 : Qp).half} (some x : TicketInfo)) -∗
       ⌜c + 1 ≤ t⌝ ∗ ticketSt γt γo γc c n t ∗
-        (γt ↪◯PMAP[t]{.own (1 : Qp).half} (some x : TicketInfo)) := by
+        (γt ↪◯MAP[t]{.own (1 : Qp).half} (some x : TicketInfo)) := by
   iintro Ht H
   unfold ticketSt
   icases Ht with (⟨%κ, %h, #H1, #H2, #H3⟩ | %h | ⟨%g, %ℓ, %μ, %h, Ht⟩)
-  · ihave %h' := ghostMapPElem_agree _ _ _ _ (none : TicketInfo) (some x) $$ [H]
+  · ihave %h' := ghost_map_elem_agree _ _ _ _ (none : TicketInfo) (some x) $$ [H]
     · iframe H1 H
     simp at h'
   · iframe H
@@ -648,10 +645,10 @@ theorem init_spec : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblI
   lwp_expr_simp
   lwp_step HT HG HF
   imod Obl.new_discharged E ℓ with ⟨%κu, #Dk, -⟩
-  imod ghostMapP_alloc (K := Int) (V := TicketInfo) (H := TMap)
+  imod ghost_map_alloc (K := Int) (V := TicketInfo) (H := TMap)
     ({[0 := none]} : TMap TicketInfo) with ⟨%γt, Ht, Hte⟩
   ihave Hte := BigSepM.bigSepM_singleton.mp $$ Hte
-  imod ghostMapPElem_persist $$ Hte with #Hte
+  imod ghost_map_elem_persist $$ Hte with #Hte
   imod ghost_map_alloc (K := Int) (V := Option OblId) (H := TMap)
     ({[0 := some κu]} : TMap (Option OblId)) with ⟨%γo, Ho, Hoe⟩
   ihave Hoe := BigSepM.bigSepM_singleton.mp $$ Hoe
@@ -796,7 +793,7 @@ theorem release_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : V
   obtain rfl : c = c' := by simpa [vz] using h.symm
   ihave PtrCurr := (pointsTo_quarters curr _).mpr $$ [PtrCurr PtrCurr0]
   · iframe
-  ihave %hlt := ghostMapP_lookup $$ GMAt GMEtku
+  ihave %hlt := ghost_map_lookup $$ GMAt GMEtku
   have hc1 := (Domt (c + 1)).mp (by simp [hlt])
   iunfold holderSt at Hc
   icases Hc with (⟨%hcn', -⟩ | ⟨%hcn', %ℓ0, %κ, #CFl, #Wl, #GMEo1, HE, -⟩)
@@ -995,7 +992,7 @@ theorem delete_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : Va
   obtain rfl : c = c' := by simpa [vz] using h.symm
   ihave PtrCurr := (pointsTo_quarters curr _).mpr $$ [PtrCurr PtrCurr0]
   · iframe
-  ihave %hlt := ghostMapP_lookup $$ GMAt GMEtku
+  ihave %hlt := ghost_map_lookup $$ GMAt GMEtku
   have hc1 := (Domt (c + 1)).mp (by simp [hlt])
   iunfold holderSt at Hc
   icases Hc with (⟨%hcn', -⟩ | ⟨%hcn', %ℓ0, %κ, #CFl, #Wl, #GMEo1, HE, -⟩)
@@ -1089,7 +1086,7 @@ theorem acquire_end (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq�
     (C : List ECtxItem) (Φ : Val → IProp GF) (curr : Loc) (my : Int) (gu κu : OblId)
     (hgu : gu ∉ G) :
     ⊢ alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
-      (γ.γt ↪◯PMAP[my + 1]{.discard} (none : TicketInfo)) -∗
+      (γ.γt ↪◯MAP[my + 1]{.discard} (none : TicketInfo)) -∗
       (γ.γo ↪◯MAP[my + 1]{.discard} some κu) -∗
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 2 -∗
@@ -1156,7 +1153,7 @@ theorem acquire_mine (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     (C : List ECtxItem) (Φ : Val → IProp GF) (curr : Loc) (my : Int) (gu κu : OblId)
     (hgu : gu ∉ G) :
     ⊢ alwaysI (Expr := Exp) (State := State) tokenN (lockTokenInv γ.γo γ.γk curr R) -∗
-      (γ.γt ↪◯PMAP[my + 1]{.discard} (none : TicketInfo)) -∗
+      (γ.γt ↪◯MAP[my + 1]{.discard} (none : TicketInfo)) -∗
       (γ.γo ↪◯MAP[my + 1]{.discard} some κu) -∗
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 4 -∗
@@ -1222,7 +1219,7 @@ def AcqLoopSpec (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq₂ :
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       embedFuels Nat.lt_wfRel.wf ν (embedMap G ℓ) -∗
       ([∗set] g ∈ G, Obl.fuel g ℓ.succ (50 * ▽)) -∗ Obl.assigned gu 1 -∗
-      (γ.γt ↪◯PMAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, m) : TicketInfo)) -∗
+      (γ.γt ↪◯MAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, m) : TicketInfo)) -∗
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 4 -∗
       threadExpr i C hl(v(&(loopV curr my)) #()) -∗
       lWP hl(v(&(loopV curr my)) #()) @ i; E {{ Φ }}
@@ -1244,7 +1241,7 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       embedFuels Nat.lt_wfRel.wf ν (embedMap G ℓ) -∗ Wit.fuels κ ℓ₀ α (witMap G ℓ) -∗
       Obl.assigned gu 1 -∗
-      (γ.γt ↪◯PMAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, m) : TicketInfo)) -∗
+      (γ.γt ↪◯MAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, m) : TicketInfo)) -∗
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 4 -∗
       threadExpr i C hl(v(&(loopV curr my)) #()) -∗
       lWP hl(v(&(loopV curr my)) #()) @ i; E {{ Φ }} := by
@@ -1275,7 +1272,7 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     iapply stepPre_wit _ _ κ ℓ₀ $$ HG HF1 Wl0
   iintro ⟨HT, ⟨HG, HW⟩, PtrCurr⟩
   ihave Wc := Wit.creds_singleton κ $$ HW
-  ihave %hlt := ghostMapP_lookup $$ GMAt GMEt0
+  ihave %hlt := ghost_map_lookup $$ GMAt GMEt0
   have hmy := (Domt (my + 1)).mp (by simp [hlt])
   by_cases hc : c = my
   · -- My turn.
@@ -1287,13 +1284,13 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
       omega
     · iunfold nextOwner at Hn
       icases Hn with ⟨%g, %μ, GMEt1, HE, Gg, Kk, Of, PtrCurr0, HR⟩
-      icases ghostMapPElem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h⟩
+      icases ghost_map_elem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h⟩
       · iframe
       obtain ⟨rfl, rfl, rfl⟩ : gu = g ∧ ℓ = ℓ₁ ∧ m = μ := by
         simp only [Option.some.injEq, Prod.mk.injEq] at h
         exact ⟨h.1.symm, h.2.1.symm, h.2.2.symm⟩
-      imod ghostMapP_update (none : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
-      imod ghostMapPElem_persist $$ GMEt with #GMEt
+      imod ghost_map_update (none : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
+      imod ghost_map_elem_persist $$ GMEt with #GMEt
       imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt HE0] with -
       · iunfold lockInv
         iright
@@ -1320,7 +1317,7 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
       iapply acquire_end i G γ dq₁ dq₂ ℓ m R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo1 HΦ
         AL CF HK HG HF Gg Agu Kk Of PtrCurr0 HR HE HT
     · iexfalso
-      ihave %h := ghostMapPElem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$ [GMEt0]
+      ihave %h := ghost_map_elem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$ [GMEt0]
       · iframe GMEt1 GMEt0
       simp at h
   · -- Not my turn: renew the container.
@@ -1328,13 +1325,13 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     iunfold ticketSt at Ht
     icases Ht with (⟨%κ', %h, #H1, -⟩ | %h | ⟨%g, %ℓ', %μ, %h, GMEt1, GMEo1, -, Kg, -⟩)
     · iexfalso
-      ihave %h := ghostMapPElem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$ [GMEt0]
+      ihave %h := ghost_map_elem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$ [GMEt0]
       · iframe H1 GMEt0
       simp at h
     · iexfalso
       ipureintro
       omega
-    icases ghostMapPElem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h'⟩
+    icases ghost_map_elem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h'⟩
     · iframe
     obtain ⟨rfl, rfl, rfl⟩ : gu = g ∧ ℓ = ℓ' ∧ m = μ := by
       simp only [Option.some.injEq, Prod.mk.injEq] at h'
@@ -1355,8 +1352,8 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     · iapply Par.le_thread
     icases (Obl.fuel_add gu' ℓ 2 4).mp $$ Fgu' with ⟨F2, F4⟩
     ihave HF := Obl.fuels_insert G gu' ℓ 2 $$ F2 HF
-    imod ghostMapP_update (some (gu', ℓ, m) : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
-    icases ghostMapPElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
+    imod ghost_map_update (some (gu', ℓ, m) : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
+    icases ghost_map_elem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
     have hDomt' := dom_insert_same Domt hmy (some (gu', ℓ, m) : TicketInfo)
     have hne : (vz c == vz my) = false := by simpa [vz] using hc
     icases Wc with (Wc | #Dκ)
@@ -1554,8 +1551,8 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
       (Qp.half_add_half 1).symm $$ HU with ⟨HU1, HU2⟩
     obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt hc0 (none : TicketInfo)
     obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo hc0 (some κu : Option OblId)
-    imod ghostMapP_insert (c + 1) (none : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
-    imod ghostMapPElem_persist $$ GMEt with #GMEt
+    imod ghost_map_insert (c + 1) (none : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
+    imod ghost_map_elem_persist $$ GMEt with #GMEt
     imod ghost_map_insert (c + 1) (some κu) hfo $$ GMAo with ⟨GMAo, GMEo⟩
     imod ghost_map_elem_persist $$ GMEo with #GMEo
     imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt HU1] with -
@@ -1605,8 +1602,8 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
   · -- The lock is taken: wait in the container.
     obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt (by omega) (some (gu, ℓ, m) : TicketInfo)
     obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo (by omega) (none : Option OblId)
-    imod ghostMapP_insert (n + 1) (some (gu, ℓ, m) : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
-    icases ghostMapPElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
+    imod ghost_map_insert (n + 1) (some (gu, ℓ, m) : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
+    icases ghost_map_elem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
     imod ghost_map_insert (n + 1) (none : Option OblId) hfo $$ GMAo with ⟨GMAo, GMEo⟩
     imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt Hc GMEt GMEo Kgu] with -
     · iunfold lockInv
@@ -1656,7 +1653,7 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
     iunfold lockInvAlive at H
     icases H with ⟨%n', %c', %tickets', %obls', PtrNext, PtrCurr, GMAt, GMAo,
       %⟨Domt₁, Domo₁, hc0', hcn''⟩, HMt, Hc⟩
-    ihave %hlt := ghostMapP_lookup $$ GMAt GMEt0
+    ihave %hlt := ghost_map_lookup $$ GMAt GMEt0
     have hmy := (Domt₁ (n + 1)).mp (by simp [hlt])
     icases (BigSepM.bigSepM_lookup_acc hlt).mp $$ HMt with ⟨Ht, HMt⟩
     icases ticketSt_waiting _ _ _ c' n' (n + 1) _ $$ Ht GMEt0 with ⟨%hle, Ht, GMEt0⟩
@@ -1672,19 +1669,19 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
       icases Hn with (Hn | #GMEt1)
       rotate_left
       · iexfalso
-        ihave %h := ghostMapPElem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$
+        ihave %h := ghost_map_elem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$
           [GMEt0]
         · iframe GMEt1 GMEt0
         simp at h
       iunfold nextOwner at Hn
       icases Hn with ⟨%g, %μ, GMEt1, HE, Gg, Kk, Of, PtrCurr0, HR⟩
-      icases ghostMapPElem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h⟩
+      icases ghost_map_elem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h⟩
       · iframe
       obtain ⟨rfl, rfl, rfl⟩ : gu = g ∧ ℓ = ℓ₀ ∧ m = μ := by
         simp only [Option.some.injEq, Prod.mk.injEq] at h
         exact ⟨h.1.symm, h.2.1.symm, h.2.2.symm⟩
-      imod ghostMapP_update (none : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
-      imod ghostMapPElem_persist $$ GMEt with #GMEt
+      imod ghost_map_update (none : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
+      imod ghost_map_elem_persist $$ GMEt with #GMEt
       imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt HE0] with -
       · iunfold lockInv
         iright

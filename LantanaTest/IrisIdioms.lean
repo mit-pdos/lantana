@@ -198,8 +198,8 @@ end CancelableInvariants
 
 /-! ## Names of the laws outside `namespace Lantana`
 
-With `Iris` and `Lantana` both open, a law of the update has two candidates: Lantana's (exported
-from `Lantana.Mask`) and Iris-Lean's (over `BIFUpdate`, which has no instance here). A term
+With `Iris` and `Lantana` both open, a law of the update has two candidates: Lantana's and
+Iris-Lean's (over `BIFUpdate`, which has no instance here). A term
 with its expected type resolves to Lantana's; `iapply` and `imod` find some of the names
 ambiguous, and the qualified name resolves them. Inside `namespace Lantana` (as in
 `LantanaTest.FUpd`) Lantana's names win. -/

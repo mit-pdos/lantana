@@ -70,6 +70,12 @@ def modelInterp (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
   iprop(modelHistoryInterp h i n Ω ∗ osat Ω ∗ oforest Ω tc crashed ∗ owit W ∗ ofair FW ∗
     ⌜OWitInvFair Ω W⌝)
 
+theorem modelInterp_unfold (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
+    (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
+    modelInterp (PROP := PROP) h i Ω W FW n tc crashed ⊣⊢
+      modelHistoryInterp h i n Ω ∗ osat Ω ∗ oforest Ω tc crashed ∗ owit W ∗ ofair FW ∗
+        ⌜OWitInvFair Ω W⌝ :=
+  .rfl
 
 theorem modelInterp_owitInv (h : List MEvent) (i : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :

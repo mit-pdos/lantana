@@ -59,7 +59,7 @@ variable [Inhabited State] (ς : ThreadId → Expr → Logic GS) [∀ i, PureExe
 include hkeep hng in
 /-- The knowledge that holds the handle of the invariant is consistent, at the flat model. -/
 theorem flat_consistent :
-    (loopClaims flatDec ς loop hloop).Consistent s ∅ fun _ => Mask.invL N () :=
+    (loopClaims flatDec ς loop hloop).Consistent s ∅ fun _ => invL N () :=
   loop_consistent flatDec () (fun G => iprop(□ G ())) flatDec_read
     (fun _ => intuitionistically_elim) ς loop hloop hkeep hng N
 

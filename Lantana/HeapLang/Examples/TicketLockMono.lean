@@ -202,7 +202,7 @@ def lockInvAlive (γt γo γc γm : GName) (next curr : Loc) (R : IProp GF) {r :
     [HasRank R r] : IProp GF :=
   iprop(∃ (n c : Int) (tickets : TMap TicketInfo) (obls : TMap (Option OblId)),
     next ↦{.own (1 : Qp).half} some (vz n) ∗ nextGe γm next n ∗
-    curr ↦{.own q14} some (vz c) ∗ (γt ↪●PMAP tickets) ∗ (γo ↪●MAP obls) ∗
+    curr ↦{.own q14} some (vz c) ∗ (γt ↪●MAP tickets) ∗ (γo ↪●MAP obls) ∗
     ⌜(∀ t, (get? tickets t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧
       (∀ t, (get? obls t).isSome ↔ 0 ≤ t ∧ t ≤ n) ∧ 0 ≤ c ∧ c ≤ n⌝ ∗
     ([∗map] t ↦ _x ∈ tickets, TicketLock.ticketSt γt γo γc c n t) ∗
@@ -312,10 +312,10 @@ theorem init_spec : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblI
   lwp_expr_simp
   lwp_step HT HG HF
   imod Obl.new_discharged E ℓ with ⟨%κu, #Dk, -⟩
-  imod ghostMapP_alloc (K := Int) (V := TicketInfo) (H := TMap)
+  imod ghost_map_alloc (K := Int) (V := TicketInfo) (H := TMap)
     ({[0 := none]} : TMap TicketInfo) with ⟨%γt, Ht, Hte⟩
   ihave Hte := BigSepM.bigSepM_singleton.mp $$ Hte
-  imod ghostMapPElem_persist $$ Hte with #Hte
+  imod ghost_map_elem_persist $$ Hte with #Hte
   imod ghost_map_alloc (K := Int) (V := Option OblId) (H := TMap)
     ({[0 := some κu]} : TMap (Option OblId)) with ⟨%γo, Ho, Hoe⟩
   ihave Hoe := BigSepM.bigSepM_singleton.mp $$ Hoe
@@ -441,7 +441,7 @@ theorem release_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : V
   obtain rfl : c = c' := by simpa [vz] using h.symm
   ihave PtrCurr := (TicketLock.pointsTo_quarters curr _).mpr $$ [PtrCurr PtrCurr0]
   · iframe
-  ihave %hlt := ghostMapP_lookup $$ GMAt GMEtku
+  ihave %hlt := ghost_map_lookup $$ GMAt GMEtku
   have hc1 := (Domt (c + 1)).mp (by simp [hlt])
   iunfold TicketLock.holderSt at Hc
   icases Hc with (⟨%hcn', -⟩ | ⟨%hcn', %ℓ0, %κ, #CFl, #Wl, #GMEo1, HE, -⟩)
@@ -644,7 +644,7 @@ theorem delete_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (tl : Va
   obtain rfl : c = c' := by simpa [vz] using h.symm
   ihave PtrCurr := (TicketLock.pointsTo_quarters curr _).mpr $$ [PtrCurr PtrCurr0]
   · iframe
-  ihave %hlt := ghostMapP_lookup $$ GMAt GMEtku
+  ihave %hlt := ghost_map_lookup $$ GMAt GMEtku
   have hc1 := (Domt (c + 1)).mp (by simp [hlt])
   iunfold TicketLock.holderSt at Hc
   icases Hc with (⟨%hcn', -⟩ | ⟨%hcn', %ℓ0, %κ, #CFl, #Wl, #GMEo1, HE, -⟩)
@@ -771,7 +771,7 @@ def AcqLoopSpec (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq₂ :
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       embedFuels Nat.lt_wfRel.wf ν (embedMap G ℓ) -∗
       ([∗set] g ∈ G, Obl.fuel g ℓ.succ (50 * ▽)) -∗ Obl.assigned gu 1 -∗
-      (γ.γt ↪◯PMAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, m) : TicketInfo)) -∗
+      (γ.γt ↪◯MAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, m) : TicketInfo)) -∗
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 4 -∗
       threadExpr i C hl(v(&(loopV curr my)) #()) -∗
       lWP hl(v(&(loopV curr my)) #()) @ i; E {{ Φ }}
@@ -793,7 +793,7 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
       acqPost Φ i C G γ dq₁ dq₂ ℓ m R -∗ (γ ↪LOCK_AL{dq₁}) -∗ (γ ↪LOCK_CF{dq₂} ℓ) -∗
       embedFuels Nat.lt_wfRel.wf ν (embedMap G ℓ) -∗ Wit.fuels κ ℓ₀ α (witMap G ℓ) -∗
       Obl.assigned gu 1 -∗
-      (γ.γt ↪◯PMAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, m) : TicketInfo)) -∗
+      (γ.γt ↪◯MAP[my + 1]{.own (1 : Qp).half} (some (gu, ℓ, m) : TicketInfo)) -∗
       thKids i (G.insert gu) -∗ thCarriers i (G.insert gu) -∗ Obl.fuels (G.insert gu) 4 -∗
       threadExpr i C hl(v(&(loopV curr my)) #()) -∗
       lWP hl(v(&(loopV curr my)) #()) @ i; E {{ Φ }} := by
@@ -825,7 +825,7 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     iapply stepPre_wit _ _ κ ℓ₀ $$ HG HF1 Wl0
   iintro ⟨HT, ⟨HG, HW⟩, PtrCurr⟩
   ihave Wc := Wit.creds_singleton κ $$ HW
-  ihave %hlt := ghostMapP_lookup $$ GMAt GMEt0
+  ihave %hlt := ghost_map_lookup $$ GMAt GMEt0
   have hmy := (Domt (my + 1)).mp (by simp [hlt])
   by_cases hc : c = my
   · -- My turn.
@@ -837,13 +837,13 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
       omega
     · iunfold nextOwner at Hn
       icases Hn with ⟨%g, %μ, GMEt1, HE, Gg, Kk, Of, PtrCurr0, HR⟩
-      icases ghostMapPElem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h⟩
+      icases ghost_map_elem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h⟩
       · iframe
       obtain ⟨rfl, rfl, rfl⟩ : gu = g ∧ ℓ = ℓ₁ ∧ m = μ := by
         simp only [Option.some.injEq, Prod.mk.injEq] at h
         exact ⟨h.1.symm, h.2.1.symm, h.2.2.symm⟩
-      imod ghostMapP_update (none : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
-      imod ghostMapPElem_persist $$ GMEt with #GMEt
+      imod ghost_map_update (none : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
+      imod ghost_map_elem_persist $$ GMEt with #GMEt
       imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt HE0] with -
       · iunfold lockInv
         iright
@@ -870,7 +870,7 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
       iapply acquire_end i G γ dq₁ dq₂ ℓ m R E hE C Φ curr my gu κu hgu $$ ITK GMEt GMEo1 HΦ
         AL CF HK HG HF Gg Agu Kk Of PtrCurr0 HR HE HT
     · iexfalso
-      ihave %h := ghostMapPElem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$ [GMEt0]
+      ihave %h := ghost_map_elem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$ [GMEt0]
       · iframe GMEt1 GMEt0
       simp at h
   · -- Not my turn: renew the container.
@@ -878,13 +878,13 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     iunfold ticketSt at Ht
     icases Ht with (⟨%κ', %h, #H1, -⟩ | %h | ⟨%g, %ℓ', %μ, %h, GMEt1, GMEo1, -, Kg, -⟩)
     · iexfalso
-      ihave %h := ghostMapPElem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$ [GMEt0]
+      ihave %h := ghost_map_elem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$ [GMEt0]
       · iframe H1 GMEt0
       simp at h
     · iexfalso
       ipureintro
       omega
-    icases ghostMapPElem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h'⟩
+    icases ghost_map_elem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h'⟩
     · iframe
     obtain ⟨rfl, rfl, rfl⟩ : gu = g ∧ ℓ = ℓ' ∧ m = μ := by
       simp only [Option.some.injEq, Prod.mk.injEq] at h'
@@ -905,8 +905,8 @@ theorem acquire_loop_inner (i : ThreadId) (G : OblIds) (γ : TicketLockName)
     · iapply Par.le_thread
     icases (Obl.fuel_add gu' ℓ 2 4).mp $$ Fgu' with ⟨F2, F4⟩
     ihave HF := Obl.fuels_insert G gu' ℓ 2 $$ F2 HF
-    imod ghostMapP_update (some (gu', ℓ, m) : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
-    icases ghostMapPElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
+    imod ghost_map_update (some (gu', ℓ, m) : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
+    icases ghost_map_elem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
     have hDomt' := dom_insert_same Domt hmy (some (gu', ℓ, m) : TicketInfo)
     have hne : (vz c == vz my) = false := by simpa [vz] using hc
     icases Wc with (Wc | #Dκ)
@@ -1134,8 +1134,8 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
       (Qp.half_add_half 1).symm $$ HU with ⟨HU1, HU2⟩
     obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt hc0 (none : TicketInfo)
     obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo hc0 (some κu : Option OblId)
-    imod ghostMapP_insert (c + 1) (none : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
-    imod ghostMapPElem_persist $$ GMEt with #GMEt
+    imod ghost_map_insert (c + 1) (none : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
+    imod ghost_map_elem_persist $$ GMEt with #GMEt
     imod ghost_map_insert (c + 1) (some κu) hfo $$ GMAo with ⟨GMAo, GMEo⟩
     imod ghost_map_elem_persist $$ GMEo with #GMEo
     imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt HU1] with -
@@ -1185,8 +1185,8 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
   · -- The lock is taken: wait in the container.
     obtain ⟨hft, Domt'⟩ := dom_insert_succ Domt (by omega) (some (gu, ℓ, m) : TicketInfo)
     obtain ⟨hfo, Domo'⟩ := dom_insert_succ Domo (by omega) (none : Option OblId)
-    imod ghostMapP_insert (n + 1) (some (gu, ℓ, m) : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
-    icases ghostMapPElem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
+    imod ghost_map_insert (n + 1) (some (gu, ℓ, m) : TicketInfo) hft $$ GMAt with ⟨GMAt, GMEt⟩
+    icases ghost_map_elem_halves $$ GMEt with ⟨GMEt, GMEt0⟩
     imod ghost_map_insert (n + 1) (none : Option OblId) hfo $$ GMAo with ⟨GMAo, GMEo⟩
     imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt Hc GMEt GMEo Kgu] with -
     · iunfold lockInv
@@ -1236,7 +1236,7 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
     iunfold lockInvAlive at H
     icases H with ⟨%n', %c', %tickets', %obls', PtrNext, #NG, PtrCurr, GMAt, GMAo,
       %⟨Domt₁, Domo₁, hc0', hcn''⟩, HMt, Hc⟩
-    ihave %hlt := ghostMapP_lookup $$ GMAt GMEt0
+    ihave %hlt := ghost_map_lookup $$ GMAt GMEt0
     have hmy := (Domt₁ (n + 1)).mp (by simp [hlt])
     icases (BigSepM.bigSepM_lookup_acc hlt).mp $$ HMt with ⟨Ht, HMt⟩
     icases ticketSt_waiting _ _ _ c' n' (n + 1) _ $$ Ht GMEt0 with ⟨%hle, Ht, GMEt0⟩
@@ -1252,19 +1252,19 @@ theorem acquire_spec : ∃ μ : Measure, ∀ (m : Measure) (i : ThreadId) (G : O
       icases Hn with (Hn | #GMEt1)
       rotate_left
       · iexfalso
-        ihave %h := ghostMapPElem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$
+        ihave %h := ghost_map_elem_agree _ _ _ _ (none : TicketInfo) (some (gu, ℓ, m)) $$
           [GMEt0]
         · iframe GMEt1 GMEt0
         simp at h
       iunfold nextOwner at Hn
       icases Hn with ⟨%g, %μ, GMEt1, HE, Gg, Kk, Of, PtrCurr0, HR⟩
-      icases ghostMapPElem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h⟩
+      icases ghost_map_elem_combine_halves _ _ _ _ $$ [GMEt0 GMEt1] with ⟨GMEt, %h⟩
       · iframe
       obtain ⟨rfl, rfl, rfl⟩ : gu = g ∧ ℓ = ℓ₀ ∧ m = μ := by
         simp only [Option.some.injEq, Prod.mk.injEq] at h
         exact ⟨h.1.symm, h.2.1.symm, h.2.2.symm⟩
-      imod ghostMapP_update (none : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
-      imod ghostMapPElem_persist $$ GMEt with #GMEt
+      imod ghost_map_update (none : TicketInfo) $$ GMAt GMEt with ⟨GMAt, GMEt⟩
+      imod ghost_map_elem_persist $$ GMEt with #GMEt
       imod Hclose $$ [PtrNext PtrCurr GMAt GMAo HMt HE0] with -
       · iunfold lockInv
         iright

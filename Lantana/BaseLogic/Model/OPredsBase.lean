@@ -8,7 +8,8 @@ public import Lantana.Algebra.Measure
 public import Lantana.BaseLogic.Model.OSat
 public import Lantana.BaseLogic.Model.OWit
 public import Lantana.BaseLogic.Model.OInv
-public import Lantana.BaseLogic.Model.MapBigOp
+public import Lantana.BaseLogic.BigOp
+public import Lantana.Prelude.Qp
 
 /-! # The user-facing predicates on obligations and witnesses
 
@@ -63,15 +64,6 @@ theorem modelFuel_mul_extend (ℓ : Layer) (μ : Measure) :
     modelFuel ℓ (μ * ▽) = modelFuel ℓ μ ×ⱼ Measure.rep ℓ ▽ := by
   unfold modelFuel
   rw [Measure.rep_mul, Measure.rep_mul, Measure.rep_mul, jmul_assoc]
-
-/-- Scaling a fuel by `α` with `α₀ < α` leaves a copy of the fuel. -/
-theorem jmul_succ_le {c α₀ α : Fuel} (h : α₀ < α) :
-    c +ₕ c ×ⱼ α₀ ≤ c ×ⱼ α := by
-  rw [← jmul_succ]
-  exact jmul_le_jmul Ordinal.le_rfl (succ_le_of_lt h)
-
-theorem Qp.half_add (p q : Qp) : (p + q).half = p.half + q.half :=
-  Subtype.ext (by grind)
 
 namespace OPreds
 
@@ -186,7 +178,7 @@ theorem oblAssigned_discharged_false (k : OblId) (q : Qp) :
   iintro ⟨-, Ha⟩ ⟨-, Hd⟩
   iapply OSat.assigned_discharged_false k q.half $$ [$Ha $Hd]
 
-theorem oblFuel_mono_gen (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure}
+theorem oblFuel_mono (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure}
     (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
     oblFuel (PROP := PROP) k ℓ₂ μ₂ ⊢ |==> oblFuel k ℓ₁ μ₁ := by
@@ -352,7 +344,7 @@ theorem witFuels_decr [OWitGS_gen G] (k : OblId) (ℓ : Layer) (α : Fuel)
         [∗map] f ↦ lm ∈ F, oblFuel f lm.1 lm.2 := by
   unfold witFuels witBoundVal witCred
   iintro ⟨%μ, %hα, ⟨#He, #Hb⟩, HF, ⟨%μ', #Hβ⟩⟩ ⟨-, Hc⟩
-  imod OWit.cred_spend zero_lt_one $$ [$Hb $Hc] with ⟨%α₀, %hα₀, #Hb₀⟩
+  imod OWit.cred_spend_of_pos zero_lt_one $$ [$Hb $Hc] with ⟨%α₀, %hα₀, #Hb₀⟩
   imod collectFuels_decr F hα₀ $$ HF with ⟨HF, HC⟩
   imodintro
   iexists α₀
@@ -372,8 +364,8 @@ theorem witFuels_decr [OWitGS_gen G] (k : OblId) (ℓ : Layer) (α : Fuel)
   iexists μ'
   iexact Hβ
 
-/-- The user variant and the ghost variant agree given that `k` exists. -/
-theorem oblVariant_eq (k : OblId) (P R : PROP) :
+/-- The ghost variant, with the existence of `k`, gives the user variant. -/
+theorem oblVariant_of_variant (k : OblId) (P R : PROP) :
     OSat.elem k ∗ OSat.variant k (Qp.half (Qp.half 1)) P R ⊢@{PROP} oblVariant k P R := by
   unfold oblVariant oblAssigned oblDischarged
   iintro ⟨#He, H⟩
@@ -385,7 +377,8 @@ theorem oblVariant_eq (k : OblId) (P R : PROP) :
     iframe Hd HR
     iexact He
 
-theorem oblVariant_eq' (k : OblId) (P R : PROP) :
+/-- The user variant gives the ghost variant. -/
+theorem variant_of_oblVariant (k : OblId) (P R : PROP) :
     oblVariant k P R ⊢@{PROP} OSat.variant k (Qp.half (Qp.half 1)) P R := by
   unfold oblVariant oblAssigned oblDischarged
   iintro (⟨⟨-, Ha⟩, HP⟩ | ⟨⟨-, Hd⟩, HR⟩)
@@ -444,12 +437,12 @@ theorem oblInv_acc (E : CoPset) (N : Namespace) (k : OblId)
   imod OSat.oinv_acc E N k _ P R hN $$ I with ⟨HV, Hclose⟩
   imodintro
   isplitl [HV]
-  · iapply oblVariant_eq k P R
+  · iapply oblVariant_of_variant k P R
     iframe HV
     iexact He
   · iintro HV
     iapply Hclose
-    iapply oblVariant_eq' k P R $$ HV
+    iapply variant_of_oblVariant k P R $$ HV
 
 end OPreds
 

@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Model.ModelHistory
-public import Lantana.BaseLogic.Ranks.MonoListP
+public import Lantana.BaseLogic.Ranks.Ghost.Lib.MonoList
+public import Lantana.BaseLogic.Ranks.IProp
 
 /-! # The ranks of the model history
 
@@ -18,13 +19,11 @@ namespace Lantana.Model
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 
-open scoped Lantana.MonoListP
-
 namespace MHist
 
 variable {GF : WorldSig} [MHistGS_gen GF.G]
 
-open MonoListP
+open MonoList
 
 instance auth_hasRank (h : List MEvent) : HasRank (auth (PROP := IProp GF) h) Rank.zero := by
   unfold auth; infer_instance

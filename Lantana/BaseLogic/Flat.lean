@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.Mask.CoPset
+public import Lantana.BaseLogic.CoPset
 public import NoStepIndex.Model.Inv.Flat
 
 /-! # The flat model of the logic

@@ -8,7 +8,7 @@ public import Lantana.Algebra.BCred
 public import Lantana.BaseLogic.Witness
 public import Lantana.BaseLogic.ModelRel
 public import Lantana.BaseLogic.Model.OSat
-public import Lantana.BaseLogic.Model.MapBigOp
+public import Lantana.BaseLogic.BigOp
 
 /-! # The ghost state of witnesses
 
@@ -242,7 +242,7 @@ theorem compare (k : OblId) (a₀ a₁ : Fuel) :
   exact BCred.creditBound_credit_valid_compare.mp hv
 
 /-- Spending credits lowers the bound. -/
-theorem cred_spend_gen (k : OblId) (a₀ a₁ : Fuel) :
+theorem cred_spend (k : OblId) (a₀ a₁ : Fuel) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} |==> ∃ a₂, ⌜a₁ +ₕ a₂ ≤ a₀⌝ ∗ bound k a₂ := by
   unfold bound cred
   iintro H
@@ -258,10 +258,10 @@ theorem cred_spend_gen (k : OblId) (a₀ a₁ : Fuel) :
     iexact H
 
 /-- Spending positive credits strictly lowers the bound. -/
-theorem cred_spend {k : OblId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
+theorem cred_spend_of_pos {k : OblId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} |==> ∃ a₂, ⌜a₂ < a₀⌝ ∗ bound k a₂ := by
   iintro H
-  imod cred_spend_gen k a₀ a₁ $$ H with ⟨%a₂, %hle, Hb⟩
+  imod cred_spend k a₀ a₁ $$ H with ⟨%a₂, %hle, Hb⟩
   imodintro
   iexists a₂
   iframe Hb

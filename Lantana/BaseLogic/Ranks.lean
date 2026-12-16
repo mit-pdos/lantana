@@ -13,7 +13,6 @@ public import Lantana.BaseLogic.Ranks.Ghost.Lib.MonoList
 public import Lantana.BaseLogic.Ranks.Ghost.Lib.MonoNat
 public import Lantana.BaseLogic.Ranks.Ghost.Lib.MonoZ
 public import Lantana.BaseLogic.Ranks.Ghost.Own
-public import Lantana.BaseLogic.Ranks.GhostMapP
 public import Lantana.BaseLogic.Ranks.IProp
 public import Lantana.BaseLogic.Ranks.InvHeap
 public import Lantana.BaseLogic.Ranks.Level
@@ -31,7 +30,6 @@ public import Lantana.BaseLogic.Ranks.Model.OPreds
 public import Lantana.BaseLogic.Ranks.Model.OPredsBase
 public import Lantana.BaseLogic.Ranks.Model.OSat
 public import Lantana.BaseLogic.Ranks.Model.OWit
-public import Lantana.BaseLogic.Ranks.MonoListP
 public import Lantana.BaseLogic.Ranks.Names
 public import Lantana.BaseLogic.Ranks.OrdinalRank
 public import Lantana.BaseLogic.Ranks.AtWorld

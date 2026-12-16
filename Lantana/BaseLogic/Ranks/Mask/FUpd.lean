@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.BaseLogic.Ranks.Names
-public import Lantana.BaseLogic.Mask.FUpd
+public import Lantana.BaseLogic.FUpd
 
 /-! # The invariant state of a world signature
 

@@ -106,9 +106,9 @@ theorem cert_mono {s t : Lv} {n : Nat} {τf : Nat → EventCfg Expr State Event}
     cert t n τf e ⊢ cert (PROP := PROP) s n τf e := by
   cases e with
   | mark => exact .rfl
-  | always s' N G => exact pure_mono fun hc hs => hc (Level.lt_of_lt_of_le hs h)
+  | always s' N G => exact pure_mono fun hc hs => hc (Std.lt_of_lt_of_le hs h)
   | «until» s' N k G₁ G₂ =>
-    exact or_mono (pure_mono fun hc hs => hc (Level.lt_of_lt_of_le hs h)) .rfl
+    exact or_mono (pure_mono fun hc hs => hc (Std.lt_of_lt_of_le hs h)) .rfl
   | record s' G => exact .rfl
 
 end Cert
@@ -256,7 +256,7 @@ theorem reads_mono {s t : Lv} {Sys : SysT Expr State PROP} (hst : s ≤ t) :
     reads t Sys ⊢ reads s Sys := by
   unfold reads readsWith
   iintro #H !> %n %σ %tp %j %p %s' %hs %G Hj HS
-  iapply H $$ %n %σ %tp %j %p %s' %(Level.lt_of_lt_of_le hs hst) %G Hj HS
+  iapply H $$ %n %σ %tp %j %p %s' %(Std.lt_of_lt_of_le hs hst) %G Hj HS
 
 instance physStep_persistent (Sys : SysT Expr State PROP) : Persistent (physStep Sys) := by
   unfold physStep; infer_instance

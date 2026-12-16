@@ -108,7 +108,7 @@ theorem record_elim_sysOf (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
   ihave #ST := IH s' hs'
   ihave #RD := reads_sysOf (Rest := Rest) s'
   ihave HS := hR $$ HR
-  iapply record_elim_step Level.le_rfl hr $$ [Rec ST RD HI MI HS]
+  iapply record_elim_step (Std.le_refl _) hr $$ [Rec ST RD HI MI HS]
   iframe Rec ST RD HI MI HS
 
 /-- A record registered at `n` below `s`, read off a hypothetical step of the system at `n`,
@@ -129,7 +129,7 @@ theorem regIdx_record_elim_sysOf (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
   ihave HS := hR $$ HR
   ihave ⟨HS, #Rec⟩ := sysOf_record $$ [Hj HS]
   · iframe Hj HS
-  iapply record_elim_step Level.le_rfl hr $$ [Rec ST RD HI MI HS]
+  iapply record_elim_step (Std.le_refl _) hr $$ [Rec ST RD HI MI HS]
   iframe Rec ST RD HI MI HS
 
 /-- The certificate of one registered entry at level `s`, from its interpretation, with the
@@ -160,7 +160,7 @@ theorem cert_of_entry (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
       iintro ⟨%c, #Hinv, #HG⟩ ⟨HI, MI, HR⟩
       haveI : Stored (DecGS.dec (PROP := PROP) c) c := ⟨rfl⟩
       ihave #Hinv : inv N (DecGS.dec (PROP := PROP) c) $$ []
-      · unfold Mask.inv
+      · unfold inv
         iexact Hinv
       imod inv_acc (E := ⊤) CoPset.subseteq_top $$ Hinv with ⟨HP, Hclose⟩
       ihave ⟨#Hrec, HI, MI, HP⟩ := guarAt_elim_keep s' (DecGS.dec c) G h n σ tp g v Ω W FW
@@ -418,7 +418,7 @@ theorem always_record {s t : Lv} (hst : s < t) {j j' p n : Nat} (hpn : p ≤ n) 
       ipureintro
       exact hG
     · ihave ⟨HS, #R⟩ := reads_elim hst $$ RD Hj' HS
-      iapply record_elim_le (Level.le_of_lt hst) hr hs $$ [R ST RD Hb HI MI HS]
+      iapply record_elim_le (Std.le_of_lt hst) hr hs $$ [R ST RD Hb HI MI HS]
       iframe R ST RD Hb HI MI HS
   | succ k =>
     ihave R := always_run hst k $$ [ST Hj]
@@ -530,11 +530,11 @@ theorem until_run_discharged {Sys : SysT Expr State PROP} {s t : Lv} (hst : s < 
     simp only at hn₁
     rcases Nat.lt_or_eq_of_le hn₁ with hlt | heq
     · obtain rfl : n' = m := by omega
-      ihave H := record_elim_le (Level.le_of_lt hst) hr hs $$ [Rec ST RD Hb HI MI HS]
+      ihave H := record_elim_le (Std.le_of_lt hst) hr hs $$ [Rec ST RD Hb HI MI HS]
       · iframe Rec ST RD Hb HI MI HS
       iapply fupd_mono (pure_mono (TrProp.until_now (R := G₁) _)) $$ H
     · subst heq
-      ihave H := record_elim_step (Level.le_of_lt hst) hr $$ [Rec ST RD HI MI HS]
+      ihave H := record_elim_step (Std.le_of_lt hst) hr $$ [Rec ST RD HI MI HS]
       · iframe Rec ST RD HI MI HS
       iapply fupd_mono (pure_mono fun hG₂ => TrProp.until_next hG₁ (TrProp.until_now _ hG₂))
         $$ H
@@ -613,7 +613,7 @@ theorem until_record {s t : Lv} (hst : s < t) {j j' p n : Nat}
       iintro ⟨HI, MI, HS⟩
       ihave ⟨HS, #R⟩ := reads_elim hst $$ RD Hj' HS
       iapply fupd_mono (pure_mono Or.inl)
-      iapply record_elim_le (Level.le_of_lt hst) hr hs $$ [R ST RD Hb HI MI HS]
+      iapply record_elim_le (Std.le_of_lt hst) hr hs $$ [R ST RD Hb HI MI HS]
       iframe R ST RD Hb HI MI HS
   imod H₁ with ⟨%hG, HI, MI, HS⟩
   rcases hG with hG₁ | hG₂

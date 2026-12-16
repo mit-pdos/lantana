@@ -65,9 +65,7 @@ protected def op [OCM α add] : Bank α → Bank α → Bank α
 
 variable [OCM α add]
 
-set_option hygiene false in
-/-- The operation of the monoid. -/
-local infixl:65 " +ₒ " => add
+open scoped OCM
 
 private theorem qp_add_assoc (p q r : Qp) : p + q + r = p + (q + r) :=
   Subtype.ext (Rat.add_assoc p.val q.val r.val)

@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.BaseLogic.MonoListP
+public import Lantana.BaseLogic.Ghost.Lib.MonoList
 public import Lantana.BaseLogic.Obligation
 
 /-! # The model history
 
-An append-only list of events `(n, Ω)` (physical step index, obligation map), owned
+An append-only list of events `(n, Ω)` (position in the trace, obligation map), owned
 authoritatively by the model interpretation, so that users can take persistent snapshots
 `eventObl i e k o` ("at event `i`, obligation `k` was `o`") and compare snapshots across time
 through the order `Obligations.le`. Every model round appends an event
@@ -22,9 +22,8 @@ See `docs/model.md`, §5.
 namespace Lantana.Model
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
-open scoped Lantana.MonoListP
 
-/-- An event of the model history: a physical step index and an obligation map. -/
+/-- An event of the model history: a position in the trace and an obligation map. -/
 abbrev MEvent := Nat × Obligations
 
 /-- Events are ordered by index and by `Obligations.le`. -/
@@ -66,7 +65,7 @@ theorem singleton (e : MEvent) : ModelHistoryWf [e] := fun _ _ _ _ h₂ => by si
 /-- A prefix of a well-formed history is well-formed. -/
 theorem isPrefix {h h' : List MEvent} (wf : ModelHistoryWf h) (hp : h' <+: h) :
     ModelHistoryWf h' := fun i e₁ e₂ h₁ h₂ =>
-  wf i e₁ e₂ (MonoListP.prefix_getElem? hp h₁) (MonoListP.prefix_getElem? hp h₂)
+  wf i e₁ e₂ (MonoList.prefix_getElem? hp h₁) (MonoList.prefix_getElem? hp h₂)
 
 /-- Appending an event above the last one keeps a history well-formed. -/
 theorem append_one {h : List MEvent} (wf : ModelHistoryWf h) {e : MEvent}
@@ -90,14 +89,14 @@ end ModelHistoryWf
 
 /-- The ghost state of the model history: a monotone list of events. -/
 class MHistGS_gen (G : GSig) where
-  [elemG : MonoListPG_gen G MEvent]
+  [elemG : MonoListG_gen G MEvent]
   /-- The ghost name of the model history. -/
   name : GName
 
 attribute [reducible, instance] MHistGS_gen.elemG
 
 /-- The pre-allocation class of the model history. -/
-abbrev MHistGpreS_gen (G : GSig) := MonoListPG_gen G MEvent
+abbrev MHistGpreS_gen (G : GSig) := MonoListG_gen G MEvent
 
 namespace MHist
 
@@ -106,15 +105,15 @@ abbrev name (G : GSig) [MHistGS_gen G] : GName := MHistGS_gen.name (G := G)
 
 variable {PROP : Type _} {G : GSig} [GhostG PROP G] [MHistGS_gen G]
 
-open MonoListP
+open MonoList
 
 /-- The authoritative, well-formed model history. -/
-def auth (h : List MEvent) : PROP := iprop(⌜ModelHistoryWf h⌝ ∗ (name G ↪●MLP h))
+def auth (h : List MEvent) : PROP := iprop(⌜ModelHistoryWf h⌝ ∗ (name G ↪●ML h))
 
 /-- A persistent snapshot: event `e` is the `i`-th of the history. -/
 def event (i : Nat) (e : MEvent) : PROP :=
   iprop(∃ h : List MEvent, ⌜h.length = i + 1 ∧ h.getLast? = some e ∧ ModelHistoryWf h⌝ ∧
-    (name G ↪◯MLP h))
+    (name G ↪◯ML h))
 
 
 instance event_persistent (i : Nat) (e : MEvent) : Persistent (event (PROP := PROP) i e) := by
@@ -133,7 +132,7 @@ theorem auth_append (h : List MEvent) (e : MEvent)
     auth (PROP := PROP) h ⊢ |==> auth (h ++ [e]) := by
   unfold auth
   iintro ⟨%wf, H⟩
-  imod authOwn_update_app _ [e] $$ H with ⟨$, -⟩
+  imod auth_own_update_app _ [e] $$ H with ⟨$, -⟩
   ipureintro
   exact wf.append_one hlast
 
@@ -149,15 +148,15 @@ theorem auth_event {h : List MEvent} {i : Nat} {e : MEvent} (hi : h[i]? = some e
     have := List.lt_length_of_getElem? hi
     rw [List.length_take]
     omega
-  · iapply lbOwn_le _ _ (List.take_prefix _ _)
-    iapply lbOwn_get $$ H
+  · iapply lb_own_le _ _ (List.take_prefix _ _)
+    iapply lb_own_get $$ H
 
 /-- A snapshot is an entry of the history, from the raw authoritative list. -/
 theorem event_lookup_raw (h : List MEvent) (i : Nat) (e : MEvent) :
-    (name G ↪●MLP h) ⊢@{PROP} event i e -∗ ⌜h[i]? = some e⌝ := by
+    (name G ↪●ML h) ⊢@{PROP} event i e -∗ ⌜h[i]? = some e⌝ := by
   unfold event
   iintro H ⟨%h', %⟨hlen, hlast, -⟩, E⟩
-  icases authOwn_lbOwn_valid _ _ h h' $$ H E with %⟨-, hp⟩
+  icases auth_lb_own_valid _ _ h h' $$ H E with %⟨-, hp⟩
   ipureintro
   exact prefix_getElem? hp (List.getLast?_eq_getElem?_of_length hlen hlast)
 
@@ -172,7 +171,7 @@ theorem event_compare {i j : Nat} (e₁ e₂ : MEvent) (hij : i ≤ j) :
     event (PROP := PROP) i e₁ ⊢ event j e₂ -∗ ⌜EventLe e₁ e₂⌝ := by
   unfold event
   iintro ⟨%h₁, %⟨hlen₁, hlast₁, -⟩, E₁⟩ ⟨%h₂, %⟨hlen₂, hlast₂, wf₂⟩, E₂⟩
-  icases lbOwn_valid _ h₁ h₂ $$ E₁ E₂ with %hp
+  icases lb_own_valid _ h₁ h₂ $$ E₁ E₂ with %hp
   ipureintro
   have h₁e : h₁[i]? = some e₁ := List.getLast?_eq_getElem?_of_length hlen₁ hlast₁
   have h₂e : h₂[j]? = some e₂ := List.getLast?_eq_getElem?_of_length hlen₂ hlast₂
@@ -296,7 +295,7 @@ theorem modelHistoryInterp_init_names {PROP : Type _} {G : GSig} [GhostG PROP G]
     ⊢@{PROP} |==> ∃ γ : GName, letI := MHistGS_gen.ofName (G := G) γ;
       modelHistoryInterp [(n, Ω)] 0 n Ω := by
   iintro
-  imod MonoListP.own_alloc [(n, Ω)] with ⟨%γ, Ha, -⟩
+  imod MonoList.own_alloc [(n, Ω)] with ⟨%γ, Ha, -⟩
   imodintro
   iexists γ
   unfold modelHistoryInterp MHist.auth

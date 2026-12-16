@@ -11,7 +11,6 @@ public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 public import Lantana.BaseLogic.Ghost.Lib.MonoZ
 public import Lantana.BaseLogic.CInvariants
 public import Lantana.BaseLogic.FUpd
-public import Lantana.BaseLogic.GhostMapP
 public import Lantana.BaseLogic.InvHeap
 public import Lantana.BaseLogic.LockLevel
 public import Lantana.BaseLogic.Model.MUpd
@@ -36,7 +35,7 @@ namespace Lantana
 
 open Iris Iris.Std
 
-universe u v w
+universe u w
 
 /-! ## The ghost libraries -/
 
@@ -67,16 +66,8 @@ abbrev genHeapGS (L V : Type _) (GF : WorldSig.{u}) (H : Type _ → Type _)
     [LawfulFiniteMap H L] :=
   genHeapGS_gen L V GF.G H
 
-/-- The camera of persistent ghost maps, at a world. -/
-abbrev GhostMapPG (GF : WorldSig.{u}) (K V : Type _) (H : Type _ → Type _)
-    [LawfulFiniteMap H K] :=
-  GhostMapPG_gen GF.G K V H
-
 /-- The camera of lock levels, at a world. -/
 abbrev LockLevelG (GF : WorldSig.{u}) := LockLevelG_gen GF.G
-
-/-- The camera of persistent monotone lists, at a world. -/
-abbrev MonoListPG (GF : WorldSig.{u}) (α : Type v) := MonoListPG_gen GF.G α
 
 /-- The camera of the tokens of cancelable invariants, at a world. -/
 abbrev CInvG (GF : WorldSig.{u}) := CInvG_gen GF.G
@@ -140,10 +131,11 @@ end Model
 
 /-! ## Soundness at a world -/
 
-/-- `fupd_soundness_emp_gen` at a world. -/
+/-- Soundness from nothing at a world: a pure fact proved under a fancy update from the full
+mask is true. -/
 theorem fupd_soundness_emp (GF : WorldSig.{u}) [InvGS GF] {φ : Prop}
     (h : ⊢@{IProp GF} |={⊤}=> ⌜φ⌝) : φ :=
-  fupd_soundness_emp_gen (IProp GF) h
+  fupd_soundness UCMRA.unit_valid (BI.Affine.affine.trans h)
 
 /-- The fancy update at the invariant state of a world. -/
 noncomputable abbrev InvGS.fupd {GF : WorldSig} [G : InvGS GF] (E₁ E₂ : CoPset) (P : IProp GF) :
@@ -186,15 +178,8 @@ instance genHeapPreS {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L
     [h : Lantana.genHeapPreS_gen L V G H] :
     Lantana.genHeapPreS_gen L V (withLabels G U).G H := h
 
-instance ghostMapPG {K V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H K]
-    [h : Lantana.GhostMapPG_gen G K V H] :
-    Lantana.GhostMapPG_gen (withLabels G U).G K V H := h
-
 instance lockLevelG [h : Lantana.LockLevelG_gen G] :
     Lantana.LockLevelG_gen (withLabels G U).G := h
-
-instance monoListPG {α : Type _} [h : Lantana.MonoListPG_gen G α] :
-    Lantana.MonoListPG_gen (withLabels G U).G α := h
 
 instance cInvG [h : Lantana.CInvG_gen G] : Lantana.CInvG_gen (withLabels G U).G := h
 

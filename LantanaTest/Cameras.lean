@@ -19,7 +19,6 @@ import this file. -/
 namespace LantanaTest.Cameras
 
 open Iris Iris.BI Iris.ProofMode Lantana Lantana.Model
-open scoped Lantana.MonoListP
 
 /-- The ghost map from `K` to `V` over the finite maps `H`, as a camera. -/
 abbrev MapR (K V : Type) (H : Type → Type) [Std.LawfulFiniteMap H K] :=
@@ -65,7 +64,7 @@ instance : ElemG W (BCred Fuel) := ElemG.ofEq 5 rfl
 instance : GhostMapG W Parent OblIds ParentMap := ⟨ElemG.ofEqLift 6 rfl⟩
 instance : GhostMapG W ThreadId ThreadStatus ThreadMap := ⟨ElemG.ofEqLift 7 rfl⟩
 instance : GhostMapG W ThreadId OblIds ThreadMap := ⟨ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG W MEvent := ⟨ElemG.ofEq 9 rfl⟩
+instance : MonoListG W MEvent := ⟨ElemG.ofEq 9 rfl⟩
 instance : GhostMapG W FairWitId (Idx × Nat) FairWitMap := ⟨ElemG.ofEqLift 10 rfl⟩
 instance : ElemG W (Idx → MonoNat) := ElemG.ofEqLift 11 rfl
 instance : LockLevelG W := ⟨ElemG.ofEqLift 12 rfl⟩
@@ -148,10 +147,10 @@ example : ElemG W (MonoList (DiscreteO (HistEntry Expr State Event))) := inferIn
 allocated in `IProp W`. -/
 example (f : Fuel) (ℓ : Layer) :
     ⊢@{IProp W} |==> ∃ γs γh γl γf,
-      (γs ↪●MAP (∅ : OblMap Bool)) ∗ (γh ↪●MLP ([] : List MEvent)) ∗ lockLevel γl (.own 1) ℓ ∗
+      (γs ↪●MAP (∅ : OblMap Bool)) ∗ (γh ↪●ML ([] : List MEvent)) ∗ lockLevel γl (.own 1) ℓ ∗
         iOwn γf (toAgree (⟨f⟩ : DiscreteO Fuel)) := by
   imod ghost_map_alloc_empty (K := OblId) (V := Bool) with ⟨%γs, Hs⟩
-  imod MonoListP.own_alloc ([] : List MEvent) with ⟨%γh, Hh, -⟩
+  imod MonoList.own_alloc ([] : List MEvent) with ⟨%γh, Hh, -⟩
   imod lockLevel_alloc ℓ with ⟨%γl, Hl⟩
   imod iOwn_alloc (toAgree (⟨f⟩ : DiscreteO Fuel)) Agree.toAgree_valid with ⟨%γf, Hf⟩
   imodintro
@@ -160,7 +159,7 @@ example (f : Fuel) (ℓ : Layer) :
 
 /-- They have the least rank. -/
 example (γs γh γl γf : GName) (ℓ : Layer) (f : Fuel) :
-    HasRank (iprop((γs ↪●MAP (∅ : OblMap Bool)) ∗ (γh ↪●MLP ([] : List MEvent)) ∗
+    HasRank (iprop((γs ↪●MAP (∅ : OblMap Bool)) ∗ (γh ↪●ML ([] : List MEvent)) ∗
       lockLevel γl (.own 1) ℓ ∗ iOwn γf (toAgree (⟨f⟩ : DiscreteO Fuel))) : IProp W) Rank.zero :=
   inferInstance
 
@@ -174,7 +173,7 @@ example (γ : GName) (f g : Fuel) :
   exact congrArg DiscreteO.car (toAgree_op_valid_iff_eq.mp h)
 
 /-- An instance of a class over the world signature, found at the closed world. -/
-example (γ : GName) (l : List MEvent) : Persistent (γ ↪◯MLP l : IProp W) :=
+example (γ : GName) (l : List MEvent) : Persistent (γ ↪◯ML l : IProp W) :=
   inferInstance
 
 /-! ## Ranks at the closed world

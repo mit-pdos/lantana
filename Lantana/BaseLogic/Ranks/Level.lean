@@ -26,9 +26,6 @@ universe u
 /-- The ranks of a tower, ordered as levels. -/
 instance Level.ofRank {I : Type u} [Rank I] : Level I where
   lt_wf := Rank.lt_wf
-  lt_trans := Std.lt_trans
-  lt_trichotomy := Std.lt_trichotomy
-  le_iff_lt_or_eq := Std.le_iff_lt_or_eq
   succ := Rank.succ
   lt_succ := Rank.lt_succ
   succ_le_of_lt := Rank.succ_le_of_lt
