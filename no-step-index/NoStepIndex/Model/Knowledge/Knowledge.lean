@@ -98,6 +98,18 @@ theorem same_known (h : ∀ x, Generated V x → V x = W x) : known V = known W 
 
 end Known
 
+/-- Generation along a map of the claims: a generated family along the map is generated, when the
+two validities commute with the map. -/
+theorem Generated.comp {L : Type _} [CompleteLattice L] {C C' : Type _}
+    {V : (C → L) → C → L} {W : (C' → L) → C' → L} (ι : C' → C)
+    (hV : ∀ G, (fun c => V G (ι c)) = W fun c => G (ι c)) {G : C → L}
+    (hG : Generated V G) : Generated W fun c => G (ι c) := by
+  induction hG with
+  | apply _ ih => rw [hV]; exact .apply ih
+  | sInf _ ih =>
+    rw [sInf_comp]
+    exact .sInf fun _ ⟨G, hG, e⟩ => e ▸ ih G hG
+
 /-! ## Consistent knowledges have no join -/
 
 /-- Two consistent knowledges with no consistent upper bound, on the sets of Booleans: there is

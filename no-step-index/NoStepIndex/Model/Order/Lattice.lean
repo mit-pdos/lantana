@@ -143,6 +143,16 @@ instance instPi {A L : Type _} [CompleteLattice L] : CompleteLattice (A → L) w
 
 theorem set_le_iff {α : Type _} {X Y : α → Prop} : X ≤ Y ↔ ∀ a, X a → Y a := .rfl
 
+/-- The meet of a set of families, along a map of the index, is the meet of the families along the
+map. -/
+theorem sInf_comp {A A' L : Type _} [CompleteLattice L] (ι : A' → A) (s : (A → L) → Prop) :
+    (fun a => sInf s (ι a)) = sInf fun H => ∃ G, s G ∧ (fun a => G (ι a)) = H := by
+  refine le_antisymm (le_sInf ?_) fun a => le_sInf ?_
+  · rintro _ ⟨G, hG, rfl⟩ a
+    exact sInf_le hG (ι a)
+  · rintro _ ⟨G, hG, rfl⟩
+    exact sInf_le (s := fun H => ∃ G, s G ∧ (fun a => G (ι a)) = H) ⟨G, hG, rfl⟩ a
+
 /-- A separation logic, ordered by entailment. Meets and joins are the quantifiers `sForall` and
 `sExists`; antisymmetry is `BI.equiv_iff` (the OFE equality of Iris-Lean is Leibniz). -/
 instance (priority := low) instBI {PROP : Type _} [Iris.BI PROP] : CompleteLattice PROP where

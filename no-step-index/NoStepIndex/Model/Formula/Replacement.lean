@@ -17,21 +17,7 @@ sign, a predicate goes from what is known to every global knowledge, or back
 namespace NoStepIndex
 open Iris Iris.BI ORA Formula
 
-universe u v x w
-
-/-- At a claim, the family with the keys of one fragment replaced is `P` at a local claim whose
-injection is the claim, or `G` at the claim. -/
-theorem Formula.replaceLocal_cases {S A : Signature.{x}} {X : Type x} {F : Fragment.{x}}
-    {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y) (P : Args F X (Form S A X) → Y)
-    (k : Claim S A X) :
-    (∃ a, Claim.inject a = k ∧ replaceLocal G P k = P a) ∨ replaceLocal G P k = G k := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  obtain ⟨j, b⟩ := k
-  by_cases hj : j = i
-  · subst hj
-    exact .inl ⟨b, rfl, replaceLocal_inject (h := ⟨j, rfl⟩) G P b⟩
-  · exact .inr (replaceLocal_of_ne (h := ⟨i, rfl⟩) G P hj)
+universe u v
 
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
