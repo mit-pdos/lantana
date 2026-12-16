@@ -85,7 +85,7 @@ instance : Ghost.ElemG (exG Idx) (BCred Fuel) := Ghost.ElemG.ofEq 5 rfl
 instance : GhostMapG_gen (exG Idx) Parent OblIds ParentMap := ⟨Ghost.ElemG.ofEqLift 6 rfl⟩
 instance : GhostMapG_gen (exG Idx) ThreadId ThreadStatus ThreadMap := ⟨Ghost.ElemG.ofEqLift 7 rfl⟩
 instance : GhostMapG_gen (exG Idx) ThreadId OblIds ThreadMap := ⟨Ghost.ElemG.ofEqLift 8 rfl⟩
-instance : MonoListPG_gen (exG Idx) MEvent := ⟨Ghost.ElemG.ofEq 9 rfl⟩
+instance : MonoListG_gen (exG Idx) MEvent := ⟨Ghost.ElemG.ofEq 9 rfl⟩
 instance : GhostMapG_gen (exG Idx) FairWitId (Idx × Nat) FairWitMap := ⟨Ghost.ElemG.ofEqLift 10 rfl⟩
 instance : Ghost.ElemG (exG Idx) (Idx → MonoNat) := Ghost.ElemG.ofEqLift 11 rfl
 instance :

@@ -20,8 +20,6 @@ public import Lantana.BaseLogic.FUpd
 public import Lantana.BaseLogic.Invariants
 public import Lantana.BaseLogic.CInvariants
 public import Lantana.BaseLogic.InvHeap
-public import Lantana.BaseLogic.MonoListP
-public import Lantana.BaseLogic.GhostMapP
 public import Lantana.BaseLogic.BigOp
 public import Lantana.BaseLogic.LockLevel
 public import Lantana.BaseLogic.Model

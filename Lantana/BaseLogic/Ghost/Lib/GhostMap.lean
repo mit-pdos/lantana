@@ -141,6 +141,30 @@ instance ghost_map_elem_combine_as (γ : GName) (k : K) (dq1 dq2 : DFrac) (v1 v2
     icases ghost_map_elem_combine $$ Hl1 Hl2 with ⟨H, -⟩
     iframe
 
+theorem ghost_map_elem_halves (γ : GName) (k : K) (v : V) :
+    (γ ↪◯MAP[k] v) ⊢@{PROP}
+      (γ ↪◯MAP[k]{.own (1 : Qp).half} v) ∗ (γ ↪◯MAP[k]{.own (1 : Qp).half} v) := by
+  have e := (ghost_map_elem_fractional (PROP := PROP) γ k v).fractional
+    (1 : Qp).half (1 : Qp).half
+  rw [Qp.half_add_half] at e
+  exact e.1
+
+theorem ghost_map_elem_combine_halves (γ : GName) (k : K) (v1 v2 : V) :
+    (γ ↪◯MAP[k]{.own (1 : Qp).half} v1) ∗ (γ ↪◯MAP[k]{.own (1 : Qp).half} v2) ⊢@{PROP}
+      (γ ↪◯MAP[k] v1) ∗ ⌜v1 = v2⌝ := by
+  iintro ⟨H1, H2⟩
+  ihave %h := ghost_map_elem_agree γ k _ _ v1 v2 $$ [H1 H2]
+  · iframe
+  subst h
+  have e := (ghost_map_elem_fractional (PROP := PROP) γ k v1).fractional
+    (1 : Qp).half (1 : Qp).half
+  rw [Qp.half_add_half] at e
+  isplitl
+  · iapply e.2
+    iframe
+  · ipureintro
+    rfl
+
 theorem ghost_map_elem_frac_ne (γ : GName) (k1 k2 : K) (dq1 dq2 : DFrac) (v1 v2 : V)
     (Hk : ¬ ✓ (dq1 • dq2)) :
     ⊢@{PROP} (γ ↪◯MAP[k1]{dq1} v1) -∗ (γ ↪◯MAP[k2]{dq2} v2) -∗ ⌜k1 ≠ k2⌝ := by
