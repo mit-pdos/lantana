@@ -499,7 +499,7 @@ example (he : toVal e = none) : iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
 
 example (he : toVal e = none) (hkeep : KeepsCrashed (Ectx := Ectx) i e) :
     iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_or_crashed_fupd_owned he hkeep)
+  refine Entails.trans ?_ (lwp_lift_step_or_crashed_fupd_owned_mupd he hkeep)
   guard_lwp_plain
   exact false_elim
 

@@ -14,19 +14,15 @@ public import Lantana.ProgramLogic.WeakestPre
 
 /-! # Lifting lemmas
 
-The rules of the operational semantics as rules of `lWP[J]⟨r, g⟩`, whose reduct and forked threads
-continue at `⟨g, g⟩`, with the obligation interface in each step: the general
-`lwp_lift_step_gen`, which takes the counts of the fairness assumptions a step grants, and its
-forms for steps that grant nothing, `lwp_lift_step_or_crashed`, `lwp_lift_step` and
-`lwp_lift_step_crashed`; over the state interpretation, at the events so far,
-`lwp_lift_step_si`, `lwp_lift_step_gen_si`, its form `lwp_lift_step_gen_si_late` with the bill
-presented after the step and the state interpretation asked back late, the shape of Iris-Lean's
-`wp_lift_step` (`lwp_lift_step_gen_fupd`, `lwp_lift_step_or_crashed_fupd`,
-`lwp_lift_step_fupd`), and the stuck, atomic and pure steps; `lwp_pure_step_simple`.  Three of
-them are corollaries of their forms with a base model update in front of the step, at the
-opening of the state interpretation: `lwp_lift_step_gen_si_late_mupd`,
-`lwp_lift_step_gen_fupd_mupd` and `lwp_lift_step_or_crashed_fupd_mupd`.  After Iris-Lean's
-`Iris.ProgramLogic.Lifting`; see `docs/program-logic.md`, §3.
+The steps of the operational semantics as rules of `lWP[J]⟨r, g⟩`: the reduct and the forked
+threads continue at `⟨g, g⟩`, and each step carries the obligation interface, the bill and its
+fuel, the witnesses, the counts of the fairness assumptions it grants and the nodes of the
+threads it crashes or recovers. One root over the history interpretation runs the rounds of the
+step; the other forms follow from it: over the state interpretation (`_si`), with the bill after
+the step (`_late`), in the shape of Iris-Lean's `wp_lift_step` (`_fupd`), with a model update in
+front of the step (`_mupd`), for steps that keep the statuses (`_or_crashed`) and also grant
+nothing (no suffix). Last come the stuck, atomic and pure steps.
+After Iris-Lean's `Iris.ProgramLogic.Lifting`; see `docs/program-logic.md`, §3.
 -/
 
 @[expose] public noncomputable section
@@ -106,42 +102,43 @@ theorem KeepsCrashed.of_never (hnc : ∀ (e : Expr) (σ : State), ¬ Crash.crash
     (i : ThreadId) (e₁ : Expr) : KeepsCrashed (Ectx := Ectx) i e₁ :=
   fun _ _ _ _ _ _ _ _ _ _ => Cfg.crashed_eq_of_never hnc _ _
 
-/-- The most general lifting lemma: the thread pays its bill or, crashed, steps for free, with
-the counts `c` of the assumptions its step may grant and fairness witnesses `Rf`; after the step,
-it hands in the nodes of the threads the step crashes and receives those it recovers. -/
+/-- The most general lifting lemma: after each step, the thread pays its bill or, crashed, steps
+for free, with the counts `c` of the assumptions the step grants and fairness witnesses `Rf`; it
+hands in the nodes of the threads the step crashes and receives those it recovers. -/
 theorem lwp_lift_step_gen (he : toVal e₁ = none) :
     (∀ (K : Ectx) (h : List (HistEntry Expr State Event)) (n : Nat) (σ₁ : State)
         (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
-      historyTInterp h n σ₁ tp ={E,∅}=∗ |=[n]=>m
+      historyTInterp h n σ₁ tp ={E,∅}=∗ |=[n]=>m (
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
-        ∃ G G', thCarriers i G ∗
-          (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat), Wit.layers R ∗ Fair.counts c ∗
-            Fair.witnesses Rf ∗
-          ∀ (es : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
-            ⌜primStep (e₁, σ₁) es (e₂, σ₂, efs)⌝ ={∅}=∗
-            ⌜GrantsOnly (fun f => (c f).isSome)
-              (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
+        ∀ (es : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
+          ⌜primStep (e₁, σ₁) es (e₂, σ₂, efs)⌝ ={∅}=∗
+          ∃ G G', thCarriers i G ∗
+            (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
+            ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
+              ⌜GrantsOnly (fun f => (c f).isSome)
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
+              Wit.layers R ∗ Fair.counts c ∗ Fair.witnesses Rf ∗
             (thCarriers i G' -∗ Wit.creds R -∗
-            Fair.counts (fun f => (c f).map (· +
-              (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
-            Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
-              Rf -∗
-            ([∗list] j ∈ List.range efs.length,
-              thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
-            (|=[n + 1]=>m
-              Th.nodes (tp.length + efs.length) (fun j =>
-                ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
-              (Th.nodes (tp.length + efs.length) (fun j =>
-                  Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) -∗
-              mupdFancy ∅ E (n + 1)
-                iprop(historyTInterp (h ++ [(σ₂, tp.set i (fill K e₂) ++ efs, es)]) (n + 1) σ₂
-                    (tp.set i (fill K e₂) ++ efs) ∗
-                  |={E}=>m (lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
-                    [∗list] j ↦ ef ∈ efs,
-                      lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
-                        {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))
+              Fair.counts (fun f => (c f).map (· +
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+              Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+                Rf -∗
+              ([∗list] j ∈ List.range efs.length,
+                thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
+                  thCarriers (tp.length + j) ∅) -∗
+              |=[n + 1]=>m
+                Th.nodes (tp.length + efs.length) (fun j =>
+                  ¬Cfg.Crashed (tp, σ₁) j ∧ Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) ∗
+                (Th.nodes (tp.length + efs.length) (fun j =>
+                    Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂) j) -∗
+                  mupdFancy ∅ E (n + 1)
+                    iprop(historyTInterp (h ++ [(σ₂, tp.set i (fill K e₂) ++ efs, es)]) (n + 1)
+                        σ₂ (tp.set i (fill K e₂) ++ efs) ∗
+                      |={E}=>m (lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
+                        [∗list] j ↦ ef ∈ efs,
+                          lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                            {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_step_intro
@@ -150,14 +147,14 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   imod H $$ %K %h %n %σ₁ %tp %hK %hi Hσ with H
   imodintro
-  imod H with ⟨%hred, %G, %G', HG, HF, %R, %Rf, %c, HR, Hc, HRf, H⟩
+  imod H with ⟨%hred, H⟩
   imodintro
   isplitr
   · ipureintro
     exact hred
   iintro %es %e₂ %σ₂ %efs %hstep
   iapply fupd_mprog
-  imod H $$ %es %e₂ %σ₂ %efs %hstep with ⟨%hc, H⟩
+  imod H $$ %es %e₂ %σ₂ %efs %hstep with ⟨%G, %G', HG, HF, %R, %Rf, %c, %hc, HR, Hc, HRf, H⟩
   imodintro
   ihave H : thCarriers i G' -∗ Wit.creds R -∗
       Fair.counts (fun f => (c f).map (· +
@@ -197,8 +194,8 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
   · subst hG
     iapply step_progress_crashed n tp.length _ _ hcr G R Rf c _ hc $$ HG HR Hc HRf H
 
-/-- `lwp_lift_step_gen` for a step that keeps the statuses and grants nothing: having seen the
-configuration, the thread pays its bill or, crashed, nothing. -/
+/-- `lwp_lift_step_gen` for a step that keeps the statuses: no node goes in or comes out, and,
+having seen the configuration, the thread pays its bill or, crashed, steps for free. -/
 theorem lwp_lift_step_or_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (h : List (HistEntry Expr State Event)) (n : Nat) (σ₁ : State)
         (tp : ThreadPool Expr),
@@ -207,47 +204,50 @@ theorem lwp_lift_step_or_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed 
         ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗
         ∃ G G', thCarriers i G ∗
           (Obl.fuels G 1 ∗ ⌜G' = G⌝ ∨ ⌜Cfg.Crashed (tp, σ₁) i ∧ G' = ∅⌝) ∗
-          ∃ R, Wit.layers R ∗
+          ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat), Wit.layers R ∗ Fair.counts c ∗
+            Fair.witnesses Rf ∗
           ∀ (es : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
             ⌜primStep (e₁, σ₁) es (e₂, σ₂, efs)⌝ ={∅}=∗
-            ⌜Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁)
-              (tp.set i (fill K e₂) ++ efs, σ₂)⌝ ∗
+            ⌜GrantsOnly (fun f => (c f).isSome)
+              (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))⌝ ∗
             (thCarriers i G' -∗ Wit.creds R -∗
-            ([∗list] j ∈ List.range efs.length,
-              thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
-            (mupdFancy ∅ E (n + 1)
-              iprop(historyTInterp (h ++ [(σ₂, tp.set i (fill K e₂) ++ efs, es)]) (n + 1) σ₂
-                  (tp.set i (fill K e₂) ++ efs) ∗
-                |={E}=>m (lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
-                  [∗list] j ↦ ef ∈ efs,
-                    lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
-                      {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
+              Fair.counts (fun f => (c f).map (· +
+                (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
+              Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂))
+                Rf -∗
+              ([∗list] j ∈ List.range efs.length,
+                thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗
+                  thCarriers (tp.length + j) ∅) -∗
+              mupdFancy ∅ E (n + 1)
+                iprop(historyTInterp (h ++ [(σ₂, tp.set i (fill K e₂) ++ efs, es)]) (n + 1) σ₂
+                    (tp.set i (fill K e₂) ++ efs) ∗
+                  |={E}=>m (lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
+                    [∗list] j ↦ ef ∈ efs,
+                      lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
+                        {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
   iapply lwp_lift_step_gen he
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   imod H $$ %K %h %n %σ₁ %tp %hK %hi Hσ with H
-  imod Fair.counts_none (PROP := PROP) (Idx := Idx) with Hc
   imodintro
-  iapply mupdBase_wand $$ [Hc] H
-  iintro ⟨%hred, %G, %G', HG, HF, %R, HR, H⟩
+  iapply mupdBase_wand $$ [] H
+  iintro ⟨%hred, %G, %G', HG, HF, %R, %Rf, %c, HR, Hc, HRf, H⟩
   isplitr
   · ipureintro
     exact hred
+  iintro %es %e₂ %σ₂ %efs %hstep
+  imod H $$ %es %e₂ %σ₂ %efs %hstep with ⟨%hc, H⟩
+  imodintro
   iexists G, G'
   iframe HG HF
-  iexists R, ∅, fun _ => none
-  iframe HR Hc
-  isplitr
-  · iapply Fair.witnesses_empty
-  iintro %es %e₂ %σ₂ %efs %hstep
-  imod H $$ %es %e₂ %σ₂ %efs %hstep with ⟨%hu, H⟩
-  imodintro
+  iexists R, Rf, c
+  iframe HR Hc HRf
   isplitr
   · ipureintro
-    exact hu.mono fun _ => False.elim
-  iintro HG HW - - Hforks
-  ispecialize H $$ HG HW Hforks
+    exact hc
+  iintro HG HW Hc HRf Hforks
+  ispecialize H $$ HG HW Hc HRf Hforks
   iapply mupdBase_intro
   iapply Th.nodes_unchanged _ (hkeep K tp σ₁ es e₂ σ₂ efs hK hi hstep) $$ H
 
@@ -278,8 +278,9 @@ theorem lwp_lift_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
   iapply lwp_lift_step_or_crashed he hkeep
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   imod H $$ %K %h %n %σ₁ %tp %hK %hi Hσ with H
+  imod Fair.counts_none (PROP := PROP) (Idx := Idx) with Hc
   imodintro
-  iapply mupdBase_wand $$ [] H
+  iapply mupdBase_wand $$ [Hc] H
   iintro ⟨%hred, %G, HG, HF, %R, HR, H⟩
   isplitr
   · ipureintro
@@ -291,53 +292,18 @@ theorem lwp_lift_step (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     iframe HF
     ipureintro
     rfl
-  iexists R
-  iframe HR
-  iexact H
-
-/-- `lwp_lift_step` for a thread crashed in the current configuration: it takes its bill `G`,
-pays nothing, and gets it back empty. -/
-theorem lwp_lift_step_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
-    (∀ (K : Ectx) (h : List (HistEntry Expr State Event)) (n : Nat) (σ₁ : State)
-        (tp : ThreadPool Expr),
-      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
-      historyTInterp h n σ₁ tp ={E,∅}=∗ |=[n]=>m
-        ⌜s.MaybeReducible (e₁, σ₁)⌝ ∗ ⌜Cfg.Crashed (tp, σ₁) i⌝ ∗
-        ∃ G, thCarriers i G ∗ ∃ R, Wit.layers R ∗
-          ∀ (es : List Event) (e₂ : Expr) (σ₂ : State) (efs : List Expr),
-            ⌜primStep (e₁, σ₁) es (e₂, σ₂, efs)⌝ ={∅}=∗
-            ⌜Fairness.Assumptions.Ungranted (Idx := Idx) (tp, σ₁)
-              (tp.set i (fill K e₂) ++ efs, σ₂)⌝ ∗
-            (thCarriers i ∅ -∗ Wit.creds R -∗
-            ([∗list] j ∈ List.range efs.length,
-              thActive (tp.length + j) ∗ thKids (tp.length + j) ∅ ∗ thCarriers (tp.length + j) ∅) -∗
-            (mupdFancy ∅ E (n + 1)
-              iprop(historyTInterp (h ++ [(σ₂, tp.set i (fill K e₂) ++ efs, es)]) (n + 1) σ₂
-                  (tp.set i (fill K e₂) ++ efs) ∗
-                |={E}=>m (lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
-                  [∗list] j ↦ ef ∈ efs,
-                    lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
-                      {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
-      ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
-  iintro H
-  iapply lwp_lift_step_or_crashed he hkeep
-  iintro %K %h %n %σ₁ %tp %hK %hi Hσ
-  imod H $$ %K %h %n %σ₁ %tp %hK %hi Hσ with H
+  iexists R, ∅, fun _ => none
+  iframe HR Hc
+  isplitr
+  · iapply Fair.witnesses_empty
+  iintro %es %e₂ %σ₂ %efs %hstep
+  imod H $$ %es %e₂ %σ₂ %efs %hstep with ⟨%hu, H⟩
   imodintro
-  iapply mupdBase_wand $$ [] H
-  iintro ⟨%hred, %hc, %G, HG, %R, HR, H⟩
   isplitr
   · ipureintro
-    exact hred
-  iexists G, ∅
-  iframe HG
-  isplitr
-  · iright
-    ipureintro
-    exact ⟨hc, rfl⟩
-  iexists R
-  iframe HR
-  iexact H
+    exact hu.mono fun _ => False.elim
+  iintro HG HW - - Hforks
+  iapply H $$ HG HW Hforks
 
 /-- `lwp_lift_step` over the state interpretation, with no model update around the step: the
 state interpretation after the events `es` so far is at `es ++ es'` after a step that emits
@@ -423,62 +389,48 @@ theorem lwp_lift_step_gen_si_late_mupd (he : toVal e₁ = none) :
                           {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_step_intro
-  rw [lwp.pre_of_toVal_none he]
-  unfold lwp.step
+  iapply lwp_lift_step_gen he
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   icases historyTInterp_step h n σ₁ tp $$ Hσ with ⟨Hs, Hσ⟩
   imod H $$ %K %n %σ₁ %(histEvents h) %tp %hK %hi Hs with H
   imodintro
-  imod H with ⟨%hred, H⟩
-  imodintro
+  iapply mupdBase_wand $$ [Hσ] H
+  iintro ⟨%hred, H⟩
   isplitr
   · ipureintro
     exact hred
   iintro %es' %e₂ %σ₂ %efs %hstep
-  iapply fupd_mprog
   imod H $$ %es' %e₂ %σ₂ %efs %hstep with ⟨%G, %G', HG, HF, %R, %Rf, %c, %hc, HR, Hc, HRf, H⟩
   imodintro
-  ihave H : thCarriers i G' -∗ Wit.creds R -∗
-      Fair.counts (fun f => (c f).map (· +
-        (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂) f).grants)) -∗
-      Fair.outcomes (Fairness.Assumptions.move (tp, σ₁) (tp.set i (fill K e₂) ++ efs, σ₂)) Rf
-        ={∅}=∗
-      mphys n (n + 1) tp.length (tp.length + efs.length) (Cfg.Crashed (tp, σ₁))
-        (Cfg.Crashed (tp.set i (fill K e₂) ++ efs, σ₂))
-        (|=[n + 1]=>m |={∅,E}=>
-          historyTInterp (h ++ [(σ₂, tp.set i (fill K e₂) ++ efs, es')]) (n + 1) σ₂
-            (tp.set i (fill K e₂) ++ efs) ∗
-          lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }} ∗
-          [∗list] j ↦ ef ∈ efs,
-            lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
-              {{ lwp.liftTerm (tp.length + j) L.forkPost }})
-      $$ [H Hσ]
-  · iintro HG HW Hc HRf
-    imodintro
-    iapply step_physical n (n + 1) tp.length (tp.length + efs.length) _ _ _ (Nat.le_succ n)
-      (Nat.le_add_right _ _) (fun _ hj => Cfg.not_crashed_of_le hj)
-    iintro Hforks
-    ihave Hforks := (bigSepL_range'_sub (Ψ := fun j => iprop(thActive j ∗ thKids j ∅ ∗
-      thCarriers j ∅)) tp.length efs.length).mp $$ Hforks
-    ispecialize H $$ HG HW Hc HRf Hforks
-    imod H with ⟨Hs, H⟩
-    imod Hσ $$ %σ₂ %(tp.set i (fill K e₂) ++ efs) %es' Hs with HH
-    imodintro
-    imod mupd_elim $$ H HH with H
-    imod H with H
-    imod H with ⟨HH, Hin, Hout⟩
-    imodintro
-    iframe Hin
-    iintro Hout'
-    ispecialize Hout $$ Hout'
-    iapply fupd_mupdBase_elim
-    iapply mupd_elim $$ Hout HH
-  icases HF with (⟨HF, %hG⟩ | %⟨hcr, hG⟩)
-  · subst hG
-    iapply step_progress n tp.length _ _ i G' R Rf c _ hc $$ HG HF HR Hc HRf H
-  · subst hG
-    iapply step_progress_crashed n tp.length _ _ hcr G R Rf c _ hc $$ HG HR Hc HRf H
+  iexists G, G'
+  iframe HG HF
+  iexists R, Rf, c
+  iframe HR Hc HRf
+  isplitr
+  · ipureintro
+    exact hc
+  iintro HG HW Hc HRf Hforks
+  ispecialize H $$ HG HW Hc HRf Hforks
+  iapply fupd_mupdBase_elim
+  imod H with ⟨Hs, H⟩
+  imod Hσ $$ %σ₂ %(tp.set i (fill K e₂) ++ efs) %es' Hs with Hσ
+  imodintro
+  imod mupd_elim $$ H Hσ with H
+  imod H with H
+  imod H with ⟨Hσ, Hin, Hout⟩
+  imodintro
+  iframe Hin
+  iintro Hin'
+  ispecialize Hout $$ Hin'
+  unfold mupdFancy
+  imod mupd_elim $$ Hout Hσ with H
+  imodintro
+  imod H with H
+  imodintro
+  imod H with ⟨Hσ, H⟩
+  imodintro
+  iframe Hσ
+  iapply mupd_intro $$ H
 
 /-- `lwp_lift_step_gen_si` with the bill, the witnesses and the counts presented after the step,
 and the state interpretation asked back once they and the forked threads' pieces have come back,
