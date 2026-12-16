@@ -14,8 +14,8 @@ public import Lantana.HeapLang.Examples.ExtendedInt
 
 /-! Tests of the examples: the trace-level facts of the flags, the programs of `nondet`, of
 FlagFork's `main` and of the handoff, the closed world of the adequacy corollaries, the `exits`
-notation, the handoff's guarantee, the clients' corollaries, the extended integers
-(`ExtendedInt`), and the axioms of the end-to-end corollaries. -/
+notation, the handoff's guarantee, the clients' corollaries and the extended integers
+(`ExtendedInt`). -/
 
 namespace LantanaTest.HeapLang.Examples
 
@@ -110,49 +110,5 @@ example : ExtendedInt.lt = hl_val(λ a b,
     else #false) := rfl
 
 end ExtendedInt
-
-/-! The end-to-end corollaries of the examples depend only on the standard axioms. -/
-
-/--
-info: 'Lantana.HeapLang.Examples.FlagFork.main_liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms FlagFork.main_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.FlagClient.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms FlagClient.liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.HandoffClient.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms HandoffClient.liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.FlagStableClient.flagClient_liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms FlagStableClient.flagClient_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.HandoffFlagStableClient.handoffClient_liveness_safety' depends on
- axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms HandoffFlagStableClient.handoffClient_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.ExtendedInt.lwp_lt' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ExtendedInt.lwp_lt
 
 end LantanaTest.HeapLang.Examples

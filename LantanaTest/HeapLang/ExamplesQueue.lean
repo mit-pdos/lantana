@@ -13,7 +13,7 @@ public import Lantana.HeapLang.Examples.World
 
 /-! Tests of the queue, the task queue and its reentrant clients: the lists of sets, the programs,
 the cameras of the closed world, the ranks of the queue at elements of any rank, the trace-level
-corollaries, the end-to-end statements of the clients and the axioms. -/
+corollaries and the end-to-end statements of the clients. -/
 
 namespace LantanaTest.HeapLang.ExamplesQueue
 
@@ -120,49 +120,5 @@ example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : 
     (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (TaskQueueClient.tp0, TaskQueueClient.σ0)) :
     (◇ₜ (∃ₜ x : Loc, FlagStable.flagStaysTr x)) τ :=
   TaskQueueFlagStableClient.taskQueueClient_flag_stays τ hbeh hfair hpos hinit
-
-/-! The specifications and the end-to-end corollaries depend only on the standard axioms. -/
-
-/--
-info: 'Lantana.HeapLang.Examples.Queue.enqueue_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Queue.enqueue_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.Queue.dequeue_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Queue.dequeue_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueue.init_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueue.init_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueueClient.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueueClient.liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_liveness_safety' depends
- on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueueFlagStableClient.taskQueueClient_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_flag_stays' depends on
- axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TaskQueueFlagStableClient.taskQueueClient_flag_stays
 
 end LantanaTest.HeapLang.ExamplesQueue

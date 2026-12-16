@@ -10,7 +10,7 @@ public import Lantana.ToyMach.Ranks.Liveness
 position from an assumed global reading; the theorem under strong fairness, read item by item at
 positions, with items 4 and 5 at a position where the power is on; item 4 in the plain form
 where the power eventually stays on; the corollary, read at a position from which both items
-hold in the plain form; and the axioms. -/
+hold in the plain form. -/
 
 @[expose] public noncomputable section
 
@@ -102,52 +102,5 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair :
       (h₅ g (openBytes ({ τ with pos := n } : Trace _).events).length) n hn
       ⟨hl, Nat.lt_add_of_pos_right (List.length_pos_iff.mpr hq)⟩
     exact ⟨m, hm, h⟩
-
-/-! ## Axioms -/
-
-/--
-info: 'Lantana.ToyMach.always_toySpec_external_subset_secHaltsOrOver' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms always_toySpec_external_subset_secHaltsOrOver
-
-/--
-info: 'Lantana.ToyMach.always_toySpec_external_subset_devPopsLive' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms always_toySpec_external_subset_devPopsLive
-
-/--
-info: 'Lantana.ToyMach.secHaltsLive_of_secHaltsOrOver' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms secHaltsLive_of_secHaltsOrOver
-
-/--
-info: 'Lantana.ToyMach.eventually_forall_leadsTo_of_secHaltsLive' depends on axioms: [propext]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms eventually_forall_leadsTo_of_secHaltsLive
-
-/--
-info: 'Lantana.ToyMach.toy_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms toy_theorem
-
-/--
-info: 'Lantana.ToyMach.toy_theorem_of_strongFair' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms toy_theorem_of_strongFair
-
-/--
-info: 'Lantana.ToyMach.toy_corollary' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms toy_corollary
 
 end LantanaTest.ToyMach

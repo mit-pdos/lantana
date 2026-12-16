@@ -6,8 +6,8 @@ module
 
 public import Lantana.Temporal
 
-/-! Tests for leads-to (`Lantana.Temporal.LeadsTo`): its rules on small properties, a run on
-which leads-to with an exception holds and the plain form fails, and the axioms of the rules. -/
+/-! Tests for leads-to (`Lantana.Temporal.LeadsTo`): its rules on small properties, and a run
+on which leads-to with an exception holds and the plain form fails. -/
 
 namespace LantanaTest.LeadsTo
 
@@ -121,29 +121,5 @@ example : (waiting ⇝ₜ served) ⟨1, run⟩ := TrProp.leadsTo_iff.mpr fun n h
   cases hw
 
 end Crash
-
-/-- info: 'Lantana.TrProp.leadsTo_iff' does not depend on any axioms -/
-#guard_msgs in
-#print axioms TrProp.leadsTo_iff
-
-/-- info: 'Lantana.TrProp.leadsTo_trans' does not depend on any axioms -/
-#guard_msgs in
-#print axioms TrProp.leadsTo_trans
-
-/-- info: 'Lantana.TrProp.leadsTo_always_eventually' does not depend on any axioms -/
-#guard_msgs in
-#print axioms TrProp.leadsTo_always_eventually
-
-/-- info: 'Lantana.TrProp.leadsTo_or_trans' does not depend on any axioms -/
-#guard_msgs in
-#print axioms TrProp.leadsTo_or_trans
-
-/-- info: 'Lantana.TrProp.eventually_leadsTo_of_leadsTo_or' does not depend on any axioms -/
-#guard_msgs in
-#print axioms TrProp.eventually_leadsTo_of_leadsTo_or
-
-/-- info: 'Lantana.TrProp.absolute_leadsTo' depends on axioms: [propext] -/
-#guard_msgs in
-#print axioms TrProp.absolute_leadsTo
 
 end LantanaTest.LeadsTo

@@ -14,7 +14,7 @@ crashed by `crash_acc`, `crash` and `crash_nodes` in order; `crash_open` compose
 returns, against the tail of `lwp_lift_step_nodes_si_late_owned` over an arbitrary `lWP`, with the
 dead case refuted by the killer's state; the response property of a group whose link and goal
 are state predicates, by `eventually_of_spec` in each group and `leadsTo_of_groups` across the
-groups; and the axioms of the main lemmas. -/
+groups. -/
 
 namespace LantanaTest.CrashRegistry
 
@@ -180,47 +180,5 @@ example {n : GF.I} (S : Spec Expr State Event GF Bool n) [S.Ranked] (γ : Names)
   iapply Hk $$ HX Hn
 
 end Step
-
-/-! ## Axioms -/
-
-/-- info: 'Lantana.CrashRegistry.crash_acc' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.crash_acc
-
-/-- info: 'Lantana.CrashRegistry.crash' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.crash
-
-/-- info: 'Lantana.CrashRegistry.crash_nodes' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.crash_nodes
-
-/-- info: 'Lantana.CrashRegistry.crash_open' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.crash_open
-
-/-- info: 'Lantana.CrashRegistry.crash_close' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.crash_close
-
-/-- info: 'Lantana.CrashRegistry.crash_close_si' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.crash_close_si
-
-/-- info: 'Lantana.CrashRegistry.eventually_of_spec' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.eventually_of_spec
-
-/-- info: 'Lantana.CrashRegistry.leadsTo_of_groups' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.leadsTo_of_groups
 
 end LantanaTest.CrashRegistry

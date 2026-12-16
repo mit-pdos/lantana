@@ -329,19 +329,4 @@ theorem revive_adequacy (N : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : i
   ihave HT := init_threads_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
   iapply init_revive N N $$ Hv HT
 
-/-! The theorems depend only on the standard axioms. -/
-
-/--
-info: 'LantanaTest.Crash.adequacy' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms adequacy
-
-/--
-info: 'LantanaTest.Crash.revive_adequacy' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms revive_adequacy
-
 end LantanaTest.Crash

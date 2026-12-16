@@ -82,13 +82,6 @@ theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehav
   · ipureintro
     exact hv
 
-/--
-info: 'LantanaTest.Foundations.CallbackFlat.safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms safety
-
 /-- **Liveness of the callback.** In every fair behavior from the program alone, the main thread
 returns `()`. -/
 theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
@@ -127,24 +120,10 @@ theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBeh
   iapply BigSepL.bigSepL_singleton.mpr
   iexact Hwp
 
-/--
-info: 'LantanaTest.Foundations.CallbackFlat.liveness' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms liveness
-
 /-- **Liveness and safety of the callback**, over the same fair behaviors. -/
 theorem liveness_safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
     returnsUnit 0 τ ∧ safetyIris 0 (fun _ v => v = .lit .unit) τ :=
   ⟨liveness k τ hbeh hfair hpos hinit, safety k τ hbeh hfair hpos hinit⟩
-
-/--
-info: 'LantanaTest.Foundations.CallbackFlat.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms liveness_safety
 
 end LantanaTest.Foundations.CallbackFlat

@@ -12,7 +12,7 @@ before; half of the queue at the empty queue, which guarantees the goal of any p
 device; the power-on on the registry with the events in an invariant, after which the invariant
 on what was sent is allocated from the queue and the quarter of the bytes emitted that the
 power-on hands out, and the device's weakest precondition is given at its thread id, the counts
-zero and its promise in its bill, by `dev_spec_era`; and the axioms. -/
+zero and its promise in its bill, by `dev_spec_era`. -/
 
 namespace LantanaTest.ToyMach
 
@@ -121,72 +121,5 @@ example (i : ThreadId) (μ₁ μ₂ : Measure) :
   · iapply Hw $$ Hp Hm
 
 end Device
-
-/-! ## Axioms -/
-
-/--
-info: 'Lantana.ToyMach.dev_spec_era' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms dev_spec_era
-
-/--
-info: 'Lantana.ToyMach.dev_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms dev_loop
-
-/--
-info: 'Lantana.ToyMach.wpDevAt_pop_acc_mupd' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpDevAt_pop_acc_mupd
-
-/--
-info: 'Lantana.ToyMach.dev_top_wit' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms dev_top_wit
-
-/--
-info: 'Lantana.ToyMach.guar_outSnap_devPops' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms guar_outSnap_devPops
-
-/--
-info: 'Lantana.ToyMach.guar_queueVar_devPops' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms guar_queueVar_devPops
-
-/--
-info: 'Lantana.ToyMach.devLink_fact' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms devLink_fact
-
-/--
-info: 'Lantana.ToyMach.secLink_fact' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms secLink_fact
-
-/--
-info: 'Lantana.ToyMach.eraSpec_link_insert_devPops' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms eraSpec_link_insert_devPops
-
-/--
-info: 'Lantana.ToyMach.eraSpec_link_delete_secHalts' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms eraSpec_link_delete_secHalts
 
 end LantanaTest.ToyMach

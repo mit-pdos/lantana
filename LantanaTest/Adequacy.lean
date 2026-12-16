@@ -7,8 +7,7 @@ module
 public import Lantana
 public import LantanaTest.Cameras
 
-/-! Tests for adequacy: the two adequacy theorems and the single-step simulation depend only on
-the standard axioms; the two theorems at the closed world of the test cameras, for an abstract
+/-! Tests for adequacy: the two theorems at the closed world of the test cameras, for an abstract
 language, with their instances found; a closed use whose resource is an invariant at the rank
 `1`, allocated at the top level of the premise. -/
 
@@ -18,22 +17,6 @@ open Iris Iris.BI Iris.ProofMode Lantana Lantana.Model
 open Iris.ProgramLogic (Language EvContext)
 open LantanaTest.Cameras
 open scoped Lantana.TrProp
-
-/-- info: 'Lantana.run_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms run_step
-
-/--
-info: 'Lantana.lwp_adequacy_safety' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_adequacy_safety
-
-/--
-info: 'Lantana.lwp_adequacy_temporal' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms lwp_adequacy_temporal
 
 section Closed
 

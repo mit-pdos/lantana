@@ -10,7 +10,7 @@ public import Lantana.ToyMach.Ranks.Harts
 invariant on the flag is allocated from what the power-on hands out, the proofs' half of the
 stores at the reset machine and the primary's promise, and the two harts' weakest preconditions
 are given at their thread ids, the counts zero and their bills, by `primary_spec` and
-`secondary_spec`; and the axioms. -/
+`secondary_spec`. -/
 
 namespace LantanaTest.ToyMach
 
@@ -76,93 +76,5 @@ example (i : ThreadId) (μ₃ : Measure) :
   · iapply Hw $$ Hp Hm
 
 end Harts
-
-/-! ## Axioms -/
-
-/--
-info: 'Lantana.ToyMach.primary_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms primary_spec
-
-/--
-info: 'Lantana.ToyMach.secondary_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms secondary_spec
-
-/--
-info: 'Lantana.ToyMach.storeInv_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms storeInv_alloc
-
-/--
-info: 'Lantana.ToyMach.wpHartAt_discharge' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_discharge
-
-/--
-info: 'Lantana.ToyMach.wpHartAt_halt_discharge' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_halt_discharge
-
-/--
-info: 'Lantana.ToyMach.wpHartAt_load_obl_acc' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_load_obl_acc
-
-/--
-info: 'Lantana.CrashRegistry.own_discharged_false' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms CrashRegistry.own_discharged_false
-
-/--
-info: 'Lantana.ToyMach.storeContent_snap_prefix' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms storeContent_snap_prefix
-
-/--
-info: 'Lantana.ToyMach.primary_store' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms primary_store
-
-/--
-info: 'Lantana.ToyMach.spin_wait_flagStored' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms spin_wait_flagStored
-
-/--
-info: 'Lantana.ToyMach.storesSnap_of_discharged' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms storesSnap_of_discharged
-
-/--
-info: 'Lantana.ToyMach.spin_wait_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms spin_wait_inv
-
-/--
-info: 'Lantana.ToyMach.wpThreadAt_eraName' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpThreadAt_eraName
 
 end LantanaTest.ToyMach

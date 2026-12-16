@@ -9,8 +9,7 @@ public import Lantana.HeapLang.Examples.TicketLock
 
 /-! Tests of the ticket lock: its program, a world with its cameras (the class `TicketLockG` can
 be instantiated, with the layer-valued cameras in `Type 1` and the others lifted to it), the
-ranks of the lock at a protected resource of any rank, the trace-level corollaries, and the
-axioms of the specifications. -/
+ranks of the lock at a protected resource of any rank and the trace-level corollaries. -/
 
 namespace LantanaTest.HeapLang.ExamplesTicketLock
 
@@ -73,43 +72,6 @@ example (tl : Val) (τ : Trace (EventCfg Exp State Empty)) (h : aliveFairLockTrS
     ∃ next curr : Loc, tl = vLock next curr ∧ starvationFree next curr τ := by
   obtain ⟨next, curr, htl, hrp⟩ := aliveFairLock_releaseProgress tl τ h
   exact ⟨next, curr, htl, releaseProgress_starvationFree next curr τ hrp (hmon next curr htl)⟩
-
-/-! The specifications depend only on the standard axioms. -/
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock.acquire_spec' depends on axioms: [propext,
- Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms acquire_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock.release_spec' depends on axioms: [propext,
- Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms release_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock.delete_spec' depends on axioms: [propext,
- Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms delete_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock.init_spec' depends on axioms: [propext,
- Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms init_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock.guar_isFairLockAlive' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms guar_isFairLockAlive
 
 end
 

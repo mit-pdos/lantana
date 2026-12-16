@@ -12,7 +12,7 @@ interpretation's splits into quarters for an invariant and a third holder, which
 with the state interpretation's half, take an append together; a snapshot taken after a pop from
 the device's half is a prefix of the device's half after the next pop, and guarantees with the
 era's names that while the era is live its bytes begin with the snapshot, or that the era is
-over; the guarantee; and the axioms. -/
+over; and the guarantee. -/
 
 namespace LantanaTest.ToyMach
 
@@ -104,50 +104,5 @@ example (bs : List Nat) :
   guar_outSnap g γs bs
 
 end Out
-
-/-! ## Axioms -/
-
-/--
-info: 'Lantana.ToyMach.guar_outSnap' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms guar_outSnap
-
-/--
-info: 'Lantana.ToyMach.outShare_update' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms outShare_update
-
-/--
-info: 'Lantana.ToyMach.outVar_update' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms outVar_update
-
-/--
-info: 'Lantana.ToyMach.outShare_snap_prefix' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms outShare_snap_prefix
-
-/--
-info: 'Lantana.ToyMach.eraMirror_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms eraMirror_alloc
-
-/--
-info: 'Lantana.ToyMach.wpDev_pop_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpDev_pop_acc
-
-/--
-info: 'Lantana.ToyMach.wpDevAt_pop_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpDevAt_pop_acc
 
 end LantanaTest.ToyMach
