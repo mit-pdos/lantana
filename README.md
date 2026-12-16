@@ -28,30 +28,43 @@ the paper.
 
 ## Build and check
 
-The gate, in the order it is run:
+    scripts/check-all.sh [threads]
 
-    lake build --wfail Lantana NoStepIndex LantanaTest
-        # the library, the package and the tests; warnings (incl. Iris-Lean's linters) as errors
-    scripts/audit.sh
-        # no sorry / admit / axiom / native_decide and no disabled check in Lantana/ and
-        # no-step-index/
-    scripts/check-imports.sh
-        # layering: NoStepIndex < Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic
-        # < Trace < Budget.Core, then the languages HeapLang and ToyMach; no module imports a
-        # later layer or the other language
-    scripts/check-foundations.py --strict
-        # the two foundations: Ranks/, Knowledge/, Combined/ and the common part (Layout)
-    scripts/check-surface.py
-        # the user's side states and proves at one world (below, "Writing a development")
-    lake test
-        # LantanaTest: unit tests, closed-world instances, axiom checks
-    scripts/naming/lint.sh
-        # naming conventions (docs/naming.md), after lake build and lake test
-    scripts/check-citations.py
-        # the paths, names and sections that the README, the documents and the comments cite
+runs every check of the repository on the tree, in this order, and stops at the first that
+fails (`threads` sets `LEAN_NUM_THREADS`, by default 8):
 
-`scripts/profile.py` gives the build-time profile per layer, module and declaration
-(`docs/history/lantana/performance.md`).
+1. `lake build --wfail Lantana NoStepIndex LantanaTest`: the library, the package and the tests
+   (`LantanaTest/`: unit tests, closed-world instances, the tests of the two foundations), with
+   warnings, Iris-Lean's linters among them, as errors;
+2. `scripts/audit.sh`: no `sorry`, `admit`, `axiom` or `native_decide`, no disabled kernel check
+   and no unlimited heartbeats in `Lantana/`, `LantanaTest/` and the package;
+3. `scripts/check-imports.sh`: the layering, NoStepIndex < Init < Prelude < Temporal < Algebra <
+   BaseLogic < ProgramLogic < Trace < Budget.Core, then the languages HeapLang and ToyMach; no
+   module imports a later layer or the other language;
+4. `scripts/check-foundations.py --strict`: the two foundations, by directory (`Ranks/`,
+   `Knowledge/`, `Combined/` and the common part; see "Layout");
+5. `scripts/check-surface.py`: a development at one world states and proves at that world (see
+   "Writing a development at one world");
+6. `lake env lean no-step-index/scripts/Axioms.lean`: the axioms of the package's theorems;
+7. `scripts/naming/lint.sh`: the naming conventions of `docs/naming.md`.
+
+The other tools under `scripts/`:
+
+- `scripts/check-citations.py`: the paths, Lean names and sections that `README.md`, the
+  documents of `docs/` and the comments cite exist; `scripts/citations-allow.txt` lists the
+  words it does not read as names. It is not a step of `scripts/check-all.sh`.
+- `scripts/gen-guide.py` writes the file map `docs/review-guide.md`; `scripts/check-guide.py`
+  checks that the map lists every Lean file of `Lantana/` and `LantanaTest/` once, with its
+  length.
+- `scripts/profile.py`: the elaboration time of each module of the library and of the package,
+  with the totals per layer, the critical path and the slowest declarations.
+- `scripts/naming/`: the naming lint (`lint.sh`, `lint.py`, `Dump.lean`) and the tools for
+  renaming (`rename.py`, `captures.py`); `docs/naming.md` describes them.
+- `scripts/no-step-index/`: `modulize.py` makes the files of `no-step-index/` Lean modules and
+  `fix-style.py` makes the mechanical changes that the root's style linters ask of them, both
+  after a merge of the package's branch.
+- `scripts/layers.py`: the layers of `scripts/check-imports.sh`, for `gen-guide.py` and
+  `profile.py`.
 
 ## The logic
 
