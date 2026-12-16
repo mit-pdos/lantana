@@ -262,9 +262,9 @@ theorem cred_split (k : FairWitId) (a₀ a₁ : Fuel) :
   OWit.cred_split k a₀ a₁
 
 /-- Spending a positive credit strictly lowers the bound. -/
-theorem cred_spend {k : FairWitId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
+theorem cred_spend_of_pos {k : FairWitId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
     bound k a₀ ∗ cred k a₁ ⊢@{PROP} |==> ∃ a₂, ⌜a₂ < a₀⌝ ∗ bound k a₂ :=
-  OWit.cred_spend h
+  OWit.cred_spend_of_pos h
 
 theorem wit_granted (k : FairWitId) (f : Idx) (e : Nat) :
     wit k f e ⊢@{PROP} granted f e := by
@@ -747,7 +747,7 @@ theorem fuels_decr (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) :
       ∃ α₀, ⌜α₀ < α⌝ ∗ fuels k α₀ F ∗ [∗map] g ↦ lm ∈ F, OPreds.oblFuel g lm.1 lm.2 := by
   unfold fuels
   iintro ⟨%hα, #Hb, HF⟩ Hc
-  imod cred_spend zero_lt_one $$ [$Hb $Hc] with ⟨%α₀, %hα₀, #Hb₀⟩
+  imod cred_spend_of_pos zero_lt_one $$ [$Hb $Hc] with ⟨%α₀, %hα₀, #Hb₀⟩
   imod OPreds.collectFuels_decr F hα₀ $$ HF with ⟨HF, HC⟩
   imodintro
   iexists α₀

@@ -186,7 +186,7 @@ theorem oblAssigned_discharged_false (k : OblId) (q : Qp) :
   iintro ⟨-, Ha⟩ ⟨-, Hd⟩
   iapply OSat.assigned_discharged_false k q.half $$ [$Ha $Hd]
 
-theorem oblFuel_mono_gen (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure}
+theorem oblFuel_mono (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure}
     (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
     oblFuel (PROP := PROP) k ℓ₂ μ₂ ⊢ |==> oblFuel k ℓ₁ μ₁ := by
@@ -352,7 +352,7 @@ theorem witFuels_decr [OWitGS_gen G] (k : OblId) (ℓ : Layer) (α : Fuel)
         [∗map] f ↦ lm ∈ F, oblFuel f lm.1 lm.2 := by
   unfold witFuels witBoundVal witCred
   iintro ⟨%μ, %hα, ⟨#He, #Hb⟩, HF, ⟨%μ', #Hβ⟩⟩ ⟨-, Hc⟩
-  imod OWit.cred_spend zero_lt_one $$ [$Hb $Hc] with ⟨%α₀, %hα₀, #Hb₀⟩
+  imod OWit.cred_spend_of_pos zero_lt_one $$ [$Hb $Hc] with ⟨%α₀, %hα₀, #Hb₀⟩
   imod collectFuels_decr F hα₀ $$ HF with ⟨HF, HC⟩
   imodintro
   iexists α₀
