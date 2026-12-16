@@ -237,7 +237,6 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : Ob
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
     (fun _ _ => CoPset.mem_full) $$ HA
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
   unfold flagInv flagTk
   icases Hinv with (Hinv | ⟨#Hd, -⟩)
@@ -246,7 +245,7 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : Ob
     iapply untilI_discharged_false $$ HU Hd
   ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
   ihave HU := untilI_discharge (E := ⊤ \ ↑alwaysN) Flag.pointsToN_subset $$ HU
-  ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
+  ihave HU := fupd_mupd _ _ _ $$ HU
   imod HU with ⟨Hl, Hdis⟩
   iapply lwp_store (C := C) (G := G) (R := ∅) $$ [HT HG HF Hl]
   · iframe HT Hl
@@ -291,7 +290,6 @@ theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
     (fun _ _ => CoPset.mem_full) $$ HA
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
   unfold flagInv flagTk
   icases Hinv with (Hinv | ⟨#Hd, -⟩)
@@ -300,7 +298,7 @@ theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
     iapply untilI_discharged_false $$ HU Hd
   ihave HU := untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ HU Hinv
   ihave HU := untilI_discharge (E := ⊤ \ ↑alwaysN) Flag.pointsToN_subset $$ HU
-  ihave HU := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ HU
+  ihave HU := fupd_mupd _ _ _ $$ HU
   imod HU with ⟨Hl, Hdis⟩
   iapply lwp_store (C := C) (G := G) (R := ∅) $$ [HT HG HF Hl]
   · iframe HT Hl
@@ -352,12 +350,10 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
       lwp_bind hl(!#l) HT
       ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
         (fun _ _ => CoPset.mem_full) $$ HA
-      ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
       imod Hacc with ⟨Hinv, Hclose⟩
       unfold flagInv
       icases Hinv with (Hinv | ⟨#Hd, #Av⟩)
       · ihave Hu := untilI_acc (E := ⊤ \ ↑alwaysN) Flag.pointsToN_subset $$ Hinv
-        ihave Hu := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hu
         imod Hu with ⟨Hl, Hucl⟩
         icases Obl.fuels_add 1 3 G $$ HF with ⟨HF1, HF⟩
         iapply lwp_load (C := _ ++ C) (G := G) (R := {k}) $$ [HT HG HF1 Hl]
@@ -387,7 +383,6 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
       · -- The set flag is read from its own invariant.
         ihave Hvacc := alwaysI_acc (E := ⊤ \ ↑alwaysN) (N := valueN) (P := iprop(l ↦ some v1))
           (Flag.ndot_subset_diff flagN (by decide)) $$ Av
-        ihave Hvacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hvacc
         imod Hvacc with ⟨Hl, Hvclose⟩
         icases Obl.fuels_add 1 3 G $$ HF with ⟨HF1, HF⟩
         iapply lwp_load (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hl]

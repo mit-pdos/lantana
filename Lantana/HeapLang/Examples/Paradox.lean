@@ -268,7 +268,6 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm cj : GName) (ck : OblId) (C : List E
   · unfold px
     ihave Hacc := inv_acc (E := ⊤) (N := invN) (P := pxInv rm cj)
       (fun _ _ => CoPset.mem_full) $$ Hpx
-    ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
     imod Hacc with ⟨Hi, Hclose⟩
     unfold pxInv
     icases Hi with ⟨%m, %os, ⟨Ca, GMA⟩, HM⟩
