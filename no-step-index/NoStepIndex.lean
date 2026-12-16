@@ -22,6 +22,8 @@ import NoStepIndex.Examples.Model.Ghost.Saved
 import NoStepIndex.Examples.Model.Ghost.OneShot
 -- Ranks: rank inference
 import NoStepIndex.Examples.Model.Ranks.RankInference
+-- Formula: the formula layer at small assemblies
+import NoStepIndex.Examples.Model.Formula.Assembly
 
 -- The examples of the program logic
 -- Basics: a tour of HeapLang, nested invariants, a limit rank, a back edge right after a return
@@ -39,8 +41,7 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower
 -- library that runs the code of the library above it, parts that call each other, a lower library
 -- whose callback re-enters it, the import without the guard, a client linked with a library it
--- does not see, a call specification of a higher-order operation, and a licence that is closed
--- and not included above
+-- does not see, and a call specification of a higher-order operation
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
@@ -51,29 +52,8 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
 import NoStepIndex.Examples.ProgramLogic.Knowledge.UnguardedImport
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HiddenLibrary
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HigherOrder
-import NoStepIndex.Examples.ProgramLogic.Knowledge.LinkBoundary
--- Formula: the world of the examples, the formulas as labels and the readings of native leaves, a
--- client at an abstract signature and its link at a second assembly, the factorial, positions and
--- replacement of codes, the level above and its masks, stored code that calls an ambient
--- operation at a level and above it, and the limits
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.Examples.ProgramLogic.Formula.NativeLeaves
-import NoStepIndex.Examples.ProgramLogic.Formula.Client
-import NoStepIndex.Examples.ProgramLogic.Formula.Factorial
-import NoStepIndex.Examples.ProgramLogic.Formula.Positions
-import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
-import NoStepIndex.Examples.ProgramLogic.Formula.CellList
-import NoStepIndex.Examples.ProgramLogic.Formula.Link
-import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
-import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownTask
-import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
-import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
-import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
-import NoStepIndex.Examples.ProgramLogic.Formula.ExactMasks
-import NoStepIndex.Examples.ProgramLogic.Formula.Ambient
-import NoStepIndex.Examples.ProgramLogic.Formula.NoRewriteUnderHandle
--- Modules: libraries verified apart (contracts, a client, providers, two backends, links), the
--- library under the queue, and two callbacks registered together
+-- Modules: libraries verified apart (contracts, a client, providers, two backends, links) and the
+-- library under the queue
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 import NoStepIndex.Examples.ProgramLogic.Modules.Facade
@@ -87,10 +67,6 @@ import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
-import NoStepIndex.Examples.ProgramLogic.Modules.Queue
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink
-import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
 
 /-! # NoStepIndex
 

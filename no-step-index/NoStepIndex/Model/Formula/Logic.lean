@@ -1,4 +1,4 @@
-import NoStepIndex.ProgramLogic.Formula.Code
+import NoStepIndex.Model.Formula.Code
 
 /-! # The connectives: a fragment over binder codes
 
@@ -16,9 +16,8 @@ noncomputable section
 namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-universe u v l x
+universe u v x
 
 /-! ## The fragment of the connectives -/
 
@@ -64,14 +63,13 @@ abbrev logic {Code : Type x} (El : Type x → Code → Type x) : Fragment.{x} :=
   ⟨Connective Code, Connective.Pos El⟩
 
 section Logic
-variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] {r : I}
-variable {Code : Type (max u v l)} (El : Type (max u v l) → Code → Type (max u v l))
+variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
+  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
+variable {Code : Type (max u v)} (El : Type (max u v) → Code → Type (max u v))
 
 /-- The algebra of the connectives at the rank `r`: each connective is itself on the meanings of the
 children. -/
-def logicAlgebra : Algebra Mask Expr Val S B GF r (logic.{max u v l} El) where
+def logicAlgebra : Algebra S A B GF r (logic.{max u v} El) where
   run o _ vs := match o with
     | .fact φ => iprop(⌜φ⌝)
     | .sep => iprop(vs .left ∗ vs .right)
@@ -92,18 +90,17 @@ def logicAlgebra : Algebra Mask Expr Val S B GF r (logic.{max u v l} El) where
 
 /-- The connectives are installed at the level `L`: `logic El` is in the signature, with
 `logicAlgebra`. The binder codes are found from the level. -/
-class Connectives (L : Level Mask Expr Val S B GF r) {Code : outParam (Type (max u v l))}
-    (El : outParam (Type (max u v l) → Code → Type (max u v l)))
-    extends FragmentIn (logic.{max u v l} El) S where
+class Connectives (L : Level S A B GF r) {Code : outParam (Type (max u v))}
+    (El : outParam (Type (max u v) → Code → Type (max u v)))
+    extends FragmentIn (logic.{max u v} El) S where
   /-- The algebra of the connectives is installed at the level. -/
-  installed : AlgebraIn L (logicAlgebra (Mask := Mask) (Expr := Expr) (Val := Val) (B := B)
-    (GF := GF) (r := r) (S := S) El)
+  installed : AlgebraIn L (logicAlgebra (A := A) (B := B) (GF := GF) (r := r) (S := S) El)
 
 attribute [instance] Connectives.installed
 
 /-! ## The constructors -/
 
-variable {El} {L : Level Mask Expr Val S B GF r} [Connectives L El]
+variable {El} {L : Level S A B GF r} [Connectives L El]
 
 open Formula.Notation
 

@@ -63,15 +63,14 @@ import NoStepIndex.ProgramLogic.Knowledge.Replacement
 -- The combination: what is known is stored at the rank it speaks of; claims in the tower
 import NoStepIndex.Model.Combined.Support
 import NoStepIndex.ProgramLogic.Combined.AtLevel
--- The formula language: fragments, formulas and levels, codes, the connectives, binder codes,
--- invariants and their handles, the level above
-import NoStepIndex.ProgramLogic.Formula.Syntax
-import NoStepIndex.ProgramLogic.Formula.Formula
-import NoStepIndex.ProgramLogic.Formula.Code
-import NoStepIndex.ProgramLogic.Formula.Logic
-import NoStepIndex.ProgramLogic.Formula.Binders
-import NoStepIndex.ProgramLogic.Formula.Invariants
-import NoStepIndex.ProgramLogic.Formula.Import
+-- The formula language: fragments, formulas and levels, judgments and theories, codes, the
+-- connectives, binder codes, invariants and their handles
+import NoStepIndex.Model.Formula.Syntax
+import NoStepIndex.Model.Formula.Theory
+import NoStepIndex.Model.Formula.Code
+import NoStepIndex.Model.Formula.Logic
+import NoStepIndex.Model.Formula.Binders
+import NoStepIndex.Model.Formula.Invariants
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy
 import NoStepIndex.HeapLang.Basic
 import NoStepIndex.HeapLang.Laws
@@ -83,7 +82,7 @@ import NoStepIndex.HeapLang.Adequacy
 
 /-! # The theory
 
-Every module of `Model/`, `ProgramLogic/` and `HeapLang/`, in the order of
+The modules of `Model/`, `ProgramLogic/` and `HeapLang/`, in the order of
 `docs/two-foundations.md`: the base, which uses neither foundation; stratification (§2);
 consistent knowledge (§3); their combination (§4); the formula language above it (§5); and the
 instance, HeapLang. Each of the first five groups holds the modules that use its foundation, as

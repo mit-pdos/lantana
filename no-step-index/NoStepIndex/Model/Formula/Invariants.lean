@@ -1,4 +1,5 @@
-import NoStepIndex.ProgramLogic.Formula.Code
+import NoStepIndex.Model.Formula.Code
+import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Invariants of formulas, and the fragment of their handles
 
@@ -17,15 +18,12 @@ noncomputable section
 namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
-open Iris.ProgramLogic Iris.ProgramLogic.Language
 
-universe u v l x
+universe u v x
 
 section Invariant
-variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] [InvIn GF (Form Mask Expr Val S)]
-  {r : I}
+variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
+  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)] {r : I}
 
 open Formula.Notation
 
@@ -34,22 +32,22 @@ variable {N : Name → Prop} {E : NSet (IName I)}
 /-! ## The invariant of a formula -/
 
 section Formula
-variable (L : Level Mask Expr Val S B GF r)
+variable (L : Level S A B GF r)
 
 /-- Open the invariant of a formula at every level of its rank and every knowledge `G`: the body is
 the reading of the formula at `G`. -/
 theorem Level.inv_acc (p : Fm) (G : Know) (hE : NSet.Subset (nspace r N) E) :
-    invAt N r p ⊢ fupd L.domain (L.claims.dec G) E (NSet.diff E (nspace r N))
+    invAt N r p ⊢ fupd L.domain (L.dec G) E (NSet.diff E (nspace r N))
       iprop(L.eval G p ∗
-        (L.eval G p -∗ fupd L.domain (L.claims.dec G) (NSet.diff E (nspace r N)) E emp)) :=
+        (L.eval G p -∗ fupd L.domain (L.dec G) (NSet.diff E (nspace r N)) E emp)) :=
   L.interp_self G p ▸ invAt_acc p (nspace_subset_below (Rank.lt_succ r)) hE
 
 theorem Level.inv_alloc_self (p : Fm) (G : Know) (hN : NSet.Infinite N) :
-    (invAt N r p -∗ L.eval G p) ⊢ fupd L.domain (L.claims.dec G) E E (invAt N r p) :=
+    (invAt N r p -∗ L.eval G p) ⊢ fupd L.domain (L.dec G) E E (invAt N r p) :=
   L.interp_self G p ▸ invAt_alloc_self p hN (nspace_subset_below (Rank.lt_succ r))
 
 theorem Level.inv_alloc (p : Fm) (G : Know) (hN : NSet.Infinite N) :
-    L.eval G p ⊢ fupd L.domain (L.claims.dec G) E E (invAt N r p) :=
+    L.eval G p ⊢ fupd L.domain (L.dec G) E E (invAt N r p) :=
   L.interp_self G p ▸ invAt_alloc p hN (nspace_subset_below (Rank.lt_succ r))
 
 end Formula
@@ -57,7 +55,7 @@ end Formula
 /-! ## The invariant of a code -/
 
 namespace Encoded
-variable {L : Level Mask Expr Val S B GF r} (p : Encoded L)
+variable {L : Level S A B GF r} (p : Encoded L)
 
 /-- The handle of the invariant of the code `p` in the namespace `N`. -/
 abbrev handle (N : Name → Prop) : IProp I B GF := invAt N r p.form
@@ -65,17 +63,17 @@ abbrev handle (N : Name → Prop) : IProp I B GF := invAt N r p.form
 /-- Open the invariant of a code at every knowledge `G`: the body is the meaning of the code at `G`.
 -/
 theorem handle_acc (G : Know) (hE : NSet.Subset (nspace r N) E) :
-    p.handle N ⊢ fupd L.domain (L.claims.dec G) E (NSet.diff E (nspace r N))
+    p.handle N ⊢ fupd L.domain (L.dec G) E (NSet.diff E (nspace r N))
       iprop(p.pred G ∗
-        (p.pred G -∗ fupd L.domain (L.claims.dec G) (NSet.diff E (nspace r N)) E emp)) :=
+        (p.pred G -∗ fupd L.domain (L.dec G) (NSet.diff E (nspace r N)) E emp)) :=
   p.read G ▸ L.inv_acc p.form G hE
 
 theorem handle_alloc (G : Know) (hN : NSet.Infinite N) :
-    p.pred G ⊢ fupd L.domain (L.claims.dec G) E E (p.handle N) :=
+    p.pred G ⊢ fupd L.domain (L.dec G) E E (p.handle N) :=
   p.read G ▸ L.inv_alloc p.form G hN
 
 theorem handle_alloc_self (G : Know) (hN : NSet.Infinite N) :
-    (p.handle N -∗ p.pred G) ⊢ fupd L.domain (L.claims.dec G) E E (p.handle N) :=
+    (p.handle N -∗ p.pred G) ⊢ fupd L.domain (L.dec G) E E (p.handle N) :=
   p.read G ▸ L.inv_alloc_self p.form G hN
 
 /-- The handle of the native code of `P` is the invariant with body `P`, at the same rank. -/
@@ -94,28 +92,26 @@ section Handles
 
 /-- The algebra of the handles at the rank `r`: the node of `N` is the handle of the invariant of
 the formula of its child in `N`; the meaning of the child is ignored. -/
-def handlesAlgebra : Algebra Mask Expr Val S B GF r handles.{max u v l} where
+def handlesAlgebra : Algebra S A B GF r handles.{max u v} where
   run N kids _ := invAt N.down r (kids ⟨⟩)
   fits _ _ _ _ := HasRank.fits
 
 /-- The handles are installed at the level `L`: `handles` is in the signature, with
 `handlesAlgebra`. -/
-class Handles (L : Level Mask Expr Val S B GF r) extends FragmentIn handles.{max u v l} S where
+class Handles (L : Level S A B GF r) extends FragmentIn handles.{max u v} S where
   /-- The algebra of the handles is installed at the level. -/
-  installed : AlgebraIn L (handlesAlgebra (Mask := Mask) (Expr := Expr) (Val := Val) (B := B)
-    (GF := GF) (r := r) (S := S))
+  installed : AlgebraIn L (handlesAlgebra (A := A) (B := B) (GF := GF) (r := r) (S := S))
 
 attribute [instance] Handles.installed
 
-variable {L : Level Mask Expr Val S B GF r} [Handles L]
+variable {L : Level S A B GF r} [Handles L]
 
 /-- The code of the handle of the invariant of `p` in `N`, whose meaning is the handle at every
 knowledge. -/
 def Encoded.inv (p : Encoded L) (N : Name → Prop) : Encoded L :=
   Encoded.node handlesAlgebra ⟨N⟩ fun _ => p
 
-@[simp] theorem Encoded.inv_pred (p : Encoded L) (N : Name → Prop)
-    (G : Claim Mask Expr Val S (Carrier B GF r) → IProp I B GF) :
+@[simp] theorem Encoded.inv_pred (p : Encoded L) (N : Name → Prop) (G : Know) :
     (p.inv N).pred G = p.handle N :=
   rfl
 
