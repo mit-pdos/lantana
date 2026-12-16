@@ -364,8 +364,8 @@ theorem witFuels_decr [OWitGS_gen G] (k : OblId) (ℓ : Layer) (α : Fuel)
   iexists μ'
   iexact Hβ
 
-/-- The user variant and the ghost variant agree given that `k` exists. -/
-theorem oblVariant_eq (k : OblId) (P R : PROP) :
+/-- The ghost variant, with the existence of `k`, gives the user variant. -/
+theorem oblVariant_of_variant (k : OblId) (P R : PROP) :
     OSat.elem k ∗ OSat.variant k (Qp.half (Qp.half 1)) P R ⊢@{PROP} oblVariant k P R := by
   unfold oblVariant oblAssigned oblDischarged
   iintro ⟨#He, H⟩
@@ -377,7 +377,8 @@ theorem oblVariant_eq (k : OblId) (P R : PROP) :
     iframe Hd HR
     iexact He
 
-theorem oblVariant_eq' (k : OblId) (P R : PROP) :
+/-- The user variant gives the ghost variant. -/
+theorem variant_of_oblVariant (k : OblId) (P R : PROP) :
     oblVariant k P R ⊢@{PROP} OSat.variant k (Qp.half (Qp.half 1)) P R := by
   unfold oblVariant oblAssigned oblDischarged
   iintro (⟨⟨-, Ha⟩, HP⟩ | ⟨⟨-, Hd⟩, HR⟩)
@@ -436,12 +437,12 @@ theorem oblInv_acc (E : CoPset) (N : Namespace) (k : OblId)
   imod OSat.oinv_acc E N k _ P R hN $$ I with ⟨HV, Hclose⟩
   imodintro
   isplitl [HV]
-  · iapply oblVariant_eq k P R
+  · iapply oblVariant_of_variant k P R
     iframe HV
     iexact He
   · iintro HV
     iapply Hclose
-    iapply oblVariant_eq' k P R $$ HV
+    iapply variant_of_oblVariant k P R $$ HV
 
 end OPreds
 

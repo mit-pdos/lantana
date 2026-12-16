@@ -9,7 +9,7 @@ public import Lantana.BaseLogic.Obligation
 
 /-! # The model history
 
-An append-only list of events `(n, Ω)` (physical step index, obligation map), owned
+An append-only list of events `(n, Ω)` (position in the trace, obligation map), owned
 authoritatively by the model interpretation, so that users can take persistent snapshots
 `eventObl i e k o` ("at event `i`, obligation `k` was `o`") and compare snapshots across time
 through the order `Obligations.le`. Every model round appends an event
@@ -23,7 +23,7 @@ namespace Lantana.Model
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 
-/-- An event of the model history: a physical step index and an obligation map. -/
+/-- An event of the model history: a position in the trace and an obligation map. -/
 abbrev MEvent := Nat × Obligations
 
 /-- Events are ordered by index and by `Obligations.le`. -/

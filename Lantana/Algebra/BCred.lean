@@ -112,9 +112,7 @@ protected def op [OCM α add] (x y : BCred α) : BCred α :=
 
 variable [OCM α add]
 
-set_option hygiene false in
-/-- The operation of the monoid. -/
-local infixl:65 " +ₒ " => add
+open scoped OCM
 
 theorem raw_op_assoc (x y z : BCred α) :
     BCred.op x (BCred.op y z) = BCred.op (BCred.op x y) z := by
