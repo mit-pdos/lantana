@@ -59,7 +59,7 @@ theorem worker_pay (k : OblId) (B : OblIds) (hB : B = ∅ ∨ B = {k}) (tp : Thr
       Obl.fuels {k} (m : Measure) ∗
         (Obl.fuels B 1 ∗ ⌜B = B⌝ ∨ ⌜Cfg.Crashed (tp, σ) 0 ∧ B = ∅⌝) := by
   iintro HF
-  icases Obl.fuels_succ {k} m $$ HF with ⟨HF, HF1⟩
+  icases Obl.fuels_add m 1 {k} $$ HF with ⟨HF, HF1⟩
   iframe HF
   ileft
   rcases hB with rfl | rfl

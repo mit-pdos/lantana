@@ -1081,23 +1081,6 @@ instance Wit.layers_persistent (R : OblIds) : Persistent (Wit.layers (PROP := PR
   infer_instance
 
 omit [DecGS PROP K] in
-/-- `m + 1` units of fuel are `m` units and one unit. -/
-theorem Obl.fuels_succ (G : OblIds) (m : Nat) :
-    Obl.fuels (PROP := PROP) G ((m + 1 : Nat) : Measure) ⊢
-      Obl.fuels G (m : Measure) ∗ Obl.fuels G 1 := by
-  unfold Obl.fuels
-  refine (BigSepS.bigSepS_mono fun _ => ?_).trans BigSepS.bigSepS_sep.mp
-  iintro ⟨%ℓ, H⟩
-  ihave H := (Obl.fuel_eq_of_rep _ (ℓ := ℓ) (μ₂ := (m : Measure) + 1)
-    (by rw [Measure.rep_nat_add, Measure.rep_add]; rfl)).mp $$ H
-  icases (Obl.fuel_add _ ℓ _ _).mp $$ H with ⟨H1, H2⟩
-  isplitl [H1]
-  · iexists ℓ
-    iexact H1
-  · iexists ℓ
-    iexact H2
-
-omit [DecGS PROP K] in
 /-- The credits of `m` steps and of one more step are the credits of `m + 1` steps. -/
 theorem Wit.creds_succ (R : OblIds) (m : Nat) :
     ([∗set] r ∈ R, Wit.cred (PROP := PROP) r (m : Fuel) ∨ Obl.discharged r) ∗ Wit.creds R ⊢
@@ -1143,7 +1126,7 @@ private theorem pure_step_simple_aux (G R : OblIds) (X : PROP) (m : Nat) :
     rw [show m + 1 + 1 = (m + 1) + 1 from rfl]
     simp only [Nat.repeat] at IH ⊢
     iintro ⟨HG, HF, #HR, H⟩
-    icases Obl.fuels_succ G (m + 1) $$ HF with ⟨HF, HF1⟩
+    icases Obl.fuels_add (m + 1) 1 G $$ HF with ⟨HF, HF1⟩
     imodintro
     iexists G
     iframe HG HF1

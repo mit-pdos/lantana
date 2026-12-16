@@ -136,7 +136,7 @@ theorem init (a b : Nat) :
   iintro -
   imodintro
   rw [OblIds.insert_empty k₁, OblIds.insert_empty k₂]
-  icases Obl.fuels_succ {k₂} (b + 1) $$ [F2] with ⟨F2, L2⟩
+  icases Obl.fuels_add (b + 1) 1 {k₂} $$ [F2] with ⟨F2, L2⟩
   · iapply Obl.fuels_init {k₂} _ ((groupS (GF := GF)).layer (.done 2))
     iapply BigSepS.bigSepS_singleton.mpr
     iexact F2

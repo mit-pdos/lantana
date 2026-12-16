@@ -209,7 +209,7 @@ theorem step (m : Nat) :
   iintro %es' %e₂ %σ₂ %efs %hstep
   rcases primStep_iff.mp hstep with _ | _
   simp only [cost]
-  icases Obl.fuels_succ G (m + 1) $$ HF with ⟨HF, HF1⟩
+  icases Obl.fuels_add (m + 1) 1 G $$ HF with ⟨HF, HF1⟩
   imod Fair.counts_none (Idx := Empty) with Hc
   imodintro
   iexists G, G
@@ -268,7 +268,7 @@ theorem finish : Φ () ⊢ lWP (Exp.work 0) @ i; E {{ Φ }} := by
   iintro %es' %e₂ %σ₂ %efs %hstep
   rcases primStep_iff.mp hstep with _ | _
   simp only [cost]
-  icases Obl.fuels_succ G 0 $$ HF with ⟨HF, HF1⟩
+  icases Obl.fuels_add 0 1 G $$ HF with ⟨HF, HF1⟩
   imod Fair.counts_none (Idx := Empty) with Hc
   imodintro
   iexists G, G
