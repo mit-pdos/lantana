@@ -19,10 +19,10 @@ which its own check reads. The comments are those of the Lean files of `Lantana/
 (b) Names, in `README.md` and the documents. A backquoted span that is an identifier, or that
     starts with one followed by arguments (`HasRank P r`, `Obl.*`), cites that identifier when it
     contains `_` or `.` or both a lowercase and an uppercase letter; one-word spans in one case
-    (`inv`, `GF`, `PROP`) are not read, nor a projection of a one-letter variable (`x.1`,
-    `C.iface`), a hypothesis (`hX`), a placeholder (`Foo`, `isFoo`), a fragment (`_gen`), a file
-    name, or a cell of a table column headed by another development (FOREIGN_COLUMNS: the paper,
-    Rocq). The identifier names a declaration, a namespace or a module when its components are
+    (`inv`, `GF`, `LEAN_NUM_THREADS`) are not read, nor a projection of a one-letter variable
+    (`x.1`, `C.iface`), a hypothesis (`hX`), a placeholder (`Foo`, `isFoo`), a fragment (`_gen`),
+    a file name, or a cell of a table column headed by another development (FOREIGN_COLUMNS: the
+    paper, Rocq). The identifier names a declaration, a namespace or a module when its components are
     the last ones of such a name, or it is a syntax keyword (a tactic, a notation) or a sort.
     The names are those of the built tree: the declarations of `Lantana`, its tests and
     Iris-Lean (`scripts/naming/Dump.lean`, as `scripts/naming/lint.sh` runs it), those of
@@ -60,9 +60,9 @@ ALLOW = ROOT / "scripts" / "citations-allow.txt"
 IDENT = re.compile(r"[^\W\d][\w'!?₀-₉]*(?:\.(?:[^\W\d][\w'!?₀-₉]*|\d+))*")
 # Spans that are no citation: a file name; a subscripted letter of mathematics (`C_R`); a
 # projection of a one-letter variable (`x.1`, `C.iface`); a fragment of names (`_gen`); a
-# hypothesis (`hX`); a placeholder (`Foo`, `isFoo`).
+# hypothesis (`hX`); a placeholder (`Foo`, `isFoo`); a word in capitals (`LEAN_NUM_THREADS`).
 NOT_CITATION = re.compile(r"\.(?:lean|v|md|py|sh|toml|json|txt)$|^[^\W\d_]'?_[^\W_]{1,2}$"
-                          r"|^[^\W\d_][\d']*\.|^_|^h[A-Z][\w']*$|[Ff]oo")
+                          r"|^[^\W\d_][\d']*\.|^_|^h[A-Z][\w']*$|[Ff]oo|^[A-Z][A-Z\d_]*$")
 # The header cells of the table columns that hold the names of another development.
 FOREIGN_COLUMNS = re.compile(r"^(?:paper|rocq|rocq name|iris|in the paper|in rocq)$", re.I)
 SORTS = {"Prop", "Type", "Sort"}

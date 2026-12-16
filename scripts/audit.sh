@@ -12,7 +12,8 @@ root=${1:-$(dirname "$0")/..}
 # The tactic `admit`, not the English word in a comment: at the start of a line or after `by`,
 # `;`, `(`, `·` or `<;>`.
 admit='(^|\bby|[;(·>])\s*admit\b'
-pat='\bsorry\b|'"$admit"'|^\s*axiom\b|\bnative_decide\b|set_option\s+debug\.skipKernelTC|set_option\s+maxHeartbeats\s+0\b'
+pat='\bsorry\b|'"$admit"'|^\s*axiom\b|\bnative_decide\b'
+pat+='|set_option\s+debug\.skipKernelTC|set_option\s+maxHeartbeats\s+0\b'
 hits=$(grep -rnE --include='*.lean' --exclude-dir=.lake "$pat" "$root/Lantana" \
   "$root/Lantana.lean" "$root/LantanaTest" "$root/LantanaTest.lean" \
   "$root/no-step-index/NoStepIndex" "$root/no-step-index/NoStepIndex.lean" || true)
