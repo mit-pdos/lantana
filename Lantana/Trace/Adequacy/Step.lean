@@ -334,8 +334,8 @@ theorem modelInterp_obligationsThreadActive [Crash Expr State Event Val] {tp : T
   icases Th.done_modelInterp_not_owner o h a Ω W FW n tp.length _ $$ [$Hd $HM] with %hno
   exact (hno k fu hk).elim
 
-/-- A stutter moves the model to the next step index. -/
-theorem modelInterp_step_idx (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
+/-- A stutter moves the model to the next position. -/
+theorem modelInterp_step_pos (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
     modelInterp (PROP := PROP) h a Ω W FW n tc crashed ⊢
       |==> modelInterp (h ++ [(n + 1, Ω)]) (a + 1) Ω W FW (n + 1) tc crashed := by

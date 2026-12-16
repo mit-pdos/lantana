@@ -344,7 +344,7 @@ theorem run_step_done {h : List (HistEntry Expr State Event)} {n : Nat} {σ : St
   have hLb' := owitInvLb_step_inactive_turn hcnt hna hact hLb
   have hdrop := obligationsDrop_inactive hcnt hna hact
   imod historyTInterp_stutter h n σ tp $$ HH with HH
-  imod modelInterp_step_idx g v Ω W FW n tp.length _ $$ HM with HM
+  imod modelInterp_step_pos g v Ω W FW n tp.length _ $$ HM with HM
   imodintro
   unfold runStepPost
   iexists σ, tp, [], Ψ, g ++ [(n + 1, Ω)], v + 1, Ω, W, FW
