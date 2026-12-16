@@ -121,8 +121,8 @@ def Fair.fuels (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) : PRO
 
 /-! ### Unfolding
 
-Private: the predicates are unfolded only here and in `Lantana.ProgramLogic.Ranks.OblForest`,
-which unfolds each to find its rank. -/
+Private: the predicates are unfolded only here and in `Lantana.ProgramLogic.Ranks`, which
+unfolds each to find its rank. -/
 
 private theorem Par.kids_unfold : Par.kids (PROP := PROP) = Model.OPreds.parKids := by
   funext p K; exact Par.kids.eq_1 p K
