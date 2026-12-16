@@ -3,19 +3,22 @@ import NoStepIndex.Model.Formula.Code
 
 /-! # Stored masked updates: a library of claims
 
-A library of claims over the formula layer; it reaches no language. A stored update is the claim
-of a masked update between two mask codes, with a postcondition: the fragment `updates M`, whose
-operation is the pair of codes (`UpdateMasks`) and whose one child is the postcondition. Its
-judgment (`updatesJudgment L masks`) reads the codes by the mask map `masks`: a stored update is
-valid at a knowledge `G` when the masked update at the decoder at `G` gives the reading of the
-postcondition at `G`. The judgment does not use its injection, and every installation of it is
-supported (`updatesJudgment_supported`). Where it is installed (`Updates T masks`), the code of a
-stored update (`Encoded.storedUpdate E₁ E₂ P`) means the knowledge at its claim
-(`Claim.storedUpdate`); the code is known when the masked update holds at every global knowledge
-(`Theory.storedUpdate_intro`), and a known one runs at what is known, by consistency
-(`Theory.storedUpdate_elim`). A known key gives the known stored update of its code at equal masks
-(`Theory.storedUpdate_of_known`). At a global knowledge the claim does not give the masked update
-(`Examples/Model/Formula/UpdateBoundary.lean`). See `docs/two-foundations.md` §5.
+A library of claims over the formula layer; it reaches no language. A stored update is the claim of
+a masked update between two mask codes, with a postcondition: the fragment `updates M`, whose
+operation is the pair of codes (`UpdateMasks`) and whose one child is the postcondition. The codes
+are in the universe of the carrier, which holds the masks of a rank (`MaskAt`) when the ranks are in
+the larger universe. Its judgment (`updatesJudgment L masks`) reads the codes by the mask map
+`masks`: a stored update is valid at a knowledge `G` when the masked update at the decoder at `G`
+gives the reading of the postcondition at `G`. The judgment does not use its injection, and every
+installation of it is supported (`updatesJudgment_supported`). Where it is installed
+(`Updates T masks`), the code of a stored update (`Encoded.storedUpdate E₁ E₂ P`) means the
+knowledge at its claim (`Claim.storedUpdate`); the code is known when the masked update holds at
+every global knowledge (`Theory.storedUpdate_intro`), and a known one runs at what is known, by
+consistency (`Theory.storedUpdate_elim`), and at every global knowledge
+(`Theory.Global.storedUpdate_le_valid`). A known key gives the known stored update of its code at
+equal masks (`Theory.storedUpdate_of_known`). The claim at a global knowledge does not give the
+masked update there (`Examples/Model/Formula/UpdateBoundary.lean`). See `docs/two-foundations.md`
+§5.
 
 ## Main statements
 
@@ -122,17 +125,6 @@ theorem Theory.storedUpdate_intro {R : IProp I B GF} {E₁ E₂ : M} {P : Encode
   refine T.known_intro fun G hG => ?_
   rw [T.valid_storedUpdate masks, P.read]
   exact h G hG
-
-/-- Introduction with the recursive hypothesis: the stored update at the global knowledge may be
-assumed. -/
-theorem Theory.storedUpdate_fix {R : IProp I B GF} {E₁ E₂ : M} {P : Encoded L}
-    (h : ∀ G, T.Global G → (R ⊢ (Encoded.storedUpdate E₁ E₂ P).pred G) →
-      R ⊢ fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) (P.pred G)) :
-    R ⊢ (Encoded.storedUpdate E₁ E₂ P).pred T.known := by
-  rw [Encoded.storedUpdate_pred]
-  refine T.known_fix fun G hG hR => ?_
-  rw [T.valid_storedUpdate masks, P.read]
-  exact h G hG hR
 
 /-- Elimination: a known stored update runs at what is known, from its initial mask to its final
 mask, with the meaning of its postcondition at what is known. -/

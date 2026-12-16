@@ -11,12 +11,13 @@ proof (`holdsJudgment_supported`), and the introduction and elimination lemmas (
 nothing in the shared reader changes. Up to its operation and position, a claim that a formula
 holds is knowledge indexed by a formula.
 
-The assembly has two claim slots, the stored updates and the claims that a formula hold, at the
-rank `0` of the ordinals. It writes the slot type, the table of judgments, the installations
-`⟨slot, rfl⟩` and the support instance by cases on the slot. A lemma proved once over every theory
-where the stored updates are installed (`storedUpdate_seq`) is used at this assembly and at the
-assembly of the stored updates alone (`Examples/Model/Formula/UpdateAssembly.lean`), and the claims
-of the two libraries nest in both directions. -/
+The assembly has two claim slots, the stored updates and the claims that a formula holds, at the
+rank `0` of the ordinals. It writes the slot type, the table of judgments, the slots of the
+fragments `⟨slot, rfl⟩`, the installations `⟨⟨rfl⟩⟩` and the support instance by cases on the slot.
+A lemma proved once over every theory where the stored updates are installed (`storedUpdate_seq`) is
+used at this assembly and at the assembly of the stored updates alone
+(`Examples/Model/Formula/UpdateAssembly.lean`), and the claims of the two libraries nest in both
+directions. -/
 
 noncomputable section
 
@@ -171,11 +172,6 @@ variable {L}
 
 /-- Rank inference sees through the decoder at what is known. -/
 example : DecBelow (L.dec (theory L).known) (Rank.succ 0) := inferInstance
-
-/-- What is known in this theory carries into every global knowledge. -/
-example (k : Claim nodes asks (Carrier Unit GF 0)) (G) (hG : (theory L).Global G) :
-    (theory L).known k ⊢ G k :=
-  hG.known_le k
 
 /-- The lemma over every theory with the stored updates, at this assembly; a stored update of a
 stored update of a claim that `p` holds gives `p` at what is known. -/

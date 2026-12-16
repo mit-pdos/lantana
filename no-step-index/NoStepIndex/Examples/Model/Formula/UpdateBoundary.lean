@@ -10,13 +10,14 @@ where every claim is `True` is global, and there the stored update of `False` at
 would be a masked update to `False` from nothing, which `fupd_soundness` refutes
 (`not_storedUpdate_elim_global`).
 
-The masks of a stored update are read in order. Of two masks `F ⊆ E`, the stored update `up F E`
-of `True` goes from `F` to `E`, and `down F E` goes from `E` to `F` with a postcondition that asks
-`up F E`. The enabled tokens of `E ∖ F` give the known `up F E`, which joins them to the mask
-(`ownE_known_up`); nothing gives the known `down F E`, which splits them off and gives the known
-`up F E` in their place (`known_down`); at what is known the two run in turn from `E` back to `E`
-(`known_down_run`). The two laws of the tokens of a mask that the tests use are proved here
-from the definition of the masked update (`ownE_fupd_join`, `fupd_split`). -/
+The masks of a stored update are read in order, and a test fails if one is swapped or dropped. Of
+two masks read as `F ⊆ E`, the stored update `up F E` of `True` goes from `F` to `E`, and
+`down F E` goes from `E` to `F` with a postcondition that asks `up F E`. The enabled tokens of
+`E ∖ F` give the known `up F E`, which joins them to the mask (`ownE_known_up`); `emp` gives the
+known `down F E`, which splits them off the mask and gives the known `up F E` in their place
+(`known_down`); at what is known the two run in turn, from `E` to `F` and back to `E`
+(`known_down_run`). The two laws of the tokens of a mask that the tests use are proved here from
+the definition of the masked update (`ownE_fupd_join`, `fupd_split`). -/
 
 noncomputable section
 

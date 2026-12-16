@@ -5,13 +5,17 @@ import NoStepIndex.Examples.Model.Ghost.OneShot
 /-! # An assembly of stored updates alone
 
 Tests of `Model/Formula/Update.lean` at an assembly with one claim slot, the stored updates, and
-no program. The world is the tower over the naturals with the one-shot cell, its labels the
+no program. The world is the tower over the naturals with the one-shot cell; its labels are the
 formulas whose nodes are the handles of invariants and whose asks are the stored updates over the
-masks of the rank `0`, each read as itself. A client writes the signatures, the theory, the
-installation `⟨(), rfl, ⟨rfl⟩⟩` and the support instance; the dispatch law holds by `rfl`, and rank
-inference sees through the decoder at what is known. A stored update is allocated from a real
-resource: from the pending token, the update that allocates an invariant holding the token is
-known, and at what is known it runs, the invariant is opened and the token is shot. -/
+masks of the rank `0`, each read as itself. A client writes the signatures, the slot of the
+fragment `⟨(), rfl⟩`, the theory, the installation `⟨⟨rfl⟩⟩` and the support instance; the dispatch
+law holds by `rfl`, and rank inference sees through the decoder at what is known. The tests hold at
+every level where the handles are installed, and the ground level is one.
+
+A stored update is allocated from a real resource: from the pending token, the stored update that
+allocates an invariant holding the token is known (`allocCell_known`), and at what is known it
+runs, the invariant is opened and the token is shot (`allocCell_run`). A known stored update also
+runs at every global knowledge, which gives the consequence of stored updates. -/
 
 noncomputable section
 
@@ -115,6 +119,17 @@ theorem allocCell_run (hN : NSet.Infinite N) :
   · iright; iexact Hs
   imodintro
   iexact Hs
+
+/-- Consequence, by the known stored update at every global knowledge: a known stored update and a
+resource give the known stored update of a postcondition that follows from theirs. -/
+example {R : UProp} {E₁ E₂ E₃ : Mask} {P Q : Encoded L}
+    (h : ∀ G, (theory L).Global G →
+      R ∗ P.pred G ⊢ fupd L.domain (L.dec G) (masks.read E₂) (masks.read E₃) (Q.pred G)) :
+    R ∗ (Encoded.storedUpdate E₁ E₂ P).pred (theory L).known ⊢
+      (Encoded.storedUpdate E₁ E₃ Q).pred (theory L).known :=
+  (theory L).storedUpdate_intro masks fun G hG =>
+    (sep_mono_right (hG.storedUpdate_le_valid masks E₁ E₂ P)).trans <|
+      fupd_frame_left.trans (fupd_elim (h G hG))
 
 /-! ## A level -/
 
