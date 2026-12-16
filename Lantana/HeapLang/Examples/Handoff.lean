@@ -241,21 +241,12 @@ theorem send_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (f a : Val) (
   iintro %Φ !> ⟨HT, HG, HF, HK, %hK, HFK, Hb, Htask, #Hh⟩ HΦ
   ihave HF := Obl.fuels_init G 20 0 $$ HF
   unfold send
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
+  lwp_pures
   icases Obl.fuels_add 1 12 G $$ HF with ⟨HF1, -⟩
   unfold isHandoff
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := handoffInv rt b γ.γd ℓ)
     (fun _ _ => CoPset.mem_full) $$ Hh
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
   unfold handoffInv
   icases Hinv with ⟨%g, (⟨Hb0, Gv, Kg, #Wg⟩ | ⟨%f', %a', %K'', Hb0, -⟩ | ⟨%f', %a', Hb0, -⟩)⟩
@@ -331,14 +322,13 @@ theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId
   lwp_coind as IH generalizing %g
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold receive
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(!#b) HT
   icases Obl.fuels_add 1 8 _ $$ HF with ⟨HF1, HF⟩
   unfold isHandoff
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := handoffInv rt b γ.γd ℓ)
     (fun _ _ => CoPset.mem_full) $$ Hh
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
   unfold handoffInv
   icases Hinv with
@@ -372,17 +362,9 @@ theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId
     · intro z
       simp
     icases (Obl.fuel_add g' _ _ _).mp $$ Fg' with ⟨F3, F10⟩
-    ihave F3 : Obl.fuels {g'} 3 $$ [F3]
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists _
-      iexact F3
+    ihave F3 := Obl.fuels_singleton g' _ _ $$ F3
     unfold vNone
-    lwp_step HT HG F3
-    lwp_step HT HG F3
-    lwp_expr_simp
-    lwp_step HT HG F3
-    lwp_expr_simp
+    lwp_pures
     iapply IH $$ %g' HT HK HG [F10] Ag' Gv HΦ
     iapply BigSepS.bigSepS_singleton.mpr
     iexact F10
@@ -423,19 +405,9 @@ theorem receive_spec : ∃ μ : Measure, ∀ (i : ThreadId) (b : Loc) (g : OblId
     · intro z
       simp at hcg ⊢
       grind
-    ihave F10 : Obl.fuels {c} 10 $$ [F10]
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists _
-      iexact F10
+    ihave F10 := Obl.fuels_singleton c _ _ $$ F10
     unfold vSome
-    lwp_step HT HG F10
-    lwp_step HT HG F10
-    lwp_step HT HG F10
-    lwp_expr_simp
-    lwp_step HT HG F10
-    lwp_step HT HG F10
-    lwp_expr_simp
+    lwp_pures
     iapply lwp_mupd
     imod Task
     iunfold Task.taskAt at Task

@@ -47,8 +47,7 @@ theorem writer_spec (B : F.Budgeted) (L : Layer) (i : ThreadId) (k kl : OblId) (
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hk, Hkl, Htk, HFl, #Hflag⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold writer xVal
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Flag.set) #xLoc) HT
   gas_unit HB : Flag.Budgeted.setDepth
   iapply B.set_thread_spec L i xLoc {k, kl} k ℓ _ $$ [HT HK HG HB Hk Htk]
@@ -67,9 +66,7 @@ theorem writer_spec (B : F.Budgeted) (L : Layer) (i : ThreadId) (k kl : OblId) (
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HGas := Budget.gas_subset _ _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HGas
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)
@@ -77,7 +74,6 @@ theorem writer_spec (B : F.Budgeted) (L : Layer) (i : ThreadId) (k kl : OblId) (
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -96,8 +92,7 @@ theorem reader_spec (B : F.Budgeted) (L : Layer) (i : ThreadId) (k kl : OblId) (
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, Hkl, HFl, #Hflag⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold reader xVal
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Flag.wait) #xLoc) HT
   gas_unit HB : Flag.Budgeted.waitDepth
   iapply B.wait_spec L i xLoc {kl} k ℓ h _ $$ [HT HG HB]
@@ -107,16 +102,13 @@ theorem reader_spec (B : F.Budgeted) (L : Layer) (i : ThreadId) (k kl : OblId) (
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold v1
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -211,21 +203,19 @@ theorem pre (B : F.Budgeted) :
       · ipureintro
         exact hne
       · iexact Hflag
-    iintro ⟨-, Hd⟩
-    unfold lwp.liftTerm
-    icases Hd with ⟨Hd, -⟩
-    iframe Hd
-    ipureintro
-    rfl
+    iintro ⟨-, Hd, -⟩
+    isplitl
+    · iexact Hd
+    · ipureintro
+      rfl
   · iapply reader_spec B 2 1 k kl₂ flagLayer (by layer_lt) $$ [HT1 HA1 HG1 HB1 Fkl₂ Hkl₂ HF₂]
     · iframe
       iexact Hflag
-    iintro ⟨-, Hd⟩
-    unfold lwp.liftTerm
-    icases Hd with ⟨Hd, -⟩
-    iframe Hd
-    ipureintro
-    rfl
+    iintro ⟨-, Hd, -⟩
+    isplitl
+    · iexact Hd
+    · ipureintro
+      rfl
 
 end Specs
 

@@ -98,9 +98,7 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkl, Hkc, HFl, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
-  gas_step
-  lwp_expr_simp
-  gas_step
+  gas_pures
   lwp_bind hl(allocn(#1, v(none()))) HT
   gas_fuel HF1
   iapply lwp_alloc (C := _) (G := {kl, kc}) (R := ∅) $$ [HT HG HF1]
@@ -108,10 +106,7 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
     iapply stepPre_nil $$ HG HF1
   iintro %b ⟨HT, ⟨HG, -⟩, Hb, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   imod Obl.new ⊤ (.thread i) {kl, kc} {kl, kc} ℓh 1
     $$ [] HK HG with ⟨%gj, %hgj, HK, HG, Kgj, Agj, Fgj, #Wgj⟩
   · iapply Par.le_thread
@@ -143,7 +138,6 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
     imod Th.terminate ⊤ j $$ HAj HKj with #Hd
     imodintro
     iapply HΦ'
-    unfold lwp.liftTerm
     isplitl
     · iexact Hd
     · ipureintro
@@ -158,10 +152,7 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Flag.init) #()) HT
   imod Obl.new ⊤ (.thread i) {kl, kc} {kl, kc} ℓf 1
     $$ [] HK HG with ⟨%g0, %hg0, HK, HG, Kg0, Ag0, Fg0, #Wg0⟩
@@ -191,9 +182,7 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
   ihave HG := Th.carriers_congr hkc $$ HG
   ihave HK := Par.kids_congr hkc $$ HK
   ihave HGas := Budget.gas_subset _ _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HGas
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Handoff.send) #b v(&Flag.set) #x) HT
   have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp at h ⊢; simp [h])
   gas_unit HB : Handoff.Budgeted.sendDepth at 0
@@ -230,9 +219,7 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold Handoff.vUnit
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Flag.wait) #x) HT
   gas_unit HW : Flag.Budgeted.waitDepth
   iapply B.wait_spec L i x {kl} k ℓf h₂ _ $$ [HT HG HW]
@@ -242,16 +229,13 @@ theorem main_spec (B : F.Budgeted) (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold v1
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro

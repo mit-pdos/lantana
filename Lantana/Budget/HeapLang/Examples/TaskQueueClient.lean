@@ -97,29 +97,11 @@ theorem decrReentrant_putSpec (B : F.Budgeted) (ql : Val) (J : lwp.CallSpec Exp 
   have hk : k ∈ K := hK k (LawfulSet.mem_singleton.mpr rfl)
   imod Budget.enter $$ HB with HGas
   unfold decrReentrant
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  lwp_expr_simp
+  gas_pures
   by_cases hn : n ≤ 0
   · -- Set the flag.
     simp only [hn, decide_true]
-    gas_step
-    lwp_expr_simp
+    gas_pures
     gas_unit HB : Flag.Budgeted.setDepth
     iapply B.set_spec taskLayer i x G p K k ℓf C $$ [HT HG HB HK Kk Htk]
     · iframe HT HG HB HK Kk Htk Hflag
@@ -133,13 +115,7 @@ theorem decrReentrant_putSpec (B : F.Budgeted) (ql : Val) (J : lwp.CallSpec Exp 
   · -- Put the task at `n - 1`: the flag's obligation moves into the queue, and the task is
     -- stored as the floor of its judgment, proved from the coinduction hypothesis.
     simp only [hn, decide_false]
-    gas_step
-    lwp_expr_simp
-    gas_step
-    lwp_expr_simp
-    gas_step
-    gas_step
-    lwp_expr_simp
+    gas_pures
     have hn' : n.toNat = 1 + (n - 1).toNat := by omega
     rw [hn']
     icases (Budget.paid_steps_add 1 (n - 1).toNat).mp $$ Fk with ⟨Fk1, Fk⟩
@@ -248,8 +224,7 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkl, Hkc, HFl, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&TaskQueue.init) #()) HT
   gas_unit HB : TaskQueue.Budgeted.initDepth
   iapply TaskQueue.Budgeted.init_spec (taskRank F) (fun ql => taskQ (taskRank F) ql ℓq decrDepth)
@@ -258,10 +233,7 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
   · iframe
   iintro %ql %γ ⟨HT, HK, HG, #ITQ⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   imod Budget.new_gas ⊤ (.thread i) {kl, kc} {kl, kc} ℓf
     (Depth.inner [TaskQueue.Budgeted.initDepth, Flag.Budgeted.initDepth, decrDepth,
       Flag.Budgeted.waitDepth])
@@ -292,9 +264,7 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
   ihave HG := Th.carriers_congr hkc $$ HG
   ihave HK := Par.kids_congr hkc $$ HK
   ihave HGas := Budget.gas_subset _ _ (B := {kl}) (fun z hz => by simp_all) $$ HGas
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(chooseNat()) HT
   gas_fuel HF1
   iapply lwp_chooseNat (G := ({kl} : OblIds).insert g0) (R := ∅) hi $$ [HT HG HF1]
@@ -302,13 +272,7 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
     iapply stepPre_nil $$ HG HF1
   iintro %n ⟨HT, ⟨HG, -⟩⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&decrReentrant) v(&(vArg ql x n))) HT
   have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp_all)
   ihave Fk := (Budget.seed_singleton k ℓf).mpr $$ Fk
@@ -346,10 +310,7 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
   ihave HG := Th.carriers_congr hg0e $$ HG
   ihave HK := Par.kids_congr hg0e $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Flag.wait) #x) HT
   gas_unit HW : Flag.Budgeted.waitDepth
   iapply B.wait_spec L i x {kl} k ℓf h _ $$ [HT HG HW]
@@ -359,16 +320,13 @@ theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold v1
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro

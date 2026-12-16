@@ -68,8 +68,7 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, Hfs⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold writer xVal
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Flag.set) #xLoc) HT
   iapply hfs i xLoc {k, kl} k 0 _ $$ [HT HK HG Hfs Hk Htk]
   · iframe
@@ -87,9 +86,7 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HF := Obl.fuels_subset _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)
@@ -97,7 +94,6 @@ theorem writer_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -116,14 +112,9 @@ theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
   refine ⟨10 + μw, fun i k kl => ?_⟩
   iintro %Φ !> ⟨HT, HA, HK, HG, HF, Hkl, HFl, #Hflag⟩ HΦ
   icases (Obl.fuel_add _ _ _ _).mp $$ HF with ⟨HF, Hfw⟩
-  ihave HF : Obl.fuels {kl} 10 $$ [HF]
-  · unfold Obl.fuels
-    iapply BigSepS.bigSepS_singleton.mpr
-    iexists _
-    iexact HF
+  ihave HF := Obl.fuels_singleton kl _ _ $$ HF
   unfold reader xVal
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Flag.wait) #xLoc) HT
   ihave Hfw := (Obl.fuel_layer_eq kl μw Ordinals.Ordinal.one_eq_succ_zero).mp $$ Hfw
   iapply hfw i xLoc {kl} k 0 _ $$ [HT HG Hfw]
@@ -136,16 +127,13 @@ theorem reader_spec : ∃ μ : Measure, ∀ (i : ThreadId) (k kl : OblId),
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold v1
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -244,21 +232,19 @@ theorem pre :
       · ipureintro
         exact hne
       · iexact Hflag
-    iintro ⟨-, Hd⟩
-    unfold lwp.liftTerm
-    icases Hd with ⟨Hd, -⟩
-    iframe Hd
-    ipureintro
-    rfl
+    iintro ⟨-, Hd, -⟩
+    isplitl
+    · iexact Hd
+    · ipureintro
+      rfl
   · iapply hr 1 k kl₂ $$ [HT1 HA1 HG1 HB1 Fkl₂ Hkl₂ HF₂]
     · iframe
       iexact Hflag
-    iintro ⟨-, Hd⟩
-    unfold lwp.liftTerm
-    icases Hd with ⟨Hd, -⟩
-    iframe Hd
-    ipureintro
-    rfl
+    iintro ⟨-, Hd, -⟩
+    isplitl
+    · iexact Hd
+    · ipureintro
+      rfl
 
 end Specs
 

@@ -151,29 +151,11 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
   icases (Obl.fuel_add_set G _ μs (putMeasure (taskRank F))).mp $$ Fm with ⟨Fs, Fp⟩
   ihave HF := Obl.fuels_init G 100 _ $$ HF
   unfold decrReentrant
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   by_cases hn : n ≤ 0
   · -- Set the flag.
     simp only [hn, decide_true]
-    lwp_step HT HG HF
-    lwp_expr_simp
+    lwp_pures
     imod Obl.fuel_layer_mono_set (ℓ₁ := 0) (ℓ₂ := 1) G μs (Ordinals.Ordinal.zero_le _) $$ Fs
       with Fs
     iapply hs i x G p K k ℓf C $$ [HT HG Fs HK Kk Htk]
@@ -188,13 +170,7 @@ theorem decrReentrant_putSpec : ∃ μ : Measure, ∀ (ql : Val) (J : lwp.CallSp
   · -- Put the task at `n - 1`: the flag's obligation moves into the queue, and the task is
     -- stored as the floor of its judgment, proved from the coinduction hypothesis.
     simp only [hn, decide_false]
-    lwp_step HT HG HF
-    lwp_expr_simp
-    lwp_step HT HG HF
-    lwp_expr_simp
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_expr_simp
+    lwp_pures
     have hn' : n.toNat = 1 + (n - 1).toNat := by omega
     icases (Obl.fuel_add_nat k ℓf hn').mp $$ Fk with ⟨Fk1, Fk⟩
     rw [← decrReentrant.eq_def]
@@ -308,8 +284,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, Fti⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold main
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The task queue, at layer `ℓq`.
   lwp_bind hl(v(&TaskQueue.init) #()) HT
   imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μti (Ordinals.Ordinal.zero_le _) $$ Fti with Fti
@@ -320,10 +295,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     exact Ordinals.Ordinal.le_of_lt ℓq_cond
   iintro %ql %γ ⟨HT, HK, HG, #ITQ⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- A container for the flag's obligation, at the flag's layer.
   imod Obl.new ⊤ (.thread i) {kl, kc} {kl, kc} ℓf (((7 : Nat) : Measure) + (μfi + μd))
     $$ [] HK HG with ⟨%g0, %hg0, HK, HG, Kg0, Ag0, Fg0, #Wg0⟩
@@ -361,9 +333,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   ihave HF := Obl.fuels_subset _ (B := {kl}) (fun z hz => by simp_all) $$ HF
   icases Obl.fuels_add 7 90 _ $$ HF with ⟨HF7, HF⟩
   ihave HF7 := Obl.fuels_insert _ g0 ℓf _ $$ F0 HF7
-  lwp_step HT HG HF7
-  lwp_step HT HG HF7
-  lwp_expr_simp
+  lwp_pures
   -- Choose `n`.
   lwp_bind hl(chooseNat()) HT
   icases Obl.fuels_add 1 4 _ $$ HF7 with ⟨HF1, HF7⟩
@@ -372,13 +342,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     iapply stepPre_nil $$ HG HF1
   iintro %n ⟨HT, ⟨HG, -⟩⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF7
-  lwp_step HT HG HF7
-  lwp_expr_simp
-  lwp_step HT HG HF7
-  lwp_step HT HG HF7
-  lwp_expr_simp
+  lwp_pures
   -- The task, with the flag's obligation `k` and fuel `n` for it.
   lwp_bind hl(v(&decrReentrant) v(&(vArg ql x n))) HT
   have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp_all)
@@ -422,10 +386,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   ihave HG := Th.carriers_congr hg0e $$ HG
   ihave HK := Par.kids_congr hg0e $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- Wait for the flag, above its layer.
   lwp_bind hl(v(&Flag.wait) #x) HT
   ihave Ffw := BigSepS.bigSepS_subseteq (Y := ({kl} : OblIds)) (fun z hz => by simp_all) $$ Ffw
@@ -436,16 +397,13 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold v1
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro

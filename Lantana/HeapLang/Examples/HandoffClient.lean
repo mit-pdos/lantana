@@ -133,9 +133,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, Hfi⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold main
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
+  lwp_pures
   lwp_bind hl(allocn(#1, v(none()))) HT
   icases Obl.fuels_add 1 17 _ $$ HF with ⟨HF1, HF⟩
   iapply lwp_alloc (C := _) (G := {kl, kc}) (R := ∅) $$ [HT HG HF1]
@@ -143,10 +141,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     iapply stepPre_nil $$ HG HF1
   iintro %b ⟨HT, ⟨HG, -⟩, Hb, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The receiver's inbox, at layer `0`: an obligation of this thread until the fork moves it to
   -- the receiver. It pays the fork step, its move, and the receiver's steps.
   imod Obl.new ⊤ (.thread i) {kl, kc} {kl, kc} 0 (((1 : Nat) : Measure) + (1 + μhr))
@@ -180,7 +175,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
     imod Th.terminate ⊤ j $$ HAj HKj with #Hd
     imodintro
     iapply HΦ'
-    unfold lwp.liftTerm
     isplitl
     · iexact Hd
     · ipureintro
@@ -188,10 +182,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   · iframe HT HK Agj Fhr Gv
     isplitl [HG HF1]
     · iapply stepPre_nil $$ HG HF1
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists _
-      iexact Fmv
+    · iapply Obl.fuels_singleton _ _ _ $$ Fmv
   iintro ⟨HT, ⟨HG, -⟩, HK⟩
   have hdiff : ∀ z, z ∈ ({kl, kc} : OblIds).insert gj \ {gj} ↔ z ∈ ({kl, kc} : OblIds) := by
     intro z
@@ -200,10 +191,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Flag.init) #()) HT
   -- A container for the flag's obligation, at the flag's layer `1`: the obligation is handed
   -- off from it.
@@ -241,9 +229,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   ihave HF := Obl.fuels_subset _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HF
   icases Obl.fuels_add 2 10 _ $$ HF with ⟨HF2, HF⟩
   ihave HF2 := Obl.fuels_insert _ g0 1 _ $$ F0 HF2
-  lwp_step HT HG HF2
-  lwp_step HT HG HF2
-  lwp_expr_simp
+  lwp_pures
   -- Send the task `set x`, with the flag's obligation `k`, from the container `g0`.
   lwp_bind hl(v(&Handoff.send) #b v(&Flag.set) #x) HT
   ihave Hhs := BigSepS.bigSepS_subseteq (Y := ({kl} : OblIds))
@@ -287,9 +273,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold Handoff.vUnit
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- Wait for the flag, at layer `2` above the flag's layer `1`.
   lwp_bind hl(v(&Flag.wait) #x) HT
   ihave Hfw := BigSepS.bigSepS_subseteq (Y := ({kl} : OblIds))
@@ -303,16 +287,13 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   unfold v1
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ hl_val(#1) kl returnN (fun _ _ => CoPset.mem_full)
     $$ HT HA HK Hkl HFl with ⟨HT, #Hd⟩
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro

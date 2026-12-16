@@ -151,21 +151,12 @@ theorem send_spec (L : Layer) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
   iintro %Φ !> ⟨HT, HG, HB, HK, %hK, HFK, Hb, Htask, #Hh⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold send
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
+  gas_pures
   gas_fuel HF1
   unfold isHandoff
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := handoffInv rt b γ.γd ℓ d)
     (fun _ _ => CoPset.mem_full) $$ Hh
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
   unfold handoffInv
   icases Hinv with ⟨%g, (⟨Hb0, Gv, Kg, #Wg⟩ | ⟨%f', %a', %K'', Hb0, -⟩ | ⟨%f', %a', Hb0, -⟩)⟩
@@ -239,14 +230,13 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId)
   lwp_coind as IH generalizing %g
   imod Budget.enter $$ HB with HGas
   unfold receive
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(!#b) HT
   gas_fuel HF1
   unfold isHandoff
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := handoffInv rt b γ.γd ℓ d)
     (fun _ _ => CoPset.mem_full) $$ Hh
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
   unfold handoffInv
   icases Hinv with
@@ -281,11 +271,7 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId)
     iclear HGas
     imod Budget.gas_adopt h g' (receiveDepth d) ℵ $$ Fg' with HGas
     unfold vNone
-    gas_step
-    gas_step
-    lwp_expr_simp
-    gas_step
-    lwp_expr_simp
+    gas_pures
     gas_unit HB
     iapply IH $$ %g' HT HK HG HB Ag' Gv HΦ
   · unfold handoffTask
@@ -325,13 +311,7 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId)
     iclear HGas
     imod Budget.gas_adopt hLt c (Depth.inner [d]) ℵ $$ Fc with HGas
     unfold vSome
-    gas_step
-    gas_step
-    gas_step
-    lwp_expr_simp
-    gas_step
-    gas_step
-    lwp_expr_simp
+    gas_pures
     iapply lwp_mupd
     gas_unit HB : d
     imod Task
