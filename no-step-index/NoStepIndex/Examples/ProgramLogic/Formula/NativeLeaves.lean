@@ -1,5 +1,5 @@
 import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.ProgramLogic.Formula.Import
+import NoStepIndex.Model.Formula.Above
 import NoStepIndex.Model.Ghost.Saved
 
 /-! # Native leaves: the formulas as labels, and their readings
@@ -10,7 +10,7 @@ of the handle of a code is its formula, by definition. A level reads a native le
 as its lift, at every knowledge (`Level.interp_native`): at its own rank, at a rank below a ground
 level, and at a rank between a level made by `Level.above` and the level below it, which the
 import does not copy. A call or a node of a rank that a level does not read otherwise reads as
-`False`, and a formula of a rank below the import keeps its reading there. See
+`False`, and a formula of a rank below the import keeps its reading at the knowledge below. See
 `docs/two-foundations.md` §5. -/
 
 noncomputable section
@@ -22,29 +22,26 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Exp Val)
 open Ordinals
 
-universe u v l
+universe u v
 
 /-! ## Formulas as labels -/
 
 section Formulas
-variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)} [∀ X, UCMRA (GF X)]
+variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
+  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)]
 
 /-- The labels of a formula world are the formulas, and its components store formulas, by
 definition. -/
-example (r : I) : LabelAt B GF (Form Mask Expr Val S) r = Form Mask Expr Val S (Carrier B GF r) :=
+example (r : I) : LabelAt B GF (Form S A) r = Form S A (Carrier B GF r) :=
   rfl
 
-example (X : Type (max u v l)) :
-    Over (Form Mask Expr Val S) RegF X = RegF (Form Mask Expr Val S X) := rfl
+example (X : Type (max u v)) : Over (Form S A) RegF X = RegF (Form S A X) := rfl
 
-example (X : Type (max u v l)) :
-    Over (Form Mask Expr Val S) SavedF X = SavedF (Form Mask Expr Val S X) := rfl
+example (X : Type (max u v)) : Over (Form S A) SavedF X = SavedF (Form S A X) := rfl
 
 /-- The label of `invP N P` is the native leaf of the representative of `P`. -/
-example [InvIn GF (Form Mask Expr Val S)] (N : Name → Prop) (P : IProp I B GF) {r : I}
-    [HasRank P r] :
-    invP N P = invAt N r (Form.native (repr r P) : Form Mask Expr Val S (Carrier B GF r)) :=
+example [InvIn GF (Form S A)] (N : Name → Prop) (P : IProp I B GF) {r : I} [HasRank P r] :
+    invP N P = invAt N r (Form.native (repr r P) : Form S A (Carrier B GF r)) :=
   rfl
 
 end Formulas
@@ -54,13 +51,13 @@ abbrev bigSig : Signature.{1} := ⟨Empty, fun e => nomatch e⟩
 
 /-- The native label of the formulas is found when the universes of the masks, the expressions
 and the carrier differ, as in a world over the ordinals. -/
-example : NativeLabel (Form (ULift.{1} Nat) Nat Nat bigSig) := inferInstance
+example : NativeLabel (Form bigSig (callsOnly (ULift.{1} Nat) Nat Nat)) := inferInstance
 
 /-- A signature with no slot. -/
 abbrev smallSig : Signature.{0} := ⟨Empty, fun e => nomatch e⟩
 
-/-- The formulas over it at the ranks `Nat`. -/
-abbrev FormU : Type → Type := Form Unit Nat Nat smallSig
+/-- The formulas over it and the calls at the ranks `Nat`. -/
+abbrev FormU : Type → Type := Form smallSig (callsOnly Unit Nat Nat)
 
 /-- The ghost state of a world with invariants and saved propositions over formulas. -/
 abbrev FormGF : Type → Type := GProd (Over FormU RegF) (GNamed (Over FormU SavedF))
@@ -74,20 +71,18 @@ section World
 open Formula.World
 
 /-- The labels of the world of the examples are its formulas. -/
-example (r : Ordinal.{0}) : LabelAt Base GF U r = Form Mask Exp Val sig (Carrier Base GF r) :=
+example (r : Ordinal.{0}) : LabelAt Base GF U r = Form sig asks (Carrier Base GF r) :=
   rfl
 
 /-- The label of the handle of a code is its formula. -/
-example (p : Encoded level) (N : Name → Prop) :
-    p.handle N = invAt N 0 (p.form : Form Mask Exp Val sig Raw) :=
+example (p : Encoded level) (N : Name → Prop) : p.handle N = invAt N 0 (p.form : U Raw) :=
   rfl
 
 /-- At every knowledge the interpretation of the level reads the native labels, so the decoder of
-the claims reads the native leaf of a proposition that fits at the rank as the proposition. -/
+the level reads the native leaf of a proposition that fits at the rank as the proposition. -/
 example (G : Know) : ReadsNative (level.interp G) := inferInstance
 
-example (G : Know) (P : Logic) [HasRank P 0] :
-    claims.dec G ⟨0, Form.native (repr 0 P)⟩ = P :=
+example (G : Know) (P : Logic) [HasRank P 0] : level.dec G ⟨0, Form.native (repr 0 P)⟩ = P :=
   ReadsNative.read_repr (D := level.interp G) HasRank.fits
 
 end World
@@ -109,23 +104,21 @@ end Self
 /-! ### A ground level of rank `1` -/
 
 section Ground
-variable {Expr Val : Type l} {S : Signature.{max v l}} {B : Type (max v l)} [UCMRA B]
-  {GF : Type (max v l) → Type (max v l)} [∀ X, UCMRA (GF X)]
-  (H : (i : S.Slot) → Algebra (MaskAt (1 : Nat)) Expr Val S B GF (1 : Nat) (S.part i))
-  (G : Claim (MaskAt (1 : Nat)) Expr Val S (Carrier B GF (1 : Nat)) → IProp Nat B GF)
+variable {M Expr Val : Type v} {S A : Signature.{v}} {B : Type v} [UCMRA B]
+  {GF : Type v → Type v} [∀ X, UCMRA (GF X)]
+  [FragmentIn (calls M Expr Val) A] (H : (i : S.Slot) → Algebra S A B GF (1 : Nat) (S.part i))
+  (G : Claim S A (Carrier B GF (1 : Nat)) → IProp Nat B GF)
 
 theorem ground_interp_native_true :
     (Level.ground H).interp G 0 (.native (repr 0 iprop(True))) = iprop(True) :=
   ((Level.ground H).interp_native G 0 _).trans (lift_repr (fits_true 0))
 
-theorem ground_interp_call (E : MaskAt (1 : Nat)) (e : Expr)
-    (Q : Val → Form (MaskAt (1 : Nat)) Expr Val S (Carrier B GF (0 : Nat))) :
-    (Level.ground H).interp G 0 (.call E e Q) = iprop(False) :=
+theorem ground_interp_call (E : M) (e : Expr) (Q : Val → Form S A (Carrier B GF (0 : Nat))) :
+    (Level.ground H).interp G 0 (Form.ofClaim (Claim.inject (callClaim E e Q))) = iprop(False) :=
   (Level.ground H).interp_of_ne G (by decide) _
 
 theorem ground_interp_node (i : S.Slot) (o : (S.part i).Op)
-    (kids : (S.part i).Pos o (Carrier B GF (0 : Nat)) →
-      Form (MaskAt (1 : Nat)) Expr Val S (Carrier B GF (0 : Nat))) :
+    (kids : (S.part i).Pos o (Carrier B GF (0 : Nat)) → Form S A (Carrier B GF (0 : Nat))) :
     (Level.ground H).interp G 0 (.node i o kids) = iprop(False) :=
   (Level.ground H).interp_of_ne G (by decide) _
 
@@ -146,31 +139,30 @@ abbrev two : Ordinal.{0} := Rank.succ one
 
 theorem zero_lt_two : (0 : Ordinal.{0}) < two := Std.lt_trans (Rank.lt_succ 0) (Rank.lt_succ one)
 
-/-- The level of the rank `2` above `level`, against the empty ambient call specification. -/
-abbrev levelTwo : Level Mask Exp Val sig Base GF two := level.above ∅ (algebrasAt two) zero_lt_two
+/-- The level of the rank `2` above `level` at what is known. -/
+abbrev levelTwo : Level sig asks Base GF two :=
+  level.above World.known theory.fits_known (algebrasAt two)
 
-variable (G : Claim Mask Exp Val sig (Carrier Base GF two) → Logic)
+variable (G : Claim sig asks (Carrier Base GF two) → Logic)
 
 theorem above_interp_native_true :
     levelTwo.interp G one (.native (repr one iprop(True))) = iprop(True) :=
   (levelTwo.interp_native G one _).trans (lift_repr (fits_true one))
 
-theorem above_interp_call (E : Mask) (e : Exp)
-    (Q : Val → Form Mask Exp Val sig (Carrier Base GF one)) :
-    levelTwo.interp G one (.call E e Q) = iprop(False) :=
+theorem above_interp_call (E : Mask) (e : Exp) (Q : Val → U (Carrier Base GF one)) :
+    levelTwo.interp G one (Form.ofClaim (Claim.inject (callClaim E e Q))) = iprop(False) :=
   (levelTwo.interp_of_ne G (Std.ne_of_lt (Rank.lt_succ one)) _).trans
-    (level.above_rest_of_not_lt ∅ (algebrasAt two) _ (Std.lt_irrefl (a := one)) _)
+    (level.above_rest_of_not_lt _ _ (algebrasAt two) (Std.lt_irrefl (a := one)) _)
 
 /-- A formula of the rank `0` reads above as below, at what is known. -/
-theorem above_interp_below (p : Form Mask Exp Val sig Raw) :
-    levelTwo.interp G 0 p = level.interp World.known 0 p :=
+theorem above_interp_below (p : U Raw) : levelTwo.interp G 0 p = level.interp World.known 0 p :=
   (levelTwo.interp_of_ne G (Std.ne_of_lt zero_lt_two) p).trans
-    (level.above_rest_of_lt ∅ (algebrasAt two) _ (Rank.lt_succ 0) p)
+    (level.above_rest_of_lt _ _ (algebrasAt two) (Rank.lt_succ 0) p)
 
 /-- A call leaf of the rank `0` reads above as the known claim, not as `False`. -/
 theorem above_interp_below_call (c : C) :
-    levelTwo.interp G 0 (.call c.mask c.expr c.post) = World.known c :=
-  (above_interp_below G _).trans ((level.interp_self _ _).trans (level.read_call _ c))
+    levelTwo.interp G 0 (Form.ofClaim (Claim.inject c)) = World.known (Claim.inject c) :=
+  (above_interp_below G _).trans ((level.interp_self _ _).trans (level.eval_ofClaim _ _))
 
 end Above
 

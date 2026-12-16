@@ -1,14 +1,15 @@
 import NoStepIndex.ProgramLogic.Formula.Import
 
-/-! # The masks of a level above, and a level with exact masks
+/-! # The masks above, and exact masks
 
-The level made by `Level.above` reads every mask code with all the names of the ranks from
+The mask map above (`MaskMap.above`) reads every code with all the names of the ranks from
 `Rank.succ r` to `r'` (`nspace_subset_mask`), so no code is read inside a mask that leaves out an
 inhabited namespace of the rank `r'` (`not_mask_subset_diff`): a call of a claim whose mask must
-lie there is made after the invariant is closed. A level whose mask codes are sets of names, each
+lie there is made after the invariant is closed. The mask map whose codes are sets of names, each
 read as its part below `Rank.succ r` (`project`), reads every mask of its domain exactly
-(`project_mask`), and the level made from it by `Level.above`, read in the same way, is above it
-all the same (`project_above`). See `docs/two-foundations.md` §5.
+(`project_mask`); read in the same way at a higher rank it reads every code as a larger set
+(`project_above`), so installed with the calls at both levels it serves the import at a level made
+by `Level.above` all the same (`project_import`). See `docs/two-foundations.md` §5.
 
 Main statements: `not_mask_subset_diff`, `project_mask`, `project_above` -/
 
@@ -16,55 +17,55 @@ namespace NoStepIndex
 namespace Formula.ExactMasks
 open Iris Iris.BI ORA Iris.ProgramLogic Iris.ProgramLogic.Language
 
-universe u v l
-variable {I : Type u} [Rank I] {Expr Val : Type l} {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] {r r' : I} {State Obs : Type _} [Language Expr State Obs Val]
-  [ProgramG (IProp I B GF) State Val] {k : I} [ProgramRank I B GF State Val k]
-  [RankLe k (Rank.succ r)] {J : CallSpec (IProp I B GF) (IName I) Expr Val}
-  [J.FitsAt (Rank.succ r)]
+universe u m
+variable {I : Type u} [Rank I] {r r' : I}
 
 section Above
-variable {Mask : Type u} [InvIn GF (Form Mask Expr Val S)] (L : Level Mask Expr Val S B GF r)
-  (H : (i : S.Slot) → Algebra Mask Expr Val S B GF r' (S.part i)) (hr : r < r')
+variable {M : Type m} (masks : MaskMap r M) (hr : r < r')
 
 /-- Every mask code is read above with every namespace of the rank `r'`. -/
-theorem nspace_subset_mask (E : Mask) (N : Name → Prop) :
-    NSet.Subset (nspace r' N) ((L.above J H hr).mask E) :=
+theorem nspace_subset_mask (E : M) (N : Name → Prop) :
+    NSet.Subset (nspace r' N) ((masks.above hr).read E) :=
   fun a ha => Or.inr (nspace_subset_diff_below (Rank.succ_le_iff.2 hr) (Rank.lt_succ r') a ha)
 
 /-- No mask code is read above inside a mask without an inhabited namespace of the rank `r'`. -/
-theorem not_mask_subset_diff (E : Mask) (F : NSet (IName I)) {N : Name → Prop} (hN : ∃ i, N i) :
-    ¬NSet.Subset ((L.above J H hr).mask E) (NSet.diff F (nspace r' N)) := fun sub =>
+theorem not_mask_subset_diff (E : M) (F : NSet (IName I)) {N : Name → Prop} (hN : ∃ i, N i) :
+    ¬NSet.Subset ((masks.above hr).read E) (NSet.diff F (nspace r' N)) := fun sub =>
   have ⟨i, hi⟩ := hN
   have h : nspace r' N (r', i) := ⟨rfl, hi⟩
-  (sub _ (nspace_subset_mask L H hr E N _ h)).2 h
+  (sub _ (nspace_subset_mask masks hr E N _ h)).2 h
 
 end Above
 
 section Exact
 
-/-- The level `L` whose mask codes are sets of names, each read as its part below
+/-- The mask map of the rank `r` whose codes are the sets of names, each read as its part below
 `Rank.succ r`. -/
-abbrev project (L : Level (NSet (IName I)) Expr Val S B GF r) :
-    Level (NSet (IName I)) Expr Val S B GF r :=
-  { L with
-    mask := fun E a => E a ∧ below (Rank.succ r) a
-    mask_subset := fun _ _ ha => ha.2 }
+abbrev project (r : I) : MaskMap r (NSet (IName I)) :=
+  ⟨fun E a => E a ∧ below (Rank.succ r) a, fun _ _ ha => ha.2⟩
 
 /-- Every mask of the domain is read exactly. -/
-theorem project_mask (L : Level (NSet (IName I)) Expr Val S B GF r) {E : NSet (IName I)}
-    (h : NSet.Subset E L.domain) : (project L).mask E = E :=
+theorem project_mask {E : NSet (IName I)} (h : NSet.Subset E (below (Rank.succ r))) :
+    (project r).read E = E :=
   NSet.ext fun a => ⟨And.left, fun ha => ⟨ha, h a ha⟩⟩
 
-/-- The level made from it by `Level.above`, read in the same way, is above it. -/
-theorem project_above [InvIn GF (Form (NSet (IName I)) Expr Val S)]
-    (L : Level (NSet (IName I)) Expr Val S B GF r)
-    (H : (i : S.Slot) → Algebra (NSet (IName I)) Expr Val S B GF r' (S.part i)) (hr : r < r') :
-    (project L).Above J (project ((project L).above J H hr)) where
-  lt := hr
-  rest := ((project L).above_above J H hr).rest
-  mask _ a ha := ⟨ha.1, below_mono (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) a ha.2⟩
+/-- Read in the same way at a rank above, every code reads as a larger set. -/
+theorem project_above (hr : r ≤ r') : (project r).Le (project r') := fun _ a ha =>
+  ⟨ha.1, below_mono (Rank.succ_le_succ_iff.2 hr) a ha.2⟩
+
+variable {Expr Val : Type u} {S A : Signature.{u}} {B : Type u} [UCMRA B]
+  {GF : Type u → Type u} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
+  {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
+  {J J' : CallSpec (IProp I B GF) (IName I) Expr Val}
+
+/-- With the exact masks installed with the calls at a level made by `Level.above`, a plain weakest
+precondition at what is known below gives the known promoted claim above. -/
+theorem project_import {L : Level S A B GF r} (T : Theory L) [T.Supported]
+    (H : (i : S.Slot) → Algebra S A B GF r' (S.part i)) (hr : r < r')
+    (T' : Theory (L.above T.known T.fits_known H)) [Calls T' (project r') J'] (hJ : J ≤ J')
+    (a : Args (calls (NSet (IName I)) Expr Val) (Carrier B GF r) (Form S A (Carrier B GF r))) :
+    T.plainWp (project r) J a ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) :=
+  (L.above_above T.known T.fits_known H hr).import_plain T' (project_above (Std.le_of_lt hr)) hJ a
 
 end Exact
 
