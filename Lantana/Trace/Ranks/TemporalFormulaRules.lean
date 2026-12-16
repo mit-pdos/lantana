@@ -160,6 +160,14 @@ theorem untilI_frac_add {r r' r₁ r₁' : GF.I} [HasRank P r] [HasRank Q r'] {q
         untilI (Expr := Expr) (State := State) N k q P Q := by
   simp only [untilI_eq]; exact untilIGuar_frac_add h
 
+omit [TemporalInterp Expr State Event GF] in
+theorem finallyI_frac_add {r' r₁' : GF.I} [HasRank Q r'] {q₁ q₂ : Qp} {Q' : IProp GF}
+    [HasRank Q' r₁'] (h : q = q₁ + q₂) :
+    finallyI (Expr := Expr) (State := State) N k q₁ Q ⊢
+      finallyI (Expr := Expr) (State := State) N k q₂ Q' -∗
+        finallyI (Expr := Expr) (State := State) N k q Q :=
+  untilI_frac_add h
+
 end
 
 /-! ### Allocation -/
@@ -302,6 +310,18 @@ theorem untilI_discharge {r r' m : GF.I} [HasRank P r] [HasRank Q r']
         ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
           (Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k)) := by
   rw [untilI_eq]; exact untilIGuar_discharge hN
+
+/-- Discharge of a finally: open it, then discharge the leaf obligation `k` with `Q`. -/
+theorem finallyI_discharge_obl {r' : GF.I} [HasRank Q r'] (hN : ↑N ⊆ E) :
+    finallyI (Expr := Expr) (State := State) N k 1 Q ⊢ |={E, E \ ↑N}=>
+      ∀ (p : Parent) (K : OblIds), ⌜k ∈ K⌝ → Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
+        ∀ E' : CoPset, |={E'}=>m |={E \ ↑N, E}=>
+          (Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k) := by
+  unfold finallyI
+  iintro U
+  imod untilI_discharge hN $$ U with ⟨-, H⟩
+  imodintro
+  iexact H
 
 /-! ### Sets of untils
 
@@ -494,6 +514,12 @@ omit [TemporalInterp Expr State Event GF]
 theorem untilI_discharged_false {r r' : GF.I} [HasRank P r] [HasRank Q r'] :
     untilI (Expr := Expr) (State := State) N k q P Q ⊢ Obl.discharged k -∗ False := by
   rw [untilI_eq]; exact untilIGuar_discharged_false
+
+omit [TemporalInterp Expr State Event GF]
+  [TemporalRegister Expr State Event GF] in
+theorem finallyI_discharged_false {r' : GF.I} [HasRank Q r'] :
+    finallyI (Expr := Expr) (State := State) N k q Q ⊢ Obl.discharged k -∗ False :=
+  untilI_discharged_false
 
 omit [TemporalInterp Expr State Event GF]
   [TemporalRegister Expr State Event GF] in
