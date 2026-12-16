@@ -164,12 +164,12 @@ postcondition, model updates, and custody of the state interpretation (`lwp.bind
 `lwp.weakenClo`, `lwp.mupdClo`, `lwp.stateInterpClo`).  At a value the step is that of
 `lwp.pre`; otherwise it is an update of the thread, `lwp.mupdAt i E e`, a model update that is
 handed the history and temporal interpretation of a pool in which thread `i` runs `e` and returns
-it, in front of a step of the program (`lwp.pre`) or a call of `J` (`lwp.CallSpec_gen.call`).  The update is in front of the
-choice so that the closure is weakly compatible with the step at every `J`
-(`lwp.clo_wcompatible`), and every rule below holds at every `J`.  At `J = ∅` the step is one of
-`lwp.pre` (`lwp.stepAt_empty`).  The notation leaves out what is empty: `lWP[J] e …` is the
-judgment at the hypotheses `⊥` (`Lwp.noHyp`), `lWP⟨r, g⟩ e …` the one at the specification `∅`
-(`Lwp.noSpec`), and `lWP e …` both.
+it, in front of a step of the program (`lwp.pre`) or a call of `J` (`lwp.CallSpec_gen.call`).
+The update is in front of the choice so that the closure is weakly compatible with the step at
+every `J` (`lwp.clo_wcompatible`), and every rule below holds at every `J`.  At `J = ∅` the
+step is one of `lwp.pre` (`lwp.stepAt_empty`).  The notation leaves out what is empty:
+`lWP[J] e …` is the judgment at the hypotheses `⊥` (`Lwp.noHyp`), `lWP⟨r, g⟩ e …` the one at
+the specification `∅` (`Lwp.noSpec`), and `lWP e …` both.
 `r` may be used at once (`lwp_base : r (i, E, e, Φ) ⊢ lWP[J]⟨r, g⟩ e …`), `g` only after a step
 (`lwp_step_intro`: one `lwp.pre` whose continuations are at `⟨g, g⟩` proves `lWP[J]⟨r, g⟩`;
 `lwp_call`: so does a call of `J` whose continuation is at `⟨g, g⟩`).  The plain judgment holds
@@ -192,9 +192,9 @@ loop cannot prove itself without running.  `lwp_coind_le` states `g ≤ g'` as a
 which `lwp_hyp_mono` restates the judgments of the context at `g'` in a nested loop;
 `lwp_coind_gen` and `lwp_coind_gen_le` let the thread and the mask vary along the family.
 `lwp_coind_plain` is the coinduction of the greatest fixed point for the plain `lWP[J]`: a family
-that steps into itself or into `lWP[J]` is below `lWP[J]`.  These rules are proved from two at the Lean
-level, whose hypothesis on `g'` is an entailment: `lwp_cofix`, for a family `l` of arguments, and
-`lwp_cofix_indexed`, for the configurations `(i x, E x, e x, Φ x)` under `I x`:
+that steps into itself or into `lWP[J]` is below `lWP[J]`.  These rules are proved from two at
+the Lean level, whose hypothesis on `g'` is an entailment: `lwp_cofix`, for a family `l` of
+arguments, and `lwp_cofix_indexed`, for the configurations `(i x, E x, e x, Φ x)` under `I x`:
 
     theorem lwp_cofix_indexed {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset}
         {e : A → Expr} {Φ : A → Val → PROP}
@@ -443,8 +443,8 @@ The ticket lock is a library of three operations
 are specifications by triples with the pre- and postconditions of the lock's specifications, and
 `lockSpec μi μa μr` is their union.  A client calls them by their triples at any `J` that
 contains them (`init_specX`, `acquire_specX`, `release_specX`), and `lockSpec_implemented` states
-that the lock implements `lockSpec μi μa μr` at some measures of the three calls.  The client and the contended client
-(`Lantana/HeapLang/Examples/TicketLock2IfaceClient.lean`,
+that the lock implements `lockSpec μi μa μr` at some measures of the three calls.  The client
+and the contended client (`Lantana/HeapLang/Examples/TicketLock2IfaceClient.lean`,
 `Lantana/HeapLang/Examples/TicketLock2IfaceContended.lean`) are proved against
 `lockSpec μi μa μr ∪ J` and closed at `J = ∅`.
 
@@ -602,11 +602,11 @@ test, at a world whose labels are the formulas of the connectives.
 The lifting lemmas turn the steps of the language into rules of `lWP`, after Iris-Lean's
 `Lifting` and `EctxLifting`, and each step carries the obligation interface.  Each concludes
 `lWP[J]⟨r, g⟩` and asks for the weakest preconditions of the thread and of the forked threads
-after the step at `lWP[J]⟨g, g⟩`, so that a loop's coinduction hypothesis is usable there (§2).  A step of
-thread `i` takes its bill `thCarriers i G` with one unit of fuel of each obligation of the bill,
-`Obl.fuels G 1`, and the layers `Wit.layers R` of a set `R` of witnesses.  It gives back the bill,
-a credit to each witness (`Wit.creds R`), and to each forked thread `j` its running handle
-`thActive j`, no children `thKids j ∅` and an empty bill `thCarriers j ∅`.
+after the step at `lWP[J]⟨g, g⟩`, so that a loop's coinduction hypothesis is usable there (§2).
+A step of thread `i` takes its bill `thCarriers i G` with one unit of fuel of each obligation of
+the bill, `Obl.fuels G 1`, and the layers `Wit.layers R` of a set `R` of witnesses.  It gives
+back the bill, a credit to each witness (`Wit.creds R`), and to each forked thread `j` its
+running handle `thActive j`, no children `thKids j ∅` and an empty bill `thCarriers j ∅`.
 
 A step also answers for the declared fairness assumptions.  `lwp_lift_step_gen` and
 `lwp_lift_step_gen_si` take the counts `Fair.counts c` of some assumptions and fairness
@@ -751,10 +751,12 @@ to the token's `C` (§2.1): when `e` can step, the token and the pool give `K = 
 Every step law takes the token and `stepPre i G R` (the bill, one unit of fuel of each of its
 obligations, the witness layers) and gives back the token and `stepPost i G R` (the bill, the
 witnesses' credits): the paper's STEP rules.  The laws are Texan triples at any call
-specification and any coinduction hypotheses, `l⟦J⟧⟨r, g⟩{{{ P }}} e @ s; i; E l{{{ x, RET v; Q }}}`,
-that is `∀ Φ, P -∗ (∀ x, Q -∗ Φ v) -∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, under `□` inside `iprop`
+specification and any coinduction hypotheses,
+`l⟦J⟧⟨r, g⟩{{{ P }}} e @ s; i; E l{{{ x, RET v; Q }}}`, that is
+`∀ Φ, P -∗ (∀ x, Q -∗ Φ v) -∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, under `□` inside `iprop`
 (`Lantana/ProgramLogic/Notation.lean`); the plain triple `l{{{ P }}} e … l{{{ … }}}` is the same at
-`∅` and no hypotheses, and `l⟨r, g⟩{{{ P }}}` and `l⟦J⟧{{{ P }}}` leave out one of the two.  `stepPre_nil` and `stepPre_wit` (in `Lantana/HeapLang/ProofMode.lean`) build
+`∅` and no hypotheses, and `l⟨r, g⟩{{{ P }}}` and `l⟦J⟧{{{ P }}}` leave out one of the two.
+`stepPre_nil` and `stepPre_wit` (in `Lantana/HeapLang/ProofMode.lean`) build
 `stepPre` for no witness or one, and `Wit.creds_singleton` reads back the credit of one witness.
 
 `lwp_heap_step_of_ungranted` is the common part of the laws of a step that forks no thread,

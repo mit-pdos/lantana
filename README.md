@@ -222,10 +222,10 @@ adequacy theorems, for safety and for the liveness of the main thread:
 `scripts/check-surface.py` reads the files a user writes (the examples, ToyMach's verified system
 under `Lantana/ToyMach/Ranks/` and `Lantana/Budget/ToyMach/Ranks/`, the tests outside
 `LantanaTest/Foundations/`, and the three tests of the foundations written as a user writes,
-`ClaimsTower`, `CallbackTower` and `FormulaCallback`) and reports a projection of a world, a named index (`PROP`
-among them) in a statement or in a proof, a name of the interface, and the general form `X_gen`
-of a declaration that has a form at a world. The files that define a world or its cameras are
-listed in it and not read.
+`ClaimsTower`, `CallbackTower` and `FormulaCallback`) and reports a projection of a world, a
+named index (`PROP` among them) in a statement or in a proof, a name of the interface, and the
+general form `X_gen` of a declaration that has a form at a world. The files that define a world
+or its cameras are listed in it and not read.
 
 ## Layout
 
@@ -282,8 +282,9 @@ All are proved; the clients have end-to-end corollaries through the adequacy the
 - `Queue` (§7.2: a queue protected by the ticket lock whose elements carry obligations;
   `release_progress`), `TaskQueue` (§7.3: a task queue run by a forked worker thread, which
   stores each task as the floor of its judgment, `Task`, and whose tasks are client code
-  against the specification of its `putTask`; `release_progress`), `TaskQueueClient` (a reentrant task, client code
-  against the queue by coinduction; `TaskQueueClient.liveness_safety`) and
+  against the specification of its `putTask`; `release_progress`), `TaskQueueClient` (a
+  reentrant task, client code against the queue by coinduction;
+  `TaskQueueClient.liveness_safety`) and
   `TaskQueueFlagStableClient` (the same over the stable flag; `taskQueueClient_flag_stays`).
 
 `Lib`, `Cameras` (the cameras `exG Idx` of the examples) and `World` (the closed world

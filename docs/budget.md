@@ -249,9 +249,10 @@ and `S ∪ T` by the gases of `S` and of `T`. A bill `S.erase k` or `S \ K` is p
 `S`. The gases of the parts may differ in layer, depth and size.
 
 The goal may be against a call specification `J` and at coinduction hypotheses `⟨r, g⟩`
-(`docs/program-logic.md`, §2), and a plain goal is the one at `⊥`. A step of `gas_step` or `gas_pures` leaves the goal at `⟨g, g⟩`, as
-HeapLang's step laws do, and a plain goal plain (`tac_gas_step`, `LantanaTest/Budget.lean`). So
-in a loop proved by `lwp_coind as IH`, the hypothesis `IH` closes the goal after a step.
+(`docs/program-logic.md`, §2), and a plain goal is the one at `⊥`. A step of `gas_step` or
+`gas_pures` leaves the goal at `⟨g, g⟩`, as HeapLang's step laws do, and a plain goal plain
+(`tac_gas_step`, `LantanaTest/Budget.lean`). So in a loop proved by `lwp_coind as IH`, the
+hypothesis `IH` closes the goal after a step.
 
 | Tactic | Effect |
 | --- | --- |
