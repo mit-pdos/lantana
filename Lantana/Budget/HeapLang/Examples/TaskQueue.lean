@@ -547,8 +547,7 @@ theorem guar_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName) 
 /-- Clients see the task queue's guarantee, not its invariant. -/
 instance intoGuarAt_isTaskQueueOf (X : lwp.Hyp Exp Val GF) (ql : Val) (γ : QueueName)
     (ℓ : Layer) (d : Depth) {s : GF.I} [RankLe (Rank.succ (Rank.succ r)) s] :
-    IntoGuarAt (Expr := Exp) (State := State) s (isTaskQueueOf r X ql γ ℓ d)
-      (taskQueueTrSpec ql) :=
+    IntoGuarAt s (isTaskQueueOf r X ql γ ℓ d) (taskQueueTrSpec ql) :=
   .mono_rank (r := Rank.succ (Rank.succ r)) ⟨guar_isTaskQueueOf r X ql γ ℓ d⟩
 
 end Guarantee

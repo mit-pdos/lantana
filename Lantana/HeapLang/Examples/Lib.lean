@@ -84,7 +84,7 @@ terminates with its running handle. -/
 theorem threadExpr_terminate_finally (i : ThreadId) (E : CoPset) (v : Val) (k : OblId)
     (N : Namespace) (hN : ↑N ⊆ E) :
     (threadExpr i [] (.val v) : IProp GF) ⊢ thActive i -∗ thKids i {k} -∗ oblKids k ∅ -∗
-      finallyI (Expr := Exp) (State := State) N k 1 (threadExpr i [] (.val v)) -∗
+      finallyI N k 1 (threadExpr i [] (.val v)) -∗
       |={E}=>m threadExpr i [] (.val v) ∗ Th.done i := by
   iintro HT Ha HG Hk HF
   imod finallyI_discharge (.thread i) {k} hN (Iris.Std.LawfulSet.mem_singleton.mpr rfl)
