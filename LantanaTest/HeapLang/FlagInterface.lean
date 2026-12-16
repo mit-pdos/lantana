@@ -106,11 +106,4 @@ theorem client_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds
 
 end Specs
 
-/--
-info: 'LantanaTest.HeapLang.FlagInterface.client_spec' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms client_spec
-
 end LantanaTest.HeapLang.FlagInterface

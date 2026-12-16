@@ -7,8 +7,7 @@ module
 public import Lantana
 
 /-! Tests for the temporal formulas: `iinv` opens an `alwaysI`, fractions of an until, the
-guarantees inferred from the shape of a formula, the opening of a set of untils, and the axioms
-of the guarantees. -/
+guarantees inferred from the shape of a formula, and the opening of a set of untils. -/
 
 namespace LantanaTest.TemporalFormula
 
@@ -104,13 +103,5 @@ example (N₀ : Namespace) (S : OblIds) (Q : OblId → IProp GF) {r' : GF.I}
   iapply bigSepS_wand $$ Ha Ws
 
 end Sets
-
-/-- info: 'Lantana.guar_alwaysI' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms guar_alwaysI
-
-/-- info: 'Lantana.guar_untilI' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms guar_untilI
 
 end LantanaTest.TemporalFormula

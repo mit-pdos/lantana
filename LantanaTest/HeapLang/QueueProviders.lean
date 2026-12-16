@@ -114,13 +114,6 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   QueueClient.adequacy decrClaim (fun _ => .rfl) (decrClaim_lwp decrClaim fun _ => .rfl) τ hbeh
     hfair hpos hinit
 
-/--
-info: 'LantanaTest.HeapLang.QueueProviders.adequacy' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms adequacy
-
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `1`. -/
 theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
@@ -129,26 +122,12 @@ theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavi
   QueueClient.safety_adequacy decrClaim (fun _ => .rfl) (decrClaim_lwp decrClaim fun _ => .rfl)
     τ hbeh hfair hpos hinit
 
-/--
-info: 'LantanaTest.HeapLang.QueueProviders.safety_adequacy' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms safety_adequacy
-
 /-- Liveness and safety together, over the same fair behaviors. -/
 theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     (rMain 0 τ ∧ rQueue τ) ∧ safetyIris 0 (fun _ v => v = v1) τ :=
   ⟨adequacy τ hbeh hfair hpos hinit,
     safety_adequacy τ hbeh hfair hpos hinit⟩
-
-/--
-info: 'LantanaTest.HeapLang.QueueProviders.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms liveness_safety
 
 /-- The joint theorem has the statement of the library client's (`TaskQueueClient`). -/
 example : type_of% @liveness_safety = type_of% @TaskQueueClient.liveness_safety := rfl

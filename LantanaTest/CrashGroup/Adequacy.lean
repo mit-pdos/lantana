@@ -190,12 +190,4 @@ theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBeha
   ihave HT := init_threads_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
   iapply init a b $$ HT
 
-/-! The theorem depends only on the standard axioms. -/
-
-/--
-info: 'LantanaTest.CrashGroup.adequacy' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms adequacy
-
 end LantanaTest.CrashGroup

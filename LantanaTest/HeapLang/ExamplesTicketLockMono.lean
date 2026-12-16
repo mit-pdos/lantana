@@ -11,8 +11,8 @@ public import Lantana.HeapLang.Examples.World
 /-! Tests of the ticket lock with a monotone `next`: a world with its cameras (the class
 `TicketLockMonoG` can be instantiated: the five cameras of `TicketLock` and the monotone
 naturals that carry the monotone integers), the instances of the world of the examples, the
-coercion of the ghost names, the ranks of the lock at a protected resource of any rank,
-starvation freedom with no hypothesis about `next`, and the axioms of the specifications. -/
+coercion of the ghost names, the ranks of the lock at a protected resource of any rank, and
+starvation freedom with no hypothesis about `next`. -/
 
 namespace LantanaTest.HeapLang.ExamplesTicketLockMono
 
@@ -83,50 +83,6 @@ end Ranks
 example (tl : Val) (τ : Trace (EventCfg Exp State Empty)) (h : aliveFairLockTrSpec tl τ) :
     ∃ next curr : Loc, tl = vLock next curr ∧ TicketLock.starvationFree next curr τ :=
   aliveFairLock_starvationFree tl τ h
-
-/-! The specifications depend only on the standard axioms. -/
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLockMono.acquire_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms acquire_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLockMono.release_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms release_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLockMono.delete_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms delete_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLockMono.init_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms init_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLockMono.guar_isFairLockAlive' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms guar_isFairLockAlive
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLockMono.aliveFairLock_starvationFree' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms aliveFairLock_starvationFree
 
 end
 

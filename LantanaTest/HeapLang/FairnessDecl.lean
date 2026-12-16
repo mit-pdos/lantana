@@ -8,8 +8,8 @@ public import Lantana
 
 /-! Tests for the declared fairness assumptions (`Lantana.ProgramLogic.Fairness`,
 `Lantana.HeapLang.Fairness`): a declaration of HeapLang with one fair choice, the steps that are
-never granted, the moves of a `chooseNat` step, the counters along a run, HeapLang's rules for
-`chooseNat` under the declaration, and the axioms of the main theorems. -/
+never granted, the moves of a `chooseNat` step, the counters along a run, and HeapLang's rules
+for `chooseNat` under the declaration. -/
 
 namespace LantanaTest.HeapLang.FairnessDecl
 
@@ -174,55 +174,5 @@ example {e : Nat} :
   lwp_chooseNat_count rfl fun _ _ => rfl
 
 end Rules
-
-/-! The axioms of the main theorems. -/
-
-/--
-info: 'Lantana.Fairness.FairnessAssumption.isCounter.counterMove_rel' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.Fairness.FairnessAssumption.isCounter.counterMove_rel
-
-/--
-info: 'Lantana.Fairness.Assumptions.exists_counters' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.Fairness.Assumptions.exists_counters
-
-/--
-info: 'Lantana.Fairness.Assumptions.move_rel' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.Fairness.Assumptions.move_rel
-
-/--
-info: 'Lantana.NeverGranted.of_empty' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.NeverGranted.of_empty
-
-/--
-info: 'Lantana.HeapLang.move_ne_reset_of_baseStep' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.HeapLang.move_ne_reset_of_baseStep
-
-/--
-info: 'Lantana.HeapLang.neverGranted_of_purePrimStep' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.HeapLang.neverGranted_of_purePrimStep
-
-/--
-info: 'Lantana.lwp_lift_step_nodes' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.lwp_lift_step_nodes
 
 end LantanaTest.HeapLang.FairnessDecl

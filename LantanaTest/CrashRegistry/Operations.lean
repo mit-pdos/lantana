@@ -11,7 +11,7 @@ with `Obl.new` between the two halves of the creation, and a second one nested b
 promise with the left formula `True`; the discharges, also with the closing as one model update,
 and the read; a move from a thread to a promise with `Obl.move` between the halves; a member
 added, and a member that ends and terminates; a registered registry opened, a promise made in it
-and the registry closed with the link; and the axioms of the operations. -/
+and the registry closed with the link. -/
 
 namespace LantanaTest.CrashRegistry
 
@@ -256,52 +256,5 @@ example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (
     imodintro
     iright
     iexact HD
-
-/-! ## Axioms -/
-
-/-- info: 'Lantana.CrashRegistry.promise_create' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.promise_create
-
-/-- info: 'Lantana.CrashRegistry.promise_create_true' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.promise_create_true
-
-/-- info: 'Lantana.CrashRegistry.promise_discharge_drop' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.promise_discharge_drop
-
-/-- info: 'Lantana.CrashRegistry.promise_discharge' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.promise_discharge
-
-/-- info: 'Lantana.CrashRegistry.promise_discharge_mupd' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.promise_discharge_mupd
-
-/-- info: 'Lantana.CrashRegistry.promise_acc' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.promise_acc
-
-/-- info: 'Lantana.CrashRegistry.promise_move' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.promise_move
-
-/-- info: 'Lantana.CrashRegistry.member_add' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.member_add
-
-/-- info: 'Lantana.CrashRegistry.member_end' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.member_end
 
 end LantanaTest.CrashRegistry

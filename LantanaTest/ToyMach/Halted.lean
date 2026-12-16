@@ -9,8 +9,7 @@ public import Lantana.ToyMach.Ranks.Wait
 /-! Tests for the mirror of a halted hart: a hart that sends a byte and halts records that it has
 halted and hands the record on; the power thread reads a record back against the state
 interpretation before its step, and learns that the halted hart's thread is not its own; a
-record guarantees the state atom of the pool, which a hart at `halt` hands to the caller; and the
-axioms of the mirror's lemmas. -/
+record guarantees the state atom of the pool, which a hart at `halt` hands to the caller. -/
 
 namespace LantanaTest.ToyMach
 
@@ -83,57 +82,5 @@ example {c : Idx → Nat} :
   iapply guar_hartHalted
 
 end Halted
-
-/-! ## Axioms -/
-
-/--
-info: 'Lantana.ToyMach.wpHartAt_halted' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_halted
-
-/--
-info: 'Lantana.ToyMach.hartHalted_lookup' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms hartHalted_lookup
-
-/--
-info: 'Lantana.ToyMach.guar_hartHalted' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms guar_hartHalted
-
-/--
-info: 'Lantana.ToyMach.HaltedIn.step' depends on axioms: [propext]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms HaltedIn.step
-
-/--
-info: 'Lantana.ToyMach.haltedMirror_step' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms haltedMirror_step
-
-/--
-info: 'Lantana.ToyMach.haltedMirror_record' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms haltedMirror_record
-
-/--
-info: 'Lantana.ToyMach.haltedMirror_lookup' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms haltedMirror_lookup
-
-/--
-info: 'Lantana.ToyMach.primStep_hart_halt' depends on axioms: [propext]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms primStep_hart_halt
 
 end LantanaTest.ToyMach

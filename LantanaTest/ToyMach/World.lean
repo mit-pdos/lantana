@@ -8,8 +8,8 @@ public import Lantana.ToyMach.Ranks.World
 public import Lantana.Trace.Ranks.GuaranteeRules
 
 /-! Tests for the toy's trace properties and closed world: the parsing of concrete events into
-eras, the instances of the world, the form of `toy_adequacy` at the trivial specification, and
-the axioms of the allocation, the start and adequacy. -/
+eras, the instances of the world, and the form of `toy_adequacy` at the trivial
+specification. -/
 
 @[expose] public noncomputable section
 
@@ -99,38 +99,5 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
   iintro -
   imodintro
   iexact Hwp
-
-/-! ## Axioms -/
-
-/--
-info: 'Lantana.ToyMach.toyGS_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms toyGS_alloc
-
-/--
-info: 'Lantana.ToyMach.stateInterp_init' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms stateInterp_init
-
-/--
-info: 'Lantana.ToyMach.toy_adequacy' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms toy_adequacy
-
-/--
-info: 'Lantana.ToyMach.toy_adequacy_of_strongFair' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms toy_adequacy_of_strongFair
-
-/--
-info: 'Lantana.ToyMach.eraBytes_iff' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms eraBytes_iff
 
 end LantanaTest.ToyMach

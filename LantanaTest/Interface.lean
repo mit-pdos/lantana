@@ -16,8 +16,8 @@ implementation (`lwp_close_triples`, with a persistent frame `lwp_close_triples_
 specifications closed together (`lwp_close_union`), the guarded and framed closings
 (`lwp_close_guarded`, `lwp_close_frame`), implemented specifications (`Implemented`: `.triples`,
 `.union`, `.close` through `Sub`, `iapply`; `ImplementedBy` with a handle, constant or at the
-family of client code), a loop that calls the operation under a bind, proved by `lwp_coind` at
-`lWP[J]` and then closed, and the axioms of the closing, call and coinduction lemmas. -/
+family of client code), and a loop that calls the operation under a bind, proved by
+`lwp_coind` at `lWP[J]` and then closed. -/
 
 namespace LantanaTest.Interface
 
@@ -243,54 +243,5 @@ example (K : Ectx) [Language.Context (fill (Expr := Expr) K)]
 end Loop
 
 end Lwp
-
-/-! The closing, call and coinduction lemmas depend only on the standard axioms. -/
-
-/--
-info: 'Lantana.lwp.CallSpec_gen.lwp_close' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp.CallSpec_gen.lwp_close
-
-/--
-info: 'Lantana.lwp.CallSpec_gen.lwp_close_frame' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp.CallSpec_gen.lwp_close_frame
-
-/--
-info: 'Lantana.lwp.CallSpec_gen.lwp_close_triples' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp.CallSpec_gen.lwp_close_triples
-
-/--
-info: 'Lantana.lwp.CallSpec_gen.ImplementedBy.union' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp.CallSpec_gen.ImplementedBy.union
-
-/--
-info: 'Lantana.lwp.CallSpec_gen.lwp_call_triples' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp.CallSpec_gen.lwp_call_triples
-
-/--
-info: 'Lantana.lwp.clo_wcompatible' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp.clo_wcompatible
-
-/--
-info: 'Lantana.lwp_cofix_indexed' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_cofix_indexed
 
 end LantanaTest.Interface

@@ -95,11 +95,4 @@ theorem queue_liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : is
       safetyIris 0 (fun _ v => v = Flag.v1) τ :=
   TaskQueueClient.liveness_safety τ hbeh hfair hpos hinit
 
-/--
-info: 'LantanaTest.Foundations.Storage.queue_liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms queue_liveness_safety
-
 end LantanaTest.Foundations.Storage

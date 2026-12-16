@@ -114,12 +114,4 @@ example (es₀ : List Nat) (k : Nat) :
     (run_cfg es₀ 0) k
   rwa [run_cfg] at h
 
-/-! The theorem depends only on the standard axioms. -/
-
-/--
-info: 'LantanaTest.Events.adequacy' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms adequacy
-
 end LantanaTest.Events

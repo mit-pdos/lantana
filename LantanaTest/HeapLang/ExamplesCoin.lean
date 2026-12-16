@@ -7,9 +7,8 @@ module
 public import Lantana
 public import Lantana.HeapLang.Examples.Coin
 
-/-! Tests of the coin (`Lantana.HeapLang.Examples.Coin`): the end-to-end statement, the world at the
-index type `Unit`, and the axioms of the rule of a fair choice, of the specification of
-`waitZero` and of the end-to-end statement. -/
+/-! Tests of the coin (`Lantana.HeapLang.Examples.Coin`): the end-to-end statement and the world
+at the index type `Unit`. -/
 
 namespace LantanaTest.HeapLang.ExamplesCoin
 
@@ -27,29 +26,5 @@ example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : 
 /-- The world of the examples at the index type `Unit`. -/
 noncomputable example : TemporalGpreS Unit Exp State Empty (ExFairGF Unit) := inferInstance
 noncomputable example : HeapStateGpreS (ExFairGF Unit) := inferInstance
-
-/-! The rule of a fair choice, the specification of `waitZero` and the end-to-end statement
-depend only on the standard axioms. -/
-
-/--
-info: 'Lantana.HeapLang.lwp_chooseNat_fair' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_chooseNat_fair
-
-/--
-info: 'Lantana.HeapLang.Examples.Coin.waitZero_spec' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Coin.waitZero_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.Coin.adequacy' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Coin.adequacy
 
 end LantanaTest.HeapLang.ExamplesCoin

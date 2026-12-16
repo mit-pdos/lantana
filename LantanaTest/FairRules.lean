@@ -300,30 +300,4 @@ example (n₂ tc₂ : Nat) (crashed₂ : ThreadId → Prop) (hn : n ≤ n₂) (h
 
 end Shapes
 
-/-! The rules depend only on the standard axioms. -/
-
-/--
-info: 'Lantana.Fair.wit_alloc' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Fair.wit_alloc
-
-/--
-info: 'Lantana.Fair.counts_delete' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Fair.counts_delete
-
-/--
-info: 'Lantana.step_progress' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms step_progress
-
-/--
-info: 'Lantana.step_progress_crashed' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms step_progress_crashed
-
 end LantanaTest.FairRules

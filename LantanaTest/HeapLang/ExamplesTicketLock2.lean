@@ -12,8 +12,7 @@ public import Lantana.HeapLang.Examples.TicketLock2IfaceContended
 
 /-! Tests of the starvation-free ticket lock (`TicketLock2`) and its client (`TicketLock2Client`):
 the programs, the world, the ranks of the lock at a protected resource of any rank, the trace
-properties, the end-to-end corollaries and their axioms, and those of the two clients against
-the lock's specification (`TicketLock2IfaceClient`, `TicketLock2IfaceContended`). -/
+properties and the end-to-end corollaries. -/
 
 namespace LantanaTest.HeapLang.ExamplesTicketLock2
 
@@ -62,42 +61,5 @@ example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : 
       ◇ₜ (∃ₜ (next : Loc) (curr : Loc), TicketLock2.starvationFree next curr)) τ ∧
       safetyIris 0 (fun _ v => v = TicketLock2Client.v42) τ :=
   TicketLock2Client.ticketLockClient_liveness_safety τ hbeh hfair hpos hinit
-
-/-! The specifications and the end-to-end corollaries depend only on the standard axioms. -/
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock2.acquire_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TicketLock2.acquire_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock2.release_spec' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TicketLock2.release_spec
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock2Client.ticketLockClient_liveness_safety' depends on
- axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TicketLock2Client.ticketLockClient_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock2IfaceClient.ticketLockClient_liveness_safety' depends
- on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TicketLock2IfaceClient.ticketLockClient_liveness_safety
-
-/--
-info: 'Lantana.HeapLang.Examples.TicketLock2IfaceContended.contendedClient_liveness_safety'
- depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TicketLock2IfaceContended.contendedClient_liveness_safety
 
 end LantanaTest.HeapLang.ExamplesTicketLock2

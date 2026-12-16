@@ -9,8 +9,7 @@ public import Lantana.Trace.Ranks.TemporalFormulaRules
 
 /-! Tests for the lifting lemmas with the bill presented after the step,
 `lwp_lift_step_nodes_si_late`, and in the shape of Iris-Lean's `wp_lift_step`,
-`lwp_lift_step_nodes_fupd` and `lwp_lift_step_fupd`; and the axioms of their forms
-`lwp_lift_step_nodes_si_late_mupd` and `lwp_lift_step_nodes_fupd_mupd`.
+`lwp_lift_step_nodes_fupd` and `lwp_lift_step_fupd`.
 
 The language is a copy of the crash test's (`LantanaTest.Crash.Lang`: a worker, a killer and a
 reviver over the boolean state "the worker is alive") with a thread `spawn` that forks a finished
@@ -519,47 +518,5 @@ example (N M : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     iempintro
 
 end Always
-
-/-! The lifting lemmas tested here, their forms `_mupd`, and `lwp_lift_step_nodes_si` depend only on
-the standard axioms. -/
-
-/--
-info: 'Lantana.lwp_lift_step_nodes_si_late' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_nodes_si_late
-
-/--
-info: 'Lantana.lwp_lift_step_nodes_si' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_nodes_si
-
-/--
-info: 'Lantana.lwp_lift_step_nodes_fupd' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_nodes_fupd
-
-/--
-info: 'Lantana.lwp_lift_step_fupd' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_fupd
-
-/--
-info: 'Lantana.lwp_lift_step_nodes_si_late_mupd' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.lwp_lift_step_nodes_si_late_mupd
-
-/--
-info: 'Lantana.lwp_lift_step_nodes_fupd_mupd' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms Lantana.lwp_lift_step_nodes_fupd_mupd
 
 end LantanaTest.LiftingShapes

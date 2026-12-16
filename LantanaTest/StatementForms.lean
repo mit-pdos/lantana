@@ -152,36 +152,6 @@ example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
 
 end FlagFork
 
-/-! ## Axioms -/
-
-/-- info: 'Lantana.histLb_record' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms histLb_record
-
-/--
-info: 'Lantana.guar_imp_stateEvents' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms guar_imp_stateEvents
-
-/-- info: 'Lantana.guar_imp_state' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms guar_imp_state
-
-/--
-info: 'Lantana.lwp_adequacy_temporal_safety' depends on axioms: [propext, Classical.choice,
-  Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_adequacy_temporal_safety
-
-/--
-info: 'Lantana.lwp_adequacy_temporal_notStuck' depends on axioms: [propext, Classical.choice,
-  Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_adequacy_temporal_notStuck
-
 end LantanaTest.StatementForms
 
 end

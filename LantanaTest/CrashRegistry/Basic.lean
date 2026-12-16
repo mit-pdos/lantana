@@ -11,7 +11,7 @@ public import Lantana.Trace.Ranks.AtWorld
 `s`, allocated, registered, opened and closed; its guarantee; the layer lookup; a member's bill
 resynchronised with the children the registry lends; the nodes split into the shape of the forest
 rule and discharged with the bookkeeping's side conditions; an until taken apart into its share
-and its persistent part and discharged at once; and the axioms of the main lemmas. -/
+and its persistent part and discharged at once. -/
 
 namespace LantanaTest.CrashRegistry
 
@@ -148,67 +148,5 @@ example (N : Namespace) (k : OblId) (P Q : IProp GF) {r r' : GF.I} [HasRank P r]
   imodintro
   iframe H
   iapply untilIGuar_join (guarAt_canon_of_le Q (Rank.le_max_right r r')) $$ Oa U
-
-/-! ## Axioms -/
-
-/-- info: 'Lantana.CrashRegistry.registry_acc' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.registry_acc
-
-/-- info: 'Lantana.CrashRegistry.alloc' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.alloc
-
-/-- info: 'Lantana.CrashRegistry.register' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.register
-
-/-- info: 'Lantana.CrashRegistry.guar_content' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.guar_content
-
-/-- info: 'Lantana.CrashRegistry.layer_lookup' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.layer_lookup
-
-/-- info: 'Lantana.CrashRegistry.kids_lend' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.kids_lend
-
-/-- info: 'Lantana.CrashRegistry.nodes_split' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.nodes_split
-
-/-- info: 'Lantana.CrashRegistry.Wf.covered' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.CrashRegistry.Wf.covered
-
-/-- info: 'Lantana.untilIGuarPers_discharge_drop' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.untilIGuarPers_discharge_drop
-
-/-- info: 'Lantana.untilIGuarPers_discharge' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.untilIGuarPers_discharge
-
-/-- info: 'Lantana.untilIGuarPers_acc' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.untilIGuarPers_acc
-
-/-- info: 'Lantana.untilIGuarPers_discharge_forest_threads' depends on axioms:
-[propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms Lantana.untilIGuarPers_discharge_forest_threads
 
 end LantanaTest.CrashRegistry

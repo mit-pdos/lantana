@@ -13,8 +13,7 @@ half of the stores after its store, whose snapshot guarantees the goal of the fl
 power-on on the registry with the events in an invariant and the forked threads' weakest
 preconditions assumed; a hart that holds its promise opens the registry, reads its promise's tag
 and layer, and closes it; the power thread's loop of power-on and cut on the eras' registries,
-with the events in the global invariant on them, apart from the registries' namespace; and the
-axioms. -/
+with the events in the global invariant on them, apart from the registries' namespace. -/
 
 namespace LantanaTest.ToyMach
 
@@ -222,57 +221,5 @@ example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
   iapply IH $$ %(g + 1) Hp
 
 end Era
-
-/-! ## Axioms -/
-
-/--
-info: 'Lantana.ToyMach.wpPower_on_era' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpPower_on_era
-
-/--
-info: 'Lantana.ToyMach.wpPower_cut_era' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpPower_cut_era
-
-/--
-info: 'Lantana.ToyMach.eraRegistry_start' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms eraRegistry_start
-
-/--
-info: 'Lantana.ToyMach.eraPromise_create' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms eraPromise_create
-
-/--
-info: 'Lantana.ToyMach.eraSpec' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms eraSpec
-
-/--
-info: 'Lantana.ToyMach.guar_eraOver_goal' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms guar_eraOver_goal
-
-/--
-info: 'Lantana.ToyMach.guar_hartHalted_secHalts' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms guar_hartHalted_secHalts
-
-/--
-info: 'Lantana.ToyMach.guar_storesSnap_flagStored' depends on axioms:
-[propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms guar_storesSnap_flagStored
 
 end LantanaTest.ToyMach

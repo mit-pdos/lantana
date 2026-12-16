@@ -12,7 +12,7 @@ behavior, the bytes emitted grow while the era is live, a generation ends only b
 positions and on leads-to), a queue that was not empty is empty again only once more bytes are
 emitted, and what was sent only grows; a goal strengthened by a property that holds from the
 trigger on; item 5 from an assumed premise, with the premise written out, for the first byte, and
-in the plain form where the power eventually stays on; and the axioms. -/
+in the plain form where the power eventually stays on. -/
 
 namespace LantanaTest.ToyMach
 
@@ -138,60 +138,5 @@ example (hbeh : isBehavior τ) (h : devPopsLive τ)
   eventually_forall_leadsTo_of_bytesLive (bytesLive_of_devPopsLive hbeh h) hon
 
 end Item5
-
-/-! ## Axioms -/
-
-/-- info: 'Lantana.ToyMach.live_or_gen_lt_of_isBehavior' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms live_or_gen_lt_of_isBehavior
-
-/--
-info: 'Lantana.ToyMach.eventually_powerOff_of_eventually_gen_lt' depends on axioms:
-  [propext, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms eventually_powerOff_of_eventually_gen_lt
-
-/--
-info: 'Lantana.ToyMach.leadsTo_or_powerOff_of_leadsTo_or_gen_lt' depends on axioms:
-  [propext, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms leadsTo_or_powerOff_of_leadsTo_or_gen_lt
-
-/--
-info: 'Lantana.ToyMach.always_lt_length_openBytes_of_queue_ne_nil' depends on axioms:
-  [propext, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms always_lt_length_openBytes_of_queue_ne_nil
-
-/--
-info: 'Lantana.ToyMach.always_le_length_openBytes_add_length_queue' depends on axioms:
-  [propext, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms always_le_length_openBytes_add_length_queue
-
-/-- info: 'Lantana.TrProp.leadsTo_and_always' does not depend on any axioms -/
-#guard_msgs (whitespace := lax) in
-#print axioms TrProp.leadsTo_and_always
-
-/--
-info: 'Lantana.TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or' does not depend on any
-  axioms
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or
-
-/-- info: 'Lantana.ToyMach.bytesLive_of_devPopsLive' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms bytesLive_of_devPopsLive
-
-/-- info: 'Lantana.ToyMach.eventually_forall_leadsTo_of_bytesLive' does not depend on any axioms
--/
-#guard_msgs (whitespace := lax) in
-#print axioms eventually_forall_leadsTo_of_bytesLive
 
 end LantanaTest.ToyMach

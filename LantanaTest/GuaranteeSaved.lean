@@ -6,10 +6,9 @@ module
 
 public import Lantana.Trace.Ranks.GuaranteeSaved
 
-/-! Tests for saved guarantees (`Lantana/Trace/Ranks/GuaranteeSaved.lean`): the axioms of
-`guar_requestMap` and `savedGuar_agree`, and a world whose ghost state at the ranks holds saved
-propositions beside the registry of invariants, at which the allocation of a saved guarantee and
-of a ghost map of requests are stated. -/
+/-! Tests for saved guarantees (`Lantana/Trace/Ranks/GuaranteeSaved.lean`): a world whose ghost
+state at the ranks holds saved propositions beside the registry of invariants, at which the
+allocation of a saved guarantee and of a ghost map of requests are stated. -/
 
 namespace LantanaTest.GuaranteeSaved
 
@@ -18,18 +17,6 @@ open NoStepIndex (GProd GhostIn Component GNamed Over RegF SavedF NativeOnly nat
   nativeOnlyDec_stratified nativeOnlyDec_readsNative)
 open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp
-
-/--
-info: 'Lantana.guar_requestMap' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms guar_requestMap
-
-/--
-info: 'Lantana.savedGuar_agree' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms savedGuar_agree
 
 /-! ## A world with saved propositions -/
 

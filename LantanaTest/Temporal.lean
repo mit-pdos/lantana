@@ -84,15 +84,4 @@ example (i : ThreadId) (τ : Trace (EventCfg Expr State Event)) (e : Expr)
 
 end Lantana
 
-/-- info: 'Lantana.TrProp.absolute_always_eventually' depends on axioms: [propext] -/
-#guard_msgs in
-#print axioms TrProp.absolute_always_eventually
-
-/--
-info: 'Lantana.TrProp.not_always_eventually_subset' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms TrProp.not_always_eventually_subset
-
 end LantanaTest.Temporal

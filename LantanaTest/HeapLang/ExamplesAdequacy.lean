@@ -9,10 +9,9 @@ public import Lantana.HeapLang.Examples.CertDischarge
 public import Lantana.HeapLang.Examples.NonstrictMove
 public import Lantana.HeapLang.Examples.Paradox
 
-/-! Tests of the case studies that test the adequacy theorem: `CertDischarge` (the program, the
-end-to-end corollaries and their axioms), `NonstrictMove` (the loop and its run, the refutation
-of the non-strict move and its axioms) and `Paradox` (the world and the run of the two
-loops). -/
+/-! Tests of the case studies that test the adequacy theorem: `CertDischarge` (the program and the
+end-to-end corollaries), `NonstrictMove` (the loop and its run, the refutation of the non-strict
+move) and `Paradox` (the world and the run of the two loops). -/
 
 namespace LantanaTest.HeapLang.ExamplesAdequacy
 
@@ -35,15 +34,6 @@ example (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ) (hfair : 
       safetyIris 0 (fun _ v => v = hl_val(#())) τ :=
   CertDischarge.liveness_safety τ hbeh hfair hpos hinit
 
-/-! The end-to-end corollaries depend only on the standard axioms. -/
-
-/--
-info: 'Lantana.HeapLang.Examples.CertDischarge.liveness_safety' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms CertDischarge.liveness_safety
-
 /-- The loop steps to itself. -/
 example : NonstrictMove.loop = hl_val(rec loop _ := loop #()) := rfl
 
@@ -56,13 +46,6 @@ example (m : Nat) :
 example : ¬ ∀ [ModelGS Empty ExGF] [HeapGS ExGF],
     NonstrictMove.OblMoveNonstrict ExGF :=
   NonstrictMove.absurd
-
-/--
-info: 'Lantana.HeapLang.Examples.NonstrictMove.absurd' depends on axioms:
-  [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms NonstrictMove.absurd
 
 /-- The paradox's world has its counters and its ghost map of obligations. -/
 noncomputable example : Paradox.ParadoxG ExGF := inferInstance

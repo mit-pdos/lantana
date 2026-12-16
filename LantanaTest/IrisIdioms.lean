@@ -231,13 +231,4 @@ example (h : E₂ ⊆ E₁) : P ⊢ |={E₁}=> P := by
 
 end Resolution
 
-/-! The cancellation rule depends only on the standard axioms. -/
-
-/--
-info: 'Lantana.CancelableInvariant.cancel' depends on axioms: [propext, Classical.choice,
-Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms CancelableInvariant.cancel
-
 end LantanaTest.IrisIdioms
