@@ -15,7 +15,8 @@ other.
 
 They meet in one short theorem (§4). Sections 2 to 4 explain the two ideas and their
 combination. Section 5 is one layer above the combination: an open formula language for the
-contracts of a rank, which libraries verified apart share and extend. Section 6 says what to
+contracts of a rank, which libraries verified apart share and extend with operations and with
+kinds of claims of their own. Section 6 says what to
 expect from the code and which files matter, and §7 is a glossary.
 
 This document gives the intuitions, the key definitions and the statements. The proofs about
@@ -164,7 +165,7 @@ label has a stratified interpretation and stores nothing, not even `True`
 | `NativeOnly` | a raw predicate, the native label | exactly what fits at it (`storable_nativeOnlyDec_iff`) | the worlds whose bodies are native only |
 | `WithNative U'` | a native label or a label of `U'`, read by `WithNative.extend D` | what fits at it and the meanings of the labels of `U'` (`WithNative.storable_extend_iff`) | the callback tower (§4), where a body is stored both ways |
 | a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.SlotLabel`, `Knowledge.StoredTask.CellLabel`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
-| the formulas of §5, `Form Mask Expr Val S` | the formulas; the native leaf is the native label | the readings of the formulas, every proposition that fits among them | the standard world of contracts |
+| the formulas of §5, `Form S A` | the formulas; the native leaf is the native label | the readings of the formulas, every proposition that fits among them | the standard world of contracts |
 
 **Saved propositions** (`Model/Ghost/Saved.lean`). `savedProp D r γ P` says that the ghost name
 `γ` of rank `r` holds a label `c` that `D` reads as `P`, `D r c = P`. Agreement is equality, and
@@ -280,7 +281,7 @@ This is order theory. It needs no rank, no logic and no program.
 
 ### The key concepts
 
-All of it is in `Model/Knowledge/Knowledge.lean` (115 lines). Take a complete lattice `L` of
+All of it is in `Model/Knowledge/Knowledge.lean` (127 lines). Take a complete lattice `L` of
 knowledges (in the logic, the families `C → PROP` over a type `C` of *claims*) and **any** map
 `V : L → L`. No law is assumed of `V`.
 
@@ -510,8 +511,9 @@ For programs the same induction is `Claims.AtLevel.fits_known`
 
 **Fitting is not storage.** To store a known claim at rank `r` one also needs a label of rank `r`
 that the decoder reads as it: a rank stores the image of its interpretation (`Storable`), and
-`two_routes` takes such a label and its equation as premises. In the formula language of §5 a
-call leaf is that label and `Encoded.read` is the equation for a composite formula. So three
+`two_routes` takes such a label and its equation as premises. In the formula language of §5 the
+ask of a key is that label (`Level.eval_ofClaim`) and `Encoded.read` is the equation for a
+composite formula. So three
 promises are separate, and none implies another.
 
 | Promise | Lean |
@@ -556,92 +558,146 @@ that fits there. The examples of §3 and §4 each write their own (`Layout` in `
 That serves one program. Libraries verified apart need more: a queue, a callback stored in it
 and a client that schedules the callback are proved by different authors, and the contract that
 one stores, the others must read. They need one language for the contracts of a rank, with one
-decoder. And the language cannot be closed: a library may need operations of its own (the handle
-of an invariant, a conjunction, a type to quantify over), and its author does not know which
-other libraries the final program puts next to it.
+decoder. And the language cannot be closed, in two ways. A library may need operations of its
+own (the handle of an invariant, a conjunction, a type to quantify over), and it may need kinds
+of claims of its own, justified by knowledge as the claims about code are (a stored masked
+update, a claim that a formula holds); its author does not know which other libraries the final
+program puts next to it, and their claims mention each other: the postcondition of a call may
+hold a stored update, and a stored update may yield a call.
 
-**The idea.** Make the labels *formulas* of an *open* language. Its operations come in
-*fragments*, which libraries contribute and a world chooses; besides them, a formula has native
-leaves, propositions of the rank stored as they are, and *call leaves*, which stand for claims.
-A call leaf reads as the claim itself, at the knowledge, and every operation means a proposition
-that fits at `succ r` when its children do, so at a knowledge that fits at `succ r` every formula
-reads as a proposition that fits there, with no proof by its author. That is all the
-combination asks (§4): the validity has to fit at the knowledges that fit, and its induction
-gives that every global knowledge fits, what is known included. This is exactly where the two
-foundations meet, used once, in the library (`ProgramLogic/Formula/`). A library reasons about
-its fragments by one law, the *local reduction law*, so it is proved once and holds at every
-world that has them. The pattern of fragments, their installation and the local reduction law
-follows the extensible syntax of CRIS-lean (https://github.com/snu-sf/CRIS-lean, commit ab32103,
-`CRIS/CRIS/Lib/SAT.lean`; see the repository `NOTICE`). The language is not a third foundation,
-and it has no flat realization: it is one layer above the combination, proved from §2 to §4.
+**The idea.** Make the labels *formulas* of an *open* language with two signatures of
+*fragments*, which libraries contribute and a world chooses. The *nodes* build an assertion: a
+node reads by an algebra, structurally, from its children and their readings. The *asks* are
+claims: an ask reads as the knowledge at its *key*, whatever its children say. Besides them a
+formula has native leaves, propositions of the rank stored as they are. A library of claims
+gives the validity of its own claims, a *judgment*; an assembly puts the judgments of its
+libraries into a *theory*, with one validity on all the keys and one knowledge, what is known
+for that validity (§3). Every node means a proposition that fits at `succ r` when its children
+do, and an ask reads as the knowledge, so at a knowledge that fits at `succ r` every formula
+reads as a proposition that fits there, with no proof by its author; each judgment proves once
+that its validity preserves fitting. That is all the combination asks (§4): the validity has to
+fit at the knowledges that fit, and its induction gives that every global knowledge fits, what
+is known included. This is exactly where the two foundations meet, used once, in the library
+(`Model/Formula/Theory.lean`). A library reasons by local laws, one for its nodes and one for
+its claims, so it is proved once and holds at every world that installs it. The language is in
+`Model/Formula/` and reaches no program; the claims about code are one library of claims
+(`ProgramLogic/Formula/Calls.lean`), and the stored masked updates another
+(`Model/Formula/Update.lean`), which do not know each other. The pattern of fragments, their
+installation and the local reduction law follows the extensible syntax of CRIS-lean
+(https://github.com/snu-sf/CRIS-lean, commit ab32103, `CRIS/CRIS/Lib/SAT.lean`; see the
+repository `NOTICE`). The language is not a third foundation, and it has no flat realization: it
+is one layer above the combination, proved from §2 to §4.
 
 ### The key concepts
 
-**Fragments and signatures** (`ProgramLogic/Formula/Syntax.lean`, which also holds the level,
-the reading and the local reduction law below). A *fragment* (`Fragment`) is a type of
-operations and, for each operation, the type of the positions of its children: the separating
-conjunction has two positions, a pure fact none, a quantifier over a type one for each element.
-A *signature* (`Signature`) is a family of fragments, one at each slot.
+**Fragments and signatures** (`Model/Formula/Syntax.lean`, which also holds the claims, the
+level, the reading and the local laws below). A *fragment* (`Fragment`) is a type of operations
+and, for each operation, the type of the positions of its children: the separating conjunction
+has two positions, a pure fact none, a quantifier over a type one for each element. A
+*signature* (`Signature`) is a family of fragments, one at each slot. A formula has two: `S`,
+the signature of the nodes, and `A`, the signature of the asks. They are values of one type, so
+a fragment is a fragment of either.
 
 **A formula** has three kinds of nodes.
 
 ```lean
-inductive Form (Mask Expr Val) (S : Signature) (X)
-  | native (p : X)                                  -- a proposition of the rank, stored natively
-  | call (E : Mask) (e : Expr) (Q : Val → Form ..)  -- a claim, read at the knowledge
-  | node (i : S.Slot) (o : (S.part i).Op)           -- an operation of the fragment at the slot i,
-      (kids : (S.part i).Pos o X → Form ..)         --   with a formula at each of its positions
+inductive Form (S A : Signature.{x}) (X : Type x) : Type x where
+  | native (p : X)                                -- a proposition of the rank, stored natively
+  | ask (i : A.Slot) (o : (A.part i).Op)          -- a claim of the fragment at the slot i of A,
+      (kids : (A.part i).Pos o X → Form S A X)    --   read at the knowledge
+  | node (i : S.Slot) (o : (S.part i).Op)         -- an operation of the fragment at the slot i
+      (kids : (S.part i).Pos o X → Form S A X)    --   of S, with a formula at each position
 ```
 
-`X` is the carrier of the rank: the predicates on the world below it. The formulas are the labels
-of a formula world: its family of labels is `Form Mask Expr Val S` itself, so a label of rank `r`
-is a formula over `Carrier B GF r`, and the native leaf is the native label of the family
-(`Form.nativeLabel`). A *claim* (`Claim`) is a mask code, an expression and a postcondition
-formula, so a postcondition may contain call leaves: a claim may return a claim, and a library
-forms the claim of its own code. A claim is a constructor of the syntax and not an operation of a
-fragment. A fragment is *in* a signature (`FragmentIn`) when it is the fragment at one of its
-slots; then a library forms its nodes without naming the slot (`Form.put`).
+`X` is the carrier of the rank: the predicates on the world below it. The formulas are the
+labels of a formula world: its family of labels is `Form S A` itself, so a label of rank `r` is
+a formula over `Carrier B GF r`, and the native leaf is the native label of the family
+(`Form.nativeLabel`).
 
-**A level** (`Level`, at a rank `r`) gives a signature its meaning: an *algebra* for each slot,
-what the mask codes mean (sets of names below `succ r`), and how the formulas of the other ranks
-are read (`rest`), a native leaf as its lift (`Level.rest_native`). An *algebra* (`Algebra`)
-gives the meaning of each operation of a fragment from the formulas of its children *and* their
-meanings (`run`), and it fits at `succ r` when the meanings do (`fits`). Most operations use the
-meanings: `∗` is the separating conjunction of the meanings of its children. An operation may
-instead observe a formula, as the handle of an invariant observes the formula that the invariant
-holds.
+**Claims and keys.** An operation of a fragment `F` with an element of `Y` at each of its
+positions is `Args F X Y`. A *claim* (`Claim`) is a slot of `A` with an operation of its
+fragment and a formula at each position; the claims of the rank `r` are the *keys* of a
+knowledge, which is a family `Key → IProp`.
+
+```lean
+structure Args (F : Fragment.{x}) (X Y : Type x) : Type x where
+  op : F.Op
+  kids : F.Pos op X → Y
+
+abbrev Claim (S A : Signature.{x}) (X : Type x) : Type x :=
+  (i : A.Slot) × Args (A.part i) X (Form S A X)
+```
+
+The children of a claim are formulas over both signatures, so a claim may hold a claim of
+another library, of any kind: the postcondition of a call claim is a formula, and it may ask a
+stored update. A *local claim* of a fragment `F` (`Local F`, that is `Args F X (Form S A X)`) is
+what the library of `F` sees. A fragment is *in* a signature (`FragmentIn`) when it is the
+fragment at one of its slots. Then a library forms its nodes without naming the slot
+(`Form.put`), puts a local claim into the keys (`Claim.inject`) and forms its ask
+(`Form.putAsk`). The injection of one installation is injective, and two installations at
+distinct slots give distinct keys (`Claim.inject_injective`, `Claim.inject_ne`). The transport
+along the equality of the slot stays inside these definitions: at a concrete slot, `⟨i, rfl⟩`,
+they compute by `rfl`, and no statement of a library shows a cast or a dependent pair.
+
+**Two signatures, two meanings.** A node and an ask have the same shape, an operation and its
+children, and different meanings.
+
+| | node | ask |
+|---|---|---|
+| a library supplies | a fragment and its algebra | a fragment and its judgment |
+| it reads at a knowledge `G` as | its algebra, on the formulas of its children and their readings | `G` at its key; its children are not read |
+| the local law | `Level.reduce` | `Level.eval_putAsk`; for its validity, `Theory.valid_inject` |
+| a proof uses it by | the rule of its connective, at every knowledge | the rules of its judgment, from what is known |
+
+An algebra never sees the knowledge, so without asks no reading would depend on it: an ask is
+the one place where the reading looks up the knowledge. An ask is atomic in reading. Its
+operation and its children identify the claim, and its judgment decides what the children mean,
+so two claims whose postconditions read alike are two keys. The connectives stay nodes: what is
+known is consistent and not a fixed point (§3), so a connective read through the knowledge would
+not satisfy its own law, where a node satisfies it at every knowledge. A library that wants
+knowledge indexed by a whole formula adds a fragment of asks with one child
+(`Formula.ThirdParty.holds`, below).
+
+**A level** (`Level`, at a rank `r`) gives the node signature its meaning: an *algebra* for each
+slot of `S`, and how the formulas of the other ranks are read (`rest`), a native leaf as its
+lift (`Level.rest_native`). It has no mask and no claim: what a claim means is said by the
+judgments, which are defined after the level and use it, and what a mask code means is said by a
+mask map, a parameter of the judgments that need one. An *algebra* (`Algebra`) gives the meaning
+of each operation of a fragment from the formulas of its children *and* their meanings (`run`),
+and it fits at `succ r` when the meanings do (`fits`). Most operations use the meanings: `∗` is
+the separating conjunction of the meanings of its children. An operation may instead observe a
+formula, as the handle of an invariant observes the formula that the invariant holds.
 
 **The reading** of a formula at a knowledge `G` (`Level.eval`):
 
-    native p    ↦  lift r p
-    call E e Q  ↦  G ⟨E, e, Q⟩
-    node i o k  ↦  the algebra of the slot i, on the formulas k and their readings
+    native p       ↦  lift r p
+    ask i o kids   ↦  G ⟨i, ⟨o, kids⟩⟩
+    node i o kids  ↦  the algebra of the slot i, on the formulas kids and their readings
 
-An algebra never sees the knowledge, so a reading depends on the knowledge only at its call
-leaves, and a call leaf reads as the claim itself, at every knowledge (`Level.read_call`, by
-`rfl`). The interpretation of a level at `G` (`Level.interp`) reads the formulas of rank `r` by
-`Level.eval` and those of the other ranks by `rest`. The *claims of a level* (`Level.claims`,
-`ProgramLogic/Formula/Formula.lean`) are the claims of §3 at its decoder, with their
-postconditions read by `Level.eval`, over the names below `succ r`. Every notion of a level is
-taken against an ambient call specification `J`, as in §3: its global knowledges
-(`Level.Global L J G`), what is known (`Level.known L J`), the weakest precondition at what is
-known (`Level.wp L J E e Q`) and the plain weakest precondition of a claim (`Level.plainWp L J c`).
-The examples pass `∅`, and `Examples/ProgramLogic/Formula/World.lean` keeps short names at `∅`.
-At a knowledge that fits at `succ r` the reading fits there (`Level.fits_eval`), so the
-interpretation is stratified at such a knowledge (`Level.stratified`). That is the hypothesis
-that the induction of §4 supplies: when the program parameters fit below `succ r`, the claims of
-a level are at the level `succ r` (`Level.atLevel`), so, against a `J` that preserves fitting at
-`succ r`, every global knowledge fits at `succ r` (`Level.fits_global`), what is known included
-(`Level.fits_known`). So the interpretation at what is known is stratified by an instance
-(`Level.stratified_known`), and rank inference finds the rank of the weakest precondition and of
-the masked update of a level (tested at the end of `Examples/ProgramLogic/Formula/World.lean`).
+A reading depends on the knowledge only at its asks, and an ask reads as the knowledge at its
+key, at every knowledge (`Level.eval_ofClaim`, by `rfl`; at the claim of a fragment,
+`Level.eval_putAsk`). The interpretation of a level at `G` (`Level.interp`) reads the formulas
+of rank `r` by `Level.eval` and those of the other ranks by `rest`; the decoder of the level at
+`G` is the decoder of that interpretation (`Level.dec`), and its domain is the names below
+`succ r` (`Level.domain`). At a knowledge that fits at `succ r` the reading fits there
+(`Level.fits_eval`), so the interpretation is stratified at such a knowledge
+(`Level.stratified`). A level reads every formula at every knowledge before any judgment exists,
+so a judgment may use `L.eval` and `L.dec` in its validity.
+
+**Mask maps.** A judgment whose claims carry masks reads their codes by a *mask map*
+(`MaskMap r M`): each code reads as a set of names below `succ r`. The masks of a rank are codes
+that read as themselves (`MaskAt`, `MaskAt.full`, `MaskMap.ground`). An assembly gives one map
+to every library that needs one, and a theory above a level chooses its own (the level above,
+below). The codes are in the universe of the carrier, and the operations of the libraries are
+structures of their own (`CallOp`, `UpdateMasks`), so `MaskAt r` serves at every world of the
+package and no client writes a lift.
 
 **Native leaves at every rank.** A native leaf reads as its lift at the rank of the level, by
 `Level.eval`, and at every other rank, by `Level.rest_native`. So the interpretation of a level
 reads the native leaves of every rank as their lift, at every knowledge (`Level.interp_native`;
 the instance `Level.interp_readsNative`), and the rules of `invP` and `savedProp_alloc_native`
 hold at every level and every knowledge. This is independent of stratification, which holds only
-at a knowledge that fits, because of the call leaves. The tests are in
+at a knowledge that fits, because of the asks. The tests are in
 `Examples/ProgramLogic/Formula/NativeLeaves.lean`: `repr s True` reads as `True` at the rank of
 the level, at a rank below a ground level and at a rank that a level above does not copy
 (`Formula.NativeLeaves.level_interp_native_true`,
@@ -650,39 +706,112 @@ the level, at a rank below a ground level and at a rank that a level above does 
 
 **The local reduction law.** An algebra is *installed* at a level (`AlgebraIn`) when it is the
 algebra of the level at the slot of its fragment. Then a node of the fragment reads by that
-algebra, from its children and their readings (`Level.reduce`). This is the one law a library
-reasons by. It states the fragments it needs by their installation and proves its rules from the
-law, without unfolding the table of a level, so its rules hold at every level where its
-fragments are installed. Four statements carry the library.
+algebra, from its children and their readings (`Level.reduce`). A library of nodes states the
+fragments it needs by their installation and proves its rules from this law, without unfolding
+the table of a level, so its rules hold at every level where its fragments are installed.
 
-| Statement | Lean |
+**Judgments and theories** (`Model/Formula/Theory.lean`). A *judgment* of a fragment `F` at a
+level (`Judgment L F`) gives the validity of its local claims at a knowledge, given the
+injection `ι` of the local claims into the keys. The injection is an argument because a judgment
+may name its own keys in its validity: the claims about code may run the claims of their own
+fragment that the knowledge holds (the licence, below), and a fragment installed at two slots
+has two injections. A *theory* (`Theory L`) has a judgment at each slot of `A`. Its validity
+gives a key to the judgment of its slot, with the injection of the slot (`Theory.valid`; by
+`rfl`, `Theory.valid_mk`); its global knowledges are those that its validity generates
+(`Theory.Global`), and what is known is their meet (`Theory.known`), the knowledge of §3 on the
+dependent sum of the keys.
+
+```lean
+structure Judgment (L : Level S A B GF r) (F : Fragment.{max u v}) where
+  valid : (Local F → Key) → Know → Local F → IProp I B GF
+
+structure Theory (L : Level S A B GF r) where
+  rule : (i : A.Slot) → Judgment L (A.part i)
+
+def Theory.valid (T : Theory L) (G : Know) (k : Key) : IProp I B GF :=
+  (T.rule k.1).valid (fun a => ⟨k.1, a⟩) G k.2
+```
+
+So an assembly has one validity and one knowledge: the claims of all its libraries are known
+together, a proof of a claim of one library is parametric in the same global knowledge as a
+proof of a claim of another, and a claim that holds a claim of another library reads it at that
+knowledge. A judgment is *installed* in a theory (`JudgmentIn`) when it is the judgment of the
+theory at the slot of its fragment. Then the validity at an injected claim is the validity of
+the judgment, with the injection of its fragment (`Theory.valid_inject`): the *dispatch law*,
+the one law by which a library of claims reasons, as a library of nodes reasons by
+`Level.reduce`. An assembly proves an installation by `⟨rfl⟩`.
+
+**The rules of what is known.** Write `K` for what is known in a theory `T`. They are the rules
+of §3 at the keys, and at the claims of an installed judgment, stated with its validity.
+
+| Rule | Lean |
 |---|---|
-| a node of an installed fragment reads by its algebra | `Level.reduce` |
-| a call leaf reads as the claim, at every knowledge; the reading fits at `succ r` at a knowledge that fits there | `Level.read_call`, `Level.fits_eval` |
-| a known claim runs: it gives the plain weakest precondition at what is known | `Level.run`, `Level.plainWp` |
-| a level of a higher rank that reads the formulas of the ranks below `succ r` by the decoder of `L` at a knowledge `K` extends the world of `L` at `K` | `Level.subWorld` |
+| what is known is global, and so is the knowledge where every key is `True` | `Theory.global_known`, `Theory.global_true` |
+| at every global `G`: `K k ⊢ G k` and `K k ⊢ T.valid G k` | `Theory.Global.known_le`, `Theory.Global.known_le_valid` |
+| at what is known: `K k ⊢ T.valid K k` | `Theory.known_consistent` |
+| `P ⊢ K k` if `P` gives the validity of `k` at every global knowledge, or at every one of which it gives `G k`, or along a map into the keys that may choose a different slot at each index | `Theory.known_intro`, `Theory.known_fix`, `Theory.known_coind_map` |
+| `F ⊢ K k -∗ K k'` if `F ∗ G k` gives the validity of `k'` at every global `G` | `Theory.mixed_intro` |
+| the introductions at the claims of an installed judgment `j`, with its validity `j.valid Claim.inject G a` | `Theory.known_inject_intro`, `Theory.known_inject_fix`, `Theory.known_inject_coind` |
+| a known claim of `j` is valid by `j` at what is known, and at every global knowledge | `Theory.known_inject_elim`, `Theory.Global.known_inject_le_valid` |
 
-**A code** (`Encoded L`, `Code.lean`) is a formula (`form`), its *meaning* (`pred`, a
-proposition parametric in the knowledge) and the proof that the formula reads as the meaning at
-every knowledge (`read`). The constructors compute the meaning: a native leaf means its
-proposition (`Encoded.native`), a call leaf the claim at the knowledge (`Encoded.call`), and a
-node of an installed fragment its algebra on the formulas and the meanings of its children
-(`Encoded.node`, whose proof is the local reduction law). The structure is named `Encoded`
-because the codes of the types that a quantifier ranges over are the binder codes below.
+*What a global knowledge gives, and what only what is known gives.* A proof of a claim is given
+an arbitrary global knowledge `G` (§3). What is known carries into `G`, and so does its
+validity: a known claim is valid at `G`, which a rule of consequence uses. `G` itself need not
+be consistent, since the knowledge where every key is `True` is global (`Theory.global_true`),
+so a key of `G` is a resource that a proof may keep, move and put back, and nothing more. A
+claim is used at what is known, by consistency, and not at every global knowledge. The
+refutation is in `Examples/Model/Formula/UpdateBoundary.lean`: at every theory where the stored
+updates are installed, the stored update of `False` at a mask read as the domain is not
+eliminated at every global knowledge, since at the knowledge where every key is `True` it would
+be a masked update to `False` from nothing
+(`Formula.UpdateBoundary.not_storedUpdate_elim_global`). So a judgment whose claims mention the
+claims of another library reads them at `G` as keys of `G`, and the rules that use them run at
+what is known.
 
-**Libraries of fragments.** The language itself has no operation: every fragment is a library.
+**Support is a separate theorem.** A judgment *preserves fitting* with an injection `ι`
+(`Judgment.Supported j ι`) when, at every knowledge that fits at `succ r`, the validity of each
+local claim fits there. A theory is *supported* (`Theory.Supported`) when each of its judgments
+preserves fitting with the injection of its slot: a class, whose field an assembly proves by
+cases on its slots from the support theorems of its libraries, each proved once for every
+injection. Then the validity of the theory preserves fitting (`Theory.fits_valid`), every global
+knowledge fits at `succ r` (`Theory.fits_global`, by `fits_generated` of §4), what is known
+included (`Theory.fits_known`), and the interpretation at what is known is stratified by an
+instance (`Theory.stratified_known`), so rank inference finds the rank of a masked update and of
+a weakest precondition at the decoder of what is known (tested at the end of
+`Examples/ProgramLogic/Formula/MixedWorld.lean`). This is where the two foundations meet. A
+reading at a knowledge that fits fits, because an algebra fits and an ask reads as the knowledge
+(`Level.fits_eval`); a judgment builds its validity from readings and from masked updates or
+weakest preconditions at the decoder of `G`, which fit at such a knowledge (`Level.stratified`,
+`fits_fupd`, `Claims.AtLevel.fits_valid`); the induction of §4 does the rest. Neither the
+validity nor what is known needs support: what is known exists for every theory, at every
+ambient call specification, and its rules hold with no hypothesis. Support is asked only where a
+rank is inferred or an invariant stores what is known.
 
-- *The connectives* (`Logic.lean`) are one fragment (`logic El`, its algebra `logicAlgebra`,
-  installed by `Connectives L El`). Their codes, `Encoded.fact`, `Encoded.sep`, `Encoded.wand`,
-  `Encoded.disj`, `Encoded.box`, `Encoded.forall` and `Encoded.exists`, mean their connectives
-  by `rfl`. The quantifiers range over *binder codes*, and `Binders.lean` gives an open library
-  of them (`Ty T`): any type of data, the types of data themselves, the carrier of the rank (so a
-  formula may quantify over the propositions of the rank), functions, lists, and the type
-  constructors that a development adds (`TyOps`).
-- *Invariants* (`Invariants.lean`) are another, as invariants are one library of ghost state in
-  §2. The handle of a code `p` is the invariant at its formula, `invAt N r p.form`
-  (`Encoded.handle`). It is opened and allocated at every level and every knowledge, with the
-  meaning of the code at that knowledge as its body (`Encoded.handle_acc`,
+**A code** (`Encoded L`, `Model/Formula/Code.lean`) is a formula (`form`), its *meaning*
+(`pred`, a proposition parametric in the knowledge) and the proof that the formula reads as the
+meaning at every knowledge (`read`). The constructors compute the meaning: a native leaf means
+its proposition (`Encoded.native`), the ask of a key the knowledge at the key
+(`Encoded.askKey`), the ask of a local claim over the formulas of codes the knowledge at the
+injected claim, whatever the meanings of the codes (`Encoded.ask`), and a node of an installed
+fragment its algebra on the formulas and the meanings of its children (`Encoded.node`, whose
+proof is the local reduction law). A library of claims gives its smart constructors as asks:
+`Encoded.call`, `Encoded.storedUpdate`. The structure is named `Encoded` because the codes of
+the types that a quantifier ranges over are the binder codes below.
+
+**Libraries of nodes.** The language itself has no operation: every fragment is a library.
+
+- *The connectives* (`Model/Formula/Logic.lean`) are one fragment (`logic El`, its algebra
+  `logicAlgebra`, installed by `Connectives L El`). Their codes, `Encoded.fact`, `Encoded.sep`,
+  `Encoded.wand`, `Encoded.disj`, `Encoded.box`, `Encoded.forall` and `Encoded.exists`, mean
+  their connectives by `rfl`. The quantifiers range over *binder codes*, and
+  `Model/Formula/Binders.lean` gives an open library of them (`Ty T`): any type of data, the
+  types of data themselves, the carrier of the rank (so a formula may quantify over the
+  propositions of the rank), functions, lists, and the type constructors that a development adds
+  (`TyOps`).
+- *Invariants* (`Model/Formula/Invariants.lean`) are another, as invariants are one library of
+  ghost state in §2. The handle of a code `p` is the invariant at its formula,
+  `invAt N r p.form` (`Encoded.handle`). It is opened and allocated at every level and every
+  knowledge, with the meaning of the code at that knowledge as its body (`Encoded.handle_acc`,
   `Encoded.handle_alloc`, `Encoded.handle_alloc_self`). A native proposition has one label: the
   handle of the native code `Encoded.native P h` is `invP N P` at the same rank, by `rfl`
   (`Encoded.native_handle`). The fragment of the handles (`handles`, installed by `Handles L`)
@@ -690,37 +819,232 @@ because the codes of the types that a quantifier ranges over are the binder code
   algebra (`handlesAlgebra`) observes the *formula* of its child, not its meaning: the handle is
   the invariant at that formula, and its meaning does not depend on the knowledge.
 - *A world* is a choice of fragments: `Level.ground` makes the level of a rank from the algebras
-  of a signature, and reads the formulas of the other ranks by `defaultRest`: a native leaf as
-  its lift, a call leaf and a node as `False` (`Formula.NativeLeaves.ground_interp_call`,
+  of a node signature, and reads the formulas of the other ranks by `defaultRest`: a native leaf
+  as its lift, an ask and a node as `False` (`Formula.NativeLeaves.ground_interp_call`,
   `Formula.NativeLeaves.ground_interp_node`). The world of the examples
   (`Examples/ProgramLogic/Formula/World.lean`) is HeapLang at the ordinal ranks, with the
-  connectives and the handles; its labels are its formulas.
+  connectives and the handles as its nodes, the calls as its one ask and the theory of the calls
+  alone against the empty ambient call specification (`callsTheory`); its labels are its
+  formulas, and it keeps short names for that theory (`World.known`, `World.wp`, `World.plain`).
+  `Examples/ProgramLogic/Formula/MixedWorld.lean` has the same nodes and both libraries of
+  claims below.
 
-**The level above** (`Import.lean`). A level `L'` of a higher rank is above a level `L` with the
-ambient call specification `J` (`Level.Above L J L'`) when its formulas of the ranks below
-`succ r` read as `L` reads them at what is known against `J` and its mask codes read as larger
-sets of names. Every world of `L'` then extends the world of what is known at `L`
-(`Level.Above.subWorld`). A claim of `L` is promoted to a claim above whose postcondition is a
-native leaf holding its reading at what is known at `L` (`Level.promote`). When the program
-parameters fit below `succ r` and `J` preserves fitting there, that leaf reads above as the
-postcondition below (`Level.Above.post_eq`), a plain weakest precondition at what is known at `L`
-gives the promoted claim known above against every `J'` that contains `J`
-(`Level.Above.import_plain`), and the imported claim runs above with the postcondition below
-(`Level.Above.run`). `Level.above L J H hr` makes such a level from the algebras `H` of the
-signature at the higher rank, in one line, for a `J` that preserves fitting at `succ r`
-(`Level.above_above`). It reads the formulas of the ranks
-below `succ r` as `L` reads them at what is known, and those of the other ranks by
-`defaultRest` (`Level.above_rest_of_lt`, `Level.above_rest_of_not_lt`): a formula of a rank
-below keeps its reading at what is known at `L` (`Formula.NativeLeaves.above_interp_below_call`),
-and at a rank between the two, which it does not copy, a native leaf reads as its lift and a call
-leaf as `False` (`Formula.NativeLeaves.above_interp_call`). Its mask codes read as the names
-that `L` reads together with all the names of the ranks from `succ r` to the higher rank. So no
-mask code above leaves out an upper namespace, and a coded claim cannot run above with an upper
-invariant open. A level whose mask codes are sets of names, each read at a rank as its part below
-it, has every mask and is above `L` all the same.
-Both statements are in `Examples/ProgramLogic/Formula/ExactMasks.lean`
-(`Formula.ExactMasks.not_mask_subset_diff`; `Formula.ExactMasks.project_mask`,
-`Formula.ExactMasks.project_above`).
+### The two libraries of claims
+
+**The calls** (`ProgramLogic/Formula/Calls.lean`) are the claims about code of §3, as one
+fragment of asks (`calls M Expr Val`): an operation is a mask code and an expression (`CallOp`),
+a position is a value, and the child at a value is the postcondition there (`callClaim`,
+`callMask`, `callExpr`, `callPost`). The claim of a family of codes keeps their formulas
+(`Encoded.claim E e p`), and its postcondition reads as their meanings at every knowledge
+(`Encoded.eval_callPost_claim`); its ask is `Encoded.call`, whose meaning is the knowledge at
+its key. The library instantiates the family of claims of `ProgramLogic/Knowledge/Claims.lean`
+and has no weakest precondition of its own.
+
+*The family frozen at a knowledge.* At a knowledge `G` the call claims are a family of claims of
+§3 (`callsClaims L masks G`) whose decoder and postconditions are read at the whole of `G`, the
+keys of every library included. The judgment of the calls (`callsJudgment L masks J`) is the
+validity of that family against the ambient call specification `J`, with the knowledge at the
+injected call claims as the family whose licence it may run.
+
+```lean
+abbrev callsClaims (G : Know) : Claims (IProp I B GF) (IName I) (Label I B GF (Form S A)) Expr
+    Val (Local (calls M Expr Val)) where
+  dec _ := L.dec G
+  mask a := masks.read (callMask a)
+  expr a := callExpr a
+  post _ a w := L.eval G (callPost a w)
+
+def callsJudgment (J : CallSpec (IProp I B GF) (IName I) Expr Val) :
+    Judgment L (calls M Expr Val) where
+  valid ι G a := (callsClaims L masks G).valid L.domain J (fun z => G (ι z)) a
+```
+
+So the guard of §3 is the guard of the calls: validity is one step against `J` into the judgment
+relative to `G`, against the licence of `G` at the call keys joined with `J` (`callsRunSpec`,
+`callsIface`). The installation class is `Calls T masks J`, and the dispatch law
+`Theory.valid_call`.
+
+*Why a known call runs.* At what is known the consistency of the theory, `K k ⊢ T.valid K k`, at
+the key of a call claim is, by the dispatch law, the validity of the claim in the family frozen
+at what is known, whose licence is that of what is known at the call keys. That is the statement
+that the call part of what is known is consistent for the family frozen at what is known
+(`Theory.callsClaims_consistent`). The closing of §3 takes any consistent family
+(`Claims.Consistent.pwp`), so a known call claim is its plain weakest precondition at what is
+known, against `J` alone, with its postcondition read at what is known (`Theory.run`; for the
+claim of a family of codes, with their meanings, `Encoded.execute`). No second knowledge is
+constructed: the family's own knowledge (`Claims.known`) is never formed, and nothing relates
+the call part of what is known to it. Consistency is all that the closing uses, and the joint
+knowledge has it.
+
+*The rules a client uses.* They are stated at the claims of families of codes, with the meanings
+of the codes as postconditions, so a client rewrites no reading.
+
+| Rule | Lean |
+|---|---|
+| a known call runs at what is known, against `J`; its plain weakest precondition is a weakest precondition at what is known | `Theory.run`, `Encoded.execute`, `Theory.plainWp_claim` |
+| `P ⊢ K c` if `P` gives its plain weakest precondition at every global knowledge, or, by a pure step, the judgment of the reduct relative to `G`, also with the recursive hypothesis | `Theory.known_of_plain`, `Theory.known_intro_pure_step`, `Theory.known_fix_pure_step` |
+| relative to `G`, a claim of `G` about an expression that is not a value gives its own judgment by running itself, the reason for the guard; the claim of a family of codes runs against every call specification that contains the licence of `G` | `pwp_of_claim`, `gwp_run`, `gwp_run_post` |
+| a resource and the known claim of `p` give the known claim of `q` about the same expression at a larger mask, if at every global knowledge they give the meanings of `q` after a masked update | `Theory.known_consequence` |
+| a known claim runs in every larger world, against every call specification that contains `J` | `Theory.known_gwp_weaken` |
+| a weakest precondition over a smaller world gives the known claim if every global world extends it | `Theory.known_of_subWorld` |
+| the judgment preserves fitting, for every injection, against a `J` that does, when the program parameters fit below `succ r` | `callsJudgment_supported`, from `callsClaims_atLevel` |
+
+`Theory.wp T masks J E e Q` is the weakest precondition at what is known, over the domain of the
+level, at the mask read from `E`, and `Theory.plainWp T masks J a` the plain weakest
+precondition of a call claim. The theory of the calls alone is `callsTheory L masks J`, with its
+installation and its support found by instance search (`calls_callsTheory`,
+`callsTheory_supported`).
+
+**The stored updates** (`Model/Formula/Update.lean`) are a library over the formula layer alone,
+with no program. A stored update is the claim of a masked update between two mask codes with a
+postcondition: the fragment `updates M`, whose operation is the pair of codes (`UpdateMasks`)
+and whose one child is the postcondition. Its judgment (`updatesJudgment L masks`) makes a
+stored update valid at `G` when the masked update at the decoder at `G`, between the masks of
+its codes, gives the reading of its postcondition at `G`; it does not use its injection, and it
+preserves fitting with every injection (`updatesJudgment_supported`, by `fits_fupd`). Where it
+is installed (`Updates T masks`), the code of a stored update (`Encoded.storedUpdate E₁ E₂ P`)
+means the knowledge at its claim (`Claim.storedUpdate`), and its rules are these. Write `D` for
+the domain of the level, `u` for `Encoded.storedUpdate E₁ E₂ P`, and let `E₁` and `E₂` stand for
+the masks that `masks` reads them as.
+
+| Rule | Statement | Lean |
+|---|---|---|
+| dispatch | `T.valid G (Claim.storedUpdate E₁ E₂ p) = fupd D (L.dec G) E₁ E₂ (L.eval G p)` | `Theory.valid_storedUpdate` |
+| introduction | `R ⊢ u.pred K` if `R ⊢ fupd D (L.dec G) E₁ E₂ (P.pred G)` at every global `G` | `Theory.storedUpdate_intro` |
+| elimination | `u.pred K ⊢ fupd D (L.dec K) E₁ E₂ (P.pred K)` | `Theory.storedUpdate_elim` |
+| at a global knowledge | `u.pred K ⊢ fupd D (L.dec G) E₁ E₂ (P.pred G)` at every global `G` | `Theory.Global.storedUpdate_le_valid` |
+| a known key | `K k ⊢ (Encoded.storedUpdate E E (Encoded.askKey k)).pred K` | `Theory.storedUpdate_of_known` |
+
+An update has no step, so there is no guard and no licence: a stored update is eliminated at
+what is known, by consistency, and not at a global knowledge
+(`Formula.UpdateBoundary.not_storedUpdate_elim_global`). A stored update is allocated from a
+real resource and run, the invariant it allocates opened
+(`Formula.UpdateAssembly.allocCell_known`, `Formula.UpdateAssembly.allocCell_run`), and the two
+masks are read in order (`Formula.UpdateBoundary.known_down_run`).
+
+### Adding a library of claims
+
+A library of claims is written once, over every signature pair, every level and every theory
+where it is installed, and it changes nothing in the shared syntax, reading, knowledge or other
+libraries. Its author writes six things. The worked case is a third party's library
+(`Examples/Model/Formula/ThirdParty.lean`): the claims that a formula holds, whose validity is
+the reading of the formula, so that a known claim that `p` holds gives `p` at what is known.
+
+```lean
+inductive HoldsOp : Type x where
+  | holds
+
+abbrev holds : Fragment.{x} := ⟨HoldsOp, fun _ _ => PUnit⟩
+
+def holdsJudgment (L : Level S A B GF r) : Judgment L holds where
+  valid _ G a := L.eval G (a.kids ⟨⟩)
+
+theorem holdsJudgment_supported (L : Level S A B GF r) (ι : Local holds → Key) :
+    (holdsJudgment L).Supported ι :=
+  fun _ hG a => L.fits_eval hG (a.kids ⟨⟩)
+
+class Holds {L : Level S A B GF r} (T : Theory L) extends FragmentIn holds A where
+  installed : JudgmentIn T (holdsJudgment L)
+
+attribute [instance] Holds.installed
+
+def holdsCode {L : Level S A B GF r} [FragmentIn holds A] (p : Encoded L) : Encoded L :=
+  Encoded.ask (F := holds) .holds fun _ => p
+
+theorem holds_intro {R : IProp I B GF} {p : Encoded L} (h : ∀ G, T.Global G → R ⊢ p.pred G) :
+    R ⊢ (holdsCode p).pred T.known := ..
+theorem holds_elim (p : Encoded L) : (holdsCode p).pred T.known ⊢ p.pred T.known := ..
+```
+
+1. *A fragment of asks* (`Formula.ThirdParty.holds`): an operation type and the positions of its
+   children. The operation is a type of its own, so that the fragments of two libraries of the
+   same shape are distinct and instance search tells them apart; its data are in the universe of
+   the carrier.
+2. *A smart constructor* (`Formula.ThirdParty.holdsCode`): the ask of a local claim over codes,
+   by `Encoded.ask`, whose meaning is the knowledge at the injected claim. It takes the
+   membership of the fragment only (`FragmentIn`): an installation class there would name a
+   theory that nothing determines.
+3. *A judgment* (`Formula.ThirdParty.holdsJudgment`): the validity of a local claim at a
+   knowledge `G`, given the injection. It may read the children at `G` (`L.eval G`), use the
+   decoder at `G` (`L.dec G`), take a mask map or an ambient call specification as parameters,
+   and name its own keys through the injection, as the calls do for their licence.
+4. *A support proof* (`Formula.ThirdParty.holdsJudgment_supported`): at a knowledge that fits at
+   `succ r` the validity fits there, for every injection, from `Level.fits_eval` and the fitting
+   of what the judgment builds.
+5. *An installation class* (`Formula.ThirdParty.Holds`): the membership of the fragment and the
+   installation of the judgment, with the instance attribute on the field. The parameters of the
+   judgment are parameters of the class, named in every statement (`Updates T masks`,
+   `Calls T masks J`).
+6. *Its rules*, from the local rules of an installed judgment (above) and the reading of the
+   codes: an introduction at every global knowledge (`Theory.known_inject_intro`;
+   `Formula.ThirdParty.holds_intro`) and an elimination at what is known
+   (`Theory.known_inject_elim`; `Formula.ThirdParty.holds_elim`), stated with the meanings of
+   codes. A library also gives its dispatch law as a lemma (`Theory.valid_storedUpdate`,
+   `Theory.valid_call`), so that no client unfolds its judgment.
+
+A definition of a code takes `FragmentIn`, a theorem the installation class only, whose
+`FragmentIn` comes with it. A lemma proved over every theory where a library is installed holds
+at every assembly that installs it: a stored update whose postcondition is a stored update runs
+both in turn (`Formula.ThirdParty.storedUpdate_seq`), at the assembly of the stored updates
+alone and at the assembly of the stored updates with the claims that hold, where the claims of
+the two libraries nest in both directions.
+
+**What an assembly writes.** The final program chooses the slots of its asks and installs one
+judgment at each. The worked case is the HeapLang world with the calls and the stored updates
+(`Examples/ProgramLogic/Formula/MixedWorld.lean`), abridged:
+
+```lean
+inductive Slot where
+  | calls
+  | updates
+
+def parts : Slot → Fragment.{1}
+  | .calls => calls Mask Exp Val
+  | .updates => updates Mask
+
+abbrev asks : Signature.{1} := ⟨Slot, parts⟩
+
+instance : FragmentIn (calls Mask Exp Val) asks := ⟨.calls, rfl⟩
+instance : FragmentIn (updates Mask) asks := ⟨.updates, rfl⟩
+  ..                                               -- the ghost state, the level and its nodes
+abbrev masks : MaskMap (0 : Ordinal.{0}) Mask := MaskMap.ground 0
+
+def rules : (i : Slot) → Judgment level (asks.part i)
+  | .calls => callsJudgment level masks ∅
+  | .updates => updatesJudgment level masks
+
+def theory : Theory level := ⟨rules⟩
+
+instance : Calls (Expr := Exp) (Val := Val) theory masks ∅ := ⟨⟨rfl⟩⟩
+instance : Updates theory masks := ⟨⟨rfl⟩⟩
+instance : theory.Supported where
+  slot
+    | .calls => callsJudgment_supported level masks ∅ _
+    | .updates => updatesJudgment_supported level masks _
+```
+
+That is the slot type, two tables (the fragments at the slots, which make the claim signature,
+and the judgments at the slots, which make the theory), and the instances: the slot of each
+fragment, `⟨slot, rfl⟩`, then each installation, `⟨⟨rfl⟩⟩`, and the support by cases on the
+slot. The level comes between the claim signature and the judgments, since the ghost state
+stores formulas over both signatures. By the module's own count a user writes 27 lines, 19 of
+them for the claims. The dispatch laws hold by `rfl`, and neither library imports the other or
+this assembly: the stored updates reach no program, and the calls do not know which other slots
+exist. The same proof term of the callback of `Examples/ProgramLogic/Formula/Client.lean`,
+proved over every theory with the calls installed, holds at the world of the calls alone and at
+this one (`Examples/ProgramLogic/Formula/MixedLink.lean`).
+
+The integration test (`Examples/ProgramLogic/Formula/Integration.lean`) uses both libraries with
+real resources, for the program `let x := ref #0 in (λ _, !x) #()`. Four keys mention each other
+across the two libraries: the load of the cell (`Formula.Integration.load_known`); the call of
+its reader, proved through the provisional call of the load
+(`Formula.Integration.wrapper_known`); the stored update that yields the claim of the reader,
+deposited from the cell by allocating its invariant under the update
+(`Formula.Integration.deposit_known`); and the allocation, whose postcondition asks that stored
+update (`Formula.Integration.allocator_known`). Each is known by introduction at every global
+knowledge, where the one fact used about the knowledge is that what is known carries into it.
+The program runs at what is known by the two eliminations (`Formula.Integration.client_wp`), and
+from the empty heap it is safe and returns `#0` (`Formula.Integration.client_safe`).
 
 ### Writing a contract
 
@@ -729,8 +1053,9 @@ Which path a user takes depends on what the stored body needs.
 | Need | Path |
 |---|---|
 | a body that fits at the rank that stores it | `invP`, `savedProp_alloc_native`, or `Encoded.native` in a code |
-| a body that mentions known calls, or needs a formula | `Encoded` and its constructors; the handle `Encoded.handle`, `Encoded.inv` |
-| an operation the language lacks | a fragment with its algebra, installed in the signature |
+| a body that mentions known claims, or needs a formula | `Encoded` and its constructors; the handle `Encoded.handle`, `Encoded.inv` |
+| an operation the language lacks | a fragment of nodes with its algebra, installed in the node signature |
+| a kind of claim the libraries lack | a library of claims, installed in the theory (above) |
 | a library of ghost state of its own, or a backend | a family of labels of its own, with `invAt` and `Storable` |
 
 Program proofs are written in `IProp`, and an ordinary formula client meets `Encoded` before the
@@ -744,76 +1069,89 @@ is proved for any family of claims whose decoder reads such a label as the body 
 the queue's content at every global knowledge (`QueueLibrary.TaskQueue.Layout`, its field
 `read`; `QueueLibrary.TaskQueue.Layout.submitG`, `QueueLibrary.TaskQueue.Layout.worker`,
 `QueueLibrary.TaskQueue.init`; `Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`). In
-the formula world the label is the formula of a code: the body is written once with the
-constructors of codes (`Modules.Queue.bodyCode`), and the equation of the layout is the reading
-of the code at its own rank followed by its field `read` (`Modules.Queue.layout`, by
-`Level.interp_self` and `Encoded.read`; `Examples/ProgramLogic/Modules/Queue.lean`). No label
-appears in the contracts of the queue.
+the formula world the family is the view of the theory of the calls (`callsView`, below), and
+the label is the formula of a code: the body is written once with the constructors of codes
+(`Modules.Queue.bodyCode`), and the equation of the layout is the reading of the code at its own
+rank followed by its field `read` (`Modules.Queue.layout`, by `Level.interp_self` and
+`Encoded.read`; `Examples/ProgramLogic/Modules/Queue.lean`). No label appears in the contracts
+of the queue.
 
 A library writes a contract once, as a code, and its users work with the meaning.
 
 *A code carries its reading.* The meaning is a field of the code, not an index of its type, so
-the constructors compute it: `(Encoded.native R hR).sep (Encoded.call c)` means `R ∗ G c` by
-`rfl`. An index would have to be found by unification, also under the binders of the
-quantifiers, where higher-order unification fails. A library states a meaning in the form its
-users destructure, and the statement is checked by computation (`Encoded.stated`). The formula
-and the proof that it reads as the meaning are built together: each constructor composes the
-proofs of its children by the local reduction law, so no contract has a reading proof of its
-own. The contract of a list of cells is one definition, by `Encoded.bigSep`, and its equations
-hold by `rfl` (`Formula.CellList.cells`, `Formula.CellList.cells_cons`). At every knowledge
-the invariant of a code opens to its meaning there (`Encoded.handle_acc`), and a claim whose
-postcondition is a family of codes runs with their meanings at what is known
-(`Encoded.execute`); with a resource, it gives the claim about its expression at a larger mask
-whose codes follow, by their meanings, from its own and the resource
-(`Encoded.known_consequence`).
+the constructors compute it: `(Encoded.native R hR).sep (Encoded.call c)` means
+`R ∗ G (Claim.inject c)` at `G`, by `rfl`. An index would have to be found by unification, also
+under the binders of the quantifiers, where higher-order unification fails. A library states a
+meaning in the form its users destructure, and the statement is checked by computation
+(`Encoded.stated`). The formula and the proof that it reads as the meaning are built together:
+each constructor composes the proofs of its children by the local laws, so no contract has a
+reading proof of its own. The contract of a list of cells is one definition, by
+`Encoded.bigSep`, and its equations hold by `rfl` (`Formula.CellList.cells`,
+`Formula.CellList.cells_cons`). At every knowledge the invariant of a code opens to its meaning
+there (`Encoded.handle_acc`), and a call claim whose postcondition is a family of codes runs
+with their meanings at what is known (`Encoded.execute`); with a resource, it gives the claim
+about its expression at a larger mask whose codes follow, by their meanings, from its own and
+the resource (`Theory.known_consequence`).
 
-*Fragments are found by instance search.* A library names the fragments it needs by their
-installation (`FragmentIn`, `AlgebraIn`; bundled, `Connectives L El` and `Handles L`), so
-`p.sep q` finds its slot and its algebra in whatever world the library is linked. The side
-condition under which what is known at a level fits at `succ r`, that the program parameters fit
-below it (`ProgramRank`, `RankLe`; `Level.fits_known`), is found the same way.
+*Fragments and judgments are found by instance search.* A library names the fragments it needs
+by their installation (`FragmentIn`, `AlgebraIn`, `JudgmentIn`; bundled, `Connectives L El`,
+`Handles L`, `Calls T masks J` and `Updates T masks`), so `p.sep q` finds its slot and its
+algebra in whatever world the library is linked, and `Theory.run` finds the judgment of the
+calls in whatever theory. The side condition under which what is known fits at `succ r` is the
+support of the theory (`Theory.Supported`), an instance of the assembly; for the calls it asks
+that the program parameters fit below `succ r` (`ProgramRank`, `RankLe`) and that `J` preserves
+fitting (`CallSpec.FitsAt`), found the same way.
 
 What a library owes for each kind of extension:
 
 | To add | Use | Owe |
 |---|---|---|
 | a proposition of the rank | a native leaf, `Encoded.native` | that it fits at the rank |
-| a claim, or a postcondition made of codes | a call leaf, `Encoded.call`, `Encoded.claim` | nothing |
+| a call claim, or a postcondition made of codes | `Encoded.call`, `Encoded.claim`, where the theory installs `Calls` | nothing |
+| a stored masked update | `Encoded.storedUpdate`, where the theory installs `Updates` | nothing |
 | a connective | `Encoded.sep`, `Encoded.wand`, …, where the world installs `Connectives` | nothing |
 | a quantifier over a type of data | `Encoded.existsData`, `Encoded.forallData` | nothing |
 | a type constructor to quantify over | a tag of `TyOps` | the positions of its arguments and its action on types |
 | a contract by recursion | a recursion that returns codes, as `Encoded.bigSep` | nothing; its equations hold by `rfl` |
 | the handle of an invariant | `Encoded.inv`, where the world installs `Handles` | the meaning of the child, to allocate the invariant |
-| an operation of its own | a fragment, its algebra and `Encoded.node` (`Formula.Encoded.and`) | that the algebra fits at `succ r` when the meanings of the children do; a rule of replacement (`Moves`) for its algebra, if its code is to be replaced |
+| an operation of its own | a fragment of nodes, its algebra and `Encoded.node` (`Formula.Encoded.and`) | that the algebra fits at `succ r` when the meanings of the children do; a rule of replacement (`Moves`) for its algebra, if its code is to be replaced |
+| a kind of claim of its own | a fragment of asks, its judgment and `Encoded.ask` (`Formula.ThirdParty.holdsCode`) | that the judgment preserves fitting; its introduction and elimination rules (above) |
 
 *What is not automated.* No tactic turns a proposition into a code: a contract is written with
 the constructors. A native leaf needs a proof that its proposition fits (`HasRank.fits`, where
 instance search finds the rank). That the meaning of a code moves along a polarity is proved by
-the rules of its connectives (`Moves`), and not found by instance search. At a knowledge other
-than what is known, the postcondition of a claim is read by rewriting with the field `read` of
-its codes. Each level gives its own algebras; no table of algebras is shared by the levels of
-several ranks. The formulas over a carrier are in the universe of the carrier, with no lifting,
-and where unification stops at a maximum of universes they are given by hand
-(`ProgramLogic/Formula/Syntax.lean`). The binder codes put a type of data one universe below the
-carrier, so a world at the ranks `Nat`, a tower in `Type`, gives its own binder codes to
-`Connectives`; the world of the examples is at the ordinal ranks.
+the rules of its connectives (`Moves`), and not found by instance search. The rules of a library
+are stated at the meanings of codes; a raw local claim is read by rewriting with the field
+`read` of its codes (for the calls, `Encoded.eval_callPost_claim`). Each level gives its own
+algebras, and each assembly its own tables and support instance; no table of algebras is shared
+by the levels of several ranks. The formulas over a carrier are in the universe of the carrier,
+with no lifting, and where unification stops at a maximum of universes they are given by hand
+(`Model/Formula/Syntax.lean`). An installation class does not fix the program parameters that
+its other arguments leave open: at the empty ambient specification a client writes
+`Calls (Expr := Exp) (Val := Val) T masks ∅`, and a code whose level is implicit is given it,
+`(L := L)`, where `.pred T.known` does not fix it. The binder codes put a type of data one
+universe below the carrier, so a world at the ranks `Nat`, a tower in `Type`, gives its own
+binder codes to `Connectives`; the world of the examples is at the ordinal ranks.
 
 ### What a user gets
 
-An author of a library proves it once, at an abstract signature. The callback of §3 is proved at
-every level of rank `0` of a HeapLang world whose signature has the connectives installed, by the
-local reduction law alone (`Examples/ProgramLogic/Formula/Client.lean`). Its closed theorem says
+An author of a library proves it once, at abstract signatures. The callback of §3 is proved at
+every level of rank `0` of a HeapLang world whose node signature has the connectives installed,
+and at every theory of it with the calls installed against the empty ambient call specification,
+by the local laws alone (`Examples/ProgramLogic/Formula/Client.lean`). Its closed theorem says
 that the program is safe from the empty heap, and it mentions no syntax, knowledge or world
-(`Formula.Client.exchange_safe`). Linking is instantiation: `Link.lean` assembles a signature
-that the author did not know, and the theorem holds there (`Formula.Link.safety`) as it holds at
-the world of the examples. No theorem relates two worlds.
+(`Formula.Client.exchange_safe`). Linking is instantiation: `Link.lean` assembles a node
+signature that the author did not know, with a conjunction of a third party, and the theorem
+holds there (`Formula.Link.safety`) as it holds at the world of the examples; `MixedLink.lean`
+instantiates it at a theory with a second library of claims, which the proof never mentions. No
+theorem relates two worlds.
 
-The modules of a task queue (`Examples/ProgramLogic/Modules/`) are verified apart, one role each.
-Their contracts are structures of `Prop` over an abstract weakest precondition, queue handle and
-task predicate (`Contracts.lean`); a module takes the contracts it needs as hypotheses, and a
-link is the application of a theorem. The contracts are safety contracts: they say that what runs
-is safe and, if the main thread returns, what it returns. A backend that discards every task
-satisfies them.
+The modules of a task queue (`Examples/ProgramLogic/Modules/`) are verified apart, one role
+each. Their contracts are structures of `Prop` over an abstract weakest precondition, queue
+handle and task predicate (`Contracts.lean`); a module takes the contracts it needs as
+hypotheses, and a link is the application of a theorem. The contracts are safety contracts: they
+say that what runs is safe and, if the main thread returns, what it returns. A backend that
+discards every task satisfies them.
 
 | Role | Sees | Example |
 |---|---|---|
@@ -826,43 +1164,58 @@ Neither the client nor the author of a callback sees a knowledge or a rank. The 
 tasks are known claims, on the formula world, gives the contracts and proves the registration
 rule by the coinduction of what is known (`Modules.QueueRegistration.groupRegistration`). Two
 callbacks with different preconditions, each of which puts the other into the queue, become
-tasks together (`Modules.RegistrationPair.register_pair`, `Modules.RegistrationPair.main_safe`). The
-same client proof links with it and with a second backend, the mailbox, which uses ranks alone
-and admits no registration (`Modules.MailboxLimit.no_registration`). The gate checks this by
-imports: rule R6 lists every module of `Modules/` with its foundation, and the contracts, the
+tasks together (`Modules.RegistrationPair.register_pair`, `Modules.RegistrationPair.main_safe`).
+The same client proof links with it and with a second backend, the mailbox, which uses ranks
+alone and admits no registration (`Modules.MailboxLimit.no_registration`). The gate checks this
+by imports: rule R6 lists every module of `Modules/` with its foundation, and the contracts, the
 clients, the bodies of the callbacks and the providers use neither.
 
 ### Positions and replacement
 
 A claim occurs alone (*positive*), on the left of a wand (*negative*), or on both sides of one
 (*mixed*). The rule for each needs no formula: they are rules of any family of claims, against
-any ambient call specification `J` (`ProgramLogic/Knowledge/Positions.lean`). Write `K` for what
-is known and `W c` for the plain weakest precondition of `c` at what is known: the judgment
-against `J` alone, which runs no claim (`Claims.plain`). At a level these are `Level.known L J`
-and `Level.plainWp L J c`, and `Level.run` is `K c ⊢ W c`: the rules of `Claims` hold there as
-they are, and a code reads as its meaning at every knowledge (`Encoded.read`).
+any ambient call specification `J` (`ProgramLogic/Knowledge/Positions.lean`:
+`Claims.known_of_plain`, `Claims.negative_elim`, `Claims.mixed_intro`, `Claims.mixed_elim`), and
+a theory with the calls installed has them at its keys. Write `K` for what is known and `W c`
+for the plain weakest precondition of a call claim `c` at what is known, the judgment against
+`J` alone, which runs no claim (`Theory.plainWp`); `Theory.run` is `K c ⊢ W c`.
 
 | Position | Introduction | Elimination |
 |---|---|---|
-| positive, `K c` | `P ⊢ K c` if `P` gives the validity of `c` at every global knowledge (`Claims.known_intro`), or its plain weakest precondition at every one (`Claims.known_of_plain`) | `K c ⊢ W c` (`Claims.known_pwp`) |
-| negative, `K c -∗ P` | from `W c -∗ P`, since `K c` runs (`Claims.known_pwp`) | `(K c -∗ P) ⊢ (D -∗ P)` if `D ⊢ K c` (`Claims.negative_elim`) |
-| mixed, `K a -∗ K b` | `F ⊢ K a -∗ K b` if `F ∗ G a` gives the validity of `b` at every global `G` (`Claims.mixed_intro`) | `(K a -∗ K b) ⊢ (D -∗ W b)` if `D ⊢ K a` (`Claims.mixed_elim`) |
+| positive, `K c` | `P ⊢ K c` if `P` gives the validity of `c` at every global knowledge (`Theory.known_intro`), or its plain weakest precondition at every one (`Theory.known_of_plain`) | `K c ⊢ W c` (`Theory.run`) |
+| negative, `K c -∗ P` | from `W c -∗ P`, since `K c` runs (`Theory.run`) | `(K c -∗ P) ⊢ (D -∗ P)` if `D ⊢ K c`, by the monotonicity of the wand (`Claims.negative_elim` at a family of claims) |
+| mixed, `K a -∗ K b` | `F ⊢ K a -∗ K b` if `F ∗ G a` gives the validity of `b` at every global `G`, at any two keys (`Theory.mixed_intro`) | `(K a -∗ K b) ⊢ (D -∗ W b)` if `D ⊢ K a` (`Theory.mixed_elim`) |
+
+The example is a wrapper of a callback, whose claim follows from that of the callback both as a
+wand between known claims and as a wand between plain weakest preconditions
+(`Formula.Positions.wrapper_known`, `Formula.Positions.wrapper_wp`).
 
 *Replacement* extends these rules from one claim to a whole *predicate of the knowledge*: a
-proposition `P G` that mentions claims at the knowledge `G`, such as the meaning of a code. It is
-a judgment about `P` alone and needs no syntax, so it is in the knowledge foundation
-(`ProgramLogic/Knowledge/Replacement.lean`). It has to be outside the syntax, too: the syntax is
-open, and a traversal of the formulas would not know the operations that a library adds. A
-*polarity* (`Polarity`) gives the claims in a positive position and those in a negative one; a
-claim in a mixed position is in both. `P` *moves along* a polarity (`Moves s P`) when `P G` gives
-`P G'` for every `G'` such that `G c` gives `G' c` at the positive claims and `G' c` gives `G c`
-at the negative ones, all under a context `□ Q`. The context is persistent and affine in every
-BI, so the rules need no affinity. There is one rule per connective, and the left of a wand moves
-along the flipped polarity (`Moves.sep`, `Moves.wand`, …). A known claim gives its plain weakest
-precondition, `K c ⊢ W c`: it runs. The converse, `W c ⊢ K c`, is a *bridge*. It holds in
-special cases and fails in general (the limits below), so at each sign one direction is free and
-the other needs a bridge. To *withdraw* is to replace what is known by the plain weakest
-preconditions at what is known, and to *deposit* is the converse:
+proposition `P G` that mentions claims at the knowledge `G`, such as the meaning of a code. It
+is a judgment about `P` alone and needs no syntax, no rank and no program, so it is in the logic
+(`Model/Logic/Polarity.lean`), and its rules at a family of claims are in the knowledge
+foundation (`ProgramLogic/Knowledge/Replacement.lean`). It has to be outside the syntax, too:
+the syntax is open, and a traversal of the formulas would not know the operations that a library
+adds. A *polarity* (`Polarity`) gives the claims in a positive position and those in a negative
+one; a claim in a mixed position is in both. `P` *moves along* a polarity (`Moves s P`) when
+`P G` gives `P G'` for every `G'` such that `G c` gives `G' c` at the positive claims and `G' c`
+gives `G c` at the negative ones, all under a context `□ Q`. The context is persistent and
+affine in every BI, so the rules need no affinity. There is one rule per connective, and the
+left of a wand moves along the flipped polarity (`Moves.sep`, `Moves.wand`, …).
+
+At a theory the claims are the keys, and a polarity is one of keys. A library replaces its own
+keys and leaves the others: `replaceLocal K X` is `K` with the keys of one fragment replaced by
+a family `X` on its local claims, and a predicate that moves goes from `K` to it given bridges
+at the local claims of the sign that needs one (`Moves.to_replaceLocal`,
+`Moves.of_replaceLocal`, `Model/Formula/Replacement.lean`). The calls replace their keys by
+their plain weakest preconditions at what is known (`ProgramLogic/Formula/Replacement.lean`):
+write `W` also for the family `Theory.plainKnown T masks J`, which is `W c` at the key of a call
+claim `c` (`Theory.plainKnown_call`) and `K k` at the keys of the other libraries
+(`Theory.plainKnown_of_ne`). A known call runs, so `K` entails `W` at every key
+(`Theory.known_le_plainKnown`). The converse at a call claim, `W c ⊢ K c`, is a *bridge*. It
+holds in special cases and fails in general (the limits below), so at each sign one direction is
+free and the other needs a bridge. To *withdraw* is to replace what is known by `W`, and to
+*deposit* is the converse:
 
 | Predicate | Withdraw | Deposit |
 |---|---|---|
@@ -872,11 +1225,11 @@ preconditions at what is known, and to *deposit* is the converse:
 
 | Rule | Statement |
 |---|---|
-| `Claims.withdraw` | `P K ⊢ P W`, given a bridge at every negative claim |
-| `Claims.deposit` | `P W ⊢ P K`, given a bridge at every positive claim |
-| `Claims.rel_withdraw`, `Claims.rel_deposit` | the same under a persistent context `□ Q` that gives the bridges |
-| `Claims.positive`, `Claims.negative` | the same with no bridge, when no claim has the sign that needs one |
-| `Claims.Global.positive`, `Claims.Global.negative` | with no negative claim, `P` goes from what is known to every global knowledge; with no positive claim, back |
+| `Theory.withdraw` | `P K ⊢ P W`, given a bridge at every negative call claim |
+| `Theory.deposit` | `P W ⊢ P K`, given a bridge at every positive call claim |
+| `Theory.positive`, `Theory.negative` | the same with no bridge, when no call claim has the sign that needs one |
+| `Theory.Global.positive`, `Theory.Global.negative` | at every theory: with no negative key, `P` goes from what is known to every global knowledge; with no positive key, back |
+| `Claims.rel_withdraw`, `Claims.rel_deposit`, `Polarity.rel_replaceLocal` | at a family of claims, and at the keys of one fragment: the same under a persistent context `□ Q` that gives the bridges |
 
 In the first table, the eliminations and the introduction of a negative position are cases of
 these rules, or of a move between any two knowledges related along the polarity (`Moves.elim`),
@@ -885,13 +1238,12 @@ at one claim or at a wand between two (`Examples/ProgramLogic/Knowledge/Replacem
 For codes the rules are the same: the meaning of every constructor unfolds by `rfl` to its
 connective (that of `Encoded.bigSep` to a `[∗list]`, `Moves.bigSepL`), so they apply to the
 meaning `p.pred` itself. A native leaf, and the handle of a code whatever its child, do not
-depend on the knowledge and move along every polarity; a call leaf moves where its claim is
-positive.
+depend on the knowledge and move along every polarity; an ask moves where its key is positive.
 
 | Constructor | Rule |
 |---|---|
 | `Encoded.native`, `Encoded.inv` | `Moves.const` |
-| `Encoded.call` | `Moves.claim` |
+| `Encoded.askKey`, `Encoded.ask`, `Encoded.call`, `Encoded.storedUpdate` | `Moves.claim` |
 | `Encoded.fact` | `Moves.pure` |
 | `Encoded.sep`, `Encoded.wand`, `Encoded.disj` | `Moves.sep`, `Moves.wand`, `Moves.or` |
 | `Encoded.box` | `Moves.intuitionistically` |
@@ -901,76 +1253,142 @@ positive.
 | `Encoded.node` of another fragment | the rules of the meaning that its algebra gives |
 
 A formula read at two knowledges is moved by rewriting both readings to the meaning (the field
-`read` of the code) and moving the meaning. There is no calculus of codes beside this one. At a
-level, `Level.withdraw` and `Level.deposit`, and with no bridge `Level.positive` and
-`Level.negative`, withdraw and deposit any predicate of the knowledge that moves, the meaning of a
-code among them.
+`read` of the code) and moving the meaning. There is no calculus of codes beside this one. A
+list of cells has its claims in positive positions only, so it is withdrawn with no bridge and
+goes from what is known to every global knowledge (`Formula.CellList.withdraw_cells`,
+`Formula.CellList.cells_global`).
 
 Three judgments are kept apart: *interpretation* (what a formula reads as), *replacement* (which
 knowledge may replace another in a predicate of the knowledge), and *the right to establish a
-claim* (`Claims.known_intro`, `Claims.known_of_plain`, `Claims.mixed_intro`). A code is read
+claim* (`Theory.known_intro`, `Theory.known_of_plain`, `Theory.mixed_intro`). A code is read
 whether or not its meaning moves; a move neither proves a predicate nor establishes a claim; and
-the bridges are hypotheses. Replacement does not go into the postcondition of a claim: a call
-leaf is replaced as a whole, and its postcondition is read at what is known when the claim runs.
-A claim returned by a claim is replaced by a second move, after the run
+the bridges are hypotheses. Replacement does not go into the children of an ask: an ask is
+replaced as a whole, and the postcondition of a call claim is read at what is known when the
+claim runs. A claim returned by a claim is replaced by a second move, after the run
 (`Examples/ProgramLogic/Formula/Decorator.lean`, `Formula.Decorator.withdraw_run`).
+
+### The level above, and the calls alone
+
+**The level above** (`Model/Formula/Above.lean`). A level `L'` of a higher rank over the same
+signatures is above a level `L` at a knowledge `K₀` (`Level.Above L K₀ L'`) when its formulas of
+the ranks below `succ r` read as `L` reads them at `K₀`. A level has no mask and no theory, so
+that is all it asks: then `K₀` fits at `succ r` (`Level.Above.fitsAll`), and every world of `L'`
+extends the world of `L` at `K₀` (`Level.Above.subWorld`). `Level.above L K₀ hK₀ H` makes such a
+level from the algebras `H` of the node signature at the higher rank, in one line, at every
+knowledge that fits at `succ r`, as what is known in a supported theory does
+(`Theory.fits_known`, `Level.above_above`). It reads the formulas of the ranks below `succ r` as
+`L` reads them at `K₀` and those of the other ranks by `defaultRest` (`Level.above_rest_of_lt`,
+`Level.above_rest_of_not_lt`): a formula of a rank below keeps its reading at the knowledge
+below (`Formula.NativeLeaves.above_interp_below_call`), and at a rank between the two, which it
+does not copy, a native leaf reads as its lift and an ask as `False`
+(`Formula.NativeLeaves.above_interp_call`).
+
+The masks belong to the theories. A theory above reads the mask codes by its own map, and an
+import asks that each code read above as a larger set than below (`MaskMap.Le`). One such map
+reads each code as below together with all the names of the ranks from `succ r` to the higher
+rank (`MaskMap.above`, `MaskMap.le_above`); under it no code reads inside a mask that leaves out
+an upper namespace, so a call claim cannot run above with an upper invariant open
+(`Formula.ExactMasks.not_mask_subset_diff`). Another reads the codes as the sets of names they
+are, each at a rank as its part below it, which reads every mask exactly and serves the import
+all the same (`Formula.ExactMasks.project_mask`, `Formula.ExactMasks.project_above`,
+`Formula.ExactMasks.project_import`).
+
+**Importing the calls** (`ProgramLogic/Formula/Import.lean`). A local call claim below is
+promoted to a call claim above with the same mask code and expression, whose postcondition at
+each value is the native leaf of its reading at `K₀` (`Level.promoteCall`), so it reads above as
+it reads below (`Level.Above.post_eq`). At every theory above with the calls installed, against
+a `J'` that contains `J`, at a mask map that reads each code as a larger set, a plain weakest
+precondition at `K₀` against `J` gives the known promoted claim (`Level.Above.import_plain`),
+and the promoted claim runs above with the postcondition below (`Level.Above.run`). A known
+claim of a theory `T` below, with `K₀` what is known in `T`, is imported when at every global
+knowledge above each call of `J` is a call of `J'` or a run of a claim known above
+(`Level.Above.import_known`, with the runs `Theory.knownRuns`): the guarded first step of the
+claim below stays a step above. Neither theory needs to have only the calls. A library with a
+private invariant is used at every global knowledge below and imported once above
+(`Formula.ImportReader.main_result`). Stored code that calls an ambient operation is imported
+above with its ambient specification, which is closed at the end (`Formula.Ambient.call_above`,
+`Formula.Ambient.main_safe`); and a theory above against the empty specification, whose mask map
+reads the codes as the names of the rank below that they are, knows that the implementation of
+the ambient operation does what the operation promises, so each ambient call below is a run of a
+claim known above and the known claims below are imported against the empty specification from
+the start (`Formula.Ambient.twice_known_above`, `Formula.Ambient.twice_safe`). The import is
+one-way, and within one rank there is none (the limits below).
+
+**The calls alone, as a family of claims** (`ProgramLogic/Formula/CallsView.lean`). A library
+written over a family of claims of §3, as the task queue is, works at the global knowledges of
+that family. When the asks are the calls alone, at one slot, a knowledge on the keys and a
+family on the call claims are the same: the restriction along the injection and the extension
+along its inverse (`restrictLocal`, `extendLocal`, `Claim.project`) are inverse to each other
+(`restrictLocal_extendLocal`, `extendLocal_restrictLocal`). The call claims then carry a family
+of claims whose decoder and postconditions are read at the extension of its knowledge
+(`callsView L masks`). The two maps carry the validity of the theory to that of the view and
+back (`Theory.restrictLocal_valid`, `Theory.extendLocal_valid`), so they carry the global
+knowledges (`Theory.global_restrictLocal`, `Theory.global_extendLocal`), and what the view knows
+is the restriction of what the theory knows (`Theory.restrictLocal_known`,
+`Theory.extendLocal_known`). The view is the family of the queue (`Modules.Queue.view`), whose
+operations at a global knowledge of the theory are those of the task queue at its restriction
+(`Modules.Queue.sendAt`). It asks for one slot: with a second library the decoder reads the keys
+of both, which a family on the call claims does not determine.
 
 ### The limits
 
 - *The weakest precondition at what is known is not a known claim.* A known claim gives it; the
   converse fails, because what is known is consistent and not a fixed point (§3). A known claim
-  is valid at every global knowledge, the top one included, where every claim is `True`. An
-  invariant whose body is the claim of a cell, as a call leaf, gives at what is known the plain
-  weakest precondition of a load from the cell; at the top knowledge its body reads as `True`,
-  and on the empty heap the load is stuck (`Formula.PlainNotKnown.not_known_of_plain`). For a
-  claim at the full mask, the plain weakest precondition at what is known gives the known claim
-  exactly when the known claim is provable from nothing. So it fails for the task `(λ _, !#x) #()`
-  with the postcondition `True`, whose β-redex takes a step on every heap, and no knowledge equals
-  its own plain weakest preconditions or its own validity in the formula world
-  (`Formula.PlainNotKnownTask.plain_entails_iff`, `Formula.PlainNotKnownTask.not_known_of_plain`,
-  `Formula.PlainNotKnownTask.ne_plain`, `Formula.PlainNotKnownTask.ne_valid`). The invariant of
-  the cell does give that task (`Formula.PlainNotKnownTask.known_of_cellInv`).
-  So there is no bridge in general, and neither negative elimination nor mixed introduction holds
-  from plain weakest preconditions. For the same reason the world at the top knowledge does not
-  extend the world at what is known (`Formula.NoSameRankImport.not_subWorld_top`): a closed
-  result is imported only by a level of a higher rank. A weakest precondition is made of masked
-  updates, and an update that takes its world and gives it back is neither monotone nor antitone
-  in the world (`Limits.WorldUpdate.not_monotone_worldUpd`,
-  `Limits.WorldUpdate.not_antitone_worldUpd`), so no rule moves a weakest precondition along an
-  order on decoders: the plain one at what is known is the known claim when every global world
-  extends the world at what is known and the postconditions follow (`Claims.stable_call`).
+  is valid at every global knowledge, the one where every key is `True` included. An invariant
+  whose body is the claim of a cell, as an ask, gives at what is known the plain weakest
+  precondition of a load from the cell; at the knowledge where every key is `True` its body
+  reads as `True`, and on the empty heap the load is stuck
+  (`Formula.PlainNotKnown.not_known_of_plain`). For a call claim at the full mask, the plain
+  weakest precondition at what is known gives the known claim exactly when the known claim is
+  provable from nothing, at every level whose asks contain the calls. So it fails for the task
+  `(λ _, !#x) #()` with the postcondition `True`, whose β-redex takes a step on every heap, and
+  no knowledge equals its own plain weakest preconditions or its own validity in the formula
+  world (`Formula.PlainNotKnownTask.plain_entails_iff`,
+  `Formula.PlainNotKnownTask.not_known_of_plain`, `Formula.PlainNotKnownTask.ne_plain`,
+  `Formula.PlainNotKnownTask.ne_valid`). The invariant of the cell does give that task
+  (`Formula.PlainNotKnownTask.known_of_cellInv`). So there is no bridge in general, and neither
+  negative elimination nor mixed introduction holds from plain weakest preconditions. For the
+  same reason the world at the knowledge where every key is `True` does not extend the world at
+  what is known (`Formula.NoSameRankImport.not_subWorld_top`): a closed result is imported only
+  by a level of a higher rank. A weakest precondition is made of masked updates, and an update
+  that takes its world and gives it back is neither monotone nor antitone in the world
+  (`Limits.WorldUpdate.not_monotone_worldUpd`, `Limits.WorldUpdate.not_antitone_worldUpd`), so
+  no rule moves a weakest precondition along an order on decoders: the plain one at what is
+  known is the known claim when every global world extends the world at what is known and the
+  postconditions follow (`Claims.stable_call`).
+- *A claim is used at what is known, not at a global knowledge.* A key of a global knowledge
+  gives nothing, and a judgment's elimination holds at what is known only: a stored update of
+  `False` at the full mask is not eliminated at every global knowledge
+  (`Formula.UpdateBoundary.not_storedUpdate_elim_global`, at every theory with the stored
+  updates; at the theory of the integration test too, with the fact that not every key of a
+  global knowledge is known, `Examples/ProgramLogic/Formula/Integration.lean`). A stored update
+  has no step, so no guard lets a proof apply a stored update of its own knowledge at a global
+  knowledge.
 - *No rewriting under an operation that observes a formula.* At every knowledge the formula of a
   code reads as its meaning, so a proof may rewrite a goal by the meaning. It may not replace a
   child, under an operation that observes it, by another formula with the same meaning: two
   formulas that read alike at every knowledge are distinct labels, with distinct registry tags
-  (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`). A proof keeps the formula of a
-  handle as it was allocated. Likewise a fragment installed at two slots of a signature gives
-  formulas with equal readings and different codes, and a handle observes the code.
-- *One world, one signature.* A world fixes its signature when it is made, and nothing moves an
-  allocated name from one world of a rank to another; the level above is the only relation
-  between worlds.
-- *The level above does not serve the calls of the level below.* A known claim of `L` against `J`
-  is a known claim above against every `J'` that contains `J`, through its plain weakest
-  precondition (`Claims.known_pwp`, `Level.Above.import_plain`). `Level.Above.import_known` is
-  more general: each call of `J` is a call of `J'` or a run of a claim known above. The second
-  case has no instance with `Level.above`: that level is made from `J`, its formulas of the ranks
-  below read at what is known at `L` against `J`, so `J` cannot be stated with the tokens of the
-  level above. A
-  lower level calls code above through an ambient specification that is closed at the end
-  (`Examples/ProgramLogic/Formula/Ambient.lean`: `Formula.Ambient.call_above`,
-  `Formula.Ambient.main_safe`).
+  (`Formula.NoRewriteUnderHandle.equal_reading_distinct_tags`,
+  `Examples/Model/Formula/NoRewriteUnderHandle.lean`). A proof keeps the formula of a handle as
+  it was allocated. Likewise a fragment installed at two slots of a signature gives formulas
+  with equal readings and different codes, and a handle observes the code; installed at two
+  slots of the asks, it gives two keys, which the knowledge need not identify.
+- *One world, two signatures, one theory.* A world fixes its signatures when it is made, and
+  nothing moves an allocated name from one world of a rank to another; the level above is the
+  only relation between worlds. An assembly fixes its theory: a library is proved over every
+  theory where it is installed, and nothing transfers a proof from one theory to another.
 - *Registration admits no body that opens an invariant it names.* The proof of a registered
   callback is uniform in the registry, the domain and the decoder, so it has no rule to open an
   invariant that it names: at an arbitrary decoder the label of an invariant means nothing in
   particular. It may run a task admitted directly that opens one. Such a task is proved against
   the global knowledge directly, as a known claim, and put into the queue by `Send`
   (`Modules.QueueLink.scheduleExchange`).
-- *Partial correctness only.* The claims of a level are those of the partial judgment; the
-  claims of total correctness have no formulas.
+- *Partial correctness only.* The judgment of the calls is the partial judgment; the claims of
+  total correctness have no library of claims.
 
 ## 6. What to expect from the code
 
-**Size.** 137 files and about 21,700 lines of Lean 4, with no `sorry` and no axiom beyond
+**Size.** 151 files and about 24,200 lines of Lean 4, with no `sorry` and no axiom beyond
 `propext`, `Classical.choice` and `Quot.sound`. One command, `scripts/check-all.sh` in
 `no-step-index/`, builds the package and checks this for every declaration of the package; it
 also checks the layering and the declarations cited in the documents. The README lists the main
@@ -978,10 +1396,10 @@ theorems for the reader.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
-| `Model/` | 40 | 6,000 | the logic, the tower, ghost state, knowledge, and the libraries on them. It has no notion of a program. |
-| `ProgramLogic/` | 24 | 5,400 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the formula language above the combination. It is general in the language. |
+| `Model/` | 50 | 7,900 | the logic, the tower, ghost state, knowledge, the libraries on them, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
+| `ProgramLogic/` | 21 | 4,900 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
 | `HeapLang/` | 7 | 1,100 | the instance. |
-| `Examples/` | 65 | 9,200 | tests, more than a third of the code. |
+| `Examples/` | 72 | 10,300 | tests, more than a third of the code. |
 
 `NoStepIndex/Theory.lean` imports the theory, in the order of this document; it is the entry of
 the library, and `NoStepIndex.lean` adds every example.
@@ -994,10 +1412,10 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 | neither | `Model/Order/`, `Model/Logic/`, `Model/Inv/`, `ProgramLogic/Coinduction/`, `ProgramLogic/Judgment/` |
 | ranks | `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/`, `Model/Heap/`, `ProgramLogic/Ranks/`, `HeapLang/` |
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
-| both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `ProgramLogic/Formula/` |
+| both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/` |
 
-Of the 71 modules of the theory, 33 use neither foundation, 18 ranks alone, 11 knowledge alone,
-and only 9 both, seven of them the formula language. Two consequences are worth noticing. The
+Of the 78 modules of the theory, 34 use neither foundation, 18 ranks alone, 11 knowledge alone,
+and only 15 both, 13 of them the formula language. Two consequences are worth noticing. The
 weakest precondition and its adequacy (`ProgramLogic/Judgment/`) use neither. They are written
 against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two models, the
 tower and the flat world, and adequacy holds at any world with a registry, from a proposition
@@ -1008,8 +1426,8 @@ valid base (`initial_ownBase` on the tower, `Flat.initial_ownB`), so HeapLang on
 instances. Ownership through a component (`Model/Logic/Own.lean`) is in the logic too; the tower
 only says where each component fits.
 
-**What is important.** The 28 files that the review guide marks ★ carry the design, about
-5,300 lines, a quarter of the package.
+**What is important.** The 29 files that the review guide marks ★ carry the design, about
+6,000 lines, a quarter of the package.
 In reading order:
 
 | File | Lines | Read |
@@ -1020,7 +1438,7 @@ In reading order:
 | `Model/Ghost/Saved.lean` | 174 | `savedProp_alloc`, `savedProp_agree` |
 | `Model/InvTower/Invariants.lean` | 232 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
 | `Model/InvTower/Below.lean` | 176 | `below`, `DecBelow`, `fits_wsat` |
-| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 172 | the first whole; then `known_intro`, `known_fix` |
+| `Model/Knowledge/Knowledge.lean`, `BIKnowledge.lean` | 184 | the first whole; then `known_intro`, `known_fix` |
 | `Model/Knowledge/Cut.lean` | 63 | `knownAt`, `Lattice.consistent_iff_exists_knownAt` |
 | `Model/Combined/Support.lean` | 98 | whole |
 | `ProgramLogic/Judgment/CallSpec.lean` | 235 | `CallSpec`, its laws and its order |
@@ -1028,12 +1446,13 @@ In reading order:
 | `ProgramLogic/Judgment/Judgment.lean` | 421 | `gwp`, `gwp_cofix` |
 | `ProgramLogic/Coinduction/GPaco.lean` | 361 | `Lattice.gpaco_bot_le_gpaco_bot_of_apply_le` |
 | `ProgramLogic/Judgment/Call.lean` | 128 | `CallSpec.gwp_call_le`, `CallSpec.pwp_close` |
-| `ProgramLogic/Knowledge/Claims.lean` | 353 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
+| `ProgramLogic/Knowledge/Claims.lean` | 362 | `Claims.valid`, `Claims.Consistent.pwp_close`, `Claims.known_pwp` |
 | `ProgramLogic/Combined/AtLevel.lean` | 107 | `Claims.AtLevel.fits_known`, by `fits_wpStep` |
-| `ProgramLogic/Formula/Syntax.lean` | 304 | the layer above (§5): `Level.eval`, `Level.reduce`, `Level.read_call`, `Level.fits_eval`, `Level.interp_native` |
-| `ProgramLogic/Formula/Formula.lean`, `Code.lean` | 287 | `Level.known`, `Level.run`; `Encoded` |
+| `Model/Formula/Syntax.lean` | 456 | the layer above (§5): `Form`, `Claim`, `Claim.inject`, `Level.eval`, `Level.eval_ofClaim`, `Level.reduce`, `Level.fits_eval`, `Level.interp_native` |
+| `Model/Formula/Theory.lean`, `Code.lean` | 340 | `Judgment`, `Theory`, `Theory.valid_inject`, `Theory.fits_global`; `Encoded` |
+| `ProgramLogic/Formula/Calls.lean` | 444 | `callsJudgment`, `Theory.callsClaims_consistent`, `Theory.run` |
 | `HeapLang/Adequacy.lean` | 81 | `pwp_adequacy_heap`: what a closed theorem says |
-| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 980 | each foundation alone, then the two together |
+| the three files of `Examples/Model/Foundations/` and the four of `Examples/ProgramLogic/Foundations/` | 976 | each foundation alone, then the two together |
 
 **What is derived, to read on demand.** The rest of `Model/` and `ProgramLogic/` builds on these
 files.
@@ -1056,14 +1475,21 @@ files.
 - `HeapLang/`: the heap laws, evaluation contexts by instance search, the tactics, and adequacy
   from the empty heap.
 
-**The layer above, to read next** (§5): after `Syntax.lean`, `Formula.lean` and `Code.lean`,
-`ProgramLogic/Formula/Invariants.lean` (the fragment of the handles), `Import.lean` (the level
-above), and replacement, `ProgramLogic/Knowledge/Replacement.lean`, with `Positions.lean`, whose
-rules are the position table of §5. Then
-`Examples/ProgramLogic/Formula/NativeLeaves.lean` (the formulas as labels, and the readings of
-native leaves), `Client.lean` and `Link.lean`, and the modules verified apart,
-`Examples/ProgramLogic/Modules/`: `Contracts.lean`, `Registration.lean`, `Application.lean`, and
-the queue that implements them, `Queue.lean` and `QueueRegistration.lean`.
+**The layer above, to read next** (§5): after `Model/Formula/Syntax.lean`, `Theory.lean`,
+`Code.lean` and `ProgramLogic/Formula/Calls.lean`, the stored updates
+(`Model/Formula/Update.lean`), the fragment of the handles (`Model/Formula/Invariants.lean`),
+the level above (`Model/Formula/Above.lean`, `ProgramLogic/Formula/Import.lean`), the calls as a
+family of claims (`ProgramLogic/Formula/CallsView.lean`), and replacement: the polarities
+(`Model/Logic/Polarity.lean`), their rules at a family of claims
+(`ProgramLogic/Knowledge/Replacement.lean`, with `Positions.lean`, whose rules are the position
+table of §5) and at the keys (`Model/Formula/Replacement.lean`,
+`ProgramLogic/Formula/Replacement.lean`). Then the assemblies,
+`Examples/Model/Formula/ThirdParty.lean` and `Examples/ProgramLogic/Formula/MixedWorld.lean`
+with `Integration.lean`; `Examples/ProgramLogic/Formula/NativeLeaves.lean` (the formulas as
+labels, and the readings of native leaves), `Client.lean`, `Link.lean` and `MixedLink.lean`; and
+the modules verified apart, `Examples/ProgramLogic/Modules/`: `Contracts.lean`,
+`Registration.lean`, `Application.lean`, and the queue that implements them, `Queue.lean` and
+`QueueRegistration.lean`.
 
 **What the examples are.** Each tests one mechanism, from facts about lattices in under fifty lines
 to a task queue on a spin lock (`Examples/ProgramLogic/Modules/QueueLibrary/`). A closed program
@@ -1094,8 +1520,9 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
   (`storable_of_fits`); in a formula world the native leaf is that native label. The formula
   language is one layer above the combination, for the contracts that mention a claim of their
   own rank; the examples of §3 and §4 keep their own families of labels and decoders.
-- A fixed list of operations. The connectives and the handles of invariants are fragments, and a
-  development adds its own.
+- A fixed list of operations or of kinds of claims. The connectives and the handles of
+  invariants are fragments of nodes, the call claims and the stored updates are fragments of
+  asks with their judgments, and a development adds its own of either kind.
 - A rule that makes the weakest precondition at what is known a known claim. It is false in
   general (§5).
 
@@ -1108,20 +1535,20 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | floor | the greatest proposition below `P` that fits at a rank, the identity on what fits there; a notion of the model, which characterises fitting and states limits |
 | component | an algebra that a library asks the world to contain, through an injection that preserves its laws (`Component`), found by instance search; for ghost state, a constructor of ghost state at every carrier (`GhostIn`) |
 | label | what a cell of the registry or a saved proposition holds: an element of `LabelAt B GF U r`, that is `U (Carrier B GF r)`, for the family of labels `U`; distinct from a name `(r, i)` of an invariant and from a ghost name `γ` |
-| family of labels | `U`, the whole type of labels of a rank, chosen by a world: `NativeOnly`, `WithNative U'`, a family of its own, or the formulas `Form Mask Expr Val S` |
+| family of labels | `U`, the whole type of labels of a rank, chosen by a world: `NativeOnly`, `WithNative U'`, a family of its own, or the formulas `Form S A` |
 | native label | the label `encode p` of a raw predicate `p`, in a family that has one for every raw predicate (`NativeLabel`); an interpretation that reads it as the lift of `p` (`ReadsNative`) stores every proposition that fits (`storable_of_fits`) |
 | decoder | the function from labels to propositions, `dec D`, for an interpretation `D` of the labels: `dec D ⟨r, x⟩ = D r x` |
 | stratified | an interpretation in which the meaning of every label of rank `r` fits at `succ r` |
 | `below b` | the invariant names of rank below `b`; a masked update or a weakest precondition over `below b` opens the invariants of rank below `b`, and it can be stored at `b` |
 | fits below `b` | of a decoder: the meaning of every label of a rank below `b` fits at `b` (`DecBelow`); what world satisfaction over `below b` asks of its decoder |
 | invariant at a label | `invAt N r x`: a name of rank `r` in the namespace `N` is registered with the label `x`, and its body is the meaning `D r x` of the label; `invP N P` is the invariant at the native label of `P` |
-| claim | an index `c : C` of a stored specification, for instance "this value is a task"; in the formula language, a mask code, an expression and a postcondition formula |
+| claim | an index `c : C` of a stored specification, for instance "this value is a task"; in the formula language, a slot of the ask signature with an operation of its fragment and a formula at each position, a key (`Claim`) |
 | knowledge | a family `G : C → PROP`: a guess at what the stored claims mean |
 | validity | the specification as a map `V` on knowledges, with no law |
 | consistent | `G ≤ V G`: every claim of `G` is valid at `G` |
 | generated, or global, knowledge | a knowledge obtained from `⊤` by `V` and meets; what a proof of a claim is given |
 | what is known | `known V`, the meet of the generated knowledges |
-| known claim | `K c`, a claim of what is known; it gives the plain weakest precondition of `c` at what is known |
+| known claim | `K c`, a claim of what is known; it is valid at what is known, and a known call claim gives its plain weakest precondition at what is known |
 | cut | a knowledge `u` at which the world of knowledge is closed; `knownAt u V` is what is known there |
 | guard | a step of the program or a call of the ambient specification, after which a proof may call the claims of its own knowledge; over a consistent knowledge the judgment that may call them is one against the ambient specification alone (`Claims.Consistent.pwp_close`) |
 | call specification | the specification of the operations of a component as calls: a call at a mask, its precondition and the values it returns, with four laws (`CallSpec`); a step of the weakest precondition is a step of the program or a call of its specification in an evaluation context (`CallSpec.call`); the union `C ∪ C'` has the calls of both |
@@ -1130,21 +1557,31 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | licence | the call specification "run a claim" at a knowledge `G`: from `G c`, the expression of `c` returns values that satisfy its postcondition (`Claims.runSpec`); the judgment relative to `G` is against the licence joined with the ambient specification |
 | closing a call specification | if each call of `C` takes one step of the judgment against `J` into the judgment against `C ∪ J`, that judgment is one against `J` (`CallSpec.pwp_close`); the licence of a consistent knowledge is closed in this way |
 | plain weakest precondition | the weakest precondition of a claim at a knowledge, against the ambient specification alone: it runs no claim (`Claims.plain`) |
-| weakest precondition at what is known | at a level, the weakest precondition over its domain at the decoder of what is known, against the ambient call specification (`Level.wp`) |
-| fragment | a type of operations of the formula language, with the positions of the children of each (`Fragment`) |
-| signature | a family of fragments, one at each slot (`Signature`); a world fixes it |
-| formula | a label of a formula world: a tree of native leaves, call leaves and nodes (`Form`) |
-| native leaf, call leaf, node | a proposition of the rank stored as it is, the native label of a formula world; a claim, read as itself at the knowledge; an operation of a fragment over formulas |
+| weakest precondition at what is known | at a theory of a level, the weakest precondition over the domain of the level at the decoder of what is known, against the ambient call specification (`Theory.wp`) |
+| fragment | a type of operations of the formula language, with the positions of the children of each (`Fragment`); a library contributes it as a fragment of nodes or of asks |
+| signature | a family of fragments, one at each slot (`Signature`); a formula world fixes two, the node signature and the ask signature |
+| formula | a label of a formula world: a tree of native leaves, asks and nodes (`Form S A`) |
+| native leaf, ask, node | a proposition of the rank stored as it is, the native label of a formula world; a claim of a fragment of the ask signature, read as the knowledge at its key; an operation of a fragment of the node signature over formulas, read by its algebra |
 | algebra | the meaning of the operations of a fragment at a rank, from the formulas of the children and their meanings (`Algebra`) |
-| level (of formulas) | at a rank `r`, an algebra for each slot of a signature, the meaning of the masks and the reading of the formulas of the other ranks, a native leaf as its lift (`Level`) |
-| installed | an algebra is installed at a level when it is the algebra of the level at the slot of its fragment (`AlgebraIn`) |
-| local reduction law | a node of an installed fragment reads by its algebra (`Level.reduce`); the one law a library of fragments reasons by |
-| reading | what a formula means at a knowledge (`Level.eval`) |
+| level (of formulas) | at a rank `r`, an algebra for each slot of the node signature and the reading of the formulas of the other ranks, a native leaf as its lift (`Level`); it has no mask and no claim |
+| local reduction law | a node of an installed fragment reads by its algebra (`Level.reduce`); the one law a library of nodes reasons by |
+| reading | what a formula means at a knowledge (`Level.eval`); an ask reads as the knowledge at its key (`Level.eval_ofClaim`) |
+| key | a claim of the formula language as an index of a knowledge: a slot of the ask signature and a local claim of its fragment (`Claim`) |
+| local claim | an operation of a fragment with a formula at each position (`Local`), what the library of the fragment sees; `Claim.inject` puts it into the keys |
+| mask map | the reading of mask codes as sets of names below the successor of a rank (`MaskMap`), a parameter of the judgments whose claims carry masks |
+| judgment | the validity of the local claims of a fragment at a level, at a knowledge, given the injection of the local claims into the keys (`Judgment`) |
+| theory | a judgment at each slot of the ask signature (`Theory`): one validity on all the keys (`Theory.valid`), its global knowledges (`Theory.Global`) and what is known (`Theory.known`) |
+| installed | an algebra is installed at a level when it is the algebra of the level at the slot of its fragment (`AlgebraIn`); a judgment is installed in a theory when it is the judgment of the theory at the slot of its fragment (`JudgmentIn`) |
+| dispatch law | at an injected claim the validity of a theory is the validity of the installed judgment (`Theory.valid_inject`); the one law a library of claims reasons by |
+| supported | of a theory: each judgment preserves fitting at the successor of the rank (`Theory.Supported`), so every global knowledge fits there (`Theory.fits_global`) |
+| library of claims | a fragment of asks with its smart constructors, its judgment, its support proof, its installation class and its rules: the call claims (`callsJudgment`, `Calls`) and the stored updates (`updatesJudgment`, `Updates`) |
+| assembly | the slots of the asks of a world, a judgment at each, and the instances of their installation and of the support of the theory (`Formula.MixedWorld.theory`) |
+| stored update | a claim of a masked update between two mask codes, with a postcondition (`Claim.storedUpdate`); valid at a knowledge when the masked update at its decoder gives the reading of the postcondition |
 | code, meaning | `Encoded L`: a formula, its meaning (a proposition parametric in the knowledge), and the proof that the formula reads as the meaning at every knowledge |
-| level above | a level of a higher rank that reads the formulas of the ranks below as a level reads them at what is known against an ambient call specification, with larger masks (`Level.Above`); `Level.above` builds one from algebras |
+| level above | a level of a higher rank over the same signatures that reads the formulas of the ranks below as a level reads them at a knowledge (`Level.Above`); `Level.above` builds one from algebras, and an import asks that the mask map above read each code as a larger set (`MaskMap.Le`) |
 | position | where a claim occurs: alone (positive), left of a wand (negative), on both sides of one (mixed) |
 | polarity | the claims in a positive position and those in a negative one of a predicate of the knowledge (`Polarity`) |
 | moves along | a predicate of the knowledge moves along a polarity when it is preserved by replacing the knowledge, upward at the positive claims and downward at the negative ones (`Moves`) |
-| withdraw, deposit | in a predicate that moves along a polarity, replace what is known by the plain weakest preconditions at what is known, or back, with a bridge at the claims of the sign that needs one (`Claims.withdraw`, `Claims.deposit`) |
+| withdraw, deposit | in a predicate that moves along a polarity, replace what is known by the plain weakest preconditions at what is known, or back, with a bridge at the claims of the sign that needs one (`Claims.withdraw`, `Claims.deposit`; at the keys of the call claims, `Theory.withdraw`, `Theory.deposit`) |
 | bridge | from the plain weakest precondition of a claim at what is known to the known claim, `W c ⊢ K c`; it fails in general |
 | registration | the rule by which a callback whose body is safe at every instance of the program logic, uniformly in the registry, the domain and the decoder, is a task |
