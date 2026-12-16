@@ -1,6 +1,6 @@
 -- The base, which uses neither foundation: fixed points, the logic of predicates on a resource
--- algebra, invariants over an abstract registry, the algebra of the heap, coinduction up to a
--- closure, the judgment
+-- algebra and the predicates of a knowledge that move along a polarity, invariants over an abstract
+-- registry, the algebra of the heap, coinduction up to a closure, the judgment
 import NoStepIndex.Model.Order.Lattice
 import NoStepIndex.Model.Logic.Pred
 import NoStepIndex.Model.Logic.BI
@@ -49,7 +49,8 @@ import NoStepIndex.Model.InvTower.WorldOrder
 import NoStepIndex.Model.Heap.HeapTower
 import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 -- Consistent knowledge: what is known, at a cut, its characterization, in the logic, the
--- monotone case and a measure; claims and their closing, their positions, replacement
+-- monotone case and a measure; claims and their closing, their positions, replacement at a family
+-- of claims
 import NoStepIndex.Model.Knowledge.Knowledge
 import NoStepIndex.Model.Knowledge.Robust
 import NoStepIndex.Model.Knowledge.Strata
@@ -64,17 +65,22 @@ import NoStepIndex.ProgramLogic.Knowledge.Replacement
 -- The combination: what is known is stored at the rank it speaks of; claims in the tower
 import NoStepIndex.Model.Combined.Support
 import NoStepIndex.ProgramLogic.Combined.AtLevel
--- The formula language: fragments, formulas and levels, judgments and theories, codes, the
--- connectives, binder codes, invariants and their handles
+-- The formula layer, with no language: fragments, formulas and their reading at a level,
+-- judgments, theories and the one knowledge of an assembly, codes, the connectives, binder codes,
+-- invariants and the fragment of their handles, replacement at the keys of one fragment, the level
+-- above
 import NoStepIndex.Model.Formula.Syntax
 import NoStepIndex.Model.Formula.Theory
 import NoStepIndex.Model.Formula.Code
-import NoStepIndex.Model.Formula.Update
 import NoStepIndex.Model.Formula.Logic
 import NoStepIndex.Model.Formula.Binders
 import NoStepIndex.Model.Formula.Invariants
 import NoStepIndex.Model.Formula.Replacement
 import NoStepIndex.Model.Formula.Above
+-- The stored masked updates, a library of claims with no language
+import NoStepIndex.Model.Formula.Update
+-- The calls, the library of the claims about code: its judgment and rules, the calls alone as a
+-- family of claims, replacement at the calls, the import of the call claims of a lower level
 import NoStepIndex.ProgramLogic.Formula.Calls
 import NoStepIndex.ProgramLogic.Formula.CallsView
 import NoStepIndex.ProgramLogic.Formula.Replacement
@@ -92,8 +98,9 @@ import NoStepIndex.HeapLang.Adequacy
 
 The modules of `Model/`, `ProgramLogic/` and `HeapLang/`, in the order of
 `docs/two-foundations.md`: the base, which uses neither foundation; stratification (§2);
-consistent knowledge (§3); their combination (§4); the formula language above it (§5); and the
-instance, HeapLang. Each of the first five groups holds the modules that use its foundation, as
-`scripts/check-layers.py` computes it (rule R6), so a directory may be split between them.
+consistent knowledge (§3); their combination (§4); above it (§5), the formula layer, the stored
+updates and the calls; and the instance, HeapLang. Each group before the instance holds modules
+that use its foundation, as `scripts/check-layers.py` computes it (rule R6): the base neither,
+the next two one each, and the others both, so a directory may be split between groups.
 `lake build NoStepIndex.Theory` builds the theory without the examples.
 -/

@@ -22,7 +22,9 @@ import NoStepIndex.Examples.Model.Ghost.Saved
 import NoStepIndex.Examples.Model.Ghost.OneShot
 -- Ranks: rank inference
 import NoStepIndex.Examples.Model.Ranks.RankInference
--- Formula: the formula layer at small assemblies
+-- Formula: the formula layer at small assemblies with no program: two toy judgments, the stored
+-- updates alone and their boundary, a third party's library of claims beside them, and no
+-- rewriting under a handle
 import NoStepIndex.Examples.Model.Formula.Assembly
 import NoStepIndex.Examples.Model.Formula.UpdateAssembly
 import NoStepIndex.Examples.Model.Formula.UpdateBoundary
@@ -45,7 +47,8 @@ import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackDecoder
 -- replacement at one claim, claims against an ambient call specification and its closing, a lower
 -- library that runs the code of the library above it, parts that call each other, a lower library
 -- whose callback re-enters it, the import without the guard, a client linked with a library it
--- does not see, and a call specification of a higher-order operation
+-- does not see, a call specification of a higher-order operation, and a closed licence that the
+-- runs of what is known at the top knowledge do not include
 import NoStepIndex.Examples.ProgramLogic.Knowledge.StoredTask
 import NoStepIndex.Examples.ProgramLogic.Knowledge.KnotFactorial
 import NoStepIndex.Examples.ProgramLogic.Knowledge.Replacement
@@ -57,23 +60,26 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.UnguardedImport
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HiddenLibrary
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HigherOrder
 import NoStepIndex.Examples.ProgramLogic.Knowledge.LinkBoundary
--- Formula: the world of the examples, a client at abstract signatures and its link at a second
--- assembly, and a library with a private invariant
+-- Formula, the calls: the world of the calls, its formulas as labels and the readings of native
+-- leaves, a client at abstract signatures and its link at a second assembly, the factorial,
+-- positions and replacement of codes, a library with a private invariant imported by the level
+-- above, the masks above, stored code that calls an ambient operation at a level and above it, and
+-- the limits
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.NativeLeaves
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
-import NoStepIndex.Examples.ProgramLogic.Formula.Factorial
 import NoStepIndex.Examples.ProgramLogic.Formula.Link
-import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
-import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
-import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownTask
-import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
+import NoStepIndex.Examples.ProgramLogic.Formula.Factorial
 import NoStepIndex.Examples.ProgramLogic.Formula.Positions
 import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
 import NoStepIndex.Examples.ProgramLogic.Formula.CellList
+import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
 import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
 import NoStepIndex.Examples.ProgramLogic.Formula.ExactMasks
 import NoStepIndex.Examples.ProgramLogic.Formula.Ambient
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownTask
+import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
 -- Formula, two libraries of claims: the world of the calls and the stored updates, keys of the two
 -- that mention each other, and the callback at the world of one library and at that of two
 import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
