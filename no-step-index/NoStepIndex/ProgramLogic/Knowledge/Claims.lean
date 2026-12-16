@@ -271,15 +271,13 @@ is consistent. -/
 theorem known_pwp : A.known S J c ⊢ A.plain S J (A.known S J) c :=
   Consistent.pwp (Lattice.known_consistent (V := A.valid S J)) c
 
-/-- Consequence: a known claim and a resource `F` give the known claim `c'` about the same
-expression at a larger mask (`hE`), if at every global knowledge `F` and the postcondition of `c`
+/-- Consequence at a knowledge: the validity of a claim and a resource `F` give the validity of the
+claim `c'` about the same expression at a larger mask (`hE`), if `F` and the postcondition of `c`
 give that of `c'` (`hq`). -/
-theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
+theorem valid_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
     (hE : NSet.Subset (A.mask c) (A.mask c'))
-    (hq : ∀ G, A.Global S J G → ∀ v,
-      F ∗ A.post G c v ⊢ fupd S (A.dec G) (A.mask c) (A.mask c) (A.post G c' v)) :
-    F ∗ A.known S J c ⊢ A.known S J c' := by
-  refine known_intro fun G hG => (sep_mono_right (hG.known_le_apply c)).trans ?_
+    (hq : ∀ v, F ∗ A.post G c v ⊢ fupd S (A.dec G) (A.mask c) (A.mask c) (A.post G c' v)) :
+    F ∗ A.valid S J G c ⊢ A.valid S J G c' := by
   unfold valid
   rw [he]
   iintro ⟨HF, H⟩
@@ -289,10 +287,21 @@ theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
   isplitl [H]
   · iexact H
   · iintro %v Hv
-    iapply hq G hG v
+    iapply hq v
     isplitl [HF]
     · iexact HF
     · iexact Hv
+
+/-- Consequence: a known claim and a resource `F` give the known claim `c'` about the same
+expression at a larger mask (`hE`), if at every global knowledge `F` and the postcondition of `c`
+give that of `c'` (`hq`). -/
+theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
+    (hE : NSet.Subset (A.mask c) (A.mask c'))
+    (hq : ∀ G, A.Global S J G → ∀ v,
+      F ∗ A.post G c v ⊢ fupd S (A.dec G) (A.mask c) (A.mask c) (A.post G c' v)) :
+    F ∗ A.known S J c ⊢ A.known S J c' :=
+  known_intro fun G hG =>
+    (sep_mono_right (hG.known_le_apply c)).trans (valid_consequence he hE (hq G hG))
 
 /-- A known claim runs in every extension of the world at what is known, against every call
 specification that contains `J`, at all hypotheses, with no licence. -/

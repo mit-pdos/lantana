@@ -348,21 +348,8 @@ theorem Theory.known_consequence {E E' : M} {e : Expr} {p q : Val → Encoded L}
     rw [Encoded.eval_callPost_claim, Encoded.eval_callPost_claim]
     exact h G hG w
   rw [T.valid_call masks J, T.valid_call masks J]
-  unfold Claims.valid
-  iintro ⟨HF, H⟩
-  iapply wpStep_weaken
-    (W := fun a => pwp L.domain (L.dec G) (callsIface L masks J G) ⊥ a.1 a.2.1 a.2.2)
-    (W' := fun a => pwp L.domain (L.dec G) (callsIface L masks J G) ⊥ a.1 a.2.1 a.2.2)
-    (Ψ := fun w => L.eval G (callPost (Encoded.claim E e p) w))
-    (Φ := fun w => L.eval G (callPost (Encoded.claim E' e q) w)) hE (fun _ => gwp_weaken hE)
-    fun _ => .rfl
-  isplitl [H]
-  · iexact H
-  · iintro %w Hw
-    iapply hq w
-    isplitl [HF]
-    · iexact HF
-    · iexact Hw
+  exact Claims.valid_consequence (A := callsClaims L masks G) (c := Encoded.claim E e p)
+    (c' := Encoded.claim E' e q) rfl hE hq
 
 /-- A known claim of a family of codes runs in every extension of the world at what is known,
 against every call specification that contains `J`, at all hypotheses, with no licence. -/
@@ -444,23 +431,6 @@ instance callsTheory_supported {s : I} [ProgramRank I B GF State Val s]
   ⟨fun _ => callsJudgment_supported L masks J _⟩
 
 end CallsOnly
-
-/-! ## Mixed positions -/
-
-section Mixed
-variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
-  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {L : Level S A B GF r}
-  (T : Theory L)
-
-open Formula.Notation
-
-/-- Introduction in a mixed position: `F ⊢ K k -∗ K k'` if at every global knowledge `G`, `F`
-with `G k` gives the validity of `k'` at `G`. -/
-theorem Theory.mixed_intro {k k' : Key} {F : IProp I B GF}
-    (h : ∀ G, T.Global G → F ∗ G k ⊢ T.valid G k') : F ⊢ T.known k -∗ T.known k' :=
-  wand_intro <| T.known_intro fun G hG => (sep_mono_right (hG.known_le k)).trans (h G hG)
-
-end Mixed
 
 end Formula
 end NoStepIndex

@@ -129,6 +129,12 @@ theorem Theory.known_fix {P : IProp I B GF} {k : Key}
     (h : ∀ G, T.Global G → (P ⊢ G k) → P ⊢ T.valid G k) : P ⊢ T.known k :=
   NoStepIndex.known_fix h
 
+/-- Introduction in a mixed position: `F ⊢ K k -∗ K k'` if at every global knowledge `G`, `F`
+with `G k` gives the validity of `k'` at `G`. -/
+theorem Theory.mixed_intro {k k' : Key} {F : IProp I B GF}
+    (h : ∀ G, T.Global G → F ∗ G k ⊢ T.valid G k') : F ⊢ T.known k -∗ T.known k' :=
+  wand_intro <| T.known_intro fun G hG => (sep_mono_right (hG.known_le k)).trans (h G hG)
+
 /-! ### The local rules of an installed judgment -/
 
 variable [h : FragmentIn F A] (j : Judgment L F) [JudgmentIn T j]
