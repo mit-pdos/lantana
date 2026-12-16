@@ -27,13 +27,3 @@ abbrev ToyGpreS (GF : WorldSig.{u}) := ToyGpreS_gen GF.G
 abbrev ToyGS (GF : WorldSig.{u}) := ToyGS_gen GF.G
 
 end Lantana.ToyMach
-
-namespace Lantana.WorldSig.withLabels
-
-universe u
-
-instance toyGpreS {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)}
-    [NoStepIndex.NativeLabel U] [h : ToyMach.ToyGpreS_gen G] :
-    ToyMach.ToyGpreS_gen (withLabels G U).G := h
-
-end Lantana.WorldSig.withLabels

@@ -188,7 +188,7 @@ theorem adequacy (a b : Nat) (τ : Trace (EventCfg Exp St Empty)) (hbeh : isBeha
     iexact Hf
   iintro HT -
   ihave HT := init_threads_of_not_crashed (fun j => not_crashed_true _ j) $$ HT
-  iapply init a b $$ HT
+  iapply init (GF := GroupGF) a b $$ HT
 
 /-! The theorem depends only on the standard axioms. -/
 

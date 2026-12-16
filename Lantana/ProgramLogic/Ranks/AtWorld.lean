@@ -72,15 +72,3 @@ export lwp.CallSpec_gen (triples le_refl le_trans empty_le le_union_left le_unio
 end lwp.CallSpec
 
 end Lantana
-
-namespace Lantana.WorldSig.withLabels
-
-universe u
-
-variable {G : Ghost.GSig.{u + 1}} {U : Type (u + 1) → Type (u + 1)} [NoStepIndex.NativeLabel U]
-
-instance regGpreS {Expr State Event : Type}
-    [h : Lantana.RegGpreS_gen Expr State Event Ordinals.Ordinal.{u} G] :
-    Lantana.RegGpreS_gen Expr State Event (withLabels G U).I (withLabels G U).G := h
-
-end Lantana.WorldSig.withLabels
