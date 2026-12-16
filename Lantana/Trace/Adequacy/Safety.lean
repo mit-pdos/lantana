@@ -42,8 +42,7 @@ def safeNow (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (EventCfg E
 /-- Iris-style safety: always, no thread of the pool is stuck and a terminated thread `j`
 satisfies `Φ j`. -/
 def safetyIris (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (EventCfg Expr State Event) :=
-  □ₜ (TrProp.atomic (fun c => c.cfg.NotStuck) ∧ₜ
-    TrProp.atomic (fun c => Cfg.IfTermVal (Val := Val) j Φ c.cfg))
+  □ₜ safeNow j Φ
 
 section SafetyRun
 
@@ -126,10 +125,7 @@ theorem lwp_adequacy_safety_gen {G : TrProp (EventCfg Expr State Event)} (σ : S
   obtain ⟨n, τf⟩ := τ
   simp only at hpos
   subst hpos
-  have hsafe : (∀ k, safeNow (Expr := Expr) (State := State) j Φ ⟨0 + k, τf⟩) →
-      safetyIris j Φ ⟨0, τf⟩ :=
-    TrProp.always_iff.mpr
-  refine hsafe (h.run ⟨0, τf⟩ hbeh hfair hhold rfl hinit fun sched γ δ Ψ hΨ hr => ?_)
+  refine TrProp.always_iff.mpr (h.run ⟨0, τf⟩ hbeh hfair hhold rfl hinit fun sched γ δ Ψ hΨ hr => ?_)
   have hrun : (|={⊤}=>m ∃ (s : Lv) (P : PROP), (P ⊨ₜ[s] G) ∗ P ∗
       (P -∗ |={⊤}=>m [∗list] j ↦ e ∈ tp, lWP e @ j; ⊤ {{ lwp.liftTerm j Ψ }})) ⊢
       |={⊤}=>m threadsRun (PROP := PROP) tp Ψ := by
