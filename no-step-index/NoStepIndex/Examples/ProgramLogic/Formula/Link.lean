@@ -7,9 +7,10 @@ The callback of `Examples/ProgramLogic/Formula/Client.lean`, proved once at an a
 signature, linked at the world of the examples and at an assembly its author did not know
 (`docs/two-foundations.md` §5, "What a user gets"): a signature of three fragments, one of them,
 the conjunction, defined here by a third party, with binder codes extended by a type constructor
-`Option` of that party. Linking is instantiation: a library states the fragments it needs by
-their installation classes and reasons by the local reduction law, so the same closed statement
-holds at both assemblies (`exchange_safe`, `safety`); nothing relates the two worlds. The
+`Option` of that party, and the calls as the one ask. Linking is instantiation: a library states
+the fragments and judgments it needs by their installation classes and reasons by their rules, so
+the same closed statement holds at both assemblies (`exchange_safe`, `safety`); nothing relates
+the two worlds. The
 constructor `Encoded.and` and its two lemmas are declared in the namespace of the codes, for dot
 notation: this file is the one example that declares into a namespace of the theory, as the
 pattern for a fragment of a third party.
@@ -24,7 +25,7 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 open Iris.HeapLang (Loc Exp Val)
 open Ordinals
 
-universe u v l x
+universe u v x
 
 /-! ## The conjunction, a fragment of a third party -/
 
@@ -34,22 +35,19 @@ namespace Formula.Link
 abbrev conjunction : Fragment.{x} := ⟨PUnit, fun _ _ => Side⟩
 
 section Conjunction
-variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] {r : I}
+variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
+  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
 
 /-- The algebra of the conjunction at the rank `r`: the conjunction of the meanings of the two
 children. -/
-def conjunctionAlgebra : Algebra Mask Expr Val S B GF r conjunction.{max u v l} where
+def conjunctionAlgebra : Algebra S A B GF r conjunction.{max u v} where
   run _ _ vs := iprop(vs .left ∧ vs .right)
   fits _ _ _ h := (h .left).and (h .right)
 
 /-- The conjunction is installed at the level `L`. -/
-class Conjunction (L : Level Mask Expr Val S B GF r)
-    extends FragmentIn conjunction.{max u v l} S where
+class Conjunction (L : Level S A B GF r) extends FragmentIn conjunction.{max u v} S where
   /-- The algebra of the conjunction is installed at the level. -/
-  installed : AlgebraIn L (conjunctionAlgebra (Mask := Mask) (Expr := Expr) (Val := Val)
-    (B := B) (GF := GF) (r := r) (S := S))
+  installed : AlgebraIn L (conjunctionAlgebra (A := A) (B := B) (GF := GF) (r := r) (S := S))
 
 attribute [instance] Conjunction.installed
 
@@ -60,9 +58,9 @@ end Formula.Link
 namespace Formula.Encoded
 open Formula.Link
 
-variable {I : Type u} [Rank I] {Mask : Type u} {Expr Val : Type l} {S : Signature.{max u v l}}
-  {B : Type (max v l)} [UCMRA B] {GF : Type (max u v l) → Type (max u v l)}
-  [∀ X, UCMRA (GF X)] {r : I} {L : Level Mask Expr Val S B GF r} [Conjunction L]
+variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
+  {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {L : Level S A B GF r}
+  [Conjunction L]
 
 open Formula.Notation
 
@@ -118,20 +116,23 @@ def parts : Slot → Fragment.{1}
   | .handles => handles
   | .conjunction => conjunction
 
-/-- The signature of the assembly. -/
+/-- The node signature of the assembly. -/
 abbrev sig : Signature.{1} := ⟨Slot, parts⟩
+
+/-- The ask signature of the assembly: the calls alone. -/
+abbrev asks : Signature.{1} := callsOnly Mask Exp Val
 
 /-- The base: the heap, and no further first-order ghost state. -/
 abbrev Base : Type := HeapBase Unit
 
 /-- The ghost state: invariants whose labels are the formulas of the signature. -/
-abbrev GF : Type 1 → Type 1 := Over (Form Mask Exp Val sig) RegF
+abbrev GF : Type 1 → Type 1 := Over (Form sig asks) RegF
 
 /-- The carrier of the rank `0`. -/
 abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 
 /-- The knowledges. -/
-abbrev Know : Type 1 := Claim Mask Exp Val sig Raw → IProp Ordinal.{0} Base GF
+abbrev Know : Type 1 := Claim sig asks Raw → IProp Ordinal.{0} Base GF
 
 /-- The connectives are the fragment at the slot `connectives`. -/
 instance instFragmentInLogic : FragmentIn (logic El) sig := ⟨.connectives, rfl⟩
@@ -143,13 +144,13 @@ instance instFragmentInHandles : FragmentIn handles sig := ⟨.handles, rfl⟩
 instance instFragmentInConjunction : FragmentIn conjunction sig := ⟨.conjunction, rfl⟩
 
 /-- The algebras of the rank `0`: the connectives, the handles and the conjunction. -/
-def algebras : (i : Slot) → Algebra Mask Exp Val sig Base GF (0 : Ordinal.{0}) (sig.part i)
+def algebras : (i : Slot) → Algebra sig asks Base GF (0 : Ordinal.{0}) (sig.part i)
   | .connectives => logicAlgebra El
   | .handles => handlesAlgebra
   | .conjunction => conjunctionAlgebra
 
 /-- The level: the ground level of the rank `0`, made from the algebras. -/
-abbrev level : Level Mask Exp Val sig Base GF (0 : Ordinal.{0}) := Level.ground algebras
+abbrev level : Level sig asks Base GF (0 : Ordinal.{0}) := Level.ground algebras
 
 /-- The connectives are installed at the level, over the binder codes `Ty optionOps`. -/
 instance instConnectivesLevel : Connectives level El :=
@@ -161,6 +162,9 @@ instance instHandlesLevel : Handles level := { instFragmentInHandles with instal
 /-- The conjunction is installed at the level. -/
 instance instConjunctionLevel : Conjunction level :=
   { instFragmentInConjunction with installed := ⟨rfl⟩ }
+
+/-- The theory: the calls alone, against the empty ambient call specification. -/
+abbrev theory : Theory level := callsTheory level (MaskMap.ground 0) ∅
 
 /-! ## The client at the world of the examples and at this assembly -/
 
@@ -176,17 +180,18 @@ abbrev taskCell (l : Loc) : Encoded World.level :=
   World.makeCell l Unit fun f _ => World.task f hl_val(#())
 
 theorem exchange_known (l : Loc) :
-    (taskCell l).handle NSet.univ ⊢ World.known (World.task (exchange l) hl_val(#())) :=
-  Client.exchange_known World.level World.full rfl l
+    (taskCell l).handle NSet.univ ⊢
+      World.known (Claim.inject (World.task (exchange l) hl_val(#()))) :=
+  Client.exchange_known World.level World.full World.theory World.masks rfl l
 
 /-- The client at the world of the examples is safe from the empty heap. -/
 theorem exchange_safe (es : List Exp) (σ : State)
     (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) : ∀ e ∈ es, NotStuck (e, σ) :=
-  Client.exchange_safe World.level World.full rfl es σ hsteps
+  Client.exchange_safe World.level World.full World.theory World.masks rfl es σ hsteps
 
 /-- The client at this assembly is safe from the empty heap. -/
 theorem safety : Client.Safe :=
-  Client.exchange_safe level (MaskAt.full 0) rfl
+  Client.exchange_safe level (MaskAt.full 0) theory (MaskMap.ground 0) rfl
 
 end Client
 
@@ -211,16 +216,17 @@ example (p : Type → Encoded level) (G : Know) :
     (Encoded.exists (L := level) Ty.types p).pred G = iprop(∃ V : Type, (p V).pred G) :=
   rfl
 
-/-- A code of the three fragments: the handle of the code `p` in the namespace `N`, and the claim
-`c` next to the fact `φ`, under the conjunction. -/
-def handleAndClaim (p : Encoded level) (N : Name → Prop) (c : Claim Mask Exp Val sig Raw)
-    (φ : Prop) : Encoded level :=
+/-- A code of the three fragments and the ask: the handle of the code `p` in the namespace `N`,
+and the call claim `c` next to the fact `φ`, under the conjunction. -/
+def handleAndClaim (p : Encoded level) (N : Name → Prop)
+    (c : Args (calls Mask Exp Val) Raw (Form sig asks Raw)) (φ : Prop) : Encoded level :=
   (p.inv N).and ((Encoded.call c).sep (Encoded.fact φ))
 
 /-- The code of the three fragments reads at every knowledge as its meaning. -/
 theorem read_handleAndClaim (p : Encoded level) (N : Name → Prop)
-    (c : Claim Mask Exp Val sig Raw) (φ : Prop) (G : Know) :
-    level.eval G (handleAndClaim p N c φ).form = iprop(p.handle N ∧ (G c ∗ ⌜φ⌝)) :=
+    (c : Args (calls Mask Exp Val) Raw (Form sig asks Raw)) (φ : Prop) (G : Know) :
+    level.eval G (handleAndClaim p N c φ).form =
+      iprop(p.handle N ∧ (G (Claim.inject c) ∗ ⌜φ⌝)) :=
   (handleAndClaim p N c φ).read G
 
 end Formula.Link

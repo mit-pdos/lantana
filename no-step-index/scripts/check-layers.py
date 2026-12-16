@@ -77,7 +77,7 @@ TABLE = {
     "ProgramLogic/Combined": ("combined", {"ProgramLogic/Ranks", "ProgramLogic/Knowledge",
                                            "Model/Combined"}),
     "ProgramLogic/Formula": ("combined", {"ProgramLogic/Combined", "ProgramLogic/Knowledge",
-                                          "Model/InvTower", "Model/Combined"}),
+                                          "Model/Formula"}),
     "HeapLang": ("ranks", {"Model/Heap", "ProgramLogic/Judgment", "ProgramLogic/Ranks"}),
     "Examples/Model": (None, None),
     "Examples/ProgramLogic": (None, None),

@@ -55,6 +55,12 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
 import NoStepIndex.Examples.ProgramLogic.Knowledge.UnguardedImport
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HiddenLibrary
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HigherOrder
+-- Formula: the world of the examples, a client at abstract signatures and its link at a second
+-- assembly, and a library with a private invariant
+import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.Examples.ProgramLogic.Formula.Client
+import NoStepIndex.Examples.ProgramLogic.Formula.Link
+import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
 -- Modules: libraries verified apart (contracts, a client, providers, two backends, links) and the
 -- library under the queue
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
