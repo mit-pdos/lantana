@@ -15,7 +15,9 @@ a big separating conjunction over a finite map, chosen as one function (`bigSepM
 entries at two distinct keys taken out and put back changed (`bigSepM_insert_acc_2`); the part at
 a set of keys (`bigSepM_restrict`); and, over sets of ids, insertion, erasure, union and wands
 (`OblIds.bigSepS_insert`, `OblIds.bigSepS_erase`, `OblIds.bigSepS_union_2`,
-`OblIds.bigSepS_wand_intro`).
+`OblIds.bigSepS_wand_intro`); and the transfer of a big separating conjunction from `m₁` to a
+pointwise related `m₂` (`MapForall2 R m₁ m₂`), as a round of the model does to its invariants
+(`bigSepM_mapForall2`, `bigSepM_mapForall2_bupd`).
 -/
 
 @[expose] public section
@@ -144,5 +146,59 @@ theorem bigSepM_restrict {V : Type _} (m : NatMap V) (R : NatSet)
     exact Affine.affine
 
 end Ids
+
+/-! ## Along a pointwise relation between maps -/
+
+section MapForall2
+
+variable {A B : Type _}
+
+/-- Transfer a big separating conjunction along `MapForall2 R m₁ m₂`. -/
+theorem bigSepM_mapForall2 {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+    (h : MapForall2 R m₁ m₂) {Φ : Nat → A → PROP} {Ψ : Nat → B → PROP}
+    (hΦΨ : ∀ k a b, R k a b → Φ k a ⊢ Ψ k b) :
+    ([∗map] k ↦ a ∈ m₁, Φ k a) ⊢ [∗map] k ↦ b ∈ m₂, Ψ k b := by
+  induction m₁ using LawfulFiniteMap.induction_on generalizing m₂ with
+  | hemp =>
+    rw [h.eq_empty]
+    exact (BigSepM.bigSepM_empty.1.trans BigSepM.bigSepM_empty.2)
+  | hins k a m₁ hk ih =>
+    obtain ⟨b, hb, hR⟩ := h.insert_some
+    refine (BigSepM.bigSepM_insert hk).1.trans ?_
+    refine (sep_mono (hΦΨ k a b hR) (ih (h.delete_of_insert hk))).trans ?_
+    exact (BigSepM.bigSepM_delete hb).2
+
+/-- Transfer a big separating conjunction along `MapForall2 R m₁ m₂` under a basic update,
+keeping a by-product for every entry of `m₁`. -/
+theorem bigSepM_mapForall2_bupd [BIAffine PROP] [BIUpdate PROP] {R : Nat → A → B → Prop}
+    {m₁ : NatMap A} {m₂ : NatMap B}
+    (h : MapForall2 R m₁ m₂) {Φ Θ : Nat → A → PROP} {Ψ : Nat → B → PROP}
+    (hΦΨ : ∀ k a b, R k a b → Φ k a ⊢ |==> (Ψ k b ∗ Θ k a)) :
+    ([∗map] k ↦ a ∈ m₁, Φ k a) ⊢
+      |==> (([∗map] k ↦ b ∈ m₂, Ψ k b) ∗ [∗map] k ↦ a ∈ m₁, Θ k a) := by
+  induction m₁ using LawfulFiniteMap.induction_on generalizing m₂ with
+  | hemp =>
+    rw [h.eq_empty]
+    iintro -
+    imodintro
+    isplitl []
+    · iapply BigSepM.bigSepM_empty.2
+      iempintro
+    · iapply BigSepM.bigSepM_empty.2
+      iempintro
+  | hins k a m₁ hk ih =>
+    obtain ⟨b, hb, hR⟩ := h.insert_some
+    iintro H
+    icases (BigSepM.bigSepM_insert hk).1 $$ H with ⟨Hk, HM⟩
+    imod hΦΨ k a b hR $$ Hk with ⟨Hψ, Hθ⟩
+    imod ih (h.delete_of_insert hk) $$ HM with ⟨HΨ, HΘ⟩
+    imodintro
+    isplitl [Hψ HΨ]
+    · iapply (BigSepM.bigSepM_delete hb).2
+      iframe
+    · iapply (BigSepM.bigSepM_insert hk).2
+      iframe
+
+end MapForall2
 
 end Lantana

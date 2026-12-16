@@ -175,7 +175,7 @@ theorem untilIGuar_frac_add {s s' : Lv} {G₁ G₂ G₁' G₂' : TrProp (EventCf
       untilIGuar s N k q P Q G₁ G₂ := by
   subst h
   simp only [untilIGuar_unfold]
-  rw [Model.Qp.half_add, ((Obl.assigned_fractional k).fractional q₁.half q₂.half).to_eq]
+  rw [Qp.half_add, ((Obl.assigned_fractional k).fractional q₁.half q₂.half).to_eq]
   iintro ⟨A₁, %hQ, #U⟩ ⟨A₂, -⟩
   iframe A₁ A₂ U
   ipureintro

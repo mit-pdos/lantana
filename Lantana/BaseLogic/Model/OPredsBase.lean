@@ -8,7 +8,8 @@ public import Lantana.Algebra.Measure
 public import Lantana.BaseLogic.Model.OSat
 public import Lantana.BaseLogic.Model.OWit
 public import Lantana.BaseLogic.Model.OInv
-public import Lantana.BaseLogic.Model.MapBigOp
+public import Lantana.BaseLogic.BigOp
+public import Lantana.Prelude.Qp
 
 /-! # The user-facing predicates on obligations and witnesses
 
@@ -63,15 +64,6 @@ theorem modelFuel_mul_extend (ℓ : Layer) (μ : Measure) :
     modelFuel ℓ (μ * ▽) = modelFuel ℓ μ ×ⱼ Measure.rep ℓ ▽ := by
   unfold modelFuel
   rw [Measure.rep_mul, Measure.rep_mul, Measure.rep_mul, jmul_assoc]
-
-/-- Scaling a fuel by `α` with `α₀ < α` leaves a copy of the fuel. -/
-theorem jmul_succ_le {c α₀ α : Fuel} (h : α₀ < α) :
-    c +ₕ c ×ⱼ α₀ ≤ c ×ⱼ α := by
-  rw [← jmul_succ]
-  exact jmul_le_jmul Ordinal.le_rfl (succ_le_of_lt h)
-
-theorem Qp.half_add (p q : Qp) : (p + q).half = p.half + q.half :=
-  Subtype.ext (by grind)
 
 namespace OPreds
 

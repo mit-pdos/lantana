@@ -359,7 +359,7 @@ instance untilIGuar_fractional (s : Lv) (N : Namespace) (k : OblId) (P Q : PROP)
     Fractional (fun q => untilIGuar s N k q P Q G₁ G₂) where
   fractional p q := by
     simp only [untilIGuar_unfold]
-    rw [Model.Qp.half_add, ((Obl.assigned_fractional k).fractional p.half q.half).to_eq]
+    rw [Qp.half_add, ((Obl.assigned_fractional k).fractional p.half q.half).to_eq]
     constructor
     · iintro ⟨⟨A₁, A₂⟩, %hQ, #U⟩
       isplitl [A₁]
