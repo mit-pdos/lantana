@@ -7,9 +7,11 @@ and the proof that the formula reads as its meaning at every knowledge (`Encoded
 constructors compute the meaning, so a library writes one definition for both, and a meaning
 stated in the form its users destructure is compared with the computed one by `rfl`
 (`Encoded.stated`). An ask is a code whose meaning is the knowledge at its claim (`Encoded.askKey`,
-`Encoded.ask`); a node is read by its algebra (`Encoded.node`). The structure is named `Encoded`
-because the codes of the types that a quantifier ranges over are the binder codes
-(`Model/Formula/Binders.lean`). See `docs/two-foundations.md` §5. -/
+`Encoded.ask`); a node is read by its algebra (`Encoded.node`). Each meaning unfolds to
+connectives, so the rules of replacement (`Moves`, `Model/Logic/Polarity.lean`) apply to it as
+they are. The structure is named `Encoded` because the codes of the types that a quantifier
+ranges over are the binder codes (`Model/Formula/Binders.lean`). See `docs/two-foundations.md`
+§5. -/
 
 namespace NoStepIndex
 namespace Formula
