@@ -61,8 +61,8 @@ import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
 import NoStepIndex.Examples.ProgramLogic.Formula.Link
 import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
--- Modules: libraries verified apart (contracts, a client, providers, two backends, links) and the
--- library under the queue
+-- Modules: libraries verified apart (contracts, a client, providers, two backends, links), the
+-- library under the queue, and two callbacks registered together
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
 import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 import NoStepIndex.Examples.ProgramLogic.Modules.Facade
@@ -76,6 +76,10 @@ import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Code
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.Lock
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
+import NoStepIndex.Examples.ProgramLogic.Modules.Queue
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
+import NoStepIndex.Examples.ProgramLogic.Modules.QueueLink
+import NoStepIndex.Examples.ProgramLogic.Modules.RegistrationPair
 
 /-! # NoStepIndex
 

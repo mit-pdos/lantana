@@ -73,6 +73,7 @@ import NoStepIndex.Model.Formula.Logic
 import NoStepIndex.Model.Formula.Binders
 import NoStepIndex.Model.Formula.Invariants
 import NoStepIndex.ProgramLogic.Formula.Calls
+import NoStepIndex.ProgramLogic.Formula.CallsView
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy
 import NoStepIndex.HeapLang.Basic
 import NoStepIndex.HeapLang.Laws

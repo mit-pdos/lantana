@@ -5,10 +5,10 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Registration
 
 The registration rule of `Examples/ProgramLogic/Modules/Registration.lean` for the queue of
 `Examples/ProgramLogic/Modules/Queue.lean` (`docs/two-foundations.md` §5). The indexed rule is
-proved once, by the coinduction of what is known on the claims of the callbacks
-(`Lattice.known_coind`): at a global knowledge that contains them, each body is given the
-instance of that knowledge and the hypothesis of coinduction, and the β-step of the call is the
-guard of validity (`Claims.valid_of_pure_step`). -/
+proved once, by the coinduction of what is known in the theory on the keys of the claims of the
+callbacks (`Theory.known_coind_map`): at a global knowledge that contains them, each body is
+given the instance of that knowledge and the hypothesis of coinduction, and the β-step of the call
+is the guard of validity (`Theory.valid_of_pure_step`). -/
 
 noncomputable section
 
@@ -26,26 +26,12 @@ open Modules.Queue Modules.Registration
 claims of the callbacks, each from its resource. -/
 theorem groupRegistration :
     GroupRegistration isQueue (isTask Formula.World.known) putV runTaskV where
-  register I D f a e beta body i := by
-    let X : Know := fun c => iprop(∃ j : I, ⌜c = task (f j) (a j)⌝ ∗ D j)
-    have mem (j : I) : D j ⊢ X (task (f j) (a j)) := by
-      iintro HD
-      iexists j
-      isplitl []
-      · ipureintro; rfl
-      · iexact HD
-    refine (mem i).trans (Lattice.known_coind (V := claims.valid domain ∅) (x := X)
-      (fun G hG hX c => ?_) _)
-    have each := body domain (claims.dec G) (claims.iface ∅ G) (isTask G)
-      (sendAt hG _) (pollAt hG _ (callAt G)) (callAt G)
-      (fun g b => hG.known_le (task g b))
-      (fun j => (mem j).trans (hX _))
-    show X c ⊢ _
-    iintro ⟨%j, %hc, HD⟩
-    subst hc
-    iapply (each j).trans (Claims.valid_of_pure_step (A := claims) (S := domain)
-      (G := G) (c := task (f j) (a j)) (beta j))
-    iexact HD
+  register _ _ f a _ beta body :=
+    theory.known_coind_map (fun j => Claim.inject (task (f j) (a j))) fun G hG hD j =>
+      (body domain (level.dec G) (callsIface level masks ∅ G) (isTask G) (sendAt hG _)
+        (pollAt hG _ (callAt G)) (callAt G) (fun g b => hG.known_le (Claim.inject (task g b)))
+        hD j).trans (theory.valid_of_pure_step masks ∅ (E := full)
+          (p := fun _ => Encoded.fact True) (beta j))
 
 theorem registration : Registration isQueue (isTask Formula.World.known) putV runTaskV :=
   groupRegistration.registration
