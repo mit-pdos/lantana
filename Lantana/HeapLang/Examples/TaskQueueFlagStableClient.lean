@@ -13,7 +13,7 @@ The client `Lantana.HeapLang.Examples.TaskQueueClient` (its program, layers, nam
 configuration and `rQueue`) with the flag of `Lantana.HeapLang.Examples.FlagStable`; the tasks
 have the rank `taskRank` of the stable flag's `isFlag` (three). `taskQueueClient_adequacy`
 exports `isFlagTr x` of the stable flag, so once the flag is `1` it stays `1`
-(`taskQueueClient_flag_stays`). Design: `docs/task-queue-without-step-indexing.md`.
+(`taskQueueClient_flag_stays`).
 -/
 
 @[expose] public noncomputable section

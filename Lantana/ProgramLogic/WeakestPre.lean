@@ -19,14 +19,18 @@ public import Lantana.ProgramLogic.CallSpec
 
 /-! # The liveness weakest precondition `lWP`
 
-`lWP⟨r, g⟩ e @ s; i; E {{ Φ }}` is generalized parameterized coinduction (`gpaco`,
-`NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`) over `lwp.pre`, whose step is `lwp.step`, up
-to the closure `lwp.clo` (bind, weakening, model updates, custody of the state interpretation):
-`r` is usable at once (`lwp_base`), `g` after a step (`lwp_step_intro`). Loops are proved by
-coinduction, `lwp_cofix` and `lwp_cofix_indexed`, whose hypotheses on the new `g'` are
-entailments; `lwp_coind` and its variants are their forms in the proof mode. The plain
-`lWP e @ s; i; E {{ Φ }}` is the greatest fixed point of `lwp.pre` (`lwp_unfold`). Then the structural and derived rules and the
-proof-mode instances; see `docs/program-logic.md`, §2.
+`lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}` is generalized parameterized coinduction (`gpaco`,
+`NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`) over `lwp.stepAt s J`, up to the closure
+`lwp.clo` (bind, weakening, model updates, custody of the state interpretation), which is weakly
+compatible with the step at every call specification `J` (`lwp.clo_wcompatible`). A step is the
+postcondition of a value, or an update of the thread (`lwp.mupdAt`) before a step of the program
+(`lwp.pre`, whose step is `lwp.step`) or a call of `J` (`lwp_call`); at `J = ∅` it is a step of
+`lwp.pre` (`lwp.stepAt_empty`). `r` is usable at once (`lwp_base`), `g` after a step
+(`lwp_step_intro`). Loops are proved by coinduction, `lwp_cofix` and `lwp_cofix_indexed`, whose
+hypotheses on the new `g'` are entailments; `lwp_coind` and its variants are their forms in the
+proof mode. The plain `lWP e @ s; i; E {{ Φ }}` is the greatest fixed point of `lwp.pre`
+(`lwp_unfold`). Then the structural and derived rules and the proof-mode instances; see
+`docs/program-logic.md`, §2.
 -/
 
 @[expose] public noncomputable section

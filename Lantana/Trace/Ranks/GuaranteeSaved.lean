@@ -11,7 +11,7 @@ public import Lantana.BaseLogic.Ranks
 
 /-! # Temporal formulas in ghost state
 
-A saved proposition (`NoStepIndex/Model/Saved/Saved.lean`) holds a temporal formula of rank `s`
+A saved proposition (`NoStepIndex/Model/Ghost/Saved.lean`) holds a temporal formula of rank `s`
 under a ghost name of rank `s`; stored with the validity of its guarantee, the pair guarantees
 that property by itself (`savedGuar`). The world needs saved propositions in its ghost state at
 the ranks (`GhostIn (GNamed (Over GF.U SavedF)) GF.F`); they are allocated by a basic update.

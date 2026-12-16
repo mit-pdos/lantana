@@ -19,7 +19,7 @@ whatever the knowledge mentions.
 
 `lWP` takes its masked updates over every name of the world, so world satisfaction mentions the
 invariants of every rank and the validity of a claim fits at no rank. The claims at the rank `b`
-are kept as a floor (the second way of `NoStepIndex/ProgramLogic/Combined/Stored.lean`): their
+are kept as a floor (`NoStepIndex/Model/Tower/Floor.lean`): their
 validity at the rank `b` is the floor of their validity (`lwp.Claims.validAt`). Validation at
 the rank preserves the support of the claims at every knowledge (`lwp.Claims.fits_validAt`), so
 what is known at the rank fits at `b` (`lwp.Claims.fits_knownAt`, by `fits_known`), and it is

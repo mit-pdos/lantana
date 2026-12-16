@@ -24,6 +24,6 @@ public import LantanaTest.HeapLang.QueueClaimsClient
 /-! The tests of HeapLang: the language (`Language`), its program logic (`Laws`, `Coind`, and at
 a call specification `SpecRules`), its declared fairness assumptions (`FairnessDecl`) and its
 examples (`Examples`, `ExamplesAdequacy`, `ExamplesCoin`, `ExamplesQueue`, `ExamplesTicketLock`,
-`ExamplesTicketLock2`, `ExamplesTicketLockMono`), a client against the interface of `Flag.set`
+`ExamplesTicketLock2`, `ExamplesTicketLockMono`), a client against the specification of `Flag.set`
 (`FlagInterface`), and the task queue with known claims and its reentrant client
 (`QueueClaims`, `QueueClaimsClient`). -/
