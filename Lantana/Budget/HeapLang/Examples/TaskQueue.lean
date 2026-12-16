@@ -122,16 +122,7 @@ theorem putTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lo
   iintro %Φ !> ⟨HT, HKi, HG, HB, HK, %hBK, HFB, Htask, #IQ⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold putTask
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  lwp_expr_simp
+  gas_pures
   gas_unit HB : Queue.Budgeted.enqueueDepth
   iapply Queue.Budgeted.enqueue_spec L h i G p K B (taskElem r X ℓ d) γ ℓ ql hl_val((&f, &a)) C
     $$ [HT HKi HG HB HK HFB Htask]
@@ -170,8 +161,7 @@ theorem runTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lo
   iintro %Φ !> ⟨HT, HK, HG, HB, Ht, HW, #IQ⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold runTask
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Queue.dequeue) v(&ql)) HT
   gas_unit HB : Queue.Budgeted.dequeueDepth
   iapply Queue.Budgeted.dequeue_spec L h (runTaskCost d κ) b wg i G (taskElem r X ℓ d) γ ℓ ql _
@@ -188,11 +178,7 @@ theorem runTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lo
     | false =>
       simp only [Queue.Budgeted.dequeueRes, Bool.false_eq_true, ↓reduceIte]
       icases Hx with ⟨HK, HG⟩
-      gas_step
-      gas_step
-      lwp_expr_simp
-      gas_step
-      lwp_expr_simp
+      gas_pures
       iapply lwp_value'
       iapply HΦ
       iframe
@@ -202,11 +188,7 @@ theorem runTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lo
       icases (Budget.paid_seq _ _).1 $$ Png with ⟨HGng, Png⟩
       ihave HGng := (Budget.paid_gas _).1 $$ HGng
       icases (Budget.paid_seq _ _).1 $$ Png with ⟨-, Png⟩
-      gas_step
-      gas_step
-      lwp_expr_simp
-      gas_step
-      lwp_expr_simp
+      gas_pures
       iapply lwp_value'
       iapply HΦ
       iframe HT
@@ -237,14 +219,7 @@ theorem runTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lo
     | false =>
       simp only [Bool.false_eq_true, ↓reduceIte]
       icases Hb with ⟨HK, HG⟩
-      gas_step
-      gas_step
-      lwp_expr_simp
-      gas_step
-      lwp_expr_simp
-      gas_step
-      gas_step
-      lwp_expr_simp
+      gas_pures
       iapply lwp_mupd
       iapply lwp_wand $$ [HT HK HG Ht Kg Task]
       · iapply (hrun i ⊤ _ _)
@@ -279,14 +254,7 @@ theorem runTask_spec (X : lwp.Hyp Exp Val GF) (L : Layer) (h : Queue.Budgeted.lo
       ihave Ung := (Budget.paid_call _).1 $$ Ung
       imod Budget.unit_mono hLt hd $$ Ung with Ung
       ihave Ht := Budget.unit_insert ng (G.insert g) d $$ Ung Ht
-      gas_step
-      gas_step
-      lwp_expr_simp
-      gas_step
-      lwp_expr_simp
-      gas_step
-      gas_step
-      lwp_expr_simp
+      gas_pures
       iapply lwp_mupd
       iapply lwp_wand $$ [HT HK HG Ht Kg Task]
       · iapply (hrun i ⊤ _ _)
@@ -340,8 +308,7 @@ theorem worker_spec (X : lwp.Hyp Exp Val GF) (b : Bool) (i : ThreadId) (G : OblI
     lwp_coind as IH generalizing %g
     imod Budget.enter $$ HB with HGas
     unfold worker
-    gas_step
-    lwp_expr_simp
+    gas_pures
     lwp_bind hl(v(&runTask) v(&ql)) HT
     gas_unit HB : runTaskDepth
     iapply runTask_spec r X ℓ hℓ (workerCost d) true g i {g} γ ℓ d ql _ hrun
@@ -368,10 +335,7 @@ theorem worker_spec (X : lwp.Hyp Exp Val GF) (b : Bool) (i : ThreadId) (G : OblI
     ihave HB := (Budget.paid_call _).1 $$ HB
     ihave Ht := (Budget.paid_call _).1 $$ Ht
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    gas_step
-    gas_step
-    lwp_expr_simp
+    gas_pures
     iapply IH $$ %ng HT HK HG HB Ht Wk
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte]
@@ -381,8 +345,7 @@ theorem worker_spec (X : lwp.Hyp Exp Val GF) (b : Bool) (i : ThreadId) (G : OblI
     ihave HB := Budget.unit_empty 2 workerDepth
     imod Budget.enter $$ HB with HGas
     unfold worker
-    gas_step
-    lwp_expr_simp
+    gas_pures
     lwp_bind hl(v(&runTask) v(&ql)) HT
     gas_unit HB : runTaskDepth
     ihave Ht := Budget.unit_empty ℓ d
@@ -393,10 +356,7 @@ theorem worker_spec (X : lwp.Hyp Exp Val GF) (b : Bool) (i : ThreadId) (G : OblI
     simp only [Bool.false_eq_true, ↓reduceIte]
     iintro %rv ⟨HT, HK, HG⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    gas_step
-    gas_step
-    lwp_expr_simp
+    gas_pures
     iapply IH $$ HT HK HG
 
 /-- Creating a task queue at a layer `ℓ` above the lock's, with its worker thread, for tasks in a
@@ -413,18 +373,14 @@ theorem init_spec (X : Val → lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G
   iintro %Φ !> ⟨HT, HK, HG, HB⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold init
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Queue.init) #()) HT
   gas_unit HB : Queue.Budgeted.initDepth
   iapply Queue.Budgeted.init_spec L (fun ql => taskElem r (X ql) ℓ d) i G _ $$ [HT HG HB]
   · iframe
   iintro %ql %γ ⟨HT, HG, IQI⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   imod Budget.new_paid ⊤ (.thread i) G G ℓ (initCost d) $$ [] HK HG with
     ⟨%gj, %hgj, HK, HG, Kgj, Agj, -, Pgj, #Wgj⟩
   · iapply Par.le_thread
@@ -470,10 +426,7 @@ theorem init_spec (X : Val → lwp.Hyp Exp Val GF) (L : Layer) (i : ThreadId) (G
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   iapply lwp_value'
   iapply HΦ
   iframe HT HK HG

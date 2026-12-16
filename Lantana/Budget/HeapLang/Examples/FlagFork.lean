@@ -45,8 +45,7 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkr, Hkc, HFr, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Flag.init) #()) HT
   gas_unit HB : Flag.Budgeted.initDepth
   iapply Flag.Budgeted.init_thread_spec L i {kr, kc} ℓ _ $$ [HT HK HG HB]
@@ -67,9 +66,7 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
   ihave HK := Par.kids_congr hkc $$ HK
   ihave HGas := Budget.gas_subset _ _ (B := {kr}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HGas
   imod Budget.gas_part (L' := 0) h₀ k $$ Hf HGas with ⟨HGas, HGk⟩
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(fork(v(&Flag.set) #x)) HT
   have hsub : ({k} : OblIds) ⊆ ({kr} : OblIds).insert k := fun z hz => by
     rw [Iris.Std.LawfulSet.mem_singleton] at hz
@@ -113,10 +110,7 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Flag.wait) #x) HT
   gas_unit HW : Flag.Budgeted.waitDepth
   iapply Flag.Budgeted.wait_spec L i x {kr} k ℓ h _ $$ [HT HG HW]
@@ -124,11 +118,8 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
     iexact Hflag
   iintro ⟨HT, HG, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
   unfold v1
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ v42 kr returnN (fun _ _ => CoPset.mem_full)

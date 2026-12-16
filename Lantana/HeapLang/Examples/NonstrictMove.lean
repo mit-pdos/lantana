@@ -82,8 +82,7 @@ theorem loop_spec (i : ThreadId) (r : OblId) (C : List ECtxItem) (Φ : Val → I
   · iapply BigSepS.bigSepS_singleton.mpr
     iexact HF
   unfold loop
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply IH $$ %r' HT HK HG Fr'
 
 end Spec

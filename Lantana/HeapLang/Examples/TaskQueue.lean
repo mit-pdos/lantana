@@ -112,16 +112,7 @@ theorem putTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (i : Threa
   icases (Obl.fuel_add_set G _ 100 μe).mp $$ HF with ⟨HF, Fe⟩
   ihave HF := Obl.fuels_init G 100 _ $$ HF
   unfold putTask
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply he i G p K B (taskElem r X ℓ) γ ℓ ql hl_val((&f, &a)) C $$ [HT HKi HG Fe HK HFB Htask]
   · iframe HT HKi HG Fe HK HFB
     isplitr
@@ -160,8 +151,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (m : Measu
   icases (Obl.fuel_add_set G _ 100 μd).mp $$ HF with ⟨HF, Fd⟩
   ihave HF := Obl.fuels_init G 100 _ $$ HF
   unfold runTask
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Queue.dequeue) v(&ql)) HT
   iapply hd (m + ((99 : Nat) : Measure) + 1) b wg i G (taskElem r X ℓ) γ ℓ ql _ $$
     [HT HK HG Fd HW]
@@ -178,11 +168,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (m : Measu
     | false =>
       simp only [dequeueRes, Bool.false_eq_true, ↓reduceIte]
       icases Hx with ⟨HK, HG⟩
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
-      lwp_expr_simp
+      lwp_pures
       iapply lwp_value'
       iapply HΦ
       iframe
@@ -192,11 +178,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (m : Measu
       icases (Obl.fuel_add ng ℓ _ 1).mp $$ Fng with ⟨Fng, -⟩
       icases (Obl.fuel_add ng ℓ m _).mp $$ Fng with ⟨Fng, Fng99⟩
       ihave HF := Obl.fuels_insert G ng ℓ _ $$ Fng99 HF
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
-      lwp_expr_simp
+      lwp_pures
       iapply lwp_value'
       iapply HΦ
       iframe HT
@@ -223,14 +205,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (m : Measu
     | false =>
       simp only [Bool.false_eq_true, ↓reduceIte]
       icases Hb with ⟨HK, Hb⟩
-      lwp_step HT Hb HF
-      lwp_step HT Hb HF
-      lwp_expr_simp
-      lwp_step HT Hb HF
-      lwp_expr_simp
-      lwp_step HT Hb HF
-      lwp_step HT Hb HF
-      lwp_expr_simp
+      lwp_pures
       imod Obl.fuel_extend_set (G.insert g) hlt μt $$ Ft with Ft
       iapply lwp_mupd
       iapply lwp_wand $$ [HT HK Hb Ft Kg Task]
@@ -268,14 +243,7 @@ theorem runTask_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (m : Measu
       ihave HF := Obl.fuels_insert (G.insert g) ng ℓ _ $$ Fng99 HF
       ihave Ft := (OblIds.bigSepS_insert (Φ := fun g => Obl.fuel g ℓ 1) hng').mpr $$ [Fng1 Ft]
       · iframe Fng1 Ft
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
-      lwp_expr_simp
-      lwp_step HT HG HF
-      lwp_step HT HG HF
-      lwp_expr_simp
+      lwp_pures
       imod Obl.fuel_extend_set ((G.insert g).insert ng) hlt μt $$ Ft with Ft
       iapply lwp_mupd
       iapply lwp_wand $$ [HT HK HG Ft Kg Task]
@@ -336,8 +304,7 @@ theorem worker_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (b : Bool) 
       iexists ℓ
       iexact Fs
     unfold worker
-    lwp_step HT HG Fs
-    lwp_expr_simp
+    lwp_pures
     lwp_bind hl(v(&runTask) v(&ql)) HT
     icases (Obl.fuel_add g ℓ μr 1).mp $$ Fr with ⟨Fmr, F1⟩
     imod Obl.fuel_layer_mono (ℓ₁ := 1) g μr hℓ $$ Fmr with Fmr
@@ -370,10 +337,7 @@ theorem worker_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (b : Bool) 
       iexists ℓ
       iexact F2
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    lwp_step HT HG F2
-    lwp_step HT HG F2
-    lwp_expr_simp
+    lwp_pures
     iapply IH $$ %ng HT HK HG Fng Wk
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte]
@@ -420,17 +384,13 @@ theorem init_spec : ∃ μ : Measure, ∀ (X : Val → lwp.Hyp Exp Val GF) (i : 
   icases (Obl.fuel_add_set G _ 100 μi).mp $$ HF with ⟨HF, Fi⟩
   ihave HF := Obl.fuels_init G 100 _ $$ HF
   unfold init
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Queue.init) #()) HT
   iapply hi (fun ql => taskElem r (X ql) ℓ) i G _ $$ [HT HG Fi]
   · iframe
   iintro %ql %γ ⟨HT, HG, IQI⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The worker's inbox, at the queue's layer: a child of this thread until the fork moves it
   -- to the worker. It pays the fork step, its move, and the worker.
   imod Obl.new ⊤ (.thread i) G G ℓ (((1 : Nat) : Measure) + (((1 : Nat) : Measure) + μw))
@@ -481,10 +441,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (X : Val → lwp.Hyp Exp Val GF) (i : 
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply lwp_value'
   iapply HΦ
   iframe HT HK HG

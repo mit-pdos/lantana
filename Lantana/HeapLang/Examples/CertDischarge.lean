@@ -89,11 +89,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   iintro %Φ !> ⟨HT, Hact, HK, HG, HF, %hne, Hkq, Hkf, Hx, Hy, HQ, HFf⟩ HΦ
   ihave HF := Obl.fuels_init _ 10 0 $$ HF
   unfold main
-  lwp_step HT HG HF
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- `x ← #1`
   lwp_bind hl(#x ← #1) HT
   icases Obl.fuels_add 1 6 _ $$ HF with ⟨HF1, HF⟩
@@ -104,10 +100,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   iintro ⟨HT, ⟨HG, -⟩, Hx⟩
   rw [show (hl_val(#1) : Val) = v1 from rfl]
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- `x ← #2`: the discharge of `kq` happens in the pre-step modality of this store.
   lwp_bind hl(#x ← #2) HT
   imod alwaysI_alloc (E := ⊤) (N := alwaysN) (P := iprop(y ↦ some v7)) $$ Hy with #HA
@@ -133,10 +126,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   iintro ⟨HT, ⟨HG, -⟩, Hx⟩
   rw [show (hl_val(#2) : Val) = v2 from rfl]
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The nested commitment, then termination.
   iapply lwp_value_mupd'.mpr
   imod finallyI_discharge (E := ⊤) (.thread i) {kf} (fun _ _ => CoPset.mem_full) (by simp)

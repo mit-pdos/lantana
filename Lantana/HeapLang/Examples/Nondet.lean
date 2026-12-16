@@ -78,12 +78,7 @@ theorem nest_spec : ∃ μ : Measure, ∀ (i : ThreadId) (x : Loc) (n : Int) (G 
     icases (Obl.fuel_add_set G _ _ _).mp $$ HF with ⟨HF, Hfi⟩
     ihave HF := Obl.fuels_init G _ _ $$ HF
     unfold nest
-    lwp_step HT HG HF
-    lwp_expr_simp
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_expr_simp
-    lwp_step HT HG HF
+    lwp_pures
     rw [decide_eq_true (by omega : n ≤ 0)]
     lwp_step HT HG HF
     imod Obl.fuel_layer_mono_set G (ℓ₁ := 0) μfs (Ordinals.Ordinal.zero_le _) $$ Hfs with Hfs
@@ -101,13 +96,8 @@ theorem nest_spec : ∃ μ : Measure, ∀ (i : ThreadId) (x : Loc) (n : Int) (G 
     icases (Obl.fuel_add_set G _ _ _).mp $$ HF with ⟨HF, Hfi⟩
     ihave HF := Obl.fuels_init G _ _ $$ HF
     unfold nest
-    lwp_step HT HG HF
-    lwp_expr_simp
+    lwp_pures
     rw [← nest.eq_1]
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_expr_simp
-    lwp_step HT HG HF
     rw [decide_eq_false (by omega : ¬ n ≤ 0)]
     lwp_step HT HG HF
     lwp_bind hl(v(&Flag.init) #()) HT
@@ -124,9 +114,7 @@ theorem nest_spec : ∃ μ : Measure, ∀ (i : ThreadId) (x : Loc) (n : Int) (G 
     icases (Obl.fuel_add k₀ _ _ _).mp $$ Hfr with ⟨Hmv, Hfj⟩
     icases Obl.fuels_add 3 92 G $$ HF with ⟨Hf₃, HF⟩
     ihave Hf₃ := Obl.fuels_insert G k₀ (ofNat m) _ $$ Hf₀ Hf₃
-    lwp_step HT HG Hf₃
-    lwp_step HT HG Hf₃
-    lwp_expr_simp
+    lwp_pures
     lwp_bind hl(fork(v(&nest) #y (#n - #1))) HT
     have hsub : ({k₀} : OblIds) ⊆ G.insert k₀ := fun z hz => by
       rw [Iris.Std.LawfulSet.mem_singleton] at hz
@@ -184,10 +172,7 @@ theorem nest_spec : ∃ μ : Measure, ∀ (i : ThreadId) (x : Loc) (n : Int) (G 
     ihave HG := Th.carriers_congr hdiff $$ HG
     ihave HK := Par.kids_congr hdiff $$ HK
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_expr_simp
+    lwp_pures
     lwp_bind hl(v(&Flag.wait) #y) HT
     rw [Ordinals.Ordinal.ofNat_succ]
     iapply hfw i y G k₀ (ofNat m) _ $$ [HT HG Hfw]
@@ -195,11 +180,8 @@ theorem nest_spec : ∃ μ : Measure, ∀ (i : ThreadId) (x : Loc) (n : Int) (G 
       iexact Hflag₀
     iintro ⟨HT, HG, -⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
     unfold v1
-    lwp_step HT HG HF
-    lwp_step HT HG HF
-    lwp_expr_simp
+    lwp_pures
     imod Obl.fuel_layer_mono_set G (ℓ₁ := 0) μfs (Ordinals.Ordinal.zero_le _) $$ Hfs with Hfs
     iapply hfs i x G k _ C $$ [HT HK HG Hfs Hkk Htk] HΦ
     iframe
@@ -226,8 +208,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (C : Lis
   icases (Obl.fuel_add_set G _ _ _).mp $$ HF with ⟨HF, Hfi⟩
   ihave HF := Obl.fuels_init G _ _ $$ HF
   unfold nondet
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind Exp.chooseNat HT
   icases Obl.fuels_add 1 98 G $$ HF with ⟨HF1, HF⟩
   iapply lwp_chooseNat (G := G) (R := ∅) hi $$ [HT HG HF1]
@@ -235,10 +216,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (C : Lis
     iapply stepPre_nil $$ HG HF1
   iintro %n ⟨HT, ⟨HG, -⟩⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Flag.init) #()) HT
   imod Obl.fuel_layer_mono_set G (ℓ₁ := 0) μfi (Ordinals.Ordinal.zero_le _) $$ Hfi with Hfi
   -- The obligation `k` of the flag pays the steps of this thread until the fork, its move to
@@ -253,9 +231,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (C : Lis
   icases (Obl.fuel_add k _ _ _).mp $$ Hfr with ⟨Hmv, Hfj⟩
   icases Obl.fuels_add 3 93 G $$ HF with ⟨Hf₃, HF⟩
   ihave Hf₃ := Obl.fuels_insert G k _ _ $$ Hf Hf₃
-  lwp_step HT HG Hf₃
-  lwp_step HT HG Hf₃
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(fork(v(&nest) #x #(n : Int))) HT
   have hsub : ({k} : OblIds) ⊆ G.insert k := fun z hz => by
     rw [Iris.Std.LawfulSet.mem_singleton] at hz
@@ -304,10 +280,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (C : Lis
       Iris.Std.LawfulSet.mem_singleton]
     grind
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   imod Obl.fuel_layer_mono_set G (ℓ₁ := Ordinals.Ordinal.succ (ofNat (n : Int).toNat)) μfw
     (Ordinals.Ordinal.le_of_lt (by
       rw [← Ordinals.Ordinal.ofNat_succ]

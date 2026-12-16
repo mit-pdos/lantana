@@ -75,8 +75,7 @@ theorem waitZero_spec : ∃ μ : Measure, ∀ (G : OblIds) (ℓ : Layer) (C : Li
       iintro Hc HT HG HF HΦ
       ihave HF := Obl.fuels_init G 4 ℓ $$ HF
       unfold waitZero
-      lwp_step HT HG HF
-      lwp_expr_simp
+      lwp_pures
       lwp_bind hl(chooseNat()) HT
       icases Obl.fuels_add 1 2 G $$ HF with ⟨HF1, HF⟩
       iapply lwp_chooseNat_fair (f := ()) (k := k) rfl (fun _ _ => rfl)
@@ -124,26 +123,19 @@ theorem writer_spec : ∃ μ : Measure, ∀ (k kl : OblId) (e : Nat),
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, Hw₁⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold writer xVal
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&waitZero) #()) HT
   iapply hw {k, kl} 0 _ e $$ [HT HG Hw₁ Hc]
   · iframe
   iintro ⟨HT, HG, Hc⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&waitZero) #()) HT
   iapply hw {k, kl} 0 _ (e + 1) $$ [HT HG Hw₂ Hc]
   · iframe
   iintro ⟨HT, HG, -⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Flag.set) #xLoc) HT
   iapply hfs 0 xLoc {k, kl} k 0 _ $$ [HT HK HG Hfs Hk Htk]
   · iframe
@@ -161,9 +153,7 @@ theorem writer_spec : ∃ μ : Measure, ∀ (k kl : OblId) (e : Nat),
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HF := Obl.fuels_subset _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HF
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally 0 ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)

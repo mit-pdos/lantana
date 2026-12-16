@@ -51,12 +51,7 @@ theorem nest_spec (L : Layer) (i : ThreadId) (x : Loc) (n : Int)
     iintro %Φ !> ⟨HT, HK, HG, HB, %hk, Hkk, Htk, #Hflag⟩ HΦ
     imod Budget.enter $$ HB with HGas
     unfold nest
-    gas_step
-    lwp_expr_simp
-    gas_step
-    gas_step
-    lwp_expr_simp
-    gas_step
+    gas_pures
     rw [decide_eq_true (by omega : n ≤ 0)]
     gas_step
     gas_unit HB : Flag.Budgeted.setDepth
@@ -76,13 +71,8 @@ theorem nest_spec (L : Layer) (i : ThreadId) (x : Loc) (n : Int)
     iintro %Φ !> ⟨HT, HK, HG, HB, %hk, Hkk, Htk, #Hflag⟩ HΦ
     imod Budget.enter $$ HB with HGas
     unfold nest
-    gas_step
-    lwp_expr_simp
+    gas_pures
     rw [← nest.eq_1]
-    gas_step
-    gas_step
-    lwp_expr_simp
-    gas_step
     rw [decide_eq_false (by omega : ¬ n ≤ 0)]
     gas_step
     lwp_bind hl(v(&Flag.init) #()) HT
@@ -93,9 +83,7 @@ theorem nest_spec (L : Layer) (i : ThreadId) (x : Loc) (n : Int)
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
     lwp_expr_simp
     imod Budget.gas_part_unit hj k₀ (Depth.above [nestDepth]) $$ Hf₀ HGas with ⟨HGas, HGk, HUk⟩
-    gas_step
-    gas_step
-    lwp_expr_simp
+    gas_pures
     lwp_bind hl(fork(v(&nest) #y (#n - #1))) HT
     have hsub : ({k₀} : OblIds) ⊆ G.insert k₀ := fun z hz => by
       rw [Iris.Std.LawfulSet.mem_singleton] at hz
@@ -145,10 +133,7 @@ theorem nest_spec (L : Layer) (i : ThreadId) (x : Loc) (n : Int)
     ihave HG := Th.carriers_congr hdiff $$ HG
     ihave HK := Par.kids_congr hdiff $$ HK
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    gas_step
-    gas_step
-    lwp_expr_simp
+    gas_pures
     lwp_bind hl(v(&Flag.wait) #y) HT
     gas_unit HW : Flag.Budgeted.waitDepth
     iapply Flag.Budgeted.wait_spec L i y G k₀ (ofNat (2 * m + 1)) hf _ $$ [HT HG HW]
@@ -156,11 +141,8 @@ theorem nest_spec (L : Layer) (i : ThreadId) (x : Loc) (n : Int)
       iexact Hflag₀
     iintro ⟨HT, HG, -⟩
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
     unfold v1
-    gas_step
-    gas_step
-    lwp_expr_simp
+    gas_pures
     gas_unit HB : Flag.Budgeted.setDepth
     iapply Flag.Budgeted.set_thread_spec L i x G k ℓ C $$ [HT HK HG HB Hkk Htk] HΦ
     iframe
@@ -180,8 +162,7 @@ theorem nondet_spec (L : Layer) (hL : ω ≤ L) (i : ThreadId) (G : OblIds) (C :
   iintro %Φ !> ⟨HT, HK, HG, HB⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold nondet
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind Exp.chooseNat HT
   gas_fuel HF1
   iapply lwp_chooseNat (G := G) (R := ∅) hi $$ [HT HG HF1]
@@ -195,10 +176,7 @@ theorem nondet_spec (L : Layer) (hL : ω ≤ L) (i : ThreadId) (G : OblIds) (C :
   have hjL : (ofNat (2 * n) : Layer) ≤ L :=
     Ordinals.Ordinal.le_of_lt (Ordinals.Ordinal.lt_trans hj hf)
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Flag.init) #()) HT
   gas_unit HB : Flag.Budgeted.initDepth
   iapply Flag.Budgeted.init_thread_spec L i G (ofNat (2 * n + 1)) _ $$ [HT HK HG HB]
@@ -207,9 +185,7 @@ theorem nondet_spec (L : Layer) (hL : ω ≤ L) (i : ThreadId) (G : OblIds) (C :
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
   lwp_expr_simp
   imod Budget.gas_part_unit hj k nestDepth $$ Hf HGas with ⟨HGas, HGk, HUk⟩
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(fork(v(&nest) #x #(n : Int))) HT
   have hsub : ({k} : OblIds) ⊆ G.insert k := fun z hz => by
     rw [Iris.Std.LawfulSet.mem_singleton] at hz
@@ -253,10 +229,7 @@ theorem nondet_spec (L : Layer) (hL : ω ≤ L) (i : ThreadId) (G : OblIds) (C :
       Iris.Std.LawfulSet.mem_singleton]
     grind
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   gas_unit HW : Flag.Budgeted.waitDepth
   iapply Flag.Budgeted.wait_spec L i x G k (ofNat (2 * n + 1)) hf C $$ [HT HG HW]
   · iframe

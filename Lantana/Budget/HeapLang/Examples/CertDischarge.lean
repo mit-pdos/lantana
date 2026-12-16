@@ -42,11 +42,7 @@ theorem main_spec (L : Layer) (i : ThreadId) (kq kf : OblId) (x y : Loc) :
   iintro %Φ !> ⟨HT, Hact, HK, HG, HF, %hne, Hkq, Hkf, Hx, Hy, HQ, HFf⟩ HΦ
   imod Budget.enter $$ HF with HGas
   unfold main
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(#x ← #1) HT
   gas_fuel HF1
   iapply lwp_store (G := {kq, kf}) (R := ∅) x v0 hl_val(#1)
@@ -56,10 +52,7 @@ theorem main_spec (L : Layer) (i : ThreadId) (kq kf : OblId) (x y : Loc) :
   iintro ⟨HT, ⟨HG, -⟩, Hx⟩
   rw [show (hl_val(#1) : Val) = v1 from rfl]
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(#x ← #2) HT
   imod alwaysI_alloc (E := ⊤) (N := alwaysN) (P := iprop(y ↦ some v7)) $$ Hy with #HA
   imod finallyI_discharge (E := ⊤) (.thread i) {kq, kf} (fun _ _ => CoPset.mem_full) (by simp)
@@ -84,10 +77,7 @@ theorem main_spec (L : Layer) (i : ThreadId) (kq kf : OblId) (x y : Loc) :
   iintro ⟨HT, ⟨HG, -⟩, Hx⟩
   rw [show (hl_val(#2) : Val) = v2 from rfl]
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   iapply lwp_value_mupd'.mpr
   imod finallyI_discharge (E := ⊤) (.thread i) {kf} (fun _ _ => CoPset.mem_full) (by simp)
     $$ HK Hkf HFf Hx with ⟨-, HK, -⟩

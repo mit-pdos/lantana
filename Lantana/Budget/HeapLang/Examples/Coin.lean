@@ -58,8 +58,7 @@ theorem waitZero_spec (L : Layer) (G : OblIds) (C : List ECtxItem) (e : Nat) :
     imodintro
     iintro HGas Hc HT HG HΦ
     unfold waitZero
-    gas_step
-    lwp_expr_simp
+    gas_pures
     lwp_bind hl(chooseNat()) HT
     gas_fuel HF1
     iapply lwp_chooseNat_fair (f := ()) (k := k) rfl (fun _ _ => rfl)
@@ -98,28 +97,21 @@ theorem writer_spec (L : Layer) (k kl : OblId) (ℓ : Layer) (e : Nat) :
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hk, Hkl, Htk, HFl, #Hflag, Hc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold writer xVal
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&waitZero) #()) HT
   gas_unit HB : waitZeroDepth
   iapply waitZero_spec L {k, kl} _ e $$ [HT HG HB Hc]
   · iframe
   iintro ⟨HT, HG, Hc⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&waitZero) #()) HT
   gas_unit HB : waitZeroDepth
   iapply waitZero_spec L {k, kl} _ (e + 1) $$ [HT HG HB Hc]
   · iframe
   iintro ⟨HT, HG, -⟩
   ihave HT := (threadExpr_fill 0 [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&Flag.set) #xLoc) HT
   gas_unit HB : Flag.Budgeted.setDepth
   iapply Flag.Budgeted.set_thread_spec L 0 xLoc {k, kl} k ℓ _ $$ [HT HK HG HB Hk Htk]
@@ -138,9 +130,7 @@ theorem writer_spec (L : Layer) (k kl : OblId) (ℓ : Layer) (e : Nat) :
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HGas := Budget.gas_subset _ _ (B := {kl}) (fun z hz => by simp at hz ⊢; simp [hz]) $$ HGas
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   rw [show (hl(#()) : Exp) = .val vUnit from rfl]
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally 0 ⊤ vUnit kl returnN (fun _ _ => CoPset.mem_full)

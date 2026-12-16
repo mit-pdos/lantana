@@ -250,8 +250,7 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm cj : GName) (ck : OblId) (C : List E
   · iapply BigSepS.bigSepS_singleton.mpr
     iexact Gf
   unfold loop
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The next obligation `ck1`, with its until, is allocated before the invariant is opened.
   imod untilI_alloc (E := ⊤) (.thread j) {ck} {ck} 0 10 $$ [] HK HG with
     ⟨%ck1, %hck1, HK, HG, Kck1, Of1, #Wl1, A⟩

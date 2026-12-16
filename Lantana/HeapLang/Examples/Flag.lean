@@ -216,8 +216,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (p : Paren
   iintro %Φ !> ⟨HT, HG, HF, #HB, HK, Hb⟩ HΦ
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold init
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply lwp_mupd
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   iapply lwp_alloc (C := C) (G := G) (R := ∅) $$ [HT HG HF]
@@ -247,8 +246,7 @@ theorem init_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (�
   iintro %Φ !> ⟨HT, HK, HG, HF⟩ HΦ
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold init
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   iapply lwp_mupd
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   iapply lwp_alloc (C := C) (G := G) (R := ∅) $$ [HT HG HF]
@@ -282,8 +280,7 @@ theorem set_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds)
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold isFlag set
   icases Hflag with ⟨#Wk, #HA⟩
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
     (fun _ _ => CoPset.mem_full) $$ HA
@@ -328,8 +325,7 @@ theorem set_thread_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : Ob
   ihave HF := Obl.fuels_init G 10 0 $$ HF
   unfold isFlag set
   icases Hflag with ⟨#Wk, #HA⟩
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   icases Obl.fuels_add 1 8 G $$ HF with ⟨HF, -⟩
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
     (fun _ _ => CoPset.mem_full) $$ HA
@@ -386,8 +382,7 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
       iintro HT HG HΦ HF
       ihave HF := Obl.fuels_init G 5 ℓ.succ $$ HF
       unfold wait
-      lwp_step
-      lwp_expr_simp
+      lwp_pures
       lwp_bind hl(!#l)
       ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := flagInv l k)
         (fun _ _ => CoPset.mem_full) $$ HA
@@ -414,9 +409,7 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
         imodintro
         ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
         -- `!l = 1`, `~false`, `if true`: back to `wait l`
-        lwp_step
-        lwp_step
-        lwp_step
+        lwp_pures
         imod IH $$ Hwc with ⟨HF, HP⟩
         iapply HP $$ HT HG HΦ HF
       · icases Obl.fuels_add 1 3 G $$ HF with ⟨HF1, HF⟩
@@ -431,9 +424,7 @@ theorem wait_spec : ∃ μ : Measure, ∀ (i : ThreadId) (l : Loc) (G : OblIds) 
         imodintro
         ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
         -- `!l = 1`, `~true`, `if false`: the value `1`
-        lwp_step
-        lwp_step
-        lwp_step
+        lwp_pures
         iapply lwp_value'
         rw [show Φ hl_val(#1) = Φ v1 from rfl]
         iapply HΦ

@@ -84,8 +84,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, Hfi⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold main
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Flag.init) #()) HT
   imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μfi (Ordinals.Ordinal.zero_le _) $$ Hfi with Hfi
   -- The flag's obligation `k` pays the steps until the fork, its move to the forked thread,
@@ -112,9 +111,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   icases (Obl.fuel_add k _ _ _).mp $$ Hfr with ⟨Hmv, Hfj⟩
   icases Obl.fuels_add 3 6 _ $$ HF with ⟨Hf₃, HF⟩
   ihave Hf₃ := Obl.fuels_insert _ k 0 _ $$ Hf Hf₃
-  lwp_step HT HG Hf₃
-  lwp_step HT HG Hf₃
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(fork(v(&Flag.set) #x)) HT
   have hsub : ({k} : OblIds) ⊆ ({kr} : OblIds).insert k := fun z hz => by
     rw [Iris.Std.LawfulSet.mem_singleton] at hz
@@ -164,10 +161,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&Flag.wait) #x) HT
   ihave Hfw := BigSepS.bigSepS_subseteq (Y := ({kr} : OblIds))
     (fun z hz => by simp at hz ⊢; simp [hz]) $$ Hfw
@@ -178,11 +172,8 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     iexact Hflag
   iintro ⟨HT, HG, -⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
   unfold v1
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   -- The return value discharges the commitment to return, and the thread terminates.
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd'.mpr
