@@ -176,7 +176,7 @@ theorem wpHart_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {h
     □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
         □ (∀ x, I x -∗ wpHart γs g h (m x) gh' gh') -∗ ∀ x, I x -∗ wpHart γs g h (m x) rh gh') ⊢
       ∀ x, I x -∗ wpHart γs g h (m x) rh gh := by
-  have key := lwp_coind_gen_le (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
+  have key := lwp_coind (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
     (I := fun y : A × ThreadId × (Idx → Nat) => iprop(I y.1 ∗ isEra g γs ∗
       Fair.countsOn (ThOwns y.2.1) y.2.2 ∗ billIs y.2.1 ∅))
     (i := fun y => y.2.1) (E := fun _ => ⊤) (e := fun y => Expr.hart g h (m y.1))
@@ -213,7 +213,7 @@ theorem wpDev_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat}
     □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗
         □ (∀ x, I x -∗ wpDev γs g (d x) gh' gh') -∗ ∀ x, I x -∗ wpDev γs g (d x) rh gh') ⊢
       ∀ x, I x -∗ wpDev γs g (d x) rh gh := by
-  have key := lwp_coind_gen_le (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
+  have key := lwp_coind (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
     (I := fun y : A × ThreadId × (Idx → Nat) => iprop(I y.1 ∗ isEra g γs ∗
       Fair.countsOn (fun f : Idx => f.owner = y.2.1) y.2.2 ∗ billIs y.2.1 ∅))
     (i := fun y => y.2.1) (E := fun _ => ⊤) (e := fun y => Expr.dev g (d y.1))
@@ -252,7 +252,7 @@ theorem wpHartAt_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} 
         □ (∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) gh' gh') -∗
         ∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) rh gh') ⊢
       ∀ x, I x -∗ wpHartAt γs g h i (c x) (B x) (m x) rh gh := by
-  have key := lwp_coind_gen_le (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
+  have key := lwp_coind (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
     (I := fun x : A => iprop(I x ∗ isEra g γs ∗ Fair.countsOn (ThOwns i) (c x) ∗ billIs i (B x)))
     (i := fun _ => i) (E := fun _ => ⊤) (e := fun x => Expr.hart g h (m x))
     (Φ := fun _ (w : Val) => nomatch w)
@@ -283,7 +283,7 @@ theorem wpDevAt_coind {A : Type _} {I : A → PROP} {γs : EraNames} {g : Nat} {
         □ (∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) gh' gh') -∗
         ∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) rh gh') ⊢
       ∀ x, I x -∗ wpDevAt γs g i (c x) (B x) (d x) rh gh := by
-  have key := lwp_coind_gen_le (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
+  have key := lwp_coind (J := ∅) (r := rh) (g := gh) (s := .NotStuck)
     (I := fun x : A => iprop(I x ∗ isEra g γs ∗
       Fair.countsOn (fun f : Idx => f.owner = i) (c x) ∗ billIs i (B x)))
     (i := fun _ => i) (E := fun _ => ⊤) (e := fun x => Expr.dev g (d x))
@@ -313,7 +313,7 @@ theorem wpPower_coind {A : Type _} {I : A → PROP} {i : ThreadId} :
     □ (∀ gh' : lwp.Hyp_gen Expr Val PROP, ⌜gh ≤ gh'⌝ -∗ □ (∀ x, I x -∗ wpPower i gh' gh') -∗
         ∀ x, I x -∗ wpPower i rh gh') ⊢
       ∀ x, I x -∗ wpPower i rh gh := by
-  have key := lwp_coind_gen_le (J := ∅) (r := rh) (g := gh) (s := .NotStuck) (I := I)
+  have key := lwp_coind (J := ∅) (r := rh) (g := gh) (s := .NotStuck) (I := I)
     (i := fun _ => i) (E := fun _ => ⊤) (e := fun _ => Expr.power)
     (Φ := fun _ (w : Val) => nomatch w)
   iintro #H %x HI

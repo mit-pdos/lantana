@@ -205,7 +205,8 @@ theorem loop_spec_by_lemma [OblMoveNonstrict GF] (i : ThreadId) (r : OblId) (C :
     threadExpr i C hl(v(&loop) #()) ⊢ thKids i {r} -∗ thCarriers i {r} -∗ Obl.fuel r 0 1 -∗
       lWP hl(v(&loop) #()) @ i {{ Φ }} := by
   iintro HT HK HG Hr
-  iapply (lwp_coind (i := i) (E := ⊤) (e := fun _ => hl(v(&loop) #())) (Φ := fun _ => Φ)
+  iapply (lwp_coind (i := fun _ => i) (E := fun _ => ⊤) (e := fun _ => hl(v(&loop) #()))
+    (Φ := fun _ => Φ)
     (I := fun r => iprop(threadExpr i C hl(v(&loop) #()) ∗ thKids i {r} ∗ thCarriers i {r} ∗
       Obl.fuel r 0 1))) $$ [] %r [HT HK HG Hr]
   · iintro !> %g - #CIH %r ⟨HT, HK, HG, Hr⟩
@@ -272,7 +273,8 @@ theorem spin_spec_by_lemma (N : Namespace) (i : ThreadId) (l : Loc)
     inv N (l ↦ some hl_val(#0)) ⊢ threadExpr i C hl(v(&spin) #l) -∗ thCarriers i ∅ -∗
       lWP hl(v(&spin) #l) @ i {{ Φ }} := by
   iintro #Hinv HT HG
-  iapply (lwp_coind (i := i) (E := ⊤) (e := fun _ => hl(v(&spin) #l)) (Φ := fun _ => Φ)
+  iapply (lwp_coind (i := fun _ => i) (E := fun _ => ⊤) (e := fun _ => hl(v(&spin) #l))
+    (Φ := fun _ => Φ)
     (I := fun (_ : Unit) => iprop(threadExpr i C hl(v(&spin) #l) ∗ thCarriers i ∅)))
     $$ [] %() [HT HG]
   · iintro !> %g - #CIH %_ ⟨HT, HG⟩

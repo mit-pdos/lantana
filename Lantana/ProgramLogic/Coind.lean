@@ -10,7 +10,7 @@ public import Lantana.ProgramLogic.WeakestPre
 
 `IntoLwpCoind P J r g Q F I s i E e Φ` reads
 `P = ∀ x, H₁ -∗ … -∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}` as a family `I` over `F`, `Q r' g'` being
-`P` at `⟨r', g'⟩`; `tac_lwp_coind` is `lwp_coind_le` read through it, and the tactic
+`P` at `⟨r', g'⟩`; `tac_lwp_coind` is `lwp_coind` read through it, and the tactic
 `lwp_coind as IH generalizing …` applies it to the goal with the spatial context and the
 generalized variables reverted. The specification `J` is any, the empty one included.
 -/
@@ -108,7 +108,7 @@ theorem tac_lwp_coind {P : PROP} {J : lwp.CallSpec_gen Expr Val PROP}
     □ (∀ g', ⌜g ≤ g'⌝ -∗ □ Q g' g' -∗ Q r g') ⊢ P := by
   refine Entails.trans ?_ h.into_coind.2
   refine Entails.trans ?_ (h.family_iff r g).2
-  refine Entails.trans ?_ lwp_coind_le
+  refine Entails.trans ?_ lwp_coind
   iintro #H !> %g' %hg #IH
   iapply (h.family_iff r g').1
   iapply H $$ %g' [] []

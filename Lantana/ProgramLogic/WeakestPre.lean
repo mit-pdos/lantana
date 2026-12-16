@@ -27,8 +27,7 @@ postcondition of a value, or an update of the thread (`lwp.mupdAt`) before a ste
 (`lwp.pre`, whose step is `lwp.step`) or a call of `J` (`lwp_call`); at `J = ∅` it is a step of
 `lwp.pre` (`lwp.stepAt_empty`). `r` is usable at once (`lwp_base`), `g` after a step
 (`lwp_step_intro`). Loops are proved by coinduction, `lwp_cofix` and `lwp_cofix_indexed`, whose
-hypotheses on the new `g'` are entailments; `lwp_coind` and its variants are their forms in the
-proof mode. The plain `lWP e @ s; i; E {{ Φ }}` is the greatest fixed point of `lwp.pre`
+hypotheses on the new `g'` are entailments; `lwp_coind` is their form in the proof mode. The plain `lWP e @ s; i; E {{ Φ }}` is the greatest fixed point of `lwp.pre`
 (`lwp_unfold`). Then the structural and derived rules and the proof-mode instances; see
 `docs/program-logic.md`, §2.
 -/
@@ -993,10 +992,10 @@ theorem lwp_pcoind {X : lwp.Hyp_gen Expr Val PROP}
     X (i, E, e, Φ) ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
   lwp_cofix (l := X) fun _ _ hl a => (h a).trans (lwp_hyp_mono (fun _ => .rfl) hl)
 
-/-- Coinduction in the proof mode over a family with its threads and masks, with `g ≤ g'` as a
-fact (`lwp_cofix_indexed` at `□ P ∗ I x`). -/
-theorem lwp_coind_gen_le {A : Type _} {I : A → PROP} {s : Stuckness} {i : A → ThreadId}
-    {E : A → CoPset} {e : A → Expr} {Φ : A → Val → PROP} {r g : lwp.Hyp_gen Expr Val PROP} :
+/-- Coinduction in the proof mode (`lwp_cofix_indexed` at `□ P ∗ I x`): `g ≤ g'` is a fact, with
+which `lwp_hyp_mono` restates the judgments of the context at `g'`. -/
+theorem lwp_coind {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset} {e : A → Expr}
+    {Φ : A → Val → PROP} :
     □ (∀ g' : lwp.Hyp_gen Expr Val PROP, ⌜g ≤ g'⌝ -∗
         □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
         ∀ x, I x -∗ lWP[J]⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) ⊢
@@ -1022,43 +1021,6 @@ theorem lwp_coind_gen_le {A : Type _} {I : A → PROP} {s : Stuckness} {i : A �
   isplitl []
   · iexact HP
   · iexact HI
-
-/-- Coinduction over a family with its threads and masks: the configurations of `I x` satisfy
-`lWP[J]⟨r, g⟩` if they satisfy `lWP[J]⟨r, g'⟩` at every `g' ≥ g` that holds of them. -/
-theorem lwp_coind_gen {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset}
-    {e : A → Expr} {Φ : A → Val → PROP} :
-    □ (∀ g' : lwp.Hyp_gen Expr Val PROP, □ (∀ a, g a -∗ g' a) -∗
-        □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
-        ∀ x, I x -∗ lWP[J]⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) ⊢
-      ∀ x, I x -∗ lWP[J]⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} := by
-  iintro #H
-  iapply lwp_coind_gen_le
-  iintro !> %g' %hg #IH
-  iapply H $$ %g' [] IH
-  iintro !> %a Ha
-  iapply (Lattice.pi_le_iff_entails.1 hg a) $$ Ha
-
-/-- Coinduction: the configurations `(i, E, e x, Φ x)` for `I x` satisfy `lWP[J]⟨r, g⟩` if they
-satisfy `lWP[J]⟨r, g'⟩` at every `g' ≥ g` that holds of them. -/
-theorem lwp_coind {A : Type _} {I : A → PROP} {e : A → Expr} {Φ : A → Val → PROP} :
-    □ (∀ g' : lwp.Hyp_gen Expr Val PROP, □ (∀ a, g a -∗ g' a) -∗
-        □ (∀ x, I x -∗ g' (i, E, e x, Φ x)) -∗
-        ∀ x, I x -∗ lWP[J]⟨r, g'⟩ (e x) @ s; i; E {{ Φ x }}) ⊢
-      ∀ x, I x -∗ lWP[J]⟨r, g⟩ (e x) @ s; i; E {{ Φ x }} := by
-  have h := lwp_coind_gen (s := s) (J := J) (r := r) (g := g) (I := I) (i := fun _ => i)
-    (E := fun _ => E) (e := e) (Φ := Φ)
-  exact h
-
-/-- Coinduction with `g ≤ g'` as a fact, so that the judgments of the context at `g` can be
-restated at `g'` by `lwp_hyp_mono`. -/
-theorem lwp_coind_le {A : Type _} {I : A → PROP} {e : A → Expr} {Φ : A → Val → PROP} :
-    □ (∀ g' : lwp.Hyp_gen Expr Val PROP, ⌜g ≤ g'⌝ -∗
-        □ (∀ x, I x -∗ g' (i, E, e x, Φ x)) -∗
-        ∀ x, I x -∗ lWP[J]⟨r, g'⟩ (e x) @ s; i; E {{ Φ x }}) ⊢
-      ∀ x, I x -∗ lWP[J]⟨r, g⟩ (e x) @ s; i; E {{ Φ x }} := by
-  have h := lwp_coind_gen_le (s := s) (J := J) (r := r) (g := g) (I := I) (i := fun _ => i)
-    (E := fun _ => E) (e := e) (Φ := Φ)
-  exact h
 
 /-- Coinduction for the plain `lWP[J]`: a family that steps into itself or into `lWP[J]` is below
 `lWP[J]`. -/
