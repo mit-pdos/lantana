@@ -39,9 +39,13 @@ instance invL_persistent (N : Namespace) (c : K) : Persistent (invL (PROP := PRO
 /-- The invariant with body `P` in the namespace `N`, at the label that `P` is stored under. -/
 def inv [DecGS PROP K] (N : Namespace) (P : PROP) {c : K} [Stored P c] : PROP := invL N c
 
+theorem inv_eq_invL [DecGS PROP K] (N : Namespace) (P : PROP) {c : K} [Stored P c] :
+    inv N P = invL N c :=
+  rfl
+
 instance inv_persistent [DecGS PROP K] (N : Namespace) (P : PROP) {c : K} [Stored P c] :
     Persistent (inv N P) := by
-  unfold inv; infer_instance
+  rw [inv_eq_invL]; infer_instance
 
 variable [D : DecGS PROP K]
 
