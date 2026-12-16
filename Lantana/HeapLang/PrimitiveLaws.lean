@@ -16,7 +16,7 @@ The ghost state `HeapGS_gen` (the temporal layer, the heap and the thread-expres
 primitive laws of `lWP[J]⟨r, g⟩` `lwp_pure_step`, `lwp_fork`, `lwp_alloc`,
 `lwp_load`, …, which take and give back the resources of a step (`stepPre`, `stepPost`), under
 the fair choices that the program declares (`FairChoices`); `lwp_chooseNat_fair`,
-`lwp_chooseNat_count` and `lwp_chooseNat_gen` take their counts.
+`lwp_chooseNat_count` and `lwp_chooseNat_counts` take their counts.
 See `docs/program-logic.md`, §4.
 -/
 
@@ -426,7 +426,7 @@ theorem lwp_fork (K : OblIds) (P : PROP) (e : Exp) (hK : K ⊆ G) :
 
 /-- `chooseNat` by a thread with any number of fair choices, with their counts `c` and the
 fairness witnesses `Rf`. -/
-theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitIds)
+theorem lwp_chooseNat_counts (c : FunMap Idx Nat) (Rf : FairWitIds)
     (hc : ∀ f, (FairChoices.choice f).thread = i → (c f).isSome) :
     ⊢@{PROP} l⟦J⟧⟨r, g⟩{{{ threadExpr i C .chooseNat ∗ stepPre i G R ∗ Fair.counts c ∗
           Fair.witnesses Rf }}}
@@ -497,7 +497,7 @@ theorem lwp_chooseNat (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
         stepPost i G R }}} := by
   iintro !> %Φ ⟨HT, Hpre⟩ HΦ
   imod Fair.counts_none (PROP := PROP) (Idx := Idx) with Hc
-  iapply lwp_chooseNat_gen (fun _ => none) ∅ (fun f h => absurd h (hi f))
+  iapply lwp_chooseNat_counts (fun _ => none) ∅ (fun f h => absurd h (hi f))
     $$ [HT Hpre Hc]
   · iframe
     iapply Fair.witnesses_empty
@@ -520,7 +520,7 @@ theorem lwp_chooseNat_fair {f : Idx} {e : Nat} {k : FairWitId}
   classical
   iintro !> %Φ ⟨HT, Hpre, Hc, #Hw⟩ HΦ
   ihave Hc := (Fair.counts_singleton (PROP := PROP) f e).2 $$ Hc
-  iapply lwp_chooseNat_gen (Iris.Std.insert ∅ f e) {k}
+  iapply lwp_chooseNat_counts (Iris.Std.insert ∅ f e) {k}
     (fun g hg => by simp [hf g hg, FunMap.insert_apply]) $$ [HT Hpre Hc]
   · iframe
     iapply Fair.witnesses_singleton $$ Hw
