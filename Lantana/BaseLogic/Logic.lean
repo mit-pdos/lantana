@@ -78,14 +78,6 @@ class SoundG (PROP : Type _) {G : outParam GSig} {Nm K : outParam (Type _)}
     (h : GhostG.ownG b ⊢
       |==> ∃ d : K → PROP, NoStepIndex.fupd NSet.univ d NSet.univ E iprop(⌜φ⌝)) : φ
 
-/-- Soundness of masked updates over every name, at any decoder. -/
-theorem SoundG.fupd_soundness {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
-    [SoundG PROP] {d : K → PROP} {b : GRes G} {E : NSet Nm} {φ : Prop} (hb : ✓ b)
-    (h : GhostG.ownG b ⊢ NoStepIndex.fupd NSet.univ d NSet.univ E iprop(⌜φ⌝)) : φ :=
-  fupd_soundness_dec_late (E := E) hb <| h.trans <|
-    (exists_intro (Ψ := fun d => NoStepIndex.fupd NSet.univ d NSet.univ E iprop(⌜φ⌝)) d).trans
-      BIUpdate.intro
-
 /-- Ownership is antitone in the order of the resource. -/
 theorem Pred.ownM_ord_mono {M : Type _} [UORA M] {a b : M} (h : b ≼ₒ a) :
     Pred.ownM a ⊢ Pred.ownM b :=
@@ -95,8 +87,7 @@ theorem Pred.ownM_ord_mono {M : Type _} [UORA M] {a b : M} (h : b ≼ₒ a) :
 of all of `S`, under a basic update that gives a decoder and then a masked update over `S` from
 the full mask at it, is true. -/
 theorem fupd_soundness_dec_late_of_holds {M : Type _} [UCMRA M] {Nm K : Type _}
-    [Registry (Pred M) Nm K] {S E : NSet Nm} {P : Pred M} {φ : Prop}
-    (hP : ∃ w, (iprop(P ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) : Pred M).holds w)
+    [Registry (Pred M) Nm K] {S E : NSet Nm} {P : Pred M} {φ : Prop} (hP : Initial S P)
     (h : P ⊢ |==> ∃ d : K → Pred M, NoStepIndex.fupd S d S E iprop(⌜φ⌝)) : φ := by
   obtain ⟨w, hw⟩ := hP
   have H : iprop(P ∗ Registry.pend S NSet.empty ∗ Registry.ownE S) ⊢ (iprop(⌜φ⌝) : Pred M) := by
