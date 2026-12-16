@@ -86,7 +86,7 @@ section Lwp
 variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
-  [ModelGS_gen Idx G] [Fairness.Assumptions Idx Expr State]
+  [ModelGS_gen Idx G]
 variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv PROP]
   [TemporalInterp_gen Expr State Event PROP]
 
@@ -95,6 +95,108 @@ open lwp.Internal
 /-! ## `R ∗ ·` on families -/
 
 section sepHyp
+
+variable {R : PROP}
+
+/-- `R ∗ ·` on families. -/
+abbrev lwp.sepHyp (R : PROP) (X : lwp.Hyp_gen Expr Val PROP) : lwp.Hyp_gen Expr Val PROP :=
+  fun a => iprop(R ∗ X a)
+
+/-- `R -∗ ·` on families, the right adjoint of `lwp.sepHyp R`. -/
+abbrev lwp.wandHyp (R : PROP) (Y : lwp.Hyp_gen Expr Val PROP) : lwp.Hyp_gen Expr Val PROP :=
+  fun a => iprop(R -∗ Y a)
+
+omit [DecGS PROP K] in
+theorem lwp.sepHyp_le_iff (X Y : lwp.Hyp_gen Expr Val PROP) :
+    lwp.sepHyp R X ≤ Y ↔ X ≤ lwp.wandHyp R Y := by
+  rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
+  exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩
+
+omit [DecGS PROP K] [Crash Expr State Event Val] L in
+/-- `R ∗ ·` commutes with bind (`R` persistent: it goes to the expression and to the
+continuation). -/
+theorem lwp.bindClo_sepHyp [Persistent R] (W : lwp.Hyp_gen Expr Val PROP) :
+    lwp.sepHyp R (lwp.bindClo W) ≤ lwp.bindClo (lwp.sepHyp R W) :=
+  Lattice.pi_le_iff_entails.2 fun ⟨i, E, e', Φ⟩ => by
+  dsimp only [lwp.bindClo, lwp.sepHyp]
+  iintro ⟨#HR, %K, %E', %e, %Ψ, %h, H, HK⟩
+  iexists K, E', e, Ψ
+  isplitr
+  · ipureintro
+    exact h
+  isplitl [H]
+  · isplitr
+    · iexact HR
+    · iexact H
+  · iintro %v HΨ
+    isplitr
+    · iexact HR
+    · iapply HK $$ HΨ
+
+theorem lwp.weakenClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
+    lwp.sepHyp R (lwp.weakenClo W) ≤ lwp.weakenClo (lwp.sepHyp R W) :=
+  Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => by
+  dsimp only [lwp.weakenClo, lwp.sepHyp]
+  iintro ⟨HR, %E', %Ψ, %h, H, HK⟩
+  iexists E', Ψ
+  isplitr
+  · ipureintro
+    exact h
+  isplitl [HR H]
+  · isplitl [HR]
+    · iexact HR
+    · iexact H
+  · iexact HK
+
+theorem lwp.mupdClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
+    lwp.sepHyp R (lwp.mupdClo W) ≤ lwp.mupdClo (lwp.sepHyp R W) :=
+  Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => mupd_frame_left
+
+/-- `R ∗ ·` commutes with the custody of the state interpretation: `R` is carried into the
+premise and framed through its updates. -/
+theorem lwp.stateInterpClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
+    lwp.sepHyp R (lwp.stateInterpClo W) ≤ lwp.stateInterpClo (lwp.sepHyp R W) :=
+  Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => by
+  dsimp only [lwp.stateInterpClo, lwp.sepHyp]
+  iintro ⟨HR, %he, %E', H⟩
+  isplitr
+  · ipureintro
+    exact he
+  iexists E'
+  iintro %K %n %σ %es %tp %hK %hi Hs
+  imod H $$ %K %n %σ %es %tp %hK %hi Hs with H
+  imodintro
+  iapply mupdBase_wand $$ [HR] H
+  iintro H
+  imod H with ⟨Hs, H⟩
+  imodintro
+  iframe Hs
+  iapply mupd_frame_left
+  iframe HR
+  iexact H
+
+/-- A left adjoint bounds a binary join by bounding both arguments. -/
+private theorem galois_sup_le {L M : Type _} [Lattice.CompleteLattice L]
+    [Lattice.CompleteLattice M] {l : L → M} {u : M → L} (h : ∀ x y, l x ≤ y ↔ x ≤ u y)
+    {x y : L} {z : M} (hx : l x ≤ z) (hy : l y ≤ z) : l (x ⊔ y) ≤ z :=
+  (h _ z).2 (Lattice.sup_le ((h x z).1 hx) ((h y z).1 hy))
+
+/-- `R ∗ ·` maps the closure of `lWP` into itself. -/
+theorem lwp.clo_sepHyp [Persistent R] (W : lwp.Hyp_gen Expr Val PROP) :
+    lwp.sepHyp R (lwp.clo W) ≤ lwp.clo (lwp.sepHyp R W) :=
+  galois_sup_le (lwp.sepHyp_le_iff (R := R))
+    (galois_sup_le (lwp.sepHyp_le_iff (R := R))
+      (galois_sup_le (lwp.sepHyp_le_iff (R := R))
+        (Lattice.le_trans (lwp.bindClo_sepHyp W) lwp.bindClo_le_clo)
+        (Lattice.le_trans (lwp.weakenClo_sepHyp W) lwp.weakenClo_le_clo))
+      (Lattice.le_trans (lwp.mupdClo_sepHyp W) lwp.mupdClo_le_clo))
+    (Lattice.le_trans (lwp.stateInterpClo_sepHyp W) lwp.stateInterpClo_le_clo)
+
+end sepHyp
+
+variable [Fairness.Assumptions Idx Expr State]
+
+section sepStep
 
 variable {s : Stuckness} {R : PROP}
 
@@ -129,105 +231,6 @@ theorem lwp.pre_sep_persistent [Persistent R] {i : ThreadId} {E : CoPset} {e : E
       isplitr
       · iexact HR
       · iexact Hefs
-
-/-- `R ∗ ·` on families. -/
-abbrev lwp.sepHyp (R : PROP) (X : lwp.Hyp_gen Expr Val PROP) : lwp.Hyp_gen Expr Val PROP :=
-  fun a => iprop(R ∗ X a)
-
-/-- `R -∗ ·` on families, the right adjoint of `lwp.sepHyp R`. -/
-abbrev lwp.wandHyp (R : PROP) (Y : lwp.Hyp_gen Expr Val PROP) : lwp.Hyp_gen Expr Val PROP :=
-  fun a => iprop(R -∗ Y a)
-
-omit [DecGS PROP K] in
-theorem lwp.sepHyp_le_iff (X Y : lwp.Hyp_gen Expr Val PROP) :
-    lwp.sepHyp R X ≤ Y ↔ X ≤ lwp.wandHyp R Y := by
-  rw [Lattice.pi_le_iff_entails, Lattice.pi_le_iff_entails]
-  exact ⟨fun h a => wand_intro (sep_comm.1.trans (h a)), fun h a => wand_elim_swap (h a)⟩
-
-omit [Fairness.Assumptions Idx Expr State] [DecGS PROP K]
-  [Crash Expr State Event Val] L in
-/-- `R ∗ ·` commutes with bind (`R` persistent: it goes to the expression and to the
-continuation). -/
-theorem lwp.bindClo_sepHyp [Persistent R] (W : lwp.Hyp_gen Expr Val PROP) :
-    lwp.sepHyp R (lwp.bindClo W) ≤ lwp.bindClo (lwp.sepHyp R W) :=
-  Lattice.pi_le_iff_entails.2 fun ⟨i, E, e', Φ⟩ => by
-  dsimp only [lwp.bindClo, lwp.sepHyp]
-  iintro ⟨#HR, %K, %E', %e, %Ψ, %h, H, HK⟩
-  iexists K, E', e, Ψ
-  isplitr
-  · ipureintro
-    exact h
-  isplitl [H]
-  · isplitr
-    · iexact HR
-    · iexact H
-  · iintro %v HΨ
-    isplitr
-    · iexact HR
-    · iapply HK $$ HΨ
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.weakenClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
-    lwp.sepHyp R (lwp.weakenClo W) ≤ lwp.weakenClo (lwp.sepHyp R W) :=
-  Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => by
-  dsimp only [lwp.weakenClo, lwp.sepHyp]
-  iintro ⟨HR, %E', %Ψ, %h, H, HK⟩
-  iexists E', Ψ
-  isplitr
-  · ipureintro
-    exact h
-  isplitl [HR H]
-  · isplitl [HR]
-    · iexact HR
-    · iexact H
-  · iexact HK
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.mupdClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
-    lwp.sepHyp R (lwp.mupdClo W) ≤ lwp.mupdClo (lwp.sepHyp R W) :=
-  Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => mupd_frame_left
-
-omit [Fairness.Assumptions Idx Expr State] in
-/-- `R ∗ ·` commutes with the custody of the state interpretation: `R` is carried into the
-premise and framed through its updates. -/
-theorem lwp.stateInterpClo_sepHyp (W : lwp.Hyp_gen Expr Val PROP) :
-    lwp.sepHyp R (lwp.stateInterpClo W) ≤ lwp.stateInterpClo (lwp.sepHyp R W) :=
-  Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => by
-  dsimp only [lwp.stateInterpClo, lwp.sepHyp]
-  iintro ⟨HR, %he, %E', H⟩
-  isplitr
-  · ipureintro
-    exact he
-  iexists E'
-  iintro %K %n %σ %es %tp %hK %hi Hs
-  imod H $$ %K %n %σ %es %tp %hK %hi Hs with H
-  imodintro
-  iapply mupdBase_wand $$ [HR] H
-  iintro H
-  imod H with ⟨Hs, H⟩
-  imodintro
-  iframe Hs
-  iapply mupd_frame_left
-  iframe HR
-  iexact H
-
-/-- A left adjoint bounds a binary join by bounding both arguments. -/
-private theorem galois_sup_le {L M : Type _} [Lattice.CompleteLattice L]
-    [Lattice.CompleteLattice M] {l : L → M} {u : M → L} (h : ∀ x y, l x ≤ y ↔ x ≤ u y)
-    {x y : L} {z : M} (hx : l x ≤ z) (hy : l y ≤ z) : l (x ⊔ y) ≤ z :=
-  (h _ z).2 (Lattice.sup_le ((h x z).1 hx) ((h y z).1 hy))
-
-omit [Fairness.Assumptions Idx Expr State] in
-/-- `R ∗ ·` maps the closure of `lWP` into itself. -/
-theorem lwp.clo_sepHyp [Persistent R] (W : lwp.Hyp_gen Expr Val PROP) :
-    lwp.sepHyp R (lwp.clo W) ≤ lwp.clo (lwp.sepHyp R W) :=
-  galois_sup_le (lwp.sepHyp_le_iff (R := R))
-    (galois_sup_le (lwp.sepHyp_le_iff (R := R))
-      (galois_sup_le (lwp.sepHyp_le_iff (R := R))
-        (Lattice.le_trans (lwp.bindClo_sepHyp W) lwp.bindClo_le_clo)
-        (Lattice.le_trans (lwp.weakenClo_sepHyp W) lwp.weakenClo_le_clo))
-      (Lattice.le_trans (lwp.mupdClo_sepHyp W) lwp.mupdClo_le_clo))
-    (Lattice.le_trans (lwp.stateInterpClo_sepHyp W) lwp.stateInterpClo_le_clo)
 
 /-- The step of the program with `R` on families. -/
 theorem lwp.Internal.pre'_sepHyp [Persistent R] (X : lwp.Hyp_gen Expr Val PROP) :
@@ -265,7 +268,7 @@ theorem lwp.stepAt_sepHyp [Persistent R] {J : lwp.CallSpec_gen Expr Val PROP} (h
       · iexact HR
       · iexact Hv
 
-end sepHyp
+end sepStep
 
 /-! ## Closing -/
 
