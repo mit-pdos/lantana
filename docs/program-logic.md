@@ -595,7 +595,47 @@ is known the meaning is stored there (`Formula.stored_code`).  What is known
 `LantanaTest/Foundations/FormulaCallback.lean` closes the callback, with the theorems of the flat
 test, at a world whose labels are the formulas of the connectives.
 
-<!-- queue experiments: integrator -->
+### 2.6 Stored code that submits its successor: three routes
+
+The reentrant task of the task queue puts its successor into the queue that stores it.  It is
+verified three times, each time up to the joint theorem of liveness and safety, and the three
+theorems have the same statement (the tests check it by `rfl` against
+`TaskQueueClient.liveness_safety`).
+
+*By a call specification* (§2.4; the library, `Lantana/HeapLang/Examples/TaskQueueClient.lean`).
+The tasks of the queue are client code against `putSpec`.  The task is client code by
+coinduction on the judgment (`decrReentrant_putSpec`), and `putSpec_implementedBy` closes it.
+Any client of `putSpec` may put tasks after the queue is created; a task that calls another
+library's specification is not in the family.
+
+*By its capture* (`LantanaTest/HeapLang/QueueEnvelope.lean`, `LantanaTest/HeapLang/QueueClient.lean`,
+`LantanaTest/HeapLang/QueueProviders.lean`).  The family of the queue is the plain judgment or
+the envelope of the claims held at a predicate `G` of keys (`taskFamily G q ℓ`), a key naming
+the task, the run of the worker and the result.  A task that only submits its successor does
+not need that the successor runs: its body is a plain `lWP` at every `G` that holds its capture
+(`decrReentrant_lwp`, `decrClaim_lwp`), the successor is submitted as the floor of the capture
+(`isTask_taskFamily`, `isTask_decrReentrant`), and the family runs because every body does
+(`runs_of_lwp`).  There is no coinduction, no knowledge and no call specification, and these
+files are tests of the ranks alone (`scripts/check-foundations.py`).  `G` is chosen when the
+queue is created: the client takes `G` to be its capture `decrClaim`, and two providers that
+know each other only by an entailment take the sum of their captures (`runs_or`,
+`runs_linkedClaim`; the second provider, `submitDecr`, puts a task of the first).  After that,
+only tasks of `G` and ordinary floored tasks (`isTask_lwpFamily`) are put.
+
+*By known claims* (§2.5; `LantanaTest/HeapLang/QueueClaims.lean`,
+`LantanaTest/HeapLang/QueueClaimsClient.lean`).  `G` is what is known of the claims of tasks
+(`QueueClaims.known r`).  The claim of the task is valid at every knowledge that holds it, from
+the plain body (`lwp.Claims.valid_of_lwp`, `decrClaim_valid`), so it is known by one coinduction
+(`decrClaim_known`), and what is known runs by consistency (`known_lwp`, `runs_known`).  A
+provider may make its claims known after the queue is created, and a task may run a claim of
+another; the price is the claims of both foundations.
+
+`QueueClient.lean` proves the client once, from the body to the trace theorems, for every `K`
+that holds `decrClaim` and whose claims run; the second and third routes are its instances at
+`decrClaim` and at `known`.  For this client the proofs have about the same length (the task
+with what makes it runnable and its direct run: 117, 125 and 132 lines), so the library keeps
+the first route, whose generic part is the library's own; the second is the one to take when
+tasks should need no coinduction, the third when tasks run each other's claims or join late.
 
 ## 3. The lifting lemmas
 

@@ -586,5 +586,7 @@ form; the numbers of lines in the review guide follow it
   of the common program logic beside `TemporalInterp`; a development that does not use claims
   never names it.
 * *The task queue of the examples is verified by ranks and a call specification, not by
-  claims* (R5, R6). A version whose tasks hold the handle of their queue as claims is a test
-  (`LantanaTest/HeapLang/QueueClaims.lean`, `LantanaTest/HeapLang/QueueClaimsClient.lean`).
+  claims* (R5, R6). Two other versions are tests, with the same joint theorem: tasks held by
+  their captures, with no coinduction (`LantanaTest/HeapLang/QueueProviders.lean`), and tasks
+  that hold the handle of their queue as known claims
+  (`LantanaTest/HeapLang/QueueClaimsClient.lean`); `docs/program-logic.md`, §2.6.

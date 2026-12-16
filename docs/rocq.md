@@ -229,10 +229,10 @@ same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
   by the rule would need the coinduction hypothesis after a step whose continuation is a plain
   `lWP`.
 - **Stored tasks.**  The tasks of `Handoff` are stored as the floors of their judgments at the
-  task rank `rt` (§3.1).  The tasks of `TaskQueue` are client code against the interface of
+  task rank `rt` (§3.1).  The tasks of `TaskQueue` are client code against the specification of
   `putTask`, whose precondition does not hold the queue's handle.  The reentrant task of
   `TaskQueueClient` (and of its variant over the stable flag) is client code by coinduction
-  (`decrReentrant_taskQ`), where Rocq strips the later of the induction hypothesis with a later
+  (`decrReentrant_putSpec`), where Rocq strips the later of the induction hypothesis with a later
   credit carried by the task's resource.
 - **Smaller points.**  `Queue.dequeueRes` names what Rocq writes as a `match` in a
   postcondition; Rocq's `R_queue` has two unused existentials.

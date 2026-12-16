@@ -61,8 +61,8 @@ without carriers, and temporal formulas are propositions with guarantees `P ⊨�
 - **Stored tasks:** the task specification that the handoff stores is the floor at the task
   rank `rt` of an ordinary judgment (`floor rt (taskAt …)`), which fits at `rt` whatever the
   judgment opens or registers. The task queue stores a task as the floor of its judgment in a
-  family of judgments (`Task.isTask`), and its tasks are client code against the interface of
-  its own `putTask` (`TaskQueue.putCall`, `TaskQueue.taskQ`). The reentrant client of §7.3 puts
+  family of judgments (`Task.isTask`), and its tasks are client code against the specification of
+  its own `putTask` (`TaskQueue.putSpec`, `TaskQueue.taskQ`). The reentrant client of §7.3 puts
   its successor into the queue that stores it, and is client code by coinduction, where the
   paper uses LÖB (`docs/port-without-step-indexing.md`, §4).
 
@@ -158,7 +158,7 @@ All in `HeapLang/Examples/`; each file's names are in `HeapLang.Examples.<File>`
 | Ticket lock (§7.1): `TLInv`; `TLObl`; SPEC-ACQUIRE/SPEC-RELEASE | `isFairLock`; `lockToken`; `init_spec` / `acquire_spec` / `release_spec` | `TicketLock.lean` |
 | Queue (§7.2): `QInv`; SPEC-ENQUEUE/SPEC-DEQUEUE | `isQueue` (with `worker` for the primary); `init_spec` / `enqueue_spec` / `dequeue_spec` | `Queue.lean` |
 | Task queue (§7.3): `TQInv`; SPEC-PUT-TASK/SPEC-WORKER | `isTaskQueue`; `init_spec` / `putTask_spec` / `runTask_spec` / `worker_spec` | `TaskQueue.lean` |
-| Reentrant client `decr` / `clientMain` (§7.3); SPEC-DECR/SPEC-DECR-CLIENTMAIN | `decrReentrant` / `main`; `decrReentrant_taskQ` (client code against the queue's `putTask`, by coinduction), `decrReentrant_spec` / `main_spec`; `adequacy` | `TaskQueueClient.lean` |
+| Reentrant client `decr` / `clientMain` (§7.3); SPEC-DECR/SPEC-DECR-CLIENTMAIN | `decrReentrant` / `main`; `decrReentrant_putSpec` (client code against the specification of the queue's `putTask`, by coinduction), `decrReentrant_spec` / `main_spec`; `adequacy` | `TaskQueueClient.lean` |
 
 **End-to-end theorems.** Each client program has three, over all fair behaviors from its initial
 configuration:
