@@ -67,8 +67,8 @@ example (γm : GName) (next : Loc) (v : Int) :
 /-- The lock invariant has rank one more than the protected resource, as in `TicketLock`, even
 if the resource has rank zero. -/
 example (γt γo γc γm : GName) (next curr l : Loc) (v : Val) :
-    HasRank (lockInvAlive (GF := GF) γt γo γc γm next curr iprop(l ↦ some v))
-      (Rank.succ Rank.zero) :=
+    HasRank (TicketLock.lockInvAlive (GF := GF) (monoCell γm) γt γo γc next curr
+      iprop(l ↦ some v)) (Rank.succ Rank.zero) :=
   inferInstance
 
 /-- A lock protecting a resource of rank `r` has rank `r + 2`. -/
