@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Resources
+public import Lantana.ToyMach.Ledger
 public import Lantana.ProgramLogic.OwnedActions
 public import Lantana.ProgramLogic.Coind
 

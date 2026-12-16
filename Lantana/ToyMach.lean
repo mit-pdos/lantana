@@ -11,6 +11,7 @@ public import Lantana.ToyMach.Shape
 public import Lantana.ToyMach.Crash
 public import Lantana.ToyMach.Fairness
 public import Lantana.ToyMach.Resources
+public import Lantana.ToyMach.Ledger
 public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.RulesAt
