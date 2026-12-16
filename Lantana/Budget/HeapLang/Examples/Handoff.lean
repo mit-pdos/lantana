@@ -10,9 +10,9 @@ public import Lantana.Budget.HeapLang.Examples.Task
 /-! # A handoff cell, with units
 
 The handoff of `Lantana.HeapLang.Examples.Handoff` at a layer `ℓ`, for tasks of a depth `d`: a
-task asks a unit of the depth `d` at a layer below `ℓ` (`Task.Budgeted.isTask` at the plain
-judgment, stored as its floor at the task rank `rt`), and the receiver's inboxes
-and the containers of the tasks are obligations of the layer `ℓ` created with one unit of fuel.
+task asks a unit of the depth `d` at a layer below `ℓ` (`Task.Budgeted.isKnownTask`, claims
+known at the task rank `rt`), and the receiver's inboxes and the containers of the tasks are
+obligations of the layer `ℓ` created with one unit of fuel.
 The invariant and its resources are restated with this fuel; `receive` has the depth above `d`.
 See `docs/budget.md`, §8. -/
 
@@ -40,7 +40,7 @@ task's obligations and one unit of fuel at the layer `ℓ`, above the task's fun
 def handoffTask (g : OblId) (ℓ : Layer) (d : Depth) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∃ (c : OblId) (Lt : Layer),
     oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c ℓ 1 ∗ ⌜Lt < ℓ⌝ ∗
-      floor rt (Task.Budgeted.taskAt Task.lwpFamily Lt d f a K))
+      Task.Budgeted.knownRuns rt Lt d f a K)
 
 instance handoffTask_hasRank (g : OblId) (ℓ : Layer) (d : Depth) (f a : Val) (K : OblIds) :
     HasRank (handoffTask rt g ℓ d f a K) rt := by
@@ -143,7 +143,7 @@ theorem send_spec (L : Layer) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&send) #b v(&f) v(&a)) ∗ thCarriers i G ∗
           Budget.unit G L sendDepth ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
           Budget.seed K ℓK ∗ b ↦{.own (1 : Qp).half} some vNone ∗
-          Task.Budgeted.isTask rt Task.lwpFamily ℓ d f a K ∗ isHandoff rt b γ ℓ d }}}
+          Task.Budgeted.isKnownTask rt ℓ d f a K ∗ isHandoff rt b γ ℓ d }}}
         hl(v(&send) #b v(&f) v(&a)) @ i
       l{{{ RET vUnit; threadExpr i C hl(#()) ∗ thCarriers i G ∗
         Par.kids p (K' \ K) }}} := by
@@ -165,7 +165,7 @@ theorem send_spec (L : Layer) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
     · iframe HT Hb
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨HG, -⟩, Hb⟩
-    unfold Task.Budgeted.isTask
+    unfold Task.Budgeted.isKnownTask
     icases Htask with ⟨%Lt, %hLt, Task⟩
     imod Obl.new (⊤ \ ↑alwaysN) (.obl g) ∅ ∅ ℓ 1 $$ [] Kg [] with
       ⟨%c, -, Kg, -, Kc, Ac, Fc, #Wc⟩
@@ -314,7 +314,7 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId)
     gas_pures
     iapply lwp_mupd
     gas_unit HB : d
-    imod Task
+    ihave Task := Task.Budgeted.knownRuns_taskAt $$ Task
     iunfold Task.Budgeted.taskAt at Task
     iapply (lwp_plain.trans lwp_wand) $$ [HT HK HG HB Kc Task]
     · iapply Task $$ %i %({c} : OblIds) %(Parent.obl c) %K %C
