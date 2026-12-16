@@ -187,11 +187,9 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
     iframe Hin
     iintro Hout'
     ispecialize Hout $$ Hout'
-    unfold mupdFancy
-    imod Hout with H
-    imod H with H
     iapply fupd_mupdBase_elim
-    imod H with ⟨Hσ, H⟩
+    iapply mupdFancy_elim $$ Hout
+    iintro ⟨Hσ, H⟩
     iapply mupd_elim $$ H Hσ
   icases HF with (⟨HF, %hG⟩ | %⟨hcr, hG⟩)
   · subst hG
@@ -366,9 +364,7 @@ theorem lwp_lift_step_si (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) 
   iintro H
   iapply lwp_lift_step he hkeep
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
-  iunfold historyTInterp, historyInterp at Hσ
-  icases Hσ with ⟨⟨%hh, Ha, Hs⟩, HT⟩
-  have hne : h ≠ [] := fun he => by simp [he] at hh
+  icases historyTInterp_step h n σ₁ tp $$ Hσ with ⟨Hs, Hσ⟩
   imod H $$ %K %σ₁ %(histEvents h) %tp %hK %hi Hs with ⟨%hred, %G, HG, HF, %R, HR, H⟩
   imodintro
   imodintro
@@ -387,17 +383,11 @@ theorem lwp_lift_step_si (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) 
     exact hu
   iintro HG HW Hforks
   ispecialize H $$ HG HW Hforks
-  unfold mupdFancy
-  imodintro
-  imodintro
+  iapply fupd_mupdFancy
   imod H with ⟨Hs, H⟩
-  imod histAuth_append h [(σ₂, tp.set i (fill K e₂) ++ efs, es')] $$ Ha with Ha
+  imod Hσ $$ %σ₂ %(tp.set i (fill K e₂) ++ efs) %es' Hs with Hσ
   imodintro
-  iunfold historyTInterp, historyInterp
-  rw [histEvents_append_singleton hne]
-  iframe Hs Ha HT H
-  ipureintro
-  simp [hh.1]
+  iframe Hσ H
 
 /-- `lwp_lift_step_gen_si_late` with a base model update at the step's position `n` between the
 opening of the state interpretation and the step. -/
@@ -437,9 +427,7 @@ theorem lwp_lift_step_gen_si_late_mupd (he : toVal e₁ = none) :
   rw [lwp.pre_of_toVal_none he]
   unfold lwp.step
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
-  iunfold historyTInterp, historyInterp at Hσ
-  icases Hσ with ⟨⟨%hh, Ha, Hs⟩, HT⟩
-  have hne : h ≠ [] := fun he => by simp [he] at hh
+  icases historyTInterp_step h n σ₁ tp $$ Hσ with ⟨Hs, Hσ⟩
   imod H $$ %K %n %σ₁ %(histEvents h) %tp %hK %hi Hs with H
   imodintro
   imod H with ⟨%hred, H⟩
@@ -450,7 +438,6 @@ theorem lwp_lift_step_gen_si_late_mupd (he : toVal e₁ = none) :
   iintro %es' %e₂ %σ₂ %efs %hstep
   iapply fupd_mprog
   imod H $$ %es' %e₂ %σ₂ %efs %hstep with ⟨%G, %G', HG, HF, %R, %Rf, %c, %hc, HR, Hc, HRf, H⟩
-  imod histAuth_append h [(σ₂, tp.set i (fill K e₂) ++ efs, es')] $$ Ha with Ha
   imodintro
   ihave H : thCarriers i G' -∗ Wit.creds R -∗
       Fair.counts (fun f => (c f).map (· +
@@ -466,7 +453,7 @@ theorem lwp_lift_step_gen_si_late_mupd (he : toVal e₁ = none) :
           [∗list] j ↦ ef ∈ efs,
             lWP[J]⟨g, g⟩ ef @ s; (tp.length + j); ⊤
               {{ lwp.liftTerm (tp.length + j) L.forkPost }})
-      $$ [H Ha HT]
+      $$ [H Hσ]
   · iintro HG HW Hc HRf
     imodintro
     iapply step_physical n (n + 1) tp.length (tp.length + efs.length) _ _ _ (Nat.le_succ n)
@@ -475,15 +462,9 @@ theorem lwp_lift_step_gen_si_late_mupd (he : toVal e₁ = none) :
     ihave Hforks := (bigSepL_range'_sub (Ψ := fun j => iprop(thActive j ∗ thKids j ∅ ∗
       thCarriers j ∅)) tp.length efs.length).mp $$ Hforks
     ispecialize H $$ HG HW Hc HRf Hforks
-    imodintro
     imod H with ⟨Hs, H⟩
-    ihave HH : historyTInterp (h ++ [(σ₂, tp.set i (fill K e₂) ++ efs, es')]) (n + 1) σ₂
-        (tp.set i (fill K e₂) ++ efs) $$ [Ha HT Hs]
-    · iunfold historyTInterp, historyInterp
-      rw [histEvents_append_singleton hne]
-      iframe Ha HT Hs
-      ipureintro
-      simp [hh.1]
+    imod Hσ $$ %σ₂ %(tp.set i (fill K e₂) ++ efs) %es' Hs with HH
+    imodintro
     imod mupd_elim $$ H HH with H
     imod H with H
     imod H with ⟨HH, Hin, Hout⟩
@@ -876,8 +857,7 @@ theorem lwp_lift_stuck (he : toVal e = none) :
   rw [lwp.pre_of_toVal_none he]
   unfold lwp.step
   iintro %K %h %n %σ %tp %hK %hi Hσ
-  iunfold historyTInterp, historyInterp at Hσ
-  icases Hσ with ⟨⟨-, -, Hs⟩, -⟩
+  icases historyTInterp_acc h n σ tp $$ Hσ with ⟨Hs, -⟩
   imod H $$ %K %σ %(histEvents h) %tp %hK %hi Hs with %hstuck
   imodintro
   imodintro

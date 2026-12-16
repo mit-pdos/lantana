@@ -147,17 +147,17 @@ theorem mupd_of_stateInterp :
     (∀ (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
       stateInterp σ es tp ={E₁,∅}=∗ |=[n]=>m |={∅,E₂}=> stateInterp σ es tp ∗ P) ⊢
       |={E₁,E₂}=>m P := by
-  unfold mupd mupdFancy historyTInterp historyInterp
-  iintro H %h %n %σ %tp ⟨⟨%hh, Ha, Hs⟩, HT⟩
+  unfold mupd mupdFancy
+  iintro H %h %n %σ %tp HT
+  icases historyTInterp_acc h n σ tp $$ HT with ⟨Hs, HT⟩
   imod H $$ %n %σ %(histEvents h) %tp Hs with H
   imodintro
-  iapply mupdBase_wand $$ [Ha HT] H
+  iapply mupdBase_wand $$ [HT] H
   iintro H
   imod H with ⟨Hs, HP⟩
   imodintro
-  iframe HP Ha Hs HT
-  ipureintro
-  exact hh
+  iframe HP
+  iapply HT $$ Hs
 
 /-! ### Big separating conjunctions -/
 
@@ -298,11 +298,6 @@ theorem Obl.assigned_halves (k : OblId) :
     Obl.assigned (PROP := PROP) k 1 ⊣⊢ Obl.assigned k (Qp.half 1) ∗ Obl.assigned k (Qp.half 1) := by
   have h := (Obl.assigned_fractional (PROP := PROP) k).fractional (Qp.half 1) (Qp.half 1)
   rwa [Qp.half_add_half] at h
-
-omit [DecGS PROP K] in
-theorem Obl.variant_unfold (k : OblId) (P R : PROP) :
-    Obl.variant k P R ⊣⊢ (Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R) :=
-  .rfl
 
 variable (E : CoPset) (N : Namespace) (k : OblId) (P R : PROP) {c : K}
   [Stored (Obl.content k P R) c]
@@ -1030,6 +1025,15 @@ theorem Wit.layers_empty : ⊢ Wit.layers (PROP := PROP) ∅ := by
   unfold Wit.layers
   iapply BigSepS.bigSepS_empty.mpr
   iempintro
+
+/-- The layer of `k`, at any layer, is the layers of `{k}`. -/
+theorem Wit.layers_singleton (k : OblId) (ℓ : Layer) :
+    Wit.layer (PROP := PROP) k ℓ ⊢ Wit.layers {k} := by
+  unfold Wit.layers
+  iintro H
+  iapply BigSepS.bigSepS_singleton.mpr
+  iexists ℓ
+  iexact H
 
 /-- What a step that observes the witness `k` gives back: a credit of `k`, or its discharge. -/
 theorem Wit.creds_singleton (k : OblId) :
