@@ -9,11 +9,12 @@ public import NoStepIndex.Model.Ghost.Labels
 
 A saved proposition is ghost state (`docs/two-foundations.md` §2): an agreement on a label under a
 ghost name, with no invariant, world satisfaction or mask. `saved r γ c`: the ghost name `γ` of
-rank `r` holds the label `c`. `savedProp D r γ P`: it holds a label that the decoder reads as
-`P`, any proposition that can be stored at `r` (`Storable`); for a family with native labels and
-an interpretation that reads them, every proposition that fits at `r`. `savedPred D r γ Φ` is the
-same for a family of propositions. Allocation is a basic update and agreement is equality, with no
-later; a saved proposition of rank `r` fits above `r` and not at `r`.
+rank `r` holds the label `c`. `savedProp D r γ P`: it holds a label that the interpretation `D`
+reads as `P`, any proposition that can be stored at `r` (`Storable`); for a family with native
+labels and an interpretation that reads them, every proposition that fits at `r`.
+`savedPred D r γ Φ` is the same for a family of propositions. Allocation is a basic update and
+agreement is equality, with no later; a saved proposition of rank `r` fits above `r` and not at
+`r`.
 
 ## Main statements
 `savedProp_alloc`, `savedProp_agree`, `savedPred_agree`, `not_fits_savedProp` -/
@@ -72,7 +73,7 @@ variable {D : (r : I) → LabelAt B GF U r → IProp I B GF} {P Q : IProp I B GF
 /-- The ghost name `γ` of rank `r` holds a label that `D` reads as `P`. -/
 def savedProp (D : (r : I) → LabelAt B GF U r → IProp I B GF) (r : I) (γ : GName)
     (P : IProp I B GF) : IProp I B GF :=
-  iprop(∃ c : LabelAt B GF U r, ⌜dec D ⟨r, c⟩ = P⌝ ∧ saved r γ c)
+  iprop(∃ c : LabelAt B GF U r, ⌜D r c = P⌝ ∧ saved r γ c)
 
 instance savedProp_persistent : Persistent (savedProp D r γ P) := by
   unfold savedProp; infer_instance
@@ -143,7 +144,7 @@ theorem savedFam_agree {c c' : A → LabelAt B GF U r} :
 /-- The ghost name `γ` of rank `r` holds a family of labels that `D` reads as `Φ`. -/
 def savedPred (D : (r : I) → LabelAt B GF U r → IProp I B GF) (r : I) (γ : GName)
     (Φ : A → IProp I B GF) : IProp I B GF :=
-  iprop(∃ c : A → LabelAt B GF U r, ⌜∀ a, dec D ⟨r, c a⟩ = Φ a⌝ ∧ savedFam r γ c)
+  iprop(∃ c : A → LabelAt B GF U r, ⌜∀ a, D r (c a) = Φ a⌝ ∧ savedFam r γ c)
 
 instance savedPred_persistent : Persistent (savedPred D r γ Φ) := by
   unfold savedPred; infer_instance

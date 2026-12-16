@@ -77,7 +77,7 @@ theorem realizes : cells.Realizes where
 theorem demo_safe (es : List Exp) (σ : State)
     (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) :
     ∀ t ∈ es, NotStuck (t, σ) :=
-  flat_safety (d := cells.decode cells.task) realizes.demo_closed es σ hsteps
+  flat_safety realizes.demo_closed es σ hsteps
 
 end Foundations.CallbackFlat
 end NoStepIndex

@@ -82,7 +82,7 @@ theorem exchange_known (l : Loc) :
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hself => ?_
   iintro #H
   hl_bind
-  imod (taskCell L full l).inv_acc G (sub_full L full hfull _) $$ H
+  imod (taskCell L full l).handle_acc G (sub_full L full hfull _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_xchg $$ Hl
   iintro Hl
@@ -124,7 +124,7 @@ theorem run_cell (l : Loc) :
       L.wp ∅ full hl((!#l) #()) (fun _ => iprop(True)) := by
   iintro #H
   hl_bind
-  imod (taskCell L full l).inv_acc (L.known ∅) (sub_full L full hfull _) $$ H
+  imod (taskCell L full l).handle_acc (L.known ∅) (sub_full L full hfull _) $$ H
     with ⟨⟨%v, Hl, #Hv⟩, Hclose⟩
   iapply gwp_load $$ Hl
   iintro Hl
@@ -148,7 +148,7 @@ theorem demo_closed : ⊢ L.wp ∅ full demo (fun _ => iprop(True)) := by
   iintro %l Hl
   hl_pure
   hl_pure
-  imod (taskCell L full l).inv_alloc (L.known ∅) NSet.infinite_univ $$ [Hl] with #H
+  imod (taskCell L full l).handle_alloc (L.known ∅) NSet.infinite_univ $$ [Hl] with #H
   · iexists skipV
     isplitl [Hl]
     · iexact Hl
@@ -178,8 +178,7 @@ theorem exchange_safe {S : Signature.{1}} {T : TyOps.{0}} {Mask : Type 1} {B : T
     Safe := fun es σ hsteps => by
   have h := demo_closed L full hfull
   rw [Level.wp_eq, hfull] at h
-  exact (pwp_adequacy_heap (S := L.domain) (d := L.claims.dec (L.known ∅)) (φ := fun _ => True) h
-    es σ hsteps).1
+  exact (pwp_adequacy_heap (S := L.domain) (φ := fun _ => True) h es σ hsteps).1
 
 end Formula.Client
 end NoStepIndex

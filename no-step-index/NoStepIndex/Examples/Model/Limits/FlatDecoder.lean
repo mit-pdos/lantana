@@ -10,7 +10,7 @@ stores. With the labels `Pred B`, one decoder reads every flat proposition that 
 the slots, so a client may choose such a proposition afterwards and allocate its invariant
 (`base_image`, `alloc_of_base`). No decoder reads every proposition of its own flat world: the
 diagonal over the worlds that hold exactly one tag is the reading of no label (`ne_diagonal`).
-This is the limit that the first foundation removes: in the tower a name of a rank may mean every
+This is the limit that the first foundation removes: in the tower a label of a rank may mean every
 proposition that fits at the rank above it, ghost state included (`docs/two-foundations.md` §2,
 and §3, "What it cannot do").
 

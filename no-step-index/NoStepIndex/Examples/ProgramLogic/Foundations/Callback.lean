@@ -107,11 +107,11 @@ theorem access {G : Val → PROP} (hG : L.tasks.Global L.domain ∅ G) :
     L.handle l ⊢ fupd L.domain (L.decode G) L.domain (NSet.diff L.domain L.ns)
       iprop(body G l ∗
         (body G l -∗ fupd L.domain (L.decode G) (NSet.diff L.domain L.ns) L.domain emp)) :=
-  h.read G hG l ▸ inv_acc (c := L.code l) (d := L.decode G) h.subset h.subset
+  h.read G hG l ▸ inv_acc (c := L.code l) h.subset h.subset
 
 theorem allocate :
     body L.task l ⊢ fupd L.domain (L.decode L.task) L.domain L.domain (L.handle l) :=
-  h.read _ Claims.global_known l ▸ inv_alloc (d := L.decode L.task) (c := L.code l) (h.fresh l)
+  h.read _ Claims.global_known l ▸ inv_alloc (c := L.code l) (h.fresh l)
 
 theorem run_cell : L.handle l ⊢ L.closed hl((!#l) #()) := by
   iintro #H

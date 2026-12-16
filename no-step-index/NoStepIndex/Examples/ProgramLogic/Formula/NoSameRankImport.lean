@@ -42,7 +42,7 @@ abbrev boxCode : Encoded level :=
 (`pwp_adequacy_heap`). -/
 theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → Logic}
     (h : ⊢ pwp domain d ∅ ⊥ domain hl(#()) (fun _ => iprop(⌜False⌝))) : False :=
-  (pwp_adequacy_heap (S := domain) (d := d) (φ := fun _ => False)
+  (pwp_adequacy_heap (S := domain) (φ := fun _ => False)
     h [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
 
 theorem dec_boxCode (G : Know) :
@@ -70,7 +70,7 @@ theorem not_subWorld_top : ¬SubWorld domain (claims.dec World.known) domain (cl
   intro ext
   have alloc : iprop(□ top falseClaim) ⊢
       fupd domain (claims.dec top) domain domain (boxCode.handle NSet.univ) :=
-    boxCode.inv_alloc top NSet.infinite_univ
+    boxCode.handle_alloc top NSet.infinite_univ
   have acc : boxCode.handle NSet.univ ⊢
       fupd domain (claims.dec top) domain (NSet.diff domain (nspace 0 NSet.univ))
         iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗

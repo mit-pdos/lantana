@@ -137,11 +137,11 @@ theorem client_closed :
     CallSpec.pwp_close incr_step
 
 /-- From the empty heap no thread of the client of `incrV` is stuck, and if the main thread
-returns, it returns `#4` (`pwp_adequacy_noNames`). -/
+returns, it returns `#4` (`pwp_adequacy_nativeOnly`). -/
 theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client incrV], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#4)) :=
-  pwp_adequacy_noNames (I := Nat) client_closed es' σ' hsteps
+  pwp_adequacy_nativeOnly (I := Nat) client_closed es' σ' hsteps
 
 end Knowledge.Ambient
 end NoStepIndex

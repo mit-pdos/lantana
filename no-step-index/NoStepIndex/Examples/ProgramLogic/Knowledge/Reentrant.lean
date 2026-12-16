@@ -111,7 +111,7 @@ theorem cbSpec_le_iface {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) :
 theorem count_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) :
     G (.step (n - 1)) ⊢ (upper d).valid S J G (.count n) :=
   (sep_emp.2.trans (sep_mono_right (pure_intro rfl))).trans <|
-    (count_spec (S := S) (d := d) (E := NSet.empty) (fun m => G (.step m)) stepV
+    (count_spec (S := S) (E := NSet.empty) (fun m => G (.step m)) stepV
       (cbSpec_le_iface (J := J) G) n ((upper d).post G (.count n))).trans <|
     (upper d).valid_of_subWorld (c := .count n) (SubWorld.refl S d) (CallSpec.empty_le _)
       (CallSpec.le_refl _) (NSet.Subset.refl _) fun _ => .rfl
@@ -135,16 +135,16 @@ theorem upper_known {J : CallSpec PROP Nm Exp Val} (c : Claim) : ⊢ (upper d).k
 
 theorem four_closed : ⊢ pwp S d ∅ ⊥ E hl(v(&stepV) #(4 : Int))
     (fun v => iprop(⌜v = hl_val(#(4 : Int))⌝)) :=
-  (upper_known (S := S) (d := d) (J := ∅) (.step 4)).trans <|
+  (upper_known (S := S) (J := ∅) (.step 4)).trans <|
     Claims.known_pwp.trans (gwp_mask_mono (NSet.empty_subset E))
 
 /-- From the empty heap no thread of `stepV #4` is stuck, and if the main thread returns, it
-returns `#4` (`pwp_adequacy_noNames`). -/
+returns `#4` (`pwp_adequacy_nativeOnly`). -/
 theorem four_safe (es' : List Exp) (σ' : State)
     (hsteps : ([hl(v(&stepV) #(4 : Int))], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → v = hl_val(#(4 : Int))) :=
-  pwp_adequacy_noNames (I := Nat) four_closed es' σ' hsteps
+  pwp_adequacy_nativeOnly (I := Nat) four_closed es' σ' hsteps
 
 end Knowledge.Reentrant
 end NoStepIndex

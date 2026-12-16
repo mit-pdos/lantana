@@ -126,13 +126,9 @@ proposition of the rank of the invariants that it opens. -/
 theorem fits_update : FitsAll (Rank.succ r) (update r : Claim → SProp I) :=
   fits_known fun _ hG => fits_valid hG
 
-/-- The decoder of the stored updates is stratified. -/
+/-- The interpretation at the stored updates is stratified. -/
 instance stratified_update : Stratified (slotDec r (update r : Claim → SProp I)) :=
   stratified_slotDec fits_update
-
-theorem dec_slot_update :
-    dec (slotDec r (update r)) ⟨r, SlotLabel.slot c⟩ = iprop(tokState ∗ □ update r c) :=
-  slotDec_self
 
 /-! ## The token -/
 
@@ -152,27 +148,20 @@ theorem tokState_shot : (tokState : SProp I) ⊢ |==> own .shot := by
 theorem slotInv_acc {E : NSet (IName I)} (hE : NSet.Subset (nspace r N) E) :
     slotInv N r c ⊢ fupd (below (Rank.succ r)) (dec (slotDec r G)) E (NSet.diff E (nspace r N))
       iprop((tokState ∗ □ G c) ∗ ((tokState ∗ □ G c) -∗
-        fupd (below (Rank.succ r)) (dec (slotDec r G)) (NSet.diff E (nspace r N)) E emp)) := by
-  have h := invAt_acc (D := slotDec r G) (N := N) (SlotLabel.slot c)
-    (nspace_subset_below (Rank.lt_succ r)) hE
-  rwa [dec_mk, slotDec_self] at h
+        fupd (below (Rank.succ r)) (dec (slotDec r G)) (NSet.diff E (nspace r N)) E emp)) :=
+  slotDec_self (G := G) ▸ invAt_acc _ (nspace_subset_below (Rank.lt_succ r)) hE
 
 theorem slotInv_alloc {E : NSet (IName I)} (hN : NSet.Infinite N) :
     iprop(tokState ∗ □ G c) ⊢
-      fupd (below (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) := by
-  have h := invAt_alloc (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
-    (nspace_subset_below (Rank.lt_succ r))
-  rw [dec_mk, slotDec_self] at h
-  exact (wand_intro sep_elim_left).trans h
+      fupd (below (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) :=
+  slotDec_self (G := G) ▸ invAt_alloc _ hN (nspace_subset_below (Rank.lt_succ r))
 
 /-- Allocation of a slot of rank `r` from a body that may use the handle of the slot itself
-(`invAt_alloc`). -/
+(`invAt_alloc_self`). -/
 theorem slotInv_alloc_self {E : NSet (IName I)} (hN : NSet.Infinite N) :
     (slotInv N r c -∗ iprop(tokState ∗ □ G c)) ⊢
-      fupd (below (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) := by
-  have h := invAt_alloc (D := slotDec r G) (E := E) (SlotLabel.slot c) hN
-    (nspace_subset_below (Rank.lt_succ r))
-  rwa [dec_mk, slotDec_self] at h
+      fupd (below (Rank.succ r)) (dec (slotDec r G)) E E (slotInv N r c) :=
+  slotDec_self (G := G) ▸ invAt_alloc_self _ hN (nspace_subset_below (Rank.lt_succ r))
 
 /-! ## 2. Whoever takes it out can run it -/
 

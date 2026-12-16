@@ -174,8 +174,7 @@ returns, it returns `#5`. -/
 theorem client_safe (es' : List Exp) (σ' : State)
     (hsteps : ([client twiceV], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧ (∀ v, es'.head? = some (ofVal v) → v = hl_val(#5)) :=
-  pwp_adequacy_heap (I := Nat) (G := Unit) (GF := Over NoNames RegF) (S := NSet.univ)
-    (d := dec noNamesDec) (client_closed 0) es' σ' hsteps
+  pwp_adequacy_nativeOnly (I := Nat) (client_closed 0) es' σ' hsteps
 
 end Knowledge.HigherOrder
 end NoStepIndex

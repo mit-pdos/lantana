@@ -100,7 +100,7 @@ end client
 /-! ## The library -/
 
 /-- The propositions: the tower at the natural ranks, with native labels only. -/
-abbrev HProp : Type := IProp Nat (HeapBase Unit) (Over NoNames RegF)
+abbrev HProp : Type := IProp Nat (HeapBase Unit) (Over NativeOnly RegF)
 
 /-- The names of the library: the even local names of the least rank. -/
 abbrev libNames : NSet (IName Nat) := nspace Rank.zero fun i => i % 2 = 0
@@ -121,7 +121,7 @@ theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec HProp (IName Nat) Ex
     (hS : NSet.Subset libNames S) (hE : NSet.Subset libNames E) (l : Loc)
     (W : NSet (IName Nat) × Exp × (Val → HProp) → HProp) (e : Exp) (Q : Val → HProp) :
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
-      wpStep S (dec noNamesDec) ∅ (fun a => pwp S (dec noNamesDec) J ⊥ a.1 a.2.1 a.2.2)
+      wpStep S (dec nativeOnlyDec) ∅ (fun a => pwp S (dec nativeOnlyDec) J ⊥ a.1 a.2.1 a.2.2)
         (E, e, Q) := by
   change iprop(_ ∗ ((⌜e = _⌝ ∗ Q _) ∨ (⌜e = _⌝ ∗ ∀ n : Nat, Q _))) ⊢ _
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
@@ -168,7 +168,7 @@ def main : Exp := hl(let c := ref(#0); v(&clientV) c)
 /-- The program, closed: link the client, over the names outside the library's, with the
 counter (`CallSpec.pwp_link`); the residual specification is empty. -/
 theorem main_closed :
-    ⊢ (pwp NSet.univ (dec noNamesDec) ∅ ⊥ NSet.univ main
+    ⊢ (pwp NSet.univ (dec nativeOnlyDec) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : HProp) := by
   have hu : ∀ X : NSet (IName Nat), NSet.Subset X NSet.univ := fun _ _ _ => trivial
   unfold main
@@ -176,7 +176,7 @@ theorem main_closed :
   iapply gwp_alloc
   iintro %l Hl
   hl_pures
-  imod invP_alloc (P := counterBody l) (D := noNamesDec) (E := NSet.univ) NSet.infinite_even
+  imod invP_alloc (P := counterBody l) (E := NSet.univ) NSet.infinite_even
     (hu _) $$ [Hl] with #HI
   · iexists 0
     iexact Hl
@@ -189,12 +189,12 @@ theorem main_closed :
     iapply client_spec hl_val(#l)
 
 /-- From the empty heap no thread of the program is stuck, and if the main thread returns, it
-returns a natural number (`pwp_adequacy_noNames`). -/
+returns a natural number (`pwp_adequacy_nativeOnly`). -/
 theorem main_safe (es' : List Exp) (σ' : State)
     (hsteps : ([main], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_noNames (I := Nat) main_closed es' σ' hsteps
+  pwp_adequacy_nativeOnly (I := Nat) main_closed es' σ' hsteps
 
 end Knowledge.HiddenLibrary
 end NoStepIndex

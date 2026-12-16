@@ -11,10 +11,10 @@ on ranks alone (`docs/two-foundations.md` §5): one mailbox cell per queue, in w
 task and from which `run` takes the waiting task, if any, and calls it. A task is the ownership of
 a job of a closed grammar (`Job`), so the three providers are tasks by definition and no other
 callback is (`Examples/ProgramLogic/Modules/MailboxLimit.lean`). The body of the invariant of a
-mailbox holds resources only, which fit at rank `1`, so its decoder is stratified (`slotDec`).
-This file gives `Start`, `Send` and the providers; `Examples/ProgramLogic/Modules/MailboxRun.lean`
-gives `Poll` and `Call`. `put` drops a task that is still waiting: the contracts are of safety,
-and say nothing of delivery. -/
+mailbox holds resources only, which fit at rank `1`, so the interpretation of its labels is
+stratified (`slotDec`). This file gives `Start`, `Send` and the providers;
+`Examples/ProgramLogic/Modules/MailboxRun.lean` gives `Poll` and `Call`. `put` drops a task that
+is still waiting: the contracts are of safety, and say nothing of delivery. -/
 
 @[expose] public noncomputable section
 
@@ -137,11 +137,10 @@ abbrev closedWp : Wp Logic := plainWp domain (dec slotDec) ∅
 theorem access (l : Loc) :
     ownSlot l ⊢ fupd domain (dec slotDec) domain (NSet.diff domain ns)
       iprop(body l ∗ (body l -∗ fupd domain (dec slotDec) (NSet.diff domain ns) domain emp)) :=
-  invAt_acc (D := slotDec) (SlotU.slot l) sub sub
+  invAt_acc (SlotU.slot l) sub sub
 
 theorem allocate (l : Loc) : body l ⊢ fupd domain (dec slotDec) domain domain (ownSlot l) :=
-  (wand_intro sep_elim_left).trans
-    (invAt_alloc (D := slotDec) (SlotU.slot l) NSet.infinite_univ sub)
+  invAt_alloc (D := slotDec) (SlotU.slot l) NSet.infinite_univ sub
 
 theorem pump : Pump isQueue isTask run where
   ready q := by

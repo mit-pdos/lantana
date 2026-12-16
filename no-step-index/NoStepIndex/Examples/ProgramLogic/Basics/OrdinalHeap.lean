@@ -131,8 +131,8 @@ theorem counterProg_safe (es' : List Exp) (σ' : State)
     (hsteps : ([counterProg], (default : State)) -·->ₜₚ* (es', σ')) :
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
-  pwp_adequacy_heap (I := Ordinal.{0}) (G := Unit) (GF := Over NoNames RegF)
-    (counterProg_spec (D := noNamesDec) NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
+  pwp_adequacy_heap (I := Ordinal.{0}) (G := Unit) (GF := Over NativeOnly RegF)
+    (counterProg_spec (D := nativeOnlyDec) NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
 
 end Basics.OrdinalHeap
 end NoStepIndex

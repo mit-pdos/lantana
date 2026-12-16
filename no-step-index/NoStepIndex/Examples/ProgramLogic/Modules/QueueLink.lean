@@ -45,8 +45,8 @@ theorem application_safe (es : List Exp) (σ : State)
     (steps : ([application initV putV runTaskV], (default : State)) -·->ₜₚ* (es, σ)) :
     (∀ e ∈ es, NotStuck (e, σ)) ∧
       (∀ v, es.head? = some (ofVal v) → v = hl_val(#37)) :=
-  pwp_adequacy_heap (S := domain) (d := claims.dec Formula.World.known)
-    (φ := fun v => v = hl_val(#37)) (application_wp start jobs poll) es σ steps
+  pwp_adequacy_heap (S := domain) (φ := fun v => v = hl_val(#37))
+    (application_wp start jobs poll) es σ steps
 
 /-- Put the callback that stores itself in a cell into a queue, from the handle of its cell: a
 task admitted directly, not by registration. -/

@@ -42,13 +42,13 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
     [HasRank Q 3] :
     P ∗ Q ∗ (P -∗ P ∗ R) ⊢ fupd (below 5) (dec D) (below 5) (below 5) R := by
   iintro ⟨HP, HQ, Huse⟩
-  imod invP_alloc (D := D) hN (nspace_subset_below (by decide)) $$ HP with #Hi
-  imod invP_alloc (D := D) (P := iprop(invP N P ∗ Q)) hM (nspace_subset_below (by decide))
+  imod invP_alloc hN (nspace_subset_below (by decide)) $$ HP with #Hi
+  imod invP_alloc (P := iprop(invP N P ∗ Q)) hM (nspace_subset_below (by decide))
     $$ [HQ] with #Ho
   · iframe Hi HQ
-  imod invP_acc (D := D) (nspace_subset_below (by decide)) (nspace_subset_below (by decide)) $$ Ho
+  imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide)) $$ Ho
     with ⟨⟨#Hi', HQ⟩, Hclose⟩
-  imod invP_acc (D := D) (nspace_subset_below (by decide))
+  imod invP_acc (nspace_subset_below (by decide))
     (nspace_subset_below_diff (by decide) (by decide)) $$ Hi' with ⟨HP, Hclose'⟩
   icases Huse $$ HP with ⟨HP, HR⟩
   imod Hclose' $$ HP
@@ -110,13 +110,13 @@ example (N M : Name → Prop) (hN : NSet.Infinite N)
   have hne : (ω : Ordinal.{0}) ≠ max (Rank.succ ω) 2 :=
     Std.ne_of_lt (Std.lt_of_lt_of_le (Rank.lt_succ ω) Std.left_le_max)
   iintro ⟨HP, HQ, Huse⟩
-  imod invP_alloc (D := D) hN (nspace_subset_below hω) $$ HP with #Hi
-  imod invP_alloc (D := D) (P := iprop(invP N (iprop(∃ n : Nat, flag n)) ∗ Q)) hM
+  imod invP_alloc hN (nspace_subset_below hω) $$ HP with #Hi
+  imod invP_alloc (P := iprop(invP N (iprop(∃ n : Nat, flag n)) ∗ Q)) hM
     (nspace_subset_below ht) $$ [HQ] with #Ho
   · iframe Hi HQ
-  imod invP_acc (D := D) (nspace_subset_below ht) (nspace_subset_diff_below hωt ht) $$ Ho
+  imod invP_acc (nspace_subset_below ht) (nspace_subset_diff_below hωt ht) $$ Ho
     with ⟨⟨#Hi', HQ⟩, Hclose⟩
-  imod invP_acc (D := D) (nspace_subset_below hω) (NSet.subset_diff_of_disjoint
+  imod invP_acc (nspace_subset_below hω) (NSet.subset_diff_of_disjoint
       (nspace_subset_diff_below (Std.le_refl _) hω) (nspace_disjoint_of_ne hne)) $$ Hi'
     with ⟨HP, Hclose'⟩
   icases Huse $$ HP with ⟨HP, HR⟩
@@ -156,7 +156,7 @@ example (e : Expr) (Φ : Val → IProp Nat B GF) [∀ v, HasRank (Φ v) 1] (N : 
       pwp (below 6) (dec D) ∅ ⊥ (below 6) e Φ := by
   iintro ⟨#Hinv, Htok⟩
   iapply fupd_gwp
-  imod invP_acc (D := D) (nspace_subset_below (by decide)) (nspace_subset_below (by decide))
+  imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide))
     $$ Hinv with ⟨Hbody, Hclose⟩
   icases Hbody with (Hwp | Htok')
   · imod Hclose $$ [Htok]
@@ -209,7 +209,7 @@ example (R : IProp Nat B GF) [HasRank R 1] (N : Name → Prop) (t : B) (ht : ¬�
     invP N (iprop(fupd (below 3) (dec D) (below 3) (below 3) R ∨ tok t)) ∗ tok t ⊢
       fupd (below 6) (dec D) (below 6) (below 6) R := by
   iintro ⟨#Hinv, Htok⟩
-  imod invP_acc (D := D) (nspace_subset_below (by decide)) (nspace_subset_below (by decide))
+  imod invP_acc (nspace_subset_below (by decide)) (nspace_subset_below (by decide))
     $$ Hinv with ⟨Hbody, Hclose⟩
   icases Hbody with (Hu | Htok')
   · imod Hclose $$ [Htok]

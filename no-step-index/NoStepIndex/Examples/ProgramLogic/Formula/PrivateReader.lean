@@ -67,7 +67,7 @@ variable {T : Type u → Type u} [NativeLabel T] (D : Meaning I T) [ReadsNative 
 
 theorem cellInv_alloc :
     body T x ⊢ fupd (domain I) (dec D) (domain I) (domain I) (cellInv T x) :=
-  invP_alloc (P := body T x) (D := D) NSet.infinite_univ sub
+  invP_alloc (P := body T x) NSet.infinite_univ sub
 
 /-- The call of the reader returns `#42`, at every interpretation that reads the native labels. -/
 theorem read :
@@ -76,7 +76,7 @@ theorem read :
   unfold readCall
   iintro #H
   hl_rec
-  imod invP_acc (D := D) (P := body T x) sub sub $$ H with ⟨Hx, Hclose⟩
+  imod invP_acc (P := body T x) sub sub $$ H with ⟨Hx, Hclose⟩
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ [Hx]

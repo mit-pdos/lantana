@@ -26,6 +26,8 @@ open ToVal (ofVal)
 open HeapLangNotation
 open Knowledge.Reentrant (cbSpec)
 
+universe u
+
 variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
   [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
 variable {S : NSet Nm} {d : K → PROP}
@@ -72,18 +74,20 @@ theorem call_stuck : ¬Reducible (hl(v(&hl_val(#(0 : Int))) #(0 : Int)), (defaul
       cases Ki <;> cases heq <;> rfl
   cases EctxLanguage.baseStep_of_primStep hstep hsub
 
-/-- The import without the guard is unsound: it would make the stuck call `#0 #0` a closed
-judgment, which adequacy refutes (`pwp_adequacy_heap`). -/
-theorem not_unguarded :
-    ¬Unguarded NSet.univ (calls (dec (I := Nat) (B := HeapBase Unit)
-      (GF := Over NoNames RegF) noNamesDec) hl_val(#(0 : Int))) ∅ := by
+/-- The import without the guard is unsound, at every decoder of every world with HeapLang's
+heap: it would make the stuck call `#0 #0` a closed judgment, which adequacy refutes
+(`pwp_adequacy_heap`). -/
+theorem not_unguarded {I : Type u} [Rank I] {G : Type} [UCMRA G] {GF : Type u → Type u}
+    [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
+    (d : Label I (HeapBase G) GF U → IProp I (HeapBase G) GF) :
+    ¬Unguarded NSet.univ (calls d hl_val(#(0 : Int))) ∅ := by
   intro h
   have hc := (known_of_unguarded h 0).trans <|
     Claims.known_pwp.trans (gwp_mask_mono (NSet.empty_subset NSet.univ))
   have := (pwp_adequacy_heap hc [_] default .refl).1 _
     (List.mem_singleton_self _)
   rcases this with hv | hr
-  · exact absurd hv (by decide)
+  · exact Bool.false_ne_true hv
   · exact call_stuck hr
 
 end Knowledge.UnguardedImport

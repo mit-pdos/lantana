@@ -98,7 +98,7 @@ theorem deposit {E : NSet (IName Ordinal.{0})} :
     x ↦ f ⊢ fupd domain (claims.dec World.known) E E
       ((wandCode (task f Q) (wrapper x Q)).handle NSet.univ) :=
   (wrapper_known x f Q).trans
-    ((wandCode (task f Q) (wrapper x Q)).inv_alloc World.known NSet.infinite_univ)
+    ((wandCode (task f Q) (wrapper x Q)).handle_alloc World.known NSet.infinite_univ)
 
 theorem withdraw_native :
     level.eval World.known (pt x f).form ⊢

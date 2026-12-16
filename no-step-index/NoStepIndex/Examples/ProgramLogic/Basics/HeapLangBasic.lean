@@ -153,7 +153,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
   hl_bind
   iapply gwp_fork
   · -- The forked thread, at the mask `S`: open, store `1`, close.
-    imod inv_acc (d := d) hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
+    imod inv_acc hNS hNS $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %_⟩
     iapply gwp_store $$ Hl
     iintro Hl
@@ -167,7 +167,7 @@ theorem par_pwp {N : NSet Nm} {c : Loc → K} (hNS : NSet.Subset N S) (hNE : NSe
     itrivial
   · -- The main thread: open, load, close with the value read.
     hl_pures
-    imod inv_acc (d := d) hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
+    imod inv_acc hNS hNE $$ Hinv with ⟨Hd, Hclose⟩
     icases (hc l).1 $$ Hd with ⟨%n, Hl, %hn⟩
     iapply gwp_load $$ Hl
     iintro Hl
@@ -204,7 +204,7 @@ theorem stored_update_run {N : NSet Nm} {c : Nm → K} {P Q : PROP} (hNS : NSet.
     iintro HP
     iapply Hupd
     iexact HP
-  imod inv_acc_raw (d := d) (hNS k hk) (hNE k hk) $$ Ht with ⟨Hd, Hclose⟩
+  imod inv_acc_raw (hNS k hk) (hNE k hk) $$ Ht with ⟨Hd, Hclose⟩
   icases (hc k).1 $$ Hd with #Hd
   imod Hd $$ HP with HQ
   imod Hclose $$ [Hd]

@@ -16,15 +16,8 @@ after a step its guarded hypothesis is usable at once. -/
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
-open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp BaseLit Binder)
-open Iris.ProgramLogic.EctxLanguage (baseStep_of_primStep_of_baseStep_reducible
-  primStep_reducible_of_baseStep_reducible)
+open Iris.HeapLang (Loc Exp Val State ECtxItem BinOp UnOp Binder)
 open ToVal (ofVal)
-
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] [HeapG PROP Loc (Option Val)]
-variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Exp Val} {E : NSet Nm}
-  {Φ : Val → PROP}
 
 /-! ## Normalising expressions
 

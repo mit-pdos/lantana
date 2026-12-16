@@ -11,11 +11,11 @@ public import NoStepIndex.Model.InvTower.Invariants
 /-! # Native storage of invariants in the tower
 
 A body `P` of rank `r` (`HasRank P r`) is stored under the native label of its own
-representative (`Stored.native`, by `dec_native`), so `inv N P` needs no other premise. That
-handle is the tower's `invP` at the local names of `↑N` (`inv_eq_invP`): it has rank `Rank.succ r`
-(`HasRank.inv`), its floor at `r` is `False` (`floor_inv`) and it does not fit at `r`
-(`not_fits_inv`).  The handle of any label of rank `r` fits at `Rank.succ r` (`fits_invL`), and
-has that rank by instance (`HasRank.invL`). -/
+representative (`Stored.native`, by `ReadsNative.read_repr`), so `inv N P` needs no other
+premise. That handle is the tower's `invP` at the local names of `↑N` (`inv_eq_invP`): it has
+rank `Rank.succ r` (`HasRank.inv`), its floor at `r` is `False` (`floor_inv`) and it does not fit
+at `r` (`not_fits_inv`).  The handle of any label of rank `r` fits at `Rank.succ r`
+(`fits_invL`), and has that rank by instance (`HasRank.invL`). -/
 
 @[expose] public noncomputable section
 
@@ -30,7 +30,7 @@ variable {GF : WorldSig.{u}} [G : InvGS GF]
 `r`. -/
 instance Stored.native {P : IProp GF} {r : GF.I} [HasRank P r] :
     Stored P (⟨r, NativeLabel.encode (repr r P)⟩ : GF.Labels) :=
-  ⟨dec_native HasRank.fits⟩
+  ⟨ReadsNative.read_repr (D := G.interp) HasRank.fits⟩
 
 namespace Mask
 
