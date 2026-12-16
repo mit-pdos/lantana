@@ -69,9 +69,9 @@ variable [CrashRegistryG_gen GS Tag] {S : Spec_gen Expr State Event PROP Tag s} 
 theorem get?_of_own :
     live S γ tags ⊢ own γ k t p -∗ ⌜get? tags k = some t⌝ ∗ live S γ tags ∗ own γ k t p := by
   refine wand_intro (persistent_entails_right ?_)
-  unfold live core own recordAuth
+  unfold live core
   iintro ⟨⟨%l, -, ⟨%js, %M, %C, %⟨-, htags⟩, -, HR, -⟩, -⟩, Ho⟩
-  icases ghost_map_lookup $$ HR Ho with %h
+  icases own_lookup $$ HR Ho with %h
   ipureintro
   rw [← htags, get?_tagsOf, h]
   rfl
@@ -81,10 +81,10 @@ theorem mem_of_kids_thread :
     live S γ tags ⊢ members γ js -∗ kids γ (.thread j) K -∗
       ⌜j ∈ js⌝ ∗ live S γ tags ∗ members γ js ∗ kids γ (.thread j) K := by
   refine wand_intro (wand_intro ((persistent_entails_right ?_).trans (sep_mono_right sep_assoc.1)))
-  unfold live core kids kidsAuth
+  unfold live core
   iintro ⟨⟨⟨%l, -, ⟨%js', %M, %C, %⟨hwf, -⟩, Hm', -, HC, -⟩, -⟩, Hm⟩, Hk⟩
   icases members_agree _ _ _ $$ Hm Hm' with %hjs
-  icases ghost_map_lookup $$ HC Hk with %h
+  icases kids_lookup $$ HC Hk with %h
   ipureintro
   rw [hjs]
   exact hwf.mem_of_thread j K h
@@ -95,10 +95,10 @@ theorem mem_kids_of_own :
     live S γ tags ⊢ own γ k t p -∗ kids γ p K -∗
       ⌜k ∈ K⌝ ∗ live S γ tags ∗ own γ k t p ∗ kids γ p K := by
   refine wand_intro (wand_intro ((persistent_entails_right ?_).trans (sep_mono_right sep_assoc.1)))
-  unfold live core own recordAuth kids kidsAuth
+  unfold live core
   iintro ⟨⟨⟨%l, -, ⟨%js, %M, %C, %⟨hwf, -⟩, -, HR, HC, -⟩, -⟩, Ho⟩, Hk⟩
-  icases ghost_map_lookup $$ HR Ho with %hk
-  icases ghost_map_lookup $$ HC Hk with %hp
+  icases own_lookup $$ HR Ho with %hk
+  icases kids_lookup $$ HC Hk with %hp
   ipureintro
   exact hwf.mem_of_get? hk hp
 
@@ -106,9 +106,9 @@ theorem mem_kids_of_own :
 assignment. -/
 theorem own_discharged_false :
     live S γ tags ⊢ own γ k t p -∗ Obl.discharged k -∗ False := by
-  unfold live core own recordAuth
+  unfold live core
   iintro ⟨%l, -, ⟨%js, %M, %C, -, -, HR, -, -, HA⟩, -⟩ Ho #Hd
-  icases ghost_map_lookup $$ HR Ho with %hk
+  icases own_lookup $$ HR Ho with %hk
   icases BigSepM.bigSepM_lookup (Φ := fun k x => iprop(Obl.assigned k (Qp.half 1) ∗
     Wit.layer k (S.layer x.1))) hk $$ HA with ⟨Oa, -⟩
   iapply Obl.assigned_discharged_false $$ Oa Hd
@@ -130,8 +130,7 @@ theorem promise_create_at (t : Tag) (P Q : PROP) {c : OblId → Lab}
   unfold live core
   iintro ⟨%l, Hl, ⟨%js, %M, %C, %⟨hwf, htags⟩, Hm, HR, HC, HN, HA⟩, HB⟩ Hk
   subst htags
-  unfold kids kidsAuth
-  icases ghost_map_lookup $$ HC Hk with %hp
+  icases kids_lookup $$ HC Hk with %hp
   icases (BigSepM.bigSepM_delete (Φ := fun p K => iprop(Par.kids p K ∗ nodeHandle p)) hp).1 $$ HN
     with ⟨⟨Kp, Hh⟩, HN⟩
   iframe Kp
@@ -154,11 +153,10 @@ theorem promise_create_at (t : Tag) (P Q : PROP) {c : OblId → Lab}
     exact hk
   imod untilIGuarPers_init (N := S.oblN.@k) (G₂ := S.goal t) $$ Oa HG₁ HP with ⟨Oa, #U⟩
   ihave #U := promisePers_intro S k t P Q (hc k) $$ U
-  unfold own recordAuth logAuth
-  imod ghost_map_insert k (t, p) hMk $$ HR with ⟨HR, Ho⟩
-  imod ghost_map_update (K.insert k) $$ HC Hk with ⟨HC, Hk⟩
-  imod ghost_map_insert (Parent.obl k) ∅ hk' $$ HC with ⟨HC, Hkk⟩
-  imod MonoList.auth_own_update_app _ [(k, t)] $$ Hl with ⟨Hl, -⟩
+  imod own_insert k t p hMk $$ HR with ⟨HR, Ho⟩
+  imod kids_update (K.insert k) $$ HC Hk with ⟨HC, Hk⟩
+  imod kids_insert (.obl k) ∅ hk' $$ HC with ⟨HC, Hkk⟩
+  imod logAuth_app [(k, t)] $$ Hl with Hl
   imodintro
   iframe Hk Ho Hkk
   isplitr
@@ -199,10 +197,9 @@ private theorem leaf_acc :
   unfold live core
   iintro ⟨%l, Hl, ⟨%js, %M, %C, %⟨hwf, htags⟩, Hm, HR, HC, HN, HA⟩, HB⟩ Ho Hkk Hk
   subst htags
-  unfold own recordAuth kids kidsAuth
-  icases ghost_map_lookup $$ HR Ho with %hk
-  icases ghost_map_lookup $$ HC Hkk with %hkk
-  icases ghost_map_lookup $$ HC Hk with %hp
+  icases own_lookup $$ HR Ho with %hk
+  icases kids_lookup $$ HC Hkk with %hkk
+  icases kids_lookup $$ HC Hk with %hp
   have hkK : k ∈ K := hwf.mem_of_get? hk hp
   have hpk : p ≠ .obl k := fun h => by
     rw [h, hkk] at hp
@@ -217,9 +214,9 @@ private theorem leaf_acc :
     with ⟨⟨Kp, Hh⟩, HN⟩
   icases (BigSepM.bigSepM_delete (Φ := fun k x => iprop(Obl.assigned k (Qp.half 1) ∗
     Wit.layer k (S.layer x.1))) hk).1 $$ HA with ⟨⟨Oa, -⟩, HA⟩
-  imod ghost_map_delete k (t, p) $$ HR Ho with HR
-  imod ghost_map_delete (Parent.obl k) ∅ $$ HC Hkk with HC
-  imod ghost_map_update (K.erase k) $$ HC Hk with ⟨HC, Hk⟩
+  imod own_delete $$ HR Ho with HR
+  imod kids_delete $$ HC Hkk with HC
+  imod kids_update (K.erase k) $$ HC Hk with ⟨HC, Hk⟩
   imodintro
   iframe %hkK Oa Kp Kk
   iintro Kp
@@ -298,8 +295,7 @@ theorem promise_acc (hN : ↑(S.oblN.@k) ⊆ E) :
   unfold live core promisePers
   iintro ⟨%l, Hl, ⟨%js, %M, %C, %hwf, Hm, HR, HC, HN, HA⟩, HB⟩ Ho #U
   icases U with ⟨%c, %hc, %-, #U⟩
-  unfold own recordAuth
-  icases ghost_map_lookup $$ HR Ho with %hk
+  icases own_lookup $$ HR Ho with %hk
   icases (BigSepM.bigSepM_lookup_acc (Φ := fun k x => iprop(Obl.assigned k (Qp.half 1) ∗
     Wit.layer k (S.layer x.1))) hk).1 $$ HA with ⟨⟨Oa, #W⟩, HA⟩
   imod untilIGuarPers_acc hN $$ U Oa with ⟨Oa, H⟩
@@ -321,19 +317,18 @@ theorem promise_move :
         live S γ tags ∗ own γ k t p₂ ∗ kids γ p₁ (K₁.erase k) ∗ kids γ p₂ (K₂.insert k)) := by
   unfold live core
   iintro ⟨%l, Hl, ⟨%js, %M, %C, %⟨hwf, htags⟩, Hm, HR, HC, HN, HA⟩, HB⟩ Ho Hk₁ Hk₂
-  unfold own recordAuth kids kidsAuth
-  icases ghost_map_lookup $$ HR Ho with %hk
-  icases ghost_map_lookup $$ HC Hk₁ with %h₁
-  icases ghost_map_lookup $$ HC Hk₂ with %h₂
-  icases ghost_map_elem_ne $$ Hk₁ Hk₂ with %hne
+  icases own_lookup $$ HR Ho with %hk
+  icases kids_lookup $$ HC Hk₁ with %h₁
+  icases kids_lookup $$ HC Hk₂ with %h₂
+  icases kids_ne $$ Hk₁ Hk₂ with %hne
   have hkK : k ∈ K₁ := hwf.mem_of_get? hk h₁
   icases bigSepM_insert_acc_2 (Φ := fun p K => iprop(Par.kids p K ∗ nodeHandle p))
     hne h₁ h₂ $$ HN with ⟨⟨Kp₁, Hh₁⟩, ⟨Kp₂, Hh₂⟩, HN⟩
   iframe %hkK Kp₁ Kp₂
   iintro Kp₁ Kp₂
-  imod ghost_map_update (t, p₂) $$ HR Ho with ⟨HR, Ho⟩
-  imod ghost_map_update (K₁.erase k) $$ HC Hk₁ with ⟨HC, Hk₁⟩
-  imod ghost_map_update (K₂.insert k) $$ HC Hk₂ with ⟨HC, Hk₂⟩
+  imod own_update p₂ $$ HR Ho with ⟨HR, Ho⟩
+  imod kids_update (K₁.erase k) $$ HC Hk₁ with ⟨HC, Hk₁⟩
+  imod kids_update (K₂.insert k) $$ HC Hk₂ with ⟨HC, Hk₂⟩
   imodintro
   iframe Ho Hk₁ Hk₂
   iexists l
@@ -365,8 +360,7 @@ theorem member_add :
   subst hjs
   icases get?_eq_none_of_nodes $$ HN Kj with %hj
   imod members_update _ _ (js ++ [j]) $$ Hm Hm' with ⟨Hm, Hm'⟩
-  unfold kids kidsAuth
-  imod ghost_map_insert (Parent.thread j) ∅ hj $$ HC with ⟨HC, Hk⟩
+  imod kids_insert (.thread j) ∅ hj $$ HC with ⟨HC, Hk⟩
   imodintro
   iframe Hk
   isplitr [Hm]
@@ -391,12 +385,11 @@ theorem member_end :
   iintro ⟨%l, Hl, ⟨%js', %M, %C, %⟨hwf, htags⟩, Hm', HR, HC, HN, HA⟩, HB⟩ Hm Hk
   icases members_agree _ _ _ $$ Hm Hm' with %hjs
   subst hjs
-  unfold kids kidsAuth
-  icases ghost_map_lookup $$ HC Hk with %hj
+  icases kids_lookup $$ HC Hk with %hj
   icases (BigSepM.bigSepM_delete (Φ := fun p K => iprop(Par.kids p K ∗ nodeHandle p)) hj).1 $$ HN
     with ⟨⟨Kj, Ha⟩, HN⟩
   imod members_update _ _ (js.filter (· ≠ j)) $$ Hm Hm' with ⟨Hm, Hm'⟩
-  imod ghost_map_delete (Parent.thread j) ∅ $$ HC Hk with HC
+  imod kids_delete $$ HC Hk with HC
   imodintro
   simp only [nodeHandle]
   iframe Ha Kj

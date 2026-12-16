@@ -192,8 +192,6 @@ def kids (γ : Names) (p : Parent) (K : OblIds) : PROP :=
 def kidsAuth (γ : Names) (C : ParentMap OblIds) : PROP :=
   ghost_map_auth γ.kidsName (DFrac.own 1) C
 
-
-
 variable [CrashRegistryG_gen GS Tag]
 
 /-- The record of promise `k`: its tag `t` and its parent `p` (exclusive). -/
@@ -208,8 +206,57 @@ def recordAuth (γ : Names) (R : OblMap (Tag × Parent)) : PROP :=
 def logAuth (γ : Names) (l : List (OblId × Tag)) : PROP :=
   MonoList.auth_own γ.logName (.own 1) l
 
+/-! ### The records against their authoritative maps -/
 
+section RecordRules
+omit [DecGS PROP K]
+variable {γ : Names} {C : ParentMap OblIds} {p p' : Parent} {K K' : OblIds}
+  {R : OblMap (Tag × Parent)} {k : OblId} {t : Tag}
 
+omit [CrashRegistryG_gen GS Tag] in
+theorem kids_lookup : ⊢@{PROP} kidsAuth γ C -∗ kids γ p K -∗ ⌜get? C p = some K⌝ :=
+  ghost_map_lookup
+
+omit [CrashRegistryG_gen GS Tag] in
+theorem kids_ne : ⊢@{PROP} kids γ p K -∗ kids γ p' K' -∗ ⌜p ≠ p'⌝ :=
+  ghost_map_elem_ne _ _ _ _ _ _
+
+omit [CrashRegistryG_gen GS Tag] in
+theorem kids_insert (p : Parent) (K : OblIds) (h : get? C p = none) :
+    ⊢@{PROP} kidsAuth γ C ==∗ kidsAuth γ (insert C p K) ∗ kids γ p K :=
+  ghost_map_insert p K h
+
+omit [CrashRegistryG_gen GS Tag] in
+theorem kids_update (K' : OblIds) :
+    ⊢@{PROP} kidsAuth γ C -∗ kids γ p K ==∗ kidsAuth γ (insert C p K') ∗ kids γ p K' :=
+  ghost_map_update K'
+
+omit [CrashRegistryG_gen GS Tag] in
+theorem kids_delete : ⊢@{PROP} kidsAuth γ C -∗ kids γ p K ==∗ kidsAuth γ (delete C p) :=
+  ghost_map_delete p K
+
+theorem own_lookup : ⊢@{PROP} recordAuth γ R -∗ own γ k t p -∗ ⌜get? R k = some (t, p)⌝ :=
+  ghost_map_lookup
+
+theorem own_insert (k : OblId) (t : Tag) (p : Parent) (h : get? R k = none) :
+    ⊢@{PROP} recordAuth γ R ==∗ recordAuth γ (insert R k (t, p)) ∗ own γ k t p :=
+  ghost_map_insert k (t, p) h
+
+theorem own_update {t' : Tag} (p' : Parent) :
+    ⊢@{PROP} recordAuth γ R -∗ own γ k t p ==∗ recordAuth γ (insert R k (t', p')) ∗ own γ k t' p' :=
+  ghost_map_update (t', p')
+
+theorem own_delete : ⊢@{PROP} recordAuth γ R -∗ own γ k t p ==∗ recordAuth γ (delete R k) :=
+  ghost_map_delete k (t, p)
+
+theorem logAuth_app {l : List (OblId × Tag)} (l' : List (OblId × Tag)) :
+    ⊢@{PROP} logAuth γ l ==∗ logAuth γ (l ++ l') := by
+  unfold logAuth
+  iintro Hl
+  imod MonoList.auth_own_update_app _ l' $$ Hl with ⟨Hl, -⟩
+  iexact Hl
+
+end RecordRules
 
 /-- The persistent part of promise `k` with tag `t`, left formula `P` and right formula `Q`: its
 until at level `s`, read with the tag's readings, in the namespace `S.oblN.@k`, whose content is
@@ -1039,8 +1086,7 @@ theorem kids_lend {p : Parent} {K : OblIds} :
       Par.kids p K ∗ (Par.kids p K -∗ live S γ tags ∗ kids γ p K) := by
   unfold live core
   iintro ⟨%l, Hlog, ⟨%js, %R, %C, %hwf, Hm, HR, HC, HN, HP⟩, HB⟩ Hk
-  unfold kids kidsAuth
-  icases ghost_map_lookup $$ HC Hk with %hK
+  icases kids_lookup $$ HC Hk with %hK
   icases (BigSepM.bigSepM_lookup_acc (Φ := fun p K => iprop(Par.kids p K ∗ nodeHandle p))
     hK).1 $$ HN with ⟨⟨Kp, Hh⟩, HN⟩
   iframe Kp
