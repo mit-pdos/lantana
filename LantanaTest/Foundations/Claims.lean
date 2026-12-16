@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Knowledge.Claims
-public import Lantana.ProgramLogic.Lifting
+public import Lantana.ProgramLogic.PureSteps
 public import Lantana.BaseLogic.Invariants
 
 /-! # Claims over an abstract model, on the side of knowledge
