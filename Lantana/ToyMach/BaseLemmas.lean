@@ -258,7 +258,7 @@ theorem wpPower_coind {A : Type _} {I : A → PROP} {i : ThreadId} :
 interpretation, with a base model update in front of it: the thread's entry comes out of the
 ledger at its bill `B`, the counts `c` of a part `S` of the assumptions come back with the
 grants of the step, and the entry goes back at a bill `B'`; after the step `gh` is usable. -/
-theorem lwp_step_gen_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → PROP}
+theorem lwp_ledger_step_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → PROP}
     (hkeep : KeepsCrashed (Ectx := Unit) i e)
     (hfork : ∀ σ es' e₂ σ₂ efs, primStep (e, σ) es' (e₂, σ₂, efs) → efs = []) :
     billIs i B ⊢
@@ -321,9 +321,9 @@ theorem lwp_step_gen_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → P
   · iapply BigSepL.bigSepL_nil.mpr
     iempintro
 
-/-- The form of `lwp_step_gen_mupd` without the update in front of the step, at the counts `c`
+/-- The form of `lwp_ledger_step_mupd` without the update in front of the step, at the counts `c`
 of the assumptions that thread `i` owns. -/
-theorem lwp_step_gen {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {Φ : Val → PROP}
+theorem lwp_ledger_step {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {Φ : Val → PROP}
     (hkeep : KeepsCrashed (Ectx := Unit) i e)
     (hfork : ∀ σ es' e₂ σ₂ efs, primStep (e, σ) es' (e₂, σ₂, efs) → efs = []) :
     Fair.countsOn (fun f : Idx => f.owner = i) c ⊢ billIs i B -∗
@@ -341,7 +341,7 @@ theorem lwp_step_gen {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {�
               ∃ B', ledgerEntry i e₂ B' ∗ (billIs i B' -∗ lWP⟨gh, gh⟩ e₂ @ i; ⊤ {{ Φ }}))) -∗
       lWP⟨rh, gh⟩ e @ i; ⊤ {{ Φ }} := by
   iintro Hc Hb H
-  iapply lwp_step_gen_mupd hkeep hfork $$ Hb
+  iapply lwp_ledger_step_mupd hkeep hfork $$ Hb
   iintro %tp %σ %es %n %hi %hS Hm Hent
   imod H $$ %tp %σ %es %hi %hS Hm Hent with H
   imodintro
@@ -374,7 +374,7 @@ theorem wpHartAt_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
     eraOver g ⊢@{PROP} ∀ i c B, wpHartAt γs g h i c B m rh gh := by
   iintro #Ho %i %c %B #Hera Hc Hb
   lwp_coind as IH generalizing %c %B with gh'
-  iapply lwp_step_gen_mupd (keepsCrashed_hart i g h m) hart_noFork $$ Hb
+  iapply lwp_ledger_step_mupd (keepsCrashed_hart i g h m) hart_noFork $$ Hb
   iintro %tp %σ %es %n %hi %hS Hm Hent
   icases stateMirrors_eraOver $$ Hm Ho with ⟨%hlt, Hm⟩
   have hl : ¬ σ.Live g := fun hl => Nat.lt_irrefl g (hl.2 ▸ hlt)
@@ -418,8 +418,9 @@ theorem wpHart_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
 
 /-- **A live hart**, at exact counts and the bill `B`: of the steps `HartStep h m σ.m m' μ'`,
 the ledger pays one that lands below (`Prog.Below m' m`) and a store, and the caller pays any
-other with a large unit of each obligation of `B`. -/
-theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat)
+other with a large unit of each obligation of `B`.  The caller is handed the moves `mv` of the
+assumptions at the step, with the credits and the outcomes of the witnesses it gives. -/
+theorem wpHartAt_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId) (c : Idx → Nat)
     (B : OblIds) (m : Prog) :
     (∀ (tp : ThreadPool Expr) (σ : State), ⌜tp[i]? = some (Expr.hart g h m)⌝ -∗ ⌜σ.Live g⌝ -∗
       eraMirror γs σ.m ={⊤,∅}=∗
@@ -436,7 +437,7 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
             wpHartAt γs g h i (fun f => c f + (mv f).grants) B m' gh gh)
     ⊢@{PROP} wpHartAt γs g h i c B m rh gh := by
   iintro H #Hera Hc Hb
-  iapply lwp_step_gen_mupd (keepsCrashed_hart i g h m) hart_noFork $$ Hb
+  iapply lwp_ledger_step_mupd (keepsCrashed_hart i g h m) hart_noFork $$ Hb
   iintro %tp %σ %es %n %hi %hS Hm Hent
   rw [ledgerEntry_hart]
   icases Hent with ⟨HB, HF, Hfair⟩
@@ -591,9 +592,9 @@ theorem wpHartAt_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadId)
     ispecialize Hw $$ %i %_ %∅
     iapply Hw $$ Hera Hc Hb
 
-/-- **A live hart**, the general form: `wpHartAt_lift_gen` at every thread id and every counts, at
-the empty bill, without the counts and the payment. -/
-theorem wpHart_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
+/-- **A live hart**, with the moves of the step: `wpHartAt_lift_moves` at every thread id and
+every counts, at the empty bill, without the counts and the payment. -/
+theorem wpHart_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
     (∀ (i : ThreadId) (tp : ThreadPool Expr) (σ : State), ⌜tp[i]? = some (Expr.hart g h m)⌝ -∗
       ⌜σ.Live g⌝ -∗ eraMirror γs σ.m ={⊤,∅}=∗
       ∀ m' μ', ⌜HartStep h m σ.m m' μ'⌝ ={∅}=∗
@@ -605,7 +606,7 @@ theorem wpHart_lift_gen (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
           |={∅,⊤}=> eraMirror γs μ' ∗ wpHart γs g h m' gh gh))
     ⊢@{PROP} wpHart γs g h m rh gh := by
   iintro H %i %c
-  iapply wpHartAt_lift_gen
+  iapply wpHartAt_lift_moves
   iintro %tp %σ %hi %hl Hμ
   imod H $$ %i %tp %σ %hi %hl Hμ with H
   imodintro
@@ -636,7 +637,7 @@ theorem wpHart_lift (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
       ∀ m' μ', ⌜HartStep h m μ m' μ'⌝ ={∅,⊤}=∗ eraMirror γs μ' ∗ wpHart γs g h m' gh gh)
     ⊢@{PROP} wpHart γs g h m rh gh := by
   iintro H
-  iapply wpHart_lift_gen
+  iapply wpHart_lift_moves
   iintro %i %tp %σ %hi %hl Hμ
   imod H $$ %σ.m Hμ with H
   imodintro
@@ -666,7 +667,7 @@ theorem wpDevAt_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
     eraOver g ⊢@{PROP} ∀ i c B, wpDevAt γs g i c B d rh gh := by
   iintro #Ho %i %c %B #Hera Hc Hb
   lwp_coind as IH generalizing %c %B with gh'
-  iapply lwp_step_gen (keepsCrashed_dev i g d) dev_noFork $$ Hc Hb
+  iapply lwp_ledger_step (keepsCrashed_dev i g d) dev_noFork $$ Hc Hb
   iintro %tp %σ %es %hi %hS Hm Hent
   icases stateMirrors_eraOver $$ Hm Ho with ⟨%hlt, Hm⟩
   have hl : ¬ σ.Live g := fun hl => Nat.lt_irrefl g (hl.2 ▸ hlt)
@@ -704,11 +705,11 @@ theorem wpDev_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
   iintro #Ho %i %c
   iapply wpDevAt_of_eraOver γs g d $$ Ho
 
-/-- **A live device**, at exact counts and the bill `B`: as `wpHartAt_lift_gen`, and the caller is
-also handed half of the events so far `es`, which parse as eras with era `g` open, and half of
+/-- **A live device**, at exact counts and the bill `B`: as `wpHartAt_lift_moves`, and the caller
+is also handed half of the events so far `es`, which parse as eras with era `g` open, and half of
 the bytes the era has emitted, and gives them back with the events of the step appended; it pays
 each step (`d'` is below `d`, or a large unit of each obligation of `B`). -/
-theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
+theorem wpDevAt_lift_moves (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → Nat) (B : OblIds)
     (d : DevProg) :
     (∀ (tp : ThreadPool Expr) (σ : State) (es : List Event),
       ⌜tp[i]? = some (Expr.dev g d)⌝ -∗ ⌜σ.Live g⌝ -∗ ⌜Eras es g true⌝ -∗
@@ -726,7 +727,7 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
             wpDevAt γs g i (fun f => c f + (mv f).grants) B d' gh gh)
     ⊢@{PROP} wpDevAt γs g i c B d rh gh := by
   iintro H #Hera Hc Hb
-  iapply lwp_step_gen (keepsCrashed_dev i g d) dev_noFork $$ Hc Hb
+  iapply lwp_ledger_step (keepsCrashed_dev i g d) dev_noFork $$ Hc Hb
   iintro %tp %σ %es %hi %hS Hm Hent
   by_cases hl : σ.Live g
   · icases stateMirrors_live hl $$ Hera Hm with ⟨Hμ, He, Ho, Hm⟩
@@ -792,9 +793,9 @@ theorem wpDevAt_lift_gen (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx → 
     ispecialize Hw $$ %i %_ %∅
     iapply Hw $$ Hera Hc Hb
 
-/-- **A live device**, the general form: `wpDevAt_lift_gen` at every thread id and every counts,
-at the empty bill, without the counts and the payment. -/
-theorem wpDev_lift_gen (γs : EraNames) (g : Nat) (d : DevProg) :
+/-- **A live device**, with the moves of the step: `wpDevAt_lift_moves` at every thread id and
+every counts, at the empty bill, without the counts and the payment. -/
+theorem wpDev_lift_moves (γs : EraNames) (g : Nat) (d : DevProg) :
     (∀ (i : ThreadId) (tp : ThreadPool Expr) (σ : State) (es : List Event),
       ⌜tp[i]? = some (Expr.dev g d)⌝ -∗ ⌜σ.Live g⌝ -∗ ⌜Eras es g true⌝ -∗
       eraMirror γs σ.m ∗ eventsVar es ∗ outVar γs (openBytes es) ={⊤,∅}=∗
@@ -807,7 +808,7 @@ theorem wpDev_lift_gen (γs : EraNames) (g : Nat) (d : DevProg) :
             outVar γs (openBytes (es ++ es')) ∗ wpDev γs g d' gh gh))
     ⊢@{PROP} wpDev γs g d rh gh := by
   iintro H %i %c
-  iapply wpDevAt_lift_gen
+  iapply wpDevAt_lift_moves
   iintro %tp %σ %es %hi %hl %heras Hμ
   imod H $$ %i %tp %σ %es %hi %hl %heras Hμ with H
   imodintro
@@ -837,7 +838,7 @@ theorem wpDev_lift (γs : EraNames) (g : Nat) (d : DevProg) :
           wpDev γs g d' gh gh)
     ⊢@{PROP} wpDev γs g d rh gh := by
   iintro H
-  iapply wpDev_lift_gen
+  iapply wpDev_lift_moves
   iintro %i %tp %σ %es %hi %hl %heras Hμ
   imod H $$ %σ.m %es %heras Hμ with H
   imodintro

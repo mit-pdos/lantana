@@ -286,16 +286,18 @@ end Bill
 /-! ## Axioms -/
 
 /--
-info: 'Lantana.ToyMach.wpHartAt_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpHartAt_lift_moves' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_lift_gen
+#print axioms wpHartAt_lift_moves
 
 /--
-info: 'Lantana.ToyMach.wpDevAt_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpDevAt_lift_moves' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpDevAt_lift_gen
+#print axioms wpDevAt_lift_moves
 
 /--
 info: 'Lantana.ToyMach.bill_obl_new' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -433,10 +435,10 @@ info: 'Lantana.ToyMach.wpDevAt_pop_acc' depends on axioms: [propext, Classical.c
 #print axioms wpDevAt_pop_acc
 
 /--
-info: 'Lantana.ToyMach.spin_wait_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.spin_wait_exit' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms spin_wait_gen
+#print axioms spin_wait_exit
 
 /--
 info: 'Lantana.ToyMach.ledger_acc' depends on axioms: [propext, Classical.choice, Quot.sound]

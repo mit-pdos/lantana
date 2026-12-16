@@ -117,16 +117,18 @@ end Rules
 /-! ## Axioms -/
 
 /--
-info: 'Lantana.ToyMach.wpHartAt_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpHartAt_lift_moves' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_lift_gen
+#print axioms wpHartAt_lift_moves
 
 /--
-info: 'Lantana.ToyMach.wpDevAt_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpDevAt_lift_moves' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpDevAt_lift_gen
+#print axioms wpDevAt_lift_moves
 
 /--
 info: 'Lantana.ToyMach.wpHartAt_wit_alloc' depends on axioms:

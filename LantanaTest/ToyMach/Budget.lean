@@ -147,7 +147,7 @@ example (N : Namespace) {k : OblId} {ℓ : Layer} :
   iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
-  iapply Budgeted.spin_wait_gen N α rfl $$ Hst Hres Hw Hfu [HU] Hexit
+  iapply Budgeted.spin_wait_exit N α rfl $$ Hst Hres Hw Hfu [HU] Hexit
   iapply (Budget.paid_call _).1 $$ HU
 
 end Rules
@@ -454,11 +454,11 @@ info: 'Lantana.ToyMach.Budgeted.spin_wait_inv' depends on axioms:
 #print axioms Budgeted.spin_wait_inv
 
 /--
-info: 'Lantana.ToyMach.Budgeted.spin_wait_gen' depends on axioms:
+info: 'Lantana.ToyMach.Budgeted.spin_wait_exit' depends on axioms:
   [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Budgeted.spin_wait_gen
+#print axioms Budgeted.spin_wait_exit
 
 /--
 info: 'Lantana.ToyMach.Budgeted.spin_wait' depends on axioms:

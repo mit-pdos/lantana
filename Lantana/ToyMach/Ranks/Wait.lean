@@ -10,7 +10,7 @@ public import Lantana.ToyMach.Ranks.Invariants
 /-! # ToyMach: the secondary's wait for the flag
 
 With the stores of its era frozen at `[0, 1]`, the secondary's loop reaches its exit
-(`spin_wait_inv`, `spin_wait_gen`): each stale load gives a credit to a fairness witness of the
+(`spin_wait_inv`, `spin_wait_exit`): each stale load gives a credit to a fairness witness of the
 visibility of store `1`, whose package pays the three boundaries of the next lap.  `spin_exit` is
 the way from the exit to the halt.  `spin_wait_obl` is the wait at a bill of one obligation, and
 `spin_wait`, `spin_wait_alloc` are the wait at the empty bill.
@@ -165,7 +165,7 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
 
 /-- **The secondary's wait for the flag**, at the bill `B`, with the stores of era `g` frozen at
 `[0, 1]` in an invariant: `spin_wait_inv` from the invariant alone. -/
-theorem spin_wait_gen (N : Namespace) (α : Fuel) (P : OblMap (Layer × Measure))
+theorem spin_wait_exit (N : Namespace) (α : Fuel) (P : OblMap (Layer × Measure))
     {kw : FairWitId} {e : Nat} (he : c (.visible i 1) = e)
     (hP : ([∗map] k ↦ lm ∈ P, (Obl.fuel k lm.1 lm.2 : IProp GF)) ⊢ |==> lapFuels B 3) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗ Fair.wit kw (.visible i 1) e -∗
@@ -185,7 +185,7 @@ theorem spin_wait_gen (N : Namespace) (α : Fuel) (P : OblMap (Layer × Measure)
     iapply storesHalf_snap_prefix _ _ _ $$ Hs Hsl
   iapply spin_wait_inv N _ hI P kw e hP α c he $$ Hsn Hst Hres Hw Hfu Hf Hexit
 
-/-- **The secondary's wait for the flag**, at the empty bill: `spin_wait_gen` with any package,
+/-- **The secondary's wait for the flag**, at the empty bill: `spin_wait_exit` with any package,
 to the halt. -/
 theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {kw : FairWitId}
     {e : Nat} (he : c (.visible i 1) = e) :
@@ -196,7 +196,7 @@ theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {k
     iintro -
     imodintro
     iapply lapFuels_empty
-  iapply spin_wait_gen N α F he hP $$ Hst Hres Hw Hfu []
+  iapply spin_wait_exit N α F he hP $$ Hst Hres Hw Hfu []
   · iapply Obl.fuels_empty
   iintro %c'
   iapply spin_exit $$ Hres []
@@ -227,7 +227,7 @@ theorem spin_wait_obl (N : Namespace) (α : Fuel) {kw : FairWitId} {e : Nat} {k 
       Fair.fuels kw α (lapPackage {k} ℓ 3) -∗ Obl.fuels {k} hartLarge -∗
       (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit) gh gh) -∗
       wpHartAt γs g .secondary i c {k} (code .spin) rh gh :=
-  spin_wait_gen N α _ he ((lapPackage_fuels {k} ℓ 3).trans BIUpdate.intro)
+  spin_wait_exit N α _ he ((lapPackage_fuels {k} ℓ 3).trans BIUpdate.intro)
 
 /-- The secondary's wait from its counts alone, at the empty bill: the witness of `visible i 1`
 is allocated at its count, with an empty package. -/

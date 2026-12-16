@@ -94,7 +94,7 @@ theorem wpHartAt_lift {m : Prog} (hl : ∀ k, m ≠ .load k) (hs : ∀ v k, m �
           eraMirror γs μ' ∗ wpHartAt γs g h i c B m' gh gh) -∗
       wpHartAt γs g h i c B m rh gh := by
   iintro Hpay H
-  iapply wpHartAt_lift_gen
+  iapply wpHartAt_lift_moves
   iintro %tp %σ %hi %_ Hμ
   imod H $$ %σ.m Hμ with H
   imodintro
@@ -252,7 +252,7 @@ theorem wpHartAt_load_wit_acc {k : Nat → Prog} {t e : Nat} {l₀ : List Nat} {
           wpHartAt γs g h i (loadCounts i t' c) B (k v) gh gh) -∗
       wpHartAt γs g h i c B (.load k) rh gh := by
   iintro #Hsn #Hw H
-  iapply wpHartAt_lift_gen
+  iapply wpHartAt_lift_moves
   iintro %tp %σ %hi %hl Hμ
   icases Hμ with ⟨Hs, Hr, Hq⟩
   ihave %hpre := storesHalf_snap_prefix _ _ _ $$ Hs Hsn
@@ -317,7 +317,7 @@ theorem wpHartAt_load_obl_acc {k : Nat → Prog} {R : OblIds} :
         Wit.creds R ={∅,⊤}=∗ wpHartAt γs g h i (loadCounts i t' c) B (k v) gh gh) -∗
       wpHartAt γs g h i c B (.load k) rh gh := by
   iintro HR H
-  iapply wpHartAt_lift_gen
+  iapply wpHartAt_lift_moves
   iintro %tp %σ %hi %hl Hμ
   icases Hμ with ⟨Hs, Hr, Hq⟩
   ihave #Hsn' := storesHalf_snap $$ Hs
@@ -359,7 +359,7 @@ theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
         (storesHalf γs l ={∅,⊤}=∗ wpHartAt γs g h i c B (.store v k) gh gh))) ⊢@{PROP}
       wpHartAt γs g h i c B (.store v k) rh gh := by
   iintro H
-  iapply wpHartAt_lift_gen
+  iapply wpHartAt_lift_moves
   iintro %tp %σ %hi %hl Hμ
   icases Hμ with ⟨Hs, Hr, Hq⟩
   imod H with H
@@ -416,7 +416,7 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
         (Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top gh gh))) -∗
       wpDevAt γs g i c B .top rh gh := by
   iintro #Hw Hf H
-  iapply wpDevAt_lift_gen
+  iapply wpDevAt_lift_moves
   iintro %tp %σ %es %hi %hl %_ ⟨Hμ, He, Ho⟩
   imod H with H
   imodintro
@@ -491,7 +491,7 @@ theorem wpDevAt_pop_acc :
             wpDevAt γs g i c B .top gh gh)) -∗
       wpDevAt γs g i c B .pop rh gh := by
   iintro Hf H
-  iapply wpDevAt_lift_gen
+  iapply wpDevAt_lift_moves
   iintro %tp %σ %es₀ %hi %hl %heras ⟨Hμ, He', Hb'⟩
   icases Hμ with ⟨Hs, Hr, Hq'⟩
   imod H with H
