@@ -70,6 +70,11 @@ import NoStepIndex.Examples.ProgramLogic.Formula.CellList
 import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
 import NoStepIndex.Examples.ProgramLogic.Formula.ExactMasks
 import NoStepIndex.Examples.ProgramLogic.Formula.Ambient
+-- Formula, two libraries of claims: the world of the calls and the stored updates, keys of the two
+-- that mention each other, and the callback at the world of one library and at that of two
+import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
+import NoStepIndex.Examples.ProgramLogic.Formula.Integration
+import NoStepIndex.Examples.ProgramLogic.Formula.MixedLink
 -- Modules: libraries verified apart (contracts, a client, providers, two backends, links), the
 -- library under the queue, and two callbacks registered together
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
