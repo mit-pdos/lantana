@@ -19,11 +19,14 @@ public import LantanaTest.HeapLang.ExamplesTicketLock2
 public import LantanaTest.HeapLang.ExamplesTicketLockMono
 public import LantanaTest.HeapLang.FlagInterface
 public import LantanaTest.HeapLang.QueueClaims
+public import LantanaTest.HeapLang.QueueClient
 public import LantanaTest.HeapLang.QueueClaimsClient
+public import LantanaTest.HeapLang.QueueProviders
 
 /-! The tests of HeapLang: the language (`Language`), its program logic (`Laws`, `Coind`, and at
 a call specification `SpecRules`), its declared fairness assumptions (`FairnessDecl`) and its
 examples (`Examples`, `ExamplesAdequacy`, `ExamplesCoin`, `ExamplesQueue`, `ExamplesTicketLock`,
 `ExamplesTicketLock2`, `ExamplesTicketLockMono`), a client against the specification of `Flag.set`
-(`FlagInterface`), and the task queue with known claims and its reentrant client
-(`QueueClaims`, `QueueClaimsClient`). -/
+(`FlagInterface`), and the task queue with stored claims, its reentrant client at a knowledge
+(`QueueClaims`, `QueueClient`), at what is known (`QueueClaimsClient`) and with providers that
+only submit (`QueueProviders`). -/
