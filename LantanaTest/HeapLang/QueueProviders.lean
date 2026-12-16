@@ -15,9 +15,9 @@ queue's family is that of the captures of its provider, which runs by the provid
 coinduction (`decrReentrant_spec`, `main_spec`, `adequacy`, `safety_adequacy`,
 `liveness_safety`). Two independent providers on one queue: the reentrant task and a task that
 submits it (`submitDecr`, `submitClaim`), which knows of the first only that its captures are in
-the family (`submitClaim_lwp`); their sum (`linkedClaim`) runs (`runs_linked`, by
-`QueueClaims.runs_or`), and both submit into it (`isTask_linked_decrReentrant`,
-`isTask_linked_submitDecr`). -/
+the family (`submitClaim_lwp`); their sum (`linkedClaim`) runs (`runs_linkedClaim`, by
+`QueueClaims.runs_or`), and both submit into it (`isTask_linkedClaim_decrReentrant`,
+`isTask_linkedClaim_submitDecr`). -/
 
 @[expose] public noncomputable section
 
@@ -238,19 +238,19 @@ theorem submitClaim_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢
 abbrev linkedClaim (c : QueueKey) : IProp GF := iprop(decrClaim c ∨ submitClaim c)
 
 /-- **The linked queue runs**, by the body proofs of its two providers. -/
-theorem runs_linked (q : Val) (γ : QueueName) (ℓ : Layer) :
+theorem runs_linkedClaim (q : Val) (γ : QueueName) (ℓ : Layer) :
     Runs (taskRank GF) (taskFamily linkedClaim q ℓ) q γ ℓ :=
   runs_or _ decrClaim submitClaim (fun G hG _ => decrClaim_lwp G hG)
     (fun G hG _ => submitClaim_lwp G hG) q γ ℓ
 
 /-- **Submission** of the reentrant task into the linked queue, from its resource. -/
-theorem isTask_linked_decrReentrant (q : Val) (z : Loc) (k : OblId) (n : Int) :
+theorem isTask_linkedClaim_decrReentrant (q : Val) (z : Loc) (k : OblId) (n : Int) :
     decrRes k z n ⊢
       Task.isTask (taskRank GF) (taskFamily linkedClaim q ℓq) ℓq decrReentrant (vArg q z n) {k} :=
   isTask_decrReentrant _ (fun _ => or_intro_l) q z k n
 
 /-- **Submission** of the submitter into the linked queue, from its resource. -/
-theorem isTask_linked_submitDecr (q : Val) (z : Loc) (k : OblId) (n : Int) :
+theorem isTask_linkedClaim_submitDecr (q : Val) (z : Loc) (k : OblId) (n : Int) :
     Obl.fuel k ℓf 1 ∗ decrRes k z n ⊢
       Task.isTask (taskRank GF) (taskFamily linkedClaim q ℓq) ℓq submitDecr (vArg q z n) {k} :=
   isTask_submitDecr _ (fun _ => or_intro_r) q z k n

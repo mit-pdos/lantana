@@ -63,10 +63,6 @@ def decrClaim (c : QueueKey) : IProp GF :=
   iprop(∃ (z : Loc) (k : OblId) (n : Int), ⌜c = decrKey (GF := GF) c.q z k n c.x⌝ ∗
     decrRes k z n)
 
-theorem fitsAll_decrClaim : FitsAll (taskRank GF) (decrClaim (GF := GF)) := fun _ => by
-  unfold decrClaim
-  exact HasRank.fits
-
 /-- **Submission of the task** at `n` into the family of every knowledge `G` that holds the
 claims of the tasks, from its resource alone. -/
 theorem isTask_decrReentrant (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c) (q : Val)
@@ -191,6 +187,9 @@ theorem decrClaim_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G
 
 end Task
 
+/-! ## The client at a knowledge
+
+A knowledge `K` that holds the claims of the tasks (`hK`) and whose claims run (`hrun`). -/
 
 section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
@@ -539,7 +538,10 @@ theorem guar_mainRes (i : ThreadId) (μ : Measure) :
 
 end Guarantee
 
-/-! ## Adequacy -/
+/-! ## Adequacy
+
+The knowledge is given at every instance of the closed world: the adequacy theorems choose the
+instances. -/
 
 section Adequacy
 variable

@@ -30,7 +30,7 @@ open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN 
   ℓq_cond one_le_ℓf one_le_ℓf_succ taskRank decrRes mainPost rMain rQueue gMain
   gMain_external_subset tp0 σ0)
 open LantanaTest.HeapLang.QueueClaims
-open LantanaTest.HeapLang.QueueClient (decrClaim fitsAll_decrClaim decrClaim_lwp)
+open LantanaTest.HeapLang.QueueClient (decrClaim decrClaim_lwp)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 
 /-! ## The task -/
@@ -38,6 +38,10 @@ open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 section Task
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx] [TicketLockG GF] [QueueG GF]
+
+theorem fitsAll_decrClaim : FitsAll (taskRank GF) (decrClaim (GF := GF)) := fun _ => by
+  unfold decrClaim
+  exact HasRank.fits
 
 /-- **The claims of the tasks are valid** at every knowledge that holds them: their body is a
 plain `lWP` (`decrClaim_lwp`). -/
