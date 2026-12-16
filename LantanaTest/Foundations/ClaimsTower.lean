@@ -60,7 +60,7 @@ include hkeep hng in
 /-- **The claim is known at the rank** `Rank.succ r` from the handle of the invariant, which fits
 there. -/
 theorem tower_knownAt :
-    Mask.invL N ((GF).label r n₀) ⊢ (loopWorld r ς loop hloop).known s ∅ () :=
+    invL N ((GF).label r n₀) ⊢ (loopWorld r ς loop hloop).known s ∅ () :=
   lwp.WorldClaims.known_intro HasRank.fits fun G _ =>
     loop_valid _ _ (fun G => floor (Rank.succ r) iprop(□ G ()))
       ((loopWorld r ς loop hloop).dec_label · r n₀)

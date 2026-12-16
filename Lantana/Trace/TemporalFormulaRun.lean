@@ -160,7 +160,7 @@ theorem cert_of_entry (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
       iintro ⟨%c, #Hinv, #HG⟩ ⟨HI, MI, HR⟩
       haveI : Stored (DecGS.dec (PROP := PROP) c) c := ⟨rfl⟩
       ihave #Hinv : inv N (DecGS.dec (PROP := PROP) c) $$ []
-      · unfold Mask.inv
+      · unfold inv
         iexact Hinv
       imod inv_acc (E := ⊤) CoPset.subseteq_top $$ Hinv with ⟨HP, Hclose⟩
       ihave ⟨#Hrec, HI, MI, HP⟩ := guarAt_elim_keep s' (DecGS.dec c) G h n σ tp g v Ω W FW

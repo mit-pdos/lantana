@@ -66,7 +66,7 @@ instance Obl.inv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
 theorem Obl.fits_inv [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
     {c : GF.Labels} [Stored (Obl.content k P R) c] :
     Fits (Rank.succ c.1) (Obl.inv N k P R) := by
-  unfold Obl.inv Model.OPreds.oblInv Model.OSat.oinv Mask.inv
+  unfold Obl.inv Model.OPreds.oblInv Model.OSat.oinv Lantana.inv
   exact Fits.sep (HasRank.fits_of_le (Rank.zero_le _)) (fits_invL N c)
 
 instance Wit.layer_hasRank (k : OblId) (ℓ : Layer) :

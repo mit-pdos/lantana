@@ -6,7 +6,7 @@ module
 
 public import Lantana.ProgramLogic.Knowledge.Claims
 public import Lantana.ProgramLogic.Lifting
-public import Lantana.BaseLogic.Mask.Invariants
+public import Lantana.BaseLogic.Invariants
 
 /-! # Claims over an abstract model, on the side of knowledge
 
@@ -78,10 +78,10 @@ include hdec hcontent hkeep hng in
 a round opens the invariant, reads the claim at the knowledge, closes the invariant and runs the
 claim as a call of the runs of the knowledge. -/
 theorem loop_valid (G : Unit → PROP) :
-    Mask.invL N code ⊢ (loopClaims dec ς loop hloop).valid s ∅ G () := by
+    invL N code ⊢ (loopClaims dec ς loop hloop).valid s ∅ G () := by
   letI D := dec G
   haveI hS : Stored (content G) code := ⟨hdec G⟩
-  rw [show Mask.invL N code = Mask.inv N (content G) from rfl]
+  rw [show invL N code = Lantana.inv N (content G) from rfl]
   unfold lwp.Claims.valid
   iintro #Hinv %i ⟨Hς, Hc⟩
   iapply lwp_pure_step_simple (ς := ς) (φ := True) (e₂ := loop) 1 (by omega) ∅ ∅ trivial
@@ -96,7 +96,7 @@ theorem loop_valid (G : Unit → PROP) :
   · iapply Wit.layers_empty
   iintro Hς Hc -
   iapply fupd_mupd
-  imod Mask.inv_acc CoPset.subseteq_top $$ Hinv with ⟨#HC, Hclose⟩
+  imod Lantana.inv_acc CoPset.subseteq_top $$ Hinv with ⟨#HC, Hclose⟩
   imod Hclose $$ [] with -
   · iexact HC
   imodintro
@@ -115,13 +115,13 @@ theorem loop_valid (G : Unit → PROP) :
 include hdec hcontent hkeep hng in
 /-- **A knowledge that is consistent**: the one that holds the handle of the invariant. -/
 theorem loop_consistent :
-    (loopClaims dec ς loop hloop).Consistent s ∅ fun _ => Mask.invL N code :=
+    (loopClaims dec ς loop hloop).Consistent s ∅ fun _ => invL N code :=
   fun _ => loop_valid dec code content hdec hcontent ς loop hloop hkeep hng N _
 
 include hdec hcontent hkeep hng in
 /-- **The claim is known** from the handle of the invariant. -/
 theorem loop_known :
-    Mask.invL N code ⊢ (loopClaims dec ς loop hloop).known s ∅ () :=
+    invL N code ⊢ (loopClaims dec ς loop hloop).known s ∅ () :=
   lwp.Claims.known_intro fun G _ =>
     loop_valid dec code content hdec hcontent ς loop hloop hkeep hng N G
 
@@ -132,15 +132,15 @@ include hdec in
 is stored by the content of the invariant at `G`: a thread allocates the invariant, closes it
 with the claim, and runs the loop by the plain judgment, at the decoder at `G`. -/
 theorem loop_lwp_of (G : Unit → PROP) (hG : (loopClaims dec ς loop hloop).Consistent s ∅ G)
-    (hknow : Mask.invL N code ⊢ G ()) (hstore : □ G () ⊢ content G) (i : ThreadId) :
+    (hknow : invL N code ⊢ G ()) (hstore : □ G () ⊢ content G) (i : ThreadId) :
     letI := dec G
     ς i loop ∗ thCarriers i ∅ ⊢ lWP loop @ s; i; ⊤ {{ (fun _ => iprop(True)) }} := by
   letI D := dec G
   haveI hS : Stored (content G) code := ⟨hdec G⟩
   iintro H
   iapply fupd_lwp
-  imod Mask.inv_alloc_open N ⊤ (content G) CoPset.subseteq_top with ⟨#Hinv, Hclose⟩
-  ihave #HK := (intuitionistically_mono (P := Mask.inv N (content G)) hknow) $$ Hinv
+  imod Lantana.inv_alloc_open N ⊤ (content G) CoPset.subseteq_top with ⟨#Hinv, Hclose⟩
+  ihave #HK := (intuitionistically_mono (P := Lantana.inv N (content G)) hknow) $$ Hinv
   imod Hclose $$ [] with -
   · iapply hstore
     imodintro
@@ -203,8 +203,8 @@ include hdec hcontent hkeep hng in
 /-- **Coinduction along a map of claims**: the handles of the invariants of the namespaces `N` and
 `N'`, mapped to the one claim of the loop, give it together. -/
 theorem loop_known_map (N' : Namespace) (b : Bool) :
-    Mask.invL (if b then N else N') code ⊢ (loopClaims dec ς loop hloop).known s ∅ () :=
-  lwp.Claims.known_coind_map (X := fun b => Mask.invL (if b then N else N') code)
+    invL (if b then N else N') code ⊢ (loopClaims dec ς loop hloop).known s ∅ () :=
+  lwp.Claims.known_coind_map (X := fun b => invL (if b then N else N') code)
     (fun _ : Bool => ()) (fun G _ _ _ =>
       loop_valid dec code content hdec hcontent ς loop hloop hkeep hng _ G) b
 

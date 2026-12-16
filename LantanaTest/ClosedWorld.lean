@@ -130,13 +130,13 @@ variable {GS : GSig.{1}} {Expr Val : Type} [Iris.ProgramLogic.ToVal Expr Val] {S
   [HasRank P r]
 
 /-- A native invariant is at the label of the native code of its body. -/
-example : inv N P = Mask.invL N
+example : inv N P = invL N
     ((WorldSig.formulas GS Expr Val S).label r (Encoded.native (L := L) P HasRank.fits).form) :=
   rfl
 
 /-- So it is the handle of that code (`Encoded.native_handle`). -/
 example : inv N P = (Encoded.native (L := L) P HasRank.fits).handle (Mask.localNames ↑N) :=
-  Mask.inv_eq_invP
+  inv_eq_invP
 
 end Formulas
 

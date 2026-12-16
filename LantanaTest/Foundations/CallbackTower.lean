@@ -89,8 +89,8 @@ theorem main_live (N : Namespace) (k : Int) (i : ThreadId) :
 /-- **Stored natively, beside the cells.** At the invariant state of the world, an invariant
 stored natively (`Stored.native`, by its rank) holds the handle of a cell. -/
 theorem handle_inv_alloc (N N' : Namespace) (l : Loc) (E : CoPset) :
-    (Mask.invL N (lab l) : IProp cbW) ⊢
-      |={E}=> Lantana.inv N' (Mask.invL N (lab l) : IProp cbW) := by
+    (invL N (lab l) : IProp cbW) ⊢
+      |={E}=> Lantana.inv N' (invL N (lab l) : IProp cbW) := by
   iintro #H
   iapply Lantana.inv_alloc N' E _ $$ H
 

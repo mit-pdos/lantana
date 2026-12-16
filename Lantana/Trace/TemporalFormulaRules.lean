@@ -104,7 +104,7 @@ theorem alwaysIGuarAt_register {s : Lv} {c : K} [Stored P c]
     simp only [regEntryInterp]
     iexists c
     rw [Stored.dec_eq (P := P)]
-    unfold Mask.inv
+    unfold inv
     isplitl []
     · iexact Hinv
     · iexact HG
@@ -136,7 +136,7 @@ theorem alwaysIGuarAt_alloc {s : Lv} {c : K} [Stored P c]
     simp only [regEntryInterp]
     iexists c
     rw [Stored.dec_eq (P := P)]
-    unfold Mask.inv
+    unfold inv
     isplitl []
     · iexact Hinv
     · iexact HG

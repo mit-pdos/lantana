@@ -13,9 +13,7 @@ public import Lantana.BaseLogic.Ghost.Lib.MonoNat
 public import Lantana.BaseLogic.Ghost.Lib.MonoZ
 public import Lantana.BaseLogic.Ghost.Lib.MonoList
 public import Lantana.BaseLogic.Ghost.Lib.GenHeap
-public import Lantana.BaseLogic.Mask.CoPset
-public import Lantana.BaseLogic.Mask.FUpd
-public import Lantana.BaseLogic.Mask.Invariants
+public import Lantana.BaseLogic.CoPset
 public import Lantana.BaseLogic.FUpd
 public import Lantana.BaseLogic.Invariants
 public import Lantana.BaseLogic.CInvariants
