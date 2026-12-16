@@ -374,7 +374,7 @@ I would try C with D on the toy kernel before deciding. The primary's 21 straigh
 instructions and the secondary's spin are a fair test: the first needs the rank, the second a
 class unit inside a wait package. The trial would show what the step rules must carry.
 
-`docs/fuel-clocks.md` takes C with D further. It separates the layers of waits from the depth of
+`docs/history/lantana/fuel-clocks.md` takes C with D further. It separates the layers of waits from the depth of
 calls, gives one interface for calls, loops and waits, and ports the running example to it.
 
 ## What was not checked
@@ -389,7 +389,7 @@ rules that would use them are not written.
 The liveness plan puts a per-computation obligation `k_run` at layer 0, with the process promises
 below it (`R4-integration.md`, section 4). A carrier at layer 0 cannot hold class units of a
 higher layer. Under that design only the `ℵ` variant applies to it, and that variant does not pay
-for waits. I did not work out how the plan's waits would be paid. `docs/fuel-clocks.md` answers
+for waits. I did not work out how the plan's waits would be paid. `docs/history/lantana/fuel-clocks.md` answers
 this with wait levels. The lowest obligations sit at layer `2`, the accounts they pay sit at
 layer `1`, and the units of all depths are measures at that one layer.
 

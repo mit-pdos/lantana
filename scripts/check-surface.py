@@ -6,7 +6,8 @@
 The library is stated over an interface with five indices (the propositions PROP, a ghost
 signature, the names and the labels of the registry, the levels); a user states and proves at one
 world GF : WorldSig, with the classes at a world (`HeapGS GF`, `ModelGS Idx GF`, …) and the
-entry points at a world (`lwp_adequacy_safety (GF := W)`).  See docs/port-redesign.md, R8 and §7.
+entry points at a world (`lwp_adequacy_safety (GF := W)`), as the section "Writing a development
+at one world" of README.md describes.
 
 The user's side is Lantana/HeapLang/Examples/, Lantana/Budget/HeapLang/Examples/, the verified
 system of ToyMach (Lantana/ToyMach/Ranks/ but its forms at a world, AtWorld.lean, and

@@ -4,7 +4,7 @@
 #
 # Profile the elaboration of the library, module by module, and print a Markdown report: totals,
 # time per layer, the critical path through the import graph, the slowest modules and the slowest
-# declarations (docs/performance.md explains the method and the numbers).
+# declarations.
 #
 # Each module of Lantana/ (and the root module Lantana) is elaborated alone with
 # `lake env lean -Dtrace.profiler=true` against the built .olean files of its imports, so run

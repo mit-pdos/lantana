@@ -1,7 +1,7 @@
 # Redesign of the port on the redesigned prototype
 
 This note is the design and the plan of the second redesign of Lantana's port without step
-indexing (`docs/port-without-step-indexing.md` describes the port before it). The port was built
+indexing (`docs/history/lantana/port-without-step-indexing.md` describes the port before it). The port was built
 on a fork of the first prototype. The prototype has since been redesigned twice on
 `agent/no-step-index-theory` (`docs/two-foundations.md`, `docs/consistent-knowledge.md`,
 `no-step-index/README.md`): its model is a tower of worlds over any ghost state, and it has a

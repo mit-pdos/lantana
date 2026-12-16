@@ -33,7 +33,7 @@ Each row is a rule or a wrapper of the port. The third column names what it woul
 | `primary_spec`, `secondary_spec` (`Ranks/Harts.lean:71`, `:223`) | a hart under its promise, from the fork | the statements of `primary_promise` and `secondary_promise`, in the fuel that they ask (`toy/MachToy/PrimaryPromise.lean:86`, `toy/MachToy/SecondaryPromise.lean:460`) |
 | `Budgeted.wpDevAt_top_wit_acc`, `wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd` (`Rules.lean:121`, `:140`, `:154`) | a step of the device that does not land below takes `Budget.paid B L .large` | the payment `Obl.fuels B ℵ` of `ledgerEntry_dev_large` and `ledgerEntry_dev_step` (`toy/MachCSL/Ledger.lean:748`, `:762`) |
 | `power_spec`, `toy_start`, `toy_theorem`, `toy_theorem_of_strongFair`, `toy_corollary` (`Ranks/Programs.lean:34`, `:139`, `Ranks/Liveness.lean:27`, `:43`, `:53`) | the power thread, the start and the theorem again, from the threads with units | nothing: `toyTheorem_of_bootHook` takes the boot hook as a hypothesis, so `toy_theorem_closed` follows again from a hook with units (`toy/MachToy/Theorem.lean:193`, `toy/MachToy/TheoremClosed.lean:32`) |
-| `dev_top_wit`, `dev_loop`, `dev_spec_era`, `deviceDepth` (`Ranks/Device.lean:44`, `:78`, `:218`, `:34`) | the device's wait at its loop head, and its standing promise renewed with a unit at each pop | none today: a device of MachCSL holds no promise (`docs/budget-questions.md`, question 21) |
+| `dev_top_wit`, `dev_loop`, `dev_spec_era`, `deviceDepth` (`Ranks/Device.lean:44`, `:78`, `:218`, `:34`) | the device's wait at its loop head, and its standing promise renewed with a unit at each pop | none today: a device of MachCSL holds no promise (`docs/history/lantana/budget-questions.md`, question 21) |
 
 ToyMach's own files have MachCSL's fuel of a lap as well: `lapFuels`, `lapMeasure` and
 `lapPackage` with their lemmas (`Lantana/ToyMach/RulesAt.lean:779`). They have no
@@ -76,7 +76,7 @@ the case of `docs/budget.md`, §8, "When the bill changes"; neither is tried on 
 
 ## 3. What fought the port
 
-These are in `docs/budget-questions.md`, questions 22 to 27, with what the port does meanwhile.
+These are in `docs/history/lantana/budget-questions.md`, questions 22 to 27, with what the port does meanwhile.
 
 - A rule that gives its payment back cannot say so with `Budget.paid`, since raw fuel forgets
   its layer (question 22).

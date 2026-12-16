@@ -61,7 +61,7 @@ the guarantee at `s` of its left side; a record entry holds the record itself (�
 logic threads this state, so registering an entry is a ghost update (`reg_register`; the class
 `TemporalRegister_gen`, at a world `TemporalRegister`, is a temporal layer that registers).
 The registry state is never the body of an invariant, so nothing it holds needs a rank
-(`docs/port-redesign.md`, R4).
+(`docs/history/lantana/port-redesign.md`, R4).
 
 The formulas are stated at an explicit level `s`, over a content stored under a label:
 
@@ -299,8 +299,9 @@ formula (`guar_alwaysIGuar`, `guar_alwaysI_valid`, …).  The classes `GuarOfAt 
 `IntoGuarAt s P G` (`Lantana/Trace/GuaranteeInfer.lean`) infer the guarantee at the level `s`
 from the shape of `P`; the instances of the formulas, in
 `Lantana/Trace/Ranks/GuaranteeInfer.lean`, take the rank comparisons as `RankLe` side conditions
-(`docs/port-without-step-indexing.md`, §4).  A formula has the rank one above its content, so
-`Rank.lt_succ _` discharges the rank premise: `guar_alwaysI_valid (Rank.lt_succ _)`.
+(`docs/history/lantana/port-without-step-indexing.md`, §4).  A formula has the rank one above
+its content, so `Rank.lt_succ _` discharges the rank premise:
+`guar_alwaysI_valid (Rank.lt_succ _)`.
 
 ## 4. The rules of the formulas, and discharging untils
 
@@ -473,9 +474,9 @@ The tower's theorems take the world `GF` and the instances at its first-order gh
 (`[TemporalGpreS_gen Idx Expr State Event GF.I GF.G]`, a premise over
 `∀ [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G]`); the classes at a world
 (`TemporalGpreS Idx Expr State Event GF`, `ModelGS Idx GF`, `TemporalGS Expr State Event GF`,
-`docs/port-redesign.md`, §7.1) are abbreviations of these, so a user's instances apply.  The
-safety theorems of the common part, which take `PROP`, are named with the suffix `_gen`
-(`lwp_adequacy_safety_gen`, `lwp_adequacy_safety_si_late_gen`,
+`docs/history/lantana/port-redesign.md`, §7.1) are abbreviations of these, so a user's
+instances apply.  The safety theorems of the common part, which take `PROP`, are named with the
+suffix `_gen` (`lwp_adequacy_safety_gen`, `lwp_adequacy_safety_si_late_gen`,
 `lwp_adequacy_safety_dec_late_gen`); their forms at a world have the plain names
 (`Lantana/Trace/Ranks/AtWorld.lean`): `lwp_adequacy_safety` and `lwp_adequacy_safety_si_late`
 with `{GF : WorldSig} [InvGS GF]`, `[TemporalGpreS Idx Expr State Event GF]` and a premise over

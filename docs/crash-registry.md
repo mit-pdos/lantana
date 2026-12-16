@@ -6,9 +6,9 @@ needs to discharge every pending obligation of the group, and it gives each memb
 rules to make and discharge its own obligations through that place.  Its guarantee yields the
 response properties of the group in the form "whenever triggered, eventually the goal or the
 crash".  The library is `Lantana/Trace/CrashRegistry/`, stated over the common interface of the
-port's logic (`docs/port-redesign.md`, §3.1); its forms at the ranks of the tower are in
-`Lantana/Trace/Ranks/CrashRegistry/`.  The tests are in `LantanaTest/CrashRegistry/` and
-`LantanaTest/CrashGroup/`.
+port's logic (`docs/history/lantana/port-redesign.md`, §3.1); its forms at the ranks of the
+tower are in `Lantana/Trace/Ranks/CrashRegistry/`.  The tests are in
+`LantanaTest/CrashRegistry/` and `LantanaTest/CrashGroup/`.
 
 Why a library.  A step that crashes a thread must hand in the thread's node, with no child
 left (`docs/activity.md`, §3).  So the crashing thread must discharge, in its own step, the

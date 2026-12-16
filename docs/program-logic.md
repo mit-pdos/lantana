@@ -44,7 +44,7 @@ expression is crashed in a state, which is never the case for a value.
 `NotStuck`, nothing for `MaybeStuck`.  Iris-Lean has only the identity as a `Language.Context`;
 Lantana adds the composition of two contexts (`Language.Context.comp`) and, for an `EvContext`,
 the empty and the composed contexts (`fillEmpty`, `fillComp`), which `lwp_bind` needs; they are
-proposed for Iris-Lean in `docs/iris-lean-proposal.md`, §7.  Last,
+proposed for Iris-Lean in `docs/history/lantana/iris-lean-proposal.md`, §7.  Last,
 `EctxItemLanguage.fill_ctx_step_inj`: an expression that can step determines the context around
 it, which HeapLang uses to recover the context of a thread (§4).
 

@@ -7,7 +7,7 @@ self-reference. No resource hierarchy.*
 
 A proposal; nothing here is implemented. It was written on 2026-12-12 against the prototype on
 `agent/no-step-index-theory` at `374ca94` and Lantana on the stratified model on
-`agent/no-step-index-port` at `cce96b1`. The plan is `docs/knowledge-only-plan.md`.
+`agent/no-step-index-port` at `cce96b1`. The plan is `docs/history/lantana/knowledge-only-plan.md`.
 
 Statements about existing code cite Lean names read at those two commits. The counts of files
 and lines come from four read-only surveys of the two branches made for this proposal. The
@@ -15,7 +15,7 @@ surveys classified files from their imports, definitions and statements, not fro
 A statement about the new version is a design, and where nothing equivalent has been checked in
 Lean it is marked **[design]**.
 
-The six Lean files that `docs/resource-stratification-and-knowledge.md` cites
+The six Lean files that `docs/history/lantana/resource-stratification-and-knowledge.md` cites
 (`FlatRegistry.lean`, `FlatExchange.lean`, `FlatLimit.lean`, `NativeTaskLimit.lean`,
 `RankSeparation.lean`, `SavedLiar.lean`) are in no branch of this repository. This proposal
 relies on what that note says about them (§8, decision 6).
@@ -65,7 +65,7 @@ drops the first, to find how far the second goes alone.
 
 ## 1. What this version is for
 
-`docs/resource-stratification-and-knowledge.md` separates two questions that the tower answered
+`docs/history/lantana/resource-stratification-and-knowledge.md` separates two questions that the tower answered
 together.
 
 - *Where does a stored assertion live?* Stratification answers it. An assertion that observes
@@ -363,7 +363,7 @@ stored guarantee of Lantana needs them (§5.3).
 
 ### 3.4 Stored code is a claim
 
-`docs/ghost-state-review-guide.md` §7 proves `exchange ℓ = rec self _ := (xchg(ℓ, self)) ()` on
+`docs/history/lantana/ghost-state-review-guide.md` §7 proves `exchange ℓ = rec self _ := (xchg(ℓ, self)) ()` on
 the tower with a floor in the decoder. On the flat world the decoder is
 `d_G (cell ℓ) = ∃ t, ℓ ↦ t ∗ □ G t`, and the proof is the same without the lines that produce
 and eliminate the floor (`FlatExchange.lean` of the note; `StoredTaskFlat.lean` in the
@@ -513,7 +513,7 @@ and under A a task that captures a flag's handle must pass it as a precondition 
 direct translation and the real test of the measure regime. The pilot tries B first.
 
 The port's own design was piloted on an abstract system before it was built into Lantana
-(`NoStepIndex/Pilot/`, seven files at `7ac9ebc^`; `docs/trace-without-step-indexing.md`). The
+(`NoStepIndex/Pilot/`, seven files at `7ac9ebc^`; `docs/history/lantana/trace-without-step-indexing.md`). The
 plan repeats that pilot on the flat core and treats its result as a decision point.
 
 ### 5.4 The judgment and stored code

@@ -9,7 +9,7 @@ items are independent; (1)–(3) and (6) are mechanical, (4) is the substantial 
 ten-line change that made Lantana's build a quarter faster.
 
 The note is about the step-indexed development. Lantana's logic is now the one without
-step-indexing (`docs/port-without-step-indexing.md`), which has no later credits and no
+step-indexing (`docs/history/lantana/port-without-step-indexing.md`), which has no later credits and no
 relational update, so the files of later credits, of the relational update and of
 satisfiability that items (1) and (4) name are not in the development.
 
@@ -92,7 +92,7 @@ satisfiability that items (1) and (4) name are not in the development.
   proof, and the proofs of a module are elaborated one after another instead of in parallel
   (`Elab.async`). Lantana had a copy of this attribute for its own Rocq names; switching the
   copy to `findAsync?` cut a full rebuild of Lantana from 66–67 s to about 49 s
-  (`LEAN_NUM_THREADS=6`, two alternating runs each; `docs/performance.md`), with the same
+  (`LEAN_NUM_THREADS=6`, two alternating runs each; `docs/history/lantana/performance.md`), with the same
   aliases.
 - **Proposal:** read the kind and the signature without waiting for the value:
   ```lean

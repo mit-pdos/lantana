@@ -9,12 +9,12 @@ the state in which the three ranges end.
 
 The remarks describe the files as they are in the development, the port of Lantana to the logic
 without step-indexing of `no-step-index/` (`no-step-index/README.md`,
-`docs/port-without-step-indexing.md`): invariants have no later modality, and `lWP` is a greatest
+`docs/history/lantana/port-without-step-indexing.md`): invariants have no later modality, and `lWP` is a greatest
 fixpoint with coinduction hypotheses. The logic is an interface with two models, the tower of
 resource worlds indexed by ranks and the flat model, and the library keeps the two foundations of
 `no-step-index/` apart: a module under a directory `Ranks/` uses the ranks of the tower, one under
 `Knowledge/` consistent knowledge, one under `Combined/` both, and every other module neither
-(`docs/port-redesign.md`, §3; `scripts/check-foundations.py`). The row of a file that the
+(`docs/history/lantana/port-redesign.md`, §3; `scripts/check-foundations.py`). The row of a file that the
 development does not have says so. The tables also list the files of the development that no range
 changed, so that the table of a section covers its directory.
 
@@ -137,7 +137,7 @@ emit events and fairness assumptions that a language declares. Its themes:
 
 The branch asks how a specification should state its fuel, and builds the answer:
 
-- A study with measurements and prototypes: `docs/fuel-modularity.md`, `docs/fuel-clocks.md` and
+- A study with measurements and prototypes: `docs/history/lantana/fuel-modularity.md`, `docs/history/lantana/fuel-clocks.md` and
   `scripts/fuel-study/` (sections 19 and 20).
 - The budget core: a specification asks one unit of a depth at a layer, and names no measure
   (section 14).
@@ -146,7 +146,7 @@ The branch asks how a specification should state its fuel, and builds the answer
   entry in the ledger also pays a blocked store, and the device's entry holds fuel (the `fuel-study`
   column of section 13). Four lifting lemmas take a model update in front of the step (section 9).
 - The ToyMach part and the port of the toy's theorem (section 16).
-- The documents `docs/budget.md`, `docs/budget-questions.md` and `docs/budget-machcsl.md`.
+- The documents `docs/budget.md`, `docs/history/lantana/budget-questions.md` and `docs/history/lantana/budget-machcsl.md`.
 
 ### The cleanup
 
@@ -209,7 +209,7 @@ decreasing order of what a mistake would cost.
    - The new rules of `Lantana/Trace/TemporalFormulaRules.lean`, and `Lantana/Trace/CrashRegistry/`.
    - The forms at a world, with which the examples, the tests and ToyMach's verified system are
      stated: the five modules `AtWorld.lean` of the directories `Ranks/`, where each `X` is the
-     general `X_gen` at the indices of a world (`docs/port-redesign.md`, §7), and the ranks of a
+     general `X_gen` at the indices of a world (`docs/history/lantana/port-redesign.md`, §7), and the ranks of a
      world, the ordinals, in `Lantana/BaseLogic/Ranks/OrdinalRank.lean`.
    - `Lantana/ToyMach/Rules.lean` and `RulesAt.lean`, with the definitions `wpHartAt`, `wpDevAt` and
      `wpPower` of `BaseLemmas.lean` that they are stated in.
@@ -302,7 +302,7 @@ Judgment: skim the diffs; no file needs a full read. Tests: `LantanaTest/Algebra
 All changes but the cleanup's are on `agent/machine`. In the development the layer has four parts.
 
 The logic and its library. `Logic.lean` states the logic as an interface over a type of
-propositions `PROP` (`docs/port-redesign.md`, §3.1): `GhostG` (an affine separation logic with a
+propositions `PROP` (`docs/history/lantana/port-redesign.md`, §3.1): `GhostG` (an affine separation logic with a
 basic update and ownership of the ghost resource of a ghost signature), `MaskG` (a registry of
 invariants), `LogicG` (both), the decoder `DecGS` of a development, `Stored P c` (the decoder reads
 the label `c` as `P`) and `SoundG`. Over it are stated the ghost state (`Ghost/`), the `CoPset`
@@ -393,7 +393,7 @@ Tests: `LantanaTest/Cameras.lean`, `ClosedWorld.lean`, `Ranks.lean`, `FUpd.lean`
 | `Lantana/BaseLogic/Ranks/InvHeap.lean` |  |  |  | The body and the assertions of invariant locations have the least rank, and the invariant the next one. |
 | `Lantana/BaseLogic/Ranks/Model/{OSat,OWit,ModelHistory,OForest,OFair,MUpd,OPreds}.lean` |  |  |  | The assertions and the interpretations of the model own ghost state in the base: they have the least rank. |
 | `Lantana/BaseLogic/Ranks/Model/{OInv,OPredsBase}.lean` |  |  |  | The content of an obligation invariant has the larger of the ranks of its two parts, and the invariant the next rank (`oinv_hasRank`, `oblInv_hasRank`); the other predicates of `Lantana/BaseLogic/Model/OPredsBase.lean` have the least rank. |
-| `Lantana/BaseLogic/Ranks/AtWorld.lean` |  |  |  | The classes of the layer at a world: for a class `C_gen` over a ghost signature, `C`, in the same namespace, is its form at a world `GF`, an abbreviation (`ModelGS Idx GF := ModelGS_gen Idx GF.G`, `GhostVarG GF A`, `GhostMapG GF K V H`, …), and `ModelGS.ofNames γ` the model's ghost state at names. Also soundness at a world (`fupd_soundness_emp GF`, the form of `fupd_soundness_emp_gen`) and the fancy update at the invariant state of a world (`InvGS.fupd`). See `docs/port-redesign.md`, §7.1, and `docs/naming.md`, §2. An instance of a class at a ghost signature `G` is one at every closed world of `G` (`WorldSig.closedWith G N`). |
+| `Lantana/BaseLogic/Ranks/AtWorld.lean` |  |  |  | The classes of the layer at a world: for a class `C_gen` over a ghost signature, `C`, in the same namespace, is its form at a world `GF`, an abbreviation (`ModelGS Idx GF := ModelGS_gen Idx GF.G`, `GhostVarG GF A`, `GhostMapG GF K V H`, …), and `ModelGS.ofNames γ` the model's ghost state at names. Also soundness at a world (`fupd_soundness_emp GF`, the form of `fupd_soundness_emp_gen`) and the fancy update at the invariant state of a world (`InvGS.fupd`). See `docs/history/lantana/port-redesign.md`, §7.1, and `docs/naming.md`, §2. An instance of a class at a ghost signature `G` is one at every closed world of `G` (`WorldSig.closedWith G N`). |
 | `Lantana/BaseLogic/Ranks.lean` |  |  |  | Aggregator of the tower side of the layer. |
 | `Lantana/BaseLogic.lean` | +5 −0 |  |  | Aggregator of the layer, with `Ranks`. In the ranges: imports the five new or moved modules. |
 
@@ -435,7 +435,7 @@ Tests: `LantanaTest/Notation.lean`, `OblForestRules.lean`, `FairRules.lean`, `We
 | `Lantana/ProgramLogic/Configuration.lean` | new +392 |  | +36 −6 | `Cfg`, the step of a thread `ThreadStep` and the trace step `TraceStep`, indexed by the events they emit. `EventCfg` is a position of a run and `Trace.events` the events so far. Crashed and active threads, the thread-system instances, `Cfg.active_convex`, and fair scheduling as weak fairness (`Cfg.sched_strongFair_iff_weakFair`). Check `Cfg.Active` and `TraceStep`: a stuck thread counts as active and its step is a stutter, while a crashed thread is inactive; fair scheduling reads both. Cleanup: `Cfg.crashed_iff_mem_getElem?` and `Cfg.crashed_set_eq` moved here from ToyMach, stated for any language. |
 | `Lantana/ProgramLogic/Fairness.lean` | new +107 |  |  | `Fairness.Assumptions Idx Expr State`: the fairness assumptions that a language declares, with one law, `stutter_ungranted`: a stutter grants nothing. `hold` is their conjunction and `counters` their counters along a run; `move` and `Ungranted` describe a step. `NeverGranted i e₁` says that no step of thread `i` from `e₁` is a granted attempt. |
 | `Lantana/ProgramLogic/HistoryInterp.lean` | +151 −99 |  | +2 −3 | The history of configurations as ghost state (`HistGS_gen`), the class `StateInterp_gen` and the history interpretation `historyInterp`. Each entry `HistEntry` now holds the events of the step into it, and `histEvents` collects the events of a history. New: the snapshot of a prefix, `histLb`. The state interpretation of a language receives the events so far. |
-| `Lantana/ProgramLogic/TemporalRegistry.lean` | +58 −102 |  | +1 −0 | The registry of the trace layer: an append-only list of entries `RegEntry`, each a marker, an always or an until with its namespace, or a record, at a level, with trace properties over runs with events (`docs/trace-without-step-indexing.md`, §8); the base `regBase` is a prefix of the registry owned in fractions. In the ranges: the registry takes the event type (`RegGpreS`, `RegGS`, `regEntries` and `reg_register` gain `Event`), and an entry held the rank of its content. Renames: `regWf` to `RegWf`, `regRegister` to `reg_register`. Rocq annotations removed. |
+| `Lantana/ProgramLogic/TemporalRegistry.lean` | +58 −102 |  | +1 −0 | The registry of the trace layer: an append-only list of entries `RegEntry`, each a marker, an always or an until with its namespace, or a record, at a level, with trace properties over runs with events (`docs/history/lantana/trace-without-step-indexing.md`, §8); the base `regBase` is a prefix of the registry owned in fractions. In the ranges: the registry takes the event type (`RegGpreS`, `RegGS`, `regEntries` and `reg_register` gain `Event`), and an entry held the rank of its content. Renames: `regWf` to `RegWf`, `regRegister` to `reg_register`. Rocq annotations removed. |
 | `Lantana/ProgramLogic/TemporalClass.lean` | +25 −27 |  | +1 −2 | `TemporalGS_gen`, the ghost state of the model, the history and the registry; `TemporalInterp_gen`, the interpretation of the temporal layer, which the program logic threads without knowing its content; and `TemporalInterpDec`, an interpretation at every decoder, which the claims take. In the ranges: follows `ModelGS Idx` and the history with events, and no declaration is added or removed. |
 | `Lantana/ProgramLogic/OblForest.lean` | +779 −374 |  | +22 −15 | The sealed interface of the model. Ninety-three declaration names are new. Among them: `Th.active`, the bill `Th.carriers` (`Par.bill` for a parent), the counted grants `Fair.count`, `Fair.counts`, `Fair.granted`, the fairness witnesses `Fair.wit`, `Fair.cred`, `Fair.fuels`, and `Th.nodes`. `step_progress` now takes the counts of a step's grants. `parBelow` and `parLe` become `Par.below` and `Par.le`. Read the new statements. |
 | `Lantana/ProgramLogic/OblForestRules.lean` | +1051 −421 |  | +9 −51 | The derived rules. New: the discharge of a whole forest `Obl.discharge_forest`, `Fair.countsOn` and the rules of fairness witnesses, the step rules with counts and for crashed threads (`mprog_step_fair`, `mprog_step_crashed`, `mphys_step_crash`), and the rules of `Th.nodes`. About forty names changed (`Obl.fuel_mult` to `Obl.fuel_mul`, `mupd_idemp` to `mupd_idem`). Cleanup: `Obl.fuels_singleton_insert` moved here from `Lantana/Budget/Core/Fund.lean`. |
@@ -454,7 +454,7 @@ Tests: `LantanaTest/Notation.lean`, `OblForestRules.lean`, `FairRules.lean`, `We
 | `Lantana/ProgramLogic/Ranks/OblForest.lean` |  |  |  | The predicates of the obligation-forest interface have the least rank; the invariant `Obl.inv N k P R` has the rank above the larger of the ranks of `P` and `R` (`Obl.inv_hasRank`), and stored under any label it fits at the rank above the label's (`Obl.fits_inv`). |
 | `Lantana/ProgramLogic/Ranks/OblForestRules.lean` |  |  |  | The ranks of the derived predicates (`Obl.variant`, `Fair.countsOn`, `embedFuels`), and the model update as a homomorphism of separating conjunctions on the discrete propositions of the tower (`mupd_sep_homomorphism`). |
 | `Lantana/ProgramLogic/Combined/Claims.lean` |  |  |  | Claims at a rank of the tower: the decoder of a knowledge interprets a label of rank `r` by the floor at `Rank.succ r` of its body (`floorInvGS`), so it is stratified at every knowledge, and reads a native label as its lift when the bodies do; the family at a rank (`AtLevel`), with coinduction at the rank (`knownAt_coind`). |
-| `Lantana/ProgramLogic/Ranks/AtWorld.lean` |  |  |  | The classes of the layer at a world (`TemporalGS Expr State Event GF`, `StateInterp Expr State Event GF`, `LantanaGS Expr State Event Val GF`, …) and the coinduction hypotheses and call specifications at a world (`lwp.Hyp Expr Val GF`, `lwp.CallSpec`), with the rules of calls and closing in the namespace `lwp.CallSpec`, each the form at a world of the general one (`TemporalGS_gen`, `lwp.Hyp_gen`, …), an abbreviation in the same namespace (`docs/port-redesign.md`, §7.1). The instance of `RegGpreS_gen` at every closed world of its cameras. |
+| `Lantana/ProgramLogic/Ranks/AtWorld.lean` |  |  |  | The classes of the layer at a world (`TemporalGS Expr State Event GF`, `StateInterp Expr State Event GF`, `LantanaGS Expr State Event Val GF`, …) and the coinduction hypotheses and call specifications at a world (`lwp.Hyp Expr Val GF`, `lwp.CallSpec`), with the rules of calls and closing in the namespace `lwp.CallSpec`, each the form at a world of the general one (`TemporalGS_gen`, `lwp.Hyp_gen`, …), an abbreviation in the same namespace (`docs/history/lantana/port-redesign.md`, §7.1). The instance of `RegGpreS_gen` at every closed world of its cameras. |
 | `Lantana/ProgramLogic/Combined/WorldClaims.lean` |  |  |  | The claims of a world, declared once at a rank `b` (`lwp.WorldClaims`: the body of a label of rank `r` at a knowledge, which reads a native label as its lift, the claims at every decoder of a knowledge, and the fit of the bodies at a knowledge that fits at `b`). Derived, each from `Lantana/ProgramLogic/Combined/Claims.lean`: the decoder at a knowledge (`dec`, the bodies floored at `Rank.succ r`), the family and its rank (`family`, `atLevel`), what is known (`known`, `fits_known`, `known_consistent`), the invariant state there (`invGS`), the global knowledges (`Global`, `Global.fits`), the content of a label (`dec_label`, `Global.dec_label`, `dec_label_known`, the instance `body_stored`), and `known_intro`, `known_coind`, `known_coind_map`, `known_lwp`, `known_lwp_run`. Claims at a rank are a floor of the validity, which runs over every name of the world. See `docs/program-logic.md`, §2.5. |
 | `Lantana/ProgramLogic/Combined/Formula.lean` |  |  |  | The claims of a world whose labels are the formulas of the package's syntax (`WorldSig.formulas GS Expr Val S`), with Lantana's masks, the expressions that are not values and a thread with an optional value as the arguments of formulas. A level of the rank `r` (`Formula.ground`, `Formula.logicLevel`) gives the claims of the world at `Rank.succ r` (`Formula.worldClaims`), whose body of a label is its reading; live claims from codes (`Formula.liveClaim`); the decoder reads the label of a code as its meaning at a knowledge that fits (`Formula.dec_code_of_fits`) and stores it at what is known (`Formula.stored_code`); what is known, by coinduction also along a key (`Formula.known_coind`, `Formula.known_coind_key`), runs (`Formula.known_lwp_run`, `Formula.known_lwp`). |
 | `Lantana/ProgramLogic/Ranks.lean` |  |  |  | Aggregator of the tower side of the layer. |
@@ -463,7 +463,7 @@ Tests: `LantanaTest/Notation.lean`, `OblForestRules.lean`, `FairRules.lean`, `We
 ## 10. `Trace`
 
 All changes but the cleanup's are on `agent/machine`. Read `docs/adequacy.md` first, then
-`docs/crash-registry.md`; `docs/trace-without-step-indexing.md` gives the design of records,
+`docs/crash-registry.md`; `docs/history/lantana/trace-without-step-indexing.md` gives the design of records,
 guarantees and the registry, and its §8 the levels.
 
 The generic part of the layer moved to `Lantana/Temporal`. What stays is adapted to runs with
@@ -474,7 +474,7 @@ say "not in the development".
 
 The development states the layer over the interface of section 8, at an order of levels: a
 guarantee is at a level, a record is evidence kept in the registry, and the content of a
-registered formula is a label read by the decoder (`docs/port-redesign.md`, §5). The forms at the
+registered formula is a label read by the decoder (`docs/history/lantana/port-redesign.md`, §5). The forms at the
 rank of the content, saved guarantees, the adequacy theorems with a resource of a rank, the crash
 registry of a ranked group and the classes at a world are under `Ranks/`; the records as a
 stratified knowledge are in `Lantana/Trace/Knowledge/Record.lean`.
@@ -531,7 +531,7 @@ Tests: `LantanaTest/TrProp.lean`, `ModelAlloc.lean`, `Guarantee.lean`, `Guarante
 | `Lantana/Trace/Ranks/CrashRegistry/Basic.lean` |  |  |  | A ranked group (`Spec_gen.Ranked`): its labels are those of rank at most `s`, and its link and dead state have the least rank. The ranks of the registry's assertions (`promisePers_hasRank`, `content_hasRank`). |
 | `Lantana/Trace/Ranks/CrashRegistry/{Operations,Crash}.lean` |  |  |  | The operations and the crash of a ranked group, with formulas, resources and facts of ranks at most `s` and the guarantees at their own ranks, under the names without `_at` (`promise_create`, `promise_discharge`, `crash`, `crash_close`). |
 | `Lantana/Trace/Ranks/CrashRegistry.lean` |  |  |  | Aggregator of the crash registry at the ranks. |
-| `Lantana/Trace/Ranks/AtWorld.lean` |  |  |  | The classes of the layer at a world (`TemporalGpreS Idx Expr State Event GF`, `CrashRegistryG GF Tag`, `TemporalRegister Expr State Event GF`) and the specification of a crash group (`CrashRegistry.Spec Expr State Event GF Tag s`), each the form at a world of the general one (`TemporalGpreS_gen`, `CrashRegistry.Spec_gen`, …); the safety adequacy theorems at a world, `lwp_adequacy_safety`, `lwp_adequacy_safety_si_late` and `lwp_adequacy_safety_dec_late`, the forms of `lwp_adequacy_safety_gen` and its forms, called with `(GF := W)`; the premise of the last chooses the invariant state of the world after basic updates (`docs/port-redesign.md`, §7.2). The instances of `TemporalGpreS_gen` and `CrashRegistryG_gen` at every closed world of their cameras. |
+| `Lantana/Trace/Ranks/AtWorld.lean` |  |  |  | The classes of the layer at a world (`TemporalGpreS Idx Expr State Event GF`, `CrashRegistryG GF Tag`, `TemporalRegister Expr State Event GF`) and the specification of a crash group (`CrashRegistry.Spec Expr State Event GF Tag s`), each the form at a world of the general one (`TemporalGpreS_gen`, `CrashRegistry.Spec_gen`, …); the safety adequacy theorems at a world, `lwp_adequacy_safety`, `lwp_adequacy_safety_si_late` and `lwp_adequacy_safety_dec_late`, the forms of `lwp_adequacy_safety_gen` and its forms, called with `(GF := W)`; the premise of the last chooses the invariant state of the world after basic updates (`docs/history/lantana/port-redesign.md`, §7.2). The instances of `TemporalGpreS_gen` and `CrashRegistryG_gen` at every closed world of their cameras. |
 | `Lantana/Trace/Ranks.lean` |  |  |  | Aggregator of the tower side of the layer. |
 | `Lantana/Trace.lean` | +2 −3 |  |  | Aggregator of the layer, with `Ranks`; `Lantana.lean` imports `Lantana/Trace/Knowledge/Record.lean`. In the ranges: three imports removed; `StateAtom` and `CrashRegistry` added. |
 
@@ -585,7 +585,7 @@ The same changes recur in every file:
 
 In the development the examples are written at one world `GF`, with the classes at a world
 (`variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]`;
-`docs/port-redesign.md`, §7), and the closed world of their corollaries is built from the cameras
+`docs/history/lantana/port-redesign.md`, §7), and the closed world of their corollaries is built from the cameras
 of `Cameras.lean`. No example names the type of propositions: a proof finds `IProp GF` from its
 goal, and a statement that nothing else fixes is ascribed (`⊢@{IProp GF}`).
 
@@ -599,7 +599,7 @@ A task of the handoff is stored in an invariant as the floor of its judgment at 
 family `X` (`Task.lean`, which the ranges do not have, and `TaskQueue.lean`), and its tasks are
 client code against the call specification of its `putTask`; the reentrant client, in
 `TaskQueueClient.lean` and `TaskQueueFlagStableClient.lean`, puts its successor into the queue
-that stores it and is client code by coinduction (`docs/port-without-step-indexing.md`, §4). The
+that stores it and is client code by coinduction (`docs/history/lantana/port-without-step-indexing.md`, §4). The
 ticket lock also has a call specification, which it implements, with two clients proved against
 it (`TicketLock2Iface.lean`, `TicketLock2IfaceClient.lean`, `TicketLock2IfaceContended.lean`,
 which the ranges do not have).
@@ -668,7 +668,7 @@ interface of section 8, as HeapLang's are, in three groups:
   `Readings.lean`, `Safety.lean` and `Liveness.lean`.
 
 The verified system is a development at one world `GF` of the tower, as an example is
-(`Ranks/`; `docs/port-redesign.md`, §7): the classes at a world and the ranks of the ghost state;
+(`Ranks/`; `docs/history/lantana/port-redesign.md`, §7): the classes at a world and the ranks of the ghost state;
 the eras' crash registries and the invariants of the safety properties, whose contents are stored
 natively at their ranks; the proofs of the threads, `EraCut.lean` to `Programs.lean`; the closed
 world `ToyGF` with adequacy at it; and the theorem `toy_theorem`. `scripts/check-surface.py` reads
@@ -718,7 +718,7 @@ Tests: `LantanaTest/ToyMach/`.
 
 ## 14. `Budget/Core`
 
-New on `agent/fuel-study`. Read `docs/budget.md`, §1 to §6, first; `docs/budget-questions.md` lists
+New on `agent/fuel-study`. Read `docs/budget.md`, §1 to §6, first; `docs/history/lantana/budget-questions.md` lists
 what is open.
 
 A specification asks one assertion, `Budget.unit G L d`, where it used to ask fuel of a measure that
@@ -792,7 +792,7 @@ Test: `LantanaTest/Budget.lean`, which checks the axioms of every ported end-to-
 
 ## 16. `Budget/ToyMach`
 
-New on `agent/fuel-study`. Read `docs/budget.md`, §10; `docs/budget-machcsl.md` lists what each rule
+New on `agent/fuel-study`. Read `docs/budget.md`, §10; `docs/history/lantana/budget-machcsl.md` lists what each rule
 would replace in MachCSL.
 
 `Rules.lean` is stated over the interface, as the rules of ToyMach are: it restates the rules of
@@ -813,7 +813,7 @@ Test: `LantanaTest/ToyMach/Budget.lean`.
 | `Lantana/Budget/ToyMach/Rules.lean` |  | new +189 | +2 −1 | `instr` is the cost of one instruction; a unit of any depth pays it (`instr_below`), and a paid instruction is a hart's large unit for each obligation (`paid_instr`). `rank` ranks a label by its place in its block. A boundary takes one instruction from the gas of the block (`wpHartAt_jump_gas`, by the tactic `gas_jump`) or one that is paid (`wpHartAt_jump_paid`). The device's rules take a paid `.large`, and `bill_obl_new_paid` makes an obligation with a cost. |
 | `Lantana/Budget/ToyMach/Ranks/EraRegistry.lean` |  | new +136 |  | `3bb28fd:Lantana/Budget/ToyMach/EraRegistry.lean` in the ranges. `eraPromise γr g j k t d`: what a thread holds of its promise, with a unit of the depth `d` at the promise's layer in place of a reserve. `eraPromise_create`, `eraRegistry_start`, and the power-on `wpPower_on_era` with depths in place of measures. |
 | `Lantana/Budget/ToyMach/Ranks/Wait.lean` |  | new +154 | +3 −5 | `3bb28fd:Lantana/Budget/ToyMach/Wait.lean` in the ranges. The secondary's waits with `Budget.unit` in place of packages and large units. A unit pays the boundary in front of the first load and a wait on a fairness witness of `visible i 1`. |
-| `Lantana/Budget/ToyMach/Ranks/Device.lean` |  | new +234 | +5 −7 | `3bb28fd:Lantana/Budget/ToyMach/Device.lean` in the ranges. The device with a unit in place of the reserve and the package. `dev_top_wit` is the wait at the loop head, paid by `.wait .large`. `dev_loop` pays each round from the promise's unit of the depth `deviceDepth`, and makes the next promise with a unit of its own. Check: the proofs of `dev_loop` and `dev_spec_era` are the original's but for three lines (`docs/budget-questions.md`, question 27). |
+| `Lantana/Budget/ToyMach/Ranks/Device.lean` |  | new +234 | +5 −7 | `3bb28fd:Lantana/Budget/ToyMach/Device.lean` in the ranges. The device with a unit in place of the reserve and the package. `dev_top_wit` is the wait at the loop head, paid by `.wait .large`. `dev_loop` pays each round from the promise's unit of the depth `deviceDepth`, and makes the next promise with a unit of its own. Check: the proofs of `dev_loop` and `dev_spec_era` are the original's but for three lines (`docs/history/lantana/budget-questions.md`, question 27). |
 | `Lantana/Budget/ToyMach/Ranks/Harts.lean` |  | new +275 | +10 −16 | `3bb28fd:Lantana/Budget/ToyMach/Harts.lean` in the ranges. The harts with a unit in each promise. The unit of the primary's promise is the gas of its three boundaries (`primary_spec`). The secondary waits on the primary's promise, then for the flag to become visible, and leaves its loop (`secondary_spec`). |
 | `Lantana/Budget/ToyMach/Ranks/Programs.lean` |  | new +171 |  | `3bb28fd:Lantana/Budget/ToyMach/Programs.lean` in the ranges. `power_spec`: the power-on gives the harts and the device their promises with a unit of the depth of each (`primaryDepth`, `secondaryDepth`, `deviceDepth`). `toy_start` is the premise of `toy_adequacy`. |
 | `Lantana/Budget/ToyMach/Ranks/Liveness.lean` |  | new +63 |  | `3bb28fd:Lantana/Budget/ToyMach/Liveness.lean` in the ranges. `toy_theorem`, `toy_theorem_of_strongFair` and `toy_corollary`, from `toy_start` with units, at the closed world `ToyGF`. Check: the three statements are those of `Lantana/ToyMach/Ranks/Liveness.lean`. |
@@ -837,7 +837,7 @@ whole library; the others import the module they test, or the earlier files of t
 
 In the development the tests outside `LantanaTest/Foundations/` are written as a user writes, at
 one world with the classes at a world and with no named type of propositions
-(`docs/port-redesign.md`, §7; `scripts/check-surface.py`), and so are the three tests of the
+(`docs/history/lantana/port-redesign.md`, §7; `scripts/check-surface.py`), and so are the three tests of the
 foundations on the tower, `ClaimsTower`, `CallbackTower` and `FormulaCallback`.
 The tests of `LantanaTest/Foundations/` are each of one foundation, which
 `scripts/check-foundations.py` checks: a route by ranks alone, routes by knowledge alone over any
@@ -1018,7 +1018,7 @@ and `Lantana/Budget` supersedes its prototypes. The checks also cover the librar
 which the ranges did not change: `check-imports.sh` makes it the first layer and `audit.sh` scans
 `no-step-index/`. `scripts/no-step-index/` puts that library in module form inside the root
 package, and `scripts/separate/` holds the mechanical steps of the separation of the two
-foundations (`docs/port-redesign.md`); neither is part of the gate.
+foundations (`docs/history/lantana/port-redesign.md`); neither is part of the gate.
 
 Judgment: review `check-imports.sh`, `check-foundations.py`, `check-surface.py` and
 `scripts/naming/lint.py`, which are checks of every change. The prototypes need no review beyond
@@ -1041,7 +1041,7 @@ their `README.md`.
 | `scripts/check-foundations.py` |  |  |  | Checks that the two foundations are separate, with the markers of `no-step-index/`: a module uses stratification if its imports reach `NoStepIndex.Model.Tower.Rank`, knowledge if they reach `NoStepIndex.Model.Knowledge.Knowledge`. The foundation of a module of `Lantana/` is read off its path (`Ranks/`, `Knowledge/`, `Combined/`, otherwise common); the tests of `LantanaTest/Foundations/` are checked against the foundation listed for each (`FOUNDATIONS`). `--list` prints the foundation of every module, and `--strict` makes a module of a part listed in `PENDING`, which is empty, a violation. |
 | `scripts/check-surface.py` |  |  |  | Checks that the user's side (the examples of HeapLang and of the budget, ToyMach's verified system under `Lantana/ToyMach/Ranks/` and `Lantana/Budget/ToyMach/Ranks/` but its forms at a world, the tests outside `LantanaTest/Foundations/`, and the tests of `LantanaTest/Foundations/` in its list `FOUNDATIONS_USER`, the two tower tests) states and proves at one world: it reports a projection of a world, a named index of the interface (`PROP`, a ghost signature, the names, the labels, the levels) in a statement or in a proof, and a name of the interface, among them a general form `X_gen` of a declaration at a world (outside `#print`). The files that define a world or cameras are listed in it (`WORLDS`) and not read. It prints `check-surface: ok (156 files, 6 world files not read)`. |
 | `scripts/check-doc-paths.py` |  |  |  | Lists the cited paths of the given documents that do not exist: a backquoted span ending in `.lean`, `.md`, `.py` or `.sh` with a `/`, resolved from the root, from `no-step-index/` and from `no-step-index/NoStepIndex/`, or in the tree of a commit (`REV:path`). |
-| `scripts/no-step-index/{modulize,fix-style}.py` |  |  |  | `modulize.py` makes the files of `no-step-index/` Lean modules in place, and `fix-style.py` makes them pass the root package's linters, after a merge of the branch on which that library is developed (`docs/port-redesign.md`, §8). |
+| `scripts/no-step-index/{modulize,fix-style}.py` |  |  |  | `modulize.py` makes the files of `no-step-index/` Lean modules in place, and `fix-style.py` makes them pass the root package's linters, after a merge of the branch on which that library is developed (`docs/history/lantana/port-redesign.md`, §8). |
 | `scripts/separate/*.py` |  |  |  | The mechanical parts of the separation of the two foundations, each run on the files it is given: restating a module over the common interface (`to_common.py`, `trace_common.py`, `lang_common.py`, `toy_common.py`), splitting the declarations about ranks into a companion under `Ranks/` (`split_ranks.py`, `to_ranks.py`, `companion_imports.py`), adapting the modules above (`to_downstream.py`, `pl_downstream.py`, `pl_reindex.py`, `lang_downstream.py`), restating the user's files at one world (`at_world.py`, `ascribe.py`, `fix_named.py`), and tidying and wrapping (`tidy.py`, `wrap_*.py`). |
 
 ### The fuel study
@@ -1057,7 +1057,7 @@ their `README.md`.
 | `scripts/fuel-study/gen_client.py` |  | new +129 |  | Writes `HandoffClient.main_spec` with K more callee specs in its context, in a chosen form. |
 | `scripts/fuel-study/gen_tactic.py` |  | new +83 |  | Writes N calls of one closing tactic under K callee specs in the context. |
 | `scripts/fuel-study/all.sh` |  | new +41 |  | Runs every measurement and checks the first three prototypes; about ten minutes. |
-| `scripts/fuel-study/summarize.py` |  | new +29 |  | Turns the output of `all.sh` into the two tables of `docs/fuel-modularity.md`. |
+| `scripts/fuel-study/summarize.py` |  | new +29 |  | Turns the output of `all.sh` into the two tables of `docs/history/lantana/fuel-modularity.md`. |
 | `scripts/fuel-study/results-2026-12-03.txt` |  | new +114 |  | The recorded output of `all.sh`. |
 | `scripts/fuel-study/proto.sh` |  | new +10 |  | Compiles the named prototypes in order. |
 | `scripts/fuel-study/budget.sh` |  | new +12 |  | Compiles the `Budget` prototypes and prints the axioms they depend on. |
@@ -1093,8 +1093,8 @@ The ranges did not change the documents of the logic without step-indexing: the 
 example `xv6-switch-poc.md`) and `self-referential-contracts-without-step-indexing.md`, their
 digest `stratified-model-and-anchored-fixed-points-digest.md`, and
 `trace-without-step-indexing.md`, the design that the trace layer follows; nor the documents of
-the port, `docs/port-without-step-indexing.md` (the port and its decisions) and
-`docs/port-redesign.md` (the two foundations in the port and the user's interface).
+the port, `docs/history/lantana/port-without-step-indexing.md` (the port and its decisions) and
+`docs/history/lantana/port-redesign.md` (the two foundations in the port and the user's interface).
 
 | File | `machine` | `fuel-study` | `cleanup` | Remark |
 |---|---|---|---|---|
@@ -1110,20 +1110,20 @@ the port, `docs/port-without-step-indexing.md` (the port and its decisions) and
 | `docs/rocq.md` | new +240 |  |  | The relation to the Rocq development, in prose: what is shared and what differs. It replaces the generated table. |
 | `effc218:docs/rocq-correspondence.md` | deleted −3701 |  |  | The generated table of Rocq names, 3,701 lines. |
 | `docs/paper-correspondence.md` | +52 −47 |  |  | The Lean name of each item of the paper, with the new names and paths. |
-| `docs/iris-lean-proposal.md` | +26 −11 |  |  | The names and paths follow the tree, and one item is new: §7, the composition instances of evaluation contexts. |
-| `docs/performance.md` | +9 −7 |  | +1 −1 | The names of modules follow the tree. The measurements are those of 2026-10-16. |
-| `docs/fuel-modularity.md` |  | new +407 |  | Study note of 2026-12-03: what spec hypotheses cost in the context of a proof, and four ways to state the fuel of a spec. The measurements are in `scripts/fuel-study/`. |
-| `docs/fuel-clocks.md` |  | new +754 | +6 −5 | Study note: one unit per call, with depths, gas and clocks, on the prototypes. `budget.md` describes what was built from it. |
+| `docs/history/lantana/iris-lean-proposal.md` | +26 −11 |  |  | The names and paths follow the tree, and one item is new: §7, the composition instances of evaluation contexts. |
+| `docs/history/lantana/performance.md` | +9 −7 |  | +1 −1 | The names of modules follow the tree. The measurements are those of 2026-10-16. |
+| `docs/history/lantana/fuel-modularity.md` |  | new +407 |  | Study note of 2026-12-03: what spec hypotheses cost in the context of a proof, and four ways to state the fuel of a spec. The measurements are in `scripts/fuel-study/`. |
+| `docs/history/lantana/fuel-clocks.md` |  | new +754 | +6 −5 | Study note: one unit per call, with depths, gas and clocks, on the prototypes. `budget.md` describes what was built from it. |
 | `docs/budget.md` |  | new +741 | +32 −30 | The reference of the budget framework and the porting guide: units, depths, costs, funds, gas, the HeapLang part, the twenty ports, and ToyMach (§10). |
-| `docs/budget-questions.md` |  | new +441 | +43 −32 | The 27 questions on the framework, open with the owner unless marked answered, each with what the work does in the meantime. Read it after `budget.md`. The cleanup extends questions 16 (rules that nothing uses) and 27 (proofs that are copies). |
-| `docs/budget-machcsl.md` |  | new +88 | +13 −13 | Each budgeted rule of ToyMach with the declaration of MachCSL that would take the same form, and what the port shows for MachCSL. |
+| `docs/history/lantana/budget-questions.md` |  | new +441 | +43 −32 | The 27 questions on the framework, open with the owner unless marked answered, each with what the work does in the meantime. Read it after `budget.md`. The cleanup extends questions 16 (rules that nothing uses) and 27 (proofs that are copies). |
+| `docs/history/lantana/budget-machcsl.md` |  | new +88 | +13 −13 | Each budgeted rule of ToyMach with the declaration of MachCSL that would take the same form, and what the port shows for MachCSL. |
 | `README.md` | +90 −90 | +10 −2 |  | `agent/machine`: the layers, the checks and the index of documents follow the tree. `agent/fuel-study`: the rows of `Lantana/Budget` and the budget documents. |
 
 ## 21. What the audit left open
 
 The cleanup applied what follows from the conventions. It left the points below, because each is a
 decision on a statement or on the design. They are findings of a reading, not of a proof; each names
-where to look. `docs/budget-questions.md` holds the open questions on the budget framework, which
+where to look. `docs/history/lantana/budget-questions.md` holds the open questions on the budget framework, which
 this list does not repeat.
 
 ### Statements
@@ -1154,7 +1154,7 @@ this list does not repeat.
 - ToyMach: the step of a dead thread is proved five times, four in `BaseLemmas.lean` and one in
   `RulesAt.lean`. The `_acc` rules of `RulesAt.lean` repeat the proofs of those of `Rules.lean`, and
   `wpPower_on_era` and `wpPower_cut_era` share the power thread's step.
-- The budgeted ToyMach repeats proofs of the original (`docs/budget-questions.md`, question 27).
+- The budgeted ToyMach repeats proofs of the original (`docs/history/lantana/budget-questions.md`, question 27).
 - Four adequacy theorems of `Lantana/Trace/Adequacy/Safety.lean` and
   `Lantana/Trace/Adequacy/Temporal.lean` (`lwp_adequacy_safety_dec_late_gen`,
   `lwp_adequacy_temporal_at_dec_late`, `lwp_adequacy_temporal_safety_at_dec_late`,

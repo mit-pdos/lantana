@@ -31,7 +31,7 @@ cases met so far.
 
 ### 3. May a machine lower the depth at a jump out of a block?
 
-This question is carried over from `docs/fuel-clocks.md`. On the machine, a forward branch is
+This question is carried over from `docs/history/lantana/fuel-clocks.md`. On the machine, a forward branch is
 paid by the gas of addresses. A jump back or out of a block is not. Either such a jump lowers the
 depth, or every loop gets a clock. The HeapLang port does not depend on the answer.
 
@@ -160,7 +160,7 @@ decides, both stand.
 
 ### 12. Does `docs/budget.md` replace the two study notes?
 
-`docs/fuel-modularity.md` and `docs/fuel-clocks.md` record how the design was reached.
+`docs/history/lantana/fuel-modularity.md` and `docs/history/lantana/fuel-clocks.md` record how the design was reached.
 `docs/budget.md` describes what is in the library. Judgment: keep the study notes until the merge
 and then retire them, with the comparisons that are still of interest moved to `docs/budget.md`.
 
@@ -217,7 +217,7 @@ The port is done: ToyMach pays as MachCSL does, and its four threads are proved 
 for MachCSL, whatever is done with ToyMach is something to try in MachCSL too, and where ToyMach
 diverges from MachCSL it is brought back in line. Questions 17 to 21 were asked before the port,
 and each says what the port did. Questions 22 to 27 came up in the port.
-`docs/budget-machcsl.md` lists each budgeted rule of ToyMach with the declaration of MachCSL
+`docs/history/lantana/budget-machcsl.md` lists each budgeted rule of ToyMach with the declaration of MachCSL
 that it would replace. MachCSL on Lantana is the overlay `toy/` of the xv6 tree, and a path
 below that starts with `toy/` is in that tree.
 
@@ -335,7 +335,7 @@ entry and a scaled rank. The plan aligns ToyMach's device with what MachCSL has 
 
 The port took over none of the three. It shows the first one as a gap: MachCSL's primary waits
 in a counting loop on two promises, and nothing of ToyMach tries that under the budget
-(`docs/budget-machcsl.md`, §2). The device differs the other way: ToyMach's device renews a
+(`docs/history/lantana/budget-machcsl.md`, §2). The device differs the other way: ToyMach's device renews a
 standing promise with a unit at each pop (`dev_loop`,
 `Lantana/Budget/ToyMach/Ranks/Device.lean:78`), and a device of MachCSL holds no promise.
 

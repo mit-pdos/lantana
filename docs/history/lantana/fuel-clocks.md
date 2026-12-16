@@ -7,7 +7,7 @@ step of its body, and a check on the size of the code hands them out. Code of un
 a proof obligation instead: a lower depth for a call, a variant for a loop, a lower layer for a
 wait.
 
-This note develops schemes C and D of `docs/fuel-modularity.md`. This version follows your review
+This note develops schemes C and D of `docs/history/lantana/fuel-modularity.md`. This version follows your review
 of 4 December 2026. The depth moved from the fuel layer into the measure, so the bound `κ` and
 `span` are gone. Each function names its depth. The size of the code bounds the steps. Machine
 code has one rule for every jump.

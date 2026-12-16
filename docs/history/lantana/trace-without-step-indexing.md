@@ -251,7 +251,7 @@ order of the measures.
 ## 8. Lantana's trace layer: levels and registered evidence
 
 Lantana keeps the shape of §3–§6 and changes where the evidence lives
-(`docs/port-redesign.md`, R4).
+(`docs/history/lantana/port-redesign.md`, R4).
 
 - *A level, not a rank.*  The index of `cert`, `bundle`, `sysStep`, `record` and `⊨ₜ[s]` is a
   level `s` of a level order `Lv` (`Level`, `Lantana/Prelude/Level.lean`): a well-founded linear
@@ -297,7 +297,7 @@ Lantana keeps the shape of §3–§6 and changes where the evidence lives
 - **Formulas that contain themselves** fit at no rank as fixed points of `alwaysI`: the body of an
   invariant is stored strictly below the rank at which its handle fits, so such a formula would
   fit strictly below every rank at which it fits, which `Rank.lt_wf` excludes.  Lantana has none
-  (`docs/port-without-step-indexing.md`, §6).  What one would need is a reference to its own
+  (`docs/history/lantana/port-without-step-indexing.md`, §6).  What one would need is a reference to its own
   entry or to its successor through registry data instead of the formula: the body of the link
   holds `Q` and a `regIdx` of the next link (or the obligation to register it), so every link has
   the rank `succ q` of `Q`'s handle.  The readings `G ∧ ν X. □ (G ∧ X)` and `G ∧ ν X. ◇ (G ∧ X)`

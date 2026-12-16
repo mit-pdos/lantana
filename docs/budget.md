@@ -8,8 +8,8 @@ adds the cost of an instruction and the rank of a label.
 
 This note is the reference for the framework and the guide for porting an example. Section 8 is
 the guide. Section 9 says which examples are ported. Section 10 is the ToyMach part. Open
-questions for the owner are in `docs/budget-questions.md`. The study that led here is in
-`docs/fuel-modularity.md` and `docs/fuel-clocks.md`.
+questions for the owner are in `docs/history/lantana/budget-questions.md`. The study that led
+here is in `docs/history/lantana/fuel-modularity.md` and `docs/history/lantana/fuel-clocks.md`.
 
 ## 1. What changes in a specification
 
@@ -493,7 +493,7 @@ falls back to a measure in a specification.
 language; `scripts/check-imports.sh` checks this as the layer `Budget.Core`. Its definitions and
 rules are stated over the interface of the logic; the rank instances are under
 `Lantana/Budget/Core/Ranks/`, which `Lantana/Budget/Core.lean` does not import and the root
-`Lantana.lean` does (`docs/port-without-step-indexing.md`, §9).
+`Lantana.lean` does (`docs/history/lantana/port-without-step-indexing.md`, §9).
 `Lantana/Budget/HeapLang/` belongs to HeapLang: the size, the tactics and the examples.
 `Lantana/Budget/ToyMach/` belongs to ToyMach: the machine's rules with paid costs, over the
 interface of the logic; the toy's four threads and the toy's theorem at the closed world of the
@@ -533,7 +533,7 @@ main specification of `Nondet`, `ExtendedInt`, `TicketLock` and `TicketLockMono`
 
 A measure is written in two places inside the ports. `TicketLock2` creates one obligation with
 the measure of a unit (§8). `TicketLock` and `TicketLockMono` keep the measure component of the
-ghost state of a ticket (`docs/budget-questions.md`, question 14).
+ghost state of a ticket (`docs/history/lantana/budget-questions.md`, question 14).
 
 ## 10. ToyMach: the budget on a machine
 
@@ -551,8 +551,8 @@ Two things differ from HeapLang. A step that the caller pays is the boundary of 
 which costs more than one unit of fuel. And the code that is left is ranked by a label, where
 HeapLang has the size of an expression. The core is used as it is.
 
-ToyMach is a probe for MachCSL. `docs/budget-machcsl.md` lists each rule of this section with the
-declaration of MachCSL that it would replace.
+ToyMach is a probe for MachCSL. `docs/history/lantana/budget-machcsl.md` lists each rule of this
+section with the declaration of MachCSL that it would replace.
 
 ### An instruction is a cost
 
@@ -761,7 +761,7 @@ A wait on a fairness witness holds `Fair.fuels kw α ∅`: the witness's budget 
 package, as the core's `Budget.paid_fair_ind` asks.
 
 One proof writes a measure: the `0` of the last call of a gas, in `spin_wait_flagStored`
-(`docs/budget-questions.md`, question 24).
+(`docs/history/lantana/budget-questions.md`, question 24).
 
 The rank of a label is written by hand. A wrong rank cannot make a proof unsound: it makes
 `rank_lt` fail at a boundary that the block does have fuel for.
@@ -769,4 +769,4 @@ The rank of a label is written by hand. A wrong rank cannot make a proof unsound
 The proofs of the power thread and of the toy's theorem are copies of the originals with depths
 for reserves, since the originals fix the three reserves. The device's loop, `storeInv_alloc`
 and the first lines of `spin_wait_gen` are the originals' but for a few lines
-(`docs/budget-questions.md`, question 27).
+(`docs/history/lantana/budget-questions.md`, question 27).

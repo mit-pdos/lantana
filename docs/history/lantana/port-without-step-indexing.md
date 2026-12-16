@@ -9,7 +9,7 @@ of proofs at one world (§4), the statements of the examples (§5), what was not
 port, with their tests (§9).
 Library paths `NoStepIndex/…` are relative to `no-step-index/`. The design of the port on the
 package, the map of its parts to the package's and the status of each part are in
-`docs/port-redesign.md`.
+`docs/history/lantana/port-redesign.md`.
 
 ## 1. The logic and its models in one page
 
@@ -149,7 +149,7 @@ of rank `r`, the labels and the label `u` of rank `r` of any world are `GF.Label
 `GF.Labels` and `GF.label r u` (`Lantana/BaseLogic/Ranks/Names.lean`).
 
 The package is described in `no-step-index/README.md`. The trace layer's design is in
-`docs/trace-without-step-indexing.md`.
+`docs/history/lantana/trace-without-step-indexing.md`.
 
 | Step-indexed (`e26bde2`) | Now |
 |---|---|
@@ -183,7 +183,7 @@ tree beside the step-indexed one, which would lose that comparison.
 **D2 One package.** `NoStepIndex` is a library of the `lantana` package (a `[[lean_lib]]` with
 `srcDir = "no-step-index"`). It is the package of `agent/no-step-index-theory` in module form:
 Lantana's files are modules, a module cannot import a plain file, and
-`scripts/no-step-index/modulize.py` puts the package in module form (`docs/port-redesign.md`,
+`scripts/no-step-index/modulize.py` puts the package in module form (`docs/history/lantana/port-redesign.md`,
 §7). The manifest is unchanged, and the library imports nothing from `Lantana/`.
 
 **D3 The logic as an interface.** Statements are over `PROP` with `[LogicG PROP G Nm K]` and,
@@ -267,14 +267,14 @@ a registered formula and the body of an obligation invariant hold the index of t
 (`regIdx`), which is first-order. The registry state is part of the interpretation of the
 temporal layer, threaded beside the state interpretation, and is never the body of an
 invariant, so no record and no guarantee needs a rank, and a level is not a rank
-(`docs/port-redesign.md`, R4).
+(`docs/history/lantana/port-redesign.md`, R4).
 
 **D15 Two foundations, kept apart.** The port carries the package's two foundations,
 stratification and consistent knowledge, as separate parts with the package's markers and rule,
 checked by `scripts/check-foundations.py` (§9).
 
 **D16 A user states and proves at one world.** The interface has five indices; a development
-writes one world `GF : WorldSig` of the tower instead (§4; `docs/port-redesign.md`, R8 and §7).
+writes one world `GF : WorldSig` of the tower instead (§4; `docs/history/lantana/port-redesign.md`, R8 and §7).
 The name of a class, a structure or an entry point of the library has one reading, its form at a
 world (`HeapGS GF`, `lwp.Hyp Expr Val GF`, `lwp_adequacy_safety`); the general declaration over
 the interface is `X_gen` (`HeapGS_gen`, `lwp.Hyp_gen`, `lwp_adequacy_safety_gen`), as Iris-Lean
@@ -572,7 +572,7 @@ world (`Lantana/Budget/ToyMach/Ranks/`).
 ## 4. What a proof looks like now
 
 **One world.** The library is stated over the interface (§9); a development is stated and
-proved at one world `GF : WorldSig` of the tower (`docs/port-redesign.md`, §7, and the README,
+proved at one world `GF : WorldSig` of the tower (`docs/history/lantana/port-redesign.md`, §7, and the README,
 "Writing a development at one world"). The name of a class of the library has one reading, its
 form at a world, an abbreviation in a module `AtWorld.lean` of a directory `Ranks/`; the general
 class over the interface is named `X_gen` (`HeapGS GF := HeapGS_gen GF.I GF.G`,
@@ -1045,7 +1045,7 @@ recommendation.
   - `Lantana/BaseLogic/GhostMapP.lean` and `Lantana/BaseLogic/MonoListP.lean` duplicate the
     ghost libraries of `Lantana/BaseLogic/Ghost/Lib/` in other universes.
 - Outside the build: the prototypes under `scripts/fuel-study/` were written against the
-  step-indexed library. `docs/performance.md` is a measurement of the step-indexed development
+  step-indexed library. `docs/history/lantana/performance.md` is a measurement of the step-indexed development
   and was not redone.
 
 ## 8. Numbers
@@ -1176,7 +1176,7 @@ of the temporal layer at the decoder of each knowledge (`TemporalInterpDec`,
 **The user's interface.** The interface has five indices, and a user writes none of them: a
 development is stated and proved at one world `GF : WorldSig` of the tower, which carries both
 foundations, with the classes and the entry points at a world under their plain names, and the
-propositions `IProp GF`, never named (§4; `docs/port-redesign.md`, §7). A development with claims
+propositions `IProp GF`, never named (§4; `docs/history/lantana/port-redesign.md`, §7). A development with claims
 declares them as the claims of its world and installs the decoder at what is known as the
 invariant state of the world (§4, "Claims at a world"). The common part does not import the
 tower and names the general declarations `X_gen`. `scripts/check-surface.py` checks the user's
@@ -1189,4 +1189,4 @@ prints `check-surface: ok` with the number of files read; the six files that def
 its cameras (`WORLDS`) are not read.
 
 The tables of the map between the package and the port, and what each part holds, are in
-`docs/port-redesign.md`, §3.
+`docs/history/lantana/port-redesign.md`, §3.

@@ -1,6 +1,6 @@
 # A version on consistent knowledge alone: plan
 
-The proposal is `docs/knowledge-only-proposal.md`; section numbers below marked § refer to it.
+The proposal is `docs/history/lantana/knowledge-only-proposal.md`; section numbers below marked § refer to it.
 This plan assumes the recommendations of its §8. Nothing has been started.
 
 ## Overview
