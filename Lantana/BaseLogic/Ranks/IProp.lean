@@ -109,6 +109,13 @@ theorem max_lt (ha : a < c) (hb : b < c) : max a b < c :=
   (Std.max_eq_or (a := a) (b := b)).elim (fun e => by rw [e]; exact ha)
     (fun e => by rw [e]; exact hb)
 
+theorem max_succ_succ (a b : I) : max (succ a) (succ b) = succ (max a b) := by
+  rcases Std.le_total (a := a) (b := b) with h | h
+  · rcases lt_or_eq_of_le h with h | rfl
+    · rw [max_of_lt h, max_of_lt (succ_lt_succ_iff.mpr h)]
+    · rw [Std.max_self, Std.max_self]
+  · rw [max_of_le h, max_of_le (succ_le_succ_iff.mpr h)]
+
 end Rank
 
 namespace HasRank
@@ -128,6 +135,12 @@ end Fits
 namespace RankEq
 
 export NoStepIndex.RankEq (eq)
+
+/-- A maximum of successors is the successor of the maximum: a proposition of rank one beside an
+invariant has the invariant's rank. Below `RankEq.max_numeral`, which computes numerals. -/
+instance max_succ_succ {I : Type _} [NoStepIndex.Rank I] {a b c : I} [h : RankEq (max a b) c] :
+    RankEq (max (Rank.succ a) (Rank.succ b)) (Rank.succ c) :=
+  ⟨by rw [Rank.max_succ_succ, h.eq]⟩
 
 end RankEq
 
