@@ -418,10 +418,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
     iapply wpHartAt_jump $$ Hf
     simp only [code]
     iapply wpHartAt_load_obl_acc (R := {k₁}) $$ []
-    · unfold Wit.layers
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists 0
-      iexact Hl
+    · iapply Wit.layers_singleton k₁ 0 $$ Hl
     iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose
     iintro %l %t' %v %_ - HW

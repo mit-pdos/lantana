@@ -91,12 +91,12 @@ theorem crashed_eq_of_primStep_dev (hi : tp[i]? = some (.dev gen d))
 
 /-- Every step of a hart keeps the statuses. -/
 theorem keepsCrashed_hart (i : ThreadId) (gen : Nat) (h : HartId) (m : Prog) :
-    KeepsCrashed (Ectx := Unit) i (Expr.hart gen h m) :=
+    KeepsCrashed i (Expr.hart gen h m) :=
   fun _ _ _ _ _ _ _ _ hi hs => crashed_eq_of_primStep_hart hi hs
 
 /-- Every step of the device keeps the statuses. -/
 theorem keepsCrashed_dev (i : ThreadId) (gen : Nat) (d : DevProg) :
-    KeepsCrashed (Ectx := Unit) i (Expr.dev gen d) :=
+    KeepsCrashed i (Expr.dev gen d) :=
   fun _ _ _ _ _ _ _ _ hi hs => crashed_eq_of_primStep_dev hi hs
 
 /-! ## The cut -/

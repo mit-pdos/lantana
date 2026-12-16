@@ -259,7 +259,7 @@ interpretation, with a base model update in front of it: the thread's entry come
 ledger at its bill `B`, the counts `c` of a part `S` of the assumptions come back with the
 grants of the step, and the entry goes back at a bill `B'`; after the step `gh` is usable. -/
 theorem lwp_ledger_step_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → PROP}
-    (hkeep : KeepsCrashed (Ectx := Unit) i e)
+    (hkeep : KeepsCrashed i e)
     (hfork : ∀ σ es' e₂ σ₂ efs, primStep (e, σ) es' (e₂, σ₂, efs) → efs = []) :
     billIs i B ⊢
       (∀ (tp : ThreadPool Expr) (σ : State) (es : List Event) (n : Nat), ⌜tp[i]? = some e⌝ -∗
@@ -324,7 +324,7 @@ theorem lwp_ledger_step_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val �
 /-- The form of `lwp_ledger_step_mupd` without the update in front of the step, at the counts `c`
 of the assumptions that thread `i` owns. -/
 theorem lwp_ledger_step {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds} {Φ : Val → PROP}
-    (hkeep : KeepsCrashed (Ectx := Unit) i e)
+    (hkeep : KeepsCrashed i e)
     (hfork : ∀ σ es' e₂ σ₂ efs, primStep (e, σ) es' (e₂, σ₂, efs) → efs = []) :
     Fair.countsOn (fun f : Idx => f.owner = i) c ⊢ billIs i B -∗
       (∀ (tp : ThreadPool Expr) (σ : State) (es : List Event), ⌜tp[i]? = some e⌝ -∗

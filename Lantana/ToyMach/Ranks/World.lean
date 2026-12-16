@@ -134,7 +134,7 @@ theorem toy_adequacy_at (G : TrProp (EventCfg Expr State Event))
         |={⊤}=>m ∃ (s : ToyGF.I) (P : IProp ToyGF), (P ⊨ₜ[s] G) ∗ P ∗
           (P -∗ |={⊤}=>m wpPower 0)) :
     R τ ∧ noStuck τ := by
-  refine lwp_adequacy_temporal_notStuck_si_late_at (Ectx := Unit) (PROP := IProp ToyGF) (Idx := Idx)
+  refine lwp_adequacy_temporal_notStuck_si_late_at (PROP := IProp ToyGF) (Idx := Idx)
     initState initPool G R hGR τ hbeh hfair hhold hpos hinit (List.cons_ne_nil _ _)
     fun {_ _} => ?_
   iintro HT Hcnt

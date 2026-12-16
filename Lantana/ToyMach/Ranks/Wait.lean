@@ -212,11 +212,8 @@ theorem fuels_singleton_of_package {P : OblMap (Layer × Measure)} (k : OblId) (
     ([∗map] k' ↦ lm ∈ P, (Obl.fuel k' lm.1 lm.2 : IProp GF)) ⊢ Obl.fuels {k} μ := by
   rw [hP, OblMap.insert_eq]
   refine (BigSepM.bigSepM_insert (get?_empty k)).1.trans ?_
-  unfold Obl.fuels
   iintro ⟨H, -⟩
-  iapply BigSepS.bigSepS_singleton.mpr
-  iexists ℓ
-  iexact H
+  iapply Obl.fuels_singleton k ℓ μ $$ H
 
 /-- **The wait of a secondary that owes one obligation** `k`: its bill is `{k}`, and the
 witness's package is that of a lap of three instructions of `k` at its layer `ℓ`.  At the exit of
