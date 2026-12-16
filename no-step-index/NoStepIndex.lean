@@ -24,6 +24,9 @@ import NoStepIndex.Examples.Model.Ghost.OneShot
 import NoStepIndex.Examples.Model.Ranks.RankInference
 -- Formula: the formula layer at small assemblies
 import NoStepIndex.Examples.Model.Formula.Assembly
+import NoStepIndex.Examples.Model.Formula.UpdateAssembly
+import NoStepIndex.Examples.Model.Formula.UpdateBoundary
+import NoStepIndex.Examples.Model.Formula.ThirdParty
 
 -- The examples of the program logic
 -- Basics: a tour of HeapLang, nested invariants, a limit rank, a back edge right after a return
