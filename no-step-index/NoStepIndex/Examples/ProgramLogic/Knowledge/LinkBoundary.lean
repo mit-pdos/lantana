@@ -28,7 +28,7 @@ abbrev call : Exp := hl(v(λ _, #()) #())
 /-- The claims: `true` is the call, with the postcondition "the result is `#()`, or `false` is
 known"; `false` is the value `#()` with a false postcondition. -/
 abbrev family : Claims Logic (IName Ordinal.{0}) (Label Ordinal.{0} Base GF U) Exp Val Bool where
-  dec _ := claims.dec Formula.World.known
+  dec _ := level.dec Formula.World.known
   mask _ := domain
   expr b := if b then call else hl(#())
   post G b v := if b then iprop(⌜v = hl_val(#())⌝ ∨ G false) else iprop(⌜False⌝)
@@ -56,8 +56,8 @@ theorem not_known_unit : ¬(⊢ known false) := fun h =>
 
 /-- The licence of what is known is closed. -/
 theorem runSpec_closed (E : NSet (IName Ordinal.{0})) (e : Exp) (Q : Val → Logic) :
-    pwp domain (claims.dec Formula.World.known) (family.runSpec known ∪ ∅) ⊥ E e Q ⊢
-      pwp domain (claims.dec Formula.World.known) ∅ ⊥ E e Q :=
+    pwp domain (level.dec Formula.World.known) (family.runSpec known ∪ ∅) ⊥ E e Q ⊢
+      pwp domain (level.dec Formula.World.known) ∅ ⊥ E e Q :=
   Claims.Consistent.pwp_close (A := family) (G := known) (J := ∅)
     (Lattice.known_consistent (V := family.valid domain ∅))
 

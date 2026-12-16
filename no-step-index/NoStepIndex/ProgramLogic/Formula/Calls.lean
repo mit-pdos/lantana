@@ -230,6 +230,12 @@ theorem Theory.plainWp_eq {a : Local (calls M Expr Val)} :
       T.wp masks J (callMask a) (callExpr a) (fun w => L.eval T.known (callPost a w)) :=
   rfl
 
+/-- The plain weakest precondition of the claim of a family of codes has the meanings of the codes
+at what is known as its postcondition. -/
+theorem Theory.plainWp_claim (E : M) (e : Expr) (p : Val → Encoded L) :
+    T.plainWp masks J (Encoded.claim E e p) = T.wp masks J E e fun w => (p w).pred T.known := by
+  rw [Theory.plainWp_eq, ← funext (Encoded.eval_callPost_claim T.known E e p)]
+
 end Wp
 
 /-! ## The rules of installed calls -/
