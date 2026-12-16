@@ -161,7 +161,6 @@ theorem writer_spec : ∃ μ : Measure, ∀ (k kl : OblId) (e : Nat),
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -241,21 +240,19 @@ theorem pre :
       · ipureintro
         exact hne
       · iexact Hflag
-    iintro ⟨-, Hd⟩
-    unfold lwp.liftTerm
-    icases Hd with ⟨Hd, -⟩
-    iframe Hd
-    ipureintro
-    rfl
+    iintro ⟨-, Hd, -⟩
+    isplitl
+    · iexact Hd
+    · ipureintro
+      rfl
   · iapply hr 1 k kl₂ $$ [HT1 HA1 HG1 HB1 Fkl₂ Hkl₂ HF₂]
     · iframe
       iexact Hflag
-    iintro ⟨-, Hd⟩
-    unfold lwp.liftTerm
-    icases Hd with ⟨Hd, -⟩
-    iframe Hd
-    ipureintro
-    rfl
+    iintro ⟨-, Hd, -⟩
+    isplitl
+    · iexact Hd
+    · ipureintro
+      rfl
 
 end Specs
 

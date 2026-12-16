@@ -126,11 +126,7 @@ theorem nest_spec : ∃ μ : Measure, ∀ (i : ThreadId) (x : Loc) (n : Int) (G 
     · -- The forked thread: `n - 1`, then `nest y (n - 1)` by induction.
       iintro %j %Φ' !> ⟨HTj, HAj, HKj, HGj, Hkk₀, Hfj, Htk₀⟩ HΦ'
       icases (Obl.fuel_add k₀ _ _ _).mp $$ Hfj with ⟨Hf1, Hfj⟩
-      ihave Hf1 : Obl.fuels {k₀} ((0 + 1 : Nat) : Measure) $$ [Hf1]
-      · unfold Obl.fuels
-        iapply BigSepS.bigSepS_singleton.mpr
-        iexists _
-        iexact Hf1
+      ihave Hf1 := Obl.fuels_singleton k₀ _ _ $$ Hf1
       lwp_step HTj HGj Hf1
       iapply lwp_mupd
       iapply IH j y (n - 1) (by omega) {k₀} k₀ [] $$ [HTj HKj HGj Hkk₀ Htk₀ Hfj]
@@ -151,7 +147,6 @@ theorem nest_spec : ∃ μ : Measure, ∀ (i : ThreadId) (x : Loc) (n : Int) (G 
         grind
       imodintro
       iapply HΦ'
-      unfold lwp.liftTerm
       isplitl
       · iexact Hdone
       · ipureintro
@@ -159,10 +154,7 @@ theorem nest_spec : ∃ μ : Measure, ∀ (i : ThreadId) (x : Loc) (n : Int) (G 
     · iframe HT HK Hkk₀ Hfj Htk₀
       isplitl [HG Hf₃]
       · iapply stepPre_nil $$ HG Hf₃
-      · unfold Obl.fuels
-        iapply BigSepS.bigSepS_singleton.mpr
-        iexists _
-        iexact Hmv
+      · iapply Obl.fuels_singleton _ _ _ $$ Hmv
     iintro ⟨HT, ⟨HG, -⟩, HK⟩
     have hdiff : ∀ z, z ∈ G.insert k₀ \ {k₀} ↔ z ∈ G := by
       intro z
@@ -261,7 +253,6 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (C : Lis
       grind
     imodintro
     iapply HΦ'
-    unfold lwp.liftTerm
     isplitl
     · iexact Hdone
     · ipureintro
@@ -269,10 +260,7 @@ theorem nondet_spec : ∃ μ : Measure, ∀ (i : ThreadId) (G : OblIds) (C : Lis
   · iframe HT HK Hkk Hfj Htk
     isplitl [HG Hf₃]
     · iapply stepPre_nil $$ HG Hf₃
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists _
-      iexact Hmv
+    · iapply Obl.fuels_singleton _ _ _ $$ Hmv
   iintro ⟨HT, ⟨HG, -⟩, -⟩
   ihave HG := Th.carriers_congr (B := G) ?_ $$ HG
   · intro z

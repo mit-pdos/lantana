@@ -117,7 +117,6 @@ theorem nest_spec (L : Layer) (i : ThreadId) (x : Loc) (n : Int)
         grind
       imodintro
       iapply HΦ'
-      unfold lwp.liftTerm
       isplitl
       · iexact Hdone
       · ipureintro
@@ -215,7 +214,6 @@ theorem nondet_spec (L : Layer) (hL : ω ≤ L) (i : ThreadId) (G : OblIds) (C :
       grind
     imodintro
     iapply HΦ'
-    unfold lwp.liftTerm
     isplitl
     · iexact Hdone
     · ipureintro

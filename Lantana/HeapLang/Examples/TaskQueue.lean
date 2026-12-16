@@ -298,11 +298,7 @@ theorem worker_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (b : Bool) 
     subst hG
     lwp_coind as IH generalizing %g
     icases (Obl.fuel_add g ℓ _ _).mp $$ Fg with ⟨Fs, Fr⟩
-    ihave Fs : Obl.fuels {g} ((10 : Nat) : Measure) $$ [Fs]
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists ℓ
-      iexact Fs
+    ihave Fs := Obl.fuels_singleton g ℓ _ $$ Fs
     unfold worker
     lwp_pures
     lwp_bind hl(v(&runTask) v(&ql)) HT
@@ -331,11 +327,7 @@ theorem worker_spec : ∃ μ : Measure, ∀ (X : lwp.Hyp Exp Val GF) (b : Bool) 
     ihave HK := Par.kids_congr hng' $$ HK
     ihave HG := Th.carriers_congr hng' $$ HG
     icases (Obl.fuel_add ng ℓ _ _).mp $$ Fng with ⟨F2, Fng⟩
-    ihave F2 : Obl.fuels {ng} ((2 : Nat) : Measure) $$ [F2]
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists ℓ
-      iexact F2
+    ihave F2 := Obl.fuels_singleton ng ℓ _ $$ F2
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
     lwp_pures
     iapply IH $$ %ng HT HK HG Fng Wk
@@ -429,10 +421,7 @@ theorem init_spec : ∃ μ : Measure, ∀ (X : Val → lwp.Hyp Exp Val GF) (i : 
   · iframe HT HK Fw Wk
     isplitl [HG HF1]
     · iapply stepPre_nil $$ HG HF1
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists _
-      iexact Fmv
+    · iapply Obl.fuels_singleton _ _ _ $$ Fmv
   iintro ⟨HT, ⟨HG, -⟩, HK⟩
   have hdiff : ∀ z, z ∈ G.insert gj \ {gj} ↔ z ∈ G := by
     intro z

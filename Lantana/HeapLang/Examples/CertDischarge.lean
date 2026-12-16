@@ -138,7 +138,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kq kf : OblId) (x y : 
   imodintro
   iapply HΦ
   iframe HT
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -212,12 +211,11 @@ theorem main_pre (i : ThreadId) (x y : Loc) :
   · iframe
     ipureintro
     exact hne
-  iintro ⟨-, Hd⟩
-  unfold lwp.liftTerm
-  icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  rfl
+  iintro ⟨-, Hd, -⟩
+  isplitl
+  · iexact Hd
+  · ipureintro
+    rfl
 
 end Spec
 

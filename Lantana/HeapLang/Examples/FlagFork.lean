@@ -141,7 +141,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
       grind
     imodintro
     iapply HΦ'
-    unfold lwp.liftTerm
     isplitl
     · iexact Hdone
     · ipureintro
@@ -149,10 +148,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   · iframe HT HK Hkk Hfj Htk
     isplitl [HG Hf₃]
     · iapply stepPre_nil $$ HG Hf₃
-    · unfold Obl.fuels
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists _
-      iexact Hmv
+    · iapply Obl.fuels_singleton _ _ _ $$ Hmv
   iintro ⟨HT, ⟨HG, -⟩, HK⟩
   have hdiff : ∀ z, z ∈ ({kr} : OblIds).insert k \ {k} ↔ z ∈ ({kr} : OblIds) := by
     intro z
@@ -185,7 +181,6 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   isplitr
   · ipureintro
     rfl
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -258,12 +253,11 @@ theorem main_pre (i : ThreadId) :
   · iframe
     ipureintro
     exact hne
-  iintro %v ⟨-, %hv, Hd⟩
-  unfold lwp.liftTerm
-  icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  exact hv
+  iintro %v ⟨-, %hv, Hd, -⟩
+  isplitl
+  · iexact Hd
+  · ipureintro
+    exact hv
 
 end Spec
 

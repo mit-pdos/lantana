@@ -95,7 +95,6 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
       grind
     imodintro
     iapply HΦ'
-    unfold lwp.liftTerm
     isplitl
     · iexact Hdone
     · ipureintro
@@ -130,7 +129,6 @@ theorem main_spec (ℓ L : Layer) (h₀ : 0 < ℓ) (h : ℓ < L) (i : ThreadId) 
   isplitr
   · ipureintro
     rfl
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -202,12 +200,11 @@ theorem main_pre (i : ThreadId) :
   · iframe
     ipureintro
     exact hne
-  iintro %r ⟨-, %hr, Hd⟩
-  unfold lwp.liftTerm
-  icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  exact hr
+  iintro %r ⟨-, %hr, Hd, -⟩
+  isplitl
+  · iexact Hd
+  · ipureintro
+    exact hr
 
 end Spec
 
