@@ -888,16 +888,12 @@ theorem lwp_unfold_at :
     (lwp.clo_wcompatible s J)) (i, E, e, Φ)
 
 /-- At the empty specification, `lWP` with no hypothesis usable at once is one step of `lwp.pre`
-into `lWP` at the guarded hypothesis. -/
-theorem lwp_bot_unfold :
+into `lWP` at the guarded hypothesis; at `g = ⊥`, the plain `lWP` unfolds to `lwp.pre` of
+itself. -/
+theorem lwp_unfold :
     lWP⟨⊥, g⟩ e @ s; i; E {{ Φ }} ⊣⊢
       lwp.pre s (fun i E e Φ => lWP⟨g, g⟩ e @ s; i; E {{ Φ }}) i E e Φ :=
   lwp_unfold_at.trans (lwp.stepAt_empty (i, E, e, Φ))
-
-/-- The plain `lWP` is the greatest fixed point of `lwp.pre`. -/
-theorem lwp_unfold :
-    lWP e @ s; i; E {{ Φ }} ⊣⊢ lwp.pre s (fun i E e Φ => lWP e @ s; i; E {{ Φ }}) i E e Φ :=
-  lwp_bot_unfold
 
 /-- The plain `lWP[J]` is the greatest fixed point of one step against `J`. -/
 theorem lwp_eq_gfp : lwp.client s J = Lattice.gfp (lwp.stepAt s J) :=
@@ -1174,8 +1170,8 @@ theorem lwp_atomic_mupd [hatom : Language.Atomic ↑s e] :
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} := by
   have hplain : lWP e @ s; i; E₁ {{ Φ }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} :=
     lwp_plain.trans lwp_of_empty
-  refine Entails.trans ?_ hplain
-  simp only [(lwp_unfold (e := e)).to_eq, lwp.pre]
+  refine (mupd_mono lwp_unfold.1).trans (Entails.trans ?_ (lwp_unfold.2.trans hplain))
+  simp only [lwp.pre]
   iintro H
   cases toVal e with
   | some v =>
@@ -1212,7 +1208,8 @@ theorem lwp_atomic_mupd [hatom : Language.Atomic ↑s e] :
       cases he₂ : toVal e₂ with
       | some v₂ => iapply lwp_atomic_value he₂ $$ H Hσ Hefs
       | none =>
-        isimp only [(lwp_unfold (e := e₂)).to_eq, lwp.pre, he₂, lwp.step] at H
+        ihave H := lwp_unfold.1 $$ H
+        isimp only [lwp.pre, he₂, lwp.step] at H
         imod H $$ %K %_ %_ %_ %_ %hK %(List.getElem?_set_append hi) Hσ with H
         imodintro
         imod H with ⟨%hred₂, -⟩
@@ -1298,7 +1295,7 @@ theorem lwp_atomic [Language.Atomic ↑s e] :
   imodintro
   iapply fupd_mupd $$ Hv
 
-theorem lwp_step_mupd (_ : toVal e = none) (hE : E₂ ⊆ E₁) :
+theorem lwp_step_mupd (hE : E₂ ⊆ E₁) :
     (|={E₁,E₂}=>m |={E₂,E₁}=>m P) ∗ lWP[J]⟨r, g⟩ e @ s; i; E₂ {{ v, P -∗ |={E₁}=>m Φ v }} ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} := by
   iintro ⟨HP, H⟩
@@ -1308,7 +1305,7 @@ theorem lwp_step_mupd (_ : toVal e = none) (hE : E₂ ⊆ E₁) :
   imod HP
   iapply H $$ HP
 
-theorem lwp_step_fupd (_ : toVal e = none) (hE : E₂ ⊆ E₁) :
+theorem lwp_step_fupd (hE : E₂ ⊆ E₁) :
     (|={E₁,E₂}=> |={E₂,E₁}=> P) ∗ lWP[J]⟨r, g⟩ e @ s; i; E₂ {{ v, P ={E₁}=∗ Φ v }} ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} := by
   iintro ⟨HP, H⟩
@@ -1357,11 +1354,11 @@ theorem lwp_frame_right {R : PROP} :
   iintro %v Hv
   iframe
 
-theorem lwp_frame_step_left {R : PROP} (he : toVal e = none) (hE : E₂ ⊆ E₁) :
+theorem lwp_frame_step_left {R : PROP} (hE : E₂ ⊆ E₁) :
     (|={E₁,E₂}=> |={E₂,E₁}=> R) ∗ lWP[J]⟨r, g⟩ e @ s; i; E₂ {{ Φ }} ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ v, R ∗ Φ v }} := by
   iintro ⟨HR, H⟩
-  iapply lwp_step_fupd he hE
+  iapply lwp_step_fupd hE
   isplitl [HR]
   · iexact HR
   iapply lwp_strong_mono (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ H
@@ -1371,24 +1368,12 @@ theorem lwp_frame_step_left {R : PROP} (he : toVal e = none) (hE : E₂ ⊆ E₁
   imodintro
   iframe
 
-theorem lwp_frame_step_right {R : PROP} (he : toVal e = none) (hE : E₂ ⊆ E₁) :
+theorem lwp_frame_step_right {R : PROP} (hE : E₂ ⊆ E₁) :
     lWP[J]⟨r, g⟩ e @ s; i; E₂ {{ Φ }} ∗ (|={E₁,E₂}=> |={E₂,E₁}=> R) ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ v, Φ v ∗ R }} := by
   iintro ⟨H, HR⟩
   iapply lwp_mono (fun _ => sep_comm.mp)
-  iapply lwp_frame_step_left he hE
-  iframe
-
-theorem lwp_frame_step_left' {R : PROP} (he : toVal e = none) :
-    R ∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ v, R ∗ Φ v }} := by
-  iintro ⟨HR, H⟩
-  iapply lwp_frame_step_left he Std.LawfulSet.subset_refl
-  iframe
-
-theorem lwp_frame_step_right' {R : PROP} (he : toVal e = none) :
-    lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} ∗ R ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ v, Φ v ∗ R }} := by
-  iintro ⟨H, HR⟩
-  iapply lwp_frame_step_right he Std.LawfulSet.subset_refl
+  iapply lwp_frame_step_left hE
   iframe
 
 theorem lwp_wand :

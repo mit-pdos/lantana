@@ -255,7 +255,8 @@ theorem threadRun_step {i : ThreadId} {e₁ : Expr} {Ψ : ThreadId → Val → P
                 lWP e₂ @ i; ⊤ {{ lwp.liftTerm i Ψ }} ∗
                 [∗list] k ↦ ef ∈ efs,
                   lWP ef @ (tp.length + k); ⊤ {{ lwp.liftTerm (tp.length + k) L.forkPost }})) := by
-  rw [threadRun_of_toVal_none he, lwp_unfold.to_eq]
+  rw [threadRun_of_toVal_none he]
+  refine lwp_unfold.1.trans ?_
   simp only [lwp.pre, he]
   unfold lwp.step
   refine (forall_elim (EvContextOps.empty : Ectx)).trans ?_
