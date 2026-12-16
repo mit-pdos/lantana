@@ -66,10 +66,11 @@ FOUNDATIONS = {
     "LantanaTest.Foundations.CallbackFlat": "knowledge",
     "LantanaTest.Foundations.CallbackTower": "combined",
     "LantanaTest.Foundations.FormulaCallback": "combined",
+    "LantanaTest.HeapLang.QueueEnvelope": "ranks",
+    "LantanaTest.HeapLang.QueueClient": "ranks",
+    "LantanaTest.HeapLang.QueueProviders": "ranks",
     "LantanaTest.HeapLang.QueueClaims": "combined",
-    "LantanaTest.HeapLang.QueueClient": "combined",
     "LantanaTest.HeapLang.QueueClaimsClient": "combined",
-    "LantanaTest.HeapLang.QueueProviders": "combined",
 }
 
 

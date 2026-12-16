@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import LantanaTest.HeapLang.QueueClient
+public import LantanaTest.HeapLang.QueueClaims
 
 /-! # The reentrant client of the task queue, with known claims
 
@@ -28,7 +29,7 @@ open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
 open Lantana.HeapLang.Examples.TaskQueue (taskQueueTrSpec)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓq ℓf
   taskRank mainPost rMain rQueue gMain tp0 σ0)
-open LantanaTest.HeapLang.QueueClaims
+open LantanaTest.HeapLang.QueueEnvelope LantanaTest.HeapLang.QueueClaims
 open LantanaTest.HeapLang.QueueClient (decrClaim decrClaim_lwp)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 

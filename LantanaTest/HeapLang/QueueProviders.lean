@@ -11,12 +11,12 @@ public import LantanaTest.HeapLang.QueueClient
 The reentrant client of `LantanaTest.HeapLang.QueueClient` at the knowledge `decrClaim` itself:
 a task that puts its successor only submits it (`QueueClient.isTask_decrReentrant`), so the
 queue's family is that of the captures of its provider, which runs by the provider's body proof
-(`runs_decrClaim`, by `QueueClaims.runs_of_lwp`); no knowledge is built and nothing is proved by
+(`runs_decrClaim`, by `QueueEnvelope.runs_of_lwp`); no knowledge is built and nothing is proved by
 coinduction (`decrReentrant_spec`, `main_spec`, `adequacy`, `safety_adequacy`,
 `liveness_safety`). Two independent providers on one queue: the reentrant task and a task that
 submits it (`submitDecr`, `submitClaim`), which knows of the first only that its captures are in
 the family (`submitClaim_lwp`); their sum (`linkedClaim`) runs (`runs_linkedClaim`, by
-`QueueClaims.runs_or`), and both submit into it (`isTask_linkedClaim_decrReentrant`,
+`QueueEnvelope.runs_or`), and both submit into it (`isTask_linkedClaim_decrReentrant`,
 `isTask_linkedClaim_submitDecr`). -/
 
 @[expose] public noncomputable section
@@ -31,7 +31,7 @@ open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
 open Lantana.HeapLang.Examples.TaskQueue (Runs putMeasure)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓq ℓf
   ℓq_cond taskRank decrRes mainPost rMain rQueue tp0 σ0)
-open LantanaTest.HeapLang.QueueClaims (QueueKey RunData runRes retRes taskFamily isClaimQueue
+open LantanaTest.HeapLang.QueueEnvelope (QueueKey RunData runRes retRes taskFamily isClaimQueue
   runs_of_lwp runs_or isTask_taskFamily)
 open LantanaTest.HeapLang.QueueClient (decrClaim decrClaim_lwp isTask_decrReentrant
   isDecrReentrant flagAndQueue mainRes)

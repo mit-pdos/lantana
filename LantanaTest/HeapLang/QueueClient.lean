@@ -5,12 +5,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Examples.TaskQueueClient
-public import LantanaTest.HeapLang.QueueClaims
+public import LantanaTest.HeapLang.QueueEnvelope
 
 /-! # The reentrant client of the task queue, at a knowledge of its tasks
 
 The client of `Lantana.HeapLang.Examples.TaskQueueClient` (same program, measures, layers and
-rank of tasks) over the task family `QueueClaims.taskFamily K` of a knowledge `K`: the task at `n`
+rank of tasks) over the task family `QueueEnvelope.taskFamily K` of a knowledge `K`: the task at `n`
 is the claim `decrKey q z k n x` for every run `x` of the worker, held by its resource
 (`decrClaim`). Its body is a plain `lWP` at every knowledge that holds `decrClaim`
 (`decrReentrant_lwp`, `decrClaim_lwp`): the task at `n - 1` is submitted
@@ -32,7 +32,7 @@ open Lantana.HeapLang.Examples.TaskQueue (taskQueueTrSpec putMeasure)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓq ℓf
   ℓq_cond one_le_ℓf one_le_ℓf_succ taskRank decrRes mainPost rMain rQueue gMain
   gMain_external_subset tp0 σ0)
-open LantanaTest.HeapLang.QueueClaims (QueueKey TaskData RunData runRes retRes taskFamily
+open LantanaTest.HeapLang.QueueEnvelope (QueueKey TaskData RunData runRes retRes taskFamily
   isClaimQueue runs_of_lwp isTask_taskFamily)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice
 
