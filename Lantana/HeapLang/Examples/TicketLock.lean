@@ -190,42 +190,6 @@ instance layerLb_hasRank (γc : GName) (ℓ : Layer) :
 
 /-! ### Ghost-state lemmas -/
 
-section GhostVarHalves
-variable {A : Type} [GhostVarG GF A]
-
-omit [TicketLockG GF] in
-/-- A ghost variable is two halves. -/
-theorem ghostVar_halves (γ : GName) (a : A) :
-    (γ ↪VAR a) ⊢@{IProp GF} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
-  have h : ⊢@{IProp GF} _ := ghost_var_split γ a (1 : Qp).half (1 : Qp).half
-  rw [Qp.half_add_half] at h
-  iintro H
-  iapply h $$ H
-
-omit [TicketLockG GF] in
-/-- Two halves of a ghost variable agree, and make the whole. -/
-theorem ghostVar_combine_halves (γ : GName) (a b : A) :
-    (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} b) ⊢@{IProp GF}
-      (γ ↪VAR a) ∗ ⌜a = b⌝ := by
-  iintro ⟨H1, H2⟩
-  ihave %h := ghost_var_agree γ a _ b _ $$ H1 H2
-  subst h
-  icombine H1 H2 as H
-  iframe H
-  ipureintro
-  rfl
-
-omit [TicketLockG GF] in
-/-- A half and a whole of a ghost variable are incompatible. -/
-theorem ghostVar_half_whole_false (γ : GName) (a b : A) :
-    (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR b) ⊢@{IProp GF} False := by
-  iintro ⟨H1, H2⟩
-  ihave %⟨h, -⟩ := ghost_var_valid_2 γ a _ b _ $$ H1 H2
-  have := DFrac.valid_op_own h
-  simp at this
-
-end GhostVarHalves
-
 theorem lock_alive_persist (γ : TicketLockName) (dq : DFrac) :
     (γ ↪LOCK_AL{dq}) ⊢@{IProp GF} |==> γ ↪LOCK_AL{.discard} := by
   unfold ownAlive
@@ -237,8 +201,7 @@ theorem ownAlive_full_false (γ : TicketLockName) (dq : DFrac) :
     (γ ↪LOCK_AL{dq}) ⊢@{IProp GF} (γ.γa ↪VAR ()) -∗ False := by
   unfold ownAlive
   iintro H1 H2
-  ihave %⟨h, -⟩ := ghost_var_valid_2 _ _ _ _ _ $$ H1 H2
-  exact absurd (DFrac.valid_op_own h) (by simp)
+  iapply ghost_var_full_false $$ H1 H2
 
 theorem lock_reconfig (γ : TicketLockName) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ ≤ ℓ₂) :
     (γ ↪LOCK_CF ℓ₁) ⊢@{IProp GF} |==> γ ↪LOCK_CF ℓ₂ := by
@@ -822,14 +785,13 @@ theorem lockToken_exchange (E : CoPset) (hE : ↑ticketLockN ⊆ E) (γ : Ticket
   iunfold lockTokenInv at H
   icases H with ⟨%c', (TK | ⟨%κ, GV0, PtrCurr0, #GMEo0, GEku⟩)⟩
   · iexfalso
-    iapply ghostVar_half_whole_false $$ [GV TK]
-    iframe
+    iapply ghost_var_full_false $$ GV TK
   ihave %h := ghost_var_agree _ _ _ _ _ $$ GV0 GV
   subst h
   ihave %h := ghost_map_elem_agree _ _ _ _ (some κu) (some κ) $$ [GMEo GMEo0]
   · iframe GMEo GMEo0
   cases h
-  icases ghostVar_combine_halves _ _ _ $$ [GV0 GV] with ⟨GV, -⟩
+  icases ghost_var_combine_halves _ _ _ $$ [GV0 GV] with ⟨GV, -⟩
   · iframe
   imod Hclose $$ [GV] with -
   · iunfold lockTokenInv
@@ -1256,7 +1218,7 @@ theorem acquire_end (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq�
     · iframe
     exact absurd h (by simp [Valid.Valid, Op.op, DFrac.op, DFrac.valid]; grind)
   imod ghost_var_update my $$ GV with GV
-  icases ghostVar_halves _ _ $$ GV with ⟨GV, GV0⟩
+  icases ghost_var_halves _ _ $$ GV with ⟨GV, GV0⟩
   imod Hclose $$ [GV0 PtrCurr0 HE0] with -
   · iunfold lockTokenInv
     iexists my

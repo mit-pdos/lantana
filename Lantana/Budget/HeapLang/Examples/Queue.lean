@@ -31,8 +31,6 @@ abbrev lockLayer : Layer := 1
 
 /-! ## Definitions -/
 
-attribute [local instance high] rankEq_max_one_succ_succ
-
 section Defs
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF]
@@ -131,7 +129,7 @@ theorem isQueue_initialize (E : CoPset) (ql : Val) (γ : QueueName) (ℓ : Layer
   unfold isQueueInit
   iintro ⟨%lhptr, %ltptr, %tl, %hq, Q, Gd, #AL, #CF, #IFL⟩ Kg #Wg Ag
   imod ghost_var_update g $$ Gd with Gd
-  icases TicketLock.ghostVar_halves _ _ $$ Gd with ⟨Gd, Gd0⟩
+  icases ghost_var_halves _ _ $$ Gd with ⟨Gd, Gd0⟩
   imod inv_alloc invN E (queueInv ℓ γ.γq γ.γd) $$ [Q Gd0 Kg] with #I
   · unfold queueInv
     iexists [], g
@@ -228,7 +226,7 @@ theorem init_spec (L : Layer) (φ : Val → Val → OblIds → IProp GF) {s : GF
   gas_step
   lwp_expr_simp
   imod ghost_var_alloc ([] : List (Val × OblIds)) with ⟨%γq, Q⟩
-  icases TicketLock.ghostVar_halves γq _ $$ Q with ⟨Q, Q0⟩
+  icases ghost_var_halves γq _ $$ Q with ⟨Q, Q0⟩
   imod ghost_var_alloc (0 : OblId) with ⟨%γd, Gd⟩
   imod Hmk $$ %⊤ %(queueLock (φ (vQueue lhptr ltptr tl)) γq lhptr ltptr) %_ %inferInstance
     [Hlh Hlt Hnode Q0] with #IFL

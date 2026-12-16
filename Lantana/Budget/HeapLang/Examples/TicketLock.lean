@@ -702,7 +702,7 @@ theorem acquire_end (i : ThreadId) (G : OblIds) (γ : TicketLockName) (dq₁ dq�
     · iframe
     exact absurd h (by simp [Valid.Valid, Op.op, DFrac.op, DFrac.valid]; grind)
   imod ghost_var_update my $$ GV with GV
-  icases ghostVar_halves _ _ $$ GV with ⟨GV, GV0⟩
+  icases ghost_var_halves _ _ $$ GV with ⟨GV, GV0⟩
   imod Hclose $$ [GV0 PtrCurr0 HE0] with -
   · iunfold lockTokenInv
     iexists my
