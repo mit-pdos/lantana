@@ -11,7 +11,7 @@ Modified by the Lantana-Lean Contributors; the module documentation describes th
 -/
 module
 
-public import Lantana.ProgramLogic.GPaco
+public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.ProgramLogic.Notation
@@ -53,6 +53,23 @@ class LantanaGS_gen (Expr : Type) (State : Type) (Event Val : outParam Type)
       toStateInterp : StateInterp_gen Expr State Event PROP where
   /-- The postcondition of a forked thread. -/
   forkPost : ThreadId → Val → PROP
+
+/-- `Lattice.gpaco_cofix` for the candidate family that is `I x` at `a x`: the form of the loops
+of `lWP` (`lwp_cofix_indexed`). -/
+theorem Lattice.gpaco_cofix_indexed {PROP Arg A : Type _} [BI PROP]
+    {F clo : (Arg → PROP) → Arg → PROP} (hF : Lattice.Monotone F) (hclo : Lattice.Monotone clo)
+    {r g : Arg → PROP} {I : A → PROP} {a : A → Arg}
+    (h : ∀ g', g ≤ g' → (∀ x, I x ⊢ g' (a x)) → ∀ x, I x ⊢ Lattice.gpaco F clo r g' (a x))
+    (x : A) : I x ⊢ Lattice.gpaco F clo r g (a x) := by
+  have hl : ∀ y, I y ⊢ iprop(∃ z, ⌜a y = a z⌝ ∧ I z) := fun y =>
+    (and_intro (pure_intro rfl) .rfl).trans
+      (exists_intro (Ψ := fun z => iprop(⌜a y = a z⌝ ∧ I z)) y)
+  refine (hl x).trans (Lattice.pi_le_iff_entails.1
+    (Lattice.gpaco_cofix (l := fun b => iprop(∃ z, ⌜b = a z⌝ ∧ I z)) hF hclo
+      fun g' hg hl' => Lattice.pi_le_iff_entails.2 fun b => ?_) (a x))
+  refine exists_elim fun y => pure_elim_left fun hb => ?_
+  subst hb
+  exact h g' hg (fun z => (hl z).trans (hl' _)) y
 
 section Lwp
 
