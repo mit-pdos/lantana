@@ -47,8 +47,8 @@ The gate, in the order it is run:
         # LantanaTest: unit tests, closed-world instances, axiom checks
     scripts/naming/lint.sh
         # naming conventions (docs/naming.md), after lake build and lake test
-    scripts/check-doc-paths.py DOC.md …
-        # the paths that the documents cite exist
+    scripts/check-citations.py
+        # the paths, names and sections that the README, the documents and the comments cite
 
 `scripts/profile.py` gives the build-time profile per layer, module and declaration
 (`docs/history/lantana/performance.md`).

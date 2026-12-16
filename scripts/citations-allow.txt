@@ -1,0 +1,30 @@
+# Backquoted words that scripts/check-citations.py reads as names and that are none. One entry per
+# line, with its reason after `#`: a word; `X.` for every name whose first component is the
+# variable `X`; either one after `docs/file.md: ` for that document only.
+
+# Variables of the interface and of a development, and their projections.
+GF.            # a world `GF : WorldSig`: `GF.I`, `GF.G`, `GF.U` are its fields
+Lv             # the levels of the interface, `{Lv} [Level Lv]`
+Nm             # the names of the registry of invariants
+tp.            # a thread pool, a list: `tp.length`, `tp.set`
+X_gen          # the general form of a name `X` (docs/naming.md)
+docs/adequacy.md: Sys     # a running system, `Sys : SysT`
+docs/adequacy.md: Rest    # the resource that the running system leaves
+docs/fairness.md: Rf      # the fairness witnesses of a step
+docs/program-logic.md: Rf  # the same
+docs/program-logic.md: op.  # an operator of HeapLang: `op.eval v`
+docs/fairness.md: coin.strongFair  # dot notation for `Fairness.Action.strongFair coin`
+
+# Schemas of names, and spellings that the naming conventions rule out.
+docs/naming.md: class_subject        # a schema of names
+docs/naming.md: subject_class        # a schema of names
+docs/naming.md: subject_coind        # a schema of names
+docs/naming.md: subject_cofix        # a schema of names
+docs/naming.md: subject_hasRank      # a schema of names
+docs/naming.md: fits_subject         # a schema of names
+docs/naming.md: reg_state_full       # the wrong spelling of `regStateFull`
+docs/naming.md: sf_iff_wf_of_convex  # an abbreviation that the conventions forbid
+docs/naming.md: Set.Subset           # Mathlib's, an example of its conventions
+docs/temporal.md: conclusion_of_hypothesis # a schema of names
+docs/temporal.md: subject_property         # a schema of names
+docs/temporal.md: x_iff_y                  # a schema of names
