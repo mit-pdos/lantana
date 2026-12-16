@@ -376,6 +376,14 @@ def eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId) 
     Wit.layer k ((eraSpec (GF := GF) g).layer t) ∗
     Obl.fuel k ((eraSpec (GF := GF) g).layer t) μ)
 
+instance intoSep_eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId)
+    (t : Promise) (μ : Measure) :
+    IntoSep (eraPromise (GF := GF) γr g j k t μ) (CrashRegistry.kids γr (.thread j) {k})
+      iprop(CrashRegistry.own γr k t (.thread j) ∗ CrashRegistry.kids γr (.obl k) ∅ ∗
+        (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) ∗
+        Wit.layer k ((eraSpec (GF := GF) g).layer t) ∗
+        Obl.fuel k ((eraSpec (GF := GF) g).layer t) μ) := ⟨.rfl⟩
+
 /-! ## The start of an era's registry -/
 
 /-- A promise with tag `t` made under thread `j`, a member of the live registry with no

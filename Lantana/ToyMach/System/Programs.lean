@@ -58,7 +58,6 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure)
   iinv Ht with HT Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  iunfold toyContent at HT
   icases HT with ⟨%es', %g', He', Ho⟩
   imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨%h, He, He'⟩
   subst h
@@ -76,9 +75,7 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure)
   icases Hμ with ⟨Hl, Hv, Hq⟩
   imod sentVar_alloc with ⟨%γ, Hsent, Hsent'⟩
   imod inv_alloc (sendN.@g) ∅ (sendContent γs γ) $$ [Hq Hb Hsent] with #Hs
-  · iunfold sendContent
-    iexists [], [], []
-    iframe Hq Hb Hsent
+  · iapply sendContent_join $$ Hq Hb Hsent
     ipureintro
     exact ⟨rfl, List.nil_prefix⟩
   ihave #Hs : sendInv g γs γ $$ [Hs]
@@ -87,10 +84,7 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure)
   imod alwaysIGuar_alloc (E := ∅) (N := resvN.@g) (P := resvContent g γs) (G := resvSpec g)
     $$ [] [Hv] with #Hr
   · iapply guar_resvContent
-  · iunfold resvContent
-    iframe Hera
-    iexists _
-    iframe Hv
+  · iapply resvContent_join $$ Hera Hv
     ipureintro
     exact fun h => nomatch h
   ihave #Hr : resvAlways g γs $$ [Hr]
@@ -99,14 +93,7 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure)
   imod storeInv_alloc g γs γr k₁ μ₁ (E := ∅) $$ Hl Hp₁ with ⟨#HI, Hq, Hpp⟩
   imod Hclose
   imod Hclose₁ $$ [He'] with -
-  · iunfold toyContent
-    iexists es ++ [.powerOn], g
-    iframe He'
-    iright
-    iexists [], γs, γr
-    iframe Hr R
-    ipureintro
-    exact .powerOn ho
+  · iapply toyContent_on (.powerOn ho) $$ He' Hr R
   imodintro
   isplitl [Hsent' Hq Hpp]
   · iapply hprim $$ R HI Hs Hsent' Hq Hpp
@@ -120,7 +107,6 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure)
   iintro %es₁ %heras₁ He₁
   iinv Ht with HT Hclose₁
   imodintro
-  iunfold toyContent at HT
   icases HT with ⟨%es₂, %g₂, He₂, Ho₂⟩
   imod eventsVar_update _ _ (es₁ ++ [.powerOff]) $$ He₁ He₂ with ⟨%h, He₁, He₂⟩
   subst h
@@ -132,12 +118,7 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure)
       rw [← hg]
       exact ⟨bs, ho₁⟩
   imod Hclose₁ $$ [He₂] with -
-  · iunfold toyContent
-    iexists es₁ ++ [.powerOff], g + 1
-    iframe He₂
-    ileft
-    ipureintro
-    exact .powerOff ho₂
+  · iapply toyContent_off (.powerOff ho₂) $$ He₂
   imodintro
   iframe He₁
   iintro Hp -
@@ -166,12 +147,7 @@ theorem toy_start_of_power (hpow : toyAlways ⊢@{IProp GF} powerVar 0 false -�
   imod alwaysIGuar_alloc (E := ⊤) (N := eventsN) (P := toyContent) (G := toySpec) $$ [] [He]
     with #Ht
   · iapply guar_toyContent
-  · iunfold toyContent
-    iexists [], 0
-    iframe He
-    ileft
-    ipureintro
-    exact .nil
+  · iapply toyContent_off .nil $$ He
   imodintro
   iexists _, ⟨toyAlways, HasRank.fits⟩
   isplitr

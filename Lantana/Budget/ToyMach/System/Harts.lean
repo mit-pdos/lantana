@@ -55,14 +55,11 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
     storesHalf γs [0] ⊢@{IProp GF} eraPromise γr g (3 * g + 1) k .flagStored d ={E}=∗
       storeInv g γs γr k ∗ storesQuarter γs [0] ∗ primaryPromise γr g k d := by
   iintro Hl Hp
-  iunfold eraPromise at Hp
-  rw [eraSpec_layer_flagStored]
   icases Hp with ⟨Hk, Hown, Hkk, HP, #W, HU⟩
+  rw [eraSpec_layer_flagStored]
   icases (storesHalf_quarters γs [0]).1 $$ Hl with ⟨Hq, Hq'⟩
   imod inv_alloc (storeN.@g) E (storeContent g γs γr k) $$ [Hq' Hown] with #Hinv
-  · iunfold storeContent
-    ileft
-    iframe Hq' Hown
+  · iapply storeContent_before $$ Hq' Hown
   imodintro
   iframe Hq
   isplitr [Hk Hkk HP HU]
@@ -82,7 +79,6 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
       wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg rh gh := by
   have hN := sendN_subset g
   iintro #Hr #HI #Hs Hp Hq Hpp
-  iunfold storeInv at HI
   icases HI with ⟨#HI, -⟩
   iunfold primaryPromise at Hpp
   icases Hpp with ⟨Hk, Hkk, #HP, HU⟩
@@ -96,7 +92,6 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   iinv Hs with HS Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  iunfold sendContent at HS
   icases HS with ⟨%q, %bs, %sent, Hq', Hb, Hsent, %⟨hsent, -⟩⟩
   iexists q
   iframe Hq'
@@ -105,9 +100,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   subst h
   imod Hclose
   imod Hclose₁ $$ [Hq' Hb Hsent] with -
-  · iunfold sendContent
-    iexists q ++ [1], bs, [1]
-    iframe Hq' Hb Hsent
+  · iapply sendContent_join $$ Hq' Hb Hsent
     ipureintro
     refine ⟨?_, ⟨[2], rfl⟩⟩
     rw [← List.append_assoc, hsent, List.nil_append]
@@ -117,7 +110,6 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   iinv Hs with HS Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  iunfold sendContent at HS
   icases HS with ⟨%q, %bs, %sent, Hq', Hb, Hsent, %⟨hsent, -⟩⟩
   iexists q
   iframe Hq'
@@ -126,9 +118,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   subst h
   imod Hclose
   imod Hclose₁ $$ [Hq' Hb Hsent] with -
-  · iunfold sendContent
-    iexists q ++ [2], bs, [1, 2]
-    iframe Hq' Hb Hsent
+  · iapply sendContent_join $$ Hq' Hb Hsent
     ipureintro
     refine ⟨?_, List.prefix_refl _⟩
     rw [← List.append_assoc, hsent]
@@ -228,11 +218,9 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
       resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryDepth -∗
       wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh := by
   iintro #Hr #HI #Hres Hp
-  iunfold storeInv at HI
   icases HI with ⟨#HI, #Hl⟩
-  iunfold eraPromise at Hp
-  rw [eraSpec_layer_secHalts]
   icases Hp with ⟨Hk, Hown, Hkk, #HP, -, HU⟩
+  rw [eraSpec_layer_secHalts]
   iapply wpThreadAt_fupd
   imod Budget.pay (.seq instr (.seq (.call flagWaitDepth) (.call exitDepth)))
     ⟨instr_below _, by depth_lt, by depth_lt⟩ $$ HU with HU

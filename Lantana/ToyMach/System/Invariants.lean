@@ -181,6 +181,22 @@ instance sendContent_hasRank (γs : EraNames) (γ : GName) :
   unfold sendContent
   infer_instance
 
+instance intoExists_sendContent (γs : EraNames) (γ : GName) :
+    IntoExists (sendContent (GF := GF) γs γ) fun q => iprop(∃ bs sent, queueVar γs q ∗
+      outShare γs (1 : Qp).half.half bs ∗ sentVar γ sent ∗ ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝) :=
+  ⟨.rfl⟩
+
+omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+theorem sendContent_join {γs : EraNames} {γ : GName} {q bs sent : List Nat} :
+    queueVar γs q ⊢@{IProp GF} outShare γs (1 : Qp).half.half bs -∗ sentVar γ sent -∗
+      ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝ -∗ sendContent γs γ := by
+  iintro Hq Hb Hs %h
+  unfold sendContent
+  iexists q, bs, sent
+  iframe Hq Hb Hs
+  ipureintro
+  exact h
+
 /-- The invariant of era `g` on what was sent. -/
 def sendInv (g : Nat) (γs : EraNames) (γ : GName) : IProp GF :=
   inv (sendN.@g) (sendContent γs γ)
@@ -220,6 +236,21 @@ instance resvContent_hasRank (g : Nat) (γs : EraNames) :
     HasRank (resvContent (GF := GF) g γs) Rank.zero := by
   unfold resvContent
   infer_instance
+
+instance intoSep_resvContent (g : Nat) (γs : EraNames) :
+    IntoSep (resvContent (GF := GF) g γs) (eraName g γs)
+      iprop(∃ r, resvVar γs r ∗ ⌜r ≠ some HartId.primary⌝) := ⟨.rfl⟩
+
+omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+theorem resvContent_join {g : Nat} {γs : EraNames} {r : Option HartId} :
+    eraName g γs ⊢@{IProp GF} resvVar γs r -∗ ⌜r ≠ some HartId.primary⌝ -∗ resvContent g γs := by
+  iintro #Hn Hr %h
+  unfold resvContent
+  iframe Hn
+  iexists r
+  iframe Hr
+  ipureintro
+  exact h
 
 /-- The "always" formula of era `g` on the reservation. -/
 def resvAlways (g : Nat) (γs : EraNames) : IProp GF :=
@@ -274,6 +305,38 @@ instance toyContent_hasRank :
     HasRank (toyContent (GF := GF)) (Rank.succ (Rank.succ Rank.zero)) := by
   unfold toyContent
   infer_instance
+
+instance intoExists_toyContent :
+    IntoExists (toyContent (GF := GF)) fun es => iprop(∃ g, eventsVar es ∗
+      (⌜EraBytes es g none⌝ ∨ ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
+        CrashRegistry.registry (eraSpec g) γr)) := ⟨.rfl⟩
+
+/-- The global content while no era is open. -/
+theorem toyContent_off {es : List Event} {g : Nat} (h : EraBytes es g none) :
+    eventsVar es ⊢@{IProp GF} toyContent := by
+  iintro He
+  unfold toyContent
+  iexists es, g
+  iframe He
+  ileft
+  ipureintro
+  exact h
+
+/-- The global content while era `g` is open, with its formula on the reservation and its crash
+registry. -/
+theorem toyContent_on {es : List Event} {g : Nat} {bs : List Nat} {γs : EraNames}
+    {γr : CrashRegistry.Names} (h : EraBytes es g (some bs)) :
+    eventsVar es ⊢@{IProp GF} resvAlways g γs -∗ CrashRegistry.registry (eraSpec g) γr -∗
+      toyContent := by
+  iintro He #Hr #HR
+  unfold toyContent
+  iexists es, g
+  iframe He
+  iright
+  iexists bs, γs, γr
+  iframe Hr HR
+  ipureintro
+  exact h
 
 /-- The global "always" formula of the toy. -/
 def toyAlways : IProp GF := alwaysIGuar eventsN toyContent toySpec

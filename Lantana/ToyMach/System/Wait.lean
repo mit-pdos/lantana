@@ -41,17 +41,13 @@ theorem wpHartAt_reserve_resvAlways {k : Prog} :
   iinv Hres with Hr Hclose
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
-  iunfold resvContent at Hr
   icases Hr with ⟨#Hn, %r, Hr, -⟩
   iexists r
   iframe Hr
   iintro Hr
   imod Hclose'
   imod Hclose $$ [Hr] with -
-  · iunfold resvContent
-    iframe Hn
-    iexists _
-    iframe Hr
+  · iapply resvContent_join $$ Hn Hr
     ipureintro
     exact nofun
   imodintro
@@ -69,17 +65,13 @@ theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
   iinv Hres with Hr Hclose
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose'
-  iunfold resvContent at Hr
   icases Hr with ⟨#Hn, %r, Hr, -⟩
   iexists r
   iframe Hr
   iintro Hr
   imod Hclose'
   imod Hclose $$ [Hr] with -
-  · iunfold resvContent
-    iframe Hn
-    iexists _
-    iframe Hr
+  · iapply resvContent_join $$ Hn Hr
     ipureintro
     exact nofun
   imodintro
