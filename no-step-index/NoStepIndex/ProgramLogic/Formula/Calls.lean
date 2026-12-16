@@ -31,10 +31,10 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 
 /-! ## The fragment of the calls -/
 
-universe u v l m e
+universe u v l x y
 
 /-- The operation of a call claim: a mask code and an expression. -/
-structure CallOp (M : Type m) (Expr : Type e) : Type (max m e) where
+structure CallOp (M : Type x) (Expr : Type y) : Type (max x y) where
   /-- The mask code. -/
   mask : M
   /-- The expression. -/
@@ -42,18 +42,19 @@ structure CallOp (M : Type m) (Expr : Type e) : Type (max m e) where
 
 /-- The fragment of the calls: an operation is a mask code and an expression, a position is a
 value, and the child at a value is the postcondition there. -/
-abbrev calls (M : Type m) (Expr Val : Type e) : Fragment.{max m e} :=
-  ⟨CallOp M Expr, fun _ _ => ULift.{m} Val⟩
+abbrev calls (M : Type x) (Expr Val : Type y) : Fragment.{max x y} :=
+  ⟨CallOp M Expr, fun _ _ => ULift.{x} Val⟩
 
-/-- The claim signature whose one slot holds the calls. -/
-abbrev callsOnly (M : Type m) (Expr Val : Type e) : Signature.{max m e} :=
+/-- The ask signature whose one slot holds the calls. -/
+abbrev callsOnly (M : Type x) (Expr Val : Type y) : Signature.{max x y} :=
   ⟨Unit, fun _ => calls M Expr Val⟩
 
 /-! ## Call claims -/
 
 section CallClaims
-variable {M : Type m} {Expr Val : Type e} {X Y : Type (max m e)}
+variable {M : Type x} {Expr Val : Type y} {X Y : Type (max x y)}
 
+/-- The calls are the fragment at the one slot of `callsOnly`. -/
 instance fragmentIn_callsOnly : FragmentIn (calls M Expr Val) (callsOnly M Expr Val) :=
   ⟨(), rfl⟩
 
