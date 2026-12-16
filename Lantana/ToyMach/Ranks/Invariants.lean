@@ -246,9 +246,7 @@ theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Even
   unfold resvContent
   iintro ⟨⟨%hS, Hm, Hl⟩, #Hn, %r, Hr, %hr⟩
   by_cases hl : σ.Live g
-  · icases stateMirrors_live hl $$ Hn Hm with ⟨Hμ, -, -, -⟩
-    iunfold eraMirror at Hμ
-    icases Hμ with ⟨-, Hr', -⟩
+  · icases stateMirrors_live hl $$ Hn Hm with ⟨⟨-, Hr', -⟩, -, -, -⟩
     icases resvVar_agree _ _ _ $$ Hr Hr' with %h
     ipureintro
     intro _

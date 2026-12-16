@@ -47,7 +47,7 @@ example {c : Idx → Nat} {kw : FairWitId} :
   icases Hout with (%_ | ⟨%ht, -⟩)
   · imod Hclose
     imodintro
-    iapply wpHartAt_of_wpHart
+    iapply wpThreadAt_of_wpThread
     iapply wpHart_halt
   · exact absurd ht (Nat.not_lt_zero t')
 
@@ -68,7 +68,7 @@ example {c : Idx → Nat} {l : List Nat} :
   · iintro -
     imod Hclose
     imodintro
-    iapply wpHartAt_of_wpHart
+    iapply wpThreadAt_of_wpThread
     iapply wpHart_halt
   · iintro Hl
     imod Hclose
@@ -93,7 +93,7 @@ example {kw : FairWitId} {e : Nat} (α : Fuel) :
     · iintro -
       imod Hclose
       imodintro
-      iapply wpDevAt_of_wpDev $$ Hd
+      iapply wpThreadAt_of_wpThread $$ Hd
     · iintro Hcr
       imod Hclose
       imod Fair.fuels_decr kw α ∅ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, -⟩
@@ -117,16 +117,18 @@ end Rules
 /-! ## Axioms -/
 
 /--
-info: 'Lantana.ToyMach.wpHartAt_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpHartAt_lift_moves' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_lift_gen
+#print axioms wpHartAt_lift_moves
 
 /--
-info: 'Lantana.ToyMach.wpDevAt_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpDevAt_lift_moves' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpDevAt_lift_gen
+#print axioms wpDevAt_lift_moves
 
 /--
 info: 'Lantana.ToyMach.wpHartAt_wit_alloc' depends on axioms:

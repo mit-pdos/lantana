@@ -292,10 +292,10 @@ info: 'Lantana.ToyMach.wpHart_of_eraOver' depends on axioms: [propext, Classical
 #print axioms wpHart_of_eraOver
 
 /--
-info: 'Lantana.ToyMach.wpHart_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpHart_lift_moves' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpHart_lift_gen
+#print axioms wpHart_lift_moves
 
 /--
 info: 'Lantana.ToyMach.wpHart_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -310,10 +310,10 @@ info: 'Lantana.ToyMach.wpDev_of_eraOver' depends on axioms: [propext, Classical.
 #print axioms wpDev_of_eraOver
 
 /--
-info: 'Lantana.ToyMach.wpDev_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpDev_lift_moves' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpDev_lift_gen
+#print axioms wpDev_lift_moves
 
 /--
 info: 'Lantana.ToyMach.wpDev_lift' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -15,8 +15,6 @@ public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.RulesAt
 public import Lantana.ToyMach.Spec
-public import Lantana.ToyMach.SpecNoStuck
-public import Lantana.ToyMach.SpecBytes
 public import Lantana.ToyMach.Runs
 public import Lantana.ToyMach.BytesLive
 public import Lantana.ToyMach.Readings

@@ -11,9 +11,8 @@ public import Lantana.Trace.Ranks.Guarantee
 /-! # The ranks of ToyMach's ghost state
 
 In the tower, the mirrors of the state, the records of the bills and of the halted harts, the
-hart's fuel (`hartFair`), the ledger and the certificate of an era own ghost state in the base:
-they have the least rank.  `guar_hartHalted` is the guarantee of a record of a halted hart at
-that rank. -/
+hart's fuel (`hartFair`) and the ledger own ghost state in the base: they have the least rank.
+`guar_hartHalted` is the guarantee of a record of a halted hart at that rank. -/
 
 @[expose] public noncomputable section
 
@@ -89,9 +88,14 @@ instance queueVar_hasRank (γs : EraNames) (q : List Nat) :
   unfold queueVar
   infer_instance
 
+instance storesHalf_hasRank (γs : EraNames) (l : List Nat) :
+    HasRank (storesHalf γs l : IProp GF) Rank.zero := by
+  unfold storesHalf
+  infer_instance
+
 instance eraMirror_hasRank (γs : EraNames) (μ : MState) :
     HasRank (eraMirror γs μ : IProp GF) Rank.zero := by
-  unfold eraMirror storesHalf
+  unfold eraMirror
   infer_instance
 
 instance curMirror_hasRank (l : List EraNames) (σ : State) (es : List Event) :
@@ -102,11 +106,6 @@ instance curMirror_hasRank (l : List EraNames) (σ : State) (es : List Event) :
 instance stateMirrors_hasRank (σ : State) (es : List Event) :
     HasRank (stateMirrors σ es : IProp GF) Rank.zero := by
   unfold stateMirrors
-  infer_instance
-
-instance storesHalf_hasRank (γs : EraNames) (l : List Nat) :
-    HasRank (storesHalf γs l : IProp GF) Rank.zero := by
-  unfold storesHalf
   infer_instance
 
 end Mirrors
@@ -183,11 +182,6 @@ end Ledger
 section Interp
 
 variable {GF : WorldSig} [ModelGS Idx GF] [ToyGS GF]
-
-instance isEra_hasRank (g : Nat) (γs : EraNames) :
-    HasRank (isEra g γs : IProp GF) Rank.zero := by
-  unfold isEra
-  infer_instance
 
 open scoped Lantana.TrProp in
 /-- A record of a halted hart guarantees that the pool runs it at `halt`. -/

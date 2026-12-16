@@ -86,7 +86,7 @@ theorem wpHartAt_jump_paid {l : Label} :
     Budget.paid B L instr ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
       wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HP K
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod paid_instr $$ HP with Hf
   imodintro
   iapply wpHartAt_jump $$ Hf K
@@ -98,7 +98,7 @@ theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < 
       (Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
       wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HG K
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.gas_pay hl instr (instr_below d) $$ HG with ⟨HG, HP⟩
   imodintro
   iapply wpHartAt_jump_paid $$ HP

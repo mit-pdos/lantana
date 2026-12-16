@@ -38,7 +38,7 @@ example :
       wpHartAt γs g .secondary i c B secondaryProg := by
   iintro #Hres HU K
   unfold secondaryProg
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.enter $$ HU with HG
   imodintro
   gas_jump HG
@@ -81,7 +81,7 @@ example (d : Depth) (l : Label) :
     Budget.unit B L d ⊢@{IProp GF} wpHartAt γs g h i c B (code l) -∗
       wpHartAt γs g h i c B (.jump l) := by
   iintro HU K
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.pay instr (instr_below d) $$ HU with HP
   imodintro
   iapply wpHartAt_jump_paid $$ HP K
@@ -113,7 +113,7 @@ example {K : OblIds} {ℓ : Layer} {m : Prog} (d : Depth) :
         wpHartAt γs g h i c (B.insert k) m) -∗
       wpHartAt γs g h i c B m := by
   iintro Hk K
-  iapply wpHartAt_bill
+  iapply wpThreadAt_bill
   iintro Hb
   imod bill_obl_new_paid ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, Hk, -, -, -, -, HU⟩
   imodintro
@@ -138,7 +138,7 @@ example (N : Namespace) {k : OblId} {ℓ : Layer} :
       (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit)) -∗
       wpHartAt γs g .secondary i c {k} secondaryProg := by
   iintro #Hst #Hres HU Hexit
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.pay (.seq instr (.call spinDepth)) ⟨instr_below _, by depth_lt⟩ $$ HU with HP
   icases (Budget.paid_seq _ _).1 $$ HP with ⟨Hj, HU⟩
   imodintro
@@ -147,7 +147,7 @@ example (N : Namespace) {k : OblId} {ℓ : Layer} :
   iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
-  iapply Budgeted.spin_wait_gen N α rfl $$ Hst Hres Hw Hfu [HU] Hexit
+  iapply Budgeted.spin_wait_exit N α rfl $$ Hst Hres Hw Hfu [HU] Hexit
   iapply (Budget.paid_call _).1 $$ HU
 
 end Rules
@@ -315,10 +315,10 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
 
 /-- The power thread's loop on the eras' registries, by coinduction: the power-on with units of
 any depths in the three promises, then the cut; the forked threads' weakest preconditions are
-assumed, from the era's certificate, the registry and the threads' promises. -/
+assumed, from the era's names, the registry and the threads' promises. -/
 example (i : ThreadId) (d₁ d₂ d₃ : Depth) :
     inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
-      □ (∀ g γs γr k₁, isEra g γs -∗ Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
+      □ (∀ g γs γr k₁, eraName g γs -∗ Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
         wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k₁} primaryProg) -∗
       □ (∀ g γs γr k₂, CrashRegistry.registry (eraSpec g) γr -∗
         Budgeted.eraPromise γr g (3 * g + 2) k₂ .secHalts d₂ -∗
@@ -454,11 +454,11 @@ info: 'Lantana.ToyMach.Budgeted.spin_wait_inv' depends on axioms:
 #print axioms Budgeted.spin_wait_inv
 
 /--
-info: 'Lantana.ToyMach.Budgeted.spin_wait_gen' depends on axioms:
+info: 'Lantana.ToyMach.Budgeted.spin_wait_exit' depends on axioms:
   [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Budgeted.spin_wait_gen
+#print axioms Budgeted.spin_wait_exit
 
 /--
 info: 'Lantana.ToyMach.Budgeted.spin_wait' depends on axioms:

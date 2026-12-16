@@ -86,7 +86,7 @@ example (N : Namespace) {c : Idx → Nat} {k : OblId} {ℓ : Layer} :
   iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod lapPackage_fair_fill kw α {k} ℓ 3 $$ Hfu [Hp] with Hfu
   · iapply BigSepS.bigSepS_singleton.mpr
     iexact Hp
@@ -116,7 +116,7 @@ example {c : Idx → Nat} {k : OblId} {l : List Nat} :
   · iintro Hl
     imod Hclose
     imodintro
-    iapply wpHartAt_hyp_mono hg hg
+    iapply wpThreadAt_hyp_mono hg hg
     iapply K $$ Hl
   · iintro Hl
     imod Hclose
@@ -191,7 +191,7 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {m : Prog}
         wpHartAt γs g h i c ((B.insert k).erase k) m) -∗
       wpHartAt γs g h i c B m := by
   iintro Hk K
-  iapply wpHartAt_bill
+  iapply wpThreadAt_bill
   iintro Hb
   imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, Hkk, Ha, -, Hf⟩
   imod Obl.discharge_leaf ⊤ (.thread i) (K.insert k) k Std.ExtTreeSet.mem_insert_self $$
@@ -211,7 +211,7 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {b : Nat} 
         wpHartAt γs g h i c (B.insert k) m) -∗
       wpHartAt γs g h i c B (.send b m) := by
   iintro Hk Hq K
-  iapply wpHartAt_bill
+  iapply wpThreadAt_bill
   iintro Hb
   imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, -, Hf⟩
   imodintro
@@ -237,7 +237,7 @@ example (N : Namespace) {c : Idx → Nat} {B : OblIds} {ℓ : Layer} {μ : Measu
       wpHartAt γs g h i c B m := by
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #HI K
-  iapply wpHartAt_bill
+  iapply wpThreadAt_bill
   iintro Hb
   imod inv_acc hN $$ HI with ⟨⟨%K, Hk⟩, Hclose⟩
   imod bill_obl_new (E := ⊤ \ ↑N) ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, -, -, Hw, Hf⟩
@@ -256,7 +256,7 @@ example {c : Idx → Nat} {K B : OblIds} {ℓ : Layer} {μ : Measure} {d : DevPr
         wpDevAt γs g i c ((B.insert k).erase k) d) -∗
       wpDevAt γs g i c B d := by
   iintro Hk K
-  iapply wpDevAt_bill
+  iapply wpThreadAt_bill
   iintro Hb
   imod bill_obl_new ℓ μ $$ Hb Hk with ⟨%k, %_, Hb, Hk, Hkk, Ha, -, Hf⟩
   imod Obl.discharge_leaf ⊤ (.thread i) (K.insert k) k Std.ExtTreeSet.mem_insert_self $$
@@ -286,16 +286,18 @@ end Bill
 /-! ## Axioms -/
 
 /--
-info: 'Lantana.ToyMach.wpHartAt_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpHartAt_lift_moves' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_lift_gen
+#print axioms wpHartAt_lift_moves
 
 /--
-info: 'Lantana.ToyMach.wpDevAt_lift_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpDevAt_lift_moves' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpDevAt_lift_gen
+#print axioms wpDevAt_lift_moves
 
 /--
 info: 'Lantana.ToyMach.bill_obl_new' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -318,10 +320,10 @@ info: 'Lantana.ToyMach.ledgerEntry_dev_step' depends on axioms:
 #print axioms ledgerEntry_dev_step
 
 /--
-info: 'Lantana.ToyMach.wpHartAt_bill' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpThreadAt_bill' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpHartAt_bill
+#print axioms wpThreadAt_bill
 
 /--
 info: 'Lantana.ToyMach.wpHartAt_jump' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -395,10 +397,10 @@ info: 'Lantana.ToyMach.wpDevAt_of_eraOver' depends on axioms: [propext, Classica
 #print axioms wpDevAt_of_eraOver
 
 /--
-info: 'Lantana.ToyMach.wpDevAt_bill' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.wpThreadAt_bill' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms wpDevAt_bill
+#print axioms wpThreadAt_bill
 
 /--
 info: 'Lantana.ToyMach.ledger_lookup' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -433,10 +435,10 @@ info: 'Lantana.ToyMach.wpDevAt_pop_acc' depends on axioms: [propext, Classical.c
 #print axioms wpDevAt_pop_acc
 
 /--
-info: 'Lantana.ToyMach.spin_wait_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.ToyMach.spin_wait_exit' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms spin_wait_gen
+#print axioms spin_wait_exit
 
 /--
 info: 'Lantana.ToyMach.ledger_acc' depends on axioms: [propext, Classical.choice, Quot.sound]

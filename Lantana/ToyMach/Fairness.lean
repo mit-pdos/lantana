@@ -225,7 +225,7 @@ theorem ungranted_dev_pop (hi : tp[i]? = some (.dev gen .pop)) (σ₂ : State) (
 
 /-- No step of a thread that never attempts anything is a granted attempt. -/
 theorem neverGranted_of_not_attempts (ha : ∀ σ f, ¬ Attempts i e₁ σ f) :
-    NeverGranted (Ectx := Unit) (Idx := Idx) i e₁ :=
+    NeverGranted (Idx := Idx) i e₁ :=
   fun _ _ σ₁ _ e₂ σ₂ efs _ hi _ => ungranted_of_not_attempts hi (ha σ₁) σ₂ e₂ efs
 
 /-! ## The moves of a load, a store and the device's loop head -/

@@ -135,7 +135,7 @@ theorem wpHartAt_discharge {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId
       wpHartAt γs g h i c ∅ m rh gh -∗ wpHartAt γs g h i c {k} m rh gh := by
   have hN : (↑(eraSpec (GF := GF) g).N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hr HR Hk Hown Hkk ⟨%P, %Q, #U⟩ Hwp
-  iapply wpHartAt_bill
+  iapply wpThreadAt_bill
   iintro Hb
   imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ Hr with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, HL⟩ | #HD)
@@ -255,7 +255,7 @@ theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k 
         iright
         iexact Hl
       imodintro
-      iapply wpHartAt_hyp_mono hg hg
+      iapply wpThreadAt_hyp_mono hg hg
       iapply K $$ Hsn Hown
     · iintro Hl
       icases (storesHalf_quarters γs [0]).1 $$ Hl with ⟨Hq, Hq'⟩
@@ -340,14 +340,13 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   simp only [code]
   iapply primary_store $$ Hq HI
   iintro #Hsn Hown
-  iapply wpHartAt_isEra
+  iapply wpThreadAt_eraName
   iintro #Hera
   iapply wpHartAt_discharge (R := iprop(eraName g γs ∗ storesSnap γs [0, 1]))
     (guar_storesSnap_flagStored g γs)
     (fun _ ht => wand_intro (sep_elim_right.trans (eraSpec_link_delete_flagStored ht)))
     $$ Hr [] Hk Hown Hkk HP
-  · iunfold isEra at Hera
-    iframe Hera Hsn
+  · iframe Hera Hsn
   iapply wpHartAt_jump $$ []
   · iapply Obl.fuels_empty
   simp only [code]
@@ -419,10 +418,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
     iapply wpHartAt_jump $$ Hf
     simp only [code]
     iapply wpHartAt_load_obl_acc (R := {k₁}) $$ []
-    · unfold Wit.layers
-      iapply BigSepS.bigSepS_singleton.mpr
-      iexists 0
-      iexact Hl
+    · iapply Wit.layers_singleton k₁ 0 $$ Hl
     iapply fupd_mask_intro Std.LawfulSet.empty_subset
     iintro Hclose
     iintro %l %t' %v %_ - HW
@@ -458,7 +454,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
           iapply wpHartAt_wit_alloc (i := i) (f := .visible i 1) ⟨rfl, nofun⟩
           iintro %kw #Hw
           icases Fair.fuels_init kw _ _ $$ Hw with ⟨%β, Hfu'⟩
-          iapply wpHartAt_fupd
+          iapply wpThreadAt_fupd
           imod lapPackage_fair_fill kw β {k₂} 1 3 $$ Hfu' [Hp] with Hfu'
           · iapply BigSepS.bigSepS_singleton.mpr
             iexact Hp
@@ -493,7 +489,7 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   unfold secondaryProg
   iapply wpHartAt_jump $$ Hj
   icases Wit.fuels_init k₁ 0 $$ Hl with ⟨%α, Hfu⟩
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod lapPackage_fill k₁ 0 α {k₂} 1 3 Ordinals.Ordinal.zero_lt_one $$ Hfu [Hp₁] with Hfu
   · iapply BigSepS.bigSepS_singleton.mpr
     iexact Hp₁

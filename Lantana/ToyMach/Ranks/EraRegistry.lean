@@ -300,9 +300,7 @@ theorem guar_storesSnap_flagStored (g : Nat) (γs : EraNames) :
   rw [stateInterp_eq]
   iintro ⟨⟨-, Hm, -, -⟩, #Hn, #Hs⟩
   by_cases hl : σ.Live g
-  · icases stateMirrors_live hl $$ Hn Hm with ⟨Hμ, -, -, -⟩
-    iunfold eraMirror at Hμ
-    icases Hμ with ⟨Hst, -, -⟩
+  · icases stateMirrors_live hl $$ Hn Hm with ⟨⟨Hst, -, -⟩, -, -, -⟩
     ihave %h := storesHalf_snap_prefix _ _ _ $$ Hst Hs
     ipureintro
     exact .inl ⟨hl, h⟩
@@ -355,9 +353,7 @@ theorem guar_queueVar_devPops {g m : Nat} {γs : EraNames} :
   rw [stateInterp_eq]
   iintro ⟨⟨-, Hm, -, -⟩, #Hn, Hq⟩
   by_cases hl : σ.Live g
-  · icases stateMirrors_live hl $$ Hn Hm with ⟨Hμ, -, -, -⟩
-    iunfold eraMirror at Hμ
-    icases Hμ with ⟨-, -, Hq'⟩
+  · icases stateMirrors_live hl $$ Hn Hm with ⟨⟨-, -, Hq'⟩, -, -, -⟩
     iunfold queueVar at Hq Hq'
     ihave %h := ghost_var_agree _ _ _ _ _ $$ Hq Hq'
     ipureintro
@@ -452,7 +448,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
     powerVar g false ⊢@{IProp GF}
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
         |={∅}=> eventsVar (es ++ [.powerOn]) ∗
-          ∀ γs γr k₁ k₂ k₃, isEra g γs -∗ eraMirror γs MState.reset -∗
+          ∀ γs γr k₁ k₂ k₃, eraName g γs -∗ eraMirror γs MState.reset -∗
             outShare γs (1 : Qp).half.half [] -∗ powerVar g true -∗
             CrashRegistry.registry (eraSpec g) γr -∗
             CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
@@ -531,26 +527,23 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
   icases (outVar_quarters γs []).1 $$ Ho with ⟨Ho, Ho'⟩
   imod eraRegistry_start σ.gen γs μ₁ μ₂ μ₃ $$ Hnodes Hb₁ Hb₂ Hb₃ Hn Ho
     with ⟨%γr, %k₁, %k₂, %k₃, #R, Hmem, Hp₁, Hp₂, Hp₃, Hb₁, Hb₂, Hb₃⟩
-  ihave #Hera : isEra σ.gen γs $$ [Hn]
-  · iunfold isEra
-    iexact Hn
-  imod H $$ %γs %γr %k₁ %k₂ %k₃ Hera Hμ Ho' Hp R Hmem Hp₁ Hp₂ Hp₃ with ⟨Hw₁, Hw₂, Hd, Hw⟩
+  imod H $$ %γs %γr %k₁ %k₂ %k₃ Hn Hμ Ho' Hp R Hmem Hp₁ Hp₂ Hp₃ with ⟨Hw₁, Hw₂, Hd, Hw⟩
   imodintro
   iframe Hw
   iapply BigSepL.bigSepL_cons.mpr
   have hbot : ∀ a, (⊥ : lwp.Hyp Expr Val GF) a ⊢ gh a := fun a =>
     (BIBase.Entails.of_eq (congrFun NoStepIndex.Lattice.pi_bot_eq a)).trans false_elim
   isplitl [Hw₁ Hc₁ Hb₁]
-  · iapply wpHartAt_lwp $$ Hera Hc₁ Hb₁
-    iapply wpHartAt_hyp_mono hbot hbot $$ Hw₁
+  · iapply wpThreadAt_lwp $$ Hn Hc₁ Hb₁
+    iapply wpThreadAt_hyp_mono hbot hbot $$ Hw₁
   iapply BigSepL.bigSepL_cons.mpr
   isplitl [Hw₂ Hc₂ Hb₂]
-  · iapply wpHartAt_lwp $$ Hera Hc₂ Hb₂
-    iapply wpHartAt_hyp_mono hbot hbot $$ Hw₂
+  · iapply wpThreadAt_lwp $$ Hn Hc₂ Hb₂
+    iapply wpThreadAt_hyp_mono hbot hbot $$ Hw₂
   iapply BigSepL.bigSepL_cons.mpr
   isplitl [Hd Hc₃ Hb₃]
-  · iapply wpDevAt_lwp $$ Hera Hc₃ Hb₃
-    iapply wpDevAt_hyp_mono hbot hbot $$ Hd
+  · iapply wpThreadAt_lwp $$ Hn Hc₃ Hb₃
+    iapply wpThreadAt_hyp_mono hbot hbot $$ Hd
   iapply BigSepL.bigSepL_nil.mpr
   iempintro
 
