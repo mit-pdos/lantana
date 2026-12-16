@@ -57,7 +57,6 @@ namespace Level.Above
 variable {L : Level S A B GF r} {K₀ : Know} {L' : Level S A B GF r'} (h : L.Above K₀ L')
 include h
 
-/-- The postcondition of the promoted claim reads above as that of the claim below at `K₀`. -/
 theorem post_eq (G : Claim S A (Carrier B GF r') → IProp I B GF) (a : Local (calls M Expr Val))
     (w : Val) : L'.eval G (callPost (L.promoteCall K₀ r' a) w) = L.eval K₀ (callPost a w) :=
   lift_repr (h.fits_eval (callPost a w))
@@ -105,14 +104,13 @@ theorem Level.Above.import_known (T : Theory L) [JudgmentIn T (callsJudgment L m
     (hm : masks.Le masks') (hJ : ∀ G', T'.Global G' → J ≤ T'.knownRuns masks' G' ∪ J')
     (a : Local (calls M Expr Val)) :
     T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) := by
-  letI : Calls T masks J := ⟨inferInstance⟩
-  letI : Calls T' masks' J' := ⟨inferInstance⟩
-  have hK := T.callsClaims_consistent masks J
-  refine T'.known_intro fun G' hG' => (hK a).trans ?_
-  rw [T'.valid_call masks' J']
+  have hK : (callsClaims L masks T.known).Consistent L.domain J fun b =>
+      T.known (Claim.inject b) :=
+    T.known_inject_elim (callsJudgment L masks J)
+  refine T'.known_inject_intro (callsJudgment L' masks' J') fun G' hG' => (hK a).trans ?_
   have hval : ∀ b, T'.known (Claim.inject b) ⊢
-      (callsClaims L' masks' G').valid L'.domain J' (fun z => G' (Claim.inject z)) b := fun b =>
-    T'.valid_call masks' J' G' b ▸ hG'.known_le_valid (Claim.inject b)
+      (callsClaims L' masks' G').valid L'.domain J' (fun z => G' (Claim.inject z)) b :=
+    hG'.known_inject_le_valid (callsJudgment L' masks' J')
   have hJ₀ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
     (CallSpec.le_trans (CallSpec.family_mono hval) CallSpec.le_union_left)
     CallSpec.le_union_right

@@ -47,7 +47,6 @@ theorem fitsAll : FitsAll (Rank.succ r) K₀ := fun k =>
     BI.equiv_iff.2 (h.rest r (Rank.lt_succ r) (Form.ofClaim k))
   (e.trans ((L.interp_self K₀ _).trans (L.eval_ofClaim K₀ k))) ▸ L'.fits_rest r _
 
-/-- A formula of the rank `r` read at `K₀` fits at the rank above. -/
 theorem fits_eval (p : Fm) : Fits r' (L.eval K₀ p) :=
   (L.fits_eval h.fitsAll p).mono (Rank.succ_le_iff.2 h.lt)
 
