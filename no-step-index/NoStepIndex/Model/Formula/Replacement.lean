@@ -19,8 +19,8 @@ open Iris Iris.BI ORA Formula
 
 universe u v x w
 
-/-- At a claim, the family with the keys of one fragment replaced is `P` at the local claim that
-the claim injects, or `G` at the claim. -/
+/-- At a claim, the family with the keys of one fragment replaced is `P` at a local claim whose
+injection is the claim, or `G` at the claim. -/
 theorem Formula.replaceLocal_cases {S A : Signature.{x}} {X : Type x} {F : Fragment.{x}}
     {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y) (P : Args F X (Form S A X) → Y)
     (k : Claim S A X) :
