@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Runs
-public import Lantana.ToyMach.SpecBytes
+public import Lantana.ToyMach.Spec
 
 /-! # ToyMach: item 5 on traces
 

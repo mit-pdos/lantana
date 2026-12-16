@@ -7,7 +7,7 @@ module
 public import Lantana.Trace.Ranks.Adequacy.Safety
 public import Lantana.BaseLogic.Ranks.ClosedWorld
 public import Lantana.ToyMach.Init
-public import Lantana.ToyMach.SpecNoStuck
+public import Lantana.ToyMach.Spec
 public import Lantana.ToyMach.Ranks.AtWorld
 
 /-! # ToyMach: the closed world and adequacy

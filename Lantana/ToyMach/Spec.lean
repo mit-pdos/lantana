@@ -7,16 +7,16 @@ module
 public import Lantana.ToyMach.Lang
 public import Lantana.Trace.StateAtom
 public import Lantana.Temporal.LeadsTo
+public import Lantana.Trace.Adequacy.RunStep
 
 /-! # ToyMach: the trace properties
 
-What the toy's theorem says about its runs, over the language and the trace definitions only:
-the events so far are well formed (`EraBytes`, `EventsWellFormed`, `eventsWellFormed`), the
-primary does not hold the reservation while the power is on (`resvSafe`), and the secondary of
-a generation eventually halts or the power is off (`SecHalted`, `secHaltsLive`).
-`eraBytes_iff` reads `EraBytes` as a list of eras.  The runs start from `initState` with
-`initPool`.  `noStuck` is in `Lantana.ToyMach.SpecNoStuck` and `bytesLive` in
-`Lantana.ToyMach.SpecBytes`.
+What the toy's theorem says about its runs, over the language and the trace definitions only: no
+thread is stuck, the events so far are well formed, the primary does not hold the reservation
+while the power is on, the secondary of a generation eventually halts or the power is off, and
+every byte an era has sent is eventually emitted or the power is off.  The events so far are read
+as a list of eras (`eraBytes_iff`), and the bytes of the open era are `openBytes`.  The runs start
+from `initState` with `initPool`.
 See `docs/toymach.md`, §4. -/
 
 @[expose] public section
@@ -202,6 +202,10 @@ theorem eventsWellFormed_iff : EventsWellFormed es ↔ ∃ eras : List (List Nat
 
 /-! ## The properties -/
 
+/-- Always, no thread of the pool is stuck. -/
+def noStuck : TrProp (EventCfg Expr State Event) :=
+  □ₜ TrProp.atomic fun c => c.cfg.NotStuck
+
 /-- Always, the events so far are well formed. -/
 def eventsWellFormed : TrProp (EventCfg Expr State Event) :=
   □ₜ TrProp.stateEvents fun _ es _ => EventsWellFormed es
@@ -219,6 +223,15 @@ halted or the power is off; for every `g`. -/
 def secHaltsLive : TrProp (EventCfg Expr State Event) := fun τ =>
   ∀ g, ((TrProp.state fun σ _ => σ.Live g) ⇝ₜ
     (TrProp.state (fun _ tp => SecHalted g tp) ∨ₜ TrProp.state fun σ _ => σ.pow = false)) τ
+
+/-- Whenever era `g` is live and has sent more than `n` bytes (those it has emitted and those in
+its queue), eventually it has emitted more than `n` bytes or the power is off; for every `g` and
+`n`. -/
+def bytesLive : TrProp (EventCfg Expr State Event) := fun τ =>
+  ∀ g n, ((TrProp.stateEvents fun σ es _ =>
+      σ.Live g ∧ n < (openBytes es).length + σ.m.queue.length)
+    ⇝ₜ ((TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length) ∨ₜ
+      TrProp.state fun σ _ => σ.pow = false)) τ
 
 /-! ## The initial configuration -/
 
