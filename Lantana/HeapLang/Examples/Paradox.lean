@@ -10,22 +10,13 @@ public import Lantana.ProgramLogic.Coind
 /-! # The no-fuel rule and two loops
 
 The class `LwpNoLc` states, for HeapLang, a rule for one pure step that pays no fuel, yet yields
-a witness credit for each observed obligation that is not discharged (`lwp_pure_step_no_lc`;
-compare `lwp_pure_step`: no thread token, no bill with its fuel, and a plain `lWP` after the
-step, where `lwp_pure_step` has `lWP⟨g, g⟩`). Two threads run `rec loop _ := loop ()`.
-
-Thread `1` pays its steps with the fuel of its obligation `ck`; in each iteration it allocates the
-next obligation `ck1`, registers it in the invariant `px` at the next index, and discharges `ck`
-(`px_loop2_spec`, by coinduction). The invariant `pxInv` keeps, per index `a`, the obligation `k`
-registered there and its witness, and either half of the until on `k` or its discharge with the
-next entry. Thread `0` holds the commitment `untilI falseN z 1 True False` (`mainRes`, with its
-guarantee `guar_mainRes`); `loopRun_fairScheduling` is the fair run of the two loops. No theorem
-here assumes the rule: thread `0`'s loop by the rule would need the coinduction hypothesis after
-a step whose continuation is a plain `lWP`.
-
-The counter is a mono-nat ghost name and the ghost map is in slots 21–22 of the closed world
-`ExGF`; thread ids are list positions, so the threads are `0` and `1`; the specs are stated with
-an arbitrary caller context `C`.
+a witness credit for each observed obligation that is not discharged (`lwp_pure_step_no_lc`).
+Two threads run `rec loop _ := loop ()`: thread `1` pays its steps with the fuel of an obligation
+that it renews on each pass and registers in the invariant `px` (`px_loop2_spec`), and thread `0`
+holds the commitment `untilI falseN z 1 True False` (`mainRes`); `loopRun_fairScheduling` is the
+fair run of the two loops. No theorem here assumes the rule: thread `0`'s loop by the rule would
+need the coinduction hypothesis after a step whose continuation is a plain `lWP`.
+See `docs/paper-correspondence.md`, §6.
 -/
 
 @[expose] public noncomputable section

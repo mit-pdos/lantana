@@ -8,16 +8,11 @@ public import Lantana.HeapLang.Examples.Flag
 
 /-! # The stable flag
 
-The flag of `Lantana.HeapLang.Examples.Flag`, with the set flag an invariant of its own. The until
-of the invariant `flagInv l k` has the right formula `alwaysI valueN (l ↦ 1)`, which `set` allocates
-after its store, so the guarantee describes the history and not only each state: once the flag is
-`1`, it stays `1` (`flagTrSpec_stays`), and the run `Flag.flagRun` (`0, 1, 0, 1, 1, …`), which
-satisfies the guarantee of `Flag`, violates this one (`flagRun_violates_guarantee`).
-
-The code is `Flag.init`, `Flag.set` and `Flag.wait`, and the run is `Flag.flagRun`.
-
-The specifications are proved as `Flag`'s, with the same measures; `set` allocates the
-invariant of the set flag after its store, and `wait` reads the set flag from it.
+The flag of `Lantana.HeapLang.Examples.Flag`, with the same code, whose set flag is an invariant
+of its own: the until of `flagInv l k` has the right formula `alwaysI valueN (l ↦ 1)`, which `set`
+allocates after its store. The guarantee therefore describes the history: once the flag is `1`,
+it stays `1` (`flagTrSpec_stays`), and the run `Flag.flagRun` violates it
+(`flagRun_violates_guarantee`). See `docs/paper-correspondence.md`, §6.
 -/
 
 @[expose] public noncomputable section

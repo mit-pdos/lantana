@@ -11,22 +11,13 @@ public import Lantana.HeapLang.Examples.Task
 
 /-! # A task queue, run by a forked worker thread
 
-The task queue of §7.3 of the paper: a queue (`Lantana.HeapLang.Examples.Queue`) of tasks
-`(f, a)`, with `putTask q f a`, `runTask q` and a worker thread running `runTask` forever, forked
-by `init`. A task is stored as the floor of its judgment in a family `X` (`Task.isTask`), and
-`isTaskQueueOf r X ql γ ℓ` (rank `succ (succ r)`) is a queue of such tasks. The specifications
-hold for every `X`; those that run a task ask that `X` runs with the queue's handle (`Runs`).
-`runTask` runs a dequeued task with the fuel of its container, lifted to the task's layer, then
-discharges the container.
-
-**The specification of `putTask`.** `putSpec r ql ℓ` is `putTask ql f a` as a call
-specification given by triples, at the measure `putMeasure r` of `putTask_spec`; its task is in
-the family of the caller. The tasks of a queue are client code against it, `taskQ r ql ℓ`, and
-`isTaskQueue r ql γ ℓ` is the queue of those tasks. `putSpec_call`: the call at any
-specification that contains `putSpec`. `putSpec_implementedBy`: the queue implements `putSpec`
-with its handle at the family of its tasks (`lwp.CallSpec_gen.ImplementedBy`); so client code
-against `putSpec` with the queue's handle is a plain `lWP` (`putSpec_close`), and `taskQ` runs
-(`runs_taskQ`). Guarantee: `taskQueueTrSpec`, `guar_isTaskQueueOf`, `release_progress`.
+The task queue of §7.3 of the paper: a queue (`Lantana.HeapLang.Examples.Queue`) of tasks `(f, a)`
+with `putTask`, `runTask`, and a worker thread, forked by `init`, that runs `runTask` forever. A
+task is stored as the floor of its judgment in a family `X` (`Task.isTask`), and the
+specifications that run a task ask that `X` runs with the queue's handle (`Runs`). `putTask` is
+also a call specification, `putSpec`, which the queue implements with its handle
+(`putSpec_implementedBy`), so that client code against it is a plain `lWP` (`putSpec_close`).
+See `docs/program-logic.md`, §2.3.
 -/
 
 @[expose] public noncomputable section
@@ -479,7 +470,7 @@ abbrev putSpec (ql : Val) (ℓ : Layer) : lwp.CallSpec Exp Val GF :=
         sep_mono_right <| sep_mono_right <|
           Task.isTask_mono r (Lattice.pi_le_iff_entails.2 h) ℓ f a _
 
-/-- **A call of `putTask`** against any `J` that contains `putSpec r ql ℓ`: the task is in the
+/-- A call of `putTask` against any `J` that contains `putSpec r ql ℓ`: the task is in the
 family of the caller's judgment at its guarded hypothesis. -/
 theorem putSpec_call (ql : Val) (ℓ : Layer) {J : lwp.CallSpec Exp Val GF}
     [hJ : (putSpec r ql ℓ).Sub J] {r₁ g₁ : lwp.Hyp Exp Val GF} (i : ThreadId) (G : OblIds)
@@ -512,7 +503,7 @@ abbrev taskQ (ql : Val) (ℓ : Layer) : lwp.Hyp Exp Val GF :=
 abbrev isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) : IProp GF :=
   isTaskQueueOf r (taskQ r ql ℓ) ql γ ℓ
 
-/-- **The queue implements `putTask`**, with the handle of a queue whose tasks are in a family
+/-- The queue implements `putTask` with the handle of a queue whose tasks are in a family
 that contains the client code. -/
 theorem putSpec_implementedBy (ql : Val) (γ : QueueName) (ℓ : Layer) :
     (putSpec r ql ℓ).ImplementedBy .NotStuck (fun X => isTaskQueueOf r X ql γ ℓ) :=
@@ -531,7 +522,7 @@ theorem putSpec_implementedBy (ql : Val) (γ : QueueName) (ℓ : Layer) :
       rfl
     iexact Hpost
 
-/-- **Closing the specification of `putTask`**: client code against it, with the handle of the
+/-- Client code against the specification of `putTask`, with the handle of the
 queue whose tasks are client code against it, is a plain `lWP`. -/
 theorem putSpec_close (ql : Val) (γ : QueueName) (ℓ : Layer) {i : ThreadId} {E : CoPset}
     {e : Exp} {Φ : Val → IProp GF} :

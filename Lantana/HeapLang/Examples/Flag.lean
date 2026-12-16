@@ -11,18 +11,12 @@ public import Lantana.Trace
 
 /-! # The flag
 
-A flag is a location holding `0` until it is set to `1`. Its invariant
-`isFlag l k ℓ` is an `alwaysI` holding half of an until on the obligation `k` (`0` until `1`),
-or its discharge; the setter holds the other half (`flagTk l k`) and discharges `k` when it
-sets the flag; `wait` spins until the flag is `1`, which is fair by witness-layer induction on
-`k`'s witness layer `ℓ`.
-
-At the level of traces (`isFlagTr`), the flag is `0` until `1` and `1` afterwards. The guarantee
-does not say that the flag stays `1`: `flagRun` (`0, 1, 0, 1, 1, …`) satisfies it.
-
-The specifications are proved with the measures `10` (`init`, `set`) and
-`5 * ▽ + 5` (`wait`: five steps per iteration, by witness-layer induction `Wit.layer_ind`, and
-five for the last one).
+A flag is a location holding `0` until it is set to `1`. Its invariant `isFlag l k ℓ` holds half
+of an until on the obligation `k` (`0` until `1`), or its discharge; the setter holds the other
+half (`flagTk l k`) and discharges `k` when it sets the flag. `wait` spins until the flag is `1`,
+which is fair by induction on `k`'s witness layer `ℓ`. The guarantee describes each state, not
+the history: the run `flagRun` (`0, 1, 0, 1, 1, …`) satisfies it and goes back to `0`
+(`flagRun_satisfies_guarantee`, `flagRun_goes_back`). See `docs/paper-correspondence.md`, §6.
 -/
 
 @[expose] public noncomputable section
