@@ -47,7 +47,7 @@ example {c : Idx → Nat} {kw : FairWitId} :
   icases Hout with (%_ | ⟨%ht, -⟩)
   · imod Hclose
     imodintro
-    iapply wpHartAt_of_wpHart
+    iapply wpThreadAt_of_wpThread
     iapply wpHart_halt
   · exact absurd ht (Nat.not_lt_zero t')
 
@@ -68,7 +68,7 @@ example {c : Idx → Nat} {l : List Nat} :
   · iintro -
     imod Hclose
     imodintro
-    iapply wpHartAt_of_wpHart
+    iapply wpThreadAt_of_wpThread
     iapply wpHart_halt
   · iintro Hl
     imod Hclose
@@ -93,7 +93,7 @@ example {kw : FairWitId} {e : Nat} (α : Fuel) :
     · iintro -
       imod Hclose
       imodintro
-      iapply wpDevAt_of_wpDev $$ Hd
+      iapply wpThreadAt_of_wpThread $$ Hd
     · iintro Hcr
       imod Hclose
       imod Fair.fuels_decr kw α ∅ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, -⟩

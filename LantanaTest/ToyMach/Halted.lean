@@ -43,7 +43,7 @@ example {c : Idx → Nat} {b : Nat} {q : List Nat} :
   imodintro
   iapply wpHartAt_halted
   iintro #Hh
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod K $$ Hq Hh with -
   imodintro
   iapply wpHartAt_halt

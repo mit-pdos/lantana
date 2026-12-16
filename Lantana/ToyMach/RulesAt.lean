@@ -8,16 +8,11 @@ public import Lantana.ToyMach.Rules
 
 /-! # ToyMach: the rules at exact counts and a bill
 
-The rules on `wpHartAt` and `wpDevAt`, for a proof that knows the counts of its thread and its
-bill: the instructions that attempt nothing (`wpHartAt_send_acc`, `wpHartAt_reserve_acc`,
-`wpHartAt_release_acc`, `wpHartAt_jump`, `wpHartAt_halt`), the store (`wpHartAt_store_acc`),
-the steps that attempt an assumption, with a fairness witness allocated at its count
-(`wpHartAt_load_wit_acc`, `wpDevAt_top_wit_acc`), a load that observes obligation witnesses
-(`wpHartAt_load_obl_acc`) and the device's pop arm (`wpDevAt_pop_acc`, `wpDevAt_pop_acc_mupd`),
-each at `⟨rh, gh⟩` with its continuation at `⟨gh, gh⟩`.  The structural rules are
-`wpHartAt_fupd`, `wpHartAt_mupd`, `wpHartAt_eraName` and `wpHartAt_wit_alloc`, with the device's.
-The fuel of a lap of boundaries is `lapFuels`, in a package `lapPackage` that a credit refills
-(`lapPackage_refill`, `lapPackage_fair_refill`).
+The rules for the instructions of a hart and the program points of the device, for a proof that
+knows the counts of its thread and its bill: each takes the weakest precondition at `⟨rh, gh⟩` to
+its continuation at `⟨gh, gh⟩`, and the step is paid by the ledger or by a large unit of each
+obligation of the bill.  A step that attempts an assumption allocates a fairness witness at its
+count.  The fuel of a lap of boundaries comes in a package that a credit refills (`lapPackage`).
 See `docs/toymach.md`, §5 and §6. -/
 
 @[expose] public noncomputable section
@@ -38,107 +33,54 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 
 /-! ## Witnesses and updates -/
 
-/-- A fairness witness of an assumption `f` whose count the hart's weakest precondition holds,
-allocated at its count. -/
+section Thread
+
+variable {own : Idx → Prop} {e : Expr}
+
+/-- A fairness witness of an assumption `f` of `own`, allocated at its count. -/
+theorem wpThreadAt_wit_alloc {f : Idx} (hf : own f) :
+    (∀ k, Fair.wit k f (c f) -∗ wpThreadAt γs g own i c B e rh gh) ⊢@{PROP}
+      wpThreadAt γs g own i c B e rh gh := by
+  iintro H #Hera Hc Hb
+  iapply mupd_lwp
+  imod Fair.wit_alloc_of_countsOn ⊤ (S := own) hf $$ Hc with ⟨%k, Hc, #Hw⟩
+  imodintro
+  iapply H $$ %k Hw Hera Hc Hb
+
+/-- The names of the era, for the weakest precondition of its thread. -/
+theorem wpThreadAt_eraName :
+    (eraName g γs -∗ wpThreadAt γs g own i c B e rh gh) ⊢@{PROP}
+      wpThreadAt γs g own i c B e rh gh := by
+  iintro H #Hera Hc Hb
+  iapply H $$ Hera Hera Hc Hb
+
+theorem wpThreadAt_fupd :
+    (|={⊤}=> wpThreadAt γs g own i c B e rh gh) ⊢@{PROP} wpThreadAt γs g own i c B e rh gh := by
+  iintro H #Hera Hc Hb
+  iapply fupd_lwp
+  imod H with H
+  imodintro
+  iapply H $$ Hera Hc Hb
+
+theorem wpThreadAt_mupd :
+    (|={⊤}=>m wpThreadAt γs g own i c B e rh gh) ⊢@{PROP} wpThreadAt γs g own i c B e rh gh := by
+  iintro H #Hera Hc Hb
+  iapply mupd_lwp
+  iapply mupd_wand $$ [Hc Hb] H
+  iintro H
+  iapply H $$ Hera Hc Hb
+
+end Thread
+
 theorem wpHartAt_wit_alloc {m : Prog} {f : Idx} (hf : ThOwns i f) :
     (∀ k, Fair.wit k f (c f) -∗ wpHartAt γs g h i c B m rh gh) ⊢@{PROP}
-      wpHartAt γs g h i c B m rh gh := by
-  iintro H
-  iunfold wpHartAt
-  iintro #Hera Hc Hb
-  iapply mupd_lwp
-  imod Fair.wit_alloc_of_countsOn ⊤ (S := ThOwns i) hf $$ Hc
-    with ⟨%k, Hc, #Hw⟩
-  imodintro
-  ihave Hwp := H $$ %k Hw
-  iunfold wpHartAt at Hwp
-  iapply Hwp $$ Hera Hc Hb
+      wpHartAt γs g h i c B m rh gh :=
+  wpThreadAt_wit_alloc hf
 
-/-- A fairness witness of an assumption `f` that the device's thread `i` owns, allocated at its
-count. -/
 theorem wpDevAt_wit_alloc {d : DevProg} {f : Idx} (hf : f.owner = i) :
     (∀ k, Fair.wit k f (c f) -∗ wpDevAt γs g i c B d rh gh) ⊢@{PROP}
-      wpDevAt γs g i c B d rh gh := by
-  iintro H
-  iunfold wpDevAt
-  iintro #Hera Hc Hb
-  iapply mupd_lwp
-  imod Fair.wit_alloc_of_countsOn ⊤ (S := fun f : Idx => f.owner = i) hf $$ Hc
-    with ⟨%k, Hc, #Hw⟩
-  imodintro
-  ihave Hwp := H $$ %k Hw
-  iunfold wpDevAt at Hwp
-  iapply Hwp $$ Hera Hc Hb
-
-/-- The names of the era, for the weakest precondition of its hart. -/
-theorem wpHartAt_eraName {m : Prog} :
-    (eraName g γs -∗ wpHartAt γs g h i c B m rh gh) ⊢@{PROP}
-      wpHartAt γs g h i c B m rh gh := by
-  iintro H
-  iunfold wpHartAt
-  iintro #Hera Hc Hb
-  ihave Hwp := H $$ Hera
-  iunfold wpHartAt at Hwp
-  iapply Hwp $$ Hera Hc Hb
-
-/-- The names of the era, for the weakest precondition of its device. -/
-theorem wpDevAt_eraName {d : DevProg} :
-    (eraName g γs -∗ wpDevAt γs g i c B d rh gh) ⊢@{PROP}
-      wpDevAt γs g i c B d rh gh := by
-  iintro H
-  iunfold wpDevAt
-  iintro #Hera Hc Hb
-  ihave Hwp := H $$ Hera
-  iunfold wpDevAt at Hwp
-  iapply Hwp $$ Hera Hc Hb
-
-theorem wpHartAt_fupd {m : Prog} :
-    (|={⊤}=> wpHartAt γs g h i c B m rh gh) ⊢@{PROP}
-      wpHartAt γs g h i c B m rh gh := by
-  iintro H
-  iunfold wpHartAt
-  iintro #Hera Hc Hb
-  iapply fupd_lwp
-  imod H with H
-  imodintro
-  iunfold wpHartAt at H
-  iapply H $$ Hera Hc Hb
-
-theorem wpDevAt_fupd {d : DevProg} :
-    (|={⊤}=> wpDevAt γs g i c B d rh gh) ⊢@{PROP}
-      wpDevAt γs g i c B d rh gh := by
-  iintro H
-  iunfold wpDevAt
-  iintro #Hera Hc Hb
-  iapply fupd_lwp
-  imod H with H
-  imodintro
-  iunfold wpDevAt at H
-  iapply H $$ Hera Hc Hb
-
-theorem wpHartAt_mupd {m : Prog} :
-    (|={⊤}=>m wpHartAt γs g h i c B m rh gh) ⊢@{PROP}
-      wpHartAt γs g h i c B m rh gh := by
-  iintro H
-  iunfold wpHartAt
-  iintro #Hera Hc Hb
-  iapply mupd_lwp
-  iapply mupd_wand $$ [Hc Hb] H
-  iintro H
-  iunfold wpHartAt at H
-  iapply H $$ Hera Hc Hb
-
-theorem wpDevAt_mupd {d : DevProg} :
-    (|={⊤}=>m wpDevAt γs g i c B d rh gh) ⊢@{PROP}
-      wpDevAt γs g i c B d rh gh := by
-  iintro H
-  iunfold wpDevAt
-  iintro #Hera Hc Hb
-  iapply mupd_lwp
-  iapply mupd_wand $$ [Hc Hb] H
-  iintro H
-  iunfold wpDevAt at H
-  iapply H $$ Hera Hc Hb
+      wpDevAt γs g i c B d rh gh :=
+  wpThreadAt_wit_alloc (own := fun f => f.owner = i) hf
 
 /-! ## Steps that attempt nothing -/
 
@@ -280,7 +222,7 @@ theorem wpHartAt_jump {l : Label} :
 
 /-- `halt` at exact counts: a halted hart, with the empty bill, loops in place for ever. -/
 theorem wpHartAt_halt : ⊢@{PROP} wpHartAt γs g h i c ∅ .halt rh gh :=
-  wpHart_halt.trans (wpHartAt_of_wpHart i c)
+  wpHart_halt.trans (wpThreadAt_of_wpThread i c)
 
 /-! ## Steps that attempt an assumption -/
 
@@ -438,13 +380,13 @@ theorem wpHartAt_store_acc {v : Nat} {k : Prog} :
     imod storesHalf_update _ _ _ [v] $$ Hl Hs with ⟨%hl', Hl, Hs⟩
     subst hl'
     imod K $$ Hl with Hwp
-    ihave Hwp := wpHartAt_congr (hc mv hmv) $$ Hwp
+    ihave Hwp := wpThreadAt_congr (hc mv hmv) $$ Hwp
     imodintro
     iframe Hc Hwp
     iapply eraMirror_join $$ Hs Hr Hq
   · icases K with ⟨-, K⟩
     imod K $$ Hl with Hwp
-    ihave Hwp := wpHartAt_congr (hc mv hmv) $$ Hwp
+    ihave Hwp := wpThreadAt_congr (hc mv hmv) $$ Hwp
     imodintro
     iframe Hc Hwp
     iapply eraMirror_join $$ Hs Hr Hq
@@ -585,9 +527,7 @@ theorem wpDevAt_pop_acc_mupd :
           outVar γs (bs ++ q.take 1) -∗ eventsVar (es ++ popEvents q) -∗ billIs i B -∗
           |={∅,⊤}=>m ∃ B', billIs i B' ∗ wpDevAt γs g i c B' .top gh gh)) -∗
       wpDevAt γs g i c B .pop rh gh := by
-  iintro Hf H
-  iunfold wpDevAt
-  iintro #Hera Hc Hb
+  iintro Hf H #Hera Hc Hb
   iapply lwp_lift_step_nodes_si_late_owned rfl
   iintro %K %σ %es₀ %tp %hK %hi Hs
   rw [fill_eq] at hi
@@ -669,7 +609,6 @@ theorem wpDevAt_pop_acc_mupd :
       iapply Th.nodes_unchanged _ hc
       imod K $$ %⟨heras, trivial⟩ Hq Hb He Hb₀ with ⟨%B', Hb, Hw⟩
       imodintro
-      iunfold wpDevAt at Hw
       isplitl [Hw Hc Hb]
       · iapply Hw $$ Hera Hc Hb
       · iapply BigSepL.bigSepL_nil.mpr
@@ -697,7 +636,6 @@ theorem wpDevAt_pop_acc_mupd :
       iapply Th.nodes_unchanged _ hc
       imod K $$ %⟨heras, trivial⟩ Hq Hb He Hb₀ with ⟨%B', Hb, Hw⟩
       imodintro
-      iunfold wpDevAt at Hw
       isplitl [Hw Hc Hb]
       · iapply Hw $$ Hera Hc Hb
       · iapply BigSepL.bigSepL_nil.mpr
@@ -753,7 +691,6 @@ theorem wpDevAt_pop_acc_mupd :
     isplitl [Hc Hb]
     · ihave Hw := wpDevAt_of_eraOver γs g .pop $$ Ho
       ispecialize Hw $$ %i %_ %∅
-      iunfold wpDevAt at Hw
       iapply Hw $$ Hera Hc Hb
     · iapply BigSepL.bigSepL_nil.mpr
       iempintro

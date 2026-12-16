@@ -38,7 +38,7 @@ example :
       wpHartAt γs g .secondary i c B secondaryProg := by
   iintro #Hres HU K
   unfold secondaryProg
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.enter $$ HU with HG
   imodintro
   gas_jump HG
@@ -81,7 +81,7 @@ example (d : Depth) (l : Label) :
     Budget.unit B L d ⊢@{IProp GF} wpHartAt γs g h i c B (code l) -∗
       wpHartAt γs g h i c B (.jump l) := by
   iintro HU K
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.pay instr (instr_below d) $$ HU with HP
   imodintro
   iapply wpHartAt_jump_paid $$ HP K
@@ -113,7 +113,7 @@ example {K : OblIds} {ℓ : Layer} {m : Prog} (d : Depth) :
         wpHartAt γs g h i c (B.insert k) m) -∗
       wpHartAt γs g h i c B m := by
   iintro Hk K
-  iapply wpHartAt_bill
+  iapply wpThreadAt_bill
   iintro Hb
   imod bill_obl_new_paid ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, Hk, -, -, -, -, HU⟩
   imodintro
@@ -138,7 +138,7 @@ example (N : Namespace) {k : OblId} {ℓ : Layer} :
       (∀ c', wpHartAt γs g .secondary i c' {k} (.jump .spinExit)) -∗
       wpHartAt γs g .secondary i c {k} secondaryProg := by
   iintro #Hst #Hres HU Hexit
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.pay (.seq instr (.call spinDepth)) ⟨instr_below _, by depth_lt⟩ $$ HU with HP
   icases (Budget.paid_seq _ _).1 $$ HP with ⟨Hj, HU⟩
   imodintro

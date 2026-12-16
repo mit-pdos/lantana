@@ -189,10 +189,4 @@ info: 'Lantana.ToyMach.eraSpec_link_delete_secHalts' depends on axioms: [propext
 #guard_msgs (whitespace := lax) in
 #print axioms eraSpec_link_delete_secHalts
 
-/--
-info: 'Lantana.ToyMach.wpDevAt_eraName' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms wpDevAt_eraName
-
 end LantanaTest.ToyMach

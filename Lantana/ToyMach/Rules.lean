@@ -113,7 +113,7 @@ theorem wpHart_store {v : Nat} {k : Prog} {l : List Nat} :
     · iintro Hl
       imod Hclose
       imodintro
-      iapply wpHart_hyp_mono hg hg
+      iapply wpThread_hyp_mono hg hg
       iapply K $$ Hl
     · iintro Hl
       imod Hclose

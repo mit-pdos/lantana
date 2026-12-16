@@ -127,7 +127,7 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
   iapply wpDevAt_wit_alloc (i := i) (f := .arm i) rfl
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
-  iapply wpDevAt_fupd
+  iapply wpThreadAt_fupd
   imod Fair.fuels_add kw α ∅ k 0 ℵ $$ Hfu Hpk with Hfu
   imodintro
   iapply dev_top_wit α c rfl $$ [Hk Hown Hkk] Hw Hfu [Hf₁]
@@ -245,9 +245,9 @@ theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
       eraPromise γr g (3 * g + 3) k (.devPops 0) deviceReserve -∗
       wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top rh gh := by
   iintro #Hr #Hs #Ht Hp
-  iapply wpDevAt_eraName
+  iapply wpThreadAt_eraName
   iintro #Hera
-  iapply wpDevAt_fupd
+  iapply wpThreadAt_fupd
   imod MonoList.lb_own_nil (α := Nat) γs.out with #Hsn
   imodintro
   iapply dev_loop g γs γ γr (3 * g + 3) $$ Hr Hs Ht Hera %(fun _ => 0) %0 %([] : List Nat) %k

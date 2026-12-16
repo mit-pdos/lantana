@@ -534,16 +534,16 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
   have hbot : ∀ a, (⊥ : lwp.Hyp Expr Val GF) a ⊢ gh a := fun a =>
     (BIBase.Entails.of_eq (congrFun NoStepIndex.Lattice.pi_bot_eq a)).trans false_elim
   isplitl [Hw₁ Hc₁ Hb₁]
-  · iapply wpHartAt_lwp $$ Hn Hc₁ Hb₁
-    iapply wpHartAt_hyp_mono hbot hbot $$ Hw₁
+  · iapply wpThreadAt_lwp $$ Hn Hc₁ Hb₁
+    iapply wpThreadAt_hyp_mono hbot hbot $$ Hw₁
   iapply BigSepL.bigSepL_cons.mpr
   isplitl [Hw₂ Hc₂ Hb₂]
-  · iapply wpHartAt_lwp $$ Hn Hc₂ Hb₂
-    iapply wpHartAt_hyp_mono hbot hbot $$ Hw₂
+  · iapply wpThreadAt_lwp $$ Hn Hc₂ Hb₂
+    iapply wpThreadAt_hyp_mono hbot hbot $$ Hw₂
   iapply BigSepL.bigSepL_cons.mpr
   isplitl [Hd Hc₃ Hb₃]
-  · iapply wpDevAt_lwp $$ Hn Hc₃ Hb₃
-    iapply wpDevAt_hyp_mono hbot hbot $$ Hd
+  · iapply wpThreadAt_lwp $$ Hn Hc₃ Hb₃
+    iapply wpThreadAt_hyp_mono hbot hbot $$ Hd
   iapply BigSepL.bigSepL_nil.mpr
   iempintro
 

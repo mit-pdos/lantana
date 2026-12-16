@@ -81,7 +81,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   icases Hpp with ⟨Hk, Hkk, #HP, HU⟩
   unfold primaryProg
   iunfold sendInv at Hs
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.enter $$ HU with HG
   imodintro
   gas_jump HG
@@ -130,7 +130,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   gas_jump HG
   iapply primary_store (i := 3 * g + 1) $$ Hq HI
   iintro #Hsn Hown
-  iapply wpHartAt_eraName
+  iapply wpThreadAt_eraName
   iintro #Hera
   iapply wpHartAt_discharge (R := iprop(eraName g γs ∗ storesSnap γs [0, 1]))
     (guar_storesSnap_flagStored g γs)
@@ -163,7 +163,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
       (∀ c', wpHartAt γs g .secondary i c' B (.jump .spinExit) gh gh) -∗
       wpHartAt γs g .secondary i c B (code .spin) rh gh := by
   iintro #Hr #HI #Hl #Hres HU Hexit
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.enter_wait_gas $$ HU with ⟨HG, HW⟩
   imod Budget.gas_wait_ind k₁ hL
     iprop(∀ c' : Idx → Nat, (∀ c'', wpHartAt γs g .secondary i c'' B (.jump .spinExit) gh gh) -∗
@@ -191,7 +191,7 @@ theorem spin_wait_flagStored {g : Nat} {γs : EraNames} {γr : CrashRegistry.Nam
     iapply wpHartAt_release_resvAlways $$ Hres
     iapply wpHartAt_jump_gas (by rank_lt) $$ HG
     iintro HG
-    iapply wpHartAt_fupd
+    iapply wpThreadAt_fupd
     icases Wit.creds_singleton k₁ $$ HWc with (Hcr | #Hd)
     · imod IH $$ Hcr with HQ
       imodintro
@@ -229,7 +229,7 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
   iunfold eraPromise at Hp
   rw [eraSpec_layer_secHalts]
   icases Hp with ⟨Hk, Hown, Hkk, #HP, -, HU⟩
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.pay (.seq instr (.seq (.call flagWaitDepth) (.call exitDepth)))
     ⟨instr_below _, by depth_lt, by depth_lt⟩ $$ HU with HU
   icases (Budget.paid_seq _ _).1 $$ HU with ⟨Hj, HU⟩

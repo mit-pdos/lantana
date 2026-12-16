@@ -39,7 +39,7 @@ theorem spin_exit :
       wpHartAt γs g .secondary i c B .halt gh gh -∗
       wpHartAt γs g .secondary i c B (.jump .spinExit) rh gh := by
   iintro #Hres HU Hhalt
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.enter $$ HU with HG
   imodintro
   gas_jump HG
@@ -63,7 +63,7 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
       wpHartAt γs g .secondary i c B (code .spin) rh gh := by
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hsn #Hst #Hres #Hw Hfu HU Hexit
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.enter_wait_gas $$ HU with ⟨HG, HW⟩
   imod Budget.gas_fair_ind kw α
     iprop(∀ c' : Idx → Nat, ⌜c' (.visible i 1) = e⌝ -∗
@@ -115,7 +115,7 @@ theorem spin_wait_gen (N : Namespace) {kw : FairWitId} {e : Nat} (α : Fuel)
       wpHartAt γs g .secondary i c B (code .spin) rh gh := by
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hst #Hres #Hw Hfu HU Hexit
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod inv_acc hN $$ Hst with ⟨Hs, Hclose⟩
   ihave #Hsn := storesHalf_snap $$ Hs
   imod Hclose $$ Hs with -

@@ -45,7 +45,7 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.arm i) = e)
     (∀ c', wpDevAt γs g i c' B .pop gh gh) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
       Fair.fuels kw α ∅ -∗ Budget.unit B L topDepth -∗ wpDevAt γs g i c B .top rh gh := by
   iintro Hd #Hw Hfu HU
-  iapply wpDevAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.pay (.wait .large) trivial $$ HU with HP
   imod Budget.paid_fair_ind kw α
     iprop(∀ rh' : lwp.Hyp Expr Val GF, (∀ c', wpDevAt γs g i c' B .pop gh gh) -∗
@@ -100,7 +100,7 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
   dsimp only
   iunfold Budgeted.eraPromise at Hp
   icases Hp with ⟨Hk, Hown, Hkk, ⟨%P, %Q, #HP⟩, -, HU⟩
-  iapply wpDevAt_fupd
+  iapply wpThreadAt_fupd
   imod Budget.pay (.seq (.call topDepth) .large) ⟨by depth_lt, trivial⟩ $$ HU with HU
   icases (Budget.paid_seq _ _).1 $$ HU with ⟨HU, Hl⟩
   ihave HU := (Budget.paid_call _).1 $$ HU
@@ -221,9 +221,9 @@ theorem dev_spec_era (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
       eraPromise γr g (3 * g + 3) k (.devPops 0) deviceDepth -∗
       wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top rh gh := by
   iintro #Hr #Hs #Ht Hp
-  iapply wpDevAt_eraName
+  iapply wpThreadAt_eraName
   iintro #Hera
-  iapply wpDevAt_fupd
+  iapply wpThreadAt_fupd
   imod MonoList.lb_own_nil (α := Nat) γs.out with #Hsn
   imodintro
   iapply dev_loop g γs γ γr (3 * g + 3) $$ Hr Hs Ht Hera %(fun _ => 0) %0 %([] : List Nat) %k

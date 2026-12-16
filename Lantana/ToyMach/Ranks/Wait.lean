@@ -174,7 +174,7 @@ theorem spin_wait_gen (N : Namespace) (α : Fuel) (P : OblMap (Layer × Measure)
       wpHartAt γs g .secondary i c B (code .spin) rh gh := by
   have hN : (↑N : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
   iintro #Hst #Hres #Hw Hfu Hf Hexit
-  iapply wpHartAt_fupd
+  iapply wpThreadAt_fupd
   imod inv_acc hN $$ Hst with ⟨Hs, Hclose⟩
   ihave #Hsn := storesHalf_snap $$ Hs
   imod Hclose $$ Hs with -
