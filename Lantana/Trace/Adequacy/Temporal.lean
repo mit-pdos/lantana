@@ -17,7 +17,7 @@ system with the physical step (`physStep_lwp`), hence the one-step property at e
 decoder after basic updates and for the state interpretation after the initial threads' pieces;
 `AdequacyPremise.ofDec` and `AdequacyPremise.ofEarlySI` give it from the forms that ask for them
 before. `AdequacyPremise.run` is the set-up that every adequacy theorem shares. The forms at a
-world are in `Lantana.Trace.Ranks.Adequacy.Temporal`. See `docs/adequacy.md`, §5.1.
+world are in `Lantana.Trace.Ranks.Adequacy`. See `docs/adequacy.md`, §5.1.
 -/
 @[expose] public noncomputable section
 

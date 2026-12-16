@@ -6,7 +6,7 @@ module
 
 public import Lantana.ProgramLogic.Lifting
 public import Lantana.Trace.Ranks.TemporalFormulaRules
-public import Lantana.Trace.Ranks.Adequacy.Safety
+public import Lantana.Trace.Ranks.Adequacy
 public import Lantana.Trace.Ranks.AtWorld
 
 /-! Tests for the custody of the state interpretation (`lwp_stateInterp_mupd`,
