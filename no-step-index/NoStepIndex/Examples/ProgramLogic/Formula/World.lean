@@ -1,18 +1,21 @@
-import NoStepIndex.ProgramLogic.Formula.Invariants
-import NoStepIndex.ProgramLogic.Formula.Binders
+import NoStepIndex.ProgramLogic.Formula.Calls
+import NoStepIndex.Model.Formula.Invariants
+import NoStepIndex.Model.Formula.Binders
 import NoStepIndex.HeapLang.Adequacy
 
 /-! # The HeapLang world of the formula examples
 
 The formula language (`docs/two-foundations.md` §5) at one world, shared by the examples of
 `Examples/ProgramLogic/Formula/` and `Examples/ProgramLogic/Modules/`: HeapLang, the ranks the
-ordinals, the heap as the base, the signature of the handles and the connectives, and the ground
-level of the rank `0` made from their algebras (`Level.ground`). The labels of every rank are the
-formulas themselves (`Form`), so `invP` and `Encoded.native` give one label to a native body. The
-ranks are in `Type 1` and the data in `Type`, so a binder ranges over any type of data, over these
-types themselves and over the carrier. `known`, `wp` and `plain` are against the empty ambient
-call specification: the claims call nothing but claims. `makeCell` states its meaning
-(`Encoded.stated`), so that the proof mode sees it where the cell is opened. -/
+ordinals, the heap as the base, the handles of invariants and the connectives as the nodes, the
+calls of `ProgramLogic/Formula/Calls.lean` as the one ask, the ground level of the rank `0` made
+from the algebras of the nodes (`Level.ground`), and the theory of the calls alone
+(`callsTheory`). The labels of every rank are the formulas themselves (`Form`), so `invP` and
+`Encoded.native` give one label to a native body. The ranks are in `Type 1` and the data in
+`Type`, so a binder ranges over any type of data, over these types themselves and over the
+carrier. `known`, `wp` and `plain` are against the empty ambient call specification: the claims
+call nothing but claims. `makeCell` states its meaning (`Encoded.stated`), so that the proof mode
+sees it where the cell is opened. -/
 
 noncomputable section
 
@@ -37,16 +40,19 @@ abbrev full : Mask := MaskAt.full 0
 /-- The elements of the binder codes, with no added type constructor. -/
 abbrev El : Type 1 → Ty TyOps.none.{0} → Type 1 := Ty.El
 
-/-- The fragments of the world: the handles of invariants and the connectives. -/
+/-- The node fragments of the world: the handles of invariants and the connectives. -/
 def parts : Bool → Fragment.{1}
   | false => handles
   | true => logic El
 
-/-- The signature of the world. -/
+/-- The node signature of the world. -/
 abbrev sig : Signature.{1} := ⟨Bool, parts⟩
 
+/-- The ask signature of the world: the calls alone. -/
+abbrev asks : Signature.{1} := callsOnly Mask Exp Val
+
 /-- The labels of every rank: the formulas. -/
-abbrev U : Type 1 → Type 1 := Form Mask Exp Val sig
+abbrev U : Type 1 → Type 1 := Form sig asks
 
 /-- The ghost state: invariants whose labels are formulas. -/
 abbrev GF : Type 1 → Type 1 := Over U RegF
@@ -57,11 +63,14 @@ abbrev Logic : Type 1 := IProp Ordinal.{0} Base GF
 /-- The carrier of the rank `0`. -/
 abbrev Raw : Type 1 := Carrier Base GF (0 : Ordinal.{0})
 
-/-- The claims. -/
-abbrev C : Type 1 := Claim Mask Exp Val sig Raw
+/-- The keys: the claims of the ask signature. -/
+abbrev Key : Type 1 := Claim sig asks Raw
+
+/-- The call claims. -/
+abbrev C : Type 1 := Args (calls Mask Exp Val) Raw (U Raw)
 
 /-- The knowledges. -/
-abbrev Know : Type 1 := C → Logic
+abbrev Know : Type 1 := Key → Logic
 
 /-- The handles are the fragment at the slot `false`. -/
 instance instFragmentInHandles : FragmentIn handles sig := ⟨false, rfl⟩
@@ -70,12 +79,12 @@ instance instFragmentInHandles : FragmentIn handles sig := ⟨false, rfl⟩
 instance instFragmentInLogic : FragmentIn (logic El) sig := ⟨true, rfl⟩
 
 /-- The algebras of the rank `r`: the handles and the connectives. -/
-def algebrasAt (r : Ordinal.{0}) : (i : Bool) → Algebra Mask Exp Val sig Base GF r (sig.part i)
+def algebrasAt (r : Ordinal.{0}) : (i : Bool) → Algebra sig asks Base GF r (sig.part i)
   | false => handlesAlgebra
   | true => logicAlgebra El
 
 /-- The level: the ground level of the rank `0`, made from the algebras. -/
-abbrev level : Level Mask Exp Val sig Base GF (0 : Ordinal.{0}) := Level.ground (algebrasAt 0)
+abbrev level : Level sig asks Base GF (0 : Ordinal.{0}) := Level.ground (algebrasAt 0)
 
 /-- The handles are installed at the level. -/
 instance instHandlesLevel : Handles level := { instFragmentInHandles with installed := ⟨rfl⟩ }
@@ -84,23 +93,26 @@ instance instHandlesLevel : Handles level := { instFragmentInHandles with instal
 instance instConnectivesLevel : Connectives level El :=
   { instFragmentInLogic with installed := ⟨rfl⟩ }
 
+/-- The mask map: the masks are the sets of names they are. -/
+abbrev masks : MaskMap (0 : Ordinal.{0}) Mask := MaskMap.ground 0
+
+/-- The theory: the calls alone, against the empty ambient call specification. -/
+abbrev theory : Theory level := callsTheory level masks ∅
+
 /-- The domain of the level: the names below the rank `1`. -/
 abbrev domain : NSet (IName Ordinal.{0}) := level.domain
 
-/-- The claims of the level. -/
-abbrev claims := level.claims
+/-- A global knowledge of the theory. -/
+abbrev Global (G : Know) : Prop := theory.Global G
 
-/-- A global knowledge, against the empty ambient call specification. -/
-abbrev Global (G : Know) : Prop := level.Global ∅ G
-
-/-- What is known, against the empty ambient call specification. -/
-abbrev known : Know := level.known ∅
+/-- What is known in the theory. -/
+abbrev known : Know := theory.known
 
 /-- The weakest precondition at what is known, against the empty ambient call specification. -/
-abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := level.wp ∅ E e Q
+abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp masks ∅ E e Q
 
-/-- The plain weakest precondition of a claim at what is known (`Level.plainWp`). -/
-abbrev plain : C → Logic := level.plainWp ∅
+/-- The plain weakest precondition of a call claim at what is known (`Theory.plainWp`). -/
+abbrev plain : C → Logic := theory.plainWp masks ∅
 
 /-- The top knowledge: every claim is `True`. -/
 abbrev top : Know := fun _ => iprop(True)
@@ -122,17 +134,20 @@ claims `c f a` over the elements `a` of `A`. The meaning is stated. -/
 abbrev makeCell (l : Loc) (A : Type) (c : Val → A → C) : Encoded level :=
   (Encoded.existsData fun f : Val =>
     (pt l f).sep (Encoded.forallData fun a : A => Encoded.call (c f a)).box).stated
-    fun G => iprop(∃ f : Val, l ↦ f ∗ □ (∀ a : A, G (c f a)))
+    fun G => iprop(∃ f : Val, l ↦ f ∗ □ (∀ a : A, G (Claim.inject (c f a))))
+
+/-- The theory preserves fitting at the rank `1`, by instance search. -/
+example : theory.Supported := inferInstance
 
 /-- Rank inference at what is known: a masked update of the level over a proposition of rank `0`
-has rank `Rank.succ 0`, through the decoder at what is known (`Level.stratified_known`). -/
+has rank `Rank.succ 0`, through the decoder at what is known (`Theory.stratified_known`). -/
 example (R : Logic) [HasRank R 0] :
-    HasRank (fupd domain (claims.dec known) domain domain R) (Rank.succ 0) :=
+    HasRank (fupd domain (level.dec known) domain domain R) (Rank.succ 0) :=
   inferInstance
 
 /-- The same for the weakest precondition at what is known, against the empty interface. -/
 example (e : Exp) (Φ : Val → Logic) [∀ v, HasRank (Φ v) 0] :
-    HasRank (pwp domain (claims.dec known) ∅ ⊥ domain e Φ) (Rank.succ 0) :=
+    HasRank (pwp domain (level.dec known) ∅ ⊥ domain e Φ) (Rank.succ 0) :=
   inferInstance
 
 end Formula.World
