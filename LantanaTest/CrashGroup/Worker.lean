@@ -245,7 +245,7 @@ theorem worker_pending (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Ra
   lwp_coind as IH generalizing %n
   cases n with
   | zero =>
-    icases Obl.fuels_succ _ 0 $$ HF with ⟨-, HF⟩
+    icases Obl.fuels_add 0 1 _ $$ HF with ⟨-, HF⟩
     iapply lwp_plain
     iapply finish_step γ kd km L $$ Hr HI Ud Um Hownd Hkt Hownm Hkd Hkm HG HF
   | succ m =>
@@ -258,7 +258,7 @@ theorem worker_pending (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Ra
       iintro %B' HG
       iapply lwp_plain
       iapply crashed_loop i _ $$ HD %(m + 1) %B' HG
-    icases Obl.fuels_succ _ (m + 1) $$ HF with ⟨HF, HF₁⟩
+    icases Obl.fuels_add (m + 1) 1 _ $$ HF with ⟨HF, HF₁⟩
     iapply work_step hi $$ Hs HG HF₁
     iintro Hs
     iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
@@ -283,7 +283,7 @@ theorem worker_read (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Rank.
   iintro #Hr #HI #Ud #Um Hownd Hkt Hownm Hkd Hkm HG HF
   cases n with
   | zero =>
-    icases Obl.fuels_succ _ 0 $$ HF with ⟨-, HF⟩
+    icases Obl.fuels_add 0 1 _ $$ HF with ⟨-, HF⟩
     iapply finish_step γ kd km L $$ Hr HI Ud Um Hownd Hkt Hownm Hkd Hkm HG HF
   | succ m =>
     iapply lwp_step (rfl : toVal (Exp.work (m + 1)) = none)
@@ -294,7 +294,7 @@ theorem worker_read (γ : Names) (kd km : OblId) (L : IProp GF) [HasRank L Rank.
       iapply crashed_step hi $$ HD Hs HG
       iintro %B' HG
       iapply crashed_loop i _ $$ HD %(m + 1) %B' HG
-    icases Obl.fuels_succ _ (m + 1) $$ HF with ⟨HF, HF₁⟩
+    icases Obl.fuels_add (m + 1) 1 _ $$ HF with ⟨HF, HF₁⟩
     iapply work_step hi $$ Hs HG HF₁
     iintro Hs
     imod registry_acc ((groupS (GF := GF)).regN_subset registryN_subset_top) $$ Hr

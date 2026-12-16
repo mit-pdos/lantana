@@ -145,4 +145,10 @@ theorem bigSepM_restrict {V : Type _} (m : NatMap V) (R : NatSet)
 
 end Ids
 
+/-- The forked threads `tc, …, tc + n - 1`, indexed from `0`. -/
+theorem bigSepL_range'_sub {Ψ : Nat → PROP} (tc n : Nat) :
+    ([∗list] j ∈ List.range' tc (tc + n - tc), Ψ j) ⊣⊢ [∗list] j ∈ List.range n, Ψ (tc + j) := by
+  rw [Nat.add_sub_cancel_left, List.range'_eq_map_range, BigSepL.bigSepL_map]
+  exact .rfl
+
 end Lantana

@@ -436,7 +436,7 @@ theorem lwp_chooseNat_gen (c : FunMap Idx Nat) (Rf : FairWitIds)
         stepPost i G R ∗ ∃ mv : Idx → CounterMove, ⌜FairChoices.MovesAt i n mv⌝ ∗
           Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf }}} := by
   iintro !> %Φ ⟨HT, ⟨HG, HF, HR⟩, Hc, HRf⟩ HΦ
-  iapply lwp_lift_step_gen_si rfl
+  iapply lwp_lift_step_nodes_si rfl
   iintro %K %σ₁ %es %tp %_ %hi Hσ
   icases (stateInterp_unfold σ₁ es tp).mp $$ Hσ with ⟨Hh, Ha⟩
   have hred : BaseStep.Reducible (Exp.chooseNat, σ₁) := ⟨[], _, _, _, .chooseNatS 0 σ₁⟩

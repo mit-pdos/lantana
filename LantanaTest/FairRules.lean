@@ -12,7 +12,7 @@ package of a witness made twice from its handle, and steps run against the model
 `mprog_modelInterp_run`: at a drop the witness allocated at the count the thread holds gets a
 credit, which `Fair.fuels_decr` spends; at a reset the count comes back incremented and the
 witness learns the grant; at a stay nothing changes; a step that names two witnesses gives each
-its outcome. -/
+its outcome. Last, the rounds of a step under a fancy update, in their usual shapes. -/
 
 namespace LantanaTest.FairRules
 
@@ -155,22 +155,12 @@ example (mv : Idx → CounterMove) (f : Idx) (e : Nat) (k : FairWitId)
   iapply runProgress_of_mprog hδ hFW
   iframe HM
   ihave Hc := (Fair.counts_singleton f e).2 $$ Hc
-  iapply mprog_step_fair
-  imodintro
-  iexists ∅
-  iframe HB
-  isplitr
+  iapply step_progress n tc crashed mv i ∅ ∅ {k} (insert ∅ f e) _
+    (Fair.grantsOnly_singleton_iff.2 honly) $$ HB [] [] Hc []
   · iapply Obl.fuels_empty
-  iexists ∅, {k}, insert ∅ f e
-  iframe Hc
-  isplitr
-  · ipureintro
-    exact Fair.grantsOnly_singleton_iff.2 honly
-  isplitr
   · iapply Wit.layers_empty
-  isplitr
   · iapply Fair.witnesses_singleton $$ Hw
-  iintro ⟨HB, -, Hc, HO⟩
+  iintro HB - Hc HO
   icases (Fair.counts_singleton_grants mv f e).1 $$ Hc with Hc
   icases Fair.outcomes_singleton mv k f e $$ Hw HO with HO
   rw [hf, CounterMove.grants_reset]
@@ -237,6 +227,79 @@ example (f₁ f₂ : Idx) (e₁ e₂ : Nat) (k₁ k₂ : FairWitId) (hk : k₁ �
 
 end Steps
 
+section Shapes
+
+variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+variable (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove) (P : IProp GF)
+
+/-! The rounds of a step under a fancy update, in the shapes a proof by hand meets them. -/
+
+/-- A step of thread `i` with the counts `c` of the assumptions it grants and the fairness
+witnesses `Rf`. -/
+example (i : ThreadId) :
+    (|={∅}=> ∃ B : OblIds, thCarriers i B ∗ Obl.fuels B 1 ∗
+        ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
+          ⌜GrantsOnly (fun f => (c f).isSome) mv⌝ ∗ Wit.layers R ∗ Fair.counts c ∗
+          Fair.witnesses Rf ∗
+          (thCarriers i B ∗ Wit.creds R ∗
+            Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf
+            ={∅}=∗ P)) ⊢
+      Lantana.mprog n tc crashed mv i P := by
+  iintro H
+  iapply Lantana.fupd_mprog
+  imod H with ⟨%B, T, F, %R, %Rf, %c, %hc, W, C, Ws, H⟩
+  imodintro
+  iapply step_progress n tc crashed mv i B R Rf c P hc $$ T F W C Ws
+  iintro T Cr C O
+  iapply H
+  iframe T Cr C O
+
+/-- A step of a crashed thread `i` that grants nothing: it pays no fuel and its bill is
+emptied. -/
+example {i : ThreadId} (hcr : crashed i) (hmv : GrantsOnly (fun _ => False) mv) :
+    (|={∅}=> ∃ B : OblIds, thCarriers i B ∗
+        ∃ R : OblIds, Wit.layers R ∗ (thCarriers i ∅ ∗ Wit.creds R ={∅}=∗ P)) ⊢
+      Lantana.mprog n tc crashed mv i P := by
+  iintro H
+  iapply Lantana.fupd_mprog
+  imod H with ⟨%B, T, %R, W, H⟩
+  imodintro
+  iapply step_progress_crashed_ungranted n tc crashed mv hcr B R P hmv $$ T W
+  iintro T C
+  iapply H
+  iframe T C
+
+/-- A step of a crashed thread `i` with counts and fairness witnesses. -/
+example {i : ThreadId} (hcr : crashed i) :
+    (|={∅}=> ∃ B : OblIds, thCarriers i B ∗
+        ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
+          ⌜GrantsOnly (fun f => (c f).isSome) mv⌝ ∗ Wit.layers R ∗ Fair.counts c ∗
+          Fair.witnesses Rf ∗
+          (thCarriers i ∅ ∗ Wit.creds R ∗
+            Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf
+            ={∅}=∗ P)) ⊢
+      Lantana.mprog n tc crashed mv i P := by
+  iintro H
+  iapply Lantana.fupd_mprog
+  imod H with ⟨%B, T, %R, %Rf, %c, %hc, W, C, Ws, H⟩
+  imodintro
+  iapply step_progress_crashed n tc crashed mv hcr B R Rf c P hc $$ T W C Ws
+  iintro T Cr C O
+  iapply H
+  iframe T Cr C O
+
+/-- A step that forks threads and changes the crash map, under a fancy update. -/
+example (n₂ tc₂ : Nat) (crashed₂ : ThreadId → Prop) (hn : n ≤ n₂) (htc : tc ≤ tc₂)
+    (hcr : ∀ j, tc ≤ j → ¬crashed j) :
+    (|={∅}=> ([∗list] j ∈ List.range' tc (tc₂ - tc), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)
+      ={∅}=∗ |=[n₂]=>m Th.nodes tc₂ (fun j => ¬crashed j ∧ crashed₂ j) ∗
+        (Th.nodes tc₂ (fun j => crashed j ∧ ¬crashed₂ j) -∗ P)) ⊢
+      Lantana.mphys n n₂ tc tc₂ crashed crashed₂ P :=
+  (fupd_mono (step_physical n n₂ tc tc₂ crashed crashed₂ P hn htc hcr)).trans
+    (Lantana.fupd_mphys n n₂ tc tc₂ crashed crashed₂ P)
+
+end Shapes
+
 /-! The rules depend only on the standard axioms. -/
 
 /--
@@ -262,29 +325,5 @@ info: 'Lantana.step_progress_crashed' depends on axioms: [propext, Classical.cho
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms step_progress_crashed
-
-/--
-info: 'Lantana.mprog_step_fair' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms mprog_step_fair
-
-/--
-info: 'Lantana.mprog_step_crashed' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms mprog_step_crashed
-
-/--
-info: 'Lantana.mprog_step_crashed_fair' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms mprog_step_crashed_fair
-
-/--
-info: 'Lantana.mphys_step_crash' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms mphys_step_crash
 
 end LantanaTest.FairRules

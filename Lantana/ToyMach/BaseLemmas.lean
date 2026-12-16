@@ -356,7 +356,7 @@ theorem lwp_step_gen_mupd {i : ThreadId} {e : Expr} {B : OblIds} {Φ : Val → P
               ∃ B', ledgerEntry i e₂ B' ∗ (billIs i B' -∗ lWP⟨gh, gh⟩ e₂ @ i; ⊤ {{ Φ }}))) -∗
       lWP⟨rh, gh⟩ e @ i; ⊤ {{ Φ }} := by
   iintro Hb H
-  iapply lwp_lift_step_or_crashed_fupd_owned_mupd rfl hkeep
+  iapply lwp_lift_step_or_crashed_fupd_mupd_owned rfl hkeep
   iintro %K %n %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]

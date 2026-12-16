@@ -8,7 +8,7 @@ public import LantanaTest.CrashGroup.Lang
 
 /-! # A group of workers crashed together: the step rule and the facts about the pool
 
-`lwp_step`, the library's `lwp_lift_step_gen_si_late` for this language, whose premise after
+`lwp_step`, the library's `lwp_lift_step_nodes_si_late` for this language, whose premise after
 the state interpretation is `stepBody`; which threads a step crashes; and how the steps keep the
 state interpretation.
 See `docs/adequacy.md`, §6.1.
@@ -176,7 +176,7 @@ variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit →
   {r g : lwp.Hyp Exp Unit GF}
 
 /-- What a step of thread `i` from `e₁` proves at the state `σ₁`, the events `es` and the pool
-`tp`: the premise of `lwp_lift_step_gen_si_late` for this language, after the state
+`tp`: the premise of `lwp_lift_step_nodes_si_late` for this language, after the state
 interpretation, the thread continuing at `⟨g, g⟩`. -/
 def stepBody (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Exp) (Φ : Unit → IProp GF)
     (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp) (g : lwp.Hyp Exp Unit GF := ⊥) :
@@ -192,14 +192,14 @@ def stepBody (s : Stuckness) (i : ThreadId) (E : CoPset) (e₁ : Exp) (Φ : Unit
               Cfg.Crashed (tp, σ₁) j ∧ ¬Cfg.Crashed (tp.set i e₂, σ₂) j) -∗
             |={∅,E}=>m lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }}))))
 
-/-- `lwp_lift_step_gen_si_late` for this language, which has no context, no fork, no witness and
+/-- `lwp_lift_step_nodes_si_late` for this language, which has no context, no fork, no witness and
 no declared fairness assumption. -/
 theorem lwp_step (he : toVal e₁ = none) :
     (∀ (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp), ⌜tp[i]? = some e₁⌝ →
       stateInterp σ₁ es tp -∗ stepBody s i E e₁ Φ σ₁ es tp g)
       ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_si_late he
+  iapply lwp_lift_step_nodes_si_late he
   iintro %K %σ₁ %es %tp %_ %hi Hs
   ihave H := H $$ %σ₁ %es %tp %hi Hs
   unfold stepBody

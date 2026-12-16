@@ -9,7 +9,8 @@ public import Lantana.ProgramLogic
 /-! Tests for fairness assumptions owned by threads (`Fairness.OwnedActions`), over a language
 with a picker, which owns an assumption "the pick returns `k`" for every number, and a tosser,
 which owns "the toss returns `0`": the laws, the split of the counts by owner, and a pick and a
-skip through each lifting lemma with the suffix `_owned`.  See `docs/fairness.md`, §1. -/
+skip through each lifting lemma with the suffix `_owned`, and through the general forms with
+the counts handed in by `Fair.countsOn_hand_in`.  See `docs/fairness.md`, §1. -/
 
 namespace LantanaTest.OwnedActions
 
@@ -302,7 +303,7 @@ theorem lwp_pick (G : OblIds) (c : Choice → Nat) :
     iapply countsOn_pick hi n σ₁ σ₂ c $$ Hc
   · iempintro
 
-/-- `lwp_pick` through `lwp_lift_step_gen_si_late_owned`, with the bill presented after the
+/-- `lwp_pick` through `lwp_lift_step_nodes_si_late_owned`, with the bill presented after the
 step. -/
 theorem lwp_pick_late (G : OblIds) (c : Choice → Nat) :
     thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.countsOn (fun f : Choice => f.owner = 0) c ⊢@{IProp GF}
@@ -310,7 +311,7 @@ theorem lwp_pick_late (G : OblIds) (c : Choice → Nat) :
         Fair.countsOn (fun f : Choice => f.owner = 0)
           (fun f => c f + if f = .pick n then 1 else 0) }} := by
   iintro ⟨HG, HF, Hc⟩
-  iapply lwp_lift_step_gen_si_late_owned rfl
+  iapply lwp_lift_step_nodes_si_late_owned rfl
   iintro %K %σ₁ %es %tp %_ %hi Hσ
   iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
@@ -357,15 +358,15 @@ theorem lwp_pick_late (G : OblIds) (c : Choice → Nat) :
     iapply countsOn_pick hi n σ₁ σ₂ c $$ Hc
   · iempintro
 
-/-- `lwp_pick` through `lwp_lift_step_gen_fupd_owned`, in the shape of Iris-Lean's
-`wp_lift_step`. -/
+/-- `lwp_pick` through `lwp_lift_step_nodes_fupd`, in the shape of Iris-Lean's `wp_lift_step`, with
+the picker's counts handed in by `Fair.countsOn_hand_in`. -/
 theorem lwp_pick_fupd (G : OblIds) (c : Choice → Nat) :
     thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.countsOn (fun f : Choice => f.owner = 0) c ⊢@{IProp GF}
       lWP Exp.pick @ s; 0; E {{ n, thCarriers 0 G ∗
         Fair.countsOn (fun f : Choice => f.owner = 0)
           (fun f => c f + if f = .pick n then 1 else 0) }} := by
   iintro ⟨HG, HF, Hc⟩
-  iapply lwp_lift_step_gen_fupd_owned rfl
+  iapply lwp_lift_step_nodes_fupd rfl
   iintro %K %σ₁ %es %tp %_ %hi Hσ
   iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
@@ -386,6 +387,7 @@ theorem lwp_pick_fupd (G : OblIds) (c : Choice → Nat) :
     iframe HF
     ipureintro
     rfl
+  iapply Fair.countsOn_hand_in (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ 0 _ [])
   iexists ∅, ∅, fun f : Choice => f.owner = 0, c
   iframe Hc
   isplitr
@@ -409,9 +411,9 @@ theorem lwp_pick_fupd (G : OblIds) (c : Choice → Nat) :
     iapply countsOn_pick hi n σ₁ σ₂ c $$ Hc
   · iempintro
 
-/-- The picker's skip through `lwp_lift_step_or_crashed_fupd_owned`: the picker holds the count
-of `pick k` itself and hands in the rest of its counts, which come back unchanged since none of
-its assumptions is enabled at the skip. -/
+/-- The picker's skip through `lwp_lift_step_or_crashed_fupd` and `Fair.countsOn_hand_in`: the
+picker holds the count of `pick k` itself and hands in the rest of its counts, which come back
+unchanged since none of its assumptions is enabled at the skip. -/
 theorem lwp_skip (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp GF) :
     thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.count (Choice.pick k) (c (.pick k)) ∗
       Fair.countsOn (fun f : Choice => f.owner = 0 ∧ f ≠ .pick k) c ∗
@@ -419,7 +421,7 @@ theorem lwp_skip (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp
         lWP Exp.pick @ s; 0; E {{ Ψ }}) ⊢@{IProp GF}
       lWP Exp.skip @ s; 0; E {{ Ψ }} := by
   iintro ⟨HG, HF, Hk, Hc, H⟩
-  iapply lwp_lift_step_or_crashed_fupd_owned rfl (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
+  iapply lwp_lift_step_or_crashed_fupd rfl (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
   iintro %K %σ₁ %es %tp %_ %hi Hσ
   iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
@@ -439,6 +441,7 @@ theorem lwp_skip (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp
     iframe HF
     ipureintro
     rfl
+  iapply Fair.countsOn_hand_in (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ 0 _ [])
   iexists ∅, ∅, fun f : Choice => f.owner = 0 ∧ f ≠ .pick k, c
   iframe Hc
   isplitr
@@ -463,7 +466,7 @@ theorem lwp_skip (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp
     rw [CounterMove.grants_of_ne_reset (ungranted_skip hi σ₁ σ₂ _ _ f), Nat.add_zero]
   · iempintro
 
-/-- `lwp_skip` through `lwp_lift_step_or_crashed_fupd_owned_mupd`: in front of the step, the
+/-- `lwp_skip` through `lwp_lift_step_or_crashed_fupd_mupd_owned`: in front of the step, the
 picker allocates a fairness witness of `pick k` from the count it holds, and hands it on. -/
 theorem lwp_skip_wit (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → IProp GF) :
     thCarriers 0 G ∗ Obl.fuels G 1 ∗ Fair.count (Choice.pick k) (c (.pick k)) ∗
@@ -474,7 +477,7 @@ theorem lwp_skip_wit (G : OblIds) (c : Choice → Nat) (k : Nat) (Ψ : Nat → I
       lWP Exp.skip @ s; 0; E {{ Ψ }} := by
   iintro ⟨HG, HF, Hk, Hc, H⟩
   ihave #Hg := Fair.count_granted (Choice.pick k) (c (.pick k)) $$ Hk
-  iapply lwp_lift_step_or_crashed_fupd_owned_mupd rfl
+  iapply lwp_lift_step_or_crashed_fupd_mupd_owned rfl
     (KeepsCrashed.of_never (fun _ _ h => h) 0 _)
   iintro %K %n %σ₁ %es %tp %_ %hi Hσ
   iapply Lantana.fupd_mask_intro Std.LawfulSet.empty_subset
@@ -590,11 +593,11 @@ info: 'Lantana.Fairness.OwnedActions.hold_iff_strongFair' depends on axioms: [pr
 #print axioms Fairness.OwnedActions.hold_iff_strongFair
 
 /--
-info: 'Lantana.lwp_lift_step_gen_si_owned' depends on axioms: [propext, Classical.choice,
+info: 'Lantana.lwp_lift_step_nodes_si_owned' depends on axioms: [propext, Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_gen_si_owned
+#print axioms lwp_lift_step_nodes_si_owned
 
 /--
 info: 'Lantana.lwp_lift_step_or_crashed_si_owned' depends on axioms: [propext, Classical.choice,
@@ -611,25 +614,17 @@ info: 'Lantana.lwp_lift_step_or_crashed_fupd' depends on axioms: [propext, Class
 #print axioms lwp_lift_step_or_crashed_fupd
 
 /--
-info: 'Lantana.lwp_lift_step_gen_si_late_owned' depends on axioms: [propext, Classical.choice,
+info: 'Lantana.lwp_lift_step_nodes_si_late_owned' depends on axioms: [propext, Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_gen_si_late_owned
+#print axioms lwp_lift_step_nodes_si_late_owned
 
 /--
-info: 'Lantana.lwp_lift_step_gen_fupd_owned' depends on axioms: [propext, Classical.choice,
- Quot.sound]
+info: 'Lantana.Fair.countsOn_hand_in' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_gen_fupd_owned
-
-/--
-info: 'Lantana.lwp_lift_step_or_crashed_fupd_owned' depends on axioms: [propext, Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_or_crashed_fupd_owned
+#print axioms Fair.countsOn_hand_in
 
 /--
 info: 'Lantana.Fair.countsOn_union' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -699,10 +694,10 @@ info: 'Lantana.lwp_lift_step_or_crashed_fupd_mupd' depends on axioms: [propext, 
 #print axioms Lantana.lwp_lift_step_or_crashed_fupd_mupd
 
 /--
-info: 'Lantana.lwp_lift_step_or_crashed_fupd_owned_mupd' depends on axioms: [propext,
+info: 'Lantana.lwp_lift_step_or_crashed_fupd_mupd_owned' depends on axioms: [propext,
  Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Lantana.lwp_lift_step_or_crashed_fupd_owned_mupd
+#print axioms Lantana.lwp_lift_step_or_crashed_fupd_mupd_owned
 
 end LantanaTest.OwnedActions

@@ -11,7 +11,7 @@ public import Lantana.Trace.CrashRegistry.Basic
 The killer holds `members γ js` and empties the registry in its crashing step: `crash_acc`
 takes the members' nodes and the promises out of the live registry, `crash_at` discharges the
 whole forest with the killer's fact, and `crash_nodes` hands the emptied nodes in.  Around a
-step lifted with `lwp_lift_step_gen_si_late_owned`, `crash_open` runs before the step and
+step lifted with `lwp_lift_step_nodes_si_late_owned`, `crash_open` runs before the step and
 `crash_close_si_at` or `crash_close_at` in its tail.  The forms at the rank of the killer's fact
 are in `Lantana.Trace.Ranks.CrashRegistry.Crash`.
 See `docs/crash-registry.md`, §7. -/
@@ -224,7 +224,7 @@ theorem crash_close_si_at {X P W Q : PROP} {E₁ E' : CoPset} {tc : Nat}
   iapply fupd_mask_intro LawfulSet.empty_subset
   iintro Hcl₁
   iframe HP
-  iapply mupd_fupd_acc_gen (E₂ := E₁) (E₃ := E₁)
+  iapply mupd_fupd_acc (E₂ := E₁) (E₃ := E₁)
   imod Hcl₁ with -
   imodintro
   imod crash_at hwf hE₁ hX $$ Hth HA HB HX with ⟨HX, Hth, #HDs⟩

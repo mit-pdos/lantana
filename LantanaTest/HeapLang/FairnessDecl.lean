@@ -220,9 +220,9 @@ info: 'Lantana.HeapLang.neverGranted_of_purePrimStep' depends on axioms:
 #print axioms Lantana.HeapLang.neverGranted_of_purePrimStep
 
 /--
-info: 'Lantana.lwp_lift_step_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.lwp_lift_step_nodes' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Lantana.lwp_lift_step_gen
+#print axioms Lantana.lwp_lift_step_nodes
 
 end LantanaTest.HeapLang.FairnessDecl

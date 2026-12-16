@@ -8,9 +8,9 @@ public import Lantana.ProgramLogic.Lifting
 public import Lantana.Trace.Ranks.TemporalFormulaRules
 
 /-! Tests for the lifting lemmas with the bill presented after the step,
-`lwp_lift_step_gen_si_late`, and in the shape of Iris-Lean's `wp_lift_step`,
-`lwp_lift_step_gen_fupd` and `lwp_lift_step_fupd`; and the axioms of their forms
-`lwp_lift_step_gen_si_late_mupd` and `lwp_lift_step_gen_fupd_mupd`.
+`lwp_lift_step_nodes_si_late`, and in the shape of Iris-Lean's `wp_lift_step`,
+`lwp_lift_step_nodes_fupd` and `lwp_lift_step_fupd`; and the axioms of their forms
+`lwp_lift_step_nodes_si_late_mupd` and `lwp_lift_step_nodes_fupd_mupd`.
 
 The language is a copy of the crash test's (`LantanaTest.Crash.Lang`: a worker, a killer and a
 reviver over the boolean state "the worker is alive") with a thread `spawn` that forks a finished
@@ -204,11 +204,11 @@ section Steps
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset}
 
-/-- A step of the reviver, which may recover the worker, by `lwp_lift_step_gen_si_late`: its
+/-- A step of the reviver, which may recover the worker, by `lwp_lift_step_nodes_si_late`: its
 bill comes out of the ledger before the step and goes back after; it hands in no node and drops
 the worker's. -/
 example : ⊢@{IProp GF} lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
-  iapply lwp_lift_step_gen_si_late rfl
+  iapply lwp_lift_step_nodes_si_late rfl
   iintro %K %σ₁ %es %tp %_ %hi Hs
   rw [stateInterp_eq]
   icases Hs with ⟨%hes, Hl⟩
@@ -264,13 +264,13 @@ example : ⊢@{IProp GF} lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
   · iapply BigSepL.bigSepL_nil.mpr
     iempintro
 
-/-- A step of the worker by `lwp_lift_step_gen_fupd`: alive, it pays its bill from the ledger;
+/-- A step of the worker by `lwp_lift_step_nodes_fupd`: alive, it pays its bill from the ledger;
 crashed, it steps for free. -/
 example (n : Nat) :
     (∀ m, lWP (Exp.work m) @ i; E {{ fun _ => iprop(True) }}) ⊢@{IProp GF}
       lWP (Exp.work n) @ i; E {{ fun _ => iprop(True) }} := by
   iintro Hk
-  iapply lwp_lift_step_gen_fupd rfl
+  iapply lwp_lift_step_nodes_fupd rfl
   iintro %K %σ₁ %es %tp %hK %hi Hs
   rw [stateInterp_eq]
   icases Hs with ⟨%hes, Hl⟩
@@ -386,7 +386,7 @@ example (N : Namespace) (P : IProp GF) [Persistent P] {t : GF.I} [HasRank P t]
     (hN : ↑N ⊆ E) :
     inv N P ⊢ lWP Exp.revive @ i; E {{ fun _ => P }} := by
   iintro #Hinv
-  iapply lwp_lift_step_gen_fupd rfl
+  iapply lwp_lift_step_nodes_fupd rfl
   iintro %K %σ₁ %es %tp %_ %hi Hs
   rw [stateInterp_eq]
   icases Hs with ⟨%hes, Hl⟩
@@ -451,7 +451,7 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit G
   {i : ThreadId}
   {E : CoPset}
 
-/-- A step of the reviver by `lwp_lift_step_gen_si_late` with an invariant opened before the
+/-- A step of the reviver by `lwp_lift_step_nodes_si_late` with an invariant opened before the
 step: after it, at the empty mask, the model update that restores the mask registers `P` as an
 `alwaysI`, and the record goes into the invariant, which is then closed. -/
 example (N M : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
@@ -459,7 +459,7 @@ example (N M : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     inv N iprop(emp ∨ alwaysI (Expr := Exp) (State := St) M P) ⊢
       P -∗ lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
   iintro #Hinv HP
-  iapply lwp_lift_step_gen_si_late rfl
+  iapply lwp_lift_step_nodes_si_late rfl
   iintro %K %σ₁ %es %tp %_ %hi Hs
   rw [stateInterp_eq]
   icases Hs with ⟨%hes, Hl⟩
@@ -520,26 +520,27 @@ example (N M : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
 
 end Always
 
-/-! The lifting lemmas tested here, their forms `_mupd`, and `lwp_lift_step_gen_si` depend only on
+/-! The lifting lemmas tested here, their forms `_mupd`, and `lwp_lift_step_nodes_si` depend only on
 the standard axioms. -/
 
 /--
-info: 'Lantana.lwp_lift_step_gen_si_late' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.lwp_lift_step_nodes_si_late' depends on axioms: [propext, Classical.choice,
+ Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_gen_si_late
+#print axioms lwp_lift_step_nodes_si_late
 
 /--
-info: 'Lantana.lwp_lift_step_gen_si' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.lwp_lift_step_nodes_si' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_gen_si
+#print axioms lwp_lift_step_nodes_si
 
 /--
-info: 'Lantana.lwp_lift_step_gen_fupd' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.lwp_lift_step_nodes_fupd' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lwp_lift_step_gen_fupd
+#print axioms lwp_lift_step_nodes_fupd
 
 /--
 info: 'Lantana.lwp_lift_step_fupd' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -548,17 +549,17 @@ info: 'Lantana.lwp_lift_step_fupd' depends on axioms: [propext, Classical.choice
 #print axioms lwp_lift_step_fupd
 
 /--
-info: 'Lantana.lwp_lift_step_gen_si_late_mupd' depends on axioms: [propext, Classical.choice,
+info: 'Lantana.lwp_lift_step_nodes_si_late_mupd' depends on axioms: [propext, Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Lantana.lwp_lift_step_gen_si_late_mupd
+#print axioms Lantana.lwp_lift_step_nodes_si_late_mupd
 
 /--
-info: 'Lantana.lwp_lift_step_gen_fupd_mupd' depends on axioms: [propext, Classical.choice,
+info: 'Lantana.lwp_lift_step_nodes_fupd_mupd' depends on axioms: [propext, Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Lantana.lwp_lift_step_gen_fupd_mupd
+#print axioms Lantana.lwp_lift_step_nodes_fupd_mupd
 
 end LantanaTest.LiftingShapes

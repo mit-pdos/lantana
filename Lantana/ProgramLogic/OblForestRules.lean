@@ -10,8 +10,8 @@ public import Lantana.ProgramLogic.OblForest
 
 The rules of `|=[n]=>m P` and `|={E₁,E₂}=>m P` with their proof-mode instances; the rules of
 obligation invariants, witness induction, fairness witnesses, parents, fuel and credits; the
-model updates in their usual shapes, among them `Obl.discharge_forest`; the physical steps and
-the nodes `Th.nodes` they hand in and out. All are derived from the statements of
+model updates in their usual shapes, among them `Obl.discharge_forest`; the nodes `Th.nodes` that
+the physical steps hand in and out. All are derived from the statements of
 `Lantana.ProgramLogic.OblForest`.
 See `docs/model.md`, §6 and §7. -/
 
@@ -147,17 +147,17 @@ theorem mupd_of_stateInterp :
     (∀ (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
       stateInterp σ es tp ={E₁,∅}=∗ |=[n]=>m |={∅,E₂}=> stateInterp σ es tp ∗ P) ⊢
       |={E₁,E₂}=>m P := by
-  unfold mupd mupdFancy historyTInterp historyInterp
-  iintro H %h %n %σ %tp ⟨⟨%hh, Ha, Hs⟩, HT⟩
+  unfold mupd mupdFancy
+  iintro H %h %n %σ %tp HT
+  icases historyTInterp_acc h n σ tp $$ HT with ⟨Hs, HT⟩
   imod H $$ %n %σ %(histEvents h) %tp Hs with H
   imodintro
-  iapply mupdBase_wand $$ [Ha HT] H
+  iapply mupdBase_wand $$ [HT] H
   iintro H
   imod H with ⟨Hs, HP⟩
   imodintro
-  iframe HP Ha Hs HT
-  ipureintro
-  exact hh
+  iframe HP
+  iapply HT $$ Hs
 
 /-! ### Big separating conjunctions -/
 
@@ -187,12 +187,9 @@ theorem bigSepMS_mupd {A MS : Type _} [LawfulFiniteMultiSet MS A] (Φ : A → PR
 
 /-! ### Fancy updates around the model update -/
 
-theorem mupd_fupd_acc_gen : (|={E₁,E₂}=> |={E₂,E₃}=>m |={E₃,E₄}=> P) ⊢ |={E₁,E₄}=>m P :=
+theorem mupd_fupd_acc : (|={E₁,E₂}=> |={E₂,E₃}=>m |={E₃,E₄}=> P) ⊢ |={E₁,E₄}=>m P :=
   (fupd_mono ((mupd_mono (fupd_mupd E₃ E₄ P)).trans mupd_trans)).trans <|
     (fupd_mupd E₁ E₂ _).trans mupd_trans
-
-theorem mupd_fupd_acc : (|={E₁,E₂}=> |={E₂}=>m |={E₂,E₁}=> P) ⊢ |={E₁}=>m P :=
-  mupd_fupd_acc_gen
 
 /-! ### Proof-mode instances -/
 
@@ -298,11 +295,6 @@ theorem Obl.assigned_halves (k : OblId) :
     Obl.assigned (PROP := PROP) k 1 ⊣⊢ Obl.assigned k (Qp.half 1) ∗ Obl.assigned k (Qp.half 1) := by
   have h := (Obl.assigned_fractional (PROP := PROP) k).fractional (Qp.half 1) (Qp.half 1)
   rwa [Qp.half_add_half] at h
-
-omit [DecGS PROP K] in
-theorem Obl.variant_unfold (k : OblId) (P R : PROP) :
-    Obl.variant k P R ⊣⊢ (Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R) :=
-  .rfl
 
 variable (E : CoPset) (N : Namespace) (k : OblId) (P R : PROP) {c : K}
   [Stored (Obl.content k P R) c]
@@ -423,29 +415,11 @@ section Fuel
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
 
-open BigSepL BigSepS Ordinals Ordinal LawfulSet
-
-private theorem bigSepL_bupd_of {A : Type _} {Φ Ψ : A → PROP} {l : List A}
-    (h : ∀ x, Φ x ⊢ |==> Ψ x) : ([∗list] x ∈ l, Φ x) ⊢ |==> [∗list] x ∈ l, Ψ x :=
-  (bigSepL_mono_of_forall fun {_ x} => h x).trans (bigSepL_bupd _ _)
+open BigSepS Ordinals Ordinal LawfulSet
 
 private theorem bigSepS_bupd_of {Φ Ψ : OblId → PROP} {K : OblIds}
     (h : ∀ x, Φ x ⊢ |==> Ψ x) : ([∗set] x ∈ K, Φ x) ⊢ |==> [∗set] x ∈ K, Ψ x :=
   (bigSepS_mono_of_forall h).trans (bigSepS_bupd _ _)
-
-private theorem bigSepL_bupd_sep_of {A : Type _} {Φ Ψ₁ Ψ₂ : A → PROP} {l : List A}
-    (h : ∀ x, Φ x ⊢ |==> (Ψ₁ x ∗ Ψ₂ x)) :
-    ([∗list] x ∈ l, Φ x) ⊢ |==> (([∗list] x ∈ l, Ψ₁ x) ∗ [∗list] x ∈ l, Ψ₂ x) :=
-  (bigSepL_bupd_of h).trans (BIUpdate.mono bigSepL_sep_eqv.1)
-
-private theorem bigSepS_bupd_sep_of {Φ Ψ₁ Ψ₂ : OblId → PROP} {K : OblIds}
-    (h : ∀ x, Φ x ⊢ |==> (Ψ₁ x ∗ Ψ₂ x)) :
-    ([∗set] x ∈ K, Φ x) ⊢ |==> (([∗set] x ∈ K, Ψ₁ x) ∗ [∗set] x ∈ K, Ψ₂ x) :=
-  (bigSepS_bupd_of h).trans (BIUpdate.mono bigSepS_sep.1)
-
-private theorem bigSepL_eqv_of {A : Type _} {Φ Ψ : A → PROP} {l : List A}
-    (h : ∀ x, Φ x ⊣⊢ Ψ x) : ([∗list] x ∈ l, Φ x) ⊣⊢ [∗list] x ∈ l, Ψ x :=
-  ⟨bigSepL_mono_of_forall fun {_ x} => (h x).1, bigSepL_mono_of_forall fun {_ x} => (h x).2⟩
 
 /-! ### Fuel -/
 
@@ -455,35 +429,10 @@ theorem Obl.fuel_layer_eq (k : OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h 
     Obl.fuel (PROP := PROP) k ℓ₁ μ ⊣⊢ Obl.fuel k ℓ₂ μ :=
   h ▸ .rfl
 
-theorem Obl.fuel_eq_of_rep_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
-    (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₁) ⊣⊢ [∗list] k ∈ K, Obl.fuel k ℓ μ₂ :=
-  bigSepL_eqv_of fun k => Obl.fuel_eq_of_rep k ℓ h
-
-theorem Obl.fuel_eq_of_rep_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
-    (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
-    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₁) ⊣⊢ [∗set] k ∈ K, Obl.fuel k ℓ μ₂ :=
-  bigSepS_eqv fun _ => Obl.fuel_eq_of_rep _ ℓ h
-
-theorem Obl.fuel_mono_gen_list (K : List OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
-    (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ μ₂) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ₁ :=
-  bigSepL_bupd_of fun k => Obl.fuel_mono_gen k hℓ h
-
-theorem Obl.fuel_mono_gen_set (K : OblIds) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
-    (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
-    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ μ₂) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ₁ :=
-  bigSepS_bupd_of fun k => Obl.fuel_mono_gen k hℓ h
-
 theorem Obl.fuel_mono (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
     Obl.fuel (PROP := PROP) k ℓ μ₂ ⊢ |==> Obl.fuel k ℓ μ₁ :=
-  Obl.fuel_mono_gen k Ordinal.le_rfl h
-
-theorem Obl.fuel_mono_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
-    (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₂) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ μ₁ :=
-  bigSepL_bupd_of fun k => Obl.fuel_mono k ℓ h
+  Obl.fuel_layer_measure_mono k Ordinal.le_rfl h
 
 theorem Obl.fuel_mono_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
@@ -492,11 +441,7 @@ theorem Obl.fuel_mono_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
 
 theorem Obl.fuel_layer_mono (k : OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
     Obl.fuel (PROP := PROP) k ℓ₂ μ ⊢ |==> Obl.fuel k ℓ₁ μ :=
-  Obl.fuel_mono_gen k h (Measure.rep_layer_le h μ)
-
-theorem Obl.fuel_layer_mono_list (K : List OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ μ) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ :=
-  bigSepL_bupd_of fun k => Obl.fuel_layer_mono k μ h
+  Obl.fuel_layer_measure_mono k h (Measure.rep_layer_le h μ)
 
 theorem Obl.fuel_layer_mono_set (K : OblIds) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
     ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ μ) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ :=
@@ -508,72 +453,19 @@ theorem Obl.fuel_mono_split (k : OblId) (ℓ : Layer) {μ₁ μ₂ μ₃ : Measu
   (Obl.fuel_mono k ℓ (μ₁ := μ₁ + μ₂) (by rw [Measure.rep_add]; exact h)).trans
     (BIUpdate.mono (Obl.fuel_add k ℓ μ₁ μ₂).1)
 
-theorem Obl.fuel_mono_split_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ μ₃ : Measure}
-    (h : Measure.rep ℓ μ₁ +ₕ Measure.rep ℓ μ₂ ≤ Measure.rep ℓ μ₃) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₃) ⊢
-      |==> (([∗list] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗list] k ∈ K, Obl.fuel k ℓ μ₂) :=
-  bigSepL_bupd_sep_of fun k => Obl.fuel_mono_split k ℓ h
-
-theorem Obl.fuel_mono_split_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ μ₃ : Measure}
-    (h : Measure.rep ℓ μ₁ +ₕ Measure.rep ℓ μ₂ ≤ Measure.rep ℓ μ₃) :
-    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₃) ⊢
-      |==> (([∗set] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗set] k ∈ K, Obl.fuel k ℓ μ₂) :=
-  bigSepS_bupd_sep_of fun k => Obl.fuel_mono_split k ℓ h
-
 theorem Obl.fuel_lt (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
     Obl.fuel (PROP := PROP) k ℓ μ₂ ⊢ |==> (Obl.fuel k ℓ μ₁ ∗ Obl.fuel k ℓ 1) :=
   Obl.fuel_mono_split k ℓ (by rw [Measure.rep_ofNat]; exact nadd_one_le_of_lt h)
-
-theorem Obl.fuel_lt_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
-    (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₂) ⊢
-      |==> (([∗list] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗list] k ∈ K, Obl.fuel k ℓ 1) :=
-  bigSepL_bupd_sep_of fun k => Obl.fuel_lt k ℓ h
-
-theorem Obl.fuel_lt_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
-    (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
-    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ μ₂) ⊢
-      |==> (([∗set] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗set] k ∈ K, Obl.fuel k ℓ 1) :=
-  bigSepS_bupd_sep_of fun k => Obl.fuel_lt k ℓ h
 
 theorem Obl.fuel_embed (k : OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     {a₁ a₂ : A} (h : r a₁ a₂) :
     Obl.fuel (PROP := PROP) k ℓ ⟪hwf, a₂⟫ ⊢ |==> (Obl.fuel k ℓ ⟪hwf, a₁⟫ ∗ Obl.fuel k ℓ 1) :=
   Obl.fuel_lt k ℓ (Measure.rep_embed_lt ℓ hwf h)
 
-theorem Obl.fuel_embed_list (K : List OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop}
-    (hwf : WellFounded r) {a₁ a₂ : A} (h : r a₁ a₂) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ ⟪hwf, a₂⟫) ⊢
-      |==> (([∗list] k ∈ K, Obl.fuel k ℓ ⟪hwf, a₁⟫) ∗ [∗list] k ∈ K, Obl.fuel k ℓ 1) :=
-  bigSepL_bupd_sep_of fun k => Obl.fuel_embed k ℓ hwf h
-
-theorem Obl.fuel_embed_set (K : OblIds) (ℓ : Layer) {A : Type} {r : A → A → Prop}
-    (hwf : WellFounded r) {a₁ a₂ : A} (h : r a₁ a₂) :
-    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ ⟪hwf, a₂⟫) ⊢
-      |==> (([∗set] k ∈ K, Obl.fuel k ℓ ⟪hwf, a₁⟫) ∗ [∗set] k ∈ K, Obl.fuel k ℓ 1) :=
-  bigSepS_bupd_sep_of fun k => Obl.fuel_embed k ℓ hwf h
-
 theorem Obl.fuel_large (k : OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop} (hwf : WellFounded r)
     (a : A) : Obl.fuel (PROP := PROP) k ℓ ℵ ⊢ |==> (Obl.fuel k ℓ ⟪hwf, a⟫ ∗ Obl.fuel k ℓ 1) :=
   Obl.fuel_lt k ℓ (Measure.rep_large_lt ℓ hwf a)
-
-theorem Obl.fuel_large_list (K : List OblId) (ℓ : Layer) {A : Type} {r : A → A → Prop}
-    (hwf : WellFounded r) (a : A) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ ℵ) ⊢
-      |==> (([∗list] k ∈ K, Obl.fuel k ℓ ⟪hwf, a⟫) ∗ [∗list] k ∈ K, Obl.fuel k ℓ 1) :=
-  bigSepL_bupd_sep_of fun k => Obl.fuel_large k ℓ hwf a
-
-theorem Obl.fuel_large_set (K : OblIds) (ℓ : Layer) {A : Type} {r : A → A → Prop}
-    (hwf : WellFounded r) (a : A) :
-    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ ℵ) ⊢
-      |==> (([∗set] k ∈ K, Obl.fuel k ℓ ⟪hwf, a⟫) ∗ [∗set] k ∈ K, Obl.fuel k ℓ 1) :=
-  bigSepS_bupd_sep_of fun k => Obl.fuel_large k ℓ hwf a
-
-theorem Obl.fuel_add_list (K : List OblId) (ℓ : Layer) (μ₁ μ₂ : Measure) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (μ₁ + μ₂)) ⊣⊢
-      ([∗list] k ∈ K, Obl.fuel k ℓ μ₁) ∗ [∗list] k ∈ K, Obl.fuel k ℓ μ₂ :=
-  (bigSepL_eqv_of fun k => Obl.fuel_add k ℓ μ₁ μ₂).trans bigSepL_sep_eqv
 
 theorem Obl.fuel_add_set (K : OblIds) (ℓ : Layer) (μ₁ μ₂ : Measure) :
     ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (μ₁ + μ₂)) ⊣⊢
@@ -587,17 +479,11 @@ theorem Obl.fuel_mul (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Meas
     rw [Measure.rep_mul, Measure.rep_mul, nadd_comm, ← jmul_succ]
     exact jmul_le_jmul Ordinal.le_rfl (succ_le_of_lt h))
 
-theorem Obl.fuel_mul_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
-    (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (s * μ₂)) ⊢
-      |==> (([∗list] k ∈ K, Obl.fuel k ℓ (s * μ₁)) ∗ [∗list] k ∈ K, Obl.fuel k ℓ s) :=
-  bigSepL_bupd_sep_of fun k => Obl.fuel_mul k ℓ s h
-
 theorem Obl.fuel_mul_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) :
     ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (s * μ₂)) ⊢
       |==> (([∗set] k ∈ K, Obl.fuel k ℓ (s * μ₁)) ∗ [∗set] k ∈ K, Obl.fuel k ℓ s) :=
-  bigSepS_bupd_sep_of fun k => Obl.fuel_mul k ℓ s h
+  (bigSepS_bupd_of fun k => Obl.fuel_mul k ℓ s h).trans (BIUpdate.mono bigSepS_sep.1)
 
 theorem Obl.fuel_pow (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
     (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) (hs : 0 < Measure.rep ℓ s) :
@@ -605,22 +491,6 @@ theorem Obl.fuel_pow (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Meas
   Obl.fuel_mono k ℓ (by
     rw [Measure.rep_mul, Measure.rep_pow, Measure.rep_pow, ← jpow_succ hs]
     exact jpow_le_jpow Ordinal.le_rfl (succ_le_of_lt h))
-
-theorem Obl.fuel_pow_list (K : List OblId) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
-    (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) (hs : 0 < Measure.rep ℓ s) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (s ^ μ₂)) ⊢
-      |==> [∗list] k ∈ K, Obl.fuel k ℓ (s ^ μ₁ * s) :=
-  bigSepL_bupd_of fun k => Obl.fuel_pow k ℓ s h hs
-
-theorem Obl.fuel_pow_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure} (s : Measure)
-    (h : Measure.rep ℓ μ₁ < Measure.rep ℓ μ₂) (hs : 0 < Measure.rep ℓ s) :
-    ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ (s ^ μ₂)) ⊢
-      |==> [∗set] k ∈ K, Obl.fuel k ℓ (s ^ μ₁ * s) :=
-  bigSepS_bupd_of fun k => Obl.fuel_pow k ℓ s h hs
-
-theorem Obl.fuel_extend_list (K : List OblId) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
-    ([∗list] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ 1) ⊢ |==> [∗list] k ∈ K, Obl.fuel k ℓ₁ μ :=
-  bigSepL_bupd_of fun k => Obl.fuel_extend k h μ
 
 theorem Obl.fuel_extend_set (K : OblIds) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
     ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ 1) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ :=
@@ -646,7 +516,7 @@ theorem Wit.cred_lt (k : OblId) {a₀ a₁ : Fuel} (h : a₀ < a₁) :
 
 /-! ### Fuels of sets of obligations -/
 
-theorem Obl.fuels_add_gen (K : OblIds) (m₁ m₂ : Measure) :
+theorem Obl.fuels_add_measure (K : OblIds) (m₁ m₂ : Measure) :
     Obl.fuels (PROP := PROP) K (m₁ + m₂) ⊢ Obl.fuels K m₁ ∗ Obl.fuels K m₂ :=
   (bigSepS_mono_of_forall fun k => exists_elim fun ℓ =>
     (Obl.fuel_add k ℓ m₁ m₂).1.trans (sep_mono (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ _) ℓ)
@@ -778,7 +648,7 @@ theorem OblMap.empty_union {V : Type _} (F : OblMap V) : ∅ ∪ F = F :=
 /-- Adding the fuels `G` to the witness induction, each `(l, m)` given as fuel `m * ▽` at a
 layer `l` above `ℓ`; the entries of `F` at an obligation of `G` are replaced, their fuel
 dropped. -/
-theorem Wit.fuels_add_map_gen (k : OblId) (ℓ : Layer) (α : Fuel) (F G : OblMap (Layer × Measure)) :
+theorem Wit.fuels_union (k : OblId) (ℓ : Layer) (α : Fuel) (F G : OblMap (Layer × Measure)) :
     Wit.fuels (PROP := PROP) k ℓ α F ⊢
       ([∗map] g ↦ lm ∈ G, ⌜ℓ < lm.1⌝ ∗ Obl.fuel g lm.1 (lm.2 * ▽)) ==∗
         Wit.fuels k ℓ α (F ∪ G) := by
@@ -801,7 +671,7 @@ theorem Wit.fuels_add_map (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Lay
     Wit.fuels (PROP := PROP) k ℓ α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
       Wit.fuels k ℓ α (F ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))) := by
   iintro W Fs
-  iapply Wit.fuels_add_map_gen k ℓ α F _ $$ W
+  iapply Wit.fuels_union k ℓ α F _ $$ W
   iapply (bigSepM_ofSet _ G (l, m)).2
   iapply bigSepS_impl $$ Fs
   imodintro
@@ -861,7 +731,7 @@ theorem Wit.layer_ind (k : OblId) (ℓ : Layer) (G : OblIds) (l : Layer) (m : Me
 /-- Collecting the fuels `G` in the package of the fairness witness `k`, each `(l, m)` given as
 fuel `m * ▽` at any layer `l`; the entries of `F` at an obligation of `G` are replaced, their
 fuel dropped. -/
-theorem Fair.fuels_add_map_gen (k : FairWitId) (α : Fuel) (F G : OblMap (Layer × Measure)) :
+theorem Fair.fuels_union (k : FairWitId) (α : Fuel) (F G : OblMap (Layer × Measure)) :
     Fair.fuels (PROP := PROP) k α F ⊢
       ([∗map] g ↦ lm ∈ G, Obl.fuel g lm.1 (lm.2 * ▽)) ==∗ Fair.fuels k α (F ∪ G) := by
   induction G using LawfulFiniteMap.induction_on with
@@ -883,7 +753,7 @@ theorem Fair.fuels_add_map (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Mea
     Fair.fuels (PROP := PROP) k α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
       Fair.fuels k α (F ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))) := by
   iintro W Fs
-  iapply Fair.fuels_add_map_gen k α F _ $$ W
+  iapply Fair.fuels_union k α F _ $$ W
   iapply (bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 (lm.2 * ▽)) G (l, m)).2 $$ Fs
 
 theorem Fair.fuels_ind (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure))
@@ -1153,6 +1023,15 @@ theorem Wit.layers_empty : ⊢ Wit.layers (PROP := PROP) ∅ := by
   iapply BigSepS.bigSepS_empty.mpr
   iempintro
 
+/-- The layer of `k`, at any layer, is the layers of `{k}`. -/
+theorem Wit.layers_singleton (k : OblId) (ℓ : Layer) :
+    Wit.layer (PROP := PROP) k ℓ ⊢ Wit.layers {k} := by
+  unfold Wit.layers
+  iintro H
+  iapply BigSepS.bigSepS_singleton.mpr
+  iexists ℓ
+  iexact H
+
 /-- What a step that observes the witness `k` gives back: a credit of `k`, or its discharge. -/
 theorem Wit.creds_singleton (k : OblId) :
     Wit.creds (PROP := PROP) {k} ⊢ Wit.cred k 1 ∨ Obl.discharged k := by
@@ -1256,7 +1135,7 @@ theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer
 
 /-- Moving a set `X` of children of `p₁` below `p₂`, into the bill of `p₂`: one unit of fuel
 each, each at its own layer. -/
-theorem Obl.move_set_gen (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ X : OblIds) (hX : X ⊆ K₁) :
+theorem Obl.move_set (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ X : OblIds) (hX : X ⊆ K₁) :
     Par.kids (PROP := PROP) p₁ K₁ ⊢ Par.kids p₂ K₂ -∗ Par.bill p₂ B₂ -∗
       ([∗set] k ∈ X, ∃ ℓ : Layer, Par.below p₂ ℓ ∗ Obl.fuel k ℓ 1) -∗
       |={E}=>m ⌜X ## K₂⌝ ∗ Par.kids p₁ (K₁ \ X) ∗ Par.kids p₂ (X ∪ K₂) ∗
@@ -1304,7 +1183,7 @@ theorem Obl.move_thread_set (E : CoPset) (p₁ : Parent) (j : ThreadId) (K₁ K�
       ([∗set] k ∈ X, ∃ ℓ : Layer, Obl.fuel k ℓ 1) -∗
       |={E}=>m ⌜X ## K₂⌝ ∗ Par.kids p₁ (K₁ \ X) ∗ thKids j (X ∪ K₂) ∗ thCarriers j (X ∪ B₂) := by
   iintro P1 P2 HB Fs
-  iapply Obl.move_set_gen E p₁ (.thread j) K₁ K₂ B₂ X hX $$ P1 P2 HB
+  iapply Obl.move_set E p₁ (.thread j) K₁ K₂ B₂ X hX $$ P1 P2 HB
   iapply bigSepS_impl $$ Fs
   imodintro
   iintro %k %_ ⟨%ℓ, F⟩
@@ -1320,7 +1199,7 @@ theorem Obl.move_obl_set (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ X :
       ([∗set] k ∈ X, ∃ ℓ : Layer, ⌜ℓq < ℓ⌝ ∗ Obl.fuel k ℓ 1) -∗
       |={E}=>m ⌜X ## K₂⌝ ∗ Par.kids p₁ (K₁ \ X) ∗ oblKids q (X ∪ K₂) := by
   iintro #W P1 P2 Fs
-  imod Obl.move_set_gen E p₁ (.obl q) K₁ K₂ ∅ X hX $$ P1 P2 [] [Fs] with ⟨%hdis, P1, P2, -⟩
+  imod Obl.move_set E p₁ (.obl q) K₁ K₂ ∅ X hX $$ P1 P2 [] [Fs] with ⟨%hdis, P1, P2, -⟩
   · iempintro
   · iapply bigSepS_impl $$ Fs
     imodintro
@@ -1637,106 +1516,6 @@ theorem Obl.discharge_forest_threads (E : CoPset) (js : List ThreadId) (K : Thre
   exact h
 
 end ModelUpdates
-
-/-! ## Physical steps in their usual shapes -/
-
-section Steps
-
-variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] {Idx : Type} [DecGS PROP K]
-  [ModelGS_gen Idx G]
-
-/-- A step of thread `i` that grants nothing. -/
-theorem mprog_step (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (P : PROP) (hmv : GrantsOnly (fun _ => False) mv) :
-    (|={∅}=> ∃ B : OblIds, thCarriers i B ∗ Obl.fuels B 1 ∗
-        ∃ R : OblIds, Wit.layers R ∗ (thCarriers i B ∗ Wit.creds R ={∅}=∗ P)) ⊢
-      mprog n tc crashed mv i P := by
-  iintro H
-  iapply fupd_mprog
-  imod H with ⟨%B, T, F, %R, W, H⟩
-  imodintro
-  iapply step_progress_ungranted n tc crashed mv i B R P hmv $$ T F W
-  iintro T C
-  iapply H
-  iframe T C
-
-/-- A step of thread `i` with the counts `c` of the assumptions it grants and the fairness
-witnesses `Rf`. -/
-theorem mprog_step_fair (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    (i : ThreadId) (P : PROP) :
-    (|={∅}=> ∃ B : OblIds, thCarriers i B ∗ Obl.fuels B 1 ∗
-        ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
-          ⌜GrantsOnly (fun f => (c f).isSome) mv⌝ ∗ Wit.layers R ∗ Fair.counts c ∗
-          Fair.witnesses Rf ∗
-          (thCarriers i B ∗ Wit.creds R ∗
-            Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf
-            ={∅}=∗ P)) ⊢
-      mprog n tc crashed mv i P := by
-  iintro H
-  iapply fupd_mprog
-  imod H with ⟨%B, T, F, %R, %Rf, %c, %hc, W, C, Ws, H⟩
-  imodintro
-  iapply step_progress n tc crashed mv i B R Rf c P hc $$ T F W C Ws
-  iintro T Cr C O
-  iapply H
-  iframe T Cr C O
-
-/-- A step of a crashed thread `i` that grants nothing: it pays no fuel and its bill is
-emptied. -/
-theorem mprog_step_crashed (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
-    {i : ThreadId} (hcr : crashed i) (P : PROP) (hmv : GrantsOnly (fun _ => False) mv) :
-    (|={∅}=> ∃ B : OblIds, thCarriers i B ∗
-        ∃ R : OblIds, Wit.layers R ∗ (thCarriers i ∅ ∗ Wit.creds R ={∅}=∗ P)) ⊢
-      mprog n tc crashed mv i P := by
-  iintro H
-  iapply fupd_mprog
-  imod H with ⟨%B, T, %R, W, H⟩
-  imodintro
-  iapply step_progress_crashed_ungranted n tc crashed mv hcr B R P hmv $$ T W
-  iintro T C
-  iapply H
-  iframe T C
-
-/-- A step of a crashed thread `i` with counts and fairness witnesses. -/
-theorem mprog_step_crashed_fair (n tc : Nat) (crashed : ThreadId → Prop)
-    (mv : Idx → CounterMove) {i : ThreadId} (hcr : crashed i) (P : PROP) :
-    (|={∅}=> ∃ B : OblIds, thCarriers i B ∗
-        ∃ (R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat),
-          ⌜GrantsOnly (fun f => (c f).isSome) mv⌝ ∗ Wit.layers R ∗ Fair.counts c ∗
-          Fair.witnesses Rf ∗
-          (thCarriers i ∅ ∗ Wit.creds R ∗
-            Fair.counts (fun f => (c f).map (· + (mv f).grants)) ∗ Fair.outcomes mv Rf
-            ={∅}=∗ P)) ⊢
-      mprog n tc crashed mv i P := by
-  iintro H
-  iapply fupd_mprog
-  imod H with ⟨%B, T, %R, %Rf, %c, %hc, W, C, Ws, H⟩
-  imodintro
-  iapply step_progress_crashed n tc crashed mv hcr B R Rf c P hc $$ T W C Ws
-  iintro T Cr C O
-  iapply H
-  iframe T Cr C O
-
-/-- A step that keeps the crash map, under a fancy update (`step_fork`). -/
-theorem mphys_step (n₁ n₂ tc₁ tc₂ : Nat) (crashed : ThreadId → Prop) (P : PROP) (hn : n₁ ≤ n₂)
-    (htc : tc₁ ≤ tc₂) (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
-    (|={∅}=> ([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)
-      ={∅}=∗ |=[n₂]=>m P) ⊢
-      mphys n₁ n₂ tc₁ tc₂ crashed crashed P :=
-  (fupd_mono (step_fork n₁ n₂ tc₁ tc₂ crashed P hn htc hcr)).trans
-    (fupd_mphys n₁ n₂ tc₁ tc₂ crashed crashed P)
-
-/-- A step that changes the crash map, under a fancy update (`step_physical`). -/
-theorem mphys_step_crash (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : ThreadId → Prop)
-    (P : PROP) (hn : n₁ ≤ n₂) (htc : tc₁ ≤ tc₂) (hcr₁ : ∀ j, tc₁ ≤ j → ¬crashed₁ j) :
-    (|={∅}=> ([∗list] j ∈ List.range' tc₁ (tc₂ - tc₁), thActive j ∗ thKids j ∅ ∗ thCarriers j ∅)
-      ={∅}=∗ |=[n₂]=>m Th.nodes tc₂ (fun j => ¬crashed₁ j ∧ crashed₂ j) ∗
-        (Th.nodes tc₂ (fun j => crashed₁ j ∧ ¬crashed₂ j) -∗ P)) ⊢
-      mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P :=
-  (fupd_mono (step_physical n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P hn htc hcr₁)).trans
-    (fupd_mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P)
-
-end Steps
 
 /-! ### The nodes handed in and out -/
 

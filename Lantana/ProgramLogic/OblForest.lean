@@ -119,7 +119,10 @@ def Fair.cred (k : FairWitId) (a : Fuel) : PROP := Model.OFair.cred k a
 def Fair.fuels (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure)) : PROP :=
   Model.OFair.fuels k α F
 
-/-! ### Unfolding (private: only this module unfolds the predicates) -/
+/-! ### Unfolding
+
+Private: the predicates are unfolded only here and in `Lantana.ProgramLogic.Ranks.OblForest`,
+which unfolds each to find its rank. -/
 
 private theorem Par.kids_unfold : Par.kids (PROP := PROP) = Model.OPreds.parKids := by
   funext p K; exact Par.kids.eq_1 p K
@@ -389,6 +392,47 @@ theorem fupd_mphys (n₁ n₂ tc₁ tc₂ : Nat) (crashed₁ crashed₂ : Thread
       mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P := by
   rw [mphys_unfold]; exact Model.fupd_mphys n₁ n₂ tc₁ tc₂ crashed₁ crashed₂ P
 
+/-! ### The fancy model update at a position -/
+
+theorem fupd_mupdFancy (E₁ E₂ : CoPset) (n : Nat) (P : PROP) :
+    (|={E₁,E₂}=> P) ⊢ mupdFancy E₁ E₂ n P := by
+  unfold mupdFancy
+  iintro HP
+  imod HP with HP
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose
+  iapply mupdBase_intro
+  imod Hclose with -
+  imodintro
+  iexact HP
+
+theorem mupdFancy_wand (E₁ E₂ : CoPset) (n : Nat) (P Q : PROP) :
+    (P -∗ Q) ⊢ mupdFancy E₁ E₂ n P -∗ mupdFancy E₁ E₂ n Q := by
+  unfold mupdFancy
+  iintro HPQ HP
+  imod HP with HP
+  imodintro
+  iapply mupdBase_bind n _ _ $$ [HPQ] HP
+  iintro HP
+  iapply mupdBase_intro
+  imod HP with HP
+  imodintro
+  iapply HPQ $$ HP
+
+/-- The fancy model update at position `n`, followed by a continuation that closes it to the
+empty mask and ends in a base model update at `n`. -/
+theorem mupdFancy_elim (E₁ E₂ : CoPset) (n : Nat) (P Q : PROP) :
+    mupdFancy E₁ E₂ n P ⊢ (P -∗ |={E₂,∅}=> |=[n]=>m Q) -∗ |={E₁,∅}=> |=[n]=>m Q := by
+  unfold mupdFancy
+  iintro HP HPQ
+  imod HP with HP
+  imodintro
+  iapply mupdBase_bind n _ _ $$ [HPQ] HP
+  iintro HP
+  iapply fupd_mupdBase_elim
+  imod HP with HP
+  iapply HPQ $$ HP
+
 end Base
 
 /-! ## The model update: the three core rules (the rest is derived) -/
@@ -400,13 +444,10 @@ variable [DecGS PROP K] [TemporalGS_gen Expr State Event Lv G]
 
 theorem fupd_mupd (E₁ E₂ : CoPset) (P : PROP) :
     (|={E₁,E₂}=> P) ⊢ mupd (Expr := Expr) (State := State) E₁ E₂ P := by
-  unfold mupd mupdFancy
+  unfold mupd
   iintro HP %h %n %σ %tp HT
+  iapply fupd_mupdFancy
   imod HP with HP
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  iapply mupdBase_intro
-  imod Hclose with -
   imodintro
   iframe HT HP
 
@@ -480,7 +521,7 @@ theorem Obl.fuel_eq_of_rep (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
 
 section BUpd
 
-theorem Obl.fuel_mono_gen (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
+theorem Obl.fuel_layer_measure_mono (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
     Obl.fuel (PROP := PROP) k ℓ₂ μ₂ ⊢ |==> Obl.fuel k ℓ₁ μ₁ := by
   rw [Obl.fuel_unfold]; exact Model.OPreds.oblFuel_mono_gen k hℓ h
@@ -524,6 +565,11 @@ theorem Obl.inv_alloc_discharged (E : CoPset) (N : Namespace) (k : OblId) (P R :
 with the discharge once discharged. -/
 def Obl.variant (k : OblId) (P R : PROP) : PROP :=
   iprop((Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R))
+
+omit [DecGS PROP K] in
+theorem Obl.variant_unfold (k : OblId) (P R : PROP) :
+    Obl.variant k P R ⊣⊢ (Obl.assigned k (Qp.half 1) ∗ P) ∨ (Obl.discharged k ∗ R) :=
+  .rfl
 
 theorem Obl.inv_acc (E : CoPset) (N : Namespace) (k : OblId) (P R : PROP) {c : K}
     [Stored (Obl.content k P R) c] (hN : ↑N ⊆ E) :

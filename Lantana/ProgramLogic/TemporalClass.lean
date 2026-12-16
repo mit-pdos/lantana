@@ -94,4 +94,44 @@ def historyTInterp {Expr State Event : Type} {PROP : Type _} {G : GSig} {Lv : Ty
     PROP :=
   iprop(historyInterp h n σ tp ∗ temporalInterp Expr State Event)
 
+section
+variable {Expr State Event : Type} {PROP : Type _} {G : GSig} {Lv : Type u} [GhostG PROP G]
+  {Idx : Type} [ModelGS_gen Idx G] [TemporalGS_gen Expr State Event Lv G]
+  [StateInterp_gen Expr State Event PROP] [TemporalInterp_gen Expr State Event PROP]
+  (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr)
+
+open Iris.BI Iris.ProofMode
+
+/-- The state interpretation out of `historyTInterp`, at the events of the history, and back. -/
+theorem historyTInterp_acc :
+    historyTInterp (PROP := PROP) h n σ tp ⊢ stateInterp σ (histEvents h) tp ∗
+      (stateInterp σ (histEvents h) tp -∗ historyTInterp h n σ tp) := by
+  unfold historyTInterp historyInterp
+  iintro ⟨⟨%hh, Ha, Hs⟩, HT⟩
+  iframe Hs
+  iintro Hs
+  iframe Ha Hs HT
+  ipureintro
+  exact hh
+
+/-- The state interpretation out of `historyTInterp`, at the events of the history; given back
+after a step to `σ₂` and `tp₂` that emits `es`, the history has the step's entry appended. -/
+theorem historyTInterp_step :
+    historyTInterp (PROP := PROP) h n σ tp ⊢ stateInterp σ (histEvents h) tp ∗
+      ∀ (σ₂ : State) (tp₂ : ThreadPool Expr) (es : List Event),
+        stateInterp σ₂ (histEvents h ++ es) tp₂ ==∗
+          historyTInterp (h ++ [(σ₂, tp₂, es)]) (n + 1) σ₂ tp₂ := by
+  unfold historyTInterp historyInterp
+  iintro ⟨⟨%hh, Ha, Hs⟩, HT⟩
+  have hne : h ≠ [] := fun he => by simp [he] at hh
+  iframe Hs
+  iintro %σ₂ %tp₂ %es Hs
+  imod histAuth_append h [(σ₂, tp₂, es)] $$ Ha with Ha
+  rw [histEvents_append_singleton hne]
+  iframe Ha Hs HT
+  ipureintro
+  simp [hh.1]
+
+end
+
 end Lantana
