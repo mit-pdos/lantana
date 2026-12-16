@@ -9,23 +9,17 @@ public import Lantana.HeapLang.Examples.TicketLock2IfaceContended
 
 /-! # A contended client of the ticket lock through the lock's specification, with units
 
-The program `main` of `Lantana.HeapLang.Examples.TicketLock2IfaceContended` (a worker forked to
-acquire and release the lock, then the main thread acquires and releases it and returns `42`),
-proved with the gas tactics against the specification `lockSpec` of
-`Lantana/Budget/HeapLang/Examples/TicketLock2Iface.lean` and closed.
+The program `main` of `Lantana.HeapLang.Examples.TicketLock2IfaceContended`, proved with the gas
+tactics against the specification `lockSpec` of the budgeted `TicketLock2Iface` and closed.
+`worker_specX`: the worker has no funds; it calls `acquire` with the empty bill and the empty
+unit (`Budget.fund_empty`), and the unit of fuel of its unlock obligation `κu` at the lock's level
+is the gas of the rest (`Budget.gas_adopt`). `main_specX`: the main thread against
+`lockSpec ∪ J`, with the funds of `TicketLock2Client.Budgeted.main_spec`; the fork is paid by the
+gas. `main_spec` closes it, and `main_pre` and the three adequacy theorems are as
+`TicketLock2Client.Budgeted`'s; the closed statements are those of `TicketLock2IfaceContended`.
 
-* `worker_specX`: the worker, against every `J` that contains `acquire` and `release`, has no
-  funds: it calls `acquire` with the empty bill and the empty unit (`Budget.fund_empty`), and
-  the unit of fuel of its unlock obligation `κu` at the lock's level is the gas of the rest at
-  the layer `0` (`Budget.gas_adopt`).
-* `main_specX`: the main thread against `lockSpec ∪ J`, with the funds of
-  `TicketLock2Client.Budgeted.main_spec`; the fork is paid by the gas (`gas_fuel`). It lends the
-  worker the handle and the level (`TicketLock2.lock_config_persist`), both persistent.
-* `main_spec`: closed (`lockSpec_implemented`, at `J = ∅`).
-* `main_pre`, `contendedClient_adequacy`, `contendedClient_safety_adequacy`,
-  `contendedClient_liveness_safety`: as `TicketLock2Client.Budgeted`'s, whose `mainDepth`,
-  `mainLayer`, `mainRes` and `guar_mainRes` they use. The closed statements are those of
-  `TicketLock2IfaceContended` (the examples at the end). -/
+See `docs/budget.md` for units and gas.
+-/
 
 @[expose] public noncomputable section
 

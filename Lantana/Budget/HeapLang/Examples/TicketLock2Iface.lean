@@ -10,18 +10,16 @@ public import Lantana.ProgramLogic.Ranks.AtWorld
 /-! # The starvation-free ticket lock as a library of operations, with units
 
 The three functions of `Lantana.HeapLang.Examples.TicketLock2` as call specifications given by
-triples (`Lantana/ProgramLogic/CallSpec.lean`): `initSpec`, `acquireSpec`, `releaseSpec` have the
-pre- and postconditions of the specifications of `TicketLock2.Budgeted`, with a unit of the lock's
-depth in fuel of the caller's layer, called at `⊤`. `lockSpec` is their union.
+triples: `initSpec`, `acquireSpec`, `releaseSpec` have the pre- and postconditions of the
+specifications of `TicketLock2.Budgeted`, with a unit of the lock's depth in fuel of the
+caller's layer, called at `⊤`, and `lockSpec` is their union. `init_specX`, `acquire_specX` and
+`release_specX` are the lock's triples at `lWP[J]⟨r, g⟩` for every `J` that contains the
+operation. `lockSpec_implemented`: the lock's functions implement the specification
+(`lwp.CallSpec_gen.Implemented`), so that client code against `lockSpec ∪ J` is client code
+against `J`.
 
-* `init_specX`, `acquire_specX`, `release_specX`: the lock's triples at `lWP[J]⟨r, g⟩`, for every
-  `J` that contains the operation (`lwp.CallSpec.lwp_call_triples`), which a client calls as it
-  would call the lock's specifications.
-* `lockSpec_implemented`: the lock's functions implement its specification, as a union of three
-  operations given by plain triples (`lwp.CallSpec_gen.Implemented`): client code against
-  `lockSpec ∪ J` is client code against `J`.
-
-The clients are in `TicketLock2IfaceClient.lean` and `TicketLock2IfaceContended.lean`. -/
+See `Lantana/HeapLang/Examples/TicketLock2Iface.lean` for the version with measures.
+-/
 
 @[expose] public noncomputable section
 

@@ -12,9 +12,10 @@ public import Lantana.Budget.HeapLang.Examples.TicketLock
 The specifications `init_spec`, `enqueue_spec` and `dequeue_spec` of
 `Lantana.HeapLang.Examples.Queue` with `Budget.unit` in place of a measure, against the lock of
 `TicketLock.Budgeted` at the layer `lockLayer`.  The invariant `queueInv` stores for each element
-a paid cost of one step per move, and `dequeueRes` returns the new obligations with a seed and
-a cost that the caller chooses.
-`isQueue`, `isQueueInit`, `isQueue_initialize` and the guarantees are restated for the new lock.
+a paid cost of one step per move, and `dequeueRes` returns the fresh obligations with a seed and
+a cost that the caller chooses. `isQueue`, `isQueueInit`, `isQueue_initialize` and the
+guarantees are restated for this lock.
+
 See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section

@@ -12,18 +12,14 @@ The main thread creates a lock, forks a worker that acquires and releases it, ac
 releases it itself, and returns `42`; it commits to creating a fair lock, as in
 `TicketLock2Client`. Whichever thread calls `acquire` second waits inside the operation for the
 other's `release`: the obligation it waits on, the holder's `κu`, does not occur in the client.
+`worker_specX` is the forked thread, with no obligation, against every `J` that contains
+`acquire` and `release`; `main_specX` is the main thread against `lockSpec μi μa μr ∪ J`, which
+lends the worker the handle and the level (`TicketLock2.lock_config_persist`). `main_spec`
+closes it, and `main_pre` and the three adequacy theorems are stated and proved as
+`TicketLock2Client`'s for this program.
 
-* `worker_specX`: the forked thread against every `J` that contains `acquire` and `release` of
-  `TicketLock2Iface.lean`, with no obligation; its unlock obligation `κu` has the measure
-  `2 + μr`, which pays the rest.
-* `main_specX`: the main thread against `lockSpec μi μa μr ∪ J`, with the measure
-  `100 + μi + μa + μr`. It lends the worker the handle and the level
-  (`TicketLock2.lock_config_persist`), both persistent.
-* `main_spec`: closed (`lockSpec_implemented`, at `J = ∅`).
-* `main_pre`, `contendedClient_adequacy`, `contendedClient_safety_adequacy`,
-  `contendedClient_liveness_safety`: stated and proved as `TicketLock2Client`'s for this
-  program, whose `mainRes`, `mainPost`, `gMain`, `clientSpec`, `guar_mainRes` and `σ0` they
-  use. -/
+See `Lantana/HeapLang/Examples/TicketLock2Iface.lean` for the lock's specification.
+-/
 
 @[expose] public noncomputable section
 

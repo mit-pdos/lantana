@@ -11,17 +11,15 @@ public import Lantana.HeapLang.Examples.TicketLock2Iface
 
 The client of `Lantana.HeapLang.Examples.TicketLock2Client` (the main thread creates a lock,
 acquires and releases it, returns `42`, and commits to creating a fair lock), proved against the
-specification `lockSpec μi μa μr` of `TicketLock2Iface.lean` and closed.
+specification `lockSpec μi μa μr` of `TicketLock2Iface.lean` and closed. `main_specX` is the
+client at `lWP[lockSpec μi μa μr ∪ J]` for every `J`; the blocking call is `acquire`, to which the
+caller hands its obligations `{kr}` and their fuel at `aleph`, getting them back with the unlock
+obligation `κu`. `main_spec` closes it (`lockSpec_implemented`, at `J = ∅`); `main_pre` and the
+three adequacy theorems follow from it, and their statements are `TicketLock2Client`'s (the
+examples at the end).
 
-* `main_specX`: the client at `lWP[lockSpec μi μa μr ∪ J]`, for every measure of the three
-  operations and every `J`, calling the lock's triples (`init_specX`, `acquire_specX`,
-  `release_specX`). The blocking call is `acquire`: the caller hands its obligations `{kr}` and
-  their fuel at `aleph` to the operation and gets them back with the unlock obligation `κu`.
-* `main_spec`: closed (`lockSpec_implemented`, at `J = ∅`).
-* `main_pre`, `ticketLockClient_adequacy`, `ticketLockClient_safety_adequacy`,
-  `ticketLockClient_liveness_safety`: from this `main_spec`. These five statements are
-  `TicketLock2Client`'s (the examples at the end), as are `mainRes`, `gMain`, `clientSpec`,
-  `guar_mainRes`, `tp0`, `σ0`. -/
+See `Lantana/HeapLang/Examples/TicketLock2IfaceContended.lean` for a contended client.
+-/
 
 @[expose] public noncomputable section
 

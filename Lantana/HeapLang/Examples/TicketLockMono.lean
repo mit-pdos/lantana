@@ -129,7 +129,7 @@ theorem nextGe_alloc (E : CoPset) (γm : GName) (next : Loc) (v : Int) :
   iapply alwaysIGuar_alloc $$ [] HI
   iapply guar_monoInv $$ Lb
 
-/-- A new registration, with a new lower bound (the invariant is that of an earlier one). -/
+/-- A registration at the lower bound `v`, from one at `v'` (whose invariant it reuses). -/
 theorem nextGe_register (E : CoPset) (γm : GName) (next : Loc) (v v' : Int)
     (hN : ↑monoN ⊆ E) :
     nextGe γm next v' ⊢@{IProp GF} (γm ↪◯MZ v) -∗ |={E}=>m nextGe γm next v := by

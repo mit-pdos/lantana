@@ -11,20 +11,16 @@ public import Lantana.HeapLang.Examples.World
 
 The main thread creates a ticket lock, acquires and releases it, and returns `42`. Besides
 termination, its adequacy theorem exports the starvation freedom of the lock
-(`TicketLock2.fairLock_starvationFree`), from the lock's guarantee (`TicketLock2.guar_isFairLock`)
-through a commitment obligation `kc`: the main thread commits to creating a fair lock
-(`finallyI lockN kc 1 (∃ tl γ, isFairLock tl γ True)`), which it keeps right after `init`.
+(`TicketLock2.fairLock_starvationFree`), from the lock's guarantee, through a commitment
+obligation `kc`: the main thread commits to creating a fair lock
+(`finallyI lockN kc 1 (∃ tl γ, isFairLock tl γ True)`), which it keeps right after `init`. The
+main thread's obligations are at the layer `aleph`, above the lock's waiting at `ω`; the measure
+is `100 + μ_init + μ_acquire + μ_release`. `ticketLockClient_adequacy` is the end-to-end
+statement in the closed world `ExGF`, `ticketLockClient_safety_adequacy` the safety statement,
+and `ticketLockClient_liveness_safety` both; thread ids are list positions and the initial heap
+is empty.
 
-The layers: the lock is at level `0`; the main thread's obligations `kr` (to return `42`) and `kc`
-are at the layer `aleph` (`0 + aleph`), above the lock's waiting at `ω`, as `acquire` requires (see
-`TicketLock2.aleph`). The measure is `100 + μ_init + μ_acquire + μ_release`; the unlock obligation
-returned by `acquire` gets `2 + μ_release` for the two steps before `release` and for `release`
-itself.
-
-`ticketLockClient_adequacy` is the end-to-end statement, from `lwp_adequacy_temporal` in the closed
-world `ExGF` (with `TicketLock2G ExGF` from its slots 40–42), `ticketLockClient_safety_adequacy` the
-safety statement, from `lwp_adequacy_safety`, and `ticketLockClient_liveness_safety` both. In the
-statements, thread ids are list positions, so the main thread is `0`, and the initial heap is empty.
+See `Lantana/HeapLang/Examples/TicketLock2IfaceClient.lean` for the client through an interface.
 -/
 
 @[expose] public noncomputable section
