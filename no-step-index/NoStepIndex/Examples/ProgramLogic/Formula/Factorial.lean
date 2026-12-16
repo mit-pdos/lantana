@@ -34,12 +34,10 @@ abbrev factCell (l : Loc) : Encoded level := makeCell l Nat factCall
 /-- The factorial through the cell is known at every argument, from the handle of the cell: the
 recursive call is a claim of the global knowledge, run through the licence. -/
 theorem factorial_known (l : Loc) (n : Nat) :
-    (factCell l).handle NSet.univ ⊢ World.known (factCall (factV l) n) := by
-  refine claims.known_intro_pure_step (S := domain) (c := factCall (factV l) n)
+    (factCell l).handle NSet.univ ⊢ World.known (Claim.inject (factCall (factV l) n)) := by
+  refine theory.known_intro_pure_step masks ∅
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
-  change (factCell l).handle NSet.univ ⊢
-    pwp domain (claims.dec G) (claims.iface ∅ G) ⊥ domain _
-    (fun v => iprop(⌜v = hl_val(#(factorial n))⌝))
+  simp only [Encoded.fact_pred]
   hl_norm
   iintro #Hinv
   cases n with
@@ -61,13 +59,12 @@ theorem factorial_known (l : Loc) (n : Nat) :
       · iexact Hf
     imodintro
     hl_bind
-    iapply claims.gwp_run (G := G) (c := factCall f k) CallSpec.le_union_left
+    iapply gwp_run masks (E := full) (e := hl(v(&f) #(k))) CallSpec.le_union_left
       (NSet.Subset.refl _) rfl
     isplitl []
     · iapply Hf $$ %k
     iintro %v
-    isimp only [(Encoded.fact (L := level) (v = hl_val(#(factorial k)))).read G,
-      Encoded.fact_pred]
+    isimp only [Encoded.fact_pred]
     iintro %hv
     subst hv
     hl_pures
@@ -77,7 +74,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
 
 theorem install_fact (l : Loc) :
     l ↦ factV l ⊢
-      fupd domain (claims.dec World.known) domain domain ((factCell l).handle NSet.univ) := by
+      fupd domain (level.dec World.known) domain domain ((factCell l).handle NSet.univ) := by
   iintro Hl
   iapply (factCell l).handle_alloc_self World.known NSet.infinite_univ
   iintro #H
@@ -103,7 +100,7 @@ theorem call_fact (l : Loc) (n : Nat) :
     · iexact Hl
     · iexact Hf
   imodintro
-  have exec : World.known (factCall f n) ⊢ wp full hl(v(&f) #(n))
+  have exec : World.known (Claim.inject (factCall f n)) ⊢ wp full hl(v(&f) #(n))
       (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := Encoded.execute _ _ _
   iapply exec
   iapply Hf $$ %n

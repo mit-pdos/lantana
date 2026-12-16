@@ -56,13 +56,17 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.Reentrant
 import NoStepIndex.Examples.ProgramLogic.Knowledge.UnguardedImport
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HiddenLibrary
 import NoStepIndex.Examples.ProgramLogic.Knowledge.HigherOrder
+import NoStepIndex.Examples.ProgramLogic.Knowledge.LinkBoundary
 -- Formula: the world of the examples, a client at abstract signatures and its link at a second
 -- assembly, and a library with a private invariant
 import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.NativeLeaves
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
+import NoStepIndex.Examples.ProgramLogic.Formula.Factorial
 import NoStepIndex.Examples.ProgramLogic.Formula.Link
 import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnown
+import NoStepIndex.Examples.ProgramLogic.Formula.PlainNotKnownTask
 import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
 import NoStepIndex.Examples.ProgramLogic.Formula.Positions
 import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
