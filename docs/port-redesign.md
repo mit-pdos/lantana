@@ -16,9 +16,10 @@ sources; the names of a part that §9 lists as planned are the planned ones.
 ## 1. What was studied
 
 * The package `no-step-index/` at `ec61f34` (186 files): the two foundations, their combination
-  (`Model/Combined/Support.lean`, `ProgramLogic/Combined/Claims.lean`), the regimes of knowledge
-  (`Model/Regimes/`), the claims about code (`ProgramLogic/Knowledge/Claims.lean`), the callback
-  examples (`Examples/ProgramLogic/Foundations/`).
+  (`Model/Combined/Support.lean`,
+  `ec61f34:no-step-index/NoStepIndex/ProgramLogic/Combined/Claims.lean`), the regimes of
+  knowledge (`Model/Regimes/`), the claims about code (`ProgramLogic/Knowledge/Claims.lean`),
+  the callback examples (`Examples/ProgramLogic/Foundations/`).
 * The port (`Lantana/`, 200 files; `LantanaTest/`, 90 files), by four surveys: the trace layer
   and every use of a rank in it; the base logic and what it takes from the fork; every place
   where code is stored, against the prototype's claims; a census of the rank vocabulary per
@@ -88,7 +89,7 @@ along which evidence is certified. It restricts no resource.
   This definition is in the common part and uses neither foundation. On the side of knowledge
   it is a theorem that the records are the stratified knowledge of the record judgment along
   the order on levels (`Lattice.knownStrat` and `Lattice.eq_knownStrat_of_const`,
-  `no-step-index/NoStepIndex/Model/Regimes/Strata.lean`).
+  `no-step-index/NoStepIndex/Model/Knowledge/Strata.lean`).
 * *A level is not a rank.* The levels are an order of their own (`Level`, a well-founded linear
   order with a least element and successors), with no relation to the support of a
   proposition. The ranks of a tower are one such order, and that is the instance that the
@@ -113,21 +114,23 @@ and able to use that invariant is an equation of mixed variance in the decoder; 
 the rank of the store cannot hold it (`floor_inv`: the floor at `r` of the handle of an
 invariant of rank `r` is `False`). The port gets the claims of the prototype for its own
 judgment (`Lantana/ProgramLogic/Knowledge/Claims.lean`): a family of claims with a decoder at
-each knowledge, validity as a step into the judgment against the licence of the knowledge,
-closing by `Lattice.Consistent.sound`, and what is known (`known`). This part uses no rank: it
+each knowledge, validity as a step into client code against the runs of the claims held at the
+knowledge, closing by `lwp_close_guarded`, and what is known (`known`). This part uses no rank: it
 is stated over the common judgment, and it reaches a closed theorem at the flat model. Where
 the claims meet the tower (`Lantana/ProgramLogic/Combined/Claims.lean`), a claim that is known
 is the meaning of a label; stored below a floor at the successor rank it may hold the handle of
 the invariant that stores it, and validation preserves the support of the claims. The test is
 a reentrant callback (`LantanaTest/Foundations/Callback.lean`): a cell holds a task that
 exchanges itself for what the cell holds and runs it. The task queue of the examples does not
-need a claim: its reentrant client is client code against the queue's `putTask` (R6), stored as
-a floor, and it stays as it was, with its liveness and safety theorems.
+need a claim: its reentrant client is client code against the specification of the queue's
+`putTask` (R6), stored as a floor, with its liveness and safety theorems.
 
-**R6. What stays.** Interfaces and linking (`lwpI`, `lwp.CallSpec`, `lwpI_link*`) stay: they
-are the composition of libraries, and consistency of a knowledge is an implementation of its
-licence (`Claims.Consistent.impl`). A stored judgment that does not mention its store stays a
-floor (D11 of the port). Ranks stay wherever a proposition is stored.
+**R6. What stays.** Libraries compose by call specifications: `lWP[J]` is the one judgment,
+against a call specification `J` (`lwp.CallSpec`), and a library closes its specification by
+an implementation (`lwp.CallSpec_gen.Implemented`, `lwp_close_guarded`).  A consistent knowledge
+closes the runs of its claims in the same way (`lwp.Claims.Consistent.lwp_close`). A stored
+judgment that does not mention its store stays a floor (D11 of the port). Ranks stay wherever a
+proposition is stored.
 
 **R7. The two foundations are separate in the port, as in the prototype.** The prototype keeps
 stratification and consistent knowledge apart: a module that reaches `Model/Tower/Rank.lean`
@@ -140,8 +143,8 @@ the same rule, checked by `scripts/check-foundations.py`:
 
 * *common*: the logic of the port as an interface, and everything that is stated over it: the
   first-order ghost state, the fancy update, invariants as labels read by a decoder, the model
-  of obligations, the judgment `lWP` with its interfaces, linking and adequacy, the trace
-  layer, the rules of the languages;
+  of obligations, the judgment `lWP` with its call specifications, their closing and adequacy,
+  the trace layer, the rules of the languages;
 * *ranks* (the directories `Ranks/`): the tower of worlds as a model of the interface, native
   storage (`inv N P` for a `P` that fits at a rank), the ranks of the assertions, floors and
   the judgments stored below them, saved guarantees, closed worlds;
@@ -229,11 +232,11 @@ knowledge side is stated there.
 | the prototype | the port |
 |---|---|
 | `Model/Order`, `Model/Logic`, `Model/Inv` (common) | `Lantana/BaseLogic/`: the interface, the ghost state, masks and invariants, the model of obligations, the flat model |
-| `Model/Tower`, `Model/Ghost`, `Model/Labels`, `Model/Saved`, `Model/InvTower` (ranks) | `Lantana/BaseLogic/Ranks/`: the tower as a model, native storage, the ranks of the assertions, closed worlds |
-| `ProgramLogic/Coinduction`, `ProgramLogic/Judgment` (common) | `Lantana/ProgramLogic/`: `lWP`, interfaces, linking, adequacy from `SoundG` |
-| `ProgramLogic/Level` (ranks) | `Lantana/ProgramLogic/Ranks/`: the ranks of the judgment's assertions, the judgments stored below a floor |
+| `Model/Tower`, `Model/Ghost`, `Model/InvTower` (ranks) | `Lantana/BaseLogic/Ranks/`: the tower as a model, native storage, the ranks of the assertions, closed worlds |
+| `ProgramLogic/Coinduction`, `ProgramLogic/Judgment` (common) | `Lantana/ProgramLogic/`: `lWP`, call specifications and their closing, adequacy from `SoundG` |
+| `ProgramLogic/Ranks` (ranks) | `Lantana/ProgramLogic/Ranks/`: the ranks of the judgment's assertions, the judgments stored below a floor |
 | `ProgramLogic/Knowledge` (knowledge) | `Lantana/ProgramLogic/Knowledge/`: claims |
-| `ProgramLogic/Combined` (combined) | `Lantana/ProgramLogic/Combined/`: claims at a rank |
+| `ProgramLogic/Combined`, `ProgramLogic/Formula` (combined) | `Lantana/ProgramLogic/Combined/`: claims at a rank, the claims of a world, formulas as labels |
 | (the prototype has no trace layer) | `Lantana/Trace/`: levels, records, the registry of formulas over labels; `Trace/Ranks/`: the forms with a stored content, saved guarantees; `Trace/Knowledge/`: the records as a stratified knowledge |
 | `HeapLang` (the rules common, adequacy of ranks) | `Lantana/HeapLang/`, `Lantana/ToyMach/`, `Lantana/Budget/`: the rules; their `Ranks/`: the ranks of their assertions, their worlds, and ToyMach's verified system at one world |
 | `Examples/*/Foundations` | `LantanaTest/Foundations/`: a route by ranks alone, a route by knowledge alone to a closed theorem at the flat model, and their meeting |
@@ -259,9 +262,9 @@ part is a violation.
 | invariant state | `InvGS` over the fork's `Tower/Registry` | `InvGS` over `InvIn GF.F GF.U` and a decoder |
 | masks, `fupd`, `inv N P` | `NoStepIndex/Mask/*` (fork) | `Lantana/BaseLogic/Mask/*`, over `Model/Inv`, `Model/InvTower` |
 | ranks, fitting, floors | fork's `Tower/*` | `Model/Tower/*` (same statements) |
-| saved propositions | registry tags, allocated by a fancy update | ghost state at a rank, allocated by a basic update (`Model/Saved/Saved.lean`) |
+| saved propositions | registry tags, allocated by a fancy update | ghost state at a rank, allocated by a basic update (`Model/Ghost/Saved.lean`) |
 | lattices, coinduction | fork's `Fixpoint/*` | `Model/Order/*`, `ProgramLogic/Coinduction/*` |
-| knowledge | none | `Model/Knowledge/*`, `Model/Regimes/*`, `Model/Combined/*` |
+| knowledge | none | `Model/Knowledge/*`, `Model/Combined/*` |
 
 The surface that the rest of Lantana uses keeps its names: `IProp GF`, `IPropAt GF r`,
 `ElemG GF A`, `iOwn`, `[InvGS GF]`, `|={E₁,E₂}=> P`, `inv N P`, `HasRank`, `Fits`, `floor`,
@@ -331,11 +334,12 @@ judgment and any model of the interface:
                                   decoder at G (an instance of DecGS); for each claim its
                                   expression, its precondition (the run-time resources that the
                                   runner gives: thread, fuel) and its postcondition
-    valid G c                     a step, paid by the runner, into the judgment against the
-                                  licence of G joined with an ambient interface
+    valid G c                     a step, paid by the runner, into client code against the
+                                  runs of the claims of G joined with an ambient call
+                                  specification
     known                         what is known for valid
     known_lwp                     a claim that is known is the judgment at the decoder at known,
-                                  against the ambient interface alone
+                                  against the ambient call specification alone
 
 The world of a development that uses claims is the one at the decoder at `known`; adequacy is
 taken at that instance. At the flat model this gives a closed theorem with no rank.
@@ -378,9 +382,9 @@ So the name `C` has one reading. A user writes
 a goal prints these binders as they are written, and the rules of the library, which are
 stated over the general classes, apply: the abbreviations unfold to them. The metatheory names
 the general form. The structures a user applies are named the same way (`lwp.Hyp`,
-`lwp.Iface`, `lwp.CallSpec`, `CrashRegistry.Spec`, with `lwp.Hyp_gen` and the others over a
+`lwp.CallSpec`, `CrashRegistry.Spec`, with `lwp.Hyp_gen` and the others over a
 proposition type), and so are the entry points (§7.2). The members of a general declaration
-are in its namespace (`ModelGS_gen.ofNames`, `lwp.CallSpec_gen.Implements.link`); one that
+are in its namespace (`ModelGS_gen.ofNames`, `lwp.CallSpec_gen.Implemented.close`); one that
 users call has a form at a world (`ModelGS.ofNames`).
 
 The forms at a world are in the modules `AtWorld.lean` of the directories `Ranks/`
@@ -511,8 +515,8 @@ What is left to the client is the bodies, their fit, and the validity of the cla
 ### 7.4 The check
 
 `scripts/check-surface.py` reads the files a user would write: the examples, ToyMach's system,
-the tests outside `LantanaTest/Foundations/`, and the two tower tests there that are clients of
-the knowledge of a world, listed in it. It reports a projection of a world to its cameras, a
+the tests outside `LantanaTest/Foundations/`, and the three tower tests there that are clients
+of the knowledge of a world, listed in it. It reports a projection of a world to its cameras, a
 rank type used as an index, a named index of the interface in a statement or in a proof (the
 propositions included), a name of the interface, and a general form `X_gen`. The files that
 define a world and its cameras are listed in it with the reason.
@@ -553,6 +557,7 @@ form; the numbers of lines in the review guide follow it
 | U5 | ToyMach's system at one world, read by the surface check | done (`18f0089`) |
 | U6 | the reentrant callback terminates: liveness by knowledge, at both models | done (`d4b2df0`) |
 | C3 | documents for U3 to U6; the surface check forbids `PROP` on the user's side (`90ea1a9`) | done (`6a52458`) |
+| P | one judgment `lWP[J]` against a call specification; closing and implemented specifications (`Lantana/ProgramLogic/Closing.lean`); the rules, the tactics and the claims at every specification; the claims of a world whose labels are formulas; a world's labels as one family with native labels; the examples against call specifications | done (`1591a35b`) |
 
 ### Open points
 
@@ -579,6 +584,6 @@ form; the numbers of lines in the review guide follow it
 * *The interpretation of the temporal layer at every decoder* (`TemporalInterpDec`) is a class
   of the common program logic beside `TemporalInterp`; a development that does not use claims
   never names it.
-* *The task queue is verified by ranks and interfaces, not by claims* (R5, R6). A version whose
-  tasks hold the handle of their queue as a claim would be a second test of knowledge on a
-  larger program; the callback is the one that exists, with liveness and safety at both models.
+* *The task queue of the examples is verified by ranks and a call specification, not by
+  claims* (R5, R6). A version whose tasks hold the handle of their queue as claims is a test
+  (`LantanaTest/HeapLang/QueueClaims.lean`, `LantanaTest/HeapLang/QueueClaimsClient.lean`).

@@ -9,8 +9,8 @@ public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 /-! # Parameterized coinduction on an indexed candidate
 
 `Lattice.gpaco_cofix_indexed` is `NoStepIndex.Lattice.gpaco_cofix` for families of propositions,
-at the candidate family that is `I x` at the argument `a x`: the form of the loops of `lWP` and
-of its interfaces (`lwp_cofix_indexed`, `lwpI_cofix_indexed`). -/
+at the candidate family that is `I x` at the argument `a x`: the form of the loops of `lWP`
+(`lwp_cofix_indexed`). -/
 
 @[expose] public section
 

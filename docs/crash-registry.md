@@ -280,7 +280,7 @@ left side of a promise of the group.  It belongs in an invariant that outlives t
 (`docs/program-logic.md`, §3), whose tail, after the step, is
 
     |={∅}=> stateInterp σ₂ … ∗
-      |={∅}=>m (Th.nodes tc φ ∗ (Th.nodes tc φ' -∗ |={∅,E}=>m (lWP⟨g, g⟩ … ∗ forks)))
+      |={∅}=>m (Th.nodes tc φ ∗ (Th.nodes tc φ' -∗ |={∅,E}=>m (lWP[J]⟨g, g⟩ … ∗ forks)))
 
 Two lemmas handle the masks, so that the machine opens nothing by hand:
 
