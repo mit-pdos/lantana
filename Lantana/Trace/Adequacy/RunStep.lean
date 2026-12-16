@@ -29,10 +29,6 @@ variable {Expr State Event Val : Type} [Λ : Language Expr State Event Val]
 
 /-! ## Pure facts about the run -/
 
-/-- No thread of the pool of `ρ` is stuck: each is a value or can step. -/
-def Cfg.NotStuck (ρ : Cfg Expr State) : Prop :=
-  ∀ (i : ThreadId) (e : Expr), ρ.1[i]? = some e → PrimStep.NotStuck (e, ρ.2)
-
 /-- The inversion of a thread step. -/
 theorem ThreadStep.inv {i : ThreadId} {ρ₁ ρ₂ : Cfg Expr State} {es : List Event}
     (h : ThreadStep i ρ₁ es ρ₂) :
