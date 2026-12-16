@@ -25,39 +25,7 @@ namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
 
-universe u v w x
-
-/-! ## Replacing the keys of one fragment -/
-
-section Replace
-variable {S A : Signature.{x}} {X : Type x} {Y : Sort w} {F : Fragment.{x}}
-
-open Classical in
-/-- The family that is `P` at the claims of the fragment `F`, through its injection, and `G` at
-the claims of the other slots. The test of the slot is classical. -/
-def replaceLocal [h : FragmentIn F A] (G : Claim S A X → Y) (P : Args F X (Form S A X) → Y) :
-    Claim S A X → Y := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  exact fun k => if hk : k.1 = i then P (hk ▸ k.2) else G k
-
-/-- At an injected claim the replaced family is `P`. -/
-theorem replaceLocal_inject [h : FragmentIn F A] (G : Claim S A X → Y)
-    (P : Args F X (Form S A X) → Y) (a : Args F X (Form S A X)) :
-    replaceLocal G P (Claim.inject a) = P a := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  exact dite_eq_left rfl
-
-/-- At a claim of another slot the replaced family is `G`. -/
-theorem replaceLocal_of_ne [h : FragmentIn F A] (G : Claim S A X → Y)
-    (P : Args F X (Form S A X) → Y) {k : Claim S A X} (hk : k.1 ≠ h.slot) :
-    replaceLocal G P k = G k := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  exact dite_eq_right hk
-
-end Replace
+universe u v
 
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}

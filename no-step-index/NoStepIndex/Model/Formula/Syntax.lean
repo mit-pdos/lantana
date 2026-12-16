@@ -24,7 +24,7 @@ namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
 
-universe u v m x
+universe u v m w x
 
 /-! ## Syntax -/
 
@@ -127,6 +127,32 @@ def Form.ofClaim (k : Claim S A X) : Form S A X :=
 formulas `kids` at its positions. -/
 def Form.putAsk [h : FragmentIn F A] (o : F.Op) (kids : F.Pos o X → Form S A X) : Form S A X :=
   Form.ofClaim (Claim.inject ⟨o, kids⟩)
+
+open Classical in
+/-- The family that is `P` at the claims of the fragment `F`, through its injection, and `G` at
+the claims of the other slots: a knowledge with the keys of one fragment replaced. The test of the
+slot is classical. -/
+noncomputable def replaceLocal {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
+    (P : Args F X (Form S A X) → Y) : Claim S A X → Y := by
+  obtain ⟨i, hi⟩ := h
+  subst hi
+  exact fun k => if hk : k.1 = i then P (hk ▸ k.2) else G k
+
+/-- At an injected claim the replaced family is `P`. -/
+theorem replaceLocal_inject {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
+    (P : Args F X (Form S A X) → Y) (a : Args F X (Form S A X)) :
+    replaceLocal G P (Claim.inject a) = P a := by
+  obtain ⟨i, hi⟩ := h
+  subst hi
+  exact dite_eq_left rfl
+
+/-- At a claim of another slot the replaced family is `G`. -/
+theorem replaceLocal_of_ne {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
+    (P : Args F X (Form S A X) → Y) {k : Claim S A X} (hk : k.1 ≠ h.slot) :
+    replaceLocal G P k = G k := by
+  obtain ⟨i, hi⟩ := h
+  subst hi
+  exact dite_eq_right hk
 
 end Injections
 
