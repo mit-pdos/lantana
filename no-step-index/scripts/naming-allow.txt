@@ -24,8 +24,13 @@ NoStepIndex.Knowledge.KnotFactorial.factLt: Prop-valued definition in lowerCamel
 
 # `Generated V (known V)`, named predicate first as Mathlib's `isClosed_closure`; the family
 # `Generated.known_*` takes a hypothesis `Generated V y` by dot notation, and this theorem takes
-# none.
+# none. The same for a theory: `Theory.Global T T.known`, beside `Theory.Global.known_*`.
 NoStepIndex.Lattice.generated_known: beside the family `Generated.known…` (write `Generated.known`)
+NoStepIndex.Formula.Theory.global_known: beside the family `Global.known…` (write `Global.known`)
+
+# Two words: `CallSpec` is a call specification, the `Call` of `CallSpec.call`; `Calls` is the
+# installation class of the fragment `calls`, named as `Handles` and `Updates`.
+NoStepIndex.CallSpec: `CallS` is cased `Calls` elsewhere
 
 # A type, the names local to a rank (`Nat`), not a namespace constant.
 NoStepIndex.Name: namespace constant `N…` (write `fooN`)

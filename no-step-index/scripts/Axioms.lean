@@ -75,17 +75,30 @@ def mainTheorems : Array Name := #[
   -- the rules of a claim in a position (`ProgramLogic/Knowledge/Positions.lean`)
   ``NoStepIndex.Claims.known_of_plain, ``NoStepIndex.Claims.known_of_subWorld,
   ``NoStepIndex.Claims.stable_call, ``NoStepIndex.Claims.mixed_intro,
-  -- the replacement of the knowledge in a predicate (`ProgramLogic/Knowledge/Replacement.lean`)
+  -- predicates that move along a polarity (`Model/Logic/Polarity.lean`), and the replacement of
+  -- the knowledge in them (`ProgramLogic/Knowledge/Replacement.lean`)
   ``NoStepIndex.Moves.wand, ``NoStepIndex.Moves.comp, ``NoStepIndex.Claims.withdraw,
   ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Global.positive,
-  -- the formula language (`ProgramLogic/Formula/`)
-  ``NoStepIndex.Formula.Level.fits_eval, ``NoStepIndex.Formula.Level.reduce,
-  ``NoStepIndex.Formula.Level.read_call, ``NoStepIndex.Formula.Level.interp_native,
-  ``NoStepIndex.Formula.Encoded.native_handle, ``NoStepIndex.Formula.Level.run,
-  ``NoStepIndex.Formula.Level.subWorld, ``NoStepIndex.Formula.Encoded.execute,
-  ``NoStepIndex.Formula.Encoded.handle_acc, ``NoStepIndex.Formula.Level.withdraw,
-  ``NoStepIndex.Formula.Level.deposit, ``NoStepIndex.Formula.Level.Above.import_plain,
-  -- its limits (`Examples/ProgramLogic/Formula/`)
+  -- the formula layer: formulas and their reading at a level, one knowledge for an assembly of
+  -- judgments, codes, invariants, the level above (`Model/Formula/`)
+  ``NoStepIndex.Formula.Level.eval_ofClaim, ``NoStepIndex.Formula.Level.fits_eval,
+  ``NoStepIndex.Formula.Level.reduce, ``NoStepIndex.Formula.Level.interp_native,
+  ``NoStepIndex.Formula.Theory.valid_inject, ``NoStepIndex.Formula.Theory.known_consistent,
+  ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Level.subWorld,
+  ``NoStepIndex.Formula.Encoded.handle_acc, ``NoStepIndex.Formula.Encoded.native_handle,
+  -- the stored updates (`Model/Formula/Update.lean`)
+  ``NoStepIndex.Formula.Theory.storedUpdate_elim,
+  -- the calls: run, replacement, the view of the calls alone, import
+  -- (`ProgramLogic/Formula/`)
+  ``NoStepIndex.Formula.Theory.run, ``NoStepIndex.Formula.Encoded.execute,
+  ``NoStepIndex.Formula.Theory.withdraw, ``NoStepIndex.Formula.Theory.deposit,
+  ``NoStepIndex.Formula.Theory.restrictLocal_known,
+  ``NoStepIndex.Formula.Level.Above.import_plain, ``NoStepIndex.Formula.Level.Above.import_known,
+  -- the calls and the stored updates in one assembly
+  -- (`Examples/ProgramLogic/Formula/Integration.lean`)
+  ``NoStepIndex.Formula.Integration.client_safe,
+  -- the limits of the formula layer (`Examples/Model/Formula/`, `Examples/ProgramLogic/Formula/`)
+  ``NoStepIndex.Formula.UpdateBoundary.not_storedUpdate_elim_global,
   ``NoStepIndex.Formula.PlainNotKnown.not_known_of_plain,
   ``NoStepIndex.Formula.PlainNotKnown.not_negative_elim_plain,
   ``NoStepIndex.Formula.PlainNotKnown.not_known_wand_of_plain_wand,

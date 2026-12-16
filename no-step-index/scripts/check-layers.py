@@ -4,12 +4,14 @@
 #
 # Check the layering of the package NoStepIndex: the rules R1 to R7.
 #
-# The package has five parts: the model (Model/), the program logic (ProgramLogic/), the instance
-# (HeapLang/), and the examples of the model (Examples/Model/) and of the program logic
-# (Examples/ProgramLogic/).  "Reaches" is through the import lines, transitively; the imports of
-# a module of a dependency are read from its source under ../.lake/packages, and a module whose
-# source is not found there (Lean core, Std, ...) is a leaf.  A language is Iris-Lean's program
-# logic (Iris.ProgramLogic*) or an object language (Iris.HeapLang*).
+# The package has five parts: the model (Model/, up to the formula layer and the stored updates
+# of Model/Formula/), the program logic (ProgramLogic/, up to the library of the calls of
+# ProgramLogic/Formula/), the instance (HeapLang/), and the examples of the model (Examples/Model/)
+# and of the program logic (Examples/ProgramLogic/).  "Reaches" is through the import lines,
+# transitively; the imports of a module of a dependency are read from its source under
+# ../.lake/packages, and a module whose source is not found there (Lean core, Std, ...) is a leaf.
+# A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
+# (Iris.HeapLang*).
 #
 #   R1  No module of Model/ reaches a module of ProgramLogic/ or HeapLang/, nor Iris.ProgramLogic*
 #       or Iris.HeapLang*.
@@ -45,9 +47,9 @@
 # its row does not name, or names one that none of its modules imports.  The table is on direct
 # imports; since it holds of every module, it holds transitively.  The foundation of a directory
 # of ranks or of knowledge is a bound: such a directory may hold modules that use neither (the
-# algebra of the heap in Model/Heap/).  The script prints the table with the
-# number of modules of each directory, then the foundations that the modules of each directory
-# use, then the listed directories.
+# algebra of the heap in Model/Heap/).  The script prints the table with the number of modules of
+# each directory, then the foundations that the modules of each directory use, then the listed
+# directories.
 #
 # Usage, from the package directory: python3 scripts/check-layers.py
 import pathlib
@@ -316,7 +318,6 @@ for mod in package:
         bad.append(f"R4: {mod} reaches {lang[0]}")
     if d == "Examples/ProgramLogic" and not lang:
         bad.append(f"R4: {mod} does not reach a language")
-
 
 
 def uses(mod):
