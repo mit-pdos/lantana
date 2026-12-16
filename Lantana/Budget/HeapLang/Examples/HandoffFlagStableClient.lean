@@ -27,7 +27,8 @@ open Lantana.HeapLang.Examples.Flag (v1)
 open Lantana.HeapLang.Examples.FlagStable (flagTk isFlag)
 open Lantana.HeapLang.Examples.Handoff (HandoffG HandoffName vNone)
 open Lantana.HeapLang.Examples.Handoff.Budgeted (isHandoff)
-open Lantana.HeapLang.Examples.HandoffClient (main returnN flagN mainPost rHandoff tp0 σ0)
+open Lantana.HeapLang.Examples.HandoffClient (main returnN flagN mainPost rHandoff tp0 σ0
+  taskRank)
 open Lantana.HeapLang.Examples.HandoffClient.Budgeted (mainDepth mainLayer)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal
 
@@ -43,8 +44,8 @@ temporal layer: with the flag's token, the flag and its obligation `k` without c
 of the depth of `set` below any layer `ℓ > 0` that discharges `k`. -/
 theorem isTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
     ⊢@{IProp GF} flagTk x k -∗ oblKids k ∅ -∗ isFlag x k ℓf -∗
-      Task.Budgeted.isTask (taskRank GF) Task.lwpFamily ℓ Flag.Budgeted.setDepth Flag.set
-        hl_val(#x) {k} := by
+      Task.Budgeted.isTask (taskRank FlagStable.spec) Task.lwpFamily ℓ Flag.Budgeted.setDepth
+        Flag.set hl_val(#x) {k} := by
   have hfs := FlagStable.Budgeted.set_spec (GF := GF)
   iintro Htk Hkk #Hflag
   unfold Task.Budgeted.isTask
@@ -86,7 +87,7 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
           oblKids kl ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kl 1 (exits v1 @ i) ∗
           finallyI flagN kc 1 iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
             (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth),
-              isHandoff (taskRank GF) b γ ℓ d)) }}}
+              isHandoff (taskRank FlagStable.spec) b γ ℓ d)) }}}
         hl(v(&main) #()) @ i
       l{{{ (r : Val), RET r; threadExpr i [] hl(&r) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) r }}} := by
@@ -112,8 +113,8 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
   · iapply Par.le_thread
   rw [show (hl_val(none()) : Val) = vNone from rfl]
   icases (pointsTo_halves b _).mp $$ Hb with ⟨Hb, Hb0⟩
-  imod Handoff.Budgeted.isHandoff_initialize (taskRank GF) ⊤ b ℓh Flag.Budgeted.setDepth gj
-    $$ Hb0 Kgj Wgj with ⟨%γ, #Hh, Gv⟩
+  imod Handoff.Budgeted.isHandoff_initialize (taskRank FlagStable.spec) ⊤ b ℓh
+    Flag.Budgeted.setDepth gj $$ Hb0 Kgj Wgj with ⟨%γ, #Hh, Gv⟩
   imod Budget.gas_part (L' := 0) h₀ gj $$ Fgj HGas with ⟨HGas, HGj⟩
   lwp_bind hl(fork(v(&Handoff.receive) #b)) HT
   have hsub : ({gj} : OblIds) ⊆ ({kl, kc} : OblIds).insert gj := fun z hz => by
@@ -130,8 +131,8 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
     hl(v(&Handoff.receive) #b) hsub $$ [] [HT HK HG HF Hmv Agj HUj Gv]
   · iintro %j %Φ' !> ⟨HTj, HAj, HKj, HGj, Agj, HUj, Gv⟩ HΦ'
     iapply lwp_mupd
-    iapply Handoff.Budgeted.receive_spec (taskRank GF) 0 j b gj γ ℓh Flag.Budgeted.setDepth h₀
-      [] $$ [HTj HKj HGj HUj Agj Gv]
+    iapply Handoff.Budgeted.receive_spec (taskRank FlagStable.spec) 0 j b gj γ ℓh
+      Flag.Budgeted.setDepth h₀ [] $$ [HTj HKj HGj HUj Agj Gv]
     · iframe HTj HKj HGj HUj Agj Gv
       iexact Hh
     iintro %r ⟨-, HKj, -⟩
@@ -192,7 +193,8 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
   lwp_bind hl(v(&Handoff.send) #b v(&Flag.set) #x) HT
   have hg0' : g0 ∉ ({kl} : OblIds) := fun h => hg0 (by simp at h ⊢; simp [h])
   gas_unit HB : Handoff.Budgeted.sendDepth at 0
-  iapply Handoff.Budgeted.send_spec (taskRank GF) 0 i b Flag.set hl_val(#x)
+  iapply Handoff.Budgeted.send_spec (taskRank FlagStable.spec) 0 i b Flag.set
+    hl_val(#x)
     (({kl} : OblIds).insert g0)
     (.obl g0) {k} {k} γ ℓh Flag.Budgeted.setDepth ℓf h₁ _
     $$ [HT HG HB Kg0 Fk Hb Htk Hkk]
@@ -255,7 +257,8 @@ theorem main_spec (ℓh ℓf L : Layer) (h₀ : 0 < ℓh) (h₁ : ℓh < ℓf) (
 /-- What the main thread `i` commits to: a flag and a handoff exist. -/
 abbrev flagAndHandoff : IProp GF :=
   iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
-    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth), isHandoff (taskRank GF) b γ ℓ d))
+    (∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth),
+      isHandoff (taskRank FlagStable.spec) b γ ℓ d))
 
 instance flagAndHandoff_hasRank :
     HasRank (flagAndHandoff (GF := GF))
@@ -340,11 +343,12 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 
 /-- Inferred, with the guarantees of the flag and of the handoff as instances: the flag's
 location and the handoff's cell are trace-visible, the names, layers and depths ghost. -/
-theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
+theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ
+    HandoffClient.gMain FlagStable.flagTrSpec i := by
   have : IntoGuarAt (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero))))
       (flagAndHandoff (GF := GF)) ((∃ₜ x : Loc, FlagStable.flagTrSpec x) ∧ₜ
         (∃ₜ b : Loc, □ₜ Handoff.handoffInvTrSpec b)) := inferInstance
-  unfold mainRes gMain
+  unfold mainRes HandoffClient.gMain
   exact IntoGuarAt.into_guar
 
 end Guarantee
@@ -359,7 +363,7 @@ created that from then on always holds `NONE` or a task. -/
 theorem handoffClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ rHandoff τ := by
-  refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0 ∧ₜ rHandoff)
+  refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (HandoffClient.gMain _ 0) (rMain 0 ∧ₜ rHandoff)
     (gMain_external_subset 0) τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
