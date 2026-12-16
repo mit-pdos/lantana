@@ -64,7 +64,7 @@ without carriers, and temporal formulas are propositions with guarantees `P ⊨�
   family of judgments (`Task.isTask`), and its tasks are client code against the specification of
   its own `putTask` (`TaskQueue.putSpec`, `TaskQueue.taskQ`). The reentrant client of §7.3 puts
   its successor into the queue that stores it, and is client code by coinduction, where the
-  paper uses LÖB (`docs/port-without-step-indexing.md`, §4).
+  paper uses LÖB (`docs/history/lantana/port-without-step-indexing.md`, §4).
 
 Lean adds what neither the paper nor the Rocq development has: crashed threads
 (`docs/activity.md`), and fairness assumptions that a language declares, with fairness witnesses

@@ -194,7 +194,7 @@ same shape; `HeapLang/Examples/Coin.lean` exists only in Lean.
 - Guarantees conclude trace properties: the logic has no trace specification, the internal,
   step-indexed reading of Rocq's `trSpec`.  A guarantee has the rank of its proposition, and the
   one-step property is proved by induction on the ranks of the registered formulas
-  (`docs/adequacy.md`, `docs/trace-without-step-indexing.md`).
+  (`docs/adequacy.md`, `docs/history/lantana/trace-without-step-indexing.md`).
 - The postconditions are a function of the thread id.  Where Rocq requires the postcondition of
   `j` to be given (`Ψs !! j = Some Q`), `lwp_adequacy_safety` takes `j < tp.length`; a thread
   forked later gets `forkPost`, about which nothing is assumed.

@@ -4,11 +4,12 @@
 #
 # Profile the elaboration of the library, module by module, and print a Markdown report: totals,
 # time per layer, the critical path through the import graph, the slowest modules and the slowest
-# declarations (docs/performance.md explains the method and the numbers).
+# declarations.
 #
-# Each module of Lantana/ (and the root module Lantana) is elaborated alone with
-# `lake env lean -Dtrace.profiler=true` against the built .olean files of its imports, so run
-# `lake build` first; nothing is written to .lake/. Do not run it while a build runs in this tree.
+# Each module of the library (Lantana.lean, Lantana/) and of the package (no-step-index/) is
+# elaborated alone with `lake env lean -Dtrace.profiler=true` against the built .olean files of its
+# imports, so run `lake build` first; nothing is written to .lake/. Do not run it while a build runs
+# in this tree. The layers are those of scripts/check-imports.sh, with its assignment of modules.
 #
 # Usage: scripts/profile.py [--threads N] [--threshold MS] [--top N] [--json FILE] [--load FILE]
 #   --threads    LEAN_NUM_THREADS for each module (default: $LEAN_NUM_THREADS, else 4)
@@ -18,10 +19,10 @@
 #   --load FILE  report from measurements saved with --json instead of profiling
 import argparse, collections, json, os, re, subprocess, sys, time
 
+sys.dont_write_bytecode = True  # no __pycache__ in scripts/
+import layers  # noqa: E402
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-# The layers of scripts/check-imports.sh; Lantana.L and Lantana.L.… belong to layer L.
-LAYERS = ['Init', 'Prelude', 'Temporal', 'Algebra', 'BaseLogic', 'ProgramLogic', 'Trace', 'HeapLang',
-          'ToyMach']
 ENTRY = re.compile(r'^\[([A-Za-z.]+)\] \[([0-9.]+)\] \S+ ?(.*)$')
 DECL = re.compile(r'^\s*(?:(?:private|protected|noncomputable|partial|unsafe|public|meta)\s+)*'
                   r'(theorem|lemma|def|abbrev|instance|structure|class|inductive|opaque|axiom|'
@@ -29,9 +30,10 @@ DECL = re.compile(r'^\s*(?:(?:private|protected|noncomputable|partial|unsafe|pub
 
 
 def modules():
-    mods = ['Lantana.lean']
-    for d, _, fs in os.walk(os.path.join(ROOT, 'Lantana')):
-        mods += [os.path.relpath(os.path.join(d, f), ROOT) for f in fs if f.endswith('.lean')]
+    mods = ['Lantana.lean', os.path.join('no-step-index', 'NoStepIndex.lean')]
+    for top in ('Lantana', os.path.join('no-step-index', 'NoStepIndex')):
+        for d, _, fs in os.walk(os.path.join(ROOT, top)):
+            mods += [os.path.relpath(os.path.join(d, f), ROOT) for f in fs if f.endswith('.lean')]
     return sorted(mods)
 
 
@@ -79,7 +81,8 @@ def profile_module(rel, threads, threshold):
             prev = entries[-1] if entries else None
             # A command that elaborates commands (a macro, `macro_rules`) is reported once per
             # nesting level, as consecutive entries with almost the same time: keep one.
-            if prev and prev['kind'] == 'command' and abs(prev['time'] - t) <= max(0.002, 0.005 * t):
+            if (prev and prev['kind'] == 'command'
+                    and abs(prev['time'] - t) <= max(0.002, 0.005 * t)):
                 prev['time'] = max(prev['time'], t)
                 prev['body'] += body
                 prev['decl'] = command_name(prev['body'])
@@ -95,7 +98,7 @@ def profile_module(rel, threads, threshold):
     imports = []
     with open(os.path.join(ROOT, rel), encoding='utf-8') as fh:
         for l in fh:
-            m = re.match(r'^(?:public\s+)?(?:meta\s+)?import\s+(Lantana[\w.]*)', l)
+            m = re.match(r'^(?:public\s+)?(?:meta\s+)?import\s+((?:Lantana|NoStepIndex)[\w.]*)', l)
             if m:
                 imports.append(m.group(1))
     return {'wall': wall, 'rc': p.returncode, 'entries': entries, 'imports': imports,
@@ -103,14 +106,7 @@ def profile_module(rel, threads, threshold):
 
 
 def modname(rel):
-    return rel[:-len('.lean')].replace('/', '.')
-
-
-def layer(mod):
-    parts = mod.split('.')
-    if len(parts) == 1:
-        return 'root'
-    return parts[1]
+    return rel[:-len('.lean')].removeprefix('no-step-index/').replace('/', '.')
 
 
 def report(res, top):
@@ -122,22 +118,25 @@ def report(res, top):
     if failed:
         out.append(f'**{len(failed)} modules failed to elaborate** (build first): '
                    + ', '.join(failed) + '\n')
-    out.append(f'- {len(w)} modules; sum of per-module wall time {tot:.1f} s, mean {tot / len(w):.2f} s;'
-               f' the fastest module takes {min(w.values()):.2f} s (the cost of loading its imports).')
+    out.append(f'- {len(w)} modules; sum of per-module wall time {tot:.1f} s, '
+               f'mean {tot / len(w):.2f} s; the fastest module takes {min(w.values()):.2f} s '
+               '(the cost of loading its imports).')
     cmds = [(e['time'], e['kind'], modname(k), e['decl'])
             for k, v in res.items() for e in v['entries']]
     cmds.sort(reverse=True)
     ex = sum(t for t, _, m, _ in cmds if m.startswith('Lantana.HeapLang.Examples.'))
     n1, n05 = (sum(1 for c in cmds if c[0] >= lim) for lim in (1.0, 0.5))
     out.append(f'- {n1} commands or proofs take 1 s or more, {n05} take 0.5 s or more.')
-    out.append(f'- Above the threshold: {len(cmds)} commands and proofs, {sum(c[0] for c in cmds):.1f} s'
+    out.append(f'- Above the threshold: {len(cmds)} commands and proofs, '
+               f'{sum(c[0] for c in cmds):.1f} s'
                f' in all, {ex:.1f} s of it in the examples of HeapLang.\n')
     out.append('## Per layer\n')
     out.append('| Layer | Modules | Sum (s) | Slowest module (s) |\n|---|--:|--:|--:|')
     by = collections.defaultdict(list)
+    part = layers.part_of(sorted(w))
     for m, t in w.items():
-        by[layer(m)].append(t)
-    for lay in LAYERS + ['root']:
+        by['root' if m == 'Lantana' else part[m]].append(t)
+    for lay in layers.order() + ['root']:
         if lay in by:
             ts = by[lay]
             out.append(f'| {lay} | {len(ts)} | {sum(ts):.1f} | {max(ts):.2f} |')
@@ -150,7 +149,8 @@ def report(res, top):
             memo[m] = (best[0] + w[m], best[1] + [m])
         return memo[m]
     length, path = max((cp(m) for m in w), key=lambda x: x[0])
-    out.append(f'\n## Critical path\n\n{length:.1f} s over {len(path)} modules (the longest chain of '
+    out.append(f'\n## Critical path\n\n{length:.1f} s over {len(path)} modules '
+               '(the longest chain of '
                'imports, weighted by per-module wall time):\n')
     out.append('| Module | Wall (s) |\n|---|--:|')
     out += [f'| `{m}` | {w[m]:.2f} |' for m in path]

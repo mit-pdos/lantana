@@ -7,7 +7,7 @@
 #   < Budget.Core
 # and above them the two languages, HeapLang and ToyMach. A module of a layer imports only
 # modules of its own layer or of earlier ones. A language imports every layer and its own
-# modules, never the other language; a language may have no module yet. The layer of
+# modules, never the other language; a language may have no module. The layer of
 # Lantana.L.… and of the aggregator Lantana.L is L; the root module Lantana imports everything
 # and is not checked. Under Lantana.Budget, the modules of Lantana.Budget.Core form the layer
 # Budget.Core, which no language may enter, and those of Lantana.Budget.HeapLang and

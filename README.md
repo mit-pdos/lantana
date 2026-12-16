@@ -10,7 +10,7 @@ package `NoStepIndex` in `no-step-index/`
 (see [`no-step-index/README.md`](no-step-index/README.md)): the tower of resource worlds indexed
 by ranks, which stores propositions at their ranks, and a flat world with no rank. Like the
 package, Lantana keeps two foundations apart, stratification by ranks and consistent knowledge
-([`docs/port-without-step-indexing.md`](docs/port-without-step-indexing.md), §9).
+(`docs/history/lantana/port-without-step-indexing.md`, §9).
 [`docs/paper-correspondence.md`](docs/paper-correspondence.md) gives the Lean name of each item of
 the paper.
 
@@ -28,30 +28,46 @@ the paper.
 
 ## Build and check
 
-The gate, in the order it is run:
+    scripts/check-all.sh [threads]
 
-    lake build --wfail Lantana NoStepIndex LantanaTest
-        # the library, the package and the tests; warnings (incl. Iris-Lean's linters) as errors
-    scripts/audit.sh
-        # no sorry / admit / axiom / native_decide and no disabled check in Lantana/ and
-        # no-step-index/
-    scripts/check-imports.sh
-        # layering: NoStepIndex < Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic
-        # < Trace < Budget.Core, then the languages HeapLang and ToyMach; no module imports a
-        # later layer or the other language
-    scripts/check-foundations.py --strict
-        # the two foundations: Ranks/, Knowledge/, Combined/ and the common part (Layout)
-    scripts/check-surface.py
-        # the user's side states and proves at one world (below, "Writing a development")
-    lake test
-        # LantanaTest: unit tests, closed-world instances, axiom checks
-    scripts/naming/lint.sh
-        # naming conventions (docs/naming.md), after lake build and lake test
-    scripts/check-doc-paths.py DOC.md …
-        # the paths that the documents cite exist
+runs every check of the repository on the tree, in this order, and stops at the first that
+fails (`threads` sets `LEAN_NUM_THREADS`, by default 8):
 
-`scripts/profile.py` gives the build-time profile per layer, module and declaration
-(`docs/performance.md`).
+1. `lake build --wfail Lantana NoStepIndex LantanaTest`: the library, the package and the tests
+   (`LantanaTest/`: unit tests, closed-world instances, the tests of the two foundations), with
+   warnings, Iris-Lean's linters among them, as errors;
+2. `scripts/audit.sh`: no `sorry`, `admit`, `axiom` or `native_decide`, no disabled kernel check
+   and no unlimited heartbeats in `Lantana/`, `LantanaTest/` and the package;
+3. `scripts/check-imports.sh`: the layering, NoStepIndex < Init < Prelude < Temporal < Algebra <
+   BaseLogic < ProgramLogic < Trace < Budget.Core, then the languages HeapLang and ToyMach; no
+   module imports a later layer or the other language;
+4. `scripts/check-foundations.py --strict`: the two foundations, by directory (`Ranks/`,
+   `Knowledge/`, `Combined/` and the common part; see "Layout");
+5. `scripts/check-surface.py`: a development at one world states and proves at that world (see
+   "Writing a development at one world");
+6. `lake env lean no-step-index/scripts/Axioms.lean`: the axioms of the package's theorems;
+7. `lake env lean --run scripts/Axioms.lean`: no declaration of `Lantana` or `LantanaTest` is an
+   axiom, uses `sorry`, or depends on an axiom other than `propext`, `Classical.choice` and
+   `Quot.sound`; it prints the axioms of the main theorems;
+8. `scripts/naming/lint.sh`: the naming conventions of `docs/naming.md`.
+
+The other tools under `scripts/`:
+
+- `scripts/check-citations.py`: the paths, Lean names and sections that `README.md`, the
+  documents of `docs/` and the comments cite exist; `scripts/citations-allow.txt` lists the
+  words it does not read as names. It is not a step of `scripts/check-all.sh`.
+- `scripts/gen-guide.py` writes the file map `docs/review-guide.md`; `scripts/check-guide.py`
+  checks that the map lists every Lean file of `Lantana/` and `LantanaTest/` once, with its
+  length.
+- `scripts/profile.py`: the elaboration time of each module of the library and of the package,
+  with the totals per layer, the critical path and the slowest declarations.
+- `scripts/naming/`: the naming lint (`lint.sh`, `lint.py`, `Dump.lean`) and the tools for
+  renaming (`rename.py`, `captures.py`); `docs/naming.md` describes them.
+- `scripts/no-step-index/`: `modulize.py` makes the files of `no-step-index/` Lean modules and
+  `fix-style.py` makes the mechanical changes that the root's style linters ask of them, both
+  after a merge of the package's branch.
+- `scripts/layers.py`: the layers of `scripts/check-imports.sh`, for `gen-guide.py` and
+  `profile.py`.
 
 ## The logic
 
@@ -120,9 +136,10 @@ paper's §2, which forks a thread that sets a flag and waits for the flag.
 
 The library is stated over the interface of the logic: its classes take the type of
 propositions, a ghost signature, the names and the labels of the registry, and the levels
-(`docs/port-redesign.md`, §3). A development is written at one world `GF : WorldSig` of the
-tower, which carries both foundations (`docs/port-redesign.md`, §7). The name of a class of the
-library has one reading, its form at a world, an abbreviation of the general class over the
+(`docs/history/lantana/port-redesign.md`, §3). A development is written at one world
+`GF : WorldSig` of the tower, which carries both foundations
+(`docs/history/lantana/port-redesign.md`, §7). The name of a class of the library has one
+reading, its form at a world, an abbreviation of the general class over the
 interface, which is named `X_gen` (as Iris-Lean names `InvGS_gen` and `InvGS`): `HeapGS GF` is
 `HeapGS_gen GF.I GF.G`, `ModelGS Idx GF` is `ModelGS_gen Idx GF.G`. The forms at a world are in
 the modules `AtWorld.lean` of the directories `Ranks/`. A section of
@@ -236,8 +253,8 @@ interface and uses neither. The examples and ToyMach's verified system are writt
 and may use both; the tests of `LantanaTest/Foundations/` each have a foundation of their own.
 `scripts/check-foundations.py --strict` checks the separation. The forms of the classes and of
 the entry points at a world are in the modules `AtWorld.lean` of the directories `Ranks/`, and
-their general forms over the interface are named `X_gen`. `docs/port-without-step-indexing.md`,
-§9, describes the four parts.
+their general forms over the interface are named `X_gen`.
+`docs/history/lantana/port-without-step-indexing.md`, §9, describes the four parts.
 
 | Directory | Contents |
 |---|---|
@@ -302,34 +319,18 @@ assertion families of the logic have short namespaces: `Obl.*`, `Wit.*`, `Th.*`,
 
 ## Documents
 
-All documents live in `docs/`:
+The documents of Lantana, in `docs/`, in reading order:
 
-- [`docs/paper-correspondence.md`](docs/paper-correspondence.md): the Lean name of each item of
-  the paper.
-- [`docs/rocq.md`](docs/rocq.md): the relation to the Rocq development: what is shared, what
-  only Lean has, and where the shared parts differ.
-- [`docs/temporal.md`](docs/temporal.md): the temporal layer, traces and trace properties,
-  thread systems, and the structure of the attempt–grant theory of fairness.
-- [`docs/model.md`](docs/model.md): the obligation model behind the sealed interface: the
-  forest and its invariant, the node of a thread, the model update and the rounds of a step.
 - [`docs/program-logic.md`](docs/program-logic.md): configurations, thread steps and activity,
   `lWP` and its step, the propositions and invariants, the floor, call specifications and their
   closing, claims about code, the lifting lemmas, HeapLang's laws and the step tactics.
+- [`docs/model.md`](docs/model.md): the obligation model behind the sealed interface: the
+  forest and its invariant, the node of a thread, the model update and the rounds of a step.
+- [`docs/temporal.md`](docs/temporal.md): the temporal layer, traces and trace properties,
+  thread systems, and the structure of the attempt–grant theory of fairness.
 - [`docs/adequacy.md`](docs/adequacy.md): the registry and the temporal formulas, guarantees
   and records, the rules that discharge untils (one, a set, a forest), the structure of the
   adequacy proof, and the crash test.
-- [`docs/port-without-step-indexing.md`](docs/port-without-step-indexing.md): the port from the
-  step-indexed development: the logic and its models as a user meets them, the decisions, the
-  changes layer by layer, how proofs are written at one world and how the statements of the
-  examples changed, what was not carried over, the open decisions, and the two foundations in
-  the port with their tests.
-- [`docs/port-redesign.md`](docs/port-redesign.md): the design and the plan of the redesign of
-  the port on the package: the interface, the four parts and their map to the package, the
-  levels of the trace layer, claims about code, the user's interface at one world, and the
-  status of each phase.
-- [`docs/trace-without-step-indexing.md`](docs/trace-without-step-indexing.md): the design of
-  records, guarantees and registered temporal formulas, with levels and registered evidence,
-  which the trace layer follows.
 - [`docs/crash-registry.md`](docs/crash-registry.md): the crash registry, a library for threads
   that one step crashes together: what a group fixes, the records, opening and starting a
   registry, the members' operations, the crash on a step, its guarantee, and the response
@@ -339,23 +340,40 @@ All documents live in `docs/`:
 - [`docs/fairness.md`](docs/fairness.md): declared fairness assumptions and fairness witnesses:
   the counts of the grants, the witnesses and their credits, what a step must say, adequacy
   under the assumptions, and the limits.
+- [`docs/budget.md`](docs/budget.md): budgets: specifications that name no measure, the rules
+  of the core, the size of HeapLang code and the gas tactics, how to port an example, and the
+  toy machine under budgets.
 - [`docs/toymach.md`](docs/toymach.md): the toy machine: a power thread, harts and a device
   whose threads crash together at a power cut; its theorem, with three safety items and two
   liveness items of the form "whenever triggered, eventually the goal or the power is off";
   its fairness assumptions, its state interpretation with bills and fuel, its base lemmas and
   rules, each era as a group of the crash registry, the power-on and the cut, and how the
   liveness items follow on traces.
-- [`docs/budget.md`](docs/budget.md): budgets: specifications that name no measure, the rules
-  of the core, the size of HeapLang code and the gas tactics, how to port an example, and the
-  toy machine under budgets; [`docs/budget-questions.md`](docs/budget-questions.md) lists the
-  open questions, and [`docs/budget-machcsl.md`](docs/budget-machcsl.md) lists each budgeted
-  rule of the toy machine with the declaration of MachCSL that it would replace.
-- [`docs/performance.md`](docs/performance.md): where the build time goes, by layer, module and
-  declaration, and how to measure it (`scripts/profile.py`).
-- [`docs/iris-lean-proposal.md`](docs/iris-lean-proposal.md): changes to Iris-Lean that would
-  remove code Lantana-Lean had to copy or work around.
+- [`docs/review-guide.md`](docs/review-guide.md): every Lean file of `Lantana/` and
+  `LantanaTest/` once, by layer and directory, with its length and what it contains; generated
+  by `scripts/gen-guide.py` and checked by `scripts/check-guide.py`.
 - [`docs/naming.md`](docs/naming.md): the naming conventions (Iris-Lean's, which are Mathlib's,
   and the choices specific to Lantana), the lint that checks them, and the tools for renaming.
+- [`docs/paper-correspondence.md`](docs/paper-correspondence.md): the Lean name of each item of
+  the paper.
+- [`docs/rocq.md`](docs/rocq.md): the relation to the Rocq development: what is shared, what
+  only Lean has, and where the shared parts differ.
+
+The documents of the package `no-step-index/`, also in `docs/`:
+
+- [`docs/two-foundations.md`](docs/two-foundations.md): the theory of the package, its two
+  foundations and how they combine.
+- [`docs/consistent-knowledge.md`](docs/consistent-knowledge.md): consistent knowledge in full,
+  how a specification refers to itself without a step index.
+- [`docs/no-step-index-review-guide.md`](docs/no-step-index-review-guide.md): every file of the
+  package once, with its length and what it declares.
+- [`docs/total-correctness-calls.md`](docs/total-correctness-calls.md): total correctness
+  against a call specification, a design with its proofs in `docs/total-correctness-calls/`.
+- [`docs/history/no-step-index/`](docs/history/no-step-index/README.md): the records of the
+  package's theory.
+
+[`docs/history/lantana/`](docs/history/lantana/README.md) holds the records of Lantana's port:
+plans, proposals, studies, question lists and measurements of earlier states.
 
 ## Credits
 

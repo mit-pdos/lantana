@@ -11,13 +11,14 @@ and HeapLang do not import each other.
 
 ToyMach has two parts, as HeapLang has.  The machine, its program logic (the weakest
 preconditions, the base lemmas and the rules) and the readings of the system's formulas on
-traces are stated over the common interface of the logic (`docs/port-redesign.md`, §3):
-propositions `PROP`, levels `Lv`, and a label of the registry of invariants for every content
-that is stored, given with its `Stored` instance.  The verified system is a development at one
-world of the tower, in `Lantana/ToyMach/Ranks/`: the eras' crash registries, the invariants,
-the proofs of the threads, the closed world `ToyGF`, adequacy at it and the theorem (§4).  It is
-stated over a world `{GF : WorldSig}` at `IProp GF`, with the classes at a world, and every
-content it stores has a rank and is stored under its native label, found by instance.
+traces are stated over the common interface of the logic
+(`docs/history/lantana/port-redesign.md`, §3): propositions `PROP`, levels `Lv`, and a label of
+the registry of invariants for every content that is stored, given with its `Stored` instance.
+The verified system is a development at one world of the tower, in `Lantana/ToyMach/Ranks/`:
+the eras' crash registries, the invariants, the proofs of the threads, the closed world `ToyGF`,
+adequacy at it and the theorem (§4).  It is stated over a world `{GF : WorldSig}` at
+`IProp GF`, with the classes at a world, and every content it stores has a rank and is stored
+under its native label, found by instance.
 
 How to read this document.  §1 and §2 are the machine and its assumptions; §4 is the
 theorem, which needs only those.  §3 is the program logic of the machine.  §5 to §9 are the
