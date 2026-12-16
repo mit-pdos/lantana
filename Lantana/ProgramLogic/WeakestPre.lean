@@ -224,7 +224,7 @@ def lwp.weakenClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
 def lwp.mupdClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
   | (i, E, e, Φ) => iprop(|={E}=>m W (i, E, e, Φ))
 
-/-- Custody of the state interpretation (the premise of `lwp_stateInterp_mupd_gen`). -/
+/-- Custody of the state interpretation (the premise of `lwp_stateInterp_mupd_mask`). -/
 def lwp.stateInterpClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
   | (i, E, e, Φ) => iprop(⌜toVal e = none⌝ ∗ ∃ E' : CoPset,
       ∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
@@ -959,7 +959,7 @@ theorem lwp_hyp_self :
 
 /-- `lwp_hyp_self` with the guard kept (`Lattice.gpaco_gpaco`): the judgment at `J`, `r`, `g`
 usable at once, and the one at `g ⊔ r` usable after a step. -/
-theorem lwp_hyp_self_gen :
+theorem lwp_hyp_self_guarded :
     lWP[J]⟨lwp.judgment s J r g, lwp.judgment s J (g ⊔ r) (g ⊔ r)⟩ e @ s; i; E {{ Φ }} ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_gpaco (lwp.stepAt_monotone s J) lwp.clo_monotone)
@@ -1064,7 +1064,7 @@ theorem mupd_lwp : (|={E}=>m lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}) ⊢ lWP[J]�
 model update at the current position is handed the state interpretation, at the current state,
 events so far and pool, in which `i` runs `e`, and returns it at the mask `E'` with the weakest
 precondition under a model update from `E'` back to `E`. -/
-theorem lwp_stateInterp_mupd_gen {E' : CoPset} (he : toVal e = none) :
+theorem lwp_stateInterp_mupd_mask {E' : CoPset} (he : toVal e = none) :
     (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
       stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E'}=>
@@ -1083,7 +1083,7 @@ theorem lwp_stateInterp_mupd (he : toVal e = none) :
         stateInterp σ es tp ∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}) ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_stateInterp_mupd_gen (E' := E) he
+  iapply lwp_stateInterp_mupd_mask (E' := E) he
   iintro %K %n %σ %es %tp %hK %hi Hs
   imod H $$ %K %n %σ %es %tp %hK %hi Hs with H
   imodintro

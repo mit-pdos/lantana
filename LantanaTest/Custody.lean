@@ -10,7 +10,7 @@ public import Lantana.Trace.Ranks.Adequacy.Safety
 public import Lantana.Trace.Ranks.AtWorld
 
 /-! Tests for the custody of the state interpretation (`lwp_stateInterp_mupd`,
-`lwp_stateInterp_mupd_gen`, `mupd_of_stateInterp`) with the base forms of the forest operations
+`lwp_stateInterp_mupd_mask`, `mupd_of_stateInterp`) with the base forms of the forest operations
 (`Obl.new_mupdBase`), over a language of workers whose state interpretation is a ledger of the
 threads' bills: a thread creates an obligation between two steps, or before a call of a call
 specification (`create_call`, at `lWP[J]`), another creates one with a
@@ -356,14 +356,14 @@ instance kidsInv_hasRank (i : ThreadId) (Q : IProp GF) {r' : GF.I} [HasRank Q r'
   unfold kidsInv; infer_instance
 
 /-- A thread running `work m` creates a child with a `finallyI` of `Q` on it while the invariant
-of its children is open, by `lwp_stateInterp_mupd_gen`. -/
+of its children is open, by `lwp_stateInterp_mupd_mask`. -/
 theorem create_finallyI (m : Nat) (ℓ : Layer) (Q : IProp GF) {r' : GF.I}
     [HasRank Q r'] (hN : ↑kidsN ⊆ E) :
     inv kidsN (kidsInv i Q) ⊢
       (∀ k, oblKids k ∅ -∗ Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
       lWP (Exp.work m) @ i; E {{ Φ }} := by
   iintro #HI Hcont
-  iapply lwp_stateInterp_mupd_gen (E' := E \ ↑kidsN) rfl
+  iapply lwp_stateInterp_mupd_mask (E' := E \ ↑kidsN) rfl
   iintro %K' %n %σ %es %tp %_ %hi Hs
   rw [stateInterp_eq, fill_eq] at *
   icases ledger_acc_self hi $$ Hs with ⟨⟨%B, HB, HF⟩, Hs⟩
@@ -484,10 +484,10 @@ info: 'Lantana.lwp_adequacy_temporal_notStuck_si_late' depends on axioms:
 #print axioms lwp_adequacy_temporal_notStuck_si_late
 
 /--
-info: 'Lantana.lwp_stateInterp_mupd_gen' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Lantana.lwp_stateInterp_mupd_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms lwp_stateInterp_mupd_gen
+#print axioms lwp_stateInterp_mupd_mask
 
 /--
 info: 'Lantana.lwp_stateInterp_mupd' depends on axioms: [propext, Classical.choice, Quot.sound]
