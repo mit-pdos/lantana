@@ -46,7 +46,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 /-- **Execution.** The family of the captures of the reentrant task runs, by its body proof
 (`QueueClient.decrClaim_lwp`). -/
 theorem runs_decrClaim (q : Val) (γ : QueueName) (ℓ : Layer) :
-    Runs (taskRank GF) (taskFamily decrClaim q ℓ) q γ ℓ :=
+    Runs (taskRank (Flag.spec (GF := GF))) (taskFamily decrClaim q ℓ) q γ ℓ :=
   runs_of_lwp _ _ (decrClaim_lwp decrClaim fun _ => .rfl) q γ ℓ
 
 /-- The reentrant task, run directly from the handle of its queue. -/
@@ -146,7 +146,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
 /-- The measure of the submitter. -/
-abbrev submitMeasure : Measure := 100 + putMeasure (taskRank GF)
+abbrev submitMeasure : Measure := 100 + putMeasure (taskRank (Flag.spec (GF := GF)))
 
 /-- The claim of the submitter at `n` for the run `x` of the worker: it returns `()`. -/
 abbrev submitKey (q : Val) (z : Loc) (k : OblId) (n : Int) (x : RunData) : QueueKey :=
@@ -156,15 +156,16 @@ abbrev submitKey (q : Val) (z : Loc) (k : OblId) (n : Int) (x : RunData) : Queue
 resource of the task it submits. -/
 def submitClaim (c : QueueKey) : IProp GF :=
   iprop(∃ (z : Loc) (k : OblId) (n : Int), ⌜c = submitKey (GF := GF) c.q z k n c.x⌝ ∗
-    Obl.fuel k ℓf 1 ∗ decrRes k z n)
+    Obl.fuel k ℓf 1 ∗ decrRes Flag.spec k z n)
 
 /-- **Submission of the submitter** into the family of every knowledge that holds its claims,
 from its resource alone. -/
 theorem isTask_submitDecr (G : QueueKey → IProp GF) (hG : ∀ c, submitClaim c ⊢ G c) (q : Val)
     (z : Loc) (k : OblId) (n : Int) :
-    Obl.fuel k ℓf 1 ∗ decrRes k z n ⊢
-      Task.isTask (taskRank GF) (taskFamily G q ℓq) ℓq submitDecr (vArg q z n) {k} :=
-  isTask_taskFamily (taskRank GF) G q ℓq ⟨submitDecr, vArg q z n, {k}, 1, submitMeasure (GF := GF)⟩
+    Obl.fuel k ℓf 1 ∗ decrRes Flag.spec k z n ⊢
+      Task.isTask (taskRank Flag.spec) (taskFamily G q ℓq) ℓq submitDecr (vArg q z n) {k} :=
+  isTask_taskFamily (taskRank Flag.spec) G q ℓq
+    ⟨submitDecr, vArg q z n, {k}, 1, submitMeasure (GF := GF)⟩
     (· = hl_val(#())) HasRank.fits ℓq_cond fun x => by
       refine BIBase.Entails.trans ?_ (hG (submitKey (GF := GF) q z k n x))
       unfold submitClaim
@@ -179,14 +180,14 @@ reentrant task: it puts the task at `n`, submitted from its resource
 (`QueueClient.isTask_decrReentrant`), moving `k` into the queue with the unit of fuel it holds. -/
 theorem submitClaim_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c) (c : QueueKey)
     (γ : QueueName) (i : ThreadId) :
-    submitClaim c ∗ isClaimQueue (taskRank GF) G c.q γ c.ℓ ∗ runRes c i ⊢
+    submitClaim c ∗ isClaimQueue (taskRank Flag.spec) G c.q γ c.ℓ ∗ runRes c i ⊢
       lWP c.expr @ i; ⊤ {{ retRes c i }} := by
   obtain ⟨q, ℓ, d, x, ret⟩ := c
   unfold submitClaim runRes
   iintro ⟨⟨%z, %k, %n, %hc, Fk1, HD⟩, #IQ, HT, HKi, HG, HF, HK, %hK⟩
   dsimp only at hc
   cases hc
-  icases (Obl.fuel_add_set x.H _ 100 (putMeasure (taskRank GF))).mp $$ HF with ⟨HF, Fp⟩
+  icases (Obl.fuel_add_set x.H _ 100 (putMeasure (taskRank Flag.spec))).mp $$ HF with ⟨HF, Fp⟩
   ihave HF := Obl.fuels_init x.H 100 _ $$ HF
   unfold submitDecr
   lwp_step HT HG HF
@@ -197,8 +198,8 @@ theorem submitClaim_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢
   lwp_expr_simp
   lwp_step HT HG HF
   lwp_expr_simp
-  iapply TaskQueue.putTask_spec_putMeasure (taskRank GF) (taskFamily G q ℓq) i x.H x.p x.T {k}
-    γ ℓq q decrReentrant (vArg q z n) x.ctx $$ [HT HKi HG Fp HK Fk1 HD]
+  iapply TaskQueue.putTask_spec_putMeasure (taskRank Flag.spec) (taskFamily G q ℓq) i x.H x.p x.T
+    {k} γ ℓq q decrReentrant (vArg q z n) x.ctx $$ [HT HKi HG Fp HK Fk1 HD]
   · iframe HT HKi HG Fp HK IQ
     isplitr
     · ipureintro
@@ -218,20 +219,22 @@ abbrev linkedClaim (c : QueueKey) : IProp GF := iprop(decrClaim c ∨ submitClai
 
 /-- **The linked queue runs**, by the body proofs of its two providers. -/
 theorem runs_linkedClaim (q : Val) (γ : QueueName) (ℓ : Layer) :
-    Runs (taskRank GF) (taskFamily linkedClaim q ℓ) q γ ℓ :=
+    Runs (taskRank (Flag.spec (GF := GF))) (taskFamily linkedClaim q ℓ) q γ ℓ :=
   runs_or _ decrClaim submitClaim (fun G hG _ => decrClaim_lwp G hG)
     (fun G hG _ => submitClaim_lwp G hG) q γ ℓ
 
 /-- **Submission** of the reentrant task into the linked queue, from its resource. -/
 theorem isTask_linkedClaim_decrReentrant (q : Val) (z : Loc) (k : OblId) (n : Int) :
-    decrRes k z n ⊢
-      Task.isTask (taskRank GF) (taskFamily linkedClaim q ℓq) ℓq decrReentrant (vArg q z n) {k} :=
+    decrRes (Flag.spec (GF := GF)) k z n ⊢
+      Task.isTask (taskRank Flag.spec) (taskFamily linkedClaim q ℓq) ℓq decrReentrant
+        (vArg q z n) {k} :=
   isTask_decrReentrant _ (fun _ => or_intro_l) q z k n
 
 /-- **Submission** of the submitter into the linked queue, from its resource. -/
 theorem isTask_linkedClaim_submitDecr (q : Val) (z : Loc) (k : OblId) (n : Int) :
-    Obl.fuel k ℓf 1 ∗ decrRes k z n ⊢
-      Task.isTask (taskRank GF) (taskFamily linkedClaim q ℓq) ℓq submitDecr (vArg q z n) {k} :=
+    Obl.fuel k ℓf 1 ∗ decrRes (Flag.spec (GF := GF)) k z n ⊢
+      Task.isTask (taskRank Flag.spec) (taskFamily linkedClaim q ℓq) ℓq submitDecr
+        (vArg q z n) {k} :=
   isTask_submitDecr _ (fun _ => or_intro_r) q z k n
 
 end Providers

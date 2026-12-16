@@ -48,7 +48,8 @@ abbrev setMeasure : Measure := Classical.choose (Flag.set_spec (GF := GF))
 variable [TicketLockG GF] [QueueG GF]
 
 /-- The measure of the task. -/
-abbrev decrMeasure : Measure := 100 + (setMeasure (GF := GF) + putMeasure (taskRank GF))
+abbrev decrMeasure : Measure :=
+  100 + (setMeasure (GF := GF) + putMeasure (taskRank (Flag.spec (GF := GF))))
 
 /-- The task at `n` on the queue `q` with the flag `z` and its obligation `k`. -/
 abbrev decrData (q : Val) (z : Loc) (k : OblId) (n : Int) : TaskData :=
@@ -61,15 +62,15 @@ abbrev decrKey (q : Val) (z : Loc) (k : OblId) (n : Int) (x : RunData) : QueueKe
 /-- The claims of the tasks, held by their resources. -/
 def decrClaim (c : QueueKey) : IProp GF :=
   iprop(∃ (z : Loc) (k : OblId) (n : Int), ⌜c = decrKey (GF := GF) c.q z k n c.x⌝ ∗
-    decrRes k z n)
+    decrRes Flag.spec k z n)
 
 /-- **Submission of the task** at `n` into the family of every knowledge `G` that holds the
 claims of the tasks, from its resource alone. -/
 theorem isTask_decrReentrant (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c) (q : Val)
     (z : Loc) (k : OblId) (n : Int) :
-    decrRes k z n ⊢
-      Task.isTask (taskRank GF) (taskFamily G q ℓq) ℓq decrReentrant (vArg q z n) {k} :=
-  isTask_taskFamily (taskRank GF) G q ℓq (decrData (GF := GF) q z k n) (· = hl_val(#()))
+    decrRes Flag.spec k z n ⊢
+      Task.isTask (taskRank Flag.spec) (taskFamily G q ℓq) ℓq decrReentrant (vArg q z n) {k} :=
+  isTask_taskFamily (taskRank Flag.spec) G q ℓq (decrData (GF := GF) q z k n) (· = hl_val(#()))
     HasRank.fits ℓq_cond fun x => by
       refine BIBase.Entails.trans ?_ (hG (decrKey (GF := GF) q z k n x))
       unfold decrClaim
@@ -86,19 +87,19 @@ fuel. -/
 theorem decrReentrant_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c) (q : Val)
     (γ : QueueName) (i : ThreadId) (H : OblIds) (p : Parent) (T : OblIds) (k : OblId) (z : Loc)
     (n : Int) (C : List ECtxItem) (Φ : Val → IProp GF) :
-    isClaimQueue (taskRank GF) G q γ ℓq ∗
+    isClaimQueue (taskRank Flag.spec) G q γ ℓq ∗
         threadExpr i C hl(v(&decrReentrant) v(&(vArg q z n))) ∗ thKids i H ∗ thCarriers i H ∗
         ([∗set] g ∈ H, Obl.fuel g 1 (decrMeasure (GF := GF))) ∗ Par.kids p T ∗ ⌜{k} ⊆ T⌝ ∗
-        decrRes k z n ∗
+        decrRes Flag.spec k z n ∗
         (threadExpr i C hl(#()) ∗ thKids i H ∗ thCarriers i H ∗ Par.kids p (T \ {k}) -∗
           Φ hl_val(#())) ⊢
       lWP hl(v(&decrReentrant) v(&(vArg q z n))) @ i {{ Φ }} := by
   have hs := Classical.choose_spec (Flag.set_spec (GF := GF))
   iintro ⟨#IQ, HT, HKi, HG, HF, HK, %hK, ⟨Fk, Htk, Kk, #Hflag⟩, HΦ⟩
   have hk : k ∈ T := hK k (LawfulSet.mem_singleton.mpr rfl)
-  icases (Obl.fuel_add_set H _ 100 (setMeasure + putMeasure (taskRank GF))).mp $$ HF
+  icases (Obl.fuel_add_set H _ 100 (setMeasure + putMeasure (taskRank Flag.spec))).mp $$ HF
     with ⟨HF, Fm⟩
-  icases (Obl.fuel_add_set H _ setMeasure (putMeasure (taskRank GF))).mp $$ Fm with ⟨Fs, Fp⟩
+  icases (Obl.fuel_add_set H _ setMeasure (putMeasure (taskRank Flag.spec))).mp $$ Fm with ⟨Fs, Fp⟩
   ihave HF := Obl.fuels_init H 100 _ $$ HF
   unfold decrReentrant
   lwp_step HT HG HF
@@ -147,7 +148,8 @@ theorem decrReentrant_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c �
     have hn' : n.toNat = 1 + (n - 1).toNat := by omega
     icases (Obl.fuel_add_nat k ℓf hn').mp $$ Fk with ⟨Fk1, Fk⟩
     rw [← decrReentrant.eq_def]
-    iapply TaskQueue.putTask_spec_putMeasure (taskRank GF) (taskFamily G q ℓq) i H p T {k} γ ℓq
+    iapply TaskQueue.putTask_spec_putMeasure (taskRank Flag.spec) (taskFamily G q ℓq) i H p T {k}
+      γ ℓq
       q decrReentrant (vArg q z (n - 1)) C $$ [HT HKi HG Fp HK Fk1 Fk Htk Kk]
     · iframe HT HKi HG Fp HK IQ
       isplitr
@@ -167,7 +169,7 @@ theorem decrReentrant_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c �
 worker gives them, at every knowledge that holds them (`decrReentrant_lwp`). -/
 theorem decrClaim_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c) (c : QueueKey)
     (γ : QueueName) (i : ThreadId) :
-    decrClaim c ∗ isClaimQueue (taskRank GF) G c.q γ c.ℓ ∗ runRes c i ⊢
+    decrClaim c ∗ isClaimQueue (taskRank Flag.spec) G c.q γ c.ℓ ∗ runRes c i ⊢
       lWP c.expr @ i; ⊤ {{ retRes c i }} := by
   obtain ⟨q, ℓ, d, x, ret⟩ := c
   unfold decrClaim runRes
@@ -197,7 +199,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 
 /-- The handle of a queue whose tasks are the plain judgment or the claims held at `K`. -/
 abbrev isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) : IProp GF :=
-  isClaimQueue (taskRank GF) K ql γ ℓ
+  isClaimQueue (taskRank Flag.spec) K ql γ ℓ
 
 /-- The persistent part of the task's argument: the flag and the task queue. -/
 def isDecrReentrant (arg : Val) (γ : QueueName) (k : OblId) : IProp GF :=
@@ -210,7 +212,8 @@ instance isDecrReentrant_persistent (arg : Val) (γ : QueueName) (k : OblId) :
 
 variable (hK : ∀ c, decrClaim c ⊢ K c)
   (hrun : ∀ (c : QueueKey) (γ : QueueName) (i : ThreadId),
-    K c ∗ isClaimQueue (taskRank GF) K c.q γ c.ℓ ∗ runRes c i ⊢ lWP c.expr @ i {{ retRes c i }})
+    K c ∗ isClaimQueue (taskRank Flag.spec) K c.q γ c.ℓ ∗ runRes c i ⊢
+      lWP c.expr @ i {{ retRes c i }})
 
 include hK hrun in
 /-- The reentrant task, run directly from the handle of its queue: the claim of its run is held at
@@ -281,7 +284,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
         hl(v(&main) #()) @ i
       l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) v }}} := by
-  obtain ⟨μti, hti⟩ := TaskQueue.init_spec (GF := GF) (taskRank GF)
+  obtain ⟨μti, hti⟩ := TaskQueue.init_spec (GF := GF) (taskRank Flag.spec)
   obtain ⟨μfi, hfi⟩ := Flag.init_spec (GF := GF)
   obtain ⟨μd, hd⟩ := decrReentrant_spec K hK hrun
   obtain ⟨μfw, hfw⟩ := Flag.wait_spec (GF := GF)
@@ -299,7 +302,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kl kc : OblId),
   lwp_bind hl(v(&TaskQueue.init) #()) HT
   imod Obl.fuel_layer_mono_set _ (ℓ₁ := 0) μti (Ordinals.Ordinal.zero_le _) $$ Fti with Fti
   iapply hti (fun ql => taskFamily K ql ℓq) i {kl, kc} ℓq _
-    (fun ql γ => runs_of_lwp (taskRank GF) K hrun ql γ ℓq) $$ [HT HK HG Fti]
+    (fun ql γ => runs_of_lwp (taskRank Flag.spec) K hrun ql γ ℓq) $$ [HT HK HG Fti]
   · iframe
     ipureintro
     exact Ordinals.Ordinal.le_of_lt ℓq_cond
@@ -529,7 +532,7 @@ theorem guar_exists_isTaskQueue :
 /-- Inferred (`IntoGuarAt`), with the guarantees of the flag and of the task queue as instances:
 the flag's location and the queue are trace-visible, the names and layers ghost. -/
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
-    ⊢@{IProp GF} mainRes K i μ ⊨ₜ gMain i := by
+    ⊢@{IProp GF} mainRes K i μ ⊨ₜ gMain Flag.flagTrSpec i := by
   have : IntoGuarAt (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero))))
       (flagAndQueue K) ((∃ₜ x : Loc, flagTrSpec x) ∧ₜ
         (∃ₜ ql : Val, taskQueueTrSpec ql)) := inferInstance
@@ -551,7 +554,8 @@ variable
     (c : QueueKey), decrClaim c ⊢ K c)
   (hrun : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx]
     (c : QueueKey) (γ : QueueName) (i : ThreadId),
-    K c ∗ isClaimQueue (taskRank ExGF) K c.q γ c.ℓ ∗ runRes c i ⊢ lWP c.expr @ i {{ retRes c i }})
+    K c ∗ isClaimQueue (taskRank (Flag.spec (GF := ExGF))) K c.q γ c.ℓ ∗ runRes c i ⊢
+      lWP c.expr @ i {{ retRes c i }})
 
 include hK hrun in
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
@@ -588,7 +592,7 @@ makes release progress. -/
 theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ rQueue τ := by
-  refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0 ∧ₜ rQueue)
+  refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain _ 0) (rMain 0 ∧ₜ rQueue)
     (gMain_external_subset 0) τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _

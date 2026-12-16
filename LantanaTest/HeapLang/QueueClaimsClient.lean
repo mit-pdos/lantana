@@ -39,7 +39,7 @@ section Task
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx] [TicketLockG GF] [QueueG GF]
 
-theorem fitsAll_decrClaim : FitsAll (taskRank GF) (decrClaim (GF := GF)) := fun _ => by
+theorem fitsAll_decrClaim : FitsAll (taskRank Flag.spec) (decrClaim (GF := GF)) := fun _ => by
   unfold decrClaim
   exact HasRank.fits
 
@@ -47,14 +47,15 @@ theorem fitsAll_decrClaim : FitsAll (taskRank GF) (decrClaim (GF := GF)) := fun 
 plain `lWP` (`decrClaim_lwp`). -/
 theorem decrClaim_valid (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c)
     (c : QueueKey) :
-    decrClaim c ⊢ (queueClaims (taskRank GF)).valid .NotStuck ∅ G c := by
+    decrClaim c ⊢ (queueClaims (taskRank Flag.spec)).valid .NotStuck ∅ G c := by
   refine lwp.Claims.valid_of_lwp fun i => ?_
   rw [queueClaims_pre]
   exact (sep_mono_right sep_exists_right.1).trans
     (sep_exists_left.1.trans (exists_elim fun γ => decrClaim_lwp G hG c γ i))
 
 /-- **The claims of the tasks are known** from their resources, by coinduction. -/
-theorem decrClaim_known (c : QueueKey) : decrClaim c ⊢ known (taskRank GF) c :=
+theorem decrClaim_known (c : QueueKey) :
+    decrClaim c ⊢ known (taskRank (Flag.spec (GF := GF))) c :=
   lwp.Claims.knownAt_coind fitsAll_decrClaim (fun G _ hG c => decrClaim_valid G hG c) c
 
 end Task
@@ -65,7 +66,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 
 /-- The handle of a queue whose tasks are the plain judgment or the claims that are known. -/
 abbrev isTaskQueue (ql : Val) (γ : QueueName) (ℓ : Layer) : IProp GF :=
-  isClaimQueue (taskRank GF) (known (taskRank GF)) ql γ ℓ
+  isClaimQueue (taskRank Flag.spec) (known (taskRank Flag.spec)) ql γ ℓ
 
 /-- The persistent part of the task's argument: the flag and the task queue. -/
 def isDecrReentrant (arg : Val) (γ : QueueName) (k : OblId) : IProp GF :=
@@ -152,7 +153,7 @@ theorem guar_exists_isTaskQueue :
 /-- Inferred (`IntoGuarAt`), with the guarantees of the flag and of the task queue as instances:
 the flag's location and the queue are trace-visible, the names and layers ghost. -/
 theorem guar_mainRes (i : ThreadId) (μ : Measure) :
-    ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain i :=
+    ⊢@{IProp GF} mainRes i μ ⊨ₜ gMain Flag.flagTrSpec i :=
   QueueClient.guar_mainRes _ i μ
 
 end Guarantee
@@ -173,7 +174,7 @@ theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State 
         (mainRes 0 μ -∗
           |={⊤}=>m [∗list] j ↦ e ∈ tp0,
             lWP e @ j; ⊤ {{ lwp.liftTerm j (mainPost (GF := ExGF)) }}) :=
-  QueueClient.init (known (taskRank ExGF)) decrClaim_known (known_lwp _) hs hi
+  QueueClient.init (known (taskRank (Flag.spec (GF := ExGF)))) decrClaim_known (known_lwp _) hs hi
 
 /-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
 gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
@@ -181,16 +182,16 @@ makes release progress. -/
 theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rMain 0 τ ∧ rQueue τ :=
-  QueueClient.adequacy (known (taskRank ExGF)) decrClaim_known (known_lwp _) τ hbeh hfair hpos
-    hinit
+  QueueClient.adequacy (known (taskRank (Flag.spec (GF := ExGF)))) decrClaim_known (known_lwp _)
+    τ hbeh hfair hpos hinit
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `1`. -/
 theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     safetyIris 0 (fun _ v => v = v1) τ :=
-  QueueClient.safety_adequacy (known (taskRank ExGF)) decrClaim_known (known_lwp _) τ hbeh hfair
-    hpos hinit
+  QueueClient.safety_adequacy (known (taskRank (Flag.spec (GF := ExGF)))) decrClaim_known
+    (known_lwp _) τ hbeh hfair hpos hinit
 
 /-- Liveness and safety together, over the same fair behaviors. -/
 theorem liveness_safety (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)

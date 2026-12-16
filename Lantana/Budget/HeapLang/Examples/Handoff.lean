@@ -5,14 +5,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Examples.Handoff
-public import Lantana.Budget.HeapLang.ProofMode
-public import Lantana.Budget.Core.Ranks
+public import Lantana.Budget.HeapLang.Examples.Task
 
 /-! # A handoff cell, with units
 
 The handoff of `Lantana.HeapLang.Examples.Handoff` at a layer `ℓ`, for tasks of a depth `d`: a
-task asks a unit of the depth `d` at a layer below `ℓ` (`taskAt`, the ordinary judgment, stored
-as its floor at the task rank `rt` by `isTask`, as in the plain file), and the receiver's inboxes
+task asks a unit of the depth `d` at a layer below `ℓ` (`Task.Budgeted.isTask` at the plain
+judgment, stored as its floor at the task rank `rt`), and the receiver's inboxes
 and the containers of the tasks are obligations of the layer `ℓ` created with one unit of fuel.
 The invariant and its resources are restated with this fuel; `receive` has the depth above `d`.
 See `docs/budget.md`, §8. -/
@@ -36,32 +35,12 @@ section Invariant
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [HandoffG GF] [FairChoices Idx] (rt : GF.I)
 
-/-- A task `f a` that discharges the obligations `K`, children of some parent `p`: it runs with
-the node and the bill `G` of a thread and a unit of the depth `d` at the layer `Lt` for each
-obligation of the bill, and gives the node and the bill back; the ordinary judgment, stored as its
-floor at the task rank (`isTask`). -/
-def taskAt (Lt : Layer) (d : Depth) (f a : Val) (K : OblIds) : IProp GF :=
-  iprop(∀ (i : ThreadId) (G : OblIds) (p : Parent) (K' : OblIds) (C : List ECtxItem),
-    threadExpr i C hl(v(&f) v(&a)) ∗ thKids i G ∗ thCarriers i G ∗
-        Budget.unit G Lt d ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ -∗
-      lWP hl(v(&f) v(&a)) @ i; ⊤ {{ rv, threadExpr i C hl(v(&rv)) ∗ thKids i G ∗
-        thCarriers i G ∗ Par.kids p (K' \ K) }})
-
-/-- A task of the depth `d` below the layer `ℓ`: its funds are at a layer `Lt < ℓ`, and it is
-stored as the floor at `rt` of its judgment. -/
-def isTask (ℓ : Layer) (d : Depth) (f a : Val) (K : OblIds) : IProp GF :=
-  iprop(∃ Lt : Layer, ⌜Lt < ℓ⌝ ∧ floor rt (taskAt Lt d f a K))
-
-instance isTask_hasRank (ℓ : Layer) (d : Depth) (f a : Val) (K : OblIds) :
-    HasRank (isTask rt ℓ d f a K) rt := by
-  unfold isTask; infer_instance
-
 /-- A task sent to the inbox `g`: it waits in a container `c` below the inbox, which holds the
 task's obligations and one unit of fuel at the layer `ℓ`, above the task's funds. -/
 def handoffTask (g : OblId) (ℓ : Layer) (d : Depth) (f a : Val) (K : OblIds) : IProp GF :=
   iprop(∃ (c : OblId) (Lt : Layer),
     oblKids g {c} ∗ oblKids c K ∗ Obl.assigned c 1 ∗ Obl.fuel c ℓ 1 ∗ ⌜Lt < ℓ⌝ ∗
-      floor rt (taskAt Lt d f a K))
+      floor rt (Task.Budgeted.taskAt Task.lwpFamily Lt d f a K))
 
 instance handoffTask_hasRank (g : OblId) (ℓ : Layer) (d : Depth) (f a : Val) (K : OblIds) :
     HasRank (handoffTask rt g ℓ d f a K) rt := by
@@ -164,7 +143,7 @@ theorem send_spec (L : Layer) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&send) #b v(&f) v(&a)) ∗ thCarriers i G ∗
           Budget.unit G L sendDepth ∗ Par.kids p K' ∗ ⌜K ⊆ K'⌝ ∗
           Budget.seed K ℓK ∗ b ↦{.own (1 : Qp).half} some vNone ∗
-          isTask rt ℓ d f a K ∗ isHandoff rt b γ ℓ d }}}
+          Task.Budgeted.isTask rt Task.lwpFamily ℓ d f a K ∗ isHandoff rt b γ ℓ d }}}
         hl(v(&send) #b v(&f) v(&a)) @ i
       l{{{ RET vUnit; threadExpr i C hl(#()) ∗ thCarriers i G ∗
         Par.kids p (K' \ K) }}} := by
@@ -172,21 +151,12 @@ theorem send_spec (L : Layer) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
   iintro %Φ !> ⟨HT, HG, HB, HK, %hK, HFK, Hb, Htask, #Hh⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold send
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
+  gas_pures
   gas_fuel HF1
   unfold isHandoff
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := handoffInv rt b γ.γd ℓ d)
     (fun _ _ => CoPset.mem_full) $$ Hh
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
   unfold handoffInv
   icases Hinv with ⟨%g, (⟨Hb0, Gv, Kg, #Wg⟩ | ⟨%f', %a', %K'', Hb0, -⟩ | ⟨%f', %a', Hb0, -⟩)⟩
@@ -195,7 +165,7 @@ theorem send_spec (L : Layer) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
     · iframe HT Hb
       iapply stepPre_nil $$ HG HF1
     iintro ⟨HT, ⟨HG, -⟩, Hb⟩
-    unfold isTask
+    unfold Task.Budgeted.isTask
     icases Htask with ⟨%Lt, %hLt, Task⟩
     imod Obl.new (⊤ \ ↑alwaysN) (.obl g) ∅ ∅ ℓ 1 $$ [] Kg [] with
       ⟨%c, -, Kg, -, Kc, Ac, Fc, #Wc⟩
@@ -260,14 +230,13 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId)
   lwp_coind as IH generalizing %g
   imod Budget.enter $$ HB with HGas
   unfold receive
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(!#b) HT
   gas_fuel HF1
   unfold isHandoff
   ihave Hacc := alwaysI_acc (E := ⊤) (N := alwaysN) (P := handoffInv rt b γ.γd ℓ d)
     (fun _ _ => CoPset.mem_full) $$ Hh
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hinv, Hclose⟩
   unfold handoffInv
   icases Hinv with
@@ -302,11 +271,7 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId)
     iclear HGas
     imod Budget.gas_adopt h g' (receiveDepth d) ℵ $$ Fg' with HGas
     unfold vNone
-    gas_step
-    gas_step
-    lwp_expr_simp
-    gas_step
-    lwp_expr_simp
+    gas_pures
     gas_unit HB
     iapply IH $$ %g' HT HK HG HB Ag' Gv HΦ
   · unfold handoffTask
@@ -346,17 +311,11 @@ theorem receive_spec (L : Layer) (i : ThreadId) (b : Loc) (g : OblId)
     iclear HGas
     imod Budget.gas_adopt hLt c (Depth.inner [d]) ℵ $$ Fc with HGas
     unfold vSome
-    gas_step
-    gas_step
-    gas_step
-    lwp_expr_simp
-    gas_step
-    gas_step
-    lwp_expr_simp
+    gas_pures
     iapply lwp_mupd
     gas_unit HB : d
     imod Task
-    iunfold taskAt at Task
+    iunfold Task.Budgeted.taskAt at Task
     iapply (lwp_plain.trans lwp_wand) $$ [HT HK HG HB Kc Task]
     · iapply Task $$ %i %({c} : OblIds) %(Parent.obl c) %K %C
       iframe HT HK HG HB Kc

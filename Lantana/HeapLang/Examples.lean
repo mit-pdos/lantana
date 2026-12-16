@@ -8,6 +8,7 @@ public import Lantana.HeapLang.Examples.Lib
 public import Lantana.HeapLang.Examples.World
 public import Lantana.HeapLang.Examples.Flag
 public import Lantana.HeapLang.Examples.FlagStable
+public import Lantana.HeapLang.Examples.FlagSpec
 public import Lantana.HeapLang.Examples.Nondet
 public import Lantana.HeapLang.Examples.FlagFork
 public import Lantana.HeapLang.Examples.FlagClient
