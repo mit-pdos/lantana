@@ -15,10 +15,10 @@ pre- and postconditions of the specifications of `TicketLock2.Budgeted`, with a 
 depth in fuel of the caller's layer, called at `⊤`. `lockSpec` is their union.
 
 * `init_specX`, `acquire_specX`, `release_specX`: the lock's triples at `lWP[J]⟨r, g⟩`, for every
-  `J` that contains the operation (`lwp.CallSpec.lwp_call_triples`), which a client calls as it
+  `J` that contains the operation (`lwp.CallSpec_gen.lwp_call_triples`), which a client calls as it
   would call the lock's specifications.
 * `lockSpec_implemented`: the lock's functions implement its specification, as a union of three
-  operations given by plain triples (`lwp.CallSpec.Implemented`): client code against
+  operations given by plain triples (`lwp.CallSpec_gen.Implemented`): client code against
   `lockSpec ∪ J` is client code against `J`.
 
 The clients are in `TicketLock2IfaceClient.lean` and `TicketLock2IfaceContended.lean`. -/
@@ -100,7 +100,7 @@ theorem init_specX [h : initSpec.Sub J] (L : Layer) (ℓ : Layer) (i : ThreadId)
         (∀ (E : CoPset) (R : IProp GF) (r : GF.I) (_ : HasRank R r),
           R -∗ |={E}=>m isFairLock tl γ R) }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lwp.CallSpec.lwp_call_triples h.le (L, ℓ, G, C) Std.LawfulSet.subset_refl rfl
+  iapply lwp.CallSpec_gen.lwp_call_triples h.le (L, ℓ, G, C) Std.LawfulSet.subset_refl rfl
   isplitl [Hpre]
   · iexact Hpre
   iintro %tl ⟨%γ, H⟩
@@ -119,7 +119,7 @@ theorem acquire_specX [h : acquireSpec.Sub J] (L : Layer) (i : ThreadId) (G : Ob
         thKids i (G.insert κu) ∗ thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗
         Obl.fuel κu ℓ 1 ∗ ownFairLockLevel γ ℓ dq ∗ lockToken tl γ κu R ∗ R }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lwp.CallSpec.lwp_call_triples h.le (L, G, tl, γ, dq, ℓ, ⟨R, t, inferInstance⟩, C)
+  iapply lwp.CallSpec_gen.lwp_call_triples h.le (L, G, tl, γ, dq, ℓ, ⟨R, t, inferInstance⟩, C)
     Std.LawfulSet.subset_refl rfl
   isplitl [Hpre]
   · isplitr
@@ -141,7 +141,7 @@ theorem release_specX [h : releaseSpec.Sub J] (L : Layer) (i : ThreadId) (G : Ob
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i (G.erase κu) ∗
         thCarriers i (G.erase κu) }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lwp.CallSpec.lwp_call_triples h.le (L, G, tl, γ, ⟨R, t, inferInstance⟩, κu, C)
+  iapply lwp.CallSpec_gen.lwp_call_triples h.le (L, G, tl, γ, ⟨R, t, inferInstance⟩, κu, C)
     Std.LawfulSet.subset_refl rfl
   isplitl [Hpre]
   · iexact Hpre

@@ -9,12 +9,12 @@ public import Lantana.ProgramLogic.Ranks.AtWorld
 
 /-! A client against the specification of `Flag.set`, closed by `Flag.set_spec`.
 
-`setSpec μ` specifies the operation `set #l` at `⊤` by triples (`lwp.CallSpec.triples`), with
+`setSpec μ` specifies the operation `set #l` at `⊤` by triples (`lwp.CallSpec_gen.triples`), with
 the pre- and postcondition of `Flag.set_spec` at the measure `μ`. `client_iface`: the client
 `λ x, let v := set x; v` against every `J` that contains `setSpec μ`, for every `μ`, proved with
-HeapLang's tactics at `lWP[J]`, the call by `lwp.CallSpec.lwp_call_triples`. `client_spec`: the
+HeapLang's tactics at `lWP[J]`, the call by `lwp.CallSpec_gen.lwp_call_triples`. `client_spec`: the
 client's plain specification, the operation being implemented by `Flag.set_spec`
-(`lwp.CallSpec.Implemented`, by a plain triple, closed at `J = ∅`). -/
+(`lwp.CallSpec_gen.Implemented`, by a plain triple, closed at `J = ∅`). -/
 
 @[expose] public noncomputable section
 
@@ -61,7 +61,7 @@ theorem client_iface (μ : Measure) {J : lwp.CallSpec Exp Val GF} [h : (setSpec 
   lwp_step HT HG HF
   lwp_expr_simp
   lwp_bind hl(v(&Flag.set) #l) HT
-  iapply lwp.CallSpec.lwp_call_triples h.le (l, G, p, K, k, ℓ, _) Std.LawfulSet.subset_refl rfl
+  iapply lwp.CallSpec_gen.lwp_call_triples h.le (l, G, p, K, k, ℓ, _) Std.LawfulSet.subset_refl rfl
   isplitl [HT HG Hfs HK Hkk HU]
   · dsimp only
     iframe

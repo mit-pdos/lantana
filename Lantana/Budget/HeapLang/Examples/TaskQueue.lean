@@ -24,7 +24,7 @@ specification given by triples, at the depth `putTaskDepth`; the tasks of a queu
 against it, `taskQ r ql ℓ d`, and `isTaskQueue r ql γ ℓ d` is the queue of those tasks.
 `putSpec_call`: the call at any specification that contains `putSpec`. `putSpec_implementedBy`:
 the queue implements `putSpec` with its handle at the family of its tasks
-(`lwp.CallSpec.ImplementedBy`); so client code against `putSpec` with the queue's handle is a
+(`lwp.CallSpec_gen.ImplementedBy`); so client code against `putSpec` with the queue's handle is a
 plain `lWP` (`putSpec_close`), and `taskQ` runs (`runs_taskQ`).
 See `docs/budget.md`, §8. -/
 
@@ -522,7 +522,7 @@ theorem putSpec_call (ql : Val) (ℓ : Layer) (d : Depth) {J : lwp.CallSpec Exp 
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K \ B) }}} := by
   iintro %Φ !> ⟨HT, HKi, HG, HB, HK, %hBK, HFB, Htask⟩ HΦ
-  iapply lwp.CallSpec.lwp_call_triples hJ.le (L, G, p, K, B, f, a, C) Std.LawfulSet.subset_refl
+  iapply lwp.CallSpec_gen.lwp_call_triples hJ.le (L, G, p, K, B, f, a, C) Std.LawfulSet.subset_refl
     rfl
   isplitl [HT HKi HG HB HK HFB Htask]
   · dsimp only

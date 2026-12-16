@@ -15,12 +15,12 @@ have the pre- and postconditions of the lock's `init_spec`, `acquire_spec` and `
 the measure `m`, called at `⊤`. `lockSpec μi μa μr` is their union.
 
 * `init_specX`, `acquire_specX`, `release_specX`: the lock's triples at `lWP[J]⟨r, g⟩`, for every
-  `J` that contains the operation (`lwp.CallSpec.lwp_call_triples`), which a client calls as it
+  `J` that contains the operation (`lwp.CallSpec_gen.lwp_call_triples`), which a client calls as it
   would call the lock's specifications.
 * `lockSpec_implemented`: the lock's functions implement its specification at the measures of
   their specifications, as a union of three operations given by plain triples
-  (`lwp.CallSpec.Implemented`): client code against `lockSpec μi μa μr ∪ J` is client code against
-  `J`.
+  (`lwp.CallSpec_gen.Implemented`): client code against `lockSpec μi μa μr ∪ J` is client code
+  against `J`.
 
 The clients are in `TicketLock2IfaceClient.lean` and `TicketLock2IfaceContended.lean`. -/
 
@@ -101,7 +101,7 @@ theorem init_specX (μi : Measure) [h : (initSpec μi).Sub J] (ℓ : Layer) (i :
         (∀ (E : CoPset) (R : IProp GF) (r : GF.I) (_ : HasRank R r),
           R -∗ |={E}=>m isFairLock tl γ R) }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lwp.CallSpec.lwp_call_triples h.le (ℓ, G, C) Std.LawfulSet.subset_refl rfl
+  iapply lwp.CallSpec_gen.lwp_call_triples h.le (ℓ, G, C) Std.LawfulSet.subset_refl rfl
   isplitl [Hpre]
   · iexact Hpre
   iintro %tl ⟨%γ, H⟩
@@ -120,7 +120,7 @@ theorem acquire_specX (μa : Measure) [h : (acquireSpec μa).Sub J] (μ : Measur
         thKids i (G.insert κu) ∗ thCarriers i (G.insert κu) ∗ oblKids κu ∅ ∗
         Obl.fuel κu ℓ μ ∗ ownFairLockLevel γ ℓ dq ∗ lockToken tl γ κu R ∗ R }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lwp.CallSpec.lwp_call_triples h.le (μ, G, tl, γ, dq, ℓ, ⟨R, t, inferInstance⟩, C)
+  iapply lwp.CallSpec_gen.lwp_call_triples h.le (μ, G, tl, γ, dq, ℓ, ⟨R, t, inferInstance⟩, C)
     Std.LawfulSet.subset_refl rfl
   isplitl [Hpre]
   · iexact Hpre
@@ -140,7 +140,7 @@ theorem release_specX (μr : Measure) [h : (releaseSpec μr).Sub J] (i : ThreadI
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i (G.erase κu) ∗
         thCarriers i (G.erase κu) }}} := by
   iintro %Φ !> Hpre HΦ
-  iapply lwp.CallSpec.lwp_call_triples h.le (G, tl, γ, ⟨R, t, inferInstance⟩, κu, C)
+  iapply lwp.CallSpec_gen.lwp_call_triples h.le (G, tl, γ, ⟨R, t, inferInstance⟩, κu, C)
     Std.LawfulSet.subset_refl rfl
   isplitl [Hpre]
   · iexact Hpre

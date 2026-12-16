@@ -9,8 +9,8 @@ public import Lantana.ProgramLogic.Coind
 public import Lantana.ProgramLogic.Ranks
 
 /-! Tests for `lWP` against a call specification (`Lantana.ProgramLogic.CallSpec`, `Call` and
-`Closing`), over an arbitrary language at a world: `lwp.CallSpec.Sub` found in a tree of unions, the
-specification of a higher-order operation by triples, a call of a part of a union
+`Closing`), over an arbitrary language at a world: `lwp.CallSpec_gen.Sub` found in a tree of
+unions, the specification of a higher-order operation by triples, a call of a part of a union
 (`lwp_call_of_sub`), a client proved against the specification of an operation and closed by its
 implementation (`lwp_close_triples`, with a persistent frame `lwp_close_triples_frame`), two
 specifications closed together (`lwp_close_union`), the guarded and framed closings
@@ -24,7 +24,7 @@ namespace LantanaTest.Interface
 open Iris Iris.BI Iris.ProofMode Lantana
 open Iris.ProgramLogic (Language EvContext ToVal toVal)
 open Iris.ProgramLogic.EvContext (fill)
-open lwp.CallSpec (triples)
+open lwp.CallSpec_gen (triples)
 open scoped NoStepIndex.Lattice
 
 section Order
@@ -59,7 +59,7 @@ example {g : lwp.Hyp Expr Val GF} :
     C₂.spec (lwp.judgment s (C₁ ∪ C₂ ∪ C₃) g g) i E e Φ ⊢
       lWP[C₁ ∪ C₂ ∪ C₃]⟨⊥, g⟩ e @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp.CallSpec.lwp_call_of_sub C₂ $$ H
+  iapply lwp.CallSpec_gen.lwp_call_of_sub C₂ $$ H
 
 /-- Two specifications closed together, each call implemented in one step against what is left:
 the calls of `C₁` against `J`, those of `C₂` against `C₁ ∪ J`. -/
@@ -69,7 +69,7 @@ example
     (h₂ : ∀ i E e Q, C₂.spec (lwp.client s (C₁ ∪ C₂ ∪ J)) i E e Q ⊢
       lwp.stepAt s (C₁ ∪ J) (lwp.client s (C₁ ∪ C₂ ∪ J)) (i, E, e, Q)) :
     lWP[C₁ ∪ C₂ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
-  lwp.CallSpec.lwp_close_union h₁ h₂
+  lwp.CallSpec_gen.lwp_close_union h₁ h₂
 
 /-! ## Custody at a call specification -/
 
@@ -110,7 +110,7 @@ theorem client (K : Ectx) [Language.Context (fill (Expr := Expr) K)] (a : A)
       lWP[opSpec op P Q ∪ J] (fill K (op a)) @ s; i; E {{ Φ }} := by
   iintro ⟨HP, Hk⟩
   iapply lwp_bind K
-  iapply lwp.CallSpec.lwp_call_triples lwp.CallSpec.le_union_left a
+  iapply lwp.CallSpec_gen.lwp_call_triples lwp.CallSpec_gen.le_union_left a
     Std.LawfulSet.empty_subset hv
   iframe HP
   iexact Hk
@@ -121,7 +121,7 @@ example (K : Ectx) [Language.Context (fill (Expr := Expr) K)] (a : A) (hv : toVa
     P a ∗
         (∀ v, Q a v -∗ lWP[opSpec op P Q ∪ J] (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }}) ⊢
       lWP[J] (fill K (op a)) @ s; i; E {{ Φ }} :=
-  (client K a hv).trans (lwp.CallSpec.lwp_close_triples fun a i => himpl a i)
+  (client K a hv).trans (lwp.CallSpec_gen.lwp_close_triples fun a i => himpl a i)
 
 /-- The same with an implementation that holds a persistent `R` (a lock's invariant, say), when
 the calls of `J` keep `R`. -/
@@ -132,14 +132,14 @@ example {R : IProp GF} [Persistent R] (hJ : J.Frames R) (K : Ectx)
         (∀ v, Q a v -∗ lWP[opSpec op P Q ∪ J] (fill K ((v : Val) : Expr)) @ s; i; E {{ Φ }}) ⊢
       lWP[J] (fill K (op a)) @ s; i; E {{ Φ }} :=
   (sep_mono_right (client K a hv)).trans
-    (lwp.CallSpec.lwp_close_triples_frame hJ fun a i => himpl a i)
+    (lwp.CallSpec_gen.lwp_close_triples_frame hJ fun a i => himpl a i)
 
 /-- Each call of `C₁` implemented by a judgment against `J` whose guarded hypothesis is client
 code against `C₁ ∪ J` (`lwp_close_guarded`). -/
 example (hC : ∀ i E e Q, C₁.spec (lwp.client s (C₁ ∪ J)) i E e Q ⊢
       lWP[J]⟨⊥, lwp.client s (C₁ ∪ J)⟩ e @ s ; i ; E {{ Q }}) :
     lWP[C₁ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
-  lwp.CallSpec.lwp_close_guarded hC
+  lwp.CallSpec_gen.lwp_close_guarded hC
 
 /-- Each call of `C₁` with a persistent `R` takes one step against `J`, which keeps `R`
 (`lwp_close_frame`). -/
@@ -147,7 +147,7 @@ example {R : IProp GF} [Persistent R] (hJ : J.Frames R)
     (hC : ∀ i E e Q, R ∗ C₁.spec (lwp.client s (C₁ ∪ J)) i E e Q ⊢
       lwp.stepAt s J (lwp.client s (C₁ ∪ J)) (i, E, e, Q)) :
     R ∗ lWP[C₁ ∪ J] e @ s; i; E {{ Φ }} ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
-  lwp.CallSpec.lwp_close_frame hJ hC
+  lwp.CallSpec_gen.lwp_close_frame hJ hC
 
 /-! ## Implemented specifications -/
 
@@ -219,7 +219,7 @@ theorem loop (K : Ectx) [Language.Context (fill (Expr := Expr) K)]
   iintro HI
   lwp_coind as IH generalizing %x
   iapply lwp_bind K
-  iapply lwp.CallSpec.lwp_call_triples (lwp.CallSpec.le_refl _) x
+  iapply lwp.CallSpec_gen.lwp_call_triples (lwp.CallSpec_gen.le_refl _) x
     Std.LawfulSet.empty_subset (hv x)
   isplitl [HI]
   · iapply hP $$ HI
