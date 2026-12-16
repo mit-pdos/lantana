@@ -234,7 +234,8 @@ section Guarantee
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
-theorem guar_clientRes : ⊢@{IProp GF} clientRes ⊨ₜ gClient := by
+theorem guar_clientRes :
+    ⊢@{IProp GF} clientRes ⊨ₜ gClient Flag.flagTrSpec Flag.tokenTrSpec := by
   unfold clientRes gClient
   exact IntoGuarAt.into_guar
 
@@ -280,7 +281,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rClient τ := by
   refine lwp_adequacy_temporal
-    (GF := ExGF) σ0 tp0 gClient rClient gClient_external_subset τ hbeh hfair
+    (GF := ExGF) σ0 tp0 (gClient _ _) rClient gClient_external_subset τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩

@@ -184,12 +184,12 @@ theorem pre :
     (threadExpr 0 [] hl(v(&writer) #()) : IProp GF) ⊢ threadExpr 1 [] hl(v(&reader) #()) -∗
       xLoc ↦ some v0 -∗ thActive 0 -∗ thKids 0 ∅ -∗ thCarriers 0 ∅ -∗ thActive 1 -∗
       thKids 1 ∅ -∗ thCarriers 1 ∅ -∗ Fair.count () 0 -∗
-      |={⊤}=>m ∃ μ₁ μ₂ : Measure, clientRes μ₁ μ₂ ∗
-        (clientRes μ₁ μ₂ -∗ |={⊤}=>m
+      |={⊤}=>m ∃ μ₁ μ₂ : Measure, clientRes Flag.spec μ₁ μ₂ ∗
+        (clientRes Flag.spec μ₁ μ₂ -∗ |={⊤}=>m
           lWP hl(v(&writer) #()) @ 0; ⊤ {{ lwp.liftTerm 0 clientPost }} ∗
           lWP hl(v(&reader) #()) @ 1; ⊤ {{ lwp.liftTerm 1 clientPost }}) := by
   obtain ⟨μ₁, hw⟩ := writer_spec (GF := GF)
-  obtain ⟨μ₂, hr⟩ := FlagClient.reader_spec (GF := GF)
+  obtain ⟨μ₂, hr⟩ := FlagClient.reader_spec (Flag.spec (GF := GF))
   iintro HT0 HT1 Hl HA0 HG0 HB0 HA1 HG1 HB1 Hc
   imod Flag.isFlag_init ⊤ xLoc (.thread 0) ∅ ∅ 0 μ₁ $$ [] Hl HG0 HB0 with
     ⟨%k, -, HG0, HB0, Hk, Fk, Htk, #Hflag⟩
@@ -281,7 +281,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hcoin : coin.strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rClient τ := by
-  refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 gClient rClient
+  refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 (gClient _ _) rClient
     FlagClient.gClient_external_subset τ hbeh hfair
     (FairChoices.hold_iff_strongFair.2 fun _ => hcoin) hpos hinit ?_
   intro _ _
@@ -302,7 +302,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   ihave Hc := (Fair.counts_const () 0).1 $$ Hc
   imod pre $$ HT0 HT1 Hl HA0 HG0 HB0 HA1 HG1 HB1 Hc with ⟨%μ₁, %μ₂, HP, Hwp⟩
   imodintro
-  iexists _, ⟨clientRes μ₁ μ₂, HasRank.fits⟩
+  iexists _, ⟨clientRes Flag.spec μ₁ μ₂, HasRank.fits⟩
   isplitr
   · iapply FlagClient.guar_clientRes
   iframe HP

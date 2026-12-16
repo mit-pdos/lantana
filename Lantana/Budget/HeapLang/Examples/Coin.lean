@@ -258,7 +258,7 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hcoin : coin.strongFair (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rClient τ := by
-  refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 gClient rClient
+  refine lwp_adequacy_temporal (GF := ExFairGF Unit) σ0 tp0 (gClient _ _) rClient
     FlagClient.gClient_external_subset τ hbeh hfair
     (FairChoices.hold_iff_strongFair.2 fun _ => hcoin) hpos hinit ?_
   intro _ _

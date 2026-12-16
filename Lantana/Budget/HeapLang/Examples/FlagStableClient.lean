@@ -232,8 +232,9 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx]
 
 /-- Inferred: the names are ghost existentials, the flag's predicates are unfolded. -/
-theorem guar_clientRes : ⊢@{IProp GF} clientRes ⊨ₜ gClient := by
-  unfold clientRes gClient
+theorem guar_clientRes : ⊢@{IProp GF} clientRes ⊨ₜ
+    FlagClient.gClient FlagStable.flagTrSpec FlagStable.tokenTrSpec := by
+  unfold clientRes FlagClient.gClient
   exact IntoGuarAt.into_guar
 
 end Guarantee
@@ -278,7 +279,7 @@ theorem flagClient_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBe
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
     rClient τ := by
   refine lwp_adequacy_temporal
-    (GF := ExGF) σ0 tp0 gClient rClient gClient_external_subset τ hbeh hfair
+    (GF := ExGF) σ0 tp0 (FlagClient.gClient _ _) rClient gClient_external_subset τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, Hl, -, HT⟩
