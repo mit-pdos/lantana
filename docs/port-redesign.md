@@ -221,8 +221,9 @@ or of a development.
 Two models. *The tower* (`Lantana/BaseLogic/Ranks/`): `WorldSig`, `IProp GF`, and `InvGS GF`,
 a stratified interpretation of the application labels, which gives the decoder. Storage is
 native: a `P` with `HasRank P r` is stored under the label of its own representation
-(`Stored.native : Stored P ⟨r, .inl (repr r P)⟩`, by `dec_native`), found by instance, so
-`inv N P` reads as before on this side, and it is the tower's `invP` (`inv_eq_invP`). *The flat
+(`Stored.native : Stored P ⟨r, NativeLabel.encode (repr r P)⟩`, by `ReadsNative.read_repr`),
+found by instance, so `inv N P` reads as before on this side, and it is the tower's `invP`
+(`inv_eq_invP`). *The flat
 model* (`Lantana/BaseLogic/Flat.lean`): the package's `Flat.FlatProp (GRes G) K`, a ghost
 resource and one registry, with any decoder. It has no rank; the closed theorem of the
 knowledge side is stated there.
@@ -455,7 +456,7 @@ A closed world is built from what depends on the program proof
 and a family `U` of labels with native labels and gives the registry over them;
 `WorldSig.closedWith G N` is the case of the names `N` of the stored claims beside the native
 labels, the same names at every rank (`WithNative`), and `WorldSig.closed G` the case of native
-labels only (`NoNames`), with the interpretation that reads them as their lift as its invariant
+labels only (`NativeOnly`), with the interpretation that reads them as their lift as its invariant
 state. A camera of `G` is found at the world by instance. The words of a world for its labels
 are `GF.LabelAt r`, `GF.Labels` and `GF.label r u` (`Lantana/BaseLogic/Ranks/Names.lean`); at a
 closed world with names a name is written as the element of `N` it is, and an interpretation of

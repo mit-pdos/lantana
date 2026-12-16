@@ -101,7 +101,7 @@ content of rank `r` is stored under its own native label
 
     instance Stored.native {P : IProp GF} {r : GF.I} [HasRank P r] :
         Stored P (⟨r, NativeLabel.encode (repr r P)⟩ : GF.Labels) :=
-      ⟨dec_native HasRank.fits⟩
+      ⟨ReadsNative.read_repr (D := G.interp) HasRank.fits⟩
 
 So in the tower `inv N P` needs `[HasRank P r]` and nothing else. It is the tower's `invP`
 (`inv_eq_invP`), and the handle has rank `Rank.succ r` (`HasRank.inv`); it does not fit at `r`
@@ -141,7 +141,7 @@ every raw predicate (`NativeLabel`); its invariant state reads a native label as
 (`ReadsNative`). `WorldSig.withLabels G U` (`Lantana/BaseLogic/Ranks/ClosedWorld.lean`) is the
 world of the cameras `G` whose labels are those of `U`, with the registry of invariants over them
 as its ghost state at the ranks. `WorldSig.closed G` is the closed world with native labels only
-(`NoNames`), with the interpretation `WorldSig.closed.invGS` that reads them as their lift;
+(`NativeOnly`), with the interpretation `WorldSig.closed.invGS` that reads them as their lift;
 `WorldSig.closedWith G N` is the closed world with the names `N` beside the native labels at
 every rank (`WithNative`), a name written as an element of `N` by coercion and an
 interpretation of the names extended to the labels by `WorldSig.closedWith.interp`. The labels
