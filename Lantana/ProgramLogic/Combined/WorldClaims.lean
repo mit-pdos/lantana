@@ -80,8 +80,8 @@ variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
   [TemporalInterpDec Expr State Event (IProp GF) GF.Labels]
 variable {C : Type _} {b : GF.I} (W : lwp.WorldClaims Expr Val GF C b)
 
-/-- The family is at the rank `b`. -/
-def atLevel : W.family.AtLevel b where
+/-- The decoder of the family floors bodies that fit above the rank `b`. -/
+def floorsAt : W.family.FloorsAt b where
   body := W.body
   dec_eq _ := rfl
   fits_body := W.fits_body
@@ -118,13 +118,13 @@ theorem Global.fits (hG : W.Global s J G) : FitsAll b G :=
 `b ≤ Rank.succ r` is read as its body. -/
 theorem Global.dec_label (hG : W.Global s J G) (hr : b ≤ Rank.succ r) :
     (W.dec G).dec (GF.label r u) = W.body G r u :=
-  W.atLevel.dec_of_fits hG.fits hr
+  W.floorsAt.dec_of_fits hG.fits hr
 
 /-- **The content of a label at what is known.** A label of rank `r` with `b ≤ Rank.succ r` is
 read as its body. -/
 theorem dec_label_known (hr : b ≤ Rank.succ r) :
     (W.dec (W.known s J)).dec (GF.label r u) = W.body (W.known s J) r u :=
-  W.atLevel.dec_knownAt hr
+  W.floorsAt.dec_knownAt hr
 
 variable (W) in
 /-- At what is known, the body of a label of rank `r` with `b ≤ Rank.succ r` is stored under the
