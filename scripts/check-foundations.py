@@ -26,7 +26,9 @@ has a module that uses stratification, and a directory Knowledge/ one that uses 
 
 Not checked by path:
 
-  * the aggregators (Lantana, and Lantana.L for a layer L), which import a whole layer;
+  * the aggregators (Lantana, and Lantana.L for a layer L), which import a layer but for its
+    parts of knowledge and combined: these have entries of their own (L.Knowledge,
+    L.Combined), so that a module of ranks may import Lantana.L;
   * the examples (a directory Examples/ of Lantana, and LantanaTest), which may use both
     foundations; the tests listed in FOUNDATIONS are checked against the foundation listed.
 
