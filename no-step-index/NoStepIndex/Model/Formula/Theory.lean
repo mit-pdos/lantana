@@ -97,18 +97,23 @@ theorem Theory.valid_mk (T : Theory L) (G : Know) (i : A.Slot) (a : Local (A.par
     T.valid G ⟨i, a⟩ = (T.rule i).valid (fun z => ⟨i, z⟩) G a :=
   rfl
 
-/-- The judgment `j` of a fragment in `A` is installed in the theory `T`: at the claim of a local
-claim, the validity of `T` is that of `j` with the injection of the fragment. -/
+/-- The judgment `j` of the fragment `F` is installed in the theory `T`: it is the judgment of
+the theory at the slot of `F`. -/
 class JudgmentIn (T : Theory L) [h : FragmentIn F A] (j : Judgment L F) : Prop where
-  /-- The validity at an injected claim is that of `j`. -/
-  agrees : ∀ G (a : Local F), T.valid G (Claim.inject a) = j.valid Claim.inject G a
+  /-- The judgment at the slot of the fragment is `j`. -/
+  agrees : cast (congrArg (Judgment L) h.atSlot) j = T.rule h.slot
 
 /-- The local dispatch law: the validity at the claim of a local claim is that of the judgment
-installed for its fragment. -/
+installed for its fragment, with the injection of the fragment. -/
 theorem Theory.valid_inject (T : Theory L) [h : FragmentIn F A] (j : Judgment L F)
-    [JudgmentIn T j] (G : Know) (a : Local F) :
-    T.valid G (Claim.inject a) = j.valid Claim.inject G a :=
-  JudgmentIn.agrees G a
+    [hj : JudgmentIn T j] (G : Know) (a : Local F) :
+    T.valid G (Claim.inject a) = j.valid Claim.inject G a := by
+  obtain ⟨i, hi⟩ := h
+  subst hi
+  obtain ⟨e⟩ := hj
+  simp only [cast_eq] at e
+  subst e
+  rfl
 
 /-! ## The rules of what is known -/
 

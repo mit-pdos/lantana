@@ -130,9 +130,9 @@ def toyTheory : Theory L where
     | .holds => holdsJudgment L
     | .fact => factJudgment L
 
-instance : JudgmentIn (toyTheory L) (holdsJudgment L) := ⟨fun _ _ => rfl⟩
+instance : JudgmentIn (toyTheory L) (holdsJudgment L) := ⟨rfl⟩
 
-instance : JudgmentIn (toyTheory L) (factJudgment L) := ⟨fun _ _ => rfl⟩
+instance : JudgmentIn (toyTheory L) (factJudgment L) := ⟨rfl⟩
 
 instance : (toyTheory L).Supported where
   slot
