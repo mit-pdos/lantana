@@ -427,35 +427,42 @@ meta def findSpatialHyp {u : Lean.Level} {prop bi e : Expr} (hyps : @Hyps u prop
     p ty.consumeMData
   return r.map fun (n, _, _, ty) => (n, ty.consumeMData)
 
-/-- The token `threadExpr i C e` of the thread `i` with the expression `e`. -/
+/-- The token `threadExpr i C e` of the thread `i` with the expression `e`: its name and its
+context `C`.  `eqI` compares the threads, by default up to reducible unfolding. -/
 meta def findToken (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
-    (i e : Expr) : MetaM Name := do
-  let some (n, _) ← findSpatialHyp hyps fun ty => do
+    (i e : Expr) (eqI : Expr → Expr → MetaM Bool := eqReducible) : MetaM (Name × Expr) := do
+  let some (n, ty) ← findSpatialHyp hyps fun ty => do
       let some #[i', _, e'] := lastArgs? ty ``threadExpr 3 | return false
-      eqReducible i' i <&&> eqReducible e' e
+      eqI i' i <&&> eqReducible e' e
     | throwError "{tac}: no hypothesis threadExpr {i} _{indentExpr e}\n(the token of the thread)"
-  return n
+  return (n, ty.getAppArgs[ty.getAppNumArgs - 2]!)
 
-/-- The bill `thCarriers i G` of the thread `i` (also written `Par.bill (.thread i) G`) and its
-fuel `Obl.fuels G n`. -/
-meta def findBillFuel (tac : String) {u : Lean.Level} {prop bi e₀ : Expr}
-    (hyps : @Hyps u prop bi e₀) (i : Expr) : MetaM (Name × Name) := do
-  let some (nG, tyG) ← findSpatialHyp hyps fun ty => do
+/-- The bill `thCarriers i G` of the thread `i` (also written `Par.bill (.thread i) G`): its name
+and `G`.  `eqI` compares the threads, by default up to reducible unfolding. -/
+meta def findBill (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
+    (i : Expr) (eqI : Expr → Expr → MetaM Bool := eqReducible) : MetaM (Name × Expr) := do
+  let some (n, ty) ← findSpatialHyp hyps fun ty => do
       let some #[i', _] := lastArgs? (← whnfR ty) ``Th.carriers 2 | return false
-      eqReducible i' i
+      eqI i' i
     | throwError "{tac}: no hypothesis thCarriers {i} _ (the bill of the thread)"
-  let G := (← whnfR tyG).getAppArgs.back!
-  let some (nF, _) ← findSpatialHyp hyps fun ty => do
-      let some #[G', _] := lastArgs? ty ``Obl.fuels 2 | return false
-      eqReducible G' G
-    | throwError "{tac}: no hypothesis Obl.fuels {G} _ (the fuel of the bill of the thread)"
-  return (nG, nF)
+  return (n, (← whnfR ty).getAppArgs.back!)
 
 /-- The names of the hypotheses of a step: the token, the bill and its fuel. -/
 structure StepHyps where
   token : Name
   bill : Name
   fuel : Name
+
+/-- The token of the thread `i` with the expression `e` in the goal `ig`, its bill
+`thCarriers i G` and the fuel `Obl.fuels G n` of the bill. -/
+meta def findStepHyps (tac : String) (ig : IrisGoal) (i e : Expr) : MetaM StepHyps := do
+  let (token, _) ← findToken tac ig.hyps i e
+  let (bill, G) ← findBill tac ig.hyps i
+  let some (fuel, _) ← findSpatialHyp ig.hyps fun ty => do
+      let some #[G', _] := lastArgs? ty ``Obl.fuels 2 | return false
+      eqReducible G' G
+    | throwError "{tac}: no hypothesis Obl.fuels {G} _ (the fuel of the bill of the thread)"
+  return { token, bill, fuel }
 
 /-- `e` is a value: `Exp.val v` (`Exp.ofVal v`) up to instance unfolding. -/
 meta def isValExp (e : Expr) : MetaM Bool :=
@@ -468,14 +475,15 @@ meta def needsEval (e : Expr) : Bool :=
     ``ECtxItem.fill, ``BEq.beq, ``not, ``Decidable.decide, ``HAdd.hAdd, ``HSub.hSub,
     ``HMul.hMul, ``Neg.neg].contains x.constName!).isSome
 
-/-- The pure condition `φ` of the one-step pure redex of `e` (`PureExecCtx φ 1 e e'`). -/
-meta def findPureRedex? (e : Expr) : MetaM (Option Expr) := do
+/-- The pure condition `φ` and the result `e'` of the one-step pure redex of `e`
+(`PureExecCtx φ 1 e e'`). -/
+meta def findPureRedex? (e : Expr) : MetaM (Option (Expr × Expr)) := do
   let φ ← mkFreshExprMVar (mkSort .zero)
   let n ← mkFreshExprMVar (mkConst ``Nat)
   let e' ← mkFreshExprMVar (mkConst ``Exp)
   let some _ ← synthInstance? (mkAppN (mkConst ``PureExecCtx) #[φ, n, e, e']) | return none
   unless (← whnfD (← instantiateMVars n)).rawNatLit? == some 1 do return none
-  return some (← instantiateMVars φ)
+  return some (← instantiateMVars φ, ← instantiateMVars e')
 
 /-- The pure condition `φ` is proved by `trivial` or `decide` (nothing is assigned). -/
 meta def provesPureCond (φ : Expr) : TacticM Bool := withMainContext do
@@ -490,76 +498,86 @@ meta def provesPureCond (φ : Expr) : TacticM Bool := withMainContext do
   saved.restore
   return ok
 
-/-- What a step finds in the main goal. -/
-inductive StepView where
+/-- What a step finds in the main goal; `H` holds the hypotheses that pay for a step. -/
+inductive StepView (H : Type) where
   /-- The goal is not an `lWP` of the proof mode. -/
   | notLwp
   /-- The expression is a value. -/
   | value
   /-- The expression `e` has no one-step pure redex. -/
   | noRedex (e : Expr)
-  /-- A pure step with the pure condition `φ`, and the hypotheses that pay for it. -/
-  | step (φ : Expr) (hyps : StepHyps)
+  /-- A pure step to `e'` with the pure condition `φ`, and the hypotheses that pay for it. -/
+  | step (φ e' : Expr) (hyps : H)
 
-/-- The view of the main goal; with `eval`, an expression without redex is computed with
-`lwp_expr_eval` first (once) if it has something to compute. -/
-meta partial def stepView (tac : String) (eval : Bool := true) : TacticM StepView :=
-    withMainContext do
+/-- The view of the main goal for the tactic `tac`; `find tac ig i e` finds the hypotheses that
+pay for a step of the thread `i` with the expression `e` in the goal `ig`.  With `eval`, an
+expression without redex is computed with `lwp_expr_eval` first (once) if it has something to
+compute. -/
+meta partial def stepView {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
+    (tac : String) (eval : Bool := true) : TacticM (StepView H) := withMainContext do
   let some (ig, i, e) ← lwpGoal? (← getMainTarget) | return .notLwp
   if ← isValExp e then return .value
   match ← findPureRedex? e with
-  | some φ =>
-    let token ← findToken tac ig.hyps i e
-    let (bill, fuel) ← findBillFuel tac ig.hyps i
-    return .step φ { token, bill, fuel }
+  | some (φ, e') => return .step φ e' (← find tac ig i e)
   | none =>
     if eval && needsEval e then
       let done ← try
           evalTactic (← `(tactic| lwp_expr_eval))
           pure true
         catch _ => pure false
-      if done then return ← stepView tac (eval := false)
+      if done then return ← stepView find tac (eval := false)
     return .noRedex e
 
+/-- The reason why the view `v` is not a step, as an error of the tactic `tac`. -/
+meta def throwNoStep {α H : Type} (tac : String) : StepView H → TacticM α
+  | .notLwp => throwError "{tac}: the goal is not an lWP of the proof mode"
+  | .value => throwError "{tac}: the expression is a value"
+  | .noRedex e => throwError "{tac}: no one-step pure redex in{indentExpr e}"
+  | .step φ _ _ => throwError "{tac}: the pure condition{indentExpr φ}\nis not proved by trivial \
+      or decide"
+
+/-- One pure step, as the tactic `tac`: `find` gives its hypotheses as in `stepView`, and
+`run tac e' h` takes the step to `e'` with them.  The step tactics of HeapLang and of its gas
+(`Lantana/Budget/HeapLang/ProofMode.lean`) are two instances. -/
+meta def evalStep {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
+    (run : String → Expr → H → TacticM Unit) (tac : String) : TacticM Unit := do
+  match ← stepView find tac with
+  | .step _ e' h => run tac e' h
+  | v => throwNoStep tac v
+
+/-- The steps of `evalPures`, at most `bound`; the number of steps taken. -/
+meta partial def puresLoop {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
+    (run : String → Expr → H → TacticM Unit) (tac : String) (bound : Nat) (taken : Nat := 0) :
+    TacticM Nat := do
+  if taken ≥ bound then return taken
+  let .step φ e' h ← stepView find tac | return taken
+  unless ← provesPureCond φ do return taken
+  run tac e' h
+  if let some (_, _, e) ← withMainContext do lwpGoal? (← getMainTarget) then
+    if needsEval e then
+      try evalTactic (← `(tactic| lwp_expr_eval)) catch _ => pure ()
+  puresLoop find run tac bound (taken + 1)
+
+/-- The steps of `evalStep` repeated, with `lwp_expr_eval` between them, until the expression is
+a value, has no one-step pure redex, or has one whose pure condition `trivial` and `decide` do
+not prove; it fails if no step is taken. -/
+meta def evalPures {H : Type} (find : String → IrisGoal → Expr → Expr → MetaM H)
+    (run : String → Expr → H → TacticM Unit) (tac : String) : TacticM Unit := do
+  if (← puresLoop find run tac 10000) == 0 then throwNoStep tac (← stepView find tac)
+
 /-- The named `lwp_step` with the hypotheses `h`, raising the errors of its elaboration. -/
-meta def runStep (tac : String) (h : StepHyps) : TacticM Unit := do
+meta def runStep (tac : String) (_ : Expr) (h : StepHyps) : TacticM Unit := do
   let (H, HG, HF) := (mkIdent h.token, mkIdent h.bill, mkIdent h.fuel)
   let stx ← `(tactic| lwp_step $H $HG $HF)
   try Term.withoutErrToSorry <| evalTactic stx
   catch ex => throwError "{tac}: the step with {H} {HG} {HF} fails (is there fuel left in \
     {HF}?):{indentD ex.toMessageData}"
 
-/-- The reason why the view `v` is not a step, as an error of the tactic `tac`. -/
-meta def throwNoStep {α} (tac : String) : StepView → TacticM α
-  | .notLwp => throwError "{tac}: the goal is not an lWP of the proof mode"
-  | .value => throwError "{tac}: the expression is a value"
-  | .noRedex e => throwError "{tac}: no one-step pure redex in{indentExpr e}"
-  | .step φ _ => throwError "{tac}: the pure condition{indentExpr φ}\nis not proved by trivial \
-      or decide"
-
-/-- `lwp_step` with the hypotheses found. -/
-meta def evalLwpStepAuto : TacticM Unit := do
-  match ← stepView "lwp_step" with
-  | .step _ h => runStep "lwp_step" h
-  | v => throwNoStep "lwp_step" v
-
-/-- The steps of `lwp_pures`, at most `bound`; the number of steps taken. -/
-meta partial def lwpPuresLoop (bound : Nat) (taken : Nat := 0) : TacticM Nat := do
-  if taken ≥ bound then return taken
-  let .step φ h ← stepView "lwp_pures" | return taken
-  unless ← provesPureCond φ do return taken
-  runStep "lwp_pures" h
-  if let some (_, _, e) ← withMainContext do lwpGoal? (← getMainTarget) then
-    if needsEval e then
-      try evalTactic (← `(tactic| lwp_expr_eval)) catch _ => pure ()
-  lwpPuresLoop bound (taken + 1)
-
 /-- The token of the goal's thread and expression. -/
 meta def findGoalToken (tac : String) : TacticM (TSyntax `ident) := withMainContext do
   let some (ig, i, e) ← lwpGoal? (← getMainTarget)
     | throwError "{tac}: the goal is not an lWP of the proof mode"
-  return mkIdent (← findToken tac ig.hyps i e)
-
+  return mkIdent (← findToken tac ig.hyps i e).1
 
 /-- `lwp_step`: `lwp_step H HG HF` with the token `H : threadExpr i C e` of the goal's thread and
 expression, the bill `HG : thCarriers i G` and its fuel `HF : Obl.fuels G n` found in the
@@ -568,7 +586,7 @@ context.  It fails on a value and on an expression without a one-step pure redex
 syntax (name := lwpStepAuto) "lwp_step" : tactic
 
 elab_rules : tactic
-  | `(tactic| lwp_step) => evalLwpStepAuto
+  | `(tactic| lwp_step) => evalStep findStepHyps runStep "lwp_step"
 
 /-- `lwp_pure`: `lwp_pure H` with the token `H` of the goal's thread and expression. -/
 syntax (name := lwpPureAuto) "lwp_pure" : tactic
@@ -592,8 +610,7 @@ not prove; it fails if no step is taken. -/
 syntax (name := lwpPures) "lwp_pures" : tactic
 
 elab_rules : tactic
-  | `(tactic| lwp_pures) => do
-    if (← lwpPuresLoop 10000) == 0 then throwNoStep "lwp_pures" (← stepView "lwp_pures")
+  | `(tactic| lwp_pures) => evalPures findStepHyps runStep "lwp_pures"
 
 end AutoStep
 

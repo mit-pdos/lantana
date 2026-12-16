@@ -177,25 +177,16 @@ meta partial def findGasCover? {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @H
     return some (.diff K c)
   | _ => return none
 
-/-- The token `threadExpr i C e` of the thread `i` with the expression `e`, the bill
-`thCarriers i G` and the gases that pay it. -/
-meta def findGasHyps (tac : String) {u : Lean.Level} {prop bi e₀ : Expr} (hyps : @Hyps u prop bi e₀)
-    (i e : Expr) : MetaM GasHyps := do
-  let some (token, tyT) ← findSpatialHyp hyps fun ty => do
-      let some #[i', _, e'] := lastArgs? ty ``threadExpr 3 | return false
-      eqThread i' i <&&> eqReducible e' e
-    | throwError "{tac}: no hypothesis threadExpr {i} _{indentExpr e}\n(the token of the thread)"
-  let C := tyT.getAppArgs[tyT.getAppNumArgs - 2]!
-  let some (bill, tyG) ← findSpatialHyp hyps fun ty => do
-      let some #[i', _] := lastArgs? (← whnfR ty) ``Th.carriers 2 | return false
-      eqThread i' i
-    | throwError "{tac}: no hypothesis thCarriers {i} _ (the bill of the thread)"
-  let G := (← whnfR tyG).getAppArgs.back!
-  let some cover ← findGasCover? hyps G
+/-- The token `threadExpr i C e` of the thread `i` with the expression `e` in the goal `ig`, the
+bill `thCarriers i G` and the gases that pay it. -/
+meta def findGasHyps (tac : String) (ig : IrisGoal) (i e : Expr) : MetaM GasHyps := do
+  let (token, ctx) ← findToken tac ig.hyps i e eqThread
+  let (bill, G) ← findBill tac ig.hyps i eqThread
+  let some cover ← findGasCover? ig.hyps G
     | throwError "{tac}: no gas of the bill{indentExpr G}\nof the thread: a hypothesis \
         Budget.gas G _ _ _ for it, one for each part of an insertion or a union, or those of S \
         for S.erase k or S \\ K"
-  return { token, bill, cover, ctx := C }
+  return { token, bill, cover, ctx }
 
 /-- A size above the code `code` as a measure, and a proof that it is below `bound`, which is `ℵ`
 or a natural number.  The size is that of `code`, which is about to lose a node, or with
@@ -228,50 +219,12 @@ meta def sizeBelow (tac : String) (code bound : Expr) (after : Bool := false) :
     if large then return (μ', ← `(Measure.natCast_lt_large _))
     return (μ', ← `(Measure.natCast_lt_natCast $unknown))
 
-/-- The pure condition `φ` and the result `e'` of the one-step pure redex of `e`
-(`PureExecCtx φ 1 e e'`). -/
-meta def findPureStep? (e : Expr) : MetaM (Option (Expr × Expr)) := do
-  let φ ← mkFreshExprMVar (mkSort .zero)
-  let n ← mkFreshExprMVar (mkConst ``Nat)
-  let e' ← mkFreshExprMVar (mkConst ``Exp)
-  let some _ ← synthInstance? (mkAppN (mkConst ``PureExecCtx) #[φ, n, e, e']) | return none
-  unless (← whnfD (← instantiateMVars n)).rawNatLit? == some 1 do return none
-  return some (← instantiateMVars φ, ← instantiateMVars e')
-
-/-- What a step finds in the main goal. -/
-inductive GasView where
-  /-- The goal is not an `lWP` of the proof mode. -/
-  | notLwp
-  /-- The expression is a value. -/
-  | value
-  /-- The expression `e` has no one-step pure redex. -/
-  | noRedex (e : Expr)
-  /-- A pure step to `e'` with the pure condition `φ`, and the hypotheses that pay for it. -/
-  | step (φ e' : Expr) (hyps : GasHyps)
-
-/-- The view of the main goal; with `eval`, an expression without redex is computed with
-`lwp_expr_eval` first (once) if it has something to compute. -/
-meta partial def gasView (tac : String) (eval : Bool := true) : TacticM GasView :=
-    withMainContext do
-  let some (ig, i, e) ← lwpGoal? (← getMainTarget) | return .notLwp
-  if ← isValExp e then return .value
-  match ← findPureStep? e with
-  | some (φ, e') => return .step φ e' (← findGasHyps tac ig.hyps i e)
-  | none =>
-    if eval && needsEval e then
-      let done ← try
-          evalTactic (← `(tactic| lwp_expr_eval))
-          pure true
-        catch _ => pure false
-      if done then return ← gasView tac (eval := false)
-    return .noRedex e
-
 /-- The hypotheses of the thread of the main goal, which is an `lWP`, and the code of the
 thread. -/
 meta def gasHypsOfGoal (tac : String) : TacticM (GasHyps × Expr) := withMainContext do
   let some (ig, i, e) ← lwpGoal? (← getMainTarget)
     | throwError "{tac}: the goal is not an lWP of the proof mode"
-  let h ← findGasHyps tac ig.hyps i e
+  let h ← findGasHyps tac ig i e
   return (h, ← localCode h.ctx e)
 
 /-- What a tactic does with the gases of a cover: `take p μ' μ hlt H` is the tactic that takes `H`
@@ -368,25 +321,6 @@ meta def runGasStep (tac : String) (e' : Expr) (h : GasHyps) : TacticM Unit := w
     try Term.withoutErrToSorry <| evalTactic stx
     catch ex => throwError "{tac}: the step with {H} {HG} fails:{indentD ex.toMessageData}"
 
-/-- The reason why the view `v` is not a step, as an error of the tactic `tac`. -/
-meta def throwNoGasStep {α} (tac : String) : GasView → TacticM α
-  | .notLwp => throwError "{tac}: the goal is not an lWP of the proof mode"
-  | .value => throwError "{tac}: the expression is a value"
-  | .noRedex e => throwError "{tac}: no one-step pure redex in{indentExpr e}"
-  | .step φ _ _ => throwError "{tac}: the pure condition{indentExpr φ}\nis not proved by \
-      trivial or decide"
-
-/-- The steps of `gas_pures`, at most `bound`; the number of steps taken. -/
-meta partial def gasPuresLoop (bound : Nat) (taken : Nat := 0) : TacticM Nat := do
-  if taken ≥ bound then return taken
-  let .step φ e' h ← gasView "gas_pures" | return taken
-  unless ← provesPureCond φ do return taken
-  runGasStep "gas_pures" e' h
-  if let some (_, _, e) ← withMainContext do lwpGoal? (← getMainTarget) then
-    if needsEval e then
-      try evalTactic (← `(tactic| lwp_expr_eval)) catch _ => pure ()
-  gasPuresLoop bound (taken + 1)
-
 /-- `gas_step`: one pure step, observing no witness, of the redex of the goal
 `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}`, paid by the gas `Budget.gas G L d μ` of the bill
 `thCarriers i G` of the thread, by one gas for each part of an insertion or a union, or by the
@@ -395,10 +329,7 @@ has to be below `μ`, and becomes the size of the gas; the goal becomes `lWP[J]�
 syntax (name := gasStep) "gas_step" : tactic
 
 elab_rules : tactic
-  | `(tactic| gas_step) => do
-    match ← gasView "gas_step" with
-    | .step _ e' h => runGasStep "gas_step" e' h
-    | v => throwNoGasStep "gas_step" v
+  | `(tactic| gas_step) => evalStep findGasHyps runGasStep "gas_step"
 
 /-- `gas_pures`: `gas_step` repeated, with `lwp_expr_eval` between steps, until the expression is
 a value, has no one-step pure redex, or has one whose pure condition `trivial` and `decide` do
@@ -406,8 +337,7 @@ not prove; it fails if no step is taken. -/
 syntax (name := gasPures) "gas_pures" : tactic
 
 elab_rules : tactic
-  | `(tactic| gas_pures) => do
-    if (← gasPuresLoop 10000) == 0 then throwNoGasStep "gas_pures" (← gasView "gas_pures")
+  | `(tactic| gas_pures) => evalPures findGasHyps runGasStep "gas_pures"
 
 /-- `gas_fuel HF`: the gases of the thread of the goal give `HF : Obl.fuels G 1`, the fuel of one
 step, for a step rule that is applied by hand.  The size of the thread's code has to be below
