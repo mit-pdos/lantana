@@ -384,9 +384,9 @@ them.  `J.spec W i E e Q` says that thread `i` calls `e` at the mask `E`, that t
 of the call holds, and that the thread continues at the returned values with `Q`; the family `W`
 gives the weakest preconditions that the call mentions, its callbacks.  Four laws make the step
 of `lWP` compatible with its closure at every `J` (§2): `mono` in `W`, `wand` on the
-continuation, `not_value` (a call is not a value) and `mask_mono`.  Specifications are ordered by
-inclusion (`≤`), with the specification of no call `∅` and the union `∪`, and
-`lwp.CallSpec_gen.Sub C J` finds `C ≤ J` by instance search in a tree of unions.  Two
+continuation, `not_value` (a call is not a value) and `mask_mono`.  `C ≤ J` says that every call
+of `C` is one of `J`, with the specification of no call `∅` and the union `∪`; the class
+`lwp.CallSpec_gen.Sub C J` gives `C ≤ J` by instance search in a tree of unions.  Two
 constructions build them:
 
 - `triples pre call M post` has one triple for each index `a`: thread `i` calls `call a` at a
