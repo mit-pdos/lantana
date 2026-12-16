@@ -546,7 +546,7 @@ theorem putSpec_call (ql : Val) (ℓ : Layer) {J : lwp.CallSpec Exp Val GF}
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K \ B) }}} := by
   iintro %Φ !> ⟨HT, HKi, HG, HF, HK, %hBK, HFB, Htask⟩ HΦ
-  iapply lwp.CallSpec_gen.lwp_call_triples hJ.le (G, p, K, B, f, a, C) Std.LawfulSet.subset_refl rfl
+  iapply lwp.CallSpec.lwp_call_triples hJ.le (G, p, K, B, f, a, C) Std.LawfulSet.subset_refl rfl
   isplitl [HT HKi HG HF HK HFB Htask]
   · dsimp only
     iframe
