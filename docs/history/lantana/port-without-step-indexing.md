@@ -1044,7 +1044,7 @@ recommendation.
     `HasRank.floor`);
   - `Lantana/BaseLogic/GhostMapP.lean` and `Lantana/BaseLogic/MonoListP.lean` duplicate the
     ghost libraries of `Lantana/BaseLogic/Ghost/Lib/` in other universes.
-- Outside the build: the prototypes under `scripts/fuel-study/` were written against the
+- Outside the build: the prototypes under `docs/history/lantana/fuel-study/` were written against the
   step-indexed library. `docs/history/lantana/performance.md` is a measurement of the step-indexed development
   and was not redone.
 

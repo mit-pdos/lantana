@@ -26,6 +26,9 @@ those of the first and the last commit of each file.
   by `docs/budget.md`.
 - `fuel-clocks.md`: study note, 2026-12-03 to 12-10: one unit per call, with depths, gas and
   clocks, on prototypes over the library at `e82e6da`. Superseded by `docs/budget.md`.
+- `fuel-study/`: the experiments and prototypes of the two study notes, with the output of the
+  run that `fuel-modularity.md` quotes (`results-2026-12-03.txt`). They were written against the
+  step-indexed library of those commits.
 - `budget-questions.md`: the 27 questions on the budget framework that were open with the owner,
   2026-12-05 to 12-13, each with what the work did meanwhile. Superseded by `docs/budget.md`.
 - `budget-machcsl.md`: each budgeted rule of ToyMach with the declaration of MachCSL (the `toy/`

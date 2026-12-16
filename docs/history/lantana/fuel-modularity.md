@@ -228,7 +228,7 @@ unknown callees stay as they are.
 In xv6 this is the existing interface with a parameter. A proof takes
 `{μp μh} (PU : PUSHOFF μp) (HO : HOLDING μh)` and concludes `ACQUIRE (acquireFuel μp μh)`, and the
 link file ties the measures. For the experiment a 30-line command produced the named forms from
-the existing theorems (`scripts/fuel-study/Seal.lean`).
+the existing theorems (`docs/history/lantana/fuel-study/Seal.lean`).
 
 ### B. Give each function one public measure
 
@@ -354,7 +354,7 @@ HeapLang has no such rank, because substitution makes terms grow. Its proofs kee
 
 A proof could leave its measure as a metavariable and let each step instantiate it. The Iris proof
 mode refuses such a goal: "istart does not support creating mvars"
-(`scripts/fuel-study/proto/Inferred.lean`). The scheme would need a change in Iris-Lean first.
+(`docs/history/lantana/fuel-study/proto/Inferred.lean`). The scheme would need a change in Iris-Lean first.
 
 ## What I would do
 
@@ -400,7 +400,7 @@ The times were taken on a shared machine. Repeated runs differ by a few percent.
 After `lake build` at commit `db43651`, from the repository root:
 
 ```
-scripts/fuel-study/all.sh
+docs/history/lantana/fuel-study/all.sh
 ```
 
 It prints every time quoted here and compiles the prototypes, in about ten minutes on one core.

@@ -186,7 +186,7 @@ to question 11.
 
 Answered on 2026-12-05: yes. The owner asked for ToyMach's results to be ported under
 `Lantana/Budget/ToyMach/`, in a session of its own; `scripts/check-imports.sh` already expects
-the directory. The machine rules of the study, `scripts/fuel-study/proto/BudgetMach.lean`, are
+the directory. The machine rules of the study, `docs/history/lantana/fuel-study/proto/BudgetMach.lean`, are
 written against the wait levels of the prototype, so they serve as ideas and not as code.
 
 Done: the port is `Lantana/Budget/ToyMach/` (`docs/budget.md`, §10).

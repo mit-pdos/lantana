@@ -138,7 +138,7 @@ emit events and fairness assumptions that a language declares. Its themes:
 The branch asks how a specification should state its fuel, and builds the answer:
 
 - A study with measurements and prototypes: `docs/history/lantana/fuel-modularity.md`, `docs/history/lantana/fuel-clocks.md` and
-  `scripts/fuel-study/` (sections 19 and 20).
+  `docs/history/lantana/fuel-study/` (sections 19 and 20).
 - The budget core: a specification asks one unit of a depth at a layer, and names no measure
   (section 14).
 - The HeapLang part and the ports of twenty examples (section 15).
@@ -1012,7 +1012,7 @@ The foundation of each test is the one that `scripts/check-foundations.py --list
 
 ## 19. Scripts
 
-`scripts/naming/` is the naming lint and the rename tools of `docs/naming.md`. `scripts/fuel-study/`
+`scripts/naming/` is the naming lint and the rename tools of `docs/naming.md`. `docs/history/lantana/fuel-study/`
 holds the experiments and the prototypes behind the two study notes. It is not part of the build,
 and `Lantana/Budget` supersedes its prototypes. The checks also cover the library `NoStepIndex`,
 which the ranges did not change: `check-imports.sh` makes it the first layer and `audit.sh` scans
@@ -1048,34 +1048,34 @@ their `README.md`.
 
 | File | `machine` | `fuel-study` | `cleanup` | Remark |
 |---|---|---|---|---|
-| `scripts/fuel-study/README.md` |  | new +37 |  | What the files are and how to run them. Read this one. |
-| `scripts/fuel-study/.gitignore` |  | new +1 |  | Ignores the directory's build output. |
-| `scripts/fuel-study/env.sh` |  | new +10 |  | Points `lean` at the built library and at the two helper modules. |
-| `scripts/fuel-study/Seal.lean` |  | new +41 |  | The command `seal_spec T as N`, which turns a spec `∃ μ, B μ` into an irreducible constant with its two lemmas. |
-| `scripts/fuel-study/Sealed.lean` |  | new +53 |  | The sealed forms of the specs of the flag, the handoff and the stable flag, for the measurements. |
-| `scripts/fuel-study/run.py` |  | new +27 |  | The least CPU time of `lean --profile` on a file over several runs. |
-| `scripts/fuel-study/gen_client.py` |  | new +129 |  | Writes `HandoffClient.main_spec` with K more callee specs in its context, in a chosen form. |
-| `scripts/fuel-study/gen_tactic.py` |  | new +83 |  | Writes N calls of one closing tactic under K callee specs in the context. |
-| `scripts/fuel-study/all.sh` |  | new +41 |  | Runs every measurement and checks the first three prototypes; about ten minutes. |
-| `scripts/fuel-study/summarize.py` |  | new +29 |  | Turns the output of `all.sh` into the two tables of `docs/history/lantana/fuel-modularity.md`. |
-| `scripts/fuel-study/results-2026-12-03.txt` |  | new +114 |  | The recorded output of `all.sh`. |
-| `scripts/fuel-study/proto.sh` |  | new +10 |  | Compiles the named prototypes in order. |
-| `scripts/fuel-study/budget.sh` |  | new +12 |  | Compiles the `Budget` prototypes and prints the axioms they depend on. |
-| `scripts/fuel-study/proto/Classes.lean` |  | new +126 |  | Scheme: a spec asks for a unit of a class, and the body's count stays inside the proof. |
-| `scripts/fuel-study/proto/ClassClient.lean` |  | new +94 | +3 −3 | The class scheme on the caller's side: `writer` calls `Flag.set` with no spec hypothesis and no measure of the callee. |
-| `scripts/fuel-study/proto/ClassLock.lean` |  | new +38 |  | The class scheme for a function that waits: the ticket lock's `acquire`. |
-| `scripts/fuel-study/proto/Inferred.lean` |  | new +71 |  | Scheme: the measure of a spec is found by unification. |
-| `scripts/fuel-study/proto/Axioms.lean` |  | new +13 |  | The axioms that the theorems of the first prototypes depend on. |
-| `scripts/fuel-study/proto/Budget.lean` |  | new +584 |  | The prototype of the unit: one unit pays code, calls, loops and waits. `Lantana/Budget/Core` supersedes it. |
-| `scripts/fuel-study/proto/BudgetFlag.lean` |  | new +519 | +8 −8 | The flag and its client against the prototype: no proof opens a callee's spec or counts steps. |
-| `scripts/fuel-study/proto/BudgetLoop.lean` |  | new +76 |  | A loop against the prototype: each step down the variant pays one pass. |
-| `scripts/fuel-study/proto/BudgetObl.lean` |  | new +106 |  | A function that gets a new obligation while it runs; the gas takes its unit in. |
-| `scripts/fuel-study/proto/BudgetTree.lean` |  | new +112 |  | A branching recursion whose variant is in its depth; `grow` has a depth above `ℵ`. |
-| `scripts/fuel-study/proto/BudgetApply.lean` |  | new +62 |  | A function that calls a function it is given, whose depth is a parameter of the spec. |
-| `scripts/fuel-study/proto/BudgetMach.lean` |  | new +100 |  | The toy machine against the prototype: one rule pays every jump. `Lantana/Budget/ToyMach/Rules.lean` supersedes it. |
-| `scripts/fuel-study/proto/GasFail.lean` |  | new +78 |  | What the gas refuses, with the message checked. |
-| `scripts/fuel-study/proto/SizeBench.lean` |  | new +42 |  | What the size check costs, for functions of the examples and for synthetic bodies. |
-| `scripts/fuel-study/proto/BudgetAxioms.lean` |  | new +48 |  | The axioms that the `Budget` prototypes depend on. |
+| `docs/history/lantana/fuel-study/README.md` |  | new +37 |  | What the files are and how to run them. Read this one. |
+| `docs/history/lantana/fuel-study/.gitignore` |  | new +1 |  | Ignores the directory's build output. |
+| `docs/history/lantana/fuel-study/env.sh` |  | new +10 |  | Points `lean` at the built library and at the two helper modules. |
+| `docs/history/lantana/fuel-study/Seal.lean` |  | new +41 |  | The command `seal_spec T as N`, which turns a spec `∃ μ, B μ` into an irreducible constant with its two lemmas. |
+| `docs/history/lantana/fuel-study/Sealed.lean` |  | new +53 |  | The sealed forms of the specs of the flag, the handoff and the stable flag, for the measurements. |
+| `docs/history/lantana/fuel-study/run.py` |  | new +27 |  | The least CPU time of `lean --profile` on a file over several runs. |
+| `docs/history/lantana/fuel-study/gen_client.py` |  | new +129 |  | Writes `HandoffClient.main_spec` with K more callee specs in its context, in a chosen form. |
+| `docs/history/lantana/fuel-study/gen_tactic.py` |  | new +83 |  | Writes N calls of one closing tactic under K callee specs in the context. |
+| `docs/history/lantana/fuel-study/all.sh` |  | new +41 |  | Runs every measurement and checks the first three prototypes; about ten minutes. |
+| `docs/history/lantana/fuel-study/summarize.py` |  | new +29 |  | Turns the output of `all.sh` into the two tables of `docs/history/lantana/fuel-modularity.md`. |
+| `docs/history/lantana/fuel-study/results-2026-12-03.txt` |  | new +114 |  | The recorded output of `all.sh`. |
+| `docs/history/lantana/fuel-study/proto.sh` |  | new +10 |  | Compiles the named prototypes in order. |
+| `docs/history/lantana/fuel-study/budget.sh` |  | new +12 |  | Compiles the `Budget` prototypes and prints the axioms they depend on. |
+| `docs/history/lantana/fuel-study/proto/Classes.lean` |  | new +126 |  | Scheme: a spec asks for a unit of a class, and the body's count stays inside the proof. |
+| `docs/history/lantana/fuel-study/proto/ClassClient.lean` |  | new +94 | +3 −3 | The class scheme on the caller's side: `writer` calls `Flag.set` with no spec hypothesis and no measure of the callee. |
+| `docs/history/lantana/fuel-study/proto/ClassLock.lean` |  | new +38 |  | The class scheme for a function that waits: the ticket lock's `acquire`. |
+| `docs/history/lantana/fuel-study/proto/Inferred.lean` |  | new +71 |  | Scheme: the measure of a spec is found by unification. |
+| `docs/history/lantana/fuel-study/proto/Axioms.lean` |  | new +13 |  | The axioms that the theorems of the first prototypes depend on. |
+| `docs/history/lantana/fuel-study/proto/Budget.lean` |  | new +584 |  | The prototype of the unit: one unit pays code, calls, loops and waits. `Lantana/Budget/Core` supersedes it. |
+| `docs/history/lantana/fuel-study/proto/BudgetFlag.lean` |  | new +519 | +8 −8 | The flag and its client against the prototype: no proof opens a callee's spec or counts steps. |
+| `docs/history/lantana/fuel-study/proto/BudgetLoop.lean` |  | new +76 |  | A loop against the prototype: each step down the variant pays one pass. |
+| `docs/history/lantana/fuel-study/proto/BudgetObl.lean` |  | new +106 |  | A function that gets a new obligation while it runs; the gas takes its unit in. |
+| `docs/history/lantana/fuel-study/proto/BudgetTree.lean` |  | new +112 |  | A branching recursion whose variant is in its depth; `grow` has a depth above `ℵ`. |
+| `docs/history/lantana/fuel-study/proto/BudgetApply.lean` |  | new +62 |  | A function that calls a function it is given, whose depth is a parameter of the spec. |
+| `docs/history/lantana/fuel-study/proto/BudgetMach.lean` |  | new +100 |  | The toy machine against the prototype: one rule pays every jump. `Lantana/Budget/ToyMach/Rules.lean` supersedes it. |
+| `docs/history/lantana/fuel-study/proto/GasFail.lean` |  | new +78 |  | What the gas refuses, with the message checked. |
+| `docs/history/lantana/fuel-study/proto/SizeBench.lean` |  | new +42 |  | What the size check costs, for functions of the examples and for synthetic bodies. |
+| `docs/history/lantana/fuel-study/proto/BudgetAxioms.lean` |  | new +48 |  | The axioms that the `Budget` prototypes depend on. |
 
 ## 20. Documents
 
@@ -1112,7 +1112,7 @@ the port, `docs/history/lantana/port-without-step-indexing.md` (the port and its
 | `docs/paper-correspondence.md` | +52 −47 |  |  | The Lean name of each item of the paper, with the new names and paths. |
 | `docs/history/lantana/iris-lean-proposal.md` | +26 −11 |  |  | The names and paths follow the tree, and one item is new: §7, the composition instances of evaluation contexts. |
 | `docs/history/lantana/performance.md` | +9 −7 |  | +1 −1 | The names of modules follow the tree. The measurements are those of 2026-10-16. |
-| `docs/history/lantana/fuel-modularity.md` |  | new +407 |  | Study note of 2026-12-03: what spec hypotheses cost in the context of a proof, and four ways to state the fuel of a spec. The measurements are in `scripts/fuel-study/`. |
+| `docs/history/lantana/fuel-modularity.md` |  | new +407 |  | Study note of 2026-12-03: what spec hypotheses cost in the context of a proof, and four ways to state the fuel of a spec. The measurements are in `docs/history/lantana/fuel-study/`. |
 | `docs/history/lantana/fuel-clocks.md` |  | new +754 | +6 −5 | Study note: one unit per call, with depths, gas and clocks, on the prototypes. `budget.md` describes what was built from it. |
 | `docs/budget.md` |  | new +741 | +32 −30 | The reference of the budget framework and the porting guide: units, depths, costs, funds, gas, the HeapLang part, the twenty ports, and ToyMach (§10). |
 | `docs/history/lantana/budget-questions.md` |  | new +441 | +43 −32 | The 27 questions on the framework, open with the owner unless marked answered, each with what the work does in the meantime. Read it after `budget.md`. The cleanup extends questions 16 (rules that nothing uses) and 27 (proofs that are copies). |

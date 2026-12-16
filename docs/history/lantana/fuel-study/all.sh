@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Run from the repository root after `lake build`:  scripts/fuel-study/all.sh
-# Prints the timings quoted in docs/fuel-modularity.md and checks the three prototypes.
+# Run from the repository root after `lake build`:  docs/history/lantana/fuel-study/all.sh
+# Prints the timings quoted in docs/history/lantana/fuel-modularity.md and checks the three prototypes.
 # About ten minutes on one core.
 set -u
-. scripts/fuel-study/env.sh
-S=scripts/fuel-study
+. docs/history/lantana/fuel-study/env.sh
+S=docs/history/lantana/fuel-study
 B=$S/build
 
 echo "== A client proof with K more specs in its context (CPU seconds, import included)"

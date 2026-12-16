@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """run.py FILE.lean [REPS] -- the least user+system CPU time of `lean --profile FILE.lean` over
 REPS runs (default 2), the number of errors, and the cumulative times of the profile categories
-that matter here.  Needs `. scripts/fuel-study/env.sh`."""
+that matter here.  Needs `. docs/history/lantana/fuel-study/env.sh`."""
 import os, re, resource, subprocess, sys
 f = sys.argv[1]
 reps = int(sys.argv[2]) if len(sys.argv) > 2 else 2

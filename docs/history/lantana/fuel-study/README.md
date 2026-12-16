@@ -1,8 +1,8 @@
 # The fuel study's experiments
 
-These files back `docs/fuel-modularity.md`. They are not part of the library's build.
+These files back `docs/history/lantana/fuel-modularity.md`. They are not part of the library's build.
 
-After `lake build`, `scripts/fuel-study/all.sh` runs everything from the repository root and
+After `lake build`, `docs/history/lantana/fuel-study/all.sh` runs everything from the repository root and
 prints the times. `summarize.py` turns that output into the two tables of the note.
 `results-2026-12-03.txt` is the output of the run the note quotes.
 
@@ -20,7 +20,7 @@ prints the times. `summarize.py` turns that output into the two tables of the no
 | `proto/Inferred.lean` | a measure left as a metavariable, which the proof mode refuses |
 | `proto/Axioms.lean` | prints the axioms the prototype theorems depend on |
 
-`docs/fuel-clocks.md` has its own prototypes. After `lake build`, `scripts/fuel-study/budget.sh`
+`docs/history/lantana/fuel-clocks.md` has its own prototypes. After `lake build`, `docs/history/lantana/fuel-study/budget.sh`
 compiles them in order and prints their axioms; `proto.sh` compiles the files it is given.
 
 | File | What it is |

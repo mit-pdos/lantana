@@ -13,7 +13,7 @@ of 4 December 2026. The depth moved from the fuel layer into the measure, so the
 code has one rule for every jump.
 
 The design is backed by Lean prototypes over the library of commit `e82e6da`, in
-`scripts/fuel-study/proto/`.
+`docs/history/lantana/fuel-study/proto/`.
 They port the flag client: `set`, `wait`, `writer`, `reader` and the setup `pre`. No statement
 has an `∃ μ : Measure`, and no proof opens a callee's spec. They add a loop, a recursion that
 branches and whose caller has an infinite depth, a function that receives a new obligation while
@@ -28,7 +28,7 @@ depth is the measure a spec asks for each obligation of the bill. The *gas* is a
 gives one unit for each step of a body. A *rank* is the position of a value in a well-founded
 order, written `⟪hwf, a⟫` as a measure.
 
-Below, `Budget.lean:21` stands for `scripts/fuel-study/proto/Budget.lean:21`, and likewise for
+Below, `Budget.lean:21` stands for `docs/history/lantana/fuel-study/proto/Budget.lean:21`, and likewise for
 the other files of that directory. The quoted statements leave out implicit arguments and the
 `(GF := GF)` annotations. A citation of a file under `Lantana/` is of commit `e82e6da`, the
 commit of this note; ToyMach's ledger and its jump rule changed after it (`docs/toymach.md`, §6).
@@ -744,10 +744,10 @@ Two questions would change that work, and I would like your answer before it.
 
 ## Reproducing
 
-After `lake build` at commit `e82e6da`, `scripts/fuel-study/budget.sh` compiles the eight
+After `lake build` at commit `e82e6da`, `docs/history/lantana/fuel-study/budget.sh` compiles the eight
 prototype files, prints the axioms of 38 theorems, and searches the sources for `sorry`. It
 takes about fifteen seconds.
-`scripts/fuel-study/proto.sh SizeBench` prints the times of the size evaluation.
+`docs/history/lantana/fuel-study/proto.sh SizeBench` prints the times of the size evaluation.
 
 | File | What it holds |
 |---|---|
