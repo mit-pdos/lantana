@@ -74,9 +74,11 @@ import NoStepIndex.Model.Formula.Logic
 import NoStepIndex.Model.Formula.Binders
 import NoStepIndex.Model.Formula.Invariants
 import NoStepIndex.Model.Formula.Replacement
+import NoStepIndex.Model.Formula.Above
 import NoStepIndex.ProgramLogic.Formula.Calls
 import NoStepIndex.ProgramLogic.Formula.CallsView
 import NoStepIndex.ProgramLogic.Formula.Replacement
+import NoStepIndex.ProgramLogic.Formula.Import
 -- The instance: HeapLang, its laws, contexts, tactics and adequacy
 import NoStepIndex.HeapLang.Basic
 import NoStepIndex.HeapLang.Laws

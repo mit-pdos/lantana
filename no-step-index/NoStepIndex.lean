@@ -59,12 +59,17 @@ import NoStepIndex.Examples.ProgramLogic.Knowledge.HigherOrder
 -- Formula: the world of the examples, a client at abstract signatures and its link at a second
 -- assembly, and a library with a private invariant
 import NoStepIndex.Examples.ProgramLogic.Formula.World
+import NoStepIndex.Examples.ProgramLogic.Formula.NativeLeaves
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
 import NoStepIndex.Examples.ProgramLogic.Formula.Link
+import NoStepIndex.Examples.ProgramLogic.Formula.NoSameRankImport
 import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
 import NoStepIndex.Examples.ProgramLogic.Formula.Positions
 import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
 import NoStepIndex.Examples.ProgramLogic.Formula.CellList
+import NoStepIndex.Examples.ProgramLogic.Formula.ImportReader
+import NoStepIndex.Examples.ProgramLogic.Formula.ExactMasks
+import NoStepIndex.Examples.ProgramLogic.Formula.Ambient
 -- Modules: libraries verified apart (contracts, a client, providers, two backends, links), the
 -- library under the queue, and two callbacks registered together
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
