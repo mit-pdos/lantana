@@ -46,9 +46,7 @@ end Fixpoints
 /-- An always over a finally guarantees "infinitely often". -/
 theorem guar_always_finally (N N' : Namespace) (q : Qp)
     (Q : IProp GF) {r : GF.I} [HasRank Q r] :
-    ⊢@{IProp GF} alwaysI (Expr := Expr) (State := State) N
-      iprop(∃ k : OblId, finallyI (Expr := Expr) (State := State) N' k q Q) ⊨ₜ
-      □ₜ ◇ₜ TrProp.canon Q :=
+    ⊢@{IProp GF} alwaysI N iprop(∃ k : OblId, finallyI N' k q Q) ⊨ₜ □ₜ ◇ₜ TrProp.canon Q :=
   guarAt_alwaysI_valid (Rank.lt_succ _)
     ((forall_intro fun _ => guarAt_finallyI_valid (Rank.lt_succ _) guarAt_true (guar_canon Q)).trans
       (guarAt_exists_ghost _))

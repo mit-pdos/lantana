@@ -209,8 +209,7 @@ def record : Lv → TrProp (EventCfg Expr State Event) → Nat → PROP :=
 
 /-- The unfolding of `record` at a level: the body at the records below it. -/
 theorem record_eq (s : Lv) :
-    record (Expr := Expr) (State := State) (Event := Event) (PROP := PROP) s =
-      recordBody s (fun s' _ => record s') :=
+    record (PROP := PROP) s = recordBody s (fun s' _ => record s') :=
   WellFounded.fix_eq _ _ _
 
 /-- `reads s Sys`: the system gives the records below `s` that are registered. -/

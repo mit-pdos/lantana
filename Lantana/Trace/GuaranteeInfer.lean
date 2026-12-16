@@ -178,7 +178,7 @@ variable {N : Namespace} {k : OblId} {q : Qp} {P Q : PROP} {r r' s : Lv}
 
 /-- The canonical trace property at the same rank is always guaranteed. -/
 instance intoGuarAt_canonAt :
-    IntoGuarAt s P (TrProp.canonAt (Expr := Expr) (State := State) s P) :=
+    IntoGuarAt s P (TrProp.canonAt s P) :=
   ⟨guarAt_canon s P⟩
 
 instance intoGuarAt_pure (φ : Prop) :

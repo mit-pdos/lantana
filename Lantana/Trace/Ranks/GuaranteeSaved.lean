@@ -141,8 +141,7 @@ instance requestMapInv_hasRank (s : GF.I) (γm : GName)
 /-- Inferred: the requests' names are ghost, the map is trace-visible. -/
 theorem guar_requestMap (N : Namespace) (s : GF.I) (γm : GName)
     (G : Nat → TrProp (EventCfg Expr State Event)) :
-    ⊢ alwaysI (Expr := Expr) (State := State) N (requestMapInv s γm G) ⊨ₜ
-      □ₜ (TrProp.exists fun m : RequestMap GName =>
+    ⊢ alwaysI N (requestMapInv s γm G) ⊨ₜ □ₜ (TrProp.exists fun m : RequestMap GName =>
         ⌜True⌝ₜ ∧ₜ ∀ₜ r, ∀ₜ γ, (⌜get? m r = some γ⌝ₜ →ₜ G r)) := by
   refine guarAt_alwaysI_valid (Rank.lt_succ _) ?_
   unfold requestMapInv
@@ -151,7 +150,7 @@ theorem guar_requestMap (N : Namespace) (s : GF.I) (γm : GName)
 /-- Allocation, with no request registered yet: a registered invariant. -/
 theorem requestMap_alloc (E : CoPset) (N : Namespace) (s : GF.I)
     (G : Nat → TrProp (EventCfg Expr State Event)) :
-    ⊢ |={E}=>m ∃ γm : GName, alwaysI (Expr := Expr) (State := State) N (requestMapInv s γm G) := by
+    ⊢ |={E}=>m ∃ γm : GName, alwaysI N (requestMapInv s γm G) := by
   imod ghost_map_alloc_empty (G := GF.G) (K := Nat) (V := GName)
     (H := RequestMap) with ⟨%γm, Ha⟩
   imod alwaysI_alloc (E := E) (N := N) (P := requestMapInv s γm G) $$ [Ha] with H

@@ -49,22 +49,19 @@ variable {Expr State Event Val Ectx : Type} [Language Expr State Event Val] [EvC
 /-- The running system of `lWP`: the registry state, the whole of its base and the running
 threads of the pool, for some postconditions. -/
 def sysLwp : SysT Expr State PROP :=
-  sysOf fun _ _ tp => iprop((∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m) ∗
-    ∃ Ψ : ThreadId → Val → PROP, threadsRun tp Ψ)
+  sysOf fun _ _ tp => iprop((∃ m, regBase 1 m) ∗ ∃ Ψ : ThreadId → Val → PROP, threadsRun tp Ψ)
 
 /-- The history and temporal interpretation of the registry. -/
 theorem historyTInterp_reg (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) :
     historyTInterp (PROP := PROP) h n σ tp ⊣⊢
-      historyInterp h n σ tp ∗ regState (Expr := Expr) (State := State) ∗
-        ∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m :=
+      historyInterp h n σ tp ∗ regState ∗ ∃ m, regBase 1 m :=
   .rfl
 
 /-- **The physical step of `lWP`**: one step of the run, the registry carried inside the history
 and temporal interpretation. -/
 theorem physStep_lwp :
-    ⊢ physStep (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val)
-      (PROP := PROP)) := by
+    ⊢ physStep (sysLwp (PROP := PROP)) := by
   unfold physStep
   iintro !> %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr ⟨HI, MI, HS⟩
   unfold sysLwp sysOf
@@ -89,7 +86,7 @@ theorem physStep_lwp :
 /-- **The one-step property of `lWP`** at every level, from its physical step. -/
 theorem sysStep_lwp (s : Lv) :
     ⊢ sysStep s
-      (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val) (PROP := PROP)) :=
+      (sysLwp (PROP := PROP)) :=
   sysStep_sysOf physStep_lwp s
 
 /-- The program logic from position `n` of a fair run: the user's model update gives a resource
@@ -124,10 +121,9 @@ theorem lwp_adequacy_internal_at {h : List (HistEntry Expr State Event)} {n : Na
     tp.length _ _ hLb₁ hFLb₁ $$ HW HH MI
     with ⟨HT, HH, %g₂, %v₂, %Ω₂, %W₂, %FW₂, %⟨-, hLb₂, hFLb₂⟩, MI⟩
   icases (historyTInterp_reg _ _ _ _).mp $$ HH with ⟨HI, HR, HB⟩
-  ihave #ST := sysStep_lwp (Expr := Expr) (State := State) (Event := Event) (Val := Val)
-    (PROP := PROP) s
+  ihave #ST := sysStep_lwp (PROP := PROP) s
   ihave #RD := (reads_sysOf s : ⊢ reads s
-    (sysLwp (Expr := Expr) (State := State) (Event := Event) (Val := Val) (PROP := PROP)))
+    (sysLwp (PROP := PROP)))
   have hr₂ : FairRunAt τf sched γ δ h n Ω₂ W₂ FW₂ :=
     ⟨hr.schedule, hr.counters, hr.assumptions, hLb₂, hFLb₂, hr.hist⟩
   iapply record_elim_step (Std.le_refl _) hr₂ $$ [TF ST RD HI MI HR HB HT]
@@ -326,8 +322,7 @@ theorem AdequacyPremise.run [SoundG PROP] (h : AdequacyPremise σ tp G φ)
     { toTemporalGS := inferInstance, toStateInterp := SI, forkPost := fp }
   icases H with ⟨%hΨ, Hs, Hwp⟩
   imod Hhist $$ %SI Hs with HH
-  have hTI : regAuth (Expr := Expr) (State := State) (PROP := PROP) [] ⊢
-      regState (Expr := Expr) (State := State) (PROP := PROP) :=
+  have hTI : regAuth (PROP := PROP) [] ⊢ regState (PROP := PROP) :=
     regStateWith_init _
   ihave HTI := hTI $$ HR
   ihave HHT := (historyTInterp_reg [(σ, tp, (τf 0).events)] 0 σ tp).mpr $$ [HH HTI HB]

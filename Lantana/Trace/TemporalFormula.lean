@@ -60,7 +60,7 @@ def regEntryInterp : Nat → RegEntry Lv (EventCfg Expr State Event) → PROP
 /-- The interpretation of an `always` entry, from the invariant of a content and its guarantee. -/
 theorem regEntryInterp_always_intro (p : Nat) (s : Lv) (N : Namespace) (P : PROP) {c : K}
     [Stored P c] (G : TrProp (EventCfg Expr State Event)) :
-    inv N P ∗ (P ⊨ₜ[s] G) ⊢ regEntryInterp (Expr := Expr) (State := State) p (.always s N G) := by
+    inv N P ∗ (P ⊨ₜ[s] G) ⊢ regEntryInterp p (.always s N G) := by
   unfold regEntryInterp
   iintro ⟨HI, HG⟩
   iexists c
@@ -73,19 +73,18 @@ theorem regEntryInterp_until_intro (p : Nat) (s : Lv) (N : Namespace) (k : OblId
     (G₁ G₂ : TrProp (EventCfg Expr State Event)) {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] :
     Obl.inv N k P (untilDischarged s k G₂) ∗ (P ⊨ₜ[s] G₁) ⊢
-      regEntryInterp (Expr := Expr) (State := State) p (.until s N k G₁ G₂) := by
+      regEntryInterp p (.until s N k G₁ G₂) := by
   unfold regEntryInterp
   iintro ⟨HI, HG⟩
   iexists P, c, inferInstance
   iframe HI HG
 
 /-- The registry state, whose entries are interpreted by `regEntryInterp`. -/
-def regState : PROP := regStateWith (regEntryInterp (Expr := Expr) (State := State))
+def regState : PROP := regStateWith regEntryInterp
 
 /-- The registry state and the whole of its base. -/
 def regStateFull : PROP :=
-  iprop(regState (Expr := Expr) (State := State) ∗
-    ∃ m, regBase (Expr := Expr) (State := State) (Event := Event) 1 m)
+  iprop(regState ∗ ∃ m, regBase 1 m)
 
 /-- The temporal layer is interpreted by the registry state and the whole of its base. -/
 instance regTemporalInterp : TemporalInterp_gen Expr State Event PROP := ⟨regStateFull⟩
@@ -96,19 +95,18 @@ instance regTemporalInterpDec : TemporalInterpDec Expr State Event PROP K :=
   ⟨fun _ => regTemporalInterp⟩
 
 theorem temporalInterp_reg :
-    temporalInterp Expr State Event (PROP := PROP) = regStateFull (Expr := Expr)
-      (State := State) :=
+    temporalInterp Expr State Event (PROP := PROP) = regStateFull :=
   rfl
 
 instance regEntryInterp_persistent (p : Nat) (e : RegEntry Lv (EventCfg Expr State Event)) :
     Persistent
-      (regEntryInterp (Expr := Expr) (State := State) (Event := Event) (PROP := PROP) p e) := by
+      (regEntryInterp (PROP := PROP) p e) := by
   rcases e with _ | ⟨s, N, G⟩ | ⟨s, N, k, G₁, G₂⟩ | ⟨s, G⟩ <;> unfold regEntryInterp <;>
     infer_instance
 
 instance regEntries_persistent (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) :
     Persistent (regEntries
-      (regEntryInterp (Expr := Expr) (State := State) (Event := Event) (PROP := PROP)) l) := by
+      (regEntryInterp (PROP := PROP)) l) := by
   unfold regEntries; infer_instance
 
 /-- The temporal layer registers every entry; the registry state does
@@ -124,7 +122,7 @@ class TemporalRegister_gen (Expr State Event : outParam Type) (PROP : Type _) {L
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr),
       temporalInterp Expr State Event ⊢
         (∀ st : HistEntry Expr State Event, histEvent (G := GS) n st -∗
-          regEntryInterp (Expr := Expr) (State := State) (PROP := PROP) n e) -∗
+          regEntryInterp (PROP := PROP) n e) -∗
         historyInterp h n σ tp ==∗
         historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx (G := GS) j n e
 
@@ -134,7 +132,7 @@ theorem temporalInterp_register [TemporalInterp_gen Expr State Event PROP]
     (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State) (tp : ThreadPool Expr) :
     temporalInterp Expr State Event (PROP := PROP) ⊢
       (∀ st : HistEntry Expr State Event, histEvent n st -∗
-        regEntryInterp (Expr := Expr) (State := State) n e) -∗
+        regEntryInterp n e) -∗
       historyInterp h n σ tp ==∗
       historyInterp h n σ tp ∗ temporalInterp Expr State Event ∗ ∃ j, regIdx j n e :=
   TemporalRegister_gen.register e h n σ tp
@@ -271,8 +269,7 @@ theorem mupd_read_reg_fupd :
         (crashed : ThreadId → Prop), modelInterp g i Ω W FW n tc crashed -∗
           modelInterp g i Ω W FW n tc crashed ∗ |={∅,E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
       |={E}=>m P := by
-  have h := mupd_read_fupd (Expr := Expr) (State := State) (Event := Event) (PROP := PROP) (E := E)
-    (P := P)
+  have h := mupd_read_fupd (PROP := PROP) (E := E) (P := P)
   rw [temporalInterp_reg] at h
   refine Entails.trans ?_ h
   unfold regStateFull
@@ -294,8 +291,7 @@ theorem mupd_read_reg :
       historyInterp h n σ tp -∗ regState -∗ modelInterp g i Ω W FW n tc crashed -∗
         modelInterp g i Ω W FW n tc crashed ∗ |={E}=> historyInterp h n σ tp ∗ regState ∗ P) ⊢
       |={E}=>m P := by
-  have h := mupd_read (Expr := Expr) (State := State) (Event := Event) (PROP := PROP) (E := E)
-    (P := P)
+  have h := mupd_read (PROP := PROP) (E := E) (P := P)
   rw [temporalInterp_reg] at h
   refine Entails.trans ?_ h
   unfold regStateFull

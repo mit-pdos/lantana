@@ -41,7 +41,7 @@ def TrProp.canon (Q : IProp GF) {s : GF.I} [HasRank Q s] : TrProp (EventCfg Expr
   TrProp.canonAt s Q
 
 theorem TrProp.canon_eq_canonAt (Q : IProp GF) {s : GF.I} [HasRank Q s] :
-    TrProp.canon (Expr := Expr) (State := State) Q = TrProp.canonAt s Q :=
+    TrProp.canon Q = TrProp.canonAt s Q :=
   rfl
 
 end Lantana

@@ -97,12 +97,12 @@ end Found
 section FoundCanon
 
 theorem guar_canon (Q : IProp GF) {s : GF.I} [HasRank Q s] :
-    ⊢@{IProp GF} Q ⊨ₜ TrProp.canon (Expr := Expr) (State := State) Q :=
+    ⊢@{IProp GF} Q ⊨ₜ TrProp.canon Q :=
   guarAt_canon s Q
 
 /-- The canonical property of `Q` is guaranteed at every level above the rank of `Q`. -/
 theorem guarAt_canon_of_le (Q : IProp GF) {s t : GF.I} [HasRank Q s] (hst : s ≤ t) :
-    ⊢@{IProp GF} Q ⊨ₜ[t] TrProp.canon (Expr := Expr) (State := State) Q :=
+    ⊢@{IProp GF} Q ⊨ₜ[t] TrProp.canon Q :=
   (guarAt_canon s Q).trans (guarAt_mono_rank hst)
 
 theorem TrProp.canon_le {Q : IProp GF} {s : GF.I} [HasRank Q s]

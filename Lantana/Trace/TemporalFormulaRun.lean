@@ -57,7 +57,7 @@ theorem eventObl_assigned_discharged_le {v i' n n' : Nat} {Ω Ω' : Obligations}
 
 /-- The running system: the registry state and the resource `Rest`. -/
 def sysOf (Rest : SysT Expr State PROP) : SysT Expr State PROP :=
-  fun n σ tp => iprop(regState (Expr := Expr) (State := State) ∗ Rest n σ tp)
+  fun n σ tp => iprop(regState ∗ Rest n σ tp)
 
 section Certification
 variable {Rest : SysT Expr State PROP} {s : Lv} {R : PROP}
@@ -69,16 +69,14 @@ variable {Rest : SysT Expr State PROP} {s : Lv} {R : PROP}
 /-- A registered record is an interpretation of its entry: the running system gives it. -/
 theorem sysOf_record {s' : Lv} {G : TrProp (EventCfg Expr State Event)} {j p : Nat} :
     regIdx j p (.record s' G) ∗ sysOf Rest n σ tp ⊢
-      sysOf Rest n σ tp ∗ record (Expr := Expr) (State := State) s' G p := by
+      sysOf Rest n σ tp ∗ record s' G p := by
   unfold sysOf regState regStateWith
   iintro ⟨#Hj, ⟨%l, Ha, #Hl⟩, HR⟩
   ihave %hl := regAuth_idx_lookup l j p _ $$ Ha Hj
-  have hlk : regEntries (regEntryInterp (Expr := Expr) (State := State) (PROP := PROP)) l ⊢
-      record (Expr := Expr) (State := State) s' G p := by
+  have hlk : regEntries (regEntryInterp (PROP := PROP)) l ⊢ record s' G p := by
     unfold regEntries
     exact (BigSepL.bigSepL_lookup (Φ := fun _ pe => iprop((∃ st : HistEntry Expr State Event,
-      histEvent (PROP := PROP) pe.1 st) ∗ regEntryInterp (Expr := Expr)
-        (State := State) pe.1 pe.2))
+      histEvent (PROP := PROP) pe.1 st) ∗ regEntryInterp pe.1 pe.2))
       hl).trans sep_elim_right
   ihave #Rec := hlk $$ Hl
   iframe Rec HR
@@ -86,7 +84,7 @@ theorem sysOf_record {s' : Lv} {G : TrProp (EventCfg Expr State Event)} {j p : N
   iframe Ha Hl
 
 /-- The running system gives the registered records below any level. -/
-theorem reads_sysOf (s : Lv) : ⊢ reads (Expr := Expr) (State := State) s (sysOf Rest) := by
+theorem reads_sysOf (s : Lv) : ⊢ reads s (sysOf Rest) := by
   unfold reads readsWith
   iintro !> %n %σ %tp %j %p %s' %hs %G #Hj HS
   iapply sysOf_record
@@ -137,7 +135,7 @@ resources kept. -/
 theorem cert_of_entry (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
     (hr : FairRunAt τf sched γ δ h n Ω W FW) (hR : R ⊢ sysOf Rest n σ tp) (p : Nat)
     (e : RegEntry Lv (EventCfg Expr State Event)) :
-    regEntryInterp (Expr := Expr) (State := State) p e ⊢ historyInterp h n σ tp ∗
+    regEntryInterp p e ⊢ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ R -∗
     |={⊤}=> cert s n τf e ∗ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ R := by
@@ -244,7 +242,7 @@ theorem cert_of_entry (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
 theorem certify_entries (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
     (hr : FairRunAt τf sched γ δ h n Ω W FW) (hR : R ⊢ sysOf Rest n σ tp)
     (l : List (Nat × RegEntry Lv (EventCfg Expr State Event))) :
-    regEntries (regEntryInterp (Expr := Expr) (State := State)) l ⊢ historyInterp h n σ tp ∗
+    regEntries regEntryInterp l ⊢ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ R -∗
     |={⊤}=> ([∗list] pe ∈ l, cert s n τf pe.2) ∗ historyInterp h n σ tp ∗
       modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗ R := by
@@ -256,10 +254,10 @@ theorem certify_entries (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
     iapply BigSepL.bigSepL_nil.mpr
     iempintro
   | cons pe l ih =>
-    have hcons : regEntries (regEntryInterp (Expr := Expr) (State := State)) (pe :: l) ⊢
+    have hcons : regEntries regEntryInterp (pe :: l) ⊢
         iprop(((∃ st : HistEntry Expr State Event, histEvent (PROP := PROP) pe.1 st) ∗
-            regEntryInterp (Expr := Expr) (State := State) pe.1 pe.2) ∗
-          regEntries (regEntryInterp (Expr := Expr) (State := State)) l) := by
+            regEntryInterp pe.1 pe.2) ∗
+          regEntries regEntryInterp l) := by
       unfold regEntries
       exact BigSepL.bigSepL_cons.mp
     iintro #Hl HS
@@ -282,8 +280,7 @@ theorem reg_check (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
   iintro ⟨HI, MI, HS⟩
   unfold sysOf regState regStateWith
   icases HS with ⟨⟨%l, Ha, #Hl⟩, HR⟩
-  have hR : iprop(regAuth l ∗ regEntries (regEntryInterp (Expr := Expr) (State := State)) l ∗
-      Rest n σ tp) ⊢ sysOf Rest n σ tp := by
+  have hR : iprop(regAuth l ∗ regEntries regEntryInterp l ∗ Rest n σ tp) ⊢ sysOf Rest n σ tp := by
     unfold sysOf regState regStateWith
     iintro ⟨Ha, Hl, HR⟩
     iframe HR
@@ -323,7 +320,7 @@ theorem reg_check (IH : ∀ s' < s, ⊢ sysStep s' (sysOf Rest))
 on the rank: the check at rank `s` certifies the entries of rank below `s` by the one-step
 property at their ranks. -/
 theorem sysStep_sysOf (hstep : ⊢ physStep (sysOf Rest)) (s : Lv) : ⊢ sysStep s (sysOf Rest) := by
-  refine Level.lt_wf.induction (C := fun s => ⊢ sysStep (Expr := Expr) s (sysOf Rest)) s ?_
+  refine Level.lt_wf.induction (C := fun s => ⊢ sysStep s (sysOf Rest)) s ?_
   intro s IH
   ihave #ST := hstep
   unfold sysStep
@@ -402,7 +399,7 @@ of the entry. -/
 theorem always_record {s t : Lv} (hst : s < t) {j j' p n : Nat} (hpn : p ≤ n) {N : Namespace}
     {G : TrProp (EventCfg Expr State Event)} :
     regIdx j p (.always s N G) ∗ regIdx j' p (.record s G) ⊢
-      record (Expr := Expr) (State := State) (PROP := PROP) t (□ₜ G) n := by
+      record (PROP := PROP) t (□ₜ G) n := by
   rw [record_unfold]
   iintro ⟨#Hj, #Hj'⟩ !> %Sys %l %h %g %v %Ω %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST #RD
     %⟨hs, hr⟩ #Hb ⟨HI, MI, HS⟩
@@ -436,8 +433,8 @@ variable {N : Namespace} {P : PROP} {s t : Lv} {c : K} [Stored P c]
 /-- A registered always guarantees the always of its property at every level above the rank of
 its content. -/
 theorem guarAt_alwaysIGuarAt {G : TrProp (EventCfg Expr State Event)} (hst : s < t) :
-    ⊢ alwaysIGuarAt (Expr := Expr) (State := State) s N P G ⊨ₜ[t] □ₜ G := by
-  have hA : alwaysIGuarAt (Expr := Expr) (State := State) s N P G ⊢
+    ⊢ alwaysIGuarAt s N P G ⊨ₜ[t] □ₜ G := by
+  have hA : alwaysIGuarAt s N P G ⊢
       iprop(∃ (j j' r : Nat) (st : HistEntry Expr State Event), regIdx j r (.always s N G) ∗
         regIdx j' r (.record s G) ∗ histEvent r st ∗ inv N P) := by
     rw [alwaysIGuarAt_unfold]
@@ -499,7 +496,7 @@ theorem until_run_discharged {Sys : SysT Expr State PROP} {s t : Lv} (hst : s < 
     (hs : OblStep γ m Ω₀ Ω') (hr : FairRunAt τf sched γ δ h (m + 1) Ω' W FW)
     (hd : get? Ω' k = some .discharged) (hG₁ : G₁ ⟨m, τf⟩) :
     sysStep t Sys ∗ reads t Sys ∗
-      Obl.inv N k P (untilDischarged (Expr := Expr) (State := State) s k G₂) ∗
+      Obl.inv N k P (untilDischarged s k G₂) ∗
       eventObl v (m, Ω) k (.assigned fu o) ∗ bundle t l m τf ∗ historyInterp h (m + 1) σ tp ∗
       modelInterp g v' Ω' W FW (m + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (m + 1) σ tp ⊢
     |={⊤}=> ⌜(G₁ Uₜ G₂) ⟨m, τf⟩⌝ := by
@@ -548,7 +545,7 @@ theorem until_run {Sys : SysT Expr State PROP} {s t : Lv} (hst : s < t)
     {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] (w : Fuel) :
     sysStep t Sys ∗ reads t Sys ∗ regIdx j p (.until s N k G₁ G₂) ∗
-      Obl.inv N k P (untilDischarged (Expr := Expr) (State := State) s k G₂) ⊢
+      Obl.inv N k P (untilDischarged s k G₂) ⊢
       ∀ (m : Nat) (h : List (HistEntry Expr State Event)) (σ : State) (tp : ThreadPool Expr)
         (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
         (FW : FairWitMap (Idx × FairWitness)) (τf : Nat → EventCfg Expr State Event)
@@ -592,9 +589,9 @@ theorem until_record {s t : Lv} (hst : s < t) {j j' p n : Nat}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] {v : Nat} {Ω : Obligations} {fu : Fuel}
     {o : ThreadId} :
     regIdx j p (.until s N k G₁ G₂) ∗ regIdx j' p (.record s G₁) ∗
-      Obl.inv N k P (untilDischarged (Expr := Expr) (State := State) s k G₂) ∗
+      Obl.inv N k P (untilDischarged s k G₂) ∗
       eventObl v (n, Ω) k (.assigned fu o) ⊢
-      record (Expr := Expr) (State := State) t (G₁ Uₜ G₂) n := by
+      record t (G₁ Uₜ G₂) n := by
   rw [record_unfold]
   iintro ⟨#Hj, #Hj', #OI, #EA⟩ !> %Sys %l %h %g %v' %Ω₀ %Ω' %W %FW %τf %sched %γ %δ %σ %tp #ST
     #RD %⟨hs, hr⟩ #Hb HS
@@ -647,8 +644,8 @@ variable {N : Namespace} {k : OblId} {q : Qp} {P Q : PROP} {s t : Lv}
 /-- A registered until guarantees the until of its properties at every level above its own. -/
 theorem guarAt_untilIGuar {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
     [Stored (Obl.content k P (untilDischarged s k G₂)) c] (hst : s < t) :
-    ⊢ untilIGuar (Expr := Expr) (State := State) s N k q P Q G₁ G₂ ⊨ₜ[t] (G₁ Uₜ G₂) := by
-  have hU : untilIGuar (Expr := Expr) (State := State) s N k q P Q G₁ G₂ ⊢
+    ⊢ untilIGuar s N k q P Q G₁ G₂ ⊨ₜ[t] (G₁ Uₜ G₂) := by
+  have hU : untilIGuar s N k q P Q G₁ G₂ ⊢
       iprop(Obl.assigned k q.half ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝ ∗ untilIGuarPers s N k P G₁ G₂) := by
     rw [untilIGuar_unfold]
   iapply guarAt_intro
@@ -673,9 +670,8 @@ theorem guarAt_untilIGuar {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : 
 /-- A done until guarantees the until of any left property at every level above its own. -/
 theorem guarAt_untilIDoneGuar {G₂ : TrProp (EventCfg Expr State Event)} (hst : s ≤ t)
     (G₁ : TrProp (EventCfg Expr State Event)) :
-    ⊢ untilIDoneGuar (Expr := Expr) (State := State) s k Q G₂ ⊨ₜ[t] (G₁ Uₜ G₂) := by
-  have hU : untilIDoneGuar (Expr := Expr) (State := State) s k Q G₂ ⊢
-      iprop(Q ∗ Obl.discharged k ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝) := by
+    ⊢ untilIDoneGuar s k Q G₂ ⊨ₜ[t] (G₁ Uₜ G₂) := by
+  have hU : untilIDoneGuar s k Q G₂ ⊢ iprop(Q ∗ Obl.discharged k ∗ ⌜⊢ Q ⊨ₜ[s] G₂⌝) := by
     rw [untilIDoneGuar_unfold]
   iapply guarAt_intro
   imodintro

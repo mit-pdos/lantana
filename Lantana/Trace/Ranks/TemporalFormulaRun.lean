@@ -38,22 +38,22 @@ section Always
 variable {N : Namespace} {P : IProp GF} {s t : GF.I} [HasRank P s]
 
 theorem guarAt_alwaysIAs {V : IProp GF} {r : GF.I} [HasRank V r] (hst : s < t) :
-    ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ[t] □ₜ TrProp.canon V := by
+    ⊢ alwaysIAs N P V ⊨ₜ[t] □ₜ TrProp.canon V := by
   rw [alwaysIAs_eq]
   exact guarAt_alwaysIGuarAt hst
 
 theorem guarAt_alwaysI (hst : s < t) :
-    ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ[t] □ₜ TrProp.canon P := by
+    ⊢ alwaysI N P ⊨ₜ[t] □ₜ TrProp.canon P := by
   rw [alwaysI_eq]
   exact guarAt_alwaysIGuarAt hst
 
 theorem guarAt_alwaysIAs_valid {V : IProp GF} {r : GF.I} [HasRank V r]
     {G : TrProp (EventCfg Expr State Event)} (hst : s < t) (hG : ⊢ V ⊨ₜ[r] G) :
-    ⊢ alwaysIAs (Expr := Expr) (State := State) N P V ⊨ₜ[t] □ₜ G :=
+    ⊢ alwaysIAs N P V ⊨ₜ[t] □ₜ G :=
   (guarAt_alwaysIAs hst).trans (guarAt_weaken (TrProp.always_mono (TrProp.canon_le hG)))
 
 theorem guarAt_alwaysI_valid {G : TrProp (EventCfg Expr State Event)} (hst : s < t)
-    (hG : ⊢ P ⊨ₜ[s] G) : ⊢ alwaysI (Expr := Expr) (State := State) N P ⊨ₜ[t] □ₜ G :=
+    (hG : ⊢ P ⊨ₜ[s] G) : ⊢ alwaysI N P ⊨ₜ[t] □ₜ G :=
   (guarAt_alwaysI hst).trans (guarAt_weaken (TrProp.always_mono (TrProp.canon_le hG)))
 
 end Always
@@ -64,32 +64,30 @@ section Until
 variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF} {r r' s t : GF.I}
 
 theorem guarAt_untilI [HasRank P r] [HasRank Q r'] (hst : max r r' < t) :
-    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ[t]
-      (TrProp.canon P Uₜ TrProp.canon Q) := by
+    ⊢ untilI N k q P Q ⊨ₜ[t] (TrProp.canon P Uₜ TrProp.canon Q) := by
   rw [untilI_eq]
   exact guarAt_untilIGuar hst
 
 theorem guarAt_untilI_valid [HasRank P r] [HasRank Q r']
     {G₁ G₂ : TrProp (EventCfg Expr State Event)}
     (hst : max r r' < t) (hG₁ : ⊢ P ⊨ₜ[r] G₁) (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
-    ⊢ untilI (Expr := Expr) (State := State) N k q P Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
+    ⊢ untilI N k q P Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
   (guarAt_untilI hst).trans
     (guarAt_weaken (TrProp.until_mono (TrProp.canon_le hG₁) (TrProp.canon_le hG₂)))
 
 theorem guarAt_untilIDone [HasRank Q r'] (h : r' ≤ t) (G₁ : TrProp (EventCfg Expr State Event)) :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ[t] (G₁ Uₜ TrProp.canon Q) := by
+    ⊢ untilIDone k Q ⊨ₜ[t] (G₁ Uₜ TrProp.canon Q) := by
   rw [untilIDone_eq]
   exact guarAt_untilIDoneGuar h G₁
 
 theorem guarAt_untilIDone_finally [HasRank Q r'] (h : r' ≤ t) :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ[t]
-      ◇ₜ (TrProp.canon (Expr := Expr) (State := State) Q) :=
+    ⊢ untilIDone k Q ⊨ₜ[t] ◇ₜ (TrProp.canon Q) :=
   guarAt_untilIDone h ⌜True⌝ₜ
 
 theorem guarAt_untilIDone_valid [HasRank Q r'] (h : r' ≤ t)
     (G₁ : TrProp (EventCfg Expr State Event))
     {G₂ : TrProp (EventCfg Expr State Event)} (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
+    ⊢ untilIDone k Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
   (guarAt_untilIDone h G₁).trans
     (guarAt_weaken (TrProp.until_mono (fun _ h => h) (TrProp.canon_le hG₂)))
 
@@ -97,7 +95,7 @@ theorem guarAt_untilIDone_valid [HasRank Q r'] (h : r' ≤ t)
 theorem guarAt_finallyI_valid [HasRank Q r'] (hst : r' < t)
     {G₁ G₂ : TrProp (EventCfg Expr State Event)}
     (hG₁ : ⊢ (iprop(True) : IProp GF) ⊨ₜ[Rank.zero] G₁) (hG₂ : ⊢ Q ⊨ₜ[r'] G₂) :
-    ⊢ finallyI (Expr := Expr) (State := State) N k q Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
+    ⊢ finallyI N k q Q ⊨ₜ[t] (G₁ Uₜ G₂) :=
   guarAt_untilI_valid ((Rank.max_zero_left r').symm ▸ hst) hG₁ hG₂
 
 end Until

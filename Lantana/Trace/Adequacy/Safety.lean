@@ -37,7 +37,7 @@ def Cfg.IfTermVal (j : ThreadId) (Φ : ThreadId → Val → Prop) (ρ : Cfg Expr
 thread `j` satisfies `Φ j`. -/
 def safeNow (j : ThreadId) (Φ : ThreadId → Val → Prop) : TrProp (EventCfg Expr State Event) :=
   TrProp.atomic (fun c => c.cfg.NotStuck) ∧ₜ
-    TrProp.atomic (fun c => Cfg.IfTermVal (Val := Val) j Φ c.cfg)
+    TrProp.atomic (fun c => Cfg.IfTermVal j Φ c.cfg)
 
 /-- Iris-style safety: always, no thread of the pool is stuck and a terminated thread `j`
 satisfies `Φ j`. -/
@@ -61,14 +61,14 @@ theorem threadsRun_safety (τf : Nat → EventCfg Expr State Event) (sched : Nat
       ⌜FairRunAt τf sched γ δ h n Ω W FW ∧ j < tp.length ∧ ∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ -∗
       historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
         threadsRun tp Ψ -∗
-      ∀ k, |={⊤}=> ⌜safeNow (Expr := Expr) (State := State) j Φ ⟨n + k, τf⟩⌝ := by
+      ∀ k, |={⊤}=> ⌜safeNow j Φ ⟨n + k, τf⟩⌝ := by
   suffices H : ∀ k, ⊢ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
       (tp : ThreadPool Expr) (Ψ : ThreadId → Val → PROP) (g : List MEvent) (v : Nat)
       (Ω : Obligations) (W : Witnesses) (FW : FairWitMap (Idx × FairWitness)),
       ⌜FairRunAt τf sched γ δ h n Ω W FW ∧ j < tp.length ∧ ∀ v, Ψ j v ⊢ ⌜Φ j v⌝⌝ -∗
       historyTInterp h n σ tp ∗ modelInterp g v Ω W FW n tp.length (Cfg.Crashed (tp, σ)) ∗
         threadsRun tp Ψ -∗
-      |={⊤}=> ⌜safeNow (Expr := Expr) (State := State) j Φ ⟨n + k, τf⟩⌝ by
+      |={⊤}=> ⌜safeNow j Φ ⟨n + k, τf⟩⌝ by
     iintro %h %n %σ %tp %Ψ %g %v %Ω %W %FW %hf HS %k
     iapply (H k) $$ %h %n %σ %tp %Ψ %g %v %Ω %W %FW %hf HS
   intro k
