@@ -187,12 +187,9 @@ theorem bigSepMS_mupd {A MS : Type _} [LawfulFiniteMultiSet MS A] (Φ : A → PR
 
 /-! ### Fancy updates around the model update -/
 
-theorem mupd_fupd_acc_gen : (|={E₁,E₂}=> |={E₂,E₃}=>m |={E₃,E₄}=> P) ⊢ |={E₁,E₄}=>m P :=
+theorem mupd_fupd_acc : (|={E₁,E₂}=> |={E₂,E₃}=>m |={E₃,E₄}=> P) ⊢ |={E₁,E₄}=>m P :=
   (fupd_mono ((mupd_mono (fupd_mupd E₃ E₄ P)).trans mupd_trans)).trans <|
     (fupd_mupd E₁ E₂ _).trans mupd_trans
-
-theorem mupd_fupd_acc : (|={E₁,E₂}=> |={E₂}=>m |={E₂,E₁}=> P) ⊢ |={E₁}=>m P :=
-  mupd_fupd_acc_gen
 
 /-! ### Proof-mode instances -/
 
@@ -435,7 +432,7 @@ theorem Obl.fuel_layer_eq (k : OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h 
 theorem Obl.fuel_mono (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
     Obl.fuel (PROP := PROP) k ℓ μ₂ ⊢ |==> Obl.fuel k ℓ μ₁ :=
-  Obl.fuel_mono_gen k Ordinal.le_rfl h
+  Obl.fuel_layer_measure_mono k Ordinal.le_rfl h
 
 theorem Obl.fuel_mono_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ ≤ Measure.rep ℓ μ₂) :
@@ -444,7 +441,7 @@ theorem Obl.fuel_mono_set (K : OblIds) (ℓ : Layer) {μ₁ μ₂ : Measure}
 
 theorem Obl.fuel_layer_mono (k : OblId) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
     Obl.fuel (PROP := PROP) k ℓ₂ μ ⊢ |==> Obl.fuel k ℓ₁ μ :=
-  Obl.fuel_mono_gen k h (Measure.rep_layer_le h μ)
+  Obl.fuel_layer_measure_mono k h (Measure.rep_layer_le h μ)
 
 theorem Obl.fuel_layer_mono_set (K : OblIds) {ℓ₁ ℓ₂ : Layer} (μ : Measure) (h : ℓ₁ ≤ ℓ₂) :
     ([∗set] k ∈ K, Obl.fuel (PROP := PROP) k ℓ₂ μ) ⊢ |==> [∗set] k ∈ K, Obl.fuel k ℓ₁ μ :=
@@ -519,7 +516,7 @@ theorem Wit.cred_lt (k : OblId) {a₀ a₁ : Fuel} (h : a₀ < a₁) :
 
 /-! ### Fuels of sets of obligations -/
 
-theorem Obl.fuels_add_gen (K : OblIds) (m₁ m₂ : Measure) :
+theorem Obl.fuels_add_measure (K : OblIds) (m₁ m₂ : Measure) :
     Obl.fuels (PROP := PROP) K (m₁ + m₂) ⊢ Obl.fuels K m₁ ∗ Obl.fuels K m₂ :=
   (bigSepS_mono_of_forall fun k => exists_elim fun ℓ =>
     (Obl.fuel_add k ℓ m₁ m₂).1.trans (sep_mono (exists_intro (Ψ := fun ℓ => Obl.fuel k ℓ _) ℓ)
@@ -651,7 +648,7 @@ theorem OblMap.empty_union {V : Type _} (F : OblMap V) : ∅ ∪ F = F :=
 /-- Adding the fuels `G` to the witness induction, each `(l, m)` given as fuel `m * ▽` at a
 layer `l` above `ℓ`; the entries of `F` at an obligation of `G` are replaced, their fuel
 dropped. -/
-theorem Wit.fuels_add_map_gen (k : OblId) (ℓ : Layer) (α : Fuel) (F G : OblMap (Layer × Measure)) :
+theorem Wit.fuels_union (k : OblId) (ℓ : Layer) (α : Fuel) (F G : OblMap (Layer × Measure)) :
     Wit.fuels (PROP := PROP) k ℓ α F ⊢
       ([∗map] g ↦ lm ∈ G, ⌜ℓ < lm.1⌝ ∗ Obl.fuel g lm.1 (lm.2 * ▽)) ==∗
         Wit.fuels k ℓ α (F ∪ G) := by
@@ -674,7 +671,7 @@ theorem Wit.fuels_add_map (k : OblId) (ℓ : Layer) (α : Fuel) (F : OblMap (Lay
     Wit.fuels (PROP := PROP) k ℓ α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
       Wit.fuels k ℓ α (F ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))) := by
   iintro W Fs
-  iapply Wit.fuels_add_map_gen k ℓ α F _ $$ W
+  iapply Wit.fuels_union k ℓ α F _ $$ W
   iapply (bigSepM_ofSet _ G (l, m)).2
   iapply bigSepS_impl $$ Fs
   imodintro
@@ -734,7 +731,7 @@ theorem Wit.layer_ind (k : OblId) (ℓ : Layer) (G : OblIds) (l : Layer) (m : Me
 /-- Collecting the fuels `G` in the package of the fairness witness `k`, each `(l, m)` given as
 fuel `m * ▽` at any layer `l`; the entries of `F` at an obligation of `G` are replaced, their
 fuel dropped. -/
-theorem Fair.fuels_add_map_gen (k : FairWitId) (α : Fuel) (F G : OblMap (Layer × Measure)) :
+theorem Fair.fuels_union (k : FairWitId) (α : Fuel) (F G : OblMap (Layer × Measure)) :
     Fair.fuels (PROP := PROP) k α F ⊢
       ([∗map] g ↦ lm ∈ G, Obl.fuel g lm.1 (lm.2 * ▽)) ==∗ Fair.fuels k α (F ∪ G) := by
   induction G using LawfulFiniteMap.induction_on with
@@ -756,7 +753,7 @@ theorem Fair.fuels_add_map (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Mea
     Fair.fuels (PROP := PROP) k α F ⊢ ([∗set] g ∈ G, Obl.fuel g l (m * ▽)) ==∗
       Fair.fuels k α (F ∪ (FiniteMap.ofSet (l, m) G : OblMap (Layer × Measure))) := by
   iintro W Fs
-  iapply Fair.fuels_add_map_gen k α F _ $$ W
+  iapply Fair.fuels_union k α F _ $$ W
   iapply (bigSepM_ofSet (fun g lm => Obl.fuel g lm.1 (lm.2 * ▽)) G (l, m)).2 $$ Fs
 
 theorem Fair.fuels_ind (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure))
@@ -1138,7 +1135,7 @@ theorem Obl.alloc_assigned (E : CoPset) (p : Parent) (K B : OblIds) (ℓ : Layer
 
 /-- Moving a set `X` of children of `p₁` below `p₂`, into the bill of `p₂`: one unit of fuel
 each, each at its own layer. -/
-theorem Obl.move_set_gen (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ X : OblIds) (hX : X ⊆ K₁) :
+theorem Obl.move_set (E : CoPset) (p₁ p₂ : Parent) (K₁ K₂ B₂ X : OblIds) (hX : X ⊆ K₁) :
     Par.kids (PROP := PROP) p₁ K₁ ⊢ Par.kids p₂ K₂ -∗ Par.bill p₂ B₂ -∗
       ([∗set] k ∈ X, ∃ ℓ : Layer, Par.below p₂ ℓ ∗ Obl.fuel k ℓ 1) -∗
       |={E}=>m ⌜X ## K₂⌝ ∗ Par.kids p₁ (K₁ \ X) ∗ Par.kids p₂ (X ∪ K₂) ∗
@@ -1186,7 +1183,7 @@ theorem Obl.move_thread_set (E : CoPset) (p₁ : Parent) (j : ThreadId) (K₁ K�
       ([∗set] k ∈ X, ∃ ℓ : Layer, Obl.fuel k ℓ 1) -∗
       |={E}=>m ⌜X ## K₂⌝ ∗ Par.kids p₁ (K₁ \ X) ∗ thKids j (X ∪ K₂) ∗ thCarriers j (X ∪ B₂) := by
   iintro P1 P2 HB Fs
-  iapply Obl.move_set_gen E p₁ (.thread j) K₁ K₂ B₂ X hX $$ P1 P2 HB
+  iapply Obl.move_set E p₁ (.thread j) K₁ K₂ B₂ X hX $$ P1 P2 HB
   iapply bigSepS_impl $$ Fs
   imodintro
   iintro %k %_ ⟨%ℓ, F⟩
@@ -1202,7 +1199,7 @@ theorem Obl.move_obl_set (E : CoPset) (p₁ : Parent) (q : OblId) (K₁ K₂ X :
       ([∗set] k ∈ X, ∃ ℓ : Layer, ⌜ℓq < ℓ⌝ ∗ Obl.fuel k ℓ 1) -∗
       |={E}=>m ⌜X ## K₂⌝ ∗ Par.kids p₁ (K₁ \ X) ∗ oblKids q (X ∪ K₂) := by
   iintro #W P1 P2 Fs
-  imod Obl.move_set_gen E p₁ (.obl q) K₁ K₂ ∅ X hX $$ P1 P2 [] [Fs] with ⟨%hdis, P1, P2, -⟩
+  imod Obl.move_set E p₁ (.obl q) K₁ K₂ ∅ X hX $$ P1 P2 [] [Fs] with ⟨%hdis, P1, P2, -⟩
   · iempintro
   · iapply bigSepS_impl $$ Fs
     imodintro

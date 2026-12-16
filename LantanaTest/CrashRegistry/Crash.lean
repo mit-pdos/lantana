@@ -11,7 +11,7 @@ public import Lantana.Trace.Ranks.AtWorld
 /-! Tests for the crash of a crash registry: a group whose goals are guaranteed by a fact `X`,
 crashed by `crash_acc`, `crash` and `crash_nodes` in order; `crash_open` composed with
 `crash_close`, and with `crash_close_si` for a machine whose state interpretation its own closing
-returns, against the tail of `lwp_lift_step_gen_si_late_owned` over an arbitrary `lWP`, with the
+returns, against the tail of `lwp_lift_step_nodes_si_late_owned` over an arbitrary `lWP`, with the
 dead case refuted by the killer's state; the response property of a group whose link and goal
 are state predicates, by `eventually_of_spec` in each group and `leadsTo_of_groups` across the
 groups; and the axioms of the main lemmas. -/
@@ -122,7 +122,7 @@ variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Va
 /-- A crashing step: before it, the registry is opened and the mask comes down to empty, the dead
 case refuted by the killer's state `K`; the step gives the killer its fact `X`, of rank at most
 the group's `n`, and the dead state; after the step, the tail of
-`lwp_lift_step_gen_si_late_owned`, where `P` stands for the state interpretation, is the crash,
+`lwp_lift_step_nodes_si_late_owned`, where `P` stands for the state interpretation, is the crash,
 the hand-in of the nodes and the continuation. -/
 example {n : GF.I} (S : Spec Expr State Event GF Bool n) [S.Ranked] (γ : Names)
     (js : List ThreadId) (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n) (E : CoPset)
@@ -150,7 +150,7 @@ example {n : GF.I} (S : Spec Expr State Event GF Bool n) [S.Ranked] (γ : Names)
 /-- A crashing step whose machine has a closing of its own: before the step, the machine's
 update takes the mask from `E₁` to `E` and keeps its closing, then the registry is opened and the
 mask comes down to empty, the dead case refuted by the killer's state `K`; after the step, the
-whole tail of `lwp_lift_step_gen_si_late_owned`, where the state interpretation `P` is what the
+whole tail of `lwp_lift_step_nodes_si_late_owned`, where the state interpretation `P` is what the
 machine's closing returns. -/
 example {n : GF.I} (S : Spec Expr State Event GF Bool n) [S.Ranked] (γ : Names)
     (js : List ThreadId) (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n)

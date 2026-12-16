@@ -112,7 +112,7 @@ example {r g : lwp.Hyp Expr Val GF} :
 /-! The premises of the lifting lemmas at a plain goal are plain. -/
 
 example (he : toVal e = none) : iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_gen he)
+  refine Entails.trans ?_ (lwp_lift_step_nodes he)
   guard_lwp_plain
   exact false_elim
 
@@ -129,12 +129,12 @@ example (he : toVal e = none) (hkeep : KeepsCrashed (Ectx := Ectx) i e) :
   exact false_elim
 
 example (he : toVal e = none) : iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_gen_si_late he)
+  refine Entails.trans ?_ (lwp_lift_step_nodes_si_late he)
   guard_lwp_plain
   exact false_elim
 
 example (he : toVal e = none) : iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_gen_fupd he)
+  refine Entails.trans ?_ (lwp_lift_step_nodes_fupd he)
   guard_lwp_plain
   exact false_elim
 
@@ -493,13 +493,13 @@ variable {Idx : Type} [InvGS GF] [ModelGS Idx GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr} {Φ : Val → IProp GF}
 
 example (he : toVal e = none) : iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_gen_si_owned he)
+  refine Entails.trans ?_ (lwp_lift_step_nodes_si_owned he)
   guard_lwp_plain
   exact false_elim
 
 example (he : toVal e = none) (hkeep : KeepsCrashed (Ectx := Ectx) i e) :
     iprop(False) ⊢ lWP e @ s; i; E {{ Φ }} := by
-  refine Entails.trans ?_ (lwp_lift_step_or_crashed_fupd_owned_mupd he hkeep)
+  refine Entails.trans ?_ (lwp_lift_step_or_crashed_fupd_mupd_owned he hkeep)
   guard_lwp_plain
   exact false_elim
 

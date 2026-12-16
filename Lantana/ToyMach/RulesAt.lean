@@ -594,7 +594,7 @@ theorem wpDevAt_pop_acc_mupd :
   iintro Hf H
   iunfold wpDevAt
   iintro #Hera Hc Hb
-  iapply lwp_lift_step_gen_si_late_owned rfl
+  iapply lwp_lift_step_nodes_si_late_owned rfl
   iintro %K %σ %es₀ %tp %hK %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]

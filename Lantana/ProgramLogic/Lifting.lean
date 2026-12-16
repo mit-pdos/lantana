@@ -105,7 +105,7 @@ theorem KeepsCrashed.of_never (hnc : ∀ (e : Expr) (σ : State), ¬ Crash.crash
 /-- The most general lifting lemma: after each step, the thread pays its bill or, crashed, steps
 for free, with the counts `c` of the assumptions the step grants and fairness witnesses `Rf`; it
 hands in the nodes of the threads the step crashes and receives those it recovers. -/
-theorem lwp_lift_step_gen (he : toVal e₁ = none) :
+theorem lwp_lift_step_nodes (he : toVal e₁ = none) :
     (∀ (K : Ectx) (h : List (HistEntry Expr State Event)) (n : Nat) (σ₁ : State)
         (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -194,7 +194,7 @@ theorem lwp_lift_step_gen (he : toVal e₁ = none) :
   · subst hG
     iapply step_progress_crashed n tp.length _ _ hcr G R Rf c _ hc $$ HG HR Hc HRf H
 
-/-- `lwp_lift_step_gen` for a step that keeps the statuses: no node goes in or comes out, and,
+/-- `lwp_lift_step_nodes` for a step that keeps the statuses: no node goes in or comes out, and,
 having seen the configuration, the thread pays its bill or, crashed, steps for free. -/
 theorem lwp_lift_step_or_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (h : List (HistEntry Expr State Event)) (n : Nat) (σ₁ : State)
@@ -227,7 +227,7 @@ theorem lwp_lift_step_or_crashed (he : toVal e₁ = none) (hkeep : KeepsCrashed 
                         {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen he
+  iapply lwp_lift_step_nodes he
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   imod H $$ %K %h %n %σ₁ %tp %hK %hi Hσ with H
   imodintro
@@ -355,9 +355,9 @@ theorem lwp_lift_step_si (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) 
   imodintro
   iframe Hσ H
 
-/-- `lwp_lift_step_gen_si_late` with a base model update at the step's position `n` between the
+/-- `lwp_lift_step_nodes_si_late` with a base model update at the step's position `n` between the
 opening of the state interpretation and the step. -/
-theorem lwp_lift_step_gen_si_late_mupd (he : toVal e₁ = none) :
+theorem lwp_lift_step_nodes_si_late_mupd (he : toVal e₁ = none) :
     (∀ (K : Ectx) (n : Nat) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ es tp ={E,∅}=∗ |=[n]=>m (
@@ -389,7 +389,7 @@ theorem lwp_lift_step_gen_si_late_mupd (he : toVal e₁ = none) :
                           {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen he
+  iapply lwp_lift_step_nodes he
   iintro %K %h %n %σ₁ %tp %hK %hi Hσ
   icases historyTInterp_step h n σ₁ tp $$ Hσ with ⟨Hs, Hσ⟩
   imod H $$ %K %n %σ₁ %(histEvents h) %tp %hK %hi Hs with H
@@ -432,11 +432,11 @@ theorem lwp_lift_step_gen_si_late_mupd (he : toVal e₁ = none) :
   iframe Hσ
   iapply mupd_intro $$ H
 
-/-- `lwp_lift_step_gen_si` with the bill, the witnesses and the counts presented after the step,
+/-- `lwp_lift_step_nodes_si` with the bill, the witnesses and the counts presented after the step,
 and the state interpretation asked back once they and the forked threads' pieces have come back,
 before the model update inside the physical round; the weakest preconditions come under a model
 update that restores the mask. -/
-theorem lwp_lift_step_gen_si_late (he : toVal e₁ = none) :
+theorem lwp_lift_step_nodes_si_late (he : toVal e₁ = none) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ es tp ={E,∅}=∗
@@ -468,16 +468,16 @@ theorem lwp_lift_step_gen_si_late (he : toVal e₁ = none) :
                           {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_si_late_mupd he
+  iapply lwp_lift_step_nodes_si_late_mupd he
   iintro %K %n %σ₁ %es %tp %hK %hi Hs
   imod H $$ %K %σ₁ %es %tp %hK %hi Hs with H
   imodintro
   imodintro
   iexact H
 
-/-- `lwp_lift_step_gen` over the state interpretation; the update inside the physical round is a
+/-- `lwp_lift_step_nodes` over the state interpretation; the update inside the physical round is a
 model update at the empty mask. -/
-theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
+theorem lwp_lift_step_nodes_si (he : toVal e₁ = none) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ es tp ={E,∅}=∗
@@ -510,7 +510,7 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
                         {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_si_late he
+  iapply lwp_lift_step_nodes_si_late he
   iintro %K %σ₁ %es %tp %hK %hi Hs
   imod H $$ %K %σ₁ %es %tp %hK %hi Hs with ⟨%hred, %G, %G', HG, HF, %R, %Rf, %c, HR, Hc, HRf, H⟩
   imodintro
@@ -538,9 +538,9 @@ theorem lwp_lift_step_gen_si (he : toVal e₁ = none) :
   iapply mupd_fupd_left $$ [Hin Hin']
   iapply Hin $$ Hin'
 
-/-- `lwp_lift_step_gen_fupd` with a base model update at the step's position `n` between the
+/-- `lwp_lift_step_nodes_fupd` with a base model update at the step's position `n` between the
 opening of the state interpretation and the step. -/
-theorem lwp_lift_step_gen_fupd_mupd (he : toVal e₁ = none) :
+theorem lwp_lift_step_nodes_fupd_mupd (he : toVal e₁ = none) :
     (∀ (K : Ectx) (n : Nat) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ es tp ={E,∅}=∗ |=[n]=>m (
@@ -572,7 +572,7 @@ theorem lwp_lift_step_gen_fupd_mupd (he : toVal e₁ = none) :
                         {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_si_late_mupd he
+  iapply lwp_lift_step_nodes_si_late_mupd he
   iintro %K %n %σ₁ %es %tp %hK %hi Hs
   imod H $$ %K %n %σ₁ %es %tp %hK %hi Hs with H
   imodintro
@@ -606,10 +606,10 @@ theorem lwp_lift_step_gen_fupd_mupd (he : toVal e₁ = none) :
   imodintro
   iapply mupd_intro $$ H
 
-/-- `lwp_lift_step_gen_si_late` in the shape of Iris-Lean's `wp_lift_step`: once the bill has come
+/-- `lwp_lift_step_nodes_si_late` in the shape of Iris-Lean's `wp_lift_step`: once the bill has come
 back, a fancy update back to `E` that returns the state interpretation, the nodes of the threads
 the step crashes, and the continuation, which receives the nodes of the threads it recovers. -/
-theorem lwp_lift_step_gen_fupd (he : toVal e₁ = none) :
+theorem lwp_lift_step_nodes_fupd (he : toVal e₁ = none) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ es tp ={E,∅}=∗
@@ -641,7 +641,7 @@ theorem lwp_lift_step_gen_fupd (he : toVal e₁ = none) :
                         {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_fupd_mupd he
+  iapply lwp_lift_step_nodes_fupd_mupd he
   iintro %K %n %σ₁ %es %tp %hK %hi Hs
   imod H $$ %K %σ₁ %es %tp %hK %hi Hs with H
   imodintro
@@ -678,7 +678,7 @@ theorem lwp_lift_step_or_crashed_fupd_mupd (he : toVal e₁ = none) (hkeep : Kee
                     {{ lwp.liftTerm (tp.length + j) L.forkPost }})))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_fupd_mupd he
+  iapply lwp_lift_step_nodes_fupd_mupd he
   iintro %K %n %σ₁ %es %tp %hK %hi Hs
   imod H $$ %K %n %σ₁ %es %tp %hK %hi Hs with H
   imodintro
@@ -706,7 +706,7 @@ theorem lwp_lift_step_or_crashed_fupd_mupd (he : toVal e₁ = none) (hkeep : Kee
   imodintro
   iexact H
 
-/-- `lwp_lift_step_gen_fupd` for a step that keeps the statuses: no node goes in or comes out,
+/-- `lwp_lift_step_nodes_fupd` for a step that keeps the statuses: no node goes in or comes out,
 and the thread pays its bill or, crashed, steps for free and gets its bill back empty. -/
 theorem lwp_lift_step_or_crashed_fupd (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
@@ -743,7 +743,7 @@ theorem lwp_lift_step_or_crashed_fupd (he : toVal e₁ = none) (hkeep : KeepsCra
   imodintro
   iexact H
 
-/-- `lwp_lift_step_gen_fupd` for a step that keeps the statuses and grants nothing, by a thread
+/-- `lwp_lift_step_nodes_fupd` for a step that keeps the statuses and grants nothing, by a thread
 that pays its bill. -/
 theorem lwp_lift_step_fupd (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
@@ -765,7 +765,7 @@ theorem lwp_lift_step_fupd (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁
                   {{ lwp.liftTerm (tp.length + j) L.forkPost }}))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_fupd he
+  iapply lwp_lift_step_nodes_fupd he
   iintro %K %σ₁ %es %tp %hK %hi Hs
   imod H $$ %K %σ₁ %es %tp %hK %hi Hs with ⟨%hred, H⟩
   imodintro

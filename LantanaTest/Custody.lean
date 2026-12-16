@@ -191,13 +191,13 @@ theorem create_call {J : lwp.CallSpec Exp Unit GF} (m : Nat) (K : OblIds) (ℓ :
   · iapply lwp_call
     iapply Hcont $$ %k %hk Hk Hkk Ha Hw
 
-/-- A step of `work (m + 1)` by `lwp_lift_step_gen_si_late`: the bill and the fuel of one step of
+/-- A step of `work (m + 1)` by `lwp_lift_step_nodes_si_late`: the bill and the fuel of one step of
 each of its obligations come out of the ledger, the fuel pays the step, and the bill goes back
 with the fuel that `work m` needs. -/
 theorem step (m : Nat) :
     lWP (Exp.work m) @ i; E {{ Φ }} ⊢ lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
   iintro Hwp
-  iapply lwp_lift_step_gen_si_late rfl
+  iapply lwp_lift_step_nodes_si_late rfl
   iintro %K %σ₁ %es %tp %_ %hi Hs
   rw [stateInterp_eq, fill_eq] at *
   icases ledger_acc hi $$ Hs with ⟨⟨%G, HG, HF⟩, Hs⟩
@@ -251,12 +251,12 @@ theorem step (m : Nat) :
   · iapply BigSepL.bigSepL_nil.mpr
     iempintro
 
-/-- The last step, from `work 0` to the value, by `lwp_lift_step_gen_si_late`: the bill and the
+/-- The last step, from `work 0` to the value, by `lwp_lift_step_nodes_si_late`: the bill and the
 fuel of one step of each of its obligations come out of the ledger, the fuel pays the step, and
 the bill goes back with no fuel. -/
 theorem finish : Φ () ⊢ lWP (Exp.work 0) @ i; E {{ Φ }} := by
   iintro HΦ
-  iapply lwp_lift_step_gen_si_late rfl
+  iapply lwp_lift_step_nodes_si_late rfl
   iintro %K %σ₁ %es %tp %_ %hi Hs
   rw [stateInterp_eq, fill_eq] at *
   icases ledger_acc hi $$ Hs with ⟨⟨%G, HG, HF⟩, Hs⟩

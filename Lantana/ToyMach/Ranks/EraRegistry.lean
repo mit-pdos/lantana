@@ -465,7 +465,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
       wpPower i rh gh := by
   iintro Hp H
   unfold wpPower
-  iapply lwp_lift_step_gen_si_late_owned rfl
+  iapply lwp_lift_step_nodes_si_late_owned rfl
   iintro %K %σ %es %tp %_ %hi Hs
   rw [fill_eq] at hi
   rw [stateInterp_eq]

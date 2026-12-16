@@ -521,7 +521,7 @@ theorem Obl.fuel_eq_of_rep (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
 
 section BUpd
 
-theorem Obl.fuel_mono_gen (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
+theorem Obl.fuel_layer_measure_mono (k : OblId) {ℓ₁ ℓ₂ : Layer} {μ₁ μ₂ : Measure} (hℓ : ℓ₁ ≤ ℓ₂)
     (h : Measure.rep ℓ₁ μ₁ ≤ Measure.rep ℓ₂ μ₂) :
     Obl.fuel (PROP := PROP) k ℓ₂ μ₂ ⊢ |==> Obl.fuel k ℓ₁ μ₁ := by
   rw [Obl.fuel_unfold]; exact Model.OPreds.oblFuel_mono_gen k hℓ h

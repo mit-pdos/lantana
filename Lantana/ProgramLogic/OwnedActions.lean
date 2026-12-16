@@ -13,7 +13,7 @@ by a thread, whose steps alone grant it.  The declared assumptions are the owner
 actions (`toAssumptions`), and they hold where every action is strongly fair
 (`hold_of_strongFair`, `hold_iff_strongFair`).  A step of a thread grants only assumptions that
 it owns (`grantsOnly_move`), so the lifting lemmas with the suffix `_owned` ask for the counts
-of those alone (`lwp_lift_step_gen_si_owned` to `lwp_lift_step_or_crashed_fupd_owned_mupd`).
+of those alone (`lwp_lift_step_nodes_si_owned` to `lwp_lift_step_or_crashed_fupd_mupd_owned`).
 See `docs/fairness.md`, §1 and §4. -/
 
 @[expose] public noncomputable section
@@ -161,11 +161,11 @@ theorem Fair.countsOn_hand_in {tp : ThreadPool Expr} {σ₁ : State} {mv : Idx �
   iapply H $$ HA HW [Hc] HRf HY
   iapply counts_map_grants $$ Hc
 
-/-- `lwp_lift_step_gen_si` for a thread that hands in the counts `c` of a part `S` of the
+/-- `lwp_lift_step_nodes_si` for a thread that hands in the counts `c` of a part `S` of the
 assumptions, which contains every assumption the thread owns that is enabled at the
 configuration: no step owes a fact about its grants, and the counts come back with the grants of
 the step added. -/
-theorem lwp_lift_step_gen_si_owned (he : toVal e₁ = none) :
+theorem lwp_lift_step_nodes_si_owned (he : toVal e₁ = none) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ es tp ={E,∅}=∗
@@ -197,7 +197,7 @@ theorem lwp_lift_step_gen_si_owned (he : toVal e₁ = none) :
                         {{ lwp.liftTerm (tp.length + j) L.forkPost }})))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_si he
+  iapply lwp_lift_step_nodes_si he
   iintro %K %σ₁ %es %tp %hK %hi Hσ
   imod H $$ %K %σ₁ %es %tp %hK %hi Hσ
     with ⟨%hred, %G, %G', HG, HF, %R, %Rf, %S, %c, %hS, HR, Hc, HRf, H⟩
@@ -223,7 +223,7 @@ theorem lwp_lift_step_gen_si_owned (he : toVal e₁ = none) :
   iapply H $$ HG HW [Hc] HRf Hforks
   iapply counts_map_grants $$ Hc
 
-/-- `lwp_lift_step_gen_si_owned` for a step that keeps the statuses. -/
+/-- `lwp_lift_step_nodes_si_owned` for a step that keeps the statuses. -/
 theorem lwp_lift_step_or_crashed_si_owned (he : toVal e₁ = none) (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -251,7 +251,7 @@ theorem lwp_lift_step_or_crashed_si_owned (he : toVal e₁ = none) (hkeep : Keep
                     {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_si_owned he
+  iapply lwp_lift_step_nodes_si_owned he
   iintro %K %σ₁ %es %tp %hK %hi Hσ
   imod H $$ %K %σ₁ %es %tp %hK %hi Hσ
     with ⟨%hred, %G, %G', HG, HF, %R, %Rf, %S, %c, %hS, HR, Hc, HRf, H⟩
@@ -275,11 +275,11 @@ theorem lwp_lift_step_or_crashed_si_owned (he : toVal e₁ = none) (hkeep : Keep
   iapply mupd_intro
   iapply Th.nodes_unchanged _ (hkeep K tp σ₁ es' e₂ σ₂ efs hK hi hstep) $$ H
 
-/-- `lwp_lift_step_gen_si_late` for a thread that hands in the counts `c` of a part `S` of the
+/-- `lwp_lift_step_nodes_si_late` for a thread that hands in the counts `c` of a part `S` of the
 assumptions, which contains every assumption the thread owns that is enabled at the
 configuration: no step owes a fact about its grants, and the counts come back with the grants of
 the step added. -/
-theorem lwp_lift_step_gen_si_late_owned (he : toVal e₁ = none) :
+theorem lwp_lift_step_nodes_si_late_owned (he : toVal e₁ = none) :
     (∀ (K : Ectx) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
       stateInterp σ₁ es tp ={E,∅}=∗
@@ -310,7 +310,7 @@ theorem lwp_lift_step_gen_si_late_owned (he : toVal e₁ = none) :
                           {{ lwp.liftTerm (tp.length + j) L.forkPost }}))))))
       ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_si_late he
+  iapply lwp_lift_step_nodes_si_late he
   iintro %K %σ₁ %es %tp %hK %hi Hs
   imod H $$ %K %σ₁ %es %tp %hK %hi Hs with ⟨%hred, H⟩
   imodintro
@@ -322,13 +322,14 @@ theorem lwp_lift_step_gen_si_late_owned (he : toVal e₁ = none) :
   imodintro
   iexists G, G'
   iframe HG HF
-  iapply Fair.countsOn_hand_in (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
+  iapply Fair.countsOn_hand_in
+    (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
 
 /-- `lwp_lift_step_or_crashed_fupd_mupd` for a thread that hands in the counts `c` of a part `S` of
 the assumptions, which contains every assumption the thread owns that is enabled at the
 configuration: no step owes a fact about its grants, and the counts come back with the grants of
 the step added. -/
-theorem lwp_lift_step_or_crashed_fupd_owned_mupd (he : toVal e₁ = none)
+theorem lwp_lift_step_or_crashed_fupd_mupd_owned (he : toVal e₁ = none)
     (hkeep : KeepsCrashed i e₁) :
     (∀ (K : Ectx) (n : Nat) (σ₁ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e₁)⌝ →
@@ -370,7 +371,8 @@ theorem lwp_lift_step_or_crashed_fupd_owned_mupd (he : toVal e₁ = none)
   imodintro
   iexists G, G'
   iframe HG HF
-  iapply Fair.countsOn_hand_in (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
+  iapply Fair.countsOn_hand_in
+    (Fairness.OwnedActions.grantsOnly_move tp σ₁ σ₂ i (fill K e₂) efs) $$ H
 
 end Lifting
 

@@ -8,7 +8,7 @@ public import LantanaTest.Crash.Lang
 
 /-! # A language whose threads crash: the step rule and the facts about the pool
 
-`lwp_step`, the library's `lwp_lift_step_gen_si` for this language, and which threads a step
+`lwp_step`, the library's `lwp_lift_step_nodes_si` for this language, and which threads a step
 crashes or recovers. See `docs/adequacy.md`, §6.
 -/
 
@@ -123,7 +123,7 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [CrashGS GF]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Exp} {Φ : Unit → IProp GF}
   {r g : lwp.Hyp Exp Unit GF}
 
-/-- `lwp_lift_step_gen_si` for this language, which has no context, no fork, no witness and no
+/-- `lwp_lift_step_nodes_si` for this language, which has no context, no fork, no witness and no
 declared fairness assumption; the thread continues at `⟨g, g⟩`. -/
 theorem lwp_step (he : toVal e₁ = none) :
     (∀ (σ₁ : St) (es : List Empty) (tp : ThreadPool Exp), ⌜tp[i]? = some e₁⌝ →
@@ -140,7 +140,7 @@ theorem lwp_step (he : toVal e₁ = none) :
               |={∅,E}=> |={E}=>m lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }})))
       ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_lift_step_gen_si he
+  iapply lwp_lift_step_nodes_si he
   iintro %K %σ₁ %es %tp %_ %hi Hs
   imod H $$ %σ₁ %es %tp %hi Hs with ⟨%hred, %G, %G', HG, HF, H⟩
   imod Fair.counts_none (Idx := Empty) with Hc
