@@ -862,14 +862,14 @@ theorem guar_isQueue (ql : Val) (γ : QueueName) (ℓ : Layer) (φ : Val → Obl
     {s : GF.I} [∀ v B, HasRank (φ v B) s] :
     ⊢@{IProp GF} isQueue ql γ ℓ φ ⊨ₜ queueTrSpec ql := by
   unfold isQueue queueTrSpec
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %lhptr
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %ltptr
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %tl
   iapply guar_and (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_pure
+  · iapply guarAt_pure
   iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply TicketLock.guar_sep_drop Rank.le_rfl
@@ -885,14 +885,14 @@ theorem guar_isQueueInit (ql : Val) (γ : QueueName) (φ : Val → OblIds → IP
     [∀ v B, HasRank (φ v B) s] :
     ⊢@{IProp GF} isQueueInit ql γ φ ⊨ₜ queueTrSpec ql := by
   unfold isQueueInit queueTrSpec
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %lhptr
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %ltptr
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %tl
   iapply guar_and (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_pure
+  · iapply guarAt_pure
   iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply TicketLock.guar_sep_drop Rank.le_rfl

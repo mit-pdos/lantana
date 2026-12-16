@@ -7,6 +7,7 @@ module
 public import Lantana.Trace.CrashRegistry.Basic
 public import Lantana.Trace.Ranks.TemporalFormulaRules
 public import Lantana.Trace.Ranks.TemporalFormulaRun
+public import Lantana.Trace.Ranks.AtWorld
 public import Lantana.BaseLogic.Ranks
 
 /-! # The crash registry at the ranks of the tower
@@ -15,8 +16,7 @@ A group whose promises fit at the rank `s` is ranked (`Spec_gen.Ranked`): its la
 rank at most `s`, and its link and dead state have the least rank.  The records and the
 first-order part have the least rank, the persistent part of a promise, the live registry and
 the content the rank above `s` (`promisePers_hasRank`, `content_hasRank`), and the registry, its
-content stored natively, the rank above that (`registry_hasRank`); `guar_content` is the
-guarantee of the content at its rank. -/
+content stored natively, the rank above that (`registry_hasRank`). -/
 
 @[expose] public noncomputable section
 
@@ -30,14 +30,14 @@ open scoped Lantana.TrProp
 namespace CrashRegistry
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS_gen Idx GF.G]
-  [TemporalGS_gen Expr State Event GF.I GF.G]
-  [StateInterp_gen Expr State Event (IProp GF)] [Fairness.Assumptions Idx Expr State]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
+  [Fairness.Assumptions Idx Expr State]
 variable {Tag : Type} {s : GF.I}
 
 /-- A group whose promises fit at the rank `s`: its labels are those of rank at most `s`, and
 its link and dead state have the least rank. -/
-class Spec_gen.Ranked (S : Spec_gen Expr State Event (IProp GF) Tag s) : Prop where
+class Spec_gen.Ranked (S : Spec Expr State Event GF Tag s) : Prop where
   /-- The labels of the group are those of rank at most `s`. -/
   labels_iff : ∀ c, S.labels c ↔ c.1 ≤ s
   /-- The link has the least rank. -/
@@ -48,7 +48,7 @@ class Spec_gen.Ranked (S : Spec_gen Expr State Event (IProp GF) Tag s) : Prop wh
 attribute [instance] Spec_gen.Ranked.link_hasRank Spec_gen.Ranked.dead_hasRank
 
 /-- The native label of a body of rank at most `s` is a label of a ranked group. -/
-theorem Spec_gen.Ranked.labels_native {S : Spec_gen Expr State Event (IProp GF) Tag s} [S.Ranked]
+theorem Spec_gen.Ranked.labels_native {S : Spec Expr State Event GF Tag s} [S.Ranked]
     {X : IProp GF} {r : GF.I} [HasRank X r] (hr : r ≤ s) :
     S.labels (⟨r, NativeLabel.encode (repr r X)⟩ : GF.Labels) :=
   (Spec_gen.Ranked.labels_iff _).2 hr
@@ -56,7 +56,7 @@ theorem Spec_gen.Ranked.labels_native {S : Spec_gen Expr State Event (IProp GF) 
 /-! ## The records -/
 
 section Records
-variable [GhostVarG_gen GF.G (List Member)]
+variable [GhostVarG GF (List Member)]
 
 instance members_hasRank (γ : Names) (js : List ThreadId) :
     HasRank (members (PROP := IProp GF) γ js) Rank.zero := by
@@ -72,7 +72,7 @@ instance kidsAuth_hasRank (γ : Names) (C : ParentMap OblIds) :
     HasRank (kidsAuth (PROP := IProp GF) γ C) Rank.zero := by
   unfold kidsAuth; infer_instance
 
-variable [CrashRegistryG_gen GF.G Tag]
+variable [CrashRegistryG GF Tag]
 
 instance own_hasRank (γ : Names) (k : OblId) (t : Tag) (p : Parent) :
     HasRank (own (PROP := IProp GF) γ k t p) Rank.zero := by
@@ -93,7 +93,7 @@ instance nodeHandle_hasRank (p : Parent) :
 /-! ## The registry -/
 
 section Registry
-variable (S : Spec_gen Expr State Event (IProp GF) Tag s) [S.Ranked]
+variable (S : Spec Expr State Event GF Tag s) [S.Ranked]
 
 /-- The persistent part of a promise of a ranked group has the rank above `s`. -/
 instance promisePers_hasRank (k : OblId) (t : Tag) (P Q : IProp GF) :
@@ -118,12 +118,6 @@ instance content_hasRank (γ : Names) : HasRank (content S γ) (Rank.succ s) := 
 instance registry_hasRank (γ : Names) :
     HasRank (registry S γ) (Rank.succ (Rank.succ s)) := by
   unfold registry; infer_instance
-
-variable {S} {γ : Names}
-
-/-- The content of the registry guarantees its reading. -/
-theorem guar_content : ⊢ content S γ ⊨ₜ spec S :=
-  guarAt_content
 
 end Registry
 

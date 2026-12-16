@@ -65,7 +65,7 @@ example (N : Namespace) (hinit : (τ.seq 0).cfg = ([], σ)) :
   imodintro
   iexists 1, ⟨inv N iprop(True), HasRank.fits⟩
   isplitr
-  · iapply guar_true
+  · iapply guarAt_true
   isplitr
   · iexact HI
   iintro -

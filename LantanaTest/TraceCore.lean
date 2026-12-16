@@ -137,7 +137,7 @@ example [HasRank A Rank.zero] [StateFact A φ] [HasRank B (Rank.succ Rank.zero)]
     (B ⊨ₜ G) ⊢ iprop(A ∨ B) ⊨ₜ (TrProp.state φ ∨ₜ G) := by
   iintro #HB
   iapply guar_or (Rank.zero_le _) Rank.le_rfl $$ [] HB
-  iapply guar_stateFact
+  iapply guarAt_stateFact
 
 end Or
 

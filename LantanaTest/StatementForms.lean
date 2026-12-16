@@ -89,7 +89,7 @@ theorem guar_always_trigger :
     ⊢@{IProp GF} alwaysI N' (triggerContent flagged triggered N k q) ⊨ₜ
       □ₜ (TrProp.state (fun σ _ => trig σ = true) →ₜ
         ◇ₜ TrProp.state (Expr := Expr) (Event := Event) fun σ _ => flag σ = true) :=
-  guar_alwaysI_valid (Rank.lt_succ _) (guar_triggerContent flag trig flagged triggered N k q)
+  guarAt_alwaysI_valid (Rank.lt_succ _) (guar_triggerContent flag trig flagged triggered N k q)
 
 /-- The same as a leads-to: the trigger leads to the flag. -/
 theorem guar_always_leadsTo :

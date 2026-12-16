@@ -1114,20 +1114,20 @@ theorem guar_lockInvAlive (γt γo γc γm : GName) (next curr : Loc) (R : IProp
     [HasRank R r] :
     ⊢@{IProp GF} lockInvAlive γt γo γc γm next curr R ⊨ₜ lockInvAliveTrSpec next curr := by
   unfold lockInvAlive lockInvAliveTrSpec
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %n
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %c
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %tickets
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %obls
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_stateFact
+  · iapply guarAt_stateFact
   iapply guar_sep (Rank.succ_le_succ_iff.mpr (Rank.zero_le r)) Rank.le_rfl
   · iapply guar_nextGe
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_stateFact
+  · iapply guarAt_stateFact
   iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
@@ -1141,22 +1141,22 @@ theorem guar_lockInv (γt γo γc γa γm : GName) (next curr : Loc) (R : IProp 
   unfold lockInv lockInvTrSpec
   iapply (guar_or (Rank.zero_le _) Rank.le_rfl :
     _ ⊢ _ -∗ lockInv γt γo γc γa γm next curr R ⊨ₜ _)
-  · iapply guar_true
+  · iapply guarAt_true
   · iapply guar_lockInvAlive
 
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] :
     ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ fairLockTrSpec tl := by
   unfold isFairLock fairLockTrSpec
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %next
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %curr
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_pure
+  · iapply guarAt_pure
   iapply guar_sep Rank.le_rfl Rank.le_rfl
-  · iapply guar_alwaysI_valid (Rank.lt_succ _)
+  · iapply guarAt_alwaysI_valid (Rank.lt_succ _)
       (guar_lockInv γ.γt γ.γo γ.γc γ.γa γ.γm next curr R)
-  · iapply guar_alwaysI_valid (Rank.lt_succ _) (TicketLock.guar_lockTokenInv γ.γo γ.γk curr R)
+  · iapply guarAt_alwaysI_valid (Rank.lt_succ _) (TicketLock.guar_lockTokenInv γ.γo γ.γk curr R)
 
 /-- Clients see the lock's guarantee, not its invariant. -/
 instance intoGuarAt_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
@@ -1169,13 +1169,13 @@ theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r 
   unfold isFairLockAlive aliveFairLockTrSpec
   iapply (guar_sep Rank.le_rfl Rank.le_rfl : _ ⊢ _ -∗ isFairLockAlive tl γ R ⊨ₜ _)
   · iapply guar_isFairLock
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %next
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %curr
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_pure
-  · iapply guar_alwaysIAs_valid (Rank.lt_succ _)
+  · iapply guarAt_pure
+  · iapply guarAt_alwaysIAs_valid (Rank.lt_succ _)
       (guar_lockInvAlive γ.γt γ.γo γ.γc γ.γm next curr R)
 
 instance intoGuarAt_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}

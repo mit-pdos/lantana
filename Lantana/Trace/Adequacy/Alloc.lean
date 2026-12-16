@@ -35,7 +35,7 @@ theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (es : List Even
     (crashed : ThreadId → Prop) :
     ⊢@{PROP} |==> ∃ γ : ModelNames × TemporalNames,
       letI := ModelGS_gen.ofNames (G := GS) γ.1
-      letI := TemporalGS_gen.ofNames (Expr := Expr) (State := State) (Event := Event) (G := GS) γ.2
+      letI := TemporalGS_gen.ofNames (G := GS) γ.2
       iprop(Model.modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 tp.length crashed ∗
         ([∗list] j ∈ List.range tp.length,
           (⌜¬crashed j⌝ -∗ thActive j ∗ thKids j ∅) ∗ thCarriers j ∅) ∗
@@ -45,8 +45,7 @@ theorem adequacy_alloc_names (σ : State) (tp : ThreadPool Expr) (es : List Even
         regAuth [] ∗ regBase 1 0) := by
   imod Model.modelInterp_alloc_names (PROP := PROP) 0 crashed with ⟨%γm, HM, Hcnt⟩
   imod historyInterp_init_names (PROP := PROP) σ tp es with ⟨%γh, HH⟩
-  imod regGS_alloc_names (Expr := Expr) (State := State) (Event := Event) (PROP := PROP)
-    with ⟨%γr, %γb, HR, HB⟩
+  imod regGS_alloc_names (PROP := PROP) with ⟨%γr, %γb, HR, HB⟩
   letI := ModelGS_gen.ofNames (G := GS) γm
   have hk := Th.alloc_threads (PROP := PROP) ∅ 0 tp.length crashed
   rw [Nat.zero_add, ← List.range_eq_range'] at hk

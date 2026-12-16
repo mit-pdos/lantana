@@ -253,7 +253,7 @@ end Rules
 section Canon
 
 theorem guarAt_canon (s : Lv) (Q : PROP) :
-    ⊢@{PROP} Q ⊨ₜ[s] TrProp.canonAt (Expr := Expr) (State := State) s Q := by
+    ⊢@{PROP} Q ⊨ₜ[s] TrProp.canonAt s Q := by
   iapply guarAt_intro
   imodintro
   iintro %h %n %σ %tp %m %i %Ω %W %FW %tc %crashed HQ
@@ -280,7 +280,7 @@ theorem guarAt_canon_complete (s : Lv) (Q : PROP)
 
 /-- A higher rank guarantees more. -/
 theorem TrProp.canonAt_anti {s t : Lv} (hst : s ≤ t) (Q : PROP) :
-    TrProp.canonAt (Expr := Expr) (State := State) t Q ⊆ TrProp.canonAt s Q :=
+    TrProp.canonAt t Q ⊆ TrProp.canonAt s Q :=
   fun _ hτ G => hτ ⟨G.1, G.2.trans (guarAt_mono_rank hst)⟩
 
 end Canon

@@ -116,7 +116,7 @@ theorem flagTrSpec_flagResponse (l : Loc) : flagTrSpec l ⊆ flagResponse l := b
 
 theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagResponse l :=
-  (guar_isFlag l k ℓ).trans (guar_weaken (flagTrSpec_flagResponse l))
+  (guar_isFlag l k ℓ).trans (guarAt_weaken (flagTrSpec_flagResponse l))
 
 /-- Initialization: a new obligation below `p` carrying the flag. -/
 theorem isFlag_init (E : CoPset) (l : Loc) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : Measure) :

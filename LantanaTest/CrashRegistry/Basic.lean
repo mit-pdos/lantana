@@ -70,13 +70,13 @@ example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (js : List Thr
 example (N : Namespace) (s : GF.I) (γ : Names) :
     ⊢@{IProp GF} registry (smallSpec (Expr := Expr) (State := State) (Event := Event) N s) γ ⊨ₜ
       □ₜ spec (smallSpec (Expr := Expr) (State := State) (Event := Event) N s) :=
-  guar_alwaysIGuar (Rank.lt_succ _)
+  guarAt_alwaysIGuarAt (Rank.lt_succ _)
 
 /-- The content, of rank `succ s`, guarantees its reading. -/
 example (N : Namespace) (s : GF.I) (γ : Names) :
     ⊢@{IProp GF} content (smallSpec (Expr := Expr) (State := State) (Event := Event) N s) γ ⊨ₜ
       spec (smallSpec (Expr := Expr) (State := State) (Event := Event) N s) :=
-  guar_content
+  guarAt_content
 
 /-- The layer of a registered promise, looked up by its tag, with the registry kept open. -/
 example (N : Namespace) (s : GF.I) (γ : Names) (tags : OblMap Bool) (k : OblId)

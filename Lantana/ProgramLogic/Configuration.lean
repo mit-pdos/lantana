@@ -11,10 +11,10 @@ public import Lantana.ProgramLogic.Language
 /-! # Configurations, thread steps, runs, and Lantana's language as a thread system
 
 `Cfg`, the step of a thread `ThreadStep` and the trace step `TraceStep`, indexed by the events
-they emit; the positions of a run `EventCfg` and the events so far `Trace.events`; the crashed
-and active threads of a configuration (`Cfg.Crashed`, `Cfg.Active`); the thread-system instances
-of runs and of configurations, the convexity of activity (`Cfg.active_convex`) and fair
-scheduling as weak fairness (`Cfg.sched_strongFair_iff_weakFair`).
+they emit; the positions of a run `EventCfg` and the events so far `Trace.events`; the stuck,
+crashed and active threads of a configuration (`Cfg.NotStuck`, `Cfg.Crashed`, `Cfg.Active`); the
+thread-system instances of runs and of configurations, the convexity of activity
+(`Cfg.active_convex`) and fair scheduling as weak fairness (`Cfg.sched_strongFair_iff_weakFair`).
 See `docs/program-logic.md`, §1.
 -/
 
@@ -153,6 +153,12 @@ def Trace.events (τ : Trace (EventCfg Expr State Event)) : List Event :=
 @[simp] theorem Trace.events_next (τ : Trace (EventCfg Expr State Event)) :
     τ.next.events = τ.events ++ (τ.seq (τ.pos + 1)).events := by
   simp [Trace.events, Trace.next, List.range_succ, List.flatMap_append]
+
+/-! ## Stuck threads -/
+
+/-- No thread of the pool of `ρ` is stuck: each is a value or can step. -/
+def Cfg.NotStuck (ρ : Cfg Expr State) : Prop :=
+  ∀ (i : ThreadId) (e : Expr), ρ.1[i]? = some e → PrimStep.NotStuck (e, ρ.2)
 
 variable [Crash Expr State Event Val]
 

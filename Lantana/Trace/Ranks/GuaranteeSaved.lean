@@ -30,8 +30,8 @@ open Iris.Std LawfulPartialMap
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Event Val]
-variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS_gen Idx GF.G]
-  [TemporalGS_gen Expr State Event GF.I GF.G] [StateInterp_gen Expr State Event (IProp GF)]
+variable [Crash Expr State Event Val] {Idx : Type} [InvGS GF] [ModelGS Idx GF]
+  [TemporalGS Expr State Event GF] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
 /-! ## Saved guarantees -/
@@ -123,7 +123,7 @@ end Saved
 abbrev RequestMap (V : Type _) := Std.ExtTreeMap Nat V compare
 
 section RequestMap
-variable [GhostIn (GNamed (Over GF.U SavedF)) GF.F] [GhostMapG_gen GF.G Nat GName RequestMap]
+variable [GhostIn (GNamed (Over GF.U SavedF)) GF.F] [GhostMapG GF Nat GName RequestMap]
 
 /-- The invariant of a ghost map of requests: each registered request `r` has a formula of rank
 `s`, which holds and guarantees `G r`. -/
@@ -141,17 +141,16 @@ instance requestMapInv_hasRank (s : GF.I) (γm : GName)
 /-- Inferred: the requests' names are ghost, the map is trace-visible. -/
 theorem guar_requestMap (N : Namespace) (s : GF.I) (γm : GName)
     (G : Nat → TrProp (EventCfg Expr State Event)) :
-    ⊢ alwaysI (Expr := Expr) (State := State) N (requestMapInv s γm G) ⊨ₜ
-      □ₜ (TrProp.exists fun m : RequestMap GName =>
+    ⊢ alwaysI N (requestMapInv s γm G) ⊨ₜ □ₜ (TrProp.exists fun m : RequestMap GName =>
         ⌜True⌝ₜ ∧ₜ ∀ₜ r, ∀ₜ γ, (⌜get? m r = some γ⌝ₜ →ₜ G r)) := by
-  refine guar_alwaysI_valid (Rank.lt_succ _) ?_
+  refine guarAt_alwaysI_valid (Rank.lt_succ _) ?_
   unfold requestMapInv
   exact IntoGuarAt.into_guar
 
 /-- Allocation, with no request registered yet: a registered invariant. -/
 theorem requestMap_alloc (E : CoPset) (N : Namespace) (s : GF.I)
     (G : Nat → TrProp (EventCfg Expr State Event)) :
-    ⊢ |={E}=>m ∃ γm : GName, alwaysI (Expr := Expr) (State := State) N (requestMapInv s γm G) := by
+    ⊢ |={E}=>m ∃ γm : GName, alwaysI N (requestMapInv s γm G) := by
   imod ghost_map_alloc_empty (G := GF.G) (K := Nat) (V := GName)
     (H := RequestMap) with ⟨%γm, Ha⟩
   imod alwaysI_alloc (E := E) (N := N) (P := requestMapInv s γm G) $$ [Ha] with H

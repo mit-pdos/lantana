@@ -456,13 +456,13 @@ theorem guar_exists_isTaskQueue :
     ⊢@{IProp GF} iprop(∃ (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth),
       TaskQueue.Budgeted.isTaskQueue (taskRank GF) ql γ ℓ d) ⊨ₜ
         (∃ₜ ql : Val, taskQueueTrSpec ql) := by
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %ql
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %γ
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %ℓ
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %d
   iapply TaskQueue.Budgeted.guar_isTaskQueueOf
 

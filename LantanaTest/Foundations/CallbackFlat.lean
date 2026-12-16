@@ -18,9 +18,9 @@ The callback of `LantanaTest/Foundations/Callback.lean` at the flat model of the
 the decoder at a knowledge as the cell and as the content of the main thread's commitment to
 return (`flatDec`). The closed theorems allocate the state's ghost names, then choose the decoder
 at what is known, at which the program runs. In every fair behavior from the program alone:
-the main thread returns `()` (`liveness`, by `lwp_adequacy_temporal_at_dec_late`); no thread is
-ever stuck, and the program, once it has returned, has returned `()` (`safety`, by
-`lwp_adequacy_safety_dec_late_gen`); both at once (`liveness_safety`). -/
+the main thread returns `()` (`liveness`, by `lwp_adequacy_temporal_gen`); no thread is ever
+stuck, and the program, once it has returned, has returned `()` (`safety`, by
+`lwp_adequacy_safety_gen`); both at once (`liveness_safety`). -/
 
 @[expose] public noncomputable section
 
@@ -29,6 +29,7 @@ namespace LantanaTest.Foundations.CallbackFlat
 open Iris Iris.BI Iris.ProofMode Lantana Lantana.HeapLang Lantana.HeapLang.Examples NoStepIndex
   NoStepIndex.Flat
 open LantanaTest.Foundations.Callback
+open scoped Lantana.TrProp
 
 /-- The propositions: the flat world over the cameras of the examples, with the cells and the
 obligations as labels. -/
@@ -48,9 +49,9 @@ stuck, and the main thread, once it has returned, has returned `()`. -/
 theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
     safetyIris 0 (fun _ v => v = .lit .unit) τ := by
-  refine lwp_adequacy_safety_dec_late_gen (PROP := FProp) (Lv := Ordinals.Ordinal.{1}) σ0 [main k] 0
-    _ τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (by simp) ?_
-  intro _ _
+  refine lwp_adequacy_safety_gen (PROP := FProp) (Lv := Ordinals.Ordinal.{1}) (G := ⌜True⌝ₜ) σ0
+    [main k] 0 _ τ hbeh hfair (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit
+    (by simp) (.ofEarlySI fun {_ _} => ?_)
   imod heapState_init (PROP := FProp) σ0 [main k] with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS_gen Ordinals.Ordinal.{1} (exG Empty) := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   letI : DecGS FProp (Loc ⊕ OblId) := flatDec ((tasks flatDec).known .NotStuck ∅)
@@ -64,6 +65,7 @@ theorem safety (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehav
   isplitl [Hσ]
   · iexact Hσ
   iintro HG -
+  iapply mupd_exists_guarAt_true
   ihave HG := init_threads σ0 [main k] $$ HG
   rw [show List.range [main k].length = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HK, HB⟩
@@ -87,10 +89,10 @@ returns `()`. -/
 theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([main k], σ0)) :
     returnsUnit 0 τ := by
-  refine lwp_adequacy_temporal_at_dec_late (PROP := FProp) (Lv := Ordinals.Ordinal.{1}) σ0
+  refine lwp_adequacy_temporal_gen (PROP := FProp) (Lv := Ordinals.Ordinal.{1}) σ0
     [main k] (returnsUnit 0) _ (fun _ h => h) τ hbeh hfair
-    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
-  intro _ _
+    (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit (φ := fun _ => True)
+    (.ofEarlySI fun {_ _} => ?_)
   imod heapState_init (PROP := FProp) σ0 [main k] with ⟨%hs, Hσ, -, -, HT⟩
   letI : HeapGS_gen Ordinals.Ordinal.{1} (exG Empty) := { toTemporalGS := ‹_›, toHeapStateGS := hs }
   letI : DecGS FProp (Loc ⊕ OblId) := flatDec ((tasks flatDec).known .NotStuck ∅)
@@ -100,6 +102,9 @@ theorem liveness (k : Int) (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBeh
   iexists inferInstance
   imodintro
   iexists instStateInterp, (fun _ _ => iprop(True)), (fun _ v => iprop(⌜v = .lit .unit⌝))
+  isplit
+  · ipureintro
+    trivial
   isplitl [Hσ]
   · iexact Hσ
   iintro HG -

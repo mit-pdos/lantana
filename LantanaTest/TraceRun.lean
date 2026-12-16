@@ -44,13 +44,13 @@ example [HasRank A Rank.zero] [StateFact A φ] [HasRank B Rank.zero] [StateFact 
     ⊢ alwaysI (Expr := Expr) (State := State) N
         iprop(untilI (Expr := Expr) (State := State) N' k q A B ∨ (Obl.discharged k ∗ B)) ⊨ₜ
       □ₜ ((TrProp.state φ Uₜ TrProp.state ψ) ∨ₜ (⌜True⌝ₜ ∧ₜ TrProp.state ψ)) := by
-  refine guar_alwaysI_valid (Rank.lt_succ _) ?_
+  refine guarAt_alwaysI_valid (Rank.lt_succ _) ?_
   iapply guar_or Rank.le_rfl (Rank.zero_le _) $$ [] []
-  · iapply guar_untilI_valid (Rank.max_lt (Rank.lt_succ _) (Rank.lt_succ _))
-      (guar_stateFact A φ) (guar_stateFact B ψ)
+  · iapply guarAt_untilI_valid (Rank.max_lt (Rank.lt_succ _) (Rank.lt_succ _))
+      (guarAt_stateFact A φ) (guarAt_stateFact B ψ)
   · iapply guar_sep (Rank.zero_le _) (Rank.zero_le _) $$ [] []
-    · iapply guar_true
-    · iapply guar_stateFact
+    · iapply guarAt_true
+    · iapply guarAt_stateFact
 
 /-- The Flag shape by inference. -/
 example [HasRank A Rank.zero] [StateFact A φ] [HasRank B Rank.zero] [StateFact B ψ] :

@@ -20,7 +20,7 @@ about `next` (`aliveFairLock_starvationFree`).
 
 A chain of invariants, one per value, each holding the next, would have no rank: each link's
 rank is above the next one's. The reading of the mono cell is the only hand-proved guarantee of
-the examples (`guar_monoInv`: `guar_mono`, `guar_or`, `guar_exists`, `guar_stateFact`).
+the examples (`guar_monoInv`: `guar_mono`, `guar_or`, `guarAt_exists`, `guarAt_stateFact`).
 
 ## Ghost state
 
@@ -151,12 +151,12 @@ theorem guar_monoInv (γm : GName) (next : Loc) (v : Int) :
       iexact F
   unfold nextGeTrSpec
   iapply guar_or Rank.le_rfl Rank.le_rfl
-  · iapply guar_exists
+  · iapply guarAt_exists
     iintro %w
     iapply guar_sep Rank.le_rfl Rank.le_rfl
-    · iapply guar_pure
-    · iapply guar_stateFact (next ↦{.own (1 : Qp).half} some (vz w))
-  · iapply guar_stateFact (next ↦{.own (1 : Qp).half} (none : Option Val))
+    · iapply guarAt_pure
+    · iapply guarAt_stateFact (next ↦{.own (1 : Qp).half} some (vz w))
+  · iapply guarAt_stateFact (next ↦{.own (1 : Qp).half} (none : Option Val))
 
 /-- The allocation of the cell, with its first registration. -/
 theorem nextGe_alloc (E : CoPset) (γm : GName) (next : Loc) (v : Int) :
@@ -1356,26 +1356,26 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 theorem guar_nextGe (γm : GName) (next : Loc) (v : Int) :
     ⊢@{IProp GF} nextGe γm next v ⊨ₜ □ₜ nextGeTrSpec next v := by
   unfold nextGe
-  exact guar_alwaysIGuar (Rank.lt_succ _)
+  exact guarAt_alwaysIGuarAt (Rank.lt_succ _)
 
 theorem guar_lockInvAlive (γt γo γc γm : GName) (next curr : Loc) (R : IProp GF) {r : GF.I}
     [HasRank R r] :
     ⊢@{IProp GF} lockInvAlive γt γo γc γm next curr R ⊨ₜ lockInvAliveTrSpec next curr := by
   unfold lockInvAlive lockInvAliveTrSpec
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %n
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %c
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %tickets
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %obls
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_stateFact
+  · iapply guarAt_stateFact
   iapply guar_sep (Rank.succ_le_succ_iff.mpr (Rank.zero_le r)) Rank.le_rfl
   · iapply guar_nextGe
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_stateFact
+  · iapply guarAt_stateFact
   iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply TicketLock.guar_sep_drop Rank.le_rfl
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
@@ -1389,22 +1389,22 @@ theorem guar_lockInv (γt γo γc γa γm : GName) (next curr : Loc) (R : IProp 
   unfold lockInv lockInvTrSpec
   iapply (guar_or (Rank.zero_le _) Rank.le_rfl :
     _ ⊢ _ -∗ lockInv γt γo γc γa γm next curr R ⊨ₜ _)
-  · iapply guar_true
+  · iapply guarAt_true
   · iapply guar_lockInvAlive
 
 theorem guar_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] :
     ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ fairLockTrSpec tl := by
   unfold isFairLock fairLockTrSpec
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %next
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %curr
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_pure
+  · iapply guarAt_pure
   iapply guar_sep Rank.le_rfl Rank.le_rfl
-  · iapply guar_alwaysI_valid (Rank.lt_succ _)
+  · iapply guarAt_alwaysI_valid (Rank.lt_succ _)
       (guar_lockInv γ.γt γ.γo γ.γc γ.γa γ.γm next curr R)
-  · iapply guar_alwaysI_valid (Rank.lt_succ _) (TicketLock.guar_lockTokenInv γ.γo γ.γk curr R)
+  · iapply guarAt_alwaysI_valid (Rank.lt_succ _) (TicketLock.guar_lockTokenInv γ.γo γ.γk curr R)
 
 /-- Clients see the lock's guarantee, not its invariant. -/
 instance intoGuarAt_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
@@ -1417,13 +1417,13 @@ theorem guar_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r 
   unfold isFairLockAlive aliveFairLockTrSpec
   iapply (guar_sep Rank.le_rfl Rank.le_rfl : _ ⊢ _ -∗ isFairLockAlive tl γ R ⊨ₜ _)
   · iapply guar_isFairLock
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %next
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %curr
   iapply guar_sep (Rank.zero_le _) Rank.le_rfl
-  · iapply guar_pure
-  · iapply guar_alwaysIAs_valid (Rank.lt_succ _)
+  · iapply guarAt_pure
+  · iapply guarAt_alwaysIAs_valid (Rank.lt_succ _)
       (guar_lockInvAlive γ.γt γ.γo γ.γc γ.γm next curr R)
 
 instance intoGuarAt_isFairLockAlive (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}

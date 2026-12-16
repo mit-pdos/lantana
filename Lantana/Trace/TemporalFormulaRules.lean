@@ -103,8 +103,7 @@ theorem alwaysIGuarAt_register {s : Lv} {c : K} [Stored P c]
   · iintro %st -
     simp only [regEntryInterp]
     iexists c
-    rw [Stored.dec_eq (P := P)]
-    unfold inv
+    rw [Stored.dec_eq (P := P), inv_eq_invL]
     isplitl []
     · iexact Hinv
     · iexact HG
@@ -135,8 +134,7 @@ theorem alwaysIGuarAt_alloc {s : Lv} {c : K} [Stored P c]
   · iintro %st -
     simp only [regEntryInterp]
     iexists c
-    rw [Stored.dec_eq (P := P)]
-    unfold inv
+    rw [Stored.dec_eq (P := P), inv_eq_invL]
     isplitl []
     · iexact Hinv
     · iexact HG

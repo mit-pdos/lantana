@@ -7,7 +7,6 @@ module
 public import Lantana.ToyMach.Lang
 public import Lantana.Trace.StateAtom
 public import Lantana.Temporal.LeadsTo
-public import Lantana.Trace.Adequacy.RunStep
 
 /-! # ToyMach: the trace properties
 

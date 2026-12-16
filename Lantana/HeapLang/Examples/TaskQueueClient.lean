@@ -555,11 +555,11 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 theorem guar_exists_isTaskQueue :
     ⊢@{IProp GF} iprop(∃ (ql : Val) (γ : QueueName) (ℓ : Layer),
       isTaskQueue (taskRank GF) ql γ ℓ) ⊨ₜ (∃ₜ ql : Val, taskQueueTrSpec ql) := by
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %ql
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %γ
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %ℓ
   iapply TaskQueue.guar_isTaskQueueOf
 

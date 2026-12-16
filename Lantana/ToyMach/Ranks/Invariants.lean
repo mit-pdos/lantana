@@ -258,7 +258,7 @@ theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Even
 /-- The reservation's content guarantees its reading, a state fact. -/
 theorem guar_resvContent (g : Nat) (γs : EraNames) :
     ⊢@{IProp GF} resvContent g γs ⊨ₜ resvSpec g :=
-  guar_state _ _ (resvContent_fact g γs)
+  guarAt_state _ _ (resvContent_fact g γs)
 
 /-! ## The events -/
 
@@ -290,15 +290,15 @@ instance toyAlways_hasRank :
 /-- The global content guarantees its reading. -/
 theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
   unfold toyContent toySpec
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %es
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %g
   have h1 : ⊢@{IProp GF} iprop(eventsVar es ∗ (⌜EraBytes es g none⌝ ∨
       ∃ bs γs γr, ⌜EraBytes es g (some bs)⌝ ∗ resvAlways g γs ∗
         CrashRegistry.registry (eraSpec g) γr)) ⊨ₜ
         TrProp.stateEvents (fun _ es _ => EventsWellFormed es) := by
-    refine guar_stateEvents _ _ fun σ es' tp => ?_
+    refine guarAt_stateEvents _ _ fun σ es' tp => ?_
     rw [stateInterp_eq]
     iintro ⟨⟨%hS, Hm, Hl⟩, He, H⟩
     iunfold stateMirrors at Hm
@@ -312,7 +312,7 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
       exact ⟨g, some bs, h⟩
   have h2 : ⊢@{IProp GF} iprop(eventsVar es ∗ ⌜EraBytes es g none⌝) ⊨ₜ
       TrProp.state (fun σ _ => σ.pow = false) := by
-    refine guar_state _ _ fun σ es' tp => ?_
+    refine guarAt_state _ _ fun σ es' tp => ?_
     rw [stateInterp_eq]
     iintro ⟨⟨%hS, Hm, Hl⟩, He, %h⟩
     iunfold stateMirrors at Hm
@@ -326,7 +326,7 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
       (TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ □ₜ (eraReadings g).spec) := by
     have h3a : ⊢@{IProp GF} iprop(eventsVar es ∗ ∃ bs, ⌜EraBytes es g (some bs)⌝) ⊨ₜ
         TrProp.state (fun σ _ => σ.gen = g) := by
-      refine guar_state _ _ fun σ es' tp => ?_
+      refine guarAt_state _ _ fun σ es' tp => ?_
       rw [stateInterp_eq]
       iintro ⟨⟨%hS, Hm, Hl⟩, He, %bs, %h⟩
       iunfold stateMirrors at Hm
@@ -336,15 +336,15 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
       ipureintro
       exact (h.eras_eq hS.eras).1
     have h3b : ⊢@{IProp GF} iprop(∃ γs, resvAlways g γs) ⊨ₜ □ₜ resvSpec g := by
-      iapply guar_exists_ghost
+      iapply guarAt_exists_ghost
       iintro %γs
       unfold resvAlways
-      exact guar_alwaysIGuar (Rank.lt_succ _)
+      exact guarAt_alwaysIGuarAt (Rank.lt_succ _)
     have h3c : ⊢@{IProp GF} iprop(∃ γr, CrashRegistry.registry (eraSpec g) γr) ⊨ₜ
         □ₜ (eraReadings g).spec := by
-      iapply guar_exists_ghost
+      iapply guarAt_exists_ghost
       iintro %γr
-      exact guar_alwaysIGuar (Rank.lt_succ _)
+      exact guarAt_alwaysIGuarAt (Rank.lt_succ _)
     iapply guar_mono (P := iprop((eventsVar es ∗ ∃ bs, ⌜EraBytes es g (some bs)⌝) ∧
       ((∃ γs, resvAlways g γs) ∗ ∃ γr, CrashRegistry.registry (eraSpec g) γr))) Rank.le_rfl
     · imodintro
@@ -383,7 +383,7 @@ theorem guar_toyContent : ⊢@{IProp GF} toyContent ⊨ₜ toySpec := by
   · iapply h1
   · iapply guar_or (Rank.zero_le _) Rank.le_rfl $$ [] []
     · iapply h2
-    · iapply guar_weaken (G := TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ
+    · iapply guarAt_weaken (G := TrProp.state (fun σ _ => σ.gen = g) ∧ₜ □ₜ resvSpec g ∧ₜ
           □ₜ (eraReadings g).spec)
         (fun _ h => ⟨g, h⟩)
       iapply h3

@@ -25,22 +25,22 @@ variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Even
 example (φ ψ : Prop) :
     ⊢@{IProp GF} iprop(⌜φ⌝ ∗ ⌜ψ⌝) ⊨ₜ (⌜φ⌝ₜ ∧ₜ ⌜ψ⌝ₜ : TrProp (EventCfg Expr State Event)) := by
   iapply guar_sep Rank.le_rfl Rank.le_rfl $$ [] []
-  · iapply guar_pure
-  · iapply guar_pure
+  · iapply guarAt_pure
+  · iapply guarAt_pure
 
 /-- An until is fulfilled by its right formula at once. -/
 example (G : TrProp (EventCfg Expr State Event)) (φ : Prop) :
     ⊢@{IProp GF} iprop(⌜φ⌝) ⊨ₜ (G Uₜ ⌜φ⌝ₜ) := by
-  iapply guar_until_now
-  iapply guar_pure
+  iapply guarAt_until_now
+  iapply guarAt_pure
 
 /-- The canonical trace property is below every guaranteed one. -/
 example (Q : IProp GF) {s : GF.I} [HasRank Q s] :
     TrProp.canon (Expr := Expr) (State := State) Q ⊆ ⌜True⌝ₜ :=
-  TrProp.canon_le guar_true
+  TrProp.canon_le guarAt_true
 
 example (Q : IProp GF) {s : GF.I} [HasRank Q s] :
     TrProp.canon (Expr := Expr) (State := State) Q ⊆ ⌜True⌝ₜ :=
-  (guar_canon_complete Q ⌜True⌝ₜ).mp guar_true
+  (guar_canon_complete Q ⌜True⌝ₜ).mp guarAt_true
 
 end LantanaTest.Guarantee
