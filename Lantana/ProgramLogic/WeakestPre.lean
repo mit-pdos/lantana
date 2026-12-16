@@ -133,6 +133,12 @@ theorem lwp.step_mono {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr}
 def lwp.liftTerm (j : ThreadId) (Φ : ThreadId → Val → PROP) : Val → PROP :=
   fun v => iprop(Th.done j ∗ Φ j v)
 
+instance fromSep_liftTerm {j : ThreadId} {Φ : ThreadId → Val → PROP} {v : Val} :
+    FromSep (lwp.liftTerm j Φ v) (Th.done j) (Φ j v) := ⟨.rfl⟩
+
+instance intoSep_liftTerm {j : ThreadId} {Φ : ThreadId → Val → PROP} {v : Val} :
+    IntoSep (lwp.liftTerm j Φ v) (Th.done j) (Φ j v) := ⟨.rfl⟩
+
 /-- One unfolding of `lWP`: the postcondition of a value, or one step after which the thread and
 the forked threads continue. -/
 def lwp.pre (s : Stuckness)

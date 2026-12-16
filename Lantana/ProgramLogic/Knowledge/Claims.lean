@@ -112,6 +112,12 @@ def valid (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) 
   iprop(∀ i, A.pre G c i -∗
     lWP[J]⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }})
 
+theorem valid_eq (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) (c : C) :
+    A.valid s J G c = letI := A.dec G
+      iprop(∀ i, A.pre G c i -∗
+        lWP[J]⟨⊥, lwp.client s (A.iface J G)⟩ (A.expr c) @ s; i; (A.mask c) {{ A.post G c i }}) :=
+  rfl
+
 /-- The knowledge `G` is consistent: each of its claims is valid at it. -/
 def Consistent (s : Stuckness) (J : lwp.CallSpec_gen Expr Val PROP) (G : C → PROP) : Prop :=
   ∀ c, G c ⊢ A.valid s J G c
