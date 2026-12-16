@@ -1054,8 +1054,8 @@ Measured at the head of the port against `e26bde2`, from the repository root.
 
 | | `e26bde2` | port |
 |---|---|---|
-| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 392, 102218 |
-| Lean files, lines in `no-step-index/NoStepIndex/` | 54, 19552 | 137, 22653 |
+| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 395, 102780 |
+| Lean files, lines in `no-step-index/NoStepIndex/` | 54, 19552 | 137, 22544 |
 | `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 230 |
 | `%inferInstance` | 0 | 214 |
 | `iloeb` | 44 | 0 |
@@ -1070,9 +1070,9 @@ Every file under `Lantana/` is imported by the root, and `lake test` builds ever
 
 | Paths | Files | Lines |
 |---|---|---|
-| `Lantana`, `LantanaTest` and their root files | 335 | +34223/−19625 |
-| `no-step-index` | 196 | +23333/−18642 |
-| `scripts` | 29 | +2102/−409 |
+| `Lantana`, `LantanaTest` and their root files | 338 | +34785/−19625 |
+| `no-step-index` | 196 | +23228/−18644 |
+| `scripts` | 29 | +2106/−409 |
 
 The commands for the first table, at the port (at `e26bde2`, the same through `git ls-tree` and
 `git grep`):

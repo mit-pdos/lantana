@@ -529,7 +529,8 @@ The package is developed on `agent/no-step-index-theory` as plain files under it
 a merge of the theory's branch: take its version of every file under `no-step-index/`, run
 `scripts/no-step-index/modulize.py`, build, run `scripts/no-step-index/fix-style.py` on the
 build log, and repair by hand what `lake build --wfail NoStepIndex` still reports (four places
-at `ec61f34`). The package's own checks (`no-step-index/scripts/check-all.sh`) read the module
+at `ec61f34`, the same four at the tag `clean-audit-done`, `bd5cb897`, which is the version on
+this branch; the docstring of `fix-style.py` lists them). The package's own checks (`no-step-index/scripts/check-all.sh`) read the module
 form; the numbers of lines in the review guide follow it
 (`no-step-index/scripts/check-guide.py --fix`).
 
@@ -558,7 +559,7 @@ form; the numbers of lines in the review guide follow it
 | U5 | ToyMach's system at one world, read by the surface check | done (`18f0089`) |
 | U6 | the reentrant callback terminates: liveness by knowledge, at both models | done (`d4b2df0`) |
 | C3 | documents for U3 to U6; the surface check forbids `PROP` on the user's side (`90ea1a9`) | done (`6a52458`) |
-| P | one judgment `lWP[J]` against a call specification; closing and implemented specifications (`Lantana/ProgramLogic/Closing.lean`); the rules, the tactics and the claims at every specification; the claims of a world whose labels are formulas; a world's labels as one family with native labels; the examples against call specifications | done (`1591a35b`) |
+| P | one judgment `lWP[J]` against a call specification; closing and implemented specifications (`Lantana/ProgramLogic/Closing.lean`); the rules, the tactics and the claims at every specification; the claims of a world whose labels are formulas; a world's labels as one family with native labels; the examples against call specifications; the package at the tag `clean-audit-done` (`bd5cb897`) | done (`3c57109b`) |
 
 ### Open points
 
