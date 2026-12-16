@@ -78,9 +78,7 @@ theorem loop_spec (i : ThreadId) (r : OblId) (C : List ECtxItem) (Φ : Val → I
   ihave HG := Th.carriers_congr hr $$ HG
   ihave HK := Par.kids_congr hr $$ HK
   icases (Obl.fuel_add r' 0 1 1).mp $$ Fr' with ⟨HF, Fr'⟩
-  ihave HF := Obl.fuels_init {r'} 1 0 $$ [HF]
-  · iapply BigSepS.bigSepS_singleton.mpr
-    iexact HF
+  ihave HF := Obl.fuels_singleton r' 0 1 $$ HF
   unfold loop
   lwp_pures
   iapply IH $$ %r' HT HK HG Fr'

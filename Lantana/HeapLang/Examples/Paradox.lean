@@ -246,9 +246,7 @@ theorem px_loop2_spec : ∀ (j n : Nat) (rm cj : GName) (ck : OblId) (C : List E
   iintro %Φ !> ⟨HT, HK, HG, Kck, Uck, Gf, #Hpx, Caj, #Mn⟩ HΦ
   unfold finallyI
   lwp_coind as IH generalizing! %n %ck
-  ihave HF := Obl.fuels_init {ck} 10 0 $$ [Gf]
-  · iapply BigSepS.bigSepS_singleton.mpr
-    iexact Gf
+  ihave HF := Obl.fuels_singleton ck 0 10 $$ Gf
   unfold loop
   lwp_pures
   -- The next obligation `ck1`, with its until, is allocated before the invariant is opened.
