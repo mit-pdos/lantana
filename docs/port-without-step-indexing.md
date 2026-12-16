@@ -59,19 +59,19 @@ stored under (`Lantana/BaseLogic/Mask/Invariants.lean`):
 A statement that stores a content asks for `Stored P c` and nothing else. Opening gives the body
 itself: for `↑N ⊆ E`, `inv_acc` proves `⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True)`,
 and `inv_alloc` proves `⊢ P ={E}=∗ inv N P`. The handle records its label exactly. No rule turns
-`inv N P` into `inv N Q` for `P ⊢ Q`, even under an update (`not_inv_covariant`,
-`NoStepIndex/Examples/ProgramLogic/Basics/InvNotCovariant.lean`).
+`inv N P` into `inv N Q` for `P ⊢ Q`, even under an update.
 
 **The tower.** The first model is the tower of resource worlds of the package
 (`Lantana/BaseLogic/Ranks/IProp.lean`). A world signature fixes the cameras, the ghost state at
-the ranks and the application labels, with the registry of invariants among the components of
-the ghost state; its ranks are the ordinals:
+the ranks and the labels, with a native label for every raw predicate and the registry of
+invariants among the components of the ghost state; its ranks are the ordinals:
 
     structure WorldSig where
       G : Ghost.GSig.{u + 1}
       F : Type (u + 1) → Type (u + 1)
       [ucmra : ∀ X, UCMRA (F X)]
       U : Type (u + 1) → Type (u + 1)
+      [nativeLabel : NativeLabel U]
       [invIn : InvIn F U]
 
     abbrev WorldSig.I (_GF : WorldSig.{u}) : Type (u + 1) := Ordinals.Ordinal.{u}
@@ -87,18 +87,20 @@ name; `Tower.instSoundG`).
 not part of its type. `HasRank P r` (with `r` an `outParam`) finds such a rank by instance
 search through the connectives, `RankEq a b` lets an instance compute a rank and simplify a
 maximum, and `RankLe a b` compares two ranks by instance search
-(`NoStepIndex/Model/Tower/RankLe.lean`). `IPropAt GF r := {P : IProp GF // Fits r P}` is what a
+(`NoStepIndex/Model/Tower/HasRank.lean`). `IPropAt GF r := {P : IProp GF // Fits r P}` is what a
 statement of the tower quantifies over when a proposition of a rank is kept, because a
 quantification over all of `IProp GF` fits at no rank.
 
-**Labels and native storage.** A label of rank `r` is native, the representative of a
-proposition that fits at `r`, or an application label of `GF.U`. `InvGS GF`
-(`Lantana/BaseLogic/Ranks/Mask/FUpd.lean`) is a stratified interpretation of the application
-labels, and it gives the decoder (`InvGS.toDecGS`). A content of rank `r` is stored under its
-own representative (`Lantana/BaseLogic/Ranks/Mask/Invariants.lean`):
+**Labels and native storage.** The labels of rank `r` are those of the family `GF.U` over the
+raw predicates of rank `r` (`GF.LabelAt r`, `Lantana/BaseLogic/Ranks/Names.lean`), among which
+the native label of each, the representative of a proposition that fits at `r`. `InvGS GF`
+(`Lantana/BaseLogic/Ranks/Mask/FUpd.lean`) is a stratified interpretation of the labels that
+reads a native label as its lift (`ReadsNative`), and it gives the decoder (`InvGS.toDecGS`). A
+content of rank `r` is stored under its own native label
+(`Lantana/BaseLogic/Ranks/Mask/Invariants.lean`):
 
     instance Stored.native {P : IProp GF} {r : GF.I} [HasRank P r] :
-        Stored P (⟨r, .inl (repr r P)⟩ : Label GF.I (GRes GF.G) GF.F GF.U) :=
+        Stored P (⟨r, NativeLabel.encode (repr r P)⟩ : GF.Labels) :=
       ⟨dec_native HasRank.fits⟩
 
 So in the tower `inv N P` needs `[HasRank P r]` and nothing else. It is the tower's `invP`
@@ -107,13 +109,13 @@ So in the tower `inv N P` needs `[HasRank P r]` and nothing else. It is the towe
 world signature (`WorldSig.invIn`), so the handle depends on no interpretation. Saved
 propositions are ghost state at a rank and agree exactly:
 `savedProp D r γ P ∗ savedProp D r γ Q ⊢ ⌜P = Q⌝` (`savedProp_agree`,
-`NoStepIndex/Model/Saved/Saved.lean`).
+`NoStepIndex/Model/Ghost/Saved.lean`).
 
 **The floor.** `floor s P` (`NoStepIndex/Model/Tower/Floor.lean`) is the greatest proposition
 below `P` that fits at `s` (`fits_floor`, `floor_elim`, `floor_intro`). A judgment that is stored
 and does not mention its store is stored as its floor (§4). In the proof mode `floor s` is a
 modality: `imodintro` introduces it when every hypothesis fits below `s` (`FitsBelow s P`, from
-`HasRank P r` and `RankLe r s`), and `imod` eliminates it.
+`HasRank P r` and `RankLe r s`), and `imod` eliminates it (`Lantana/BaseLogic/Ranks/Floor.lean`).
 
 **The flat model.** `Lantana/BaseLogic/Flat.lean` makes the package's `Flat.FlatProp (GRes G) K`,
 a ghost resource and one registry of invariants with labels `K`, a model of the interface at any
@@ -156,12 +158,12 @@ The package is described in `no-step-index/README.md`. The trace layer's design 
 | `Timeless P` instances | in the tower, `HasRank P Rank.zero` instances |
 | later credits `£ₒ`, `£ₙ`, `alc`; `RUpd` | removed |
 | `inv N P` for any `P`; opens to `▷ P` | `[Stored P c]`, in the tower from `[HasRank P r]`; opens to `P` |
-| `inv_iff`, `inv_alter`, `inv_split`, … | none (`not_inv_covariant`) |
+| `inv_iff`, `inv_alter`, `inv_split`, … | none: the handle records its label |
 | a specification stored in an invariant | its floor at the rank of the invariant; a claim if it mentions the invariant (§9) |
 | `∃ P : IProp GF` where `P` is kept in an invariant | `∃ (P : PROP) (c : K) (_ : Stored P c)`; in the tower `∃ (s : GF.I) (P : IPropAt GF s)` |
 | `ModelGS` holds the invariant state | `[DecGS PROP K] [ModelGS_gen Idx G]`; at a world `[InvGS GF] [ModelGS Idx GF]` |
-| `lWP`, a least fixpoint; loops by `iloeb` | `lWP⟨r, g⟩` (gpaco), `lWP` its gfp; `lwp_cofix`, `lwp_coind` |
-| specifications of a library | also an interface: `lwpI s J r g`, `lwp.CallSpec_gen` (at a world `lwp.CallSpec`) |
+| `lWP`, a least fixpoint; loops by `iloeb` | `lWP[J]⟨r, g⟩` (gpaco), `lWP` its gfp; `lwp_cofix`, `lwp_coind` |
+| specifications of a library | also a call specification `J : lwp.CallSpec_gen` (at a world `lwp.CallSpec`), closed by its implementation |
 | `mupd` by `bi_least_fixpoint` | `mupd` by `lfp` |
 | `TrSpec` (two readings), `ₛ`, `.external` | `TrProp (EventCfg Expr State Event)`, `ₜ` |
 | `record G n`, a guarded fixed point | `record s G n` at a level, by well-founded recursion on the level; registered |
@@ -202,13 +204,14 @@ vacuous credit would add premises that carry nothing.
 
 **D6 `lWP` is a greatest fixed point** of `lwp.pre`, while the model update `mupd` stays a least
 one. Liveness never rested on `lWP` being least: it rests on the progress round of every step.
-`lWP⟨r, g⟩` is generalized parameterized coinduction (`gpaco`,
-`NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`) up to bind, weakening, model updates and
-custody of the state interpretation. `r` is usable at once (`lwp_base`), `g` after a step
-(`lwp_step_intro`), and `lWP` is the case without hypotheses (`lwp_unfold`). Every rule that
-concludes `lWP` holds at any `⟨r, g⟩`, with `lWP⟨g, g⟩` after a step, so rules and tactics work
-unchanged inside a loop. A loop is proved by coinduction, at the Lean level (`lwp_cofix`,
-`lwp_cofix_indexed`) or in the proof mode (`lwp_coind`). Rejected:
+`lWP[J]⟨r, g⟩` is generalized parameterized coinduction (`gpaco`,
+`NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`) over a step against a call specification `J`
+(D12), up to bind, weakening, model updates and custody of the state interpretation. `r` is
+usable at once (`lwp_base`), `g` after a step (`lwp_step_intro`), and `lWP` is the case without
+hypotheses at `J = ∅` (`lwp_unfold`). Every rule that concludes `lWP` holds at any `J` and any
+`⟨r, g⟩`, with `lWP[J]⟨g, g⟩` after a step, so rules and tactics work unchanged inside a loop.
+A loop is proved by coinduction, at the Lean level (`lwp_cofix`, `lwp_cofix_indexed`) or in the
+proof mode (`lwp_coind`). Rejected:
 - the hypothesis as a type-class parameter (definitions that store `lWP` would depend on it);
 - a step token, or a hypothesis `□ (H -∗ H)` (not monotone);
 - listing a loop's configurations for plain coinduction (it defeats the step tactics);
@@ -230,7 +233,7 @@ registry, Budget and ToyMach.
 
 **D10 The decoder beside the model's ghost state.** `ModelGS_gen` does not contain the invariant
 state, and updates and judgments take `[DecGS PROP K]`, the decoder of the development. In the
-tower the decoder comes from `[InvGS GF]`, the interpretation of the application labels; the
+tower the decoder comes from `[InvGS GF]`, the interpretation of the labels; the
 registry is the field `WorldSig.invIn`, so the handle `inv N P` depends on no interpretation.
 Cost: the class in section headers, and `omit` lines where a theorem states no update (Q21). Not
 taken: the interpretation as a field of `WorldSig`, which changes the closed-world construction
@@ -245,12 +248,13 @@ it may open cannot be a floor at the rank of the store (`floor_inv`); it is a cl
 judgments over a cut of the invariant state, which open only the invariants below a rank, need a
 lift to the thread's state and a registry of their own.
 
-**D12 A library is an interface.** Next to `lWP⟨r, g⟩` there is `lwpI s J r g`, the judgment
-against an interface `J` of operations given by their specifications (§4), and `lwpI s ∅ r g` is
-`lWP⟨r, g⟩`. A library can state its operations as an interface (the ticket lock, the task
-queue); its clients are proved against it and linked with the implementation. The task queue
-needs it: a task that puts its successor calls `putTask` through the interface, without the
-queue's handle (Q29).
+**D12 A library is a call specification.** `lWP[J]⟨r, g⟩` is the judgment against a call
+specification `J`, operations given by their specifications that a step may call (§4), and
+`lWP⟨r, g⟩` is the case `J = ∅`. A library can state its operations as a call specification (the
+ticket lock, the task queue); its clients are proved against it, and the library closes it by
+its implementation (`lwp.CallSpec_gen.Implemented`, `lwp.CallSpec_gen.ImplementedBy`). The task
+queue needs it: a task that puts its successor calls `putTask` through the specification,
+without the queue's handle (Q29).
 
 **D13 The guarantee at an explicit level.** `P ⊨ₜ[s] G` is the primitive, at a level `s` of a
 level order `Lv`. In the tower the levels are the ranks, and `P ⊨ₜ G` is the guarantee at the
@@ -322,14 +326,16 @@ names, can be chosen (§9; `docs/adequacy.md`, §5.1).
 - Unchanged: `Lantana/ProgramLogic/Language.lean`, `Lantana/ProgramLogic/Configuration.lean`,
   `Lantana/ProgramLogic/Fairness.lean`.
 - Restated over `PROP`:
-  - `Notation.lean`: `Lwp` gains the type of hypotheses and `noHyp`; new notations
-    `lWP⟨r, g⟩ …` and `l⟨r, g⟩{{{ … }}}`.
+  - `Notation.lean`: `Lwp` gains the call specification, the type of hypotheses, `noSpec` and
+    `noHyp`; new notations `lWP[J]⟨r, g⟩ …`, `lWP[J] …`, `lWP⟨r, g⟩ …` and
+    `l⟦J⟧⟨r, g⟩{{{ … }}}`, `l⟦J⟧{{{ … }}}`, `l⟨r, g⟩{{{ … }}}`.
   - `WeakestPre.lean` (D6): `lwp_ind`, `lwp_ind_strong`, `lwp_credit_later*` and `isExcept0Lwp`
-    are gone; `lwp_unfold`, `lwp_step_intro`, `lwp_base`, `lwp_plain`, `lwp_hyp_mono`,
-    `lwp_cofix`, `lwp_cofix_indexed`, `lwp_coind`, `lwp_coind_gen`, `lwp_coind_gen_le`,
-    `lwp_coind_le` and `lwp_coind_plain` are new. The class of a development is
+    are gone; `lwp_unfold`, `lwp_unfold_at`, `lwp_step_intro`, `lwp_call`, `lwp_base`,
+    `lwp_plain`, `lwp_hyp_mono`, `lwp_mono_iface`, `lwp_of_empty`, `lwp_cofix`,
+    `lwp_cofix_indexed`, `lwp_coind`, `lwp_coind_gen`, `lwp_coind_gen_le`, `lwp_coind_le` and
+    `lwp_coind_plain` are new. The class of a development is
     `LantanaGS_gen Expr State Event Val Lv PROP`.
-  - `Lifting.lean`, `EctxLifting.lean`: step rules at `⟨r, g⟩`, with no credit argument.
+  - `Lifting.lean`, `EctxLifting.lean`: step rules at `lWP[J]⟨r, g⟩`, with no credit argument.
   - `OblForest*.lean`, `OwnedActions.lean`; `Obl.inv N k P R` takes the label of its content
     `Obl.content k P R`.
   - `HistoryInterp.lean`: the history and the state interpretation, over `[GhostG PROP G]`.
@@ -339,15 +345,17 @@ names, can be chosen (§9; `docs/adequacy.md`, §5.1).
     and `TemporalGS_gen Expr State Event Lv G`.
 - New:
   - `Coind.lean`: the tactic `lwp_coind as IH generalizing …` (`tac_lwp_coind`).
-  - `Interface.lean`: interfaces `lwp.Iface_gen`, the judgment `lwpI` against them, client code
-    `lwp.client`, linking (`lwpI_link`, `lwpI_link_union`, `lwpI_link_closed`) and coinduction
-    (`lwpI_cofix`, `lwpI_cofix_indexed`) (§4).
-  - `Call.lean`: the specification of an operation `lwp.CallSpec_gen`, its interface `.iface`,
-    the rule of a call `lwp_call`, and `lwp.CallSpec_gen.Implements` with its link (§4).
-  - `Licence.lean`: families of interfaces and of specifications over tokens
-    (`lwp.Iface_gen.family`, `lwp.CallSpec_gen.family`).
-  - `Lantana/ProgramLogic/Knowledge/Claims.lean` and `Lantana/ProgramLogic/Combined/Claims.lean`:
-    claims about `lWP` (§9).
+  - `CallSpec.lean`: call specifications `lwp.CallSpec_gen`, their order, union and `Sub`,
+    specifications by triples (`lwp.CallSpec_gen.triples`) and families over tokens
+    (`lwp.CallSpec_gen.family`), and the call of a specification (`lwp.CallSpec_gen.call`) (§4).
+  - `Call.lean`: the rules of a call of a specification contained in `J` (`lwp_call_le`,
+    `lwp_call_of_sub`, `lwp_call_triples`) (§4).
+  - `Closing.lean`: closing a specification (`lwp_close_guarded`, `lwp_close_frame`,
+    `lwp_close_union`, `lwp_close_family`, `lwp_close_triples`) and implemented specifications
+    (`lwp.CallSpec_gen.Implemented`, `lwp.CallSpec_gen.ImplementedBy`) (§4).
+  - `Lantana/ProgramLogic/Knowledge/Claims.lean`, `Lantana/ProgramLogic/Knowledge/Along.lean`,
+    `Lantana/ProgramLogic/Combined/Claims.lean`, `Lantana/ProgramLogic/Combined/WorldClaims.lean`
+    and `Lantana/ProgramLogic/Combined/Formula.lean`: claims about `lWP` (§9).
   - `Lantana/ProgramLogic/Ranks/`: the ranks of the history, the registry and the predicates of
     the obligation forest (`Obl.inv_hasRank`, …), `mupd_sep_homomorphism`, and the classes and
     structures at a world (`Lantana/ProgramLogic/Ranks/AtWorld.lean`: `LantanaGS`, `lwp.Hyp`,
@@ -364,8 +372,8 @@ These are the changed lines of the step rule `lwp_pure_step`
     -      iprop(ς i e₂ -∗ |={E}=>m lWP e₂ @ s; i; E {{ Φ }})
     -      ⊢ lWP e₁ @ s; i; E {{ Φ }} := by
     +          (thCarriers i G -∗ Wit.creds R -∗ |={E',E}=> |={E}=>m P))) n
-    +      iprop(ς i e₂ -∗ |={E}=>m lWP⟨g, g⟩ e₂ @ s; i; E {{ Φ }})
-    +      ⊢ lWP⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
+    +      iprop(ς i e₂ -∗ |={E}=>m lWP[J]⟨g, g⟩ e₂ @ s; i; E {{ Φ }})
+    +      ⊢ lWP[J]⟨r, g⟩ e₁ @ s; i; E {{ Φ }} := by
 
 **Trace.** `Lantana/Trace/StateAtom.lean` is unchanged. The common modules are stated over
 `PROP` at a level order `Lv`; the forms with a stored content and its rank as the level are under
@@ -638,8 +646,8 @@ The ranks of every world are the ordinals, and a numeral is neither `Rank.zero` 
     -  iapply IH $$ HT HK HG Fr'
     +  iapply IH $$ %r' HT HK HG Fr'
 
-A loop over a family of configurations is proved at the Lean level by `lwp_cofix_indexed` (and
-`lwpI_cofix_indexed` against an interface), whose hypothesis on the new `g'` is an entailment.
+A loop over a family of configurations is proved at the Lean level by `lwp_cofix_indexed`, at
+every call specification, whose hypothesis on the new `g'` is an entailment.
 
 **Opening an invariant** gives its body, so the credits that stripped the later go, along with
 the steps that split them (`Flag.set_spec`, `Lantana/HeapLang/Examples/Flag.lean`):
@@ -736,46 +744,44 @@ the instance by `iexists inferInstance`. For a world given as a variable, a stat
 invariant state of its claims `W` by `letI := W.invGS s ∅` (`tower_loop_lwp`,
 `LantanaTest/Foundations/ClaimsTower.lean`).
 
-**A library as an interface.** An interface `J : lwp.Iface_gen Expr Val PROP` is a monotone
-operator on the families of judgments `lwp.Hyp_gen Expr Val PROP` (functions of `(i, E, e, Φ)`;
-at a world, `lwp.Iface Expr Val GF` and `lwp.Hyp Expr Val GF`). The judgment
-against `J` steps by a step of the program or by an operation of `J`
-(`Lantana/ProgramLogic/Interface.lean`):
-
-    def lwpI (s : Stuckness) (J : lwp.Iface_gen Expr Val PROP) (r g : lwp.Hyp_gen Expr Val PROP) :
-        lwp.Hyp_gen Expr Val PROP :=
-      Lattice.gpaco (preI s J) lwp.clo r g
-
-`lwp.client s J := lwpI s J ⊥ ⊥` is client code against `J`, and `lwpI s ∅ r g` is `lWP⟨r, g⟩`
-(`lwpI_empty`). A client is proved with the rules and tactics of `lWP` at `lWP⟨X, X⟩` with
-`X = lwpI s J r g` (`lwp_lwpI_self_apply`). An operation is given by its specification
-`C : lwp.CallSpec_gen Expr Val PROP` (`Lantana/ProgramLogic/Call.lean`): the arguments, the
-call, the masks, a precondition `pre X a i` in which the family `X` stands for client code, and a
-postcondition. `C.iface` is the interface with the one operation, and `lwp_call` is the rule of a
-call at any interface that contains it (`lwp.Iface_gen.Sub`, by instance search). Linking turns
-client code against `J` with a persistent `R` into client code against `J'`, here `∅`, the plain
-`lWP` (`lwpI_link_closed`), when every operation of `J` is implemented: `C.Implements s R X`
-says that under `R` the plain judgment proves the triple of `C`, and
-`lwp.CallSpec_gen.Implements.link` discharges the obligation of `lwpI_link` with it.
+**A library as a call specification.** A call specification `J : lwp.CallSpec_gen Expr Val PROP`
+gives the operations that a thread may call without running them: `J.spec W i E e Q` is a call of
+`e` by thread `i` at the mask `E`, whose callbacks are judgments of the family `W`
+(`lwp.Hyp_gen Expr Val PROP`, functions of `(i, E, e, Φ)`; at a world, `lwp.CallSpec Expr Val GF`
+and `lwp.Hyp Expr Val GF`), with the continuation `Q` (`Lantana/ProgramLogic/CallSpec.lean`). A
+step of `lWP[J]` is a step of the program or a call of `J` (`lwp_call`), and `lWP⟨r, g⟩` is the
+case `J = ∅`. `lwp.client s J`, the plain `lWP[J]` as a family, is client code against `J`; a
+client is proved with the rules and tactics of `lWP`, which hold at every `J`. An operation given
+by a triple is `lwp.CallSpec_gen.triples pre call M post`: the arguments, the call, the masks, a
+precondition `pre W a i` that may read the family `W`, and a postcondition. `lwp_call_triples`
+is the rule of a call at any `J` that contains it (`lwp.CallSpec_gen.Sub`, by instance search;
+`Lantana/ProgramLogic/Call.lean`). A library closes its specification `C` by its implementation
+(`Lantana/ProgramLogic/Closing.lean`): `C.Implemented s` says that client code against `C ∪ J`
+is client code against `J` for every `J`, built from plain triples (`Implemented.triples`) and
+unions, and `C.ImplementedBy s R` says the same with a persistent handle `R X` of the
+implementation at a family `X` that contains the client code. `Implemented.close_empty` and
+`ImplementedBy.close_empty` give the plain `lWP`.
 
 The task queue stores a task as the floor at `r` of its judgment in a family `X`
 (`Task.isTask r X ℓ f a K`, `Lantana/HeapLang/Examples/Task.lean`), and its specifications hold
-for every `X`. Its tasks are client code against the interface of its own `putTask`
-(`putCall r ql ℓ`, whose precondition is that of `putTask_spec` without the queue's handle;
-`taskQ r ql ℓ`), and the handle is the `R` of the link
+for every `X`. Its tasks are client code against the specification of its own `putTask`
+(`putSpec r ql ℓ`, whose precondition is that of `putTask_spec` without the queue's handle;
+`taskQ r ql ℓ`). The queue implements it with its handle at the family of its tasks
+(`putSpec_implementedBy`), so with the handle client code against it is a plain `lWP`
 (`Lantana/HeapLang/Examples/TaskQueue.lean`):
 
-    theorem taskQ_link (ql : Val) (γ : QueueName) (ℓ : Layer) {i : ThreadId} {E : CoPset} {e : Exp}
-        {Φ : Val → IProp GF} :
-        isTaskQueue r ql γ ℓ ∗ taskQ r ql ℓ (i, E, e, Φ) ⊢
-          lWP e @ Stuckness.NotStuck; i; E {{ Φ }}
+    theorem putSpec_close (ql : Val) (γ : QueueName) (ℓ : Layer) {i : ThreadId} {E : CoPset}
+        {e : Exp} {Φ : Val → IProp GF} :
+        isTaskQueue r ql γ ℓ ∗ lWP[putSpec r ql ℓ] e @ i; E {{ Φ }} ⊢ lWP e @ i; E {{ Φ }}
 
 A task that puts its successor into the queue that stores it calls `putTask` through the
-interface (`lwp_call`), so its judgment does not hold the queue's handle. The reentrant task of
-`TaskQueueClient` is client code at every argument by coinduction (`decrReentrant_taskQ`, by
-`lwpI_cofix_indexed`), which replaces the Löb induction of the original. The ticket lock is also
-an interface (`Lantana/HeapLang/Examples/TicketLock2Iface.lean`), with a client and a contended
-client proved against it and linked (`Lantana/HeapLang/Examples/TicketLock2IfaceClient.lean`,
+specification (`putSpec_call`), so its judgment does not hold the queue's handle. The reentrant
+task of `TaskQueueClient` is client code at every argument, against every `J` that contains
+`putSpec`, by coinduction (`decrReentrant_putSpec`, by `lwp_cofix_indexed`), which replaces the
+Löb induction of the original. The ticket lock is also a call specification
+(`Lantana/HeapLang/Examples/TicketLock2Iface.lean`), which it implements
+(`lockSpec_implemented`), with a client and a contended client proved against it and closed
+(`Lantana/HeapLang/Examples/TicketLock2IfaceClient.lean`,
 `Lantana/HeapLang/Examples/TicketLock2IfaceContended.lean`).
 
 **Workarounds.**
@@ -816,7 +822,8 @@ through their hypotheses. "Same" means the same text as at `e26bde2`; the proofs
 The `flagClient_*` theorems are `flagClient_adequacy`, `flagClient_flag_stays`,
 `flagClient_safety_of`, `flagClient_safety_adequacy` and `flagClient_liveness_safety`. The
 `ticketLockClient_*` theorems are `ticketLockClient_adequacy`, `ticketLockClient_safety_adequacy`
-and `ticketLockClient_liveness_safety`; the interface clients state them, and `main_spec` and
+and `ticketLockClient_liveness_safety`; the clients against the lock's call specification
+state them, and `main_spec` and
 `main_pre`, as `TicketLock2Client` does, checked by `rfl` at the end of each file. The
 `contendedClient_*` theorems are `contendedClient_adequacy`, `contendedClient_safety_adequacy`
 and `contendedClient_liveness_safety`. `Nondet`, `ExtendedInt`, `TicketLock`, `TicketLockMono`,
@@ -852,8 +859,8 @@ What a user of the specifications notices, and why:
    - `Handoff.isHandoff rt` has rank `Rank.succ rt`. Its stored task is the floor at `rt` of a
      judgment with a fixed postcondition, where it was a resource `P` and a Texan triple from `P`.
    - `TaskQueue.isTaskQueue r ql γ ℓ` has rank `Rank.succ (Rank.succ r)`. It is
-     `isTaskQueueOf r (taskQ r ql ℓ) ql γ ℓ`, the queue whose tasks are client code against its
-     `putTask`. `putTask_spec`, `runTask_spec`, `worker_spec` and `init_spec` hold for every
+     `isTaskQueueOf r (taskQ r ql ℓ) ql γ ℓ`, the queue whose tasks are client code against the
+     specification of its `putTask`. `putTask_spec`, `runTask_spec`, `worker_spec` and `init_spec` hold for every
      family `X` of tasks (`isTask r X ℓ f a B`, `isTaskQueueOf r X ql γ ℓ`), and those that run a
      task ask that `X` runs with the queue's handle (`Runs r X ql γ ℓ`).
    - `HandoffClient.taskRank GF` and `TaskQueueClient.taskRank GF` are
@@ -961,11 +968,12 @@ recommendation.
 - Q15, Q16, Q18. The task rank is a parameter of `Handoff`, the rank of the tasks a parameter of
   `TaskQueue`, and both are numerals in clients. `Queue`'s element resource uses the instance
   form `[∀ v B, HasRank (φ v B) s]`, not `IPropAt`. Recommended: keep.
-- Q29. One judgment or two. `lwpI s J r g` exists next to `lWP⟨r, g⟩`, not in place of it, and
-  `lWP⟨r, g⟩` is `lwpI s ∅ r g` (`lwpI_empty`). The interface could be a parameter of `lWP`: its
-  definition, every rule, the notation and the goal recognizers of the tactics would change, and
-  the rules that hold only at `∅` (the unfolding, the inversions at a value, `lwp_coind_plain`,
-  adequacy) would need a restriction. Default: two judgments.
+- Q29. One judgment. The call specification is a parameter of `lWP`, and `lWP⟨r, g⟩` is
+  `lWP[J]⟨r, g⟩` at `J = ∅`. The rules, the notation and the goal recognizers of the tactics are
+  at every `J`, the inversions at a value and `lwp_coind_plain` included; the unfolding into
+  `lwp.pre` (`lwp_unfold`) and adequacy are at `∅`, and `lwp_unfold_at` unfolds one step against
+  `J`. A separate judgment against a specification, with `lWP` as its case at `∅`, would double
+  the rules. Default: one judgment.
 - Q31. The until allocator's shape. `untilI_alloc` returns, with the new obligation, a
   continuation that takes the formulas `P` and `Q` and three instance arguments (`HasRank P r`,
   `HasRank Q r'`, `RankEq (Rank.max r r') m`), which callers pass as `%inferInstance`; `Obl.new`
@@ -1046,12 +1054,12 @@ Measured at the head of the port against `e26bde2`, from the repository root.
 
 | | `e26bde2` | port |
 |---|---|---|
-| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 385, 99498 |
-| Lean files, lines in `no-step-index/NoStepIndex/` | 54, 19552 | 182, 58862 |
-| `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 215 |
-| `%inferInstance` | 0 | 208 |
+| Lean files, lines in `Lantana/`, `LantanaTest/` | 276, 87637 | 392, 102218 |
+| Lean files, lines in `no-step-index/NoStepIndex/` | 54, 19552 | 137, 22653 |
+| `omit` lines in `Lantana/`, `LantanaTest/` | 112 | 230 |
+| `%inferInstance` | 0 | 214 |
 | `iloeb` | 44 | 0 |
-| `lwp_coind as` | 0 | 24 |
+| `lwp_coind as` | 0 | 27 |
 | `sorry`, `admit`, `axiom`, `native_decide` (port: with the library) | 0 | 0 |
 
 Every file under `Lantana/` is imported by the root, and `lake test` builds every file under
@@ -1062,9 +1070,9 @@ Every file under `Lantana/` is imported by the root, and `lake test` builds ever
 
 | Paths | Files | Lines |
 |---|---|---|
-| `Lantana`, `LantanaTest` and their root files | 328 | +31472/−19596 |
-| `no-step-index` | 206 | +49922/−7620 |
-| `scripts` | 29 | +2093/−409 |
+| `Lantana`, `LantanaTest` and their root files | 335 | +34223/−19625 |
+| `no-step-index` | 196 | +23333/−18642 |
+| `scripts` | 29 | +2102/−409 |
 
 The commands for the first table, at the port (at `e26bde2`, the same through `git ls-tree` and
 `git grep`):
@@ -1098,9 +1106,9 @@ The four parts are:
 
 - *common*, every module of a layer outside the directories below: the interface of §1 and what
   is stated over it, the first-order ghost state, the fancy update, invariants as labels read by
-  the decoder, the model of obligations, `lWP` with its interfaces, linking and adequacy from
-  `SoundG`, the trace layer with its levels and the crash registry, the rules of HeapLang and of
-  ToyMach, the budget core and the budgets of the two languages; the flat model;
+  the decoder, the model of obligations, `lWP` with its call specifications, their closing and
+  adequacy from `SoundG`, the trace layer with its levels and the crash registry, the rules of
+  HeapLang and of ToyMach, the budget core and the budgets of the two languages; the flat model;
 - *ranks*, the directories `Ranks/`: the tower as a model of the interface, native storage, the
   ranks of the assertions of each layer, floors and the judgments stored below them, the names
   and labels of a world, the ranks of every world as ordinals, closed worlds with and without
@@ -1110,14 +1118,17 @@ The four parts are:
   (`AtWorld.lean`);
 - *knowledge*, the directories `Knowledge/`: the claims about `lWP`
   (`Lantana/ProgramLogic/Knowledge/Claims.lean`: `lwp.Claims`, `lwp.Claims.valid`,
-  `lwp.Claims.known`, `lwp.Claims.known_lwp`, closing by `Lattice.Consistent.sound`), and the
-  records of the trace layer as a stratified knowledge (`Lantana/Trace/Knowledge/Record.lean`);
+  `lwp.Claims.known`, `lwp.Claims.known_lwp`, closing by `lwp.Claims.Consistent.lwp_close`;
+  a family read along a key, `Lantana/ProgramLogic/Knowledge/Along.lean`), and the records of
+  the trace layer as a stratified knowledge (`Lantana/Trace/Knowledge/Record.lean`);
 - *combined*, the directories `Combined/`: the claims at a rank of the tower
   (`Lantana/ProgramLogic/Combined/Claims.lean`: the decoder `floorInvGS body G`, which floors a
   stored claim at the successor of the rank of its label; `lwp.Claims.validAt`,
   `lwp.Claims.knownAt`, `lwp.Claims.fits_knownAt`), and the claims of a world, declared once
   (`Lantana/ProgramLogic/Combined/WorldClaims.lean`: `lwp.WorldClaims`, from which the library
-  derives the decoder, what is known and the invariant state of the world there).
+  derives the decoder, what is known and the invariant state of the world there), and the claims
+  of a world whose labels are formulas (`Lantana/ProgramLogic/Combined/Formula.lean`:
+  `WorldSig.formulas`, `Formula.worldClaims`).
 
 The interface is `Lantana/BaseLogic/Logic.lean` (§1). The tower and the flat model are its
 models; the flat model has no rank, so a statement of the knowledge side holds there with no
@@ -1152,6 +1163,7 @@ script checks:
 | `Callback` | knowledge | a reentrant callback over any model of the interface: a cell holds a task that exchanges itself for what the cell holds and runs it; the calls are claims, known from the handle of the cell by coinduction, and the program runs at the decoder at what is known, with a bill paid with its fuel; the main thread commits to return `()` by an until whose content is stored under a label (`returnRes`) and discharges it at its return (`main_live`) |
 | `CallbackFlat` | knowledge | the callback at the flat model, with three closed theorems on every fair behavior: `liveness`, the main thread returns `()` (`returnsUnit 0`, by `lwp_adequacy_temporal_at_dec_late`), `safety`, the Iris-style safety of the program (by `lwp_adequacy_safety_dec_late_gen`), and `liveness_safety`, both |
 | `CallbackTower` | combined | the callback at the closed world whose names are the cells (`WorldSig.closedWith (exG Empty) Loc`), its calls the claims of the world (`cbClaims`) and its invariant state the decoder at what is known, with the same closed theorems `liveness`, `safety` and `liveness_safety` by the forms at a world `lwp_adequacy_temporal_dec_late (GF := cbW)` and `lwp_adequacy_safety_dec_late (GF := cbW)`; beside the cells the same world stores invariants natively, the main thread's commitment to return among them |
+| `FormulaCallback` | combined | the callback at a world whose labels are the formulas of the connectives (`fW`, `WorldSig.formulas`), read by the level of the least rank (`Formula.logicLevel`): a call is a live claim with native codes for its pre- and postcondition, the cell is a code stored under its formula, and the calls are known from the handle of a cell by coinduction along the keys (`task_knownAt`); the closed theorems are those of `CallbackTower` |
 
 The closed theorems of the callback apply the adequacy theorems whose premise chooses the
 decoder (`_dec_late`): the decoder of the program is defined from what is known, a judgment at
@@ -1169,11 +1181,11 @@ declares them as the claims of its world and installs the decoder at what is kno
 invariant state of the world (§4, "Claims at a world"). The common part does not import the
 tower and names the general declarations `X_gen`. `scripts/check-surface.py` checks the user's
 side: the examples, ToyMach's verified system (`Lantana/ToyMach/Ranks/` but its `AtWorld.lean`,
-and `Lantana/Budget/ToyMach/Ranks/`), the tests outside `LantanaTest/Foundations/`, and the two
-tower tests `ClaimsTower` and `CallbackTower` (`FOUNDATIONS_USER`). It reports a projection of a
-world, a named index (`PROP` among them) in a statement or in a proof, a name of the interface
-and a general form `X_gen` of a declaration that has a form at a world, and prints
-`check-surface: ok (156 files, 6 world files not read)`: the six files that define a world or
+and `Lantana/Budget/ToyMach/Ranks/`), the tests outside `LantanaTest/Foundations/`, and the three
+tower tests `ClaimsTower`, `CallbackTower` and `FormulaCallback` (`FOUNDATIONS_USER`). It reports
+a projection of a world, a named index (`PROP` among them) in a statement or in a proof, a name
+of the interface and a general form `X_gen` of a declaration that has a form at a world, and
+prints `check-surface: ok` with the number of files read; the six files that define a world or
 its cameras (`WORLDS`) are not read.
 
 The tables of the map between the package and the port, and what each part holds, are in
