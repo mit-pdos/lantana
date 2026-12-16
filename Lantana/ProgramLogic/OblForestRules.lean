@@ -1180,8 +1180,9 @@ each, at any layer. -/
 theorem Obl.move_thread_set (E : CoPset) (p₁ : Parent) (j : ThreadId) (K₁ K₂ B₂ X : OblIds)
     (hX : X ⊆ K₁) :
     Par.kids (PROP := PROP) p₁ K₁ ⊢ thKids j K₂ -∗ thCarriers j B₂ -∗
-      ([∗set] k ∈ X, ∃ ℓ : Layer, Obl.fuel k ℓ 1) -∗
+      Obl.fuels X 1 -∗
       |={E}=>m ⌜X ## K₂⌝ ∗ Par.kids p₁ (K₁ \ X) ∗ thKids j (X ∪ K₂) ∗ thCarriers j (X ∪ B₂) := by
+  unfold Obl.fuels
   iintro P1 P2 HB Fs
   iapply Obl.move_set E p₁ (.thread j) K₁ K₂ B₂ X hX $$ P1 P2 HB
   iapply bigSepS_impl $$ Fs

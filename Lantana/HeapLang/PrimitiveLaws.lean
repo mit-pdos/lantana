@@ -399,7 +399,6 @@ theorem lwp_fork (K : OblIds) (P : PROP) (e : Exp) (hK : K ⊆ G) :
     iframe
   simp only [List.length_set, List.length_singleton, List.range_one]
   icases BigSepL.bigSepL_singleton.mp $$ Hforks with ⟨Haj, Hkj, Hbj⟩
-  unfold Obl.fuels
   imod Obl.move_thread_set E (.thread i) tp.length G ∅ ∅ K hK $$ HG Hkj Hbj HK
     with ⟨-, HG, Hkj, Hbj⟩
   imod Th.carriers_resync E i G (G \ K) $$ HB HG with ⟨HB, HG⟩

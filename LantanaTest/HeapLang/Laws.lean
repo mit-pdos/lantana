@@ -143,7 +143,6 @@ and into its bill. -/
 example (K X : OblIds) (j : ThreadId) (hX : X ⊆ K) :
     thKids i K ∗ thKids j ∅ ∗ thCarriers j ∅ ∗ Obl.fuels X 1 ⊢@{IProp GF}
       |={E}=>m (⌜X ## ∅⌝ ∗ thKids i (K \ X) ∗ thKids j (X ∪ ∅) ∗ thCarriers j (X ∪ ∅)) := by
-  unfold Obl.fuels
   iintro ⟨Hi, Hj, HB, HF⟩
   iapply Obl.move_thread_set E (.thread i) j K ∅ ∅ X hX $$ Hi Hj HB HF
 

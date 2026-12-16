@@ -298,10 +298,7 @@ theorem stepPre_wit {Idx : Type} [ModelGS_gen Idx GS] (i : ThreadId) (G : OblIds
   iintro HG HF Hk
   simp only [stepPre]
   iframe HG HF
-  unfold Wit.layers
-  iapply BigSepS.bigSepS_singleton.mpr
-  iexists ℓ
-  iexact Hk
+  iapply Wit.layers_singleton k ℓ $$ Hk
 
 variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [HeapGS_gen Lv GS]
   [TemporalInterp_gen Exp State Empty PROP]
