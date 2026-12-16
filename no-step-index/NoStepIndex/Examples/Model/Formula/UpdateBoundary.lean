@@ -16,8 +16,8 @@ two masks read as `F ⊆ E`, the stored update `up F E` of `True` goes from `F` 
 `E ∖ F` give the known `up F E`, which joins them to the mask (`ownE_known_up`); `emp` gives the
 known `down F E`, which splits them off the mask and gives the known `up F E` in their place
 (`known_down`); at what is known the two run in turn, from `E` to `F` and back to `E`
-(`known_down_run`). The two laws of the tokens of a mask that the tests use are proved here from
-the definition of the masked update (`ownE_fupd_join`, `fupd_split`). -/
+(`known_down_run`), by the two laws of the tokens of a difference of masks (`fupd_ownE_diff`,
+`ownE_diff_fupd`). -/
 
 noncomputable section
 
@@ -26,41 +26,6 @@ namespace Formula.UpdateBoundary
 open Iris Iris.BI Iris.ProofMode ORA
 
 universe u v
-
-/-! ## The tokens of a mask -/
-
-section Tokens
-variable {PROP : Type _} [BI PROP] [BIAffine PROP] [BIUpdate PROP] {Nm K : Type _}
-  [Registry PROP Nm K] {S : NSet Nm} {d : K → PROP} {E F : NSet Nm}
-
-/-- The enabled tokens of `E ∖ F` take the mask from `F` to `E`. -/
-theorem ownE_fupd_join (h : NSet.Subset F E) :
-    Registry.ownE (NSet.diff E F) ⊢ fupd S d F E emp := by
-  unfold fupd
-  iintro HD ⟨Hw, HF⟩
-  imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HD HF]
-  · iapply (ownE_diff_sep h).2
-    isplitl [HD]
-    · iexact HD
-    · iexact HF
-  · iempintro
-
-/-- The mask goes from `E` to `F`, with the enabled tokens of `E ∖ F`. -/
-theorem fupd_split (h : NSet.Subset F E) : ⊢ fupd S d E F (Registry.ownE (NSet.diff E F)) := by
-  unfold fupd
-  iintro ⟨Hw, HE⟩
-  icases (ownE_diff_sep h).1 $$ HE with ⟨HD, HF⟩
-  imodintro
-  isplitl [Hw]
-  · iexact Hw
-  isplitl [HF]
-  · iexact HF
-  · iexact HD
-
-end Tokens
 
 section Theory
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
@@ -104,14 +69,14 @@ variable (T : Theory L) (masks : MaskMap r M) [Updates T masks] {E F : M}
 knowledge they join the mask. -/
 theorem ownE_known_up (hFE : NSet.Subset (masks.read F) (masks.read E)) :
     Registry.ownE (NSet.diff (masks.read E) (masks.read F)) ⊢ (up (L := L) F E).pred T.known :=
-  T.storedUpdate_intro masks fun _ _ => (ownE_fupd_join hFE).trans (fupd_mono true_intro)
+  T.storedUpdate_intro masks fun _ _ => (ownE_diff_fupd hFE).trans (fupd_mono true_intro)
 
 /-- The stored update from `E` to `F` that gives the known `up F E` is known: at every global
 knowledge it splits the tokens of `E ∖ F` off the mask, and they give the known `up F E`, which
 carries into the global knowledge. -/
 theorem known_down (hFE : NSet.Subset (masks.read F) (masks.read E)) :
     ⊢ (down (L := L) F E).pred T.known :=
-  T.storedUpdate_intro masks fun _ hG => (fupd_split hFE).trans <| fupd_mono <|
+  T.storedUpdate_intro masks fun _ hG => (fupd_ownE_diff hFE).trans <| fupd_mono <|
     (ownE_known_up T masks hFE).trans (hG.known_le _)
 
 /-- At what is known, `down F E` and the `up F E` that it gives run in turn, from `E` to `F` and

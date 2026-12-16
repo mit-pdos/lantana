@@ -7,7 +7,8 @@ satisfaction and the enabled tokens of `E₁`, a basic update to world satisfact
 tokens of `E₂` and `P` (`docs/two-foundations.md` §2). There is no except-zero modality, as there
 is no later. Beside the laws of Iris's fancy update: the updates of the pure facts of a family are
 one update of all of them, and a pure fact proved from a resource is proved with the resource kept
-(`fupd_pure_forall`, `fupd_pure_keep`); an update over a domain is one over any disjoint
+(`fupd_pure_forall`, `fupd_pure_keep`); the enabled tokens of a difference of masks leave the mask
+and join it (`fupd_ownE_diff`, `ownE_diff_fupd`); an update over a domain is one over any disjoint
 enlargement, with a disjoint mask framed (`fupd_lift`); and it reads its decoder only at the labels
 admitted by the names of its domain (`fupd_congr_on`). -/
 
@@ -119,6 +120,34 @@ theorem fupd_mask_intro_subset (h : NSet.Subset E₂ E₁) :
 
 theorem fupd_mask_subset (h : NSet.Subset E₂ E₁) : ⊢ fupd S d E₁ E₂ (fupd S d E₂ E₁ emp) :=
   fupd_mask_intro_subset h
+
+/-- The mask goes from `E₁` to `E₂ ⊆ E₁`, with the enabled tokens of the difference. -/
+theorem fupd_ownE_diff (h : NSet.Subset E₂ E₁) :
+    ⊢ fupd S d E₁ E₂ (ownE (NSet.diff E₁ E₂)) := by
+  unfold fupd
+  iintro ⟨Hw, HE⟩
+  icases (ownE_diff_sep h).1 $$ HE with ⟨HD, HE⟩
+  imodintro
+  isplitl [Hw]
+  · iexact Hw
+  isplitl [HE]
+  · iexact HE
+  · iexact HD
+
+/-- The enabled tokens of the difference take the mask from `E₂ ⊆ E₁` to `E₁`. -/
+theorem ownE_diff_fupd (h : NSet.Subset E₂ E₁) :
+    ownE (NSet.diff E₁ E₂) ⊢ fupd S d E₂ E₁ emp := by
+  unfold fupd
+  iintro HD ⟨Hw, HE⟩
+  imodintro
+  isplitl [Hw]
+  · iexact Hw
+  isplitl [HD HE]
+  · iapply (ownE_diff_sep h).2
+    isplitl [HD]
+    · iexact HD
+    · iexact HE
+  · iempintro
 
 end laws
 
