@@ -333,6 +333,9 @@ The documents of Lantana, in `docs/`, in reading order:
   its fairness assumptions, its state interpretation with bills and fuel, its base lemmas and
   rules, each era as a group of the crash registry, the power-on and the cut, and how the
   liveness items follow on traces.
+- [`docs/review-guide.md`](docs/review-guide.md): every Lean file of `Lantana/` and
+  `LantanaTest/` once, by layer and directory, with its length and what it contains; generated
+  by `scripts/gen-guide.py` and checked by `scripts/check-guide.py`.
 - [`docs/naming.md`](docs/naming.md): the naming conventions (Iris-Lean's, which are Mathlib's,
   and the choices specific to Lantana), the lint that checks them, and the tools for renaming.
 - [`docs/paper-correspondence.md`](docs/paper-correspondence.md): the Lean name of each item of
