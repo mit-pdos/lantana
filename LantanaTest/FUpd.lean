@@ -23,8 +23,8 @@ noncomputable def TestGF : WorldSig.{0} where
   G := fun
     | 0 => ⟨ULift.{1} Qp⟩
     | _ => ⟨ULift.{1} Unit⟩
-  F := NoStepIndex.Over NoStepIndex.NoNames NoStepIndex.RegF
-  U := NoStepIndex.NoNames
+  F := NoStepIndex.Over NoStepIndex.NativeOnly NoStepIndex.RegF
+  U := NoStepIndex.NativeOnly
 
 noncomputable instance : CInvG TestGF where
   inv := ElemG.ofEqLift 0 rfl
@@ -32,11 +32,11 @@ noncomputable instance : CInvG TestGF where
 /-- The interpretation of the native labels: a raw predicate reads as its lift. -/
 noncomputable def interp₀ :
     (r : TestGF.I) → TestGF.U (Carrier (GRes TestGF.G) TestGF.F r) → IProp TestGF :=
-  NoStepIndex.noNamesDec
+  NoStepIndex.nativeOnlyDec
 
-instance : Stratified interp₀ := NoStepIndex.noNamesDec_stratified
+instance : Stratified interp₀ := NoStepIndex.nativeOnlyDec_stratified
 
-instance : ReadsNative interp₀ := NoStepIndex.noNamesDec_readsNative
+instance : ReadsNative interp₀ := NoStepIndex.nativeOnlyDec_readsNative
 
 /-- The interpretation of the native labels. -/
 noncomputable instance testInvGS : InvGS TestGF := ⟨interp₀⟩

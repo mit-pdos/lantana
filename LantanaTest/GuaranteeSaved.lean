@@ -14,8 +14,8 @@ of a ghost map of requests are stated. -/
 namespace LantanaTest.GuaranteeSaved
 
 open Iris Iris.BI Lantana
-open NoStepIndex (GProd GhostIn Component GNamed Over RegF SavedF NoNames noNamesDec
-  noNamesDec_stratified noNamesDec_readsNative)
+open NoStepIndex (GProd GhostIn Component GNamed Over RegF SavedF NativeOnly nativeOnlyDec
+  nativeOnlyDec_stratified nativeOnlyDec_readsNative)
 open Iris.ProgramLogic (Language)
 open scoped Lantana.TrProp
 
@@ -39,19 +39,19 @@ universe u
 is the registry of invariants and saved propositions, with native labels only. -/
 noncomputable def savedSig (C : GSig.{u + 1}) : WorldSig.{u} where
   G := C
-  F := GProd (Over NoNames RegF) (GNamed (Over NoNames SavedF))
-  U := NoNames
+  F := GProd (Over NativeOnly RegF) (GNamed (Over NativeOnly SavedF))
+  U := NativeOnly
 
 variable {C : GSig.{u + 1}}
 
 /-- Native labels only: a raw predicate reads as its lift. -/
 noncomputable def interp : (r : (savedSig C).I) →
     (savedSig C).U (Carrier (GRes (savedSig C).G) (savedSig C).F r) → IProp (savedSig C) :=
-  noNamesDec
+  nativeOnlyDec
 
-instance : Stratified (interp (C := C)) := noNamesDec_stratified
+instance : Stratified (interp (C := C)) := nativeOnlyDec_stratified
 
-instance : ReadsNative (interp (C := C)) := noNamesDec_readsNative
+instance : ReadsNative (interp (C := C)) := nativeOnlyDec_readsNative
 
 noncomputable instance : InvGS (savedSig C) := ⟨interp⟩
 

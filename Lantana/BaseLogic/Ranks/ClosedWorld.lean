@@ -11,7 +11,7 @@ public import Lantana.BaseLogic.Ranks.Names
 
 `WorldSig.withLabels G U`, the world signature of the cameras `G` whose labels over a carrier
 are those of a family `U` with native labels; `WorldSig.closed G`, the closed world with native
-labels only (`NoNames`), at the interpretation that reads them as their lift
+labels only (`NativeOnly`), at the interpretation that reads them as their lift
 (`WorldSig.closed.invGS`); and `WorldSig.closedWith G N`, the closed world with the names `N`
 beside the native labels, where a name `n : N` is a label by coercion and an interpretation of
 the names is one of the labels (`WorldSig.closedWith.interp`). -/
@@ -42,7 +42,7 @@ abbrev WorldSig.closedWith (G : GSig.{max u v + 1}) (N : Type v) : WorldSig.{max
 
 /-- The closed world signature of the cameras `G` with native labels only. -/
 abbrev WorldSig.closed (G : GSig.{u + 1}) : WorldSig.{u} :=
-  WorldSig.withLabels G NoNames
+  WorldSig.withLabels G NativeOnly
 
 namespace WorldSig.closedWith
 
@@ -90,9 +90,9 @@ variable {G : GSig.{u + 1}}
 
 /-- The interpretation of the native labels: a raw predicate reads as its lift. -/
 instance invGS : InvGS (closed G) where
-  interp := noNamesDec
-  stratified := noNamesDec_stratified
-  readsNative := noNamesDec_readsNative
+  interp := nativeOnlyDec
+  stratified := nativeOnlyDec_stratified
+  readsNative := nativeOnlyDec_readsNative
 
 end WorldSig.closed
 
