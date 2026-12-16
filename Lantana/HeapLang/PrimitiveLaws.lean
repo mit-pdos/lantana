@@ -235,7 +235,7 @@ instance threadExpr_pureExecSI {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K :
     iframe
 
 /-- Every step of HeapLang keeps the statuses. -/
-theorem keepsCrashed (i : ThreadId) (e : Exp) : KeepsCrashed (Ectx := List ECtxItem) i e :=
+theorem keepsCrashed (i : ThreadId) (e : Exp) : KeepsCrashed i e :=
   KeepsCrashed.of_never not_crashed i e
 
 /-- Crashing is permanent in HeapLang. -/

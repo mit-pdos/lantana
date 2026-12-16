@@ -123,7 +123,7 @@ theorem move_ne_reset_of_baseStep {e₁ : Exp} {σ₁ : State} {e₂ : Exp} {σ�
 
 /-- A pure step is never a granted attempt. -/
 theorem neverGranted_of_purePrimStep {e e' : Exp} (h : Language.PurePrimStep e e')
-    {i : ThreadId} : NeverGranted (Ectx := List ECtxItem) (Idx := Idx) i e := by
+    {i : ThreadId} : NeverGranted (Idx := Idx) i e := by
   intro K tp σ₁ _ _ _ _ _ hi hstep f hmv
   obtain ⟨_, K', hK'⟩ := FairChoices.thread_eq_of_move hmv
   have heq : fill K e = fill K' .chooseNat := Option.some.inj (hi.symm.trans hK')
