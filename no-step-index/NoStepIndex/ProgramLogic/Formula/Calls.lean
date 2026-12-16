@@ -340,7 +340,7 @@ end Intro
 
 /-- Consequence: a known claim of `p` and a resource `F` give the known claim of `q` about the
 same expression at a larger mask, if at every global knowledge `F` and the meanings of `p` give
-those of `q` after a masked update at the old mask. -/
+those of `q` after a masked update at the mask of the claim of `p`. -/
 theorem Theory.known_consequence {E E' : M} {e : Expr} {p q : Val → Encoded L} {F : IProp I B GF}
     (hE : NSet.Subset (masks.read E) (masks.read E'))
     (h : ∀ G, T.Global G → ∀ w,
