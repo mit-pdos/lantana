@@ -22,13 +22,12 @@ namespace LantanaTest.HeapLang.QueueClaimsClient
 
 open Iris Iris.BI Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples
-open Lantana.HeapLang.Examples.Flag (flagTk isFlag isFlagTr flagTrSpec v1)
-open Lantana.HeapLang.Examples.TicketLock (TicketLockG releaseProgress)
+open Lantana.HeapLang.Examples.Flag (flagTk isFlag v1)
+open Lantana.HeapLang.Examples.TicketLock (TicketLockG)
 open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
-open Lantana.HeapLang.Examples.TaskQueue (taskQueueTrSpec putMeasure)
+open Lantana.HeapLang.Examples.TaskQueue (taskQueueTrSpec)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓq ℓf
-  ℓq_cond one_le_ℓf one_le_ℓf_succ taskRank decrRes mainPost rMain rQueue gMain
-  gMain_external_subset tp0 σ0)
+  taskRank mainPost rMain rQueue gMain tp0 σ0)
 open LantanaTest.HeapLang.QueueClaims
 open LantanaTest.HeapLang.QueueClient (decrClaim decrClaim_lwp)
 open scoped Lantana.TrProp Lantana.Measure Ordinals.Ordinal NoStepIndex.Lattice

@@ -25,8 +25,8 @@ namespace LantanaTest.HeapLang.QueueClient
 
 open Iris Iris.BI Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.Language
 open Lantana.HeapLang.Examples
-open Lantana.HeapLang.Examples.Flag (flagTk isFlag isFlagTr flagTrSpec v1)
-open Lantana.HeapLang.Examples.TicketLock (TicketLockG releaseProgress)
+open Lantana.HeapLang.Examples.Flag (flagTk isFlag flagTrSpec v1)
+open Lantana.HeapLang.Examples.TicketLock (TicketLockG)
 open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
 open Lantana.HeapLang.Examples.TaskQueue (taskQueueTrSpec putMeasure)
 open Lantana.HeapLang.Examples.TaskQueueClient (decrReentrant main vArg returnN flagN ℓq ℓf
