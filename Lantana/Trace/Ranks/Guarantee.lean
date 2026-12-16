@@ -25,9 +25,8 @@ open Lantana.Model
 open scoped Lantana.TrProp
 
 variable {Expr State Event Val : Type} {GF : WorldSig}
-variable {Idx : Type} [InvGS GF] [ModelGS_gen Idx GF.G] [TemporalGS_gen Expr State Event GF.I GF.G]
-  [Language Expr State Event Val] [Crash Expr State Event Val]
-  [StateInterp_gen Expr State Event (IProp GF)]
+variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
+  [Language Expr State Event Val] [Crash Expr State Event Val] [StateInterp Expr State Event GF]
   [Fairness.Assumptions Idx Expr State]
 
 /-- `P ⊨ₜ G`: the guarantee at the level `s`, the rank found for `P`. -/
