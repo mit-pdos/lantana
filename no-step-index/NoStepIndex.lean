@@ -27,6 +27,7 @@ import NoStepIndex.Examples.Model.Formula.Assembly
 import NoStepIndex.Examples.Model.Formula.UpdateAssembly
 import NoStepIndex.Examples.Model.Formula.UpdateBoundary
 import NoStepIndex.Examples.Model.Formula.ThirdParty
+import NoStepIndex.Examples.Model.Formula.NoRewriteUnderHandle
 
 -- The examples of the program logic
 -- Basics: a tour of HeapLang, nested invariants, a limit rank, a back edge right after a return
@@ -61,6 +62,9 @@ import NoStepIndex.Examples.ProgramLogic.Formula.World
 import NoStepIndex.Examples.ProgramLogic.Formula.Client
 import NoStepIndex.Examples.ProgramLogic.Formula.Link
 import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
+import NoStepIndex.Examples.ProgramLogic.Formula.Positions
+import NoStepIndex.Examples.ProgramLogic.Formula.Decorator
+import NoStepIndex.Examples.ProgramLogic.Formula.CellList
 -- Modules: libraries verified apart (contracts, a client, providers, two backends, links), the
 -- library under the queue, and two callbacks registered together
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
