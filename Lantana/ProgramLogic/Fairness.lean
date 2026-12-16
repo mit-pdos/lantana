@@ -8,11 +8,13 @@ public import Lantana.ProgramLogic.Configuration
 
 /-! # Declared fairness assumptions
 
-`Fairness.Assumptions Idx Expr State`, the fairness assumptions that a language instance
-declares, under which a stutter grants nothing; their conjunction `hold`, their counters
-(`counters`, `exists_counters`), the move of a step (`move`, `move_rel`), and the steps that
-grant nothing (`Ungranted`).  `NeverGranted i e₁`: no step of thread `i` from `e₁` is a granted
-attempt; `KeepsCrashed i e₁`: every such step keeps the statuses.  See `docs/fairness.md`.
+The fairness assumptions that a language instance declares (`Fairness.Assumptions`), under which
+a stutter grants nothing, and what a step does to them: the counters it moves and whether it
+grants nothing. Two conditions on the steps of a thread serve the lifting lemmas: none is a
+granted attempt (`NeverGranted`), and each keeps the crashed threads (`KeepsCrashed`).
+This module is `Lantana.ProgramLogic.Fairness`; the theory of fairness over traces whose notions
+it instantiates is `Lantana.Temporal.Fairness`, and the two share the namespace
+`Lantana.Fairness`. See `docs/fairness.md`.
 -/
 
 @[expose] public section
