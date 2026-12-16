@@ -13,7 +13,6 @@ public import Lantana.ProgramLogic.TemporalClass
 public import Lantana.ProgramLogic.OblForest
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.ProgramLogic.Notation
-public import Lantana.ProgramLogic.GPaco
 public import Lantana.ProgramLogic.CallSpec
 public import Lantana.ProgramLogic.WeakestPre
 public import Lantana.ProgramLogic.Coind

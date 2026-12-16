@@ -10,7 +10,7 @@ public import Lantana.ProgramLogic.WeakestPre
 
 `IntoLwpCoind P J r g Q F I s i E e Φ` reads
 `P = ∀ x, H₁ -∗ … -∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}` as a family `I` over `F`, `Q r' g'` being
-`P` at `⟨r', g'⟩`; `tac_lwp_coind` is `lwp_coind_le` read through it, and the tactic
+`P` at `⟨r', g'⟩`; `tac_lwp_coind` is `lwp_coind` read through it, and the tactic
 `lwp_coind as IH generalizing …` applies it to the goal with the spatial context and the
 generalized variables reverted. The specification `J` is any, the empty one included.
 -/
@@ -31,6 +31,15 @@ class IntoLwpCoind {PROP Expr Val A B H S : Type _} [BI PROP] [Lwp PROP Expr Val
     (E : outParam CoPset) (e : outParam (F → Expr)) (Φ : outParam (F → Val → PROP)) : Prop where
   into_coind : P ⊣⊢ Q r g
   family_iff (r' g' : H) : Q r' g' ⊣⊢ ∀ x, I x -∗ lWP[J]⟨r', g'⟩ (e x) @ s; i; E {{ Φ x }}
+
+/-- The position of the instance of `Lwp` among the arguments of `IntoLwpCoind`. -/
+meta def IntoLwpCoind.lwpInstArg : Nat := 8
+
+/-- The position of the proposition `P` among the arguments of `IntoLwpCoind`. -/
+meta def IntoLwpCoind.propArg : Nat := 9
+
+/-- The position of `Q`, `P` at other hypotheses, among the arguments of `IntoLwpCoind`. -/
+meta def IntoLwpCoind.atHypsArg : Nat := 13
 
 section Instances
 
@@ -108,7 +117,7 @@ theorem tac_lwp_coind {P : PROP} {J : lwp.CallSpec_gen Expr Val PROP}
     □ (∀ g', ⌜g ≤ g'⌝ -∗ □ Q g' g' -∗ Q r g') ⊢ P := by
   refine Entails.trans ?_ h.into_coind.2
   refine Entails.trans ?_ (h.family_iff r g).2
-  refine Entails.trans ?_ lwp_coind_le
+  refine Entails.trans ?_ lwp_coind
   iintro #H !> %g' %hg #IH
   iapply (h.family_iff r g').1
   iapply H $$ %g' [] []
@@ -130,7 +139,7 @@ open Lean Elab Tactic Meta Qq
 
 /-- The judgment at the head of `P`, under `∀` and `-∗`. -/
 meta partial def lwpHead? (P : Expr) : Option Expr :=
-  if P.isAppOfArity ``Lwp.lwp 16 then some P
+  if P.isAppOfArity ``Lwp.lwp Lwp.arity then some P
   else if P.isAppOfArity ``BIBase.wand 4 then lwpHead? P.appArg!
   else if P.isAppOfArity ``BIBase.forall 4 then
     match P.appArg! with
@@ -140,9 +149,8 @@ meta partial def lwpHead? (P : Expr) : Option Expr :=
 
 /-- `P` with the hypotheses of the judgment at its head replaced by `r` and `g` (closed). -/
 meta partial def replaceLwpHyps (P r g : Expr) : Option Expr :=
-  if P.isAppOfArity ``Lwp.lwp 16 then
-    let args := P.getAppArgs
-    some (mkAppN P.getAppFn (args.extract 0 9 ++ #[r, g] ++ args.extract 11 16))
+  if P.isAppOfArity ``Lwp.lwp Lwp.arity then
+    some (mkAppN P.getAppFn ((P.getAppArgs.set! Lwp.nowArg r).set! Lwp.laterArg g))
   else if P.isAppOfArity ``BIBase.wand 4 then
     (replaceLwpHyps P.appArg! r g).map (mkApp P.appFn! ·)
   else if P.isAppOfArity ``BIBase.forall 4 then
@@ -163,12 +171,13 @@ meta def iLwpCoindCore {u : Lean.Level} {prop : Q(Type u)} {bi : Q(BI $prop)} {e
   let lem ← mkConstWithFreshMVarLevels ``tac_lwp_coind
   let (args, binfos, ty) ← forallMetaTelescope (← inferType lem)
   let hTy ← inferType args.back!
-  let hypTy ← inferType (w.getArg! 9)
+  let hypTy ← inferType (w.getArg! Lwp.nowArg)
   let Q ← withLocalDeclD `r hypTy fun r => withLocalDeclD `g hypTy fun g => do
     let some b := replaceLwpHyps P' r g | throwIPMError "the goal is not a judgment:{indentExpr P'}"
     mkLambdaFVars #[r, g] b
-  unless ← isDefEq (hTy.getArg! 8) (w.getArg! 7) <&&> isDefEq (hTy.getArg! 9) P' <&&>
-      isDefEq (hTy.getArg! 13) Q do
+  unless ← isDefEq (hTy.getArg! IntoLwpCoind.lwpInstArg) (w.getArg! Lwp.instArg) <&&>
+      isDefEq (hTy.getArg! IntoLwpCoind.propArg) P' <&&>
+      isDefEq (hTy.getArg! IntoLwpCoind.atHypsArg) Q do
     throwIPMError "the goal is not the judgment `lWP` of a language:{indentExpr P'}"
   let some inst ← synthInstance? (← instantiateMVars hTy)
     | throwIPMError "the goal is not a family at a fixed thread and mask:{indentExpr P'}"
@@ -210,7 +219,7 @@ elab_rules : tactic
       | some hg => `(rcasesPat| $hg:ident)
       | none => `(rcasesPat| -)
     ProofModeM.runTactic `lwp_coind fun mvid { hyps, goal, .. } => do
-      unless (← instantiateMVars goal).isAppOfArity ``Lwp.lwp 16 do
+      unless (← instantiateMVars goal).isAppOfArity ``Lwp.lwp Lwp.arity do
         throwIPMError "the goal is not a judgment `lWP[J]⟨r, g⟩ e`:{indentExpr goal}"
       let targets ← match gen with
         | none => SelPat.resolve hyps [.spatial] .topToBottom

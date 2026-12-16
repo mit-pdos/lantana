@@ -18,7 +18,7 @@ depth in fuel of the caller's layer, called at `⊤`. `lockSpec` is their union.
   `J` that contains the operation (`lwp.CallSpec.lwp_call_triples`), which a client calls as it
   would call the lock's specifications.
 * `lockSpec_implemented`: the lock's functions implement its specification, as a union of three
-  operations given by plain triples (`lwp.CallSpec.Implemented`): client code against
+  operations given by plain triples (`lwp.CallSpec_gen.Implemented`): client code against
   `lockSpec ∪ J` is client code against `J`.
 
 The clients are in `TicketLock2IfaceClient.lean` and `TicketLock2IfaceContended.lean`. -/

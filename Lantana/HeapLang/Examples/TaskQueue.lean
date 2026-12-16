@@ -24,8 +24,8 @@ specification given by triples, at the measure `putMeasure r` of `putTask_spec`;
 the family of the caller. The tasks of a queue are client code against it, `taskQ r ql ℓ`, and
 `isTaskQueue r ql γ ℓ` is the queue of those tasks. `putSpec_call`: the call at any
 specification that contains `putSpec`. `putSpec_implementedBy`: the queue implements `putSpec`
-with its handle at the family of its tasks (`lwp.CallSpec.ImplementedBy`); so client code against
-`putSpec` with the queue's handle is a plain `lWP` (`putSpec_close`), and `taskQ` runs
+with its handle at the family of its tasks (`lwp.CallSpec_gen.ImplementedBy`); so client code
+against `putSpec` with the queue's handle is a plain `lWP` (`putSpec_close`), and `taskQ` runs
 (`runs_taskQ`). Guarantee: `taskQueueTrSpec`, `guar_isTaskQueueOf`, `release_progress`.
 -/
 

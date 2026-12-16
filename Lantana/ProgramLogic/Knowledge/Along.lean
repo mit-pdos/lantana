@@ -74,7 +74,7 @@ theorem Along.valid (h : A'.Along A key G) (c : C') :
     lwp.CallSpec_gen.union_mono h.runSpec_le (lwp.CallSpec_gen.le_refl J)
   have hpost : ∀ i, A'.post (fun c => G (key c)) c i = A.post G (key c) i :=
     fun i => funext (h.post_eq c i)
-  unfold lwp.Claims.valid
+  rw [lwp.Claims.valid_eq, lwp.Claims.valid_eq]
   rw [h.dec_eq]
   simp only [h.pre_eq, h.expr_eq, h.mask_eq, hpost]
   letI := A.dec G
@@ -90,7 +90,7 @@ theorem Along.consistent (h : A'.Along A key G) (hG : A.Consistent s J G) :
   have hpost : ∀ i, A'.post (fun c => G (key c)) c i = A.post G (key c) i :=
     fun i => funext (h.post_eq c i)
   refine (hG (key c)).trans ?_
-  unfold lwp.Claims.valid
+  rw [lwp.Claims.valid_eq, lwp.Claims.valid_eq]
   rw [h.dec_eq]
   simp only [h.pre_eq, h.expr_eq, h.mask_eq, hpost]
   letI := A.dec G

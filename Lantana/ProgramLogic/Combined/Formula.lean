@@ -12,28 +12,16 @@ public import NoStepIndex.ProgramLogic.Formula.Binders
 
 /-! # Formulas for the live judgment
 
-The labels of a world may be the formulas of the package's generic syntax (`Formula.Form`,
-`no-step-index/NoStepIndex/ProgramLogic/Formula/`), read by a level of the package
-(`Formula.Level`, `Level.eval`). `WorldSig.formulas GS Expr Val S` is the world of the cameras
-`GS` whose labels are the formulas of the signature `S`, a native label being a native leaf, with
-Lantana's masks as mask codes (`Formula.MaskCode`), the expressions that are not values
-(`Formula.Redex`), and as the argument of a postcondition formula a thread with an optional value
-(`Formula.Moment`): `(i, none)` is the precondition at the thread `i`, `(i, some v)` the
-postcondition at `v`.
-
-* **The level and its claims.** A level `L` of the rank `r` (`Formula.ground` reads the formulas
-  of the other ranks by the package's `defaultRest`) gives the claims of the world at
-  `Rank.succ r` (`Formula.worldClaims`): a claim is a claim of the package (`Formula.claims`),
-  and the body of a label its reading `L.interp`. A live claim from codes of its pre- and
-  postconditions is `Formula.liveClaim`.
-* **Codes.** At a knowledge that fits, the decoder reads the label of the formula of a code as
-  the meaning of the code (`Formula.dec_code_of_fits`); at what is known it is stored there
-  (`Formula.stored_code`). Quantifiers over the data in `Type` are `Formula.existsSmall` and
-  `Formula.forallSmall`.
-* **What is known** (`Formula.known`) fits (`Formula.fits_known`), is made by coinduction, also
-  along a key (`Formula.known_coind`, `Formula.known_coind_key`), and runs
-  (`Formula.known_lwp_run`, `Formula.known_lwp`). A family keyed by its own type whose data are
-  those of live claims is the family of the level read along them (`Formula.along_liveClaim`).
+The labels of a world may be the formulas of the package's generic syntax
+(`no-step-index/NoStepIndex/ProgramLogic/Formula/`), read by a level of the package.
+`WorldSig.formulas GS Expr Val S` is the world of the cameras `GS` whose labels are the formulas
+of the signature `S`, with Lantana's masks, the expressions that are not values, and a thread
+with an optional value as the arguments of the formulas: `(i, none)` is the precondition at the
+thread `i`, `(i, some v)` the postcondition at `v`. A level of the rank `r` gives the claims of
+the world at `Rank.succ r` (`Formula.worldClaims`); at a knowledge that fits, the decoder reads
+the label of the formula of a code as the meaning of the code. A live claim, built from codes of
+its pre- and postconditions (`Formula.liveClaim`), is known when its body runs as a plain
+judgment (`Formula.known_liveClaim_of_lwp`). See `docs/program-logic.md`, §2.5.
 -/
 
 @[expose] public noncomputable section
@@ -296,23 +284,23 @@ instance stored_code (p : Encoded L) :
       ((FW).label r p.form) :=
   Stored.mk (D := (worldClaims L).dec (known L s J)) (dec_code_known L p)
 
-/-- **Coinduction.** A family `X` that fits at `Rank.succ r` is known if each of its claims is
-valid at every global knowledge that contains `X`. -/
-theorem known_coind {X : Cl → IProp FW} (hX : FitsAll (Rank.succ r) X)
-    (h : ∀ G, (worldClaims L).Global s J G → (∀ c, X c ⊢ G c) →
-      ∀ c, X c ⊢ (worldClaims L).family.valid s J G c) (c : Cl) :
-    X c ⊢ known L s J c :=
-  lwp.WorldClaims.known_coind hX h c
-
-/-- **Coinduction along a key.** A family `X` over `C'` that fits at `Rank.succ r` is known at
-the claims `key c` if each `key c` is valid from `X c` at every global knowledge that holds the
-claims `key c` from `X c` (`lwp.WorldClaims.known_coind_map`). -/
-theorem known_coind_key {C' : Type _} (key : C' → Cl) {X : C' → IProp FW}
-    (hX : ∀ c, Fits (Rank.succ r) (X c))
-    (h : ∀ G, (worldClaims L).Global s J G → (∀ c, X c ⊢ G (key c)) →
-      ∀ c, X c ⊢ (worldClaims L).family.valid s J G (key c)) (c : C') :
-    X c ⊢ known L s J (key c) :=
-  lwp.WorldClaims.known_coind_map key hX h c
+/-- **A live claim is known from its body.** For a family of live claims indexed by `ι`, a
+proposition `R` that fits at `Rank.succ r` entails each of them if, at every global knowledge `G`
+that holds them from `R`, `R` and the precondition code run the expression as a plain judgment
+against `J` into the postcondition code, at the decoder at `G`. -/
+theorem known_liveClaim_of_lwp {ι : Type _} {R : IProp FW} (hR : Fits (Rank.succ r) R)
+    {E : ι → CoPset} {e : ι → Redex Expr Val} {P : ι → ThreadId → Encoded L}
+    {Q : ι → ThreadId → Val → Encoded L}
+    (h : ∀ G, (worldClaims L).Global s J G →
+      (∀ x, R ⊢ G (liveClaim L (E x) (e x) (P x) (Q x))) → ∀ x i,
+      letI := (worldClaims L).dec G
+      R ∗ (P x i).pred G ⊢ lWP[J] (e x).val @ s ; i ; (E x) {{ v, (Q x i v).pred G }}) :
+    R ⊢ ∀ x, known L s J (liveClaim L (E x) (e x) (P x) (Q x)) :=
+  forall_intro <| lwp.Claims.knownAt_coind_map (fun x => liveClaim L (E x) (e x) (P x) (Q x))
+    (X := fun _ => R) (fun _ => hR) fun G hG hX x => lwp.Claims.valid_of_lwp fun i => by
+      rw [show (worldClaims L).family.pre G _ i = _ from pre_liveClaim,
+        show (worldClaims L).family.post G _ i = _ from funext fun _ => post_liveClaim]
+      exact h G hG hX x i
 
 variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp FW} {g h : lwp.Hyp Expr Val FW}
 

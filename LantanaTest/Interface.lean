@@ -9,8 +9,8 @@ public import Lantana.ProgramLogic.Coind
 public import Lantana.ProgramLogic.Ranks
 
 /-! Tests for `lWP` against a call specification (`Lantana.ProgramLogic.CallSpec`, `Call` and
-`Closing`), over an arbitrary language at a world: `lwp.CallSpec.Sub` found in a tree of unions, the
-specification of a higher-order operation by triples, a call of a part of a union
+`Closing`), over an arbitrary language at a world: `lwp.CallSpec_gen.Sub` found in a tree of
+unions, the specification of a higher-order operation by triples, a call of a part of a union
 (`lwp_call_of_sub`), a client proved against the specification of an operation and closed by its
 implementation (`lwp_close_triples`, with a persistent frame `lwp_close_triples_frame`), two
 specifications closed together (`lwp_close_union`), the guarded and framed closings

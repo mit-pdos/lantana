@@ -44,6 +44,27 @@ class Lwp (PROP Expr : Type _) (Val : outParam (Type _)) (A B : Type _)
   /-- The empty call specification. -/
   noSpec : S
 
+/-! The positions of the arguments in an application of `Lwp.lwp`, read by the tactic `lwp_coind`
+and the delaborators: the seven parameters of the class and its instance, then `J r g s i E e Φ`. -/
+
+/-- The number of arguments of `Lwp.lwp` in a full application. -/
+meta def Lwp.arity : Nat := 16
+
+/-- The position of the instance of `Lwp` among the arguments of `Lwp.lwp`. -/
+meta def Lwp.instArg : Nat := 7
+
+/-- The position of the call specification `J`; `r g s i E e` follow it in order. -/
+meta def Lwp.specArg : Nat := 8
+
+/-- The position of the hypothesis `r`, usable now. -/
+meta def Lwp.nowArg : Nat := 9
+
+/-- The position of the hypothesis `g`, usable after a step. -/
+meta def Lwp.laterArg : Nat := 10
+
+/-- The position of the postcondition `Φ`, the last argument. -/
+meta def Lwp.postArg : Nat := 15
+
 /-- The judgment at the empty specification and hypotheses: the plain notation elaborates to its
 unfolding. -/
 def Lwp.plain {PROP Expr Val A B H S : Type _} [self : Lwp PROP Expr Val A B H S] (s : A) (i : B)
@@ -282,8 +303,8 @@ meta def isLwpTexanTriple (e : Expr) : Bool :=
         (b.getArg! 3).isAppOfArity ``BI.BIBase.wand 4 &&
         isLwpTexanPost 0 ((b.getArg! 3).getArg! 2) &&
         let w := (b.getArg! 3).getArg! 3
-        w.isAppOfArity ``Lwp.lwp 16 && w.getArg! 15 == .bvar 0 &&
-          (List.range 15).all fun j => !(w.getArg! j).hasLooseBVar 0
+        w.isAppOfArity ``Lwp.lwp Lwp.arity && w.getArg! Lwp.postArg == .bvar 0 &&
+          (List.range Lwp.postArg).all fun j => !(w.getArg! j).hasLooseBVar 0
     | _ => false
 
 /-- The binders, the postcondition and the value of `∀ x y, Q -∗ Φ v`. -/
@@ -304,15 +325,17 @@ meta def delabLwpTexanTriple : DelabM Term := do
   let (xs, Q, v) ← withNaryArg 2 delabLwpTexanPost
   withNaryArg 3 do
   let w ← getExpr
-  let args ← (List.range 7).toArray.mapM fun j => withNaryArg (8 + j) delab
+  let args ← (List.range (Lwp.postArg - Lwp.specArg)).toArray.mapM fun j =>
+    withNaryArg (Lwp.specArg + j) delab
   let .ok lwpExpr _ := (makeLwpExpr args[3]! args[4]! args[5]! args[6]!).run .missing |>.run ()
     | failure
   let xs : TSyntaxArray [`Lean.binderIdent, ``Parser.Term.bracketedBinder] ←
     xs.mapM fun x => return ⟨(← `(binderIdent| $x:ident)).raw⟩
   let post ← if xs.isEmpty then `(lwpTexanPostcond| l{{{ RET $v; $Q }}})
     else `(lwpTexanPostcond| l{{{ $xs*, RET $v; $Q }}})
-  let noSpec := (w.getArg! 8).isAppOf ``Lwp.noSpec
-  let noHyp := (w.getArg! 9).isAppOf ``Lwp.noHyp && (w.getArg! 10).isAppOf ``Lwp.noHyp
+  let noSpec := (w.getArg! Lwp.specArg).isAppOf ``Lwp.noSpec
+  let noHyp := (w.getArg! Lwp.nowArg).isAppOf ``Lwp.noHyp &&
+    (w.getArg! Lwp.laterArg).isAppOf ``Lwp.noHyp
   match noSpec, noHyp with
   | true, true => `(l{{{ $P }}} $lwpExpr:lwpExpr $post:lwpTexanPostcond)
   | true, false =>

@@ -11,7 +11,7 @@ Modified by the Lantana-Lean Contributors; the module documentation describes th
 -/
 module
 
-public import Lantana.ProgramLogic.GPaco
+public import NoStepIndex.ProgramLogic.Coinduction.GPaco
 public import Lantana.ProgramLogic.Fairness
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.ProgramLogic.Notation
@@ -21,16 +21,12 @@ public import Lantana.ProgramLogic.CallSpec
 
 `lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}` is generalized parameterized coinduction (`gpaco`,
 `NoStepIndex/ProgramLogic/Coinduction/GPaco.lean`) over `lwp.stepAt s J`, up to the closure
-`lwp.clo` (bind, weakening, model updates, custody of the state interpretation), which is weakly
-compatible with the step at every call specification `J` (`lwp.clo_wcompatible`). A step is the
-postcondition of a value, or an update of the thread (`lwp.mupdAt`) before a step of the program
-(`lwp.pre`, whose step is `lwp.step`) or a call of `J` (`lwp_call`); at `J = ∅` it is a step of
-`lwp.pre` (`lwp.stepAt_empty`). `r` is usable at once (`lwp_base`), `g` after a step
-(`lwp_step_intro`). Loops are proved by coinduction, `lwp_cofix` and `lwp_cofix_indexed`, whose
-hypotheses on the new `g'` are entailments; `lwp_coind` and its variants are their forms in the
-proof mode. The plain `lWP e @ s; i; E {{ Φ }}` is the greatest fixed point of `lwp.pre`
-(`lwp_unfold`). Then the structural and derived rules and the proof-mode instances; see
-`docs/program-logic.md`, §2.
+`lwp.clo` (bind, weakening, model updates, custody of the state interpretation), weakly compatible
+with the step at every `J` (`lwp.clo_wcompatible`). A step is the postcondition of a value, or an
+update of the thread (`lwp.mupdAt`) before a step of the program (`lwp.pre`) or a call of `J`
+(`lwp_call`). `r` is usable at once (`lwp_base`), `g` after a step (`lwp_step_intro`); loops are
+proved by `lwp_cofix`, `lwp_cofix_indexed` and, in the proof mode, `lwp_coind`. The plain judgment
+is the greatest fixed point of `lwp.pre` (`lwp_unfold`). See `docs/program-logic.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -55,14 +51,277 @@ class LantanaGS_gen (Expr : Type) (State : Type) (Event Val : outParam Type)
   /-- The postcondition of a forked thread. -/
   forkPost : ThreadId → Val → PROP
 
+/-- `Lattice.gpaco_cofix` for the candidate family that is `I x` at `a x`: the form of the loops
+of `lWP` (`lwp_cofix_indexed`). -/
+theorem Lattice.gpaco_cofix_indexed {PROP Arg A : Type _} [BI PROP]
+    {F clo : (Arg → PROP) → Arg → PROP} (hF : Lattice.Monotone F) (hclo : Lattice.Monotone clo)
+    {r g : Arg → PROP} {I : A → PROP} {a : A → Arg}
+    (h : ∀ g', g ≤ g' → (∀ x, I x ⊢ g' (a x)) → ∀ x, I x ⊢ Lattice.gpaco F clo r g' (a x))
+    (x : A) : I x ⊢ Lattice.gpaco F clo r g (a x) := by
+  have hl : ∀ y, I y ⊢ iprop(∃ z, ⌜a y = a z⌝ ∧ I z) := fun y =>
+    (and_intro (pure_intro rfl) .rfl).trans
+      (exists_intro (Ψ := fun z => iprop(⌜a y = a z⌝ ∧ I z)) y)
+  refine (hl x).trans (Lattice.pi_le_iff_entails.1
+    (Lattice.gpaco_cofix (l := fun b => iprop(∃ z, ⌜b = a z⌝ ∧ I z)) hF hclo
+      fun g' hg hl' => Lattice.pi_le_iff_entails.2 fun b => ?_) (a x))
+  refine exists_elim fun y => pure_elim_left fun hb => ?_
+  subst hb
+  exact h g' hg (fun z => (hl z).trans (hl' _)) y
+
 section Lwp
 
 variable {Expr State Event Val Ectx : Type} {PROP : Type _} {G : GSig} {Nm K : Type _}
   [LogicG PROP G Nm K] {Lv : Type _}
 variable [Λ : Language Expr State Event Val] [EvContext Expr Ectx] {Idx : Type} [DecGS PROP K]
-  [ModelGS_gen Idx G] [Fairness.Assumptions Idx Expr State]
+  [ModelGS_gen Idx G]
 variable [Crash Expr State Event Val] [L : LantanaGS_gen Expr State Event Val Lv PROP]
   [TemporalInterp_gen Expr State Event PROP]
+
+/-! ### The update of a thread -/
+
+/-- A model update that thread `i` may do while it runs `e`, at the mask `E`: it is handed the
+history and temporal interpretation of a pool in which `i` runs `e` in an evaluation context, and
+returns it. A model update `|={E}=>m X` is one that does not look at the thread
+(`lwp.mupd_mupdAt`); custody of the state interpretation is one that does
+(`lwp.mupdAt_of_stateInterp`). -/
+def lwp.mupdAt (i : ThreadId) (E : CoPset) (e : Expr) (X : PROP) : PROP :=
+  iprop(∀ (K : Ectx) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
+    (tp : ThreadPool Expr), ⌜Language.Context (fill (Expr := Expr) K)⌝ →
+    ⌜tp[i]? = some (fill K e)⌝ →
+    historyTInterp h n σ tp -∗ mupdFancy E E n iprop(historyTInterp h n σ tp ∗ X))
+
+section mupdAt
+
+variable {s : Stuckness} {i : ThreadId} {E E' : CoPset} {e : Expr} {X Y R : PROP}
+
+theorem lwp.mupdAt_wand :
+    (X -∗ Y) ⊢ lwp.mupdAt i E e X -∗ lwp.mupdAt i E e Y := by
+  unfold lwp.mupdAt mupdFancy
+  iintro HXY H %K %h %n %σ %tp %hK %hi Hσ
+  imod H $$ %K %h %n %σ %tp %hK %hi Hσ with H
+  imodintro
+  iapply mupdBase_wand $$ [HXY] H
+  iintro H
+  imod H with ⟨Hσ, HX⟩
+  imodintro
+  iframe Hσ
+  iapply HXY $$ HX
+
+theorem lwp.mupdAt_mono (h : X ⊢ Y) :
+    lwp.mupdAt i E e X ⊢ lwp.mupdAt i E e Y :=
+  (sep_emp.2.trans (sep_mono_right (wand_intro (emp_sep.1.trans h)))).trans
+    (sep_comm.1.trans (wand_elim lwp.mupdAt_wand))
+
+theorem lwp.mupdAt_frame_right :
+    lwp.mupdAt i E e X ∗ R ⊢ lwp.mupdAt i E e iprop(X ∗ R) := by
+  iintro ⟨H, HR⟩
+  iapply lwp.mupdAt_wand $$ [HR] H
+  iintro HX
+  iframe
+
+/-- A model update is an update of any thread. -/
+theorem lwp.mupd_mupdAt : (|={E}=>m X) ⊢ lwp.mupdAt i E e X := by
+  unfold lwp.mupdAt mupdFancy
+  iintro H %K %h %n %σ %tp %_ %_ Hσ
+  iapply mupd_elim $$ H Hσ
+
+theorem lwp.mupdAt_intro : X ⊢ lwp.mupdAt i E e X :=
+  mupd_intro.trans lwp.mupd_mupdAt
+
+theorem lwp.mupdAt_trans :
+    lwp.mupdAt i E e (lwp.mupdAt i E e X) ⊢
+      lwp.mupdAt i E e X := by
+  unfold lwp.mupdAt mupdFancy
+  iintro H %K %h %n %σ %tp %hK %hi Hσ
+  imod H $$ %K %h %n %σ %tp %hK %hi Hσ with H
+  imodintro
+  imod H with H
+  iapply fupd_mupdBase_elim
+  imod H with ⟨Hσ, H⟩
+  iapply H $$ %K %h %n %σ %tp %hK %hi Hσ
+
+theorem lwp.mupdAt_idem :
+    lwp.mupdAt i E e (lwp.mupdAt i E e X) ⊣⊢
+      lwp.mupdAt i E e X :=
+  ⟨lwp.mupdAt_trans, lwp.mupdAt_intro⟩
+
+/-- A model update in front of an update of a thread is absorbed. -/
+theorem lwp.mupd_mupdAt_elim :
+    (|={E}=>m lwp.mupdAt i E e X) ⊢ lwp.mupdAt i E e X :=
+  lwp.mupd_mupdAt.trans lwp.mupdAt_trans
+
+theorem lwp.mupdAt_mask_mono (hE : E' ⊆ E) :
+    lwp.mupdAt i E' e X ⊢ lwp.mupdAt i E e X := by
+  unfold lwp.mupdAt mupdFancy
+  iintro H %K %h %n %σ %tp %hK %hi Hσ
+  imod fupd_mask_subseteq hE with Hclose
+  imod H $$ %K %h %n %σ %tp %hK %hi Hσ with H
+  imodintro
+  iapply mupdBase_wand $$ [Hclose] H
+  iintro H
+  imod H with H
+  imod Hclose
+  imodintro
+  iexact H
+
+/-- An update of a thread at `e` is one at `e` in an evaluation context. -/
+theorem lwp.mupdAt_fill (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
+    lwp.mupdAt i E e X ⊢ lwp.mupdAt i E (fill K e) X := by
+  unfold lwp.mupdAt
+  iintro H %K₁ %h %n %σ %tp %hK₁ %hi Hσ
+  rw [EvContext.fill_comp] at hi
+  iapply H $$ %(EvContextOps.comp K₁ K) %h %n %σ %tp %(Language.Context.fillComp K₁ K) %hi Hσ
+
+/-- Custody of the state interpretation: an update of thread `i` at `e` from a base model update
+at the current position that is handed the state interpretation, at the current state, events so
+far and pool, in which `i` runs `e`, and returns it at the mask `E'`, then a model update from `E'`
+back to `E`. -/
+theorem lwp.mupdAt_of_stateInterp :
+    (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
+      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
+      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E'}=>
+        stateInterp σ es tp ∗ |={E',E}=>m X) ⊢ lwp.mupdAt i E e X := by
+  unfold lwp.mupdAt mupdFancy
+  iintro H %K %h %n %σ₁ %tp %hK %hi Hσ
+  iunfold historyTInterp, historyInterp at Hσ
+  icases Hσ with ⟨⟨%hh, Ha, Hs⟩, HT⟩
+  imod H $$ %K %n %σ₁ %(histEvents h) %tp %hK %hi Hs with H
+  imodintro
+  imod H with H
+  iapply fupd_mupdBase_elim
+  imod H with ⟨Hs, HX⟩
+  imod mupd_elim (h := h) (n := n) (σ := σ₁) (tp := tp) $$ HX [Ha Hs HT] with H
+  · iunfold historyTInterp, historyInterp
+    iframe Ha Hs HT
+    ipureintro
+    exact hh
+  imodintro
+  imod H with H
+  iapply mupdBase_intro
+  iexact H
+
+end mupdAt
+
+/-! ### The closure -/
+
+/-- Bind: `W (i, E', e, Ψ)` for `E' ⊆ E`, every value of `Ψ` continuing in the context `K` at `E`,
+gives `(i, E, fill K e, Φ)`. -/
+def lwp.bindClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
+  | (i, E, e', Φ) => iprop(∃ (K : Ectx) (E' : CoPset) (e : Expr) (Ψ : Val → PROP),
+      ⌜Language.Context (fill (Expr := Expr) K) ∧ e' = fill K e ∧ E' ⊆ E⌝ ∗ W (i, E', e, Ψ) ∗
+        ∀ v, Ψ v -∗ W (i, E, fill K ((v : Val) : Expr), Φ))
+
+/-- Weakening: `W (i, E', e, Ψ)` for `E' ⊆ E`, every value of `Ψ` updating into `Φ` at `E`, gives
+`(i, E, e, Φ)`. -/
+def lwp.weakenClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
+  | (i, E, e, Φ) => iprop(∃ (E' : CoPset) (Ψ : Val → PROP), ⌜E' ⊆ E⌝ ∗ W (i, E', e, Ψ) ∗
+      ∀ v, Ψ v ={E}=∗m Φ v)
+
+/-- A model update at the mask of the judgment. -/
+def lwp.mupdClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
+  | (i, E, e, Φ) => iprop(|={E}=>m W (i, E, e, Φ))
+
+/-- Custody of the state interpretation (the premise of `lwp_stateInterp_mupd_mask`). -/
+def lwp.stateInterpClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
+  | (i, E, e, Φ) => iprop(⌜toVal e = none⌝ ∗ ∃ E' : CoPset,
+      ∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
+        ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
+        stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E'}=>
+          stateInterp σ es tp ∗ |={E',E}=>m W (i, E, e, Φ))
+
+/-- The closure of `lWP`. -/
+def lwp.clo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP :=
+  bindClo W ⊔ weakenClo W ⊔ mupdClo W ⊔ stateInterpClo W
+
+section closure
+
+variable {W : lwp.Hyp_gen Expr Val PROP} {i : ThreadId} {E E' : CoPset} {e : Expr}
+  {Φ Ψ : Val → PROP}
+
+omit [DecGS PROP K] [Crash Expr State Event Val] L in
+theorem lwp.bindClo_monotone :
+    Lattice.Monotone (bindClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
+  fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
+    exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
+      sep_mono_right <| sep_mono (h _) <| forall_mono fun _ => wand_mono_right (h _)
+
+theorem lwp.weakenClo_monotone :
+    Lattice.Monotone (weakenClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
+  fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
+    exists_mono fun _ => exists_mono fun _ => sep_mono_right <| sep_mono_left (h _)
+
+theorem lwp.mupdClo_monotone :
+    Lattice.Monotone (mupdClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
+  fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => mupd_mono (h _)
+
+theorem lwp.stateInterpClo_monotone :
+    Lattice.Monotone (stateInterpClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
+  fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
+    sep_mono_right <| exists_mono fun _ => forall_mono fun _ => forall_mono fun _ =>
+      forall_mono fun _ => forall_mono fun _ => forall_mono fun _ => imp_mono_right <|
+        imp_mono_right <| wand_mono_right <| fupd_mono <| mupdBase_mono <| fupd_mono <|
+          sep_mono_right <| mupd_mono (h _)
+
+theorem lwp.clo_monotone : Lattice.Monotone (clo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
+  fun _ _ h => Lattice.sup_le_sup (Lattice.sup_le_sup (Lattice.sup_le_sup (bindClo_monotone h)
+    (weakenClo_monotone h)) (mupdClo_monotone h)) (stateInterpClo_monotone h)
+
+theorem lwp.bindClo_le_clo : bindClo W ≤ clo W :=
+  Lattice.le_trans Lattice.le_sup_left (Lattice.le_trans Lattice.le_sup_left Lattice.le_sup_left)
+
+theorem lwp.weakenClo_le_clo : weakenClo W ≤ clo W :=
+  Lattice.le_trans Lattice.le_sup_right (Lattice.le_trans Lattice.le_sup_left Lattice.le_sup_left)
+
+theorem lwp.mupdClo_le_clo : mupdClo W ≤ clo W :=
+  Lattice.le_trans Lattice.le_sup_right Lattice.le_sup_left
+
+theorem lwp.stateInterpClo_le_clo : stateInterpClo W ≤ clo W := Lattice.le_sup_right
+
+omit [DecGS PROP K] [Crash Expr State Event Val] L in
+theorem lwp.bindClo_intro (K : Ectx) (hK : Language.Context (fill (Expr := Expr) K)) (hE : E' ⊆ E) :
+    W (i, E', e, Ψ) ∗ (∀ v, Ψ v -∗ W (i, E, fill K ((v : Val) : Expr), Φ)) ⊢
+      bindClo W (i, E, fill K e, Φ) := by
+  dsimp only [bindClo]
+  iintro ⟨H, HK⟩
+  iexists K, E', e, Ψ
+  isplitr
+  · ipureintro
+    exact ⟨hK, rfl, hE⟩
+  isplitl [H]
+  · iexact H
+  · iexact HK
+
+theorem lwp.weakenClo_intro (hE : E' ⊆ E) :
+    W (i, E', e, Ψ) ∗ (∀ v, Ψ v ={E}=∗m Φ v) ⊢ weakenClo W (i, E, e, Φ) := by
+  dsimp only [weakenClo]
+  iintro ⟨H, HK⟩
+  iexists E', Ψ
+  isplitr
+  · ipureintro
+    exact hE
+  isplitl [H]
+  · iexact H
+  · iexact HK
+
+theorem lwp.stateInterpClo_intro (he : toVal e = none) :
+    (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
+      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
+      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E'}=>
+        stateInterp σ es tp ∗ |={E',E}=>m W (i, E, e, Φ)) ⊢
+      stateInterpClo W (i, E, e, Φ) := by
+  dsimp only [stateInterpClo]
+  iintro H
+  isplitr
+  · ipureintro
+    exact he
+  iexists E'
+  iexact H
+
+end closure
+
+/-! ### One step of the program -/
+
+variable [Fairness.Assumptions Idx Expr State]
 
 /-- One step of `lWP` for thread `i` running `fill K e₁`, in phases (`docs/program-logic.md`, §2),
 the progress round at the move of the step under the declared assumptions, the history extended by
@@ -116,6 +375,12 @@ theorem lwp.step_mono {s : Stuckness} {i : ThreadId} {E : CoPset} {e₁ : Expr}
 /-- The postcondition of a forked thread `j` with postcondition `Φ`: it has terminated. -/
 def lwp.liftTerm (j : ThreadId) (Φ : ThreadId → Val → PROP) : Val → PROP :=
   fun v => iprop(Th.done j ∗ Φ j v)
+
+instance fromSep_liftTerm {j : ThreadId} {Φ : ThreadId → Val → PROP} {v : Val} :
+    FromSep (lwp.liftTerm j Φ v) (Th.done j) (Φ j v) := ⟨.rfl⟩
+
+instance intoSep_liftTerm {j : ThreadId} {Φ : ThreadId → Val → PROP} {v : Val} :
+    IntoSep (lwp.liftTerm j Φ v) (Th.done j) (Φ j v) := ⟨.rfl⟩
 
 /-- One unfolding of `lWP`: the postcondition of a value, or one step after which the thread and
 the forked threads continue. -/
@@ -287,115 +552,11 @@ theorem lwp.pre_bind (K : Ectx) [Language.Context (fill (Expr := Expr) K)] {s : 
   · iapply BigSepL.bigSepL_mono_of_forall (hmono _ _ _ _)
     iexact Hefs
 
-/-! ### The update of a thread -/
-
-/-- A model update that thread `i` may do while it runs `e`, at the mask `E`: it is handed the
-history and temporal interpretation of a pool in which `i` runs `e` in an evaluation context, and
-returns it. A model update `|={E}=>m X` is one that does not look at the thread
-(`lwp.mupd_mupdAt`); custody of the state interpretation is one that does
-(`lwp.mupdAt_of_stateInterp`). -/
-def lwp.mupdAt (i : ThreadId) (E : CoPset) (e : Expr) (X : PROP) : PROP :=
-  iprop(∀ (K : Ectx) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
-    (tp : ThreadPool Expr), ⌜Language.Context (fill (Expr := Expr) K)⌝ →
-    ⌜tp[i]? = some (fill K e)⌝ →
-    historyTInterp h n σ tp -∗ mupdFancy E E n iprop(historyTInterp h n σ tp ∗ X))
-
-section mupdAt
-
-variable {s : Stuckness} {i : ThreadId} {E E' : CoPset} {e : Expr} {X Y R : PROP}
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.mupdAt_wand :
-    (X -∗ Y) ⊢ lwp.mupdAt (Ectx := Ectx) i E e X -∗ lwp.mupdAt (Ectx := Ectx) i E e Y := by
-  unfold lwp.mupdAt mupdFancy
-  iintro HXY H %K %h %n %σ %tp %hK %hi Hσ
-  imod H $$ %K %h %n %σ %tp %hK %hi Hσ with H
-  imodintro
-  iapply mupdBase_wand $$ [HXY] H
-  iintro H
-  imod H with ⟨Hσ, HX⟩
-  imodintro
-  iframe Hσ
-  iapply HXY $$ HX
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.mupdAt_mono (h : X ⊢ Y) :
-    lwp.mupdAt (Ectx := Ectx) i E e X ⊢ lwp.mupdAt (Ectx := Ectx) i E e Y :=
-  (sep_emp.2.trans (sep_mono_right (wand_intro (emp_sep.1.trans h)))).trans
-    (sep_comm.1.trans (wand_elim lwp.mupdAt_wand))
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.mupdAt_frame_right :
-    lwp.mupdAt (Ectx := Ectx) i E e X ∗ R ⊢ lwp.mupdAt (Ectx := Ectx) i E e iprop(X ∗ R) := by
-  iintro ⟨H, HR⟩
-  iapply lwp.mupdAt_wand $$ [HR] H
-  iintro HX
-  iframe
-
-omit [Fairness.Assumptions Idx Expr State] in
-/-- A model update is an update of any thread. -/
-theorem lwp.mupd_mupdAt : (|={E}=>m X) ⊢ lwp.mupdAt (Ectx := Ectx) i E e X := by
-  unfold lwp.mupdAt mupdFancy
-  iintro H %K %h %n %σ %tp %_ %_ Hσ
-  iapply mupd_elim $$ H Hσ
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.mupdAt_intro : X ⊢ lwp.mupdAt (Ectx := Ectx) i E e X :=
-  mupd_intro.trans lwp.mupd_mupdAt
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.mupdAt_trans :
-    lwp.mupdAt (Ectx := Ectx) i E e (lwp.mupdAt (Ectx := Ectx) i E e X) ⊢
-      lwp.mupdAt (Ectx := Ectx) i E e X := by
-  unfold lwp.mupdAt mupdFancy
-  iintro H %K %h %n %σ %tp %hK %hi Hσ
-  imod H $$ %K %h %n %σ %tp %hK %hi Hσ with H
-  imodintro
-  imod H with H
-  iapply fupd_mupdBase_elim
-  imod H with ⟨Hσ, H⟩
-  iapply H $$ %K %h %n %σ %tp %hK %hi Hσ
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.mupdAt_idem :
-    lwp.mupdAt (Ectx := Ectx) i E e (lwp.mupdAt (Ectx := Ectx) i E e X) ⊣⊢
-      lwp.mupdAt (Ectx := Ectx) i E e X :=
-  ⟨lwp.mupdAt_trans, lwp.mupdAt_intro⟩
-
-omit [Fairness.Assumptions Idx Expr State] in
-/-- A model update in front of an update of a thread is absorbed. -/
-theorem lwp.mupd_mupdAt_elim :
-    (|={E}=>m lwp.mupdAt (Ectx := Ectx) i E e X) ⊢ lwp.mupdAt (Ectx := Ectx) i E e X :=
-  lwp.mupd_mupdAt.trans lwp.mupdAt_trans
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem lwp.mupdAt_mask_mono (hE : E' ⊆ E) :
-    lwp.mupdAt (Ectx := Ectx) i E' e X ⊢ lwp.mupdAt (Ectx := Ectx) i E e X := by
-  unfold lwp.mupdAt mupdFancy
-  iintro H %K %h %n %σ %tp %hK %hi Hσ
-  imod fupd_mask_subseteq hE with Hclose
-  imod H $$ %K %h %n %σ %tp %hK %hi Hσ with H
-  imodintro
-  iapply mupdBase_wand $$ [Hclose] H
-  iintro H
-  imod H with H
-  imod Hclose
-  imodintro
-  iexact H
-
-omit [Fairness.Assumptions Idx Expr State] in
-/-- An update of a thread at `e` is one at `e` in an evaluation context. -/
-theorem lwp.mupdAt_fill (K : Ectx) [Language.Context (fill (Expr := Expr) K)] :
-    lwp.mupdAt (Ectx := Ectx) i E e X ⊢ lwp.mupdAt (Ectx := Ectx) i E (fill K e) X := by
-  unfold lwp.mupdAt
-  iintro H %K₁ %h %n %σ %tp %hK₁ %hi Hσ
-  rw [EvContext.fill_comp] at hi
-  iapply H $$ %(EvContextOps.comp K₁ K) %h %n %σ %tp %(Language.Context.fillComp K₁ K) %hi Hσ
-
 /-- An update of the thread in front of a step is absorbed by the step. -/
-theorem lwp.mupdAt_step {ν : Expr → Nat → List Expr → PROP} :
-    lwp.mupdAt (Ectx := Ectx) i E e (lwp.step (Ectx := Ectx) s i E e ν) ⊣⊢
-      lwp.step (Ectx := Ectx) s i E e ν := by
+theorem lwp.mupdAt_step {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
+    {ν : Expr → Nat → List Expr → PROP} :
+    lwp.mupdAt i E e (lwp.step s i E e ν) ⊣⊢
+      lwp.step s i E e ν := by
   refine ⟨?_, lwp.mupdAt_intro⟩
   unfold lwp.mupdAt lwp.step mupdFancy
   iintro H %K %h %n %σ₁ %tp %hK %hi Hσ
@@ -407,43 +568,12 @@ theorem lwp.mupdAt_step {ν : Expr → Nat → List Expr → PROP} :
   iapply H $$ %K %h %n %σ₁ %tp %hK %hi Hσ
 
 /-- An update of the thread in front of `lwp.pre` at a non-value is absorbed. -/
-theorem lwp.mupdAt_pre {Z : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {Φ : Val → PROP}
-    (he : toVal e = none) :
-    lwp.mupdAt (Ectx := Ectx) i E e (lwp.pre (Ectx := Ectx) s Z i E e Φ) ⊢
-      lwp.pre (Ectx := Ectx) s Z i E e Φ := by
+theorem lwp.mupdAt_pre {s : Stuckness} {i : ThreadId} {E : CoPset} {e : Expr}
+    {Z : ThreadId → CoPset → Expr → (Val → PROP) → PROP} {Φ : Val → PROP} (he : toVal e = none) :
+    lwp.mupdAt i E e (lwp.pre s Z i E e Φ) ⊢
+      lwp.pre s Z i E e Φ := by
   rw [lwp.pre_of_toVal_none he]
   exact lwp.mupdAt_step.1
-
-omit [Fairness.Assumptions Idx Expr State] in
-/-- Custody of the state interpretation: an update of thread `i` at `e` from a base model update
-at the current position that is handed the state interpretation, at the current state, events so
-far and pool, in which `i` runs `e`, and returns it at the mask `E'`, then a model update from `E'`
-back to `E`. -/
-theorem lwp.mupdAt_of_stateInterp :
-    (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
-      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
-      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E'}=>
-        stateInterp σ es tp ∗ |={E',E}=>m X) ⊢ lwp.mupdAt (Ectx := Ectx) i E e X := by
-  unfold lwp.mupdAt mupdFancy
-  iintro H %K %h %n %σ₁ %tp %hK %hi Hσ
-  iunfold historyTInterp, historyInterp at Hσ
-  icases Hσ with ⟨⟨%hh, Ha, Hs⟩, HT⟩
-  imod H $$ %K %n %σ₁ %(histEvents h) %tp %hK %hi Hs with H
-  imodintro
-  imod H with H
-  iapply fupd_mupdBase_elim
-  imod H with ⟨Hs, HX⟩
-  imod mupd_elim (h := h) (n := n) (σ := σ₁) (tp := tp) $$ HX [Ha Hs HT] with H
-  · iunfold historyTInterp, historyInterp
-    iframe Ha Hs HT
-    ipureintro
-    exact hh
-  imodintro
-  imod H with H
-  iapply mupdBase_intro
-  iexact H
-
-end mupdAt
 
 namespace lwp.Internal
 
@@ -469,130 +599,6 @@ end lwp.Internal
 namespace lwp
 
 open Internal
-
-/-! ### The closure -/
-
-/-- Bind: `W (i, E', e, Ψ)` for `E' ⊆ E`, every value of `Ψ` continuing in the context `K` at `E`,
-gives `(i, E, fill K e, Φ)`. -/
-def bindClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
-  | (i, E, e', Φ) => iprop(∃ (K : Ectx) (E' : CoPset) (e : Expr) (Ψ : Val → PROP),
-      ⌜Language.Context (fill (Expr := Expr) K) ∧ e' = fill K e ∧ E' ⊆ E⌝ ∗ W (i, E', e, Ψ) ∗
-        ∀ v, Ψ v -∗ W (i, E, fill K ((v : Val) : Expr), Φ))
-
-/-- Weakening: `W (i, E', e, Ψ)` for `E' ⊆ E`, every value of `Ψ` updating into `Φ` at `E`, gives
-`(i, E, e, Φ)`. -/
-def weakenClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
-  | (i, E, e, Φ) => iprop(∃ (E' : CoPset) (Ψ : Val → PROP), ⌜E' ⊆ E⌝ ∗ W (i, E', e, Ψ) ∗
-      ∀ v, Ψ v ={E}=∗m Φ v)
-
-/-- A model update at the mask of the judgment. -/
-def mupdClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
-  | (i, E, e, Φ) => iprop(|={E}=>m W (i, E, e, Φ))
-
-/-- Custody of the state interpretation (the premise of `lwp_stateInterp_mupd_gen`). -/
-def stateInterpClo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP
-  | (i, E, e, Φ) => iprop(⌜toVal e = none⌝ ∗ ∃ E' : CoPset,
-      ∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
-        ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
-        stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E'}=>
-          stateInterp σ es tp ∗ |={E',E}=>m W (i, E, e, Φ))
-
-/-- The closure of `lWP`. -/
-def clo (W : Hyp_gen Expr Val PROP) : Hyp_gen Expr Val PROP :=
-  bindClo W ⊔ weakenClo W ⊔ mupdClo W ⊔ stateInterpClo W
-
-section closure
-
-variable {W : Hyp_gen Expr Val PROP} {i : ThreadId} {E E' : CoPset} {e : Expr} {Φ Ψ : Val → PROP}
-
-omit [DecGS PROP K] [Crash Expr State Event Val] L in
-theorem bindClo_monotone : Lattice.Monotone (bindClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
-  fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
-    exists_mono fun _ => exists_mono fun _ => exists_mono fun _ => exists_mono fun _ =>
-      sep_mono_right <| sep_mono (h _) <| forall_mono fun _ => wand_mono_right (h _)
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem weakenClo_monotone :
-    Lattice.Monotone (weakenClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
-  fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
-    exists_mono fun _ => exists_mono fun _ => sep_mono_right <| sep_mono_left (h _)
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem mupdClo_monotone : Lattice.Monotone (mupdClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
-  fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ => mupd_mono (h _)
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem stateInterpClo_monotone :
-    Lattice.Monotone (stateInterpClo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
-  fun _ _ h => Lattice.pi_le_iff_entails.2 fun ⟨_, _, _, _⟩ =>
-    sep_mono_right <| exists_mono fun _ => forall_mono fun _ => forall_mono fun _ =>
-      forall_mono fun _ => forall_mono fun _ => forall_mono fun _ => imp_mono_right <|
-        imp_mono_right <| wand_mono_right <| fupd_mono <| mupdBase_mono <| fupd_mono <|
-          sep_mono_right <| mupd_mono (h _)
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem clo_monotone : Lattice.Monotone (clo (Expr := Expr) (Val := Val) (PROP := PROP)) :=
-  fun _ _ h => Lattice.sup_le_sup (Lattice.sup_le_sup (Lattice.sup_le_sup (bindClo_monotone h)
-    (weakenClo_monotone h)) (mupdClo_monotone h)) (stateInterpClo_monotone h)
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem bindClo_le_clo : bindClo W ≤ clo W :=
-  Lattice.le_trans Lattice.le_sup_left (Lattice.le_trans Lattice.le_sup_left Lattice.le_sup_left)
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem weakenClo_le_clo : weakenClo W ≤ clo W :=
-  Lattice.le_trans Lattice.le_sup_right (Lattice.le_trans Lattice.le_sup_left Lattice.le_sup_left)
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem mupdClo_le_clo : mupdClo W ≤ clo W :=
-  Lattice.le_trans Lattice.le_sup_right Lattice.le_sup_left
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem stateInterpClo_le_clo : stateInterpClo W ≤ clo W := Lattice.le_sup_right
-
-omit [DecGS PROP K] [Crash Expr State Event Val] L in
-theorem bindClo_intro (K : Ectx) (hK : Language.Context (fill (Expr := Expr) K)) (hE : E' ⊆ E) :
-    W (i, E', e, Ψ) ∗ (∀ v, Ψ v -∗ W (i, E, fill K ((v : Val) : Expr), Φ)) ⊢
-      bindClo W (i, E, fill K e, Φ) := by
-  dsimp only [bindClo]
-  iintro ⟨H, HK⟩
-  iexists K, E', e, Ψ
-  isplitr
-  · ipureintro
-    exact ⟨hK, rfl, hE⟩
-  isplitl [H]
-  · iexact H
-  · iexact HK
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem weakenClo_intro (hE : E' ⊆ E) :
-    W (i, E', e, Ψ) ∗ (∀ v, Ψ v ={E}=∗m Φ v) ⊢ weakenClo W (i, E, e, Φ) := by
-  dsimp only [weakenClo]
-  iintro ⟨H, HK⟩
-  iexists E', Ψ
-  isplitr
-  · ipureintro
-    exact hE
-  isplitl [H]
-  · iexact H
-  · iexact HK
-
-omit [Fairness.Assumptions Idx Expr State] in
-theorem stateInterpClo_intro (he : toVal e = none) :
-    (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
-      ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
-      stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E'}=>
-        stateInterp σ es tp ∗ |={E',E}=>m W (i, E, e, Φ)) ⊢
-      stateInterpClo W (i, E, e, Φ) := by
-  dsimp only [stateInterpClo]
-  iintro H
-  isplitr
-  · ipureintro
-    exact he
-  iexists E'
-  iexact H
-
-end closure
 
 /-! ### One step against a call specification -/
 
@@ -621,7 +627,7 @@ theorem stepAt_of_toVal_none (he : toVal e = none) :
   simp only [stepAt, he]
 
 theorem stepAt_monotone (s : Stuckness) (J : CallSpec_gen Expr Val PROP) :
-    Lattice.Monotone (stepAt (Ectx := Ectx) s J) := fun X Y h =>
+    Lattice.Monotone (stepAt s J) := fun X Y h =>
   Lattice.pi_le_iff_entails.2 fun ⟨i, E, e, Φ⟩ => by
     cases he : toVal e with
     | some v => rw [stepAt_of_toVal_some he, stepAt_of_toVal_some he]
@@ -631,7 +637,7 @@ theorem stepAt_monotone (s : Stuckness) (J : CallSpec_gen Expr Val PROP) :
         (CallSpec_gen.call_mono (Lattice.pi_le_iff_entails.1 h) _))
 
 /-- A step of the program is one step. -/
-theorem pre_stepAt (a : Args) : pre' s W a ⊢ stepAt (Ectx := Ectx) s J W a := by
+theorem pre_stepAt (a : Args) : pre' s W a ⊢ stepAt s J W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
   | some v =>
@@ -642,7 +648,7 @@ theorem pre_stepAt (a : Args) : pre' s W a ⊢ stepAt (Ectx := Ectx) s J W a := 
     exact or_intro_l.trans lwp.mupdAt_intro
 
 /-- A call of `J` is one step. -/
-theorem call_stepAt (a : Args) : J.call W a ⊢ stepAt (Ectx := Ectx) s J W a := by
+theorem call_stepAt (a : Args) : J.call W a ⊢ stepAt s J W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
   | some v => exact (CallSpec_gen.call_not_value (by simp [he])).trans false_elim
@@ -651,7 +657,7 @@ theorem call_stepAt (a : Args) : J.call W a ⊢ stepAt (Ectx := Ectx) s J W a :=
     exact or_intro_r.trans lwp.mupdAt_intro
 
 /-- At the empty specification, one step is one of `lwp.pre`. -/
-theorem stepAt_empty (a : Args) : stepAt (Ectx := Ectx) s ∅ W a ⊣⊢ pre' s W a := by
+theorem stepAt_empty (a : Args) : stepAt s ∅ W a ⊣⊢ pre' s W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   refine ⟨?_, pre_stepAt _⟩
   cases he : toVal e with
@@ -664,7 +670,7 @@ theorem stepAt_empty (a : Args) : stepAt (Ectx := Ectx) s ∅ W a ⊣⊢ pre' s 
       (lwp.mupdAt_pre he)
 
 theorem stepAt_mono_iface (h : J ≤ J') (a : Args) :
-    stepAt (Ectx := Ectx) s J W a ⊢ stepAt (Ectx := Ectx) s J' W a := by
+    stepAt s J W a ⊢ stepAt s J' W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
   | some v => rw [stepAt_of_toVal_some he, stepAt_of_toVal_some he]
@@ -673,7 +679,7 @@ theorem stepAt_mono_iface (h : J ≤ J') (a : Args) :
     exact lwp.mupdAt_mono (or_mono .rfl (CallSpec_gen.call_le h _))
 
 theorem stepAt_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂) (a : Args) :
-    stepAt (Ectx := Ectx) s₁ J W a ⊢ stepAt (Ectx := Ectx) s₂ J W a := by
+    stepAt s₁ J W a ⊢ stepAt s₂ J W a := by
   obtain ⟨i, E, e, Φ⟩ := a
   cases he : toVal e with
   | some v => rw [stepAt_of_toVal_some he, stepAt_of_toVal_some he]
@@ -683,8 +689,8 @@ theorem stepAt_stuck_mono {s₁ s₂ : Stuckness} (hs : s₁ ≤ s₂) (a : Args
 
 /-- A model update in front of one step is absorbed. -/
 theorem mupd_stepAt :
-    (|={E}=>m stepAt (Ectx := Ectx) s J W (i, E, e, Φ)) ⊢
-      stepAt (Ectx := Ectx) s J W (i, E, e, Φ) := by
+    (|={E}=>m stepAt s J W (i, E, e, Φ)) ⊢
+      stepAt s J W (i, E, e, Φ) := by
   cases he : toVal e with
   | some v =>
     rw [stepAt_of_toVal_some he]
@@ -695,8 +701,8 @@ theorem mupd_stepAt :
 
 /-- An update of the thread in front of one step at a non-value is absorbed. -/
 theorem mupdAt_stepAt (he : toVal e = none) :
-    lwp.mupdAt (Ectx := Ectx) i E e (stepAt (Ectx := Ectx) s J W (i, E, e, Φ)) ⊢
-      stepAt (Ectx := Ectx) s J W (i, E, e, Φ) := by
+    lwp.mupdAt i E e (stepAt s J W (i, E, e, Φ)) ⊢
+      stepAt s J W (i, E, e, Φ) := by
   rw [stepAt_of_toVal_none he]
   exact lwp.mupdAt_trans
 
@@ -889,16 +895,12 @@ theorem lwp_unfold_at :
     (lwp.clo_wcompatible s J)) (i, E, e, Φ)
 
 /-- At the empty specification, `lWP` with no hypothesis usable at once is one step of `lwp.pre`
-into `lWP` at the guarded hypothesis. -/
-theorem lwp_bot_unfold :
+into `lWP` at the guarded hypothesis; at `g = ⊥`, the plain `lWP` unfolds to `lwp.pre` of
+itself. -/
+theorem lwp_unfold :
     lWP⟨⊥, g⟩ e @ s; i; E {{ Φ }} ⊣⊢
       lwp.pre s (fun i E e Φ => lWP⟨g, g⟩ e @ s; i; E {{ Φ }}) i E e Φ :=
   lwp_unfold_at.trans (lwp.stepAt_empty (i, E, e, Φ))
-
-/-- The plain `lWP` is the greatest fixed point of `lwp.pre`. -/
-theorem lwp_unfold :
-    lWP e @ s; i; E {{ Φ }} ⊣⊢ lwp.pre s (fun i E e Φ => lWP e @ s; i; E {{ Φ }}) i E e Φ :=
-  lwp_bot_unfold
 
 /-- The plain `lWP[J]` is the greatest fixed point of one step against `J`. -/
 theorem lwp_eq_gfp : lwp.client s J = Lattice.gfp (lwp.stepAt s J) :=
@@ -954,7 +956,7 @@ theorem lwp_hyp_self :
 
 /-- `lwp_hyp_self` with the guard kept (`Lattice.gpaco_gpaco`): the judgment at `J`, `r`, `g`
 usable at once, and the one at `g ⊔ r` usable after a step. -/
-theorem lwp_hyp_self_gen :
+theorem lwp_hyp_self_guarded :
     lWP[J]⟨lwp.judgment s J r g, lwp.judgment s J (g ⊔ r) (g ⊔ r)⟩ e @ s; i; E {{ Φ }} ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} :=
   Lattice.pi_le_iff_entails.1 (Lattice.gpaco_gpaco (lwp.stepAt_monotone s J) lwp.clo_monotone)
@@ -993,10 +995,10 @@ theorem lwp_pcoind {X : lwp.Hyp_gen Expr Val PROP}
     X (i, E, e, Φ) ⊢ lWP[J] e @ s; i; E {{ Φ }} :=
   lwp_cofix (l := X) fun _ _ hl a => (h a).trans (lwp_hyp_mono (fun _ => .rfl) hl)
 
-/-- Coinduction in the proof mode over a family with its threads and masks, with `g ≤ g'` as a
-fact (`lwp_cofix_indexed` at `□ P ∗ I x`). -/
-theorem lwp_coind_gen_le {A : Type _} {I : A → PROP} {s : Stuckness} {i : A → ThreadId}
-    {E : A → CoPset} {e : A → Expr} {Φ : A → Val → PROP} {r g : lwp.Hyp_gen Expr Val PROP} :
+/-- Coinduction in the proof mode (`lwp_cofix_indexed` at `□ P ∗ I x`): `g ≤ g'` is a fact, with
+which `lwp_hyp_mono` restates the judgments of the context at `g'`. -/
+theorem lwp_coind {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset} {e : A → Expr}
+    {Φ : A → Val → PROP} :
     □ (∀ g' : lwp.Hyp_gen Expr Val PROP, ⌜g ≤ g'⌝ -∗
         □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
         ∀ x, I x -∗ lWP[J]⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) ⊢
@@ -1022,43 +1024,6 @@ theorem lwp_coind_gen_le {A : Type _} {I : A → PROP} {s : Stuckness} {i : A �
   isplitl []
   · iexact HP
   · iexact HI
-
-/-- Coinduction over a family with its threads and masks: the configurations of `I x` satisfy
-`lWP[J]⟨r, g⟩` if they satisfy `lWP[J]⟨r, g'⟩` at every `g' ≥ g` that holds of them. -/
-theorem lwp_coind_gen {A : Type _} {I : A → PROP} {i : A → ThreadId} {E : A → CoPset}
-    {e : A → Expr} {Φ : A → Val → PROP} :
-    □ (∀ g' : lwp.Hyp_gen Expr Val PROP, □ (∀ a, g a -∗ g' a) -∗
-        □ (∀ x, I x -∗ g' (i x, E x, e x, Φ x)) -∗
-        ∀ x, I x -∗ lWP[J]⟨r, g'⟩ (e x) @ s; (i x); (E x) {{ Φ x }}) ⊢
-      ∀ x, I x -∗ lWP[J]⟨r, g⟩ (e x) @ s; (i x); (E x) {{ Φ x }} := by
-  iintro #H
-  iapply lwp_coind_gen_le
-  iintro !> %g' %hg #IH
-  iapply H $$ %g' [] IH
-  iintro !> %a Ha
-  iapply (Lattice.pi_le_iff_entails.1 hg a) $$ Ha
-
-/-- Coinduction: the configurations `(i, E, e x, Φ x)` for `I x` satisfy `lWP[J]⟨r, g⟩` if they
-satisfy `lWP[J]⟨r, g'⟩` at every `g' ≥ g` that holds of them. -/
-theorem lwp_coind {A : Type _} {I : A → PROP} {e : A → Expr} {Φ : A → Val → PROP} :
-    □ (∀ g' : lwp.Hyp_gen Expr Val PROP, □ (∀ a, g a -∗ g' a) -∗
-        □ (∀ x, I x -∗ g' (i, E, e x, Φ x)) -∗
-        ∀ x, I x -∗ lWP[J]⟨r, g'⟩ (e x) @ s; i; E {{ Φ x }}) ⊢
-      ∀ x, I x -∗ lWP[J]⟨r, g⟩ (e x) @ s; i; E {{ Φ x }} := by
-  have h := lwp_coind_gen (s := s) (J := J) (r := r) (g := g) (I := I) (i := fun _ => i)
-    (E := fun _ => E) (e := e) (Φ := Φ)
-  exact h
-
-/-- Coinduction with `g ≤ g'` as a fact, so that the judgments of the context at `g` can be
-restated at `g'` by `lwp_hyp_mono`. -/
-theorem lwp_coind_le {A : Type _} {I : A → PROP} {e : A → Expr} {Φ : A → Val → PROP} :
-    □ (∀ g' : lwp.Hyp_gen Expr Val PROP, ⌜g ≤ g'⌝ -∗
-        □ (∀ x, I x -∗ g' (i, E, e x, Φ x)) -∗
-        ∀ x, I x -∗ lWP[J]⟨r, g'⟩ (e x) @ s; i; E {{ Φ x }}) ⊢
-      ∀ x, I x -∗ lWP[J]⟨r, g⟩ (e x) @ s; i; E {{ Φ x }} := by
-  have h := lwp_coind_gen_le (s := s) (J := J) (r := r) (g := g) (I := I) (i := fun _ => i)
-    (E := fun _ => E) (e := e) (Φ := Φ)
-  exact h
 
 /-- Coinduction for the plain `lWP[J]`: a family that steps into itself or into `lWP[J]` is below
 `lWP[J]`. -/
@@ -1096,7 +1061,7 @@ theorem mupd_lwp : (|={E}=>m lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}) ⊢ lWP[J]�
 model update at the current position is handed the state interpretation, at the current state,
 events so far and pool, in which `i` runs `e`, and returns it at the mask `E'` with the weakest
 precondition under a model update from `E'` back to `E`. -/
-theorem lwp_stateInterp_mupd_gen {E' : CoPset} (he : toVal e = none) :
+theorem lwp_stateInterp_mupd_mask {E' : CoPset} (he : toVal e = none) :
     (∀ (K : Ectx) (n : Nat) (σ : State) (es : List Event) (tp : ThreadPool Expr),
       ⌜Language.Context (fill (Expr := Expr) K)⌝ → ⌜tp[i]? = some (fill K e)⌝ →
       stateInterp σ es tp ={E,∅}=∗ |=[n]=>m |={∅,E'}=>
@@ -1115,7 +1080,7 @@ theorem lwp_stateInterp_mupd (he : toVal e = none) :
         stateInterp σ es tp ∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }}) ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} := by
   iintro H
-  iapply lwp_stateInterp_mupd_gen (E' := E) he
+  iapply lwp_stateInterp_mupd_mask (E' := E) he
   iintro %K %n %σ %es %tp %hK %hi Hs
   imod H $$ %K %n %σ %es %tp %hK %hi Hs with H
   imodintro
@@ -1212,8 +1177,8 @@ theorem lwp_atomic_mupd [hatom : Language.Atomic ↑s e] :
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} := by
   have hplain : lWP e @ s; i; E₁ {{ Φ }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} :=
     lwp_plain.trans lwp_of_empty
-  refine Entails.trans ?_ hplain
-  simp only [(lwp_unfold (e := e)).to_eq, lwp.pre]
+  refine (mupd_mono lwp_unfold.1).trans (Entails.trans ?_ (lwp_unfold.2.trans hplain))
+  simp only [lwp.pre]
   iintro H
   cases toVal e with
   | some v =>
@@ -1250,7 +1215,8 @@ theorem lwp_atomic_mupd [hatom : Language.Atomic ↑s e] :
       cases he₂ : toVal e₂ with
       | some v₂ => iapply lwp_atomic_value he₂ $$ H Hσ Hefs
       | none =>
-        isimp only [(lwp_unfold (e := e₂)).to_eq, lwp.pre, he₂, lwp.step] at H
+        ihave H := lwp_unfold.1 $$ H
+        isimp only [lwp.pre, he₂, lwp.step] at H
         imod H $$ %K %_ %_ %_ %_ %hK %(List.getElem?_set_append hi) Hσ with H
         imodintro
         imod H with ⟨%hred₂, -⟩
@@ -1336,7 +1302,7 @@ theorem lwp_atomic [Language.Atomic ↑s e] :
   imodintro
   iapply fupd_mupd $$ Hv
 
-theorem lwp_step_mupd (_ : toVal e = none) (hE : E₂ ⊆ E₁) :
+theorem lwp_step_mupd (hE : E₂ ⊆ E₁) :
     (|={E₁,E₂}=>m |={E₂,E₁}=>m P) ∗ lWP[J]⟨r, g⟩ e @ s; i; E₂ {{ v, P -∗ |={E₁}=>m Φ v }} ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} := by
   iintro ⟨HP, H⟩
@@ -1346,7 +1312,7 @@ theorem lwp_step_mupd (_ : toVal e = none) (hE : E₂ ⊆ E₁) :
   imod HP
   iapply H $$ HP
 
-theorem lwp_step_fupd (_ : toVal e = none) (hE : E₂ ⊆ E₁) :
+theorem lwp_step_fupd (hE : E₂ ⊆ E₁) :
     (|={E₁,E₂}=> |={E₂,E₁}=> P) ∗ lWP[J]⟨r, g⟩ e @ s; i; E₂ {{ v, P ={E₁}=∗ Φ v }} ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ Φ }} := by
   iintro ⟨HP, H⟩
@@ -1395,11 +1361,11 @@ theorem lwp_frame_right {R : PROP} :
   iintro %v Hv
   iframe
 
-theorem lwp_frame_step_left {R : PROP} (he : toVal e = none) (hE : E₂ ⊆ E₁) :
+theorem lwp_frame_step_left {R : PROP} (hE : E₂ ⊆ E₁) :
     (|={E₁,E₂}=> |={E₂,E₁}=> R) ∗ lWP[J]⟨r, g⟩ e @ s; i; E₂ {{ Φ }} ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ v, R ∗ Φ v }} := by
   iintro ⟨HR, H⟩
-  iapply lwp_step_fupd he hE
+  iapply lwp_step_fupd hE
   isplitl [HR]
   · iexact HR
   iapply lwp_strong_mono (Std.IsPreorder.le_refl _) Std.LawfulSet.subset_refl $$ H
@@ -1409,24 +1375,12 @@ theorem lwp_frame_step_left {R : PROP} (he : toVal e = none) (hE : E₂ ⊆ E₁
   imodintro
   iframe
 
-theorem lwp_frame_step_right {R : PROP} (he : toVal e = none) (hE : E₂ ⊆ E₁) :
+theorem lwp_frame_step_right {R : PROP} (hE : E₂ ⊆ E₁) :
     lWP[J]⟨r, g⟩ e @ s; i; E₂ {{ Φ }} ∗ (|={E₁,E₂}=> |={E₂,E₁}=> R) ⊢
       lWP[J]⟨r, g⟩ e @ s; i; E₁ {{ v, Φ v ∗ R }} := by
   iintro ⟨H, HR⟩
   iapply lwp_mono (fun _ => sep_comm.mp)
-  iapply lwp_frame_step_left he hE
-  iframe
-
-theorem lwp_frame_step_left' {R : PROP} (he : toVal e = none) :
-    R ∗ lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ v, R ∗ Φ v }} := by
-  iintro ⟨HR, H⟩
-  iapply lwp_frame_step_left he Std.LawfulSet.subset_refl
-  iframe
-
-theorem lwp_frame_step_right' {R : PROP} (he : toVal e = none) :
-    lWP[J]⟨r, g⟩ e @ s; i; E {{ Φ }} ∗ R ⊢ lWP[J]⟨r, g⟩ e @ s; i; E {{ v, Φ v ∗ R }} := by
-  iintro ⟨H, HR⟩
-  iapply lwp_frame_step_right he Std.LawfulSet.subset_refl
+  iapply lwp_frame_step_left hE
   iframe
 
 theorem lwp_wand :

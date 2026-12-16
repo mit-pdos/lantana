@@ -19,8 +19,8 @@ the measure `m`, called at `⊤`. `lockSpec μi μa μr` is their union.
   would call the lock's specifications.
 * `lockSpec_implemented`: the lock's functions implement its specification at the measures of
   their specifications, as a union of three operations given by plain triples
-  (`lwp.CallSpec.Implemented`): client code against `lockSpec μi μa μr ∪ J` is client code against
-  `J`.
+  (`lwp.CallSpec_gen.Implemented`): client code against `lockSpec μi μa μr ∪ J` is client code
+  against `J`.
 
 The clients are in `TicketLock2IfaceClient.lean` and `TicketLock2IfaceContended.lean`. -/
 

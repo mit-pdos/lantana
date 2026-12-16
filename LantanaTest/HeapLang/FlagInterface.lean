@@ -14,7 +14,7 @@ the pre- and postcondition of `Flag.set_spec` at the measure `μ`. `client_iface
 `λ x, let v := set x; v` against every `J` that contains `setSpec μ`, for every `μ`, proved with
 HeapLang's tactics at `lWP[J]`, the call by `lwp.CallSpec.lwp_call_triples`. `client_spec`: the
 client's plain specification, the operation being implemented by `Flag.set_spec`
-(`lwp.CallSpec.Implemented`, by a plain triple, closed at `J = ∅`). -/
+(`lwp.CallSpec_gen.Implemented`, by a plain triple, closed at `J = ∅`). -/
 
 @[expose] public noncomputable section
 

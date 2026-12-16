@@ -24,7 +24,7 @@ specification given by triples, at the depth `putTaskDepth`; the tasks of a queu
 against it, `taskQ r ql ℓ d`, and `isTaskQueue r ql γ ℓ d` is the queue of those tasks.
 `putSpec_call`: the call at any specification that contains `putSpec`. `putSpec_implementedBy`:
 the queue implements `putSpec` with its handle at the family of its tasks
-(`lwp.CallSpec.ImplementedBy`); so client code against `putSpec` with the queue's handle is a
+(`lwp.CallSpec_gen.ImplementedBy`); so client code against `putSpec` with the queue's handle is a
 plain `lWP` (`putSpec_close`), and `taskQ` runs (`runs_taskQ`).
 See `docs/budget.md`, §8. -/
 

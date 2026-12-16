@@ -11,14 +11,11 @@ public import Lantana.BaseLogic.Ranks.Names
 /-! # The claims of a world
 
 A development declares once the claims about `lWP` that its world `GF` stores, at a rank `b`
-(`lwp.WorldClaims`): the bodies of the labels at a knowledge, which read a native label as its
-lift, the claims at every decoder, and the fit of the bodies at a knowledge that fits at `b`. The
-library gives the decoder at a knowledge (`dec`, the bodies under floors), the family (`family`,
-`atLevel`), what is known at `b` (`known`, `fits_known`, `known_consistent`), the invariant state
-there (`invGS`), the content of a label (`dec_label`, `Global.dec_label`, `dec_label_known`,
-`body_stored`), introduction and coinduction (`known_intro`, `known_coind`, `known_coind_map`)
-and the run rules (`known_lwp`, `known_lwp_run`). Claims at a rank are a floor of the validity,
-which runs over every name of the world. -/
+(`lwp.WorldClaims`): the bodies of the labels at a knowledge, the claims at every decoder, and the
+fit of the bodies at a knowledge that fits at `b`. The decoder at a knowledge floors the bodies;
+at what is known, and at a global knowledge, a label is read as its body. A claim is made known by
+the rules of claims at a rank (`lwp.Claims.knownAt_intro`, `lwp.Claims.knownAt_coind_map`); see
+`Lantana/ProgramLogic/Combined/Claims.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -83,8 +80,8 @@ variable [Crash Expr State Event Val] [L : LantanaGS Expr State Event Val GF]
   [TemporalInterpDec Expr State Event (IProp GF) GF.Labels]
 variable {C : Type _} {b : GF.I} (W : lwp.WorldClaims Expr Val GF C b)
 
-/-- The family is at the rank `b`. -/
-def atLevel : W.family.AtLevel b where
+/-- The decoder of the family floors bodies that fit above the rank `b`. -/
+def floorsAt : W.family.FloorsAt b where
   body := W.body
   dec_eq _ := rfl
   fits_body := W.fits_body
@@ -121,13 +118,13 @@ theorem Global.fits (hG : W.Global s J G) : FitsAll b G :=
 `b ≤ Rank.succ r` is read as its body. -/
 theorem Global.dec_label (hG : W.Global s J G) (hr : b ≤ Rank.succ r) :
     (W.dec G).dec (GF.label r u) = W.body G r u :=
-  W.atLevel.dec_of_fits hG.fits hr
+  W.floorsAt.dec_of_fits hG.fits hr
 
 /-- **The content of a label at what is known.** A label of rank `r` with `b ≤ Rank.succ r` is
 read as its body. -/
 theorem dec_label_known (hr : b ≤ Rank.succ r) :
     (W.dec (W.known s J)).dec (GF.label r u) = W.body (W.known s J) r u :=
-  W.atLevel.dec_knownAt hr
+  W.floorsAt.dec_knownAt hr
 
 variable (W) in
 /-- At what is known, the body of a label of rank `r` with `b ≤ Rank.succ r` is stored under the
@@ -135,29 +132,6 @@ label. -/
 instance body_stored [h : RankLe b (Rank.succ r)] :
     Stored (D := W.dec (W.known s J)) (W.body (W.known s J) r u) (GF.label r u) :=
   Stored.mk (D := W.dec (W.known s J)) (dec_label_known h.le)
-
-/-- **Introduction.** A proposition that fits at the rank `b` entails a claim that is known if it
-entails its validity at every global knowledge. -/
-theorem known_intro {P : IProp GF} (hP : Fits b P)
-    (h : ∀ G, W.Global s J G → P ⊢ W.family.valid s J G c) : P ⊢ W.known s J c :=
-  lwp.Claims.knownAt_intro hP h
-
-/-- **Coinduction.** A family `X` that fits at the rank `b` is known if each of its claims is
-valid at every global knowledge that contains `X`. -/
-theorem known_coind {X : C → IProp GF} (hX : FitsAll b X)
-    (h : ∀ G, W.Global s J G → (∀ c, X c ⊢ G c) → ∀ c, X c ⊢ W.family.valid s J G c) (c : C) :
-    X c ⊢ W.known s J c :=
-  lwp.Claims.knownAt_coind hX h c
-
-/-- **Coinduction along a map of claims** `ι`: a family `X` over `C'` that fits at the rank `b`
-is known at the claims `ι c'` if each `ι c'` is valid from `X c'` at every global knowledge that
-holds them from `X`. -/
-theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → IProp GF}
-    (hX : ∀ c', Fits b (X c'))
-    (h : ∀ G, W.Global s J G → (∀ c', X c' ⊢ G (ι c')) →
-      ∀ c', X c' ⊢ W.family.valid s J G (ι c')) (c' : C') :
-    X c' ⊢ W.known s J (ι c') :=
-  lwp.Claims.knownAt_coind_map ι hX h c'
 
 variable {i : ThreadId} {E : CoPset} {Φ : Val → IProp GF} {g h : lwp.Hyp Expr Val GF}
 
