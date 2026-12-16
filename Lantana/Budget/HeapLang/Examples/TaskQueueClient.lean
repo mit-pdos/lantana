@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Examples.TaskQueueClient
-public import Lantana.Budget.HeapLang.Examples.Flag
+public import Lantana.Budget.HeapLang.Examples.FlagSpec
 public import Lantana.Budget.HeapLang.Examples.TaskQueue
 
 /-! # A client of the task queue, with units
@@ -26,7 +26,7 @@ part of the bill of `main_spec` at `ℓf`, and `mainRes` names no measure.  See 
 namespace Lantana.HeapLang.Examples.TaskQueueClient.Budgeted
 
 open Iris Iris.BI Iris.Std NoStepIndex Lantana Lantana.HeapLang Lantana.Language
-open Lantana.HeapLang.Examples.Flag (flagTk isFlag v1)
+open Lantana.HeapLang.Examples.Flag (v1)
 open Lantana.HeapLang.Examples.TicketLock (TicketLockG)
 open Lantana.HeapLang.Examples.Queue (QueueG QueueName)
 open Lantana.HeapLang.Examples.TaskQueue (taskQueueTrSpec)
@@ -57,23 +57,24 @@ abbrev mainDepth : Depth :=
 
 section Task
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
-  [FairChoices Idx]
+  [FairChoices Idx] {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
+  {F : FlagSpec GF flagTr tokenTr}
 
 /-- The resource of the task at `n`: `n` paid moves of the flag's obligation `k` into the queue,
 the flag's token, `k` without children, and the flag. -/
-abbrev decrRes (k : OblId) (x : Loc) (n : Int) : IProp GF :=
-  iprop(Budget.paid {k} ℓq.succ.succ (.steps n.toNat) ∗ flagTk x k ∗ oblKids k ∅ ∗
-    isFlag x k ℓf)
+abbrev decrRes (F : FlagSpec GF flagTr tokenTr) (k : OblId) (x : Loc) (n : Int) : IProp GF :=
+  iprop(Budget.paid {k} ℓq.succ.succ (.steps n.toNat) ∗ F.flagTk x k ∗ oblKids k ∅ ∗
+    F.isFlag x k ℓf)
 
 /-- The reentrant task as client code against any `J` that contains the queue's `putTask`
 (`TaskQueue.Budgeted.putSpec`): with `n ≤ 0` it sets the flag, discharging its obligation `k`;
 else it calls `putTask` with the task at `n - 1`, moving `k` into the queue at the price of one of
 its `n` paid moves, the task being stored as the floor of its judgment. By coinduction. -/
-theorem decrReentrant_putSpec (ql : Val) (J : lwp.CallSpec Exp Val GF)
-    [(putSpec (taskRank GF) ql ℓq decrDepth).Sub J] (i : ThreadId) (G : OblIds) (p : Parent)
+theorem decrReentrant_putSpec (B : F.Budgeted) (ql : Val) (J : lwp.CallSpec Exp Val GF)
+    [(putSpec (taskRank F) ql ℓq decrDepth).Sub J] (i : ThreadId) (G : OblIds) (p : Parent)
     (K : OblIds) (k : OblId) (x : Loc) (n : Int) (C : List ECtxItem) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(&decrReentrant) v(&(vArg ql x n))) ∗ thKids i G ∗ thCarriers i G ∗
-        Budget.unit G taskLayer decrDepth ∗ Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗ decrRes k x n ∗
+        Budget.unit G taskLayer decrDepth ∗ Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗ decrRes F k x n ∗
         (threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗ Par.kids p (K \ {k}) -∗
           Φ hl_val(#())) ⊢
       lWP[J] hl(v(&decrReentrant) v(&(vArg ql x n))) @ i {{ Φ }} := by
@@ -83,7 +84,7 @@ theorem decrReentrant_putSpec (ql : Val) (J : lwp.CallSpec Exp Val GF)
     (I := fun (i, G, p, K, k, x, n, C, Φ) =>
       iprop(threadExpr i C hl(v(&decrReentrant) v(&(vArg ql x n))) ∗ thKids i G ∗
         thCarriers i G ∗ Budget.unit G taskLayer decrDepth ∗ Par.kids p K ∗ ⌜{k} ⊆ K⌝ ∗
-        decrRes k x n ∗
+        decrRes F k x n ∗
         (threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗ Par.kids p (K \ {k}) -∗
           Φ hl_val(#()))))
     (i := fun (i, _) => i) (E := fun _ => ⊤)
@@ -120,7 +121,7 @@ theorem decrReentrant_putSpec (ql : Val) (J : lwp.CallSpec Exp Val GF)
     gas_step
     lwp_expr_simp
     gas_unit HB : Flag.Budgeted.setDepth
-    iapply Flag.Budgeted.set_spec taskLayer i x G p K k ℓf C $$ [HT HG HB HK Kk Htk]
+    iapply B.set_spec taskLayer i x G p K k ℓf C $$ [HT HG HB HK Kk Htk]
     · iframe HT HG HB HK Kk Htk Hflag
       ipureintro
       exact hk
@@ -146,7 +147,7 @@ theorem decrReentrant_putSpec (ql : Val) (J : lwp.CallSpec Exp Val GF)
     gas_unit HB : TaskQueue.Budgeted.putTaskDepth
     have hL : Queue.Budgeted.lockLayer < taskLayer := by layer_lt
     rw [← decrReentrant.eq_def]
-    iapply TaskQueue.Budgeted.putSpec_call (taskRank GF) ql ℓq decrDepth taskLayer hL i G p K {k}
+    iapply TaskQueue.Budgeted.putSpec_call (taskRank F) ql ℓq decrDepth taskLayer hL i G p K {k}
       decrReentrant (vArg ql x (n - 1)) C $$ [HT HKi HG HB HK Fk1 Fk Htk Kk]
     · iframe HT HKi HG HB HK Fk1
       isplitr
@@ -179,25 +180,27 @@ end Task
 section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF]
+  {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)} {F : FlagSpec GF flagTr tokenTr}
 
 /-- The persistent part of the task's argument: the flag and the task queue. -/
-def isDecrReentrant (arg : Val) (γ : QueueName) (k : OblId) : IProp GF :=
-  iprop(∃ (ql : Val) (x : Loc) (n : Int), ⌜arg = vArg ql x n⌝ ∧ isFlag x k ℓf ∗
-    TaskQueue.Budgeted.isTaskQueue (taskRank GF) ql γ ℓq decrDepth)
+def isDecrReentrant (F : FlagSpec GF flagTr tokenTr) (arg : Val) (γ : QueueName) (k : OblId) :
+    IProp GF :=
+  iprop(∃ (ql : Val) (x : Loc) (n : Int), ⌜arg = vArg ql x n⌝ ∧ F.isFlag x k ℓf ∗
+    TaskQueue.Budgeted.isTaskQueue (taskRank F) ql γ ℓq decrDepth)
 
 instance isDecrReentrant_persistent (arg : Val) (γ : QueueName) (k : OblId) :
-    Persistent (isDecrReentrant (GF := GF) arg γ k) := by
+    Persistent (isDecrReentrant F arg γ k) := by
   unfold isDecrReentrant; infer_instance
 
 /-- The reentrant task, run directly from the handle of its queue. -/
-theorem decrReentrant_spec (i : ThreadId) (G : OblIds) (p : Parent) (k : OblId)
+theorem decrReentrant_spec (B : F.Budgeted) (i : ThreadId) (G : OblIds) (p : Parent) (k : OblId)
     (K : OblIds) (γ : QueueName) (arg : Val) (C : List ECtxItem) :
     ⊢@{IProp GF} l{{{ threadExpr i C hl(v(&decrReentrant) v(&arg)) ∗ thKids i G ∗
           thCarriers i G ∗ Budget.unit G taskLayer decrDepth ∗ Par.kids p K ∗ ⌜k ∈ K⌝ ∗
           oblKids k ∅ ∗
           (∃ (ql : Val) (x : Loc) (n : Int), ⌜arg = vArg ql x n⌝ ∗
-            Budget.paid {k} ℓq.succ.succ (.steps n.toNat) ∗ flagTk x k ∗
-            isDecrReentrant arg γ k) }}}
+            Budget.paid {k} ℓq.succ.succ (.steps n.toNat) ∗ F.flagTk x k ∗
+            isDecrReentrant F arg γ k) }}}
         hl(v(&decrReentrant) v(&arg)) @ i
       l{{{ RET hl_val(#()); threadExpr i C hl(#()) ∗ thKids i G ∗ thCarriers i G ∗
         Par.kids p (K \ {k}) }}} := by
@@ -207,10 +210,10 @@ theorem decrReentrant_spec (i : ThreadId) (G : OblIds) (p : Parent) (k : OblId)
   icases DRI with ⟨%ql', %x', %n', %h, #Hflag, #ITQ⟩
   simp only [vArg, Val.pair.injEq, Val.lit.injEq, BaseLit.loc.injEq, BaseLit.int.injEq] at h
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  iapply TaskQueue.Budgeted.putSpec_close (taskRank GF) ql γ ℓq decrDepth
+  iapply TaskQueue.Budgeted.putSpec_close (taskRank F) ql γ ℓq decrDepth
   isplitr
   · iexact ITQ
-  iapply decrReentrant_putSpec ql (putSpec (taskRank GF) ql ℓq decrDepth) i G p K k x n C Φ
+  iapply decrReentrant_putSpec B ql (putSpec (taskRank F) ql ℓq decrDepth) i G p K k x n C Φ
   unfold decrRes
   iframe HT HKi HG HB HK Fk Htk Kk Hflag HΦ
   ipureintro
@@ -220,25 +223,24 @@ theorem decrReentrant_spec (i : ThreadId) (G : OblIds) (p : Parent) (k : OblId)
   exact hk
 
 /-- What the main thread commits to: a flag and a task queue exist. -/
-abbrev flagAndQueue : IProp GF :=
-  iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ∗
+abbrev flagAndQueue (F : FlagSpec GF flagTr tokenTr) : IProp GF :=
+  iprop((∃ (x : Loc) (k : OblId) (ℓ : Layer), F.isFlag x k ℓ) ∗
     (∃ (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth),
-      TaskQueue.Budgeted.isTaskQueue (taskRank GF) ql γ ℓ d))
+      TaskQueue.Budgeted.isTaskQueue (taskRank F) ql γ ℓ d))
 
 instance flagAndQueue_hasRank :
-    HasRank (flagAndQueue (GF := GF))
-      (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero)))) := by
+    HasRank (flagAndQueue F) (Rank.succ (Rank.succ (Rank.succ F.rank))) := by
   unfold flagAndQueue
-  exact inferInstance
+  exact HasRank.mono RankLe.le
 
 /-- The main thread, for a thread with no fair choice and with funds at a layer `L` above the
 flag's, while the container of the flag's obligation pays its part of the bill at `ℓf`. -/
-theorem main_spec (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
+theorem main_spec (B : F.Budgeted) (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
     (∀ f : Idx, (FairChoices.choice f).thread ≠ i) →
     ⊢@{IProp GF} l{{{ threadExpr i [] hl(v(&main) #()) ∗ thActive i ∗ thKids i {kl, kc} ∗
           thCarriers i {kl, kc} ∗ Budget.unit {kl, kc} L mainDepth ∗
           ⌜kl ≠ kc⌝ ∗ oblKids kl ∅ ∗ oblKids kc ∅ ∗ finallyI returnN kl 1 (exits v1 @ i) ∗
-          finallyI flagN kc 1 flagAndQueue }}}
+          finallyI flagN kc 1 (flagAndQueue F) }}}
         hl(v(&main) #()) @ i
       l{{{ (v : Val), RET v; threadExpr i [] hl(&v) ∗
         lwp.liftTerm i (fun _ v => iprop(⌜v = v1⌝)) v }}} := by
@@ -250,9 +252,9 @@ theorem main_spec (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
   lwp_expr_simp
   lwp_bind hl(v(&TaskQueue.init) #()) HT
   gas_unit HB : TaskQueue.Budgeted.initDepth
-  iapply TaskQueue.Budgeted.init_spec (taskRank GF) (fun ql => taskQ (taskRank GF) ql ℓq decrDepth)
+  iapply TaskQueue.Budgeted.init_spec (taskRank F) (fun ql => taskQ (taskRank F) ql ℓq decrDepth)
     L i {kl, kc} ℓq (by layer_lt) decrDepth _
-    (fun ql γ => TaskQueue.Budgeted.runs_taskQ (taskRank GF) ql γ ℓq decrDepth) $$ [HT HK HG HB]
+    (fun ql γ => TaskQueue.Budgeted.runs_taskQ (taskRank F) ql γ ℓq decrDepth) $$ [HT HK HG HB]
   · iframe
   iintro %ql %γ ⟨HT, HK, HG, #ITQ⟩
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
@@ -267,7 +269,7 @@ theorem main_spec (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
   · iapply Par.le_thread
   lwp_bind hl(v(&Flag.init) #()) HT
   gas_unit HB : Flag.Budgeted.initDepth at ℓf
-  iapply Flag.Budgeted.init_spec ℓf i (({kl, kc} : OblIds).insert g0) (.obl g0) ∅ ∅ ℓf _
+  iapply B.init_spec ℓf i (({kl, kc} : OblIds).insert g0) (.obl g0) ∅ ∅ ℓf _
     $$ [HT HG HB Kg0]
   · iframe HT HG HB Kg0
     iapply Par.le_obl (ℓq := ℓf) g0 (Ordinals.Ordinal.le_refl _) $$ Wg0
@@ -313,7 +315,7 @@ theorem main_spec (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
   imod Budget.seed_paid (L := ℓq.succ.succ) (by layer_lt)
     (.steps (n : Int).toNat) $$ Fk with Fk
   gas_unit HB : decrDepth at taskLayer
-  iapply decrReentrant_spec i (({kl} : OblIds).insert g0) (.obl g0) k ((∅ : OblIds).insert k)
+  iapply decrReentrant_spec B i (({kl} : OblIds).insert g0) (.obl g0) k ((∅ : OblIds).insert k)
     γ (vArg ql x n) _ $$ [HT HK HG HB Kg0 Hkk Fk Htk]
   · iframe HT HK HG HB Kg0 Hkk
     isplitr
@@ -350,7 +352,7 @@ theorem main_spec (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
   lwp_expr_simp
   lwp_bind hl(v(&Flag.wait) #x) HT
   gas_unit HW : Flag.Budgeted.waitDepth
-  iapply Flag.Budgeted.wait_spec L i x {kl} k ℓf h _ $$ [HT HG HW]
+  iapply B.wait_spec L i x {kl} k ℓf h _ $$ [HT HG HW]
   · iframe HT HG HW
     iexact Hflag
   iintro ⟨HT, HG, -⟩
@@ -376,24 +378,25 @@ theorem main_spec (L : Layer) (h : ℓf < L) (i : ThreadId) (kl kc : OblId) :
 abbrev mainLayer : Layer := ℓf.succ.succ
 
 /-- The commitments of the main thread `i` and its resources. -/
-def mainRes (i : ThreadId) : IProp GF :=
-  iprop(∃ kl kc : OblId, finallyI returnN kl 1 (exits v1 @ i) ∗ finallyI flagN kc 1 flagAndQueue ∗
+def mainRes (F : FlagSpec GF flagTr tokenTr) (i : ThreadId) : IProp GF :=
+  iprop(∃ kl kc : OblId, finallyI returnN kl 1 (exits v1 @ i) ∗
+    finallyI flagN kc 1 (flagAndQueue F) ∗
     (thActive i ∗ thKids i {kl, kc} ∗ thCarriers i {kl, kc} ∗ oblKids kl ∅ ∗ oblKids kc ∅ ∗
       ⌜kl ≠ kc⌝ ∗ Budget.seed {kl, kc} mainLayer))
 
 instance mainRes_hasRank (i : ThreadId) :
-    HasRank (mainRes (GF := GF) i)
-      (Rank.succ (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero))))) := by
+    HasRank (mainRes F i) (Rank.succ (Rank.succ (Rank.succ (Rank.succ F.rank)))) := by
   unfold mainRes
-  exact inferInstance
+  exact HasRank.mono RankLe.le
 
 /-- From the main thread's token, its running handle, and its empty node and bill: its
 commitments, and its `lWP` from them. -/
-theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
+theorem main_pre (B : F.Budgeted) (i : ThreadId)
+    (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ i) :
     (threadExpr i [] hl(v(&main) #()) : IProp GF)
       ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
-      |={⊤}=>m mainRes i ∗
-        (mainRes i -∗ |={⊤}=>m lWP hl(v(&main) #()) @ i; ⊤ {{ lwp.liftTerm i mainPost }}) := by
+      |={⊤}=>m mainRes F i ∗
+        (mainRes F i -∗ |={⊤}=>m lWP hl(v(&main) #()) @ i; ⊤ {{ lwp.liftTerm i mainPost }}) := by
   iintro HT HA HK HG
   imod untilI_alloc (E := ⊤) (.thread i) ∅ ∅ mainLayer 1 $$ [] HK HG with
     ⟨%kl, -, HK, HG, Hkl, Fkl, -, Akl⟩
@@ -405,7 +408,7 @@ theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread
   imod untilI_alloc (E := ⊤) (.thread i) _ _ mainLayer 1 $$ [] HK HG with
     ⟨%kc, %hkc, HK, HG, Hkc, Fkc, -, Akc⟩
   · iapply Par.le_thread
-  imod Akc $$ %⊤ %flagN %iprop(True) %(flagAndQueue (GF := GF)) %_ %_ %_ %inferInstance
+  imod Akc $$ %⊤ %flagN %iprop(True) %(flagAndQueue F) %_ %_ %_ %inferInstance
     %inferInstance %inferInstance [] with Uc
   · ipureintro
     trivial
@@ -435,7 +438,7 @@ theorem main_pre (i : ThreadId) (hi : ∀ f : Idx, (FairChoices.choice f).thread
   icases HP with ⟨%kl, %kc, HFl, HFc, HA, HK, HG, Hkl, Hkc, %hne, HF⟩
   imod Budget.seed_unit (L := ℓf.succ) (by layer_lt) mainDepth $$ HF with HF
   imodintro
-  iapply main_spec ℓf.succ (by layer_lt) i kl kc hi
+  iapply main_spec B ℓf.succ (by layer_lt) i kl kc hi
     $$ [HT HA HK HG HF Hkl Hkc HFl HFc]
   · iframe
     ipureintro
@@ -450,11 +453,12 @@ end Spec
 section Guarantee
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [QueueG GF] [FairChoices Idx]
+  {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)} (F : FlagSpec GF flagTr tokenTr)
 
 /-- A task queue exists: its value is trace-visible, its ghost names, layer and depth are not. -/
 theorem guar_exists_isTaskQueue :
     ⊢@{IProp GF} iprop(∃ (ql : Val) (γ : QueueName) (ℓ : Layer) (d : Depth),
-      TaskQueue.Budgeted.isTaskQueue (taskRank GF) ql γ ℓ d) ⊨ₜ
+      TaskQueue.Budgeted.isTaskQueue (taskRank F) ql γ ℓ d) ⊨ₜ
         (∃ₜ ql : Val, taskQueueTrSpec ql) := by
   iapply guarAt_exists
   iintro %ql
@@ -466,10 +470,9 @@ theorem guar_exists_isTaskQueue :
   iintro %d
   iapply TaskQueue.Budgeted.guar_isTaskQueueOf
 
-theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes i ⊨ₜ gMain i := by
-  have : IntoGuarAt (Rank.succ (Rank.succ (Rank.succ (Rank.succ Rank.zero))))
-      (flagAndQueue (GF := GF)) ((∃ₜ x : Loc, Flag.flagTrSpec x) ∧ₜ
-        (∃ₜ ql : Val, taskQueueTrSpec ql)) := inferInstance
+theorem guar_mainRes (i : ThreadId) : ⊢@{IProp GF} mainRes F i ⊨ₜ gMain flagTr i := by
+  have : IntoGuarAt (Rank.succ (Rank.succ (Rank.succ F.rank))) (flagAndQueue F)
+      ((∃ₜ x : Loc, flagTr x) ∧ₜ (∃ₜ ql : Val, taskQueueTrSpec ql)) := inferInstance
   unfold mainRes gMain
   exact IntoGuarAt.into_guar
 
@@ -481,14 +484,19 @@ section Adequacy
 
 /-- The initial resources and the `lWP` of the main thread, in the closed world (the common
 part of the adequacy proofs). -/
-theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
+theorem init {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
+    {F : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx],
+      FlagSpec ExGF flagTr tokenTr}
+    (B : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx],
+      FlagSpec.Budgeted F)
+    {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State Empty ExGF]
     [FairChoices Idx] (hs : HeapStateGS ExGF)
     (hi : ∀ f : Idx, (FairChoices.choice f).thread ≠ 0) :
     letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
     ([∗list] j ↦ e ∈ tp0, threadExpr j [] e) ⊢
       ([∗list] j ∈ List.range tp0.length, thActive j ∗ thKids j ∅ ∗ thCarriers j ∅) -∗
-      |={⊤}=>m mainRes (GF := ExGF) 0 ∗
-        (mainRes 0 -∗
+      |={⊤}=>m mainRes F 0 ∗
+        (mainRes F 0 -∗
           |={⊤}=>m [∗list] j ↦ e ∈ tp0,
             lWP e @ j; ⊤ {{ lwp.liftTerm j (mainPost (GF := ExGF)) }}) := by
   letI : HeapGS ExGF := { toTemporalGS := ‹_›, toHeapStateGS := hs }
@@ -496,7 +504,7 @@ theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State 
   rw [show List.range (List.length tp0) = [0] from rfl]
   icases BigSepL.bigSepL_singleton.mp $$ HG with ⟨HA, HK, HG⟩
   ihave HT := BigSepL.bigSepL_singleton.mp $$ HT
-  imod main_pre 0 hi $$ HT HA HK HG with ⟨HP, Hwp⟩
+  imod main_pre B 0 hi $$ HT HA HK HG with ⟨HP, Hwp⟩
   imodintro
   iframe HP
   iintro HP
@@ -505,14 +513,17 @@ theorem init {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [TemporalGS Exp State 
   iapply BigSepL.bigSepL_singleton.mpr
   iexact Hwp
 
-/-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
-gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
-makes release progress. -/
-theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+/-- Over any flag that meets the specifications of `Flag.Budgeted`, in every fair behavior from
+the initial configuration, the commitments' guarantee holds. -/
+theorem gMain_of_isBehavior {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
+    {F : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx],
+      FlagSpec ExGF flagTr tokenTr}
+    (B : ∀ {Idx : Type} [InvGS ExGF] [ModelGS Idx ExGF] [HeapGS ExGF] [FairChoices Idx],
+      FlagSpec.Budgeted F)
+    (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
     (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
-    rMain 0 τ ∧ rQueue τ := by
-  refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 (gMain 0) (rMain 0 ∧ₜ rQueue)
-    (gMain_external_subset 0) τ hbeh hfair
+    gMain flagTr 0 τ := by
+  refine lwp_adequacy_temporal (GF := ExGF) σ0 tp0 _ _ (TrProp.subset_refl _) τ hbeh hfair
     (Fairness.Assumptions.hold_empty (τ.map EventCfg.cfg)) hpos hinit ?_
   intro _ _
   imod heapState_init σ0 tp0 with ⟨%hs, Hσ, -, -, HT⟩
@@ -523,12 +534,20 @@ theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
   · iexact Hσ
   iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
-  imod init hs nofun $$ HT HG with ⟨HP, Hwp⟩
+  imod init B hs nofun $$ HT HG with ⟨HP, Hwp⟩
   imodintro
-  iexists _, ⟨mainRes 0, HasRank.fits⟩
+  iexists _, ⟨mainRes F 0, HasRank.fits⟩
   isplitr
   · iapply guar_mainRes
   iframe
+
+/-- In every fair behavior from the initial configuration, the main thread returns `1`, a flag
+gets created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock
+makes release progress. -/
+theorem adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavior τ)
+    (hfair : fairScheduling τ) (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = (tp0, σ0)) :
+    rMain 0 τ ∧ rQueue τ :=
+  gMain_external_subset 0 τ (gMain_of_isBehavior Flag.Budgeted.spec τ hbeh hfair hpos hinit)
 
 /-- Safety: in every fair behavior from the initial configuration, no thread is ever
 stuck, and once the main thread has returned, its value is `1`. -/
@@ -549,7 +568,7 @@ theorem safety_adequacy (τ : Trace (EventCfg Exp State Empty)) (hbeh : isBehavi
   · iexact Hσ
   iintro HG -
   ihave HG := init_threads σ0 tp0 $$ HG
-  imod init hs nofun $$ HT HG with ⟨HP, Hwp⟩
+  imod init Flag.Budgeted.spec hs nofun $$ HT HG with ⟨HP, Hwp⟩
   iapply Hwp $$ HP
 
 /-- Liveness and safety together, over the same fair behaviors. -/
