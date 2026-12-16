@@ -10,12 +10,12 @@ The axioms of Lantana. Usage, from the repository root, on a built tree:
 `lake env lean --run scripts/Axioms.lean`.
 
 It imports `Lantana` and every module of `LantanaTest/` and takes every constant declared in a
-module of the two libraries as a root of one search, so no theorem is left out by its name. It
-fails (exit status 1, with the names) when an axiom is declared there, when a declaration uses
-`sorryAx` (a `sorry`), when a declaration depends on an axiom other than `propext`,
-`Classical.choice` and `Quot.sound`, and when a module of `Lantana/` is not imported by `Lantana`.
-It prints the counts, and the axioms of each main theorem (`mainTheorems`). The package has its
-own script, `no-step-index/scripts/Axioms.lean`.
+module of the two libraries as a root of one search through the bodies, so no theorem is left
+out by its name. It fails (exit status 1, with the names) when an axiom is declared there, when a
+declaration uses `sorryAx` (a `sorry`), when a declaration depends on an axiom other than
+`propext`, `Classical.choice` and `Quot.sound`, and when a module of `Lantana/` is not imported by
+`Lantana`. It prints the counts, and the axioms of each main theorem (`mainTheorems`) as
+`#print axioms` gives them. The package has its own script, `no-step-index/scripts/Axioms.lean`.
 -/
 
 /-- The constant `n` is declared in a module of `Lantana` or `LantanaTest`. -/
@@ -54,8 +54,8 @@ def mainTheorems : Array Name := #[
   `Lantana.HeapLang.Examples.TaskQueueClient.liveness_safety,
   `Lantana.HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_flag_stays]
 
-/-- The axioms that the constants `roots` depend on, in one traversal of what they use, with
-the constants that use each of them directly. -/
+/-- The axioms that the constants `roots` depend on, in one traversal of what they use, each
+with the constants that use it directly. -/
 def axiomsOf (env : Environment) (roots : Array Name) : NameMap (Array Name) := Id.run do
   let mut seen : NameSet := {}
   let mut axioms : NameMap (Array Name) := {}
@@ -72,18 +72,21 @@ def axiomsOf (env : Environment) (roots : Array Name) : NameMap (Array Name) := 
         unless seen.contains m do todo := todo.push m
   return axioms
 
-/-- The module of a file `Dir/…/File.lean`. -/
-def moduleOf (p : System.FilePath) : Name :=
-  (p.withExtension "").components.foldl .str .anonymous
-
 /-- The modules of the files under the directory `dir`. -/
 def modulesIn (dir : System.FilePath) : IO (Array Name) := do
-  return (← dir.walkDir).filter (·.extension == some "lean") |>.map moduleOf
+  let files := (← dir.walkDir).filter (·.extension == some "lean")
+  return files.map fun p => (p.withExtension "").components.foldl .str .anonymous
 
-def main : IO UInt32 := do
+/-- An environment as the state of `collectAxioms`, the search of `#print axioms`. -/
+instance : MonadEnv (StateM Environment) where
+  getEnv := get
+  modifyEnv := modify
+
+unsafe def main : IO UInt32 := do
   initSearchPath (← findSysroot)
-  let tests ← modulesIn "LantanaTest"
-  let env ← importModules ((#[`Lantana] ++ tests).map ({ module := · })) {}
+  enableInitializersExecution
+  let mods := #[`Lantana] ++ (← modulesIn "LantanaTest")
+  let env ← importModules (mods.map ({ module := · })) {} (loadExts := true)
   let mut errors : Array String := #[]
   for m in ← modulesIn "Lantana" do
     unless env.header.moduleNames.contains m do
@@ -97,20 +100,20 @@ def main : IO UInt32 := do
         errors := errors.push s!"a declaration that uses sorryAx: {n}"
       match ci with
       | .axiomInfo _ => errors := errors.push s!"an axiom declared in the libraries: {n}"
-      | .thmInfo _ => unless n.isInternal do theorems := theorems + 1
+      | .thmInfo _ => unless ((privateToUserName? n).getD n).isInternal do theorems := theorems + 1
       | _ => pure ()
   let std := [``propext, ``Classical.choice, ``Quot.sound]
   let used := axiomsOf env roots
   for (a, users) in used do
     unless std.contains a do
       errors := errors.push s!"the axiom {a} outside propext, Classical.choice, Quot.sound, \
-        used by {users}"
+        used directly by {users}"
   IO.println s!"declarations checked: {roots.size}, of them {theorems} theorems and \
     {mainTheorems.size} main theorems"
-  IO.println s!"axioms they depend on: {used.toList.map (·.1)}"
+  IO.println s!"axioms they depend on: {(used.toArray.map (·.1)).qsort Name.lt}"
   for n in mainTheorems do
     if isOurs env n then
-      IO.println s!"{n}: {(axiomsOf env #[n]).toList.map (·.1)}"
+      IO.println s!"{n}: {(collectAxioms n : StateM Environment _).run' env}"
     else errors := errors.push s!"a main theorem that is not a constant of the libraries: {n}"
   for e in errors do IO.eprintln s!"error: {e}"
   return if errors.isEmpty then 0 else 1
