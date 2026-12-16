@@ -40,6 +40,13 @@ def primaryPromise (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (d : Depth)
     (∃ P Q, CrashRegistry.promisePers (eraSpec g) k Promise.flagStored P Q) ∗
     Budget.unit {k} 0 d)
 
+/-- What the primary holds of its promise with a unit of the depth `d` is what it holds of the
+promise whose reserve is that unit. -/
+theorem primaryPromise_iff (γr : CrashRegistry.Names) (g : Nat) (k : OblId) (d : Depth) :
+    primaryPromise (GF := GF) γr g k d ⊣⊢ ToyMach.primaryPromise γr g k d.unit := by
+  unfold primaryPromise ToyMach.primaryPromise
+  exact sep_congr_right (sep_congr_right (sep_congr_right (Budget.unit_singleton k d)))
+
 /-- **The invariant on the flag is allocated** from the proofs' half of the stores at the reset
 machine and the primary's promise `k`: the primary keeps a quarter of the stores and the rest of
 its promise, with its unit. -/

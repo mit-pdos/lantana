@@ -10,10 +10,10 @@ public import Lantana.ToyMach.Ranks.Programs
 
 /-! # ToyMach with units: the power thread and the start
 
-`power_spec` is the power thread: the power-on gives the two harts and the device their promises
-with a unit of the depth of each (`primaryDepth`, `secondaryDepth`, `deviceDepth`), and they run
-by `primary_spec`, `secondary_spec` and `dev_spec_era`.  `toy_start` is the premise of
-`toy_adequacy` from it.
+`power_spec` is the power thread of `ToyMach.power_spec_of_threads` with the harts and the device
+of the proofs with units: their promises carry a unit of the depth of each (`primaryDepth`,
+`secondaryDepth`, `deviceDepth`), the promise whose reserve is that unit.  `toy_start` is the
+premise of `toy_adequacy` from it.
 See `docs/budget.md`, §10. -/
 
 @[expose] public noncomputable section
@@ -21,144 +21,35 @@ See `docs/budget.md`, §10. -/
 namespace Lantana.ToyMach.Budgeted
 
 open Iris Iris.BI Iris.ProofMode
-open NoStepIndex (HasRank Rank)
 open scoped Lantana.TrProp
 
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [ToyGS GF] {rh gh : lwp.Hyp Expr Val GF}
 
-/-! ## The power thread -/
-
-/-- **The power thread** alternates power-on and cut, as `ToyMach.power_spec`: the promises of the
-two harts and of the device carry a unit of the depth of each; by coinduction over the eras. -/
+/-- **The power thread**, with the specifications `primary_spec`, `secondary_spec` and
+`dev_spec_era` of the proofs with units. -/
 theorem power_spec (i : ThreadId) (g : Nat) :
-    toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i rh gh := by
-  have hN := eventsN_subset
-  iintro #Ht Hp
-  iunfold toyAlways at Ht
-  iapply (wpPower_coind (rh := rh) (gh := gh) (i := i) (I := fun g => powerVar g false)) $$ []
-    %g Hp
-  iintro !> %gh' %hg #IH %g Hp
-  iapply wpPower_on_era i g primaryDepth secondaryDepth deviceDepth $$ Hp
-  iintro %es %heras He
-  iinv Ht with HT Hclose₁
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose
-  iunfold toyContent at HT
-  icases HT with ⟨%es', %g', He', Ho⟩
-  imod eventsVar_update _ _ (es ++ [.powerOn]) $$ He He' with ⟨%h, He, He'⟩
-  subst h
-  ihave %ho : ⌜EraBytes es g none⌝ $$ [Ho]
-  · icases Ho with (%ho₁ | ⟨%bs, %γs', %γr', %ho₁, -⟩)
-    · obtain ⟨hg, -⟩ := ho₁.of_eras_false heras
-      ipureintro
-      rw [← hg]
-      exact ho₁
-    · cases (ho₁.of_eras_false heras).2
-  imodintro
-  iframe He
-  iintro %γs %γr %k₁ %k₂ %k₃ #Hera Hμ Hb Hp #R Hmem Hp₁ Hp₂ Hp₃
-  rw [eraMirror_reset]
-  icases Hμ with ⟨Hl, Hv, Hq⟩
-  imod sentVar_alloc with ⟨%γ, Hsent, Hsent'⟩
-  imod inv_alloc (sendN.@g) ∅ (sendContent γs γ) $$ [Hq Hb Hsent] with #Hs
-  · iunfold sendContent
-    iexists [], [], []
-    iframe Hq Hb Hsent
-    ipureintro
-    exact ⟨rfl, List.nil_prefix⟩
-  ihave #Hs : sendInv g γs γ $$ [Hs]
-  · iunfold sendInv
-    iexact Hs
-  imod alwaysIGuar_alloc (E := ∅) (N := resvN.@g) (P := resvContent g γs) (G := resvSpec g)
-    $$ [] [Hv] with #Hr
-  · iapply guar_resvContent
-  · iunfold resvContent
-    iframe Hera
-    iexists _
-    iframe Hv
-    ipureintro
-    exact fun h => nomatch h
-  ihave #Hr : resvAlways g γs $$ [Hr]
-  · iunfold resvAlways
-    iexact Hr
-  imod storeInv_alloc g γs γr k₁ primaryDepth (E := ∅) $$ Hl Hp₁ with ⟨#HI, Hq, Hpp⟩
-  imod Hclose
-  imod Hclose₁ $$ [He'] with -
-  · iunfold toyContent
-    iexists es ++ [.powerOn], g
-    iframe He'
-    iright
-    iexists [], γs, γr
-    iframe Hr R
-    ipureintro
-    exact .powerOn ho
-  imodintro
-  isplitl [Hsent' Hq Hpp]
-  · iapply primary_spec $$ R HI Hs Hsent' Hq Hpp
-  isplitl [Hp₂]
-  · iapply secondary_spec $$ R HI Hr Hp₂
-  isplitl [Hp₃]
-  · iapply dev_spec_era g γs γ γr k₃ $$ R Hs [] Hp₃
-    iunfold toyAlways
-    iexact Ht
-  iapply wpPower_cut_era i g γr (⊤ \ ↑eventsN) (eraRegN_subset_diff_eventsN g) $$ R Hmem Hp
-  iintro %es₁ %heras₁ He₁
-  iinv Ht with HT Hclose₁
-  imodintro
-  iunfold toyContent at HT
-  icases HT with ⟨%es₂, %g₂, He₂, Ho₂⟩
-  imod eventsVar_update _ _ (es₁ ++ [.powerOff]) $$ He₁ He₂ with ⟨%h, He₁, He₂⟩
-  subst h
-  ihave %⟨bs, ho₂⟩ : ⌜∃ bs, EraBytes es₁ g (some bs)⌝ $$ [Ho₂]
-  · icases Ho₂ with (%ho₁ | ⟨%bs, %γs', %γr', %ho₁, -⟩)
-    · cases (ho₁.of_eras_true heras₁).2
-    · obtain ⟨hg, -⟩ := ho₁.of_eras_true heras₁
-      ipureintro
-      rw [← hg]
-      exact ⟨bs, ho₁⟩
-  imod Hclose₁ $$ [He₂] with -
-  · iunfold toyContent
-    iexists es₁ ++ [.powerOff], g + 1
-    iframe He₂
-    ileft
-    ipureintro
-    exact .powerOff ho₂
-  imodintro
-  iframe He₁
-  iintro Hp -
-  iapply IH $$ %(g + 1) Hp
+    toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i rh gh :=
+  ToyMach.power_spec_of_threads primaryDepth.unit secondaryDepth.unit deviceDepth.unit
+    (fun g γs γ γr k => by
+      iintro R HI Hs Hsent Hq Hp
+      iapply primary_spec $$ R HI Hs Hsent Hq [Hp]
+      iapply (primaryPromise_iff γr g k primaryDepth).2 $$ Hp)
+    (fun g γs γr k₁ k₂ => by
+      iintro R HI Hres Hp
+      iapply secondary_spec $$ R HI Hres [Hp]
+      iapply (eraPromise_iff γr g _ k₂ _ secondaryDepth).2 $$ Hp)
+    (fun g γs γ γr k => by
+      iintro R Hs Ht Hp
+      iapply dev_spec_era $$ R Hs Ht [Hp]
+      iapply (eraPromise_iff γr g _ k _ deviceDepth).2 $$ Hp)
+    i g
 
-/-! ## The start -/
-
-/-- **The start**, as `ToyMach.toy_start`: the premise of `toy_adequacy` for the global formula's
-reading, always, with the power thread of `power_spec`. -/
+/-- **The start**, with the power thread of `power_spec`. -/
 theorem toy_start :
     ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
       |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
-        (P.1 -∗ |={⊤}=>m wpPower 0) := by
-  have hG : ⊢@{IProp GF} toyAlways ⊨ₜ □ₜ toySpec := by
-    unfold toyAlways
-    exact guar_alwaysIGuar (Rank.lt_succ _)
-  iintro Hp He
-  imod alwaysIGuar_alloc (E := ⊤) (N := eventsN) (P := toyContent) (G := toySpec) $$ [] [He]
-    with #Ht
-  · iapply guar_toyContent
-  · iunfold toyContent
-    iexists [], 0
-    iframe He
-    ileft
-    ipureintro
-    exact .nil
-  imodintro
-  iexists _, ⟨toyAlways, HasRank.fits⟩
-  isplitr
-  · iapply hG
-  isplitr
-  · iunfold toyAlways
-    iexact Ht
-  iintro #Ht'
-  imodintro
-  iapply power_spec 0 0 $$ Ht' Hp
+        (P.1 -∗ |={⊤}=>m wpPower 0) :=
+  ToyMach.toy_start_of_power (power_spec 0 0)
 
 end Lantana.ToyMach.Budgeted
