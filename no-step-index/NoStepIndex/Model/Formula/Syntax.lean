@@ -84,6 +84,8 @@ def Form.put [h : FragmentIn F S] (o : F.Op) (kids : F.Pos o X → Form S A X) :
   subst hi
   exact .node i o kids
 
+/-- A native leaf is not a node: a library that builds its formulas by `Form.put` tells them
+apart from the native labels. -/
 theorem Form.native_ne_put [h : FragmentIn F S] (p : X) (o : F.Op)
     (kids : F.Pos o X → Form S A X) : Form.native p ≠ Form.put o kids := by
   obtain ⟨i, hi⟩ := h
@@ -96,12 +98,14 @@ def Claim.inject [h : FragmentIn F A] (a : Args F X (Form S A X)) : Claim S A X 
   subst hi
   exact ⟨i, a⟩
 
+/-- The slot of an injected claim is the slot of its fragment. -/
 theorem Claim.fst_inject [h : FragmentIn F A] (a : Args F X (Form S A X)) :
     (Claim.inject a).1 = h.slot := by
   obtain ⟨i, hi⟩ := h
   subst hi
   rfl
 
+/-- The injection of one installation of a fragment is injective. -/
 theorem Claim.inject_injective [h : FragmentIn F A] :
     Function.Injective (Claim.inject (S := S) (X := X) (h := h)) := by
   obtain ⟨i, hi⟩ := h
@@ -210,6 +214,7 @@ def Level.eval (G : Know) : Fm → IProp I B GF
 theorem Level.eval_ofClaim (G : Know) (k : Key) : L.eval G (Form.ofClaim k) = G k :=
   rfl
 
+/-- The local reading law of an ask: the knowledge at the injected claim. -/
 theorem Level.eval_putAsk {F : Fragment.{max u v}} [h : FragmentIn F A] (G : Know) (o : F.Op)
     (kids : F.Pos o (Carrier B GF r) → Fm) :
     L.eval G (Form.putAsk o kids) = G (Claim.inject ⟨o, kids⟩) :=
@@ -252,13 +257,17 @@ noncomputable def Level.interp (G : Know) (s : I) (u : Form S A (Carrier B GF s)
     IProp I B GF :=
   if h : s = r then L.eval G (h ▸ u) else L.rest s u
 
+/-- At the rank of the level the interpretation is the reading. -/
 theorem Level.interp_self (G : Know) (u : Fm) : L.interp G r u = L.eval G u :=
   dite_eq_left rfl
 
+/-- At another rank the interpretation is the reading of the other ranks. -/
 theorem Level.interp_of_ne (G : Know) {s : I} (h : s ≠ r) (u : Form S A (Carrier B GF s)) :
     L.interp G s u = L.rest s u :=
   dite_eq_right h
 
+/-- At a knowledge that fits at `Rank.succ r` the interpretation is stratified: the reading of
+the rank `r` by `Level.fits_eval`, the others by `Level.fits_rest`. -/
 theorem Level.stratified {G : Know} (hG : FitsAll (Rank.succ r) G) : Stratified (L.interp G) where
   fits s u := by
     by_cases h : s = r
@@ -274,6 +283,7 @@ theorem Level.interp_native (G : Know) (s : I) (p : Carrier B GF s) :
     exact L.interp_self G (.native p)
   · exact (L.interp_of_ne G h (.native p)).trans (L.rest_native s p)
 
+/-- The interpretation reads the native labels, at every knowledge. -/
 instance Level.interp_readsNative (G : Know) : ReadsNative (L.interp G) :=
   ⟨L.interp_native G⟩
 
@@ -297,20 +307,24 @@ def defaultRest (s : I) : Form S A (Carrier B GF s) → IProp I B GF
 
 variable {s : I}
 
+/-- By default a native leaf reads as its lift. -/
 @[simp] theorem defaultRest_native (p : Carrier B GF s) :
     defaultRest s (.native p : Form S A (Carrier B GF s)) = lift s p :=
   rfl
 
+/-- By default an ask reads as `False`. -/
 @[simp] theorem defaultRest_ask (i : A.Slot) (o : (A.part i).Op)
     (kids : (A.part i).Pos o (Carrier B GF s) → Form S A (Carrier B GF s)) :
     defaultRest s (.ask i o kids) = iprop(False) :=
   rfl
 
+/-- By default a node reads as `False`. -/
 @[simp] theorem defaultRest_node (i : S.Slot) (o : (S.part i).Op)
     (kids : (S.part i).Pos o (Carrier B GF s) → Form S A (Carrier B GF s)) :
     defaultRest s (.node i o kids) = iprop(False) :=
   rfl
 
+/-- The default reading of the rank `s` fits at `Rank.succ s`. -/
 theorem fits_defaultRest (s : I) (p : Form S A (Carrier B GF s)) :
     Fits (Rank.succ s) (defaultRest s p) := by
   cases p with

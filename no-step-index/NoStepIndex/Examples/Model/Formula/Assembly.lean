@@ -140,7 +140,8 @@ instance : (toyTheory L).Supported where
     | .fact => fun _ _ a => fits_pure _ a.op.down
 
 /-- The claim that the code `p` holds. -/
-abbrev holdsCode (p : Encoded L) : Encoded L := Encoded.ask (F := holdsFrag) HoldsOp.holds fun _ => p
+abbrev holdsCode (p : Encoded L) : Encoded L :=
+  Encoded.ask (F := holdsFrag) HoldsOp.holds fun _ => p
 
 /-- The claim of the fact `φ`. -/
 abbrev factCode (φ : Prop) : Encoded L := Encoded.ask (F := factFrag) ⟨φ⟩ nofun
@@ -172,6 +173,9 @@ example (φ : Prop) : (holdsCode L (factCode L φ)).pred (toyTheory L).known ⊢
     ((toyTheory L).known_inject_elim (factJudgment L) _)
 
 example : Stratified (L.interp (toyTheory L).known) := inferInstance
+
+/-- Rank inference sees through the decoder of what is known. -/
+example : DecBelow (L.dec (toyTheory L).known) (Rank.succ r) := inferInstance
 
 end Toy
 

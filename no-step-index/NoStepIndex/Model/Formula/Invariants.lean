@@ -111,8 +111,8 @@ knowledge. -/
 def Encoded.inv (p : Encoded L) (N : Name → Prop) : Encoded L :=
   Encoded.node handlesAlgebra ⟨N⟩ fun _ => p
 
-@[simp] theorem Encoded.inv_pred (p : Encoded L) (N : Name → Prop)
-    (G : Know) : (p.inv N).pred G = p.handle N :=
+@[simp] theorem Encoded.inv_pred (p : Encoded L) (N : Name → Prop) (G : Know) :
+    (p.inv N).pred G = p.handle N :=
   rfl
 
 end Handles

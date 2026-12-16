@@ -33,14 +33,15 @@ section Replace
 variable {S A : Signature.{x}} {X : Type x} {Y : Sort w} {F : Fragment.{x}}
 
 open Classical in
-/-- The family `G` on the claims with the claims of the fragment `F` read by `P` instead: `P` at
-the claims of the slot of `F`, `G` at the others. The test of the slot is classical. -/
+/-- The family that is `P` at the claims of the fragment `F`, through its injection, and `G` at
+the claims of the other slots. The test of the slot is classical. -/
 def replaceLocal [h : FragmentIn F A] (G : Claim S A X → Y) (P : Args F X (Form S A X) → Y) :
     Claim S A X → Y := by
   obtain ⟨i, hi⟩ := h
   subst hi
   exact fun k => if hk : k.1 = i then P (hk ▸ k.2) else G k
 
+/-- At an injected claim the replaced family is `P`. -/
 theorem replaceLocal_inject [h : FragmentIn F A] (G : Claim S A X → Y)
     (P : Args F X (Form S A X) → Y) (a : Args F X (Form S A X)) :
     replaceLocal G P (Claim.inject a) = P a := by
@@ -48,6 +49,7 @@ theorem replaceLocal_inject [h : FragmentIn F A] (G : Claim S A X → Y)
   subst hi
   exact dite_eq_left rfl
 
+/-- At a claim of another slot the replaced family is `G`. -/
 theorem replaceLocal_of_ne [h : FragmentIn F A] (G : Claim S A X → Y)
     (P : Args F X (Form S A X) → Y) {k : Claim S A X} (hk : k.1 ≠ h.slot) :
     replaceLocal G P k = G k := by
@@ -90,6 +92,7 @@ abbrev Theory.Global (T : Theory L) (G : Know) : Prop :=
 def Theory.known (T : Theory L) : Know :=
   Lattice.known T.valid
 
+/-- The dispatch law at a slot: the judgment of the slot, with the injection of the slot. -/
 theorem Theory.valid_mk (T : Theory L) (G : Know) (i : A.Slot) (a : Local (A.part i)) :
     T.valid G ⟨i, a⟩ = (T.rule i).valid (fun z => ⟨i, z⟩) G a :=
   rfl
@@ -102,8 +105,9 @@ class JudgmentIn (T : Theory L) [h : FragmentIn F A] (j : Judgment L F) : Prop w
 
 /-- The local dispatch law: the validity at the claim of a local claim is that of the judgment
 installed for its fragment. -/
-theorem Theory.valid_inject (T : Theory L) [h : FragmentIn F A] (j : Judgment L F) [JudgmentIn T j]
-    (G : Know) (a : Local F) : T.valid G (Claim.inject a) = j.valid Claim.inject G a :=
+theorem Theory.valid_inject (T : Theory L) [h : FragmentIn F A] (j : Judgment L F)
+    [JudgmentIn T j] (G : Know) (a : Local F) :
+    T.valid G (Claim.inject a) = j.valid Claim.inject G a :=
   JudgmentIn.agrees G a
 
 /-! ## The rules of what is known -/
@@ -111,13 +115,21 @@ theorem Theory.valid_inject (T : Theory L) [h : FragmentIn F A] (j : Judgment L 
 section Rules
 variable (T : Theory L)
 
+/-- What is known is a global knowledge. -/
 theorem Theory.global_known : T.Global T.known :=
   Lattice.generated_known
 
+/-- The knowledge where every claim is `True` is global: a global knowledge need not be
+consistent. -/
+theorem Theory.global_true : T.Global fun _ => iprop(True) :=
+  Lattice.generated_true
+
+/-- What is known carries into every global knowledge. -/
 theorem Theory.Global.known_le {T : Theory L} {G : Know} (hG : T.Global G) (k : Key) :
     T.known k ⊢ G k :=
   Lattice.Generated.known_le hG k
 
+/-- What is known is valid at every global knowledge. -/
 theorem Theory.Global.known_le_valid {T : Theory L} {G : Know} (hG : T.Global G) (k : Key) :
     T.known k ⊢ T.valid G k :=
   Lattice.Generated.known_le_apply hG k
@@ -133,10 +145,13 @@ theorem Theory.known_coind_map {X : Type _} (k : X → Key) {P : X → IProp I B
     P x ⊢ T.known (k x) :=
   NoStepIndex.known_coind_map k h x
 
+/-- Introduction: what is valid at every global knowledge is known. -/
 theorem Theory.known_intro {P : IProp I B GF} {k : Key} (h : ∀ G, T.Global G → P ⊢ T.valid G k) :
     P ⊢ T.known k :=
   NoStepIndex.known_intro h
 
+/-- Introduction with the recursive hypothesis: the claim at the global knowledge may be
+assumed. -/
 theorem Theory.known_fix {P : IProp I B GF} {k : Key}
     (h : ∀ G, T.Global G → (P ⊢ G k) → P ⊢ T.valid G k) : P ⊢ T.known k :=
   NoStepIndex.known_fix h
@@ -148,31 +163,35 @@ variable [h : FragmentIn F A] (j : Judgment L F) [JudgmentIn T j]
 /-- Coinduction at the claims of an installed judgment: a family of resources gives the claims of
 `k` if it gives their validity at every global knowledge that it gives them at. -/
 theorem Theory.known_inject_coind {X : Type _} (k : X → Local F) {P : X → IProp I B GF}
-    (h : ∀ G, T.Global G → (∀ x, P x ⊢ G (Claim.inject (k x))) →
+    (hv : ∀ G, T.Global G → (∀ x, P x ⊢ G (Claim.inject (k x))) →
       ∀ x, P x ⊢ j.valid Claim.inject G (k x)) (x : X) :
     P x ⊢ T.known (Claim.inject (k x)) :=
   T.known_coind_map (fun x => Claim.inject (k x)) (fun G hG hP x => by
     rw [T.valid_inject j]
-    exact h G hG hP x) x
+    exact hv G hG hP x) x
 
+/-- Introduction at the claim of an installed judgment. -/
 theorem Theory.known_inject_intro {P : IProp I B GF} {a : Local F}
-    (h : ∀ G, T.Global G → P ⊢ j.valid Claim.inject G a) : P ⊢ T.known (Claim.inject a) :=
+    (hv : ∀ G, T.Global G → P ⊢ j.valid Claim.inject G a) : P ⊢ T.known (Claim.inject a) :=
   T.known_intro fun G hG => by
     rw [T.valid_inject j]
-    exact h G hG
+    exact hv G hG
 
+/-- Introduction at the claim of an installed judgment, with the recursive hypothesis. -/
 theorem Theory.known_inject_fix {P : IProp I B GF} {a : Local F}
-    (h : ∀ G, T.Global G → (P ⊢ G (Claim.inject a)) → P ⊢ j.valid Claim.inject G a) :
+    (hv : ∀ G, T.Global G → (P ⊢ G (Claim.inject a)) → P ⊢ j.valid Claim.inject G a) :
     P ⊢ T.known (Claim.inject a) :=
   T.known_fix fun G hG hP => by
     rw [T.valid_inject j]
-    exact h G hG hP
+    exact hv G hG hP
 
 /-- Use at what is known: a known claim of an installed judgment is valid at what is known. -/
 theorem Theory.known_inject_elim (a : Local F) :
     T.known (Claim.inject a) ⊢ j.valid Claim.inject T.known a :=
   T.valid_inject j T.known a ▸ T.known_consistent (Claim.inject a)
 
+/-- A known claim of an installed judgment is valid at every global knowledge, as consequence
+proofs use it. -/
 theorem Theory.Global.known_inject_le_valid {T : Theory L} (j : Judgment L F) [JudgmentIn T j]
     {G : Know} (hG : T.Global G) (a : Local F) :
     T.known (Claim.inject a) ⊢ j.valid Claim.inject G a :=
@@ -196,10 +215,12 @@ class Theory.Supported (T : Theory L) : Prop where
 section Support
 variable (T : Theory L) [T.Supported]
 
+/-- The validity of a supported theory preserves fitting at `Rank.succ r`. -/
 theorem Theory.fits_valid {G : Know} (hG : FitsAll (Rank.succ r) G) :
     FitsAll (Rank.succ r) (T.valid G) :=
   fun k => Theory.Supported.slot k.1 G hG k.2
 
+/-- Every global knowledge of a supported theory fits at `Rank.succ r`. -/
 theorem Theory.fits_global {G : Know} (hG : T.Global G) : FitsAll (Rank.succ r) G :=
   fits_generated (fun _ => T.fits_valid) hG
 
