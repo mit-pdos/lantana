@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.HeapLang.Examples.TicketLock2
-public import Lantana.ProgramLogic.Ranks.AtWorld
+public import Lantana.ProgramLogic.Ranks
 
 /-! # The starvation-free ticket lock as a library of operations, with units
 

@@ -123,6 +123,19 @@ theorem OblMap.insert_eq {V : Type _} (F : OblMap V) (k : OblId) (v : V) :
   change (F.insert k v)[k']? = (F.alter k fun _ => some v)[k']?
   rw [Std.ExtTreeMap.getElem?_insert, Std.ExtTreeMap.getElem?_alter]
 
+/-- The union of `Std.ExtTreeMap` is right-biased: `F ∪ G` takes the values of `G`. -/
+theorem OblMap.union_insert {V : Type _} (F G : OblMap V) (k : OblId) (v : V) :
+    F ∪ G.insert k v = (F ∪ G).insert k v :=
+  Std.ExtTreeMap.union_insert_right_eq_insert_union (p := ⟨k, v⟩)
+
+theorem OblMap.union_empty {V : Type _} (F : OblMap V) : F ∪ ∅ = F :=
+  Std.ExtTreeMap.ext_getElem? fun k => by
+    rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty]; rfl
+
+theorem OblMap.empty_union {V : Type _} (F : OblMap V) : ∅ ∪ F = F :=
+  Std.ExtTreeMap.ext_getElem? fun k => by
+    rw [Std.ExtTreeMap.getElem?_union, Std.ExtTreeMap.getElem?_empty, Option.or_none]
+
 /-- A parent in the obligation forest: a thread or an obligation. -/
 inductive Parent where
   | thread (i : ThreadId)

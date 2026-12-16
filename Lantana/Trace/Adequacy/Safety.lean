@@ -16,7 +16,7 @@ number of steps over `run_step` (`threadsRun_safety`). Its premise is `AdequacyP
 postcondition of `j` that implies `Φ j`. `lwp_adequacy_temporal_safety_gen` gives the temporal
 property and safety from one premise, and `lwp_adequacy_temporal_notStuck_gen` the temporal
 property and that no thread is ever stuck. The forms at a world are in
-`Lantana.Trace.Ranks.Adequacy.Safety`. See `docs/adequacy.md`, §5.5.
+`Lantana.Trace.Ranks.Adequacy`. See `docs/adequacy.md`, §5.5.
 -/
 @[expose] public noncomputable section
 

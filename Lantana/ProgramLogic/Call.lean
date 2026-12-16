@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ProgramLogic.WeakestPre
+public import Lantana.ProgramLogic.WeakestPreRules
 
 /-! # Calls of a call specification
 

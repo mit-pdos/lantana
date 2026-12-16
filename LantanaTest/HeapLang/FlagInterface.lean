@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.HeapLang.Examples.Flag
-public import Lantana.ProgramLogic.Ranks.AtWorld
+public import Lantana.ProgramLogic.Ranks
 
 /-! A client against the specification of `Flag.set`, closed by `Flag.set_spec`.
 

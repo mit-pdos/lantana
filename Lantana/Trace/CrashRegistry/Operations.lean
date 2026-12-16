@@ -13,7 +13,7 @@ a promise is made (`promise_create_at`), discharged
 (`promise_discharge_at`, `promise_discharge_drop_at`, `promise_discharge_mupd_at`), read
 (`promise_acc`) and moved (`promise_move`), and a member is added (`member_add`) or ends
 (`member_end`).  Guarantees are at the level `s` of the promises; the forms at the ranks of
-the formulas are in `Lantana.Trace.Ranks.CrashRegistry.Operations`.  The records
+the formulas are in `Lantana.Trace.Ranks.CrashRegistry`.  The records
 give a promise's tag, a member's membership and a promise's place among its parent's children
 (`get?_of_own`, `mem_of_kids_thread`, `mem_kids_of_own`).
 See `docs/crash-registry.md`, §6. -/

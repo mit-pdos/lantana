@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ProgramLogic.Combined.Claims
-public import Lantana.ProgramLogic.Ranks.AtWorld
+public import Lantana.ProgramLogic.Ranks
 public import Lantana.BaseLogic.Ranks.Names
 
 /-! # The claims of a world

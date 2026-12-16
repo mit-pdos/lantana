@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Trace.Ranks.Adequacy.Safety
+public import Lantana.Trace.Ranks.Adequacy
 public import Lantana.BaseLogic.Ranks.ClosedWorld
 public import Lantana.ToyMach.Init
 public import Lantana.ToyMach.Spec
