@@ -1,7 +1,9 @@
-import NoStepIndex.ProgramLogic.Formula.Invariants
-import NoStepIndex.ProgramLogic.Formula.Binders
-import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
-import NoStepIndex.HeapLang.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Invariants
+public import NoStepIndex.ProgramLogic.Formula.Binders
+public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The callback that stores itself, proved once at an abstract signature
 
@@ -17,6 +19,8 @@ empty heap at every such level (`exchange_safe`), so at the two assemblies of
 `Examples/ProgramLogic/Formula/Link.lean`.
 
 Main statements: `exchange_known`, `exchange_safe`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -110,7 +114,7 @@ theorem skip_known : ⊢ L.known ∅ (unitCall L full skipV ()) :=
       have hpost : (fun _ : Val => L.eval G (Encoded.fact (L := L) True).form) =
           fun _ => iprop(True) :=
         funext fun _ => (Encoded.fact True).read G
-      show ⊢ pwp L.domain (L.claims.dec G) (L.claims.iface ∅ G) ⊥ (L.mask full) hl(#())
+      change ⊢ pwp L.domain (L.claims.dec G) (L.claims.iface ∅ G) ⊥ (L.mask full) hl(#())
         (fun _ => L.eval G (Encoded.fact (L := L) True).form)
       rw [hpost]
       exact true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
@@ -178,5 +182,7 @@ theorem exchange_safe {S : Signature.{1}} {T : TyOps.{0}} {Mask : Type 1} {B : T
 
 end Formula.Client
 end NoStepIndex
+
+end
 
 end

@@ -1,15 +1,17 @@
-import NoStepIndex.ProgramLogic.Judgment.Core
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
-import NoStepIndex.ProgramLogic.Judgment.Closure
-import NoStepIndex.ProgramLogic.Judgment.Judgment
-import NoStepIndex.ProgramLogic.Judgment.World
-import NoStepIndex.ProgramLogic.Judgment.Call
-import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
-import NoStepIndex.HeapLang.Basic
-import NoStepIndex.HeapLang.Laws
-import NoStepIndex.HeapLang.Reshape
-import NoStepIndex.HeapLang.Total
-import NoStepIndex.HeapLang.Tactics
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Core
+public import NoStepIndex.ProgramLogic.Judgment.CallSpec
+public import NoStepIndex.ProgramLogic.Judgment.Closure
+public import NoStepIndex.ProgramLogic.Judgment.Judgment
+public import NoStepIndex.ProgramLogic.Judgment.World
+public import NoStepIndex.ProgramLogic.Judgment.Call
+public import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
+public import NoStepIndex.HeapLang.Basic
+public import NoStepIndex.HeapLang.Laws
+public import NoStepIndex.HeapLang.Reshape
+public import NoStepIndex.HeapLang.Total
+public import NoStepIndex.HeapLang.Tactics
 
 /-! # HeapLang in the later-free program logic
 
@@ -18,3 +20,4 @@ evaluation contexts and `PureExec`/`Atomic` instances are reused as they are, ov
 a registry and the heap interface `HeapG PROP Loc (Option Val)`. This file imports the parts: the
 state interpretation, the heap laws, evaluation contexts by instance search, total correctness
 and the tactics. -/
+

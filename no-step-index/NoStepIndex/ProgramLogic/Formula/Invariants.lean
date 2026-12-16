@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Formula.Code
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Code
 
 /-! # Invariants of formulas, and the fragment of their handles
 
@@ -11,6 +13,8 @@ of a native code is `invP` at the same rank (`Encoded.native_handle`). The fragm
 the handles into the syntax: its algebra observes the formula of the child and ignores its
 meaning, so the code of a handle (`Encoded.inv`) does not depend on the knowledge and moves along
 every polarity. See `docs/two-foundations.md` §5. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -125,5 +129,7 @@ end Invariant
 
 end Formula
 end NoStepIndex
+
+end
 
 end

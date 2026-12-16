@@ -1,7 +1,9 @@
-import NoStepIndex.ProgramLogic.Formula.Syntax
-import NoStepIndex.ProgramLogic.Combined.AtLevel
-import NoStepIndex.ProgramLogic.Knowledge.Replacement
-import NoStepIndex.Model.InvTower.WorldOrder
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Syntax
+public import NoStepIndex.ProgramLogic.Combined.AtLevel
+public import NoStepIndex.ProgramLogic.Knowledge.Replacement
+public import NoStepIndex.Model.InvTower.WorldOrder
 
 /-! # The claims of a level
 
@@ -19,6 +21,8 @@ ranks below `Rank.succ r` at a knowledge of `L` extends the world of `L` there
 ## Main statements
 
 `Level.atLevel`, `Level.run`, `Level.withdraw`, `Level.deposit`, `Level.subWorld` -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -152,5 +156,7 @@ theorem Level.subWorld {r' : I} (L' : Level Mask Expr Val S B GF r') (hr : r < r
 
 end Formula
 end NoStepIndex
+
+end
 
 end

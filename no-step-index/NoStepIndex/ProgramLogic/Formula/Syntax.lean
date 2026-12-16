@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Below
-import NoStepIndex.Model.Combined.Support
+module
+
+public import NoStepIndex.Model.InvTower.Below
+public import NoStepIndex.Model.Combined.Support
 
 /-! # Formulas and their reading at a level
 
@@ -28,6 +30,8 @@ named after `l` and `u`; where unification stops at a maximum the universes are 
 ## Main statements
 
 `Level.read_call`, `Level.fits_eval`, `Level.reduce`, `Level.interp_native` -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Formula
@@ -302,3 +306,5 @@ abbrev Level.ground (H : (i : S.Slot) → Algebra (MaskAt r) Expr Val S B GF r (
 
 end Formula
 end NoStepIndex
+
+end

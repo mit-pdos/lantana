@@ -1,8 +1,10 @@
-import NoStepIndex.HeapLang.Basic
-import NoStepIndex.ProgramLogic.Judgment.Adequacy
-import NoStepIndex.ProgramLogic.Judgment.TotalAdequacy
-import NoStepIndex.ProgramLogic.Ranks.WeakestPre
-import NoStepIndex.Model.Heap.HeapTower
+module
+
+public import NoStepIndex.HeapLang.Basic
+public import NoStepIndex.ProgramLogic.Judgment.Adequacy
+public import NoStepIndex.ProgramLogic.Judgment.TotalAdequacy
+public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+public import NoStepIndex.Model.Heap.HeapTower
 
 /-! # Adequacy of HeapLang programs from the empty heap, and the rank of the program parameters
 
@@ -16,6 +18,8 @@ of a weakest precondition asks for (`ProgramRank`, `ProgramLogic/Ranks/WeakestPr
 
 ## Main statements
 `pwp_adequacy_heap`, `twp_total_heap` -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -77,5 +81,7 @@ theorem twp_total_heap {S : NSet (IName I)}
   twp_total (initial_ownBase hx) (sep_emp.2.trans ((sep_mono_right h).trans fupd_intro))
 
 end NoStepIndex
+
+end
 
 end

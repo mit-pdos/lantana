@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
-import NoStepIndex.Model.Inv.Soundness
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
+public import NoStepIndex.Model.Inv.Soundness
 
 /-! # Total adequacy
 
@@ -10,6 +12,8 @@ pool (`twptp`, a least fixed point over thread pools), which makes the pool stro
 under a masked update (`twptp_total`). The pure fact is extracted for all the successors of a
 configuration at once (`fupd_pure_forall`). From a premise initial over the whole domain a total
 weakest precondition terminates (`twp_total`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI Iris.ProofMode Registry
@@ -270,3 +274,5 @@ theorem twp_total (hP : Initial S P) {e : Expr} {σ : State} {Φ : Val → Pred 
 end Model
 
 end NoStepIndex
+
+end

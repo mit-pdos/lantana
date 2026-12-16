@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Judgment.Link
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.HeapLang.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.Judgment.Link
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # A client linked with a library it does not see
 
@@ -9,6 +11,8 @@ The library is a counter whose cell is kept in a private invariant of the least 
 proved against the specification alone, over any names (`client_spec`), and `CallSpec.pwp_link`
 links it, over the names outside the library's, with the counter allocated before it
 (`main_closed`, `docs/two-foundations.md` §3); adequacy applies (`main_safe`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -119,7 +123,7 @@ theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec HProp (IName Nat) Ex
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
       wpStep S (dec nativeOnlyDec) ∅ (fun a => pwp S (dec nativeOnlyDec) J ⊥ a.1 a.2.1 a.2.2)
         (E, e, Q) := by
-  show iprop(_ ∗ ((⌜e = _⌝ ∗ Q _) ∨ (⌜e = _⌝ ∗ ∀ n : Nat, Q _))) ⊢ _
+  change iprop(_ ∗ ((⌜e = _⌝ ∗ Q _) ∨ (⌜e = _⌝ ∗ ∀ n : Nat, Q _))) ⊢ _
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
   · subst he
     iapply wpPre_wpStep
@@ -194,5 +198,7 @@ theorem main_safe (es' : List Exp) (σ' : State)
 
 end Knowledge.HiddenLibrary
 end NoStepIndex
+
+end
 
 end

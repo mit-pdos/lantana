@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Knowledge.Cut
+module
+
+public import NoStepIndex.Model.Knowledge.Cut
 
 /-! # Knowledge for a monotone validity
 
@@ -6,6 +8,8 @@ Consistent knowledge when the validity `V` is monotone, the case of an ordinary 
 definition (`docs/consistent-knowledge.md` §1.2 and §1.5): what is known is the greatest fixed
 point (`known_generated_eq_gfp`), and at the least closed cut it is the least fixed point
 (`knownAt_lfp`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 namespace Lattice
@@ -33,3 +37,5 @@ theorem lfp_le_knownAt (hV : Monotone V) (hu : V u ≤ u) : lfp V ≤ knownAt u 
 
 end Lattice
 end NoStepIndex
+
+end

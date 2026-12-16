@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Formula.Invariants
-import NoStepIndex.ProgramLogic.Knowledge.Positions
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Invariants
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
 
 /-! # Importing a lower world: a level above a level
 
@@ -12,6 +14,8 @@ native leaf (`Level.promote`), becomes a known claim of `L'` from its plain weak
 or from the known claim. `Level.above` builds such a level from algebras; the formulas of the
 other ranks read by `defaultRest`. The import is one-way, and within one rank there is none
 (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). See `docs/two-foundations.md` §5. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -155,7 +159,7 @@ theorem Level.above_above : L.Above J (L.above J H hr) where
 
 theorem Level.above_mask_eq {E : Mask} (hE : L.mask E = L.domain) :
     (L.above J H hr).mask E = (L.above J H hr).domain := by
-  show NSet.union (L.mask E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r))) =
+  change NSet.union (L.mask E) (NSet.diff (below (Rank.succ r')) (below (Rank.succ r))) =
     below (Rank.succ r')
   rw [hE]
   funext k
@@ -173,5 +177,7 @@ end Above
 
 end Formula
 end NoStepIndex
+
+end
 
 end

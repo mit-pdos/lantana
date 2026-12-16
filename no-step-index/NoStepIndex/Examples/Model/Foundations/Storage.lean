@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Ghost.Saved
+module
+
+public import NoStepIndex.Model.Ghost.Saved
 
 /-! # Storage, by rank alone
 
@@ -13,6 +15,8 @@ even `True`: native storage is a capability of a family, not of the model.
 
 Main statements: `receipt_rank`, `save_twice`, `exists_savedProp_self`, `not_fits_selfD`,
 `not_storable_emptyD`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -118,5 +122,7 @@ end Empty
 
 end Foundations.Storage
 end NoStepIndex
+
+end
 
 end

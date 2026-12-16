@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Inv.WorldOrder
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Inv.WorldOrder
 
 /-! # The order on the worlds of the tower
 
@@ -9,6 +11,8 @@ its own rank, so over the names below `b` the decoders `dec D` and `dec D'` agre
 worlds, to the names below a larger rank and an interpretation that agrees below the smaller one
 (`subWorld_below`, `subWorld_below_dec`), weaken a judgment to a larger rank and change the
 interpretation of the labels above a rank. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -59,5 +63,7 @@ theorem subWorld_below_dec (h : b ≤ b') (hD : ∀ r, r < b → ∀ x, D r x �
 end subWorld
 
 end NoStepIndex
+
+end
 
 end

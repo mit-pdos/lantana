@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Inv.Cell
-import NoStepIndex.Model.Inv.Registry
+module
+
+public import NoStepIndex.Model.Inv.Cell
+public import NoStepIndex.Model.Inv.Registry
 
 /-! # The slots of a registry
 
@@ -8,6 +10,8 @@ labels `K`; the flat world owns it once (`Model/Inv/Flat.lean`), the tower at ev
 (`Model/InvTower/Registry.lean`). `enF E`, the enabled tokens of the names in `E`, and
 `pendF S A`, the unregistered cells of the names of `S` outside `A`, have the laws that the
 registry asks of its masks and domains. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -40,7 +44,7 @@ theorem single_of_ne (h : j ≠ i) (x : Cell K) : single i x j = unit := ite_eq_
 
 theorem single_op (i : Nat) (x y : Cell K) : single i x • single i y = single i (x • y) := by
   funext j
-  show single i x j • single i y j = single i (x • y) j
+  change single i x j • single i y j = single i (x • y) j
   by_cases hj : j = i
   · subst hj; simp only [single_self]
   · rw [single_of_ne hj, single_of_ne hj, single_of_ne hj]; exact unit_left_id
@@ -55,7 +59,7 @@ instance single_coreId (i : Nat) (x : Cell K) [CoreId x] : CoreId (single i x) w
   core_id := by
     rw [ORA.pcore_eq_core]
     refine congrArg some (funext fun j => ?_)
-    show core (single i x j) = single i x j
+    change core (single i x j) = single i x j
     by_cases hj : j = i
     · subst hj; rw [single_self]; exact core_eqv_self x
     · rw [single_of_ne hj]; exact ORA.core_eqv_self _
@@ -63,7 +67,7 @@ instance single_coreId (i : Nat) (x : Cell K) [CoreId x] : CoreId (single i x) w
 theorem single_update (h : x ~~> y) : single i x ~~> single i y := by
   refine Update.total.mpr fun n z hz j => ?_
   have hj : ✓{n} (single i x j • z j) := hz j
-  show ✓{n} (single i y j • z j)
+  change ✓{n} (single i y j • z j)
   by_cases e : j = i
   · subst e
     rw [single_self] at hj ⊢
@@ -97,7 +101,7 @@ theorem pendF_apply (S A : NSet Nat) (i : Nat) :
 theorem enF_union (h : NSet.Disjoint E₁ E₂) :
     (enF (NSet.union E₁ E₂) : Slots K) = enF E₁ • enF E₂ := by
   funext i
-  show enF (NSet.union E₁ E₂) i = (enF E₁ i • enF E₂ i : Cell K)
+  change enF (NSet.union E₁ E₂) i = (enF E₁ i • enF E₂ i : Cell K)
   rw [enF_apply, enF_apply, enF_apply]
   by_cases h₁ : E₁ i <;> by_cases h₂ : E₂ i
   · exact (h _ h₁ h₂).elim
@@ -119,7 +123,7 @@ theorem pendF_congr (h : ∀ k, S k → (A k ↔ A' k)) : (pendF S A : Slots K) 
 theorem pendF_union (h : NSet.Disjoint S T) :
     (pendF (NSet.union S T) A : Slots K) = pendF S A • pendF T A := by
   funext i
-  show pendF (NSet.union S T) A i = (pendF S A i • pendF T A i : Cell K)
+  change pendF (NSet.union S T) A i = (pendF S A i • pendF T A i : Cell K)
   rw [pendF_apply, pendF_apply, pendF_apply]
   by_cases h₁ : S i <;> by_cases h₂ : T i
   · exact (h _ h₁ h₂).elim
@@ -135,7 +139,7 @@ theorem mem_of_valid_pendF_op_tag {c : K} (hS : S i)
 theorem pendF_eq_op_single (hS : S i) (hA : ¬ A i) :
     (pendF S A : Slots K) = pendF S (NSet.union A (NSet.single i)) • single i Cell.fresh := by
   funext j
-  show (pendF S A : Slots K) j = pendF S (NSet.union A (NSet.single i)) j •
+  change (pendF S A : Slots K) j = pendF S (NSet.union A (NSet.single i)) j •
     single i Cell.fresh j
   rw [pendF_apply, pendF_apply]
   by_cases hj : j = i
@@ -151,5 +155,7 @@ end Families
 end Slots
 
 end NoStepIndex
+
+end
 
 end

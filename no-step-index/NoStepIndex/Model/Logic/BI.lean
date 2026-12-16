@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Logic.Pred
+module
+
+public import NoStepIndex.Model.Logic.Pred
 
 /-! # `Pred M` is a separation logic
 
@@ -7,6 +9,8 @@ The `BI` instance of `Pred M`, the index-free analogue of Iris-Lean's `instBIUPr
 and `BIUpdate`; the logic is sound (`pure_soundness`, `bupd_soundness`, `consistency`). The OFE
 is discrete, so every non-expansiveness law is a congruence, and the later modality is `True`,
 so its laws are trivial. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA
@@ -170,3 +174,5 @@ theorem consistency : ¬ (⊢ (False : Pred M)) := pure_soundness
 end Pred
 
 end NoStepIndex
+
+end

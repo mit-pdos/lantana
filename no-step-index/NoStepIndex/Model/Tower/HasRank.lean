@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.Fits
+module
+
+public import NoStepIndex.Model.Tower.Fits
 
 /-! # Rank inference
 
@@ -10,6 +12,8 @@ at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`. `Ran
 `a ≤ b` by instance search; each premise makes an argument smaller, so the search terminates, and
 on `Nat`, where `decide` does not reduce at the transparency of instances, two instances compare
 the numerals. The tests are `Examples/Model/Ranks/RankInference.lean`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -195,5 +199,7 @@ instance nat_succ {a b : Nat} [h : RankLe a b] : RankLe (a + 1) (b + 1) :=
 end RankLe
 
 end NoStepIndex
+
+end
 
 end

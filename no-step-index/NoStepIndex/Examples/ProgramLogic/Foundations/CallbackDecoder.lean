@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Foundations.CallbackTower
 
 /-! # A decoder with a floor selects the same tasks
 
@@ -15,6 +17,8 @@ nothing is said of the flat world, whose propositions are of another type. The f
 floors of those labels need not disappear and the interpretations may differ there.
 
 Main statements: `flooredDec_eq_cellDec`, `same_tasks`, `plain_stratified`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -70,5 +74,7 @@ theorem plain_stratified : Stratified (cellDec (B := B) (cells 0).task) := by
 
 end Foundations.CallbackDecoder
 end NoStepIndex
+
+end
 
 end

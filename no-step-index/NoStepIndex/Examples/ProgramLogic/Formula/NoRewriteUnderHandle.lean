@@ -1,5 +1,7 @@
-import NoStepIndex.ProgramLogic.Formula.Invariants
-import NoStepIndex.ProgramLogic.Formula.Logic
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Invariants
+public import NoStepIndex.ProgramLogic.Formula.Logic
 
 /-! # No rewriting under an operation that observes a formula
 
@@ -14,6 +16,8 @@ of a code is sound; replacing a child under such an operation needs a theorem of
 result is about registry tags: it does not say that every handle distinguishes every two names.
 
 Main statements: `equal_reading_distinct_tags`, `eval_inv_wandCode`, `wandCode_handle_alloc`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -98,5 +102,7 @@ end AnyLevel
 
 end Formula.NoRewriteUnderHandle
 end NoStepIndex
+
+end
 
 end

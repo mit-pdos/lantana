@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Ranks.WeakestPre
+module
+
+public import NoStepIndex.ProgramLogic.Ranks.WeakestPre
 
 /-! # Nested invariants and a weakest precondition inside an invariant
 
@@ -11,6 +13,8 @@ stored in a one-shot invariant over the names below a lower rank and reused belo
 The witness of a limit, the predicativity boundary for programs: the rank found for a weakest
 precondition over the names below `b` is at least `b`, so a weakest precondition over the names
 below `b` cannot open an invariant that stores one (the last examples of the third section). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -222,5 +226,7 @@ end StoredUpdate
 
 end Basics.Nested
 end NoStepIndex
+
+end
 
 end

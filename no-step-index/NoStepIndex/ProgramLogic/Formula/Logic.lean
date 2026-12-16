@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Formula.Code
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Code
 
 /-! # The connectives: a fragment over binder codes
 
@@ -10,6 +12,8 @@ formula may quantify over the propositions of the rank. Its algebra reads each c
 Where the connectives are installed (`Connectives`), each is a constructor of codes whose meaning is
 the connective of the meanings by `rfl`; finite separating conjunctions are derived
 (`Encoded.bigSep`). See `docs/two-foundations.md` §5. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -184,5 +188,7 @@ end Logic
 
 end Formula
 end NoStepIndex
+
+end
 
 end

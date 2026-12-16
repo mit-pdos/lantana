@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.HasRank
+module
+
+public import NoStepIndex.Model.Tower.HasRank
 
 /-! # First-order ghost state: the base
 
@@ -7,6 +9,8 @@ no proposition, so owning it fits at every rank, the least included. A library a
 algebra `A` be a component of the base (`Component A B`), so the base of a development is the
 product of the algebras of its libraries. `ownBase b` owns the base `b` and `ownBaseIn a` an
 element of a component, with the laws of `ownOf`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -58,5 +62,7 @@ theorem ownBase_pair (a : B₁) (b : B₂) :
 end Product
 
 end NoStepIndex
+
+end
 
 end

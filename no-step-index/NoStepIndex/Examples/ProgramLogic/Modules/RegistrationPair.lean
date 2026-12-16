@@ -1,4 +1,6 @@
-import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Modules.QueueRegistration
 
 /-! # A registration of two callbacks that submit each other
 
@@ -11,6 +13,8 @@ program logic (`body_wp`), and the indexed rule over `Bool` makes both tasks tog
 safe from the empty heap (`main_safe`). See `docs/two-foundations.md` §5.
 
 Main statements: `register_pair`, `main_safe` -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -138,5 +142,7 @@ theorem main_safe (es : List Exp) (σ : State)
 
 end Modules.RegistrationPair
 end NoStepIndex
+
+end
 
 end

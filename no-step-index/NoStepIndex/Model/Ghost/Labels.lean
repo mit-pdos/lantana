@@ -1,4 +1,6 @@
-import NoStepIndex.Model.Tower.Fits
+module
+
+public import NoStepIndex.Model.Tower.Fits
 
 /-! # Labels and decoders
 
@@ -17,6 +19,8 @@ world by `GhostIn (Over U F) GF`. Nothing here mentions invariants (`docs/two-fo
 ## Main statements
 `fits_dec`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyDec_iff`,
 `WithNative.storable_extend_iff` -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -178,5 +182,7 @@ theorem WithNative.storable_extend_iff :
 end WithNative
 
 end NoStepIndex
+
+end
 
 end

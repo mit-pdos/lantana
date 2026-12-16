@@ -1,4 +1,6 @@
-import NoStepIndex.HeapLang.Tactics
+module
+
+public import NoStepIndex.HeapLang.Tactics
 
 /-! # The public contracts of a queue and of its jobs
 
@@ -11,6 +13,8 @@ contracts alone use neither foundation (rule R6 of `scripts/check-layers.py`). A
 structure of `Prop`; a module that needs one takes it as a hypothesis, and a link applies the
 theorem to the proofs that an implementation gives. The body of a callback is proved at
 `plainWp S d J` for every registry, domain, decoder and interface. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -123,3 +127,5 @@ abbrev plainWp {PROP : Type _} [BI PROP] [BIUpdate PROP] [HeapG PROP Loc (Option
 
 end Modules.Contracts
 end NoStepIndex
+
+end

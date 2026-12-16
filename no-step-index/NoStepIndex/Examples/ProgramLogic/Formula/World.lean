@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Formula.Invariants
-import NoStepIndex.ProgramLogic.Formula.Binders
-import NoStepIndex.HeapLang.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.Formula.Invariants
+public import NoStepIndex.ProgramLogic.Formula.Binders
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # The HeapLang world of the formula examples
 
@@ -13,6 +15,8 @@ ranks are in `Type 1` and the data in `Type`, so a binder ranges over any type o
 types themselves and over the carrier. `known`, `wp` and `plain` are against the empty ambient
 call specification: the claims call nothing but claims. `makeCell` states its meaning
 (`Encoded.stated`), so that the proof mode sees it where the cell is opened. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -137,5 +141,7 @@ example (e : Exp) (Φ : Val → Logic) [∀ v, HasRank (Φ v) 0] :
 
 end Formula.World
 end NoStepIndex
+
+end
 
 end

@@ -1,9 +1,11 @@
-import NoStepIndex.Model.InvTower.Below
-import NoStepIndex.Model.InvTower.WorldOrder
-import NoStepIndex.Model.Tower.FitsFix
-import NoStepIndex.ProgramLogic.Judgment.World
-import NoStepIndex.ProgramLogic.Judgment.CallSpec
-import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
+module
+
+public import NoStepIndex.Model.InvTower.Below
+public import NoStepIndex.Model.InvTower.WorldOrder
+public import NoStepIndex.Model.Tower.FitsFix
+public import NoStepIndex.ProgramLogic.Judgment.World
+public import NoStepIndex.ProgramLogic.Judgment.CallSpec
+public import NoStepIndex.ProgramLogic.Judgment.TotalJudgment
 
 /-! # Weakest preconditions over the names below a rank
 
@@ -16,6 +18,8 @@ fixed point of its step and so fits (`fits_pwp_of`); at another hypothesis its c
 over intermediate postconditions, which need not fit. Rank inference (`HasRank`) gives a weakest
 precondition the maximum of the rank of its domain, of the program parameters (`ProgramRank`) and of
 its postcondition. -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Registry
@@ -208,3 +212,5 @@ instance twp [DecBelow d a] [ProgramRank I B GF State Val s] [∀ v, HasRank (Φ
 end HasRank
 
 end NoStepIndex
+
+end

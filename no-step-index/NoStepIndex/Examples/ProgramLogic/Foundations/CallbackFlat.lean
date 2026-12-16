@@ -1,7 +1,9 @@
-import NoStepIndex.Model.Inv.Flat
-import NoStepIndex.Model.Heap.HeapCam
-import NoStepIndex.ProgramLogic.Judgment.Adequacy
-import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
+module
+
+public import NoStepIndex.Model.Inv.Flat
+public import NoStepIndex.Model.Heap.HeapCam
+public import NoStepIndex.ProgramLogic.Judgment.Adequacy
+public import NoStepIndex.Examples.ProgramLogic.Foundations.Callback
 
 /-! # The callback on a flat world
 
@@ -13,6 +15,8 @@ what is known mentions the tasks, which are what is known of the validity: no eq
 propositions is solved. The program is safe from the empty heap (`demo_safe`).
 
 Main statements: `flat_safety`, `realizes`, `demo_safe`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -77,5 +81,7 @@ theorem demo_safe (es : List Exp) (σ : State)
 
 end Foundations.CallbackFlat
 end NoStepIndex
+
+end
 
 end

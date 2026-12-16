@@ -1,6 +1,8 @@
-import NoStepIndex.ProgramLogic.Knowledge.Positions
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.HeapLang.Adequacy
+module
+
+public import NoStepIndex.ProgramLogic.Knowledge.Positions
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
 
 /-! # Two parts that call each other
 
@@ -11,6 +13,8 @@ tokens (`even_spec`, `odd_spec`). They are linked twice (`docs/two-foundations.m
 operations, closed together (`CallSpec.pwp_close_union`, `ten_safe`), and as claims of one family,
 where each part gives the validity of its own claims and coinduction knows them all
 (`Claims.known_coind_map`, `parity_known`, `nine_safe`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -234,5 +238,7 @@ theorem nine_safe (es' : List Exp) (σ' : State)
 
 end Knowledge.Mutual
 end NoStepIndex
+
+end
 
 end

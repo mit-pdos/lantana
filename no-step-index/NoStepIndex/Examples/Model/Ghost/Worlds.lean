@@ -1,5 +1,7 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Ghost.Saved
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Ghost.Saved
 
 /-! # Worlds with several libraries of ghost state
 
@@ -11,6 +13,8 @@ components, allocates and opens an invariant that holds saved propositions and p
 reads the rank and the namespace of its name off adequacy (`fupd_soundness`). The last section
 takes the labels of a family beside the native labels (`WithNative`); the formulas as labels are
 in `Examples/ProgramLogic/Formula/NativeLeaves.lean`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -199,5 +203,7 @@ example : ∃ k : IName Nat, k.1 = 0 := by
 
 end Ghost.Worlds
 end NoStepIndex
+
+end
 
 end

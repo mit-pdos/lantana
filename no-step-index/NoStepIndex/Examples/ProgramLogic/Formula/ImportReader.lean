@@ -1,6 +1,8 @@
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
-import NoStepIndex.ProgramLogic.Formula.Import
+module
+
+public import NoStepIndex.Examples.ProgramLogic.Formula.World
+public import NoStepIndex.Examples.ProgramLogic.Formula.PrivateReader
+public import NoStepIndex.ProgramLogic.Formula.Import
 
 /-! # Importing a library with a private invariant into the level above
 
@@ -14,6 +16,8 @@ saves a value next to its imported claim (`save`, `call_saved`). The program
 `let x := ref #42; let y := ref (λ _, !x); (!y) #()` returns `#42` from the empty heap
 (`main_result`). Within one rank this import is impossible
 (`Examples/ProgramLogic/Formula/NoSameRankImport.lean`). -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -166,5 +170,7 @@ theorem main_result (es : List Exp) (σ : State)
 
 end Formula.ImportReader
 end NoStepIndex
+
+end
 
 end

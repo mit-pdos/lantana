@@ -1,4 +1,6 @@
-import NoStepIndex.ProgramLogic.Knowledge.Claims
+module
+
+public import NoStepIndex.ProgramLogic.Knowledge.Claims
 
 /-! # Positions of a claim
 
@@ -9,6 +11,8 @@ which runs no claim. A known claim gives it at what is known (`Claims.known_pwp`
 bridge, fails in general (`Examples/ProgramLogic/Formula/PlainNotKnown.lean`,
 `PlainNotKnownTask.lean`), and no rule here assumes it. See `docs/two-foundations.md` §5,
 "Positions and replacement". -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -81,3 +85,5 @@ theorem mixed_elim {a b : C} {D : PROP} (h : D ⊢ A.known S J a) :
 end Claims
 
 end NoStepIndex
+
+end

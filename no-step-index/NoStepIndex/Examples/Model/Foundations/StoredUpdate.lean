@@ -1,7 +1,9 @@
-import NoStepIndex.Model.InvTower.Invariants
-import NoStepIndex.Model.Combined.Support
-import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.Examples.Model.Ghost.OneShot
+module
+
+public import NoStepIndex.Model.InvTower.Invariants
+public import NoStepIndex.Model.Combined.Support
+public import NoStepIndex.Model.Knowledge.BIKnowledge
+public import NoStepIndex.Examples.Model.Ghost.OneShot
 
 /-! # A stored update, at the rank it speaks of
 
@@ -21,6 +23,8 @@ runs it (`main`); the last section does the same at a cut. An update whose proof
 update of its own rank needs a measure or a step of a program; no negative theorem is proved here.
 
 Main statements: `fits_update`, `slot_run`, `finish_update`, `main_adequate`, `slot_runAt`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -237,7 +241,7 @@ update out and run it (`slot_run`). -/
 theorem main :
     (own .pending : SProp Nat) ⊢
       fupd (below 1) (dec (slotDec 0 (update 0))) (below 1) (below 1) (own .shot) := by
-  show _ ⊢ fupd (below (Rank.succ 0)) _ (below (Rank.succ 0)) (below (Rank.succ 0)) (post 0 .finish)
+  change _ ⊢ fupd (below (Rank.succ 0)) _ (below (Rank.succ 0)) (below (Rank.succ 0)) (post 0 .finish)
   iintro Hp
   imod slotInv_alloc_self (G := update 0) (N := fun _ => True) (r := (0 : Nat)) (c := .finish)
     NSet.infinite_univ $$ [Hp] with #Hinv
@@ -281,5 +285,7 @@ theorem slot_runAt {u : Claim → SProp I} :
 
 end Foundations.StoredUpdate
 end NoStepIndex
+
+end
 
 end

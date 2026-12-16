@@ -1,6 +1,8 @@
-import NoStepIndex.HeapLang.HeapLang
-import NoStepIndex.HeapLang.Adequacy
-import NoStepIndex.ProgramLogic.Combined.AtLevel
+module
+
+public import NoStepIndex.HeapLang.HeapLang
+public import NoStepIndex.HeapLang.Adequacy
+public import NoStepIndex.ProgramLogic.Combined.AtLevel
 
 /-! # A task stored in the invariant it opens
 
@@ -15,6 +17,8 @@ that owns the handle is not a native body of rank `r`. The knot `λ _, (!#l) #()
 (`storeSelf_isTask`); `main_safe` and `mainPar_safe` close them from the empty heap.
 
 Main statements: `floor_cellInv`, `knot_isTask`, `main_safe`, `mainPar_safe`. -/
+
+@[expose] public noncomputable section
 
 noncomputable section
 
@@ -335,5 +339,7 @@ theorem mainPar_safe (es' : List Exp) (σ' : State)
 
 end Knowledge.StoredTask
 end NoStepIndex
+
+end
 
 end

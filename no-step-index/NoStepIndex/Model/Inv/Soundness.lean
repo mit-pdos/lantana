@@ -1,5 +1,7 @@
-import NoStepIndex.Model.Inv.FUpd
-import NoStepIndex.Model.Logic.Own
+module
+
+public import NoStepIndex.Model.Inv.FUpd
+public import NoStepIndex.Model.Logic.Own
 
 /-! # Soundness of masked updates
 
@@ -9,6 +11,8 @@ under a masked update over `S` from the full mask is true, from a premise `Initi
 holds in some world together with the registry at its start over `S`
 (`fupd_soundness_of_holds`). Each model proves the premise for the ownership of a valid base
 (`initial_ownBase`, `Flat.initial_ownB`). -/
+
+@[expose] public noncomputable section
 
 namespace NoStepIndex
 open Iris BI Iris.ProofMode Registry
@@ -60,3 +64,5 @@ theorem fupd_soundness_of_holds {S E : NSet Nm} {d : K → Pred M} {P : Pred M} 
 end Model
 
 end NoStepIndex
+
+end
