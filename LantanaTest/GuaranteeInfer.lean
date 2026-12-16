@@ -142,38 +142,36 @@ variable {E : CoPset} {N N₁ N₂ : Namespace} {k : OblId} {s : GF.I}
 
 /-- Ghost quantification over the propositions of a rank, scoping over two temporal operators. -/
 theorem example_iprop :
-    ⊢@{IProp GF} iprop(∃ Ψ : IPropAt GF s, alwaysI (Expr := Expr) (State := State) N₁ Ψ.1 ∗
-      finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1) ⊨ₜ (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) := by
+    ⊢@{IProp GF} iprop(∃ Ψ : IPropAt GF s, alwaysI N₁ Ψ.1 ∗ finallyI N₂ k 1 Ψ.1) ⊨ₜ
+      (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) := by
   iapply guarAt_exists_ghost
   iintro %Ψ
   iapply guar_sep Rank.le_rfl Rank.le_rfl $$ [] []
   · iapply guarAt_alwaysI_valid (Rank.lt_succ s) guarAt_true
-  · iapply (show ⊢ finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1 ⊨ₜ ◇ₜ ⌜True⌝ₜ from
+  · iapply (show ⊢ finallyI N₂ k 1 Ψ.1 ⊨ₜ ◇ₜ ⌜True⌝ₜ from
       guarAt_finallyI_valid (Rank.lt_succ s) guarAt_true guarAt_true)
 
 /-- An invariant whose content changes over time, each content with a valid guarantee. -/
 example (G : TrProp (EventCfg Expr State Event)) :
-    ⊢@{IProp GF} alwaysI (Expr := Expr) (State := State) N
-      iprop(∃ P : IPropAt GF s, P.1 ∗ ⌜⊢ P.1 ⊨ₜ G⌝) ⊨ₜ □ₜ G :=
+    ⊢@{IProp GF} alwaysI N iprop(∃ P : IPropAt GF s, P.1 ∗ ⌜⊢ P.1 ⊨ₜ G⌝) ⊨ₜ □ₜ G :=
   guarAt_alwaysI_valid (Rank.lt_succ s) (guar_packed s G)
 
 /-- The same guarantee as `example_iprop`, inferred. -/
 example :
-    ⊢@{IProp GF} iprop(∃ Ψ : IPropAt GF s, alwaysI (Expr := Expr) (State := State) N₁ Ψ.1 ∗
-      finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1) ⊨ₜ (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) :=
+    ⊢@{IProp GF} iprop(∃ Ψ : IPropAt GF s, alwaysI N₁ Ψ.1 ∗ finallyI N₂ k 1 Ψ.1) ⊨ₜ
+      (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) :=
   GuarOfAt.guar_of
 
 /-- Trace-visible quantification is inferred when the guarantee of the body depends on the
 witness. -/
 example (f : Nat → Prop) :
-    ⊢@{IProp GF} iprop(∃ n : Nat, alwaysI (Expr := Expr) (State := State) N iprop(⌜f n⌝)) ⊨ₜ
+    ⊢@{IProp GF} iprop(∃ n : Nat, alwaysI N iprop(⌜f n⌝)) ⊨ₜ
       TrProp.exists fun n : Nat => □ₜ ⌜f n⌝ₜ :=
   GuarOfAt.guar_of
 
 /-- The inferred trace property of `example_iprop`. -/
-example : TrProp.inferredAt (Expr := Expr) (State := State) (Event := Event) (Rank.succ s)
-      iprop(∃ Ψ : IPropAt GF s, alwaysI (Expr := Expr) (State := State) N₁ Ψ.1 ∗
-        finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1) =
+example : TrProp.inferredAt (Rank.succ s)
+      iprop(∃ Ψ : IPropAt GF s, alwaysI N₁ Ψ.1 ∗ finallyI N₂ k 1 Ψ.1) =
     (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) :=
   rfl
 
@@ -198,18 +196,17 @@ example (p : Parent) (K B : OblIds) (ℓ : Layer)
       · exact h
     · intro h
       exact ⟨fun hka => by subst hka; exact hk h, .inr h⟩
-  have hinit := untilIDone_init (E := E) (Expr := Expr) (State := State) (Q := Q) p
-    (K.insert k) hmem
+  have hinit := untilIDone_init (E := E) (Q := Q) p (K.insert k) hmem
   rw [heq] at hinit
   imod hinit $$ Oa Kp Kk HQ with ⟨U, Kp⟩
   imod Par.bill_resync E p K (B.insert k) $$ Kp HB with ⟨Kp, HB⟩
   imodintro
   iframe Kp HB
-  iexists ⟨untilIDone (Expr := Expr) (State := State) k Q, HasRank.fits⟩
+  iexists ⟨untilIDone k Q, HasRank.fits⟩
   iframe U
   isplitl []
   · iapply (IntoGuarAt.into_guar :
-      ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ (G₁ Uₜ TrProp.state φ))
+      ⊢ untilIDone k Q ⊨ₜ (G₁ Uₜ TrProp.state φ))
   · iintro U
     icases untilIDone_elim $$ U with ⟨HQ, -⟩
     iexact HQ
@@ -218,9 +215,9 @@ example (p : Parent) (K B : OblIds) (ℓ : Layer)
 example (p : Parent) (K : OblIds)
     (Q : IProp GF) {r r' : GF.I} [HasRank Q r'] (φ : State → ThreadPool Expr → Prop)
     [StateFact Q φ] (P : IProp GF) [HasRank P r] (hN : ↑N ⊆ E) (hk : k ∈ K) :
-    untilI (Expr := Expr) (State := State) N k 1 P Q ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
+    untilI N k 1 P Q ⊢ Par.kids p K -∗ oblKids k ∅ -∗ Q -∗
       |={E}=>m P ∗ ∃ U : IPropAt GF r',
-        (U.1 ⊨ₜ (TrProp.canon (Expr := Expr) (State := State) P Uₜ TrProp.state φ)) ∗ U.1 ∗
+        (U.1 ⊨ₜ (TrProp.canon P Uₜ TrProp.state φ)) ∗ U.1 ∗
         Par.kids p (K.erase k) := by
   iintro HU Kp Kk HQ
   imod untilI_discharge_done hN $$ HU with HU
@@ -229,29 +226,26 @@ example (p : Parent) (K : OblIds)
   imod HU with ⟨U, Kp⟩
   imodintro
   iframe HP
-  iexists ⟨untilIDone (Expr := Expr) (State := State) k Q, HasRank.fits⟩
+  iexists ⟨untilIDone k Q, HasRank.fits⟩
   iframe U Kp
   iapply (IntoGuarAt.into_guar :
-    ⊢ untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ
-      (TrProp.canon (Expr := Expr) (State := State) P Uₜ TrProp.state φ))
+    ⊢ untilIDone k Q ⊨ₜ (TrProp.canon P Uₜ TrProp.state φ))
 
 /-- The inferred trace property of a done until is the finally of its right formula. -/
 example (Q : IProp GF) {r' : GF.I} [HasRank Q r'] (φ : State → ThreadPool Expr → Prop)
     [StateFact Q φ] :
-    TrProp.inferredAt (Expr := Expr) (State := State) r'
-      (untilIDone (Expr := Expr) (State := State) k Q) = ◇ₜ TrProp.state φ :=
+    TrProp.inferredAt r' (untilIDone k Q) = ◇ₜ TrProp.state φ :=
   rfl
 
 example (Q : IProp GF) {r' : GF.I} [HasRank Q r']
     (φ : State → ThreadPool Expr → Prop) [StateFact Q φ] :
-    ⊢@{IProp GF} untilIDone (Expr := Expr) (State := State) k Q ⊨ₜ ◇ₜ TrProp.state φ :=
+    ⊢@{IProp GF} untilIDone k Q ⊨ₜ ◇ₜ TrProp.state φ :=
   IntoGuarAt.into_guar
 
 /-- A higher-order specification quantifies over the content of a rank together with its
 guarantee (the guarantee of the content of an `alwaysI` must be valid, not a hypothesis). -/
 theorem example_higher_order (G : TrProp (EventCfg Expr State Event)) :
-    ⊢@{IProp GF} iprop(∃ P : IPropAt GF s, alwaysI (Expr := Expr) (State := State) N
-      iprop(P.1 ∗ ⌜⊢ P.1 ⊨ₜ G⌝)) ⊨ₜ □ₜ G := by
+    ⊢@{IProp GF} iprop(∃ P : IPropAt GF s, alwaysI N iprop(P.1 ∗ ⌜⊢ P.1 ⊨ₜ G⌝)) ⊨ₜ □ₜ G := by
   have hP : ∀ P : IPropAt GF s, ⊢ iprop(P.1 ∗ ⌜⊢ P.1 ⊨ₜ G⌝) ⊨ₜ G := fun P => by
     iapply guar_mono (P := iprop(∃ P' : IPropAt GF s, P'.1 ∗ ⌜⊢ P'.1 ⊨ₜ G⌝)) Rank.le_rfl $$ []
     · imodintro
@@ -276,8 +270,7 @@ example (P : IProp GF) [HasRank P s] (φ : State → ThreadPool Expr → Prop)
 example (φ : Prop) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [HasRank Q r']
     (G H : TrProp (EventCfg Expr State Event)) [∀ s, [RankLe r s] → GuarOfAt s P G]
     [∀ s, [RankLe r' s] → GuarOfAt s Q H] :
-    TrProp.canon (Expr := Expr) (State := State) iprop((⌜φ⌝ ∗ P) ∨ (⌜¬φ⌝ ∗ Q)) ⊆
-      (⌜φ⌝ₜ →ₜ G) :=
+    TrProp.canon iprop((⌜φ⌝ ∗ P) ∨ (⌜¬φ⌝ ∗ Q)) ⊆ (⌜φ⌝ₜ →ₜ G) :=
   TrProp.subset_trans (TrProp.canon_le GuarOfAt.guar_of) fun _ h hφ => by
     rcases h with ⟨-, hG⟩ | ⟨hnφ, -⟩
     · exact hG
