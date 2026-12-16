@@ -10,7 +10,7 @@ Modified by the Lantana-Lean Contributors; the module documentation describes th
 -/
 module
 
-public import Lantana.ProgramLogic.WeakestPre
+public import Lantana.ProgramLogic.WeakestPreRules
 
 /-! # Lifting lemmas
 

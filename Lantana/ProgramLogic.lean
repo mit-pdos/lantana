@@ -17,7 +17,9 @@ public import Lantana.ProgramLogic.OblWitness
 public import Lantana.ProgramLogic.OblForestRules
 public import Lantana.ProgramLogic.Notation
 public import Lantana.ProgramLogic.CallSpec
+public import Lantana.ProgramLogic.WeakestPreStep
 public import Lantana.ProgramLogic.WeakestPre
+public import Lantana.ProgramLogic.WeakestPreRules
 public import Lantana.ProgramLogic.Coind
 public import Lantana.ProgramLogic.Call
 public import Lantana.ProgramLogic.Closing
