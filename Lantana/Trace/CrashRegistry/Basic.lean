@@ -17,7 +17,7 @@ A group's `Readings` read its promises, its link and its dead state as trace pro
 and the dead state with their guarantees at the level `s` of its promises.  The records are `own`,
 `kids` and `members`, with the bookkeeping `Wf`; `promisePers` is what the registry keeps of a
 promise.  `alloc` and `register` start a group, `registry_acc` opens it, and `guarAt_content`
-is its guarantee.  The ranks are in `Lantana.Trace.Ranks.CrashRegistry.Basic`.  See
+is its guarantee.  The ranks are in `Lantana.Trace.Ranks.CrashRegistry`.  See
 `docs/crash-registry.md`, §1 to §5 and §10. -/
 
 @[expose] public noncomputable section
