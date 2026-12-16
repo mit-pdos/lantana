@@ -9,12 +9,12 @@ claim slots, over the node signature, the base and the masks of
 `Examples/ProgramLogic/Formula/World.lean`. One mask map reads the mask codes of both libraries,
 and one theory against the empty ambient call specification gives one knowledge to the keys of
 both; the installations are found by instance search, and rank inference sees through the decoder
-at what is known. A user writes 27 lines: for the claims 19, the slot type (3), the table of
-fragments and the claim signature (4), the slots `⟨slot, rfl⟩` (2), the table of judgments and the
-theory (4), the installations `⟨⟨rfl⟩⟩` (2) and the support instance by cases on the slot (4); for
-the level, which depends on the claim signature, 7, the ghost state, the algebras of the nodes, the
-level and the installations of the nodes; and the mask map. The other declarations are
-abbreviations. See `docs/two-foundations.md` §5. -/
+at what is known. A user writes 27 lines of code. 19 are the claims: the slot type (3), the table
+of fragments and the claim signature (4), the slots `⟨slot, rfl⟩` (2), the table of judgments and
+the theory (4), the installations `⟨⟨rfl⟩⟩` (2) and the support instance by cases on the slot (4).
+7 are the level, which depends on the claim signature: the ghost state, the algebras of the nodes,
+the level and the installations of the nodes. 1 is the mask map. The rest are abbreviations and
+tests. See `docs/two-foundations.md` §5. -/
 
 noncomputable section
 
@@ -108,6 +108,18 @@ abbrev known : Know := theory.known
 
 /-- The weakest precondition at what is known, against the empty ambient call specification. -/
 abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp masks ∅ E e Q
+
+/-- The dispatch law at a call claim, by `rfl`: the judgment of the calls. -/
+example (G : Know) (a : C) :
+    theory.valid G (Claim.inject a) =
+      (callsClaims level masks G).valid domain ∅ (fun z => G (Claim.inject z)) a :=
+  rfl
+
+/-- The dispatch law at a stored update, by `rfl`: the judgment of the stored updates. -/
+example (G : Know) (E₁ E₂ : Mask) (p : U Raw) :
+    theory.valid G (Claim.storedUpdate E₁ E₂ p) =
+      fupd domain (level.dec G) E₁.val E₂.val (level.eval G p) :=
+  rfl
 
 /-- Rank inference at what is known: a masked update of the level over a proposition of rank `0`
 has rank `Rank.succ 0`, through the decoder at what is known (`Theory.stratified_known`). -/
