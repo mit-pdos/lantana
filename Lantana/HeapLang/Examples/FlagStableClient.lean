@@ -8,11 +8,11 @@ public import Lantana.HeapLang.Examples.FlagClient
 
 /-! # A client of the stable flag: one thread sets it, another waits for it
 
-The client of `Lantana.HeapLang.Examples.FlagClient` over the stable flag (`FlagStable.spec`):
-its program, initial configuration and proofs. The until of the flag's token has the right
-formula `□ₜ (xLoc ↦ 1)`, so `flagClient_adequacy` exports the stable flag's `isFlagTr xLoc`, and
-once the flag is `1` it stays `1` (`flagClient_flag_stays`), which the guarantee of `Flag` does
-not give. The program is `FlagClient`'s, and so are its safety theorems. -/
+The client `Lantana.HeapLang.Examples.FlagClient` at the stable flag (`FlagStable.spec`): the
+program, the specifications, the resources and the proofs are `FlagClient`'s. The until of the
+stable flag's token has the right formula `□ₜ (xLoc ↦ 1)`, so `flagClient_adequacy` exports the
+stable flag's `isFlagTr xLoc`, and once the flag is `1` it stays `1` (`flagClient_flag_stays`),
+which the guarantee of `Flag` does not give. -/
 
 @[expose] public noncomputable section
 

@@ -12,27 +12,13 @@ public import Lantana.HeapLang.Examples.World
 
 The program `handoffMain` of the paper (§5.2): the main thread allocates a cell `b`, forks a
 receiver on it, creates a flag `x`, sends the task `set x` to the receiver and waits on the flag.
-
-The task `set x` is stored at the rank `taskRank` of `isFlag` (`2`) as the floor of its judgment:
-the floor is introduced (`imodintro`) from the flag's token, the obligation's node and the flag,
-all of rank `≤ 2`, and the judgment is `Flag.set_spec`, which opens the flag's invariants of
-ranks `0` and `1` (`isTask_set`).
-
-The layers: `set` runs at `0`, the task is below the handoff's layer `1`, the flag's obligation
-`k` is at `1` (in a container `g0` at `1`, from which `send` moves it into the receiver's
-inbox), and the main thread's commitments `kl` (to return `1`) and `kc` (to create a flag and a
-handoff) are at `2`, above the flag's layer for the `wait`.
-
-The measure is `20 + μ_init + μ_send + μ_wait` for `kl` and `kc`; the container gets
-`2 + (μ_init + μ_send)` and the inbox `1 + (1 + μ_receive)`.
-
-`HandoffClient.adequacy` is the end-to-end statement, from `lwp_adequacy_temporal` in the
-closed world `ExGF`;
-`HandoffClient.safety_adequacy` the safety statement, from `lwp_adequacy_safety`.
-
-The end-to-end corollaries depend only on the standard axioms (checked in
-`LantanaTest.HeapLang.Examples`).
--/
+The task, its specifications, the main thread's resources and their guarantee are stated over any
+flag (`FlagSpec`), so the client over the stable flag (`HandoffFlagStableClient`) reuses them.
+The task `set x` is stored at the rank `taskRank` above the flag's token, as the floor of its
+judgment, introduced from the flag's token, the obligation's node and the flag (`isTask_set`).
+The main thread commits to returning `1` and to creating a flag and a handoff, at a layer above
+the flag's for the `wait`. `gMain_of_isBehavior` is the end-to-end proof over any flag; at the
+flag of `Flag` it gives `adequacy`. See `docs/paper-correspondence.md`, §6. -/
 
 @[expose] public noncomputable section
 
@@ -69,11 +55,11 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx] {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
   (F : FlagSpec GF flagTr tokenTr)
 
-/-- The rank of the task `set x`: that of the flag `F`. -/
+/-- The rank of the task `set x`: that of `F.isFlag`. -/
 abbrev taskRank : GF.I := Rank.succ F.rank
 
 /-- The task `set x` at layer `0`, stored as the floor at `taskRank` of its judgment, which is
-`Flag.set_spec`: with the flag's token, the flag and its obligation `k` without children, a task
+`F.set_spec`: with the flag's token, the flag and its obligation `k` without children, a task
 below any layer `ℓ > 0` that discharges `k`. -/
 theorem isTask_set (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
     ⊢@{IProp GF} F.flagTk x k -∗ oblKids k ∅ -∗ F.isFlag x k ℓf -∗

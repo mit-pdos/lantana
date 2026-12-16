@@ -11,30 +11,15 @@ public import Lantana.HeapLang.Examples.Task
 
 /-! # A handoff cell
 
-`send b f a` puts a task `f a` into the cell `b`, and `receive b`
-waits for a task and runs it. A task is the stored task of `Lantana.HeapLang.Examples.Task` at
-the plain judgment: `Task.isTask rt Task.lwpFamily ℓ f a K`, the floor at the task rank `rt` of
-the judgment `Task.taskAt` that discharges `K`, with its fuel at a layer below `ℓ`.
-
-The receiver's thread owns an inbox obligation `g` (layer `0`, no children). The invariant
-`handoffInv` holds the cell's state and the current inbox (a ghost variable, half of it with the
-receiver): empty, or a task waiting in a container `c` below the inbox, or taken.
-
-* `send` creates the container `c` below the inbox (`Obl.new` under an obligation, with
-  `Par.le_obl`) at the task's layer `ℓt`, and moves the task's obligations `K` from their parent
-  into it (`Obl.move_obl_set`, paying one unit each at the layer `ℓ > ℓt`). Measure `20`.
-* `receive` is proved by coinduction over the inbox (`lwp_coind`): spinning on the empty cell is
-  paid by the inbox's fuel, and the inbox is renewed at every iteration (the old one is
-  discharged, a new one is created with fresh fuel, `Obl.new` below the thread), so each inbox
-  sees finitely many steps; with a task, the container moves up to the thread (`Obl.move_up`),
-  the inbox is discharged, and the task runs with the container's fuel (the floor eliminated by
-  `imod`, the judgment applied with `lwp_plain` and `lwp_wand`), after which the container is
-  discharged. Measure `10` (a task brings its own fuel). The handoff has rank `succ rt`.
-
-The guarantee `guar_isHandoff`: always, the cell holds `NONE` or a task (`handoffTr`, through
-`handoffInvTrSpec_handoffTr`); the location's value is trace-visible (an existential over `Val`),
-the inbox and the obligations are ghost.
--/
+`send b f a` puts a task `f a` into the cell `b`, and `receive b` waits for a task and runs it.
+A task is the stored task of `Lantana.HeapLang.Examples.Task` at the plain judgment,
+`Task.isTask rt Task.lwpFamily ℓ f a K`; the handoff `isHandoff rt` has the rank above `rt`.
+The receiver's thread owns an inbox obligation; the invariant `handoffInv` holds the cell and the
+current inbox: empty, a task waiting in a container below the inbox, or taken. `send` moves the
+task's obligations into a new container below the inbox. `receive` is proved by coinduction: it
+renews the inbox on every pass, so each inbox sees finitely many steps, and runs a task with the
+fuel of its container. The guarantee: always, the cell holds `NONE` or a task (`handoffTr`).
+See `docs/paper-correspondence.md`, §6. -/
 
 @[expose] public noncomputable section
 

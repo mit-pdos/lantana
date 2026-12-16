@@ -10,38 +10,16 @@ public import Lantana.HeapLang.Examples.World
 
 /-! # A client of the task queue: a reentrant task
 
-The client of §7.3 of the paper: the main thread creates a task queue (whose worker thread is
-forked) and a flag, picks a number `n`, and runs the task `decrReentrant ((q, x), n)`, which puts
-itself back into the queue `n` times (decrementing `n`) and then sets the flag; the main thread
-waits on the flag and returns its value `1`.
-
-## Layers, ranks and measures
-
-The task queue is at layer `ℓq = 2` (its tasks at layer `1 < ℓq`), the flag's obligation `k` at
-`ℓf = ℓq.succ.succ` (the layer `putTask` asks of the queued obligations) and the main thread's
-commitments at `ℓf.succ`, above the flag for the `wait`. The reentrancy is paid by the flag's
-obligation itself: it is allocated with fuel `ℵ` before `n` is chosen, lowered to `n` once it is
-known, and each re-enqueue pays one unit. The queue's tasks have the rank `taskRank` of `isFlag`
-(two): the resource of the task at `n` (`decrRes`) holds the flag.
-
-## The task
-
-`decrReentrant_putSpec`: the task at every argument is client code against any `J` that contains
-the queue's `putTask` (`TaskQueue.putSpec`), by coinduction (`lwp_cofix_indexed`; measure
-`100 + (μ_set + μ_put)`); the recursive `putTask` is a call of its triples
-(`TaskQueue.putSpec_call`), and the task at `n - 1` is stored as the floor of its judgment,
-introduced from the flag's resources (`decrRes`, rank `taskRank`). `decrReentrant_spec`, the
-direct call from the queue's handle, by closing (`TaskQueue.putSpec_close`). `main_spec`'s measure
-is `100 + μ_init + μ_flagInit + μ_decr + μ_wait`.
-
-## Adequacy
-
-In the closed world `ExGF`: `TaskQueueClient.adequacy` (the main thread returns `1`, a flag gets
-created that is `0` until it is `1` and then `1`, and a task queue gets created whose lock makes
-release progress), through `lwp_adequacy_temporal`; `TaskQueueClient.safety_adequacy` through
-`lwp_adequacy_safety`; and `TaskQueueClient.liveness_safety`. They depend only on the standard
-axioms (checked in `LantanaTest.HeapLang.ExamplesQueue`).
--/
+The client of §7.3 of the paper: the main thread creates a task queue and a flag, picks a number
+`n`, and runs the task `decrReentrant ((q, x), n)`, which puts itself back into the queue `n`
+times and then sets the flag; the main thread waits on the flag and returns `1`. The client is
+stated over any flag (`FlagSpec`), so the client over the stable flag
+(`TaskQueueFlagStableClient`) reuses it; the queue's tasks have the rank `taskRank` above the
+flag's token. The reentrancy is paid by the flag's obligation: it is created with fuel `ℵ` before
+`n` is chosen, lowered to `n` once it is known, and each re-enqueue pays one unit. The task at
+every argument is client code against the queue's `putTask`, by coinduction
+(`decrReentrant_putSpec`), the task at `n - 1` stored as the floor of its judgment.
+See `docs/paper-correspondence.md`, §6. -/
 
 @[expose] public noncomputable section
 
@@ -106,7 +84,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [FairChoices Idx] {flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)}
   (F : FlagSpec GF flagTr tokenTr)
 
-/-- The rank of the queue's tasks: that of the flag `F`. -/
+/-- The rank of the queue's tasks: that of `F.isFlag`. -/
 abbrev taskRank : GF.I := Rank.succ F.rank
 
 /-- The resource of the task at `n`: `n` units of fuel of the flag's obligation `k`, the flag's

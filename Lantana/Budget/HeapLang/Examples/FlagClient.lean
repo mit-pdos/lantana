@@ -10,9 +10,10 @@ public import Lantana.Budget.HeapLang.Examples.FlagSpec
 /-! # A client of the flag, with units
 
 The writer and the reader of `Lantana.HeapLang.Examples.FlagClient` against the specifications
-of `Flag.Budgeted`.  The writer has funds at the layer `0` and the reader at `2`; the flag's
-obligation is at `flagLayer` (`1`), which the reader waits for.  The obligations are created with
-their seeds (`Budget.seed`), so `clientRes` and `pre` name no measure.
+of `Flag.Budgeted`, stated for any flag that meets them (`FlagSpec.Budgeted`), so the client over
+the stable flag reuses them.  The writer has funds at the layer `0` and the reader at `2`; the
+flag's obligation is at `flagLayer` (`1`), which the reader waits for.  The obligations are
+created with their seeds (`Budget.seed`), so `clientRes` and `pre` name no measure.
 See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section

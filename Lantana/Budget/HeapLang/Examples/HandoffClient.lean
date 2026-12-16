@@ -10,13 +10,13 @@ public import Lantana.Budget.HeapLang.Examples.Handoff
 
 /-! # A client of the handoff, with units
 
-The main thread of `Lantana.HeapLang.Examples.HandoffClient` against `Flag.Budgeted` and
-`Handoff.Budgeted`.  The handoff is at a layer `ℓh`, the flag and its container at a layer `ℓf`
-above it, and the thread's funds at a layer `L` above the flag, so it waits for the flag.  The
-receiver's inbox and the flag's container have their own gas at the layer `0` while the thread
-carries them (`Budget.gas_part`), and the receiver and the task `set x` have funds there; the
-task is stored as the floor of its judgment at the rank `taskRank` of the plain file
-(`isTask_set`).
+The main thread of `Lantana.HeapLang.Examples.HandoffClient` against `Handoff.Budgeted` and the
+specifications of `Flag.Budgeted`, stated for any flag that meets them (`FlagSpec.Budgeted`).
+The handoff is at a layer `ℓh`, the flag and its container at a layer `ℓf` above it, and the
+thread's funds at a layer `L` above the flag, so it waits for the flag.  The receiver's inbox and
+the flag's container have their own gas at the layer `0` while the thread carries them
+(`Budget.gas_part`), and the receiver and the task `set x` have funds there; the task is stored
+as the floor of its judgment at the rank `taskRank` of the plain file (`isTask_set`).
 `mainRes` and `main_pre` name no measure.  See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section
@@ -43,7 +43,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   {F : FlagSpec GF flagTr tokenTr}
 
 /-- The task `set x` at layer `0`, stored as the floor at `taskRank` of its judgment, which is
-`Flag.Budgeted.set_spec`: with the flag's token, the flag and its obligation `k` without
+`B.set_spec`: with the flag's token, the flag and its obligation `k` without
 children, a task of the depth of `set` below any layer `ℓ > 0` that discharges `k`. -/
 theorem isTask_set (B : F.Budgeted) (x : Loc) (k : OblId) (ℓf ℓ : Layer) (h : 0 < ℓ) :
     ⊢@{IProp GF} F.flagTk x k -∗ oblKids k ∅ -∗ F.isFlag x k ℓf -∗
