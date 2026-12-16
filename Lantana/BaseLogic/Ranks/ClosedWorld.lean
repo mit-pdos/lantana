@@ -28,8 +28,8 @@ universe u v
 
 /-- The closed world signature of the cameras `G` whose labels over a carrier are those of the
 family `U`, which has a native label for every raw predicate: the registry of invariants over
-`U`. An `abbrev`, so that an instance at the cameras `G` is one at the world. -/
-abbrev WorldSig.withLabels (G : GSig.{u + 1}) (U : Type (u + 1) → Type (u + 1)) [NativeLabel U] :
+`U`. A `def`, so that the instances stated over a world signature are found at it. -/
+def WorldSig.withLabels (G : GSig.{u + 1}) (U : Type (u + 1) → Type (u + 1)) [NativeLabel U] :
     WorldSig.{u} where
   G := G
   F := Over U RegF
