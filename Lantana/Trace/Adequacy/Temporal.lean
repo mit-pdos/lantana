@@ -135,7 +135,7 @@ theorem lwp_adequacy_internal_at {h : List (HistEntry Expr State Event)} {n : Na
       (PROP := PROP)))
   have hr₂ : FairRunAt τf sched γ δ h n Ω₂ W₂ FW₂ :=
     ⟨hr.schedule, hr.counters, hr.assumptions, hLb₂, hFLb₂, hr.hist⟩
-  iapply record_elim_step Level.le_rfl hr₂ $$ [TF ST RD HI MI HR HB HT]
+  iapply record_elim_step (Std.le_refl _) hr₂ $$ [TF ST RD HI MI HR HB HT]
   unfold sysLwp sysOf
   dsimp only
   iframe TF ST RD HI MI HR HB
