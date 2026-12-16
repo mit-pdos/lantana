@@ -15,8 +15,7 @@ A group whose promises fit at the rank `s` is ranked (`Spec_gen.Ranked`): its la
 rank at most `s`, and its link and dead state have the least rank.  The records and the
 first-order part have the least rank, the persistent part of a promise, the live registry and
 the content the rank above `s` (`promisePers_hasRank`, `content_hasRank`), and the registry, its
-content stored natively, the rank above that (`registry_hasRank`); `guar_content` is the
-guarantee of the content at its rank. -/
+content stored natively, the rank above that (`registry_hasRank`). -/
 
 @[expose] public noncomputable section
 
@@ -118,12 +117,6 @@ instance content_hasRank (γ : Names) : HasRank (content S γ) (Rank.succ s) := 
 instance registry_hasRank (γ : Names) :
     HasRank (registry S γ) (Rank.succ (Rank.succ s)) := by
   unfold registry; infer_instance
-
-variable {S} {γ : Names}
-
-/-- The content of the registry guarantees its reading. -/
-theorem guar_content : ⊢ content S γ ⊨ₜ spec S :=
-  guarAt_content
 
 end Registry
 

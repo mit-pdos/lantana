@@ -49,7 +49,7 @@ variable {N : Namespace} {k : OblId} {q : Qp} {P Q : IProp GF} {r r' s : GF.I}
 instance guarOfAt_alwaysIGuar (G : TrProp (EventCfg Expr State Event)) [HasRank P r]
     [hr : RankLe (Rank.succ r) s] :
     GuarOfAt s (alwaysIGuar (Expr := Expr) (State := State) N P G) (□ₜ G) :=
-  ⟨guarAt_alwaysIGuar (Rank.succ_le_iff.mp hr.le)⟩
+  ⟨guarAt_alwaysIGuarAt (Rank.succ_le_iff.mp hr.le)⟩
 
 instance guarOfAt_alwaysIAs (V : IProp GF) [HasRank P r] [HasRank V r']
     [hr : RankLe (Rank.succ r) s] (G : TrProp (EventCfg Expr State Event)) [GuarOfAt r' V G] :
@@ -104,7 +104,7 @@ instance intoGuarAt_canon [HasRank P r] [hr : RankLe r s] :
 instance intoGuarAt_alwaysIGuar (G : TrProp (EventCfg Expr State Event)) [HasRank P r]
     [hr : RankLe (Rank.succ r) s] :
     IntoGuarAt s (alwaysIGuar (Expr := Expr) (State := State) N P G) (□ₜ G) :=
-  ⟨guarAt_alwaysIGuar (Rank.succ_le_iff.mp hr.le)⟩
+  ⟨guarAt_alwaysIGuarAt (Rank.succ_le_iff.mp hr.le)⟩
 
 instance intoGuarAt_alwaysIAs (V : IProp GF) (G : TrProp (EventCfg Expr State Event))
     [HasRank P r] [HasRank V r'] [hr : RankLe (Rank.succ r) s] [IntoGuarAt r' V G] :
@@ -157,18 +157,18 @@ variable {E : CoPset} {N N₁ N₂ : Namespace} {k : OblId} {s : GF.I}
 theorem example_iprop :
     ⊢@{IProp GF} iprop(∃ Ψ : IPropAt GF s, alwaysI (Expr := Expr) (State := State) N₁ Ψ.1 ∗
       finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1) ⊨ₜ (□ₜ ⌜True⌝ₜ ∧ₜ ◇ₜ ⌜True⌝ₜ) := by
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %Ψ
   iapply guar_sep Rank.le_rfl Rank.le_rfl $$ [] []
-  · iapply guar_alwaysI_valid (Rank.lt_succ s) guar_true
+  · iapply guarAt_alwaysI_valid (Rank.lt_succ s) guarAt_true
   · iapply (show ⊢ finallyI (Expr := Expr) (State := State) N₂ k 1 Ψ.1 ⊨ₜ ◇ₜ ⌜True⌝ₜ from
-      guar_finallyI_valid (Rank.lt_succ s) guar_true guar_true)
+      guarAt_finallyI_valid (Rank.lt_succ s) guarAt_true guarAt_true)
 
 /-- An invariant whose content changes over time, each content with a valid guarantee. -/
 theorem example_dynamic_inv (G : TrProp (EventCfg Expr State Event)) :
     ⊢@{IProp GF} alwaysI (Expr := Expr) (State := State) N
       iprop(∃ P : IPropAt GF s, P.1 ∗ ⌜⊢ P.1 ⊨ₜ G⌝) ⊨ₜ □ₜ G :=
-  guar_alwaysI_valid (Rank.lt_succ s) (guar_packed s G)
+  guarAt_alwaysI_valid (Rank.lt_succ s) (guar_packed s G)
 
 /-- The same guarantee as `example_iprop`, inferred. -/
 theorem example_iprop_inferred :
@@ -282,18 +282,18 @@ theorem example_higher_order (G : TrProp (EventCfg Expr State Event)) :
       ipureintro
       exact hG
     · iapply guar_packed
-  exact (forall_intro fun P => guar_alwaysI_valid (Rank.lt_succ s) (hP P)).trans
-    (guar_exists_ghost _)
+  exact (forall_intro fun P => guarAt_alwaysI_valid (Rank.lt_succ s) (hP P)).trans
+    (guarAt_exists_ghost _)
 
 /-- A temporal antecedent: the trace reading of "eventually `φ`" strengthens a guarantee, by
 weakening. -/
 theorem example_imp_guar (P : IProp GF) [HasRank P s] (φ : State → ThreadPool Expr → Prop)
     (G : TrProp (EventCfg Expr State Event)) :
     (P ⊨ₜ G) ⊢ P ⊨ₜ (◇ₜ TrProp.state φ →ₜ (◇ₜ TrProp.state φ ∧ₜ G)) :=
-  guar_weaken fun _ hG hA => ⟨hA, hG⟩
+  guarAt_weaken fun _ hG hA => ⟨hA, hG⟩
 
 /-- An implication exported on traces: the canonical property of a case split implies it
-(compare `guar_imp`). The guarantees of `P` and `Q` hold at every rank above their own. -/
+(compare `guarAt_imp`). The guarantees of `P` and `Q` hold at every rank above their own. -/
 theorem example_imp_cast (φ : Prop) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [HasRank Q r']
     (G H : TrProp (EventCfg Expr State Event)) [∀ s, [RankLe r s] → GuarOfAt s P G]
     [∀ s, [RankLe r' s] → GuarOfAt s Q H] :

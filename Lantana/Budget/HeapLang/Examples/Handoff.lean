@@ -116,13 +116,13 @@ theorem guar_isHandoff (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth) :
 theorem guar_exists_isHandoff :
     ⊢@{IProp GF} iprop(∃ (b : Loc) (γ : HandoffName) (ℓ : Layer) (d : Depth),
       isHandoff rt b γ ℓ d) ⊨ₜ (∃ₜ b : Loc, □ₜ handoffInvTrSpec b) := by
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %b
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %γ
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %ℓ
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %d
   iapply guar_isHandoff
 

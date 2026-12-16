@@ -105,12 +105,12 @@ example (N₀ : Namespace) (S : OblIds) (Q : OblId → IProp GF) {r' : GF.I}
 
 end Sets
 
-/-- info: 'Lantana.guar_alwaysI' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Lantana.guarAt_alwaysI' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms guar_alwaysI
+#print axioms guarAt_alwaysI
 
-/-- info: 'Lantana.guar_untilI' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Lantana.guarAt_untilI' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
-#print axioms guar_untilI
+#print axioms guarAt_untilI
 
 end LantanaTest.TemporalFormula

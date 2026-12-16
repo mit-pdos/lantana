@@ -145,7 +145,7 @@ theorem toy_start :
         (P.1 -∗ |={⊤}=>m wpPower 0) := by
   have hG : ⊢@{IProp GF} toyAlways ⊨ₜ □ₜ toySpec := by
     unfold toyAlways
-    exact guar_alwaysIGuar (Rank.lt_succ _)
+    exact guarAt_alwaysIGuarAt (Rank.lt_succ _)
   iintro Hp He
   imod alwaysIGuar_alloc (E := ⊤) (N := eventsN) (P := toyContent) (G := toySpec) $$ [] [He]
     with #Ht

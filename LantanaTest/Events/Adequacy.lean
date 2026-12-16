@@ -10,7 +10,7 @@ public import LantanaTest.Events.Run
 /-! # A language whose steps emit events: the property and the end-to-end theorem
 
 `gEvents`: always, the events so far are those the state determines. An `alwaysI` holding
-`True` guarantees it, by the rule `guar_stateEvents` (`guar_alwaysI_events`) or by the class
+`True` guarantees it, by the rule `guarAt_stateEvents` (`guar_alwaysI_events`) or by the class
 `StateEventsFact` and the inferred guarantee. `adequacy`: on every fairly scheduled behavior of
 the counter from the state `0`, at every position, the events so far are those the state of that
 position determines.
@@ -45,7 +45,7 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Nat GF
 /-- `True` guarantees the atom: the state interpretation alone determines the events so far. -/
 theorem guar_true_stateEvents :
     ⊢@{IProp GF} iprop(True) ⊨ₜ TrProp.stateEvents fun n es _ => es = eventsUpTo n :=
-  guar_stateEvents _ _ fun n es tp => by
+  guarAt_stateEvents _ _ fun n es tp => by
     rw [stateInterp_eq]
     iintro ⟨%h, -⟩
     ipureintro
@@ -53,7 +53,7 @@ theorem guar_true_stateEvents :
 
 /-- The always holding `True` guarantees the property. -/
 theorem guar_alwaysI_events : ⊢@{IProp GF} alwaysI eventsN iprop(True) ⊨ₜ gEvents :=
-  guar_alwaysI_valid (Rank.lt_succ _) guar_true_stateEvents
+  guarAt_alwaysI_valid (Rank.lt_succ _) guar_true_stateEvents
 
 /-- The state interpretation and `True` determine the events so far. -/
 instance stateEventsFact_true :

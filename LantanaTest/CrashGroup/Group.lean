@@ -184,7 +184,7 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [GroupGS GF]
 /-- A record that thread `i` has returned guarantees the goal of its tags. -/
 theorem guar_retRec (i : ThreadId) :
     ⊢@{IProp GF} retRec i ⊨ₜ TrProp.state (ReturnedOrDead i) :=
-  guar_state _ _ fun σ _ tp => by
+  guarAt_state _ _ fun σ _ tp => by
     iintro ⟨Hs, Hr⟩
     ihave %h := retRec_state σ tp i $$ Hs Hr
     ipureintro
@@ -193,7 +193,7 @@ theorem guar_retRec (i : ThreadId) :
 /-- The dead state guarantees the goal of every tag. -/
 theorem guar_deadRec (i : ThreadId) :
     ⊢@{IProp GF} deadRec ⊨ₜ TrProp.state (ReturnedOrDead i) :=
-  guar_state _ _ fun σ _ tp => by
+  guarAt_state _ _ fun σ _ tp => by
     iintro ⟨Hs, Hd⟩
     ihave %h := deadRec_state σ tp $$ Hs Hd
     ipureintro
@@ -206,7 +206,7 @@ def groupS : Spec Exp St Empty GF Tag Rank.zero where
   layer _ := 0
   labels c := c.1 ≤ Rank.zero
   link tags := iprop(linkOf 1 tags ∗ linkOf 2 tags)
-  guar_link tags := guar_state (fun _ tp => Linked tags tp) _ fun σ _ tp => by
+  guar_link tags := guarAt_state (fun _ tp => Linked tags tp) _ fun σ _ tp => by
     unfold linkOf
     iintro ⟨Hs, H₁, H₂⟩
     ihave %h₁ : ⌜tp[1]? = some .ret ∨ ∃ k, get? tags k = some (.done 1)⌝ $$ [Hs H₁]
@@ -228,7 +228,7 @@ def groupS : Spec Exp St Empty GF Tag Rank.zero where
     · exact h₁
     · exact h₂
   dead := deadRec
-  guar_dead := guar_state (fun σ _ => σ = false) _ fun σ _ tp => by
+  guar_dead := guarAt_state (fun σ _ => σ = false) _ fun σ _ tp => by
     iintro ⟨Hs, Hd⟩
     iapply deadRec_state σ tp $$ Hs Hd
 
@@ -256,7 +256,7 @@ theorem guar_retRec_goal {t : Tag} {i : ThreadId} (hi : t.thread = i) :
 /-- Every formula guarantees the left reading of every tag. -/
 theorem guar_groupS_left (t : Tag) (P : IProp GF) {r : GF.I} [HasRank P r] :
     ⊢ P ⊨ₜ (groupS (GF := GF)).left t :=
-  guar_true
+  guarAt_true
 
 /-! ## The membership -/
 

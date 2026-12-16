@@ -34,12 +34,12 @@ local notation "smallS " N:max s:max =>
 /-- Every formula guarantees the left reading of the small group's promises. -/
 theorem guar_smallSpec_left (N : Namespace) (s : GF.I) (b : Bool) (P : IProp GF) {r : GF.I}
     [HasRank P r] : ⊢ P ⊨ₜ (smallS N s).left b :=
-  guar_true
+  guarAt_true
 
 /-- Every formula guarantees the goal reading of the small group's promises. -/
 theorem guar_smallSpec_goal (N : Namespace) (s : GF.I) (b : Bool) (Q : IProp GF) {r : GF.I}
     [HasRank Q r] : ⊢ Q ⊨ₜ (smallS N s).goal b :=
-  guar_true
+  guarAt_true
 
 variable [CrashRegistryG GF Bool]
 

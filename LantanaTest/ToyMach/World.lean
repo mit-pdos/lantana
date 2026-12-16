@@ -93,7 +93,7 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
   imodintro
   iexists _, ⟨iprop(True), HasRank.fits⟩
   isplitr [Hwp]
-  · iapply guar_true
+  · iapply guarAt_true
   isplitr [Hwp]
   · itrivial
   iintro -

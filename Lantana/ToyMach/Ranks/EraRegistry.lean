@@ -128,14 +128,14 @@ def eraSpec (g : Nat) : CrashRegistry.Spec Expr State Event GF Promise Rank.zero
   link tags := iprop(secLink g tags ∗ devLink g tags)
   guar_link tags := by
     dsimp only [eraReadings]
-    refine guar_stateEvents _ _ fun σ es tp => ?_
+    refine guarAt_stateEvents _ _ fun σ es tp => ?_
     refine (and_intro ((sep_mono_right sep_elim_left).trans secLink_fact)
       ((sep_mono_right sep_elim_right).trans devLink_fact)).trans ?_
     exact pure_and.1
   dead := eraOver g
   guar_dead := by
     dsimp only [eraReadings]
-    exact guar_state _ _ fun _ _ _ => stateInterp_eraOver
+    exact guarAt_state _ _ fun _ _ _ => stateInterp_eraOver
 
 instance eraSpec_ranked (g : Nat) : (eraSpec (GF := GF) g).Ranked where
   labels_iff _ := .rfl
@@ -165,7 +165,7 @@ theorem eraSpec_dead (g : Nat) : (eraSpec (GF := GF) g).dead = eraOver g := rfl
 /-- Every formula guarantees the left reading of a promise of the era. -/
 theorem guar_eraSpec_left (g : Nat) (t : Promise) (P : IProp GF) {r : GF.I} [HasRank P r] :
     ⊢ P ⊨ₜ (eraSpec (GF := GF) g).left t :=
-  guar_true
+  guarAt_true
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 /-- The secondary's part of the link holds without a promise that is not the secondary's. -/
@@ -261,20 +261,20 @@ theorem guar_eraOver_goal (g : Nat) (t : Promise) :
     ⊢@{IProp GF} eraOver g ⊨ₜ (eraSpec (GF := GF) g).goal t := by
   cases t
   · change ⊢ eraOver g ⊨ₜ TrProp.state fun σ _ => FlagStored g σ ∨ g < σ.gen
-    refine guar_state _ _ fun σ es tp => ?_
+    refine guarAt_state _ _ fun σ es tp => ?_
     iintro H
     ihave %h := stateInterp_eraOver $$ H
     ipureintro
     exact .inr h
   · change ⊢ eraOver g ⊨ₜ TrProp.state fun (σ : State) tp => SecHalted g tp ∨ g < σ.gen
-    refine guar_state _ _ fun σ es tp => ?_
+    refine guarAt_state _ _ fun σ es tp => ?_
     iintro H
     ihave %h := stateInterp_eraOver $$ H
     ipureintro
     exact .inr h
   · rename_i m
     change ⊢ eraOver g ⊨ₜ TrProp.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
-    refine guar_stateEvents _ _ fun σ es tp => ?_
+    refine guarAt_stateEvents _ _ fun σ es tp => ?_
     iintro H
     ihave %h := stateInterp_eraOver $$ H
     ipureintro
@@ -284,7 +284,7 @@ theorem guar_eraOver_goal (g : Nat) (t : Promise) :
 theorem guar_hartHalted_secHalts (g : Nat) :
     ⊢@{IProp GF} hartHalted (3 * g + 2) g .secondary ⊨ₜ (eraSpec (GF := GF) g).goal .secHalts := by
   change ⊢ _ ⊨ₜ TrProp.state fun (σ : State) tp => SecHalted g tp ∨ g < σ.gen
-  refine guar_state _ _ fun σ es tp => ?_
+  refine guarAt_state _ _ fun σ es tp => ?_
   iintro ⟨Hs, #Hh⟩
   ihave %h := hartHalted_lookup $$ Hs Hh
   ipureintro
@@ -296,7 +296,7 @@ theorem guar_storesSnap_flagStored (g : Nat) (γs : EraNames) :
     ⊢@{IProp GF} iprop(eraName g γs ∗ storesSnap γs [0, 1]) ⊨ₜ
       (eraSpec (GF := GF) g).goal .flagStored := by
   change ⊢ _ ⊨ₜ TrProp.state fun σ _ => FlagStored g σ ∨ g < σ.gen
-  refine guar_state _ _ fun σ es tp => ?_
+  refine guarAt_state _ _ fun σ es tp => ?_
   rw [stateInterp_eq]
   iintro ⟨⟨-, Hm, -, -⟩, #Hn, #Hs⟩
   by_cases hl : σ.Live g
@@ -315,7 +315,7 @@ with the snapshot, or that the era is over. -/
 theorem guar_outSnap (g : Nat) (γs : EraNames) (bs : List Nat) :
     ⊢@{IProp GF} iprop(eraName g γs ∗ outSnap γs bs) ⊨ₜ
       TrProp.stateEvents fun σ es _ => (σ.Live g ∧ bs <+: openBytes es) ∨ g < σ.gen := by
-  refine guar_stateEvents _ _ fun σ es tp => ?_
+  refine guarAt_stateEvents _ _ fun σ es tp => ?_
   rw [stateInterp_eq]
   iintro ⟨⟨-, Hm, -, -⟩, #Hn, #Hs⟩
   by_cases hl : σ.Live g
@@ -333,7 +333,7 @@ theorem guar_outSnap_devPops {g m : Nat} {γs : EraNames} {bs : List Nat} (hm : 
     ⊢@{IProp GF} iprop(eraName g γs ∗ outSnap γs bs) ⊨ₜ
       (eraSpec (GF := GF) g).goal (.devPops m) := by
   change ⊢ _ ⊨ₜ TrProp.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
-  refine guar_stateEvents _ _ fun σ es tp => ?_
+  refine guarAt_stateEvents _ _ fun σ es tp => ?_
   rw [stateInterp_eq]
   iintro ⟨⟨-, Hm, -, -⟩, #Hn, #Hs⟩
   by_cases hl : σ.Live g
@@ -351,7 +351,7 @@ theorem guar_queueVar_devPops {g m : Nat} {γs : EraNames} :
     ⊢@{IProp GF} iprop(eraName g γs ∗ queueVar γs []) ⊨ₜ
       (eraSpec (GF := GF) g).goal (.devPops m) := by
   change ⊢ _ ⊨ₜ TrProp.stateEvents fun σ es _ => DevPopped g m σ es ∨ g < σ.gen
-  refine guar_stateEvents _ _ fun σ es tp => ?_
+  refine guarAt_stateEvents _ _ fun σ es tp => ?_
   rw [stateInterp_eq]
   iintro ⟨⟨-, Hm, -, -⟩, #Hn, Hq⟩
   by_cases hl : σ.Live g

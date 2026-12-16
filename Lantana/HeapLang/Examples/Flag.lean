@@ -155,17 +155,17 @@ theorem flagTrSpec_flagResponse (l : Loc) : flagTrSpec l ⊆ flagResponse l := b
 
 theorem isFlag_response (l : Loc) (k : OblId) (ℓ : Layer) :
     ⊢@{IProp GF} isFlag l k ℓ ⊨ₜ flagResponse l :=
-  (guar_isFlag l k ℓ).trans (guar_weaken (flagTrSpec_flagResponse l))
+  (guar_isFlag l k ℓ).trans (guarAt_weaken (flagTrSpec_flagResponse l))
 
 /-- A flag exists: its location is trace-visible, its obligation and layer are not. -/
 theorem guar_exists_isFlag :
     ⊢@{IProp GF} iprop(∃ (x : Loc) (k : OblId) (ℓ : Layer), isFlag x k ℓ) ⊨ₜ
       (∃ₜ x : Loc, flagTrSpec x) := by
-  iapply guar_exists
+  iapply guarAt_exists
   iintro %x
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %k
-  iapply guar_exists_ghost
+  iapply guarAt_exists_ghost
   iintro %ℓ
   iapply guar_isFlag
 

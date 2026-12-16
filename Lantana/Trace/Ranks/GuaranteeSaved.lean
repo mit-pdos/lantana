@@ -144,7 +144,7 @@ theorem guar_requestMap (N : Namespace) (s : GF.I) (γm : GName)
     ⊢ alwaysI (Expr := Expr) (State := State) N (requestMapInv s γm G) ⊨ₜ
       □ₜ (TrProp.exists fun m : RequestMap GName =>
         ⌜True⌝ₜ ∧ₜ ∀ₜ r, ∀ₜ γ, (⌜get? m r = some γ⌝ₜ →ₜ G r)) := by
-  refine guar_alwaysI_valid (Rank.lt_succ _) ?_
+  refine guarAt_alwaysI_valid (Rank.lt_succ _) ?_
   unfold requestMapInv
   exact IntoGuarAt.into_guar
 

@@ -494,14 +494,14 @@ end Canon
 /-! ## State facts -/
 
 /-- `StateFact P φ`: the state interpretation, after any events, and `P` determine the state
-predicate `φ` (the rule is `guar_stateFact`). -/
+predicate `φ` (the rule is `guarAt_stateFact`). -/
 class StateFact [StateInterp_gen Expr State Event PROP] (P : PROP)
     (φ : outParam (State → ThreadPool Expr → Prop)) : Prop where
   state_fact : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),
     stateInterp σ es tp ∗ P ⊢ ⌜φ σ tp⌝
 
 /-- `StateEventsFact P φ`: the state interpretation and `P` determine the predicate `φ` of the
-state, the events so far and the thread pool (the rule is `guar_stateEventsFact`). -/
+state, the events so far and the thread pool (the rule is `guarAt_stateEventsFact`). -/
 class StateEventsFact [StateInterp_gen Expr State Event PROP] (P : PROP)
     (φ : outParam (State → List Event → ThreadPool Expr → Prop)) : Prop where
   stateEvents_fact : ∀ (σ : State) (es : List Event) (tp : ThreadPool Expr),

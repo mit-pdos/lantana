@@ -1088,7 +1088,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
 /-- The lock's guarantee, weakened to its trace property. -/
 theorem isFairLock_starvationFree (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] : ⊢@{IProp GF} isFairLock tl γ R ⊨ₜ fairLockStarvationFree tl :=
-  (guar_isFairLock tl γ R).trans (guar_weaken (fairLock_starvationFree tl))
+  (guar_isFairLock tl γ R).trans (guarAt_weaken (fairLock_starvationFree tl))
 
 end CastGuarantee
 

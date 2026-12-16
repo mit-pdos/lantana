@@ -127,7 +127,7 @@ theorem init (a b : Nat) :
       ipureintro
       simp
   have hG : ⊢@{IProp GF} registry (groupS (GF := GF)) γ ⊨ₜ □ₜ groupReadings.spec :=
-    guar_alwaysIGuar (Rank.lt_succ _)
+    guarAt_alwaysIGuarAt (Rank.lt_succ _)
   imodintro
   iexists _, ⟨registry (groupS (GF := GF)) γ, HasRank.fits⟩
   isplitr
