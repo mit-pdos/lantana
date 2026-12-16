@@ -65,7 +65,7 @@ instance invGS : InvGS cbW := cbClaims.invGS .NotStuck ∅
 
 /-- **A call of the task of a cell is known** from the handle of the cell. -/
 theorem task_knownAt (N : Namespace) (c : Call) : handle lab N c ⊢ cbClaims.known s ∅ c :=
-  cbClaims.known_coind (fits_handle N) (fun _ hG hX c =>
+  lwp.Claims.knownAt_coind (fits_handle N) (fun _ (hG : cbClaims.Global _ _ _) hX c =>
     task_valid cbClaims.dec lab N _ (fun _ => hG.dec_label (Rank.le_refl _)) hX c) c
 
 /-- **The program runs** at the invariant state of the world. -/

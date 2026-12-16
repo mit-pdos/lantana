@@ -61,7 +61,7 @@ include hkeep hng in
 there. -/
 theorem tower_knownAt :
     Mask.invL N ((GF).label r n₀) ⊢ (loopWorld r ς loop hloop).known s ∅ () :=
-  lwp.WorldClaims.known_intro HasRank.fits fun G _ =>
+  lwp.Claims.knownAt_intro HasRank.fits fun G _ =>
     loop_valid _ _ (fun G => floor (Rank.succ r) iprop(□ G ()))
       ((loopWorld r ς loop hloop).dec_label · r n₀)
       (fun _ => floor_elim.trans intuitionistically_elim) ς loop hloop hkeep hng N G

@@ -74,7 +74,7 @@ instance invGS : InvGS fW := Formula.invGS level .NotStuck ∅
 /-- **A call of the task of a cell is known** from the handle of the cell. -/
 theorem task_knownAt (N : Namespace) (c : Call) :
     handle lab N c ⊢ Formula.known level s ∅ (key c) :=
-  Formula.known_coind_key level key (fun _ => by unfold handle; exact HasRank.fits)
+  lwp.Claims.knownAt_coind_map key (fun _ => by unfold handle; exact HasRank.fits)
     (fun G hG hX c =>
       (task_valid (fun _ => (Formula.worldClaims level).dec G) lab N (fun c => G (key c))
         (fun l => Formula.dec_code_of_global level hG (cellCode l)) hX c).trans

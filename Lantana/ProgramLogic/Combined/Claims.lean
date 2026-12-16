@@ -106,6 +106,8 @@ theorem fits_validAt : FitsAll b (A.validAt b s J G) := fun _ => fits_floor
 theorem fits_knownAt : FitsAll b (A.knownAt b s J) :=
   fits_known fun _ _ => fits_validAt
 
+instance knownAt_hasRank : HasRank (A.knownAt b s J c) b := ⟨fits_knownAt c⟩
+
 /-- A knowledge that the validity at a rank generates fits at it. -/
 theorem fits_generated_validAt (hG : Lattice.Generated (A.validAt b s J) G) : FitsAll b G :=
   fits_generated (fun _ _ => fits_validAt) hG
