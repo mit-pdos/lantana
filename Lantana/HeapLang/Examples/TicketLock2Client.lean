@@ -11,20 +11,16 @@ public import Lantana.HeapLang.Examples.World
 
 The main thread creates a ticket lock, acquires and releases it, and returns `42`. Besides
 termination, its adequacy theorem exports the starvation freedom of the lock
-(`TicketLock2.fairLock_starvationFree`), from the lock's guarantee (`TicketLock2.guar_isFairLock`)
-through a commitment obligation `kc`: the main thread commits to creating a fair lock
-(`finallyI lockN kc 1 (∃ tl γ, isFairLock tl γ True)`), which it keeps right after `init`.
+(`TicketLock2.fairLock_starvationFree`), from the lock's guarantee, through a commitment
+obligation `kc`: the main thread commits to creating a fair lock
+(`finallyI lockN kc 1 (∃ tl γ, isFairLock tl γ True)`), which it keeps right after `init`. The
+main thread's obligations are at the layer `aleph`, above the lock's waiting at `ω`; the measure
+is `100 + μ_init + μ_acquire + μ_release`. `ticketLockClient_adequacy` is the end-to-end
+statement in the closed world `ExGF`, `ticketLockClient_safety_adequacy` the safety statement,
+and `ticketLockClient_liveness_safety` both; thread ids are list positions and the initial heap
+is empty.
 
-The layers: the lock is at level `0`; the main thread's obligations `kr` (to return `42`) and `kc`
-are at the layer `aleph` (`0 + aleph`), above the lock's waiting at `ω`, as `acquire` requires (see
-`TicketLock2.aleph`). The measure is `100 + μ_init + μ_acquire + μ_release`; the unlock obligation
-returned by `acquire` gets `2 + μ_release` for the two steps before `release` and for `release`
-itself.
-
-`ticketLockClient_adequacy` is the end-to-end statement, from `lwp_adequacy_temporal` in the closed
-world `ExGF` (with `TicketLock2G ExGF` from its slots 40–42), `ticketLockClient_safety_adequacy` the
-safety statement, from `lwp_adequacy_safety`, and `ticketLockClient_liveness_safety` both. In the
-statements, thread ids are list positions, so the main thread is `0`, and the initial heap is empty.
+See `Lantana/HeapLang/Examples/TicketLock2IfaceClient.lean` for the client through an interface.
 -/
 
 @[expose] public noncomputable section
@@ -82,8 +78,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   icases (Obl.fuel_add_set _ _ _ _).mp $$ HF with ⟨HF, HFini⟩
   ihave HF := Obl.fuels_init _ _ _ $$ HF
   unfold main
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&TicketLock2.init) #()) HT
   iapply hinit 0 i {kr, kc} _ $$ [HT HG HFini]
   · iframe HT HG
@@ -110,9 +105,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
     $$ HFacq
   ihave HFrel := BigSepS.bigSepS_subseteq (Y := ({kr} : OblIds)) (fun z hz => by simp_all)
     $$ HFrel
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
   have hacq' := hacq (2 + μr) i {kr} tl γ (.own 1) 0 iprop(True)
   rw [Ordinals.Ordinal.zero_nadd] at hacq'
@@ -125,9 +118,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκu, Fκur⟩
   icases Obl.fuels_add 2 95 _ $$ HF with ⟨HF2, HF⟩
   ihave HF2 := Obl.fuels_insert {kr} κu 0 _ $$ Fκu HF2
-  lwp_step HT HG HF2
-  lwp_step HT HG HF2
-  lwp_expr_simp
+  lwp_pures
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   ihave HFrel := Obl.fuels_init _ _ _ $$ HFrel
   ihave HFrel := Obl.fuels_insert {kr} κu 0 _ $$ Fκur HFrel
@@ -148,10 +139,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   ihave HG := Th.carriers_congr hκ $$ HG
   ihave HK := Par.kids_congr hκ $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  lwp_step HT HG HF
-  lwp_step HT HG HF
-  lwp_expr_simp
+  lwp_pures
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd'.mpr
   imod threadExpr_terminate_finally i ⊤ v42 kr returnN (fun _ _ => CoPset.mem_full)
@@ -162,8 +150,7 @@ theorem main_spec : ∃ μ : Measure, ∀ (i : ThreadId) (kr kc : OblId),
   isplitr
   · ipureintro
     rfl
-  · unfold lwp.liftTerm
-    isplitl
+  · isplitl
     · iexact Hd
     · ipureintro
       trivial
@@ -235,11 +222,11 @@ theorem main_pre (i : ThreadId) :
     ipureintro
     exact hne
   iintro %w ⟨-, %hw, Hd⟩
-  unfold lwp.liftTerm
   icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  exact hw
+  isplitl [Hd]
+  · iexact Hd
+  · ipureintro
+    exact hw
 
 end Spec
 

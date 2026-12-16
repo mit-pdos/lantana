@@ -102,6 +102,31 @@ theorem ghost_var_split (γ : GName) (a : A) (q1 q2 : Qp) :
       (γ ↪VAR{.own q1} a) ∗ (γ ↪VAR{.own q2} a) := by
   iintro ⟨$, $⟩
 
+theorem ghost_var_halves (γ : GName) (a : A) :
+    (γ ↪VAR a) ⊢@{PROP} (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} a) := by
+  have h := ghost_var_split (PROP := PROP) γ a (1 : Qp).half (1 : Qp).half
+  rw [Qp.half_add_half] at h
+  iintro H
+  iapply h $$ H
+
+theorem ghost_var_combine_halves (γ : GName) (a b : A) :
+    (γ ↪VAR{.own (1 : Qp).half} a) ∗ (γ ↪VAR{.own (1 : Qp).half} b) ⊢@{PROP}
+      (γ ↪VAR a) ∗ ⌜a = b⌝ := by
+  iintro ⟨H1, H2⟩
+  ihave %h := ghost_var_agree γ a _ b _ $$ H1 H2
+  subst h
+  icombine H1 H2 as H
+  iframe H
+  ipureintro
+  rfl
+
+/-- No fraction of a ghost variable sits beside the whole of it. -/
+theorem ghost_var_full_false (γ : GName) (dq : DFrac) (a b : A) :
+    ⊢@{PROP} (γ ↪VAR{dq} a) -∗ (γ ↪VAR b) -∗ False := by
+  iintro H1 H2
+  ihave %⟨h, -⟩ := ghost_var_valid_2 γ a dq b _ $$ H1 H2
+  exact absurd (valid_op_own h) (by simp)
+
 theorem ghost_var_update (b : A) (γ : GName) (a : A) :
     ⊢@{PROP} (γ ↪VAR a) ==∗ γ ↪VAR b := by
   unfold ghost_var

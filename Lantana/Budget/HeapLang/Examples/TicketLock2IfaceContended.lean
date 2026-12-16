@@ -9,23 +9,17 @@ public import Lantana.HeapLang.Examples.TicketLock2IfaceContended
 
 /-! # A contended client of the ticket lock through the lock's specification, with units
 
-The program `main` of `Lantana.HeapLang.Examples.TicketLock2IfaceContended` (a worker forked to
-acquire and release the lock, then the main thread acquires and releases it and returns `42`),
-proved with the gas tactics against the specification `lockSpec` of
-`Lantana/Budget/HeapLang/Examples/TicketLock2Iface.lean` and closed.
+The program `main` of `Lantana.HeapLang.Examples.TicketLock2IfaceContended`, proved with the gas
+tactics against the specification `lockSpec` of the budgeted `TicketLock2Iface` and closed.
+`worker_specX`: the worker has no funds; it calls `acquire` with the empty bill and the empty
+unit (`Budget.fund_empty`), and the unit of fuel of its unlock obligation `κu` at the lock's level
+is the gas of the rest (`Budget.gas_adopt`). `main_specX`: the main thread against
+`lockSpec ∪ J`, with the funds of `TicketLock2Client.Budgeted.main_spec`; the fork is paid by the
+gas. `main_spec` closes it, and `main_pre` and the three adequacy theorems are as
+`TicketLock2Client.Budgeted`'s; the closed statements are those of `TicketLock2IfaceContended`.
 
-* `worker_specX`: the worker, against every `J` that contains `acquire` and `release`, has no
-  funds: it calls `acquire` with the empty bill and the empty unit (`Budget.fund_empty`), and
-  the unit of fuel of its unlock obligation `κu` at the lock's level is the gas of the rest at
-  the layer `0` (`Budget.gas_adopt`).
-* `main_specX`: the main thread against `lockSpec ∪ J`, with the funds of
-  `TicketLock2Client.Budgeted.main_spec`; the fork is paid by the gas (`gas_fuel`). It lends the
-  worker the handle and the level (`TicketLock2.lock_config_persist`), both persistent.
-* `main_spec`: closed (`lockSpec_implemented`, at `J = ∅`).
-* `main_pre`, `contendedClient_adequacy`, `contendedClient_safety_adequacy`,
-  `contendedClient_liveness_safety`: as `TicketLock2Client.Budgeted`'s, whose `mainDepth`,
-  `mainLayer`, `mainRes` and `guar_mainRes` they use. The closed statements are those of
-  `TicketLock2IfaceContended` (the examples at the end). -/
+See `docs/budget.md` for units and gas.
+-/
 
 @[expose] public noncomputable section
 
@@ -74,9 +68,7 @@ theorem worker_specX {J : lwp.CallSpec Exp Val GF} [acquireSpec.Sub J] [releaseS
     simp
   ihave HG := Th.carriers_congr hs $$ HG
   ihave HK := Par.kids_congr hs $$ HK
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   iapply lwp_mupd
   gas_unit HB
   iapply release_specX 0 j {κu} tl γ iprop(True) κu _ $$ [HT HK HG HB Kκu Htok]
@@ -91,7 +83,6 @@ theorem worker_specX {J : lwp.CallSpec Exp Val GF} [acquireSpec.Sub J] [releaseS
   imod Th.terminate ⊤ j $$ HA HK with #Hd
   imodintro
   iapply HΦ
-  unfold lwp.liftTerm
   isplitl
   · iexact Hd
   · ipureintro
@@ -111,8 +102,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   iintro %Φ !> ⟨HT, HA, HK, HG, HB, %hne, Hkr, Hkc, HFr, HFc⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold main
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&TicketLock2.init) #()) HT
   gas_unit HB : initDepth
   iapply init_specX L 1 i {kr, kc} _ $$ [HT HG HB]
@@ -136,9 +126,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   ihave HG := Th.carriers_congr hkc $$ HG
   ihave HK := Par.kids_congr hkc $$ HK
   ihave HGas := Budget.gas_subset _ _ (B := {kr}) (fun z hz => by simp_all) $$ HGas
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(fork(v(&TicketLock2.acquire) v(&tl); v(&TicketLock2.release) v(&tl))) HT
   gas_fuel HF1
   iapply lwp_fork (G := ({kr} : OblIds)) (R := ∅) ∅ iprop(True) _
@@ -160,10 +148,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   ihave HG := Th.carriers_congr hdiff $$ HG
   ihave HK := Par.kids_congr hdiff $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&TicketLock2.acquire) v(&tl)) HT
   gas_unit HB : acquireDepth
   iapply acquire_specX L i {kr} tl γ .discard 1 h iprop(True) _ $$ [HT HK HG HB]
@@ -172,9 +157,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
   lwp_expr_simp
   imod Budget.gas_part (L' := 0) (by layer_lt) κu $$ Fκu HGas with ⟨HGas, HGκ⟩
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(v(&TicketLock2.release) v(&tl)) HT
   gas_unit HB : releaseDepth at 0
   iapply release_specX 0 i (({kr} : OblIds).insert κu) tl γ iprop(True) κu _
@@ -190,10 +173,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   ihave HG := Th.carriers_congr hκ $$ HG
   ihave HK := Par.kids_congr hκ $$ HK
   ihave HT := (threadExpr_fill i [] _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   rw [show (hl(#42) : Exp) = .val v42 from rfl]
   iapply lwp_value_mupd_intro'
   imod threadExpr_terminate_finally i ⊤ v42 kr returnN (fun _ _ => CoPset.mem_full)
@@ -204,8 +184,7 @@ theorem main_specX {J : lwp.CallSpec Exp Val GF} (L : Layer) (h : 1 +ₕ ω ≤ 
   isplitr
   · ipureintro
     rfl
-  · unfold lwp.liftTerm
-    isplitl
+  · isplitl
     · iexact Hd
     · ipureintro
       trivial
@@ -279,11 +258,11 @@ theorem main_pre (i : ThreadId) :
     ipureintro
     exact hne
   iintro %r ⟨-, %hr, Hd⟩
-  unfold lwp.liftTerm
   icases Hd with ⟨Hd, -⟩
-  iframe Hd
-  ipureintro
-  exact hr
+  isplitl [Hd]
+  · iexact Hd
+  · ipureintro
+    exact hr
 
 end Spec
 

@@ -52,8 +52,7 @@ theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
   iintro %Φ !> ⟨HT, HG, HB⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold init
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(ref(#0)) HT
   gas_fuel HF1
   iapply lwp_alloc (G := G) (R := ∅) $$ [HT HG HF1]
@@ -69,8 +68,7 @@ theorem init_spec (L : Layer) (ℓ : Layer) (i : ThreadId) (G : OblIds)
     iapply stepPre_nil $$ HG HF1
   iintro %next ⟨HT, ⟨HG, -⟩, Hnext, -⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
+  gas_pures
   imod Obl.new_discharged ⊤ (tkLayer ℓ 0) with ⟨%κ, #Dκ, #Wκ⟩
   imod ghost_map_alloc_empty (K := Int) (V := OblId) (H := IntMap)
     with ⟨%γt, GMt⟩
@@ -169,12 +167,11 @@ theorem acquire_spin (L : Layer) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
         R -∗ Φ hl_val(#())) -∗
       lWP hl(v(&(spin curr my)) #()) @ i {{ Φ }} := by
   iintro #Hinv #Mtp #Wp #Mtu IH HGas Ma HT HG HΦ
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(!#curr) HT
   ihave Hacc := alwaysI_acc (E := ⊤) (N := invN) (P := lockInv γ.γt γ.γa γ.γc next curr R)
     (fun _ _ => CoPset.mem_full) $$ Hinv
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hi, Hclose⟩
   iunfold lockInv at Hi
   icases Hi with ⟨%n, %c, %tickets, %acks, Hnext, Hcurr, ⟨GMt, GMa⟩, %hdom, %hc, %hdomt, HMt,
@@ -230,10 +227,9 @@ theorem acquire_spin (L : Layer) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
         iexact Ma'
     imodintro
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    gas_step
+    gas_pures
     simp only [beq_self_eq_true]
-    gas_step
+    gas_pures
     iapply lwp_value'
     iapply HΦ $$ HT HG Hcurr2 HR
   · icases Wit.creds_singleton κp $$ HW with (Hcr | #Hd)
@@ -250,8 +246,7 @@ theorem acquire_spin (L : Layer) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
           simp at h
         · exact absurd ha (by omega)
         · exact absurd ha.1 (by omega)
-      · iunfold finallyI at Hu
-        iapply untilI_discharged_false $$ Hu Hd
+      · iapply finallyI_discharged_false $$ Hu Hd
     imod Hclose $$ [Hnext Hcurr GMt GMa HMt HMa Hlast] with -
     · iunfold lockInv
       iexists n, c, tickets, acks
@@ -260,10 +255,9 @@ theorem acquire_spin (L : Layer) (i : ThreadId) (C : List ECtxItem) (G : OblIds)
       exact ⟨hdom, hc, hdomt⟩
     imodintro
     ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-    lwp_expr_simp
-    gas_step
+    gas_pures
     rw [show (vInt c == vInt my) = false by simp [hmy]]
-    gas_step
+    gas_pures
     imod IH $$ Hcr with HP
     iapply HP $$ Ma HT HG HΦ
 
@@ -285,21 +279,12 @@ theorem acquire_spec (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
   icases Hfl with ⟨%next, %curr, %htl, #Hinv⟩
   subst htl
   unfold acquire
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(faa(#next, #1)) HT
   gas_fuel HF1
   ihave Hacc := alwaysI_acc (E := ⊤) (N := invN) (P := lockInv γ.γt γ.γa γ.γc next curr R)
     (fun _ _ => CoPset.mem_full) $$ Hinv
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hi, Hclose⟩
   iunfold lockInv at Hi
   icases Hi with ⟨%n, %c, %tickets, %acks, Hnext, Hcurr, ⟨GMt, GMa⟩, %hdom, %hc, %hdomt, HMt,
@@ -426,10 +411,7 @@ theorem acquire_spec (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
   icases (Obl.fuel_add κu _ _ _).mp $$ Fκu with ⟨Fκu, Fκs⟩
   imod Budget.gas_part (L' := ℓ) (lt_tkLayer ℓ (t := n + 1) (by omega)) κu $$ Fκs HGas
     with ⟨HGas, HGκ⟩
-  gas_step
-  gas_step
-  lwp_expr_simp
-  gas_step
+  gas_pures
   have hL : tkLayer ℓ (n + 1) ≤ L :=
     Ordinals.Ordinal.le_of_lt (Ordinals.Ordinal.lt_of_lt_of_le (tkLayer_lt_omega ℓ (n + 1)) h)
   imod Budget.unit_mono (d' := spinDepth) hL (by depth_le) $$ HS with HS
@@ -485,12 +467,7 @@ theorem release_spec (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
   obtain ⟨rfl, rfl⟩ : next = next' ∧ curr = curr' := by
     simpa only [Val.pair.injEq, Val.lit.injEq, BaseLit.loc.injEq] using htl'
   unfold release
-  gas_step
-  lwp_expr_simp
-  gas_step
-  gas_step
-  gas_step
-  lwp_expr_simp
+  gas_pures
   lwp_bind hl(!#curr) HT
   gas_fuel HF1
   iapply lwp_load (C := _ ++ C) (G := G) (R := ∅) $$ [HT HG HF1 Hcu]
@@ -498,13 +475,12 @@ theorem release_spec (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
     iapply stepPre_nil $$ HG HF1
   iintro ⟨HT, ⟨HG, -⟩, Hcu⟩
   ihave HT := (threadExpr_fill i C _ _).mpr $$ HT
-  lwp_expr_simp
-  gas_step
+  gas_pures
   lwp_bind hl(#curr ← v(&(vInt (u + 1)))) HT
   gas_fuel HF1
   ihave Hacc := alwaysI_acc (E := ⊤) (N := invN) (P := lockInv γ.γt γ.γa γ.γc next curr R)
     (fun _ _ => CoPset.mem_full) $$ Hinv
-  ihave Hacc := fupd_mupd (Expr := Exp) (State := State) _ _ _ $$ Hacc
+  ihave Hacc := fupd_mupd _ _ _ $$ Hacc
   imod Hacc with ⟨Hi, Hclose⟩
   iunfold lockInv at Hi
   icases Hi with ⟨%n, %c, %tickets, %acks, Hnext, Hcurr, ⟨GMt, GMa⟩, %hdom, %hc, %hdomt, HMt,
@@ -529,9 +505,7 @@ theorem release_spec (L : Layer) (i : ThreadId) (G : OblIds) (tl : Val)
     simp only [Option.some.injEq, Val.lit.injEq, BaseLit.int.injEq] at h
     exact absurd h.2 (by omega)
   ihave U : finallyI eventuallyN κu 1 iprop(curr ↦{half} some (vInt (c + 1)) ∗ R) $$ [Uu Uu2]
-  · iunfold finallyI at Uu Uu2
-    iunfold finallyI
-    iapply untilI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ Uu Uu2
+  · iapply finallyI_frac_add (q := 1) (Qp.half_add_half 1).symm $$ Uu Uu2
   imod finallyI_discharge (E := ⊤ \ ↑invN) (.thread i) G eventuallyN_subset hκu $$ HK Kκu U
     [Hcu HR] with ⟨⟨Hcu, HR⟩, HK, #Dκu⟩
   · iframe
