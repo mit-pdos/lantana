@@ -183,7 +183,7 @@ namespace RankLe
 
 instance zero_ordinal (b : Ordinal.{u}) : RankLe (0 : Ordinal.{u}) b := ⟨Ordinal.zero_le b⟩
 
-instance max_left_ordinal {a b c : Ordinal.{u}} [h₁ : RankLe a c] [h₂ : RankLe b c] :
+instance max_le_ordinal {a b c : Ordinal.{u}} [h₁ : RankLe a c] [h₂ : RankLe b c] :
     RankLe (Max.max a b) c :=
   ⟨Ordinal.max_le_iff.mpr ⟨h₁.le, h₂.le⟩⟩
 
@@ -286,10 +286,10 @@ theorem lt_of_le_of_lt (h₁ : a ≤ b) (h₂ : b < c) : a < c := Std.lt_of_le_o
 
 theorem succ_lt_succ_iff : succ a < succ b ↔ a < b := lt_succ_iff.trans succ_le_iff
 
-theorem max_of_lt (h : a < b) : max a b = b :=
+theorem max_eq_right_of_lt (h : a < b) : max a b = b :=
   Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (Std.not_le.2 h)
 
-theorem max_of_le (h : b ≤ a) : max a b = a := Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ h
+theorem max_eq_left (h : b ≤ a) : max a b = a := Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ h
 
 theorem le_max_left (a b : I) : a ≤ max a b := Std.left_le_max
 
@@ -302,9 +302,9 @@ theorem max_lt (ha : a < c) (hb : b < c) : max a b < c :=
 theorem max_succ_succ (a b : I) : max (succ a) (succ b) = succ (max a b) := by
   rcases Std.le_total (a := a) (b := b) with h | h
   · rcases lt_or_eq_of_le h with h | rfl
-    · rw [max_of_lt h, max_of_lt (succ_lt_succ_iff.mpr h)]
+    · rw [max_eq_right_of_lt h, max_eq_right_of_lt (succ_lt_succ_iff.mpr h)]
     · rw [Std.max_self, Std.max_self]
-  · rw [max_of_le h, max_of_le (succ_le_succ_iff.mpr h)]
+  · rw [max_eq_left h, max_eq_left (succ_le_succ_iff.mpr h)]
 
 end Rank
 
@@ -319,12 +319,12 @@ namespace RankEq
 /-- The maximum of two ranks in order is the greater one. -/
 instance max_of_rankLe_right {I : Type _} [NoStepIndex.Rank I] {a b : I} [h : RankLe a b] :
     RankEq (max a b) b :=
-  ⟨(Rank.lt_or_eq_of_le h.le).elim Rank.max_of_lt fun e => by rw [e, Std.max_self]⟩
+  ⟨(Rank.lt_or_eq_of_le h.le).elim Rank.max_eq_right_of_lt fun e => by rw [e, Std.max_self]⟩
 
 /-- The maximum of two ranks in order is the greater one. -/
 instance max_of_rankLe_left {I : Type _} [NoStepIndex.Rank I] {a b : I} [h : RankLe b a] :
     RankEq (max a b) a :=
-  ⟨Rank.max_of_le h.le⟩
+  ⟨Rank.max_eq_left h.le⟩
 
 /-- A maximum of successors is the successor of the maximum: a proposition of rank one beside an
 invariant has the invariant's rank. Below `RankEq.max_numeral`, which computes numerals. -/
