@@ -9,11 +9,11 @@ public import Lantana.BaseLogic.CoPset
 /-! # The fancy update
 
 In a logic with `LogicG PROP G Nm K` and the decoder `DecGS PROP K` of a development, the fancy
-update `|={E₁,E₂}=> P` (Iris-Lean's `FUpd`, `DecGS.fupd`) is `NoStepIndex.fupd` with world
-satisfaction over every name at the decoder, at the names of the masks (`Mask.names`). The laws
-carry Iris-Lean's names (Iris-Lean's need `BIFUpdate`, whose law `except0` fails without a
-later), with the proof-mode instances and the pure facts under updates; then soundness, from
-`SoundG PROP`, at a decoder chosen after a basic update and at the decoder of the development.
+update `|={E₁,E₂}=> P` (`DecGS.fupd`) is `NoStepIndex.fupd` with world satisfaction over every
+name at the decoder, at the names of the masks. Its laws carry Iris-Lean's names but are stated
+here, since Iris-Lean's need `BIFUpdate`, whose law `except0` fails without a later. The file
+also holds the proof-mode instances, the pure facts under updates, and soundness.
+See `docs/program-logic.md`, §2.2.
 -/
 
 @[expose] public noncomputable section
@@ -289,37 +289,32 @@ variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] [D : De
 
 /-! ## Pure facts under fancy updates -/
 
-/-- A pure fact proved by a fancy update from world satisfaction and the tokens of `E`. -/
 theorem fupd_pure_elim {φ : Prop} :
     (|={E}=> ⌜φ⌝) ∗ wsat NSet.univ D.dec ∗ Registry.ownE (Mask.names PROP E)
       ⊢@{PROP} ⌜φ⌝ :=
   NoStepIndex.fupd_pure_elim
 
-/-- The hypothetical run: a pure fact proved by a fancy update from `R` holds, and `R` is kept. -/
 theorem fupd_pure_keep {φ : Prop} : (R -∗ |={E}=> ⌜φ⌝) ∗ R ⊢ |={E}=> ⌜φ⌝ ∗ R :=
   NoStepIndex.fupd_pure_keep
 
-/-- A family of fancy updates of pure facts is a fancy update of their conjunction. -/
 theorem fupd_pure_forall {α : Sort _} {φ : α → Prop} :
     (∀ a, |={E}=> ⌜φ a⌝) ⊢@{PROP} |={E}=> ⌜∀ a, φ a⌝ :=
   NoStepIndex.fupd_pure_forall
 
-/-- The hypothetical runs of a family, from one resource `R`, which is kept. -/
 theorem fupd_pure_forall_keep {α : Sort _} {φ : α → Prop} :
     (∀ a, R -∗ |={E}=> ⌜φ a⌝) ∗ R ⊢ |={E}=> ⌜∀ a, φ a⌝ ∗ R :=
   NoStepIndex.fupd_pure_forall_keep
 
 end PureFacts
 
-/-! ## Soundness -/
+/-! ## Soundness
+
+The forms `_dec_late` choose the decoder after a basic update (`docs/adequacy.md`, §5.1). -/
 
 section Soundness
 
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K] [SoundG PROP]
 
-/-- Soundness with the decoder chosen late: a pure fact proved, from ownership of a valid ghost
-resource, under a basic update that gives a decoder and then a fancy update at it from the full
-mask to any mask, is true. -/
 theorem fupd_soundness_mask_dec_late {b : GRes G} (hb : ✓ b) {φ : Prop} {E : CoPset}
     (h : (GhostG.ownG b : PROP) ⊢
       |==> ∃ D : DecGS PROP K, letI := D; iprop(|={⊤,E}=> ⌜φ⌝)) : φ := by
@@ -330,8 +325,6 @@ theorem fupd_soundness_mask_dec_late {b : GRes G} (hb : ✓ b) {φ : Prop} {E : 
   exact exists_intro (Ψ := fun d => NoStepIndex.fupd NSet.univ d NSet.univ (Mask.names PROP E)
     iprop(⌜φ⌝)) D.dec
 
-/-- Soundness: a pure fact proved under a fancy update from the full mask, from ownership of a
-valid ghost resource, is true. -/
 theorem fupd_soundness [D : DecGS PROP K] {b : GRes G} (hb : ✓ b) {φ : Prop}
     (h : (GhostG.ownG b : PROP) ⊢ |={⊤}=> ⌜φ⌝) : φ := by
   refine fupd_soundness_mask_dec_late (E := ⊤) hb (h.trans ?_)
@@ -342,8 +335,6 @@ theorem fupd_soundness [D : DecGS PROP K] {b : GRes G} (hb : ✓ b) {φ : Prop}
 
 end Soundness
 
-/-- Soundness from nothing, with the decoder chosen late: a pure fact proved under a basic
-update that gives a decoder and then a fancy update at it from the full mask is true. -/
 theorem fupd_soundness_emp_dec_late (PROP : Type _) {G : GSig} {Nm K : Type _}
     [LogicG PROP G Nm K] [SoundG PROP] {φ : Prop}
     (h : ⊢@{PROP} |==> ∃ D : DecGS PROP K, letI := D; iprop(|={⊤}=> ⌜φ⌝)) : φ :=

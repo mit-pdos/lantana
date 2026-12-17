@@ -152,13 +152,11 @@ theorem pointsTo_ne {l₁ l₂ : L} {dq₂ : DFrac} {v₁ v₂ : V} :
   unfold pointsTo
   iapply ghost_map_elem_ne
 
-/-- Make a points-to read-only. -/
 theorem pointsTo_persist {l : L} {dq : DFrac} {v : V} :
     ⊢@{PROP} l ↦{dq} v ==∗ l ↦{.discard} v := by
   unfold pointsTo
   iapply ghost_map_elem_persist
 
-/-- Recover fractional ownership of a read-only points-to. -/
 theorem pointsTo_unpersist {l : L} {v : V} :
     ⊢@{PROP} l ↦{.discard} v ==∗ ∃ q, l ↦{.own q} v := by
   unfold pointsTo
@@ -318,7 +316,6 @@ instance instCombineSepGivesMetaMetaToken2 {A : Type _} [Pos.Countable A]
 
 section updateLemmas
 
-/-- The state interpretation transports along a pointwise equivalence of the value heap. -/
 theorem genHeapInterp_eqv {σ₁ σ₂ : H V} (h : σ₁ ≡ₘ σ₂) :
     genHeapInterp σ₁ ⊢@{PROP} genHeapInterp σ₂ := equiv_iff_eq.mp h ▸ .rfl
 
@@ -411,7 +408,6 @@ variable {L V : Type _} {H : Type _ → Type _} [Std.LawfulFiniteMap H L]
 
 open Std.PartialMap Std.FiniteMap
 
-/-- A generalized heap from its cameras and an initial heap, with the ghost names explicit. -/
 theorem genHeap_init_names [DecidableEq L] [genHeapPreS_gen L V G H] (σ : H V) :
     ⊢@{PROP} |==> ∃ γh γm : GName,
       genHeapInterp (GH := (⟨γh, γm⟩ : genHeapGS_gen L V G H)) σ ∗
@@ -437,7 +433,6 @@ theorem genHeap_init_names [DecidableEq L] [genHeapPreS_gen L V G H] (σ : H V) 
   iframe Hpts Htok
   iapply genHeapInterp_eqv (equiv_iff_eq.mpr LawfulPartialMap.union_empty_right) $$ Hinterp
 
-/-- A generalized heap from its cameras and an initial heap. -/
 theorem genHeap_init [DecidableEq L] [genHeapPreS_gen L V G H] (σ : H V) :
     ⊢@{PROP} |==> ∃ GH : genHeapGS_gen L V G H,
       genHeapInterp (GH := GH) σ ∗

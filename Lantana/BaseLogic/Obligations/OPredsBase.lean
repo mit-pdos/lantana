@@ -13,15 +13,12 @@ public import Lantana.Prelude.Qp
 
 /-! # The user-facing predicates on obligations and witnesses
 
-The part that does not involve the forest: the fuel encoding
-(`modelFuel ℓ μ := Measure.rep ℓ ((1 + ▽) * μ)`), the predicates `oblAssigned` (half of the
-ghost fraction; the other quarters are the children shares `oblShare`), `oblDischarged`,
-`oblFuel`, `oblInv` (an `OSat.oinv` at a quarter), `witCred`, `witLayer`, and the
-witness-induction package `witFuels` with `collectFuels`, with their pure and ghost rules (fuel
-arithmetic, invariant allocation and access, `witFuels_add/decr`). The forest-dependent
-predicates (`parKids`, `thDone`) are in `OPreds`, the model-update rules in `Rounds`.
-These are the implementations behind the sealed interface `Lantana.ProgramLogic.OblForest`.
-See `docs/model.md`, §3.
+The predicates that do not involve the forest, behind the sealed interface
+`Lantana.ProgramLogic.OblForest`, with their pure and ghost rules: the fuel encoding `modelFuel`,
+in which each unit of user fuel carries an extra `▽`; the assignment of an obligation, of which
+the user holds half and the children predicates the two other quarters; fuel, witnesses and
+invariants over obligations; and the witness-induction package `witFuels`. The predicates of the
+forest are in `OPreds`, the model-update rules in `Rounds`. See `docs/model.md`, §3.
 -/
 
 @[expose] public noncomputable section
@@ -53,7 +50,6 @@ theorem modelFuel_one (ℓ : Layer) : modelFuel ℓ 1 = 1 +ₕ Measure.rep ℓ �
   unfold modelFuel
   rw [Measure.rep_mul, Measure.rep_ofNat, jmul_one, Measure.rep_add, Measure.rep_ofNat]
 
-/-- One unit at a higher layer dominates any fuel at a lower layer. -/
 theorem modelFuel_le_extend {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ < ℓ₂) (μ : Measure) :
     modelFuel ℓ₁ μ ≤ modelFuel ℓ₂ 1 := by
   rw [modelFuel_one]
@@ -149,7 +145,6 @@ instance witFuels_empty_persistent [OWitGS_gen G] (k : OblId) (ℓ : Layer) (α 
     Persistent (witFuels (PROP := PROP) k ℓ α ∅) := by
   unfold witFuels; infer_instance
 
-/-- `oblAssigned k` is fractional. -/
 instance oblAssigned_fractional (k : OblId) : Fractional (oblAssigned (PROP := PROP) k) where
   fractional p q := by
     unfold oblAssigned
@@ -364,7 +359,6 @@ theorem witFuels_decr [OWitGS_gen G] (k : OblId) (ℓ : Layer) (α : Fuel)
   iexists μ'
   iexact Hβ
 
-/-- The ghost variant, with the existence of `k`, gives the user variant. -/
 theorem oblVariant_of_variant (k : OblId) (P R : PROP) :
     OSat.elem k ∗ OSat.variant k (Qp.half (Qp.half 1)) P R ⊢@{PROP} oblVariant k P R := by
   unfold oblVariant oblAssigned oblDischarged
@@ -377,7 +371,6 @@ theorem oblVariant_of_variant (k : OblId) (P R : PROP) :
     iframe Hd HR
     iexact He
 
-/-- The user variant gives the ghost variant. -/
 theorem variant_of_oblVariant (k : OblId) (P R : PROP) :
     oblVariant k P R ⊢@{PROP} OSat.variant k (Qp.half (Qp.half 1)) P R := by
   unfold oblVariant oblAssigned oblDischarged

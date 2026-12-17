@@ -180,7 +180,6 @@ theorem ghost_map_elem_ne (γ : GName) (k1 k2 : K) (dq : DFrac) (v1 v2 : V) :
   intro HContra
   exact absurd (DFrac.valid_own_op HContra) (by have : (1 : Qp).val = 1 := rfl; grind)
 
-/-- Make an element read-only. -/
 theorem ghost_map_elem_persist (γ : GName) (k : K) (dq : DFrac) (v : V) :
     ⊢@{PROP} (γ ↪◯MAP[k]{dq} v) ==∗ (γ ↪◯MAP[k]{.discard} v) := by
   unfold ghost_map_elem
@@ -188,7 +187,6 @@ theorem ghost_map_elem_persist (γ : GName) (k : K) (dq : DFrac) (v : V) :
   iapply iOwn_update $$ H
   exact update_frag_discard
 
-/-- Recover fractional ownership for a read-only element. -/
 theorem ghost_map_elem_unpersist (γ : GName) (k : K) (v : V) :
     ⊢@{PROP} (γ ↪◯MAP[k]{.discard} v) ==∗ ∃ q, (γ ↪◯MAP[k]{.own q} v) := by
   unfold ghost_map_elem

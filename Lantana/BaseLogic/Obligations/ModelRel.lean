@@ -9,20 +9,12 @@ public import Lantana.BaseLogic.Obligations.Witness
 /-! # Round relations of the obligation model
 
 A round of the model update may change several obligations at once (moving a subtree changes
-the owner of all its nodes), so rounds use pointwise relations: `Obligations.NoDischarge` (every
-obligation stays or makes progress; new ones may be added), `Obligations.StayOrStep` (also
-discharges), and `Witnesses.NoDischarge` / `Witnesses.StayOrStep` (witnesses do not increase).
-`Obligations.StayOrStep` implies the order `Obligations.le` seen by adequacy.
-
-The witness invariant `OWitInv η Ω W` relates every obligation to its witness: same status, and
-the bound of an assigned witness is at most `η` of the fuel.
-After any `Obligations.StayOrStep` round, witnesses that keep the invariants exist
-(`owitInv_exists_witnesses`).
-
-The inflationary function `η` is an explicit parameter of the generic definitions; the model
-uses `η := fairMeasureUb` (`OWitInvFair`, `OWitInvLbMonoFair`). No lemma of this file needs a
-property of `η`.
-See `docs/model.md`, §5.
+the owner of all its nodes), so rounds are pointwise relations, with or without discharges, on
+obligations and on witnesses; `Obligations.StayOrStep` implies the order `Obligations.le` seen by
+adequacy. The witness invariant `OWitInv η Ω W` relates every obligation to its witness, and
+after any round witnesses that keep the invariants exist (`owitInv_exists_witnesses`). The
+inflationary function `η` is a parameter that no lemma of the file constrains; the model takes
+`η := fairMeasureUb`. See `docs/model.md`, §5.
 -/
 
 @[expose] public section
@@ -122,7 +114,6 @@ theorem stayOrStep_trans {Ω₁ Ω₂ Ω₃ : Obligations} (h₁₂ : StayOrStep
       simp_all [Obligation.Step, Obligation.Progress, Obligation.Discharge]
     exact Ordinal.lt_trans h₂ h₁
 
-/-- The bridge to the order seen by adequacy. -/
 theorem StayOrStep.le {Ω₁ Ω₂ : Obligations} (h : StayOrStep Ω₁ Ω₂) : le Ω₁ Ω₂ := by
   refine ⟨fun k hk => ?_, fun k g₁ g₂ e₁ e₂ => ?_⟩
   · cases e₁ : get? Ω₁ k with
@@ -213,7 +204,6 @@ theorem owitRel_discharged_iff {g : Obligation} {w : Witness} (h : OWitRel η g 
     g = .discharged ↔ w = .discharged := by
   cases g <;> cases w <;> simp_all [OWitRel]
 
-/-- If no obligation was discharged, no witness was either. -/
 theorem Witnesses.noDischarge_of_stayOrStep {Ω₁ Ω₂ : Obligations} {W₁ W₂ : Witnesses}
     (hI₁ : OWitInv η Ω₁ W₁)
     (hΩ : Ω₁.NoDischarge Ω₂) (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η Ω₂ W₂) :
@@ -235,14 +225,12 @@ theorem Witnesses.noDischarge_of_stayOrStep {Ω₁ Ω₂ : Obligations} {W₁ W�
       · cases g₂ <;> simp_all [OWitRel]
       · cases g₁ <;> cases g₂ <;> simp_all [OWitRel, Obligation.Progress]
 
-/-- The case "obligations unchanged". -/
 theorem Witnesses.stayOrStep_same_mono {Ω : Obligations} {W₁ W₂ : Witnesses} (hI₁ : OWitInv η Ω W₁)
     (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η Ω W₂) : W₁.Mono W₂ :=
   Witnesses.NoDischarge.mono
     (Witnesses.noDischarge_of_stayOrStep hI₁ (Obligations.noDischarge_refl Ω) hW hI₂) fun k hk =>
     (hI₁.dom k).1 ((hI₂.dom k).2 hk)
 
-/-- The witnesses after a round that added an obligation `k` with witness `w`. -/
 theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     {g : Obligation} {w : Witness} (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.NoDischarge W₂)
     (hI₂ : OWitInv η (insert Ω₁ k g) W₂) (hw : ∀ w₂, get? W₂ k = some w₂ → w.NoDischargeLe w₂) :
@@ -266,7 +254,6 @@ theorem Witnesses.noDischarge_insert_mono {Ω₁ : Obligations} {W₁ W₂ : Wit
       rw [get?_insert_ne hxk] at h₂
       cases e₂ : get? W₂ x <;> simp_all
 
-/-- The witnesses after a round that discharged `k`. -/
 theorem Witnesses.stayOrStep_discharge_mono {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     (hI₁ : OWitInv η Ω₁ W₁) (hW : W₁.StayOrStep W₂) (hI₂ : OWitInv η (insert Ω₁ k .discharged) W₂) :
     Witnesses.Mono (insert W₁ k .discharged) W₂ := by
@@ -298,8 +285,7 @@ end OWit
 
 /-! ## Choice of witnesses
 
-`OWitInvLb γ Ω W`: the witness of every assigned obligation (fuel `a`, owner `i`) is at least
-`γ i a`. After a round `Obligations.StayOrStep Ω₁ Ω₂`, witnesses that keep the invariants exist. -/
+After a round `Obligations.StayOrStep Ω₁ Ω₂`, witnesses that keep the invariants exist. -/
 
 section WitnessChoice
 

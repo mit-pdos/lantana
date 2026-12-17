@@ -27,7 +27,6 @@ variable {PROP : Type _} {G : GSig} [GhostG PROP G] [OSatGS_gen G] [OForestGS_ge
 
 /-! ## Obligations: allocation and discharge -/
 
-/-- A discharged obligation is outside the forest. -/
 theorem oforest_alloc_discharged {Ω : Obligations} {tc : Nat} {k : OblId} (hk : get? Ω k = none) :
     oforest Ω tc crashed ⊢@{PROP} oforest (insert Ω k .discharged) tc crashed := by
   unfold oforest

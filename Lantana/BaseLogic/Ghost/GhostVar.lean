@@ -120,7 +120,6 @@ theorem ghost_var_combine_halves (γ : GName) (a b : A) :
   ipureintro
   rfl
 
-/-- No fraction of a ghost variable sits beside the whole of it. -/
 theorem ghost_var_full_false (γ : GName) (dq : DFrac) (a b : A) :
     ⊢@{PROP} (γ ↪VAR{dq} a) -∗ (γ ↪VAR b) -∗ False := by
   iintro H1 H2

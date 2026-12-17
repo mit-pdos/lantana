@@ -8,13 +8,10 @@ public import Lantana.BaseLogic.Obligations.Obligation
 
 /-! # Witnesses
 
-A witness of an obligation is assigned (with a bound) or discharged. As for obligations: the
-steps of a witness and the conditional relations on witness maps, plus `Witnesses.Mono`, the
-relation "witnesses do not increase" in which the witness invariant is monotone.
-
-The conditional relations are the generic `CondRel` of `Lantana.Prelude.NatMap`; its lemmas
-(`condRel_dom`, `condRel_split_cond`, `condRel_congr_lookup`, `condRel_congr`) serve both
-obligations and witnesses.
+A witness of an obligation is assigned, with a bound, or discharged. As for obligations, the file
+defines the steps of a witness and the conditional relations on witness maps, which are the
+generic `CondRel` of `Lantana.Prelude.NatMap`, and `Witnesses.Mono`, the relation "witnesses do
+not increase" in which the witness invariant is monotone. See `docs/model.md`, §8.
 -/
 
 @[expose] public section
@@ -151,7 +148,6 @@ theorem condProgress_dom {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses
     (h : CondProgress C W₁ W₂) (k : OblId) : (get? W₁ k).isSome ↔ (get? W₂ k).isSome :=
   condRel_dom h.1 k
 
-/-- Progress does not increase the witnesses. -/
 theorem condProgress_mono {C : OblId → Witness → Prop} {W₁ W₂ : Witnesses}
     (h : CondProgress C W₁ W₂) : Mono W₁ W₂ := by
   refine MapForall2.intro fun k => ?_

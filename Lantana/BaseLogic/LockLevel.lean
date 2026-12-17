@@ -53,25 +53,21 @@ instance lockLevel_discard_persistent (γ : GName) (ℓ : Layer) :
     Persistent (lockLevel (PROP := PROP) γ .discard ℓ) := by
   unfold lockLevel; infer_instance
 
-/-- A new level. -/
 theorem lockLevel_alloc (ℓ : Layer) : ⊢@{PROP} |==> ∃ γ : GName, lockLevel γ (.own 1) ℓ := by
   unfold lockLevel
   exact iOwn_alloc (A := LockLevelR) _ auth_valid
 
-/-- The authority knows its level. -/
 theorem lockLevelLb_of_lockLevel (γ : GName) (dq : DFrac) (ℓ : Layer) :
     lockLevel (PROP := PROP) γ dq ℓ ⊢ lockLevelLb γ ℓ := by
   unfold lockLevel lockLevelLb
   exact iOwn_mono (inc dq ℓ)
 
-/-- The authority knows its level, and keeps it. -/
 theorem lockLevel_get_lockLevelLb (γ : GName) (dq : DFrac) (ℓ : Layer) :
     lockLevel (PROP := PROP) γ dq ℓ ⊢ lockLevel γ dq ℓ ∗ lockLevelLb γ ℓ := by
   unfold lockLevel lockLevelLb
   conv => lhs; rw [auth_know_op]
   exact iOwn_op.mp
 
-/-- What is known is below the level. -/
 theorem lockLevel_lockLevelLb_valid (γ : GName) (dq : DFrac) (ℓ ℓ' : Layer) :
     lockLevel (PROP := PROP) γ dq ℓ ⊢ lockLevelLb γ ℓ' -∗ lockLevel γ dq ℓ ∗ ⌜ℓ' ≤ ℓ⌝ := by
   unfold lockLevel lockLevelLb
@@ -87,13 +83,11 @@ theorem lockLevel_lockLevelLb_valid (γ : GName) (dq : DFrac) (ℓ ℓ' : Layer)
   ipureintro
   exact (both_dfrac_valid.mp h).2
 
-/-- The level grows. -/
 theorem lockLevel_update (γ : GName) {ℓ₁ ℓ₂ : Layer} (h : ℓ₁ ≤ ℓ₂) :
     lockLevel (PROP := PROP) γ (.own 1) ℓ₁ ⊢ |==> lockLevel γ (.own 1) ℓ₂ := by
   unfold lockLevel
   exact iOwn_update (update h)
 
-/-- The authority becomes read-only. -/
 theorem lockLevel_persist (γ : GName) (dq : DFrac) (ℓ : Layer) :
     lockLevel (PROP := PROP) γ dq ℓ ⊢ |==> lockLevel γ .discard ℓ := by
   unfold lockLevel

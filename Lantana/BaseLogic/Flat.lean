@@ -11,10 +11,9 @@ public import NoStepIndex.Model.Inv.Flat
 
 `NoStepIndex.Flat.FlatProp (GRes G) K`, the propositions of a flat world (a ghost resource of
 the cameras `G` and one registry of invariants with labels `K`), is a model of the logic:
-ownership of the ghost state is ownership of the base (`Flat.instGhostG`), a name `i` of the
-registry has the local name `Pos.ofNat i` and admits every label (`Flat.instLogicG`), and masked
-updates are sound at a decoder chosen after a basic update (`Flat.instSoundG`). It has no
-rank. -/
+ownership of the ghost state is ownership of the base, a name `i` of the registry has the local
+name `Pos.ofNat i` and admits every label, and masked updates are sound at a decoder chosen after
+a basic update. It has no rank. See `docs/two-foundations.md`, §3. -/
 
 @[expose] public noncomputable section
 
@@ -27,7 +26,6 @@ namespace Flat
 
 variable {G : GSig.{u}} {K : Type v}
 
-/-- A non-deterministic update of the base is a basic update of its ownership. -/
 theorem ownB_updateP {b : GRes G} {P : GRes G → Prop} (h : b ~~>: P) :
     (ownB b : FlatProp (GRes G) K) ⊢ |==> ∃ b', ⌜P b'⌝ ∗ ownB b' :=
   (ownOf_updV (UpdateP.discrete_total.mp h)).trans

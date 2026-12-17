@@ -9,11 +9,9 @@ public import Lantana.BaseLogic.Obligations.OPreds
 /-! # The forest operations as model updates
 
 The model updates behind the rules of `Lantana.ProgramLogic.OblForest`, each a round of the
-model update on the forest (`mupd_model_round`, `mupd_ghost_round`): creation, moves and
-discharge of obligations, checks of witnesses, the rank of a forest (`kids_rank_mupd`), the
-allocation of a fairness witness (`fair_alloc_mupd`), and the two rounds of a physical step
-(`mprog_step_bill`, `mprog_step_crashed`, `mphys_step_kids`).
-See `docs/model.md`, §2, §5 and §6. -/
+model update on the forest: creation, moves and discharge of obligations, checks of witnesses,
+the rank of a forest, the allocation of a fairness witness, and the two rounds of a physical
+step. See `docs/model.md`, §2, §5 and §6. -/
 
 @[expose] public noncomputable section
 
@@ -32,8 +30,6 @@ section Helpers
 
 variable {Idx : Type} [ModelGS_gen Idx G]
 
-/-- With a layer of `r`, the witness credits or the discharge of `r` give `witCred r a` or
-`oblDischarged r`. -/
 private theorem witLayer_cred_or (r : OblId) (a : Fuel) :
     (∃ ℓ, witLayer (PROP := PROP) r ℓ) ∗ (OWit.cred r a ∨ OSat.discharged r) ⊢
       witCred r a ∨ oblDischarged r := by
@@ -54,7 +50,6 @@ private theorem bigSepS_witLayer_cred_or (R : OblIds) (a : Fuel) :
       [∗set] r ∈ R, witCred r a ∨ oblDischarged r :=
   BigSepS.bigSepS_sep.mpr.trans (BigSepS.bigSepS_mono_of_forall fun r => witLayer_cred_or r a)
 
-/-- The forked threads, not crashed, get their nodes. -/
 private theorem forked_pieces {tc₁ m : Nat} {crashed : ThreadId → Prop}
     (hcr : ∀ j, tc₁ ≤ j → ¬crashed j) :
     ([∗list] j ∈ List.range' tc₁ m,
@@ -129,7 +124,6 @@ section Operations
 
 variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx G]
 
-/-- A running thread without children terminates. -/
 theorem thread_terminate_mupd (n : Nat) (i : ThreadId) :
     thActive (PROP := PROP) i ⊢ parKids (.thread i) ∅ -∗ mupd n (thDone i) := by
   unfold thActive parKids thDone
@@ -140,8 +134,6 @@ theorem thread_terminate_mupd (n : Nat) (i : ThreadId) :
   imodintro
   iframe Hs Hf Hd
 
-/-- The witness bound of a new obligation keeps the witnesses chosen by the environment below the
-old ones. -/
 private theorem witnesses_mono_new {Ω₁ : Obligations} {W₁ W₂ : Witnesses} {k : OblId}
     {g : Obligation} (hI₁ : OWitInvFair Ω₁ W₁) (hW : W₁.NoDischarge W₂)
     (hI₂ : OWitInvFair (insert Ω₁ k g) W₂) :
@@ -249,7 +241,6 @@ theorem obl_new_mupd (n : Nat) (p : Parent) (K B : OblIds) (ℓ : Layer) (μ : M
     rw [hrep]
     iexact Hβ
 
-/-- A new discharged obligation, outside the forest. -/
 theorem obl_new_discharged_mupd (n : Nat) (ℓ : Layer) :
     ⊢@{PROP} mupd n iprop(∃ k : OblId, oblDischarged k ∗ witLayer k ℓ) := by
   iapply mupd_noDischarge_step
@@ -366,7 +357,6 @@ theorem obl_move_up_mupd (n : Nat) (p : Parent) (K B : OblIds) (k : OblId) (Kk :
 
 /-! ### Bills -/
 
-/-- The bill of thread `i` contains its children. -/
 theorem bill_kids_subset_mupd (n : Nat) (i : ThreadId) (B K : OblIds) :
     OForest.bill (PROP := PROP) i B ⊢ parKids (.thread i) K -∗
       mupd n iprop(⌜K ⊆ B⌝ ∗ OForest.bill i B ∗ parKids (.thread i) K) := by
@@ -380,7 +370,6 @@ theorem bill_kids_subset_mupd (n : Nat) (i : ThreadId) (B K : OblIds) :
   ipureintro
   exact h
 
-/-- The bill of thread `i` becomes its children. -/
 theorem bill_resync_mupd (n : Nat) (i : ThreadId) (B K : OblIds) :
     OForest.bill (PROP := PROP) i B ⊢ parKids (.thread i) K -∗
       mupd n iprop(OForest.bill i K ∗ parKids (.thread i) K) := by
@@ -392,7 +381,6 @@ theorem bill_resync_mupd (n : Nat) (i : ThreadId) (B K : OblIds) :
   imodintro
   iframe Hos Hf Hb Hx Hk Hs
 
-/-- A discharged obligation leaves the bill of thread `i`. -/
 theorem bill_erase_discharged_mupd (n : Nat) (i : ThreadId) (B : OblIds) (k : OblId) :
     OForest.bill (PROP := PROP) i B ⊢ oblDischarged k -∗
       mupd n iprop(OForest.bill i (B.erase k)) := by
@@ -412,7 +400,6 @@ theorem bill_erase_discharged_mupd (n : Nat) (i : ThreadId) (B : OblIds) (k : Ob
 
 /-! ### Witness checks -/
 
-/-- The witnesses of `R` get zero credits or are discharged. -/
 theorem obl_check_witnesses_mupd (n : Nat) (R : OblIds) :
     ([∗set] r ∈ R, ∃ ℓ, witLayer (PROP := PROP) r ℓ) ⊢
       mupd n iprop([∗set] r ∈ R, witCred r 0 ∨ oblDischarged r) := by
@@ -450,7 +437,6 @@ theorem obl_check_witnesses_mupd (n : Nat) (R : OblIds) :
   · iexact HR
   · iexact Hc
 
-/-- `obl_check_witnesses_mupd` for one witness. -/
 theorem obl_check_witness_mupd (n : Nat) (r : OblId) (ℓ : Layer) :
     witLayer (PROP := PROP) r ℓ ⊢ mupd n iprop(witCred r 0 ∨ oblDischarged r) := by
   have h₁ : ([∗set] x ∈ ({r} : OblIds), witCred (PROP := PROP) x 0 ∨ oblDischarged x) ⊢
@@ -530,7 +516,6 @@ theorem kids_rank_mupd (n : Nat) (S : OblIds) (kids : OblId → OblIds) :
 
 /-! ### Fairness witnesses -/
 
-/-- A new fairness witness of `f`, allocated after at least `e'` grants. -/
 theorem fair_alloc_mupd (n : Nat) (f : Idx) (e' : Nat) :
     OFair.granted (PROP := PROP) f e' ⊢ mupd n iprop(∃ k e, ⌜e' ≤ e⌝ ∗ OFair.wit k f e) := by
   iintro #Hg
@@ -583,7 +568,8 @@ variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx G]
 
 /-- A step of thread `i` at the moves `mv`, paid by one unit of fuel of each obligation of its
 bill and by the counts `c` of the assumptions it grants: each witness of `R` gets one credit or is
-discharged, the granted counts go up by one, and each fairness witness of `Rf` gets its outcome. -/
+discharged, the granted counts go up by one, and each fairness witness presented gets its
+outcome. -/
 theorem mprog_step_bill (n tc : Nat) (crashed : ThreadId → Prop) (mv : Idx → CounterMove)
     (i : ThreadId) (B R : OblIds) (Rf : FairWitIds) (c : FunMap Idx Nat) (P : PROP)
     (hc : GrantsOnly (fun f => (c f).isSome) mv) :

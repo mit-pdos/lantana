@@ -11,9 +11,8 @@ public import Lantana.BaseLogic.Obligations.OSat
 
 The ghost state of the forest (`OForestGS_gen`): three ghost maps, of the children of every
 parent, of the status of every thread and of the bill of every thread. Their predicates are the
-children `OForest.kids p K`, the running status `OForest.exec i q`, the terminated status
-`OForest.done i` and the bill `OForest.bill i B`, with their authoritative forms and their
-updates. See `docs/model.md`, §2. -/
+children of a parent, the running and the terminated status of a thread and the bill of a
+thread, with their authoritative forms and their updates. See `docs/model.md`, §2. -/
 
 @[expose] public noncomputable section
 
@@ -186,7 +185,6 @@ theorem statusAuth_insert {T : ThreadMap ThreadStatus} {i : ThreadId} (hi : get?
   iintro Ha
   iapply ghost_map_insert i ThreadStatus.running hi $$ Ha
 
-/-- Termination: the whole running status becomes the terminated status. -/
 theorem exec_to_done (T : ThreadMap ThreadStatus) (i : ThreadId) :
     statusAuth T ∗ exec i 1 ⊢@{PROP} |==> (statusAuth (insert T i .done) ∗ done i) := by
   unfold statusAuth exec done

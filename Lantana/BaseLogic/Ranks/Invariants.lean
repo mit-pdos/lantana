@@ -20,13 +20,10 @@ public import NoStepIndex.Model.InvTower.Invariants
 /-! # The ranks of invariants
 
 A body `P` of rank `r` (`HasRank P r`) is stored under the native label of its own
-representative (`Stored.native`), so `inv N P` needs no other premise. That handle is the
-tower's `invP` at the local names of `↑N` (`inv_eq_invP`): it has rank `Rank.succ r`, its floor
-at `r` is `False` (`floor_inv`) and it does not fit at `r` (`not_fits_inv`). Cancelable
-invariants and the invariant heap take their ranks from it; their tokens and points-to
-assertions have the least rank. The section on the invariant heap, adapted from Iris-Lean,
-holds only the ranks of the assertions of `Lantana.BaseLogic.InvHeap`.
-See `docs/program-logic.md`, §2.2. -/
+representative, so `inv N P` needs no other premise. The handle has rank `Rank.succ r`, and no
+invariant holds itself: the handle does not fit at `r` (`not_fits_inv`), and its floor at `r` is
+`False` (`floor_inv`). Cancelable invariants and the invariant heap take their ranks from it;
+their tokens and points-to assertions have the least rank. See `docs/program-logic.md`, §2.2. -/
 
 @[expose] public noncomputable section
 
@@ -52,7 +49,6 @@ section
 variable {N : Namespace} {P : IProp GF} {r : GF.I}
 
 omit G in
-/-- The handle of a label of rank `r` is the tower's handle in the namespace at rank `r`. -/
 theorem invL_eq_nspace (N : Namespace) (c : GF.Labels) :
     invL (PROP := IProp GF) N c = NoStepIndex.inv (nspace c.1 (Mask.localNames ↑N)) c := by
   refine Pred.ext fun x => ⟨fun h => ?_, fun h => ?_⟩
@@ -74,13 +70,11 @@ theorem invL_eq_nspace (N : Namespace) (c : GF.Labels) :
     · iexact Ht
 
 omit G in
-/-- The handle of a label of rank `r` fits at `Rank.succ r`. -/
 theorem fits_invL (N : Namespace) (c : GF.Labels) :
     Fits (Rank.succ c.1) (invL (PROP := IProp GF) N c) := by
   rw [invL_eq_nspace]
   exact fits_inv (nspace_subset_below (Rank.lt_succ _))
 
-/-- The handle of a body stored natively is the tower's `invP` at the local names of `↑N`. -/
 theorem inv_eq_invP [HasRank P r] : inv N P = invP (Mask.localNames ↑N) P :=
   invL_eq_nspace N _
 
@@ -94,13 +88,11 @@ theorem not_fits_inv [HasRank P r] : ¬Fits r (inv N P) := by
 
 end
 
-/-- The handle of a body of rank `r` has rank `Rank.succ r`. -/
 instance HasRank.inv {N : Namespace} {P : IProp GF} {r t : GF.I} [HasRank P r]
     [RankEq (Rank.succ r) t] : HasRank (inv N P) t := by
   rw [inv_eq_invP]; infer_instance
 
 omit G in
-/-- The handle of a label of rank `r` has rank `Rank.succ r`. -/
 instance HasRank.invL {N : Namespace} {c : GF.Labels} {t : GF.I}
     [h : RankEq (Rank.succ c.1) t] : HasRank (invL (PROP := IProp GF) N c) t :=
   ⟨h.eq ▸ fits_invL N c⟩

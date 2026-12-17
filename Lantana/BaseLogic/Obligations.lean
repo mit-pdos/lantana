@@ -25,15 +25,4 @@ public import Lantana.BaseLogic.Obligations.MUpd
 public import Lantana.BaseLogic.Obligations.OPreds
 public import Lantana.BaseLogic.Obligations.Rounds
 
-/-! # The obligation model
-
-The entry of the model of obligations, in the namespace `Lantana.Model` (but for
-`Lantana.ModelGS_gen`). Its pure part: obligations and witnesses with their steps (`Obligation`,
-`Witness`), the round relations (`ModelRel`), the pure forest invariant `ForestWf` (`Forest`)
-and the fairness witnesses (`FairWitness`). Its ghost state: the model history (`ModelHistory`),
-the obligations with `osat` (`OSatGhost`, `OSat`), the witnesses with `owit` (`OWit`),
-invariants over the state of an obligation (`OInv`), the user predicates (`OPredsBase`,
-`OPreds`), the forest with `oforest` (`OForestGhost`, `ForestMaps`, `OForestNodes`, `OForest`,
-`OForestSteps`), the fairness witnesses with `ofair` (`OFair`), the model interpretation with
-the model update `mupd` (`MUpd`), and the forest operations as model updates (`Rounds`).
-See `docs/model.md`. -/
+/-! # The obligation model: obligations, witnesses, the forest and the model update -/

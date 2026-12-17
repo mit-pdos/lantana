@@ -11,12 +11,11 @@ public import Lantana.BaseLogic.BigOp
 
 /-! # The children predicates
 
-The user's predicates on the forest: the children `parKids p K` of a parent, a running thread
-`thActive i` and a terminated one `thDone i`, and the layers below which a new obligation may
-hang (`parLe`, `parBelow`); their facts without the invariant, and the facts of the forest
-invariant through them (`parLe_owner`, `oforest_move`, `oforest_kids_rank`). The model updates
-behind the rules of `Lantana.ProgramLogic.OblForest` are in
-`Lantana.BaseLogic.Obligations.Rounds`. See `docs/model.md`, §2 and §3. -/
+The user's predicates on the forest: the children `parKids p K` of a parent, a running and a
+terminated thread, and the layers below which a new obligation may hang; their facts without the
+invariant, and the facts of the forest invariant through them. The model updates behind the
+rules of `Lantana.ProgramLogic.OblForest` are in `Lantana.BaseLogic.Obligations.Rounds`.
+See `docs/model.md`, §2 and §3. -/
 
 @[expose] public noncomputable section
 
@@ -88,7 +87,6 @@ section Shares
 
 variable [OSatGS_gen G]
 
-/-- The fraction scheme: the user's full assignment and the two children shares. -/
 theorem oblAssigned_shares (k : OblId) :
     OSat.elem k ∗ OSat.assigned k 1 ⊣⊢@{PROP} oblAssigned k 1 ∗ oblShare k ∗ oblShare k := by
   have e : OSat.assigned (PROP := PROP) k 1 =
@@ -117,7 +115,6 @@ theorem oblShare_discharged_false (k : OblId) :
   iintro ⟨⟨-, Ha⟩, ⟨-, Hd⟩⟩
   iapply OSat.assigned_discharged_false k _ $$ [$Ha $Hd]
 
-/-- Fuels at one layer with equal interpretations are equal. -/
 theorem oblFuel_eq_of_rep (k : OblId) (ℓ : Layer) {μ₁ μ₂ : Measure}
     (h : Measure.rep ℓ μ₁ = Measure.rep ℓ μ₂) :
     oblFuel (PROP := PROP) k ℓ μ₁ ⊣⊢ oblFuel k ℓ μ₂ := by
@@ -168,7 +165,6 @@ theorem witLayer_elem [OWitGS_gen G] (k : OblId) (ℓ : Layer) :
   iintro ⟨⟨%μ, He, -⟩, -⟩
   iexact He
 
-/-- The witnesses of `R` are obligations of the model. -/
 theorem osat_elems [OWitGS_gen G] (Ω : Obligations) (R : OblIds) :
     osat Ω ∗ ([∗set] r ∈ R, ∃ ℓ, witLayer (PROP := PROP) r ℓ) ⊢
       ⌜∀ r, r ∈ R → (get? Ω r).isSome⌝ := by
@@ -181,7 +177,6 @@ theorem osat_elems [OWitGS_gen G] (Ω : Obligations) (R : OblIds) :
     iapply osat_elem Ω r $$ [$Hs $He]
   · exact BI.pure_intro fun h => (hr h).elim
 
-/-- One unit of fuel at any layer is positive cash. -/
 theorem oblFuel_pos (k : OblId) :
     (∃ ℓ, oblFuel (PROP := PROP) k ℓ 1) ⊢ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c := by
   unfold oblFuel oblFuelVal
@@ -200,8 +195,6 @@ section Forest
 
 variable {Idx : Type} [ModelGS_gen Idx G]
 
-/-- The owner `t` of a new obligation below `p`, and a piece `ν` at layer `ℓ` above the fuel of
-`p` if it is an obligation. -/
 theorem parLe_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (p : Parent)
     (K : OblIds) (ℓ : Layer) :
     oforest Ω tc crashed ∗ OForest.kids p K ∗ parLe p ℓ ⊢@{PROP}
@@ -221,7 +214,6 @@ theorem parLe_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) 
     ipureintro
     exact ⟨t, μq + 1, ht, Ordinal.lt_of_le_of_lt hle (Measure.layer_le_bound μq hℓ)⟩
 
-/-- The owner `j` of `p`; if `p` is an obligation, its fuel is below `▽` at layer `ℓ`. -/
 theorem parBelow_owner (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (p : Parent)
     (K : OblIds) (ℓ : Layer) :
     oforest Ω tc crashed ∗ OForest.kids p K ∗ parBelow p ℓ ⊢@{PROP}
@@ -295,7 +287,6 @@ theorem oforest_move {Ω : Obligations} {tc : Nat} {crashed : ThreadId → Prop}
     ipureintro
     exact hΩ'
 
-/-- Each child of an obligation of `S` has more fuel than its parent. -/
 theorem oforest_kids_rank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) (S : OblIds)
     (kids : OblId → OblIds) :
     oforest Ω tc crashed ∗ ([∗set] k ∈ S, parKids (PROP := PROP) (.obl k) (kids k)) ⊢
@@ -312,7 +303,6 @@ theorem oforest_kids_rank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → 
     exact fun x hx => (h x hx).2
   · exact BI.pure_intro fun h => (hk h).elim
 
-/-- The node of a thread through the user's predicates. -/
 theorem node_eq (j : ThreadId) :
     thActive (PROP := PROP) j ∗ parKids (.thread j) ∅ ⊣⊢ OForest.node j := by
   unfold thActive parKids
@@ -326,7 +316,6 @@ theorem node_eq (j : ThreadId) :
     iapply BigSepS.bigSepS_empty.mpr
     iempintro
 
-/-- `oforest_alloc_threads` through the user's predicates. -/
 theorem thKids_alloc_threads (Ω : Obligations) (tc m : Nat) (crashed : ThreadId → Prop) :
     oforest Ω tc crashed ⊢@{PROP} |==> (oforest Ω (tc + m) crashed ∗
       [∗list] j ∈ List.range' tc m,

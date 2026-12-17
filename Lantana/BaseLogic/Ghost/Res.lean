@@ -13,9 +13,9 @@ public import Iris.Algebra.IProp
 
 A ghost signature `G : GSig` gives a discrete camera `(G τ).car` at each index `τ`; the ghost
 resource `GRes G` holds, at each index, a finite map from ghost names to elements of its camera.
-`ElemG G A` places the camera `A` at an index of `G`, up to isomorphism (`ElemG.ofEq`,
-`ElemG.ofEqLift` for a camera of a lower universe). `iSingleton G γ a` is the resource that owns
-`a` at the name `γ`; its laws (composition, validity, updates, allocation) are stated here. -/
+`ElemG G A` places the camera `A` at an index of `G`, up to isomorphism, so that a camera of a
+lower universe is placed through its lift. `iSingleton G γ a`, the resource that owns `a` at the
+name `γ`, is what ghost ownership owns; its laws are stated here. -/
 
 @[expose] public section
 
@@ -168,7 +168,6 @@ theorem iSingleton_updateP {a : A} {P : A → Prop} (h : a ~~>: P) :
   discreteFunSingleton_updateP _ (GenMap.singleton_updateP (ElemG.bundleC_updateP h))
     fun _ ⟨_, e, a', e', ha'⟩ => ⟨a', by rw [iSingleton, e, e'], ha'⟩
 
-/-- Allocation of a fresh name satisfying `P`, holding a valid element. -/
 theorem iSingleton_alloc_updateP {f : GName → A} {P : GName → Prop}
     (HP : ∀ N, ∃ k, N ≤ k ∧ P k) (Hf : ∀ γ, P γ → ✓ f γ) :
     (UORA.unit : GRes G) ~~>: fun y => ∃ γ, P γ ∧ y = iSingleton G γ (f γ) := by

@@ -11,10 +11,9 @@ public import NoStepIndex.Model.Inv.Invariants
 
 `invL N c` is the handle of an invariant of the namespace `N` with the label `c`: a name whose
 local name is in `↑N` is registered with `c`. `inv N P`, for a body `P` stored under a label
-(`Stored P c`), is `invL N c`. The rules are Iris-Lean's without the later: allocation from the
-body (`inv_alloc`, `inv_alloc_open`), opening gives the body itself (`inv_acc`, `inv_acc_strong`,
-`inv_open_fupd`), and `iinv` opens a handle (`IntoInv`, `IntoAcc`). The handle records its label
-exactly, so there is no `inv_iff`. -/
+(`Stored P c`), is `invL N c`. The rules are Iris-Lean's without the later: opening an invariant
+gives its body itself, and `iinv` opens a handle. The handle records its label exactly, so there
+is no `inv_iff`. See `docs/program-logic.md`, §2.2. -/
 
 @[expose] public noncomputable section
 
@@ -24,7 +23,6 @@ open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
 section
 variable {PROP : Type _} {G : GSig} {Nm K : Type _} [LogicG PROP G Nm K]
 
-/-- A namespace has a fresh name for every label, outside any list. -/
 theorem Mask.names_fresh (N : Namespace) (c : K) (l : List Nm) :
     ∃ k, k ∉ l ∧ NSet.univ k ∧ Mask.names PROP ↑N k ∧ Registry.admits (PROP := PROP) k c :=
   let ⟨k, h₁, h₂, h₃⟩ := MaskG.localName_fresh (PROP := PROP) c N l
@@ -49,7 +47,6 @@ instance inv_persistent [DecGS PROP K] (N : Namespace) (P : PROP) {c : K} [Store
 
 variable [D : DecGS PROP K]
 
-/-- Allocation from the body. -/
 theorem inv_alloc (N : Namespace) (E : CoPset) (P : PROP) {c : K} [h : Stored P c] :
     ⊢ P ={E}=∗ inv N P := by
   have := NoStepIndex.inv_alloc (S := NSet.univ) (d := D.dec) (E := Mask.names PROP E)
@@ -57,7 +54,6 @@ theorem inv_alloc (N : Namespace) (E : CoPset) (P : PROP) {c : K} [h : Stored P 
   rw [h.dec_eq] at this
   exact entails_wand this
 
-/-- Allocation of an open invariant, the body given when it is closed. -/
 theorem inv_alloc_open (N : Namespace) (E : CoPset) (P : PROP) {c : K} [h : Stored P c]
     (hsub : ↑N ⊆ E) :
     ⊢ |={E, E \ ↑N}=> inv N P ∗ (P ={E \ ↑N, E}=∗ True) := by
@@ -67,7 +63,6 @@ theorem inv_alloc_open (N : Namespace) (E : CoPset) (P : PROP) {c : K} [h : Stor
   exact this.trans <| NoStepIndex.fupd_mono
     (sep_mono_right (wand_mono_right (NoStepIndex.fupd_mono true_intro)))
 
-/-- Opening an invariant gives its body itself, and the means to close it. -/
 theorem inv_acc {E : CoPset} {N : Namespace} {P : PROP} {c : K} [h : Stored P c]
     (hsub : ↑N ⊆ E) : ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ (P ={E \ ↑N, E}=∗ True) := by
   have := NoStepIndex.inv_acc (S := NSet.univ) (d := D.dec) (E := Mask.names PROP E) (c := c)
@@ -76,7 +71,6 @@ theorem inv_acc {E : CoPset} {N : Namespace} {P : PROP} {c : K} [h : Stored P c]
   exact entails_wand <| this.trans <| NoStepIndex.fupd_mono
     (sep_mono_right (wand_mono_right (NoStepIndex.fupd_mono true_intro)))
 
-/-- Opening an invariant, closing it at any mask `E'` to the mask `↑N ∪ E'`. -/
 theorem inv_acc_strong {E : CoPset} {N : Namespace} {P : PROP} {c : K} [Stored P c]
     (hsub : ↑N ⊆ E) :
     ⊢ inv N P ={E, E \ ↑N}=∗ P ∗ ∀ E', P ={E', ↑N ∪ E'}=∗ True := by
@@ -97,7 +91,6 @@ theorem inv_acc_strong {E : CoPset} {N : Namespace} {P : PROP} {c : K} [Stored P
   imodintro
   itrivial
 
-/-- Open an invariant around an update at the mask without its names. -/
 theorem inv_open_fupd {E : CoPset} {N : Namespace} {P Q R : PROP} {c : K} [Stored P c]
     (hsub : ↑N ⊆ E) :
     ⊢ inv N P -∗ (P ∗ Q ={E \ ↑N}=∗ P ∗ R) -∗ Q ={E}=∗ R := by

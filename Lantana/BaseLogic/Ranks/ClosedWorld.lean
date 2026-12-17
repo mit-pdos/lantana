@@ -9,12 +9,11 @@ public import Lantana.BaseLogic.Ranks.World
 
 /-! # Closed worlds
 
-`WorldSig.withLabels G U`, the world signature of the cameras `G` whose labels over a carrier
-are those of a family `U` with native labels; `WorldSig.closed G`, the closed world with native
-labels only (`NativeOnly`), at the interpretation that reads them as their lift
-(`WorldSig.closed.invGS`); and `WorldSig.closedWith G N`, the closed world with the names `N`
-beside the native labels, where a name `n : N` is a label by coercion and an interpretation of
-the names is one of the labels (`WorldSig.closedWith.interp`). -/
+A closed world fixes its cameras and its labels: `WorldSig.withLabels G U` is the world of the
+cameras `G` whose labels are those of a family `U` with native labels. The closing theorems are
+at `WorldSig.closed G`, whose labels are the native labels only, read as their lift;
+`WorldSig.closedWith G N` has the names `N` beside them, and an interpretation of the names is
+one of the labels. See the README, "Writing a development at one world". -/
 
 @[expose] public noncomputable section
 
@@ -26,9 +25,9 @@ universe u v
 
 /-! ## The world signatures -/
 
-/-- The closed world signature of the cameras `G` whose labels over a carrier are those of the
-family `U`, which has a native label for every raw predicate: the registry of invariants over
-`U`. A `def`, so that the instances stated over a world signature are found at it. -/
+/-- The closed world signature of the cameras `G` whose labels are those of the family `U`, which
+has a native label for every raw predicate. A `def`, so that the instances stated over a world
+signature are found at it. -/
 def WorldSig.withLabels (G : GSig.{u + 1}) (U : Type (u + 1) → Type (u + 1)) [NativeLabel U] :
     WorldSig.{u} where
   G := G
@@ -70,7 +69,6 @@ variable {D : (r : (closedWith.{u, v} G N).I) → N → IProp (closedWith.{u, v}
 
 instance readsNative_interp : ReadsNative (interp D) := WithNative.extend_readsNative
 
-/-- A label of rank `r` fits at `Rank.succ r` when every name of rank `r` does. -/
 theorem fits_interp (h : ∀ n, Fits (Rank.succ r) (D r n))
     (u : (closedWith.{u, v} G N).LabelAt r) : Fits (Rank.succ r) (interp D r u) := by
   rcases u with p | n
