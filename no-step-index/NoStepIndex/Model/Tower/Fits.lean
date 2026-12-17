@@ -7,10 +7,10 @@ The propositions of the tower, `IProp I B GF`, are the upward-closed predicates 
 world; they carry no rank. `Fits r P`: the proposition `P` observes only the world below the rank
 `r`. It is the exact condition for storing `P` in ghost state of rank `r`
 (`docs/two-foundations.md` §2): `P` fits at `r` exactly when it is the lift of a unique predicate
-on the world below `r` (`repr_lift`). `Fits r` is closed under every connective: in the cases `∗`, `-∗`,
-`→` and `|==>` a lower split absorbs the upper tail (`glue`), and a lower frame is tested with a
-unit tail (`sect`). The model is used only through the characterizations of
-`Model/Logic/Pred.lean` and the laws of `proj`, `sect` and `glue`.
+on the world below `r` (`fits_iff_exists_lift`, `lift_inj`). `Fits r` is closed under every
+connective: in the cases `∗`, `-∗`, `→` and `|==>` a lower split absorbs the upper tail (`glue`),
+and a lower frame is tested with a unit tail (`sect`). The model is used only through the
+characterizations of `Model/Logic/Pred.lean` and the laws of `proj`, `sect` and `glue`.
 
 ## Main statements
 `fits_iff_exists_lift`, `lift_repr`, `Fits.wand`, `Fits.bupd`, `fits_ownM`, `not_fits_of_point` -/
@@ -89,6 +89,9 @@ theorem lift_repr (hP : Fits r P) : lift r (repr r P) = P := by
   ext u
   rw [toPred_repr, lift_holds, proj_sect, sect_valid_iff]
   exact ⟨And.right, fun h => ⟨(toPred p).holds_valid h, h⟩⟩
+
+@[simp] theorem lift_inj {p q : Carrier B GF r} : lift r p = lift r q ↔ p = q :=
+  ⟨fun e => by rw [← repr_lift r p, e, repr_lift], congrArg (lift r)⟩
 
 /-- The exact storage test for native propositions. -/
 theorem fits_iff_exists_lift : Fits r P ↔ ∃ p, P = lift r p :=

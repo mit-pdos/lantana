@@ -5,8 +5,9 @@ import Ordinals.Ordinal.Constructions
 
 The ranks of the tower: a well-founded linear order with binary maxima, a successor above every rank
 and a least rank (`Rank`), on the order classes of core Lean, so that core's order lemmas apply and
-`Nat` and the ordinals keep their own order. The laws of the successor and of the least rank, and
-the instances for `Nat` and `Ordinals.Ordinal`. -/
+`Nat` and the ordinals keep their own order. The laws of the successor and of the least rank, the
+laws of maxima that core lacks (`max_lt`, `max_succ_succ`), and the instances for `Nat` and
+`Ordinals.Ordinal`. -/
 
 namespace NoStepIndex
 
@@ -28,7 +29,7 @@ class Rank (I : Type u) extends LT I, LE I, Max I, Std.IsLinearOrder I, Std.Lawf
 
 namespace Rank
 
-variable {I : Type u} [Rank I] {r s : I}
+variable {I : Type u} [Rank I] {r s t : I}
 
 theorem le_succ (r : I) : r ≤ succ r := Std.le_of_lt (lt_succ r)
 
@@ -46,6 +47,16 @@ theorem max_zero_left (r : I) : max zero r = r :=
 
 theorem max_zero_right (r : I) : max r zero = r :=
   Std.le_antisymm (Std.max_le_iff.2 ⟨Std.le_refl r, zero_le r⟩) Std.left_le_max
+
+theorem max_lt (hr : r < t) (hs : s < t) : max r s < t :=
+  Std.max_eq_or.elim (fun e => by rwa [e]) (fun e => by rwa [e])
+
+theorem max_succ_succ (r s : I) : max (succ r) (succ s) = succ (max r s) := by
+  by_cases h : s ≤ r
+  · rw [Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ h,
+      Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ (succ_le_succ_iff.2 h)]
+  · rw [Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ h,
+      Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (mt succ_le_succ_iff.1 h)]
 
 end Rank
 

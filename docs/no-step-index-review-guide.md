@@ -31,9 +31,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 14162 |
-| the examples | 72 | 10224 |
-| marked ★ | 29 | 5916 |
+| the core | 81 | 14183 |
+| the examples | 72 | 10264 |
+| marked ★ | 29 | 5919 |
 
 ## How to check
 
@@ -93,17 +93,17 @@ predicates of a knowledge that move along a polarity.
 | `FUpdLe.lean` | 63 | Extension of a domain and a decoder: a larger domain whose masked updates include those of the smaller (`FUpdLe`). A decoder that agrees on the labels the smaller domain admits gives one (`FUpdLe.of_subset_decAgree`). |
 | `Flat.lean` | 122 | The registry on a flat world, a base beside the cells over labels of a type given beforehand, with no rank (`Flat.instRegistry`). Its masked updates are sound, but no decoder reads every proposition of its own world. |
 
-### `Model/Tower/` (6 files, 1024 lines)
+### `Model/Tower/` (6 files, 1041 lines)
 
 *ranks.* The stratified world, its propositions, the storage test and rank inference
 (`docs/two-foundations.md`, "The first foundation: stratification").
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Rank.lean` | 70 | Ranks: a well-founded linear order with binary maxima, a successor above every rank and a least rank (`Rank`), on the order classes of core Lean. The natural numbers and the ordinals are instances. |
+| `Rank.lean` | 81 | Ranks: a well-founded linear order with binary maxima, a successor above every rank and a least rank (`Rank`), on the order classes of core Lean. The natural numbers and the ordinals are instances. |
 | `World.lean` | 326 | ★ The tower by well-founded recursion on the rank: upward-closed predicates on valid resources below a rank, and the world, a base with ghost state at every rank (`Carrier`, `World`). The storage test rests on the laws of projecting, sectioning and gluing worlds. |
-| `Fits.lean` | 315 | ★ The one type of propositions, with no rank (`IProp`), and the storage test: a proposition fits at a rank when it observes only the world below it (`Fits`). What fits is exactly the lift of a unique carrier predicate (`repr_lift`), and fitting is closed under every connective (`fits_iff_exists_lift`). |
-| `HasRank.lean` | 199 | Rank inference: a rank at which a proposition fits, an upper bound found by instance search, one instance per connective and atom (`HasRank`). Ranks are computed and compared through `RankEq` and `RankLe`. |
+| `Fits.lean` | 318 | ★ The one type of propositions, with no rank (`IProp`), and the storage test: a proposition fits at a rank when it observes only the world below it (`Fits`). What fits is exactly the lift of a unique carrier predicate (`fits_iff_exists_lift`, `lift_inj`), and fitting is closed under every connective. |
+| `HasRank.lean` | 202 | Rank inference: a rank at which a proposition fits, an upper bound found by instance search, one instance per connective and atom (`HasRank`). Ranks are computed and compared through `RankEq` and `RankLe`. |
 | `Floor.lean` | 51 | The floor at a rank, the greatest proposition below a given one that fits there, the identity exactly on what fits (`floor`, `fits_iff_floor_eq`). It characterises fitting and states limits, and is not an operation of proofs. |
 | `FitsFix.lean` | 63 | Fixed points of a monotone operator that preserves fitting at a rank fit there (`fits_gfp`, `fits_lfp`). The program logic uses the form relative to a set of indices, as only some masks and postconditions fit (`fits_gfp_on`). |
 
@@ -166,7 +166,7 @@ induction").
 |---|---|---|
 | `KnownFits.lean` | 100 | ★ Where knowledge meets the tower: if the validity preserves fitting at a rank, every generated knowledge and so what is known fit there (`fits_known`). Then a body read at what is known is stored under a label and fits one rank up (`two_routes`). |
 
-### `Model/Formula/` (11 files, 1706 lines)
+### `Model/Formula/` (11 files, 1710 lines)
 
 *combined.* The formula layer, with no language (`docs/two-foundations.md` §5): formulas over
 two open signatures, the nodes read by the algebras of a level and the asks answered by one
@@ -182,7 +182,7 @@ meanings (`Moves`).
 | `Single.lean` | 144 | One fragment alone: its signature and the theory of one installed validity (`Signature.single`, `Theory.single`). At one slot what is known restricts to what the installed validity knows on the local claims (`Theory.restrictLocal_known`). |
 | `Code.lean` | 88 | ★ Codes: a formula with its meaning, a predicate of the knowledge, and a proof that the formula reads as that meaning at every knowledge (`Code`, `Code.read`). The constructors are reducible, so the proof mode and replacement see the meaning. |
 | `Connectives.lean` | 160 | The connectives as one fragment of nodes over type codes, read as themselves (`connectives`, `connectivesAlgebra`). Where installed each is a reducible code meaning the connective, and finite separating conjunctions are derived (`Code.bigSepL`). |
-| `Binders.lean` | 107 | Open type codes: data, the types of data, the carrier, functions, lists and the type constructors a development adds (`Ty`, `TyOps`). The quantifiers over data hide its lift to the universe of the carrier (`Code.existsData`). |
+| `Binders.lean` | 111 | Open type codes: data, the types of data, the carrier, functions, lists and the type constructors a development adds (`Ty`, `TyOps`). The quantifiers over data hide its lift to the universe of the carrier (`Code.existsData`). |
 | `Invariants.lean` | 128 | The invariant of a formula and the handle of a code, opened and allocated at every level and knowledge (`Level.inv_acc`, `Code.handle`). The fragment of handles puts them into the syntax, as codes that ignore the knowledge (`Code.inv`). |
 | `Replacement.lean` | 154 | Replacement at the claims of one fragment: a predicate that moves along a polarity goes to a knowledge with those claims replaced, and back (`replaceLocal`, `Moves.to_replaceLocal`). The bridges are needed only at the local claims. |
 | `Above.lean` | 117 | A level above a level at a knowledge: a level of a higher rank that reads the formulas of the lower ranks as the lower one reads them there (`Level.Above`). Its domain and decoder extend those below, which an import uses (`Level.Above.fupdLe`). |
@@ -342,22 +342,22 @@ Knowledge along a well-founded order.
 |---|---|---|
 | `Strata.lean` | 41 | Two strata of knowledge, the upper one referring to itself negatively: the upper knowledge is what is known for its validity at the lower one (`Knowledge.Strata.upper_eq`). By consistency at both it holds only 0. |
 
-### `Examples/Model/Ranks/` (1 file, 272 lines)
+### `Examples/Model/Ranks/` (1 file, 296 lines)
 
 Rank inference, in `example`s.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `RankInference.lean` | 272 | Rank inference at the naturals and the ordinals, by hand only at ω for a body whose rank depends on its bound variable. The rank found is an upper bound, so a local bound changes the invariant a handle denotes (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`). |
+| `RankInference.lean` | 296 | Rank inference at the naturals and the ordinals, by hand only at ω for a body whose rank depends on its bound variable. The rank found is an upper bound, so a local bound changes the invariant a handle denotes (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`). |
 
-### `Examples/Model/Formula/` (5 files, 770 lines)
+### `Examples/Model/Formula/` (5 files, 786 lines)
 
 The formula layer with no program: small worlds, the stored updates, a third party's library of
 claims beside them, and a limit of rewriting.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `SmallWorlds.lean` | 187 | The formula layer at small worlds: native label and registry by instance search, injections of a fragment that compute and are injective, and a toy theory (`Formula.SmallWorlds.toyTheory`) whose dispatch law holds by rfl and whose claims nest. |
+| `SmallWorlds.lean` | 203 | The formula layer at small worlds: native label and registry by instance search, injections of a fragment that compute and are injective, and a toy theory (`Formula.SmallWorlds.toyTheory`) whose dispatch law holds by rfl and whose claims nest, and a code over data in `Type` at a level of any universe. |
 | `UpdateWorld.lean` | 150 | The stored updates alone, at a world over the naturals with the one-shot cell, as a client writes it. From the pending token the stored update that allocates an invariant holding it is known and runs (`Formula.UpdateWorld.allocCell_run`). |
 | `UpdateLimit.lean` | 118 | A limit: a stored update is eliminated at what is known and not at every generated knowledge, since where every claim is True the stored update of False would give False (`Formula.UpdateLimit.not_storedUpdate_elim_generated`). Its two masks are read in order. |
 | `ThirdParty.lean` | 214 | A third party's library of claims, that a formula holds, written once for every theory where it is installed (`Formula.ThirdParty.Holds`). At a world beside the stored updates, the claims of the two libraries nest both ways. |

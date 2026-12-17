@@ -23,7 +23,9 @@ chooses, read by an interpretation `D` given after the tower is built (`dec D ‚ü
 rank `r` stores the image of `D` at `r` (`Storable`). Native storage is a capability of a
 family: a native label for every carrier predicate (`NativeLabel`), read as its lift
 (`ReadsNative`), stores every proposition that *fits* at `r`, one that cannot tell apart two
-worlds that agree below `r` (`Fits`, `storable_of_fits`). With native labels only, a rank stores
+worlds that agree below `r` (`Fits`, `storable_of_fits`). The carrier of rank `r`, the predicates
+on the world below `r`, is in bijection with the propositions that fit at `r`: `lift` maps it onto
+them and `repr` back (`lift_repr`, `repr_lift`). With native labels only, a rank stores
 exactly what fits at it (`NativeOnly`, `storable_nativeOnlyInterp_iff`); `WithNative U'` adds
 them to the labels of `U'` (`WithNative.storable_extend_iff`); a formula world stores its
 formulas, whose native leaf is the native label. Storage is exact: two saved propositions under
@@ -689,7 +691,6 @@ Not done:
   `Theory.known_inject_cofix`, `Claims.tknown_cofix`, `invAt_alloc_dep`,
   `CallSpec.pwp_close_family`, `fupd_pure_keep` or the open allocation of an invariant
   (`inv_alloc_open`, `invAt_alloc_open`).
-- `Code.existsData` and `Code.forallData` quantify one universe below the carrier only.
 - Nothing finds `Moves` by instance search.
 - Total correctness against a call specification: the total weakest precondition has none, and
   `docs/total-correctness-calls.md` gives a design whose statements are proved.

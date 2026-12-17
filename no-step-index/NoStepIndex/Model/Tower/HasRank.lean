@@ -6,7 +6,8 @@ import NoStepIndex.Model.Tower.Fits
 (`docs/two-foundations.md` §2, "Rank inference"); the rank found is an upper bound, not the least
 one. A computed rank goes through `RankEq`: under a binder `∀ a, Ψ a`, a rank `max (?r a) (?s a)`
 in the conclusion of an instance could not be the rank of the quantifier, so an instance concludes
-at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`. `RankLe r s` proves
+at a fresh rank `t` and computes it in a last subgoal `RankEq (max r s) t`: the greater rank where
+`RankLe` orders the two, the successor of the maximum for two successors. `RankLe r s` proves
 `r ≤ s` by instance search; each premise makes an argument smaller, so the search terminates, and
 on `Nat`, where `decide` does not reduce at the transparency of instances, two instances compare
 the numerals. The tests are `Examples/Model/Ranks/RankInference.lean`. -/
@@ -26,29 +27,70 @@ class HasRank (P : IProp I B GF) (r : outParam I) : Prop where
   /-- `P` fits at the rank found. -/
   fits : Fits r P
 
+/-! ## Comparing ranks -/
+
+/-- The comparison `r ≤ s` of two ranks, proved by instance search. -/
+class RankLe (r s : I) : Prop where
+  /-- The comparison. -/
+  le : r ≤ s
+
+namespace RankLe
+
+instance refl (r : I) : RankLe r r := ⟨Std.le_refl r⟩
+
+instance zero (r : I) : RankLe Rank.zero r := ⟨Rank.zero_le r⟩
+
+instance succ_right {r s : I} [h : RankLe r s] : RankLe r (Rank.succ s) :=
+  ⟨Std.le_trans h.le (Rank.le_succ s)⟩
+
+instance succ_succ {r s : I} [h : RankLe r s] : RankLe (Rank.succ r) (Rank.succ s) :=
+  ⟨Rank.succ_le_succ_iff.mpr h.le⟩
+
+instance max_left {r s t : I} [h₁ : RankLe r t] [h₂ : RankLe s t] : RankLe (max r s) t :=
+  ⟨Std.max_le_iff.2 ⟨h₁.le, h₂.le⟩⟩
+
+instance (priority := low) le_max_left {r s t : I} [h : RankLe r s] :
+    RankLe r (max s t) :=
+  ⟨Std.le_trans h.le Std.left_le_max⟩
+
+instance (priority := low) le_max_right {r s t : I} [h : RankLe r t] :
+    RankLe r (max s t) :=
+  ⟨Std.le_trans h.le Std.right_le_max⟩
+
+/-! ### On `Nat`: the numerals -/
+
+instance nat_zero (r : Nat) : RankLe (0 : Nat) r := ⟨Nat.zero_le r⟩
+
+instance nat_succ {r s : Nat} [h : RankLe r s] : RankLe (r + 1) (s + 1) :=
+  ⟨Nat.succ_le_succ h.le⟩
+
+end RankLe
+
+/-! ## Computing a rank -/
+
 /-- The rank `r`, computed by instance search as an equal rank `s`, which simplifies a maximum.
 The instances of `HasRank` route their ranks through it, so that the body of a binder is ranked. -/
 class RankEq (r : I) (s : outParam I) : Prop where
   /-- The rank computed is the rank given. -/
   eq : r = s
 
-instance RankEq.refl (r : I) : RankEq r r := ⟨rfl⟩
+namespace RankEq
 
-instance (priority := high) RankEq.max_zero_left (r : I) : RankEq (max Rank.zero r) r :=
-  ⟨Rank.max_zero_left r⟩
+instance (priority := low) refl (r : I) : RankEq r r := ⟨rfl⟩
 
-instance (priority := high) RankEq.max_zero_right (r : I) : RankEq (max r Rank.zero) r :=
-  ⟨Rank.max_zero_right r⟩
+instance max_eq_right {r s : I} [h : RankLe r s] : RankEq (max r s) s :=
+  ⟨Std.le_antisymm (Std.max_le_iff.2 ⟨h.le, Std.le_refl s⟩) Std.right_le_max⟩
 
-instance (priority := high) RankEq.max_self (r : I) : RankEq (max r r) r := ⟨Std.max_self⟩
+/-- Declared after `max_eq_right`, so that it is tried first: of two ranks each below the other,
+the left one is found, as `max` leans left. -/
+instance max_eq_left {r s : I} [h : RankLe s r] : RankEq (max r s) r :=
+  ⟨Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ h.le⟩
 
-instance (priority := high) RankEq.max_succ_left (r : I) :
-    RankEq (max (Rank.succ r) r) (Rank.succ r) :=
-  ⟨Std.LawfulOrderLeftLeaningMax.max_eq_left _ _ (Rank.le_succ r)⟩
+instance max_succ_succ {r s t : I} [h : RankEq (max r s) t] :
+    RankEq (max (Rank.succ r) (Rank.succ s)) (Rank.succ t) :=
+  ⟨h.eq ▸ Rank.max_succ_succ r s⟩
 
-instance (priority := high) RankEq.max_succ_right (r : I) :
-    RankEq (max r (Rank.succ r)) (Rank.succ r) :=
-  ⟨Std.LawfulOrderLeftLeaningMax.max_eq_right _ _ (Std.not_le.2 (Rank.lt_succ r))⟩
+end RankEq
 
 namespace HasRank
 
@@ -154,45 +196,6 @@ instance lift (r : I) (p : Carrier B GF r) : HasRank (NoStepIndex.lift r p) r :=
 instance val (P : {P : IProp I B GF // Fits r P}) : HasRank P.1 r := ⟨P.2⟩
 
 end HasRank
-
-/-! ## Comparing ranks -/
-
-/-- The comparison `r ≤ s` of two ranks, proved by instance search. -/
-class RankLe (r s : I) : Prop where
-  /-- The comparison. -/
-  le : r ≤ s
-
-namespace RankLe
-
-instance refl (r : I) : RankLe r r := ⟨Std.le_refl r⟩
-
-instance zero (r : I) : RankLe Rank.zero r := ⟨Rank.zero_le r⟩
-
-instance succ_right {r s : I} [h : RankLe r s] : RankLe r (Rank.succ s) :=
-  ⟨Std.le_trans h.le (Rank.le_succ s)⟩
-
-instance succ_succ {r s : I} [h : RankLe r s] : RankLe (Rank.succ r) (Rank.succ s) :=
-  ⟨Rank.succ_le_succ_iff.mpr h.le⟩
-
-instance max_left {r s t : I} [h₁ : RankLe r t] [h₂ : RankLe s t] : RankLe (max r s) t :=
-  ⟨Std.max_le_iff.2 ⟨h₁.le, h₂.le⟩⟩
-
-instance (priority := low) le_max_left {r s t : I} [h : RankLe r s] :
-    RankLe r (max s t) :=
-  ⟨Std.le_trans h.le Std.left_le_max⟩
-
-instance (priority := low) le_max_right {r s t : I} [h : RankLe r t] :
-    RankLe r (max s t) :=
-  ⟨Std.le_trans h.le Std.right_le_max⟩
-
-/-! ### On `Nat`: the numerals -/
-
-instance nat_zero (r : Nat) : RankLe (0 : Nat) r := ⟨Nat.zero_le r⟩
-
-instance nat_succ {r s : Nat} [h : RankLe r s] : RankLe (r + 1) (s + 1) :=
-  ⟨Nat.succ_le_succ h.le⟩
-
-end RankLe
 
 end NoStepIndex
 
