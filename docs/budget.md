@@ -736,13 +736,10 @@ again from the start of the proofs with units (`Budgeted.toy_start`), with the s
 originals. `Budgeted.toy_start` is the premise of `toy_adequacy` as `ToyMach.toy_start` is
 (`docs/toymach.md`, §4.2), and both are `ToyMach.toy_start_of_power` at a power thread: it
 allocates the global formula and hands it over as a resource with its rank, at which it
-guarantees its reading, and it hands over no fuel. `Budgeted.toy_theorem` applies
-`toy_adequacy` to it at the closed world `ToyGF`.
+guarantees its reading, and it hands over no fuel. `Budgeted.toy_theorem` is
+`ToyMach.toy_theorem_of_start` at it, which applies `toy_adequacy` at the closed world `ToyGF`.
 
-    theorem toy_start :
-        ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
-          |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
-            (P.1 -∗ |={⊤}=>m wpPower 0)
+    theorem toy_start : ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗ toyStart (□ₜ toySpec)
 
 Proved: the budgeted ToyMach has no `sorry` and no axiom (`scripts/Axioms.lean`).
 `LantanaTest/ToyMach/Budget.lean` has the boundaries of a block from one unit, the jump back that

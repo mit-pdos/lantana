@@ -352,17 +352,22 @@ position from which items 4 and 5 hold in the plain form, without "or the power 
 
 The five items come from one application of adequacy at the closed world `ToyGF`
 (`toy_adequacy`, `Lantana/ToyMach/System/World.lean`) to one proof of the four threads
-(`toy_start`, `Lantana/ToyMach/System/Programs.lean`).  Adequacy's premise asks, for any names of
-the ghost state in `ToyGF`, for a resource of some rank that guarantees a trace property `G` at
-its rank, and for the power thread's weakest precondition from that resource:
+(`toy_start`, `Lantana/ToyMach/System/Programs.lean`); `toy_theorem_of_start` states the
+theorem from any start, and `toy_theorem` is it at `toy_start`.  Adequacy's premise asks, for
+any names of the ghost state in `ToyGF`, for the start `toyStart G` from the halves of the power
+mirror and of the events: a resource of some rank that guarantees a trace property `G` at its
+rank, and the power thread's weakest precondition from that resource:
+
+    def toyStart (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
+      iprop(|={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
+        (P.1 -∗ |={⊤}=>m wpPower 0))
 
         (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-          ⊢ powerVar 0 false -∗ eventsVar [] -∗
-            |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
-              (P.1 -∗ |={⊤}=>m wpPower 0))
+          ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ toyStart G)
 
-`toy_adequacy` is a corollary of `toy_adequacy_at`, whose premise takes a resource of any rank
-with its guarantee at an explicit rank (`P : IProp ToyGF` with `P ⊨ₜ[s] G`).
+`toy_adequacy` is a corollary of `toy_adequacy_at`, whose premise `toyStartAt G` takes a
+resource of any rank with its guarantee at an explicit rank (`P : IProp ToyGF` with
+`P ⊨ₜ[s] G`; `toyStartAt_of_toyStart`).
 `toy_adequacy_at` allocates the toy's ghost state and builds the state interpretation of the
 initial configuration from the bill and the counts that `lwp_adequacy_temporal_notStuck_gen`
 hands over.  Adequacy concludes `R` for any `R` with `G ⊆ R`, and `noStuck`.  The proof of the
@@ -382,7 +387,7 @@ stores is stored at its rank under its native label (`Stored.native`); the theor
 The initial resources are in `Lantana/ToyMach/Init.lean`, over the common interface:
 `toyGS_alloc` allocates the toy's ghost state from nothing, and `stateInterp_init` makes the
 state interpretation of the initial configuration.  The events of `EraBytes` parse as the eras
-of the state interpretation (`eras_of_eraBytes`).
+of the state interpretation (`eras_of_eraBytes`, in `Lantana/ToyMach/Resources.lean`).
 
 ### 4.1 The invariants
 
@@ -465,9 +470,9 @@ formed (`EraBytes.pop`).
 | the power thread | `power_spec` | `toyAlways`, `powerVar g false` | `power_spec_of_threads` at the three lemmas above: coinduction over power-on and cut (`wpPower_coind`), `wpPower_on_era`, `wpPower_cut_era` (§7) |
 
 The loops of the device and of the power thread are proved for any round and for any
-specifications of the three threads at any reserves (`dev_loop_of_round`,
-`power_spec_of_threads`), so that the proofs with units instantiate them (`docs/budget.md`,
-§10).
+specifications of the three threads at any reserves (`dev_loop_of_round`;
+`power_spec_of_threads`, from `PrimarySpec`, `SecondarySpec` and `DeviceSpec`), so that the
+proofs with units instantiate them (`docs/budget.md`, §10).
 
 The power-on opens the global formula before the step.  After it, at the empty mask, the
 power thread has the era's registry with the three promises made (§7).  It allocates the
@@ -483,10 +488,7 @@ The start (`toy_start`) is the premise of `toy_adequacy` for `G := □ₜ toySpe
 adequacy offers, and gives it as the resource, with its rank, and the power thread's weakest
 precondition:
 
-    theorem toy_start :
-        ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
-          |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
-            (P.1 -∗ |={⊤}=>m wpPower 0)
+    theorem toy_start : ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗ toyStart (□ₜ toySpec)
 
 The resource is `toyAlways`, at the rank `Rank.succ (Rank.succ (Rank.succ Rank.zero))`, one
 above its content (§4.1).  An "always" formula guarantees its reading always at any rank above
@@ -583,11 +585,11 @@ witness of `progress j` at its count gets a credit for it.  The entry holds that
 the count it needs (`Lantana/ToyMach/Ledger.lean`):
 
     def hartFair (j : ThreadId) (B : OblIds) : PROP :=
-      iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗
-        (hartWit j e B ∨ Obl.fuels B (1 * ▽)))
+      iprop(∃ n : Nat, Fair.count (.progress j) n ∗ Obl.fuels B 1 ∗
+        (hartWit j n B ∨ Obl.fuels B (1 * ▽)))
 
-The count `e` of `progress j`, a reserve of one unit of each obligation, which pays a blocked
-store before its credit arrives, and either a witness of `progress j` at `e` whose package
+The count `n` of `progress j`, a reserve of one unit of each obligation, which pays a blocked
+store before its credit arrives, and either a witness of `progress j` at `n` whose package
 releases one unit of each obligation per credit (`hartWit`) or the fuel of the next package.  A
 store that is not blocked grants `progress j`: the count goes up, the witness is left behind,
 and the step lands below, so the rank frees the fuel of the next package.  In front of each step
