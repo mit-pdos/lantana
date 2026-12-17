@@ -188,14 +188,14 @@ theorem storeSelfV_def : storeSelfV l = hl_val(rec f _ := #l ← f) := rfl
 cell (`gwp_run_cell`), whatever it is. -/
 theorem knot_isTask : cellInv N r l ⊢ isTask (B := B) r (knotV l) :=
   (tasks (Rank.succ r)).known_intro_pure_step (e' := hl((!#l) #()))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
+    purePrimStep_beta
     fun _ _ => gwp_run_cell CallSpec.le_union_left
 
 /-- The self-storing task is a task, by coinduction for one claim (`Claims.known_cofix_pure_step`):
 the claim that closes the invariant after the store is the one being proved. -/
 theorem storeSelf_isTask : cellInv N r l ⊢ isTask (B := B) r (storeSelfV l) := by
   refine (tasks (Rank.succ r)).known_cofix_pure_step (e' := hl(#l ← v(&(storeSelfV l))))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hP => ?_
+    purePrimStep_beta fun G _ hP => ?_
   iintro #Hinv
   imod cellInv_acc (G := G) (nspace_subset_below (Rank.lt_succ r))
     (nspace_subset_below (Rank.lt_succ r)) $$ Hinv with ⟨⟨%t, Hl, -⟩, Hclose⟩
@@ -213,7 +213,7 @@ theorem storeSelf_isTask : cellInv N r l ⊢ isTask (B := B) r (storeSelfV l) :=
 
 theorem skip_isTask : ⊢ isTask (B := B) r skipV :=
   (tasks (Rank.succ r)).known_intro_pure_step (e' := hl(#()))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
+    purePrimStep_beta
     fun _ _ => true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
 
 /-! ## A closed program: the knot through the store -/

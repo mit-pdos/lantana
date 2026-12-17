@@ -83,7 +83,7 @@ provisionally, through the licence of the global knowledge, to which the known l
 theorem wrapper_known (x : Loc) :
     (cell x).handle NSet.univ ⊢ known (wrapper x) :=
   theory.known_intro_pure_step (e' := hl(!#x))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun _ hG =>
+    purePrimStep_beta fun _ hG =>
       (load_known x).trans ((hG.known_le _).trans (pwp_of_callClaim rfl))
 
 /-- The cell gives the known stored update: at every global knowledge the update allocates the

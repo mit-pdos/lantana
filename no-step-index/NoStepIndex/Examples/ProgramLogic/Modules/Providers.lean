@@ -31,7 +31,7 @@ def twiceBody (run q : Val) : Exp :=
 
 theorem twice_beta (run q : Val) :
     hl(v(&(twice run)) v(&q)) -ᵖ-> twiceBody run q :=
-  PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
+  purePrimStep_beta
 
 theorem twiceBody_wp (poll : Poll (plainWp S d J) H run) (q : Val) :
     □ H q ⊢ plainWp S d J (twiceBody run q) (fun _ => iprop(True)) := by
@@ -62,7 +62,7 @@ def repeatIncBody (put q : Val) (y : Loc) : Exp :=
 
 theorem repeatInc_beta (put q : Val) (y : Loc) :
     hl(v(&(repeatInc put)) v(&(pair q y))) -ᵖ-> repeatIncBody put q y :=
-  PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
+  purePrimStep_beta
 
 /-- What the counter of `(q, y)` owns: the queue handle, and the cell `y` holding an integer. -/
 abbrev counterCapture (H : Handle PROP) (q : Val) (y : Loc) : PROP :=
@@ -107,7 +107,7 @@ def throughBody (x : Loc) (a : Val) : Exp :=
 
 theorem through_beta (x : Loc) (a : Val) :
     hl(v(&through) v(&(indirect x a))) -ᵖ-> throughBody x a :=
-  PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
+  purePrimStep_beta
 
 theorem throughBody_wp (call : Call (plainWp S d J) T) (x : Loc) (f a : Val) :
     x ↦ f ∗ T f a ⊢ plainWp S d J (throughBody x a) (fun _ => iprop(True)) := by

@@ -36,7 +36,7 @@ recursive call is a claim of the global knowledge, run through the licence. -/
 theorem factorial_known (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ World.known (factCall (factV l) n) := by
   refine theory.known_intro_pure_step
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
+    purePrimStep_beta fun G _ => ?_
   hl_norm
   iintro #Hinv
   cases n with

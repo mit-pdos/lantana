@@ -61,7 +61,7 @@ theorem no_conversion :
 theorem no_registration : ¬ Registration isQueue isTask put run := by
   intro r
   apply skip_unprovable
-  apply r.register _ _ _ hl(#()) (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
+  apply r.register _ _ _ hl(#()) purePrimStep_beta
   intro Nm K reg S' d J U send poll call embed self
   iintro -
   unfold plainWp

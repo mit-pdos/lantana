@@ -167,7 +167,7 @@ abbrev wrapped (f : Val) : Val := hl_val(λ _, v(&f) #(); #42)
 theorem returned_known (f : Val) :
     World.known (input f) ⊢ World.known (returned (wrapped f)) := by
   refine theory.known_intro_pure_step (e' := hl(v(&f) #(); #42))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
+    purePrimStep_beta fun G hG => ?_
   iintro Hf
   hl_bind
   iapply pwp_of_callClaim_wand (p := fun _ => Code.pure True) (NSet.Subset.refl _) rfl
@@ -183,7 +183,7 @@ theorem returned_known (f : Val) :
 theorem decorated_known (f : Val) :
     World.known (input f) ⊢ World.known (decorated decorate f) := by
   refine theory.known_intro_pure_step (e' := hl(λ _, v(&f) #(); #42))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
+    purePrimStep_beta fun G hG => ?_
   iintro H
   hl_pures
   hl_value

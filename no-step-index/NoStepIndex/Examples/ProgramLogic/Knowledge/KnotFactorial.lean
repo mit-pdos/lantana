@@ -143,7 +143,7 @@ argument (`Claims.known_intro_pure_step`): at `k + 1` it runs the claim `(f', k)
 cell holds (`Claims.gwp_run`). -/
 theorem fact_isFact : cellInv N r l ⊢ isFact (B := B) r (factV l) n := by
   refine (factClaims (Rank.succ r)).known_intro_pure_step
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
+    purePrimStep_beta fun G _ => ?_
   hl_norm
   iintro #Hinv
   cases n with
@@ -179,7 +179,7 @@ handle of the cell, by running the claim of what it reads (`Claims.gwp_run_post`
 cell and called, it diverges. -/
 theorem knot_isFact : cellInv N r l ⊢ isFact (B := B) r (knotV l) n := by
   refine (factClaims (Rank.succ r)).known_intro_pure_step
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
+    purePrimStep_beta fun G _ => ?_
   hl_norm
   iintro #Hinv
   hl_bind

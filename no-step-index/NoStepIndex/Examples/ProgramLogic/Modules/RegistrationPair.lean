@@ -39,7 +39,7 @@ def body (put p : Val) : Bool → Exp
 
 /-- The member `b` on `p` steps purely to its body. -/
 theorem member_beta (put p : Val) (b : Bool) : hl(v(&(member put b)) v(&p)) -ᵖ-> body put p b := by
-  cases b <;> exact PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial
+  cases b <;> exact purePrimStep_beta
 
 /-- The argument of both members: the queue `q`, the cell `x` and the two members. -/
 abbrev arg (put q : Val) (x : Loc) : Val :=

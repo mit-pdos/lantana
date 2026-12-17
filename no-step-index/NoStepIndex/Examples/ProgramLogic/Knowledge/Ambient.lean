@@ -119,7 +119,7 @@ theorem incr_step (E' : NSet Nm) (e : Exp) (Q : Val → PROP) :
   obtain ⟨rfl, -, -⟩ := he
   iapply wpPre_wpStep
   iapply wpPre_pure_step (e₂ := hl(#n + #1))
-    (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
+    purePrimStep_beta
   hl_pures
   hl_value
   iapply HQ

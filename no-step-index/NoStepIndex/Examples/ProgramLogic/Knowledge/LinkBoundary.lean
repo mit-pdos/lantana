@@ -40,7 +40,7 @@ theorem known_call : ⊢ known true := by
   refine Claims.known_of_plain (A := family) (c := true) fun G _ => ?_
   change ⊢ pwp domain _ ∅ ⊥ domain call (fun v => iprop(⌜v = hl_val(#())⌝ ∨ G false))
   refine Entails.trans ?_
-    (gwp_pure_step (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
+    (gwp_pure_step purePrimStep_beta)
   refine Entails.trans ?_ (gwp_value (v := hl_val(#())))
   iintro -
   ileft
