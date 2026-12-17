@@ -44,6 +44,5 @@ example {N' : NSet Nm} {c' : K} {Q : PROP} (hNS : NSet.Subset N S) (hNE : NSet.S
   imodintro
   iexact HQ
 
-
 end Inv.Opening
 end NoStepIndex

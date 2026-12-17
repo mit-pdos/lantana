@@ -163,26 +163,27 @@ abbrev SumProp : Type := IProp Nat Unit SumGF
 example : InvIn SumGF (WithNative BoolU) := inferInstance
 example : GhostIn (GNamed (Over (WithNative BoolU) SavedF)) SumGF := inferInstance
 
-/-- The interpretation of the labels of `BoolU`: `b` reads as `b = true`. -/
-def boolD (r : Nat) (b : LabelAt Unit SumGF BoolU r) : SumProp := iprop(⌜b = true⌝)
+/-- The interpretation of the labels of `BoolU`: `x` reads as `x = true`. -/
+def boolInterp (r : Nat) (x : LabelAt Unit SumGF BoolU r) : SumProp := iprop(⌜x = true⌝)
 
-instance boolD_stratified : Stratified boolD := ⟨fun _ _ => fits_pure _ _⟩
+instance boolInterp_stratified : Stratified boolInterp := ⟨fun _ _ => fits_pure _ _⟩
 
-example : Stratified (WithNative.extend boolD) := inferInstance
-example : ReadsNative (WithNative.extend boolD) := inferInstance
+example : Stratified (WithNative.extend boolInterp) := inferInstance
+example : ReadsNative (WithNative.extend boolInterp) := inferInstance
 
 /-- A local bound on the labels of `BoolU` bounds the extension. -/
-example (b : Nat) : DecBelow (dec (WithNative.extend boolD)) b :=
+example (b : Nat) : DecBelow (dec (WithNative.extend boolInterp)) b :=
   DecBelow.extend_of_fits fun _ _ _ => fits_pure _ _
 
 /-- Allocate an invariant at a label of `BoolU` and one with a native body, open and close
 both, and read off through adequacy that the name of the first has rank `0`. -/
 example : ∃ k : IName Nat, k.1 = 0 := by
-  refine fupd_soundness (S := below 1) (d := dec (WithNative.extend boolD)) (b := ()) trivial ?_
+  refine fupd_soundness (S := below 1) (d := dec (WithNative.extend boolInterp)) (b := ()) trivial
+    ?_
   iintro _
   imod invAt_alloc (N := fun i => i % 2 = 0) (r := 0) (.inr true) NSet.infinite_even
     (nspace_subset_below (by decide)) $$ [] with #Hu
-  · simp only [WithNative.extend_inr, boolD]; ipureintro; trivial
+  · simp only [WithNative.extend_inr, boolInterp]; ipureintro; trivial
   imod invP_alloc (N := fun _ => True) (P := (iprop(⌜1 = 1⌝) : SumProp))
     NSet.infinite_univ (nspace_subset_below (by decide)) $$ [] with #Hp
   · ipureintro; rfl

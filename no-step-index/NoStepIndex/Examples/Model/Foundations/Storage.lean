@@ -11,8 +11,8 @@ fresh ghost name of rank `r` saves a proposition about the cell that saves it; t
 does not fit at `r`, so only such a label can hold it. A family with no label stores nothing, not
 even `True`: native storage is a capability of a family, not of the model.
 
-Main statements: `receipt_rank`, `save_twice`, `exists_savedProp_self`, `not_fits_selfD`,
-`not_storable_emptyD`. -/
+Main statements: `receipt_rank`, `save_twice`, `exists_savedProp_self`, `not_fits_selfInterp`,
+`not_storable_emptyInterp`. -/
 
 noncomputable section
 
@@ -31,11 +31,11 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 /-- A receipt is stored one rank up: the receipt of a label saved under a ghost name of rank
 `r` is not stored at `r`, since it observes the ghost state of rank `r`; it is stored at
 `Rank.succ r`. -/
-theorem receipt_rank (γ : GName) (c : LabelAt B GF NativeOnly r) :
-    ¬Storable nativeOnlyDec r (saved r γ c : IProp I B GF) ∧
-      Storable nativeOnlyDec (Rank.succ r) (saved r γ c : IProp I B GF) :=
-  ⟨fun h => not_fits_saved γ c (storable_nativeOnlyDec_iff.mp h),
-    storable_of_fits (fits_saved (Rank.lt_succ r) γ c)⟩
+theorem receipt_rank (γ : GName) (x : LabelAt B GF NativeOnly r) :
+    ¬Storable nativeOnlyDec r (saved r γ x : IProp I B GF) ∧
+      Storable nativeOnlyDec (Rank.succ r) (saved r γ x : IProp I B GF) :=
+  ⟨fun h => not_fits_saved γ x (storable_nativeOnlyDec_iff.mp h),
+    storable_of_fits (fits_saved (Rank.lt_succ r) γ x)⟩
 
 /-- Save a proposition, then save its receipt: any proposition `P` that fits at `r` is saved
 under a ghost name `γ` of rank `r`, and the receipt `savedProp nativeOnlyDec r γ P` under a ghost
@@ -64,29 +64,29 @@ abbrev SelfU : Type w → Type w := fun _ => ULift GName
 
 variable [GhostIn (GNamed (Over SelfU.{max u v} SavedF)) GF]
 
-/-- The meaning of the label `γ`: the ghost name `γ` holds the label `γ`. -/
-def selfD (r : I) (x : LabelAt B GF SelfU.{max u v} r) : IProp I B GF :=
+/-- The interpretation of the label `γ`: the ghost name `γ` holds the label `γ`. -/
+def selfInterp (r : I) (x : LabelAt B GF SelfU.{max u v} r) : IProp I B GF :=
   saved (U := SelfU.{max u v}) r x.down x
 
 /-- The interpretation speaks of the ghost state of rank `r`, and of no rank above. -/
-instance stratified_selfD : Stratified (selfD (I := I) (B := B) (GF := GF)) :=
+instance selfInterp_stratified : Stratified (selfInterp (I := I) (B := B) (GF := GF)) :=
   ⟨fun r _ => fits_saved (Rank.lt_succ r) _ _⟩
 
 /-- A cell of rank `r` that holds a proposition about itself: the proposition says that the
 cell holds its label. -/
 theorem exists_savedProp_self (r : I) :
-    ⊢ (|==> ∃ γ, savedProp selfD r γ (selfD r ⟨γ⟩) : IProp I B GF) := by
+    ⊢ (|==> ∃ γ, savedProp selfInterp r γ (selfInterp r ⟨γ⟩) : IProp I B GF) := by
   refine (saved_alloc_dep (U := SelfU.{max u v}) (r := r) fun γ => ⟨γ⟩).trans
     (BIUpdate.mono (exists_mono fun γ => ?_))
   exact exists_intro_trans ⟨γ⟩ (and_intro (pure_intro rfl) .rfl)
 
 /-- Agreement holds for a family with no native label. -/
 example (r : I) (γ : GName) (P Q : IProp I B GF) :
-    savedProp selfD r γ P ∗ savedProp selfD r γ Q ⊢ ⌜P = Q⌝ :=
+    savedProp selfInterp r γ P ∗ savedProp selfInterp r γ Q ⊢ ⌜P = Q⌝ :=
   savedProp_agree
 
 /-- That proposition does not fit at `r`: no cell of rank `r` stores it natively. -/
-theorem not_fits_selfD (r : I) (γ : GName) : ¬Fits r (selfD r ⟨γ⟩ : IProp I B GF) :=
+theorem not_fits_selfInterp (r : I) (γ : GName) : ¬Fits r (selfInterp r ⟨γ⟩ : IProp I B GF) :=
   not_fits_saved γ _
 
 end Label
@@ -101,18 +101,19 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 abbrev EmptyU : Type w → Type w := fun _ => PEmpty
 
 /-- The interpretation of no label. -/
-def emptyD (r : I) (x : LabelAt B GF EmptyU.{max u v} r) : IProp I B GF := nomatch x
+def emptyInterp (r : I) (x : LabelAt B GF EmptyU.{max u v} r) : IProp I B GF := nomatch x
 
-instance emptyD_stratified : Stratified (emptyD (I := I) (B := B) (GF := GF)) :=
+instance emptyInterp_stratified : Stratified (emptyInterp (I := I) (B := B) (GF := GF)) :=
   ⟨fun _ x => nomatch x⟩
 
 /-- With no label a rank stores nothing, though the interpretation is stratified. -/
-theorem not_storable_emptyD (P : IProp I B GF) : ¬Storable emptyD r P :=
+theorem not_storable_emptyInterp (P : IProp I B GF) : ¬Storable emptyInterp r P :=
   fun ⟨x, _⟩ => nomatch x
 
 /-- Not even `True`, which fits at every rank. -/
-example : Fits r (iprop(True) : IProp I B GF) ∧ ¬Storable emptyD r (iprop(True) : IProp I B GF) :=
-  ⟨fits_true r, not_storable_emptyD _⟩
+example :
+    Fits r (iprop(True) : IProp I B GF) ∧ ¬Storable emptyInterp r (iprop(True) : IProp I B GF) :=
+  ⟨fits_true r, not_storable_emptyInterp _⟩
 
 end Empty
 
