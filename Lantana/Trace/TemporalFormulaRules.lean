@@ -399,6 +399,20 @@ theorem untilIGuar_discharge {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State E
   icases untilIDoneGuar_elim $$ D with ⟨HQ, Dk⟩
   iframe HQ Kp Dk
 
+/-- Discharge with the right formula at hand, in one model update; the left formula, which the
+until held, is given back with the right one. -/
+theorem untilIGuar_discharge_mupd {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
+    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (p : Parent) (Kp : OblIds) (hN : ↑N ⊆ E)
+    (hk : k ∈ Kp) :
+    Par.kids p Kp ⊢ oblKids k ∅ -∗ untilIGuar s N k 1 P Q G₁ G₂ -∗ Q -∗
+      |={E}=>m P ∗ Q ∗ Par.kids p (Kp.erase k) ∗ Obl.discharged k := by
+  iintro Kp Kk HU HQ
+  imod untilIGuar_discharge hN $$ HU with ⟨HP, HU⟩
+  imod HU $$ %p %Kp %hk Kp Kk HQ %(E \ ↑N) with HU
+  imod HU with ⟨HQ, Kp, D⟩
+  imodintro
+  iframe HP HQ Kp D
+
 /-! ### Sets of untils
 
 A set of untils opened at once, and a forest of them discharged in one model update. The
@@ -632,20 +646,6 @@ theorem untilIGuar_acc {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)}
   iframe Oa U
   ipureintro
   exact hQ
-
-/-- Discharge with the right formula at hand, in one model update; the left formula, which the
-until held, is given back with the right one. -/
-theorem untilIGuar_discharge_mupd {s : Lv} {G₁ G₂ : TrProp (EventCfg Expr State Event)} {c : K}
-    [Stored (Obl.content k P (untilDischarged s k G₂)) c] (p : Parent) (Kp : OblIds) (hN : ↑N ⊆ E)
-    (hk : k ∈ Kp) :
-    Par.kids p Kp ⊢ oblKids k ∅ -∗ untilIGuar s N k 1 P Q G₁ G₂ -∗ Q -∗
-      |={E}=>m P ∗ Q ∗ Par.kids p (Kp.erase k) ∗ Obl.discharged k := by
-  iintro Kp Kk HU HQ
-  imod untilIGuar_discharge hN $$ HU with ⟨HP, HU⟩
-  imod HU $$ %p %Kp %hk Kp Kk HQ %(E \ ↑N) with HU
-  imod HU with ⟨HQ, Kp, D⟩
-  imodintro
-  iframe HP HQ Kp D
 
 /-! ### The share and the persistent part
 

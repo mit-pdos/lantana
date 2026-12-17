@@ -340,6 +340,18 @@ theorem finallyI_discharge_obl {r' : GF.I} [HasRank Q r'] (hN : ↑N ⊆ E) :
   imodintro
   iexact H
 
+/-- Discharge of a finally with the right formula at hand, in one model update. -/
+theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] (p : Parent)
+    (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
+    Par.kids p K ⊢ oblKids k ∅ -∗ finallyI N k 1 Q -∗ Q -∗
+      |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
+  unfold finallyI
+  rw [untilI_eq]
+  iintro Kp Kk HU HQ
+  imod untilIGuar_discharge_mupd p K hN hk $$ Kp Kk HU HQ with ⟨-, H⟩
+  imodintro
+  iexact H
+
 /-! ### Sets of untils
 
 A set of untils opened at once, and a forest of them discharged in one model update. The
@@ -546,17 +558,6 @@ theorem untilI_acc {r r' m : GF.I} [HasRank P r] [HasRank Q r']
       |={E, E \ ↑N}=> (P ∗
         (P ={E \ ↑N, E}=∗ untilI N k q P Q)) := by
   rw [untilI_eq]; exact untilIGuar_acc hN
-
-theorem finallyI_discharge {r' : GF.I} [HasRank Q r'] (p : Parent)
-    (K : OblIds) (hN : ↑N ⊆ E) (hk : k ∈ K) :
-    Par.kids p K ⊢ oblKids k ∅ -∗ finallyI N k 1 Q -∗ Q -∗
-      |={E}=>m Q ∗ Par.kids p (K.erase k) ∗ Obl.discharged k := by
-  unfold finallyI
-  rw [untilI_eq]
-  iintro Kp Kk HU HQ
-  imod untilIGuar_discharge_mupd p K hN hk $$ Kp Kk HU HQ with ⟨-, H⟩
-  imodintro
-  iexact H
 
 end Until
 
