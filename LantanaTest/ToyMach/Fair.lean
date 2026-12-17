@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Ranks.Wait
+public import Lantana.ToyMach.System.Wait
 
 /-! Tests for the rules at exact counts and the wait on a fairness witness: the counts after a
 load; a load with a witness of the oldest store, which is always granted; the primary's store,

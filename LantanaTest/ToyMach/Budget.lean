@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.ToyMach.Ranks
+public import Lantana.Budget.ToyMach.System
 
 /-! Tests of ToyMach with units: a block of boundaries paid from the gas of a unit, the boundary
 that the gas refuses, the boundary at the empty bill, an obligation made with a unit under any

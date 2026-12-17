@@ -5,11 +5,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.ToyMach.Rules
-public import Lantana.ToyMach.Ranks.Wait
+public import Lantana.ToyMach.System.Wait
 
 /-! # ToyMach with units: the secondary's wait for the flag
 
-The waits of `Lantana.ToyMach.Ranks.Wait` with `Budget.unit` in place of packages and large
+The waits of `Lantana.ToyMach.System.Wait` with `Budget.unit` in place of packages and large
 units: `spin_exit` is the way from the exit of the loop to the halt.  With the stores frozen at
 `[0, 1]` the loop reaches its exit (`spin_wait_inv`, `spin_wait_exit`): a unit pays the boundary
 in front of the first load and a wait on a fairness witness of `visible i 1`, whose passes run

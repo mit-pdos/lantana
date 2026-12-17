@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Ranks.Wait
+public import Lantana.ToyMach.System.Wait
 
 /-! # ToyMach: the two harts with their promises
 
@@ -89,6 +89,29 @@ instance storeContent_hasRank (g : Nat) (γs : EraNames) (γr : CrashRegistry.Na
   unfold storeContent
   infer_instance
 
+instance intoOr_storeContent (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId) :
+    IntoOr (storeContent (GF := GF) g γs γr k)
+      iprop(storesQuarter γs [0] ∗ CrashRegistry.own γr k Promise.flagStored (.thread (3 * g + 1)))
+      (storesHalf γs [0, 1]) := ⟨.rfl⟩
+
+omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+theorem storeContent_before {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k : OblId} :
+    storesQuarter γs [0] ⊢@{IProp GF}
+      CrashRegistry.own γr k Promise.flagStored (.thread (3 * g + 1)) -∗
+      storeContent g γs γr k := by
+  iintro Hq Hown
+  unfold storeContent
+  ileft
+  iframe Hq Hown
+
+omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
+theorem storeContent_after {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k : OblId} :
+    storesHalf γs [0, 1] ⊢@{IProp GF} storeContent g γs γr k := by
+  iintro Hs
+  unfold storeContent
+  iright
+  iexact Hs
+
 /-- The invariant on the flag of era `g`, with the layer of the primary's promise `k`. -/
 def storeInv (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k : OblId) : IProp GF :=
   iprop(inv (storeN.@g) (storeContent g γs γr k) ∗ Wit.layer k 0)
@@ -97,6 +120,12 @@ instance storeInv_persistent (g : Nat) (γs : EraNames) (γr : CrashRegistry.Nam
     Persistent (storeInv (GF := GF) g γs γr k) := by
   unfold storeInv
   infer_instance
+
+instance intoAnd_storeInv (p : Bool) (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names)
+    (k : OblId) :
+    IntoAnd p (storeInv (GF := GF) g γs γr k) (inv (storeN.@g) (storeContent g γs γr k))
+      (Wit.layer k 0) :=
+  inferInstanceAs (IntoAnd p iprop(inv (storeN.@g) (storeContent g γs γr k) ∗ Wit.layer k 0) _ _)
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 /-- The invariant on the flag bounds the stores by `[0, 1]` once they begin with it. -/
@@ -198,14 +227,11 @@ theorem storeInv_alloc (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
     storesHalf γs [0] ⊢@{IProp GF} eraPromise γr g (3 * g + 1) k .flagStored μ ={E}=∗
       storeInv g γs γr k ∗ storesQuarter γs [0] ∗ primaryPromise γr g k μ := by
   iintro Hl Hp
-  iunfold eraPromise at Hp
-  rw [eraSpec_layer_flagStored]
   icases Hp with ⟨Hk, Hown, Hkk, HP, #W, Hf⟩
+  rw [eraSpec_layer_flagStored]
   icases (storesHalf_quarters γs [0]).1 $$ Hl with ⟨Hq, Hq'⟩
   imod inv_alloc (storeN.@g) E (storeContent g γs γr k) $$ [Hq' Hown] with #Hinv
-  · iunfold storeContent
-    ileft
-    iframe Hq' Hown
+  · iapply storeContent_before $$ Hq' Hown
   imodintro
   iframe Hq
   isplitr [Hk Hkk HP Hf]
@@ -239,7 +265,6 @@ theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k 
   iinv HI with HC Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  iunfold storeContent at HC
   icases HC with (⟨Hq', Hown⟩ | Hs)
   · ihave Hl := (storesHalf_quarters γs [0]).2 $$ [Hq Hq']
     · iframe Hq Hq'
@@ -251,9 +276,7 @@ theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k 
       ihave #Hsn := storesHalf_snap $$ Hl
       imod Hclose
       imod Hclose₁ $$ [Hl] with -
-      · iunfold storeContent
-        iright
-        iexact Hl
+      · iapply storeContent_after $$ Hl
       imodintro
       iapply wpThreadAt_hyp_mono hg hg
       iapply K $$ Hsn Hown
@@ -261,9 +284,7 @@ theorem primary_store {g : Nat} {γs : EraNames} {γr : CrashRegistry.Names} {k 
       icases (storesHalf_quarters γs [0]).1 $$ Hl with ⟨Hq, Hq'⟩
       imod Hclose
       imod Hclose₁ $$ [Hq' Hown] with -
-      · iunfold storeContent
-        ileft
-        iframe Hq' Hown
+      · iapply storeContent_before $$ Hq' Hown
       imodintro
       iapply IH $$ %() [Hq K]
       iframe Hq K
@@ -280,7 +301,6 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
       wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg rh gh := by
   have hN := sendN_subset g
   iintro #Hr #HI #Hs Hp Hq Hpp
-  iunfold storeInv at HI
   icases HI with ⟨#HI, -⟩
   iunfold primaryPromise at Hpp
   icases Hpp with ⟨Hk, Hkk, #HP, Hf⟩
@@ -297,7 +317,6 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   iinv Hs with HS Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  iunfold sendContent at HS
   icases HS with ⟨%q, %bs, %sent, Hq', Hb, Hsent, %⟨hsent, -⟩⟩
   iexists q
   iframe Hq'
@@ -306,9 +325,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   subst h
   imod Hclose
   imod Hclose₁ $$ [Hq' Hb Hsent] with -
-  · iunfold sendContent
-    iexists q ++ [1], bs, [1]
-    iframe Hq' Hb Hsent
+  · iapply sendContent_join $$ Hq' Hb Hsent
     ipureintro
     refine ⟨?_, ⟨[2], rfl⟩⟩
     rw [← List.append_assoc, hsent, List.nil_append]
@@ -319,7 +336,6 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   iinv Hs with HS Hclose₁
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose
-  iunfold sendContent at HS
   icases HS with ⟨%q, %bs, %sent, Hq', Hb, Hsent, %⟨hsent, -⟩⟩
   iexists q
   iframe Hq'
@@ -328,9 +344,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
   subst h
   imod Hclose
   imod Hclose₁ $$ [Hq' Hb Hsent] with -
-  · iunfold sendContent
-    iexists q ++ [2], bs, [1, 2]
-    iframe Hq' Hb Hsent
+  · iapply sendContent_join $$ Hq' Hb Hsent
     ipureintro
     refine ⟨?_, List.prefix_refl _⟩
     rw [← List.append_assoc, hsent]
@@ -373,15 +387,12 @@ theorem storesSnap_of_discharged {g : Nat} {γs : EraNames} {γr : CrashRegistry
   imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ Hr with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, HL⟩ | #HD)
   · imod inv_acc hS $$ HI with ⟨HC, Hclose'⟩
-    iunfold storeContent at HC
     icases HC with (⟨-, Hown⟩ | Hs)
     · iexfalso
       iapply CrashRegistry.own_discharged_false $$ Ho Hown Hd
     ihave #Hsn := storesHalf_snap $$ Hs
     imod Hclose' $$ [Hs] with -
-    · iunfold storeContent
-      iright
-      iexact Hs
+    · iapply storeContent_after $$ Hs
     imod Hclose $$ [Ho HL] with -
     · ileft
       iexists tags
@@ -473,11 +484,9 @@ theorem secondary_spec (g : Nat) (γs : EraNames) (γr : CrashRegistry.Names) (k
       resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts secondaryReserve -∗
       wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg rh gh := by
   iintro #Hr #HI #Hres Hp
-  iunfold storeInv at HI
   icases HI with ⟨#HI, #Hl⟩
-  iunfold eraPromise at Hp
-  rw [eraSpec_layer_secHalts]
   icases Hp with ⟨Hk, Hown, Hkk, #HP, -, Hf⟩
+  rw [eraSpec_layer_secHalts]
   unfold secondaryReserve
   icases (Obl.fuel_add k₂ 1 _ (lapMeasure 2)).1 $$ Hf with ⟨Hf, Hex⟩
   icases (Obl.fuel_add k₂ 1 _ (lapMeasure 3 + lapMeasure 3 * ▽)).1 $$ Hf with ⟨Hf₁, Hf₂⟩

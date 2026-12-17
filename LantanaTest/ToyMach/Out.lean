@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.ToyMach.Rules
-public import Lantana.ToyMach.Ranks.EraRegistry
+public import Lantana.ToyMach.System.EraRegistry
 
 /-! Tests for the bytes an era has emitted as a monotone list: the half other than the state
 interpretation's splits into quarters for an invariant and a third holder, which agree, join and,

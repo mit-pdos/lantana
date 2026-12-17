@@ -14,12 +14,8 @@ public import Lantana.ProgramLogic.Knowledge
 public import Lantana.ProgramLogic.Combined
 public import Lantana.Trace
 public import Lantana.Trace.Knowledge
-public import Lantana.Budget.Core
-public import Lantana.Budget.Core.Ranks
 public import Lantana.HeapLang
 public import Lantana.HeapLang.Examples
-public import Lantana.Budget.HeapLang
-public import Lantana.Budget.HeapLang.Examples
 public import Lantana.ToyMach
-public import Lantana.Budget.ToyMach
-public import Lantana.Budget.ToyMach.Ranks
+public import Lantana.ToyMach.System
+public import Lantana.Budget

@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Lantana.Budget.ToyMach.Rules
-public import Lantana.ToyMach.Ranks.EraRegistry
+public import Lantana.ToyMach.System.EraRegistry
 
 /-! # ToyMach with units: a thread's promise
 
@@ -36,6 +36,14 @@ def eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId) 
     (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) ∗
     Wit.layer k ((eraSpec (GF := GF) g).layer t) ∗
     Budget.unit {k} ((eraSpec (GF := GF) g).layer t) d)
+
+instance intoSep_eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId)
+    (t : Promise) (d : Depth) :
+    IntoSep (eraPromise (GF := GF) γr g j k t d) (CrashRegistry.kids γr (.thread j) {k})
+      iprop(CrashRegistry.own γr k t (.thread j) ∗ CrashRegistry.kids γr (.obl k) ∅ ∗
+        (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) ∗
+        Wit.layer k ((eraSpec (GF := GF) g).layer t) ∗
+        Budget.unit {k} ((eraSpec (GF := GF) g).layer t) d) := ⟨.rfl⟩
 
 /-- The promise with a unit of the depth `d` is the promise whose reserve is that unit. -/
 theorem eraPromise_iff (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId)

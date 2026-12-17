@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.ToyMach.Ranks.EraCut
-public import Lantana.ToyMach.Ranks.Wait
+public import Lantana.ToyMach.System.EraCut
+public import Lantana.ToyMach.System.Wait
 
 /-! # ToyMach: the device with its standing promise
 
@@ -142,9 +142,8 @@ theorem dev_loop_of_round (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRe
   · iframe Hsn Hm Hp
   iintro !> %gh' %hg #IH %⟨c, m, bs₀, k⟩ ⟨#Hsn, %hm, Hp⟩
   dsimp only
-  iunfold eraPromise at Hp
-  rw [eraSpec_layer_devPops]
   icases Hp with ⟨Hk, Hown, Hkk, ⟨%P, %Q, #HP⟩, -, Hf⟩
+  rw [eraSpec_layer_devPops]
   iapply hround $$ [Hk Hown Hkk] Hf
   iintro %c' Hf₂
   iapply wpDevAt_pop_acc_mupd $$ Hf₂
@@ -161,7 +160,6 @@ theorem dev_loop_of_round (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRe
   iapply fupd_mask_intro Std.LawfulSet.empty_subset
   iintro Hclose₃
   iright
-  iunfold sendContent at HS
   icases HS with ⟨%q, %bs, %sent, Hq, Hbq, Hsent, %⟨hsent, hpre⟩⟩
   rw [eraSpec_link_eq g tags]
   iunfold devLink at HL
@@ -173,7 +171,6 @@ theorem dev_loop_of_round (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRe
   ihave %hpre₀ := outShare_snap_prefix _ _ _ _ $$ Hbq Hsn
   ihave Hb := (outVar_quarters γs bs).2 $$ [Hbq Hbl]
   · iframe Hbq Hbl
-  iunfold toyContent at HT
   icases HT with ⟨%es, %g', He, Hev⟩
   iexists q, bs, es
   iframe Hq Hb He
@@ -189,14 +186,7 @@ theorem dev_loop_of_round (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRe
     exact Option.some.inj hbsx
   imod Hclose₃
   imod Hclose₂ $$ [He] with -
-  · iunfold toyContent
-    iexists es ++ popEvents q, g
-    iframe He
-    iright
-    iexists bsx ++ q.take 1, γsx, γrx
-    iframe Hres HRx
-    ipureintro
-    exact EraBytes.pop ho hsent hpre
+  · iapply toyContent_on (EraBytes.pop ho hsent hpre) $$ He Hres HRx
   icases CrashRegistry.get?_of_own $$ Ho Hown with ⟨%ht, Ho, Hown⟩
   have hobl := (eraSpec (GF := GF) g).oblN_ndot_subset_diff hN k
   ihave Hdis : |={(⊤ \ ↑(sendN.@g)) \ ↑(eraSpec (GF := GF) g).regN}=>m
@@ -235,9 +225,7 @@ theorem dev_loop_of_round (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRe
     iapply eraSpec_link_insert_devPops hk₂ $$ [HLs] Hn Hbl
     iapply secLink_delete ht (fun h => nomatch h) $$ HLs
   imod Hclose₁ $$ [Hq Hbq Hsent] with -
-  · iunfold sendContent
-    iexists q.tail, bsx ++ q.take 1, sent
-    iframe Hq Hbq Hsent
+  · iapply sendContent_join $$ Hq Hbq Hsent
     ipureintro
     refine ⟨?_, hpre⟩
     rw [List.append_assoc, ← List.drop_one, List.take_append_drop, hsent]

@@ -12,7 +12,7 @@ public import Lantana.ToyMach.Spec
 The events parse as eras (`eras_of_eraBytes`); the allocation of the toy's ghost state
 (`toyGS_alloc`) and the state interpretation at the initial configuration
 (`stateInterp_init`), the resources from which adequacy starts the power thread.  The closed
-world and adequacy are in `Lantana.ToyMach.Ranks.World`.
+world and adequacy are in `Lantana.ToyMach.System.World`.
 See `docs/toymach.md`, §4. -/
 
 @[expose] public noncomputable section

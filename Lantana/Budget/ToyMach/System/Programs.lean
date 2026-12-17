@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.ToyMach.Ranks.Harts
-public import Lantana.Budget.ToyMach.Ranks.Device
-public import Lantana.ToyMach.Ranks.Programs
+public import Lantana.Budget.ToyMach.System.Harts
+public import Lantana.Budget.ToyMach.System.Device
+public import Lantana.ToyMach.System.Programs
 
 /-! # ToyMach with units: the power thread and the start
 

@@ -6,7 +6,7 @@ module
 
 public import Lantana.ToyMach.BaseLemmas
 public import Lantana.ToyMach.Readings
-public import Lantana.ToyMach.Ranks.Resources
+public import Lantana.ToyMach.Ranks
 public import Lantana.Trace.Ranks.CrashRegistry
 
 /-! # ToyMach: the crash registry of an era
@@ -375,6 +375,14 @@ def eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId) 
     (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) ∗
     Wit.layer k ((eraSpec (GF := GF) g).layer t) ∗
     Obl.fuel k ((eraSpec (GF := GF) g).layer t) μ)
+
+instance intoSep_eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId) (k : OblId)
+    (t : Promise) (μ : Measure) :
+    IntoSep (eraPromise (GF := GF) γr g j k t μ) (CrashRegistry.kids γr (.thread j) {k})
+      iprop(CrashRegistry.own γr k t (.thread j) ∗ CrashRegistry.kids γr (.obl k) ∅ ∗
+        (∃ P Q, CrashRegistry.promisePers (eraSpec g) k t P Q) ∗
+        Wit.layer k ((eraSpec (GF := GF) g).layer t) ∗
+        Obl.fuel k ((eraSpec (GF := GF) g).layer t) μ) := ⟨.rfl⟩
 
 /-! ## The start of an era's registry -/
 

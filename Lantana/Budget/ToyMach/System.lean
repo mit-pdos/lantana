@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Lantana.Budget.ToyMach.Ranks.EraRegistry
-public import Lantana.Budget.ToyMach.Ranks.Wait
-public import Lantana.Budget.ToyMach.Ranks.Harts
-public import Lantana.Budget.ToyMach.Ranks.Device
-public import Lantana.Budget.ToyMach.Ranks.Programs
-public import Lantana.Budget.ToyMach.Ranks.Liveness
+public import Lantana.Budget.ToyMach.System.EraRegistry
+public import Lantana.Budget.ToyMach.System.Wait
+public import Lantana.Budget.ToyMach.System.Harts
+public import Lantana.Budget.ToyMach.System.Device
+public import Lantana.Budget.ToyMach.System.Programs
+public import Lantana.Budget.ToyMach.System.Liveness
 
-/-! # ToyMach with units at one world
+/-! # The verified system of ToyMach with units
 
 The verified system with units, a development at one world: the eras' promises with a unit
 (`eraPromise`), the waits, the two harts, the device and the power thread with the start

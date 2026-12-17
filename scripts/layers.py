@@ -2,10 +2,11 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
 """The layers of the library as `scripts/check-imports.sh` states them, for the other scripts.
 
-`order()` is the list of the layers, then of the two languages, from the arrays `layers` and
-`languages` of that script; `part_of(modules)` gives the layer or language of each module name,
-by its function `comp_of` (so `Lantana.Budget.HeapLang.…` belongs to `HeapLang`, and the modules
-of `no-step-index/` to `NoStepIndex`).
+`order()` is the list of the layers, then of the two languages, then of the entries above them,
+from the arrays `layers`, `languages` and `tops` of that script; `part_of(modules)` gives the
+layer or language of each module name, by its function `comp_of` (so `Lantana.Budget.HeapLang.…`
+belongs to `HeapLang`, the entry `Lantana.Budget` to `Budget`, and the modules of
+`no-step-index/` to `NoStepIndex`).
 """
 import pathlib
 import re
@@ -20,7 +21,7 @@ def _source():
 
 def order():
     text = _source()
-    return [w for k in ("layers", "languages")
+    return [w for k in ("layers", "languages", "tops")
             for w in re.search(rf"^{k}=\(([^)]*)\)", text, re.M).group(1).split()]
 
 

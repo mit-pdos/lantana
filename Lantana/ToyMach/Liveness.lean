@@ -15,7 +15,7 @@ secondaries' promises give `secHaltsOrOver` and the device's give `devPopsLive`
 (`always_toySpec_external_subset_secHaltsOrOver`, `always_toySpec_external_subset_devPopsLive`).
 On a behavior they give items 4 and 5 (`secHaltsLive_of_secHaltsOrOver`,
 `bytesLive_of_devPopsLive`), and their plain form where the power eventually stays on
-(`eventually_plain_of_live`).  The toy's theorem is in `Lantana.ToyMach.Ranks.Liveness`.
+(`eventually_plain_of_live`).  The toy's theorem is in `Lantana.ToyMach.System.Liveness`.
 See `docs/toymach.md`, §4 and §10. -/
 
 @[expose] public noncomputable section
