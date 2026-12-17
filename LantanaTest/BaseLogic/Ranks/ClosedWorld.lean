@@ -153,7 +153,7 @@ noncomputable abbrev TestGF : WorldSig := Trace.Cameras.modelSig Empty Empty Emp
 
 /-- With an interpretation in context, the fancy update is at it, not at the world's. -/
 example [G : InvGS TestGF] (P : IProp TestGF) :
-    iprop(|={⊤}=> P) = InvGS.fupd (G := G) ⊤ ⊤ P :=
+    iprop(|={⊤}=> P) = @InvGS.fupd TestGF G ⊤ ⊤ P :=
   rfl
 
 /-- The model is allocated at ghost names; over them, a fancy model update opens an invariant of
