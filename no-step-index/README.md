@@ -395,7 +395,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
 | A library whose handles and invariants its client does not see | `CallSpec.pwp_link` (linking) |
 | A library verified at a lower level, reused above | `Level.Above.import_plain`, `Level.Above.import_known` (item 13) |
 | A loop whose back edge follows a return | `gwp_bind_guarded` (item 9) |
-| A library of ghost state of its own, or a backend | a family of labels of its own, with `invAt` and `Storable` (`Knowledge.StoredTask.cellInv`, `Modules.Mailbox.ownSlot`; item 7) |
+| A library of ghost state of its own, or a backend | a family of labels of its own, with `invAt` and `Storable` (`Knowledge.StoredTask.cellInv`, `Modules.Mailbox.slotInv`; item 7) |
 
 1. **Codes carry their reading.** A `Formula.Code` is built with its meaning by `native`,
    `ofClaim`, `ask`, `node`, `stated`, `pure`, `sep`, `wand`, `or`, `box`, `forall`, `exists`,
