@@ -259,8 +259,8 @@ def rClient : TrProp (EventCfg Exp State Empty) :=
     ◇ₜ TrProp.state (ThreadExprSat 0 [] (.val vUnit)) ∧ₜ
     ◇ₜ TrProp.state (ThreadExprSat 1 [] (.val v1))
 
-/-- What the resources guarantee over a flag that guarantees `flagTr` and whose token guarantees
-`tokenTr`: nothing for the pure and ghost parts; the names do not show. -/
+/-- What the resources guarantee over a flag, from the guarantees of the flag and of its token:
+nothing for the pure and ghost parts; the names do not show. -/
 def gClient (flagTr tokenTr : Loc → TrProp (EventCfg Exp State Empty)) :
     TrProp (EventCfg Exp State Empty) :=
   ⌜True⌝ₜ ∧ₜ flagTr xLoc ∧ₜ tokenTr xLoc ∧ₜ

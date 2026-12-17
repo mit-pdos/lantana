@@ -105,7 +105,6 @@ instance mainRes_hasRank {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF
 def gMain : TrProp (EventCfg Exp State Empty) :=
   (⌜True⌝ₜ Uₜ ⌜False⌝ₜ) ∧ₜ ⌜True⌝ₜ
 
-/-- `True U False` is false on every trace. -/
 theorem gMain_false : gMain ⊆ ⌜False⌝ₜ :=
   fun _ ⟨⟨_, _, h, _⟩, _⟩ => h
 
@@ -166,7 +165,6 @@ theorem unsound
 
 /-! ## The run of the loop -/
 
-/-- `loop ()` steps to itself. -/
 theorem loop_primStep (σ : State) :
     primStep ((hl(v(&loop) #()) : Exp), σ) [] (hl(v(&loop) #()), σ, []) :=
   EctxLanguage.primStep_of_baseStep (.betaS _ _ _ _ _ σ rfl)
@@ -174,7 +172,6 @@ theorem loop_primStep (σ : State) :
 /-- The run of the loop: thread `0` steps from `loop ()` to `loop ()` forever, with no events. -/
 def loopRun : Trace (EventCfg Exp State Empty) := ⟨0, fun _ => ((tp0, σ0), [])⟩
 
-/-- Thread `0` takes a trace step at every position: `loop ()` steps to itself. -/
 theorem loopRun_traceStep (m : Nat) :
     TraceStep 0 (loopRun.seq m).cfg [] (loopRun.seq (m + 1)).cfg := by
   left

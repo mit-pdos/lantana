@@ -10,17 +10,13 @@ public import Lantana.HeapLang.Examples.World
 /-! # A client of the starvation-free ticket lock
 
 The main thread creates a ticket lock, acquires and releases it, and returns `42`. Besides
-termination, its adequacy theorem exports the starvation freedom of the lock
-(`TicketLock2.fairLock_starvationFree`), from the lock's guarantee, through a commitment
-obligation `kc`: the main thread commits to creating a fair lock
-(`finallyI lockN kc 1 (∃ tl γ, isFairLock tl γ True)`), which it keeps right after `init`. The
-main thread's obligations are at the layer `aleph`, above the lock's waiting at `ω`; the measure
-is `100 + μ_init + μ_acquire + μ_release`. `ticketLockClient_adequacy` is the end-to-end
-statement in the closed world `ExGF`, `ticketLockClient_safety_adequacy` the safety statement,
-and `ticketLockClient_liveness_safety` both; thread ids are list positions and the initial heap
-is empty.
+termination, its adequacy theorem exports the starvation freedom of the lock, from the lock's
+guarantee, through a commitment obligation: the main thread commits to creating a fair lock, which
+it keeps right after `init`. Its obligations are at the layer `aleph`, above the lock's waiting at
+`ω`. See `docs/paper-correspondence.md`, §6.
 
-See `Lantana/HeapLang/Examples/TicketLock2IfaceClient.lean` for the client through an interface.
+Main statements: `ticketLockClient_adequacy`, `ticketLockClient_safety_adequacy`,
+`ticketLockClient_liveness_safety`.
 -/
 
 @[expose] public noncomputable section

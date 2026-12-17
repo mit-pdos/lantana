@@ -9,13 +9,12 @@ public import Lantana.HeapLang.Examples.TaskQueue
 /-! # The task queue over an envelope of stored claims
 
 The tasks of a queue keyed by `QueueKey`: the family of a queue is the plain judgment or the
-envelope of the claims held at a predicate `G` of keys (`taskFamily G q ℓ`, `envelope G q ℓ`),
-and `isClaimQueue` is the queue's handle at that family. The family of `G` runs with the handle
-when the claims of `G` run as plain `lWP`s (`runs_of_lwp`; for the sum of two providers,
-`runs_or`). A capture that fits at `r` and entails the claim of a task for every run of the
-worker is a task of the family (`isTask_envelope`, `isTask_taskFamily`), and so is an ordinary
-floored task (`isTask_lwpFamily`). Nothing here is on the side of knowledge: `G` is any predicate
-of keys. `QueueClaims.lean` takes it to be what is known of the claims of tasks. -/
+envelope of the claims held at a predicate of keys, and `isClaimQueue` is the queue's handle at
+that family. The family runs with the handle when the claims run as plain `lWP`s, and a capture
+that fits at the rank of tasks and entails the claim of a task for every run of the worker is a
+task of the family. Nothing here is on the side of knowledge: the predicate is any predicate of
+keys; `QueueClaims.lean` takes it to be what is known of the claims of tasks.
+See `docs/program-logic.md`, §2.6. -/
 
 @[expose] public noncomputable section
 
@@ -93,7 +92,7 @@ theorem envelope_le_taskFamily (G : QueueKey → IProp GF) (q : Val) (ℓ : Laye
   Lattice.pi_le_iff_entails.2 fun _ => or_intro_r
 
 /-- The plain judgment is in the family: the premise of the ordinary submissions
-(`TaskQueueUse.putTask_set`). -/
+(`isTask_lwpFamily`). -/
 theorem lwpFamily_le_taskFamily (G : QueueKey → IProp GF) (q : Val) (ℓ : Layer) :
     lwpFamily ≤ taskFamily G q ℓ :=
   Lattice.pi_le_iff_entails.2 fun _ => or_intro_l
@@ -113,8 +112,8 @@ section Lemmas
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [FairChoices Idx]
   [TicketLockG GF] [QueueG GF] (r : GF.I)
 
-/-- **Execution from body proofs.** If every claim of `G` runs as a plain `lWP` from the handle
-of its queue and what the worker gives it, the family of `G` runs. -/
+/-- Execution from body proofs: if every claim of `G` runs as a plain `lWP` from the handle of its
+queue and what the worker gives it, the family of `G` runs. -/
 theorem runs_of_lwp (G : QueueKey → IProp GF)
     (h : ∀ (c : QueueKey) (γ : QueueName) (i : ThreadId),
       G c ∗ isClaimQueue r G c.q γ c.ℓ ∗ runRes c i ⊢ lWP c.expr @ i {{ retRes c i }})
@@ -128,8 +127,8 @@ theorem runs_of_lwp (G : QueueKey → IProp GF)
   iapply h c γ i
   iframe HG HR IQ
 
-/-- **Linking two providers.** If the claims of each of `G₁` and `G₂` run as a plain `lWP` at
-every knowledge that holds both, the family of their sum runs. -/
+/-- Linking two providers: if the claims of each of `G₁` and `G₂` run as a plain `lWP` at every
+knowledge that holds both, the family of their sum runs. -/
 theorem runs_or (G₁ G₂ : QueueKey → IProp GF)
     (h₁ : ∀ G : QueueKey → IProp GF, (∀ c, G₁ c ⊢ G c) → (∀ c, G₂ c ⊢ G c) →
       ∀ (c : QueueKey) (γ : QueueName) (i : ThreadId),
@@ -147,8 +146,8 @@ theorem runs_or (G₁ G₂ : QueueKey → IProp GF)
     iframe H IQ HR
 
 omit [InvGS GF] [FairChoices Idx] [TicketLockG GF] [QueueG GF] in
-/-- **Submission.** A capture `P₀` that fits at `r` and entails the claim of the task `d` for
-every run of the worker is a task of the envelope of `G`, for every knowledge `G`. -/
+/-- Submission: a capture that fits at `r` and entails the claim of the task `d` for every run of
+the worker is a task of the envelope of `G`, for every knowledge `G`. -/
 theorem isTask_envelope (G : QueueKey → IProp GF) (q : Val) (ℓ : Layer) (d : TaskData)
     (ret : Val → Prop) {P₀ : IProp GF} (hP₀ : Fits r P₀) (hℓ : d.ℓt < ℓ)
     (hG : ∀ x, P₀ ⊢ G ⟨q, ℓ, d, x, ret⟩) : P₀ ⊢ isTask r (envelope G q ℓ) ℓ d.f d.a d.B := by
@@ -169,7 +168,6 @@ theorem isTask_envelope (G : QueueKey → IProp GF) (q : Val) (ℓ : Layer) (d :
   iexact Hv
 
 omit [TicketLockG GF] [QueueG GF] in
-/-- **Submission** into the family of the queue's tasks. -/
 theorem isTask_taskFamily (G : QueueKey → IProp GF) (q : Val) (ℓ : Layer) (d : TaskData)
     (ret : Val → Prop) {P₀ : IProp GF} (hP₀ : Fits r P₀) (hℓ : d.ℓt < ℓ)
     (hG : ∀ x, P₀ ⊢ G ⟨q, ℓ, d, x, ret⟩) : P₀ ⊢ isTask r (taskFamily G q ℓ) ℓ d.f d.a d.B :=
@@ -177,7 +175,6 @@ theorem isTask_taskFamily (G : QueueKey → IProp GF) (q : Val) (ℓ : Layer) (d
     (Task.isTask_mono r (envelope_le_taskFamily G q ℓ) ℓ d.f d.a d.B)
 
 omit [TicketLockG GF] [QueueG GF] in
-/-- An ordinary floored task is a task of the family. -/
 theorem isTask_lwpFamily (G : QueueKey → IProp GF) (q : Val) (ℓ : Layer) (f a : Val)
     (B : OblIds) : isTask r lwpFamily ℓ f a B ⊢ isTask r (taskFamily G q ℓ) ℓ f a B :=
   Task.isTask_mono r (lwpFamily_le_taskFamily G q ℓ) ℓ f a B

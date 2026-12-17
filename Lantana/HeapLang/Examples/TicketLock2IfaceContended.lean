@@ -11,14 +11,12 @@ public import Lantana.HeapLang.Examples.TicketLock2IfaceClient
 The main thread creates a lock, forks a worker that acquires and releases it, acquires and
 releases it itself, and returns `42`; it commits to creating a fair lock, as in
 `TicketLock2Client`. Whichever thread calls `acquire` second waits inside the operation for the
-other's `release`: the obligation it waits on, the holder's `κu`, does not occur in the client.
-`worker_specX` is the forked thread, with no obligation, against every `J` that contains
-`acquire` and `release`; `main_specX` is the main thread against `lockSpec μi μa μr ∪ J`, which
-lends the worker the handle and the level (`TicketLock2.lock_config_persist`). `main_spec`
-closes it, and `main_pre` and the three adequacy theorems are stated and proved as
-`TicketLock2Client`'s for this program.
+other's `release`: the obligation it waits on, the holder's unlock obligation, does not occur in
+the client. The main thread lends the worker the handle and the level of the lock
+(`TicketLock2.lock_config_persist`). See `docs/program-logic.md`, §2.4.
 
-See `Lantana/HeapLang/Examples/TicketLock2Iface.lean` for the lock's specification.
+Main statements: `contendedClient_adequacy`, `contendedClient_safety_adequacy`,
+`contendedClient_liveness_safety`.
 -/
 
 @[expose] public noncomputable section
@@ -55,8 +53,8 @@ section Spec
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2G GF] [FairChoices Idx]
 
-/-- **The worker against every specification that contains `acquire` and `release`**: no
-obligation before `acquire`; the unlock obligation pays the rest. -/
+/-- The worker against every specification that contains `acquire` and `release`: no obligation
+before `acquire`; the unlock obligation pays the rest. -/
 theorem worker_specX (μa μr : Measure) {J : lwp.CallSpec Exp Val GF} [(acquireSpec μa).Sub J]
     [(releaseSpec μr).Sub J] (j : ThreadId) (tl : Val) (γ : TicketLockName) (ℓ : Layer) :
     ⊢@{IProp GF} l⟦J⟧{{{ threadExpr j [] (worker tl) ∗
@@ -99,8 +97,8 @@ theorem worker_specX (μa μr : Measure) {J : lwp.CallSpec Exp Val GF} [(acquire
   · ipureintro
     trivial
 
-/-- **The contended client against the lock's specification**, for all measures `μi`, `μa`,
-`μr` of the operations and every `J`, at `lWP[lockSpec μi μa μr ∪ J]`. -/
+/-- The contended client against the lock's specification, for all measures of the operations and
+every `J`. -/
 theorem main_specX (μi μa μr : Measure) {J : lwp.CallSpec Exp Val GF} (i : ThreadId)
     (kr kc : OblId) :
     ⊢@{IProp GF} l⟦lockSpec μi μa μr ∪ J⟧{{{ threadExpr i [] hl(v(&main) #()) ∗

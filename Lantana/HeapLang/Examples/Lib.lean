@@ -27,7 +27,6 @@ open Iris Iris.BI Iris.ProofMode NoStepIndex Lantana Lantana.HeapLang Lantana.La
 
 /-! ## Sets of two obligations -/
 
-/-- A big separating conjunction over a set of two obligations. -/
 theorem bigSepS_pair {PROP : Type _} [BI PROP] {Φ : OblId → PROP} {a b : OblId} (h : a ≠ b) :
     ([∗set] y ∈ ({a, b} : OblIds), Φ y) ⊣⊢ Φ a ∗ Φ b := by
   rw [show ({a, b} : OblIds) = ({b} : OblIds).insert a from rfl,
@@ -42,7 +41,6 @@ theorem bigSepS_pair {PROP : Type _} [BI PROP] {Φ : OblId → PROP} {a b : OblI
 section PointsTo
 variable {GF : WorldSig} [HeapStateGS GF]
 
-/-- A points-to is two halves. -/
 theorem pointsTo_halves (l : Loc) (v : Option Val) :
     l ↦ v ⊣⊢@{IProp GF} l ↦{.own (1 : Qp).half} v ∗ l ↦{.own (1 : Qp).half} v := by
   have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : IProp GF)).fractional
@@ -58,7 +56,6 @@ section GhostMap
 variable {GF : WorldSig} {K V : Type _} {H : Type _ → Type _}
   [Iris.Std.LawfulFiniteMap H K] [GhostMapG GF K V H]
 
-/-- A ghost map element is two halves. -/
 theorem ghostMapElem_halves (γ : GName) (k : K) (v : V) :
     (γ ↪◯MAP[k] v) ⊣⊢@{IProp GF} (γ ↪◯MAP[k]{.own (1 : Qp).half} v) ∗
       (γ ↪◯MAP[k]{.own (1 : Qp).half} v) := by

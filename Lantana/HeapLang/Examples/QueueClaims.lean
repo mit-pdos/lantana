@@ -9,11 +9,10 @@ public import Lantana.ProgramLogic.Combined.Claims
 
 /-! # The task queue with known claims
 
-The tasks of a queue as claims (`queueClaims`, keyed by `QueueEnvelope.QueueKey`, at the decoder
-of the world): the precondition of a claim holds the handle of its queue at the family of the
-knowledge (`QueueEnvelope.isClaimQueue`) and what the worker gives the task. What is known at
-the rank `r` (`known r`) runs (`known_lwp`), so its family runs with the handle (`runs_known`, by
-`QueueEnvelope.runs_of_lwp`). -/
+The tasks of a queue as claims at the decoder of the world (`queueClaims`, keyed by
+`QueueEnvelope.QueueKey`): the precondition of a claim holds the handle of its queue at the family
+of the knowledge and what the worker gives the task. What is known at a rank runs, so its family
+runs with the handle (by `QueueEnvelope.runs_of_lwp`). See `docs/program-logic.md`, §2.6. -/
 
 @[expose] public noncomputable section
 
@@ -64,7 +63,7 @@ theorem known_lwp (c : QueueKey) (γ : QueueName) (i : ThreadId) :
   · iintro %v Hv
     iexact Hv
 
-/-- **Execution.** The family of what is known runs with the handle of its queue. -/
+/-- The family of what is known runs with the handle of its queue. -/
 theorem runs_known (q : Val) (γ : QueueName) (ℓ : Layer) :
     Runs r (taskFamily (known r) q ℓ) q γ ℓ :=
   runs_of_lwp r _ (known_lwp r) q γ ℓ

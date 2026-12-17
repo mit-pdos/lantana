@@ -12,7 +12,7 @@ The client `Lantana.HeapLang.Examples.HandoffClient` at the stable flag (`FlagSt
 program, the specifications, the resources and the proofs are `HandoffClient`'s. The main thread
 commits to creating a stable flag and a handoff, so `handoffClient_adequacy` exports `isFlagTr x`
 of the stable flag for some `x`; once that flag is `1`, it stays `1`
-(`handoffClient_flag_stays`). -/
+(`handoffClient_flag_stays`). See `docs/paper-correspondence.md`, §6. -/
 
 @[expose] public noncomputable section
 

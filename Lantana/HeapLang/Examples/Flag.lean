@@ -46,14 +46,12 @@ def flagN : Namespace := nroot.@"flag"
 def alwaysN : Namespace := flagN.@"always"
 def pointsToN : Namespace := flagN.@"pointsto"
 
-/-- A namespace is outside its siblings. -/
 theorem ndot_subset_diff (N : Namespace) {x y : String} (h : x ≠ y) :
     (↑(N.@x) : CoPset) ⊆ ⊤ \ ↑(N.@y) := by
   intro p hp
   refine Iris.Std.LawfulSet.mem_diff.mpr ⟨CoPset.mem_full, fun h' => ?_⟩
   exact ndot_ne_disjoint N h p ⟨hp, h'⟩
 
-/-- The until's namespace is outside the invariant's. -/
 theorem pointsToN_subset : (↑pointsToN : CoPset) ⊆ ⊤ \ ↑alwaysN :=
   ndot_subset_diff flagN (by decide)
 
@@ -136,7 +134,6 @@ abbrev pointsToTr (l : Loc) (v : Val) : TrProp (EventCfg Exp State Empty) :=
 def flagResponse (l : Loc) : TrProp (EventCfg Exp State Empty) :=
   □ₜ (pointsToTr l v0 →ₜ ◇ₜ pointsToTr l v1)
 
-/-- The flag's two values differ. -/
 theorem v0_ne_v1 : v0 ≠ v1 := by
   simp [v0, v1]
 

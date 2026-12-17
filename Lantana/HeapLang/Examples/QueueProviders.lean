@@ -8,16 +8,15 @@ public import Lantana.HeapLang.Examples.QueueClient
 
 /-! # The task queue with providers that only submit
 
-The reentrant client of `Lantana.HeapLang.Examples.QueueClient` at the knowledge `decrClaim` itself:
-a task that puts its successor only submits it (`QueueClient.isTask_decrReentrant`), so the
-queue's family is that of the captures of its provider, which runs by the provider's body proof
-(`runs_decrClaim`, by `QueueEnvelope.runs_of_lwp`); no knowledge is built and nothing is proved by
-coinduction (`decrReentrant_spec`, `main_spec`, `adequacy`, `safety_adequacy`,
-`liveness_safety`). Two independent providers on one queue: the reentrant task and a task that
-submits it (`submitDecr`, `submitClaim`), which knows of the first only that its captures are in
-the family (`submitClaim_lwp`); their sum (`linkedClaim`) runs (`runs_linkedClaim`, by
-`QueueEnvelope.runs_or`), and both submit into it (`isTask_linkedClaim_decrReentrant`,
-`isTask_linkedClaim_submitDecr`). -/
+The reentrant client of `Lantana.HeapLang.Examples.QueueClient` at the knowledge `decrClaim`
+itself: a task that puts its successor only submits it, so the queue's family is that of the
+captures of its provider, which runs by the provider's body proof; no knowledge is built and
+nothing is proved by coinduction. Then two independent providers on one queue: the reentrant
+task and a task that submits it, which knows of the first only that its captures are in the
+family; their sum runs, and both submit into it. See `docs/program-logic.md`, §2.6.
+
+Main statements: `adequacy`, `safety_adequacy`, `liveness_safety`.
+-/
 
 @[expose] public noncomputable section
 
@@ -43,7 +42,7 @@ section Client
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF] [FairChoices Idx] [QueueG GF]
 
-/-- **Execution.** The family of the captures of the reentrant task runs, by its body proof
+/-- The family of the captures of the reentrant task runs, by its body proof
 (`QueueClient.decrClaim_lwp`). -/
 theorem runs_decrClaim (q : Val) (γ : QueueName) (ℓ : Layer) :
     Runs (taskRank (Flag.spec (GF := GF))) (taskFamily decrClaim q ℓ) q γ ℓ :=
@@ -155,8 +154,8 @@ def submitClaim (c : QueueKey) : IProp GF :=
   iprop(∃ (z : Loc) (k : OblId) (n : Int), ⌜c = submitKey (GF := GF) c.q z k n c.x⌝ ∗
     Obl.fuel k ℓf 1 ∗ decrRes Flag.spec k z n)
 
-/-- **Submission of the submitter** into the family of every knowledge that holds its claims,
-from its resource alone. -/
+/-- Submission of the submitter into the family of every knowledge that holds its claims, from its
+resource alone. -/
 theorem isTask_submitDecr (G : QueueKey → IProp GF) (hG : ∀ c, submitClaim c ⊢ G c) (q : Val)
     (z : Loc) (k : OblId) (n : Int) :
     Obl.fuel k ℓf 1 ∗ decrRes Flag.spec k z n ⊢
@@ -172,7 +171,7 @@ theorem isTask_submitDecr (G : QueueKey → IProp GF) (hG : ∀ c, submitClaim c
       ipureintro
       rfl
 
-/-- **The body of the submitter**, a plain `lWP` at every knowledge that holds the claims of the
+/-- The body of the submitter, a plain `lWP` at every knowledge that holds the claims of the
 reentrant task: it puts the task at `n`, submitted from its resource
 (`QueueClient.isTask_decrReentrant`), moving `k` into the queue with the unit of fuel it holds. -/
 theorem submitClaim_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢ G c) (c : QueueKey)
@@ -214,20 +213,18 @@ theorem submitClaim_lwp (G : QueueKey → IProp GF) (hG : ∀ c, decrClaim c ⊢
 /-- The captures of the two providers. -/
 abbrev linkedClaim (c : QueueKey) : IProp GF := iprop(decrClaim c ∨ submitClaim c)
 
-/-- **The linked queue runs**, by the body proofs of its two providers. -/
+/-- The linked queue runs, by the body proofs of its two providers. -/
 theorem runs_linkedClaim (q : Val) (γ : QueueName) (ℓ : Layer) :
     Runs (taskRank (Flag.spec (GF := GF))) (taskFamily linkedClaim q ℓ) q γ ℓ :=
   runs_or _ decrClaim submitClaim (fun G hG _ => decrClaim_lwp G hG)
     (fun G hG _ => submitClaim_lwp G hG) q γ ℓ
 
-/-- **Submission** of the reentrant task into the linked queue, from its resource. -/
 theorem isTask_linkedClaim_decrReentrant (q : Val) (z : Loc) (k : OblId) (n : Int) :
     decrRes (Flag.spec (GF := GF)) k z n ⊢
       Task.isTask (taskRank Flag.spec) (taskFamily linkedClaim q ℓq) ℓq decrReentrant
         (vArg q z n) {k} :=
   isTask_decrReentrant _ (fun _ => or_intro_l) q z k n
 
-/-- **Submission** of the submitter into the linked queue, from its resource. -/
 theorem isTask_linkedClaim_submitDecr (q : Val) (z : Loc) (k : OblId) (n : Int) :
     Obl.fuel k ℓf 1 ∗ decrRes (Flag.spec (GF := GF)) k z n ⊢
       Task.isTask (taskRank Flag.spec) (taskFamily linkedClaim q ℓq) ℓq submitDecr

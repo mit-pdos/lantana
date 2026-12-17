@@ -125,7 +125,6 @@ def contents (φ : Val → OblIds → IProp GF) : List (Val × OblIds) → Loc �
   | (v, B) :: vs, lh, lt => iprop(∃ l : Loc, lh ↦ some (vCell v l) ∗ φ v B ∗ contents φ vs l lt)
 
 omit [InvGS GF] [TicketLockG GF] [QueueG GF] in
-/-- The cells have the rank `s` of the elements' resources. -/
 theorem contents_hasRank (φ : Val → OblIds → IProp GF) {s : GF.I} [∀ v B, HasRank (φ v B) s]
     (vs : List (Val × OblIds)) (lh lt : Loc) : HasRank (contents φ vs lh lt) s := by
   induction vs generalizing lh with
@@ -218,7 +217,6 @@ def dequeueRes (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
   | _ => iprop(False)
 
 omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [FairChoices Idx] in
-/-- The result of `dequeue` is `none` or `some v`. -/
 theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G : OblIds)
     (φ : Val → OblIds → IProp GF) (γ : QueueName) (ℓ : Layer) (x : Val) :
     dequeueRes m b wg i G φ γ ℓ x ⊢ ⌜x = vNone ∨ ∃ v, x = .injR v⌝ := by
@@ -230,7 +228,6 @@ theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G
   | .injL (.injL _) | .injL (.injR _) => exact false_elim
 
 omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] in
-/-- A big separating conjunction over a list of sets gives one over their union. -/
 theorem bigSepL_bigSepS_unionList (L : List OblIds) (P : OblId → IProp GF) :
     ([∗list] B ∈ L, [∗set] b ∈ B, P b) ⊢ [∗set] b ∈ unionList L, P b := by
   induction L with

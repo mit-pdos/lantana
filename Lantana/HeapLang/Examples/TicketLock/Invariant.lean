@@ -12,14 +12,11 @@ public import Lantana.HeapLang.Examples.Lib
 
 /-! # The ticket lock: program, ghost state and invariant
 
-The program of the ticket lock (`init`, `acquire`, `release`, `delete` on the pair `(next, curr)`),
-its ghost state (`TicketLockG`, the names `TicketLockName`, the alive token `γ ↪LOCK_AL` and the
-layer `γ ↪LOCK_CF ℓ`) and its invariants: the lock token's `lockTokenInv`, the state `ticketSt` of
-each ticket, the holder's part `holderSt`, and `lockInvAlive`, which keeps `next` by a `NextCell`
-(the points-to here, half of it beside a mono cell in `TicketLockMono`). `isFairLockWith` and
-`isFairLockAliveWith` are the lock at any `NextCell`, `isFairLock` and `isFairLockAlive` at the
-points-to. The lemmas on the tickets that the specifications use close the file.
-
+The program of the ticket lock on the pair `(next, curr)`, its ghost state (the ticket map, the
+unlock obligations, the lock token, the layer and the alive token) and its invariants. The lock
+invariant keeps `next` by a `NextCell`: the points-to here, half of it beside a mono cell in
+`TicketLockMono`, so that the lock and its specifications are stated once for both. The lemmas on
+the tickets that the specifications use close the file.
 See `Lantana/HeapLang/Examples/TicketLock.lean` for an overview of the lock.
 -/
 
@@ -66,7 +63,6 @@ theorem invN_subset {E : CoPset} (h : ↑ticketLockN ⊆ E) : (↑invN : CoPset)
 theorem tokenN_subset {E : CoPset} (h : ↑ticketLockN ⊆ E) : (↑tokenN : CoPset) ⊆ E :=
   nclose_subseteq' _ h
 
-/-- The events' namespace is outside the invariant's. -/
 theorem eventuallyN_subset {E : CoPset} (h : ↑ticketLockN ⊆ E) :
     (↑eventuallyN : CoPset) ⊆ E \ ↑invN := by
   intro p hp
@@ -129,7 +125,6 @@ instance ownAlive_discard_persistent (γ : TicketLockName) :
 instance layerLb_persistent (γc : GName) (ℓ : Layer) : Persistent (layerLb (GF := GF) γc ℓ) := by
   unfold layerLb; infer_instance
 
-/-- The discarded layer of a lock is persistent. -/
 instance ownLayer_discard_persistent (γ : TicketLockName) (ℓ : Layer) :
     Persistent (ownLayer (GF := GF) γ ℓ .discard) := by
   unfold ownLayer; infer_instance
@@ -159,7 +154,6 @@ theorem lock_alive_persist (γ : TicketLockName) (dq : DFrac) :
   iintro H
   iapply ghost_var_persist $$ H
 
-/-- An alive token and the full one (the deleted lock) are incompatible. -/
 theorem ownAlive_full_false (γ : TicketLockName) (dq : DFrac) :
     (γ ↪LOCK_AL{dq}) ⊢@{IProp GF} (γ.γa ↪VAR ()) -∗ False := by
   unfold ownAlive
@@ -184,7 +178,6 @@ theorem lock_config_valid (γ : TicketLockName) (dq₁ dq₂ : DFrac) (ℓ₁ �
   ipureintro
   exact AuthMra.auth_dfrac_op_valid.mp h
 
-/-- The layer of the lock is above its lower bounds. -/
 theorem ownLayer_lb (γ : TicketLockName) (dq : DFrac) (ℓ : Layer) :
     (γ ↪LOCK_CF{dq} ℓ) ⊢@{IProp GF} (γ ↪LOCK_CF{dq} ℓ) ∗ layerLb γ.γc ℓ := by
   unfold ownLayer layerLb
@@ -427,7 +420,6 @@ instance isFairLockAlive_persistent (tl : Val) (γ : TicketLockName) (R : IProp 
     [HasRank R r] : Persistent (isFairLockAlive (GF := GF) tl γ R) := by
   unfold isFairLockAlive; infer_instance
 
-/-- An alive lock is a lock. -/
 theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I}
     [HasRank R r] : isFairLockAlive (GF := GF) tl γ R ⊢ isFairLock tl γ R :=
   isFairLockAliveWith_isFairLockWith .pointsTo tl γ R
@@ -435,7 +427,6 @@ theorem isFairLockAlive_isFairLock (tl : Val) (γ : TicketLockName) (R : IProp G
 /-! ### The tickets when the lock changes -/
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
-/-- Ticket `t ≤ c` has been served: its unlock obligation `κ` is discharged. -/
 theorem ticketSt_served (γt γo γc : GName) {c n t : Int} (κ : OblId) (h : 0 ≤ t ∧ t ≤ c) :
     (γt ↪◯MAP[t]{.discard} (none : TicketInfo)) ⊢@{IProp GF}
       (γo ↪◯MAP[t]{.discard} some κ) -∗ Obl.discharged κ -∗ ticketSt γt γo γc c n t := by
@@ -448,7 +439,6 @@ theorem ticketSt_served (γt γo γc : GName) {c n t : Int} (κ : OblId) (h : 0 
   exact h
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
-/-- Ticket `c + 1` holds the lock or is about to. -/
 theorem ticketSt_next (γt γo γc : GName) (c n : Int) :
     ⊢@{IProp GF} ticketSt γt γo γc c n (c + 1) := by
   unfold ticketSt
@@ -458,7 +448,6 @@ theorem ticketSt_next (γt γo γc : GName) (c n : Int) :
   rfl
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
-/-- Ticket `t` waits in the container `g` at layer `ℓ`. -/
 theorem ticketSt_queued (γt γo γc : GName) {c n t : Int} (g : OblId) (ℓ : Layer) (μ : Measure)
     (h : c + 1 < t ∧ t ≤ n) :
     (γt ↪◯MAP[t]{.own (1 : Qp).half} (some (g, ℓ, μ) : TicketInfo)) ⊢@{IProp GF}
@@ -474,7 +463,6 @@ theorem ticketSt_queued (γt γo γc : GName) {c n t : Int} (g : OblId) (ℓ : L
   exact h
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
-/-- A new ticket taken: the bound `n` grows. -/
 theorem ticketSt_mono_n (γt γo γc : GName) {c n n' : Int} (t : Int) (h : n ≤ n') :
     ticketSt (GF := GF) γt γo γc c n t ⊢ ticketSt γt γo γc c n' t := by
   unfold ticketSt
@@ -520,7 +508,6 @@ theorem ticketSt_release (γt γo γc : GName) {c n : Int} (κu : OblId) (t : In
     omega
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
-/-- A ticket waiting with its half of the ticket map is not served: `c + 1 ≤ t`. -/
 theorem ticketSt_waiting (γt γo γc : GName) (c n t : Int) (x : OblId × Layer × Measure) :
     ticketSt (GF := GF) γt γo γc c n t ⊢
       (γt ↪◯MAP[t]{.own (1 : Qp).half} (some x : TicketInfo)) -∗
@@ -552,7 +539,6 @@ theorem ticketSt_waiting (γt γo γc : GName) (c n t : Int) (x : OblId × Layer
     exact h
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
-/-- A ticket with a recorded unlock obligation is served, or the next one: `t ≤ c + 1`. -/
 theorem ticketSt_obl (γt γo γc : GName) (c n t : Int) (κ : OblId) :
     ticketSt (GF := GF) γt γo γc c n t ⊢ (γo ↪◯MAP[t]{.discard} some κ) -∗
       ⌜t ≤ c + 1⌝ ∗ ticketSt γt γo γc c n t := by
@@ -578,7 +564,6 @@ theorem ticketSt_obl (γt γo γc : GName) (c n t : Int) (κ : OblId) :
     · iframe H2 H
     simp at h'
 
-/-- A ticket is taken: the bound `n` grows. -/
 theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : GF.I} [HasRank R r]
     {c n : Int} (h : c < n) :
     holderSt (GF := GF) γt γo γc curr R c n ⊢ holderSt γt γo γc curr R c (n + 1) := by
@@ -593,7 +578,6 @@ theorem holderSt_mono_n (γt γo γc : GName) (curr : Loc) (R : IProp GF) {r : G
     omega
 
 omit [InvGS GF] [HeapGS GF] [FairChoices Idx] in
-/-- A new ticket `n + 1` in the map. -/
 theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : TMap TicketInfo)
     (v : TicketInfo) (h : get? tickets (n + 1) = none) :
     ([∗map] t ↦ _x ∈ tickets, ticketSt (GF := GF) γt γo γc c n t) ⊢
@@ -604,7 +588,6 @@ theorem tickets_insert (γt γo γc : GName) {c n : Int} (tickets : TMap TicketI
   iframe Ht
   iapply BigSepM.bigSepM_mono (fun _ => ticketSt_mono_n γt γo γc _ (by omega)) $$ HM
 
-/-- The domain conditions after taking the ticket `n + 1`. -/
 theorem dom_insert_succ {V : Type _} {m : TMap V} {n : Int}
     (h : ∀ t, (get? m t).isSome ↔ 0 ≤ t ∧ t ≤ n) (hn : 0 ≤ n) (v : V) :
     get? m (n + 1) = none ∧ ∀ t, (get? (insert m (n + 1) v) t).isSome ↔ 0 ≤ t ∧ t ≤ n + 1 := by
@@ -616,7 +599,6 @@ theorem dom_insert_succ {V : Type _} {m : TMap V} {n : Int}
   · rw [LawfulPartialMap.get?_insert_isSome, h t]
     omega
 
-/-- The domain conditions after updating a ticket. -/
 theorem dom_insert_same {V : Type _} {m : TMap V} {n k : Int}
     (h : ∀ t, (get? m t).isSome ↔ 0 ≤ t ∧ t ≤ n) (hk : 0 ≤ k ∧ k ≤ n) (v : V) :
     ∀ t, (get? (insert m k v) t).isSome ↔ 0 ≤ t ∧ t ≤ n := by

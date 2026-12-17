@@ -10,15 +10,15 @@ public import Lantana.HeapLang.Examples.World
 
 /-! # A client of the handoff
 
-The program `handoffMain` of the paper (§5.2): the main thread allocates a cell `b`, forks a
-receiver on it, creates a flag `x`, sends the task `set x` to the receiver and waits on the flag.
-The task, its specifications, the main thread's resources and their guarantee are stated over any
-flag (`FlagSpec`), so the client over the stable flag (`HandoffFlagStableClient`) reuses them.
-The task `set x` is known at the rank `taskRank` above the flag's token, from the flag's token,
-the obligation's node and the flag, which fit there (`isKnownTask_set`).
-The main thread commits to returning `1` and to creating a flag and a handoff, at a layer above
-the flag's for the `wait`. `gMain_of_isBehavior` is the end-to-end proof over any flag; at the
-flag of `Flag` it gives `adequacy`. See `docs/paper-correspondence.md`, §6. -/
+The handoff program of the paper (§5.2): the main thread allocates a cell `b`, forks a receiver on
+it, creates a flag `x`, sends the task `set x` to the receiver and waits on the flag. The task is
+known at the rank `taskRank` above the flag's token, from the flag's token, the obligation's node
+and the flag, which fit there. The task, its specifications, the main thread's resources and
+their guarantee are stated over any flag (`FlagSpec`), so the client over the stable flag
+(`HandoffFlagStableClient`) reuses them. See `docs/paper-correspondence.md`, §6.
+
+Main statements: `adequacy`, `safety_adequacy`, `liveness_safety`.
+-/
 
 @[expose] public noncomputable section
 
@@ -374,7 +374,7 @@ def rMain (i : ThreadId) : TrProp (EventCfg Exp State Empty) :=
 /-- Moreover, a handoff cell gets created that from then on always holds `NONE` or a task. -/
 def rHandoff : TrProp (EventCfg Exp State Empty) := ◇ₜ (∃ₜ b : Loc, handoffTr b)
 
-/-- What the commitments guarantee, over a flag that guarantees `flagTr`. -/
+/-- What the commitments guarantee over a flag, from the flag's guarantee. -/
 def gMain (flagTr : Loc → TrProp (EventCfg Exp State Empty)) (i : ThreadId) :
     TrProp (EventCfg Exp State Empty) :=
   ◇ₜ TrProp.state (ThreadExprSat i [] (.val v1)) ∧ₜ
