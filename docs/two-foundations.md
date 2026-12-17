@@ -1510,7 +1510,7 @@ In reading order:
 
 | File | Lines | Read |
 |---|---|---|
-| `Model/Tower/World.lean` | 328 | the docstring and `World` |
+| `Model/Tower/World.lean` | 329 | the docstring and `World` |
 | `Model/Tower/Fits.lean` | 320 | `Fits`, `fits_iff_exists_lift`, `lift_repr`, `repr_lift` |
 | `Model/Ghost/Labels.lean` | 187 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
 | `Model/Ghost/Saved.lean` | 176 | `savedProp_alloc`, `savedProp_agree` |

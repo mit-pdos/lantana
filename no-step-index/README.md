@@ -720,7 +720,8 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
    object language, each directory imports exactly its row of the table, `Model/Knowledge/`
    assumes no monotonicity outside its monotone case and the comparison of a monotone map with
    the envelope (`le_env_of_monotone`), the two foundations stay apart, the root files import
-   every module, and every file is a module of the form of "Conventions";
+   every module, and every file is a module of the form of "Conventions", with its module
+   docstring and no line over 100 characters;
 3. the citations (`scripts/check-citations.py`): every declaration and path cited in a comment of
    the package, in this file and in the three documents above exists;
 4. the review guide lists every file once, after the files it imports, with its length
@@ -740,8 +741,10 @@ From `no-step-index/`: `lake build` builds the package (its dependencies are rea
   and its declarations in one section, `@[expose] public section`, or
   `@[expose] public noncomputable section` in a file whose definitions are noncomputable, closed
   at its last line, so that every declaration is public and every definition unfolds for an
-  importer. Rule R8 of `scripts/check-layers.py` checks the form; the programs of the gate under
-  `scripts/` are plain files, which import each module whole, with the bodies of its theorems.
+  importer. No line is over 100 characters. Rule R8 of `scripts/check-layers.py` checks the form,
+  the module docstring after the imports and the length of the lines; the programs of the gate
+  under `scripts/` are plain files, which import each module whole, with the bodies of its
+  theorems.
 - The package builds under the linters of Iris-Lean: the options of `lakefile.toml` are those of
   `../lakefile.toml`.
 - The core declares in `NoStepIndex`, an example in `NoStepIndex.<Directory>.<File>`, and the

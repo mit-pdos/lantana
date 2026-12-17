@@ -8,9 +8,10 @@
 # program logic (ProgramLogic/, up to the library of the calls of ProgramLogic/Formula/), the
 # libraries on the theory that no theorem of Model/ or ProgramLogic/ rests on (Lib/: the stored
 # masked updates and the heap), the instance (HeapLang/), and the examples of the model
-# (Examples/Model/) and of the program logic (Examples/ProgramLogic/).  "Reaches" is through the import lines,
-# transitively; the imports of a module of a dependency are read from its source under
-# ../.lake/packages, and a module whose source is not found there (Lean core, Std, ...) is a leaf.
+# (Examples/Model/) and of the program logic (Examples/ProgramLogic/).  "Reaches" is through the
+# import lines, transitively; the imports of a module of a dependency are read from its source
+# under ../.lake/packages, and a module whose source is not found there (Lean core, Std, ...) is a
+# leaf.
 # A language is Iris-Lean's program logic (Iris.ProgramLogic*) or an object language
 # (Iris.HeapLang*).
 #
@@ -43,11 +44,12 @@
 #       NoStepIndex.Core and every module of Examples/, and nothing else.  So `lake build`
 #       builds every module, and `lake build NoStepIndex.Core` the core alone.
 #   R8  Every file of the package (NoStepIndex.lean and the files under NoStepIndex/) is a module
-#       of one form: its first token is `module`, every import is `public import`, and a file with
-#       declarations is one section, from the first token after its imports to its last, `end`:
-#       `@[expose] public section`, or `@[expose] public noncomputable section` for a file whose
-#       definitions are noncomputable.  So every declaration is public, and every definition
-#       unfolds for an importer.
+#       of one form: its first token is `module`, every import is `public import`, the imports
+#       are followed by the module docstring (`/-!`, after blank lines and line comments only),
+#       and a file with declarations is one section, from the first token after its imports to
+#       its last, `end`: `@[expose] public section`, or `@[expose] public noncomputable section`
+#       for a file whose definitions are noncomputable.  So every declaration is public, and
+#       every definition unfolds for an importer.  No line of a file is over 100 characters.
 #
 # The layers.  Every other module is in a directory of the table TABLE below (or a subdirectory of
 # one), whose row gives the foundation of the directory (R6) and the directories that it imports
@@ -245,6 +247,19 @@ def form(text):
     return "its section is not closed"
 
 
+IMPORT_LINE = re.compile(r"(?:(?:public|private|meta)\s+)*import\b")
+
+
+def docstring(text):
+    """Whether the imports of a Lean source are followed by its module docstring, after blank
+    lines and line comments only."""
+    for ln in text.split("\n"):
+        s = ln.strip()
+        if not (s == "" or s == "module" or s.startswith("--") or IMPORT_LINE.match(s)):
+            return s.startswith("/-!")
+    return False
+
+
 # The source roots of the dependencies: every directory of ../.lake/packages, or of one of them,
 # that holds a lakefile.
 ROOTS = sorted(d for d in list(PACKAGES.glob("*")) + list(PACKAGES.glob("*/*"))
@@ -340,11 +355,17 @@ for root, want in ((CORE, core), (PACKAGE, {CORE} | examples)):
     for m in sorted({m for m in got if got.count(m) > 1}):
         bad.append(f"R7: {root} imports {m} twice")
 
-# R8: every file is a module of one form.
+# R8: every file is a module of one form, with its module docstring, and no line is too long.
 files = sorted(ROOT.rglob("*.lean")) + [ROOT.with_suffix(".lean")]
 for f in files:
-    if (why := form(f.read_text(encoding="utf-8"))) is not None:
+    text = f.read_text(encoding="utf-8")
+    if (why := form(text)) is not None:
         bad.append(f"R8: {f}: {why}")
+    if not docstring(text):
+        bad.append(f"R8: {f}: its imports are not followed by its module docstring")
+    for n, ln in enumerate(text.split("\n"), 1):
+        if len(ln) > 100:
+            bad.append(f"R8: {f}:{n}: a line of {len(ln)} characters, over 100")
 
 for mod in package:
     d = directory(mod)
@@ -432,7 +453,8 @@ for f in sorted((ROOT / "Model" / "Knowledge").glob("*.lean")):
 print("the layers: each directory, its foundation, its modules, the directories it imports")
 for d, (found, allowed) in TABLE.items():
     imp = sorted(allowed if allowed is not None else edges.get(d, set()))
-    print(f"{d + ':':27s} {found or 'any':9s} {count.get(d, 0):3d} module{'' if count.get(d, 0) == 1 else 's'}"
+    n = count.get(d, 0)
+    print(f"{d + ':':27s} {found or 'any':9s} {n:3d} module{'' if n == 1 else 's'}"
           + (f"  <- {', '.join(imp)}" if imp else ""))
 print(f"the root files (R7): {CORE} imports the {len(core)} modules of the core, "
       f"{PACKAGE} imports {CORE} and the {len(examples)} examples")
