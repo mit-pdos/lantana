@@ -86,7 +86,7 @@ theorem or_elim (h₁ : R ⊆ X) (h₂ : S ⊆ X) : (R ∨ₜ S) ⊆ X :=
 theorem or_mono (h₁ : R ⊆ R') (h₂ : S ⊆ S') : (R ∨ₜ S) ⊆ (R' ∨ₜ S') :=
   fun τ h => h.imp (h₁ τ) (h₂ τ)
 
-theorem and_or_distr : (R ∧ₜ (S ∨ₜ X)) ⊆ ((R ∧ₜ S) ∨ₜ (R ∧ₜ X)) :=
+theorem and_or_left : (R ∧ₜ (S ∨ₜ X)) ⊆ ((R ∧ₜ S) ∨ₜ (R ∧ₜ X)) :=
   fun _ ⟨hR, h⟩ => h.imp (⟨hR, ·⟩) (⟨hR, ·⟩)
 
 /-! ## Implication -/
