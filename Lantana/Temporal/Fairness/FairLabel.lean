@@ -28,7 +28,7 @@ namespace FairLabel
 
 /-- The visit order, as pairs (stage, thread).  Stage `s` visits the threads `0, 1, …, s` in order,
 and stage `s + 1` follows. -/
-def visit : Nat → Nat × Nat
+def visit : Nat → Nat × ThreadId
   | 0 => (0, 0)
   | k + 1 =>
     if (visit k).2 < (visit k).1 then ((visit k).1, (visit k).2 + 1) else ((visit k).1 + 1, 0)
@@ -47,7 +47,7 @@ theorem exists_visit_stage : ∀ s, ∃ k, s ≤ k ∧ visit k = (s, 0)
     rw [visit, visit_add hk s (Nat.le_refl s)]
     exact ite_eq_right (Nat.lt_irrefl s)
 
-theorem visit_infOften (i : Nat) : MissHit.InfOften (fun k => (visit k).2 = i) := by
+theorem visit_infOften (i : ThreadId) : MissHit.InfOften (fun k => (visit k).2 = i) := by
   intro n
   obtain ⟨k, hk, hv⟩ := exists_visit_stage (i + n)
   refine ⟨k + i, by omega, ?_⟩
@@ -60,7 +60,7 @@ variable {C : Type} [ThreadSystem C] (τ : Trace C)
 
 /-- Position `n` is a claim of thread `i`: `n` is at or after the current position, the thread is
 active at `n`, and the step taken at `n` is one of its steps. -/
-def Claim (i n : Nat) : Prop :=
+def Claim (i : ThreadId) (n : Nat) : Prop :=
   τ.pos ≤ n ∧ ThreadSystem.active i (τ.seq n) ∧
     ThreadSystem.step i (τ.seq n) (τ.seq (n + 1))
 
@@ -104,7 +104,7 @@ theorem takes_unique {k k' n : Nat} (h : Takes τ k n) (h' : Takes τ k' n) : k 
   · have := front_mono (τ := τ) (k := k' + 1) hgt
     omega
 
-theorem exists_takes_ge {i : Nat} (hcl : MissHit.InfOften (Claim τ i)) (N : Nat) :
+theorem exists_takes_ge {i : ThreadId} (hcl : MissHit.InfOften (Claim τ i)) (N : Nat) :
     ∃ k n, (visit k).2 = i ∧ N ≤ n ∧ Takes τ k n := by
   have hfront : ∀ N, ∃ k, (visit k).2 = i ∧ N ≤ front τ k := by
     intro N
