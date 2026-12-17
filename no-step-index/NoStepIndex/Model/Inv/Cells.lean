@@ -6,10 +6,10 @@ public import NoStepIndex.Model.Inv.Registry
 /-! # The cells of a registry
 
 `Cells K`, a registry cell (`Model/Inv/Cell.lean`) for every name, a natural number, over the
-labels `K`; the flat world owns it once (`Model/Inv/Flat.lean`), the tower at every rank
-(`Model/InvTower/Registry.lean`). `Cells.en E`, the enabled tokens of the names in `E`, and
-`Cells.pend S A`, the unregistered cells of the names of `S` outside `A`, have the laws that the
-registry asks of its masks and domains. -/
+labels `K`; the tower owns it at every rank (`Model/InvTower/Registry.lean`), and the flat world
+of the examples once (`Examples/Model/Inv/Flat.lean`). `Cells.en E`, the enabled tokens of the
+names in `E`, and `Cells.pend S A`, the unregistered cells of the names of `S` outside `A`, have
+the laws that the registry asks of its masks and domains. -/
 
 @[expose] public noncomputable section
 

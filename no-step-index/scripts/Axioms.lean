@@ -47,9 +47,10 @@ def mainTheorems : Array Name := #[
   -- invariants over any registry: a pure update keeps its resource, allocation open
   -- (`Model/Inv/FUpd.lean`, `Model/Inv/Invariants.lean`)
   ``NoStepIndex.fupd_pure_keep, ``NoStepIndex.inv_alloc_open,
-  -- invariants: in the tower and on a flat world (`Model/InvTower/`, `Model/Inv/Flat.lean`)
+  -- invariants: in the tower and on a flat world (`Model/InvTower/`,
+  -- `Examples/Model/Inv/Flat.lean`)
   ``NoStepIndex.instRegistry, ``NoStepIndex.fupd_soundness, ``NoStepIndex.fits_fupd,
-  ``NoStepIndex.Flat.instRegistry,
+  ``NoStepIndex.Inv.Flat.instRegistry,
   -- the heap, a component of the base (`Model/Heap/HeapTower.lean`)
   ``NoStepIndex.instHeapG,
   -- what is known, at a cut, its characterization, along a well-founded order, and in the logic

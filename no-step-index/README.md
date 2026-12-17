@@ -119,8 +119,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   through a component and under a name, soundness, and the predicates of a knowledge that move
   along a polarity (`Polarity.lean`).
 - `Model/Inv/`: sets of names (`NSet.lean`), invariants over an abstract registry, the masked
-  update and its soundness, the extension of a domain and a decoder (`FUpdLe.lean`), the flat
-  world.
+  update and its soundness, the extension of a domain and a decoder (`FUpdLe.lean`).
 - `Model/Tower/`: ranks, the tower of worlds, its propositions and fitting, the floor, rank
   inference.
 - `Model/Ghost/`: the base and the ghost state of a rank as components, named state, labels (a
@@ -158,10 +157,10 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   from the empty heap (`Adequacy.lean`); `HeapLang.lean` imports them.
 - `Examples/Model/`, `Examples/ProgramLogic/`: a test of each statement and each stated limit.
   `Examples/Model/`: the limits of a logic with no step index and of a decoder fixed in advance,
-  the foundations in the model, ghost state and families of labels, invariants over any registry,
-  knowledge along a well-founded order, rank inference, and the formula layer at small worlds:
-  the stored updates and a third party's library of claims beside them (`Formula/`).
-  `Examples/ProgramLogic/`: `Basics/`
+  the foundations in the model, ghost state and families of labels, invariants over any registry
+  and the registry on a flat world (`Inv/Flat.lean`), knowledge along a well-founded order, rank
+  inference, and the formula layer at small worlds: the stored updates and a third party's
+  library of claims beside them (`Formula/`). `Examples/ProgramLogic/`: `Basics/`
   (HeapLang, nested invariants, a limit rank, the shape of a back edge right after a return),
   `Foundations/` (one callback that stores itself, proved once and closed on each foundation),
   `Knowledge/` (claims about stored programs, all but one with no formula language: against an
@@ -210,15 +209,15 @@ Invariants over any registry, in `Model/Inv/FUpd.lean` and `Model/Inv/Invariants
 - `inv_alloc_open`: an invariant allocated open: its handle at once, at the mask without its
   namespace, and its body only when it is closed.
 
-Invariants, in the tower and on a flat world, in `Model/InvTower/` and `Model/Inv/Flat.lean`, and
-the heap, in `Model/Heap/HeapTower.lean`:
+Invariants, in the tower and on a flat world, in `Model/InvTower/` and
+`Examples/Model/Inv/Flat.lean`, and the heap, in `Model/Heap/HeapTower.lean`:
 
 - `instRegistry`: the registry of the tower, at any family of labels; a name of rank r takes a
   label of rank r.
 - `fupd_soundness`: a pure fact under a masked update from the ownership of a valid base is true.
 - `fits_fupd`: a masked update over the names below b, at masks below b, of what fits at b fits
   at b.
-- `Flat.instRegistry`: the registry of the flat world, with no ranks.
+- `Inv.Flat.instRegistry`: the registry of the flat world, with no ranks.
 - `instHeapG`: the heap of the tower, a component of the base.
 
 What is known, at a cut, its characterization, along a well-founded order, in

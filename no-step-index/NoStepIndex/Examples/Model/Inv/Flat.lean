@@ -5,10 +5,12 @@ public import NoStepIndex.Model.Inv.Soundness
 
 /-! # Invariants on a flat world
 
-A model of the registry interface with no tower of ranks. The world `FlatWorld B K` is a base `B`
-(a heap, for instance) and the cells of a registry over a type `K` of labels given beforehand;
-its propositions are `Pred (FlatWorld B K)`. Every atom of the registry owns cells and a name
-admits every label (`instRegistry`); ownership of a valid base is the premise of adequacy
+An example model of the registry interface, the case of Iris's world satisfaction: one registry
+for all names, with no rank. It shows that knowledge needs no rank: the callback of
+`Examples/ProgramLogic/Foundations/CallbackFlat.lean` runs on it. The world `FlatWorld B K` is a
+base `B` (a heap, for instance) and the cells of a registry over a type `K` of labels given
+beforehand; its propositions are `Pred (FlatWorld B K)`. Every atom of the registry owns cells and
+a name admits every label (`instRegistry`); ownership of a valid base is the premise of adequacy
 (`initial_ownBase`). The decoder is a parameter of world satisfaction, so the invariant rules and
 adequacy hold at every decoder. Labels are data of a type given beforehand, so an invariant holds
 what the decoder reads from a label, and no decoder reads every proposition of its own world
@@ -17,7 +19,7 @@ what the decoder reads from a label, and no decoder reads every proposition of i
 @[expose] public noncomputable section
 
 namespace NoStepIndex
-namespace Flat
+namespace Inv.Flat
 open Iris Iris.BI ORA Pred
 open ORA (core pcore unit)
 
@@ -118,7 +120,7 @@ theorem fupd_soundness {S : NSet Nat} {d : K → FlatProp B K} {b : B} (hb : ✓
 
 end Adequacy
 
-end Flat
+end Inv.Flat
 end NoStepIndex
 
 end

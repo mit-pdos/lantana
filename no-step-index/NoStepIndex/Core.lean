@@ -17,7 +17,6 @@ public import NoStepIndex.Model.Inv.Soundness
 public import NoStepIndex.Model.Inv.FUpdLe
 public import NoStepIndex.Model.Inv.Cell
 public import NoStepIndex.Model.Inv.Cells
-public import NoStepIndex.Model.Inv.Flat
 public import NoStepIndex.Model.Heap.HeapCam
 public import NoStepIndex.Model.Heap.Heap
 public import NoStepIndex.ProgramLogic.Coinduction.GPaco

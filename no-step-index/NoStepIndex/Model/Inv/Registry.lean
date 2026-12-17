@@ -10,8 +10,8 @@ The invariant library and the program logic are developed over any separation lo
 a basic update and a registry: ghost state that registers invariant names with labels. A label
 is raw data, read by a decoder `d : K → PROP` that is a parameter of world satisfaction and never
 of the registry, so that a decoder can be defined afterwards, by a fixed point that mentions the
-atoms. The two models are the tower (`Model/InvTower/Registry.lean`) and the flat world
-(`Model/Inv/Flat.lean`). -/
+atoms. The model of the core is the tower (`Model/InvTower/Registry.lean`); the examples add the
+flat world (`Examples/Model/Inv/Flat.lean`). -/
 
 @[expose] public section
 

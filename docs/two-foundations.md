@@ -482,8 +482,8 @@ proved **once**, with no rank anywhere, against an interface
 (`Foundations.Callback.Layout.Realizes`, `Examples/ProgramLogic/Foundations/Callback.lean`).
 Apart from the supply of invariant names, the interface asks one thing: at every generated
 knowledge, the decoder reads the label of a cell as its body. On a world with no ranks at all
-(`Model/Inv/Flat.lean`: a base and one cell for every invariant name) the interface holds by
-definition, and the program is safe from the empty heap
+(`Examples/Model/Inv/Flat.lean`: a base and one cell for every invariant name) the interface
+holds by definition, and the program is safe from the empty heap
 (`Foundations.CallbackFlat.demo_safe`).
 
 ### What it cannot do
@@ -1470,12 +1470,12 @@ documents. The README lists the main theorems for the reader.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
-| `Model/` | 52 | 8,200 | the logic, the tower, ghost state, knowledge, the libraries on them, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
+| `Model/` | 51 | 8,100 | the logic, the tower, ghost state, knowledge, the libraries on them, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
 | `ProgramLogic/` | 21 | 5,100 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
 | `HeapLang/` | 7 | 1,100 | the instance. |
-| `Examples/` | 72 | 10,500 | tests, more than a third of the lines. |
+| `Examples/` | 73 | 10,600 | tests, more than a third of the lines. |
 
-`NoStepIndex/Core.lean` imports the 80 modules of the core, in the order of this document; it is
+`NoStepIndex/Core.lean` imports the 79 modules of the core, in the order of this document; it is
 the entry of the library, and `NoStepIndex.lean` adds every example.
 
 **The separation is checked.** Every directory of the core has one foundation, and the layer
@@ -1488,7 +1488,7 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
 | both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/` |
 
-Of the 80 modules of the core, 34 use neither foundation, 18 ranks alone, 11 knowledge alone,
+Of the 79 modules of the core, 33 use neither foundation, 18 ranks alone, 11 knowledge alone,
 and only 17 both, 15 of them the formula language. Two consequences are worth noticing. The
 weakest precondition and its adequacy (`ProgramLogic/WeakestPre/`) use neither. They are written
 against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two models, the
@@ -1497,7 +1497,7 @@ that holds together with the registry at its start (`Initial`; `pwp_adequacy`,
 `ProgramLogic/WeakestPre/Adequacy.lean`). The decoder is chosen after a basic update from that
 proposition, so that it may read the ghost names allocated at the start
 (`fupd_soundness_of_holds`). Each model proves that premise for the ownership of a valid base
-(`initial_ownBase` on the tower, `Flat.initial_ownBase`), so HeapLang on the tower
+(`initial_ownBase` on the tower, `Inv.Flat.initial_ownBase`), so HeapLang on the tower
 (`pwp_adequacy_heap`) and the flat world (`Foundations.CallbackFlat.flat_adequacy`) are two
 instances. Ownership through a component (`Model/Logic/Own.lean`) is in the logic too; the tower
 only says where each component fits.
@@ -1541,8 +1541,8 @@ files.
 - `Model/Logic/Own.lean`: components, ownership through a component and under a name;
   `Model/Ghost/Base.lean`, `In.lean`, `Named.lean`: the components of the tower and where each
   fits.
-- `Model/Inv/`, `Model/InvTower/`: the registry, world satisfaction, masked updates, and the flat
-  world (`Model/Inv/Flat.lean`). `Model/Heap/`: the heap.
+- `Model/Inv/`, `Model/InvTower/`: the registry, world satisfaction and masked updates; the flat
+  world is an example (`Examples/Model/Inv/Flat.lean`). `Model/Heap/`: the heap.
 - `ProgramLogic/WeakestPre/` beyond the files above: the program step (`Core.lean`), simulation and
   monotonicity along an extension of the domain and the decoder (`FUpdLe.lean`), linking with a
   hidden library (`Link.lean`), adequacy at any world with a registry, and the total weakest

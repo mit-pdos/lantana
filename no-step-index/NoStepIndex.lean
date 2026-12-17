@@ -7,8 +7,10 @@ public import NoStepIndex.Core
 public import NoStepIndex.Examples.Model.Limits.NegativeFixpoint
 public import NoStepIndex.Examples.Model.Limits.WorldUpdate
 public import NoStepIndex.Examples.Model.Limits.FlatDecoder
--- Invariants: opening, using and closing, one and two nested, over any registry
+-- Invariants: opening, using and closing, one and two nested, over any registry; the registry on
+-- a flat world
 public import NoStepIndex.Examples.Model.Inv.Opening
+public import NoStepIndex.Examples.Model.Inv.Flat
 -- Foundations: storage by rank alone; two claims by knowledge alone; what is known, stored at the
 -- rank it speaks of
 public import NoStepIndex.Examples.Model.Foundations.Storage
