@@ -9,17 +9,15 @@ witness: a hidden bound, a credit at each refusal, and an induction on the bound
 the fuel of the thread's own obligations.  This part of Lantana-Lean has no counterpart in the
 paper or in the Rocq development.
 
-| module | what it defines |
-|---|---|
-| `Lantana/Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, its counter, `CounterMove` and `GrantsOnly` (`docs/temporal.md`, §3.3) |
-| `Lantana/ProgramLogic/Fairness.lean` | the declaration `Fairness.Assumptions`, `hold`, the move of a step, `Ungranted`, `NeverGranted` |
-| `Lantana/ProgramLogic/OwnedActions.lean` | a declaration as data for actions owned by threads, `Fairness.OwnedActions`, and the lifting lemmas that take a thread's counts |
-| `Lantana/HeapLang/Fairness.lean` | HeapLang's declarations, `FairChoices`, the moves of a `chooseNat` step, and the steps that grant nothing |
-| `Lantana/BaseLogic/FairWitness.lean` | the pure model: `FairWitness`, `FairWitnesses.Move`, `FairWitnesses.Extends`, `FairInvLb` |
-| `Lantana/BaseLogic/Model/OFair.lean` | the ghost state: the counts, the witnesses, the invariant `ofair`, the induction package |
-| `Lantana/BaseLogic/Model/MUpd.lean`, `Lantana/BaseLogic/Model/OPreds.lean` | the rounds that allocate and move fairness witnesses |
-| `Lantana/ProgramLogic/OblForest.lean`, `Lantana/ProgramLogic/OblForestRules.lean` | the sealed interface `Fair.*`, the step rule `step_progress`, and the derived rules |
-| `Lantana/HeapLang/Examples/Coin.lean` | a thread that waits for a fair coin, end to end |
+The declared notion is `Lantana/Temporal/Fairness/FairnessAssumption.lean` (`docs/temporal.md`,
+§3.3).  The declaration of a language is `Lantana/ProgramLogic/Fairness.lean`, with a
+declaration of actions owned by threads in `Lantana/ProgramLogic/OwnedActions.lean`, and
+HeapLang's declaration is `Lantana/HeapLang/Fairness.lean` (§1).  The model of fairness
+witnesses is `FairWitness.lean` (pure) and `OFair.lean` (ghost state) under
+`Lantana/BaseLogic/Obligations/` (§3); the sealed interface `Fair.*` and the step rules are in
+`Lantana/ProgramLogic/OblForest.lean`, with the derived rules in `OblWitness.lean` and
+`OblForestRules.lean` of the same directory (§2, §4).  `Lantana/HeapLang/Examples/Coin.lean` is a
+thread that waits for a fair coin, end to end (§6).
 
 ## 1. Declared assumptions
 
@@ -40,15 +38,15 @@ A language instance declares a family of assumptions, indexed by a type `Idx`:
 `Fairness.Assumptions.hold` says that every declared assumption holds, `exists_counters` gives
 their counters, and `move c c' : Idx → CounterMove` is the move of every assumption at the step
 from `c` to `c'`.  A language that assumes nothing declares the family at `Idx := Empty`, at
-which everything below is trivial (`hold_empty`, `NeverGranted.of_empty`): programs that wait
-for nothing are verified as before.
+which everything below is trivial (`hold_empty`, `NeverGranted.of_empty`): a program that waits
+for nothing owes nothing about fairness.
 
 The index type is a parameter of the model's ghost state, `ModelGS_gen Idx G` over the ghost
 signature `G` (at a world, `ModelGS Idx GF`; an `outParam`, so statements do not mention it),
 since the model records which assumption a witness is for.
 
 The law `stutter_ungranted` and the side condition of §4 come from one requirement, the limit
-of this design (§7): **a granted attempt is a step that some thread's proof takes.**
+of this design (§7): a granted attempt is a step that some thread's proof takes.
 
 A HeapLang program declares its assumptions as data, its *fair choices*:
 
@@ -76,7 +74,7 @@ A fair choice names the thread and the redex, so the library knows which steps c
 What is given up: a grant that depends on the state, and a grant that is a step of several
 threads.
 
-**Actions owned by threads.**  A machine's assumptions are of another kind: each is an action
+Actions owned by threads.  A machine's assumptions are of another kind: each is an action
 that one thread grants by its own step, such as a hart whose load reads a store or a device
 that takes an arm.  Such a language declares its actions as data, each with its owner
 (`Lantana/ProgramLogic/OwnedActions.lean`):
@@ -268,18 +266,18 @@ else holds.  `c` may hold more counts than the step grants; they come back uncha
 
 The step rules come in four forms, by whether the step may grant and whether the thread is
 crashed (a crashed thread pays no fuel and its bill comes back empty): `step_progress`,
-`step_progress_ungranted`, `step_progress_crashed`, `step_progress_crashed_ungranted`.  The same
-four with a fancy update in front and the choices under it, the shape in which a proof that has
-opened invariants meets them, are `mprog_step_fair`, `mprog_step`, `mprog_step_crashed_fair`
-and `mprog_step_crashed` (`OblForestRules.lean`, beside `mphys_step` and `mphys_step_crash` for
-the physical round).
+`step_progress_ungranted`, `step_progress_crashed`, `step_progress_crashed_ungranted`.  The
+rounds absorb a fancy update at the empty mask in front of them (`fupd_mprog`, `fupd_mphys`), the
+shape in which a proof that has opened invariants meets them; the physical round is played by
+`step_physical`, or by `step_fork` for a step that keeps the crash map (all in
+`Lantana/ProgramLogic/OblForest.lean`).
 
-Hence the one new duty of every proof of a step: say that the step grants nothing, or hand in
-the counts.
+Hence the duty of every proof of a step: say that the step grants nothing, or hand in the
+counts.
 
-- The two general lifting lemmas, `lwp_lift_step_gen` and `lwp_lift_step_gen_si`, take the
-  counts and the witnesses, and for each step the fact `GrantsOnly (fun f => (c f).isSome)`
-  of its moves.
+- The lifting lemmas named `_nodes` or `_or_crashed` (`lwp_lift_step_nodes`,
+  `lwp_lift_step_nodes_si`, `lwp_lift_step_or_crashed`, …) take the counts and the witnesses, and
+  for each step the fact `GrantsOnly (fun f => (c f).isSome)` of its moves.
 - The other lifting lemmas with a premise per step ask, per step,
   `Fairness.Assumptions.Ungranted c c'`, which is `GrantsOnly (fun _ => False)` of the moves
   of the step: the step is a granted attempt of no assumption.  It is asked inside, where the
@@ -288,8 +286,8 @@ the counts.
 - The lemmas for pure steps take `NeverGranted i e₁` (no step of the redex is a granted
   attempt), the twin of `KeepsCrashed`.
 
-Under a declaration of owned actions (§1) the fact is not owed at all.
-`lwp_lift_step_gen_si_owned` and `lwp_lift_step_or_crashed_si_owned` take the counts
+Under a declaration of owned actions (§1) the fact is not owed at all.  The lemmas with the suffix
+`_owned` (`lwp_lift_step_nodes_si_owned`, `lwp_lift_step_or_crashed_si_owned`, …) take the counts
 `Fair.countsOn S c` of a part `S` that contains every assumption the thread owns that is
 enabled at the configuration, prove `GrantsOnly` by `grantsOnly_move`, and return the counts
 with the grants of the step added.  A thread that keeps one count out of its bundle for a wait
@@ -307,13 +305,13 @@ reset if `n` grants it and drops otherwise, and no fair choice of another thread
   and a witness `Fair.wit k f e`: the result grants `f` and the count becomes `e + 1`, or it does
   not and the witness gets `Fair.cred k 1`;
 - `lwp_chooseNat_count`, the same with the count alone;
-- `lwp_chooseNat_gen`, by a thread with any number of fair choices, with their counts `c` and
+- `lwp_chooseNat_counts`, by a thread with any number of fair choices, with their counts `c` and
   witnesses `Rf`: it gives back `∃ mv, ⌜FairChoices.MovesAt i n mv⌝` with the counts and the
   outcomes of the step rule.
 
 The first three are derived from the last.  None has a parameter that the user must invent:
 the moves of the step are a function of the thread and the result.  A language without such a
-structure states its granting rules from `lwp_lift_step_gen_si`, which asks the fact about the
+structure states its granting rules from `lwp_lift_step_nodes_si`, which asks the fact about the
 moves per step, under the state interpretation, so that it may rest on what the resources say
 about the state.  The proof of `lwp_chooseNat_fair` is the pattern for one count and one
 witness (`Fair.counts_singleton`, `Fair.grantsOnly_singleton_iff`,
@@ -331,7 +329,9 @@ obligation witnesses: a user round allocates at the current counters, a step mov
 witnesses by the moves that relate the counters (`move_rel`), and at a stutter, where no step
 rule runs, the counters do not go up because a stutter grants nothing (`ungranted_stutter`).
 The counts of all assumptions start at `0` and are handed to the user with the pieces of the
-initial threads (`Fair.counts fun _ => some 0` in the premise `hwp`).  The trace theory is the
+initial threads (`Fair.counts fun _ => some 0` in the premise `hwp` of the forms at a world, in
+`Lantana/Trace/Ranks/Adequacy.lean`, and in `AdequacyPremise` for the general forms,
+`docs/adequacy.md`, §5.1).  The trace theory is the
 one of `docs/temporal.md`; the counts do not appear in it.
 
 Guarantees and records run steps of the system in their definition, so they, the registry and
@@ -339,7 +339,7 @@ the model update `|={E}=>m` depend on the declaration as `lWP` does.
 
 ## 6. Using it
 
-**A grant that is the thread's own step.**  The thread holds the count.  It allocates a
+A grant that is the thread's own step.  The thread holds the count.  It allocates a
 witness at the count, and at each attempt hands in the count and names the witness.  A granted
 attempt returns the count incremented; a refused one returns it unchanged with
 `Fair.cred k 1 ∨ Fair.granted f (e + 1)`, whose second branch contradicts the count.  The
@@ -356,7 +356,7 @@ per lap for each obligation of the thread's bill.  The writer of the flag's clie
 `Coin.adequacy` concludes the client's property on every behavior that is fairly scheduled and on
 which the coin is strongly fair (`coin.strongFair`).
 
-**A grant that is another thread's step.**  The count sits in an ordinary invariant of the user,
+A grant that is another thread's step.  The count sits in an ordinary invariant of the user,
 `inv N (∃ e, Fair.count f e ∗ R e)`, as the assignment of an obligation sits in an `untilI`, with
 its content stored under a label.  In the tower `R e` has a rank that does not depend on `e`, so
 that the content has a rank and is stored under its own representative (`docs/program-logic.md`,
@@ -367,7 +367,7 @@ granted, `Q` for ever") or resources handed over at a grant. The library does no
 
 ## 7. Limits
 
-- **A granted attempt is a step that some thread's proof takes**, and that proof hands in the
+- A granted attempt is a step that some thread's proof takes, and that proof hands in the
   count.  This suits assumptions whose grant is a recognisable step (a thread's own view of an
   action, `Action.own`; `Action.strong` with such a grant).  It does not suit an assumption
   whose granted attempts are a condition on the state: with the recipe `Action.weak` every step
@@ -376,9 +376,9 @@ granted, `Q` for ever") or resources handed over at a grant. The library does no
   practical.  Weak fairness of an action that stays enabled until it is granted coincides with
   its strong fairness (`strongFair_iff_weakFair_of_convex`); a wait that another thread can
   take away is a wait on that thread's obligation.
-- **A thread gets a credit only at its own steps.**  At a refused attempt that is another
+- A thread gets a credit only at its own steps.  At a refused attempt that is another
   thread's step the bound of a witness drops and nobody gets the credit.
-- **Fair scheduling is not a declared assumption.**  It is built into the model: its grant is
+- Fair scheduling is not a declared assumption.  It is built into the model: its grant is
   the thread's own step, at which the thread pays fuel, so the reset of its counter is paid for
   in the measure of the obligations (`docs/adequacy.md`, §5.4), and an inactive thread owns
   nothing.  A declared assumption has neither property, which is why its rounds are counted.
