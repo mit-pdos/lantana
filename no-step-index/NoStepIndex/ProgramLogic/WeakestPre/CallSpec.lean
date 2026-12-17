@@ -51,60 +51,60 @@ instance : EmptyCollection (CallSpec PROP Nm Expr Val) :=
 /-- The union of two call specifications: the calls of both. A program that uses two components
 is verified against the union of their specifications. -/
 instance : Union (CallSpec PROP Nm Expr Val) :=
-  ⟨fun C C' =>
-    { spec W E e Q := iprop(C.spec W E e Q ∨ C'.spec W E e Q)
-      mono _ _ hW E e Q := or_mono (C.mono hW E e Q) (C'.mono hW E e Q)
-      wand W E e Q Q' := sep_or_right.1.trans (or_mono (C.wand W E e Q Q') (C'.wand W E e Q Q'))
-      not_value W E e Q := or_elim (C.not_value W E e Q) (C'.not_value W E e Q)
-      mask_mono W E E' e Q hE := or_mono (C.mask_mono W E E' e Q hE) (C'.mask_mono W E E' e Q hE) }⟩
+  ⟨fun J J' =>
+    { spec W E e Q := iprop(J.spec W E e Q ∨ J'.spec W E e Q)
+      mono _ _ hW E e Q := or_mono (J.mono hW E e Q) (J'.mono hW E e Q)
+      wand W E e Q Q' := sep_or_right.1.trans (or_mono (J.wand W E e Q Q') (J'.wand W E e Q Q'))
+      not_value W E e Q := or_elim (J.not_value W E e Q) (J'.not_value W E e Q)
+      mask_mono W E E' e Q hE := or_mono (J.mask_mono W E E' e Q hE) (J'.mask_mono W E E' e Q hE) }⟩
 
-/-- The order on call specifications: `C ≤ C'` when every call of `C` is one of `C'`. -/
+/-- The order on call specifications: `J ≤ J'` when every call of `J` is one of `J'`. -/
 instance : LE (CallSpec PROP Nm Expr Val) :=
-  ⟨fun C C' => ∀ W E e Q, C.spec W E e Q ⊢ C'.spec W E e Q⟩
+  ⟨fun J J' => ∀ W E e Q, J.spec W E e Q ⊢ J'.spec W E e Q⟩
 
 section order
 
-variable {C C' J : CallSpec PROP Nm Expr Val}
+variable {J J' J'' : CallSpec PROP Nm Expr Val}
 
-theorem le_refl (C : CallSpec PROP Nm Expr Val) : C ≤ C :=
+theorem le_refl (J : CallSpec PROP Nm Expr Val) : J ≤ J :=
   fun _ _ _ _ => .rfl
 
-theorem le_trans (h : C ≤ C') (h' : C' ≤ J) : C ≤ J :=
+theorem le_trans (h : J ≤ J') (h' : J' ≤ J'') : J ≤ J'' :=
   fun W E e Q => (h W E e Q).trans (h' W E e Q)
 
-theorem empty_le (C : CallSpec PROP Nm Expr Val) : ∅ ≤ C :=
+theorem empty_le (J : CallSpec PROP Nm Expr Val) : ∅ ≤ J :=
   fun _ _ _ _ => false_elim
 
-theorem le_union_left : C ≤ C ∪ C' :=
+theorem le_union_left : J ≤ J ∪ J' :=
   fun _ _ _ _ => or_intro_l
 
-theorem le_union_right : C' ≤ C ∪ C' :=
+theorem le_union_right : J' ≤ J ∪ J' :=
   fun _ _ _ _ => or_intro_r
 
-theorem union_le (h : C ≤ J) (h' : C' ≤ J) : C ∪ C' ≤ J :=
+theorem union_le (h : J ≤ J'') (h' : J' ≤ J'') : J ∪ J' ≤ J'' :=
   fun W E e Q => or_elim (h W E e Q) (h' W E e Q)
 
 end order
 
-theorem mono_post (C : CallSpec PROP Nm Expr Val)
+theorem mono_post (J : CallSpec PROP Nm Expr Val)
     {W : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {Q Q' : Val → PROP}
-    (h : ∀ v, Q v ⊢ Q' v) : C.spec W E e Q ⊢ C.spec W E e Q' :=
+    (h : ∀ v, Q v ⊢ Q' v) : J.spec W E e Q ⊢ J.spec W E e Q' :=
   (sep_emp.2.trans (sep_mono_right
-    (forall_intro fun v => wand_intro (emp_sep.1.trans (h v))))).trans (C.wand W E e Q Q')
+    (forall_intro fun v => wand_intro (emp_sep.1.trans (h v))))).trans (J.wand W E e Q Q')
 
 /-! ## Call specifications given by triples -/
 
-/-- The call specification given by a family of triples: for an index `a`, a call of `e a`, which
-is not a value, at a mask that contains `M a`, from the precondition `P a`, returns values that
-satisfy `Φ a`. An `abbrev`, so that the proof mode sees through `spec`. -/
-abbrev triples {A : Type _} (P : A → PROP) (e : A → Expr) (M : A → NSet Nm) (Φ : A → Val → PROP) :
+/-- The call specification given by a family of triples: for an index `i`, a call of `e i`, which
+is not a value, at a mask that contains `E i`, from the precondition `P i`, returns values that
+satisfy `Φ i`. An `abbrev`, so that the proof mode sees through `spec`. -/
+abbrev triples {α : Type _} (P : α → PROP) (e : α → Expr) (E : α → NSet Nm) (Φ : α → Val → PROP) :
     CallSpec PROP Nm Expr Val where
-  spec _ E e' Q := iprop(∃ a, P a ∗ ⌜e a = e' ∧ NSet.Subset (M a) E ∧ toVal e' = none⌝ ∗
-    ∀ v, Φ a v -∗ Q v)
+  spec _ E' e' Q := iprop(∃ i, P i ∗ ⌜e i = e' ∧ NSet.Subset (E i) E' ∧ toVal e' = none⌝ ∗
+    ∀ v, Φ i v -∗ Q v)
   mono _ _ _ _ _ _ := .rfl
   wand _ _ _ _ _ := by
-    iintro ⟨⟨%a, HP, Hh, HΦ⟩, HQ⟩
-    iexists a
+    iintro ⟨⟨%i, HP, Hh, HΦ⟩, HQ⟩
+    iexists i
     isplitl [HP]
     · iexact HP
     isplitl [Hh]
@@ -120,30 +120,30 @@ abbrev triples {A : Type _} (P : A → PROP) (e : A → Expr) (M : A → NSet Nm
 
 /-! ## Calls -/
 
-/-- A call of `C`: the configuration is a call in an evaluation context, which continues with the
+/-- A call of `J`: the configuration is a call in an evaluation context, which continues with the
 returned value in that context, in the family `W`. -/
-def call (C : CallSpec PROP Nm Expr Val) (W : NSet Nm × Expr × (Val → PROP) → PROP) :
+def call (J : CallSpec PROP Nm Expr Val) (W : NSet Nm × Expr × (Val → PROP) → PROP) :
     NSet Nm × Expr × (Val → PROP) → PROP
   | (E, e, Φ) => iprop(∃ (ctx : Expr → Expr) (e' : Expr), ⌜Context ctx ∧ e = ctx e'⌝ ∗
-      C.spec W E e' (fun v => W (E, ctx (ofVal v), Φ)))
+      J.spec W E e' (fun v => W (E, ctx (ofVal v), Φ)))
 
 section call
 
-variable {C : CallSpec PROP Nm Expr Val} {W : NSet Nm × Expr × (Val → PROP) → PROP}
+variable {J : CallSpec PROP Nm Expr Val} {W : NSet Nm × Expr × (Val → PROP) → PROP}
   {E : NSet Nm} {e : Expr} {Φ : Val → PROP}
 
 theorem call_eq :
-    C.call W (E, e, Φ) = iprop(∃ (ctx : Expr → Expr) (e' : Expr), ⌜Context ctx ∧ e = ctx e'⌝ ∗
-      C.spec W E e' (fun v => W (E, ctx (ofVal v), Φ))) :=
+    J.call W (E, e, Φ) = iprop(∃ (ctx : Expr → Expr) (e' : Expr), ⌜Context ctx ∧ e = ctx e'⌝ ∗
+      J.spec W E e' (fun v => W (E, ctx (ofVal v), Φ))) :=
   rfl
 
-theorem call_monotone (C : CallSpec PROP Nm Expr Val) : Lattice.Monotone C.call := by
+theorem call_monotone (J : CallSpec PROP Nm Expr Val) : Lattice.Monotone J.call := by
   rintro W W' h ⟨E, e, Φ⟩
   exact exists_mono fun _ => exists_mono fun _ => sep_mono_right
-    ((C.mono h _ _ _).trans (C.mono_post fun _ => h _))
+    ((J.mono h _ _ _).trans (J.mono_post fun _ => h _))
 
-theorem call_le {C' : CallSpec PROP Nm Expr Val} (h : C ≤ C')
-    (a : NSet Nm × Expr × (Val → PROP)) : C.call W a ⊢ C'.call W a := by
+theorem call_le {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J')
+    (a : NSet Nm × Expr × (Val → PROP)) : J.call W a ⊢ J'.call W a := by
   obtain ⟨E, e, Φ⟩ := a
   exact exists_mono fun _ => exists_mono fun _ => sep_mono_right (h _ _ _ _)
 
@@ -152,8 +152,8 @@ theorem call_empty (a : NSet Nm × Expr × (Val → PROP)) :
   obtain ⟨E, e, Φ⟩ := a
   exact exists_elim fun _ => exists_elim fun _ => sep_comm.1.trans (wand_elim false_elim)
 
-theorem call_union {C' : CallSpec PROP Nm Expr Val} (a : NSet Nm × Expr × (Val → PROP)) :
-    (C ∪ C').call W a ⊣⊢ iprop(C.call W a ∨ C'.call W a) := by
+theorem call_union {J' : CallSpec PROP Nm Expr Val} (a : NSet Nm × Expr × (Val → PROP)) :
+    (J ∪ J').call W a ⊣⊢ iprop(J.call W a ∨ J'.call W a) := by
   obtain ⟨E, e, Φ⟩ := a
   refine ⟨?_, or_elim (call_le le_union_left _) (call_le le_union_right _)⟩
   rw [call_eq, call_eq, call_eq]
@@ -162,7 +162,7 @@ theorem call_union {C' : CallSpec PROP Nm Expr Val} (a : NSet Nm × Expr × (Val
     iexists ctx, e'
     iexact H
 
-theorem call_intro : C.spec W E e (fun v => W (E, ofVal v, Φ)) ⊢ C.call W (E, e, Φ) := by
+theorem call_intro : J.spec W E e (fun v => W (E, ofVal v, Φ)) ⊢ J.call W (E, e, Φ) := by
   rw [call_eq]
   iintro H
   iexists (fun x => x), e
@@ -170,40 +170,40 @@ theorem call_intro : C.spec W E e (fun v => W (E, ofVal v, Φ)) ⊢ C.call W (E,
   · ipureintro; exact ⟨context_id, rfl⟩
   · iexact H
 
-theorem call_not_value [BIAffine PROP] {v : Val} : C.call W (E, ofVal v, Φ) ⊢ False := by
+theorem call_not_value [BIAffine PROP] {v : Val} : J.call W (E, ofVal v, Φ) ⊢ False := by
   rw [call_eq]
   iintro ⟨%ctx, %e, %h, H⟩
   obtain ⟨hctx, he⟩ := h
-  icases C.not_value _ _ _ _ $$ H with %hnv
+  icases J.not_value _ _ _ _ $$ H with %hnv
   have := hctx.toVal_eq_none_fill hnv
   rw [← he, toVal_coe] at this
   exact nomatch this
 
-/-- A call under an evaluation context, at a larger mask, with a frame `F`, into a larger family
+/-- A call under an evaluation context, at a larger mask, with a frame `R`, into a larger family
 (`hmono`), when each continuation with the frame is carried to the continuation in the context
 (`hW`): the case of a call in bind and weakening, as `wpPre_bind` is that of a step of the program.
 -/
 theorem call_bind [BIAffine PROP] (ctx : Expr → Expr) [hctx : Context ctx] {E' : NSet Nm}
-    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {F : PROP}
-    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ F ⊢ W' (E', ctx e₂, Φ))
+    {W' : NSet Nm × Expr × (Val → PROP) → PROP} {Ψ : Val → PROP} {R : PROP}
+    (hE : NSet.Subset E E') (hW : ∀ e₂, W (E, e₂, Ψ) ∗ R ⊢ W' (E', ctx e₂, Φ))
     (hmono : ∀ a, W a ⊢ W' a) :
-    C.call W (E, e, Ψ) ∗ F ⊢ C.call W' (E', ctx e, Φ) := by
+    J.call W (E, e, Ψ) ∗ R ⊢ J.call W' (E', ctx e, Φ) := by
   rw [call_eq, call_eq]
-  iintro ⟨⟨%ctx₁, %e₁, %h, H⟩, HF⟩
+  iintro ⟨⟨%ctx₁, %e₁, %h, H⟩, HR⟩
   obtain ⟨hctx₁, rfl⟩ := h
   iexists (fun x => ctx (ctx₁ x)), e₁
   isplitr
   · ipureintro; exact ⟨context_comp hctx hctx₁, rfl⟩
-  iapply C.wand
+  iapply J.wand
   isplitl [H]
-  · iapply C.mono hmono
-    iapply C.mask_mono _ _ _ _ _ hE
+  · iapply J.mono hmono
+    iapply J.mask_mono _ _ _ _ _ hE
     iexact H
   · iintro %v Hv
     iapply hW
     isplitl [Hv]
     · iexact Hv
-    · iexact HF
+    · iexact HR
 
 end call
 
@@ -211,21 +211,21 @@ end call
 
 section family
 
-variable {H : Type _}
+variable {α : Type _}
 
-/-- The call specification of a family over tokens: a call of `C h` for some `h` whose token `tok h`
-is given. The instances `h : H` are first-order data. -/
-def family (tok : H → PROP) (C : H → CallSpec PROP Nm Expr Val) : CallSpec PROP Nm Expr Val where
-  spec W E e Q := iprop(∃ h, tok h ∗ (C h).spec W E e Q)
-  mono _ _ hW E e Q := exists_mono fun h => sep_mono_right ((C h).mono hW E e Q)
-  wand W E e Q Q' := sep_exists_right.1.trans <| exists_mono fun h =>
-    sep_assoc.1.trans (sep_mono_right ((C h).wand W E e Q Q'))
-  not_value W E e Q := exists_elim fun h =>
-    (sep_mono_right ((C h).not_value W E e Q)).trans sep_elim_right
-  mask_mono W E E' e Q hE := exists_mono fun h => sep_mono_right ((C h).mask_mono W E E' e Q hE)
+/-- The call specification of a family over tokens: a call of `J i` for some `i` whose token `tok i`
+is given. The indices `i : α` are first-order data. -/
+def family (tok : α → PROP) (J : α → CallSpec PROP Nm Expr Val) : CallSpec PROP Nm Expr Val where
+  spec W E e Q := iprop(∃ i, tok i ∗ (J i).spec W E e Q)
+  mono _ _ hW E e Q := exists_mono fun i => sep_mono_right ((J i).mono hW E e Q)
+  wand W E e Q Q' := sep_exists_right.1.trans <| exists_mono fun i =>
+    sep_assoc.1.trans (sep_mono_right ((J i).wand W E e Q Q'))
+  not_value W E e Q := exists_elim fun i =>
+    (sep_mono_right ((J i).not_value W E e Q)).trans sep_elim_right
+  mask_mono W E E' e Q hE := exists_mono fun i => sep_mono_right ((J i).mask_mono W E E' e Q hE)
 
-theorem family_mono {tok tok' : H → PROP} {C : H → CallSpec PROP Nm Expr Val}
-    (h : ∀ i, tok i ⊢ tok' i) : family tok C ≤ family tok' C :=
+theorem family_mono {tok tok' : α → PROP} {J : α → CallSpec PROP Nm Expr Val}
+    (h : ∀ i, tok i ⊢ tok' i) : family tok J ≤ family tok' J :=
   fun _ _ _ _ => exists_mono fun i => sep_mono_left (h i)
 
 end family

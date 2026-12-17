@@ -23,10 +23,10 @@ the rules are stated with `ofVal`, the form the notation `hl(...)` produces. -/
 namespace HeapLangSimp
 open HeapLang (Exp)
 
-variable {x : String} {v w : Val} {e e₀ e₁ e₂ : Exp}
+variable {x : String} {v v' : Val} {e e₀ e₁ e₂ : Exp}
 
 theorem subst_anon : Exp.subst .anon v e = e := rfl
-theorem subst_ofVal : Exp.subst (.named x) v (ofVal w) = ofVal w := rfl
+theorem subst_ofVal : Exp.subst (.named x) v (ofVal v') = ofVal v' := rfl
 theorem subst_var_eq : Exp.subst (.named x) v (.var x) = ofVal v := by
   simp [Exp.subst, Exp.substStr]
 theorem subst_var_ne {y : String} (h : x ≠ y) : Exp.subst (.named x) v (.var y) = .var y := by
@@ -69,9 +69,9 @@ theorem subst_faa : Exp.subst (.named x) v (.faa e₁ e₂) =
     .faa (e₁.subst (.named x) v) (e₂.subst (.named x) v) := rfl
 theorem subst_fork : Exp.subst (.named x) v (.fork e) = .fork (e.subst (.named x) v) := rfl
 
-theorem getD_eval_int {op : BinOp} {n₁ n₂ : Int} {w : Val} :
-    (BinOp.eval op (.lit (.int n₁)) (.lit (.int n₂))).getD w =
-      ((Val.lit <$> op.evalInt n₁ n₂).getD w) := by
+theorem getD_eval_int {op : BinOp} {n₁ n₂ : Int} {v : Val} :
+    (BinOp.eval op (.lit (.int n₁)) (.lit (.int n₂))).getD v =
+      ((Val.lit <$> op.evalInt n₁ n₂).getD v) := by
   rw [HeapLang.BinOp.eval_lit_int]
 
 /-! The test and the decrement of a counter `k + 1`. -/

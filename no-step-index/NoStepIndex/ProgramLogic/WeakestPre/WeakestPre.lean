@@ -6,19 +6,19 @@ import NoStepIndex.ProgramLogic.WeakestPre.Step
 against the call specification `J`, with the coinduction hypotheses `r`, usable at once, and `g`,
 usable after a step: generalized parameterized coinduction (`Lattice.gpaco`,
 `ProgramLogic/Coinduction/GPaco.lean`) of one step `wpStep S d J` up to the closure `wpClo S d`
-(`ProgramLogic/WeakestPre/Step.lean`), with no step index and no later. `pwp S d J X` is
-`gwp S d J ⊥ X`; a plain specification is at the empty hypothesis `⊥`. A step is a step of the
-program or a call of `J`; the empty call specification `∅` has no call, and a program verified
-against it is closed.
+(`ProgramLogic/WeakestPre/Step.lean`), with no step index and no later. `pwp S d J g` is
+`gwp S d J ⊥ g`, with the empty hypothesis `⊥` usable at once. A step is a step of the program or a
+call of `J`; the empty call specification `∅` has no call, and a program verified against it is
+closed.
 
 Five laws of `gpaco` give every rule against every call specification at all hypotheses: the
 hypothesis usable at once, a step, the closure (bind, consequence, masked updates), monotonicity in
 the hypotheses, and coinduction. Coinduction plays the role of Löb induction: its hypotheses are
 Lean-level entailments, which survive any modality, and since after a step `g` is usable at once and
 bind is a closure, a recursive call under an evaluation context is closed by the hypothesis once the
-body has taken a step. At the empty hypotheses the judgment is the greatest fixed point of the step,
-and against `∅` a fixed point of the step functional of the program, from which adequacy and the
-rule of atomic expressions follow. See `docs/consistent-knowledge.md` §2.4.
+body has taken a step. At the empty hypotheses the weakest precondition is the greatest fixed point
+of the step, and against `∅` a fixed point of the step functional of the program, from which
+adequacy and the rule of atomic expressions follow. See `docs/consistent-knowledge.md` §2.4.
 
 ## Main statements
 
@@ -52,18 +52,19 @@ variable {S : NSet Nm} {d : K → PROP} {J : CallSpec PROP Nm Expr Val}
 /-! ## The weakest precondition -/
 
 /-- The weakest precondition over the domain `S` at the decoder `d`, against `J`, with the
-coinduction hypotheses `r`, usable at once, and `g`, usable after a step. -/
+coinduction hypotheses `r`, usable at once, and `g`, usable after a step. Its `g` is that of
+`Lattice.gpaco`: generalized parameterized coinduction. -/
 def gwp (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
     (r g : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) :
     PROP :=
   Lattice.gpaco (wpStep S d J) (wpClo S d) r g (E, e, Φ)
 
-/-- The weakest precondition with the coinduction hypothesis `X`, usable after a step, and none
-usable at once. At `X = ⊥` it is the plain weakest precondition. -/
+/-- The weakest precondition with the coinduction hypothesis `g`, usable after a step, and none
+usable at once. Its `p` is that of `Lattice.pgfp`: parameterized coinduction. -/
 abbrev pwp (S : NSet Nm) (d : K → PROP) (J : CallSpec PROP Nm Expr Val)
-    (X : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) :
+    (g : NSet Nm × Expr × (Val → PROP) → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) :
     PROP :=
-  gwp S d J ⊥ X E e Φ
+  gwp S d J ⊥ g E e Φ
 
 section gwp
 
@@ -87,7 +88,7 @@ theorem call_gwp :
     J.call (fun a => gwp S d J g g a.1 a.2.1 a.2.2) (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
   call_wpStep.trans gwp_step
 
-/-- `gwp` is a pre-fixed point of the step: the hypothesis of the rules `wpPre_fp_fold_*`
+/-- `gwp` is a pre-fixed point of the step: the hypothesis of the rules `wpPre_fold_*`
 (`ProgramLogic/WeakestPre/Core.lean`). -/
 theorem wpStep_gwp_fold (a : NSet Nm × Expr × (Val → PROP)) :
     wpStep S d J (fun a => gwp S d J r g a.1 a.2.1 a.2.2) a ⊢ gwp S d J r g a.1 a.2.1 a.2.2 :=
@@ -196,7 +197,8 @@ theorem gwp_hyp_mono (hr : ∀ a, r a ⊢ r' a) (hg : ∀ a, g a ⊢ g' a) :
     gwp S d J r g E e Φ ⊢ gwp S d J r' g' E e Φ :=
   Lattice.gpaco_monotone wpStep_monotone hr hg (E, e, Φ)
 
-/-- A larger call specification, one whose calls include those of `J`, gives a weaker judgment. -/
+/-- A larger call specification, one whose calls include those of `J`, gives a weaker
+precondition. -/
 theorem gwp_mono_callSpec {J' : CallSpec PROP Nm Expr Val} (h : J ≤ J') :
     gwp S d J r g E e Φ ⊢ gwp S d J' r g E e Φ :=
   Lattice.gpaco_mono (F := wpStep S d J)
@@ -215,26 +217,26 @@ theorem gwp_cofix {l : NSet Nm × Expr × (Val → PROP) → PROP}
     l (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
   Lattice.gpaco_cofix wpStep_monotone wpClo_monotone h (E, e, Φ)
 
-theorem gwp_cofix_indexed {A : Type _} {I : A → PROP} {E : A → NSet Nm} {e : A → Expr}
-    {Φ : A → Val → PROP}
+theorem gwp_cofix_indexed {α : Type _} {P : α → PROP} {E : α → NSet Nm} {e : α → Expr}
+    {Φ : α → Val → PROP}
     (h : ∀ g' : NSet Nm × Expr × (Val → PROP) → PROP, (∀ a, g a ⊢ g' a) →
-      (∀ x, I x ⊢ g' (E x, e x, Φ x)) → ∀ x, I x ⊢ gwp S d J r g' (E x) (e x) (Φ x))
-    (x : A) : I x ⊢ gwp S d J r g (E x) (e x) (Φ x) := by
-  have hl : ∀ y, I y ⊢ iprop(∃ z, ⌜((E y, e y, Φ y) : NSet Nm × Expr × (Val → PROP)) =
-      (E z, e z, Φ z)⌝ ∧ I z) := fun y =>
-    (and_intro (pure_intro rfl) .rfl).trans (exists_intro (Ψ := fun z =>
-      iprop(⌜((E y, e y, Φ y) : NSet Nm × Expr × (Val → PROP)) = (E z, e z, Φ z)⌝ ∧ I z)) y)
-  refine (hl x).trans (gwp_cofix (l := fun a => iprop(∃ z, ⌜a = (E z, e z, Φ z)⌝ ∧ I z))
+      (∀ i, P i ⊢ g' (E i, e i, Φ i)) → ∀ i, P i ⊢ gwp S d J r g' (E i) (e i) (Φ i))
+    (i : α) : P i ⊢ gwp S d J r g (E i) (e i) (Φ i) := by
+  have hl : ∀ i, P i ⊢ iprop(∃ j, ⌜((E i, e i, Φ i) : NSet Nm × Expr × (Val → PROP)) =
+      (E j, e j, Φ j)⌝ ∧ P j) := fun i =>
+    (and_intro (pure_intro rfl) .rfl).trans (exists_intro (Ψ := fun j =>
+      iprop(⌜((E i, e i, Φ i) : NSet Nm × Expr × (Val → PROP)) = (E j, e j, Φ j)⌝ ∧ P j)) i)
+  refine (hl i).trans (gwp_cofix (l := fun a => iprop(∃ j, ⌜a = (E j, e j, Φ j)⌝ ∧ P j))
     fun g' hg hl' a => ?_)
-  refine exists_elim fun y => pure_elim_left fun ha => ?_
+  refine exists_elim fun j => pure_elim_left fun ha => ?_
   subst ha
-  exact h g' hg (fun z => (hl z).trans (hl' _)) y
+  exact h g' hg (fun i => (hl i).trans (hl' _)) j
 
-/-- Accumulation into the guarded hypothesis; a loop inside a proof takes its loop head as `Y`. -/
-theorem gwp_acc {Y : NSet Nm × Expr × (Val → PROP) → PROP}
-    (h : ∀ a, Y a ⊢ gwp S d J r (fun a => iprop(g a ∨ Y a)) a.1 a.2.1 a.2.2) :
-    Y (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
-  gwp_cofix (l := Y) fun _ hg hl a =>
+/-- Accumulation into the guarded hypothesis; a loop inside a proof takes its loop head as `l`. -/
+theorem gwp_acc {l : NSet Nm × Expr × (Val → PROP) → PROP}
+    (h : ∀ a, l a ⊢ gwp S d J r (fun a => iprop(g a ∨ l a)) a.1 a.2.1 a.2.2) :
+    l (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
+  gwp_cofix (l := l) fun _ hg hl a =>
     (h a).trans (gwp_hyp_mono (fun _ => .rfl) fun a => or_elim (hg a) (hl a))
 
 /-! ## Pure steps -/
@@ -260,12 +262,12 @@ theorem gwp_pure_steps [Inhabited State] {n : Nat} (hpure : e₁ -ᵖ->^[n + 1] 
   induction n generalizing e₂ with
   | zero =>
     cases hpure with
-    | tail y first last =>
+    | tail e' first last =>
       cases first
       exact gwp_pure_step last
   | succ n ih =>
     cases hpure with
-    | tail y first last => exact (gwp_pure_step (r := g) last).trans (ih first)
+    | tail e' first last => exact (gwp_pure_step (r := g) last).trans (ih first)
 
 /-- A configuration whose expression takes a pure step to itself, a program that runs for ever,
 satisfies `gwp` at all hypotheses, against every call specification, mask and postcondition. -/
@@ -280,18 +282,18 @@ theorem gwp_of_pure_step_self [Inhabited State] (hpure : e -ᵖ-> e) : ⊢ gwp S
     iright
     ipureintro
     rfl
-  exact (pure_intro rfl).trans (gwp_acc (Y := fun a => iprop(⌜a = (E, e, Φ)⌝)) h)
+  exact (pure_intro rfl).trans (gwp_acc (l := fun a => iprop(⌜a = (E, e, Φ)⌝)) h)
 
 end gwp
 
 /-! ## The weakest precondition with a coinduction hypothesis
 
-Every rule of `gwp` applies to `pwp` at `r = ⊥`. `pwp_mono` and `pwp_wand` start from a plain
-specification and lose the coinduction hypothesis; `gwp_mono` and `gwp_wand` keep it. -/
+Every rule of `gwp` applies to `pwp` at `r = ⊥`. `pwp_mono` and `pwp_wand` start at the empty
+hypothesis and end at any; `gwp_mono` and `gwp_wand` keep the hypotheses. -/
 
 section pwp
 
-variable {X r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr}
+variable {l r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr}
   {Φ Ψ : Val → PROP}
 
 theorem gwp_of_pwp : pwp S d J g E e Φ ⊢ gwp S d J r g E e Φ :=
@@ -300,16 +302,16 @@ theorem gwp_of_pwp : pwp S d J g E e Φ ⊢ gwp S d J r g E e Φ :=
 theorem gwp_of_pwp_bot : pwp S d J ⊥ E e Φ ⊢ gwp S d J r g E e Φ :=
   gwp_hyp_mono (fun _ => false_elim) fun _ => false_elim
 
-/-- Parameterized coinduction: if every configuration of `X` satisfies `pwp` with the hypothesis
-`X`, it satisfies `pwp` at the empty hypothesis. -/
-theorem pwp_pcoind (h : ∀ a, X a ⊢ pwp S d J X a.1 a.2.1 a.2.2) :
-    X (E, e, Φ) ⊢ pwp S d J ⊥ E e Φ :=
-  gwp_acc (Y := X) fun a => (h a).trans (gwp_hyp_mono (fun _ => .rfl) fun _ => or_intro_r)
+/-- Parameterized coinduction: if every configuration of `l` satisfies `pwp` with the hypothesis
+`l`, it satisfies `pwp` at the empty hypothesis. -/
+theorem pwp_pcoind (h : ∀ a, l a ⊢ pwp S d J l a.1 a.2.1 a.2.2) :
+    l (E, e, Φ) ⊢ pwp S d J ⊥ E e Φ :=
+  gwp_acc (l := l) fun a => (h a).trans (gwp_hyp_mono (fun _ => .rfl) fun _ => or_intro_r)
 
-theorem pwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : pwp S d J ⊥ E e Φ ⊢ pwp S d J X E e Ψ :=
+theorem pwp_mono (h : ∀ v, Φ v ⊢ Ψ v) : pwp S d J ⊥ E e Φ ⊢ pwp S d J g E e Ψ :=
   gwp_of_pwp_bot.trans (gwp_mono h)
 
-theorem pwp_wand : pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S d J X E e Ψ :=
+theorem pwp_wand : pwp S d J ⊥ E e Φ ∗ (∀ v, Φ v -∗ Ψ v) ⊢ pwp S d J g E e Ψ :=
   (sep_mono_left gwp_of_pwp_bot).trans gwp_wand
 
 end pwp
@@ -322,7 +324,7 @@ theorem noHyp_eq_bot : (noHyp : NSet Nm × Expr × (Val → PROP) → PROP) = La
 
 section gfp
 
-variable {X r g : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet Nm} {e : Expr} {v : Val}
+variable {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E : NSet Nm} {e : Expr} {v : Val}
   {Φ Ψ : Val → PROP}
 
 theorem pwp_bot_eq_gpaco :
@@ -340,13 +342,13 @@ theorem pwp_eq_gfp : (fun a => pwp S d J ⊥ a.1 a.2.1 a.2.2) = Lattice.gfp (wpS
 /-- With no hypothesis usable at once, `pwp` is one step into `gwp` with the hypothesis usable at
 once. -/
 theorem pwp_unfold :
-    pwp S d J X E e Φ ⊣⊢ wpStep S d J (fun a => gwp S d J X X a.1 a.2.1 a.2.2) (E, e, Φ) := by
-  have h := Lattice.gpaco_bot_eq_step (g := X) wpStep_monotone
+    pwp S d J g E e Φ ⊣⊢ wpStep S d J (fun a => gwp S d J g g a.1 a.2.1 a.2.2) (E, e, Φ) := by
+  have h := Lattice.gpaco_bot_eq_step (g := g) wpStep_monotone
     (wpClo_wcompatible (S := S) (d := d) (J := J))
   rw [← noHyp_eq_bot] at h
   exact BiEntails.of_eq (congrFun h (E, e, Φ))
 
-theorem pwp_value_inv : pwp S d J X E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) := by
+theorem pwp_value_inv : pwp S d J g E (ofVal v : Expr) Φ ⊢ fupd S d E E (Φ v) := by
   refine (pwp_unfold.1.trans wpStep_elim).trans ((fupd_mono (or_elim ?_ ?_)).trans fupd_trans)
   · exact (BiEntails.of_eq (wpPre_of_toVal_some (toVal_coe v))).1
   · exact CallSpec.call_not_value.trans false_elim
@@ -362,7 +364,7 @@ theorem gwp_bind_guarded (ctx : Expr → Expr) [Context ctx] (he : toVal e = non
       gwp S d J g g E (ctx e₂) Φ := fun _ => gwp_bind_wand ctx
   refine Entails.trans ?_ gwp_step
   iintro ⟨H, HK⟩
-  icases (pwp_unfold (X := g)).1 $$ H with H
+  icases (pwp_unfold (g := g)).1 $$ H with H
   icases wpStep_elim $$ H with H
   rw [wpStep_eq]
   imod H
@@ -384,9 +386,9 @@ theorem gwp_bind_guarded (ctx : Expr → Expr) [Context ctx] (he : toVal e = non
 
 end gfp
 
-section closedIface
+section emptyCallSpec
 
-variable [BIAffine PROP] {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E E₁ E₂ : NSet Nm} {e : Expr}
+variable [BIAffine PROP] {r g : NSet Nm × Expr × (Val → PROP) → PROP} {E₁ E₂ : NSet Nm} {e : Expr}
   {Φ : Val → PROP}
 
 /-- Against the empty call specification at the empty hypothesis, the weakest precondition is a
@@ -398,9 +400,9 @@ theorem pwp_empty_fp (a : NSet Nm × Expr × (Val → PROP)) :
     ((fupd_mono (or_elim .rfl ((CallSpec.call_empty _).trans false_elim))).trans fupd_wpPre),
     wpPre_gwp_fold _⟩
 
-/-- For an atomic expression the masks may change around it. The inner judgment is against the empty
-call specification at the empty hypothesis, not at `g`: a configuration of `g` at the inner mask is
-not one at the outer mask. -/
+/-- For an atomic expression the masks may change around it. The inner weakest precondition is
+against the empty call specification at the empty hypothesis, not at `g`: a configuration of `g` at
+the inner mask is not one at the outer mask. -/
 theorem gwp_atomic [Atomic (State := State) .WeaklyAtomic e] :
     fupd S d E₁ E₂ (pwp S d ∅ ⊥ E₂ e (fun v => fupd S d E₂ E₁ (Φ v))) ⊢
       gwp S d J r g E₁ e Φ :=
@@ -408,7 +410,7 @@ theorem gwp_atomic [Atomic (State := State) .WeaklyAtomic e] :
     gwp_of_pwp_bot.trans gwp_of_empty
 
 /-- `imod` on a mask-changing update in a `gwp` goal at an atomic expression; the goal becomes the
-judgment against `∅` at the empty hypothesis at the inner mask. -/
+weakest precondition against `∅` at the empty hypothesis at the inner mask. -/
 instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : PROP) :
     ElimModal (Atomic (State := State) .WeaklyAtomic e) p io false (fupd S d E₁ E₂ P) P
       (gwp S d J r g E₁ e Φ) (pwp S d ∅ ⊥ E₂ e fun v => fupd S d E₂ E₁ (Φ v)) where
@@ -416,6 +418,6 @@ instance elimModal_fupd_gwp_atomic (p : Bool) (io : InOut) (P : PROP) :
     fupd_frame_right.trans <| (fupd_mono wand_elim_right).trans
       (by haveI := h; exact gwp_atomic)
 
-end closedIface
+end emptyCallSpec
 
 end NoStepIndex

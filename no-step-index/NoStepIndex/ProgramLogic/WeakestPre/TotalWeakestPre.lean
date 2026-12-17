@@ -21,8 +21,8 @@ variable {S : NSet Nm} {d : K → PROP}
 
 /-! ## The least fixed point -/
 
-/-- The weakest precondition for total correctness over the domain `S` at the decoder `d`: the least
-fixed point of the step functional. -/
+/-- The weakest precondition for total correctness (the `t` of `twp`) over the domain `S` at the
+decoder `d`: the least fixed point of the step functional. -/
 def twp (S : NSet Nm) (d : K → PROP) (E : NSet Nm) (e : Expr) (Φ : Val → PROP) : PROP :=
   Lattice.lfp (wpPre S d) (E, e, Φ)
 

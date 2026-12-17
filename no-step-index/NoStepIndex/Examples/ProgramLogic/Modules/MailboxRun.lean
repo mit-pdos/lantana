@@ -81,7 +81,7 @@ queue. -/
 theorem poll : Poll closedWp isQueue run where
   poll q := by
     unfold closedWp plainWp
-    refine gwp_cofix_indexed (A := Val) (I := fun q => iprop(□ isQueue q)) (E := fun _ => domain)
+    refine gwp_cofix_indexed (α := Val) (P := fun q => iprop(□ isQueue q)) (E := fun _ => domain)
       (e := fun q => hl(v(&run) v(&q))) (Φ := fun _ => ok)
       (fun g _ hg q => ?_) q
     have useRun (v : Val) :

@@ -256,7 +256,7 @@ def CallSpec.below {H : Type _} (tok : H → PROP) (lt : H → H → Prop)
 theorem CallSpec.le_below_union {H : Type _} {lt : H → H → Prop}
     {C : H → CallSpec PROP Nm Expr Val} {h h' : H} (hlt : lt h' h) {J : CallSpec PROP Nm Expr Val} :
     C h' ≤ CallSpec.below (fun _ => iprop(emp)) lt C h ∪ J :=
-  CallSpec.le_trans (C' := CallSpec.below (fun _ => iprop(emp)) lt C h)
+  CallSpec.le_trans (J' := CallSpec.below (fun _ => iprop(emp)) lt C h)
     (fun W E e Q => (sep_emp.2.trans (sep_comm.1.trans
       (sep_mono_left (emp_sep.2.trans (sep_mono_left (pure_intro hlt)))))).trans
       (exists_intro (Ψ := fun h'' => iprop((⌜lt h'' h⌝ ∗ emp) ∗ (C h'').spec W E e Q)) h'))

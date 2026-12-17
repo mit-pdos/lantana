@@ -45,7 +45,7 @@ theorem wptp_step {es es' : List Expr} {σ σ' : State} {obs : List Obs}
       fupd S d S S iprop(∃ nt, stateInterp σ' ∗
         wptp S d es' (Φs ++ List.replicate nt forkPost)) := by
   cases h with
-  | atomic hstep t₁ t₂ =>
+  | atomic hstep es₁ es₂ =>
   rename_i e σ₀ e' σ₁ efs
   iintro ⟨HSI, Hwptp⟩
   icases bigSepL2_app_inv_left $$ Hwptp with ⟨%Φs1, %Φs2, %hΦs, Hwptp1, Hwptp2⟩

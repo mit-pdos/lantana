@@ -369,7 +369,7 @@ theorem Theory.known_gwp_fupdLe {S' : NSet (IName I)}
     T.known (Claim.inject (Code.callClaim E e p)) ∗ (∀ w, (p w).pred T.known -∗ Φ w) ⊢
       gwp S' d' J' r g E' e Φ :=
   (sep_mono_left (Theory.known_wp E e p)).trans <|
-    (pwp_wand_fupdLe (X := g) hw hJ hE).trans gwp_of_pwp
+    (pwp_wand_fupdLe (g := g) hw hJ hE).trans gwp_of_pwp
 
 theorem Theory.mixed_elim {k : Cl} {a : Local (calls M Expr Val)} {D : IProp I B GF}
     (h : D ⊢ T.known k) :

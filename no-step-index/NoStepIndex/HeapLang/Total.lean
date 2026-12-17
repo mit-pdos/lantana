@@ -21,7 +21,7 @@ variable {S : NSet Nm} {d : K → PROP} {E : NSet Nm} {Φ : Val → PROP}
 
 section twp
 
-variable {l : Loc} {v w v₁ v₂ : Val} {e : Exp}
+variable {l : Loc} {v v' v₁ v₂ : Val} {e : Exp}
 
 theorem twp_alloc :
     ⊢ (∀ l : Loc, HeapG.pointsTo l (some v) -∗ Φ hl_val(#l)) -∗
@@ -34,8 +34,8 @@ theorem twp_load {q : Qp} :
   wpPre_fold_load (fun a => (twp_unfold a).2)
 
 theorem twp_store :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ hl_val(#())) -∗
-      twp S d E hl(#l ← v(&w)) Φ :=
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v') -∗ Φ hl_val(#())) -∗
+      twp S d E hl(#l ← v(&v')) Φ :=
   wpPre_fold_store (fun a => (twp_unfold a).2)
 
 theorem twp_free :
@@ -44,8 +44,8 @@ theorem twp_free :
   wpPre_fold_free (fun a => (twp_unfold a).2)
 
 theorem twp_xchg :
-    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some w) -∗ Φ v) -∗
-      twp S d E hl(xchg(#l, v(&w))) Φ :=
+    ⊢ HeapG.pointsTo l (some v) -∗ (HeapG.pointsTo l (some v') -∗ Φ v) -∗
+      twp S d E hl(xchg(#l, v(&v'))) Φ :=
   wpPre_fold_xchg (fun a => (twp_unfold a).2)
 
 theorem twp_faa {i₁ i₂ : Int} :
@@ -75,16 +75,16 @@ end twp
 
 section reshape
 
-variable {e r r' e₁ e₂ : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
+variable {e e₁ e₂ : Exp} {ctx : Exp → Exp} {φ : Prop} {n : Nat}
 
-theorem twp_bind_reshape [h : Reshape e ctx r] :
-    twp S d E r (fun v => twp S d E (ctx (ofVal v)) Φ) ⊢ twp S d E e Φ := by
+theorem twp_bind_reshape [h : Reshape e ctx e₁] :
+    twp S d E e₁ (fun v => twp S d E (ctx (ofVal v)) Φ) ⊢ twp S d E e Φ := by
   have := h.context
   rw [← h.fill_eq]
   exact twp_bind ctx
 
-theorem twp_pure_reshape [h : Reshape e ctx r] [hp : PureExec φ n r r'] (hφ : φ) :
-    twp S d E (ctx r') Φ ⊢ twp S d E e Φ :=
+theorem twp_pure_reshape [h : Reshape e ctx e₁] [hp : PureExec φ n e₁ e₂] (hφ : φ) :
+    twp S d E (ctx e₂) Φ ⊢ twp S d E e Φ :=
   wpPre_fold_pure_reshape (fun a => (twp_unfold a).2) hφ
 
 theorem twp_rec_reshape {fv v : Val} {f x : Binder} {body : Exp}

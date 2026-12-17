@@ -214,7 +214,7 @@ theorem odd_valid {J : CallSpec PROP Nm Exp Val} (G : Claim → PROP) (n : Int) 
 (`Claims.known_cofix_map`). -/
 theorem parity_known {J : CallSpec PROP Nm Exp Val} (c : Claim) :
     ⊢ (parity d).known S J c :=
-  Claims.known_cofix_map (X := fun _ => emp) id (fun G _ hX c => match c with
+  Claims.known_cofix_map (P := fun _ => emp) id (fun G _ hX c => match c with
     | .even n => (hX (.odd (n - 1))).trans (even_valid G n)
     | .odd n => (hX (.even (n - 1))).trans (odd_valid G n)) c
 
