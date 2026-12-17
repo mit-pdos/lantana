@@ -34,7 +34,8 @@ The rule at one rank, after `guarAt_mono_rank` on the parts whose rank is below 
 section Found
 variable {P Q : IProp GF} {G G₁ G₂ : TrProp (EventCfg Expr State Event)}
 
-/-- Weakening of the content, at a rank at least the rank of the guarantee. -/
+/-- Antitone in the proposition: a guarantee for `P` is one for any `Q` that gives `P`, of a rank
+at least that of `P`. -/
 theorem guar_mono {s t : GF.I} [HasRank P s] [HasRank Q t] (hst : s ≤ t) :
     □ (Q -∗ P) ⊢ (P ⊨ₜ G) -∗ Q ⊨ₜ G :=
   guarAt_mono.trans (wand_mono .rfl (guarAt_mono_rank hst))

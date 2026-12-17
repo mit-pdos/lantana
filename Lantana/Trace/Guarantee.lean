@@ -97,6 +97,7 @@ instance cert_persistent (s : Lv) (n : Nat) (τf : Nat → EventCfg Expr State E
     (e : RegEntry Lv (EventCfg Expr State Event)) : Persistent (cert (PROP := PROP) s n τf e) := by
   cases e <;> unfold cert <;> infer_instance
 
+/-- Antitone in the level: what the check at `t` certifies, it certifies at any `s ≤ t`. -/
 theorem cert_mono {s t : Lv} {n : Nat} {τf : Nat → EventCfg Expr State Event}
     {e : RegEntry Lv (EventCfg Expr State Event)} (h : s ≤ t) :
     cert t n τf e ⊢ cert (PROP := PROP) s n τf e := by
@@ -123,6 +124,7 @@ instance bundle_persistent (s : Lv) (l : List (Nat × RegEntry Lv (EventCfg Expr
     Persistent (bundle (PROP := PROP) s l n τf) := by
   unfold bundle; infer_instance
 
+/-- Antitone in the level: the bundle at `t` gives the bundle at any `s ≤ t`. -/
 theorem bundle_mono {s t : Lv} {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))}
     {n : Nat} {τf : Nat → EventCfg Expr State Event} (h : s ≤ t) :
     bundle t l n τf ⊢ bundle (PROP := PROP) s l n τf := by
@@ -234,6 +236,8 @@ theorem reads_elim {s s' : Lv} {Sys : SysT Expr State PROP} {G : TrProp (EventCf
   iintro #H Hj HS
   iapply H $$ %n %σ %tp %j %p %s' %hs %G Hj HS
 
+/-- Antitone in the level: a system that gives the records below `t` gives those below any
+`s ≤ t`. -/
 theorem reads_mono {s t : Lv} {Sys : SysT Expr State PROP} (hst : s ≤ t) :
     reads t Sys ⊢ reads s Sys := by
   unfold reads readsWith
@@ -283,6 +287,7 @@ theorem sysStep_elim {s : Lv} {Sys : SysT Expr State PROP} {h : List (HistEntry 
   iintro ⟨#H, HS⟩
   iapply H $$ %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr HS
 
+/-- Antitone in the level: the one-step property at `t` gives it at any `s ≤ t`. -/
 theorem sysStep_mono {s t : Lv} {Sys : SysT Expr State PROP} (hst : s ≤ t) :
     sysStep t Sys ⊢ sysStep s Sys := by
   unfold sysStep
@@ -349,6 +354,7 @@ theorem record_elim_step {s t : Lv} {G : TrProp (EventCfg Expr State Event)} {n 
   iapply record_elim_le hst hr' hs
   iframe H ST RD Hb HS
 
+/-- Monotone in the guarantee: a record of `G` is a record of any `G'` with `G ⊆ G'`. -/
 theorem record_mono {s : Lv} {G G' : TrProp (EventCfg Expr State Event)} (hG : G ⊆ G')
     (n : Nat) : record (PROP := PROP) s G n ⊢ record s G' n := by
   rw [record_unfold, record_unfold]

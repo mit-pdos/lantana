@@ -263,7 +263,7 @@ theorem known_coind_map {C' : Type _} (ι : C' → C) {X : C' → PROP}
     (c' : C') : X c' ⊢ A.known s J (ι c') :=
   NoStepIndex.known_coind_map ι h c'
 
-/-- Coinduction for one claim. -/
+/-- Coinduction for one claim: the package's `NoStepIndex.known_fix` for the family. -/
 theorem known_fix {P : PROP} (h : ∀ G, A.Global s J G → (P ⊢ G c) → P ⊢ A.valid s J G c) :
     P ⊢ A.known s J c :=
   NoStepIndex.known_fix h

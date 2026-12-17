@@ -55,13 +55,15 @@ theorem guarAt_weaken (h : G ⊆ H) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[s] H := by
   iterate 11 refine forall_mono fun _ => ?_
   exact wand_mono_right (record_mono h _)
 
+/-- Monotone in the level: a guarantee at `s` is one at any `t ≥ s`. -/
 theorem guarAt_mono_rank (hst : s ≤ t) : (P ⊨ₜ[s] G) ⊢ P ⊨ₜ[t] G := by
   unfold guarAt
   refine intuitionistically_mono ?_
   iterate 11 refine forall_mono fun _ => ?_
   exact wand_mono_right (record_mono_rank hst)
 
-/-- Antitonicity in the proposition, in the logic. -/
+/-- Antitone in the proposition, in the logic: a guarantee for `P` is one for any `Q` that gives
+`P`. -/
 theorem guarAt_mono : □ (Q -∗ P) ⊢ (P ⊨ₜ[s] G) -∗ Q ⊨ₜ[s] G := by
   iintro #HQP #HG
   iapply guarAt_intro
