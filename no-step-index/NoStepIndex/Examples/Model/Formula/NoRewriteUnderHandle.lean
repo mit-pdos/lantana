@@ -88,7 +88,7 @@ theorem wandCode_handle_alloc (G : Know) (k : Cl) {N : Name → Prop} (hN : NSet
 variable [Handles L]
 
 /-- The handle is stable in the knowledge: the code of the handle of the wand reads as the same
-handle at every two knowledges (`Code.inv_pred`). -/
+handle at every two knowledges (`Code.inv`). -/
 theorem eval_inv_wandCode (k : Cl) (N : Name → Prop) (G G' : Know) :
     L.eval G ((wandCode L k).inv N).form = L.eval G' ((wandCode L k).inv N).form :=
   (((wandCode L k).inv N).read G).trans (((wandCode L k).inv N).read G').symm

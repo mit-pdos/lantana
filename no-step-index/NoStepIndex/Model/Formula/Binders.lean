@@ -83,7 +83,7 @@ namespace Code
 
 /-- The existential quantifier over a type of data `V`, whose meaning is `∃ x : V, …`, the lifting
 hidden. -/
-def existsData {V : Type d} (p : V → Code L) : Code L where
+abbrev existsData {V : Type d} (p : V → Code L) : Code L where
   form := («exists» (Ty.data V) fun i => p i.down).form
   pred G := iprop(∃ x : V, (p x).pred G)
   read G := by
@@ -92,20 +92,12 @@ def existsData {V : Type d} (p : V → Code L) : Code L where
 
 /-- The universal quantifier over a type of data `V`, whose meaning is `∀ x : V, …`, the lifting
 hidden. -/
-def forallData {V : Type d} (p : V → Code L) : Code L where
+abbrev forallData {V : Type d} (p : V → Code L) : Code L where
   form := («forall» (Ty.data V) fun i => p i.down).form
   pred G := iprop(∀ x : V, (p x).pred G)
   read G := by
     rw [(«forall» (Ty.data V) fun i => p i.down).read G]
     exact forall_uLift fun x => (p x).pred G
-
-@[simp] theorem existsData_pred {V : Type d} (p : V → Code L) (G : Know) :
-    (existsData p).pred G = iprop(∃ x : V, (p x).pred G) :=
-  rfl
-
-@[simp] theorem forallData_pred {V : Type d} (p : V → Code L) (G : Know) :
-    (forallData p).pred G = iprop(∀ x : V, (p x).pred G) :=
-  rfl
 
 end Code
 

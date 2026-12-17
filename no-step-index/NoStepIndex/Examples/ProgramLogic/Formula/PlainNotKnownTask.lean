@@ -96,7 +96,7 @@ open HeapLangNotation Ordinals
 
 /-- The code of `□ G c`. -/
 abbrev box (c : C) : Code level :=
-  (Code.call c).box.stated fun G => iprop(□ G (Claim.inject c))
+  (Code.call c).box
 
 /-- The handle of the invariant of `□ G c`. -/
 abbrev handle (c : C) : Logic := (box c).handle NSet.univ
@@ -186,7 +186,7 @@ theorem not_negative_elim_plain :
 /-! ## The handle is allocated from one cell -/
 
 /-- The code of the cell `x ↦ #0`. -/
-abbrev cellCode : Code level := (pt x hl_val(#0)).stated fun _ => iprop(x ↦ hl_val(#0))
+abbrev cellCode : Code level := pt x hl_val(#0)
 
 /-- The invariant of the cell gives the known task: the call takes its β-step, then the load
 opens the invariant. -/
@@ -194,7 +194,6 @@ theorem known_of_cellInv :
     (cellCode x).handle NSet.univ ⊢ World.known (Claim.inject (readTask x)) := by
   refine theory.known_of_plain masks ∅ (E := full) (p := fun _ => Code.pure True)
     fun G _ => ?_
-  simp only [Code.pure_pred]
   refine Entails.trans ?_ (gwp_pure_step (readCall_pure_step x))
   iintro #Hi
   imod (cellCode x).handle_acc G (sub _) $$ Hi with ⟨Hx, Hclose⟩

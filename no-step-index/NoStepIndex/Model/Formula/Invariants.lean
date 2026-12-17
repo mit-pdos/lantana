@@ -108,12 +108,8 @@ variable {L : Level S A B GF r} [Handles L]
 
 /-- The code of the handle of the invariant of `p` in `N`, whose meaning is the handle at every
 knowledge. -/
-def Code.inv (p : Code L) (N : Name → Prop) : Code L :=
-  Code.node handlesAlgebra ⟨N⟩ fun _ => p
-
-@[simp] theorem Code.inv_pred (p : Code L) (N : Name → Prop) (G : Know) :
-    (p.inv N).pred G = p.handle N :=
-  rfl
+abbrev Code.inv (p : Code L) (N : Name → Prop) : Code L :=
+  (Code.node handlesAlgebra ⟨N⟩ fun _ => p).stated fun _ => p.handle N
 
 end Handles
 

@@ -40,14 +40,13 @@ def reader (x : Loc) : Val := hl_val(λ _, !#x)
 /-- Allocate a cell holding `#0`, then call a reader of it. -/
 def client : Exp := hl(let x := ref(#0); (λ _, !x) #())
 
-/-- The code of the cell `x ↦ #0`: a native leaf, with its meaning stated. -/
+/-- The code of the cell `x ↦ #0`: a native leaf. -/
 abbrev cell (x : Loc) : Code level :=
-  (Code.native iprop(x ↦ hl_val(#0)) (fits_pointsTo 0 x (some hl_val(#0)))).stated
-    fun _ => iprop(x ↦ hl_val(#0))
+  Code.native iprop(x ↦ hl_val(#0)) (fits_pointsTo 0 x (some hl_val(#0)))
 
 /-- The code of the answer: the value is `#0`. -/
 abbrev isZero (v : Val) : Code level :=
-  (Code.pure (v = hl_val(#0))).stated fun _ => iprop(⌜v = hl_val(#0)⌝)
+  Code.pure (v = hl_val(#0))
 
 /-- The load of the cell `x` returns `#0`. -/
 abbrev load (x : Loc) : C := Code.callClaim full hl(!#x) isZero
@@ -62,8 +61,7 @@ abbrev deposit (x : Loc) : Code level :=
 /-- The allocation of a cell holding `#0` returns a location whose deposit is asked. -/
 abbrev allocator : C :=
   Code.callClaim full hl(ref(#0)) fun v =>
-    (Code.existsData fun x : Loc => (Code.pure (v = hl_val(#x))).sep (deposit x)).stated
-      fun G => iprop(∃ x : Loc, ⌜v = hl_val(#x)⌝ ∗ (deposit x).pred G)
+    Code.existsData fun x : Loc => (Code.pure (v = hl_val(#x))).sep (deposit x)
 
 /-! ## The four keys -/
 
@@ -129,10 +127,7 @@ theorem client_wp : ⊢ wp full client fun v => iprop(⌜v = hl_val(#0)⌝) := b
   hl_pure
   rw [show hl_val(λ _, !#x) = reader x from rfl]
   imod theory.storedUpdate_elim masks full full _ $$ Hu with Hw
-  have run : (Code.call (L := level) (wrapper x)).pred known ⊢
-      wp full hl(v(&(reader x)) #()) fun v => iprop(⌜v = hl_val(#0)⌝) :=
-    Theory.known_wp (T := theory) (masks := masks) (J := ∅) full hl(v(&(reader x)) #()) isZero
-  iapply run
+  iapply theory.known_wp (masks := masks) (J := ∅) full _ isZero
   iexact Hw
 
 /-- From the empty heap no thread of a reachable configuration of the program is stuck, and a value

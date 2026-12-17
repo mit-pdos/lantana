@@ -73,11 +73,7 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
     · iexact Hl
     · iexact Hg
   imodintro
-  have exec : (theoryAt (ambient f)).known (Claim.inject (addTwo g n)) ⊢
-      (theoryAt (ambient f)).wp masks (ambient f) full hl(v(&g) #n)
-        (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
-    Theory.known_wp _ _ _
-  iapply exec
+  iapply (theoryAt (ambient f)).known_wp (masks := masks) (J := ambient f) full _ (plusTwo n)
   iapply Hg $$ %n
 
 theorem read_plain (f : Val) (l : Loc) (n : Int) :

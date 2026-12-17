@@ -62,7 +62,7 @@ class Holds {L : Level S A B GF r} (T : Theory L) extends FragmentIn holds A whe
 attribute [instance] Holds.installed
 
 /-- The code of the claim that the code `p` holds. -/
-def holdsCode {L : Level S A B GF r} [FragmentIn holds A] (p : Code L) : Code L :=
+abbrev holdsCode {L : Level S A B GF r} [FragmentIn holds A] (p : Code L) : Code L :=
   Code.ask (F := holds) .holds fun _ => p
 
 variable {L : Level S A B GF r} (T : Theory L) [Holds T]

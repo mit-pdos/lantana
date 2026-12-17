@@ -74,16 +74,13 @@ theorem plain_of_cellInv : cellInv x ⊢ plain (loadClaim x) := by
   rw [plain, Theory.plain_callClaim]
   iintro #H
   imod (Code.call (cellClaim x)).handle_acc World.known (sub _) $$ H with ⟨HC, Hclose⟩
-  isimp only [Code.call_pred] at HC
   imod cellClaim_run x $$ HC with Hx
   iapply gwp_load $$ Hx
   iintro Hx
   imod Hclose $$ [Hx]
-  · isimp only [Code.call_pred]
-    iapply cellClaim_known x
+  · iapply cellClaim_known x
     iexact Hx
   imodintro
-  isimp only [Code.pure_pred]
   ipureintro
   trivial
 
@@ -130,7 +127,6 @@ theorem not_known_of_plain : ¬(plain (loadClaim x) ⊢ World.known (Claim.injec
 
 theorem known_of_cell : x ↦ hl_val(#0) ⊢ World.known (Claim.inject (loadClaim x)) := by
   refine theory.known_of_plain masks ∅ fun G _ => ?_
-  simp only [Code.pure_pred]
   iintro Hx
   iapply gwp_load $$ Hx
   iintro -

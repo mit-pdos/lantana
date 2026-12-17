@@ -37,7 +37,6 @@ theorem factorial_known (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ World.known (Claim.inject (factCall (factV l) n)) := by
   refine theory.known_intro_pure_step masks ∅
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
-  simp only [Code.pure_pred]
   hl_norm
   iintro #Hinv
   cases n with
@@ -64,7 +63,6 @@ theorem factorial_known (l : Loc) (n : Nat) :
     isplitl []
     · iapply Hf $$ %k
     iintro %v
-    isimp only [Code.pure_pred]
     iintro %hv
     subst hv
     hl_pures
@@ -100,9 +98,8 @@ theorem call_fact (l : Loc) (n : Nat) :
     · iexact Hl
     · iexact Hf
   imodintro
-  have exec : World.known (Claim.inject (factCall f n)) ⊢ wp full hl(v(&f) #(n))
-      (fun v => iprop(⌜v = hl_val(#(factorial n))⌝)) := Theory.known_wp _ _ _
-  iapply exec
+  iapply theory.known_wp (masks := masks) (J := ∅) full _ fun v =>
+    Code.pure (v = hl_val(#(factorial n)))
   iapply Hf $$ %n
 
 theorem factorial_main :

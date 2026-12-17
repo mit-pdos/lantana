@@ -65,12 +65,8 @@ variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B
 open Formula.Notation
 
 /-- The conjunction of two codes: the node of the conjunction over them. -/
-def and (p q : Code L) : Code L :=
+abbrev and (p q : Code L) : Code L :=
   node conjunctionAlgebra ⟨⟩ fun | .left => p | .right => q
-
-@[simp] theorem and_pred (p q : Code L) (G : Know) :
-    (p.and q).pred G = iprop(p.pred G ∧ q.pred G) :=
-  rfl
 
 /-- The reading of a conjunction at every knowledge is the conjunction of the readings of its
 children. -/

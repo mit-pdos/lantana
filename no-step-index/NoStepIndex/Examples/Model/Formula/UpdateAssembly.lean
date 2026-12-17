@@ -86,9 +86,8 @@ theorem tokState_shot : tokState ⊢ (|==> ownBase OneShot.shot : UProp) := by
   · iapply ownOf_update OneShot.pending_shot; iexact Hp
   · imodintro; iexact Hs
 
-/-- The native code of the token state, with its meaning stated, so that the proof mode sees it
-where the invariant is opened. -/
-abbrev cell : Code L := (Code.native tokState HasRank.fits).stated fun _ => tokState
+/-- The native code of the token state. -/
+abbrev cell : Code L := Code.native tokState HasRank.fits
 
 variable [Handles L] {N : Name → Prop}
 
@@ -107,11 +106,8 @@ theorem allocCell_run (hN : NSet.Infinite N) :
     ownBase OneShot.pending ⊢
       fupd L.domain (L.dec (theory L).known) (masks.read full) (masks.read full)
         (ownBase OneShot.shot) := by
-  have run : ownBase OneShot.pending ⊢ fupd L.domain (L.dec (theory L).known) (masks.read full)
-      (masks.read full) (cell.handle N) :=
-    (allocCell_known hN).trans ((theory L).storedUpdate_elim masks _ _ _)
   iintro Hp
-  imod run $$ Hp with #Hinv
+  imod (allocCell_known hN).trans ((theory L).storedUpdate_elim masks _ _ _) $$ Hp with #Hinv
   imod (cell (L := L)).handle_acc (theory L).known (nspace_subset_below (Rank.lt_succ 0)) $$ Hinv
     with ⟨Htok, Hclose⟩
   imod tokState_shot $$ Htok with #Hs

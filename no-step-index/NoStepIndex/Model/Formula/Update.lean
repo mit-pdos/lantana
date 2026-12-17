@@ -65,13 +65,8 @@ variable {L : Level S A B GF r} [FragmentIn (updates M) A]
 
 /-- The code of the stored update from the mask code `E₁` to `E₂` of the postcondition `P`: the
 ask of its claim. -/
-def storedUpdate (E₁ E₂ : M) (P : Code L) : Code L :=
+abbrev storedUpdate (E₁ E₂ : M) (P : Code L) : Code L :=
   ask (F := updates M) ⟨E₁, E₂⟩ fun _ => P
-
-/-- The reading of a stored update: the knowledge at its claim. -/
-@[simp] theorem storedUpdate_pred (E₁ E₂ : M) (P : Code L) (G : Know) :
-    (storedUpdate E₁ E₂ P).pred G = G (Claim.storedUpdate E₁ E₂ P.form) :=
-  rfl
 
 end Code
 
@@ -121,19 +116,19 @@ every global knowledge. -/
 theorem Theory.storedUpdate_intro {R : IProp I B GF} {E₁ E₂ : M} {P : Code L}
     (h : ∀ G, T.Generated G →
       R ⊢ fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) (P.pred G)) :
-    R ⊢ (Code.storedUpdate E₁ E₂ P).pred T.known := by
-  rw [Code.storedUpdate_pred]
-  refine T.known_intro fun G hG => ?_
-  rw [T.valid_storedUpdate masks, P.read]
-  exact h G hG
+    R ⊢ (Code.storedUpdate E₁ E₂ P).pred T.known :=
+  T.known_inject_intro (updatesValidity L masks) fun G hG => by
+    show R ⊢ fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) (L.eval G P.form)
+    rw [P.read]
+    exact h G hG
 
 /-- Elimination: a known stored update runs at what is known, from its initial mask to its final
 mask, with the meaning of its postcondition at what is known. -/
 theorem Theory.storedUpdate_elim (E₁ E₂ : M) (P : Code L) :
     (Code.storedUpdate E₁ E₂ P).pred T.known ⊢
       fupd L.domain (L.dec T.known) (masks.read E₁) (masks.read E₂) (P.pred T.known) := by
-  rw [Code.storedUpdate_pred, ← P.read, ← T.valid_storedUpdate masks]
-  exact T.known_consistent _
+  rw [← P.read]
+  exact T.known_inject_elim (updatesValidity L masks) _
 
 /-- A known key gives the known stored update of its code at equal masks. -/
 theorem Theory.storedUpdate_of_known (E : M) (k : Cl) :
@@ -148,8 +143,8 @@ theorem Theory.Generated.storedUpdate_le_valid {L : Level S A B GF r} {T : Theor
     (P : Code L) :
     (Code.storedUpdate E₁ E₂ P).pred T.known ⊢
       fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) (P.pred G) := by
-  rw [Code.storedUpdate_pred, ← P.read, ← T.valid_storedUpdate masks]
-  exact hG.known_le_valid _
+  rw [← P.read]
+  exact hG.known_inject_le_valid (updatesValidity L masks) _
 
 end Formula
 end NoStepIndex

@@ -88,13 +88,11 @@ theorem sub1 : NSet.Subset (nspace (Rank.succ (0 : Ordinal.{0})) NSet.univ) (lev
 /-! ## The saved cell -/
 
 /-- The code of the saved cell: the cell `y` holds a value `f`, next to the persistent imported
-claim that `f #()` returns `#42`. The meaning is stated. -/
+claim that `f #()` returns `#42`. -/
 abbrev savedCode (y : Loc) : Code (level1 ∅) :=
-  (Code.existsData fun f : Val =>
+  Code.existsData fun f : Val =>
     (Code.native iprop(y ↦ f) (fits_pointsTo _ y (some f))).sep
-      (Code.call (level.promoteCall World.known _ (readClaim f))).box).stated
-    fun G => iprop(∃ f : Val, y ↦ f ∗
-      □ G (Claim.inject (level.promoteCall World.known _ (readClaim f))))
+      (Code.call (level.promoteCall World.known _ (readClaim f))).box
 
 /-- The invariant of the saved cell, of the rank `1`. -/
 abbrev saved (y : Loc) : Logic := (savedCode y).handle NSet.univ

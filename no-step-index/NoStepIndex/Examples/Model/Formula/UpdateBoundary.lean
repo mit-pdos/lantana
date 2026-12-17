@@ -46,7 +46,7 @@ theorem not_storedUpdate_elim_generated (T : Theory L) (masks : MaskMap r M) [Up
       fupd L.domain (L.dec G) (masks.read E) (masks.read E) ((falseCode (L := L)).pred G) :=
   fun h => by
   have h' := h _ T.generated_true
-  rw [Code.storedUpdate_pred, hE] at h'
+  rw [hE] at h'
   exact fupd_soundness (b := unit) unit_valid (true_intro.trans h')
 
 /-! ## Unequal masks -/

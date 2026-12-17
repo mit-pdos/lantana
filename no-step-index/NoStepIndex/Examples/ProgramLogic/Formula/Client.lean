@@ -50,7 +50,7 @@ local notation "Cl" =>
     (Form S A (Carrier B GF (0 : Ordinal.{0})))
 
 /-- The code of a points-to `x ↦ v`: a native leaf. -/
-def pt (x : Loc) (v : Val) : Code L :=
+abbrev pt (x : Loc) (v : Val) : Code L :=
   Code.native iprop(x ↦ v) (fits_pointsTo 0 x (some v))
 
 /-- The claim of a task: the call `f #()` at the mask code `full`, with the postcondition `True`. -/
@@ -58,13 +58,10 @@ abbrev unitCall (f : Val) (_ : Unit) : Cl :=
   Code.callClaim (L := L) full hl(v(&f) #()) (fun _ => Code.pure True)
 
 /-- The code of a cell of tasks: the cell `l` holds a value `f` with the persistent claim of a
-task about it. The meaning is stated. -/
+task about it. -/
 abbrev taskCell [FragmentIn (calls M Exp Val) A] (l : Loc) : Code L :=
-  (Code.existsData fun f : Val =>
-    (pt L l f).sep
-      (Code.forallData fun a : Unit => Code.call (unitCall L full f a)).box).stated
-    fun G => iprop(∃ f : Val, l ↦ f ∗
-      □ (∀ a : Unit, G (Claim.inject (unitCall L full f a))))
+  Code.existsData fun f : Val =>
+    (pt L l f).sep (Code.forallData fun a : Unit => Code.call (unitCall L full f a)).box
 
 variable (T : Theory L) (masks : MaskMap (0 : Ordinal.{0}) M)
   [Calls (Expr := Exp) (Val := Val) T masks ∅]
@@ -129,10 +126,7 @@ theorem run_cell (l : Loc) :
     · iexact Hl
     · iexact Hv
   imodintro
-  have call : T.known (Claim.inject (unitCall L full v ())) ⊢
-      T.wp masks ∅ full hl(v(&v) #()) (fun _ => iprop(True)) :=
-    Theory.known_wp _ _ _
-  iapply call
+  iapply T.known_wp (masks := masks) (J := ∅) full _ fun _ => Code.pure True
   iapply Hv $$ %()
 
 include Ops in

@@ -8,11 +8,11 @@ A knowledge with the keys of one fragment replaced by a family `X` on its local 
 a polarity of the keys (`Moves`, `Model/Logic/Polarity.lean`) goes from a knowledge `K` to that
 replacement of `K`, and back. The keys of the other slots are unchanged, so the bridges are stated
 at the local claims only: from `K` to `X` at the positive ones and from `X` to `K` at the negative
-ones (`Moves.to_replaceLocal`), or the converse (`Moves.of_replaceLocal`). A library gives its own family: the calls give the plain weakest
-preconditions at what is known (`ProgramLogic/Formula/Replacement.lean`). With no claim of one
-sign, a predicate goes from what is known to every global knowledge, or back
-(`Theory.Generated.positive`, `Theory.Generated.negative`). See `docs/two-foundations.md` §5,
-"Positions and replacement". -/
+ones (`Moves.to_replaceLocal`), or the converse (`Moves.of_replaceLocal`). A library gives its own
+family: the calls give the plain weakest preconditions at what is known
+(`ProgramLogic/Formula/Replacement.lean`). With no claim of one sign, a predicate goes from what is
+known to every global knowledge, or back (`Theory.Generated.positive`,
+`Theory.Generated.negative`). See `docs/two-foundations.md` §5, "Positions and replacement". -/
 
 namespace NoStepIndex
 open Iris Iris.BI ORA Formula

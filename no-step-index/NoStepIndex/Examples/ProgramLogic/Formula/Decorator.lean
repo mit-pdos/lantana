@@ -175,14 +175,11 @@ theorem returned_known (f : Val) :
   isplitl [Hf]
   · iapply pwp_of_callClaim (L := level) masks ∅ (G := G) (E := full)
       (p := fun _ => Code.pure True) rfl
-    have hi : World.known (Claim.inject (input f)) ⊢ G (Claim.inject (input f)) :=
-      hG.known_le _
-    iapply hi
+    iapply hG.known_le
     iexact Hf
   iintro %v -
   hl_pures
   hl_value
-  rw [Code.pure_pred]
   ipureintro
   rfl
 
@@ -193,10 +190,7 @@ theorem decorated_known (f : Val) :
   iintro H
   hl_pures
   hl_value
-  have h : World.known (Claim.inject (input f)) ⊢ G (Claim.inject (returned (wrapped f))) :=
-    (returned_known f).trans (hG.known_le _)
-  rw [Code.call_pred]
-  iapply h
+  iapply (returned_known f).trans (hG.known_le _)
   iexact H
 
 theorem contract_decorate : ⊢ contract decorate World.known := by

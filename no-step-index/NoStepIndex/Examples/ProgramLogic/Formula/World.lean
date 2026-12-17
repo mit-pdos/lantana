@@ -14,8 +14,7 @@ from the algebras of the nodes (`Level.ground`), and the theory of the calls alo
 `Code.native` give one label to a native body. The ranks are in `Type 1` and the data in
 `Type`, so a binder ranges over any type of data, over these types themselves and over the
 carrier. `known`, `wp` and `plain` are against the empty ambient call specification: the claims
-call nothing but claims. `makeCell` states its meaning (`Code.stated`), so that the proof mode
-sees it where the cell is opened. -/
+call nothing but claims. -/
 
 noncomputable section
 
@@ -129,15 +128,14 @@ abbrev task (f a : Val) : C :=
   Code.callClaim (L := level) full hl(v(&f) v(&a)) fun _ => Code.pure True
 
 /-- The code of a points-to: a native leaf. -/
-def pt (x : Loc) (v : Val) : Code level :=
+abbrev pt (x : Loc) (v : Val) : Code level :=
   Code.native iprop(x ↦ v) (fits_pointsTo 0 x (some v))
 
 /-- The code of a cell: the cell `l` holds a value `f`, next to the persistent family of the
-claims `c f a` over the elements `a` of `A`. The meaning is stated. -/
+claims `c f a` over the elements `a` of `A`. -/
 abbrev makeCell (l : Loc) (A : Type) (c : Val → A → C) : Code level :=
-  (Code.existsData fun f : Val =>
-    (pt l f).sep (Code.forallData fun a : A => Code.call (c f a)).box).stated
-    fun G => iprop(∃ f : Val, l ↦ f ∗ □ (∀ a : A, G (Claim.inject (c f a))))
+  Code.existsData fun f : Val =>
+    (pt l f).sep (Code.forallData fun a : A => Code.call (c f a)).box
 
 /-- The theory preserves fitting at the rank `1`, by instance search. -/
 example : theory.PreservesFits := inferInstance

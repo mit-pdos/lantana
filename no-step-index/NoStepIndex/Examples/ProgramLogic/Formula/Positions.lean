@@ -24,11 +24,9 @@ open Iris.HeapLang (Loc Exp Val State)
 open HeapLangNotation
 open Ordinals
 
-/-- The code of a wand between two claims: two call leaves under a wand. The meaning is
-stated. -/
+/-- The code of a wand between two claims: two call leaves under a wand. -/
 abbrev wandCode (a b : C) : Code level :=
-  ((Code.call a).wand (Code.call b)).stated
-    fun G => iprop(G (Claim.inject a) -∗ G (Claim.inject b))
+  (Code.call a).wand (Code.call b)
 
 /-- The claim of a callback: the call `f #()` at the full mask, with the postcondition the family
 of codes `Q`. -/

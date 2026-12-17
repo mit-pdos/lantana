@@ -7,9 +7,9 @@ binder codes: a type `TyCode` and their elements `El X t` at a carrier `X`. Its 
 (`Connective`) are a pure fact, the separating conjunction, the wand, the disjunction, the
 persistence modality, and the two quantifiers over the elements of a binder code; a code may decode
 to the carrier, so a formula may quantify over the propositions of the rank. Its algebra reads each
-connective as itself. Where the connectives are installed (`Connectives`), each is a constructor of
-codes whose meaning is the connective of the meanings by `rfl`; finite separating conjunctions are
-derived (`Code.bigSepL`). See `docs/two-foundations.md` §5. -/
+connective as itself. Where the connectives are installed (`Connectives`), each is a reducible
+constructor of codes whose meaning is stated as the connective of the meanings; finite separating
+conjunctions are derived (`Code.bigSepL`). See `docs/two-foundations.md` §5. -/
 
 noncomputable section
 
@@ -107,73 +107,46 @@ open Formula.Notation
 namespace Code
 
 /-- A pure fact. -/
-protected def pure (φ : Prop) : Code L :=
-  node (connectivesAlgebra El) (.pure φ) nofun
+protected abbrev pure (φ : Prop) : Code L :=
+  (node (L := L) (connectivesAlgebra El) (.pure φ) nofun).stated fun _ => iprop(⌜φ⌝)
 
 /-- The separating conjunction. -/
-def sep (p q : Code L) : Code L :=
-  node (connectivesAlgebra El) .sep fun | .left => p | .right => q
+abbrev sep (p q : Code L) : Code L :=
+  (node (L := L) (connectivesAlgebra El) .sep fun | .left => p | .right => q).stated
+    fun G => iprop(p.pred G ∗ q.pred G)
 
 /-- The magic wand. -/
-def wand (p q : Code L) : Code L :=
-  node (connectivesAlgebra El) .wand fun | .left => p | .right => q
+abbrev wand (p q : Code L) : Code L :=
+  (node (L := L) (connectivesAlgebra El) .wand fun | .left => p | .right => q).stated
+    fun G => iprop(p.pred G -∗ q.pred G)
 
 /-- The disjunction. -/
-protected def or (p q : Code L) : Code L :=
-  node (connectivesAlgebra El) .or fun | .left => p | .right => q
+protected abbrev or (p q : Code L) : Code L :=
+  (node (L := L) (connectivesAlgebra El) .or fun | .left => p | .right => q).stated
+    fun G => iprop(p.pred G ∨ q.pred G)
 
 /-- The persistence modality. -/
-def box (p : Code L) : Code L :=
-  node (connectivesAlgebra El) .box fun _ => p
+abbrev box (p : Code L) : Code L :=
+  (node (L := L) (connectivesAlgebra El) .box fun _ => p).stated fun G => iprop(□ p.pred G)
 
 /-- The universal quantifier over the elements of the binder code `t`. -/
-def «forall» (t : TyCode) (p : El (Carrier B GF r) t → Code L) : Code L :=
-  node (connectivesAlgebra El) (.«forall» t) p
+abbrev «forall» (t : TyCode) (p : El (Carrier B GF r) t → Code L) : Code L :=
+  (node (L := L) (connectivesAlgebra El) (.«forall» t) p).stated fun G => iprop(∀ x, (p x).pred G)
 
 /-- The existential quantifier over the elements of the binder code `t`. -/
-def «exists» (t : TyCode) (p : El (Carrier B GF r) t → Code L) : Code L :=
-  node (connectivesAlgebra El) (.«exists» t) p
-
-@[simp] theorem pure_pred (φ : Prop) (G : Know) : (Code.pure (L := L) φ).pred G = iprop(⌜φ⌝) :=
-  rfl
-
-@[simp] theorem sep_pred (p q : Code L) (G : Know) :
-    (p.sep q).pred G = iprop(p.pred G ∗ q.pred G) :=
-  rfl
-
-@[simp] theorem wand_pred (p q : Code L) (G : Know) :
-    (p.wand q).pred G = iprop(p.pred G -∗ q.pred G) :=
-  rfl
-
-@[simp] theorem or_pred (p q : Code L) (G : Know) :
-    (p.or q).pred G = iprop(p.pred G ∨ q.pred G) :=
-  rfl
-
-@[simp] theorem box_pred (p : Code L) (G : Know) : p.box.pred G = iprop(□ p.pred G) :=
-  rfl
-
-@[simp] theorem forall_pred (t : TyCode) (p : El (Carrier B GF r) t → Code L) (G : Know) :
-    («forall» t p).pred G = iprop(∀ x, (p x).pred G) :=
-  rfl
-
-@[simp] theorem exists_pred (t : TyCode) (p : El (Carrier B GF r) t → Code L) (G : Know) :
-    («exists» t p).pred G = iprop(∃ x, (p x).pred G) :=
-  rfl
+abbrev «exists» (t : TyCode) (p : El (Carrier B GF r) t → Code L) : Code L :=
+  (node (L := L) (connectivesAlgebra El) (.«exists» t) p).stated fun G => iprop(∃ x, (p x).pred G)
 
 /-! ## Derived codes -/
 
 /-- Finite separating conjunctions, derived: the formula ends in the native leaf `emp`, and the
 meaning is stated as the big separating conjunction of the logic. -/
-def bigSepL {α : Type _} (p : α → Code L) (xs : List α) : Code L :=
+abbrev bigSepL {α : Type _} (p : α → Code L) (xs : List α) : Code L :=
   (xs.foldr (fun x q => (p x).sep q) (native iprop(emp) (fits_emp r))).stated
     (fun G => iprop([∗list] x ∈ xs, (p x).pred G)) <| funext fun G => by
       induction xs with
       | nil => rfl
       | cons x xs ih => exact congrArg (fun P => iprop((p x).pred G ∗ P)) ih
-
-@[simp] theorem bigSepL_pred {α : Type _} (p : α → Code L) (xs : List α) (G : Know) :
-    (bigSepL p xs).pred G = iprop([∗list] x ∈ xs, (p x).pred G) :=
-  rfl
 
 end Code
 

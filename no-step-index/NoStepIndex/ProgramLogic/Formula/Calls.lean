@@ -104,12 +104,8 @@ theorem eval_callPost_callClaim (G : Know) (E : M) (e : Expr) (p : Val → Code 
 variable [FragmentIn (calls M Expr Val) A]
 
 /-- A call leaf: the ask of the call claim `a`, whose meaning is the knowledge at its key. -/
-def call (a : Local (calls M Expr Val)) : Code L :=
+abbrev call (a : Local (calls M Expr Val)) : Code L :=
   ofClaim (Claim.inject a)
-
-@[simp] theorem call_pred (a : Local (calls M Expr Val)) (G : Know) :
-    (call (L := L) a).pred G = G (Claim.inject a) :=
-  rfl
 
 end Code
 
