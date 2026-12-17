@@ -1063,17 +1063,17 @@ label interface: it writes no label by hand.
 The queue is the worked example of the layers. The lock is proved at any label `x` that its
 decoder reads as the body of the lock, of any family, with the handle `invAt N r x`
 (`QueueLibrary.Lock.Access.of_invAt`, `QueueLibrary.Lock.lockInvAt_alloc`;
-`Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`). The queue whose tasks are known claims
-is proved for any family of claims whose decoder reads such a label as the body of the lock over
-the queue's content at every global knowledge (`QueueLibrary.TaskQueue.Layout`, its field
-`read`; `QueueLibrary.TaskQueue.Layout.submitG`, `QueueLibrary.TaskQueue.Layout.worker`,
+`Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`). The task queue is proved at any decoder
+that reads such a label as the body of the lock over the queue's content, whose elements are the
+tasks of a task predicate (`QueueLibrary.TaskQueue.Layout`, its field `read`;
+`QueueLibrary.TaskQueue.Layout.putAt`, `QueueLibrary.TaskQueue.Layout.worker`,
 `QueueLibrary.TaskQueue.init`; `Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`). In
-the formula world the family is the view of the theory of the calls (`callsView`, below), and
-the label is the formula of a code: the body is written once with the constructors of codes
-(`Modules.Queue.bodyCode`), and the equation of the layout is the reading of the code at its own
-rank followed by its field `read` (`Modules.Queue.layout`, by `Level.interp_self` and
-`Code.read`; `Examples/ProgramLogic/Modules/Queue.lean`). No label appears in the contracts
-of the queue.
+the formula world the decoder and the tasks are those of a knowledge, at every theory with the
+calls installed, and the label is the formula of a code: the body is written once with the
+constructors of codes (`Modules.Queue.bodyCode`), and the equation of the layout is the reading of
+the code at its own rank followed by its field `read` (`Modules.Queue.layout`, by
+`Level.interp_self` and `Code.read`; `Examples/ProgramLogic/Modules/Queue.lean`). No label appears
+in the contracts of the queue.
 
 A library writes a contract once, as a code, and its users work with the meaning.
 
@@ -1313,21 +1313,24 @@ claim known above and the known claims below are imported against the empty spec
 the start (`Formula.Ambient.twice_known_above`, `Formula.Ambient.twice_safe`). The import is
 one-way, and within one rank there is none (the limits below).
 
-**The calls alone, as a family of claims** (`ProgramLogic/Formula/CallsView.lean`). A library
-written over a family of claims of §3, as the task queue is, works at the global knowledges of
-that family. When the asks are the calls alone, at one slot, a knowledge on the keys and a
-family on the call claims are the same: the restriction along the injection and the extension
-along its inverse (`restrictLocal`, `extendLocal`, `Claim.project`) are inverse to each other
-(`restrictLocal_extendLocal`, `extendLocal_restrictLocal`). The call claims then carry a family
-of claims whose decoder and postconditions are read at the extension of its knowledge
-(`callsView L masks`). The two maps carry the validity of the theory to that of the view and
-back (`Theory.restrictLocal_valid`, `Theory.extendLocal_valid`), so they carry the global
-knowledges (`Theory.generated_restrictLocal`, `Theory.generated_extendLocal`), and what the view
-knows is the restriction of what the theory knows (`Theory.restrictLocal_known`,
-`Theory.extendLocal_known`). The view is the family of the queue (`Modules.Queue.view`), whose
-operations at a global knowledge of the theory are those of the task queue at its restriction
-(`Modules.Queue.sendAt`). It asks for one slot: with a second library the decoder reads the keys
-of both, which a family on the call claims does not determine.
+**One fragment alone, and the calls as a family of claims** (`Model/Formula/Single.lean`,
+`ProgramLogic/Formula/CallsView.lean`). A signature may hold one fragment (`Signature.single`),
+and a theory one validity (`Theory.single`); the theory of the calls alone is that theory
+(`callsTheory`). In a signature with one slot a knowledge on the claims and a family on the local
+claims are the same: the restriction along the injection and the extension along its inverse
+(`restrictLocal`, `extendLocal`, `Claim.project`) are inverse to each other
+(`restrictLocal_extendLocal`, `extendLocal_restrictLocal`). The two maps carry the validity of
+the theory to that of its installed validity on the local claims (`Theory.restrictLocal_valid`,
+`Validity.onLocal`), so they carry the generated knowledges (`Theory.generated_restrictLocal`,
+`Theory.generated_extendLocal`), and what is known restricts to what that validity knows
+(`Theory.restrictLocal_known`, by the lattice fact `Lattice.known_comp`). For the calls, the
+local call claims carry a family of claims of §3 whose decoder and postconditions are read at
+the extension of its knowledge (`callsView L masks`), and its validity is that of the calls on
+the local claims (`callsView_valid`): a library written over a family of claims runs on the
+calls alone. It asks for one slot: with a second library the decoder reads the claims of both,
+which a family on the call claims does not determine. The queue does not go through the view: it
+is stated at the decoder and the claims of a knowledge, at every theory with the calls installed
+(`Modules.Queue.sendAt`).
 
 ### The limits
 

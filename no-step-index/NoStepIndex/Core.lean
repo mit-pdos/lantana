@@ -66,12 +66,13 @@ import NoStepIndex.ProgramLogic.Knowledge.Replacement
 import NoStepIndex.Model.Combined.KnownFits
 import NoStepIndex.ProgramLogic.Combined.AtRank
 -- The formula layer, with no language: fragments, formulas and their reading at a level, mask
--- maps, judgments, theories and the one knowledge of an assembly, codes, the connectives, binder
--- codes, invariants and the fragment of their handles, replacement at the keys of one fragment,
--- the level above
+-- maps, validities, theories and the one knowledge of an assembly, one fragment alone, codes, the
+-- connectives, binder codes, invariants and the fragment of their handles, replacement at the
+-- claims of one fragment, the level above
 import NoStepIndex.Model.Formula.Syntax
 import NoStepIndex.Model.Formula.Masks
 import NoStepIndex.Model.Formula.Theory
+import NoStepIndex.Model.Formula.Single
 import NoStepIndex.Model.Formula.Code
 import NoStepIndex.Model.Formula.Connectives
 import NoStepIndex.Model.Formula.Binders

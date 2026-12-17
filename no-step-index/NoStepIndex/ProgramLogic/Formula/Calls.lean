@@ -1,4 +1,4 @@
-import NoStepIndex.Model.Formula.Theory
+import NoStepIndex.Model.Formula.Single
 import NoStepIndex.Model.Formula.Code
 import NoStepIndex.Model.Formula.Masks
 import NoStepIndex.ProgramLogic.Combined.AtRank
@@ -48,16 +48,12 @@ abbrev calls (M : Type x) (Expr Val : Type y) : Fragment.{max x y} :=
 
 /-- The ask signature whose one slot holds the calls. -/
 abbrev callsOnly (M : Type x) (Expr Val : Type y) : Signature.{max x y} :=
-  ⟨Unit, fun _ => calls M Expr Val⟩
+  Signature.single (calls M Expr Val)
 
 /-! ## Call claims -/
 
 section CallClaims
 variable {M : Type x} {Expr Val : Type y} {X Y : Type (max x y)}
-
-/-- The calls are the fragment at the one slot of `callsOnly`. -/
-instance fragmentIn_callsOnly : FragmentIn (calls M Expr Val) (callsOnly M Expr Val) :=
-  ⟨(), rfl⟩
 
 /-- The call claim about `e` at the mask code `E` with the postcondition `Q`. -/
 abbrev callClaim (E : M) (e : Expr) (Q : Val → Y) : Args (calls M Expr Val) X Y :=
@@ -440,16 +436,17 @@ variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
   (L : Level S (callsOnly M Expr Val) B GF r) (masks : MaskMap r M)
   (J : CallSpec (IProp I B GF) (IName I) Expr Val)
 
-/-- The theory whose one judgment is that of the calls against `J`. -/
-def callsTheory : Theory L :=
-  ⟨fun _ => callsValidity L masks J⟩
+/-- The theory whose one validity is that of the calls against `J`. -/
+abbrev callsTheory : Theory L :=
+  Theory.single (callsValidity L masks J)
 
-instance calls_callsTheory : Calls (callsTheory L masks J) masks J := ⟨⟨rfl⟩⟩
+instance calls_callsTheory : Calls (callsTheory L masks J) masks J :=
+  ⟨inferInstance⟩
 
 instance callsTheory_preservesFits {s : I} [ProgramRank I B GF State Val s]
     [RankLe s (Rank.succ r)] [J.PreservesFits (Rank.succ r)] :
     (callsTheory L masks J).PreservesFits :=
-  ⟨fun _ => callsValidity_preservesFits L masks J _⟩
+  Theory.single_preservesFits (callsValidity_preservesFits L masks J _)
 
 end CallsOnly
 

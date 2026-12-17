@@ -1,24 +1,16 @@
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.LockedQueue
-import NoStepIndex.ProgramLogic.Knowledge.Claims
 
-/-! # A task queue whose tasks are known claims
+/-! # A task queue whose tasks own the handle of their queue
 
 The task queue of `Examples/ProgramLogic/Modules/QueueLibrary/Programs.lean`, on the lock of
-`Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`, for any family of claims `A`: an element
-is a task `(f, a)` with a claim of the knowledge about the call `f a`, so a task can own the
-handle of its own queue (`docs/two-foundations.md` §5). A layout of the queue `(#l, #c)` says that
-the claim `key f a` is about `f a`, and that at every global knowledge `G` the decoder reads the
-label `x` of rank `r` as the body of the lock invariant over the content:
-
-    element G key t  :=  ∃ f a, ⌜t = (f, a)⌝ ∗ G (key f a)
-    A.dec G ⟨r, x⟩   =  lockBody l (content (element G key) c)
-
-The handle of the queue is `invAt N r x`, at a label of any family.
-
-At a global knowledge a task is put with its claim (`Layout.submitG`) and run by any rule that runs
-the claims (`Layout.runG`); at what is known the worker runs the queue for ever (`Layout.worker`),
-and `init` creates a queue. `Examples/ProgramLogic/Modules/Queue.lean` is an instance. Safety
-only (partial `pwp`). -/
+`Examples/ProgramLogic/Modules/QueueLibrary/Lock.lean`, at a decoder `d` and a task predicate
+`T`: an element is a task `(f, a)` with `T f a`, and the handle of the queue is `invAt N r x` at a
+label `x` that `d` reads as the lock invariant over the content (`Layout`), so a task can own the
+handle of its own queue. A task is put with its predicate (`Layout.putAt`); given that every task
+runs, a task is run (`Layout.runAt`), the worker runs the queue for ever (`Layout.worker`), and
+`init` creates a queue. A client chooses the decoder and the tasks at a knowledge
+(`Examples/ProgramLogic/Modules/Queue.lean`, `docs/two-foundations.md` §5). Safety only (partial
+`pwp`). -/
 
 noncomputable section
 
@@ -33,7 +25,7 @@ open QueueLibrary.Programs (Cfg QIface putV takeV runTaskV workerV initV listVal
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content takePost)
 
-universe u w
+universe u
 
 variable {I : Type u} [Rank I] {B : Type} [UCMRA B] [HeapIn Loc (Option Val) B]
   {GF : Type u → Type u} [∀ X, UCMRA (GF X)] {U : Type u → Type u} [InvIn GF U]
@@ -76,51 +68,36 @@ theorem queue_alloc (he : d ⟨r, x⟩ = lockBody l (content T c))
 
 end Label
 
-/-! ## Tasks as known claims -/
+/-! ## Tasks -/
 
-variable {C : Type w} {A : Claims (IProp I B GF) (IName I) (Label I B GF U) Exp Val C}
-  {key : Val → Val → C}
+variable {d : Label I B GF U → IProp I B GF} {T : Val → Val → IProp I B GF}
 
-/-- An element of the queue at the knowledge `G`: a task `(f, a)` with the claim `key f a` of
-`G`. -/
-abbrev element (G : C → IProp I B GF) (key : Val → Val → C) (t : Val) : IProp I B GF :=
-  iprop(∃ f a : Val, ⌜t = hl_val((&f, &a))⌝ ∗ G (key f a))
+/-- An element of the queue whose tasks are `T`: a task `(f, a)` with `T f a`. -/
+abbrev element (T : Val → Val → IProp I B GF) (t : Val) : IProp I B GF :=
+  iprop(∃ f a : Val, ⌜t = hl_val((&f, &a))⌝ ∗ T f a)
 
-/-- A layout of the queue `(#l, #c)` for the family of claims `A` over the domain `S`: the claim
-`key f a` is about `f a`, at the mask `S` and the postcondition `True`, and at every global
-knowledge `G` the decoder reads the label `x` of rank `r` as the lock invariant of the queue whose
-elements are the claims of `G`. -/
-structure Layout (A : Claims (IProp I B GF) (IName I) (Label I B GF U) Exp Val C)
-    (S : NSet (IName I)) (r : I) (x : LabelAt B GF U r) (l c : Loc)
-    (key : Val → Val → C) : Prop where
-  /-- The mask of a task's claim is the domain. -/
-  mask : ∀ f a, A.mask (key f a) = S
-  /-- The claim of the task `(f, a)` is about the call `f a`. -/
-  expr : ∀ f a, A.expr (key f a) = hl(v(&f) v(&a))
-  /-- The postcondition of a task's claim is `True`. -/
-  post : ∀ G f a, A.post G (key f a) = fun _ => iprop(True)
-  /-- At every global knowledge, the label `x` reads as the lock invariant of the queue. -/
-  read : ∀ G, A.Generated S ∅ G →
-    A.dec G ⟨r, x⟩ = lockBody l (content (element G key) c)
+/-- A layout of the queue `(#l, #c)` at the decoder `d` for the tasks `T`: `d` reads the label `x`
+of rank `r` as the lock invariant of the queue whose elements are tasks. -/
+structure Layout (d : Label I B GF U → IProp I B GF) (T : Val → Val → IProp I B GF) (r : I)
+    (x : LabelAt B GF U r) (l c : Loc) : Prop where
+  /-- The label `x` reads as the lock invariant of the queue. -/
+  read : d ⟨r, x⟩ = lockBody l (content (element T) c)
 
 namespace Layout
 
-variable (h : Layout A S r x l c key)
+variable (h : Layout d T r x l c)
 include h
 
 theorem alloc (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) :
-    iprop(l ↦ hl_val(#false) ∗ c ↦ listVal []) ⊢
-      fupd S (A.dec (A.known S ∅)) E E (invAt N r x) :=
-  queue_alloc (h.read _ Claims.generated_known) hNS hN
+    iprop(l ↦ hl_val(#false) ∗ c ↦ listVal []) ⊢ fupd S d E E (invAt N r x) :=
+  queue_alloc h.read hNS hN
 
-theorem submitG {G : C → IProp I B GF} (hG : A.Generated S ∅ G)
-    (hNS : NSet.Subset (nspace r N) S)
-    {J : QIface I B GF} {X Y : Cfg I B GF → IProp I B GF}
-    {f a : Val} {Φ : Val → IProp I B GF} :
-    iprop(invAt N r x ∗ G (key f a) ∗ Φ hl_val(#())) ⊢
-      gwp S (A.dec G) J X Y S hl(v(&putV) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
+theorem putAt (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
+    {X Y : Cfg I B GF → IProp I B GF} {f a : Val} {Φ : Val → IProp I B GF} :
+    iprop(invAt N r x ∗ T f a ∗ Φ hl_val(#())) ⊢
+      gwp S d J X Y S hl(v(&putV) v(&hl_val((#l, #c))) v((&f, &a))) Φ := by
   iintro ⟨#Hq, Ht, HΦ⟩
-  iapply put_spec (h.read G hG) hNS hNS
+  iapply put_spec h.read hNS hNS
   isplitl []
   · iexact Hq
   isplitr [HΦ]
@@ -130,18 +107,16 @@ theorem submitG {G : C → IProp I B GF} (hG : A.Generated S ∅ G)
     · iexact Ht
   · iexact HΦ
 
-/-- Running a task at a global knowledge `G`, against an interface at which every claim of `G` of
-a task runs: the lock is released before the task runs. -/
-theorem runG {G : C → IProp I B GF} (hG : A.Generated S ∅ G)
-    (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
-    (hrun : ∀ f a, G (key f a) ⊢
-      pwp S (A.dec G) J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
-    invAt N r x ⊢ pwp S (A.dec G) J ⊥ S hl(v(&runTaskV) v(&hl_val((#l, #c))))
-      (fun _ => iprop(True)) := by
+/-- Running a task, against a call specification at which every task runs: the lock is released
+before the task runs. -/
+theorem runAt (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
+    (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
+    invAt N r x ⊢
+      pwp S d J ⊥ S hl(v(&runTaskV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
   iintro #Hq
   hl_rec
   hl_bind
-  iapply take_spec (h.read G hG) hNS hNS
+  iapply take_spec h.read hNS hNS
   isplitl []
   · iexact Hq
   iintro %v (%hv | ⟨%t, %hv, ⟨%f, %a, %ht, Hwp⟩⟩)
@@ -153,30 +128,22 @@ theorem runG {G : C → IProp I B GF} (hG : A.Generated S ∅ G)
     hl_pures
     iapply hrun $$ Hwp
 
-theorem run (hNS : NSet.Subset (nspace r N) S) :
-    invAt N r x ⊢ pwp S (A.dec (A.known S ∅)) ∅ ⊥ S
-      hl(v(&runTaskV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
-  refine h.runG Claims.generated_known hNS fun f a => ?_
-  have ht := Claims.known_plain (A := A) (S := S) (J := ∅) (c := key f a)
-  rw [Claims.plain, h.mask, h.expr, h.post] at ht
-  exact ht
-
-/-- The worker at what is known runs the tasks of the queue for ever, by the coinduction of the
-judgment (`gwp_cofix_indexed`), independent of the coinductions of the claims. -/
-theorem worker (hNS : NSet.Subset (nspace r N) S) :
-    invAt N r x ⊢ pwp S (A.dec (A.known S ∅)) ∅ ⊥ S
-      hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
+/-- The worker runs the tasks of the queue for ever, by the coinduction of the weakest
+precondition (`gwp_cofix_indexed`), independent of how the tasks run. -/
+theorem worker (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
+    (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
+    invAt N r x ⊢
+      pwp S d J ⊥ S hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
   refine gwp_cofix_indexed (α := Unit) (P := fun _ => invAt N r x) (E := fun _ => S)
     (e := fun _ => hl(v(&workerV) v(&hl_val((#l, #c))))) (Φ := fun _ _ => iprop(True))
     (fun g' _ hg _ => ?_) ()
-  show invAt N r x ⊢ pwp S (A.dec (A.known S ∅)) ∅ g' S
-    hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
+  show invAt N r x ⊢ pwp S d J g' S hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True))
   iintro #Hq
   hl_rec
   hl_bind
   iapply pwp_wand (Φ := fun _ => iprop(True))
   isplitl []
-  · iapply h.run hNS $$ Hq
+  · iapply h.runAt hNS hrun $$ Hq
   iintro %v -
   hl_pure_step
   iapply pwp_pure_reshape_coind trivial
@@ -190,13 +157,14 @@ end Layout
 
 variable {mk : Loc → Loc → LabelAt B GF U r}
 
-/-- `init` at what is known, for a layout of every pair of cells: the label of the invariant
-`mk l c` depends on the cells. -/
-theorem init (layouts : ∀ l c, Layout A S r (mk l c) l c key)
-    (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N)
+/-- `init`, for a layout of every pair of cells at a decoder at which every task runs: the label of
+the invariant `mk l c` depends on the cells. -/
+theorem init (layouts : ∀ l c, Layout d T r (mk l c) l c)
+    (hNS : NSet.Subset (nspace r N) S) (hN : NSet.Infinite N) {J : QIface I B GF}
+    (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True)))
     {Φ : Val → IProp I B GF} :
     iprop(∀ l : Loc, ∀ c : Loc, invAt N r (mk l c) -∗ Φ hl_val((#l, #c))) ⊢
-      pwp S (A.dec (A.known S ∅)) ∅ ⊥ S hl(v(&initV) #()) Φ := by
+      pwp S d J ⊥ S hl(v(&initV) #()) Φ := by
   iintro H
   hl_rec
   hl_pures
@@ -215,7 +183,7 @@ theorem init (layouts : ∀ l c, Layout A S r (mk l c) l c key)
       iexact Hc
   iapply pwp_fork_hyp_reshape $$ []
   · iright
-    iapply h.worker hNS $$ Hq
+    iapply h.worker hNS hrun $$ Hq
   hl_pures
   hl_value
   iapply H $$ Hq

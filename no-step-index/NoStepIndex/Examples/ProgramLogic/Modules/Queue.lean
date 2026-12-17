@@ -1,28 +1,27 @@
 import NoStepIndex.Examples.ProgramLogic.Modules.Contracts
-import NoStepIndex.Examples.ProgramLogic.Formula.World
-import NoStepIndex.ProgramLogic.Formula.CallsView
+import NoStepIndex.Examples.ProgramLogic.Formula.MixedWorld
 import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 
 /-! # The queue by knowledge
 
 The implementation of the contracts of `Examples/ProgramLogic/Modules/Contracts.lean` by the task
-queue whose tasks are known claims (`Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`),
-at the world of `Examples/ProgramLogic/Formula/World.lean` (`docs/two-foundations.md` §5). At a
-knowledge `G` a task is a claim of `G`, `isTask G f a = G (task f a)`. The task
-queue takes a family of claims: here the call claims of the world as the family `callsView` of
-`ProgramLogic/Formula/CallsView.lean`, whose knowledge is the restriction of a knowledge to the
-call claims. The body of the lock invariant of a queue is written once, by the constructors of
-codes, with its meaning stated (`bodyCode`); its formula is the label of rank `0` of the queue's
-invariant, which the view reads at every knowledge as the body (`layout`), and no proof below
-sees the formula. The operations hold at every global knowledge against every interface
-(`sendAt`, `pollAt`, `callAt`), which the registration rule uses, and at what is known they give
-the contracts (`start`, `send`, `poll`, `call`). -/
+queue of `Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`, at every theory with the
+calls installed, at a level of the rank `0` over the base and the masks of
+`Examples/ProgramLogic/Formula/World.lean` with the connectives installed
+(`docs/two-foundations.md` §5). At a knowledge `G` a task is a claim of `G` (`isTask`). The body of
+the lock invariant of a queue is written once, by the constructors of codes, with its meaning
+stated (`bodyCode`); its formula is the label of the queue's invariant, which the decoder at
+every knowledge reads as the body (`layout`). The operations hold at every knowledge against
+every call specification (`sendAt`, `pollAt`, `callAt`), which the registration rule uses, and
+at what is known they give the contracts (`start`, `send`, `poll`, `call`). The world of the calls
+alone and the world of the calls and the stored updates are instances. -/
 
 noncomputable section
 
 namespace NoStepIndex
 namespace Modules.Queue
-open Formula Formula.World
+open Formula
+open Formula.World (Base Mask El full masks)
 open Iris Iris.BI Iris.ProofMode ORA
 open Iris.ProgramLogic Iris.ProgramLogic.Language Language.Notation PrimStep
 open Iris.HeapLang (Loc Exp Val State)
@@ -34,114 +33,112 @@ open QueueLibrary.TaskQueue (Layout element)
 open QueueLibrary.Lock (lockBody)
 open QueueLibrary.LockedQueue (content)
 
+variable {S A : Signature.{1}} {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)]
+  [FragmentIn (calls Mask Exp Val) A] (L : Level S A Base GF (0 : Ordinal.{0})) [Connectives L El]
+
+set_option hygiene false in
+/-- The knowledges of the rank `0`. -/
+local notation "Know" => Claim S A (Carrier Base GF (0 : Ordinal.{0})) → IProp Ordinal.{0} Base GF
+
 /-! ## The tasks and the invariant -/
 
-/-- The tasks at the knowledge `G`: `isTask G f a` is the claim of `G` that `f a` is a task. -/
-abbrev isTask (G : Know) : Contracts.Task Logic := fun f a => G (task f a)
+/-- The claim of a task: the call `f a` at the full mask, with the postcondition `True`. -/
+abbrev task (f a : Val) : Args (calls Mask Exp Val) (Carrier Base GF (0 : Ordinal.{0}))
+    (Form S A (Carrier Base GF (0 : Ordinal.{0}))) :=
+  Code.callClaim (L := L) full hl(v(&f) v(&a)) fun _ => Code.pure True
 
-/-- The body of the lock invariant of the queue `(#l, #c)` at the knowledge `G`: the lock of `l`
-over the list in `c`, whose elements are tasks with their claims of `G`. -/
-abbrev body (l c : Loc) (G : Know) : Logic :=
-  lockBody l (content (element (restrictLocal G) task) c)
+/-- The tasks at the knowledge `G`: `isTask L G f a` is the claim of `G` that `f a` is a task. -/
+abbrev isTask (G : Know) : Contracts.Task (IProp Ordinal.{0} Base GF) :=
+  fun f a => G (task L f a)
+
+variable {L}
 
 /-- The code of an element of the queue: two values, the fact that the element is their pair, and
 the call leaf of the task. Its meaning is stated (`QueueLibrary.TaskQueue.element`). -/
-abbrev elementCode (t : Val) : Code level :=
+abbrev elementCode (t : Val) : Code L :=
   (Code.existsData fun f : Val => Code.existsData fun a : Val =>
-    (Code.pure (t = hl_val((&f, &a)))).sep (Code.call (task f a))).stated
-    fun G => element (restrictLocal G) task t
+    (Code.pure (t = hl_val((&f, &a)))).sep (Code.call (task L f a))).stated
+    fun G => element (isTask L G) t
 
 /-- The code of the content of the queue: a native points-to of a list, and the separating
 conjunction of the codes of its elements. Its meaning is stated
 (`QueueLibrary.LockedQueue.content`). -/
-abbrev contentCode (c : Loc) : Code level :=
+abbrev contentCode (c : Loc) : Code L :=
   (Code.existsData fun ts : List Val =>
-    (pt c (listVal ts)).sep (Code.bigSepL elementCode ts)).stated
-    (fun G => content (element (restrictLocal G) task) c)
+    (Code.native iprop(c ↦ listVal ts) HasRank.fits).sep (Code.bigSepL elementCode ts)).stated
+    fun G => content (element (isTask L G)) c
 
 /-- The code of the body of the invariant of the queue `(#l, #c)`: the lock held, or free next to
-the content. Its meaning is stated (`body`). -/
-abbrev bodyCode (l c : Loc) : Code level :=
-  ((pt l hl_val(#true)).or ((pt l hl_val(#false)).sep (contentCode c))).stated (body l c)
+the content. Its meaning is stated (`QueueLibrary.Lock.lockBody`). -/
+abbrev bodyCode (l c : Loc) : Code L :=
+  ((Code.native iprop(l ↦ hl_val(#true)) HasRank.fits).or
+    ((Code.native iprop(l ↦ hl_val(#false)) HasRank.fits).sep (contentCode c))).stated
+    fun G => lockBody l (content (element (isTask L G)) c)
 
-/-- The call claims of the world as a family of claims, the view of the theory of the world
-(`callsView`). -/
-abbrev view : Claims Logic (IName Ordinal.{0}) (Label Ordinal.{0} Base GF U) Exp Val C :=
-  callsView level masks
+/-- The code is a layout of the queue at every knowledge: its formula, as a label, reads as the
+body of the invariant (`Level.interp_self`, `Code.read`). -/
+theorem layout (l c : Loc) (G : Know) :
+    Layout (L.dec G) (isTask L G) 0 (bodyCode (L := L) l c).form l c :=
+  ⟨(L.interp_self G _).trans ((bodyCode l c).read G)⟩
 
-/-- The code is a layout of the queue for the view: at every knowledge of the view its formula,
-as a label, reads as the body of the invariant at the extension of the knowledge
-(`Level.interp_self`, `Code.read`). -/
-theorem layout (l c : Loc) : Layout view domain 0 (bodyCode l c).form l c task where
-  mask _ _ := rfl
-  expr _ _ := rfl
-  post _ _ _ := rfl
-  read H _ := (level.interp_self _ _).trans <| ((bodyCode l c).read _).trans <|
-    congrArg (fun G => lockBody l (content (element G task) c)) (restrictLocal_extendLocal H)
+variable [InvIn GF (Form S A)]
 
-/-- The decoder of the view at the restriction of `G` is the decoder at `G`. -/
-theorem dec_restrictLocal (G : Know) : view.dec (restrictLocal G) = level.dec G := by
-  rw [callsView_dec, extendLocal_restrictLocal G]
-
+variable (L) in
 /-- The handle of a queue: `q` is a pair of cells `(#l, #c)`, with the invariant of the code of
 their body. -/
-abbrev isQueue (q : Val) : Logic :=
-  iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ (bodyCode l c).handle NSet.univ)
+abbrev isQueue (q : Val) : IProp Ordinal.{0} Base GF :=
+  iprop(∃ l c : Loc, ⌜q = hl_val((#l, #c))⌝ ∗ (bodyCode (L := L) l c).handle NSet.univ)
 
-/-- The program logic of the queue: the weakest precondition at what is known, at the full mask
-(`wp full`), against the empty interface. -/
-abbrev closedWp : Wp Logic := plainWp domain (level.dec Formula.World.known) ∅
+/-! ## The operations at every knowledge -/
 
-/-! ## The operations at every global knowledge -/
-
-section Global
-variable {G : Know}
-
-theorem sendAt (hG : Global G) (J : CallSpec Logic (IName Ordinal.{0}) Exp Val) :
-    Send (plainWp domain (level.dec G) J) isQueue (isTask G) putV where
+theorem sendAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordinal.{0}) Exp Val) :
+    Send (plainWp L.domain (L.dec G) J) (isQueue L) (isTask L G) putV where
   send q f a Φ := by
     iintro ⟨#Hq, Ht, HΦ⟩
     icases Hq with ⟨%l, %c, %hq, #Hinv⟩
     subst hq
-    unfold plainWp
-    rw [← dec_restrictLocal]
-    iapply (layout l c).submitG (theory.generated_restrictLocal hG) (sub _) (f := f)
-      (a := a)
+    iapply (layout l c G).putAt (L.nspace_subset_domain _) (f := f) (a := a)
     isplitl []
     · iexact Hinv
     isplitl [Ht]
     · iexact Ht
     · iexact HΦ
 
-theorem pollAt (hG : Global G) (J : CallSpec Logic (IName Ordinal.{0}) Exp Val)
-    (call : Call (plainWp domain (level.dec G) J) (isTask G)) :
-    Poll (plainWp domain (level.dec G) J) isQueue runTaskV where
+theorem pollAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordinal.{0}) Exp Val)
+    (call : Call (plainWp L.domain (L.dec G) J) (isTask L G)) :
+    Poll (plainWp L.domain (L.dec G) J) (isQueue L) runTaskV where
   poll q := by
     iintro #Hq
     icases Hq with ⟨%l, %c, %hq, #Hinv⟩
     subst hq
-    unfold plainWp
-    rw [← dec_restrictLocal]
-    iapply (layout l c).runG (theory.generated_restrictLocal hG) (sub _) fun f a =>
-      dec_restrictLocal G ▸ call.call f a
+    iapply (layout l c G).runAt (L.nspace_subset_domain _) call.call
     iexact Hinv
 
 /-- A task of a knowledge `G` runs against the call specification relative to `G`, by its
 licence (`pwp_of_callClaim`). -/
-theorem callAt (G : Know) :
-    Call (plainWp domain (level.dec G) (callsRelative level masks ∅ G)) (isTask G) where
+theorem callAt (G : Know) (J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordinal.{0}) Exp Val) :
+    Call (plainWp L.domain (L.dec G) (callsRelative L masks J G)) (isTask L G) where
   call _ _ := pwp_of_callClaim rfl
-
-end Global
 
 /-! ## The contracts at what is known -/
 
-theorem start : Start closedWp isQueue initV where
+section Theory
+variable (T : Theory L) {J : CallSpec (IProp Ordinal.{0} Base GF) (IName Ordinal.{0}) Exp Val}
+  [Calls (Expr := Exp) T masks J]
+
+theorem call : Call (T.wp full) (isTask L T.known) where
+  call f a := T.known_wp full hl(v(&f) v(&a)) fun _ => Code.pure True
+
+theorem send : Send (T.wp full) (isQueue L) (isTask L T.known) putV :=
+  sendAt T.known J
+
+theorem poll : Poll (T.wp full) (isQueue L) runTaskV :=
+  pollAt T.known J (call T)
+
+theorem start : Start (T.wp full) (isQueue L) initV where
   start Φ := by
-    have h := QueueLibrary.TaskQueue.init (mk := fun l c => (bodyCode l c).form) layout
-      (sub _) NSet.infinite_univ (Φ := Φ)
-    rw [callsView_dec, theory.extendLocal_known] at h
-    refine Entails.trans ?_ h
+    refine Entails.trans ?_ (QueueLibrary.TaskQueue.init (fun l c => layout l c T.known)
+      (L.nspace_subset_domain _) NSet.infinite_univ (call T).call)
     iintro HΦ %l %c #Hq
     iapply HΦ
     imodintro
@@ -150,13 +147,16 @@ theorem start : Start closedWp isQueue initV where
     · ipureintro; rfl
     · iexact Hq
 
-theorem call : Call closedWp (isTask Formula.World.known) where
-  call f a := theory.known_wp full hl(v(&f) v(&a)) fun _ => Code.pure True
+end Theory
 
-theorem send : Send closedWp isQueue (isTask Formula.World.known) putV :=
-  sendAt theory.generated_known ∅
+/-! ## The world of the calls and the stored updates -/
 
-theorem poll : Poll closedWp isQueue runTaskV := pollAt theory.generated_known ∅ call
+example : Start (MixedWorld.wp full) (isQueue MixedWorld.level) initV :=
+  start MixedWorld.theory
+
+example : Send (MixedWorld.wp full) (isQueue MixedWorld.level)
+    (isTask MixedWorld.level MixedWorld.known) putV :=
+  send MixedWorld.theory
 
 end Modules.Queue
 end NoStepIndex

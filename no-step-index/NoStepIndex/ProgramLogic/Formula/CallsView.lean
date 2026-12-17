@@ -2,22 +2,18 @@ import NoStepIndex.ProgramLogic.Formula.Calls
 
 /-! # The calls alone, as a family of claims
 
-In an assembly whose ask signature has one slot, holding the calls, a knowledge on the keys and a
-family on the local call claims are the same: the restriction along the injection
-(`restrictLocal`) and the extension along its inverse (`extendLocal`), of
-`Model/Formula/Syntax.lean`, are inverse to each other.
-The local call claims then carry a family of claims of `ProgramLogic/Knowledge/Claims.lean`
-(`callsView`) whose decoder and postconditions are read at the extension of its knowledge. The
-two maps carry the validity of the theory to that of the family and back, so they carry the
-global knowledges, and what the family knows is the restriction of what the theory knows. The
-family is a view of the theory, with no formula, reading or weakest precondition of its own: a
-library over a family of claims runs on it, and what the library proves at what the family knows
-holds at what the theory knows (`Theory.extendLocal_known`). See `docs/two-foundations.md` §5.
+In an assembly whose ask signature has one slot, holding the calls, the local call claims carry a
+family of claims of `ProgramLogic/Knowledge/Claims.lean` (`callsView`) whose decoder and
+postconditions are read at the extension of its knowledge (`extendLocal`,
+`Model/Formula/Single.lean`). Its validity is that of the calls on the local claims
+(`callsView_valid`), so what it knows is the restriction of what the theory knows
+(`Theory.restrictLocal_known`): a library over a family of claims runs on the calls of the
+theory, with no formula, reading or weakest precondition of its own. See
+`docs/two-foundations.md` §5.
 
 ## Main statements
 
-`Theory.restrictLocal_valid`, `Theory.generated_restrictLocal`, `Theory.generated_extendLocal`,
-`Theory.restrictLocal_known`, `Theory.extendLocal_known` -/
+`callsView_valid` -/
 
 noncomputable section
 
@@ -28,8 +24,6 @@ open Iris.ProgramLogic Iris.ProgramLogic.Language
 
 universe u v l
 
-/-! ## The view -/
-
 section View
 variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
   {S A : Signature.{max u v l}}
@@ -38,7 +32,6 @@ variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
 
 open Formula.Notation
 
-section Family
 variable (L : Level S A B GF r) (masks : MaskMap r M) [FragmentIn (calls M Expr Val) A]
   [Subsingleton A.Slot]
 
@@ -52,68 +45,15 @@ abbrev callsView : Claims (IProp I B GF) (IName I) (Label I B GF (Form S A)) Exp
   expr a := callExpr a
   post H a w := L.eval (extendLocal H) (callPost a w)
 
-theorem callsView_dec (H : Local (calls M Expr Val) → IProp I B GF) :
-    (callsView (Expr := Expr) (Val := Val) L masks).dec H = L.dec (extendLocal H) :=
-  rfl
-
 variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   [InvIn GF (Form S A)]
 
-theorem callsView_valid (J : CallSpec (IProp I B GF) (IName I) Expr Val)
-    (H : Local (calls M Expr Val) → IProp I B GF) (a : Local (calls M Expr Val)) :
-    (callsView L masks).valid L.domain J H a =
-      (callsClaims L masks (extendLocal H)).valid L.domain J H a :=
-  rfl
-
-end Family
-
-/-! ## The view of a theory -/
-
-section Installed
-variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
-  [InvIn GF (Form S A)] [Subsingleton A.Slot] {L : Level S A B GF r} {masks : MaskMap r M}
-  (T : Theory L) {J : CallSpec (IProp I B GF) (IName I) Expr Val} [FragmentIn (calls M Expr Val) A]
-  [Calls T masks J]
-
-/-- The restriction of the validity of the theory at `G` is the validity of the view at the
-restriction of `G`. -/
-theorem Theory.restrictLocal_valid (G : Know) :
-    restrictLocal (T.valid G) = (callsView L masks).valid L.domain J (restrictLocal G) :=
-  funext fun a => by
-    show T.valid G (Claim.inject a) = _
-    rw [T.valid_call, callsView_valid, extendLocal_restrictLocal]
-
-theorem Theory.extendLocal_valid (H : Local (calls M Expr Val) → IProp I B GF) :
-    extendLocal ((callsView L masks).valid L.domain J H) = T.valid (extendLocal H) := by
-  have e := congrArg extendLocal (T.restrictLocal_valid (extendLocal H))
-  rw [restrictLocal_extendLocal, extendLocal_restrictLocal] at e
-  exact e.symm
-
-/-- The restriction of a global knowledge of the theory is a global knowledge of the view. -/
-theorem Theory.generated_restrictLocal {G : Know} (hG : T.Generated G) :
-    (callsView L masks).Generated L.domain J (restrictLocal G) :=
-  Lattice.Generated.comp Claim.inject (T.restrictLocal_valid) hG
-
-/-- The extension of a global knowledge of the view is a global knowledge of the theory. -/
-theorem Theory.generated_extendLocal {H : Local (calls M Expr Val) → IProp I B GF}
-    (hH : (callsView L masks).Generated L.domain J H) : T.Generated (extendLocal H) :=
-  Lattice.Generated.comp Claim.project (T.extendLocal_valid) hH
-
-/-- What the view knows is the restriction of what the theory knows. -/
-theorem Theory.restrictLocal_known :
-    restrictLocal T.known = (callsView L masks).known L.domain J :=
-  Lattice.le_antisymm
-    (Lattice.le_trans
-      (fun a => (T.generated_extendLocal Claims.generated_known).known_le (Claim.inject a))
-      (Lattice.le_of_eq (restrictLocal_extendLocal _)))
-    (Lattice.Generated.known_le (T.generated_restrictLocal T.generated_known))
-
-/-- The extension of what the view knows is what the theory knows. -/
-theorem Theory.extendLocal_known :
-    extendLocal ((callsView L masks).known L.domain J) = T.known := by
-  rw [← T.restrictLocal_known, extendLocal_restrictLocal]
-
-end Installed
+/-- The validity of the view is the validity of the calls on the local claims. -/
+theorem callsView_valid (J : CallSpec (IProp I B GF) (IName I) Expr Val) :
+    (callsView L masks).valid L.domain J = (callsValidity L masks J).onLocal :=
+  funext fun H => funext fun a =>
+    congrArg (fun H' => (callsClaims L masks (extendLocal H)).valid L.domain J H' a)
+      (restrictLocal_extendLocal H).symm
 
 end View
 

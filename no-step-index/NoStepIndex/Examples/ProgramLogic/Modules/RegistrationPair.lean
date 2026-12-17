@@ -105,10 +105,10 @@ def main : Exp :=
     v(&runTaskV) q)
 
 /-- The program is safe at what is known. -/
-theorem main_wp : ⊢ closedWp main (fun _ => iprop(True)) := by
-  unfold closedWp plainWp main
+theorem main_wp : ⊢ Formula.World.theory.wp Formula.World.full main (fun _ => iprop(True)) := by
+  unfold Formula.Theory.wp Formula.Theory.wpAt main
   hl_bind
-  iapply start.start
+  iapply (start Formula.World.theory).start
   iintro %q #Hq
   hl_pures
   hl_bind
@@ -116,7 +116,7 @@ theorem main_wp : ⊢ closedWp main (fun _ => iprop(True)) := by
   iintro %x Hx
   hl_pures
   iapply pwp_seq
-  iapply send.send q (member putV true) (arg putV q x)
+  iapply (send Formula.World.theory).send q (member putV true) (arg putV q x)
   isplitl []
   · iexact Hq
   isplitl [Hx]
@@ -128,7 +128,7 @@ theorem main_wp : ⊢ closedWp main (fun _ => iprop(True)) := by
     · ipureintro; rfl
     · iexact Hx
   · hl_pures
-    iapply poll.poll q
+    iapply (poll Formula.World.theory).poll q
     iexact Hq
 
 /-- From the empty heap no thread of the program is ever stuck. -/

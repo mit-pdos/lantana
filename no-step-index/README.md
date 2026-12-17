@@ -301,6 +301,8 @@ The formula layer, in `Model/Formula/`:
   claims of every library at once.
 - `Formula.Theory.fits_known`: when every judgment of a theory preserves fitting at succ r, what
   is known fits there.
+- `Formula.Theory.restrictLocal_known`: in a signature with one slot, what is known, restricted
+  to the local claims, is what the installed validity knows on the local claims.
 - `Formula.Level.Above.fupdLe`: every world of a level above a level at a knowledge, which
   reads the formulas of the ranks below as the lower level reads them there, extends the world
   of the lower level at that knowledge.
@@ -319,8 +321,6 @@ The library of the calls, in `ProgramLogic/Formula/`:
   claims run, given bridges at its negative call claims.
 - `Formula.Theory.deposit`: a predicate that moves, with the call claims run, gives itself at
   what is known, given bridges at its positive call claims.
-- `Formula.Theory.restrictLocal_known`: in an assembly of the calls alone, what the call claims
-  know as a family of claims is the restriction of what the theory knows.
 - `Formula.Level.Above.import_plain`: the plain weakest precondition of a claim below, against an
   ambient call specification, gives its known claim above against every larger one.
 - `Formula.Level.Above.import_known`: a call claim known below gives its known claim above, when
@@ -347,8 +347,8 @@ The limits of the formula layer, in `Examples/Model/Formula/` and `Examples/Prog
   gives the claim exactly when the claim holds from nothing.
 - `Formula.PlainNotKnownTask.not_known_of_plain`: the plain weakest precondition does not give
   the known claim of a task whose β-redex takes a step on every heap either.
-- `Formula.PlainNotKnownTask.not_isTask_of_closedWp`: the same at the queue: its closed judgment
-  of the call does not give its task.
+- `Formula.PlainNotKnownTask.not_isTask_of_wp`: the same at the queue: the weakest precondition
+  of the call at what is known does not give its task.
 - `Formula.PlainNotKnownTask.ne_plain`: in the formula world, no knowledge equals at the call
   claims its plain weakest preconditions.
 - `Formula.PlainNotKnownTask.ne_valid`: in the formula world, no knowledge equals its validity.
