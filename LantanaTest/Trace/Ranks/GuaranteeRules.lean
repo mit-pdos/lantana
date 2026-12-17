@@ -6,10 +6,13 @@ module
 
 public import Lantana.HeapLang.Examples.FlagFork
 
-/-! Tests for two statement forms: an implication whose antecedent is a state atom
-(`guar_imp_state`, `guar_imp_stateEvents`), with "if the flag is not set, a thread still owes
-it" and "always, if triggered then eventually the flag is set"; and the temporal property with
-safety from one premise (`lwp_adequacy_temporal_safety` on the program of `FlagFork`). -/
+/-! # Tests of two statement forms
+
+An implication whose antecedent is a state atom (`guar_imp_state`, `guar_imp_stateEvents`), with
+"if the flag is not set, a thread still owes it" and "always, if triggered then eventually the
+flag is set"; and the temporal property with safety from one premise
+(`lwp_adequacy_temporal_safety` on the program of `FlagFork`).
+See `Lantana/Trace/Ranks/GuaranteeRules.lean`. -/
 
 @[expose] public noncomputable section
 

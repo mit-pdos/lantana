@@ -6,8 +6,11 @@ module
 
 public import Lantana.HeapLang
 
-/-! HeapLang smoke tests: programs written with the notation elaborate (the programs of the flag),
-the language instance is found, redexes are atomic and pure steps are found by instance search. -/
+/-! # Tests of HeapLang's notation and instances
+
+Programs written with the notation elaborate, the language instance is found, redexes are atomic,
+and pure steps are found by instance search.
+See `Lantana/HeapLang/Instances.lean`. -/
 
 namespace LantanaTest.HeapLang.Instances
 

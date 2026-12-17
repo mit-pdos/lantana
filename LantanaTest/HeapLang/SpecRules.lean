@@ -7,12 +7,13 @@ module
 public import Lantana.HeapLang
 public import LantanaTest.ProgramLogic.Coind
 
-/-! Tests for HeapLang's laws and step tactics at an arbitrary call specification `J`: a program
-with an allocation, a store, a load, pure steps and binds, each step keeping `J` (`guard_lwp`); a
-client of an operation `f` given by triples (`readSpec f`), which calls it in a context
-(`lwp.CallSpec.lwp_call_triples`), and the same call in a loop by `lwp_coind`; both closed
-against the implementation `get` of the operation (`get_implemented`, by a plain triple) into a
-plain `lWP`. -/
+/-! # Tests of HeapLang's laws and tactics at a call specification
+
+At any call specification `J`, each step of a program with an allocation, a store and a load
+keeps `J`; a client calls an operation given by triples in a context
+(`lwp.CallSpec_gen.lwp_call_triples`), once and in a loop by `lwp_coind`; both are closed into a
+plain `lWP` against an implementation of the operation.
+See `docs/program-logic.md`, §2.4. -/
 
 namespace LantanaTest.HeapLang.SpecRules
 
@@ -95,10 +96,10 @@ theorem client_spec (f : Val) (l : Loc) (Φ : Val → IProp GF) :
   iapply lwp_value'
   iapply HΦ $$ HT
 
-/-- `rec loop x := f x; loop x`. -/
+/-- A loop that calls `f` forever. -/
 def reader (f : Val) : Val := hl_val(rec loop x := v(&f) x; loop x)
 
-/-- The loop calls `f #l` forever, against any `J` that contains `readSpec f`. -/
+/-- The loop against any `J` that contains `readSpec f`, by `lwp_coind`. -/
 theorem reader_spec (f : Val) (hJ : readSpec f ≤ J) (l : Loc) (v : Val) (Φ : Val → IProp GF) :
     threadExpr i C hl(v(&(reader f)) #l) ∗ thCarriers i ∅ ∗ l ↦ some v
       ⊢ lWP[J] hl(v(&(reader f)) #l) @ s; i; E {{ Φ }} := by
@@ -126,7 +127,7 @@ theorem reader_spec (f : Val) (hJ : readSpec f ≤ J) (l : Loc) (v : Val) (Φ : 
 
 /-! ## Closing against an implementation -/
 
-/-- `get x := !x`. -/
+/-- An implementation of the operation: a load. -/
 def get : Val := hl_val(λ x, !x)
 
 /-- `get` implements `readSpec get` against any `J`. -/
@@ -149,7 +150,6 @@ theorem get_spec (l : Loc) (v : Val) (C : List ECtxItem) :
   ipureintro
   rfl
 
-/-- `get` implements `readSpec get`. -/
 theorem get_implemented : (readSpec (GF := GF) get).Implemented s :=
   .triples fun _ a _ => get_spec a.1 a.2.1 a.2.2
 

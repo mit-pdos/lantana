@@ -6,10 +6,12 @@ module
 
 public import Lantana.ToyMach.System.Wait
 
-/-! Tests for the mirror of a halted hart: a hart that sends a byte and halts records that it has
-halted and hands the record on; the power thread reads a record back against the state
-interpretation before its step, and learns that the halted hart's thread is not its own; a
-record guarantees the state atom of the pool, which a hart at `halt` hands to the caller. -/
+/-! # Tests of the mirror of a halted hart
+
+A hart that sends a byte and halts records that it has halted and hands the record on; the power
+thread reads a record back against the state interpretation before its step; a record guarantees
+the state atom of the pool, which a hart at `halt` hands to the caller.
+See `docs/toymach.md`, §3.1. -/
 
 namespace LantanaTest.ToyMach
 

@@ -6,12 +6,13 @@ module
 
 public import LantanaTest.Trace.Cameras
 
-/-! Tests for the model behind the sealed obligation-forest interface, at the closed world of
-`LantanaTest.Trace.Cameras` with assumptions indexed by `Empty`: the allocation of the model; a fork
-of thread `0` through the interface (`step_fork`, run against the model with
-`mphys_modelInterp_run`); and `Obl.new` through the interface, alone, followed by
-`Obl.discharge_leaf` and `Th.carriers_erase_discharged`, and run against the model
-(`mupd_modelInterp_run`); a step of a crashed thread through `step_progress_crashed_ungranted`. -/
+/-! # Tests of the model behind the obligation-forest interface
+
+At the closed world of `LantanaTest.Trace.Cameras` with assumptions indexed by `Empty`: the
+allocation of the model; a fork of thread `0` through the interface, run against the model with
+`mphys_modelInterp_run`; `Obl.new` through the interface, alone, followed by a discharge, and run
+against the model with `mupd_modelInterp_run`; a step of a crashed thread.
+See `Lantana/BaseLogic/Obligations/OPreds.lean`. -/
 
 namespace LantanaTest.BaseLogic.Obligations.OPreds
 
@@ -21,16 +22,15 @@ open Ordinals Ordinal Lantana Lantana.Model
 /-- The closed world. -/
 noncomputable abbrev TestGF : WorldSig := Trace.Cameras.modelSig Empty Empty Empty Empty
 
-/-! Allocation of the model, at ghost names. -/
+/-! ## Allocation of the model, at ghost names -/
 
 example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ γ : ModelNames,
     letI : ModelGS Empty TestGF := ModelGS.ofNames γ
     iprop(modelInterp [(0, ∅)] 0 ∅ ∅ ∅ 0 0 crashed ∗ OFair.counts fun _ => some 0) :=
   modelInterp_alloc_names 0 crashed
 
-/-- Allocate the model with no crashed thread and fork thread `0` (a physical round of the
-interface, run against the model with the lower bound `γ i a := a` of the witnesses): thread `0`
-runs, without children and with an empty bill, and the model is at one thread. -/
+/-- Allocate the model with no crashed thread and fork thread `0`, run against the model with
+the lower bound `γ i a := a` of the witnesses: thread `0` runs with no children and no bill. -/
 example (crashed : ThreadId → Prop) (hcr : ∀ j, ¬crashed j) :
     ⊢@{IProp TestGF} |==> ∃ γ : ModelNames,
     letI : ModelGS Empty TestGF := ModelGS.ofNames γ
@@ -83,8 +83,7 @@ example (E : CoPset) (ℓ : Layer) :
   iframe Hk HB Hkk Ha Hf
   iexact Hw
 
-/-- A new obligation below thread `0`, discharged at once and erased from its bill (`Obl.new`,
-`Obl.discharge_leaf`, `Th.carriers_erase_discharged`). -/
+/-- A new obligation below thread `0`, discharged at once and erased from its bill. -/
 example (E : CoPset) (ℓ : Layer) :
     thKids 0 ∅ ∗ thCarriers 0 ∅ ⊢@{IProp TestGF} |={E}=>m ∃ k : OblId,
       thKids 0 (((∅ : OblIds).insert k).erase k) ∗ thCarriers 0 (((∅ : OblIds).insert k).erase k) ∗
@@ -103,8 +102,8 @@ example (E : CoPset) (ℓ : Layer) :
   · iexact Hd
   · iexact Hw
 
-/-- Running `Obl.new` against the model at any view, with the lower bound
-`γ i a := a` of the witnesses. -/
+/-- Running `Obl.new` against the model at any view, with the lower bound `γ i a := a` of the
+witnesses. -/
 example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
     (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (tc : Nat) (crashed : ThreadId → Prop)
@@ -122,8 +121,8 @@ example (E : CoPset) (ℓ : Layer) (h : List (HistEntry Expr State Event)) (n : 
   iexists k
   iframe Ha HT
 
-/-- A step of a crashed thread `i` through the interface (`step_progress_crashed_ungranted`): it
-pays no fuel and its bill comes back empty. -/
+/-- A crashed thread steps through the interface (`step_progress_crashed_ungranted`): it pays no
+fuel and its bill comes back empty. -/
 example (n tc : Nat) (crashed : ThreadId → Prop) {i : ThreadId} (hcr : crashed i) (B : OblIds) :
     thCarriers i B ⊢@{IProp TestGF}
       Lantana.mprog n tc crashed (fun (_ : Idx) => .stay) i (thCarriers i ∅) := by

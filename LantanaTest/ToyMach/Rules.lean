@@ -7,13 +7,12 @@ module
 public import Lantana.ToyMach
 public import Lantana.Trace.TemporalFormulaRules
 
-/-! Tests for the toy machine's rules for single instructions: each rule on a two-instruction
-program, the secondary's loop (a jump into a reserve, a load and a release, which halts or jumps
-back) by coinduction, and the device's loop over its two program points by coinduction.
-With the fragments in invariants, through the forms
-`_acc`: the secondary's loop with the reservation in an invariant, the primary's store with the
-stores in one, and the device's loop with the queue and the era's bytes in one invariant and the
-events in another whose content is at any rank. -/
+/-! # Tests of the toy machine's rules for single instructions
+
+Each rule on a two-instruction program, the secondary's loop and the device's loop by
+coinduction, and the same loops and the primary's store with the fragments in invariants, through
+the forms `_acc` (the events in an invariant whose content is at any rank).
+See `docs/toymach.md`, §3.3. -/
 
 namespace LantanaTest.ToyMach
 

@@ -11,13 +11,14 @@ public import Lantana.ProgramLogic.Ranks
 public import Lantana.BaseLogic.Invariants
 public import Lantana.BaseLogic.Ranks
 
-/-! Tests for `lWP` with coinduction hypotheses, over an arbitrary language: a plain goal stays
-plain through the rules and the lifting lemmas (checked by `guard_lwp` and `guard_lwp_plain`,
-which compare the hypotheses of the judgments syntactically); a loop by `lwp_coind`,
-`lwp_step_intro` and `lwp_base`; a plain specification applied inside the loop; an invariant
-opened around an atomic expression inside the loop; a loop whose step is a lifting lemma; loops
-by `lwp_cofix` and `lwp_cofix_indexed`; loops by the tactic `lwp_coind` (one, none and a
-generalized postcondition, nested loops, its error). -/
+/-! # Tests of `lWP` with coinduction hypotheses
+
+Over an arbitrary language: a plain goal stays plain through the rules and the lifting lemmas
+(checked by `guard_lwp` and `guard_lwp_plain`, which compare the hypotheses of the judgments
+syntactically); loops by the lemma `lwp_coind`, with a plain specification, an invariant or a
+lifting lemma inside; loops by `lwp_cofix` and `lwp_cofix_indexed`; and loops by the tactic
+`lwp_coind`, also nested and against a call specification.
+See `Lantana/ProgramLogic/Coind.lean`. -/
 
 namespace LantanaTest.ProgramLogic.Coind
 
@@ -238,9 +239,8 @@ example {Q : A → Val → IProp GF} {a : A → Expr} (K : Ectx)
   iapply lwp_base
   iapply CIH $$ HI
 
-/-- A loop whose step is a pure step of `e x` to `e (f x)`, taken by
-`lwp_lift_pure_det_step_no_fork` and paid from the bill that `I x` holds: the reduct is at the
-guarded hypothesis, where the loop's hypothesis closes it. -/
+/-- A loop whose step is a pure step, taken by `lwp_lift_pure_det_step_no_fork` and paid from the
+bill that `I x` holds: the reduct is at the guarded hypothesis, which the loop's closes. -/
 example [Inhabited State] {ς : ThreadId → Expr → IProp GF} [PureExecSI ς i] {e : A → Expr}
     (hsafe : ∀ x σ₁, s.PureSafe (e x) σ₁)
     (hdet : ∀ x σ₁ es e₂ σ₂ efs, primStep (e x, σ₁) es (e₂, σ₂, efs) →
@@ -320,8 +320,8 @@ example {P : IProp GF}
     rfl
   · iexact HP
 
-/-- The first loop of `## Loops`, by `lwp_cofix_indexed`: the hypothesis of the loop is the
-entailment `hI`. -/
+/-- The first loop of the section on loops, by `lwp_cofix_indexed`: the hypothesis of the loop is
+the entailment `hI`. -/
 example {e : A → Expr}
     (hstep : ∀ (X : ThreadId → CoPset → Expr → (Val → IProp GF) → IProp GF) x,
       I x ∗ (I (f x) -∗ X i E (e (f x)) Φ) ⊢ lwp.pre s X i E (e x) Φ) (x : A) :

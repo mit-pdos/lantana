@@ -9,8 +9,8 @@ public import Lantana.Examples
 /-! # Tests of the examples of small languages
 
 The ghost state of each world is found by instance search, the events of the counter and of its
-run compute, the counter's theorem applies to its run, and a crashed worker is not stuck. The
-examples are in `Lantana/Examples/`. -/
+run compute, the counter's theorem applies to its run, and a crashed worker is not stuck.
+See `Lantana/Examples/`. -/
 
 @[expose] public noncomputable section
 

@@ -7,8 +7,11 @@ module
 public import LantanaTest.Trace.Cameras
 public import Lantana.HeapLang
 
-/-! Tests for the model at the closed world of `LantanaTest.Trace.Cameras` over HeapLang: the
-allocation of the model at ghost names, over the interpretation of the world. -/
+/-! # Tests of the allocation of the model
+
+At the closed world of `LantanaTest.Trace.Cameras` over HeapLang, the model is allocated at ghost
+names, over the interpretation of the world.
+See `Lantana/BaseLogic/Obligations/MUpd.lean`. -/
 
 namespace LantanaTest.BaseLogic.Obligations.MUpd
 

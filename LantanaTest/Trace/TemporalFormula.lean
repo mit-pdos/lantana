@@ -6,8 +6,11 @@ module
 
 public import Lantana.Trace
 
-/-! Tests for the temporal formulas: `iinv` opens an `alwaysI`, fractions of an until, the
-guarantees inferred from the shape of a formula, and the opening of a set of untils. -/
+/-! # Tests of the temporal formulas
+
+`iinv` opens an `alwaysI`, fractions of an until, the guarantees inferred from the shape of a
+formula, and the opening of a set of untils.
+See `Lantana/Trace/TemporalFormula.lean`. -/
 
 namespace LantanaTest.Trace.TemporalFormula
 

@@ -6,10 +6,12 @@ module
 
 public import Lantana.HeapLang
 
-/-! Tests for the program logic of HeapLang: the thread-expression token, the step laws
-with the bookkeeping of the bill and witnesses, laws in an evaluation context, the tactics
-`lwp_pure`, `lwp_bind`, `lwp_expr_simp`, contexts determined by a step, and the step tactics
-that find their hypotheses (`lwp_step`, `lwp_pures`). -/
+/-! # Tests of HeapLang's laws and step tactics
+
+The thread-expression token, the step laws with the bookkeeping of the bill and the witnesses,
+laws in an evaluation context, the tactics `lwp_pure`, `lwp_bind` and `lwp_expr_simp`, contexts
+determined by a step, and the step tactics that find their hypotheses.
+See `docs/program-logic.md`, §4. -/
 
 namespace LantanaTest.HeapLang.Laws
 
@@ -22,7 +24,7 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TemporalInterp Exp State Empty GF] [FairChoices Idx]
 variable {s : Stuckness} {i : ThreadId} {E : CoPset} {C : List ECtxItem} {G R : OblIds}
 
-/-! The token and the state interpretation. -/
+/-! ## The token and the state interpretation -/
 
 /-- `exits v @ i` is the final expression of thread `i` (the notation parses identifiers). -/
 example (i : ThreadId) (v : Val) : (exits v @ i : IProp GF) = threadExpr i [] (.val v) := rfl
@@ -36,8 +38,9 @@ example (σ : State) (tp : ThreadPool Exp) (e : Exp) :
   iintro ⟨Hσ, HT⟩
   iapply threadExpr_read $$ Hσ HT
 
-/-! A pure step: the obligations of the bill pay one unit of fuel, the witnesses get one
-credit. -/
+/-! ## A pure step
+
+The obligations of the bill pay one unit of fuel, the witnesses get one credit. -/
 
 example (Φ : Val → IProp GF) :
     threadExpr i C hl(if #true then #1 else #2) ∗ thCarriers i G ∗
@@ -47,7 +50,7 @@ example (Φ : Val → IProp GF) :
       ⊢ lWP hl(if #true then #1 else #2) @ s; i; E {{ Φ }} :=
   lwp_pure_step 1 _ _ _ Φ trivial (by omega)
 
-/-! A load, then the value. -/
+/-! ## A load, then the value -/
 
 example (l : Loc) (v : Val) :
     (threadExpr i C hl(!#l) : IProp GF) ∗ stepPre i G R ∗ l ↦ some v ⊢
@@ -61,8 +64,9 @@ example (l : Loc) (v : Val) :
     ipureintro
     rfl
 
-/-! A load in an evaluation context: `lwp_bind` and `threadExpr_fill` move the context from
-the expression to the token and back. -/
+/-! ## A load in an evaluation context
+
+`lwp_bind` and `threadExpr_fill` move the context from the expression to the token and back. -/
 
 example (K : List ECtxItem) (l : Loc) (v : Val) (Φ : Val → IProp GF) :
     threadExpr i C (fill K hl(!#l)) ∗ stepPre i G R ∗ l ↦ some v ∗
@@ -78,7 +82,7 @@ example (K : List ECtxItem) (l : Loc) (v : Val) (Φ : Val → IProp GF) :
     ihave HT := (threadExpr_fill i C K _).mpr $$ HT
     iapply HΦ $$ HT Hpost Hl
 
-/-! A store. -/
+/-! ## A store -/
 
 example (l : Loc) (v w : Val) :
     (threadExpr i C hl(#l ← &w) : IProp GF) ∗ stepPre i G R ∗ l ↦ some v ⊢
@@ -89,7 +93,7 @@ example (l : Loc) (v w : Val) :
   · iintro ⟨-, Hpost, Hl⟩
     iframe
 
-/-! The tactics: a pure step in a context, then a load in a context. -/
+/-! ## The tactics: a pure step in a context, then a load in a context -/
 
 example : PureExecCtx True 1 hl((if #true then #1 else #2) + #3) hl(#1 + #3) := inferInstance
 
@@ -140,8 +144,9 @@ example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
     lwp_expr_simp
     iapply HΦ $$ HT Hpost Hl
 
-/-! The obligations of a fork: the children `X` of a thread move below the forked thread `j`
-and into its bill. -/
+/-! ## The obligations of a fork
+
+The children of a thread move below the forked thread and into its bill. -/
 
 example (K X : OblIds) (j : ThreadId) (hX : X ⊆ K) :
     thKids i K ∗ thKids j ∅ ∗ thCarriers j ∅ ∗ Obl.fuels X 1 ⊢@{IProp GF}
@@ -149,9 +154,10 @@ example (K X : OblIds) (j : ThreadId) (hX : X ⊆ K) :
   iintro ⟨Hi, Hj, HB, HF⟩
   iapply Obl.move_thread_set E (.thread i) j K ∅ ∅ X hX $$ Hi Hj HB HF
 
-/-! Operations with a computed result, `lwp_step` (a numeral fuel unifies with `m + 1`), and
-`lwp_expr_simp` writing the values back as `Exp.ofVal`, so that `lwp_step` and `lwp_bind`
-apply again. -/
+/-! ## Operations with a computed result
+
+`lwp_step` unifies a numeral fuel with `m + 1`, and `lwp_expr_simp` writes the values back as
+`Exp.val`, so that `lwp_step` and `lwp_bind` apply again. -/
 
 example : PureExecCtx True 1 hl(if ~#false then #1 else #2) hl(if #(!false) then #1 else #2) :=
   inferInstance
@@ -188,8 +194,10 @@ example (l : Loc) (v : Val) (Φ : Val → IProp GF) :
 
 end
 
-/-! The context of a thread that can step is determined by its expression, also for
-`chooseNat`: contexts are lists of items, and a redex has one context in an expression. -/
+/-! ## Contexts determined by a step
+
+The context of a thread that can step is determined by its expression, also for `chooseNat`: a
+redex has one context in an expression. -/
 
 example (tp : ThreadPool Exp) (i : ThreadId) (K C : List ECtxItem) (σ : State) (n : Nat)
     (hK : tp[i]? = some (fill K .chooseNat)) (hC : tp[i]? = some (fill C .chooseNat)) : C = K :=
@@ -200,9 +208,10 @@ example {GF : WorldSig} [HeapStateGS GF] (tp : ThreadPool Exp) (i : ThreadId)
     (threadMapAuth tp : IProp GF) ∗ threadExpr i C .chooseNat ⊢ ⌜C = K⌝ :=
   threadExpr_ctx tp i C K _ hK (EctxLanguage.primStep_of_baseStep (obs := []) (.chooseNatS n σ))
 
-/-! The step tactics that find their hypotheses: `lwp_step`, `lwp_pure`, `lwp_bind e'` and
-`lwp_pures`; on a value they fail with an error that `try`, `repeat` and `fail_if_success`
-catch. -/
+/-! ## Step tactics that find their hypotheses
+
+`lwp_step`, `lwp_pure`, `lwp_bind` and `lwp_pures`; on a value they fail with an error that
+`try`, `repeat` and `fail_if_success` catch. -/
 
 section AutoStep
 

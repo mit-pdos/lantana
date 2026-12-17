@@ -6,12 +6,13 @@ module
 
 public import Lantana.Budget.ToyMach.System
 
-/-! Tests of ToyMach with units: a block of boundaries paid from the gas of a unit, the boundary
-that the gas refuses, the boundary at the empty bill, an obligation made with a unit under any
-thread and under a hart, the device's loop head and the secondary's wait at a bill of one
-obligation, the device from the power-on with a unit of the depth `deviceDepth`, the two harts
-from the power-on with units of the depths `primaryDepth` and `secondaryDepth`, a promise with a
-unit read in the era's registry, and the power thread's loop with units of any depths. -/
+/-! # Tests of ToyMach with units of the budget framework
+
+Boundaries paid from the gas of a unit, the boundary that the gas refuses, obligations made with
+a unit, the device's loop head and the secondary's wait at a bill of one obligation, the device
+and the two harts from the power-on with units of their depths, a promise with a unit read in the
+era's registry, and the power thread's loop with units of any depths.
+See `docs/budget.md`, §10. -/
 
 namespace LantanaTest.ToyMach
 
@@ -128,9 +129,8 @@ example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) (he : c
       Fair.fuels kw α ∅ -∗ Budget.unit {k} ℓ topDepth -∗ wpDevAt γs g i c {k} .top :=
   Budgeted.dev_top_wit α he
 
-/-- The secondary that owes `k`, at its program, with the stores frozen at `[0, 1]`: a unit of `k`
-pays the boundary of its entry and the wait, on a witness of `visible i 1` allocated at its
-count.  The caller owes the hart at the exit of the loop. -/
+/-- The secondary that owes `k`, with the stores frozen at `[0, 1]`: a unit of `k` pays the
+boundary of its entry and the wait, on a witness of `visible i 1` allocated at its count. -/
 example (N : Namespace) {k : OblId} {ℓ : Layer} :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
       Budget.unit {k} ℓ (Depth.above [spinDepth]) -∗
@@ -165,10 +165,9 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
 
 variable {g : Nat}
 
-/-- The power-on on the registry with a unit of the depth `deviceDepth` in the device's promise,
-the events in an invariant and the global formula assumed, and the harts' and the power thread's
-weakest preconditions assumed: the invariant on what was sent is allocated after the step, and
-the device runs at its thread id from the counts zero with its promise in its bill. -/
+/-- The power-on with a unit of the depth `deviceDepth` in the device's promise, the other
+threads' weakest preconditions assumed: the invariant on what was sent is allocated after the
+step, and the device runs from the counts zero with its promise in its bill. -/
 example (i : ThreadId) (d₁ d₂ : Depth) :
     inv budgetEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} toyAlways -∗ powerVar g false -∗
       (∀ γs γr k₁, Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗
@@ -226,12 +225,9 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
 
 variable {g : Nat}
 
-/-- The power-on on the registry with units of the depths `primaryDepth` and `secondaryDepth` in
-the harts' promises, the events in an invariant, the era's invariant on what was sent and its
-formula on the reservation allocated by an assumed model update, and the device's and the power
-thread's weakest preconditions assumed: the invariant on the flag is allocated after the step,
-and the two harts run at their thread ids from the counts zero with their promises in their
-bills. -/
+/-- The power-on with units of the depths `primaryDepth` and `secondaryDepth` in the harts'
+promises, the era's invariants allocated by an assumed model update and the other threads'
+weakest preconditions assumed: the two harts run from the counts zero with their promises. -/
 example (i : ThreadId) (d₃ : Depth) :
     inv budgetEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
       (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outShare γs (1 : Qp).half.half [] -∗
@@ -270,9 +266,8 @@ example (i : ThreadId) (d₃ : Depth) :
   · iapply Hd $$ Hp₃
   · iapply Hw $$ Hp Hm
 
-/-- A thread that holds its promise with a unit opens the era's registry, reads the promise's
-layer from the registry, and closes the registry; or finds the era over.  The unit stays in the
-promise. -/
+/-- A thread that holds its promise with a unit reads the promise's layer from the era's
+registry, or finds the era over; the unit stays in the promise. -/
 example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
     (d : Depth) (E : CoPset) (hN : ↑(eraRegN.@g) ⊆ E) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} Budgeted.eraPromise γr g j k t d -∗
@@ -312,9 +307,8 @@ section Power
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF]
   [TemporalGS Expr State Event GF] [ToyGS GF]
 
-/-- The power thread's loop on the eras' registries, by coinduction: the power-on with units of
-any depths in the three promises, then the cut; the forked threads' weakest preconditions are
-assumed, from the era's names, the registry and the threads' promises. -/
+/-- The power thread's loop, by coinduction: the power-on with units of any depths in the three
+promises, then the cut; the forked threads' weakest preconditions are assumed. -/
 example (i : ThreadId) (d₁ d₂ d₃ : Depth) :
     inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
       □ (∀ g γs γr k₁, eraName g γs -∗ Budgeted.eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗

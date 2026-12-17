@@ -6,10 +6,12 @@ module
 
 public import Lantana.HeapLang
 
-/-! Tests for the declared fairness assumptions (`Lantana.ProgramLogic.Fairness`,
-`Lantana.HeapLang.Fairness`): a declaration of HeapLang with one fair choice, the steps that are
-never granted, the moves of a `chooseNat` step, the counters along a run, and HeapLang's rules
-for `chooseNat` under the declaration. -/
+/-! # Tests of HeapLang's declared fairness assumptions
+
+A declaration with one fair choice (thread `0`'s `chooseNat`), the steps that are never granted,
+the moves of a `chooseNat` step, the counters along a run, and HeapLang's rules for `chooseNat`
+under the declaration.
+See `Lantana/HeapLang/Fairness.lean`. -/
 
 namespace LantanaTest.HeapLang.Fairness
 
@@ -19,7 +21,7 @@ open Iris.ProgramLogic (Language fill)
 /-- Thread `0`'s `chooseNat`, granted when the result is `0`. -/
 local instance zeroGranted : FairChoices Unit := ⟨fun _ => ⟨0, (· = 0)⟩⟩
 
-/-! A load is never granted. -/
+/-! ## A load is never granted -/
 
 example (l : Loc) (v : Val) (σ : State) (hl : σ.get? l = some v) (K : List ECtxItem)
     (tp : ThreadPool Exp) (i : ThreadId) (hi : tp[i]? = some (fill K (.load (.ofVal (.lit l)))))
@@ -27,7 +29,7 @@ example (l : Loc) (v : Val) (σ : State) (hl : σ.get? l = some v) (K : List ECt
     Fairness.Assumptions.move (tp, σ) (tp.set i (fill K (.ofVal v)) ++ [], σ) f ≠ .reset :=
   move_ne_reset_of_baseStep (.loadS l v σ hl) nofun hi f
 
-/-! A pure step is never granted. -/
+/-! ## A pure step is never granted -/
 
 theorem ifTrue_purePrimStep (e₁ e₂ : Exp) :
     Language.PurePrimStep (Exp.if (.ofVal (.lit (.bool true))) e₁ e₂) e₁ :=
@@ -38,8 +40,10 @@ example (e₁ e₂ : Exp) (i : ThreadId) :
       (Exp.if (.ofVal (.lit (.bool true))) e₁ e₂) :=
   neverGranted_of_purePrimStep (ifTrue_purePrimStep e₁ e₂)
 
-/-! The moves of a `chooseNat` step: thread `0`'s choice is granted by `0` and refused by `1`;
-a choice of another thread grants nothing. -/
+/-! ## The moves of a `chooseNat` step
+
+Thread `0`'s choice is granted by `0` and refused by `1`; a choice of another thread grants
+nothing. -/
 
 example (tp : ThreadPool Exp) (K : List ECtxItem) (σ : State)
     (hi : tp[0]? = some (fill K .chooseNat)) :
@@ -59,8 +63,9 @@ example (tp : ThreadPool Exp) (K : List ECtxItem) (σ : State) (n : Nat)
       (tp.set 1 (fill K (.ofVal (.lit (.int n)))), σ) :=
   (FairChoices.movesAt_move n hi).grantsOnly.mono fun _ h => Nat.zero_ne_one h
 
-/-! With no fair choice, every step qualifies and every run is fair; HeapLang has a declaration
-at `Empty`. -/
+/-! ## No fair choice
+
+Every step qualifies and every run is fair; HeapLang has a declaration at `Empty`. -/
 
 example (i : ThreadId) (e : Exp) : NeverGranted (Ectx := List ECtxItem) (Idx := Empty) i e :=
   NeverGranted.of_empty i e
@@ -72,8 +77,10 @@ example : FairChoices Empty := inferInstance
 
 example : Fairness.Assumptions Empty Exp State := inferInstance
 
-/-! A run: thread `0` chooses `0`, then stays a value.  The first step resets the counter, the
-others leave it; the zero function is a counter, and the moves relate it. -/
+/-! ## A run
+
+The first step resets the counter, the others leave it; the zero function is a counter, and the
+moves relate it. -/
 
 /-- Thread `0` chooses `0`, then stays a value. -/
 def chooseRun (σ : State) : Trace (Cfg Exp State) where
@@ -117,7 +124,7 @@ example (σ : State) (m : Nat) (f : Unit) :
       ((chooseRun σ).seq (m + 1))).Rel 0 0 :=
   (chooseRun_isCounter σ f).counterMove_rel (Nat.zero_le m)
 
-/-! Along a fair run, the counters let the fairness witnesses follow every step. -/
+/-! ## The counters along a fair run let the fairness witnesses follow every step -/
 
 example (τ : Trace (Cfg Exp State)) (h : Fairness.Assumptions.hold (Idx := Unit) τ) :
     ∃ δ : Unit → Nat → Nat, ∀ m, τ.pos ≤ m → ∀ FW₁, Model.FairInvLb (fun f => δ f m) FW₁ →
@@ -126,9 +133,10 @@ example (τ : Trace (Cfg Exp State)) (h : Fairness.Assumptions.hold (Idx := Unit
   have ⟨δ, hδ⟩ := Fairness.Assumptions.exists_counters h
   ⟨δ, fun _ hm _ hFW => Model.FairInvLb.exists_move (Fairness.Assumptions.move_rel hδ hm) hFW⟩
 
-/-! HeapLang's rules under the declaration: a load and a pure step as without a declaration,
-`chooseNat` by a thread other than `0`, which has no fair choice, and by thread `0`, with the
-count of its choice and a witness, or with the count alone. -/
+/-! ## HeapLang's rules under the declaration
+
+A load and a pure step as without a declaration; `chooseNat` by a thread with no fair choice, and
+by thread `0` with the count of its choice and a witness, or with the count alone. -/
 
 section Rules
 

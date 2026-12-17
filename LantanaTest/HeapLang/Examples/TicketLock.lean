@@ -12,7 +12,8 @@ public import Lantana.HeapLang.Examples.TicketLock2Client
 For `TicketLock`, `TicketLockMono` and `TicketLock2`: the programs, a world with the cameras of
 each lock (the layer-valued cameras in `Type 1`, the others lifted to it) and the instances of
 the world of the examples, the ranks of each lock at a protected resource of any rank, and, for
-`TicketLock`, starvation freedom from release progress and a monotone `next`. -/
+`TicketLock`, starvation freedom from release progress and a monotone `next`.
+See `docs/paper-correspondence.md`, §6. -/
 
 namespace LantanaTest.HeapLang.Examples.TicketLock
 
@@ -61,13 +62,11 @@ section Ranks
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF]
   [FairChoices Idx]
 
-/-- A lock protecting a cell has rank two. -/
 example (tl : Val) (γ : TicketLockName) (l : Loc) (v : Val) :
     HasRank (isFairLockAlive (GF := GF) tl γ iprop(l ↦ some v))
       (Rank.succ (Rank.succ Rank.zero)) :=
   inferInstance
 
-/-- A lock protecting a lock that protects a resource of rank `r` has rank `r + 4`. -/
 example (tl tl' : Val) (γ γ' : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] :
     HasRank (isFairLock tl γ (isFairLock tl' γ' R))
       (Rank.succ (Rank.succ (Rank.succ (Rank.succ r)))) :=
@@ -137,7 +136,6 @@ example (γt γo γc γm : GName) (next curr l : Loc) (v : Val) :
       iprop(l ↦ some v)) (Rank.succ Rank.zero) :=
   inferInstance
 
-/-- A lock protecting a resource of rank `r` has rank `r + 2`. -/
 example (tl : Val) (γ : TicketLockName) (R : IProp GF) {r : GF.I} [HasRank R r] :
     HasRank (isFairLockAlive tl γ R) (Rank.succ (Rank.succ r)) :=
   inferInstance
@@ -167,13 +165,11 @@ section Ranks
 variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLock2.TicketLock2G GF] [FairChoices Idx]
 
-/-- A lock protecting a cell has rank two. -/
 example (tl : Val) (γ : TicketLock2.TicketLockName) (l : Loc) (v : Val) :
     HasRank (TicketLock2.isFairLock (GF := GF) tl γ iprop(l ↦ some v))
       (Rank.succ (Rank.succ Rank.zero)) :=
   inferInstance
 
-/-- The lock token of a lock protecting a resource of rank `r` has rank `r + 1`. -/
 example (tl : Val) (γ : TicketLock2.TicketLockName) (κu : OblId) (R : IProp GF) {r : GF.I}
     [HasRank R r] : HasRank (TicketLock2.lockToken tl γ κu R) (Rank.succ r) :=
   inferInstance

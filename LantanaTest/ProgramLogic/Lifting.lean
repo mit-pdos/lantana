@@ -7,16 +7,15 @@ module
 public import Lantana.ProgramLogic.Lifting
 public import Lantana.Trace.Ranks.TemporalFormulaRules
 
-/-! Tests for the lifting lemmas with the bill presented after the step,
-`lwp_lift_step_nodes_si_late`, and in the shape of Iris-Lean's `wp_lift_step`,
-`lwp_lift_step_nodes_fupd` and `lwp_lift_step_fupd`.
+/-! # Tests of the lifting lemmas with the bill presented after the step
 
-The language is the crash example's (`Lantana/Examples/CrashWorker/Lang.lean`: a worker, a
-killer and a reviver over the boolean state "the worker is alive") with a thread `spawn` that
-forks a finished thread and emits an event. The state interpretation is a ledger that holds the
-bill of every thread of the pool, empty, with the fact that there are no more events than
-threads: each step takes the stepping thread's bill out of it before the step and puts it back
-after, and a fork puts the forked thread's bill in. -/
+`lwp_lift_step_nodes_si_late`, and the shape of Iris-Lean's `wp_lift_step`
+(`lwp_lift_step_nodes_fupd`, `lwp_lift_step_fupd`), over the crash example's language
+(`Lantana/Examples/CrashWorker/Lang.lean`) with a thread that forks a finished thread and emits
+an event. The state interpretation is a ledger that holds the empty bill of every thread of the
+pool: a step takes the stepping thread's bill out before the step and puts it back after, and a
+fork puts the forked thread's bill in.
+See `Lantana/ProgramLogic/Lifting.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -203,9 +202,8 @@ section Steps
 variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit GF]
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset}
 
-/-- A step of the reviver, which may recover the worker, by `lwp_lift_step_nodes_si_late`: its
-bill comes out of the ledger before the step and goes back after; it hands in no node and drops
-the worker's. -/
+/-- A step of the reviver by `lwp_lift_step_nodes_si_late`: its bill comes out of the ledger
+before the step and goes back after; it hands in no node and drops the worker's. -/
 example : ⊢@{IProp GF} lWP Exp.revive @ i; E {{ fun _ => iprop(True) }} := by
   iapply lwp_lift_step_nodes_si_late rfl
   iintro %K %σ₁ %es %tp %_ %hi Hs
@@ -378,9 +376,8 @@ example : ⊢@{IProp GF} lWP Exp.spawn @ i; E {{ fun _ => iprop(True) }} := by
   rw [lwp.liftTerm, forkPost_eq]
   iframe Hd
 
-/-- A step of the reviver in the shape of Iris-Lean's `wp_lift_step`: an invariant is opened with
-`iinv` before the step and closed after it, in the update that returns the state
-interpretation. -/
+/-- A step of the reviver in the shape of Iris-Lean's `wp_lift_step`: an invariant is opened
+before the step and closed in the update that returns the state interpretation. -/
 example (N : Namespace) (P : IProp GF) [Persistent P] {t : GF.I} [HasRank P t]
     (hN : ↑N ⊆ E) :
     inv N P ⊢ lWP Exp.revive @ i; E {{ fun _ => P }} := by
@@ -450,9 +447,9 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit G
   {i : ThreadId}
   {E : CoPset}
 
-/-- A step of the reviver by `lwp_lift_step_nodes_si_late` with an invariant opened before the
-step: after it, at the empty mask, the model update that restores the mask registers `P` as an
-`alwaysI`, and the record goes into the invariant, which is then closed. -/
+/-- A step of the reviver with an invariant opened before it: after the step, at the empty mask,
+the model update that restores the mask registers `P` as an `alwaysI`, and the record goes into
+the invariant. -/
 example (N M : Namespace) (P : IProp GF) {s : GF.I} [HasRank P s]
     (hN : ↑N ⊆ E) :
     inv N iprop(emp ∨ alwaysI (Expr := Exp) (State := St) M P) ⊢

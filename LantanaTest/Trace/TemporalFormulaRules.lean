@@ -6,12 +6,12 @@ module
 
 public import Lantana.Trace
 
-/-! Tests for the rules of the temporal formulas (`Lantana.Trace.TemporalFormulaRules`), over any
-world with the instances of the trace layer and two propositions `A`, `B` of rank zero: the life
-of a flag, an always holding half of an until on `k` or its discharge (allocate `k` and the
-until, split it, allocate the always with one half; open the always, join the halves, discharge
-`k` with `B`, close with the right disjunct), with the ranks of the formulas found by instance
-search; and `iinv` on an always. -/
+/-! # Tests of the rules of the temporal formulas
+
+Over any world with the instances of the trace layer: the life of a flag, an always that holds
+half of an until or its discharge, with the ranks of the formulas found by instance search; and
+`iinv` on an always.
+See `Lantana/Trace/TemporalFormulaRules.lean`. -/
 
 namespace LantanaTest.Trace.TemporalFormulaRules
 
@@ -42,9 +42,8 @@ example (k : OblId) :
       (flagBody (Expr := Expr) (State := State) N' A B k)) (Rank.succ (Rank.succ Rank.zero)) :=
   inferInstance
 
-/-- The life of the flag: `k` and the until are allocated, the always holds one half; then the
-always is opened, the halves are joined, `k` is discharged with `B` and the always is closed
-with the discharge. -/
+/-- The life of the flag: the obligation and the until are allocated and the always holds one
+half; then the always is opened, the halves are joined, and the obligation is discharged. -/
 example (E : CoPset) (p : Parent) (K C : OblIds) (ℓ : Layer) (μ : Measure) (hN : ↑N ⊆ E)
     (hN' : ↑N' ⊆ E \ ↑N) :
     (Par.le p ℓ : IProp GF) ⊢ Par.kids p K -∗ Par.bill p C -∗ A -∗ B -∗

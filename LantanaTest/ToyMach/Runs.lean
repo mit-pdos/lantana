@@ -6,13 +6,13 @@ module
 
 public import Lantana.ToyMach.BytesLive
 
-/-! Tests for the facts of the toy machine's runs and for item 5 on traces: from a live era, a
-step that emits a byte pops it from the queue, and the cut ends the generation; along an assumed
-behavior, the bytes emitted grow while the era is live, a generation ends only by a cut (at
-positions and on leads-to), a queue that was not empty is empty again only once more bytes are
-emitted, and what was sent only grows; a goal strengthened by a property that holds from the
-trigger on; item 5 from an assumed premise, with the premise written out, for the first byte, and
-in the plain form where the power eventually stays on. -/
+/-! # Tests of the facts of the toy machine's runs and of item 5 on traces
+
+From a live era, a step that emits a byte pops it from the queue, and the cut ends the generation;
+along an assumed behavior, the bytes emitted and what was sent grow while the era is live, a
+generation ends only by a cut, and a queue empties again only once more bytes are emitted; item 5
+from an assumed premise, and in the plain form where the power eventually stays on.
+See `docs/toymach.md`, §10. -/
 
 namespace LantanaTest.ToyMach
 

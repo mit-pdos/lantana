@@ -7,8 +7,12 @@ module
 public import Lantana.ProgramLogic.Notation
 public import Lantana.BaseLogic.Ranks.World
 
-/-! Tests of the `lWP` notations with a dummy instance, whose call specifications are numbers
-(`Lwp.noSpec` is `0`) and whose hypotheses are booleans (`Lwp.noHyp` is `false`). -/
+/-! # Tests of the `lWP` notations
+
+At a dummy instance whose call specifications are numbers (`Lwp.noSpec` is `0`) and whose
+hypotheses are booleans (`Lwp.noHyp` is `false`): the notations elaborate, and the delaborator
+shows them.
+See `Lantana/ProgramLogic/Notation.lean`. -/
 
 namespace LantanaTest.ProgramLogic.Notation
 
@@ -77,7 +81,7 @@ example (h : ∀ r g : Bool,
     ⊢@{IProp GF} l{{{ True }}} (5 : Nat) @ 3 l{{{ v, RET v; ⌜v = 5⌝ }}} :=
   h _ _
 
-/-! The delaborator shows the triples. -/
+/-! ## The delaborator shows the triples -/
 
 /-- info: ⊢ l⟨true, false⟩{{{ True }}} 5 @ 3 l{{{ v w, RET v + w; True }}} : Prop -/
 #guard_msgs in

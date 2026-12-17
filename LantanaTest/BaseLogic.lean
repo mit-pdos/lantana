@@ -6,11 +6,13 @@ module
 
 public import LantanaTest.Trace.Cameras
 
-/-! Tests for the idioms of proofs written against Iris-Lean, over Lantana's fancy update at the
-closed world of `LantanaTest.Trace.Cameras`, with the namespaces of such a proof opened and the
-names unqualified: invariants whose body's rank is found by instance search or needs a hint, an
-invariant that stores an invariant, big operators, pure facts read under updates, cancelable
-invariants, and which law names resolve outside `namespace Lantana`. -/
+/-! # Tests of the idioms of Iris-Lean proofs over Lantana's fancy update
+
+At the closed world of `LantanaTest.Trace.Cameras`, with the namespaces of such a proof opened
+and the names unqualified: invariants whose body's rank is found by instance search or needs a
+hint, an invariant that stores an invariant, big operators, pure facts read under updates,
+cancelable invariants, and which law names resolve outside `namespace Lantana`.
+See `Lantana/BaseLogic/`. -/
 
 namespace LantanaTest.BaseLogic
 
@@ -39,8 +41,8 @@ example (γ : GName) (f : Fuel) :
       (Rank.succ Rank.zero) :=
   inferInstance
 
-/-- Allocate the ghost state and an invariant over it, with no rank written; open it with `iinv`
-and read the agreement. -/
+/-- Allocate ghost state and an invariant over it with no rank written; open it with `iinv` and
+read the agreement. -/
 example (f g : Fuel) :
     ⊢@{IProp TestGF} |={⊤}=> ∃ γ, inv N (iOwn γ (toAgree (⟨f⟩ : DiscreteO Fuel))) ∗
       (iOwn γ (toAgree (⟨g⟩ : DiscreteO Fuel)) ={⊤}=∗ ⌜f = g⌝) := by
@@ -75,10 +77,9 @@ example (γ : GName) (f : Fuel) : agreeFuel γ f ={⊤}=∗ inv N (agreeFuel γ 
   iintro H
   iapply inv_alloc N ⊤ _ $$ H
 
-/-- A body that quantifies over all propositions has no rank; quantifying over the propositions
-that fit at a rank given by hand (`IPropAt TestGF r`, the subtype `{P // Fits r P}`) gives it that
-rank. Under `inv`, a numeral rank in the subtype is elaborated before its type is known and the
-rank of the body is not found; `IPropAt` names the world first. -/
+/-- A body that quantifies over all propositions has no rank; over `IPropAt TestGF r` (the
+propositions that fit at `r`) it has the rank `r`. Under `inv`, a numeral rank in the raw subtype
+`{P // Fits r P}` is elaborated before its type is known; `IPropAt` names the world first. -/
 example : True := by
   fail_if_success have : ∃ r, HasRank (iprop(∃ P : IProp TestGF, P)) r := ⟨_, inferInstance⟩
   fail_if_success have := fun N => inv N iprop(∃ P : {P : IProp TestGF // Fits 2 P}, P.1)
@@ -91,8 +92,8 @@ example (Q : IProp TestGF) [HasRank Q 2] :
   iexists ⟨Q, HasRank.fits⟩
   iexact HQ
 
-/-- An invariant that stores an invariant: the outer body has the rank `Rank.succ r` of the
-inner invariant, found by instance search, and is compared with a numeral by `rank_decide`. -/
+/-- An invariant that stores an invariant: instance search finds the rank `Rank.succ r` of the
+inner invariant, and `rank_decide` compares it with a numeral. -/
 example (P : IProp TestGF) [HasRank P 2] : HasRank (inv N (inv N P)) (Rank.succ (Rank.succ 2)) :=
   inferInstance
 
@@ -133,11 +134,9 @@ the resources it used are kept. -/
 
 section PureFacts
 
-/-- A pure fact under a basic update is the fact. -/
 example {φ : Prop} : (|==> ⌜φ⌝) ⊢@{IProp TestGF} ⌜φ⌝ := bupd_pure φ
 
-/-- `fupd_pure_keep`: `R` proves `⌜φ⌝` under an update, and `R` is kept; the fact then is in the
-Lean context. -/
+/-- `fupd_pure_keep`: the fact goes to the Lean context and `R` is kept. -/
 example (R Q : IProp TestGF) {φ : Prop} (hR : R ⊢ |={⊤}=> ⌜φ⌝) (hQ : φ → ⊢ Q) :
     R ⊢ |={⊤}=> R ∗ Q := by
   iintro HR
@@ -150,7 +149,7 @@ example (R Q : IProp TestGF) {φ : Prop} (hR : R ⊢ |={⊤}=> ⌜φ⌝) (hQ : �
   iframe HR
   iapply hQ hφ
 
-/-- `fupd_pure_forall`: a family of hypothetical runs gives the conjunction of their facts. -/
+/-- A family of hypothetical runs gives the conjunction of their facts. -/
 example (R : IProp TestGF) {φ : Nat → Prop} (hR : ∀ n, R ⊢ |={⊤}=> ⌜φ n⌝) :
     R ⊢ |={⊤}=> ⌜∀ n, φ n⌝ ∗ R := by
   iintro HR
@@ -188,7 +187,6 @@ example (P : IProp TestGF) [Persistent P] {r : TestGF.I} [HasRank P r]
   · iexact HP
   · iexact HP'
 
-/-- The token is fractional. -/
 example (γ : GName) (q1 q2 : Qp) :
     (CancelableInvariant.own γ (q1 + q2) : IProp TestGF) ⊣⊢
       CancelableInvariant.own γ q1 ∗ CancelableInvariant.own γ q2 :=
@@ -198,11 +196,9 @@ end CancelableInvariants
 
 /-! ## Names of the laws outside `namespace Lantana`
 
-With `Iris` and `Lantana` both open, a law of the update has two candidates: Lantana's and
-Iris-Lean's (over `BIFUpdate`, which has no instance here). A term
-with its expected type resolves to Lantana's; `iapply` and `imod` find some of the names
-ambiguous, and the qualified name resolves them. Inside `namespace Lantana` (as in
-`LantanaTest.BaseLogic.FUpd`) Lantana's names win. -/
+A law of the update has two candidates, Lantana's and Iris-Lean's (over `BIFUpdate`, with no
+instance here): a term with its expected type resolves to Lantana's; `iapply` and `imod` find
+some names ambiguous, and the qualified name resolves them. -/
 
 section Resolution
 

@@ -8,13 +8,14 @@ public import Lantana.ProgramLogic
 public import Lantana.Trace.Ranks.CrashRegistry
 public import Lantana.Trace.Ranks.AtWorld
 
-/-! Tests for the crash of a crash registry: a group whose goals are guaranteed by a fact `X`,
-crashed by `crash_acc`, `crash` and `crash_nodes` in order; `crash_open` composed with
-`crash_close`, and with `crash_close_si` for a machine whose state interpretation its own closing
-returns, against the tail of `lwp_lift_step_nodes_si_late_owned` over an arbitrary `lWP`, with the
-dead case refuted by the killer's state; the response property of a group whose link and goal
-are state predicates, by `eventually_of_spec` in each group and `leadsTo_of_groups` across the
-groups. -/
+/-! # Tests of the crash of a crash registry
+
+A group whose goals are guaranteed by a fact, crashed by `crash_acc`, `crash` and `crash_nodes` in
+order; `crash_open` with `crash_close`, and with `crash_close_si` for a machine whose state
+interpretation its own closing returns, against the tail of `lwp_lift_step_nodes_si_late_owned`;
+the response property of a group, by `eventually_of_spec` in each group and `leadsTo_of_groups`
+across the groups.
+See `docs/crash-registry.md`, §7. -/
 
 namespace LantanaTest.Trace.CrashRegistry
 
@@ -32,8 +33,7 @@ variable {Expr State Event Val : Type} {GF : WorldSig} [Language Expr State Even
   [StateInterp Expr State Event GF] [Fairness.Assumptions Idx Expr State]
 
 /-- A group whose promises' formulas have rank at most `s`, whose goals are the reading `G` of a
-fact `X` and whose dead state is a fact `D`: tags `Bool`, trivial left sides, layer `0`, the link
-`True`. -/
+fact `X` and whose dead state is a fact `D`, with trivial left sides and the link `True`. -/
 noncomputable def factSpec (N : Namespace) (s : GF.I) (X D : IProp GF) {r : GF.I} [HasRank X r]
     [Persistent D] [HasRank D Rank.zero] (G : TrProp (EventCfg Expr State Event))
     (_hX : ⊢ X ⊨ₜ G) : Spec Expr State Event GF Bool s where
@@ -120,10 +120,8 @@ variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Va
   [CrashRegistryG GF Bool]
 
 /-- A crashing step: before it, the registry is opened and the mask comes down to empty, the dead
-case refuted by the killer's state `K`; the step gives the killer its fact `X`, of rank at most
-the group's `n`, and the dead state; after the step, the tail of
-`lwp_lift_step_nodes_si_late_owned`, where `P` stands for the state interpretation, is the crash,
-the hand-in of the nodes and the continuation. -/
+case refuted by the killer's state; after the step, the tail of
+`lwp_lift_step_nodes_si_late_owned` is the crash, the hand-in of the nodes and the continuation. -/
 example {n : GF.I} (S : Spec Expr State Event GF Bool n) [S.Ranked] (γ : Names)
     (js : List ThreadId) (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n) (E : CoPset)
     (hN : ↑S.N ⊆ E) (hK : K ∗ S.dead ⊢ False) (hX : ∀ t, ⊢ X ⊨ₜ S.goal t) (tc : Nat)
@@ -147,11 +145,9 @@ example {n : GF.I} (S : Spec Expr State Event GF Bool n) [S.Ranked] (γ : Names)
   iintro HX - Hn
   iapply Hk $$ HX Hn
 
-/-- A crashing step whose machine has a closing of its own: before the step, the machine's
-update takes the mask from `E₁` to `E` and keeps its closing, then the registry is opened and the
-mask comes down to empty, the dead case refuted by the killer's state `K`; after the step, the
-whole tail of `lwp_lift_step_nodes_si_late_owned`, where the state interpretation `P` is what the
-machine's closing returns. -/
+/-- A crashing step whose machine has a closing of its own, which it keeps before the registry is
+opened; after the step, the whole tail of `lwp_lift_step_nodes_si_late_owned`, with the state
+interpretation that the machine's closing returns. -/
 example {n : GF.I} (S : Spec Expr State Event GF Bool n) [S.Ranked] (γ : Names)
     (js : List ThreadId) (K X P : IProp GF) {r : GF.I} [HasRank X r] (hr : r ≤ n)
     (E E₁ : CoPset) (hN : ↑S.N ⊆ E) (hE₁ : ↑S.oblN ⊆ E₁) (hK : K ∗ S.dead ⊢ False)

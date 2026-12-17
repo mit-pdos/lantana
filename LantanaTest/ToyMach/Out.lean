@@ -7,12 +7,13 @@ module
 public import Lantana.ToyMach.Rules
 public import Lantana.ToyMach.System.EraRegistry
 
-/-! Tests for the bytes an era has emitted as a monotone list: the half other than the state
-interpretation's splits into quarters for an invariant and a third holder, which agree, join and,
-with the state interpretation's half, take an append together; a snapshot taken after a pop from
-the device's half is a prefix of the device's half after the next pop, and guarantees with the
-era's names that while the era is live its bytes begin with the snapshot, or that the era is
-over; and the guarantee. -/
+/-! # Tests of the bytes an era has emitted
+
+A monotone list: the half other than the state interpretation's splits into quarters that agree,
+join and take an append together with it; a snapshot taken after a pop is a prefix of the device's
+half after the next pop, and guarantees with the era's names that while the era is live its bytes
+begin with the snapshot, or that the era is over.
+See `docs/toymach.md`, §3.1. -/
 
 namespace LantanaTest.ToyMach
 
@@ -30,9 +31,8 @@ variable {γs : EraNames} {g : Nat}
 
 /-! ## Shares -/
 
-/-- The half of the era's bytes other than the state interpretation's, in two quarters for an
-invariant and a third holder: the quarters agree and join, and with the state interpretation's
-half an append updates the three. -/
+/-- The half of the era's bytes other than the state interpretation's, in two quarters: they agree
+and join, and with the state interpretation's half an append updates the three. -/
 example (bs₁ bs₂ bs₃ l : List Nat) :
     outVar γs bs₁ ⊢@{IProp GF} outShare γs (1 : Qp).half.half bs₂ -∗
       outShare γs (1 : Qp).half.half bs₃ ==∗ ⌜bs₁ = bs₂ ∧ bs₂ = bs₃⌝ ∗ outVar γs (bs₁ ++ l) ∗
@@ -60,10 +60,8 @@ example (bs₁ bs₂ l : List Nat) :
 
 /-! ## A snapshot after a pop -/
 
-/-- Two pops, the first of the byte `b`: a snapshot of the era's bytes taken after the first from
-the device's half is a prefix of the device's half after the second; with the era's names, it
-guarantees that while the era is live its bytes begin with the snapshot, or that the era is
-over. -/
+/-- Two pops, the first of the byte `b`: a snapshot taken after the first from the device's half
+is a prefix of the device's half after the second, and guarantees the era's bytes. -/
 example {b : Nat} {q bs : List Nat} {es : List Event} :
     eraName g γs ⊢@{IProp GF} queueVar γs (b :: q) -∗ outVar γs bs -∗ eventsVar es -∗
       (∀ (s : GF.I) (R : IPropAt GF s), (R.1 ⊨ₜ TrProp.stateEvents fun σ es _ =>

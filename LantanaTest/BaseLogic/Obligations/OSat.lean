@@ -6,8 +6,11 @@ module
 
 public import LantanaTest.Trace.Cameras
 
-/-! Tests for the ghost state of obligations at the closed world of `LantanaTest.Trace.Cameras`: the
-allocation of `osat`, and the life of one obligation. -/
+/-! # Tests of the ghost state of obligations
+
+At the closed world of `LantanaTest.Trace.Cameras`: the allocation of `osat`, the life of one
+obligation, and fuel in the proof mode.
+See `Lantana/BaseLogic/Obligations/OSat.lean`. -/
 
 namespace LantanaTest.BaseLogic.Obligations.OSat
 
@@ -17,12 +20,11 @@ open Ordinals Ordinal Lantana Lantana.Model
 /-- The closed world. -/
 noncomputable abbrev TestGF : WorldSig := Trace.Cameras.modelSig Empty Empty Empty Empty
 
-/-! Allocation. -/
+/-! ## Allocation -/
 
 example : ⊢@{IProp TestGF} |==> ∃ _ : OSatGS TestGF, osat ∅ :=
   osat_alloc
 
-/-- Allocate the ghost state and one assigned obligation at id `0`. -/
 example : ⊢@{IProp TestGF} |==> ∃ _ : OSatGS TestGF,
     osat (insert ∅ 0 (.assigned (1 : Ordinal.{1}) 0)) ∗ OSat.assigned 0 1 ∗
       OSat.fuel 0 (1 : Ordinal.{1}) := by

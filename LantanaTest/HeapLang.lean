@@ -15,7 +15,4 @@ public import LantanaTest.HeapLang.Examples.TicketLock
 public import LantanaTest.HeapLang.Examples.Queue
 public import LantanaTest.HeapLang.Examples.Flag
 
-/-! The tests of HeapLang: its instances (`Instances`), its program logic (`Laws`, `Loops`, and
-at a call specification `SpecRules`), its declared fairness assumptions (`Fairness`), and its
-examples (`Examples`, with the ticket locks, the queues, a client against the specification of
-`Flag.set` and a client of the task queue under `Examples/`). -/
+/-! # The tests of HeapLang: its instances, program logic, fairness assumptions and examples -/

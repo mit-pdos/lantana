@@ -6,14 +6,14 @@ module
 
 public import Lantana.ToyMach.System.EraCut
 
-/-! Tests for the crash registry of an era: the guarantees of the era's group, of its link, of
-its dead state and, by an era that is over, of the goal of each promise; a secondary at `halt`
-whose record guarantees the goal of its promise and keeps the link without it; the primary's
-half of the stores after its store, whose snapshot guarantees the goal of the flag's promise; the
-power-on on the registry with the events in an invariant and the forked threads' weakest
-preconditions assumed; a hart that holds its promise opens the registry, reads its promise's tag
-and layer, and closes it; the power thread's loop of power-on and cut on the eras' registries,
-with the events in the global invariant on them, apart from the registries' namespace. -/
+/-! # Tests of the crash registry of an era
+
+The guarantees of the era's group, of its link, of its dead state and, by an era that is over, of
+the goal of each promise; the records of a halted secondary and of the primary's store; the
+power-on on the registry; a hart that reads its promise from the registry; and the power thread's
+loop of power-on and cut on the eras' registries, with the events in the global invariant on them,
+apart from the registries' namespace.
+See `docs/toymach.md`, §7. -/
 
 namespace LantanaTest.ToyMach
 
@@ -89,9 +89,8 @@ example (γs : EraNames) :
 
 theorem eraEventsN_subset : (↑eraEventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
 
-/-- The power-on on the registry with the events in an invariant: after the step, the caller
-hands the forked threads their weakest preconditions at their thread ids and with their bills,
-from assumed ones that take the era's names, the registry and the threads' promises. -/
+/-- The power-on on the registry with the events in an invariant: after the step, the caller hands
+the forked threads their weakest preconditions from assumed ones. -/
 example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
     inv eraEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
       (∀ γs γr k₁, eraName g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
@@ -132,9 +131,8 @@ example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
 
 /-! ## A hart's promise -/
 
-/-- A hart that holds its promise opens the era's registry, reads its
-promise's tag from its record and the promise's layer from the registry, and closes the
-registry; or finds the era over. -/
+/-- A hart that holds its promise opens the era's registry, reads its promise's tag and layer, and
+closes the registry; or finds the era over. -/
 example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
     (μ : Measure) (E : CoPset) (hN : ↑(eraRegN.@g) ⊆ E) :
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} eraPromise γr g j k t μ -∗
@@ -167,10 +165,9 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
 
 /-! ## The power thread's loop -/
 
-/-- The power thread's loop on the eras' registries, by coinduction: the power-on, then the
-cut, with the events in the global invariant on them, whose namespace is apart from the
-registries'; the forked threads' weakest preconditions are assumed, from the era's names,
-the registry and the threads' promises. -/
+/-- The power thread's loop on the eras' registries, by coinduction: the power-on, then the cut,
+with the events in the global invariant on them, whose namespace is apart from the registries';
+the forked threads' weakest preconditions are assumed. -/
 example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
     inv eventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF}
       □ (∀ g γs γr k₁, eraName g γs -∗ eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗

@@ -6,9 +6,12 @@ module
 
 public import Lantana.ToyMach
 
-/-! Tests for the toy machine's language: concrete steps of each kind of thread, the harts'
-code as it unfolds, the shape of the pool and the crashed threads before and after a cut, and the
-moves of the declared assumptions at a load, a store and the device's loop head. -/
+/-! # Tests of the toy machine's language
+
+Concrete steps of each kind of thread, the harts' code as it unfolds, the shape of the pool and
+the crashed threads before and after a cut, and the moves of the declared assumptions at a load, a
+store and the device's loop head.
+See `docs/toymach.md`, §1. -/
 
 namespace LantanaTest.ToyMach
 

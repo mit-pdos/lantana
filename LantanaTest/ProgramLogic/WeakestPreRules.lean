@@ -9,13 +9,14 @@ public import Lantana.Trace.Ranks.TemporalFormulaRules
 public import Lantana.Trace.Ranks.Adequacy
 public import Lantana.Trace.Ranks.AtWorld
 
-/-! Tests for the custody of the state interpretation (`lwp_stateInterp_mupd`,
-`lwp_stateInterp_mupd_mask`, `mupd_of_stateInterp`) with the base forms of the forest operations
-(`Obl.new_mupdBase`), over a language of workers whose state interpretation is a ledger of the
-threads' bills: a thread creates an obligation between two steps, or before a call of a call
-specification (`create_call`, at `lWP[J]`), another creates one with a
-`finallyI` while an invariant is open, and safety follows from the ledger
-(`lwp_adequacy_safety_si_late`).  See `docs/program-logic.md`, §3. -/
+/-! # Tests of the custody of the state interpretation
+
+`lwp_stateInterp_mupd`, `lwp_stateInterp_mupd_mask` and `mupd_of_stateInterp`, with the base
+forms of the forest operations (`Obl.new_mupdBase`), over a language of workers whose state
+interpretation is a ledger of the threads' bills: a thread creates an obligation between two
+steps or before a call of a call specification, another creates one with a `finallyI` while an
+invariant is open, and safety follows from the ledger.
+See `docs/program-logic.md`, §3. -/
 
 @[expose] public noncomputable section
 
@@ -137,8 +138,7 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Empty GF] [TemporalGS Exp St Unit G
   [TemporalInterp Exp St Unit GF] {i : ThreadId} {E : CoPset} {Φ : Unit → IProp GF}
 
 /-- A thread running `work m` creates an obligation below itself by `lwp_stateInterp_mupd`: its
-bill comes out of the ledger, `Obl.new_mupdBase` adds the new obligation with the fuel that the
-program needs, and the bill goes back. -/
+bill comes out of the ledger, `Obl.new_mupdBase` adds the obligation, and the bill goes back. -/
 theorem create (m : Nat) (K : OblIds) (ℓ : Layer) :
     thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
         Wit.layer k ℓ -∗ lWP (Exp.work m) @ i; E {{ Φ }}) -∗
@@ -163,9 +163,8 @@ theorem create (m : Nat) (K : OblIds) (ℓ : Layer) :
     iapply Obl.fuels_insert B k ℓ $$ Hf HF
   · iapply Hcont $$ %k %hk Hk Hkk Ha Hw
 
-/-- Custody at a call specification: a thread whose program runs against the call specification
-`J` creates the obligation in the same way (`lwp_stateInterp_mupd` at `lWP[J]`), and then calls
-`J` (`lwp_call`), whose continuation is client code against `J`. -/
+/-- Custody at a call specification: the thread creates the obligation in the same way
+(`lwp_stateInterp_mupd` at `lWP[J]`), then calls `J`, whose continuation is client code. -/
 theorem create_call {J : lwp.CallSpec Exp Unit GF} (m : Nat) (K : OblIds) (ℓ : Layer) :
     thKids i K ⊢ (∀ k, ⌜k ∉ K⌝ -∗ thKids i (K.insert k) -∗ oblKids k ∅ -∗ Obl.assigned k 1 -∗
         Wit.layer k ℓ -∗ J.call (lwp.client Stuckness.NotStuck J) (i, E, Exp.work m, Φ)) -∗
@@ -191,9 +190,8 @@ theorem create_call {J : lwp.CallSpec Exp Unit GF} (m : Nat) (K : OblIds) (ℓ :
   · iapply lwp_call
     iapply Hcont $$ %k %hk Hk Hkk Ha Hw
 
-/-- A step of `work (m + 1)` by `lwp_lift_step_nodes_si_late`: the bill and the fuel of one step of
-each of its obligations come out of the ledger, the fuel pays the step, and the bill goes back
-with the fuel that `work m` needs. -/
+/-- A step by `lwp_lift_step_nodes_si_late`: the bill and the fuel of one step of each of its
+obligations come out of the ledger, and the bill goes back with the fuel that `work m` needs. -/
 theorem step (m : Nat) :
     lWP (Exp.work m) @ i; E {{ Φ }} ⊢ lWP (Exp.work (m + 1)) @ i; E {{ Φ }} := by
   iintro Hwp
@@ -251,9 +249,7 @@ theorem step (m : Nat) :
   · iapply BigSepL.bigSepL_nil.mpr
     iempintro
 
-/-- The last step, from `work 0` to the value, by `lwp_lift_step_nodes_si_late`: the bill and the
-fuel of one step of each of its obligations come out of the ledger, the fuel pays the step, and
-the bill goes back with no fuel. -/
+/-- The last step, to the value, as in `step`; the bill goes back with no fuel. -/
 theorem finish : Φ () ⊢ lWP (Exp.work 0) @ i; E {{ Φ }} := by
   iintro HΦ
   iapply lwp_lift_step_nodes_si_late rfl
@@ -417,9 +413,9 @@ end Finally
 section Adequacy
 variable {GF : WorldSig} [InvGS GF] [TemporalGpreS Empty Exp St Unit GF]
 
-/-- From the pool `[work 1]`, no thread is ever stuck, by `lwp_adequacy_safety_si_late`: the
-ledger at the start is made of the bill that adequacy hands out, which the forms that ask for the
-state interpretation first cannot have. -/
+/-- No thread of the pool `[work 1]` is ever stuck, by `lwp_adequacy_safety_si_late`: the ledger
+at the start is the bill that adequacy hands out, which the forms that ask for the state
+interpretation first cannot have. -/
 example (τ : Trace (EventCfg Exp St Unit)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hpos : τ.pos = 0) (hinit : (τ.seq 0).cfg = ([.work 1], ())) :
     safetyIris (Val := Unit) 0 (fun _ _ => True) τ := by

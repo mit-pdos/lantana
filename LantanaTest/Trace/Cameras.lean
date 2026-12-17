@@ -11,10 +11,11 @@ public import Lantana.Trace.Cameras
 /-! # The closed world of the tests
 
 `modelSig Idx Expr State Event` is the closed world (`WorldSig.closed`) of the cameras of the
-temporal layer of the language `Expr State Event` (`temporalG`, `Lantana/Trace/Cameras.lean`)
-and of `modelG`, the lock levels and the tokens of cancelable invariants, with every `ElemG` and
-the ghost-state classes of the model and of the registry. The tests that need a concrete world
-import this file. -/
+temporal layer (`temporalG`) and of `modelG`, the lock levels and the tokens of cancelable
+invariants, with every `ElemG` and the ghost-state classes of the model and of the registry. The
+tests that need a concrete world import this file; it also tests allocation, ownership and ranks
+at that world.
+See `Lantana/Trace/Cameras.lean`. -/
 
 @[expose] public noncomputable section
 
@@ -132,8 +133,7 @@ example (γ : GName) (l : List MEvent) : Persistent (γ ↪◯ML l : IProp W) :=
 
 /-! ## Ranks at the closed world
 
-The ranks are those of every closed world (`WorldSig.closed`): the ordinals, with numerals
-compared by `rank_decide`. -/
+The ordinals, as at every closed world, with numerals compared by `rank_decide`. -/
 
 example : (Rank.succ 2 : (modelSig Empty Empty Empty Empty).I) < 4 ∧
     ¬(5 : (modelSig Empty Empty Empty Empty).I) ≤ 4 := by

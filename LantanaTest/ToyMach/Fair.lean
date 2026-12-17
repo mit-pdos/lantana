@@ -6,11 +6,13 @@ module
 
 public import Lantana.ToyMach.System.Wait
 
-/-! Tests for the rules at exact counts and the wait on a fairness witness: the counts after a
-load; a load with a witness of the oldest store, which is always granted; the primary's store,
-which retries at the same counts while blocked, by coinduction; the device's loop head with a
-witness of its arm, which reaches the pop arm by induction on the witness's budget; the
-secondary's program from the fork, at the counts zero, with the stores frozen at `[0, 1]`. -/
+/-! # Tests of the rules at exact counts and the wait on a fairness witness
+
+The counts after a load; a load with a witness of the oldest store, which is always granted; the
+primary's store, which retries at the same counts while blocked, by coinduction; the device's
+loop head, which reaches the pop arm by induction on a witness's budget; the secondary's program
+from the fork.
+See `docs/toymach.md`, §5. -/
 
 namespace LantanaTest.ToyMach
 
@@ -100,8 +102,7 @@ example {kw : FairWitId} {e : Nat} (α : Fuel) :
       iapply IH α₀ hlt c he $$ Hd Hw Hfu
 
 /-- The secondary's program from the fork, at the counts zero, with the stores of its era frozen
-at `[0, 1]` and the reservation in the era's formula: it jumps into its loop and waits for the
-flag on a witness allocated at its count. -/
+at `[0, 1]`: it jumps into its loop and waits for the flag on a witness allocated at its count. -/
 example (N : Namespace) :
     inv N (storesHalf γs [0, 1]) ⊢@{IProp GF} resvAlways g γs -∗
       wpHartAt γs g .secondary i (fun _ => 0) ∅ secondaryProg := by

@@ -7,11 +7,13 @@ module
 public import Lantana
 public import LantanaTest.ProgramLogic.Coind
 
-/-! Tests for HeapLang's laws and step tactics at coinduction hypotheses: on a plain goal every
-step tactic and law leaves plain judgments (`guard_lwp_plain`), at `lWP⟨r, g⟩` a step leaves
-`lWP⟨g, g⟩` (`guard_lwp_hyps`); loops by the tactic `lwp_coind`, and by the lemma as their
-specification: the loop of a thread that regenerates its fuel by an assumed rule (the loop of the
-example `NonstrictMove`), and a reader that spins on an invariant with an empty bill. -/
+/-! # Tests of HeapLang's laws and step tactics at coinduction hypotheses
+
+On a plain goal every step tactic and law leaves plain judgments (`guard_lwp_plain`); at
+`lWP⟨r, g⟩` a step leaves `lWP⟨g, g⟩` (`guard_lwp_hyps`). Two loops, by the tactic `lwp_coind`
+and by the lemma: a thread that regenerates its fuel by an assumed rule (the loop of the example
+`NonstrictMove`), and a reader that spins on an invariant with an empty bill.
+See `docs/program-logic.md`, §5. -/
 
 namespace LantanaTest.HeapLang.Loops
 
@@ -166,7 +168,7 @@ class OblMoveNonstrict (GF : WorldSig) {Idx : Type} [InvGS GF] [ModelGS Idx GF]
     (Wit.layer q ℓq : IProp GF) ⊢ Par.kids p₁ K₁ -∗ oblKids q K₂ -∗ Obl.fuel k ℓ 1 -∗
       |={E}=>m ⌜k ∉ K₂⌝ ∗ Par.kids p₁ (K₁.erase k) ∗ oblKids q (K₂.insert k)
 
-/-- `rec loop _ := loop ()`. -/
+/-- A loop that calls itself forever. -/
 def loop : Val := hl_val(rec loop _ := loop #())
 
 /-- The loop of `NonstrictMove`: each iteration moves the thread's obligation below a fresh one,
@@ -235,7 +237,7 @@ theorem loop_spec_by_lemma [OblMoveNonstrict GF] (i : ThreadId) (r : OblId) (C :
     iframe
   · iframe
 
-/-- `rec spin x := if !x = #0 then spin x else #()`. -/
+/-- A reader that spins while the location holds `0`. -/
 def spin : Val := hl_val(rec spin x := if !x = #0 then spin x else #())
 
 /-- A reader that spins forever on a location that an invariant keeps at `0`; its bill is

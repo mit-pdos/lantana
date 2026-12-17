@@ -6,9 +6,12 @@ module
 
 public import LantanaTest.Trace.Cameras
 
-/-! Tests for the obligation forest at the closed world of `LantanaTest.Trace.Cameras`: the
-allocation of `osat` and `oforest`, and the life of a thread with one obligation below it:
-allocation, a step of the thread, discharge, termination. -/
+/-! # Tests of the obligation forest
+
+At the closed world of `LantanaTest.Trace.Cameras`: the allocation of `osat` and `oforest`, and
+the life of a thread with one obligation below it: allocation, a step of the thread, discharge,
+termination.
+See `Lantana/BaseLogic/Obligations/OForest.lean`. -/
 
 namespace LantanaTest.BaseLogic.Obligations.OForest
 
@@ -18,7 +21,7 @@ open Ordinals Ordinal Lantana Lantana.Model
 /-- The closed world. -/
 noncomputable abbrev TestGF : WorldSig := Trace.Cameras.modelSig Empty Empty Empty Empty
 
-/-! Allocation. -/
+/-! ## Allocation -/
 
 example (crashed : ThreadId → Prop) : ⊢@{IProp TestGF} |==> ∃ _ : OSatGS TestGF,
     ∃ _ : OForestGS TestGF, osat ∅ ∗ oforest ∅ 0 crashed := by
@@ -62,9 +65,8 @@ example (Ω : Obligations) (tc : Nat) (hcr : ¬crashed tc) :
   imodintro
   iframe
 
-/-- The life of a thread, not crashed, with one obligation: allocation of the thread and of the
-obligation (fuel `1`), a step of the thread (the obligation burns its unit), discharge,
-termination. -/
+/-- The life of a thread with one obligation (fuel `1`): allocation, a step of the thread (the
+obligation burns its unit), discharge, termination. -/
 example (Ω : Obligations) (tc : Nat) (hcr : ¬crashed tc) :
     osat Ω ∗ oforest Ω tc crashed ⊢@{IProp TestGF} |==> ∃ Ω', osat Ω' ∗
       oforest Ω' (tc + 1) crashed ∗

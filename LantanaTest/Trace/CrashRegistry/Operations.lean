@@ -6,12 +6,13 @@ module
 
 import all LantanaTest.Trace.CrashRegistry.Basic
 
-/-! Tests for the members' operations of the crash registry: a promise made below a member thread
-with `Obl.new` between the two halves of the creation, and a second one nested below it; a
-promise with the left formula `True`; the discharges, also with the closing as one model update,
-and the read; a move from a thread to a promise with `Obl.move` between the halves; a member
-added, and a member that ends and terminates; a registered registry opened, a promise made in it
-and the registry closed with the link. -/
+/-! # Tests of the members' operations of the crash registry
+
+A promise made below a member thread with `Obl.new` between the two halves of the creation, and a
+nested one; a promise with the left formula `True`; the discharges and the read; a move from a
+thread to a promise with `Obl.move` between the halves; a member added, and a member that ends
+and terminates; a promise made in a registered registry.
+See `docs/crash-registry.md`, §6. -/
 
 namespace LantanaTest.Trace.CrashRegistry
 
@@ -31,12 +32,10 @@ fixed. -/
 local notation "smallS " N:max s:max =>
   smallSpec (Expr := Expr) (State := State) (Event := Event) (GF := GF) (Idx := Idx) N s
 
-/-- Every formula guarantees the left reading of the small group's promises. -/
 theorem guar_smallSpec_left (N : Namespace) (s : GF.I) (b : Bool) (P : IProp GF) {r : GF.I}
     [HasRank P r] : ⊢ P ⊨ₜ (smallS N s).left b :=
   guarAt_true
 
-/-- Every formula guarantees the goal reading of the small group's promises. -/
 theorem guar_smallSpec_goal (N : Namespace) (s : GF.I) (b : Bool) (Q : IProp GF) {r : GF.I}
     [HasRank Q r] : ⊢ Q ⊨ₜ (smallS N s).goal b :=
   guarAt_true
@@ -44,8 +43,7 @@ theorem guar_smallSpec_goal (N : Namespace) (s : GF.I) (b : Bool) (Q : IProp GF)
 variable [CrashRegistryG GF Bool]
 
 /-- A promise made below a member thread with `Obl.new` between the two halves of the creation,
-the thread's bill gaining it, and a second promise nested below the first by the first's
-children's record; the four formulas have rank `r`, at most the group's `s`. -/
+and a second one nested below it; the four formulas have rank `r`, at most the group's `s`. -/
 example (N : Namespace) (s : GF.I) (γ : Names) (tags : OblMap Bool) (j : ThreadId)
     (K B : OblIds) (P₁ Q₁ P₂ Q₂ : IProp GF) {r : GF.I} [HasRank P₁ r] [HasRank Q₁ r]
     [HasRank P₂ r] [HasRank Q₂ r] (hr : r ≤ s) (E : CoPset) :
@@ -218,9 +216,8 @@ example (N : Namespace) (s : GF.I) (γ : Names) (tags : OblMap Bool) (js : List 
   imodintro
   iframe Ho Hm Hd
 
-/-- A registered registry opened, a promise made in it below a member thread with `Obl.new`
-between the halves, and the registry closed with the link at the new tags; or the group found
-crashed. -/
+/-- A registered registry opened, a promise made in it below a member thread, and the registry
+closed with the link at the new tags; or the group found crashed. -/
 example (N : Namespace) (s : GF.I) (E : CoPset) (hN : ↑N ⊆ E) (γ : Names) (j : ThreadId)
     (K B : OblIds) (P Q : IProp GF) {r r' : GF.I} [HasRank P r] [HasRank Q r'] (hr : r ≤ s)
     (hr' : r' ≤ s) :

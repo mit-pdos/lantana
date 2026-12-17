@@ -6,8 +6,11 @@ module
 
 public import Lantana.ProgramLogic
 
-/-! Tests for the liveness weakest precondition `lWP`: the proof-mode instances, the
-structural rules and the pure-step lifting lemmas, over an arbitrary language. -/
+/-! # Tests of the liveness weakest precondition
+
+The proof-mode instances of `lWP`, its structural rules and the pure-step lifting lemmas, over an
+arbitrary language.
+See `Lantana/ProgramLogic/WeakestPre.lean`. -/
 
 namespace LantanaTest.ProgramLogic.WeakestPre
 
@@ -25,7 +28,7 @@ variable {Idx : Type} [InvGS GF] [ModelGS Idx GF] [LantanaGS Expr State Event Va
 variable {s : Stuckness} {i : ThreadId} {E E₂ : CoPset} {e : Expr} {Φ : Val → IProp GF}
   {P Q : IProp GF}
 
-/-! Updates in front of `lWP` at the same mask. -/
+/-! ## Updates in front of `lWP` at the same mask -/
 
 example : (|={E}=> P) ∗ (P -∗ lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E {{ Φ }} := by
   iintro ⟨HP, H⟩
@@ -42,7 +45,7 @@ example : (|={E}=>m P) ∗ (P -∗ lWP e @ s; i; E {{ Φ }}) ⊢ lWP e @ s; i; E
   imod HP
   iapply H $$ HP
 
-/-! Mask-changing updates in front of an atomic expression. -/
+/-! ## Mask-changing updates in front of an atomic expression -/
 
 example [Language.Atomic ↑s e] :
     (|={E,E₂}=> P) ∗ (P -∗ lWP e @ s; i; E₂ {{ v, |={E₂,E}=> Φ v }}) ⊢
@@ -58,7 +61,7 @@ example [Language.Atomic ↑s e] :
   imod HP
   iapply H $$ HP
 
-/-! Opening an invariant around an atomic expression. -/
+/-! ## Opening an invariant around an atomic expression -/
 
 example (N : Namespace) [Language.Atomic ↑s e] (hN : ↑N ⊆ E) {t : GF.I}
     [HasRank P t] :
@@ -68,7 +71,7 @@ example (N : Namespace) [Language.Atomic ↑s e] (hN : ↑N ⊆ E) {t : GF.I}
   iinv Hinv with HP
   iapply H $$ HP
 
-/-! Framing, wands, values. -/
+/-! ## Framing, wands, values -/
 
 example : P ∗ lWP e @ s; i; E {{ _v, Q }} ⊢ lWP e @ s; i; E {{ _v, P ∗ Q }} := by
   iintro ⟨HP, H⟩
@@ -81,7 +84,7 @@ example (v : Val) : Φ v ⊢ lWP (v : Expr) @ s; i; E {{ Φ }} := lwp_value'
 
 example (h : E ⊆ E₂) : lWP e @ s; i; E {{ Φ }} ⊢ lWP e @ s; i; E₂ {{ Φ }} := lwp_mask_mono h
 
-/-! Bind: a context around an expression. -/
+/-! ## Bind: a context around an expression -/
 
 example (K₁ K₂ : Ectx) [Language.Context (fill (Expr := Expr) K₁)]
     [Language.Context (fill (Expr := Expr) K₂)] :
@@ -94,12 +97,12 @@ example (K₁ K₂ : Ectx) [Language.Context (fill (Expr := Expr) K₁)]
   isimp only [← EvContext.fill_comp]
   iexact H
 
-/-! The empty context. -/
+/-! ## The empty context -/
 
 example : lWP e @ s; i; E {{ Φ }} ⊢ lWP (fill (EvContextOps.empty : Ectx) e) @ s; i; E {{ Φ }} := by
   rw [EvContext.fill_empty]
 
-/-! Two pure steps paid at once, each keeping the crashed threads and granting nothing. -/
+/-! ## Two pure steps paid at once, each keeping the crashed threads and granting nothing -/
 
 example [Inhabited State] (ς : ThreadId → Expr → IProp GF) [PureExecSI ς i] {e₁ e₂ : Expr}
     [Language.PureExec True 2 e₁ e₂] (G R : OblIds)

@@ -6,11 +6,12 @@ module
 
 public import Lantana.ToyMach.System.Liveness
 
-/-! Tests for items 4 and 5 and the toy's theorem: the logic's sides of items 4 and 5 read at a
-position from an assumed global reading; the theorem under strong fairness, read item by item at
-positions, with items 4 and 5 at a position where the power is on; item 4 in the plain form
-where the power eventually stays on; the corollary, read at a position from which both items
-hold in the plain form. -/
+/-! # Tests of the liveness items and the toy's theorem
+
+The logic's sides of items 4 and 5, read at a position from an assumed global reading; the
+theorem under strong fairness, read item by item at a position where the power is on; item 4 in
+the plain form where the power eventually stays on; and the corollary.
+See `docs/toymach.md`, §10. -/
 
 @[expose] public noncomputable section
 
@@ -29,8 +30,7 @@ example (τ : Trace (EventCfg Expr State Event)) (h : (□ₜ toySpec) τ) (g : 
   exact ⟨m, hm, h'⟩
 
 /-- From the global formula's reading, always: where era `g` is live with `e` bytes emitted and a
-non-empty queue, later it is live and has emitted more than `e` bytes or its queue is empty, or
-generation `g` is over. -/
+non-empty queue, later it has emitted more or its queue is empty, or generation `g` is over. -/
 example (τ : Trace (EventCfg Expr State Event)) (h : (□ₜ toySpec) τ) (g : Nat)
     (hl : τ.now.cfg.2.Live g) (hq : τ.now.cfg.2.m.queue ≠ []) :
     ∃ m, τ.pos ≤ m ∧ (((τ.seq m).cfg.2.Live g ∧
@@ -51,10 +51,9 @@ variable (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair 
 
 include hbeh hfair hv hp ha hpos hinit
 
-/-- Under strong fairness of the three families, at a position where the power is on in
-generation `g`: the primary does not hold the reservation; at that position or later the
-secondary of `g` is at `halt` or the power is off; and if a byte is in the queue, at that
-position or later one more byte has been emitted or the power is off. -/
+/-- Under strong fairness, at a position where the power is on in generation `g`: the primary does
+not hold the reservation; later the secondary of `g` is at `halt` or the power is off; and a byte
+in the queue is followed by one more emitted, or the power is off. -/
 example (g n : Nat) (hl : (τ.seq n).cfg.2.Live g) :
     (τ.seq n).cfg.2.m.resv ≠ some .primary ∧
       (∃ m, n ≤ m ∧ ((τ.seq m).cfg.1[3 * g + 2]? = some (.hart g .secondary .halt) ∨
@@ -71,9 +70,8 @@ example (g n : Nat) (hl : (τ.seq n).cfg.2.Live g) :
     ⟨hl, Nat.lt_add_of_pos_right (List.length_pos_iff.mpr hq)⟩
   exact ⟨m', hm', h''⟩
 
-/-- Under strong fairness of the three families, where the power eventually stays on: from some
-position on, whenever the power is on in generation `g`, eventually the secondary of `g` has
-halted; for every `g`. -/
+/-- Under strong fairness, where the power eventually stays on: from some position on, whenever
+the power is on in generation `g`, the secondary of `g` eventually halts. -/
 example (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
     (◇ₜ (∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ
       TrProp.state fun _ tp => SecHalted g tp)) τ :=
@@ -82,9 +80,8 @@ example (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ)
 
 end Theorem
 
-/-- The corollary, where the power eventually stays on: there is a position from which, wherever
-era `g` is live, the secondary of `g` halts later, and wherever it is live with a byte in its
-queue, one more byte is emitted later. -/
+/-- The corollary, where the power eventually stays on: from some position, wherever era `g` is
+live its secondary halts later, and a byte in its queue is emitted later. -/
 example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ) (hfair : fairScheduling τ)
     (hhold : Fairness.Assumptions.hold (Idx := Idx) (τ.map EventCfg.cfg)) (hpos : τ.pos = 0)
     (hinit : (τ.seq 0).cfg = (initPool, initState))

@@ -7,9 +7,11 @@ module
 public import Lantana.ToyMach.System.World
 public import Lantana.Trace.Ranks.GuaranteeRules
 
-/-! Tests for the toy's trace properties and closed world: the parsing of concrete events into
-eras, the instances of the world, and the form of `toy_adequacy` at the trivial
-specification. -/
+/-! # Tests of the toy's trace properties and closed world
+
+The parsing of concrete events into eras, the instances of the world, and the form of
+`toy_adequacy` at the trivial specification.
+See `docs/toymach.md`, §4. -/
 
 @[expose] public noncomputable section
 

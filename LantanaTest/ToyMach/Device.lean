@@ -6,13 +6,13 @@ module
 
 public import Lantana.ToyMach.System.Device
 
-/-! Tests for the device's standing promise: the reading of the device's part of the link; a
-snapshot taken after a pop that emits, which guarantees the goal of the promise made at the count
-before; half of the queue at the empty queue, which guarantees the goal of any promise of the
-device; the power-on on the registry with the events in an invariant, after which the invariant
-on what was sent is allocated from the queue and the quarter of the bytes emitted that the
-power-on hands out, and the device's weakest precondition is given at its thread id, the counts
-zero and its promise in its bill, by `dev_spec_era`. -/
+/-! # Tests of the device's standing promise
+
+The reading of the device's part of the link; a snapshot taken after a pop that emits guarantees
+the goal of the promise made at the count before; half of the queue at the empty queue guarantees
+the goal of every promise of the device; and the power-on, after which the device runs by
+`dev_spec_era`.
+See `docs/toymach.md`, §9. -/
 
 namespace LantanaTest.ToyMach
 
@@ -69,11 +69,9 @@ example (γs : EraNames) (m : Nat) :
 
 /-! ## The device from the power-on -/
 
-/-- The power-on on the registry, with the device's reserve `deviceReserve`, the events in an
-invariant and the global formula assumed, and the harts' and the power thread's weakest
-preconditions assumed: after the step, the invariant on what was sent is allocated from the queue
-at the reset machine and the quarter of the bytes emitted that the power-on hands out, and the
-device runs at its thread id from the counts zero with its promise in its bill. -/
+/-- The power-on with the device's reserve, the global formula and the other threads' weakest
+preconditions assumed: the invariant on what was sent is allocated from the queue at the reset
+machine, and the device runs from the counts zero with its promise in its bill. -/
 example (i : ThreadId) (μ₁ μ₂ : Measure) :
     inv devEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} toyAlways -∗ powerVar g false -∗
       (∀ γs γr k₁, eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
