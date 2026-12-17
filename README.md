@@ -51,16 +51,17 @@ fails (`threads` sets `LEAN_NUM_THREADS`, by default 8):
    `Quot.sound`; it prints the axioms of the main theorems;
 8. the main theorems: the list `mainTheorems` of `scripts/Axioms.lean` is that of "Main
    theorems";
-9. `scripts/naming/lint.sh`: the naming conventions of `docs/naming.md`.
+9. `scripts/naming/lint.sh`: the naming conventions of `docs/naming.md`;
+10. `scripts/check-guide.py`: the file map `docs/review-guide.md` lists every Lean file of
+    `Lantana/` and `LantanaTest/` once, with its length;
+11. `scripts/check-citations.py`: the paths, Lean names and sections that `README.md`, the
+    documents of `docs/` and the comments cite exist; `scripts/citations-allow.txt` lists the
+    words it does not read as names, and `--comments` checks the names in the comments too.
 
 The other tools under `scripts/`:
 
-- `scripts/check-citations.py`: the paths, Lean names and sections that `README.md`, the
-  documents of `docs/` and the comments cite exist; `scripts/citations-allow.txt` lists the
-  words it does not read as names. It is not a step of `scripts/check-all.sh`.
-- `scripts/gen-guide.py` writes the file map `docs/review-guide.md`; `scripts/check-guide.py`
-  checks that the map lists every Lean file of `Lantana/` and `LantanaTest/` once, with its
-  length.
+- `scripts/gen-guide.py` writes the file map `docs/review-guide.md`, keeping the text written by
+  hand between its markers.
 - `scripts/profile.py`: the elaboration time of each module of the library and of the package,
   with the totals per layer, the critical path and the slowest declarations.
 - `scripts/naming/`: the naming lint (`lint.sh`, `lint.py`, `Dump.lean`) and the tools for

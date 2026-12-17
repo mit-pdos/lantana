@@ -12,7 +12,10 @@
 #   7. the axioms of every declaration of Lantana and LantanaTest (scripts/Axioms.lean);
 #   8. the main theorems of scripts/Axioms.lean are those of the section "Main theorems" of
 #      README.md;
-#   9. the naming conventions of docs/naming.md (scripts/naming/lint.sh).
+#   9. the naming conventions of docs/naming.md (scripts/naming/lint.sh);
+#  10. the file map docs/review-guide.md lists every Lean file once (scripts/check-guide.py);
+#  11. the paths, names and sections that README.md, the documents and the comments cite exist
+#      (scripts/check-citations.py).
 # Usage: scripts/check-all.sh [threads]   (default: LEAN_NUM_THREADS, else 8)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -45,4 +48,6 @@ step "package axioms" lake env lean no-step-index/scripts/Axioms.lean
 step "axioms" lake env lean --run scripts/Axioms.lean
 step "main theorems" main_theorems
 step "naming" scripts/naming/lint.sh
+step "guide" python3 scripts/check-guide.py
+step "citations" python3 scripts/check-citations.py
 echo "all checks passed"
