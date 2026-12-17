@@ -176,8 +176,8 @@ example : DecBelow (L.dec (toyTheory L).known) (Rank.succ r) := inferInstance
 
 end Toy
 
-/-- The toy theory at the rank `0` of the ordinals: rank inference finds the support of what is
-known at concrete universes. -/
+/-- The toy theory at the rank `0` of the ordinals: rank inference finds that the interpretation at
+what is known is stratified, at concrete universes. -/
 example (L : Level noSlots toyAsks Unit (Over (Form noSlots toyAsks) RegF) (0 : Ordinal.{0})) :
     Stratified (L.interp (toyTheory L).known) :=
   inferInstance
