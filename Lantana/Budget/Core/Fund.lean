@@ -38,8 +38,7 @@ def unit (G : OblIds) (L : Layer) (d : Depth) : PROP := fund G L d.unit
 def paid (G : OblIds) (L : Layer) (κ : Cost) : PROP := fund G L κ.measure
 
 /-- What the new obligations `G` of the layer `ℓ` carry: one unit of fuel at the layer. -/
-def seed (G : OblIds) (ℓ : Layer) : PROP :=
-  iprop([∗set] g ∈ G, Obl.fuel g ℓ 1)
+def seed (G : OblIds) (ℓ : Layer) : PROP := fund G ℓ 1
 
 variable {G : OblIds} {L : Layer}
 
@@ -173,7 +172,7 @@ theorem unit_diff (K : OblIds) (d : Depth) : unit (PROP := PROP) G L d ⊢ unit 
   unit_subset d LawfulSet.diff_subset_left
 
 theorem unit_fuels (d : Depth) :
-    unit (PROP := PROP) G L d ⊢ |==> Obl.fuels G ((1 : Nat) : Measure) :=
+    unit (PROP := PROP) G L d ⊢ |==> Obl.fuels G 1 :=
   (pay (.steps 1) trivial).trans (BIUpdate.mono (fund_fuels _))
 
 theorem unit_insert (k : OblId) (S : OblIds) (d : Depth) :
@@ -243,7 +242,7 @@ theorem paid_fair_ind (kw : FairWitId) (α : Fuel) (Q : PROP) {κ : Cost} :
 /-- A fork of a thread with the bill `K`: the unit pays the fork's step and the new thread's first
 step; what the new thread carries pays the rest. -/
 theorem unit_fork_step {K : OblIds} (h : K ⊆ G) (d : Depth) :
-    unit (PROP := PROP) G L d ⊢ |==> (Obl.fuels G ((1 : Nat) : Measure) ∗ Obl.fuels K 1) :=
+    unit (PROP := PROP) G L d ⊢ |==> (Obl.fuels G 1 ∗ Obl.fuels K 1) :=
   (pay (.seq (.steps 1) (.steps 1)) ⟨trivial, trivial⟩).trans
     (BIUpdate.mono ((paid_seq _ _).1.trans
       (sep_mono (paid_steps 1) ((paid_subset _ h).trans (paid_steps 1)))))
@@ -252,7 +251,7 @@ theorem unit_fork_step {K : OblIds} (h : K ⊆ G) (d : Depth) :
 thread and its unit of a lower depth. -/
 theorem unit_fork {K : OblIds} (h : K ⊆ G) {d' d : Depth} (hd : d' < d) :
     unit (PROP := PROP) G L d ⊢
-      |==> (Obl.fuels G ((1 : Nat) : Measure) ∗ Obl.fuels K 1 ∗ unit K L d') := by
+      |==> (Obl.fuels G 1 ∗ Obl.fuels K 1 ∗ unit K L d') := by
   have hK : paid (PROP := PROP) G L (.seq (.steps 1) (.call d')) ⊢ Obl.fuels K 1 ∗ unit K L d' :=
     (paid_seq _ _).1.trans (sep_mono ((paid_subset _ h).trans (paid_steps 1)) (unit_subset d' h))
   exact (pay (.seq (.steps 1) (.seq (.steps 1) (.call d'))) ⟨trivial, trivial, hd⟩).trans
@@ -278,7 +277,7 @@ theorem seed_singleton (k : OblId) (ℓ : Layer) :
 
 theorem seed_pair {k₁ k₂ : OblId} (h : k₁ ≠ k₂) (ℓ : Layer) :
     seed (PROP := PROP) {k₁, k₂} ℓ ⊣⊢ Obl.fuel k₁ ℓ 1 ∗ Obl.fuel k₂ ℓ 1 := by
-  unfold seed
+  unfold seed fund
   rw [show ({k₁, k₂} : OblIds) = ({k₂} : OblIds).insert k₁ from rfl,
     Iris.Std.insert_eq_singleton_union_extTreeSet]
   refine (BigSepS.bigSepS_union fun x ⟨ha, hb⟩ => h ?_).trans

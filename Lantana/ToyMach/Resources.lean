@@ -258,6 +258,9 @@ def outShare (γs : EraNames) (q : Qp) (bs : List Nat) : PROP :=
 /-- Half of the authority over the bytes emitted in an era. -/
 def outVar (γs : EraNames) (bs : List Nat) : PROP := outShare γs (1 : Qp).half bs
 
+/-- A quarter of the authority over the bytes emitted in an era. -/
+abbrev outQuarter (γs : EraNames) (bs : List Nat) : PROP := outShare γs (1 : Qp).half.half bs
+
 /-- A snapshot of the bytes emitted in an era: they begin with `bs` (persistent). -/
 def outSnap (γs : EraNames) (bs : List Nat) : PROP := MonoList.lb_own γs.out bs
 
@@ -440,6 +443,12 @@ theorem outShare_update (γs : EraNames) {q₁ q₂ : Qp} (hq : q₁ + q₂ = 1)
 private theorem outVar_halves (γs : EraNames) (bs : List Nat) :
     MonoList.auth_own γs.out (.own 1) bs ⊣⊢@{PROP} outVar γs bs ∗ outVar γs bs := by
   have h := outShare_add (PROP := PROP) γs (1 : Qp).half (1 : Qp).half bs
+  rw [Qp.half_add_half] at h
+  exact h
+
+theorem outVar_quarters (γs : EraNames) (bs : List Nat) :
+    outVar (PROP := PROP) γs bs ⊣⊢ outQuarter γs bs ∗ outQuarter γs bs := by
+  have h := outShare_add (PROP := PROP) γs (1 : Qp).half.half (1 : Qp).half.half bs
   rw [Qp.half_add_half] at h
   exact h
 

@@ -45,8 +45,8 @@ example (tags : OblMap Promise) (σ : State) (es : List Event) (tp : ThreadPool 
 /-- The quarter of the bytes emitted after a pop that emits `b` gives a snapshot, which with the
 era's names guarantees the goal of the promise made at the count before the pop. -/
 example (γs : EraNames) (bs : List Nat) (b : Nat) :
-    eraName g γs ⊢@{IProp GF} outShare γs (1 : Qp).half.half (bs ++ [b]) -∗
-      outShare γs (1 : Qp).half.half (bs ++ [b]) ∗
+    eraName g γs ⊢@{IProp GF} outQuarter γs (bs ++ [b]) -∗
+      outQuarter γs (bs ++ [b]) ∗
         ∃ (s : GF.I) (R : IPropAt GF s),
           (R.1 ⊨ₜ (eraSpec g : CrashRegistry.Spec Expr State Event GF Promise _).goal
             (.devPops bs.length)) ∗ R.1 := by

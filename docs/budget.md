@@ -762,9 +762,10 @@ measure for that reason: `paid_instructionCost` and `hartLarge_le_instructionCos
 A wait on a fairness witness holds `Fair.fuels kw α ∅`: the witness's budget `α` and the empty
 package, as the core's `Budget.paid_fair_ind` asks.
 
-One proof writes a measure: the `0` of the last call of a gas, in `spin_wait_flagStored`. One
-statement names fuel of an obligation: `dev_round` takes the unit of the promise as
-`Obl.fuel k 0 deviceDepth.unit`, the form of a round that `ToyMach.dev_loop_of_round` takes.
+One proof writes a measure: the `0` of the last call of a gas, in `spin_wait_flagStored`. No
+statement names fuel of an obligation: `dev_round` takes a unit of `deviceDepth`, and `dev_loop`
+gives `ToyMach.dev_loop_of_round` the round in the form it takes, from `Obl.fuel k 0
+deviceDepth.unit` (`Budget.unit_singleton`).
 
 The rank of a label is written by hand. A wrong rank cannot make a proof unsound: it makes
 `rank_lt` fail at a boundary that the block does have fuel for.

@@ -70,7 +70,7 @@ theorem sentVar_alloc :
 has emitted and what the primary has sent; the emitted bytes followed by the queue are what was
 sent, a prefix of `1, 2`. -/
 def sendContent (γs : EraNames) (γ : GName) : IProp GF :=
-  iprop(∃ q bs sent, queueVar γs q ∗ outShare γs (1 : Qp).half.half bs ∗ sentVar γ sent ∗
+  iprop(∃ q bs sent, queueVar γs q ∗ outQuarter γs bs ∗ sentVar γ sent ∗
     ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝)
 
 instance sentVar_hasRank (γ : GName) (bs : List Nat) :
@@ -85,12 +85,12 @@ instance sendContent_hasRank (γs : EraNames) (γ : GName) :
 
 instance intoExists_sendContent (γs : EraNames) (γ : GName) :
     IntoExists (sendContent (GF := GF) γs γ) fun q => iprop(∃ bs sent, queueVar γs q ∗
-      outShare γs (1 : Qp).half.half bs ∗ sentVar γ sent ∗ ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝) :=
+      outQuarter γs bs ∗ sentVar γ sent ∗ ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝) :=
   ⟨.rfl⟩
 
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 theorem sendContent_join {γs : EraNames} {γ : GName} {q bs sent : List Nat} :
-    queueVar γs q ⊢@{IProp GF} outShare γs (1 : Qp).half.half bs -∗ sentVar γ sent -∗
+    queueVar γs q ⊢@{IProp GF} outQuarter γs bs -∗ sentVar γ sent -∗
       ⌜bs ++ q = sent ∧ sent <+: [1, 2]⌝ -∗ sendContent γs γ := by
   iintro Hq Hb Hs %h
   unfold sendContent

@@ -89,7 +89,7 @@ of the depths `d₁`, `d₂`, `d₃` in the promises of the primary, the seconda
 theorem eraRegistry_start (g : Nat) (γs : EraNames) (d₁ d₂ d₃ : Depth) {E : CoPset} :
     ([∗list] j ∈ [3 * g + 1, 3 * g + 2, 3 * g + 3], thActive j ∗ thKids j ∅) ⊢@{IProp GF}
       billIs (3 * g + 1) ∅ -∗ billIs (3 * g + 2) ∅ -∗ billIs (3 * g + 3) ∅ -∗ eraName g γs -∗
-      outShare γs (1 : Qp).half.half [] -∗
+      outQuarter γs [] -∗
       |={E}=>m ∃ γr k₁ k₂ k₃, CrashRegistry.registry (eraSpec g) γr ∗
         CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] ∗
         eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ ∗
@@ -115,7 +115,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (d₁ d₂ d₃ : Depth) :
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
         |={∅}=> eventsVar (es ++ [.powerOn]) ∗
           ∀ γs γr k₁ k₂ k₃, eraName g γs -∗ eraMirror γs MState.reset -∗
-            outShare γs (1 : Qp).half.half [] -∗ powerVar g true -∗
+            outQuarter γs [] -∗ powerVar g true -∗
             CrashRegistry.registry (eraSpec g) γr -∗
             CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
             eraPromise γr g (3 * g + 1) k₁ .flagStored d₁ -∗

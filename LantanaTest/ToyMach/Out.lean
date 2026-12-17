@@ -34,9 +34,9 @@ variable {γs : EraNames} {g : Nat}
 /-- The half of the era's bytes other than the state interpretation's, in two quarters: they agree
 and join, and with the state interpretation's half an append updates the three. -/
 example (bs₁ bs₂ bs₃ l : List Nat) :
-    outVar γs bs₁ ⊢@{IProp GF} outShare γs (1 : Qp).half.half bs₂ -∗
-      outShare γs (1 : Qp).half.half bs₃ ==∗ ⌜bs₁ = bs₂ ∧ bs₂ = bs₃⌝ ∗ outVar γs (bs₁ ++ l) ∗
-        outShare γs (1 : Qp).half.half (bs₁ ++ l) ∗ outShare γs (1 : Qp).half.half (bs₁ ++ l) := by
+    outVar γs bs₁ ⊢@{IProp GF} outQuarter γs bs₂ -∗
+      outQuarter γs bs₃ ==∗ ⌜bs₁ = bs₂ ∧ bs₂ = bs₃⌝ ∗ outVar γs (bs₁ ++ l) ∗
+        outQuarter γs (bs₁ ++ l) ∗ outQuarter γs (bs₁ ++ l) := by
   iintro Hb H₂ H₃
   ihave %h₂₃ := outShare_agree _ _ _ _ _ $$ H₂ H₃
   subst h₂₃

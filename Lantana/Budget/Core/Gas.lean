@@ -55,7 +55,7 @@ theorem gas_pay {d : Depth} {μ' μ : Measure} (h : μ' < μ) (κ : Cost) (hκ :
   iframe
 
 theorem gas_step {d : Depth} {μ' μ : Measure} (h : μ' < μ) :
-    gas (PROP := PROP) G L d μ ⊢ |==> (gas G L d μ' ∗ Obl.fuels G ((1 : Nat) : Measure)) :=
+    gas (PROP := PROP) G L d μ ⊢ |==> (gas G L d μ' ∗ Obl.fuels G 1) :=
   (gas_pay h (.steps 1) trivial).trans (BIUpdate.mono (sep_mono_right (paid_steps 1)))
 
 theorem gas_call {L' : Layer} {d' d : Depth} {μ' μ : Measure} (h : μ' < μ) (hL : L' ≤ L)

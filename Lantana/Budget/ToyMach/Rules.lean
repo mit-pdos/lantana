@@ -40,11 +40,9 @@ theorem instructionCost_below (d : Depth) : instructionCost.Below d := ⟨trivia
 
 theorem hartLarge_le_instructionCost : hartLarge ≤ instructionCost.measure := fun ℓ => by
   change Measure.rep ℓ ((1 + 1 * ▽) * ℵ + (1 + 1 * ▽)) ≤
-    Measure.rep ℓ ((((1 : Nat) : Measure) * ▽ + ((1 : Nat) : Measure)) * ℵ +
-      (((1 : Nat) : Measure) * ▽ + ((1 : Nat) : Measure)))
-  simp only [Measure.rep_add, Measure.rep_mul, Measure.rep_ofNat, Measure.rep_nat]
+    Measure.rep ℓ ((1 * ▽ + 1) * ℵ + (1 * ▽ + 1))
+  simp only [Measure.rep_add, Measure.rep_mul, Measure.rep_ofNat]
   rw [Ordinal.nadd_comm (1 : Fuel)]
-  exact Ordinal.le_rfl
 
 omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
   [TemporalInterp_gen Expr State Event PROP] in

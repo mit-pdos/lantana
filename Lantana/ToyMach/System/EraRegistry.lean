@@ -45,15 +45,6 @@ theorem stateInterp_eraOver {g : Nat} {σ : State} {es : List Event} {tp : Threa
 
 /-! ## The link -/
 
-omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-theorem outVar_quarters (γs : EraNames) (bs : List Nat) :
-    outVar γs bs ⊣⊢@{IProp GF}
-      outShare γs (1 : Qp).half.half bs ∗ outShare γs (1 : Qp).half.half bs := by
-  have h : outShare γs _ bs ⊣⊢@{IProp GF} _ :=
-    outShare_add γs (1 : Qp).half.half (1 : Qp).half.half bs
-  rw [Qp.half_add_half] at h
-  exact h
-
 /-- The secondary's part of the link of era `g`: its promise is registered, or it has halted. -/
 def secLink (g : Nat) (tags : OblMap Promise) : IProp GF :=
   iprop(⌜∃ k, get? tags k = some Promise.secHalts⌝ ∨ hartHalted (3 * g + 2) g .secondary)
@@ -61,7 +52,7 @@ def secLink (g : Nat) (tags : OblMap Promise) : IProp GF :=
 /-- The device's part of the link of era `g`: a quarter of the bytes the era has emitted, `bs`,
 and a promise `devPops` of their count registered. -/
 def devLink (g : Nat) (tags : OblMap Promise) : IProp GF :=
-  iprop(∃ γs bs, eraName g γs ∗ outShare γs (1 : Qp).half.half bs ∗
+  iprop(∃ γs bs, eraName g γs ∗ outQuarter γs bs ∗
     ⌜∃ k, get? tags k = some (Promise.devPops bs.length)⌝)
 
 instance secLink_hasRank (g : Nat) (tags : OblMap Promise) :
@@ -198,7 +189,7 @@ theorem devLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 theorem devLink_intro {g : Nat} {tags : OblMap Promise} {γs : EraNames} {bs : List Nat}
     {k : OblId} (hk : get? tags k = some (.devPops bs.length)) :
-    eraName g γs ⊢@{IProp GF} outShare γs (1 : Qp).half.half bs -∗ devLink g tags := by
+    eraName g γs ⊢@{IProp GF} outQuarter γs bs -∗ devLink g tags := by
   unfold devLink
   iintro #Hn Ho
   iexists γs, bs
@@ -228,7 +219,7 @@ theorem eraSpec_link_delete_flagStored {g : Nat} {tags : OblMap Promise} {k : Ob
 those bytes, once the device's part of the link is gone. -/
 theorem eraSpec_link_insert_devPops {g : Nat} {tags : OblMap Promise} {γs : EraNames}
     {bs : List Nat} {k : OblId} (hk : get? tags k = none) :
-    secLink g tags ⊢@{IProp GF} eraName g γs -∗ outShare γs (1 : Qp).half.half bs -∗
+    secLink g tags ⊢@{IProp GF} eraName g γs -∗ outQuarter γs bs -∗
       (eraSpec g).link (insert tags k (.devPops bs.length)) := by
   rw [eraSpec_link_eq]
   iintro Hs #Hn Ho
@@ -388,7 +379,7 @@ thread, in its bill. -/
 theorem eraRegistry_start (g : Nat) (γs : EraNames) (μ₁ μ₂ μ₃ : Measure) {E : CoPset} :
     ([∗list] j ∈ [3 * g + 1, 3 * g + 2, 3 * g + 3], thActive j ∗ thKids j ∅) ⊢@{IProp GF}
       billIs (3 * g + 1) ∅ -∗ billIs (3 * g + 2) ∅ -∗ billIs (3 * g + 3) ∅ -∗ eraName g γs -∗
-      outShare γs (1 : Qp).half.half [] -∗
+      outQuarter γs [] -∗
       |={E}=>m ∃ γr k₁ k₂ k₃, CrashRegistry.registry (eraSpec g) γr ∗
         CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] ∗
         eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ ∗
@@ -422,7 +413,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
         |={∅}=> eventsVar (es ++ [.powerOn]) ∗
           ∀ γs γr k₁ k₂ k₃, eraName g γs -∗ eraMirror γs MState.reset -∗
-            outShare γs (1 : Qp).half.half [] -∗ powerVar g true -∗
+            outQuarter γs [] -∗ powerVar g true -∗
             CrashRegistry.registry (eraSpec g) γr -∗
             CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
             eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗
