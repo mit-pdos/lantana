@@ -50,9 +50,9 @@ def op : HCell Val → HCell Val → HCell Val
   | x, empty => x
   | auth o, frag q v => both o q v
   | frag q v, auth o => both o q v
-  | frag q v, frag q' w => if v = w then frag (q + q') v else invalid
-  | both o q v, frag q' w => if v = w then both o (q + q') v else invalid
-  | frag q' w, both o q v => if v = w then both o (q + q') v else invalid
+  | frag q v, frag q' v' => if v = v' then frag (q + q') v else invalid
+  | both o q v, frag q' v' => if v = v' then both o (q + q') v else invalid
+  | frag q' v', both o q v => if v = v' then both o (q + q') v else invalid
   | _, _ => invalid
 
 /-- Validity: a fragment has a fraction of at most `1`, and an authority and a fragment together
@@ -66,7 +66,7 @@ def Valid : HCell Val → Prop
 
 section eqns
 
-variable {o o' : Option Val} {q q' : Qp} {v w : Val} {x y : HCell Val}
+variable {o o' : Option Val} {q q' : Qp} {v v' : Val} {x y : HCell Val}
 
 /-! The compositions of constructors, one lemma for each kind (the definition of `op` has
 overlapping patterns, so its own equations have side conditions). -/
@@ -79,19 +79,19 @@ private theorem op_auth_frag : op (auth o) (frag q v) = both o q v := rfl
 private theorem op_frag_auth : op (frag q v) (auth o) = both o q v := rfl
 open Classical in
 private theorem op_frag_frag :
-    op (frag q v) (frag q' w) = (if v = w then frag (q + q') v else invalid : HCell Val) := rfl
+    op (frag q v) (frag q' v') = (if v = v' then frag (q + q') v else invalid : HCell Val) := rfl
 open Classical in
 private theorem op_both_frag :
-    op (both o q v) (frag q' w) = (if v = w then both o (q + q') v else invalid : HCell Val) :=
+    op (both o q v) (frag q' v') = (if v = v' then both o (q + q') v else invalid : HCell Val) :=
   rfl
 open Classical in
 private theorem op_frag_both :
-    op (frag q' w) (both o q v) = (if v = w then both o (q + q') v else invalid : HCell Val) :=
+    op (frag q' v') (both o q v) = (if v = v' then both o (q + q') v else invalid : HCell Val) :=
   rfl
 private theorem op_auth_auth : op (auth o) (auth o') = invalid := rfl
 private theorem op_auth_both : op (auth o) (both o' q v) = invalid := rfl
 private theorem op_both_auth : op (both o' q v) (auth o) = invalid := rfl
-private theorem op_both_both : op (both o q v) (both o' q' w) = invalid := rfl
+private theorem op_both_both : op (both o q v) (both o' q' v') = invalid := rfl
 
 private theorem op_ite_right (x : HCell Val) (c : Prop) [Decidable c] (a b : HCell Val) :
     op x (if c then a else b) = if c then op x a else op x b := by
@@ -144,7 +144,7 @@ instance HCell.instUCMRA {Val : Type v} : UCMRA (HCell Val) := UORA.ofUCMRAData 
 
 namespace HCell
 
-variable {Val : Type v} {x y : HCell Val} {o : Option Val} {q q₁ q₂ : Qp} {v w : Val} {n : SI}
+variable {Val : Type v} {x y : HCell Val} {o : Option Val} {q q₁ q₂ : Qp} {v v' : Val} {n : SI}
 
 theorem op_eq (x y : HCell Val) : x • y = HCell.op x y := rfl
 
@@ -159,18 +159,18 @@ theorem frag_valid_iff : ✓ (frag q v : HCell Val) ↔ q.val ≤ 1 := .rfl
 theorem frag_op_frag (q₁ q₂ : Qp) (v : Val) : frag q₁ v • frag q₂ v = frag (q₁ + q₂) v := by
   rw [op_eq, op_frag_frag, ite_eq_left rfl]
 
-theorem eq_of_valid_frag_op_frag (h : ✓ (frag q₁ v • frag q₂ w : HCell Val)) : v = w := by
-  by_cases hvw : v = w
-  · exact hvw
-  · rw [op_eq, op_frag_frag, ite_eq_right hvw] at h
+theorem eq_of_valid_frag_op_frag (h : ✓ (frag q₁ v • frag q₂ v' : HCell Val)) : v = v' := by
+  by_cases hv : v = v'
+  · exact hv
+  · rw [op_eq, op_frag_frag, ite_eq_right hv] at h
     exact h.elim
 
 theorem eq_empty_of_valid_both_op (h : ✓ (both o 1 v • x)) : x = empty := by
   cases x with
   | empty => rfl
-  | frag q w =>
+  | frag q v' =>
     rw [op_eq, op_both_frag] at h
-    by_cases e : v = w
+    by_cases e : v = v'
     · rw [ite_eq_left e] at h
       exact (qp_not_one_add_le_one q h.2).elim
     · rw [ite_eq_right e] at h
@@ -180,7 +180,7 @@ theorem eq_empty_of_valid_both_op (h : ✓ (both o 1 v • x)) : x = empty := by
 theorem eq_empty_of_valid_auth_none_op (h : ✓ (auth (none : Option Val) • x)) : x = empty := by
   cases x with
   | empty => rfl
-  | frag q w => cases h.1
+  | frag q v' => cases h.1
   | _ => exact h.elim
 
 end HCell
@@ -211,7 +211,7 @@ def frags (σ : Loc → Option Val) (ls : List Loc) : HeapCam Loc Val :=
   fun l => if l ∈ ls then (match σ l with | some v => HCell.frag 1 v | none => HCell.empty)
     else HCell.empty
 
-variable {σ σ' : Loc → Option Val} {l l' : Loc} {q q₁ q₂ : Qp} {v w : Val} {ls : List Loc}
+variable {σ σ' : Loc → Option Val} {l l' : Loc} {q q₁ q₂ : Qp} {v v' : Val} {ls : List Loc}
 
 theorem op_apply (x y : HeapCam Loc Val) (l : Loc) : (x • y) l = x l • y l := rfl
 
@@ -250,7 +250,7 @@ theorem fragFrac_op_fragFrac (l : Loc) (q₁ q₂ : Qp) (v : Val) :
     · subst e; simp only [fragFrac_apply_self]; exact HCell.frag_op_frag q₁ q₂ v
     · simp only [fragFrac_apply_of_ne e]; rfl
 
-theorem eq_of_valid_fragFrac_op_fragFrac (h : ✓ (fragFrac l q₁ v • fragFrac l q₂ w)) : v = w := by
+theorem eq_of_valid_fragFrac_op_fragFrac (h : ✓ (fragFrac l q₁ v • fragFrac l q₂ v')) : v = v' := by
   have hl := h l
   rw [op_apply, fragFrac_apply_self, fragFrac_apply_self] at hl
   exact HCell.eq_of_valid_frag_op_frag hl
@@ -264,9 +264,9 @@ theorem lookup_of_valid_auth_op_frag (h : ✓ (auth σ • frag l v)) : σ l = s
   lookup_of_valid_auth_op_fragFrac h
 
 /-- Update: the content of a location is replaced by the owner of its whole fragment. The new
-heap `σ'` holds `w` at `l` and agrees with `σ` elsewhere. -/
-theorem auth_op_frag_update (hl : σ' l = some w) (h : ∀ l', l' ≠ l → σ' l' = σ l') :
-    auth σ • frag l v ~~> (auth σ' • frag l w : HeapCam Loc Val) := by
+heap `σ'` holds `v'` at `l` and agrees with `σ` elsewhere. -/
+theorem auth_op_frag_update (hl : σ' l = some v') (h : ∀ l', l' ≠ l → σ' l' = σ l') :
+    auth σ • frag l v ~~> (auth σ' • frag l v' : HeapCam Loc Val) := by
   refine Update.total.mpr fun n z hz l' => ?_
   have hzl := hz l'
   rw [HCell.validN_iff] at hzl ⊢

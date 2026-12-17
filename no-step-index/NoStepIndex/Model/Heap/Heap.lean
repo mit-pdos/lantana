@@ -43,14 +43,14 @@ class HeapG (PROP : Type _) [BI PROP] [BIUpdate PROP] (Loc Val : outParam (Type 
   /-- A fraction of a location is valid (at most `1`). -/
   pointsToFrac_valid {l : Loc} {q : Qp} {v : Val} : pointsToFrac l q v ⊢ ⌜✓ q⌝
   /-- Two fractions of one location agree on its content. -/
-  pointsToFrac_agree {l : Loc} {q₁ q₂ : Qp} {v w : Val} :
-    pointsToFrac l q₁ v ∗ pointsToFrac l q₂ w ⊢ ⌜v = w⌝
+  pointsToFrac_agree {l : Loc} {q₁ q₂ : Qp} {v v' : Val} :
+    pointsToFrac l q₁ v ∗ pointsToFrac l q₂ v' ⊢ ⌜v = v'⌝
   /-- Fractions of one location with one content split and combine. -/
   pointsToFrac_add {l : Loc} {q₁ q₂ : Qp} {v : Val} :
     pointsToFrac l (q₁ + q₂) v ⊣⊢ pointsToFrac l q₁ v ∗ pointsToFrac l q₂ v
   /-- Update: the whole of a location writes it. -/
-  heap_update {σ : Heap Loc Val} {l : Loc} {v : Val} (w : Val) :
-    heapInterp σ ∗ pointsToFrac l 1 v ⊢ |==> (heapInterp (σ.set l (some w)) ∗ pointsToFrac l 1 w)
+  heap_update {σ : Heap Loc Val} {l : Loc} {v : Val} (v' : Val) :
+    heapInterp σ ∗ pointsToFrac l 1 v ⊢ |==> (heapInterp (σ.set l (some v')) ∗ pointsToFrac l 1 v')
   /-- Allocation: an unallocated location is allocated, with the whole of it. -/
   heap_alloc {σ : Heap Loc Val} {l : Loc} (v : Val) : σ l = none →
     heapInterp σ ⊢ |==> (heapInterp (σ.set l (some v)) ∗ pointsToFrac l 1 v)
@@ -63,31 +63,31 @@ variable {PROP : Type _} [BI PROP] [BIUpdate PROP] {Loc Val : Type _} [HeapG PRO
 fraction `1`). -/
 abbrev pointsTo (l : Loc) (v : Val) : PROP := pointsToFrac l 1 v
 
-variable {σ : Heap Loc Val} {l l' : Loc} {q q₁ q₂ : Qp} {v w : Val}
+variable {σ : Heap Loc Val} {l l' : Loc} {q q₁ q₂ : Qp} {v v' : Val}
 
 theorem pointsTo_lookup : heapInterp σ ∗ pointsTo (PROP := PROP) l v ⊢ ⌜σ l = some v⌝ :=
   pointsToFrac_lookup
 
 theorem pointsToFrac_valid_2 :
-    pointsToFrac (PROP := PROP) l q₁ v ∗ pointsToFrac l q₂ w ⊢ ⌜✓ (q₁ + q₂) ∧ v = w⌝ := by
+    pointsToFrac (PROP := PROP) l q₁ v ∗ pointsToFrac l q₂ v' ⊢ ⌜✓ (q₁ + q₂) ∧ v = v'⌝ := by
   refine (and_intro pointsToFrac_agree .rfl).trans (pure_elim_left fun e => ?_)
   subst e
   exact pointsToFrac_add.2.trans <| pointsToFrac_valid.trans <| pure_mono fun h => ⟨h, rfl⟩
 
 theorem pointsToFrac_combine :
-    pointsToFrac (PROP := PROP) l q₁ v ∗ pointsToFrac l q₂ w ⊢
-      pointsToFrac l (q₁ + q₂) v ∗ ⌜v = w⌝ := by
+    pointsToFrac (PROP := PROP) l q₁ v ∗ pointsToFrac l q₂ v' ⊢
+      pointsToFrac l (q₁ + q₂) v ∗ ⌜v = v'⌝ := by
   refine (and_intro pointsToFrac_agree .rfl).trans (pure_elim_left fun e => ?_)
   subst e
   exact pointsToFrac_add.2.trans (sep_emp.2.trans (sep_mono_right (pure_intro rfl)))
 
-theorem pointsTo_exclusive_frac : pointsTo (PROP := PROP) l v ∗ pointsToFrac l q w ⊢ False :=
+theorem pointsTo_exclusive_frac : pointsTo (PROP := PROP) l v ∗ pointsToFrac l q v' ⊢ False :=
   pointsToFrac_valid_2.trans <| pure_elim' fun ⟨h, _⟩ => by
     have := q.2
     simp only [Iris.Qp.valid_iff, Iris.Qp.val_add, Iris.Qp.val_one] at h
     grind
 
-theorem pointsTo_exclusive : pointsTo (PROP := PROP) l v ∗ pointsTo l w ⊢ False :=
+theorem pointsTo_exclusive : pointsTo (PROP := PROP) l v ∗ pointsTo l v' ⊢ False :=
   pointsTo_exclusive_frac
 
 theorem pointsTo_split :
@@ -98,11 +98,11 @@ theorem pointsTo_split :
   rwa [Iris.Qp.half_add_half] at h
 
 theorem pointsTo_combine (h : q₁ + q₂ = 1) :
-    pointsToFrac (PROP := PROP) l q₁ v ∗ pointsToFrac l q₂ w ⊢ pointsTo l v ∗ ⌜v = w⌝ := by
-  have e := pointsToFrac_combine (PROP := PROP) (l := l) (q₁ := q₁) (q₂ := q₂) (v := v) (w := w)
+    pointsToFrac (PROP := PROP) l q₁ v ∗ pointsToFrac l q₂ v' ⊢ pointsTo l v ∗ ⌜v = v'⌝ := by
+  have e := pointsToFrac_combine (PROP := PROP) (l := l) (q₁ := q₁) (q₂ := q₂) (v := v) (v' := v')
   rwa [h] at e
 
-theorem pointsTo_ne : pointsTo (PROP := PROP) l v ∗ pointsTo l' w ⊢ ⌜l ≠ l'⌝ :=
+theorem pointsTo_ne : pointsTo (PROP := PROP) l v ∗ pointsTo l' v' ⊢ ⌜l ≠ l'⌝ :=
   (BI.imp_intro (pure_elim_right fun h => by
     subst h
     exact pointsTo_exclusive.trans false_elim)).trans pure_imp.2
