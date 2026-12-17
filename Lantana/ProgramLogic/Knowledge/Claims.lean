@@ -287,6 +287,20 @@ theorem known_consequence {c' : C} {F : PROP} (he : A.expr c' = A.expr c)
   iapply lwp_strong_mono_mupd (Std.IsPreorder.le_refl _) hE $$ [H Hpre] Hpost
   iapply H $$ Hpre
 
+/-- Consequence without a resource: a known claim gives every claim about the same expression at
+a larger mask, with a stronger precondition and a weaker postcondition. -/
+theorem known_weaken {c' : C} (he : A.expr c' = A.expr c) (hE : A.mask c ⊆ A.mask c')
+    (hpre : ∀ G i, A.pre G c' i ⊢ A.pre G c i) (hpost : ∀ G i v, A.post G c i v ⊢ A.post G c' i v) :
+    A.known s J c ⊢ A.known s J c' :=
+  emp_sep.2.trans <| known_consequence he hE fun G _ i => by
+    letI := A.dec G
+    iintro ⟨-, H⟩
+    isplitl [H]
+    · iapply hpre $$ H
+    · iintro %v Hv
+      imodintro
+      iapply hpost $$ Hv
+
 theorem known_consistent : A.Consistent s J (A.known s J) := fun c =>
   Lattice.known_consistent (V := A.valid s J) c
 
