@@ -13,11 +13,11 @@ public import Lantana.ToyMach.Ranks
 /-! # ToyMach: the closed world and adequacy
 
 The closed world `ToyGF` of the toy's cameras (`toyG`, `ToyGpreS`), a world of the tower.
-`toy_adequacy` turns a proof of the power thread's weakest precondition
-into the trace reading of its guarantee and the fact that no thread is ever stuck, on every fair
-behavior on which the declared assumptions hold; `toy_adequacy_of_strongFair` asks for strong
-fairness instead. Their forms `…_at` take a resource of any rank with its guarantee at an explicit
-rank (`P ⊨ₜ[s] G`).
+`toy_adequacy` turns a start (`toyStart G`: a resource with its guarantee `G` and the power
+thread's weakest precondition from it) into the trace reading of its guarantee and the fact that
+no thread is ever stuck, on every fair behavior on which the declared assumptions hold;
+`toy_adequacy_of_strongFair` asks for strong fairness instead. Their forms `…_at` take
+`toyStartAt G`, a resource of any rank with its guarantee at an explicit rank (`P ⊨ₜ[s] G`).
 See `docs/toymach.md`, §4. -/
 
 @[expose] public noncomputable section

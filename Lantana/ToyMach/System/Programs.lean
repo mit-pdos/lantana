@@ -12,10 +12,10 @@ public import Lantana.ToyMach.System.World
 
 The power thread alternates the power-on and the cut of the eras' crash registries; at the
 power-on it runs the two harts and the device with their promises.  It is proved from
-specifications of the three threads at the reserves of their promises
-(`power_spec_of_threads`), which the proofs with units in `Lantana.Budget.ToyMach.System`
-instantiate as well.  The start (`toy_start`) is the premise of `toy_adequacy` for the global
-formula's reading, always.
+specifications of the three threads at the reserves of their promises (`PrimarySpec`,
+`SecondarySpec`, `DeviceSpec`; `power_spec_of_threads`), which the proofs with units in
+`Lantana.Budget.ToyMach.System` instantiate as well.  The start (`toy_start`) is the premise of
+`toy_adequacy` for the global formula's reading, always (`toyStart (□ₜ toySpec)`).
 See `docs/toymach.md`, §4.2. -/
 
 @[expose] public noncomputable section
