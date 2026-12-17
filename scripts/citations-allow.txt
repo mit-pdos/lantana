@@ -24,6 +24,14 @@ docs/naming.md: subject_hasRank      # a schema of names
 docs/naming.md: fits_subject         # a schema of names
 docs/naming.md: reg_state_full       # the wrong spelling of `regStateFull`
 docs/naming.md: sf_iff_wf_of_convex  # an abbreviation that the conventions forbid
+docs/naming.md: oblFuels_add         # the flat spelling of `Obl.fuels_add`, ruled out
+docs/naming.md: HeapLang.Obl         # a namespace that mirrors `Obl`, ruled out
+docs/naming.md: HeapLang.Examples.FlagClient.flagClient_adequacy  # repeats its namespace
+docs/naming.md: obl_discharge_leaf_roots  # the spelling beside the family `Obl.discharge_…`
+docs/naming.md: workerObls           # an abbreviation that the lint flags
+docs/naming.md: witLayers_persistent # the flat spelling of `Wit.layers`, ruled out
+docs/naming.md: Crash.crash_adequacy # repeats its namespace
+docs/naming.md: OwitRel              # `OWit` cased differently, ruled out
 docs/naming.md: Set.Subset           # Mathlib's, an example of its conventions
 docs/temporal.md: conclusion_of_hypothesis # a schema of names
 docs/temporal.md: subject_property         # a schema of names
