@@ -2,7 +2,7 @@ import NoStepIndex.ProgramLogic.Formula.Calls
 
 /-! # The calls alone, as a family of claims
 
-In an assembly whose ask signature has one slot, holding the calls, the local call claims carry a
+In a theory whose ask signature has one slot, holding the calls, the local call claims carry a
 family of claims of `ProgramLogic/Knowledge/Claims.lean` (`callsView`) whose decoder and
 postconditions are read at the extension of its knowledge (`extendLocal`,
 `Model/Formula/Single.lean`). Its validity is that of the calls on the local claims
@@ -35,7 +35,7 @@ open Formula.Notation
 variable (L : Level S A B GF r) (masks : MaskMap r M) [FragmentIn (calls M Expr Val) A]
   [Subsingleton A.Slot]
 
-/-- The call claims of an assembly whose asks are the calls alone, as a family of claims over the
+/-- The call claims of an ask signature that holds the calls alone, as a family of claims over the
 local call claims: the decoder and the postconditions at the extension of its knowledge, the
 masks and the expressions of `callsClaims`. Reducible, as `callsClaims`. -/
 abbrev callsView : Claims (IProp I B GF) (IName I) (Label I B GF (Form S A)) Expr Val
@@ -43,7 +43,7 @@ abbrev callsView : Claims (IProp I B GF) (IName I) (Label I B GF (Form S A)) Exp
   dec H := L.dec (extendLocal H)
   mask a := masks.read (callMask a)
   expr a := callExpr a
-  post H a w := L.eval (extendLocal H) (callPost a w)
+  post H a v := L.eval (extendLocal H) (callPost a v)
 
 variable {State Obs : Type _} [Language Expr State Obs Val] [ProgramG (IProp I B GF) State Val]
   [InvIn GF (Form S A)]

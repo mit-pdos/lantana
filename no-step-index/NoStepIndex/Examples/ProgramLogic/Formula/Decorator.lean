@@ -138,7 +138,7 @@ theorem withdraw_known_input (m : Val) : contract m World.known ⊢ contractKnow
     ite_eq_right fun ⟨g, h⟩ => input_ne_decorated m f g h
   have hout : ∀ f, outputsWp m (decorated m f) = decoratedWp m f := fun f =>
     (ite_eq_left ⟨f, rfl⟩).trans (plainWp_decorated m f)
-  refine ((moves_contract m).to_replaceLocal (X := outputsWp m) (fun a ha => ?_)
+  refine ((moves_contract m).to_replaceLocal (H := outputsWp m) (fun a ha => ?_)
     (fun a ha => ?_)).trans ?_
   · rw [outputsWp, ite_eq_left (Polarity.inject_pos.1 ha)]
     exact theory.known_plain a

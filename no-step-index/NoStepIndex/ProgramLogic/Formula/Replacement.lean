@@ -4,14 +4,16 @@ import NoStepIndex.Model.Formula.Replacement
 /-! # Replacement at the calls
 
 The rules of a known call by its position (`ProgramLogic/Knowledge/Positions.lean`), extended to
-every predicate of the knowledge that moves along a polarity of the keys. The family that it is
+every predicate of the knowledge that moves along a polarity of the claims. The family that it is
 moved to is what is known with each call claim replaced by its plain weakest precondition at what
-is known (`Theory.plainKnown`), the keys of the other libraries as they are known. A known call
-runs, so what is known entails that family at every key (`Theory.known_le_plainKnown`); a
-predicate is withdrawn to it given a bridge at the negative call claims (`Theory.withdraw`) and
-deposited back given one at the positive call claims (`Theory.deposit`), the bridges also under a
-persistent context (`Theory.withdraw_persistent`, `Theory.deposit_persistent`). See
-`docs/two-foundations.md` §5, "Positions and replacement". -/
+is known (`Theory.plainKnown`), the claims of the other libraries as they are known. A known call
+runs, so what is known entails that family at every claim (`Theory.known_le_plainKnown`). A
+predicate is withdrawn to it given a bridge at the negative call claims and deposited back given
+one at the positive call claims, the bridges under a persistent context
+(`Theory.withdraw_persistent`, `Theory.deposit_persistent`) or with none (`Theory.withdraw`,
+`Theory.deposit`), also along a polarity of the local call claims (`Theory.withdraw_inject`,
+`Theory.deposit_inject`), and with no bridge for one sign (`Theory.positive`, `Theory.negative`).
+See `docs/two-foundations.md` §5, "Positions and replacement". -/
 
 noncomputable section
 
@@ -33,7 +35,7 @@ variable {I : Type u} [Rank I] {M : Type (max u v)} {Expr Val : Type l}
 open Formula.Notation
 
 /-- What is known with each call claim replaced by its plain weakest precondition at what is
-known; the keys of the other slots are as they are known. -/
+known; the claims of the other slots are as they are known. -/
 def Theory.plainKnown [FragmentIn (calls M Expr Val) A] [Calls T masks J] : Know :=
   replaceLocal T.known T.plain
 
@@ -44,15 +46,15 @@ theorem Theory.plainKnown_inject (a : Local (calls M Expr Val)) :
     T.plainKnown (Claim.inject a) = T.plain a :=
   replaceLocal_inject _ _ a
 
-theorem Theory.plainKnown_of_ne {k : Cl} (hk : k.1 ≠ FragmentIn.slot (calls M Expr Val)) :
-    T.plainKnown k = T.known k :=
-  replaceLocal_of_ne _ _ hk
+theorem Theory.plainKnown_of_ne {c : Cl} (hc : c.1 ≠ FragmentIn.slot (calls M Expr Val)) :
+    T.plainKnown c = T.known c :=
+  replaceLocal_of_ne _ _ hc
 
-/-- What is known entails, at every key, the same with the call claims run. -/
-theorem Theory.known_le_plainKnown (k : Cl) : T.known k ⊢ T.plainKnown k := by
-  rcases replaceLocal_cases T.known T.plain k with ⟨a, rfl, e⟩ | e
-  · exact (T.known_plain a).trans (BiEntails.of_eq e).2
-  · exact (BiEntails.of_eq e).2
+/-- What is known entails, at every claim, the same with the call claims run. -/
+theorem Theory.known_le_plainKnown (c : Cl) : T.known c ⊢ T.plainKnown c := by
+  rcases replaceLocal_cases T.known T.plain c with ⟨a, rfl, h⟩ | h
+  · exact (T.known_plain a).trans (BiEntails.of_eq h).2
+  · exact (BiEntails.of_eq h).2
 
 variable {s : Polarity Cl} {P : PredK}
 

@@ -2,14 +2,16 @@ import NoStepIndex.Model.Formula.Theory
 
 /-! # One fragment alone
 
-The signature of one fragment (`Signature.single`) and the theory of one validity
-(`Theory.single`). In a signature with one slot a family on the claims and a family on the local
-claims of its fragment are the same: the restriction along the injection (`restrictLocal`) and
-the extension along its inverse (`extendLocal`) are inverse to each other. So the validity of a
-theory restricts to that of its installed validity on the local claims (`Validity.onLocal`), and
-what is known restricts to what that validity knows (`Theory.restrictLocal_known`, by
-`Lattice.known_comp`). The calls alone (`callsTheory`) and the stored updates alone
-(`Examples/Model/Formula/UpdateAssembly.lean`) are instances. See `docs/two-foundations.md` §5.
+The signature of one fragment (`Signature.single`). In a signature with one slot a family on the
+claims and a family on the local claims of its fragment are the same: the restriction along the
+injection (`restrictLocal`) and the extension along its inverse (`Claim.project`, `extendLocal`)
+are inverse to each other. The theory of one validity (`Theory.single`) installs it, and preserves
+fitting when it does. At one slot the validity of a theory restricts to that of its installed
+validity on the local claims (`Validity.onLocal`, `Theory.restrictLocal_valid`), so the generated
+knowledges correspond and what is known restricts to what that validity knows
+(`Theory.restrictLocal_known`, by `Lattice.known_comp`). The calls alone (`callsTheory`) and the
+stored updates alone (`Examples/Model/Formula/UpdateAssembly.lean`) are instances. See
+`docs/two-foundations.md` §5.
 
 ## Main statements
 
@@ -39,28 +41,28 @@ variable {S A : Signature.{x}} {X : Type x} {F : Fragment.{x}} [h : FragmentIn F
   [Subsingleton A.Slot] {Y : Sort w}
 
 /-- In a signature with one slot, the local claim of a claim: the inverse of `Claim.inject`. -/
-def Claim.project (k : Claim S A X) : Args F X (Form S A X) := by
+def Claim.project (c : Claim S A X) : Args F X (Form S A X) := by
   obtain ⟨i, hi⟩ := h
   subst hi
-  exact Subsingleton.elim k.1 i ▸ k.2
+  exact Subsingleton.elim c.1 i ▸ c.2
 
 theorem Claim.project_inject (a : Args F X (Form S A X)) : Claim.project (Claim.inject a) = a := by
   obtain ⟨i, hi⟩ := h
   subst hi
   rfl
 
-theorem Claim.inject_project (k : Claim S A X) :
-    Claim.inject (Claim.project k : Args F X (Form S A X)) = k := by
+theorem Claim.inject_project (c : Claim S A X) :
+    Claim.inject (Claim.project c : Args F X (Form S A X)) = c := by
   obtain ⟨i, hi⟩ := h
   subst hi
-  obtain ⟨j, b⟩ := k
-  obtain rfl := Subsingleton.elim j i
+  obtain ⟨i', b⟩ := c
+  obtain rfl := Subsingleton.elim i' i
   rfl
 
 /-- In a signature with one slot, the extension of a family on the local claims of the fragment
 to the claims. -/
 abbrev extendLocal (H : Args F X (Form S A X) → Y) : Claim S A X → Y :=
-  fun k => H (Claim.project k)
+  fun c => H (Claim.project c)
 
 theorem extendLocal_inject (H : Args F X (Form S A X) → Y) (a : Args F X (Form S A X)) :
     extendLocal H (Claim.inject a) = H a :=
@@ -72,7 +74,7 @@ theorem restrictLocal_extendLocal (H : Args F X (Form S A X) → Y) :
 
 theorem extendLocal_restrictLocal (G : Claim S A X → Y) :
     extendLocal (restrictLocal G : Args F X (Form S A X) → Y) = G :=
-  funext fun k => congrArg G (Claim.inject_project k)
+  funext fun c => congrArg G (Claim.inject_project c)
 
 end OneSlot
 
@@ -125,9 +127,9 @@ theorem Theory.generated_restrictLocal {G : Know} (hG : T.Generated G) :
 theorem Theory.generated_extendLocal {H : Local F → IProp I B GF}
     (hH : Lattice.Generated V.onLocal H) : T.Generated (extendLocal H) :=
   Lattice.Generated.comp Claim.project (fun H' => by
-    have e := congrArg extendLocal (T.restrictLocal_valid V (extendLocal H'))
-    rw [restrictLocal_extendLocal, extendLocal_restrictLocal] at e
-    exact e.symm) hH
+    have h := congrArg extendLocal (T.restrictLocal_valid V (extendLocal H'))
+    rw [restrictLocal_extendLocal, extendLocal_restrictLocal] at h
+    exact h.symm) hH
 
 /-- In a signature with one slot, what is known, restricted to the local claims, is what the
 installed validity knows on the local claims. -/

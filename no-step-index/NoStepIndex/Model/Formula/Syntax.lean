@@ -5,15 +5,20 @@ import NoStepIndex.Model.Combined.KnownFits
 
 The labels of a rank `r` are formulas (`Form`) over two open signatures of fragments
 (`Fragment`, `Signature`): a native leaf (a proposition of the rank, the native label of the
-family), the nodes of `S`, which build an assertion, and the asks of `A`, each a claim (`Claim`)
-that the knowledge answers. A level (`Level`) gives `S` its meaning at `r`: an algebra per slot
-(`Algebra`) and a reading of the formulas of the other ranks that reads a native leaf as its lift.
-A formula reads at a knowledge (`Level.eval`): an ask as the knowledge at its claim, a node by its
-algebra. At a knowledge that fits at `Rank.succ r` the reading fits there, so the interpretation
-of the labels is stratified (`Level.stratified`). A library proves its rules from the local laws
-(`Level.reduce`, `Level.eval_ofClaim`) at every level where its fragment is installed
-(`FragmentIn`, `AlgebraIn`). The pattern of fragments follows CRIS-lean (`NOTICE`). See
-`docs/two-foundations.md` §5.
+family), the asks of `A`, each a claim (`Claim`) that the knowledge answers, and the nodes of `S`,
+which build an assertion. A fragment in a signature (`FragmentIn`) has its nodes (`Form.put`) and
+the injection of its local claims into the claims (`Claim.inject`, also a coercion), along which a
+family on the claims restricts to the local claims (`restrictLocal`). A level (`Level`) gives `S`
+its meaning at `r`: an algebra per slot (`Algebra`) and a reading of the formulas of the other
+ranks that reads a native leaf as its lift. A formula reads at a knowledge (`Level.eval`), an ask
+as the knowledge at its claim (`Level.eval_ofClaim`), and the reading fits at `Rank.succ r` at a
+knowledge that fits there (`Level.fits_eval`). A node reads by the algebra installed for its
+fragment (`AlgebraIn`, `Level.reduce`): a library proves its rules from these local laws at every
+level where its fragment is installed. The interpretation of the labels (`Level.interp`) is
+stratified at a knowledge that fits (`Level.stratified`) and reads the native leaves as their lift
+(`Level.interp_native`); the decoder and the domain of a level follow (`Level.dec`,
+`Level.domain`). The ground level reads the other ranks by `defaultRest` (`Level.ground`). The
+pattern of fragments follows CRIS-lean (`NOTICE`). See `docs/two-foundations.md` §5.
 
 ## Main statements
 
@@ -91,7 +96,8 @@ theorem Form.native_ne_put [h : FragmentIn F S] (p : X) (o : F.Op)
   subst hi
   exact nofun
 
-/-- The claim of a local claim `a` of a fragment in `A`: `a` at the slot of the fragment. -/
+/-- The injection of a local claim `a` of a fragment in `A` into the claims: `a` at the slot of
+the fragment. -/
 @[coe] def Claim.inject [h : FragmentIn F A] (a : Args F X (Form S A X)) : Claim S A X := by
   obtain ⟨i, hi⟩ := h
   subst hi
@@ -112,18 +118,18 @@ theorem Claim.inject_injective [h : FragmentIn F A] :
     Function.Injective (Claim.inject (S := S) (X := X) (h := h)) := by
   obtain ⟨i, hi⟩ := h
   subst hi
-  intro a b e
-  exact eq_of_heq (Sigma.mk.inj e).2
+  intro a b h
+  exact eq_of_heq (Sigma.mk.inj h).2
 
 /-- The claims of two fragments installed at distinct slots are distinct. -/
 theorem Claim.inject_ne {F' : Fragment.{x}} [h : FragmentIn F A] [h' : FragmentIn F' A]
     (hs : h.slot ≠ h'.slot) (a : Args F X (Form S A X)) (a' : Args F' X (Form S A X)) :
-    Claim.inject a ≠ Claim.inject a' := fun e =>
-  hs ((Claim.fst_inject a).symm.trans ((congrArg Sigma.fst e).trans (Claim.fst_inject a')))
+    Claim.inject a ≠ Claim.inject a' := fun heq =>
+  hs ((Claim.fst_inject a).symm.trans ((congrArg Sigma.fst heq).trans (Claim.fst_inject a')))
 
 /-- The formula of a claim: the ask of its operation and children at its slot. -/
-def Form.ofClaim (k : Claim S A X) : Form S A X :=
-  .ask k.1 k.2.op k.2.kids
+def Form.ofClaim (c : Claim S A X) : Form S A X :=
+  .ask c.1 c.2.op c.2.kids
 
 end Injections
 
@@ -155,7 +161,7 @@ set_option hygiene false in
 scoped notation "Fm" => Form S A (Carrier B GF r)
 
 set_option hygiene false in
-/-- The claims of the rank `r`: the keys of a knowledge. -/
+/-- The claims of the rank `r`, at which a knowledge is a proposition. -/
 scoped notation "Cl" => Claim S A (Carrier B GF r)
 
 set_option hygiene false in
@@ -189,17 +195,17 @@ structure Algebra (S A : Signature.{max u v}) (B : Type v) [UCMRA B]
   fits : ∀ o kids vs, (∀ j, Fits (Rank.succ r) (vs j)) → Fits (Rank.succ r) (eval o kids vs)
 
 /-- A level of formulas at the rank `r`: the algebra of each fragment of `S`, and the reading of
-the formulas of the other ranks. A formula of the rank `s ≠ r` means a proposition that fits at
-`Rank.succ s`, and a native leaf its lift. -/
+the formulas of the other ranks. A formula of the rank `s ≠ r` reads as a proposition that fits at
+`Rank.succ s`, and a native leaf as its lift. -/
 structure Level (S A : Signature.{max u v}) (B : Type v) [UCMRA B]
     (GF : Type (max u v) → Type (max u v)) [∀ X, UCMRA (GF X)] (r : I) where
   /-- The algebra of the fragment at each slot. -/
   algebra : (i : S.Slot) → Algebra S A B GF r (S.part i)
-  /-- The meaning of the formulas of the other ranks. -/
+  /-- The reading of the formulas of the other ranks. -/
   rest : (s : I) → Form S A (Carrier B GF s) → IProp I B GF
-  /-- A formula of the rank `s` means a proposition that fits at `Rank.succ s`. -/
-  fits_rest : ∀ s p, Fits (Rank.succ s) (rest s p)
-  /-- A native leaf of the rank `s` means its lift. -/
+  /-- A formula of the rank `s` reads as a proposition that fits at `Rank.succ s`. -/
+  fits_rest : ∀ s x, Fits (Rank.succ s) (rest s x)
+  /-- A native leaf of the rank `s` reads as its lift. -/
   rest_native : ∀ s (p : Carrier B GF s), rest s (.native p) = lift s p
 
 variable {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
@@ -219,35 +225,35 @@ def Level.eval (G : Know) : Fm → IProp I B GF
   | .node i o kids => (L.algebra i).eval o kids (fun j => Level.eval G (kids j))
 
 /-- An ask reads as the knowledge at its claim. -/
-theorem Level.eval_ofClaim (G : Know) (k : Cl) : L.eval G (Form.ofClaim k) = G k :=
+theorem Level.eval_ofClaim (G : Know) (c : Cl) : L.eval G (Form.ofClaim c) = G c :=
   rfl
 
 /-- The reading fits at `Rank.succ r` at a knowledge that fits there: a native leaf fits at `r`,
 an ask by the knowledge, a node by its algebra. -/
-theorem Level.fits_eval {G : Know} (hG : FitsAll (Rank.succ r) G) (p : Fm) :
-    Fits (Rank.succ r) (L.eval G p) := by
-  induction p with
+theorem Level.fits_eval {G : Know} (hG : FitsAll (Rank.succ r) G) (x : Fm) :
+    Fits (Rank.succ r) (L.eval G x) := by
+  induction x with
   | native p => exact (fits_lift r p).mono (Rank.le_succ r)
   | ask i o kids _ => exact hG _
   | node i o kids ih => exact (L.algebra i).fits o kids _ ih
 
-/-- The algebra `a` of the fragment `F` is installed at the level `L`: it is the algebra of the
+/-- The algebra `alg` of the fragment `F` is installed at the level `L`: it is the algebra of the
 level at the slot of `F`. -/
 class AlgebraIn (L : Level S A B GF r) {F : Fragment.{max u v}} [h : FragmentIn F S]
-    (a : Algebra S A B GF r F) : Prop where
-  /-- The algebra at the slot of the fragment is `a`. -/
-  agrees : cast (congrArg (Algebra S A B GF r) h.eq_part) a = L.algebra h.slot
+    (alg : Algebra S A B GF r F) : Prop where
+  /-- The algebra at the slot of the fragment is `alg`. -/
+  agrees : cast (congrArg (Algebra S A B GF r) h.eq_part) alg = L.algebra h.slot
 
 /-- The local reduction law: a node of a fragment in the signature reads by the algebra installed
 for it, from its children and their readings. -/
-theorem Level.reduce {F : Fragment.{max u v}} [h : FragmentIn F S] (a : Algebra S A B GF r F)
-    [ha : AlgebraIn L a] (G : Know) (o : F.Op) (kids : F.Pos o (Carrier B GF r) → Fm) :
-    L.eval G (Form.put o kids) = a.eval o kids (fun j => L.eval G (kids j)) := by
+theorem Level.reduce {F : Fragment.{max u v}} [h : FragmentIn F S] (alg : Algebra S A B GF r F)
+    [halg : AlgebraIn L alg] (G : Know) (o : F.Op) (kids : F.Pos o (Carrier B GF r) → Fm) :
+    L.eval G (Form.put o kids) = alg.eval o kids (fun j => L.eval G (kids j)) := by
   obtain ⟨i, hi⟩ := h
   subst hi
-  obtain ⟨e⟩ := ha
-  simp only [cast_eq] at e
-  subst e
+  obtain ⟨heq⟩ := halg
+  simp only [cast_eq] at heq
+  subst heq
   rfl
 
 /-! ### The interpretation of the labels -/
@@ -255,26 +261,26 @@ theorem Level.reduce {F : Fragment.{max u v}} [h : FragmentIn F S] (a : Algebra 
 open Classical in
 /-- The interpretation of the labels at the knowledge `G`: a formula of the rank `r` is read by
 `L.eval G`, a formula of another rank by `L.rest`. The test `s = r` is classical. -/
-noncomputable def Level.interp (G : Know) (s : I) (u : Form S A (Carrier B GF s)) :
+noncomputable def Level.interp (G : Know) (s : I) (x : Form S A (Carrier B GF s)) :
     IProp I B GF :=
-  if h : s = r then L.eval G (h ▸ u) else L.rest s u
+  if h : s = r then L.eval G (h ▸ x) else L.rest s x
 
 /-- At the rank of the level the interpretation is the reading. -/
-theorem Level.interp_self (G : Know) (u : Fm) : L.interp G r u = L.eval G u :=
+theorem Level.interp_self (G : Know) (x : Fm) : L.interp G r x = L.eval G x :=
   dite_eq_left rfl
 
 /-- At another rank the interpretation is the reading of the other ranks. -/
-theorem Level.interp_of_ne (G : Know) {s : I} (h : s ≠ r) (u : Form S A (Carrier B GF s)) :
-    L.interp G s u = L.rest s u :=
+theorem Level.interp_of_ne (G : Know) {s : I} (h : s ≠ r) (x : Form S A (Carrier B GF s)) :
+    L.interp G s x = L.rest s x :=
   dite_eq_right h
 
 /-- At a knowledge that fits at `Rank.succ r` the interpretation is stratified: the reading of
 the rank `r` by `Level.fits_eval`, the others by `Level.fits_rest`. -/
 theorem Level.stratified {G : Know} (hG : FitsAll (Rank.succ r) G) : Stratified (L.interp G) where
-  fits s u := by
+  fits s x := by
     by_cases h : s = r
-    · subst h; rw [L.interp_self]; exact L.fits_eval hG u
-    · rw [L.interp_of_ne G h]; exact L.fits_rest s u
+    · subst h; rw [L.interp_self]; exact L.fits_eval hG x
+    · rw [L.interp_of_ne G h]; exact L.fits_rest s x
 
 /-- A native leaf of any rank reads as its lift, at every knowledge: at the rank of the level by
 `Level.eval`, at another rank by `Level.rest_native`. -/
@@ -308,19 +314,19 @@ def defaultRest (s : I) : Form S A (Carrier B GF s) → IProp I B GF
   | .node .. => iprop(False)
 
 /-- The default reading of the rank `s` fits at `Rank.succ s`. -/
-theorem fits_defaultRest (s : I) (p : Form S A (Carrier B GF s)) :
-    Fits (Rank.succ s) (defaultRest s p) := by
-  cases p with
+theorem fits_defaultRest (s : I) (x : Form S A (Carrier B GF s)) :
+    Fits (Rank.succ s) (defaultRest s x) := by
+  cases x with
   | native p => exact (fits_lift s p).mono (Rank.le_succ s)
   | ask => exact fits_false _
   | node => exact fits_false _
 
 /-! ### The ground level -/
 
-/-- The ground level of the rank `r` from the algebras `H`: the formulas of the other ranks are
+/-- The ground level of the rank `r` from the algebras `algs`: the formulas of the other ranks are
 read by `defaultRest`. -/
-abbrev Level.ground (H : (i : S.Slot) → Algebra S A B GF r (S.part i)) : Level S A B GF r where
-  algebra := H
+abbrev Level.ground (algs : (i : S.Slot) → Algebra S A B GF r (S.part i)) : Level S A B GF r where
+  algebra := algs
   rest := defaultRest
   fits_rest := fits_defaultRest
   rest_native _ _ := rfl

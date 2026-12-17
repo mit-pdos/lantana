@@ -3,15 +3,17 @@ import NoStepIndex.Model.InvTower.Invariants
 
 /-! # Invariants of formulas, and the fragment of their handles
 
-A formula `p` of the rank `r` is a label of the rank `r`, and its invariant in a namespace `N` is
-`invAt N r p` (`Model/InvTower/Invariants.lean`). The decoder of a level reads that label as the
-reading of `p` at the knowledge, so at every level of the rank `r` the invariant of a formula, and
-the handle of a code (`Code.handle`), are opened and allocated at every knowledge with the
-reading, or the meaning, as body. A native leaf is the native label of the family, so the handle
-of a native code is `invP` at the same rank (`Code.native_handle`). The fragment `handles` puts
-the handles into the syntax: its algebra observes the formula of the child and ignores its
-meaning, so the code of a handle (`Code.inv`) does not depend on the knowledge and moves along
-every polarity. See `docs/two-foundations.md` §5. -/
+Every namespace of the rank of a level is in its domain (`Level.nspace_subset_domain`). A formula
+`x` of the rank `r` is a label of the rank `r`, and its invariant in a namespace `N` is
+`invAt N r x` (`Model/InvTower/Invariants.lean`). The decoder of a level reads that label as the
+reading of `x` at the knowledge, so at every level of the rank `r` the invariant of a formula
+(`Level.inv_acc`, `Level.inv_alloc`), and the handle of a code (`Code.handle`), are opened and
+allocated at every knowledge with the reading, or the meaning, as body. A native leaf is the
+native label of the family, so the handle of a native code is `invP` at the same rank
+(`Code.native_handle`). The fragment `handles` puts the handles into the syntax (`handlesAlgebra`,
+`Handles`): its algebra observes the formula of the child and ignores its meaning, so the code of
+a handle (`Code.inv`) does not depend on the knowledge and moves along every polarity. See
+`docs/two-foundations.md` §5. -/
 
 noncomputable section
 
@@ -31,7 +33,7 @@ variable {N : Name → Prop} {E : NSet (IName I)}
 
 /-! ## The invariant of a formula -/
 
-section Formula
+section Level
 variable (L : Level S A B GF r)
 
 omit [InvIn GF (Form S A)] in
@@ -41,21 +43,21 @@ theorem Level.nspace_subset_domain (N : Name → Prop) : NSet.Subset (nspace r N
 
 /-- Open the invariant of a formula at every level of its rank and every knowledge `G`: the body is
 the reading of the formula at `G`. -/
-theorem Level.inv_acc (p : Fm) (G : Know) (hE : NSet.Subset (nspace r N) E) :
-    invAt N r p ⊢ fupd L.domain (L.dec G) E (NSet.diff E (nspace r N))
-      iprop(L.eval G p ∗
-        (L.eval G p -∗ fupd L.domain (L.dec G) (NSet.diff E (nspace r N)) E emp)) :=
-  L.interp_self G p ▸ invAt_acc p (L.nspace_subset_domain N) hE
+theorem Level.inv_acc (x : Fm) (G : Know) (hE : NSet.Subset (nspace r N) E) :
+    invAt N r x ⊢ fupd L.domain (L.dec G) E (NSet.diff E (nspace r N))
+      iprop(L.eval G x ∗
+        (L.eval G x -∗ fupd L.domain (L.dec G) (NSet.diff E (nspace r N)) E emp)) :=
+  L.interp_self G x ▸ invAt_acc x (L.nspace_subset_domain N) hE
 
-theorem Level.inv_alloc_self (p : Fm) (G : Know) (hN : NSet.Infinite N) :
-    (invAt N r p -∗ L.eval G p) ⊢ fupd L.domain (L.dec G) E E (invAt N r p) :=
-  L.interp_self G p ▸ invAt_alloc_self p hN (L.nspace_subset_domain N)
+theorem Level.inv_alloc_self (x : Fm) (G : Know) (hN : NSet.Infinite N) :
+    (invAt N r x -∗ L.eval G x) ⊢ fupd L.domain (L.dec G) E E (invAt N r x) :=
+  L.interp_self G x ▸ invAt_alloc_self x hN (L.nspace_subset_domain N)
 
-theorem Level.inv_alloc (p : Fm) (G : Know) (hN : NSet.Infinite N) :
-    L.eval G p ⊢ fupd L.domain (L.dec G) E E (invAt N r p) :=
-  L.interp_self G p ▸ invAt_alloc p hN (L.nspace_subset_domain N)
+theorem Level.inv_alloc (x : Fm) (G : Know) (hN : NSet.Infinite N) :
+    L.eval G x ⊢ fupd L.domain (L.dec G) E E (invAt N r x) :=
+  L.interp_self G x ▸ invAt_alloc x hN (L.nspace_subset_domain N)
 
-end Formula
+end Level
 
 /-! ## The invariant of a code -/
 

@@ -1,15 +1,16 @@
 import NoStepIndex.Model.Formula.Code
 
-/-! # The connectives: a fragment over binder codes
+/-! # The connectives: a fragment over type codes
 
 The connectives of the logic are one fragment of the formula language (`connectives El`), over
-binder codes: a type `TyCode` and their elements `El X t` at a carrier `X`. Its operations
-(`Connective`) are a pure fact, the separating conjunction, the wand, the disjunction, the
-persistence modality, and the two quantifiers over the elements of a binder code; a code may decode
-to the carrier, so a formula may quantify over the propositions of the rank. Its algebra reads each
-connective as itself. Where the connectives are installed (`Connectives`), each is a reducible
-constructor of codes whose meaning is stated as the connective of the meanings; finite separating
-conjunctions are derived (`Code.bigSepL`). See `docs/two-foundations.md` §5. -/
+type codes: a type `TyCode` of type codes and their elements `El X t` at a carrier `X`. Its
+operations (`Connective`) are a pure proposition, the separating conjunction, the wand, the
+disjunction, the intuitionistic modality `□`, and the two quantifiers over the elements of a type
+code; a type code may decode to the carrier, so a formula may quantify over the propositions of the
+rank. Its algebra reads each connective as itself (`connectivesAlgebra`). Where the connectives are
+installed (`Connectives`), each is a reducible constructor of codes whose meaning is stated as the
+connective of the meanings; finite separating conjunctions are derived (`Code.bigSepL`). See
+`docs/two-foundations.md` §5. -/
 
 noncomputable section
 
@@ -28,9 +29,9 @@ inductive Side : Type x where
   /-- The right operand. -/
   | right
 
-/-- The connectives, over the binder codes `TyCode`. -/
+/-- The connectives, over the type codes `TyCode`. -/
 inductive Connective (TyCode : Type x) : Type x where
-  /-- A pure fact. -/
+  /-- A pure proposition. -/
   | protected pure (φ : Prop)
   /-- The separating conjunction. -/
   | sep
@@ -38,15 +39,16 @@ inductive Connective (TyCode : Type x) : Type x where
   | wand
   /-- The disjunction. -/
   | protected or
-  /-- The persistence modality. -/
+  /-- The intuitionistic modality `□`. -/
   | box
-  /-- The universal quantifier over the elements of the code `t`. -/
+  /-- The universal quantifier over the elements of the type code `t`. -/
   | «forall» (t : TyCode)
-  /-- The existential quantifier over the elements of the code `t`. -/
+  /-- The existential quantifier over the elements of the type code `t`. -/
   | «exists» (t : TyCode)
 
-/-- The positions of the children of a connective at the carrier `X`: none for a fact, two for a
-binary connective, one for the modality, and the elements `El X t` for a quantifier over `t`. -/
+/-- The positions of the children of a connective at the carrier `X`: none for a pure proposition,
+two for a binary connective, one for the modality, and the elements `El X t` for a quantifier over
+`t`. -/
 def Connective.Pos {TyCode : Type x} (El : Type x → TyCode → Type x) :
     Connective TyCode → Type x → Type x
   | .pure _, _ => PEmpty
@@ -57,12 +59,12 @@ def Connective.Pos {TyCode : Type x} (El : Type x → TyCode → Type x) :
   | .«forall» t, X => El X t
   | .«exists» t, X => El X t
 
-/-- The fragment of the connectives over the binder codes `TyCode`, whose elements at a carrier are
+/-- The fragment of the connectives over the type codes `TyCode`, whose elements at a carrier are
 given by `El`. -/
 abbrev connectives {TyCode : Type x} (El : Type x → TyCode → Type x) : Fragment.{x} :=
   ⟨Connective TyCode, Connective.Pos El⟩
 
-section Logic
+section Connectives
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I}
 variable {TyCode : Type (max u v)} (El : Type (max u v) → TyCode → Type (max u v))
@@ -89,7 +91,7 @@ def connectivesAlgebra : Algebra S A B GF r (connectives.{max u v} El) where
     | «exists» t => exact Fits.exists h
 
 /-- The connectives are installed at the level `L`: `connectives El` is in the signature, with
-`connectivesAlgebra`. The binder codes are found from the level. -/
+`connectivesAlgebra`. The type codes are found from the level. -/
 class Connectives (L : Level S A B GF r) {TyCode : outParam (Type (max u v))}
     (El : outParam (Type (max u v) → TyCode → Type (max u v)))
     extends FragmentIn (connectives.{max u v} El) S where
@@ -106,7 +108,7 @@ open Formula.Notation
 
 namespace Code
 
-/-- A pure fact. -/
+/-- A pure proposition. -/
 protected abbrev pure (φ : Prop) : Code L :=
   (node (L := L) (connectivesAlgebra El) (.pure φ) nofun).stated fun _ => iprop(⌜φ⌝)
 
@@ -125,15 +127,15 @@ protected abbrev or (p q : Code L) : Code L :=
   (node (L := L) (connectivesAlgebra El) .or fun | .left => p | .right => q).stated
     fun G => iprop(p.pred G ∨ q.pred G)
 
-/-- The persistence modality. -/
+/-- The intuitionistic modality `□`. -/
 abbrev box (p : Code L) : Code L :=
   (node (L := L) (connectivesAlgebra El) .box fun _ => p).stated fun G => iprop(□ p.pred G)
 
-/-- The universal quantifier over the elements of the binder code `t`. -/
+/-- The universal quantifier over the elements of the type code `t`. -/
 abbrev «forall» (t : TyCode) (p : El (Carrier B GF r) t → Code L) : Code L :=
   (node (L := L) (connectivesAlgebra El) (.«forall» t) p).stated fun G => iprop(∀ x, (p x).pred G)
 
-/-- The existential quantifier over the elements of the binder code `t`. -/
+/-- The existential quantifier over the elements of the type code `t`. -/
 abbrev «exists» (t : TyCode) (p : El (Carrier B GF r) t → Code L) : Code L :=
   (node (L := L) (connectivesAlgebra El) (.«exists» t) p).stated fun G => iprop(∃ x, (p x).pred G)
 
@@ -150,7 +152,7 @@ abbrev bigSepL {α : Type _} (p : α → Code L) (xs : List α) : Code L :=
 
 end Code
 
-end Logic
+end Connectives
 
 end Formula
 end NoStepIndex

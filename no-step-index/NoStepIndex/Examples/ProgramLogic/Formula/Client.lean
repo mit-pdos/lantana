@@ -40,7 +40,7 @@ def Safe : Prop :=
 section Level
 variable {S A : Signature.{1}} {Ops : TyOps.{0}} {M : Type 1} {B : Type} [UCMRA B]
   [HeapIn Loc (Option Val) B] {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
-  (L : Level S A B GF (0 : Ordinal.{0})) [Connectives L (Ty.El (T := Ops))]
+  (L : Level S A B GF (0 : Ordinal.{0})) [Connectives L (Ty.El (Ops := Ops))]
   (full : M)
 
 set_option hygiene false in
@@ -164,7 +164,7 @@ whose node signature has the connectives, with a mask code `full` read as the do
 (`demo_closed`, `pwp_adequacy_heap`). -/
 theorem exchange_safe {S A : Signature.{1}} {Ops : TyOps.{0}} {M : Type 1} {B : Type} [UCMRA B]
     {GF : Type 1 → Type 1} [∀ X, UCMRA (GF X)] [InvIn GF (Form S A)]
-    (L : Level S A (HeapBase B) GF (0 : Ordinal.{0})) [Connectives L (Ty.El (T := Ops))]
+    (L : Level S A (HeapBase B) GF (0 : Ordinal.{0})) [Connectives L (Ty.El (Ops := Ops))]
     (full : M) (T : Theory L) {masks : MaskMap (0 : Ordinal.{0}) M}
     [FragmentIn (calls M Exp Val) A] [Calls (Expr := Exp) T masks ∅]
     (hfull : masks.read full = L.domain) :
