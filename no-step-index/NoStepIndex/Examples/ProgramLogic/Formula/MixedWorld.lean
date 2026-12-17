@@ -1,12 +1,12 @@
 module
 
 public import NoStepIndex.Examples.ProgramLogic.Formula.World
-public import NoStepIndex.Model.Formula.Update
+public import NoStepIndex.Lib.Update
 
 /-! # The HeapLang world with the calls and the stored updates
 
 The template of a world with two libraries of claims that do not know each other: the calls of
-`ProgramLogic/Formula/Calls.lean` and the stored updates of `Model/Formula/Update.lean`, at two
+`ProgramLogic/Formula/Calls.lean` and the stored updates of `Lib/Update.lean`, at two
 slots of the asks, over the node signature, the base and the masks of
 `Examples/ProgramLogic/Formula/World.lean`. One mask map reads the mask codes of both libraries,
 and one theory against the empty ambient call specification gives one knowledge to the claims of

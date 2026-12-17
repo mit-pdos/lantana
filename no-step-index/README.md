@@ -83,12 +83,13 @@ validity, is one for all the libraries and consistent (`Formula.Theory.known_con
 library proves its rules once, at every theory where its validity is installed, so libraries that
 do not know each other are installed together as they are. Preserving fitting is a separate
 theorem: when every validity of a theory preserves fitting at `succ r`, what is known fits there
-(`Formula.Theory.fits_known`). The language-independent part is in `Model/Formula/`, with the
-stored masked updates as a library of claims (`Formula.Theory.storedUpdate_elim`). The claims
-about programs are the library of the calls, in `ProgramLogic/Formula/`: a known call claim runs
-as a plain weakest precondition against the ambient call specification alone, by the consistency
-of the call part of what is known, with no second knowledge (`Formula.Theory.known_plain`). The
-pattern of fragments follows CRIS-lean (see `NOTICE`).
+(`Formula.Theory.fits_known`). The language-independent part is in `Model/Formula/`, and the
+stored masked updates are a library of claims on it (`Lib/Update.lean`,
+`Formula.Theory.storedUpdate_elim`). The claims about programs are the library of the calls, in
+`ProgramLogic/Formula/`: a known call claim runs as a plain weakest precondition against the
+ambient call specification alone, by the consistency of the call part of what is known, with no
+second knowledge (`Formula.Theory.known_plain`). The pattern of fragments follows CRIS-lean (see
+`NOTICE`).
 
 **Codes** are the formulas a user writes. A `Formula.Code` is a formula, its meaning (a
 predicate of the knowledge) and the proof that the formula reads as the meaning at every
@@ -134,8 +135,7 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   their reading at a level (`Syntax.lean`), mask maps (`Masks.lean`), validities, theories and
   the one knowledge of a theory (`Theory.lean`), the signature and the theory of one fragment
   alone (`Single.lean`), codes, the connectives and type codes, invariants and the fragment of
-  their handles, replacement at the claims of one fragment, the level above, and the stored
-  masked updates as a library of claims (`Update.lean`).
+  their handles, replacement at the claims of one fragment, and the level above.
 - `ProgramLogic/Coinduction/`: coinduction up to a closure, the closing theorem, simulation.
 - `ProgramLogic/WeakestPre/`: the weakest precondition over any language against a call
   specification, the rule of a call and the closing of a call specification, extensions of the
@@ -150,7 +150,8 @@ directory and the directories it imports, is printed by `python3 scripts/check-l
   its fragment, its validity by the claims of `ProgramLogic/Knowledge/` frozen at a knowledge, its
   rules; the calls alone as a family of claims (`CallsView.lean`), replacement at the calls, the
   import of the call claims of a lower level (`Import.lean`).
-- `Lib/`: libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on.
+- `Lib/`: libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the
+  stored masked updates, a library of claims of the formula layer (`Update.lean`), and
   `Lib/Heap/`: the heap interface, the algebra of the heap, the heap as a component of the base.
 - `HeapLang/`: the instance: the state interpretation and the notation `l ↦ v` (`Basic.lean`),
   the laws of the heap and of fork (`Laws.lean`), evaluation contexts by instance search
@@ -297,7 +298,7 @@ in them, in `ProgramLogic/Knowledge/Replacement.lean`:
 - `Claims.Generated.positive`: a predicate that moves with no negative claim, at what is known,
   gives itself at every generated knowledge.
 
-The formula layer, in `Model/Formula/`:
+The formula layer, in `Model/Formula/`, and the stored updates, in `Lib/Update.lean`:
 
 - `Formula.Level.eval_ofClaim`: an ask reads as the knowledge at its claim, at every knowledge.
 - `Formula.Level.fits_eval`: at a knowledge that fits at succ r, a formula reads as what fits

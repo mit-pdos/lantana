@@ -610,7 +610,7 @@ included. This is exactly where the two foundations meet, used once, in the libr
 its claims, so it is proved once and holds at every world that installs it. The language is in
 `Model/Formula/` and reaches no program; the claims about programs are one library of claims
 (`ProgramLogic/Formula/Calls.lean`), and the stored masked updates another
-(`Model/Formula/Update.lean`), which do not know each other. The pattern of fragments, their
+(`Lib/Update.lean`), which do not know each other. The pattern of fragments, their
 installation and the local reduction law follows the extensible syntax of CRIS-lean
 (https://github.com/snu-sf/CRIS-lean, commit ab32103, `CRIS/CRIS/Lib/SAT.lean`; see the
 repository `NOTICE`). The language is not a third foundation, and it has no flat realization: it
@@ -939,7 +939,7 @@ The theory of the calls alone is `callsTheory L masks J`, the theory of one vali
 with its installation and the proof that it preserves fitting found by instance search
 (`callsTheory_calls`, `callsTheory_preservesFits`).
 
-**The stored updates** (`Model/Formula/Update.lean`) are a library over the formula layer alone,
+**The stored updates** (`Lib/Update.lean`) are a library over the formula layer alone,
 with no program. A stored update is the claim of a masked update between two mask codes with a
 postcondition: the fragment `updates M`, whose operation is the pair of mask codes (`UpdateOp`)
 and whose one child is the postcondition (`storedUpdateClaim`). Its validity
@@ -1471,9 +1471,9 @@ documents. The README lists the main theorems for the reader.
 
 | Part | Files | Lines | What it is |
 |---|---|---|---|
-| `Model/` | 48 | 7,500 | the logic, the tower, ghost state, knowledge, and the formula language above the combination with its library of stored updates. It has no notion of a program. |
+| `Model/` | 47 | 7,300 | the logic, the tower, ghost state, knowledge, and the formula language above the combination. It has no notion of a program. |
 | `ProgramLogic/` | 21 | 5,100 | the weakest precondition against a call specification, the closing of a call specification, the guard, claims, their positions and replacement, and the library of the call claims of the formula language, with the import of a lower level. It is general in the language. |
-| `Lib/` | 3 | 650 | libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the heap. |
+| `Lib/` | 4 | 800 | libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on: the stored masked updates, a library of claims of the formula language, and the heap. |
 | `HeapLang/` | 7 | 1,100 | the instance. |
 | `Examples/` | 74 | 10,700 | tests, more than a third of the lines. |
 
@@ -1488,10 +1488,10 @@ check (`scripts/check-layers.py`, rule R6) fails when a module reaches the other
 | neither | `Model/Order/`, `Model/Logic/`, `Model/Inv/`, `ProgramLogic/Coinduction/`, `ProgramLogic/WeakestPre/` |
 | ranks | `Model/Tower/`, `Model/Ghost/`, `Model/InvTower/`, `ProgramLogic/Ranks/`, `Lib/Heap/`, `HeapLang/` |
 | knowledge | `Model/Knowledge/`, `ProgramLogic/Knowledge/` |
-| both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/` |
+| both | `Model/Combined/`, `ProgramLogic/Combined/`; the layer above them, `Model/Formula/` and `ProgramLogic/Formula/`, and its stored updates, `Lib/Update.lean` |
 
 Of the 79 modules of the core, 33 use neither foundation, 18 ranks alone, 11 knowledge alone,
-and only 17 both, 15 of them the formula language. Two consequences are worth noticing. The
+and only 17 both, 15 of them the formula language and its stored updates. Two consequences are worth noticing. The
 weakest precondition and its adequacy (`ProgramLogic/WeakestPre/`) use neither. They are written
 against an abstract registry of invariants (`Model/Inv/Registry.lean`), which has two models, the
 tower and the flat world, and adequacy holds at any world with a registry, from a proposition
@@ -1552,13 +1552,13 @@ files.
   its rank.
   `ProgramLogic/Knowledge/TotalClaims.lean`: claims of total correctness, closed by a measure.
 - `Lib/`, the libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on:
-  the heap (`Lib/Heap/`).
+  the stored masked updates (`Lib/Update.lean`) and the heap (`Lib/Heap/`).
 - `HeapLang/`: the heap laws, evaluation contexts by instance search, the tactics, and adequacy
   from the empty heap.
 
 **The layer above, to read next** (§5): after `Model/Formula/Syntax.lean`, `Theory.lean`,
 `Code.lean` and `ProgramLogic/Formula/Calls.lean`, the mask maps (`Model/Formula/Masks.lean`),
-the stored updates (`Model/Formula/Update.lean`), the connectives and the type codes
+the stored updates (`Lib/Update.lean`), the connectives and the type codes
 (`Model/Formula/Connectives.lean`, `Model/Formula/Binders.lean`), the fragment of the handles
 (`Model/Formula/Invariants.lean`), the level above (`Model/Formula/Above.lean`,
 `ProgramLogic/Formula/Import.lean`), one fragment alone and the calls as a family of claims

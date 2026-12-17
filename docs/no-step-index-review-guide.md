@@ -155,7 +155,7 @@ induction").
 |---|---|---|
 | `KnownFits.lean` | 104 | ★ Where knowledge meets the tower: if the validity preserves fitting at a rank, every generated knowledge and so what is known fit there (`fits_known`). Then a body read at what is known is stored under a label and fits one rank up (`two_routes`). |
 
-### `Model/Formula/` (11 files, 1752 lines)
+### `Model/Formula/` (10 files, 1580 lines)
 
 *combined.* The formula layer, with no language (`docs/two-foundations.md` §5): formulas over
 two open signatures, the nodes read by the algebras of a level and the asks answered by one
@@ -175,7 +175,6 @@ meanings (`Moves`).
 | `Invariants.lean` | 130 | The invariant of a formula and the handle of a code, opened and allocated at every level and knowledge (`Level.inv_acc`, `Code.handle`). The fragment of handles puts them into the syntax, as codes that ignore the knowledge (`Code.inv`). |
 | `Replacement.lean` | 160 | Replacement at the claims of one fragment: a predicate that moves along a polarity goes to a knowledge with those claims replaced, and back (`replaceLocal`, `Moves.to_replaceLocal`). The bridges are needed only at the local claims. |
 | `Above.lean` | 119 | A level above a level at a knowledge: a level of a higher rank that reads the formulas of the lower ranks as the lower one reads them there (`Level.Above`). Its domain and decoder extend those below, which an import uses (`Level.Above.fupdLe`). |
-| `Update.lean` | 172 | Stored masked updates, a library of claims with no language: each is valid when the masked update between its mask codes gives its postcondition (`updatesValidity`). The validity preserves fitting, and a known one runs at what is known (`Theory.storedUpdate_elim`). |
 
 ## 2. The program logic
 
@@ -254,7 +253,15 @@ knowledge, and a known call runs by the consistency of the call part of what is 
 ## 3. The libraries
 
 `Lib/` holds libraries on the theory that no theorem of `Model/` or `ProgramLogic/` rests on:
-the heap.
+the stored masked updates, a library of claims of the formula layer, and the heap.
+
+### `Lib/` (1 file, 172 lines)
+
+*combined.* The stored masked updates.
+
+| File | Lines | What it is for |
+|---|---|---|
+| `Update.lean` | 172 | Stored masked updates, a library of claims with no language: each is valid when the masked update between its mask codes gives its postcondition (`updatesValidity`). The validity preserves fitting, and a known one runs at what is known (`Theory.storedUpdate_elim`). |
 
 ### `Lib/Heap/` (3 files, 651 lines)
 

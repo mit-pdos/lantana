@@ -4,10 +4,10 @@
 #
 # Check the layering of the package NoStepIndex: the rules R1 to R8.
 #
-# The package has six parts: the model (Model/, up to the formula layer and the stored updates
-# of Model/Formula/), the program logic (ProgramLogic/, up to the library of the calls of
-# ProgramLogic/Formula/), the libraries on the theory that no theorem of Model/ or ProgramLogic/
-# rests on (Lib/: the heap), the instance (HeapLang/), and the examples of the model
+# The package has six parts: the model (Model/, up to the formula layer of Model/Formula/), the
+# program logic (ProgramLogic/, up to the library of the calls of ProgramLogic/Formula/), the
+# libraries on the theory that no theorem of Model/ or ProgramLogic/ rests on (Lib/: the stored
+# masked updates and the heap), the instance (HeapLang/), and the examples of the model
 # (Examples/Model/) and of the program logic (Examples/ProgramLogic/).  "Reaches" is through the import lines,
 # transitively; the imports of a module of a dependency are read from its source under
 # ../.lake/packages, and a module whose source is not found there (Lean core, Std, ...) is a leaf.
@@ -88,6 +88,7 @@ TABLE = {
                                            "Model/Combined"}),
     "ProgramLogic/Formula": ("combined", {"ProgramLogic/Combined", "ProgramLogic/Knowledge",
                                           "Model/Formula"}),
+    "Lib": ("combined", {"Model/Formula"}),
     "Lib/Heap": ("ranks", {"Model/Tower", "Model/Ghost"}),
     "HeapLang": ("ranks", {"Lib/Heap", "ProgramLogic/WeakestPre", "ProgramLogic/Ranks"}),
     "Examples/Model": (None, None),

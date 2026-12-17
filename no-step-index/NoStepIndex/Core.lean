@@ -77,8 +77,6 @@ public import NoStepIndex.Model.Formula.Binders
 public import NoStepIndex.Model.Formula.Invariants
 public import NoStepIndex.Model.Formula.Replacement
 public import NoStepIndex.Model.Formula.Above
--- The stored masked updates, a library of claims with no language
-public import NoStepIndex.Model.Formula.Update
 -- The calls, the library of the claims about programs: its validity and rules, the calls alone as
 -- a family of claims, replacement at the calls, the import of the call claims of a lower level
 public import NoStepIndex.ProgramLogic.Formula.Calls
@@ -86,7 +84,9 @@ public import NoStepIndex.ProgramLogic.Formula.CallsView
 public import NoStepIndex.ProgramLogic.Formula.Replacement
 public import NoStepIndex.ProgramLogic.Formula.Import
 -- The libraries on the theory, which no theorem of the model or of the program logic rests on:
--- the heap, its algebra, its interface and its model in the tower
+-- the stored masked updates, a library of claims with no language; the heap, its algebra, its
+-- interface and its model in the tower
+public import NoStepIndex.Lib.Update
 public import NoStepIndex.Lib.Heap.HeapCam
 public import NoStepIndex.Lib.Heap.Heap
 public import NoStepIndex.Lib.Heap.HeapTower
@@ -103,10 +103,10 @@ public import NoStepIndex.HeapLang.Adequacy
 
 The modules of `Model/`, `ProgramLogic/`, `Lib/` and `HeapLang/`, in the order of
 `docs/two-foundations.md`: the base, which uses neither foundation; stratification (§2);
-consistent knowledge (§3); their combination (§4); above it (§5), the formula layer, the stored
-updates and the calls; the libraries on the theory, the heap; and the instance, HeapLang. Each
-group before the libraries holds modules that use its foundation, as `scripts/check-layers.py`
-computes it (rule R6): the base neither, the next two one each, and the others both, so a
-directory may be split between groups. `lake build NoStepIndex.Core` builds the core without the
-examples.
+consistent knowledge (§3); their combination (§4); above it (§5), the formula layer and the
+calls; the libraries on the theory, the stored updates and the heap; and the instance,
+HeapLang. Each group before the libraries holds modules that use its foundation, as
+`scripts/check-layers.py` computes it (rule R6): the base neither, the next two one each, and
+the others both, so a directory may be split between groups. `lake build NoStepIndex.Core`
+builds the core without the examples.
 -/
