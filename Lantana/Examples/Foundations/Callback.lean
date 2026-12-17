@@ -73,6 +73,9 @@ abbrev tasks (dec : (Call → PROP) → DecGS PROP K) : lwp.Claims Exp Val PROP 
     Obl.fuels c.bill ((cost c.arg : Nat) : Measure))
   post _ c i v := iprop(⌜v = .lit .unit⌝ ∗ threadExpr i c.ctx (.val v) ∗ thCarriers i c.bill)
 
+/-- The namespace of the cells' invariants in the closed forms `main_lwp` and `main_live`. -/
+def cellN : Namespace := nroot.@"cell"
+
 variable (dec : (Call → PROP) → DecGS PROP K) (lab : Loc → K)
   (hdec : ∀ G l, (dec G).dec (lab l) = cell G l) (N : Namespace) {s : Stuckness}
 
@@ -256,14 +259,15 @@ theorem main_lwp_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
   iframe
   iapply Obl.fuels_empty
 
-include hdec N in
+include hdec in
 /-- The program runs at the decoder at what is known: it returns `()`. -/
 theorem main_lwp (k : Int) (i : ThreadId) :
     letI := dec ((tasks dec).known s ∅)
     threadExpr (PROP := PROP) i [] (main k) ∗ thCarriers i ∅ ⊢
       lWP (main k) @ s; i; ⊤ {{ v, ⌜v = .lit .unit⌝ ∗ threadExpr i [] (.val v) ∗
         thCarriers i ∅ }} :=
-  main_lwp_of dec lab N _ lwp.Claims.known_consistent (hdec _) (task_known dec lab hdec N) k i
+  main_lwp_of dec lab cellN _ lwp.Claims.known_consistent (hdec _) (task_known dec lab hdec cellN)
+    k i
 
 /-! ## Termination -/
 
@@ -343,7 +347,7 @@ theorem main_live_of (G : Call → PROP) (hG : (tasks dec).Consistent s ∅ G)
   ipureintro
   rfl
 
-include hdec N in
+include hdec in
 /-- The program terminates at the decoder at what is known, which reads the label of the commitment
 on `o` as its content. -/
 theorem main_live (k : Int) (i : ThreadId) (retLab : OblId → K)
@@ -353,7 +357,7 @@ theorem main_live (k : Int) (i : ThreadId) (retLab : OblId → K)
     threadExpr (PROP := PROP) i [] (main k) ⊢ thActive i -∗ thKids i ∅ -∗ thCarriers i ∅ -∗
       |={⊤}=>m ∃ o, returnRes i o ∗ (returnRes i o -∗ |={⊤}=>m
         lWP (main k) @ s; i; ⊤ {{ lwp.liftTerm i fun _ v => iprop(⌜v = .lit .unit⌝) }}) :=
-  main_live_of dec lab N _ lwp.Claims.known_consistent (hdec _) (task_known dec lab hdec N) k i
-    retLab hret
+  main_live_of dec lab cellN _ lwp.Claims.known_consistent (hdec _) (task_known dec lab hdec cellN)
+    k i retLab hret
 
 end Lantana.Foundations.Callback
