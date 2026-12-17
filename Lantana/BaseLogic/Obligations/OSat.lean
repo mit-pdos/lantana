@@ -376,7 +376,7 @@ theorem osat_discharge (Ω : Obligations) (k : OblId) :
 private theorem osat_progress_sub (C : OblId → Obligation → Prop)
     (hC : ∀ k g, C k g → ∃ a o, g = .assigned a o) (D : Obligations) :
     ∀ Ω : Obligations, D ⊆ Ω →
-      osat Ω ∗ ([∗map] k ↦ g ∈ D, (⌜C k g⌝ ∗ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c) ∨ ⌜¬C k g⌝)
+      osat Ω ∗ ([∗map] k ↦ g ∈ D, (⌜C k g⌝ ∗ OSat.fuelPos k) ∨ ⌜¬C k g⌝)
         ⊢@{PROP} |==> ∃ Ω', osat Ω' ∗
           ⌜Obligations.CondProgress (fun k g => (get? D k).isSome ∧ C k g) Ω Ω'⌝ := by
   induction D using LawfulFiniteMap.induction_on with
@@ -412,7 +412,7 @@ private theorem osat_progress_sub (C : OblId → Obligation → Prop)
 
 theorem osat_progress (Ω : Obligations) (C : OblId → Obligation → Prop)
     (hC : ∀ k g, C k g → ∃ a o, g = .assigned a o) :
-    osat Ω ∗ ([∗map] k ↦ g ∈ Ω, (⌜C k g⌝ ∗ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c) ∨ ⌜¬C k g⌝)
+    osat Ω ∗ ([∗map] k ↦ g ∈ Ω, (⌜C k g⌝ ∗ OSat.fuelPos k) ∨ ⌜¬C k g⌝)
       ⊢@{PROP} |==> ∃ Ω', osat Ω' ∗ ⌜Obligations.CondProgress C Ω Ω'⌝ := by
   refine (osat_progress_sub C hC Ω Ω (PartialMap.subset_refl Ω)).trans (BIUpdate.mono ?_)
   iintro ⟨%Ω', Hs, %h⟩
@@ -428,7 +428,7 @@ Owner changes and owner-preserving progress rounds of a set of obligations, by i
 
 theorem osat_chown_set {Ω : Obligations} (S : OblIds) {t : ThreadId} (j : ThreadId)
     (hS : ∀ x, x ∈ S → Ω.ownerOf x = some t) :
-    osat Ω ∗ ([∗set] x ∈ S, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) ⊢@{PROP}
+    osat Ω ∗ ([∗set] x ∈ S, OSat.fuelPos x) ⊢@{PROP}
       |==> ∃ Ω', osat Ω' ∗ ⌜ChownRel S t j Ω Ω'⌝ := by
   induction S using FiniteSet.set_ind with
   | hemp =>
@@ -456,7 +456,7 @@ theorem osat_chown_set {Ω : Obligations} (S : OblIds) {t : ThreadId} (j : Threa
 /-- A progress round of thread `i` in the form `oforest_step` needs. -/
 theorem osat_progress_owner {Ω : Obligations} (i : ThreadId) (G : OblIds)
     (hG : ∀ x, x ∈ G ↔ Ω.ownerOf x = some i) :
-    osat Ω ∗ ([∗set] x ∈ G, ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) ⊢@{PROP}
+    osat Ω ∗ ([∗set] x ∈ G, OSat.fuelPos x) ⊢@{PROP}
       |==> ∃ Ω', osat Ω' ∗
         ⌜Obligations.CondProgress (Obligation.CondOwner i) Ω Ω' ∧
           ∀ x, Ω'.ownerOf x = Ω.ownerOf x⌝ := by

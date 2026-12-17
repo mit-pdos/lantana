@@ -143,6 +143,10 @@ def discharged (k : OblId) : PROP :=
 def fuel (k : OblId) (a : Fuel) : PROP :=
   iprop(∃ ns, names k ns ∗ bankOwn ns.bank (Bank.cash a))
 
+/-- A positive fuel of obligation `k`. Reducible, so that the proof mode sees the existential. -/
+abbrev fuelPos (k : OblId) : PROP :=
+  iprop(∃ c, ⌜0 < c⌝ ∗ fuel k c)
+
 /-- A fraction `q` of the fuel supply (debt) `a` of obligation `k`: the cash of `k` in
 circulation is at most `a`. -/
 def supply (k : OblId) (a : Fuel) (q : Qp) : PROP :=
@@ -366,7 +370,7 @@ theorem fuel_mono_split {k : OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ 
   (fuel_mono h).trans (BIUpdate.mono (fuel_split k a₀ a₁).mp)
 
 theorem fuel_lt {k : OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
-    fuel k a₁ ⊢@{PROP} |==> (fuel k a₀ ∗ ∃ c, ⌜0 < c⌝ ∗ fuel k c) := by
+    fuel k a₁ ⊢@{PROP} |==> (fuel k a₀ ∗ fuelPos k) := by
   obtain ⟨c, hc, hle⟩ := Ordinal.lt_exists_left.mpr h
   iintro H
   imod fuel_mono_split hle $$ H with ⟨H₀, Hc⟩
@@ -408,7 +412,7 @@ theorem fuel_mono_split_list {L : List OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ 
 
 theorem fuel_lt_list {L : List OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     ([∗list] k ∈ L, fuel k a₁) ⊢@{PROP}
-      |==> (([∗list] k ∈ L, fuel k a₀) ∗ [∗list] k ∈ L, ∃ c, ⌜0 < c⌝ ∗ fuel k c) :=
+      |==> (([∗list] k ∈ L, fuel k a₀) ∗ [∗list] k ∈ L, fuelPos k) :=
   (BigSepL.bigSepL_mono_of_forall (fuel_lt h)).trans <|
     (BigSepL.bigSepL_bupd _ L).trans (BIUpdate.mono BigSepL.bigSepL_sep_eqv.mp)
 
@@ -430,7 +434,7 @@ theorem fuel_mono_split_set {K : OblIds} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ 
 
 theorem fuel_lt_set {K : OblIds} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
     ([∗set] k ∈ K, fuel k a₁) ⊢@{PROP}
-      |==> (([∗set] k ∈ K, fuel k a₀) ∗ [∗set] k ∈ K, ∃ c, ⌜0 < c⌝ ∗ fuel k c) :=
+      |==> (([∗set] k ∈ K, fuel k a₀) ∗ [∗set] k ∈ K, fuelPos k) :=
   (BigSepS.bigSepS_mono_of_forall fun _ => fuel_lt h).trans <|
     (BigSepS.bigSepS_bupd _ K).trans (BIUpdate.mono BigSepS.bigSepS_sep.mp)
 

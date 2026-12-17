@@ -141,9 +141,9 @@ theorem OForest.oblNode_step {Ω : Obligations} {tc : Nat} {Par : OblMap Parent}
     (wf : ForestWf Ω tc Par)
     (i : ThreadId) {x : OblId} {p : Parent} (hx : get? Par x = some p) :
     OForest.oblNode Ω x p ∗
-        (if decide (p = .thread i) then iprop(∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) else emp)
+        (if decide (p = .thread i) then OSat.fuelPos x else emp)
       ⊢@{PROP} |==> (OForest.oblNodeStepped Ω i x p ∗
-        if decide (Ω.ownerOf x = some i) then iprop(OSat.elem x ∗ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c)
+        if decide (Ω.ownerOf x = some i) then iprop(OSat.elem x ∗ OSat.fuelPos x)
         else emp) := by
   cases p with
   | thread j =>
@@ -209,10 +209,10 @@ theorem OForest.oblNodes_step {Ω : Obligations} {tc : Nat} {Par : OblMap Parent
     (i : ThreadId) :
     ([∗map] x ↦ p ∈ Par, OForest.oblNode Ω x p) ∗
         ([∗map] x ↦ p ∈ Par,
-          if decide (p = .thread i) then iprop(∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) else emp)
+          if decide (p = .thread i) then OSat.fuelPos x else emp)
       ⊢@{PROP} |==> (([∗map] x ↦ p ∈ Par, OForest.oblNodeStepped Ω i x p) ∗
         [∗map] x ↦ _p ∈ Par, if decide (Ω.ownerOf x = some i) then
-          iprop(OSat.elem x ∗ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) else emp) := by
+          iprop(OSat.elem x ∗ OSat.fuelPos x) else emp) := by
   rw [← BigSepM.bigSepM_sep_eq, ← BigSepM.bigSepM_sep_eq]
   exact (BigSepM.bigSepM_mono fun hx => OForest.oblNode_step wf i hx).trans (BigSepM.bigSepM_bupd _)
 
@@ -290,7 +290,7 @@ theorem OForest.oblNode_cross_split {Ω : Obligations} {Par : OblMap Parent} {S 
     (hS : ∀ x, x ∈ S → x ≠ k → ∃ c, get? Par x = some (.obl c)) {x : OblId} {p : Parent}
     (hx : get? (delete Par k) x = some p) :
     OForest.oblNode Ω x p ⊢@{PROP}
-      |==> ((if decide (x ∈ S) then iprop(∃ c, ⌜0 < c⌝ ∗ OSat.fuel x c) else emp) ∗
+      |==> ((if decide (x ∈ S) then OSat.fuelPos x else emp) ∗
         OForest.oblNodeMoved Ω S x p) := by
   unfold OForest.oblNodeMoved
   by_cases hxS : x ∈ S

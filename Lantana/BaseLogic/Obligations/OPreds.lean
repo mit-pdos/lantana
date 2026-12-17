@@ -178,7 +178,7 @@ theorem osat_elems [OWitGS_gen G] (Ω : Obligations) (R : OblIds) :
   · exact BI.pure_intro fun h => (hr h).elim
 
 theorem oblFuel_pos (k : OblId) :
-    (∃ ℓ, oblFuel (PROP := PROP) k ℓ 1) ⊢ ∃ c, ⌜0 < c⌝ ∗ OSat.fuel k c := by
+    (∃ ℓ, oblFuel (PROP := PROP) k ℓ 1) ⊢ OSat.fuelPos k := by
   unfold oblFuel oblFuelVal
   iintro ⟨%ℓ, -, Hf⟩
   iexists modelFuel ℓ 1

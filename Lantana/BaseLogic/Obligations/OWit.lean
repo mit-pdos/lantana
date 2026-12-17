@@ -65,6 +65,11 @@ def bound (k : OblId) (ℵ : Fuel) : PROP :=
 def cred (k : OblId) (a : Fuel) : PROP :=
   iprop(∃ γ, names k γ ∗ credOwn γ (BCred.credit a))
 
+/-- A positive credit of the witness of `k`. Reducible, so that the proof mode sees the
+existential. -/
+abbrev credPos (k : OblId) : PROP :=
+  iprop(∃ c, ⌜0 < c⌝ ∗ cred k c)
+
 instance names_persistent (k : OblId) (γ : GName) : Persistent (names (PROP := PROP) k γ) := by
   unfold names; infer_instance
 
@@ -193,7 +198,7 @@ theorem cred_mono_split {k : OblId} {a₀ a₁ a₂ : Fuel} (h : a₀ +ₕ a₁ 
   (cred_mono h).trans (BIUpdate.mono (cred_split k a₀ a₁).mp)
 
 theorem cred_lt {k : OblId} {a₀ a₁ : Fuel} (h : a₀ < a₁) :
-    cred k a₁ ⊢@{PROP} |==> (cred k a₀ ∗ ∃ c, ⌜0 < c⌝ ∗ cred k c) := by
+    cred k a₁ ⊢@{PROP} |==> (cred k a₀ ∗ credPos k) := by
   obtain ⟨c, hc, hle⟩ := Ordinal.lt_exists_left.mpr h
   iintro H
   imod cred_mono_split hle $$ H with ⟨H₀, Hc⟩
@@ -269,7 +274,7 @@ theorem cred_spend_of_pos {k : OblId} {a₀ a₁ : Fuel} (h : 0 < a₁) :
 
 /-- A positive credit of an assigned witness (what a progress round yields). -/
 @[reducible] def witCredit [OSatGS_gen G] (k : OblId) : Witness → PROP
-  | .assigned _ => iprop(∃ c, ⌜0 < c⌝ ∗ cred k c)
+  | .assigned _ => credPos k
   | .discharged => OSat.discharged k
 
 /-- Zero credits of an assigned witness. -/
