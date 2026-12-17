@@ -35,15 +35,6 @@ variable {GF : WorldSig} {Idx : Type} [InvGS GF] [ModelGS Idx GF] [HeapGS GF]
   [TicketLockG GF]
   [FairChoices Idx]
 
-omit [InvGS GF] [ModelGS Idx GF] [TicketLockG GF] in
-/-- A points-to is a quarter and three quarters. -/
-theorem pointsTo_quarters (l : Loc) (v : Option Val) :
-    l ↦ v ⊣⊢@{IProp GF} l ↦{.own q14} v ∗ l ↦{.own q34} v := by
-  have h := (inferInstance : Fractional fun q => (l ↦{.own q} v : IProp GF)).fractional
-    q14 q34
-  rw [Qp.quarter_add_threeQuarters] at h
-  exact h
-
 /-- `init`, for a lock that keeps `next` by any `X`: the caller gets `next ↦ 0` and gives
 `X.own next 0` to make the lock. -/
 theorem init_spec_with : ∃ μ : Measure, ∀ (ℓ : Layer) (i : ThreadId) (G : OblIds)
