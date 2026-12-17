@@ -585,9 +585,9 @@ A step of the device that does not land below costs `ℵ`. The device's three ru
 ### The rank of a label
 
 The rank of a label counts the boundaries from its code to the end of its block
-(`Budgeted.rank`, `Lantana/Budget/ToyMach/Rules.lean`).
+(`Budgeted.boundaries`, `Lantana/Budget/ToyMach/Rules.lean`).
 
-    def rank : Label → Nat
+    def boundaries : Label → Nat
       | .send1 => 3
       | .send2 => 2
       | .storeFlag => 1

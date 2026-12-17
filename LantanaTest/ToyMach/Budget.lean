@@ -33,7 +33,7 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 `spin` and then to the rank of `spinLoad`. -/
 example :
     resvAlways g γs ⊢@{IProp GF} Budget.unit B L (Depth.above []) -∗
-      (Budget.gas B L (Depth.inner []) (rank .spinLoad) -∗
+      (Budget.gas B L (Depth.inner []) (boundaries .spinLoad) -∗
         wpHartAt γs g .secondary i c B (code .spinLoad)) -∗
       wpHartAt γs g .secondary i c B secondaryProg := by
   iintro #Hres HU K
@@ -64,11 +64,11 @@ c : Idx → Nat
 B : OblIds
 L : Layer
 d : Depth
-⊢ ↑(rank Label.spinAgain) < ↑(rank Label.spinLoad)
+⊢ ↑(boundaries Label.spinAgain) < ↑(boundaries Label.spinLoad)
 -/
 #guard_msgs (whitespace := lax) in
 example (d : Depth) :
-    Budget.gas B L d (rank .spinLoad) ⊢@{IProp GF}
+    Budget.gas B L d (boundaries .spinLoad) ⊢@{IProp GF}
       wpHartAt γs g h i c B (code .spinAgain) -∗
       wpHartAt γs g h i c B (.jump .spinAgain) := by
   iintro HG K

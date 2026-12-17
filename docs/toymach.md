@@ -564,9 +564,9 @@ Who pays a step.
 
 | step | payment |
 |---|---|
-| a hart's instruction that moves on (the next program is below) | the entry: the rank drops, which yields a `hartUnit` of each obligation, one unit to pay the step and the fuel of the next package (`hartRank_below`) |
+| a hart's instruction that moves on (the next program is below) | the entry: the rank drops, which yields a `hartUnit` of each obligation, one unit to pay the step and the fuel of the next package (`fuels_hartUnit_mul_of_below`) |
 | a hart's blocked store (the program stays) | the entry's reserve; the step is a refused attempt of `progress j`, so the ledger's witness gets a credit, and its package refills the reserve (`hartPackage_refill`) |
-| a hart's jump or halt | the caller gives a large unit of each obligation, `Obl.fuels B hartLarge`: a `hartUnit` pays the step and the fuel of the next package, and the rest sets the entry to the rank of the next program (`hartRank_large`) |
+| a hart's jump or halt | the caller gives a large unit of each obligation, `Obl.fuels B hartLarge`: a `hartUnit` pays the step and the fuel of the next package, and the rest sets the entry to the rank of the next program (`fuels_hartUnit_mul_of_hartLarge`) |
 | the device's step from its loop head to its pop arm (the pop arm is below) | the entry: the rank drops (`Obl.fuels_embed`) |
 | the device's idle step at its loop head, and its pop | the caller gives a large unit of each obligation, `Obl.fuels B ℵ`: one unit pays the step and the rest sets the entry to the rank of the next program (`Obl.fuels_large`) |
 | a step of a dead thread, of the power thread, of a thread with an empty bill | nothing |

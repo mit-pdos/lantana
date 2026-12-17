@@ -13,11 +13,11 @@ public import Lantana.Budget.HeapLang.Examples.TaskQueue
 The reentrant task and the main thread of `Lantana.HeapLang.Examples.TaskQueueClient` against
 `TaskQueue.Budgeted` and the specifications of `Flag.Budgeted`, stated for any flag that meets
 them (`FlagSpec.Budgeted`).  A task has funds at `taskLayer`, between the queue's lock and the
-queue at `ℓq`; its resource `decrRes` holds the flag and the paid moves of the flag's obligation
-into the queue, one for each re-enqueue, at the rank `taskRank` of the plain file.  The task at
-every argument is client code against the queue's `putTask` by coinduction
+queue at `queueLayer`; its resource `decrRes` holds the flag and the paid moves of the flag's
+obligation into the queue, one for each re-enqueue, at the rank `taskRank` of the plain file.
+The task at every argument is client code against the queue's `putTask` by coinduction
 (`decrReentrant_putSpec`), and `decrReentrant_spec` runs it from the queue's handle.  The
-container of the flag's obligation pays its part of the bill of `main_spec` at `ℓf`, and
+container of the flag's obligation pays its part of the bill of `main_spec` at `flagLayer`, and
 `mainRes` names no measure.  See `docs/budget.md`, §8. -/
 
 @[expose] public noncomputable section

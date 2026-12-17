@@ -54,9 +54,9 @@ theorem paid_instructionCost :
 
 /-! ## The rank of a label -/
 
-/-- The rank of a label: the boundaries from its code to the end of its block.  A jump inside a
-block lowers the rank, and the jump back of a loop raises it. -/
-def rank : Label → Nat
+/-- The boundaries from a label's code to the end of its block: the rank of the gas at the label.
+A jump inside a block lowers it, and the jump back of a loop raises it. -/
+def boundaries : Label → Nat
   | .send1 => 3
   | .send2 => 2
   | .storeFlag => 1
@@ -66,7 +66,8 @@ def rank : Label → Nat
   | .spinLoad => 2
   | .spinExit => 1
 
-/-- `rank_lt` proves that the rank of a label is below `ℵ` or below the rank of another label. -/
+/-- `rank_lt` proves that the rank of a gas, a number such as `boundaries l`, is below `ℵ` or below
+another number. -/
 macro "rank_lt" : tactic =>
   `(tactic| first
     | exact Measure.natCast_lt_large _
@@ -89,9 +90,9 @@ theorem wpHartAt_jump_paid {l : Label} :
 
 /-- A boundary, from the gas of a block: `jump l` takes one instruction from the gas, which stays
 the gas of the code at `l`. -/
-theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < μ) :
+theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (boundaries l : Measure) < μ) :
     Budget.gas B L d μ ⊢@{PROP}
-      (Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
+      (Budget.gas B L d (boundaries l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
       wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HG K
   iapply wpThreadAt_fupd
