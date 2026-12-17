@@ -28,50 +28,6 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Even
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
-theorem wpHartAt_reserve_resvAlways {k : Prog} :
-    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g .secondary i c B k gh gh -∗
-      wpHartAt γs g .secondary i c B (.reserve k) rh gh := by
-  have hN := resvN_subset g
-  iintro #Hres K
-  iapply wpHartAt_reserve_acc
-  iunfold resvAlways at Hres
-  iinv Hres with Hr Hclose
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose'
-  icases Hr with ⟨#Hn, %r, Hr, -⟩
-  iexists r
-  iframe Hr
-  iintro Hr
-  imod Hclose'
-  imod Hclose $$ [Hr] with -
-  · iapply resvContent_join $$ Hn Hr
-    ipureintro
-    exact nofun
-  imodintro
-  iexact K
-
-theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
-    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g h i c B k gh gh -∗
-      wpHartAt γs g h i c B (.release k) rh gh := by
-  have hN := resvN_subset g
-  iintro #Hres K
-  iapply wpHartAt_release_acc
-  iunfold resvAlways at Hres
-  iinv Hres with Hr Hclose
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose'
-  icases Hr with ⟨#Hn, %r, Hr, -⟩
-  iexists r
-  iframe Hr
-  iintro Hr
-  imod Hclose'
-  imod Hclose $$ [Hr] with -
-  · iapply resvContent_join $$ Hn Hr
-    ipureintro
-    exact nofun
-  imodintro
-  iexact K
-
 theorem eq_one_of_prefix {l : List Nat} {t v : Nat} (hpre : l <+: [0, 1]) (hv : l[t]? = some v)
     (ht : 1 ≤ t) : v = 1 := by
   have h := MonoList.prefix_getElem? hpre hv

@@ -463,11 +463,6 @@ theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
     rw [List.append_nil]
     iframe Hμ He Ho Hc Hwp
 
-/-- The events of a pop of the queue `q`: its head, if any, emitted. -/
-def popEvents : List Nat → List Event
-  | [] => []
-  | b :: _ => [.byteOut b]
-
 /-- The device's pop arm, paid by a large unit of each obligation of the bill; the step keeps the
 counts. -/
 theorem wpDevAt_pop_acc :

@@ -9,10 +9,11 @@ public import Lantana.ToyMach.System.EraRegistry
 
 /-! # ToyMach: the invariants of the safety properties
 
-The other halves of the mirrors, for the proofs of the toy's programs: an invariant per era on
-what was sent, an "always" formula per era on the reservation, whose reading is `resvSpec`, and
-the global "always" formula on the events, whose reading `toySpec` has the reading of the
-current era's group.  Each content has a rank and is stored natively.
+The other halves of the mirrors, for the proofs of the toy's programs, under the namespaces of
+`toyN`: an invariant per era on what was sent, an "always" formula per era on the reservation,
+whose reading is `resvSpec`, with the rules of a hart's reserve and release under it, and the
+global "always" formula on the events, whose reading `toySpec` has the reading of the current
+era's group.  Each content has a rank and is stored natively.
 See `docs/toymach.md`, §4.1. -/
 
 @[expose] public noncomputable section
@@ -22,95 +23,10 @@ namespace Lantana.ToyMach
 open Iris Iris.BI Iris.ProofMode NoStepIndex
 open scoped Lantana.TrProp
 
-/-! ## The events of the global invariant and of the state interpretation -/
-
-section Events
-
-variable {es : List Event} {g g' : Nat} {p : Bool} {o : Option (List Nat)} {bs : List Nat}
-
-theorem Eras.cases_eq (h : Eras es g p) :
-    (es = [] ∧ g = 0 ∧ p = false) ∨
-      (∃ es₀, es = es₀ ++ [.powerOn] ∧ Eras es₀ g false ∧ p = true) ∨
-      (∃ es₀ b, es = es₀ ++ [.byteOut b] ∧ Eras es₀ g true ∧ p = true) ∨
-      (∃ es₀ g₀, es = es₀ ++ [.powerOff] ∧ Eras es₀ g₀ true ∧ g = g₀ + 1 ∧ p = false) := by
-  cases h with
-  | nil => exact .inl ⟨rfl, rfl, rfl⟩
-  | powerOn h => exact .inr (.inl ⟨_, rfl, h, rfl⟩)
-  | byteOut b h => exact .inr (.inr (.inl ⟨_, b, rfl, h, rfl⟩))
-  | powerOff h => exact .inr (.inr (.inr ⟨_, _, rfl, h, rfl, rfl⟩))
-
-/-- Events that are well formed parse as eras in one way: the generation is the number of closed
-eras, and the power is on exactly when an era is open. -/
-theorem EraBytes.eras_eq (h : EraBytes es g o) (h' : Eras es g' p) : g' = g ∧ p = o.isSome := by
-  induction h generalizing g' p with
-  | nil =>
-    rcases h'.cases_eq with ⟨-, rfl, rfl⟩ | ⟨_, he, -⟩ | ⟨_, _, he, -⟩ | ⟨_, _, he, -⟩
-    · exact ⟨rfl, rfl⟩
-    all_goals simp at he
-  | powerOn _ ih =>
-    rcases h'.cases_eq with ⟨he, -⟩ | ⟨_, he, h₀, rfl⟩ | ⟨_, _, he, -⟩ | ⟨_, _, he, -⟩
-    · simp at he
-    · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
-      exact ⟨(ih h₀).1, rfl⟩
-    all_goals cases (List.append_singleton_inj.mp he).2
-  | byteOut b _ _ ih =>
-    rcases h'.cases_eq with ⟨he, -⟩ | ⟨_, he, -⟩ | ⟨_, _, he, h₀, rfl⟩ | ⟨_, _, he, -⟩
-    · simp at he
-    · cases (List.append_singleton_inj.mp he).2
-    · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
-      exact ⟨(ih h₀).1, rfl⟩
-    · cases (List.append_singleton_inj.mp he).2
-  | powerOff _ ih =>
-    rcases h'.cases_eq with ⟨he, -⟩ | ⟨_, he, -⟩ | ⟨_, _, he, -⟩ | ⟨_, _, he, h₀, rfl, rfl⟩
-    · simp at he
-    · cases (List.append_singleton_inj.mp he).2
-    · cases (List.append_singleton_inj.mp he).2
-    · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
-      exact ⟨by rw [(ih h₀).1], rfl⟩
-
-theorem EraBytes.openBytes_eq (h : EraBytes es g (some bs)) : bs = openBytes es := by
-  generalize ho : some bs = o at h
-  induction h generalizing bs with
-  | nil => cases ho
-  | powerOn _ _ =>
-    cases ho
-    simp
-  | byteOut b _ _ ih =>
-    cases ho
-    rw [openBytes_append_byteOut, ← ih rfl]
-  | powerOff _ _ => cases ho
-
-theorem EraBytes.of_eras_true (h : EraBytes es g' o) (h' : Eras es g true) :
-    g' = g ∧ o = some (openBytes es) := by
-  obtain ⟨rfl, ho⟩ := h.eras_eq h'
-  cases o with
-  | none => cases ho
-  | some bs => exact ⟨rfl, by rw [h.openBytes_eq]⟩
-
-theorem EraBytes.of_eras_false (h : EraBytes es g' o) (h' : Eras es g false) :
-    g' = g ∧ o = none := by
-  obtain ⟨rfl, ho⟩ := h.eras_eq h'
-  cases o with
-  | none => exact ⟨rfl, rfl⟩
-  | some bs => cases ho
-
-theorem EraBytes.pop {q sent : List Nat} (h : EraBytes es g (some bs)) (hq : bs ++ q = sent)
-    (hs : sent <+: [1, 2]) : EraBytes (es ++ popEvents q) g (some (bs ++ q.take 1)) := by
-  cases q with
-  | nil => simpa [popEvents] using h
-  | cons b q =>
-    simp only [popEvents, List.take_succ_cons, List.take_zero]
-    refine .byteOut b ?_ h
-    rw [← hq] at hs
-    exact (List.prefix_append_right_inj bs |>.mpr (List.prefix_cons_inj b |>.mpr
-      List.nil_prefix)).trans hs
-
-end Events
-
 variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF]
   [ToyGS GF]
 
-/-! ## The other halves -/
+/-! ## The namespaces -/
 
 /-- The namespace of the global invariant on the events. -/
 def eventsN : Namespace := toyN.@"events"
@@ -126,6 +42,8 @@ theorem eventsN_subset : (↑eventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_
 theorem sendN_subset (g : Nat) : (↑(sendN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
 
 theorem resvN_subset (g : Nat) : (↑(resvN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
+
+/-! ## What was sent -/
 
 /-- Half of what the primary of an era has sent, at the name `γ`. -/
 def sentVar (γ : GName) (bs : List Nat) : IProp GF := γ ↪VAR{.own (1 : Qp).half} bs
@@ -271,6 +189,59 @@ theorem resvContent_fact (g : Nat) (γs : EraNames) (σ : State) (es : List Even
 theorem guar_resvContent (g : Nat) (γs : EraNames) :
     ⊢@{IProp GF} resvContent g γs ⊨ₜ resvSpec g :=
   guarAt_state _ _ (resvContent_fact g γs)
+
+/-! ### A hart's reserve and release -/
+
+section Rules
+
+variable [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF} {γs : EraNames}
+  {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
+
+theorem wpHartAt_reserve_resvAlways {k : Prog} :
+    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g .secondary i c B k gh gh -∗
+      wpHartAt γs g .secondary i c B (.reserve k) rh gh := by
+  have hN := resvN_subset g
+  iintro #Hres K
+  iapply wpHartAt_reserve_acc
+  iunfold resvAlways at Hres
+  iinv Hres with Hr Hclose
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose'
+  icases Hr with ⟨#Hn, %r, Hr, -⟩
+  iexists r
+  iframe Hr
+  iintro Hr
+  imod Hclose'
+  imod Hclose $$ [Hr] with -
+  · iapply resvContent_join $$ Hn Hr
+    ipureintro
+    exact nofun
+  imodintro
+  iexact K
+
+theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
+    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g h i c B k gh gh -∗
+      wpHartAt γs g h i c B (.release k) rh gh := by
+  have hN := resvN_subset g
+  iintro #Hres K
+  iapply wpHartAt_release_acc
+  iunfold resvAlways at Hres
+  iinv Hres with Hr Hclose
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hclose'
+  icases Hr with ⟨#Hn, %r, Hr, -⟩
+  iexists r
+  iframe Hr
+  iintro Hr
+  imod Hclose'
+  imod Hclose $$ [Hr] with -
+  · iapply resvContent_join $$ Hn Hr
+    ipureintro
+    exact nofun
+  imodintro
+  iexact K
+
+end Rules
 
 /-! ## The events -/
 

@@ -54,7 +54,7 @@ structure StateOk (σ : State) (es : List Event) (tp : ThreadPool Expr) : Prop w
   eras : Eras es σ.gen σ.pow
 
 variable {tp : ThreadPool Expr} {σ σ₂ : State} {es es' : List Event} {i : ThreadId} {e e₂ : Expr}
-  {efs : List Expr}
+  {efs : List Expr} {g g' : Nat} {p : Bool} {o : Option (List Nat)}
 
 theorem Eras.step (hs : primStep (e, σ) es' (e₂, σ₂, efs)) (he : Eras es σ.gen σ.pow) :
     Eras (es ++ es') σ₂.gen σ₂.pow := by
@@ -89,6 +89,68 @@ theorem lt_gen_of_not_live {g : Nat} (hlt : g < σ.eras) (hl : ¬ σ.Live g) : g
 theorem StateOk.step (hS : StateOk σ es tp) (hi : tp[i]? = some e)
     (hs : primStep (e, σ) es' (e₂, σ₂, efs)) : StateOk σ₂ (es ++ es') (tp.set i e₂ ++ efs) :=
   ⟨hS.shape.step hi hs, viewOk_of_primStep hs hS.viewOk, Eras.step hs hS.eras⟩
+
+theorem eras_of_eraBytes {es : List Event} {g : Nat} {o : Option (List Nat)}
+    (h : EraBytes es g o) : Eras es g o.isSome := by
+  induction h with
+  | nil => exact .nil
+  | powerOn _ ih => exact .powerOn ih
+  | byteOut b _ _ ih => exact .byteOut b ih
+  | powerOff _ ih => exact .powerOff ih
+
+theorem Eras.cases_eq (h : Eras es g p) :
+    (es = [] ∧ g = 0 ∧ p = false) ∨
+      (∃ es₀, es = es₀ ++ [.powerOn] ∧ Eras es₀ g false ∧ p = true) ∨
+      (∃ es₀ b, es = es₀ ++ [.byteOut b] ∧ Eras es₀ g true ∧ p = true) ∨
+      (∃ es₀ g₀, es = es₀ ++ [.powerOff] ∧ Eras es₀ g₀ true ∧ g = g₀ + 1 ∧ p = false) := by
+  cases h with
+  | nil => exact .inl ⟨rfl, rfl, rfl⟩
+  | powerOn h => exact .inr (.inl ⟨_, rfl, h, rfl⟩)
+  | byteOut b h => exact .inr (.inr (.inl ⟨_, b, rfl, h, rfl⟩))
+  | powerOff h => exact .inr (.inr (.inr ⟨_, _, rfl, h, rfl, rfl⟩))
+
+/-- Events that are well formed parse as eras in one way: the generation is the number of closed
+eras, and the power is on exactly when an era is open. -/
+theorem EraBytes.eras_eq (h : EraBytes es g o) (h' : Eras es g' p) : g' = g ∧ p = o.isSome := by
+  induction h generalizing g' p with
+  | nil =>
+    rcases h'.cases_eq with ⟨-, rfl, rfl⟩ | ⟨_, he, -⟩ | ⟨_, _, he, -⟩ | ⟨_, _, he, -⟩
+    · exact ⟨rfl, rfl⟩
+    all_goals simp at he
+  | powerOn _ ih =>
+    rcases h'.cases_eq with ⟨he, -⟩ | ⟨_, he, h₀, rfl⟩ | ⟨_, _, he, -⟩ | ⟨_, _, he, -⟩
+    · simp at he
+    · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
+      exact ⟨(ih h₀).1, rfl⟩
+    all_goals cases (List.append_singleton_inj.mp he).2
+  | byteOut b _ _ ih =>
+    rcases h'.cases_eq with ⟨he, -⟩ | ⟨_, he, -⟩ | ⟨_, _, he, h₀, rfl⟩ | ⟨_, _, he, -⟩
+    · simp at he
+    · cases (List.append_singleton_inj.mp he).2
+    · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
+      exact ⟨(ih h₀).1, rfl⟩
+    · cases (List.append_singleton_inj.mp he).2
+  | powerOff _ ih =>
+    rcases h'.cases_eq with ⟨he, -⟩ | ⟨_, he, -⟩ | ⟨_, _, he, -⟩ | ⟨_, _, he, h₀, rfl, rfl⟩
+    · simp at he
+    · cases (List.append_singleton_inj.mp he).2
+    · cases (List.append_singleton_inj.mp he).2
+    · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
+      exact ⟨by rw [(ih h₀).1], rfl⟩
+
+theorem EraBytes.of_eras_true (h : EraBytes es g' o) (h' : Eras es g true) :
+    g' = g ∧ o = some (openBytes es) := by
+  obtain ⟨rfl, ho⟩ := h.eras_eq h'
+  cases o with
+  | none => cases ho
+  | some bs => exact ⟨rfl, by rw [h.openBytes_eq]⟩
+
+theorem EraBytes.of_eras_false (h : EraBytes es g' o) (h' : Eras es g false) :
+    g' = g ∧ o = none := by
+  obtain ⟨rfl, ho⟩ := h.eras_eq h'
+  cases o with
+  | none => exact ⟨rfl, rfl⟩
+  | some bs => cases ho
 
 /-! ## The ghost state -/
 

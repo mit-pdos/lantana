@@ -83,7 +83,7 @@ theorem openEra_append_singleton (bs : List Nat) (b : Nat) :
     openEra (bs ++ [b]) = openEra bs ++ [.byteOut b] := by
   simp [openEra]
 
-variable {es : List Event} {g g' : Nat} {o o' : Option (List Nat)}
+variable {es : List Event} {g g' : Nat} {o o' : Option (List Nat)} {bs : List Nat}
 
 theorem EraBytes.cases_eq (h : EraBytes es g o) :
     (es = [] ∧ g = 0 ∧ o = none) ∨
@@ -145,6 +145,29 @@ theorem EraBytes.closedEras {eras : List (List Nat)} (h : ∀ bs ∈ eras, bs <+
       List.length_singleton]
     exact .powerOff ((ih fun bs' hbs' => h bs' (List.mem_append_left _ hbs')).append_openEra
       (h bs (List.mem_append_right _ (List.mem_singleton_self _))))
+
+theorem EraBytes.openBytes_eq (h : EraBytes es g (some bs)) : bs = openBytes es := by
+  generalize ho : some bs = o at h
+  induction h generalizing bs with
+  | nil => cases ho
+  | powerOn _ _ =>
+    cases ho
+    simp
+  | byteOut b _ _ ih =>
+    cases ho
+    rw [openBytes_append_byteOut, ← ih rfl]
+  | powerOff _ _ => cases ho
+
+theorem EraBytes.pop {q sent : List Nat} (h : EraBytes es g (some bs)) (hq : bs ++ q = sent)
+    (hs : sent <+: [1, 2]) : EraBytes (es ++ popEvents q) g (some (bs ++ q.take 1)) := by
+  cases q with
+  | nil => simpa [popEvents] using h
+  | cons b q =>
+    simp only [popEvents, List.take_succ_cons, List.take_zero]
+    refine .byteOut b ?_ h
+    rw [← hq] at hs
+    exact (List.prefix_append_right_inj bs |>.mpr (List.prefix_cons_inj b |>.mpr
+      List.nil_prefix)).trans hs
 
 /-- `EraBytes` without the induction. -/
 theorem eraBytes_iff : EraBytes es g o ↔ ∃ eras : List (List Nat), eras.length = g ∧
