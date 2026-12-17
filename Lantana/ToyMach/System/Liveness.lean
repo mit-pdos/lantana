@@ -10,10 +10,10 @@ public import Lantana.ToyMach.System.World
 
 /-! # ToyMach: the toy's theorem
 
-`toy_theorem` has the five items from one application of adequacy at the closed world `ToyGF`
-to the start (`toy_start`), whose contents are stored at their ranks in the tower;
-`toy_theorem_of_strongFair` asks for strong fairness, and `toy_corollary` is the plain form where
-the power eventually stays on.
+`toy_theorem` has the five properties of `Lantana.ToyMach.Spec` from one application of adequacy
+at the closed world `ToyGF` to the start (`toy_start`), whose contents are stored at their ranks
+in the tower; `toy_theorem_of_strongFair` asks for strong fairness, and `toy_corollary` is the
+plain form where the power eventually stays on.
 See `docs/toymach.md`, §4 and §10. -/
 
 @[expose] public noncomputable section

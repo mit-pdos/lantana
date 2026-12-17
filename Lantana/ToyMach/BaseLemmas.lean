@@ -833,8 +833,8 @@ theorem wpDev_lift (γs : EraNames) (g : Nat) (d : DevProg) :
 
 /-! ## The ledger's operations -/
 
-/-- An obligation made under a thread joins its bill, in a hart's entry with fuel at the rank of
-its program. -/
+/-- Under thread `j`'s bill, a new obligation `k` with layer `ℓ` and fuel `μ` joins `j`'s children
+and bill. -/
 theorem billIs_insert_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (μ : Measure) :
     billIs j B ⊢@{PROP} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
       thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗ Obl.fuel k ℓ μ := by

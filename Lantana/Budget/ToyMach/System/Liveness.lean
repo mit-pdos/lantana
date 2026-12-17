@@ -11,8 +11,8 @@ public import Lantana.ToyMach.System.World
 /-! # ToyMach with units: the toy's theorem
 
 The toy's theorem (`toy_theorem`), its form under strong fairness (`toy_theorem_of_strongFair`)
-and its corollary (`toy_corollary`), with the statements of `Lantana.ToyMach.Liveness`, from the
-start of the proofs with units (`toy_start`) at the closed world `ToyGF`, whose contents are
+and its corollary (`toy_corollary`), with the statements of `Lantana.ToyMach.System.Liveness`, from
+the start of the proofs with units (`toy_start`) at the closed world `ToyGF`, whose contents are
 stored at their ranks in the tower.
 See `docs/budget.md`, §10. -/
 

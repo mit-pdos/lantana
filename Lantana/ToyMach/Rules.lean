@@ -11,9 +11,9 @@ public import Lantana.ToyMach.RulesAt
 One rule per instruction of a hart and one per program point of the device, on the weakest
 preconditions at every thread id and counts (`wpHart`, `wpDev`), each at the coinduction
 hypotheses `⟨rh, gh⟩` with its continuation at `⟨gh, gh⟩`: the rules at exact counts of
-`Lantana.ToyMach.RulesAt` at the empty bill.  A rule that takes a fragment of the mirrors has a
-second form, with the suffix `_acc`, that takes the fragment under an update that may open
-invariants.
+`Lantana.ToyMach.RulesAt` at the empty bill.  A rule with the suffix `_acc` takes its premise under
+an update that may open invariants, so that a fragment of the mirrors can come out of an
+invariant; the form without the suffix takes it as it is.
 See `docs/toymach.md`, §3.3. -/
 
 @[expose] public noncomputable section

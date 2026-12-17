@@ -7,12 +7,12 @@ module
 public import Lantana.ToyMach.Runs
 public import Lantana.ToyMach.Spec
 
-/-! # ToyMach: item 5 on traces
+/-! # ToyMach: `bytesLive` on traces
 
-Item 5 (`bytesLive`) on a behavior, from the trace reading of the device's promises
-(`devPopsOrOver`).  With the facts of the runs, one promise gives one more byte emitted or the
+`bytesLive` on a behavior, from the trace reading of the device's promises (`devPopsOrOver`).
+With the facts of the runs, one promise gives one more byte emitted or the
 power off; while byte `n` is not emitted the queue is not empty, so induction on the bytes still
-to emit gives item 5.  Where the power eventually stays on, item 5 holds in the plain form from
+to emit gives `bytesLive`.  Where the power eventually stays on, it holds in the plain form from
 some position on.
 See `docs/toymach.md`, §10. -/
 
@@ -85,12 +85,12 @@ theorem leadsTo_emitted_of_devPopsOrOver (hbeh : isBehavior τ) (h : devPopsOrOv
     · exact .inl ⟨hl, he, hs⟩
     · exact .inr ⟨hl, he.symm, hs⟩
 
-/-- Item 5 on traces: every byte sent is eventually emitted or the power is off. -/
+/-- `bytesLive` on a behavior: every byte sent is eventually emitted or the power is off. -/
 theorem bytesLive_of_devPopsOrOver (hbeh : isBehavior τ) (h : devPopsOrOver τ) : bytesLive τ :=
   fun g n => TrProp.leadsTo_mono (fun _ ⟨hl, hs⟩ => ⟨hl, Nat.zero_le _, hs⟩)
     (TrProp.subset_refl _) τ (leadsTo_emitted_of_devPopsOrOver hbeh h (n + 1) 0 (by omega))
 
-/-- Item 5 in the plain form, where the power eventually stays on. -/
+/-- `bytesLive` in the plain form, where the power eventually stays on. -/
 theorem eventually_forall_leadsTo_of_bytesLive (h : bytesLive τ)
     (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
     (◇ₜ (∀ₜ g n, (TrProp.stateEvents fun σ es _ =>

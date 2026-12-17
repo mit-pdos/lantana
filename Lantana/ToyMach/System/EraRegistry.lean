@@ -354,8 +354,9 @@ instance intoSep_eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId)
 
 /-! ## The start of an era's registry -/
 
-/-- A promise made under a member of the live registry joins the thread's bill, with a reserve of
-its fuel. -/
+/-- A promise with tag `t` made under thread `j`, a member of the live registry with no children
+and an empty bill: the obligation, not registered before, becomes the thread's bill, with the
+fuel `μ`. -/
 theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g : Nat}
     {j : ThreadId} {E : CoPset} (t : Promise) (μ : Measure) :
     CrashRegistry.live (eraSpec g) γr tags ⊢@{IProp GF}

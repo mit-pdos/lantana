@@ -16,5 +16,5 @@ public import Lantana.Budget.ToyMach.System
 The whole budget tree: the framework, generic in the language, with the ranks of its assertions;
 the budgeted HeapLang with its examples; the budgeted ToyMach with its verified system.  The tree
 spans the two languages, so this entry sits above both, as `Lantana` does
-(`scripts/check-imports.sh`), and no module of the library imports it.
+(`scripts/check-imports.sh`), and no module of the library but the root imports it.
 See `docs/budget.md`, §9. -/

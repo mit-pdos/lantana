@@ -8,12 +8,12 @@ public import Lantana.ToyMach.Safety
 public import Lantana.ToyMach.BytesLive
 public import Lantana.Trace.CrashRegistry.Traces
 
-/-! # ToyMach: items 4 and 5
+/-! # ToyMach: the two liveness properties
 
-The logic's side of the two liveness items, from the reading of the global formula: the
+The logic's side of `secHaltsLive` and `bytesLive`, from the reading of the global formula: the
 secondaries' promises give `secHaltsOrOver` and the device's give `devPopsOrOver`.  On a behavior
-they give items 4 and 5, and their plain form where the power eventually stays on.  The toy's
-theorem is in `Lantana.ToyMach.System.Liveness`.
+they give `secHaltsLive` and `bytesLive`, and their plain form where the power eventually stays
+on.  The toy's theorem is in `Lantana.ToyMach.System.Liveness`.
 See `docs/toymach.md`, §10. -/
 
 @[expose] public noncomputable section
@@ -29,7 +29,7 @@ def secHaltsOrOver : TrProp (EventCfg Expr State Event) := fun τ =>
   ∀ g, ((TrProp.state fun σ _ => σ.Live g) ⇝ₜ
     (TrProp.state (fun _ tp => SecHalted g tp) ∨ₜ TrProp.state fun σ _ => g < σ.gen)) τ
 
-/-- The logic's side of item 4. -/
+/-- The logic's side of `secHaltsLive`. -/
 theorem always_toySpec_external_subset_secHaltsOrOver :
     (□ₜ toySpec) ⊆ secHaltsOrOver := by
   intro τ h g
@@ -59,7 +59,7 @@ theorem always_toySpec_external_subset_secHaltsOrOver :
     · exact .inl hp
     · exact .inr ⟨g', hg, TrProp.always_elim τ' hs⟩
 
-/-- The logic's side of item 5. -/
+/-- The logic's side of `bytesLive`. -/
 theorem always_toySpec_external_subset_devPopsOrOver :
     (□ₜ toySpec) ⊆ devPopsOrOver := by
   intro τ h g e
@@ -90,19 +90,19 @@ theorem always_toySpec_external_subset_devPopsOrOver :
 
 variable {τ : Trace (EventCfg Expr State Event)}
 
-/-- Item 4 on traces. -/
+/-- `secHaltsLive` on a behavior: "or generation `g` is over" becomes "or the power is off". -/
 theorem secHaltsLive_of_secHaltsOrOver (hbeh : isBehavior τ) (h : secHaltsOrOver τ) :
     secHaltsLive τ :=
   fun g => leadsTo_or_powerOff_of_leadsTo_or_gen_lt hbeh (TrProp.subset_refl _) (h g)
 
-/-- Item 4 in the plain form, where the power eventually stays on. -/
+/-- `secHaltsLive` in the plain form, where the power eventually stays on. -/
 theorem eventually_forall_leadsTo_of_secHaltsLive (h : secHaltsLive τ)
     (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
     (◇ₜ (∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ
       TrProp.state fun _ tp => SecHalted g tp)) τ :=
   TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or τ ⟨h, hon⟩
 
-/-- Items 4 and 5 in the plain form, where the power eventually stays on. -/
+/-- `secHaltsLive` and `bytesLive` in the plain form, where the power eventually stays on. -/
 theorem eventually_plain_of_live (h₄ : secHaltsLive τ) (h₅ : bytesLive τ)
     (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
     (◇ₜ ((∀ₜ g, (TrProp.state fun σ _ => σ.Live g) ⇝ₜ TrProp.state fun _ tp => SecHalted g tp) ∧ₜ
