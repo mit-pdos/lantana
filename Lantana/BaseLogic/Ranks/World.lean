@@ -32,9 +32,9 @@ the number of a finite rank (`RankValue`) and a rank above another (`RankOffset`
 
 namespace Lantana
 
-open NoStepIndex Ordinals
+open Iris NoStepIndex Ordinals
 
-universe u
+universe u v
 
 /-! ### The operations of the rank order -/
 
@@ -53,6 +53,8 @@ end Rank
 
 The operations of the ordinals do not reduce at the transparency of instance search, so
 `RankValue a n` computes the number of a finite rank, as a `Nat` that unification evaluates. -/
+
+section FiniteRanks
 
 variable {n m : Nat}
 
@@ -214,14 +216,9 @@ macro "rank_decide" : tactic =>
   `(tactic| ((simp only [RankValue.le_iff, RankValue.lt_iff, RankValue.eq_iff,
     RankOffset.le_iff, RankOffset.lt_iff, RankOffset.eq_iff, ne_eq]) <;> decide))
 
-end Lantana
+end FiniteRanks
 
 /-! ## World signatures and their propositions -/
-
-namespace Lantana
-open Iris NoStepIndex
-
-universe u v
 
 /-- A world signature: the cameras of the first-order ghost state, the ghost state at the ranks
 and the labels of the registry of invariants. Its ranks are the ordinals (`WorldSig.I`), and the
@@ -340,14 +337,7 @@ export NoStepIndex.RankLe (le)
 
 end RankLe
 
-end Lantana
-
 /-! ## The labels of a world -/
-
-namespace Lantana
-open Iris NoStepIndex
-
-universe u
 
 namespace WorldSig
 
@@ -365,15 +355,7 @@ abbrev label (r : GF.I) (u : GF.LabelAt r) : GF.Labels := ⟨r, u⟩
 
 end WorldSig
 
-end Lantana
-
 /-! ## Ranks as levels -/
-
-namespace Lantana
-
-open NoStepIndex
-
-universe u
 
 /-- The ranks of a tower, ordered as levels. -/
 instance Level.ofRank {I : Type u} [Rank I] : Level I where

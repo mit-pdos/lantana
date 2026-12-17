@@ -25,7 +25,7 @@ See `docs/program-logic.md`, §2.2. -/
 /-! ## The tower as a model of the logic -/
 
 namespace Lantana
-open Iris Iris.BI NoStepIndex ORA Ghost
+open Iris Iris.BI Iris.Std NoStepIndex ORA Ghost
 
 universe u
 
@@ -66,17 +66,10 @@ instance instSoundG : SoundG (NoStepIndex.IProp I (GRes G) F) where
 
 end Tower
 
-end Lantana
-
 /-! ## `CoPset` masks over the names of the tower
 
 Two masks with the same names are equal (`names_injective`); the names of a namespace `N` at the
 rank `r` are `nspace r (localNames ↑N)`. -/
-
-namespace Lantana
-open Iris Iris.Std NoStepIndex Ghost
-
-universe u
 
 namespace Mask
 
@@ -123,14 +116,7 @@ theorem nspace_disjoint (h : E₁ ## E₂) {s : I} :
 
 end Mask
 
-end Lantana
-
 /-! ## The invariant state of a world signature -/
-
-namespace Lantana
-open Iris NoStepIndex
-
-universe u
 
 export NoStepIndex (Carrier Stratified ReadsNative)
 

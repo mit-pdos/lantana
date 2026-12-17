@@ -23,13 +23,13 @@ least rank. A variant (`OSat.variant k q P R`, `oblVariant k P R`) has the large
 
 @[expose] public noncomputable section
 
-/-! ## The obligation state -/
-
 namespace Lantana.Model
 
 open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 
 open Ordinals Ordinal
+
+/-! ## The obligation state -/
 
 namespace OSat
 
@@ -91,15 +91,7 @@ instance osat_hasRank (Ω : Obligations) : HasRank (osat (PROP := IProp GF) Ω) 
 
 end Osat
 
-end Lantana.Model
-
 /-! ## The witnesses -/
-
-namespace Lantana.Model
-
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
-
-open Ordinals Ordinal
 
 namespace OWit
 
@@ -139,17 +131,11 @@ instance owit_hasRank (W : Witnesses) : HasRank (owit (PROP := IProp GF) W) Rank
 
 end Owit
 
-end Lantana.Model
-
 /-! ## Obligation invariants -/
 
-namespace Lantana.Model
-
-open Iris Iris.BI NoStepIndex
+namespace OSat
 
 variable {GF : WorldSig} [OSatGS_gen GF.G]
-
-namespace OSat
 
 instance variant_hasRank (k : OblId) (q : Qp) (P R : IProp GF) {r₁ r₂ t : GF.I}
     [HasRank P r₁] [HasRank R r₂] [RankEq (max r₁ r₂) t] :
@@ -164,13 +150,7 @@ instance oinv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (q : Qp) (P R : IPr
 
 end OSat
 
-end Lantana.Model
-
 /-! ## The model history -/
-
-namespace Lantana.Model
-
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 
 namespace MHist
 
@@ -201,17 +181,7 @@ instance eventObl_hasRank (i : Nat) (e : MEvent) (k : OblId) (o : Obligation) :
 
 end Interp
 
-end Lantana.Model
-
 /-! ## The predicates on obligations and witnesses -/
-
-namespace Lantana.Model
-
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
-
-open Ordinals Ordinal
-
-open scoped Lantana.Measure
 
 namespace OPreds
 
@@ -270,15 +240,7 @@ instance oblInv_hasRank [InvGS GF] (N : Namespace) (k : OblId) (P R : IProp GF)
 
 end OPreds
 
-end Lantana.Model
-
 /-! ## The obligation forest -/
-
-namespace Lantana.Model
-
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
-
-open Ordinals Ordinal
 
 namespace OForest
 
@@ -314,12 +276,6 @@ instance billAuth_hasRank (C : ThreadMap OblIds) :
 instance parBill_hasRank (p : Parent) (B : OblIds) :
     HasRank (parBill (PROP := IProp GF) p B) Rank.zero := by
   cases p <;> unfold parBill <;> infer_instance
-
-end OForest
-
-namespace OForest
-
-variable {GF : WorldSig} [OForestGS_gen GF.G]
 
 instance threadInv_hasRank (Ω : Obligations) (Par : OblMap Parent) (i : ThreadId) :
     HasRank (threadInv (PROP := IProp GF) Ω Par i) Rank.zero := by
@@ -359,7 +315,7 @@ end Nodes
 
 section Oforest
 
-variable {GF : WorldSig} [OSatGS_gen GF.G] [OForestGS_gen GF.G] {crashed : ThreadId → Prop}
+variable {GF : WorldSig} [OSatGS_gen GF.G] [OForestGS_gen GF.G]
 
 instance oforest_hasRank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → Prop) :
     HasRank (oforest (PROP := IProp GF) Ω tc crashed) Rank.zero := by
@@ -367,19 +323,11 @@ instance oforest_hasRank (Ω : Obligations) (tc : Nat) (crashed : ThreadId → P
 
 end Oforest
 
-end Lantana.Model
-
 /-! ## Fair witnesses -/
 
-namespace Lantana.Model
+section FairWitnesses
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
-
-open Ordinals Ordinal
-
-open Fairness.FairnessAssumption (CounterMove GrantsOnly)
-
-open scoped Lantana.Measure
+open Fairness.FairnessAssumption (CounterMove)
 
 attribute [local instance] OFairGpreS_gen.witG OFairGpreS_gen.recordG OFairGpreS_gen.countsG
   OFairGS_gen.witGS
@@ -448,21 +396,9 @@ instance fuels_hasRank (k : FairWitId) (α : Fuel) (F : OblMap (Layer × Measure
 
 end OFair
 
-end Lantana.Model
+end FairWitnesses
 
 /-! ## The model interpretation -/
-
-namespace Lantana
-
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
-
-open Lantana.Model
-
-open Fairness.FairnessAssumption (CounterMove)
-
-namespace Model
-
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
 
 section ModelInterp
 
@@ -475,27 +411,11 @@ instance modelInterp_hasRank (h : List MEvent) (i : Nat) (Ω : Obligations) (W :
 
 end ModelInterp
 
-end Model
-
-end Lantana
-
 /-! ## The parent and thread assertions -/
 
-namespace Lantana.Model.OPreds
+namespace OPreds
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
-
-open Ordinals Ordinal
-
-open Fairness.FairnessAssumption (CounterMove GrantsOnly)
-
-open scoped Lantana.Measure
-
-variable {GF : WorldSig}
-
-section Defs
-
-variable [OSatGS_gen GF.G] [OForestGS_gen GF.G]
+variable {GF : WorldSig} [OSatGS_gen GF.G] [OForestGS_gen GF.G]
 
 instance parSelf_hasRank (p : Parent) : HasRank (parSelf (PROP := IProp GF) p) Rank.zero := by
   cases p <;> unfold parSelf <;> infer_instance
@@ -510,6 +430,6 @@ instance thActive_hasRank (i : ThreadId) : HasRank (thActive (PROP := IProp GF) 
 instance thDone_hasRank (i : ThreadId) : HasRank (thDone (PROP := IProp GF) i) Rank.zero := by
   unfold thDone; infer_instance
 
-end Defs
+end OPreds
 
-end Lantana.Model.OPreds
+end Lantana.Model

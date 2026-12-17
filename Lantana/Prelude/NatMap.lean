@@ -40,74 +40,73 @@ every key `k`. -/
 def MapForall2 (P : Nat → A → B → Prop) (m₁ : NatMap A) (m₂ : NatMap B) : Prop :=
   ∀ k, Option.Rel (P k) (get? m₁ k) (get? m₂ k)
 
-theorem MapForall2.inv {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (h : MapForall2 P m₁ m₂) (k : Nat) :
+namespace MapForall2
+
+variable {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+
+theorem inv (h : MapForall2 P m₁ m₂) (k : Nat) :
     (get? m₁ k = none ∧ get? m₂ k = none) ∨
       ∃ a b, get? m₁ k = some a ∧ get? m₂ k = some b ∧ P k a b :=
   Option.Rel.inv (h k)
 
-theorem MapForall2.intro {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (h : ∀ k, (get? m₁ k = none ∧ get? m₂ k = none) ∨
+theorem intro (h : ∀ k, (get? m₁ k = none ∧ get? m₂ k = none) ∨
       ∃ a b, get? m₁ k = some a ∧ get? m₂ k = some b ∧ P k a b) : MapForall2 P m₁ m₂ := by
   intro k
   rcases h k with ⟨e₁, e₂⟩ | ⟨a, b, e₁, e₂, hab⟩
   · rw [e₁, e₂]; exact .none
   · rw [e₁, e₂]; exact .some hab
 
-theorem MapForall2.isSome_iff {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (h : MapForall2 P m₁ m₂) (k : Nat) : (get? m₁ k).isSome ↔ (get? m₂ k).isSome := by
+theorem isSome_iff (h : MapForall2 P m₁ m₂) (k : Nat) :
+    (get? m₁ k).isSome ↔ (get? m₂ k).isSome := by
   rcases h.inv k with ⟨e₁, e₂⟩ | ⟨a, b, e₁, e₂, _⟩ <;> simp [e₁, e₂]
 
-theorem MapForall2.lookup_left {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (h : MapForall2 P m₁ m₂) {k : Nat} {a : A} (ha : get? m₁ k = some a) :
+theorem lookup_left (h : MapForall2 P m₁ m₂) {k : Nat} {a : A} (ha : get? m₁ k = some a) :
     ∃ b, get? m₂ k = some b ∧ P k a b := by
   rcases h.inv k with ⟨e₁, _⟩ | ⟨a', b, e₁, e₂, hab⟩
   · rw [ha] at e₁; cases e₁
   · rw [ha] at e₁; cases e₁; exact ⟨b, e₂, hab⟩
 
-theorem MapForall2.lookup_right {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (h : MapForall2 P m₁ m₂) {k : Nat} {b : B} (hb : get? m₂ k = some b) :
+theorem lookup_right (h : MapForall2 P m₁ m₂) {k : Nat} {b : B} (hb : get? m₂ k = some b) :
     ∃ a, get? m₁ k = some a ∧ P k a b := by
   rcases h.inv k with ⟨_, e₂⟩ | ⟨a, b', e₁, e₂, hab⟩
   · rw [hb] at e₂; cases e₂
   · rw [hb] at e₂; cases e₂; exact ⟨a, e₁, hab⟩
 
-theorem MapForall2.lookup {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (h : MapForall2 P m₁ m₂) {k : Nat} {a : A} {b : B} (ha : get? m₁ k = some a)
+theorem lookup (h : MapForall2 P m₁ m₂) {k : Nat} {a : A} {b : B} (ha : get? m₁ k = some a)
     (hb : get? m₂ k = some b) : P k a b := by
   obtain ⟨b', e₂, hab⟩ := h.lookup_left ha
   rw [hb] at e₂; cases e₂; exact hab
 
-theorem MapForall2.none_left {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (h : MapForall2 P m₁ m₂) {k : Nat} (hk : get? m₁ k = none) : get? m₂ k = none := by
+theorem none_left (h : MapForall2 P m₁ m₂) {k : Nat} (hk : get? m₁ k = none) :
+    get? m₂ k = none := by
   rcases h.inv k with ⟨_, e₂⟩ | ⟨a, b, e₁, _, _⟩
   · exact e₂
   · rw [hk] at e₁; cases e₁
 
-theorem MapForall2.none_right {P : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
-    (h : MapForall2 P m₁ m₂) {k : Nat} (hk : get? m₂ k = none) : get? m₁ k = none := by
+theorem none_right (h : MapForall2 P m₁ m₂) {k : Nat} (hk : get? m₂ k = none) :
+    get? m₁ k = none := by
   rcases h.inv k with ⟨e₁, _⟩ | ⟨a, b, _, e₂, _⟩
   · exact e₁
   · rw [hk] at e₂; cases e₂
 
-theorem MapForall2.imp {P Q : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+theorem imp {P Q : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
     (h : MapForall2 P m₁ m₂) (hPQ : ∀ k a b, P k a b → Q k a b) : MapForall2 Q m₁ m₂ :=
   MapForall2.intro fun k => (h.inv k).imp id fun ⟨a, b, e₁, e₂, hab⟩ =>
     ⟨a, b, e₁, e₂, hPQ k a b hab⟩
 
-theorem MapForall2.refl {P : Nat → V → V → Prop} (hP : ∀ k a, P k a a) (m : NatMap V) :
+theorem refl {P : Nat → V → V → Prop} (hP : ∀ k a, P k a a) (m : NatMap V) :
     MapForall2 P m m := by
   refine MapForall2.intro fun k => ?_
   cases e : get? m k with
   | none => exact .inl ⟨rfl, rfl⟩
   | some a => exact .inr ⟨a, a, rfl, rfl, hP k a⟩
 
-theorem MapForall2.symm {P : Nat → V → V → Prop} (hP : ∀ k a b, P k a b → P k b a)
+theorem symm {P : Nat → V → V → Prop} (hP : ∀ k a b, P k a b → P k b a)
     {m₁ m₂ : NatMap V} (h : MapForall2 P m₁ m₂) : MapForall2 P m₂ m₁ :=
   MapForall2.intro fun k => (h.inv k).imp (fun ⟨e₁, e₂⟩ => ⟨e₂, e₁⟩)
     fun ⟨a, b, e₁, e₂, hab⟩ => ⟨b, a, e₂, e₁, hP k a b hab⟩
 
-theorem MapForall2.trans {P : Nat → V → V → Prop} (hP : ∀ k a b c, P k a b → P k b c → P k a c)
+theorem trans {P : Nat → V → V → Prop} (hP : ∀ k a b c, P k a b → P k b c → P k a c)
     {m₁ m₂ m₃ : NatMap V} (h₁₂ : MapForall2 P m₁ m₂) (h₂₃ : MapForall2 P m₂ m₃) :
     MapForall2 P m₁ m₃ := by
   refine MapForall2.intro fun k => ?_
@@ -116,11 +115,11 @@ theorem MapForall2.trans {P : Nat → V → V → Prop} (hP : ∀ k a b c, P k a
   · obtain ⟨c, e₃, hbc⟩ := h₂₃.lookup_left e₂
     exact .inr ⟨a, c, e₁, e₃, hP k a b c hab hbc⟩
 
-theorem MapForall2.empty {P : Nat → A → B → Prop} :
+theorem empty {P : Nat → A → B → Prop} :
     MapForall2 P (∅ : NatMap A) (∅ : NatMap B) :=
   MapForall2.intro fun _ => .inl ⟨get?_empty _, get?_empty _⟩
 
-theorem MapForall2.choice {A B : Type u} {P : Nat → A → B → Prop} (m₁ : NatMap A)
+theorem choice {A B : Type u} {P : Nat → A → B → Prop} (m₁ : NatMap A)
     (hP : ∀ k a, get? m₁ k = some a → ∃ b, P k a b) : ∃ m₂ : NatMap B, MapForall2 P m₁ m₂ := by
   classical
   let f : Nat → A → Option B := fun k a =>
@@ -134,12 +133,12 @@ theorem MapForall2.choice {A B : Type u} {P : Nat → A → B → Prop} (m₁ : 
     refine .inr ⟨a, Classical.choose h, rfl, ?_, Classical.choose_spec h⟩
     simp [f, h]
 
-theorem MapForall2.insert_some {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+theorem insert_some {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
     {k : Nat} {a : A} (h : MapForall2 R (insert m₁ k a) m₂) :
     ∃ b, get? m₂ k = some b ∧ R k a b :=
   MapForall2.lookup_left h (get?_insert_eq rfl)
 
-theorem MapForall2.delete_of_insert {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+theorem delete_of_insert {R : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
     {k : Nat} {a : A} (hk : get? m₁ k = none) (h : MapForall2 R (insert m₁ k a) m₂) :
     MapForall2 R m₁ (delete m₂ k) := by
   refine MapForall2.intro fun k' => ?_
@@ -150,7 +149,7 @@ theorem MapForall2.delete_of_insert {R : Nat → A → B → Prop} {m₁ : NatMa
     have := h.inv k'
     rwa [get?_insert_ne hkk] at this
 
-theorem MapForall2.and {P Q : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
+theorem and {P Q : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ : NatMap B}
     (hP : MapForall2 P m₁ m₂) (hQ : MapForall2 Q m₁ m₂) :
     MapForall2 (fun k a b => P k a b ∧ Q k a b) m₁ m₂ := by
   refine MapForall2.intro fun k => ?_
@@ -158,7 +157,7 @@ theorem MapForall2.and {P Q : Nat → A → B → Prop} {m₁ : NatMap A} {m₂ 
   · exact .inl ⟨e₁, e₂⟩
   · exact .inr ⟨a, b, e₁, e₂, hp, hQ.lookup e₁ e₂⟩
 
-theorem MapForall2.eq_empty {R : Nat → A → B → Prop} {m₂ : NatMap B}
+theorem eq_empty {R : Nat → A → B → Prop} {m₂ : NatMap B}
     (h : MapForall2 R (∅ : NatMap A) m₂) : m₂ = ∅ := by
   rw [eq_empty_iff]
   intro k
@@ -166,6 +165,8 @@ theorem MapForall2.eq_empty {R : Nat → A → B → Prop} {m₂ : NatMap B}
   · exact e₂
   · rw [get?_empty] at e₁
     cases e₁
+
+end MapForall2
 
 /-! ### Conditional relations -/
 

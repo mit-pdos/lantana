@@ -25,9 +25,12 @@ their tokens and points-to assertions have the least rank. See `docs/program-log
 The handle of any label of rank `r` fits at `Rank.succ r` (`fits_invL`). -/
 
 namespace Lantana
+
 open Iris Iris.BI Iris.ProofMode Iris.Std NoStepIndex
 
 universe u
+
+section Native
 
 variable {GF : WorldSig.{u}} [G : InvGS GF]
 
@@ -90,15 +93,9 @@ instance invL_hasRank {N : Namespace} {c : GF.Labels} {t : GF.I}
     [h : RankEq (Rank.succ c.1) t] : HasRank (invL (PROP := IProp GF) N c) t :=
   ⟨h.eq ▸ fits_invL N c⟩
 
-end Lantana
+end Native
 
 /-! ## Cancelable invariants -/
-
-namespace Lantana
-
-open Iris Iris.BI NoStepIndex
-
-universe u
 
 namespace CancelableInvariant
 
@@ -114,21 +111,9 @@ instance cinv_hasRank [InvGS GF] (N : Namespace) (γ : GName) (P : IProp GF) {r 
 
 end CancelableInvariant
 
-end Lantana
-
 /-! ## The invariant heap -/
 
-namespace Lantana
-
-open Iris Iris.Std Std.PartialMap Std.LawfulPartialMap Iris.Algebra ORA Iris.BI Iris.ProofMode
-
-open Agree Auth BigSepM Excl Heap NoStepIndex
-
-universe u
-
-open InvHeapGS_gen
-
-section definitions
+section Body
 
 variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
 
@@ -139,9 +124,9 @@ instance invHeapInvP_hasRank :
     HasRank (invHeapInvP (PROP := IProp GF) (L := L) (V := V)) Rank.zero := by
   unfold invHeapInvP; infer_instance
 
-end definitions
+end Body
 
-section lemmas
+section PointsTo
 
 variable {GF : WorldSig.{u}} {L V : Type _} {H : Type _ → Type _} [LawfulFiniteMap H L]
 
@@ -162,10 +147,6 @@ instance invHeapInv_hasRank [genHeapGS_gen L V GF.G H] :
   unfold invHeapInv
   infer_instance
 
-variable [genHeapGS_gen L V GF.G H]
-
-variable [DecidableEq L]
-
-end lemmas
+end PointsTo
 
 end Lantana

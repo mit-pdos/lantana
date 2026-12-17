@@ -63,9 +63,29 @@ class ModelGS_gen (Idx : outParam Type) (G : GSig) where
 attribute [reducible, instance] ModelGS_gen.toOSatGS ModelGS_gen.toOWitGS ModelGS_gen.toOForestGS
   ModelGS_gen.toMHistGS ModelGS_gen.toOFairGS
 
-namespace Model
+/-- The ghost names of the model, allocated together at adequacy. -/
+structure ModelNames where
+  /-- The obligations. -/
+  osat : OSatNames
+  /-- The name map of the witnesses. -/
+  owit : GName
+  /-- The forest. -/
+  oforest : OForestNames
+  /-- The model history. -/
+  mhist : GName
+  /-- The fairness witnesses. -/
+  ofair : OFairNames
 
-open Iris Iris.BI Iris.ProofMode Iris.Std LawfulPartialMap NoStepIndex
+/-- The ghost state of the model at the names `γ`, over the world's cameras. -/
+@[reducible] def ModelGS_gen.ofNames {G : GSig} {Idx : Type} [ModelGpreS_gen Idx G]
+    (γ : ModelNames) : ModelGS_gen Idx G where
+  toOSatGS := OSatGS_gen.ofNames γ.osat
+  toOWitGS := OWitGS_gen.ofName γ.owit
+  toOForestGS := OForestGS_gen.ofNames γ.oforest
+  toMHistGS := MHistGS_gen.ofName γ.mhist
+  toOFairGS := OFairGS_gen.ofNames γ.ofair
+
+namespace Model
 
 section ModelInterp
 
@@ -383,27 +403,7 @@ theorem mupd_run (n : Nat) (γ : ThreadId → Fuel → Fuel)
 
 end MUpd
 
-/-- The ghost names of the model, allocated together at adequacy. -/
-structure _root_.Lantana.ModelNames where
-  /-- The obligations. -/
-  osat : OSatNames
-  /-- The name map of the witnesses. -/
-  owit : GName
-  /-- The forest. -/
-  oforest : OForestNames
-  /-- The model history. -/
-  mhist : GName
-  /-- The fairness witnesses. -/
-  ofair : OFairNames
-
-/-- The ghost state of the model at the names `γ`, over the world's cameras. -/
-@[reducible] def _root_.Lantana.ModelGS_gen.ofNames {G : GSig} {Idx : Type} [ModelGpreS_gen Idx G]
-    (γ : ModelNames) : ModelGS_gen Idx G where
-  toOSatGS := OSatGS_gen.ofNames γ.osat
-  toOWitGS := OWitGS_gen.ofName γ.owit
-  toOForestGS := OForestGS_gen.ofNames γ.oforest
-  toMHistGS := MHistGS_gen.ofName γ.mhist
-  toOFairGS := OFairGS_gen.ofNames γ.ofair
+/-! ### Allocation of the model -/
 
 theorem modelInterp_alloc_names {PROP : Type _} {G : GSig} [GhostG PROP G] {Idx : Type}
     [ModelGpreS_gen Idx G] (n : Nat) (crashed : ThreadId → Prop) :
