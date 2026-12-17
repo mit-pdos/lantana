@@ -250,7 +250,7 @@ theorem Theory.valid_call (G : Know) (a : Local (calls M Expr Val)) :
 /-- The call part of what is known is consistent for the family frozen at what is known. -/
 theorem Theory.callsClaims_consistent :
     (callsClaims L masks T.known).Consistent L.domain J fun a => T.known (Claim.inject a) :=
-  fun a => T.valid_call T.known a ▸ T.known_consistent (Claim.inject a)
+  T.known_inject_elim (callsValidity L masks J)
 
 /-- A known call claim runs: it gives its plain weakest precondition at what is known, against
 `J` alone. -/
@@ -302,7 +302,9 @@ global knowledge is known. -/
 theorem Theory.known_of_plain {P : IProp I B GF}
     (h : ∀ G, T.Generated G → P ⊢ T.wpAt G E e fun w => (p w).pred G) :
     P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
-  T.known_intro fun G hG => (h G hG).trans (T.valid_of_plain)
+  T.known_inject_intro (callsValidity L masks J) fun G hG =>
+    (h G hG).trans <| funext (Code.eval_callPost_callClaim G E e p) ▸
+      Claims.valid_of_plain (A := callsClaims L masks G) (c := Code.callClaim E e p)
 
 theorem Theory.known_intro_pure_step [Inhabited State] {P : IProp I B GF} {e' : Expr}
     (hstep : e -ᵖ-> e')
@@ -310,7 +312,9 @@ theorem Theory.known_intro_pure_step [Inhabited State] {P : IProp I B GF} {e' : 
       P ⊢ pwp L.domain (L.dec G) (callsRelative L masks J G) ⊥ (masks.read E) e'
         fun w => (p w).pred G) :
     P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
-  T.known_intro fun G hG => (h G hG).trans (T.valid_of_pure_step hstep)
+  T.known_inject_intro (callsValidity L masks J) fun G hG =>
+    (h G hG).trans <| funext (Code.eval_callPost_callClaim G E e p) ▸
+      Claims.valid_of_pure_step (A := callsClaims L masks G) (c := Code.callClaim E e p) hstep
 
 /-- Introduction with the recursive hypothesis, by a pure step: at every global knowledge `G`
 that `P` gives the claim at, the reduct runs relative to `G`. -/
@@ -320,7 +324,9 @@ theorem Theory.known_cofix_pure_step [Inhabited State] {P : IProp I B GF} {e' : 
       P ⊢ pwp L.domain (L.dec G) (callsRelative L masks J G) ⊥ (masks.read E) e'
         fun w => (p w).pred G) :
     P ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
-  T.known_cofix fun G hG hP => (h G hG hP).trans (T.valid_of_pure_step hstep)
+  T.known_inject_cofix (callsValidity L masks J) fun G hG hP =>
+    (h G hG hP).trans <| funext (Code.eval_callPost_callClaim G E e p) ▸
+      Claims.valid_of_pure_step (A := callsClaims L masks G) (c := Code.callClaim E e p) hstep
 
 /-- Introduction from a smaller world: a weakest precondition over `(S₀, d)` gives the known
 claim if every global world extends `(S₀, d)`, at a smaller mask and a stronger postcondition. -/
@@ -330,12 +336,11 @@ theorem Theory.known_of_fupdLe {S₀ E₀ : NSet (IName I)}
     (hE : NSet.Subset E₀ (masks.read E))
     (hq : ∀ G, T.Generated G → ∀ w, Φ w ⊢ (p w).pred G) :
     pwp S₀ d J ⊥ E₀ e Φ ⊢ T.known (Claim.inject (Code.callClaim E e p)) :=
-  T.known_intro fun G hG => by
-    rw [T.valid_call]
-    exact pwp_unfold.1.trans <|
+  T.known_inject_intro (callsValidity L masks J) fun G hG =>
+    pwp_unfold.1.trans <|
       (callsClaims L masks G).valid_of_fupdLe (c := Code.callClaim E e p) (hw G hG)
-      CallSpec.le_union_right CallSpec.le_union_right hE fun w =>
-        (hq G hG w).trans (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p w)).2
+        CallSpec.le_union_right CallSpec.le_union_right hE fun w =>
+          (hq G hG w).trans (BiEntails.of_eq (Code.eval_callPost_callClaim G E e p w)).2
 
 end Intro
 
@@ -351,13 +356,13 @@ theorem Theory.known_consequence {E E' : M} {e : Expr} {p q : Val → Code L} {F
       F ∗ (p w).pred G ⊢ fupd L.domain (L.dec G) (masks.read E) (masks.read E) ((q w).pred G)) :
     F ∗ T.known (Claim.inject (Code.callClaim E e p)) ⊢
       T.known (Claim.inject (Code.callClaim E' e q)) := by
-  refine T.known_intro fun G hG => (sep_mono_right (hG.known_le_valid _)).trans ?_
+  refine T.known_inject_intro (callsValidity L masks J) fun G hG =>
+    (sep_mono_right (hG.known_inject_le_valid (callsValidity L masks J) _)).trans ?_
   have hq : ∀ w, F ∗ L.eval G (callPost (Code.callClaim E e p) w) ⊢
       fupd L.domain (L.dec G) (masks.read E) (masks.read E)
         (L.eval G (callPost (Code.callClaim E' e q) w)) := fun w => by
     rw [Code.eval_callPost_callClaim, Code.eval_callPost_callClaim]
     exact h G hG w
-  rw [T.valid_call, T.valid_call]
   exact Claims.valid_consequence (A := callsClaims L masks G) (c := Code.callClaim E e p)
     (c' := Code.callClaim E' e q) rfl hE hq
 
