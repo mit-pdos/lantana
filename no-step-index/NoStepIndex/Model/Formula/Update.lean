@@ -1,5 +1,6 @@
 import NoStepIndex.Model.Formula.Theory
 import NoStepIndex.Model.Formula.Code
+import NoStepIndex.Model.Formula.Masks
 
 /-! # Stored masked updates: a library of claims
 

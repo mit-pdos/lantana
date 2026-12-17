@@ -12,8 +12,7 @@ A formula reads at a knowledge (`Level.eval`): an ask as the knowledge at its cl
 algebra. At a knowledge that fits at `Rank.succ r` the reading fits there, so the interpretation
 of the labels is stratified (`Level.stratified`). A library proves its rules from the local laws
 (`Level.reduce`, `Level.eval_ofClaim`) at every level where its fragment is installed
-(`FragmentIn`, `AlgebraIn`). Mask codes are read by a `MaskMap`, a parameter of the judgments
-that need masks. The pattern of fragments follows CRIS-lean (`NOTICE`). See
+(`FragmentIn`, `AlgebraIn`). The pattern of fragments follows CRIS-lean (`NOTICE`). See
 `docs/two-foundations.md` §5.
 
 ## Main statements
@@ -24,7 +23,7 @@ namespace NoStepIndex
 namespace Formula
 open Iris Iris.BI ORA
 
-universe u v m w x
+universe u v w x
 
 /-! ## Syntax -/
 
@@ -122,45 +121,6 @@ theorem Claim.inject_ne {F' : Fragment.{x}} [h : FragmentIn F A] [h' : FragmentI
 /-- The formula of a claim: the ask of its operation and children at its slot. -/
 def Form.ofClaim (k : Claim S A X) : Form S A X :=
   .ask k.1 k.2.op k.2.kids
-
-open Classical in
-/-- The family that is `P` at the claims of the fragment `F`, through its injection, and `G` at
-the claims of the other slots: a knowledge with the keys of one fragment replaced. The test of the
-slot is classical. -/
-noncomputable def replaceLocal {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
-    (P : Args F X (Form S A X) → Y) : Claim S A X → Y := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  exact fun k => if hk : k.1 = i then P (hk ▸ k.2) else G k
-
-/-- At an injected claim the replaced family is `P`. -/
-theorem replaceLocal_inject {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
-    (P : Args F X (Form S A X) → Y) (a : Args F X (Form S A X)) :
-    replaceLocal G P (Claim.inject a) = P a := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  exact dite_eq_left rfl
-
-/-- At a claim of another slot the replaced family is `G`. -/
-theorem replaceLocal_of_ne {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
-    (P : Args F X (Form S A X) → Y) {k : Claim S A X} (hk : k.1 ≠ h.slot) :
-    replaceLocal G P k = G k := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  exact dite_eq_right hk
-
-/-- At a claim, the family with the keys of one fragment replaced is `P` at a local claim whose
-injection is the claim, or `G` at the claim. -/
-theorem replaceLocal_cases {Y : Sort w} [h : FragmentIn F A] (G : Claim S A X → Y)
-    (P : Args F X (Form S A X) → Y) (k : Claim S A X) :
-    (∃ a, Claim.inject a = k ∧ replaceLocal G P k = P a) ∨ replaceLocal G P k = G k := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  obtain ⟨j, b⟩ := k
-  by_cases hj : j = i
-  · subst hj
-    exact .inl ⟨b, rfl, replaceLocal_inject (h := ⟨j, rfl⟩) G P b⟩
-  · exact .inr (replaceLocal_of_ne (h := ⟨i, rfl⟩) G P hj)
 
 end Injections
 
@@ -394,7 +354,7 @@ theorem fits_defaultRest (s : I) (p : Form S A (Carrier B GF s)) :
   | ask => exact fits_false _
   | node => exact fits_false _
 
-/-! ### The ground level and the masks -/
+/-! ### The ground level -/
 
 /-- The ground level of the rank `r` from the algebras `H`: the formulas of the other ranks are
 read by `defaultRest`. -/
@@ -403,24 +363,6 @@ abbrev Level.ground (H : (i : S.Slot) → Algebra S A B GF r (S.part i)) : Level
   rest := defaultRest
   fits_rest := fits_defaultRest
   rest_native _ _ := rfl
-
-/-- The meaning of the mask codes `M` at the rank `r`: each code reads as a set of names below
-`Rank.succ r`. -/
-structure MaskMap (r : I) (M : Type m) where
-  /-- The set of names of a code. -/
-  read : M → NSet (IName I)
-  /-- A code reads as a set of names below `Rank.succ r`. -/
-  subset : ∀ E, NSet.Subset (read E) (below (Rank.succ r))
-
-/-- The masks of the rank `r`: the sets of names below `Rank.succ r`. -/
-abbrev MaskAt (r : I) : Type u := {E : NSet (IName I) // NSet.Subset E (below (Rank.succ r))}
-
-/-- The full mask of the rank `r`: every name below `Rank.succ r`. -/
-abbrev MaskAt.full (r : I) : MaskAt r := ⟨below (Rank.succ r), NSet.Subset.refl _⟩
-
-/-- The masks of the rank `r` as codes, each read as itself. -/
-abbrev MaskMap.ground (r : I) : MaskMap r (MaskAt r) :=
-  ⟨fun E => E.val, fun E => E.property⟩
 
 end Formula
 end NoStepIndex

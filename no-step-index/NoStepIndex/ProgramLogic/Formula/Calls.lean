@@ -1,5 +1,6 @@
 import NoStepIndex.Model.Formula.Theory
 import NoStepIndex.Model.Formula.Code
+import NoStepIndex.Model.Formula.Masks
 import NoStepIndex.ProgramLogic.Combined.AtRank
 import NoStepIndex.ProgramLogic.Knowledge.Positions
 
