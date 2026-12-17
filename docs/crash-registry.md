@@ -5,10 +5,11 @@ harts and devices of a machine at a power cut.  It keeps, in one place, what the
 needs to discharge every pending obligation of the group, and it gives each member thread the
 rules to make and discharge its own obligations through that place.  Its guarantee yields the
 response properties of the group in the form "whenever triggered, eventually the goal or the
-crash".  The library is `Lantana/Trace/CrashRegistry/`, stated over the common interface of the
-port's logic (`docs/history/lantana/port-redesign.md`, §3.1); its forms at the ranks of the
-tower are in `Lantana/Trace/Ranks/CrashRegistry/`.  The tests are in
-`LantanaTest/CrashRegistry/` and `LantanaTest/CrashGroup/`.
+crash".  The library is `Lantana/Trace/CrashRegistry/`, stated over the interface of the logic
+(`docs/interface.md`, §1); its forms at the ranks of the tower are in
+`Lantana/Trace/Ranks/CrashRegistry.lean`.  The tests are `LantanaTest/Trace/CrashRegistry.lean`
+and `LantanaTest/Trace/CrashRegistry/`, and the clients are ToyMach's eras (§9) and the example
+`Lantana/Examples/CrashGroup/` (`docs/adequacy.md`, §6.1).
 
 Why a library.  A step that crashes a thread must hand in the thread's node, with no child
 left (`docs/activity.md`, §3).  So the crashing thread must discharge, in its own step, the
@@ -50,12 +51,12 @@ at the level `s`; at a world it is `CrashRegistry.Spec Expr State Event GF Tag s
 The registry stores the formulas of its promises under an existential (§3), each with the label
 of its content among the group's `labels`.  On the tower the registry is stored in an invariant
 and must have a rank, which an existential over the labels of every rank would not have: a
-group is ranked (`Spec_gen.Ranked`, `Lantana.Trace.Ranks.CrashRegistry.Basic`) when its labels
+group is ranked (`Spec_gen.Ranked`, `Lantana/Trace/Ranks/CrashRegistry.lean`) when its labels
 are those of rank at most `s` and its link and dead state have rank zero, so that the registry's
 content has the rank `Rank.succ s` of the live registry (§3) and is stored natively.  ToyMach's
 eras are groups at a world, at `s = Rank.zero`, whose labels are those of rank zero
 (`labels c := c.1 ≤ Rank.zero`; `eraSpec` and `eraSpec_ranked` in
-`Lantana/ToyMach/Ranks/EraRegistry.lean`).
+`Lantana/ToyMach/System/EraRegistry.lean`).
 
 The readings are separate because they are needed where no ghost state exists: the adequacy
 theorem asks for the formula a run satisfies, and for what follows from it on traces, before
@@ -163,7 +164,7 @@ group's first promises between the two.  This order matters when the link says t
 is pending: the link must hold at `register`, and nothing is registered right after `alloc`.
 
 A group that starts at a step gets its registry in the model update after the step
-(`lwp_lift_step_gen_si_late`, `docs/program-logic.md`, §3).
+(`lwp_lift_step_nodes_si_late`, `docs/program-logic.md`, §3).
 
 ## 5. The guarantee
 
@@ -176,14 +177,14 @@ A group that starts at a step gets its registry in the model update after the st
 
     theorem guarAt_content : ⊢ content S γ ⊨ₜ[Level.succ s] spec S
 
-On the tower, for a ranked group, `guar_content : ⊢ content S γ ⊨ₜ spec S` is its form at the
-rank of the content.
+On the tower, for a ranked group, the content has the rank `Rank.succ s` (`content_hasRank`), so
+`guarAt_content` is also `⊢ content S γ ⊨ₜ spec S`, the guarantee at the rank of the content.
 
 At every position of the run, either the group is dead, or there are tags such that the link's
 reading holds and every registered promise's until holds with the readings of its tag.  With
 `guarAt_alwaysIGuarAt`, `registry S γ` guarantees `□ₜ spec S` at every level above
-`Level.succ s`.  On the tower, with `guar_alwaysIGuar (Rank.lt_succ _)`, it guarantees it at its
-own rank, one above its content's.
+`Level.succ s`.  On the tower, `guarAt_alwaysIGuarAt (Rank.lt_succ _)` proves
+`⊢ registry S γ ⊨ₜ □ₜ spec S`, at the registry's own rank, one above its content's.
 
 ## 6. The members' operations
 
@@ -196,7 +197,7 @@ creation takes a label for the content of each obligation it may make, among the
     (hc : ∀ k, S.labels (c k))
 
 On the tower, for a ranked group, the forms without the suffix `_at`
-(`Lantana/Trace/Ranks/CrashRegistry/Operations.lean`) take formulas and resources of ranks at
+(`Lantana/Trace/Ranks/CrashRegistry.lean`) take formulas and resources of ranks at
 most `s`, with their guarantees at their own ranks, and store the contents under their native
 labels (`Spec_gen.Ranked.labels_native`): `promise_create t P Q hr hr'` for `hr : r ≤ s`,
 `hr' : r' ≤ s` the bounds on the ranks of `P` and `Q`, `promise_create_true`, and
@@ -224,21 +225,21 @@ pending.
 The fact `get? tags k = none` at a creation is what lets a link that names other promises be
 re-established at `insert tags k t`: the new promise takes no other promise's place.
 
-**Accessors.**  Creation and the move hand out the model's children predicates and take them
+Accessors.  Creation and the move hand out the model's children predicates and take them
 back changed.  The caller runs `Obl.new` or `Obl.move` between the two halves, with the
 parent's bill, wherever the machine keeps it.  The second half of a creation allocates the
 until, so the registry never holds an obligation without its until.  Both halves run in one
 update in front of one step, so no crash can fall between them.
 
-**The left side.**  A promise's invariant holds `P` together with half of the assignment
+The left side.  A promise's invariant holds `P` together with half of the assignment
 (`docs/adequacy.md`, §4.4).  `promise_discharge_drop_at` is one model update and drops `P`.
 `promise_discharge_at` and `promise_acc` open the promise's invariant and return `P` there.
 
-**The discharging resource.**  A discharge records the goal's reading from any resource `R`
+The discharging resource.  A discharge records the goal's reading from any resource `R`
 that guarantees it, and hands `R` back.  The formula `Q` given at creation is one such
 resource; a member may discharge with another.
 
-**How a member uses them.**
+How a member uses them.
 
 - Open with `registry_acc (S.regN_subset hN)`, for `hN : ↑S.N ⊆ E`, and take the cases live or
   dead.  In the live case work at the mask `E \ ↑S.regN`; `S.oblN_ndot_subset_diff hN k` gives
@@ -258,7 +259,7 @@ resource; a member may discharge with another.
 The killer holds `registry S γ` and `members γ js`.  Its crashing step empties the registry
 (`Lantana/Trace/CrashRegistry/Crash.lean`).  The killer's fact `X` guarantees every goal at the
 level `s` of the promises.  On the tower the forms without the suffix `_at`
-(`Lantana/Trace/Ranks/CrashRegistry/Crash.lean`: `crash`, `crash_close_si`, `crash_close`) take
+(`Lantana/Trace/Ranks/CrashRegistry.lean`: `crash`, `crash_close_si`, `crash_close`) take
 an `X` of rank at most `s` (`hr : r ≤ s`) with `hX : ∀ t, ⊢ X ⊨ₜ S.goal t` at its rank.  Three
 lemmas say what happens:
 
@@ -272,11 +273,11 @@ The killer's fact `X` serves as the discharging resource of every promise.  In T
 "generation `g` is over".  The machine proves `hφ` from its state interpretation; the record
 of the members being exact (§2), the members are the threads whose nodes the registry holds.
 
-**The left sides are dropped.**  The crash discharges every promise at once, so it cannot
+The left sides are dropped.  The crash discharges every promise at once, so it cannot
 return a left formula `P` (§6).  A resource that must survive a crash does not belong in the
 left side of a promise of the group.  It belongs in an invariant that outlives the group.
 
-**On a step.**  The step is lifted with `lwp_lift_step_gen_si_late_owned`
+On a step.  The step is lifted with `lwp_lift_step_nodes_si_late_owned`
 (`docs/program-logic.md`, §3), whose tail, after the step, is
 
     |={∅}=> stateInterp σ₂ … ∗
@@ -304,7 +305,8 @@ twice.
 `crash_open` commits to the crash: after it, the registry can only be closed dead.  A killer
 whose step always crashes the group applies it before the step (ToyMach's power cut).  A
 killer whose step may also do something else applies it once the step is known, in the update
-that follows the step's choice (the killer of `LantanaTest/CrashGroup/`, which may give up).
+that follows the step's choice (the killer of `Lantana/Examples/CrashGroup/Killer.lean`, which may
+give up).
 
 The crash consumes the outer half `members γ js`.  A client that keeps this half in an
 invariant gives the invariant a branch for the dead group, to close it after the crash.
@@ -363,9 +365,9 @@ whenever the trigger can hold, the link says so, and the until of that promise g
   that does not mention the propositions, such as `layer`, needs the world given by hand:
   `(eraSpec (GF := GF) g).layer (.devPops m)` (`eraSpec_layer_devPops`).
 - In a `Spec` built on named readings, proving `guar_link` or `guar_dead` with `guarAt_state`
-  (at a world, `guar_state`) against the projection `(eraReadings g).linkSpec tags` exhausts
-  the elaborator's budget.  Unfold the readings first (`dsimp only [eraReadings]`) or give
-  `guarAt_state` its predicate explicitly.
+  (which applies to `⊨ₜ` at a world as it stands, `docs/adequacy.md`, §2) against the
+  projection `(eraReadings g).linkSpec tags` exhausts the elaborator's budget.  Unfold the
+  readings first (`dsimp only [eraReadings]`) or give `guarAt_state` its predicate explicitly.
 - The registry's model updates are stated at the global temporal interpretation,
   `regTemporalInterp`, because registering an "always" formula needs it.  A client lemma that
   uses the registry must not be generic in the interpretation (`docs/toymach.md`, §7).
@@ -374,10 +376,10 @@ whenever the trigger can hold, the link says so, and the until of that promise g
 - A discharging resource must guarantee the goal wherever it is owned.  A persistent
   resource is owned for ever, so a goal that speaks of the live group needs a disjunct that
   holds after the crash (in ToyMach, "or generation `g` is over").
-- Two clients to read: ToyMach's eras, at one world (`Lantana/ToyMach/Ranks/EraRegistry.lean`,
-  `Lantana/ToyMach/Ranks/EraCut.lean`), with fixed members and the killer holding their record;
-  and `LantanaTest/CrashGroup/`, with members that leave and their record in a shared
-  invariant.
+- Two clients to read: ToyMach's eras, at one world (`Lantana/ToyMach/System/EraRegistry.lean`,
+  `Lantana/ToyMach/System/EraCut.lean`), with fixed members and the killer holding their record;
+  and `Lantana/Examples/CrashGroup/`, with members that leave and their record in a shared
+  invariant (`memInv`).
 
 ## 10. The bookkeeping
 
