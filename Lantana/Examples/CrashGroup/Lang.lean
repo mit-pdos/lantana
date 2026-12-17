@@ -316,14 +316,4 @@ theorem deadRec_of_state (tp : ThreadPool Exp) :
 
 end
 
-/-! ## Checks -/
-
-example : TemporalGpreS Empty Exp St Empty GroupGF := inferInstance
-
-example : CrashRegistryG GroupGF Tag := inferInstance
-
-/-- A crashed worker steps (to itself), so it is not stuck. -/
-example (n : Nat) : PrimStep.Reducible (Exp.work n, false) :=
-  ⟨[], .work n, false, [], .idle n, rfl⟩
-
 end Lantana.CrashGroup

@@ -105,13 +105,4 @@ theorem adequacy (τ : Trace (EventCfg Exp St Nat)) (hbeh : isBehavior τ)
     iapply BigSepL.bigSepL_singleton.mpr
     iapply counter_spec $$ HB
 
-/-! ## Checks -/
-
-/-- The theorem applies to the run of the counter. -/
-example (es₀ : List Nat) (k : Nat) :
-    Trace.events ⟨k, run es₀⟩ = (List.range k).filter fun m => m % 3 ≠ 2 := by
-  have h := adequacy ⟨0, run es₀⟩ (isBehavior_run es₀) (fairScheduling_run es₀) rfl
-    (run_cfg es₀ 0) k
-  rwa [run_cfg] at h
-
 end Lantana.Events

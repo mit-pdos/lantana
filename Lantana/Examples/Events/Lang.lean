@@ -181,12 +181,4 @@ theorem stateInterp_eq (n : St) (es : List Nat) (tp : ThreadPool Exp) :
 
 end
 
-/-! ## Checks -/
-
-example : TemporalGpreS Empty Exp St Nat EventsGF := inferInstance
-
-example : stepEvents 2 = [] := rfl
-
-example : eventsUpTo 7 = [0, 1, 3, 4, 6] := by decide
-
 end Lantana.Events

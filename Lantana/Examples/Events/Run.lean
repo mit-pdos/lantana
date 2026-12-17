@@ -94,11 +94,4 @@ theorem not_isBehavior_wrongRun : ¬ isBehavior (⟨0, wrongRun⟩ : Trace (Even
   · exact absurd (eq_stepEvents_of_threadStep hs) (by decide)
   · exact absurd hes (by decide)
 
-/-! ## Checks -/
-
-/-- The events so far along the run: the events of position `0` are not read. -/
-example : Trace.events ⟨5, run [9]⟩ = [0, 1, 3, 4] := by decide
-
-example : Trace.events ⟨0, run [9]⟩ = [] := by decide
-
 end Lantana.Events

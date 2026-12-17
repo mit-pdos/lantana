@@ -13,6 +13,7 @@ public import LantanaTest.ClosedWorld
 public import LantanaTest.Coind
 public import LantanaTest.CrashRegistry
 public import LantanaTest.Custody
+public import LantanaTest.Examples
 public import LantanaTest.Fairness
 public import LantanaTest.FairRules
 public import LantanaTest.FUpd
