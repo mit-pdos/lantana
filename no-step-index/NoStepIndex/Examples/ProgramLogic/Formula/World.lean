@@ -107,13 +107,13 @@ abbrev Global (G : Know) : Prop := theory.Generated G
 abbrev known : Know := theory.known
 
 /-- The weakest precondition at what is known, against the empty ambient call specification. -/
-abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp masks ∅ E e Q
+abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp E e Q
 
 /-- The plain weakest precondition of a call claim at what is known (`Theory.plain`). -/
-abbrev plain : C → Logic := theory.plain masks ∅
+abbrev plain : C → Logic := theory.plain
 
 /-- What is known with the call claims replaced by their plain weakest preconditions. -/
-abbrev plainKnown : Know := theory.plainKnown (Expr := Exp) masks ∅
+abbrev plainKnown : Know := theory.plainKnown
 
 /-- The top knowledge: every claim is `True`. -/
 abbrev top : Know := fun _ => iprop(True)

@@ -101,7 +101,7 @@ def allocCell (N : Name → Prop) : Code L := Code.storedUpdate full full (cell.
 global knowledge the invariant is allocated at its decoder. -/
 theorem allocCell_known (hN : NSet.Infinite N) :
     ownBase OneShot.pending ⊢ (allocCell (L := L) N).pred (theory L).known :=
-  (theory L).storedUpdate_intro masks fun G _ => or_intro_l.trans (cell.handle_alloc G hN)
+  (theory L).storedUpdate_intro fun G _ => or_intro_l.trans (cell.handle_alloc G hN)
 
 /-- At what is known the stored update runs: the invariant is allocated, opened at the decoder at
 what is known, and the token in it is shot. -/
@@ -110,7 +110,7 @@ theorem allocCell_run (hN : NSet.Infinite N) :
       fupd L.domain (L.dec (theory L).known) (masks.read full) (masks.read full)
         (ownBase OneShot.shot) := by
   iintro Hp
-  imod (allocCell_known hN).trans ((theory L).storedUpdate_elim masks _ _ _) $$ Hp with #Hinv
+  imod (allocCell_known hN).trans ((theory L).storedUpdate_elim _ _ _) $$ Hp with #Hinv
   imod (cell (L := L)).handle_acc (theory L).known (nspace_subset_below (Rank.lt_succ 0)) $$ Hinv
     with ⟨Htok, Hclose⟩
   imod tokState_shot $$ Htok with #Hs
@@ -126,8 +126,8 @@ example {R : UProp} {E₁ E₂ E₃ : Mask} {P Q : Code L}
       R ∗ P.pred G ⊢ fupd L.domain (L.dec G) (masks.read E₂) (masks.read E₃) (Q.pred G)) :
     R ∗ (Code.storedUpdate E₁ E₂ P).pred (theory L).known ⊢
       (Code.storedUpdate E₁ E₃ Q).pred (theory L).known :=
-  (theory L).storedUpdate_intro masks fun G hG =>
-    (sep_mono_right (hG.storedUpdate_le_valid masks E₁ E₂ P)).trans <|
+  (theory L).storedUpdate_intro fun G hG =>
+    (sep_mono_right (hG.storedUpdate_le_valid E₁ E₂ P)).trans <|
       fupd_frame_left.trans (fupd_elim (h G hG))
 
 /-! ## A level -/

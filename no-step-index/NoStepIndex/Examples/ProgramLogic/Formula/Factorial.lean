@@ -35,7 +35,7 @@ abbrev factCell (l : Loc) : Code level := makeCell l Nat factCall
 recursive call is a claim of the global knowledge, run through the licence. -/
 theorem factorial_known (l : Loc) (n : Nat) :
     (factCell l).handle NSet.univ ⊢ World.known (Claim.inject (factCall (factV l) n)) := by
-  refine theory.known_intro_pure_step masks ∅
+  refine theory.known_intro_pure_step
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
   hl_norm
   iintro #Hinv
@@ -58,7 +58,7 @@ theorem factorial_known (l : Loc) (n : Nat) :
       · iexact Hf
     imodintro
     hl_bind
-    iapply gwp_run masks (E := full) (e := hl(v(&f) #(k))) CallSpec.le_union_left
+    iapply gwp_run (E := full) (e := hl(v(&f) #(k))) CallSpec.le_union_left
       (NSet.Subset.refl _) rfl
     isplitl []
     · iapply Hf $$ %k
@@ -98,7 +98,7 @@ theorem call_fact (l : Loc) (n : Nat) :
     · iexact Hl
     · iexact Hf
   imodintro
-  iapply theory.known_wp (masks := masks) (J := ∅) full _ fun v =>
+  iapply theory.known_wp full _ fun v =>
     Code.pure (v = hl_val(#(factorial n)))
   iapply Hf $$ %n
 

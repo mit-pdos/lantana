@@ -176,16 +176,16 @@ abbrev taskCell (l : Loc) : Code World.level :=
 theorem exchange_known (l : Loc) :
     (taskCell l).handle NSet.univ ⊢
       World.known (Claim.inject (World.task (exchange l) hl_val(#()))) :=
-  Client.exchange_known World.level World.full World.theory World.masks rfl l
+  Client.exchange_known World.level World.full World.theory rfl l
 
 /-- The client at the world of the examples is safe from the empty heap. -/
 theorem exchange_safe (es : List Exp) (σ : State)
     (hsteps : ([demo], (default : State)) -·->ₜₚ* (es, σ)) : ∀ e ∈ es, NotStuck (e, σ) :=
-  Client.exchange_safe World.level World.full World.theory World.masks rfl es σ hsteps
+  Client.exchange_safe World.level World.full World.theory rfl es σ hsteps
 
 /-- The client at this assembly is safe from the empty heap. -/
 theorem safety : Client.Safe :=
-  Client.exchange_safe level (MaskAt.full 0) theory (MaskMap.ground 0) rfl
+  Client.exchange_safe level (MaskAt.full 0) theory rfl
 
 end Client
 

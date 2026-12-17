@@ -96,8 +96,8 @@ def handlesAlgebra : Algebra S A B GF r handles.{max u v} where
   eval N kids _ := invAt N.down r (kids ⟨⟩)
   fits _ _ _ _ := HasRank.fits
 
-/-- The handles are installed at the level `L`: `handles` is in the signature, with
-`handlesAlgebra`. -/
+/-- The handles, a fragment of the node signature, are installed at the level `L`: the algebra at
+their slot is `handlesAlgebra`. -/
 class Handles (L : Level S A B GF r) [FragmentIn handles.{max u v} S] : Prop where
   /-- The algebra of the handles is installed at the level. -/
   installed : AlgebraIn L handlesAlgebra

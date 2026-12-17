@@ -91,7 +91,7 @@ def rules : (i : Slot) → Validity level (asks.part i)
 /-- The theory of the two libraries. -/
 def theory : Theory level := ⟨rules⟩
 
-instance : Calls (Expr := Exp) (Val := Val) theory masks ∅ := ⟨⟨rfl⟩⟩
+instance : Calls (Expr := Exp) theory masks ∅ := ⟨⟨rfl⟩⟩
 
 instance : Updates theory masks := ⟨⟨rfl⟩⟩
 
@@ -107,7 +107,7 @@ abbrev domain : NSet (IName Ordinal.{0}) := level.domain
 abbrev known : Know := theory.known
 
 /-- The weakest precondition at what is known, against the empty ambient call specification. -/
-abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp masks ∅ E e Q
+abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp E e Q
 
 /-- The dispatch law at a call claim, by `rfl`: the judgment of the calls. -/
 example (G : Know) (a : C) :

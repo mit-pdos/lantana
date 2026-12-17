@@ -56,14 +56,14 @@ theorem cellClaim_post (G : Know) (v : Val) :
   Code.eval_callPost_callClaim G hole hl(#()) _ v
 
 theorem cellClaim_known : x ↦ hl_val(#0) ⊢ World.known (Claim.inject (cellClaim x)) :=
-  theory.known_of_plain masks ∅ fun _ _ =>
+  theory.known_of_plain fun _ _ =>
     gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(x ↦ hl_val(#0)))
 
 theorem cellClaim_run :
     World.known (Claim.inject (cellClaim x)) ⊢
       fupd domain (level.dec World.known) hole.val hole.val iprop(x ↦ hl_val(#0)) := by
   rw [← cellClaim_post x World.known hl_val(#())]
-  exact (theory.known_plain masks ∅ _).trans (pwp_value_inv (v := hl_val(#())))
+  exact (theory.known_plain _).trans (pwp_value_inv (v := hl_val(#())))
 
 theorem cellInv_alloc :
     x ↦ hl_val(#0) ⊢ fupd domain (level.dec World.known) domain domain (cellInv x) :=
@@ -104,7 +104,7 @@ theorem not_known_of_cellInv : ¬(cellInv x ⊢ World.known (Claim.inject (loadC
   intro h
   have hv : cellInv x ⊢ theory.valid top (Claim.inject (loadClaim x)) :=
     h.trans (generated_top.known_le_valid _)
-  rw [theory.valid_call masks ∅ top (loadClaim x)] at hv
+  rw [theory.valid_call top (loadClaim x)] at hv
   have none : toVal (callExpr (loadClaim x)) = Option.none := rfl
   unfold Claims.valid at hv
   replace hv := hv.trans wpStep_empty.1
@@ -126,7 +126,7 @@ theorem not_known_of_plain : ¬(plain (loadClaim x) ⊢ World.known (Claim.injec
   fun h => not_known_of_cellInv x ((plain_of_cellInv x).trans h)
 
 theorem known_of_cell : x ↦ hl_val(#0) ⊢ World.known (Claim.inject (loadClaim x)) := by
-  refine theory.known_of_plain masks ∅ fun G _ => ?_
+  refine theory.known_of_plain fun G _ => ?_
   iintro Hx
   iapply gwp_load $$ Hx
   iintro -
@@ -161,7 +161,7 @@ theorem not_negative_elim_plain :
 abbrev skipClaim : C := task hl_val(λ _, #()) hl_val(#())
 
 theorem skip_known : ⊢ World.known (Claim.inject skipClaim) :=
-  theory.known_intro_pure_step masks ∅ (E := full) (p := fun _ => Code.pure True)
+  theory.known_intro_pure_step (E := full) (p := fun _ => Code.pure True)
     (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
     (fun _ _ => (pure_intro True.intro).trans

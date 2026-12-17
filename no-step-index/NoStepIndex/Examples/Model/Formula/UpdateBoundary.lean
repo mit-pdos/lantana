@@ -61,28 +61,28 @@ def up (F E : M) : Code L :=
 /-- The stored update from `E` to `F` whose postcondition asks `up F E`. -/
 def down (F E : M) : Code L := Code.storedUpdate E F (up F E)
 
-variable (T : Theory L) (masks : MaskMap r M) [Updates T masks] {E F : M}
+variable (T : Theory L) {masks : MaskMap r M} [Updates T masks] {E F : M}
 
 /-- The enabled tokens of `E ∖ F` give the known stored update from `F` to `E`: at every global
 knowledge they join the mask. -/
 theorem ownE_known_up (hFE : NSet.Subset (masks.read F) (masks.read E)) :
     Registry.ownE (NSet.diff (masks.read E) (masks.read F)) ⊢ (up (L := L) F E).pred T.known :=
-  T.storedUpdate_intro masks fun _ _ => (ownE_diff_fupd hFE).trans (fupd_mono true_intro)
+  T.storedUpdate_intro fun _ _ => (ownE_diff_fupd hFE).trans (fupd_mono true_intro)
 
 /-- The stored update from `E` to `F` that gives the known `up F E` is known: at every global
 knowledge it splits the tokens of `E ∖ F` off the mask, and they give the known `up F E`, which
 carries into the global knowledge. -/
 theorem known_down (hFE : NSet.Subset (masks.read F) (masks.read E)) :
     ⊢ (down (L := L) F E).pred T.known :=
-  T.storedUpdate_intro masks fun _ hG => (fupd_ownE_diff hFE).trans <| fupd_mono <|
-    (ownE_known_up T masks hFE).trans (hG.known_le _)
+  T.storedUpdate_intro fun _ hG => (fupd_ownE_diff hFE).trans <| fupd_mono <|
+    (ownE_known_up T hFE).trans (hG.known_le _)
 
 /-- At what is known, `down F E` and the `up F E` that it gives run in turn, from `E` to `F` and
 back to `E`. -/
 theorem known_down_run (hFE : NSet.Subset (masks.read F) (masks.read E)) :
     ⊢ fupd L.domain (L.dec T.known) (masks.read E) (masks.read E) iprop(True) :=
-  (known_down T masks hFE).trans <| (T.storedUpdate_elim masks E F _).trans <|
-    fupd_elim (T.storedUpdate_elim masks F E _)
+  (known_down T hFE).trans <| (T.storedUpdate_elim E F _).trans <|
+    fupd_elim (T.storedUpdate_elim F E _)
 
 end Theory
 
@@ -104,11 +104,11 @@ abbrev outside (N : Name → Prop) : Mask :=
 example (N : Name → Prop) :
     Registry.ownE (NSet.diff (masks.read full) (masks.read (outside N))) ⊢
       (up (L := L) (outside N) full).pred (theory L).known :=
-  ownE_known_up (theory L) masks (NSet.diff_subset _ _)
+  ownE_known_up (theory L) (NSet.diff_subset _ _)
 
 example (N : Name → Prop) :
     ⊢ fupd L.domain (L.dec (theory L).known) (masks.read full) (masks.read full) iprop(True) :=
-  known_down_run (F := outside N) (theory L) masks (NSet.diff_subset _ _)
+  known_down_run (F := outside N) (theory L) (NSet.diff_subset _ _)
 
 end Assembly
 

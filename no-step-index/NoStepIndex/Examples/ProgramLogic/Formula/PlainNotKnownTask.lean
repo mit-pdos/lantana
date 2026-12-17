@@ -107,7 +107,7 @@ theorem task_entails_iff (g a : Val) :
     (plain (task g a) ⊢ World.known (Claim.inject (task g a))) ↔
       (⊢ World.known (Claim.inject (task g a))) :=
   plain_entails_iff (J := ∅) (c := task g a) level masks ((box _).read _) rfl
-    (theory.known_plain masks ∅ _)
+    (theory.known_plain _)
 
 /-- At what is known, the handle gives the known claim under an update. -/
 theorem known_of_handle_fupd (c : C) :
@@ -160,16 +160,16 @@ theorem not_plain_entails (G : Know)
 
 /-- The handle gives the plain weakest precondition of the task at what is known. -/
 theorem plain_of_handle : handle (readTask x) ⊢ plain (readTask x) :=
-  plain_of_inv level masks ((box _).read _) rfl (theory.known_plain masks ∅ _)
+  plain_of_inv level masks ((box _).read _) rfl (theory.known_plain _)
 
 /-- The handle does not give the known task. -/
 theorem not_known_of_handle : ¬(handle (readTask x) ⊢ World.known (Claim.inject (readTask x))) :=
   fun h => not_plain_of_emp x _
-    (free_of_inv level masks ((box _).read _) rfl (theory.known_plain masks ∅ _) h)
+    (free_of_inv level masks ((box _).read _) rfl (theory.known_plain _) h)
 
 /-- The plain weakest precondition of the task does not give its known claim. -/
 theorem not_known_of_plain : ¬(plain (readTask x) ⊢ World.known (Claim.inject (readTask x))) :=
-  not_plain_entails x _ (theory.known_plain masks ∅ _)
+  not_plain_entails x _ (theory.known_plain _)
 
 /-- The queue's closed judgment of the call does not give the queue's task. -/
 theorem not_isTask_of_closedWp :
@@ -192,7 +192,7 @@ abbrev cellCode : Code level := pt x hl_val(#0)
 opens the invariant. -/
 theorem known_of_cellInv :
     (cellCode x).handle NSet.univ ⊢ World.known (Claim.inject (readTask x)) := by
-  refine theory.known_of_plain masks ∅ (E := full) (p := fun _ => Code.pure True)
+  refine theory.known_of_plain (E := full) (p := fun _ => Code.pure True)
     fun G _ => ?_
   refine Entails.trans ?_ (gwp_pure_step (readCall_pure_step x))
   iintro #Hi
@@ -236,9 +236,9 @@ theorem ne_plain (G : Know) :
 plain weakest precondition is valid. -/
 theorem ne_valid (G : Know) : G ≠ theory.valid G := fun h =>
   have hG : (callsClaims level masks G).Consistent domain ∅ (restrictLocal G) := fun y =>
-    Lattice.le_of_eq ((congrFun h _).trans (theory.valid_call masks ∅ G y))
+    Lattice.le_of_eq ((congrFun h _).trans (theory.valid_call G y))
   not_plain_entails ⟨0⟩ G (hG.plain _) <|
-    (theory.valid_of_plain masks ∅ (E := full) (p := fun _ => Code.pure True)).trans
+    (theory.valid_of_plain (E := full) (p := fun _ => Code.pure True)).trans
       (Lattice.le_of_eq (congrFun h _).symm)
 
 end Formula.PlainNotKnownTask

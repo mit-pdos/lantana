@@ -102,7 +102,7 @@ theorem contract_plainWp (m : Val) :
 theorem withdraw_wp (m : Val) (bridge : ∀ f, inputWp f ⊢ World.known (Claim.inject (input f))) :
     contract m World.known ⊢ contractWp m := by
   rw [← contract_plainWp]
-  refine theory.withdraw masks ∅ (moves_contract m) fun _ ⟨f, hf⟩ => ?_
+  refine theory.withdraw (moves_contract m) fun _ ⟨f, hf⟩ => ?_
   obtain rfl := Claim.inject_injective hf
   simp only [plainWp_input]
   exact bridge f
@@ -113,7 +113,7 @@ theorem deposit_wp (m : Val)
     (output : ∀ f, decoratedWp m f ⊢ World.known (Claim.inject (decorated m f))) :
     contractWp m ⊢ contract m World.known := by
   rw [← contract_plainWp]
-  refine theory.deposit masks ∅ (moves_contract m) fun _ ⟨f, hf⟩ => ?_
+  refine theory.deposit (moves_contract m) fun _ ⟨f, hf⟩ => ?_
   obtain rfl := Claim.inject_injective hf
   simp only [plainWp_decorated]
   exact output f
@@ -141,7 +141,7 @@ theorem withdraw_known_input (m : Val) : contract m World.known ⊢ contractKnow
   refine ((moves_contract m).to_replaceLocal (X := outputsWp m) (fun a ha => ?_)
     (fun a ha => ?_)).trans ?_
   · rw [outputsWp, ite_eq_left ha]
-    exact theory.known_plain masks ∅ a
+    exact theory.known_plain a
   · obtain ⟨f, hf⟩ := ha
     obtain rfl := Claim.inject_injective hf
     rw [hin]
@@ -154,8 +154,8 @@ abbrev contractRun (m : Val) : Logic :=
 
 theorem withdraw_run (m : Val) : contract m World.known ⊢ contractRun m :=
   (withdraw_known_input m).trans <| intuitionistically_mono <| forall_mono fun _ =>
-    wand_mono_right <| pwp_mono fun g => Theory.known_wp (T := theory) (masks := masks) (J := ∅)
-      full hl(v(&g) #()) fun v => Code.pure (v = hl_val(#42))
+    wand_mono_right <| pwp_mono fun g =>
+      theory.known_wp full hl(v(&g) #()) fun v => Code.pure (v = hl_val(#42))
 
 /-! ## A decorator that satisfies the contract -/
 
@@ -167,13 +167,13 @@ abbrev wrapped (f : Val) : Val := hl_val(λ _, v(&f) #(); #42)
 
 theorem returned_known (f : Val) :
     World.known (Claim.inject (input f)) ⊢ World.known (Claim.inject (returned (wrapped f))) := by
-  refine theory.known_intro_pure_step masks ∅ (e' := hl(v(&f) #(); #42))
+  refine theory.known_intro_pure_step (e' := hl(v(&f) #(); #42))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
   iintro Hf
   hl_bind
   iapply pwp_wand (Φ := fun _ => (Code.pure (L := level) True).pred G)
   isplitl [Hf]
-  · iapply pwp_of_callClaim (L := level) masks ∅ (G := G) (E := full)
+  · iapply pwp_of_callClaim (L := level) (G := G) (E := full)
       (p := fun _ => Code.pure True) rfl
     iapply hG.known_le
     iexact Hf
@@ -185,7 +185,7 @@ theorem returned_known (f : Val) :
 
 theorem decorated_known (f : Val) :
     World.known (Claim.inject (input f)) ⊢ World.known (Claim.inject (decorated decorate f)) := by
-  refine theory.known_intro_pure_step masks ∅ (e' := hl(λ _, v(&f) #(); #42))
+  refine theory.known_intro_pure_step (e' := hl(λ _, v(&f) #(); #42))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G hG => ?_
   iintro H
   hl_pures

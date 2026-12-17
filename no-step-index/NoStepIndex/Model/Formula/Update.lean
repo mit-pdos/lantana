@@ -90,10 +90,11 @@ theorem updatesValidity_preservesFits (L : Level S A B GF r) (masks : MaskMap r 
   haveI := L.stratified hG
   fits_fupd (masks.subset _) (masks.subset _) (L.fits_eval hG _)
 
-/-- The stored updates are installed in the theory `T`, with the mask codes read by `masks`:
-`updates M` is in the claim signature, with `updatesValidity`. -/
-class Updates {L : Level S A B GF r} (T : Theory L) (masks : MaskMap r M)
-    [FragmentIn (updates M) A] : Prop where
+/-- The stored updates, a fragment of the claim signature, are installed in the theory `T`, with
+the mask codes read by `masks`, which the theory determines: the judgment at their slot is
+`updatesValidity L masks`. -/
+class Updates {L : Level S A B GF r} (T : Theory L) {M : outParam (Type (max u v))}
+    (masks : outParam (MaskMap r M)) [FragmentIn (updates M) A] : Prop where
   /-- The judgment of the stored updates is installed in the theory. -/
   installed : ValidityIn T (updatesValidity L masks)
 
@@ -102,7 +103,7 @@ attribute [instance] Updates.installed
 /-! ## The rules -/
 
 section Rules
-variable {L : Level S A B GF r} (T : Theory L) (masks : MaskMap r M) [FragmentIn (updates M) A]
+variable {L : Level S A B GF r} (T : Theory L) {masks : MaskMap r M} [FragmentIn (updates M) A]
   [Updates T masks]
 
 /-- The dispatch law at the claim of a stored update: the masked update at the decoder at `G`
@@ -135,13 +136,13 @@ include masks in
 /-- A known key gives the known stored update of its code at equal masks. -/
 theorem Theory.storedUpdate_of_known (E : M) (k : Cl) :
     T.known k ⊢ (Code.storedUpdate E E (Code.ofClaim (L := L) k)).pred T.known :=
-  T.storedUpdate_intro masks fun _ hG => (hG.known_le k).trans fupd_intro
+  T.storedUpdate_intro fun _ hG => (hG.known_le k).trans fupd_intro
 
 end Rules
 
 /-- A known stored update runs at every global knowledge, as consequence proofs use it. -/
 theorem Theory.Generated.storedUpdate_le_valid {L : Level S A B GF r} {T : Theory L}
-    (masks : MaskMap r M) [FragmentIn (updates M) A] [Updates T masks] {G : Know}
+    {masks : MaskMap r M} [FragmentIn (updates M) A] [Updates T masks] {G : Know}
     (hG : T.Generated G) (E₁ E₂ : M) (P : Code L) :
     (Code.storedUpdate E₁ E₂ P).pred T.known ⊢
       fupd L.domain (L.dec G) (masks.read E₁) (masks.read E₂) (P.pred G) := by

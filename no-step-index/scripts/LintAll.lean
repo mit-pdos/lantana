@@ -22,12 +22,15 @@ def linters : List Name :=
     `nonClassInstance]
 
 /-- The findings that stay, as (linter, declaration). Each of these definitions takes an instance
-of `HasRank` that its body does not use: the instance is how the rank `r` of the stored
-proposition is found. -/
+that its body does not use: an instance of `HasRank`, which is how the rank `r` of the stored
+proposition is found, or an installation of the calls (`Formula.Calls`), which is how the mask
+map and the ambient call specification are found. -/
 def expected : List (Name × Name) :=
   [(`unusedArguments, ``NoStepIndex.invP),
     (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mpropAuth),
-    (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mprop)]
+    (`unusedArguments, ``NoStepIndex.Ghost.Saved.AuthPtr.mprop),
+    (`unusedArguments, ``NoStepIndex.Formula.Theory.wp),
+    (`unusedArguments, ``NoStepIndex.Formula.Theory.knownRuns)]
 
 run_cmd do
   let env ← getEnv

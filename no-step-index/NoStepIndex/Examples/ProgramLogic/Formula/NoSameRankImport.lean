@@ -56,7 +56,7 @@ theorem not_decAgree_top (T : NSet (IName Ordinal.{0})) {n : Name} (hn : T (0, n
   rw [level.interp_self, level.interp_self,
     (Code.call falseClaim).read World.known, (Code.call falseClaim).read top] at a
   exact not_pwp_false (d := level.dec World.known)
-    (true_intro.trans <| a.2.trans (theory.known_plain masks ∅ falseClaim))
+    (true_intro.trans <| a.2.trans (theory.known_plain falseClaim))
 
 /-- The world at the top knowledge does not extend the world at what is known: the invariant of
 `boxCode`, allocated at the top knowledge from nothing, would be opened with the reading at what
@@ -71,7 +71,7 @@ theorem not_fupdLe_top : ¬FUpdLe domain (level.dec World.known) domain (level.d
       ext.inv_acc (c := ⟨0, boxCode.form⟩) (sub NSet.univ) (sub NSet.univ)
   have use : World.known (Claim.inject falseClaim) ⊢ pwp domain (level.dec top) ∅ ⊥ domain hl(#())
       (fun _ => iprop(⌜False⌝)) :=
-    (theory.known_plain masks ∅ falseClaim).trans
+    (theory.known_plain falseClaim).trans
       (pwp_mono_fupdLe ext (CallSpec.le_refl _) (NSet.Subset.refl _))
   apply not_pwp_false (d := level.dec top)
   refine Entails.trans ?_ ((fupd_mono use).trans fupd_gwp)

@@ -50,7 +50,7 @@ abbrev addTwo (g : Val) (n : Int) : C := Code.callClaim full hl(v(&g) #n) (plusT
 
 theorem twice_known (f : Val) (n : Int) :
     ⊢ (theoryAt (ambient f)).known (Claim.inject (addTwo (twice f) n)) :=
-  (theoryAt (ambient f)).known_of_plain masks (ambient f) fun _ _ => twice_spec f n
+  (theoryAt (ambient f)).known_of_plain fun _ _ => twice_spec f n
 
 /-- The cell: `l` holds a value `g` next to the claims `addTwo g n` at every `n`. -/
 abbrev cell (l : Loc) : Code level := makeCell l Int addTwo
@@ -59,7 +59,7 @@ abbrev cell (l : Loc) : Code level := makeCell l Int addTwo
 abbrev readClaim (l : Loc) (n : Int) : C := Code.callClaim full hl((!#l) #n) (plusTwo n)
 
 theorem read_wp (f : Val) (l : Loc) (n : Int) :
-    (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).wp masks (ambient f) full hl((!#l) #n)
+    (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).wp full hl((!#l) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) := by
   iintro #H
   hl_bind
@@ -73,22 +73,22 @@ theorem read_wp (f : Val) (l : Loc) (n : Int) :
     · iexact Hl
     · iexact Hg
   imodintro
-  iapply (theoryAt (ambient f)).known_wp (masks := masks) (J := ambient f) full _ (plusTwo n)
+  iapply (theoryAt (ambient f)).known_wp full _ (plusTwo n)
   iapply Hg $$ %n
 
 theorem read_plain (f : Val) (l : Loc) (n : Int) :
-    (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).plain masks (ambient f) (readClaim l n) :=
+    (cell l).handle NSet.univ ⊢ (theoryAt (ambient f)).plain (readClaim l n) :=
   read_wp f l n
 
 /-! ## The level above -/
 
 theorem call_above (f : Val) (l : Loc) (n : Int) :
-    (cell l).handle NSet.univ ⊢ (theory1 (ambient f)).wp masks1 (ambient f) full hl((!#l) #n)
+    (cell l).handle NSet.univ ⊢ (theory1 (ambient f)).wp full hl((!#l) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
   (read_plain f l n).trans <|
     ((above (ambient f)).import_plain (theory1 (ambient f)) (masks.le_above _)
       (CallSpec.le_refl _) (readClaim l n)).trans
-      ((above (ambient f)).known_wp (theory1 (ambient f)) masks1 (ambient f) _)
+      ((above (ambient f)).known_wp (theory1 (ambient f)) _)
 
 theorem cell_alloc_above (f : Val) (l : Loc) :
     l ↦ twice f ⊢ fupd (level1 (ambient f)).domain
@@ -112,7 +112,7 @@ theorem cell_alloc_above (f : Val) (l : Loc) :
 def main (f : Val) : Exp := hl(let l := ref(v(&(twice f))); (!l) #0)
 
 theorem main_wp (f : Val) :
-    ⊢ (theory1 (ambient f)).wp masks1 (ambient f) full (main f)
+    ⊢ (theory1 (ambient f)).wp full (main f)
       (fun v => iprop(⌜v = hl_val(#2)⌝)) := by
   unfold main
   hl_bind
@@ -176,11 +176,11 @@ theorem incr_wp {S : NSet (IName Ordinal.{0})} {d : Label Ordinal.{0} Base GF U 
   rfl
 
 theorem incr_known (n : Int) : ⊢ theoryBelow.known (Claim.inject (incrClaim n)) :=
-  theoryBelow.known_of_plain masksBelow ∅ fun _ _ => incr_wp n
+  theoryBelow.known_of_plain fun _ _ => incr_wp n
 
 /-- Each call of `ambient incrV` is a run of a claim known above. -/
 theorem ambient_le (G : Claim sig asks (Carrier Base GF (Rank.succ (0 : Ordinal.{0}))) → Logic) :
-    ambient incrV ≤ theoryBelow.knownRuns masksBelow G ∪ ∅ := by
+    ambient incrV ≤ theoryBelow.knownRuns G ∪ ∅ := by
   refine CallSpec.le_trans (fun _ _ _ _ => ?_) CallSpec.le_union_left
   rw [Claims.family_runOne_spec]
   iintro ⟨%n, -, %he, HQ⟩
@@ -209,9 +209,9 @@ theorem twice_known_above (n : Int) :
       (show masks.Le masksBelow from fun _ => NSet.Subset.refl _) (fun G _ => ambient_le G) _
 
 theorem twice_above (n : Int) :
-    ⊢ theoryBelow.wp masksBelow ∅ full hl(v(&(twice incrV)) #n)
+    ⊢ theoryBelow.wp full hl(v(&(twice incrV)) #n)
       (fun v => iprop(⌜v = hl_val(#((n + 2 : Int)))⌝)) :=
-  (twice_known_above n).trans ((above (ambient incrV)).known_wp theoryBelow masksBelow ∅ _)
+  (twice_known_above n).trans ((above (ambient incrV)).known_wp theoryBelow _)
 
 /-- From the empty heap no thread of `twice incrV #n` is stuck, and if the main thread returns, it
 returns `#(n + 2)`: the judgment above is against the empty specification from the start. -/

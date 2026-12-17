@@ -96,7 +96,7 @@ theorem storedUpdate_seq (T : Theory L) (masks : MaskMap r M) [FragmentIn (updat
     (P : Code L) :
     (Code.storedUpdate E₁ E₂ (Code.storedUpdate E₂ E₃ P)).pred T.known ⊢
       fupd L.domain (L.dec T.known) (masks.read E₁) (masks.read E₃) (P.pred T.known) :=
-  (T.storedUpdate_elim masks E₁ E₂ _).trans (fupd_elim (T.storedUpdate_elim masks E₂ E₃ P))
+  (T.storedUpdate_elim E₁ E₂ _).trans (fupd_elim (T.storedUpdate_elim E₂ E₃ P))
 
 end Seq
 
@@ -189,20 +189,20 @@ example (E₁ E₂ : Mask) (P : Code L) :
     (holdsCode (Code.storedUpdate E₁ E₂ P)).pred (theory L).known ⊢
       fupd L.domain (L.dec (theory L).known) (masks.read E₁) (masks.read E₂)
         (P.pred (theory L).known) :=
-  (holds_elim _ _).trans ((theory L).storedUpdate_elim masks E₁ E₂ P)
+  (holds_elim _ _).trans ((theory L).storedUpdate_elim E₁ E₂ P)
 
 /-- A known claim of the other library gives the known stored update of its code at equal masks. -/
 example (p : Code L) :
     (holdsCode p).pred (theory L).known ⊢
       (Code.storedUpdate full full (holdsCode p)).pred (theory L).known :=
-  (theory L).storedUpdate_of_known masks full _
+  (theory L).storedUpdate_of_known full _
 
 /-- A proposition of the rank `0` holds at every knowledge, so the claim that its native code
 holds is known, and so is the stored update of that claim. -/
 example (R : IProp Ordinal.{0} Unit GF) [HasRank R 0] :
     R ⊢ (Code.storedUpdate full full (holdsCode (Code.native (L := L) R HasRank.fits))).pred
       (theory L).known :=
-  (holds_intro (theory L) fun _ _ => .rfl).trans ((theory L).storedUpdate_of_known masks full _)
+  (holds_intro (theory L) fun _ _ => .rfl).trans ((theory L).storedUpdate_of_known full _)
 
 end Formula.ThirdParty
 end NoStepIndex

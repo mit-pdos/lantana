@@ -37,7 +37,7 @@ abbrev readClaim (f : Val) : C :=
 
 theorem known_of_cellInv (x : Loc) :
     cellInv U x ⊢ World.known (Claim.inject (readClaim (reader x))) :=
-  theory.known_of_plain masks ∅ fun G _ => PrivateReader.read (level.interp G) x
+  theory.known_of_plain fun G _ => PrivateReader.read (level.interp G) x
 
 /-! ## The level above -/
 
@@ -79,7 +79,7 @@ theorem full_above : masks1.read full = below (Rank.succ (Rank.succ (0 : Ordinal
 abbrev wp1 (e : Exp) (Q : Val → Logic) : Logic :=
   pwp (level1 ∅).domain ((level1 ∅).dec known1) ∅ ⊥ (level1 ∅).domain e Q
 
-theorem wp_full_above (e : Exp) (Q : Val → Logic) : (theory1 ∅).wp masks1 ∅ full e Q = wp1 e Q := by
+theorem wp_full_above (e : Exp) (Q : Val → Logic) : (theory1 ∅).wp full e Q = wp1 e Q := by
   rw [Theory.wp_eq, full_above]
 
 theorem sub1 : NSet.Subset (nspace (Rank.succ (0 : Ordinal.{0})) NSet.univ) (level1 ∅).domain :=
@@ -129,7 +129,7 @@ theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
   imodintro
   have exec : known1 (Claim.inject (level.promoteCall World.known _ (readClaim v))) ⊢
       wp1 hl(v(&v) #()) ok :=
-    wp_full_above _ _ ▸ (above ∅).known_wp (theory1 ∅) masks1 ∅ (readClaim v)
+    wp_full_above _ _ ▸ (above ∅).known_wp (theory1 ∅) (readClaim v)
   iapply exec
   iexact Hv
 
