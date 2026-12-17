@@ -5,13 +5,13 @@ import NoStepIndex.HeapLang.Tactics
 
 The rules of a claim in a positive, negative or mixed position (`docs/two-foundations.md` §5,
 "Positions and replacement") at the world of `Examples/ProgramLogic/Formula/World.lean`. The
-wrapper `indirect x` loads a callback from the cell `x` and calls it; from the cell it satisfies
+wrapper `indirect l` loads a callback from the cell `l` and calls it; from the cell it satisfies
 its claim whenever the callback satisfies its own, proved twice: as a wand between known claims,
 a mixed position (`wrapper_known`, `Theory.mixed_intro`), and as a wand between plain weakest
 preconditions, in the program logic alone (`wrapper_wp`). The two meet when the output is used.
 The converse, from the second wand to the first, would need a bridge at its output, which this
 world does not have in general (`Examples/ProgramLogic/Formula/PlainNotKnown.lean`). A wand
-between two claims is also a code (`wandCode`), deposited into an invariant. -/
+between two claims is also a code (`wandCode`), deposited into an invariant (`wandCode_alloc`). -/
 
 noncomputable section
 
@@ -25,33 +25,34 @@ open HeapLangNotation
 open Ordinals
 
 /-- The code of a wand between two claims: two call leaves under a wand. -/
-abbrev wandCode (a b : C) : Code level :=
+abbrev wandCode (a b : CallClaim) : Code level :=
   (Code.call a).wand (Code.call b)
 
 /-- The claim of a callback: the call `f #()` at the full mask, with the postcondition the family
-of codes `Q`. -/
-abbrev task (f : Val) (Q : Val → Code level) : C := Code.callClaim full hl(v(&f) #()) Q
+of codes `p`. -/
+abbrev callbackClaim (f : Val) (p : Val → Code level) : CallClaim :=
+  World.callClaim full hl(v(&f) #()) p
 
-/-- The wrapper: load a callback from the cell `x`, and call it. -/
-def indirect (x : Loc) : Val := hl_val(λ _, (!#x) #())
+/-- The wrapper: load a callback from the cell `l`, and call it. -/
+def indirect (l : Loc) : Val := hl_val(λ _, (!#l) #())
 
-/-- The claim of the wrapper of the cell `x`, with the postcondition `Q`. -/
-abbrev wrapper (x : Loc) (Q : Val → Code level) : C := task (indirect x) Q
+/-- The claim of the wrapper of the cell `l`, with the postcondition `p`. -/
+abbrev wrapperClaim (l : Loc) (p : Val → Code level) : CallClaim := callbackClaim (indirect l) p
 
 /-- The postcondition `True`, as a family of codes. -/
 abbrev success : Val → Code level := fun _ => Code.pure True
 
 /-- A call of `f` that opens no invariant: the plain weakest precondition of `f #()` over the
 empty domain, at the empty mask, with the postcondition `True`. -/
-abbrev isolated (f : Val) : Logic :=
+abbrev isolated (f : Val) : WProp :=
   pwp NSet.empty (level.dec World.known) ∅ ⊥ NSet.empty hl(v(&f) #()) (fun _ => iprop(⌜True⌝))
 
-variable (x : Loc) (f : Val) (Q : Val → Code level)
+variable (l : Loc) (f : Val) (p : Val → Code level)
 
 theorem wrapper_known :
-    x ↦ f ⊢ World.known (task f Q) -∗ World.known (wrapper x Q) := by
+    l ↦ f ⊢ World.known (callbackClaim f p) -∗ World.known (wrapperClaim l p) := by
   refine theory.mixed_intro fun G _ => ?_
-  refine Entails.trans ?_ (theory.valid_of_pure_step (G := G) (e' := hl((!#x) #()))
+  refine Entails.trans ?_ (theory.valid_of_pure_step (G := G) (e' := hl((!#l) #()))
     purePrimStep_beta)
   iintro ⟨Hx, Hf⟩
   hl_bind
@@ -60,47 +61,50 @@ theorem wrapper_known :
   iapply pwp_of_callClaim rfl
   iexact Hf
 
-theorem wrapper_wp : x ↦ f ⊢ plain (task f Q) -∗ plain (wrapper x Q) := by
+theorem wrapper_wp : l ↦ f ⊢ plain (callbackClaim f p) -∗ plain (wrapperClaim l p) := by
   iintro Hx Hf
-  iapply gwp_pure_step (e₁ := hl(v(&(indirect x)) #())) (e₂ := hl((!#x) #()))
+  iapply gwp_pure_step (e₁ := hl(v(&(indirect l)) #())) (e₂ := hl((!#l) #()))
     purePrimStep_beta
   hl_bind
   iapply gwp_load $$ Hx
   iintro -
   iexact Hf
 
-theorem wrapper_run_plain : x ↦ f ⊢ World.known (task f Q) -∗ plain (wrapper x Q) :=
-  (wrapper_wp x f Q).trans (wand_mono_left (theory.known_plain _))
+theorem wrapper_run_plain :
+    l ↦ f ⊢ World.known (callbackClaim f p) -∗ plain (wrapperClaim l p) :=
+  (wrapper_wp l f p).trans (wand_mono_left (theory.known_plain _))
 
 /-- The statement of `wrapper_run_plain`, from the proof through claims (`Theory.mixed_elim`):
 the routes by a negative and by a mixed position meet at the output. -/
-theorem wrapper_run_known : x ↦ f ⊢ World.known (task f Q) -∗ plain (wrapper x Q) :=
-  (wrapper_known x f Q).trans (theory.mixed_elim .rfl)
+theorem wrapper_run_known :
+    l ↦ f ⊢ World.known (callbackClaim f p) -∗ plain (wrapperClaim l p) :=
+  (wrapper_known l f p).trans (theory.mixed_elim .rfl)
 
-/-- A call that opens no invariant gives a known claim: every global world extends the empty one
-(`Theory.known_of_fupdLe`). -/
-theorem known_of_isolated : isolated f ⊢ World.known (task f success) :=
+/-- A call that opens no invariant gives a known claim: the world of every generated knowledge
+extends the empty one (`Theory.known_of_fupdLe`). -/
+theorem known_of_isolated : isolated f ⊢ World.known (callbackClaim f success) :=
   theory.known_of_fupdLe (S₀ := NSet.empty) (E₀ := NSet.empty)
     (fun _ _ => FUpdLe.of_subset_decAgree (NSet.empty_subset _) fun _ _ hk _ => hk.elim)
     (NSet.empty_subset _) (fun _ _ _ => .rfl)
 
 theorem wrapper_run_isolated :
-    (World.known (task f success) -∗ World.known (wrapper x success))
-      ⊢ isolated f -∗ plain (wrapper x success) :=
+    (World.known (callbackClaim f success) -∗ World.known (wrapperClaim l success))
+      ⊢ isolated f -∗ plain (wrapperClaim l success) :=
   theory.mixed_elim (known_of_isolated f)
 
-theorem deposit {E : NSet (IName Ordinal.{0})} :
-    x ↦ f ⊢ fupd domain (level.dec World.known) E E
-      ((wandCode (task f Q) (wrapper x Q)).handle NSet.univ) :=
-  (wrapper_known x f Q).trans
-    ((wandCode (task f Q) (wrapper x Q)).handle_alloc World.known NSet.infinite_univ)
+theorem wandCode_alloc {E : NSet (IName Ordinal.{0})} :
+    l ↦ f ⊢ fupd domain (level.dec World.known) E E
+      ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle NSet.univ) :=
+  (wrapper_known l f p).trans
+    ((wandCode (callbackClaim f p) (wrapperClaim l p)).handle_alloc World.known
+      NSet.infinite_univ)
 
-theorem withdraw_native :
-    level.eval World.known (pt x f).form ⊢
-      iprop((World.known (task f Q) -∗ World.known (wrapper x Q)) ∧
-        (plain (task f Q) -∗ plain (wrapper x Q))) := by
-  rw [(pt x f).read World.known]
-  exact and_intro (wrapper_known x f Q) (wrapper_wp x f Q)
+theorem wands_of_pt :
+    level.eval World.known (pt l f).form ⊢
+      iprop((World.known (callbackClaim f p) -∗ World.known (wrapperClaim l p)) ∧
+        (plain (callbackClaim f p) -∗ plain (wrapperClaim l p))) := by
+  rw [(pt l f).read World.known]
+  exact and_intro (wrapper_known l f p) (wrapper_wp l f p)
 
 end Formula.Positions
 end NoStepIndex

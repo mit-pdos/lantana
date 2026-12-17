@@ -27,14 +27,14 @@ abbrev call : Exp := hl(v(λ _, #()) #())
 
 /-- The claims: `true` is the call, with the postcondition "the result is `#()`, or `false` is
 known"; `false` is the value `#()` with a false postcondition. -/
-abbrev family : Claims Logic (IName Ordinal.{0}) (Label Ordinal.{0} Base GF U) Exp Val Bool where
+abbrev family : Claims WProp (IName Ordinal.{0}) (Label Ordinal.{0} Base GF U) Exp Val Bool where
   dec _ := level.dec Formula.World.known
   mask _ := domain
   expr c := if c then call else hl(#())
   post G c v := if c then iprop(⌜v = hl_val(#())⌝ ∨ G false) else iprop(⌜False⌝)
 
 /-- What is known of the family. -/
-abbrev known : Bool → Logic := family.known domain ∅
+abbrev known : Bool → WProp := family.known domain ∅
 
 theorem known_call : ⊢ known true := by
   refine Claims.known_of_plain (A := family) (c := true) fun G _ => ?_
@@ -55,7 +55,7 @@ theorem not_known_unit : ¬(⊢ known false) := fun h =>
         (pwp_value_inv (v := hl_val(#()))))))
 
 /-- The licence of what is known is closed. -/
-theorem licence_closed (E : NSet (IName Ordinal.{0})) (e : Exp) (Φ : Val → Logic) :
+theorem licence_closed (E : NSet (IName Ordinal.{0})) (e : Exp) (Φ : Val → WProp) :
     pwp domain (level.dec Formula.World.known) (family.licence known ∪ ∅) ⊥ E e Φ ⊢
       pwp domain (level.dec Formula.World.known) ∅ ⊥ E e Φ :=
   Claims.Consistent.pwp_close (A := family) (G := known) (J := ∅)
@@ -69,7 +69,7 @@ theorem not_licence_le : ¬∀ G, family.Generated domain ∅ G →
   intro h
   have top : family.Generated domain ∅ fun _ => iprop(True) :=
     show Lattice.Generated (family.valid domain ∅) (fun _ => iprop(True)) from
-      Lattice.pi_top_eq (PROP := Logic) (A := Bool) ▸ Lattice.generated_top
+      Lattice.pi_top_eq (PROP := WProp) (A := Bool) ▸ Lattice.generated_top
   have hle := h _ top (fun _ => iprop(True)) domain call (family.post known true)
   rw [Claims.licence_spec] at hle
   have run : ⊢ (family.licence known).spec (fun _ => iprop(True)) domain call

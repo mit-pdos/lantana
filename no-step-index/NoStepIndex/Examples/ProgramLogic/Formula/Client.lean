@@ -15,7 +15,7 @@ labels are formulas. The proof never unfolds the table of the level or the theor
 their meanings, and the handle of the cell is a proposition next to the formulas, so the fragment
 of the handles need not be installed. `exchange l` is a known task from the handle of its cell, by
 coinduction for one claim (`exchange_known`), and the program `demo` is safe from the empty heap
-at every such theory (`exchange_safe`), so at the two assemblies of
+at every such theory (`exchange_safe`), so at the two worlds of
 `Examples/ProgramLogic/Formula/Link.lean`.
 
 Main statements: `exchange_known`, `exchange_safe`. -/
@@ -34,8 +34,8 @@ open Foundations.Callback (exchange skip demo)
 /-- From the empty heap, no thread of a reachable configuration of `demo` is stuck: a statement
 that mentions no syntax, knowledge or world. -/
 def Safe : Prop :=
-  ∀ (es : List Exp) (σ : State),
-    ([demo], (default : State)) -·->ₜₚ* (es, σ) → ∀ e ∈ es, NotStuck (e, σ)
+  ∀ (es' : List Exp) (σ' : State),
+    ([demo], (default : State)) -·->ₜₚ* (es', σ') → ∀ e' ∈ es', NotStuck (e', σ')
 
 section Level
 variable {S A : Signature.{1}} {Ops : TyOps.{0}} {M : Type 1} {B : Type} [UCMRA B]
@@ -44,24 +44,24 @@ variable {S A : Signature.{1}} {Ops : TyOps.{0}} {M : Type 1} {B : Type} [UCMRA 
   (full : M)
 
 set_option hygiene false in
-/-- The call claims of the rank `0`. -/
-local notation "Cl" =>
+/-- The local call claims of the rank `0`. -/
+local notation "CallClaim" =>
   Args (calls M Exp Val) (Carrier B GF (0 : Ordinal.{0}))
     (Form S A (Carrier B GF (0 : Ordinal.{0})))
 
-/-- The code of a points-to `x ↦ v`: a native leaf. -/
-abbrev pt (x : Loc) (v : Val) : Code L :=
-  Code.native iprop(x ↦ v) (fits_pointsTo 0 x (some v))
+/-- The code of a points-to `l ↦ v`: a native leaf. -/
+abbrev pt (l : Loc) (v : Val) : Code L :=
+  Code.native iprop(l ↦ v) (fits_pointsTo 0 l (some v))
 
 /-- The claim of a task: the call `f #()` at the mask code `full`, with the postcondition `True`. -/
-abbrev unitCall (f : Val) (_ : Unit) : Cl :=
+abbrev unitClaim (f : Val) (_ : Unit) : CallClaim :=
   Code.callClaim (L := L) full hl(v(&f) #()) (fun _ => Code.pure True)
 
 /-- The code of a cell of tasks: the cell `l` holds a value `f` with the persistent claim of a
 task about it. -/
 abbrev taskCell [FragmentIn (calls M Exp Val) A] (l : Loc) : Code L :=
   Code.existsData fun f : Val =>
-    (pt L l f).sep (Code.forallData fun a : Unit => Code.call (unitCall L full f a)).box
+    (pt L l f).sep (Code.forallData fun a : Unit => Code.call (unitClaim L full f a)).box
 
 variable (T : Theory L) {masks : MaskMap (0 : Ordinal.{0}) M} [FragmentIn (calls M Exp Val) A]
   [Calls (Expr := Exp) T masks ∅]
@@ -78,7 +78,7 @@ include hfull
 cell is closed with the claim being proved, and the previous occupant runs through the licence. -/
 theorem exchange_known (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢
-      T.known (unitCall L full (exchange l) ()) := by
+      T.known (unitClaim L full (exchange l) ()) := by
   refine T.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
     purePrimStep_beta fun G _ hself => ?_
   iintro #H
@@ -107,7 +107,7 @@ theorem exchange_run (l : Loc) :
 omit hfull in
 include masks in
 /-- `λ _, #()` is a known task: its postcondition is a fact. -/
-theorem skip_known : ⊢ T.known (unitCall L full skip ()) :=
+theorem skip_known : ⊢ T.known (unitClaim L full skip ()) :=
   T.known_intro_pure_step (e' := hl(#()))
     purePrimStep_beta fun _ _ =>
       true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))
@@ -168,10 +168,10 @@ theorem exchange_safe {S A : Signature.{1}} {Ops : TyOps.{0}} {M : Type 1} {B : 
     (full : M) (T : Theory L) {masks : MaskMap (0 : Ordinal.{0}) M}
     [FragmentIn (calls M Exp Val) A] [Calls (Expr := Exp) T masks ∅]
     (hfull : masks.read full = L.domain) :
-    Safe := fun es σ hsteps => by
+    Safe := fun es' σ' hsteps => by
   have h := demo_closed L full T hfull
   rw [T.wp_eq_pwp_domain hfull] at h
-  exact (pwp_adequacy_heap (S := L.domain) (φ := fun _ => True) h es σ hsteps).1
+  exact (pwp_adequacy_heap (S := L.domain) (φ := fun _ => True) h es' σ' hsteps).1
 
 end Formula.Client
 end NoStepIndex
