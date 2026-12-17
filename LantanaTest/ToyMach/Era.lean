@@ -178,7 +178,7 @@ example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
       □ (∀ g γs γr k₃, eraPromise γr g (3 * g + 3) k₃ (.devPops 0) μ₃ -∗
         wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
       ∀ g, powerVar g false -∗ wpPower i := by
-  have hN := eventsN_subset
+  have hN : (↑eventsN : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro #Hinv #Hw₁ #Hw₂ #Hd %g Hp
   iapply (wpPower_coind (i := i) (I := fun g => powerVar g false)) $$ [] %g Hp
   iintro !> %gh' %hg #IH %g Hp

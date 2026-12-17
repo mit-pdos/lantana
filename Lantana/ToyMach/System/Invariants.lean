@@ -37,12 +37,6 @@ def sendN : Namespace := toyN.@"send"
 /-- The namespace of the eras' invariants on the reservation: era `g`'s is `resvN.@g`. -/
 def resvN : Namespace := toyN.@"resv"
 
-theorem eventsN_subset : (↑eventsN : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-
-theorem sendN_subset (g : Nat) : (↑(sendN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-
-theorem resvN_subset (g : Nat) : (↑(resvN.@g) : CoPset) ⊆ ⊤ := fun _ _ => CoPset.mem_full
-
 /-! ## What was sent -/
 
 /-- Half of what the primary of an era has sent, at the name `γ`. -/
@@ -200,7 +194,7 @@ variable [TemporalInterp Expr State Event GF] {rh gh : lwp.Hyp Expr Val GF} {γs
 theorem wpHartAt_reserve_resvAlways {k : Prog} :
     resvAlways g γs ⊢@{IProp GF} wpHartAt γs g .secondary i c B k gh gh -∗
       wpHartAt γs g .secondary i c B (.reserve k) rh gh := by
-  have hN := resvN_subset g
+  have hN : (↑(resvN.@g) : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro #Hres K
   iapply wpHartAt_reserve_acc
   iunfold resvAlways at Hres
@@ -222,7 +216,7 @@ theorem wpHartAt_reserve_resvAlways {k : Prog} :
 theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
     resvAlways g γs ⊢@{IProp GF} wpHartAt γs g h i c B k gh gh -∗
       wpHartAt γs g h i c B (.release k) rh gh := by
-  have hN := resvN_subset g
+  have hN : (↑(resvN.@g) : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro #Hres K
   iapply wpHartAt_release_acc
   iunfold resvAlways at Hres

@@ -64,7 +64,7 @@ theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure) (hprim : PrimarySpec
   unfold PrimarySpec at hprim
   unfold SecondarySpec at hsec
   unfold DeviceSpec at hdev
-  have hN := eventsN_subset
+  have hN : (↑eventsN : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro #Ht Hp
   iunfold toyAlways at Ht
   iapply (wpPower_coind (rh := rh) (gh := gh) (i := i) (I := fun g => powerVar g false)) $$ []

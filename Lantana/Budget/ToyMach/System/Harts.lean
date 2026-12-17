@@ -76,7 +76,7 @@ theorem primary_spec (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistr
     CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF} storeInv g γs γr k -∗ sendInv g γs γ -∗
       sentVar γ [] -∗ storesQuarter γs [0] -∗ primaryPromise γr g k primaryDepth -∗
       wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg rh gh := by
-  have hN := sendN_subset g
+  have hN : (↑(sendN.@g) : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro #Hr #HI #Hs Hp Hq Hpp
   icases HI with ⟨#HI, -⟩
   iunfold primaryPromise at Hpp
