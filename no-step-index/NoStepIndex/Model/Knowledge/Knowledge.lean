@@ -110,6 +110,21 @@ theorem Generated.comp {L : Type _} [CompleteLattice L] {C C' : Type _}
     rw [sInf_comp]
     exact .sInf fun _ ⟨G, hG, e⟩ => e ▸ ih G hG
 
+/-- What is known along a map of the claims with a two-sided inverse: when the two validities
+commute with the map, reindexing carries what is known to what is known. -/
+theorem known_comp {L : Type _} [CompleteLattice L] {C C' : Type _}
+    {V : (C → L) → C → L} {W : (C' → L) → C' → L} {ι : C' → C} {κ : C → C'}
+    (hl : Function.LeftInverse κ ι) (hr : Function.RightInverse κ ι)
+    (hV : ∀ G, (fun c => V G (ι c)) = W fun c => G (ι c)) :
+    (fun c => known V (ι c)) = known W := by
+  have hW : ∀ H, (fun c => W H (κ c)) = V fun c => H (κ c) := fun H => funext fun c => by
+    have e := congrFun (hV fun c => H (κ c)) (κ c)
+    simp only [hr c, hl _] at e
+    exact e.symm
+  refine le_antisymm (fun c => ?_) (Generated.comp ι hV generated_known).known_le
+  have h := (Generated.comp κ hW generated_known).known_le (ι c)
+  rwa [hl c] at h
+
 /-! ## Consistent knowledges have no join -/
 
 /-- Two consistent knowledges with no consistent upper bound, on the sets of Booleans: there is

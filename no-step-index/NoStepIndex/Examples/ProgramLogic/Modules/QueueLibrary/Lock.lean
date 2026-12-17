@@ -9,7 +9,7 @@ that invariant and nothing else, so they are proved once, for every accessor of 
 (`Lock.Access`: a persistent handle that opens `lockBody c P` at every mask that contains its
 names), against every interface at all hypotheses (`gwp_acquire`, `gwp_release`). The invariant
 at a label `x` that a decoder reads as the body, `invAt N r x`, is an accessor (`Access.of_invAt`),
-whatever the family of labels; the task queue uses it at the decoders of the global knowledges.
+whatever the family of labels; the task queue uses it at the decoder of its layout.
 Safety only (partial `pwp`): `acquire` may spin for ever. -/
 
 noncomputable section

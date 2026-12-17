@@ -80,19 +80,18 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Moves.wand, ``NoStepIndex.Moves.comp, ``NoStepIndex.Claims.withdraw,
   ``NoStepIndex.Claims.deposit, ``NoStepIndex.Claims.Generated.positive,
   -- the formula layer: formulas and their reading at a level, one knowledge for an assembly of
-  -- judgments, codes, invariants, the level above (`Model/Formula/`)
+  -- validities, one fragment alone, codes, invariants, the level above (`Model/Formula/`)
   ``NoStepIndex.Formula.Level.eval_ofClaim, ``NoStepIndex.Formula.Level.fits_eval,
   ``NoStepIndex.Formula.Level.reduce, ``NoStepIndex.Formula.Level.interp_native,
   ``NoStepIndex.Formula.Theory.valid_inject, ``NoStepIndex.Formula.Theory.known_consistent,
-  ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Level.Above.fupdLe,
+  ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Theory.restrictLocal_known,
+  ``NoStepIndex.Formula.Level.Above.fupdLe,
   ``NoStepIndex.Formula.Code.handle_acc, ``NoStepIndex.Formula.Code.native_handle,
   -- the stored updates (`Model/Formula/Update.lean`)
   ``NoStepIndex.Formula.Theory.storedUpdate_elim,
-  -- the calls: run, replacement, the view of the calls alone, import
-  -- (`ProgramLogic/Formula/`)
+  -- the calls: run, replacement, import (`ProgramLogic/Formula/`)
   ``NoStepIndex.Formula.Theory.known_plain, ``NoStepIndex.Formula.Theory.known_wp,
   ``NoStepIndex.Formula.Theory.withdraw, ``NoStepIndex.Formula.Theory.deposit,
-  ``NoStepIndex.Formula.Theory.restrictLocal_known,
   ``NoStepIndex.Formula.Level.Above.import_plain, ``NoStepIndex.Formula.Level.Above.import_known,
   -- the calls and the stored updates in one assembly
   -- (`Examples/ProgramLogic/Formula/Integration.lean`)

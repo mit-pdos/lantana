@@ -127,7 +127,7 @@ def Form.ofClaim (k : Claim S A X) : Form S A X :=
 
 end Injections
 
-/-! ### Restriction and extension -/
+/-! ### Restriction to the local claims -/
 
 section Restrict
 variable {S A : Signature.{x}} {X : Type x} {F : Fragment.{x}} [FragmentIn F A] {Y : Sort w}
@@ -137,48 +137,6 @@ abbrev restrictLocal (G : Claim S A X → Y) : Args F X (Form S A X) → Y :=
   fun a => G (Claim.inject a)
 
 end Restrict
-
-section OneSlot
-variable {S A : Signature.{x}} {X : Type x} {F : Fragment.{x}} [h : FragmentIn F A]
-  [Subsingleton A.Slot] {Y : Sort w}
-
-/-- In a signature with one slot, the local claim of a claim: the inverse of `Claim.inject`. -/
-def Claim.project (k : Claim S A X) : Args F X (Form S A X) := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  exact Subsingleton.elim k.1 i ▸ k.2
-
-theorem Claim.project_inject (a : Args F X (Form S A X)) : Claim.project (Claim.inject a) = a := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  rfl
-
-theorem Claim.inject_project (k : Claim S A X) :
-    Claim.inject (Claim.project k : Args F X (Form S A X)) = k := by
-  obtain ⟨i, hi⟩ := h
-  subst hi
-  obtain ⟨j, b⟩ := k
-  obtain rfl := Subsingleton.elim j i
-  rfl
-
-/-- In a signature with one slot, the extension of a family on the local claims of the fragment
-to the claims. -/
-abbrev extendLocal (H : Args F X (Form S A X) → Y) : Claim S A X → Y :=
-  fun k => H (Claim.project k)
-
-theorem extendLocal_inject (H : Args F X (Form S A X) → Y) (a : Args F X (Form S A X)) :
-    extendLocal H (Claim.inject a) = H a :=
-  congrArg H (Claim.project_inject a)
-
-theorem restrictLocal_extendLocal (H : Args F X (Form S A X) → Y) :
-    restrictLocal (extendLocal H) = H :=
-  funext (extendLocal_inject H)
-
-theorem extendLocal_restrictLocal (G : Claim S A X → Y) :
-    extendLocal (restrictLocal G : Args F X (Form S A X) → Y) = G :=
-  funext fun k => congrArg G (Claim.inject_project k)
-
-end OneSlot
 
 /-- The native label of a raw predicate is its native leaf. -/
 instance Form.nativeLabel {S A : Signature.{x}} : NativeLabel (Form S A) :=

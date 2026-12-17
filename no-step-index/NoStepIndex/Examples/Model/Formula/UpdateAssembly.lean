@@ -1,4 +1,5 @@
 import NoStepIndex.Model.Formula.Update
+import NoStepIndex.Model.Formula.Single
 import NoStepIndex.Model.Formula.Invariants
 import NoStepIndex.Examples.Model.Ghost.OneShot
 
@@ -7,15 +8,17 @@ import NoStepIndex.Examples.Model.Ghost.OneShot
 Tests of `Model/Formula/Update.lean` at an assembly with one claim slot, the stored updates, and
 no program. The world is the tower over the naturals with the one-shot cell; its labels are the
 formulas whose nodes are the handles of invariants and whose asks are the stored updates over the
-masks of the rank `0`, each read as itself. A client writes the signatures, the slot of the
-fragment `⟨(), rfl⟩`, the theory, the installation `⟨⟨rfl⟩⟩` and the support instance; the dispatch
-law holds by `rfl`, and rank inference sees through the decoder at what is known. The tests hold at
-every level where the handles are installed, and the ground level is one.
+masks of the rank `0`, each read as itself. The signatures and the theory are those of one
+fragment alone (`Model/Formula/Single.lean`); a client writes the installation, and the
+preservation of fitting from that of the stored updates. The dispatch law holds by `rfl`, what is
+known restricts to what the validity of the stored updates knows, and rank inference sees through
+the decoder at what is known. The tests hold at every level where the handles are installed, and
+the ground level is one.
 
 A stored update is allocated from a real resource: from the pending token, the stored update that
 allocates an invariant holding the token is known (`allocCell_known`), and at what is known it
 runs, the invariant is opened and the token is shot (`allocCell_run`). A known stored update also
-runs at every global knowledge, which gives the consequence of stored updates. -/
+runs at every generated knowledge, which gives the consequence of stored updates. -/
 
 noncomputable section
 
@@ -27,19 +30,13 @@ open Ghost (OneShot)
 /-! ## The assembly -/
 
 /-- The node signature: the handles of invariants, at one slot. -/
-abbrev nodes : Signature.{0} := ⟨Unit, fun _ => handles⟩
-
-/-- The handles are the fragment at the one node slot. -/
-instance : FragmentIn handles nodes := ⟨(), rfl⟩
+abbrev nodes : Signature.{0} := Signature.single handles
 
 /-- The mask codes: the masks of the rank `0`. -/
 abbrev Mask : Type := MaskAt (0 : Nat)
 
-/-- The claim signature: the stored updates over `Mask`, at one slot. -/
-abbrev asks : Signature.{0} := ⟨Unit, fun _ => updates Mask⟩
-
-/-- The stored updates are the fragment at the one claim slot. -/
-instance : FragmentIn (updates Mask) asks := ⟨(), rfl⟩
+/-- The ask signature: the stored updates over `Mask`, at one slot. -/
+abbrev asks : Signature.{0} := Signature.single (updates Mask)
 
 /-- The ghost state of the invariants whose labels are the formulas over `nodes` and `asks`. -/
 abbrev GF : Type → Type := Over (Form nodes asks) RegF
@@ -55,14 +52,19 @@ abbrev full : Mask := MaskAt.full 0
 
 variable (L : Level nodes asks OneShot GF (0 : Nat))
 
-/-- The theory: the judgment of the stored updates at the one slot. -/
-def theory : Theory L := ⟨fun _ => updatesValidity L masks⟩
+/-- The theory: the validity of the stored updates alone. -/
+abbrev theory : Theory L := Theory.single (updatesValidity L masks)
 
-instance : Updates (theory L) masks := ⟨⟨rfl⟩⟩
+instance : Updates (theory L) masks := ⟨inferInstance⟩
 
-instance : (theory L).PreservesFits := ⟨fun _ => updatesValidity_preservesFits L masks _⟩
+instance : (theory L).PreservesFits :=
+  Theory.single_preservesFits _ (updatesValidity_preservesFits L masks _)
 
 variable {L}
+
+/-- What is known, restricted to the stored updates, is what their validity knows. -/
+example : restrictLocal (theory L).known = Lattice.known (updatesValidity L masks).onLocal :=
+  (theory L).restrictLocal_known _
 
 /-- The dispatch law at the claim of a stored update, by `rfl`. -/
 example (G : Claim nodes asks (Carrier OneShot GF 0) → UProp) (E₁ E₂ : Mask)
@@ -98,7 +100,7 @@ variable [Handles L] {N : Name → Prop}
 def allocCell (N : Name → Prop) : Code L := Code.storedUpdate full full (cell.inv N)
 
 /-- The pending token gives the stored update that allocates the invariant holding it: at every
-global knowledge the invariant is allocated at its decoder. -/
+generated knowledge the invariant is allocated at its decoder. -/
 theorem allocCell_known (hN : NSet.Infinite N) :
     ownBase OneShot.pending ⊢ (allocCell (L := L) N).pred (theory L).known :=
   (theory L).storedUpdate_intro fun G _ => or_intro_l.trans (cell.handle_alloc G hN)
@@ -119,8 +121,8 @@ theorem allocCell_run (hN : NSet.Infinite N) :
   imodintro
   iexact Hs
 
-/-- Consequence, by the known stored update at every global knowledge: a known stored update and a
-resource give the known stored update of a postcondition that follows from theirs. -/
+/-- Consequence, by the known stored update at every generated knowledge: a known stored update and
+a resource give the known stored update of a postcondition that follows from theirs. -/
 example {R : UProp} {E₁ E₂ E₃ : Mask} {P Q : Code L}
     (h : ∀ G, (theory L).Generated G →
       R ∗ P.pred G ⊢ fupd L.domain (L.dec G) (masks.read E₂) (masks.read E₃) (Q.pred G)) :
