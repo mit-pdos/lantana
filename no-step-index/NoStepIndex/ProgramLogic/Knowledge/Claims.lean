@@ -338,6 +338,28 @@ theorem valid_of_fupdLe {S₀ E : NSet Nm} {d : K → PROP} {J₀ J₁ : CallSpe
   exact CallSpec.wpStep_union (fun ctx _ _ _ _ => gwp_bind ctx)
     (family_runOne_step fun _ => .rfl) _
 
+/-- The step of a link at one candidate: over a consistent knowledge `G` of `A`, the claim `c`
+gives the validity at `G'` of a claim `c'` of `A'` about the same expression at a larger mask
+(`he`, `hE`) with a weaker postcondition (`hpost`), if `(S', A'.dec G')` extends `(S, A.dec G)`
+(`hw`) and each call of `J` is a call of `J'` or a run of a claim of `A'` whose token gives its
+validity and its claim at `G'` (`hJ`). -/
+theorem Consistent.valid_fupdLe (hG : A.Consistent S J G) {C' : Type _}
+    {A' : Claims PROP Nm K Expr Val C'} {S' : NSet Nm} {J' : CallSpec PROP Nm Expr Val}
+    {G' tok : C' → PROP} {c' : C'} (hvalid : ∀ c', tok c' ⊢ A'.valid S' J' G' c')
+    (hclaim : ∀ c', tok c' ⊢ G' c') (hw : FUpdLe S (A.dec G) S' (A'.dec G'))
+    (hJ : J ≤ CallSpec.family tok (A'.runOne G') ∪ J') (he : A'.expr c' = A.expr c)
+    (hE : NSet.Subset (A.mask c) (A'.mask c')) (hpost : ∀ v, A.post G c v ⊢ A'.post G' c' v) :
+    G c ⊢ A'.valid S' J' G' c' := by
+  have hJ₀ := CallSpec.le_trans hJ <| CallSpec.union_le
+    (CallSpec.le_trans (CallSpec.family_mono hvalid) CallSpec.le_union_left)
+    CallSpec.le_union_right
+  have hJ₁ := CallSpec.le_trans hJ <| CallSpec.union_le
+    (CallSpec.le_trans (J' := A'.licence G') (CallSpec.family_mono hclaim)
+      CallSpec.le_union_left) CallSpec.le_union_right
+  refine (hG c).trans <| (wpStep_monotone (fun _ => hG.pwp_close) _).trans ?_
+  rw [← he]
+  exact A'.valid_of_fupdLe hw hJ₀ hJ₁ hE hpost
+
 /-- A claim known for `A` is known for `A'`, if `A'` has a claim about the same expression at a
 larger mask (`he`, `hE`), its domain and decoders extend those at what is known for `A` (`hw`), its
 postcondition is weaker (`hpost`), and each call of `J` is a call of `J'` or a run of a known claim
@@ -349,18 +371,10 @@ theorem known_le_known {C' : Type _}
     (hJ : ∀ G', A'.Generated S' J' G' →
       J ≤ CallSpec.family (A'.known S' J') (A'.runOne G') ∪ J')
     (hpost : ∀ G', A'.Generated S' J' G' → ∀ v, A.post (A.known S J) c v ⊢ A'.post G' c' v) :
-    A.known S J c ⊢ A'.known S' J' c' := by
-  have hK : A.Consistent S J (A.known S J) := Lattice.known_consistent (V := A.valid S J)
-  refine known_intro fun G' hG' => (hK c).trans ?_
-  have hJ₀ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
-    (CallSpec.le_trans (CallSpec.family_mono hG'.known_le_apply) CallSpec.le_union_left)
-    CallSpec.le_union_right
-  have hJ₁ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
-    (CallSpec.le_trans (J' := A'.licence G') (CallSpec.family_mono hG'.known_le)
-      CallSpec.le_union_left) CallSpec.le_union_right
-  refine (wpStep_monotone (fun _ => hK.pwp_close) _).trans ?_
-  rw [← he]
-  exact A'.valid_of_fupdLe (hw G' hG') hJ₀ hJ₁ hE (hpost G' hG')
+    A.known S J c ⊢ A'.known S' J' c' :=
+  known_intro fun G' hG' =>
+    Consistent.valid_fupdLe (Lattice.known_consistent (V := A.valid S J)) hG'.known_le_apply
+      hG'.known_le (hw G' hG') (hJ G' hG') he hE (hpost G' hG')
 
 end Claims
 

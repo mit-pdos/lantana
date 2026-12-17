@@ -114,21 +114,11 @@ theorem Level.Above.import_known (T : Theory L) [Calls T masks J] (h : L.Above T
     (T' : Theory L') [Calls T' masks' J'] (hm : masks.Le masks')
     (hJ : ∀ G', T'.Generated G' → J ≤ T'.knownRuns G' ∪ J')
     (a : Local (calls M Expr Val)) :
-    T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) := by
-  have hK := T.callsClaims_consistent
-  refine T'.known_inject_intro (callsValidity L' masks' J') fun G' hG' => (hK a).trans ?_
-  have hval : ∀ b, T'.known (Claim.inject b) ⊢
-      (callsClaims L' masks' G').valid L'.domain J' (fun z => G' (Claim.inject z)) b :=
-    hG'.known_inject_le_valid (callsValidity L' masks' J')
-  have hJ₀ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
-    (CallSpec.le_trans (CallSpec.family_mono hval) CallSpec.le_union_left)
-    CallSpec.le_union_right
-  have hJ₁ := CallSpec.le_trans (hJ G' hG') <| CallSpec.union_le
-    (CallSpec.le_trans (CallSpec.family_mono fun b => hG'.known_le (Claim.inject b))
-      CallSpec.le_union_left) CallSpec.le_union_right
-  refine (wpStep_monotone (fun _ => hK.pwp_close) _).trans ?_
-  exact (callsClaims L' masks' G').valid_of_fupdLe (c := L.promoteCall T.known r' a)
-    (h.fupdLe G') hJ₀ hJ₁ (hm _) fun w => (BiEntails.of_eq (h.eval_callPost_promoteCall G' a w)).2
+    T.known (Claim.inject a) ⊢ T'.known (Claim.inject (L.promoteCall T.known r' a)) :=
+  T'.known_inject_intro (callsValidity L' masks' J') fun G' hG' =>
+    T.callsClaims_consistent.valid_fupdLe (hG'.known_inject_le_valid (callsValidity L' masks' J'))
+      (fun b => hG'.known_le (Claim.inject b)) (h.fupdLe G') (hJ G' hG') rfl (hm _)
+      fun w => (BiEntails.of_eq (h.eval_callPost_promoteCall G' a w)).2
 
 end Known
 
