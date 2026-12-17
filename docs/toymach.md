@@ -352,17 +352,22 @@ position from which items 4 and 5 hold in the plain form, without "or the power 
 
 The five items come from one application of adequacy at the closed world `ToyGF`
 (`toy_adequacy`, `Lantana/ToyMach/System/World.lean`) to one proof of the four threads
-(`toy_start`, `Lantana/ToyMach/System/Programs.lean`).  Adequacy's premise asks, for any names of
-the ghost state in `ToyGF`, for a resource of some rank that guarantees a trace property `G` at
-its rank, and for the power thread's weakest precondition from that resource:
+(`toy_start`, `Lantana/ToyMach/System/Programs.lean`); `toy_theorem_of_start` states the
+theorem from any start, and `toy_theorem` is it at `toy_start`.  Adequacy's premise asks, for
+any names of the ghost state in `ToyGF`, for the start `toyStart G` from the halves of the power
+mirror and of the events: a resource of some rank that guarantees a trace property `G` at its
+rank, and the power thread's weakest precondition from that resource:
+
+    def toyStart (G : TrProp (EventCfg Expr State Event)) : IProp GF :=
+      iprop(|={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
+        (P.1 -∗ |={⊤}=>m wpPower 0))
 
         (hwp : ∀ [ModelGS Idx ToyGF] [TemporalGS Expr State Event ToyGF] [ToyGS ToyGF],
-          ⊢ powerVar 0 false -∗ eventsVar [] -∗
-            |={⊤}=>m ∃ (s : ToyGF.I) (P : IPropAt ToyGF s), (P.1 ⊨ₜ G) ∗ P.1 ∗
-              (P.1 -∗ |={⊤}=>m wpPower 0))
+          ⊢@{IProp ToyGF} powerVar 0 false -∗ eventsVar [] -∗ toyStart G)
 
-`toy_adequacy` is a corollary of `toy_adequacy_at`, whose premise takes a resource of any rank
-with its guarantee at an explicit rank (`P : IProp ToyGF` with `P ⊨ₜ[s] G`).
+`toy_adequacy` is a corollary of `toy_adequacy_at`, whose premise `toyStartAt G` takes a
+resource of any rank with its guarantee at an explicit rank (`P : IProp ToyGF` with
+`P ⊨ₜ[s] G`; `toyStartAt_of_toyStart`).
 `toy_adequacy_at` allocates the toy's ghost state and builds the state interpretation of the
 initial configuration from the bill and the counts that `lwp_adequacy_temporal_notStuck_gen`
 hands over.  Adequacy concludes `R` for any `R` with `G ⊆ R`, and `noStuck`.  The proof of the
@@ -382,7 +387,7 @@ stores is stored at its rank under its native label (`Stored.native`); the theor
 The initial resources are in `Lantana/ToyMach/Init.lean`, over the common interface:
 `toyGS_alloc` allocates the toy's ghost state from nothing, and `stateInterp_init` makes the
 state interpretation of the initial configuration.  The events of `EraBytes` parse as the eras
-of the state interpretation (`eras_of_eraBytes`).
+of the state interpretation (`eras_of_eraBytes`, in `Lantana/ToyMach/Resources.lean`).
 
 ### 4.1 The invariants
 
@@ -465,9 +470,9 @@ formed (`EraBytes.pop`).
 | the power thread | `power_spec` | `toyAlways`, `powerVar g false` | `power_spec_of_threads` at the three lemmas above: coinduction over power-on and cut (`wpPower_coind`), `wpPower_on_era`, `wpPower_cut_era` (§7) |
 
 The loops of the device and of the power thread are proved for any round and for any
-specifications of the three threads at any reserves (`dev_loop_of_round`,
-`power_spec_of_threads`), so that the proofs with units instantiate them (`docs/budget.md`,
-§10).
+specifications of the three threads at any reserves (`dev_loop_of_round`;
+`power_spec_of_threads`, from `PrimarySpec`, `SecondarySpec` and `DeviceSpec`), so that the
+proofs with units instantiate them (`docs/budget.md`, §10).
 
 The power-on opens the global formula before the step.  After it, at the empty mask, the
 power thread has the era's registry with the three promises made (§7).  It allocates the
@@ -483,10 +488,7 @@ The start (`toy_start`) is the premise of `toy_adequacy` for `G := □ₜ toySpe
 adequacy offers, and gives it as the resource, with its rank, and the power thread's weakest
 precondition:
 
-    theorem toy_start :
-        ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
-          |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
-            (P.1 -∗ |={⊤}=>m wpPower 0)
+    theorem toy_start : ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗ toyStart (□ₜ toySpec)
 
 The resource is `toyAlways`, at the rank `Rank.succ (Rank.succ (Rank.succ Rank.zero))`, one
 above its content (§4.1).  An "always" formula guarantees its reading always at any rank above
@@ -523,7 +525,7 @@ other two attempting steps take a witness:
 | the device's loop head | `wpDevAt_top_wit_acc` | `arm i` | the pop arm at the counts `addGrant (.arm i) c`, or the loop head again with `Fair.cred k 1` |
 
 The counts after a step are computed once from its move (`LoadMoves.counts_eq`,
-`StoreMoves.counts_eq_addGrant_of_not`, `TopMoves.counts_eq_addGrant_of`,
+`StoreMoves.counts_eq_addGrant_of_not_blocked`, `TopMoves.counts_eq_addGrant_of_pop`,
 `counts_eq_of_grantsOnly_false`; `Lantana/ToyMach/Fairness.lean`).
 
 The wait (`Lantana/ToyMach/System/Wait.lean`).  With the stores of the era frozen at `[0, 1]` in
@@ -564,9 +566,9 @@ Who pays a step.
 
 | step | payment |
 |---|---|
-| a hart's instruction that moves on (the next program is below) | the entry: the rank drops, which yields a `hartUnit` of each obligation, one unit to pay the step and the fuel of the next package (`hartRank_below`) |
+| a hart's instruction that moves on (the next program is below) | the entry: the rank drops, which yields a `hartUnit` of each obligation, one unit to pay the step and the fuel of the next package (`fuels_hartUnit_mul_of_below`) |
 | a hart's blocked store (the program stays) | the entry's reserve; the step is a refused attempt of `progress j`, so the ledger's witness gets a credit, and its package refills the reserve (`hartPackage_refill`) |
-| a hart's jump or halt | the caller gives a large unit of each obligation, `Obl.fuels B hartLarge`: a `hartUnit` pays the step and the fuel of the next package, and the rest sets the entry to the rank of the next program (`hartRank_large`) |
+| a hart's jump or halt | the caller gives a large unit of each obligation, `Obl.fuels B hartLarge`: a `hartUnit` pays the step and the fuel of the next package, and the rest sets the entry to the rank of the next program (`fuels_hartUnit_mul_of_hartLarge`) |
 | the device's step from its loop head to its pop arm (the pop arm is below) | the entry: the rank drops (`Obl.fuels_embed`) |
 | the device's idle step at its loop head, and its pop | the caller gives a large unit of each obligation, `Obl.fuels B ℵ`: one unit pays the step and the rest sets the entry to the rank of the next program (`Obl.fuels_large`) |
 | a step of a dead thread, of the power thread, of a thread with an empty bill | nothing |
@@ -583,11 +585,11 @@ witness of `progress j` at its count gets a credit for it.  The entry holds that
 the count it needs (`Lantana/ToyMach/Ledger.lean`):
 
     def hartFair (j : ThreadId) (B : OblIds) : PROP :=
-      iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗
-        (hartWit j e B ∨ Obl.fuels B (1 * ▽)))
+      iprop(∃ n : Nat, Fair.count (.progress j) n ∗ Obl.fuels B 1 ∗
+        (hartWit j n B ∨ Obl.fuels B (1 * ▽)))
 
-The count `e` of `progress j`, a reserve of one unit of each obligation, which pays a blocked
-store before its credit arrives, and either a witness of `progress j` at `e` whose package
+The count `n` of `progress j`, a reserve of one unit of each obligation, which pays a blocked
+store before its credit arrives, and either a witness of `progress j` at `n` whose package
 releases one unit of each obligation per credit (`hartWit`) or the fuel of the next package.  A
 store that is not blocked grants `progress j`: the count goes up, the witness is left behind,
 and the step lands below, so the rank frees the fuel of the next package.  In front of each step
@@ -668,7 +670,7 @@ thread's half of the record, at any mask:
         (billIs i B -∗ |={⊤}=>m ∃ B', billIs i B' ∗ wpThreadAt γs g own i c B' e rh gh) ⊢@{PROP}
           wpThreadAt γs g own i c B e rh gh
 
-`bill_obl_new` makes an obligation under thread `j`: it joins the bill, the entry receives its
+`billIs_insert_new` makes an obligation under thread `j`: it joins the bill, the entry receives its
 fuel, and the caller gets a reserve `μ` of its choice.  A model update has custody of the state
 interpretation, at a state and a pool it does not know (`mupd_of_stateInterp`).  The record
 shows that `j` is a thread of the pool and is not the power thread (`ledger_lookup`), and the
@@ -729,7 +731,7 @@ the model update after the step the lemma starts the era's registry (`eraRegistr
 `CrashRegistry.alloc` with the nodes of the three forked threads, which are at the thread ids
 `3 * g + 1`, `3 * g + 2` and `3 * g + 3` by the pool's shape; a promise under each thread
 (`flagStored`, `secHalts`, `devPops 0`), made by `CrashRegistry.promise_create_true`, which
-stores the promise's content under its native label, around `bill_obl_new` on the thread's
+stores the promise's content under its native label, around `billIs_insert_new` on the thread's
 bill (`eraPromise_create`, §6);
 `CrashRegistry.register`, whose link holds because `secHalts` and `devPops 0` are registered
 and no byte is emitted yet.  The link takes a quarter of the mirror of the era's emitted
@@ -931,7 +933,7 @@ The reserve.  `deviceReserve = ℵ + ℵ * ▽`: a large unit, which pays the fi
 the loop head and then the pop, and the package of the round's witness, a large unit for each
 credit.  The pop's large unit sets the entry at the rank of the loop head.  Then the discharged
 promise leaves the bill, and the new one joins it with a large unit of its own beside its
-reserve (`bill_obl_new`), which gives the entry the new promise's fuel at the rank of the loop
+reserve (`billIs_insert_new`), which gives the entry the new promise's fuel at the rank of the loop
 head.
 
 ## 10. The liveness items on traces
@@ -945,7 +947,7 @@ with "generation `g` is over" in place of "the power is off":
 | item | the logic's side | proved by |
 |---|---|---|
 | 4 | `secHaltsOrOver`: whenever era `g` is live, eventually its secondary has halted or `g < gen` | `always_toySpec_external_subset_secHaltsOrOver` |
-| 5 | `devPopsLive`: whenever era `g` is live with `e` bytes emitted and a non-empty queue, eventually it is live with more than `e` emitted or an empty queue, or `g < gen` | `always_toySpec_external_subset_devPopsLive` |
+| 5 | `devPopsOrOver`: whenever era `g` is live with `e` bytes emitted and a non-empty queue, eventually it is live with more than `e` emitted or an empty queue, or `g < gen` | `always_toySpec_external_subset_devPopsOrOver` |
 
 Each is `leadsTo_of_groups` and `eventually_of_spec` (`docs/crash-registry.md`, §8) on the
 era's readings: the escape is "the power is off", the current group is the generation, and
@@ -968,11 +970,11 @@ Both rest on the steps: no step lowers the generation (`gen_le_of_primStep`,
 it appends to the queue and emits nothing, or pops the queue's head and emits it
 (`exists_queue_eq_append_of_hartStep`, `primStep_cases_of_live`, `traceStep_cases_of_live`).
 
-3. Item 5, by induction.  From `devPopsLive` and the facts: where era `g` is live with
+3. Item 5, by induction.  From `devPopsOrOver` and the facts: where era `g` is live with
 `e` bytes emitted and byte `n ≥ e` sent, eventually more than `e` are emitted or the power
-is off (`leadsTo_pop_of_devPopsLive`); while byte `n` is not emitted the queue is not empty,
+is off (`leadsTo_pop_of_devPopsOrOver`); while byte `n` is not emitted the queue is not empty,
 so the step repeats, by induction on `n - e` with `leadsTo_or_trans`
-(`bytesLive_of_devPopsLive`).
+(`bytesLive_of_devPopsOrOver`).
 
 The corollary.  Where the power eventually stays on, the exception stops, and the plain
 forms hold from one position on for every `g` and `n`

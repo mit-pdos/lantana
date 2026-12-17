@@ -22,16 +22,6 @@ open Iris Iris.BI Iris.ProofMode Iris.Std
 open Lantana.Model
 open scoped Lantana.TrProp
 
-/-! ## The events -/
-
-theorem eras_of_eraBytes {es : List Event} {g : Nat} {o : Option (List Nat)}
-    (h : EraBytes es g o) : Eras es g o.isSome := by
-  induction h with
-  | nil => exact .nil
-  | powerOn _ ih => exact .powerOn ih
-  | byteOut b _ _ ih => exact .byteOut b ih
-  | powerOff _ ih => exact .powerOff ih
-
 /-! ## Allocating the toy's ghost state -/
 
 section Alloc

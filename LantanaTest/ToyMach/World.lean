@@ -91,6 +91,7 @@ example (τ : Trace (EventCfg Expr State Event)) (hbeh : isBehavior τ)
   refine (toy_adequacy ⌜True⌝ₜ (fun _ => True) (fun _ _ => trivial) τ hbeh hfair hhold hpos
     hinit fun {_ _ _} => ?_).2
   iintro Hp He
+  iunfold toyStart
   imod hwp $$ Hp He with Hwp
   imodintro
   iexists _, ⟨iprop(True), HasRank.fits⟩

@@ -33,7 +33,7 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 `spin` and then to the rank of `spinLoad`. -/
 example :
     resvAlways g γs ⊢@{IProp GF} Budget.unit B L (Depth.above []) -∗
-      (Budget.gas B L (Depth.inner []) (rank .spinLoad) -∗
+      (Budget.gas B L (Depth.inner []) (boundaries .spinLoad) -∗
         wpHartAt γs g .secondary i c B (code .spinLoad)) -∗
       wpHartAt γs g .secondary i c B secondaryProg := by
   iintro #Hres HU K
@@ -64,11 +64,11 @@ c : Idx → Nat
 B : OblIds
 L : Layer
 d : Depth
-⊢ ↑(rank Label.spinAgain) < ↑(rank Label.spinLoad)
+⊢ ↑(boundaries Label.spinAgain) < ↑(boundaries Label.spinLoad)
 -/
 #guard_msgs (whitespace := lax) in
 example (d : Depth) :
-    Budget.gas B L d (rank .spinLoad) ⊢@{IProp GF}
+    Budget.gas B L d (boundaries .spinLoad) ⊢@{IProp GF}
       wpHartAt γs g h i c B (code .spinAgain) -∗
       wpHartAt γs g h i c B (.jump .spinAgain) := by
   iintro HG K
@@ -82,7 +82,7 @@ example (d : Depth) (l : Label) :
       wpHartAt γs g h i c B (.jump l) := by
   iintro HU K
   iapply wpThreadAt_fupd
-  imod Budget.pay instr (instr_below d) $$ HU with HP
+  imod Budget.pay instructionCost (instructionCost_below d) $$ HU with HP
   imodintro
   iapply wpHartAt_jump_paid $$ HP K
 
@@ -99,7 +99,7 @@ example {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer) (d : Depth) :
     billIs j B ⊢@{IProp GF} thKids j K -∗ |={E}=>m ∃ k, billIs j (B.insert k) ∗
       Budget.unit {k} ℓ d := by
   iintro Hb Hk
-  imod bill_obl_new_paid (E := E) ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, -, -, -, -, -, HU⟩
+  imod billIs_insert_new (E := E) ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, -, -, -, -, -, HU⟩
   imodintro
   iexists k
   iframe Hb
@@ -115,7 +115,7 @@ example {K : OblIds} {ℓ : Layer} {m : Prog} (d : Depth) :
   iintro Hk K
   iapply wpThreadAt_bill
   iintro Hb
-  imod bill_obl_new_paid ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, Hk, -, -, -, -, HU⟩
+  imod billIs_insert_new ℓ (.call d) $$ Hb Hk with ⟨%k, -, Hb, Hk, -, -, -, -, HU⟩
   imodintro
   iexists _
   iframe Hb
@@ -127,7 +127,7 @@ wait, and the caller owes the device at its pop arm. -/
 example {kw : FairWitId} {e : Nat} {k : OblId} {ℓ : Layer} (α : Fuel) (he : c (.arm i) = e) :
     (∀ c', wpDevAt γs g i c' {k} .pop) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
       Fair.fuels kw α ∅ -∗ Budget.unit {k} ℓ topDepth -∗ wpDevAt γs g i c {k} .top :=
-  Budgeted.dev_top_wit α he
+  Budgeted.dev_top_wit α c he
 
 /-- The secondary that owes `k`, with the stores frozen at `[0, 1]`: a unit of `k` pays the
 boundary of its entry and the wait, on a witness of `visible i 1` allocated at its count. -/
@@ -138,7 +138,8 @@ example (N : Namespace) {k : OblId} {ℓ : Layer} :
       wpHartAt γs g .secondary i c {k} secondaryProg := by
   iintro #Hst #Hres HU Hexit
   iapply wpThreadAt_fupd
-  imod Budget.pay (.seq instr (.call spinDepth)) ⟨instr_below _, by depth_lt⟩ $$ HU with HP
+  imod Budget.pay (.seq instructionCost (.call spinDepth))
+    ⟨instructionCost_below _, by depth_lt⟩ $$ HU with HP
   icases (Budget.paid_seq _ _).1 $$ HP with ⟨Hj, HU⟩
   imodintro
   unfold secondaryProg
@@ -230,7 +231,7 @@ promises, the era's invariants allocated by an assumed model update and the othe
 weakest preconditions assumed: the two harts run from the counts zero with their promises. -/
 example (i : ThreadId) (d₃ : Depth) :
     inv budgetEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
-      (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outShare γs (1 : Qp).half.half [] -∗
+      (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outQuarter γs [] -∗
         |={∅}=>m ∃ γ, sendInv g γs γ ∗ sentVar γ [] ∗ resvAlways g γs) -∗
       (∀ γs γr k₃, Budgeted.eraPromise γr g (3 * g + 3) k₃ (.devPops 0) d₃ -∗
         wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
@@ -277,7 +278,7 @@ example (γr : CrashRegistry.Names) (j : ThreadId) (k : OblId) (t : Promise)
   iintro #R Hp
   imod CrashRegistry.registry_acc ((eraSpec g).regN_subset hN) $$ R with ⟨H, Hclose⟩
   icases H with (⟨%tags, Ho, HL⟩ | #HD)
-  · unfold Budgeted.eraPromise
+  · unfold Budgeted.eraPromise ToyMach.eraPromise
     icases Hp with ⟨Hk, Hown, Hkk, HP, W, HU⟩
     icases CrashRegistry.get?_of_own $$ Ho Hown with ⟨%ht, Ho, Hown⟩
     icases CrashRegistry.layer_lookup ht $$ Ho with ⟨Ho, #W'⟩
@@ -319,7 +320,7 @@ example (i : ThreadId) (d₁ d₂ d₃ : Depth) :
       □ (∀ g γs γr k₃, Budgeted.eraPromise γr g (3 * g + 3) k₃ (.devPops 0) d₃ -∗
         wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
       ∀ g, powerVar g false -∗ wpPower i := by
-  have hN := eventsN_subset
+  have hN : (↑eventsN : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro #Hinv #Hw₁ #Hw₂ #Hd %g Hp
   iapply (wpPower_coind (i := i) (I := fun g => powerVar g false)) $$ [] %g Hp
   iintro !> %gh' %hg #IH %g Hp

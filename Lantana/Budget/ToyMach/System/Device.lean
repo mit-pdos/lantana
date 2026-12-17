@@ -39,9 +39,11 @@ variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds
 
 /-- The device at its loop head, with a fairness witness `kw` of `arm i` at its count `e` and a
 unit of `topDepth`, reaches its pop arm. -/
-theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.arm i) = e) :
-    (∀ c', wpDevAt γs g i c' B .pop gh gh) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
-      Fair.fuels kw α ∅ -∗ Budget.unit B L topDepth -∗ wpDevAt γs g i c B .top rh gh := by
+theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) :
+    ∀ c : Idx → Nat, c (.arm i) = e →
+      (∀ c', wpDevAt γs g i c' B .pop gh gh) ⊢@{IProp GF} Fair.wit kw (.arm i) e -∗
+        Fair.fuels kw α ∅ -∗ Budget.unit B L topDepth -∗ wpDevAt γs g i c B .top rh gh := by
+  intro c he
   iintro Hd #Hw Hfu HU
   iapply wpThreadAt_fupd
   imod Budget.pay (.wait .large) trivial $$ HU with HP
@@ -67,14 +69,12 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} (α : Fuel) (he : c (.arm i) = e)
   imodintro
   iapply HQ $$ %rh Hd
 
-/-- One round of the device that owes `k`, from the fuel of its promise at the unit of
-`deviceDepth`: the unit pays the wait at the loop head (`dev_top_wit`) and a large unit for the
-pop. -/
+/-- One round of the device that owes `k`, from a unit of `deviceDepth`: the unit pays the wait at
+the loop head (`dev_top_wit`) and a large unit for the pop. -/
 theorem dev_round (k : OblId) :
     (∀ c', Obl.fuels {k} ℵ -∗ wpDevAt γs g i c' {k} .pop gh gh) ⊢@{IProp GF}
-      Obl.fuel k 0 deviceDepth.unit -∗ wpDevAt γs g i c {k} .top rh gh := by
-  iintro Hd Hf
-  ihave HU := (Budget.unit_singleton k deviceDepth).2 $$ Hf
+      Budget.unit {k} 0 deviceDepth -∗ wpDevAt γs g i c {k} .top rh gh := by
+  iintro Hd HU
   iapply wpThreadAt_fupd
   imod Budget.pay (.seq (.call topDepth) .large) ⟨by depth_lt, trivial⟩ $$ HU with HU
   icases (Budget.paid_seq _ _).1 $$ HU with ⟨HU, Hl⟩
@@ -83,7 +83,7 @@ theorem dev_round (k : OblId) :
   iapply wpDevAt_wit_alloc (i := i) (f := .arm i) rfl
   iintro %kw #Hw
   icases Fair.fuels_init kw _ _ $$ Hw with ⟨%α, Hfu⟩
-  iapply dev_top_wit α rfl $$ [Hd Hl] Hw Hfu HU
+  iapply dev_top_wit α c rfl $$ [Hd Hl] Hw Hfu HU
   iintro %c'
   iapply Hd $$ %c' [Hl]
   iapply Budget.paid_large $$ Hl
@@ -99,9 +99,9 @@ theorem dev_loop (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRegistry.Na
       ∀ c m bs₀ k, outSnap γs bs₀ -∗ ⌜m ≤ bs₀.length⌝ -∗
         eraPromise γr g i k (.devPops m) deviceDepth -∗ wpDevAt γs g i c {k} .top rh gh := by
   iintro #Hr #Hs #Ht #Hn %c %m %bs₀ %k Hsn Hm Hp
-  iapply ToyMach.dev_loop_of_round g γs γ γr i deviceDepth.unit (fun _ _ _ k => dev_round k)
-    $$ Hr Hs Ht Hn %c %m %bs₀ %k Hsn Hm [Hp]
-  iapply (eraPromise_iff γr g i k _ deviceDepth).1 $$ Hp
+  iapply ToyMach.dev_loop_of_round g γs γ γr i deviceDepth.unit
+    (fun _ _ _ k => (dev_round k).trans (wand_mono_left (Budget.unit_singleton k deviceDepth).2))
+    $$ Hr Hs Ht Hn %c %m %bs₀ %k Hsn Hm Hp
 
 /-- The device at its thread `3 * g + 3`, from the fork, at the counts zero and with its promise
 `k`, `devPops 0`, in its bill: it runs its loop from a snapshot of no byte (`dev_loop`). -/

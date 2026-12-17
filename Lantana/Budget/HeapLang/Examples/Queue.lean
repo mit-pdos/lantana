@@ -318,7 +318,7 @@ theorem enqueue_spec (L : Layer) (h : lockLayer < L) (i : ThreadId) (G : OblIds)
       (.seq (.steps 1) (.steps ((vs.map Prod.snd).length + 1))) $$ HFB with HFB
     icases (Budget.paid_seq _ _).1 $$ HFB with ⟨HFB1, HFBq⟩
     ihave HFB1 := Budget.paid_steps_one.1 $$ HFB1
-    iunfold Budget.seed at HFB1
+    iunfold Budget.seed, Budget.fund at HFB1
     imod Obl.move_obl_set (⊤ \ ↑invN) p g K _ B ℓ hBK $$ Wg HK Kg [HFB1] with ⟨%hdisB, HK, Kg⟩
     · iapply BigSepS.bigSepS_impl $$ HFB1
       imodintro
@@ -583,7 +583,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (κ : Budget.Cost) (b : Boo
       icases BigSepL.bigSepL_cons.mp $$ Fq with ⟨FB, Fq⟩
       icases queueFuels_shift (vs.map Prod.snd) ℓ.succ $$ Fq with ⟨Fq, F1⟩
       ihave FB := Budget.paid_steps_one.1 $$ FB
-      iunfold Budget.seed at FB
+      iunfold Budget.seed, Budget.fund at FB
       imod Obl.move_obl_set (⊤ \ ↑invN) (.obl g0) g (B ∪ unionList (vs.map Prod.snd)) ∅ B ℓ
         LawfulSet.union_subset_left $$ Wg Kg0 Kg [FB] with ⟨-, Kg0, Kg⟩
       · iapply BigSepS.bigSepS_impl $$ FB
@@ -679,7 +679,7 @@ theorem dequeue_spec (L : Layer) (h : lockLayer < L) (κ : Budget.Cost) (b : Boo
           ((G.insert κu).insert g) ℓ (.seq dequeueCost κ) $$ [] HK HG with
           ⟨%ng, %hng, HK, HG, Kng, Ang, Fng, HGng, #Wng⟩
         · iapply Par.le_thread
-        iunfold Budget.seed at F1
+        iunfold Budget.seed, Budget.fund at F1
         ihave F1 := bigSepL_bigSepS_unionList (vs.map Prod.snd)
           (fun b => Obl.fuel b ℓ.succ 1) $$ F1
         imod Obl.move_obl_set (⊤ \ ↑invN) (.obl wg) ng (unionList (vs.map Prod.snd)) ∅

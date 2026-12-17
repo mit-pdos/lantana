@@ -28,6 +28,9 @@ open scoped Lantana.Measure Lantana.TrProp NoStepIndex.Lattice
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
+/-- The namespace of the toy's invariants, registries and "always" formulas. -/
+def toyN : Namespace := nroot.@"toy"
+
 /-- The namespace of the eras' crash registries: era `g`'s is `eraRegN.@g`. -/
 def eraRegN : Namespace := toyN.@"era_reg"
 
@@ -45,15 +48,6 @@ theorem stateInterp_eraOver {g : Nat} {σ : State} {es : List Event} {tp : Threa
 
 /-! ## The link -/
 
-omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
-theorem outVar_quarters (γs : EraNames) (bs : List Nat) :
-    outVar γs bs ⊣⊢@{IProp GF}
-      outShare γs (1 : Qp).half.half bs ∗ outShare γs (1 : Qp).half.half bs := by
-  have h : outShare γs _ bs ⊣⊢@{IProp GF} _ :=
-    outShare_add γs (1 : Qp).half.half (1 : Qp).half.half bs
-  rw [Qp.half_add_half] at h
-  exact h
-
 /-- The secondary's part of the link of era `g`: its promise is registered, or it has halted. -/
 def secLink (g : Nat) (tags : OblMap Promise) : IProp GF :=
   iprop(⌜∃ k, get? tags k = some Promise.secHalts⌝ ∨ hartHalted (3 * g + 2) g .secondary)
@@ -61,7 +55,7 @@ def secLink (g : Nat) (tags : OblMap Promise) : IProp GF :=
 /-- The device's part of the link of era `g`: a quarter of the bytes the era has emitted, `bs`,
 and a promise `devPops` of their count registered. -/
 def devLink (g : Nat) (tags : OblMap Promise) : IProp GF :=
-  iprop(∃ γs bs, eraName g γs ∗ outShare γs (1 : Qp).half.half bs ∗
+  iprop(∃ γs bs, eraName g γs ∗ outQuarter γs bs ∗
     ⌜∃ k, get? tags k = some (Promise.devPops bs.length)⌝)
 
 instance secLink_hasRank (g : Nat) (tags : OblMap Promise) :
@@ -198,7 +192,7 @@ theorem devLink_delete {g : Nat} {tags : OblMap Promise} {k : OblId} {t : Promis
 omit [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Event GF] in
 theorem devLink_intro {g : Nat} {tags : OblMap Promise} {γs : EraNames} {bs : List Nat}
     {k : OblId} (hk : get? tags k = some (.devPops bs.length)) :
-    eraName g γs ⊢@{IProp GF} outShare γs (1 : Qp).half.half bs -∗ devLink g tags := by
+    eraName g γs ⊢@{IProp GF} outQuarter γs bs -∗ devLink g tags := by
   unfold devLink
   iintro #Hn Ho
   iexists γs, bs
@@ -228,7 +222,7 @@ theorem eraSpec_link_delete_flagStored {g : Nat} {tags : OblMap Promise} {k : Ob
 those bytes, once the device's part of the link is gone. -/
 theorem eraSpec_link_insert_devPops {g : Nat} {tags : OblMap Promise} {γs : EraNames}
     {bs : List Nat} {k : OblId} (hk : get? tags k = none) :
-    secLink g tags ⊢@{IProp GF} eraName g γs -∗ outShare γs (1 : Qp).half.half bs -∗
+    secLink g tags ⊢@{IProp GF} eraName g γs -∗ outQuarter γs bs -∗
       (eraSpec g).link (insert tags k (.devPops bs.length)) := by
   rw [eraSpec_link_eq]
   iintro Hs #Hn Ho
@@ -354,8 +348,9 @@ instance intoSep_eraPromise (γr : CrashRegistry.Names) (g : Nat) (j : ThreadId)
 
 /-! ## The start of an era's registry -/
 
-/-- A promise made under a member of the live registry joins the thread's bill, with a reserve of
-its fuel. -/
+/-- A promise with tag `t` made under thread `j`, a member of the live registry with no children
+and an empty bill: the obligation, not registered before, becomes the thread's bill, with the
+fuel `μ`. -/
 theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g : Nat}
     {j : ThreadId} {E : CoPset} (t : Promise) (μ : Measure) :
     CrashRegistry.live (eraSpec g) γr tags ⊢@{IProp GF}
@@ -366,7 +361,7 @@ theorem eraPromise_create {γr : CrashRegistry.Names} {tags : OblMap Promise} {g
   iintro Ho Hk Hb
   icases CrashRegistry.promise_create_true (E := E) t (eraOver g) Rank.le_rfl
     (guar_eraSpec_left g t _) $$ Ho Hk with ⟨Kp, Hcr⟩
-  imod bill_obl_new (E := E) ((eraSpec g).layer t) μ $$ Hb Kp
+  imod billIs_insert_new (E := E) ((eraSpec g).layer t) μ $$ Hb Kp
     with ⟨%k, -, Hb, Kp, Kk, Oa, #W, Hf⟩
   imod Hcr $$ %k Kp Kk Oa W [] with ⟨%hk, Ho, Hk, Hown, Hkk, #U⟩
   · iapply guar_eraOver_goal
@@ -387,7 +382,7 @@ thread, in its bill. -/
 theorem eraRegistry_start (g : Nat) (γs : EraNames) (μ₁ μ₂ μ₃ : Measure) {E : CoPset} :
     ([∗list] j ∈ [3 * g + 1, 3 * g + 2, 3 * g + 3], thActive j ∗ thKids j ∅) ⊢@{IProp GF}
       billIs (3 * g + 1) ∅ -∗ billIs (3 * g + 2) ∅ -∗ billIs (3 * g + 3) ∅ -∗ eraName g γs -∗
-      outShare γs (1 : Qp).half.half [] -∗
+      outQuarter γs [] -∗
       |={E}=>m ∃ γr k₁ k₂ k₃, CrashRegistry.registry (eraSpec g) γr ∗
         CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] ∗
         eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ ∗
@@ -421,7 +416,7 @@ theorem wpPower_on_era (i : ThreadId) (g : Nat) (μ₁ μ₂ μ₃ : Measure) :
       (∀ es, ⌜Eras es g false⌝ -∗ eventsVar es ={⊤,∅}=∗
         |={∅}=> eventsVar (es ++ [.powerOn]) ∗
           ∀ γs γr k₁ k₂ k₃, eraName g γs -∗ eraMirror γs MState.reset -∗
-            outShare γs (1 : Qp).half.half [] -∗ powerVar g true -∗
+            outQuarter γs [] -∗ powerVar g true -∗
             CrashRegistry.registry (eraSpec g) γr -∗
             CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
             eraPromise γr g (3 * g + 1) k₁ .flagStored μ₁ -∗

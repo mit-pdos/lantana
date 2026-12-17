@@ -7,12 +7,12 @@ module
 public import Lantana.ToyMach.Runs
 public import Lantana.ToyMach.Spec
 
-/-! # ToyMach: item 5 on traces
+/-! # ToyMach: `bytesLive` on traces
 
-Item 5 (`bytesLive`) on a behavior, from the trace reading of the device's promises
-(`devPopsLive`).  With the facts of the runs, one promise gives one more byte emitted or the
+`bytesLive` on a behavior, from the trace reading of the device's promises (`devPopsOrOver`).
+With the facts of the runs, one promise gives one more byte emitted or the
 power off; while byte `n` is not emitted the queue is not empty, so induction on the bytes still
-to emit gives item 5.  Where the power eventually stays on, item 5 holds in the plain form from
+to emit gives `bytesLive`.  Where the power eventually stays on, it holds in the plain form from
 some position on.
 See `docs/toymach.md`, §10. -/
 
@@ -25,7 +25,7 @@ open scoped Lantana.TrProp
 /-- The trace reading of the device's promises: whenever era `g` is live with `e` bytes emitted
 and a non-empty queue, eventually it is live and has emitted more than `e` bytes or its queue is
 empty, or generation `g` is over; for every `g` and `e`. -/
-def devPopsLive : TrProp (EventCfg Expr State Event) := fun τ =>
+def devPopsOrOver : TrProp (EventCfg Expr State Event) := fun τ =>
   ∀ g e, ((TrProp.stateEvents fun σ es _ =>
       σ.Live g ∧ (openBytes es).length = e ∧ σ.m.queue ≠ [])
     ⇝ₜ ((TrProp.stateEvents fun σ es _ =>
@@ -35,14 +35,14 @@ def devPopsLive : TrProp (EventCfg Expr State Event) := fun τ =>
 variable {τ : Trace (EventCfg Expr State Event)}
 
 /-- One more byte: a promise of the device gives one more byte emitted, or the power off. -/
-theorem leadsTo_pop_of_devPopsLive (hbeh : isBehavior τ) (h : devPopsLive τ) {g n e : Nat}
+theorem leadsTo_pop_of_devPopsOrOver (hbeh : isBehavior τ) (h : devPopsOrOver τ) {g n e : Nat}
     (hen : e ≤ n) :
     ((TrProp.stateEvents fun σ es _ =>
         σ.Live g ∧ (openBytes es).length = e ∧ n < (openBytes es).length + σ.m.queue.length)
       ⇝ₜ ((TrProp.stateEvents fun σ es _ =>
           σ.Live g ∧ e < (openBytes es).length ∧
             n < (openBytes es).length + σ.m.queue.length) ∨ₜ
-        TrProp.state fun σ _ => σ.pow = false)) τ := by
+        powerOff)) τ := by
   have h₁ := TrProp.leadsTo_mono (P' := TrProp.stateEvents fun σ es _ =>
       σ.Live g ∧ (openBytes es).length = e ∧ n < (openBytes es).length + σ.m.queue.length)
     (fun _ ⟨hl, he, hs⟩ => ⟨hl, he, List.ne_nil_of_length_pos (by omega)⟩)
@@ -64,12 +64,12 @@ theorem leadsTo_pop_of_devPopsLive (hbeh : isBehavior τ) (h : devPopsLive τ) {
   · exact .inr hp
 
 /-- The induction on the bytes still to emit. -/
-theorem leadsTo_emitted_of_devPopsLive (hbeh : isBehavior τ) (h : devPopsLive τ) {g n : Nat}
+theorem leadsTo_emitted_of_devPopsOrOver (hbeh : isBehavior τ) (h : devPopsOrOver τ) {g n : Nat}
     (k e : Nat) (hk : n < e + k) :
     ((TrProp.stateEvents fun σ es _ =>
         σ.Live g ∧ e ≤ (openBytes es).length ∧ n < (openBytes es).length + σ.m.queue.length)
       ⇝ₜ ((TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length) ∨ₜ
-        TrProp.state fun σ _ => σ.pow = false)) τ := by
+        powerOff)) τ := by
   induction k generalizing e with
   | zero =>
     exact TrProp.leadsTo_iff.mpr fun m _ ⟨hl, he, _⟩ => ⟨m, Nat.le_refl _, .inl ⟨hl, by omega⟩⟩
@@ -79,23 +79,20 @@ theorem leadsTo_emitted_of_devPopsLive (hbeh : isBehavior τ) (h : devPopsLive �
         ⟨m, Nat.le_refl _, .inl ⟨hl, by omega⟩⟩
     have ih' := ih (e + 1) (by omega)
     refine TrProp.leadsTo_mono ?_ (TrProp.subset_refl _) τ (TrProp.or_leadsTo τ
-      ⟨ih', TrProp.leadsTo_or_trans τ ⟨leadsTo_pop_of_devPopsLive hbeh h (by omega), ih'⟩⟩)
+      ⟨ih', TrProp.leadsTo_or_trans τ ⟨leadsTo_pop_of_devPopsOrOver hbeh h (by omega), ih'⟩⟩)
     rintro _ ⟨hl, he, hs⟩
     rcases Nat.lt_or_eq_of_le he with he | he
     · exact .inl ⟨hl, he, hs⟩
     · exact .inr ⟨hl, he.symm, hs⟩
 
-/-- Item 5 on traces: every byte sent is eventually emitted or the power is off. -/
-theorem bytesLive_of_devPopsLive (hbeh : isBehavior τ) (h : devPopsLive τ) : bytesLive τ :=
+/-- `bytesLive` on a behavior: every byte sent is eventually emitted or the power is off. -/
+theorem bytesLive_of_devPopsOrOver (hbeh : isBehavior τ) (h : devPopsOrOver τ) : bytesLive τ :=
   fun g n => TrProp.leadsTo_mono (fun _ ⟨hl, hs⟩ => ⟨hl, Nat.zero_le _, hs⟩)
-    (TrProp.subset_refl _) τ (leadsTo_emitted_of_devPopsLive hbeh h (n + 1) 0 (by omega))
+    (TrProp.subset_refl _) τ (leadsTo_emitted_of_devPopsOrOver hbeh h (n + 1) 0 (by omega))
 
-/-- Item 5 in the plain form, where the power eventually stays on. -/
-theorem eventually_forall_leadsTo_of_bytesLive (h : bytesLive τ)
-    (hon : (◇ₜ □ₜ ¬ₜ TrProp.state fun σ _ => σ.pow = false) τ) :
-    (◇ₜ (∀ₜ g n, (TrProp.stateEvents fun σ es _ =>
-        σ.Live g ∧ n < (openBytes es).length + σ.m.queue.length)
-      ⇝ₜ TrProp.stateEvents fun σ es _ => σ.Live g ∧ n < (openBytes es).length)) τ := by
+/-- `bytesLive` in the plain form, where the power eventually stays on. -/
+theorem eventually_forall_leadsTo_of_bytesLive (h : bytesLive τ) (hon : powerStaysOn τ) :
+    (◇ₜ bytesPlain) τ := by
   obtain ⟨m, hm, h'⟩ := TrProp.eventually_iff.mp
     (TrProp.eventually_forall_leadsTo_of_forall_leadsTo_or τ
       ⟨fun p : Nat × Nat => h p.1 p.2, hon⟩)

@@ -54,7 +54,7 @@ structure StateOk (σ : State) (es : List Event) (tp : ThreadPool Expr) : Prop w
   eras : Eras es σ.gen σ.pow
 
 variable {tp : ThreadPool Expr} {σ σ₂ : State} {es es' : List Event} {i : ThreadId} {e e₂ : Expr}
-  {efs : List Expr}
+  {efs : List Expr} {g g' : Nat} {p : Bool} {o : Option (List Nat)}
 
 theorem Eras.step (hs : primStep (e, σ) es' (e₂, σ₂, efs)) (he : Eras es σ.gen σ.pow) :
     Eras (es ++ es') σ₂.gen σ₂.pow := by
@@ -89,6 +89,68 @@ theorem lt_gen_of_not_live {g : Nat} (hlt : g < σ.eras) (hl : ¬ σ.Live g) : g
 theorem StateOk.step (hS : StateOk σ es tp) (hi : tp[i]? = some e)
     (hs : primStep (e, σ) es' (e₂, σ₂, efs)) : StateOk σ₂ (es ++ es') (tp.set i e₂ ++ efs) :=
   ⟨hS.shape.step hi hs, viewOk_of_primStep hs hS.viewOk, Eras.step hs hS.eras⟩
+
+theorem eras_of_eraBytes {es : List Event} {g : Nat} {o : Option (List Nat)}
+    (h : EraBytes es g o) : Eras es g o.isSome := by
+  induction h with
+  | nil => exact .nil
+  | powerOn _ ih => exact .powerOn ih
+  | byteOut b _ _ ih => exact .byteOut b ih
+  | powerOff _ ih => exact .powerOff ih
+
+theorem Eras.cases_eq (h : Eras es g p) :
+    (es = [] ∧ g = 0 ∧ p = false) ∨
+      (∃ es₀, es = es₀ ++ [.powerOn] ∧ Eras es₀ g false ∧ p = true) ∨
+      (∃ es₀ b, es = es₀ ++ [.byteOut b] ∧ Eras es₀ g true ∧ p = true) ∨
+      (∃ es₀ g₀, es = es₀ ++ [.powerOff] ∧ Eras es₀ g₀ true ∧ g = g₀ + 1 ∧ p = false) := by
+  cases h with
+  | nil => exact .inl ⟨rfl, rfl, rfl⟩
+  | powerOn h => exact .inr (.inl ⟨_, rfl, h, rfl⟩)
+  | byteOut b h => exact .inr (.inr (.inl ⟨_, b, rfl, h, rfl⟩))
+  | powerOff h => exact .inr (.inr (.inr ⟨_, _, rfl, h, rfl, rfl⟩))
+
+/-- Events that are well formed parse as eras in one way: the generation is the number of closed
+eras, and the power is on exactly when an era is open. -/
+theorem EraBytes.eras_eq (h : EraBytes es g o) (h' : Eras es g' p) : g' = g ∧ p = o.isSome := by
+  induction h generalizing g' p with
+  | nil =>
+    rcases h'.cases_eq with ⟨-, rfl, rfl⟩ | ⟨_, he, -⟩ | ⟨_, _, he, -⟩ | ⟨_, _, he, -⟩
+    · exact ⟨rfl, rfl⟩
+    all_goals simp at he
+  | powerOn _ ih =>
+    rcases h'.cases_eq with ⟨he, -⟩ | ⟨_, he, h₀, rfl⟩ | ⟨_, _, he, -⟩ | ⟨_, _, he, -⟩
+    · simp at he
+    · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
+      exact ⟨(ih h₀).1, rfl⟩
+    all_goals cases (List.append_singleton_inj.mp he).2
+  | byteOut b _ _ ih =>
+    rcases h'.cases_eq with ⟨he, -⟩ | ⟨_, he, -⟩ | ⟨_, _, he, h₀, rfl⟩ | ⟨_, _, he, -⟩
+    · simp at he
+    · cases (List.append_singleton_inj.mp he).2
+    · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
+      exact ⟨(ih h₀).1, rfl⟩
+    · cases (List.append_singleton_inj.mp he).2
+  | powerOff _ ih =>
+    rcases h'.cases_eq with ⟨he, -⟩ | ⟨_, he, -⟩ | ⟨_, _, he, -⟩ | ⟨_, _, he, h₀, rfl, rfl⟩
+    · simp at he
+    · cases (List.append_singleton_inj.mp he).2
+    · cases (List.append_singleton_inj.mp he).2
+    · obtain ⟨rfl, -⟩ := List.append_singleton_inj.mp he
+      exact ⟨by rw [(ih h₀).1], rfl⟩
+
+theorem EraBytes.of_eras_true (h : EraBytes es g' o) (h' : Eras es g true) :
+    g' = g ∧ o = some (openBytes es) := by
+  obtain ⟨rfl, ho⟩ := h.eras_eq h'
+  cases o with
+  | none => cases ho
+  | some bs => exact ⟨rfl, by rw [h.openBytes_eq]⟩
+
+theorem EraBytes.of_eras_false (h : EraBytes es g' o) (h' : Eras es g false) :
+    g' = g ∧ o = none := by
+  obtain ⟨rfl, ho⟩ := h.eras_eq h'
+  cases o with
+  | none => exact ⟨rfl, rfl⟩
+  | some bs => cases ho
 
 /-! ## The ghost state -/
 
@@ -153,7 +215,7 @@ class ToyGS_gen (GS : GSig) extends toToyGpreS : ToyGpreS_gen GS where
 
 section Mirrors
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [ToyGS_gen GS]
 
 /-- Half of the generation and the power bit. -/
@@ -195,6 +257,9 @@ def outShare (γs : EraNames) (q : Qp) (bs : List Nat) : PROP :=
 
 /-- Half of the authority over the bytes emitted in an era. -/
 def outVar (γs : EraNames) (bs : List Nat) : PROP := outShare γs (1 : Qp).half bs
+
+/-- A quarter of the authority over the bytes emitted in an era. -/
+abbrev outQuarter (γs : EraNames) (bs : List Nat) : PROP := outShare γs (1 : Qp).half.half bs
 
 /-- A snapshot of the bytes emitted in an era: they begin with `bs` (persistent). -/
 def outSnap (γs : EraNames) (bs : List Nat) : PROP := MonoList.lb_own γs.out bs
@@ -270,6 +335,18 @@ theorem powerVar_update (g₁ g₂ g : Nat) (p₁ p₂ p : Bool) :
   unfold powerVar
   iintro H₁ H₂
   iapply ghost_var_update_halves (g, p) $$ H₁ H₂
+
+theorem eventsVar_agree (es₁ es₂ : List Event) :
+    eventsVar (PROP := PROP) es₁ ⊢ eventsVar es₂ -∗ ⌜es₁ = es₂⌝ := by
+  unfold eventsVar
+  iintro H₁ H₂
+  iapply ghost_var_agree _ _ _ _ _ $$ H₁ H₂
+
+theorem resvVar_agree (γs : EraNames) (r₁ r₂ : Option HartId) :
+    resvVar (PROP := PROP) γs r₁ ⊢ resvVar γs r₂ -∗ ⌜r₁ = r₂⌝ := by
+  unfold resvVar
+  iintro H₁ H₂
+  iapply ghost_var_agree _ _ _ _ _ $$ H₁ H₂
 
 theorem eventsVar_update (es₁ es₂ es : List Event) :
     eventsVar (PROP := PROP) es₁ ⊢ eventsVar es₂ ==∗ ⌜es₁ = es₂⌝ ∗ eventsVar es ∗ eventsVar es := by
@@ -378,6 +455,12 @@ theorem outShare_update (γs : EraNames) {q₁ q₂ : Qp} (hq : q₁ + q₂ = 1)
 private theorem outVar_halves (γs : EraNames) (bs : List Nat) :
     MonoList.auth_own γs.out (.own 1) bs ⊣⊢@{PROP} outVar γs bs ∗ outVar γs bs := by
   have h := outShare_add (PROP := PROP) γs (1 : Qp).half (1 : Qp).half bs
+  rw [Qp.half_add_half] at h
+  exact h
+
+theorem outVar_quarters (γs : EraNames) (bs : List Nat) :
+    outVar (PROP := PROP) γs bs ⊣⊢ outQuarter γs bs ∗ outQuarter γs bs := by
+  have h := outShare_add (PROP := PROP) γs (1 : Qp).half.half (1 : Qp).half.half bs
   rw [Qp.half_add_half] at h
   exact h
 

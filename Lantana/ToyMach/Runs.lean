@@ -124,7 +124,7 @@ theorem live_or_gen_lt_of_isBehavior (hbeh : isBehavior τ) (hl : τ.now.cfg.2.L
 /-- A generation ends only by a cut. -/
 theorem eventually_powerOff_of_eventually_gen_lt (hbeh : isBehavior τ) (g : Nat) :
     ((TrProp.state fun σ _ => σ.Live g) ∧ₜ ◇ₜ TrProp.state fun σ _ => g < σ.gen) τ →
-      (◇ₜ TrProp.state fun σ _ => σ.pow = false) τ := by
+      (◇ₜ powerOff) τ := by
   rintro ⟨hl, hev⟩
   obtain ⟨k, hk, hg⟩ := TrProp.eventually_iff.mp hev
   rcases live_or_gen_lt_of_isBehavior hbeh hl hk with ⟨hl', -⟩ | ⟨-, j, hj, -, hp⟩
@@ -136,7 +136,7 @@ the exception that the power is off. -/
 theorem leadsTo_or_powerOff_of_leadsTo_or_gen_lt (hbeh : isBehavior τ) {g : Nat}
     {P Q : TrProp (EventCfg Expr State Event)} (hP : P ⊆ TrProp.state fun σ _ => σ.Live g) :
     (P ⇝ₜ (Q ∨ₜ TrProp.state fun σ _ => g < σ.gen)) τ →
-      (P ⇝ₜ (Q ∨ₜ TrProp.state fun σ _ => σ.pow = false)) τ := by
+      (P ⇝ₜ (Q ∨ₜ powerOff)) τ := by
   intro h
   refine TrProp.leadsTo_iff.mpr fun n hn hPn => ?_
   obtain ⟨m, hnm, hQ | hg⟩ := TrProp.leadsTo_iff.mp h n hn hPn
@@ -147,10 +147,10 @@ theorem leadsTo_or_powerOff_of_leadsTo_or_gen_lt (hbeh : isBehavior τ) {g : Nat
     exact ⟨k, hk, .inr hp⟩
 
 /-- The queue shrinks only by a pop that emits. -/
-theorem always_lt_length_openBytes_of_queue_ne_nil (hbeh : isBehavior τ) (g e : Nat) :
-    (TrProp.stateEvents fun σ es _ => σ.Live g ∧ (openBytes es).length = e ∧ σ.m.queue ≠ []) τ →
+theorem always_lt_length_openBytes_of_queue_ne_nil (hbeh : isBehavior τ) (g n : Nat) :
+    (TrProp.stateEvents fun σ es _ => σ.Live g ∧ (openBytes es).length = n ∧ σ.m.queue ≠ []) τ →
       (□ₜ TrProp.stateEvents fun σ es _ =>
-        σ.Live g → σ.m.queue = [] → e < (openBytes es).length) τ := by
+        σ.Live g → σ.m.queue = [] → n < (openBytes es).length) τ := by
   rintro ⟨hl, rfl, hq⟩ k hk hlk hqk
   rcases live_or_gen_lt_of_isBehavior hbeh hl hk with ⟨-, -, h⟩ | ⟨hg, -⟩
   · change (τ.seq k).cfg.2.m.queue = [] at hqk

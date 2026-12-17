@@ -100,7 +100,7 @@ example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
         wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg) -∗
       (∀ γs γr k₃, eraPromise γr g (3 * g + 3) k₃ (.devPops 0) μ₃ -∗
         wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
-      (∀ γs γr, eraMirror γs MState.reset -∗ outShare γs (1 : Qp).half.half [] -∗
+      (∀ γs γr, eraMirror γs MState.reset -∗ outQuarter γs [] -∗
         powerVar g true -∗ CrashRegistry.members γr [3 * g + 1, 3 * g + 2, 3 * g + 3] -∗
         wpPower i) -∗
       wpPower i := by
@@ -178,7 +178,7 @@ example (i : ThreadId) (μ₁ μ₂ μ₃ : Measure) :
       □ (∀ g γs γr k₃, eraPromise γr g (3 * g + 3) k₃ (.devPops 0) μ₃ -∗
         wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗
       ∀ g, powerVar g false -∗ wpPower i := by
-  have hN := eventsN_subset
+  have hN : (↑eventsN : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro #Hinv #Hw₁ #Hw₂ #Hd %g Hp
   iapply (wpPower_coind (i := i) (I := fun g => powerVar g false)) $$ [] %g Hp
   iintro !> %gh' %hg #IH %g Hp

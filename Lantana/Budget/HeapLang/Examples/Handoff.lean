@@ -146,7 +146,7 @@ theorem send_spec (L : Layer) (i : ThreadId) (b : Loc) (f a : Val) (G : OblIds)
         hl(v(&send) #b v(&f) v(&a)) @ i
       l{{{ RET vUnit; threadExpr i C hl(#()) ∗ thCarriers i G ∗
         Par.kids p (K' \ K) }}} := by
-  unfold Budget.seed
+  unfold Budget.seed Budget.fund
   iintro %Φ !> ⟨HT, HG, HB, HK, %hK, HFK, Hb, Htask, #Hh⟩ HΦ
   imod Budget.enter $$ HB with HGas
   unfold send

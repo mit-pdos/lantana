@@ -28,58 +28,6 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Even
 
 variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
 
-theorem wpHartAt_reserve_resvAlways {k : Prog} :
-    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g .secondary i c B k gh gh -∗
-      wpHartAt γs g .secondary i c B (.reserve k) rh gh := by
-  have hN := resvN_subset g
-  iintro #Hres K
-  iapply wpHartAt_reserve_acc
-  iunfold resvAlways at Hres
-  iinv Hres with Hr Hclose
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose'
-  icases Hr with ⟨#Hn, %r, Hr, -⟩
-  iexists r
-  iframe Hr
-  iintro Hr
-  imod Hclose'
-  imod Hclose $$ [Hr] with -
-  · iapply resvContent_join $$ Hn Hr
-    ipureintro
-    exact nofun
-  imodintro
-  iexact K
-
-theorem wpHartAt_release_resvAlways {h : HartId} {k : Prog} :
-    resvAlways g γs ⊢@{IProp GF} wpHartAt γs g h i c B k gh gh -∗
-      wpHartAt γs g h i c B (.release k) rh gh := by
-  have hN := resvN_subset g
-  iintro #Hres K
-  iapply wpHartAt_release_acc
-  iunfold resvAlways at Hres
-  iinv Hres with Hr Hclose
-  iapply fupd_mask_intro Std.LawfulSet.empty_subset
-  iintro Hclose'
-  icases Hr with ⟨#Hn, %r, Hr, -⟩
-  iexists r
-  iframe Hr
-  iintro Hr
-  imod Hclose'
-  imod Hclose $$ [Hr] with -
-  · iapply resvContent_join $$ Hn Hr
-    ipureintro
-    exact nofun
-  imodintro
-  iexact K
-
-theorem eq_one_of_prefix {l : List Nat} {t v : Nat} (hpre : l <+: [0, 1]) (hv : l[t]? = some v)
-    (ht : 1 ≤ t) : v = 1 := by
-  have h := MonoList.prefix_getElem? hpre hv
-  rcases t with _ | _ | t
-  · exact absurd ht (Nat.lt_irrefl 0)
-  · exact (Option.some.inj h).symm
-  · simp at h
-
 /-- The secondary's way out of its loop: it gives the reservation back and jumps to its halt; the
 caller pays the two boundaries and owes the halted hart. -/
 theorem spin_exit :
@@ -125,7 +73,7 @@ theorem spin_wait_inv (N : Namespace) (I : IProp GF) {s : GF.I} [HasRank I s]
     imod Hclose'
     imod Hclose $$ Hs with -
     icases Hout with (%htt | ⟨%htt, Hcr⟩)
-    · obtain rfl := eq_one_of_prefix hpre hv htt
+    · obtain rfl := List.eq_one_of_prefix hpre hv htt
       imodintro
       rw [ite_eq_left rfl]
       iapply Hexit
@@ -183,17 +131,6 @@ theorem spin_wait (N : Namespace) (α : Fuel) (F : OblMap (Layer × Measure)) {k
   iapply spin_exit $$ Hres []
   · iapply lapFuels_empty
   iapply wpHartAt_halt
-
-omit [InvGS GF] [TemporalGS Expr State Event GF] [ToyGS GF]
-  [TemporalInterp Expr State Event GF] in
-open Iris.Std in
-theorem fuels_singleton_of_package {P : OblMap (Layer × Measure)} (k : OblId) (ℓ : Layer)
-    (μ : Measure) (hP : P = (∅ : OblMap (Layer × Measure)).insert k (ℓ, μ)) :
-    ([∗map] k' ↦ lm ∈ P, (Obl.fuel k' lm.1 lm.2 : IProp GF)) ⊢ Obl.fuels {k} μ := by
-  rw [hP, OblMap.insert_eq]
-  refine (BigSepM.bigSepM_insert (get?_empty k)).1.trans ?_
-  iintro ⟨H, -⟩
-  iapply Obl.fuels_singleton k ℓ μ $$ H
 
 /-- The wait of a secondary that owes one obligation: the witness's package is a lap of three
 instructions of it, and at the exit the caller gets the hart with that bill. -/

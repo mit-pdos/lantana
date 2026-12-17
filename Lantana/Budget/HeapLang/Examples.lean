@@ -31,4 +31,8 @@ public import Lantana.Budget.HeapLang.Examples.TaskQueue
 public import Lantana.Budget.HeapLang.Examples.TaskQueueClient
 public import Lantana.Budget.HeapLang.Examples.TaskQueueFlagStableClient
 
-/-! # The examples of HeapLang with units in place of measures -/
+/-! # The examples of HeapLang with units in place of measures
+
+The ported examples: each restates, in the namespace `Budgeted` of the plain example, the
+declarations that name a measure, with a unit of a depth or a paid cost in its place, and reuses
+the others.  See `docs/budget.md`, §8. -/

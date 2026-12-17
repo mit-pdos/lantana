@@ -168,6 +168,11 @@ inductive DevStep : DevProg → MState → List Event → DevProg → MState →
       DevStep .pop m [.byteOut b] .top { m with queue := q }
   | popEmpty (m : MState) : m.queue = [] → DevStep .pop m [] .top m
 
+/-- The events of a pop of the queue `q`: its head, if any, emitted. -/
+def popEvents : List Nat → List Event
+  | [] => []
+  | b :: _ => [.byteOut b]
+
 /-- The step of a thread, with the events it emits and the threads it forks.  A live hart or
 device takes one step of its program; a thread that is not live loops in place.  The power
 thread cuts the power, which advances the generation, or restores it, which resets the machine
@@ -206,6 +211,8 @@ instance instEvContext : EvContext Expr Unit where
   fill_empty _ := rfl
   fill_comp _ _ _ := rfl
   fill_inj h := h
+
+theorem fill_eq (K : Unit) (e : Expr) : EvContext.fill K e = e := rfl
 
 /-- A hart or a device is crashed when its generation is not live; the power thread is crashed
 always, so fair scheduling asks nothing of it. -/

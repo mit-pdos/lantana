@@ -6,15 +6,16 @@ module
 
 public import Lantana.ToyMach.System.Harts
 public import Lantana.ToyMach.System.Device
+public import Lantana.ToyMach.System.World
 
 /-! # ToyMach: the power thread and the start
 
 The power thread alternates the power-on and the cut of the eras' crash registries; at the
 power-on it runs the two harts and the device with their promises.  It is proved from
-specifications of the three threads at the reserves of their promises
-(`power_spec_of_threads`), which the proofs with units in `Lantana.Budget.ToyMach.System`
-instantiate as well.  The start (`toy_start`) is the premise of `toy_adequacy` for the global
-formula's reading, always.
+specifications of the three threads at the reserves of their promises (`PrimarySpec`,
+`SecondarySpec`, `DeviceSpec`; `power_spec_of_threads`), which the proofs with units in
+`Lantana.Budget.ToyMach.System` instantiate as well.  The start (`toy_start`) is the premise of
+`toy_adequacy` for the global formula's reading, always (`toyStart (□ₜ toySpec)`).
 See `docs/toymach.md`, §4.2. -/
 
 @[expose] public noncomputable section
@@ -30,22 +31,40 @@ variable {GF : WorldSig} [InvGS GF] [ModelGS Idx GF] [TemporalGS Expr State Even
 
 /-! ## The power thread -/
 
+variable (GF) in
+/-- The specification of the primary of each era at the reserve `μ` of its promise, as
+`primary_spec` states it at `primaryReserve`. -/
+def PrimarySpec (μ : Measure) : Prop :=
+  ∀ g γs γ γr k, CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
+    storeInv g γs γr k -∗ sendInv g γs γ -∗ sentVar γ [] -∗ storesQuarter γs [0] -∗
+    primaryPromise γr g k μ -∗ wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg
+
+variable (GF) in
+/-- The specification of the secondary of each era at the reserve `μ` of its promise, as
+`secondary_spec` states it at `secondaryReserve`. -/
+def SecondarySpec (μ : Measure) : Prop :=
+  ∀ g γs γr k₁ k₂, CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
+    storeInv g γs γr k₁ -∗ resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts μ -∗
+    wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg
+
+variable (GF) in
+/-- The specification of the device of each era at the reserve `μ` of its promise, as
+`dev_spec_era` states it at `deviceReserve`. -/
+def DeviceSpec (μ : Measure) : Prop :=
+  ∀ g γs γ γr k, CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
+    sendInv g γs γ -∗ toyAlways -∗ eraPromise γr g (3 * g + 3) k (.devPops 0) μ -∗
+    wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top
+
 /-- The power thread, from specifications of the harts and the device at the reserves of their
 promises: at the power-on it allocates the era's invariants and gives the three threads their
 weakest preconditions with their promises; by coinduction over the eras. -/
-theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure)
-    (hprim : ∀ g γs γ γr k, CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
-      storeInv g γs γr k -∗ sendInv g γs γ -∗ sentVar γ [] -∗ storesQuarter γs [0] -∗
-      primaryPromise γr g k μ₁ -∗ wpHartAt γs g .primary (3 * g + 1) (fun _ => 0) {k} primaryProg)
-    (hsec : ∀ g γs γr k₁ k₂, CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
-      storeInv g γs γr k₁ -∗ resvAlways g γs -∗ eraPromise γr g (3 * g + 2) k₂ .secHalts μ₂ -∗
-      wpHartAt γs g .secondary (3 * g + 2) (fun _ => 0) {k₂} secondaryProg)
-    (hdev : ∀ g γs γ γr k, CrashRegistry.registry (eraSpec g) γr ⊢@{IProp GF}
-      sendInv g γs γ -∗ toyAlways -∗ eraPromise γr g (3 * g + 3) k (.devPops 0) μ₃ -∗
-      wpDevAt γs g (3 * g + 3) (fun _ => 0) {k} .top)
-    (i : ThreadId) (g : Nat) :
+theorem power_spec_of_threads (μ₁ μ₂ μ₃ : Measure) (hprim : PrimarySpec GF μ₁)
+    (hsec : SecondarySpec GF μ₂) (hdev : DeviceSpec GF μ₃) (i : ThreadId) (g : Nat) :
     toyAlways ⊢@{IProp GF} powerVar g false -∗ wpPower i rh gh := by
-  have hN := eventsN_subset
+  unfold PrimarySpec at hprim
+  unfold SecondarySpec at hsec
+  unfold DeviceSpec at hdev
+  have hN : (↑eventsN : CoPset) ⊆ ⊤ := CoPset.subseteq_top
   iintro #Ht Hp
   iunfold toyAlways at Ht
   iapply (wpPower_coind (rh := rh) (gh := gh) (i := i) (I := fun g => powerVar g false)) $$ []
@@ -133,13 +152,12 @@ theorem power_spec (i : ThreadId) (g : Nat) :
 /-- The start from a specification of the power thread: the global formula is allocated from the
 events, none yet, and the power thread runs from its half of the power mirror. -/
 theorem toy_start_of_power (hpow : toyAlways ⊢@{IProp GF} powerVar 0 false -∗ wpPower 0) :
-    ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
-      |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
-        (P.1 -∗ |={⊤}=>m wpPower 0) := by
+    ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗ toyStart (□ₜ toySpec) := by
   have hG : ⊢@{IProp GF} toyAlways ⊨ₜ □ₜ toySpec := by
     unfold toyAlways
     exact guarAt_alwaysIGuarAt (Rank.lt_succ _)
   iintro Hp He
+  iunfold toyStart
   imod alwaysIGuar_alloc (E := ⊤) (N := eventsN) (P := toyContent) (G := toySpec) $$ [] [He]
     with #Ht
   · iapply guar_toyContent
@@ -156,10 +174,7 @@ theorem toy_start_of_power (hpow : toyAlways ⊢@{IProp GF} powerVar 0 false -�
   iapply hpow $$ Ht' Hp
 
 /-- The start, with the power thread of `power_spec`. -/
-theorem toy_start :
-    ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗
-      |={⊤}=>m ∃ (s : GF.I) (P : IPropAt GF s), (P.1 ⊨ₜ □ₜ toySpec) ∗ P.1 ∗
-        (P.1 -∗ |={⊤}=>m wpPower 0) :=
+theorem toy_start : ⊢@{IProp GF} powerVar 0 false -∗ eventsVar [] -∗ toyStart (□ₜ toySpec) :=
   toy_start_of_power (power_spec 0 0)
 
 end Lantana.ToyMach

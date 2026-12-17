@@ -35,7 +35,7 @@ update and the other threads' weakest preconditions assumed: the invariant on th
 allocated, and the two harts run from the counts zero with their promises in their bills. -/
 example (i : ThreadId) (μ₃ : Measure) :
     inv hartsEventsN iprop(∃ es, eventsVar es) ⊢@{IProp GF} powerVar g false -∗
-      (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outShare γs (1 : Qp).half.half [] -∗
+      (∀ γs, resvVar γs none -∗ queueVar γs [] -∗ outQuarter γs [] -∗
         |={∅}=>m ∃ γ, sendInv g γs γ ∗ sentVar γ [] ∗ resvAlways g γs) -∗
       (∀ γs γr k₃, eraPromise γr g (3 * g + 3) k₃ (.devPops 0) μ₃ -∗
         wpDevAt γs g (3 * g + 3) (fun _ => 0) {k₃} .top) -∗

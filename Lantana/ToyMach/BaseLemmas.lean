@@ -26,8 +26,6 @@ open scoped Lantana.Measure NoStepIndex.Lattice
 open Iris.ProgramLogic (toVal Language PrimStep EvContext)
 open Iris.ProgramLogic.PrimStep (primStep)
 
-theorem fill_eq (K : Unit) (e : Expr) : EvContext.fill K e = e := rfl
-
 variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [DecGS PROP K] [ModelGS_gen Idx GS]
   [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
@@ -348,7 +346,7 @@ theorem lwp_ledger_step {i : ThreadId} {e : Expr} {c : Idx → Nat} {B : OblIds}
 
 /-! ## A hart -/
 
-theorem hart_noFork {g : Nat} {h : HartId} {m : Prog} :
+theorem primStep_hart_efs_eq_nil {g : Nat} {h : HartId} {m : Prog} :
     ∀ σ es' e₂ σ₂ efs, primStep (Expr.hart g h m, σ) es' (e₂, σ₂, efs) → efs = [] :=
   fun _ _ _ _ _ hs => (primStep_hart_inv hs).2.1
 
@@ -363,7 +361,7 @@ theorem wpHartAt_of_eraOver (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
     eraOver g ⊢@{PROP} ∀ i c B, wpHartAt γs g h i c B m rh gh := by
   iintro #Ho %i %c %B #Hera Hc Hb
   lwp_coind as IH generalizing %c %B with gh'
-  iapply lwp_ledger_step_mupd (keepsCrashed_hart i g h m) hart_noFork $$ Hb
+  iapply lwp_ledger_step_mupd (keepsCrashed_hart i g h m) primStep_hart_efs_eq_nil $$ Hb
   iintro %tp %σ %es %n %hi %hS Hm Hent
   icases stateMirrors_eraOver $$ Hm Ho with ⟨%hlt, Hm⟩
   have hl : ¬ σ.Live g := fun hl => Nat.lt_irrefl g (hl.2 ▸ hlt)
@@ -424,7 +422,7 @@ theorem wpHartAt_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadI
             wpHartAt γs g h i (fun f => c f + (mv f).grants) B m' gh gh)
     ⊢@{PROP} wpHartAt γs g h i c B m rh gh := by
   iintro H #Hera Hc Hb
-  iapply lwp_ledger_step_mupd (keepsCrashed_hart i g h m) hart_noFork $$ Hb
+  iapply lwp_ledger_step_mupd (keepsCrashed_hart i g h m) primStep_hart_efs_eq_nil $$ Hb
   iintro %tp %σ %es %n %hi %hS Hm Hent
   rw [ledgerEntry_hart]
   icases Hent with ⟨HB, HF, Hfair⟩
@@ -469,7 +467,7 @@ theorem wpHartAt_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadI
       generalize hmv : Fairness.Assumptions.move (Idx := Idx) (tp, σ)
         (tp.set i (Expr.hart g h (.store v k)), { σ with m := σ.m }) = mv at hm ⊢
       have hzero (f : Idx) : (mv f).grants = 0 := by
-        simpa using congrFun (hm.counts_eq_of hb (fun _ => 0)) f
+        simpa using congrFun (hm.counts_eq_of_blocked hb (fun _ => 0)) f
       icases countsOn_split_hart i c _ e $$ Hc with ⟨Hcnt, Hc⟩
       ihave Hcnt := count_grants_zero (d := fun f => (mv f).grants) (hzero _) $$ Hcnt
       have hO := Fair.outcomes_singleton (PROP := PROP) mv kw (.progress i) e
@@ -512,7 +510,7 @@ theorem wpHartAt_lift_moves (γs : EraNames) (g : Nat) (h : HartId) (i : ThreadI
             · exact absurd ⟨v, k, rfl, hb⟩ hblk
         · iright
           iexact Hl
-      imod hartRank_step (m' := m') $$ HF Hpay with ⟨HF, H₁, Hst⟩
+      imod fuels_hartUnit_mul_step (m' := m') $$ HF Hpay with ⟨HF, H₁, Hst⟩
       imodintro
       iexists B, B, R, Rf, (fun f : Idx => f.owner = i), _
       isplitr
@@ -640,7 +638,7 @@ theorem wpHart_lift (γs : EraNames) (g : Nat) (h : HartId) (m : Prog) :
 
 /-! ## The device -/
 
-theorem dev_noFork {g : Nat} {d : DevProg} :
+theorem primStep_dev_efs_eq_nil {g : Nat} {d : DevProg} :
     ∀ σ es' e₂ σ₂ efs, primStep (Expr.dev g d, σ) es' (e₂, σ₂, efs) → efs = [] :=
   fun _ _ _ _ _ hs => (primStep_dev_inv hs).1
 
@@ -650,7 +648,7 @@ theorem wpDevAt_of_eraOver (γs : EraNames) (g : Nat) (d : DevProg) :
     eraOver g ⊢@{PROP} ∀ i c B, wpDevAt γs g i c B d rh gh := by
   iintro #Ho %i %c %B #Hera Hc Hb
   lwp_coind as IH generalizing %c %B with gh'
-  iapply lwp_ledger_step (keepsCrashed_dev i g d) dev_noFork $$ Hc Hb
+  iapply lwp_ledger_step (keepsCrashed_dev i g d) primStep_dev_efs_eq_nil $$ Hc Hb
   iintro %tp %σ %es %hi %hS Hm Hent
   icases stateMirrors_eraOver $$ Hm Ho with ⟨%hlt, Hm⟩
   have hl : ¬ σ.Live g := fun hl => Nat.lt_irrefl g (hl.2 ▸ hlt)
@@ -709,7 +707,7 @@ theorem wpDevAt_lift_moves (γs : EraNames) (g : Nat) (i : ThreadId) (c : Idx �
             wpDevAt γs g i (fun f => c f + (mv f).grants) B d' gh gh)
     ⊢@{PROP} wpDevAt γs g i c B d rh gh := by
   iintro H #Hera Hc Hb
-  iapply lwp_ledger_step (keepsCrashed_dev i g d) dev_noFork $$ Hc Hb
+  iapply lwp_ledger_step (keepsCrashed_dev i g d) primStep_dev_efs_eq_nil $$ Hc Hb
   iintro %tp %σ %es %hi %hS Hm Hent
   by_cases hl : σ.Live g
   · icases stateMirrors_live hl $$ Hera Hm with ⟨Hμ, He, Ho, Hm⟩
@@ -833,9 +831,9 @@ theorem wpDev_lift (γs : EraNames) (g : Nat) (d : DevProg) :
 
 /-! ## The ledger's operations -/
 
-/-- An obligation made under a thread joins its bill, in a hart's entry with fuel at the rank of
-its program. -/
-theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (μ : Measure) :
+/-- Under thread `j`'s bill, a new obligation `k` with layer `ℓ` and fuel `μ` joins `j`'s children
+and bill. -/
+theorem billIs_insert_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (μ : Measure) :
     billIs j B ⊢@{PROP} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
       thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗ Obl.fuel k ℓ μ := by
   iintro Hb Hk
@@ -867,7 +865,7 @@ theorem bill_obl_new {j : ThreadId} {B K : OblIds} {E : CoPset} (ℓ : Layer) (�
   ipureintro
   exact hk
 
-theorem bill_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPset} :
+theorem billIs_erase_discharged {j : ThreadId} {B : OblIds} {k : OblId} {E : CoPset} :
     billIs j B ⊢@{PROP} Obl.discharged k -∗ |={E}=>m billIs j (B.erase k) := by
   iintro Hb Hd
   iapply mupd_of_stateInterp

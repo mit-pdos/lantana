@@ -29,20 +29,20 @@ The environment of every module: Iris-Lean's attributes, notations and linters.
 |---|--:|---|
 | `Init.lean` | 14 | `Lantana.Init` |
 
-## `Prelude` (11 files, 976 lines)
+## `Prelude` (11 files, 988 lines)
 
 <!-- prose -->
 Identifiers, finite maps, levels and ordinals, and facts on standard types; no logic.
 <!-- end prose -->
 
-### `Lantana/Prelude/` (10 files, 959 lines)
+### `Lantana/Prelude/` (10 files, 971 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `FunMap.lean` | 39 | Functions as partial maps |
 | `GenMap.lean` | 96 | Finite maps of a camera |
 | `Level.lean` | 98 | Levels |
-| `List.lean` | 66 | Facts on `List` and `Option` |
+| `List.lean` | 78 | Facts on `List` and `Option` |
 | `Nat.lean` | 35 | Least witnesses on `Nat` |
 | `Ordinal.lean` | 141 | Ordinals: layers, fuel and the fair-scheduler bound |
 | `Qp.lean` | 22 | Positive rationals |
@@ -195,7 +195,7 @@ libraries (`Ghost/`), the obligation model (`Obligations/`, `docs/model.md`) and
 |---|--:|---|
 | `BaseLogic.lean` | 29 | The base logic: ghost state, the fancy update, invariants and the obligation model |
 
-## `ProgramLogic` (32 files, 10485 lines)
+## `ProgramLogic` (32 files, 10495 lines)
 
 <!-- prose -->
 Languages and configurations, the obligation-forest interface, `lWP` with its coinduction, call
@@ -203,7 +203,7 @@ specifications and their closing (`docs/program-logic.md`); `Ranks.lean` gives t
 world, `Knowledge/` the claims about code and `Combined/` the claims in the tower.
 <!-- end prose -->
 
-### `Lantana/ProgramLogic/` (26 files, 9376 lines)
+### `Lantana/ProgramLogic/` (26 files, 9386 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
@@ -217,7 +217,7 @@ world, `Knowledge/` the claims about code and `Combined/` the claims in the towe
 | `TemporalClass.lean` | 132 | The ghost state of the temporal layer |
 | `OblForest.lean` | 1175 | The obligation-forest interface |
 | `ModelUpdate.lean` | 274 | The rules of the model update |
-| `OblPredicates.lean` | 357 | The rules of the obligation predicates |
+| `OblPredicates.lean` | 367 | The rules of the obligation predicates |
 | `OblWitness.lean` | 426 | Witness induction and fairness witnesses |
 | `OblForestRules.lean` | 583 | The model updates of the obligation forest |
 | `WeakestPreStep.lean` | 438 | One step of the liveness weakest precondition |
@@ -336,9 +336,9 @@ Budgets, generic in the language: specifications that ask a unit in place of a m
 |---|--:|---|
 | `Layer.lean` | 132 | Comparisons of layers |
 | `Measure.lean` | 76 | The order of measures |
-| `Depth.lean` | 97 | Depths |
+| `Depth.lean` | 98 | Depths |
 | `Cost.lean` | 203 | Costs |
-| `Fund.lean` | 318 | Units and funds |
+| `Fund.lean` | 317 | Units and funds |
 | `Gas.lean` | 192 | Gas and clocks |
 | `Ranks.lean` | 47 | The budget framework in the tower |
 
@@ -348,7 +348,7 @@ Budgets, generic in the language: specifications that ask a unit in place of a m
 |---|--:|---|
 | `Core.lean` | 21 | The budget framework |
 
-## `HeapLang` (92 files, 25941 lines)
+## `HeapLang` (92 files, 25960 lines)
 
 <!-- prose -->
 The language, its laws and step tactics; the case studies in `Lantana/HeapLang/Examples/`, read
@@ -372,13 +372,13 @@ studies.
 | `Ranks.lean` | 60 | HeapLang in the tower |
 | `Examples.lean` | 50 | The examples of HeapLang: the case studies of the paper, their clients and their libraries |
 
-### `Lantana/Budget/HeapLang/` (3 files, 483 lines)
+### `Lantana/Budget/HeapLang/` (3 files, 500 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
 | `Size.lean` | 56 | The size of HeapLang code |
-| `ProofMode.lean` | 393 | Proof-mode support for the gas of HeapLang code |
-| `Examples.lean` | 34 | The examples of HeapLang with units in place of measures |
+| `ProofMode.lean` | 406 | Proof-mode support for the gas of HeapLang code |
+| `Examples.lean` | 38 | The examples of HeapLang with units in place of measures |
 
 ### `Lantana/HeapLang/Examples/` (36 files, 9269 lines)
 
@@ -433,7 +433,7 @@ studies.
 |---|--:|---|
 | `HeapLang.lean` | 15 | The budget framework for HeapLang |
 
-### `Lantana/Budget/HeapLang/Examples/` (26 files, 6925 lines)
+### `Lantana/Budget/HeapLang/Examples/` (26 files, 6927 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
@@ -459,7 +459,7 @@ studies.
 | `Coin.lean` | 275 | A thread that waits for a fair coin, with units |
 | `FlagStableClient.lean` | 60 | A client of the stable flag, with units |
 | `HandoffFlagStableClient.lean` | 56 | A client of the handoff over the stable flag, with units |
-| `TaskQueueClient.lean` | 518 | A client of the task queue, with units |
+| `TaskQueueClient.lean` | 520 | A client of the task queue, with units |
 | `TicketLock2IfaceClient.lean` | 277 | The client of the ticket lock through the lock's specification, with units |
 | `TaskQueueFlagStableClient.lean` | 60 | A client of the task queue over the stable flag, with units |
 | `TicketLock2IfaceContended.lean` | 338 | A contended client of the ticket lock through the lock's specification, with units |
@@ -498,58 +498,58 @@ studies.
 | `Guarantee.lean` | 99 | The queue: guarantees and traces |
 | `Specs.lean` | 705 | The queue: specifications |
 
-## `ToyMach` (39 files, 9614 lines)
+## `ToyMach` (39 files, 9538 lines)
 
 <!-- prose -->
 The toy machine: its language and rules over the interface, then its verified system at one world
 in `Lantana/ToyMach/System/`, and the same with units (`docs/toymach.md`).
 <!-- end prose -->
 
-### `Lantana/ToyMach/` (20 files, 6073 lines)
+### `Lantana/ToyMach/` (20 files, 6143 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Lang.lean` | 219 | ToyMach: the language |
+| `Lang.lean` | 226 | ToyMach: the language |
 | `Prog.lean` | 106 | ToyMach: the order on programs |
 | `Step.lean` | 321 | ToyMach: the steps |
 | `Shape.lean` | 232 | ToyMach: the shape of the pool |
-| `Spec.lean` | 237 | ToyMach: the trace properties |
+| `Spec.lean` | 280 | ToyMach: the trace properties |
 | `Runs.lean` | 177 | ToyMach: facts of the runs |
-| `BytesLive.lean` | 104 | ToyMach: item 5 on traces |
+| `BytesLive.lean` | 101 | ToyMach: `bytesLive` on traces |
 | `Crash.lean` | 217 | ToyMach: crashed threads |
 | `Fairness.lean` | 388 | ToyMach: the declared fairness assumptions |
-| `Resources.lean` | 570 | ToyMach: the ghost state |
-| `Ledger.lean` | 878 | ToyMach: the ledger and the state interpretation |
+| `Resources.lean` | 653 | ToyMach: the ghost state |
+| `Ledger.lean` | 860 | ToyMach: the ledger and the state interpretation |
 | `Readings.lean` | 60 | ToyMach: the readings of the system's formulas |
-| `BaseLemmas.lean` | 949 | ToyMach: the weakest preconditions and the base lemmas |
-| `Ranks.lean` | 202 | ToyMach in the tower |
+| `BaseLemmas.lean` | 947 | ToyMach: the weakest preconditions and the base lemmas |
+| `Ranks.lean` | 184 | ToyMach in the tower |
 | `Safety.lean` | 36 | ToyMach: the safety half of the theorem |
-| `Init.lean` | 139 | ToyMach: the initial resources |
-| `Liveness.lean` | 123 | ToyMach: items 4 and 5 |
-| `RulesAt.lean` | 813 | ToyMach: the rules at exact counts and a bill |
+| `Init.lean` | 129 | ToyMach: the initial resources |
+| `Liveness.lean` | 117 | ToyMach: the two liveness properties |
+| `RulesAt.lean` | 807 | ToyMach: the rules at exact counts and a bill |
 | `Rules.lean` | 281 | ToyMach: the rules for single instructions |
 | `System.lean` | 21 | The verified system of ToyMach |
 
-### `Lantana/Budget/ToyMach/` (2 files, 200 lines)
+### `Lantana/Budget/ToyMach/` (2 files, 201 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Rules.lean` | 182 | ToyMach with units: the rules |
+| `Rules.lean` | 183 | ToyMach with units: the rules |
 | `System.lean` | 18 | The verified system of ToyMach with units |
 
-### `Lantana/ToyMach/System/` (9 files, 2522 lines)
+### `Lantana/ToyMach/System/` (9 files, 2444 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `World.lean` | 211 | ToyMach: the closed world and adequacy |
-| `EraRegistry.lean` | 522 | ToyMach: the crash registry of an era |
-| `Invariants.lean` | 431 | ToyMach: the invariants of the safety properties |
+| `World.lean` | 228 | ToyMach: the closed world and adequacy |
+| `EraRegistry.lean` | 517 | ToyMach: the crash registry of an era |
+| `Invariants.lean` | 381 | ToyMach: the invariants of the safety properties |
 | `EraCut.lean` | 141 | ToyMach: the power cut on the crash registry of an era |
-| `Wait.lean` | 219 | ToyMach: the secondary's wait for the flag |
-| `Device.lean` | 260 | ToyMach: the device with its standing promise |
+| `Wait.lean` | 156 | ToyMach: the secondary's wait for the flag |
+| `Device.lean` | 261 | ToyMach: the device with its standing promise |
 | `Harts.lean` | 502 | ToyMach: the two harts with their promises |
-| `Programs.lean` | 165 | ToyMach: the power thread and the start |
-| `Liveness.lean` | 71 | ToyMach: the toy's theorem |
+| `Programs.lean` | 180 | ToyMach: the power thread and the start |
+| `Liveness.lean` | 78 | ToyMach: the toy's theorem |
 
 ### `Lantana/` (1 file, 33 lines)
 
@@ -563,16 +563,16 @@ in `Lantana/ToyMach/System/`, and the same with units (`docs/toymach.md`).
 |---|--:|---|
 | `ToyMach.lean` | 14 | The budget framework for ToyMach |
 
-### `Lantana/Budget/ToyMach/System/` (6 files, 772 lines)
+### `Lantana/Budget/ToyMach/System/` (6 files, 703 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `EraRegistry.lean` | 142 | ToyMach with units: a thread's promise |
-| `Wait.lean` | 142 | ToyMach with units: the secondary's wait for the flag |
+| `EraRegistry.lean` | 100 | ToyMach with units: a thread's promise |
+| `Wait.lean` | 144 | ToyMach with units: the secondary's wait for the flag |
 | `Device.lean` | 126 | ToyMach with units: the device with its standing promise |
-| `Harts.lean` | 242 | ToyMach with units: the two harts with their promises |
-| `Programs.lean` | 55 | ToyMach with units: the power thread and the start |
-| `Liveness.lean` | 65 | ToyMach with units: the toy's theorem |
+| `Harts.lean` | 235 | ToyMach with units: the two harts with their promises |
+| `Programs.lean` | 40 | ToyMach with units: the power thread and the start |
+| `Liveness.lean` | 58 | ToyMach with units: the toy's theorem |
 
 ## `Budget` (1 file, 20 lines)
 
@@ -652,7 +652,7 @@ Developments at one world beside the case studies: each foundation alone and the
 |---|--:|---|
 | `Examples.lean` | 18 | Examples of the two foundations and of small languages |
 
-## `LantanaTest` (69 files, 11319 lines)
+## `LantanaTest` (69 files, 11322 lines)
 
 <!-- prose -->
 The tests, whose directories follow those of the library.
@@ -693,12 +693,12 @@ The tests, whose directories follow those of the library.
 | `Obligations.lean` | 90 | Tests of the pure obligation model |
 | `Ranks.lean` | 70 | Tests of the ranks of a world |
 
-### `LantanaTest/ToyMach/` (14 files, 2289 lines)
+### `LantanaTest/ToyMach/` (14 files, 2292 lines)
 
 | File | Lines | Contents |
 |---|--:|---|
-| `Runs.lean` | 142 | Tests of the facts of the toy machine's runs and of item 5 on traces |
-| `World.lean` | 105 | Tests of the toy's trace properties and closed world |
+| `Runs.lean` | 143 | Tests of the facts of the toy machine's runs and of item 5 on traces |
+| `World.lean` | 106 | Tests of the toy's trace properties and closed world |
 | `Lang.lean` | 244 | Tests of the toy machine's language |
 | `Rules.lean` | 285 | Tests of the toy machine's rules for single instructions |
 | `Out.lean` | 106 | Tests of the bytes an era has emitted |
@@ -710,7 +710,7 @@ The tests, whose directories follow those of the library.
 | `Harts.lean` | 76 | Tests of the two harts with their promises |
 | `Liveness.lean` | 103 | Tests of the liveness items and the toy's theorem |
 | `Safety.lean` | 35 | Tests of the safety half of the toy's theorem |
-| `Budget.lean` | 363 | Tests of ToyMach with units of the budget framework |
+| `Budget.lean` | 364 | Tests of ToyMach with units of the budget framework |
 
 ### `LantanaTest/Trace/CrashRegistry/` (3 files, 590 lines)
 

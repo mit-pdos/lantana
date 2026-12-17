@@ -46,7 +46,7 @@ abbrev ToyGpreS (GF : WorldSig.{u}) := ToyGpreS_gen GF.G
 /-- The toy's ghost state, at a world. -/
 abbrev ToyGS (GF : WorldSig.{u}) := ToyGS_gen GF.G
 
-section Mirrors
+section Ghost
 
 variable {GF : WorldSig} [ToyGS GF]
 
@@ -128,12 +128,6 @@ instance stateMirrors_hasRank (σ : State) (es : List Event) :
   unfold stateMirrors
   infer_instance
 
-end Mirrors
-
-section Bills
-
-variable {GF : WorldSig} [ToyGS GF]
-
 instance billIs_hasRank (j : ThreadId) (B : OblIds) :
     HasRank (billIs j B : IProp GF) Rank.zero := by
   unfold billIs
@@ -143,12 +137,6 @@ instance billsAuth_hasRank (M : ThreadMap BillRecord) :
     HasRank (billsAuth M : IProp GF) Rank.zero := by
   unfold billsAuth
   infer_instance
-
-end Bills
-
-section Halted
-
-variable {GF : WorldSig} [ToyGS GF]
 
 instance hartHalted_hasRank (j : ThreadId) (g : Nat) (h : HartId) :
     HasRank (hartHalted j g h : IProp GF) Rank.zero := by
@@ -160,14 +148,14 @@ instance haltedMirror_hasRank (tp : ThreadPool Expr) :
   unfold haltedMirror haltedAuth
   infer_instance
 
-end Halted
+end Ghost
 
 section HartFair
 
 variable {GF : WorldSig} [ModelGS Idx GF]
 
-instance hartWit_hasRank (j : ThreadId) (e : Nat) (B : OblIds) :
-    HasRank (hartWit j e B : IProp GF) Rank.zero := by
+instance hartWit_hasRank (j : ThreadId) (n : Nat) (B : OblIds) :
+    HasRank (hartWit j n B : IProp GF) Rank.zero := by
   unfold hartWit
   infer_instance
 
@@ -178,19 +166,13 @@ instance hartFair_hasRank (j : ThreadId) (B : OblIds) :
 
 end HartFair
 
-section LedgerEntry
+section Ledger
 
 variable {GF : WorldSig} [ModelGS Idx GF] [ToyGS GF]
 
 instance ledgerEntry_hasRank (j : ThreadId) (e : Expr) (B : OblIds) :
     HasRank (ledgerEntry j e B : IProp GF) Rank.zero := by
   cases e <;> (unfold ledgerEntry; infer_instance)
-
-end LedgerEntry
-
-section Ledger
-
-variable {GF : WorldSig} [ModelGS Idx GF] [ToyGS GF]
 
 instance ledger_hasRank (tp : ThreadPool Expr) :
     HasRank (ledger tp : IProp GF) Rank.zero := by

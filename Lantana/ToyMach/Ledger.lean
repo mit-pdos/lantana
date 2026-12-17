@@ -26,9 +26,9 @@ open Iris.ProgramLogic.PrimStep (primStep)
 
 /-! ## The records of the bills -/
 
-section Bills
+section Records
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [ToyGS_gen GS]
 
 /-- Half of the record of thread `j`'s bill: its obligations are `B`.  The ledger holds one half
@@ -96,14 +96,7 @@ private theorem billIs_three (j : ThreadId) (B₁ B₂ : OblIds) :
   ihave %h := ghost_map_elem_ne (ToyGS_gen.billsName GS) j j _ _ _ $$ H H₃
   exact absurd rfl h
 
-end Bills
-
 /-! ## The records of the halted harts -/
-
-section Halted
-
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [ToyGS_gen GS]
 
 /-- The records of the halted harts, authoritative: triples of a thread id, a generation and a
 hart id. -/
@@ -185,12 +178,9 @@ theorem haltedMirror_lookup {tp : ThreadPool Expr} {j : ThreadId} {g : Nat} {h :
   ipureintro
   exact hl j g h (List.mem_of_getElem? hn)
 
-end Halted
+end Records
 
 /-! ## The ledger and the state interpretation -/
-
-/-- The namespace of the toy. -/
-def toyN : Namespace := nroot.@"toy"
 
 /-! ### The fairness part of a hart's entry
 
@@ -198,7 +188,7 @@ See `docs/toymach.md`, §6. -/
 
 section HartFair
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [ModelGS_gen Idx GS]
 
 /-- The assumptions whose counts a thread's weakest precondition holds: those the thread owns,
@@ -218,22 +208,22 @@ open Iris.Std in
 def Covers (P : OblMap (Layer × Measure)) (B : OblIds) : Prop :=
   ∀ k ∈ B, ∃ ℓ, PartialMap.get? P k = some (ℓ, 1)
 
-/-- A fairness witness of `progress j` at the count `e`, with a package that releases one unit of
+/-- A fairness witness of `progress j` at the count `n`, with a package that releases one unit of
 each obligation of `B` per credit. -/
-def hartWit (j : ThreadId) (e : Nat) (B : OblIds) : PROP :=
+def hartWit (j : ThreadId) (n : Nat) (B : OblIds) : PROP :=
   iprop(∃ (kw : FairWitId) (α : Fuel) (P : OblMap (Layer × Measure)),
-    Fair.wit kw (.progress j) e ∗ Fair.fuels kw α P ∗ ⌜Covers P B⌝)
+    Fair.wit kw (.progress j) n ∗ Fair.fuels kw α P ∗ ⌜Covers P B⌝)
 
-/-- The fairness part of hart `j`'s entry at the bill `B`: the count `e` of `progress j`, a reserve
-of one unit of each obligation of `B`, and a witness of `progress j` at `e` with its package, or
+/-- The fairness part of hart `j`'s entry at the bill `B`: the count `n` of `progress j`, a reserve
+of one unit of each obligation of `B`, and a witness of `progress j` at `n` with its package, or
 the fuel of the next package. -/
 def hartFair (j : ThreadId) (B : OblIds) : PROP :=
-  iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗
-    (hartWit j e B ∨ Obl.fuels B (1 * ▽)))
+  iprop(∃ n : Nat, Fair.count (.progress j) n ∗ Obl.fuels B 1 ∗
+    (hartWit j n B ∨ Obl.fuels B (1 * ▽)))
 
 /-- The fairness part with a witness at the count, as it is in front of a step. -/
 def hartFresh (j : ThreadId) (B : OblIds) : PROP :=
-  iprop(∃ e : Nat, Fair.count (.progress j) e ∗ Obl.fuels B 1 ∗ hartWit j e B)
+  iprop(∃ n : Nat, Fair.count (.progress j) n ∗ Obl.fuels B 1 ∗ hartWit j n B)
 
 
 
@@ -357,7 +347,7 @@ theorem hartFair_refresh [DecGS PROP K] (n : Nat) (j : ThreadId) (B : OblIds) :
 
 /-- A hart's step down its program frees a unit that pays the step and the fuel of the next
 package. -/
-theorem hartRank_below (B : OblIds) {m m' : Prog} (hb : Prog.Below m' m) :
+theorem fuels_hartUnit_mul_of_below (B : OblIds) {m m' : Prog} (hb : Prog.Below m' m) :
     Obl.fuels (PROP := PROP) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
       |==> (Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽)) := by
@@ -388,7 +378,7 @@ theorem rep_large_le_rep_hartUnit_mul_large (ℓ : Layer) :
 
 /-- `hartLarge` pays a hart's step to any program: the rank of the new program, a unit that pays
 the step, and the fuel of the next package. -/
-theorem hartRank_large (B : OblIds) (m' : Prog) :
+theorem fuels_hartUnit_mul_of_hartLarge (B : OblIds) (m' : Prog) :
     Obl.fuels (PROP := PROP) B hartLarge ⊢
       |==> (Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽)) := by
@@ -415,15 +405,15 @@ theorem hartRank_large (B : OblIds) (m' : Prog) :
 
 /-- Down its program the rank pays a hart's step; otherwise `hartLarge` of each obligation of the
 bill does. -/
-theorem hartRank_step {B : OblIds} {m m' : Prog} :
+theorem fuels_hartUnit_mul_step {B : OblIds} {m m' : Prog} :
     Obl.fuels (PROP := PROP) B (hartUnit * ⟪Prog.wellFounded_below, m⟫) ⊢
       (⌜Prog.Below m' m⌝ ∨ Obl.fuels B hartLarge) ==∗
       Obl.fuels B (hartUnit * ⟪Prog.wellFounded_below, m'⟫) ∗ Obl.fuels B 1 ∗
         Obl.fuels B (1 * ▽) := by
   iintro HF Hp
   icases Hp with (%hb | Hl)
-  · iapply hartRank_below B hb $$ HF
-  · iapply hartRank_large B m' $$ Hl
+  · iapply fuels_hartUnit_mul_of_below B hb $$ HF
+  · iapply fuels_hartUnit_mul_of_hartLarge B m' $$ Hl
 
 /-- A new obligation's `hartUnit` gives a unit to the reserve and the fuel of the package. -/
 theorem hartFair_insert (j : ThreadId) (B : OblIds) (k : OblId) (ℓ : Layer) :
@@ -465,11 +455,11 @@ theorem hartFair_erase (j : ThreadId) (B : OblIds) (k : OblId) :
   · iright
     iapply Obl.fuels_erase $$ Hf
 
-theorem hartFair_empty (j : ThreadId) (e : Nat) :
-    Fair.count (PROP := PROP) (.progress j) e ⊢ hartFair j ∅ := by
+theorem hartFair_empty (j : ThreadId) (n : Nat) :
+    Fair.count (PROP := PROP) (.progress j) n ⊢ hartFair j ∅ := by
   unfold hartFair
   iintro Hc
-  iexists e
+  iexists n
   iframe Hc
   isplitr
   · iapply Obl.fuels_empty
@@ -478,30 +468,30 @@ theorem hartFair_empty (j : ThreadId) (e : Nat) :
 
 /-- The count of `progress i` comes from the hart's entry, the other counts from its weakest
 precondition. -/
-theorem countsOn_merge_hart (i : ThreadId) (c : Idx → Nat) (e : Nat) :
-    Fair.count (PROP := PROP) (.progress i) e ∗ Fair.countsOn (ThOwns i) c ⊢
+theorem countsOn_merge_hart (i : ThreadId) (c : Idx → Nat) (n : Nat) :
+    Fair.count (PROP := PROP) (.progress i) n ∗ Fair.countsOn (ThOwns i) c ⊢
       Fair.countsOn (fun f : Idx => f.owner = i)
-        (fun f => if f = .progress i then e else c f) :=
+        (fun f => if f = .progress i then n else c f) :=
   Fair.countsOn_insert (S := fun f : Idx => f.owner = i) rfl (by simp)
     (fun g hg => by simp [hg])
 
-theorem countsOn_split_hart (i : ThreadId) (c d : Idx → Nat) (e : Nat) :
+theorem countsOn_split_hart (i : ThreadId) (c d : Idx → Nat) (n : Nat) :
     Fair.countsOn (PROP := PROP) (fun f : Idx => f.owner = i)
-        (fun f => (if f = .progress i then e else c f) + d f) ⊢
-      Fair.count (.progress i) (e + d (.progress i)) ∗
+        (fun f => (if f = .progress i then n else c f) + d f) ⊢
+      Fair.count (.progress i) (n + d (.progress i)) ∗
         Fair.countsOn (ThOwns i) (fun f => c f + d f) := by
   refine (Fair.countsOn_take (S := fun f : Idx => f.owner = i) (f := .progress i) rfl).1.trans
     (sep_mono (BiEntails.of_eq (by simp)).1 (Fair.countsOn_congr (fun _ => Iff.rfl) ?_).1)
   intro g hg
   simp [hg.2]
 
-theorem count_grants_zero {i : ThreadId} {e : Nat} {d : Idx → Nat} (h : d (.progress i) = 0) :
-    Fair.count (PROP := PROP) (.progress i) (e + d (.progress i)) ⊢
-      Fair.count (.progress i) e := by
+theorem count_grants_zero {i : ThreadId} {n : Nat} {d : Idx → Nat} (h : d (.progress i) = 0) :
+    Fair.count (PROP := PROP) (.progress i) (n + d (.progress i)) ⊢
+      Fair.count (.progress i) n := by
   rw [h, Nat.add_zero]
 
 theorem hartFair_count (j : ThreadId) (B : OblIds) :
-    hartFair (PROP := PROP) j B ⊢ ∃ e, Fair.count (.progress j) e := by
+    hartFair (PROP := PROP) j B ⊢ ∃ n, Fair.count (.progress j) n := by
   unfold hartFair
   iintro ⟨%e, Hc, -, -⟩
   iexists e
@@ -509,9 +499,9 @@ theorem hartFair_count (j : ThreadId) (B : OblIds) :
 
 end HartFair
 
-section LedgerEntry
+section Ledger
 
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
+variable {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
   [ModelGS_gen Idx GS] [ToyGS_gen GS]
 
 /-- The entry of thread `j`, running `e`, in the ledger, at the bill `B`: the bill, fuel of each
@@ -643,12 +633,7 @@ theorem ledgerEntry_dev_step {j : ThreadId} {g : Nat} {d d' : DevProg} {B : OblI
     iintro HB
     iframe HB HF'
 
-end LedgerEntry
-
-section Ledger
-
-variable {Lv : Type _} {PROP : Type _} {GS : GSig} {Nm K : Type _} [LogicG PROP GS Nm K]
-  [ModelGS_gen Idx GS] [ToyGS_gen GS]
+/-! ### The ledger -/
 
 /-- The assumptions whose counts the weakest precondition of thread `j`, running `e`, holds:
 `ThOwns j` for a hart, whose entry holds the count of `progress j`, and all those `j` owns
@@ -666,9 +651,6 @@ def ledger (tp : ThreadPool Expr) : PROP :=
       ⌜∀ j, tp.length ≤ j → PartialMap.get? M j = none⌝) ∗
     ([∗list] j ↦ e ∈ tp, ∃ B, billIs j B ∗ ledgerEntry j e B) ∗
     Fair.countsOn (fun f : Idx => tp.length ≤ f.owner) fun _ => 0)
-
-
-/-! ### The ledger -/
 
 open Iris.Std in
 theorem ledger_lookup {tp : ThreadPool Expr} {j : ThreadId} {B : OblIds} :

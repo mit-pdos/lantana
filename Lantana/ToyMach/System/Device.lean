@@ -41,13 +41,12 @@ theorem eventsN_subset_diff_sendN_regN (g : Nat) :
   · exact (LawfulSet.mem_diff.mp (eraRegN_subset_diff_eventsN g p
       (nclose_subseteq (eraRegN.@g) "reg" p h'))).2 hp
 
+/-! ## A round -/
+
 section Round
 
-variable [TemporalInterp Expr State Event GF]
-
-variable {γs : EraNames} {g : Nat} {i : ThreadId} {c : Idx → Nat} {B : OblIds}
-
-/-! ## The loop -/
+variable [TemporalInterp Expr State Event GF] {γs : EraNames} {g : Nat} {i : ThreadId}
+  {c : Idx → Nat} {B : OblIds}
 
 /-- The reserve of the device's promise for one round: a large unit, which pays the first
 attempt of the loop head and then the pop, and the fuel of the witness's package, a large unit
@@ -83,7 +82,7 @@ theorem dev_top_wit {kw : FairWitId} {e : Nat} {k : OblId} (α : Fuel) :
     · iintro Hcr
       imod Hclose
       imod Fair.fuels_decr kw α _ $$ Hfu Hcr with ⟨%α₀, %hlt, Hfu, HP⟩
-      ihave Hf := fuels_singleton_of_package k 0 ℵ rfl $$ HP
+      ihave Hf := Obl.fuels_singleton_of_package k 0 ℵ $$ HP
       imodintro
       iapply IH α₀ hlt c he $$ Hd Hw Hfu Hf
 
@@ -104,6 +103,8 @@ theorem dev_round (k : OblId) :
   iapply Obl.fuels_singleton $$ Hf₁
 
 end Round
+
+/-! ## The loop -/
 
 /-- The device's loop, for any round that takes it from the fuel of its promise to its pop arm
 with a large unit: at the pop it discharges its promise and makes the next one; by coinduction
@@ -206,7 +207,7 @@ theorem dev_loop_of_round (g : Nat) (γs : EraNames) (γ : GName) (γr : CrashRe
       imodintro
       iframe Ho Hk Hq Hd
   imod Hdis with ⟨Ho, Hk, Hq, #Hd⟩
-  imod bill_erase_discharged $$ Hbill Hd with Hbill
+  imod billIs_erase_discharged $$ Hbill Hd with Hbill
   rw [OblIds.erase_singleton]
   imod eraPromise_create (.devPops (bsx ++ q.take 1).length) μ $$ Ho Hk Hbill
     with ⟨%k₂, %hk₂, Ho, Hp₂, Hbill⟩

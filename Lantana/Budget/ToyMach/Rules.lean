@@ -9,10 +9,10 @@ public import Lantana.ToyMach.RulesAt
 
 /-! # ToyMach with units: the rules
 
-`instr` is the cost of one instruction of a hart, which a unit of any depth pays; a paid
-instruction gives a hart's large unit. `rank` ranks a label by its place in its block, and a
-boundary takes one instruction from the gas of the block (by the tactic `gas_jump`) or one that is
-paid. The device's rules take a paid `.large`, and an obligation can be made with a cost paid at
+`instructionCost` is the cost of one instruction of a hart, which a unit of any depth pays; a paid
+instruction gives a hart's large unit. `boundaries` ranks a label by its place in its block, and
+a boundary takes one instruction from the gas of the block (by the tactic `gas_jump`) or one that
+is paid. The device's rules take a paid `.large`, and an obligation can be made with a cost paid at
 its own layer. See `docs/budget.md`, §10. -/
 
 @[expose] public noncomputable section
@@ -33,29 +33,28 @@ variable {γs : EraNames} {g : Nat} {h : HartId} {i : ThreadId} {c : Idx → Nat
 
 /-- The cost of one instruction of a hart: what its boundary takes for each obligation of the
 bill. -/
-def instr : Budget.Cost := .seq (.loop (.wait (.steps 1))) (.wait (.steps 1))
+def instructionCost : Budget.Cost := .seq (.loop (.wait (.steps 1))) (.wait (.steps 1))
 
 /-- An instruction calls nothing, so a unit of any depth pays it. -/
-theorem instr_below (d : Depth) : instr.Below d := ⟨trivial, trivial⟩
+theorem instructionCost_below (d : Depth) : instructionCost.Below d := ⟨trivial, trivial⟩
 
-theorem hartLarge_le_instr : hartLarge ≤ instr.measure := fun ℓ => by
+theorem hartLarge_le_instructionCost : hartLarge ≤ instructionCost.measure := fun ℓ => by
   change Measure.rep ℓ ((1 + 1 * ▽) * ℵ + (1 + 1 * ▽)) ≤
-    Measure.rep ℓ ((((1 : Nat) : Measure) * ▽ + ((1 : Nat) : Measure)) * ℵ +
-      (((1 : Nat) : Measure) * ▽ + ((1 : Nat) : Measure)))
-  simp only [Measure.rep_add, Measure.rep_mul, Measure.rep_ofNat, Measure.rep_nat]
+    Measure.rep ℓ ((1 * ▽ + 1) * ℵ + (1 * ▽ + 1))
+  simp only [Measure.rep_add, Measure.rep_mul, Measure.rep_ofNat]
   rw [Ordinal.nadd_comm (1 : Fuel)]
-  exact Ordinal.le_rfl
 
 omit [DecGS PROP K] [TemporalGS_gen Expr State Event Lv GS] [ToyGS_gen GS]
   [TemporalInterp_gen Expr State Event PROP] in
-theorem paid_instr : Budget.paid (PROP := PROP) B L instr ⊢ |==> Obl.fuels B hartLarge :=
-  (Budget.fund_mono hartLarge_le_instr).trans (BIUpdate.mono (Budget.fund_fuels _))
+theorem paid_instructionCost :
+    Budget.paid (PROP := PROP) B L instructionCost ⊢ |==> Obl.fuels B hartLarge :=
+  (Budget.fund_mono hartLarge_le_instructionCost).trans (BIUpdate.mono (Budget.fund_fuels _))
 
 /-! ## The rank of a label -/
 
-/-- The rank of a label: the boundaries from its code to the end of its block.  A jump inside a
-block lowers the rank, and the jump back of a loop raises it. -/
-def rank : Label → Nat
+/-- The boundaries from a label's code to the end of its block: the rank of the gas at the label.
+A jump inside a block lowers it, and the jump back of a loop raises it. -/
+def boundaries : Label → Nat
   | .send1 => 3
   | .send2 => 2
   | .storeFlag => 1
@@ -65,7 +64,8 @@ def rank : Label → Nat
   | .spinLoad => 2
   | .spinExit => 1
 
-/-- `rank_lt` proves that the rank of a label is below `ℵ` or below the rank of another label. -/
+/-- `rank_lt` proves that the rank of a gas, a number such as `boundaries l`, is below `ℵ` or below
+another number. -/
 macro "rank_lt" : tactic =>
   `(tactic| first
     | exact Measure.natCast_lt_large _
@@ -78,23 +78,23 @@ macro "rank_lt" : tactic =>
 /-- A boundary, paid: `jump l` takes one paid instruction, and the hart continues with the code at
 `l`. -/
 theorem wpHartAt_jump_paid {l : Label} :
-    Budget.paid B L instr ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
+    Budget.paid B L instructionCost ⊢@{PROP} wpHartAt γs g h i c B (code l) gh gh -∗
       wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HP K
   iapply wpThreadAt_fupd
-  imod paid_instr $$ HP with Hf
+  imod paid_instructionCost $$ HP with Hf
   imodintro
   iapply wpHartAt_jump $$ Hf K
 
 /-- A boundary, from the gas of a block: `jump l` takes one instruction from the gas, which stays
 the gas of the code at `l`. -/
-theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (rank l : Measure) < μ) :
+theorem wpHartAt_jump_gas {l : Label} {μ : Measure} (hl : (boundaries l : Measure) < μ) :
     Budget.gas B L d μ ⊢@{PROP}
-      (Budget.gas B L d (rank l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
+      (Budget.gas B L d (boundaries l) -∗ wpHartAt γs g h i c B (code l) gh gh) -∗
       wpHartAt γs g h i c B (.jump l) rh gh := by
   iintro HG K
   iapply wpThreadAt_fupd
-  imod Budget.gas_pay hl instr (instr_below d) $$ HG with ⟨HG, HP⟩
+  imod Budget.gas_pay hl instructionCost (instructionCost_below d) $$ HG with ⟨HG, HP⟩
   imodintro
   iapply wpHartAt_jump_paid $$ HP
   iapply K $$ HG
@@ -110,16 +110,16 @@ macro "gas_jump " colGt h:ident : tactic =>
 
 /-! ## The device -/
 
-/-- The device's loop head with a fairness witness of `arm i`, allocated at its count `e`, with a
+/-- The device's loop head with a fairness witness of `arm i`, allocated at its count `n`, with a
 paid `.large`: the device takes its pop arm, with one more grant of `arm i`; or it stays at its loop
 head, and the witness gets a credit. -/
-theorem wpDevAt_top_wit_acc {e : Nat} {kw : FairWitId} (he : c (.arm i) = e) :
-    Fair.wit kw (.arm i) e ⊢@{PROP} Budget.paid B L .large -∗
+theorem wpDevAt_top_wit_acc {n : Nat} {kw : FairWitId} (hc : c (.arm i) = n) :
+    Fair.wit kw (.arm i) n ⊢@{PROP} Budget.paid B L .large -∗
       (|={⊤,∅}=> ((|={∅,⊤}=> wpDevAt γs g i (addGrant (.arm i) c) B .pop gh gh) ∧
         (Fair.cred kw 1 ={∅,⊤}=∗ wpDevAt γs g i c B .top gh gh))) -∗
       wpDevAt γs g i c B .top rh gh := by
   iintro #Hw HP H
-  iapply ToyMach.wpDevAt_top_wit_acc he $$ Hw [HP]
+  iapply ToyMach.wpDevAt_top_wit_acc hc $$ Hw [HP]
   · iapply Budget.paid_large $$ HP
   imod H with H
   imodintro
@@ -161,13 +161,14 @@ theorem wpDevAt_pop_acc_mupd :
 
 /-- An obligation made under thread `j`, at the layer `ℓ`, joins `j`'s bill: it carries a seed, for
 the one who gets it, and the cost `κ` paid at its own layer, for the one who makes it. -/
-theorem bill_obl_new_paid {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer)
+theorem billIs_insert_new {j : ThreadId} {K : OblIds} {E : CoPset} (ℓ : Layer)
     (κ : Budget.Cost) :
     billIs j B ⊢@{PROP} thKids j K -∗ |={E}=>m ∃ k, ⌜k ∉ K⌝ ∗ billIs j (B.insert k) ∗
       thKids j (K.insert k) ∗ oblKids k ∅ ∗ Obl.assigned k 1 ∗ Wit.layer k ℓ ∗
       Budget.seed {k} ℓ ∗ Budget.paid {k} ℓ κ := by
   iintro Hb Hk
-  imod bill_obl_new (E := E) ℓ (κ.measure + 1) $$ Hb Hk with ⟨%k, %hk, Hb, Hk, Hkk, Ha, Hw, Hf⟩
+  imod ToyMach.billIs_insert_new (E := E) ℓ (κ.measure + 1) $$ Hb Hk
+    with ⟨%k, %hk, Hb, Hk, Hkk, Ha, Hw, Hf⟩
   icases (Obl.fuel_add k ℓ _ _).mp $$ Hf with ⟨Hκ, H1⟩
   imodintro
   iexists k

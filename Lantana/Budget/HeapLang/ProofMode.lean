@@ -104,11 +104,15 @@ meta def closeCode (code : Expr) : MetaM Expr := do
       code := code.replaceFVarId x (mkApp (mkConst ``Exp.val) unitVal)
   return code
 
-/-- A gas `Budget.gas A L d μ` of the context: its name, layer, depth and size. -/
+/-- A gas `Budget.gas A L d μ` of the context. -/
 structure GasPart where
+  /-- The name of the hypothesis. -/
   name : Name
+  /-- The layer `L`. -/
   layer : Expr
+  /-- The depth `d`. -/
   depth : Expr
+  /-- The size `μ`, which bounds the size of the code. -/
   bound : Expr
 
 /-- How gases of the context pay a bill: one gas for the whole of it, the gases of the two parts
@@ -130,9 +134,13 @@ meta def GasCover.parts : GasCover → Array GasPart
 /-- What a step takes from the context: the token, the bill and the gases that pay it, with the
 context `C` of the token. -/
 structure GasHyps where
+  /-- The name of the token `threadExpr i C e`. -/
   token : Name
+  /-- The name of the bill `thCarriers i G`. -/
   bill : Name
+  /-- The gases that pay the bill. -/
   cover : GasCover
+  /-- The context `C` of the token. -/
   ctx : Expr
 
 /-- The thread ids `i` and `j` are equal by definition: a rule may state the thread of a fair
@@ -231,10 +239,15 @@ meta def gasHypsOfGoal (tac : String) : TacticM (GasHyps × Expr) := withMainCon
 from the gas `p`, which stays the gas of the size `μ'` with `hlt : μ' < μ`, and the four rules
 join what the parts gave. -/
 structure CoverRules where
+  /-- The tactic that takes from one gas. -/
   take : GasPart → Term → Term → Term → Ident → TacticM (TSyntax `tactic)
+  /-- The rule that joins what the two parts of an insertion gave. -/
   insert : Term
+  /-- The rule that joins what the two parts of a union gave. -/
   union : Term
+  /-- The rule, at the obligation `k`, from what `S` gave to what `S.erase k` needs. -/
   erase : Term → TacticM Term
+  /-- The rule, at the obligations `K`, from what `S` gave to what `S \ K` needs. -/
   diff : Term → TacticM Term
 
 /-- Takes from each gas of the cover `c` and joins what they gave as the hypothesis `out`.  The

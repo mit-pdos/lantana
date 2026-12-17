@@ -20,7 +20,8 @@ namespace Lantana
 open Ordinals
 open scoped Lantana.Measure Ordinals.Ordinal
 
-/-- The depth of a function. -/
+/-- The depth of a function, a measure above the depths of the functions it calls.  The name marks
+the role: a depth is not fuel, and a spec asks for its unit, `Depth.unit`. -/
 abbrev Depth := Measure
 
 namespace Depth
