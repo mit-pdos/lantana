@@ -5,8 +5,9 @@ import Iris.ProofMode.Classes
 
 A minimal class of complete lattices (there is no Mathlib here): a partial order with the meet
 `sInf` and the join `sSup` of every set `L → Prop`. The instances are `Prop`, functions ordered
-pointwise (sets, families of propositions) and every separation logic ordered by entailment.
-Knaster–Tarski in two forms: the fixed points unfold (`lfp_unfold`, `gfp_unfold`), and a fixed
+pointwise (sets, families of propositions) and every separation logic ordered by entailment. A
+family has an image along a map of its index, the least family above it at the indices the map
+reaches (`image_le_iff`). Knaster–Tarski in two forms: the fixed points unfold (`lfp_unfold`, `gfp_unfold`), and a fixed
 point lies in every set closed under the meets, or joins, that the operator preserves
 (`gfp_mem_of_sInf_closed`, `lfp_mem_of_sSup_closed`). -/
 
@@ -152,6 +153,23 @@ theorem sInf_comp {A A' L : Type _} [CompleteLattice L] (ι : A' → A) (s : (A 
     exact sInf_le hf (ι a)
   · rintro _ ⟨f, hf, rfl⟩
     exact sInf_le (s := fun g => ∃ f, s f ∧ (fun a => f (ι a)) = g) ⟨f, hf, rfl⟩ a
+
+section Image
+variable {A A' L : Type _} [CompleteLattice L]
+
+/-- The image of the family `P` along the map `ι` of its index: the least family `Q` with
+`P a' ≤ Q (ι a')` for every `a'` (`image_le_iff`). -/
+def image (ι : A' → A) (P : A' → L) : A → L := fun a => sSup fun x => ∃ a', ι a' = a ∧ P a' = x
+
+variable {ι : A' → A} {P : A' → L}
+
+theorem le_image (a' : A') : P a' ≤ image ι P (ι a') := le_sSup ⟨a', rfl, rfl⟩
+
+theorem image_le_iff {Q : A → L} : image ι P ≤ Q ↔ ∀ a', P a' ≤ Q (ι a') :=
+  ⟨fun h a' => le_trans (le_image a') (h (ι a')),
+    fun h _ => sSup_le fun _ ⟨a', ha, hx⟩ => ha ▸ hx ▸ h a'⟩
+
+end Image
 
 /-- A separation logic, ordered by entailment. Meets and joins are the quantifiers `sForall` and
 `sExists`; antisymmetry is `BI.equiv_iff` (the OFE equality of Iris-Lean is Leibniz). -/
