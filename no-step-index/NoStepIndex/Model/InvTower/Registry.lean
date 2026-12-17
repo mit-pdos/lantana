@@ -47,7 +47,8 @@ end Below
 /-! ## The families of the registry -/
 
 section Families
-variable {I : Type u} [Rank I] {B : Type v} {GF U : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF U : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)]
 
 /-- The enabled tokens of the names in `E`, at the rank `r`. -/
 def enAt (E : NSet (IName I)) (r : I) : RegF (LabelAt B GF U r) := Cells.en fun i => E (r, i)
@@ -60,7 +61,7 @@ variable {E₁ E₂ S S' A A' : NSet (IName I)} {r : I} {i : Name}
 
 theorem enAt_union (h : NSet.Disjoint E₁ E₂) :
     (enAt (NSet.union E₁ E₂) : (r : I) → RegF (LabelAt B GF U r)) =
-      fun r => enAt E₁ r • enAt E₂ r :=
+      fun r => (enAt E₁ r : RegF (LabelAt B GF U r)) • enAt E₂ r :=
   funext fun _ => Cells.en_union fun _ => h _
 
 theorem disjoint_of_valid_enAt
@@ -73,12 +74,13 @@ theorem pendAt_congr (h : ∀ k, S k → (A k ↔ A' k)) :
 
 theorem pendAt_union (h : NSet.Disjoint S S') :
     (pendAt (NSet.union S S') A : (r : I) → RegF (LabelAt B GF U r)) =
-      fun r => pendAt S A r • pendAt S' A r :=
+      fun r => (pendAt S A r : RegF (LabelAt B GF U r)) • pendAt S' A r :=
   funext fun _ => Cells.pend_union fun _ => h _
 
 theorem pendAt_eq_op_single (hS : S (r, i)) (hA : ¬ A (r, i)) :
     (pendAt S A r : RegF (LabelAt B GF U r)) =
-      pendAt S (NSet.union A (NSet.single (r, i))) r • Cells.single i Cell.fresh := by
+      (pendAt S (NSet.union A (NSet.single (r, i))) r : RegF (LabelAt B GF U r)) •
+        Cells.single i Cell.fresh := by
   unfold pendAt
   rw [Cells.pend_eq_op_single (S := fun j => S (r, j)) (A := fun j => A (r, j)) hS hA]
   congr 1

@@ -4,7 +4,7 @@ import NoStepIndex.Model.Ghost.Saved
 
 /-! # Native leaves: the formulas as labels, and their readings
 
-The labels of a formula world are its formulas (`Form`), and the native label of a raw predicate
+The labels of a formula world are its formulas (`Form`), and the native label of a carrier predicate
 is its native leaf, so the label of `invP` is the native leaf of the representative and the label
 of the handle of a code is its formula, by definition. A level reads a native leaf of every rank
 as its lift, at every knowledge (`Level.interp_native`): at its own rank, at a rank below a ground

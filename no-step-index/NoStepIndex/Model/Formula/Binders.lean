@@ -38,9 +38,8 @@ inductive Ty (Ops : TyOps.{d}) : Type (d + 1) where
   | data (α : Type d)
   /-- The types of data themselves. -/
   | types
-  /-- The carrier: a proposition of the rank, stored natively. It ranges over the raw elements of
-  the carrier, of which several may lift to one proposition, so a library that means "for every
-  proposition that fits" asks that what it does with the element be extensional. -/
+  /-- The carrier has one element per proposition fitting at this rank. The inverse laws
+  `lift_repr` and `repr_lift` let the body of a binder use the carrier element directly. -/
   | carrier
   /-- The functions between the elements of two type codes. -/
   | arr (a b : Ty Ops)

@@ -70,8 +70,9 @@ World I B GF  =  B × ((r : I) → GF (Carrier B GF r))
   and the ordinals are instances.
 - `B` is the *base*: first-order state such as the heap. It contains no proposition.
 - `GF` is any constructor of ghost state (invariants, saved propositions, a product of several).
-  At each rank `r` it is applied to `Carrier B GF r`, the predicates on the world below `r`.
-  `GF` needs no law: it is only applied, and no equation is solved.
+  At each rank `r` it is applied to `Carrier B GF r`, the upward-closed predicates on valid
+  resources below `r`. The construction uses the resource algebras of `B` and each `GF X`.
+  It needs no functor law for `GF`.
 
 **There is one type of propositions**, `IProp I B GF`: the predicates on the whole world. A
 proposition does not carry a rank in its type, so the connectives and the proof mode of
@@ -90,6 +91,18 @@ that fit at `r` are exactly what ghost state of rank `r` can hold (`fits_iff_exi
 itself, with no later. Fitting is closed under the connectives, the basic update and the big
 separating conjunctions (`Fits.sep`, `Fits.wand`, `Fits.forall`, `Fits.bupd`, …), and it is
 monotone in the rank (`Fits.mono`).
+
+The carrier at rank `r` is `Pred (WorldBelow B GF r)`, exposed by `carrier_eq`. Restriction
+(`repr`) evaluates a proposition after filling the upper ranks with units. Lifting evaluates
+the carrier predicate on the projection and requires validity of the whole world.
+The two inverse laws say precisely which values they preserve.
+
+- `lift_repr` recovers a proposition when it fits at the chosen rank.
+- `repr_lift` recovers every carrier element. Thus a binder over the carrier has exactly
+  one argument for each proposition fitting at that rank.
+
+The second law concerns native representatives. Distinct compound formulas may still
+have the same reading.
 
 Two rules of thumb follow.
 
@@ -155,7 +168,7 @@ of one type need named projections.
 **What a rank stores.** A library that stores propositions applies its constructor to labels
 (`Over U F`), and a rank stores the image of the interpretation at it (`Storable`). Native
 storage is a capability of a family. `NativeLabel U` gives a *native label* `native p` for every
-raw predicate `p`, and `ReadsNative D` says that `D` reads it as the lift of `p`. With both,
+carrier predicate `p`, and `ReadsNative D` says that `D` reads it as the lift of `p`. With both,
 every proposition that fits at `r` is stored at `r`, by the native label of its representative
 (`ReadsNative.read_repr`, `storable_of_fits`). Without them nothing is promised: a family with no
 label has a stratified interpretation and stores nothing, not even `True`
@@ -163,7 +176,7 @@ label has a stratified interpretation and stores nothing, not even `True`
 
 | Family | Its labels | What a rank stores | Where |
 |---|---|---|---|
-| `NativeOnly` | a raw predicate, the native label | exactly what fits at it (`storable_nativeOnlyInterp_iff`) | the worlds whose bodies are native only |
+| `NativeOnly` | a carrier predicate, the native label | exactly what fits at it (`storable_nativeOnlyInterp_iff`) | the worlds whose bodies are native only |
 | `WithNative U'` | a native label or a label of `U'`, read by `WithNative.extend D` | what fits at it and the meanings of the labels of `U'` (`WithNative.storable_extend_iff`) | the callback tower (§4), where a body is stored both ways |
 | a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.SlotU`, `Knowledge.StoredTask.CellU`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
 | the formulas of §5, `Form S A` | the formulas; the native leaf is the native label | the readings of the formulas, every proposition that fits among them | the standard world of contracts |
@@ -1489,9 +1502,9 @@ In reading order:
 
 | File | Lines | Read |
 |---|---|---|
-| `Model/Tower/World.lean` | 322 | the docstring and `World` |
-| `Model/Tower/Fits.lean` | 317 | `Fits`, `fits_iff_exists_lift`, `lift_repr` |
-| `Model/Ghost/Labels.lean` | 184 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
+| `Model/Tower/World.lean` | 326 | the docstring and `World` |
+| `Model/Tower/Fits.lean` | 315 | `Fits`, `fits_iff_exists_lift`, `lift_repr`, `repr_lift` |
+| `Model/Ghost/Labels.lean` | 185 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
 | `Model/Ghost/Saved.lean` | 174 | `savedProp_alloc`, `savedProp_agree` |
 | `Model/InvTower/Invariants.lean` | 232 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
 | `Model/InvTower/Below.lean` | 177 | `below`, `DecBelow`, `fits_wsat` |
@@ -1600,7 +1613,7 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | component | an algebra that a library asks the world to contain, through an injection that preserves its laws (`Component`), found by instance search; for ghost state, a constructor of ghost state at every carrier (`GhostIn`) |
 | label | what a cell of the registry or a saved proposition holds: an element of `LabelAt B GF U r`, that is `U (Carrier B GF r)`, for the family of labels `U`; distinct from a name `(r, i)` of an invariant and from a ghost name `γ` |
 | family of labels | `U`, the whole type of labels of a rank, chosen by a world: `NativeOnly`, `WithNative U'`, a family of its own, or the formulas `Form S A` |
-| native label | the label `native p` of a raw predicate `p`, in a family that has one for every raw predicate (`NativeLabel`); an interpretation that reads it as the lift of `p` (`ReadsNative`) stores every proposition that fits (`storable_of_fits`) |
+| native label | the label `native p` of a carrier predicate `p`, in a family that has one for every carrier predicate (`NativeLabel`); an interpretation that reads it as the lift of `p` (`ReadsNative`) stores every proposition that fits (`storable_of_fits`) |
 | interpretation | `D : (r : I) → LabelAt B GF U r → IProp I B GF`, the meaning of the labels of every rank; a formula world has `Level.interp` |
 | decoder | the function from labels to propositions, `dec D`, for an interpretation `D`: `dec D ⟨r, x⟩ = D r x`; a parameter of world satisfaction and never of the registry |
 | stratified | an interpretation in which the meaning of every label of rank `r` fits at `succ r` (`Stratified`) |
@@ -1669,7 +1682,7 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | world; owned resource; world below a rank | `w w'`; `a`; `u` |
 | label at a rank, formula | `x y` |
 | label of a registry; type of labels | `c`; `K` |
-| raw predicate; proposition; frame | `p q`; `P Q`; `R` |
+| carrier predicate; proposition; frame | `p q`; `P Q`; `R` |
 | knowledge; cut | `G G' G₀`; `u` |
 | validity | `V W` |
 | claim; type of claims | `c c'`; `C` |

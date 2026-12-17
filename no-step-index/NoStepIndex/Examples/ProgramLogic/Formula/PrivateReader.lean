@@ -6,7 +6,7 @@ import NoStepIndex.Model.InvTower.Invariants
 /-! # A library with a private invariant
 
 A third party's program, proved in a world of its own: any ranks, the heap, the invariants of a
-family of labels `U` that it does not choose, with a native label for every raw predicate, the
+family of labels `U` that it does not choose, with a native label for every carrier predicate, the
 names below the successor of the least rank, and any interpretation of the labels that reads the
 native labels as their lift; it imports neither the formula language nor its clients. The cell `l`
 holds `#42` under a native invariant of the least rank, and the call of the reader `λ _, !l`

@@ -25,12 +25,7 @@ variable {r : I} {P Q Γ : IProp I B GF}
 
 theorem floor_holds_sect {w : World I B GF} :
     (floor r P).holds w ↔ ✓ w ∧ P.holds (sect r (proj r w)) := by
-  simp only [floor, lift_holds, toFun_repr]
-  constructor
-  · rintro ⟨hv, u, hu, hP⟩
-    exact ⟨hv, P.mono hP (sect_mono_ord hu) (sect_valid (proj_valid hv))⟩
-  · rintro ⟨hv, hP⟩
-    exact ⟨hv, proj r w, ord_refl _, hP⟩
+  rw [floor, lift_holds, toPred_repr]
 
 theorem fits_floor : Fits r (floor r P) := fits_lift r _
 

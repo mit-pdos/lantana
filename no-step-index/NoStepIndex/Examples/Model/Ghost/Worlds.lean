@@ -24,7 +24,7 @@ universe u v
 
 /-- The world over the ghost state of invariants alone is a base and, at every rank, a cell of
 labels for every name. -/
-example (I : Type u) [Rank I] (B : Type v) (U : Type (max u v) → Type (max u v)) :
+example (I : Type u) [Rank I] (B : Type v) [UCMRA B] (U : Type (max u v) → Type (max u v)) :
     World I B (Over U RegF) = (B × ((r : I) → Name → Cell (LabelAt B (Over U RegF) U r))) := rfl
 
 /-- That world has invariants, over the labels `U`. -/
@@ -148,7 +148,8 @@ example : ∃ k : IName Nat, k.1 = 1 := by
 /-! ## Native labels beside a family of labels -/
 
 /-- The labels and the components of the adapter are the sums, by definition. -/
-example {I : Type u} [Rank I] (B : Type v) (GF U' : Type (max u v) → Type (max u v)) (r : I) :
+example {I : Type u} [Rank I] (B : Type v) [UCMRA B] (GF U' : Type (max u v) → Type (max u v))
+    [∀ X, UCMRA (GF X)] (r : I) :
     LabelAt B GF (WithNative U') r = (Carrier B GF r ⊕ U' (Carrier B GF r)) := rfl
 
 example (U' F : Type u → Type u) (X : Type u) : Over (WithNative U') F X = F (X ⊕ U' X) := rfl

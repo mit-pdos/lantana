@@ -21,7 +21,7 @@ propositions about the world below `r`, so the world is a tower built by recursi
 of rank `r`, an element of `U (Carrier B GF r)` for the family of labels `U` that the world
 chooses, read by an interpretation `D` given after the tower is built (`dec D ⟨r, x⟩ = D r x`):
 rank `r` stores the image of `D` at `r` (`Storable`). Native storage is a capability of a
-family: a native label for every raw predicate (`NativeLabel`), read as its lift
+family: a native label for every carrier predicate (`NativeLabel`), read as its lift
 (`ReadsNative`), stores every proposition that *fits* at `r`, one that cannot tell apart two
 worlds that agree below `r` (`Fits`, `storable_of_fits`). With native labels only, a rank stores
 exactly what fits at it (`NativeOnly`, `storable_nativeOnlyInterp_iff`); `WithNative U'` adds

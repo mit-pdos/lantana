@@ -31,9 +31,9 @@ glossary; `docs/consistent-knowledge.md` gives the knowledge foundation in full.
 
 | Part | Files | Lines |
 |---|---|---|
-| the core | 81 | 14115 |
-| the examples | 72 | 10185 |
-| marked ★ | 29 | 5909 |
+| the core | 81 | 14114 |
+| the examples | 72 | 10186 |
+| marked ★ | 29 | 5912 |
 
 ## How to check
 
@@ -93,7 +93,7 @@ predicates of a knowledge that move along a polarity.
 | `FUpdLe.lean` | 63 | Extension of a domain and a decoder: a larger domain whose masked updates include those of the smaller (`FUpdLe`). A decoder that agrees on the labels the smaller domain admits gives one (`FUpdLe.of_subset_decAgree`). |
 | `Flat.lean` | 122 | The registry on a flat world, a base beside the cells over labels of a type given beforehand, with no rank (`Flat.instRegistry`). Its masked updates are sound, but no decoder reads every proposition of its own world. |
 
-### `Model/Tower/` (6 files, 1027 lines)
+### `Model/Tower/` (6 files, 1024 lines)
 
 *ranks.* The stratified world, its propositions, the storage test and rank inference
 (`docs/two-foundations.md`, "The first foundation: stratification").
@@ -101,13 +101,13 @@ predicates of a knowledge that move along a polarity.
 | File | Lines | What it is for |
 |---|---|---|
 | `Rank.lean` | 70 | Ranks: a well-founded linear order with binary maxima, a successor above every rank and a least rank (`Rank`), on the order classes of core Lean. The natural numbers and the ordinals are instances. |
-| `World.lean` | 322 | ★ The tower by well-founded recursion on the rank: raw predicates on the world below a rank, and the world, a base with ghost state at every rank (`Carrier`, `World`). The storage test rests on the laws of projecting, sectioning and gluing worlds. |
-| `Fits.lean` | 317 | ★ The one type of propositions, with no rank (`IProp`), and the storage test: a proposition fits at a rank when it observes only the world below it (`Fits`). What fits is exactly the lift of a raw predicate, and fitting is closed under every connective (`fits_iff_exists_lift`). |
+| `World.lean` | 326 | ★ The tower by well-founded recursion on the rank: upward-closed predicates on valid resources below a rank, and the world, a base with ghost state at every rank (`Carrier`, `World`). The storage test rests on the laws of projecting, sectioning and gluing worlds. |
+| `Fits.lean` | 315 | ★ The one type of propositions, with no rank (`IProp`), and the storage test: a proposition fits at a rank when it observes only the world below it (`Fits`). What fits is exactly the lift of a unique carrier predicate (`repr_lift`), and fitting is closed under every connective (`fits_iff_exists_lift`). |
 | `HasRank.lean` | 199 | Rank inference: a rank at which a proposition fits, an upper bound found by instance search, one instance per connective and atom (`HasRank`). Ranks are computed and compared through `RankEq` and `RankLe`. |
-| `Floor.lean` | 56 | The floor at a rank, the greatest proposition below a given one that fits there, the identity exactly on what fits (`floor`, `fits_iff_floor_eq`). It characterises fitting and states limits, and is not an operation of proofs. |
+| `Floor.lean` | 51 | The floor at a rank, the greatest proposition below a given one that fits there, the identity exactly on what fits (`floor`, `fits_iff_floor_eq`). It characterises fitting and states limits, and is not an operation of proofs. |
 | `FitsFix.lean` | 63 | Fixed points of a monotone operator that preserves fitting at a rank fit there (`fits_gfp`, `fits_lfp`). The program logic uses the form relative to a set of indices, as only some masks and postconditions fit (`fits_gfp_on`). |
 
-### `Model/Ghost/` (5 files, 657 lines)
+### `Model/Ghost/` (5 files, 658 lines)
 
 *ranks.* Ghost state in the tower: its two components, the base and the ghost state of a rank,
 ghost names in them, families of labels and saved propositions. Every ownership is `ownOf` at a
@@ -118,16 +118,16 @@ component, with the laws of `Model/Logic/Own.lean`; what is proved here is where
 | `In.lean` | 164 | The ghost state of a rank as a component of the world (`Component.point`), and libraries of ghost state found in the world by instance search (`GhostIn`). Ownership at a rank fits above it and not at it (`not_fits_ownIn`). |
 | `Base.lean` | 62 | First-order ghost state: the base as a component of the world, with ownership of the base and of a component of it (`Component.base`, `ownBaseIn`). It holds no proposition, so its ownership fits at every rank (`fits_ownBaseIn`). |
 | `Named.lean` | 73 | Ownership under a ghost name in the tower: in the ghost state of a rank, where it fits above that rank and not at it, and in the base, where it fits at every rank (`own`, `not_fits_own`, `ownBaseNamed`). |
-| `Labels.lean` | 184 | ★ Labels and decoders: a label of a rank lies in a family of labels at its carrier (`LabelAt`), and an interpretation is stratified when each meaning fits one rank up (`Stratified`). One that reads native labels stores all that fits (`storable_of_fits`). |
+| `Labels.lean` | 185 | ★ Labels and decoders: a label of a rank lies in a family of labels at its carrier (`LabelAt`), and an interpretation is stratified when each meaning fits one rank up (`Stratified`). One that reads native labels stores all that fits (`storable_of_fits`). |
 | `Saved.lean` | 174 | ★ Saved propositions and predicates: a label under a ghost name that an interpretation reads (`savedProp`, `savedPred`). Allocation is a basic update, agreement is equality with no later, and one of a rank does not fit at it (`not_fits_savedProp`). |
 
-### `Model/InvTower/` (4 files, 790 lines)
+### `Model/InvTower/` (4 files, 792 lines)
 
 *ranks.* The registry as ghost state of the tower, and invariants in the form a client writes.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Registry.lean` | 318 | The registry as ghost state of the tower, the cells at each rank over its labels (`InvIn`, `instRegistry`), with the names below a rank. A name admits only labels of its own rank, and from a valid base masked updates are sound (`fupd_soundness`). |
+| `Registry.lean` | 320 | The registry as ghost state of the tower, the cells at each rank over its labels (`InvIn`, `instRegistry`), with the names below a rank. A name admits only labels of its own rank, and from a valid base masked updates are sound (`fupd_soundness`). |
 | `Below.lean` | 177 | ★ What lives over the names below a rank fits at it: tags, invariants, world satisfaction at a decoder that fits below it, and masked updates (`DecBelow`, `fits_fupd`). So such an update can be stored at that rank. |
 | `Invariants.lean` | 232 | ★ The invariant at a label of a rank, as a client writes it, allocated and opened with no later at every family of labels and interpretation (`invAt`). Its native form is `invP`, and a handle does not fit at the rank of its body (`not_fits_invAt`). |
 | `FUpdLe.lean` | 63 | Extensions in the tower: interpretations that agree below a rank give decoders that agree over the names below it (`decAgree_dec`). So a domain and a decoder extend to the names below a larger rank (`fupdLe_below_dec`). |
@@ -166,7 +166,7 @@ induction").
 |---|---|---|
 | `KnownFits.lean` | 100 | ★ Where knowledge meets the tower: if the validity preserves fitting at a rank, every generated knowledge and so what is known fit there (`fits_known`). Then a body read at what is known is stored under a label and fits one rank up (`two_routes`). |
 
-### `Model/Formula/` (11 files, 1707 lines)
+### `Model/Formula/` (11 files, 1706 lines)
 
 *combined.* The formula layer, with no language (`docs/two-foundations.md` §5): formulas over
 two open signatures, the nodes read by the algebras of a level and the asks answered by one
@@ -182,7 +182,7 @@ meanings (`Moves`).
 | `Single.lean` | 144 | One fragment alone: its signature and the theory of one installed validity (`Signature.single`, `Theory.single`). At one slot what is known restricts to what the installed validity knows on the local claims (`Theory.restrictLocal_known`). |
 | `Code.lean` | 88 | ★ Codes: a formula with its meaning, a predicate of the knowledge, and a proof that the formula reads as that meaning at every knowledge (`Code`, `Code.read`). The constructors are reducible, so the proof mode and replacement see the meaning. |
 | `Connectives.lean` | 160 | The connectives as one fragment of nodes over type codes, read as themselves (`connectives`, `connectivesAlgebra`). Where installed each is a reducible code meaning the connective, and finite separating conjunctions are derived (`Code.bigSepL`). |
-| `Binders.lean` | 108 | Open type codes: data, the types of data, the carrier, functions, lists and the type constructors a development adds (`Ty`, `TyOps`). The quantifiers over data hide its lift to the universe of the carrier (`Code.existsData`). |
+| `Binders.lean` | 107 | Open type codes: data, the types of data, the carrier, functions, lists and the type constructors a development adds (`Ty`, `TyOps`). The quantifiers over data hide its lift to the universe of the carrier (`Code.existsData`). |
 | `Invariants.lean` | 128 | The invariant of a formula and the handle of a code, opened and allocated at every level and knowledge (`Level.inv_acc`, `Code.handle`). The fragment of handles puts them into the syntax, as codes that ignore the knowledge (`Code.inv`). |
 | `Replacement.lean` | 154 | Replacement at the claims of one fragment: a predicate that moves along a polarity goes to a knowledge with those claims replaced, and back (`replaceLocal`, `Moves.to_replaceLocal`). The bridges are needed only at the local claims. |
 | `Above.lean` | 117 | A level above a level at a knowledge: a level of a higher rank that reads the formulas of the lower ranks as the lower one reads them there (`Level.Above`). Its domain and decoder extend those below, which an import uses (`Level.Above.fupdLe`). |
@@ -294,14 +294,14 @@ Each file tests one mechanism; a closed program ends in a theorem of safety, ter
 result. `Examples/Model/` reaches no language. The two directories `Foundations/` use each
 foundation alone, then both.
 
-### `Examples/Model/Ghost/` (4 files, 613 lines)
+### `Examples/Model/Ghost/` (4 files, 614 lines)
 
 Ghost state in use, native labels beside a family of labels, and the one-shot cell that other
 examples share.
 
 | File | Lines | What it is for |
 |---|---|---|
-| `Worlds.lean` | 207 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
+| `Worlds.lean` | 208 | Worlds as products of components found by instance search, with two or three libraries of ghost state (`Ghost.Worlds.TwoGF`) or native labels beside a family (`Ghost.Worlds.SumGF`). Each opens an invariant and reads the rank of its name off adequacy. |
 | `BaseNames.lean` | 105 | Named first-order ghost state in the base: exclusive tokens at fresh ghost names that fit at every rank (`Ghost.BaseNames.fits_tok`), so ghost state of any rank can store them. A base of two components is found by instance search. |
 | `Saved.lean` | 223 | Saved propositions in the proof mode: one of rank 2 has rank 3, so ghost state of rank 3 saves it and ghost state of rank 2 cannot. A pointer in the base to its name makes a mutable higher-order ghost variable (`Ghost.Saved.AuthPtr.mprop_update`). |
 | `OneShot.lean` | 78 | The one-shot cell (`Ghost.OneShot`): a resource algebra with an exclusive pending token, which may be shot (`Ghost.OneShot.pending_shot`), and a persistent shot token. Other examples use it as first-order ghost state. |

@@ -144,7 +144,7 @@ abbrev restrictLocal (G : Claim S A X → Y) : Args F X (Form S A X) → Y :=
 
 end Restrict
 
-/-- The native label of a raw predicate is its native leaf. -/
+/-- The native label of a carrier predicate is its native leaf. -/
 instance Form.nativeLabel {S A : Signature.{x}} : NativeLabel (Form S A) :=
   ⟨Form.native⟩
 

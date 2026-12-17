@@ -2,13 +2,13 @@ import NoStepIndex.Model.Tower.Fits
 
 /-! # Labels and decoders
 
-Ghost state of rank `r` is built over the carrier of rank `r`, the raw predicates on the world below
+Ghost state of rank `r` is built over the carrier of rank `r`, the carrier predicates on the world below
 `r`, so a proposition about the ghost state of rank `r` itself is held by a label: an element of
 `U (Carrier B GF r)` (`LabelAt`), for a family `U` of labels chosen by the client. The decoder
 `dec D` reads a label `x` of rank `r` as `D r x`, for an interpretation `D` supplied after the tower
 is built; `Stratified D` asks that the meaning of a label of rank `r` fit at `Rank.succ r`, so it
 may speak of the cell that holds the label. A rank stores the image of `D` at it (`Storable`). A
-family may have a native label for each raw predicate (`NativeLabel`), and an interpretation that
+family may have a native label for each carrier predicate (`NativeLabel`), and an interpretation that
 reads it as its lift (`ReadsNative`) stores every proposition that fits at the rank. `NativeOnly`
 has only native labels; `WithNative U'` adds them to the labels of `U'`. A library of ghost state
 that stores propositions is written for a type of labels and placed in the world by
@@ -29,9 +29,10 @@ universe w w' u v
 abbrev Over (U F : Type w → Type w) (X : Type w) : Type w := F (U X)
 
 section Labels
-variable {I : Type u} [Rank I] (B : Type v) (GF U : Type (max u v) → Type (max u v))
+variable {I : Type u} [Rank I] (B : Type v) [UCMRA B] (GF U : Type (max u v) → Type (max u v))
+  [∀ X, UCMRA (GF X)]
 
-/-- The labels of rank `r`: the family `U` at the raw predicates on the world below `r`. -/
+/-- The labels of rank `r`: the family `U` at the carrier predicates on the world below `r`. -/
 abbrev LabelAt (r : I) : Type (max u v) := U (Carrier B GF r)
 
 variable (I) in
@@ -78,11 +79,11 @@ end Decoders
 
 /-! ## Native labels -/
 
-/-- A family with a native label for every raw predicate. Two universes, so that an instance
+/-- A family with a native label for every carrier predicate. Two universes, so that an instance
 for a family whose result universe is a maximum (`Formula.Form`) is found at concrete universes.
 -/
 class NativeLabel (U : Type w → Type w') where
-  /-- The native label of a raw predicate. -/
+  /-- The native label of a carrier predicate. -/
   native : {X : Type w} → X → U X
 
 section Native
@@ -108,7 +109,7 @@ end Native
 
 /-! ## Native labels only -/
 
-/-- The family with native labels only: a label of rank `r` is a raw predicate of rank `r`. -/
+/-- The family with native labels only: a label of rank `r` is a carrier predicate of rank `r`. -/
 abbrev NativeOnly (X : Type w) : Type w := X
 
 instance NativeOnly.nativeLabel : NativeLabel NativeOnly.{w} := ⟨fun p => p⟩
@@ -117,7 +118,7 @@ section NativeOnly
 variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
   [∀ X, UCMRA (GF X)] {r : I} {P : IProp I B GF}
 
-/-- The interpretation of the native labels: a raw predicate is read as its lift. -/
+/-- The interpretation of the native labels: a carrier predicate is read as its lift. -/
 def nativeOnlyInterp (r : I) (p : LabelAt B GF NativeOnly r) : IProp I B GF := lift r p
 
 instance nativeOnlyInterp_readsNative :
@@ -136,7 +137,7 @@ end NativeOnly
 
 /-! ## Native labels beside the labels of a family -/
 
-/-- The labels of `U'` and a native label for every raw predicate, on the left. -/
+/-- The labels of `U'` and a native label for every carrier predicate, on the left. -/
 abbrev WithNative (U' : Type w → Type w) (X : Type w) : Type w := X ⊕ U' X
 
 instance WithNative.nativeLabel (U' : Type w → Type w) : NativeLabel (WithNative U') :=

@@ -55,7 +55,7 @@ example (b : B) (l : List Nat) (z : Nat → GF (Carrier B GF 1)) :
         [∗list] k ↦ j ∈ l, ⌜k < 3⌝ ∗ Pred.ownM (World.point 1 (z j))) : IProp Nat B GF) r :=
   ⟨_, inferInstance⟩
 
-/-- Higher-order quantification: over all raw predicates of rank `2`, and over all propositions
+/-- Higher-order quantification: over all carrier predicates of rank `2`, and over all propositions
 that fit at rank `3`. -/
 example :
     ∃ r, HasRank (iprop(∀ q : Carrier B GF 2, lift 2 q -∗ |==> lift 2 q) : IProp Nat B GF) r :=

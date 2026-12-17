@@ -1,4 +1,5 @@
 import NoStepIndex.Model.Tower.Rank
+import NoStepIndex.Model.Logic.Pred
 import Iris.Algebra.CMRA
 import Iris.Algebra.Updates
 
@@ -9,12 +10,12 @@ constructor `GF` of resource algebras, the higher-order ghost state. By well-fou
 the rank `r`,
 
     WorldBelow r = B × ((s : {s // s < r}) → GF (Carrier s))
-    Carrier r    = WorldBelow r → Prop                        predicates on the world below r
+    Carrier r    = Pred (WorldBelow r)               assertions on the world below r
     World        = B × ((r : I) → GF (Carrier r))
 
-A carrier is a type of raw predicates, so the recursion needs no algebra structure and `GF` no
-law (no functor law, no positivity). `Carrier` is the only definition by recursion on ranks,
-sealed by the casts `toFun` and `ofFun`; `WorldBelow B GF r` and `World I B GF` are unital resource
+The recursion uses the algebra on `B` and on each `GF X`. The argument `X` is only a type.
+No functor or positivity law on `GF` is needed. Only `Carrier` recurses on ranks, and the casts
+`toPred` and `ofPred` expose its equation. `WorldBelow B GF r` and `World I B GF` are unital resource
 algebras by instance search. `proj r` forgets the ghost state of the ranks not below `r`, `sect r`
 fills it with units, and `glue r u w` takes the base and the ranks below `r` from `u` and the
 others from `w`. Their laws, and those of the point elements (`World.point`, `World.base`),
@@ -41,30 +42,32 @@ for every rank below `r` the ghost state `GF` at the carrier of that rank. -/
 abbrev PiBelow (r : I) (A : (s : I) → s < r → Type (max u v)) : Type (max u v) :=
   B × ((s : {s : I // s < r}) → GF (A s.1 s.2))
 
+variable [UCMRA B] [∀ X, UCMRA (GF X)]
+
 /-- The carrier of rank `r`: the predicates on the world below `r`. This is the only definition
 by recursion on ranks; nothing outside this section unfolds it. -/
 def Carrier : I → Type (max u v) :=
-  Rank.lt_wf.fix (C := fun _ => Type (max u v)) fun r A => PiBelow B GF r A → Prop
+  Rank.lt_wf.fix (C := fun _ => Type (max u v)) fun r A => Pred (PiBelow B GF r A)
 
 /-- The world below `r`. -/
 abbrev WorldBelow (r : I) : Type (max u v) := PiBelow B GF r fun s _ => Carrier B GF s
 
-theorem carrier_eq (r : I) : Carrier B GF r = (WorldBelow B GF r → Prop) :=
+theorem carrier_eq (r : I) : Carrier B GF r = Pred (WorldBelow B GF r) :=
   Rank.lt_wf.fix_eq _ r
 
 variable {B GF}
 
 /-- A carrier element as the predicate it stands for. -/
-def toFun {r : I} (p : Carrier B GF r) : WorldBelow B GF r → Prop := cast (carrier_eq B GF r) p
+def toPred {r : I} (p : Carrier B GF r) : Pred (WorldBelow B GF r) := cast (carrier_eq B GF r) p
 
 /-- A predicate on the world below `r` as an element of the carrier of rank `r`. -/
-def ofFun {r : I} (p : WorldBelow B GF r → Prop) : Carrier B GF r := cast (carrier_eq B GF r).symm p
+def ofPred {r : I} (p : Pred (WorldBelow B GF r)) : Carrier B GF r := cast (carrier_eq B GF r).symm p
 
-@[simp] theorem toFun_ofFun {r : I} (p : WorldBelow B GF r → Prop) : toFun (ofFun p) = p := by
-  simp [toFun, ofFun]
+@[simp] theorem toPred_ofPred {r : I} (p : Pred (WorldBelow B GF r)) : toPred (ofPred p) = p := by
+  simp [toPred, ofPred]
 
-@[simp] theorem ofFun_toFun {r : I} (p : Carrier B GF r) : ofFun (toFun p) = p := by
-  simp [toFun, ofFun]
+@[simp] theorem ofPred_toPred {r : I} (p : Carrier B GF r) : ofPred (toPred p) = p := by
+  simp [toPred, ofPred]
 
 variable (I B GF) in
 /-- The full world: the base, and the ghost state of every rank. -/
@@ -76,7 +79,8 @@ end Carrier
 
 section Maps
 
-variable {I : Type u} [Rank I] {B : Type v} {GF : Type (max u v) → Type (max u v)}
+variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → Type (max u v)}
+  [∀ X, UCMRA (GF X)]
 
 /-- The world below `r` of a world: forget the ghost state of the ranks not below `r`. -/
 def proj (r : I) (w : World I B GF) : WorldBelow B GF r := (w.1, fun s => w.2 s.1)
