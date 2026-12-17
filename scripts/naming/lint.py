@@ -256,8 +256,13 @@ SAME_OK = [
      'HeapLang.Examples.FlagStableClient.flagClient_safety_adequacy'},
     {'HeapLang.Examples.HandoffClient.safety_adequacy',
      'HeapLang.Examples.HandoffFlagStableClient.handoffClient_safety_adequacy'},
+    # and the routes of the task queue's client prove its closed theorems another way
     {'HeapLang.Examples.TaskQueueClient.safety_adequacy',
-     'HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_safety_adequacy'},
+     'HeapLang.Examples.TaskQueueFlagStableClient.taskQueueClient_safety_adequacy',
+     'HeapLang.Examples.QueueClaimsClient.safety_adequacy',
+     'HeapLang.Examples.QueueProviders.safety_adequacy'},
+    *({f'HeapLang.Examples.TaskQueueClient.{t}', f'HeapLang.Examples.QueueClaimsClient.{t}',
+       f'HeapLang.Examples.QueueProviders.{t}'} for t in ('adequacy', 'liveness_safety')),
     # the client against the lock's interface proves the closed theorems of the lock's client
     *({f'HeapLang.Examples.TicketLock2Client.{t}', f'HeapLang.Examples.TicketLock2IfaceClient.{t}'}
       for t in ('main_spec', 'main_pre', 'ticketLockClient_adequacy',

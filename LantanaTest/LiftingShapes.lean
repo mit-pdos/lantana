@@ -11,9 +11,9 @@ public import Lantana.Trace.Ranks.TemporalFormulaRules
 `lwp_lift_step_nodes_si_late`, and in the shape of Iris-Lean's `wp_lift_step`,
 `lwp_lift_step_nodes_fupd` and `lwp_lift_step_fupd`.
 
-The language is a copy of the crash test's (`LantanaTest.Crash.Lang`: a worker, a killer and a
-reviver over the boolean state "the worker is alive") with a thread `spawn` that forks a finished
-thread and emits an event. The state interpretation is a ledger that holds the bill of every
+The language is the crash example's (`Lantana/Examples/CrashWorker/Lang.lean`: a worker, a
+killer and a reviver over the boolean state "the worker is alive") with a thread `spawn` that
+forks a finished thread and emits an event. The state interpretation is a ledger that holds the bill of every
 thread of the pool, empty, with the fact that there are no more events than threads: each step
 takes the stepping thread's bill out of it before the step and puts it back after, and a fork
 puts the forked thread's bill in. -/
