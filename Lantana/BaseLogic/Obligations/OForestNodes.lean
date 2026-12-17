@@ -235,7 +235,7 @@ theorem OForest.oblNodes_stepped_pieces {Ω Ω' : Obligations} {tc : Nat} {Par :
       icases BigSepM.bigSepM_lookup hx $$ Hn with ⟨-, -, %π, %hπ, Hf⟩
       icases osat_fuel_le Ω' x π $$ [$Hs $Hf] with %hle
       ipureintro
-      obtain ⟨a', t', hx'⟩ := (prog_live hp x).1 (wf.live_of_isSome (by simp [hx]))
+      obtain ⟨a', t', hx'⟩ := (hp.live_iff x).1 (wf.live_of_isSome (by simp [hx]))
       rw [← hπ.1 ho, Obligations.fuelOf_eq hx']
       exact hle a' t' hx'
     · exact BI.pure_intro fun _ h => (ho h).elim
@@ -254,7 +254,7 @@ theorem OForest.oblNode_unstep {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap P
     · iexists β
       iframe Hb
       ipureintro
-      exact Ordinal.le_trans (prog_fuelOf_le hp x) hβ
+      exact Ordinal.le_trans (hp.fuelOf_le x) hβ
     · iexact Hp
   | obl c =>
     have hoc := (wf.obl x c hx).1
@@ -265,14 +265,14 @@ theorem OForest.oblNode_unstep {Ω Ω' : Obligations} {tc : Nat} {Par : OblMap P
     · iexists β
       iframe Hb
       ipureintro
-      exact Ordinal.le_trans (prog_fuelOf_le hp x) hβ
+      exact Ordinal.le_trans (hp.fuelOf_le x) hβ
     · iexists π
       iframe Hf
       ipureintro
       by_cases ho : Ω.ownerOf x = some i
       · rw [hπ.1 ho]
-        exact prog_fuelOf_lt hp (hoc.trans ho)
-      · rw [prog_fuelOf_of_ne hp (fun h => ho (hoc.symm.trans h))]
+        exact hp.fuelOf_lt (hoc.trans ho)
+      · rw [hp.fuelOf_of_ne (fun h => ho (hoc.symm.trans h))]
         exact hπ.2 ho
 
 /-! ## Owner changes of a subtree -/

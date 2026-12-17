@@ -115,16 +115,14 @@ theorem not_live_insert_discharged {Ω : Obligations} {k : OblId} :
   rintro ⟨a, t, h⟩
   simp [get?_insert_eq] at h
 
-end Obligations
-
 /-! ## Physical steps of a thread -/
 
-section Prog
+namespace CondProgress
 
-variable {Ω Ω' : Obligations} {i : ThreadId}
+variable {Ω Ω' : Obligations} {i : ThreadId} (hp : CondProgress (Obligation.CondOwner i) Ω Ω')
+include hp
 
-theorem prog_owned (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    {a : Fuel} (hx : get? Ω x = some (.assigned a i)) :
+theorem owned {x : OblId} {a : Fuel} (hx : get? Ω x = some (.assigned a i)) :
     ∃ a' t', get? Ω' x = some (.assigned a' t') ∧ a' < a := by
   obtain ⟨g', e', hr⟩ := MapForall2.lookup_left hp.1 hx
   have hkeep : Obligation.Keep (.assigned a i) g' := MapForall2.lookup hp.2 hx e'
@@ -135,55 +133,57 @@ theorem prog_owned (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω
   · cases g' <;> simp_all [Obligation.Keep]
   · exact absurd rfl hn
 
-theorem prog_other (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    {g : Obligation}
-    (hx : get? Ω x = some g) (hn : ¬Obligation.CondOwner i x g) : get? Ω' x = some g := by
+theorem other {x : OblId} {g : Obligation} (hx : get? Ω x = some g)
+    (hn : ¬Obligation.CondOwner i x g) : get? Ω' x = some g := by
   obtain ⟨g', e', hr⟩ := MapForall2.lookup_left hp.1 hx
   rcases hr with ⟨hc, _⟩ | ⟨_, rfl⟩
   · exact absurd hc hn
   · exact e'
 
-theorem prog_live (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') (x : OblId) :
-    Ω.Live x ↔ Ω'.Live x := by
+theorem live_iff (x : OblId) : Ω.Live x ↔ Ω'.Live x := by
   constructor
   · rintro ⟨a, t, hx⟩
     by_cases ht : t = i
     · subst ht
-      obtain ⟨a', t', hx', _⟩ := prog_owned hp hx
+      obtain ⟨a', t', hx', _⟩ := hp.owned hx
       exact ⟨a', t', hx'⟩
-    · exact ⟨a, t, prog_other hp hx ht⟩
+    · exact ⟨a, t, hp.other hx ht⟩
   · rintro ⟨a', t', hx'⟩
     obtain ⟨g, e, hkeep⟩ := MapForall2.lookup_right hp.2 hx'
     cases g with
     | assigned a t => exact ⟨a, t, e⟩
     | discharged => simp [Obligation.Keep] at hkeep
 
-theorem prog_fuelOf_lt (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    (hx : Ω.ownerOf x = some i) : Ω'.fuelOf x < Ω.fuelOf x := by
+theorem fuelOf_lt {x : OblId} (hx : Ω.ownerOf x = some i) : Ω'.fuelOf x < Ω.fuelOf x := by
   obtain ⟨a, ha⟩ := Obligations.ownerOf_eq_some.1 hx
-  obtain ⟨a', t', ha', hlt⟩ := prog_owned hp ha
+  obtain ⟨a', t', ha', hlt⟩ := hp.owned ha
   rw [Obligations.fuelOf_eq ha, Obligations.fuelOf_eq ha']
   exact hlt
 
-theorem prog_get?_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    (hx : Ω.ownerOf x ≠ some i) : get? Ω' x = get? Ω x := by
+theorem get?_of_ne {x : OblId} (hx : Ω.ownerOf x ≠ some i) : get? Ω' x = get? Ω x := by
   cases e : get? Ω x with
   | none => exact MapForall2.none_left hp.1 e
   | some g =>
-    refine prog_other hp e ?_
+    refine hp.other e ?_
     cases g with
     | assigned a t => exact fun h => hx (Obligations.ownerOf_eq (h ▸ e))
     | discharged => exact id
 
-theorem prog_fuelOf_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    (hx : Ω.ownerOf x ≠ some i) : Ω'.fuelOf x = Ω.fuelOf x := by
-  simp only [Obligations.fuelOf, prog_get?_of_ne hp hx]
+theorem fuelOf_of_ne {x : OblId} (hx : Ω.ownerOf x ≠ some i) : Ω'.fuelOf x = Ω.fuelOf x := by
+  simp only [Obligations.fuelOf, hp.get?_of_ne hx]
 
-theorem prog_ownerOf_of_ne (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') {x : OblId}
-    (hx : Ω.ownerOf x ≠ some i) : Ω'.ownerOf x = Ω.ownerOf x := by
-  simp only [Obligations.ownerOf, prog_get?_of_ne hp hx]
+theorem ownerOf_of_ne {x : OblId} (hx : Ω.ownerOf x ≠ some i) :
+    Ω'.ownerOf x = Ω.ownerOf x := by
+  simp only [Obligations.ownerOf, hp.get?_of_ne hx]
 
-end Prog
+theorem fuelOf_le (x : OblId) : Ω'.fuelOf x ≤ Ω.fuelOf x := by
+  by_cases ho : Ω.ownerOf x = some i
+  · exact Ordinal.le_of_lt (hp.fuelOf_lt ho)
+  · exact Ordinal.le_of_eq (hp.fuelOf_of_ne ho)
+
+end CondProgress
+
+end Obligations
 
 /-! ## Children, owned nodes and subtrees -/
 
@@ -581,7 +581,7 @@ theorem prog (wf : ForestWf Ω tc Par) {i : ThreadId}
     (hpiece : ∀ x c, get? Par x = some (.obl c) → Ω.ownerOf x = some i →
       Ω'.fuelOf c < Ω'.fuelOf x) :
     ForestWf Ω' tc Par where
-  par_live x := (wf.par_live x).trans (prog_live hp x)
+  par_live x := (wf.par_live x).trans (hp.live_iff x)
   thread x j hx := (hown x (by simp [hx])).trans (wf.thread x j hx)
   obl x c hx := by
     have hxs : (get? Par x).isSome := by simp [hx]
@@ -590,11 +590,11 @@ theorem prog (wf : ForestWf Ω tc Par) {i : ThreadId}
     refine ⟨by rw [hown x hxs, hown c hcs, hoc], ?_⟩
     by_cases ho : Ω.ownerOf x = some i
     · exact hpiece x c hx ho
-    · rw [prog_fuelOf_of_ne hp ho, prog_fuelOf_of_ne hp (hoc ▸ ho)]
+    · rw [hp.fuelOf_of_ne ho, hp.fuelOf_of_ne (hoc ▸ ho)]
       exact hlt
   owner x j hx := by
     have hxs : (get? Par x).isSome :=
-      wf.isSome_of_live ((prog_live hp x).2 (Obligations.live_of_ownerOf hx))
+      wf.isSome_of_live ((hp.live_iff x).2 (Obligations.live_of_ownerOf hx))
     exact wf.owner x j ((hown x hxs).symm.trans hx)
 
 /-- `prog` in the form used by the forest invariant: the piece of a node `x` of `i` below `c`
@@ -606,7 +606,7 @@ theorem prog_piece (wf : ForestWf Ω tc Par) {i : ThreadId}
       Ω.fuelOf c ≤ Ω'.fuelOf x) :
     ForestWf Ω' tc Par :=
   wf.prog hp hown fun x c hx ho =>
-    Ordinal.lt_of_lt_of_le (prog_fuelOf_lt hp ((wf.obl x c hx).1.trans ho)) (hpiece x c hx ho)
+    Ordinal.lt_of_lt_of_le (hp.fuelOf_lt ((wf.obl x c hx).1.trans ho)) (hpiece x c hx ho)
 
 /-! ### Moving a node -/
 
@@ -892,12 +892,5 @@ theorem condProgress {i : ThreadId} (h : ChownRel S i i Ω Ω')
     · exact .inr ⟨g, g', e, e', hk⟩
 
 end ChownRel
-
-theorem prog_fuelOf_le {Ω Ω' : Obligations} {i : ThreadId}
-    (hp : Obligations.CondProgress (Obligation.CondOwner i) Ω Ω') (x : OblId) :
-    Ω'.fuelOf x ≤ Ω.fuelOf x := by
-  by_cases ho : Ω.ownerOf x = some i
-  · exact Ordinal.le_of_lt (prog_fuelOf_lt hp ho)
-  · exact Ordinal.le_of_eq (prog_fuelOf_of_ne hp ho)
 
 end Lantana.Model
