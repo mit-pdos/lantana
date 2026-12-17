@@ -10,19 +10,10 @@ and its language-specific atoms read the state and the events so far
 `Init < Prelude < Temporal < Algebra < BaseLogic < ProgramLogic < Trace`, above the package
 `NoStepIndex` (`scripts/check-imports.sh`).
 
-| module | what it defines |
-|---|---|
-| `Lantana/Temporal/Trace.lean` | `Trace C`, `AProp C`, `TrProp C`, the atoms, the connectives and their notations, entailment `⊆`, the fixpoints |
-| `Lantana/Temporal/TracePropRules.lean` | the rules of entailment, duality, infinitely often, `Absolute` |
-| `Lantana/Temporal/LeadsTo.lean` | leads-to `⇝ₜ`, its rules, the form with an exception |
-| `Lantana/Temporal/ThreadSystem.lean` | the class `ThreadSystem C`, behaviors, schedules |
-| `Lantana/Temporal/Fairness/MissHit.lean` | the engine: counters on positions (not an interface) |
-| `Lantana/Temporal/Fairness/AttemptGrant.lean` | the core: attempt–grant fairness over trace properties and its counter |
-| `Lantana/Temporal/Fairness/FairnessAssumption.lean` | `FairnessAssumption`, the step-local pair a language instance declares, and its counter's moves |
-| `Lantana/Temporal/Fairness/Action.lean` | `Action`, strong and weak fairness, the recipes `strong` and `weak` |
-| `Lantana/Temporal/Fairness/OwnView.lean` | the recipe `own`: a thread's view of an action, its soundness and completeness |
-| `Lantana/Temporal/Fairness/Scheduling.lean` | fair scheduling as an action; `fairScheduling`; the counters under a schedule |
-| `Lantana/Temporal/Fairness/FairLabel.lean` | fair labelling: a fair behavior has a fair schedule, with counters |
+The traces and trace properties are `Lantana/Temporal/Trace.lean` with their rules in
+`TracePropRules.lean` and leads-to in `LeadsTo.lean` (§1), thread systems are `ThreadSystem.lean`
+(§2), and the fairness theory is `Lantana/Temporal/Fairness/` (§3); `docs/review-guide.md` lists
+every file.
 
 ## 1. Traces and trace properties
 
