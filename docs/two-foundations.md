@@ -123,7 +123,8 @@ def dec (D : (r : I) → LabelAt B GF U r → IProp I B GF) : Label I B GF U →
 ```
 
 `D` is *stratified* (`Stratified D`) when the meaning of every label of rank `r` fits at
-`succ r`. The successor matters: a label of rank `r` may speak of the ghost state of rank `r`
+`succ r`, a property that no rule of ghost state, of invariants or of adequacy asks of it. The
+successor matters: a label of rank `r` may speak of the ghost state of rank `r`
 itself, one rank more than what fits at `r`. A rank stores the image of `D` at it:
 `Storable D r P` says that `D` reads some label `x` of rank `r` as `P`, `D r x = P`
 (`storable_label`), and under a stratified interpretation what is stored at `r` fits at `succ r`

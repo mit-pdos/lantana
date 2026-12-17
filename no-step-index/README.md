@@ -478,7 +478,11 @@ language meets `Code` first and writes no label by hand. Where to start, by what
    (`Theory.interp_known_stratified`). A decoder that
    reads a knowledge fits below a rank at a knowledge that fits there (`DecBelow.dec_of_fits`;
    beside native labels, `DecBelow.extend_of_fits`; `Knowledge.StoredTask.cellInterp_decBelow`): no
-   decoder needs the floor (`Model/Tower/Floor.lean`), which has no rules in the proof mode. The
+   decoder needs the floor (`Model/Tower/Floor.lean`), which has no rules in the proof mode. An
+   interpretation need not be stratified to be used: soundness, adequacy and the rules of
+   invariants at a label take any decoder. Being stratified serves two things only: a decoder that
+   fits below every rank by instance search (`DecBelow.of_stratified`), and a bound on what a rank
+   stores, which fits at its successor (`fits_dec`, `fits_of_storable`). The
    rank found is an upper bound, and `invP N P` is the invariant at the rank found, so a handle
    that two proofs share states its rank at its definition
    (`Ranks.RankInference.defaultHandle_ne_weakenedHandle`).
