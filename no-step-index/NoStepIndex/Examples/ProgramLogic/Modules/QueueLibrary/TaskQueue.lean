@@ -129,12 +129,12 @@ theorem runAt (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
     iapply hrun $$ Hwp
 
 /-- The worker runs the tasks of the queue for ever, by the coinduction of the weakest
-precondition (`gwp_cofix_indexed`), independent of how the tasks run. -/
+precondition (`gwp_cofix_map`), independent of how the tasks run. -/
 theorem worker (hNS : NSet.Subset (nspace r N) S) {J : QIface I B GF}
     (hrun : ∀ f a, T f a ⊢ pwp S d J ⊥ S hl(v(&f) v(&a)) (fun _ => iprop(True))) :
     invAt N r x ⊢
       pwp S d J ⊥ S hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True)) := by
-  refine gwp_cofix_indexed (α := Unit) (P := fun _ => invAt N r x) (E := fun _ => S)
+  refine gwp_cofix_map (α := Unit) (P := fun _ => invAt N r x) (E := fun _ => S)
     (e := fun _ => hl(v(&workerV) v(&hl_val((#l, #c))))) (Φ := fun _ _ => iprop(True))
     (fun g' _ hg _ => ?_) ()
   show invAt N r x ⊢ pwp S d J g' S hl(v(&workerV) v(&hl_val((#l, #c)))) (fun _ => iprop(True))

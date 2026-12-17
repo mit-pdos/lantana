@@ -23,7 +23,7 @@ rank `r` stores the image of `D` at `r` (`Storable`). Native storage is a capabi
 family: a native label for every raw predicate (`NativeLabel`), read as its lift
 (`ReadsNative`), stores every proposition that *fits* at `r`, one that cannot tell apart two
 worlds that agree below `r` (`Fits`, `storable_of_fits`). With native labels only, a rank stores
-exactly what fits at it (`NativeOnly`, `storable_nativeOnlyDec_iff`); `WithNative U'` adds them to
+exactly what fits at it (`NativeOnly`, `storable_nativeOnlyInterp_iff`); `WithNative U'` adds them to
 the labels of `U'` (`WithNative.storable_extend_iff`); a formula world stores its formulas, whose
 native leaf is the native label. Storage is exact: two saved propositions under one ghost name
 are equal (`savedProp_agree`), and an invariant opens to its body, with no later (`invAt_acc`,
@@ -189,7 +189,7 @@ Ghost state, labels and saved propositions, in `Model/Ghost/`:
 - `not_fits_ownIn`: valid ghost state of rank r that is not below the unit does not fit at r.
 - `ReadsNative.read_repr`: an interpretation that reads native labels reads the native label of
   a proposition that fits at r as the proposition itself.
-- `storable_nativeOnlyDec_iff`: with native labels only, a rank stores exactly what fits at it.
+- `storable_nativeOnlyInterp_iff`: with native labels only, a rank stores exactly what fits at it.
 - `WithNative.storable_extend_iff`: with native labels beside the labels of a family, a rank
   stores exactly what fits at it and the meanings of the labels of the family.
 - `savedProp_alloc`: a fresh ghost name for any proposition that a rank can store.
@@ -502,7 +502,7 @@ first and writes no label by hand. Where to start, by what the proof needs:
    takes a mask-changing update, and the goal becomes the judgment of the atomic expression at
    the inner mask, against the empty call specification at the empty hypothesis (`gwp_atomic`),
    since a configuration of a hypothesis at the inner mask is not one at the outer mask.
-   `gwp_cofix`, `gwp_cofix_indexed`, `pwp_pcoind` prove a loop or a server in one step:
+   `gwp_cofix`, `gwp_cofix_map`, `pwp_pcoind` prove a loop or a server in one step:
    coinduction plays the part of Löb induction. `Modules.MailboxRun.poll`
    (`Examples/ProgramLogic/Modules/MailboxRun.lean`). The continuation of an expression that
    takes a step may use the guarded hypothesis at once (`gwp_bind_guarded`), for a back edge right

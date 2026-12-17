@@ -5,7 +5,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.Mailbox
 The operations `Poll` and `Call` of the mailbox of `Examples/ProgramLogic/Modules/Mailbox.lean`. A
 task is a job of a closed grammar, so it runs by induction on the job, given a rule for running
 the queue (`invoke`). `run` loops through the pumps, so `Poll` is proved by the coinduction of the
-weakest precondition (`gwp_cofix_indexed`), with the hypothesis as that rule. No knowledge is
+weakest precondition (`gwp_cofix_map`), with the hypothesis as that rule. No knowledge is
 used: the loop is in the proof of the operation only. -/
 
 noncomputable section
@@ -81,7 +81,7 @@ queue. -/
 theorem poll : Poll closedWp isQueue run where
   poll q := by
     unfold closedWp plainWp
-    refine gwp_cofix_indexed (α := Val) (P := fun q => iprop(□ isQueue q)) (E := fun _ => domain)
+    refine gwp_cofix_map (α := Val) (P := fun q => iprop(□ isQueue q)) (E := fun _ => domain)
       (e := fun q => hl(v(&run) v(&q))) (Φ := fun _ => ok)
       (fun g _ hg q => ?_) q
     have useRun (v : Val) :

@@ -15,7 +15,7 @@ library of ghost state that stores propositions is written for a type of labels 
 world by `GhostIn (Over U F) GF`. Nothing here mentions invariants (`docs/two-foundations.md` §2).
 
 ## Main statements
-`fits_dec`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyDec_iff`,
+`fits_dec`, `ReadsNative.read_repr`, `storable_of_fits`, `storable_nativeOnlyInterp_iff`,
 `WithNative.storable_extend_iff` -/
 
 noncomputable section
@@ -118,16 +118,18 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
   [∀ X, UCMRA (GF X)] {r : I} {P : IProp I B GF}
 
 /-- The interpretation of the native labels: a raw predicate is read as its lift. -/
-def nativeOnlyDec (r : I) (p : LabelAt B GF NativeOnly r) : IProp I B GF := lift r p
+def nativeOnlyInterp (r : I) (p : LabelAt B GF NativeOnly r) : IProp I B GF := lift r p
 
-instance nativeOnlyDec_readsNative : ReadsNative (nativeOnlyDec (I := I) (B := B) (GF := GF)) :=
+instance nativeOnlyInterp_readsNative :
+    ReadsNative (nativeOnlyInterp (I := I) (B := B) (GF := GF)) :=
   ⟨fun _ _ => rfl⟩
 
-instance nativeOnlyDec_stratified : Stratified (nativeOnlyDec (I := I) (B := B) (GF := GF)) :=
+instance nativeOnlyInterp_stratified :
+    Stratified (nativeOnlyInterp (I := I) (B := B) (GF := GF)) :=
   ⟨fun r p => (fits_lift r p).mono (Rank.le_succ r)⟩
 
 /-- With native labels only, what a rank can store is exactly what fits at it. -/
-theorem storable_nativeOnlyDec_iff : Storable nativeOnlyDec r P ↔ Fits r P :=
+theorem storable_nativeOnlyInterp_iff : Storable nativeOnlyInterp r P ↔ Fits r P :=
   ⟨fun ⟨p, hp⟩ => hp ▸ fits_lift r p, storable_of_fits⟩
 
 end NativeOnly

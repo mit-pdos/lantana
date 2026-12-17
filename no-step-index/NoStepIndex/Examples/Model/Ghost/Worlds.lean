@@ -49,33 +49,35 @@ example (U : Type → Type) : InvIn (GProd (GNamed (Over U SavedF)) (Over U RegF
   inferInstance
 
 /-- A saved proposition of rank `0`. -/
-example : ⊢ (|==> ∃ γ, savedProp nativeOnlyDec 0 γ iprop(⌜1 = 1⌝) : TwoProp) :=
+example : ⊢ (|==> ∃ γ, savedProp nativeOnlyInterp 0 γ iprop(⌜1 = 1⌝) : TwoProp) :=
   savedProp_alloc (storable_of_fits (fits_pure 0 _))
 
 /-- Agreement of saved propositions is equality, with no later. -/
 example (γ : GName) (P Q : TwoProp) :
-    savedProp nativeOnlyDec 0 γ P ∗ savedProp nativeOnlyDec 0 γ Q ⊢ ⌜P = Q⌝ :=
+    savedProp nativeOnlyInterp 0 γ P ∗ savedProp nativeOnlyInterp 0 γ Q ⊢ ⌜P = Q⌝ :=
   savedProp_agree
 
 /-- Ghost state of rank `1` holds a saved proposition of rank `0` and gives it back exactly. -/
 example (γ : GName) (P : TwoProp) :
-    nativeOnlyDec 1 (repr 1 (savedProp nativeOnlyDec 0 γ P)) = savedProp nativeOnlyDec 0 γ P :=
-  ReadsNative.read_repr (D := nativeOnlyDec) (fits_savedProp Nat.zero_lt_one)
+    nativeOnlyInterp 1 (repr 1 (savedProp nativeOnlyInterp 0 γ P)) =
+      savedProp nativeOnlyInterp 0 γ P :=
+  ReadsNative.read_repr (D := nativeOnlyInterp) (fits_savedProp Nat.zero_lt_one)
 
 /-- A saved proposition of rank `1` that holds a saved proposition of rank `0`. -/
 example (γ : GName) (P : TwoProp) :
-    ⊢ (|==> ∃ γ', savedProp nativeOnlyDec 1 γ' (savedProp nativeOnlyDec 0 γ P) : TwoProp) :=
+    ⊢ (|==> ∃ γ', savedProp nativeOnlyInterp 1 γ' (savedProp nativeOnlyInterp 0 γ P) : TwoProp) :=
   savedProp_alloc (storable_of_fits (fits_savedProp Nat.zero_lt_one))
 
 /-- Allocate a saved proposition of rank `0`, put it in an invariant of rank `1`, open and close
 the invariant, and read off through adequacy that its name is an even name of rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 ∧ k.2 % 2 = 0 := by
-  refine fupd_soundness (S := below 2) (d := dec (GF := TwoGF) nativeOnlyDec) (b := ()) trivial ?_
+  refine fupd_soundness (S := below 2) (d := dec (GF := TwoGF) nativeOnlyInterp) (b := ())
+    trivial ?_
   iintro _
-  imod savedProp_alloc_native (D := nativeOnlyDec) (P := (iprop(⌜1 = 1⌝) : TwoProp))
+  imod savedProp_alloc_native (D := nativeOnlyInterp) (P := (iprop(⌜1 = 1⌝) : TwoProp))
     with ⟨%γ, #Hs⟩
   imod invP_alloc (N := fun i => i % 2 = 0)
-    (P := savedProp nativeOnlyDec Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp)) NSet.infinite_even
+    (P := savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : TwoProp)) NSet.infinite_even
     (nspace_subset_below (by decide)) $$ [] with #Hinv
   · iexact Hs
   imod invP_acc (nspace_subset_below (by decide))
@@ -109,16 +111,17 @@ example : GhostIn (GNamed (Over NativeOnly (SavedFamF Nat))) ThreeGF := inferIns
 /-- Put a saved proposition and a saved predicate in one invariant of rank `1`, open and close
 it, and read off through adequacy that its name has rank `1`. -/
 example : ∃ k : IName Nat, k.1 = 1 := by
-  refine fupd_soundness (S := below 2) (d := dec (GF := ThreeGF) nativeOnlyDec) (b := ()) trivial ?_
+  refine fupd_soundness (S := below 2) (d := dec (GF := ThreeGF) nativeOnlyInterp) (b := ())
+    trivial ?_
   iintro _
-  imod savedProp_alloc_native (D := nativeOnlyDec) (P := (iprop(⌜1 = 1⌝) : ThreeProp))
+  imod savedProp_alloc_native (D := nativeOnlyInterp) (P := (iprop(⌜1 = 1⌝) : ThreeProp))
     with ⟨%γ, #Hs⟩
-  imod savedPred_alloc (D := nativeOnlyDec) (r := 0)
+  imod savedPred_alloc (D := nativeOnlyInterp) (r := 0)
     (Φ := fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp))
     (fun _ => storable_of_fits (fits_pure 0 _)) with ⟨%δ, #Hp⟩
   imod invP_alloc (N := fun _ => True)
-    (P := iprop(savedProp nativeOnlyDec Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
-      savedPred nativeOnlyDec 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
+    (P := iprop(savedProp nativeOnlyInterp Rank.zero γ (iprop(⌜1 = 1⌝) : ThreeProp) ∗
+      savedPred nativeOnlyInterp 0 δ fun n : Nat => (iprop(⌜n < 5⌝) : ThreeProp)))
     NSet.infinite_univ (nspace_subset_below (by decide)) $$ [] with #Hinv
   · isplitl []
     · iexact Hs

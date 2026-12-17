@@ -71,9 +71,10 @@ variable {B : Type} [UCMRA B] {GF : Type → Type} [∀ X, UCMRA (GF X)]
 /-- With native labels only, a saved proposition of rank `2` cannot be saved at rank `2` at all.
 -/
 example (γ : GName) (P : IProp Nat B GF) [HasRank P 2] :
-    ¬Storable (U := NativeOnly) nativeOnlyDec 2 (savedProp (U := NativeOnly) nativeOnlyDec 2 γ P) :=
+    ¬Storable (U := NativeOnly) nativeOnlyInterp 2
+      (savedProp (U := NativeOnly) nativeOnlyInterp 2 γ P) :=
   fun h =>
-    not_fits_savedProp (storable_of_fits HasRank.fits) (storable_nativeOnlyDec_iff.mp h)
+    not_fits_savedProp (storable_of_fits HasRank.fits) (storable_nativeOnlyInterp_iff.mp h)
 
 end NestingNativeOnly
 
@@ -128,18 +129,18 @@ theorem ptr_update (k k' : I × GName) :
 /-- The authority of a mutable saved proposition: the pointer holds the name `(r, γ)`, and `γ`
 saves `P` at the rank `r` of `P`. -/
 def mpropAuth (P : WProp I Loc Val) {r : I} [HasRank P r] : WProp I Loc Val :=
-  iprop(∃ γ, ptrAuth (r, γ) ∗ savedProp (U := NativeOnly) nativeOnlyDec r γ P)
+  iprop(∃ γ, ptrAuth (r, γ) ∗ savedProp (U := NativeOnly) nativeOnlyInterp r γ P)
 
 /-- The exclusive fragment of a mutable saved proposition: the pointer holds the name `(r, γ)`,
 and `γ` saves `P` at the rank `r` of `P`. -/
 def mprop (P : WProp I Loc Val) {r : I} [HasRank P r] : WProp I Loc Val :=
-  iprop(∃ γ, ptrFrag (r, γ) ∗ savedProp (U := NativeOnly) nativeOnlyDec r γ P)
+  iprop(∃ γ, ptrFrag (r, γ) ∗ savedProp (U := NativeOnly) nativeOnlyInterp r γ P)
 
 variable {P Q R : WProp I Loc Val} {r s t : I}
 
 theorem fits_mpropAuth [HasRank P r] : Fits (Rank.succ r) (mpropAuth P (r := r)) :=
   (inferInstance : HasRank iprop(∃ γ, ptrAuth (r, γ) ∗
-    savedProp (U := NativeOnly) nativeOnlyDec r γ P) (Rank.succ r)).fits
+    savedProp (U := NativeOnly) nativeOnlyInterp r γ P) (Rank.succ r)).fits
 
 /-- The authority of a mutable saved proposition of rank `r` has rank `Rank.succ r`, so it can be
 kept in an invariant above `r`. -/
@@ -150,7 +151,7 @@ instance hasRank_mpropAuth [HasRank P r] [e : RankEq (Rank.succ r) t] :
 theorem mprop_alloc [HasRank P r] : ptrNone ⊢ |==> (mpropAuth P ∗ mprop P) := by
   unfold mpropAuth mprop
   iintro Hn
-  imod savedProp_alloc_native (U := NativeOnly) (D := nativeOnlyDec) (P := P) with ⟨%γ, #H⟩
+  imod savedProp_alloc_native (U := NativeOnly) (D := nativeOnlyInterp) (P := P) with ⟨%γ, #H⟩
   imod ptr_alloc (r, γ) $$ Hn with ⟨Ha, Hf⟩
   imodintro
   isplitl [Ha]
@@ -176,7 +177,7 @@ theorem mprop_update [HasRank P r] [HasRank Q s] [HasRank R t] :
   ihave %e := ptr_agree $$ [Ha Hf]
   · iframe Ha Hf
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
-  imod savedProp_alloc_native (U := NativeOnly) (D := nativeOnlyDec) (P := R) with ⟨%γ'', #H⟩
+  imod savedProp_alloc_native (U := NativeOnly) (D := nativeOnlyInterp) (P := R) with ⟨%γ'', #H⟩
   imod ptr_update (r, γ) (t, γ'') $$ [Ha Hf] with ⟨Ha, Hf⟩
   · iframe Ha Hf
   imodintro
@@ -200,7 +201,7 @@ example : HasRank (iprop(∃ Q : {Q : WProp Nat Loc Val // Fits (2 : Nat) Q}, mp
 back `P` exactly, and the thread sets the variable to `R` before closing it. -/
 example (N : Name → Prop) (P R : WProp Nat Loc Val) [HasRank P 2] [HasRank R 2] :
     invP N iprop(∃ Q : {Q : WProp Nat Loc Val // Fits (2 : Nat) Q}, mpropAuth Q.1) ∗ mprop P ⊢
-      fupd (below 5) (dec (U := NativeOnly) nativeOnlyDec) (below 5) (below 5) (mprop R) := by
+      fupd (below 5) (dec (U := NativeOnly) nativeOnlyInterp) (below 5) (below 5) (mprop R) := by
   iintro ⟨#Hinv, Hf⟩
   imod invP_acc (U := NativeOnly) (nspace_subset_below (by decide))
     (nspace_subset_below (by decide)) $$ Hinv with ⟨⟨%Q, Ha⟩, Hclose⟩

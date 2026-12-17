@@ -32,19 +32,19 @@ variable {I : Type u} [Rank I] {B : Type v} [UCMRA B] {GF : Type (max u v) → T
 `r` is not stored at `r`, since it observes the ghost state of rank `r`; it is stored at
 `Rank.succ r`. -/
 theorem receipt_rank (γ : GName) (x : LabelAt B GF NativeOnly r) :
-    ¬Storable nativeOnlyDec r (saved r γ x : IProp I B GF) ∧
-      Storable nativeOnlyDec (Rank.succ r) (saved r γ x : IProp I B GF) :=
-  ⟨fun h => not_fits_saved γ x (storable_nativeOnlyDec_iff.mp h),
+    ¬Storable nativeOnlyInterp r (saved r γ x : IProp I B GF) ∧
+      Storable nativeOnlyInterp (Rank.succ r) (saved r γ x : IProp I B GF) :=
+  ⟨fun h => not_fits_saved γ x (storable_nativeOnlyInterp_iff.mp h),
     storable_of_fits (fits_saved (Rank.lt_succ r) γ x)⟩
 
 /-- Save a proposition, then save its receipt: any proposition `P` that fits at `r` is saved
-under a ghost name `γ` of rank `r`, and the receipt `savedProp nativeOnlyDec r γ P` under a ghost
+under a ghost name `γ` of rank `r`, and the receipt `savedProp nativeOnlyInterp r γ P` under a ghost
 name `γ'` of rank `Rank.succ r`. -/
 theorem save_twice (hP : Fits r P) :
-    ⊢ |==> ∃ γ γ', savedProp nativeOnlyDec r γ P ∗
-      savedProp nativeOnlyDec (Rank.succ r) γ' (savedProp nativeOnlyDec r γ P) := by
-  imod savedProp_alloc (storable_nativeOnlyDec_iff.mpr hP) with ⟨%γ, H⟩
-  imod savedProp_alloc (storable_of_fits (D := nativeOnlyDec) (fits_savedProp (Rank.lt_succ r)))
+    ⊢ |==> ∃ γ γ', savedProp nativeOnlyInterp r γ P ∗
+      savedProp nativeOnlyInterp (Rank.succ r) γ' (savedProp nativeOnlyInterp r γ P) := by
+  imod savedProp_alloc (storable_nativeOnlyInterp_iff.mpr hP) with ⟨%γ, H⟩
+  imod savedProp_alloc (storable_of_fits (D := nativeOnlyInterp) (fits_savedProp (Rank.lt_succ r)))
     with ⟨%γ', H'⟩
   imodintro
   iexists γ, γ'

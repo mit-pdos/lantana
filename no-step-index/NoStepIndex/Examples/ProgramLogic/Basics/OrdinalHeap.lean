@@ -127,7 +127,7 @@ theorem counter_safe (es' : List Exp) (σ' : State)
     (∀ e' ∈ es', NotStuck (e', σ')) ∧
       (∀ v, es'.head? = some (ofVal v) → ∃ n : Nat, v = hl_val(#(n : Int))) :=
   pwp_adequacy_heap (I := Ordinal.{0}) (M := Unit) (GF := Over NativeOnly RegF)
-    (counter_spec (D := nativeOnlyDec) NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
+    (counter_spec (D := nativeOnlyInterp) NSet.infinite_univ NSet.infinite_univ) es' σ' hsteps
 
 end Basics.OrdinalHeap
 end NoStepIndex

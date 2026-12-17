@@ -41,7 +41,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.ownNamed_alloc, ``NoStepIndex.ownOf_updateV,
   -- ghost state, labels and saved propositions (`Model/Ghost/`)
   ``NoStepIndex.not_fits_ownIn, ``NoStepIndex.ReadsNative.read_repr,
-  ``NoStepIndex.storable_nativeOnlyDec_iff, ``NoStepIndex.WithNative.storable_extend_iff,
+  ``NoStepIndex.storable_nativeOnlyInterp_iff, ``NoStepIndex.WithNative.storable_extend_iff,
   ``NoStepIndex.savedProp_alloc, ``NoStepIndex.savedProp_agree, ``NoStepIndex.savedPred_agree,
   -- invariants over any registry: a pure update keeps its resource, allocation open
   -- (`Model/Inv/FUpd.lean`, `Model/Inv/Invariants.lean`)

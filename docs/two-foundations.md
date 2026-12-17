@@ -162,7 +162,7 @@ label has a stratified interpretation and stores nothing, not even `True`
 
 | Family | Its labels | What a rank stores | Where |
 |---|---|---|---|
-| `NativeOnly` | a raw predicate, the native label | exactly what fits at it (`storable_nativeOnlyDec_iff`) | the worlds whose bodies are native only |
+| `NativeOnly` | a raw predicate, the native label | exactly what fits at it (`storable_nativeOnlyInterp_iff`) | the worlds whose bodies are native only |
 | `WithNative U'` | a native label or a label of `U'`, read by `WithNative.extend D` | what fits at it and the meanings of the labels of `U'` (`WithNative.storable_extend_iff`) | the callback tower (§4), where a body is stored both ways |
 | a family of its own, with no native label (`Foundations.Storage.SelfU`, `Foundations.StoredUpdate.SlotU`, `Knowledge.StoredTask.CellU`, `Modules.Mailbox.SlotU`) | its own data | the image of its interpretation | foundational examples, independent libraries of ghost state, backends |
 | the formulas of §5, `Form S A` | the formulas; the native leaf is the native label | the readings of the formulas, every proposition that fits among them | the standard world of contracts |
@@ -1436,7 +1436,7 @@ In reading order:
 |---|---|---|
 | `Model/Tower/World.lean` | 322 | the docstring and `World` |
 | `Model/Tower/Fits.lean` | 317 | `Fits`, `fits_iff_exists_lift`, `lift_repr` |
-| `Model/Ghost/Labels.lean` | 182 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyDec_iff`, `WithNative.storable_extend_iff` |
+| `Model/Ghost/Labels.lean` | 182 | `dec`, `Stratified`, `NativeLabel`, `ReadsNative`, `storable_nativeOnlyInterp_iff`, `WithNative.storable_extend_iff` |
 | `Model/Ghost/Saved.lean` | 174 | `savedProp_alloc`, `savedProp_agree` |
 | `Model/InvTower/Invariants.lean` | 232 | `invAt`, `invP_alloc`, `invP_acc`, `not_fits_invAt` |
 | `Model/InvTower/Below.lean` | 176 | `below`, `DecBelow`, `fits_wsat` |

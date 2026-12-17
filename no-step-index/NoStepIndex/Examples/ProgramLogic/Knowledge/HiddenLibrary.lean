@@ -117,7 +117,7 @@ theorem counter_step {S E : NSet (IName Nat)} {J : CallSpec WProp (IName Nat) Ex
     (hS : NSet.Subset libNames S) (hE : NSet.Subset libNames E) (l : Loc)
     (W : NSet (IName Nat) × Exp × (Val → WProp) → WProp) (e : Exp) (Q : Val → WProp) :
     counterInv l ∗ (counterSpec hl_val(#l)).spec W E e Q ⊢
-      wpStep S (dec nativeOnlyDec) ∅ (fun a => pwp S (dec nativeOnlyDec) J ⊥ a.1 a.2.1 a.2.2)
+      wpStep S (dec nativeOnlyInterp) ∅ (fun a => pwp S (dec nativeOnlyInterp) J ⊥ a.1 a.2.1 a.2.2)
         (E, e, Q) := by
   show iprop(_ ∗ ((⌜e = _⌝ ∗ Q _) ∨ (⌜e = _⌝ ∗ ∀ n : Nat, Q _))) ⊢ _
   iintro ⟨#HI, ⟨%he, HQ⟩ | ⟨%he, HQ⟩⟩
@@ -164,7 +164,7 @@ def main : Exp := hl(let c := ref(#0); v(&client) c)
 /-- The program, closed: link the client, over the names outside the library's, with the
 counter (`CallSpec.pwp_link`); the residual specification is empty. -/
 theorem main_closed :
-    ⊢ (pwp NSet.univ (dec nativeOnlyDec) ∅ ⊥ NSet.univ main
+    ⊢ (pwp NSet.univ (dec nativeOnlyInterp) ∅ ⊥ NSet.univ main
       (fun v => iprop(⌜∃ n : Nat, v = hl_val(#(n : Int))⌝)) : WProp) := by
   have hu : ∀ E : NSet (IName Nat), NSet.Subset E NSet.univ := fun _ _ _ => trivial
   unfold main

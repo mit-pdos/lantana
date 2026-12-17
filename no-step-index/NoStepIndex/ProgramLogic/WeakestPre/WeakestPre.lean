@@ -217,7 +217,7 @@ theorem gwp_cofix {l : NSet Nm × Expr × (Val → PROP) → PROP}
     l (E, e, Φ) ⊢ gwp S d J r g E e Φ :=
   Lattice.gpaco_cofix wpStep_monotone wpClo_monotone h (E, e, Φ)
 
-theorem gwp_cofix_indexed {α : Type _} {P : α → PROP} {E : α → NSet Nm} {e : α → Expr}
+theorem gwp_cofix_map {α : Type _} {P : α → PROP} {E : α → NSet Nm} {e : α → Expr}
     {Φ : α → Val → PROP}
     (h : ∀ g' : NSet Nm × Expr × (Val → PROP) → PROP, (∀ a, g a ⊢ g' a) →
       (∀ i, P i ⊢ g' (E i, e i, Φ i)) → ∀ i, P i ⊢ gwp S d J r g' (E i) (e i) (Φ i))
