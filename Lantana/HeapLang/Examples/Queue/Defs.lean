@@ -229,23 +229,6 @@ theorem dequeueRes_cases (m : Measure) (b : Bool) (wg : OblId) (i : ThreadId) (G
   | .injL (.lit .poison) | .injL (.lit (.loc _)) | .injL (.rec_ _ _ _) | .injL (.pair _ _)
   | .injL (.injL _) | .injL (.injR _) => exact false_elim
 
-omit [InvGS GF] [ModelGS Idx GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] in
-/-- A big separating conjunction over a list of sets gives one over their union. -/
-theorem bigSepL_bigSepS_unionList (L : List OblIds) (P : OblId → IProp GF) :
-    ([∗list] B ∈ L, [∗set] b ∈ B, P b) ⊢ [∗set] b ∈ unionList L, P b := by
-  induction L with
-  | nil =>
-    rw [unionList_nil]
-    iintro -
-    iapply BigSepS.bigSepS_empty.mpr
-    iempintro
-  | cons B L ih =>
-    rw [unionList_cons]
-    iintro H
-    icases BigSepL.bigSepL_cons.mp $$ H with ⟨HB, HL⟩
-    ihave HL := ih $$ HL
-    iapply BigSepS.bigSepS_union_elim $$ HB HL
-
 omit [InvGS GF] [HeapGS GF] [TicketLockG GF] [QueueG GF] [FairChoices Idx] in
 /-- The fuel of the elements behind the head, which move up one position: one unit each pays
 for their move to a new inbox. -/
