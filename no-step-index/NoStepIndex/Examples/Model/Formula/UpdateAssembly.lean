@@ -67,7 +67,7 @@ variable {L}
 /-- The dispatch law at the claim of a stored update, by `rfl`. -/
 example (G : Claim nodes asks (Carrier OneShot GF 0) → UProp) (E₁ E₂ : Mask)
     (p : Form nodes asks (Carrier OneShot GF 0)) :
-    (theory L).valid G (Claim.storedUpdate E₁ E₂ p) =
+    (theory L).valid G (Claim.inject (storedUpdateClaim E₁ E₂ p)) =
       fupd L.domain (L.dec G) E₁.val E₂.val (L.eval G p) :=
   rfl
 

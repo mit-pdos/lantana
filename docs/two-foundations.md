@@ -902,13 +902,13 @@ stored update valid at `G` when the masked update at the decoder at `G`, between
 its codes, gives the reading of its postcondition at `G`; it does not use its injection, and it
 preserves fitting with every injection (`updatesValidity_preservesFits`, by `fits_fupd`). Where it
 is installed (`Updates T masks`), the code of a stored update (`Code.storedUpdate E₁ E₂ P`)
-means the knowledge at its claim (`Claim.storedUpdate`), and its rules are these. Write `D` for
+means the knowledge at its claim (`storedUpdateClaim`), and its rules are these. Write `D` for
 the domain of the level, `u` for `Code.storedUpdate E₁ E₂ P`, and let `E₁` and `E₂` stand for
 the masks that `masks` reads them as.
 
 | Rule | Statement | Lean |
 |---|---|---|
-| dispatch | `T.valid G (Claim.storedUpdate E₁ E₂ p) = fupd D (L.dec G) E₁ E₂ (L.eval G p)` | `Theory.valid_storedUpdate` |
+| dispatch | `T.valid G ↑(storedUpdateClaim E₁ E₂ p) = fupd D (L.dec G) E₁ E₂ (L.eval G p)` | `Theory.valid_storedUpdate` |
 | introduction | `R ⊢ u.pred K` if `R ⊢ fupd D (L.dec G) E₁ E₂ (P.pred G)` at every global `G` | `Theory.storedUpdate_intro` |
 | elimination | `u.pred K ⊢ fupd D (L.dec K) E₁ E₂ (P.pred K)` | `Theory.storedUpdate_elim` |
 | at a global knowledge | `u.pred K ⊢ fupd D (L.dec G) E₁ E₂ (P.pred G)` at every global `G` | `Theory.Generated.storedUpdate_le_valid` |
@@ -1575,7 +1575,7 @@ ends in a theorem of safety or termination from the empty heap (`pwp_adequacy_he
 | supported | of a theory: each judgment preserves fitting at the successor of the rank (`Theory.PreservesFits`), so every global knowledge fits there (`Theory.fits_generated`) |
 | library of claims | a fragment of asks with its smart constructors, its judgment, its support proof, its installation class and its rules: the call claims (`callsValidity`, `Calls`) and the stored updates (`updatesValidity`, `Updates`) |
 | assembly | the slots of the asks of a world, a judgment at each, and the instances of their installation and of the support of the theory (`Formula.MixedWorld.theory`) |
-| stored update | a claim of a masked update between two mask codes, with a postcondition (`Claim.storedUpdate`); valid at a knowledge when the masked update at its decoder gives the reading of the postcondition |
+| stored update | a claim of a masked update between two mask codes, with a postcondition (`storedUpdateClaim`); valid at a knowledge when the masked update at its decoder gives the reading of the postcondition |
 | code, meaning | `Code L`: a formula, its meaning (a proposition parametric in the knowledge), and the proof that the formula reads as the meaning at every knowledge |
 | level above | a level of a higher rank over the same signatures that reads the formulas of the ranks below as a level reads them at a knowledge (`Level.Above`); `Level.above` builds one from algebras, and an import asks that the mask map above read each code as a larger set (`MaskMap.Le`) |
 | position | where a claim occurs: alone (positive), left of a wand (negative), on both sides of one (mixed) |

@@ -12,11 +12,12 @@ the larger universe. Its judgment (`updatesValidity L masks`) reads the codes by
 `masks`: a stored update is valid at a knowledge `G` when the masked update at the decoder at `G`
 gives the reading of the postcondition at `G`. The judgment does not use its injection, and every
 installation of it is supported (`updatesValidity_preservesFits`). Where it is installed
-(`Updates T masks`), the code of a stored update (`Code.storedUpdate E₁ E₂ P`) means the
-knowledge at its claim (`Claim.storedUpdate`); the code is known when the masked update holds at
-every global knowledge (`Theory.storedUpdate_intro`), and a known one runs at what is known, by
-consistency (`Theory.storedUpdate_elim`), and at every global knowledge
-(`Theory.Generated.storedUpdate_le_valid`). A known key gives the known stored update of its code at
+(`Updates T masks`), the claim of a stored update whose codes give the children
+(`Code.storedUpdateClaim E₁ E₂ P`) is known when the masked update of the theory holds at every
+global knowledge (`Theory.storedUpdate_intro`, `Theory.fupdAt`), and a known one runs at what is
+known, by consistency (`Theory.storedUpdate_elim`), and at every global knowledge
+(`Theory.Generated.storedUpdate_le_valid`); its code (`Code.storedUpdate E₁ E₂ P`) means the
+knowledge at that claim. A known key gives the known stored update of its code at
 equal masks (`Theory.storedUpdate_of_known`). The claim at a global knowledge does not give the
 masked update there (`Examples/Model/Formula/UpdateBoundary.lean`). See `docs/two-foundations.md`
 §5.
@@ -48,10 +49,10 @@ structure UpdateOp (M : Type x) : Type x where
 codes, with one child, the postcondition. -/
 abbrev updates (M : Type x) : Fragment.{x} := ⟨UpdateOp M, fun _ _ => PUnit⟩
 
-/-- The claim of the stored update from the mask code `E₁` to `E₂` of the postcondition `p`. -/
-def Claim.storedUpdate {S A : Signature.{x}} {X M : Type x} [FragmentIn (updates M) A]
-    (E₁ E₂ : M) (p : Form S A X) : Claim S A X :=
-  Claim.inject (F := updates M) ⟨⟨E₁, E₂⟩, fun _ => p⟩
+/-- The local claim of the stored update from the mask code `E₁` to `E₂` of the postcondition
+`p`. -/
+abbrev storedUpdateClaim {M X Y : Type x} (E₁ E₂ : M) (p : Y) : Args (updates M) X Y :=
+  ⟨⟨E₁, E₂⟩, fun _ => p⟩
 
 variable {I : Type u} [Rank I] {S A : Signature.{max u v}} {B : Type v} [UCMRA B]
   {GF : Type (max u v) → Type (max u v)} [∀ X, UCMRA (GF X)] {r : I} {M : Type (max u v)}
@@ -61,12 +62,19 @@ open Formula.Notation
 /-! ## The code -/
 
 namespace Code
-variable {L : Level S A B GF r} [FragmentIn (updates M) A]
+variable {L : Level S A B GF r}
+
+/-- The local claim of the stored update from `E₁` to `E₂` whose postcondition is the code `P`:
+the claim keeps the formula, the code its meaning. -/
+abbrev storedUpdateClaim (E₁ E₂ : M) (P : Code L) : Local (updates M) :=
+  Formula.storedUpdateClaim E₁ E₂ P.form
+
+variable [FragmentIn (updates M) A]
 
 /-- The code of the stored update from the mask code `E₁` to `E₂` of the postcondition `P`: the
 ask of its claim. -/
 abbrev storedUpdate (E₁ E₂ : M) (P : Code L) : Code L :=
-  ask (F := updates M) ⟨E₁, E₂⟩ fun _ => P
+  ofClaim (Claim.inject (storedUpdateClaim E₁ E₂ P))
 
 end Code
 
@@ -117,14 +125,14 @@ variable [FragmentIn (updates M) A] [Updates T masks]
 /-- The dispatch law at the claim of a stored update: the masked update at the decoder at `G`
 between the masks of its codes, of the reading of its postcondition at `G`. -/
 theorem Theory.valid_storedUpdate (G : Know) (E₁ E₂ : M) (p : Fm) :
-    T.valid G (Claim.storedUpdate E₁ E₂ p) = T.fupdAt G E₁ E₂ (L.eval G p) :=
+    T.valid G (Claim.inject (storedUpdateClaim E₁ E₂ p)) = T.fupdAt G E₁ E₂ (L.eval G p) :=
   T.valid_inject (updatesValidity L masks) G _
 
 /-- Introduction: a stored update is known when the masked update of its postcondition holds at
 every global knowledge. -/
 theorem Theory.storedUpdate_intro {R : IProp I B GF} {E₁ E₂ : M} {P : Code L}
     (h : ∀ G, T.Generated G → R ⊢ T.fupdAt G E₁ E₂ (P.pred G)) :
-    R ⊢ (Code.storedUpdate E₁ E₂ P).pred T.known :=
+    R ⊢ T.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ P)) :=
   T.known_inject_intro (updatesValidity L masks) fun G hG => by
     show R ⊢ T.fupdAt G E₁ E₂ (L.eval G P.form)
     rw [P.read]
@@ -133,14 +141,15 @@ theorem Theory.storedUpdate_intro {R : IProp I B GF} {E₁ E₂ : M} {P : Code L
 /-- Elimination: a known stored update runs at what is known, from its initial mask to its final
 mask, with the meaning of its postcondition at what is known. -/
 theorem Theory.storedUpdate_elim (E₁ E₂ : M) (P : Code L) :
-    (Code.storedUpdate E₁ E₂ P).pred T.known ⊢ T.fupdAt T.known E₁ E₂ (P.pred T.known) := by
+    T.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ P)) ⊢
+      T.fupdAt T.known E₁ E₂ (P.pred T.known) := by
   rw [← P.read]
   exact T.known_inject_elim (updatesValidity L masks) _
 
 include masks in
 /-- A known key gives the known stored update of its code at equal masks. -/
 theorem Theory.storedUpdate_of_known (E : M) (k : Cl) :
-    T.known k ⊢ (Code.storedUpdate E E (Code.ofClaim (L := L) k)).pred T.known :=
+    T.known k ⊢ T.known (Claim.inject (Code.storedUpdateClaim E E (Code.ofClaim (L := L) k))) :=
   T.storedUpdate_intro fun _ hG => (hG.known_le k).trans fupd_intro
 
 end Rules
@@ -149,7 +158,7 @@ end Rules
 theorem Theory.Generated.storedUpdate_le_valid {L : Level S A B GF r} {T : Theory L}
     {masks : MaskMap r M} [FragmentIn (updates M) A] [Updates T masks] {G : Know}
     (hG : T.Generated G) (E₁ E₂ : M) (P : Code L) :
-    (Code.storedUpdate E₁ E₂ P).pred T.known ⊢ T.fupdAt G E₁ E₂ (P.pred G) := by
+    T.known (Claim.inject (Code.storedUpdateClaim E₁ E₂ P)) ⊢ T.fupdAt G E₁ E₂ (P.pred G) := by
   rw [← P.read]
   exact hG.known_inject_le_valid (updatesValidity L masks) _
 

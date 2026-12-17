@@ -4,11 +4,12 @@ import NoStepIndex.Examples.Model.Formula.UpdateAssembly
 
 A library written by a third party over the formula layer, with no program, and an assembly that
 installs it beside the stored updates of `Model/Formula/Update.lean`. The library is what an author
-writes: a fragment (`holds`, one operation with one child), a smart constructor (`holdsCode`), a
-validity (`holdsValidity`: the reading of the child), an installation class (`Holds`), a support
-proof (`holdsValidity_preservesFits`), and the introduction and elimination lemmas (`holds_intro`,
-`holds_elim`), all over every signature pair, every level and every theory where it is installed;
-nothing in the shared reader changes. Up to its operation and position, a claim that a formula
+writes: a fragment (`holds`, one operation with one child), the local claim of a code and its
+smart constructor (`holdsClaim`, `holdsCode`), a validity (`holdsValidity`: the reading of the
+child), an installation class (`Holds`), a support proof (`holdsValidity_preservesFits`), and the
+introduction and elimination lemmas at the known claim (`holds_intro`, `holds_elim`), all over every
+signature pair, every level and every theory where it is installed; nothing in the shared reader
+changes. Up to its operation and position, a claim that a formula
 holds is knowledge indexed by a formula.
 
 The assembly has two claim slots, the stored updates and the claims that a formula holds, at the
@@ -61,24 +62,27 @@ class Holds {L : Level S A B GF r} (T : Theory L) [FragmentIn holds A] : Prop wh
 
 attribute [instance] Holds.installed
 
+/-- The local claim that the code `p` holds: the claim keeps the formula, the code its meaning. -/
+abbrev holdsClaim {L : Level S A B GF r} (p : Code L) : Local holds := ⟨.holds, fun _ => p.form⟩
+
 /-- The code of the claim that the code `p` holds. -/
 abbrev holdsCode {L : Level S A B GF r} [FragmentIn holds A] (p : Code L) : Code L :=
-  Code.ask (F := holds) .holds fun _ => p
+  Code.ofClaim (holdsClaim p)
 
 variable {L : Level S A B GF r} (T : Theory L) [FragmentIn holds A] [Holds T]
 
 /-- Introduction: the claim that `p` holds is known when `p` means at every global knowledge. -/
 theorem holds_intro {R : IProp I B GF} {p : Code L} (h : ∀ G, T.Generated G → R ⊢ p.pred G) :
-    R ⊢ (holdsCode p).pred T.known :=
+    R ⊢ T.known (holdsClaim p) :=
   T.known_inject_intro (holdsValidity L) fun G hG => by
     show R ⊢ L.eval G p.form
     rw [p.read]
     exact h G hG
 
 /-- Elimination: a known claim that `p` holds gives the meaning of `p` at what is known. -/
-theorem holds_elim (p : Code L) : (holdsCode p).pred T.known ⊢ p.pred T.known := by
+theorem holds_elim (p : Code L) : T.known (holdsClaim p) ⊢ p.pred T.known := by
   rw [← p.read]
-  exact T.known_inject_elim (holdsValidity L) ⟨.holds, fun _ => p.form⟩
+  exact T.known_inject_elim (holdsValidity L) (holdsClaim p)
 
 end Library
 

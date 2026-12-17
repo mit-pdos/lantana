@@ -117,7 +117,7 @@ example (G : Know) (a : C) :
 
 /-- The dispatch law at a stored update, by `rfl`: the judgment of the stored updates. -/
 example (G : Know) (E₁ E₂ : Mask) (p : U Raw) :
-    theory.valid G (Claim.storedUpdate E₁ E₂ p) =
+    theory.valid G (Claim.inject (storedUpdateClaim E₁ E₂ p)) =
       fupd domain (level.dec G) E₁.val E₂.val (level.eval G p) :=
   rfl
 
