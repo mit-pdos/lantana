@@ -84,7 +84,7 @@ def mainTheorems : Array Name := #[
   ``NoStepIndex.Formula.Level.eval_ofClaim, ``NoStepIndex.Formula.Level.fits_eval,
   ``NoStepIndex.Formula.Level.reduce, ``NoStepIndex.Formula.Level.interp_native,
   ``NoStepIndex.Formula.Theory.valid_inject, ``NoStepIndex.Formula.Theory.known_consistent,
-  ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Level.fupdLe,
+  ``NoStepIndex.Formula.Theory.fits_known, ``NoStepIndex.Formula.Level.Above.fupdLe,
   ``NoStepIndex.Formula.Code.handle_acc, ``NoStepIndex.Formula.Code.native_handle,
   -- the stored updates (`Model/Formula/Update.lean`)
   ``NoStepIndex.Formula.Theory.storedUpdate_elim,

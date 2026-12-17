@@ -1,6 +1,5 @@
 import NoStepIndex.Model.Formula.Syntax
 import NoStepIndex.Model.Knowledge.BIKnowledge
-import NoStepIndex.Model.InvTower.FUpdLe
 
 /-! # Judgments, theories and what is known
 
@@ -214,20 +213,6 @@ instance Theory.interp_known_stratified : Stratified (L.interp T.known) :=
   L.stratified T.fits_known
 
 end Support
-
-/-! ## Two levels -/
-
-variable [InvIn GF (Form S A)]
-
-/-- A level `L'` at a higher rank whose formulas of the ranks below `Rank.succ r` read as `L` reads
-them at `K` extends the world of `L` at `K`, at every knowledge of `L'`. -/
-theorem Level.fupdLe (L : Level S A B GF r) {r' : I} (L' : Level S A B GF r') (hr : r < r')
-    {K : Know} (hrest : ∀ s, s < Rank.succ r → ∀ u, L'.rest s u ⊣⊢ L.interp K s u)
-    (G : Claim S A (Carrier B GF r') → IProp I B GF) :
-    FUpdLe L.domain (L.dec K) L'.domain (L'.dec G) :=
-  fupdLe_below_dec (Rank.succ_le_succ_iff.2 (Std.le_of_lt hr)) fun s hs u =>
-    have hne : s ≠ r' := Std.ne_of_lt (Std.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) hr)
-    L'.interp_of_ne G hne u ▸ (hrest s hs u).symm
 
 end Formula
 end NoStepIndex

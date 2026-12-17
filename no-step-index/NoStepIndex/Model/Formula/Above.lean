@@ -1,4 +1,5 @@
-import NoStepIndex.Model.Formula.Theory
+import NoStepIndex.Model.Formula.Syntax
+import NoStepIndex.Model.InvTower.FUpdLe
 
 /-! # A level above a level
 
@@ -50,9 +51,12 @@ theorem fitsAll : FitsAll (Rank.succ r) K₀ := fun k =>
 theorem fits_eval (p : Fm) : Fits r' (L.eval K₀ p) :=
   (L.fits_eval h.fitsAll p).mono (Rank.succ_le_iff.2 h.lt)
 
+/-- Every world of the level above extends the world of the level below at `K₀`. -/
 theorem fupdLe [InvIn GF (Form S A)] (G : Claim S A (Carrier B GF r') → IProp I B GF) :
     FUpdLe L.domain (L.dec K₀) L'.domain (L'.dec G) :=
-  L.fupdLe L' h.lt h.rest_equiv G
+  fupdLe_below_dec (Rank.succ_le_succ_iff.2 (Std.le_of_lt h.lt)) fun s hs u =>
+    have hne : s ≠ r' := Std.ne_of_lt (Std.lt_of_le_of_lt (Rank.lt_succ_iff.1 hs) h.lt)
+    L'.interp_of_ne G hne u ▸ (h.rest_equiv s hs u).symm
 
 end Level.Above
 
