@@ -46,7 +46,7 @@ end Point
 /-! ## Products and components -/
 
 /-- The product of two constructors of ghost state. -/
-abbrev GProd (G₁ G₂ : Type w → Type w) (X : Type w) : Type w := G₁ X × G₂ X
+abbrev GProd (F₁ F₂ : Type w → Type w) (X : Type w) : Type w := F₁ X × F₂ X
 
 /-- `F` is a component of `GF`. -/
 abbrev GhostIn (F GF : Type w → Type w) [∀ X, UCMRA (F X)] [∀ X, UCMRA (GF X)] : Type (w + 1) :=
@@ -72,8 +72,8 @@ theorem not_fits_ownIn (ha : ✓ a) (hu : ¬a ≼ₒ unit) : ¬Fits r (ownIn r a
   not_fits_of_point (ownOf_holds_inj ha) fun h => hu (ord_unit_of_ownOf_holds h)
 
 /-- Ownership at rank `r` that holds at a section below `r` owns an element below the unit. -/
-theorem ord_unit_of_ownIn_holds_sect {h : WorldBelow B GF r}
-    (hw : (ownIn r a : IProp I B GF).holds (sect r h)) : a ≼ₒ unit := by
+theorem ord_unit_of_ownIn_holds_sect {u : WorldBelow B GF r}
+    (hw : (ownIn r a : IProp I B GF).holds (sect r u)) : a ≼ₒ unit := by
   have h' := (World.ord_iff.mp (ownM_holds.mp hw).2).2 r
   change (World.point _ _).2 _ ≼ₒ _ at h'
   rw [World.point_snd_self, sect_eq_glue, glue_snd_of_not_lt _ _ Std.lt_irrefl] at h'
