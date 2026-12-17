@@ -12,12 +12,11 @@ public import Lantana.ProgramLogic.OblForestRules
 /-! # Temporal guarantees `P ⊨ₜ[s] G`: records, bundles and the one-step property
 
 The guarantee `P ⊨ₜ[s] G` (`guarAt`) at the level `s` of a level order `Lv`: whenever `P` holds,
-the rest of the execution satisfies the trace property `G`, recorded at `s`. The certificates and
-bundles of the checks (`cert`, `bundle`), the one-step properties of a running system
-(`physStep`, and `sysStep` at a level), the records of a fact after a step (`record`, by
-well-founded recursion on the level, `record_eq`, `record_unfold`), read off the registry below
-their level (`reads`), the canonical property `TrProp.canonAt` and the classes of state facts
-(`StateFact`, `StateEventsFact`).
+the rest of the execution satisfies the trace property `G`, recorded at `s`. A record of a fact is
+defined by well-founded recursion on the level: it gives the fact against any running system with
+the one-step property at its level that gives the records below it. The file also holds the
+certificates and bundles of the checks, the canonical property and the classes of state facts.
+See `docs/adequacy.md`, §2.
 -/
 
 @[expose] public noncomputable section
@@ -41,7 +40,6 @@ def HistTrace (h : List (HistEntry Expr State Event)) (τf : Nat → EventCfg Ex
     Prop :=
   ∀ n' σ' tp' es', h[n']? = some (σ', tp', es') → τf n' = ((tp', σ'), es')
 
-/-- A prefix of a ghost history that matches a run matches it. -/
 theorem HistTrace.of_prefix {h h' : List (HistEntry Expr State Event)}
     {τf : Nat → EventCfg Expr State Event} (hh : HistTrace h' τf) (hpre : h <+: h') :
     HistTrace h τf := by
@@ -51,8 +49,6 @@ theorem HistTrace.of_prefix {h h' : List (HistEntry Expr State Event)}
     rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp hn').1]
     exact hn')
 
-/-- A ghost history of `n + 1` entries that matches a run has the events of the run so far at
-position `n`. -/
 theorem HistTrace.histEvents_eq {h : List (HistEntry Expr State Event)}
     {τf : Nat → EventCfg Expr State Event} {n : Nat} (hh : HistTrace h τf)
     (hlen : h.length = n + 1) : histEvents h = Trace.events ⟨n, τf⟩ := by
@@ -141,8 +137,8 @@ variable {Idx : Type} [DecGS PROP K] [ModelGS_gen Idx GS] [TemporalGS_gen Expr S
   [StateInterp_gen Expr State Event PROP]
   [Fairness.Assumptions Idx Expr State]
 
-/-- The physical step of `Sys`: from the system at `n` on a fair run, the system at `n + 1`, the
-facts about the obligations across the step and the fairness facts at `n + 1`. -/
+/-- The physical step of a system: from the system at `n` on a fair run, the system at `n + 1`,
+the facts about the obligations across the step and the fairness facts at `n + 1`. -/
 def physStep (Sys : SysT Expr State PROP) : PROP :=
   iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
       (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
@@ -158,8 +154,8 @@ def physStep (Sys : SysT Expr State PROP) : PROP :=
       modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
       Sys (n + 1) σ' tp')
 
-/-- The one-step property of `Sys` at level `s`: the physical step, with the bundle of the check
-at `n` at level `s`. -/
+/-- The one-step property of a system at level `s`: the physical step, with the bundle of the
+check at `n` at level `s`. -/
 def sysStep (s : Lv) (Sys : SysT Expr State PROP) : PROP :=
   iprop(□ ∀ (h : List (HistEntry Expr State Event)) (n : Nat) (σ : State)
       (tp : ThreadPool Expr) (g : List MEvent) (v : Nat) (Ω : Obligations) (W : Witnesses)
@@ -176,8 +172,8 @@ def sysStep (s : Lv) (Sys : SysT Expr State PROP) : PROP :=
       modelInterp g' v' Ω' W' FW' (n + 1) tp'.length (Cfg.Crashed (tp', σ')) ∗
       Sys (n + 1) σ' tp')
 
-/-- `Sys` gives, by `R`, the records below `s` that are registered: at any position, a registry
-entry `.record s' G` at `p` with `s' < s` gives `R s' _ G p`. -/
+/-- The system gives, by `R`, the records below `s` that are registered: at any position, a
+registry entry `.record s' G` at `p` with `s' < s` gives `R s' _ G p`. -/
 def readsWith (s : Lv)
     (R : ∀ s' : Lv, s' < s → TrProp (EventCfg Expr State Event) → Nat → PROP)
     (Sys : SysT Expr State PROP) : PROP :=
@@ -207,7 +203,6 @@ def record : Lv → TrProp (EventCfg Expr State Event) → Nat → PROP :=
   WellFounded.fix (C := fun _ => TrProp (EventCfg Expr State Event) → Nat → PROP)
     Level.lt_wf recordBody
 
-/-- The unfolding of `record` at a level: the body at the records below it. -/
 theorem record_eq (s : Lv) :
     record (PROP := PROP) s = recordBody s (fun s' _ => record s') :=
   WellFounded.fix_eq _ _ _
@@ -216,9 +211,8 @@ theorem record_eq (s : Lv) :
 def reads (s : Lv) (Sys : SysT Expr State PROP) : PROP :=
   readsWith s (fun s' _ => record s') Sys
 
-/-- A record of `G` at `n` at level `s`: for any system with the one-step property at `s` that
-gives the registered records below `s`, given the bundle of the check at `n` and the system at
-`n + 1` after the step from `n`, the fancy update of `G` at `n` on the run. -/
+/-- The unfolding of a record: what it gives against any system with the one-step property at its
+level. -/
 theorem record_unfold (s : Lv) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
     record s G n = iprop(□ ∀ (Sys : SysT Expr State PROP)
       (l : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
@@ -242,7 +236,6 @@ instance record_persistent (s : Lv) (G : TrProp (EventCfg Expr State Event)) (n 
 instance reads_persistent (s : Lv) (Sys : SysT Expr State PROP) : Persistent (reads s Sys) := by
   unfold reads readsWith; infer_instance
 
-/-- A record registered below `s`, read off the system. -/
 theorem reads_elim {s s' : Lv} {Sys : SysT Expr State PROP} {G : TrProp (EventCfg Expr State Event)}
     {n j p : Nat} {σ : State} {tp : ThreadPool Expr} (hs : s' < s) :
     reads s Sys ⊢ regIdx j p (.record s' G) -∗ Sys n σ tp -∗ Sys n σ tp ∗ record s' G p := by
@@ -250,7 +243,6 @@ theorem reads_elim {s s' : Lv} {Sys : SysT Expr State PROP} {G : TrProp (EventCf
   iintro #H Hj HS
   iapply H $$ %n %σ %tp %j %p %s' %hs %G Hj HS
 
-/-- A system that gives the records below `t` gives those below `s ≤ t`. -/
 theorem reads_mono {s t : Lv} {Sys : SysT Expr State PROP} (hst : s ≤ t) :
     reads t Sys ⊢ reads s Sys := by
   unfold reads readsWith
@@ -300,7 +292,6 @@ theorem sysStep_elim {s : Lv} {Sys : SysT Expr State PROP} {h : List (HistEntry 
   iintro ⟨#H, HS⟩
   iapply H $$ %h %n %σ %tp %g %v %Ω %W %FW %τf %sched %γ %δ %hr HS
 
-/-- The one-step property at a level gives it at every lower level. -/
 theorem sysStep_mono {s t : Lv} {Sys : SysT Expr State PROP} (hst : s ≤ t) :
     sysStep t Sys ⊢ sysStep s Sys := by
   unfold sysStep
@@ -382,7 +373,6 @@ theorem record_elim_step {s t : Lv} {G : TrProp (EventCfg Expr State Event)} {n 
   iapply record_elim_le hst hr' hs
   iframe H ST RD Hb HS
 
-/-- Records are monotone in the trace property. -/
 theorem record_mono {s : Lv} {G G' : TrProp (EventCfg Expr State Event)} (hG : G ⊆ G')
     (n : Nat) : record (PROP := PROP) s G n ⊢ record s G' n := by
   rw [record_unfold, record_unfold]
@@ -400,7 +390,6 @@ theorem record_mono_rank {s t : Lv} {G : TrProp (EventCfg Expr State Event)} {n 
   · iapply reads_mono hst $$ RD
   · iapply bundle_mono hst $$ Hb
 
-/-- The record of a meet of trace properties, from the records of its members. -/
 theorem record_forall {X : Sort _} {s : Lv}
     (G : X → TrProp (EventCfg Expr State Event))
     (n : Nat) : iprop(∀ x, record (PROP := PROP) s (G x) n) ⊢ record s (∀ₜ x, G x) n := by

@@ -10,8 +10,8 @@ public import Lantana.Trace.Ranks.Guarantee
 /-! # Rules for temporal guarantees at the rank of the content
 
 The rules of `P ⊨ₜ[s] G` (`Lantana.Trace.GuaranteeRules`) apply to `P ⊨ₜ G` as they stand. Here
-are the rules whose parts have ranks below the rank of the whole, with these as side conditions
-(`guar_sep`), and the canonical property `TrProp.canon` with its completeness. -/
+are the rules whose parts have ranks below the rank of the whole, with these as side conditions,
+and the canonical property `TrProp.canon` with its completeness. See `docs/adequacy.md`, §2. -/
 
 @[expose] public noncomputable section
 
@@ -39,18 +39,14 @@ theorem guar_mono {s t : GF.I} [HasRank P s] [HasRank Q t] (hst : s ≤ t) :
     □ (Q -∗ P) ⊢ (P ⊨ₜ G) -∗ Q ⊨ₜ G :=
   guarAt_mono.trans (wand_mono .rfl (guarAt_mono_rank hst))
 
-/-- A conjunction guarantees the conjunction, at a rank above the ranks of both parts. -/
 theorem guar_and {r r' t : GF.I} [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∧ Q) t]
     (h₁ : r ≤ t) (h₂ : r' ≤ t) : (P ⊨ₜ G₁) ⊢ (Q ⊨ₜ G₂) -∗ iprop(P ∧ Q) ⊨ₜ (G₁ ∧ₜ G₂) :=
   (guarAt_mono_rank h₁).trans (guarAt_and.trans (wand_mono (guarAt_mono_rank h₂) .rfl))
 
-/-- A separating conjunction guarantees the conjunction, at a rank above the ranks of both
-parts. -/
 theorem guar_sep {r r' t : GF.I} [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∗ Q) t]
     (h₁ : r ≤ t) (h₂ : r' ≤ t) : (P ⊨ₜ G₁) ⊢ (Q ⊨ₜ G₂) -∗ iprop(P ∗ Q) ⊨ₜ (G₁ ∧ₜ G₂) :=
   (guarAt_mono_rank h₁).trans (guarAt_sep.trans (wand_mono (guarAt_mono_rank h₂) .rfl))
 
-/-- A disjunction guarantees the disjunction, at a rank above the ranks of both parts. -/
 theorem guar_or {r r' t : GF.I} [HasRank P r] [HasRank Q r'] [HasRank iprop(P ∨ Q) t]
     (h₁ : r ≤ t) (h₂ : r' ≤ t) : (P ⊨ₜ G₁) ⊢ (Q ⊨ₜ G₂) -∗ iprop(P ∨ Q) ⊨ₜ (G₁ ∨ₜ G₂) :=
   (guarAt_mono_rank h₁).trans (guarAt_or.trans (wand_mono (guarAt_mono_rank h₂) .rfl))
@@ -73,8 +69,7 @@ theorem guar_or_excl (A B C : IProp GF) {b t : GF.I} [HasRank B b] [HasRank ipro
     C ⊢ (B ⊨ₜ G) -∗ iprop(A ∨ B) ⊨ₜ G :=
   (guarAt_or_excl A B C hexcl).trans (wand_mono (guarAt_mono_rank hb) .rfl)
 
-/-- An implication whose antecedent is the atom of `φ`, decided by the state where the guarantee
-is used: where `φ` holds, `P` gives `Q` beside the state interpretation. -/
+/-- `guarAt_imp_stateEvents` at the rank found for the whole. -/
 theorem guar_imp_stateEvents (φ : State → List Event → ThreadPool Expr → Prop)
     {G : TrProp (EventCfg Expr State Event)} (P Q : IProp GF) {r s : GF.I} [HasRank P s]
     [HasRank Q r] (hrs : r ≤ s)
@@ -82,8 +77,7 @@ theorem guar_imp_stateEvents (φ : State → List Event → ThreadPool Expr → 
     (Q ⊨ₜ G) ⊢ P ⊨ₜ (TrProp.stateEvents φ →ₜ G) :=
   (guarAt_mono_rank hrs).trans (guarAt_imp_stateEvents φ P Q hφ)
 
-/-- An implication whose antecedent is the state atom of `φ`: where `φ` holds, `P` gives `Q` beside
-the state interpretation. -/
+/-- `guarAt_imp_state` at the rank found for the whole. -/
 theorem guar_imp_state (φ : State → ThreadPool Expr → Prop) {G : TrProp (EventCfg Expr State Event)}
     (P Q : IProp GF) {r s : GF.I} [HasRank P s] [HasRank Q r] (hrs : r ≤ s)
     (hφ : ∀ σ es tp, φ σ tp → stateInterp σ es tp ∗ P ⊢ stateInterp σ es tp ∗ Q) :
@@ -100,7 +94,6 @@ theorem guar_canon (Q : IProp GF) {s : GF.I} [HasRank Q s] :
     ⊢@{IProp GF} Q ⊨ₜ TrProp.canon Q :=
   guarAt_canon s Q
 
-/-- The canonical property of `Q` is guaranteed at every level above the rank of `Q`. -/
 theorem guarAt_canon_of_le (Q : IProp GF) {s t : GF.I} [HasRank Q s] (hst : s ≤ t) :
     ⊢@{IProp GF} Q ⊨ₜ[t] TrProp.canon Q :=
   (guarAt_canon s Q).trans (guarAt_mono_rank hst)

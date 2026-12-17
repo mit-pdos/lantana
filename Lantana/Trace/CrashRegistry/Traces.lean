@@ -8,15 +8,9 @@ public import Lantana.Trace.CrashRegistry.Basic
 
 /-! # The crash registry: response properties from its reading
 
-The reading `G.spec` of a group's readings `G` (`spec S` is that of `S.toReadings`) gives a
-response property of the group, "whenever triggered, eventually the goal", where the goal of
-every tag includes the crash case; the readings are trace properties. At one position
-(`eventually_of_spec`): where the trigger holds, the link registers a promise whose tag
-satisfies a predicate `R`, and the goal of such a tag implies `B`; or the group is dead. Across
-the groups of a run, one at a time (`leadsTo_of_groups`): from a formula that always gives either
-an escape or the reading of the current group, with a condition `C i` that says which group is
-current.
-See `docs/crash-registry.md`, §8.
+The reading of a group's readings gives a response property of the group, "whenever triggered,
+eventually the goal", where the goal of every tag includes the crash case: at one position, and
+across the groups of a run, one at a time. See `docs/crash-registry.md`, §8.
 -/
 
 @[expose] public section

@@ -12,11 +12,9 @@ public import Lantana.Trace.Adequacy.Temporal
 `lwp_adequacy_safety_gen`: on every fair behavior on which the declared fairness assumptions hold,
 no thread of the pool is ever stuck, and a terminated initial thread `j` satisfies its
 postcondition; the running threads are safe at every later position by an induction on the
-number of steps over `run_step` (`threadsRun_safety`). Its premise is `AdequacyPremise` with a
-postcondition of `j` that implies `Φ j`. `lwp_adequacy_temporal_safety_gen` gives the temporal
-property and safety from one premise, and `lwp_adequacy_temporal_notStuck_gen` the temporal
-property and that no thread is ever stuck. The forms at a world are in
-`Lantana.Trace.Ranks.Adequacy`. See `docs/adequacy.md`, §5.5.
+number of steps over `run_step`. Its premise is `AdequacyPremise` with a postcondition of `j` that
+implies `Φ j`. The forms at a world are in `Lantana.Trace.Ranks.Adequacy`. See
+`docs/adequacy.md`, §5.5.
 -/
 @[expose] public noncomputable section
 

@@ -9,13 +9,10 @@ public import Lantana.Trace.TemporalFormula
 /-! # Rules for the temporal formulas `alwaysIGuarAt`, `untilIGuar`, `untilIDoneGuar`
 
 Access (with the instances for `iinv`), registration, allocation, discharge and fractions; the
-discharge of untils with their invariants open, one or a forest
-(`untilIGuar_discharge_opened_forest`); the rules on an until taken apart into its share of the
-assignment and its persistent part (`untilIGuar_split`, `untilIGuarPers_acc`,
-`untilIGuarPers_discharge_drop`, `untilIGuarPers_discharge_forest_threads`, and
-`untilIGuarPers_discharge_forest_threads_exists` with a label of each content). Allocation and
-discharge register the records they make. The rules of the forms at the rank of the content are
-in `Lantana.Trace.Ranks.TemporalFormulaRules`.
+discharge of untils with their invariants open, one or a forest; the rules on an until taken
+apart into its share of the assignment and its persistent part. Allocation and discharge register
+the records they make. The rules of the forms at the rank of the content are in
+`Lantana.Trace.Ranks.TemporalFormulaRules`. See `docs/adequacy.md`, §4.
 -/
 @[expose] public noncomputable section
 
@@ -858,10 +855,8 @@ theorem untilIGuarPers_acc_assigned_set_ndot {S : OblIds} {N₀ : Namespace}
   iexists c k, inferInstance
   iexact U
 
-/-- The discharge of a forest of untils below the threads `js`, whose namespaces `N₀.@k` lie
-below `N₀`, from their persistent parts, each with a label of its content, the users' halves and
-the children, in one model update: one resource `X`, given back, guarantees every right reading at
-the untils' level; the left formulas are dropped and the threads end without children. -/
+/-- The discharge of a forest of untils below the threads `js` from their persistent parts, each
+with a label of its content, in one model update; the threads end without children. -/
 theorem untilIGuarPers_discharge_forest_threads_exists {S : OblIds} {N₀ : Namespace}
     {P : OblId → PROP} {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
     (hN : ↑N₀ ⊆ E) (js : List ThreadId) (Kj : ThreadId → OblIds) (kids : OblId → OblIds)
@@ -894,10 +889,8 @@ theorem untilIGuarPers_discharge_forest_threads_exists {S : OblIds} {N₀ : Name
   imodintro
   iframe HX Hjs HD
 
-/-- The discharge of a forest of untils below the threads `js`, whose namespaces `N₀.@k` lie
-below `N₀`, from their persistent parts, the users' halves and the children, in one model
-update: one resource `X`, given back, guarantees every right reading at the untils' level; the
-left formulas are dropped and the threads end without children. -/
+/-- `untilIGuarPers_discharge_forest_threads_exists` with the contents' labels found by instance
+search. -/
 theorem untilIGuarPers_discharge_forest_threads {S : OblIds} {N₀ : Namespace}
     {P : OblId → PROP} {s : Lv} {G₁ G₂ : OblId → TrProp (EventCfg Expr State Event)}
     {c : OblId → K} [∀ k, Stored (Obl.content k (P k) (untilDischarged s k (G₂ k))) (c k)]

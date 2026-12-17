@@ -12,6 +12,7 @@ public import Lantana.Trace.Ranks.TemporalFormulaRules
 A registered `alwaysI` or `untilI` guarantees its formula, read with canonical properties, at
 every level above its own (`guarAt_alwaysI`, `guarAt_untilI`), as instances of the guarantees of
 `Lantana.Trace.TemporalFormulaRun`; at the rank found for the formula these are guarantees `⊨ₜ`.
+See `docs/adequacy.md`, §3.
 -/
 @[expose] public noncomputable section
 

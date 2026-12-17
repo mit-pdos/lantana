@@ -116,7 +116,6 @@ theorem tagsOf_insert {k : OblId} {x : Tag × Parent} :
 theorem tagsOf_delete {k : OblId} : tagsOf (delete R k) = delete (tagsOf R) k :=
   LawfulPartialMap.map_delete
 
-/-- A record whose tag is unchanged leaves the tags unchanged. -/
 theorem tagsOf_insert_of_get? {k : OblId} {t : Tag} {p p' : Parent}
     (h : get? R k = some (t, p)) : tagsOf (insert R k (t, p')) = tagsOf R := by
   rw [tagsOf_insert]
@@ -161,7 +160,6 @@ theorem get?_initKids_eq_none {p : Parent} (h : ∀ j, j ∈ js → p ≠ .threa
     obtain ⟨-, j, hj, rfl⟩ := get?_initKids_eq_some hp
     exact absurd rfl (h j hj)
 
-/-- The records of a group with the members `js`, no promise and no log are well formed. -/
 theorem Wf.init : Wf js (∅ : OblMap (Tag × Parent)) (initKids js) [] where
   parent_of_mem p K k hK hk := by
     obtain ⟨rfl, -⟩ := get?_initKids_eq_some hK
@@ -179,7 +177,6 @@ theorem Wf.init : Wf js (∅ : OblMap (Tag × Parent)) (initKids js) [] where
 
 /-! ### The side conditions of the forest rule -/
 
-/-- The children of the thread nodes are registered promises. -/
 theorem Wf.thread_kids_subset (hwf : Wf js R C l) :
     ∀ j, j ∈ nodeThreads C → kidsOf C (.thread j) ⊆ promises R := by
   intro j hj k hk
@@ -188,7 +185,6 @@ theorem Wf.thread_kids_subset (hwf : Wf js R C l) :
   obtain ⟨t, ht⟩ := hwf.parent_of_mem _ K k hK hk
   exact mem_promises.2 ⟨_, ht⟩
 
-/-- The children of the registered promises are registered promises. -/
 theorem Wf.obl_kids_subset (hwf : Wf js R C l) :
     ∀ k, k ∈ promises R → kidsOf C (.obl k) ⊆ promises R := by
   intro k _ k' hk'
@@ -199,7 +195,6 @@ theorem Wf.obl_kids_subset (hwf : Wf js R C l) :
     obtain ⟨t, ht⟩ := hwf.parent_of_mem _ K k' hC hk'
     exact mem_promises.2 ⟨_, ht⟩
 
-/-- Every registered promise is a child of a thread node or of a registered promise. -/
 theorem Wf.covered (hwf : Wf js R C l) :
     ∀ x, x ∈ promises R → (∃ j, j ∈ nodeThreads C ∧ x ∈ kidsOf C (.thread j)) ∨
       ∃ k, k ∈ promises R ∧ x ∈ kidsOf C (.obl k) := by
@@ -213,7 +208,6 @@ theorem Wf.covered (hwf : Wf js R C l) :
     obtain ⟨y, hy⟩ := (hwf.obl_iff q).1 ⟨K, hK⟩
     exact .inr ⟨q, mem_promises.2 ⟨y, hy⟩, by rw [kidsOf_of_get? hK]; exact hxK⟩
 
-/-- The threads with a node are the members. -/
 theorem Wf.mem_nodeThreads (hwf : Wf js R C l) {j : ThreadId} : j ∈ nodeThreads C ↔ j ∈ js :=
   CrashRegistry.mem_nodeThreads.trans
     ⟨fun ⟨K, hK⟩ => hwf.mem_of_thread j K hK, fun hj => hwf.thread_of_mem j hj⟩

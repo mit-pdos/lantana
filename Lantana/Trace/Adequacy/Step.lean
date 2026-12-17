@@ -9,11 +9,9 @@ public import Lantana.ProgramLogic.OblForest
 
 /-! # Adequacy: facts about one step
 
-The witnesses after the progress round of the thread the schedule names (`mprog_exists_step`),
-the drop of the fair-scheduler measures across a step (`obligationsDrop_step`,
-`obligationsDrop_inactive`) and the facts of a step about the obligations (`OblStep`,
-`OblStep.cases`), and the activity of the owners of obligations
-(`modelInterp_obligationsThreadActive`). See `docs/adequacy.md`, §5.4.
+The witnesses after the progress round of the thread the schedule names, the drop of the
+fair-scheduler measures across a step, the facts of a step about the obligations (`OblStep`), and
+the activity of the owners of obligations. See `docs/adequacy.md`, §5.4.
 -/
 
 @[expose] public section
@@ -293,7 +291,6 @@ instance doneTokens_persistent (tp : ThreadPool Expr) :
   unfold doneTokens
   infer_instance
 
-/-- The owners of the obligations are below the thread count of the model. -/
 theorem modelInterp_owner_lt (h : List MEvent) (a : Nat) (Ω : Obligations) (W : Witnesses)
     (FW : FairWitMap (Idx × FairWitness)) (n tc : Nat) (crashed : ThreadId → Prop) :
     modelInterp (PROP := PROP) h a Ω W FW n tc crashed ⊢

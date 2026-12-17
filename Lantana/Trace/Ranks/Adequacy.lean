@@ -16,8 +16,7 @@ declared fairness assumptions hold satisfies `G`. `lwp_adequacy_temporal_safety`
 `lwp_adequacy_temporal_notStuck` that no thread is ever stuck, and `lwp_adequacy_safety` gives
 safety alone. The forms `…_si_late` ask for the state interpretation after the pieces of the
 initial threads, the forms `…_dec_late` choose the invariant state after basic updates. Each
-premise gives the premise of a general theorem of `Lantana.Trace.Adequacy`
-(`premise_of_premiseAt`, `AdequacyPremise.ofEarlySI`, `AdequacyPremise.ofDec`).
+premise gives the premise of a general theorem of `Lantana.Trace.Adequacy`.
 See `docs/adequacy.md`, §5.1 and §5.5.
 -/
 

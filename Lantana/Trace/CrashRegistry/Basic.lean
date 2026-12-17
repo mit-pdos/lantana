@@ -15,11 +15,9 @@ public import Lantana.Trace.CrashRegistry.Bookkeeping
 A crash registry is one "always" formula per group of threads that one step can crash together.
 A group's `Readings` read its promises, its link and its dead state as trace properties, and its
 `Spec_gen … s` adds the namespace, the layers, the labels of its promises' contents, and the link
-and the dead state with their guarantees at the level `s` of its promises.  The records are `own`,
-`kids` and `members`, with the bookkeeping `Wf` (`Lantana.Trace.CrashRegistry.Bookkeeping`);
-`promisePers` is what the registry keeps of a promise.  `alloc` and `register` start a group,
-`registry_acc` opens it, and `guarAt_content` is its guarantee.  The ranks are in
-`Lantana.Trace.Ranks.CrashRegistry`.  See `docs/crash-registry.md`, §1 to §5. -/
+and the dead state with their guarantees at the level `s` of its promises. The records of the
+promises, the children and the members are ghost state beside the registry. The ranks are in
+`Lantana.Trace.Ranks.CrashRegistry`. See `docs/crash-registry.md`, §1 to §5. -/
 
 @[expose] public noncomputable section
 
@@ -149,7 +147,6 @@ def members (γ : Names) (js : List ThreadId) : PROP :=
   γ.memberName ↪VAR{.own (Qp.half 1)} (js.map Member.mk)
 
 omit [DecGS PROP K] in
-/-- The two halves of the record of the members agree. -/
 theorem members_agree (γ : Names) (js js' : List ThreadId) :
     members (PROP := PROP) γ js ⊢ members γ js' -∗ ⌜js = js'⌝ := by
   unfold members
@@ -159,7 +156,6 @@ theorem members_agree (γ : Names) (js js' : List ThreadId) :
   simpa [List.map_map, Function.comp_def] using congrArg (List.map Member.thread) h
 
 omit [DecGS PROP K] in
-/-- With both halves, the record of the members changes. -/
 theorem members_update (γ : Names) (js js' : List ThreadId) :
     members (PROP := PROP) γ js ⊢ members γ js ==∗ members γ js' ∗ members γ js' := by
   unfold members
@@ -169,7 +165,6 @@ theorem members_update (γ : Names) (js js' : List ThreadId) :
   iframe H₁ H₂
 
 omit [DecGS PROP K] in
-/-- A new record of the members, in halves. -/
 theorem members_alloc (js : List ThreadId) :
     ⊢@{PROP} |==> ∃ γm : GName, (γm ↪VAR{.own (Qp.half 1)} (js.map Member.mk)) ∗
       (γm ↪VAR{.own (Qp.half 1)} (js.map Member.mk)) := by
@@ -271,7 +266,6 @@ instance promisePers_persistent (S : Spec_gen Expr State Event PROP Tag s) (k : 
   unfold promisePers; infer_instance
 
 omit [CrashRegistryG_gen GS Tag] in
-/-- The persistent part of a promise, from its until and the label of its content. -/
 theorem promisePers_intro (S : Spec_gen Expr State Event PROP Tag s) (k : OblId) (t : Tag)
     (P Q : PROP)
     {c : K} [Stored (Obl.content k P (untilDischarged s k (S.goal t))) c] (hc : S.labels c) :
@@ -556,7 +550,6 @@ end Start
 section Operations
 variable {S : Spec_gen Expr State Event PROP Tag s} {γ : Names} {tags : OblMap Tag}
 
-/-- The layer of a registered promise, from its tag. -/
 theorem layer_lookup {k : OblId} {t : Tag} (hk : get? tags k = some t) :
     live S γ tags ⊢ live S γ tags ∗ Wit.layer k (S.layer t) := by
   refine persistent_entails_left ?_

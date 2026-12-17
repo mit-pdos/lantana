@@ -49,7 +49,6 @@ instance savedGuar_persistent (γ : GName) (P : IProp GF) {s : GF.I} [HasRank P 
     (G : TrProp (EventCfg Expr State Event)) : Persistent (savedGuar γ P G) := by
   unfold savedGuar; infer_instance
 
-/-- A saved guarantee of a formula of rank `s` has rank `Rank.succ s`. -/
 instance savedGuar_hasRank (γ : GName) (P : IProp GF) {s t : GF.I} [HasRank P s]
     [e : RankEq (Rank.succ s) t] (G : TrProp (EventCfg Expr State Event)) :
     HasRank (savedGuar γ P G) t := by
@@ -132,7 +131,6 @@ def requestMapInv (s : GF.I) (γm : GName) (G : Nat → TrProp (EventCfg Expr St
   iprop(∃ m : RequestMap GName, (γm ↪●MAP m) ∗
     [∗map] r ↦ γ ∈ m, ∃ P : IPropAt GF s, savedGuar γ P.1 (G r) ∗ P.1)
 
-/-- The invariant of a ghost map of formulas of rank `s` has rank `Rank.succ s`. -/
 instance requestMapInv_hasRank (s : GF.I) (γm : GName)
     (G : Nat → TrProp (EventCfg Expr State Event)) :
     HasRank (requestMapInv s γm G) (Rank.succ s) := by

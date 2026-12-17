@@ -8,13 +8,12 @@ public import Lantana.Trace.CrashRegistry.Basic
 
 /-! # The crash registry: the crash of a group
 
-The killer holds `members γ js` and empties the registry in its crashing step: `crash_acc`
-takes the members' nodes and the promises out of the live registry, `crash_at` discharges the
-whole forest with the killer's fact, and `crash_nodes` hands the emptied nodes in.  Around a
-step lifted with `lwp_lift_step_nodes_si_late_owned`, `crash_open` runs before the step and
-`crash_close_si_at` or `crash_close_at` in its tail.  The forms at the rank of the killer's fact
-are in `Lantana.Trace.Ranks.CrashRegistry`.
-See `docs/crash-registry.md`, §7. -/
+The killer holds the record of the members and empties the registry in its crashing step: the
+members' nodes and the promises come out of the live registry, the whole forest is discharged with
+the killer's fact, and the emptied nodes are handed in. Around a step lifted with
+`lwp_lift_step_nodes_si_late_owned`, `crash_open` runs before the step and `crash_close_si_at` or
+`crash_close_at` in its tail. The forms at the rank of the killer's fact are in
+`Lantana.Trace.Ranks.CrashRegistry`. See `docs/crash-registry.md`, §7. -/
 
 @[expose] public noncomputable section
 
@@ -40,7 +39,6 @@ variable {S : Spec_gen Expr State Event PROP Tag s} {γ : Names} {E : CoPset} {t
 
 omit [DecGS PROP Lab] [TemporalGS_gen Expr State Event Lv GS]
   [StateInterp_gen Expr State Event PROP] in
-/-- A big separating conjunction over the registered promises is one over the registered tags. -/
 theorem bigSepM_tagsOf (Φ : OblId → PROP) :
     ([∗map] k ↦ _x ∈ R, Φ k) ⊣⊢ [∗map] k ↦ _t ∈ tagsOf R, Φ k := by
   have h : (FiniteMap.dom_set R : OblIds) = FiniteMap.dom_set (tagsOf R) :=
@@ -241,11 +239,9 @@ theorem crash_close_si_at {X P W Q : PROP} {E₁ E' : CoPset} {tc : Nat}
   iapply (bigSepM_tagsOf (R := R) (fun k => Obl.discharged (PROP := PROP) k)).1 $$ HDs
 
 omit [CrashRegistryG_gen GS Tag] in
-/-- The model update of the tail of a crashing step, at the empty mask: with the killer's fact
-`X`, which guarantees every goal at the level of the promises, and the dead state, the forest is
-discharged and the members' nodes are handed in; the continuation gets `X` back, the discharged
-promises and what the step gives after the hand-in, at the mask `E` with the registry closed
-dead. -/
+/-- The model update of the tail of a crashing step, at the empty mask, without the machine's
+closing of `crash_close_si_at`: the forest is discharged with the killer's fact `X` and the
+members' nodes are handed in. -/
 theorem crash_close_at {X W Q : PROP} {E' : CoPset} {tc : Nat}
     {φ : ThreadId → Prop} (hN : ↑S.N ⊆ E) (hX : ∀ t, ⊢ X ⊨ₜ[s] S.goal t)
     (hφ : ∀ j, j < tc → φ j → j ∈ js) :

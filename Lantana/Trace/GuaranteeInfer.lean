@@ -12,9 +12,8 @@ public import Lantana.Trace.TemporalFormulaRun
 `GuarOfAt s P G` (inference, `G` an output) and `IntoGuarAt s P G` (checking against a target)
 prove `P ⊨ₜ[s] G` from the shape of `P`. The instances for the connectives pass the level `s` to
 the parts unchanged and have no level argument. Existentials are ghost or trace-visible
-(`SimplExistsAt`); `TrProp.inferredAt s P` is the property inferred for `P` at `s`. The instances
-for the temporal formulas, which compare the rank of their content with `s`, and the examples are
-in `Lantana.Trace.Ranks.GuaranteeInfer`. -/
+(`SimplExistsAt`). The instances for the temporal formulas, which compare the rank of their
+content with `s`, are in `Lantana.Trace.Ranks.GuaranteeInfer`. See `docs/adequacy.md`, §3. -/
 @[expose] public noncomputable section
 
 namespace Lantana
@@ -255,8 +254,8 @@ end Check
 
 section Read
 
-/-- The trace property inferred for `P` at `s`: it reduces to a closed term, which no longer
-mentions the instance of `GuarOfAt`. -/
+/-- The trace property inferred for `P` at `s`: it reduces to a closed term that does not mention
+the instance of `GuarOfAt`. -/
 abbrev TrProp.inferredAt (s : Lv) (P : PROP) {G : TrProp (EventCfg Expr State Event)}
     [GuarOfAt s P G] : TrProp (EventCfg Expr State Event) :=
   G
