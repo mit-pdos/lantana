@@ -6,7 +6,8 @@ import NoStepIndex.Model.Logic.Polarity
 A predicate of the knowledge that moves along a polarity (`Moves`, `Model/Logic/Polarity.lean`) is
 withdrawn from what is known to the plain weakest preconditions at what is known, or deposited
 back, at any family of claims against any ambient call specification, given a bridge at the claims
-of one sign (`ProgramLogic/Knowledge/Positions.lean`). See `docs/two-foundations.md` §5,
+of one sign (`ProgramLogic/Knowledge/Positions.lean`), the bridge also under a persistent context
+(`Claims.withdraw_under`, `Claims.deposit_under`). See `docs/two-foundations.md` §5,
 "Positions and replacement". -/
 
 namespace NoStepIndex
@@ -36,19 +37,35 @@ theorem rel_deposit {Q : PROP}
     s.Rel Q (A.plain S J (A.known S J)) (A.known S J) :=
   ⟨h, fun _ _ => sep_elim_right.trans known_plain⟩
 
-/-- Withdraw: a predicate that moves, at what is known, gives itself at the plain weakest
-preconditions at what is known, given a bridge at every negative claim (`h`). -/
+/-- Withdraw under the context `□ Q`: a predicate that moves, at what is known, gives itself at
+the plain weakest preconditions at what is known, given under `□ Q` a bridge at every negative
+claim (`h`). -/
+theorem withdraw_under {Q : PROP} (hP : Moves s P)
+    (h : ∀ c, s.neg c → □ Q ∗ A.plain S J (A.known S J) c ⊢ A.known S J c) :
+    □ Q ∗ P (A.known S J) ⊢ P (A.plain S J (A.known S J)) :=
+  hP (rel_withdraw h)
+
+/-- Deposit under the context `□ Q`: a predicate that moves, at the plain weakest preconditions at
+what is known, gives itself at what is known, given under `□ Q` a bridge at every positive claim
+(`h`). -/
+theorem deposit_under {Q : PROP} (hP : Moves s P)
+    (h : ∀ c, s.pos c → □ Q ∗ A.plain S J (A.known S J) c ⊢ A.known S J c) :
+    □ Q ∗ P (A.plain S J (A.known S J)) ⊢ P (A.known S J) :=
+  hP (rel_deposit h)
+
+/-- Withdraw: `Claims.withdraw_under` with no context. -/
 theorem withdraw (hP : Moves s P)
     (h : ∀ c, s.neg c → A.plain S J (A.known S J) c ⊢ A.known S J c) :
     P (A.known S J) ⊢ P (A.plain S J (A.known S J)) :=
-  hP.elim (fun _ _ => known_plain) h
+  emp_sep.2.trans <| (sep_mono_left intuitionistically_emp.2).trans <|
+    withdraw_under (Q := iprop(emp)) hP fun c hc => sep_elim_right.trans (h c hc)
 
-/-- Deposit: a predicate that moves, at the plain weakest preconditions at what is known, gives
-itself at what is known, given a bridge at every positive claim (`h`). -/
+/-- Deposit: `Claims.deposit_under` with no context. -/
 theorem deposit (hP : Moves s P)
     (h : ∀ c, s.pos c → A.plain S J (A.known S J) c ⊢ A.known S J c) :
     P (A.plain S J (A.known S J)) ⊢ P (A.known S J) :=
-  hP.elim h fun _ _ => known_plain
+  emp_sep.2.trans <| (sep_mono_left intuitionistically_emp.2).trans <|
+    deposit_under (Q := iprop(emp)) hP fun c hc => sep_elim_right.trans (h c hc)
 
 theorem positive (hP : Moves s P) (h : ∀ c, ¬ s.neg c) :
     P (A.known S J) ⊢ P (A.plain S J (A.known S J)) :=
