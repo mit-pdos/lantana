@@ -55,12 +55,12 @@ theorem cellClaim_post (G : Know) (v : Val) :
     level.eval G (callPost (cellClaim x) v) = iprop(x ↦ hl_val(#0)) :=
   Code.eval_callPost_callClaim G hole hl(#()) _ v
 
-theorem cellClaim_known : x ↦ hl_val(#0) ⊢ World.known (Claim.inject (cellClaim x)) :=
+theorem cellClaim_known : x ↦ hl_val(#0) ⊢ World.known (cellClaim x) :=
   theory.known_of_plain fun _ _ =>
     gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(x ↦ hl_val(#0)))
 
 theorem cellClaim_run :
-    World.known (Claim.inject (cellClaim x)) ⊢
+    World.known (cellClaim x) ⊢
       fupd domain (level.dec World.known) hole.val hole.val iprop(x ↦ hl_val(#0)) := by
   rw [← cellClaim_post x World.known hl_val(#())]
   exact (theory.known_plain _).trans (pwp_value_inv (v := hl_val(#())))
@@ -100,9 +100,9 @@ theorem load_stuck : ¬Reducible (hl(!#x), (default : State)) := by
 
 /-- The invariant does not give the known claim of the load: a known claim is valid at the top
 knowledge, where the invariant is free, and on the empty heap the load is stuck. -/
-theorem not_known_of_cellInv : ¬(cellInv x ⊢ World.known (Claim.inject (loadClaim x))) := by
+theorem not_known_of_cellInv : ¬(cellInv x ⊢ World.known (loadClaim x)) := by
   intro h
-  have hv : cellInv x ⊢ theory.valid top (Claim.inject (loadClaim x)) :=
+  have hv : cellInv x ⊢ theory.valid top (loadClaim x) :=
     h.trans (generated_top.known_le_valid _)
   rw [theory.valid_call top (loadClaim x)] at hv
   have none : toVal (callExpr (loadClaim x)) = Option.none := rfl
@@ -122,10 +122,10 @@ theorem not_known_of_cellInv : ¬(cellInv x ⊢ World.known (Claim.inject (loadC
 
 /-- The plain weakest precondition at what is known does not give the known claim, for the load
 `!x` with the postcondition `True`. -/
-theorem not_known_of_plain : ¬(plain (loadClaim x) ⊢ World.known (Claim.inject (loadClaim x))) :=
+theorem not_known_of_plain : ¬(plain (loadClaim x) ⊢ World.known (loadClaim x)) :=
   fun h => not_known_of_cellInv x ((plain_of_cellInv x).trans h)
 
-theorem known_of_cell : x ↦ hl_val(#0) ⊢ World.known (Claim.inject (loadClaim x)) := by
+theorem known_of_cell : x ↦ hl_val(#0) ⊢ World.known (loadClaim x) := by
   refine theory.known_of_plain fun G _ => ?_
   iintro Hx
   iapply gwp_load $$ Hx
@@ -143,7 +143,7 @@ theorem heapOf_cellState_self (l : Loc) (v : Val) : heapOf (cellState l v) l = s
 `x` and the known claim. -/
 theorem known_inhabited : ∃ b : Base, ✓ b ∧
     ((ownBase b : Logic) ⊢
-      stateInterp (cellState x hl_val(#0)) ∗ World.known (Claim.inject (loadClaim x))) := by
+      stateInterp (cellState x hl_val(#0)) ∗ World.known (loadClaim x)) := by
   obtain ⟨b, hb, h⟩ := exists_heap_init_one (I := Ordinal.{0}) (GF := GF) (G := Unit)
     (heapOf_cellState_self x hl_val(#0))
   exact ⟨b, hb, h.trans (sep_mono_right (known_of_cell x))⟩
@@ -151,16 +151,16 @@ theorem known_inhabited : ∃ b : Base, ✓ b ∧
 /-- No negative elimination by the plain weakest precondition: at `P` the known claim itself it
 would give `not_known_of_plain`. -/
 theorem not_negative_elim_plain :
-    ¬∀ P : Logic, (World.known (Claim.inject (loadClaim x)) -∗ P) ⊢ (plain (loadClaim x) -∗ P) := by
+    ¬∀ P : Logic, (World.known (loadClaim x) -∗ P) ⊢ (plain (loadClaim x) -∗ P) := by
   intro h
   refine not_known_of_plain x ?_
   exact emp_sep.2.trans (wand_elim (show ⊢ plain (loadClaim x) -∗
-    World.known (Claim.inject (loadClaim x)) from (wand_intro emp_sep.1).trans (h _)))
+    World.known (loadClaim x) from (wand_intro emp_sep.1).trans (h _)))
 
 /-- The claim of the no-op `(λ _, #()) #()`: the claim of a task. -/
 abbrev skipClaim : C := task hl_val(λ _, #()) hl_val(#())
 
-theorem skip_known : ⊢ World.known (Claim.inject skipClaim) :=
+theorem skip_known : ⊢ World.known skipClaim :=
   theory.known_intro_pure_step (E := full) (p := fun _ => Code.pure True)
     (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial)
@@ -172,7 +172,7 @@ its input is known for free: at what is known the invariant gives such a wand fr
 the load. -/
 theorem not_known_wand_of_plain_wand :
     ¬((plain skipClaim -∗ plain (loadClaim x)) ⊢
-      (World.known (Claim.inject skipClaim) -∗ World.known (Claim.inject (loadClaim x)))) := by
+      (World.known skipClaim -∗ World.known (loadClaim x))) := by
   intro h
   have make : cellInv x ⊢ plain skipClaim -∗ plain (loadClaim x) :=
     wand_intro (sep_elim_left.trans (plain_of_cellInv x))

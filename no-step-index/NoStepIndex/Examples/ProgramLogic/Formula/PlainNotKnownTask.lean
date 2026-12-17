@@ -37,8 +37,8 @@ open Formula.Notation
 
 variable {L : Level S A B GF r} {masks : MaskMap r M} [FragmentIn (calls M Expr Val) A]
   (T : Theory L) [Calls T masks J] {G : Know} {c : Local (calls M Expr Val)} {p : Fm}
-  (hp : L.eval G p = iprop(□ G (Claim.inject c))) (full : masks.read (callMask c) = L.domain)
-  (use : G (Claim.inject c) ⊢ T.plainAt G c)
+  (hp : L.eval G p = iprop(□ G c)) (full : masks.read (callMask c) = L.domain)
+  (use : G c ⊢ T.plainAt G c)
 include hp full use
 
 /-- The handle of an invariant whose formula reads as `□ G c` gives the plain weakest precondition
@@ -59,7 +59,7 @@ theorem plain_of_inv : invAt NSet.univ r p ⊢ T.plainAt G c := by
 
 /-- If that handle gives `G c`, the plain weakest precondition of `c` holds from nothing: the
 invariant is allocated with its own handle. -/
-theorem free_of_inv (back : invAt NSet.univ r p ⊢ G (Claim.inject c)) : ⊢ T.plainAt G c := by
+theorem free_of_inv (back : invAt NSet.univ r p ⊢ G c) : ⊢ T.plainAt G c := by
   have h := plain_of_inv T hp full use
   dsimp only [Theory.plainAt, Theory.wpAt] at h ⊢
   rw [full] at h ⊢
@@ -76,7 +76,7 @@ theorem free_of_inv (back : invAt NSet.univ r p ⊢ G (Claim.inject c)) : ⊢ T.
 
 /-- The criterion: the plain weakest precondition of a full-mask claim gives the claim
 exactly when the claim holds from nothing. -/
-theorem plain_entails_iff : (T.plainAt G c ⊢ G (Claim.inject c)) ↔ (⊢ G (Claim.inject c)) :=
+theorem plain_entails_iff : (T.plainAt G c ⊢ G c) ↔ (⊢ G c) :=
   ⟨fun back => (free_of_inv T hp full use ((plain_of_inv T hp full use).trans back)).trans back,
    fun free => affine.trans free⟩
 
@@ -99,14 +99,14 @@ abbrev handle (c : C) : Logic := (box c).handle NSet.univ
 /-- The criterion for the tasks: the plain weakest precondition of a task gives its known
 claim exactly when the known claim holds from nothing. -/
 theorem task_entails_iff (g a : Val) :
-    (plain (task g a) ⊢ World.known (Claim.inject (task g a))) ↔
-      (⊢ World.known (Claim.inject (task g a))) :=
+    (plain (task g a) ⊢ World.known (task g a)) ↔
+      (⊢ World.known (task g a)) :=
   plain_entails_iff (c := task g a) theory ((box _).read _) rfl (theory.known_plain _)
 
 /-- At what is known, the handle gives the known claim under an update. -/
 theorem known_of_handle_fupd (c : C) :
     handle c ⊢
-      fupd domain (level.dec World.known) domain domain (World.known (Claim.inject c)) := by
+      fupd domain (level.dec World.known) domain domain (World.known c) := by
   iintro #Hi
   imod (box c).handle_acc World.known (sub _) $$ Hi with ⟨#HK, Hclose⟩
   imod Hclose $$ [] with -
@@ -145,8 +145,8 @@ theorem not_plain_of_emp (G : Know) :
 /-- At a knowledge whose claim of the task runs, the plain weakest precondition of the task does
 not give the claim. -/
 theorem not_plain_entails (G : Know)
-    (use : G (Claim.inject (readTask x)) ⊢ theory.plainAt G (readTask x)) :
-    ¬(theory.plainAt G (readTask x) ⊢ G (Claim.inject (readTask x))) := fun back =>
+    (use : G (readTask x) ⊢ theory.plainAt G (readTask x)) :
+    ¬(theory.plainAt G (readTask x) ⊢ G (readTask x)) := fun back =>
   not_plain_of_emp x G (((plain_entails_iff theory ((box _).read _) rfl use).1 back).trans use)
 
 /-- The handle gives the plain weakest precondition of the task at what is known. -/
@@ -154,12 +154,12 @@ theorem plain_of_handle : handle (readTask x) ⊢ plain (readTask x) :=
   plain_of_inv theory ((box _).read _) rfl (theory.known_plain _)
 
 /-- The handle does not give the known task. -/
-theorem not_known_of_handle : ¬(handle (readTask x) ⊢ World.known (Claim.inject (readTask x))) :=
+theorem not_known_of_handle : ¬(handle (readTask x) ⊢ World.known (readTask x)) :=
   fun h => not_plain_of_emp x _
     (free_of_inv theory ((box _).read _) rfl (theory.known_plain _) h)
 
 /-- The plain weakest precondition of the task does not give its known claim. -/
-theorem not_known_of_plain : ¬(plain (readTask x) ⊢ World.known (Claim.inject (readTask x))) :=
+theorem not_known_of_plain : ¬(plain (readTask x) ⊢ World.known (readTask x)) :=
   not_plain_entails x _ (theory.known_plain _)
 
 /-- The queue's closed judgment of the call does not give the queue's task. -/
@@ -171,7 +171,7 @@ theorem not_isTask_of_closedWp :
 /-- No negative elimination by the plain weakest precondition of the task. -/
 theorem not_negative_elim_plain :
     ¬∀ P : Logic,
-      (World.known (Claim.inject (readTask x)) -∗ P) ⊢ (plain (readTask x) -∗ P) := fun h =>
+      (World.known (readTask x) -∗ P) ⊢ (plain (readTask x) -∗ P) := fun h =>
   not_known_of_plain x <| emp_sep.2.trans <| wand_elim <| (wand_intro emp_sep.1).trans (h _)
 
 /-! ## The handle is allocated from one cell -/
@@ -182,7 +182,7 @@ abbrev cellCode : Code level := pt x hl_val(#0)
 /-- The invariant of the cell gives the known task: the call takes its β-step, then the load
 opens the invariant. -/
 theorem known_of_cellInv :
-    (cellCode x).handle NSet.univ ⊢ World.known (Claim.inject (readTask x)) := by
+    (cellCode x).handle NSet.univ ⊢ World.known (readTask x) := by
   refine theory.known_of_plain (E := full) (p := fun _ => Code.pure True)
     fun G _ => ?_
   refine Entails.trans ?_ (gwp_pure_step (readCall_pure_step x))

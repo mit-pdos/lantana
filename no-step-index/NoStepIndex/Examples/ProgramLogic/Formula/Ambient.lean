@@ -49,7 +49,7 @@ abbrev plusTwo (n : Int) (v : Val) : Code level := Code.pure (v = hl_val(#((n + 
 abbrev addTwo (g : Val) (n : Int) : C := Code.callClaim full hl(v(&g) #n) (plusTwo n)
 
 theorem twice_known (f : Val) (n : Int) :
-    ⊢ (theoryAt (ambient f)).known (Claim.inject (addTwo (twice f) n)) :=
+    ⊢ (theoryAt (ambient f)).known (addTwo (twice f) n) :=
   (theoryAt (ambient f)).known_of_plain fun _ _ => twice_spec f n
 
 /-- The cell: `l` holds a value `g` next to the claims `addTwo g n` at every `n`. -/
@@ -175,7 +175,7 @@ theorem incr_wp {S : NSet (IName Ordinal.{0})} {d : Label Ordinal.{0} Base GF U 
   ipureintro
   rfl
 
-theorem incr_known (n : Int) : ⊢ theoryBelow.known (Claim.inject (incrClaim n)) :=
+theorem incr_known (n : Int) : ⊢ theoryBelow.known (incrClaim n) :=
   theoryBelow.known_of_plain fun _ _ => incr_wp n
 
 /-- Each call of `ambient incrV` is a run of a claim known above. -/
@@ -202,8 +202,8 @@ theorem ambient_le (G : Claim sig asks (Carrier Base GF (Rank.succ (0 : Ordinal.
 empty specification: the ambient calls below are runs of claims known above
 (`Level.Above.import_known`). -/
 theorem twice_known_above (n : Int) :
-    ⊢ theoryBelow.known (Claim.inject
-      (level.promoteCall (theoryAt (ambient incrV)).known _ (addTwo (twice incrV) n))) :=
+    ⊢ theoryBelow.known
+      (level.promoteCall (theoryAt (ambient incrV)).known (Rank.succ 0) (addTwo (twice incrV) n)) :=
   (twice_known incrV n).trans <|
     (above (ambient incrV)).import_known (theoryAt (ambient incrV)) theoryBelow
       (show masks.Le masksBelow from fun _ => NSet.Subset.refl _) (fun G _ => ambient_le G) _

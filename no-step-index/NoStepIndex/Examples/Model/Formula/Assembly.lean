@@ -153,7 +153,7 @@ example (G : Claim S toyAsks (Carrier B GF r) → IProp I B GF)
 
 example (G : Claim S toyAsks (Carrier B GF r) → IProp I B GF)
     (a : Args factFrag (Carrier B GF r) (Form S toyAsks (Carrier B GF r))) :
-    (toyTheory L).valid G (Claim.inject a) = iprop(⌜a.op.down⌝) :=
+    (toyTheory L).valid G a = iprop(⌜a.op.down⌝) :=
   rfl
 
 /-- A true fact is known, from nothing. -/

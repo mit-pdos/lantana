@@ -175,7 +175,7 @@ abbrev taskCell (l : Loc) : Code World.level :=
 
 theorem exchange_known (l : Loc) :
     (taskCell l).handle NSet.univ ⊢
-      World.known (Claim.inject (World.task (exchange l) hl_val(#()))) :=
+      World.known (World.task (exchange l) hl_val(#())) :=
   Client.exchange_known World.level World.full World.theory rfl l
 
 /-- The client at the world of the examples is safe from the empty heap. -/
@@ -220,7 +220,7 @@ def handleAndClaim (p : Code level) (N : Name → Prop)
 theorem read_handleAndClaim (p : Code level) (N : Name → Prop)
     (c : Args (calls Mask Exp Val) Raw (Form sig asks Raw)) (φ : Prop) (G : Know) :
     level.eval G (handleAndClaim p N c φ).form =
-      iprop(p.handle N ∧ (G (Claim.inject c) ∗ ⌜φ⌝)) :=
+      iprop(p.handle N ∧ (G c ∗ ⌜φ⌝)) :=
   (handleAndClaim p N c φ).read G
 
 end Formula.Link

@@ -41,7 +41,7 @@ theorem not_pwp_false {d : Label Ordinal.{0} Base GF U → Logic}
     h [hl(#())] (default : State) .refl).2 hl_val(#()) rfl
 
 theorem dec_boxCode (G : Know) :
-    level.dec G ⟨0, boxCode.form⟩ = iprop(□ G (Claim.inject falseClaim)) := by
+    level.dec G ⟨0, boxCode.form⟩ = iprop(□ G falseClaim) := by
   show level.interp G 0 boxCode.form = _
   rw [level.interp_self]
   exact boxCode.read G
@@ -65,11 +65,11 @@ theorem not_fupdLe_top : ¬FUpdLe domain (level.dec World.known) domain (level.d
   intro ext
   have acc : boxCode.handle NSet.univ ⊢
       fupd domain (level.dec top) domain (NSet.diff domain (nspace 0 NSet.univ))
-        iprop(□ World.known (Claim.inject falseClaim) ∗ (□ World.known (Claim.inject falseClaim) -∗
+        iprop(□ World.known falseClaim ∗ (□ World.known falseClaim -∗
           fupd domain (level.dec top) (NSet.diff domain (nspace 0 NSet.univ)) domain emp)) :=
     dec_boxCode World.known ▸
       ext.inv_acc (c := ⟨0, boxCode.form⟩) (sub NSet.univ) (sub NSet.univ)
-  have use : World.known (Claim.inject falseClaim) ⊢ pwp domain (level.dec top) ∅ ⊥ domain hl(#())
+  have use : World.known falseClaim ⊢ pwp domain (level.dec top) ∅ ⊥ domain hl(#())
       (fun _ => iprop(⌜False⌝)) :=
     (theory.known_plain falseClaim).trans
       (pwp_mono_fupdLe ext (CallSpec.le_refl _) (NSet.Subset.refl _))

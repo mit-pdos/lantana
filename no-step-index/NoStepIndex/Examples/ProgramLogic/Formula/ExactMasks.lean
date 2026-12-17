@@ -67,7 +67,7 @@ theorem project_import {L : Level S A B GF r} (T : Theory L) [T.PreservesFits]
     (a : Args (calls (NSet (IName I)) Expr Val) (Carrier B GF r) (Form S A (Carrier B GF r))) :
     pwp L.domain (L.dec T.known) J ⊥ ((project r).read (callMask a)) (callExpr a)
         (fun w => L.eval T.known (callPost a w)) ⊢
-      T'.known (Claim.inject (L.promoteCall T.known r' a)) :=
+      T'.known (L.promoteCall T.known r' a) :=
   (L.above_above T.known T.fits_known H hr).import_plain T' (project_above (Std.le_of_lt hr)) hJ a
 
 end Exact

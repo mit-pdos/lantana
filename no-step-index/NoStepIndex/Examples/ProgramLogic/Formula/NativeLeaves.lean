@@ -161,7 +161,7 @@ theorem above_interp_below (p : U Raw) : levelTwo.interp G 0 p = level.interp Wo
 
 /-- A call leaf of the rank `0` reads above as the known claim, not as `False`. -/
 theorem above_interp_below_call (c : C) :
-    levelTwo.interp G 0 (Form.ofClaim (Claim.inject c)) = World.known (Claim.inject c) :=
+    levelTwo.interp G 0 (Form.ofClaim c) = World.known c :=
   (above_interp_below G _).trans ((level.interp_self _ _).trans (level.eval_ofClaim _ _))
 
 end Above

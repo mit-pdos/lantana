@@ -111,8 +111,8 @@ abbrev wp (E : Mask) (e : Exp) (Q : Val → Logic) : Logic := theory.wp E e Q
 
 /-- The dispatch law at a call claim, by `rfl`: the judgment of the calls. -/
 example (G : Know) (a : C) :
-    theory.valid G (Claim.inject a) =
-      (callsClaims level masks G).valid domain ∅ (fun z => G (Claim.inject z)) a :=
+    theory.valid G a =
+      (callsClaims level masks G).valid domain ∅ (fun z => G z) a :=
   rfl
 
 /-- The dispatch law at a stored update, by `rfl`: the judgment of the stored updates. -/

@@ -49,7 +49,7 @@ abbrev isolated (f : Val) : Logic :=
 variable (x : Loc) (f : Val) (Q : Val → Code level)
 
 theorem wrapper_known :
-    x ↦ f ⊢ World.known (Claim.inject (task f Q)) -∗ World.known (Claim.inject (wrapper x Q)) := by
+    x ↦ f ⊢ World.known (task f Q) -∗ World.known (wrapper x Q) := by
   refine theory.mixed_intro fun G _ => ?_
   refine Entails.trans ?_ (theory.valid_of_pure_step (G := G) (e' := hl((!#x) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial))
@@ -69,23 +69,23 @@ theorem wrapper_wp : x ↦ f ⊢ plain (task f Q) -∗ plain (wrapper x Q) := by
   iintro -
   iexact Hf
 
-theorem wrapper_run_plain : x ↦ f ⊢ World.known (Claim.inject (task f Q)) -∗ plain (wrapper x Q) :=
+theorem wrapper_run_plain : x ↦ f ⊢ World.known (task f Q) -∗ plain (wrapper x Q) :=
   (wrapper_wp x f Q).trans (wand_mono_left (theory.known_plain _))
 
 /-- The statement of `wrapper_run_plain`, from the proof through claims (`Theory.mixed_elim`):
 the routes by a negative and by a mixed position meet at the output. -/
-theorem wrapper_run_known : x ↦ f ⊢ World.known (Claim.inject (task f Q)) -∗ plain (wrapper x Q) :=
+theorem wrapper_run_known : x ↦ f ⊢ World.known (task f Q) -∗ plain (wrapper x Q) :=
   (wrapper_known x f Q).trans (theory.mixed_elim .rfl)
 
 /-- A call that opens no invariant gives a known claim: every global world extends the empty one
 (`Theory.known_of_fupdLe`). -/
-theorem known_of_isolated : isolated f ⊢ World.known (Claim.inject (task f success)) :=
+theorem known_of_isolated : isolated f ⊢ World.known (task f success) :=
   theory.known_of_fupdLe (S₀ := NSet.empty) (E₀ := NSet.empty)
     (fun _ _ => FUpdLe.of_subset_decAgree (NSet.empty_subset _) fun _ _ hk _ => hk.elim)
     (NSet.empty_subset _) (fun _ _ _ => .rfl)
 
 theorem wrapper_run_isolated :
-    (World.known (Claim.inject (task f success)) -∗ World.known (Claim.inject (wrapper x success)))
+    (World.known (task f success) -∗ World.known (wrapper x success))
       ⊢ isolated f -∗ plain (wrapper x success) :=
   theory.mixed_elim (known_of_isolated f)
 
@@ -97,7 +97,7 @@ theorem deposit {E : NSet (IName Ordinal.{0})} :
 
 theorem withdraw_native :
     level.eval World.known (pt x f).form ⊢
-      iprop((World.known (Claim.inject (task f Q)) -∗ World.known (Claim.inject (wrapper x Q))) ∧
+      iprop((World.known (task f Q) -∗ World.known (wrapper x Q)) ∧
         (plain (task f Q) -∗ plain (wrapper x Q))) := by
   rw [(pt x f).read World.known]
   exact and_intro (wrapper_known x f Q) (wrapper_wp x f Q)

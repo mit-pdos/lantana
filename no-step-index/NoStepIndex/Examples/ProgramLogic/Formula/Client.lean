@@ -78,7 +78,7 @@ include hfull
 cell is closed with the claim being proved, and the previous occupant runs through the licence. -/
 theorem exchange_known (l : Loc) :
     (taskCell L full l).handle NSet.univ ⊢
-      T.known (Claim.inject (unitCall L full (exchange l) ())) := by
+      T.known (unitCall L full (exchange l) ()) := by
   refine T.known_cofix_pure_step (e' := hl(xchg(#l, v(&(exchange l))) #()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ hself => ?_
   iintro #H
@@ -107,7 +107,7 @@ theorem exchange_run (l : Loc) :
 omit hfull in
 include masks in
 /-- `λ _, #()` is a known task: its postcondition is a fact. -/
-theorem skip_known : ⊢ T.known (Claim.inject (unitCall L full skipV ())) :=
+theorem skip_known : ⊢ T.known (unitCall L full skipV ()) :=
   T.known_intro_pure_step (e' := hl(#()))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun _ _ =>
       true_intro.trans (gwp_value (v := hl_val(#())) (Φ := fun _ => iprop(True)))

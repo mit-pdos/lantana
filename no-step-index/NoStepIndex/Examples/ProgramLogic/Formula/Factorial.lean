@@ -34,7 +34,7 @@ abbrev factCell (l : Loc) : Code level := makeCell l Nat factCall
 /-- The factorial through the cell is known at every argument, from the handle of the cell: the
 recursive call is a claim of the global knowledge, run through the licence. -/
 theorem factorial_known (l : Loc) (n : Nat) :
-    (factCell l).handle NSet.univ ⊢ World.known (Claim.inject (factCall (factV l) n)) := by
+    (factCell l).handle NSet.univ ⊢ World.known (factCall (factV l) n) := by
   refine theory.known_intro_pure_step
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun G _ => ?_
   hl_norm

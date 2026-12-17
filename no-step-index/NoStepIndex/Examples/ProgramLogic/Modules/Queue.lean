@@ -8,7 +8,7 @@ import NoStepIndex.Examples.ProgramLogic.Modules.QueueLibrary.TaskQueue
 The implementation of the contracts of `Examples/ProgramLogic/Modules/Contracts.lean` by the task
 queue whose tasks are known claims (`Examples/ProgramLogic/Modules/QueueLibrary/TaskQueue.lean`),
 at the world of `Examples/ProgramLogic/Formula/World.lean` (`docs/two-foundations.md` §5). At a
-knowledge `G` a task is a claim of `G`, `isTask G f a = G (Claim.inject (task f a))`. The task
+knowledge `G` a task is a claim of `G`, `isTask G f a = G (task f a)`. The task
 queue takes a family of claims: here the call claims of the world as the family `callsView` of
 `ProgramLogic/Formula/CallsView.lean`, whose knowledge is the restriction of a knowledge to the
 call claims. The body of the lock invariant of a queue is written once, by the constructors of
@@ -37,7 +37,7 @@ open QueueLibrary.LockedQueue (content)
 /-! ## The tasks and the invariant -/
 
 /-- The tasks at the knowledge `G`: `isTask G f a` is the claim of `G` that `f a` is a task. -/
-abbrev isTask (G : Know) : Contracts.Task Logic := fun f a => G (Claim.inject (task f a))
+abbrev isTask (G : Know) : Contracts.Task Logic := fun f a => G (task f a)
 
 /-- The body of the lock invariant of the queue `(#l, #c)` at the knowledge `G`: the lock of `l`
 over the list in `c`, whose elements are tasks with their claims of `G`. -/

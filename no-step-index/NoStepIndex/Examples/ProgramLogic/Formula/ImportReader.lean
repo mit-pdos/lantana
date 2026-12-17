@@ -36,7 +36,7 @@ abbrev readClaim (f : Val) : C :=
   Code.callClaim (L := level) full hl(v(&f) #()) fun v => Code.pure (Answer v)
 
 theorem known_of_cellInv (x : Loc) :
-    cellInv U x ⊢ World.known (Claim.inject (readClaim (reader x))) :=
+    cellInv U x ⊢ World.known (readClaim (reader x)) :=
   theory.known_of_plain fun G _ => PrivateReader.read (level.interp G) x
 
 /-! ## The level above -/
@@ -110,7 +110,7 @@ theorem save (y : Loc) (f : Val) :
   · iexact Hy
   imodintro
   have link : wp full hl(v(&f) #()) ok ⊢
-      known1 (Claim.inject (level.promoteCall World.known _ (readClaim f))) :=
+      known1 (level.promoteCall World.known (Rank.succ 0) (readClaim f)) :=
     (above ∅).import_plain (theory1 ∅) (masks.le_above _) (CallSpec.le_refl _) (readClaim f)
   iapply link
   iexact Hf
@@ -127,7 +127,7 @@ theorem call_saved (y : Loc) : saved y ⊢ wp1 hl((!#y) #()) ok := by
     · iexact Hl
     · iexact Hv
   imodintro
-  have exec : known1 (Claim.inject (level.promoteCall World.known _ (readClaim v))) ⊢
+  have exec : known1 (level.promoteCall World.known (Rank.succ 0) (readClaim v)) ⊢
       wp1 hl(v(&v) #()) ok :=
     wp_full_above _ _ ▸ (above ∅).known_wp (theory1 ∅) (readClaim v)
   iapply exec

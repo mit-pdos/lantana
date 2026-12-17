@@ -92,10 +92,13 @@ theorem Form.native_ne_put [h : FragmentIn F S] (p : X) (o : F.Op)
   exact nofun
 
 /-- The claim of a local claim `a` of a fragment in `A`: `a` at the slot of the fragment. -/
-def Claim.inject [h : FragmentIn F A] (a : Args F X (Form S A X)) : Claim S A X := by
+@[coe] def Claim.inject [h : FragmentIn F A] (a : Args F X (Form S A X)) : Claim S A X := by
   obtain ⟨i, hi⟩ := h
   subst hi
   exact ⟨i, a⟩
+
+/-- A local claim of a fragment in `A` is a claim, by its injection. -/
+instance [FragmentIn F A] : CoeOut (Args F X (Form S A X)) (Claim S A X) := ⟨Claim.inject⟩
 
 /-- The slot of an injected claim is the slot of its fragment. -/
 theorem Claim.fst_inject [h : FragmentIn F A] (a : Args F X (Form S A X)) :

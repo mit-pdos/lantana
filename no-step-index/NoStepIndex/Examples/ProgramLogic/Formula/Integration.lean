@@ -67,7 +67,7 @@ abbrev allocator : C :=
 
 /-- The handle of the cell gives the known load: at every global knowledge the load opens the
 invariant. -/
-theorem load_known (x : Loc) : (cell x).handle NSet.univ ⊢ known (Claim.inject (load x)) := by
+theorem load_known (x : Loc) : (cell x).handle NSet.univ ⊢ known (load x) := by
   refine theory.known_of_plain (e := hl(!#x)) fun G _ => ?_
   iintro #H
   imod (cell x).handle_acc G (nspace_subset_below (Rank.lt_succ 0)) $$ H with ⟨Hx, Hclose⟩
@@ -81,7 +81,7 @@ theorem load_known (x : Loc) : (cell x).handle NSet.univ ⊢ known (Claim.inject
 /-- The handle of the cell gives the known call of the reader: after its β-step the load is called
 provisionally, through the licence of the global knowledge, to which the known load carries. -/
 theorem wrapper_known (x : Loc) :
-    (cell x).handle NSet.univ ⊢ known (Claim.inject (wrapper x)) :=
+    (cell x).handle NSet.univ ⊢ known (wrapper x) :=
   theory.known_intro_pure_step (e' := hl(!#x))
     (PureExec.one_step (hp := HeapLang.instPureExecBeta) trivial) fun _ hG =>
       (load_known x).trans ((hG.known_le _).trans (pwp_of_callClaim rfl))
@@ -96,7 +96,7 @@ theorem deposit_known (x : Loc) : x ↦ hl_val(#0) ⊢ (deposit x).pred known :=
 
 /-- The allocation is known: at every global knowledge the fresh cell gives the known stored
 update, which carries into the global knowledge. -/
-theorem allocator_known : ⊢ known (Claim.inject allocator) :=
+theorem allocator_known : ⊢ known allocator :=
   theory.known_of_plain (e := hl(ref(#0))) fun G hG => by
     iintro -
     iapply gwp_alloc
