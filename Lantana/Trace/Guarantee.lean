@@ -181,8 +181,10 @@ def readsWith (s : Lv)
       (hs : s' < s) (G : TrProp (EventCfg Expr State Event)),
     regIdx j p (.record s' G) -∗ Sys n σ tp -∗ Sys n σ tp ∗ R s' hs G p)
 
-/-- The body of a record of `G` at `n` at level `s`, given the records `R` below `s`. -/
-def recordBody (s : Lv)
+/-- The body of a record of `G` at `n` at level `s`, given the records `R` below `s`: against any
+system with the one-step property at `s` that gives the records `R`, a step of the run from `n`
+satisfies `G`. Reducible, so that the proof mode sees through `record_unfold`. -/
+@[reducible] def recordBody (s : Lv)
     (R : ∀ s' : Lv, s' < s → TrProp (EventCfg Expr State Event) → Nat → PROP)
     (G : TrProp (EventCfg Expr State Event)) (n : Nat) : PROP :=
   iprop(□ ∀ (Sys : SysT Expr State PROP)
@@ -207,34 +209,23 @@ theorem record_eq (s : Lv) :
     record (PROP := PROP) s = recordBody s (fun s' _ => record s') :=
   WellFounded.fix_eq _ _ _
 
-/-- `reads s Sys`: the system gives the records below `s` that are registered. -/
-def reads (s : Lv) (Sys : SysT Expr State PROP) : PROP :=
-  readsWith s (fun s' _ => record s') Sys
-
-/-- The unfolding of a record: what it gives against any system with the one-step property at its
-level. -/
 theorem record_unfold (s : Lv) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
-    record s G n = iprop(□ ∀ (Sys : SysT Expr State PROP)
-      (l : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
-      (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω Ω' : Obligations)
-      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
-      (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
-    sysStep s Sys -∗ reads s Sys -∗
-    ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
-    bundle s l n τf -∗
-    historyInterp h (n + 1) σ tp ∗
-      modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
-    |={⊤}=> ⌜G ⟨n, τf⟩⌝) := by
+    record (PROP := PROP) s G n = recordBody s (fun s' _ => record s') G n := by
   rw [record_eq]
-  rfl
+
+/-- `reads s Sys`: the system gives the records below `s` that are registered. Reducible, so that
+it is the `readsWith` of `record_unfold`. -/
+abbrev reads (s : Lv) (Sys : SysT Expr State PROP) : PROP :=
+  readsWith s (fun s' _ => record s') Sys
 
 instance record_persistent (s : Lv) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
     Persistent (record (PROP := PROP) s G n) := by
   rw [record_unfold]; infer_instance
 
-instance reads_persistent (s : Lv) (Sys : SysT Expr State PROP) : Persistent (reads s Sys) := by
-  unfold reads readsWith; infer_instance
+instance readsWith_persistent (s : Lv)
+    (R : ∀ s' : Lv, s' < s → TrProp (EventCfg Expr State Event) → Nat → PROP)
+    (Sys : SysT Expr State PROP) : Persistent (readsWith s R Sys) := by
+  unfold readsWith; infer_instance
 
 theorem reads_elim {s s' : Lv} {Sys : SysT Expr State PROP} {G : TrProp (EventCfg Expr State Event)}
     {n j p : Nat} {σ : State} {tp : ThreadPool Expr} (hs : s' < s) :
@@ -305,22 +296,7 @@ theorem sysStep_mono {s t : Lv} {Sys : SysT Expr State PROP} (hst : s ≤ t) :
   ipureintro
   exact hs
 
-/-! ### Introducing and eliminating records -/
-
-theorem record_intro (s : Lv) (G : TrProp (EventCfg Expr State Event)) (n : Nat) :
-    iprop(□ ∀ (Sys : SysT Expr State PROP)
-      (l : List (Nat × RegEntry Lv (EventCfg Expr State Event)))
-      (h : List (HistEntry Expr State Event)) (g : List MEvent) (v : Nat) (Ω Ω' : Obligations)
-      (W : Witnesses) (FW : FairWitMap (Idx × FairWitness))
-      (τf : Nat → EventCfg Expr State Event) (sched : Nat → ThreadId) (γ : Nat → ThreadId → Nat)
-      (δ : Idx → Nat → Nat) (σ : State) (tp : ThreadPool Expr),
-    sysStep s Sys -∗ reads s Sys -∗
-    ⌜OblStep γ n Ω Ω' ∧ FairRunAt τf sched γ δ h (n + 1) Ω' W FW⌝ -∗
-    bundle s l n τf -∗
-    historyInterp h (n + 1) σ tp ∗
-      modelInterp g v Ω' W FW (n + 1) tp.length (Cfg.Crashed (tp, σ)) ∗ Sys (n + 1) σ tp -∗
-    |={⊤}=> ⌜G ⟨n, τf⟩⌝) ⊢ record s G n := by
-  rw [record_unfold]
+/-! ### The rules of records -/
 
 theorem record_elim {s : Lv} {G : TrProp (EventCfg Expr State Event)} {n : Nat}
     {Sys : SysT Expr State PROP} {l : List (Nat × RegEntry Lv (EventCfg Expr State Event))}
